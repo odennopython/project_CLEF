@@ -157,7 +157,8 @@
   let wakeN = 0;
   function pump() {
     if (!ctx || hidden) return;
-    if (ctx.state !== 'running') { if (unlocked && ++wakeN % 40 === 0) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } return; }   // iOS：電話・Siri・アプリ切り替えの後は 'interrupted' のまま戻らないことがある。見えている間は 1.2 秒ごとに起こす
+    if (ctx.state !== 'running') { if (unlocked && performance.now() - wakeN > 1200) { wakeN = performance.now(); try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } return; }   // iOS：電話・Siri・アプリ切り替えの後は 'interrupted' のまま戻らないことがある。見えている間は 1.2 秒ごとに起こす
+    unlocked = true;
     const now = ctx.currentTime; if (nextT < now - 0.02) { nextT = now + 0.03; grid.length = 0; }
     let guard = 0; while (nextT < now + 0.16 && guard++ < 16) { schedStep(nextT); nextT += s16; }
     autoMood();

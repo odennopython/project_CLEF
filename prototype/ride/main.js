@@ -14,11 +14,22 @@
   let glLost = false;
   R.gfx.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); glLost = true; if (!R.state.paused && (R.state.phase === 'duel' || R.state.phase === 'intro')) R.combat.setPaused(true); });
   R.gfx.canvas.addEventListener('webglcontextrestored', () => { glLost = false; if (R.gfx.skyTex) R.gfx.skyTex.needsUpdate = true; R.gfx.resize(); });
+  // 3) 設定の画質（既定 mid＝画素比 1.5 まで）を起動時から効かせる（これまでは最初の設定変更まで画素比 2 のままだった）
+  R.bus.emit('quality', { value: R.cfg.quality || 'mid' });
+  // 4) 主人公は先に作って、タイトルの裏で数コマ描いておく（シェーダの翻訳と生成の引っかかりを、START の瞬間から外す）
+  if (!R.hero && !R.query.has('autostart')) { try { R.hero = R.char.createHero(); R.gfx.scene.add(R.hero.root); } catch (e) { R.hero = null; console.error('[main] prewarm', e); } }
+  // 5) タイトルが画面を不透明に覆っている間は、裏の 3D を描かない（出てから 1.5 秒は描く＝シェーダの準備）。発熱と電池の節約
+  const cov = { el: null, ok: false, t: 0 };
+  const covered = () => {
+    if (R.state.phase !== 'title') { cov.el = null; return false; }
+    if (!cov.el || !cov.el.isConnected) { const el = document.querySelector('#ui .ti'); if (el !== cov.el) { cov.el = el; cov.t = R.time.real; cov.ok = !!el && /^rgb\(/.test(getComputedStyle(el).backgroundColor); } }
+    return cov.ok && !!cov.el && R.time.real - cov.t > 1.5;
+  };
   let last = performance.now(), fcount = 0;
   R.speedMul = 1;
   R.tick = (rdt) => {
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
-    R.world.update(dt, R.cfg.speed * R.speedMul); R.combat.update(dt, rdt); R.gfx.update(dt, rdt); R.gfx.render(rdt); if (R.ui.update) R.ui.update(rdt);
+    R.world.update(dt, R.cfg.speed * R.speedMul); R.combat.update(dt, rdt); R.gfx.update(dt, rdt); if (!covered()) R.gfx.render(rdt); if (R.ui.update) R.ui.update(rdt);
   };
   const portrait = () => window.innerHeight > window.innerWidth * 1.05;
   // 重いと感じたら、画質を一段ずつ自動で下げる（上げはしない）。コマの間隔の移動平均が 26ms（約38fps）を超え続けたら下げる
@@ -29,7 +40,7 @@
     AQ.sum += realDt; AQ.n++;
     if (AQ.n >= 90) { const avg = AQ.sum / AQ.n; AQ.sum = 0; AQ.n = 0; const q = R.cfg.quality || 'mid';
       // 下げても速くならなかった＝重さの原因は画質ではない（省電力モードの 30fps 制限など）。元の画質へ戻して、以後は触らない
-      if (AQ.from && avg > AQ.was * 0.88) { const bq = AQ.from; AQ.from = null; AQ.off = true; R.cfg.quality = bq; R.bus.emit('quality', { value: bq }); console.log('[auto quality] no gain, back to', bq, avg.toFixed(3)); return; }
+      if (AQ.from && avg > AQ.was * 0.94) { const bq = AQ.from; AQ.from = null; AQ.off = true; R.cfg.quality = bq; R.bus.emit('quality', { value: bq }); console.log('[auto quality] no gain, back to', bq, avg.toFixed(3)); return; }
       AQ.from = null;
       if (avg > 0.026 && q !== 'low' && performance.now() - AQ.lastDown > 4000) { const nq = q === 'high' ? 'mid' : 'low'; AQ.lastDown = performance.now(); AQ.from = q; AQ.was = avg; R.cfg.quality = nq; R.bus.emit('quality', { value: nq }); console.log('[auto quality]', q, '->', nq, avg.toFixed(3)); } }
   }
@@ -37,7 +48,7 @@
     const real = (now - last) / 1000, rdt = Math.min(0.05, real); last = now; requestAnimationFrame(frame);
     const pt = portrait(); R.ui.rotateOverlay(pt);
     if (pt && !R.state.paused && (R.state.phase === 'duel' || R.state.phase === 'intro')) R.combat.setPaused(true);   // 縦に持ち替えたら、見えないまま進めない
-    if ((++fcount & 31) === 0 && (host.clientWidth !== R.gfx.W || host.clientHeight !== R.gfx.H)) R.gfx.resize();      // 回転・ツールバーの出入りで resize が来ない／早すぎる場合の保険
+    if ((++fcount & 31) === 0 && (host.clientWidth !== R.gfx.W || host.clientHeight !== R.gfx.H)) window.dispatchEvent(new Event('resize'));      // 回転・ツールバーの出入りで resize が来ない／早すぎる場合の保険
     if (glLost) return;
     R.tick(rdt); adapt(real);
   }
