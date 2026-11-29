@@ -26,9 +26,30 @@
       if (vUv.x > uLitX && vUv.y > .25) col = tx;
       gl_FragColor = vec4(mix(col, vec3(1.), uFlash), 1.);
     }`;
-  const texMat = (tex, o) => new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV, fragmentShader: CF,
-    uniforms: { uMap: { value: tex }, uSun: SH.uSun, uShade: SH.uShade, uLv: SH.uLv, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 } } });
-
+  // gfx の新しい塗り（人物専用の光 uSunC/uShadeC、縁の光、霧・周辺の墨・インパクトフレームの finish）に合わせた版。G.UN／G.glsl が無い古い gfx では上の式に戻る。
+  const NEW = !!(G.UN && G.glsl && G.glsl.finish && G.UN.uSunC);
+  const CV2 = 'varying vec3 vN, vO, vV; varying vec2 vUv; void main(){ vUv = uv; vN = normalize(normalMatrix*normal); vec3 s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vO = position*s; vec4 mv = modelViewMatrix*vec4(position,1.); vV = mv.xyz; gl_Position = projectionMatrix*mv; }';
+  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG; varying vec3 vN, vO, vV; varying vec2 vUv;
+    ${G.glsl.noise} ${G.glsl.finish}
+    void main(){
+      vec3 tx = texture2D(uMap, vUv).rgb; vec3 N = normalize(vN); float d = dot(N, uLv)*.5+.5; float aa = fwidth(d)*.9+.004;
+      float lit = smoothstep(uTh-aa, uTh+aa, d);
+      float m = uBrush > 0. ? n3(vO*1.3)*.6 + n3(vO*5.1)*.4 - .5 : 0.;
+      vec3 base = tx*(1.+m*uBrush);
+      float lum = dot(tx, vec3(.3,.5,.2));
+      vec3 sh = mix(base*uShadeC*1.55, uShadeC*.85, uFlat*smoothstep(.1,.6,lum));
+      vec3 col = mix(sh, base*uSunC, lit);
+      float rimK = max(uRim, uRimG);
+      if (rimK > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, uRimC, smoothstep(.66-ra,.66+ra, fr*(.55+.45*d))*rimK); }
+      if (vUv.x > uLitX && vUv.y > .25) { col = tx; lit = 1.; }
+      col = mix(col, vec3(1.), uFlash);
+      gl_FragColor = vec4(finish(col, lit, fogOf(-vV.z)*.6), 1.);
+    }` : '';
+  const texMat = (tex, o) => {
+    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 } };
+    return NEW ? new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV2, fragmentShader: CF2, uniforms: Object.assign(own, G.UN) })
+      : new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV, fragmentShader: CF, uniforms: Object.assign(own, { uSun: SH.uSun, uShade: SH.uShade, uLv: SH.uLv }) });
+  };
   // 色見本：8×8 の升。右2列は「陰を付けない色」（刃・猫の目）。下2段は帯の模様（マフラーの縞など）。
   class Pal {
     constructor() { this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 64; this.x = this.cv.getContext('2d'); this.x.fillStyle = '#888'; this.x.fillRect(0, 0, 64, 64); this.n = 0; this.nl = 0; this.map = {};
