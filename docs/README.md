@@ -40,6 +40,8 @@
 | [56-ride-decisions.md](56-ride-decisions.md) | 新作 ride（スケボー×刀）の暫定決定
 | [57-density-routes.md](57-density-routes.md) | AI動画並みの密度に届く道の探索（A: 生成素材／B: 実時間の絵画化／C: ニューラル）
 | [58-seedance-loop.md](58-seedance-loop.md) | Seedance を使った目標作りと素材作りの手順、プロンプトの叩き台
+| [59-ride-architecture.md](59-ride-architecture.md) | ride の構成と契約（ファイル分担・API・イベント・操作）
+| [60-ride-world.md](60-ride-world.md) | ride の世界観（『鈍』、止まるな、速度差で斬る、環の街、ナギと黒猫ヨル、無風）と Fable 5.2 作品から学んだこと
 | [44-attention-design.md](44-attention-design.md) | 注意が続く設計：飽きる仕組み七つと裏返し、「刀の記憶」（雪山以外の土地・集める・目的・強い相手を一つに）、流儀、物語のひねり（風を放つ）、雲上の回廊（エンドレス）、全体構成（提案・判断待ち） |
 | [43-monotony-and-structure.md](43-monotony-and-structure.md) | 単調さの分解（敵の動き・戦い・構成・物語）、勢力ごとの動きの癖、合目ごとの並び、文字を使わない二つの筋（先を行く者・白狐の影）、十合目（東風・野分・颪）、固有名詞、20倍の長さの構成案（判断待ち）（試作 4.9） |
 | [42-world-and-characters.md](42-world-and-characters.md) | 世界と登場人物：設定の上位方針（見た目は法則の手がかり、言葉で語らない）、白峰と風の伝説、山の掟と面の色、七つの勢力、見た目の文法、名のある者（試作 4.8） |
