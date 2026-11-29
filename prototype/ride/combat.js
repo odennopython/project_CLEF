@@ -408,6 +408,14 @@
     anim('enemy', 'ride', 1, undefined, true);
   }
   const pool = {};
+  // 次の相手を先に作っておく（性能）：勝負がついた帯のあいだ（duel:clear）に生成し、地面のはるか下で数コマだけ描かせる＝シェーダの翻訳・頂点・絵の GPU への転送を、画面転換の瞬間から外す
+  let warm = null;
+  Cm.prewarm = (kind) => {
+    const G = R.gfx; if (pool[kind] || S !== live || live.headless || !G || !G.scene || !R.char || !isF(R.char, 'createEnemy')) return;
+    try { const r = pool[kind] = R.char.createEnemy(kind), fc = []; r.root.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; fc.push(o); } }); r.root.position.set(0, -5000, 0); G.scene.add(r.root); warm = { r, fc, n: 3 }; } catch (e) { console.error('[combat] prewarm', e); }
+  };
+  const warmTick = () => { if (!warm || --warm.n > 0) return; warm.fc.forEach((o) => { o.frustumCulled = true; }); if (R.enemy !== warm.r) warm.r.root.visible = false; warm = null; };
+  R.bus.on('duel:clear', (d) => { const rd = d && CFG.rounds[d.n + 1]; if (rd) Cm.prewarm(rd.kind); });
   function ensureHero() {
     const G = R.gfx; if (!G || !G.scene || !R.char) return;
     if (!R.hero && isF(R.char, 'createHero')) { try { R.hero = R.char.createHero(); G.scene.add(R.hero.root); } catch (e) { console.error('[combat] createHero', e); } }
@@ -656,7 +664,7 @@
     if (isF(R.ui, 'showTitle')) R.ui.showTitle({ onStart: () => { if (isF(R.audio, 'unlock')) R.audio.unlock(); Cm.start(1); } });
   };
   Cm.update = (dt, rdt) => {
-    S = live;
+    S = live; warmTick();
     if (S.paused) { R.time.scale = 0; return; }
     if (S.mode === 'off' && !S.cmd) { if (isF(R.hero, 'update')) R.hero.update(dt); return; }
     step(rdt, dt);

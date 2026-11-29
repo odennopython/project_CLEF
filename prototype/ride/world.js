@@ -84,7 +84,7 @@
     item('blocks', 256, 128, (c, w, h) => { c.strokeStyle = '#fff'; c.lineWidth = 3; for (let y = 0; y <= h; y += 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); for (let x = (y / 32) % 2 ? 32 : 0; x <= w; x += 64) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 32); c.stroke(); } } });
     [['n_koori', '氷', '#ffffff', '#2f7fd0'], ['n_uri', '大売出し', '#d53a3a', '#ffffff'], ['n_tomaruna', '止まるな', '#ffd21f', '#1b1c4a']].forEach(([n, s, bg, fg]) => item(n, 80, 288, (c, w, h) => { c.fillStyle = bg; c.fillRect(0, 0, w, h); c.fillStyle = fg; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14); const px = s.length > 1 ? 54 : 70; for (let i = 0; i < s.length; i++) txt(s[i], w / 2, s.length > 1 ? 52 + i * 62 : h / 2, px, fg); }));
     item('leaves', 128, 128, (c, w, h, r) => { c.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { c.save(); c.translate(10 + r() * 108, 10 + r() * 108); c.rotate(r() * 6); c.beginPath(); c.ellipse(0, 0, 7, 3, 0, 0, 7); c.fill(); c.restore(); } });
-    const t = new T.CanvasTexture(cv); t.anisotropy = 4; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; W.atlas = t; W.atlasCanvas = cv; return t;
+    const t = new T.CanvasTexture(cv); t.anisotropy = 4; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; W.atlas = t; W.atlasCanvas = cv; W.AT = AT; return t;
   }
 
   // ════ 幾何の組み立て（面） ════
@@ -607,13 +607,13 @@
     const rd = C.rounds[i], en = rd && C.enemies[rd.kind]; if (!rd || !en) return null;
     const theme = W.manual ? rd.theme : ['day', 'dusk', 'night'][i % 3]; return THEMES[theme] ? { theme, side: en.side < 0 ? -1 : 1 } : null;
   }
-  const PRE_BUDGET = 3.5;   // 先作りに使う 1コマあたりの時間（ms）。1段（建物1つ・影1区画）がこれより長いこともある
+  const PRE_BUDGET = 4, PRE_BUDGET_DUEL = 2;   // 先作りに使う 1コマあたりの時間（ms）。打ち合いの最中（duel）は控えめに、入場・リザルト中は多めに。1段がこれより長いこともある（空の大きな雲1つ：headless で 9〜17ms）
   function prebuildTick() {
     if (W.noPre || R.state.paused) return; if (W.preWait > 0) { W.preWait--; return; }
     const p = predict(); let nx = W.next;
     if (nx && p && (nx.theme !== p.theme || nx.side !== p.side)) { dropNext(); nx = null; }
     if (!nx) { if (!p || (p.theme === W.theme && p.side === W.side)) return; nx = W.next = mkNext(p.theme, p.side); }
-    if (!nx.built) { const t0 = performance.now(); do stepNext(nx); while (!nx.built && performance.now() - t0 < PRE_BUDGET); return; }
+    if (!nx.built) { const t0 = performance.now(); const bud = R.state.phase === 'duel' ? PRE_BUDGET_DUEL : PRE_BUDGET; do stepNext(nx); while (!nx.built && performance.now() - t0 < bud); return; }
     // GPU への転送は、勝負がついてから（duel:clear の帯〜画面転換のあいだ）。早く送ると、決闘のあいだずっと景色2つぶんの GPU メモリを抱える
     if (!nx.staged && (W.flush || (R.state.phase !== 'duel' && R.state.phase !== 'intro'))) { nx.stage = nx.stage || stageJob(nx); nx.stage.next(); }
   }

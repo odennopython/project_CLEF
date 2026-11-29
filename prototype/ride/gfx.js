@@ -216,15 +216,18 @@
     const yH = skyY(0); let g = c.createLinearGradient(0, 0, 0, yH);
     g.addColorStop(0, sp.top); g.addColorStop(0.45, sp.mid); g.addColorStop(0.82, sp.low); g.addColorStop(1, sp.hor); c.fillStyle = g; c.fillRect(0, 0, SKY_W, yH + 1); yield; skyT0 = performance.now();
     // 太陽の側の色（夕：橙〜桃が方位で変わる）
-    if (sp.warm) { for (const dx of [0, -SKY_W, SKY_W]) { const sx = skyX(sp.sunAz) + dx; g = c.createRadialGradient(sx, yH, 0, sx, yH, SKY_W * 0.42); sp.warm.forEach((s, i) => g.addColorStop(s[0], s[1])); c.save(); c.translate(0, yH); c.scale(1, sp.warmY || 0.42); c.translate(0, -yH); c.fillStyle = g; c.fillRect(sx - SKY_W * 0.45, yH - SKY_W, SKY_W * 0.9, SKY_W); c.restore(); } c.fillStyle = 'rgba(0,0,0,0)'; }
+    if (sp.warm) { for (const dx of [0, -SKY_W, SKY_W]) { const sx = skyX(sp.sunAz) + dx; g = c.createRadialGradient(sx, yH, 0, sx, yH, SKY_W * 0.42); sp.warm.forEach((s, i) => g.addColorStop(s[0], s[1])); c.save(); c.translate(0, yH); c.scale(1, sp.warmY || 0.42); c.translate(0, -yH); c.fillStyle = g; c.fillRect(sx - SKY_W * 0.45, yH - SKY_W, SKY_W * 0.9, SKY_W); c.restore(); yield; } c.fillStyle = 'rgba(0,0,0,0)'; skyT0 = performance.now(); }
     // 筆の跡：横長の淡い帯
     for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } if ((i & 15) === 15 && performance.now() - skyT0 > SLICE) { yield; skyT0 = performance.now(); } }
     if (sp.stars) { for (let i = 0; i < sp.stars; i++) { const y = Math.pow(rnd(), 1.4) * yH * 0.96, x = rnd() * SKY_W, r = (rnd() < 0.06 ? 2.2 : 0.7 + rnd() * 0.8) * (SKY_S < 1 ? 1.25 : 1); c.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${0.45 + rnd() * 0.55})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
+    yield; skyT0 = performance.now();
     // 太陽／月
     if (sp.sunCol && sp.sunEl < E1 - 2 && azIn(sp.sunAz)) { const sx = skyX(sp.sunAz), sy = skyY(sp.sunEl), rr = sp.sunR || 300; for (const dx of [0, -SKY_W, SKY_W]) { g = c.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, rr); g.addColorStop(0, sp.sunCol + '1)'); g.addColorStop(sp.disc || 0.07, sp.sunCol + '1)'); g.addColorStop((sp.disc || 0.07) + 0.012, sp.sunCol + '0.55)'); g.addColorStop(0.4, sp.sunCol + '0.16)'); g.addColorStop(1, sp.sunCol + '0)'); c.fillStyle = g; c.fillRect(sx + dx - rr, sy - rr, rr * 2, rr * 2); } }
     if (sp.moon && azIn(sp.moon.az)) { const mx = skyX(sp.moon.az), my = skyY(sp.moon.el); g = c.createRadialGradient(mx, my, 0, mx, my, 260); g.addColorStop(0, 'rgba(190,210,255,0.5)'); g.addColorStop(1, 'rgba(190,210,255,0)'); c.fillStyle = g; c.fillRect(mx - 260, my - 260, 520, 520); c.fillStyle = '#fdfbe6'; c.beginPath(); c.arc(mx, my, 34, 0, 7); c.fill(); c.fillStyle = sp.top; c.globalAlpha = 0.0; c.globalAlpha = 1; c.fillStyle = 'rgba(200,205,235,0.55)'; [[-9, -6, 8], [8, 7, 6], [10, -12, 4], [-12, 12, 5]].forEach((q) => { c.beginPath(); c.arc(mx + q[0], my + q[1], q[2], 0, 7); c.fill(); }); }
+    yield; skyT0 = performance.now();
     // 遠い層雲（地平の近く、薄く硬い帯）
     for (let i = 0; i < 22; i++) { const x = rnd() * SKY_W, el = 1.5 + rnd() * 12, y = skyY(el), w = 160 + rnd() * 420, h = 7 + rnd() * 12; c.fillStyle = sp.strat; c.globalAlpha = 0.5 + rnd() * 0.4; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(x + (rnd() - 0.5) * w, y + (rnd() - 0.5) * h, w * (0.3 + rnd() * 0.5), h * (0.5 + rnd() * 0.5), 0, 0, 7); c.fill(); } } c.globalAlpha = 1;
+    yield; skyT0 = performance.now();
     // 積雲：遠くの小さい列 → 手前の大きな入道雲
     const lxOf = (az) => { let d = ((sp.sunAz - az + 540) % 360) - 180; return U.clamp(d / 70, -1, 1); };
     const N1 = Math.round(12 * sp.clouds), N2 = Math.round(5 * sp.clouds);
@@ -232,7 +235,7 @@
     const big = sp.big || [146, 188, 250, 222, 108, 170, 262, 128, 205, 236];   // 3つごとに背の高い入道雲
     for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 700 + rnd() * 600, h = (i % 3 === 0 ? 560 : 300) + rnd() * 240; yield* paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); yield; skyT0 = performance.now(); }
     // 地平の霞と、地平より下（遠い地面＝霧の色）
-    g = c.createLinearGradient(0, skyY(7), 0, yH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, sp.hazeA || 'rgba(225,242,252,0.85)'); c.fillStyle = g; c.fillRect(0, skyY(7), SKY_W, yH - skyY(7));
+    g = c.createLinearGradient(0, skyY(7), 0, yH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, sp.hazeA || 'rgba(225,242,252,0.85)'); c.fillStyle = g; c.fillRect(0, skyY(7), SKY_W, yH - skyY(7)); yield; skyT0 = performance.now();
     c.fillStyle = sp.ground; c.fillRect(0, yH, SKY_W, SKY_H - yH);
     // 紙の粒（±2%）
     cv._tag = sp.seed; return cv;

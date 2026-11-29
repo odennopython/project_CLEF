@@ -148,8 +148,9 @@
     const by = -st.eh * 1.12 - 30 + (e.browY || 0), a = e.brow || 0, bw = st.bw || 10; c.fillStyle = st.brow;
     c.beginPath(); c.moveTo(-w * 0.86, by + a * 24 - bw * 0.5); c.quadraticCurveTo(0, by - 13 - a * 2, w * 0.98, by - a * 10 + 5); c.quadraticCurveTo(0, by - 13 + bw - a * 2, -w * 0.86, by + a * 24 + bw * 0.6); c.closePath(); c.fill();
   }
+  const FACE_PX = +R.query.get('face') || 256;   // 顔の絵の一辺。512 だと 1枚 GPU 1.4MB＋キャンバス 1MB（表情×まばたき×視線で数十枚）。256 で 1/4
   function drawFace(cv, st, ex, blink, look) {
-    const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = st.skin; c.fillRect(0, 0, 512, 512);
+    const c = cv.getContext('2d'), fk = cv.width / 512; c.setTransform(fk, 0, 0, fk, 0, 0); c.globalAlpha = 1; c.fillStyle = st.skin; c.fillRect(0, 0, 512, 512);   // 絵の座標は 512 のまま、実際の画素は FACE_PX
     const E = EXPR[ex] || EXPR.neutral, ey = st.ey || 290, dx = st.dx || 104;
     if (st.under) st.under(c, ex);
     if (st.blush) { [-1, 1].forEach((s) => { c.fillStyle = st.blush; c.beginPath(); c.ellipse(256 + s * 132, ey + 84, 36, 17, 0, 0, 7); c.fill(); c.strokeStyle = st.blush2; c.lineWidth = 3; for (let i = -1; i <= 1; i++) { c.beginPath(); c.moveTo(256 + s * 132 + i * 13 + 5, ey + 76); c.lineTo(256 + s * 132 + i * 13 - 5, ey + 92); c.stroke(); } }); }
@@ -371,8 +372,9 @@
     { const w = sp.weapon, es = [], n = 9, wd = (w.wid || 0.04) * (w.type === 'bat' ? 1.3 : 1); for (let i = 0; i <= n; i++) { const t = i / n; es.push([0.16 + t * (w.len - 0.16), wd * 0.32 * (1 - 0.5 * t * t), 0.0066, -(w.curve || 0) * t * t + wd * (1 - 0.18 * t) * 0.78, 0, 2]); }
       r.edge = new T.Mesh(loft(es, 6), new T.MeshBasicMaterial({ color: new T.Color(YEL) })); r.edge.visible = false; r.weapon.add(r.edge); }
     // ── 頭 ──
-    const stf = sp.face, cvF = document.createElement('canvas'); cvF.width = cvF.height = 512; r.faceCv = {}; r.faceSt = stf;
-    r.faceTex = (ex, blink, look) => { const k = ex + '|' + (blink ? 1 : 0) + '|' + look; if (!r.faceCv[k]) { const cv = document.createElement('canvas'); cv.width = cv.height = 512; drawFace(cv, stf, ex, blink, look); const t = new T.CanvasTexture(cv); t.anisotropy = 4; r.faceCv[k] = t; } return r.faceCv[k]; };
+    const stf = sp.face; r.faceCv = {}; r.faceSt = stf;
+    r.faceTex = (ex, blink, look) => { if (blink || (EXPR[ex] || EXPR.neutral).shape === 'closed') look = 0;   // 閉じた目に視線は無い（同じ絵を別々に持たない）
+      const k = ex + '|' + (blink ? 1 : 0) + '|' + look; if (!r.faceCv[k]) { const cv = document.createElement('canvas'); cv.width = cv.height = FACE_PX; drawFace(cv, stf, ex, blink, look); const t = new T.CanvasTexture(cv); t.anisotropy = 4; r.faceCv[k] = t; } return r.faceCv[k]; };
     const mFace = r.mFace = texMat(r.faceTex(sp.expr || 'neutral', false, 0), { th: 0.3, brush: 0.02, flat: 0.25 }); r.mats.push(mFace);
     r.hf.add(inked(headGeo(), mFace, 'mid'));
     // ── 人物ごとの飾り ──
@@ -490,7 +492,9 @@
       this.J = {}; ['hip', 'waist', 'neck', 'sR', 'sL', 'hR', 'hL', 'eR', 'eL', 'hjL', 'hjR', 'kL', 'kR', 'aL', 'aR', 'kd', 'fd', 'pb', 'pt', 'cb', 'ct', 'ref'].forEach((n) => { this.J[n] = V3(); });
       this.qPel = new T.Quaternion(); this.qCh = new T.Quaternion(); this.qHd = new T.Quaternion(); this.qBd = new T.Quaternion(); this.hasPrev = false;
       buildRider(this, sp); this._def = this.pickDef('ride'); this.setDrawn(this.drawn); this.update(0);
-      (sp.hero ? ['neutral', 'determined', 'hurt', 'triumphant', 'calm'] : [sp.expr || 'neutral', 'determined', 'hurt']).forEach((e, i) => { this.faceTex(e, false, 0); if (i < 2) this.faceTex(e, true, 0); });   // 顔の絵は先に作っておく（戦闘中に引っかからないように）
+      // 顔の絵は先に作っておく（戦闘中に引っかからないように）。すぐ要る2枚はここで、残り（表情×まばたき×視線の全部）は update で1コマに1枚ずつ作って GPU へ送る
+      { const exs = sp.hero ? ['neutral', 'determined', 'hurt', 'triumphant', 'calm'] : [sp.expr || 'neutral', 'determined', 'hurt'].filter((e, i, a) => a.indexOf(e) === i); this.faceQ = [];
+        exs.forEach((e) => { for (const lk of [1, -1, 0]) this.faceQ.push([e, false, lk]); this.faceQ.push([e, true, 0]); }); this.faceQ.reverse(); this.faceTex(exs[0], false, 0); this.faceTex(exs[1] || exs[0], false, 0); }
     }
     pickDef(name) { if (name === 'ride') return this.drawn ? A.guard : A.ride; return (this.hero && A['h_' + name]) || A[name] || A.guard; }
     play(name, o) {
@@ -579,6 +583,7 @@
       // まばたきと視線
       if (dt > 0) { this.blinkT -= dt; if (this.blinkT < 0) { this.blink = 0.11; this.blinkT = 1.8 + Math.random() * 3.2; } if (this.blink > 0) { this.blink -= dt; if (this.blink <= 0) this.faceDirty = true; else if (!this.blinkOn) this.faceDirty = true; } }
       let look = 0; if (this.lookTarget) { _t1.copy(this.lookTarget); this.head.worldToLocal(_t1); look = _t1.z > 0.25 * Math.abs(_t1.x) + 0.1 ? -1 : _t1.z < -0.25 * Math.abs(_t1.x) - 0.1 ? 1 : 0; } if (look !== this.look) { this.look = look; this.faceDirty = true; }
+      if (this.faceQ && this.faceQ.length) { const q = this.faceQ.pop(), ft = this.faceTex(q[0], q[1], q[2]), rn = R.gfx.renderer; if (rn && rn.initTexture && !ft._sent) { ft._sent = true; rn.initTexture(ft); } }   // 顔の絵の先作り：1コマに1枚
       if (this.faceDirty) { this.faceDirty = false; this.blinkOn = this.blink > 0; this.mFace.uniforms.uMap.value = this.faceTex(this.expr, this.blinkOn, this.look); }
       this.edge.visible = this.drawn && (this.edgeOn || (this.hero && R.state && R.state.gap > 0));
       if (this.tick) this.tick(dt);

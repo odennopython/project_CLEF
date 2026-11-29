@@ -31,6 +31,27 @@
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
     R.world.update(dt, R.cfg.speed * R.speedMul); R.combat.update(dt, rdt); R.gfx.update(dt, rdt); if (!covered()) R.gfx.render(rdt); if (R.ui.update) R.ui.update(rdt);
   };
+  // ?stats：画面の左上に、fps・コマの間隔・JS の内訳（world／combat／gfx／ui）・描画の発行（render）・描画回数・三角形・資源の数・景色の先作りの状況を出す（実機で読むための計器。0.5 秒ごとに更新）
+  // render は「描画命令を出すまで」の CPU 時間で、GPU が実際に描く時間は含まない（ブラウザからは測れない）。GPU が重いときは、JS が小さいのに fps が落ちる
+  let stats = null;
+  if (R.query.has('stats')) {
+    const el = document.createElement('pre'); el.style.cssText = 'position:fixed;left:max(6px,env(safe-area-inset-left));top:4px;margin:0;padding:3px 6px;z-index:9999;pointer-events:none;background:rgba(0,0,0,.62);color:#b6ff9a;font:10px/1.3 ui-monospace,Menlo,Consolas,monospace;white-space:pre;border-radius:3px'; document.body.appendChild(el);
+    const S = stats = { el, n: 0, t0: performance.now(), acc: [0, 0, 0, 0, 0], jsMax: 0, dtMax: 0, slow: 0, calls: 0, tris: 0 }, now = () => performance.now();
+    const wrap = (o, k, i) => { const fn = o[k]; if (typeof fn !== 'function') return; o[k] = function () { const t = now(), r = fn.apply(this, arguments); S.acc[i] += now() - t; return r; }; };
+    wrap(R.world, 'update', 0); wrap(R.combat, 'update', 1); wrap(R.gfx, 'update', 2); wrap(R.gfx, 'render', 3); wrap(R.ui, 'update', 4);
+    const plain = R.tick;
+    R.tick = (rdt) => { const a = now(); plain(rdt); const d = now() - a; if (d > S.jsMax) S.jsMax = d; S.n++; const inf = R.gfx.renderer.info; if (inf.render.calls > S.calls) S.calls = inf.render.calls; if (inf.render.triangles > S.tris) S.tris = inf.render.triangles; };
+    S.frame = (real) => {
+      const ms = real * 1000; if (ms > S.dtMax) S.dtMax = ms; if (ms > 20) S.slow++; const t = now(); if (t - S.t0 < 500 || !S.n) return;
+      const n = S.n, A = S.acc, f = (x) => (x / n).toFixed(2), inf = R.gfx.renderer.info, W = R.world, nx = W.next, lb = W.lastBuild, pr = R.gfx.renderer.getPixelRatio();
+      el.textContent = `${(n * 1000 / (t - S.t0)).toFixed(0)}fps  ${((t - S.t0) / n).toFixed(1)}ms  max ${S.dtMax.toFixed(0)}  >20ms:${S.slow}\n`
+        + `JS ${f(A[0] + A[1] + A[2] + A[4])} (world ${f(A[0])} combat ${f(A[1])} gfx ${f(A[2])} ui ${f(A[4])})  render ${f(A[3])}  max ${S.jsMax.toFixed(1)}\n`
+        + `draw ${S.calls}  tri ${(S.tris / 1000).toFixed(0)}k  geo ${inf.memory.geometries} tex ${inf.memory.textures} prog ${inf.programs ? inf.programs.length : 0}\n`
+        + `q ${R.cfg.quality || 'mid'} x${pr} ${Math.round(R.gfx.W * pr)}x${Math.round(R.gfx.H * pr)}  ${R.state.phase}:${R.state.duel}  chunks ${W.drawn === undefined ? '-' : W.drawn}/7\n`
+        + `pre ${nx ? nx.theme + (nx.staged ? ' ready' : nx.built ? ' built' : ' ' + nx.steps + 'st') + ' ' + nx.ms.toFixed(0) + 'ms max ' + nx.maxStep.toFixed(1) : '-'}  swap ${lb ? lb.theme + (lb.pre ? ' pre ' : ' SYNC ') + lb.swapMs.toFixed(0) + 'ms' : '-'}`;
+      S.n = 0; S.t0 = t; A.fill(0); S.jsMax = 0; S.dtMax = 0; S.slow = 0; S.calls = 0; S.tris = 0;
+    };
+  }
   const portrait = () => window.innerHeight > window.innerWidth * 1.05;
   // 重いと感じたら、画質を一段ずつ自動で下げる（上げはしない）。コマの間隔の移動平均が 26ms（約38fps）を超え続けたら下げる
   const AQ = { sum: 0, n: 0, lastDown: 0 };
@@ -50,7 +71,7 @@
     if (pt && !R.state.paused && (R.state.phase === 'duel' || R.state.phase === 'intro')) R.combat.setPaused(true);   // 縦に持ち替えたら、見えないまま進めない
     if ((++fcount & 31) === 0 && (host.clientWidth !== R.gfx.W || host.clientHeight !== R.gfx.H)) window.dispatchEvent(new Event('resize'));      // 回転・ツールバーの出入りで resize が来ない／早すぎる場合の保険
     if (glLost) return;
-    R.tick(rdt); adapt(real);
+    R.tick(rdt); adapt(real); if (stats) stats.frame(real);
   }
   const start = () => { R.state.phase = 'title'; R.ui.showTitle({ onStart: () => { if (R.audio.unlock) R.audio.unlock(); R.combat.start(1); } }); };
   if (R.query.has('autostart')) { R.combat.start(1); } else start();
