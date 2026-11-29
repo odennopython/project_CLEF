@@ -154,12 +154,16 @@
     if (M.lead) { const ph = LEAD[M.lead], pos = (bar % 4) * 16 + i; for (let k = 0; k < ph.length; k++) if (ph[k][0] === pos) { leadNote(ts, ROOT + 24 + (M.leadUp || 0) + pd(ph[k][1]), s16 * ph[k][2] * 0.85, M.cut); break; } }
     step++; if (step % 16 === 0) { bar++; barsInMood++; }
   }
+  let wakeN = 0;
   function pump() {
-    if (!ctx || ctx.state !== 'running' || hidden) return;
-    const now = ctx.currentTime; if (nextT < now - 0.02) nextT = now + 0.03;
+    if (!ctx || hidden) return;
+    if (ctx.state !== 'running') { if (unlocked && ++wakeN % 40 === 0) { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } return; }   // iOS：電話・Siri・アプリ切り替えの後は 'interrupted' のまま戻らないことがある。見えている間は 1.2 秒ごとに起こす
+    const now = ctx.currentTime; if (nextT < now - 0.02) { nextT = now + 0.03; grid.length = 0; }
     let guard = 0; while (nextT < now + 0.16 && guard++ < 16) { schedStep(nextT); nextT += s16; }
     autoMood();
   }
+  // 重い処理（景色の作り直し）の直前に呼ぶ：sec 秒先まで予約しておく（主スレッドが止まっても拍が抜けない）
+  A.ahead = (sec) => { if (!ctx || ctx.state !== 'running' || hidden) return; const now = ctx.currentTime, to = now + Math.min(1, sec || 0.5); if (nextT < now - 0.02) nextT = now + 0.03; let guard = 0; while (nextT < to && guard++ < 10) { schedStep(nextT); nextT += s16; } };
   // 進行の段階から気分を自動で選ぶ（他の担当が setMood を呼ばなくても鳴る。明示の setMood が優先）
   let lastPhase = '';
   function autoMood() {
@@ -258,29 +262,30 @@
     if (!ctx) { try { if (!build()) return; } catch (e) { console.error('[audio]', e); ctx = null; return; }
       A.setVolume(vol.music, vol.sfx); applyMood(mood, ctx.currentTime); nextT = ctx.currentTime + 0.06; timer = setInterval(pump, 30); }
     if (ctx.state !== 'running' && !hidden) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
-    if (!unlocked) { unlocked = true; try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } catch (e) {} }
+    if (!unlocked) { unlocked = ctx.state === 'running'; try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } catch (e) {} }
     if (!hidden) master.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
   };
   A.init = () => {
     if (A._inited) return; A._inited = true;
     try { const o = JSON.parse(localStorage.getItem('ride.opts') || '{}'); if (o.music != null) vol.music = +o.music; if (o.sfx != null) vol.sfx = +o.sfx; } catch (e) {}
     const first = () => A.unlock();
-    ['pointerdown', 'touchend', 'keydown', 'click'].forEach((e) => window.addEventListener(e, first, { capture: true, passive: true }));
-    document.addEventListener('visibilitychange', () => {
+    ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach((e) => window.addEventListener(e, first, { capture: true, passive: true }));
+    const onVis = () => {
       hidden = document.hidden; if (!ctx) return;
       if (hidden) { master.gain.setTargetAtTime(0, ctx.currentTime, 0.015); setTimeout(() => { if (hidden && ctx.state === 'running') ctx.suspend(); }, 120); }
       else { const p = ctx.resume(); const go = () => { nextT = ctx.currentTime + 0.06; grid.length = 0; master.gain.setTargetAtTime(1, ctx.currentTime, 0.08); }; if (p && p.then) p.then(go, () => {}); else go(); }
-    });
+    };
+    document.addEventListener('visibilitychange', onVis); window.addEventListener('pageshow', onVis);   // pageshow：戻る／進むのキャッシュから復帰したとき
     // バスへの反応（combat.js が直接 sfx を呼んでも、45ms 以内の同名は1回にまとめる）
     const B = R.bus;
     B.on('enemy:tell', (d) => A.sfx('tell', { attack: d && d.attack, pan: sidePan() }));
     B.on('parry', (d) => A.sfx(d && d.perfect ? 'perfect' : 'parry', { pan: sidePan() * 0.5 }));
     B.on('dodge', () => A.sfx('dodge'));
-    B.on('slash', (d) => { A.sfx('slash', { pan: sidePan() * 0.4 }); if (d && d.hit) A.sfx('hit', { pan: sidePan() * 0.5 }); });
+    B.on('slash', (d) => { if (d && d.hit) A.sfx('hit', { pan: sidePan() * 0.5 }); });   // 振りの音は combat.js が入力の瞬間に鳴らす（ここでも鳴らすと 70ms 後に二重になる）
     B.on('playerHit', () => A.sfx('hurt'));
     B.on('break', () => A.sfx('break'));
     B.on('finisher', () => A.sfx('finisher'));
-    B.on('input', (d) => { if (!d || d.type !== 'swipe') return; if (d.dir === 'up') A.sfx('ollie'); else if (d.dir === 'down') A.sfx('whoosh'); });
+    // 跳び・屈みの音は combat.js が「実際に動いたとき」に鳴らす（'input' で鳴らすと、硬直で無視された入力にも音が付く）
     B.on('duel:start', (d) => A.setMood(d && d.kind === 'boss' ? 'boss' : 'duel'));
     B.on('duel:clear', () => { A.sfx('clear'); });
     B.on('stage:clear', () => A.setMood('win'));

@@ -9,10 +9,10 @@
   const sfx = (n, o) => { try { A.sfx && A.sfx(n, o); } catch (e) {} };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // ── 設定（保存） ──
-  const opts = { music: 0.7, sfx: 0.9, haptics: true, quality: 'mid' };
+  const opts = { music: 0.7, sfx: 0.9, haptics: true, quality: 'mid', level: 'normal' };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('ride.opts') || '{}')); } catch (e) {}
   const saveOpts = () => { try { localStorage.setItem('ride.opts', JSON.stringify(opts)); } catch (e) {} };
-  const applyOpts = () => { try { A.setVolume && A.setVolume(opts.music, opts.sfx); } catch (e) {} R.cfg.quality = opts.quality; R.cfg.haptics = opts.haptics; };
+  const applyOpts = () => { try { A.setVolume && A.setVolume(opts.music, opts.sfx); } catch (e) {} R.cfg.quality = opts.quality; R.cfg.haptics = opts.haptics; R.cfg.level = opts.level; };
   const hap = (p) => { if (!opts.haptics) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
   UI.opts = opts;
 
@@ -172,14 +172,14 @@
 @keyframes cih{0%{opacity:1;transform:scale(1)}66%{opacity:.8;transform:scale(1.08)}100%{opacity:0;transform:scale(1.2)}}
 .ci-f{position:absolute;inset:0;background:#fff;animation:tfl .12s steps(2) both}
 /* ── バナー ── */
-.bn-i{position:absolute;left:0;top:27%;animation:bnin var(--d,1.7s) var(--ex) both}
+.bn-i{position:absolute;left:0;top:12%;animation:bnin var(--d,1.7s) var(--ex) both}
 @keyframes bnin{0%{transform:translateX(-110%) skewX(-30deg)}14%,82%{transform:none}100%{transform:translateX(130vw) skewX(-40deg)}}
-.bn-i .pl{position:relative;padding:3.4rem 14rem 4.4rem calc(9rem + env(safe-area-inset-left));transform:rotate(-5deg);transform-origin:0 50%}
+.bn-i .pl{position:relative;padding:3.4rem 14rem 4.4rem calc(9rem + env(safe-area-inset-left));transform:rotate(-5deg) scale(.78);transform-origin:0 50%}
 .bn-i .pl::before{content:'';position:absolute;inset:0 0 0 -10rem;background:${INK};clip-path:polygon(0 6%,96% 0,100% 62%,93% 68%,96% 100%,0 92%)}
 .bn-i .pl::after{content:'';position:absolute;inset:-1.4rem -2rem -1.4rem -10rem;background:${YEL};clip-path:polygon(0 0,97% 5%,100% 55%,95% 70%,98% 100%,0 96%);z-index:-1}
 .bn-i .h{position:relative;font-size:6.2rem;letter-spacing:.04em}
 .bn-i .s{position:relative;font-size:10.5rem;margin-top:1.4rem;color:#fff;white-space:nowrap;letter-spacing:.03em}
-.bn-p{position:absolute;left:50%;bottom:calc(17rem + env(safe-area-inset-bottom));transform:translateX(-50%);animation:bnp var(--d,1.6s) var(--ex) both;white-space:nowrap}
+.bn-p{position:absolute;left:55%;bottom:calc(12.5rem + env(safe-area-inset-bottom));transform:translateX(-50%);animation:bnp var(--d,1.6s) var(--ex) both;white-space:nowrap}
 @keyframes bnp{0%{transform:translateX(-50%) scale(2.2) rotate(-8deg);opacity:0}9%{transform:translateX(-50%) scale(.94) rotate(-3deg);opacity:1}14%,88%{transform:translateX(-50%) rotate(-3deg);opacity:1}100%{transform:translateX(-50%) rotate(-3deg) scale(1,0);opacity:0}}
 .bn-p b{display:inline-block;font-size:9rem;background:${YEL};color:${INK};padding:.5rem 2.6rem 1rem;transform:skewX(-14deg);box-shadow:1rem 1rem 0 ${INK};animation:bnpl .5s steps(2) infinite}
 @keyframes bnpl{50%{background:#fff}}
@@ -214,10 +214,10 @@
 /* ── リザルト ── */
 .rs{background:${IND};animation:fadeup .12s both}
 .rs canvas{position:absolute;inset:0;width:100%;height:100%}
-.rs-h{position:absolute;left:calc(6rem + env(safe-area-inset-left));top:3.4rem;font-size:11rem;transform:rotate(-6deg);transform-origin:0 0;white-space:nowrap}
+.rs-h{position:absolute;left:calc(6rem + env(safe-area-inset-left));top:7.4rem;font-size:11rem;transform:rotate(-6deg);transform-origin:0 0;white-space:nowrap}
 .rs-h .rc{animation:bncl .4s var(--ob) both}
-.rs-s{position:absolute;z-index:2;left:calc(9rem + env(safe-area-inset-left));top:18.5rem;font-size:3.4rem;background:${INK};padding:.7rem 2rem;transform:rotate(-6deg) skewX(-14deg);letter-spacing:.14em;color:${YEL};animation:fadeup .2s .4s both}
-.rs-k{position:absolute;left:calc(7rem + env(safe-area-inset-left));top:25rem;width:50rem;height:50rem;display:flex;align-items:center;justify-content:center}
+.rs-s{position:absolute;z-index:2;left:calc(9rem + env(safe-area-inset-left));top:22rem;font-size:3.4rem;background:${INK};padding:.7rem 2rem;transform:rotate(-6deg) skewX(-14deg);letter-spacing:.14em;color:${YEL};animation:fadeup .2s .4s both}
+.rs-k{position:absolute;left:calc(7rem + env(safe-area-inset-left));top:27.5rem;width:50rem;height:50rem;display:flex;align-items:center;justify-content:center}
 .rs-k .st{position:absolute;inset:-3rem;background:${INK};clip-path:polygon(50% 0,58% 18%,75% 5%,74% 25%,95% 22%,84% 40%,100% 50%,84% 60%,96% 80%,75% 76%,76% 96%,58% 83%,50% 100%,41% 82%,24% 95%,26% 75%,4% 79%,16% 60%,0 50%,17% 39%,5% 20%,26% 25%,25% 4%,42% 18%);transform:scale(0);animation:rsst .4s var(--ob) var(--rk,1.5s) both}
 .rs-k .st2{background:${YEL};inset:1.5rem;animation-delay:calc(var(--rk,1.5s) + .05s)}
 @keyframes rsst{0%{transform:scale(0) rotate(-60deg)}100%{transform:scale(1) rotate(0)}}
@@ -237,9 +237,9 @@
 .rs-bt .mi{height:9.6rem;gap:1rem;padding:0 2.4rem 0 3rem !important;animation:miin .38s var(--ex) both}
 .rs-bt .mi b{font-size:4.3rem}.rs-bt .mi i{font-size:1.9rem}
 .rs.ov{background:${INK}}
-.rs.ov .rs-h{font-size:21rem;top:8rem;left:calc(7rem + env(safe-area-inset-left))}
-.rs.ov .rs-s{top:36rem;font-size:5.4rem;left:calc(14rem + env(safe-area-inset-left));background:#fff;color:${INK}}
-.rs.ov .rs-l{top:9rem;width:62rem}
+.rs.ov .rs-h{font-size:18rem;top:9rem;left:calc(7rem + env(safe-area-inset-left))}
+.rs.ov .rs-s{top:35rem;font-size:4.5rem;left:calc(14rem + env(safe-area-inset-left));background:#fff;color:${INK}}
+.rs.ov .rs-l{top:9rem;width:68rem}
 .rs.ov .rs-r.big::before{background:${IN2}}.rs.ov .rs-r.big b,.rs.ov .rs-r.big span{color:#fff}.rs.ov .rs-r.big span small{color:${YEL}}
 /* ── 休止 ── */
 .pa{background:rgba(11,11,36,.62);animation:fadeup .12s both}
@@ -261,11 +261,11 @@
 .ro-t{position:relative;margin-top:11vw;font-size:8.4vw;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.8vw ${INK};transform:rotate(-5deg);white-space:nowrap}
 .ro-e{position:relative;margin-top:3vw;font-size:3.6vw;background:${INK};padding:1.2vw 3vw;transform:rotate(-5deg) skewX(-14deg);letter-spacing:.2em;color:${YEL}}
 /* ── 結末 ── */
-.ed{background:#06061a;pointer-events:auto !important;display:flex;align-items:center;justify-content:center;animation:fadeup 1.2s both}
-.ed b{font-size:10rem;letter-spacing:.3em;font-weight:900;opacity:0;animation:edt var(--d,4s) ease both}
+.ed{background:linear-gradient(180deg,#06061a 0,#06061a 14%,rgba(6,6,26,.36) 14%,rgba(6,6,26,.16) 50%,rgba(6,6,26,.5) 86%,#06061a 86%);pointer-events:auto !important;display:flex;align-items:center;justify-content:center;animation:fadeup 1.2s both}
+.ed b{position:relative;left:24vw;top:8vh;font-size:10rem;letter-spacing:.3em;font-weight:900;opacity:0;text-shadow:.7rem .8rem 0 #06061a,0 0 4rem rgba(6,6,26,.9);animation:edt var(--d,4s) ease both}
 @keyframes edt{0%{opacity:0;letter-spacing:.5em}22%,78%{opacity:1;letter-spacing:.3em}100%{opacity:0}}
 .ed b.stay{animation:edt2 2s ease both}@keyframes edt2{from{opacity:0}to{opacity:1}}
-.ed i{position:absolute;left:50%;top:50%;width:0;height:.5rem;background:${YEL};margin-top:9rem;animation:edl var(--d,4s) var(--ex) both}
+.ed i{position:absolute;left:74%;top:58%;width:0;height:.5rem;background:${YEL};margin-top:9rem;animation:edl var(--d,4s) var(--ex) both}
 @keyframes edl{0%{width:0;margin-left:0}25%,100%{width:36rem;margin-left:-18rem}}
 `;
 
@@ -300,7 +300,7 @@
       r.appendChild(g); rows.push(r);
     };
     slider('MUSIC', 'おんがく', 'music'); slider('SOUND', 'こうかおん', 'sfx');
-    if (!compact) { seg('HAPTICS', 'しんどう', 'haptics', [[true, 'ON'], [false, 'OFF']]); seg('QUALITY', 'がしつ', 'quality', [['low', 'LOW'], ['mid', 'MID'], ['high', 'HIGH']]); }
+    if (!compact) { seg('LEVEL', 'てごたえ', 'level', [['easy', 'EASY'], ['normal', 'NORMAL'], ['hard', 'HARD']]); seg('HAPTICS', 'しんどう', 'haptics', [[true, 'ON'], [false, 'OFF']]); seg('QUALITY', 'がしつ', 'quality', [['low', 'LOW'], ['mid', 'MID'], ['high', 'HIGH']]); }
     return rows;
   }
 
@@ -498,7 +498,7 @@
   UI.hideTitle = () => { if (!title) return; title.el.remove(); title = null; };
   function openOptions(host, onClose) {
     const op = $('div', 'lay op pe'), p = $('div', 'op-p'); p.appendChild($('div', 'op-h', rn('OPTIONS', 3)));
-    optRows().forEach((r, i) => { r.style.top = (8 + i * 12.6) + 'rem'; p.appendChild(r); });
+    optRows().forEach((r, i) => { r.style.top = (5 + i * 10.3) + 'rem'; p.appendChild(r); });
     const close = () => { op.classList.remove('on'); after(200, () => { op.remove(); if (title) title.op = null; onClose && onClose(); }); };
     const b = mkBtn('BACK', 'もどる', close, { snd: 'ui_back' }); b.classList.add('sel'); const bw = $('div', 'op-b'); bw.appendChild(b); p.appendChild(bw);
     op.appendChild(p); op.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === op) { sfx('ui_back'); close(); } });
@@ -558,7 +558,8 @@
   let ciEl = null, ciTimer = 0, tagEl = null, tagTimer = 0; const ciLast = {};
   function tag(key) {
     const d = TAGS[key]; if (!d) return; if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }
-    tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); L.fx.appendChild(tagEl); const me = tagEl; tagTimer = after(430, () => { me.remove(); if (tagEl === me) tagEl = null; });
+    tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); if (ciEl) tagEl.style.top = '35%'; L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
+    const me = tagEl; tagTimer = after(430, () => { me.remove(); if (tagEl === me) tagEl = null; });
   }
   function band(o) {
     if (ciEl) { ciEl.remove(); clearTimeout(ciTimer); }
@@ -574,8 +575,8 @@
     if (name === 'parry') return tag('parry');
     if (TAGS[name] && name !== 'perfect') return tag(name);
     if (name === 'perfect') { if (rep || (ciEl && now - (ciLast._band || 0) < 900)) return tag('perfect'); ciLast._band = now; return band({ top: 9, h: 21, dur: 0.56, big: '一拍', small: 'PERFECT', tpos: 'right:22%;top:1.2rem', fs: 13, cls: '' }); }
-    if (name === 'finisher') { ciLast._band = now; return band({ top: 26, h: 40, dur: 0.85, big: '擦れ違い', small: 'PASS', who: 'nagi', px: 6, tpos: 'right:12%;top:8rem', fs: 15 }); }
-    if (name === 'boss') { ciLast._band = now; return band({ top: 26, h: 40, dur: 1.0, big: '無風', small: 'FINAL — MUFU', who: 'boss', px: 6, tpos: 'right:15%;top:5rem', fs: 22, cls: 'k' }); }
+    if (name === 'finisher') { ciLast._band = now; return band({ top: 5, h: 28, dur: 0.62, big: '擦れ違い', small: 'PASS', who: 'nagi', px: 8, tpos: 'right:14%;top:5.5rem', fs: 12 }); }   // 上に細く・短く：とどめの一太刀（画面の下 2/3）を隠さない
+    if (name === 'boss') { ciLast._band = now; if (bnEl && bnLast.kind === 'info') bnEl.style.top = '68%'; return band({ top: 26, h: 40, dur: 1.0, big: '無風', small: 'FINAL — MUFU', who: 'boss', px: 6, tpos: 'right:15%;top:5rem', fs: 22, cls: 'k' }); }
     if (name === 'hurt') { const el = $('div', 'ci-h'); L.fx.appendChild(el); after(350, () => el.remove()); pulse(hd && hd.hp, 'hit', 320); return; }
     if (name === 'fall') { ciLast._band = now; return band({ top: 28, h: 36, dur: 0.9, big: '転倒', small: 'FALL', tpos: 'left:50%;top:5rem;margin-left:-22rem', fs: 20, cls: 'k' }); }
   };
@@ -614,15 +615,16 @@
     const win = d.win !== false, el = $('div', 'lay rs pe' + (win ? '' : ' ov')), cv = $('canvas'); el.appendChild(cv);
     const rank = String(d.rank || 'B').slice(0, 1).toUpperCase();
     el.appendChild($('div', 'rs-h', rn(win ? 'CLEAR' : 'FALL', win ? 9 : 4, 0.05)));
-    el.appendChild($('div', 'rs-s', win ? `STAGE ${d.stage || 1}  —  とどけた` : '転倒'));
+    el.appendChild($('div', 'rs-s', win ? `STAGE ${d.stage || 1}  —  とどけた${d.level === 'hard' ? '  —  HARD' : ''}` : (d.tip ? esc(d.tip) : '転倒')));
     const rows = [['SCORE', 'とくてん', 'score', 1], ['TIME', 'じかん', 'time'], ['一拍', 'PERFECT', 'perfects'], ['MAX COMBO', 'れんげき', 'maxCombo']];
     const list = $('div', 'rs-l'), counters = [];
     rows.forEach(([a, b, key, big], i) => { const r = $('div', 'rs-r' + (big ? ' big' : ''), `<span>${a}<small>${b}</small></span><b>0</b>`); r.style.animationDelay = (0.25 + i * 0.09) + 's'; list.appendChild(r); counters.push({ el: r.querySelector('b'), key, v: +d[key] || 0, t0: 0.45 + i * 0.16, dur: big ? 0.8 : 0.4, last: null }); });
     el.appendChild(list);
     if (win) { const k = $('div', 'rs-k', `<div class="st"></div><div class="st st2"></div><b>${esc(rank)}</b>`); k.style.setProperty('--rk', '1.45s'); el.appendChild(k); }
-    const bt = $('div', 'rs-bt'), btns = [], born = performance.now(), guard = () => performance.now() - born > 900;
-    const add = (en, jp, fn, kind) => { if (!fn) return; const b = mkBtn(en, jp, () => UI.wipe(kind || 'diag', () => { if (result && result.el === el) { el.remove(); result = null; } fn(); }), { group: btns, guard }); b.style.animationDelay = (1.5 + btns.length * 0.07) + 's'; btns.push(b); bt.appendChild(b); };
-    if (win) add('NEXT', 'つぎへ', o.onNext); add('RETRY', 'もういちど', o.onRetry); add('TITLE', 'タイトル', o.onTitle || goTitle);
+    const bt = $('div', 'rs-bt'), btns = [], born = performance.now(), guard = () => performance.now() - born > (win ? 900 : 380);   // 負けはすぐやり直せるように（負けから次の入力まで3秒以内）
+    const add = (en, jp, fn, kind) => { if (!fn) return; const b = mkBtn(en, jp, () => UI.wipe(kind || 'diag', () => { if (result && result.el === el) { el.remove(); result = null; } fn(); }), { group: btns, guard }); b.style.animationDelay = ((win ? 1.5 : 0.22) + btns.length * 0.07) + 's'; btns.push(b); bt.appendChild(b); return b; };
+    if (win) add('NEXT', 'つぎへ', o.onNext); const bRetry = add('RETRY', 'もういちど', o.onRetry); if (win && d.level !== 'hard') add('HARD', 'きつい', o.onHard); add('TITLE', 'タイトル', o.onTitle || goTitle);
+    if (!win && bRetry) el.addEventListener('click', () => { if (guard()) bRetry.click(); });   // 負けの画面は、どこを押しても「もういちど」
     if (btns[0]) btns[0].classList.add('sel'); el.appendChild(bt);
     L.screen.appendChild(el); result = { el, cv, btns, counters, t: 0, win, rank, acc: 1, slam: false }; sizeCanvas(cv); resultScene(result);
     hc.on = null; UI.hud(R.state);
@@ -673,6 +675,7 @@
   let ending = null;
   UI.ending = (cb) => {
     if (ending) return; const el = $('div', 'lay ed'); L.over.appendChild(el); ending = el; try { A.setMood && A.setMood('end'); } catch (e) {}
+    try { if (R.hero) { R.hero.play('ride', { loop: true }); R.hero.setExpression && R.hero.setExpression('calm'); } if (R.enemy && R.enemy.root) R.enemy.root.visible = false; R.gfx.rig.go('open', { side: -1, k: 0.5 }); } catch (e) {}   // 最後の一枚：帯の奥で、ナギが一人で夜の街を滑り続ける
     const card = (txt, d, stay) => { el.innerHTML = `<b class="${stay ? 'stay' : ''}" style="--d:${d}s">${txt}</b>${stay ? '' : `<i style="--d:${d}s"></i>`}`; };
     after(900, () => card('止まれる者。', 4.4)); after(5600, () => card('つづく。', 3, true));
     after(7600, () => { const done = () => { el.removeEventListener('click', done); UI.wipe('fade', () => { el.remove(); ending = null; R.bus.emit('ending:done', {}); (cb || goTitle)(); }); }; el.addEventListener('click', done); });
@@ -689,7 +692,7 @@
     B.on('slash', (d) => { if (d && d.hit) { UI.cutin('gap'); hap(18); } });
     B.on('playerHit', () => { UI.cutin('hurt'); hap(60); });
     B.on('break', () => { UI.cutin('break'); pulse(hd && hd.enP, 'brk', 500); hap([20, 20, 40]); });
-    B.on('finisher', () => { UI.cutin('finisher'); hap([30, 50, 80]); });
+    B.on('finisher', () => { UI.banner(''); UI.cutin('finisher'); hap([30, 50, 80]); });
     B.on('duel:start', (d) => {
       postMode = null; postSample = 0; hc.po = null; clearTimeout(fallbackT);
       if (d && d.kind === 'boss') UI.cutin('boss');

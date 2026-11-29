@@ -538,7 +538,7 @@
         warm: [[0, 'rgba(255,236,170,0.95)'], [0.18, 'rgba(255,170,90,0.8)'], [0.5, 'rgba(255,110,120,0.4)'], [1, 'rgba(255,110,120,0)']], warmY: 0.5, big: [216, 122, 252, 146, 100] } },
     night: { light: [0.4, 0.6, 0.55], seed: 41, sides: ['lots', 'lots'], mix: { shop: 0.36, konbini: 0.14, apartment: 0.36, gap: 0.14 }, features: ['sign', 'cross', 'clock', 'text', 'sign', 'cross', 'diamond'], poleSide: -1, puddles: 1,
       crews: ['g_renjaku', 'g_nekoashi', 'g_teisoku', 'g_renjaku'], banners: ['b_shuten', 'b_shuten', 'b_laundry', 'b_tabako', 'b_riyou'], signs: ['s_men', 's_sake', 's_yu', 's_wa', 's_hon'],
-      pal: { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', rim: '#cfe0ff', fog: '#161b58', fogStart: 30, fogEnd: 205, fogMax: 0.9, glow: 1, vig: 0.42, rimAll: 0.8, charSun: '#b9c6f4', charShade: '#34388a', skyRef: '#4a5cb8', fg: '#070820', sunGlow: 0.5, sunGlowCol: '#8fa8ff' },
+      pal: { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', rim: '#cfe0ff', fog: '#161b58', fogStart: 30, fogEnd: 205, fogMax: 0.9, glow: 1, vig: 0.42, rimAll: 0.8, charSun: '#cdd7ff', charShade: '#43489f', skyRef: '#4a5cb8', fg: '#070820', sunGlow: 0.5, sunGlowCol: '#8fa8ff' },
       sky: { top: '#050727', mid: '#0e1650', low: '#232f86', hor: '#4b52a6', ground: '#1a2060', cLit: '#4a5ab0', cSh: '#1f2870', cSh2: '#121750', strat: '#39449a', clouds: 0.7, seed: 51, stars: 900, strokeA: 0.35, sunCol: null, hazeA: 'rgba(92,96,180,0.7)', moonOn: 1 } },
   };
   W.THEMES = THEMES;
@@ -555,7 +555,7 @@
   function setTheme(name, opts) {
     if (!THEMES[name]) name = 'day'; if (W.theme === name && !(opts && opts.force)) return; const tb = performance.now(); const th = THEMES[name]; W.theme = name; disposeWorld();
     const az = Math.atan2(th.light[0], -th.light[2]) * 180 / Math.PI, el = Math.asin(th.light[1] / Math.hypot(th.light[0], th.light[1], th.light[2])) * 180 / Math.PI;
-    G.setPalette(th.pal); G.setSky(Object.assign({ sunAz: az, sunEl: el }, th.sky, th.sky.moonOn ? { moon: { az, el } } : null));
+    G.setPalette(th.pal); if (W.skyOf !== name) { W.skyOf = name; G.setSky(Object.assign({ sunAz: az, sunEl: el }, th.sky, th.sky.moonOn ? { moon: { az, el } } : null)); }   // 空の絵は景色ごとに1回だけ（左右の入れ替えだけなら描き直さない：約0.1秒の節約）
     for (let i = 0; i < NCH; i++) {
       const d = makeChunk(th.seed * 100 + i * 17 + 3, th, i), grp = new T.Group(), sg = d.solid.build();
       const solid = new T.Mesh(sg, W.mats.solid), outline = new T.Mesh(sg, W.mats.outline), lines = new T.Mesh(d.lines.build(), W.mats.line), shadow = new T.Mesh(new T.BufferGeometry(), W.mats.shadow), glow = new T.Mesh(d.glow.build(), W.mats.glow);
@@ -577,7 +577,7 @@
   };
   W.distance = 0;
   W.update = (dt, speed) => {
-    if (W.pending) { const n = W.pending; W.pending = null; setTheme(n, { force: true }); }
+    if (W.pending) { const n = W.pending; W.pending = null; if (R.audio && R.audio.ahead) R.audio.ahead(0.7); setTheme(n, { force: true }); }   // 作り直しの一拍（0.2〜0.5秒）のあいだも曲が途切れないよう、先の分まで予約させる
     const dz = speed * dt; W.distance += dz;
     for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = p.z > -62 && p.z < 86 && G.quality !== 'low'; c.lines.visible = p.z < 165; }
     if (W.far) { const per = W.far.userData.per; for (const m of W.far.children) { m.position.z += dz; if (m.position.z > per * 0.5 + 200) m.position.z -= per * 2; } }

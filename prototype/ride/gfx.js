@@ -200,6 +200,7 @@
     // 底は平らに切り、地平の霞へ溶かす
     x.globalCompositeOperation = 'destination-out'; g = x.createLinearGradient(0, pad + h - 10, 0, pad + h + 6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, pad + h - 10, cw, 40);
     for (const dx of [0, -SKY_W, SKY_W]) c.drawImage(t, cx - cw / 2 + dx, baseY - h - pad);
+    t.width = t.height = 0;   // iOS Safari はキャンバスの総量に上限がある（回収を待たず、すぐ手放す）
   }
   function paintSky(sp) {
     const cv = G._skyCv || (G._skyCv = document.createElement('canvas')); cv.width = SKY_W; cv.height = SKY_H; const c = cv.getContext('2d'), rnd = U.rng(sp.seed || 5);
@@ -294,6 +295,7 @@
     finisher: (o) => { const s = o.side || 1; return P(s * 1.25, 0.38, -2.3, s * 0.1, 1.05, 0.1, 62, 0.19 * s); },    // 主人公の正面側、あおり
     intro: (o) => { const s = (o && o.side) || 1; return P(s * 3.0, 1.35, -6.0, s * 0.9, 0.95, 0.5, 46, 0.03 * s); },
     low:   (o) => { const s = (o && o.side) || 1; return P(s * 0.4, 0.14, -2.5, s * 0.75, 0.95, 0.6, 88, 0.14 * s); },
+    open:  (o) => { const s = (o && o.side) || 1; return P(s * 0.5, 0.16, -1.95, s * 0.12, 1.02, 0.3, 80, 0.13 * s); },          // 開幕の一枚：地面すれすれの広角で主人公を空に抜く
   };
   const rig = G.rig = { name: 'run', opts: {}, cur: { pos: V(-1.7, 0.3, -3.1), look: V(0.25, 1.08, 0.8), fov: 72, roll: -0.06 }, k: 6, shakeAmp: 0, shakeT: 0, shakeDur: 0.2, off: V(0, 0, 0),
     pn: { fov: 0, t: 1, dur: 1 }, tl: { a: 0, t: 1, dur: 1 }, kv: V(0, 0, 0), presets: PRESETS };
@@ -451,8 +453,8 @@
       // カメラの後ろから現れ、視線の外側（向いている向きと反対の脇）をかすめて遠ざかる
       const side = cF.x > 0 ? 1 : -1; fg.x = cam.position.x + side * (0.45 + Math.random() * 0.4); fg.z = cam.position.z - 5; fg.h = k === 3 ? 1.5 : (k === 1 ? 2.2 : 3.4); fg.y = k === 1 ? 1.5 + Math.random() * 0.5 : fg.h * 0.5 - 0.1; }
     fg.z += flow; const d = (fg.x - cam.position.x) * -cF.x + (fg.z - cam.position.z) * -cF.z;   // 視線に沿った距離
-    if (d > 11 || fg.z - cam.position.z > 14) { fg.on = false; fg.mesh.visible = false; fg.t = 1.2 + Math.random() * 2.8; return; }
-    const m = fg.mesh; m.visible = d > 0.25; m.position.set(fg.x, fg.y, fg.z); m.scale.set(fg.h, fg.h, 1); m.quaternion.copy(cam.quaternion); fg.mat.opacity = 0.92 * U.clamp((9.5 - d) / 5, 0, 1);
+    if (d > 3.8 || fg.z - cam.position.z > 14) { fg.on = false; fg.mesh.visible = false; fg.t = 1.2 + Math.random() * 2.8; return; }
+    const m = fg.mesh; m.visible = d > 0.25; m.position.set(fg.x, fg.y, fg.z); m.scale.set(fg.h, fg.h, 1); m.quaternion.copy(cam.quaternion); fg.mat.opacity = 0.92 * U.clamp((3.6 - d) / 1.5, 0, 1);   // 人物（約4m先）に届く前に消す：遠ざかった板が戦いの上に「煤」のように残らない
   }
 
   // ── 人物の足元の影（路面への投影の代わりの楕円。光の向きへ伸ばす。world の落ち影とステンシルを共有） ──

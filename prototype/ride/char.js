@@ -29,7 +29,7 @@
   // gfx の新しい塗り（人物専用の光 uSunC/uShadeC、縁の光、霧・周辺の墨・インパクトフレームの finish）に合わせた版。G.UN／G.glsl が無い古い gfx では上の式に戻る。
   const NEW = !!(G.UN && G.glsl && G.glsl.finish && G.UN.uSunC);
   const CV2 = 'varying vec3 vN, vO, vV; varying vec2 vUv; void main(){ vUv = uv; vN = normalize(normalMatrix*normal); vec3 s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vO = position*s; vec4 mv = modelViewMatrix*vec4(position,1.); vV = mv.xyz; gl_Position = projectionMatrix*mv; }';
-  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG; varying vec3 vN, vO, vV; varying vec2 vUv;
+  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG, uDrain; varying vec3 vN, vO, vV; varying vec2 vUv;
     ${G.glsl.noise} ${G.glsl.finish}
     void main(){
       vec3 tx = texture2D(uMap, vUv).rgb; vec3 N = normalize(vN); float d = dot(N, uLv)*.5+.5; float aa = fwidth(d)*.9+.004;
@@ -41,12 +41,14 @@
       vec3 col = mix(sh, base*uSunC, lit);
       float rimK = max(uRim, uRimG);
       if (rimK > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, uRimC, smoothstep(.66-ra,.66+ra, fr*(.55+.45*d))*rimK); }
+      if (uDrain > 0.) { float g = dot(col, vec3(.3,.55,.15)), fr2 = 1.-abs(dot(N, normalize(-vV))); vec3 dr = vec3(.92,.95,1.07)*(.13+g*1.32); dr = mix(dr, vec3(1.), smoothstep(.68,.76, fr2)*.92); col = mix(col, dr, uDrain); }   // 無風：色が抜ける（どの時間帯でも無彩の灰白＋白い縁）。夜の藍に沈まない
       if (vUv.x > uLitX && vUv.y > .25) { col = tx; lit = 1.; }
       col = mix(col, vec3(1.), uFlash);
       gl_FragColor = vec4(finish(col, lit, fogOf(-vV.z)*.6), 1.);
     }` : '';
+  let _drain = 0;   // buildRider が人物ごとに設定（無風だけ 1）
   const texMat = (tex, o) => {
-    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 } };
+    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 }, uDrain: { value: _drain } };
     return NEW ? new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV2, fragmentShader: CF2, uniforms: Object.assign(own, G.UN) })
       : new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV, fragmentShader: CF, uniforms: Object.assign(own, { uSun: SH.uSun, uShade: SH.uShade, uLv: SH.uLv }) });
   };
@@ -295,6 +297,7 @@
   const DIM = { deckTop: 0.135, ankleH: 0.085, SHIN: 0.4, THIGH: 0.4, hipHalf: 0.08, waistUp: 0.06, SP: 0.36, shHalf: 0.145, shDrop: 0.04, UA: 0.245, FA: 0.225, neck: 0.045, headUp: 0.105 };
 
   function buildRider(r, sp) {
+    _drain = sp.drain || 0;
     const pal = r.palTex = new Pal(), c = (h, l) => pal.c(h, l), P = sp.pal, D = r.D = Object.assign({}, DIM, sp.dim || {}), bk = sp.bulk || 1, lk = sp.limb || 1;
     const mPal = r.mPal = texMat(pal.tex, { litX: 0.75 }), parts = {}, add = (name, geo, hex, lit) => { (parts[name] = parts[name] || []).push(paint(geo, c(hex, lit))); };
     r.mats = [mPal];
@@ -306,7 +309,7 @@
 
     // ── 絵（板の上下・背の紋）──
     const art = document.createElement('canvas'); art.width = art.height = 512; const ax = art.getContext('2d'); ax.fillStyle = P.deck; ax.fillRect(0, 0, 512, 512); sp.art(ax, P);
-    const artTex = new T.CanvasTexture(art); artTex.anisotropy = 4; const mArt = r.mArt = texMat(artTex, { brush: 0.03 }); r.mats.push(mArt);
+    const artTex = r.artTex = new T.CanvasTexture(art); artTex.anisotropy = 4; const mArt = r.mArt = texMat(artTex, { brush: 0.03 }); r.mats.push(mArt);
 
     // ── 板 ──
     const bd = sp.board, top = D.deckTop; r.halves = [];
@@ -582,7 +585,7 @@
     chest(out) { out = out || V3(); out.set(0, 0.22, 0); this.chest_.localToWorld(out); return out; }
     headPos(out) { out = out || V3(); out.set(0, 0, 0); this.head.localToWorld(out); return out; }
     trailAnchor(out) { out = out || V3(); out.set(0.0, 0.1, this.spec.board.len * 0.48); this.board.localToWorld(out); return out; }
-    dispose() { this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.mats.forEach((m) => m.dispose()); this.palTex.tex.dispose(); Object.values(this.faceCv).forEach((t) => t.dispose()); }
+    dispose() { this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.mats.forEach((m) => m.dispose()); this.palTex.tex.dispose(); if (this.artTex) this.artTex.dispose(); Object.values(this.faceCv).forEach((t) => { t.dispose(); if (t.image) t.image.width = t.image.height = 0; }); this.faceCv = {}; }
   }
   // chest はグループ名と契約のメソッド名が重なるので、グループは chest_ に持つ
   Ch.Rider = Rider;
@@ -738,7 +741,7 @@
     } };
 
   // 無風（ボス）：灰白、背が高い、片袖が白（ナギと同じ布）。風が無い＝布も髪も流れない。静かな半眼。背は欠けた円
-  const MUFUU = { kind: 'boss', scale: 1.2, bulk: 0.98, limb: 0.96, headK: 0.9, expr: 'neutral', phase: 0, wind: 0.04,
+  const MUFUU = { kind: 'boss', drain: 1, scale: 1.2, bulk: 0.98, limb: 0.96, headK: 0.9, expr: 'neutral', phase: 0, wind: 0.04,
     pal: { skin: '#eadfd8', hair: '#d9d9e6', top: '#8d90a8', tee: '#55586e', bottom: '#3d3f52', shoe: '#55586e', sole: '#e9e9f2', acc: '#e9e9f2', deck: '#55586e', wheel: '#e9e9f2', belt: '#e9e9f2' },
     face: eface({ skin: '#eadfd8', ew: 52, eh: 30, iw: 0.5, ih: 1.1, iris: ['#3c3f58', '#8d90a8', '#d5d7e6'], pupil: '#2a2c40', slant: 0.03, hl: 0.5, brow: '#b9b9cc', bw: 8, lash: '#3d3f52', line: '#b9a79e', mouth: '#7d6a70', crease: true, fixMouth: 'calm', over: (c) => { c.strokeStyle = '#b9a79e'; c.lineWidth = 4; c.beginPath(); c.moveTo(338, 250); c.lineTo(372, 372); c.stroke(); } }),
     torso: { tee: '#55586e', jacket: '#8d90a8', open: 0.46, crop: 0.1, puff: 1.04, rib: '#6f7289' },
