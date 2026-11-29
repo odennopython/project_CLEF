@@ -492,7 +492,7 @@
     el.appendChild($('div', 'lay ti-fl'));
     el.appendChild($('div', 'lg', `<div class="lg-k"><span class="lg-a">鈍</span><span class="lg-b">鈍</span><i class="lg-cut"></i></div><div class="lg-n">NAMAKURA</div><div class="lg-t">${rn('KEEP MOVING', 5)}</div>`));
     const tap = $('div', 'ti-tap', '<span>タップではじめる</span>'); el.appendChild(tap);
-    el.appendChild($('div', 'ti-cp', '鈍 NAMAKURA v0.9 demo — all code, no assets'));
+    el.appendChild($('div', 'ti-cp', '鈍 NAMAKURA v002 — all code, no assets'));
     const mn = $('div', 'mn'); let started = false; const btns = [];
     const start = () => { if (started) return; started = true; hap([15, 40, 30]); UI.wipe('slash', () => { UI.hideTitle(); try { A.setMood && A.setMood('run'); } catch (e) {} o.onStart && o.onStart(); }); };
     const bS = mkBtn('START', 'はじめる', start, { group: btns }), bO = mkBtn('OPTIONS', 'せってい', () => openOptions(el), { group: btns, guard: () => !started });
