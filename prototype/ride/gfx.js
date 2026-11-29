@@ -110,7 +110,7 @@
       sh *= 1.+.1*(N.y*0.+m);   // 陰の中にも筆むら
       vec3 col = mix(sh, base*uSun, lit);
       if (vP.x > .7 && vP.x < .8) { col = uSkyRef*(.9+m*.25); lit = 1.; }   // 水たまり・ガラスの空映り
-      float g = vG.a*uGlow; col = mix(col, vG.rgb*(1.+m*.2), g);
+      float g = clamp((vG.a+uGlow-1.)*4., 0., 1.)*step(.01, vG.a); col = mix(col, vG.rgb*tx.rgb*(1.+m*.2), g);
       float f = fogOf(vD)*(1.-g*.55);
       gl_FragColor = vec4(finish(col, max(lit, step(.5, g)), f), 1.);
     }`;
@@ -238,10 +238,10 @@
     G.flashEl = document.createElement('div'); G.flashEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;background:#fff;will-change:opacity'; host.appendChild(G.flashEl);
     // 空：焼いた絵を貼ったドーム。ゆっくり回る（雲が流れる）
     const sg = new T.SphereGeometry(900, 48, 20);
-    G.sky = new T.Mesh(sg, new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: Object.assign({ uTex: { value: null }, uE: { value: new T.Vector2(E0, E1) }, uRot: { value: 0 } }, UN),
+    G.sky = new T.Mesh(sg, new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: Object.assign({ uTex: { value: null }, uE: { value: new T.Vector2(E0, E1) }, uRot: { value: 0 }, uFlip: { value: 1 } }, UN),
       vertexShader: 'uniform vec2 uE; uniform float uRot; varying vec2 vUv; void main(){ float el = degrees(asin(clamp(normalize(position).y,-1.,1.))); float az = atan(position.x, -position.z)/6.2831853; vUv = vec2(uv.x, (el-uE.x)/(uE.y-uE.x)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform sampler2D uTex; uniform float uRot; varying vec2 vUv; ${FINISH}
-        void main(){ vec3 col = texture2D(uTex, vec2(vUv.x+uRot, clamp(vUv.y,.002,.998))).rgb; gl_FragColor = vec4(finish(col, 1., 0.), 1.); }` }));
+      fragmentShader: `uniform sampler2D uTex; uniform float uRot, uFlip; varying vec2 vUv; ${FINISH}
+        void main(){ vec3 col = texture2D(uTex, vec2((vUv.x+uRot)*uFlip, clamp(vUv.y,.002,.998))).rgb; gl_FragColor = vec4(finish(col, 1., 0.), 1.); }` }));
     // SphereGeometry の uv.x は +x から反時計回り。az=0 を -z（道の先）に合わせる：u = 0.75 - uv.x が方位／360
     { const uvA = sg.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setX(i, 0.75 - uvA.getX(i)); }
     G.sky.renderOrder = -10; G.sky.frustumCulled = false; G.scene.add(G.sky);
