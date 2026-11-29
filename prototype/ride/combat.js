@@ -244,7 +244,7 @@
     if (!S.headless) {
       gx('shake', 0.16, 0.28); rg('kick', -E.side * 0.14, 0.03, 0.1); gx('impact', 'ink', 2); gx('flash', '#4d4fa8', 0.14); opt(R.hero, 'flash', true); S.flashOff = S.now + 0.12;
       if (R.hero) { clashPoint(v1); vUp.set(-E.side, 0.6, 0); fxc('spark', v1, vUp, CFG.color.white, 8); }
-      anim('hero', S.hp > 0 ? 'hurt' : 'fall', S.hp > 0 ? 0.32 : 1.2);
+      anim('hero', S.hp > 0 ? 'hurt' : 'fall', S.hp > 0 ? 0.32 : 1.2); opt(R.hero, 'setExpression', 'hurt'); S.exprOff = S.hp > 0 ? S.now + 0.5 : 0;
     }
     if (S.hp <= 0) { setSt(E, 'idle', 99); setMode('dying'); emit('gameover', {}); mood('lose'); if (!S.headless) R.state.phase = 'over'; return; }
     E.chain = false; const g = E.def.gap; setSt(E, 'idle', Math.max(0.95, lerp(g[0], g[1], S.rng()) * 0.8));
@@ -360,10 +360,10 @@
       if (!S.headless) { clashPoint(v1); v1.x += E.side * 0.4; fxc('slashArc', v1.clone().add(v2.set(-E.side * 1.1, -0.5, 0.5)), v1.clone().add(v2.set(E.side * 1.0, 0.55, -0.5)), CFG.color.yellow); vUp.set(E.side, 0.6, 0); fxc('spark', v1, vUp, CFG.color.yellow, 22); fxc('ring', v1, CFG.color.yellow, 2.2); }
       anim('enemy', S.finKill ? 'down' : 'break', S.finKill ? 1.4 : 1.2);
     }
-    if (S.finStep === 1 && tf >= F.freeze + F.slow) { S.finStep = 2; if (S.finKill) { emit('enemy:down', {}); sfx('clear', 0, 0.8); } rig('duel', false, 4); }
+    if (S.finStep === 1 && tf >= F.freeze + F.slow) { S.finStep = 2; opt(R.hero, 'setExpression', 'calm'); if (S.finKill) { emit('enemy:down', {}); sfx('clear', 0, 0.8); } rig('duel', false, 4); }
     if (tf >= F.total) {
       S.slow = 1;
-      if (S.finKill) { setMode('down'); anim('hero', 'win', 1.2); }
+      if (S.finKill) { setMode('down'); anim('hero', 'win', 1.2); if (S.duel + 1 >= CFG.rounds.length) opt(R.hero, 'setExpression', 'triumphant'); }
       else { E.phase++; E.hp = E.maxHp; E.posture = 0; S.phaseSwitched = false; setSt(E, 'switch', CFG.flow.phase); setMode('phase'); banner(CFG.text.phase2, 'info'); ui('cutin', 'boss'); sfx('tell', 0); emit('enemy:phase', { phase: E.phase }); }
     }
   }
@@ -383,7 +383,7 @@
       if (isF(R.world, 'setTheme')) { try { R.world.setTheme(rd.theme); } catch (e) { /* */ } }
       rig(i === 0 ? 'duel' : 'intro', i === 0); mood(rd.kind === 'boss' ? 'boss' : 'duel');
       ui('banner', rd.title, 'round'); if (rd.kind === 'boss') cutin('boss');
-      anim('hero', 'ride', 1, undefined, true); opt(R.hero, 'setFacing', E.side);
+      opt(R.hero, 'setFacing', E.side); opt(R.hero, 'setExpression', null); S.exprOff = 0; anim('hero', 'ready', 0.7);   // 抜刀（鞘から）
     }
     emit('duel:start', { kind: E.kind, name: E.name, side: E.side, n: i, title: rd.title });
   }
@@ -393,7 +393,7 @@
     let r = pool[kind];
     if (!r && isF(R.char, 'createEnemy')) { try { r = pool[kind] = R.char.createEnemy(kind); G.scene.add(r.root); } catch (e) { console.error('[combat] createEnemy', e); } }
     R.enemy = r || null; if (!r) return;
-    r.root.visible = true; opt(r, 'setFacing', -E.side); opt(r, 'flash', false); r.root.position.set(E.x, 0, E.z); r.root.rotation.set(0, 0, 0);
+    r.root.visible = true; opt(r, 'syncTo', E.def.sync ? R.hero : null); opt(r, 'setFacing', -E.side); opt(r, 'flash', false); r.root.position.set(E.x, 0, E.z); r.root.rotation.set(0, 0, 0);
     anim('enemy', 'ride', 1, undefined, true);
   }
   const pool = {};
@@ -527,7 +527,7 @@
     // 主人公の横ずらし（避け）と踏み込み（斬り）
     let hx = 0; if (E) { if (S.t - S.dodgeT < 0.34) hx = -E.side * 0.8; else if (S.t - S.slashT < 0.16) hx = E.side * 0.22; }
     S.heroX += (hx - S.heroX) * (1 - Math.exp(-dt * 16));
-    if (h && h.root) { h.root.position.x = S.heroX; if (S.flashOff && S.now >= S.flashOff) { S.flashOff = 0; opt(h, 'flash', false); } }
+    if (h && h.root) { h.root.position.x = S.heroX; if (S.flashOff && S.now >= S.flashOff) { S.flashOff = 0; opt(h, 'flash', false); } if (S.exprOff && S.now >= S.exprOff) { S.exprOff = 0; opt(h, 'setExpression', null); } }
     if (S.camBackAt && S.now >= S.camBackAt) { S.camBackAt = 0; if (S.mode === 'fight' || S.mode === 'enter') rig('duel', false, 7); }
     if (S.linesOff && S.now >= S.linesOff) { S.linesOff = 0; gx('speedLines', 0); }
     // 世界の速さ：弾きの直後に一瞬落ちて戻る／とどめで落ちる／入場で少し速い
@@ -602,7 +602,8 @@
   };
   Cm.toTitle = () => {
     S = live; S.mode = 'off'; S.E = null; S.cmd = ''; R.time.scale = 1; R.speedMul = 1; S.paused = false; R.state.paused = false;
-    if (R.enemy && R.enemy.root) R.enemy.root.visible = false; R.enemy = null; R.state.phase = 'title'; syncState(); gx('speedLines', 0); rig('run'); mood('title');
+    for (const k in pool) { const r = pool[k]; if (r) { if (r.root && r.root.parent) r.root.parent.remove(r.root); opt(r, 'dispose'); } delete pool[k]; }   // 敵は破棄（主人公はタイトルでも走らせるので残す）
+    R.enemy = null; opt(R.hero, 'setExpression', null); R.state.phase = 'title'; syncState(); gx('speedLines', 0); rig('run'); mood('title');
     if (R.bus) R.bus.emit('title', {});
     if (isF(R.ui, 'showTitle')) R.ui.showTitle({ onStart: () => { if (isF(R.audio, 'unlock')) R.audio.unlock(); Cm.start(1); } });
   };
