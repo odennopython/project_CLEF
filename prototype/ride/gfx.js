@@ -153,10 +153,10 @@
         gl_FragColor = vec4(k, 1.); }` });
   // 光のにじみ（加算の板。夜の窓・街灯・自販機、夕の太陽）。aC=角（±1）、aS=大きさ（0 なら position をそのまま使う＝路面の光だまり）
   G.glowMat = () => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: Object.assign({}, UN),
-    vertexShader: `attribute vec3 color; attribute vec3 aC; varying vec3 vC; varying vec2 vQ; varying float vD;
-      void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); mv.xy += aC.xy*aC.z; vD = -mv.z; vQ = aC.xy; vC = color; gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform float uGlow, uFx; uniform vec4 uFogP; varying vec3 vC; varying vec2 vQ; varying float vD;
-      void main(){ float r = length(vQ); float a = smoothstep(1., 0., r); a = a*a; float f = clamp((vD-uFogP.x)*uFogP.y, 0., 1.);
+    vertexShader: `attribute vec3 color; attribute vec3 aC; varying vec3 vC; varying vec2 vQ; varying float vD, vK;
+      void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); mv.xy += aC.xy*aC.z; vD = -mv.z; vQ = aC.xy; vK = step(.001, aC.z); vC = color; gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform float uGlow, uFx; uniform vec4 uFogP; varying vec3 vC; varying vec2 vQ; varying float vD, vK;
+      void main(){ float r = length(vQ); float a = smoothstep(1., 0., r); a = mix(a*(.55+.45*a), a*a, vK); float f = clamp((vD-uFogP.x)*uFogP.y, 0., 1.);
         gl_FragColor = vec4(vC*a*uGlow*(1.-f*.7)*(uFx > .5 ? 0. : 1.), 1.); }` });
 
   // ── パレット（world.js の setTheme から呼ぶ） ──
@@ -174,7 +174,8 @@
 
   // ── 焼いた空（キャンバスに一度だけ描く。方位360°×仰角 -6°〜58°） ──
   const SKY_W = 4096, SKY_H = 1024, E0 = -6, E1 = 58;
-  const skyY = (el) => SKY_H * (1 - (el - E0) / (E1 - E0)), skyX = (az) => (((az % 360) + 360) % 360) / 360 * SKY_W;   // az：0=道の先（-z）、90=右（+x）
+  const skyY = (el) => SKY_H * (1 - (el - E0) / (E1 - E0)), skyX = (az) => { az = ((az % 360) + 360) % 360; if (az < 90) az = 180 - az; else if (az > 270) az = 540 - az; return (az - 90) / 180 * SKY_W; };   // az：0=道の先（-z）、90=+x、180=カメラの向く +z。絵は 90〜270° の半周だけ描き、裏は鏡映し（解像度を倍に使う）
+  const azIn = (az) => { az = ((az % 360) + 360) % 360; return az >= 90 && az <= 270; };
   const SKY_DAY = { top: '#1c5fd6', mid: '#3f93ee', low: '#8fcdf8', hor: '#d8f0fb', ground: '#cfe6f7', cLit: '#ffffff', cSh: '#b4c6ee', cSh2: '#8ea2dc', cEdge: '#fff7e0', sunAz: 150, sunEl: 48, sunCol: 'rgba(255,250,225,', clouds: 1, strat: '#e9f6fd', seed: 11 };
   const hexA = (hex, a) => { const c = new T.Color(hex); return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`; };
   function paintCloud(c, cx, baseY, w, h, sp, rnd, lx) {
@@ -210,16 +211,16 @@
     for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } }
     if (sp.stars) { for (let i = 0; i < sp.stars; i++) { const y = Math.pow(rnd(), 1.4) * yH * 0.96, x = rnd() * SKY_W, r = rnd() < 0.06 ? 2.2 : 0.7 + rnd() * 0.8; c.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${0.45 + rnd() * 0.55})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
     // 太陽／月
-    if (sp.sunCol && sp.sunEl < E1 - 2) { const sx = skyX(sp.sunAz), sy = skyY(sp.sunEl), rr = sp.sunR || 300; for (const dx of [0, -SKY_W, SKY_W]) { g = c.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, rr); g.addColorStop(0, sp.sunCol + '1)'); g.addColorStop(sp.disc || 0.07, sp.sunCol + '1)'); g.addColorStop((sp.disc || 0.07) + 0.012, sp.sunCol + '0.55)'); g.addColorStop(0.4, sp.sunCol + '0.16)'); g.addColorStop(1, sp.sunCol + '0)'); c.fillStyle = g; c.fillRect(sx + dx - rr, sy - rr, rr * 2, rr * 2); } }
-    if (sp.moon) { const mx = skyX(sp.moon.az), my = skyY(sp.moon.el); g = c.createRadialGradient(mx, my, 0, mx, my, 260); g.addColorStop(0, 'rgba(190,210,255,0.5)'); g.addColorStop(1, 'rgba(190,210,255,0)'); c.fillStyle = g; c.fillRect(mx - 260, my - 260, 520, 520); c.fillStyle = '#fdfbe6'; c.beginPath(); c.arc(mx, my, 34, 0, 7); c.fill(); c.fillStyle = sp.top; c.globalAlpha = 0.0; c.globalAlpha = 1; c.fillStyle = 'rgba(200,205,235,0.55)'; [[-9, -6, 8], [8, 7, 6], [10, -12, 4], [-12, 12, 5]].forEach((q) => { c.beginPath(); c.arc(mx + q[0], my + q[1], q[2], 0, 7); c.fill(); }); }
+    if (sp.sunCol && sp.sunEl < E1 - 2 && azIn(sp.sunAz)) { const sx = skyX(sp.sunAz), sy = skyY(sp.sunEl), rr = sp.sunR || 300; for (const dx of [0, -SKY_W, SKY_W]) { g = c.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, rr); g.addColorStop(0, sp.sunCol + '1)'); g.addColorStop(sp.disc || 0.07, sp.sunCol + '1)'); g.addColorStop((sp.disc || 0.07) + 0.012, sp.sunCol + '0.55)'); g.addColorStop(0.4, sp.sunCol + '0.16)'); g.addColorStop(1, sp.sunCol + '0)'); c.fillStyle = g; c.fillRect(sx + dx - rr, sy - rr, rr * 2, rr * 2); } }
+    if (sp.moon && azIn(sp.moon.az)) { const mx = skyX(sp.moon.az), my = skyY(sp.moon.el); g = c.createRadialGradient(mx, my, 0, mx, my, 260); g.addColorStop(0, 'rgba(190,210,255,0.5)'); g.addColorStop(1, 'rgba(190,210,255,0)'); c.fillStyle = g; c.fillRect(mx - 260, my - 260, 520, 520); c.fillStyle = '#fdfbe6'; c.beginPath(); c.arc(mx, my, 34, 0, 7); c.fill(); c.fillStyle = sp.top; c.globalAlpha = 0.0; c.globalAlpha = 1; c.fillStyle = 'rgba(200,205,235,0.55)'; [[-9, -6, 8], [8, 7, 6], [10, -12, 4], [-12, 12, 5]].forEach((q) => { c.beginPath(); c.arc(mx + q[0], my + q[1], q[2], 0, 7); c.fill(); }); }
     // 遠い層雲（地平の近く、薄く硬い帯）
-    for (let i = 0; i < 26; i++) { const x = rnd() * SKY_W, el = 1.5 + rnd() * 9, y = skyY(el), w = 90 + rnd() * 260, h = 5 + rnd() * 9; c.fillStyle = sp.strat; c.globalAlpha = 0.5 + rnd() * 0.4; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(x + (rnd() - 0.5) * w, y + (rnd() - 0.5) * h, w * (0.3 + rnd() * 0.5), h * (0.5 + rnd() * 0.5), 0, 0, 7); c.fill(); } } c.globalAlpha = 1;
+    for (let i = 0; i < 22; i++) { const x = rnd() * SKY_W, el = 1.5 + rnd() * 12, y = skyY(el), w = 160 + rnd() * 420, h = 7 + rnd() * 12; c.fillStyle = sp.strat; c.globalAlpha = 0.5 + rnd() * 0.4; for (let k = 0; k < 5; k++) { c.beginPath(); c.ellipse(x + (rnd() - 0.5) * w, y + (rnd() - 0.5) * h, w * (0.3 + rnd() * 0.5), h * (0.5 + rnd() * 0.5), 0, 0, 7); c.fill(); } } c.globalAlpha = 1;
     // 積雲：遠くの小さい列 → 手前の大きな入道雲
     const lxOf = (az) => { let d = ((sp.sunAz - az + 540) % 360) - 180; return U.clamp(d / 70, -1, 1); };
-    const N1 = Math.round(16 * sp.clouds), N2 = Math.round(9 * sp.clouds);
-    for (let i = 0; i < N1; i++) { const az = (i / N1) * 360 + rnd() * 16, w = 150 + rnd() * 230, h = 36 + rnd() * 60; paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); }
-    const big = sp.big || [338, 22, 58, 96, 140, 185, 232, 262, 300];
-    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 480 + rnd() * 460, h = (i % 3 === 0 ? 420 : 230) + rnd() * 240; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); }
+    const N1 = Math.round(12 * sp.clouds), N2 = Math.round(5 * sp.clouds);
+    for (let i = 0; i < N1; i++) { const az = 90 + (i / N1) * 180 + rnd() * 12, w = 200 + rnd() * 320, h = 50 + rnd() * 90; paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); }
+    const big = sp.big || [146, 188, 250, 222, 108, 170, 262, 128, 205, 236];   // 3つごとに背の高い入道雲
+    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 700 + rnd() * 600, h = (i % 3 === 0 ? 560 : 300) + rnd() * 240; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); }
     // 地平の霞と、地平より下（遠い地面＝霧の色）
     g = c.createLinearGradient(0, skyY(7), 0, yH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, sp.hazeA || 'rgba(225,242,252,0.85)'); c.fillStyle = g; c.fillRect(0, skyY(7), SKY_W, yH - skyY(7));
     c.fillStyle = sp.ground; c.fillRect(0, yH, SKY_W, SKY_H - yH);
@@ -228,7 +229,7 @@
   }
   G.setSky = (sp) => {
     const cv = paintSky(Object.assign({}, SKY_DAY, sp || {}));
-    if (!G.skyTex) { G.skyTex = new T.CanvasTexture(cv); G.skyTex.wrapS = T.RepeatWrapping; G.skyTex.minFilter = T.LinearFilter; G.skyTex.generateMipmaps = false; G.sky.material.uniforms.uTex.value = G.skyTex; }
+    if (!G.skyTex) { G.skyTex = new T.CanvasTexture(cv); G.skyTex.wrapS = T.MirroredRepeatWrapping; G.skyTex.minFilter = T.LinearFilter; G.skyTex.generateMipmaps = false; G.sky.material.uniforms.uTex.value = G.skyTex; }
     G.skyTex.needsUpdate = true;
   };
   // 光のにじみ用の放射グラデーション／前景のぼけた物：キャンバスで焼く
@@ -255,7 +256,7 @@
     G.sky = new T.Mesh(sg, new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: Object.assign({ uTex: { value: null }, uE: { value: new T.Vector2(E0, E1) }, uRot: { value: 0 }, uFlip: { value: 1 } }, UN),
       vertexShader: 'uniform vec2 uE; uniform float uRot; varying vec2 vUv; void main(){ float el = degrees(asin(clamp(normalize(position).y,-1.,1.))); float az = atan(position.x, -position.z)/6.2831853; vUv = vec2(uv.x, (el-uE.x)/(uE.y-uE.x)); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform sampler2D uTex; uniform float uRot, uFlip; varying vec2 vUv; ${FINISH}
-        void main(){ vec3 col = texture2D(uTex, vec2((vUv.x+uRot)*uFlip, clamp(vUv.y,.002,.998))).rgb; gl_FragColor = vec4(finish(col, 1., 0.), 1.); }` }));
+        void main(){ vec3 col = texture2D(uTex, vec2(((vUv.x-.25)*2.-.5)*uFlip+.5+uRot, clamp(vUv.y,.002,.998))).rgb; gl_FragColor = vec4(finish(col, 1., 0.), 1.); }` }));
     // SphereGeometry の uv.x は +x から反時計回り。az=0 を -z（道の先）に合わせる：u = 0.75 - uv.x が方位／360
     { const uvA = sg.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setX(i, 0.75 - uvA.getX(i)); }
     G.sky.renderOrder = -10; G.sky.frustumCulled = false; G.scene.add(G.sky);
@@ -265,6 +266,11 @@
       fragmentShader: 'uniform vec3 uC; uniform float uK, uFx; varying vec2 vQ; void main(){ float r = length(vQ); float a = smoothstep(1.,0.,r); a = a*a*a; gl_FragColor = vec4(uC*a*uK*(uFx > .5 ? 0. : 1.), 1.); }' }));
     G.sunGlow.renderOrder = 50; G.sunGlow.frustumCulled = false; G.sunGlow.visible = false; G.scene.add(G.sunGlow);
     initFx(); initTrail(); initFg(); initBlob();
+    // カメラの小さな反応（combat は shake／impact だけ呼ぶので、画角の一撃・傾き・押しはここで足す）
+    R.bus.on('parry', (d) => { rig.punch(d && d.perfect ? -7 : -3.5, d && d.perfect ? 0.32 : 0.22); });
+    R.bus.on('playerHit', () => { const s = rig.opts.side || 1; rig.kick(-s * 0.16, 0.05, 0.12); rig.tilt(-0.07 * s, 0.45); rig.punch(4, 0.3); });
+    R.bus.on('slash', (d) => { if (d && d.hit) rig.punch(-3, 0.2); });
+    R.bus.on('break', () => { rig.punch(-6, 0.4); rig.tilt(0.06 * (rig.opts.side || 1), 0.5); });
     G.resize(); window.addEventListener('resize', G.resize);
   };
   G.resize = () => {
@@ -277,15 +283,16 @@
   // 既定は「低い・広角・一点透視」：道の消失点が画面の1/4〜1/3に来る。side は敵のいる側（+1=右）
   const tg = { pos: V(0, 0, 0), look: V(0, 0, 0), fov: 78, roll: 0 };
   const P = (px, py, pz, lx, ly, lz, fov, roll) => { tg.pos.set(px, py, pz); tg.look.set(lx, ly, lz); tg.fov = fov; tg.roll = roll; return tg; };
+  // 構図（担当Bの依頼で改めた）：カメラは常に進行方向の前（-z）にいて、後ろ（+z）を向く＝二人の顔・マフラー・予兆が読める。道は二人の背後へ一点透視で遠ざかる
   const PRESETS = {
-    run:   (o) => { const s = o.side || 1; return P(-s * 1.5, 0.42, 3.5, s * 0.35, 1.0, -2.0, 84, 0.07 * s); },
-    duel:  (o) => { const s = o.side || 1; return P(-s * 2.0, 0.46, 2.9, s * 1.0, 1.42, -1.5, 76, 0.07 * s); },
-    parry: (o) => { const s = o.side || 1; return P(-s * 1.25, 0.72, 1.75, s * 0.9, 1.02, -0.5, 60, -0.13 * s); },
-    finisher: (o) => { const s = o.side || 1; return P(s * 1.25, 0.28, -2.5, 0, 0.9, 0, 90, 0.2 * s); },
-    intro: (o) => { const s = (o && o.side) || 1; return P(s * 1.5, 0.32, 2.5, 0, 0.92, -0.6, 72, 0.05 * s); },
-    low:   (o) => { const s = (o && o.side) || 1; return P(-s * 1.1, 0.16, 2.2, s * 0.5, 0.85, -1.5, 96, 0.15 * s); },
+    run:   (o) => { const s = o.side || 1; return P(-s * 1.7, 0.3, -3.1, s * 0.25, 1.08, 0.8, 72, -0.06 * s); },      // 一人で滑る：前から、低く広く
+    duel:  (o) => { const s = o.side || 1; return P(s * 2.15, 0.7, -4.0, s * 0.92, 1.0, 0, 50, 0.05 * s); },           // 並走：ほぼ真横＋少し主人公の顔側
+    parry: (o) => { const s = o.side || 1; return P(s * 1.75, 0.9, -2.7, s * 0.95, 1.08, 0, 42, -0.11 * s); },        // 弾きの寄り
+    finisher: (o) => { const s = o.side || 1; return P(s * 1.25, 0.38, -2.3, s * 0.1, 1.05, 0.1, 62, 0.19 * s); },    // 主人公の正面側、あおり
+    intro: (o) => { const s = (o && o.side) || 1; return P(s * 3.0, 1.35, -6.0, s * 0.9, 0.95, 0.5, 46, 0.03 * s); },
+    low:   (o) => { const s = (o && o.side) || 1; return P(s * 0.4, 0.14, -2.5, s * 0.75, 0.95, 0.6, 88, 0.14 * s); },
   };
-  const rig = G.rig = { name: 'run', opts: {}, cur: { pos: V(-1.5, 0.42, 3.5), look: V(0.35, 1.0, -2), fov: 84, roll: 0.07 }, k: 6, shakeAmp: 0, shakeT: 0, shakeDur: 0.2, off: V(0, 0, 0),
+  const rig = G.rig = { name: 'run', opts: {}, cur: { pos: V(-1.7, 0.3, -3.1), look: V(0.25, 1.08, 0.8), fov: 72, roll: -0.06 }, k: 6, shakeAmp: 0, shakeT: 0, shakeDur: 0.2, off: V(0, 0, 0),
     pn: { fov: 0, t: 1, dur: 1 }, tl: { a: 0, t: 1, dur: 1 }, kv: V(0, 0, 0), presets: PRESETS };
   rig.go = (name, opts) => { if (!PRESETS[name]) name = 'duel'; rig.name = name; rig.opts = opts || {}; rig.k = (opts && opts.k) || 6; if (opts && opts.snap) { const p = PRESETS[name](rig.opts); rig.cur.pos.copy(p.pos); rig.cur.look.copy(p.look); rig.cur.fov = p.fov; rig.cur.roll = p.roll; } };
   rig.cut = (name, opts) => rig.go(name, Object.assign({}, opts, { snap: true }));
@@ -430,13 +437,13 @@
   }
   function updateFg(rdt, flow, speed) {
     if (!fg.enabled || speed < 3) { fg.mesh.visible = false; fg.on = false; return; }
-    const cam = G.camera;
+    const cam = G.camera; cF.setFromMatrixColumn(cam.matrixWorld, 2);   // cF＝カメラの後ろ向き
     if (!fg.on) { fg.t -= rdt; if (fg.t > 0) return; fg.on = true; fg.kind = Math.floor(Math.random() * 4); const k = fg.kind, u0 = k / 4, u1 = (k + 1) / 4, uv = fg.uv; uv.setXY(0, u0, 1); uv.setXY(1, u1, 1); uv.setXY(2, u0, 0); uv.setXY(3, u1, 0); uv.needsUpdate = true;
-      // カメラの向きの外側（見ている向きと反対の側）の脇に置く
-      cF.setFromMatrixColumn(cam.matrixWorld, 2); const side = cF.x > 0 ? 1 : -1; fg.x = cam.position.x + side * (0.5 + Math.random() * 0.35); fg.z = cam.position.z - 16; fg.h = k === 3 ? 1.5 : (k === 1 ? 2.2 : 3.4); fg.y = k === 1 ? 1.6 + Math.random() * 0.5 : fg.h * 0.5 - 0.1; }
-    fg.z += flow; const dz = cam.position.z - fg.z;
-    if (dz < -1.5) { fg.on = false; fg.mesh.visible = false; fg.t = 1.4 + Math.random() * 2.6; return; }
-    const m = fg.mesh; m.visible = true; m.position.set(fg.x, fg.y, fg.z); m.scale.set(fg.h, fg.h, 1); m.quaternion.copy(cam.quaternion); fg.mat.opacity = 0.92 * U.clamp((9 - dz) / 5, 0, 1);
+      // カメラの後ろから現れ、視線の外側（向いている向きと反対の脇）をかすめて遠ざかる
+      const side = cF.x > 0 ? 1 : -1; fg.x = cam.position.x + side * (0.45 + Math.random() * 0.4); fg.z = cam.position.z - 5; fg.h = k === 3 ? 1.5 : (k === 1 ? 2.2 : 3.4); fg.y = k === 1 ? 1.5 + Math.random() * 0.5 : fg.h * 0.5 - 0.1; }
+    fg.z += flow; const d = (fg.x - cam.position.x) * -cF.x + (fg.z - cam.position.z) * -cF.z;   // 視線に沿った距離
+    if (d > 11 || fg.z - cam.position.z > 14) { fg.on = false; fg.mesh.visible = false; fg.t = 1.2 + Math.random() * 2.8; return; }
+    const m = fg.mesh; m.visible = d > 0.25; m.position.set(fg.x, fg.y, fg.z); m.scale.set(fg.h, fg.h, 1); m.quaternion.copy(cam.quaternion); fg.mat.opacity = 0.92 * U.clamp((9.5 - d) / 5, 0, 1);
   }
 
   // ── 人物の足元の影（路面への投影の代わりの楕円。光の向きへ伸ばす。world の落ち影とステンシルを共有） ──
@@ -477,5 +484,5 @@
     updateFx(dt, flow); updateTrail(dt, flow); updateFg(rdt, flow, speed); updateBlob();
   };
   G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); G.renderer.render(G.scene, G.camera); };
-  G.C = C; G.LIGHT = LIGHT;
+  G.C = C; G.LIGHT = LIGHT; G.glsl = { noise: NOISE, finish: FINISH };   // 他の担当が自前の材質に霧・周辺の墨・インパクトフレームを入れるための部品（uniform は G.UN）
 })();

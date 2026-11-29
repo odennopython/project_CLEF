@@ -2,7 +2,7 @@
 // 1区画（40m）を「面・線・落ち影・光のにじみ」の数回の描画にまとめる。色・陰・発光は頂点に持ち、絵（標識・貼り紙・落書き・窓・ひび）は1枚の台帳テクスチャから引く。
 (() => {
   const R = window.RIDE, T = THREE, G = R.gfx, W = R.world, U = R.util;
-  const CH = 40, NB = 2, NCH = 7, RW = 4.4, SW = 6.8, CURB = 0.14, HC = CH / 2;
+  const CH = 40, NB = 5, NCH = 7, ZWRAP = 5.5 * 40, RW = 4.4, SW = 6.8, CURB = 0.14, HC = CH / 2;
   const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","IPAGothic",sans-serif';
   const hc = {}; const rgb8 = (hex) => hc[hex] || (hc[hex] = (() => { const c = new T.Color(hex); return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)]; })());
   const mixHex = (a, b, t) => { const A = rgb8(a), B = rgb8(b); return '#' + [0, 1, 2].map((i) => Math.round(A[i] + (B[i] - A[i]) * t).toString(16).padStart(2, '0')).join(''); };
@@ -231,8 +231,8 @@
       if (o.trans) { b.cyl(x - s * 0.34, 6.0, z, 0.26, 0.8, '#b7b9c4', { seg: 8, ink: 0.5 }); b.box(x - s * 0.34, 5.9, z, 0.16, 0.1, 0.5, PAL.pole, { ink: 0 }); L.seg(x - s * 0.34, 6.8, z, x - s * 0.7, 7.75, z, PAL.wire, 0.02); cast(x - s * 0.34 - 0.26, x - s * 0.34 + 0.26, z - 0.26, z + 0.26, 6, 6.8, { round: true }); }
       if (o.lamp !== false) { const lx = x - s * 1.5; L.seg(x, 6.3, z, lx, 6.6, z, PAL.pole, 0.05); b.box(lx, 6.5, z, 0.55, 0.12, 0.26, '#e6e6ea', { ink: 0.4, glow: lit('#fff3c4') }); gl.sprite(lx, 6.44, z, 1.7, '#ffe9b0', 1.0); gl.sprite(lx, 6.44, z, 0.5, '#fff6dc', 1.0); gl.pool(lx - s * 0.2, 0.03, z, 4.6, 4.6, '#ff9c40', 0.42); gl.pool(lx - s * 0.6, 0.034, z + 1, 0.4, 5, '#ff9c40', 0.2); }
       // 貼り紙・札・ステッカー
-      if (o.poster) { const pn = A('poster_' + o.poster), w = 0.5, hh = 0.69, y = 1.25; b.faceZ(1, z + 0.14, x - w / 2, x + w / 2, y, y + hh, '#ffffff', { uv: pn, brush: 0.1 }); b.faceX(s, x - s * 0.14, z - w / 2, z + w / 2, y + 0.1, y + 0.1 + hh, '#ffffff', { uv: pn, brush: 0.1 }); }
-      if (rnd() < 0.6) { b.faceZ(1, z + 0.136, x - 0.13, x + 0.13, 2.1, 2.36, '#ffffff', { uv: A('stickers'), brush: 0 }); }
+      if (o.poster) { const pn = A('poster_' + o.poster), w = 0.5, hh = 0.69, y = 1.25; b.faceZ(-1, z - 0.14, x - w / 2, x + w / 2, y, y + hh, '#ffffff', { uv: pn, brush: 0.1 }); b.faceX(s, x - s * 0.14, z - w / 2, z + w / 2, y + 0.1, y + 0.1 + hh, '#ffffff', { uv: pn, brush: 0.1 }); }
+      if (rnd() < 0.6) { b.faceZ(-1, z - 0.136, x - 0.13, x + 0.13, 2.1, 2.36, '#ffffff', { uv: A('stickers'), brush: 0 }); }
       b.faceX(s, x - s * 0.135, z - 0.09, z + 0.09, 2.5, 3.1, '#2f6a4a', { brush: 0.1 });
       if (o.sign) { const nm = o.sign, w = nm === 'tomaruna' ? 0.95 : 0.8, hh = nm === 'tomaruna' ? 0.85 : 0.8, y = 3.0; b.faceZ(1, z + 0.15, x - s * 0.7 - w / 2, x - s * 0.7 + w / 2, y, y + hh, '#ffffff', { uv: A(nm), brush: 0.06, double: true }); L.seg(x, y + hh * 0.5, z + 0.14, x - s * 0.7, y + hh * 0.5, z + 0.14, '#d8d8de', 0.04); cast(x - s * 0.7 - w / 2, x - s * 0.7 + w / 2, z + 0.13, z + 0.17, y, y + hh, { noWall: true }); }
       return x;
@@ -336,7 +336,7 @@
       // 2階のベランダと洗濯物
       if (rnd() < 0.65) { const bz0 = za + 0.3 + rnd() * 1.2, bz1 = Math.min(zb - 0.3, bz0 + 2.6 + rnd() * 2.5), by = CURB + 2.9; b.box(xf - s * 0.5, by, (bz0 + bz1) / 2, 1.0, 0.12, bz1 - bz0, '#eeeae2', { ink: 0.5 }); b.box(xf - s * 0.97, by + 0.12, (bz0 + bz1) / 2, 0.06, 0.95, bz1 - bz0, pick(rnd, ['#fbf7ee', '#dfe6ee', wall]), { ink: 0.55, brush: 0.12 }); cast(xf - s * 1.0, xf, bz0, bz1, by, by + 1.05, { id: B.id }); if (rnd() < 0.75) laundry(s, xf - s * 0.75, by + 1.75, bz0 + 0.15, bz1 - 0.15); L.seg(xf - s * 0.75, by + 1.0, bz0 + 0.1, xf - s * 0.75, by + 1.8, bz0 + 0.1, '#d9d9de', 0.03); L.seg(xf - s * 0.75, by + 1.0, bz1 - 0.1, xf - s * 0.75, by + 1.8, bz1 - 0.1, '#d9d9de', 0.03); }
       if (rnd() < 0.7) acUnit(xf - s * 0.2, CURB, zb - 0.7, s);
-      windowsZ(1, zb, Math.min(xf, xf + s * w) + 0.8, Math.max(xf, xf + s * w) - 0.8, CURB + 3.5, 1.2);
+      windowsZ(-1, za, Math.min(xf, xf + s * w) + 0.8, Math.max(xf, xf + s * w) - 0.8, CURB + 3.5, 1.2);
       // 塀・門・郵便受け・鉢
       const wx = s * (SW + 0.12), wh = 1.05 + rnd() * 0.4, wc = pick(rnd, ['#d6d2cc', '#e9e2d4', '#c9c6c4']), gz = dz + (rnd() - 0.5) * 0.6;
       [[z0 + 0.1, gz - 0.65], [gz + 0.65, z1 - 0.1]].forEach(([a, c]) => { if (c - a < 0.4) return; b.box(wx, CURB, (a + c) / 2, 0.16, wh, c - a, wc, { brush: 0.25, ink: 0.6, grad: 0.9 }); b.box(wx, CURB + wh, (a + c) / 2, 0.24, 0.07, c - a + 0.06, '#f1ede4', { ink: 0.3 }); cast(wx - 0.1, wx + 0.1, a, c, 0, wh + CURB + 0.07);
@@ -363,7 +363,7 @@
       // 1階：入口の庇、窓、自転車、自販機
       const ez = za + 1.4 + rnd() * (zb - za - 2.8); b.box(xf - s * 0.7, CURB + 2.5, ez, 1.4, 0.16, 2.4, mixHex(wall, '#5a5f8a', 0.5), { ink: 0.5 }); cast(xf - s * 1.4, xf, ez - 1.2, ez + 1.2, CURB + 2.5, CURB + 2.66, { id: B.id }); b.faceX(s, xf - s * 0.03, ez - 0.75, ez + 0.75, CURB + 0.02, CURB + 2.3, '#9fb6d6', { uv: A('w_wide'), glow: lit('#ffe9b0', 0.8) }); gl.pool(xf - s * 1.3, CURB + 0.03, ez, 1.8, 1.8, '#ffe2a0', 0.25);
       if (ez - za > 3.2) windowsX(s, xf, za + 0.3, ez - 1.0, CURB + 1.0, 1.2, { pitch: 2.3 }); if (zb - ez > 3.2) windowsX(s, xf, ez + 1.0, zb - 0.3, CURB + 1.0, 1.2, { pitch: 2.3 });
-      for (let f = 0; f < fl; f++) windowsZ(1, zb, Math.min(xf, xf + s * w) + 1, Math.max(xf, xf + s * w) - 1, CURB + f * fh + 1.0, 1.2);
+      for (let f = 0; f < fl; f++) windowsZ(-1, za, Math.min(xf, xf + s * w) + 1, Math.max(xf, xf + s * w) - 1, CURB + f * fh + 1.0, 1.2);
       // 屋上：貯水槽・アンテナ・手すり
       const ry = h + CURB + 0.26; if (rnd() < 0.7) { const tx = B.xc + (rnd() - 0.5) * 3, tz = zc + (rnd() - 0.5) * (zb - za - 3); b.box(tx, ry, tz, 1.6, 0.5, 1.6, '#8a8d9c', { ink: 0.3 }); b.cyl(tx, ry + 0.5, tz, 0.8, 1.3, '#dfe2ea', { seg: 9, ink: 0.6 }); cast(tx - 0.8, tx + 0.8, tz - 0.8, tz + 0.8, ry, ry + 1.8, { round: true, noWall: true }); }
       if (rnd() < 0.8) { const ax = xf + s * (0.8 + rnd() * 2), az = za + 1 + rnd() * (zb - za - 2); L.seg(ax, ry, az, ax, ry + 2.6, az, '#5a5f7a', 0.03); for (let k = 0; k < 4; k++) L.seg(ax, ry + 1.5 + k * 0.3, az - 0.5 + k * 0.08, ax, ry + 1.5 + k * 0.3, az + 0.5 - k * 0.08, '#5a5f7a', 0.02); }
@@ -386,7 +386,7 @@
       // 袖看板（縦）
       const vs = pick(rnd, th.signs), vz = rnd() < 0.5 ? za + 0.5 : zb - 0.5; b.box(xf - s * 0.6, CURB + 4.3, vz, 0.9, 0.9, 0.16, '#3a3d5e', { ink: 0.55 }); b.faceZ(1, vz + 0.085, xf - s * 0.6 - 0.42, xf - s * 0.6 + 0.42, CURB + 4.34, CURB + 5.16, '#ffffff', { uv: A(vs), glow: lit('#fff6dc', 1) }); b.faceZ(-1, vz - 0.085, xf - s * 0.6 - 0.42, xf - s * 0.6 + 0.42, CURB + 4.34, CURB + 5.16, '#ffffff', { uv: A(vs), glow: lit('#fff6dc', 1) }); cast(xf - s * 1.05, xf - s * 0.15, vz - 0.08, vz + 0.08, CURB + 4.3, CURB + 5.2, { id: B.id }); gl.sprite(xf - s * 0.6, CURB + 4.75, vz + 0.3, 1.5, '#ffe0a0', 0.4);
       windowsX(s, xf, za + 0.5, zb - 0.5, CURB + 4.3 + (h > 7 ? 0.4 : 0), 1.25, { sill: true, pitch: 2.3 });
-      windowsZ(1, zb, Math.min(xf, xf + s * w) + 1, Math.max(xf, xf + s * w) - 1, CURB + 4.2, 1.2);
+      windowsZ(-1, za, Math.min(xf, xf + s * w) + 1, Math.max(xf, xf + s * w) - 1, CURB + 4.2, 1.2);
       if (rnd() < 0.7) vending(s, rnd() < 0.5 ? za + 0.9 : zb - 0.9); if (rnd() < 0.5) nobori(s, zc + (rnd() - 0.5) * 3, pick(rnd, ['n_koori', 'n_uri', 'n_tomaruna'])); if (rnd() < 0.5) bicycle(s, zc + (rnd() - 0.5) * 4, 0.3);
       if (!closed && rnd() < 0.6) { const kz = zc + (rnd() - 0.5) * 2; if (free(s, kz, 1.6)) { for (let k = 0; k < 3; k++) { b.box(s * (SW - 0.35), CURB, kz - 0.5 + k * 0.5, 0.5, 0.3, 0.44, pick(rnd, ['#f1b63a', '#3aa86b', '#d53a3a', '#8a5a48']), { ink: 0.4 }); for (let j = 0; j < 3; j++) b.blob(s * (SW - 0.35) + (rnd() - 0.5) * 0.3, CURB + 0.36, kz - 0.5 + k * 0.5 + (rnd() - 0.5) * 0.3, 0.09, 0.08, 0.09, pick(rnd, ['#ff8a3c', '#e2483d', '#b6e62e', '#ffd21f']), { lo: true, ink: 0.2, th: 0 }, rnd); } } }
       if (rnd() < 0.5) { const cz = rnd() < 0.5 ? za + 2 : zb - 2; b.cyl(xf - s * 0.14, CURB + 5.4, cz, 0.36, 0.1, '#2c2f66', { seg: 12, axis: 'x', ink: 0.5, cap2: true }); b.faceX(s, xf - s * (s > 0 ? 0.15 : 0.15) - s * 0.0, cz - 0.34, cz + 0.34, CURB + 5.06, CURB + 5.74, '#ffffff', { uv: A('clock'), brush: 0.03 }); }
@@ -417,7 +417,7 @@
       b.box(xc, dy, zc, Math.abs(xb - xa), dt, z1 - z0, cc, { brush: 0.25, ink: 0.7, grad: 0.9, bottom: true }); b.box(xa + s * 0.1, dy + dt, zc, 0.2, 1.1, z1 - z0, '#dcd8d2', { brush: 0.2, ink: 0.5 }); b.box(xb - s * 0.1, dy + dt, zc, 0.2, 1.1, z1 - z0, '#dcd8d2', { brush: 0.2, ink: 0.4 });
       cast(xa, xb, z0, z1, dy, dy + dt + 1.1, { big: true, id: bid++ });
       for (let z = z0 + 5; z < z1; z += 10) { for (const px of [xa + s * 1.0, xb - s * 1.0]) { b.box(px, CURB, z, 1.3, dy - CURB, 1.5, cc, { brush: 0.3, ink: 0.75, grad: 0.85 }); cast(px - 0.65, px + 0.65, z - 0.75, z + 0.75, 0, dy, { big: true, id: bid++ }); } b.box(xc, dy - 0.9, z, Math.abs(xb - xa) - 0.4, 0.9, 1.3, cc, { brush: 0.25, ink: 0.5 });
-        const px = xa + s * 1.0; b.occ = 1; if (rnd() < 0.8) graffiti(s, px - s * 0.65, z, CURB + 0.5 + rnd() * 0.6, 1.25, pick(rnd, th.crews)); if (rnd() < 0.7) b.faceZ(1, z + 0.76, px - 0.25, px + 0.25, CURB + 1.2, CURB + 1.89, '#ffffff', { uv: A('poster_' + pick(rnd, ['p1', 'p2', 'p3'])), brush: 0.1 }); stain(s, px - s * 0.65, z - 0.7, z + 0.7, dy - 0.9, cc); b.occ = 0;
+        const px = xa + s * 1.0; b.occ = 1; if (rnd() < 0.8) graffiti(s, px - s * 0.65, z, CURB + 0.5 + rnd() * 0.6, 1.25, pick(rnd, th.crews)); if (rnd() < 0.7) b.faceZ(-1, z - 0.76, px - 0.25, px + 0.25, CURB + 1.2, CURB + 1.89, '#ffffff', { uv: A('poster_' + pick(rnd, ['p1', 'p2', 'p3'])), brush: 0.1 }); stain(s, px - s * 0.65, z - 0.7, z + 0.7, dy - 0.9, cc); b.occ = 0;
         // 架線柱
         L.seg(xa + s * 0.3, dy + dt, z, xa + s * 0.3, dy + dt + 5, z, '#5a5870', 0.09); L.seg(xb - s * 0.3, dy + dt, z, xb - s * 0.3, dy + dt + 5, z, '#5a5870', 0.09); L.seg(xa + s * 0.3, dy + dt + 4.6, z, xb - s * 0.3, dy + dt + 4.6, z, '#5a5870', 0.07); }
       for (const dx of [2.6, 6.0]) { L.seg(xa + s * dx, dy + dt + 4.1, z0, xa + s * dx, dy + dt + 4.1, z1, PAL.wire, 0.025); L.seg(xa + s * dx, dy + dt + 4.5, z0, xa + s * dx, dy + dt + 4.5, z1, PAL.wire, 0.02); }
@@ -434,7 +434,7 @@
       for (let k = 0; k < 9; k++) b.ground(-RW + 0.5 + k * 1.05, z, 0.9, 1.2, 0.011, '#9a8f86', { brush: 0.3 });
       [-1, 1].forEach((s) => { const x = s * (RW + 0.5), zz = z + s * 1.9; b.cyl(x, CURB, zz, 0.09, 4.3, '#f3c52a', { seg: 6, ink: 0.5 }); for (let k = 0; k < 5; k++) b.cyl(x, CURB + 0.4 + k * 0.8, zz, 0.095, 0.4, '#2a2b3e', { seg: 6, cap: false, ink: 0 });
         b.faceZ(1, zz + 0.1, x - 0.6, x + 0.6, 3.3, 4.5, '#ffffff', { uv: A('fumikiri'), double: true }); b.box(x, 2.75, zz + 0.1, 0.95, 0.3, 0.1, '#2a2b3e', { ink: 0.4 });
-        for (const dx of [-0.3, 0.3]) { b.cyl(x + dx, 2.9, zz + 0.15, 0.13, 0.05, '#ff4a3a', { seg: 8, axis: 'z', ink: 0, glow: lit('#ff5a3a', 1), mode: 1 }); gl.sprite(x + dx, 2.9, zz + 0.3, 0.9, '#ff5030', 0.8); }
+        for (const dx of [-0.3, 0.3]) { b.cyl(x + dx, 2.9, zz - 0.02, 0.13, 0.05, '#ff4a3a', { seg: 8, axis: 'z', ink: 0, glow: lit('#ff5a3a', 1), mode: 1, cap2: true }); gl.sprite(x + dx, 2.9, zz - 0.2, 0.9, '#ff5030', 0.8); }
         // 遮断桿（黄黒の縞、斜めに上がっている）
         const bx = x + s * 0.5, n = 7, len = 4.6, ang = 1.15; b.box(bx, CURB, zz, 0.36, 1.1, 0.36, '#f3c52a', { ink: 0.5 });
         for (let k = 0; k < n; k++) { const t0 = k / n, t1 = (k + 1) / n, c0 = Math.cos(ang), s0 = Math.sin(ang); const P = (t) => [bx - s * c0 * len * t, CURB + 1.0 + s0 * len * t, zz]; const a = P(t0), c = P(t1); L.seg(a[0], a[1], a[2], c[0], c[1], c[2], k % 2 ? '#2a2b3e' : '#f3c52a', 0.09); }
@@ -527,18 +527,18 @@
 
   // ════ 区画の主題 ════
   const THEMES = {
-    day: { light: [-0.38, 0.74, 0.42], seed: 7, sides: ['lots', 'lots'], mix: { house: 0.44, apartment: 0.24, shop: 0.17, gap: 0.15 }, features: ['sign', 'cross', 'diamond', 'clock', 'text', 'cross', 'sign'], poleSide: 1, puddles: 0,
+    day: { light: [0.45, 0.74, -0.42], seed: 7, sides: ['lots', 'lots'], mix: { house: 0.44, apartment: 0.24, shop: 0.17, gap: 0.15 }, features: ['sign', 'cross', 'diamond', 'clock', 'text', 'cross', 'sign'], poleSide: 1, puddles: 0,
       crews: ['g_teisoku', 'g_teisoku', 'g_nekoashi', 'g_renjaku'], banners: ['b_tabako', 'b_riyou', 'b_yasai', 'b_laundry'], signs: ['s_sake', 's_kusuri', 's_hon', 's_wa'],
-      pal: { sun: '#fff2da', shade: '#4d4fa8', ink: '#22235c', rim: '#fffbe8', fog: '#cfe6f8', fogStart: 34, fogEnd: 215, fogMax: 0.93, glow: 0, vig: 0.26, rimAll: 0, skyRef: '#a9d6f7', fg: '#262a66', sunGlow: 0.42, sunGlowCol: '#fff3d0' },
+      pal: { sun: '#fff2da', shade: '#4d4fa8', ink: '#22235c', rim: '#fffbe8', fog: '#cfe6f8', fogStart: 34, fogEnd: 205, fogMax: 0.93, glow: 0, vig: 0.26, rimAll: 0, skyRef: '#a9d6f7', fg: '#262a66', sunGlow: 0.42, sunGlowCol: '#fff3d0' },
       sky: { top: '#1756d0', mid: '#3a8dec', low: '#8ecbf8', hor: '#dcf2fb', ground: '#cfe6f8', cLit: '#ffffff', cSh: '#b6c9f0', cSh2: '#8fa5df', strat: '#eef8fd', clouds: 1, seed: 11, sunCol: 'rgba(255,251,230,', hazeA: 'rgba(226,243,252,0.9)' } },
-    dusk: { light: [-0.2, 0.3, -0.93], seed: 23, sides: ['lots', 'viaduct'], mix: { shop: 0.38, apartment: 0.34, house: 0.14, gap: 0.14 }, features: ['sign', 'text', 'clock', 'fumikiri', 'cross', 'sign', 'diamond'], poleSide: 1, puddles: 1,
+    dusk: { light: [0.24, 0.27, 0.93], seed: 23, sides: ['viaduct', 'lots'], mix: { shop: 0.38, apartment: 0.34, house: 0.14, gap: 0.14 }, features: ['sign', 'text', 'clock', 'fumikiri', 'cross', 'sign', 'diamond'], poleSide: 1, puddles: 1,
       crews: ['g_nekoashi', 'g_nekoashi', 'g_teisoku', 'g_renjaku'], banners: ['b_kanjou', 'b_tabako', 'b_laundry', 'b_riyou'], signs: ['s_yu', 's_sake', 's_men', 's_wa'],
-      pal: { sun: '#ffb47c', shade: '#5b3d9c', ink: '#2a1650', rim: '#ffe2a8', fog: '#f7a586', fogStart: 30, fogEnd: 210, fogMax: 0.9, glow: 0.62, vig: 0.34, rimAll: 0.85, charSun: '#ffc79a', charShade: '#6a4aa8', skyRef: '#ffb07c', fg: '#2a1650', sunGlow: 0.5, sunGlowCol: '#ff8a48' },
-      sky: { top: '#2b2f96', mid: '#8a4aa6', low: '#f0707a', hor: '#ffc76a', ground: '#f7a586', cLit: '#ffc49a', cSh: '#a8559f', cSh2: '#5f3a95', strat: '#ffd9a6', clouds: 0.9, seed: 31, sunCol: 'rgba(255,246,214,', sunR: 420, disc: 0.085, hazeA: 'rgba(255,196,128,0.85)',
-        warm: [[0, 'rgba(255,236,170,0.95)'], [0.18, 'rgba(255,170,90,0.8)'], [0.5, 'rgba(255,110,120,0.4)'], [1, 'rgba(255,110,120,0)']], warmY: 0.5, big: [318, 14, 44, 80, 130, 180, 230, 270, 296] } },
-    night: { light: [0.42, 0.6, -0.5], seed: 41, sides: ['lots', 'lots'], mix: { shop: 0.36, konbini: 0.14, apartment: 0.36, gap: 0.14 }, features: ['sign', 'cross', 'clock', 'text', 'sign', 'cross', 'diamond'], poleSide: -1, puddles: 1,
+      pal: { sun: '#ffb47c', shade: '#5b3d9c', ink: '#2a1650', rim: '#ffe2a8', fog: '#f7a586', fogStart: 30, fogEnd: 200, fogMax: 0.9, glow: 0.62, vig: 0.34, rimAll: 0.85, charSun: '#ffc79a', charShade: '#6a4aa8', skyRef: '#ffb07c', fg: '#2a1650', sunGlow: 0.5, sunGlowCol: '#ff8a48' },
+      sky: { top: '#2b2f96', mid: '#8a4aa6', low: '#f0707a', hor: '#ffc76a', ground: '#f7a586', cLit: '#ffc49a', cSh: '#a8559f', cSh2: '#5f3a95', strat: '#ffd9a6', clouds: 0.7, seed: 31, sunCol: 'rgba(255,246,214,', sunR: 420, disc: 0.085, hazeA: 'rgba(255,196,128,0.85)',
+        warm: [[0, 'rgba(255,236,170,0.95)'], [0.18, 'rgba(255,170,90,0.8)'], [0.5, 'rgba(255,110,120,0.4)'], [1, 'rgba(255,110,120,0)']], warmY: 0.5, big: [216, 122, 252, 146, 100] } },
+    night: { light: [0.4, 0.6, 0.55], seed: 41, sides: ['lots', 'lots'], mix: { shop: 0.36, konbini: 0.14, apartment: 0.36, gap: 0.14 }, features: ['sign', 'cross', 'clock', 'text', 'sign', 'cross', 'diamond'], poleSide: -1, puddles: 1,
       crews: ['g_renjaku', 'g_nekoashi', 'g_teisoku', 'g_renjaku'], banners: ['b_shuten', 'b_shuten', 'b_laundry', 'b_tabako', 'b_riyou'], signs: ['s_men', 's_sake', 's_yu', 's_wa', 's_hon'],
-      pal: { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', rim: '#cfe0ff', fog: '#161b58', fogStart: 30, fogEnd: 230, fogMax: 0.9, glow: 1, vig: 0.42, rimAll: 0.8, charSun: '#b9c6f4', charShade: '#34388a', skyRef: '#4a5cb8', fg: '#070820', sunGlow: 0.5, sunGlowCol: '#8fa8ff' },
+      pal: { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', rim: '#cfe0ff', fog: '#161b58', fogStart: 30, fogEnd: 205, fogMax: 0.9, glow: 1, vig: 0.42, rimAll: 0.8, charSun: '#b9c6f4', charShade: '#34388a', skyRef: '#4a5cb8', fg: '#070820', sunGlow: 0.5, sunGlowCol: '#8fa8ff' },
       sky: { top: '#050727', mid: '#0e1650', low: '#232f86', hor: '#4b52a6', ground: '#1a2060', cLit: '#4a5ab0', cSh: '#1f2870', cSh2: '#121750', strat: '#39449a', clouds: 0.7, seed: 51, stars: 900, strokeA: 0.35, sunCol: null, hazeA: 'rgba(92,96,180,0.7)', moonOn: 1 } },
   };
   W.THEMES = THEMES;
@@ -551,7 +551,7 @@
     G.sunDir = G.sunDir || new T.Vector3(); G.sunDir.copy(G.LIGHT); G.sky.material.uniforms.uFlip.value = W.side; G.sunGlowSize = W.theme === 'dusk' ? 1300 : 900;
   }
   function disposeWorld() { if (!W.group) return; W.chunks.forEach((c) => { c.solid.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); }); if (W.far) { W.far.children[0].geometry.dispose(); W.group.remove(W.far); } while (W.group.children.length) W.group.remove(W.group.children[0]); W.chunks = []; }
-  W.setTheme = (name, opts) => { W.manual = true; setTheme(name, opts); };
+  W.setTheme = (name, opts) => { W.manual = true; if (!THEMES[name]) name = 'day'; if (opts && opts.now) { W.pending = null; setTheme(name, { force: true }); } else if (name !== W.theme || W.pending || (opts && opts.force)) W.pending = name; };   // 作り直しは次の update でまとめて1回（同じコマに setSide が来ても二度作らない）
   function setTheme(name, opts) {
     if (!THEMES[name]) name = 'day'; if (W.theme === name && !(opts && opts.force)) return; const tb = performance.now(); const th = THEMES[name]; W.theme = name; disposeWorld();
     const az = Math.atan2(th.light[0], -th.light[2]) * 180 / Math.PI, el = Math.asin(th.light[1] / Math.hypot(th.light[0], th.light[1], th.light[2])) * 180 / Math.PI;
@@ -566,19 +566,20 @@
     applyLight(); W.buildMs = performance.now() - tb;
   }
   // 敵のいる側（+1=右）。光と空を左右に裏返して、見えている側が日向になるようにする
-  W.setSide = (side) => { side = side < 0 ? -1 : 1; if (side === W.side) return; W.side = side; if (W.chunks.length) setTheme(W.theme, { force: true }); };
+  W.setSide = (side) => { side = side < 0 ? -1 : 1; if (side === W.side) return; W.side = side; W.pending = W.pending || W.theme; };
   W.init = (scene) => {
     ICO0 = icoData(0); ICO1 = icoData(1); ICO2 = icoData(2); const atlas = buildAtlas();
     W.mats = { solid: G.worldMat(atlas), outline: G.worldOutlineMat(), line: G.lineMat(), shadow: G.shadowMat(), glow: G.glowMat() };
     W.group = new T.Group(); scene.add(W.group); W.chunks = []; W.side = 1; W.theme = null; W.distance = 0;
     setTheme(R.query.get('theme') || 'day');
     // 3連戦で景色を変える：誰も setTheme を呼ばないなら、決闘の番号で昼→夕→夜
-    R.bus.on('duel:start', (d) => { const t0 = performance.now(); if (!W.manual) { const n = ['day', 'dusk', 'night'][(R.state.duel || 0) % 3]; if (n !== W.theme) { W.side = d && d.side < 0 ? -1 : 1; setTheme(n); } } if (d && d.side) W.setSide(d.side); W.lastBuildMs = performance.now() - t0; });
+    R.bus.on('duel:start', (d) => { if (!W.manual) { const n = ['day', 'dusk', 'night'][(R.state.duel || 0) % 3]; if (n !== W.theme) W.pending = n; } if (d && d.side) W.setSide(d.side); });
   };
   W.distance = 0;
   W.update = (dt, speed) => {
-    const dz = speed * dt; W.distance += dz; const lim = (NB + 0.5) * CH;
-    for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > lim) p.z -= NCH * CH; c.outline.visible = p.z > -78 && p.z < 60; c.lines.visible = p.z > -150; }
+    if (W.pending) { const n = W.pending; W.pending = null; setTheme(n, { force: true }); }
+    const dz = speed * dt; W.distance += dz;
+    for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = p.z > -62 && p.z < 86; c.lines.visible = p.z < 165; }
     if (W.far) { const per = W.far.userData.per; for (const m of W.far.children) { m.position.z += dz; if (m.position.z > per * 0.5 + 200) m.position.z -= per * 2; } }
   };
 })();

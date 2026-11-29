@@ -121,9 +121,9 @@
 @keyframes pobrk{0%{transform:skewX(-18deg) scale(1.5,3.2);background:#fff}100%{transform:skewX(-18deg)}}
 .cb{position:absolute;left:calc(5rem + env(safe-area-inset-left));top:calc(15rem + env(safe-area-inset-top));transform:rotate(-9deg);opacity:0;transition:opacity .2s}
 .cb.on{opacity:1}
-.cb-n{font-size:15rem;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.6rem ${INK};text-shadow:.8rem .9rem 0 ${IN2};display:inline-block;letter-spacing:-.03em}
+.cb-n{font-size:15rem;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.6rem ${INK};text-shadow:.8rem .9rem 0 ${IN2};display:inline-block;letter-spacing:-.03em;transform-origin:15% 60%}
 .cb-n.pop{animation:cbpop .28s var(--ob)}
-@keyframes cbpop{0%{transform:scale(1.9) rotate(9deg);color:${YEL}}60%{color:${YEL}}100%{transform:none}}
+@keyframes cbpop{0%{transform:scale(1.55) rotate(8deg);color:${YEL}}60%{color:${YEL}}100%{transform:none}}
 .cb-l{display:inline-block;font-size:2.8rem;background:${YEL};color:${INK};padding:.4rem 1.2rem;transform:skewX(-14deg) translate(-1rem,-1.4rem);vertical-align:bottom}
 .sc{position:absolute;left:calc(4.5rem + env(safe-area-inset-left));top:calc(3rem + env(safe-area-inset-top));transform:rotate(-3deg);transform-origin:0 0;white-space:nowrap}
 .sc small{display:inline-block;font-size:2.1rem;background:${INK};color:${YEL};padding:.4rem 1rem;transform:skewX(-18deg);letter-spacing:.1em;vertical-align:middle}
@@ -232,7 +232,7 @@
 @keyframes rsrw{0%{transform:translateX(110rem) skewX(-30deg) rotate(-4deg)}100%{transform:rotate(-4deg)}}
 .rs-r span{position:relative;font-size:3.3rem;letter-spacing:.06em;white-space:nowrap}.rs-r span small{font-size:2.2rem;color:${YEL};margin-left:1.2rem;letter-spacing:.12em}
 .rs-r b{position:relative;font-size:6rem;letter-spacing:.02em}
-.rs-r.big span{color:${INK};font-size:4rem}.rs-r.big span small{color:${IND}}.rs-r.big b{font-size:10.5rem;color:${INK}}
+.rs-r.big span{color:${INK};font-size:4rem}.rs-r.big span small{color:${IND}}.rs-r.big b{font-size:9rem;color:${INK}}
 .rs-bt{position:absolute;right:calc(4rem + env(safe-area-inset-right));bottom:calc(3.4rem + env(safe-area-inset-bottom));display:flex;gap:1.4rem;align-items:flex-end}
 .rs-bt .mi{height:9.6rem;gap:1rem;padding:0 2.4rem 0 3rem !important;animation:miin .38s var(--ex) both}
 .rs-bt .mi b{font-size:4.3rem}.rs-bt .mi i{font-size:1.9rem}
