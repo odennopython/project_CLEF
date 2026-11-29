@@ -44,10 +44,10 @@
       lv: { bass: 0.8, kick: 0.7, snare: 0.5, hat: 0.35, arp: 0.6, lead: 0.55, pad: 0.6 }, cut: 3600 },
     lose: { bpm: 84, swing: 0, prog: ['Dm9', 'Gm', 'Bb', 'As'], kick: P('x...............'), snare: P('................'), hat: P('........o.......'),
       bass: [0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _], bassLen: 10, arp: [_, _, _, _, 0, _, _, _, _, _, 2, _, _, _, 1, _], lead: null,
-      lv: { bass: 0.6, kick: 0.3, snare: 0, hat: 0.15, arp: 0.35, lead: 0, pad: 0.8 }, cut: 800 },
+      lv: { bass: 0.4, kick: 0.25, snare: 0, hat: 0.12, arp: 0.3, lead: 0, pad: 0.5 }, cut: 800 },
     end: { bpm: 84, swing: 0.1, prog: ['Dm9', 'Bb', 'F', 'C'], kick: P('................'), snare: P('................'), hat: P('................'),
       bass: [0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _], bassLen: 12, arp: [0, _, _, _, 2, _, _, _, 1, _, _, _, 3, _, _, _], lead: 'hook',
-      lv: { bass: 0.5, kick: 0, snare: 0, hat: 0, arp: 0.4, lead: 0.4, pad: 0.85 }, cut: 1300 },
+      lv: { bass: 0.4, kick: 0, snare: 0, hat: 0, arp: 0.35, lead: 0.36, pad: 0.55 }, cut: 1300 },
   };
 
   // ── 状態 ──
@@ -89,7 +89,7 @@
     delayIn = gainNode(1, dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(dOut); V.delay = dl;
     const layer = (name, v) => { V[name + 'L'] = gainNode(v, musicLP); return V[name + 'L']; };
     // ベース
-    { const L = layer('bass', 0), g = gainNode(0, L), f = filt('lowpass', 300, 3, g); V.bassA = oscNode('sawtooth', 73, f); const sg = gainNode(0.9, g); V.bassB = oscNode('sine', 73, sg); V.bassG = g; V.bassF = f; }
+    { const L = layer('bass', 0), g = gainNode(0, L), f = filt('lowpass', 300, 3, g); V.bassA = oscNode('sawtooth', 73, f); const sg = gainNode(0.45, g); V.bassB = oscNode('sine', 73, sg); V.bassG = g; V.bassF = f; }
     // キック
     { const L = layer('kick', 0), g = gainNode(0, L); V.kickO = oscNode('sine', 50, g); V.kickG = g; }
     // スネア（雑音＋胴）
@@ -105,7 +105,7 @@
       const lfo = ctx.createOscillator(); lfo.frequency.value = 5.6; const lg = gainNode(7, null); lfo.connect(lg); lg.connect(V.leadA.detune); lg.connect(V.leadB.detune); lfo.start();
       const s = gainNode(0.45, delayIn); g.connect(s); }
     // パッド（4声）
-    { const L = layer('pad', 0), pump = gainNode(1, L), f = filt('lowpass', 900, 0.7, pump); V.pad = [0, 1, 2, 3].map((i) => oscNode(i % 2 ? 'sawtooth' : 'triangle', 220, gainNode(0.16, f), (i - 1.5) * 7)); V.padF = f; V.pump = pump;
+    { const L = layer('pad', 0), pump = gainNode(1, L), f = filt('lowpass', 900, 0.7, pump); V.pad = [0, 1, 2, 3].map((i) => oscNode(i % 2 ? 'sawtooth' : 'triangle', 220, gainNode(0.2, f), (i - 1.5) * 7)); V.padF = f; V.pump = pump;
       const lfo = ctx.createOscillator(); lfo.frequency.value = 0.11; const lg = gainNode(260, f.frequency); lfo.connect(lg); lfo.start(); }
     A.ctx = ctx; A.master = outNode; A.musicBus = musicBus; A.sfxBus = sfxBus;
     return true;
@@ -113,14 +113,14 @@
 
   // ── 予約（常駐ノードの自動化） ──
   const env = (p, t, peak, a, hold, rel) => { p.setTargetAtTime(peak, t, a); p.setTargetAtTime(0, t + hold, rel); };
-  function kick(t, v) { const f = V.kickO.frequency; f.cancelScheduledValues(t); f.setValueAtTime(165, t); f.exponentialRampToValueAtTime(44, t + 0.11); env(V.kickG.gain, t, 0.95 * v, 0.0025, 0.07, 0.07);
+  function kick(t, v) { const f = V.kickO.frequency; f.cancelScheduledValues(t); f.setValueAtTime(230, t); f.exponentialRampToValueAtTime(48, t + 0.1); env(V.kickG.gain, t, 0.8 * v, 0.0025, 0.07, 0.07);
     const p = V.pump.gain; p.setTargetAtTime(0.45, t, 0.004); p.setTargetAtTime(1, t + 0.06, 0.09); }
-  function snare(t, v) { env(V.snG.gain, t, 0.5 * v, 0.0015, 0.03, 0.055); const f = V.snO.frequency; f.setValueAtTime(240, t); f.exponentialRampToValueAtTime(170, t + 0.07); env(V.snTG.gain, t, 0.35 * v, 0.002, 0.03, 0.04); }
-  function hat(t, v) { const open = v > 1.5; env(V.hatG.gain, t, open ? 0.2 : 0.2 * v, 0.001, open ? 0.06 : 0.012, open ? 0.07 : 0.018); }
+  function snare(t, v) { env(V.snG.gain, t, 0.8 * v, 0.0015, 0.03, 0.055); const f = V.snO.frequency; f.setValueAtTime(240, t); f.exponentialRampToValueAtTime(170, t + 0.07); env(V.snTG.gain, t, 0.35 * v, 0.002, 0.03, 0.04); }
+  function hat(t, v) { const open = v > 1.5; env(V.hatG.gain, t, open ? 0.34 : 0.34 * v, 0.001, open ? 0.06 : 0.012, open ? 0.07 : 0.018); }
   function bassNote(t, m, len, cut) { const f = hz(m); V.bassA.frequency.setTargetAtTime(f, t, 0.004); V.bassB.frequency.setTargetAtTime(f, t, 0.004);
-    V.bassF.frequency.setTargetAtTime(Math.min(cut, 1800), t, 0.004); V.bassF.frequency.setTargetAtTime(170, t + 0.03, 0.09); env(V.bassG.gain, t, 0.52, 0.004, len, 0.035); }
-  function arpNote(t, m, len, cut) { const f = hz(m); V.arpA.frequency.setValueAtTime(f, t); V.arpB.frequency.setValueAtTime(f, t); V.arpF.frequency.setTargetAtTime(cut, t, 0.003); V.arpF.frequency.setTargetAtTime(cut * 0.35, t + 0.02, 0.06); env(V.arpG.gain, t, 0.2, 0.003, len, 0.04); }
-  function leadNote(t, m, len, cut) { const f = hz(m); V.leadA.frequency.setTargetAtTime(f, t, 0.012); V.leadB.frequency.setTargetAtTime(f, t, 0.012); V.leadF.frequency.setTargetAtTime(cut * 1.2, t, 0.01); V.leadF.frequency.setTargetAtTime(cut * 0.5, t + 0.05, 0.15); env(V.leadG.gain, t, 0.2, 0.008, len, 0.06); }
+    V.bassF.frequency.setTargetAtTime(Math.min(cut, 1800), t, 0.004); V.bassF.frequency.setTargetAtTime(380, t + 0.03, 0.1); env(V.bassG.gain, t, 0.42, 0.004, len, 0.035); }
+  function arpNote(t, m, len, cut) { const f = hz(m); V.arpA.frequency.setValueAtTime(f, t); V.arpB.frequency.setValueAtTime(f, t); V.arpF.frequency.setTargetAtTime(cut, t, 0.003); V.arpF.frequency.setTargetAtTime(cut * 0.35, t + 0.02, 0.06); env(V.arpG.gain, t, 0.34, 0.003, len, 0.04); }
+  function leadNote(t, m, len, cut) { const f = hz(m); V.leadA.frequency.setTargetAtTime(f, t, 0.012); V.leadB.frequency.setTargetAtTime(f, t, 0.012); V.leadF.frequency.setTargetAtTime(cut * 1.2, t, 0.01); V.leadF.frequency.setTargetAtTime(cut * 0.5, t + 0.05, 0.15); env(V.leadG.gain, t, 0.36, 0.008, len, 0.06); }
   function padChord(t, ch) { const ts = ch.t; V.pad.forEach((o, i) => o.frequency.setTargetAtTime(hz(ROOT + 12 + ts[i % ts.length] + (i === 3 ? 12 : 0)), t, 0.06)); }
 
   function applyMood(name, t) {
@@ -131,7 +131,8 @@
   function applyLevels(t) {
     const M = MOODS[mood], k = paused ? 0.25 : 1;
     ['bass', 'kick', 'snare', 'hat', 'arp', 'lead', 'pad'].forEach((n) => { let v = M.lv[n]; if (paused && (n === 'kick' || n === 'snare' || n === 'lead')) v *= k; if (n === 'lead' && barsInMood < 4 && (mood === 'duel' || mood === 'boss')) v = 0; V[n + 'L'].gain.setTargetAtTime(v, t, 0.12); });
-    V.padF.frequency.setTargetAtTime(paused ? 500 : Math.min(1400, M.cut * 0.45), t, 0.2);
+    V.padF.frequency.setTargetAtTime(paused ? 500 : Math.min(2200, M.cut * 0.65), t, 0.2);
+    musicBus.gain.setTargetAtTime(vol.music * vol.music * (paused ? 0.4 : 1), t, 0.1);
     musicLP.frequency.setTargetAtTime(paused ? 700 : 18000, t, 0.12);
   }
   function schedStep(t) {
@@ -185,7 +186,7 @@
     let g = null; for (let k = grid.length - 1; k >= 0; k--) if (grid[k].t <= now + 0.0005) { g = grid[k]; break; }
     if (!g) return { t: now, ch: grid.length ? grid[0].ch : CH.Dm7 };
     let ch = g.ch, t = now; const n16 = g.t + g.s16, n32 = g.t + g.s16 / 2;
-    if (now - g.t < 0.012) t = now; else if (n32 > now && n32 - now <= 0.06) t = n32; else if (n16 - now <= 0.06) { t = n16; for (const q of grid) if (Math.abs(q.t - n16) < 0.004) ch = q.ch; } else t = Math.min(n16, now + 0.06);
+    if (now - g.t < 0.012) t = now; else if (n32 > now && n32 - now <= 0.055) t = n32; else if (n16 - now <= 0.055) { t = n16; for (const q of grid) if (Math.abs(q.t - n16) < 0.004) ch = q.ch; } else t = Math.min(n16, now + 0.055);
     return { t, ch };
   }
   A._lastQuant = 0;
@@ -251,7 +252,7 @@
   };
   A.setVolume = (m, s) => {
     if (m != null) vol.music = Math.max(0, Math.min(1, m)); if (s != null) vol.sfx = Math.max(0, Math.min(1, s));
-    if (ctx) { musicBus.gain.setTargetAtTime(vol.music * vol.music, ctx.currentTime, 0.03); A.sfxBus.gain.setTargetAtTime(vol.sfx * vol.sfx * 1.1, ctx.currentTime, 0.03); }
+    if (ctx) { musicBus.gain.setTargetAtTime(vol.music * vol.music * (paused ? 0.4 : 1), ctx.currentTime, 0.03); A.sfxBus.gain.setTargetAtTime(vol.sfx * vol.sfx * 1.1, ctx.currentTime, 0.03); }
   };
   A.unlock = () => {
     if (!ctx) { try { if (!build()) return; } catch (e) { console.error('[audio]', e); ctx = null; return; }

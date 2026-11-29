@@ -10,6 +10,7 @@
   const UN = {
     uLv: { value: new T.Vector3() }, uSun: { value: v3(C.sun) }, uShade: { value: v3(C.shade) }, uRes: { value: new T.Vector2(1, 1) },
     uRimC: { value: v3(C.rim) }, uInkC: { value: v3(C.ink) }, uFog: { value: v3(C.fog) }, uFogP: { value: new T.Vector4(26, 1 / 190, 0.94, 0) },
+    uSunC: { value: v3(C.sun) }, uShadeC: { value: v3(C.shade) }, uRimG: { value: 0 },
     uFx: { value: 0 }, uVig: { value: 0.3 }, uGlow: { value: 0 }, uPx: { value: 1 }, uSkyRef: { value: new T.Vector3(0.6, 0.8, 1) }, uBoil: { value: 0 },
   };
   G.UN = UN;
@@ -38,7 +39,7 @@
     void main(){ vN = normalize(normalMatrix*normal);
       vec3 s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vO = position*s + uSeed;   // 物体空間（拡大だけ反映）＝むらが物に貼り付く
       vec4 mv = modelViewMatrix*vec4(position,1.); vV = mv.xyz; gl_Position = projectionMatrix*mv; }`;
-  const TOON_F = `uniform vec3 uBase, uSun, uShade, uLv, uRimC; uniform float uFlat, uTh, uForce, uBrush, uFlash, uRim; varying vec3 vN, vO, vV;
+  const TOON_F = `uniform vec3 uBase, uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uForce, uBrush, uFlash, uRim, uRimG; varying vec3 vN, vO, vV;
     ${NOISE} ${FINISH}
     void main(){
       vec3 N = normalize(vN); float d = dot(N, uLv)*.5+.5; float aa = fwidth(d)*.9+.004;
@@ -46,9 +47,10 @@
       float m = uBrush > 0. ? n3(vO*1.3)*.6 + n3(vO*5.1)*.4 - .5 : 0.;
       vec3 base = uBase*(1.+m*uBrush);
       float lum = dot(uBase, vec3(.3,.5,.2));
-      vec3 sh = mix(base*uShade*1.55, uShade*.85, uFlat*smoothstep(.1,.6,lum));   // 陰：色相を藍へ。暗い色は潰さない（陰が光より明るくならない）
-      vec3 col = mix(sh, base*uSun, lit);
-      if (uRim > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, uRimC, smoothstep(.66-ra,.66+ra, fr*(.55+.45*d))*uRim); }   // 光の側の縁だけ
+      vec3 sh = mix(base*uShadeC*1.55, uShadeC*.85, uFlat*smoothstep(.1,.6,lum));   // 陰：色相を藍へ。暗い色は潰さない（陰が光より明るくならない）
+      vec3 col = mix(sh, base*uSunC, lit);
+      float rimK = max(uRim, uRimG);
+      if (rimK > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, uRimC, smoothstep(.66-ra,.66+ra, fr*(.55+.45*d))*rimK); }   // 光の側の縁だけ
       col = mix(col, vec3(1.), uFlash);
       gl_FragColor = vec4(finish(col, lit, fogOf(-vV.z)*.6), 1.);
     }`;
@@ -89,32 +91,41 @@
   // ── 街（world.js）用の材質：1区画＝数回の描画にまとめるため、色・陰の扱い・発光を頂点に持つ ──
   // 属性：color（RGB）、aP（x: 0=計算／0.5=常に陰／1=常に光、y: 筆むら、z: 光の境のむら（葉）、w: 墨線の太さ）、aOcc（建物の落ち影の中=1）、aGlow（夜の発光色と量）、uv（絵の台帳）、aOut（墨線を押し出す向き）
   const WORLD_V = `attribute vec3 color; attribute vec4 aP; attribute float aOcc; attribute vec4 aGlow;
-    varying vec3 vN, vO, vC; varying vec4 vP; varying float vD, vOcc; varying vec4 vG; varying vec2 vUv;
+    varying vec3 vN, vO, vC; varying vec4 vP; varying float vD, vOcc; varying vec4 vG; varying vec2 vUv, vM;
     void main(){ vN = normalize(normalMatrix*normal); vO = position; vC = color; vP = aP; vOcc = aOcc; vG = aGlow; vUv = uv;
+      vM = abs(normal.y) > .7 ? vec2(position.x*.7 + 3., position.z*.16) : vec2(position.x*.8 + position.z*.6, position.y*.26 + position.z*.03);   // 筆むらの向き：壁は縦に、路面は道なりに流れる
       vec4 mv = modelViewMatrix*vec4(position,1.); vD = -mv.z; gl_Position = projectionMatrix*mv; }`;
   const WORLD_F = `uniform vec3 uSun, uShade, uLv, uSkyRef; uniform float uGlow; uniform sampler2D uAtlas;
-    varying vec3 vN, vO, vC; varying vec4 vP; varying float vD, vOcc; varying vec4 vG; varying vec2 vUv;
-    ${NOISE} ${FINISH}
+    uniform sampler2D uNoise; varying vec3 vN, vO, vC; varying vec4 vP; varying float vD, vOcc; varying vec4 vG; varying vec2 vUv, vM;
+    ${FINISH}
     void main(){
       vec4 tx = texture2D(uAtlas, vUv); if (tx.a < .5) discard;
       vec3 N = normalize(vN);
       // 筆むら：物体空間の大きな斑（縦に流れる）＋細かい斑。少し段をつけて「塗った跡」にする
-      float m1 = n3(vO*vec3(.55,.22,.16)), m2 = n3(vO*vec3(2.9,1.1,.8)+7.), m3 = n3(vO*vec3(9.,9.,2.2)+3.);
-      float m = m1*.55 + m2*.3 + m3*.15 - .5; m = mix(m, floor(m*5.+.5)/5., .55);
+      float m1 = texture2D(uNoise, vM*.055).r, m2 = texture2D(uNoise, vM*.31 + .37).g;   // 焼いた雑音を2回引くだけ（画素ごとの計算を軽く）
+      float m = m1*.62 + m2*.38 - .5; m = mix(m, floor(m*6.+.5)/6., .3)*1.3;
       float d = dot(N, uLv)*.5+.5 + (m2-.5)*vP.z; float aa = fwidth(d)*.9+.004;
       float lit = vP.x < .25 ? smoothstep(.52-aa, .52+aa, d) : step(.75, vP.x);
       lit *= 1.-step(.5, vOcc);
       vec3 base = vC*tx.rgb; base *= 1.+m*vP.y*2.;
       float lum = dot(base, vec3(.3,.5,.2));
       vec3 sh = mix(base*uShade*1.55, uShade*.85, .4*smoothstep(.1,.6,lum));
-      sh *= 1.+.1*(N.y*0.+m);   // 陰の中にも筆むら
+      sh *= 1.+.1*m; sh = mix(sh, base*uSun*vec3(1.,.9,.85), .2*exp(-max(vO.y-.2,0.)*.5)*step(.25, vO.y));   // 陰の中にも筆むら。地面に近い壁は照り返しで少し温かい
       vec3 col = mix(sh, base*uSun, lit);
       if (vP.x > .7 && vP.x < .8) { col = uSkyRef*(.9+m*.25); lit = 1.; }   // 水たまり・ガラスの空映り
       float g = clamp((vG.a+uGlow-1.)*4., 0., 1.)*step(.01, vG.a); col = mix(col, vG.rgb*tx.rgb*(1.+m*.2), g);
       float f = fogOf(vD)*(1.-g*.55);
       gl_FragColor = vec4(finish(col, max(lit, step(.5, g)), f), 1.);
     }`;
-  G.worldMat = (atlas) => new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: WORLD_V, fragmentShader: WORLD_F, uniforms: Object.assign({ uAtlas: { value: atlas } }, UN) });
+  // タイル状に繰り返す雑音（R=大きな斑、G=細かい斑）
+  function noiseTex() {
+    const S = 256, d = new Uint8Array(S * S * 4), rr = U.rng(99), lat = {};
+    const layer = (n) => { const g = new Float32Array(n * n); for (let i = 0; i < n * n; i++) g[i] = rr(); return (x, y) => { const fx = x / S * n, fy = y / S * n, ix = Math.floor(fx), iy = Math.floor(fy); let tx = fx - ix, ty = fy - iy; tx = tx * tx * (3 - 2 * tx); ty = ty * ty * (3 - 2 * ty); const a = g[(iy % n) * n + ix % n], b = g[(iy % n) * n + (ix + 1) % n], c = g[((iy + 1) % n) * n + ix % n], e = g[((iy + 1) % n) * n + (ix + 1) % n]; return a + (b - a) * tx + (c - a) * ty + (a - b - c + e) * tx * ty; }; };
+    const A = [layer(4), layer(8), layer(16)], B = [layer(16), layer(32), layer(64)];
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4; d[o] = 255 * (A[0](x, y) * 0.5 + A[1](x, y) * 0.3 + A[2](x, y) * 0.2); d[o + 1] = 255 * (B[0](x, y) * 0.5 + B[1](x, y) * 0.3 + B[2](x, y) * 0.2); d[o + 2] = 128; d[o + 3] = 255; }
+    const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+  }
+  G.worldMat = (atlas) => new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: WORLD_V, fragmentShader: WORLD_F, uniforms: Object.assign({ uAtlas: { value: atlas }, uNoise: { value: G.noise || (G.noise = noiseTex()) } }, UN) });
   // 街の墨線（背面法、aOut へ押し出す。遠くは細く）
   G.worldOutlineMat = () => new T.ShaderMaterial({ side: T.BackSide, uniforms: Object.assign({ uCol: { value: new T.Vector3() }, uUseInk: { value: 1 } }, UN),
     vertexShader: `attribute vec3 aOut; attribute vec4 aP; uniform float uPx; uniform vec2 uRes; varying float vD;
@@ -125,34 +136,36 @@
   G.lineMat = () => new T.ShaderMaterial({ side: T.DoubleSide, uniforms: Object.assign({}, UN),
     vertexShader: `attribute vec3 aOther; attribute vec3 color; attribute vec2 aSW; uniform vec2 uRes; uniform float uPx; varying vec3 vC; varying float vD;
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vD = -mv.z; vec4 a = projectionMatrix*mv, b = projectionMatrix*modelViewMatrix*vec4(aOther,1.);
+        if (a.w < .06 && b.w > .06) a = mix(a, b, (.06-a.w)/(b.w-a.w)); else if (b.w < .06 && a.w > .06) b = mix(b, a, (.06-b.w)/(a.w-b.w));   // 手前の面をまたぐ線は、見える側へ寄せる
         vec2 dir = (b.xy*a.w - a.xy*b.w)*uRes; dir = normalize(dir + 1e-6);
         float px = max(aSW.y*projectionMatrix[1][1]*uRes.y*.25/max(a.w,.05), .55*uPx);   // 半分の太さ（画素）。細くなりすぎない
         a.xy += vec2(-dir.y, dir.x)*aSW.x*px*2./uRes*a.w; vC = color; gl_Position = a; }`,
-    fragmentShader: `varying vec3 vC; varying float vD; ${FINISH}
-      void main(){ float f = fogOf(vD); vec3 c = mix(vC, uFog, f); if (uFx > .5) c = uFx < 1.5 ? uInkC : (uFx < 2.5 ? vec3(1.) : (uFx < 3.5 ? 1.-c : uInkC)); gl_FragColor = vec4(c, 1.); }` });
+    fragmentShader: `uniform vec3 uSun, uShade; varying vec3 vC; varying float vD; ${FINISH}
+      void main(){ float f = fogOf(vD); vec3 c = mix(vC*mix(uShade*1.5, uSun, .62), uFog, f); if (uFx > .5) c = uFx < 1.5 ? uInkC : (uFx < 2.5 ? vec3(1.) : (uFx < 3.5 ? 1.-c : uInkC)); gl_FragColor = vec4(c, 1.); }` });
   // 落ち影（乗算）。ステンシルで二重に暗くしない。遠くは霧で消える。インパクトフレームでは網点
-  G.shadowMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendEquation: T.AddEquation,
+  G.shadowMat = () => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendEquation: T.AddEquation,
     stencilWrite: true, stencilFunc: T.NotEqualStencilFunc, stencilRef: 1, stencilZPass: T.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
     uniforms: Object.assign({}, UN),
     vertexShader: 'varying float vD; varying vec3 vO; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vD = -mv.z; vO = position; gl_Position = projectionMatrix*mv; }',
-    fragmentShader: `uniform vec3 uSun, uShade; varying float vD; varying vec3 vO; ${NOISE} ${FINISH}
-      void main(){ float m = n3(vO*vec3(.9,.9,.3))-.5; vec3 k = clamp(uShade*1.5/uSun, 0., 1.)*(1.+m*.12); k = mix(k, vec3(1.), fogOf(vD));
+    fragmentShader: `uniform vec3 uSun, uShade; varying float vD; varying vec3 vO; ${FINISH}
+      void main(){ vec3 k = clamp(uShade*1.5/uSun, 0., 1.); k = mix(k, vec3(1.), fogOf(vD));
         if (uFx > .5) k = uFx < 1.5 ? mix(vec3(1.), uInkC, halftone()) : vec3(uFx < 2.5 ? 1. : (uFx < 3.5 ? 1. : .25));
         gl_FragColor = vec4(k, 1.); }` });
   // 光のにじみ（加算の板。夜の窓・街灯・自販機、夕の太陽）。aC=角（±1）、aS=大きさ（0 なら position をそのまま使う＝路面の光だまり）
-  G.glowMat = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: Object.assign({}, UN),
+  G.glowMat = () => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: Object.assign({}, UN),
     vertexShader: `attribute vec3 color; attribute vec3 aC; varying vec3 vC; varying vec2 vQ; varying float vD;
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); mv.xy += aC.xy*aC.z; vD = -mv.z; vQ = aC.xy; vC = color; gl_Position = projectionMatrix*mv; }`,
     fragmentShader: `uniform float uGlow, uFx; uniform vec4 uFogP; varying vec3 vC; varying vec2 vQ; varying float vD;
-      void main(){ float r = length(vQ); float a = smoothstep(1., 0., r); a = a*a*.75 + step(r, .5)*.0; float f = clamp((vD-uFogP.x)*uFogP.y, 0., 1.);
+      void main(){ float r = length(vQ); float a = smoothstep(1., 0., r); a = a*a; float f = clamp((vD-uFogP.x)*uFogP.y, 0., 1.);
         gl_FragColor = vec4(vC*a*uGlow*(1.-f*.7)*(uFx > .5 ? 0. : 1.), 1.); }` });
 
   // ── パレット（world.js の setTheme から呼ぶ） ──
+  // charSun／charShade＝人物だけの光と陰（背景より明るくして読みやすく）、rimAll＝全人物に掛ける縁の光
   // p: { sun, shade, ink, rim, fog, fogStart, fogEnd, fogMax, glow（夜の発光 0..1）, vig, skyRef }
   const setC = (u, col, hex) => { col.set(hex); u.value.set(col.r, col.g, col.b); };
   const _tc = new T.Color();
   G.setPalette = (p) => {
-    if (p.sun) setC(UN.uSun, C.sun, p.sun); if (p.shade) setC(UN.uShade, C.shade, p.shade); if (p.ink) setC(UN.uInkC, C.ink, p.ink); if (p.rim) setC(UN.uRimC, C.rim, p.rim); if (p.fog) setC(UN.uFog, C.fog, p.fog);
+    if (p.sun) { setC(UN.uSun, C.sun, p.sun); _tc.set(p.charSun || p.sun); UN.uSunC.value.set(_tc.r, _tc.g, _tc.b); } if (p.shade) { setC(UN.uShade, C.shade, p.shade); _tc.set(p.charShade || p.shade); UN.uShadeC.value.set(_tc.r, _tc.g, _tc.b); } if (p.rimAll !== undefined) UN.uRimG.value = p.rimAll; if (p.ink) setC(UN.uInkC, C.ink, p.ink); if (p.rim) setC(UN.uRimC, C.rim, p.rim); if (p.fog) setC(UN.uFog, C.fog, p.fog);
     if (p.fogStart !== undefined) UN.uFogP.value.x = p.fogStart; if (p.fogEnd !== undefined) UN.uFogP.value.y = 1 / Math.max(1, p.fogEnd - UN.uFogP.value.x); if (p.fogMax !== undefined) UN.uFogP.value.z = p.fogMax;
     if (p.glow !== undefined) UN.uGlow.value = p.glow; if (p.vig !== undefined) { UN.uVig.value = p.vig; G._vig = p.vig; } if (p.skyRef) { _tc.set(p.skyRef); UN.uSkyRef.value.set(_tc.r, _tc.g, _tc.b); }
     if (p.fg && G.fg) G.fg.mat.color.set(p.fg);
@@ -163,6 +176,7 @@
   const SKY_W = 4096, SKY_H = 1024, E0 = -6, E1 = 58;
   const skyY = (el) => SKY_H * (1 - (el - E0) / (E1 - E0)), skyX = (az) => (((az % 360) + 360) % 360) / 360 * SKY_W;   // az：0=道の先（-z）、90=右（+x）
   const SKY_DAY = { top: '#1c5fd6', mid: '#3f93ee', low: '#8fcdf8', hor: '#d8f0fb', ground: '#cfe6f7', cLit: '#ffffff', cSh: '#b4c6ee', cSh2: '#8ea2dc', cEdge: '#fff7e0', sunAz: 150, sunEl: 48, sunCol: 'rgba(255,250,225,', clouds: 1, strat: '#e9f6fd', seed: 11 };
+  const hexA = (hex, a) => { const c = new T.Color(hex); return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`; };
   function paintCloud(c, cx, baseY, w, h, sp, rnd, lx) {
     // 積雲：上の塊から順に「陰の円→光の円（光の側へずらして切り抜く）」を重ねる。縁は硬い
     const pad = 20, cw = Math.ceil(w + pad * 2), ch = Math.ceil(h + pad * 2); const t = document.createElement('canvas'); t.width = cw; t.height = ch; const x = t.getContext('2d');
@@ -179,9 +193,9 @@
       x.save(); x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.clip(); x.fillStyle = sp.cLit; x.beginPath(); x.arc(b.x + lx * b.r * 0.2, b.y - b.r * 0.3, b.r * 0.98, 0, 7); x.fill(); x.restore();
     });
     // 小さな光の房（陰の中のもこもこ）
-    for (let i = 0; i < n * 1.2; i++) { const b = blobs[Math.floor(rnd() * blobs.length)], a = rnd() * 6.28, rr = b.r * (0.2 + rnd() * 0.3); x.globalCompositeOperation = 'source-atop'; x.fillStyle = rnd() < 0.5 ? sp.cLit : sp.cSh; x.beginPath(); x.arc(b.x + Math.cos(a) * b.r * 0.6, b.y + Math.sin(a) * b.r * 0.5, rr, 0, 7); x.fill(); }
+    for (let i = 0; i < n * 1.2; i++) { const b = blobs[Math.floor(rnd() * blobs.length)], a = rnd() * 6.28, rr = b.r * (0.2 + rnd() * 0.3); x.globalCompositeOperation = 'source-atop'; x.fillStyle = sp.cLit; x.beginPath(); x.arc(b.x + Math.cos(a) * b.r * 0.55 + lx * b.r * 0.2, b.y - Math.abs(Math.sin(a)) * b.r * 0.5, rr, 0, 7); x.fill(); }
     x.globalCompositeOperation = 'source-atop';
-    let g = x.createLinearGradient(0, pad + h * 0.35, 0, pad + h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, sp.cSh2); x.globalAlpha = 0.85; x.fillStyle = g; x.fillRect(0, 0, cw, ch); x.globalAlpha = 1;
+    let g = x.createLinearGradient(0, pad + h * 0.3, 0, pad + h); g.addColorStop(0, hexA(sp.cSh2, 0)); g.addColorStop(1, hexA(sp.cSh2, 1)); x.globalAlpha = 0.8; x.fillStyle = g; x.fillRect(0, 0, cw, ch); x.globalAlpha = 1;
     // 底は平らに切り、地平の霞へ溶かす
     x.globalCompositeOperation = 'destination-out'; g = x.createLinearGradient(0, pad + h - 10, 0, pad + h + 6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, pad + h - 10, cw, 40);
     for (const dx of [0, -SKY_W, SKY_W]) c.drawImage(t, cx - cw / 2 + dx, baseY - h - pad);
@@ -193,7 +207,7 @@
     // 太陽の側の色（夕：橙〜桃が方位で変わる）
     if (sp.warm) { for (const dx of [0, -SKY_W, SKY_W]) { const sx = skyX(sp.sunAz) + dx; g = c.createRadialGradient(sx, yH, 0, sx, yH, SKY_W * 0.42); sp.warm.forEach((s, i) => g.addColorStop(s[0], s[1])); c.save(); c.translate(0, yH); c.scale(1, sp.warmY || 0.42); c.translate(0, -yH); c.fillStyle = g; c.fillRect(sx - SKY_W * 0.45, yH - SKY_W, SKY_W * 0.9, SKY_W); c.restore(); } c.fillStyle = 'rgba(0,0,0,0)'; }
     // 筆の跡：横長の淡い帯
-    for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${0.02 + rnd() * 0.035})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } }
+    for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } }
     if (sp.stars) { for (let i = 0; i < sp.stars; i++) { const y = Math.pow(rnd(), 1.4) * yH * 0.96, x = rnd() * SKY_W, r = rnd() < 0.06 ? 2.2 : 0.7 + rnd() * 0.8; c.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${0.45 + rnd() * 0.55})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
     // 太陽／月
     if (sp.sunCol && sp.sunEl < E1 - 2) { const sx = skyX(sp.sunAz), sy = skyY(sp.sunEl), rr = sp.sunR || 300; for (const dx of [0, -SKY_W, SKY_W]) { g = c.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, rr); g.addColorStop(0, sp.sunCol + '1)'); g.addColorStop(sp.disc || 0.07, sp.sunCol + '1)'); g.addColorStop((sp.disc || 0.07) + 0.012, sp.sunCol + '0.55)'); g.addColorStop(0.4, sp.sunCol + '0.16)'); g.addColorStop(1, sp.sunCol + '0)'); c.fillStyle = g; c.fillRect(sx + dx - rr, sy - rr, rr * 2, rr * 2); } }
@@ -205,7 +219,7 @@
     const N1 = Math.round(16 * sp.clouds), N2 = Math.round(9 * sp.clouds);
     for (let i = 0; i < N1; i++) { const az = (i / N1) * 360 + rnd() * 16, w = 150 + rnd() * 230, h = 36 + rnd() * 60; paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); }
     const big = sp.big || [338, 22, 58, 96, 140, 185, 232, 262, 300];
-    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 420 + rnd() * 420, h = 190 + rnd() * 270; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); }
+    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 480 + rnd() * 460, h = (i % 3 === 0 ? 420 : 230) + rnd() * 240; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); }
     // 地平の霞と、地平より下（遠い地面＝霧の色）
     g = c.createLinearGradient(0, skyY(7), 0, yH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, sp.hazeA || 'rgba(225,242,252,0.85)'); c.fillStyle = g; c.fillRect(0, skyY(7), SKY_W, yH - skyY(7));
     c.fillStyle = sp.ground; c.fillRect(0, yH, SKY_W, SKY_H - yH);
@@ -248,10 +262,9 @@
     // 太陽のにじみ（加算の板。太陽の方向の遠くに置く）
     G.sunGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { uC: { value: new T.Vector3(1, 0.9, 0.7) }, uK: { value: 0.5 }, uFx: UN.uFx },
       vertexShader: 'varying vec2 vQ; void main(){ vQ = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'uniform vec3 uC; uniform float uK, uFx; varying vec2 vQ; void main(){ float r = length(vQ); float a = smoothstep(1.,0.,r); a = a*a*a + smoothstep(.14,.1,r)*.6; gl_FragColor = vec4(uC*a*uK*(uFx > .5 ? 0. : 1.), 1.); }' }));
+      fragmentShader: 'uniform vec3 uC; uniform float uK, uFx; varying vec2 vQ; void main(){ float r = length(vQ); float a = smoothstep(1.,0.,r); a = a*a*a; gl_FragColor = vec4(uC*a*uK*(uFx > .5 ? 0. : 1.), 1.); }' }));
     G.sunGlow.renderOrder = 50; G.sunGlow.frustumCulled = false; G.sunGlow.visible = false; G.scene.add(G.sunGlow);
     initFx(); initTrail(); initFg(); initBlob();
-    G.setSky(null);
     G.resize(); window.addEventListener('resize', G.resize);
   };
   G.resize = () => {
@@ -266,7 +279,7 @@
   const P = (px, py, pz, lx, ly, lz, fov, roll) => { tg.pos.set(px, py, pz); tg.look.set(lx, ly, lz); tg.fov = fov; tg.roll = roll; return tg; };
   const PRESETS = {
     run:   (o) => { const s = o.side || 1; return P(-s * 1.5, 0.42, 3.5, s * 0.35, 1.0, -2.0, 84, 0.07 * s); },
-    duel:  (o) => { const s = o.side || 1; return P(-s * 2.05, 0.52, 2.95, s * 1.0, 0.98, -1.5, 78, 0.075 * s); },
+    duel:  (o) => { const s = o.side || 1; return P(-s * 2.0, 0.46, 2.9, s * 1.0, 1.42, -1.5, 76, 0.07 * s); },
     parry: (o) => { const s = o.side || 1; return P(-s * 1.25, 0.72, 1.75, s * 0.9, 1.02, -0.5, 60, -0.13 * s); },
     finisher: (o) => { const s = o.side || 1; return P(s * 1.25, 0.28, -2.5, 0, 0.9, 0, 90, 0.2 * s); },
     intro: (o) => { const s = (o && o.side) || 1; return P(s * 1.5, 0.32, 2.5, 0, 0.92, -0.6, 72, 0.05 * s); },
@@ -350,7 +363,7 @@
         t1.copy(f.v).normalize(); t2.crossVectors(t1, cF).normalize(); const len = (0.05 + f.v.length() * 0.03) * (1 - u * 0.6), w = f.size * (1 - u);
         pA.copy(f.p).addScaledVector(t1, len); pB.copy(f.p).addScaledVector(t2, w); pC.copy(f.p).addScaledVector(t1, -len * 1.6); pD.copy(f.p).addScaledVector(t2, -w); tri(pA, pB, pC, f.c); tri(pA, pC, pD, f.c);
       } else if (f.kind === 2) {   // 輪：広がりながら細る
-        const r = f.size * (0.25 + 0.75 * U.ease.outCubic(Math.min(1, qu + 0.2))), th = f.size * 0.16 * (1 - qu) + 0.004; polyRing(f.p, r - th, r, 20, f.c, sd, 0.07);
+        const r = f.size * (0.25 + 0.75 * U.ease.outCubic(Math.min(1, qu + 0.2))), th = f.size * 0.075 * (1 - qu) + 0.004; polyRing(f.p, r - th, r, 20, f.c, sd, 0.07);
       } else if (f.kind === 3) {   // 斬撃の三日月：a→b、手前は太く、12fps で細る
         const n = 10, k = 1 - qu; t1.copy(f.b).sub(f.p); const L = t1.length() || 1; t1.multiplyScalar(1 / L); t2.crossVectors(t1, cF).normalize(); if (t2.y < 0) t2.multiplyScalar(-1);
         for (let s = 0; s < n; s++) { const u0 = s / n, u1 = (s + 1) / n, b0 = Math.sin(u0 * Math.PI), b1 = Math.sin(u1 * Math.PI), w0 = b0 * (0.05 + L * 0.09) * k, w1 = b1 * (0.05 + L * 0.09) * k, bow = L * 0.22;
@@ -369,7 +382,7 @@
   }
 
   // ── 板の軌跡：硬い縁の色帯（黄・白・水色）。位置は毎フレーム、縁の揺らぎは 12fps 打ち、尾は穴あきで消える ──
-  const TR_N = 44, trail = G.trail = { fn: null, n: 0, on: true, width: 0.2, len: 6.5 };
+  const TR_N = 44, trail = G.trail = { fn: null, n: 0, on: true, width: 0.085, len: 3.6 };
   let trPts, trPos, trCol, trGeo; const trBands = [[-1, -0.38, '#ffd21f'], [-0.38, 0.42, '#ffffff'], [0.42, 1, '#35d6f2']], trTmp = V(0, 0, 0), trLast = V(0, 0, 0);
   function initTrail() {
     trPts = new Float32Array(TR_N * 4); trPos = new Float32Array(TR_N * 6 * 3 * 3); trCol = new Float32Array(TR_N * 6 * 3 * 3); trGeo = new T.BufferGeometry();
@@ -463,6 +476,6 @@
     const speed = (R.cfg.speed || 14) * (R.speedMul === undefined ? 1 : R.speedMul), flow = speed * dt;
     updateFx(dt, flow); updateTrail(dt, flow); updateFg(rdt, flow, speed); updateBlob();
   };
-  G.render = (rdt) => { drawOverlay(rdt || 0); G.renderer.render(G.scene, G.camera); };
+  G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); G.renderer.render(G.scene, G.camera); };
   G.C = C; G.LIGHT = LIGHT;
 })();
