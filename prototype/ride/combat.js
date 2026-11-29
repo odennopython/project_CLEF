@@ -534,7 +534,7 @@
         case 'break': tx = E.side * 1.6; tz = 0.75 + 0.12 * Math.sin(tt * 9); k = 8; break;
         case 'switch': { const q = clamp((S.now - S.modeT) / CFG.flow.phase, 0, 1); tz = 3.2 * Math.sin(q * Math.PI); tx = E.side * d.dist * (d.switchSide ? Math.abs(Math.cos(q * Math.PI)) : 1); k = 6; break; }   // 後ろへ下がり、反対側へ回り込む（side は中間で反転）
         case 'down': if (S.mode !== 'fin' || S.finStep >= 1) { E.z += (S.finKill ? 7 : 2.5) * dt; tz = E.z; tx = E.x + E.side * 0.6 * dt; k = 30; } else { tx = E.x; tz = E.z; } break;
-        case 'enter': { const q = clamp((S.now - S.modeT) / S.enterDur, 0, 1), eo = 1 - Math.pow(1 - q, 3); tz = lerp(E.from === 'ahead' ? -11 : 8, tz, eo); k = 30; break; }
+        case 'enter': { const dl = E.kind === 'boss' ? Math.min(0.7, S.enterDur * 0.33) : 0, q = clamp((S.now - S.modeT - dl) / Math.max(0.2, S.enterDur - dl * 1.2), 0, 1), eo = dl ? q * q * (3 - 2 * q) : 1 - Math.pow(1 - q, 3);   /* 無風：目のカットインが引いてから、等速ですっと並ぶ（入りが見える） */ tz = lerp(E.from === 'ahead' ? -11 : 8, tz, eo); k = 30; break; }
         default: break;
       }
       const kk = 1 - Math.exp(-dt * k); E.x += (tx - E.x) * kk; E.z += (tz - E.z) * kk;

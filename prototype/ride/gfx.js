@@ -10,7 +10,7 @@
   const UN = {
     uLv: { value: new T.Vector3() }, uSun: { value: v3(C.sun) }, uShade: { value: v3(C.shade) }, uRes: { value: new T.Vector2(1, 1) },
     uRimC: { value: v3(C.rim) }, uInkC: { value: v3(C.ink) }, uFog: { value: v3(C.fog) }, uFogP: { value: new T.Vector4(26, 1 / 190, 0.94, 0) },
-    uSunC: { value: v3(C.sun) }, uShadeC: { value: v3(C.shade) }, uRimG: { value: 0 },
+    uSunC: { value: v3(C.sun) }, uShadeC: { value: v3(C.shade) }, uRimG: { value: 0 }, uHeroL: { value: new T.Vector4(1, 0.85, 0.5, 0) }, uDrainS: { value: new T.Vector4(0.5, 0.5, 0, 0) },
     uFx: { value: 0 }, uVig: { value: 0.3 }, uGlow: { value: 0 }, uPx: { value: 1 }, uSkyRef: { value: new T.Vector3(0.6, 0.8, 1) }, uPulse: { value: 1 },
   };
   G.UN = UN;
@@ -19,17 +19,19 @@
     float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
       return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y), mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y), f.z); }`;
   // finish：霧 → 周辺の墨 → インパクトフレーム（1=白地に墨と網点／2=墨地に白／3=反転／4=黄と墨）
-  const FINISH = `uniform vec3 uFog, uInkC; uniform vec4 uFogP; uniform vec2 uRes; uniform float uFx, uVig;
+  const FINISH = `uniform vec3 uFog, uInkC; uniform vec4 uFogP, uDrainS; uniform vec2 uRes; uniform float uFx, uVig;
     float fogOf(float depth){ float f = clamp((depth-uFogP.x)*uFogP.y, 0., 1.); return f*(2.-f)*uFogP.z; }
     float halftone(){ vec2 g = gl_FragCoord.xy*(64./uRes.y); g = vec2(g.x+g.y, g.x-g.y); return step(length(fract(g)-.5), .36); }
     vec3 finish(vec3 col, float lit, float f){
+      float ch = step(1.5, lit); lit -= 2.*ch;   // 人物の材質は lit+2 で呼ぶ（人物かどうかを finish に伝える）
       col = mix(col, uFog, f);
+      if (uDrainS.w > 0. && ch < .5) { vec2 dq = gl_FragCoord.xy/uRes - uDrainS.xy; dq.x *= uRes.x/uRes.y; float g = dot(col, vec3(.3,.55,.15)); col = mix(col, vec3(g)*vec3(.95,.98,1.08) + .03, uDrainS.w*(.14 + .86*smoothstep(uDrainS.z, uDrainS.z*.3, length(dq)))); }   // 無風のまわり：街の色が抜ける（人物は抜かない＝ナギだけが色を持つ）
       vec2 q = gl_FragCoord.xy/uRes-.5; q.x *= .82; col = mix(col, uInkC*.55, smoothstep(.16,.5,dot(q,q))*uVig);
       if (uFx > .5) {
         float L = max(lit, smoothstep(.25,.6,f)), tone = max(L, 1.-halftone());
         if (uFx < 1.5) col = mix(uInkC, vec3(1.), tone);
         else if (uFx < 2.5) col = mix(vec3(1.), uInkC*.6, tone);
-        else if (uFx < 3.5) col = 1.-col;
+        else if (uFx < 3.5) col = ch > .5 ? mix(vec3(1.,.824,.122), vec3(1.), step(.5, lit)) : mix(vec3(.02,.02,.07), vec3(.22,.24,.66), (1.-L)*halftone());   // 完璧な弾き：墨の地に白い線、人物は白と黄（淡い反転をやめた。白い面は人物だけ＝大きな白の明滅にしない）
         else col = mix(uInkC, vec3(1.,.824,.122), step(.5, L));
       }
       return col;
@@ -63,7 +65,7 @@
   };
   // 墨線（背面法）。太さは画面の高さ720を基準にした画素（端末の解像度によらず同じ見た目）
   const OUT_F = `uniform vec3 uCol; uniform float uUseInk; varying float vD; ${FINISH}
-    void main(){ vec3 c = mix(uCol, uInkC, uUseInk); if (uFx > .5) c = uFx < 1.5 ? uInkC : (uFx < 2.5 ? vec3(1.) : (uFx < 3.5 ? 1.-c : uInkC)); else { c = mix(c, uFog, fogOf(vD)); } gl_FragColor = vec4(c, 1.); }`;
+    void main(){ vec3 c = mix(uCol, uInkC, uUseInk); if (uFx > .5) c = uFx < 1.5 ? uInkC : (uFx < 3.5 ? vec3(1.) : uInkC); else { c = mix(c, uFog, fogOf(vD)); } gl_FragColor = vec4(c, 1.); }`;
   const outlineMat = (px, hex) => new T.ShaderMaterial({ side: T.BackSide, uniforms: Object.assign({ uW: { value: px }, uCol: { value: hex ? v3(new T.Color(hex)) : new T.Vector3() }, uUseInk: { value: hex ? 0 : 1 } }, UN),
     vertexShader: 'uniform float uW, uPx; uniform vec2 uRes; varying float vD; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vD = -mv.z; vec3 n = normalize(normalMatrix*normal); vec4 c = projectionMatrix*mv; vec2 dir = normalize((projectionMatrix*vec4(n,0.)).xy + 1e-5); c.xy += dir*uW*uPx*2./uRes*c.w; gl_Position = c; }',
     fragmentShader: OUT_F });
@@ -99,7 +101,10 @@
     uniform sampler2D uNoise; varying vec3 vN, vO, vC; varying vec4 vP; varying float vD, vOcc; varying vec4 vG; varying vec2 vUv, vM;
     ${FINISH}
     void main(){
-      vec4 tx = texture2D(uAtlas, vUv); if (tx.a < .5) discard;
+      vec4 tx = texture2D(uAtlas, vUv);
+      #ifndef OPQ
+      if (tx.a < .5) discard;   // 切り抜き（標識・落書き・ひび等）だけ。不透明な面は OPQ の材質で描く（discard があると Apple の GPU で隠面消去が効かない）
+      #endif
       vec3 N = normalize(vN);
       // 筆むら：物体空間の大きな斑（縦に流れる）＋細かい斑。少し段をつけて「塗った跡」にする
       float m1 = texture2D(uNoise, vM*.055).r, m2 = texture2D(uNoise, vM*.31 + .37).g;   // 焼いた雑音を2回引くだけ（画素ごとの計算を軽く）
@@ -125,7 +130,7 @@
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4; d[o] = 255 * (A[0](x, y) * 0.5 + A[1](x, y) * 0.3 + A[2](x, y) * 0.2); d[o + 1] = 255 * (B[0](x, y) * 0.5 + B[1](x, y) * 0.3 + B[2](x, y) * 0.2); d[o + 2] = 128; d[o + 3] = 255; }
     const t = new T.DataTexture(d, S, S, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
-  G.worldMat = (atlas) => new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: WORLD_V, fragmentShader: WORLD_F, uniforms: Object.assign({ uAtlas: { value: atlas }, uNoise: { value: G.noise || (G.noise = noiseTex()) } }, UN) });
+  G.worldMat = (atlas, opaque) => new T.ShaderMaterial({ defines: opaque ? { OPQ: 1 } : {}, extensions: { derivatives: true }, vertexShader: WORLD_V, fragmentShader: WORLD_F, uniforms: Object.assign({ uAtlas: { value: atlas }, uNoise: { value: G.noise || (G.noise = noiseTex()) } }, UN) });
   // 街の墨線（背面法、aOut へ押し出す。遠くは細く）
   G.worldOutlineMat = () => new T.ShaderMaterial({ side: T.BackSide, uniforms: Object.assign({ uCol: { value: new T.Vector3() }, uUseInk: { value: 1 } }, UN),
     vertexShader: `attribute vec3 aOut; attribute vec4 aP; uniform float uPx; uniform vec2 uRes; varying float vD;
@@ -141,7 +146,7 @@
         float px = max(aSW.y*projectionMatrix[1][1]*uRes.y*.25/max(a.w,.05), .55*uPx);   // 半分の太さ（画素）。細くなりすぎない
         a.xy += vec2(-dir.y, dir.x)*aSW.x*px*2./uRes*a.w; vC = color; gl_Position = a; }`,
     fragmentShader: `uniform vec3 uSun, uShade; varying vec3 vC; varying float vD; ${FINISH}
-      void main(){ float f = fogOf(vD); vec3 c = mix(vC*mix(uShade*1.5, uSun, .62), uFog, f); if (uFx > .5) c = uFx < 1.5 ? uInkC : (uFx < 2.5 ? vec3(1.) : (uFx < 3.5 ? 1.-c : uInkC)); gl_FragColor = vec4(c, 1.); }` });
+      void main(){ float f = fogOf(vD); vec3 c = mix(vC*mix(uShade*1.5, uSun, .62), uFog, f); if (uFx > .5) c = uFx < 1.5 ? uInkC : (uFx < 3.5 ? vec3(1.) : uInkC); gl_FragColor = vec4(c, 1.); }` });
   // 落ち影（乗算）。ステンシルで二重に暗くしない。遠くは霧で消える。インパクトフレームでは網点
   G.shadowMat = () => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.ZeroFactor, blendDst: T.SrcColorFactor, blendEquation: T.AddEquation,
     stencilWrite: true, stencilFunc: T.NotEqualStencilFunc, stencilRef: 1, stencilZPass: T.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
@@ -165,7 +170,7 @@
   const setC = (u, col, hex) => { col.set(hex); u.value.set(col.r, col.g, col.b); };
   const _tc = new T.Color();
   G.setPalette = (p) => {
-    if (p.sun) { setC(UN.uSun, C.sun, p.sun); _tc.set(p.charSun || p.sun); UN.uSunC.value.set(_tc.r, _tc.g, _tc.b); } if (p.shade) { setC(UN.uShade, C.shade, p.shade); _tc.set(p.charShade || p.shade); UN.uShadeC.value.set(_tc.r, _tc.g, _tc.b); } if (p.rimAll !== undefined) UN.uRimG.value = p.rimAll; if (p.ink) setC(UN.uInkC, C.ink, p.ink); if (p.rim) setC(UN.uRimC, C.rim, p.rim); if (p.fog) setC(UN.uFog, C.fog, p.fog);
+    if (p.sun) { setC(UN.uSun, C.sun, p.sun); _tc.set(p.charSun || p.sun); UN.uSunC.value.set(_tc.r, _tc.g, _tc.b); } if (p.shade) { setC(UN.uShade, C.shade, p.shade); _tc.set(p.charShade || p.shade); UN.uShadeC.value.set(_tc.r, _tc.g, _tc.b); } if (p.rimAll !== undefined) UN.uRimG.value = p.rimAll; UN.uHeroL.value.w = p.heroLift || 0; if (p.heroRim) { _tc.set(p.heroRim); UN.uHeroL.value.set(_tc.r, _tc.g, _tc.b, p.heroLift || 0); } if (p.ink) setC(UN.uInkC, C.ink, p.ink); if (p.rim) setC(UN.uRimC, C.rim, p.rim); if (p.fog) setC(UN.uFog, C.fog, p.fog);
     if (p.fogStart !== undefined) UN.uFogP.value.x = p.fogStart; if (p.fogEnd !== undefined) UN.uFogP.value.y = 1 / Math.max(1, p.fogEnd - UN.uFogP.value.x); if (p.fogMax !== undefined) UN.uFogP.value.z = p.fogMax;
     if (p.glow !== undefined) UN.uGlow.value = p.glow; if (p.vig !== undefined) { UN.uVig.value = p.vig; G._vig = p.vig; } if (p.skyRef) { _tc.set(p.skyRef); UN.uSkyRef.value.set(_tc.r, _tc.g, _tc.b); }
     if (p.fg && G.fg) G.fg.mat.color.set(p.fg);
@@ -173,14 +178,15 @@
   };
 
   // ── 焼いた空（キャンバスに一度だけ描く。方位360°×仰角 -6°〜58°） ──
-  const SKY_W = 4096, SKY_H = 1024, E0 = -6, E1 = 58;
+  const SKY_W = 4096, SKY_H = 1024, E0 = -6, E1 = 58;   // 絵の座標（論理）。実際の画素は SKY_S 倍
+  const SKY_S = Math.min(1, Math.max(0.25, +R.query.get('sky') || 0.5));   // 空の実解像度：既定 2048×512（4096×1024 だと GPU 16MB＋キャンバス 16MB、描くのに 80〜170ms。?sky=1 で元の解像度）
   const skyY = (el) => SKY_H * (1 - (el - E0) / (E1 - E0)), skyX = (az) => { az = ((az % 360) + 360) % 360; if (az < 90) az = 180 - az; else if (az > 270) az = 540 - az; return (az - 90) / 180 * SKY_W; };   // az：0=道の先（-z）、90=+x、180=カメラの向く +z。絵は 90〜270° の半周だけ描き、裏は鏡映し（解像度を倍に使う）
   const azIn = (az) => { az = ((az % 360) + 360) % 360; return az >= 90 && az <= 270; };
   const SKY_DAY = { top: '#1c5fd6', mid: '#3f93ee', low: '#8fcdf8', hor: '#d8f0fb', ground: '#cfe6f7', cLit: '#ffffff', cSh: '#b4c6ee', cSh2: '#8ea2dc', cEdge: '#fff7e0', sunAz: 150, sunEl: 48, sunCol: 'rgba(255,250,225,', clouds: 1, strat: '#e9f6fd', seed: 11 };
   const hexA = (hex, a) => { const c = new T.Color(hex); return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`; };
   function paintCloud(c, cx, baseY, w, h, sp, rnd, lx) {
     // 積雲：上の塊から順に「陰の円→光の円（光の側へずらして切り抜く）」を重ねる。縁は硬い
-    const pad = 20, cw = Math.ceil(w + pad * 2), ch = Math.ceil(h + pad * 2); const t = document.createElement('canvas'); t.width = cw; t.height = ch; const x = t.getContext('2d');
+    const pad = 20, cw = Math.ceil(w + pad * 2), ch = Math.ceil(h + pad * 2); const t = document.createElement('canvas'); t.width = Math.ceil(cw * SKY_S); t.height = Math.ceil(ch * SKY_S); const x = t.getContext('2d'); x.scale(SKY_S, SKY_S);
     const blobs = [], n = Math.floor(16 + w / 16), towers = 1 + Math.floor(rnd() * 2.5), tw = [];
     for (let i = 0; i < towers; i++) tw.push({ u: 0.22 + rnd() * 0.56, k: 0.55 + rnd() * 0.45, s: 0.1 + rnd() * 0.14 });
     for (let i = 0; i < n; i++) {
@@ -199,18 +205,19 @@
     let g = x.createLinearGradient(0, pad + h * 0.3, 0, pad + h); g.addColorStop(0, hexA(sp.cSh2, 0)); g.addColorStop(1, hexA(sp.cSh2, 1)); x.globalAlpha = 0.8; x.fillStyle = g; x.fillRect(0, 0, cw, ch); x.globalAlpha = 1;
     // 底は平らに切り、地平の霞へ溶かす
     x.globalCompositeOperation = 'destination-out'; g = x.createLinearGradient(0, pad + h - 10, 0, pad + h + 6); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); x.fillStyle = g; x.fillRect(0, pad + h - 10, cw, 40);
-    for (const dx of [0, -SKY_W, SKY_W]) c.drawImage(t, cx - cw / 2 + dx, baseY - h - pad);
+    for (const dx of [0, -SKY_W, SKY_W]) c.drawImage(t, cx - cw / 2 + dx, baseY - h - pad, cw, ch);
     t.width = t.height = 0;   // iOS Safari はキャンバスの総量に上限がある（回収を待たず、すぐ手放す）
   }
-  function paintSky(sp) {
-    const cv = G._skyCv || (G._skyCv = document.createElement('canvas')); cv.width = SKY_W; cv.height = SKY_H; const c = cv.getContext('2d'), rnd = U.rng(sp.seed || 5);
+  // 描く途中で何度か yield する（world.js が次の景色の空を、戦闘の裏で数コマに分けて描けるように）。一度に描くなら最後まで回す
+  function* paintSky(sp) {
+    const cv = G._skyCv || (G._skyCv = document.createElement('canvas')); cv.width = Math.round(SKY_W * SKY_S); cv.height = Math.round(SKY_H * SKY_S); const c = cv.getContext('2d'), rnd = U.rng(sp.seed || 5); c.setTransform(SKY_S, 0, 0, SKY_S, 0, 0);
     const yH = skyY(0); let g = c.createLinearGradient(0, 0, 0, yH);
     g.addColorStop(0, sp.top); g.addColorStop(0.45, sp.mid); g.addColorStop(0.82, sp.low); g.addColorStop(1, sp.hor); c.fillStyle = g; c.fillRect(0, 0, SKY_W, yH + 1);
     // 太陽の側の色（夕：橙〜桃が方位で変わる）
     if (sp.warm) { for (const dx of [0, -SKY_W, SKY_W]) { const sx = skyX(sp.sunAz) + dx; g = c.createRadialGradient(sx, yH, 0, sx, yH, SKY_W * 0.42); sp.warm.forEach((s, i) => g.addColorStop(s[0], s[1])); c.save(); c.translate(0, yH); c.scale(1, sp.warmY || 0.42); c.translate(0, -yH); c.fillStyle = g; c.fillRect(sx - SKY_W * 0.45, yH - SKY_W, SKY_W * 0.9, SKY_W); c.restore(); } c.fillStyle = 'rgba(0,0,0,0)'; }
     // 筆の跡：横長の淡い帯
-    for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } }
-    if (sp.stars) { for (let i = 0; i < sp.stars; i++) { const y = Math.pow(rnd(), 1.4) * yH * 0.96, x = rnd() * SKY_W, r = rnd() < 0.06 ? 2.2 : 0.7 + rnd() * 0.8; c.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${0.45 + rnd() * 0.55})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
+    for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } if (i % 150 === 149) yield; }
+    if (sp.stars) { for (let i = 0; i < sp.stars; i++) { const y = Math.pow(rnd(), 1.4) * yH * 0.96, x = rnd() * SKY_W, r = (rnd() < 0.06 ? 2.2 : 0.7 + rnd() * 0.8) * (SKY_S < 1 ? 1.25 : 1); c.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${0.45 + rnd() * 0.55})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
     // 太陽／月
     if (sp.sunCol && sp.sunEl < E1 - 2 && azIn(sp.sunAz)) { const sx = skyX(sp.sunAz), sy = skyY(sp.sunEl), rr = sp.sunR || 300; for (const dx of [0, -SKY_W, SKY_W]) { g = c.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, rr); g.addColorStop(0, sp.sunCol + '1)'); g.addColorStop(sp.disc || 0.07, sp.sunCol + '1)'); g.addColorStop((sp.disc || 0.07) + 0.012, sp.sunCol + '0.55)'); g.addColorStop(0.4, sp.sunCol + '0.16)'); g.addColorStop(1, sp.sunCol + '0)'); c.fillStyle = g; c.fillRect(sx + dx - rr, sy - rr, rr * 2, rr * 2); } }
     if (sp.moon && azIn(sp.moon.az)) { const mx = skyX(sp.moon.az), my = skyY(sp.moon.el); g = c.createRadialGradient(mx, my, 0, mx, my, 260); g.addColorStop(0, 'rgba(190,210,255,0.5)'); g.addColorStop(1, 'rgba(190,210,255,0)'); c.fillStyle = g; c.fillRect(mx - 260, my - 260, 520, 520); c.fillStyle = '#fdfbe6'; c.beginPath(); c.arc(mx, my, 34, 0, 7); c.fill(); c.fillStyle = sp.top; c.globalAlpha = 0.0; c.globalAlpha = 1; c.fillStyle = 'rgba(200,205,235,0.55)'; [[-9, -6, 8], [8, 7, 6], [10, -12, 4], [-12, 12, 5]].forEach((q) => { c.beginPath(); c.arc(mx + q[0], my + q[1], q[2], 0, 7); c.fill(); }); }
@@ -219,20 +226,26 @@
     // 積雲：遠くの小さい列 → 手前の大きな入道雲
     const lxOf = (az) => { let d = ((sp.sunAz - az + 540) % 360) - 180; return U.clamp(d / 70, -1, 1); };
     const N1 = Math.round(12 * sp.clouds), N2 = Math.round(5 * sp.clouds);
-    for (let i = 0; i < N1; i++) { const az = 90 + (i / N1) * 180 + rnd() * 12, w = 200 + rnd() * 320, h = 50 + rnd() * 90; paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); }
+    for (let i = 0; i < N1; i++) { const az = 90 + (i / N1) * 180 + rnd() * 12, w = 200 + rnd() * 320, h = 50 + rnd() * 90; paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); if (i % 3 === 2) yield; }
     const big = sp.big || [146, 188, 250, 222, 108, 170, 262, 128, 205, 236];   // 3つごとに背の高い入道雲
-    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 700 + rnd() * 600, h = (i % 3 === 0 ? 560 : 300) + rnd() * 240; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); }
+    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 700 + rnd() * 600, h = (i % 3 === 0 ? 560 : 300) + rnd() * 240; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); yield; }
     // 地平の霞と、地平より下（遠い地面＝霧の色）
     g = c.createLinearGradient(0, skyY(7), 0, yH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, sp.hazeA || 'rgba(225,242,252,0.85)'); c.fillStyle = g; c.fillRect(0, skyY(7), SKY_W, yH - skyY(7));
     c.fillStyle = sp.ground; c.fillRect(0, yH, SKY_W, SKY_H - yH);
     // 紙の粒（±2%）
     return cv;
   }
+  const mkSkyTex = () => { const t = new T.CanvasTexture(G._skyCv); t.wrapS = T.MirroredRepeatWrapping; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t; };
   G.setSky = (sp) => {
-    const cv = paintSky(Object.assign({}, SKY_DAY, sp || {}));
-    if (!G.skyTex) { G.skyTex = new T.CanvasTexture(cv); G.skyTex.wrapS = T.MirroredRepeatWrapping; G.skyTex.minFilter = T.LinearFilter; G.skyTex.generateMipmaps = false; G.sky.material.uniforms.uTex.value = G.skyTex; }
+    for (const _ of paintSky(Object.assign({}, SKY_DAY, sp || {}))) { /* 一度に描く */ }
+    if (G._skyNext) { G._skyNext.dispose(); G._skyNext = null; }
+    if (!G.skyTex) { G.skyTex = mkSkyTex(); G.sky.material.uniforms.uTex.value = G.skyTex; }
     G.skyTex.needsUpdate = true;
   };
+  // 次の景色の空を裏で用意する（world.js の先作り用）：skyPaint＝キャンバスへ数コマに分けて描く／skyStage＝別のテクスチャとして GPU へ送っておく／skyCommit＝差し替える（古い方は捨てる）
+  G.skyPaint = (sp) => paintSky(Object.assign({}, SKY_DAY, sp || {}));
+  G.skyStage = () => { if (G._skyNext) G._skyNext.dispose(); const t = G._skyNext = mkSkyTex(); t.needsUpdate = true; if (G.renderer.initTexture) G.renderer.initTexture(t); };
+  G.skyCommit = () => { if (!G._skyNext) { if (!G.skyTex) { G.skyTex = mkSkyTex(); G.sky.material.uniforms.uTex.value = G.skyTex; } G.skyTex.needsUpdate = true; return; } const old = G.skyTex; G.skyTex = G._skyNext; G._skyNext = null; G.sky.material.uniforms.uTex.value = G.skyTex; if (old) old.dispose(); };
   // 光のにじみ用の放射グラデーション／前景のぼけた物：キャンバスで焼く
   function bakeFg() {
     const S = 256, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S; const c = cv.getContext('2d');
@@ -295,11 +308,13 @@
     finisher: (o) => { const s = o.side || 1; return P(s * 1.25, 0.38, -2.3, s * 0.1, 1.05, 0.1, 62, 0.19 * s); },    // 主人公の正面側、あおり
     intro: (o) => { const s = (o && o.side) || 1; return P(s * 3.0, 1.35, -6.0, s * 0.9, 0.95, 0.5, 46, 0.03 * s); },
     low:   (o) => { const s = (o && o.side) || 1; return P(s * 0.4, 0.14, -2.5, s * 0.75, 0.95, 0.6, 88, 0.14 * s); },
-    open:  (o) => { const s = (o && o.side) || 1; return P(s * 0.5, 0.16, -1.95, s * 0.12, 1.02, 0.3, 80, 0.13 * s); },          // 開幕の一枚：地面すれすれの広角で主人公を空に抜く
+    open:  (o) => { const s = (o && o.side) || 1, t = R.time.real - (rig.t0 || 0);   // 開幕（アニメのOPの一拍）：路面すれすれで板と車輪 → 一気にあおって、ナギの顔の斜め前の寄り（マフラーが後ろへ流れる）。このあと combat が 'duel' へ引く
+      if (t < 0.36) return P(s * 1.05, 0.07 + t * 0.25, -1.55, s * 0.0, 0.14 + t * 0.5, 0.05, 44, 0.14 * s);
+      rig.k = 10; return P(s * 1.32, 1.27, -1.3, s * 0.2, 1.31, 0.02, 35, 0.07 * s); },
   };
   const rig = G.rig = { name: 'run', opts: {}, cur: { pos: V(-1.7, 0.3, -3.1), look: V(0.25, 1.08, 0.8), fov: 72, roll: -0.06 }, k: 6, shakeAmp: 0, shakeT: 0, shakeDur: 0.2, off: V(0, 0, 0),
     pn: { fov: 0, t: 1, dur: 1 }, tl: { a: 0, t: 1, dur: 1 }, kv: V(0, 0, 0), presets: PRESETS };
-  rig.go = (name, opts) => { if (!PRESETS[name]) name = 'duel'; rig.name = name; rig.opts = opts || {}; rig.k = (opts && opts.k) || 6; if (opts && opts.snap) { const p = PRESETS[name](rig.opts); rig.cur.pos.copy(p.pos); rig.cur.look.copy(p.look); rig.cur.fov = p.fov; rig.cur.roll = p.roll; } };
+  rig.go = (name, opts) => { if (!PRESETS[name]) name = 'duel'; rig.name = name; rig.t0 = R.time.real; rig.opts = opts || {}; rig.k = (opts && opts.k) || 6; if (opts && opts.snap) { const p = PRESETS[name](rig.opts); rig.cur.pos.copy(p.pos); rig.cur.look.copy(p.look); rig.cur.fov = p.fov; rig.cur.roll = p.roll; } };
   rig.cut = (name, opts) => rig.go(name, Object.assign({}, opts, { snap: true }));
   rig.punch = (fov, dur) => { rig.pn.fov = fov; rig.pn.t = 0; rig.pn.dur = dur || 0.25; };          // 画角の一撃（負＝寄る）。dur で戻る
   rig.tilt = (rad, dur) => { rig.tl.a = rad; rig.tl.t = 0; rig.tl.dur = dur || 0.4; };              // 一時的な傾き
@@ -332,8 +347,8 @@
       ovHas = true;
     }
     if (fx) {   // インパクトの放射線（画の2値化は材質がやる。ここは線だけ）
-      const r = U.rng(Math.floor(imp.last * 1000) + 5); c.save(); c.translate(W * 0.5, H * 0.5); c.fillStyle = fx === 2 ? '#ffffff' : '#1b1c4a'; const n = 38;
-      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r() * 0.2, w = 0.004 + r() * 0.02, r0 = D * (0.2 + r() * 0.22), r1 = D * 0.8; c.beginPath(); c.moveTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); c.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); c.closePath(); c.fill(); }
+      const r = U.rng(Math.floor(imp.last * 1000) + 5); c.save(); let hx = W * 0.5, hy = H * 0.5; if (fx === 3 && R.hero && R.enemy && R.hero.root && R.enemy.root) { t1.copy(R.hero.root.position).add(R.enemy.root.position).multiplyScalar(0.5); t1.y += 1.15; t1.project(G.camera); if (t1.z < 1) { hx = U.clamp(t1.x * 0.5 + 0.5, 0.2, 0.8) * W; hy = U.clamp(-t1.y * 0.5 + 0.5, 0.2, 0.8) * H; } } c.translate(hx, hy); c.fillStyle = fx === 2 ? '#ffffff' : fx === 3 ? '#ffd21f' : '#1b1c4a'; const n = fx === 3 ? 30 : 38;
+      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r() * 0.2, w = 0.004 + r() * 0.02, r0 = D * (fx === 3 ? 0.1 + r() * 0.16 : 0.2 + r() * 0.22), r1 = D * (fx === 3 ? 1.1 : 0.8); c.beginPath(); c.moveTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); c.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); c.closePath(); c.fill(); }
       c.restore(); ovHas = true;
     }
   }
@@ -464,6 +479,18 @@
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); blob.mat = G.shadowMat();
     for (let i = 0; i < 2; i++) { const m = new T.Mesh(g, blob.mat); m.frustumCulled = false; m.renderOrder = 6; m.visible = false; G.scene.add(m); blob.list.push(m); }
     G.blob = blob;
+    // 無風の足元の「色の抜けた輪」：淡い円盤と細い輪（路面に貼り付く。描画1回、無風のときだけ）
+    drain.mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uFx: UN.uFx },
+      vertexShader: 'varying vec2 vQ; void main(){ vQ = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'uniform float uK, uT, uFx; varying vec2 vQ; void main(){ float r = length(vQ), w = fwidth(r)*1.2+.004; float a = .2*smoothstep(1.,.15,r) + .62*(1.-smoothstep(0., w, abs(r-.6))) + .34*(1.-smoothstep(0., w, abs(r-(.68+.26*fract(uT))) ))*(1.-fract(uT)); gl_FragColor = vec4(vec3(.9,.93,1.), a*uK*step(r,1.)*(uFx > .5 ? 0. : 1.)); }', extensions: { derivatives: true } }));
+    drain.mesh.rotation.x = -Math.PI / 2; drain.mesh.frustumCulled = false; drain.mesh.renderOrder = 7; drain.mesh.visible = false; G.scene.add(drain.mesh);
+  }
+  const drain = { mesh: null, k: 0 };
+  function updateDrain(rdt) {
+    const e = R.enemy, on = !!(e && e.spec && e.spec.drain && e.root && e.root.parent && e.root.visible !== false && R.state && R.state.phase !== 'title');
+    drain.k += ((on ? 1 : 0) - drain.k) * (1 - Math.exp(-rdt * (on ? 1.6 : 4))); if (!on && drain.k < 0.01) { drain.k = 0; UN.uDrainS.value.w = 0; drain.mesh.visible = false; return; }
+    if (on) { const p = e.root.position; drain.mesh.position.set(p.x, 0.02, p.z); t1.set(p.x, 0.5, p.z).project(G.camera); UN.uDrainS.value.x = t1.x * 0.5 + 0.5; UN.uDrainS.value.y = t1.y * 0.5 + 0.5; }
+    UN.uDrainS.value.z = 0.55; UN.uDrainS.value.w = 0.82 * drain.k; const m = drain.mesh; m.visible = true; m.scale.set(3.6, 3.6, 1); m.material.uniforms.uK.value = drain.k; m.material.uniforms.uT.value = R.time.real * 0.45;
   }
   function updateBlob() {
     const who = [R.hero, R.enemy];
@@ -493,8 +520,8 @@
     if (G.sunGlow.visible) { G.sunGlow.position.copy(cam.position).addScaledVector(G.sunDir || LIGHT, 600); G.sunGlow.quaternion.copy(cam.quaternion); G.sunGlow.scale.setScalar(G.sunGlowSize || 900); }
     const speed = (R.cfg.speed || 14) * (R.speedMul === undefined ? 1 : R.speedMul), flow = speed * dt;
     const bt = R.audio && typeof R.audio.beat === 'number' ? R.audio.beat : 1; UN.uPulse.value = 1 + 0.16 * (1 - bt) * (1 - bt);   // 灯りが拍で少し脈打つ
-    updateFx(dt, flow); updateTrail(dt, flow); updateFg(rdt, flow, speed); updateBlob();
+    updateFx(dt, flow); updateTrail(dt, flow); updateFg(rdt, flow, speed); updateBlob(); updateDrain(rdt);
   };
-  G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); G.renderer.render(G.scene, G.camera); };
+  G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); if (R.world.cull) R.world.cull(G.camera); G.renderer.render(G.scene, G.camera); };
   G.C = C; G.LIGHT = LIGHT; G.glsl = { noise: NOISE, finish: FINISH };   // 他の担当が自前の材質に霧・周辺の墨・インパクトフレームを入れるための部品（uniform は G.UN）
 })();

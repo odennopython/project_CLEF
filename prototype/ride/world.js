@@ -10,12 +10,13 @@
 
   // ════ 絵の台帳（キャンバスに一度だけ描く） ════
   const AW = 2048, AH = 2048, AT = {};
+  const OPQ_ITEMS = /^(white$|w_|store|door$|shutter$|s_|b_|konbini$|v_|n_)/;   // 全面が不透明な絵（窓・戸・看板・自販機）。これを貼った面は discard なしの材質で描く。ここに無い絵（標識・落書き・ひび・貼り紙…）は切り抜き扱い
   function buildAtlas() {
     const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const c = cv.getContext('2d'); let sx = 0, sy = 0, sh = 0; const GUT = 8;
     const item = (name, w, h, fn) => {
       if (sx + w + GUT > AW) { sx = 0; sy += sh + GUT; sh = 0; } const x = sx + GUT / 2, y = sy + GUT / 2; sx += w + GUT; sh = Math.max(sh, h);
       c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); fn(c, w, h, U.rng(name.length * 131 + w)); c.restore();
-      AT[name] = [x / AW, 1 - (y + h) / AH, (x + w) / AW, 1 - y / AH, w / h];
+      AT[name] = [x / AW, 1 - (y + h) / AH, (x + w) / AW, 1 - y / AH, w / h]; if (OPQ_ITEMS.test(name)) AT[name].opq = true;
     };
     const txt = (s, x, y, px, col, o) => { o = o || {}; c.font = `${o.w || 900} ${px}px ${FONT}`; c.textAlign = o.al || 'center'; c.textBaseline = 'middle'; if (o.stroke) { c.lineWidth = o.sw || px * 0.14; c.strokeStyle = o.stroke; c.lineJoin = 'round'; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); };
     const wear = (w, h, r, n, big) => { c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < n; i++) { c.beginPath(); c.ellipse(r() * w, r() * h, 1 + r() * big, 1 + r() * big * 0.6, r() * 3, 0, 7); c.fill(); } c.globalCompositeOperation = 'source-over'; };
@@ -88,7 +89,7 @@
 
   // ════ 幾何の組み立て（面） ════
   class Solid {
-    constructor() { this.p = []; this.n = []; this.c = []; this.a = []; this.g = []; this.uv = []; this.o = []; this.i = []; this.oc = []; this.cnt = 0; this.occ = 0; this.wuv = AT.white; }
+    constructor() { this.p = []; this.n = []; this.c = []; this.a = []; this.g = []; this.uv = []; this.o = []; this.i = []; this.ic = []; this.oc = []; this.cnt = 0; this.occ = 0; this.wuv = AT.white; }
     vert(x, y, z, nx, ny, nz, col, par, glow, u, v, ox, oy, oz) { this.p.push(x, y, z); this.n.push(nx * 127, ny * 127, nz * 127); this.c.push(col[0], col[1], col[2]); this.a.push(par[0], par[1], par[2], par[3]); this.g.push(glow[0], glow[1], glow[2], glow[3]); this.uv.push(u, v); this.o.push(ox * 127, oy * 127, oz * 127); this.oc.push(this.occ); return this.cnt++; }
     par(o, inkDef, brushDef) { return [Math.round((o.mode || 0) * 255), Math.round(U.clamp(o.brush !== undefined ? o.brush : brushDef, 0, 1) * 255), Math.round((o.th || 0) * 255), Math.round((o.ink !== undefined ? o.ink : inkDef) * 255)]; }
     glow(o) { if (!o.glow) return ZERO4; const c = rgb8(o.glow[0]); return [c[0], c[1], c[2], Math.round(o.glow[1] * 255)]; }
@@ -99,8 +100,9 @@
       const cb = o.grad ? [col[0] * o.grad, col[1] * o.grad, col[2] * o.grad] : col, c2 = o.top ? rgb8(o.top) : col;
       const e = o.uv ? 0 : 0.25, um = (uv[0] + uv[2]) / 2, vm = (uv[1] + uv[3]) / 2, u0 = uv[0] + (um - uv[0]) * e * 2, u1 = uv[2] - (uv[2] - um) * e * 2, v0 = uv[1] + (vm - uv[1]) * e * 2, v1 = uv[3] - (uv[3] - vm) * e * 2;
       const a = this.vert(P0[0], P0[1], P0[2], nx, ny, nz, cb, par, gl, u0, v0, nx, ny, nz), b = this.vert(P1[0], P1[1], P1[2], nx, ny, nz, cb, par, gl, u1, v0, nx, ny, nz), cc = this.vert(P2[0], P2[1], P2[2], nx, ny, nz, c2, par, gl, u1, v1, nx, ny, nz), d = this.vert(P3[0], P3[1], P3[2], nx, ny, nz, c2, par, gl, u0, v1, nx, ny, nz);
-      this.i.push(a, b, cc, a, cc, d);
-      if (o.double) { const a2 = this.vert(P0[0], P0[1], P0[2], -nx, -ny, -nz, cb, par, gl, u1, v0, -nx, -ny, -nz), b2 = this.vert(P1[0], P1[1], P1[2], -nx, -ny, -nz, cb, par, gl, u0, v0, -nx, -ny, -nz), c3 = this.vert(P2[0], P2[1], P2[2], -nx, -ny, -nz, c2, par, gl, u0, v1, -nx, -ny, -nz), d2 = this.vert(P3[0], P3[1], P3[2], -nx, -ny, -nz, c2, par, gl, u1, v1, -nx, -ny, -nz); this.i.push(a2, c3, b2, a2, d2, c3); }
+      const il = o.uv && !o.uv.opq ? this.ic : this.i;   // 透ける絵を貼った面だけ、切り抜き用の索引へ（描画を分ける）
+      il.push(a, b, cc, a, cc, d);
+      if (o.double) { const a2 = this.vert(P0[0], P0[1], P0[2], -nx, -ny, -nz, cb, par, gl, u1, v0, -nx, -ny, -nz), b2 = this.vert(P1[0], P1[1], P1[2], -nx, -ny, -nz, cb, par, gl, u0, v0, -nx, -ny, -nz), c3 = this.vert(P2[0], P2[1], P2[2], -nx, -ny, -nz, c2, par, gl, u0, v1, -nx, -ny, -nz), d2 = this.vert(P3[0], P3[1], P3[2], -nx, -ny, -nz, c2, par, gl, u1, v1, -nx, -ny, -nz); il.push(a2, c3, b2, a2, d2, c3); }
     }
     tri(P0, P1, P2, hex, o) { o = o || {}; const col = rgb8(hex), par = this.par(o, 0, 0.08), gl = this.glow(o), uv = this.wuv, u = (uv[0] + uv[2]) / 2, v = (uv[1] + uv[3]) / 2; const ux = P1[0] - P0[0], uy = P1[1] - P0[1], uz = P1[2] - P0[2], vx = P2[0] - P0[0], vy = P2[1] - P0[1], vz = P2[2] - P0[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const a = this.vert(P0[0], P0[1], P0[2], nx, ny, nz, col, par, gl, u, v, nx, ny, nz), b = this.vert(P1[0], P1[1], P1[2], nx, ny, nz, col, par, gl, u, v, nx, ny, nz), c = this.vert(P2[0], P2[1], P2[2], nx, ny, nz, col, par, gl, u, v, nx, ny, nz); this.i.push(a, b, c); }
     // 道に面した壁の上の四角（s=道のどちら側か。法線は道の向き）。絵の左右は道から見たとおり
@@ -142,7 +144,9 @@
     build() {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(this.n), 3, true)); g.setAttribute('color', new T.BufferAttribute(new Uint8Array(this.c), 3, true));
       g.setAttribute('aP', new T.BufferAttribute(new Uint8Array(this.a), 4, true)); g.setAttribute('aGlow', new T.BufferAttribute(new Uint8Array(this.g), 4, true)); g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2)); g.setAttribute('aOut', new T.BufferAttribute(new Int8Array(this.o), 3, true));
-      g.setAttribute('aOcc', new T.BufferAttribute(new Uint8Array(this.cnt), 1, true)); g.setIndex(this.cnt > 65535 ? new T.Uint32BufferAttribute(this.i, 1) : new T.Uint16BufferAttribute(this.i, 1)); return g;
+      g.setAttribute('aOcc', new T.BufferAttribute(new Uint8Array(this.cnt), 1, true)); const no = this.i.length, idx = this.ic.length ? this.i.concat(this.ic) : this.i; g.setIndex(this.cnt > 65535 ? new T.Uint32BufferAttribute(idx, 1) : new T.Uint16BufferAttribute(idx, 1));
+      g.addGroup(0, no, 0); if (this.ic.length) g.addGroup(no, this.ic.length, 1);   // 0＝不透明（discard なし）、1＝切り抜き
+      return g;
     }
   }
   const ZERO4 = [0, 0, 0, 0];
@@ -175,11 +179,12 @@
   };
 
   // ════ 1区画を作る ════
-  function makeChunk(seed, th, ci) {
+  // 生成器：建物を1つ並べるごとに yield する（次の景色を戦闘の裏で少しずつ作るため。一度に作るなら最後まで回す）。side＝敵のいる側（光と街の左右）
+  function* makeChunk(seed, th, ci, side) {
     const rnd = U.rng(seed), b = new Solid(), L = new Lines(), gl = new Glows(), casters = [], walls = []; let bid = 1;
     const cast = (x0, x1, z0, z1, y0, y1, o) => { o = o || {}; casters.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0, y1, id: o.id || 0, big: !!o.big, body: !!o.body, round: !!o.round, noWall: !!o.noWall }); };
     const lit = (hex, a) => [hex, a === undefined ? 1 : a];
-    const sideKind = (s) => th.sides[s * W.side < 0 ? 0 : 1];   // sides=[遠い側, 敵のいる側]
+    const sideKind = (s) => th.sides[s * side < 0 ? 0 : 1];   // sides=[遠い側, 敵のいる側]
     const A = (name) => AT[name];
     // ── 路面 ──
     b.quad([-RW, 0, HC], [RW, 0, HC], [RW, 0, -HC], [-RW, 0, -HC], PAL.road, { brush: 0.13 });
@@ -442,18 +447,19 @@
     }
 
     // ── 並べる ──
-    [-1, 1].forEach((s) => {
+    yield;
+    for (const s of [-1, 1]) {
       const kind = sideKind(s);
-      if (kind === 'viaduct') { viaduct(s, -HC, HC); return; }
+      if (kind === 'viaduct') { viaduct(s, -HC, HC); yield; continue; }
       let z = -HC; const mix = th.mix;
       while (z < HC - 0.01) {
         let len = 7 + rnd() * 6; if (HC - z - len < 5) len = HC - z; const q = rnd(); let acc = 0, type = 'house'; for (const k in mix) { acc += mix[k]; if (q < acc) { type = k; break; } }
         if (type === 'konbini' && len < 9) type = 'shop';
-        ({ house, apartment, shop, konbini, gap: gapLot })[type](s, z, z + len); z += len;
+        ({ house, apartment, shop, konbini, gap: gapLot })[type](s, z, z + len); z += len; yield;
       }
-    });
+    }
     // 電柱と電線（片側に2本。反対側にも1本）、渡り線
-    const ps = (th.poleSide || 1) * W.side, pz = [-HC, -HC + 13 + rnd() * 2, HC - 13 - rnd() * 2, HC];
+    const ps = (th.poleSide || 1) * side, pz = [-HC, -HC + 13 + rnd() * 2, HC - 13 - rnd() * 2, HC];
     if (sideKind(ps) !== 'viaduct') { const posters = ['p1', 'p2', 'p3']; pole(ps, pz[1], { trans: rnd() < 0.6, poster: rnd() < 0.75 ? pick(rnd, posters) : null, sign: feature === 'sign' ? 'tomaruna' : null }); pole(ps, pz[2], { trans: rnd() < 0.3, poster: rnd() < 0.5 ? pick(rnd, posters) : null }); pole(ps, -HC, { lamp: false }); wires(ps, pz);
       for (let k = 0; k < 4; k++) { const z0 = pz[1 + (k % 2)], x = ps * (RW + 0.42); L.seg(x, 6.2, z0, ps * (SW + 0.8 + rnd() * 1.5), 4 + rnd() * 2.5, z0 + (rnd() - 0.5) * 9, PAL.wire, 0.018); } }
     if (sideKind(-ps) !== 'viaduct') { const z = (rnd() - 0.5) * 8, x = pole(-ps, z, { trans: rnd() < 0.3, poster: rnd() < 0.5 ? 'p' + (1 + Math.floor(rnd() * 3)) : null, lamp: true }); for (let k = 0; k < 3; k++) L.seg(x, 7.9 - k * 0.5, z, ps * (RW + 0.42), 7.9 - k * 0.35, pz[1 + (k % 2)], PAL.wire, 0.018); L.seg(x, 7.2, z, x, 7.0, -HC, PAL.wire, 0.02); L.seg(x, 7.2, z, x, 7.0, HC, PAL.wire, 0.02); cast(x - 0.02, x + 0.02, -HC, HC, 7, 7.03, { noWall: true }); }
@@ -481,9 +487,9 @@
   }
   const OCT = [[1, 0.41], [0.41, 1], [-0.41, 1], [-1, 0.41], [-1, -0.41], [-0.41, -1], [0.41, -1], [1, -0.41]];
   const footprint = (c) => { if (!c.round) return [[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]]; const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, rx = (c.x1 - c.x0) / 2, rz = (c.z1 - c.z0) / 2; return OCT.map((q) => [cx + q[0] * rx, cz + q[1] * rz]); };
-  function buildShadows(ci, Lg) {
-    const ch = W.chunks[ci], pos = [], N = W.chunks.length, list = [];
-    for (const d of [0, -1, 1]) { const o = W.chunks[(ci + d + N) % N]; for (const c of o.casters) list.push([c, -d * CH]); }   // 隣の区画の物の影も受ける（区画 i+1 は -z 側）
+  function buildShadows(ci, Lg, chunks) {
+    chunks = chunks || W.chunks; const ch = chunks[ci], pos = [], N = chunks.length, list = [];
+    for (const d of [0, -1, 1]) { const o = chunks[(ci + d + N) % N]; for (const c of o.casters) list.push([c, -d * CH]); }   // 隣の区画の物の影も受ける（区画 i+1 は -z 側）
     const fan = (pl, f) => { for (let k = 1; k < pl.length - 1; k++) { const a = f(pl[0]), b = f(pl[k]), c = f(pl[k + 1]); pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); } };
     const recv = [[0, -RW, RW], [CURB, RW, 70], [CURB, -70, -RW]];
     for (const [c, dz] of list) {
@@ -522,7 +528,7 @@
       // 窓の帯（夜は灯る）
       const rows = Math.floor(h / 7); for (let r = 1; r < rows; r++) { if (rnd() < 0.4) continue; const xf = x - s * (w / 2 + 0.05); b.faceX(s, xf, z - d / 2 + 1, z + d / 2 - 1, r * 7, r * 7 + 2.2, '#9fb8dc', { glow: rnd() < 0.7 ? ['#ffd98a', 0.3 + rnd() * 0.7] : null, brush: 0.1 }); if (rnd() < 0.6) b.faceZ(1, z + d / 2 + 0.05, x - w / 2 + 1, x + w / 2 - 1, r * 7, r * 7 + 2.2, '#9fb8dc', { glow: rnd() < 0.7 ? ['#ffd98a', 0.3 + rnd() * 0.7] : null, brush: 0.1 }); }
     }
-    const g = b.build(), grp = new T.Group(); for (let k = 0; k < 2; k++) { const m = new T.Mesh(g, W.mats.solid); m.frustumCulled = false; m.position.z = -k * PER + 200; grp.add(m); } grp.userData.per = PER; return grp;
+    const g = b.build(), grp = new T.Group(); for (let k = 0; k < 2; k++) { const m = new T.Mesh(g, W.mats.opaque || W.mats.solid); m.frustumCulled = false; m.position.z = -k * PER + 200; grp.add(m); } g.computeBoundingBox(); grp.userData.per = PER; return grp;
   }
 
   // ════ 区画の主題 ════
@@ -533,51 +539,106 @@
       sky: { top: '#1756d0', mid: '#3a8dec', low: '#8ecbf8', hor: '#dcf2fb', ground: '#cfe6f8', cLit: '#ffffff', cSh: '#b6c9f0', cSh2: '#8fa5df', strat: '#eef8fd', clouds: 1, seed: 11, sunCol: 'rgba(255,251,230,', hazeA: 'rgba(226,243,252,0.9)' } },
     dusk: { light: [0.24, 0.27, 0.93], seed: 23, sides: ['viaduct', 'lots'], mix: { shop: 0.38, apartment: 0.34, house: 0.14, gap: 0.14 }, features: ['sign', 'text', 'clock', 'fumikiri', 'cross', 'sign', 'diamond'], poleSide: 1, puddles: 1,
       crews: ['g_nekoashi', 'g_nekoashi', 'g_teisoku', 'g_renjaku'], banners: ['b_kanjou', 'b_tabako', 'b_laundry', 'b_riyou'], signs: ['s_yu', 's_sake', 's_men', 's_wa'],
-      pal: { sun: '#ffb47c', shade: '#5b3d9c', ink: '#2a1650', rim: '#ffe2a8', fog: '#f7a586', fogStart: 30, fogEnd: 200, fogMax: 0.9, glow: 0.62, vig: 0.34, rimAll: 0.85, charSun: '#ffc79a', charShade: '#6a4aa8', skyRef: '#ffb07c', fg: '#2a1650', sunGlow: 0.5, sunGlowCol: '#ff8a48' },
+      pal: { sun: '#ffb47c', shade: '#5b3d9c', ink: '#2a1650', rim: '#ffe2a8', fog: '#f7a586', fogStart: 30, fogEnd: 200, fogMax: 0.9, glow: 0.62, vig: 0.34, rimAll: 0.85, charSun: '#ffc79a', charShade: '#6a4aa8', heroLift: 0.3, heroRim: '#fff0c0', skyRef: '#ffb07c', fg: '#2a1650', sunGlow: 0.5, sunGlowCol: '#ff8a48' },
       sky: { top: '#2b2f96', mid: '#8a4aa6', low: '#f0707a', hor: '#ffc76a', ground: '#f7a586', cLit: '#ffc49a', cSh: '#a8559f', cSh2: '#5f3a95', strat: '#ffd9a6', clouds: 0.7, seed: 31, sunCol: 'rgba(255,246,214,', sunR: 420, disc: 0.085, hazeA: 'rgba(255,196,128,0.85)',
         warm: [[0, 'rgba(255,236,170,0.95)'], [0.18, 'rgba(255,170,90,0.8)'], [0.5, 'rgba(255,110,120,0.4)'], [1, 'rgba(255,110,120,0)']], warmY: 0.5, big: [216, 122, 252, 146, 100] } },
     night: { light: [0.4, 0.6, 0.55], seed: 41, sides: ['lots', 'lots'], mix: { shop: 0.36, konbini: 0.14, apartment: 0.36, gap: 0.14 }, features: ['sign', 'cross', 'clock', 'text', 'sign', 'cross', 'diamond'], poleSide: -1, puddles: 1,
       crews: ['g_renjaku', 'g_nekoashi', 'g_teisoku', 'g_renjaku'], banners: ['b_shuten', 'b_shuten', 'b_laundry', 'b_tabako', 'b_riyou'], signs: ['s_men', 's_sake', 's_yu', 's_wa', 's_hon'],
-      pal: { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', rim: '#cfe0ff', fog: '#161b58', fogStart: 30, fogEnd: 205, fogMax: 0.9, glow: 1, vig: 0.42, rimAll: 0.8, charSun: '#cdd7ff', charShade: '#43489f', skyRef: '#4a5cb8', fg: '#070820', sunGlow: 0.5, sunGlowCol: '#8fa8ff' },
+      pal: { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', rim: '#cfe0ff', fog: '#161b58', fogStart: 30, fogEnd: 205, fogMax: 0.9, glow: 1, vig: 0.42, rimAll: 0.8, charSun: '#cdd7ff', charShade: '#43489f', heroLift: 1, heroRim: '#ffd98a', skyRef: '#4a5cb8', fg: '#070820', sunGlow: 0.5, sunGlowCol: '#8fa8ff' },
       sky: { top: '#050727', mid: '#0e1650', low: '#232f86', hor: '#4b52a6', ground: '#1a2060', cLit: '#4a5ab0', cSh: '#1f2870', cSh2: '#121750', strat: '#39449a', clouds: 0.7, seed: 51, stars: 900, strokeA: 0.35, sunCol: null, hazeA: 'rgba(92,96,180,0.7)', moonOn: 1 } },
   };
   W.THEMES = THEMES;
 
   // ════ 公開する関数 ════
+  // 景色の作り直しは「作る（buildJob：生成器。建物1つ・影1区画ごとに yield）→ GPU へ送る（stageJob：1コマに1区画）→ 差し替える（commit：一瞬）」の3段。
+  // 次の決闘の景色は、いまの決闘の裏で 1コマ数ms ずつ先に作っておく（prebuildTick）。間に合っていれば、画面転換の瞬間は commit だけ＝引っかからない。
+  // 間に合っていない・予想と違う景色を求められたら、残りをその場で一度に作る（従来どおりの一拍）。
   const Lw = new T.Vector3();
-  function applyLight() {
-    const th = THEMES[W.theme], l = th.light; G.LIGHT.set(l[0] * W.side, l[1], l[2]).normalize(); Lw.copy(G.LIGHT);
-    for (let i = 0; i < W.chunks.length; i++) buildShadows(i, Lw);
-    G.sunDir = G.sunDir || new T.Vector3(); G.sunDir.copy(G.LIGHT); G.sky.material.uniforms.uFlip.value = W.side; G.sunGlowSize = W.theme === 'dusk' ? 1300 : 900;
+  const skySpec = (th) => { const az = Math.atan2(th.light[0], -th.light[2]) * 180 / Math.PI, el = Math.asin(th.light[1] / Math.hypot(th.light[0], th.light[1], th.light[2])) * 180 / Math.PI; return Object.assign({ sunAz: az, sunEl: el }, th.sky, th.sky.moonOn ? { moon: { az, el } } : null); };
+  function* buildJob(nx) {
+    const th = THEMES[nx.theme];
+    if (W.skyCv !== nx.theme) { W.skyCv = null; yield* G.skyPaint(skySpec(th)); W.skyCv = nx.theme; yield; }   // 空の絵は景色ごとに1回だけ（左右の入れ替えだけなら描き直さない）
+    for (let i = 0; i < NCH; i++) {
+      const d = yield* makeChunk(th.seed * 100 + i * 17 + 3, th, i, nx.side); yield;
+      const grp = new T.Group(), sg = d.solid.build(); sg.computeBoundingBox(); yield;
+      const solid = new T.Mesh(sg, [W.mats.opaque, W.mats.solid]), outline = new T.Mesh(sg, W.mats.outline), lines = new T.Mesh(d.lines.build(), W.mats.line), shadow = new T.Mesh(new T.BufferGeometry(), W.mats.shadow), glow = new T.Mesh(d.glow.build(), W.mats.glow);
+      [solid, outline, lines, shadow, glow].forEach((m) => { m.frustumCulled = false; grp.add(m); }); solid.renderOrder = 0; outline.renderOrder = 1; lines.renderOrder = 2; shadow.renderOrder = 5; glow.renderOrder = 8; glow.visible = th.pal.glow > 0;
+      grp.visible = false; W.group.add(grp); nx.chunks.push({ grp, solid, outline, lines, shadow, glow, casters: d.casters, walls: d.walls, occFlags: new Uint8Array(d.solid.oc), tris: (d.solid.i.length + d.solid.ic.length) / 3, ltris: d.lines.i.length / 3, top: sg.boundingBox.max.y + 8, bot: sg.boundingBox.min.y - 2 });
+      yield;
+    }
+    nx.far = buildFar(th, th.seed + 99); nx.far.visible = false; W.group.add(nx.far); yield;
+    const Lg = new T.Vector3(th.light[0] * nx.side, th.light[1], th.light[2]).normalize();
+    for (let i = 0; i < NCH; i++) { buildShadows(i, Lg, nx.chunks); yield; }
+    nx.built = true;
   }
-  function disposeWorld() { if (!W.group) return; W.chunks.forEach((c) => { c.solid.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); }); if (W.far) { W.far.children[0].geometry.dispose(); W.group.remove(W.far); } while (W.group.children.length) W.group.remove(W.group.children[0]); W.chunks = []; }
+  // GPU への転送を、差し替えの前に済ませる：見えない場所（地面のはるか下）で1コマだけ描かせる＝頂点バッファが送られる。空は別のテクスチャとして送る
+  function* stageJob(nx) {
+    for (const c of nx.chunks) { c.grp.position.set(0, -5000, 0); c.grp.visible = true; yield; c.grp.visible = false; }
+    nx.far.position.y = -5000; nx.far.visible = true; yield; nx.far.visible = false;
+    if (W.skyOf !== nx.theme && W.skyCv === nx.theme && G.skyStage) { G.skyStage(); yield; }
+    nx.staged = true;
+  }
+  function commit(nx) {
+    const th = THEMES[nx.theme], l = th.light; disposeWorld(); W.theme = nx.theme;
+    G.setPalette(th.pal); if (W.skyOf !== nx.theme) { W.skyOf = nx.theme; G.skyCommit(); }
+    nx.chunks.forEach((c, i) => { c.grp.position.set(0, 0, (NB - i) * CH); c.grp.visible = true; }); W.chunks = nx.chunks;
+    W.far = nx.far; W.far.position.y = 0; W.far.visible = true;
+    G.LIGHT.set(l[0] * nx.side, l[1], l[2]).normalize(); Lw.copy(G.LIGHT);
+    G.sunDir = G.sunDir || new T.Vector3(); G.sunDir.copy(G.LIGHT); G.sky.material.uniforms.uFlip.value = nx.side; G.sunGlowSize = W.theme === 'dusk' ? 1300 : 900;
+  }
+  const mkNext = (theme, side) => { const nx = { theme, side, chunks: [], far: null, built: false, staged: false, ms: 0, maxStep: 0, steps: 0 }; nx.job = buildJob(nx); return nx; };
+  const stepNext = (nx) => { const t = performance.now(); nx.job.next(); const d = performance.now() - t; nx.ms += d; nx.steps++; if (d > nx.maxStep) nx.maxStep = d; };
+  function dropNext() { const nx = W.next; W.next = null; if (!nx) return; if (G._skyNext) { G._skyNext.dispose(); G._skyNext = null; } nx.chunks.forEach((c) => { c.solid.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); W.group.remove(c.grp); }); if (nx.far) { nx.far.children[0].geometry.dispose(); W.group.remove(nx.far); } }
+  function disposeWorld() { if (!W.group) return; W.chunks.forEach((c) => { c.solid.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); W.group.remove(c.grp); }); if (W.far) { W.far.children[0].geometry.dispose(); W.group.remove(W.far); W.far = null; } W.chunks = []; }
   W.setTheme = (name, opts) => { W.manual = true; if (!THEMES[name]) name = 'day'; if (opts && opts.now) { W.pending = null; setTheme(name, { force: true }); } else if (name !== W.theme || W.pending || (opts && opts.force)) W.pending = name; };   // 作り直しは次の update でまとめて1回（同じコマに setSide が来ても二度作らない）
   function setTheme(name, opts) {
-    if (!THEMES[name]) name = 'day'; if (W.theme === name && !(opts && opts.force)) return; const tb = performance.now(); const th = THEMES[name]; W.theme = name; disposeWorld();
-    const az = Math.atan2(th.light[0], -th.light[2]) * 180 / Math.PI, el = Math.asin(th.light[1] / Math.hypot(th.light[0], th.light[1], th.light[2])) * 180 / Math.PI;
-    G.setPalette(th.pal); if (W.skyOf !== name) { W.skyOf = name; G.setSky(Object.assign({ sunAz: az, sunEl: el }, th.sky, th.sky.moonOn ? { moon: { az, el } } : null)); }   // 空の絵は景色ごとに1回だけ（左右の入れ替えだけなら描き直さない：約0.1秒の節約）
-    for (let i = 0; i < NCH; i++) {
-      const d = makeChunk(th.seed * 100 + i * 17 + 3, th, i), grp = new T.Group(), sg = d.solid.build();
-      const solid = new T.Mesh(sg, W.mats.solid), outline = new T.Mesh(sg, W.mats.outline), lines = new T.Mesh(d.lines.build(), W.mats.line), shadow = new T.Mesh(new T.BufferGeometry(), W.mats.shadow), glow = new T.Mesh(d.glow.build(), W.mats.glow);
-      [solid, outline, lines, shadow, glow].forEach((m) => { m.frustumCulled = false; grp.add(m); }); solid.renderOrder = 0; outline.renderOrder = 1; lines.renderOrder = 2; shadow.renderOrder = 5; glow.renderOrder = 8; glow.visible = th.pal.glow > 0;
-      grp.position.z = (NB - i) * CH; W.group.add(grp); W.chunks.push({ grp, solid, outline, lines, shadow, glow, casters: d.casters, walls: d.walls, occFlags: new Uint8Array(d.solid.oc), tris: d.solid.i.length / 3, ltris: d.lines.i.length / 3 });
-    }
-    W.far = buildFar(th, th.seed + 99); W.group.add(W.far);
-    applyLight(); W.buildMs = performance.now() - tb;
+    if (!THEMES[name]) name = 'day'; if (W.theme === name && !(opts && opts.force)) return; const tb = performance.now();
+    let nx = W.next; if (nx && (nx.theme !== name || nx.side !== W.side)) { dropNext(); nx = null; }
+    const pre = !!(nx && nx.built); W.next = null;
+    if (!pre) { if (R.audio && R.audio.ahead) R.audio.ahead(0.7); if (!nx) nx = mkNext(name, W.side); while (!nx.built) stepNext(nx); }   // 先作りが無い・途中：残りをここで一度に作る。その一拍のあいだも曲が途切れないよう、先の分まで予約させる
+    commit(nx); W.buildMs = performance.now() - tb; W.lastBuild = { theme: name, side: W.side, pre, staged: nx.staged, swapMs: W.buildMs, jobMs: nx.ms, maxStep: nx.maxStep, steps: nx.steps }; W.preWait = 30;
   }
+  // 次に要る景色の予想：決闘中＝次の決闘（最後の決闘ならリザルト→最初へ戻る）、リザルト・タイトル＝最初の決闘。負け（over）のあいだは動かさない（やり直しは同じ景色）
+  function predict() {
+    const st = R.state, ph = st.phase, C = R.combat && R.combat.CFG; if (!C || !C.rounds || !C.enemies || R.query.has('theme')) return null;
+    let i; if (ph === 'duel' || ph === 'intro') i = ((st.duel || 0) + 1) % C.rounds.length; else if (ph === 'clear' || ph === 'title') i = 0; else return null;
+    const rd = C.rounds[i], en = rd && C.enemies[rd.kind]; if (!rd || !en) return null;
+    const theme = W.manual ? rd.theme : ['day', 'dusk', 'night'][i % 3]; return THEMES[theme] ? { theme, side: en.side < 0 ? -1 : 1 } : null;
+  }
+  const PRE_BUDGET = 3.5;   // 先作りに使う 1コマあたりの時間（ms）。1段（建物1つ・影1区画）がこれより長いこともある
+  function prebuildTick() {
+    if (W.noPre || R.state.paused) return; if (W.preWait > 0) { W.preWait--; return; }
+    const p = predict(); let nx = W.next;
+    if (nx && p && (nx.theme !== p.theme || nx.side !== p.side)) { dropNext(); nx = null; }
+    if (!nx) { if (!p || (p.theme === W.theme && p.side === W.side)) return; nx = W.next = mkNext(p.theme, p.side); }
+    if (!nx.built) { const t0 = performance.now(); do stepNext(nx); while (!nx.built && performance.now() - t0 < PRE_BUDGET); return; }
+    // GPU への転送は、勝負がついてから（duel:clear の帯〜画面転換のあいだ）。早く送ると、決闘のあいだずっと景色2つぶんの GPU メモリを抱える
+    if (!nx.staged && (W.flush || (R.state.phase !== 'duel' && R.state.phase !== 'intro'))) { nx.stage = nx.stage || stageJob(nx); nx.stage.next(); }
+  }
+  // 画面に入らない区画は描かない（区画は frustumCulled=false の大きなメッシュなので、箱で自前に判定する）。gfx.render が毎コマ呼ぶ
+  const _fr = new T.Frustum(), _pm = new T.Matrix4(), _bx = new T.Box3();
+  W.cull = (cam) => {
+    if (W.noCull) return; cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); let n = 0;
+    for (const c of W.chunks) { const z = c.grp.position.z; _bx.min.set(-76, c.bot, z - HC - 8); _bx.max.set(76, c.top, z + HC + 8); if ((c.grp.visible = _fr.intersectsBox(_bx))) n++; }
+    if (W.far) { const bb = W.far.children[0].geometry.boundingBox; for (const m of W.far.children) { if (!bb) break; _bx.min.set(bb.min.x - 2, bb.min.y - 2, bb.min.z + m.position.z - 2); _bx.max.set(bb.max.x + 2, bb.max.y + 2, bb.max.z + m.position.z + 2); m.visible = _fr.intersectsBox(_bx); } }
+    W.drawn = n;
+  };
   // 敵のいる側（+1=右）。光と空を左右に裏返して、見えている側が日向になるようにする
   W.setSide = (side) => { side = side < 0 ? -1 : 1; if (side === W.side) return; W.side = side; W.pending = W.pending || W.theme; };
   W.init = (scene) => {
     ICO0 = icoData(0); ICO1 = icoData(1); ICO2 = icoData(2); const atlas = buildAtlas();
-    W.mats = { solid: G.worldMat(atlas), outline: G.worldOutlineMat(), line: G.lineMat(), shadow: G.shadowMat(), glow: G.glowMat() };
-    W.group = new T.Group(); scene.add(W.group); W.chunks = []; W.side = 1; W.theme = null; W.distance = 0;
+    W.mats = { solid: G.worldMat(atlas), opaque: G.worldMat(atlas, true), outline: G.worldOutlineMat(), line: G.lineMat(), shadow: G.shadowMat(), glow: G.glowMat() };
+    W.group = new T.Group(); scene.add(W.group); W.chunks = []; W.side = 1; W.theme = null; W.distance = 0; W.next = null; W.preWait = 0; W.flush = false; W.noPre = R.query.has('nopre'); W.noCull = R.query.has('nocull');
     setTheme(R.query.get('theme') || 'day');
     // 3連戦で景色を変える：誰も setTheme を呼ばないなら、決闘の番号で昼→夕→夜
-    R.bus.on('duel:start', (d) => { if (!W.manual) { const n = ['day', 'dusk', 'night'][(R.state.duel || 0) % 3]; if (n !== W.theme) W.pending = n; } if (d && d.side) W.setSide(d.side); });
+    R.bus.on('duel:start', (d) => { if (!W.manual) { const n = ['day', 'dusk', 'night'][(R.state.duel || 0) % 3]; if (n !== W.theme) W.pending = n; } if (d && d.side) W.setSide(d.side); W.flush = false; });
+    R.bus.on('duel:clear', () => { W.flush = true; });
+    // WebGL の文脈を作り直したとき：空のキャンバスに「次の景色」が描いてあると、いまの空がそれで上書きされる。先作りを捨て、いまの空を描き直す
+    if (G.canvas) G.canvas.addEventListener('webglcontextrestored', () => { dropNext(); if (W.theme && W.skyCv !== W.theme) { G.setSky(skySpec(THEMES[W.theme])); W.skyCv = W.theme; } });
   };
   W.distance = 0;
   W.update = (dt, speed) => {
-    if (W.pending) { const n = W.pending; W.pending = null; if (R.audio && R.audio.ahead) R.audio.ahead(0.7); setTheme(n, { force: true }); }   // 作り直しの一拍（0.2〜0.5秒）のあいだも曲が途切れないよう、先の分まで予約させる
+    if (W.pending) { const n = W.pending; W.pending = null; setTheme(n, { force: true }); } else prebuildTick();
     const dz = speed * dt; W.distance += dz;
     for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = p.z > -62 && p.z < 86 && G.quality !== 'low'; c.lines.visible = p.z < 165; }
     if (W.far) { const per = W.far.userData.per; for (const m of W.far.children) { m.position.z += dz; if (m.position.z > per * 0.5 + 200) m.position.z -= per * 2; } }

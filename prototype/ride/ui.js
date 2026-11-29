@@ -146,8 +146,8 @@
 .en-g.sy em{display:block}.en-g.sy b,.en-g.sy u{display:none}
 .en-g.open b{background:${YEL};color:${INK};animation:blink .16s steps(1) infinite}
 /* ── 小さな技札 ── */
-.tg{position:absolute;left:50%;top:21%;white-space:nowrap;transform:translate(-50%,-50%) rotate(-7deg);animation:tgin .42s var(--ex) both}
-.tg b{display:inline-block;font-size:8.4rem;background:${YEL};color:${INK};padding:.4rem 2rem .8rem;transform:skewX(-14deg);box-shadow:.9rem .9rem 0 ${INK}}
+.tg{position:absolute;left:47%;top:14.5%;white-space:nowrap;transform:translate(-50%,-50%) rotate(-7deg);animation:tgin .42s var(--ex) both}
+.tg b{display:inline-block;font-size:7.4rem;background:${YEL};color:${INK};padding:.4rem 2rem .8rem;transform:skewX(-14deg);box-shadow:.9rem .9rem 0 ${INK}}
 .tg i{display:inline-block;font-style:normal;font-size:3.6rem;background:${INK};color:#fff;padding:.7rem 1.6rem;transform:skewX(-14deg) translate(-.4rem,1.8rem);letter-spacing:.1em}
 .tg.w b{background:#fff}.tg.k b{background:${INK};color:${YEL};box-shadow:.9rem .9rem 0 ${YEL}}
 @keyframes tgin{0%{transform:translate(-50%,-50%) rotate(-7deg) scale(2.3);opacity:0}22%{transform:translate(-50%,-50%) rotate(-7deg) scale(.94);opacity:1}32%,74%{transform:translate(-50%,-50%) rotate(-7deg) scale(1);opacity:1}100%{transform:translate(-20%,-50%) rotate(-7deg) skewX(-40deg) scale(1);opacity:0}}
@@ -558,7 +558,7 @@
   let ciEl = null, ciTimer = 0, tagEl = null, tagTimer = 0; const ciLast = {};
   function tag(key) {
     const d = TAGS[key]; if (!d) return; if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }
-    tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); if (ciEl) tagEl.style.top = '35%'; L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
+    tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); if (ciEl) { tagEl.style.top = '30%'; tagEl.style.left = '79%'; } L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
     const me = tagEl; tagTimer = after(430, () => { me.remove(); if (tagEl === me) tagEl = null; });
   }
   function band(o) {
@@ -568,15 +568,15 @@
     if (o.who) { const cv = $('canvas'); cv.width = 640; cv.height = 220; drawEyes(cv, o.who); cv.style.cssText = `left:${o.px || 12}%;width:${o.h * 640 / 220}rem`; b.appendChild(cv); }
     b.appendChild($('div', 'ed')).style.top = '0'; b.appendChild($('div', 'ed')).style.bottom = '0';
     const t = $('div', 'ci-t', `<b>${o.big}</b>${o.small ? `<i>${o.small}</i>` : ''}`); t.style.cssText = o.tpos + `;--d:${o.dur}s`; if (o.fs) t.querySelector('b').style.fontSize = o.fs + 'rem'; b.appendChild(t);
-    el.appendChild($('div', 'ci-f')); el.appendChild(b); L.fx.appendChild(el); ciEl = el; ciTimer = after(o.dur * 1000, () => { el.remove(); if (ciEl === el) ciEl = null; });
+    if (!o.nofl) el.appendChild($('div', 'ci-f')); el.appendChild(b); L.fx.appendChild(el); ciEl = el; ciTimer = after(o.dur * 1000, () => { el.remove(); if (ciEl === el) ciEl = null; });
   }
   UI.cutin = (name) => {
     const now = performance.now(), last = ciLast[name] || -1e9, rep = now - last < 2600; if (now - last < 140) return; ciLast[name] = now;
     if (name === 'parry') return tag('parry');
     if (TAGS[name] && name !== 'perfect') return tag(name);
-    if (name === 'perfect') { if (rep || (ciEl && now - (ciLast._band || 0) < 900)) return tag('perfect'); ciLast._band = now; return band({ top: 9, h: 21, dur: 0.56, big: '一拍', small: 'PERFECT', tpos: 'right:22%;top:1.2rem', fs: 13, cls: '' }); }
+    if (name === 'perfect') { if (rep || (ciEl && now - (ciLast._band || 0) < 900)) return tag('perfect'); ciLast._band = now; return band({ nofl: 1, top: 9, h: 21, dur: 0.56, big: '一拍', small: 'PERFECT', tpos: 'right:22%;top:1.2rem', fs: 13, cls: '' }); }
     if (name === 'finisher') { ciLast._band = now; return band({ top: 5, h: 28, dur: 0.62, big: '擦れ違い', small: 'PASS', who: 'nagi', px: 8, tpos: 'right:14%;top:5.5rem', fs: 12 }); }   // 上に細く・短く：とどめの一太刀（画面の下 2/3）を隠さない
-    if (name === 'boss') { ciLast._band = now; if (bnEl && bnLast.kind === 'info') bnEl.style.top = '68%'; return band({ top: 26, h: 40, dur: 1.0, big: '無風', small: 'FINAL — MUFU', who: 'boss', px: 6, tpos: 'right:15%;top:5rem', fs: 22, cls: 'k' }); }
+    if (name === 'boss') { ciLast._band = now; if (bnEl && bnLast.kind === 'info') bnEl.style.top = '75%'; return band({ top: 20, h: 38, dur: 0.8, big: '無風', small: 'FINAL — MUFU', who: 'boss', px: 6, tpos: 'right:15%;top:5rem', fs: 22, cls: 'k' }); }
     if (name === 'hurt') { const el = $('div', 'ci-h'); L.fx.appendChild(el); after(350, () => el.remove()); pulse(hd && hd.hp, 'hit', 320); return; }
     if (name === 'fall') { ciLast._band = now; return band({ top: 28, h: 36, dur: 0.9, big: '転倒', small: 'FALL', tpos: 'left:50%;top:5rem;margin-left:-22rem', fs: 20, cls: 'k' }); }
   };

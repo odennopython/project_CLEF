@@ -29,7 +29,7 @@
   // gfx の新しい塗り（人物専用の光 uSunC/uShadeC、縁の光、霧・周辺の墨・インパクトフレームの finish）に合わせた版。G.UN／G.glsl が無い古い gfx では上の式に戻る。
   const NEW = !!(G.UN && G.glsl && G.glsl.finish && G.UN.uSunC);
   const CV2 = 'varying vec3 vN, vO, vV; varying vec2 vUv; void main(){ vUv = uv; vN = normalize(normalMatrix*normal); vec3 s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vO = position*s; vec4 mv = modelViewMatrix*vec4(position,1.); vV = mv.xyz; gl_Position = projectionMatrix*mv; }';
-  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG, uDrain; varying vec3 vN, vO, vV; varying vec2 vUv;
+  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG, uDrain, uHero, uKeep; uniform vec4 uHeroL, uRimO; varying vec3 vN, vO, vV; varying vec2 vUv;
     ${G.glsl.noise} ${G.glsl.finish}
     void main(){
       vec3 tx = texture2D(uMap, vUv).rgb; vec3 N = normalize(vN); float d = dot(N, uLv)*.5+.5; float aa = fwidth(d)*.9+.004;
@@ -39,16 +39,21 @@
       float lum = dot(tx, vec3(.3,.5,.2));
       vec3 sh = mix(base*uShadeC*1.55, uShadeC*.85, uFlat*smoothstep(.1,.6,lum));
       vec3 col = mix(sh, base*uSunC, lit);
-      float rimK = max(uRim, uRimG);
-      if (rimK > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, uRimC, smoothstep(.66-ra,.66+ra, fr*(.55+.45*d))*rimK); }
+      if (uKeep > 0.) { float ls = dot(uSunC, vec3(.3,.55,.15)), ld = dot(uShadeC, vec3(.3,.55,.15)); col = mix(col, base*mix(ld*1.7, ls*1.08, lit), uKeep); }   // 固有色を守る（夕の橙の光で青緑が灰に濁らない）：光と陰の「明るさ」だけを掛けた色へ寄せる
+      float hl = uHero*uHeroL.a;
+      if (hl > 0.) col = mix(col, mix(col*1.25 + vec3(.02,.03,.07), base*mix(vec3(1.), uHeroL.rgb, .3)*1.36 + vec3(.08,.09,.05), lit), hl);   // 主人公だけ：暗い時間帯は一段明るく（紺の上着が夜の藍に溶けない）
+      float rimK = max(uRim, uRimG), rth = .66, rd = d; vec3 rc = uRimC;
+      if (uRimO.a > 0.) { rimK = max(rimK, uRimO.a); rc = uRimO.rgb; rth = .6; rd = mix(d, 1., .5); }
+      if (hl > 0.) { rimK = max(rimK, min(1., hl*1.4)); rc = uHeroL.rgb; rth = .52; rd = mix(d, 1., .65); }   // 街灯の暖かい縁（陰の側にも回す）
+      if (rimK > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, rc, smoothstep(rth-ra,rth+ra, fr*(.55+.45*rd))*rimK); }
       if (uDrain > 0.) { float g = dot(col, vec3(.3,.55,.15)), fr2 = 1.-abs(dot(N, normalize(-vV))); vec3 dr = vec3(.92,.95,1.07)*(.13+g*1.32); dr = mix(dr, vec3(1.), smoothstep(.68,.76, fr2)*.92); col = mix(col, dr, uDrain); }   // 無風：色が抜ける（どの時間帯でも無彩の灰白＋白い縁）。夜の藍に沈まない
       if (vUv.x > uLitX && vUv.y > .25) { col = tx; lit = 1.; }
       col = mix(col, vec3(1.), uFlash);
-      gl_FragColor = vec4(finish(col, lit, fogOf(-vV.z)*.6), 1.);
+      gl_FragColor = vec4(finish(col, lit+2., fogOf(-vV.z)*.6), 1.);
     }` : '';
-  let _drain = 0;   // buildRider が人物ごとに設定（無風だけ 1）
+  let _drain = 0, _hero = 0, _keep = 0, _rimO = null;   // buildRider が人物ごとに設定（無風だけ 1）
   const texMat = (tex, o) => {
-    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 }, uDrain: { value: _drain } };
+    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 }, uDrain: { value: _drain }, uHero: { value: _hero }, uKeep: { value: _keep }, uRimO: { value: _rimO ? new T.Vector4(_rimO[0], _rimO[1], _rimO[2], _rimO[3]) : new T.Vector4(0, 0, 0, 0) } };
     return NEW ? new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV2, fragmentShader: CF2, uniforms: Object.assign(own, G.UN) })
       : new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV, fragmentShader: CF, uniforms: Object.assign(own, { uSun: SH.uSun, uShade: SH.uShade, uLv: SH.uLv }) });
   };
@@ -297,7 +302,7 @@
   const DIM = { deckTop: 0.135, ankleH: 0.085, SHIN: 0.4, THIGH: 0.4, hipHalf: 0.08, waistUp: 0.06, SP: 0.36, shHalf: 0.145, shDrop: 0.04, UA: 0.245, FA: 0.225, neck: 0.045, headUp: 0.105 };
 
   function buildRider(r, sp) {
-    _drain = sp.drain || 0;
+    _drain = sp.drain || 0; _hero = sp.hero ? 1 : 0; _keep = sp.keep || 0; _rimO = sp.rimO || null;
     const pal = r.palTex = new Pal(), c = (h, l) => pal.c(h, l), P = sp.pal, D = r.D = Object.assign({}, DIM, sp.dim || {}), bk = sp.bulk || 1, lk = sp.limb || 1;
     const mPal = r.mPal = texMat(pal.tex, { litX: 0.75 }), parts = {}, add = (name, geo, hex, lit) => { (parts[name] = parts[name] || []).push(paint(geo, c(hex, lit))); };
     r.mats = [mPal];
@@ -699,16 +704,16 @@
     } });
 
   // 猫足（手練）：青緑、細身、猫耳のフード、細く長い直刀。背は肉球
-  const NEKOASHI = { kind: 'ranger', scale: 1.06, bulk: 0.86, limb: 0.84, expr: 'neutral', phase: 1.3, mod: { hy: 0.02, ln: -0.04, sd: 0.04 },
-    pal: { skin: '#f0cdb0', top: '#1fa79a', tee: '#12333a', bottom: '#12333a', shoe: '#12333a', sole: '#7ff0dc', acc: '#7ff0dc', deck: '#12333a', wheel: '#7ff0dc', belt: '#7ff0dc' },
+  const NEKOASHI = { kind: 'ranger', keep: 0.72, rimO: [0.6, 1, 0.92, 0.9], scale: 1.06, bulk: 0.86, limb: 0.84, expr: 'neutral', phase: 1.3, mod: { hy: 0.02, ln: -0.04, sd: 0.04 },
+    pal: { skin: '#f0cdb0', top: '#17bba9', tee: '#12333a', bottom: '#12333a', shoe: '#12333a', sole: '#7ff0dc', acc: '#7ff0dc', deck: '#12333a', wheel: '#7ff0dc', belt: '#7ff0dc' },
     face: eface({ ew: 52, eh: 30, iw: 0.46, iris: ['#0a3a3a', '#19b39f', '#b8fff0'], pupil: '#062222', slant: 0.2, hl: 0.5, brow: '#12333a', bw: 8, under: (c) => { c.fillStyle = 'rgba(18,51,58,0.55)'; c.fillRect(0, 0, 512, 250); c.fillStyle = '#12333a'; c.beginPath(); c.moveTo(0, 388); c.lineTo(256, 372); c.lineTo(512, 388); c.lineTo(512, 512); c.lineTo(0, 512); c.fill(); }, fixMouth: 'none' }),
-    torso: { tee: '#12333a', jacket: '#1fa79a', puff: 0.98, crop: 0.0, rib: '#12333a' },
+    torso: { tee: '#12333a', jacket: '#17bba9', puff: 0.98, crop: 0.0, rib: '#12333a' },
     arm: { R: { puff: 0.92, cuff: '#12333a', glove: '#12333a' }, L: { puff: 0.92, cuff: '#12333a', glove: '#12333a' } },
-    leg: { pants: '#12333a', L: { pants: '#12333a', pad: '#1fa79a' }, R: { pants: '#12333a', pad: '#1fa79a' } },
+    leg: { pants: '#12333a', L: { pants: '#12333a', pad: '#17bba9' }, R: { pants: '#12333a', pad: '#17bba9' } },
     weapon: { type: 'katana', len: 1.12, curve: 0.0, blade: '#d8fff6', tsuba: '#7ff0dc', grip: '#12333a', wid: 0.013, sq: 4 }, smear: '#c8fff4',
-    board: { len: 0.92, wid: 0.18, edge: '#1fa79a', wheel: 0.03 }, emblem: true,
-    art: (x) => { deckArt(x, '#12333a', '#1fa79a'); emblemBase(x, '#1fa79a', '#12333a'); x.beginPath(); x.ellipse(384, 156, 56, 46, 0, 0, 7); x.fill(); [[-62, -34, 22], [-22, -70, 24], [22, -70, 24], [62, -34, 22]].forEach(([dx, dy, rr]) => { x.beginPath(); x.ellipse(384 + dx, 140 + dy, rr * 0.82, rr, dx * 0.006, 0, 7); x.fill(); }); },
-    extra: (ctx) => { const { hair, add, r, c } = ctx, TL = '#1fa79a';
+    board: { len: 0.92, wid: 0.18, edge: '#17bba9', wheel: 0.03 }, emblem: true,
+    art: (x) => { deckArt(x, '#12333a', '#17bba9'); emblemBase(x, '#17bba9', '#12333a'); x.beginPath(); x.ellipse(384, 156, 56, 46, 0, 0, 7); x.fill(); [[-62, -34, 22], [-22, -70, 24], [22, -70, 24], [62, -34, 22]].forEach(([dx, dy, rr]) => { x.beginPath(); x.ellipse(384 + dx, 140 + dy, rr * 0.82, rr, dx * 0.006, 0, 7); x.fill(); }); },
+    extra: (ctx) => { const { hair, add, r, c } = ctx, TL = '#17bba9';
       hair(X(shell(1.15, -0.012, 0.52, 0.008), { p: [0, 0.01, -0.012] }), TL); hair(X(ball(0.118, 0.11, 0.11, 12, 8), { p: [0, -0.02, -0.04] }), TL);
       [-1, 1].forEach((s) => { hair(X(loft([[0, 0.03, 0.04, 0, 0, 2], [0.05, 0.016, 0.022, 0, 0, 2], [0.085, 0.001, 0.001, 0, 0, 2]], 10), { p: [s * 0.066, 0.1, -0.012], r: [-0.1, 0, -s * 0.32] }), TL); hair(X(loft([[0.008, 0.016, 0.006, 0, 0, 2], [0.045, 0.008, 0.004, 0, 0, 2], [0.066, 0.001, 0.001, 0, 0, 2]], 6), { p: [s * 0.066, 0.1, 0.018], r: [-0.1, 0, -s * 0.32] }), '#12333a'); });
       add('chest', X(loft(sm([[0.31, 0.08, 0.1], [0.35, 0.12, 0.14, -0.02], [0.4, 0.11, 0.125, -0.03], [0.425, 0.06, 0.07, -0.03]], 2), 14), {}), TL);
