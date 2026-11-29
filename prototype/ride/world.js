@@ -579,7 +579,7 @@
   W.update = (dt, speed) => {
     if (W.pending) { const n = W.pending; W.pending = null; setTheme(n, { force: true }); }
     const dz = speed * dt; W.distance += dz;
-    for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = p.z > -62 && p.z < 86; c.lines.visible = p.z < 165; }
+    for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = p.z > -62 && p.z < 86 && G.quality !== 'low'; c.lines.visible = p.z < 165; }
     if (W.far) { const per = W.far.userData.per; for (const m of W.far.children) { m.position.z += dz; if (m.position.z > per * 0.5 + 200) m.position.z -= per * 2; } }
   };
 })();

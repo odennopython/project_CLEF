@@ -11,7 +11,7 @@
     uLv: { value: new T.Vector3() }, uSun: { value: v3(C.sun) }, uShade: { value: v3(C.shade) }, uRes: { value: new T.Vector2(1, 1) },
     uRimC: { value: v3(C.rim) }, uInkC: { value: v3(C.ink) }, uFog: { value: v3(C.fog) }, uFogP: { value: new T.Vector4(26, 1 / 190, 0.94, 0) },
     uSunC: { value: v3(C.sun) }, uShadeC: { value: v3(C.shade) }, uRimG: { value: 0 },
-    uFx: { value: 0 }, uVig: { value: 0.3 }, uGlow: { value: 0 }, uPx: { value: 1 }, uSkyRef: { value: new T.Vector3(0.6, 0.8, 1) }, uBoil: { value: 0 },
+    uFx: { value: 0 }, uVig: { value: 0.3 }, uGlow: { value: 0 }, uPx: { value: 1 }, uSkyRef: { value: new T.Vector3(0.6, 0.8, 1) }, uPulse: { value: 1 },
   };
   G.UN = UN;
   // ── GLSL の共通部品 ──
@@ -155,9 +155,9 @@
   G.glowMat = () => new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: Object.assign({}, UN),
     vertexShader: `attribute vec3 color; attribute vec3 aC; varying vec3 vC; varying vec2 vQ; varying float vD, vK;
       void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); mv.xy += aC.xy*aC.z; vD = -mv.z; vQ = aC.xy; vK = step(.001, aC.z); vC = color; gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `uniform float uGlow, uFx; uniform vec4 uFogP; varying vec3 vC; varying vec2 vQ; varying float vD, vK;
+    fragmentShader: `uniform float uGlow, uFx, uPulse; uniform vec4 uFogP; varying vec3 vC; varying vec2 vQ; varying float vD, vK;
       void main(){ float r = length(vQ); float a = smoothstep(1., 0., r); a = mix(a*(.55+.45*a), a*a, vK); float f = clamp((vD-uFogP.x)*uFogP.y, 0., 1.);
-        gl_FragColor = vec4(vC*a*uGlow*(1.-f*.7)*(uFx > .5 ? 0. : 1.), 1.); }` });
+        gl_FragColor = vec4(vC*a*uGlow*uPulse*(1.-f*.7)*(uFx > .5 ? 0. : 1.), 1.); }` });
 
   // ── パレット（world.js の setTheme から呼ぶ） ──
   // charSun／charShade＝人物だけの光と陰（背景より明るくして読みやすく）、rimAll＝全人物に掛ける縁の光
@@ -266,6 +266,7 @@
       fragmentShader: 'uniform vec3 uC; uniform float uK, uFx; varying vec2 vQ; void main(){ float r = length(vQ); float a = smoothstep(1.,0.,r); a = a*a*a; gl_FragColor = vec4(uC*a*uK*(uFx > .5 ? 0. : 1.), 1.); }' }));
     G.sunGlow.renderOrder = 50; G.sunGlow.frustumCulled = false; G.sunGlow.visible = false; G.scene.add(G.sunGlow);
     initFx(); initTrail(); initFg(); initBlob();
+    R.bus.on('quality', (d) => G.setQuality(d && d.value)); if (R.cfg.quality) G.setQuality(R.cfg.quality);
     // カメラの小さな反応（combat は shake／impact だけ呼ぶので、画角の一撃・傾き・押しはここで足す）
     R.bus.on('parry', (d) => { rig.punch(d && d.perfect ? -7 : -3.5, d && d.perfect ? 0.32 : 0.22); });
     R.bus.on('playerHit', () => { const s = rig.opts.side || 1; rig.kick(-s * 0.16, 0.05, 0.12); rig.tilt(-0.07 * s, 0.45); rig.punch(4, 0.3); });
@@ -273,6 +274,8 @@
     R.bus.on('break', () => { rig.punch(-6, 0.4); rig.tilt(0.06 * (rig.opts.side || 1), 0.5); });
     G.resize(); window.addEventListener('resize', G.resize);
   };
+  // 画質：low＝画素比1・街の墨線なし・前景なし／mid＝画素比1.5まで／high＝2まで（ui の設定 R.cfg.quality とバス 'quality'）
+  G.setQuality = (q) => { q = q === 'low' || q === 'high' ? q : 'mid'; G.quality = q; if (!G.renderer) return; const dpr = window.devicePixelRatio || 1; G.renderer.setPixelRatio(q === 'low' ? 1 : Math.min(dpr, q === 'high' ? 2 : 1.5)); if (G.fg) G.fg.enabled = q !== 'low'; G.resize(); };
   G.resize = () => {
     if (!G.renderer) return; const W = G.host.clientWidth || window.innerWidth, H = G.host.clientHeight || window.innerHeight;
     G.renderer.setSize(W, H, false); G.ov.width = W; G.ov.height = H; G.camera.aspect = W / H; G.camera.updateProjectionMatrix();
@@ -311,7 +314,8 @@
     if (fl.t < fl.dur) { fl.t += rdt; const k = Math.max(0, 1 - fl.t / fl.dur); G.flashEl.style.opacity = (fl.a * k * k).toFixed(3); if (fl.t >= fl.dur) G.flashEl.style.opacity = '0'; }
     let fx = 0; if (imp.left > 0) { imp.left -= rdt; fx = FXID[imp.kind] || 1; if (imp.left <= 0) ovDirty = true; } UN.uFx.value = fx;
     UN.uVig.value = (G._vig !== undefined ? G._vig : 0.3) + spd.on * 0.25;
-    const step = spd.on > 0.01 ? Math.floor(R.time.real * 12) : -1; if (step !== spd.step) { spd.step = step; ovDirty = true; }
+    const gap = R.state && R.state.gap > 0 && R.enemy && R.enemy.root && R.state.phase === 'duel' ? 1 : 0;
+    const step = spd.on > 0.01 || gap ? Math.floor(R.time.real * 12) : -1; if (step !== spd.step) { spd.step = step; ovDirty = true; }
     if (!ovDirty) return; ovDirty = false; const c = G.ovc, W = G.W, H = G.H;
     if (ovHas) { c.clearRect(0, 0, W, H); ovHas = false; }
     const D = Math.hypot(W, H);
@@ -319,6 +323,11 @@
       const r = U.rng(step * 7919 + 13); c.save(); c.translate(W * 0.5, H * 0.52); const n = 54;
       for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r() * 0.12, w = 0.006 + r() * 0.016, r0 = D * (0.26 + r() * 0.2 - spd.on * 0.05), r1 = D * 0.75; c.fillStyle = r() < 0.4 ? `rgba(255,255,255,${0.75 * spd.on})` : `rgba(27,28,74,${0.5 * spd.on})`; c.beginPath(); c.moveTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); c.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); c.closePath(); c.fill(); }
       c.restore(); ovHas = true;
+    }
+    if (gap && !fx) {   // 速度差が開いている：遅れた敵の側にだけ、黄と白の流線（12fps 打ち）。「いま斬れる」を世界の中で見せる
+      t1.copy(R.enemy.root.position); t1.y += 0.9; t1.project(G.camera); const ex = (t1.x * 0.5 + 0.5) * W, ey = (-t1.y * 0.5 + 0.5) * H, r = U.rng(step * 131 + 7), dir = ex > W * 0.5 ? 1 : -1;
+      for (let i = 0; i < 16; i++) { const y = ey + (r() - 0.5) * H * 0.62, len = W * (0.1 + r() * 0.26), x0 = ex + dir * (W * 0.04 + r() * W * 0.1) - (dir < 0 ? len : 0), th = 1.5 + r() * 4; c.fillStyle = r() < 0.55 ? 'rgba(255,210,31,0.9)' : 'rgba(255,255,255,0.85)'; c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + len, y - th * 0.5); c.lineTo(x0 + len, y + th * 0.5); c.closePath(); if (dir < 0) { c.beginPath(); c.moveTo(x0 + len, y); c.lineTo(x0, y - th * 0.5); c.lineTo(x0, y + th * 0.5); c.closePath(); } c.fill(); }
+      ovHas = true;
     }
     if (fx) {   // インパクトの放射線（画の2値化は材質がやる。ここは線だけ）
       const r = U.rng(Math.floor(imp.last * 1000) + 5); c.save(); c.translate(W * 0.5, H * 0.5); c.fillStyle = fx === 2 ? '#ffffff' : '#1b1c4a'; const n = 38;
@@ -481,6 +490,7 @@
     G.sky.position.copy(cam.position); G.sky.material.uniforms.uRot.value = (rt * 0.0006) % 1;
     if (G.sunGlow.visible) { G.sunGlow.position.copy(cam.position).addScaledVector(G.sunDir || LIGHT, 600); G.sunGlow.quaternion.copy(cam.quaternion); G.sunGlow.scale.setScalar(G.sunGlowSize || 900); }
     const speed = (R.cfg.speed || 14) * (R.speedMul === undefined ? 1 : R.speedMul), flow = speed * dt;
+    const bt = R.audio && typeof R.audio.beat === 'number' ? R.audio.beat : 1; UN.uPulse.value = 1 + 0.16 * (1 - bt) * (1 - bt);   // 灯りが拍で少し脈打つ
     updateFx(dt, flow); updateTrail(dt, flow); updateFg(rdt, flow, speed); updateBlob();
   };
   G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); G.renderer.render(G.scene, G.camera); };

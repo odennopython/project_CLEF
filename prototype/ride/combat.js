@@ -35,7 +35,7 @@
     // 手触り（実時間、秒）
     feel: { hsParry: 0.08, hsPerfect: 0.145, hsHurt: 0.05, hsSlash: 0.035, hsBreak: 0.11, boost: 1.3, boostT: 0.034, camBack: 0.42 },
     fin: { freeze: 0.25, slow: 0.42, slowScale: 0.3, ramp: 0.28, total: 1.35 },
-    flow: { enter: 1.7, enterNext: 2.1, firstGap: 0.7, down: 1.25, phase: 2.0, dying: 1.25, wipeGuard: 1.6, endingOnNext: true },
+    flow: { enter: 1.7, enterNext: 2.1, firstGap: 0.7, down: 1.25, phase: 2.0, dying: 1.25, wipeGuard: 1.6, clearWait: 0.8, endingOnNext: true },
     tutor: { holdLead: 0.1, holdScale: 0.04, holdMax: 4.0, tellMul: 1.25, maxHolds: 2 },
     score: { parry: 100, perfect: 300, evade: 150, slash: 50, finisher: 1000, clearHp: 10, comboStep: 0.1 },
     rank: { parTime: 80, S: 78, A: 58, B: 38 },
@@ -448,11 +448,14 @@
         if (tm >= FL.down) {
           S.hp = Math.min(CFG.hero.hp, S.hp + CFG.hero.healOnClear); addScore(Math.round(S.hp * CFG.score.clearHp)); emit('duel:clear', { n: S.duel });
           if (S.duel + 1 >= CFG.rounds.length) { setMode('clear'); if (!S.headless) R.state.phase = 'clear'; mood('win'); emit('stage:clear', resultData(true)); showResult(true); }
-          else {
-            setMode('wipe'); rig('run', false, 3); mood('run');
+          else { setMode('clearWait'); rig('run', false, 3); mood('run'); }
+        }
+        break;
+      case 'clearWait':   // CLEAR のバナーを見せてから画面転換
+        if (tm >= FL.clearWait) {
+            setMode('wipe');
             if (S.headless || !isF(R.ui, 'wipe')) S.wipeGo = true;
             else { const tok = ++S.wipeTok; S.wipeGo = false; ui('wipe', 'duel', () => { if (live.mode === 'wipe' && live.wipeTok === tok) live.wipeGo = true; }); }
-          }
         }
         break;
       case 'wipe': if (S.wipeGo || tm >= FL.wipeGuard) { S.wipeGo = false; S.wipeTok++; beginDuel(S.duel + 1); } break;
@@ -531,7 +534,7 @@
     if (S.camBackAt && S.now >= S.camBackAt) { S.camBackAt = 0; if (S.mode === 'fight' || S.mode === 'enter') rig('duel', false, 7); }
     if (S.linesOff && S.now >= S.linesOff) { S.linesOff = 0; gx('speedLines', 0); }
     // 世界の速さ：弾きの直後に一瞬落ちて戻る／とどめで落ちる／入場で少し速い
-    let sp = 1; if (S.mode === 'enter' || S.mode === 'wipe') sp = 1.12; else if (S.mode === 'fin') sp = 0.7; else if (S.mode === 'dying' || S.mode === 'over') sp = 0.45; else if (E && E.st === 'stagger') sp = 1.08;
+    let sp = 1; if (S.mode === 'enter' || S.mode === 'wipe' || S.mode === 'clearWait') sp = 1.12; else if (S.mode === 'fin') sp = 0.7; else if (S.mode === 'dying' || S.mode === 'over') sp = 0.45; else if (E && E.st === 'stagger') sp = 1.08;
     S.spd += (sp - S.spd) * (1 - Math.exp(-rdt * 5)); R.speedMul = S.spd;
     if (isF(h, 'update')) h.update(dt); if (isF(e, 'update')) e.update(dt);
   }
