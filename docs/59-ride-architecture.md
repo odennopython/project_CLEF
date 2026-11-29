@@ -1,0 +1,56 @@
+# 59. ride の構成と契約（2026-11-29、徹夜開発用）
+
+目標：朝までに、**タイトル → 3連戦（雑兵・手練・ボス）→ リザルトまで通して遊べる**、P5 の文法の UX を持つ、アニメ調のスケボー×刀の剣戟ゲーム。iPhone Safari（横持ち）、Three.js r128、外部素材なし（すべてコードで作る）、60fps 目標。ここの契約を守れば、担当が並行して作れる。
+
+## 0. 決定（暫定、オーナーが寝ている間に私が決めた）
+- **横持ち**、全画面（16:9 前提、縦持ちは「横にしてください」の画面）。
+- **操作**：**タップ＝弾き**／**上スワイプ＝跳ぶ（オーリー）**／**下スワイプ＝屈む**／**敵のいる側へのスワイプ＝斬る**／**敵と反対側のスワイプ＝避ける（すれ違いの横ずらし）**。
+- 世界の規則「鈍」：刃が立つのは速度差があるとき。**弾きが決まると相手が減速し、そこが斬りの好機**（速度差）。
+- 主人公：少女「ナギ」（運び屋、17歳）。署名は **長い黄色いマフラー**（動きで輪郭が読める）、高いポニーテール、大きな目、片袖だけ白い紺のジャケット、黄色い底の厚いスニーカー。刀は腰の鞘から抜いた淡い刃。
+- 色：日向＝温かいクリーム、陰＝藍（#4d4fa8）、墨線＝濃藍、差し色＝黄（#ffd21f）1色。UI は藍・黄・白・黒（P5 の「文法」を借り、赤は使わない）。
+- 画面に文字を出してよい（P5 の文法）。ただし戦闘中は短い語の演出に限る。
+
+## 1. ファイルと担当
+| ファイル | 担当 | 内容 |
+|---|---|---|
+| `core.js`、`main.js`、`index.html` | 私（統合） | 名前空間、バス、時間、起動、毎コマの順序 |
+| `gfx.js`、`world.js` | **A 見た目と世界** | 描画・材質・カメラ・演出の重ね画面・火花・空・街（建物・小物・影・視差・前景） |
+| `char.js` | **B 人物** | 主人公ナギ、敵ライダー数種、板、刀、髪とマフラーの動き、姿勢の動画（コマ打ち） |
+| `combat.js` | **C 戦闘** | 敵の予兆・入力・判定・体幹・とどめ・進行・難度・ヒットストップの発火 |
+| `ui.js`、`audio.js` | **D UI と音** | P5 文法のタイトル／HUD／カットイン／バナー／リザルト／休止、音楽と効果音 |
+
+**自分の担当ファイル以外は編集しない。** 他の担当の API が足りなければ、バスのイベントか、自分の側で吸収する。どうしても必要なら、最後の報告に書く。git の commit・push はしない（統合担当がやる）。
+
+## 2. 共通の約束
+- 座標：メートル。道は **-z へ延びる**。主人公は原点（板の中心）に固定。世界が +z へ流れる。+x が右。y が上。
+- 時間：`R.time` = `{ t（ゲーム時間、ヒットストップ中は止まる）, real（実時間）, dt（scale 後の経過）, rdt（実経過）, scale（0〜1。ヒットストップで下げる）, hold: 1/12 }`。人物の姿勢は `floor(t / hold) * hold` でコマ打ち、カメラ・板・軌跡・布・髪・火花は毎フレーム。**入力判定は実時間**。
+- ゲームの状態：`R.state`（`phase: 'boot'|'title'|'intro'|'duel'|'clear'|'over'`, `stage`, `duel`（0始まり）, `duels`（=3）, `score`, `combo`, `maxCombo`, `perfects`, `hero: {hp, maxHp}`, `enemy: {name, hp, maxHp, posture(0..1), kind} | null`, `paused`）。書くのは combat.js だけ。
+- オブジェクト：`R.hero`、`R.enemy`（char.js の `Rider`）。生成と破棄は combat.js。
+- イベント（`R.bus.on/emit`）：
+  `duel:start {kind,name,side}`、`enemy:tell {attack:'slash'|'thrust'|'sweep', dur}`（予兆の開始）、`enemy:strike {attack}`（打ち）、`input {type:'tap'|'swipe', dir:'up'|'down'|'toward'|'away'}`、`parry {perfect:boolean, attack}`、`dodge {attack}`、`playerHit {dmg}`、`slash {hit:boolean}`、`stagger {}`（弾きで相手が減速）、`break {}`（体幹が尽きた）、`finisher {}`（とどめの演出開始）、`enemy:down {}`、`duel:clear {n}`、`stage:clear {}`、`gameover {}`、`pause {on}`、`score {value,delta}`。
+- **敵の攻撃3種と答え**：`slash`（横斬り：予兆＝刃を肩へ大きく引く）→**タップで弾く**。`thrust`（突き：予兆＝刃を水平に構え身を沈める）→**下スワイプで屈む**。`sweep`（足払い：予兆＝板の上で身を低く、刃を下へ）→**上スワイプで跳ぶ**。予兆の長さは 0.5〜0.9 秒（難度で短くなるが **0.35 秒を下回らない**）。弾きの窓は着弾の前 160ms〜後 60ms、完璧は ±50ms（暫定）。
+
+## 3. API（契約）
+### gfx.js（担当A）
+`R.gfx.init(hostEl)`／`.scene`／`.camera`／`.toon(hex, o)`／`.mesh(geo, hex, o)`（墨線つき）／`.seg(r, hex, o)`／`.ik2()`／`.V`／`.GEO`／`.C`／`.LIGHT`（既存。**名前と引数は変えない**）。
+追加してよいが、次は維持：`.rig.go(name, {side, snap, k})`（`run|duel|parry|finisher|intro|low`）、`.shake(amp, dur)`、`.impact('white'|'ink'|'invert'|'yellow', frames)`、`.speedLines(0..1)`、`.fx.spark(pos, dir, color, n)`、`.fx.ring(pos, color, size)`、`.fx.slashArc(a, b, color)`、`.update(dt, rdt)`、`.render(rdt)`。
+Aが追加で提供してほしいもの：`.fx.dust(pos)`（板の砂埃）、`.fx.impactBurst(pos)`（弾きの瞬間の大きな火花と放射線）、`.trail`（板の軌跡：`R.gfx.trail.setTarget(getPointFn)`／マフラーとは別、色帯の弧）、前景のぼけた物、フラッシュ（`.flash(hex, dur)`）、画面端の墨の周辺減光。
+### world.js（担当A）
+`R.world.init(scene)`、`.update(dt, speed)`。世界の速さは `R.speedMul` で変わる（弾き・ヒットストップで下げる）。`R.world.setTheme(name)` を足してよい（`'day'`, `'dusk'`, `'night'` など。**3連戦で景色が変わる**ように）。
+### char.js（担当B）
+`R.char.createHero()`、`R.char.createEnemy(kind)`（`'grunt'|'ranger'|'boss'` は必須。増やしてよい）。戻り値（`Rider`）：
+`root`（Group）、`play(anim, {dur, onEnd, side, loop})`、`update(dt)`、`setFacing(±1)`（-1 のとき `root.scale.x=-1` で鏡像）、`tip(out)`（刃先のワールド位置）、`chest(out)`、`trailAnchor(out)`（板の後端）、`pal`、`flash(on)`（被弾の白）、`anim`／`animT`。
+アニメ名：共通 `ride`（ループ）、`ready`、`hurt`、`stagger`、`break`、`down`。主人公：`parry`、`duck`、`ollie`、`slash`（`side`＝斬る向き）、`dodge`（`side`）、`finisher`、`win`、`fall`。敵：`tell_slash`、`tell_thrust`、`tell_sweep`（`dur`＝予兆の長さに合わせて強くなる）、`strike_slash`、`strike_thrust`、`strike_sweep`。
+**人物の姿勢はコマ打ち**（`R.time.hold`）。マフラー・髪・上着の裾は毎フレームのばね（コマ打ちしない）。
+### combat.js（担当C）
+`R.combat.init({host})`、`.start(stage)`（3連戦を始める）、`.update(dt, rdt)`、`.restart()`、`.setPaused(on)`。入力は `host`（canvas の親）の pointer イベントで受ける（タップ・スワイプの区別：移動 14px 以上でスワイプ。**指を置いた時刻**を判定に使う）。キーボード補助：`Space`＝弾き、矢印＝スワイプ（試験用）。
+### ui.js（担当D）
+`R.ui.init(rootEl)`、`.showTitle({onStart})`／`.hideTitle()`、`.hud(state)`（毎コマ呼ばれる。軽く）、`.cutin(name)`（`'perfect'|'parry'|'finisher'|'boss'|'hurt'`）、`.banner(text, kind)`、`.wipe(kind, cb)`（画面転換）、`.result({win, rank, score, time, perfects, maxCombo, stage}, {onRetry, onNext, onTitle})`、`.pause({onResume, onTitle})`、`.rotateOverlay(show)`、`.update(rdt)`。UI のバスイベント（`parry` 等）への反応は ui.js の中で `R.bus.on` する。
+### audio.js（担当D）
+`R.audio.init()`、`.unlock()`（最初のタップで呼ばれる）、`.setMood('title'|'run'|'duel'|'boss'|'win'|'lose'|'pause')`、`.sfx(name, {pan, gain})`（`ui_move ui_ok ui_back tell parry perfect slash hit hurt break finisher whoosh ollie land dodge clear`）、`.setVolume(music, sfx)`、`.beat`（現在の拍の位相 0..1。ui や gfx の演出が拍に乗れるように）。音楽は**ビート主体の都会的な曲（100〜120bpm、短調のペンタトニック、ベース・キック・スネア・ハット・アルペジオ）**。弾き・斬りが拍に量子化されて鳴る（Persona 5 のように、操作が演奏になる）。バスイベントへの反応は audio.js の中で `R.bus.on`。
+
+## 4. 試験
+- 起動：`prototype/ride/index.html?autostart&manual` を Playwright（swiftshader）で開き、`__ride.tick(1/60)` を回す。共通のハーネス：`/tmp/claude-0/-home-user-project-clef/ddc361ce-c7be-5fbf-be6c-1404685823b9/scratchpad/harness.js`（`node harness.js "?autostart&manual" 出力.png コマ数 幅 高さ`。使う場合は**自分用の別名にコピー**して、出力ファイル名に担当の接頭辞を付ける）。three.js は `scratchpad/vendor/package/build/three.min.js`（cdnjs の要求をこれで差し替える）。
+- **画を作ったら必ず撮って、見る**（Read で画像を読む）。「たぶん動く」で終わらない。swiftshader は遅い（数fps）ので、コマ数は控えめに。
+- 目標は、幅200pxに縮めても「ゲーム画面」と分かる絵の強さ、10連続で遊んでも疲れない演出の長さ。
+- 報告には、**撮って見た結果、直せていない点、他担当への依頼**を率直に書く。
