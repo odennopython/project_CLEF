@@ -199,7 +199,9 @@
             p[a] += vx + ax * h * h; p[a + 1] += vy + ay * h * h; p[a + 2] += vz + az * h * h;
             const k = c.stiff(i, f); if (k > 0) { p[a] += (tg[a] - p[a]) * k; p[a + 1] += (tg[a + 1] - p[a + 1]) * k; p[a + 2] += (tg[a + 2] - p[a + 2]) * k; } }
           p[0] = tg[0]; p[1] = tg[1]; p[2] = tg[2];
-          for (let it = 0; it < 2; it++) for (let i = 1; i < n; i++) { const a = i * 3, b = a - 3; let dx = p[a] - p[b], dy = p[a + 1] - p[b + 1], dz = p[a + 2] - p[b + 2]; const L = Math.hypot(dx, dy, dz) || 1e-5, k = c.len[i] / L; p[a] = p[b] + dx * k; p[a + 1] = p[b + 1] + dy * k; p[a + 2] = p[b + 2] + dz * k; if (p[a + 1] < 0.03) p[a + 1] = 0.03; }
+          // 長さを保つ：両側へ半分ずつ寄せる（先端が暴れない）→ 最後に根元から正確に詰める
+          for (let it = 0; it < 4; it++) for (let i = 1; i < n; i++) { const a = i * 3, b = a - 3; const dx = p[a] - p[b], dy = p[a + 1] - p[b + 1], dz = p[a + 2] - p[b + 2], L = Math.hypot(dx, dy, dz) || 1e-5, e = (L - c.len[i]) / L, wa = it === 3 || i === 1 ? 1 : 0.5, wb = 1 - wa;
+            p[a] -= dx * e * wa; p[a + 1] -= dy * e * wa; p[a + 2] -= dz * e * wa; p[b] += dx * e * wb; p[b + 1] += dy * e * wb; p[b + 2] += dz * e * wb; if (p[a + 1] < 0.03) p[a + 1] = 0.03; }
         }
         if (!steps) { p[0] = tg[0]; p[1] = tg[1]; p[2] = tg[2]; }
       }
@@ -217,7 +219,7 @@
           const w = c.W[i] * 0.5, hh = c.H[i] * 0.5;
           for (let j = 0; j < K; j++) { const an = j / K * PI * 2, cs = Math.cos(an), sn = Math.sin(an), vi = (v0 + 1 + i * K + j) * 3;
             pos[vi] = p[a] + b.x * cs * w + nn.x * sn * hh; pos[vi + 1] = p[a + 1] + b.y * cs * w + nn.y * sn * hh; pos[vi + 2] = p[a + 2] + b.z * cs * w + nn.z * sn * hh;
-            let nx = b.x * cs * hh + nn.x * sn * w, ny = b.y * cs * hh + nn.y * sn * w, nz = b.z * cs * hh + nn.z * sn * w; const l = Math.hypot(nx, ny, nz) || 1; nor[vi] = nx / l; nor[vi + 1] = ny / l; nor[vi + 2] = nz / l; }
+            let nx = b.x * cs * hh + nn.x * sn * w, ny = b.y * cs * hh + nn.y * sn * w, nz = b.z * cs * hh + nn.z * sn * w; if (c.nb) { const l0 = Math.hypot(nx, ny, nz) || 1; nx = nx / l0 + c.nb * 0.45; ny = ny / l0 + c.nb; nz = nz / l0 + c.nb * 0.3; } const l = Math.hypot(nx, ny, nz) || 1; nor[vi] = nx / l; nor[vi + 1] = ny / l; nor[vi + 2] = nz / l; }
           if (i === 0) { const vi = v0 * 3; pos[vi] = p[0]; pos[vi + 1] = p[1]; pos[vi + 2] = p[2]; nor[vi] = -tx.x; nor[vi + 1] = -tx.y; nor[vi + 2] = -tx.z; }
           if (i === n - 1) { const vi = (v0 + 1 + n * K) * 3, e = c.tip === undefined ? 0.01 : c.tip; pos[vi] = p[a] + tx.x * e; pos[vi + 1] = p[a + 1] + tx.y * e; pos[vi + 2] = p[a + 2] + tx.z * e; nor[vi] = tx.x; nor[vi + 1] = tx.y; nor[vi + 2] = tx.z; }
         }
@@ -344,7 +346,7 @@
     add('chest', to.open ? loft([[jy - 0.012, 0.13 * jb, 0.168 * jb, -0.004], [jy + 0.014, 0.137 * jb, 0.177 * jb, -0.004]], 18, { a0: to.open, a1: PI * 2 - to.open }) : loft([[jy - 0.012, 0.13 * jb, 0.168 * jb, -0.004], [jy + 0.014, 0.137 * jb, 0.177 * jb, -0.004]], 18, { capA: false, capB: false }), to.rib || to.jacket);
     add('chest', limb([[0.33, 0.037], [SPn + 0.07, 0.034]], 10, { k0: 0, k1: 0 }), P.skin);
     if (sp.emblem) { const eg = loft(sm([[0.13, 0.13 * jb, 0.176 * jb, -0.004], [0.22, 0.13 * jb, 0.182 * jb, -0.004], [0.31, 0.108 * bk, 0.172 * bk, -0.004]], 3), 8, { a0: PI - 0.62, a1: PI + 0.62 }), p = eg.attributes.position, uv = new Float32Array(p.count * 2);
-      for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) - 0.004); uv[i * 2] = 0.5 + 0.5 * clamp(0.5 + p.getZ(i) / (0.2 * jb), 0, 1); uv[i * 2 + 1] = 0.5 + 0.5 * clamp((p.getY(i) - 0.13) / 0.18, 0, 1); } eg.setAttribute('uv', new T.BufferAttribute(uv, 2)); r.chest_.add(new T.Mesh(eg, mArt)); }
+      for (let i = 0; i < p.count; i++) { p.setX(i, p.getX(i) - 0.004); uv[i * 2] = 0.5 + 0.5 * clamp(0.5 + p.getZ(i) / (0.2 * jb), 0, 1); uv[i * 2 + 1] = 0.5 + 0.5 * clamp((p.getY(i) - 0.13) / 0.18, 0, 1); } eg.setAttribute('uv', new T.BufferAttribute(uv, 2)); const eg2 = eg.clone(), u2 = eg2.attributes.uv; for (let i = 0; i < u2.count; i++) u2.setX(i, 1.5 - u2.getX(i)); r.emb = [new T.Mesh(eg, mArt), new T.Mesh(eg2, mArt)]; r.emb[1].visible = false; r.chest_.add(r.emb[0], r.emb[1]); }
     // ── 腕 ──
     ['L', 'R'].forEach((sd) => { const o = (sp.arm && sp.arm[sd]) || {}, col = o.sleeve || to.jacket, ua = 'uarm' + sd, fa = 'farm' + sd, sk = o.glove || P.skin, pf = (o.puff || 1) * lk;
       add(ua, X(ball(0.08 * pf, 0.075 * pf, 0.08 * pf, 10, 7), { p: [0, 0.01, 0] }), col);
@@ -490,7 +492,7 @@
       if (name !== 'ride' && this.hero && !this.drawn && !d.draw && name !== 'fall' && name !== 'hurt') this.setDrawn(true);
       if (!d.brk && this.broken) this.resetBoard(); this.slide = 0; this.mv.position.set(0, 0, 0);
     }
-    setFacing(s) { this.facing = s < 0 ? -1 : 1; this.root.scale.x = this.facing; }
+    setFacing(s) { this.facing = s < 0 ? -1 : 1; this.root.scale.x = this.facing; if (this.emb) { this.emb[0].visible = this.facing > 0; this.emb[1].visible = this.facing < 0; } }   // 背の紋は鏡像でも字が読める向きに
     setDrawn(on) { this.drawn = !!on; this.weapon.visible = this.drawn; if (this.hilt) this.hilt.visible = !this.drawn; if (this.handOpen) { this.handOpen.visible = !this.drawn; this.handFist.visible = this.drawn; } if (this.anim === 'ride') { this._def = this.pickDef('ride'); this.dirty = true; } }
     setExpression(name) { this.exprLock = name || null; this.faceDirty = true; }
     lookAt(p) { this.lookTarget = p || null; }
@@ -623,14 +625,14 @@
       // ポニーテール：5本の房
       for (let j = 0; j < 3; j++) { const an = j * PI + 0.4, main = j === 0, ox = main ? 0 : Math.cos(an) * 0.03, oy = main ? 0 : Math.sin(an) * 0.026, n = 8, seg = main ? 0.088 : 0.066 + (j % 3) * 0.012, rest = []; let px = A0[0] + ox, py = A0[1] + oy + 0.01, pz = A0[2] - 0.02;
         for (let i = 0; i < n; i++) { rest.push(V3(px, py, pz)); const f = i / (n - 1), dx = ox * 1.0, dy = lerp(0.55, -1, Math.min(1, f * 1.5)) + oy * 3, dz = lerp(-0.9, -0.3, f), l = Math.hypot(dx, dy, dz); px += dx / l * seg; py += dy / l * seg; pz += dz / l * seg; }
-        lock(ctx, { hex: H, K: 6, rest, w: (s) => (main ? 0.15 : 0.085) * Math.pow(1 - s, 0.6) * (0.5 + 0.5 * Math.min(1, s * 4)) + 0.004, thk: main ? 0.8 : 0.7, stiff: (i) => (i === 1 ? 0.55 : i === 2 ? 0.16 : 0.012), wind: 10 + j * 1.5, grav: 9, damp: 0.9, flut: [4, 3, 9 + j, 0.9], wave: [0.03, 10, 0.8], tip: 0.04 }); }
+        lock(ctx, { hex: H, K: 6, rest, w: (s) => (main ? 0.15 : 0.085) * Math.pow(1 - s, 0.6) * (0.5 + 0.5 * Math.min(1, s * 4)) + 0.004, thk: main ? 0.8 : 0.7, stiff: (i) => (i === 1 ? 0.55 : i === 2 ? 0.16 : 0.012), wind: 10 + j * 1.5, windX: -5, grav: 8, damp: 0.9, flut: [4, 3, 9 + j, 0.9], wave: [0.03, 10, 0.8], tip: 0.04 }); }
       // リボンの垂れ
       [-1, 1].forEach((s) => lock(ctx, { hex: YEL, rest: bez([s * 0.02, A0[1], A0[2] - 0.02], [s * 0.05, A0[1] - 0.04, A0[2] - 0.05], [s * 0.06, A0[1] - 0.11, A0[2] - 0.06], 4), w: () => 0.03, thk: 0.2, stiff: (i) => (i === 1 ? 0.5 : 0.02), wind: 16, grav: 5, damp: 0.9, flut: [4, 3, 13, 1.2], wave: [0.02, 15, 1.2], tip: 0.0 }));
       // マフラー：首の巻き＋結び目＋長い2本（ばねの帯、縞つき）
       add('chest', X(loft(sm([[0.33, 0.066, 0.084], [0.356, 0.104, 0.118], [0.39, 0.112, 0.124], [0.42, 0.098, 0.108], [0.44, 0.06, 0.07]], 2), 16), { p: [0.006, 0, 0], r: [0, 0, 0.1] }), YEL);
       add('chest', X(ball(0.05, 0.045, 0.05, 8, 6), { p: [-0.085, 0.385, 0.075] }), YEL);
       const st = r.palTex.strip(0, [YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, '#1b1c4a', YEL, '#1b1c4a', YEL]);
-      const tail = (n, seg, w0, off) => { const rest = []; for (let i = 0; i < n; i++) rest.push(V3(-0.1 - i * seg * 0.3, 0.385 + off - i * seg * 0.15, 0.09 + i * seg * 0.94)); return r.S.add({ joint: r.chest_, K: 4, rest, w: (s) => w0 * (0.8 + 0.2 * Math.min(1, s * 4)) * (1 + 0.3 * s), thk: 0.07, uv: st, refW: V3(0, 1, 0), stiff: (i) => (i === 1 ? 0.35 : 0), wind: 30, grav: 5, damp: 0.9, flut: [7, 5, 7, 0.6], wave: [0.1, 13, 0.8], twist: 0.8, windX: -7, tip: 0 }); };
+      const tail = (n, seg, w0, off) => { const rest = []; for (let i = 0; i < n; i++) rest.push(V3(-0.1 - i * seg * 0.3, 0.385 + off - i * seg * 0.15, 0.09 + i * seg * 0.94)); return r.S.add({ joint: r.chest_, K: 4, rest, w: (s) => w0 * (0.8 + 0.2 * Math.min(1, s * 4)) * (1 + 0.3 * s), thk: 0.07, uv: st, refW: V3(0, 1, 0), stiff: (i) => (i === 1 ? 0.35 : 0), wind: 4, grav: -7, damp: 0.9, flut: [5, 5, 7, 0.6], wave: [0.09, 13, 0.8], twist: 0.4, windX: -22, nb: 0.75, tip: 0 }); };
       tail(15, 0.094, 0.15, 0.01); tail(10, 0.085, 0.125, -0.02);
       // 上着の裾（ばねの垂れ：後ろ2・横2）
       [[PI - 0.42, 4, 0.21], [PI + 0.42, 4, 0.21], [PI / 2 + 0.25, 3, 0.15], [-PI / 2 - 0.25, 3, 0.15], [PI, 3, 0.16]].forEach(([a, n, w]) => { const ca = Math.cos(a), sa = Math.sin(a), rest = []; for (let i = 0; i < n; i++) rest.push(V3(ca * (0.128 + i * 0.012) - 0.004, 0.1 - i * 0.075, sa * (0.166 + i * 0.014)));

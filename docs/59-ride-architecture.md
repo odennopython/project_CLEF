@@ -54,3 +54,12 @@ Aが追加で提供してほしいもの：`.fx.dust(pos)`（板の砂埃）、`
 - **画を作ったら必ず撮って、見る**（Read で画像を読む）。「たぶん動く」で終わらない。swiftshader は遅い（数fps）ので、コマ数は控えめに。
 - 目標は、幅200pxに縮めても「ゲーム画面」と分かる絵の強さ、10連続で遊んでも疲れない演出の長さ。
 - 報告には、**撮って見た結果、直せていない点、他担当への依頼**を率直に書く。
+
+## 5. 実装後の追補（2026-11-29 夜、4担当の完了報告から）
+- **gfx**：全カメラプリセットを**進行方向の前から後ろ向き**に変更（`duel`＝ほぼ真横 fov50、`finisher`＝主人公の正面側のあおり、`run`/`low`＝低い広角。人物の顔・マフラー・予兆が読める）。追加API：`rig.punch(fov,dur)`／`rig.tilt(rad,dur)`／`rig.kick(x,y,z)`／`rig.cut()`、`G.flash(hex,dur,alpha)`、`G.setPalette(p)`／`G.setSky(spec)`、`G.setQuality('low'|'mid'|'high')`（バス `quality {value}`／`R.cfg.quality` を聞く）、`G.trail.setTarget(fn)`、`fx.dust`／`fx.impactBurst`。`camera.near=0.1`、`far=1400`。**合成パス（アルファIDの墨線）は入れていない**（60fps を優先）。インパクトフレームは材質側で全画面を2値化。
+- **world**：`R.world.setTheme('day'|'dusk'|'night')`（決闘番号で自動でも変わる）、`duel:start {side}` で光と空を左右反転して敵の側が日向になる。小物・環境の語り（止まった時計、貼り紙、クルーの落書き、『止まるな』『徐行禁止』、踏切、高架、コンビニ）は [60](60-ride-world.md)。
+- **char**：契約に追加：`setExpression(name|null)`（neutral/determined/hurt/triumphant/calm/surprised）、`lookAt(vec3|null)`、`setDrawn(bool)`、`setEdge(on)`、`headPos(out)`、`breakBoard()`／`resetBoard()`、`syncTo(other)`、`dispose()`、`R.char.kinds`。敵：`grunt`（定速会）／`brute`／`ranger`（猫足。`phantom` は別名）／`sparrow`（連雀）／`boss`（無風）。主人公は最初は納刀、`ready` で抜刀。`down`／`fall`／`win`／`tell_*` は最後の姿勢で止まる。
+- **combat**：`R.state.gap`（0..1）、`R.state.enemy.synced`、`R.state.tell`、`R.state.finisher`、`R.state.enemy.phase`。試験用：`R.combat.bot(on, 'human'|'expert'|'novice'|'random')`（URL `?bot=human`）、`simulate(seed,{bot,from,retries})`、`input(type,dir)`、`gotoDuel(n)`、`debug()`、`log`、調整値は `R.combat.CFG`。`ending` はリザルトの NEXT で出る。
+- **ui/audio**：バスに反応して自前で出す（`parry`／`finisher`／`stage:clear`／`ending` ほか）。音楽の気分は `title/run/duel/boss/win/lose/end/pause`、`R.audio.beat`／`bpm`。フォントは Dela Gothic One（英数）と Reggae One（和文）を使う字だけ埋め込み（約49KB、OFL）。
+- **main**：重い（コマの間隔の移動平均が26ms超）と画質を一段ずつ自動で下げる（上げない）。`?hq` で無効。
+- **ボットでの難度**（人間らしいボットの目安）：一面クリア率 human 約67〜70%、expert 100%、novice 0%、random 0%。実機で人が触って詰める必要がある。

@@ -9,7 +9,7 @@
   const sfx = (n, o) => { try { A.sfx && A.sfx(n, o); } catch (e) {} };
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // ── 設定（保存） ──
-  const opts = { music: 0.7, sfx: 0.9, haptics: true, quality: 'high' };
+  const opts = { music: 0.7, sfx: 0.9, haptics: true, quality: 'mid' };
   try { Object.assign(opts, JSON.parse(localStorage.getItem('ride.opts') || '{}')); } catch (e) {}
   const saveOpts = () => { try { localStorage.setItem('ride.opts', JSON.stringify(opts)); } catch (e) {} };
   const applyOpts = () => { try { A.setVolume && A.setVolume(opts.music, opts.sfx); } catch (e) {} R.cfg.quality = opts.quality; R.cfg.haptics = opts.haptics; };
@@ -484,7 +484,7 @@
     el.appendChild($('div', 'lay ti-fl'));
     el.appendChild($('div', 'lg', `<div class="lg-k"><span class="lg-a">鈍</span><span class="lg-b">鈍</span><i class="lg-cut"></i></div><div class="lg-n">NAMAKURA</div><div class="lg-t">${rn('KEEP MOVING', 5)}</div>`));
     const tap = $('div', 'ti-tap', '<span>タップではじめる</span>'); el.appendChild(tap);
-    el.appendChild($('div', 'ti-cp', 'ride 0.2 — all code, no assets'));
+    el.appendChild($('div', 'ti-cp', '鈍 NAMAKURA v0.9 demo — all code, no assets'));
     const mn = $('div', 'mn'); let started = false; const btns = [];
     const start = () => { if (started) return; started = true; hap([15, 40, 30]); UI.wipe('slash', () => { UI.hideTitle(); try { A.setMood && A.setMood('run'); } catch (e) {} o.onStart && o.onStart(); }); };
     const bS = mkBtn('START', 'はじめる', start, { group: btns }), bO = mkBtn('OPTIONS', 'せってい', () => openOptions(el), { group: btns, guard: () => !started });
