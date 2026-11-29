@@ -184,7 +184,8 @@
   const azIn = (az) => { az = ((az % 360) + 360) % 360; return az >= 90 && az <= 270; };
   const SKY_DAY = { top: '#1c5fd6', mid: '#3f93ee', low: '#8fcdf8', hor: '#d8f0fb', ground: '#cfe6f7', cLit: '#ffffff', cSh: '#b4c6ee', cSh2: '#8ea2dc', cEdge: '#fff7e0', sunAz: 150, sunEl: 48, sunCol: 'rgba(255,250,225,', clouds: 1, strat: '#e9f6fd', seed: 11 };
   const hexA = (hex, a) => { const c = new T.Color(hex); return `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`; };
-  function paintCloud(c, cx, baseY, w, h, sp, rnd, lx) {
+  let skyT0 = 0; const SLICE = 2.5;   // 描く途中の区切り：前の yield から 2.5ms を超えたら譲る
+  function* paintCloud(c, cx, baseY, w, h, sp, rnd, lx) {
     // 積雲：上の塊から順に「陰の円→光の円（光の側へずらして切り抜く）」を重ねる。縁は硬い
     const pad = 20, cw = Math.ceil(w + pad * 2), ch = Math.ceil(h + pad * 2); const t = document.createElement('canvas'); t.width = Math.ceil(cw * SKY_S); t.height = Math.ceil(ch * SKY_S); const x = t.getContext('2d'); x.scale(SKY_S, SKY_S);
     const blobs = [], n = Math.floor(16 + w / 16), towers = 1 + Math.floor(rnd() * 2.5), tw = [];
@@ -195,10 +196,11 @@
       blobs.push({ x: pad + u * w, y: pad + h - v * h - r * 0.45, r });
     }
     blobs.sort((a, b) => a.y - b.y);
-    blobs.forEach((b) => {
+    for (const b of blobs) {
+      if (performance.now() - skyT0 > SLICE) { yield; skyT0 = performance.now(); }
       x.fillStyle = sp.cSh; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fill();
       x.save(); x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.clip(); x.fillStyle = sp.cLit; x.beginPath(); x.arc(b.x + lx * b.r * 0.2, b.y - b.r * 0.3, b.r * 0.98, 0, 7); x.fill(); x.restore();
-    });
+    }
     // 小さな光の房（陰の中のもこもこ）
     for (let i = 0; i < n * 1.2; i++) { const b = blobs[Math.floor(rnd() * blobs.length)], a = rnd() * 6.28, rr = b.r * (0.2 + rnd() * 0.3); x.globalCompositeOperation = 'source-atop'; x.fillStyle = sp.cLit; x.beginPath(); x.arc(b.x + Math.cos(a) * b.r * 0.55 + lx * b.r * 0.2, b.y - Math.abs(Math.sin(a)) * b.r * 0.5, rr, 0, 7); x.fill(); }
     x.globalCompositeOperation = 'source-atop';
@@ -210,13 +212,13 @@
   }
   // 描く途中で何度か yield する（world.js が次の景色の空を、戦闘の裏で数コマに分けて描けるように）。一度に描くなら最後まで回す
   function* paintSky(sp) {
-    const cv = G._skyCv || (G._skyCv = document.createElement('canvas')); cv.width = Math.round(SKY_W * SKY_S); cv.height = Math.round(SKY_H * SKY_S); const c = cv.getContext('2d'), rnd = U.rng(sp.seed || 5); c.setTransform(SKY_S, 0, 0, SKY_S, 0, 0);
+    const cv = G._skyCv || (G._skyCv = document.createElement('canvas')); cv.width = Math.round(SKY_W * SKY_S); cv.height = Math.round(SKY_H * SKY_S); const c = cv.getContext('2d'), rnd = U.rng(sp.seed || 5); c.setTransform(SKY_S, 0, 0, SKY_S, 0, 0); cv._tag = null; skyT0 = performance.now();
     const yH = skyY(0); let g = c.createLinearGradient(0, 0, 0, yH);
-    g.addColorStop(0, sp.top); g.addColorStop(0.45, sp.mid); g.addColorStop(0.82, sp.low); g.addColorStop(1, sp.hor); c.fillStyle = g; c.fillRect(0, 0, SKY_W, yH + 1);
+    g.addColorStop(0, sp.top); g.addColorStop(0.45, sp.mid); g.addColorStop(0.82, sp.low); g.addColorStop(1, sp.hor); c.fillStyle = g; c.fillRect(0, 0, SKY_W, yH + 1); yield; skyT0 = performance.now();
     // 太陽の側の色（夕：橙〜桃が方位で変わる）
     if (sp.warm) { for (const dx of [0, -SKY_W, SKY_W]) { const sx = skyX(sp.sunAz) + dx; g = c.createRadialGradient(sx, yH, 0, sx, yH, SKY_W * 0.42); sp.warm.forEach((s, i) => g.addColorStop(s[0], s[1])); c.save(); c.translate(0, yH); c.scale(1, sp.warmY || 0.42); c.translate(0, -yH); c.fillStyle = g; c.fillRect(sx - SKY_W * 0.45, yH - SKY_W, SKY_W * 0.9, SKY_W); c.restore(); } c.fillStyle = 'rgba(0,0,0,0)'; }
     // 筆の跡：横長の淡い帯
-    for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } if (i % 150 === 149) yield; }
+    for (let i = 0; i < 900; i++) { const y = rnd() * yH, x = rnd() * SKY_W, w = 60 + rnd() * 320, h = 3 + rnd() * 14; c.fillStyle = rnd() < 0.5 ? `rgba(255,255,255,${(0.02 + rnd() * 0.035) * (sp.strokeA === undefined ? 1 : sp.strokeA)})` : `rgba(20,30,120,${0.015 + rnd() * 0.03})`; c.beginPath(); c.ellipse(x, y, w, h, (rnd() - 0.5) * 0.08, 0, 7); c.fill(); if (x < w) { c.beginPath(); c.ellipse(x + SKY_W, y, w, h, 0, 0, 7); c.fill(); } if ((i & 15) === 15 && performance.now() - skyT0 > SLICE) { yield; skyT0 = performance.now(); } }
     if (sp.stars) { for (let i = 0; i < sp.stars; i++) { const y = Math.pow(rnd(), 1.4) * yH * 0.96, x = rnd() * SKY_W, r = (rnd() < 0.06 ? 2.2 : 0.7 + rnd() * 0.8) * (SKY_S < 1 ? 1.25 : 1); c.fillStyle = `rgba(${220 + rnd() * 35},${225 + rnd() * 30},255,${0.45 + rnd() * 0.55})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); } }
     // 太陽／月
     if (sp.sunCol && sp.sunEl < E1 - 2 && azIn(sp.sunAz)) { const sx = skyX(sp.sunAz), sy = skyY(sp.sunEl), rr = sp.sunR || 300; for (const dx of [0, -SKY_W, SKY_W]) { g = c.createRadialGradient(sx + dx, sy, 0, sx + dx, sy, rr); g.addColorStop(0, sp.sunCol + '1)'); g.addColorStop(sp.disc || 0.07, sp.sunCol + '1)'); g.addColorStop((sp.disc || 0.07) + 0.012, sp.sunCol + '0.55)'); g.addColorStop(0.4, sp.sunCol + '0.16)'); g.addColorStop(1, sp.sunCol + '0)'); c.fillStyle = g; c.fillRect(sx + dx - rr, sy - rr, rr * 2, rr * 2); } }
@@ -226,26 +228,28 @@
     // 積雲：遠くの小さい列 → 手前の大きな入道雲
     const lxOf = (az) => { let d = ((sp.sunAz - az + 540) % 360) - 180; return U.clamp(d / 70, -1, 1); };
     const N1 = Math.round(12 * sp.clouds), N2 = Math.round(5 * sp.clouds);
-    for (let i = 0; i < N1; i++) { const az = 90 + (i / N1) * 180 + rnd() * 12, w = 200 + rnd() * 320, h = 50 + rnd() * 90; paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); if (i % 3 === 2) yield; }
+    for (let i = 0; i < N1; i++) { const az = 90 + (i / N1) * 180 + rnd() * 12, w = 200 + rnd() * 320, h = 50 + rnd() * 90; yield* paintCloud(c, skyX(az), skyY(1.2 + rnd() * 3.5), w, h, sp, rnd, lxOf(az)); }
     const big = sp.big || [146, 188, 250, 222, 108, 170, 262, 128, 205, 236];   // 3つごとに背の高い入道雲
-    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 700 + rnd() * 600, h = (i % 3 === 0 ? 560 : 300) + rnd() * 240; paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); yield; }
+    for (let i = 0; i < N2; i++) { const az = big[i % big.length] + (rnd() - 0.5) * 8, w = 700 + rnd() * 600, h = (i % 3 === 0 ? 560 : 300) + rnd() * 240; yield* paintCloud(c, skyX(az), skyY(2.5 + rnd() * 5), w, h, sp, rnd, lxOf(az)); yield; skyT0 = performance.now(); }
     // 地平の霞と、地平より下（遠い地面＝霧の色）
     g = c.createLinearGradient(0, skyY(7), 0, yH); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, sp.hazeA || 'rgba(225,242,252,0.85)'); c.fillStyle = g; c.fillRect(0, skyY(7), SKY_W, yH - skyY(7));
     c.fillStyle = sp.ground; c.fillRect(0, yH, SKY_W, SKY_H - yH);
     // 紙の粒（±2%）
-    return cv;
+    cv._tag = sp.seed; return cv;
   }
-  const mkSkyTex = () => { const t = new T.CanvasTexture(G._skyCv); t.wrapS = T.MirroredRepeatWrapping; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t; };
+  const mkSkyTex = () => { const t = new T.CanvasTexture(G._skyCv); t.wrapS = T.MirroredRepeatWrapping; t.minFilter = T.LinearFilter; t.generateMipmaps = false; t.onUpdate = () => { t.skyTag = G._skyCv._tag; }; return t; };   // skyTag＝GPU へ実際に送った絵の札（試験で「出ている空＝いまの景色」を確かめる）
+  // キャンバスは1枚を使い回す（次の景色の空もここへ描く）ので、「あとで送る」は禁物：描いたらその場で GPU へ送る（描画を休んでいる間に次の空で上書きされ、昼の空が夜に出た）
+  const skyUpload = (t) => { t.needsUpdate = true; if (G.renderer && G.renderer.initTexture) G.renderer.initTexture(t); };
   G.setSky = (sp) => {
     for (const _ of paintSky(Object.assign({}, SKY_DAY, sp || {}))) { /* 一度に描く */ }
     if (G._skyNext) { G._skyNext.dispose(); G._skyNext = null; }
     if (!G.skyTex) { G.skyTex = mkSkyTex(); G.sky.material.uniforms.uTex.value = G.skyTex; }
-    G.skyTex.needsUpdate = true;
+    skyUpload(G.skyTex);
   };
   // 次の景色の空を裏で用意する（world.js の先作り用）：skyPaint＝キャンバスへ数コマに分けて描く／skyStage＝別のテクスチャとして GPU へ送っておく／skyCommit＝差し替える（古い方は捨てる）
   G.skyPaint = (sp) => paintSky(Object.assign({}, SKY_DAY, sp || {}));
-  G.skyStage = () => { if (G._skyNext) G._skyNext.dispose(); const t = G._skyNext = mkSkyTex(); t.needsUpdate = true; if (G.renderer.initTexture) G.renderer.initTexture(t); };
-  G.skyCommit = () => { if (!G._skyNext) { if (!G.skyTex) { G.skyTex = mkSkyTex(); G.sky.material.uniforms.uTex.value = G.skyTex; } G.skyTex.needsUpdate = true; return; } const old = G.skyTex; G.skyTex = G._skyNext; G._skyNext = null; G.sky.material.uniforms.uTex.value = G.skyTex; if (old) old.dispose(); };
+  G.skyStage = () => { if (G._skyNext) G._skyNext.dispose(); skyUpload(G._skyNext = mkSkyTex()); };
+  G.skyCommit = () => { if (!G._skyNext) { if (!G.skyTex) { G.skyTex = mkSkyTex(); G.sky.material.uniforms.uTex.value = G.skyTex; } skyUpload(G.skyTex); return; } const old = G.skyTex; G.skyTex = G._skyNext; G._skyNext = null; G.sky.material.uniforms.uTex.value = G.skyTex; if (old) old.dispose(); };
   // 光のにじみ用の放射グラデーション／前景のぼけた物：キャンバスで焼く
   function bakeFg() {
     const S = 256, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S; const c = cv.getContext('2d');

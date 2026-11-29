@@ -389,14 +389,22 @@
     o = o || {}; const bx = 4.6, by = 3.2, pad = 0.2, w = Math.ceil((bx + 1.8 + pad * 2) * S), h = Math.ceil((by + pad * 2) * S), ox = (bx + pad) * S, oy = (by - 0.2 + pad) * S;
     if (!ng.a || ng.w !== w || ng.h !== h) { ['a', 'b', 'k'].forEach((n) => { ng[n] = document.createElement('canvas'); ng[n].width = w; ng[n].height = h; }); ng.w = w; ng.h = h; }
     const a = ng.a.getContext('2d'); a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, w, h); a.translate(ox, oy); a.scale(S, -S); drawNagi(a, t);
-    [['b', WHT], ['k', o.shadow || INK]].forEach(([n, col]) => { const x = ng[n].getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h); x.drawImage(ng.a, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, w, h); });
+    // 軽くする：太らせた影絵（縁）を別の画面で1回だけ作り（影絵を16回押す）、白＝縁、墨＝影（同じ形をずらして置く）に使い回す。以前は本画面へ 29 回押していた
     const X = gx - ox, Y = gy - oy, r = S * (o.rim || 0.05), d = S * 0.12;
-    c.drawImage(ng.k, X + d + r * 0.5, Y + d + r * 0.5); for (let i = 0; i < 12; i++) c.drawImage(ng.k, X + d + Math.cos(i * 0.5236) * r, Y + d + Math.sin(i * 0.5236) * r);
-    for (let i = 0; i < 16; i++) c.drawImage(ng.b, X + Math.cos(i * 0.3927) * r, Y + Math.sin(i * 0.3927) * r);
+    const xb = ng.b.getContext('2d'); xb.globalCompositeOperation = 'source-over'; xb.clearRect(0, 0, w, h); for (let i = 0; i < 16; i++) xb.drawImage(ng.a, Math.cos(i * 0.3927) * r, Math.sin(i * 0.3927) * r); xb.globalCompositeOperation = 'source-in'; xb.fillStyle = WHT; xb.fillRect(0, 0, w, h);
+    const xk = ng.k.getContext('2d'); xk.globalCompositeOperation = 'source-over'; xk.clearRect(0, 0, w, h); xk.drawImage(ng.b, 0, 0); xk.globalCompositeOperation = 'source-in'; xk.fillStyle = o.shadow || INK; xk.fillRect(0, 0, w, h);
+    c.drawImage(ng.k, X + d, Y + d); c.drawImage(ng.b, X, Y);
     c.drawImage(ng.a, X, Y);
   }
   // 網点（円の大きさが勾配で変わる）
   function halftone(c, x0, y0, x1, y1, step, color, fn) { c.fillStyle = color; c.beginPath(); let row = 0; for (let y = y0; y < y1; y += step * 0.866, row++) for (let x = x0 + (row % 2 ? step / 2 : 0); x < x1; x += step) { const r = fn(x, y) * step * 0.62; if (r > 0.4) { c.moveTo(x + r, y); c.arc(x, y, r, 0, 6.3); } } c.fill(); }
+  // 動かない網点（タイトルで約1700個の円）は、大きさごとに一度だけ焼いて貼る（毎コマ 12fps で描き直さない）
+  const htc = {};
+  function halftoneCached(c, key, x0, y0, x1, y1, step, color, fn, clip) {
+    const X0 = Math.floor(x0 - step), Y0 = Math.floor(y0 - step), w = Math.ceil(x1 + step) - X0, h = Math.ceil(y1 + step) - Y0; let q = htc[key];
+    if (!q || q.w !== w || q.h !== h || q.X0 !== X0 || q.Y0 !== Y0) { q = htc[key] = q || { cv: document.createElement('canvas') }; q.w = w; q.h = h; q.X0 = X0; q.Y0 = Y0; q.cv.width = w; q.cv.height = h; const x = q.cv.getContext('2d'); x.setTransform(1, 0, 0, 1, -X0, -Y0); if (clip) { clip(x); x.clip(); } halftone(x, x0, y0, x1, y1, step, color, fn); }
+    c.drawImage(q.cv, X0, Y0);
+  }
   function titleScene(cv, t) {
     const c = cv.getContext('2d'), w = cv.width, h = cv.height, u = Math.min(w / 160, h / 90), f = Math.floor(t * 12), st = f / 12;
     const jr = R.util.rng(1000 + Math.floor(t * 6)), j = (a) => (jr() - 0.5) * a * u;
@@ -404,11 +412,11 @@
     // 斜めの大きな面
     const P = (pts, col) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fillStyle = col; c.fill(); };
     P([[w * 0.62 + j(1), 0], [w, 0], [w, h * 0.4 + j(1)], [w * 0.74 + j(1), h * 0.58]], IN2);
-    halftone(c, w * 0.55, 0, w, h * 0.6, u * 2.3, IND, (x, y) => Math.max(0, Math.min(1, (x / w - 0.62) * 2.2 - y / h * 0.7)));
+    halftoneCached(c, 'tA', w * 0.55, 0, w, h * 0.6, u * 2.3, IND, (x, y) => Math.max(0, Math.min(1, (x / w - 0.62) * 2.2 - y / h * 0.7)));
     P([[-u, h * 0.2 + j(1)], [w * 0.43 + j(1), -u], [w * 0.6 + j(1.2), h * 0.36], [w * 0.52 + j(1), h * 0.44], [w * 0.57 + j(1), h * 0.86], [-u, h * 1.02]], INK);
     P([[-u, h * 0.26 + j(0.8)], [w * 0.4 + j(0.8), h * 0.02], [w * 0.55 + j(1), h * 0.36], [w * 0.47 + j(0.8), h * 0.44], [w * 0.52 + j(1), h * 0.84], [-u, h]], YEL);
     c.save(); c.beginPath(); c.moveTo(-u, h * 0.26); c.lineTo(w * 0.4, h * 0.02); c.lineTo(w * 0.55, h * 0.36); c.lineTo(w * 0.47, h * 0.44); c.lineTo(w * 0.52, h * 0.84); c.lineTo(-u, h); c.clip();
-    halftone(c, 0, h * 0.1, w * 0.56, h, u * 2.6, '#f0bd00', (x, y) => Math.max(0, Math.min(1, 1.25 - x / (w * 0.42) - (1 - y / h) * 0.3)));
+    halftoneCached(c, 'tB', 0, h * 0.1, w * 0.56, h, u * 2.6, '#f0bd00', (x, y) => Math.max(0, Math.min(1, 1.25 - x / (w * 0.42) - (1 - y / h) * 0.3)));
     // 黄の面の中の速度線（黒・白）
     const sr = R.util.rng(77);
     for (let i = 0; i < 16; i++) { const y = h * (0.1 + sr() * 0.8), len = w * (0.08 + sr() * 0.25), sp = 0.9 + sr() * 1.6, x = w * 0.7 - (((st * sp + sr()) % 1) * w * 0.95), th = u * (0.25 + sr() * 0.9); c.fillStyle = i % 3 ? INK : WHT; c.beginPath(); c.moveTo(x, y); c.lineTo(x + len, y - len * 0.07 - th / 2); c.lineTo(x + len, y - len * 0.07 + th / 2); c.closePath(); c.fill(); }
@@ -495,7 +503,9 @@
     try { A.setMood && A.setMood('title'); } catch (e) {}
     after(840, () => { if (title && title.el === el) sfx('slash'); });
   };
-  UI.hideTitle = () => { if (!title) return; title.el.remove(); title = null; };
+  UI.hideTitle = () => { if (!title) return; title.el.remove(); title.cv.width = title.cv.height = 0; title = null;
+    // タイトルの絵に使った作業用の画面を手放す（iOS Safari はキャンバスの総量に上限がある。戦闘中は要らない）
+    ['a', 'b', 'k'].forEach((n) => { if (ng[n]) { ng[n].width = ng[n].height = 0; ng[n] = null; } }); ng.w = ng.h = 0; for (const k in htc) { htc[k].cv.width = htc[k].cv.height = 0; delete htc[k]; } };
   function openOptions(host, onClose) {
     const op = $('div', 'lay op pe'), p = $('div', 'op-p'); p.appendChild($('div', 'op-h', rn('OPTIONS', 3)));
     optRows().forEach((r, i) => { r.style.top = (5 + i * 10.3) + 'rem'; p.appendChild(r); });

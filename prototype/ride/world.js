@@ -487,12 +487,13 @@
   }
   const OCT = [[1, 0.41], [0.41, 1], [-0.41, 1], [-1, 0.41], [-1, -0.41], [-0.41, -1], [0.41, -1], [1, -0.41]];
   const footprint = (c) => { if (!c.round) return [[c.x0, c.z0], [c.x1, c.z0], [c.x1, c.z1], [c.x0, c.z1]]; const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2, rx = (c.x1 - c.x0) / 2, rz = (c.z1 - c.z0) / 2; return OCT.map((q) => [cx + q[0] * rx, cz + q[1] * rz]); };
-  function buildShadows(ci, Lg, chunks) {
-    chunks = chunks || W.chunks; const ch = chunks[ci], pos = [], N = chunks.length, list = [];
+  function* buildShadows(ci, Lg, chunks) {   // 生成器：2.5ms ごとに譲る
+    let t0 = performance.now(); chunks = chunks || W.chunks; const ch = chunks[ci], pos = [], N = chunks.length, list = [];
     for (const d of [0, -1, 1]) { const o = chunks[(ci + d + N) % N]; for (const c of o.casters) list.push([c, -d * CH]); }   // 隣の区画の物の影も受ける（区画 i+1 は -z 側）
     const fan = (pl, f) => { for (let k = 1; k < pl.length - 1; k++) { const a = f(pl[0]), b = f(pl[k]), c = f(pl[k + 1]); pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); } };
     const recv = [[0, -RW, RW], [CURB, RW, 70], [CURB, -70, -RW]];
     for (const [c, dz] of list) {
+      if (performance.now() - t0 > 2.5) { yield; t0 = performance.now(); }
       const fp = footprint(c);
       for (const [gy, xa, xb] of recv) {
         if (c.y1 <= gy + 0.02) continue; const y0 = Math.max(c.y0, gy), pts = [];
@@ -511,6 +512,7 @@
     // 小物の頂点ごとの「建物の影の中か」
     const occ = ch.solid.geometry.attributes.aOcc, pa = ch.solid.geometry.attributes.position, flags = ch.occFlags, bigs = list.filter((q) => q[0].big);
     for (let i = 0; i < occ.count; i++) {
+      if ((i & 255) === 255 && performance.now() - t0 > 2.5) { yield; t0 = performance.now(); }
       if (!flags[i]) { occ.array[i] = 0; continue; } const px = pa.array[i * 3], py = pa.array[i * 3 + 1] + 0.05, pz = pa.array[i * 3 + 2]; let hit = 0;
       for (const [c, dz] of bigs) { let t0 = 0.05, t1 = 1e9; const ax = [[px, Lg.x, c.x0, c.x1], [py, Lg.y, c.y0, c.y1], [pz, Lg.z, c.z0 + dz, c.z1 + dz]]; let ok = true;
         for (const [o, d, mn, mx] of ax) { if (Math.abs(d) < 1e-6) { if (o < mn || o > mx) { ok = false; break; } } else { let ta = (mn - o) / d, tb = (mx - o) / d; if (ta > tb) { const q = ta; ta = tb; tb = q; } t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) { ok = false; break; } } }
@@ -557,18 +559,18 @@
   const skySpec = (th) => { const az = Math.atan2(th.light[0], -th.light[2]) * 180 / Math.PI, el = Math.asin(th.light[1] / Math.hypot(th.light[0], th.light[1], th.light[2])) * 180 / Math.PI; return Object.assign({ sunAz: az, sunEl: el }, th.sky, th.sky.moonOn ? { moon: { az, el } } : null); };
   function* buildJob(nx) {
     const th = THEMES[nx.theme];
-    if (W.skyCv !== nx.theme) { W.skyCv = null; yield* G.skyPaint(skySpec(th)); W.skyCv = nx.theme; yield; }   // 空の絵は景色ごとに1回だけ（左右の入れ替えだけなら描き直さない）
+    nx.at = 'sky'; if (W.skyCv !== nx.theme) { W.skyCv = null; yield* G.skyPaint(skySpec(th)); W.skyCv = nx.theme; yield; }   // 空の絵は景色ごとに1回だけ（左右の入れ替えだけなら描き直さない）
     for (let i = 0; i < NCH; i++) {
-      const d = yield* makeChunk(th.seed * 100 + i * 17 + 3, th, i, nx.side); yield;
+      nx.at = 'chunk'; const d = yield* makeChunk(th.seed * 100 + i * 17 + 3, th, i, nx.side); nx.at = 'geo'; yield;
       const grp = new T.Group(), sg = d.solid.build(); sg.computeBoundingBox(); yield;
       const solid = new T.Mesh(sg, [W.mats.opaque, W.mats.solid]), outline = new T.Mesh(sg, W.mats.outline), lines = new T.Mesh(d.lines.build(), W.mats.line), shadow = new T.Mesh(new T.BufferGeometry(), W.mats.shadow), glow = new T.Mesh(d.glow.build(), W.mats.glow);
       [solid, outline, lines, shadow, glow].forEach((m) => { m.frustumCulled = false; grp.add(m); }); solid.renderOrder = 0; outline.renderOrder = 1; lines.renderOrder = 2; shadow.renderOrder = 5; glow.renderOrder = 8; glow.visible = th.pal.glow > 0;
-      grp.visible = false; W.group.add(grp); nx.chunks.push({ grp, solid, outline, lines, shadow, glow, casters: d.casters, walls: d.walls, occFlags: new Uint8Array(d.solid.oc), tris: (d.solid.i.length + d.solid.ic.length) / 3, ltris: d.lines.i.length / 3, top: sg.boundingBox.max.y + 8, bot: sg.boundingBox.min.y - 2 });
+      grp.visible = false; W.group.add(grp); nx.chunks.push({ th: nx.theme, sd: nx.side, grp, solid, outline, lines, shadow, glow, casters: d.casters, walls: d.walls, occFlags: new Uint8Array(d.solid.oc), tris: (d.solid.i.length + d.solid.ic.length) / 3, ltris: d.lines.i.length / 3, top: sg.boundingBox.max.y + 8, bot: sg.boundingBox.min.y - 2 });
       yield;
     }
-    nx.far = buildFar(th, th.seed + 99); nx.far.visible = false; W.group.add(nx.far); yield;
+    nx.at = 'far'; yield; nx.far = buildFar(th, th.seed + 99); nx.far.visible = false; W.group.add(nx.far); nx.at = 'shadow'; yield;
     const Lg = new T.Vector3(th.light[0] * nx.side, th.light[1], th.light[2]).normalize();
-    for (let i = 0; i < NCH; i++) { buildShadows(i, Lg, nx.chunks); yield; }
+    for (let i = 0; i < NCH; i++) { yield* buildShadows(i, Lg, nx.chunks); yield; }
     nx.built = true;
   }
   // GPU への転送を、差し替えの前に済ませる：見えない場所（地面のはるか下）で1コマだけ描かせる＝頂点バッファが送られる。空は別のテクスチャとして送る
@@ -586,8 +588,8 @@
     G.LIGHT.set(l[0] * nx.side, l[1], l[2]).normalize(); Lw.copy(G.LIGHT);
     G.sunDir = G.sunDir || new T.Vector3(); G.sunDir.copy(G.LIGHT); G.sky.material.uniforms.uFlip.value = nx.side; G.sunGlowSize = W.theme === 'dusk' ? 1300 : 900;
   }
-  const mkNext = (theme, side) => { const nx = { theme, side, chunks: [], far: null, built: false, staged: false, ms: 0, maxStep: 0, steps: 0 }; nx.job = buildJob(nx); return nx; };
-  const stepNext = (nx) => { const t = performance.now(); nx.job.next(); const d = performance.now() - t; nx.ms += d; nx.steps++; if (d > nx.maxStep) nx.maxStep = d; };
+  const mkNext = (theme, side) => { const nx = { theme, side, chunks: [], far: null, built: false, staged: false, ms: 0, maxStep: 0, steps: 0, prof: {} }; nx.job = buildJob(nx); return nx; };
+  const stepNext = (nx) => { const t = performance.now(), at = nx.at || 'sky'; nx.job.next(); const d = performance.now() - t; nx.ms += d; nx.steps++; if (d > nx.maxStep) nx.maxStep = d; const q = nx.prof[at] || (nx.prof[at] = [0, 0, 0]); q[0]++; q[1] += d; if (d > q[2]) q[2] = d; };   // prof＝段の種類ごとの [回数, 合計ms, 最大ms]（?stats と試験で読む）
   function dropNext() { const nx = W.next; W.next = null; if (!nx) return; if (G._skyNext) { G._skyNext.dispose(); G._skyNext = null; } nx.chunks.forEach((c) => { c.solid.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); W.group.remove(c.grp); }); if (nx.far) { nx.far.children[0].geometry.dispose(); W.group.remove(nx.far); } }
   function disposeWorld() { if (!W.group) return; W.chunks.forEach((c) => { c.solid.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); W.group.remove(c.grp); }); if (W.far) { W.far.children[0].geometry.dispose(); W.group.remove(W.far); W.far = null; } W.chunks = []; }
   W.setTheme = (name, opts) => { W.manual = true; if (!THEMES[name]) name = 'day'; if (opts && opts.now) { W.pending = null; setTheme(name, { force: true }); } else if (name !== W.theme || W.pending || (opts && opts.force)) W.pending = name; };   // 作り直しは次の update でまとめて1回（同じコマに setSide が来ても二度作らない）
@@ -596,7 +598,7 @@
     let nx = W.next; if (nx && (nx.theme !== name || nx.side !== W.side)) { dropNext(); nx = null; }
     const pre = !!(nx && nx.built); W.next = null;
     if (!pre) { if (R.audio && R.audio.ahead) R.audio.ahead(0.7); if (!nx) nx = mkNext(name, W.side); while (!nx.built) stepNext(nx); }   // 先作りが無い・途中：残りをここで一度に作る。その一拍のあいだも曲が途切れないよう、先の分まで予約させる
-    commit(nx); W.buildMs = performance.now() - tb; W.lastBuild = { theme: name, side: W.side, pre, staged: nx.staged, swapMs: W.buildMs, jobMs: nx.ms, maxStep: nx.maxStep, steps: nx.steps }; W.preWait = 30;
+    commit(nx); W.buildMs = performance.now() - tb; W.lastBuild = { theme: name, side: W.side, pre, staged: nx.staged, swapMs: W.buildMs, jobMs: nx.ms, maxStep: nx.maxStep, steps: nx.steps, prof: nx.prof }; W.preWait = 30;
   }
   // 次に要る景色の予想：決闘中＝次の決闘（最後の決闘ならリザルト→最初へ戻る）、リザルト・タイトル＝最初の決闘。負け（over）のあいだは動かさない（やり直しは同じ景色）
   function predict() {
@@ -634,7 +636,7 @@
     R.bus.on('duel:start', (d) => { if (!W.manual) { const n = ['day', 'dusk', 'night'][(R.state.duel || 0) % 3]; if (n !== W.theme) W.pending = n; } if (d && d.side) W.setSide(d.side); W.flush = false; });
     R.bus.on('duel:clear', () => { W.flush = true; });
     // WebGL の文脈を作り直したとき：空のキャンバスに「次の景色」が描いてあると、いまの空がそれで上書きされる。先作りを捨て、いまの空を描き直す
-    if (G.canvas) G.canvas.addEventListener('webglcontextrestored', () => { dropNext(); if (W.theme && W.skyCv !== W.theme) { G.setSky(skySpec(THEMES[W.theme])); W.skyCv = W.theme; } });
+    if (G.canvas) G.canvas.addEventListener('webglcontextrestored', () => { dropNext(); if (W.theme && W.skyCv !== W.theme) { G.setSky(skySpec(THEMES[W.theme])); W.skyCv = W.theme; } else if (G.skyTex && G.renderer.initTexture) { G.skyTex.needsUpdate = true; G.renderer.initTexture(G.skyTex); } W.preWait = 30; });
   };
   W.distance = 0;
   W.update = (dt, speed) => {
