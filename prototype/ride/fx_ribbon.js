@@ -156,7 +156,8 @@
     H[0] = x; H[1] = y; H[2] = z; H[3] = 0; H[4] = odo; return n;
   }
   function trailDraw(H, n, refZ, len, hw, sway, lift, ph, yoff, xoff) {
-    if (n < 2) return; let m = 0; const pe = enemyOK() ? R.enemy.root.position : null;
+    if (n < 2) return; let m = 0, pe = false, esx = 0, esy = 0, er2 = 1; const asp = G.camera.aspect || 1.78;
+    if (enemyOK() && tC) { const e = R.enemy.chest(tC), cu = G.camera.matrixWorld.elements, ux = e.x + cu[4], uy = e.y + cu[5], uz = e.z + cu[6]; tC.project(G.camera); if (tC.z < 1) { pe = true; esx = tC.x * asp; esy = tC.y; tC.set(ux, uy, uz).project(G.camera); er2 = Math.max(0.0004, (tC.y - esy) * (tC.y - esy)) * 1.5; } }   // 相手の画面上の位置と、1m の見かけの大きさ
     for (let j = 0; j < n && m < 64; j++) {
       const o = j * ST, z = H[o + 2], u = clamp((z - refZ) / len, 0, 1), up = Math.pow(u, 1.15);
       const sw = sway * up * Math.sin(u * 5.2 - real * 3.4 + ph), lf = lift * up * (0.65 + 0.35 * Math.sin(u * 4.1 - real * 2.6 + ph * 1.7));
@@ -164,7 +165,7 @@
       TP[m * 3] = H[o] + sw + dr + xoff * near; TP[m * 3 + 1] = H[o + 1] + 0.02 + lf + yoff * near; TP[m * 3 + 2] = z;
       const bulge = (u - 0.13) / 0.09; let pr = Math.min(1, 0.28 + u * 11) * (1 + 0.32 * Math.exp(-bulge * bulge)) * (1 - 0.3 * u) * (1 + 0.1 * Math.sin(u * 9 - q12 * 1.9 + ph));
       if (j === n - 1 && u < 0.96) pr *= 0.05;   // まだ短いあいだは、尾を尖らせて閉じる
-      if (pe) { const ex = TP[m * 3] - pe.x, ez = TP[m * 3 + 2] - pe.z; pr *= 1 - 0.85 * Math.exp(-(ex * ex + ez * ez) / 1.1); }   // 相手の足元を通るところは細く絞る（予兆のあいだも相手の姿を覆わない。D1）
+      if (pe) { tC.set(TP[m * 3], TP[m * 3 + 1], TP[m * 3 + 2]).project(G.camera); if (tC.z < 1) { const ex = tC.x * asp - esx, ey = (tC.y - esy) * 0.6; pr *= 1 - 0.9 * Math.exp(-(ex * ex + ey * ey) / er2); } }   // 画面の上で相手の姿に重なるところは細く絞る（跳びの帯が予兆中の相手を覆わない。D1）
       TW[m] = hw * pr; TU[m] = u; TS[m] = H[o + 4]; m++;
     }
     strip(TP, TW, TU, TS, m, 0);
