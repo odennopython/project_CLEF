@@ -401,7 +401,6 @@
       if (ci === 2) impact('ink', 1);
       if (!S.headless) {
         clashPoint(v1); v1.x += E.side * 0.35; vUp.set(E.side * 0.5, 0.8, 0);
-        fxc('slashArc', v1.clone().add(v2.set(-E.side * 0.5, -0.45, 0.2)), v1.clone().add(v2.set(E.side * 0.5, 0.45, -0.2)), CFG.color.yellow);
         fxc('spark', v1, vUp, CFG.color.yellow, ci === 2 ? 14 : 7); gx('shake', ci === 2 ? 0.1 : 0.05, ci === 2 ? 0.16 : 0.1); rg('punch', ci === 2 ? -6 : -3, ci === 2 ? 0.2 : 0.12); opt(R.enemy, 'flash', true); S.eFlashOff = S.now + 0.07;
       }
       if (E.posture >= 1 || E.hp <= 0) doBreak(E);
@@ -449,7 +448,7 @@
       S.finStep = 1; sfx('hit', E.side * 0.3); impact('white', 1); S.finInkAt = S.now + 0.03; gx('shake', 0.2, 0.35);
       if (!S.headless) {
         const h = R.hero; if (h && h.anim === 'finisher' && isF(h, 'update')) { const hold = R.time.hold || 1 / 12, need = (Math.ceil(F.slashPose * h.animDur / hold) + 0.05) * hold - h.animT; if (need > 0) { try { h.update(need); } catch (e) { /* */ } } }   // 止め絵が「斬った姿勢」になるよう、主人公の動きだけ先へ送る
-        clashPoint(v1); v1.x += E.side * 0.4; fxc('slashArc', v1.clone().add(v2.set(-E.side * 1.1, -0.5, 0.5)), v1.clone().add(v2.set(E.side * 1.0, 0.55, -0.5)), CFG.color.yellow); vUp.set(E.side, 0.6, 0); fxc('spark', v1, vUp, CFG.color.yellow, 22); fxc('ring', v1, CFG.color.yellow, 2.2);
+        clashPoint(v1); v1.x += E.side * 0.4; vUp.set(E.side, 0.6, 0); fxc('spark', v1, vUp, CFG.color.yellow, 22); fxc('ring', v1, CFG.color.yellow, 2.2);
       }
       anim('enemy', S.finKill ? 'down' : 'break', S.finKill ? 1.4 : 1.2);
       S.ms.hs += F.still; emit('finisher:slash', { kill: S.finKill, still: F.still }); juice('finisher'); opt(R.audio, 'duck', F.still, 0.08);
