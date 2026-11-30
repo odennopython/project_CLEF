@@ -32,3 +32,9 @@
 
 ## 構成と設計
 [59](59-ride-architecture.md)（構成・契約・実装後の追補）、[60](60-ride-world.md)（世界観）、[54](54-anime-render-plan.md)・[57](57-density-routes.md)（描画の方針）、[58](58-seedance-loop.md)（Seedance での目標作り）。ファイル：`prototype/ride/` の `index.html`、`core.js`、`gfx.js`、`world.js`、`char.js`、`audio.js`、`ui.js`、`combat.js`、`main.js`（外部素材なし、three.js r128 のみ cdnjs から）。
+
+## v002 統合の状況（2026-11-30）
+- 実装：勢いの5段（M）、追走カメラと18ショット（CAM）、帯系の効果（FXR）、板・舞い物・画面効果・割れ物（FXS）、色と描画（COL）、人物の追走用の構え（CH）、段ごとの曲と段位UI（AU）。
+- 通しボット（human、1200刻み・headless）：コンソールエラー0、描画回数 最大134、三角形 最大12.3万、段0〜4に到達、3戦目まで進行。
+- 未確認：iPhone 実機（60fps・酔い・手触り）、音を耳で聞いた評価。
+- 既知の弱点：(1) 昇段の帯・弾きの煙・斬りの弧が、ごく短い間だが人物をほぼ覆う（HUD・予兆中は守られている）。(2) 夜の背景だけの色相帯が2帯。(3) インパクトの12pxずらし・色収差・放射ぼかしは未実装。(4) 側面カメラへ戻す `?cam=side`、テンポ固定 `?tempo=0`、効果停止 `?fxs=0` がある。(5) 追走カメラの `side_duel` と回り込みは酔う可能性（`G.rig.cfg.sideDuel` で弱められる、OPTIONS の CAMERA 控えめ）。
