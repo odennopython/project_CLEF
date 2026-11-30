@@ -140,6 +140,7 @@
   X.diamond = (p, v, o) => { if (!ready || !p) return; diamond(p.x, p.y, p.z, v ? v.x : 0, v ? v.y : 0, v ? v.z : 0, o || {}); };
 
   // ───────── E01 虹尾 ─────────
+  let hudEl = null; const hudFlipped = () => { try { if (!hudEl || !hudEl.isConnected) hudEl = document.querySelector('#ui .hud'); if (hudEl) return hudEl.classList.contains('fl'); } catch (e) { /* */ } return false; };   // HUD が左右どちらにあるか（無ければ左＝既定）
   const TN = 64, TBN = 40, ST = 5;
   const tr = { H: new Float32Array(TN * ST), n: 0, HB: new Float32Array(TBN * ST), nB: 0, fn: null, on: true, air: false, airT: 9, pulseT: 9, pulseK: 0, flourT: 9, w: 0.3, len: 4.2, sway: 0.1, lift: 0.1, drift: 0, delay: 0, fleckT: 0 };
   const trailApi = {
@@ -155,7 +156,7 @@
     H[0] = x; H[1] = y; H[2] = z; H[3] = 0; H[4] = odo; return n;
   }
   function trailDraw(H, n, refZ, len, hw, sway, lift, ph, yoff, xoff) {
-    if (n < 2) return; let m = 0;
+    if (n < 2) return; let m = 0; const pe = enemyOK() ? R.enemy.root.position : null;
     for (let j = 0; j < n && m < 64; j++) {
       const o = j * ST, z = H[o + 2], u = clamp((z - refZ) / len, 0, 1), up = Math.pow(u, 1.15);
       const sw = sway * up * Math.sin(u * 5.2 - real * 3.4 + ph), lf = lift * up * (0.65 + 0.35 * Math.sin(u * 4.1 - real * 2.6 + ph * 1.7));
@@ -163,6 +164,7 @@
       TP[m * 3] = H[o] + sw + dr + xoff * near; TP[m * 3 + 1] = H[o + 1] + 0.02 + lf + yoff * near; TP[m * 3 + 2] = z;
       const bulge = (u - 0.13) / 0.09; let pr = Math.min(1, 0.28 + u * 11) * (1 + 0.32 * Math.exp(-bulge * bulge)) * (1 - 0.3 * u) * (1 + 0.1 * Math.sin(u * 9 - q12 * 1.9 + ph));
       if (j === n - 1 && u < 0.96) pr *= 0.05;   // まだ短いあいだは、尾を尖らせて閉じる
+      if (pe) { const ex = TP[m * 3] - pe.x, ez = TP[m * 3 + 2] - pe.z; pr *= 1 - 0.85 * Math.exp(-(ex * ex + ez * ez) / 1.1); }   // 相手の足元を通るところは細く絞る（予兆のあいだも相手の姿を覆わない。D1）
       TW[m] = hw * pr; TU[m] = u; TS[m] = H[o + 4]; m++;
     }
     strip(TP, TW, TU, TS, m, 0);
@@ -174,8 +176,9 @@
     const k = 1 - Math.exp(-adv * 7), wT = cf.w[TI] * juice * (1 + tr.pulseK * pk + 0.5 * fl), lT = cf.len[TI] * (0.75 + 0.25 * sfx) * (1 + 0.3 * pk * (tr.pulseK > 0 ? 1 : 0));
     tr.w = lerp(tr.w, wT, pk > 0 ? 1 : k); tr.len = lerp(tr.len, lT, k); tr.sway = lerp(tr.sway, cf.sway[TI], k); { // 帯の流れる側：後ろからの構図（追走）では +x＝画面の右下（左下は HUD の体力の札に隠れる）。前や横からのカットが 0.8 秒より長く続くときだけ、相手と逆の側へ
       const front = G.camera.position.z < h.root.position.z + 1.2; tr.frontT = front ? (tr.frontT || 0) + adv : 0; const ds = cf.driftSide;
-      const sgn = ds === 'away' ? -sideOf() : ds === 'toward' ? sideOf() : ds === 'left' ? -1 : ds === 'right' ? 1 : (tr.frontT > 0.8 ? -sideOf() : 1);
-      tr.drift = lerp(tr.drift, sgn * cf.drift[TI], 1 - Math.exp(-adv * 2.5)); }
+      const sgn = ds === 'away' ? -sideOf() : ds === 'toward' ? sideOf() : ds === 'left' ? -1 : ds === 'right' ? 1 : (tr.frontT > 0.8 ? -sideOf() : (hudFlipped() ? -1 : 1));   // 追走では HUD の札（体力・段位）と反対の下隅へ：札は相手が画面の左のとき右下へ移る（ui.js の .hud.fl）ので、そのとき帯は左下へ
+      const flipNow = sgn !== tr.sgn; tr.sgn = sgn; if (flipNow) tr.flipT = 0; else tr.flipT = (tr.flipT || 0) + adv;
+      tr.drift = lerp(tr.drift, sgn * cf.drift[TI], 1 - Math.exp(-adv * (tr.flipT < 0.18 ? 26 : 2.5))); }   // 札の切替（0.18 秒のコマ打ち）と同じ間に移りきる
     tr.delay = lerp(tr.delay, gapS.on && tr.drift * sideOf() > 0 ? 1.5 : 0, 1 - Math.exp(-adv * 9));   // 差が開いているあいだは、帯をまっすぐ後ろへ畳む（板のあいだの「差の線」を隠さない）
     const p = (tr.fn ? tr.fn(tA) : h.trailAnchor(tA)) || tA; if (!p || isNaN(p.x)) return;
     const rootY = h.root.position.y || 0, air = h.anim === 'ollie' ? p.y - rootY > 0.16 : p.y - rootY > 0.3, nn = low ? 32 : TN, sp = tr.len / (nn - 2);
@@ -209,7 +212,7 @@
     w.on = true; w.t = 0; w.seed = r * 50; w.burst = !!burst;
     if (burst) {   // 昇段：主人公の後ろから放射
       const a = (k / 12) * Math.PI * 2 + r * 0.4, cx = Math.cos(a), cy = Math.abs(Math.sin(a)) * 0.8 + 0.1; w.ax = cx * 0.62; w.ay = cy * 0.5; w.az = 0.62; const l = Math.hypot(w.ax, w.ay, w.az); w.ax /= l; w.ay /= l; w.az /= l;
-      w.x = h.x + cx * 1.5; w.y = 0.8 + cy * 1.5; w.z = h.z - 0.5;   // 人物の半径の外・奥から出る（体に被せない） w.spd = 22 + r2 * 10; w.len = 2.2 + r3 * 1.6; w.w = 0.06 + r2 * 0.03; w.life = 0.36; w.cx = -cy; w.cy = cx; w.cz = 0; w.c1 = [cY, cC, cP][k % 3];
+      w.x = h.x + cx * 1.5; w.y = 0.8 + cy * 1.5; w.z = h.z - 0.5; /* 人物の半径の外・奥から出る（体に被せない） */ w.spd = 22 + r2 * 10; w.len = 2.2 + r3 * 1.6; w.w = 0.06 + r2 * 0.03; w.life = 0.36; w.cx = -cy; w.cy = cx; w.cz = 0; w.c1 = [cY, cC, cP][k % 3];
     } else {
       let dx = (r < 0.5 ? -1 : 1) * (1.3 + r2 * 4.6); if (dx * sd > 0 && Math.abs(dx) < 3.1) dx = sd * (3.1 + r2 * 2.5);   // 相手のいる側は、相手より外を流す（予兆を隠さない）
       w.ax = 0; w.ay = 0; w.az = 1; w.x = h.x + dx; w.y = 0.55 + r3 * 1.9; w.z = h.z - 16 - r * 16; w.spd = 0; w.len = 2 + r2 * 4; w.w = 0.028 + r3 * 0.03 + TI * 0.006; w.life = 9; w.cx = 0; w.cy = r3 < 0.7 ? 1 : -1; w.cz = 0; w.c1 = TI >= 3 && r2 > 0.6 ? cP : cIC;

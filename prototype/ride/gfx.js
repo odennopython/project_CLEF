@@ -756,8 +756,8 @@
   };
   G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); if (G.post) G.post.tick(rdt || 0); if (G.quality === 'low' && UN.uFx.value < 0.5) UN.uHalftone.value = 0; /* 画質 low：陰の網点なし（インパクトのコマの網点は残す） */ if (R.world.cull) R.world.cull(G.camera); if (G.post && G.post.draw) G.post.draw(); else G.renderer.render(G.scene, G.camera); };
   // ════ v002（COL）：画面の仕上げ G.post と、閃光の制限器 G.flashGuard ════
-  // 常時の全画面パスは無い（全部 finish() の中の式）。G.post は uniform を動かすだけ：
-  //   grade(区画名|{…})＝区画のグレーディング／impactMode('ink'|'comp'|'split', ms)＝インパクトのコマ（E11・E15）／sat(v, 保持ms, 戻りms)＝街の彩度（E19・E21）／split(on, {px,py,nx,ny,shift})＝分割線／chroma(ms)＝色収差（?mblur の合成パスがあるときだけ）
+  // 常時の全画面パスは無い（色の仕上げは全部 finish() の中の式）。G.post は uniform を動かす：
+  //   grade(区画名|{…})＝区画のグレーディング／impactMode('ink'|'comp'|'split', ms)＝インパクトのコマ（E11・E15）／sat(v, 保持ms, 戻りms)＝街の彩度（E19・E21）／split(on, {px,py,nx,ny,shift})＝分割線（shift＝両側を線に沿ってずらす量。720p 換算の px）／chroma(ms, px)＝色収差キック。ずらし・色収差・?mblur の放射ぼかしは、効いているコマだけ下の合成パス（post.draw）を通る
   const GRADES = {   // s/h＝暗部・明部へ寄せる色と量、sat＝彩度、con＝コントラスト、lift＝中間の持ち上げ、edge＝色トレス（D2・D7）、acc/acc2＝差し色 A1・A2、vig＝周辺の色、d1＝[陰色へ寄せる量, 陰の彩度, 色トレスの幅, 濃さ]、skyRim＝空の側の縁、keep＝街の日向で固有色を守る量
     day:   { shl: 0.82, s: '#5a6fd0', sk: 0.14, h: '#fff2da', hk: 0.07, sat: 1.2, con: 0.20, lift: 0.02, edge: '#ff9a2e', acc: '#19c9b4', acc2: '#2f6bff', vig: '#3346b4', d1: [0.22, 1.75, 0.03, 0.85], shT: [1.18, 0.86, 1.0], skyRim: 0.55, keep: 0 },
     dusk:  { shl: 0.95, s: '#5b3d9c', sk: 0.16, h: '#ffa25e', hk: 0.07, sat: 1.18, con: 0.16, lift: 0.03, edge: '#ff3d8a', acc: '#ff3d8a', acc2: '#b6f03c', vig: '#3a2278', d1: [0.24, 1.6, 0.03, 0.9], skyRim: 0.6, keep: 0.42 },
