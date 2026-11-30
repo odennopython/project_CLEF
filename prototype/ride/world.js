@@ -623,13 +623,18 @@
     for (const d of [0, -1, 1]) { const o = chunks[(ci + d + N) % N]; for (const c of o.casters) list.push([c, -d * CH]); }   // 隣の区画の物の影も受ける（区画 i+1 は -z 側）
     const fan = (pl, f) => { for (let k = 1; k < pl.length - 1; k++) { const a = f(pl[0]), b = f(pl[k]), c = f(pl[k + 1]); pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); } };
     const recv = [[0, -RW, RW], [CURB, RW, 70], [CURB, -70, -RW]];
+    // v002 D7：大きな影（建物・高架・木）の縁に、細い色の筋（幅 7.5cm）。芯の三角のあとに並べる＝ステンシルで、影の外側にだけ残る。区画の端・受ける面の端・物の足元の辺には付けない
+    const rim = [], rimOf = (pl, gy, xa, xb, c, dz) => { let cx = 0, cz = 0; for (const p of pl) { cx += p[0]; cz += p[1]; } cx /= pl.length; cz /= pl.length; const w = 0.075, y = gy + 0.0145, e = 0.02, inF = (p) => !c.round && c.y0 <= gy + 0.02 && p[0] > c.x0 - e && p[0] < c.x1 + e && p[1] > c.z0 + dz - e && p[1] < c.z1 + dz + e;
+      for (let k = 0; k < pl.length; k++) { const p = pl[k], q = pl[(k + 1) % pl.length]; if ((Math.abs(p[1] - q[1]) < 1e-4 && (Math.abs(p[1] + HC) < 1e-3 || Math.abs(p[1] - HC) < 1e-3)) || (Math.abs(p[0] - q[0]) < 1e-4 && (Math.abs(p[0] - xa) < 1e-3 || Math.abs(p[0] - xb) < 1e-3)) || (inF(p) && inF(q))) continue;
+        let nx = q[1] - p[1], nz = -(q[0] - p[0]); const l = Math.hypot(nx, nz); if (l < 0.05) continue; nx /= l; nz /= l; if (nx * ((p[0] + q[0]) / 2 - cx) + nz * ((p[1] + q[1]) / 2 - cz) < 0) { nx = -nx; nz = -nz; }
+        rim.push(p[0], y, p[1], q[0], y, q[1], q[0] + nx * w, y, q[1] + nz * w, p[0], y, p[1], q[0] + nx * w, y, q[1] + nz * w, p[0] + nx * w, y, p[1] + nz * w); } };
     for (const [c, dz] of list) {
       if (performance.now() - t0 > 2.5) { yield; t0 = performance.now(); }
       const fp = footprint(c);
       for (const [gy, xa, xb] of recv) {
         if (c.y1 <= gy + 0.02) continue; const y0 = Math.max(c.y0, gy), pts = [];
         for (const yy of [y0, c.y1]) { const t = (yy - gy) / Lg.y; for (const p of fp) pts.push([p[0] - Lg.x * t, p[1] + dz - Lg.z * t]); }
-        let pl = hull(pts); pl = clipRect(pl, xa, xb, -HC, HC); if (pl.length >= 3) fan(pl, (p) => [p[0], gy + 0.014, p[1]]);
+        let pl = hull(pts); pl = clipRect(pl, xa, xb, -HC, HC); if (pl.length >= 3) { fan(pl, (p) => [p[0], gy + 0.014, p[1]]); if (c.big || (c.round && c.x1 - c.x0 > 1.5)) rimOf(pl, gy, xa, xb, c, dz); }
       }
       if (c.noWall) continue;
       for (const w of ch.walls) {
@@ -639,7 +644,8 @@
         if (!ok) continue; let pl = hull(pts); pl = clipRect(pl, w.z0, w.z1, w.y0, w.y1); if (pl.length >= 3) fan(pl, (p) => [w.x - w.s * 0.022, p[1], p[0]]);
       }
     }
-    const g = ch.shadow.geometry; g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeBoundingSphere();
+    const g = ch.shadow.geometry, nCore = pos.length / 3, ash = new Float32Array((pos.length + rim.length) / 3 * 2); for (let k = nCore; k < ash.length / 2; k++) ash[k * 2 + 1] = 1; for (let k = 0; k < rim.length; k++) pos.push(rim[k]);
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aSh', new T.BufferAttribute(ash, 2)); g.computeBoundingSphere(); ch.rimTris = rim.length / 9;
     // 小物の頂点ごとの「建物の影の中か」
     const occ = ch.solid.geometry.attributes.aOcc, pa = ch.solid.geometry.attributes.position, flags = ch.occFlags, bigs = list.filter((q) => q[0].big);
     for (let i = 0; i < occ.count; i++) {
