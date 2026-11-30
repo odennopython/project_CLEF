@@ -33,7 +33,7 @@
   // 帯：P＝節の位置、Wd＝半幅、Uu＝長さ方向 0..1（頭→尾）、Ss＝模様の座標（m）。face 0＝カメラ向き＋寝かせ気味、2＝カメラ向き、1＝面の法線（nx,ny,nz）を固定
   function strip(P, Wd, Uu, Ss, n, face, nx, ny, nz) {
     if (n < 2 || vn + n * 2 > MAXV || inn + (n - 1) * 6 > MAXI) return;
-    const cam = G.camera.position, v0 = vn; let px = 1, py = 0, pz = 0;
+    const cam = G.camera.position, v0 = vn, capK = face === 1 ? 0.13 : face === 0 ? 0.065 : 0.09; let px = 1, py = 0, pz = 0;   // capK：半幅の上限＝距離×capK（D1）
     for (let i = 0; i < n; i++) {
       const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, o = i * 3, x = P[o], y = P[o + 1], z = P[o + 2];
       let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2], sx, sy, sz;
@@ -45,7 +45,7 @@
         sx = ty * cz - tz * cy; sy = tz * cx - tx * cz; sz = tx * cy - ty * cx;
       }
       const sl = Math.hypot(sx, sy, sz); if (sl < 1e-5) { sx = px; sy = py; sz = pz; } else { sx /= sl; sy /= sl; sz /= sl; if (i > 0 && sx * px + sy * py + sz * pz < 0) { sx = -sx; sy = -sy; sz = -sz; } }
-      px = sx; py = sy; pz = sz; const w = Wd[i];
+      px = sx; py = sy; pz = sz; const cd = Math.hypot(cam.x - x, cam.y - y, cam.z - z), w = Math.min(Wd[i], Math.max(0, cd - 0.9) * capK);
       put(x - sx * w, y - sy * w, z - sz * w, Uu[i], -1, Ss[i]); put(x + sx * w, y + sy * w, z + sz * w, Uu[i], 1, Ss[i]);
     }
     for (let i = 0; i < n - 1; i++) { const a = v0 + i * 2; idx[inn++] = a; idx[inn++] = a + 1; idx[inn++] = a + 3; idx[inn++] = a; idx[inn++] = a + 3; idx[inn++] = a + 2; }
@@ -133,7 +133,7 @@
       d.t += adv; if (d.t >= d.life) { d.on = false; continue; }
       d.vy -= d.g * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt + flow * d.fk; if (d.y < 0.03) { d.y = 0.03; d.vy = Math.abs(d.vy) * 0.35; }
       const cp = G.camera.position, cd = Math.hypot(d.x - cp.x, d.y - cp.y, d.z - cp.z); if (cd < 1.5) { d.on = false; continue; }   // カメラの鼻先を横切る粒は消す（画面を塞ぐ大きな菱形になる）
-      const k = Math.floor(d.t / d.life * 4) / 4, sz = d.sz * (1 - k * 0.8) * Math.min(1, cd / 3);   // 4コマで縮む
+      const k = Math.floor(d.t / d.life * 4) / 4, sz = d.sz * (1 - k * 0.8) * Math.min(1, cd / 5);   // 4コマで縮む
       sty(3, i, d.ink); bands(d.b0, d.b1); quad(d.x, d.y, d.z, sz * d.st, sz, d.rot + (q12 % 3) * 0.5);
     }
   }
@@ -209,7 +209,7 @@
     w.on = true; w.t = 0; w.seed = r * 50; w.burst = !!burst;
     if (burst) {   // 昇段：主人公の後ろから放射
       const a = (k / 12) * Math.PI * 2 + r * 0.4, cx = Math.cos(a), cy = Math.abs(Math.sin(a)) * 0.8 + 0.1; w.ax = cx * 0.62; w.ay = cy * 0.5; w.az = 0.62; const l = Math.hypot(w.ax, w.ay, w.az); w.ax /= l; w.ay /= l; w.az /= l;
-      w.x = h.x + cx * 0.5; w.y = 0.7 + cy * 0.9; w.z = h.z + 0.3; w.spd = 22 + r2 * 10; w.len = 2.2 + r3 * 1.6; w.w = 0.06 + r2 * 0.03; w.life = 0.36; w.cx = -cy; w.cy = cx; w.cz = 0; w.c1 = [cY, cC, cP][k % 3];
+      w.x = h.x + cx * 1.5; w.y = 0.8 + cy * 1.5; w.z = h.z - 0.5;   // 人物の半径の外・奥から出る（体に被せない） w.spd = 22 + r2 * 10; w.len = 2.2 + r3 * 1.6; w.w = 0.06 + r2 * 0.03; w.life = 0.36; w.cx = -cy; w.cy = cx; w.cz = 0; w.c1 = [cY, cC, cP][k % 3];
     } else {
       let dx = (r < 0.5 ? -1 : 1) * (1.3 + r2 * 4.6); if (dx * sd > 0 && Math.abs(dx) < 3.1) dx = sd * (3.1 + r2 * 2.5);   // 相手のいる側は、相手より外を流す（予兆を隠さない）
       w.ax = 0; w.ay = 0; w.az = 1; w.x = h.x + dx; w.y = 0.55 + r3 * 1.9; w.z = h.z - 16 - r * 16; w.spd = 0; w.len = 2 + r2 * 4; w.w = 0.028 + r3 * 0.03 + TI * 0.006; w.life = 9; w.cx = 0; w.cy = r3 < 0.7 ? 1 : -1; w.cz = 0; w.c1 = TI >= 3 && r2 > 0.6 ? cP : cIC;
@@ -264,10 +264,11 @@
   }
   X.arc = spawnArc;
   function arcStrip(A, cx, cy, cz, th0, th1, r, hw, n) {
-    const nx = A.dy * A.az - A.dz * A.ay, ny = A.dz * A.ax - A.dx * A.az, nz = A.dx * A.ay - A.dy * A.ax;
+    const nx = A.dy * A.az - A.dz * A.ay, ny = A.dz * A.ax - A.dx * A.az, nz = A.dx * A.ay - A.dy * A.ax, pinOK = enemyOK(); if (pinOK) R.enemy.chest(tB);
     for (let i = 0; i < n; i++) { const u = i / (n - 1), th = lerp(th0, th1, u), c = Math.cos(th) * r, s = Math.sin(th) * r;
       TP[i * 3] = cx + A.dx * c + A.ax * s; TP[i * 3 + 1] = cy + A.dy * c + A.ay * s; TP[i * 3 + 2] = cz + A.dz * c + A.az * s;
-      TW[i] = hw * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.72))), 0.6); TU[i] = 0; TS[i] = th * r; }
+      let pin = 1; if (pinOK) { const ex = TP[i * 3] - tB.x, ey = (TP[i * 3 + 1] - tB.y) * 0.45, ez = TP[i * 3 + 2] - tB.z; pin = 1 - 0.88 * Math.exp(-(ex * ex + ey * ey + ez * ez) / 1.3); }
+      TW[i] = hw * pin * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(u, 0.72))), 0.6); TU[i] = 0; TS[i] = th * r; }
     strip(TP, TW, TU, TS, n, 1, nx, ny, nz);
   }
   function updArcs(adv) {
@@ -304,7 +305,7 @@
     for (let i = 0; i < 2; i++) { const s = smears[i]; if (!s.on) continue; if (!heroOK() || !isF(R.hero, 'chest')) { s.on = false; continue; }
       s.t += adv; const k = Math.floor(s.t * 12); if (k > 1) { s.on = false; continue; }
       const c = R.hero.chest(tA), L = s.len * (k ? 0.72 : 1) * juice, n = 7;
-      for (let j = 0; j < n; j++) { const u = j / (n - 1), a = 0.2 + u * L; TP[j * 3] = c.x - s.dx * a; TP[j * 3 + 1] = c.y - 0.12 - s.dy * a + Math.sin(u * 3.1) * 0.05; TP[j * 3 + 2] = c.z - s.dz * a + u * u * 0.5; TW[j] = s.w * 0.5 * Math.min(1, 0.55 + u * 3) * (1 - 0.55 * u); TU[j] = 0.3 + u * 0.7; TS[j] = a * 1.5; }
+      for (let j = 0; j < n; j++) { const u = j / (n - 1), a = 0.5 + u * L; TP[j * 3] = c.x - s.dx * a; TP[j * 3 + 1] = c.y - 0.12 - s.dy * a + Math.sin(u * 3.1) * 0.05; TP[j * 3 + 2] = c.z - s.dz * a + u * u * 0.5; TW[j] = s.w * 0.5 * Math.min(1, 0.55 + u * 3) * (1 - 0.55 * u); TU[j] = 0.3 + u * 0.7; TS[j] = a * 1.5; }
       sty(0, s.seed + k * 2.1, 0.12, 1.05, k ? 0.3 : 0); bands(cNV, cY, cW); strip(TP, TW, TU, TS, n, 2);
     }
   }

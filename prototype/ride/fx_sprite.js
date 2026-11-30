@@ -29,17 +29,20 @@
   }
 
   // ───────────────────────── アトラス（1024角・8×8升。R=塗り／G=墨線／B=内側の帯。各形3版でボイル） ─────────────────────────
-  const SH = { SPIKE: 0, SPIKE4: 3, DIAMOND: 6, ARC: 9, PUFF: 12, PUFFH: 15, CRES: 18, GLASS: 21, SPARK: 24, CONF: 27, KANJI: 30, WEDGE: 37, DOT: 40, CHIP: 43, STAR5: 46, STREAK: 49, SCRAP: 52, SPLAT: 55, RAYS: 58, RING: -1, SPIN: -2 };
-  const KFONT = "900 104px 'RideJ','Reggae One','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif";
-  const KPIECE = [['キ', [-60, -60, 4, -60, -6, 2, -60, -8], -30, -30], ['キ', [4, -60, 60, -60, 60, 6, -6, 2], 28, -28], ['キ', [-60, -8, -6, 2, 2, 60, -60, 60], -30, 30], ['キ', [-6, 2, 60, 6, 60, 60, 2, 60], 30, 30],
-    ['ン', [-60, -60, 14, -60, -4, 4, -60, -2], -28, -30], ['ン', [14, -60, 60, -60, 60, 60, 20, 60, -4, 4], 30, 0], ['ン', [-60, -2, -4, 4, 20, 60, -60, 60], -24, 30]];
+  const SH = { SPIKE: 0, SPIKE4: 3, DIAMOND: 6, ARC: 9, PUFF: 12, PUFFH: 15, CRES: 18, GLASS: 21, SPARK: 24, CONF: 27, KANJI: 30, BURST: 32, WEDGE: 37, DOT: 40, CHIP: 43, STAR5: 46, STREAK: 49, SCRAP: 52, SPLAT: 55, RAYS: 58, CRANE: 61, RING: -1, SPIN: -2 };
+  const KFONT = "900 88px 'RideJ','Reggae One','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans CJK JP','IPAGothic',sans-serif";
+  // 字の画（字体に字が無いときの手描き。太い筆の線）：[x0,y0,x1,y1(,cx,cy)]
+  const KSTROKE = [[[-36, -24, 36, -32], [-40, 6, 40, -4], [-12, -48, 10, 48]], [[-38, -36, -14, -20], [-40, 40, 42, -32, 18, 30]]];
   let atlasCv = null, atlasTex = null;
+  // 字「キ」「ン」：欠片に割らず、1升に1字をそのまま描く（読めることが先。D5）。下半分は帯の色で2色の字にする
   function drawKanji(c) {
-    KPIECE.forEach((k, i) => { const cell = SH.KANJI + i, cx = (cell % 8) * 128, cy = (cell >> 3) * 128;
-      c.save(); c.fillStyle = '#000'; c.fillRect(cx, cy, 128, 128); c.beginPath(); c.rect(cx + 3, cy + 3, 122, 122); c.clip(); c.translate(cx + 64, cy + 64); c.scale(1.5, 1.5); c.translate(-k[2], -k[3]);
-      c.beginPath(); for (let j = 0; j < k[1].length; j += 2) c[j ? 'lineTo' : 'moveTo'](k[1][j], k[1][j + 1]); c.closePath(); c.clip();
-      c.font = KFONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = '#00ff00'; c.lineWidth = 11; c.strokeText(k[0], 0, 4); c.fillStyle = '#ff0000'; c.fillText(k[0], 0, 4);
-      c.fillStyle = '#ff00ff'; c.globalCompositeOperation = 'lighter'; c.fillStyle = '#0000ff'; c.fillRect(-70, 14, 140, 60); c.restore(); });   // 下半分は帯の色（2色の字）
+    ['キ', 'ン'].forEach((ch, i) => { const cell = SH.KANJI + i, cx = (cell % 8) * 128, cy = (cell >> 3) * 128;
+      c.save(); c.fillStyle = '#000'; c.fillRect(cx, cy, 128, 128); c.beginPath(); c.rect(cx + 2, cy + 2, 124, 124); c.clip(); c.translate(cx + 64, cy + 64);
+      c.font = KFONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineCap = 'round'; 
+      let ok = true; try { const t = document.createElement('canvas'); t.width = t.height = 32; const tc = t.getContext('2d', { willReadFrequently: true }); tc.font = KFONT.replace('88px', '26px'); tc.textAlign = 'center'; tc.textBaseline = 'middle'; tc.fillStyle = '#fff'; tc.fillText(ch, 16, 17); const d = tc.getImageData(0, 0, 32, 32).data; let n = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 128) n++; ok = n > 40; t.width = t.height = 0; } catch (e) { ok = true; }   // 字が描けたか（どの字体にも無ければ手描きの画へ）
+      if (ok) { c.strokeStyle = '#00ff00'; c.lineWidth = 13; c.strokeText(ch, 0, 4); c.fillStyle = '#ff0000'; c.fillText(ch, 0, 4); }
+      else { const dr = (w, col) => { c.strokeStyle = col; c.lineWidth = w; KSTROKE[i].forEach((k) => { c.beginPath(); c.moveTo(k[0], k[1]); if (k.length > 4) c.quadraticCurveTo(k[4], k[5], k[2], k[3]); else c.lineTo(k[2], k[3]); c.stroke(); }); }; dr(31, '#00ff00'); dr(18, '#ff0000'); }
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = '#0000ff'; c.fillRect(-64, 10, 128, 54); c.restore(); });
   }
   function buildAtlas() {
     const cv = atlasCv = document.createElement('canvas'); cv.width = cv.height = 1024; const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 1024);
@@ -73,7 +76,15 @@
       { const h = J(5, 1.5); put(SH.STREAK + v, 3, (x) => { x.moveTo(-56, 0); x.quadraticCurveTo(J(0, 20), -h * 1.6, 56, 0); x.quadraticCurveTo(J(0, 20), h * 1.6, -56, 0); x.closePath(); }, (x) => { x.fillRect(-64, 0, 128, 64); }); }   // 細い筋
       { const b = J(18, 10); put(SH.SCRAP + v, 4, (x) => { x.moveTo(-50, J(6, 6)); x.quadraticCurveTo(0, -b - 14, 50, J(-6, 6)); x.lineTo(46, J(8, 4)); x.quadraticCurveTo(0, -b + 6, -44, J(20, 4)); x.closePath(); }, (x) => { x.fillRect(0, -64, 64, 128); }); }   // 髪・マフラーの切れ端
       { const p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, rr = i % 2 ? J(22, 6) : J(34, 12) + (r() < 0.35 ? 18 : 0); p.push(Math.cos(a) * rr, Math.sin(a) * rr); } put(SH.SPLAT + v, 3, poly(p), null, (x) => { x.fillStyle = '#ff0000'; for (let i = 0; i < 4; i++) { const a = r() * 6.28, d = J(50, 6); x.beginPath(); x.arc(Math.cos(a) * d, Math.sin(a) * d, J(5, 3), 0, 7); x.fill(); } }); }   // 墨はね
-      { put(SH.RAYS + v, 1.3, (x) => { const n = 11, a0 = r(); for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.2832, w = 0.05 + r() * 0.1, r0 = J(33, 8), r1 = J(54, 6); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); x.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); x.closePath(); } }); }   // 中心へ向く放射線
+      { const n = 10 + v, a0 = r() * 6.28, O = [], N = []; for (let i = 0; i < n * 2; i++) { const a = a0 + (i + (r() - 0.5) * 0.3) / (n * 2) * 6.2832, rr = i % 2 ? J(39, 2) : (i % 4 === 0 ? J(57, 1.5) : J(48, 4)); O.push(Math.cos(a) * rr, Math.sin(a) * rr); }
+        for (let i = n * 2 - 1; i >= 0; i--) { const a = a0 + (i + 0.5) / (n * 2) * 6.2832, rr = i % 2 ? J(35, 1) : J(32.5, 1); N.push(Math.cos(a) * rr, Math.sin(a) * rr); }
+        put(SH.BURST + v, 3, (x) => { poly(O)(x); poly(N)(x); }, (x) => { x.beginPath(); x.arc(0, 0, 41, 0, 7); x.fill(); }); }   // 中が空のギザ輪（漫画の衝撃の縁取り。穴の半径は升の 0.52＝人物を囲んで覆わない）
+      { const wing = v === 0 ? [[-18, 3, 16, 2, -8, -58], [-4, 2, 18, 2, 16, -48]] : v === 1 ? [[-18, 3, 16, 2, -26, -26], [-4, 2, 18, 2, 30, -24]] : [[-18, 5, 16, 4, -24, 42], [-2, 5, 18, 4, 24, 34]];   // 羽：上・水平・下（12fps で差し替わる＝刻んだ羽ばたき）
+        const body = [-26, 4, 22, 2, 2, 24], neck = [8, 8, 24, 2, 44, -36], beak = [44, -36, 56, -22, 40, -27], tail = [-8, 8, -26, 3, -52, -38];
+        put(SH.CRANE + v, 3.5, (x) => { poly(wing[1])(x); poly(tail)(x); poly(body)(x); poly(neck)(x); poly(beak)(x); poly(wing[0])(x); }, (x) => { x.beginPath(); poly(wing[1])(x); x.fill(); x.beginPath(); poly(body)(x); x.fill(); x.beginPath(); poly(beak)(x); x.fill(); },
+          (x) => { x.strokeStyle = '#00ff00'; x.lineWidth = 2.6; x.beginPath(); x.moveTo(wing[0][0], wing[0][1]); x.lineTo(wing[0][2], wing[0][3]); x.moveTo(-26, 4); x.lineTo(22, 2); x.moveTo(wing[0][4], wing[0][5]); x.lineTo((wing[0][0] + wing[0][2]) / 2 + 3, wing[0][1]); x.stroke(); }); }   // 折り鶴（横顔：首と嘴・尾・胴・2枚の羽。折り目は墨の細線）
+      { const n = 11, a0 = r(), W = []; for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.2832, w = 0.035 + r() * 0.075, r0 = J(33, 6), r1 = J(55, 5); W.push([Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a - w) * r1, Math.sin(a - w) * r1, Math.cos(a + w) * r1, Math.sin(a + w) * r1]); }
+        put(SH.RAYS + v, 1.5, (x) => { W.forEach((q) => poly(q)(x)); }); }   // 中心へ向く放射線
     }
     drawKanji(c);
     const up = () => { atlasTex.needsUpdate = true; if (G.renderer && G.renderer.initTexture) G.renderer.initTexture(atlasTex); };   // 描いたらその場で GPU へ送る（キャンバスを手放すので「あとで送る」は不可）
@@ -94,7 +105,7 @@
     void main(){ vec2 q = position.xy; float cs = cos(aXf.z), sn = sin(aXf.z); vec2 c = q*aXf.xy; c = vec2(c.x*cs - c.y*sn, c.x*sn + c.y*cs);
       vec4 mv; if (aXf.w < .5) { mv = viewMatrix*vec4(aPos, 1.); mv.xy += c; } else mv = viewMatrix*vec4(aPos + vec3(c.x, 0., -c.y), 1.);   // 0=カメラへ向く／1=路面に寝る
       gl_Position = projectionMatrix*mv;
-      if (aMisc.y > 0.) { vec4 pb = projectionMatrix*(mv + vec4(0., 0., aMisc.y, 0.)); gl_Position.z = pb.z/pb.w*gl_Position.w; }   // 奥行きだけ手前へ（人物に埋もれない。大きさは変えない）
+      if (aMisc.y != 0.) { vec4 pb = projectionMatrix*(mv + vec4(0., 0., aMisc.y, 0.)); gl_Position.z = pb.z/pb.w*gl_Position.w; }   // 奥行きだけずらす（大きさは変えない）。正＝手前（人物に埋もれない小さな芯）／負＝奥（大きな形は人物の後ろに置き、顔と得物を覆わない。D1）
       float cell = aShape.x; vUv = vec2(0.);
       if (cell >= 0.) { cell += mod(floor(uT12 + aShape.z), max(aShape.y, 1.)); vUv = (vec2(mod(cell, 8.), 7. - floor(cell/8.)) + q + .5)/8.; }   // ボイル：12fps で3版を差し替える
       vQ = q*2.; vC1 = aCol1; vC2 = aCol2; vM = vec4(aShape.x, aShape.w, aMisc.x, aShape.z); }`;
@@ -109,8 +120,9 @@
         float th = clamp(vM.y, .004, .9)*.45, rc = .93 - th, d = abs(r - rc), w = fwidth(r) + .0005, iw = max(.02, w*2.2);
         float f = 1. - smoothstep(th - w, th + w, d); m = 1. - smoothstep(th + iw - w, th + iw + w, d); k = 1. - f; band = step(r, rc); }
       else {   // 紡錘（裂け目）
-        float e = abs(vQ.y) - .74*pow(max(0., 1. - vQ.x*vQ.x), .7) + sin(vQ.x*23. + vM.w)*.03, w = fwidth(e) + .001;
-        m = 1. - smoothstep(-w, w, e); k = smoothstep(-.34 - w, -.34 + w, e); band = 1. - smoothstep(-.62, -.58, e); }
+        float pin = mix(.2, 1., smoothstep(.18, .42, abs(vQ.x)));   // 中央（＝斬られた体の上）は細く絞り、体の外で太らせる
+        float e = abs(vQ.y) - (.74*pow(max(0., 1. - vQ.x*vQ.x), .7) + sin(vQ.x*23. + vM.w)*.03)*pin, w = fwidth(e) + .001;
+        m = 1. - smoothstep(-w, w, e); k = smoothstep(-.34*pin - w, -.34*pin + w, e); band = 1. - smoothstep(-.62*pin, -.58*pin, e); }
       if (vM.z > 0. && vn(vQ*3.3 + vM.w*5.) < vM.z) discard;   // 侵食（穴が開いて消える）
       float al = m*vC1.a; if (al < .03) discard;
       vec3 c = mix(mix(vC1.rgb, vC2, band), uInkC, k); gl_FragColor = vec4(c, al); }`;
@@ -130,7 +142,7 @@
     if (!p) { p = act[0]; for (let i = 1; i < nAct; i++) act[i - 1] = act[i]; nAct--; }   // 満杯なら最古を使い回す
     p.on = true; p.sh = shape; p.nv = shape === SH.RING || shape === SH.SPIN ? 1 : 3; p.x = x; p.y = y; p.z = z; p.sx = size; p.sy = size; p.life = life; p.t = 0; p.delay = 0;
     p.vx = p.vy = p.vz = 0; p.g = 0; p.drag = 0; p.flow = 0; p.rot = 0; p.rs = 0; p.mode = 0; p.bias = 0; p.c1 = WHT; p.c2 = WHT; p.kf = null; p.sk = null; p.ck = null; p.ck2 = null; p.tk = null; p.thick = 0.2;
-    p.er = 0; p.fol = 0; p.bounce = 0; p.alpha = 1; p.seed = Math.floor(rnd() * 97); p.al = 0; act[nAct++] = p; return p;
+    p.er = 0; p.fol = 0; p.bounce = 0; p.alpha = 1; p.cap = 0.45; p.seed = Math.floor(rnd() * 97); p.al = 0; act[nAct++] = p; return p;
   }
   const v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), cR = new T.Vector3(1, 0, 0), cU = new T.Vector3(0, 1, 0), cB = new T.Vector3(0, 0, 1);
   const alive = (r) => !!(r && r.root && r.root.parent);
@@ -151,9 +163,10 @@
       if (p.bounce && p.y < 0.05 && p.vy < 0) { p.y = 0.05; p.vy *= -0.5; p.bounce = 0; }
       const f = Math.floor(p.t * 12 + 0.02), s = p.kf ? p.kf[f < p.kf.length ? f : p.kf.length - 1] : 1; if (s <= 0) continue;
       let ax = p.x, ay = p.y, az = p.z; if (p.fol && follow(p, v1)) { ax += v1.x; ay += v1.y; az += v1.z; }
+      let lim = 1; if (p.mode !== 1) { const cp = G.camera.position, cd = Math.hypot(ax - cp.x, ay - cp.y, az - cp.z); if (cd < 1.2) continue; lim = Math.min(1, cd * p.cap / Math.max(0.01, Math.abs(p.sx) * s, Math.abs(p.sy) * s)); }   // 寄りのカットで、手前の板が人物を覆わない（D1）
       let rot = p.rot + p.rs * f; if (p.mode === 2) rot += Math.atan2(p.vx * cU.x + p.vy * cU.y + p.vz * cU.z, p.vx * cR.x + p.vy * cR.y + p.vz * cR.z);   // 進む向きへ伸ばす
       const sh = p.sk ? p.sk[f < p.sk.length ? f : p.sk.length - 1] : p.sh, a = p.ck ? p.ck[f < p.ck.length ? f : p.ck.length - 1] : p.c1, b = p.ck2 ? p.ck2[f < p.ck2.length ? f : p.ck2.length - 1] : p.c2;
-      const o3 = n * 3, o4 = n * 4; P[o3] = ax; P[o3 + 1] = ay; P[o3 + 2] = az; X[o4] = p.sx * s; X[o4 + 1] = p.sy * s; X[o4 + 2] = rot; X[o4 + 3] = p.mode === 1 ? 1 : 0;
+      const o3 = n * 3, o4 = n * 4; P[o3] = ax; P[o3 + 1] = ay; P[o3 + 2] = az; X[o4] = p.sx * s * lim; X[o4 + 1] = p.sy * s * lim; X[o4 + 2] = rot; X[o4 + 3] = p.mode === 1 ? 1 : 0;
       SHP[o4] = sh; SHP[o4 + 1] = sh < 0 ? 1 : p.nv; SHP[o4 + 2] = p.seed; SHP[o4 + 3] = p.tk ? p.tk[f < p.tk.length ? f : p.tk.length - 1] : p.thick;
       C1[o4] = a[0]; C1[o4 + 1] = a[1]; C1[o4 + 2] = a[2]; C1[o4 + 3] = p.alpha; C2[o3] = b[0]; C2[o3 + 1] = b[1]; C2[o3 + 2] = b[2];
       M[o4] = p.er > 0 ? p.er * Math.min(1, (f + 1) / Math.max(1, p.life * 12)) : 0; M[o4 + 1] = p.bias; M[o4 + 2] = 0; M[o4 + 3] = 0; n++;
@@ -209,11 +222,13 @@
       I.t[i] = 0; I.life[i] = 1.3 + rnd() * 0.9; I.sz[i] = 0.2 + rnd() * 0.2; const o = i * 4; Rr[o] = rnd() * 6.28; Rr[o + 1] = 7 + rnd() * 9; Rr[o + 2] = rnd() * 6.28; Rr[o + 3] = 3; const c = pal[k % pal.length]; setIC(i, c, k % 3 === 0 ? WHT : c); }
   }
   // 折り鶴（E20）：後ろから舞い上がる
+  const KF_CRANE = [0.45, 0.8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.85, 0.6, 0.3];
   function cranes(n) {
-    if (!iMesh) return; const Rr = iA.r.array, a1 = acc(0), a2 = acc(1);
-    for (let k = 0; k < n; k++) { let i = iPtr, tries = 0; while (I.mode[i] !== 0 && tries++ < IN) i = (i + IN - 1) % IN; iPtr = (i + IN - 1) % IN;
-      I.mode[i] = 2; I.x[i] = (rnd() - 0.5) * 6.5; I.y[i] = 0.2 + rnd() * 0.9; I.z[i] = 0.5 + rnd() * 3.5; I.vx[i] = (rnd() - 0.5) * 1.6; I.vy[i] = 2.0 + rnd() * 1.6; I.vz[i] = -(2.5 + rnd() * 3); I.t[i] = -k * 0.045; I.life[i] = 1.5; I.sz[i] = 0.62 + rnd() * 0.25;
-      const o = i * 4; Rr[o] = rnd() * 6.28; Rr[o + 1] = 0; Rr[o + 2] = Math.atan2(-I.vx[i], -I.vz[i]); Rr[o + 3] = 4; setIC(i, k % 3 === 0 ? a1 : (k % 3 === 1 ? WHT : a2), WHT); }
+    const a1 = acc(0), a2 = acc(1), hp = alive(R.hero) ? R.hero.root.position : v2.set(0, 0, 0);
+    for (let k = 0; k < n; k++) { const sd = k % 2 ? 1 : -1, c = k % 3, p = q(SH.CRANE, hp.x + sd * (1.3 + rnd() * 3.6), 0.3 + rnd() * 1.0, hp.z + 0.4 + rnd() * 3.2, 1, 1.667);
+      p.vx = sd * (0.3 + rnd() * 1.3); p.vy = 1.9 + rnd() * 1.5; p.vz = -(2.6 + rnd() * 3.2); p.g = 0.5; p.delay = k * 0.05; p.kf = KF_CRANE; p.seed = k;   // seed＝羽ばたきの位相をずらす
+      const sz = 1.05 + rnd() * 0.5, face = (p.vx * cR.x + p.vz * cR.z) >= 0 ? 1 : -1; p.sx = sz * face; p.sy = sz; p.rot = face * (0.16 + rnd() * 0.14);   // 進む向きへ頭を向け、少し上を向く
+      p.c1 = c === 0 ? a1 : (c === 1 ? WHT : a2); p.c2 = c === 1 ? SHD : WHT; }
   }
   function updateI(dt, dtp, flowSpeed) {
     const th = themeName(); if (th !== st.theme) { st.theme = th; for (let i = 0; i < IN; i++) if (I.mode[i] === 0) ambSpawn(i, true); }
@@ -236,35 +251,48 @@
     const u = iMesh.material.uniforms; u.uTs.value = Math.floor(rt * 12) / 12; u.uTc.value = rt;
   }
 
-  // ───────────────────────── 割れ物：硝子割れ（E14。破片20枚、頂点シェーダーが動かす、1 draw） ─────────────────────────
+  // ───────────────────────── 割れ物：硝子割れ（E14。破片40枚、頂点シェーダーが動かす、1 draw） ─────────────────────────
   let gMesh = null; const glass = { on: false, t: 0 };
   function initGlass() {
-    const N = 7, r = U.rng(31), A = [], B = [], C0 = [0.08, -0.04], pos = [], cen = [], rd = [], bar = []; let idx = 0;
-    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + (r() - 0.5) * 0.5, ra = 0.34 + r() * 0.2, rb = 0.92 + r() * 0.16; A.push([Math.cos(a) * ra, Math.sin(a) * ra]); B.push([Math.cos(a + 0.2) * rb, Math.sin(a + 0.2) * rb * 1.12]); }
-    const tri = (a, b, c) => { if (idx >= 20) return; const cx = (a[0] + b[0] + c[0]) / 3, cy = (a[1] + b[1] + c[1]) / 3, r1 = r(), r2 = r(), r3 = (r() - 0.5) * 2; [a, b, c].forEach((p, k) => { pos.push(p[0], p[1], 0); cen.push(cx, cy); rd.push(r1, r2, r3, idx); bar.push(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0); }); idx++; };
-    for (let i = 0; i < N; i++) { const j = (i + 1) % N; tri(C0, A[i], A[j]); tri(A[i], B[i], B[j]); tri(A[i], B[j], A[j]); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aCen', new T.Float32BufferAttribute(cen, 2)); g.setAttribute('aRnd', new T.Float32BufferAttribute(rd, 4)); g.setAttribute('aBary', new T.Float32BufferAttribute(bar, 3));
-    gMesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, extensions: { derivatives: true },
-      uniforms: { uT: { value: 0 }, uCount: { value: 20 }, uInkC: G.UN.uInkC, uCa: { value: new T.Vector3(CYN[0], CYN[1], CYN[2]) }, uCb: { value: new T.Vector3(1, 1, 1) }, uCc: { value: new T.Vector3(PETAL[0], PETAL[1], PETAL[2]) } },
-      vertexShader: `attribute vec2 aCen; attribute vec4 aRnd; attribute vec3 aBary; uniform float uT, uCount; varying vec3 vB; varying vec3 vK;
+    // 硝子のひび：打点から放射のひび（不揃いな角度）と、それを横切る同心のひび（2重、ところどころ切れる）。三角形 40 枚＝そのまま破片になる
+    const N = 8, GT = 40, r = U.rng(31), A = [], B = [], C = [], C0 = [0.06, -0.03], pos = [], cen = [], rd = [], bar = [], edg = []; let idx = 0;
+    for (let i = 0; i < N; i++) { const a = i / N * 6.2832 + (r() - 0.5) * 0.55, ra = 0.2 + r() * 0.16, rb = 0.5 + r() * 0.2, rc = 0.98 + r() * 0.18, a2 = a + (r() - 0.5) * 0.16, a3 = a2 + (r() - 0.5) * 0.2; A.push([Math.cos(a) * ra, Math.sin(a) * ra]); B.push([Math.cos(a2) * rb, Math.sin(a2) * rb * 1.06]); C.push([Math.cos(a3) * rc, Math.sin(a3) * rc * 1.1]); }
+    const cA = [], cB2 = [], dg1 = [], dg2 = []; for (let i = 0; i < N; i++) { cA.push(r() < 0.8 ? 1 : 0); cB2.push(r() < 0.7 ? 0.85 : 0); dg1.push(r() < 0.3 ? 0.55 : 0); dg2.push(r() < 0.4 ? 0.5 : 0); }
+    // tri(a,b,c, ひびの重み：a の向かいの辺・b の向かい・c の向かい)。0＝ひびを描かない（四角を割っただけの対角線・外周）
+    const tri = (a, b, c, w0, w1, w2) => { if (idx >= GT) return; const cx = (a[0] + b[0] + c[0]) / 3, cy = (a[1] + b[1] + c[1]) / 3, r1 = r(), r2 = r(), r3 = (r() - 0.5) * 2; [a, b, c].forEach((p, k) => { pos.push(p[0], p[1], 0); cen.push(cx, cy); rd.push(r1, r2, r3, idx); bar.push(k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0); edg.push(w0, w1, w2); }); idx++; };
+    for (let i = 0; i < N; i++) { const j = (i + 1) % N; tri(C0, A[i], A[j], cA[i], 1, 1); tri(A[i], B[i], B[j], cB2[i], dg1[i], 1); tri(A[i], B[j], A[j], 1, cA[i], dg1[i]); tri(B[i], C[i], C[j], 0, dg2[i], 0.9); tri(B[i], C[j], B[j], 0.9, cB2[i], dg2[i]); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aCen', new T.Float32BufferAttribute(cen, 2)); g.setAttribute('aRnd', new T.Float32BufferAttribute(rd, 4)); g.setAttribute('aBary', new T.Float32BufferAttribute(bar, 3)); g.setAttribute('aEdge', new T.Float32BufferAttribute(edg, 3));
+    gMesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, side: T.DoubleSide, extensions: { derivatives: true },
+      uniforms: { uT: { value: 0 }, uCount: { value: GT }, uInkC: G.UN.uInkC, uCa: { value: new T.Vector3(CYN[0], CYN[1], CYN[2]) }, uCb: { value: new T.Vector3(0.9, 0.98, 1) }, uCc: { value: new T.Vector3(PETAL[0], PETAL[1], PETAL[2]) } },
+      vertexShader: `attribute vec2 aCen; attribute vec4 aRnd; attribute vec3 aBary, aEdge; uniform float uT, uCount; varying vec3 vB, vK, vE, vG;
         void main(){ float fly = step(.12, uT), tf = max(0., uT - .12), f = floor(tf*12.);
           vec2 c = aCen; float da = (aRnd.x - .5)*.9; vec2 d0 = normalize(c + vec2(.0001)), dir = vec2(d0.x*cos(da) - d0.y*sin(da), d0.x*sin(da) + d0.y*cos(da));
-          float dist = fly*(1. - exp(-tf*6.5))*(.9 + aRnd.y*1.5), ang = fly*(f + 1.)*aRnd.z*.9, sc = mix(1., max(0., 1.08 - f*f*.07), fly);   // 位置は毎コマ、回転と縮みは 12fps
-          vec2 l = position.xy - c; l = vec2(l.x*cos(ang) - l.y*sin(ang), l.x*sin(ang) + l.y*cos(ang))*sc; l.x *= mix(1., .45 + .55*cos(f*1.7*aRnd.y + aRnd.x*6.), fly);
+          float dist = fly*(.2 + (1. - exp(-tf*7.5))*(.9 + aRnd.y*1.7)), ang = fly*(f + 1.)*aRnd.z*.9, sc = mix(1., max(0., .74 - f*f*.045), fly);   // 割れた瞬間に外へ跳ね、破片は縮んで隙間が開く（体を覆い続けない）。位置は毎コマ、回転と縮みは 12fps
+          vec2 l = position.xy - c; l = vec2(l.x*cos(ang) - l.y*sin(ang), l.x*sin(ang) + l.y*cos(ang))*sc; l.x *= mix(1., .4 + .6*cos(f*1.7*aRnd.y + aRnd.x*6.), fly);
           vec2 pp = c*(1. + .06*fly) + l + dir*dist + vec2(0., -tf*tf*1.6);
-          if (aRnd.w >= uCount) pp = vec2(0.); vB = aBary; vK = vec3(aRnd.x, aRnd.y, fly);
+          if (fly > .5 && aRnd.w >= uCount) pp = vec2(0.); vB = aBary; vK = vec3(aRnd.x, aRnd.y, fly); vE = aEdge;
+          vG = vec3(f, length(position.xy), step(.74, fract(aRnd.y*7.3 + f*.37)));   // コマ・打点からの距離・きらめき（コマごとに何枚かが白く光る）
           gl_Position = projectionMatrix*modelViewMatrix*vec4(pp, 0., 1.); }`,
-      fragmentShader: `uniform vec3 uInkC, uCa, uCb, uCc; varying vec3 vB; varying vec3 vK;
-        void main(){ float e = min(vB.x, min(vB.y, vB.z)), w = fwidth(e) + .0005, px = e/w; vec3 c; float a;
-          if (vK.z < .5) { a = px < 4.6 ? 1. : (vB.x > .5 && vB.x < .64 ? .9 : .2); c = px < 2. ? vec3(1.) : (px < 4.6 ? uInkC : vec3(.86, .97, 1.)); }   // ひび：白い芯＋墨。面は薄い水色とハイライトの筋
-          else { c = vK.x < .4 ? uCa : (vK.x < .75 ? uCb : uCc); if (vB.y > .56) c = mix(c, vec3(1.), .55); if (px < 2.2) c = uInkC; a = 1.; }
+      fragmentShader: `uniform vec3 uInkC, uCa, uCb, uCc; varying vec3 vB, vK, vE, vG;
+        void main(){ vec3 px = vB/(fwidth(vB) + .00001); vec3 c; float a;
+          if (vK.z < .5) {   // ひび：片側が墨・片側が白い光の縁（硝子の厚み）。打点に近いほど太い。面は、何枚かだけ薄い水色の映り込み（斜めの光の筋つき）
+            vec3 pe = px + (1. - step(.01, vE))*1000.; pe /= max(vE, vec3(.3)); float d = min(pe.x, min(pe.y, pe.z)), lw = mix(2.1, .95, clamp(vG.y, 0., 1.));
+            float lit = step(.5, vK.x), st = step(.72, fract((gl_FragCoord.x + gl_FragCoord.y*.6)/34. + vK.y*3.));
+            if (vG.y < .075) { c = vec3(1.); a = 1.; }
+            else if (d < lw) { c = uInkC; a = 1.; }
+            else if (lit > .5 && d < lw*2.6) { c = vec3(1.); a = 1.; }
+            else if (vK.y > .5) { c = vec3(.88, .98, 1.); a = st > .5 ? .7 : .22; }
+            else discard; }
+          else {   // 破片：硬い色面。1辺に白い光の縁、残りは墨の細い縁。斜めの光の帯。コマごとに何枚かが白くきらめく
+            c = vK.x < .34 ? uCa : (vK.x < .78 ? uCb : uCc); if (vB.y > .56) c = mix(c, vec3(1.), .6);
+            if (vG.z > .5) c = vec3(1.); if (px.x < 3.4) c = vec3(1.); if (px.y < 1.7 || px.z < 1.7 || px.x < 1.2) c = uInkC; a = 1.; }
           gl_FragColor = vec4(c, a); }` }));
     gMesh.frustumCulled = false; gMesh.renderOrder = 33; gMesh.visible = false; G.scene.add(gMesh);
   }
-  function shatter(x, y, z, k) { if (!gMesh) return; glass.on = true; glass.t = 0; gMesh.material.uniforms.uCount.value = Math.round(clamp(12 + 6 * (k || 1), 14, 20)); gMesh.scale.set(1.25 * (k || 1), 1.35 * (k || 1), 1); gMesh.position.set(x, y, z); gMesh.visible = true; }
+  function shatter(x, y, z, k) { if (!gMesh) return; glass.on = true; glass.t = 0; gMesh.material.uniforms.uCount.value = Math.round(clamp(20 + 14 * (k || 1), 26, 40)); gMesh.scale.set(1.5 * (k || 1), 1.6 * (k || 1), 1); gMesh.position.set(x, y, z); gMesh.visible = true; }
   function updateGlass(dtp) {
     if (!glass.on) return; glass.t += dtp; if (glass.t > 0.56) { glass.on = false; gMesh.visible = false; return; }
-    if (glass.t < 0.12 && alive(R.enemy)) { chest(R.enemy, v1); gMesh.position.copy(v1).addScaledVector(cB, 0.45); }
+    if (glass.t < 0.12 && alive(R.enemy)) { chest(R.enemy, v1); gMesh.position.copy(v1).addScaledVector(cB, -0.6); }   // 硝子は相手のすぐ後ろ（奥行きで体に隠れる＝割れる相手が見えたまま）
     gMesh.quaternion.copy(G.camera.quaternion); gMesh.material.uniforms.uT.value = glass.t;
   }
 
@@ -302,9 +330,9 @@
       if (o.a < .01) discard; gl_FragColor = o; }`;
   function initS() {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-    sU = { uRes: G.UN.uRes, uInkC: G.UN.uInkC, uSLc: { value: new T.Vector2(0.5, 0.52) }, uSL: { value: new T.Vector4() }, uSLr: { value: 0.45 }, uF: { value: 0 }, uBand: { value: new T.Vector4() }, uInk: { value: new T.Vector4() }, uLine: { value: new T.Vector4(0.5, 0.5, 0, 1) }, uLineK: { value: new T.Vector4() },
+    sU = { uRes: G.UN.uRes, uInkC: G.UN.uInkC, uSLc: { value: new T.Vector2(0.5, 0.52) }, uSL: { value: new T.Vector4() }, uSLr: { value: 0.45 }, uF: { value: 0 }, uBand: { value: new T.Vector4() }, uInk: { value: new T.Vector4() }, uLine: { value: new T.Vector4(0.5, 0.5, 0, 1) }, uLineK: { value: new T.Vector4() }, uZ: { value: -1 },
       uB1: { value: new T.Vector3() }, uB2: { value: new T.Vector3() }, uB3: { value: new T.Vector3() } };
-    sMesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, extensions: { derivatives: true }, uniforms: sU, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: S_F }));
+    sMesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthTest: true, depthWrite: false, extensions: { derivatives: true }, uniforms: sU, vertexShader: 'uniform float uZ; void main(){ gl_Position = vec4(position.xy, uZ, 1.); }', fragmentShader: S_F }));
     sMesh.frustumCulled = false; sMesh.renderOrder = 95; sMesh.visible = false; G.scene.add(sMesh);
   }
   const SL_N = [0, 8, 18, 32], SL_A = [0, 0.4, 0.56, 0.72], B_IN = [0.3, 0.6, 0.85, 1.05], B_OUT = [0.25, 0.55, 0.85, 1.2], B_CER = [0.47, 0.9, 1.36];
@@ -328,6 +356,9 @@
     // 墨はね：1コマで出て 500ms で縮む
     const ik = scr.ink, fi = Math.floor((rt - ik.t0) * 12 + 0.02); if (fi >= 0 && fi < 6) { sU.uInk.value.set(ik.side, [1, 0.96, 0.82, 0.62, 0.4, 0.2][fi], ik.seed, 1); any = true; } else sU.uInk.value.w = 0;
     const ln = scr.line; sU.uLineK.value.set(ln.on ? 1 : 0, ln.w, ln.split, 0); if (ln.on || ln.split > 0) { sU.uLine.value.set(ln.px, ln.py, ln.nx, ln.ny); any = true; }
+    // 昇段の帯だけが出ているコマは、板の奥行きを「二人のすぐ奥」に置く＝帯は人物（と手前の路面）の後ろを通る（D1）。ほかは最前面
+    let bz = -1; if (b.type === 1 && !ln.on && sU.uInk.value.w < 0.5) { for (const r of [R.hero, R.enemy]) { if (!alive(r) || r.root.visible === false) continue; v1.copy(r.root.position); v1.y = 1; v2.copy(v1).sub(G.camera.position); const d = v2.length(); if (d < 0.5) continue; v1.addScaledVector(v2, 1.4 / d).project(G.camera); if (v1.z > bz && v1.z < 1) bz = v1.z; } }
+    sU.uZ.value = bz;
     sMesh.visible = any;
   }
 
@@ -341,49 +372,59 @@
   // E02 蹴り出しの煙：雲形4コマ（出る→膨らむ→穴が開く→点）
   function smoke(x, y, z, n, dx, big) {
     const k = kT() * (big || 1); n = Math.round((n || 4) * (tierT() >= 2 ? 2 : 1));
-    for (let i = 0; i < n; i++) { const p = q(SH.PUFF, x + (rnd() - 0.5) * 0.5, y + 0.22 + rnd() * 0.25, z + (rnd() - 0.5) * 0.5, (0.75 + rnd() * 0.45) * k, 0.333); p.kf = KF_SMOKE; p.sk = SK_SMOKE; p.c1 = CREAM; p.c2 = SHD; p.vx = (dx || 0) * (1.2 + rnd() * 1.6) + (rnd() - 0.5) * 1.2; p.vy = 0.5 + rnd() * 1.1; p.vz = 0.6 + rnd(); p.drag = 2.2; p.flow = 0.4; p.delay = i * 0.03; p.rot = (rnd() - 0.5) * 0.6; }
+    for (let i = 0; i < n; i++) { const p = q(SH.PUFF, x + (rnd() - 0.5) * 0.5, y + 0.22 + rnd() * 0.25, z + (rnd() - 0.5) * 0.5, (0.75 + rnd() * 0.45) * k, 0.333); p.kf = KF_SMOKE; p.sk = SK_SMOKE; p.c1 = CREAM; p.c2 = SHD; p.vx = (dx || 0) * (1.2 + rnd() * 1.6) + (rnd() - 0.5) * 1.2; p.vy = 0.5 + rnd() * 1.1; p.vz = 0.6 + rnd(); p.drag = 2.2; p.flow = 0.4; p.delay = i * 0.03; p.rot = (rnd() - 0.5) * 0.6; p.bias = -0.55; }   // 煙は人物の後ろ・脇
   }
   // E03 車輪の火花：速度方向に伸びた菱形。白→信号黄→紅。T2+ は地面で1回跳ねる
   function sparks(x, y, z, n, dx, dy, dz) {
     const k = kT(), T3 = tierT(); n = Math.round(clamp((n || 8) * k, 6, 16));
     for (let i = 0; i < n; i++) { const p = q(SH.DIAMOND, x, y, z, 1, 0.25 + rnd() * 0.09); p.sx = (0.9 + rnd() * 0.8) * k; p.sy = p.sx * 0.3; p.mode = 2; p.ck = CK_SPARK; p.ck2 = CK_SPARK2; p.kf = KF_SPK;
-      p.vx = (dx || 0) * 5 + (rnd() - 0.5) * 7; p.vy = (dy || 0) * 5 + 1.5 + rnd() * 4.5; p.vz = (dz || 0) * 5 + (rnd() - 0.5) * 6; p.g = -16; p.bounce = T3 >= 2 ? 1 : 0; p.bias = 0.3; }
+      p.vx = (dx || 0) * 5 + (rnd() - 0.5) * 7; p.vy = (dy || 0) * 5 + 1.5 + rnd() * 4.5; p.vz = (dz || 0) * 5 + (rnd() - 0.5) * 6; p.g = -16; p.bounce = T3 >= 2 ? 1 : 0; p.bias = -0.35; }
   }
   // E08 命中「裂け目」：敵を貫く紡錘（白、墨の縁）を2コマ＋直交する色片4＋小さな星
-  const KF_RIFT = [1, 0.82], KF_HOLD2 = [1, 1];
+  const KF_RIFT = [1, 0.82], KF_HOLD2 = [1, 1], KF_BURST = [0.9, 1.06, 1.14];
   function rift(x, y, z, ang) {
-    const k = kT(); ang = ang === undefined ? (rnd() < 0.5 ? 1 : -1) * (0.2 + rnd() * 0.45) : ang;
-    const p = q(SH.SPIN, x, y, z, 1, 0.167); p.sx = 6.2 * k; p.sy = 0.42 * k; p.rot = ang; p.kf = KF_RIFT; p.c1 = WHT; p.c2 = YEL; p.bias = 1.2;
-    const s = q(SH.SPIKE4, x, y, z, 2.1 * k, 0.167); s.c1 = YEL; s.c2 = WHT; s.kf = KF_RIFT; s.rs = 0.4; s.bias = 1.0;
+    const k = kT(); if (ang === undefined) { ang = (rnd() < 0.5 ? 1 : -1) * (0.2 + rnd() * 0.45);
+      if (alive(R.hero)) { chest(R.hero, v1); const hx = v1.x - x, hy = v1.y - y, hz = v1.z - z, sx = hx * cR.x + hy * cR.y + hz * cR.z, sy = hx * cU.x + hy * cU.y + hz * cU.z; if (sx * sx + sy * sy > 0.04) ang = Math.atan2(sy, sx) + PI / 2 + (rnd() - 0.5) * 0.7; } }   // 裂け目は「相手→主人公」の向きと交わる向きに引く（太い両端が主人公の体に掛からない）
+    const p = q(SH.SPIN, x, y, z, 1, 0.167); p.sx = 7.6 * k; p.sy = 0.5 * k; p.rot = ang; p.kf = KF_RIFT; p.c1 = WHT; p.c2 = YEL; p.bias = 1.2; p.cap = 1.5;
+    const s = q(SH.SPIKE4, x, y, z, 0.95 * k, 0.083); s.c1 = YEL; s.c2 = WHT; s.rot = rnd() * 6.28; s.bias = 1.0;   // 当たった点の芯（小さく1コマ。体を覆わない）
+    const p2 = q(SH.SPIN, x, y, z, 1, 0.083); p2.sx = 4.6 * k; p2.sy = 0.36 * k; p2.rot = ang + (rnd() < 0.5 ? -1 : 1) * 0.62; p2.c1 = WHT; p2.c2 = YEL; p2.bias = 1.2; p2.cap = 1;   // 交わるもう1本（1コマ）。どちらも体の上は細い線、体の外で太い
+    const bu = q(SH.BURST, x, y, z, 5.6 * k, 0.167); bu.c1 = YEL; bu.c2 = WHT; bu.kf = KF_BURST; bu.rot = rnd() * 6.28; bu.rs = 0.21; bu.bias = -1.1; bu.cap = 1.1;   // ギザ輪は相手の後ろ（奥行きで体に隠れる）
     const nx = -Math.sin(ang), ny = Math.cos(ang);
-    for (let i = 0; i < 4; i++) { const sg = i < 2 ? 1 : -1, c = q(SH.GLASS, x, y, z, (0.5 + rnd() * 0.3) * k, 0.3); c.c1 = i % 2 ? CYN : PNK; c.c2 = WHT; c.kf = KF_POP; c.rs = (rnd() - 0.5) * 3; c.rot = rnd() * 6.28; c.bias = 1.2;
+    for (let i = 0; i < 4; i++) { const sg = i < 2 ? 1 : -1, c = q(SH.GLASS, x + (cR.x * nx + cU.x * ny) * sg * 0.75, y + (cR.y * nx + cU.y * ny) * sg * 0.75, z + (cR.z * nx + cU.z * ny) * sg * 0.75, (0.42 + rnd() * 0.25) * k, 0.3); c.c1 = i % 2 ? CYN : PNK; c.c2 = WHT; c.kf = KF_POP; c.rs = (rnd() - 0.5) * 3; c.rot = rnd() * 6.28; c.bias = 1.2;
       const sp = 6 + rnd() * 5, al = (rnd() - 0.5) * 6; c.vx = (cR.x * nx + cU.x * ny) * sg * sp + (cR.x * Math.cos(ang) + cU.x * Math.sin(ang)) * al; c.vy = (cR.y * nx + cU.y * ny) * sg * sp + (cR.y * Math.cos(ang) + cU.y * Math.sin(ang)) * al; c.vz = (cR.z * nx + cU.z * ny) * sg * sp; c.drag = 4; }
   }
   // E09 弾きの火花「キン」：①トゲの星（最大）②22°回して4本トゲ ③輪だけ。字「キ」「ン」の欠片が外へ飛ぶ
-  const KF_STAR = [1, 0.74], SK_STAR = [SH.SPIKE, SH.SPIKE4], KF_RING3 = [0.4, 0.75, 1], TK_RING3 = [0.34, 0.16, 0.06], KF_RAYS = [0.8, 1.25], KF_KANJI = [1, 1, 0.85, 0.55];
+  const KF_STAR = [1, 0.74], SK_STAR = [SH.SPIKE, SH.SPIKE4], KF_RING3 = [0.4, 0.75, 1], TK_RING3 = [0.34, 0.16, 0.06], TK_RINGP = [0.13, 0.08, 0.045], KF_RAYS = [0.8, 1.25], KF_KANJI = [1.32, 1, 1, 0.96, 0.6];
   function parry(x, y, z, perfect) {
-    const T3 = tierT(), k = kT(), big = T3 >= 2 ? 1.6 : 1, sb = T3 >= 2 ? 1.35 : 1;
-    if (!perfect) { const ry = q(SH.RAYS, x, y, z, 3.6 * k * big, 0.167); ry.kf = KF_RAYS; ry.c1 = WHT; ry.c2 = WHT; ry.bias = 0.8; ry.rot = rnd() * 6.28; }   // 完璧のときの放射線は衝撃波の側で出す（重ねて人物を隠さない）
-    const rg = q(SH.RING, x, y, z, 3.0 * k, 0.25); rg.kf = KF_RING3; rg.tk = TK_RING3; rg.c1 = WHT; rg.c2 = YEL; rg.bias = 0.7;
-    const s = q(SH.SPIKE, x, y, z, 2.7 * sb * (perfect ? 1.15 : 1), 0.167); s.c1 = YEL; s.c2 = WHT; s.kf = KF_STAR; s.sk = SK_STAR; s.rs = 0.384; s.rot = rnd() * 6.28; s.bias = 0.9;
-    const n = perfect ? 7 : 5 + (T3 >= 2 ? 1 : 0), a0 = rnd() * 6.28;
-    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832 + (rnd() - 0.5) * 0.5, sp = 7.5 + rnd() * 4, p = q(SH.KANJI + (i % 7), x, y, z, (0.95 + rnd() * 0.25) * k * (big > 1 ? 1.25 : 1), 0.333); p.nv = 1; p.c1 = i % 2 ? ORG : WHT; p.c2 = i % 2 ? YEL : CREAM; p.kf = KF_KANJI; p.rot = (rnd() - 0.5) * 1.2; p.rs = (rnd() - 0.5) * 1.1; p.bias = 1.0;
-      const ca = Math.cos(a), sa = Math.sin(a); p.vx = (cR.x * ca + cU.x * sa) * sp; p.vy = (cR.y * ca + cU.y * sa) * sp + 1.2; p.vz = (cR.z * ca + cU.z * sa) * sp; p.drag = 4.5; p.g = -4; }
+    // 人物の上には「刃の当たった点の小さな芯」と「細い輪」だけ。大きな形は人物の外（半径 約1.9m から外）と頭上へ置く（D1：顔と得物を覆わない。全体は前より大きい）
+    const T3 = tierT(), k = kT(), big = T3 >= 2 ? 1.25 : 1, pk = perfect ? 1.12 : 1;
+    const bu = q(SH.BURST, x, y, z, 8.4 * k * big * pk, 0.25); bu.kf = KF_BURST; bu.c1 = YEL; bu.c2 = WHT; bu.rot = rnd() * 6.28; bu.rs = 0.2; bu.er = 0.42; bu.bias = -1.3; bu.cap = 1.6;   // 中が空のギザ輪：二人を囲む
+    if (!perfect) { const ry = q(SH.RAYS, x, y, z, 9.6 * k * big, 0.167); ry.kf = KF_RAYS; ry.c1 = WHT; ry.c2 = WHT; ry.bias = -1.3; ry.cap = 1.9; ry.rot = rnd() * 6.28; }   // 放射線は人物の半径の外から（完璧のときは衝撃波の側で出す）
+    const rg = q(SH.RING, x, y, z, 4.4 * k, 0.25); rg.kf = KF_RING3; rg.tk = TK_RINGP; rg.c1 = WHT; rg.c2 = YEL; rg.bias = -0.9; rg.cap = 0.9;
+    const s = q(SH.SPIKE, x, y, z, 0.9 * (T3 >= 2 ? 1.2 : 1) * pk, 0.167); s.c1 = YEL; s.c2 = WHT; s.kf = KF_STAR; s.sk = SK_STAR; s.rs = 0.384; s.rot = rnd() * 6.28; s.bias = 0.9;   // 刃の当たった点の芯
+    // 字「キ」「ン」：読める字のまま、頭上へ左右に跳ねる（左＝キ、右＝ン）
+    const gs = 1.3 * k * big * pk, up = 1.5 + 0.1 * gs;
+    for (let i = 0; i < 2; i++) { const sx = i ? 1 : -1, ox = sx * 0.82 * gs, p = q(SH.KANJI + i, x + cR.x * ox + cU.x * up, y + cR.y * ox + cU.y * up, z + cR.z * ox + cU.z * up, gs, 0.417); p.nv = 1; p.c1 = WHT; p.c2 = perfect ? CYN : YEL; p.kf = KF_KANJI; p.rot = -sx * 0.14 + (rnd() - 0.5) * 0.12; p.bias = 1.0; p.delay = i * 0.03;
+      p.vx = cR.x * sx * 1.6 + cU.x * 1.4; p.vy = cR.y * sx * 1.6 + cU.y * 1.4; p.vz = cR.z * sx * 1.6 + cU.z * 1.4; p.drag = 4; }
+    // 火の粉：小さな欠片が外へ
+    const n = perfect ? 8 : 6, a0 = rnd() * 6.28;
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832 + (rnd() - 0.5) * 0.5, sp = 9 + rnd() * 5, ca = Math.cos(a), sa = Math.sin(a), p = q(SH.DIAMOND, x + (cR.x * ca + cU.x * sa) * 0.5, y + (cR.y * ca + cU.y * sa) * 0.5, z + (cR.z * ca + cU.z * sa) * 0.5, 1, 0.3); p.sx = (0.55 + rnd() * 0.4) * k; p.sy = p.sx * 0.34; p.mode = 2; p.ck = CK_SPARK; p.ck2 = CK_SPARK2; p.kf = KF_SPK; p.bias = 1.0;
+      p.vx = (cR.x * ca + cU.x * sa) * sp; p.vy = (cR.y * ca + cU.y * sa) * sp + 1.2; p.vz = (cR.z * ca + cU.z * sa) * sp; p.drag = 4.5; p.g = -4; }
     if (perfect) shock(x, y, z);
   }
   // E10 完璧な弾きの衝撃波：半径 0.3→2.2→3.8→5.0m を4コマで刻む（出だしが最速）。白→水、内外に墨。放射線16本。路面にも寝た輪。T2+ は1コマ遅れの紅の輪
   const KF_SHOCK = [0.06, 0.44, 0.76, 1], TK_SHOCK = [0.5, 0.16, 0.055, 0.012], CK_SHOCK = [WHT, WHT, CYN, CYN], CK_SHOCK2 = [WHT, CYN, CYN, WHT], KF_RAYS3 = [0.7, 1.05, 1.35], CK_PINK = [PNK, PNK, PNK, PNK];
   function shock(x, y, z, scale) {
     const T3 = tierT(), k = (scale || 1) * (0.9 + 0.1 * kT());
-    const r = q(SH.RING, x, y, z, 10 * k, 0.333); r.kf = KF_SHOCK; r.tk = TK_SHOCK; r.ck = CK_SHOCK; r.ck2 = CK_SHOCK2; r.bias = 0.6;
-    const ry = q(SH.RAYS, x, y, z, 5.6 * k, 0.25); ry.kf = KF_RAYS3; ry.c1 = WHT; ry.c2 = WHT; ry.bias = 0.7; ry.rot = rnd() * 6.28;
+    const r = q(SH.RING, x, y, z, 10 * k, 0.333); r.kf = KF_SHOCK; r.tk = TK_SHOCK; r.ck = CK_SHOCK; r.ck2 = CK_SHOCK2; r.bias = -0.9; r.cap = 2;
+    const ry = q(SH.RAYS, x, y, z, 9.2 * k, 0.25); ry.kf = KF_RAYS3; ry.c1 = WHT; ry.c2 = WHT; ry.bias = -1.3; ry.cap = 1.9; ry.rot = rnd() * 6.28;
     const g = q(SH.RING, x, 0.04, z, 10 * k, 0.333); g.mode = 1; g.kf = KF_SHOCK; g.tk = TK_SHOCK; g.ck = CK_SHOCK; g.ck2 = CK_SHOCK2;
-    if (T3 >= 2) { const pk = q(SH.RING, x, y, z, 10 * k, 0.333); pk.delay = 0.083; pk.kf = KF_SHOCK; pk.tk = TK_SHOCK; pk.c1 = PNK; pk.c2 = PNK; pk.bias = 0.5; }
+    if (T3 >= 2) { const pk = q(SH.RING, x, y, z, 10 * k, 0.333); pk.delay = 0.083; pk.kf = KF_SHOCK; pk.tk = TK_SHOCK; pk.c1 = PNK; pk.c2 = PNK; pk.bias = -1.1; pk.cap = 2; }
   }
   // E16 板の破片：木片6（断面は信号黄）＋転がる車輪＋断面の黄の一閃
   const KF_FLASH2 = [1, 0.7], KF_ROLL = [1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8, 0.5], CK_WHEEL = [CREAM];
   function chips(x, y, z, side) {
-    const k = kT(); const f = q(SH.DIAMOND, x, y + 0.1, z, 1, 0.167); f.sx = 3.6 * k; f.sy = 0.7 * k; f.c1 = YEL; f.c2 = WHT; f.kf = KF_FLASH2; f.rot = (rnd() - 0.5) * 0.5; f.bias = 0.6;
+    const k = kT(); const f = q(SH.DIAMOND, x, y + 0.1, z, 1, 0.167); f.sx = 3.6 * k; f.sy = 0.7 * k; f.c1 = YEL; f.c2 = WHT; f.kf = KF_FLASH2; f.rot = (rnd() - 0.5) * 0.5; f.bias = -0.5;
     for (let i = 0; i < 6; i++) { const p = q(SH.CHIP, x, y + 0.1, z, (0.45 + rnd() * 0.3) * k, 0.5 + rnd() * 0.2); p.c1 = WOOD; p.c2 = YEL; p.rot = rnd() * 6.28; p.rs = (rnd() - 0.5) * 2.4; p.vx = (rnd() - 0.5) * 7; p.vy = 3 + rnd() * 4; p.vz = (rnd() - 0.5) * 5; p.g = -13; p.bounce = 1; p.flow = 0.15; p.bias = 0.3; }
     const w = q(SH.RING, x, 0.14, z, 0.3, 0.92); w.thick = 0.6; w.c1 = CREAM; w.c2 = YEL; w.kf = KF_ROLL; w.vx = (side || 1) * 4.5; w.vz = 2.5; w.flow = 0.2;
   }
@@ -393,17 +434,17 @@
     const rt = R.time.real; if (!force && rt - st.lastTierFx < 10) return false; st.lastTierFx = rt;
     setBands(); scr.band.type = 1; scr.band.t0 = rt; scr.band.seed = rnd() * 50;
     const hp = alive(R.hero) ? R.hero.root.position : v2.set(0, 0, 0), x = hp.x, y = 1.0, z = hp.z + 0.4, a1 = acc(0);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + (rnd() - 0.5) * 0.3, ca = Math.cos(a), sa = Math.sin(a), sp = 13 + rnd() * 7, p = q(SH.STREAK, x + (cR.x * ca + cU.x * sa) * 1.3, y + (cR.y * ca + cU.y * sa) * 1.3, z + (cR.z * ca + cU.z * sa) * 1.3, 1, 0.333);
-      p.sx = 3.4 + rnd() * 2; p.sy = 0.85; p.mode = 2; p.c1 = WHT; p.c2 = i % 3 === 0 ? a1 : WHT; p.kf = KF_WIND; p.vx = (cR.x * ca + cU.x * sa) * sp; p.vy = (cR.y * ca + cU.y * sa) * sp; p.vz = (cR.z * ca + cU.z * sa) * sp; p.drag = 1.5; }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + (rnd() - 0.5) * 0.3, ca = Math.cos(a), sa = Math.sin(a), sp = 13 + rnd() * 7, L = 3.4 + rnd() * 2, r0 = 1.5 + L * 0.5, p = q(SH.STREAK, x + (cR.x * ca + cU.x * sa) * r0, y + (cR.y * ca + cU.y * sa) * r0, z + (cR.z * ca + cU.z * sa) * r0, 1, 0.333);   // 筋の内側の端が人物の半径（1.5m）の外
+      p.cap = 1; p.bias = -1.2; p.sx = L; p.sy = 0.85; p.mode = 2; p.c1 = WHT; p.c2 = i % 3 === 0 ? a1 : WHT; p.kf = KF_WIND; p.vx = (cR.x * ca + cU.x * sa) * sp; p.vy = (cR.y * ca + cU.y * sa) * sp; p.vz = (cR.z * ca + cU.z * sa) * sp; p.drag = 1.5; }
     const g = q(SH.RING, x, 0.04, hp.z, 8.5, 0.25); g.mode = 1; g.kf = KF_GRING; g.tk = TK_GRING; g.c1 = WHT; g.c2 = a1;
-    heroBoard(v3); smoke(v3.x, 0, v3.z + 0.5, 2, 0, 0.75); burst(x, 1.4, hp.z, 40, [acc(0), acc(1), WHT, YEL], 7, 3.5);
+    heroBoard(v3); smoke(v3.x, 0, v3.z + 0.5, 2, 0, 0.75); burst(x, 2.7, hp.z - 0.4, 40, [acc(0), acc(1), WHT, YEL], 7, 4.5);   // 紙吹雪は頭上・奥から（体の前で弾けない）
     return true;
   }
   // E19 被弾「墨はね」：画面端に墨3つ（FXS）＋人物のそばに墨の飛沫＋街の彩度を落とす（G.post.sat）＋色収差
   function hurt(side) {
     const rt = R.time.real; if (side === undefined) { v1.set(0, 1, 0); if (alive(R.enemy)) v1.copy(R.enemy.root.position); v1.project(G.camera); side = v1.x >= 0 ? 1 : -1; }
     scr.ink.t0 = rt; scr.ink.side = side; scr.ink.seed = rnd() * 40;
-    chest(R.hero, v2); for (let i = 0; i < 3; i++) { const p = q(SH.SPLAT, v2.x - cB.x * 0.6 + (rnd() - 0.5) * 1.3, v2.y + (rnd() - 0.3) * 0.9, v2.z - cB.z * 0.6, (0.9 + rnd() * 0.6) * kT(), 0.25); p.c1 = INK; p.c2 = INK; p.kf = KF_POP; p.rot = rnd() * 6.28; p.delay = i * 0.02; }   // 人物の奥に出す（顔を隠さない）
+    chest(R.hero, v2); for (let i = 0; i < 3; i++) { const p = q(SH.SPLAT, v2.x - cB.x * 0.6 + (rnd() - 0.5) * 1.3, v2.y + (rnd() - 0.3) * 0.9, v2.z - cB.z * 0.6, (0.9 + rnd() * 0.6) * kT(), 0.25); p.c1 = INK; p.c2 = INK; p.kf = KF_POP; p.rot = rnd() * 6.28; p.delay = i * 0.02; p.bias = -0.7; }   // 人物の奥に出す（顔を隠さない）
     if (G.post) { if (isF(G.post, 'sat')) G.post.sat(0.35, 400, 300); if (isF(G.post, 'chroma') && flashMode() !== 'off') G.post.chroma(120); }
   }
   // E21 無風の登場「色抜けの波紋」：無風の足元から寝た輪を3回（12fps で半径を刻む）。前線に補色（橙）の細帯と墨線、内側は白
@@ -417,7 +458,7 @@
   }
   // E23 着地：煙を左右へ2組＋寝た楕円の衝撃
   function land() {
-    heroBoard(v3); const k = kT(), x = v3.x, z = v3.z - 0.2; smoke(x - 0.35, 0, z, 2, -1.6, 1.05); smoke(x + 0.35, 0, z, 2, 1.6, 1.05);
+    heroBoard(v3); const k = kT(), x = v3.x, z = v3.z - 0.2; smoke(x - 0.45 - cB.x * 0.5, 0, z - cB.z * 0.5, 2, -1.6, 0.85); smoke(x + 0.45 - cB.x * 0.5, 0, z - cB.z * 0.5, 2, 1.6, 0.85);
     const g = q(SH.RING, x, 0.04, z, 1, 0.25); g.mode = 1; g.sx = 4.6 * k; g.sy = 2.4 * k; g.kf = KF_GRING; g.tk = TK_GRING; g.c1 = WHT; g.c2 = CREAM;
     if (G.rig && isF(G.rig, 'kick') && !(G.rig.shot)) G.rig.kick(0, -0.05, 0);
   }
@@ -431,18 +472,19 @@
   }
   // E25 予兆の光「キラッ」：敵の得物に四芒星（白の芯＋珊瑚）を2コマ
   const KF_TELL = [1, 0.62];
-  function tell() { if (!alive(R.enemy)) return; const k = kT(), p = q(SH.SPARK, 0, 0, 0, 2.3 * k, 0.167); p.fol = 1; p.c1 = COR; p.c2 = WHT; p.kf = KF_TELL; p.rs = 0.785; p.bias = 0.8; const d = q(SH.SPARK, 0, 0, 0, 1.1 * k, 0.167); d.fol = 1; d.c1 = WHT; d.c2 = WHT; d.rot = 0.785; d.delay = 0.083; d.bias = 0.9; }
+  function tell() { if (!alive(R.enemy)) return; const e = R.enemy; if (e.glow && e.star && e.tellFx !== false) return;   // 人物が内蔵の光と四芒星を描く（char.js）ときは重ねない。内蔵が無い／切ってある相手にだけ、小さく出す
+    const k = kT(), p = q(SH.SPARK, 0, 0, 0, 1.2 * k, 0.167); p.fol = 1; p.c1 = COR; p.c2 = WHT; p.kf = KF_TELL; p.rs = 0.785; p.bias = 0.8; const d = q(SH.SPARK, 0, 0, 0, 0.6 * k, 0.167); d.fol = 1; d.c1 = WHT; d.c2 = WHT; d.rot = 0.785; d.delay = 0.083; d.bias = 0.9; }
   // E29 敵の退場「ドロン」：大きい煙1＋星2
   const KF_DORON = [0.6, 1, 1.12, 1.18, 0.5], SK_DORON = [SH.PUFF, SH.PUFF, SH.PUFFH, SH.PUFFH, SH.DOT], KF_STARF = [1, 1, 0.9, 0.7, 0.45, 0.2];
   function doron(x, y, z) {
-    const k = kT(), p = q(SH.PUFF, x, y, z, 3.0 * k, 0.417); p.kf = KF_DORON; p.sk = SK_DORON; p.c1 = CREAM; p.c2 = SHD; p.bias = 0.8; p.flow = 0.2;
+    const k = kT(), p = q(SH.PUFF, x, y, z, 3.0 * k, 0.417); p.kf = KF_DORON; p.sk = SK_DORON; p.c1 = CREAM; p.c2 = SHD; p.bias = 0; p.flow = 0.2; p.cap = 0.6;
     for (let i = 0; i < 2; i++) { const s = q(SH.STAR5, x, y + 0.3, z, 0.8 * k, 0.5); s.c1 = YEL; s.c2 = WHT; s.kf = KF_STARF; s.rs = i ? 0.5 : -0.5; s.vx = (i ? 1 : -1) * (3 + rnd() * 2); s.vy = 4 + rnd() * 2; s.drag = 3; s.bias = 1; }
     smoke(x, y - 0.8, z, 2, 0, 0.9);
   }
   // E14 体幹ブレイク：硝子割れ（120ms のひび → 破片）＋板からの火花＋輪
   function breakFx() {
     if (!alive(R.enemy)) return; chest(R.enemy, v2); const k = kT(), x = v2.x, y = v2.y, z = v2.z; shatter(x, y, z, k);
-    later(0.12, (a, b, c) => { const rg = q(SH.RING, a, b, c, 5.2 * kT(), 0.25); rg.kf = KF_RING3; rg.tk = TK_RING3; rg.c1 = WHT; rg.c2 = CYN; rg.bias = 0.5; const s = q(SH.SPIKE4, a, b, c, 2.6 * kT(), 0.167); s.c1 = CYN; s.c2 = WHT; s.kf = KF_STAR; s.rs = 0.4; s.bias = 0.4; sparks(a, 0.15, c, 12, 0, 0.4, 0.3); }, x, y, z);
+    later(0.12, (a, b, c) => { const rg = q(SH.RING, a, b, c, 5.2 * kT(), 0.25); rg.kf = KF_RING3; rg.tk = TK_RING3; rg.c1 = WHT; rg.c2 = CYN; rg.bias = 0.5; rg.cap = 1; rg.bias = -0.7; const s = q(SH.BURST, a, b, c, 6 * kT(), 0.167); s.c1 = CYN; s.c2 = WHT; s.kf = KF_BURST; s.rs = 0.4; s.bias = -1.1; s.cap = 1.2; sparks(a, 0.15, c, 12, 0, 0.4, 0.3); }, x, y, z);
   }
   // E15 とどめ「擦れ違い」：①一閃線 250ms（FXS、人物はシルエット）②線を境に色の反転 170ms（G.post.split。無ければ FXS の黄）③割れ：破片・紙吹雪・輪
   const fin = { on: false, t0: 0, stage: 0, full: false };
@@ -457,8 +499,8 @@
     if (fin.stage === 1 && te >= 0.25) { fin.stage = 2; ln.w = 0.006;
       if (fin.full) { if (G.post && isF(G.post, 'split')) { G.post.split(true, { px: ln.px, py: ln.py, nx: ln.nx, ny: ln.ny, shift: 12 }); fin.post = true; if (isF(G.post, 'impactMode') && G.post.impactMode('split', 170) === false) { G.post.split(false); fin.post = false; } } else { ln.split = 0.86; if (isF(G, 'impact')) G.impact('ink', 10); fin.post = false; } } }
     if (fin.stage === 2 && te >= 0.42) { fin.stage = 3; ln.on = false; ln.split = 0; if (fin.post && G.post && isF(G.post, 'split')) G.post.split(false); fin.post = false;
-      const sd = enemySide(); chest(R.enemy, v2, sd * 1.8, 1.1); const x = v2.x, y = v2.y, z = v2.z; chips(x, 0.12, z, sd); shock(x, y, z, 1.1); burst(x, y + 0.2, z, 80, [acc(0), acc(1), acc(2), WHT], 8, 3.5);
-      const s = q(SH.SPIKE, x, y, z, 4.2 * kT(), 0.167); s.c1 = YEL; s.c2 = WHT; s.kf = KF_STAR; s.sk = SK_STAR; s.rs = 0.384; s.bias = 0.8; }
+      const sd = enemySide(); chest(R.enemy, v2, sd * 1.8, 1.1); const x = v2.x, y = v2.y, z = v2.z; chips(x, 0.12, z, sd); shock(x, y, z, 1.1); burst(x - cB.x * 0.9, y + 0.5, z - cB.z * 0.9, 80, [acc(0), acc(1), acc(2), WHT], 8, 3.5);
+      const s = q(SH.BURST, x, y, z, 8.2 * kT(), 0.25); s.c1 = YEL; s.c2 = WHT; s.kf = KF_BURST; s.rs = 0.384; s.er = 0.4; s.bias = -1.3; s.cap = 1.6; }
     if (fin.stage === 3 && te >= 1.2) fin.on = false;
   }
   // E30 ペンキのワイプ。mode：'in'（塗る）／'out'（塗られた状態から剥がれて次の景色）／'full'（塗って剥がす）
@@ -467,7 +509,7 @@
   function clearFx() { const hp = alive(R.hero) ? R.hero.root.position : v2.set(0, 0, 0); burst(hp.x, 1.7, hp.z - 0.3, 100, [acc(0), acc(1), acc(2), WHT, YEL], 9, 4.5); cranes(12); }
 
   // ───────────────────────── バス（出来事 → 効果） ─────────────────────────
-  function clash(o) { chest(R.hero, v1, 0, 1.1); chest(R.enemy, o, enemySide() * 1.8, 1.1); o.lerp(v1, 0.42); o.y = Math.max(1.05, o.y + 0.12); return o; }
+  function clash(o) { chest(R.hero, v1, 0, 1.1); chest(R.enemy, o, enemySide() * 1.8, 1.1); o.lerp(v1, 0.5); o.y = Math.max(1.05, o.y + 0.12); return o; }
   const safe = (fn) => (d) => { if (!st.ready || OFF) return; try { fn(d || {}); } catch (e) { console.error('[fx_sprite]', e); } };
   function wire() {
     const on = (e, fn) => R.bus.on(e, safe(fn));
@@ -475,21 +517,21 @@
     on('parry', (d) => { clash(v3); const x = v3.x, y = v3.y, z = v3.z; parry(x, y, z, !!d.perfect);
       if (d.perfect && flashOK()) later(0.03, () => { if (G.post && isF(G.post, 'impactMode')) G.post.impactMode('comp', 33); else if (isF(G, 'impact')) G.impact('yellow', 2); }); });   // E11 補色コマ（地が信号黄・人物が墨）33ms
     on('slash', (d) => { if (!d.hit || !alive(R.enemy)) return; chest(R.enemy, v3); rift(v3.x, v3.y, v3.z); });
-    on('stagger', () => { if (!alive(R.enemy)) return; const p = R.enemy.root.position; sparks(p.x, 0.12, p.z + 0.3, 9, -enemySide() * 0.3, 0.2, 0.6); smoke(p.x, 0, p.z + 0.5, 2, 0, 0.8); });
+    on('stagger', () => { if (!alive(R.enemy)) return; const p = R.enemy.root.position; sparks(p.x - cB.x * 0.4, 0.12, p.z - cB.z * 0.4, 9, -enemySide() * 0.3, 0.2, 0.6); smoke(p.x - cB.x * 0.8 + enemySide() * 0.5, 0, p.z - cB.z * 0.8, 2, enemySide() * 0.6, 0.8); });   // 火花と煙は相手の向こう側・外側（体に被せない）
     on('break', () => breakFx());
     on('finisher', (d) => finisher(d.kill));
     on('enemy:tell', () => tell());
-    on('enemy:down', () => later(0.85, () => { if (!alive(R.enemy)) return; chest(R.enemy, v3); if (Math.abs(v3.z) < 16) doron(v3.x, v3.y, v3.z); }));
+    on('enemy:down', () => { st.doron = R.time.real; st.dOK = false; });
     on('duel:start', (d) => { heroBoard(v3); smoke(v3.x, 0, v3.z, 3, 0, 1.1);
       if (d.n > 0) wipe('out', 0.05);
       if (d.kind === 'boss') { st.calmUntil = R.time.real + 2.6; later(0.9, drainRings); } else st.calmUntil = 0;
-      later(0.5, () => { if (alive(R.enemy)) { chest(R.enemy, v3); burst(v3.x, v3.y + 0.3, v3.z, 20, themeName() === 'day' ? [PETAL, WHT] : themeName() === 'dusk' ? [ORG, COR] : NEON, 4, 1.5); } }); });
+      later(0.5, () => { if (alive(R.enemy)) { chest(R.enemy, v3); burst(v3.x - cB.x * 0.8, v3.y + 0.5, v3.z - cB.z * 0.8, 20, themeName() === 'day' ? [PETAL, WHT] : themeName() === 'dusk' ? [ORG, COR] : NEON, 4, 1.5); } }); });
     on('duel:clear', () => clearFx());
     on('playerHit', () => hurt());
     on('dodge', (d) => { if (d.away) { heroBoard(v3); smoke(v3.x, 0, v3.z, 2, enemySide(), 0.9); } else if (d.attack === 'thrust') paperLine(false); else if (d.attack === 'sweep') paperLine(true); });
     on('tier', (d) => { if (d.up) tierUp(false); });
     on('wipe', (d) => wipe(d.mode || d.phase || 'full'));
-    on('title', () => { scr.band.type = 0; scr.line.on = false; scr.line.split = 0; fin.on = false; st.boost = 0; });
+    on('title', () => { st.doron = 0; scr.band.type = 0; scr.line.on = false; scr.line.split = 0; fin.on = false; st.boost = 0; });
   }
 
   // ───────────────────────── 起動と毎コマ ─────────────────────────
@@ -510,6 +552,10 @@
     st.calm += ((rt < st.calmUntil ? 1 : 0) - st.calm) * (1 - Math.exp(-rdt * 5));
     // 主人公の跳び：踏み切りと着地を姿勢から拾う（イベントが無いので）
     const h = R.hero; if (alive(h) && R.state && R.state.phase !== 'title') { const air = h.anim === 'ollie' && h.mv && h.mv.position.y > 0.06, was = st.air; if (h.anim === 'ollie' && !st.ol) hop(); st.ol = h.anim === 'ollie'; if (was && !air) land(); st.air = air; } else { st.air = false; st.ol = false; }
+    if (st.doron) {   // E29：倒した相手が画面の外へ出た／消えたコマで、最後に見えていた位置に煙（体が見えている間は出さない）。2.5 秒たっても見えているなら、体の向こう側に出す
+      const e = R.enemy, on = alive(e) && e.root.visible !== false; let vis = false; if (on) { chest(e, v3); v1.copy(v3).project(cam); vis = v1.z < 1 && Math.abs(v1.x) < 1.02 && Math.abs(v1.y) < 1.05 && v3.distanceTo(cam.position) < 22; }
+      if (vis && rt - st.doron < 2.5) { st.dOK = true; st.dx = v3.x; st.dy = v3.y; st.dz = v3.z; }
+      else { if (vis) doron(v3.x - cB.x * 0.9, v3.y + 0.2, v3.z - cB.z * 0.9); else if (st.dOK) doron(st.dx, st.dy, st.dz); st.doron = 0; } }
     updateLater(paused ? 0 : rdt); updateFin(); updateQ(dtp, speed * dt); updateI(dt, dtp, speed); updateGlass(dtp); updateS(rdt);
     qMesh.material.uniforms.uT12.value = Math.floor(rt * 12); st.frame++;
   }

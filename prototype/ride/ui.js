@@ -16,7 +16,7 @@
   { const c01 = (v, d) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d); opts.shake = c01(opts.shake, 1); opts.speedfx = c01(opts.speedfx, 1); if (!/^(normal|low|off)$/.test(opts.flash)) opts.flash = 'normal'; if (!/^(standard|reduced)$/.test(opts.camera)) opts.camera = 'standard'; opts.tempo = opts.tempo !== false; }
   const MOTION = { shake: 1, flash: 1, speedfx: 1, camera: 1 }, canVib = (() => { try { return typeof navigator.vibrate === 'function'; } catch (e) { return false; } })();
   const saveOpts = () => { try { localStorage.setItem('ride.opts', JSON.stringify(opts)); } catch (e) {} };
-  const applyOpts = () => { try { A.setVolume && A.setVolume(opts.music, opts.sfx); } catch (e) {} R.cfg.quality = opts.quality; R.cfg.haptics = opts.haptics; R.cfg.level = opts.level;
+  const applyOpts = () => { try { A.setVolume && A.setVolume(opts.music, opts.sfx); } catch (e) {} R.cfg.quality = R.cfg.qAuto || opts.quality; /* qAuto＝自動で下げた画質（main.js）。ほかの設定を動かしても、下げた画質を元へ戻さない */ R.cfg.haptics = opts.haptics; R.cfg.level = opts.level;
     const m = R.cfg.motion = R.cfg.motion || {}; m.shake = opts.shake; m.flash = opts.flash; m.speedfx = opts.speedfx; m.camera = opts.camera; R.cfg.tempoShift = opts.tempo !== false;
     if (root) { root.classList.toggle('fl-off', opts.flash === 'off'); root.classList.toggle('fl-low', opts.flash === 'low'); root.classList.toggle('sh-off', opts.shake < 0.05); } };
   const hap = (p) => { if (!opts.haptics) return; try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
@@ -115,7 +115,7 @@
 .hp.t5{width:55rem;padding-left:13rem}
 /* v002：追走カメラで相手が画面の左に来たら、体力・段位とコンボを右へ逃がす（相手の武器の帯を隠さない） */
 .hud.fl .hp{left:auto;right:calc(4rem + env(safe-area-inset-right));transform:rotate(4deg);transform-origin:100% 100%}
-.hud.fl .cb{left:auto;right:calc(5rem + env(safe-area-inset-right));top:calc(23rem + env(safe-area-inset-top));transform:rotate(7deg)}
+.hud.fl .cb{left:auto;right:calc(3.4rem + env(safe-area-inset-right));top:calc(21.5rem + env(safe-area-inset-top));transform:rotate(7deg)}
 .hp-n{display:inline-block;background:${INK};color:${YEL};font-size:3rem;padding:.5rem 1.6rem .6rem;transform:skewX(-18deg) translateX(1.2rem);letter-spacing:.08em}
 .hp-n small{font-size:2rem;color:#fff;margin-left:.8rem}
 .hp-b{position:relative;height:4.2rem;background:${INK};transform:skewX(-18deg);border:.5rem solid ${INK};box-shadow:.6rem .6rem 0 rgba(11,11,36,.55);overflow:hidden}
@@ -124,7 +124,13 @@
 .hp-b i{background:${YEL};transition:transform .12s var(--ex)}
 .hp.low .hp-b i{animation:blink .34s steps(1) infinite}
 .hp.hit{animation:hpshk .3s steps(1)}
-@keyframes hpshk{0%{transform:rotate(-4deg) translate(1.4rem,-.8rem)}25%{transform:rotate(-6deg) translate(-1.2rem,.6rem)}50%{transform:rotate(-3deg) translate(.8rem,.5rem)}75%{transform:rotate(-5deg) translate(-.5rem,-.4rem)}}
+@keyframes hpshk{0%{translate:1.4rem -.8rem}25%{translate:-1.2rem .6rem;rotate:-2deg}50%{translate:.8rem .5rem;rotate:1deg}75%{translate:-.5rem -.4rem;rotate:-1deg}}
+/* 妥協返済 D11：HUD の左右の入れ替え（0.18 秒、3刻み×2）。translate は transform（傾き）と別に掛かるので、左右どちらの傾きでも同じキーフレームで動く。被弾の揺れ（hpshk）も同じ理由で translate／rotate に直した（右へ逃がした状態で傾きが左用に戻らない） */
+.hud{--sx:-70rem}.hud.fl{--sx:70rem}
+.hud.swo .hp,.hud.swo .cb{animation:hdo .09s steps(3,end) both}
+.hud.swi .hp,.hud.swi .cb{animation:hdi .09s steps(3,end) both}
+@keyframes hdo{to{translate:var(--sx) 0}}
+@keyframes hdi{from{translate:var(--sx) 0}}
 .en{position:absolute;right:calc(13rem + env(safe-area-inset-right));top:calc(3rem + env(safe-area-inset-top));width:46rem;transform:rotate(-3deg) translateX(70rem);transform-origin:100% 0;transition:transform .35s var(--ex);text-align:right}
 .en.on{transform:rotate(-3deg)}
 .en-n{display:inline-block;background:${INK};font-size:3.4rem;padding:.6rem 2rem .7rem;transform:skewX(-18deg);border-bottom:.6rem solid ${YEL};white-space:nowrap}
@@ -139,9 +145,11 @@
 @keyframes pohot{0%{transform:skewX(-18deg) scale(1.06,1.5);border-color:${YEL};box-shadow:0 0 0 .5rem ${YEL}}50%{transform:skewX(-18deg) scale(1,1);border-color:${INK};box-shadow:none}}
 .en-p.brk{animation:pobrk .5s var(--ex)}
 @keyframes pobrk{0%{transform:skewX(-18deg) scale(1.5,3.2);background:#fff}100%{transform:skewX(-18deg)}}
-.cb{position:absolute;left:calc(5rem + env(safe-area-inset-left));top:calc(15rem + env(safe-area-inset-top));transform:rotate(-9deg);opacity:0;transition:opacity .2s}
+/* 妥協返済 D11：コンボは小さく（11.5→9.6rem）・外の角へ寄せた（マフラーの先に掛かる量を減らす）。それでも人物に重なる間は .av で薄くする（hud() が見る） */
+.cb{position:absolute;left:calc(3.4rem + env(safe-area-inset-left));top:calc(13rem + env(safe-area-inset-top));transform:rotate(-9deg);opacity:0;transition:opacity .2s}
 .cb.on{opacity:1}
-.cb-n{font-size:11.5rem;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.3rem ${INK};text-shadow:.8rem .9rem 0 ${IN2};display:inline-block;letter-spacing:-.03em;transform-origin:15% 60%}
+.cb.on.av{opacity:.2}
+.cb-n{font-size:9.6rem;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.1rem ${INK};text-shadow:.7rem .8rem 0 ${IN2};display:inline-block;letter-spacing:-.03em;transform-origin:15% 60%}
 .cb-n.bt{animation:cbbt .2s var(--ex)}
 @keyframes cbbt{0%{transform:scale(calc(1 + .16*var(--p,1))) rotate(-3deg) translateY(-.6rem)}100%{transform:none}}
 .cb-n.pop{animation:cbpop .28s var(--ob)}
@@ -363,6 +371,7 @@
     };
     const seg = (label, jp, key, vals) => {
       const r = $('div', 'op-r', `<label>${label}<small>${jp}</small></label>`), g = $('div', 'sg'); const bs = vals.map(([v, t]) => { const b = $('button', '', t); b.addEventListener('click', (e) => { e.stopPropagation(); opts[key] = v; bs.forEach((x) => x.classList.toggle('sel', x === b)); applyOpts(); saveOpts(); sfx('ui_move'); if (key === 'haptics' && v) hap(30); if (key === 'quality') R.bus.emit('quality', { value: v }); if (MOTION[key]) R.bus.emit('motion', R.cfg.motion); }); b.classList.toggle('sel', opts[key] === v); g.appendChild(b); return b; });
+      if (key === 'quality' && R.cfg.qAuto && R.cfg.qAuto !== opts.quality) r.querySelector('small').textContent = 'おもいので ' + String(R.cfg.qAuto).toUpperCase() + ' にさげています';   // 自動で下げたことを隠さない（選び直せば、その画質に固定して測り直す）
       if (key === 'haptics' && !canVib) { r.classList.add('dis'); r.querySelector('small').textContent = 'iPhone ではつかえません'; }   // iOS Safari には振動の API が無い（代わりに低い「ドン」と画面のキック）
       r.appendChild(g); rows.push(r);
     };
@@ -631,8 +640,18 @@
     if (tr >= 0) { const mq = tr >= 4 ? 40 : Math.round(Math.max(0, Math.min(1, (s.mom || 0) / 100)) * 40); if (hc.mq !== mq) { hc.mq = mq; hd.trGi.style.transform = `scaleX(${mq / 40})`; const hot = mq >= 32; if (hc.mhot !== hot) { hc.mhot = hot; hd.trG.classList.toggle('hot', hot); } } }
     const e = s.enemy, eon = !!e; if (hc.eon !== eon) { hc.eon = eon; hd.en.classList.toggle('on', eon); }
     // v002：相手が画面のどちら側にいるか（6コマに1回見る。0.35秒つづいたら、予兆の外で HUD を反対側へ）
-    if ((hc.sdN = (hc.sdN | 0) + 1) % 6 === 0) { let sd = 0; try { const en = R.enemy, cam = R.gfx && R.gfx.camera; if (e && v3 && en && cam && en.chest) { en.chest(v3); v3.project(cam); if (v3.z < 1 && isFinite(v3.x)) sd = v3.x < -0.1 ? -1 : v3.x > 0.1 ? 1 : 0; } } catch (err) {}
-      if (!e) sd = 1; if (sd && sd !== hc.sdC) { hc.sdC = sd; hc.sdT = T; } else if (sd && sd !== hc.sd && T - hc.sdT > 0.35 && !s.tell) { hc.sd = sd; hudEl.classList.toggle('fl', sd < 0); } }
+    if ((hc.sdN = (hc.sdN | 0) + 1) % 6 === 0) { let sd = 0; try { const en = R.enemy, cam = R.gfx && R.gfx.camera, rsh = R.gfx && R.gfx.rig && R.gfx.rig.sh, cine = !!(rsh && rsh.def && rsh.def.input === 'none' && R.gfx.rig.chase);   /* 入力のない演出のショット（とどめ・登場・勝ち）の間は左右を見直さない：回り込みで相手が一時的に逆側へ映るたびに HUD が行って戻るのを防ぐ */ if (e && v3 && en && cam && en.chest && !cine) { en.chest(v3); v3.project(cam); if (v3.z < 1 && isFinite(v3.x)) sd = v3.x < -0.1 ? -1 : v3.x > 0.1 ? 1 : 0; } } catch (err) {}
+      if (!e) sd = 1; if (sd && sd !== hc.sdC) { hc.sdC = sd; hc.sdT = T; } else if (sd && sd !== hc.sd && T - hc.sdT > 0.35 && !s.tell) { const anim = hc.sd != null && hudEl.classList.contains('fl') !== (sd < 0); hc.sd = sd; clearTimeout(hc.swT); hudEl.classList.remove('swo', 'swi');
+        // 妥協返済 D11：左右の入れ替えは瞬時にしない。0.09 秒・3刻みで外へ抜け、反対側から 0.09 秒・3刻みで入る（計 0.18 秒）
+        if (!anim) hudEl.classList.toggle('fl', sd < 0); else { hudEl.classList.add('swo'); hc.swT = after(90, () => { hudEl.classList.toggle('fl', sd < 0); hudEl.classList.remove('swo'); hudEl.classList.add('swi'); hc.swT = after(110, () => hudEl.classList.remove('swi')); }); } }
+      // 妥協返済 D11：コンボの数字が人物に重なる間は薄くする。見るのは主人公のマフラー・髪（ばねの帯の頂点を約48点）と頭、相手の頭と刃先。矩形は 0.5 秒に1回だけ測る
+      if ((hc.cb | 0) >= 2 && v3) { let hit = false; try { const cam = R.gfx.camera, W2 = window.innerWidth, H2 = window.innerHeight; if (!hc.cbR || hc.sdN % 30 === 0) hc.cbR = hd.cb.getBoundingClientRect(); const q = hc.cbR;
+          const inR = (x, y, z) => { v3.set(x, y, z).project(cam); if (!(v3.z < 1)) return false; const px = (v3.x * 0.5 + 0.5) * W2, py = (-v3.y * 0.5 + 0.5) * H2; return px > q.left - 4 && px < q.right + 4 && py > q.top - 4 && py < q.bottom + 4; };
+          const h = R.hero, S = h && h.S, g = S && S.geo, m = S && S.mesh, en = R.enemy;
+          if (g && m && h.root && h.root.visible !== false) { const a = g.attributes.position, n = a.count, st = Math.max(1, (n / 48) | 0), me = m.matrixWorld.elements; for (let i = 0; i < n && !hit; i += st) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i); hit = inR(me[0] * x + me[4] * y + me[8] * z + me[12], me[1] * x + me[5] * y + me[9] * z + me[13], me[2] * x + me[6] * y + me[10] * z + me[14]); } }
+          if (!hit && h && h.headPos && h.root && h.root.visible !== false) { h.headPos(v3); hit = inR(v3.x, v3.y, v3.z); }
+          if (!hit && e && en && en.root && en.root.visible !== false) { if (en.headPos) { en.headPos(v3); hit = inR(v3.x, v3.y, v3.z); } if (!hit && en.tip) { en.tip(v3); hit = inR(v3.x, v3.y, v3.z); } }
+        } catch (err) {} if (hc.cbAv !== hit) { hc.cbAv = hit; hd.cb.classList.toggle('av', hit); } } }
     if (e) {
       if (hc.en !== e.name) { hc.en = e.name; hd.enN.textContent = e.name || ''; hd.enK.textContent = e.kind === 'boss' ? 'BOSS' : ''; }
       const er = Math.round(Math.max(0, Math.min(1, e.hp / (e.maxHp || 1))) * 200); if (hc.eh !== er) { hc.eh = er; hd.enH.style.transform = `scaleX(${er / 200})`; }

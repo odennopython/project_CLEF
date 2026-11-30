@@ -2,15 +2,15 @@
 // 1区画（40m）を「面・線・落ち影・光のにじみ」の数回の描画にまとめる。色・陰・発光は頂点に持ち、絵（標識・貼り紙・落書き・窓・ひび）は1枚の台帳テクスチャから引く。
 (() => {
   const R = window.RIDE, T = THREE, G = R.gfx, W = R.world, U = R.util;
-  const CH = 40, NB = 5, NCH = 7, ZWRAP = 2.5 * 40 /* v002：区画は前寄り（中心 z=-180…+100）。追走カメラは道の先（-z）を見る */, RW = 4.4, SW = 6.8, CURB = 0.14, HC = CH / 2;
+  const CH = 40, NB = 5, NCH = 7, SIDECAM = R.query.get('cam') === 'side', ZWRAP = (SIDECAM ? 5.5 : 2.5) * 40 /* v002：区画は前寄り（中心 z=-180…+100）。追走カメラは道の先（-z）を見る。?cam=side は後ろ（+z）を見るので v001 と同じ後ろ寄り（中心 z=-60…+220）へ戻す＝後方の街の端（240m）が霧（216m で最大）の向こうになる */, RW = 4.4, SW = 6.8, CURB = 0.14, HC = CH / 2;
   const FONT = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","IPAGothic",sans-serif';
   const hc = {}; const rgb8 = (hex) => hc[hex] || (hc[hex] = (() => { const c = new T.Color(hex); return [Math.round(c.r * 255), Math.round(c.g * 255), Math.round(c.b * 255)]; })());
   const mixHex = (a, b, t) => { const A = rgb8(a), B = rgb8(b); return '#' + [0, 1, 2].map((i) => Math.round(A[i] + (B[i] - A[i]) * t).toString(16).padStart(2, '0')).join(''); };
   const pick = (r, arr) => arr[Math.floor(r() * arr.length) % arr.length];
 
   // ════ 絵の台帳（キャンバスに一度だけ描く） ════
-  const AW = 2048, AH = 2304 /* v002：壁画3面とアーチの看板のぶん（使った高さは W.atlasEnd） */, AT = {};
-  const OPQ_ITEMS = /^(white$|w_|store|door$|shutter$|s_|b_|konbini$|v_|n_|mural_|arch$)/;   // 全面が不透明な絵（窓・戸・看板・自販機）。これを貼った面は discard なしの材質で描く。ここに無い絵（標識・落書き・ひび・貼り紙…）は切り抜き扱い
+  const AW = 2048, AH = 2592 /* 妥協返済 D2：夜のネオン看板9面のぶん 2304→2592。 v002：壁画3面とアーチの看板のぶん（使った高さは W.atlasEnd） */, AT = {};
+  const OPQ_ITEMS = /^(white$|w_|store|door$|shutter$|s_|b_|konbini$|v_|n_|mural_|arch$|nv_|nb_)/;   // 全面が不透明な絵（窓・戸・看板・自販機）。これを貼った面は discard なしの材質で描く。ここに無い絵（標識・落書き・ひび・貼り紙…）は切り抜き扱い
   function buildAtlas() {
     const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const c = cv.getContext('2d'); let sx = 0, sy = 0, sh = 0; const GUT = 8;
     const item = (name, w, h, fn) => {
@@ -97,6 +97,20 @@
       neon('#8a5cff', () => { c.beginPath(); c.moveTo(300, 40); c.lineTo(420, 40); c.lineTo(360, 130); c.closePath(); }); neon('#3dff9a', () => { c.beginPath(); c.moveTo(70, 128); c.lineTo(150, 128); c.moveTo(126, 104); c.lineTo(150, 128); c.lineTo(126, 152); });
       txt('KEEP MOVING', 320, 232, 26, '#eaf6ff'); });
     item('arch', 512, 96, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#22235c'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); txt('わっか通り商店街', w / 2, h / 2 + 2, 50, '#22235c'); for (const x of [26, w - 26]) { c.beginPath(); c.arc(x, h / 2, 13, 0, 7); c.fill(); } });
+    // 妥協返済 D2（COL）：夜の看板（発光）。nv_＝縦の袖看板（道へ突き出す。80×288）、nb_＝屋上の大看板（384×288）。管のネオン（藍の地）と、内照式の箱（色の地）を半々。信号黄（色相 40〜56°）は使わない
+    { const NV = '#0d0e30', nglow = (col, lw, fn) => { c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.globalAlpha = 0.3; c.lineWidth = lw * 2.6; fn(); c.globalAlpha = 1; c.lineWidth = lw; fn(); c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(1.2, lw * 0.3); fn(); c.globalAlpha = 1; };
+      const ntxt = (ch, x, y, px, col, box) => { c.font = `900 ${px}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if (box) { c.strokeStyle = box; c.lineWidth = px * 0.16; c.strokeText(ch, x, y); c.fillStyle = col; c.fillText(ch, x, y); return; } c.strokeStyle = col; c.globalAlpha = 0.32; c.lineWidth = px * 0.26; c.strokeText(ch, x, y); c.globalAlpha = 1; c.fillStyle = col; c.fillText(ch, x, y); c.strokeStyle = '#ffffff'; c.globalAlpha = 0.55; c.lineWidth = 1.2; c.strokeText(ch, x, y); c.globalAlpha = 1; };
+      const rrect = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); };
+      // 縦の袖看板：[名前, 字, 地, 字の色, 縁の色, 箱か]
+      [['nv_karaoke', 'カラオケ', NV, '#2fe6ff', '#ff3fa4', 0], ['nv_izakaya', '居酒屋', '#ff4a36', '#fff4e0', '#3a0a1e', 1], ['nv_sauna', 'サウナ', '#06283a', '#3dff9a', '#3dff9a', 0], ['nv_snack', 'スナック', '#ff3fa4', '#ffffff', '#4a0a3a', 1], ['nv_jan', '麻雀', '#12d8c8', '#0d0e30', '#eafcff', 1], ['nv_hotel', 'ホテル', '#1c0e40', '#ff5fb8', '#8a5cff', 0]].forEach(([n, str, bg, fg, ed, box]) => item(n, 80, 288, (c, w, h) => {
+        c.fillStyle = bg; c.fillRect(0, 0, w, h); if (box) { c.fillStyle = ed; c.fillRect(0, 0, w, 10); c.fillRect(0, h - 10, w, 10); c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(0, 10, w, 26); } else nglow(ed, 5, () => { rrect(7, 7, w - 14, h - 14, 12); c.stroke(); });
+        const px = str.length > 3 ? 54 : 62, step = (h - 44) / str.length; for (let i = 0; i < str.length; i++) { const ch = str[i] === 'ー' ? '｜' : str[i]; ntxt(ch, w / 2, 24 + step * (i + 0.5), px, fg, box ? ed : null); } }));
+      item('nb_yoko', 384, 288, (c, w, h) => { c.fillStyle = NV; c.fillRect(0, 0, w, h); nglow('#ff3fa4', 6, () => { rrect(10, 10, w - 20, h - 20, 22); c.stroke(); }); nglow('#ff7a2e', 7, () => { c.beginPath(); c.arc(70, 92, 38, 0, 6.2832); c.stroke(); }); nglow('#2fe6ff', 5, () => { c.beginPath(); c.arc(70, 92, 20, 0.6, 5.4); c.stroke(); });
+        ntxt('わっか', 236, 86, 84, '#ff3fa4'); ntxt('横', 130, 198, 92, '#2fe6ff'); ntxt('丁', 236, 198, 92, '#2fe6ff'); nglow('#3dff9a', 5, () => { c.beginPath(); c.moveTo(292, 198); c.lineTo(348, 198); c.moveTo(328, 176); c.lineTo(350, 198); c.lineTo(328, 220); c.stroke(); }); });
+      item('nb_men', 384, 288, (c, w, h) => { c.fillStyle = '#ff5a2a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff2f6a'; c.fillRect(0, h - 84, w, 84); c.fillStyle = '#fff4e0'; c.fillRect(0, h - 90, w, 8); c.fillStyle = '#3a0a1e'; c.fillRect(0, 0, w, 12); c.fillRect(0, h - 12, w, 12);
+        ntxt('麺', 104, 108, 168, '#fff4e0', '#3a0a1e'); ntxt('終', 248, 76, 84, '#fff4e0', '#3a0a1e'); ntxt('点', 324, 76, 84, '#fff4e0', '#3a0a1e'); ntxt('軒', 286, 150, 70, '#3a0a1e', '#ff5a2a'); ['ら', 'ー', 'め', 'ん'].forEach((ch, i) => ntxt(ch, 66 + i * 84, h - 46, 54, '#ffffff', '#3a0a1e')); });
+      item('nb_go', 384, 288, (c, w, h) => { c.fillStyle = '#071c3c'; c.fillRect(0, 0, w, h); c.fillStyle = '#10e0c8'; c.fillRect(0, 0, w, 66); ['K', 'E', 'E', 'P', '', 'M', 'O', 'V', 'I', 'N', 'G'].forEach((ch, i) => { if (ch) ntxt(ch, 26 + i * 33, 34, 40, '#071c3c', '#eafcff'); });
+        ntxt('止', 62, 168, 104, '#3dff9a'); ntxt('ま', 150, 168, 104, '#3dff9a'); ntxt('る', 238, 168, 104, '#3dff9a'); ntxt('な', 326, 168, 104, '#3dff9a'); nglow('#ff3fa4', 6, () => { c.beginPath(); for (let i = 0; i < 6; i++) { c.moveTo(34 + i * 60, 262); c.lineTo(58 + i * 60, 244); c.lineTo(34 + i * 60, 226); } c.stroke(); }); }); }
     W.atlasEnd = sy + sh;   // 台帳の使った高さ（AH を超えると絵が欠ける。試験で見る）
     const t = new T.CanvasTexture(cv); t.anisotropy = 4; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; W.atlas = t; W.atlasCanvas = cv; W.AT = AT; return t;
   }
@@ -200,25 +214,26 @@
   // lamp＝提灯、road＝路面の色（[帯, 蓋…]）、flower＝花、bike＝自転車、vend＝自販機の胴（淡く）と足元の帯、neon＝ネオン管（夜だけ）、mural＝壁画の絵、dress＝区画ごとの飾りの組（かたまりで置く）
   const pick0 = pick;
   const COLS = {
-    day: { pal: Object.assign({}, PAL, { walls: ['#f4ead2', '#f6d9d0', '#d6ecf4', '#dcefd8'], roofs: ['#19b8a6', '#2f6bff', '#3fb866', '#5a70c8', '#19b8a6', '#2f6bff'], lot: '#d3dcd0', side: '#dedad8',
-        laundry: ['#ffffff', '#ff8fc0', '#fff0c8', '#19c9b4', '#ffffff', '#ff8fc0', '#2f6bff', '#fff0c8'], green: ['#4fae5a', '#3f9a52', '#6bbf62', '#2f8a5a'] }),
-      acc: ['#19c9b4', '#2f6bff', '#3fc46a'], prop: ['#ff8fc0', '#fff0c8', '#ffffff', '#19c9b4', '#2f6bff'], soft: ['#fff0c8', '#ffffff', '#ffd3e4', '#cfeee8'], lamp: '#ff8fc0', flower: ['#ff8fc0', '#ffffff', '#b79cff', '#ff8fc0'], hyd: ['#7fa8ff', '#b79cff', '#ff9fd0'],
-      bike: ['#19c9b4', '#2f6bff', '#ff8fc0', '#e9e6de', '#3fc46a'], crate: ['#2f6bff', '#19c9b4', '#fff0c8'], roadA: '#63c99a', roadB: '#5f8fe8', lids: ['#19c9b4', '#2f6bff', '#ff8fc0'], chalk: ['#ff8fc0', '#bfe9ff', '#ffffff', '#c9f0c0'], pipe: '#8fb6d8', vendFoot: ['#2f6bff', '#19c9b4', '#ff8fc0'],
+    day: { pal: Object.assign({}, PAL, { walls: ['#f4ead2', '#f6d9d0', '#d6ecf4', '#dcefd8'], roofs: ['#19b8a6', '#2f6bff', '#3fb866', '#e86a9a', '#19b8a6', '#3fb866'], lot: '#d3dcd0', side: '#dedad8',
+        laundry: ['#ffffff', '#ff6ab4', '#fff0c8', '#19c9b4', '#ffffff', '#ff8fc0', '#3fc46a', '#fff0c8', '#9a7cf0'], green: ['#4fae5a', '#3f9a52', '#6bbf62', '#2f8a5a'] }),
+      acc: ['#19c9b4', '#2f6bff', '#3fc46a'], prop: ['#ff8fc0', '#fff0c8', '#ffffff', '#19c9b4', '#2f6bff'], soft: ['#fff0c8', '#ffffff', '#ffd3e4', '#cfeee8'], lamp: '#ff6ab4', flower: ['#ff5ab4', '#ffffff', '#9a6cff', '#ff5ab4'], hyd: ['#9a6cff', '#ff5ab4', '#7fa8ff'],
+      bike: ['#19c9b4', '#2f6bff', '#ff8fc0', '#e9e6de', '#3fc46a'], crate: ['#2f6bff', '#19c9b4', '#fff0c8'], roadA: '#4fcf7a', roadB: '#22c4b0', lids: ['#19c9b4', '#2f6bff', '#ff8fc0'], chalk: ['#ff8fc0', '#bfe9ff', '#ffffff', '#c9f0c0'], pipe: '#8fb6d8', vendFoot: ['#2f6bff', '#19c9b4', '#ff8fc0'],
       kite: 1, koi: 1, neon: null, mural: 'mural_day', glowK: 0 },
     dusk: { pal: Object.assign({}, PAL, { walls: ['#e8c9a8', '#d9a9a0', '#b9a6d0'], roofs: ['#6a5cff', '#2a3fb0', '#c8407e', '#5a3a8c', '#7da832'], lot: '#cbb8b6', side: '#d8cdd0', road: '#a8a2b8',
-        laundry: ['#fff0c8', '#ff3d8a', '#b6f03c', '#6a5cff', '#ffffff', '#ffd9c0', '#ff3d8a'], green: ['#7d9a3c', '#6a8a3a', '#93ad45', '#5c7a40'], greenD: '#4a5a4a' }),
+        laundry: ['#fff0c8', '#ff3d8a', '#b6f03c', '#6a5cff', '#ffffff', '#ffd9c0', '#ff3d8a'], green: ['#9cc46a', '#8ab860', '#b4cc74', '#7fa860'], tree: ['#ff6a8e', '#a8d444', '#ff8a4a', '#c8e04a'], greenD: '#7a8a3a' }),   // 夕の木：桃・若草・柿色（敵の青緑から色相で 30° 以上離す。オリーブは橙の光で茶色に濁るのでやめた）
       acc: ['#ff3d8a', '#b6f03c', '#6a5cff'], prop: ['#ff4a3a', '#2a3fb0', '#ffd27a', '#ff3d8a', '#6a5cff'], soft: ['#ffe2c0', '#e9d6f0', '#fff0c8'], lamp: '#ff4a3a', flower: ['#ff3d8a', '#ffffff', '#b6f03c', '#ff7aa8'], hyd: ['#8a7cff', '#ff6aa8', '#c9a0ff'],
       bike: ['#ff3d8a', '#6a5cff', '#b6f03c', '#e9e6de', '#2a3fb0'], crate: ['#2a3fb0', '#ff3d8a', '#b6f03c'], roadA: '#c8643c', roadB: '#8a6ad8', lids: ['#ff3d8a', '#6a5cff', '#b6f03c'], chalk: ['#ff9ac0', '#d9c0ff', '#ffffff', '#d9f59a'], pipe: '#8a6ab8', vendFoot: ['#6a5cff', '#ff3d8a', '#2a3fb0'],
       kite: 0, koi: 0, neon: null, mural: 'mural_dusk', glowK: 0.75 },
-    night: { pal: Object.assign({}, PAL, { walls: ['#7a79c2', '#976ec0', '#5b96cc'], roofs: ['#4a4fb0', '#6a48b8', '#3a66b8'], lot: '#8f90b8', side: '#c9c6d8',
-        laundry: ['#eaf6ff', '#ff3fa4', '#2fe6ff', '#8a5cff', '#cfd6ff'], green: ['#3f8f6a', '#357f66', '#4fa07a', '#2f7060'] }),
+    night: { pal: Object.assign({}, PAL, { walls: ['#7a79c2', '#a866c8', '#4aa6c8', '#8a70d0'], roofs: ['#4a4fb0', '#6a48b8', '#3a66b8'], lot: '#8f90b8', side: '#c9c6d8', road: '#77706c', road2: '#6c6562',   /* 妥協返済 D2：夜の路面は暗く（濡れたアスファルト。灯りの映り込みの色が白まず乗る） */
+        laundry: ['#eaf6ff', '#ff3fa4', '#2fe6ff', '#8a5cff', '#cfd6ff'], green: ['#5aa88a', '#52a084', '#64b092', '#4a9480'] }),
       acc: ['#ff3fa4', '#2fe6ff', '#8a5cff'], prop: ['#3dff9a', '#eaf6ff', '#ff5a3c', '#ff3fa4', '#2fe6ff'], soft: ['#cfd6ff', '#eaf6ff', '#e0c8ff'], lamp: '#ff5a3c', flower: ['#ff3fa4', '#eaf6ff', '#8a5cff', '#2fe6ff'], hyd: ['#8a5cff', '#ff3fa4', '#2fe6ff'],
-      bike: ['#ff3fa4', '#2fe6ff', '#8a5cff', '#eaf6ff', '#3dff9a'], crate: ['#8a5cff', '#2fe6ff', '#ff3fa4'], roadA: '#4a8fd8', roadB: '#8a5cff', lids: ['#ff3fa4', '#2fe6ff', '#8a5cff'], chalk: ['#ff9ad0', '#9aeaff', '#ffffff', '#c9b0ff'], pipe: '#5a6ac8', vendFoot: ['#2fe6ff', '#ff3fa4', '#8a5cff'],
+      bike: ['#ff3fa4', '#2fe6ff', '#8a5cff', '#eaf6ff', '#3dff9a'], crate: ['#8a5cff', '#2fe6ff', '#ff3fa4'], roadA: '#22c9a0', roadB: '#ff4fa8', laneGlow: 0.16, lids: ['#ff3fa4', '#2fe6ff', '#8a5cff'], chalk: ['#ff9ad0', '#9aeaff', '#ffffff', '#c9b0ff'], pipe: '#5a6ac8', vendFoot: ['#2fe6ff', '#ff3fa4', '#8a5cff'],
       kite: 0, koi: 0, neon: ['#ff3fa4', '#2fe6ff', '#8a5cff', '#3dff9a'], mural: 'mural_night', glowK: 1 },
   };
-  Object.assign(COLS.day, { noren: '#a9c8ee', red: '#d8483e', chimneyAt: 3, span: ['bunting', 'none', 'arch', 'none', 'bunting', 'lantern', 'none'], clumps: ['pots', 'hedge', 'pinwheels', 'crates', 'umbrella', 'gacha'] });
-  Object.assign(COLS.dusk, { noren: '#2a3fb0', red: '#ff4a3a', chimneyAt: 5, span: ['lantern', 'none', 'lantern', 'arch', 'none', 'bunting', 'lantern'], clumps: ['crates', 'gacha', 'umbrella', 'pots', 'hedge', 'pinwheels'] });
-  Object.assign(COLS.night, { noren: '#2a3fb0', red: '#ff5a3c', chimneyAt: 1, span: ['none', 'lantern', 'arch', 'none', 'lantern', 'none', 'bunting'], clumps: ['gacha', 'crates', 'umbrella', 'pots', 'pinwheels', 'hedge'] });
+  Object.assign(COLS.day, { noren: '#a9c8ee', red: '#d8483e', chimneyAt: 3, span: ['bunting', 'lantern', 'arch', 'bunting', 'bunting', 'lantern', 'bunting'], clumps: ['bed', 'pots', 'hedge', 'pinwheels', 'bed', 'crates', 'umbrella', 'gacha'] });
+  Object.assign(COLS.dusk, { noren: '#2a3fb0', red: '#ff4a3a', chimneyAt: 5, span: ['lantern', 'none', 'lantern', 'arch', 'none', 'bunting', 'lantern'], clumps: ['crates', 'bed', 'gacha', 'umbrella', 'pots', 'bed', 'hedge', 'pinwheels'] });
+  Object.assign(COLS.night, { noren: '#2a3fb0', red: '#ff5a3c', chimneyAt: 1, span: ['lantern', 'bunting', 'arch', 'lantern', 'none', 'lantern', 'bunting'], clumps: ['gacha', 'crates', 'umbrella', 'bed', 'pots', 'pinwheels', 'hedge'] });
+  COLS.night.pal.winSets = [['#ffc86a', '#ffb85a', '#ffd27a'], ['#ff5fb8', '#ff7ac8', '#ff5fb8', '#ffa8dc'], ['#ffb85a', '#ff9a5a', '#ffc86a'], ['#3fe0ff', '#7af0ff', '#3fe0ff', '#bff6ff'], ['#ff7a4a', '#ffb85a', '#ff5a3c'], ['#ff5fb8', '#b48cff', '#ff7ac8']];   // 妥協返済 D2：2階より上の窓の灯りは、建物ごとに1組の色（色はかたまりで置く。決闘の帯の高さの窓は暖色のまま）
   COLS.night.pal.warm = ['#ffc86a', '#ffb85a', '#ffd27a', '#ffc86a', '#8fe6ff']; COLS.dusk.pal.warm = ['#ffd27a', '#ffc46a', '#ffe0a0', '#ffb86a', '#ffd27a'];   // 窓の灯り（夜は暖色を濃く）
   W.COLS = COLS;
 
@@ -314,7 +329,7 @@
       cast(x - r * 1.4, x + r * 1.4, z - r * 1.4, z + r * 1.4, 0, h + r * 2.4, { round: true, noWall: true });
     }
     function tree(x, z, h, sc, o) {
-      o = o || {}; b.cyl(x, CURB, z, 0.16 * sc, h, PAL.trunk, { seg: 6, r2: 0.09 * sc, ink: 0.5, brush: 0.25 }); const gc = o.col || pick(rnd, PAL.green), n = 3 + Math.floor(rnd() * 3);
+      o = o || {}; b.cyl(x, CURB, z, 0.16 * sc, h, PAL.trunk, { seg: 6, r2: 0.09 * sc, ink: 0.5, brush: 0.25 }); const gc = o.col || pick(rnd, PAL.tree || PAL.green), n = 3 + Math.floor(rnd() * 3);
       for (let k = 0; k < n; k++) { const a = rnd() * 6.28, d = k ? (0.6 + rnd() * 0.7) * sc : 0, r = (k ? 0.8 + rnd() * 0.5 : 1.5) * sc, bx = x + Math.cos(a) * d, by = CURB + h + (k ? (rnd() - 0.3) * sc : 0.5 * sc), bz = z + Math.sin(a) * d; b.blob(bx, by, bz, r, r * 0.8, r, k % 2 ? mixHex(gc, '#ffffff', 0.1) : gc, { ink: 0.5, hi: k === 0, jit: 0.34 }, rnd);
         // 縁の葉（切り抜きの板）：輪郭を葉の形に崩す
         for (let j = 0; j < (k ? 4 : 9); j++) { const t = rnd() * 6.28, e = (rnd() - 0.35) * 1.3, ce = Math.cos(e), lx = bx + Math.cos(t) * ce * r * 0.98, ly = by + Math.sin(e) * r * 0.8, lz = bz + Math.sin(t) * ce * r * 0.98, q = (0.5 + rnd() * 0.4) * sc, t2 = t + 1.57 + (rnd() - 0.5); b.quad([lx - Math.cos(t2) * q, ly - q, lz - Math.sin(t2) * q], [lx + Math.cos(t2) * q, ly - q, lz + Math.sin(t2) * q], [lx + Math.cos(t2) * q, ly + q, lz + Math.sin(t2) * q], [lx - Math.cos(t2) * q, ly + q, lz - Math.sin(t2) * q], rnd() < 0.5 ? gc : mixHex(gc, '#fff7b0', 0.18), { uv: A('leaves'), double: true, brush: 0.1, th: 0.3 }); } }
@@ -347,10 +362,10 @@
     // 窓の列：道に面した面（x）に、階ごとに並べる
     const WT = ['w_plain', 'w_plain', 'w_grid', 'w_curtain', 'w_curtain', 'w_blind', 'w_dark', 'w_frost', 'w_shut', 'w_cat'];
     function windowsX(s, x, z0, z1, y, wh, o) {
-      o = o || {}; const pitch = o.pitch || 2.4, n = Math.max(1, Math.floor((z1 - z0) / pitch)), pad = ((z1 - z0) - n * pitch) / 2, gc = o.glass || pick(rnd, PAL.glass);
+      o = o || {}; const pitch = o.pitch || 2.4, n = Math.max(1, Math.floor((z1 - z0) / pitch)), pad = ((z1 - z0) - n * pitch) / 2, gc = o.glass || pick(rnd, PAL.glass), wset = y > 2.4 && PAL.winSets ? PAL.winSets[(bid * 3 + ci) % PAL.winSets.length] : null;
       for (let k = 0; k < n; k++) { if (rnd() < (o.skip || 0.12)) continue; let nm = o.tile || pick(rnd, WT); if (nm === 'w_cat' && rnd() < 0.7) nm = 'w_plain'; const w = o.w || (nm === 'w_frost' ? 0.7 : 1.15), zc = z0 + pad + (k + 0.5) * pitch, hh = nm === 'w_frost' ? wh * 0.55 : wh, yy = nm === 'w_frost' ? y + wh * 0.4 : y;
-        const on = nm === 'w_shut' || nm === 'w_dark' ? 0 : (rnd() < 0.62 ? 0.35 + rnd() * 0.65 : 0); b.faceX(s, x - s * 0.03, zc - w / 2, zc + w / 2, yy, yy + hh, gc, { uv: A(nm), brush: 0.05, glow: on ? lit(pick(rnd, PAL.warm), on) : null });
-        if (on > 0.5 && rnd() < 0.5) gl.wall(s, x - s * 0.06, yy + hh / 2, zc, hh * 0.95, w * 0.95, '#ffcf80', 0.22);
+        const on = nm === 'w_shut' || nm === 'w_dark' ? 0 : (rnd() < 0.62 ? 0.35 + rnd() * 0.65 : 0); b.faceX(s, x - s * 0.03, zc - w / 2, zc + w / 2, yy, yy + hh, gc, { uv: A(nm), brush: 0.05, glow: on ? lit(wset ? (pick(rnd, PAL.warm), wset[k % wset.length]) : pick(rnd, PAL.warm), on) : null });
+        if (on > 0.5 && rnd() < 0.5) gl.wall(s, x - s * 0.06, yy + hh / 2, zc, hh * 0.95, w * 0.95, wset ? wset[0] : '#ffcf80', 0.22);
         if (o.sill && rnd() < 0.6) { b.box(x - s * 0.1, yy - 0.09, zc, 0.2, 0.07, w + 0.16, '#f4f0e6', { ink: 0.3 }); if (rnd() < 0.3) { b.box(x - s * 0.16, yy - 0.02, zc, 0.2, 0.16, w * 0.8, '#b0694f', { ink: 0.3 }); b.blob(x - s * 0.16, yy + 0.22, zc, 0.16, 0.14, w * 0.42, pick(rnd, PAL.green), { lo: true, ink: 0.25 }, rnd); } }
       }
     }
@@ -402,12 +417,13 @@
       o = o || {}; const fl = o.floors || 3 + Math.floor(rnd() * 3), fh = 2.9, h = fl * fh + 0.5, w = 9 + rnd() * 3, wall = pick(rnd, PAL.walls), za = z0 + 0.35, zb = z1 - 0.35, B = body(s, 0.5, w, za, zb, h, wall, { roof: '#aeb0c0' }), xf = B.xf, zc = (za + zb) / 2;
       parapet(B.xc, zc, w, zb - za, h + CURB); cast(xf - s * 0.15, xf, za, zb, h + CURB, h + CURB + 0.26, { id: B.id });
       const rc = pick(rnd, ['#fbf7ee', '#dfe6ee', '#cfd6e6', mixHex(wall, '#ffffff', 0.4)]), bars = rnd() < 0.45, units = Math.max(2, Math.round((zb - za) / 3.3)), uw = (zb - za) / units;
+      const wset = PAL.winSets ? PAL.winSets[(B.id + ci) % PAL.winSets.length] : null;
       for (let f = 1; f < fl; f++) { const by = CURB + f * fh;
         b.box(xf - s * 0.55, by - 0.14, zc, 1.1, 0.14, zb - za, '#eeeae2', { ink: 0.5 }); cast(xf - s * 1.1, xf, za, zb, by - 0.14, by + (bars ? 0 : 1.0), { id: B.id });
         if (bars) { L.seg(xf - s * 1.06, by + 1.0, za, xf - s * 1.06, by + 1.0, zb, '#e9e9ee', 0.045); L.seg(xf - s * 1.06, by + 0.5, za, xf - s * 1.06, by + 0.5, zb, '#e9e9ee', 0.02); for (let z = za; z <= zb + 0.01; z += 0.42) L.seg(xf - s * 1.06, by, z, xf - s * 1.06, by + 1.0, z, '#e9e9ee', 0.02); }
         else b.box(xf - s * 1.07, by, zc, 0.06, 1.0, zb - za, rc, { ink: 0.55, brush: 0.14, grad: 0.92 });
         for (let u = 0; u < units; u++) { const ua = za + u * uw, uc = ua + uw / 2; if (u) b.box(xf - s * 0.55, by, ua, 1.0, fh - 0.2, 0.06, '#e6e2da', { ink: 0.3 });
-          const on = rnd() < 0.6 ? 0.3 + rnd() * 0.7 : 0; b.faceX(s, xf - s * 0.03, uc - uw * 0.36, uc + uw * 0.36, by + 0.05, by + 2.05, pick(rnd, PAL.glass), { uv: A('w_wide'), brush: 0.05, glow: on ? lit(pick(rnd, PAL.warm), on) : null }); if (on > 0.55) gl.wall(s, xf - s * 0.08, by + 1.05, uc, 1.3, uw * 0.42, '#ffcf80', 0.2);
+          const on = rnd() < 0.6 ? 0.3 + rnd() * 0.7 : 0; b.faceX(s, xf - s * 0.03, uc - uw * 0.36, uc + uw * 0.36, by + 0.05, by + 2.05, pick(rnd, PAL.glass), { uv: A('w_wide'), brush: 0.05, glow: on ? lit(wset ? (pick(rnd, PAL.warm), wset[(u + f) % wset.length]) : pick(rnd, PAL.warm), on) : null }); if (on > 0.55) gl.wall(s, xf - s * 0.08, by + 1.05, uc, 1.3, uw * 0.42, wset ? wset[0] : '#ffcf80', wset ? 0.3 : 0.2);
           const q = rnd(); if (q < 0.4) laundry(s, xf - s * 0.82, by + 1.95, ua + 0.25, ua + uw - 0.25); else if (q < 0.55) b.box(xf - s * 1.07, by + 0.62, uc, 0.2, 0.5, 1.3 + rnd() * 0.6, pick(rnd, TP.prop), { ink: 0.45, brush: 0.1 });
           if (rnd() < 0.45) acUnit(xf - s * 0.3, by, ua + uw - 0.6, s); if (rnd() < 0.25) { b.cyl(xf - s * 0.85, by, ua + 0.4, 0.12, 0.2, '#c9795a', { seg: 5, ink: 0.3 }); b.blob(xf - s * 0.85, by + 0.42, ua + 0.4, 0.22, 0.26, 0.22, pick(rnd, PAL.green), { lo: true, ink: 0.3 }, rnd); } }
       }
@@ -431,7 +447,8 @@
       if (closed) { b.faceX(s, xf - s * 0.03, za + 0.5, zb - 0.5, CURB + 0.05, CURB + 2.7, '#dcdce2', { uv: A('shutter'), brush: 0.12 }); graffiti(s, xf - s * 0.02, zc + (rnd() - 0.5) * 2, CURB + 0.5, 1.9, pick(rnd, th.crews)); if (rnd() < 0.6) b.faceX(s, xf - s * 0.05, za + 0.8, za + 0.8 + 2.0, CURB + 1.7, CURB + 2.5, '#ffffff', { uv: A('g_tag') }); }
       else { { const nst = Math.max(1, Math.round((zb - za - 1) / 4.6)), stw = (zb - za - 1) / nst; for (let k = 0; k < nst; k++) b.faceX(s, xf - s * 0.03, za + 0.5 + k * stw, za + 0.5 + (k + 1) * stw, CURB + 0.05, CURB + 2.7, '#b4d4ec', { uv: A('store' + Math.floor(rnd() * 2)), glow: lit(pick(rnd, ['#fff0c4', '#ffe2a0', '#f4fbff']), 1), brush: 0.05 }); } gl.wall(s, xf - s * 0.1, CURB + 1.4, zc, 2.3, (zb - za) * 0.6, '#ffd890', 0.4); shine(s, xf, zc, (zb - za) * 0.5, '#ffd48a', 1); }
       const n = Math.max(4, Math.round((zb - za) / 0.85)), sw = (zb - za) / n, ay = CURB + 2.95;
-      for (let k = 0; k < n; k++) { const a = za + k * sw, col = k % 2 ? '#fbf7ee' : ac; b.quad(s > 0 ? [xf - 1.3, ay - 0.45, a] : [xf + 1.3, ay - 0.45, a + sw], s > 0 ? [xf - 1.3, ay - 0.45, a + sw] : [xf + 1.3, ay - 0.45, a], s > 0 ? [xf, ay + 0.2, a + sw] : [xf, ay + 0.2, a], s > 0 ? [xf, ay + 0.2, a] : [xf, ay + 0.2, a + sw], col, { double: true, brush: 0.1 }); b.faceX(s, xf - s * 1.3, a, a + sw, ay - 0.72, ay - 0.45, col, { double: true, brush: 0.1 }); }
+      for (let k = 0; k < n; k++) { const a = za + k * sw, col = k % 2 ? '#fbf7ee' : ac, ao = TP.glowK >= 1 && !closed ? { double: true, brush: 0.1, glow: [k % 2 ? '#cfc6e8' : ac, k % 2 ? 0.1 : 0.17] } : { double: true, brush: 0.1 };   // 夜：開いている店の庇は店の灯りで色が出る
+        b.quad(s > 0 ? [xf - 1.3, ay - 0.45, a] : [xf + 1.3, ay - 0.45, a + sw], s > 0 ? [xf - 1.3, ay - 0.45, a + sw] : [xf + 1.3, ay - 0.45, a], s > 0 ? [xf, ay + 0.2, a + sw] : [xf, ay + 0.2, a], s > 0 ? [xf, ay + 0.2, a] : [xf, ay + 0.2, a + sw], col, ao); b.faceX(s, xf - s * 1.3, a, a + sw, ay - 0.72, ay - 0.45, col, ao); }
       cast(xf - s * 1.3, xf, za, zb, ay - 0.6, ay + 0.2, { id: B.id });
       const bn = pick(rnd, th.banners), bw = Math.min(zb - za - 0.6, 4.4); b.box(xf - s * 0.1, CURB + 3.45, zc, 0.16, bw / 4 + 0.16, bw + 0.16, '#3a3d5e', { ink: 0.5 }); b.faceX(s, xf - s * 0.19, zc - bw / 2, zc + bw / 2, CURB + 3.53, CURB + 3.53 + bw / 4, '#ffffff', { uv: A(bn), brush: 0.06, glow: lit('#fff6dc', 0.9) });
       // 袖看板（縦）
@@ -452,15 +469,17 @@
       for (let k = 0; k < 2; k++) { const tz = za + 1 + k * 0.6; if (free(s, tz, 0.5)) b.box(s * (SW + 0.3), CURB, tz, 0.44, 0.85, 0.5, k ? '#3aa86b' : '#8a8d9c', { ink: 0.5 }); }
       bicycle(s, zb - 1.6, 0.25); if (rnd() < 0.7) bicycle(s, zb - 2.6, 0.2); nobori(s, za + 2.4, 'n_uri'); vending(s, zb - 4.4);
       // 奥に高い建物（夜空の下の黒い塊）
-      b.occ = 0; b.box(s * (SW + 16), CURB, zc, 9, 14 + rnd() * 6, bw - 2, pick(rnd, PAL.walls), { grad: 0.85, brush: 0.2, ink: 0.6 }); b.occ = 1;
+      b.occ = 0; { const bh2 = 14 + rnd() * 6; b.box(s * (SW + 16), CURB, zc, 9, bh2, bw - 2, pick(rnd, PAL.walls), { grad: 0.85, brush: 0.2, ink: 0.6 }); backWin(s, s * (SW + 11.5), zc - bw / 2 + 1.4, zc + bw / 2 - 1.4, bh2); } b.occ = 1;
     }
+    function backWin(s, xf, za, zb, bh) { const st = PAL.winSets; if (!st) return; const ws2 = st[(bid * 5 + ci) % st.length]; let f = 0;   // 妥協返済 D2：夜、奥の建物の窓の灯り（建物ごとに1組の色。乱数は使わない＝既存の並びを変えない）
+      for (let y = CURB + 3.4; y < bh - 1.2; y += 3, f++) { let k = 0; for (let z = za + 1.2; z < zb - 1.2; z += 2.7, k++) { if ((k * 7 + f * 3 + ci + bid) % 5 > 2) continue; const c = ws2[(k + f) % ws2.length]; b.faceX(s, xf - s * 0.04, z - 0.85, z + 0.85, y, y + 1.6, '#9fb8dc', { uv: A((k + f) % 3 ? 'w_plain' : 'w_grid'), brush: 0.03, glow: [c, 1] }); } } }
     function gapLot(s, z0, z1) {   // 空き地・駐輪場・小さな公園：フェンス、木、時計
       const x = s * (SW + 0.2), kind = rnd(); for (let z = z0 + 0.2; z <= z1 - 0.1; z += 1.8) { L.seg(x, CURB, z, x, CURB + 1.5, z, '#8f93a8', 0.04); } L.seg(x, CURB + 1.5, z0 + 0.2, x, CURB + 1.5, z1 - 0.2, '#8f93a8', 0.04); L.seg(x, CURB + 0.75, z0 + 0.2, x, CURB + 0.75, z1 - 0.2, '#a9adc0', 0.02); L.seg(x, CURB + 0.15, z0 + 0.2, x, CURB + 0.15, z1 - 0.2, '#a9adc0', 0.02);
       for (let z = z0 + 0.2; z < z1 - 0.5; z += 0.45) { L.seg(x, CURB + 0.15, z, x, CURB + 1.5, z + 0.45, '#b3b7c8', 0.008); L.seg(x, CURB + 0.15, z + 0.45, x, CURB + 1.5, z, '#b3b7c8', 0.008); }
       const nt = 1 + Math.floor(rnd() * 3); for (let k = 0; k < nt; k++) tree(s * (SW + 2 + rnd() * 5), z0 + 1.5 + rnd() * (z1 - z0 - 3), 2.8 + rnd() * 2.2, 0.9 + rnd() * 0.6);
       for (let k = 0; k < 3; k++) { const hz = z0 + 1 + rnd() * (z1 - z0 - 2); b.blob(s * (SW + 1 + rnd() * 2), CURB + 0.45, hz, 0.9, 0.6, 1.2 + rnd(), pick(rnd, PAL.green), { ink: 0.4, jit: 0.25 }, rnd); }
       if (kind < 0.5) b.faceX(s, x - s * 0.03, (z0 + z1) / 2 - 0.42, (z0 + z1) / 2 + 0.42, CURB + 0.5, CURB + 1.34, '#ffffff', { uv: A(rnd() < 0.5 ? 'jokou' : 'tomaruna'), double: true });
-      b.occ = 0; const bh = 9 + rnd() * 9; b.box(s * (SW + 17), CURB, (z0 + z1) / 2, 10, bh, z1 - z0 + 3, pick(rnd, PAL.walls), { grad: 0.85, brush: 0.2, ink: 0.6 }); b.occ = 1; cast(s * (SW + 12), s * (SW + 22), z0 - 1.5, z1 + 1.5, 0, bh, { big: true, body: true, id: bid++ });
+      b.occ = 0; const bh = 9 + rnd() * 9; b.box(s * (SW + 17), CURB, (z0 + z1) / 2, 10, bh, z1 - z0 + 3, pick(rnd, PAL.walls), { grad: 0.85, brush: 0.2, ink: 0.6 }); backWin(s, s * (SW + 12), z0 - 1, z1 + 1, bh); b.occ = 1; cast(s * (SW + 12), s * (SW + 22), z0 - 1.5, z1 + 1.5, 0, bh, { big: true, body: true, id: bid++ });
       if (rnd() < 0.7) bicycle(s, z0 + 1.2 + rnd() * 2, 0.2); if (rnd() < 0.5) vending(s, z1 - 1.2); if (rnd() < 0.5) cone(s, (z0 + z1) / 2);
     }
     function viaduct(s, z0, z1, first) {   // 環状線の高架（夕の区画）。橋脚・桁・防音壁・架線柱。下はフェンスと落書き
@@ -497,7 +516,7 @@
     const SWY = (amp, kind, xdir) => { b.sway = [Math.round(amp / 0.6 * 255), Math.floor(R2() * 255), kind || 0, xdir ? 255 : 0]; }, SW0 = () => { b.sway = ZERO4; b.swT = -1; };
     const flag3 = (a, c, tip, hex) => { const o = QO({ brush: 0.05 }, hex); b.tri(a, c, tip, hex, o); b.sw[(b.cnt - 3) * 4] = b.sw[(b.cnt - 2) * 4] = 0; b.tri(c, a, tip, hex, o); b.sw[(b.cnt - 3) * 4] = b.sw[(b.cnt - 2) * 4] = 0; };   // 三角の旗（先だけ揺れる）
     function bunting(z, y) { const x0 = -(SW + 0.5), x1 = SW + 0.5, n = 15, P = (t) => [x0 + (x1 - x0) * t, y - 2.6 * t * (1 - t), z], pts = []; for (let k = 0; k <= n; k++) pts.push(P(k / n)); L.path(pts, '#e9e6de', 0.016);   // 万国旗（道をまたぐ）
-      const cols = TP.acc.concat(TP.prop[0], '#ffffff'); SWY(0.1); for (let k = 0; k < n; k++) { const a = P((k + 0.14) / n), c = P((k + 0.86) / n), m = P((k + 0.5) / n); flag3(a, c, [m[0], m[1] - 0.66, m[2]], cols[k % cols.length]); } SW0(); }
+      const cols = TP.acc.concat(TP.flower[0], '#ffffff'); SWY(0.1); for (let k = 0; k < n; k++) { const a = P((k + 0.14) / n), c = P((k + 0.86) / n), m = P((k + 0.5) / n); flag3(a, c, [m[0], m[1] - 0.86, m[2]], cols[k % cols.length]); } SW0(); }
     function lantern(x, y, z, r) { b.cyl(x, y, z, r * 0.82, r * 2.1, TP.lamp, { seg: 5, r2: r * 0.82, ink: 0, mode: 1, glow: GK ? [TP.lamp, 1] : null, cap2: true, top: '#2a2b3e' }); }   // 提灯（夕・夜は発光）
     function lanternsX(z, y) { const x0 = -(SW + 0.5), x1 = SW + 0.5, n = 6, pts = []; for (let k = 0; k <= n; k++) { const t = k / n; pts.push([x0 + (x1 - x0) * t, y - 2.2 * t * (1 - t), z]); } L.path(pts, '#3a3d5e', 0.02); for (let k = 1; k < n; k++) { const p = pts[k]; lantern(p[0], p[1] - 0.5, p[2], 0.21); if (GK && k % 2) gl.sprite(p[0], p[1] - 0.3, p[2], 1.4, TP.lamp, 0.5 * GK); } }
     function lanternsZ(x, y, z0, z1, pitch) { const n = Math.max(2, Math.floor((z1 - z0) / (pitch || 1.6))); L.seg(x, y, z0, x, y, z1, '#3a3d5e', 0.018); for (let k = 0; k < n; k++) { const z = z0 + (k + 0.5) * (z1 - z0) / n; lantern(x, y - 0.48, z, 0.17); if (GK && k % 2 === 0) gl.sprite(x, y - 0.3, z, 1.2, TP.lamp, 0.45 * GK); } }
@@ -525,6 +544,8 @@
         for (let j = 0; j < 2; j++) b.blob(x - s * (0.2 + R2() * 0.1), CURB + 0.46 + R2() * 0.3, zz + (j ? 0.26 : -0.24), 0.16, 0.14, 0.16, hc2, { lo: true, ink: 0, th: 0, jit: 0.1 }, R2); } return true; }
     function asagao(s, z0, z1) { const x = s * (SW + 0.17);   // 朝顔の垣（空き地のフェンス）
       for (let k = 0; k < 14; k++) { const z = z0 + R2() * (z1 - z0), y = CURB + 0.25 + R2() * 1.2, fl = k % 3 !== 0, q = fl ? 0.085 : 0.12; b.faceX(s, x - s * (fl ? 0.02 : 0.01), z - q, z + q, y - q, y + q, fl ? TP.hyd[k % TP.hyd.length] : pick(R2, PAL.green), { double: true, mode: fl ? 1 : 0 }); } }
+    function bed(s, z) { const len = 3.4; if (!free(s, z, len + 0.2)) return false; const x = s * (SW - 0.36); b.box(x, CURB, z, 0.46, 0.24, len, '#c98a6a', { ink: 0.4, brush: 0.2, top: '#6a4a40' });   // 妥協返済 D2：縁石ぎわの花壇（足元の帯 0〜0.8m。花は区画の花の色をかたまりで）
+      for (let k = 0; k < 9; k++) { const zz = z - len / 2 + 0.2 + k * (len - 0.4) / 8, fl = k % 3 !== 1, hex = fl ? TP.flower[((k / 3 | 0) + ci) % TP.flower.length] : pick(R2, PAL.green), r = fl ? 0.17 + R2() * 0.05 : 0.2; b.blob(x + (R2() - 0.5) * 0.12, CURB + 0.24 + r * (fl ? 1.25 : 0.8), zz, r, r * (fl ? 0.95 : 0.8), r * 1.15, hex, { lo: true, ink: fl ? 0 : 0.3, th: fl ? 0 : 0.3, jit: 0.14 }, R2); } return true; }
     function crates(s, z) { if (!free(s, z, 1.3)) return false; const x = s * (SW - 0.4); for (let k = 0; k < 5; k++) { const lv = k < 2 ? 0 : (k < 4 ? 1 : 2), zz = z + (k % 2 ? 0.26 : -0.26) * (lv === 2 ? 0 : 1); b.box(x + (R2() - 0.5) * 0.05, CURB + lv * 0.3, zz, 0.42, 0.28, 0.48, TP.crate[(k + ci) % TP.crate.length], { ink: 0.4, ry: (R2() - 0.5) * 0.2 }); } return true; }   // ビールケースの山
     function gacha(s, z) { if (!free(s, z, 1.6)) return false; const x = s * (SW - 0.34);   // ガチャガチャの台
       for (let k = 0; k < 3; k++) { const zz = z - 0.5 + k * 0.5, hex = TP.acc[(k + ci) % 3]; b.box(x, CURB, zz, 0.4, 0.92, 0.42, '#f4f4f6', { ink: 0.45, top: hex }); b.faceX(s, x - s * 0.205, zz - 0.15, zz + 0.15, CURB + 0.5, CURB + 0.85, '#bfe4ff', { mode: 0.75, glow: GK ? ['#f4fbff', 0.9] : null }); b.faceX(s, x - s * 0.205, zz - 0.17, zz + 0.17, CURB + 0.06, CURB + 0.3, hex, { mode: 1 }); }
@@ -550,23 +571,39 @@
         bar(-hw, -hh, -hw + 0.07, hh, c1); bar(hw - 0.07, -hh, hw, hh, c1); bar(-hw, hh - 0.07, hw, hh, c1); bar(-hw, -hh, hw, -hh + 0.07, c1); bar(-0.24, 0.5, 0.24, 0.6, c2); bar(-0.24, -0.05, 0.24, 0.05, c2); bar(-0.05, -0.8, 0.05, -0.2, c2); bar(-0.24, -0.8, 0.24, -0.7, c2); }
       gl.sprite(xc, yc, z + 0.25, 2.4, c1, 0.5); gl.sprite(xc, yc - 0.4, z - 0.25, 1.6, c2, 0.4); }
     function pennant(x, y, z, hex) { L.seg(x, y, z, x, y + 2.2, z, '#5a5f7a', 0.03); SWY(0.12); flag3([x, y + 2.2, z], [x, y + 1.7, z], [x + (x > 0 ? -0.95 : 0.95), y + 1.95, z], hex); SW0(); }   // 屋上のアンテナ旗
+    // 妥協返済 D2：夜の灯り。縦の袖看板（道へ突き出す両面。道の先から正面に見える）と、屋上の大看板。どちらも発光の面＋壁への色の照り＋濡れた路面の色の映り込み（光のにじみの束へ合成＝描画は増えない）。高さは 3.2m より上
+    const NEV = [['nv_karaoke', '#ff2a50'], ['nv_izakaya', '#ff4a26'], ['nv_sauna', '#3dff7a'], ['nv_snack', '#ff2a50'], ['nv_jan', '#18dcd0'], ['nv_hotel', '#ff2a6a']], NEB = [['nb_yoko', '#ff2a50'], ['nb_men', '#ff5a1e'], ['nb_go', '#18dcd0']];   // [絵, にじみと映り込みの色]。加算の光は藍の地に足すと青へ寄る（紅→紫、水→青）。足した結果が区画の差し色（ネオン桃 328°・水 187°）に見えるよう、足す色は赤寄り・緑寄りにしてある
+    function reflect(s, z, hex, k) { gl.pool(s * (RW - 1.5), 0.032, z, 0.55, 5.6, hex, 0.8 * k); gl.pool(s * (RW - 2.9) + (R2() - 0.5) * 0.5, 0.032, z + (R2() - 0.5) * 2, 0.36, 3.8, hex, 0.52 * k); gl.pool(s * (RW - 0.4), 0.03, z, 3.4, 3.8, hex, 0.44 * k); gl.pool(s * (SW - 1.3), CURB + 0.03, z, 1.5, 2.6, hex, 0.42 * k); }
+    function neonV(s, x, z, y0, k, wd) { const q = NEV[k % NEV.length], w = wd || 1.0, h = w * 3.6, xc = x - s * (w / 2 + 0.28); b.box(xc, y0 - 0.05, z, w + 0.1, h + 0.1, 0.14, '#14153c', { ink: 0.4 }); L.seg(x, y0 + h * 0.85, z, xc, y0 + h * 0.85, z, '#3a3d5e', 0.04); L.seg(x, y0 + h * 0.15, z, xc, y0 + h * 0.15, z, '#3a3d5e', 0.04);
+      for (const d of [1, -1]) b.faceZ(d, z + d * 0.075, xc - w / 2, xc + w / 2, y0, y0 + h, '#ffffff', { uv: A(q[0]), glow: ['#ffffff', 1], brush: 0.02 });
+      gl.sprite(xc, y0 + h / 2, z + 0.3, 3.4 * w, q[1], 0.5); gl.sprite(xc, y0 + h / 2, z - 0.3, 3.4 * w, q[1], 0.5); gl.wall(s, x - s * 0.06, y0 + h / 2 + 0.7, z, 2.3, 2.8, q[1], 0.34); reflect(s, z, q[1], 1); }   // 壁への照りは 2.5m より上（決闘の帯に色を乗せない）
+    function billboard(w, k) { const s = w.s, q = NEB[k % NEB.length], zc = (w.z0 + w.z1) / 2, bw = Math.min(w.z1 - w.z0 - 1.2, 5.6), bh = bw * 0.75, x = w.x + s * 0.55, y = w.y1 + 1.0; if (bw < 3.4) return false;
+      for (const d of [-1, 1]) { if (w.free) { b.cyl(x + s * 0.2, CURB, zc + d * bw * 0.36, 0.09, y + bh * 0.7 - CURB, '#3a3d5e', { seg: 5, ink: 0.4 }); continue; } L.seg(x + s * 0.12, w.y1 + 0.2, zc + d * bw * 0.34, x + s * 0.12, y + bh * 0.6, zc + d * bw * 0.34, '#3a3d5e', 0.07); L.seg(x + s * 1.3, w.y1 + 0.2, zc + d * bw * 0.34, x + s * 0.12, y + bh * 0.5, zc + d * bw * 0.34, '#3a3d5e', 0.04); }
+      b.box(x, y - 0.07, zc, 0.2, bh + 0.14, bw + 0.14, '#14153c', { ink: 0.5 }); b.faceX(s, x - s * 0.11, zc - bw / 2, zc + bw / 2, y, y + bh, '#ffffff', { uv: A(q[0]), glow: ['#ffffff', 1], brush: 0.02 });
+      gl.sprite(x - s * 0.6, y + bh / 2, zc, bw * 1.5, q[1], 0.34); if (!w.free) gl.wall(s, w.x - s * 0.06, w.y1 - 1.2, zc, 2.2, bw * 0.6, q[1], 0.22); reflect(s, zc, q[1], w.free ? 1 : 0.75); return true; }
     function roofDeck(w) { const x = w.x + w.s * 1.2, za = w.z0 + 1, zb = Math.min(w.z1 - 1, za + 4.5), y = w.y1 + 0.26; if (zb - za < 2) return; for (const z of [za, zb]) L.seg(x, y, z, x, y + 1.9, z, '#d9d9de', 0.035); laundry(w.s, x, y + 1.85, za + 0.1, zb - 0.1); }   // 屋上の物干し台
     function shopDress(s, xf, za, zb, closed) { const zc = (za + zb) / 2;   // 店先：暖簾・提灯の列・風鈴・サインポール
       if (!closed) noren(s, xf - s * 0.07, zc + (R2() - 0.5) * 2, 1.7, CURB + 2.3); if (R2() < (GK ? 0.75 : 0.3)) lanternsZ(xf - s * 0.45, CURB + 3.42, za + 0.6, zb - 0.6);
       if (R2() < 0.5) chimes(xf - s * 1.3, CURB + 2.16, za + 1, zb - 1); if (R2() < 0.3) barber(s, xf - s * 0.36, CURB + 2.35, za + 0.25); }
-    function viaDress(s) { const xa = s * (SW - 0.6), dy = 6.4; b.faceX(s, xa - s * 0.012, -HC, HC, dy + 0.35, dy + 0.9, TP.acc[2], QO({ brush: 0.12 }, TP.acc[2], 0.1)); lanternsZ(xa - s * 0.3, dy - 0.04, -HC + 1, HC - 1, 3.3); }   // 高架：桁に塗りの帯、桁の縁に提灯の列
+    function viaDress(s) { const xa = s * (SW - 0.6), dy = 6.4; const VG = GK && GK < 1 ? 0.56 : 0.1;   // 夕：布と塗りは逆光で色が出る（橙の光で黄へ転ばせない）
+      b.faceX(s, xa - s * 0.012, -HC, HC, dy + 0.3, dy + 0.95, TP.acc[1], QO({ brush: 0.12 }, TP.acc[1], VG)); b.faceX(s, xa - s * 0.013, -HC, HC, dy + 0.08, dy + 0.22, TP.acc[0], QO({ brush: 0.1 }, TP.acc[0], VG));
+      for (let k = 0, z = -HC + 5; z < HC; z += 10, k++) { const px = xa + s * 0.35 - s * 0.05, hex = TP.acc[(k + ci) % 2], y1 = dy - 0.5, y0 = 2.75, hw = 0.6; SWY(0.04); b.swT = 0; b.quad(s > 0 ? [px, y0, z - hw] : [px, y0, z + hw], s > 0 ? [px, y0, z + hw] : [px, y0, z - hw], s > 0 ? [px, y1, z + hw] : [px, y1, z - hw], s > 0 ? [px, y1, z - hw] : [px, y1, z + hw], hex, QO({ brush: 0.08 }, hex, VG)); SW0(); b.faceX(s, px - s * 0.004, z - hw, z + hw, y1 - 0.34, y1, '#ffffff', { brush: 0.05 }); b.faceX(s, px - s * 0.004, z - hw, z + hw, y0 + 0.3, y0 + 0.4, '#ffffff', { brush: 0.05 }); b.faceX(s, px - s * 0.004, z - hw, z + hw, y0 + 0.5, y0 + 0.55, '#ffffff', { brush: 0.05 }); L.seg(px, y1, z - hw - 0.08, px, y1, z + hw + 0.08, '#5a4038', 0.035); } /* 妥協返済 D2：橋脚の垂れ幕（紅と黄緑を交互に。決闘の帯より上） */ lanternsZ(xa - s * 0.3, dy - 0.04, -HC + 1, HC - 1, 3.3); }   // 高架：桁に塗りの帯、桁の縁に提灯の列
     function dress() {
-      b.ground(-(RW - 1.14), 0, 0.86, CH, 0.0034, TP.roadA, { brush: 0.2, mode: 0.1 }); if (ci % 2 === 0) for (let z = -HC + 2; z < HC - 3; z += 8) b.ground(RW - 1.14, z + 2, 0.86, 4, 0.0034, TP.roadB, { brush: 0.2, mode: 0.1 });   // 路面の色（スクールゾーンの帯・自転車レーン）
-      const span = TP.span[ci % TP.span.length], zs = -HC + 9 + R2() * 6; if (span === 'bunting') { bunting(zs, 6.3); bunting(zs + 9, 6.1); } else if (span === 'lantern') { lanternsX(zs, 6.0); lanternsX(zs + 7, 5.9); } else if (span === 'arch') arch(feature === 'cross' || feature === 'fumikiri' ? 9 : zs);
+      const lg = (hex) => (TP.laneGlow ? { brush: 0.2, mode: 0.1, glow: [hex, TP.laneGlow] } : { brush: 0.2, mode: 0.1 });   // 夜は塗りが灯りを拾う（青い月明かりに沈めない）
+      b.ground(-(RW - 1.2), 0, 1.0, CH, 0.0034, TP.roadA, lg(TP.roadA)); for (let z = -HC + 2; z < HC - 3; z += 8) b.ground(RW - 1.2, z + 2, 1.0, ci % 2 ? 6 : 4, 0.0034, TP.roadB, lg(TP.roadB));   // 路面の色（スクールゾーンの帯・自転車レーン）
+      const span = TP.span[ci % TP.span.length], zs = -HC + 9 + R2() * 6; if (span === 'bunting') { bunting(zs, 6.3); bunting(zs + 9, 6.1); bunting(zs + 18, 6.4); } else if (span === 'lantern') { lanternsX(zs, 6.0); lanternsX(zs + 7, 5.9); } else if (span === 'arch') arch(feature === 'cross' || feature === 'fumikiri' ? 9 : zs);
       [-1, 1].forEach((s) => {
-        if (sideKind(s) === 'viaduct') { viaDress(s); return; } const ws = walls.filter((w) => w.s === s).sort((p, q) => p.z0 - q.z0); let nm = 0, nn = 0;
+        if (sideKind(s) === 'viaduct') { viaDress(s); return; } const ws = walls.filter((w) => w.s === s).sort((p, q) => p.z0 - q.z0); let nm = 0, nn = 0, nbd = 0;
         ws.forEach((w, k) => {
           if (w.kind !== 'house' && w.y1 < 16 && R2() < 0.5) roofDeck(w); if (w.kind !== 'house' && R2() < 0.6) pennant(w.x + s * (1 + R2() * 2), w.y1 + 0.26, w.z0 + 1 + R2() * (w.z1 - w.z0 - 2), TP.acc[(k + ci) % 3]);
           if (w.kind === 'house' && TP.koi && (k + ci) % 3 === 0) koinobori(s * (SW + 0.7), w.z0 + 1.2, w.y1 + 2.8);
           if (TP.mural && !nm && ci % 3 === 1 && w.z1 < HC - 4 && !ws.some((q) => q !== w && q.z0 > w.z1 - 0.6 && q.z0 < w.z1 + 3.5) && mural(w)) nm = 1;
           if (TP.neon && w.kind === 'shop' && nn < 2) { neon(s, w.x, (w.z0 + w.z1) / 2 + (R2() - 0.5) * 2, CURB + 3.5, k + ci + nn); nn++; }
-          const nx = ws[k + 1]; if (nx && nx.z0 - w.z1 > 5 && R2() < 0.8) asagao(s, w.z1 + 0.8, Math.min(nx.z0 - 0.8, w.z1 + 5)); });
-        let tries = 0, done = 0; while (done < 2 && tries++ < 9) { const z = -HC + 2 + R2() * (CH - 4), kd = TP.clumps[(ci * 2 + done + (s > 0 ? 1 : 0) + tries) % TP.clumps.length]; if (kd === 'pots' ? pots(s, z) : kd === 'hedge' ? hedge(s, z, 3.3) : kd === 'crates' ? crates(s, z) : kd === 'gacha' ? gacha(s, z) : kd === 'umbrella' ? umbrellas(s, z) : pinwheels(s, z)) done++; }
+          if (TP.neon) { const kk = k * 2 + ci * 3 + (s > 0 ? 1 : 0); if (w.z1 - w.z0 > 4) { neonV(s, w.x, w.z1 - 0.7, CURB + 3.3 + (kk % 3) * 0.5, kk, w.kind === 'shop' ? 0.9 : 1.1); if (w.kind !== 'shop' && w.y1 > 9 && w.z1 - w.z0 > 8) neonV(s, w.x, w.z0 + 0.9, CURB + 5.2, kk + 3, 0.8); }
+            if (w.y1 < 11 && nbd < 2 && (k + ci) % 2 === 0 && billboard(w, kk + nbd)) nbd++; }
+          const nx = ws[k + 1]; if (TP.neon && nx && nx.z0 - w.z1 > 6) billboard({ s, x: s * (SW + 0.5), z0: w.z1 + 0.3, z1: Math.min(nx.z0 - 0.3, w.z1 + 7.2), y1: 2.4, free: true }, k + ci + 1);   // 夜：空き地の柵ぎわに立て看板（建物の無い区間が暗い藍だけにならない）
+          if (nx && nx.z0 - w.z1 > 5 && R2() < 0.8) asagao(s, w.z1 + 0.8, Math.min(nx.z0 - 0.8, w.z1 + 5)); });
+        let tries = 0, done = 0; while (done < 3 && tries++ < 12) { const z = -HC + 2 + R2() * (CH - 4), kd = done >= 2 ? (tries % 2 ? 'bed' : 'pots') : TP.clumps[(ci * 2 + done + (s > 0 ? 1 : 0) + tries) % TP.clumps.length];   /* 3つめは背の低い物だけ（花壇・鉢。決闘の帯 1〜2.2m に色を足さない） */ if (kd === 'bed' ? bed(s, z) : kd === 'pots' ? pots(s, z) : kd === 'hedge' ? hedge(s, z, 3.3) : kd === 'crates' ? crates(s, z) : kd === 'gacha' ? gacha(s, z) : kd === 'umbrella' ? umbrellas(s, z) : pinwheels(s, z)) done++; }
         if ((ci + (s > 0 ? 1 : 0)) % 2 === 0) for (let t = 0; t < 5; t++) if (noboriRow(s, -HC + 3 + R2() * (CH - 9), 3)) break; });
       if (TP.kite && ci % 2 === 1) { const s = ci % 4 === 1 ? 1 : -1; kite(s * 26, 27, -6, 1.5, TP.acc[0]); kite(s * 34, 22, 6, 1.2, TP.prop[0]); }
       if (ci === TP.chimneyAt) { const s = sideKind(1) === 'viaduct' ? -1 : (sideKind(-1) === 'viaduct' ? 1 : (ci % 2 ? 1 : -1)); chimney(s, 4); }
@@ -600,7 +637,7 @@
     // ── 速度感の近景（docs/63 §5。担当 CAM）：街灯を約13mおき（左右交互）、縁石の視線誘導標を4mおき。位置は乱数を使わない（既存の並びを変えない） ──
     for (let k = 0; k < 3; k++) { const s = (k + ci) % 2 ? 1 : -1; if (sideKind(s) === 'viaduct') continue; let z = -HC + 6.67 + k * 13.33; if (!free(s, z, 0.5) && !free(s, z += 1.4, 0.5) && !free(s, z -= 2.8, 0.5)) continue;
       const x = s * (RW + 0.3), lx = x - s * 1.15; b.cyl(x, CURB, z, 0.055, 5.0, '#3a3d5e', { seg: 5, r2: 0.04, ink: 0.5 }); b.cyl(x, CURB, z, 0.09, 0.5, '#3a3d5e', { seg: 5, ink: 0 }); L.seg(x, CURB + 4.95, z, lx, CURB + 5.2, z, '#3a3d5e', 0.045);
-      b.box(lx, CURB + 5.1, z, 0.5, 0.1, 0.22, '#eeeef2', { ink: 0.4, glow: lit('#fff3c4') }); gl.sprite(lx, CURB + 5.02, z, 1.3, '#ffe9b0', 0.9); gl.sprite(lx, CURB + 5.02, z, 0.4, '#fff6dc', 1.0); gl.pool(lx - s * 0.3, 0.03, z, 3.4, 3.4, '#ff9c40', 0.34);
+      b.box(lx, CURB + 5.1, z, 0.5, 0.1, 0.22, '#eeeef2', { ink: 0.4, glow: lit('#fff3c4') }); gl.sprite(lx, CURB + 5.02, z, 1.3, '#ffe9b0', 0.9); gl.sprite(lx, CURB + 5.02, z, 0.4, '#fff6dc', 1.0); gl.pool(lx - s * 0.3, 0.03, z, 3.4, 3.4, TP.glowK >= 1 ? '#ff6a1e' : '#ff9c40', TP.glowK >= 1 ? 0.62 : 0.34);   // 夜：街灯の光だまりは濃い橙（藍の路面に足しても赤橙に残る量）
       cast(x - 0.05, x + 0.05, z - 0.05, z + 0.05, 0, 5.1, { noWall: true }); }
     [-1, 1].forEach((s) => { if (sideKind(s) === 'viaduct') return; for (let k = 0; k < 10; k++) { const z = -HC + 2 + k * 4; if (grs.some((g) => g[0] === s && z > g[1] - 0.6 && z < g[2] + 0.6)) continue; const x = s * (RW + 0.07); b.box(x, CURB, z, 0.07, 0.62, 0.07, '#f4f4f6', { ink: 0.3 }); b.box(x, CURB + 0.4, z, 0.085, 0.14, 0.085, '#ff7a3a', { ink: 0, glow: lit('#ffb070', 0.7) }); } });
     return { solid: b, lines: L, glow: gl, casters, walls };
@@ -666,7 +703,8 @@
     for (let k = 0; k < 64; k++) { const s = rnd() < 0.5 ? -1 : 1, x = s * (34 + Math.pow(rnd(), 1.4) * 230), z = -PER / 2 + rnd() * PER, w = 14 + rnd() * 22, d = 14 + rnd() * 22, h = 22 + rnd() * 60 + (Math.abs(x) > 120 ? 30 * rnd() : 0), col = pick(rnd, ['#c9d2e8', '#d8d4e2', '#b9c6e0', '#e2dcd6', '#aebbd8']);
       b.box(x, 0, z, w, h, d, col, { brush: 0.08, ink: 0, grad: 0.8 }); if (rnd() < 0.6) b.box(x + (rnd() - 0.5) * w * 0.3, h, z, w * 0.5, 5 + rnd() * 12, d * 0.5, col, { brush: 0.2, ink: 0 }); if (rnd() < 0.4) b.box(x, h, z, 0.8, 14 + rnd() * 14, 0.8, '#8f93a8', { ink: 0 });
       // 窓の帯（夜は灯る）
-      const rows = Math.floor(h / 7); for (let r = 1; r < rows; r++) { if (rnd() < 0.4) continue; const xf = x - s * (w / 2 + 0.05); b.faceX(s, xf, z - d / 2 + 1, z + d / 2 - 1, r * 7, r * 7 + 2.2, '#9fb8dc', { glow: rnd() < 0.7 ? ['#ffd98a', 0.3 + rnd() * 0.7] : null, brush: 0.1 }); if (rnd() < 0.6) b.faceZ(1, z + d / 2 + 0.05, x - w / 2 + 1, x + w / 2 - 1, r * 7, r * 7 + 2.2, '#9fb8dc', { glow: rnd() < 0.7 ? ['#ffd98a', 0.3 + rnd() * 0.7] : null, brush: 0.1 }); }
+      const rows = Math.floor(h / 7), fw = th.farWin || ['#ffd98a']; for (let r = 1; r < rows; r++) { if (rnd() < 0.4) continue; const xf = x - s * (w / 2 + 0.05); b.faceX(s, xf, z - d / 2 + 1, z + d / 2 - 1, r * 7, r * 7 + 2.2, '#9fb8dc', { glow: rnd() < 0.7 ? [fw[(k + r) % fw.length], 0.3 + rnd() * 0.7] : null, brush: 0.1 }); if (rnd() < 0.6) b.faceZ(1, z + d / 2 + 0.05, x - w / 2 + 1, x + w / 2 - 1, r * 7, r * 7 + 2.2, '#9fb8dc', { glow: rnd() < 0.7 ? [fw[(k + r * 2) % fw.length], 0.3 + rnd() * 0.7] : null, brush: 0.1 }); }
+      if (th.farNeon && k % 3 === 0) { const nc = th.farNeon[(k / 3 | 0) % th.farNeon.length], xf = x - s * (w / 2 + 0.08); b.faceX(s, xf, z - d * 0.3, z + d * 0.3, h - 9, h - 2.5, nc, { glow: [nc, 1], brush: 0.04 }); b.faceZ(1, z + d / 2 + 0.08, x - w * 0.3, x + w * 0.3, h - 9, h - 2.5, nc, { glow: [nc, 1], brush: 0.04 }); }   // 夜：遠くのビルの屋上近くに、色の看板の灯り
     }
     const g = b.build(), grp = new T.Group(); for (let k = 0; k < 2; k++) { const m = new T.Mesh(g, W.mats.opaque || W.mats.solid); m.frustumCulled = false; m.position.z = -k * PER + 200; grp.add(m); } g.computeBoundingBox(); grp.userData.per = PER; return grp;
   }
@@ -690,6 +728,7 @@
   W.THEMES = THEMES;
   // v002（COL）：区画の色の表（docs/64 §5）。光・陰・墨と、空の雲の色の1段（D8）、グレーディングの名前（gfx.js の G.post.grade）
   THEMES.day.col = COLS.day; THEMES.dusk.col = COLS.dusk; THEMES.night.col = COLS.night;
+  THEMES.night.farWin = ['#ffc86a', '#ffb85a', '#ff8a6a', '#ffc86a', '#7ae8ff', '#ff7ac0']; THEMES.night.farNeon = ['#ff3fa4', '#2fe6ff', '#ff5a2a', '#3dff9a', '#c05cff'];   // 妥協返済 D2：遠景の窓の色と看板
   Object.assign(THEMES.day.pal, { sun: '#fff2da', shade: '#5a6fd0', ink: '#22235c', grade: 'day' }); Object.assign(THEMES.day.sky, { cMid: '#f6dcee', cSh: '#b9c6f4', cSh2: '#97a4e6' });
   Object.assign(THEMES.dusk.pal, { sun: '#ffa25e', shade: '#5b3d9c', ink: '#2a1650', grade: 'dusk' }); Object.assign(THEMES.dusk.sky, { cMid: '#ff8fa8', cSh: '#b0549f', cSh2: '#5f3a95' });
   Object.assign(THEMES.night.pal, { sun: '#4f5fb6', shade: '#1b1d54', ink: '#0a0b26', grade: 'night' }); Object.assign(THEMES.night.sky, { cMid: '#5646a6', cSh: '#1f2870', cSh2: '#121750' });
@@ -726,13 +765,13 @@
   function commit(nx) {
     const th = THEMES[nx.theme], l = th.light; disposeWorld(); W.theme = nx.theme;
     G.setPalette(th.pal); if (W.skyOf !== nx.theme) { W.skyOf = nx.theme; G.skyCommit(); }
-    nx.chunks.forEach((c, i) => { c.grp.position.set(0, 0, (2 - i) * CH); c.grp.visible = true; }); W.chunks = nx.chunks;
+    nx.chunks.forEach((c, i) => { c.grp.position.set(0, 0, (ZWRAP / CH - 0.5 - i) * CH); c.grp.visible = true; }); W.chunks = nx.chunks;
     W.far = nx.far; W.far.position.y = 0; W.far.visible = true;
     G.LIGHT.set(l[0] * nx.side, l[1], l[2]).normalize(); Lw.copy(G.LIGHT);
     G.sunDir = G.sunDir || new T.Vector3(); G.sunDir.copy(G.LIGHT); G.sky.material.uniforms.uFlip.value = nx.side; G.sunGlowSize = W.theme === 'dusk' ? 1300 : 900;
   }
   const mkNext = (theme, side) => { const nx = { theme, side, chunks: [], far: null, built: false, staged: false, ms: 0, maxStep: 0, steps: 0, prof: {} }; nx.job = buildJob(nx); return nx; };
-  const stepNext = (nx) => { const t = performance.now(), at = nx.at || 'sky'; nx.job.next(); const d = performance.now() - t; nx.ms += d; nx.steps++; if (d > nx.maxStep) nx.maxStep = d; const q = nx.prof[at] || (nx.prof[at] = [0, 0, 0]); q[0]++; q[1] += d; if (d > q[2]) q[2] = d; };   // prof＝段の種類ごとの [回数, 合計ms, 最大ms]（?stats と試験で読む）
+  const stepNext = (nx) => { const t = performance.now(), at = nx.at || 'sky'; nx.job.next(); const d = performance.now() - t; nx.ms += d; nx.steps++; if (d > nx.maxStep) nx.maxStep = d; if (W.stepLog) W.stepLog.push(at + (nx.sub ? ':' + nx.sub : ''), d); const q = nx.prof[at] || (nx.prof[at] = [0, 0, 0]); q[0]++; q[1] += d; if (d > q[2]) q[2] = d; };   // prof＝段の種類ごとの [回数, 合計ms, 最大ms]（?stats と試験で読む）
   function dropNext() { const nx = W.next; W.next = null; if (!nx) return; if (G._skyNext) { G._skyNext.dispose(); G._skyNext = null; } nx.chunks.forEach((c) => { c.solid.geometry.dispose(); c.outline.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); W.group.remove(c.grp); }); if (nx.far) { nx.far.children[0].geometry.dispose(); W.group.remove(nx.far); } }
   function disposeWorld() { if (!W.group) return; W.chunks.forEach((c) => { c.solid.geometry.dispose(); c.outline.geometry.dispose(); c.lines.geometry.dispose(); c.shadow.geometry.dispose(); c.glow.geometry.dispose(); W.group.remove(c.grp); }); if (W.far) { W.far.children[0].geometry.dispose(); W.group.remove(W.far); W.far = null; } W.chunks = []; }
   W.setTheme = (name, opts) => { W.manual = true; if (!THEMES[name]) name = 'day'; if (opts && opts.now) { W.pending = null; setTheme(name, { force: true }); } else if (name !== W.theme || W.pending || (opts && opts.force)) W.pending = name; };   // 作り直しは次の update でまとめて1回（同じコマに setSide が来ても二度作らない）
@@ -756,9 +795,12 @@
     const p = predict(); let nx = W.next;
     if (nx && p && (nx.theme !== p.theme || nx.side !== p.side)) { dropNext(); nx = null; }
     if (!nx) { if (!p || (p.theme === W.theme && p.side === W.side)) return; nx = W.next = mkNext(p.theme, p.side); }
-    if (!nx.built) { const t0 = performance.now(); const bud = R.state.phase === 'duel' ? PRE_BUDGET_DUEL : PRE_BUDGET; do stepNext(nx); while (!nx.built && performance.now() - t0 < bud); return; }
+    if (!nx.built) { const t0 = performance.now(); const bud = R.state.phase === 'duel' ? PRE_BUDGET_DUEL : PRE_BUDGET; let ld = 0; do { const ts = performance.now(); stepNext(nx); ld = performance.now() - ts; } while (!nx.built && nx.at !== 'sky' && performance.now() - t0 + Math.min(ld, bud) < bud); return; }   // 妥協返済 D7：予算の残りに「直前と同じ長さの1段」が入らないなら次のコマへ回す（以前は予算ぎりぎりから長い1段を始めて、予算＋1段になっていた）。空の絵は1コマ1段（分割できない大きな雲がある）
     // GPU への転送は、勝負がついてから（duel:clear の帯〜画面転換のあいだ）。早く送ると、決闘のあいだずっと景色2つぶんの GPU メモリを抱える
-    if (!nx.staged && (W.flush || (R.state.phase !== 'duel' && R.state.phase !== 'intro'))) { nx.stage = nx.stage || stageJob(nx); nx.stage.next(); }
+    // 妥協返済 D7：転送は 1コマに 1区画（描画 +6 回）。描画の多いコマ（勝ちのカメラの最初の一拍など）には重ねない：前のコマの描画回数（自分が足した分は引く）が 138 を超えていたら次のコマへ回す（予算 145。最長 2 秒で打ち切り）
+    if (!nx.staged && (W.flush || (R.state.phase !== 'duel' && R.state.phase !== 'intro'))) {
+      const rc = (G.renderer && G.renderer.info.render.calls) || 0; if (rc - (W.stAdd || 0) > 138 && (W.stWait = (W.stWait || 0) + 1) < 120) { W.stAdd = 0; return; }
+      W.stWait = 0; W.stAdd = 6; nx.stage = nx.stage || stageJob(nx); nx.stage.next(); if (nx.staged) W.stAdd = 0; }
   }
   // 画面に入らない区画は描かない（区画は frustumCulled=false の大きなメッシュなので、箱で自前に判定する）。gfx.render が毎コマ呼ぶ
   const _fr = new T.Frustum(), _pm = new T.Matrix4(), _bx = new T.Box3();
@@ -785,7 +827,7 @@
   W.update = (dt, speed) => {
     if (W.pending) { const n = W.pending; W.pending = null; setTheme(n, { force: true }); } else prebuildTick();
     const dz = speed * dt; W.distance += dz;
-    for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = p.z > -74 && p.z < 62 && G.quality !== 'low'; c.lines.visible = p.z > -130; c.shadow.visible = p.z > -110; }   // 墨線は近くだけ（遠くは細くて見えない）、線の束は前方約150mまで、落ち影は約130mまで（その先は霧）
+    for (const c of W.chunks) { const p = c.grp.position; p.z += dz; if (p.z > ZWRAP) p.z -= NCH * CH; c.outline.visible = (SIDECAM ? p.z > -62 && p.z < 86 : p.z > -74 && p.z < 62) && G.quality !== 'low'; c.lines.visible = SIDECAM ? p.z < 165 : p.z > -130; c.shadow.visible = SIDECAM ? p.z < 130 : p.z > -110; }   // 墨線は近くだけ（遠くは細くて見えない）、線の束は前方約150mまで、落ち影は約130mまで（その先は霧）
     if (W.far) { const per = W.far.userData.per; for (const m of W.far.children) { m.position.z += dz; if (m.position.z > per * 0.5 + 200) m.position.z -= per * 2; } }
   };
 })();

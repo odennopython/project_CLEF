@@ -19,7 +19,7 @@
   // uD1＝(陰を区画の陰色へ寄せる量, 陰の彩度, 色トレスの幅, 色トレスの濃さ)、uD4＝(空の側の縁, 段3の差し色の縁, 街の日向の固有色を守る量, 路面の色帯)、uEdgeC＝色トレスの色、uAccC／uAccC2＝区画の差し色、uVigC＝周辺の色、uSplit＝(点 x,y／法線 x,y)、uClk＝実時間、uTierC＝なめらかな段位
   Object.assign(UN, { uGradeS: { value: new T.Vector3(1, 1, 1) }, uGradeH: { value: new T.Vector3(1, 1, 1) }, uGrade: { value: new T.Vector4(1, 1.12, 0.08, 0) }, uSat: { value: 1 }, uHalftone: { value: 0.08 }, uImpactMode: { value: 0 },
     uD1: { value: new T.Vector4(0.35, 1.15, 0.03, 0.8) }, uD4: { value: new T.Vector4(0.6, 0, 0, 0) }, uEdgeC: { value: new T.Vector3(1, 0.6, 0.18) }, uAccC: { value: new T.Vector3(0.1, 0.79, 0.7) }, uAccC2: { value: new T.Vector3(0.18, 0.42, 1) }, uVigC: { value: new T.Vector3(0.12, 0.14, 0.4) },
-    uSplit: { value: new T.Vector4(0.5, 0.5, 0.7, 0.7) }, uClk: { value: 0 }, uTierC: { value: 0 }, uOutK: { value: 1.3 } });
+    uSplit: { value: new T.Vector4(0.5, 0.5, 0.7, 0.7) }, uClk: { value: 0 }, uTierC: { value: 0 }, uOutK: { value: 1.3 }, uShT: { value: new T.Vector3(1, 1, 1) } });   // uShT＝路面の落ち影の色み（空の青と同じ色相に重ねない）
   // ── GLSL の共通部品 ──
   const NOISE = `float h3(vec3 p){ p = fract(p*0.3183+0.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
     float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
@@ -37,9 +37,10 @@
     vec3 colShade(vec3 base, vec3 shC, float flatK){
       float sl = dot(shC, kLW), bl = dot(base, kLW), tl = bl*sl*1.55; tl = mix(tl, sl*.85, flatK*smoothstep(.1,.6,bl))*uGrade.x;   // 明るさ（暗い色は潰さない）。uGrade.x＝区画ごとの陰の明るさ
       float mx = max(base.r, max(base.g, base.b)), sat = (mx - min(base.r, min(base.g, base.b)))/max(mx, .001), warm = clamp((base.r - base.b)/max(mx, .001)*2.6 + .08, 0., 1.);
-      vec3 hue = shC*mix(vec3(.78,1.02,1.2), vec3(1.42,.8,.98), warm); hue *= tl/max(dot(hue, kLW), .001);
+      float grn = clamp((base.g - max(base.r, base.b))/max(mx, .001)*3.5, 0., 1.);   // 緑の面（葉）：陰を赤紫へ寄せると茶色に濁る → 青緑へ寄せ、寄せる量も半分に
+      vec3 hue = shC*mix(mix(vec3(.78,1.02,1.2), vec3(1.42,.8,.98), warm), vec3(.62,1.3,.84), grn); hue *= tl/max(dot(hue, kLW), .001);
       vec3 own = (vec3(bl) + (base - bl)*(1. + .9*(1. - clamp(sat*2.5, 0., 1.))))*(tl/max(bl, .001));   // 淡い色（壁の地色）は、陰の中で色味を強める（陰が一色に濁らない）
-      vec3 sh = mix(own, hue, mix(min(1., uD1.x + .28), uD1.x, clamp(sat*8., 0., 1.)));   // 無彩の面（路面・コンクリート）は陰色を強く、色のある面は固有色を残す
+      vec3 sh = mix(own, hue, mix(min(1., uD1.x + .28), uD1.x, clamp(sat*8., 0., 1.))*(1. - .5*grn));   // 無彩の面（路面・コンクリート）は陰色を強く、色のある面は固有色を残す
       return max(mix(vec3(dot(sh, kLW)), sh, uD1.y), 0.);
     }
     vec3 colEdge(vec3 col, float d, float th, float aa){ float e = smoothstep(th-aa, th+aa, d)*(1.-smoothstep(th+uD1.z-aa, th+uD1.z+aa, d)); return mix(col, uEdgeC, e*uD1.w); }
@@ -50,8 +51,9 @@
       float gy = dot(col, kLW); col *= mix(uGradeS, uGradeH, smoothstep(.1,.75,gy));   // 分割トーン
       gy = dot(col, kLW); col = max(mix(vec3(gy), col, uGrade.y*mix(uSat, 1., ch)), 0.);   // 彩度（uSat は街だけ：人物は色を保つ）
       vec3 cc = min(col, 1.); col = mix(col, cc*cc*(3.-2.*cc), uGrade.z); col *= 1. + uGrade.w*(1.-cc);
-      col *= 1. - uHalftone*(1.-lit)*(1.-f)*(1.-.6*ch)*htDot(.3);   // 陰の側にだけ薄い網点
-      vec2 q = gl_FragCoord.xy/uRes-.5; q.x *= .82; col = mix(col, uVigC, smoothstep(.16,.5,dot(q,q))*uVig);
+      vec2 q = gl_FragCoord.xy/uRes-.5; q.x *= .82; float vq = smoothstep(.16,.5,dot(q,q));
+      col *= 1. - uHalftone*(1.-lit)*(1.-f)*(1.-.6*ch)*(.3 + 1.5*vq)*htDot(.2 + .14*vq);   // 陰の網点：画面の中央は小さく薄く、四隅へ向けて大きく濃く（スクリーントーンの階調。壁一面の点々にしない）
+      col = mix(col, uVigC, vq*uVig);
       if (uFx > .5) {
         float fx = fxOf(), L = max(lit, smoothstep(.25,.6,f)), tone = max(L, 1.-halftone());
         if (fx < 1.5) col = mix(uInkC, vec3(1.), tone);
@@ -151,6 +153,7 @@
       vec3 base = vC*tx.rgb; base *= 1.+m*vP.y*2.;
       float lum = dot(base, vec3(.3,.5,.2));
       vec3 sh = colShade(base, uShade, .4);   // D1
+      sh.g = mix(sh.g, sh.b, .5*clamp((min(base.g, base.b) - base.r)*8., 0., 1.));   // 水色の面（薄水の壁・硝子）の陰は水色へ（空と路面の影と同じ青に重ねない）
       sh *= 1.+.1*m; sh = mix(sh, base*uSun*vec3(1.,.9,.85), .2*exp(-max(vO.y-.2,0.)*.5)*step(.25, vO.y));   // 陰の中にも筆むら。地面に近い壁は照り返しで少し温かい
       vec3 col = mix(sh, base*mix(uSun, vec3(dot(uSun, kLW)*1.04), uD4.z), lit);   // 日向：色の強い光（夕・夜）でも壁の固有色が残る
       if (vP.z > .01 && vP.x < .25) col = colEdge(col, d, .52, aa);   // D2：丸い物（葉）の光と陰の境に色トレス
@@ -196,8 +199,8 @@
     stencilWrite: true, stencilFunc: T.NotEqualStencilFunc, stencilRef: 1, stencilZPass: T.ReplaceStencilOp, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
     uniforms: Object.assign({}, UN),
     vertexShader: 'attribute vec2 aSh; varying float vD; varying vec3 vO; varying vec2 vSh; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vD = -mv.z; vO = position; vSh = aSh; gl_Position = projectionMatrix*mv; }',
-    fragmentShader: `uniform vec3 uSun, uShade; varying float vD; varying vec3 vO; varying vec2 vSh; ${FINISH}
-      void main(){ vec3 k = clamp(uShade*1.5/uSun, 0., 1.); k *= 1. - uHalftone*htDot(.3);
+    fragmentShader: `uniform vec3 uSun, uShade, uShT; varying float vD; varying vec3 vO; varying vec2 vSh; ${FINISH}
+      void main(){ vec3 k = clamp(uShade*uShT*(1.25*uGrade.x)/uSun, 0., 1.); k *= 1. - uHalftone*.4*htDot(.22);
         k = mix(k, mix(vec3(1.), uEdgeC, .62), step(.5, vSh.y));   // D7：影の縁の色の筋（縁の三角は芯のあとに描く＝ステンシルで影の外側だけに残る）
         k = mix(k, vec3(1.), max(vSh.x, fogOf(vD)));
         if (uFx > .5) { float fx = fxOf(); k = fx < 1.5 ? mix(vec3(1.), uInkC, halftone()) : vec3(fx < 3.5 || fx > 4.5 ? 1. : .25); }
@@ -340,6 +343,8 @@
     G.resize(); window.addEventListener('resize', G.resize);
   };
   // 画質：low＝画素比1・街の墨線なし・前景なし／mid＝画素比1.5まで／high＝2まで（ui の設定 R.cfg.quality とバス 'quality'）
+  // 妥協返済 D8（headless の実測）：1コマの描画時間はほぼ画素数に比例し（high 1688×780：mid 1266×585：low 844×390 ＝ 1.8：1：0.47）、その約85%が街の面の塗り。人物の墨線・効果・網点は誤差の範囲。
+  // ＝効く梯子は画素比だけ。low ではそれに加えて、街の墨線（描画 −3、三角形 −1.6万）・前景・帯の節の数（fx_ribbon）・陰の網点を落とす（網点は uniform を 0 にするだけで式は残る＝速さへの効果は測れなかった。見た目の差も 844×390 の撮影では小さい。効くのは画素比）
   G.setQuality = (q) => { q = q === 'low' || q === 'high' ? q : 'mid'; G.quality = q; if (!G.renderer) return; const dpr = window.devicePixelRatio || 1; G.renderer.setPixelRatio(q === 'low' ? 1 : Math.min(dpr, q === 'high' ? 2 : 1.5)); if (G.fg) G.fg.enabled = q !== 'low'; G.resize(); };
   G.resize = () => {
     if (!G.renderer) return; const W = G.host.clientWidth || window.innerWidth, H = G.host.clientHeight || window.innerHeight;
@@ -382,7 +387,9 @@
   const fxK = () => m01(mot().speedfx) * (reduced() ? 0.5 : 1);   // 画角の段差・一撃・速度線の倍率（OPTIONS の速度線／控えめ）
   const bs = { pos: V(0.35, 1.5, 4.4), look: V(0.9, 1, -8), fov: 62, roll: 0 }, eP = V(1.9, 0, 0), hP = V(0, 0, 0);
   Object.assign(rig, { chase: CHASE, side: 1, tx: 0, tc: 0, tv, sp: { z: 0, v: 0, tgt: 0, sm: 1 }, sh: null, q: null, kOut: 0, kOutT: 0, snap: CHASE, lastCut: -9, cuts: [], hist: [], vr: {}, tellEnd: 0, still: 0, fin: 0, lastN: -1, boost: 0, speedfx: 0, vigAdd: 0, log: [], solo: true,
-    cfg: { sideDuel: 0.62, sideDuelK: 5, tiltAt: 3, cutAt: 6, cutGap: 1.5, cutsPerMin: 12, stillSec: 8 } });
+    // sideDuel＝予兆のたびに外側の肩越しへ寄る量（0..1）。妥協返済 D8：0.62→0.45（予兆ごとの向きの振れ 中央値 6.4°→4.3°、予兆中の敵の背丈22%以上は 94.4%→94.0%＝差なし。docs/01 の「v002 予兆のカメラの振れ」）。控えめ設定は従来と同じ実効 0.28
+    // whip＝斬りが通ったときの振り（whip_slash）の向きの量（1＝敵まで振る。実測：1分に約15回、向きの振れ 中央値31°・最大 約210〜320°/秒＝頻度の高い動きの中でいちばん大きい）。実機で酔いを確かめるための調整口：?sway=0..1／?whip=0..1
+    cfg: { sideDuel: R.query.has('sway') ? U.clamp(+R.query.get('sway') || 0, 0, 1) : 0.45, whip: R.query.has('whip') ? U.clamp(+R.query.get('whip') || 0, 0, 1) : 1, sideDuelRed: 0.62, sideDuelK: 5, tiltAt: 3, cutAt: 6, cutGap: 1.5, cutsPerMin: 12, stillSec: 8 } });
   function tierVals(x) {
     x = U.clamp(x || 0, 0, 4); const i = Math.min(3, Math.floor(x)), f = x - i, a = TIERS[i], b = TIERS[i + 1]; for (let j = 0; j < 8; j++) tv[j] = a[j] + (b[j] - a[j]) * f;
     const fk = fxK(); if (fk < 1) { const f0 = tv[0], f1 = 62 + (f0 - 62) * fk; tv[1] *= Math.tan(f0 * D2R / 2) / Math.tan(f1 * D2R / 2); tv[0] = f1; }   // 画角の段差を縮めても、人物の大きさは同じに保つ
@@ -409,12 +416,12 @@
     chase_low: { dur: 2.2, k: 5, kOut: 4, input: 'raw', side: 'rear', fn: (u, t, sh, B) => (sh.v > 0 ? P(-0.6 * sh.s, 0.35, 2.6, 0.3 * sh.s, 0.9, -10, 84, -0.05 * sh.s) : P(B.pos.x + 0.25 * sh.s, B.pos.y + 0.28, B.pos.z + 0.5, B.look.x, B.look.y, B.look.z, B.fov - 2, 0)) },
     side_duel: { dur: 0.8, k: 5, kOut: 5, input: 'raw', side: 'rear', lockOk: true, fn: (u, t, sh) => P(-0.5 * sh.s, 1.2, 3.4, 1.3 * sh.s, 1.05, -2, 56, 0.03 * sh.s) },
     gap_lean: { dur: 0.8, k: 7, kOut: 6, input: 'raw', side: 'rear', lockOk: true,   // 向きを敵側へ（5°〜）。寄り（z -0.3）は、遅れた敵（z≈+1.2）がカメラの真横へ来ない距離までに留める（設計値からの変更：高い段では敵まで 3.4m を保つ）
-      fn: (u, t, sh, B) => { const e = R.enemy, ez = e && e.root && e.root.visible ? U.clamp(e.root.position.z, 0, 1.6) : 0, z = Math.max(B.pos.z - 0.3, ez + 3.4), yaw = 0.0875 + 0.05 * ez; return P(B.pos.x, B.pos.y + (z - B.pos.z) * 0.12, z, B.look.x + sh.s * yaw * (z - B.look.z), B.look.y, B.look.z, B.fov - 3, 0); } },
+      fn: (u, t, sh, B) => { const e = R.enemy, ez = e && e.root && e.root.visible ? U.clamp(e.root.position.z, 0, 1.6) : 0, z = Math.max(B.pos.z - 0.3, ez + 3.4), yaw = (0.0875 + 0.05 * ez) * (reduced() ? 0.5 : 1); return P(B.pos.x, B.pos.y + (z - B.pos.z) * 0.12, z, B.look.x + sh.s * yaw * (z - B.look.z), B.look.y, B.look.z, B.fov - 3, 0); } },
     push_in_parry: { add: () => { rig.kick(0, 0, -0.12); rig.punch(-3.5, 0.22); } },
     perfect_hero_low: { dur: 0.42, cut: true, kOut: 9, latch: true, input: 'raw', side: 'rear', pri: 3, special: true,
       fn: (u, t, sh) => { if (sh.v > 0) P(-0.7 * sh.s, 0.25, 1.6, 0.6 * sh.s, 1.25, -0.6, 70, 0.14 * sh.s); else P(-1.05 * sh.s, 0.5, 1.15, 0.75 * sh.s, 1.2, -0.3, 66, 0.1 * sh.s); return dolly(0.3 * u); } },
     whip_slash: { dur: 0.26, extend: 0.1, k: 14, kOut: 8, latch: true, input: 'raw', side: 'rear', pri: 1, special: true,
-      fn: (u, t, sh) => { const w = U.smooth(0, 0.1, t), E = sh.E; return P(0.2 * sh.s, sh.v > 0 ? 1.1 : 1.45, 2.4, L(0, E.x, w), L(1.1, 1.05, w), L(0, E.z, w), 58, -0.1 * sh.s * sh.v); } },
+      fn: (u, t, sh) => { const w = U.smooth(0, 0.1, t) * rig.cfg.whip, E = sh.E; return P(0.2 * sh.s, sh.v > 0 ? 1.1 : 1.45, 2.4, L(0, E.x, w), L(1.1, 1.05, w), L(0, E.z, w), 58, -0.1 * sh.s * sh.v); } },
     break_orbit: { dur: 0.9, cut: true, softOk: true, k: 30, kOut: 6, latch: true, input: 'bank', side: 'rear', pri: 4, special: true,
       fn: (u, t, sh) => { const e = reduced() ? 0.5 : EO(u), E = sh.E, hi = sh.v > 0 ? 0 : 0.5; orb(E, L(2.6, 2.9, e), sh.v > 0 ? L(200, 232, e) : L(196, 224, e), L(0.9, 0.6, e) + hi, sh.s); avoid(hP, 1.5);   /* 設計値は 250° まで。主人公の真横に来て脚が画面を塞ぐので 232° で止める */ tg.look.set(E.x, 0.95, E.z); tg.fov = L(50, 44, e); tg.roll = 0.08 * sh.s; return tg; } },
     fin_wide: { dur: 0.3, cut: true, input: 'none', side: 'rear', pri: 6, seq: true, next: 'fin_close', fn: (u, t, sh) => { P(0.95 * sh.s, 3.2, 7.5, 0.95 * sh.s, 0.8, -2, 40, 0); return dolly(0.5 * u); } },
@@ -433,7 +440,7 @@
       fn: (u, t, sh) => { const E = sh.E, s = sh.s; if (u < 0.292) return P(E.x - 0.7 * s, 0.08, E.z - 1.6, E.x, 0.15, E.z, 44, 0); if (u < 0.667) return P(0.9 * s, 1.6, 14 - (u - 0.292) * 2, 0.95 * s, 1.2, 0, 28, 0); return P(0.6 * s, 1.3, 2.2, E.x, 1.5, E.z, 38, 0.1 * s); } },
     // 勝ち：道端の置きカメラ（世界と一緒に流れる）が主人公を追って振り、通過後に後ろの遠景へカット
     round_clear_flyby: { dur: 1.6, cut: true, kOut: 2.5, input: 'none', side: 'front', pri: 5, seq: true, skip: 0.3,
-      fn: (u, t, sh) => { const s = sh.s, cz = -7.5 + (R.world.distance - sh.d0); if (cz < 2.2 && !sh.beat) return P(-2.2 * s, 0.3, cz, 0, 1.0, 0, L(50, 35, U.clamp((cz + 7.5) / 9.7, 0, 1)), 0.05 * s); if (!sh.beat) { sh.beat = 1; rig.snap = true; noteCut(true); } return P(0.7 * s, 2.5, 10 + t * 1.2, 0, 1.1, -8, 35, 0); } },
+      fn: (u, t, sh) => { const s = sh.s, cz = -7.5 + (R.world.distance - sh.d0); if (reduced() && !sh.beat) sh.beat = 1;   /* 控えめ：道端からの速い振り（主人公が脇を抜ける＝最大で毎秒 360° 近い向きの変化）を省き、後ろの遠景から始める */ if (cz < 2.2 && !sh.beat) return P(-2.2 * s, 0.3, cz, 0, 1.0, 0, L(50, 35, U.clamp((cz + 7.5) / 9.7, 0, 1)), 0.05 * s); if (!sh.beat) { sh.beat = 1; rig.snap = true; noteCut(true); } return P(0.7 * s, 2.5, 10 + t * 1.2, 0, 1.1, -8, 35, 0); } },
     // 一戦目：v001 の open（裏。路面すれすれの板と車輪 → 顔の斜め前の寄り）→ combat が 'duel' を呼んだら、敵の外を回り込んで chase へ
     intro_open: { dur: 30, cut: true, kOut: 6, input: 'none', side: 'front', pri: 5, seq: true,
       fn: (u, t, sh, B) => { const s = sh.s; if (sh.sweepAt === undefined) { sh.k = t < 0.36 ? 6 : 10; return PRESETS.open({ side: s }); } sh.k = 30;
@@ -458,7 +465,7 @@
       if (cur && (cur.def.pri || 0) > pri) return false;
       if (tellLocked() && !(def.lockOk && !def.cut)) { if (!rig.q || (SHOTS[rig.q.name].pri || 0) <= pri) rig.q = { name, opts, at: now }; return 'queued'; }
       if (def.side === 'front' && tellOn()) return false;                                   // 裏のショットは入力を求める間は使わない
-      if (def.cut && !def.seq && (now - rig.lastCut < rig.cfg.cutGap || rig.cuts.length >= rig.cfg.cutsPerMin)) { if (!def.softOk) return false; opts = Object.assign({ soft: true }, opts); }   // softOk のショットは、カットの代わりに速くなじんで入る   // カットは1.5秒に1回・1分に12回まで
+      if (def.cut && !def.seq && (now - rig.lastCut < rig.cfg.cutGap || rig.cuts.length >= rig.cfg.cutsPerMin)) { if (!def.softOk || reduced()) return false; opts = Object.assign({ soft: true }, opts); }   // softOk のショットは、カットの代わりに速くなじんで入る   // カットは1.5秒に1回・1分に12回まで
       if (def.special && rig.hist[0] === name && rig.hist[1] === name) { rig.hist[0] = ''; return false; }   // 同じ特別ショットを3回続けない
     }
     const v = rig.vr[name] = -(rig.vr[name] || -1), e = R.enemy, h = R.hero, s = rig.side;
@@ -498,7 +505,7 @@
       sh.t += rdt; if (sh.def.beats && sh.beat < sh.def.beats.length && sh.t >= sh.def.beats[sh.beat] * sh.dur) { sh.beat++; rig.snap = true; noteCut(true); }
       if (R.enemy && R.enemy.root && R.enemy.root.visible && (sh.def.seq || sh.name === 'whip_slash')) eP.copy(R.enemy.root.position);
       T = sh.def.fn(Math.min(1, sh.t / sh.dur), sh.t, sh, B) || tg; k = sh.k || sh.def.k || 8; if (sh.t >= sh.dur && !sh.hold) endShot();
-    } else if (tell && fight) { const w = rig.cfg.sideDuel * (reduced() ? 0.45 : 1), s = rig.side; T = P(L(B.pos.x, -0.5 * s, w), L(B.pos.y, 1.2, w), L(B.pos.z, 3.4, w), L(B.look.x, (s < 0 ? 1.8 : 1.3) * s, w), L(B.look.y, 1.05, w), L(B.look.z, -2, w), L(B.fov, 56, w), 0.03 * s * w);   /* 敵が左のときは向きを多めに振って、敵を左の HUD（コンボ・体力）から中央へ離す */ k = rig.cfg.sideDuelK; rig.kOut = 5; rig.kOutT = 0.5; rig.still = 0; }   // 予兆の間：外側の肩越し（side_duel）へなじむ（カットしない）
+    } else if (tell && fight) { const w = rig.cfg.sideDuel * (reduced() ? rig.cfg.sideDuelRed : 1), s = rig.side; T = P(L(B.pos.x, -0.5 * s, w), L(B.pos.y, 1.2, w), L(B.pos.z, 3.4, w), L(B.look.x, (s < 0 ? 1.8 : 1.3) * s, w), L(B.look.y, 1.05, w), L(B.look.z, -2, w), L(B.fov, 56, w), 0.03 * s * w);   /* 敵が左のときは向きを多めに振って、敵を左の HUD（コンボ・体力）から中央へ離す */ k = rig.cfg.sideDuelK; rig.kOut = 5; rig.kOutT = 0.5; rig.still = 0; }   // 予兆の間：外側の肩越し（side_duel）へなじむ（カットしない）
     else if (st.gap > 0 && fight) { gapCtx.s = rig.side; T = SHOTS.gap_lean.fn(0, 0, gapCtx, B); k = 7; rig.kOut = 6; rig.kOutT = 0.4; rig.still = 0; }   // 差が開いている間：敵の側へ5°
     else if (fight && !lock && !reduced()) { rig.still += rdt; if (rig.still > rig.cfg.stillSec) { rig.still = 0; rig.shot('chase_low', { dur: 1.5 + Math.random() * 1.5 }); } }   // 同じ構図が8秒続いたら、予兆のない隙に低い変種
     rig.kOutT = Math.max(0, rig.kOutT - rdt);
@@ -513,7 +520,7 @@
     B.on('parry', (d) => { const pf = !!(d && d.perfect), c = combo(), s = rig.side; rig.tellEnd = 0; rig.punch(pf ? -7 : -3.5, pf ? 0.32 : 0.22); if (!CHASE) return; rig.kick(0, 0, pf ? -0.2 : -0.12);
       if (pf && c >= C.cutAt && rig.shot('perfect_hero_low')) return; if (pf && c >= C.tiltAt) rig.tilt(0.07 * s * (rig.vr.pt = -(rig.vr.pt || -1)), 0.35); });
     B.on('playerHit', () => { rig.tellEnd = 0; rig.q = null; SHOTS.hurt_kick.add(); if (rig.sh && !rig.sh.def.seq) endShot(); });
-    B.on('slash', (d) => { if (!(d && d.hit)) return; rig.punch(-3, 0.2); if (!CHASE) return; rig.kick(0.04 * rig.side, 0, -0.05); if (combo() >= C.tiltAt) rig.shot('whip_slash'); });
+    B.on('slash', (d) => { if (!(d && d.hit)) return; rig.punch(-3, 0.2); if (!CHASE) return; rig.kick(0.04 * rig.side, 0, -0.05); if (combo() >= C.tiltAt && !reduced()) rig.shot('whip_slash');   /* 控えめ：斬りのたびの速い振り（whip）は出さない。寄りの一撃（punch）と押し（kick）は残る */ });
     B.on('break', () => { rig.punch(-6, 0.4); if (CHASE) { if (rig.shot('break_orbit') !== true) rig.tilt(0.06 * rig.side, 0.5); } else rig.tilt(0.06 * (rig.opts.side || 1), 0.5); });
     B.on('finisher', () => { rig.q = null; rig.finAt = R.time.real; });   // とどめ：combat が rig.shot('fin_close'…) を直に呼ぶならそれに従う（時間割は combat の持ち物）。呼ばれなければ rigStep が自分の列（引き→あおり→回り込み。2回目からは引きを省く）を始める
     B.on('dodge', (d) => { rig.tellEnd = 0; if (CHASE && d) rig.shot(d.away ? 'dodge_dutch' : d.attack === 'sweep' ? 'hop_crane' : 'duck_skim'); });
@@ -738,7 +745,7 @@
     // 手持ちの息づかい（ごく小さく）
     const bx = red ? 0 : Math.sin(rt * 0.9) * 0.012 + Math.sin(rt * 2.3) * 0.005, by = red ? 0 : Math.sin(rt * 1.3 + 1) * 0.01;
     const cam = G.camera; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.copy(c.pos); cam.lookAt(c.look);
-    cam.translateX(rig.off.x + rig.kv.x + bx); cam.translateY(rig.off.y + rig.kv.y + by); cam.translateZ(rig.kv.z); cam.rotateZ(roll + Math.sin(rt * 0.7) * 0.004); cam.updateMatrixWorld(true);
+    cam.translateX(rig.off.x + rig.kv.x + bx); cam.translateY(rig.off.y + rig.kv.y + by); cam.translateZ(rig.kv.z); cam.rotateZ(roll + (red ? 0 : Math.sin(rt * 0.7) * 0.004)); cam.updateMatrixWorld(true);
     UN.uLv.value.copy(LIGHT).transformDirection(cam.matrixWorldInverse);
     UN.uTier.value = rig.tc; UN.uSpeed.value = (R.speedMul === undefined ? 1 : R.speedMul) * R.time.scale;
     G.sky.position.copy(cam.position); G.sky.material.uniforms.uRot.value = (rt * 0.0006) % 1;
@@ -747,23 +754,23 @@
     const bt = R.audio && typeof R.audio.beat === 'number' ? R.audio.beat : 1; UN.uPulse.value = 1 + 0.16 * (1 - bt) * (1 - bt);   // 灯りが拍で少し脈打つ
     updateFx(dt, flow); updateTrail(dt, flow); updateFg(rdt, flow, speed); updateBlob(); updateDrain(rdt);
   };
-  G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); if (G.post) G.post.tick(rdt || 0); if (R.world.cull) R.world.cull(G.camera); G.renderer.render(G.scene, G.camera); };
+  G.render = (rdt) => { if (!G.skyTex) G.setSky(null); drawOverlay(rdt || 0); if (G.post) G.post.tick(rdt || 0); if (G.quality === 'low' && UN.uFx.value < 0.5) UN.uHalftone.value = 0; /* 画質 low：陰の網点なし（インパクトのコマの網点は残す） */ if (R.world.cull) R.world.cull(G.camera); if (G.post && G.post.draw) G.post.draw(); else G.renderer.render(G.scene, G.camera); };
   // ════ v002（COL）：画面の仕上げ G.post と、閃光の制限器 G.flashGuard ════
   // 常時の全画面パスは無い（全部 finish() の中の式）。G.post は uniform を動かすだけ：
   //   grade(区画名|{…})＝区画のグレーディング／impactMode('ink'|'comp'|'split', ms)＝インパクトのコマ（E11・E15）／sat(v, 保持ms, 戻りms)＝街の彩度（E19・E21）／split(on, {px,py,nx,ny,shift})＝分割線／chroma(ms)＝色収差（?mblur の合成パスがあるときだけ）
   const GRADES = {   // s/h＝暗部・明部へ寄せる色と量、sat＝彩度、con＝コントラスト、lift＝中間の持ち上げ、edge＝色トレス（D2・D7）、acc/acc2＝差し色 A1・A2、vig＝周辺の色、d1＝[陰色へ寄せる量, 陰の彩度, 色トレスの幅, 濃さ]、skyRim＝空の側の縁、keep＝街の日向で固有色を守る量
-    day:   { shl: 1.2, s: '#5a6fd0', sk: 0.14, h: '#fff2da', hk: 0.07, sat: 1.14, con: 0.10, lift: 0.02, edge: '#ff9a2e', acc: '#19c9b4', acc2: '#2f6bff', vig: '#3346b4', d1: [0.35, 1.15, 0.03, 0.85], skyRim: 0.55, keep: 0 },
-    dusk:  { shl: 1.12, s: '#5b3d9c', sk: 0.16, h: '#ffa25e', hk: 0.07, sat: 1.12, con: 0.10, lift: 0.03, edge: '#ff3d8a', acc: '#ff3d8a', acc2: '#b6f03c', vig: '#3a2278', d1: [0.35, 1.18, 0.03, 0.9], skyRim: 0.6, keep: 0.42 },
-    night: { shl: 1.15, s: '#1b1d54', sk: 0.10, h: '#ffc86a', hk: 0.05, sat: 1.16, con: 0.06, lift: 0.07, edge: '#2fe6ff', acc: '#ff3fa4', acc2: '#2fe6ff', vig: '#0c0d38', d1: [0.35, 1.2, 0.03, 0.9], skyRim: 0.5, keep: 0.3 },
+    day:   { shl: 0.82, s: '#5a6fd0', sk: 0.14, h: '#fff2da', hk: 0.07, sat: 1.2, con: 0.20, lift: 0.02, edge: '#ff9a2e', acc: '#19c9b4', acc2: '#2f6bff', vig: '#3346b4', d1: [0.22, 1.75, 0.03, 0.85], shT: [1.18, 0.86, 1.0], skyRim: 0.55, keep: 0 },
+    dusk:  { shl: 0.95, s: '#5b3d9c', sk: 0.16, h: '#ffa25e', hk: 0.07, sat: 1.18, con: 0.16, lift: 0.03, edge: '#ff3d8a', acc: '#ff3d8a', acc2: '#b6f03c', vig: '#3a2278', d1: [0.24, 1.6, 0.03, 0.9], skyRim: 0.6, keep: 0.42 },
+    night: { shl: 1.0, s: '#1b1d54', sk: 0.10, h: '#ffc86a', hk: 0.05, sat: 1.16, con: 0.06, lift: 0.07, edge: '#2fe6ff', acc: '#ff3fa4', acc2: '#2fe6ff', vig: '#0c0d38', d1: [0.18, 1.6, 0.03, 0.5], skyRim: 0.5, keep: 0.55 },
   };
-  const post = G.post = { GRADES, name: 'day', satS: { v: 1, hold: 0, back: 0.3, from: 1 }, im: { left: 0, mode: 0 }, sp: { on: false, shift: 12 }, ch: { t: 1, dur: 0.12 }, tier: 0, log: [] };
+  const post = G.post = { GRADES, name: 'day', satS: { v: 1, hold: 0, back: 0.3, from: 1 }, im: { left: 0, mode: 0 }, sp: { on: false, shift: 12 }, ch: { t0: -1e9, dur: 0.12, px: 6 }, tier: 0, log: [] };
   const _lw = (c) => 0.3 * c.r + 0.55 * c.g + 0.15 * c.b, _pc = new T.Color();
   post.grade = (g) => {
     if (typeof g === 'string') { post.name = g; g = GRADES[g] || GRADES.day; } if (!g) return;
     const tone = (u, hex, k) => { _pc.set(hex); const l = Math.max(0.05, _lw(_pc)); u.value.set(1 + (_pc.r / l - 1) * k, 1 + (_pc.g / l - 1) * k, 1 + (_pc.b / l - 1) * k); }, col = (u, hex) => { _pc.set(hex); u.value.set(_pc.r, _pc.g, _pc.b); };
     if (g.s) tone(UN.uGradeS, g.s, g.sk === undefined ? 0.14 : g.sk); if (g.h) tone(UN.uGradeH, g.h, g.hk === undefined ? 0.07 : g.hk);
     UN.uGrade.value.set(g.shl || 1, g.sat === undefined ? 1.12 : g.sat, g.con || 0, g.lift || 0); if (g.edge) col(UN.uEdgeC, g.edge); if (g.acc) col(UN.uAccC, g.acc); if (g.acc2) col(UN.uAccC2, g.acc2); if (g.vig) col(UN.uVigC, g.vig);
-    if (g.d1) UN.uD1.value.set(g.d1[0], g.d1[1], g.d1[2], g.d1[3]); if (g.skyRim !== undefined) UN.uD4.value.x = g.skyRim; if (g.keep !== undefined) UN.uD4.value.z = g.keep;
+    { const st = g.shT || [1, 1, 1]; UN.uShT.value.set(st[0], st[1], st[2]); } if (g.d1) UN.uD1.value.set(g.d1[0], g.d1[1], g.d1[2], g.d1[3]); if (g.skyRim !== undefined) UN.uD4.value.x = g.skyRim; if (g.keep !== undefined) UN.uD4.value.z = g.keep;
     if (R.query.has('nograde')) { UN.uGradeS.value.set(1, 1, 1); UN.uGradeH.value.set(1, 1, 1); UN.uGrade.value.set(1, 1, 0, 0); }
   };
   post.sat = (v, holdMs, backMs) => { const s = post.satS; s.v = v; s.from = v; s.hold = (holdMs === undefined ? 400 : holdMs) / 1000; s.back = Math.max(0.001, (backMs === undefined ? 300 : backMs) / 1000); s.t0 = R.time.real; UN.uSat.value = v; };
@@ -771,9 +778,9 @@
   post.impactMode = (mode, ms) => {   // 'ink'＝墨の地・白い線（人物は白と黄）／'comp'＝補色コマ（地が信号黄・人物が墨。既定 33ms）／'split'＝split() の線で斜めに分け、片側 ink・片側 comp（線に沿って両側を shift px ずらす）
     const id = { ink: 3, comp: 5, split: 6 }[mode]; if (!id) { post.im.left = 0; post.im.mode = 0; return false; }
     if (G.flashGuard && !G.flashGuard.ok('impactMode')) { G.flashGuard.local(); return false; }
-    post.im.mode = id; post.im.until = R.time.real + (ms === undefined ? (mode === 'comp' ? 33 : 50) : ms) / 1000; post.im.left = 1; ovDirty = true; return true;
+    post.im.mode = id; post.im.until = R.time.real + (ms === undefined ? (mode === 'comp' ? 33 : 50) : ms) / 1000; post.im.left = 1; ovDirty = true; if (id !== 3) post.chroma(120, id === 6 ? 6 : 4);   /* 完璧（補色コマ）・とどめ（分割）は色収差も蹴る（docs/64 §6） */ return true;
   };
-  post.chroma = (ms) => { post.ch.t = 0; post.ch.dur = (ms || 120) / 1000; };
+  post.chroma = (ms, px) => { post.ch.t0 = R.time.real; post.ch.dur = (ms || 120) / 1000; post.ch.px = px || 6; };   // 色収差キック：R と B を放射方向へ px（720p 換算。既定 6）ずらし、ms で減衰。合成パス（下の post.draw）が、効いているコマだけ動く
   // 全画面の明暗の遷移は 1 秒に 2 対まで（R.cfg.motion.flash：'low'＝1 対・'off'＝無し）。超えた分は局所の火花に置き換える。入口は G.impact／G.flash／G.post.impactMode の3つだけ
   const FG = G.flashGuard = { log: [], max: 2, denied: 0, passed: 0,
     mode: () => (R.cfg.motion && R.cfg.motion.flash) || 'normal',
@@ -787,7 +794,42 @@
     const s = post.satS; if (s.t0 !== undefined) { const st = R.time.real - s.t0; if (st > s.hold) { const k = Math.min(1, (st - s.hold) / s.back); UN.uSat.value = s.from + (1 - s.from) * k; if (k >= 1) s.t0 = undefined; } }   // 実時間で戻す（描画を休んだコマがあっても残らない）
     const im = post.im; if (im.left > 0 && R.time.real >= im.until) { im.left = 0; ovDirty = true; } if (im.left > 0) { UN.uFx.value = im.mode; UN.uImpactMode.value = im.mode === 3 ? 1 : im.mode === 5 ? 2 : 3; } else UN.uImpactMode.value = 0;
     UN.uHalftone.value = R.query.has('noht') ? 0 : 0.08 + 0.17 * Math.max(t3k, UN.uFx.value > 0.5 ? 1 : 0);
-    if (post.ch.t < post.ch.dur) post.ch.t += rdt;
+    // 合成パスの量（すべて実時間。0 のコマは合成パスを通らない）
+    const cp = post.comp, fm = FG.mode(), fk = fm === 'off' ? 0 : fm === 'low' ? 0.5 : 1, ce = R.time.real - post.ch.t0, ck = ce >= 0 && ce < post.ch.dur ? (1 - ce / post.ch.dur) * (1 - ce / post.ch.dur) : 0;
+    cp.shift = im.left > 0 && im.mode === 6 && post.sp.on ? post.sp.shift * fk : 0; cp.chroma = post.ch.px * ck * fk; cp.blur = cp.mblur ? (0.05 * U.clamp((post.tier - 1.5) / 1.5, 0, 1) + 0.09 * ck) * sfx : 0;
+  };
+  // ── 合成パス（妥協返済 D3）：斜めの分割の 12px ずらし（E15）・色収差キック・放射の速度ぼかし（?mblur のときだけ）──
+  // 常時は動かない：量が 0 のコマは従来どおり画面へ直接描く（追加の描画 0）。量があるコマだけ、場面を 8bit RGBA の描画先へ描き、全画面の板 1 枚で画面へ写す（描画 +1）。
+  // 描画先は長辺 1600px まで（iPhone のメモリ）。float の描画先は使わない。作れない・描けない端末では comp.ok=false にして、以後は直接描画（分割は線と色だけ、色収差なし）。画質 low では使わない。?nopost で切る。
+  const comp = post.comp = { ok: !R.query.has('nopost'), mblur: R.query.has('mblur'), rt: null, shift: 0, chroma: 0, blur: 0, on: false, frames: 0, uses: 0, fail: '', prime: true, sceneCalls: 0 };
+  const compU = { tD: { value: null }, uRes: UN.uRes, uSplit: UN.uSplit, uShift: { value: 0 }, uChroma: { value: 0 }, uBlur: { value: 0 } }, _cv = new T.Vector2(); let compScene = null, compCam = null;
+  const compInit = () => {
+    const mat = new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: compU, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+      fragmentShader: `uniform sampler2D tD; uniform vec2 uRes; uniform vec4 uSplit; uniform float uShift, uChroma, uBlur; varying vec2 vUv;
+        void main(){ vec2 uv = vUv; float asp = uRes.x/uRes.y;
+          if (uShift > 0.) { vec2 q = uv - uSplit.xy; q.x *= asp; vec2 t = vec2(-uSplit.w, uSplit.z)*(uShift/720.)*sign(dot(q, uSplit.zw)); t.x /= asp; uv += t; }   // 分割線の両側を、線に沿って逆向きへ（切れた絵）
+          vec2 d = uv - .5; d.x *= asp; float r = length(d); vec2 dir = r > 1e-4 ? d/r : vec2(0.); dir.x /= asp; vec3 col;
+          if (uBlur > 0.) { vec2 st = (uv - .5)*(uBlur*smoothstep(.22, .6, r)/8.); col = vec3(0.); for (int i = 0; i < 8; i++) col += texture2D(tD, uv - st*float(i)).rgb; col *= .125; }   // 中心から 8 タップ。中心の約 45% は鮮明
+          else col = texture2D(tD, uv).rgb;
+          if (uChroma > 0.) { vec2 o = dir*(uChroma/720.)*smoothstep(.04, .5, r); col.r = texture2D(tD, uv + o).r; col.b = texture2D(tD, uv - o).b; }   // R は外へ、B は内へ。画面の中心（人物）はずれない
+          gl_FragColor = vec4(col, 1.); }` });
+    const m = new T.Mesh(new T.PlaneGeometry(2, 2), mat); m.frustumCulled = false; compScene = new T.Scene(); compScene.add(m); compCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  };
+  const compTarget = () => {
+    const sz = G.renderer.getDrawingBufferSize(_cv), k = Math.min(1, 1600 / Math.max(sz.x, sz.y)), w = Math.max(2, Math.round(sz.x * k)), h = Math.max(2, Math.round(sz.y * k)); if (comp.rt && comp.rt.width === w && comp.rt.height === h) return comp.rt; if (comp.rt) comp.rt.dispose();
+    const o = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.UnsignedByteType, depthBuffer: true, stencilBuffer: true, generateMipmaps: false }, ms = G.renderer.capabilities.isWebGL2 && T.WebGLMultisampleRenderTarget && G.renderer.getPixelRatio() < 1.4 && !comp.noMS;   // 画素比が低いときだけ MSAA（高精細の端末は素の描画先＝メモリを抑える）
+    comp.rt = ms ? new T.WebGLMultisampleRenderTarget(w, h, o) : new T.WebGLRenderTarget(w, h, o); comp.ms = !!ms; return comp.rt;
+  };
+  post.draw = () => {
+    const r = G.renderer, c = comp, act = c.shift > 0 || c.chroma > 0.02 || c.blur > 0.001;
+    if (!c.ok || G.quality === 'low' || !(act || c.prime)) { if (c.on) c.on = false; r.render(G.scene, G.camera); return; }
+    const ux = UN.uRes.value.x, uy = UN.uRes.value.y, upx = UN.uPx.value;
+    try { if (!compScene) compInit(); const rt = compTarget(); UN.uRes.value.set(rt.width, rt.height); UN.uPx.value = Math.max(1, rt.height / 720);   // 場面のシェーダーは gl_FragCoord/uRes を使う（周辺減光・網点・分割線）＝描画先の大きさに合わせる
+      r.setRenderTarget(rt); r.render(G.scene, G.camera); r.setRenderTarget(null); UN.uRes.value.set(ux, uy); UN.uPx.value = upx; const sc = r.info.render.calls, stri = r.info.render.triangles;
+      if (c.prime) { const gl = r.getContext(); if (gl.isContextLost && gl.isContextLost()) throw new Error('context lost'); }
+      compU.tD.value = rt.texture; compU.uShift.value = c.shift; compU.uChroma.value = c.chroma; compU.uBlur.value = c.blur; r.render(compScene, compCam); r.info.render.calls += sc; r.info.render.triangles += stri;   // ?stats の数字は「場面＋合成の板」
+      c.sceneCalls = sc; if (act) { if (!c.on) c.uses++; c.on = true; c.frames++; } c.prime = false; }
+    catch (e) { c.ok = false; c.fail = String((e && e.message) || e); c.prime = false; UN.uRes.value.set(ux, uy); UN.uPx.value = upx; try { r.setRenderTarget(null); } catch (e2) { /* 文脈喪失 */ } r.render(G.scene, G.camera); }
   };
   post.tick = postTick;
   post.grade('day');
