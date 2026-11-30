@@ -612,7 +612,7 @@
       this.tell = d.tell || null;
       if (this.glow) { const on = !!this.tell && this.drawn && this.tellFx !== false, hq = Math.floor(this.animT / hold + 1e-6); this.glow.visible = on; this.star.visible = on && !!G.camera;
         if (on) { const first = hq < 2, alt = hq % 2; this.glowMat.color.set(first ? '#ffffff' : alt ? '#ff8a6e' : TELLC); const gk = first ? 1.5 : alt ? 1.18 : 1; this.glow.scale.set(gk, 1, gk);
-          if (this.star.visible) { const sz = (first ? 0.62 - 0.12 * hq : alt ? 0.3 : 0.36) * (this.spec.scale || 1); this.tip(_t1); _q.copy(G.camera.quaternion).multiply(_q2.setFromAxisAngle(AZ, first ? 0.4 * hq : alt ? 0.39 : 0)); _m.compose(_t1, _q, _t2.set(sz, sz, sz)); this.star.matrix.copy(_m2.copy(this.root.matrixWorld).invert()).multiply(_m); this.star.matrixWorld.copy(_m); } } }
+          if (this.star.visible) { const sz = (first ? 0.62 - 0.12 * hq : alt ? 0.3 : 0.36) * (this.spec.scale || 1), mx = 1.05 / (this.spec.scale || 1); _t1.copy(this.tipLocal); if (_t1.y > mx) _t1.multiplyScalar(mx / _t1.y); this.weapon.localToWorld(_t1); _q.copy(G.camera.quaternion).multiply(_q2.setFromAxisAngle(AZ, first ? 0.4 * hq : alt ? 0.39 : 0)); _m.compose(_t1, _q, _t2.set(sz, sz, sz)); this.star.matrix.copy(_m2.copy(this.root.matrixWorld).invert()).multiply(_m); this.star.matrixWorld.copy(_m); } } }
       if (dt > 0 || !this.S.has) this.S.step(dt); if (this.S.geo) this.S.build();
       if (ownLv && G.camera) SH.uLv.value.copy(G.LIGHT).transformDirection(G.camera.matrixWorldInverse);
     }

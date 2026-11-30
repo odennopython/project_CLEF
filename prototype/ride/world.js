@@ -9,7 +9,7 @@
   const pick = (r, arr) => arr[Math.floor(r() * arr.length) % arr.length];
 
   // ════ 絵の台帳（キャンバスに一度だけ描く） ════
-  const AW = 2048, AH = 2048, AT = {};
+  const AW = 2048, AH = 2304 /* v002：壁画3面とアーチの看板のぶん（使った高さは W.atlasEnd） */, AT = {};
   const OPQ_ITEMS = /^(white$|w_|store|door$|shutter$|s_|b_|konbini$|v_|n_|mural_|arch$)/;   // 全面が不透明な絵（窓・戸・看板・自販機）。これを貼った面は discard なしの材質で描く。ここに無い絵（標識・落書き・ひび・貼り紙…）は切り抜き扱い
   function buildAtlas() {
     const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const c = cv.getContext('2d'); let sx = 0, sy = 0, sh = 0; const GUT = 8;

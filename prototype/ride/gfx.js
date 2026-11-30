@@ -156,7 +156,7 @@
       if (vP.z > .01 && vP.x < .25) col = colEdge(col, d, .52, aa);   // D2：丸い物（葉）の光と陰の境に色トレス
       if (uD4.w > .01 && vP.x > .05 && vP.x < .15) {   // E28 路面の色帯：主人公の周り 8m、進む向きへ流れる差し色の流線（段2から）
         float ln = vO.x*1.3 + .5, lane = floor(ln), h = fract(sin(lane*91.7)*43758.5), u = (vWz - uClk*(15. + h*16.))/(5. + h*5.) + h*7., sg = fract(u), hh = fract(sin((floor(u) + lane*13.)*12.9898)*43758.5), len = .4 + .45*hh, t = sg/len;
-        float mk = step(t, 1.)*step(abs(fract(ln) - .5), (.05 + .13*hh)*t)*step(hh, .62*uD4.w*(1. - length(vec2(vO.x, vWz))/8.));
+        float mk = step(t, 1.)*step(abs(fract(ln) - .5), (.08 + .15*hh)*t)*step(hh, .9*uD4.w*(1. - length(vec2(vO.x, vWz))/8.));
         col = mix(col, (hh < .12 ? vec3(1.) : (fract(hh*7.) < .5 ? uAccC : uAccC2))*(.8 + .2*lit), mk*.82); }
       if (vP.x > .7 && vP.x < .8) { col = uSkyRef*(.9+m*.25); lit = 1.; }   // 水たまり・ガラスの空映り
       float g = clamp((vG.a+uGlow-1.)*4., 0., 1.)*step(.01, vG.a); col = mix(col, vG.rgb*tx.rgb*(1.+m*.2), g);
@@ -766,12 +766,12 @@
     if (g.d1) UN.uD1.value.set(g.d1[0], g.d1[1], g.d1[2], g.d1[3]); if (g.skyRim !== undefined) UN.uD4.value.x = g.skyRim; if (g.keep !== undefined) UN.uD4.value.z = g.keep;
     if (R.query.has('nograde')) { UN.uGradeS.value.set(1, 1, 1); UN.uGradeH.value.set(1, 1, 1); UN.uGrade.value.set(1, 1, 0, 0); }
   };
-  post.sat = (v, holdMs, backMs) => { const s = post.satS; s.v = v; s.from = v; s.hold = (holdMs === undefined ? 400 : holdMs) / 1000; s.back = Math.max(0.001, (backMs === undefined ? 300 : backMs) / 1000); s.t = 0; UN.uSat.value = v; };
+  post.sat = (v, holdMs, backMs) => { const s = post.satS; s.v = v; s.from = v; s.hold = (holdMs === undefined ? 400 : holdMs) / 1000; s.back = Math.max(0.001, (backMs === undefined ? 300 : backMs) / 1000); s.t0 = R.time.real; UN.uSat.value = v; };
   post.split = (on, o) => { o = o || {}; post.sp.on = !!on; if (o.px !== undefined) UN.uSplit.value.x = o.px; if (o.py !== undefined) UN.uSplit.value.y = o.py; if (o.nx !== undefined || o.ny !== undefined) { const nx = o.nx || 0, ny = o.ny || 0, l = Math.hypot(nx, ny) || 1; UN.uSplit.value.z = nx / l; UN.uSplit.value.w = ny / l; } if (o.shift !== undefined) post.sp.shift = o.shift; };
   post.impactMode = (mode, ms) => {   // 'ink'＝墨の地・白い線（人物は白と黄）／'comp'＝補色コマ（地が信号黄・人物が墨。既定 33ms）／'split'＝split() の線で斜めに分け、片側 ink・片側 comp（線に沿って両側を shift px ずらす）
     const id = { ink: 3, comp: 5, split: 6 }[mode]; if (!id) { post.im.left = 0; post.im.mode = 0; return false; }
     if (G.flashGuard && !G.flashGuard.ok('impactMode')) { G.flashGuard.local(); return false; }
-    post.im.mode = id; post.im.left = (ms === undefined ? (mode === 'comp' ? 33 : 50) : ms) / 1000; ovDirty = true; return true;
+    post.im.mode = id; post.im.until = R.time.real + (ms === undefined ? (mode === 'comp' ? 33 : 50) : ms) / 1000; post.im.left = 1; ovDirty = true; return true;
   };
   post.chroma = (ms) => { post.ch.t = 0; post.ch.dur = (ms || 120) / 1000; };
   // 全画面の明暗の遷移は 1 秒に 2 対まで（R.cfg.motion.flash：'low'＝1 対・'off'＝無し）。超えた分は局所の火花に置き換える。入口は G.impact／G.flash／G.post.impactMode の3つだけ
@@ -784,8 +784,8 @@
     UN.uClk.value = R.time.real % 3600; const tr = (R.state && R.state.tier) || 0; post.tier += (tr - post.tier) * (1 - Math.exp(-rdt * 4)); UN.uTierC.value = post.tier;
     const t3k = U.clamp((post.tier - 2.4) / 0.6, 0, 1), sfx = R.cfg.motion && R.cfg.motion.speedfx !== undefined ? R.cfg.motion.speedfx : 1;
     UN.uD4.value.y = t3k; UN.uD4.value.w = U.clamp((post.tier - 1.5) / 0.7, 0, 1) * sfx;
-    const s = post.satS; if (s.t !== undefined) { s.t += rdt; if (s.t > s.hold) { const k = Math.min(1, (s.t - s.hold) / s.back); UN.uSat.value = s.from + (1 - s.from) * k; if (k >= 1) s.t = undefined; } }
-    const im = post.im; if (im.left > 0) { im.left -= rdt; UN.uFx.value = im.mode; UN.uImpactMode.value = im.mode === 3 ? 1 : im.mode === 5 ? 2 : 3; if (im.left <= 0) { ovDirty = true; } } else UN.uImpactMode.value = 0;
+    const s = post.satS; if (s.t0 !== undefined) { const st = R.time.real - s.t0; if (st > s.hold) { const k = Math.min(1, (st - s.hold) / s.back); UN.uSat.value = s.from + (1 - s.from) * k; if (k >= 1) s.t0 = undefined; } }   // 実時間で戻す（描画を休んだコマがあっても残らない）
+    const im = post.im; if (im.left > 0 && R.time.real >= im.until) { im.left = 0; ovDirty = true; } if (im.left > 0) { UN.uFx.value = im.mode; UN.uImpactMode.value = im.mode === 3 ? 1 : im.mode === 5 ? 2 : 3; } else UN.uImpactMode.value = 0;
     UN.uHalftone.value = R.query.has('noht') ? 0 : 0.08 + 0.17 * Math.max(t3k, UN.uFx.value > 0.5 ? 1 : 0);
     if (post.ch.t < post.ch.dur) post.ch.t += rdt;
   };
