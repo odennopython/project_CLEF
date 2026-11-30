@@ -73,7 +73,7 @@
       { const h = J(5, 1.5); put(SH.STREAK + v, 3, (x) => { x.moveTo(-56, 0); x.quadraticCurveTo(J(0, 20), -h * 1.6, 56, 0); x.quadraticCurveTo(J(0, 20), h * 1.6, -56, 0); x.closePath(); }, (x) => { x.fillRect(-64, 0, 128, 64); }); }   // 細い筋
       { const b = J(18, 10); put(SH.SCRAP + v, 4, (x) => { x.moveTo(-50, J(6, 6)); x.quadraticCurveTo(0, -b - 14, 50, J(-6, 6)); x.lineTo(46, J(8, 4)); x.quadraticCurveTo(0, -b + 6, -44, J(20, 4)); x.closePath(); }, (x) => { x.fillRect(0, -64, 64, 128); }); }   // 髪・マフラーの切れ端
       { const p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, rr = i % 2 ? J(22, 6) : J(34, 12) + (r() < 0.35 ? 18 : 0); p.push(Math.cos(a) * rr, Math.sin(a) * rr); } put(SH.SPLAT + v, 3, poly(p), null, (x) => { x.fillStyle = '#ff0000'; for (let i = 0; i < 4; i++) { const a = r() * 6.28, d = J(50, 6); x.beginPath(); x.arc(Math.cos(a) * d, Math.sin(a) * d, J(5, 3), 0, 7); x.fill(); } }); }   // 墨はね
-      { put(SH.RAYS + v, 1.3, (x) => { const n = 11, a0 = r(); for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.2832, w = 0.05 + r() * 0.1, r0 = J(24, 10), r1 = J(52, 8); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); x.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); x.closePath(); } }); }   // 中心へ向く放射線
+      { put(SH.RAYS + v, 1.3, (x) => { const n = 11, a0 = r(); for (let i = 0; i < n; i++) { const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.2832, w = 0.05 + r() * 0.1, r0 = J(33, 8), r1 = J(54, 6); x.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); x.lineTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); x.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); x.closePath(); } }); }   // 中心へ向く放射線
     }
     drawKanji(c);
     const up = () => { atlasTex.needsUpdate = true; if (G.renderer && G.renderer.initTexture) G.renderer.initTexture(atlasTex); };   // 描いたらその場で GPU へ送る（キャンバスを手放すので「あとで送る」は不可）
@@ -363,7 +363,7 @@
   const KF_STAR = [1, 0.74], SK_STAR = [SH.SPIKE, SH.SPIKE4], KF_RING3 = [0.4, 0.75, 1], TK_RING3 = [0.34, 0.16, 0.06], KF_RAYS = [0.8, 1.25], KF_KANJI = [1, 1, 0.85, 0.55];
   function parry(x, y, z, perfect) {
     const T3 = tierT(), k = kT(), big = T3 >= 2 ? 1.6 : 1, sb = T3 >= 2 ? 1.35 : 1;
-    const ry = q(SH.RAYS, x, y, z, 3.6 * k * big, 0.167); ry.kf = KF_RAYS; ry.c1 = WHT; ry.c2 = WHT; ry.bias = 0.8; ry.rot = rnd() * 6.28;
+    if (!perfect) { const ry = q(SH.RAYS, x, y, z, 3.6 * k * big, 0.167); ry.kf = KF_RAYS; ry.c1 = WHT; ry.c2 = WHT; ry.bias = 0.8; ry.rot = rnd() * 6.28; }   // 完璧のときの放射線は衝撃波の側で出す（重ねて人物を隠さない）
     const rg = q(SH.RING, x, y, z, 3.0 * k, 0.25); rg.kf = KF_RING3; rg.tk = TK_RING3; rg.c1 = WHT; rg.c2 = YEL; rg.bias = 0.7;
     const s = q(SH.SPIKE, x, y, z, 2.7 * sb * (perfect ? 1.15 : 1), 0.167); s.c1 = YEL; s.c2 = WHT; s.kf = KF_STAR; s.sk = SK_STAR; s.rs = 0.384; s.rot = rnd() * 6.28; s.bias = 0.9;
     const n = perfect ? 7 : 5 + (T3 >= 2 ? 1 : 0), a0 = rnd() * 6.28;
@@ -372,7 +372,7 @@
     if (perfect) shock(x, y, z);
   }
   // E10 完璧な弾きの衝撃波：半径 0.3→2.2→3.8→5.0m を4コマで刻む（出だしが最速）。白→水、内外に墨。放射線16本。路面にも寝た輪。T2+ は1コマ遅れの紅の輪
-  const KF_SHOCK = [0.06, 0.44, 0.76, 1], TK_SHOCK = [0.9, 0.16, 0.055, 0.012], CK_SHOCK = [WHT, WHT, CYN, CYN], CK_SHOCK2 = [WHT, CYN, CYN, WHT], KF_RAYS3 = [0.45, 1, 1.35], CK_PINK = [PNK, PNK, PNK, PNK];
+  const KF_SHOCK = [0.06, 0.44, 0.76, 1], TK_SHOCK = [0.5, 0.16, 0.055, 0.012], CK_SHOCK = [WHT, WHT, CYN, CYN], CK_SHOCK2 = [WHT, CYN, CYN, WHT], KF_RAYS3 = [0.7, 1.05, 1.35], CK_PINK = [PNK, PNK, PNK, PNK];
   function shock(x, y, z, scale) {
     const T3 = tierT(), k = (scale || 1) * (0.9 + 0.1 * kT());
     const r = q(SH.RING, x, y, z, 10 * k, 0.333); r.kf = KF_SHOCK; r.tk = TK_SHOCK; r.ck = CK_SHOCK; r.ck2 = CK_SHOCK2; r.bias = 0.6;
