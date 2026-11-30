@@ -113,6 +113,9 @@
 .hud{opacity:0;transition:opacity .25s}.hud.on{opacity:1}
 .hp{position:absolute;left:calc(4rem + env(safe-area-inset-left));bottom:calc(4.2rem + env(safe-area-inset-bottom));width:50rem;transform:rotate(-4deg);transform-origin:0 100%}
 .hp.t5{width:55rem;padding-left:13rem}
+/* v002：追走カメラで相手が画面の左に来たら、体力・段位とコンボを右へ逃がす（相手の武器の帯を隠さない） */
+.hud.fl .hp{left:auto;right:calc(4rem + env(safe-area-inset-right));transform:rotate(4deg);transform-origin:100% 100%}
+.hud.fl .cb{left:auto;right:calc(5rem + env(safe-area-inset-right));top:calc(23rem + env(safe-area-inset-top));transform:rotate(7deg)}
 .hp-n{display:inline-block;background:${INK};color:${YEL};font-size:3rem;padding:.5rem 1.6rem .6rem;transform:skewX(-18deg) translateX(1.2rem);letter-spacing:.08em}
 .hp-n small{font-size:2rem;color:#fff;margin-left:.8rem}
 .hp-b{position:relative;height:4.2rem;background:${INK};transform:skewX(-18deg);border:.5rem solid ${INK};box-shadow:.6rem .6rem 0 rgba(11,11,36,.55);overflow:hidden}
@@ -138,7 +141,7 @@
 @keyframes pobrk{0%{transform:skewX(-18deg) scale(1.5,3.2);background:#fff}100%{transform:skewX(-18deg)}}
 .cb{position:absolute;left:calc(5rem + env(safe-area-inset-left));top:calc(15rem + env(safe-area-inset-top));transform:rotate(-9deg);opacity:0;transition:opacity .2s}
 .cb.on{opacity:1}
-.cb-n{font-size:15rem;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.6rem ${INK};text-shadow:.8rem .9rem 0 ${IN2};display:inline-block;letter-spacing:-.03em;transform-origin:15% 60%}
+.cb-n{font-size:11.5rem;color:#fff;paint-order:stroke fill;-webkit-text-stroke:1.3rem ${INK};text-shadow:.8rem .9rem 0 ${IN2};display:inline-block;letter-spacing:-.03em;transform-origin:15% 60%}
 .cb-n.bt{animation:cbbt .2s var(--ex)}
 @keyframes cbbt{0%{transform:scale(calc(1 + .16*var(--p,1))) rotate(-3deg) translateY(-.6rem)}100%{transform:none}}
 .cb-n.pop{animation:cbpop .28s var(--ob)}
@@ -627,6 +630,9 @@
     if (hc.tr !== tr) { const pv = hc.tr; hc.tr = tr; hd.tr.classList.toggle('on', tr >= 0); hd.trG.classList.toggle('on', tr >= 0); hd.hp.classList.toggle('t5', tr >= 0); if (tr >= 0) { hd.trK.textContent = TIERS[tr]; hd.tr.dataset.t = tr; if (pv != null && pv >= 0) { hd.tr.classList.remove('up', 'dn'); void hd.tr.offsetWidth; hd.tr.classList.add(tr > pv ? 'up' : 'dn'); clearTimeout(hc.trT); hc.trT = after(900, () => hd.tr.classList.remove('up', 'dn')); } } }
     if (tr >= 0) { const mq = tr >= 4 ? 40 : Math.round(Math.max(0, Math.min(1, (s.mom || 0) / 100)) * 40); if (hc.mq !== mq) { hc.mq = mq; hd.trGi.style.transform = `scaleX(${mq / 40})`; const hot = mq >= 32; if (hc.mhot !== hot) { hc.mhot = hot; hd.trG.classList.toggle('hot', hot); } } }
     const e = s.enemy, eon = !!e; if (hc.eon !== eon) { hc.eon = eon; hd.en.classList.toggle('on', eon); }
+    // v002：相手が画面のどちら側にいるか（6コマに1回見る。0.35秒つづいたら、予兆の外で HUD を反対側へ）
+    if ((hc.sdN = (hc.sdN | 0) + 1) % 6 === 0) { let sd = 0; try { const en = R.enemy, cam = R.gfx && R.gfx.camera; if (e && v3 && en && cam && en.chest) { en.chest(v3); v3.project(cam); if (v3.z < 1 && isFinite(v3.x)) sd = v3.x < -0.1 ? -1 : v3.x > 0.1 ? 1 : 0; } } catch (err) {}
+      if (!e) sd = 1; if (sd && sd !== hc.sdC) { hc.sdC = sd; hc.sdT = T; } else if (sd && sd !== hc.sd && T - hc.sdT > 0.35 && !s.tell) { hc.sd = sd; hudEl.classList.toggle('fl', sd < 0); } }
     if (e) {
       if (hc.en !== e.name) { hc.en = e.name; hd.enN.textContent = e.name || ''; hd.enK.textContent = e.kind === 'boss' ? 'BOSS' : ''; }
       const er = Math.round(Math.max(0, Math.min(1, e.hp / (e.maxHp || 1))) * 200); if (hc.eh !== er) { hc.eh = er; hd.enH.style.transform = `scaleX(${er / 200})`; }

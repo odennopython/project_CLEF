@@ -438,6 +438,7 @@
       tierChange(d.value, d.up != null ? !!d.up : d.value > (tier || 0)); });
     B.on('juice', (d) => { const k = d && d.kind; if (k === 'nearmiss') A.sfx('nearmiss', { pan: sidePan() }); else if (k === 'bossentry') bossEntry(); });
     B.on('gapopen', () => A.sfx('gapopen', { pan: sidePan() * 0.5 }));
+    B.on('charge', (d) => { if (live()) duck(0.5, Math.max(0.05, (d && d.dur) || 0.08), 0.03); });   // 3発目の溜め：曲を −6dB（唯一の予備動作）
     // 跳び・屈みの音は combat.js が「実際に動いたとき」に鳴らす（'input' で鳴らすと、硬直で無視された入力にも音が付く）
     B.on('duel:start', (d) => { pfStreak = 0; chainN = 0; A.setMood(d && d.kind === 'boss' ? 'boss' : 'duel'); });
     B.on('duel:clear', () => { A.sfx('clear'); });

@@ -697,7 +697,8 @@
   function initBlob() {
     const n = 14, pos = []; for (let i = 0; i < n; i++) { const a0 = (i / n) * 6.2832, a1 = ((i + 1) / n) * 6.2832; pos.push(0, 0, 0, Math.cos(a1), 0, Math.sin(a1), Math.cos(a0), 0, Math.sin(a0)); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); blob.mat = G.shadowMat();
-    for (let i = 0; i < 2; i++) { const m = new T.Mesh(g, blob.mat); m.frustumCulled = false; m.renderOrder = 6; m.visible = false; G.scene.add(m); blob.list.push(m); }
+    for (let i = 0; i < 2; i++) { const gi = g.clone(); gi.setAttribute('aSh', new T.BufferAttribute(new Float32Array(n * 3 * 2), 2)); const m = new T.Mesh(gi, blob.mat); m.frustumCulled = false;   // v002 D6：aSh.x＝薄さ（跳ぶと薄く）
+      m.renderOrder = 6; m.visible = false; G.scene.add(m); blob.list.push(m); }
     G.blob = blob;
     // 無風の足元の「色の抜けた輪」：淡い円盤と細い輪（路面に貼り付く。描画1回、無風のときだけ）
     drain.mesh = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uFx: UN.uFx },
@@ -716,7 +717,10 @@
     const who = [R.hero, R.enemy];
     for (let i = 0; i < 2; i++) { const m = blob.list[i], r = who[i]; if (!blob.on || !r || !r.root || !r.root.parent || r.root.visible === false) { m.visible = false; continue; }
       const p = r.root.position, h = 0.55, ox = -LIGHT.x / LIGHT.y * h, oz = -LIGHT.z / LIGHT.y * h, L = Math.min(2.6, Math.hypot(ox, oz));
-      const k = L / (Math.hypot(ox, oz) || 1); m.visible = true; m.position.set(p.x + ox * k * 0.8, 0.012, p.z + oz * k * 0.8); m.rotation.y = Math.atan2(-oz, ox); m.scale.set(0.34 + L * 0.8, 1, 0.3); }
+      // v002 D6：板の真下に貼り付く硬い縁の楕円（接地影）。光の向きへ少しだけ伸ばす。跳ぶと小さく・薄く
+      let jump = 0; if (r.trailAnchor) { const ay = r.trailAnchor(t2).y; if (m._y0 === undefined || ay < m._y0) m._y0 = ay; jump = U.clamp(ay - m._y0 - 0.03, 0, 1.4); }
+      const k = L / (Math.hypot(ox, oz) || 1), js = 1 - 0.5 * Math.min(1, jump / 0.9), pale = Math.min(0.6, jump * 0.8); m.visible = true; m.position.set(p.x + ox * k * 0.3, 0.012, p.z + oz * k * 0.3); m.rotation.y = Math.atan2(-oz, ox); m.scale.set((0.5 + L * 0.42) * js, 1, 0.36 * js);
+      if (m._pale !== pale) { m._pale = pale; const a = m.geometry.attributes.aSh; for (let j = 0; j < a.count; j++) a.array[j * 2] = pale; a.needsUpdate = true; } }
   }
 
   // ── 毎コマの更新と描画 ──

@@ -219,6 +219,7 @@
   Object.assign(COLS.day, { noren: '#a9c8ee', red: '#d8483e', chimneyAt: 3, span: ['bunting', 'none', 'arch', 'none', 'bunting', 'lantern', 'none'], clumps: ['pots', 'hedge', 'pinwheels', 'crates', 'umbrella', 'gacha'] });
   Object.assign(COLS.dusk, { noren: '#2a3fb0', red: '#ff4a3a', chimneyAt: 5, span: ['lantern', 'none', 'lantern', 'arch', 'none', 'bunting', 'lantern'], clumps: ['crates', 'gacha', 'umbrella', 'pots', 'hedge', 'pinwheels'] });
   Object.assign(COLS.night, { noren: '#2a3fb0', red: '#ff5a3c', chimneyAt: 1, span: ['none', 'lantern', 'arch', 'none', 'lantern', 'none', 'bunting'], clumps: ['gacha', 'crates', 'umbrella', 'pots', 'pinwheels', 'hedge'] });
+  COLS.night.pal.warm = ['#ffc86a', '#ffb85a', '#ffd27a', '#ffc86a', '#8fe6ff']; COLS.dusk.pal.warm = ['#ffd27a', '#ffc46a', '#ffe0a0', '#ffb86a', '#ffd27a'];   // 窓の灯り（夜は暖色を濃く）
   W.COLS = COLS;
 
   // ════ 1区画を作る ════
