@@ -29,7 +29,7 @@
   // gfx の新しい塗り（人物専用の光 uSunC/uShadeC、縁の光、霧・周辺の墨・インパクトフレームの finish）に合わせた版。G.UN／G.glsl が無い古い gfx では上の式に戻る。
   const NEW = !!(G.UN && G.glsl && G.glsl.finish && G.UN.uSunC);
   const CV2 = 'varying vec3 vN, vO, vV; varying vec2 vUv; void main(){ vUv = uv; vN = normalize(normalMatrix*normal); vec3 s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vO = position*s; vec4 mv = modelViewMatrix*vec4(position,1.); vV = mv.xyz; gl_Position = projectionMatrix*mv; }';
-  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG, uDrain, uHero, uKeep; uniform vec4 uHeroL, uRimO; varying vec3 vN, vO, vV; varying vec2 vUv;
+  const CF2 = NEW ? `uniform sampler2D uMap; uniform vec3 uSunC, uShadeC, uLv, uRimC, uSkyRef; uniform float uFlat, uTh, uBrush, uFlash, uLitX, uRim, uRimG, uDrain, uHero, uKeep, uSheen; uniform vec4 uHeroL, uRimO; varying vec3 vN, vO, vV; varying vec2 vUv;
     ${G.glsl.noise} ${G.glsl.finish}
     void main(){
       vec3 tx = texture2D(uMap, vUv).rgb; vec3 N = normalize(vN); float d = dot(N, uLv)*.5+.5; float aa = fwidth(d)*.9+.004;
@@ -37,15 +37,19 @@
       float m = uBrush > 0. ? n3(vO*1.3)*.6 + n3(vO*5.1)*.4 - .5 : 0.;
       vec3 base = tx*(1.+m*uBrush);
       float lum = dot(tx, vec3(.3,.5,.2));
-      vec3 sh = mix(base*uShadeC*1.55, uShadeC*.85, uFlat*smoothstep(.1,.6,lum));
+      vec3 sh = colShade(base, uShadeC, uFlat);   // v002 D1（gfx.js の finish と共有）：陰は固有色を残して区画の陰の色相へ
       vec3 col = mix(sh, base*uSunC, lit);
       if (uKeep > 0.) { float ls = dot(uSunC, vec3(.3,.55,.15)), ld = dot(uShadeC, vec3(.3,.55,.15)); col = mix(col, base*mix(ld*1.7, ls*1.08, lit), uKeep); }   // 固有色を守る（夕の橙の光で青緑が灰に濁らない）：光と陰の「明るさ」だけを掛けた色へ寄せる
       float hl = uHero*uHeroL.a;
       if (hl > 0.) col = mix(col, mix(col*1.25 + vec3(.02,.03,.07), base*mix(vec3(1.), uHeroL.rgb, .3)*1.36 + vec3(.08,.09,.05), lit), hl);   // 主人公だけ：暗い時間帯は一段明るく（紺の上着が夜の藍に溶けない）
-      float rimK = max(uRim, uRimG), rth = .66, rd = d; vec3 rc = uRimC;
+      col = colEdge(col, d, uTh, aa);   // v002 D2：光と陰の境の色トレス
+      float rimK = max(uRim, uRimG), rth = .66, rd = d; vec3 rc = mix(uRimC, uAccC, uD4.y);   // v002 D4：段3では縁が区画の差し色
+      float fr = 1.-abs(dot(N, normalize(-vV))), ra = fwidth(fr)+.01;
+      if (uSheen > .5) { if (uSheen < 1.5) { float q12 = floor(uClk*12.); col = mix(col, vec3(1.), step(abs(N.y - .5 - .03*sin(q12*1.7) - .035*sin(atan(N.x, N.z)*9. + q12)), .05)*(.35+.65*lit)*.85); } else col = mix(col, vec3(1.), step(.955, dot(N, normalize(uLv + normalize(-vV))))); }   // v002 D3：uSheen 1=髪の天使の輪（12fps で刻む）／2=金属の点ハイライト（texMat の o.sheen）
       if (uRimO.a > 0.) { rimK = max(rimK, uRimO.a); rc = uRimO.rgb; rth = .6; rd = mix(d, 1., .5); }
       if (hl > 0.) { rimK = max(rimK, min(1., hl*1.4)); rc = uHeroL.rgb; rth = .52; rd = mix(d, 1., .65); }   // 街灯の暖かい縁（陰の側にも回す）
-      if (rimK > 0.) { float fr = 1.-abs(dot(N, normalize(-vV))); float ra = fwidth(fr)+.01; col = mix(col, rc, smoothstep(rth-ra,rth+ra, fr*(.55+.45*rd))*rimK); }
+      if (rimK > 0.) col = mix(col, rc, smoothstep(rth-ra,rth+ra, fr*(.55+.45*rd))*rimK);
+      col = mix(col, uSkyRef, smoothstep(.7-ra,.7+ra, fr*(.45+.55*N.y))*(1.-lit)*uD4.x*(1.-uDrain));   // v002 D4：陰の側・上向きの縁は空の色
       if (uDrain > 0.) { float g = dot(col, vec3(.3,.55,.15)), fr2 = 1.-abs(dot(N, normalize(-vV))); vec3 dr = vec3(.92,.95,1.07)*(.13+g*1.32); dr = mix(dr, vec3(1.), smoothstep(.68,.76, fr2)*.92); col = mix(col, dr, uDrain); }   // 無風：色が抜ける（どの時間帯でも無彩の灰白＋白い縁）。夜の藍に沈まない
       if (vUv.x > uLitX && vUv.y > .25) { col = tx; lit = 1.; }
       col = mix(col, vec3(1.), uFlash);
@@ -53,7 +57,7 @@
     }` : '';
   let _drain = 0, _hero = 0, _keep = 0, _rimO = null;   // buildRider が人物ごとに設定（無風だけ 1）
   const texMat = (tex, o) => {
-    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 }, uDrain: { value: _drain }, uHero: { value: _hero }, uKeep: { value: _keep }, uRimO: { value: _rimO ? new T.Vector4(_rimO[0], _rimO[1], _rimO[2], _rimO[3]) : new T.Vector4(0, 0, 0, 0) } };
+    const own = { uMap: { value: tex }, uFlat: { value: o.flat !== undefined ? o.flat : 0.4 }, uTh: { value: o.th || 0.5 }, uBrush: { value: o.brush !== undefined ? o.brush : 0.06 }, uFlash: { value: 0 }, uLitX: { value: o.litX !== undefined ? o.litX : 2 }, uRim: { value: o.rim || 0 }, uSheen: { value: o.sheen || 0 }, uDrain: { value: _drain }, uHero: { value: _hero }, uKeep: { value: _keep }, uRimO: { value: _rimO ? new T.Vector4(_rimO[0], _rimO[1], _rimO[2], _rimO[3]) : new T.Vector4(0, 0, 0, 0) } };
     return NEW ? new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV2, fragmentShader: CF2, uniforms: Object.assign(own, G.UN) })
       : new T.ShaderMaterial({ extensions: { derivatives: true }, vertexShader: CV, fragmentShader: CF, uniforms: Object.assign(own, { uSun: SH.uSun, uShade: SH.uShade, uLv: SH.uLv }) });
   };
@@ -120,6 +124,8 @@
     triumphant: { open: 1.04, brow: -0.25, browY: -8, mouth: 'grin', shape: 'open', L: { shape: 'happy' } },
     calm: { open: 1, brow: 0, browY: 0, mouth: 'calm', shape: 'closed' },
     surprised: { open: 1.12, brow: -0.5, browY: -12, mouth: 'o', shape: 'open', pupil: 0.8 },
+    fierce: { open: 0.74, brow: 1.25, browY: 30, tilt: 0.15, mouth: 'shout', shape: 'open', pupil: 0.68 },   // v002：とどめの一閃の寄り（叫び）
+    pain: { open: 1, brow: -1.0, browY: 6, mouth: 'grit', shape: 'squeeze' },   // v002：被弾の瞬間の寄り（両目をつぶって歯を食いしばる）
   };
   function drawEye(c, st, e, blink, look, s) {
     const w = st.ew, h = st.eh * e.open, shape = blink ? 'closed' : e.shape; c.rotate(-((e.tilt || 0) + (st.slant || 0)));
@@ -164,6 +170,8 @@
     else if (mt === 'o') { c.beginPath(); c.ellipse(256, my + 2, 10, 13, 0, 0, 7); c.fill(); }
     else if (mt === 'hurt') { c.beginPath(); c.moveTo(228, my - 6); c.quadraticCurveTo(256, my - 16, 284, my - 6); c.quadraticCurveTo(278, my + 24, 256, my + 22); c.quadraticCurveTo(234, my + 24, 228, my - 6); c.closePath(); c.fill(); c.save(); c.clip(); c.fillStyle = '#fff'; c.fillRect(220, my - 18, 70, 15); c.restore(); }
     else if (mt === 'grin') { c.beginPath(); c.moveTo(210, my - 14); c.quadraticCurveTo(256, my - 2, 302, my - 14); c.quadraticCurveTo(292, my + 44, 256, my + 44); c.quadraticCurveTo(220, my + 44, 210, my - 14); c.closePath(); c.fill(); c.save(); c.clip(); c.fillStyle = '#fff'; c.fillRect(200, my - 16, 110, 20); c.fillStyle = '#f59aa0'; c.beginPath(); c.ellipse(256, my + 40, 26, 14, 0, 0, 7); c.fill(); c.restore(); c.lineWidth = 4; c.stroke(); }
+    else if (mt === 'shout') { c.beginPath(); c.moveTo(214, my - 20); c.quadraticCurveTo(256, my - 30, 298, my - 20); c.quadraticCurveTo(300, my + 52, 256, my + 54); c.quadraticCurveTo(212, my + 52, 214, my - 20); c.closePath(); c.fill(); c.save(); c.clip(); c.fillStyle = '#fff'; c.fillRect(204, my - 32, 104, 22); c.fillRect(226, my + 40, 60, 16); c.fillStyle = '#f59aa0'; c.beginPath(); c.ellipse(256, my + 34, 24, 12, 0, 0, 7); c.fill(); c.restore(); c.lineWidth = 4; c.stroke(); }
+    else if (mt === 'grit') { c.beginPath(); c.moveTo(218, my - 10); c.quadraticCurveTo(256, my - 16, 294, my - 6); c.lineTo(290, my + 18); c.quadraticCurveTo(256, my + 12, 222, my + 16); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 5; c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(220, my + 3); c.quadraticCurveTo(256, my - 3, 292, my + 6); for (let i = -1; i <= 1; i++) { c.moveTo(256 + i * 19, my - 13); c.lineTo(256 + i * 19, my + 14); } c.stroke(); }
     if (st.over) st.over(c, ex);
   }
 
@@ -187,7 +195,7 @@
       this.mesh = inked(g, mat, ink); this.mesh.frustumCulled = false; this.mesh.children.forEach((m) => { m.frustumCulled = false; }); this.tris = ni / 3; return this.mesh;
     }
     step(dt) {
-      const root = this.r.root, wm = this.r.windMul; this.inv.copy(root.matrixWorld).invert(); this.t += dt;
+      const root = this.r.root, wm = this.r.windMul * (this.r.windMul > 0.5 && R.state && R.state.tier ? 1 + 0.15 * R.state.tier : 1); this.inv.copy(root.matrixWorld).invert(); this.t += dt;
       // root が動いたぶん、布は世界に置いていかれる（慣性）
       _t1.setFromMatrixPosition(root.matrixWorld); let sx = 0, sy = 0, sz = 0, reset = !this.has;
       if (this.has) { sx = (_t1.x - this.last.x) * (root.scale.x < 0 ? -1 : 1); sy = _t1.y - this.last.y; sz = _t1.z - this.last.z; if (sx * sx + sy * sy + sz * sz > 2.2) reset = true; } this.last.copy(_t1); this.has = true;
@@ -218,7 +226,7 @@
       const pos = this.geo.attributes.position.array, nor = this.geo.attributes.normal.array, tx = _t1, b = _t2, nn = _t3;
       for (let ci = 0; ci < this.ch.length; ci++) {
         const c = this.ch[ci], n = c.n, K = c.K, v0 = c.v0; let p = c.p; b.copy(c.b);
-        if (c.wave) { const wv = c.wave, pd = c.pd, wm = 0.35 + 0.65 * this.r.windMul; for (let i = 0; i < n; i++) { const f = Math.pow(i / (n - 1), 0.7), ph = this.t * wv[1] - i * wv[2] + ci * 2.1, a = i * 3; pd[a] = p[a] + wv[0] * wm * f * Math.sin(ph); pd[a + 1] = p[a + 1] + wv[0] * wm * 0.55 * f * Math.sin(ph * 0.71 + 1.3); pd[a + 2] = p[a + 2]; } p = pd; }
+        if (c.wave) { const wv = c.wave, pd = c.pd, wm = 0.35 + 0.65 * this.r.windMul; for (let i = 0; i < n; i++) { const f = Math.pow(i / (n - 1), 0.7), ph = this.t * wv[1] - i * wv[2] + ci * 2.1, a = i * 3; pd[a] = p[a] + wv[0] * wm * f * Math.sin(ph); pd[a + 1] = p[a + 1] + wv[0] * wm * (wv[3] || 0.55) * f * Math.sin(ph * 0.71 + 1.3); pd[a + 2] = p[a + 2]; } p = pd; }
         for (let i = 0; i < n; i++) {
           const i0 = Math.max(0, i - 1) * 3, i1 = Math.min(n - 1, i + 1) * 3, a = i * 3; tx.set(p[i1] - p[i0], p[i1 + 1] - p[i0 + 1], p[i1 + 2] - p[i0 + 2]).normalize();
           _d.copy(c.refW || c.b); _d.addScaledVector(tx, -_d.dot(tx)); if (_d.lengthSq() > 1e-4) b.copy(_d).normalize(); else b.addScaledVector(tx, -b.dot(tx)).normalize();
@@ -291,14 +299,15 @@
   }
   // 靴（原点＝足首、+x＝つま先、底は y=-ankleH）
   function shoeGeo(pal, sp, s) {
-    const mp = (x, y, z, o) => { o[0] = y; o[1] = x; o[2] = -z; }, g = [], k = sp.shoeK || 1;
-    g.push(paint(loft(rc([[-0.084, 0.025, 0.044 * k, -0.06, 0, 4], [-0.03, 0.026, 0.054 * k, -0.059, 0, 4], [0.06, 0.026, 0.06 * k, -0.059, 0, 4], [0.135, 0.025, 0.056 * k, -0.059, 0, 4], [0.176, 0.02, 0.04 * k, -0.056, 0, 3]], 0.25, 0.4), 12, { map: mp }), pal.c(sp.pal.sole)));
+    const mp = (x, y, z, o) => { o[0] = y; o[1] = x; o[2] = -z; }, g = [], k = sp.shoeK || 1, so = sp.soleK || 1, sc = (so - 1) * 0.025;   // soleK＝靴底の厚み（底の位置は変えず、上へ厚くする）
+    g.push(paint(loft(rc([[-0.084, 0.025 * so, 0.044 * k, -0.06 + sc, 0, 4], [-0.03, 0.026 * so, 0.054 * k, -0.059 + sc, 0, 4], [0.06, 0.026 * so, 0.06 * k, -0.059 + sc, 0, 4], [0.135, 0.025 * so, 0.056 * k, -0.059 + sc, 0, 4], [0.176, 0.02 * so, 0.04 * k, -0.056 + sc, 0, 3]], 0.25, 0.4), 12, { map: mp }), pal.c(sp.pal.sole)));
     g.push(paint(loft(rc([[-0.07, 0.034, 0.036 * k, -0.02, 0, 2.4], [-0.03, 0.05, 0.044 * k, -0.006, 0, 2.4], [0.02, 0.048, 0.046 * k, -0.01, 0, 2.4], [0.07, 0.034, 0.05 * k, -0.024, 0, 2.4], [0.12, 0.026, 0.047 * k, -0.03, 0, 2.4], [0.155, 0.02, 0.034 * k, -0.034, 0, 2.4]], 0.5, 0.6), 12, { map: mp }), pal.c(sp.pal.shoe)));
     g.push(paint(X(ball(0.03, 0.022, 0.04 * k, 8, 6), { p: [0.142, -0.034, 0] }), pal.c(sp.pal.shoe2 || sp.pal.shoe)));
     g.push(paint(loft(rc([[-0.02, 0.044, 0.042, -0.012, 0, 2], [0.035, 0.047, 0.044, -0.012, 0, 2]], 0.2, 0.25), 10), pal.c(sp.pal.shoe2 || sp.pal.shoe)));
     const m = merge(g); if (s && s !== 1) m.applyMatrix4(_m.makeScale(s, 1, s)); return m;
   }
 
+  const TELLC = '#ff5a4e';   // 予兆の色（docs/64 の珊瑚＝脅威の色）
   const YEL = '#ffd21f', cutMat = new T.MeshBasicMaterial({ color: new T.Color(YEL) });
   const DIM = { deckTop: 0.135, ankleH: 0.085, SHIN: 0.4, THIGH: 0.4, hipHalf: 0.08, waistUp: 0.06, SP: 0.36, shHalf: 0.145, shDrop: 0.04, UA: 0.245, FA: 0.225, neck: 0.045, headUp: 0.105 };
 
@@ -370,7 +379,13 @@
     // ── 得物 ──
     parts.weapon = [weaponGeo(pal, sp.weapon)]; r.tipLocal = wTip(sp.weapon); r.wLen = sp.weapon.len;
     { const w = sp.weapon, es = [], n = 9, wd = (w.wid || 0.04) * (w.type === 'bat' ? 1.3 : 1); for (let i = 0; i <= n; i++) { const t = i / n; es.push([0.16 + t * (w.len - 0.16), wd * 0.32 * (1 - 0.5 * t * t), 0.0066, -(w.curve || 0) * t * t + wd * (1 - 0.18 * t) * 0.78, 0, 2]); }
-      r.edge = new T.Mesh(loft(es, 6), new T.MeshBasicMaterial({ color: new T.Color(YEL) })); r.edge.visible = false; r.weapon.add(r.edge); }
+      r.edge = new T.Mesh(loft(es, 6), new T.MeshBasicMaterial({ color: new T.Color(YEL) })); r.edge.visible = false; r.weapon.add(r.edge);
+      // 予兆の光（v002、後ろからも読める）：得物を包む珊瑚色の殻（裏面描き＝どの向きからも太い縁として見える）＋刃先の四芒星（カメラへ向く板、白の芯と珊瑚の縁。体に隠れても見えるよう深度を見ない）
+      if (!sp.hero) { const bat = w.type === 'bat', gr = bat ? 0.1 : 0.05, gs = []; for (let i = 0; i <= 6; i++) { const t = i / 6; gs.push([0.1 + t * (w.len - 0.06), gr * (0.75 + 0.25 * Math.sin(PI * t)), gr * 0.8, -(w.curve || 0) * t * t, 0, 2]); }
+        r.glowMat = new T.MeshBasicMaterial({ color: new T.Color(TELLC), side: T.BackSide }); r.glow = new T.Mesh(loft(rc(gs, 0.6, 0.9), 8), r.glowMat); r.glow.visible = false; r.weapon.add(r.glow);
+        const sp4 = [], sc4 = [], col = [new T.Color(TELLC), new T.Color('#ffffff')]; [[1, 0.2, 0], [0.62, 0.085, 1]].forEach(([L, wd, ci], li) => { const z = li * 0.002; for (let a = 0; a < 4; a++) { const ca = Math.cos(a * PI / 2), sa = Math.sin(a * PI / 2), l = L * (a % 2 ? 0.62 : 1); sp4.push(0, 0, z, ca * wd - sa * wd, sa * wd + ca * wd, z, ca * l, sa * l, z, 0, 0, z, ca * l, sa * l, z, ca * wd + sa * wd, sa * wd - ca * wd, z); for (let k = 0; k < 6; k++) sc4.push(col[ci].r, col[ci].g, col[ci].b); } });
+        const stg = new T.BufferGeometry(); stg.setAttribute('position', new T.Float32BufferAttribute(sp4, 3)); stg.setAttribute('color', new T.Float32BufferAttribute(sc4, 3));
+        r.star = new T.Mesh(stg, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, depthTest: false, depthWrite: false, transparent: true })); r.star.renderOrder = 30; r.star.frustumCulled = false; r.star.matrixAutoUpdate = false; r.star.visible = false; r.root.add(r.star); } }
     // ── 頭 ──
     const stf = sp.face; r.faceCv = {}; r.faceSt = stf;
     r.faceTex = (ex, blink, look) => { if (blink || (EXPR[ex] || EXPR.neutral).shape === 'closed') look = 0;   // 閉じた目に視線は無い（同じ絵を別々に持たない）
@@ -399,14 +414,14 @@
   const PK = ['hx', 'hy', 'hz', 'py', 'pr', 'ln', 'sd', 'tw', 'hyw', 'hp', 'hr', 'ffx', 'ffy', 'ffz', 'fbx', 'fby', 'fbz', 'fr', 'rx', 'ry', 'rz', 'lx', 'ly', 'lz', 'kx', 'ky', 'kz', 'two', 'elr', 'ell', 'bx', 'by', 'bz', 'bp', 'br', 'byw', 'sy', 'kl', 'fyf', 'fyb', 'fpf', 'fpb'];
   const I = {}; PK.forEach((k, i) => { I[k] = i; }); const NP = PK.length;
   const mk = (base, o) => { const a = base ? base.slice() : new Float32Array(NP); for (const k in o) { if (I[k] === undefined) throw new Error('pose key ' + k); a[I[k]] = o[k]; } return a; };
-  const BASE = mk(null, { hx: -0.03, hy: 0.93, hz: 0.02, py: 0.3, ln: 0.18, sd: 0.1, tw: 0.25, hyw: 0.7, hp: 0.0, ffx: 0.01, ffz: -0.2, fbx: 0, fbz: 0.22, rx: 0.02, ry: -0.36, rz: 0.13, lx: 0.2, ly: -0.3, lz: -0.1, kx: -0.15, ky: -0.5, kz: 0.85, elr: 0.15, ell: 0.15, sy: 1, kl: 1, fyf: 0.5, fyb: -0.1 });
-  const GUARD = mk(BASE, { hx: -0.02, hy: 0.87, py: 0.18, ln: 0.26, sd: 0.04, tw: 0.08, hyw: -0.2, hp: 0.04, rx: 0.33, ry: -0.2, rz: -0.17, kx: 0.7, ky: 0.64, kz: -0.3, two: 1, elr: 0.1, ell: 0.1 });
+  const BASE = mk(null, { hx: -0.03, hy: 0.93, hz: 0.02, py: 0.7, ln: 0.18, sd: 0.1, tw: 0.25, hyw: 0.5, hp: 0.0, ffx: 0.01, ffz: -0.2, fbx: 0, fbz: 0.22, rx: 0.02, ry: -0.36, rz: 0.13, lx: 0.2, ly: -0.3, lz: -0.1, kx: -0.15, ky: -0.5, kz: 0.85, elr: 0.15, ell: 0.15, sy: 1, kl: 1, fyf: 0.5, fyb: -0.1 });
+  const GUARD = mk(BASE, { hx: -0.02, hy: 0.87, py: 0.82, ln: 0.2, sd: 0.04, tw: 0.2, hyw: -1.12, hp: 0.04, rx: 0.22, ry: -0.2, rz: -0.17, kx: 0.7, ky: 0.64, kz: -0.3, two: 1, elr: 0.1, ell: 0.1 });
   const A = {};
   const def = (name, o, keys) => { o.keys = keys.map((k) => ({ at: k[0], p: k[1], e: (k[2] && k[2].e) || 'out', ex: k[2] && k[2].ex })); o.name = name; A[name] = o; };
   // 滑走（鞘に納めた状態）
-  def('ride', { dur: 2.4, loop: true }, [[0, BASE], [0.25, mk(BASE, { hy: 0.915, ln: 0.21, ry: -0.35, lx: 0.22, ly: -0.28, hyw: 0.72 }), { e: 'io' }], [0.5, mk(BASE, { hy: 0.93, sd: 0.13, tw: 0.28, rz: 0.16 }), { e: 'io' }], [0.75, mk(BASE, { hy: 0.94, ln: 0.16, lz: -0.13, hyw: 0.62 }), { e: 'io' }], [1, BASE, { e: 'io' }]]);
+  def('ride', { dur: 2.4, loop: true }, [[0, BASE], [0.25, mk(BASE, { hy: 0.915, ln: 0.21, ry: -0.35, lx: 0.22, ly: -0.28, hyw: 0.3 }), { e: 'io' }], [0.5, mk(BASE, { hy: 0.93, sd: 0.13, tw: 0.28, rz: 0.16, hyw: -0.3 }), { e: 'io' }], [0.75, mk(BASE, { hy: 0.94, ln: 0.16, lz: -0.13, hyw: 0.42 }), { e: 'io' }], [1, BASE, { e: 'io' }]]);
   // 構え（刀を抜いた滑走）
-  def('guard', { dur: 1.6, loop: true }, [[0, GUARD], [0.5, mk(GUARD, { hy: 0.855, ln: 0.29, ry: -0.21, kx: 0.72, ky: 0.61 }), { e: 'io' }], [1, GUARD, { e: 'io' }]]);
+  def('guard', { dur: 1.6, loop: true }, [[0, GUARD], [0.5, mk(GUARD, { hy: 0.855, ln: 0.24, ry: -0.21, kx: 0.72, ky: 0.61 }), { e: 'io' }], [1, GUARD, { e: 'io' }]]);
   // 抜刀（主人公の ready）：柄に手 → 抜き放つ → 構え
   def('h_ready', { dur: 0.7, ex: 'determined', draw: 0.3 }, [
     [0, mk(GUARD, { hy: 0.78, ln: 0.42, tw: -0.45, py: 0.05, hyw: 0.3, rx: -0.2, ry: -0.42, rz: 0.02, two: 0, lx: 0.12, ly: -0.3, lz: -0.06, kx: -0.3, ky: -0.2, kz: 0.93 })],
@@ -416,38 +431,38 @@
   // 敵の ready：刃を相手へ突きつける
   def('ready', { dur: 0.7, ex: 'determined' }, [[0, mk(GUARD, { hy: 0.9, ln: 0.1, tw: 0.5, rx: 0.42, ry: 0.02, rz: -0.1, two: 0, kx: 1, ky: 0.12, kz: -0.05, lx: 0.0, ly: -0.3, lz: -0.2, hyw: -0.5 })], [0.7, mk(GUARD, { hy: 0.9, ln: 0.12, tw: 0.5, rx: 0.42, ry: 0.0, rz: -0.1, two: 0, kx: 1, ky: 0.1, kz: -0.05, lx: 0.0, ly: -0.3, lz: -0.2, hyw: -0.5 }), { e: 'lin' }], [1, GUARD]]);
   // 弾き：0コマ目で刃が立つ（入力の次のフレームに必ず変わる）→ 押し戻される → 構え
-  const PARRY = mk(GUARD, { hx: 0.03, hy: 0.84, ln: 0.2, tw: 0.3, rx: 0.36, ry: 0.04, rz: -0.2, kx: 0.22, ky: 0.88, kz: -0.42, elr: 0.5, ell: 0.5, sy: 0.97 });
-  def('parry', { dur: 0.36, ex: 'determined' }, [[0, PARRY], [0.3, mk(PARRY, { hx: -0.09, ln: 0.04, hy: 0.86, rx: 0.3, ry: 0.08, kx: 0.05, ky: 0.92, kz: -0.4, sy: 1 }), { e: 'out' }], [0.7, mk(PARRY, { hx: -0.07, ln: 0.1, hy: 0.86, rx: 0.3, ry: 0.02, sy: 1 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
+  const PARRY = mk(GUARD, { hx: 0.06, hy: 0.8, py: 0.3, ln: 0.24, tw: 0.2, hyw: -0.5, rx: 0.36, ry: 0.1, rz: -0.16, kx: 0.1, ky: 0.93, kz: -0.36, elr: 0.75, ell: 0.6, sy: 0.93, fbx: -0.03 });   // 刃を体の前に立てる（後ろからも縦の一本線で読める）
+  def('parry', { dur: 0.36, ex: 'determined' }, [[0, PARRY], [0.3, mk(PARRY, { hx: -0.12, ln: -0.02, hy: 0.88, rx: 0.28, ry: 0.12, kx: -0.08, ky: 0.94, kz: -0.34, sy: 1.04 }), { e: 'out' }], [0.7, mk(PARRY, { hx: -0.07, ln: 0.1, hy: 0.86, rx: 0.3, ry: 0.02, sy: 1 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // 屈み
   const DUCK = mk(GUARD, { hx: -0.1, hy: 0.5, ln: 0.95, py: 0.2, tw: 0.1, hyw: -0.1, hp: -0.55, two: 0, rx: -0.12, ry: -0.1, rz: 0.2, kx: -0.3, ky: 0.16, kz: 0.94, lx: 0.24, ly: -0.36, lz: -0.04, sy: 0.9 });
   def('duck', { dur: 0.5, ex: 'determined' }, [[0, DUCK], [0.2, mk(DUCK, { sy: 1, hy: 0.52 })], [0.7, mk(DUCK, { sy: 1, hy: 0.53 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // 跳び（オーリー）：沈み → 弾き上げ（板の鼻が上がる）→ 抱え込み → 伸ばして着地 → 潰れ
   const OLL = mk(GUARD, { two: 0, rx: 0.0, ry: -0.2, rz: 0.3, kx: -0.3, ky: 0.35, kz: 0.9, lx: 0.1, ly: -0.1, lz: -0.3, ell: 0.6, elr: 0.5 });
-  def('ollie', { dur: 0.55, ex: 'determined', mv: (r, k) => { r.mv.position.y = k > 0.12 && k < 0.86 ? 0.62 * Math.sin(PI * (k - 0.12) / 0.74) : 0; } }, [
-    [0, mk(OLL, { hy: 0.68, ln: 0.5, ry: -0.36, ly: -0.34, sy: 0.92 })],
-    [0.12, mk(OLL, { hy: 0.98, ln: 0.12, bp: 0.5, by: 0.06, ry: 0.12, ly: 0.2, sy: 1.08, hx: -0.04 }), { e: 'step' }],
+  def('ollie', { dur: 0.55, ex: 'determined', mv: (r, k) => { r.mv.position.y = k > 0.12 && k < 0.86 ? 0.7 * Math.sin(PI * (k - 0.12) / 0.74) : 0; } }, [
+    [0, mk(OLL, { hy: 0.62, ln: 0.56, ry: -0.38, ly: -0.36, sy: 0.84 })],
+    [0.12, mk(OLL, { hy: 1.0, ln: 0.06, bp: 0.56, by: 0.06, ry: 0.22, ly: 0.3, sy: 1.16, hx: -0.04 }), { e: 'step' }],
     [0.36, mk(OLL, { hy: 0.9, ln: 0.5, by: 0.3, bp: 0.12, br: -0.12, ry: 0.05, ly: 0.25, hp: -0.2 }), { e: 'out' }],
     [0.62, mk(OLL, { hy: 0.92, ln: 0.38, by: 0.24, bp: -0.1, ry: 0.0, ly: 0.2 }), { e: 'lin' }],
     [0.8, mk(OLL, { hy: 0.97, ln: 0.14, by: 0.02, ry: 0.1, ly: 0.1, sy: 1.05 }), { e: 'lin' }],
-    [0.86, mk(OLL, { hy: 0.66, ln: 0.5, ry: -0.3, ly: -0.3, sy: 0.9 }), { e: 'step' }], [1, GUARD, { e: 'out' }]]);
+    [0.86, mk(OLL, { hy: 0.6, ln: 0.56, ry: -0.3, ly: -0.3, rz: 0.4, lz: -0.4, sy: 0.82 }), { e: 'step' }], [1, GUARD, { e: 'out' }]]);
   // 斬り：溜め（刃を肩へ）→ 1コマで振り抜く（スミア）→ 残心
-  const SL0 = mk(GUARD, { hx: -0.07, hy: 0.86, tw: -0.6, py: -0.05, ln: 0.12, hyw: 0.45, rx: -0.14, ry: 0.14, rz: 0.06, kx: -0.5, ky: 0.62, kz: 0.6, elr: 0.7, ell: 0.5 });
-  const SL1 = mk(GUARD, { hx: 0.16, hy: 0.8, tw: 0.85, py: 0.3, ln: 0.5, hyw: -0.9, hp: -0.15, rx: 0.4, ry: -0.08, rz: -0.36, kx: 0.5, ky: -0.12, kz: -0.86, kl: 1.3, sy: 1.04, elr: 0.4, ell: 0.4, fbx: -0.02 });
+  const SL0 = mk(GUARD, { hx: -0.1, hy: 0.82, tw: -0.7, py: -0.05, ln: 0.08, hyw: 0.5, rx: -0.16, ry: 0.2, rz: 0.08, kx: -0.5, ky: 0.62, kz: 0.6, sy: 0.95, elr: 0.7, ell: 0.5 });
+  const SL1 = mk(GUARD, { hx: 0.22, hy: 0.76, tw: 1.0, py: 0.3, ln: 0.58, hyw: -0.95, hp: -0.15, rx: 0.42, ry: -0.08, rz: -0.36, kx: 0.5, ky: -0.12, kz: -0.86, kl: 1.45, sy: 1.07, elr: 0.4, ell: 0.4, fbx: -0.02 });
   def('slash', { dur: 0.45, ex: 'determined' }, [[0, SL0], [0.2, mk(SL0, { tw: -0.7, hx: -0.09 }), { e: 'lin' }], [0.22, SL1, { e: 'step' }], [0.42, mk(SL1, { kl: 1, sy: 1, hy: 0.78, kx: 0.3, ky: -0.26, kz: -0.92 }), { e: 'out' }], [0.78, mk(SL1, { kl: 1, sy: 1, hy: 0.78, kx: 0.28, ky: -0.28, kz: -0.92 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // 避け
-  const DG = mk(GUARD, { hx: -0.26, hy: 0.8, ln: -0.16, sd: 0.2, tw: 0.3, br: -0.22, byw: 0.16, two: 0, rx: -0.08, ry: -0.06, rz: 0.36, kx: -0.25, ky: 0.35, kz: 0.9, lx: 0.12, ly: 0.06, lz: -0.36, ell: 0.6, elr: 0.5, hp: -0.1 });
-  def('dodge', { dur: 0.4, ex: 'determined', side: true }, [[0, DG], [0.55, mk(DG, { hx: -0.22, br: -0.16 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
+  const DG = mk(GUARD, { hx: -0.34, hy: 0.76, ln: -0.3, sd: 0.24, tw: 0.3, br: -0.32, byw: 0.2, two: 0, rx: -0.08, ry: -0.06, rz: 0.36, kx: -0.25, ky: 0.35, kz: 0.9, lx: 0.12, ly: 0.06, lz: -0.36, ell: 0.6, elr: 0.5, hp: -0.1 });
+  def('dodge', { dur: 0.4, ex: 'determined', side: true }, [[0, DG], [0.55, mk(DG, { hx: -0.28, br: -0.2, ln: -0.22 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // とどめ：居合の溜め → 一閃 → 残心（目を閉じる）
   const F0 = mk(GUARD, { hx: -0.1, hy: 0.64, ln: 0.7, tw: -0.55, py: -0.1, hyw: 0.5, hp: -0.4, two: 0, rx: 0.02, ry: -0.3, rz: -0.34, kx: -0.6, ky: -0.1, kz: -0.75, lx: 0.1, ly: -0.36, lz: -0.02, elr: 0.3 });
-  const F1 = mk(GUARD, { hx: 0.22, hy: 0.92, ln: 0.25, tw: 1.0, py: 0.3, hyw: -1.0, two: 0, rx: 0.36, ry: 0.3, rz: 0.12, kx: 0.25, ky: 0.72, kz: 0.64, kl: 1.4, sy: 1.08, lx: -0.1, ly: -0.2, lz: -0.3, elr: 0.8 });
+  const F1 = mk(GUARD, { hx: 0.26, hy: 0.94, ln: 0.25, tw: 1.0, py: 0.3, hyw: -1.0, two: 0, rx: 0.38, ry: 0.34, rz: 0.12, kx: 0.25, ky: 0.72, kz: 0.64, kl: 1.55, sy: 1.12, lx: -0.1, ly: -0.2, lz: -0.3, elr: 0.8 });
   const F2 = mk(GUARD, { hx: 0.12, hy: 0.72, ln: 0.5, tw: 0.7, py: 0.3, hyw: -0.6, hp: 0.3, two: 0, rx: 0.1, ry: -0.02, rz: 0.42, kx: -0.12, ky: 0.2, kz: 0.97, lx: 0.2, ly: -0.3, lz: -0.2, elr: 0.6 });
-  def('finisher', { dur: 1.1, ex: 'determined' }, [[0, F0], [0.3, mk(F0, { hy: 0.6, ln: 0.76, tw: -0.65 }), { e: 'lin' }], [0.32, F1, { e: 'step' }], [0.42, mk(F1, { kl: 1, sy: 1, kx: 0.1, ky: 0.6, kz: 0.8 }), { e: 'out' }], [0.5, F2, { e: 'step', ex: 'calm' }], [0.9, mk(F2, { hy: 0.7 }), { e: 'lin', ex: 'calm' }], [1, GUARD, { e: 'io' }]]);
+  def('finisher', { dur: 1.1, ex: 'determined' }, [[0, F0], [0.3, mk(F0, { hy: 0.6, ln: 0.76, tw: -0.65 }), { e: 'lin' }], [0.32, F1, { e: 'step', ex: 'fierce' }], [0.42, mk(F1, { kl: 1, sy: 1, kx: 0.1, ky: 0.6, kz: 0.8 }), { e: 'out', ex: 'fierce' }], [0.5, F2, { e: 'step', ex: 'calm' }], [0.9, mk(F2, { hy: 0.7 }), { e: 'lin', ex: 'calm' }], [1, GUARD, { e: 'io' }]]);
   // 勝ち：血振り → 刀を肩に、拳を上げる
   const W1 = mk(BASE, { hy: 0.96, ln: -0.04, sd: 0.0, py: 0.5, tw: 0.3, hyw: -0.5, hr: 0.16, hp: -0.1, rx: 0.1, ry: 0.0, rz: 0.1, kx: -0.6, ky: 0.42, kz: 0.68, elr: 0.1, lx: 0.14, ly: 0.4, lz: -0.2, ell: 0.9 });
   def('win', { dur: 0.9, ex: 'triumphant', stay: true }, [[0, mk(GUARD, { two: 0, rx: 0.2, ry: -0.3, rz: 0.3, kx: 0.3, ky: -0.6, kz: 0.75, kl: 1.2, tw: -0.2 }), { ex: 'determined' }], [0.25, mk(GUARD, { two: 0, rx: 0.2, ry: -0.3, rz: 0.3, kx: 0.3, ky: -0.6, kz: 0.75, tw: -0.2 }), { e: 'lin', ex: 'determined' }], [0.3, mk(W1, { hy: 0.9, ly: 0.2, sy: 0.95 }), { e: 'step' }], [0.5, mk(W1, { sy: 1.04, ly: 0.44 }), { e: 'out' }], [1, W1, { e: 'io' }]]);
   // 被弾
   const HU = mk(GUARD, { hx: -0.14, hy: 0.84, ln: -0.34, sd: -0.08, tw: -0.3, hp: -0.4, hyw: 0.3, two: 0, rx: -0.12, ry: 0.06, rz: 0.34, kx: -0.3, ky: 0.7, kz: 0.64, lx: -0.06, ly: 0.1, lz: -0.34, ell: 0.7, elr: 0.7, sy: 0.93, ffy: 0.06, br: 0.1 });
-  def('hurt', { dur: 0.45, ex: 'hurt' }, [[0, HU], [0.25, mk(HU, { sy: 1.02, hx: -0.18, ln: -0.4 })], [0.6, mk(HU, { sy: 1, hx: -0.1, ln: -0.12, ffy: 0, br: 0, ry: -0.1, ly: -0.1 }), { e: 'io' }], [1, GUARD, { e: 'io' }]]);
+  def('hurt', { dur: 0.45, ex: 'hurt' }, [[0, mk(HU, { sy: 0.88 }), { ex: 'pain' }], [0.25, mk(HU, { sy: 1.05, hx: -0.2, ln: -0.44 }), { ex: 'pain' }], [0.6, mk(HU, { sy: 1, hx: -0.1, ln: -0.12, ffy: 0, br: 0, ry: -0.1, ly: -0.1 }), { e: 'io' }], [1, GUARD, { e: 'io' }]]);
   // よろめき（弾かれて減速）
   const ST = mk(GUARD, { hx: -0.16, hy: 0.9, ln: -0.3, sd: -0.16, tw: -0.5, hp: -0.3, hyw: 0.2, two: 0, rx: -0.2, ry: 0.3, rz: 0.24, kx: -0.5, ky: 0.8, kz: 0.34, lx: 0.1, ly: 0.14, lz: -0.36, ell: 0.8, elr: 0.8, ffy: 0.12, ffx: 0.06, br: 0.14, byw: -0.14, sy: 1.04 });
   def('stagger', { dur: 0.7, ex: 'hurt' }, [[0, ST], [0.3, mk(ST, { hx: -0.2, ln: -0.36, sy: 1, ffy: 0.16 }), { e: 'out' }], [0.55, mk(ST, { hx: -0.06, ln: 0.2, sd: 0.2, tw: 0.1, ffy: 0, br: -0.1, byw: 0.1, ry: -0.1, rz: 0.36, ky: 0.2, kz: 0.9, ly: -0.1, hp: 0.2 }), { e: 'io' }], [1, GUARD, { e: 'io' }]]);
@@ -461,19 +476,22 @@
   def('down', { dur: 0.9, stay: true, ex: 'hurt', brk: 0.14, slide: true }, [[0, D0], [0.14, mk(D0, { hx: -0.24, sy: 1.04 }), { e: 'out' }], [0.16, D1, { e: 'step' }], [0.45, mk(D1, { hx: -0.95, hy: 0.6, ln: -1.3, ffy: 0.7, fby: 0.5 }), { e: 'lin' }], [0.5, D2, { e: 'step' }], [1, D2]]);
   def('fall', { dur: 0.9, stay: true, ex: 'hurt', brk: 0.14 }, A.down.keys.map((k) => [k.at, k.p, { e: k.e }]));
   // 敵の予兆：長さ（dur）いっぱいに溜めが深くなる。
-  const TS = mk(GUARD, { hx: -0.1, hy: 0.9, tw: -0.62, py: -0.12, ln: 0.04, hyw: 0.62, rx: -0.12, ry: 0.2, rz: 0.1, kx: -0.42, ky: 0.76, kz: 0.5, elr: 0.85, ell: 0.6 });
-  const TS2 = mk(TS, { hx: -0.15, tw: -0.82, hyw: 0.8, rx: -0.18, ry: 0.24, kx: -0.6, ky: 0.62, kz: 0.5, sy: 1.04, hy: 0.93 });
-  def('tell_slash', { dur: 0.7, ex: 'determined', stay: true }, [[0, GUARD], [0.28, TS, { e: 'out' }], [1, TS2, { e: 'lin' }]]);
+  const TS = mk(GUARD, { hx: -0.14, hy: 0.94, tw: -0.78, py: -0.14, ln: -0.06, hyw: 0.7, two: 0, rx: -0.1, ry: 0.4, rz: 0.08, kx: -0.62, ky: 0.72, kz: 0.28, elr: 0.95, lx: 0.34, ly: -0.04, lz: -0.02, ell: 0.5, sy: 1.05 });
+  const TS2 = mk(TS, { hx: -0.2, tw: -0.92, hyw: 0.84, rx: -0.16, ry: 0.42, kx: -0.74, ky: 0.61, kz: 0.26, sy: 1.08, hy: 0.96, ln: -0.12 });
+  const TS0 = mk(GUARD, { hx: 0.04, hy: 0.79, tw: 0.3, ln: 0.32, sy: 0.9 }), TSX = mk(TS, { hy: 1.0, sy: 1.14, ry: 0.45, rx: -0.2, tw: -1.0, ln: -0.18, kx: -0.5, ky: 0.83, kz: 0.2, hx: -0.22 });   // 逆への沈みは1コマだけ（得物は動かさない＝別の技に見せない）
+  def('tell_slash', { dur: 0.7, ex: 'determined', stay: true, tell: 'slash' }, [[0, TS0], [0.08, TSX, { e: 'step' }], [0.4, TS, { e: 'out' }], [1, TS2, { e: 'lin' }]]);
   const KS = mk(GUARD, { hx: 0.18, hy: 0.8, tw: 0.85, py: 0.25, ln: 0.48, hyw: -0.95, rx: 0.42, ry: -0.06, rz: -0.3, kx: 0.6, ky: -0.1, kz: -0.8, kl: 1.3, sy: 1.04, elr: 0.4, ell: 0.4 });
   def('strike_slash', { dur: 0.3, ex: 'determined' }, [[0, mk(TS2, { hx: -0.04, tw: -0.5, sy: 0.97, hy: 0.86 })], [0.27, KS, { e: 'step' }], [0.5, mk(KS, { kl: 1, sy: 1, kx: 0.36, ky: -0.24, kz: -0.9, hy: 0.78 }), { e: 'out' }], [0.8, mk(KS, { kl: 1, sy: 1, kx: 0.34, ky: -0.26, kz: -0.9, hy: 0.78 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
-  const TT = mk(GUARD, { hx: -0.16, hy: 0.72, tw: -0.8, py: -0.1, ln: 0.2, hyw: 0.86, rx: -0.02, ry: -0.04, rz: 0.02, kx: 1, ky: 0.03, kz: -0.06, elr: 0.75, ell: 0.3 });
-  const TT2 = mk(TT, { hx: -0.24, hy: 0.64, tw: -0.95, hyw: 1.0, rx: -0.08, ln: 0.26 });
-  def('tell_thrust', { dur: 0.7, ex: 'determined', stay: true }, [[0, GUARD], [0.28, TT, { e: 'out' }], [1, TT2, { e: 'lin' }]]);
+  const TT = mk(GUARD, { hx: -0.2, hy: 0.68, tw: -0.84, py: -0.12, ln: 0.24, hyw: 0.9, two: 0, rx: -0.04, ry: -0.1, rz: 0.03, kx: 1, ky: 0.02, kz: -0.04, elr: 0.8, lx: 0.36, ly: -0.12, lz: 0.16, ell: 0.2, ffx: 0.05, sy: 0.96 });
+  const TT2 = mk(TT, { hx: -0.3, hy: 0.6, tw: -1.0, hyw: 1.04, rx: -0.12, ln: 0.3, sy: 0.93 });
+  const TT0 = mk(GUARD, { hx: 0.05, hy: 0.92, tw: 0.3, ln: 0.12, sy: 1.06 }), TTX = mk(TT, { hx: -0.34, hy: 0.56, sy: 0.86, rx: -0.2, tw: -1.08, ln: 0.36 });
+  def('tell_thrust', { dur: 0.7, ex: 'determined', stay: true, tell: 'thrust' }, [[0, TT0], [0.08, TTX, { e: 'step' }], [0.4, TT, { e: 'out' }], [1, TT2, { e: 'lin' }]]);
   const KT = mk(GUARD, { hx: 0.26, hy: 0.74, tw: 0.95, py: 0.2, ln: 0.5, hyw: -1.1, hp: -0.2, two: 0, rx: 0.46, ry: -0.04, rz: -0.06, kx: 1, ky: 0.0, kz: -0.03, kl: 1.4, lx: -0.2, ly: -0.1, lz: -0.3, ell: 0.5, sy: 1.03, fbx: -0.03 });
   def('strike_thrust', { dur: 0.3, ex: 'determined' }, [[0, mk(TT2, { hx: -0.1, tw: -0.6, hy: 0.68 })], [0.27, KT, { e: 'step' }], [0.5, mk(KT, { kl: 1, sy: 1 }), { e: 'out' }], [0.8, mk(KT, { kl: 1, sy: 1, hx: 0.24 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
-  const TW = mk(GUARD, { hx: -0.1, hy: 0.6, ln: 0.6, tw: -0.5, py: -0.05, hyw: 0.5, hp: -0.4, two: 0, rx: -0.2, ry: -0.3, rz: 0.1, kx: -0.8, ky: -0.46, kz: 0.38, lx: 0.3, ly: -0.16, lz: -0.2, ell: 0.5 });
-  const TW2 = mk(TW, { hy: 0.54, ln: 0.7, tw: -0.66, rx: -0.26, hx: -0.14, kx: -0.86, ky: -0.4, kz: 0.3 });
-  def('tell_sweep', { dur: 0.7, ex: 'determined', stay: true }, [[0, GUARD], [0.28, TW, { e: 'out' }], [1, TW2, { e: 'lin' }]]);
+  const TW = mk(GUARD, { hx: -0.06, hy: 0.52, ln: 0.72, tw: -0.6, py: -0.1, hyw: 0.55, hp: -0.45, two: 0, rx: -0.26, ry: -0.32, rz: 0.12, kx: -0.84, ky: -0.3, kz: 0.42, lx: 0.3, ly: -0.3, lz: -0.16, ell: 0.5, sy: 0.92 });
+  const TW2 = mk(TW, { hy: 0.46, ln: 0.8, tw: -0.76, rx: -0.32, hx: -0.1, kx: -0.88, ky: -0.24, kz: 0.4, sy: 0.88 });
+  const TW0 = mk(GUARD, { hy: 0.94, ln: 0.08, sy: 1.08, tw: 0.25, ry: -0.08 }), TWX = mk(TW, { hy: 0.42, sy: 0.8, ln: 0.86, rx: -0.36, tw: -0.84 });
+  def('tell_sweep', { dur: 0.7, ex: 'determined', stay: true, tell: 'sweep' }, [[0, TW0], [0.08, TWX, { e: 'step' }], [0.4, TW, { e: 'out' }], [1, TW2, { e: 'lin' }]]);
   const KW = mk(GUARD, { hx: 0.14, hy: 0.55, ln: 0.74, tw: 0.75, py: 0.25, hyw: -0.9, hp: -0.5, two: 0, rx: 0.38, ry: -0.4, rz: -0.24, kx: 0.74, ky: -0.2, kz: -0.64, kl: 1.3, lx: -0.1, ly: -0.1, lz: -0.34, ell: 0.6 });
   def('strike_sweep', { dur: 0.3, ex: 'determined' }, [[0, mk(TW2, { hx: -0.04, tw: -0.4 })], [0.27, KW, { e: 'step' }], [0.5, mk(KW, { kl: 1, kx: 0.5, ky: -0.24, kz: -0.84 }), { e: 'out' }], [0.8, mk(KW, { kl: 1, kx: 0.48, ky: -0.24, kz: -0.85 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
 
@@ -493,7 +511,7 @@
       this.qPel = new T.Quaternion(); this.qCh = new T.Quaternion(); this.qHd = new T.Quaternion(); this.qBd = new T.Quaternion(); this.hasPrev = false;
       buildRider(this, sp); this._def = this.pickDef('ride'); this.setDrawn(this.drawn); this.update(0);
       // 顔の絵は先に作っておく（戦闘中に引っかからないように）。すぐ要る2枚はここで、残り（表情×まばたき×視線の全部）は update で1コマに1枚ずつ作って GPU へ送る
-      { const exs = sp.hero ? ['neutral', 'determined', 'hurt', 'triumphant', 'calm'] : [sp.expr || 'neutral', 'determined', 'hurt'].filter((e, i, a) => a.indexOf(e) === i); this.faceQ = [];
+      { const exs = sp.hero ? ['neutral', 'determined', 'hurt', 'triumphant', 'calm', 'fierce', 'pain'] : [sp.expr || 'neutral', 'determined', 'hurt'].filter((e, i, a) => a.indexOf(e) === i); this.faceQ = [];
         exs.forEach((e) => { for (const lk of [1, -1, 0]) this.faceQ.push([e, false, lk]); this.faceQ.push([e, true, 0]); }); this.faceQ.reverse(); this.faceTex(exs[0], false, 0); this.faceTex(exs[1] || exs[0], false, 0); }
     }
     pickDef(name) { if (name === 'ride') return this.drawn ? A.guard : A.ride; return (this.hero && A['h_' + name]) || A[name] || A.guard; }
@@ -503,6 +521,7 @@
       this.blend = name === 'ride' ? 0.17 : 0; this.exprLock = null;
       if (name !== 'ride' && this.hero && !this.drawn && !d.draw && name !== 'fall' && name !== 'hurt') this.setDrawn(true);
       if (!d.brk && this.broken) this.resetBoard(); this.slide = 0; this.mv.position.set(0, 0, 0);
+      if (this._ev) this.fire('anim', { anim: name, dur: this.animDur, tell: d.tell || null });
     }
     setFacing(s) { this.facing = s < 0 ? -1 : 1; this.root.scale.x = this.facing; if (this.emb) { this.emb[0].visible = this.facing > 0; this.emb[1].visible = this.facing < 0; } }   // 背の紋は鏡像でも字が読める向きに
     setDrawn(on) { this.drawn = !!on; this.weapon.visible = this.drawn; if (this.hilt) this.hilt.visible = !this.drawn; if (this.handOpen) { this.handOpen.visible = !this.drawn; this.handFist.visible = this.drawn; } if (this.anim === 'ride') { this._def = this.pickDef('ride'); this.dirty = true; } }
@@ -562,7 +581,7 @@
       else { q = Math.floor(this.animT / hold + 1e-6); k = d.loop ? (q * hold / this.animDur) % 1 : Math.min(1, q * hold / this.animDur); }
       if (q !== this.q || this.dirty) {
         const first = this.q === -1; this.q = q; this.dirty = false; const key = sample(d, k, this.P), P = this.P;
-        if (first) this.ki = 0; if (sample.i !== this.ki) { this.ki = sample.i; const kk = d.keys[sample.i]; if (kk.e === 'step' && !d.loop) P.set(kk.p); }   // 切り替えで入るキー（振り抜き等）は、コマの境目に関係なく必ず1コマ見せる
+        if (first) this.ki = 0; if (sample.i !== this.ki) { this.ki = sample.i; const kk = d.keys[sample.i]; if (kk.e === 'step' && !d.loop) P.set(kk.p); this.keyStep = kk.e === 'step'; this.keyNew = true; }   // 切り替えで入るキー（振り抜き等）は、コマの境目に関係なく必ず1コマ見せる
         if (d.side) { const s = (this.animOpts.side === undefined ? -1 : this.animOpts.side * this.facing) >= 0 ? -1 : 1; if (s < 0) { P[I.hx] = -P[I.hx] * 0.7; P[I.ln] = 0.5 - P[I.ln]; P[I.br] = -P[I.br]; P[I.byw] = -P[I.byw]; } }
         if (this.blend > 0) { const u = clamp((this.animT + (this.anim === 'ride' ? 0 : 0)) / this.blend, 0, 1); if (u < 1 && !first) { const f = this.Pf, w = u * u * (3 - 2 * u); for (let j = 0; j < NP; j++) P[j] = f[j] + (P[j] - f[j]) * w; } else if (u < 1 && first) { const f = this.Pf; for (let j = 0; j < NP; j++) P[j] = f[j] + (P[j] - f[j]) * 0.45; } else this.blend = 0; }
         const st = R.state, sy = this.sync || (this.kind === 'boss' && st && st.enemy && st.enemy.synced && R.hero !== this ? R.hero : null);
@@ -572,6 +591,7 @@
         if (d.brk !== undefined && !this.broken && k >= d.brk) this.breakBoard();
         this.solve(P); this.doSmear();
         this.keyEx = key.ex;
+        if (this._ev) { const inf = this._evI || (this._evI = {}); inf.anim = this.anim; inf.k = k; inf.index = this.ki; inf.step = !!this.keyStep; inf.smear = this.smear.visible; if (this.keyNew) this.fire('key', inf); this.fire('pose', inf); } this.keyNew = false;
       }
       const ex = this.exprLock || this.keyEx || d.ex || (this.hero ? (this.drawn ? 'determined' : 'neutral') : (this.spec.expr || 'neutral')); if (ex !== this.expr) { this.expr = ex; this.faceDirty = true; }
       // ここから下は毎フレーム（コマ打ちしない）
@@ -588,10 +608,22 @@
       this.edge.visible = this.drawn && (this.edgeOn || (this.hero && R.state && R.state.gap > 0));
       if (this.tick) this.tick(dt);
       this.root.updateMatrixWorld(true);
+      // 予兆の光：予兆のあいだ得物が珊瑚に縁どられ、刃先に四芒星。出はじめの2コマは白く大きく（キラッ）、あとはコマごとに明滅（12fps）
+      this.tell = d.tell || null;
+      if (this.glow) { const on = !!this.tell && this.drawn && this.tellFx !== false, hq = Math.floor(this.animT / hold + 1e-6); this.glow.visible = on; this.star.visible = on && !!G.camera;
+        if (on) { const first = hq < 2, alt = hq % 2; this.glowMat.color.set(first ? '#ffffff' : alt ? '#ff8a6e' : TELLC); const gk = first ? 1.5 : alt ? 1.18 : 1; this.glow.scale.set(gk, 1, gk);
+          if (this.star.visible) { const sz = (first ? 0.62 - 0.12 * hq : alt ? 0.3 : 0.36) * (this.spec.scale || 1); this.tip(_t1); _q.copy(G.camera.quaternion).multiply(_q2.setFromAxisAngle(AZ, first ? 0.4 * hq : alt ? 0.39 : 0)); _m.compose(_t1, _q, _t2.set(sz, sz, sz)); this.star.matrix.copy(_m2.copy(this.root.matrixWorld).invert()).multiply(_m); this.star.matrixWorld.copy(_m); } } }
       if (dt > 0 || !this.S.has) this.S.step(dt); if (this.S.geo) this.S.build();
       if (ownLv && G.camera) SH.uLv.value.copy(G.LIGHT).transformDirection(G.camera.matrixWorldInverse);
     }
     tip(out) { out = out || V3(); out.copy(this.tipLocal); this.weapon.localToWorld(out); return out; }
+    // v002：効果（FXR/FXS）用の取っ手。すべて世界座標。直前の update() の姿勢を返す
+    weaponHandWorld(out) { out = out || V3(); out.set(0, 0, 0); this.weapon.localToWorld(out); return out; }   // 得物を握る手（握りの中心）
+    bladeBaseWorld(out) { out = out || V3(); out.set(0, 0.15, 0); this.weapon.localToWorld(out); return out; }   // 刃の根元（鍔のすぐ先）
+    torsoWorld(out) { out = out || V3(); out.set(0, 0.12, 0); this.chest_.localToWorld(out); return out; }   // 胴の中心（みぞおち）
+    socket(name) { return { weapon: this.weapon, hand: this.handR, handL: this.handL, chest: this.chest_, head: this.head, pelvis: this.pelvis, board: this.board, root: this.root, cat: this.cat || null }[name] || null; }   // 効果を子として付ける先（weapon の +y が刃先の向き、刃先は (0, wLen, 0) 付近）
+    on(type, fn) { const e = this._ev || (this._ev = {}); (e[type] = e[type] || []).push(fn); return () => { const a = e[type], i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); }; }   // 'anim'（play の瞬間）／'key'（キーポーズの切替。step＝振り抜きなどの1コマ）／'pose'（コマ打ちの更新ごと）。fn(rider, info)。戻り値で解除
+    fire(type, info) { const a = this._ev && this._ev[type]; if (a) for (let i = 0; i < a.length; i++) { try { a[i](this, info); } catch (err) { console.error('[char] on:' + type, err); } } }
     chest(out) { out = out || V3(); out.set(0, 0.22, 0); this.chest_.localToWorld(out); return out; }
     headPos(out) { out = out || V3(); out.set(0, 0, 0); this.head.localToWorld(out); return out; }
     trailAnchor(out) { out = out || V3(); out.set(0.0, 0.1, this.spec.board.len * 0.48); this.board.localToWorld(out); return out; }
@@ -607,7 +639,7 @@
   function lock(ctx, o) { return ctx.r.S.add(Object.assign({ joint: ctx.r.hf, K: 4, thk: 0.34, grav: 5, wind: 3, damp: 0.86, ref: V3(1, 0, 0), uv: ctx.c(o.hex), stiff: (i, f) => (i === 1 ? 0.6 : 0.34 - 0.2 * f), tip: 0.012 }, o)); }
 
   // ── ナギ ──
-  const NAGI = { kind: 'nagi', hero: true, scale: 1, expr: 'neutral',
+  const NAGI = { kind: 'nagi', hero: true, scale: 1, expr: 'neutral', soleK: 1.5, shoeK: 1.08,
     pal: { skin: '#fbd9c2', hair: '#2a2c6c', top: '#2f3fa0', sleeve: '#ffffff', tee: '#fbf7ee', bottom: '#1f2150', shoe: '#fbfbfb', shoe2: '#2f3fa0', sole: YEL, acc: YEL, deck: '#20224f', wheel: YEL, sock: '#262a66' },
     face: { skin: '#fbd9c2', ew: 54, eh: 58, iw: 0.62, ih: 0.88, iris: ['#1c2a86', '#3f78e8', '#8fe3ff', 'rgba(255,214,60,0.95)'], pupil: '#121a55', lash: '#1b1c4a', lw: 13, brow: '#2a2c6c', bw: 10, line: '#d79a86', blush: 'rgba(255,140,130,0.42)', blush2: 'rgba(240,96,110,0.6)', hl: 1, crease: true,
       over: (c) => { c.save(); c.translate(256 + 124, 290 + 96); c.rotate(-0.28); c.fillStyle = '#fffaf0'; c.strokeStyle = '#d79a86'; c.lineWidth = 3; c.beginPath(); c.rect(-27, -11, 54, 22); c.fill(); c.stroke(); c.fillStyle = '#f1dfc8'; c.fillRect(-9, -11, 18, 22); c.restore(); } },
@@ -620,6 +652,10 @@
       x.fillStyle = '#1b1c4a'; x.fillRect(0, 0, 128, 512); x.fillStyle = YEL; x.beginPath(); x.moveTo(20, 150); x.lineTo(108, 110); x.lineTo(108, 150); x.lineTo(20, 190); x.fill(); x.beginPath(); x.moveTo(20, 215); x.lineTo(108, 175); x.lineTo(108, 190); x.lineTo(20, 230); x.fill(); kanji(x, '凪', 64, 330, 70, '#fbf7ee', PI / 2);
       x.fillStyle = YEL; x.fillRect(128, 0, 128, 512); x.fillStyle = '#1b1c4a'; x.fillRect(128, 0, 128, 70); x.fillRect(128, 442, 128, 70); x.fillStyle = '#fbf7ee'; x.fillRect(128, 70, 128, 12); x.fillRect(128, 430, 128, 12);
       x.fillStyle = '#1b1c4a'; x.beginPath(); x.ellipse(192, 270, 40, 34, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(156, 258); x.lineTo(160, 214); x.lineTo(186, 240); x.fill(); x.beginPath(); x.moveTo(228, 258); x.lineTo(224, 214); x.lineTo(198, 240); x.fill(); x.fillStyle = YEL; x.beginPath(); x.ellipse(177, 268, 8, 11, 0, 0, 7); x.ellipse(207, 268, 8, 11, 0, 0, 7); x.fill(); kanji(x, '鈍', 192, 150, 54, '#1b1c4a', PI / 2);
+      // 鞄の背板：黄地に墨の「鈍」、それを白い一太刀が斜めに断つ（題字と同じ文法。200px に縮めても黄の四角＋斜線で読める）
+      x.fillStyle = '#1b1c4a'; x.fillRect(256, 0, 256, 256); x.fillStyle = YEL; x.fillRect(266, 10, 236, 236); kanji(x, '鈍', 384, 136, 190, '#1b1c4a', -0.06);
+      x.save(); x.translate(384, 128); x.rotate(-0.62); x.fillStyle = '#1b1c4a'; x.fillRect(-200, -17, 400, 34); x.fillStyle = '#ffffff'; x.fillRect(-200, -9, 400, 18); x.restore();
+      x.strokeStyle = '#1b1c4a'; x.lineWidth = 10; x.strokeRect(261, 5, 246, 246);
     },
     extra: (ctx) => {
       const { r, add, hair, c, P, grp } = ctx, H = P.hair;
@@ -638,32 +674,34 @@
       // ポニーテール：5本の房
       for (let j = 0; j < 3; j++) { const an = j * PI + 0.4, main = j === 0, ox = main ? 0 : Math.cos(an) * 0.03, oy = main ? 0 : Math.sin(an) * 0.026, n = 8, seg = main ? 0.088 : 0.066 + (j % 3) * 0.012, rest = []; let px = A0[0] + ox, py = A0[1] + oy + 0.01, pz = A0[2] - 0.02;
         for (let i = 0; i < n; i++) { rest.push(V3(px, py, pz)); const f = i / (n - 1), dx = ox * 1.0, dy = lerp(0.55, -1, Math.min(1, f * 1.5)) + oy * 3, dz = lerp(-0.9, -0.3, f), l = Math.hypot(dx, dy, dz); px += dx / l * seg; py += dy / l * seg; pz += dz / l * seg; }
-        lock(ctx, { hex: H, K: 6, rest, w: (s) => (main ? 0.15 : 0.085) * Math.pow(1 - s, 0.6) * (0.5 + 0.5 * Math.min(1, s * 4)) + 0.004, thk: main ? 0.8 : 0.7, stiff: (i) => (i === 1 ? 0.55 : i === 2 ? 0.16 : 0.012), wind: 10 + j * 1.5, windX: -5, grav: 8, damp: 0.9, flut: [4, 3, 9 + j, 0.9], wave: [0.03, 10, 0.8], tip: 0.04 }); }
+        lock(ctx, { hex: H, K: 6, rest, w: (s) => (main ? 0.15 : 0.085) * Math.pow(1 - s, 0.6) * (0.5 + 0.5 * Math.min(1, s * 4)) + 0.004, thk: main ? 0.8 : 0.7, stiff: (i) => (i === 1 ? 0.55 : i === 2 ? 0.16 : 0.012), wind: 5 + j * 1.5, windX: -13, grav: 5, damp: 0.9, flut: [4, 7, 9 + j, 0.9], wave: [0.045, 10, 0.8, 0.9], tip: 0.04 }); }
       // リボンの垂れ
-      [-1, 1].forEach((s) => lock(ctx, { hex: YEL, rest: bez([s * 0.02, A0[1], A0[2] - 0.02], [s * 0.05, A0[1] - 0.04, A0[2] - 0.05], [s * 0.06, A0[1] - 0.11, A0[2] - 0.06], 4), w: () => 0.03, thk: 0.2, stiff: (i) => (i === 1 ? 0.5 : 0.02), wind: 16, grav: 5, damp: 0.9, flut: [4, 3, 13, 1.2], wave: [0.02, 15, 1.2], tip: 0.0 }));
+      [-1, 1].forEach((s) => lock(ctx, { hex: YEL, rest: bez([s * 0.02, A0[1], A0[2] - 0.02], [s * 0.05, A0[1] - 0.04, A0[2] - 0.05], [s * 0.06, A0[1] - 0.11, A0[2] - 0.06], 4), w: () => 0.03, thk: 0.2, stiff: (i) => (i === 1 ? 0.5 : 0.02), wind: 8, windX: -12, grav: 3, damp: 0.9, flut: [4, 6, 13, 1.2], wave: [0.03, 15, 1.2, 0.9], tip: 0.0 }));
       // マフラー：首の巻き＋結び目＋長い2本（ばねの帯、縞つき）
       add('chest', X(loft(sm([[0.33, 0.066, 0.084], [0.356, 0.104, 0.118], [0.39, 0.112, 0.124], [0.42, 0.098, 0.108], [0.44, 0.06, 0.07]], 2), 16), { p: [0.006, 0, 0], r: [0, 0, 0.1] }), YEL);
-      add('chest', X(ball(0.05, 0.045, 0.05, 8, 6), { p: [-0.085, 0.385, 0.075] }), YEL);
+      add('chest', X(ball(0.05, 0.045, 0.05, 8, 6), { p: [-0.09, 0.39, -0.07] }), YEL);
       const st = r.palTex.strip(0, [YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, YEL, '#1b1c4a', YEL, '#1b1c4a', YEL]);
-      const tail = (n, seg, w0, off) => { const rest = []; for (let i = 0; i < n; i++) rest.push(V3(-0.1 - i * seg * 0.3, 0.385 + off - i * seg * 0.15, 0.09 + i * seg * 0.94)); return r.S.add({ joint: r.chest_, K: 4, rest, w: (s) => w0 * (0.8 + 0.2 * Math.min(1, s * 4)) * (1 + 0.3 * s), thk: 0.07, uv: st, refW: V3(0, 1, 0), stiff: (i) => (i === 1 ? 0.35 : 0), wind: 4, grav: -7, damp: 0.9, flut: [5, 5, 7, 0.6], wave: [0.09, 13, 0.8], twist: 0.4, windX: -22, nb: 0.75, tip: 0 }); };
-      tail(15, 0.094, 0.15, 0.01); tail(10, 0.085, 0.125, -0.02);
+      const tail = (n, seg, w0, off) => { const rest = []; for (let i = 0; i < n; i++) rest.push(V3(-0.1 - i * seg * 0.8, 0.39 + off + i * seg * 0.18, -0.08 - i * seg * 0.57)); return r.S.add({ joint: r.chest_, K: 4, rest, w: (s) => w0 * (0.8 + 0.2 * Math.min(1, s * 4)) * (1 + 0.45 * s), thk: 0.07, uv: st, refW: V3(0, 1, 0), stiff: (i) => (i === 1 ? 0.35 : 0), wind: 7, grav: -5 - off * 60, damp: 0.9, flut: [4, 11, 6, 0.5], wave: [0.15, 8, 0.46, 1], twist: 0.4, windX: -20, nb: 0.75, tip: 0 }); };
+      tail(15, 0.094, 0.128, 0.01); tail(10, 0.085, 0.105, -0.02);
       // 上着の裾（ばねの垂れ：後ろ2・横2）
       [[PI - 0.42, 4, 0.21], [PI + 0.42, 4, 0.21], [PI / 2 + 0.25, 3, 0.15], [-PI / 2 - 0.25, 3, 0.15], [PI, 3, 0.16]].forEach(([a, n, w]) => { const ca = Math.cos(a), sa = Math.sin(a), rest = []; for (let i = 0; i < n; i++) rest.push(V3(ca * (0.128 + i * 0.012) - 0.004, 0.1 - i * 0.075, sa * (0.166 + i * 0.014)));
         r.S.add({ joint: r.chest_, K: 4, rest, w: (s) => w * (1 - 0.25 * s), thk: 0.1, uv: c(a === PI ? '#262f80' : '#2f3fa0'), ref: V3(-sa, 0, ca), stiff: (i) => (i === 1 ? 0.5 : 0.07), wind: 9, grav: 9, damp: 0.9, flut: [8, 5, 12, 1.1], tip: 0 }); });
       // 背負い（運び屋の鞄）とヨル
-      add('chest', loft(rc([[0.1, 0.058, 0.092, -0.175, 0, 4], [0.14, 0.07, 0.104, -0.18, 0, 4], [0.27, 0.07, 0.104, -0.18, 0, 4], [0.31, 0.058, 0.092, -0.175, 0, 4]], 0.35, 0.3), 14), '#f1e7d2');
-      add('chest', X(loft(rc([[0.25, 0.074, 0.108, -0.18, 0, 4], [0.3, 0.074, 0.108, -0.18, 0, 4]], 0.2, 0.2), 14), {}), '#2f3fa0');
-      add('chest', X(loft(rc([[-0.02, 0.012, 0.03, 0, 0, 3], [0.02, 0.012, 0.03, 0, 0, 3]], 0.3, 0.3), 8), { p: [-0.25, 0.18, 0] }), YEL);
+      add('chest', loft(rc([[0.07, 0.058, 0.104, -0.18, 0, 5], [0.11, 0.074, 0.122, -0.186, 0, 5], [0.29, 0.074, 0.122, -0.186, 0, 5], [0.33, 0.058, 0.104, -0.18, 0, 5]], 0.35, 0.3), 14), '#f1e7d2');
+      add('chest', X(loft(rc([[0.285, 0.078, 0.126, -0.186, 0, 5], [0.325, 0.078, 0.126, -0.186, 0, 5]], 0.2, 0.2), 14), {}), '#2f3fa0');
+      { const bx = -0.2615, y0 = 0.085, y1 = 0.285, hw = 0.105, pg = (flip) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([bx, y0, -hw, bx, y0, hw, bx, y1, hw, bx, y1, -hw], 3)); g.setAttribute('normal', new T.Float32BufferAttribute([-1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute(flip ? [1, 0.5, 0.5, 0.5, 0.5, 1, 1, 1] : [0.5, 0.5, 1, 0.5, 1, 1, 0.5, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+        const mEmb = texMat(r.artTex, { brush: 0, litX: 0.5 }); r.mats.push(mEmb);   // 紋は陰を付けない（信号の黄。背中が陰でも夜でも同じ色で読める）
+        r.emb = [new T.Mesh(pg(false), mEmb), new T.Mesh(pg(true), mEmb)]; r.emb[1].visible = false; r.chest_.add(r.emb[0], r.emb[1]); }   // 背の紋（鏡像でも字が読める向きの2枚。setFacing が切り替える）
       [-1, 1].forEach((s) => add('chest', X(limb([[0, 0.016, 0.022, 0, 0, 3], [0.3, 0.016, 0.022, 0, 0, 3]], 6), { p: [0.02, 0.12, s * 0.1], r: [0, 0, 0.42] }), '#1f2150'));
-      const cat = r.cat = grp(r.chest_); cat.position.set(-0.135, 0.375, 0.085); const BK = '#17172f', cg = [];
+      const cat = r.cat = grp(r.chest_); cat.position.set(-0.215, 0.405, 0.055); cat.scale.setScalar(1.4); const BK = '#17172f', cg = [];
       cg.push(paint(ball(0.058, 0.05, 0.06, 12, 9), c(BK))); cg.push(paint(X(ball(0.03, 0.022, 0.04, 8, 6), { p: [0.04, -0.016, 0] }), c(BK)));
       [-1, 1].forEach((s) => { cg.push(paint(X(ball(0.005, 0.017, 0.0145, 8, 6), { p: [0.05, 0.008, s * 0.024], r: [0, -s * 0.35, 0] }), c(YEL, true))); cg.push(paint(X(ball(0.004, 0.0145, 0.004, 6, 5), { p: [0.0535, 0.008, s * 0.0255], r: [0, -s * 0.35, 0] }), c('#17172f', true))); });
       cg.push(paint(X(ball(0.006, 0.005, 0.008, 6, 4), { p: [0.066, -0.012, 0] }), c('#f59aa0', true)));
       cat.add(inked(merge(cg), ctx.mPal, 'thin')); r.ears = [];
       [-1, 1].forEach((s) => { const e = grp(cat); e.position.set(-0.004, 0.036, s * 0.034); const eg = merge([paint(loft([[0, 0.014, 0.024, 0, 0, 2], [0.03, 0.008, 0.013, 0, 0, 2], [0.052, 0.001, 0.001, 0, 0, 2]], 8), c(BK)), paint(X(loft([[0.004, 0.004, 0.014, 0, 0, 2], [0.026, 0.003, 0.007, 0, 0, 2], [0.04, 0.0005, 0.0005, 0, 0, 2]], 6), { p: [0.011, 0, 0] }), c('#f59aa0'))]); e.add(inked(eg, ctx.mPal, 'thin')); e.rotation.x = s * 0.28; e.userData = { s, f: 0, t: 1 + Math.random() * 3 }; r.ears.push(e); });
-      [-1, 1].forEach((s) => add('chest', X(ball(0.02, 0.016, 0.018, 6, 5), { p: [-0.1, 0.322, 0.085 + s * 0.035] }), BK));
+      [-1, 1].forEach((s) => add('chest', X(ball(0.02, 0.016, 0.018, 6, 5), { p: [-0.15, 0.345, 0.055 + s * 0.045] }), BK));
       // ヨルの尻尾（鞄の横から出て、ゆっくり振る）
-      r.S.add({ joint: r.chest_, K: 6, rest: bez([-0.2, 0.14, 0.1], [-0.3, 0.16, 0.2], [-0.27, 0.36, 0.25], 7), w: (s) => 0.034 - 0.008 * s, thk: 1, uv: c(BK), ref: V3(0, 0, 1), stiff: () => 0.3, wind: 2, grav: 0, damp: 0.85, tip: 0.016,
+      r.S.add({ joint: r.chest_, K: 6, rest: bez([-0.23, 0.16, 0.13], [-0.4, 0.16, 0.27], [-0.31, 0.5, 0.31], 8), w: (s) => 0.042 - 0.01 * s, thk: 1, uv: c(BK), ref: V3(0, 0, 1), stiff: () => 0.3, wind: 2, grav: 0, damp: 0.85, tip: 0.016,
         sway: (t, s, o) => { const a = Math.sin(t * 2.3) * 0.11 + Math.sin(t * 5.1) * 0.03; o.z += a * s * s * 1.2; o.x += Math.cos(t * 1.7) * 0.05 * s * s; o.y += Math.sin(t * 2.3 + 1) * 0.02 * s; } });
       // 腰の後ろの鞘（柄は右手側）
       const sq = [0.5, 0.35, -0.3]; add('pelvis', X(limb([[-0.42, 0.016, 0.022, 0, 0, 2], [0.2, 0.019, 0.026, 0, 0, 2]], 8), { p: [-0.125, 0.0, 0.03], r: [PI / 2 - 0.34, 0, 0.12] }), '#1b1c4a');
@@ -673,9 +711,10 @@
       // ヨル：耳がぴくっと動く、敵（いなければカメラ）を目で追う、たまにまばたき
       r.catYaw = 0; r.catPitch = 0;
       r.tick = (dt) => {
-        const tg = R.enemy && R.enemy !== r && R.enemy.root.parent ? R.enemy.headPos(_t1) : (G.camera ? _t1.copy(G.camera.position) : null); let yaw = 0.4 * Math.sin(r.t * 0.7), pit = 0;
+        const en = R.enemy && R.enemy !== r && R.enemy.root.parent && R.enemy.root.visible ? R.enemy : null; r.catGl = (r.catGl === undefined ? 2.5 : r.catGl) - dt; if (r.catGl < -1.2) r.catGl = 3 + Math.random() * 3; r.catBack = !en || (r.catGl < 0 && !en.tell && r.anim === 'ride');
+        const tg = !r.catBack ? en.headPos(_t1) : (G.camera ? _t1.copy(G.camera.position) : null); let yaw = 0.4 * Math.sin(r.t * 0.7), pit = 0;
         if (tg) { r.chest_.worldToLocal(tg); tg.sub(cat.position); yaw = clamp(Math.atan2(-tg.z, tg.x), -2.6, 2.6); pit = clamp(Math.atan2(tg.y, Math.hypot(tg.x, tg.z)), -0.5, 0.6); }
-        const k = 1 - Math.exp(-dt * 7); r.catYaw += (yaw - r.catYaw) * k; r.catPitch += (pit - r.catPitch) * k; cat.rotation.set(0.1 * Math.sin(r.t * 1.3), r.catYaw, r.catPitch, 'YXZ'); cat.position.y = 0.375 + 0.006 * Math.sin(r.t * 2.2);
+        const k = 1 - Math.exp(-dt * 7); r.catYaw += (yaw - r.catYaw) * k; r.catPitch += (pit - r.catPitch) * k; cat.rotation.set(0.1 * Math.sin(r.t * 1.3), r.catYaw, r.catPitch, 'YXZ'); cat.position.y = 0.405 + 0.006 * Math.sin(r.t * 2.2);
         r.ears.forEach((e) => { const u = e.userData; u.t -= dt; if (u.t < 0) { u.t = 1.2 + Math.random() * 3.5; u.f = 1; } u.f = Math.max(0, u.f - dt * 6); e.rotation.x = u.s * (0.28 + 0.5 * Math.sin(u.f * PI) * (u.f > 0 ? 1 : 0)); e.rotation.z = -0.25 * Math.sin(u.f * PI * 2); });
       };
     } };

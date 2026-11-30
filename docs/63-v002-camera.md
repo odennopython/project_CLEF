@@ -93,3 +93,32 @@ fov と距離は人物の大きさが一定になるように組んだ（d·tan(
 
 ## Sources（すべて検索要約経由の二次情報）
 [S1] https://rd.springer.com/chapter/10.1007/978-3-319-55834-9_14 [S2] https://pcgamer.com/games/rpg/vile-treachery-when-you-ran-on-the-citadel-in-mass-effect-it-just-changed-the-fov-to-make-it-look-like-you-were-going-faster [S3] https://studios.disneyresearch.com/2013/11/06/simulated-motion-blur-does-not-improve-player-experience-in-racing-game/ [S4] https://bit-tech.net/reviews/gaming/pc/burnout-paradise-pc-review/4/ [S5] https://www.operationsports.com/why-is-speed-so-hard-to-capture-in-racing-games/ [S9] https://ro.uow.edu.au/articles/journal_contribution/Expanding_and_contracting_optic-flow_patterns_and_vection/27740442 [S10] https://blog.playstation.com/?p=370399 [S11] https://digitaltrends.com/gaming/sloclap-sifu-animation-interview [S12] https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf [S13] https://developer.apple.com/news/?id=33kvkagk [S14] https://www.hoyolab.com/article/27972591 [S15] https://Www.Wikipedia.org/wiki/Smear_frame [S16] https://knowyourmeme.com/memes/cultures/impact-frames [S19] https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117 [S20] https://www.ea.com/able/resources/split-fiction/split-fiction
+
+## 8. 実装後の追補（2026-11-30、担当 CAM。数値は headless Chromium＋swiftshader、実機は未確認）
+**できたもの（`prototype/ride/gfx.js` の rig、`world.js`）**
+- 基準は案A の追走。`?cam=side` で v001 の側面の決闘（旧 `PRESETS`）に戻る。三層＝基準（§2 の表を `rig.tc` の小数で補間）／上書き（ショット1つ、予約1つ）／加算（punch・tilt・kick・shake・二次のばね ζ0.55 ω12）。
+- API：`G.rig.tier(x)`（呼ばなければ `R.state.tier` に追従。`rig.tierManual=false` で追従へ戻す）、`G.rig.shot(name, opts)`（戻り値 `true`／`'queued'`＝予兆ロック中の予約／`false`＝規則で見送り。`opts`：`force`・`dur`・`side`・`v`（変種±1））、`G.rig.latchSide()`、`G.rig.inputMode()`、`G.rig.shots`（定義）、`G.rig.cfg`（`sideDuel` 0.62、`cutAt` 6、`tiltAt` 3、`cutGap` 1.5、`cutsPerMin` 12、`stillSec` 8）、`G.rig.log`（掛けたショットの記録）、`G.rig.speedfx`（0..1。速度線の強さ）、`G.rig.speedfxOwned=true`（FXS が速度線を引き取るとき、gfx 側の線を止める）、`G.UN.uTier`／`G.UN.uSpeed`（材質用。段の小数／いまの流速×時間の倍率）。
+- **`latchSide()` は追走では常に敵の側 s（±1）を返す**（入力を受けるショットはすべて後ろ側＝敵の画面側は s のまま。裏のショットの間も chase の向きで解釈させる）。`?cam=side` では 0＝見たままで解釈。
+- combat の `rig.go()` は読み替える：`open`→`intro_open`、`duel`→基準（`intro_open` 中なら回り込みを始める）、`intro`→引いた位置へのカットからなじむ、`run`→基準、`low`→`chase_low`、`parry`／`finisher`→無視（バスで自分で掛ける）。
+- バスの契機：`enemy:tell`（外側の肩越し `side_duel` へ 62% なじむ。カットしない）、`R.state.gap>0`（`gap_lean`）、`parry`（押し。完璧は combo 3〜で傾き、6〜で `perfect_hero_low`）、`slash{hit}`（combo 3〜で `whip_slash`。連続は振り直さず伸ばす）、`break`（`break_orbit`）、`finisher`（combat が `rig.shot('fin_close'…)` を直に呼べばそれに従う。呼ばれなければ自分の列）、`dodge`（`away`→`dodge_dutch`、`sweep`→`hop_crane`、`thrust`→`duck_skim`）、`playerHit`（`hurt_kick`）、`tier`（昇段＝ばね +0.7m と画角 +7、降段＝画角 −8）、`duel:start{kind:'boss'}`（`boss_entrance`）、`duel:clear`（`round_clear_flyby`）、`ending`。予兆ロックは `R.state.tellLock`（combat）を読む。
+- 控えめ（`R.cfg.motion.camera==='reduced'`）：傾き×0.3、揺れ0、画角の段差と一撃×0.5（距離を伸ばして人物の大きさは保つ）、速度線×0.5、回り込み（`fin_orbit`／`break_orbit`／`intro_open` の後半）は固定の構図へのカット、`chase_low` の自動挿入なし、脇をかすめる前景なし、手持ちの息づかいなし。`motion.shake`・`motion.speedfx` も掛かる。
+- world：区画は前寄り（中心 z=−180…+100）。墨線は z=−74…+62、線の束は −130 より手前、落ち影は −110 より手前。電柱の貼り紙・ステッカー・高架の柱の貼り紙・建物の妻側の窓は +z 向き（後ろから読める）へ。中央の破線は 5m 周期、街灯を約13mおき（40m 区画に3本、左右交互。12m は区画に割り切れない）、縁石の視線誘導標を4mおき。
+
+**設計値から変えた点**
+- `gap_lean`：寄り（z −0.3）は、遅れた敵までの距離 3.4m を下限にした（高い段では敵がカメラの真横に来て、斬る相手が画面の端に切れるため）。
+- `fin_orbit`：`fin_close` からつなげず、主人公の外側の前（方位 −62°）へカットして後ろへ回る（約120°。前→外→後ろの全周は 0.9 秒で 210° になり速すぎる）。`intro_open` は敵の外を回る（約135°、0.75 秒）。
+- とどめの時間割は combat（62 §5）に従う：`fin_close`（0〜0.4秒）→`fin_orbit`。`fin_wide`（引き）は定義にあるが、combat の列には入っていない。
+- 「カメラから1.5m以内を通る物」：走る帯（主人公・敵・避け）に立体物は置けないので、路面の破線（カメラの真下、高さ1.1〜1.5m）と、外側の脇 1.2〜1.5m をかすめるぼけた前景の板（24m→12m おき）で代える。
+- カットの瞬間の2〜3コマ止め：専用の hook は無い。完璧な弾き・崩し・とどめは combat のヒットストップと同じコマなので実質満たすが、`chase_low` などは止めない。
+- モーションブラー（`?mblur`）は作っていない。
+
+**計測（human ボット 60〜90秒、1280×720）**
+- 予兆中：敵の武器の手が画面内 100%、刃先 85〜99%。敵の背丈は中央値 33〜36%、22%以上が 94〜96%（**足払いの予兆は身を沈める姿勢なので 16〜24%**。横斬り 24%〜、突き 22%〜）。
+- 入力を受けるコマで敵の画面側が一定：100%。裏のショット中に入力を受けたコマ：0。
+- 基準時の主人公の画面位置：ぶれ 横 ±1.2〜2.2%、縦 ±1.7〜2.7%（敵が左のときは鏡像）。
+- 基準時のカメラ回転：最大 6.8°/秒。傾き：最大 0.20〜0.21 rad（入力を受けるコマでは 0.10〜0.20）。カット（とどめ・登場を除く）：1分に 1〜5回、最小間隔 4.0秒。
+- HUD への重なり（人物の箱と HUD の矩形）：7〜9%。**0 にはなっていない**。ほとんどが「敵が左（猫足・無風の第二形）のとき、左下の体力・段位の帯に敵の足元が掛かる」。
+- 負荷：描画呼び出し 最大 139、三角形 最大 13.3万（予算 145／16万。他担当の効果を含む）。
+- 追記（同日）：`break_orbit` は方位 232° で止める（設計値 250° は主人公の真横で脚が画面を塞ぐ）。カット間隔の規則に掛かったときは、カットせず速くなじんで入る（`softOk`）。`hop_crane` は (0.95s,0.7,3.7)、`duck_skim` は高さ 0.48・敵の側へ 0.4（設計値の位置は板の尾の帯の中に入る）。回り込みは人物の半径 1.5〜1.7m の内側へ入らない（`avoid`）。
+- 追記の計測：控えめ設定では、予兆中の敵の背丈 22%以上が 84% に下がる（`side_duel` へのなじみを弱めるため）。傾きは最大 0.06 rad。`round_clear_flyby` の最初の1コマだけ描画呼び出しが 171 回（後ろ向きに街全体と勝ちの効果が入る。入力のない場面）。HUD への重なりは試行により 7〜16%。速度線は fx_sprite.js が引き取り済み（`rig.speedfxOwned`）。
+- 試験の道具（scratchpad）：`CAM_metrics.js`（数値）、`CAM_sheet.js matrix|seq`（コンタクトシート）、`CAM_shot.js`（1枚）。描画を省いて回すときは `renderer.render` を空にする（`G.render` を空にすると、インパクトフレームの残り時間が減らず画面が2値のまま固まる）。
