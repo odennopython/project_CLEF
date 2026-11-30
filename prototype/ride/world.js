@@ -672,7 +672,7 @@
       for (const [gy, xa, xb] of recv) {
         if (c.y1 <= gy + 0.02) continue; const y0 = Math.max(c.y0, gy), pts = [];
         for (const yy of [y0, c.y1]) { const t = (yy - gy) / Lg.y; for (const p of fp) pts.push([p[0] - Lg.x * t, p[1] + dz - Lg.z * t]); }
-        let pl = hull(pts); pl = clipRect(pl, xa, xb, -HC, HC); if (pl.length >= 3) { fan(pl, (p) => [p[0], gy + 0.014, p[1]]); if (c.big || (c.round && c.x1 - c.x0 > 1.5)) rimOf(pl, gy, xa, xb, c, dz); }
+        let pl = hull(pts); { let gx = 0, gz = 0; for (const p of pl) { gx += p[0]; gz += p[1]; } gx /= pl.length || 1; gz /= pl.length || 1; pl = pl.map((p) => { const dx = p[0] - gx, dz2 = p[1] - gz, l = Math.hypot(dx, dz2) || 1; return [p[0] + dx / l * 0.12, p[1] + dz2 / l * 0.12]; }); } pl = clipRect(pl, xa, xb, -HC, HC); if (pl.length >= 3) { fan(pl, (p) => [p[0], gy + 0.014, p[1]]); if (c.big || (c.round && c.x1 - c.x0 > 1.5)) rimOf(pl, gy, xa, xb, c, dz); }
       }
       if (c.noWall) continue;
       for (const w of ch.walls) {
