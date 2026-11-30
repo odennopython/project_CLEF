@@ -337,7 +337,7 @@
   function updateLater(rdt) { for (let i = 0; i < LQ.length; i++) { const l = LQ[i]; if (l.t < 0) continue; l.t -= rdt; if (l.t <= 0) { l.t = -1; const f = l.fn; l.fn = null; try { f(l.a, l.b, l.c, l.d); } catch (e) { console.error('[fx_sprite later]', e); } } } }
 
   // ───────────────────────── 効果（E02〜E29） ─────────────────────────
-  const KF_SMOKE = [0.38, 1, 1.08, 0.42], SK_SMOKE = [SH.PUFF, SH.PUFF, SH.PUFFH, SH.DOT], KF_POP = [1, 0.8, 0.5, 0.25], CK_SPARK = [WHT, YEL, PNK, PNK], CK_SPARK2 = [YEL, PNK, PNK, PNK];
+  const KF_SPK = [1, 1, 0.7, 0.4], KF_SMOKE = [0.38, 1, 1.08, 0.42], SK_SMOKE = [SH.PUFF, SH.PUFF, SH.PUFFH, SH.DOT], KF_POP = [1, 0.8, 0.5, 0.25], CK_SPARK = [WHT, YEL, PNK, PNK], CK_SPARK2 = [YEL, PNK, PNK, PNK];
   // E02 蹴り出しの煙：雲形4コマ（出る→膨らむ→穴が開く→点）
   function smoke(x, y, z, n, dx, big) {
     const k = kT() * (big || 1); n = Math.round((n || 4) * (tierT() >= 2 ? 2 : 1));
@@ -346,7 +346,7 @@
   // E03 車輪の火花：速度方向に伸びた菱形。白→信号黄→紅。T2+ は地面で1回跳ねる
   function sparks(x, y, z, n, dx, dy, dz) {
     const k = kT(), T3 = tierT(); n = Math.round(clamp((n || 8) * k, 6, 16));
-    for (let i = 0; i < n; i++) { const p = q(SH.DIAMOND, x, y, z, 1, 0.25 + rnd() * 0.09); p.sx = (0.55 + rnd() * 0.55) * k; p.sy = p.sx * 0.26; p.mode = 2; p.ck = CK_SPARK; p.ck2 = CK_SPARK2; p.kf = KF_POP;
+    for (let i = 0; i < n; i++) { const p = q(SH.DIAMOND, x, y, z, 1, 0.25 + rnd() * 0.09); p.sx = (0.9 + rnd() * 0.8) * k; p.sy = p.sx * 0.3; p.mode = 2; p.ck = CK_SPARK; p.ck2 = CK_SPARK2; p.kf = KF_SPK;
       p.vx = (dx || 0) * 5 + (rnd() - 0.5) * 7; p.vy = (dy || 0) * 5 + 1.5 + rnd() * 4.5; p.vz = (dz || 0) * 5 + (rnd() - 0.5) * 6; p.g = -16; p.bounce = T3 >= 2 ? 1 : 0; p.bias = 0.3; }
   }
   // E08 命中「裂け目」：敵を貫く紡錘（白、墨の縁）を2コマ＋直交する色片4＋小さな星
@@ -427,7 +427,7 @@
     const hero = R.hero, sd = enemySide(); if (alive(hero) && isF(hero, 'headPos')) hero.headPos(v2); else v2.set(0, 1.5, 0);
     const y = low ? 0.3 : v2.y + 0.3, p = q(SH.STREAK, v2.x, y, v2.z, 1, 0.167); p.sx = 7.5; p.sy = 0.6; p.mode = 2; p.vx = -sd * 16; p.c1 = WHT; p.c2 = CYN; p.kf = KF_LINE; p.bias = 0.6;
     if (low) return;
-    for (let i = 0; i < 3; i++) { const s = q(SH.SCRAP, v2.x + (rnd() - 0.5) * 0.3, y - 0.05, v2.z, 0.42 + rnd() * 0.2, 0.5); s.c1 = i === 1 ? HAIR : YEL; s.c2 = i === 1 ? HAIR : ORG; s.kf = KF_SCRAP; s.rot = rnd() * 6.28; s.rs = (rnd() - 0.5) * 1.6; s.vx = -sd * (1.5 + rnd() * 2.5); s.vy = 1.5 + rnd() * 1.5; s.vz = 0.5 + rnd(); s.g = -5; s.drag = 2; s.flow = 0.1; s.bias = 0.5; }
+    for (let i = 0; i < 3; i++) { const s = q(SH.SCRAP, v2.x + (rnd() - 0.5) * 0.3, y - 0.05, v2.z, 0.7 + rnd() * 0.25, 0.5); s.c1 = i === 1 ? HAIR : YEL; s.c2 = i === 1 ? HAIR : ORG; s.kf = KF_SCRAP; s.rot = rnd() * 6.28; s.rs = (rnd() - 0.5) * 1.6; s.vx = -sd * (1.5 + rnd() * 2.5); s.vy = 1.5 + rnd() * 1.5; s.vz = 0.5 + rnd(); s.g = -5; s.drag = 2; s.flow = 0.1; s.bias = 0.5; }
   }
   // E25 予兆の光「キラッ」：敵の得物に四芒星（白の芯＋珊瑚）を2コマ
   const KF_TELL = [1, 0.62];
