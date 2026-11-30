@@ -173,7 +173,7 @@
 .tr-g i{position:absolute;inset:0;background:#fff;transform-origin:0 50%;transform:scaleX(0);transition:transform .15s var(--ex)}
 .tr-g.hot i{background:${YEL}}
 /* v002：昇段の文字（上端。漢字一字 0.5秒。「GO!」は10秒に1回まで・0.86秒） */
-.tu{position:absolute;left:50%;top:calc(8rem + env(safe-area-inset-top));white-space:nowrap;display:flex;align-items:center;gap:1.6rem;transform:translateX(-50%) rotate(-7deg);animation:tuout .52s linear both}
+.tu{position:absolute;left:50%;top:calc(5rem + env(safe-area-inset-top));white-space:nowrap;display:flex;align-items:center;gap:1.6rem;transform:translateX(-50%) rotate(-7deg);animation:tuout .52s linear both}
 .tu.go{animation-name:tuout2;animation-duration:.86s}
 @keyframes tuout{0%,78%{opacity:1;transform:translateX(-50%) rotate(-7deg)}100%{opacity:0;transform:translateX(-30%) rotate(-7deg) skewX(-30deg)}}
 @keyframes tuout2{0%,80%{opacity:1;transform:translateX(-50%) rotate(-7deg)}100%{opacity:0;transform:translateX(-20%) rotate(-7deg) skewX(-36deg)}}
@@ -182,13 +182,13 @@
 @keyframes tubd{0%{transform:scaleX(0)}100%{transform:none}}
 .tu-k{position:relative;width:14rem;height:14rem;background:${YEL};border:.7rem solid ${INK};box-shadow:.8rem .8rem 0 ${INK};display:flex;align-items:center;justify-content:center;animation:tuk .22s var(--ob) both,tukj .34s steps(1) .22s 1}
 .tu-k b{font-family:'RideJ','RideD',sans-serif;font-size:11rem;line-height:1;color:${INK};transform:translateY(-.3rem)}
-.tu.go .tu-k{width:17rem;height:17rem}.tu.go .tu-k b{font-size:13.5rem}
-@keyframes tuk{0%{transform:scale(3.4) rotate(24deg);opacity:0}45%{opacity:1}100%{transform:rotate(5deg)}}
+.tu.go .tu-k{width:13rem;height:13rem}.tu.go .tu-k b{font-size:10.5rem}
+@keyframes tuk{0%{transform:scale(1.9) rotate(24deg);opacity:0}45%{opacity:1}100%{transform:rotate(5deg)}}
 @keyframes tukj{0%{transform:rotate(8deg) translate(.5rem,-.4rem) scale(1.08)}25%{transform:rotate(3deg) translate(-.4rem,.4rem) scale(1.05)}50%{transform:rotate(6deg) translate(.3rem,.2rem) scale(1.03)}75%{transform:rotate(4deg) translate(-.2rem,-.2rem)}100%{transform:rotate(5deg)}}
 .tu-k{transform:rotate(5deg)}
-.tu-g{position:relative;font-family:'RideD',sans-serif;font-size:17rem;letter-spacing:-.02em}
+.tu-g{position:relative;font-family:'RideD',sans-serif;font-size:12.5rem;letter-spacing:-.02em}
 .tu-g .rc{animation:tugl .2s var(--ob) both}
-@keyframes tugl{0%{transform:translate(26rem,-6rem) rotate(24deg) scale(2.2) skewX(-30deg);opacity:0}55%{opacity:1}}
+@keyframes tugl{0%{transform:translate(18rem,-3rem) rotate(24deg) scale(1.5) skewX(-30deg);opacity:0}55%{opacity:1}}
 .tu-g.j{animation:jit .5s steps(1) .3s 1}
 /* v002：連鎖の「×n」（相手の頭の上。予兆の間は出さない） */
 .xn{position:absolute;white-space:nowrap;font-family:'RideD',sans-serif;font-size:9rem;color:${YEL};paint-order:stroke fill;-webkit-text-stroke:1.2rem ${INK};text-shadow:.6rem .7rem 0 ${INK};transform:translate(-50%,-100%) rotate(-8deg);animation:xnin .5s var(--ob) both;letter-spacing:-.02em}
