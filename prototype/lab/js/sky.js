@@ -22,7 +22,7 @@ float bank(vec3 d){
   float T = 0.07 + 0.50 * pow(fbm3(vec3(dh * 1.7, 2.0)), 1.9) + 0.14 * smoothstep(0.5, 0.85, fbm3(vec3(dh * 0.9, 7.0)));
   vec3 q = vec3(dh.x * 6.0, y * 11.0, dh.y * 6.0);
   q += 0.35 * vec3(fbm3(q * 0.7 + 3.0), 0.0, fbm3(q * 0.7 + 9.0));
-  float n = fbm(q);
+  float n = fbm(q) + (fbm(q * 3.1 + 5.0) - 0.5) * 0.22;
   float s = 1.0 - smoothstep(T * 0.15, T, y);
   float base = smoothstep(0.012, 0.03, y);
   return smoothstep(0.0, 0.035, n * 0.95 + s * 0.80 - 0.80) * base;
@@ -32,8 +32,8 @@ float highP(vec2 P){
   vec2 w = P + 0.35 * vec2(fbm3(vec3(P * 0.8, 1.0)), fbm3(vec3(P * 0.8, 5.0)));
   float n = fbm(vec3(w.x * 0.55 + w.y * 0.1, w.y * 1.05 - w.x * 0.12, 3.0));
   float big = fbm3(vec3(w * 0.22, 11.0));
-  float n2 = fbm(vec3(w * 4.0, 8.0));
-  return smoothstep(0.50, 0.57, n * 0.75 + big * 0.42 + (n2 - 0.5) * 0.26);
+  float n2 = fbm(vec3(w * 4.0, 8.0)), n3 = fbm3(vec3(w * 13.0, 2.0));
+  return smoothstep(0.50, 0.56, n * 0.75 + big * 0.42 + (n2 - 0.5) * 0.28 + (n3 - 0.5) * 0.07);
 }
 vec2 planeOf(vec3 d){ return d.xz / (d.y + 0.07); }
 float high(vec3 d){ return highP(planeOf(d)) * smoothstep(0.02, 0.12, d.y); }
@@ -51,7 +51,9 @@ void main(){
     vec3 shade = mix(vec3(0.10, 0.11, 0.30), vec3(0.30, 0.15, 0.32), az * az) * (0.75 + 0.5 * smoothstep(0.0, 0.25, y));
     shade = mix(shade, skyc * 0.55, 0.35);
     vec3 lit = mix(vec3(0.80, 0.50, 0.62), vec3(2.6, 1.25, 0.62), pow(az, 2.0));
-    col = mix(shade, lit, clamp(topL * 0.55 + sunL * 0.9, 0.0, 1.0));
+    float lv = clamp(topL * 0.55 + sunL * 0.9, 0.0, 1.0);
+    float bodyN = fbm(vec3(normalize(d.xz) * 14.0, y * 26.0));            // 体の中のもくもく（陰の段）
+    col = mix(shade * (0.82 + 0.36 * smoothstep(0.42, 0.58, bodyN)), lit, smoothstep(0.18, 0.5, lv));
     float thin = 1.0 - smoothstep(0.0, 0.75, a);
     col += vec3(4.5, 2.4, 1.1) * pow(cs, 5.0) * (thin * 0.9 + sunL * 0.8) + vec3(1.1, 0.42, 0.40) * pow(az, 3.0) * thin * 0.35;
     // 底は地平の霞に溶ける
@@ -66,7 +68,8 @@ void main(){
     vec3 midc = mix(vec3(0.34, 0.26, 0.56), vec3(1.30, 0.42, 0.50), pow(az, 1.3));
     vec3 rim = mix(vec3(0.95, 0.55, 0.70), vec3(3.4, 1.55, 0.70), pow(az, 1.6));
     float tw = smoothstep(0.25, 0.0, e) * 0.5;      // 地平に近い雲ほど全体が染まる
-    col = mix(shade, midc, smoothstep(0.30, 0.55, body + tw));
+    float inN = fbm(vec3(P * 5.0, 4.0));
+    col = mix(shade, midc, smoothstep(0.30, 0.55, body + tw + (inN - 0.5) * 0.35));
     col = mix(col, rim, smoothstep(0.35, 0.75, edge) * (0.55 + 0.45 * az));
     col = mix(col, shade * 0.9, smoothstep(0.75, 1.0, a) * (1.0 - body) * 0.5);
     col += vec3(3.0, 1.3, 0.6) * pow(cs, 5.0) * (1.0 - a * 0.6);

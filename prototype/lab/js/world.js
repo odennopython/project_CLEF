@@ -28,10 +28,14 @@ class Batch {
       this.n.push(c0, 0, s0, c1, 0, s1, c1, 0, s1, c0, 0, s0); for (let j = 0; j < 4; j++) { this.c.push(...col); this.e.push(em); }
       const u0 = uv[0] + (uv[2] - uv[0]) * i / seg, u1 = uv[0] + (uv[2] - uv[0]) * (i + 1) / seg; this.u.push(u0, uv[3], u1, uv[3], u1, uv[1], u0, uv[1]); this.i.push(k, k + 2, k + 1, k, k + 3, k + 2); }
   }
-  addGeometry(geo, m, uv, tint = [1, 1, 1], em = 0) {   // glTF の形を取り込む（頂点色＝焼いた AO×色）
-    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, k0 = this.p.length / 3, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z);
-      const cr = C ? C.getX(i) : 1, cg = C ? C.getY(i) : 1, cb = C ? C.getZ(i) : 1; this.c.push(cr * tint[0], cg * tint[1], cb * tint[2]); this.e.push(em); this.u.push((uv[0] + uv[2]) / 2, (uv[1] + uv[3]) / 2); this.i.push(k0 + i); }
+  addGeometry(geo, m, uv, tint = [1, 1, 1], em = 0, proj = null) {   // glTF の形を取り込む（頂点色＝焼いた AO×色）。proj があれば平面投影で絵を被せる
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, k0 = this.p.length / 3, v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); nv.fromBufferAttribute(N, i);
+      if (proj) { const an = [Math.abs(nv.x), Math.abs(nv.y), Math.abs(nv.z)]; let a, b; if (an[2] >= an[0] && an[2] >= an[1]) { a = v.x; b = v.y; } else if (an[0] >= an[1]) { a = v.z; b = v.y; } else { a = v.x; b = v.z; }
+        const fu = ((a / proj.sx) % 1 + 1) % 1, fv = 1 - (((b / proj.sy) % 1 + 1) % 1); this.u.push(uv[0] + (uv[2] - uv[0]) * (0.02 + 0.96 * fu), uv[1] + (uv[3] - uv[1]) * (0.02 + 0.96 * fv)); }
+      else this.u.push((uv[0] + uv[2]) / 2, (uv[1] + uv[3]) / 2);
+      v.applyMatrix4(m); this.p.push(v.x, v.y, v.z); nv.applyMatrix3(nm).normalize(); this.n.push(nv.x, nv.y, nv.z);
+      const cr = C ? C.getX(i) : 1, cg = C ? C.getY(i) : 1, cb = C ? C.getZ(i) : 1; this.c.push(cr * tint[0], cg * tint[1], cb * tint[2]); this.e.push(em); this.i.push(k0 + i); }
   }
   mesh(mat) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
@@ -105,7 +109,7 @@ export function buildWorld(opt, glb) {
   // (B) glTF の建物（bpy で作った立体。面取り・窓の彫り込み・瓦・焼いた AO）
   const bldB = (side, zc, bi, setback, tint) => {
     const src = glb.houses[bi % glb.houses.length], w = src.w, xs = side * (3.25 + setback);
-    const m = new THREE.Matrix4().makeRotationY(side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(xs, 0, zc); B.p.addGeometry(src.geo, m, WH, tint); if (src.lit) B.p.addGeometry(src.lit, m, GL, [1, 1, 1], 0.8);
+    const m = new THREE.Matrix4().makeRotationY(side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(xs, 0, zc); const ox = r() * 7, oy = r() * 3; B.p.addGeometry(src.geo, m, uvc(CELL.wallPlain), tint.map((v) => v * 1.25), 0, { sx: 8.6, sy: 6.9 }); if (src.lit) B.p.addGeometry(src.lit, m, uvc(CELL.room), [1.6, 1.5, 1.4], 1, { sx: 3.6 + ox * 0.0, sy: 3.0 });
     lots.push({ side, zc, w, h: 6, xs, kind: 'glb', D: src.d }); return { xs, out: (d) => xs - side * d, z0: zc - w / 2, z1: zc + w / 2, f: { kind: 'house', wm: w } };
   };
 
