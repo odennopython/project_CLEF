@@ -32,7 +32,7 @@ const SHOTS = (W) => {
   return [
     { name: '01_chase', note: '追走の基準（広角・地平線は下4割）', pos: [0.95, 1.75, -1.2], look: [0.25, 4.9, -30], fov: 55 },
     { name: '02_low_backlight', note: 'ローアングルの逆光', pos: [-0.7, 0.24, -17], look: [0.9, 3.4, -60], fov: 58 },
-    { name: '03_tele', note: '望遠の圧縮', pos: [-0.95, 1.55, 20], look: [0.5, 2.9, -70], fov: 9 },
+    { name: '03_tele', note: '望遠の圧縮', pos: [-1.0, 1.55, 20], look: [1.9, 6.6, -70], fov: 9.5, g: { expo: 0.9, ray: 0.25, flare: 0.45 } },
     { name: '04_ultrawide_sky', note: '超広角の空', pos: [0.2, 1.3, -30], look: [0.7, 15, -60], fov: 100 },
     { name: '05_close', note: '寄り（店先の描き込み）', pos: [shop.xs + 3.6, 1.45, shop.zc + 3.4], look: [shop.xs, 1.6, shop.zc - 1.0], fov: 38 },
     { name: '06_crossing', note: '踏切', pos: [-1.3, 1.25, -56.5], look: [1.4, 2.7, -72], fov: 50 },
@@ -59,7 +59,7 @@ const SHOTS = (W) => {
   const shots = SHOTS(world); L.shots = shots;
   const dprMax = Q.has('dpr') ? +Q.get('dpr') : 2;
   const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; world.meshes.wire.material.uniforms.uRes.value.set(w, h); L.size = [w, h]; };
-  L.setShot = (n) => { const s = shots[(n - 1 + shots.length) % shots.length]; L.shot = n; camera.position.set(...s.pos); camera.lookAt(...s.look); const asp = camera.aspect; camera.fov = asp < 1.9 ? s.fov : 2 * Math.atan(Math.tan(s.fov * Math.PI / 360) * (16 / 9) / Math.min(asp, 2.0) * 1.0) * 180 / Math.PI * 1.0; if (asp >= 1.9) camera.fov = s.fov * 0.9; camera.updateProjectionMatrix(); document.getElementById('tip').textContent = Q.has('stats') ? `${n}. ${s.note}（タップで次へ）` : ''; };
+  L.setShot = (n) => { const s = shots[(n - 1 + shots.length) % shots.length]; L.shot = n; camera.position.set(...s.pos); camera.lookAt(...s.look); const asp = camera.aspect; camera.fov = asp < 1.9 ? s.fov : 2 * Math.atan(Math.tan(s.fov * Math.PI / 360) * (16 / 9) / Math.min(asp, 2.0) * 1.0) * 180 / Math.PI * 1.0; if (asp >= 1.9) camera.fov = s.fov * 0.9; camera.updateProjectionMatrix(); const gr = s.g || {}; post.shotGrade = { expo: gr.expo ?? 1.15, ray: gr.ray ?? 1, flare: gr.flare ?? 1 }; document.getElementById('tip').textContent = Q.has('stats') ? `${n}. ${s.note}（タップで次へ）` : ''; };
   L.frame = (t) => { L.t = t; U.uTime.value = t; U.uDbg.value = Q.has('dbg') ? 1 : 0; renderer.info.reset(); post.render(scene, camera); L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoTris: world.stat.tris, tex: renderer.info.memory.textures, texMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +(skyStat.bytes / 1048576).toFixed(1), shadowMB: +(SM * SM * 5 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), size: L.size, glb: !!glb }; return L.info; };
   L.post = post; L.U = U; L.skyStat = skyStat; L.renderer = renderer; L.camera = camera; L.world = world;
   resize(); addEventListener('resize', () => { resize(); L.setShot(L.shot); });

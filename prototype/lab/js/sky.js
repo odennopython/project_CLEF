@@ -19,23 +19,24 @@ vec3 dirOf(vec2 uv){ float a = (uv.x - 0.5) * 6.2831853; float el = uv.y * uv.y 
 // 低い積雲の帯：底は平ら、頭はもくもく。逆光なので体は青紫、太陽側の縁が金色に光る
 float bank(vec3 d){
   vec2 dh = normalize(d.xz); float y = d.y / max(length(d.xz), 1e-3);
-  float T = 0.045 + 0.30 * pow(fbm3(vec3(dh * 1.7, 2.0)), 2.2) + 0.10 * smoothstep(0.55, 0.9, fbm3(vec3(dh * 0.9, 7.0)));
-  vec3 q = vec3(dh.x * 5.0, y * 13.0, dh.y * 5.0);
+  float T = 0.07 + 0.50 * pow(fbm3(vec3(dh * 1.7, 2.0)), 1.9) + 0.14 * smoothstep(0.5, 0.85, fbm3(vec3(dh * 0.9, 7.0)));
+  vec3 q = vec3(dh.x * 6.0, y * 11.0, dh.y * 6.0);
   q += 0.35 * vec3(fbm3(q * 0.7 + 3.0), 0.0, fbm3(q * 0.7 + 9.0));
   float n = fbm(q);
   float s = 1.0 - smoothstep(T * 0.15, T, y);
   float base = smoothstep(0.012, 0.03, y);
-  return smoothstep(0.0, 0.07, n * 0.95 + s * 0.80 - 0.80) * base;
+  return smoothstep(0.0, 0.035, n * 0.95 + s * 0.80 - 0.80) * base;
 }
-// 高い薄雲：一方向に流れた筋。下から桃色に染まる
-float high(vec3 d){
-  vec2 P = d.xz / (d.y + 0.10);
-  vec2 w = P + 0.5 * vec2(fbm3(vec3(P * 0.5, 1.0)), fbm3(vec3(P * 0.5, 5.0)));
-  float n = fbm(vec3(w.x * 0.35 + w.y * 0.12, w.y * 1.25 - w.x * 0.2, 3.0));
-  float n2 = fbm(vec3(w * 3.2, 8.0));
-  float c = smoothstep(0.50, 0.74, n + (n2 - 0.5) * 0.22);
-  return c * smoothstep(0.03, 0.14, d.y) * (1.0 - smoothstep(0.75, 0.98, d.y) * 0.6);
+// 頭上の雲（高積雲〜ちぎれ雲）：平面に置いて遠近で地平へ流す。太陽側の縁と下面が桃〜金に染まる
+float highP(vec2 P){
+  vec2 w = P + 0.35 * vec2(fbm3(vec3(P * 0.8, 1.0)), fbm3(vec3(P * 0.8, 5.0)));
+  float n = fbm(vec3(w.x * 0.55 + w.y * 0.1, w.y * 1.05 - w.x * 0.12, 3.0));
+  float big = fbm3(vec3(w * 0.22, 11.0));
+  float n2 = fbm(vec3(w * 4.0, 8.0));
+  return smoothstep(0.50, 0.57, n * 0.75 + big * 0.42 + (n2 - 0.5) * 0.26);
 }
+vec2 planeOf(vec3 d){ return d.xz / (d.y + 0.07); }
+float high(vec3 d){ return highP(planeOf(d)) * smoothstep(0.02, 0.12, d.y); }
 void main(){
   vec3 d = dirOf(vUv); vec3 col; float a;
   vec3 sunH = normalize(vec3(uSunDir.x, 0.0, uSunDir.z)); float cs = max(dot(d, uSunDir), 0.0);
@@ -47,7 +48,7 @@ void main(){
     float topL = clamp((a - dUp) * 1.6, 0.0, 1.0), sunL = clamp((a - dSun) * 1.4, 0.0, 1.0);
     float y = d.y / max(length(d.xz), 1e-3);
     vec3 skyc = skyGrad(d);
-    vec3 shade = mix(vec3(0.16, 0.15, 0.34), vec3(0.34, 0.20, 0.36), az * az) * (0.75 + 0.5 * smoothstep(0.0, 0.25, y));
+    vec3 shade = mix(vec3(0.10, 0.11, 0.30), vec3(0.30, 0.15, 0.32), az * az) * (0.75 + 0.5 * smoothstep(0.0, 0.25, y));
     shade = mix(shade, skyc * 0.55, 0.35);
     vec3 lit = mix(vec3(0.80, 0.50, 0.62), vec3(2.6, 1.25, 0.62), pow(az, 2.0));
     col = mix(shade, lit, clamp(topL * 0.55 + sunL * 0.9, 0.0, 1.0));
@@ -56,16 +57,20 @@ void main(){
     // 底は地平の霞に溶ける
     a *= smoothstep(0.012, 0.05, y) * 0.97;
   } else {
-    a = high(d);
-    float dn = high(normalize(d + (uSunDir - d) * 0.06));
-    float edge = clamp((a - dn) * 1.5, 0.0, 1.0);
+    vec2 P = planeOf(d); a = high(d);
+    float dn = highP(P + sunH.xz * 0.22), dn2 = highP(P + sunH.xz * 0.55);
+    float edge = clamp((a - dn) * 1.3, 0.0, 1.0), body = clamp((a - dn2) * 0.9 + 0.25, 0.0, 1.0);
     float e = d.y;
-    vec3 pink = mix(vec3(0.56, 0.36, 0.56), vec3(1.9, 0.62, 0.50), pow(az, 1.5));
-    vec3 hi = mix(vec3(0.30, 0.30, 0.56), vec3(0.72, 0.42, 0.70), az);
-    col = mix(pink, hi, smoothstep(0.10, 0.60, e));
-    col = mix(col, col * vec3(0.55, 0.50, 0.70), smoothstep(0.55, 1.0, a) * 0.55);     // 厚い芯は陰る
-    col += vec3(2.4, 1.0, 0.5) * (edge * pow(az, 2.0) * 0.8 + pow(cs, 6.0) * 0.9);
-    a *= 0.86;
+    // 3つの調子：陰（青紫）／中（藤〜桃）／縁（金桃）。塗り分けは少し硬く
+    vec3 shade = mix(vec3(0.10, 0.12, 0.34), vec3(0.24, 0.15, 0.38), az);
+    vec3 midc = mix(vec3(0.34, 0.26, 0.56), vec3(1.30, 0.42, 0.50), pow(az, 1.3));
+    vec3 rim = mix(vec3(0.95, 0.55, 0.70), vec3(3.4, 1.55, 0.70), pow(az, 1.6));
+    float tw = smoothstep(0.25, 0.0, e) * 0.5;      // 地平に近い雲ほど全体が染まる
+    col = mix(shade, midc, smoothstep(0.30, 0.55, body + tw));
+    col = mix(col, rim, smoothstep(0.35, 0.75, edge) * (0.55 + 0.45 * az));
+    col = mix(col, shade * 0.9, smoothstep(0.75, 1.0, a) * (1.0 - body) * 0.5);
+    col += vec3(3.0, 1.3, 0.6) * pow(cs, 5.0) * (1.0 - a * 0.6);
+    a *= 0.94;
   }
   gl_FragColor = vec4(sqrt(clamp(col * a / 6.0, 0.0, 1.0)), a);   // 乗算済み・平方根で 8bit に収める
 }`;

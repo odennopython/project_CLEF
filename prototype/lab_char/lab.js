@@ -104,7 +104,7 @@ function buildKatana(s) {   // +y が刃先。握りの中心が原点
 }
 // 鎖のばね（マフラー・束ねた髪）：先頭を留め、風（進行の逆＝+z）とはためきで流す。形は毎コマ作り直す扁平な管
 class Streamer {
-  constructor(o) { Object.assign(this, { n: 14, len: 1.2, w0: 0.1, w1: 0.14, th: 0.012, sides: 8, wind: 46, grav: 9, flutter: 1.5, phase: 0, taper: 0, lift: 0.0 }, o);
+  constructor(o) { Object.assign(this, { n: 14, len: 1.2, w0: 0.1, w1: 0.14, th: 0.012, sides: 8, wind: 50, grav: 9, flutter: 0.8, phase: 0, taper: 0, lift: 0.0 }, o);
     this.p = []; this.v = []; for (let i = 0; i <= this.n; i++) { this.p.push(V(0, 0, i * this.len / this.n)); this.v.push(V(0, 0, 0)); } this.init = false;
     const nv = (this.n + 1) * this.sides, idx = []; for (let i = 0; i < this.n; i++) for (let j = 0; j < this.sides; j++) { const a = i * this.sides + j, b = i * this.sides + (j + 1) % this.sides, c = a + this.sides, d = b + this.sides; idx.push(a, b, c, b, d, c); }
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2)); g.setIndex(idx);

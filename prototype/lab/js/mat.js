@@ -7,10 +7,10 @@ export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Mat
 
 export const U = {   // 全材質で共有する uniform（光と色の仕様はここに集める）
   uSunDir: { value: sunDir },
-  uSunCol: { value: new THREE.Color(3.6, 1.75, 0.85) },      // 低い太陽の直射（HDR）
-  uSkyCol: { value: new THREE.Color(0.30, 0.36, 0.78) },     // 上からの空の光＝陰の色（青紫）
-  uGndCol: { value: new THREE.Color(0.34, 0.26, 0.40) },     // 下からの照り返し
-  uWarmCol: { value: new THREE.Color(0.95, 0.42, 0.34) },    // 太陽側の地平の光（陰の中の桃色）
+  uSunCol: { value: new THREE.Color(5.2, 2.35, 0.95) },      // 低い太陽の直射（HDR）
+  uSkyCol: { value: new THREE.Color(0.15, 0.21, 0.56) },     // 上からの空の光＝陰の色（青紫）
+  uGndCol: { value: new THREE.Color(0.20, 0.14, 0.27) },     // 下からの照り返し
+  uWarmCol: { value: new THREE.Color(0.62, 0.25, 0.26) },    // 太陽側の地平の光（陰の中の桃色）
   uFogDen: { value: 0.0034 },
   uEmis: { value: 2.4 },
   uTime: { value: 0 },
@@ -29,11 +29,11 @@ vec3 skyBase(vec3 d){
   float az = dot(dh, sh) * 0.5 + 0.5;
   float cs = max(dot(d, uSunDir), 0.0);
   float a1 = pow(az, 1.6), a2 = pow(az, 3.5);
-  vec3 zen = vec3(0.030, 0.062, 0.235);
-  vec3 mid = mix(vec3(0.085, 0.130, 0.40), vec3(0.20, 0.20, 0.52), a1);
-  vec3 low = mix(vec3(0.36, 0.27, 0.50), vec3(0.95, 0.42, 0.52), a1);
-  vec3 hor = mix(vec3(0.24, 0.25, 0.46), vec3(2.3, 1.10, 0.52), a2);
-  hor = mix(hor, vec3(0.78, 0.40, 0.50), (1.0 - a1) * 0.0 + a1 * (1.0 - a2) * 0.75);
+  vec3 zen = vec3(0.016, 0.040, 0.20);
+  vec3 mid = mix(vec3(0.050, 0.100, 0.36), vec3(0.17, 0.15, 0.50), a1);
+  vec3 low = mix(vec3(0.30, 0.22, 0.46), vec3(1.05, 0.36, 0.50), a1);
+  vec3 hor = mix(vec3(0.20, 0.21, 0.42), vec3(2.6, 1.15, 0.45), a2);
+  hor = mix(hor, vec3(0.85, 0.36, 0.46), a1 * (1.0 - a2) * 0.75);
   vec3 c = mix(hor, low, smoothstep(0.0, 0.11, e));
   c = mix(c, mid, smoothstep(0.07, 0.36, e));
   c = mix(c, zen, smoothstep(0.26, 0.9, e));
@@ -50,8 +50,8 @@ vec3 applyFog(vec3 col, vec3 wpos){
   vec3 v = wpos - cameraPosition; float d = length(v); v /= d;
   float hf = exp(-max(wpos.y, 0.0) * 0.022);
   float f = 1.0 - exp(-d * uFogDen * mix(0.45, 1.0, hf));
-  vec3 fd = vec3(v.x, 0.035 + max(v.y, 0.0) * 0.5, v.z);
-  vec3 fc = skyBase(fd) * 0.82 + skyGlow(fd) * 0.22;
+  vec3 fd = normalize(vec3(v.x, 0.0, v.z)); fd.y = 0.085 + max(v.y, 0.0) * 0.5;
+  vec3 fc = skyBase(fd) * 0.80 + skyGlow(fd) * 0.10;
   f = min(f, 0.93);
   return mix(col, fc, f);
 }
@@ -123,7 +123,7 @@ void main(){
   float ndl = dot(n, uSunDir);
   float sh = shadowAt(vW, n);
 #ifdef FOLIAGE
-  float lit = sh * (0.55 + 0.45 * smoothstep(-0.6, 0.6, ndl));
+  float lit = sh * (0.35 + 0.35 * smoothstep(-0.6, 0.6, ndl));
 #else
   float lit = sh * smoothstep(-0.02, 0.22, ndl);
 #endif
@@ -133,19 +133,23 @@ void main(){
   amb += uWarmCol * (0.10 + 0.50 * toSun * toSun);
   vec3 col = alb * (amb + uSunCol * lit * (0.35 + 0.65 * max(ndl, 0.0)));
 #ifdef FOLIAGE
-  col += alb * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 4.0) * 0.5;   // 葉の透過光
+  col += alb * vec3(1.0, 0.9, 0.5) * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 6.0) * 0.35;   // 葉の透過光
 #endif
 #ifdef ROAD
   // 路面：太陽へ向かう照り（逆光のぎらつき）と、水たまりの空の映り込み（偽の反射。街は映らない）
   vec3 v = normalize(vW - cameraPosition);
-  float wet = t.a;                                  // 路面のテクスチャの alpha＝濡れ
+  float wet = smoothstep(0.35, 0.6, t.a);                                  // 路面のテクスチャの alpha＝濡れ
   vec3 rn = normalize(vec3((dt - 0.5) * 0.10 * (1.0 - wet), 1.0, (dt2 - 0.5) * 0.10 * (1.0 - wet)));
   vec3 r = reflect(v, rn);
   float fres = pow(1.0 - max(dot(-v, rn), 0.0), 4.0);
   vec3 refl = skyFull(vec3(r.x, max(r.y, 0.02), r.z));
+  // 道の両側の家並みが空を遮る（映り込みの中に暗い帯ができる）。壁までの距離と高さで近似
+  float tw = (sign(r.x) * 3.4 - vW.x) / (abs(r.x) > 1e-3 ? r.x : 1e-3); float hw = tw * r.y;
+  float occ = 1.0 - smoothstep(5.5, 8.5, hw + 1.2 * sin(vW.z * 0.9 + tw * 0.2));
+  refl = mix(refl, uSkyCol * 0.45 + uWarmCol * 0.08, occ * 0.92);
   float gl = pow(max(dot(r, uSunDir), 0.0), mix(26.0, 400.0, wet));
-  col = mix(col, refl * mix(0.5, 0.9, sh), clamp(wet * (0.25 + 0.75 * fres) + (1.0 - wet) * fres * 0.30, 0.0, 1.0));
-  col += uSunCol * gl * sh * mix(0.9, 6.0, wet) * (0.4 + 0.6 * dt);
+  col = mix(col, refl * mix(0.6, 0.95, sh), clamp(wet * (0.30 + 0.70 * fres) + (1.0 - wet) * fres * 0.30, 0.0, 1.0));
+  col += uSunCol * gl * sh * mix(0.55, 5.0, wet) * (0.4 + 0.6 * dt);
   em = 0.0;
 #endif
   col += alb * em * uEmis;

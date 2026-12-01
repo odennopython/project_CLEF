@@ -96,7 +96,7 @@ export function makePost(renderer, opt) {
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.0 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg });
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -137,12 +137,12 @@ export function makePost(renderer, opt) {
       mRay.uniforms.t.value = sceneRT.texture; mRay.uniforms.first.value = 1; mRay.uniforms.len.value = 0.42; pass(mRay, rayA);
       mRay.uniforms.t.value = rayA.texture; mRay.uniforms.first.value = 0; mRay.uniforms.len.value = 0.20; pass(mRay, rayB);
       mRay.uniforms.t.value = rayB.texture; mRay.uniforms.len.value = 0.08; pass(mRay, rayA);
-      mComp.uniforms.tRay.value = rayA.texture; mComp.uniforms.fRay.value = 0.55;
+      mComp.uniforms.tRay.value = rayA.texture; mComp.uniforms.fRay.value = 0.55 * (P.shotGrade ? P.shotGrade.ray : 1);
     } else mComp.uniforms.fRay.value = 0;
-    if (P.on.flare && front && !dbg) { mVis.uniforms.t.value = sceneRT.texture; mVis.uniforms.sun.value.set(sx, sy); mVis.uniforms.asp.value = asp; pass(mVis, visRT); mComp.uniforms.tVis.value = visRT.texture; mComp.uniforms.fFlare.value = 1; }
+    if (P.on.flare && front && !dbg) { mVis.uniforms.t.value = sceneRT.texture; mVis.uniforms.sun.value.set(sx, sy); mVis.uniforms.asp.value = asp; pass(mVis, visRT); mComp.uniforms.tVis.value = visRT.texture; mComp.uniforms.fFlare.value = P.shotGrade ? P.shotGrade.flare : 1; }
     else mComp.uniforms.fFlare.value = 0;
     mComp.uniforms.tScene.value = sceneRT.texture; mComp.uniforms.sun.value.set(sx, sy); mComp.uniforms.asp.value = asp; mComp.uniforms.sunFront.value = front;
-    mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
+    mComp.uniforms.expo.value = P.shotGrade ? P.shotGrade.expo : 1.15; mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
     pass(mComp, ldrRT);
     mFxaa.uniforms.t.value = ldrRT.texture; mFxaa.uniforms.px.value.set(1 / W, 1 / H); mFxaa.uniforms.on.value = P.on.fxaa && !dbg ? 1 : 0; mFxaa.uniforms.grain.value = dbg || !P.on.vig ? 0 : 0.012;
     pass(mFxaa, null);

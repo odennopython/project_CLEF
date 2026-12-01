@@ -95,7 +95,7 @@ export function buildWorld(opt, glb) {
     if (f.kind === 'shop') { const y0 = 3.05, y1 = 2.5, d = 1.3, au = uvc(CELL.awning); for (let z = z0 + 0.4; z < z1 - 0.5; z += 2) { const zb = Math.min(z + 2, z1 - 0.4); const A = [[xs, y0, z], [xs, y0, zb], [out(d), y1, zb], [out(d), y1, z]]; if (side < 0) { B.p.quad(A[3], A[2], A[1], A[0], au, [1, 1, 1]); B.p.quad(A[0], A[1], A[2], A[3], au, [0.7, 0.7, 0.75]); } else { B.p.quad(A[0], A[1], A[2], A[3], au, [1, 1, 1]); B.p.quad(A[3], A[2], A[1], A[0], au, [0.7, 0.7, 0.75]); } } }
     if (f.kind !== 'house' && f.kind !== 'apart') { const si = (r() * 6) | 0, su2 = uvc(CELL['sleeve' + si]), zz = zc + (r() - 0.5) * (w - 2), y0 = 3.3 + r() * 0.8, xa = Math.min(xs, out(0.75)) + (side < 0 ? 0.15 : 0), xbb = xa + 0.6;
       B.p.box(xa, y0, zz - 0.07, xbb, y0 + 1.6, zz + 0.07, { pz: su2, nz: su2, all: WH }, { all: [0.25, 0.25, 0.3], pz: [1, 1, 1], nz: [1, 1, 1] }, { pz: 1, nz: 1 }); }
-    if (f.kind === 'shop' || f.kind === 'shutter' || f.kind === 'izakaya') { const vz = z0 + 0.7 + r() * 0.5, vn = r() < 0.5 ? 'vendA' : 'vendB', vu = uvc(CELL[vn]); const xa = Math.min(xs, out(0.72)), xbb = Math.max(xs, out(0.72)), vc = vn === 'vendA' ? [0.8, 0.86, 0.9] : [0.9, 0.88, 0.84];
+    if ((f.kind === 'shop' || f.kind === 'shutter' || f.kind === 'izakaya') && r() < 0.45) { const vz = z0 + 0.7 + r() * 0.5, vn = r() < 0.5 ? 'vendA' : 'vendB', vu = uvc(CELL[vn]); const xa = Math.min(xs, out(0.72)), xbb = Math.max(xs, out(0.72)), vc = vn === 'vendA' ? [0.5, 0.56, 0.62] : [0.62, 0.58, 0.54];
       B.p.box(xa, 0, vz - 0.5, xbb, 1.83, vz + 0.5, side < 0 ? { px: vu, all: WH } : { nx: vu, all: WH }, { all: vc, px: [1, 1, 1], nx: [1, 1, 1] }, side < 0 ? { px: 1 } : { nx: 1 }); }
     if (r() < 0.7) { const az = z1 - 0.9 - r() * 1.5, xa = Math.min(xs, out(0.35)), xbb = Math.max(xs, out(0.35)), au = uvc(CELL.acFront); B.p.box(xa, 0.1, az - 0.4, xbb, 0.7, az + 0.4, side < 0 ? { px: au, all: WH } : { nx: au, all: WH }, { all: [0.78, 0.77, 0.74], px: [1, 1, 1], nx: [1, 1, 1] }); }
     B.p.box(Math.min(xs, out(0.3)), h - 0.02, z0 - 0.1, Math.max(xs, out(0.3)), h + 0.12, z1 + 0.1, { all: WH }, [0.45, 0.44, 0.5]);   // 軒
@@ -147,13 +147,13 @@ export function buildWorld(opt, glb) {
     const arm = (y, hw) => B.p.box(x - hw, y, z - 0.05, x + hw, y + 0.09, z + 0.05, { all: WH }, [0.45, 0.45, 0.5]);
     if (!o.small) { arm(8.75, 1.0); arm(7.85, 0.75); for (const ox of [-0.8, -0.25, 0.5]) B.p.cyl(x + ox, 8.84, z, 0.04, 0.03, 0.16, 5, WH, [0.8, 0.8, 0.84]); }
     if (o.trans) { B.p.cyl(x - side * 0.42, 6.6, z, 0.3, 0.3, 0.85, 10, WH, [0.55, 0.57, 0.62]); B.p.box(x - side * 0.6, 6.5, z - 0.3, x, 6.58, z + 0.3, { all: WH }, [0.4, 0.4, 0.45]); B.p.cyl(x - side * 0.42, 7.45, z, 0.05, 0.03, 0.2, 5, WH, [0.85, 0.85, 0.9]); }
-    if (o.ad !== false) { const au = uvc(CELL.poleAd); B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { pz: au, all: WH }, [1, 1, 1]); }
+    if (o.ad === true) { const au = uvc(CELL.poleAd); B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { pz: au, all: WH }, [1, 1, 1]); }
     if (o.lamp) { const lx = x - side * 1.3; B.p.box(Math.min(x, lx), 6.25, z - 0.03, Math.max(x, lx), 6.31, z + 0.03, { all: WH }, [0.5, 0.5, 0.55]); B.p.box(lx - 0.22, 6.12, z - 0.1, lx + 0.22, 6.25, z + 0.1, { ny: GL, all: WH }, { all: [0.6, 0.6, 0.65], ny: [1, 0.93, 0.78] }, { ny: 1.6 }); }
     if (o.sign) { const sx = x - side * 0.05, su = uvc(CELL[o.sign]); B.p.box(sx - 0.3, 2.75, z + 0.2, sx + 0.3, 3.35, z + 0.22, { pz: su, all: WH }, [1, 1, 1]); }
     poles.push({ x, z, H, small: o.small });
   };
-  const LP = [10, -6, -22, -38, -54, -64.5, -78.5, -94, -110, -126, -142];
-  LP.forEach((z, i) => pole(-2.95, z, { trans: i % 3 === 1, lamp: i % 2 === 0, sign: i === 2 ? 'sgStop' : i === 4 ? 'sg30' : i === 0 ? 'sg30' : null }));
+  const LP = [10, -6, -22, -38, -52, -63.2, -78.5, -94, -110, -126, -142];
+  LP.forEach((z, i) => pole(-2.95, z, { trans: i % 3 === 1, lamp: i % 2 === 0, ad: i === 0 || i === 3, sign: i === 2 ? 'sgStop' : i === 4 ? 'sg30' : i === 0 ? 'sg30' : null }));
   const RP = [18, -14, -46, -86, -118]; RP.forEach((z, i) => pole(2.95, z, { small: true, h: 7.6, lamp: true, ad: i % 2 === 0, stripe: false, sign: i === 1 ? 'sgStop' : null }));
   for (let i = 0; i < LP.length - 1; i++) { const a = LP[i], b = LP[i + 1], x = -2.95;
     for (const ox of [-0.8, -0.25, 0.5]) wire([x + ox, 8.98, a], [x + ox, 8.98, b], 0.014, 0.35 + r() * 0.15);
@@ -181,7 +181,7 @@ export function buildWorld(opt, glb) {
       const bg = new THREE.BoxGeometry(L, 0.07, 0.07); bg.translate(L / 2, 0, 0); const cols = new Float32Array(bg.attributes.position.count * 3); for (let i = 0; i < bg.attributes.position.count; i++) { const s = Math.floor(bg.attributes.position.getX(i) / 0.45 + 0.01) % 2; cols.set(s ? [0.88, 0.72, 0.22] : [0.13, 0.13, 0.15], i * 3); } bg.setAttribute('color', new THREE.BufferAttribute(cols, 3));
       const seg = new THREE.BoxGeometry(L, 0.07, 0.07, 10, 1, 1); seg.translate(L / 2, 0, 0); const c2 = new Float32Array(seg.attributes.position.count * 3); const ni = seg.toNonIndexed(); const cc = new Float32Array(ni.attributes.position.count * 3); for (let i = 0; i < ni.attributes.position.count; i += 3) { const cx = (ni.attributes.position.getX(i) + ni.attributes.position.getX(i + 1) + ni.attributes.position.getX(i + 2)) / 3; const s = Math.floor(cx / 0.46) % 2; for (let k = 0; k < 3; k++) cc.set(s ? [0.88, 0.72, 0.22] : [0.13, 0.13, 0.15], (i + k) * 3); } ni.setAttribute('color', new THREE.BufferAttribute(cc, 3)); B.p.addGeometry(ni, m, WH);
     };
-    sig(-3.25, -66.2, 1); sig(3.25, -73.8, -1);
+    sig(-3.05, -65.9, 1); sig(3.05, -74.1, -1);
     for (const z of [-66.45, -73.55]) for (const s of [-1, 1]) for (let x = 3.9; x < 60; x += 4) card('fence', s * (x + 2), 0, z, 4, 1.3, 'x', [0.9, 0.9, 0.95]);
     // 架線柱と架線
     for (const x of [-16, 13, 44, -48]) { for (const z of [-66.9, -73.1]) B.p.box(x - 0.12, 0, z - 0.12, x + 0.12, 7.2, z + 0.12, { all: WH }, [0.36, 0.38, 0.42]); B.p.box(x - 0.1, 6.6, -73.1, x + 0.1, 6.85, -66.9, { all: WH }, [0.36, 0.38, 0.42]); B.p.box(x - 0.06, 7.1, -73.1, x + 0.06, 7.2, -66.9, { all: WH }, [0.36, 0.38, 0.42]); }
