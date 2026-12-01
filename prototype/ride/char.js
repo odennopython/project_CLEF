@@ -433,6 +433,10 @@
   // 弾き：0コマ目で刃が立つ（入力の次のフレームに必ず変わる）→ 押し戻される → 構え
   const PARRY = mk(GUARD, { hx: 0.06, hy: 0.8, py: 0.3, ln: 0.24, tw: 0.2, hyw: -0.5, rx: 0.36, ry: 0.1, rz: -0.16, kx: 0.1, ky: 0.93, kz: -0.36, elr: 0.75, ell: 0.6, sy: 0.93, fbx: -0.03 });   // 刃を体の前に立てる（後ろからも縦の一本線で読める）
   def('parry', { dur: 0.36, ex: 'determined' }, [[0, PARRY], [0.3, mk(PARRY, { hx: -0.12, ln: -0.02, hy: 0.88, rx: 0.28, ry: 0.12, kx: -0.08, ky: 0.94, kz: -0.34, sy: 1.04 }), { e: 'out' }], [0.7, mk(PARRY, { hx: -0.07, ln: 0.1, hy: 0.86, rx: 0.3, ry: 0.02, sy: 1 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
+  // 受け（docs/70）：刃を立てたまま押し込まれる。主人公の「早すぎた弾き」と、相手が主人公の斬りを刃で受けるときに使う
+  def('block', { dur: 0.34, ex: 'determined' }, [[0, mk(PARRY, { hx: -0.1, ln: -0.08, hy: 0.76, sy: 0.9, tw: 0.05 })], [0.45, mk(PARRY, { hx: -0.2, ln: -0.22, hy: 0.8, sy: 0.97, rx: 0.3, ky: 0.9, kz: -0.2 }), { e: 'out' }], [1, GUARD, { e: 'io' }]]);
+  // 弾かれ：斬りが相手の刃に受けられて、小さくのけぞる（被弾とは別の姿勢。顔は崩さない）
+  def('recoil', { dur: 0.36, ex: 'determined' }, [[0, mk(GUARD, { hx: -0.1, hy: 0.9, ln: -0.16, tw: -0.3, two: 0, rx: -0.05, ry: 0.2, rz: 0.26, kx: -0.35, ky: 0.86, kz: 0.36, elr: 0.6, sy: 1.03 })], [0.4, mk(GUARD, { hx: -0.17, hy: 0.89, ln: -0.26, tw: -0.36, two: 0, rx: -0.1, ry: 0.24, rz: 0.3, kx: -0.45, ky: 0.82, kz: 0.36, elr: 0.7, sy: 1 }), { e: 'out' }], [1, GUARD, { e: 'io' }]]);
   // 屈み
   const DUCK = mk(GUARD, { hx: -0.1, hy: 0.5, ln: 0.95, py: 0.2, tw: 0.1, hyw: -0.1, hp: -0.55, two: 0, rx: -0.12, ry: -0.1, rz: 0.2, kx: -0.3, ky: 0.16, kz: 0.94, lx: 0.24, ly: -0.36, lz: -0.04, sy: 0.9 });
   def('duck', { dur: 0.5, ex: 'determined' }, [[0, DUCK], [0.2, mk(DUCK, { sy: 1, hy: 0.52 })], [0.7, mk(DUCK, { sy: 1, hy: 0.53 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
@@ -530,6 +534,7 @@
     flash(on) { const v = on ? 1 : 0; this.mats.forEach((m) => { m.uniforms.uFlash.value = v; }); }
     resetBoard() { this.broken = false; this.halves.forEach((h) => { h.position.set(0, 0, 0); h.rotation.set(0, 0, 0); h.userData.cut.visible = false; }); }
     setEdge(on) { this.edgeOn = !!on; }
+    glint(sec) { this.glintUntil = this.t + (sec || 0.1); }
     syncTo(o) { this.sync = o || null; }
     breakBoard() { if (this.broken) return; this.broken = true; this.halves.forEach((h) => { const u = h.userData; u.cut.visible = true; u.v.set(0.6 * u.half + 0.4, 2.2 + Math.random(), u.half * 1.6); u.w.set(u.half * 7, 2 * u.half, 5 + Math.random() * 3); }); }
     solve(P) {
@@ -573,7 +578,7 @@
       s.visible = on; J.pb.copy(J.cb); J.pt.copy(J.ct); this.hasPrev = true;
     }
     update(dt) {
-      dt = dt || 0; const hold = (R.time && R.time.hold) || 1 / 12; let d = this._def; this.t += dt; this.animT += dt;
+      dt = dt || 0; const hold = ((R.time && R.time.hold) || 1 / 12) * (this.holdMul > 0 ? Math.max(0.2, Math.min(1, this.holdMul)) : 1); let d = this._def;   // holdMul：スロー中（combat.js が渡す）はコマ打ちの間隔も縮めて、実時間で 12fps の刻みを保つ this.t += dt; this.animT += dt;
       if (!d.loop && this.animT >= this.animDur && !this.ended) { this.ended = true; const cb = this.animOpts.onEnd; if (!d.stay) { const o = this.animOpts; this.play('ride'); d = this._def; this.animOpts = { was: o }; } if (cb) cb(); }
       // 姿勢：コマ打ち。play() の直後（0コマ目）は必ず新しい姿勢になる
       let k, q;
@@ -610,9 +615,9 @@
       this.root.updateMatrixWorld(true);
       // 予兆の光：予兆のあいだ得物が珊瑚に縁どられ、刃先に四芒星。出はじめの2コマは白く大きく（キラッ）、あとはコマごとに明滅（12fps）
       this.tell = d.tell || null;
-      if (this.glow) { const on = !!this.tell && this.drawn && this.tellFx !== false, hq = Math.floor(this.animT / hold + 1e-6); this.glow.visible = on; this.star.visible = on && !!G.camera;
-        if (on) { const first = hq < 2, alt = hq % 2; this.glowMat.color.set(first ? '#ffffff' : alt ? '#ff8a6e' : TELLC); const gk = first ? 1.5 : alt ? 1.18 : 1; this.glow.scale.set(gk, 1, gk);
-          if (this.star.visible) { const sz = (first ? 0.62 - 0.12 * hq : alt ? 0.3 : 0.36) * (this.spec.scale || 1), mx = 1.05 / (this.spec.scale || 1); _t1.copy(this.tipLocal); if (_t1.y > mx) _t1.multiplyScalar(mx / _t1.y); this.weapon.localToWorld(_t1); _q.copy(G.camera.quaternion).multiply(_q2.setFromAxisAngle(AZ, first ? 0.4 * hq : alt ? 0.39 : 0)); _m.compose(_t1, _q, _t2.set(sz, sz, sz)); this.star.matrix.copy(_m2.copy(this.root.matrixWorld).invert()).multiply(_m); this.star.matrixWorld.copy(_m); } } }
+      if (this.glow) { const on = !!this.tell && this.drawn && this.tellFx !== false, hq = Math.floor(this.animT / hold + 1e-6); this.glow.visible = on; this.star.visible = on && !!G.camera && this.tell === 'slash';   // 四芒星は横斬りだけ（突き＝水平の線、足払い＝路面の弧は fx_ribbon.js が描く。docs/70 §6-3）
+        if (on) { const gl = this.t < (this.glintUntil || 0), first = hq < 2 || gl, alt = hq % 2;   /* glint：着弾の直前にもう一度白く大きく（「いつ」の印） */ this.glowMat.color.set(first ? '#ffffff' : alt ? '#ff8a6e' : TELLC); const gk = first ? 1.5 : alt ? 1.18 : 1; this.glow.scale.set(gk, 1, gk);
+          if (this.star.visible) { const sz = (gl ? 0.7 : first ? 0.62 - 0.12 * hq : alt ? 0.3 : 0.36) * (this.spec.scale || 1), mx = 1.05 / (this.spec.scale || 1); _t1.copy(this.tipLocal); if (_t1.y > mx) _t1.multiplyScalar(mx / _t1.y); this.weapon.localToWorld(_t1); _q.copy(G.camera.quaternion).multiply(_q2.setFromAxisAngle(AZ, gl ? 0.39 : first ? 0.4 * hq : alt ? 0.39 : 0)); _m.compose(_t1, _q, _t2.set(sz, sz, sz)); this.star.matrix.copy(_m2.copy(this.root.matrixWorld).invert()).multiply(_m); this.star.matrixWorld.copy(_m); } } }
       if (dt > 0 || !this.S.has) this.S.step(dt); if (this.S.geo) this.S.build();
       if (ownLv && G.camera) SH.uLv.value.copy(G.LIGHT).transformDirection(G.camera.matrixWorldInverse);
     }

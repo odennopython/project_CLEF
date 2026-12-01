@@ -369,15 +369,17 @@
 
   // ───────────────────────── 効果（E02〜E29） ─────────────────────────
   const KF_SPK = [1, 1, 0.7, 0.4], KF_SMOKE = [0.38, 1, 1.08, 0.42], SK_SMOKE = [SH.PUFF, SH.PUFF, SH.PUFFH, SH.DOT], KF_POP = [1, 0.8, 0.5, 0.25], CK_SPARK = [WHT, YEL, PNK, PNK], CK_SPARK2 = [YEL, PNK, PNK, PNK];
+  // docs/70：火花の色は固定。白＝自分が弾いた／青白（ICE）＝弾かれた・受けた／黄＝斬れた（黄は斬れたときだけ）
+  const ICE = col('#9fdcff'), ICE2 = col('#5aa8ee'), CK_WSPARK = [WHT, WHT, PALE, PALE], CK_WSPARK2 = [WHT, PALE, PALE, SHD], CK_ISPARK = [WHT, ICE, ICE, ICE2], CK_ISPARK2 = [ICE, ICE, ICE2, ICE2];
   // E02 蹴り出しの煙：雲形4コマ（出る→膨らむ→穴が開く→点）
   function smoke(x, y, z, n, dx, big) {
     const k = kT() * (big || 1); n = Math.round((n || 4) * (tierT() >= 2 ? 2 : 1));
     for (let i = 0; i < n; i++) { const p = q(SH.PUFF, x + (rnd() - 0.5) * 0.5, y + 0.22 + rnd() * 0.25, z + (rnd() - 0.5) * 0.5, (0.75 + rnd() * 0.45) * k, 0.333); p.kf = KF_SMOKE; p.sk = SK_SMOKE; p.c1 = CREAM; p.c2 = SHD; p.vx = (dx || 0) * (1.2 + rnd() * 1.6) + (rnd() - 0.5) * 1.2; p.vy = 0.5 + rnd() * 1.1; p.vz = 0.6 + rnd(); p.drag = 2.2; p.flow = 0.4; p.delay = i * 0.03; p.rot = (rnd() - 0.5) * 0.6; p.bias = -0.55; }   // 煙は人物の後ろ・脇
   }
   // E03 車輪の火花：速度方向に伸びた菱形。白→信号黄→紅。T2+ は地面で1回跳ねる
-  function sparks(x, y, z, n, dx, dy, dz) {
+  function sparks(x, y, z, n, dx, dy, dz, ck, ck2) {
     const k = kT(), T3 = tierT(); n = Math.round(clamp((n || 8) * k, 6, 16));
-    for (let i = 0; i < n; i++) { const p = q(SH.DIAMOND, x, y, z, 1, 0.25 + rnd() * 0.09); p.sx = (0.9 + rnd() * 0.8) * k; p.sy = p.sx * 0.3; p.mode = 2; p.ck = CK_SPARK; p.ck2 = CK_SPARK2; p.kf = KF_SPK;
+    for (let i = 0; i < n; i++) { const p = q(SH.DIAMOND, x, y, z, 1, 0.25 + rnd() * 0.09); p.sx = (0.9 + rnd() * 0.8) * k; p.sy = p.sx * 0.3; p.mode = 2; p.ck = ck || CK_SPARK; p.ck2 = ck2 || CK_SPARK2; p.kf = KF_SPK;
       p.vx = (dx || 0) * 5 + (rnd() - 0.5) * 7; p.vy = (dy || 0) * 5 + 1.5 + rnd() * 4.5; p.vz = (dz || 0) * 5 + (rnd() - 0.5) * 6; p.g = -16; p.bounce = T3 >= 2 ? 1 : 0; p.bias = -0.35; }
   }
   // E08 命中「裂け目」：敵を貫く紡錘（白、墨の縁）を2コマ＋直交する色片4＋小さな星
@@ -398,28 +400,38 @@
   function parry(x, y, z, perfect) {
     // 人物の上には「刃の当たった点の小さな芯」と「細い輪」だけ。大きな形は人物の外（半径 約1.9m から外）と頭上へ置く（D1：顔と得物を覆わない。全体は前より大きい）
     const T3 = tierT(), k = kT(), big = T3 >= 2 ? 1.25 : 1, pk = perfect ? 1.12 : 1;
-    const bu = q(SH.BURST, x, y, z, 8.4 * k * big * pk, 0.25); bu.kf = KF_BURST; bu.c1 = YEL; bu.c2 = WHT; bu.rot = rnd() * 6.28; bu.rs = 0.2; bu.er = 0.42; bu.bias = -1.3; bu.cap = 1.6;   // 中が空のギザ輪：二人を囲む
+    const bu = q(SH.BURST, x, y, z, 8.4 * k * big * pk, 0.25); bu.kf = KF_BURST; bu.c1 = WHT; bu.c2 = PALE; bu.rot = rnd() * 6.28; bu.rs = 0.2; bu.er = 0.42; bu.bias = -1.3; bu.cap = 1.6;   // 中が空のギザ輪：二人を囲む
     if (!perfect) { const ry = q(SH.RAYS, x, y, z, 9.6 * k * big, 0.167); ry.kf = KF_RAYS; ry.c1 = WHT; ry.c2 = WHT; ry.bias = -1.3; ry.cap = 1.9; ry.rot = rnd() * 6.28; }   // 放射線は人物の半径の外から（完璧のときは衝撃波の側で出す）
-    const rg = q(SH.RING, x, y, z, 4.4 * k, 0.25); rg.kf = KF_RING3; rg.tk = TK_RINGP; rg.c1 = WHT; rg.c2 = YEL; rg.bias = -0.9; rg.cap = 0.9;
-    const s = q(SH.SPIKE, x, y, z, 0.9 * (T3 >= 2 ? 1.2 : 1) * pk, 0.167); s.c1 = YEL; s.c2 = WHT; s.kf = KF_STAR; s.sk = SK_STAR; s.rs = 0.384; s.rot = rnd() * 6.28; s.bias = 0.9;   // 刃の当たった点の芯
+    const rg = q(SH.RING, x, y, z, 4.4 * k, 0.25); rg.kf = KF_RING3; rg.tk = TK_RINGP; rg.c1 = WHT; rg.c2 = PALE; rg.bias = -0.9; rg.cap = 0.9;
+    const s = q(SH.SPIKE, x, y, z, 0.9 * (T3 >= 2 ? 1.2 : 1) * pk, 0.167); s.c1 = WHT; s.c2 = WHT; s.kf = KF_STAR; s.sk = SK_STAR; s.rs = 0.384; s.rot = rnd() * 6.28; s.bias = 0.9;   // 刃の当たった点の芯
     // 字「キ」「ン」：読める字のまま、頭上へ左右に跳ねる（左＝キ、右＝ン）
     const gs = 1.3 * k * big * pk, up = 1.5 + 0.1 * gs;
-    for (let i = 0; i < 2; i++) { const sx = i ? 1 : -1, ox = sx * 0.82 * gs, p = q(SH.KANJI + i, x + cR.x * ox + cU.x * up, y + cR.y * ox + cU.y * up, z + cR.z * ox + cU.z * up, gs, 0.417); p.nv = 1; p.c1 = WHT; p.c2 = perfect ? CYN : YEL; p.kf = KF_KANJI; p.rot = -sx * 0.14 + (rnd() - 0.5) * 0.12; p.bias = 1.0; p.delay = i * 0.03;
+    for (let i = 0; i < 2; i++) { const sx = i ? 1 : -1, ox = sx * 0.82 * gs, p = q(SH.KANJI + i, x + cR.x * ox + cU.x * up, y + cR.y * ox + cU.y * up, z + cR.z * ox + cU.z * up, gs, 0.417); p.nv = 1; p.c1 = WHT; p.c2 = PALE; p.kf = KF_KANJI; p.rot = -sx * 0.14 + (rnd() - 0.5) * 0.12; p.bias = 1.0; p.delay = i * 0.03;
       p.vx = cR.x * sx * 1.6 + cU.x * 1.4; p.vy = cR.y * sx * 1.6 + cU.y * 1.4; p.vz = cR.z * sx * 1.6 + cU.z * 1.4; p.drag = 4; }
     // 火の粉：小さな欠片が外へ
     const n = perfect ? 8 : 6, a0 = rnd() * 6.28;
-    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832 + (rnd() - 0.5) * 0.5, sp = 9 + rnd() * 5, ca = Math.cos(a), sa = Math.sin(a), p = q(SH.DIAMOND, x + (cR.x * ca + cU.x * sa) * 0.5, y + (cR.y * ca + cU.y * sa) * 0.5, z + (cR.z * ca + cU.z * sa) * 0.5, 1, 0.3); p.sx = (0.55 + rnd() * 0.4) * k; p.sy = p.sx * 0.34; p.mode = 2; p.ck = CK_SPARK; p.ck2 = CK_SPARK2; p.kf = KF_SPK; p.bias = 1.0;
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.2832 + (rnd() - 0.5) * 0.5, sp = 9 + rnd() * 5, ca = Math.cos(a), sa = Math.sin(a), p = q(SH.DIAMOND, x + (cR.x * ca + cU.x * sa) * 0.5, y + (cR.y * ca + cU.y * sa) * 0.5, z + (cR.z * ca + cU.z * sa) * 0.5, 1, 0.3); p.sx = (0.55 + rnd() * 0.4) * k; p.sy = p.sx * 0.34; p.mode = 2; p.ck = CK_WSPARK; p.ck2 = CK_WSPARK2; p.kf = KF_SPK; p.bias = 1.0;
       p.vx = (cR.x * ca + cU.x * sa) * sp; p.vy = (cR.y * ca + cU.y * sa) * sp + 1.2; p.vz = (cR.z * ca + cU.z * sa) * sp; p.drag = 4.5; p.g = -4; }
-    if (perfect) shock(x, y, z);
+    if (perfect) shock(x, y, z, 1, true);
+  }
+  // 弾かれ（docs/70 §6-4）：斬りが相手の刃に受けられた。青白の小さな芯＋細い輪＋主人公の側へ跳ね返る欠片。黄は使わない（黄＝斬れた）。字も出さない
+  const KF_DEFL = [1, 0.7], CK_WH = [WHT, WHT, PALE, PALE];
+  function deflect(x, y, z, small) {
+    const k = kT() * (small ? 0.7 : 1), sd = enemySide();
+    const s = q(SH.SPIKE4, x, y, z, 1.25 * k, 0.167); s.c1 = ICE; s.c2 = WHT; s.kf = KF_DEFL; s.rot = 0.785; s.bias = 0.9;
+    const rg = q(SH.RING, x, y, z, 2.6 * k, 0.25); rg.kf = KF_RING3; rg.tk = TK_RINGP; rg.c1 = ICE; rg.c2 = ICE2; rg.bias = -0.8; rg.cap = 0.8;
+    const ln = q(SH.SPIN, x, y, z, 1, 0.125); ln.sx = 2.6 * k; ln.sy = 0.2 * k; ln.rot = PI / 2 + sd * 0.25; ln.c1 = WHT; ln.c2 = ICE; ln.bias = 0.9; ln.cap = 0.8;   // 受け止めた刃（立った一本線）
+    const n = small ? 4 : 7; for (let i = 0; i < n; i++) { const p = q(SH.DIAMOND, x, y, z, 1, 0.28 + rnd() * 0.08); p.sx = (0.6 + rnd() * 0.5) * k; p.sy = p.sx * 0.32; p.mode = 2; p.ck = CK_ISPARK; p.ck2 = CK_ISPARK2; p.kf = KF_SPK; p.bias = 0.9;
+      p.vx = -sd * (5 + rnd() * 6); p.vy = 1 + rnd() * 5; p.vz = (rnd() - 0.5) * 5; p.g = -14; p.drag = 2; }
   }
   // E10 完璧な弾きの衝撃波：半径 0.3→2.2→3.8→5.0m を4コマで刻む（出だしが最速）。白→水、内外に墨。放射線16本。路面にも寝た輪。T2+ は1コマ遅れの紅の輪
   const KF_SHOCK = [0.06, 0.44, 0.76, 1], TK_SHOCK = [0.5, 0.16, 0.055, 0.012], CK_SHOCK = [WHT, WHT, CYN, CYN], CK_SHOCK2 = [WHT, CYN, CYN, WHT], KF_RAYS3 = [0.7, 1.05, 1.35], CK_PINK = [PNK, PNK, PNK, PNK];
-  function shock(x, y, z, scale) {
+  function shock(x, y, z, scale, wh) {   // wh＝白だけ（完璧な弾き。水色・紅を混ぜない）
     const T3 = tierT(), k = (scale || 1) * (0.9 + 0.1 * kT());
-    const r = q(SH.RING, x, y, z, 10 * k, 0.333); r.kf = KF_SHOCK; r.tk = TK_SHOCK; r.ck = CK_SHOCK; r.ck2 = CK_SHOCK2; r.bias = -0.9; r.cap = 2;
+    const r = q(SH.RING, x, y, z, 10 * k, 0.333); r.kf = KF_SHOCK; r.tk = TK_SHOCK; r.ck = wh ? CK_WH : CK_SHOCK; r.ck2 = wh ? CK_WH : CK_SHOCK2; r.bias = -0.9; r.cap = 2;
     const ry = q(SH.RAYS, x, y, z, 9.2 * k, 0.25); ry.kf = KF_RAYS3; ry.c1 = WHT; ry.c2 = WHT; ry.bias = -1.3; ry.cap = 1.9; ry.rot = rnd() * 6.28;
-    const g = q(SH.RING, x, 0.04, z, 10 * k, 0.333); g.mode = 1; g.kf = KF_SHOCK; g.tk = TK_SHOCK; g.ck = CK_SHOCK; g.ck2 = CK_SHOCK2;
-    if (T3 >= 2) { const pk = q(SH.RING, x, y, z, 10 * k, 0.333); pk.delay = 0.083; pk.kf = KF_SHOCK; pk.tk = TK_SHOCK; pk.c1 = PNK; pk.c2 = PNK; pk.bias = -1.1; pk.cap = 2; }
+    const g = q(SH.RING, x, 0.04, z, 10 * k, 0.333); g.mode = 1; g.kf = KF_SHOCK; g.tk = TK_SHOCK; g.ck = wh ? CK_WH : CK_SHOCK; g.ck2 = wh ? CK_WH : CK_SHOCK2;
+    if (T3 >= 2) { const pk = q(SH.RING, x, y, z, 10 * k, 0.333); pk.delay = 0.083; pk.kf = KF_SHOCK; pk.tk = TK_SHOCK; pk.c1 = wh ? WHT : PNK; pk.c2 = wh ? PALE : PNK; pk.bias = -1.1; pk.cap = 2; }
   }
   // E16 板の破片：木片6（断面は信号黄）＋転がる車輪＋断面の黄の一閃
   const KF_FLASH2 = [1, 0.7], KF_ROLL = [1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8, 0.5], CK_WHEEL = [CREAM];
@@ -514,10 +526,10 @@
   function wire() {
     const on = (e, fn) => R.bus.on(e, safe(fn));
     on('juice', () => { st.juiceAt = R.time.real; });
-    on('parry', (d) => { clash(v3); const x = v3.x, y = v3.y, z = v3.z; parry(x, y, z, !!d.perfect);
-      if (d.perfect && flashOK()) later(0.03, () => { if (G.post && isF(G.post, 'impactMode')) G.post.impactMode('comp', 33); else if (isF(G, 'impact')) G.impact('yellow', 2); }); });   // E11 補色コマ（地が信号黄・人物が墨）33ms
-    on('slash', (d) => { if (!d.hit || !alive(R.enemy)) return; chest(R.enemy, v3); rift(v3.x, v3.y, v3.z); });
-    on('stagger', () => { if (!alive(R.enemy)) return; const p = R.enemy.root.position; sparks(p.x - cB.x * 0.4, 0.12, p.z - cB.z * 0.4, 9, -enemySide() * 0.3, 0.2, 0.6); smoke(p.x - cB.x * 0.8 + enemySide() * 0.5, 0, p.z - cB.z * 0.8, 2, enemySide() * 0.6, 0.8); });   // 火花と煙は相手の向こう側・外側（体に被せない）
+    on('parry', (d) => { clash(v3); const x = v3.x, y = v3.y, z = v3.z; parry(x, y, z, !!d.perfect); });   // E11 の補色コマ（地が信号黄）はやめた：黄は斬れたときだけ（docs/70）。一拍は墨の反転（combat.js）と白い衝撃波で区別する
+    on('slash', (d) => { if (!alive(R.enemy)) return; if (!d.hit) { clash(v3); const sd = enemySide(); deflect(v3.x + sd * 0.45, v3.y, v3.z); return; } chest(R.enemy, v3); rift(v3.x, v3.y, v3.z); });
+    on('guard', () => { clash(v3); const sd = enemySide(); deflect(v3.x - sd * 0.5, v3.y, v3.z, true); });   // 受け：主人公の刃の側に、小さな青白
+    on('stagger', () => { if (!alive(R.enemy)) return; const p = R.enemy.root.position; sparks(p.x - cB.x * 0.4, 0.12, p.z - cB.z * 0.4, 9, -enemySide() * 0.3, 0.2, 0.6, CK_WSPARK, CK_WSPARK2); smoke(p.x - cB.x * 0.8 + enemySide() * 0.5, 0, p.z - cB.z * 0.8, 2, enemySide() * 0.6, 0.8); });   // 火花と煙は相手の向こう側・外側（体に被せない）
     on('break', () => breakFx());
     on('finisher', (d) => finisher(d.kill));
     on('enemy:tell', () => tell());
@@ -561,6 +573,6 @@
   }
   // gfx.update の後ろに付く（カメラが決まった後＝板の向きが同じコマで合う）。描画は場面の中の順番（renderOrder）で場面の後・UI の前
   if (isF(G, 'update')) { const orig = G.update; G.update = function (dt, rdt) { orig.call(this, dt, rdt); try { update(dt, rdt); } catch (e) { if (!st.err) { st.err = true; console.error('[fx_sprite update]', e); } } }; }
-  Object.assign(S, { init, update, SH, state: st, smoke, sparks, rift, parry, shock, chips, tierUp, hurt, drainRings, hop, land, paperLine, tell, doron, breakFx, shatter, finisher, wipe, clearFx, burst, cranes,
+  Object.assign(S, { init, update, SH, state: st, smoke, sparks, rift, parry, deflect, shock, chips, tierUp, hurt, drainRings, hop, land, paperLine, tell, doron, breakFx, shatter, finisher, wipe, clearFx, burst, cranes,
     speedBoost: (s) => { st.boost = +s || 0; }, stats: () => ({ quads: qGeo ? qGeo.instanceCount : 0, quadMax: QN, flyers: IN, screen: !!(sMesh && sMesh.visible), glass: glass.on }), atlas: () => atlasTex, atlasCanvas: () => atlasCv });
 })();

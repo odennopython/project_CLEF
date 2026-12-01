@@ -1,0 +1,333 @@
+<title>ゲーム作りの教科書</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* 版面：左に目次（広い画面のみ固定）、右に1段38字の本文。話の記号（A01）とフレーム数は等幅、見出しは明朝、本文はゴシック。図はすべてフレーム目盛つきの帯。 */
+:root{
+  --paper:#f3f5f4; --panel:#e6ebe9; --ink:#17212b; --ink-2:#4d5964; --rule:#bfc8cc;
+  --accent:#1c4f8f; --mark:#f6dc78; --mark-solid:#e9b90f; --ok:#18735a; --warn:#a53f2c;
+  --f-body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP",Meiryo,sans-serif;
+  --f-head:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","MS PMincho",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,"Hiragino Kaku Gothic ProN",monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#10161b; --panel:#19222a; --ink:#e2e8ea; --ink-2:#9ba8b1; --rule:#36434d;
+    --accent:#8dbbf2; --mark:#5b4a12; --mark-solid:#d8ab1a; --ok:#63caa4; --warn:#ea8f7c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#10161b; --panel:#19222a; --ink:#e2e8ea; --ink-2:#9ba8b1; --rule:#36434d;
+  --accent:#8dbbf2; --mark:#5b4a12; --mark-solid:#d8ab1a; --ok:#63caa4; --warn:#ea8f7c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:1.0625rem;line-height:1.85;font-feature-settings:"palt" 0;-webkit-text-size-adjust:100%;overflow-wrap:anywhere;line-break:strict}
+a{color:var(--accent);text-underline-offset:.2em;text-decoration-thickness:1px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--f-head);text-wrap:balance;line-height:1.4;margin:0}
+p{margin:0}
+ul,ol,dl,dd,figure,blockquote{margin:0;padding:0}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--panel);padding:.05em .3em}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.page{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;max-width:38em;margin-inline:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:2.5rem 5rem}
+main{min-width:0;display:flex;flex-direction:column;gap:4.5rem}
+@media (max-width:1099px){
+  .page{display:flex;flex-direction:column;gap:4rem}
+  main{display:contents}
+  .cover{order:-2}
+  .toc{order:-1}
+}
+@media (min-width:1100px){
+  .page{grid-template-columns:14.5rem minmax(0,38em);gap:4rem;max-width:none;justify-content:center}
+  .toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 1.5rem);align-self:start;max-height:calc(100vh - 3rem);overflow:auto}
+}
+
+/* 目次 */
+.toc{font-size:.875rem;line-height:1.5;min-width:0}
+.toc h2{font-family:var(--f-mono);font-size:.75rem;font-weight:600;letter-spacing:.14em;color:var(--ink-2);margin-bottom:.8rem}
+.toc ol{list-style:none;display:flex;flex-direction:column;gap:.7rem;border-left:1px solid var(--rule);padding-left:.9rem}
+.toc a{text-decoration:none;color:var(--ink)}
+.toc a:hover{color:var(--accent);text-decoration:underline}
+.tno{font-family:var(--f-mono);font-size:.72rem;color:var(--ink-2);margin-right:.55em}
+.tnums{display:flex;flex-wrap:wrap;gap:.1rem .5rem;margin-top:.15rem}
+.pnum{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:.78em;color:var(--ink-2);text-decoration:none;border-bottom:1px solid var(--rule);line-height:1.3}
+.pnum:hover{color:var(--accent);border-color:var(--accent)}
+.toc .pnum{font-size:.74rem;color:var(--ink-2)}
+
+/* 表紙 */
+.cover{display:flex;flex-direction:column;gap:1.4rem}
+.kicker{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.12em;color:var(--ink-2)}
+h1{font-size:clamp(2.1rem,7vw,3.1rem);font-weight:800;letter-spacing:.02em;line-height:1.25}
+.sub{font-size:1.02rem;color:var(--ink-2);max-width:32em}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--ink);list-style:none}
+.stats li{padding:.7rem .6rem .6rem 0;display:flex;flex-direction:column;gap:.1rem;min-width:0}
+.stats li+li{border-left:1px solid var(--rule);padding-left:.7rem}
+.stats b{font-family:var(--f-mono);font-size:1.55rem;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats span{font-size:.74rem;color:var(--ink-2);line-height:1.4}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats li:nth-child(3){border-left:0;padding-left:0}.stats li:nth-child(n+3){border-top:1px solid var(--rule)}}
+
+/* 目盛の帯（図） */
+.fig{display:flex;flex-direction:column;gap:.7rem;margin-top:.4rem}
+.fig figcaption{font-size:.82rem;line-height:1.6;color:var(--ink-2)}
+.fig figcaption b{font-family:var(--f-mono);color:var(--ink);font-weight:600}
+.tl{display:flex;flex-direction:column;gap:1rem}
+.tl-row{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.tl-name{font-size:.82rem;font-weight:700}
+.tl-track{position:relative;height:30px;border-bottom:1px solid var(--ink);
+  background-image:repeating-linear-gradient(90deg,var(--ink-2) 0 1px,transparent 1px calc(100% / var(--n)));
+  background-size:100% 7px;background-position:left bottom;background-repeat:no-repeat}
+.seg{position:absolute;top:0;height:19px}
+.s-stop{background:var(--ink)}
+.s-slow{background:var(--mark-solid)}
+.s-hit{background:var(--accent)}
+.s-fast{background:repeating-linear-gradient(135deg,var(--warn) 0 3px,transparent 3px 6px);outline:1px solid var(--warn);outline-offset:-1px}
+.s-back{background:repeating-linear-gradient(135deg,var(--mark-solid) 0 3px,transparent 3px 6px);outline:1px solid var(--mark-solid);outline-offset:-1px}
+.s-norm{outline:1px solid var(--rule);outline-offset:-1px}
+.tl-key{list-style:none;display:flex;flex-wrap:wrap;gap:.1rem 1.1rem;font-size:.78rem;line-height:1.6;color:var(--ink-2)}
+.tl-key li{display:flex;gap:.4rem;align-items:baseline}
+.sw{display:inline-block;flex:none;width:.8em;height:.8em;transform:translateY(.08em)}
+.tl-axis{position:relative;height:1.3rem;font-family:var(--f-mono);font-size:.7rem;color:var(--ink-2);font-variant-numeric:tabular-nums;margin-top:-.7rem}
+.tl-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.tl-axis span.first{transform:none}
+.tl-axis span.last{transform:translateX(-100%)}
+.beat{position:relative;height:1.7rem;font-family:var(--f-head);font-weight:800;font-size:1.15rem;line-height:1.7rem}
+.beat span{position:absolute;transform:translateX(-50%)}
+.beat span.first{transform:none}.beat span.last{transform:translateX(-100%)}
+.beat .to{font-size:.9rem;color:var(--ink-2);font-weight:600}
+.ruler .tl-track{height:26px;background-image:
+  repeating-linear-gradient(90deg,var(--ink) 0 1.5px,transparent 1.5px 25%),
+  repeating-linear-gradient(90deg,var(--ink-2) 0 1px,transparent 1px calc(100% / var(--n)));
+  background-size:100% 26px,100% 10px}
+.ruler .tl-axis{margin-top:.1rem}
+
+/* はじめに */
+.sec{display:flex;flex-direction:column;gap:1.3rem}
+.sec>h2,.ch-h h2{font-size:1.85rem;font-weight:800}
+.sec h3{font-size:1.15rem;font-weight:800;margin-top:.9rem}
+.plain{display:flex;flex-direction:column;gap:.55rem;padding-left:1.2em}
+.plain li::marker{color:var(--ink-2)}
+.legend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem 1rem;font-size:.92rem;line-height:1.65;border-block:1px solid var(--rule);padding-block:.9rem}
+.legend dt{font-family:var(--f-mono);font-weight:600;white-space:nowrap}
+.caution{background:var(--panel);padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.5rem;font-size:.95rem;line-height:1.75}
+.caution h3{margin:0;font-size:1.02rem}
+
+/* 章 */
+.ch{display:flex;flex-direction:column;gap:3.2rem;min-width:0}
+.ch-h{display:flex;flex-direction:column;gap:.5rem;border-top:4px double var(--ink);padding-top:1.1rem}
+.ch-no{font-family:var(--f-mono);font-size:.8rem;letter-spacing:.14em;color:var(--ink-2)}
+.ch-lead{color:var(--ink-2);font-size:.98rem}
+.ch-in{font-size:.8rem;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-items:baseline}
+
+/* 原理 */
+.pr{display:flex;flex-direction:column;gap:1.05rem;border-top:1px solid var(--rule);padding-top:1.5rem;min-width:0;scroll-margin-top:1rem}
+.pr>header{display:flex;flex-direction:column;gap:.15rem}
+.pr-no{font-family:var(--f-mono);font-size:1.5rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:.5rem}
+.pr-no span{font-family:var(--f-body);font-size:.72rem;font-weight:700;letter-spacing:.2em;color:var(--ink-2)}
+.pr h3{font-size:1.42rem;font-weight:800}
+.def{font-weight:700;font-size:1.05rem;line-height:1.8}
+.def span{background:linear-gradient(transparent 62%,var(--mark) 62%);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.pts{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+.pts li,.nam>ul>li,.err li{position:relative;padding-left:1.15em}
+.pts li::before,.nam>ul>li::before{content:"";position:absolute;left:.1em;top:.88em;width:.55em;height:1px;background:var(--ink-2)}
+.q{border-left:1px solid var(--ink);padding-left:.9rem;display:flex;flex-direction:column;gap:.2rem}
+.q p{font-family:var(--f-mono);font-size:.88rem;line-height:1.6}
+.q footer{font-size:.76rem;color:var(--ink-2);display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.note{font-size:.84rem;color:var(--ink-2);line-height:1.7}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:.2rem 1rem;font-size:.92rem;line-height:1.7}
+.row dt{font-size:.74rem;font-weight:700;letter-spacing:.08em;color:var(--ink-2);padding-top:.25em}
+.row ul{list-style:none;display:flex;flex-direction:column;gap:.3rem}
+@media (max-width:560px){.row{grid-template-columns:minmax(0,1fr)}}
+.ev dd{display:flex;flex-wrap:wrap;gap:.35rem .4rem}
+.ep{display:inline-flex;align-items:baseline;gap:.4em;border:1px solid var(--rule);padding:.05em .45em;font-size:.82rem;line-height:1.6;text-decoration:none;color:var(--ink);max-width:100%}
+.ep b{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
+.ep:hover{border-color:var(--accent)}
+.ep-t{min-width:0}
+.v{color:var(--ok);font-weight:700;font-size:.85em;margin-left:.1em}
+.u{color:var(--warn);font-size:.68em;font-weight:700;border:1px solid currentColor;padding:0 .25em;margin-left:.35em;line-height:1.3;display:inline-block;transform:translateY(-.1em)}
+.epi,.pref{font-family:var(--f-mono);font-size:.9em;white-space:nowrap}
+.pref{font-family:var(--f-body)}
+.err li::before{content:"×";position:absolute;left:0;top:0;color:var(--warn);font-weight:700}
+.nam{background:var(--panel);padding:1.1rem 1.15rem 1.2rem;display:flex;flex-direction:column;gap:.75rem;min-width:0}
+.nam h4{font-family:var(--f-body);font-size:.84rem;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;gap:.55rem}
+.nam h4 span{font-family:var(--f-head);font-weight:800;font-size:1.05rem;letter-spacing:0;background:var(--ink);color:var(--paper);width:1.75em;height:1.75em;display:grid;place-items:center;line-height:1}
+.nam>ul{list-style:none;display:flex;flex-direction:column;gap:.55rem;font-size:.95rem;line-height:1.8}
+.nam .fig{margin-top:.6rem;padding-top:.9rem;border-top:1px solid var(--rule)}
+.scroll{overflow-x:auto}
+table.num{border-collapse:collapse;width:100%;font-size:.86rem;line-height:1.5}
+table.num th,table.num td{text-align:left;padding:.3rem .8rem .3rem 0;border-bottom:1px solid var(--rule)}
+table.num th{font-size:.74rem;color:var(--ink-2);font-weight:700;border-bottom-color:var(--ink)}
+table.num td:nth-child(n+2),table.num th:nth-child(n+2){font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;padding-right:0;padding-left:.8rem;white-space:nowrap}
+
+/* 対応 */
+.prob{list-style:none;display:flex;flex-direction:column}
+.prob li{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:.2rem .8rem;padding:.6rem 0;border-bottom:1px solid var(--rule);align-items:baseline;font-size:.95rem;line-height:1.65}
+.pk{font-family:var(--f-mono);font-weight:600}
+.pp{display:flex;gap:.5rem;flex-wrap:wrap}
+@media (max-width:560px){.prob li{grid-template-columns:2.6em minmax(0,1fr)}.pp{grid-column:2}}
+
+/* チェックリスト */
+.ck-bar{display:flex;gap:1rem;align-items:center;font-size:.86rem}
+button{font:inherit;font-size:.82rem;color:var(--ink);background:transparent;border:1px solid var(--ink);padding:.2rem .7rem;cursor:pointer;border-radius:0}
+button:hover{background:var(--ink);color:var(--paper)}
+.ckg{display:flex;flex-direction:column;gap:.4rem}
+.ckg h3{font-size:1.2rem;font-weight:800;display:flex;align-items:baseline;gap:.8rem;border-bottom:1px solid var(--ink);padding-bottom:.3rem}
+.ckn{font-size:.72rem;color:var(--ink-2);font-weight:400}
+.ck{list-style:none;display:flex;flex-direction:column}
+.ck li{display:grid;grid-template-columns:1.5rem minmax(0,1fr) auto;gap:.2rem .5rem;align-items:baseline;padding:.5rem 0;border-bottom:1px solid var(--rule);font-size:.97rem;line-height:1.7}
+.ck input{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--accent);transform:translateY(.15rem)}
+.ck input:checked+label{color:var(--ink-2);text-decoration:line-through;text-decoration-color:var(--rule)}
+.ckp{display:flex;gap:.45rem}
+@media (max-width:560px){.ck li{grid-template-columns:1.5rem minmax(0,1fr)}.ckp{grid-column:2}}
+
+/* 索引 */
+.ix-tools{display:flex;flex-wrap:wrap;gap:.5rem .9rem;align-items:center;font-size:.86rem;margin-top:.4rem}
+.ix-tools input[type=search]{font:inherit;font-size:1rem;flex:1 1 12rem;min-width:0;padding:.3rem .55rem;border:1px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:0}
+.ix-v{display:flex;gap:.35rem;align-items:center}
+.ix-v input{accent-color:var(--accent)}
+#index{gap:0}
+#index .ch-h{margin-bottom:1.6rem}
+.cat{border-top:1px solid var(--ink)}
+.cat:last-child{border-bottom:1px solid var(--ink)}
+.cat summary{display:grid;grid-template-columns:1.8em minmax(0,1fr) auto;gap:.6rem;align-items:baseline;padding:.65rem 0;cursor:pointer;list-style:none}
+.cat summary::-webkit-details-marker{display:none}
+.cat summary b{font-size:1.15rem;font-weight:600}
+.cn{font-family:var(--f-head);font-weight:800;font-size:1.08rem}
+.cm{font-size:.74rem;color:var(--ink-2)}
+.cat summary::after{content:"＋";font-family:var(--f-mono);color:var(--ink-2);grid-column:4;grid-row:1}
+.cat summary{grid-template-columns:1.8em minmax(0,1fr) auto 1.2em}
+.cat[open] summary::after{content:"−"}
+.eps{list-style:none;display:flex;flex-direction:column;padding-bottom:.6rem}
+.eps li{display:grid;grid-template-columns:3.1em minmax(0,1fr) auto;gap:.1rem .7rem;padding:.55rem 0;border-top:1px solid var(--rule);align-items:baseline}
+.ec{font-size:.82rem;font-weight:600;color:var(--ink-2)}
+.eb a{font-weight:700;font-size:.97rem;line-height:1.6}
+.eb p{font-size:.86rem;line-height:1.7;color:var(--ink-2);margin-top:.1rem}
+.ecp{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end;max-width:6.5em}
+@media (max-width:560px){.eps li{grid-template-columns:3.1em minmax(0,1fr)}.ecp{grid-column:2;justify-content:flex-start;max-width:none}}
+.ix-empty{font-size:.9rem;color:var(--ink-2);padding:1rem 0}
+
+/* 用語集 */
+.gl{display:flex;flex-direction:column}
+.gl div{display:grid;grid-template-columns:11em minmax(0,1fr);gap:.2rem 1.2rem;padding:.65rem 0;border-bottom:1px solid var(--rule)}
+.gl dt{font-family:var(--f-head);font-weight:800;line-height:1.6}
+.gl dd{font-size:.94rem;line-height:1.75}
+.glp{display:inline-flex;gap:.4rem;margin-left:.3rem}
+@media (max-width:560px){.gl div{grid-template-columns:minmax(0,1fr)}}
+
+.colophon{font-size:.82rem;line-height:1.75;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:1.2rem;display:flex;flex-direction:column;gap:.5rem}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+
+<div class="page">
+<nav class="toc" aria-label="目次">
+<h2>目次</h2>
+<ol>
+%%TOC%%
+</ol>
+</nav>
+
+<main>
+<header class="cover">
+<p class="kicker">非公式の学習ノート／『鈍 NAMAKURA』開発用</p>
+<h1>ゲーム作りの教科書</h1>
+<p class="sub">桜井政博「ゲーム作るには」全261本を、文字になった資料から38の原理に整理し、開発中の剣戟アクション『鈍 NAMAKURA』へ当てはめたもの。</p>
+<figure class="fig ruler" id="fig-ruler">
+<div class="tl">
+<div class="beat" aria-hidden="true"><span class="first" style="left:0%">1</span><span class="to" style="left:25%">と</span><span style="left:50%">2</span><span class="to" style="left:75%">と</span><span class="last" style="left:100%">3</span></div>
+<div class="tl-track" style="--n:60"></div>
+<div class="tl-axis" aria-hidden="true"><span class="first" style="left:0%">0</span><span style="left:25%">15</span><span style="left:50%">30</span><span style="left:75%">45</span><span class="last" style="left:100%">60f＝1000ms</span></div>
+</div>
+<figcaption><b>図1</b>　60fps の1秒。1目盛が1フレーム（1000÷60 ≒ 16.67ms）。「1と2と3と」と唱えると、拍の間が約30フレーム、「と」までが15フレームになる（<a class="epi" href="https://www.youtube.com/watch?v=567g7PFkJfs" target="_blank" rel="noopener">C09</a>）。本書の図はすべてこの目盛で描く。</figcaption>
+</figure>
+<ul class="stats">
+<li><b>38</b><span>原理（9章）</span></li>
+<li><b>261</b><span>索引の話数</span></li>
+<li><b>%%NV%%</b><span>書き起こしで確認（%%PCT%%%）</span></li>
+<li><b>%%NU%%</b><span>AI 要約のみ</span></li>
+</ul>
+</header>
+
+<section class="sec" id="intro">
+<h2>はじめに</h2>
+<p>この本は、ゲーム作りの基礎を「読み進めれば身につく順」に並べた教科書である。面白さとは何か（第1章）から始め、手応え、見せ方、時間、教え方、ご褒美、絵と音、仕事の進め方、届け方へ進む。各原理は同じ形で書いてある：一言の定義、要点、書き起こしにある数値、根拠の話、やりがちな間違い、そして鈍でどう使うか。</p>
+<p>元になっているのは <code>docs/67-sakurai-sources.md</code> の調査である。原理の番号（01〜38）はその文書の番号をそのまま使っている。章の順に並べ替えたので、本文中の番号は飛ぶ。</p>
+
+<div class="caution">
+<h3>先に、この本の限界</h3>
+<ul class="plain">
+<li><b>公式の文字資料は無い。</b>台本や字幕の公開、チャンネル内容の書籍化は見つからなかった。</li>
+<li><b>根拠はファンの書き起こし。</b>英語版の画面に焼き込まれた公式英語字幕を、ファンが文字認識で読み取ったもの。261本のうち %%NV%% 本は、その本文を全部読んで要点を確かめた。残り %%NU%% 本の要点は、ファンの AI 要約だけが根拠の二次情報である。</li>
+<li><b>動画は見ていない。</b>図・実演・比較映像で伝えている内容（特にモーション、エフェクト、グラフィックの回）は、文字からは一部しか分からない。</li>
+<li><b>確かめた本文は英語字幕。</b>翻訳であり、桜井氏の日本語の言い回しではない。日本語で確かめたのは公式の題だけ。</li>
+<li><b>原理の名前と束ね方は、こちらの整理。</b>桜井氏が38個の原理として番号を振って挙げたものではない。章立ても本書の判断である。</li>
+<li><b>「鈍でどう使うか」は本書の当てはめ。</b>桜井氏の発言ではない。鈍の数値は <code>docs/</code> の各文書から引いた。実機では確かめていないものが多く、推測には推測と書いた。</li>
+</ul>
+</div>
+
+<h3>記号の読み方</h3>
+<dl class="legend">
+<dt>A01</dt><dd>話の記号。A〜N は桜井氏自身のカテゴリ、数字は公式の再生リスト内の順。押すと日本語版の動画（YouTube）が開く。</dd>
+<dt><span class="v">✓</span></dt><dd>公式英語字幕の書き起こしの本文を読んで、要点を確かめた話。原理の根拠に挙げた話は、すべてこれに当たる。</dd>
+<dt><span class="u">要</span></dt><dd>ファンの AI 要約だけが根拠の話。索引にだけ出てくる。数値は書いていない。</dd>
+<dt>数値</dt><dd>書き起こしに出てくる値だけを載せた。フレームから ms への換算など、本書が計算した値にはそう書いた。</dd>
+<dt>docs/70</dt><dd>このプロジェクトの設計文書の番号。P1〜P11 は docs/70 が挙げた「分かりにくさの問題」。</dd>
+</dl>
+
+<h3>引用について</h3>
+<p>著作物の長い転載はしていない。本文は要約で、引用は公式英語字幕の短い一節だけを、出典の話を付けて載せた。内容の権利は桜井政博氏と有限会社ソラにある。参照したファンの資料（GitHub の flossbud/sakurai-game-design、MkHunter/sakurai-game-design、kociden/sakurai-skill）には、いずれも利用許諾の表示が無い。</p>
+
+<h3>鈍について（当てはめの前提）</h3>
+<p>『鈍 NAMAKURA』は、スケートボードで並走しながら刀で戦う、スマホ横持ちの剣戟アクション。操作は5つ：タップ＝弾き、下スワイプ＝屈む、上スワイプ＝跳ぶ、敵のいる側へ横スワイプ＝斬り、反対側へ＝横ずらし。守りに成功すると相手が遅れて「差」が開き、その間だけ斬りが通る。成功を重ねると勢いの段が上がり、世界の流れが速くなる。画の基調は、2026年12月1日の方針で新海誠の映画へ移行中。いまは設計段階で、一面の試作がある。</p>
+</section>
+
+%%BODY%%
+
+<footer class="colophon">
+<p>作成日 2026-12-01。調べきれなかった範囲：動画そのもの、%%NU%% 本の書き起こしとの照合、日本語の原文、各話の公開日、桜井氏の言う「260本」と英語版 261 本の差の理由、転載や二次利用についての公式の方針、コラム単行本との対応。詳しくは <code>docs/67-sakurai-sources.md</code> の (d)。</p>
+<p>チェックリストは %%NQ%% 問。チェックの状態はこのブラウザの中にだけ保存され、ほかの人や端末には伝わらない。</p>
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var KEY='textbook-check-v1';
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  var boxes=[].slice.call(document.querySelectorAll('.ck input[type=checkbox]'));
+  var count=document.getElementById('ck-count');
+  var st=load();
+  function tally(){var n=boxes.filter(function(b){return b.checked}).length;count.textContent=n+' / '+boxes.length+' はい';}
+  boxes.forEach(function(b){
+    if(st[b.id])b.checked=true;
+    b.addEventListener('change',function(){if(b.checked)st[b.id]=1;else delete st[b.id];save(st);tally();});
+  });
+  tally();
+  document.getElementById('ck-reset').addEventListener('click',function(){boxes.forEach(function(b){b.checked=false});st={};save(st);tally();});
+
+  var q=document.getElementById('ix-q'),onlyV=document.getElementById('ix-v'),openBtn=document.getElementById('ix-open'),nOut=document.getElementById('ix-n');
+  var cats=[].slice.call(document.querySelectorAll('#index .cat'));
+  var rows=[].slice.call(document.querySelectorAll('#index .eps li'));
+  var texts=rows.map(function(li){return li.textContent.toLowerCase()});
+  var allOpen=false;
+  function apply(){
+    var t=q.value.trim().toLowerCase(),v=onlyV.checked,shown=0;
+    rows.forEach(function(li,i){
+      var ok=(!t||texts[i].indexOf(t)>=0)&&(!v||li.getAttribute('data-v')==='1');
+      li.hidden=!ok;if(ok)shown++;
+    });
+    cats.forEach(function(d){
+      var any=d.querySelector('.eps li:not([hidden])');
+      d.hidden=!any;
+      if(t)d.open=!!any;
+    });
+    nOut.textContent=(t||v)?shown+' 本':'';
+  }
+  q.addEventListener('input',apply);
+  onlyV.addEventListener('change',apply);
+  openBtn.addEventListener('click',function(){allOpen=!allOpen;cats.forEach(function(d){d.open=allOpen});openBtn.textContent=allOpen?'すべて閉じる':'すべて開く';});
+})();
+</script>

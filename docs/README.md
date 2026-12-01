@@ -121,3 +121,4 @@
 - [69-render-stack.md](69-render-stack.md)：描画の技術スタックの再検討（提案・判断待ち）。「安っぽさ」の原因の分解、候補の比較（Three.js 最新／Babylon／Unity／Unreal／Godot）、推奨（Three.js r187 で描画を作り直す、関門つき。次点 Godot 4.7）、縦切りと分担
 - [66-no-compromise.md](66-no-compromise.md)：妥協の定義と、v002 の妥協の負債表・返済の規則
 - [67-sakurai-sources.md](67-sakurai-sources.md)：桜井政博「ゲーム作るには」の文書化された資料の評価、全261話の一覧（題・URL・要点）、核心原理38個と根拠の話（176話は公式英語字幕の書き起こしで確認）、調べきれなかった範囲
+- [71-sakurai-textbook.html](71-sakurai-textbook.html)：ゲーム作りの教科書（桜井政博「ゲーム作るには」261本→38原理、鈍への当てはめ、チェックリスト62問）。公開版 https://claude.ai/artifact/DPbqJHPFJy2LhfCAVAWyd9 。作り直しは tools/textbook/gen.py

@@ -66,13 +66,14 @@
       { kind: 'ranger', theme: 'dusk', title: 'ROUND 2  夕の高架下', from: 'behind' },
       { kind: 'boss', theme: 'night', title: 'FINAL  終点前', from: 'behind' },
     ],
+    // docs/70 の再調整（2026-12-01）：守りの成功で必ず差が開く（連撃の途中にも一太刀入る）＋「受け」で、v002 より勝ちやすくなった（human normal 66%→86%）。戦いの長さと総被害を v002 に合わせるため、猫足 hp 130→150・postMul .75→.66・dmgMul 1→1.15、無風 hp 150→180・postMul .66→.58・dmgMul 1.3→1.55
     // 敵。patterns は形（phase）ごと。手は 'slash' | 'thrust' | 'sweep'、'a>b'＝a の予兆から b へ切り替える虚、'a~'＝溜めて遅らせる
     enemies: {
       grunt: { name: '定速会', sub: 'TEISOKU-KAI', side: 1, hp: 80, phases: 1, postMul: 1.25, dmgMul: 1, tell: [0.9], follow: 0.85, gap: [1.25, 1.8], chainGap: 0.2, dist: 1.9, weave: 0.3,
         patterns: [[{ w: 5, s: ['slash'] }, { w: 2, s: ['thrust'] }, { w: 2, s: ['sweep'] }, { w: 1.2, s: ['slash', 'slash'] }]] },
-      ranger: { name: '猫足', sub: 'NEKOASHI', side: -1, hp: 130, phases: 1, postMul: 0.75, dmgMul: 1, tell: [0.68], follow: 0.8, gap: [0.95, 1.45], chainGap: 0.16, dist: 1.85, weave: 0.45,
+      ranger: { name: '猫足', sub: 'NEKOASHI', side: -1, hp: 150, phases: 1, postMul: 0.66, dmgMul: 1.15, tell: [0.68], follow: 0.8, gap: [0.95, 1.45], chainGap: 0.16, dist: 1.85, weave: 0.45,
         patterns: [[{ w: 2, s: ['slash'] }, { w: 2.5, s: ['thrust~'] }, { w: 2, s: ['slash', 'thrust'] }, { w: 2, s: ['sweep', 'slash'] }, { w: 2.5, s: ['slash>thrust'] }, { w: 1.5, s: ['slash>sweep', 'slash'] }, { w: 1.2, s: ['slash~', 'slash'] }]] },
-      boss: { name: '無風', sub: 'MUFUU', side: 1, hp: 150, phases: 2, postMul: 0.66, dmgMul: 1.3, tell: [0.58, 0.5], follow: 0.82, gap: [0.85, 1.25], chainGap: 0.15, dist: 1.75, weave: 0, sync: true, switchSide: true,
+      boss: { name: '無風', sub: 'MUFUU', side: 1, hp: 180, phases: 2, postMul: 0.58, dmgMul: 1.55, tell: [0.58, 0.5], follow: 0.82, gap: [0.85, 1.25], chainGap: 0.15, dist: 1.75, weave: 0, sync: true, switchSide: true,
         gapDur: [1, 0.6], slashMul: [1, 1.7],       // 第二形：開いた差が 0.6 倍の速さで閉じる（そのぶん一太刀が重い）
         patterns: [
           [{ w: 2, s: ['slash'] }, { w: 2, s: ['slash', 'slash'] }, { w: 2, s: ['thrust', 'slash'] }, { w: 2, s: ['sweep', 'thrust'] }, { w: 1.5, s: ['slash~'] }, { w: 1.5, s: ['slash', 'sweep', 'slash'] }],

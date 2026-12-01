@@ -371,11 +371,21 @@
     nearmiss(t) { one('sine', 7040, 6900, t, 0.035, 0.11); one('sine', 9397, 0, t, 0.025, 0.06); nz(t, 0.012, 0.16, { type: 'highpass', f0: 9000 }); return 0.15; },
     gapopen(t, o, q) { const s = 60 / A.bpm / 4; one('triangle', tone(q.ch, 2, 4), 0, t, 0.08, 0.13); one('triangle', tone(q.ch, 4, 4), 0, t + s, 0.14, 0.15); one('sine', tone(q.ch, 4, 5), 0, t + s, 0.1, 0.06); return 0.4; },
     tap(t) { nz(t, 0.03, 0.14, { f0: 3800, f1: 7000, q: 1.5 }); return 0.08; },
+    // docs/70 の追加（結果ごとに別の楽器）。blocked＝斬りが相手の刃に受けられた：詰まった鉄（高域なし・下がる）。弾きの成功（澄んだ高域＋音程）と取り違えない
+    blocked(t) { nz(t, 0.05, 0.42, { f0: 1150, q: 4 }); one('square', 208, 138, t, 0.07, 0.2, { ft: 0.06 }); one('sawtooth', 311, 180, t, 0.05, 0.1, { ft: 0.05 }); one('sine', 96, 50, t, 0.09, 0.42, { ft: 0.08 }); return 0.3; },
+    // guard＝受け（早すぎた弾き）：こもった打撃。金属の響きは短く低い
+    guard(t) { nz(t, 0.07, 0.5, { type: 'lowpass', f0: 900, f1: 320, q: 0.8 }); one('triangle', 262, 150, t, 0.07, 0.24, { ft: 0.06 }); one('sine', 120, 62, t, 0.1, 0.45, { ft: 0.09 }); return 0.3; },
+    // glint＝着弾の直前の「いま」：ごく短い高い一音（予兆の音より1オクターブ上）
+    glint(t) { one('sine', 5274, 5274, t, 0.03, 0.1); one('sine', 7902, 0, t, 0.02, 0.05); nz(t, 0.01, 0.1, { type: 'highpass', f0: 8500 }); return 0.1; },
+    // 失敗の理由：早い＝上がる2音（高）／遅い＝下がる2音（低）／操作違い＝同じ濁った音を2回
+    miss_early(t) { one('triangle', 880, 880, t + 0.05, 0.05, 0.2); one('triangle', 1320, 1320, t + 0.12, 0.07, 0.22); return 0.35; },
+    miss_late(t) { one('triangle', 392, 392, t + 0.02, 0.07, 0.24); one('triangle', 262, 247, t + 0.11, 0.12, 0.26); return 0.4; },
+    miss_wrong(t) { one('square', 233, 233, t + 0.05, 0.06, 0.15); one('square', 247, 247, t + 0.05, 0.06, 0.1); one('square', 233, 233, t + 0.15, 0.07, 0.15); one('square', 247, 247, t + 0.15, 0.07, 0.1); return 0.4; },
     don(t) { don(t, 1); return 0.6; },
     clear(t, o, q) { const s = 60 / A.bpm / 4; [0, 1, 2, 3, 4, 6].forEach((d, k) => { const f = tone(q.ch, d, 4); one('square', f, 0, t + k * s, k === 5 ? 0.5 : 0.1, 0.12, { hold: k === 5 ? 0.12 : 0 }); one('triangle', f * 2, 0, t + k * s, k === 5 ? 0.6 : 0.12, 0.1); });
       nz(t + 5 * s, 0.5, 0.12, { type: 'highpass', f0: 8000, a: 0.005 }); one('sine', 110, 55, t + 5 * s, 0.2, 0.4); return 1.2; },
   };
-  const QUANT = { parry: 1, perfect: 1, slash: 1, gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1 };
+  const QUANT = { parry: 1, perfect: 1, slash: 1, gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, miss_early: 1, miss_late: 1, miss_wrong: 1 };
   A.sfx = (name, o) => {
     if (!live() || hidden || !SFX[name]) return;
     const now = ctx.currentTime; if (lastAt[name] && now - lastAt[name] < 0.045) return; lastAt[name] = now;       // 二重呼び出しの抑止

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>lab_char：人物の試作（VRM／手続き＋Blender／旧・箱）</title>
+<!--
+  人物の作り方の実験室（docs/69 §6.2 の 3）。旧 prototype/ride には触らない。
+  使い方：index.html?who=vrm|proc &anim=idle|parry|slash|duck|jump &fps=12|0（0＝補間）&cam=full|face|back|side &nobloom
+  ・who=vrm は VRM を「このリポジトリに置かず」外の URL から読む（既定は three-vrm の見本。?vrm=URL で差し替え）。
+    VRM1_Constraint_Twist_Sample (c) 2022 pixiv Inc. ／ VRM Public License 1.0 https://vrm.dev/licenses/1.0/
+    （ライセンス本文をこの環境から取得できなかったため、リポジトリには同梱していない）
+  ・who=proc は tools/make_nagi.py（Blender bpy）で作った nagi.glb（自作。同梱）。
+  three r187 と @pixiv/three-vrm 3.6.1（どちらも MIT）は CDN から読む。
+-->
+<style>html,body{margin:0;height:100%;background:#1a1830;overflow:hidden}canvas{display:block}
+#hud{position:fixed;left:8px;top:6px;color:#fff;font:12px/1.5 -apple-system,sans-serif;text-shadow:0 1px 2px #000;z-index:2}
+#hud button{font:12px sans-serif;margin:0 3px 3px 0;padding:3px 7px}</style>
+<script type="importmap">{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+ "@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"}}</script>
+</head><body><div id="hud"></div><script type="module" src="lab.js"></script></body></html>

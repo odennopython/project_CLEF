@@ -1,0 +1,135 @@
+// shade.js：新海調のセル塗り（r187、ShaderMaterial、スキンとモーフ対応）。
+// 陰の色・第三の色（照り返し）・縁の光・線の色は、すべて ENV（その場面の空と地面の色）から取る＝人物が世界になじむ（docs/68 柱5）。
+import * as THREE from 'three';
+
+export const ENV = {   // 夕方の逆光。色はリニア
+  sunDir: new THREE.Vector3(-0.5, 0.2, -1).normalize(),          // 太陽の方向（進行方向の先、低い）
+  sunCol: new THREE.Color(1.12, 0.93, 0.74),                     // 日向に掛ける色
+  shadeCol: new THREE.Color(0.60, 0.53, 0.78),                   // 陰に掛ける色（空の青紫）
+  deepCol: new THREE.Color(0.42, 0.36, 0.64),                    // 一段深い陰
+  bounceCol: new THREE.Color(1.04, 0.66, 0.56),                  // 第三の色：夕日に焼けた路面からの照り返し
+  bounceDir: new THREE.Vector3(0.45, -0.7, 0.55).normalize(),   // 照り返しの来る向き（太陽の反対・下から）
+  rimCol: new THREE.Color(2.1, 1.5, 0.95),                       // 逆光の縁（HDR。ブルームでにじむ）
+  lineCol: new THREE.Color(0.42, 0.26, 0.40),                    // 色トレス：固有色に掛ける（黒にしない）
+  skyTop: new THREE.Color(0.16, 0.24, 0.52), skyMid: new THREE.Color(0.62, 0.50, 0.66), skyHor: new THREE.Color(1.25, 0.72, 0.42),
+  fog: new THREE.Color(0.98, 0.62, 0.46),
+};
+const U = {   // 全材質で共有
+  uSunDir: { value: ENV.sunDir }, uSunCol: { value: ENV.sunCol }, uShadeCol: { value: ENV.shadeCol }, uDeepCol: { value: ENV.deepCol },
+  uBounceCol: { value: ENV.bounceCol }, uBounceDir: { value: ENV.bounceDir }, uRimCol: { value: ENV.rimCol }, uLineCol: { value: ENV.lineCol },
+  uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
+  uHeadSize: { value: 0.1 }, uTime: { value: 0 }, uLineW: { value: 1 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
+};
+export const SHARED = U;
+
+const VERT = `
+#include <common>
+#include <morphtarget_pars_vertex>
+#include <skinning_pars_vertex>
+uniform float uOutline, uLineW, uWidth;
+varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol;
+#ifdef USE_COLOR
+#endif
+void main(){
+  vUv = uv; vCol = vec4(1.);
+  #ifdef USE_COLOR
+    vCol.rgb = color.rgb;
+  #endif
+  #include <beginnormal_vertex>
+  #include <morphinstance_vertex>
+  #include <morphnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <morphtarget_vertex>
+  #include <skinning_vertex>
+  vec4 wp = modelMatrix*vec4(transformed, 1.);
+  vec3 wn = normalize(mat3(modelMatrix)*objectNormal);
+  if (uOutline > .5) { float dist = length(cameraPosition - wp.xyz); wp.xyz += wn*uWidth*uLineW*clamp(dist*.42, .35, 3.); }   // 線の太さは画面上でほぼ一定（寄りでは細く）
+  vN = wn; vWp = wp.xyz;
+  gl_Position = projectionMatrix*viewMatrix*wp;
+}`;
+const FRAG = `
+uniform sampler2D map; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uKind, uTh, uTime, uHeadSize;
+uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
+varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol;
+float hash(float n){ return fract(sin(n)*43758.5453); }
+vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
+void main(){
+  vec4 tx = uUseMap > .5 ? texture2D(map, vUv) : vec4(1.);
+  if (tx.a < uAlphaTest) discard;
+  vec3 base = tx.rgb*uColor*vCol.rgb;
+  if (uOutline > .5) {   // 色トレスの線：固有色を濃く・彩度を上げ、場面の線色を掛ける
+    vec3 lc = sat(base, 1.5)*uLineCol; if (uKind > .5 && uKind < 2.5) lc = sat(base, 1.9)*vec3(.62,.30,.30);   // 肌の線は赤茶
+    gl_FragColor = vec4(lc, 1.); return;
+  }
+  vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(cameraPosition - vWp);
+  vec3 L = uSunDir; float th = uTh;
+  // 頭の座標（顔の陰と髪の輪に使う）
+  vec3 hp = (vWp - uHeadPos)/uHeadSize; vec3 hl = vec3(dot(hp, uHeadR), dot(hp, uHeadU), dot(hp, uHeadF));
+  vec3 Ns = N;
+  if (uKind > 1.5 && uKind < 2.5 && uOpt.x > .5) {
+    // 顔：法線を「頭を包む卵形」の法線へ寄せる（鼻・唇・頬の細かい凹凸で陰が汚れない）。光は上下成分を弱めて、陰の境が顔を縦に切る
+    vec3 pn = normalize(vec3(hl.x, hl.y*.25, hl.z + .25)); vec3 pw = normalize(uHeadR*pn.x + uHeadU*pn.y + uHeadF*pn.z);
+    Ns = normalize(mix(N, pw, .82)); L = normalize(L - uHeadU*dot(L, uHeadU)*.7);
+    // しきい値の関数（SDF の顔影マップに相当）：光と反対側の頬に三角の明かりを残し、鼻の脇に陰を置く
+    float side = sign(dot(L, uHeadR)); float cx = hl.x*-side;   // 陰側の頬で正
+    th -= .16*exp(-(pow((cx - .42)/.2, 2.) + pow((hl.y + .12)/.22, 2.)));
+    th += .10*exp(-(pow((cx - .12)/.07, 2.) + pow((hl.y + .1)/.16, 2.)));
+  }
+  float d = dot(Ns, L)*.5 + .5; float aa = fwidth(d)*.75 + .0015;
+  float lit = smoothstep(th - aa, th + aa, d);
+  float deep = 1. - smoothstep(.2 - aa, .2 + aa, d);                 // 3段目：光の真裏だけ一段深く（布と髪）
+  bool skin = uKind > .5 && uKind < 2.5;
+  vec3 shade = sat(base, 1.12)*uShadeCol;
+  if (skin) shade = sat(base, 1.25)*mix(uShadeCol, vec3(.86,.60,.66), .45);   // 肌の陰は血色を残す（灰紫に沈めない）
+  else shade = mix(shade, sat(base, 1.15)*uDeepCol, deep*.8);
+  vec3 col = mix(shade, base*uSunCol, lit);
+  if (uKind > 3.5 && uKind < 4.5) col = mix(base*mix(uShadeCol, vec3(1.), .45), base*uSunCol, lit);   // 目：陰でも濁らせない
+  // 光と陰の境に細い一段（『秒速』で観察された境目の色。docs/68 §1.3）
+  float edge = smoothstep(th - aa, th + aa, d)*(1. - smoothstep(th + .035 - aa, th + .035 + aa, d));
+  col = mix(col, sat(base, 1.5)*mix(uSunCol, vec3(1.1,.62,.5), .6), edge*(skin ? .55 : .3));
+  // 第三の色：陰の側に、路面からの照り返しを一段
+  float b = dot(N, uBounceDir)*.5 + .5; float ba = fwidth(b)*.75 + .002;
+  float bm = smoothstep(.8 - ba, .8 + ba, b)*(1. - lit)*uOpt.y;
+  col = mix(col, sat(base, 1.1)*mix(uShadeCol, uBounceCol, skin ? .75 : .5), bm);
+  // 髪の天使の輪：頭の座標で高さの帯、房ごとにぎざぎざ、視線で上下に動く
+  if (uKind > 2.5 && uKind < 3.5 && uOpt.w > .5) {
+    vec3 hn = normalize(hl); float az = atan(hn.x, hn.z);
+    float vy = dot(V, uHeadU); float c0 = .30 + .32*vy;
+    float seg = floor(az*14.); float jag = (hash(seg) - .5)*.09 + (hash(floor(az*37.)) - .5)*.05;
+    float w = .055 + .03*hash(seg + 7.);
+    float ring = 1. - smoothstep(w*.55, w, abs(hn.y - c0 - jag));
+    float facing = smoothstep(.0, .5, dot(N, V));
+    ring *= facing*step(.2, length(hl))*(1. - step(1.9, length(hl)));
+    col = mix(col, base*uSunCol*1.5 + mix(uShadeCol, uSunCol, lit)*.34, ring*(.5 + .5*lit));
+  }
+  // 逆光の縁：太陽側を向いた輪郭だけが光る
+  float fr = 1. - max(dot(N, V), 0.); float fa = fwidth(fr) + .01;
+  float toSun = smoothstep(-.15, .45, dot(N, uSunDir));
+  float rim = smoothstep(.7 - fa, .7 + fa, fr*(.25 + .75*toSun))*uOpt.z;
+  col = mix(col, mix(base, vec3(1.), .55)*uRimCol, rim);
+  gl_FragColor = vec4(col, 1.);
+}`;
+
+// kind：0 布 1 肌 2 顔 3 髪 4 目 5 金属（刀）
+export function celMat(o = {}) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: Object.assign({ map: { value: o.map || null }, uUseMap: { value: o.map ? 1 : 0 }, uColor: { value: new THREE.Color(o.color !== undefined ? o.color : 0xffffff) }, uAlphaTest: { value: o.alphaTest || 0 },
+      uOutline: { value: 0 }, uKind: { value: o.kind || 0 }, uTh: { value: o.th !== undefined ? o.th : 0.56 }, uWidth: { value: 0 } }, U),
+    vertexShader: VERT, fragmentShader: FRAG, side: o.side !== undefined ? o.side : THREE.FrontSide, vertexColors: !!o.vertexColors, transparent: false,
+  });
+  if (o.colorIsLinear) m.uniforms.uColor.value.copy(o.color);
+  m.name = o.name || 'cel'; m.userData.kind = o.kind || 0; return m;
+}
+// 背面法の線（同じ骨・同じモーフを共有する複製メッシュ）
+export function outlineOf(mesh, mat, width) {
+  const m = mat.clone(); m.uniforms = Object.assign({}, mat.uniforms, { uOutline: { value: 1 }, uWidth: { value: width } }); m.side = THREE.BackSide; m.name = mat.name + '_line';
+  let o;
+  if (mesh.isSkinnedMesh) { o = new THREE.SkinnedMesh(mesh.geometry, m); o.bind(mesh.skeleton, mesh.bindMatrix); }
+  else o = new THREE.Mesh(mesh.geometry, m);
+  if (mesh.morphTargetInfluences) { o.morphTargetInfluences = mesh.morphTargetInfluences; o.morphTargetDictionary = mesh.morphTargetDictionary; }
+  o.position.copy(mesh.position); o.quaternion.copy(mesh.quaternion); o.scale.copy(mesh.scale); o.frustumCulled = false; o.userData.isLine = true; o.renderOrder = mesh.renderOrder;
+  return o;
+}

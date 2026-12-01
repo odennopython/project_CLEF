@@ -6,13 +6,15 @@
   R.fx2 = R.fx2 || {}; const X = R.fx2.ribbon = R.fx2.ribbon || {};
   // 色（docs/64 §3 の略号）。8＝相手の色（毎コマ差し替え）、7＝墨（区画の墨色へ毎コマ同期）
   const HEX = ['#ffffff', '#ffd21e', '#ff9a2e', '#ff5a4e', '#ff3d8a', '#2fe6ff', '#8a5cff', '#22235c', '#ff5a4e', '#2f3fa0', '#fff6e2', '#b9f4ff'];
-  const cW = 0, cY = 1, cO = 2, cP = 4, cC = 5, cV = 6, cEN = 8, cNV = 9, cCR = 10, cIC = 11;
+  const cW = 0, cY = 1, cO = 2, cT = 3, cP = 4, cC = 5, cV = 6, cEN = 8, cNV = 9, cCR = 10, cIC = 11;
   const ENEMY = { grunt: '#ff5a4e', brute: '#ff5a4e', ranger: '#17d9c2', phantom: '#17d9c2', sparrow: '#b6f03c', boss: '#dfe2f2' };
   const CFG = X.CFG = {
     trail: { w: [0.3, 0.44, 0.62, 0.86], len: [4.2, 6, 8, 11], sway: [0.1, 0.16, 0.24, 0.34], drift: [2.2, 2.6, 3.0, 3.4], driftSide: 'auto', lift: [0.1, 0.16, 0.22, 0.3], bands: [[cY, cW], [cY, cC, cW], [cP, cY, cC, cW], [cP, cY, cC, cW]] },
     wind: { n: [3, 5, 7, 10] },
     arc: { r: [1.8, 2.05, 2.3, 2.6], w: [0.5, 0.56, 0.64, 0.72], step: 1 / 12 },
     slip: { n: 5, tear: 0.25 }, tip: { life: 0.12, w: 0.07 }, gapLine: { w: 0.24 },
+    path: { w: 0.065, lift: 0.14, head: 0.2 },                       // 刃の通り道（docs/70 §6-2-3）：差が開いているあいだ、主人公の刃から相手へ伸びる黄の細い線。差の残りに比例して縮む
+    tell: { thrustW: 0.075, sweepW: 0.2, glint: 2, past: 0.95, arc: 0.85, hold: 0.4 },   // 予兆の印（docs/70 §6-3）：突き＝胸の高さの水平の線（下が空く）、足払い＝路面の低い弧（上が空く）。glint＝着弾直前の太さの倍率
   };
   X.enabled = true; X.debugTier = null; X.stats = { tris: 0, ribbons: 0, verts: 0 };
 
@@ -288,12 +290,12 @@
       }
       const sd = A.seed + k * 3.3;
       if (k === 0) {
-        if (!low) { sty(1, sd + 5, 0, 0, 0, 0.6); bands(A.hit ? cY : cW); arcStrip(A, cx, cy, cz, -sw - 0.5, sw - 0.42, A.r * 0.95, hw * 0.8, n); }   // 残像のスミア（前の位置の弧を網点で）
-        sty(1, sd, 0.1, 0, 0); if (calmFlash && A.hit) bands(cY, cY, cW); else bands(cW); arcStrip(A, cx, cy, cz, -sw, sw, A.r, hw * (calmFlash ? 0.75 : 1), n);   // フラッシュ控えめの設定では、白一色の大きな面を出さない
+        if (!low) { sty(1, sd + 5, 0, 0, 0, 0.6); bands(A.hit ? cY : cIC); arcStrip(A, cx, cy, cz, -sw - 0.5, sw - 0.42, A.r * 0.95, hw * 0.8, n); }   // 残像のスミア（前の位置の弧を網点で）
+        sty(1, sd, 0.1, 0, 0); if (calmFlash && A.hit) bands(cY, cY, cW); else bands(A.hit ? cW : cIC); arcStrip(A, cx, cy, cz, -sw, sw, A.r, hw * (calmFlash ? 0.75 : 1), n);   // フラッシュ控えめの設定では、白一色の大きな面を出さない
       } else if (k === 1) {
         if (!low && A.hit) { sty(1, sd + 5, 0, 0, 0.2, 0.42); bands(cY); arcStrip(A, cx, cy, cz, -sw - 0.3, sw - 0.5, A.r * 0.97, hw * 0.55, n); }
         if (t3 && A.hit) { sty(1, sd + 9, 0.16, 0, 0); bands(cP, cO); arcStrip(A, cx, cy, cz, -sw * 0.72, sw * 1.12, A.r * 1.16 + hw * 0.3, hw * 0.42, n); }      // 紅のこだま弧（1コマ遅れ）
-        sty(1, sd, 0.12, 0, A.hit ? 0.1 : 0.34); if (!A.hit) bands(cW); else if (t2) bands(cY, cC, cW); else bands(cY, cY, cW); arcStrip(A, cx, cy, cz, -sw * 0.52, sw * 1.07, A.r * 1.05, hw * (A.hit ? 0.8 : 0.5), n);
+        sty(1, sd, 0.12, 0, A.hit ? 0.1 : 0.34); if (!A.hit) bands(cIC); /* 通らなかった振り＝青白（黄・白は使わない。docs/70） */ else if (t2) bands(cY, cC, cW); else bands(cY, cY, cW); arcStrip(A, cx, cy, cz, -sw * 0.52, sw * 1.07, A.r * 1.05, hw * (A.hit ? 0.8 : 0.5), n);
       } else if (k === 2 && A.hit) {
         if (t3) { sty(1, sd + 9, 0.2, 0, 0.3); bands(cP, cO); arcStrip(A, cx, cy, cz, -sw * 0.3, sw * 1.2, A.r * 1.24 + hw * 0.3, hw * 0.3, n); }
         sty(1, sd, 0.16, 0, 0.47); if (t2) bands(cY, cC, cW); else bands(cY, cY, cW); arcStrip(A, cx, cy, cz, -sw * 0.12, sw * 1.14, A.r * 1.1, hw * 0.52, n);   // 3片に千切れる
@@ -351,6 +353,16 @@
       // 切先から黄の菱形が滴る（0.5 秒ごと）
       gapS.dripT -= adv; if (gapS.dripT <= 0 && isF(R.hero, 'tip')) { gapS.dripT = 0.5; const p = R.hero.tip(tA); diamond(p.x, p.y, p.z, 0, 0.4, 0, { life: 0.42, size: 0.085, flow: 0.12, g: 7, stretch: 1.7, rot: Math.PI / 2 }); diamond(p.x, p.y + 0.05, p.z, ux * 0.8, 1.2, 0, { life: 0.3, size: 0.055, flow: 0.12, g: 7, c0: cW, c1: cW }); }
     }
+    // 刃の通り道：スロー（差）の中で「次の操作」を画で置く。主人公の胸の前から相手の胸へ、黄の細い線＋先端の菱形。差の残りに比例して縮む（残り時間）
+    if (gapS.on && eOK && hOK && isF(R.hero, 'chest')) {
+      const PC = CFG.path, a = R.hero.chest(tA), ax = a.x, ay = a.y, az = a.z, b = R.enemy.chest(tB), dx = b.x - ax, dy = b.y - ay, dz = b.z - az, d = Math.hypot(dx, dy, dz) || 1, f = clamp(gapS.v, 0, 1) * Math.min(1, gapS.t / 0.1 + 0.25), u0 = Math.min(0.9, 0.38 / d), m = 9;
+      const u1 = u0 + (1 - u0) * f, wq = PC.w * (1 + 0.3 * (q12 % 2));
+      if (u1 - u0 > 0.04) {
+        for (let j = 0; j < m; j++) { const q = j / (m - 1), u = lerp(u0, u1, q); TP[j * 3] = ax + dx * u; TP[j * 3 + 1] = ay + dy * u + PC.lift * Math.sin(Math.PI * u); TP[j * 3 + 2] = az + dz * u; TW[j] = wq * Math.min(1, 0.35 + q * 3); TU[j] = q; TS[j] = u * d; }
+        sty(0, 4.4, 0.2); bands(cY, cW, cY); strip(TP, TW, TU, TS, m, 2);
+        sty(3, 1, 0.22); bands(cY, cW); quad(TP[(m - 1) * 3], TP[(m - 1) * 3 + 1], TP[(m - 1) * 3 + 2], PC.head * (1 + 0.2 * (q12 % 2)), PC.head * 0.62, Math.atan2(dy, Math.hypot(dx, dz)));
+      }
+    }
     // 刃の光跡：差が開いているあいだ・斬りととどめ（黄）、弾き（白・短い）
     const h = R.hero; if (!hOK || !isF(h, 'tip') || h.drawn === false) { tip.n = 0; return; }
     const an = h.anim, swing = an === 'slash' || an === 'finisher', show = gapS.on || swing || an === 'parry', life = CFG.tip.life * (swing ? 1.5 : an === 'parry' && !gapS.on ? 0.7 : 1), p = h.tip(tA), H = tip.H;
@@ -360,6 +372,29 @@
     if (show && tip.n > 2) { const n = tip.n, w = CFG.tip.w * (swing ? 2 : 1) * juice; let m = 0;
       for (let j = 0; j < n; j++) { const u = clamp(H[j * 4 + 3] / life, 0, 1); TP[m * 3] = H[j * 4]; TP[m * 3 + 1] = H[j * 4 + 1]; TP[m * 3 + 2] = H[j * 4 + 2]; TW[m] = w * (1 - u) * Math.min(1, 0.4 + j * 0.6); TU[m] = u; TS[m] = j * 0.12; m++; }
       sty(0, 6.6, 0.18, 0.5); if (an === 'parry' && !gapS.on) bands(cW, cIC); else bands(cY, cW); strip(TP, TW, TU, TS, m, 2); }
+  }
+
+  // ───────── 予兆の印（技ごとに形と位置を変える。docs/70 §6-3） ─────────
+  // 横斬り＝刃先の四芒星（char.js）。突き＝相手の刃先から主人公の胸の高さへ走る水平の線（線の下が空いている＝屈む）。足払い＝路面を這う低い弧（弧の上が空いている＝跳ぶ）。
+  // 着弾の 0.17 秒前（R.state.tellGlint）は白く太く光る＝「いつ」。操作違いで被弾したら、その印を少し残す（「これが来ていた」）
+  const tm = { a: '', until: 0, k: 1 };
+  function drawMark(a, k, glint, ghost) {
+    const TC = CFG.tell, h = R.hero, e = R.enemy, hp = h.root.position, ep = e.root.position, sd = ep.x >= hp.x ? 1 : -1, gk = glint ? TC.glint : 1, fl = 1 + 0.25 * (q12 % 2), grow = clamp(k * 2.2 + 0.15, 0, 1);
+    if (a === 'thrust') {
+      const c = isF(h, 'headPos') ? h.headPos(tA) : null, y = c ? c.y - 0.16 : 1.38, x0 = ep.x - sd * 0.25, z0 = ep.z, x1 = hp.x - sd * TC.past, z1 = hp.z, m = 6;   // 首の高さを横切る線（追走の画で主人公の体に隠れない。相手の体から主人公の向こうまで）
+      for (let j = 0; j < m; j++) { const q = j / (m - 1) * grow; TP[j * 3] = lerp(x0, x1, q); TP[j * 3 + 1] = y; TP[j * 3 + 2] = lerp(z0, z1, q); TW[j] = TC.thrustW * gk * fl * (j === m - 1 ? 0.25 : 1); TU[j] = q; TS[j] = q * 3; }
+      sty(0, 9.1, glint || ghost ? 0 : 0.2); if (glint) bands(cW); else if (ghost) bands(cT); else bands(cT, cW, cT); strip(TP, TW, TU, TS, m, 2);
+    } else if (a === 'sweep') {
+      const dx = hp.x - ep.x, dz = hp.z - ep.z, d = Math.hypot(dx, dz) || 1, r = d + 0.3, a0 = Math.atan2(dz, dx), sp = TC.arc * grow, m = 11;
+      for (let j = 0; j < m; j++) { const q = j / (m - 1), an = a0 + (q * 2 - 1) * sp; TP[j * 3] = ep.x + Math.cos(an) * r; TP[j * 3 + 1] = 0.05; TP[j * 3 + 2] = ep.z + Math.sin(an) * r; TW[j] = TC.sweepW * gk * fl * Math.min(1, 0.3 + 4 * Math.min(q, 1 - q)); TU[j] = q; TS[j] = q * 4; }
+      sty(0, 12.3, glint || ghost ? 0 : 0.18); if (glint) bands(cW); else if (ghost) bands(cT); else bands(cT, cW, cT); strip(TP, TW, TU, TS, m, 1, 0, 1, 0);
+    }
+  }
+  function updTell() {
+    const st = R.state || EMPTY, tl = st.tell;
+    if (!enemyOK() || !heroOK() || R.enemy.tellFx === false) return;
+    if (tl && (tl.attack === 'thrust' || tl.attack === 'sweep') && st.phase === 'duel') { tm.a = tl.attack; tm.k = tl.k; drawMark(tl.attack, tl.k, !!st.tellGlint, false); }
+    else if (real < tm.until && tm.a) drawMark(tm.a, 1, false, true);
   }
 
   // ───────── 毎コマ ─────────
@@ -381,7 +416,7 @@
     // とどめの大弧：相手の倒れる／崩れる動きが始まったコマで出す（combat の時間割が変わっても合う）
     if (fin.on) { const e = R.enemy, t = real - fin.t0, started = e && t > 0.06 && (e.anim !== fin.anim || (e.animT || 0) < fin.prevT - 0.05); if (e) { fin.prevT = e.animT || 0; }
       if (started || t > 0.75) { fin.on = false; spawnArc({ hit: true, big: true, chain: 0, roll: 0.25 }); const s = sideOf(); spawnSmear(s, 0, -0.2, 2.6, 0.95); if (isF(trailApi, 'pulse')) trailApi.pulse(0.6, 0.3); } }
-    updTrail(dt, adv); updWind(dt, adv); updGap(dt, adv); updSmears(adv); updArcs(adv); updDiamonds(dt, adv);
+    updTrail(dt, adv); updWind(dt, adv); updGap(dt, adv); updTell(); updSmears(adv); updArcs(adv); updDiamonds(dt, adv);
     const A = geo.attributes; A.position.needsUpdate = true; A.aUV.needsUpdate = true; A.aA.needsUpdate = true; A.aB.needsUpdate = true; A.aC.needsUpdate = true; geo.index.needsUpdate = true;
     if (A.position.updateRange) { A.position.updateRange.count = Math.max(3, vn * 3); A.aUV.updateRange.count = Math.max(2, vn * 2); A.aA.updateRange.count = A.aB.updateRange.count = A.aC.updateRange.count = Math.max(4, vn * 4); geo.index.updateRange.count = Math.max(3, inn); }
     geo.setDrawRange(0, inn); mesh.visible = inn > 0; X.stats.tris = inn / 3; X.stats.ribbons = nrib; X.stats.verts = vn;
@@ -400,7 +435,8 @@
   on('parry', (d) => { if (d.perfect) trailApi.pulse(0.35, 0.12); });
   on('tier', (d) => { if (d.up || (typeof d.value === 'number' && typeof d.prev === 'number' && d.value > d.prev)) { trailApi.pulse(0.6, 0.2); X.burst(low ? 5 : 10); } });
   on('gapopen', () => { gapS.evT = real; gapOpen(); }); on('gapclose', () => { gapS.evT = real; gapClose(); });
-  on('duel:start', () => { slip.st = 'off'; gapS.on = false; chain = 0; fin.on = false; });
+  on('miss', (d) => { if (d.why === 'wrong' && (d.attack === 'thrust' || d.attack === 'sweep')) { tm.a = d.attack; tm.until = real + CFG.tell.hold; } });   // 操作違い：来ていた技の印を少し残す
+  on('duel:start', () => { slip.st = 'off'; gapS.on = false; chain = 0; fin.on = false; tm.until = 0; });
   on('enemy:down', () => { if (slip.st === 'on') { slip.st = 'tear'; slip.t = 0; } gapS.on = false; });
   on('duel:clear', () => { tr.flourT = 0; });
   on('title', () => { tr.n = 0; tr.nB = 0; tip.n = 0; slip.st = 'off'; gapS.on = false; for (let i = 0; i < DN; i++) dia[i].on = false; for (let i = 0; i < WN; i++) wind[i].on = false; for (let i = 0; i < arcs.length; i++) arcs[i].on = false; });
