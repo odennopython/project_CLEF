@@ -76,7 +76,7 @@ void main(){
     // しきい値の関数（SDF の顔影マップに相当）：光と反対側の頬に三角の明かりを残し、鼻の脇に陰を置く
     float side = sign(dot(L, uHeadR)); float cx = hl.x*-side;   // 陰側の頬で正
     th -= .16*exp(-(pow((cx - .42)/.2, 2.) + pow((hl.y + .12)/.22, 2.)));
-    th += .10*exp(-(pow((cx - .12)/.07, 2.) + pow((hl.y + .1)/.16, 2.)));
+    th += .05*exp(-(pow((cx - .12)/.07, 2.) + pow((hl.y + .1)/.16, 2.)));
   }
   float d = dot(Ns, L)*.5 + .5; float aa = fwidth(d)*.75 + .0015;
   float lit = smoothstep(th - aa, th + aa, d);
@@ -97,8 +97,8 @@ void main(){
   // 髪の天使の輪：頭の座標で高さの帯、房ごとにぎざぎざ、視線で上下に動く
   if (uKind > 2.5 && uKind < 3.5 && uOpt.w > .5) {
     vec3 hn = normalize(hl); float az = atan(hn.x, hn.z);
-    float vy = dot(V, uHeadU); float c0 = .30 + .32*vy;
-    float seg = floor(az*14.); float jag = (hash(seg) - .5)*.09 + (hash(floor(az*37.)) - .5)*.05;
+    float vy = dot(V, uHeadU); float c0 = .42 + .3*vy;
+    float seg = floor(az*14.); float jag = (hash(seg) - .5)*.06 + (hash(floor(az*37.)) - .5)*.03;
     float w = .055 + .03*hash(seg + 7.);
     float ring = 1. - smoothstep(w*.55, w, abs(hn.y - c0 - jag));
     float facing = smoothstep(.0, .5, dot(N, V));

@@ -70,18 +70,18 @@ void main(){
   gl_FragColor = vec4(sqrt(clamp(col * a / 6.0, 0.0, 1.0)), a);   // 乗算済み・平方根で 8bit に収める
 }`;
 
-export function bakeSky(renderer, W = 2048, H = 1024) {
+export function bakeSky(renderer, W = 2048, H = 1024) { const keep = [];
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mat = new THREE.ShaderMaterial({ uniforms: { uSunDir: U.uSunDir, uLayer: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: BAKE_FRAG, depthTest: false });
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  const qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); qm.frustumCulled = false; scene.add(qm);
   const out = [];
   for (let i = 0; i < 2; i++) {
     const rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false });
-    mat.uniforms.uLayer.value = i; renderer.setRenderTarget(rt); renderer.render(scene, cam); out.push(rt);
+    mat.uniforms.uLayer.value = i; renderer.setRenderTarget(rt); renderer.render(scene, cam); out.push(rt); keep.push(rt);
   }
   renderer.setRenderTarget(null); mat.dispose();
   U.uSkyTex.value = out[0].texture; U.uSkyTex2.value = out[1].texture;
-  return { bytes: W * H * 4 * 2 };
+  return { bytes: W * H * 4 * 2, rts: keep };
 }
 
 export function makeDome() {
@@ -99,8 +99,8 @@ export function makeDome() {
         float cs = max(dot(d, uSunDir), 0.0);
         // 星（天頂の側だけ、ごく少し）
         vec2 sp = d.xz / (abs(d.y) + 0.2) * 90.0; vec2 si = floor(sp); float sr = h21(si);
-        float st = step(0.985, sr) * smoothstep(0.35, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.30, 0.75, d.y);
-        c += vec3(0.8, 0.85, 1.0) * st * (0.5 + sr);
+        float st = step(0.9955, sr) * smoothstep(0.16, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.45, 0.85, d.y);
+        c += vec3(0.8, 0.85, 1.0) * st * 0.6;
         c += vec3(60.0, 30.0, 12.0) * smoothstep(0.99990, 0.99997, cs);          // 太陽の円盤（HDR）
         float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
         vec4 h = texture2D(uSkyTex2, vec2(a + uTime * 0.0006, v)); c = c * (1.0 - h.a) + h.rgb * h.rgb * 6.0;
@@ -109,7 +109,7 @@ export function makeDome() {
         gl_FragColor = vec4(c, 1.0 - max(b.a, h.a * 0.5));    // alpha＝空がどれだけ抜けているか（光芒・フレア用）
       }`,
   });
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); m.frustumCulled = false; m.renderOrder = -10;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mat); m.frustumCulled = false; m.renderOrder = 10;
   return m;
 }
 

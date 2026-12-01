@@ -33,7 +33,7 @@ export function makePost(renderer, opt) {
       vec3 a = S(vec2(-2, 2)), b = S(vec2(0, 2)), c = S(vec2(2, 2)), d = S(vec2(-2, 0)), e = S(vec2(0, 0)), f = S(vec2(2, 0)), g = S(vec2(-2, -2)), h = S(vec2(0, -2)), i = S(vec2(2, -2));
       vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
       vec3 col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
-      if (first > 0.5) { float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 0.75) / 1.5, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.035; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）
+      if (first > 0.5) { float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 0.75) / 1.5, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.010; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）
       gl_FragColor = vec4(col, 1.0);
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const mUp = sm(/* glsl */`uniform sampler2D t, add; uniform vec2 px; uniform float w; varying vec2 vUv;
@@ -129,7 +129,7 @@ export function makePost(renderer, opt) {
       const wts = [1.0, 1.0, 1.1, 1.2, 1.3];
       let acc = mips[NM - 1][0];
       for (let i = NM - 2; i >= 0; i--) { mUp.uniforms.t.value = acc.texture; mUp.uniforms.add.value = mips[i][0].texture; mUp.uniforms.px.value.set(1 / acc.width, 1 / acc.height); mUp.uniforms.w.value = wts[i]; pass(mUp, mips[i][1]); acc = mips[i][1]; }
-      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = 0.30;
+      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = 0.24;
     } else mComp.uniforms.fBloom.value = 0;
     const rayOn = P.on.rays && front && !dbg && sx > -0.5 && sx < 1.5 && sy > -0.5 && sy < 1.5;
     if (rayOn) {

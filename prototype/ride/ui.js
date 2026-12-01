@@ -672,7 +672,7 @@
   let ciEl = null, ciTimer = 0, tagEl = null, tagTimer = 0; const ciLast = {}, MINOR = { parry: 1, gap: 1, duck: 1, hop: 1 };
   function tag(key) {
     const d = TAGS[key]; if (!d) return; if (tuEl && MINOR[key]) return; if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }   // 昇段の文字が出ている間、小さな札は出さない（文字を重ねない）
-    tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); tagEl._k = key; if (d[2] === 'm' || d[2] === 'c') { tagEl.style.top = '31%'; tagEl.style.left = '50%'; }   // 失敗・受けの札は、成功の札（上）と別の位置（主人公の頭上）に出す if (ciEl || tuEl) { tagEl.style.top = '30%'; tagEl.style.left = '79%'; } L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
+    tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); tagEl._k = key; if (d[2] === 'm' || d[2] === 'c') { tagEl.style.top = '31%'; tagEl.style.left = '50%'; }   /* 失敗・受けの札は、成功の札（上）と別の位置（主人公の頭上）に出す */ if (ciEl || tuEl) { tagEl.style.top = '30%'; tagEl.style.left = '79%'; } L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
     const me = tagEl; tagTimer = after(d[2] === 'm' ? 760 : 430, () => { me.remove(); if (tagEl === me) tagEl = null; });
   }
   function band(o) {

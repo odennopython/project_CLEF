@@ -578,7 +578,7 @@
       s.visible = on; J.pb.copy(J.cb); J.pt.copy(J.ct); this.hasPrev = true;
     }
     update(dt) {
-      dt = dt || 0; const hold = ((R.time && R.time.hold) || 1 / 12) * (this.holdMul > 0 ? Math.max(0.2, Math.min(1, this.holdMul)) : 1); let d = this._def;   // holdMul：スロー中（combat.js が渡す）はコマ打ちの間隔も縮めて、実時間で 12fps の刻みを保つ this.t += dt; this.animT += dt;
+      dt = dt || 0; const hold = ((R.time && R.time.hold) || 1 / 12) * (this.holdMul > 0 ? Math.max(0.2, Math.min(1, this.holdMul)) : 1); let d = this._def;   /* holdMul：スロー中（combat.js が渡す）はコマ打ちの間隔も縮めて、実時間で 12fps の刻みを保つ */ this.t += dt; this.animT += dt;
       if (!d.loop && this.animT >= this.animDur && !this.ended) { this.ended = true; const cb = this.animOpts.onEnd; if (!d.stay) { const o = this.animOpts; this.play('ride'); d = this._def; this.animOpts = { was: o }; } if (cb) cb(); }
       // 姿勢：コマ打ち。play() の直後（0コマ目）は必ず新しい姿勢になる
       let k, q;

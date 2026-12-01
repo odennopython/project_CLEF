@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
-export const SUN_AZ = 15 * Math.PI / 180, SUN_EL = 5.5 * Math.PI / 180;
+export const SUN_AZ = 5 * Math.PI / 180, SUN_EL = 6.5 * Math.PI / 180;
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 
 export const U = {   // 全材質で共有する uniform（光と色の仕様はここに集める）
@@ -11,10 +11,10 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uSkyCol: { value: new THREE.Color(0.30, 0.36, 0.78) },     // 上からの空の光＝陰の色（青紫）
   uGndCol: { value: new THREE.Color(0.34, 0.26, 0.40) },     // 下からの照り返し
   uWarmCol: { value: new THREE.Color(0.95, 0.42, 0.34) },    // 太陽側の地平の光（陰の中の桃色）
-  uFogDen: { value: 0.0052 },
-  uEmis: { value: 5.0 },
+  uFogDen: { value: 0.0034 },
+  uEmis: { value: 2.4 },
   uTime: { value: 0 },
-  uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 1024) },
+  uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
   uDetail: { value: null }, uSkyTex: { value: null }, uSkyTex2: { value: null },
   uDbg: { value: 0 }, uFlat: { value: 0 }, uShadowOn: { value: 1 },
 };
@@ -22,7 +22,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
 export const GLSL_SKY = /* glsl */`
 uniform vec3 uSunDir;
 // 描いた空の階調（かたわれ時）。霞の色もここから取るので、遠景は必ず空へ溶ける
-vec3 skyGrad(vec3 d){
+vec3 skyBase(vec3 d){
   d = normalize(d);
   float e = clamp(d.y, 0.0, 1.0);
   vec2 dh = normalize(d.xz + vec2(1e-5)); vec2 sh = normalize(uSunDir.xz);
@@ -37,9 +37,10 @@ vec3 skyGrad(vec3 d){
   vec3 c = mix(hor, low, smoothstep(0.0, 0.11, e));
   c = mix(c, mid, smoothstep(0.07, 0.36, e));
   c = mix(c, zen, smoothstep(0.26, 0.9, e));
-  c += vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55;
   return c;
 }
+vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55; }
+vec3 skyGrad(vec3 d){ return skyBase(d) + skyGlow(d); }
 `;
 
 export const GLSL_FOG = /* glsl */`
@@ -49,9 +50,9 @@ vec3 applyFog(vec3 col, vec3 wpos){
   vec3 v = wpos - cameraPosition; float d = length(v); v /= d;
   float hf = exp(-max(wpos.y, 0.0) * 0.022);
   float f = 1.0 - exp(-d * uFogDen * mix(0.45, 1.0, hf));
-  vec3 fc = skyGrad(vec3(v.x, 0.035 + max(v.y, 0.0) * 0.5, v.z));
-  float cs = max(dot(v, uSunDir), 0.0);
-  f = clamp(f + pow(cs, 6.0) * 0.10 * smoothstep(4.0, 40.0, d), 0.0, 1.0);
+  vec3 fd = vec3(v.x, 0.035 + max(v.y, 0.0) * 0.5, v.z);
+  vec3 fc = skyBase(fd) * 0.82 + skyGlow(fd) * 0.22;
+  f = min(f, 0.93);
   return mix(col, fc, f);
 }
 `;
@@ -170,7 +171,7 @@ export function paintMat(map, opt = {}) {
 // 電線：画面上で 1 画素より細くならない帯。細い分は透明度で表す（階段を出さない）
 export function wireMat() {
   return new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) } }, U), transparent: true, depthWrite: false,
+    uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) } }, U), transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
       attribute vec3 aNext; attribute float aSide; attribute float aW; uniform vec2 uRes; varying float vA; varying vec3 vW; varying float vS;
       void main(){

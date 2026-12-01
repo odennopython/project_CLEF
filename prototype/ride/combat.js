@@ -305,7 +305,7 @@
       clashPoint(v1); vUp.set(-E.side * 0.4, 1, 0.3);
       if (!fxc('impactBurst', v1, CFG.color.white)) { fxc('spark', v1, vUp, CFG.color.white, perfect ? 18 : 10); fxc('ring', v1, CFG.color.white, perfect ? 1.8 : 1.1); }
       else fxc('spark', v1, vUp, CFG.color.white, perfect ? 12 : 6);   // 弾きの火花は白だけ（黄は斬れたときだけ）
-      impact(perfect ? 'invert' : 'white', perfect ? 2 : 1);   // 白い全画面は1コマ（2コマ目から相手の遅れ＝差の印が見える。docs/70 §6-2-5） rg('punch', perfect ? -9 : -5, perfect ? 0.3 : 0.18); gx('shake', perfect ? 0.12 : 0.07, perfect ? 0.22 : 0.15);
+      impact(perfect ? 'invert' : 'white', perfect ? 2 : 1);   /* 白い全画面は1コマ（2コマ目から相手の遅れ＝差の印が見える。docs/70 §6-2-5） */ rg('punch', perfect ? -9 : -5, perfect ? 0.3 : 0.18); gx('shake', perfect ? 0.12 : 0.07, perfect ? 0.22 : 0.15);
       if (perfect) { rig('parry', true); S.camBackAt = S.now + F.camBack + JU.hs.perfect; gx('speedLines', 1); S.linesOff = S.now + 0.45; cutin('perfect'); }
       anim('hero', 'parry', 0.28, E.side);
     }

@@ -21,7 +21,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, innerW
 const size = renderer.getDrawingBufferSize(new THREE.Vector2());
 const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, rt); composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(size.clone(), 0.3, 0.5, 1.15); composer.addPass(bloom); composer.addPass(new OutputPass());
+const bloom = new UnrealBloomPass(size.clone(), 0.24, 0.5, 1.2); composer.addPass(bloom); composer.addPass(new OutputPass());
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
 // ───────── 場面：夕方の逆光 ─────────
@@ -36,7 +36,7 @@ function buildWorld() {
       void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.);
         vec3 c = mix(uHor, uMid, smoothstep(0., .22, y)); c = mix(c, uTop, smoothstep(.14, .7, y));
         float sd = max(dot(d, uSun), 0.);
-        c += vec3(1.4,.75,.35)*pow(sd, 6.)*.55 + vec3(2.2,1.5,.9)*pow(sd, 60.)*.6 + vec3(9.,7.,4.5)*smoothstep(.9992, .9996, sd);
+        c += vec3(1.4,.75,.35)*pow(sd, 6.)*.3 + vec3(2.2,1.5,.9)*pow(sd, 60.)*.4 + vec3(9.,7.,4.5)*smoothstep(.9992, .9996, sd);
         // 雲：水平に流れる層。太陽側の下の縁が焼ける
         vec2 uv = d.xz/(d.y + .12)*vec2(.55, 1.6); float cl = smoothstep(.5, .78, fbm(uv + 3.))*smoothstep(.02, .16, d.y)*(1. - smoothstep(.5, .9, d.y));
         float cl2 = smoothstep(.5, .78, fbm(uv + 3. + vec2(0., .22)));
@@ -44,7 +44,7 @@ function buildWorld() {
         c = mix(c, cc, cl*.85);
         gl_FragColor = vec4(c, 1.); }` }));
   sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
-  scene.fog = new THREE.Fog(ENV.fog, 14, 150);
+  scene.fog = new THREE.Fog(ENV.fog, 20, 170);
   // 路面：夕日が道の先から照り返す
   const road = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShaderMaterial({ uniforms: { uSun: { value: ENV.sunDir }, uFog: { value: ENV.fog } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
@@ -59,7 +59,7 @@ function buildWorld() {
         c = mix(c, vec3(.72,.62,.64), ln*rd*.8);
         vec3 R = reflect(-V, vec3(0.,1.,0.)); float sp = pow(max(dot(R, uSun), 0.), 26.);                              // 逆光の照り返し
         c += vec3(1.5,.8,.4)*sp*(.3 + .7*n2(vW.xz*vec2(9., 1.5)))*rd*.6 + vec3(.5,.24,.12)*pow(max(dot(R, uSun), 0.), 5.)*.12;
-        c *= 1. - sh; float d = length(cameraPosition - vW); c = mix(c, uFog, smoothstep(14., 150., d)*.92);
+        c *= 1. - sh; float d = length(cameraPosition - vW); c = mix(c, uFog, smoothstep(20., 170., d)*.9);
         gl_FragColor = vec4(c, 1.); }` }));
   road.rotation.x = -Math.PI / 2; scene.add(road);
   // 逆光の影絵：電柱・電線・ガードレール・遠くの家並み（箱。あくまで「単純な背景」）
@@ -104,7 +104,7 @@ function buildKatana(s) {   // +y が刃先。握りの中心が原点
 }
 // 鎖のばね（マフラー・束ねた髪）：先頭を留め、風（進行の逆＝+z）とはためきで流す。形は毎コマ作り直す扁平な管
 class Streamer {
-  constructor(o) { Object.assign(this, { n: 14, len: 1.2, w0: 0.1, w1: 0.14, th: 0.012, sides: 8, wind: 60, grav: 9, flutter: 1, phase: 0, taper: 0, lift: 0.0 }, o);
+  constructor(o) { Object.assign(this, { n: 14, len: 1.2, w0: 0.1, w1: 0.14, th: 0.012, sides: 8, wind: 46, grav: 9, flutter: 1.5, phase: 0, taper: 0, lift: 0.0 }, o);
     this.p = []; this.v = []; for (let i = 0; i <= this.n; i++) { this.p.push(V(0, 0, i * this.len / this.n)); this.v.push(V(0, 0, 0)); } this.init = false;
     const nv = (this.n + 1) * this.sides, idx = []; for (let i = 0; i < this.n; i++) for (let j = 0; j < this.sides; j++) { const a = i * this.sides + j, b = i * this.sides + (j + 1) % this.sides, c = a + this.sides, d = b + this.sides; idx.push(a, b, c, b, d, c); }
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2)); g.setIndex(idx);
@@ -153,7 +153,7 @@ async function loadVRM() {
     m.frustumCulled = false; const arr = Array.isArray(m.material) ? m.material : [m.material], lineArr = []; let any = false;
     const next = arr.map((src) => { if (src.isOutline) { lineArr.push(null); return hidden; }
       let c = cache.get(src); if (!c) { const kind = kindOf(src.name), tex = src.map; if (tex) tex.anisotropy = 8;
-        c = celMat({ map: tex, kind, name: src.name, side: THREE.DoubleSide, alphaTest: /Eyeline|Brow|Highlight|Mouth|Iris|EyeWhite|HAIR|CLOTH/i.test(src.name) ? 0.5 : 0, th: kind === 3 ? 0.5 : 0.56 }); cache.set(src, c); }
+        c = celMat({ map: tex, kind, name: src.name, side: THREE.DoubleSide, alphaTest: 0.5, th: kind === 3 ? 0.5 : 0.56 }); cache.set(src, c); }
       return c; });
     // 線を付ける材質：肌・布・髪・顔の輪郭
     const lm = next.map((c) => { if (c === hidden) return hidden; const k = c.userData.kind, nm = c.name; if (k === 4 || /Mouth/.test(nm)) return hidden; any = true; if (!c.userData.line) { const w = k === 2 ? 0.0011 : k === 3 ? 0.0016 : 0.0015; const l = c.clone(); l.uniforms = Object.assign({}, c.uniforms, { uOutline: { value: 1 }, uWidth: { value: w } }); l.side = THREE.BackSide; c.userData.line = l; } return c.userData.line; });
@@ -201,7 +201,7 @@ function dress() {   // 板・刀・マフラー（どの人物にも同じ物�
   // 刀：静止の姿勢で手に持たせてから骨の子にする
   rig.solve(REST()); C.apply(0); root.updateMatrixWorld(true);
   const kat = buildKatana(s), hand = C.raw('rightHand'), hw = hand.getWorldPosition(V()); const hl = root.worldToLocal(hw.clone());
-  const holder = new THREE.Group(); holder.position.copy(hl).add(V(-0.068 * s, -0.022 * s, 0.0)); holder.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 0, 1)); holder.rotateY(Math.PI / 2); holder.add(kat); root.add(holder); root.updateMatrixWorld(true); hand.attach(holder); C.katana = holder;
+  const holder = new THREE.Group(); holder.position.copy(hl).add(C.proc ? V(-0.06 * s, -0.004 * s, -0.004 * s) : V(-0.072 * s, -0.03 * s, 0.012 * s)); holder.quaternion.setFromUnitVectors(V(0, 1, 0), V(0, 0, 1)); holder.rotateY(Math.PI / 2); holder.add(kat); root.add(holder); root.updateMatrixWorld(true); hand.attach(holder); C.katana = holder;
   // マフラー：首の輪（首の骨の子）＋尾2本（ばね）
   const mYel = celMat({ color: 0xf4c21e, name: 'scarf' }); const neck = C.raw('neck'), nl = root.worldToLocal(neck.getWorldPosition(V()));
   const ringR = [], R0 = 0.062 * s; for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI * 2, r = []; for (let k = 0; k < 8; k++) { const b = k / 8 * Math.PI * 2, rr = R0 + Math.cos(b) * 0.02 * s * (1 + 0.25 * Math.sin(a * 3)); r.push(V(Math.sin(a) * rr * 1.08, Math.sin(b) * 0.034 * s + 0.012 * s * Math.sin(a * 2 + 1), Math.cos(a) * rr - 0.008 * s)); } ringR.push(r); }
@@ -210,7 +210,8 @@ function dress() {   // 板・刀・マフラー（どの人物にも同じ物�
   const mk = (o, off) => { const stt = new Streamer(Object.assign({ mat: mYel }, o)); scene.add(stt.group); C.streamers.push(stt); C.anchors.push({ bone: 'neck', off, st: stt }); };
   mk({ len: 1.25 * s, w0: 0.085 * s, w1: 0.135 * s, th: 0.016 * s, n: 26, phase: 0 }, V(-0.035 * s, 0.03 * s, -0.05 * s));
   mk({ len: 0.86 * s, w0: 0.08 * s, w1: 0.12 * s, th: 0.016 * s, n: 20, phase: 2.1, grav: 14 }, V(-0.02 * s, 0.015 * s, -0.058 * s));
-  if (C.proc) { const mHair = celMat({ color: 0x2a2233, kind: 3, th: 0.5, name: 'pony' }); const stt = new Streamer({ mat: mHair, len: 0.5 * s, w0: 0.1 * s, w1: 0.1 * s, n: 12, sides: 10, round: true, taper: 0.55, phase: 1, grav: 16, wind: 40, flutter: 0.4, lw: 0.0016 }); scene.add(stt.group); C.streamers.push(stt); C.anchors.push({ bone: 'head', off: V(0, 0.15 * s, -0.085 * s), st: stt }); }
+  if (C.proc) { const mHair = celMat({ color: 0x3a2a2c, kind: 3, th: 0.5, name: 'pony' });   // 束ねた髪：3本の房
+    [[0.46, 0.085, 0, 0, 0], [0.4, 0.07, 1.7, 0.012, -0.012], [0.36, 0.06, 3.1, -0.012, -0.02]].forEach(([len, w, ph, dx, dy]) => { const stt = new Streamer({ mat: mHair, len: len * s, w0: w * s, w1: w * s, n: 12, sides: 8, round: true, taper: 0.6, phase: ph, grav: 26, wind: 34, flutter: 0.22, lw: 0.0016 }); scene.add(stt.group); C.streamers.push(stt); C.anchors.push({ bone: 'head', off: V(dx * s, (0.158 + dy) * s, -0.088 * s), st: stt }); }); }
 }
 const REST = () => ({ hp: [0, 0, 0], hr: [0, 0, 0], cr: [0, 0, 0], hd: [0, 0, 0], rh: [-9, 1.3, 0], re: [0, -1, -0.2], lh: [9, 1.3, 0], le: [0, -1, -0.2], lw: 0, sw: [0, 0, 1], lf: [-0.19, 0, 0, -0.22], rf: [0.19, 0, 0, 0.22], kn: -0.35, bd: [0, 0], jy: 0 });
 
@@ -230,7 +231,7 @@ function headWorld(out) { return out.copy(SHARED.uHeadPos.value); }
 const CAMS = {
   full: () => { camera.fov = 22; camera.position.set(5.3, 1.0, 1.3); camera.lookAt(0, 0.9, 0.05); },
   side: () => { camera.fov = 28; camera.position.set(6.2, 1.0, 0.25); camera.lookAt(0, 0.98, 0.1); },
-  back: () => { camera.fov = 44; camera.position.set(0.55, 1.45, 3.0); camera.lookAt(0.7, 1.0, -8); },          // 追走カメラ
+  back: () => { camera.fov = 40; camera.position.set(0.5, 1.35, 2.7); camera.lookAt(0.62, 0.95, -8); },          // 追走カメラ
   back2: () => { camera.fov = 34; camera.position.set(-0.9, 1.35, 3.3); camera.lookAt(0.05, 1.0, 0); },
   face: () => { const h = headWorld(V()), f = SHARED.uHeadF.value, r = SHARED.uHeadR.value; camera.fov = 22; const d = _p.copy(f).multiplyScalar(0.86).addScaledVector(r, -0.5).normalize(); d.y = 0.04; camera.position.copy(h).addScaledVector(d, 0.215 * C.s / (1 / 3) / (2 * Math.tan(11 * Math.PI / 180))); camera.lookAt(h.x, h.y - 0.005, h.z); },   // 顔（あご〜頭頂）が画面高さの 1/3
   bust: () => { const h = headWorld(V()), f = SHARED.uHeadF.value, r = SHARED.uHeadR.value; camera.fov = 24; const d = _p.copy(f).multiplyScalar(0.8).addScaledVector(r, -0.6).normalize(); d.y = 0.02; camera.position.copy(h).addScaledVector(d, 1.9 * C.s); camera.lookAt(h.x, h.y - 0.17 * C.s, h.z); },
