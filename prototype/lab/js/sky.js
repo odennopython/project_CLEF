@@ -11,10 +11,83 @@ float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++){ s += a * v
 float fbm3(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * vn(p); p = p * 2.1 + vec3(7.1, 13.7, 1.2); a *= .5; } return s; }
 `;
 
+
+// 雲のための小さなノイズの絵（256²、4チャンネル＝周期の違う値ノイズ。繰り返し可）。雲は空のドームで画素ごとに描く（焼いた絵だと 360°を 2048px＝約6px/度しかなく、追走の画角では4倍粗い）
+export function makeNoise(N = 256) {
+  const data = new Uint8Array(N * N * 4), r = (() => { let a = 9182736; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  const freqs = [8, 16, 32, 4];
+  // B：丸い玉の場（Worley の F1 を反転して丸屋根にする。12×12 の点、繰り返し可）＝積雲のもこもこの輪郭
+  { const F = 12, pts = []; for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) pts.push([(i + 0.15 + r() * 0.7) / F, (j + 0.15 + r() * 0.7) / F, 0.75 + r() * 0.5]);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x / N, v = y / N; let best = 0;
+      const ci = Math.floor(u * F), cj = Math.floor(v * F);
+      for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const ii = ((ci + di) % F + F) % F, jj = ((cj + dj) % F + F) % F, p = pts[jj * F + ii]; let dx = u - p[0], dy = v - p[1]; dx -= Math.round(dx); dy -= Math.round(dy); const d = Math.hypot(dx, dy) * F / (0.95 * p[2]); best = Math.max(best, d < 1 ? Math.sqrt(1 - d * d) * p[2] : 0); }
+      data[(y * N + x) * 4 + 2] = Math.round(Math.min(1, best / 1.25) * 255); } }
+  freqs.forEach((F, ch) => { if (ch === 2) return; const g = new Float32Array(F * F).map(() => r()); const q = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const fx = x / N * F, fy = y / N * F, ix = Math.floor(fx), iy = Math.floor(fy), tx = q(fx - ix), ty = q(fy - iy);
+      const G = (i, j) => g[((j % F + F) % F) * F + ((i % F + F) % F)];
+      const v = (G(ix, iy) * (1 - tx) + G(ix + 1, iy) * tx) * (1 - ty) + (G(ix, iy + 1) * (1 - tx) + G(ix + 1, iy + 1) * tx) * ty; data[(y * N + x) * 4 + ch] = Math.round(v * 255); } });
+  const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; t.userData.bytes = N * N * 4 * 1.333;
+  U.uNoise.value = t; return t;
+}
+
+// 描いた雲（高積雲〜層積雲の甲板）：輪郭ははっきり、中は 陰／中間／縁の光 の3調子。太陽側の縁が金〜桃に光り、薄い所は透けて輝く
+export const GLSL_CLOUD = /* glsl */`
+uniform sampler2D uNoise; uniform vec2 uWind;
+vec4 NZ(vec2 p){ return texture2D(uNoise, p); }
+float bil(float n){ return 1.0 - abs(2.0 * n - 1.0); }
+float cloudD(vec2 P){
+  vec2 q = vec2(P.x * 0.50 + P.y * 0.10, P.y);                   // 横に長い雲の列（視線と直交）
+  vec2 w = q + (NZ(q * 0.010 + 0.13).rg - 0.5) * 1.2;
+  float big = NZ(w * vec2(0.008, 0.013) + vec2(0.31, 0.77)).a;    // 雲の塊と隙間の大きな配置
+  float rows = NZ(vec2(w.x * 0.004, w.y * 0.035) + 0.5).r;        // 列の縞
+  float puff = NZ(w * 0.022).b * 0.42 + NZ(w * 0.051 + 0.37).b * 0.28 + NZ(w * 0.12 + 0.71).b * 0.17 + NZ(w * 0.27 + 0.19).b * 0.08;   // 丸い膨らみを3段重ねる
+  float n = NZ(w * 0.030).r * 0.25 + NZ(w * 0.2 + 0.2).g * 0.05;
+  return puff + n + big * 0.62 + rows * 0.30 - 1.16;
+}
+float cirrusD(vec2 P){   // 高い所の筋雲（細く、斜めに流れる）
+  vec2 q = mat2(0.86, -0.5, 0.5, 0.86) * P; q *= vec2(0.010, 0.11);
+  float n = NZ(q + NZ(P * 0.012).ba * 0.6).r * 0.65 + NZ(q * 2.3 + 0.4).g * 0.35;
+  return smoothstep(0.58, 0.82, n) * smoothstep(0.35, 0.75, NZ(P * 0.006 + 0.5).a);
+}
+// d：方向、戻り値 rgb＝乗算済みの色（HDR）、a＝覆い
+vec4 cloudLayer(vec3 d, float t){
+  float el = d.y; if (el < 0.008) return vec4(0.0);
+  vec2 P = d.xz / (el + 0.05) * 4.2 + uWind * t;
+  vec2 sxz = normalize(uSunDir.xz);
+  float D = cloudD(P);
+  float fw = max(fwidth(D) * 1.2, 0.022);
+  float a = smoothstep(0.0, fw, D);
+  float az = dot(normalize(d.xz + vec2(1e-5)), sxz) * 0.5 + 0.5; float cs = max(dot(d, uSunDir), 0.0);
+  float D1 = cloudD(P + sxz * 0.9), D2 = cloudD(P + sxz * 2.6);
+  float edge = clamp((D - D1) * 6.0, 0.0, 1.0) * smoothstep(0.0, 0.08, D);               // 太陽側の縁
+  float side = clamp((D - D2) * 4.0 + 0.05, 0.0, 1.0);        // 太陽側の半身（中間の調子）
+  float thin = 1.0 - smoothstep(0.0, 0.16, D);                // 薄い所
+  float near = pow(az, 5.0) * smoothstep(0.75, 0.15, el), low = smoothstep(0.30, 0.03, el);
+  vec3 shade = mix(vec3(0.14, 0.11, 0.31), vec3(0.17, 0.08, 0.20), near);           // 陰：遠くは藤、太陽の近くは赤みの暗い紫（逆光のシルエット）
+  shade = mix(shade, vec3(0.07, 0.07, 0.22), smoothstep(0.35, 0.8, el) * (1.0 - near) * 0.6);
+  vec3 mid = mix(vec3(0.78, 0.33, 0.50), vec3(1.45, 0.46, 0.32), near);              // 中：桃〜橙
+  mid = mix(mid, vec3(0.38, 0.26, 0.55), smoothstep(0.3, 0.8, el) * (1.0 - near));
+  vec3 rim = mix(vec3(1.7, 0.72, 0.58), vec3(3.6, 1.65, 0.62), near);                 // 縁：桃〜金（HDR）
+  float tone = smoothstep(0.22, 0.55, side + low * 0.25 * (1.0 - near));
+  vec3 col = mix(shade, mid, tone);
+  float inner = NZ(P * 0.6 + 0.3).g; col *= 0.9 + 0.2 * inner;                      // 塗りのむら
+  col = mix(col, rim, smoothstep(0.25, 0.85, edge) * (0.5 + 0.5 * az));
+  col += vec3(3.2, 1.45, 0.55) * thin * pow(cs, 8.0) * 1.4;           // 透けて輝く縁（銀の裏地）
+  col += vec3(2.0, 0.9, 0.36) * pow(cs, 30.0) * 1.5 * clamp(1.0 - D * 3.0, 0.0, 1.0);
+  float fade = smoothstep(0.008, 0.06, el);
+  a *= fade * 0.97;
+  // 筋雲
+  float ci = cirrusD(P * 0.55 + vec2(40.0, 13.0)) * smoothstep(0.06, 0.25, el) * (1.0 - a);
+  vec3 cc = mix(vec3(0.9, 0.42, 0.62), vec3(3.0, 1.35, 0.55), near) * (0.5 + 0.5 * smoothstep(0.6, 0.1, el));
+  return vec4(col * a + cc * ci * 0.55, clamp(a + ci * 0.5, 0.0, 1.0));
+}
+`;
+
 const BAKE_FRAG = /* glsl */`
 uniform float uLayer; varying vec2 vUv;
 ${GLSL_SKY}
 ${NOISE}
+${GLSL_CLOUD}
 vec3 dirOf(vec2 uv){ float a = (uv.x - 0.5) * 6.2831853; float el = uv.y * uv.y * 1.5707963; return vec3(sin(a) * cos(el), sin(el), -cos(a) * cos(el)); }
 // 低い積雲の帯：底は平ら、頭はもくもく。逆光なので体は青紫、太陽側の縁が金色に光る
 float bank(vec3 d){
@@ -59,28 +132,14 @@ void main(){
     // 底は地平の霞に溶ける
     a *= smoothstep(0.012, 0.05, y) * 0.97;
   } else {
-    vec2 P = planeOf(d); a = high(d);
-    float dn = highP(P + sunH.xz * 0.22), dn2 = highP(P + sunH.xz * 0.55);
-    float edge = clamp((a - dn) * 1.3, 0.0, 1.0), body = clamp((a - dn2) * 0.9 + 0.25, 0.0, 1.0);
-    float e = d.y;
-    // 3つの調子：陰（青紫）／中（藤〜桃）／縁（金桃）。塗り分けは少し硬く
-    vec3 shade = mix(vec3(0.10, 0.12, 0.34), vec3(0.24, 0.15, 0.38), az);
-    vec3 midc = mix(vec3(0.34, 0.26, 0.56), vec3(1.30, 0.42, 0.50), pow(az, 1.3));
-    vec3 rim = mix(vec3(0.95, 0.55, 0.70), vec3(3.4, 1.55, 0.70), pow(az, 1.6));
-    float tw = smoothstep(0.25, 0.0, e) * 0.5;      // 地平に近い雲ほど全体が染まる
-    float inN = fbm(vec3(P * 5.0, 4.0));
-    col = mix(shade, midc, smoothstep(0.30, 0.55, body + tw + (inN - 0.5) * 0.35));
-    col = mix(col, rim, smoothstep(0.35, 0.75, edge) * (0.55 + 0.45 * az));
-    col = mix(col, shade * 0.9, smoothstep(0.75, 1.0, a) * (1.0 - body) * 0.5);
-    col += vec3(3.0, 1.3, 0.6) * pow(cs, 5.0) * (1.0 - a * 0.6);
-    a *= 0.94;
+    vec4 cl = cloudLayer(d, 0.0); a = cl.a; col = cl.rgb / max(a, 1e-3);
   }
   gl_FragColor = vec4(sqrt(clamp(col * a / 6.0, 0.0, 1.0)), a);   // 乗算済み・平方根で 8bit に収める
 }`;
 
 export function bakeSky(renderer, W = 2048, H = 1024) { const keep = [];
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const mat = new THREE.ShaderMaterial({ uniforms: { uSunDir: U.uSunDir, uLayer: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: BAKE_FRAG, depthTest: false });
+  const mat = new THREE.ShaderMaterial({ uniforms: { uSunDir: U.uSunDir, uNoise: U.uNoise, uWind: U.uWind, uLayer: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: BAKE_FRAG, depthTest: false });
   const qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); qm.frustumCulled = false; scene.add(qm);
   const out = [];
   for (let i = 0; i < 2; i++) {
@@ -99,6 +158,7 @@ export function makeDome() {
     fragmentShader: /* glsl */`
       uniform sampler2D uSkyTex, uSkyTex2; uniform float uTime, uDbg; varying vec3 vD;
       ${GLSL_SKY}
+      ${GLSL_CLOUD}
       float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       void main(){
         vec3 d = normalize(vD);
@@ -111,7 +171,11 @@ export function makeDome() {
         c += vec3(0.8, 0.85, 1.0) * st * 0.6;
         c += vec3(60.0, 30.0, 12.0) * smoothstep(0.99990, 0.99997, cs);          // 太陽の円盤（HDR）
         float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
-        vec4 h = texture2D(uSkyTex2, vec2(a + uTime * 0.0006, v)); c = c * (1.0 - h.a) + h.rgb * h.rgb * 6.0;
+        // 光の筋：太陽から扇に広がる薄い光（雲の隙間から漏れる光の代わり。空の上で弱く）
+        vec3 sv = normalize(d - uSunDir * dot(d, uSunDir) + vec3(1e-5)); float ang = atan(dot(sv, vec3(0.0, 1.0, 0.0)), dot(sv, normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)))));
+        float fan = NZ(vec2(ang * 1.6, 0.37)).r * 0.6 + NZ(vec2(ang * 4.1, 0.71)).g * 0.4; fan = smoothstep(0.45, 0.85, fan);
+        c += vec3(1.2, 0.55, 0.30) * fan * pow(cs, 8.0) * smoothstep(0.0, 0.2, d.y - uSunDir.y + 0.02) * 0.40;
+        vec4 h = cloudLayer(d, uTime); c = c * (1.0 - h.a) + h.rgb;
         vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
         float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
         gl_FragColor = vec4(c, 1.0 - max(b.a, h.a * 0.5));    // alpha＝空がどれだけ抜けているか（光芒・フレア用）

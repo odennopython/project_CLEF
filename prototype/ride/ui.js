@@ -267,6 +267,10 @@
 .bn-c.k .bd{background:${INK};box-shadow:0 1.3rem 0 #fff,0 -1.3rem 0 #fff}
 .bn-n{position:absolute;left:50%;top:24%;transform:translateX(-50%) rotate(-4deg);animation:bnp var(--d,1.3s) var(--ex) both;white-space:nowrap}
 .bn-n b{display:inline-block;font-size:6rem;background:${INK};color:#fff;padding:.9rem 2.6rem 1.2rem;transform:skewX(-14deg);border-bottom:.8rem solid ${YEL}}
+/* 規則の一文（最初の一太刀が入った瞬間に一度だけ）：「弾くと、」は白＝守りの色、「斬れる」は黄＝斬れた色 */
+.bn-r{position:absolute;left:50%;top:15%;transform:translateX(-50%) rotate(-4deg);animation:bnp var(--d,2.4s) var(--ex) both;white-space:nowrap}
+.bn-r b{display:inline-block;font-size:8.6rem;background:${INK};color:#fff;padding:.9rem 2.2rem 1.3rem 3rem;transform:skewX(-14deg);box-shadow:1rem 1rem 0 #fff}
+.bn-r b em{font-style:normal;color:${YEL}}
 /* ── 画面転換 ── */
 .wp{pointer-events:auto !important}
 .wp i{position:absolute;top:-20%;left:-30%;width:160%;height:140%;transform:translateX(-135%) skewX(-22deg);will-change:transform}
@@ -668,10 +672,10 @@
   // ════════ カットイン／技札 ════════
   // 札の言葉は、教えた動詞（はじけ／かがめ／とべ／斬れ／とどめ）と対にする（docs/70 §6-6）：大きい字＝世界の言葉、小さい字＝教えた動詞。地の色：白＝守りの成功、黄＝斬れたときだけ、青白＝受け・弾かれ、珊瑚＝失敗の理由
   const TAGS = { parry: ['合速', 'はじき', 'w'], perfect: ['一拍', 'はじき・完璧', 'w'], gap: ['差し脚', '斬り', ''], duck: ['紙一輪', 'かがみ', 'w'], hop: ['飛び越し', 'とび', 'w'], break: ['体幹', '崩し', 'k'], stop: ['零速', 'STOP', 'k'],
-    guard: ['受け', '早い', 'c'], blocked: ['弾かれ', '差がない', 'c'], early: ['早い', 'EARLY ≪', 'm'], late: ['遅い', '≫ LATE', 'm'], wrong_slash: ['技違い', 'TAP はじけ', 'm'], wrong_thrust: ['技違い', '↓ かがめ', 'm'], wrong_sweep: ['技違い', '↑ とべ', 'm'] };
+    guard: ['受け', '早い', 'c'], counter: ['返し', '欲張った', 'm'], deep: ['深手', '抜けて斬る', ''], blocked: ['弾かれ', '差がない', 'c'], early: ['早い', 'EARLY ≪', 'm'], late: ['遅い', '≫ LATE', 'm'], wrong_slash: ['技違い', 'TAP はじけ', 'm'], wrong_thrust: ['技違い', '↓ かがめ', 'm'], wrong_sweep: ['技違い', '↑ とべ', 'm'] };
   let ciEl = null, ciTimer = 0, tagEl = null, tagTimer = 0; const ciLast = {}, MINOR = { parry: 1, gap: 1, duck: 1, hop: 1 };
   function tag(key) {
-    const d = TAGS[key]; if (!d) return; if (tuEl && MINOR[key]) return; if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }   // 昇段の文字が出ている間、小さな札は出さない（文字を重ねない）
+    const d = TAGS[key]; if (!d) return; if (tuEl && MINOR[key]) return; if (R.state && R.state.tutor && MINOR[key]) return;   // 教えの一戦：成功の小札は出さない（文字は促しと規則の一文だけ） if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }   // 昇段の文字が出ている間、小さな札は出さない（文字を重ねない）
     tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); tagEl._k = key; if (d[2] === 'm' || d[2] === 'c') { tagEl.style.top = '31%'; tagEl.style.left = '50%'; }   /* 失敗・受けの札は、成功の札（上）と別の位置（主人公の頭上）に出す */ if (ciEl || tuEl) { tagEl.style.top = '30%'; tagEl.style.left = '79%'; } L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
     const me = tagEl; tagTimer = after(d[2] === 'm' ? 760 : 430, () => { me.remove(); if (tagEl === me) tagEl = null; });
   }
@@ -728,6 +732,7 @@
     if (kind === 'intro' || kind === 'round' || kind === 'duel') { dur = 1.9; el = $('div', 'bn-i', `<div class="pl"><div class="h">${rn(parts[0], text.length)}</div>${parts[1] ? `<div class="s">${esc(parts.slice(1).join(' '))}</div>` : ''}</div>`); }
     else if (kind === 'prompt' || kind === 'tap' || kind === 'tutorial') { dur = 1.7; el = $('div', 'bn-p', `<b>${esc(parts[0])}</b>${parts[1] ? `<i>${esc(parts.slice(1).join(' '))}</i>` : ''}`); }
     else if (kind === 'clear' || kind === 'win' || kind === 'fall' || kind === 'over' || kind === 'lose') { dur = 1.5; const k = kind === 'clear' || kind === 'win' ? '' : ' k'; el = $('div', 'bn-c' + k, `<div class="bd"></div><div class="tx">${rn(parts[0], 11, 0.045)}</div>${parts[1] ? `<div class="sb">${esc(parts[1])}</div>` : ''}`); }
+    else if (kind === 'rule') { dur = 2.4; const i = text.indexOf('、'); el = $('div', 'bn-r', i < 0 ? `<b>${esc(text)}</b>` : `<b>${esc(text.slice(0, i + 1))}<em>${esc(text.slice(i + 1))}</em></b>`); }
     else { el = $('div', 'bn-n', `<b>${esc(text)}</b>`); }
     el.style.setProperty('--d', dur + 's'); L.fx.appendChild(el); bnEl = el; bnTimer = after(dur * 1000, () => { el.remove(); if (bnEl === el) bnEl = null; });
   };
@@ -828,8 +833,9 @@
     // v002：段の上がり下がり（HUD の札は hud() が毎コマ見て動かす。ここは上端の文字と触覚だけ。降段は文字を出さない）
     B.on('tier', (d) => { if (!d || d.carry || typeof d.value !== 'number') return; if (d.up) { UI.tierUp(d.value); hap([12, 30, 24]); } });
     B.on('dodge', (d) => { const a = d && d.attack; if (a === 'thrust') UI.cutin('duck'); else if (a === 'sweep') UI.cutin('hop'); });
-    B.on('slash', (d) => { if (d && d.hit) { hap(18); const now = performance.now(); xnN = now - xnT < 1500 ? xnN + 1 : 1; xnT = now; if (xnN >= 2) chainPop(xnN); else UI.cutin('gap'); } else if (d) { tag('blocked'); hap(8); } });
-    B.on('guard', () => { tag('guard'); hap(25); });   // 受け（早すぎた弾き）
+    B.on('slash', (d) => { if (d && d.hit) { hap(18); const now = performance.now(); xnN = now - xnT < 1500 ? xnN + 1 : 1; xnT = now; if (d.deep) tag('deep'); else if (xnN >= 2) chainPop(xnN); else UI.cutin('gap'); } else if (d) { tag('blocked'); hap(8); } });
+    B.on('guard', () => { tag('guard'); hap(25); });
+    B.on('enemy:counter', () => { tag('counter'); hap(15); });   // 欲張った斬りへの返し（立ち直りざまの横斬り）   // 受け（早すぎた弾き）
     B.on('miss', (d) => { if (!d || d.guard) return; tag(d.why === 'wrong' ? 'wrong_' + d.attack : d.why); });   // 失敗の理由：早い／遅い／技違い（正しい操作つき）   // 連鎖の2発目からは「×n」が札の代わり
     B.on('playerHit', () => { UI.cutin('hurt'); hap(60); });
     B.on('break', () => { UI.cutin('break'); pulse(hd && hd.enP, 'brk', 500); hap([20, 20, 40]); });

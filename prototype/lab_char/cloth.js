@@ -16,7 +16,7 @@ export class Cloth {
   }
   reset() { this.strips.forEach((s) => { s.init = false; }); }
   // anchors：尾ごとに [左端, 右端]（世界座標）。balls：[{c:Vector3, r}]（体の当たり）
-  step(dt, anchors, balls, t) {
+  step(dt, anchors, balls, t, front) {   // front（任意）：胸の正面の向き（世界）。尾は首の留め具を通るこの面より前へ出さない
     this.strips.forEach((s, si) => { const R = s.rows, C = s.cols, p = s.p, q = s.q, A = anchors[si], dl = s.len / (R - 1);
       const wAt = (r) => s.w0 + (s.w1 - s.w0) * Math.min(1, r / (R - 1) * 1.6);
       if (!s.init) { s.init = true; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, u = c / (C - 1); p[k].lerpVectors(A[0], A[1], u); p[k].z += r * dl * 0.95; p[k].y += (u - 0.5) * (wAt(r) - s.w0) - r * dl * 0.15; q[k].copy(p[k]); } }
@@ -24,14 +24,17 @@ export class Cloth {
       for (let it = 0; it < sub; it++) {
         const damp = Math.pow(0.1, h);
         for (let r = 1; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, v = r / (R - 1), u = c / (C - 1), ph = t * 7.5 - v * 5.2 + s.phase + (u - 0.5) * 1.6;
-          const ax = (Math.sin(ph) * 22 + Math.sin(ph * 0.41 + 1.3) * 9) * v, ay = -s.grav + Math.cos(ph * 0.83 + s.phase) * 14 * v + (u - 0.5) * 6, az = s.wind * (0.8 + 0.2 * Math.sin(ph * 0.6));
+          const ax = (Math.sin(ph) * 22 + Math.sin(ph * 0.41 + 1.3) * 9) * v, ay = -s.grav + Math.cos(ph * 0.83 + s.phase) * 10 * v + (u - 0.5) * 6, az = s.wind * (0.8 + 0.2 * Math.sin(ph * 0.6));
           const x = p[k].x, y = p[k].y, z = p[k].z; p[k].x += (x - q[k].x) * damp + ax * h * h; p[k].y += (y - q[k].y) * damp + ay * h * h; p[k].z += (z - q[k].z) * damp + az * h * h; q[k].set(x, y, z); }
         for (let c = 0; c < C; c++) p[c].lerpVectors(A[0], A[1], c / (C - 1));
         const link = (i, j, L, st) => { const d = _a.subVectors(p[j], p[i]), l = d.length() || 1e-6, k = (l - L) / l * st; if (i < C) p[j].addScaledVector(d, -k); else { p[i].addScaledVector(d, k * 0.5); p[j].addScaledVector(d, -k * 0.5); } };
         for (let n = 0; n < 4; n++) { for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c; if (r < R - 1) link(k, k + C, dl, 1); if (c < C - 1 && r > 0) link(k, k + 1, wAt(r) / (C - 1), 1);
-            if (r < R - 1 && c < C - 1) { const dg = Math.hypot(dl, wAt(r) / (C - 1)); link(k, k + C + 1, dg, 0.5); link(k + 1, k + C, dg, 0.5); } if (r < R - 2) link(k, k + 2 * C, dl * 2, 0.25); }
+            if (r < R - 1 && c < C - 1) { const dg = Math.hypot(dl, wAt(r) / (C - 1)); link(k, k + C + 1, dg, 0.5); link(k + 1, k + C, dg, 0.5); } if (r < R - 2) link(k, k + 2 * C, dl * 2, 0.25); if (c < C - 2 && r > 0) link(k, k + 2, wAt(r) * 2 / (C - 1), 0.12); }   // 幅方向の曲げ：弱く（折れ目を角にせず、丸く折れる）
           for (const b of balls) for (let k = C; k < R * C; k++) { const d = _a.subVectors(p[k], b.c), l = d.length(); if (l < b.r) p[k].addScaledVector(d, (b.r - l) / (l || 1e-6)); }
-          for (let k = C; k < R * C; k++) if (p[k].y < 0.03) p[k].y = 0.03; }
+          for (let k = C; k < R * C; k++) if (p[k].y < 0.03) p[k].y = 0.03;
+          // 体の前へ回り込ませない：首の留め具より前（進行方向＝-z）へは出さない。屈みや斬りで体に巻きつくのを防ぐ（風は常に後ろ＝+z へ吹いている）
+          const zf = Math.min(A[0].z, A[1].z) - 0.015; for (let k = 2 * C; k < R * C; k++) if (p[k].z < zf) p[k].z = zf;
+          if (front) { _b.addVectors(A[0], A[1]).multiplyScalar(0.5); for (let k = 2 * C; k < R * C; k++) { const d = _a.subVectors(p[k], _b).dot(front) + 0.01; if (d > 0) p[k].addScaledVector(front, -d); } } }
       } });
     this.build();
   }

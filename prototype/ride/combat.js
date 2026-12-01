@@ -29,14 +29,17 @@
     strikeLead: 0.12,                         // 予兆の終わり（打ちの開始）から着弾まで
     strikeAnim: 0.3,
     slashHitAt: 0.07,                         // 斬りの入力から当たりまで
-    stagger: { parry: 1.2, perfect: 1.5, open: 0.85, mid: 0.45 },   // gap が開いている長さ（弾き／完璧／見切り／連撃の途中＝一太刀ぶん）。docs/70 §6-2：守りの成功では必ず開く
+    stagger: { parry: 1.0, perfect: 1.7, open: 0.9, mid: 0.45 },   // gap が開いている長さ（弾き／完璧／見切り／連撃の途中＝一太刀ぶん）。docs/70 §6-2：守りの成功では必ず開く。普通の弾き＝広い窓・短い差（安全に2太刀）／一拍＝狭い窓・長い差（安全に4太刀）。docs/01「核は弾き中心に戻す」
+    // 選ぶ危険（docs/01「核は弾き中心に戻す」(2)）：差の終わり warn 秒（差の長さの warnK 倍まで）は「立ち直りの予兆」。その間に入れた斬りは通る（見返り）が、相手は立ち直りざまに返す（tell 秒の横斬り、被害 dmg 倍）。返しを弾くと一太刀ぶんの差。fromDuel＝何戦目から（最初の一戦は規則を増やさない）
+    greed: { warn: 0.32, warnK: 0.35, minGap: 0.55, tell: 0.4, dmg: 1.5, fromDuel: 1 },
+    deep: { dmg: 2.4, post: 0.5 },          // 抜け（屈み・跳び）の後の最初の一太刀＝深手（docs/70 6-1：止める＝体幹、抜ける＝体力）
     // 弾いた後のスロー（docs/70 §6-2、docs/01「弾いた後のスロー（新作）」）。遅くなるのは「二人だけ」（人物の動きと相手の遅れ）。街・効果・判定の時計（S.t）は実時間のまま＝入力の窓は実時間で計る。
     // parry／evade＝二人の時間倍率、parryT／evadeT＝長さ（実時間、段 0..4。段が上がるほど短く）、ramp＝戻す時間、cut＝差が閉じた・崩した等で打ち切るときの戻し、hs＝止めの倍率（完全停止ではなく 4%）、hsRamp＝止めから戻す時間、sat＝抜けのスロー中の街の彩度
-    slow: { parry: 0.32, parryT: [0.4, 0.36, 0.3, 0.25, 0.2], evade: 0.3, evadeT: [0.8, 0.72, 0.64, 0.52, 0.42], ramp: 0.1, cut: 0.05, hs: 0.04, hsRamp: 0.07, sat: 0.22 },
+    slow: { parry: 0.32, parryT: [0.4, 0.36, 0.3, 0.25, 0.2], perfect: 0.2, perfectT: [0.62, 0.56, 0.5, 0.42, 0.34], evade: 0.3, evadeT: [0.8, 0.72, 0.64, 0.52, 0.42], ramp: 0.1, cut: 0.05, hs: 0.04, hsRamp: 0.07, sat: 0.22 },
     // 受け（docs/70 §6-4）：早すぎた弾き（着弾の guard.pre 秒前〜弾きの窓の手前）は被弾ではなく「受け」。被害は dmg 倍（最低1、受けでは倒れない）、段は落ちない、差は開かない、相手の連撃は続く。連打のタップは受けにならない
     guard: { pre: 0.4, dmg: 0.3, lock: 0.14, mom: -3, push: 0.3 },
     why: { early: 0.9, wrong: 0.6, late: 0.25 },   // 失敗の理由の見分け（秒）：正しい操作が early 秒前までにあれば「早い」、別の操作が wrong 秒前までにあれば「操作違い」、被弾の late 秒後までに正しい操作が来たら「遅い」
-    posture: { parry: 0.085, perfect: 0.15, evade: 0.05, slash: 0.042, chain: 0.25, blocked: 0.012, decayDelay: 1.6, decayMin: 0.015, decayMax: 0.06, breakReset: 0.6 },
+    posture: { parry: 0.085, perfect: 0.15, evade: 0.03, slash: 0.042, chain: 0.25, blocked: 0.012, decayDelay: 1.6, decayMin: 0.015, decayMax: 0.06, breakReset: 0.6 },
     slashDmg: 8,
     breakWindow: 2.8,
     tellMin: 0.35, dangerMin: 0.45,           // 予兆の下限（突き・足払いは長め）
@@ -54,7 +57,7 @@
       over: { mul: 1.25, t: 0.25, chain: 1.3, chainT: 0.25, tier: 1.25, tierT: 0.3 } },
     chain: { hitAt: [0.035, 0.035, 0.08], lock: [0.27, 0.27, 0.3], buffer: 0.3 },   // 3連斬り「短・短・溜め・長」：3発目だけ 80ms の溜め。1発目の後 0.3 秒は次の斬りを先行入力で受ける
     flow: { enter: 2.2, enterNext: 2.1, enterBoss: 2.6, enterRetry: 1.0, firstGap: 0.7, firstGapRetry: 0.45, down: 1.25, phase: 2.0, dying: 0.85, wipeGuard: 1.6, clearWait: 0.8, endingOnNext: true },
-    tutor: { holdLead: 0.1, holdScale: 0.04, holdMax: 4.0, tellMul: 1.25, maxHolds: 2, gapMul: 2.2 },   // gapMul：最初の「斬れ！」は読んで指を動かす時間を取る
+    tutor: { holdLead: 0.1, holdScale: 0.04, holdMax: 4.0, tellMul: 1.25, maxHolds: 2, gapMul: 1.3, cutHoldMax: 5, keepHp: 0.3, keepPost: 0.9 },   // 最初の「斬れ！」は、斬るまで差を止めて待つ（cutHoldMax 秒まで。相手は遅いまま）。台本のあいだは相手を倒さない（体力 keepHp・体幹 keepPost で止める）
     score: { parry: 100, perfect: 300, evade: 150, slash: 50, finisher: 1000, clearHp: 10, comboStep: 0.1 },
     rank: { parTime: 80, S: 78, A: 58, B: 38 },
     stageTellMul: 0.93,
@@ -71,17 +74,17 @@
     enemies: {
       grunt: { name: '定速会', sub: 'TEISOKU-KAI', side: 1, hp: 80, phases: 1, postMul: 1.25, dmgMul: 1, tell: [0.9], follow: 0.85, gap: [1.25, 1.8], chainGap: 0.2, dist: 1.9, weave: 0.3,
         patterns: [[{ w: 5, s: ['slash'] }, { w: 2, s: ['thrust'] }, { w: 2, s: ['sweep'] }, { w: 1.2, s: ['slash', 'slash'] }]] },
-      ranger: { name: '猫足', sub: 'NEKOASHI', side: -1, hp: 150, phases: 1, postMul: 0.66, dmgMul: 1.15, tell: [0.68], follow: 0.8, gap: [0.95, 1.45], chainGap: 0.16, dist: 1.85, weave: 0.45,
+      ranger: { name: '猫足', sub: 'NEKOASHI', side: -1, hp: 175, phases: 1, postMul: 0.66, dmgMul: 1.15, tell: [0.68], follow: 0.8, gap: [0.95, 1.45], chainGap: 0.16, dist: 1.85, weave: 0.45,
         patterns: [[{ w: 2, s: ['slash'] }, { w: 2.5, s: ['thrust~'] }, { w: 2, s: ['slash', 'thrust'] }, { w: 2, s: ['sweep', 'slash'] }, { w: 2.5, s: ['slash>thrust'] }, { w: 1.5, s: ['slash>sweep', 'slash'] }, { w: 1.2, s: ['slash~', 'slash'] }]] },
-      boss: { name: '無風', sub: 'MUFUU', side: 1, hp: 180, phases: 2, postMul: 0.58, dmgMul: 1.55, tell: [0.58, 0.5], follow: 0.82, gap: [0.85, 1.25], chainGap: 0.15, dist: 1.75, weave: 0, sync: true, switchSide: true,
+      boss: { name: '無風', sub: 'MUFUU', side: 1, hp: 210, phases: 2, postMul: 0.58, dmgMul: 1.55, tell: [0.58, 0.5], follow: 0.82, gap: [0.85, 1.25], chainGap: 0.15, dist: 1.75, weave: 0, sync: true, switchSide: true,
         gapDur: [1, 0.6], slashMul: [1, 1.7],       // 第二形：開いた差が 0.6 倍の速さで閉じる（そのぶん一太刀が重い）
         patterns: [
           [{ w: 2, s: ['slash'] }, { w: 2, s: ['slash', 'slash'] }, { w: 2, s: ['thrust', 'slash'] }, { w: 2, s: ['sweep', 'thrust'] }, { w: 1.5, s: ['slash~'] }, { w: 1.5, s: ['slash', 'sweep', 'slash'] }],
           [{ w: 1.5, s: ['slash', 'slash'] }, { w: 2, s: ['thrust', 'slash'] }, { w: 3, s: ['slash', 'slash>thrust', 'slash'] }, { w: 2.5, s: ['sweep', 'thrust>slash', 'sweep'] }, { w: 1.5, s: ['slash~', 'thrust'] }, { w: 1.5, s: ['sweep', 'slash', 'thrust'] }],
         ] },
     },
-    gruntScript: [['slash'], ['slash'], ['thrust'], ['sweep']],   // 最初の一戦の台本（弾き→屈み→跳びの順に教える）
-    text: { tipSlash: 'つぎは TAP ではじけ！', tipThrust: 'つぎは SWIPE ↓ でかがめ！', tipSweep: 'つぎは SWIPE ↑ でとべ！', tap: 'TAP — はじけ！', duck: 'SWIPE ↓ — かがめ！', hop: 'SWIPE ↑ — とべ！', cutR: 'SWIPE → — 斬れ！', cutL: '斬れ！ — ← SWIPE', finR: 'SWIPE → — とどめ！', finL: 'とどめ！ — ← SWIPE', brk: 'BREAK', sync: 'SYNC — 斬れない', boss: '無風', phase2: '無風 — 第二形' },
+    gruntScript: [['slash'], ['slash'], ['slash'], ['thrust'], ['slash'], ['thrust'], ['sweep'], ['slash'], ['sweep']],   // 最初の一戦の台本（docs/01「試遊の観察」）：弾き→斬り を3回、次に屈む、混ぜて、跳ぶ。動詞は一度に一つ。促しの文字は最初の一回だけ
+    text: { tipSlash: 'つぎは TAP ではじけ！', tipThrust: 'つぎは SWIPE ↓ でかがめ！', tipSweep: 'つぎは SWIPE ↑ でとべ！', tap: 'TAP — はじけ！', duck: 'SWIPE ↓ — かがめ！', hop: 'SWIPE ↑ — とべ！', cutR: 'SWIPE → — 斬れ！', cutL: '斬れ！ — ← SWIPE', rule: '弾くと、斬れる', finR: 'SWIPE → — とどめ！', finL: 'とどめ！ — ← SWIPE', brk: 'BREAK', sync: 'SYNC — 斬れない', boss: '無風', phase2: '無風 — 第二形' },
     bots: {
       human: { rt: 0.2, rtJ: 0.045, acc: 0.85, sig: 0.05, sigEv: 0.07, slashGap: 0.31, greedy: 0.2, strAcc: 0.9 },
       expert: { rt: 0.16, rtJ: 0.025, acc: 0.97, sig: 0.028, sigEv: 0.05, slashGap: 0.28, greedy: 0, strAcc: 1 },
@@ -95,7 +98,7 @@
   const parseStep = (s) => { const delay = s.endsWith('~'); if (delay) s = s.slice(0, -1); const i = s.indexOf('>'); return i < 0 ? { a: s, to: '', delay } : { a: s.slice(0, i), to: s.slice(i + 1), delay }; };
   Object.keys(CFG.enemies).forEach((k) => { const d = CFG.enemies[k]; d.pats = d.patterns.map((ph) => ph.map((p) => ({ w: p.w, steps: p.s.map(parseStep) }))); });
   const SCRIPT = CFG.gruntScript.map((p) => p.map(parseStep));
-  const ANSWER = { slash: 'tap', thrust: 'down', sweep: 'up' };
+  const ANSWER = { slash: 'tap', thrust: 'down', sweep: 'up' }, COUNTER = [parseStep('slash')];
 
   // ───────────────────────── 状態 ─────────────────────────
   const mkRng = (seed) => { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); };
@@ -108,7 +111,7 @@
       buf: { on: false, type: '', dir: '', at: 0 }, hs: 0, hsOut: 9, boost: 0, slow: 1, scale: 1, slowLeft: 0, slowDur: 0, slowK: 1, slowOut: 9, slowRamp: 0.1, slowKind: '', duo: 1, duoH: 1, heroFree: false, guardT: -9, lateA: '', lateUntil: 0, tapWas: -9, duckWas: -9, ollieWas: -9,
       hold: false, holdA: '', holdT0: 0, taught: { slash: 0, thrust: 0, sweep: 0, cut: 0 }, holds: { slash: 0, thrust: 0, sweep: 0 }, tutor: false, cutHintAt: 0,
       finStep: 0, finKill: false, retries: 0, lastDuel: -1, phaseSwitched: false, wipeTok: 0, cmd: '', paused: false, enterDur: 1.7, camBackAt: 0, linesOff: 0, flashOff: 0, landAt: 0, heroX: 0, spd: 1, resultShown: false, finHintAt: 0, finHint2At: 0, level: 'normal', levelForce: '', LV: CFG.levels.normal, wx: 0, lastHitBy: '', missBy: { slash: 0, thrust: 0, sweep: 0 },
-      st: { attacks: 0, parry: 0, perfect: 0, evade: 0, dodge: 0, hit: 0, miss: 0, slashHit: 0, slashBlocked: 0, breaks: 0, finMiss: 0, dmg: 0, guard: 0, midGap: 0 },
+      st: { attacks: 0, parry: 0, perfect: 0, evade: 0, dodge: 0, hit: 0, miss: 0, slashHit: 0, slashBlocked: 0, breaks: 0, finMiss: 0, dmg: 0, guard: 0, midGap: 0, greedy: 0, counter: 0, counterHit: 0, deep: 0, warns: 0, perfGapHits: 0, parGapHits: 0, perfGaps: 0, parGaps: 0 },
       mom: 0, tier: 0, tierSpd: 1, tierAtDuel: 0, momIdle: 0, noDropUntil: -9, graceUntil: 0, ovT: 0, ovDur: 0.25, ovMul: 1, ovNext: 0, gapOn: false, hsAt: [-9, -9, -9, -9, -9, -9, -9, -9], hsDur: [0, 0, 0, 0, 0, 0, 0, 0], hsI: 0, evAt: {}, slashAt: 0.07, slashLatch: false, finResume: 1, finInkAt: 0, bossShot: false,
       ms: { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, atk: [0, 0, 0, 0, 0], hit: [0, 0, 0, 0, 0], top: [0, 0, 0], upsAt: [0, 0, 0], hs: 0 },   // 模擬の計器：段ごとの滞在（秒）・昇段・被弾での降段・段ごとの攻撃数と被弾数・各戦で凪（段4）に届いたか
       bot: { on: false, p: null, seen: -1, planOn: false, planType: '', planDir: '', planAt: 0, nextAt: 0, stSeen: -1, slashAt: 0, finAt: -1 },
@@ -228,7 +231,7 @@
   function tellBase(E) { const d = E.def; return d.tell[Math.min(E.phase, d.tell.length) - 1] * Math.pow(CFG.stageTellMul, S.stage - 1) * (1 + CFG.mercy.tell * Math.min(CFG.mercy.max, S.retries)) * S.LV.tell; }
   function beginTell(E, a, dur, feintTo) {
     const k = E.atk, floor = a === 'slash' ? CFG.tellMin : CFG.dangerMin; dur = Math.max(floor, dur);
-    k.id = ++atkId; k.a = a; k.tellStart = S.t; k.dur = dur; k.wait = false; k.glint = false;
+    k.id = ++atkId; k.a = a; k.tellStart = S.t; k.dur = dur; k.wait = false; k.glint = false; k.counter = false;
     if (feintTo) { k.feintAt = S.t + dur * CFG.feint.part; k.feintTo = feintTo; k.tellEnd = S.t + dur; } else { k.feintAt = -1; k.feintTo = ''; k.tellEnd = S.t + dur; }
     k.impactAt = k.tellEnd + CFG.strikeLead;
     setSt(E, 'tell', dur); S.st.attacks += feintTo ? 0 : 1;
@@ -310,7 +313,8 @@
       anim('hero', 'parry', 0.28, E.side);
     }
     if (E.posture >= 1) { doBreak(E, 'parry'); return; }
-    openGap(E, 'stagger', perfect ? CFG.stagger.perfect : last ? CFG.stagger.parry : CFG.stagger.mid, !stag, 'parry');   // 守りの成功では必ず差が開く。連撃の途中は短く（一太刀ぶん）、閉じたら連撃の続きが来る
+    const ctr = E.atk.counter;   // 返しを弾いた：一太刀ぶんの差（一拍なら普通の弾きの差）。返しの返しは来ない
+    openGap(E, 'stagger', ctr ? (perfect ? CFG.stagger.parry : CFG.stagger.mid) : perfect ? CFG.stagger.perfect : last ? CFG.stagger.parry : CFG.stagger.mid, ctr || !stag, perfect ? 'perfect' : 'parry');   // 守りの成功では必ず差が開く。連撃の途中は短く（一太刀ぶん）、閉じたら連撃の続きが来る
   }
   function onEvade(E, a) {
     const last = E.pi + 1 >= E.pat.length;
@@ -332,15 +336,25 @@
   function openGap(E, st, dur, mid, by) {
     const gd = E.def.gapDur; if (gd && !mid) dur *= gd[Math.min(E.phase, gd.length) - 1]; if (!mid) dur *= S.LV.gap; if (S.tutor && !S.taught.cut) dur *= CFG.tutor.gapMul;
     setSt(E, st, dur); S.chain = 0; E.chain = false; E.mid = !!mid; if (mid) S.st.midGap++;
-    anim('enemy', 'stagger', dur); emit('stagger', { dur, kind: st, mid: !!mid, by: by || '' });
-    slowStart(by === 'evade' ? 'evade' : 'parry', dur, !!mid);
+    const G = CFG.greed; E.warnAt = (!mid && greedOn() && dur >= G.minGap) ? S.t + dur - Math.min(G.warn, dur * G.warnK) : -1; E.warned = false; E.gapBy = by || ''; E.deep = by === 'evade' ? 1 : 0; S.cutHoldT = 0;   // 立ち直りの予兆の始まり（選ぶ危険）／抜けの後の一太刀は深手
+    if (!mid) { if (by === 'perfect') S.st.perfGaps++; else if (by === 'parry') S.st.parGaps++; }
+    anim('enemy', 'stagger', dur); emit('stagger', { dur, kind: st, mid: !!mid, by: by || '', warn: E.warnAt > 0 ? +(E.stEnd - E.warnAt).toFixed(3) : 0 });
+    slowStart(by === 'evade' ? 'evade' : by === 'perfect' ? 'perfect' : 'parry', dur, !!mid);
     opt(R.hero, 'setEdge', true);
     if (S.tutor && !S.taught.cut) { banner(screenSideLive() > 0 ? CFG.text.cutR : CFG.text.cutL, 'prompt'); }
   }
+  function greedOn() { return S.stage > 1 || S.duel >= CFG.greed.fromDuel; }
+  // 欲張りへの返し：立ち直りざまの横斬り（予兆は短いが tellMin 以上＝実時間の窓は変えない）
+  function beginCounter(E) {
+    E.mid = false; E.chain = false; E.warnAt = -1; E.pat = COUNTER; E.pi = 0; E.atk.brake = false; S.st.counter++; opt(R.hero, 'setEdge', false);
+    beginTell(E, 'slash', CFG.greed.tell, ''); E.atk.counter = true;
+    emit('enemy:counter', { dur: E.atk.dur }); sfx('counter', E.side * 0.5);
+    if (!S.headless) { clashPoint(v1); vUp.set(-E.side * 0.6, 0.9, 0.2); fxc('spark', v1, vUp, CFG.color.ice, 6); rg('kick', -E.side * 0.05, 0.01, 0.05); }
+  }
   function screenSideLive() { return S.headless ? (S.E ? S.E.side : 1) : screenSide(); }
   function onHit(E, a, why) {
-    const dmg = Math.round(CFG.dmg[a] * E.def.dmgMul * (1 - CFG.mercy.dmg * Math.min(CFG.mercy.max, S.retries)) * S.LV.dmg);
-    S.hp = Math.max(0, S.hp - dmg); S.st.hit++; S.st.dmg += dmg; S.combo = 0; S.invulnUntil = S.t + CFG.hero.invuln; S.lockUntil = S.t + CFG.hero.hurtLock; S.lockKind = 'hurt'; S.buf.on = false; S.slashPending = false;
+    const ctr = E.atk.counter, dmg = Math.round(CFG.dmg[a] * E.def.dmgMul * (1 - CFG.mercy.dmg * Math.min(CFG.mercy.max, S.retries)) * S.LV.dmg * (ctr ? CFG.greed.dmg : 1));
+    if (ctr) S.st.counterHit++; S.hp = Math.max(0, S.hp - dmg); S.st.hit++; S.st.dmg += dmg; S.combo = 0; S.invulnUntil = S.t + CFG.hero.invuln; S.lockUntil = S.t + CFG.hero.hurtLock; S.lockKind = 'hurt'; S.buf.on = false; S.slashPending = false;
     if (S.hold) S.hold = false;
     S.ms.hit[S.tier]++; stop('hurt', 0, 0); emit('playerHit', { dmg, attack: a, hp: S.hp, why: why || '' }); sfx('hurt', 0); juice('hurt'); momHurt();
     if (why) { emit('miss', { why, attack: a }); sfx(why === 'early' ? 'miss_early' : 'miss_wrong', 0); S.lateA = ''; } else { S.lateA = a; S.lateUntil = S.now + CFG.why.late; }
@@ -350,7 +364,7 @@
       anim('hero', S.hp > 0 ? 'hurt' : 'fall', S.hp > 0 ? 0.32 : 1.2); opt(R.hero, 'setExpression', 'hurt'); S.exprOff = S.hp > 0 ? S.now + 0.5 : 0;
     }
     S.lastHitBy = a; S.missBy[a]++;
-    if (S.hp > 0 && ((S.stage === 1 && S.duel === 0) || S.missBy[a] >= 2)) { S.missBy[a] = 0; banner(a === 'slash' ? CFG.text.tap : a === 'thrust' ? CFG.text.duck : CFG.text.hop, 'prompt'); }
+    if (S.hp > 0 && ((S.tutor && !S.taught[a]) || S.missBy[a] >= 2)) { S.missBy[a] = 0; banner(a === 'slash' ? CFG.text.tap : a === 'thrust' ? CFG.text.duck : CFG.text.hop, 'prompt'); }
     if (S.hp <= 0) { setSt(E, 'idle', 99); setMode('dying'); emit('gameover', {}); mood('lose'); if (!S.headless) R.state.phase = 'over'; return; }
     E.chain = false; const g = E.def.gap; setSt(E, 'idle', Math.max(0.95, lerp(g[0], g[1], S.rng()) * 0.8));
   }
@@ -379,7 +393,10 @@
         if (S.hold && S.now >= S.holdBanAt) { S.holdBanAt = S.now + 1.5; banner(k.a === 'slash' ? CFG.text.tap : k.a === 'thrust' ? CFG.text.duck : CFG.text.hop, 'prompt'); }   // 止めているあいだ、促しを出し続ける
         if (S.t >= k.impactAt) resolveAttack(E);
         break;
-      case 'stagger': case 'open': if (S.t >= E.stEnd) { opt(R.hero, 'setEdge', false); anim('enemy', 'ride', 1, undefined, true);
+      case 'stagger': case 'open':
+        S.cutHold = S.tutor && !S.taught.cut && S.cutHoldT < CFG.tutor.cutHoldMax; if (S.cutHold) { S.cutHoldT += S.dtg; E.stEnd += S.dtg; E.stDur += S.dtg; }   // 最初の「斬れ！」：斬るまで差を止めて待つ（相手は遅いまま）
+        if (E.warnAt > 0 && !E.warned && S.t >= E.warnAt) { E.warned = true; S.st.warns++; emit('enemy:rally', { left: +(E.stEnd - S.t).toFixed(3) }); sfx('rally', E.side * 0.5); opt(R.enemy, 'glint', E.stEnd - S.t); anim('enemy', 'ready', E.stEnd - S.t + 0.15); }   // 立ち直りの予兆：相手が体勢を戻しはじめる（目と刃が光る・刃の通り道が珊瑚色に）
+        if (S.t >= E.stEnd) { opt(R.hero, 'setEdge', false); anim('enemy', 'ride', 1, undefined, true);
           if (E.mid && E.pi + 1 < E.pat.length) { E.mid = false; E.pi++; E.chain = true; setSt(E, 'recover', E.def.chainGap); }   // 連撃の途中の短い差が閉じた：続きの手へ
           else { E.mid = false; E.chain = false; setSt(E, 'recover', 0.45); } } break;
       case 'break':
@@ -424,17 +441,20 @@
     S.slashPending = false; const latch = S.slashLatch && E.st !== 'break' && E.st !== 'tell' && E.st !== 'strike'; S.slashLatch = false;
     if (gapOpen(E) || latch) {
       const P = CFG.posture, sm = E.def.slashMul ? E.def.slashMul[Math.min(E.phase, E.def.slashMul.length) - 1] : 1;
-      addPosture(E, P.slash * (1 + P.chain * Math.min(S.chain, 3)) * sm); S.chain++; E.hp = Math.max(0, E.hp - CFG.slashDmg * sm);
-      S.st.slashHit++; comboUp(); addScore(CFG.score.slash); if (S.tutor && !S.taught.cut) { S.taught.cut = 1; E.stEnd = Math.min(E.stEnd, S.t + 0.9); }   // 最初の一太刀が入ったら、延ばしていた差をふつうの長さへ戻す
+      const deep = E.deep > 0, greedy = E.warnAt > 0 && S.slashT >= E.warnAt; E.deep = 0; if (deep) S.st.deep++; if (greedy) S.st.greedy++; if (E.gapBy === 'perfect') S.st.perfGapHits++; else if (E.gapBy === 'parry') S.st.parGapHits++;   // 深手＝抜けの後の最初の一太刀／欲張り＝立ち直りの予兆の中で振った
+      addPosture(E, P.slash * (1 + P.chain * Math.min(S.chain, 3)) * sm * (deep ? CFG.deep.post : 1)); S.chain++; E.hp = Math.max(0, E.hp - CFG.slashDmg * sm * (deep ? CFG.deep.dmg : 1));
+      if (S.tutor && E.n < SCRIPT.length) { E.hp = Math.max(E.hp, Math.round(E.maxHp * CFG.tutor.keepHp)); E.posture = Math.min(E.posture, CFG.tutor.keepPost); }   // 台本のあいだは倒さない（動詞を全部教えてから、とどめ）
+      S.st.slashHit++; comboUp(); addScore(CFG.score.slash); if (S.tutor && !S.taught.cut) { S.taught.cut = 1; S.cutHold = false; E.stEnd = Math.min(E.stEnd, S.t + 0.9); banner(CFG.text.rule, 'rule'); }   // 最初の一太刀が入ったら、延ばしていた差をふつうの長さへ戻す
       const n = S.chain, ci = (n - 1) % 3;   // n＝この差での何発目か。3発目（ci=2）が「長」
       if (n < 2) stop('slash'); else stop('chain', ci, ci === 2 ? JU.over.chain : null);
-      emit('slash', { hit: true, n, charged: ci === 2 }); sfx('hit', E.side * 0.4); juice(n < 2 ? 'slash' : 'chain', ci); momAdd(n < 2 ? MOM.slash : MOM.slash + MOM.chainStep * Math.min(n, 3));
+      emit('slash', { hit: true, n, charged: ci === 2, deep, greedy }); sfx('hit', E.side * 0.4); if (deep) { sfx('deep', E.side * 0.4); impact('ink', 1); } juice(n < 2 ? 'slash' : 'chain', ci); momAdd(n < 2 ? MOM.slash : MOM.slash + MOM.chainStep * Math.min(n, 3));
       if (ci === 2) impact('ink', 1);
       if (!S.headless) {
         clashPoint(v1); v1.x += E.side * 0.35; vUp.set(E.side * 0.5, 0.8, 0);
         fxc('spark', v1, vUp, CFG.color.yellow, ci === 2 ? 14 : 7); gx('shake', ci === 2 ? 0.1 : 0.05, ci === 2 ? 0.16 : 0.1); rg('punch', ci === 2 ? -6 : -3, ci === 2 ? 0.2 : 0.12); opt(R.enemy, 'flash', true); S.eFlashOff = S.now + 0.07;
       }
       if (E.posture >= 1 || E.hp <= 0) doBreak(E, 'slash');
+      else if (greedy) beginCounter(E);   // 欲張った：入った太刀の見返りは取れたが、相手は立ち直りざまに返す
     } else {
       // 速度差なし：刃は立たない。火花だけ
       addPosture(E, CFG.posture.blocked); S.st.slashBlocked++; S.lockUntil = Math.max(S.lockUntil, S.slashT + CFG.lock.slashBlocked);
@@ -632,7 +652,7 @@
       let ans = ANSWER[k.a], at;
       if (k.feintAt > 0) { B.planOn = false; if (r() < (1 - p.acc) * 1.5) { B.planOn = true; B.planType = ans === 'tap' ? 'tap' : 'swipe'; B.planDir = ans === 'tap' ? '' : ans; B.planAt = Math.max(earliest, k.feintAt - 0.05); } }   // 虚に釣られることがある
       else {
-        const acc = (E.pi > 0 || E.atk.brake) ? p.acc * (p.strAcc || 1) : p.acc;   // 連撃の二手目以降・虚の後は、人は精度が落ちる
+        const acc = (E.pi > 0 || E.atk.brake || k.counter) ? p.acc * (p.strAcc || 1) : p.acc;   // 連撃の二手目以降・虚の後は、人は精度が落ちる
         if (r() < acc) at = ans === 'tap' ? T - 0.045 + gauss(r) * p.sig : T - 0.17 + gauss(r) * p.sigEv;
         else if (r() < 0.5) { const o = ['tap', 'up', 'down', 'away']; ans = o[(r() * 4) | 0]; at = T - 0.1 + gauss(r) * 0.08; }   // 読み違い
         else at = T + (r() < 0.6 ? 0.1 + r() * 0.15 : -0.28 - r() * 0.2);                                                           // 間の外し
@@ -641,8 +661,9 @@
     }
     if (B.planOn && (S.t >= B.planAt || (S.hold && S.now - S.holdT0 > 0.35))) { B.planOn = false; botInject(B.planType, B.planDir); }
     if (gapOpen(E)) {
-      if (B.stSeen !== E.stT) { B.stSeen = E.stT; B.slashAt = E.stT + Math.max(0.12, p.rt + 0.03 + gauss(r) * p.rtJ); B.greedy = r() < p.greedy; }
-      if (S.t >= B.slashAt && (E.stEnd - S.t > 0.1 || B.greedy) && S.t >= S.lockUntil) { botInject('swipe', 'toward'); B.slashAt = S.t + p.slashGap + r() * 0.05; }
+      if (B.stSeen !== E.stT) { B.stSeen = E.stT; B.slashAt = E.stT + Math.max(0.12, p.rt + 0.03 + gauss(r) * p.rtJ); B.greedy = r() < p.greedy; B.greedDone = false; }
+      const seen = E.warnAt > 0 && S.t >= E.warnAt + p.rt * 0.8;   // 立ち直りの予兆に気づいた（反応の遅れのぶんは、気づく前に振ってしまう）
+      if (S.t >= B.slashAt && S.t >= S.lockUntil && (seen ? B.greedy && !B.greedDone : (E.stEnd - S.t > 0.1 || B.greedy))) { if (seen) B.greedDone = true; botInject('swipe', 'toward'); B.slashAt = S.t + p.slashGap + r() * 0.05; }
     } else if (E.st === 'break') {
       if (B.finAt !== E.stT) { B.finAt = E.stT; B.slashAt = E.stT + p.rt + 0.2 + r() * 0.2; }
       if (S.t >= B.slashAt) botInject('swipe', 'toward');
@@ -653,8 +674,8 @@
   function computeScale() { const SL = CFG.slow; S.scale = (S.hs > 0 ? SL.hs : S.hsOut < SL.hsRamp ? lerp(SL.hs, 1, S.hsOut / SL.hsRamp) : 1) * S.slow; return S.scale; }   // 止めは完全停止ではなく 4%、hsRamp 秒かけて戻す（再開の 1.3 倍速はやめた。docs/01「弾いた後のスロー（新作）」）
   // 二人だけのスロー：S.duo＝相手（と、動く前の主人公）の時間倍率、S.duoH＝主人公。判定の時計 S.t は遅くしない
   function slowStart(kind, gapDur, mid) {
-    const SL = CFG.slow, T = (kind === 'evade' ? SL.evadeT : SL.parryT)[S.tier];
-    S.slowKind = kind; S.slowK = kind === 'evade' ? SL.evade : SL.parry; S.slowLeft = S.slowDur = Math.max(0, Math.min(T, gapDur - SL.ramp - 0.03)); S.slowOut = 0; S.slowRamp = SL.ramp; S.heroFree = false;
+    const SL = CFG.slow, T = (kind === 'evade' ? SL.evadeT : kind === 'perfect' ? SL.perfectT : SL.parryT)[S.tier];
+    S.slowKind = kind; S.slowK = kind === 'evade' ? SL.evade : kind === 'perfect' ? SL.perfect : SL.parry; S.slowLeft = S.slowDur = Math.max(0, Math.min(T, gapDur - SL.ramp - 0.03)); S.slowOut = 0; S.slowRamp = SL.ramp; S.heroFree = false;
     emit('slow', { kind, dur: S.slowDur, k: S.slowK, mid: !!mid });
     if (kind === 'evade' && !S.headless && R.gfx && R.gfx.post && isF(R.gfx.post, 'sat')) { try { R.gfx.post.sat(SL.sat, S.slowDur * 1000, 180); } catch (e) { /* */ } }   // 抜けのスロー：街の色が抜ける
   }
@@ -662,7 +683,7 @@
     const E = S.E, SL = CFG.slow;
     if (S.slowLeft > 0) {
       if (S.mode !== 'fight' || !E || !gapOpen(E)) { S.slowLeft = 0; S.slowOut = 0; S.slowRamp = SL.cut; }
-      else if (S.hs <= 0) { S.slowLeft -= rdt; if (S.slowLeft <= 0) { S.slowLeft = 0; S.slowOut = 0; S.slowRamp = SL.ramp; } }
+      else if (S.hs <= 0 && !S.cutHold) { S.slowLeft -= rdt; if (S.slowLeft <= 0) { S.slowLeft = 0; S.slowOut = 0; S.slowRamp = SL.ramp; } }
     } else if (S.slowOut < S.slowRamp) S.slowOut += rdt;
     S.duo = S.slowLeft > 0 ? S.slowK : S.slowOut < S.slowRamp ? lerp(S.slowK, 1, S.slowOut / S.slowRamp) : 1;
     S.duoH = S.heroFree ? 1 : S.duo;
@@ -692,7 +713,7 @@
       switch (E.st) {
         case 'tell': { const a = E.atk, q = clamp((tt - a.tellStart) / a.dur, 0, 1); tx = E.side * lerp(d.dist, 1.55, q); tz = a.brake ? 0.6 * Math.sin(q * Math.PI) + 0.1 : 0.1; k = 9; break; }   // 猫足の急減速：予兆の途中で半身遅れる
         case 'strike': tx = E.side * 1.3; tz = 0; k = 22; break;
-        case 'stagger': { const q = clamp((E.stEnd - tt) / Math.max(0.01, E.stDur), 0, 1); tx = E.side * 2.0; tz = 0.25 + 1.0 * Math.min(1, q * 1.6); k = 10; break; }   // 遅れる（差が開く）。閉じるにつれ戻る
+        case 'stagger': { const q = clamp((E.stEnd - tt) / Math.max(0.01, E.stDur), 0, 1); const pf = E.gapBy === 'perfect' ? 1 : 0; tx = E.side * (2.0 + 0.3 * pf); tz = 0.25 + (1.0 + 0.9 * pf) * Math.min(1, q * 1.6); k = 10; break; }   // 遅れる（差が開く）。閉じるにつれ戻る。一拍は大きく遅れる（長い差が距離で見える）
         case 'open': { const q = clamp((E.stEnd - tt) / Math.max(0.01, E.stDur), 0, 1); tx = E.side * 1.75; tz = 0.2 + 0.8 * Math.min(1, q * 1.6); k = 10; break; }        // 空振りで体勢を崩して遅れる
         case 'break': tx = E.side * 1.6; tz = 0.75 + 0.12 * Math.sin(tt * 9); k = 8; break;
         case 'switch': { const q = clamp((S.now - S.modeT) / CFG.flow.phase, 0, 1); tz = 3.2 * Math.sin(q * Math.PI); tx = E.side * d.dist * (d.switchSide ? Math.abs(Math.cos(q * Math.PI)) : 1); k = 6; break; }   // 後ろへ下がり、反対側へ回り込む（side は中間で反転）
@@ -733,7 +754,7 @@
       else { st.tell = null; st.tellLock = S.mode === 'fight' && (E.st === 'idle' || (E.st === 'recover' && E.chain)) && Math.max(E.stEnd, S.lockUntil, S.graceUntil) - S.t <= 0.15; }   // 次の予兆まで 150ms を切った
       st.finisher = E.st === 'break' ? clamp((E.stEnd - S.t) / CFG.breakWindow, 0, 1) : 0;
     } else { st.enemy = null; st.tell = null; st.tellLock = false; st.gap = 0; st.finisher = 0; }
-    st.slow = S.duo < 1 ? S.slowKind : ''; st.duo = S.duo; st.tellGlint = !!(E && S.mode === 'fight' && (E.st === 'tell' || E.st === 'strike') && E.atk.glint && S.t - (E.atk.impactAt - CFG.glintLead) < 0.1);
+    st.slow = S.duo < 1 ? S.slowKind : ''; st.duo = S.duo; st.tutor = S.tutor; st.gapBy = E && gapOpen(E) ? E.gapBy : ''; st.gapWarn = E && gapOpen(E) && E.warnAt > 0 && S.t >= E.warnAt ? clamp((S.t - E.warnAt) / Math.max(0.01, E.stEnd - E.warnAt), 0, 1) : 0; st.tellGlint = !!(E && S.mode === 'fight' && (E.st === 'tell' || E.st === 'strike') && E.atk.glint && S.t - (E.atk.impactAt - CFG.glintLead) < 0.1);
     st.tier = S.tier; st.mom = S.mom; ju.tier = S.tier; ju.k = MOM.intensity[S.tier]; ju.flash = flashK(); ju.hsRatio = hsRatio(); ju.budget = ju.hsRatio > JU.budget; st.juice = ju;
   }
 

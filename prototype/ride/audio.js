@@ -381,11 +381,15 @@
     miss_early(t) { one('triangle', 880, 880, t + 0.05, 0.05, 0.2); one('triangle', 1320, 1320, t + 0.12, 0.07, 0.22); return 0.35; },
     miss_late(t) { one('triangle', 392, 392, t + 0.02, 0.07, 0.24); one('triangle', 262, 247, t + 0.11, 0.12, 0.26); return 0.4; },
     miss_wrong(t) { one('square', 233, 233, t + 0.05, 0.06, 0.15); one('square', 247, 247, t + 0.05, 0.06, 0.1); one('square', 233, 233, t + 0.15, 0.07, 0.15); one('square', 247, 247, t + 0.15, 0.07, 0.1); return 0.4; },
+    // 選ぶ危険（docs/01「核は弾き中心に戻す」）：rally＝立ち直りの予兆（刃を引き起こす擦れ＋上がる2音。差の終わりが近い）／counter＝欲張った斬りへの返しの起こり（鋭い鍔鳴り）／deep＝抜けの後の深手（低い胴＋布の裂け）
+    rally(t) { nz(t, 0.18, 0.2, { f0: 1800, f1: 5200, q: 3, a: 0.06 }); one('triangle', 660, 660, t, 0.06, 0.16); one('triangle', 988, 988, t + 0.09, 0.08, 0.18); return 0.3; },
+    counter(t) { nz(t, 0.02, 0.45, { type: 'highpass', f0: 6000 }); one('square', 1568, 1480, t, 0.05, 0.14); one('sawtooth', 392, 196, t, 0.1, 0.16, { ft: 0.08 }); one('sine', 98, 49, t, 0.12, 0.4); return 0.35; },
+    deep(t) { one('sine', 70, 30, t, 0.34, 0.85, { ft: 0.28 }); nz(t, 0.3, 0.32, { type: 'lowpass', f0: 3200, f1: 260, q: 0.8 }); nz(t + 0.02, 0.22, 0.12, { f0: 1200, f1: 400, q: 2 }); return 0.6; },
     don(t) { don(t, 1); return 0.6; },
     clear(t, o, q) { const s = 60 / A.bpm / 4; [0, 1, 2, 3, 4, 6].forEach((d, k) => { const f = tone(q.ch, d, 4); one('square', f, 0, t + k * s, k === 5 ? 0.5 : 0.1, 0.12, { hold: k === 5 ? 0.12 : 0 }); one('triangle', f * 2, 0, t + k * s, k === 5 ? 0.6 : 0.12, 0.1); });
       nz(t + 5 * s, 0.5, 0.12, { type: 'highpass', f0: 8000, a: 0.005 }); one('sine', 110, 55, t + 5 * s, 0.2, 0.4); return 1.2; },
   };
-  const QUANT = { parry: 1, perfect: 1, slash: 1, gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, miss_early: 1, miss_late: 1, miss_wrong: 1 };
+  const QUANT = { parry: 1, perfect: 1, slash: 1, gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, miss_early: 1, miss_late: 1, miss_wrong: 1, counter: 1, deep: 1 };
   A.sfx = (name, o) => {
     if (!live() || hidden || !SFX[name]) return;
     const now = ctx.currentTime; if (lastAt[name] && now - lastAt[name] < 0.045) return; lastAt[name] = now;       // 二重呼び出しの抑止

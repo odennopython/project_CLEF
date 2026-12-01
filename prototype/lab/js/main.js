@@ -2,7 +2,7 @@
 // URL：?shot=1..10  ?stats  ?a=0 ?b=0 ?c=0（密度の案の切替） ?flat（描き込みなし） ?nopost（フィルター落とし） ?dbg（検査用） ?msaa=0..4 ?dpr=
 import * as THREE from 'three';
 import { U, sunDir, depthMat } from './mat.js';
-import { bakeSky, makeDome } from './sky.js';
+import { bakeSky, makeDome, makeNoise } from './sky.js';
 import { buildWorld } from './world.js';
 import { makePost } from './post.js';
 
@@ -46,7 +46,7 @@ const SHOTS = (W) => {
 
 (async function boot() {
   const glb = await loadGlb();
-  const skyStat = bakeSky(renderer);
+  const noiseTex = makeNoise(); const skyStat = bakeSky(renderer);
   const world = buildWorld(opt, glb); scene.add(world.root); scene.add(makeDome());
   U.uFlat.value = opt.flat ? 1 : 0;
   // 影の地図：街は動かないので起動時に1回だけ描く（毎コマの費用は読むだけ）

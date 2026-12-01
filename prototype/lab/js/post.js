@@ -89,10 +89,10 @@ export function makePost(renderer, opt) {
       col = tone(col);
       if (fGrade > 0.0) {   // 分割トーン：暗部は青紫へ、明部は暖色へ。黒を置かない（底上げ）
         float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-        col = mix(vec3(l), col, 1.10);
-        col += vec3(0.012, 0.016, 0.050) * (1.0 - smoothstep(0.0, 0.45, l));
-        col *= mix(vec3(0.96, 0.98, 1.06), vec3(1.05, 1.0, 0.94), smoothstep(0.15, 0.8, l));
-        col = mix(col, col * col * (3.0 - 2.0 * col), 0.22);
+        col = mix(vec3(l), col, 1.0 + 0.30 * smoothstep(0.22, 0.65, l));          // 彩度は明部（日向・発光）にだけ足す
+        col += vec3(0.004, 0.007, 0.030) * (1.0 - smoothstep(0.0, 0.30, l));      // 最暗部は藍へ（黒を置かない）
+        col *= mix(vec3(0.92, 0.96, 1.10), vec3(1.07, 1.0, 0.90), smoothstep(0.10, 0.70, l));   // 陰は青紫、明部は暖色
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.34);                         // 中間の対比
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));

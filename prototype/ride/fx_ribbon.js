@@ -356,11 +356,11 @@
     // 刃の通り道：スロー（差）の中で「次の操作」を画で置く。主人公の胸の前から相手の胸へ、黄の細い線＋先端の菱形。差の残りに比例して縮む（残り時間）
     if (gapS.on && eOK && hOK && isF(R.hero, 'chest')) {
       const PC = CFG.path, a = R.hero.chest(tA), ax = a.x, ay = a.y, az = a.z, b = R.enemy.chest(tB), dx = b.x - ax, dy = b.y - ay, dz = b.z - az, d = Math.hypot(dx, dy, dz) || 1, f = clamp(gapS.v, 0, 1) * Math.min(1, gapS.t / 0.1 + 0.25), u0 = Math.min(0.9, 0.38 / d), m = 9;
-      const u1 = u0 + (1 - u0) * f, wq = PC.w * (1 + 0.3 * (q12 % 2));
+      const wn = st.gapWarn || 0, pf = st.gapBy === 'perfect', u1 = u0 + (1 - u0) * f, wq = PC.w * (1 + 0.3 * (q12 % 2)) * (pf ? 1.7 : 1) * (wn > 0 ? 1.25 : 1);   // 一拍の差は太い線（長い差＝多く斬れる）。立ち直りの予兆（gapWarn）のあいだは珊瑚色で明滅＝「ここから先は返される」
       if (u1 - u0 > 0.04) {
         for (let j = 0; j < m; j++) { const q = j / (m - 1), u = lerp(u0, u1, q); TP[j * 3] = ax + dx * u; TP[j * 3 + 1] = ay + dy * u + PC.lift * Math.sin(Math.PI * u); TP[j * 3 + 2] = az + dz * u; TW[j] = wq * Math.min(1, 0.35 + q * 3); TU[j] = q; TS[j] = u * d; }
-        sty(0, 4.4, 0.2); bands(cY, cW, cY); strip(TP, TW, TU, TS, m, 2);
-        sty(3, 1, 0.22); bands(cY, cW); quad(TP[(m - 1) * 3], TP[(m - 1) * 3 + 1], TP[(m - 1) * 3 + 2], PC.head * (1 + 0.2 * (q12 % 2)), PC.head * 0.62, Math.atan2(dy, Math.hypot(dx, dz)));
+        const wc = wn > 0 && q12 % 2 === 0; sty(0, 4.4, 0.2); if (wc) bands(cT, cW, cT); else bands(cY, cW, cY); strip(TP, TW, TU, TS, m, 2);
+        sty(3, 1, 0.22); if (wc) bands(cT, cW); else bands(cY, cW); quad(TP[(m - 1) * 3], TP[(m - 1) * 3 + 1], TP[(m - 1) * 3 + 2], PC.head * (1 + 0.2 * (q12 % 2)), PC.head * 0.62, Math.atan2(dy, Math.hypot(dx, dz)));
       }
     }
     // 刃の光跡：差が開いているあいだ・斬りととどめ（黄）、弾き（白・短い）

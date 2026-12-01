@@ -7,14 +7,14 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { ENV, SHARED, celMat, outlineOf } from './shade.js';
-import { Rig, ANIMS, sample } from './motion.js';
+import { Rig, ANIMS, sample, mk, lerpPose, easeOut } from './motion.js';
 import { buildNagi } from './nagi.js';
 import { Cloth } from './cloth.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const qs = new URLSearchParams(location.search), V = (x, y, z) => new THREE.Vector3(x, y, z);
 const WHO = qs.get('who') || 'vrm', VRM_URL = qs.get('vrm') || 'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_B.vrm', RAW = qs.has('raw');   // 既定は pixiv の見本 AvatarSample_B（第三者の写し。リポジトリには置かない）。?raw で作り替えなし
-const st = { anim: qs.get('anim') || 'idle', fps: qs.has('fps') ? +qs.get('fps') : 12, t: 0, cam: qs.get('cam') || 'full', bloom: !qs.has('nobloom'), paused: false, auto: !qs.has('anim') };
+const st = { anim: qs.get('anim') || 'idle', fps: qs.has('fps') ? +qs.get('fps') : 0, t: 0, cam: qs.get('cam') || 'full', bloom: !qs.has('nobloom'), paused: false, auto: !qs.has('anim') };
 
 // ───────── 描画 ─────────
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -113,7 +113,7 @@ class Streamer {
     const nv = (this.n + 1) * this.sides, idx = []; for (let i = 0; i < this.n; i++) for (let j = 0; j < this.sides; j++) { const a = i * this.sides + j, b = i * this.sides + (j + 1) % this.sides, c = a + this.sides, d = b + this.sides; idx.push(a, b, c, b, d, c); }
     const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2)); g.setIndex(idx);
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.line = outlineOf(this.mesh, this.mat, this.lw || 0.002); this.group = new THREE.Group(); this.group.add(this.mesh, this.line); }
-  step(dt, anchor, t) {
+  step(dt, anchor, t, dir) {   // dir（任意）：根元の向き（世界）。stiff>0 なら根元の数節をその向きへ寄せる＝結い上げた形を保つ
     const seg = this.len / this.n, p = this.p, v = this.v;
     if (!this.init) { this.init = true; for (let i = 0; i <= this.n; i++) { p[i].set(anchor.x, anchor.y - i * seg * 0.2, anchor.z + i * seg * 0.95); v[i].copy(p[i]); } }
     p[0].copy(anchor);
@@ -124,6 +124,7 @@ class Streamer {
         const x = p[i].x, y = p[i].y, z = p[i].z;   // ベルレ法：速度は位置の差から
         p[i].x += (x - v[i].x) * k + ax * h * h; p[i].y += (y - v[i].y) * k + ay * h * h; p[i].z += (z - v[i].z) * k + this.wind * h * h; v[i].set(x, y, z); }
       for (let it = 0; it < 3; it++) for (let i = 1; i <= this.n; i++) { const d = _t.subVectors(p[i], p[i - 1]), l = d.length() || 1e-6; p[i].addScaledVector(d, -(l - seg) / l); if (i < this.n && i > 1) { p[i].x += ((p[i - 1].x + p[i + 1].x) / 2 - p[i].x) * 0.3; p[i].y += ((p[i - 1].y + p[i + 1].y) / 2 - p[i].y) * 0.3; p[i].z += ((p[i - 1].z + p[i + 1].z) / 2 - p[i].z) * 0.3; } if (p[i].y < 0.02) p[i].y = 0.02; }
+      if (dir && this.stiff) for (let i = 1; i <= this.n; i++) { const u = i / this.n, k = this.stiff * Math.pow(Math.max(0, 1 - u / this.stiffLen), 2); if (k <= 0) break; _t.copy(p[i - 1]).addScaledVector(dir, seg); p[i].lerp(_t, k); }
     }
     this.build();
   }
@@ -132,14 +133,14 @@ class Streamer {
     for (let i = 0; i <= this.n; i++) { const u = i / this.n, tg = _t.subVectors(p[Math.min(this.n, i + 1)], p[Math.max(0, i - 1)]).normalize();
       // 幅の向き：ほぼ縦（帯が風に立つ）。進むにつれて少しねじれる
       const up = _u.set(Math.sin(u * 2.2 + this.phase) * 0.5, 1, 0).normalize(); side = _s.crossVectors(tg, up).normalize(); const wd = _w.crossVectors(side, tg).normalize();
-      let w = (this.w0 + (this.w1 - this.w0) * u) * 0.5; if (this.taper) w *= Math.pow(Math.max(0, 1 - u), this.taper) * (u < 0.12 ? 0.55 + u / 0.12 * 0.45 : 1); const th = this.round ? w : this.th * 0.5 * (i === this.n ? 0.5 : 1);
+      let w = (this.w0 + (this.w1 - this.w0) * u) * 0.5; if (this.taper) w *= Math.pow(Math.max(0, 1 - u), this.taper) * (u < 0.12 ? 0.55 + u / 0.12 * 0.45 : 1); const th = this.round ? w : this.th * 0.5 * (i === this.n ? 0.5 : 1) * (this.taper ? w / ((this.w0 + (this.w1 - this.w0) * u) * 0.5) : 1);   // 先細りは厚みにも掛ける
       for (let j = 0; j < S; j++) { const a = j / S * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), k = i * S + j;
         P.setXYZ(k, p[i].x + wd.x * c * w + side.x * sn * th, p[i].y + wd.y * c * w + side.y * sn * th, p[i].z + wd.z * c * w + side.z * sn * th);
         const nx = wd.x * c * th + side.x * sn * w, ny = wd.y * c * th + side.y * sn * w, nz = wd.z * c * th + side.z * sn * w, l = Math.hypot(nx, ny, nz) || 1; N.setXYZ(k, nx / l, ny / l, nz / l); } }
     P.needsUpdate = true; N.needsUpdate = true;
   }
 }
-const _t = V(), _s = V(), _u = V(), _w = V(), _p = V(), _q = new THREE.Quaternion();
+const _t = V(), _s = V(), _u = V(), _w = V(), _p = V(), _dw = V(), _fr = V(), _q = new THREE.Quaternion();
 
 // ───────── 人物 ─────────
 const mv = new THREE.Group(), root = new THREE.Group(); root.rotation.y = Math.PI / 2; mv.add(root); scene.add(mv);
@@ -153,7 +154,7 @@ async function loadVRM() {
   C.vrm = vrm; C.info.meta = vrm.meta; root.add(vrm.scene); root.updateMatrixWorld(true);
   const rest = {}, H = vrm.humanoid; for (const n of Object.keys(H.humanBones)) { const nd = H.getNormalizedBoneNode(n); if (nd) rest[n] = root.worldToLocal(nd.getWorldPosition(V())); }
   const rig = C.rig = new Rig(rest); C.s = rig.s;
-  const built = buildNagi(vrm, root, rig, { repaint: !RAW, wrinkles: !RAW && !qs.has('nowrinkle'), gear: !RAW, hairLine: qs.has('hairline') });
+  const built = buildNagi(vrm, root, rig, { repaint: !RAW, wrinkles: !RAW && qs.has('wrinkle'), gear: !RAW, shape: !RAW && !qs.has('noshape'), hairLine: !qs.has('nohairline') });
   C.meshes = built.make(celMat); C.info.build = built.info; SHARED.uThMap.value = built.thMap; SHARED.uUseTh.value = qs.has('nothmap') ? 0 : 1; C.built = built;
   const fl = v0 ? -1 : 1, setQ = (nd, q) => nd.quaternion.set(fl * q.x, q.y, fl * q.z, q.w), _e = new THREE.Euler(), _qq = new THREE.Quaternion();
   const curl = (side, amt) => { const sg = side === 'right' ? 1 : -1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (const [seg, k] of [['Proximal', 1], ['Intermediate', 1.15], ['Distal', 0.8]]) { const nd = H.getNormalizedBoneNode(side + f + seg); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, 0, sg * amt * k))); }
@@ -192,8 +193,13 @@ function dress() {
   C.boardG = buildBoard(s); root.add(C.boardG);
   // マフラーの尾：布（幅方向にも粒がある）。首の後ろの左右2点に留める。体の球に当たる
   const mYel = celMat({ color: 0xf4c21e, name: 'scarf', side: THREE.DoubleSide });
-  C.cloth = new Cloth([{ len: 1.12 * s, w0: 0.05 * s, w1: 0.15 * s, rows: 24, cols: 4, phase: 0, grav: 6, wind: 34 }, { len: 0.78 * s, w0: 0.05 * s, w1: 0.13 * s, rows: 18, cols: 4, phase: 2.3, grav: 10, wind: 30 }], mYel, (m) => outlineOf(m, mYel, 0.0018));
+  C.cloth = new Cloth([{ len: 1.12 * s, w0: 0.05 * s, w1: 0.15 * s, rows: 24, cols: 7, phase: 0, grav: 9, wind: 34 }, { len: 0.78 * s, w0: 0.05 * s, w1: 0.13 * s, rows: 18, cols: 6, phase: 2.3, grav: 10, wind: 30 }], mYel, (m) => outlineOf(m, mYel, 0.0018));
   scene.add(C.cloth.group);
+  // 高いポニーテール（nagi.js が根元の玉と髪ゴムを置き、尾はここで揺らす）：太い房1本＋細い房2本。描画は房ごとに本体1回＋線1回
+  const pony = C.built && C.built.info.pony; if (pony) { const mHair = celMat({ color: 0x2d2f56, kind: 0, th: 0.5, name: 'pony' });
+    [[0.46, 0.078, 0.06, 0, 0, 0], [0.4, 0.05, 0.036, 0.6, 0.011, -0.006], [0.36, 0.046, 0.032, 1.2, -0.011, -0.01]].forEach(([len, w0, w1, ph, dx, dy]) => {
+      const stt = new Streamer({ mat: mHair, len: len * s, w0: w0 * s, w1: w1 * s, th: w0 * 0.6 * s, n: 12, sides: 8, taper: 0.8, phase: ph, grav: 30, wind: 26, flutter: 0.12, lw: 0.0016, stiff: 0.4, stiffLen: 0.22 });
+      scene.add(stt.group); C.streamers.push(stt); C.anchors.push({ bone: pony.bone, off: pony.off.clone().add(V(dx * s, dy * s, 0)), dir: pony.dir.clone(), st: stt }); }); }
 }
 function dressProc() {   // 板・刀・マフラー（どの人物にも同じ物を持たせる）
   const s = C.s, rig = C.rig;
@@ -216,10 +222,14 @@ function dressProc() {   // 板・刀・マフラー（どの人物にも同じ�
 }
 const REST = () => ({ hp: [0, 0, 0], hr: [0, 0, 0], cr: [0, 0, 0], hd: [0, 0, 0], rh: [-9, 1.3, 0], re: [0, -1, -0.2], lh: [9, 1.3, 0], le: [0, -1, -0.2], lw: 0, sw: [0, 0, 1], lf: [-0.19, 0, 0, -0.22], rf: [0.19, 0, 0, 0.22], kn: -0.35, bd: [0, 0], jy: 0 });
 
-// 1コマ進める：姿勢はコマ打ち（fps）でも、揺れ物は毎コマ動く
+// 動作の切替：前の姿勢から短いブレンド（構えの入りは 0.05 秒＝最初のコマで7割。待機へ戻るときは 0.1 秒）。docs/01「人物の動きの補間」・教科書 G14
+const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur);
+function play(name, blend) { lerpPose(_cur, _cur, 0, _prev); st.anim = name; st.animT = 0; st.bt = 0; st.bd = blend !== undefined ? blend : name === 'idle' ? 0.1 : 0.05; }
+// 1コマ進める：体は毎コマ（60fps）姿勢を更新する。fps>0 のときだけ姿勢をその fps のコマ打ちに丸める（比較用に残す）。揺れ物は常に毎コマ動く
 function tick(dt) {
   st.t += dt; SHARED.uTime.value = st.t;
-  const rig = C.rig, P = sample(st.anim, st.animT = (st.animT || 0) + dt, st.fps);
+  const rig = C.rig; let P = sample(st.anim, st.animT = (st.animT || 0) + dt, st.fps);
+  st.bt = (st.bt || 0) + dt; if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
   rig.solve(P); mv.position.y = rig.jy; C.boardG.rotation.set(rig.board.roll, 0, rig.board.pitch, 'ZXY');
   C.wind(st.t); C.apply(dt); mv.updateMatrixWorld(true);
   // 頭の座標（顔の陰・髪の輪）
@@ -230,9 +240,9 @@ function tick(dt) {
     const anc = [[W('neck', V(-0.03 * s, 0.045 * s, -0.062 * s)), W('neck', V(-0.03 * s, -0.004 * s, -0.066 * s))], [W('neck', V(-0.012 * s, 0.03 * s, -0.07 * s)), W('neck', V(-0.012 * s, -0.018 * s, -0.072 * s))]];
     const B = (n, o, r) => ({ c: W(n, o), r: r * s }), balls = [B('head', V(0, 0.08 * s, 0), 0.115), B(top, V(0, 0.0, -0.02 * s), 0.15), B(top, V(0, -0.06 * s, -0.14 * s), 0.17), B('spine', V(0, 0, 0), 0.14), B('hips', V(0, 0, 0), 0.15),
       B('leftUpperArm', V(0.06 * s, 0, 0), 0.06), B('rightUpperArm', V(-0.06 * s, 0, 0), 0.06), B('leftLowerArm', V(0.03 * s, 0, 0), 0.05), B('rightLowerArm', V(-0.03 * s, 0, 0), 0.05)];
-    C.cloth.step(dt, anc, balls, st.t); }
+    C.cloth.step(dt, anc, balls, st.t, _fr.set(0, 0, 1).applyQuaternion(rig.wq[top]).applyQuaternion(root.getWorldQuaternion(_q2)).normalize()); }
   if (C.blink) { const bt = st.t % 3.7; C.blink(bt < 0.12 ? 1 : 0); }
-  for (const a of C.anchors) { _p.copy(a.off).applyQuaternion(rig.wq[a.bone]).add(rig.wp[a.bone]).applyMatrix4(root.matrixWorld); a.st.step(dt, _p, st.t + (a.st.phase || 0)); }
+  for (const a of C.anchors) { _p.copy(a.off).applyQuaternion(rig.wq[a.bone]).add(rig.wp[a.bone]).applyMatrix4(root.matrixWorld); const dw = a.dir ? _dw.copy(a.dir).applyQuaternion(rig.wq[a.bone]).applyQuaternion(root.getWorldQuaternion(_q2)).normalize() : null; a.st.step(dt, _p, st.t + (a.st.phase || 0), dw); }
 }
 function headWorld(out) { return out.copy(SHARED.uHeadPos.value); }
 const CAMS = {
@@ -256,17 +266,17 @@ function stats() { renderer.info.autoReset = false; renderer.info.reset(); const
 const errs = []; addEventListener('error', (e) => errs.push(String(e.message)));
 const LAB = window.LAB = { st, C, THREE, scene, camera, renderer, errs, ANIMS, SHARED,
   // 撮影用：0 から t 秒まで 1/60 刻みで進めて（揺れ物を落ち着かせて）から描く。warm は直前に流す待機の秒数
-  seek(anim, t, fps, warm = 1.2) { st.fps = fps; st.anim = 'idle'; st.animT = 0; C.streamers.forEach((s) => { s.init = false; }); if (C.cloth) C.cloth.reset(); if (C.vrm && C.vrm.springBoneManager) C.vrm.springBoneManager.reset();
-    for (let i = 0; i < Math.round(warm * 60); i++) tick(1 / 60); st.anim = anim; st.animT = anim === 'idle' ? st.animT : 0; const n = Math.round(t * 60); for (let i = 0; i < n; i++) tick(1 / 60); tick(0); },
-  step(dt) { tick(dt); }, shot(cam) { if (cam) st.cam = cam; render(); }, stats };
+  seek(anim, t, fps, warm = 1.2) { st.fps = fps; st.anim = 'idle'; st.animT = 0; st.bd = 0; C.streamers.forEach((s) => { s.init = false; }); if (C.cloth) C.cloth.reset(); if (C.vrm && C.vrm.springBoneManager) C.vrm.springBoneManager.reset();
+    for (let i = 0; i < Math.round(warm * 60); i++) tick(1 / 60); if (anim !== 'idle') play(anim); const n = Math.round(t * 60); for (let i = 0; i < n; i++) tick(1 / 60); tick(0); },
+  step(dt) { tick(dt); }, play, shot(cam) { if (cam) st.cam = cam; render(); }, stats };
 LAB.ready = (async () => {
   buildWorld(); if (WHO === 'proc') await loadProc(); else await loadVRM(); dress();
   LAB.seek(st.anim, 0, st.fps, 0.5);
   if (!qs.has('still')) { const hud = document.getElementById('hud'); const names = Object.keys(ANIMS);
     hud.innerHTML = names.map((n) => `<button data-a="${n}">${n}</button>`).join('') + '<button data-f="12">12fps コマ打ち</button><button data-f="0">補間</button>' + ['full', 'bust', 'face', 'back', 'side'].map((c) => `<button data-c="${c}">${c}</button>`).join('') + `<br><a style="color:#fff" href="?who=vrm">VRM</a>｜<a style="color:#fff" href="?who=proc">手続き(bpy)</a> <span id="inf"></span>`;
-    hud.onclick = (e) => { const d = e.target.dataset; if (d.a) { st.anim = d.a; st.animT = 0; st.auto = false; } if (d.f) st.fps = +d.f; if (d.c) st.cam = d.c; };
+    hud.onclick = (e) => { const d = e.target.dataset; if (d.a) { play(d.a); st.auto = false; } if (d.f) st.fps = +d.f; if (d.c) st.cam = d.c; };
     let last = performance.now(), hold = 0; const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt);
-      const d = ANIMS[st.anim]; if (!d.loop && st.animT > d.dur + 0.5) { st.anim = 'idle'; st.animT = 0; hold = 0; } if (st.auto && st.anim === 'idle' && (hold += dt) > 1.4) { hold = 0; LAB._i = ((LAB._i || 0) + 1) % 4; st.anim = ['parry', 'slash', 'duck', 'jump'][LAB._i]; st.animT = 0; }
+      const d = ANIMS[st.anim]; if (!d.loop && st.animT > d.dur + 0.5) { play('idle'); hold = 0; } if (st.auto && st.anim === 'idle' && (hold += dt) > 1.4) { hold = 0; LAB._i = ((LAB._i || 0) + 1) % 4; play(['parry', 'slash', 'duck', 'jump'][LAB._i]); }
       render(); document.getElementById('inf').textContent = `${WHO} / ${st.anim} / ${st.fps ? st.fps + 'fps コマ打ち' : '補間'}`; requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   return true;
 })().catch((e) => { errs.push(String(e && e.stack || e)); console.error(e); });
