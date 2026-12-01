@@ -18,7 +18,7 @@ const U = {   // 全材質で共有
   uSunDir: { value: ENV.sunDir }, uSunCol: { value: ENV.sunCol }, uShadeCol: { value: ENV.shadeCol }, uDeepCol: { value: ENV.deepCol },
   uBounceCol: { value: ENV.bounceCol }, uBounceDir: { value: ENV.bounceDir }, uRimCol: { value: ENV.rimCol }, uLineCol: { value: ENV.lineCol },
   uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uTime: { value: 0 }, uLineW: { value: 1 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uUseTh: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
 };
 export const SHARED = U;
 
@@ -26,12 +26,13 @@ const VERT = `
 #include <common>
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
-uniform float uOutline, uLineW, uWidth;
-varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol;
+uniform float uOutline, uLineW, uWidth, uKind, uUseAttr;
+attribute float aKind, aLine;
+varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind;
 #ifdef USE_COLOR
 #endif
 void main(){
-  vUv = uv; vCol = vec4(1.);
+  vUv = uv; vCol = vec4(1.); vKind = uKind + aKind;
   #ifdef USE_COLOR
     vCol.rgb = color.rgb;
   #endif
@@ -45,17 +46,19 @@ void main(){
   #include <skinning_vertex>
   vec4 wp = modelMatrix*vec4(transformed, 1.);
   vec3 wn = normalize(mat3(modelMatrix)*objectNormal);
-  if (uOutline > .5) { float dist = length(cameraPosition - wp.xyz); wp.xyz += wn*uWidth*uLineW*clamp(dist*.42, .35, 3.); }   // 線の太さは画面上でほぼ一定（寄りでは細く）
+  if (uOutline > .5) { float dist = length(cameraPosition - wp.xyz); wp.xyz += wn*uWidth*uLineW*clamp(dist*.42, .35, 3.)*(abs(vKind - 2.) < .5 ? .7 : 1.); }   // 線の太さは画面上でほぼ一定（寄りでは細く）
   vN = wn; vWp = wp.xyz;
   gl_Position = projectionMatrix*viewMatrix*wp;
+  if (uOutline > .5 && uUseAttr > .5 && aLine < .5) gl_Position = vec4(2., 2., 2., 1.);   // 線を付けない部分（目・眉など）は画面の外へ
 }`;
 const FRAG = `
-uniform sampler2D map; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uKind, uTh, uTime, uHeadSize;
+uniform sampler2D map, uThMap; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
-varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol;
+varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind;
 float hash(float n){ return fract(sin(n)*43758.5453); }
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
 void main(){
+  float uKind = floor(vKind + .5);
   vec4 tx = uUseMap > .5 ? texture2D(map, vUv) : vec4(1.);
   if (tx.a < uAlphaTest) discard;
   vec3 base = tx.rgb*uColor*vCol.rgb;
@@ -80,6 +83,12 @@ void main(){
   }
   float d = dot(Ns, L)*.5 + .5; float aa = fwidth(d)*.75 + .0015;
   float lit = smoothstep(th - aa, th + aa, d);
+  if (uKind > 1.5 && uKind < 2.5 && uUseTh > .5 && uOpt.x > .5) {
+    // 顔影のしきい値マップ（nagi.js がコードで焼く。R＝光が顔の右から、G＝左から）：光が顔の正面からどれだけ回り込んだか（0 正面〜1 真後ろ）と比べる
+    float lx = dot(uSunDir, uHeadR), lz = dot(uSunDir, uHeadF); float at = 1. - (lz/max(length(vec2(lx, lz)), 1e-4)*.5 + .5);
+    vec2 m = texture2D(uThMap, vUv).rg; float mv = lx > 0. ? m.r : m.g; float ma = fwidth(mv)*.9 + .004;
+    lit = smoothstep(at - ma, at + ma, mv); d = th + (mv - at);
+  }
   float deep = 1. - smoothstep(.2 - aa, .2 + aa, d);                 // 3段目：光の真裏だけ一段深く（布と髪）
   bool skin = uKind > .5 && uKind < 2.5;
   vec3 shade = sat(base, 1.12)*uShadeCol;
@@ -117,7 +126,7 @@ void main(){
 export function celMat(o = {}) {
   const m = new THREE.ShaderMaterial({
     uniforms: Object.assign({ map: { value: o.map || null }, uUseMap: { value: o.map ? 1 : 0 }, uColor: { value: new THREE.Color(o.color !== undefined ? o.color : 0xffffff) }, uAlphaTest: { value: o.alphaTest || 0 },
-      uOutline: { value: 0 }, uKind: { value: o.kind || 0 }, uTh: { value: o.th !== undefined ? o.th : 0.56 }, uWidth: { value: 0 } }, U),
+      uOutline: { value: 0 }, uUseAttr: { value: o.attr ? 1 : 0 }, uKind: { value: o.kind || 0 }, uTh: { value: o.th !== undefined ? o.th : 0.56 }, uWidth: { value: 0 } }, U),
     vertexShader: VERT, fragmentShader: FRAG, side: o.side !== undefined ? o.side : THREE.FrontSide, vertexColors: !!o.vertexColors, transparent: false,
   });
   if (o.colorIsLinear) m.uniforms.uColor.value.copy(o.color);

@@ -5,9 +5,10 @@
 <!--
   人物の作り方の実験室（docs/69 §6.2 の 3）。旧 prototype/ride には触らない。
   使い方：index.html?who=vrm|proc &anim=idle|parry|slash|duck|jump &fps=12|0（0＝補間）&cam=full|face|back|side &nobloom
-  ・who=vrm は VRM を「このリポジトリに置かず」外の URL から読む（既定は three-vrm の見本。?vrm=URL で差し替え）。
-    VRM1_Constraint_Twist_Sample (c) 2022 pixiv Inc. ／ VRM Public License 1.0 https://vrm.dev/licenses/1.0/
-    （ライセンス本文をこの環境から取得できなかったため、リポジトリには同梱していない）
+  ・who=vrm は VRM を「このリポジトリに置かず」外の URL から読み、読み込んだ後にコードでナギへ作り替える（nagi.js。?raw で作り替えなし）。
+    既定は pixiv の見本 AvatarSample_B（GitHub の第三者の写し）。?vrm=URL か相対パスで差し替え。利用条件：https://vroid.pixiv.help/hc/ja/articles/4402394424089
+    （CC0 ではない。商用可・クレジット不要・登場キャラクターとしての利用と改変は可。製品に使う前に VRoid Hub の公式ページから取り直す。docs/72）
+    ほか：?hairline（髪にも線）?nothmap（顔影マップなし）?nowrinkle（しわ線なし）
   ・who=proc は tools/make_nagi.py（Blender bpy）で作った nagi.glb（自作。同梱）。
   three r187 と @pixiv/three-vrm 3.6.1（どちらも MIT）は CDN から読む。
 -->

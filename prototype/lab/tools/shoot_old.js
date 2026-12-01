@@ -8,7 +8,8 @@ const THREE = fs.readFileSync(process.env.THREE_OLD || '/tmp/claude-0/-home-user
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => errs.push('PAGE ' + e.message));
     await p.route('https://cdnjs.cloudflare.com/**', (r) => r.fulfill({ body: THREE, contentType: 'application/javascript' }));
     await p.goto('file://' + path.join(__dirname, '../../ride/index.html') + '?autostart&manual&bot=human&hq&theme=' + (process.env.THEME || 'eve') + q); await p.waitForTimeout(2500);
-    for (let i = 0; i < 260; i++) { await p.evaluate(() => __ride.tick(1 / 20)); if (i === 40 || i === 250) { await p.evaluate(() => { for (const el of document.querySelectorAll('body > *:not(canvas)')) el.style.visibility = 'hidden'; }); await p.screenshot({ path: path.join(out, `old_${tag}_${i}.png`) }); await p.evaluate(() => { for (const el of document.querySelectorAll('body > *:not(canvas)')) el.style.visibility = ''; }); await p.screenshot({ path: path.join(out, `old_${tag}_${i}_ui.png`) }); } }
+    await p.evaluate(() => { try { __ride.world.setTheme('dusk', { now: true }); } catch (e) { console.log('theme', e.message); } });
+    for (let i = 0; i <= 44; i++) { await p.evaluate(() => __ride.tick(1 / 20)); if (i === 14 || i === 44) { await p.screenshot({ path: path.join(out, `old_${tag}_${i}_ui.png`) }); await p.evaluate(() => { document.getElementById('ui').style.visibility = 'hidden'; document.getElementById('ver').style.visibility = 'hidden'; }); await p.screenshot({ path: path.join(out, `old_${tag}_${i}.png`) }); await p.evaluate(() => { document.getElementById('ui').style.visibility = ''; }); } }
     const st = await p.evaluate(() => { const r = __ride.gfx && __ride.gfx.renderer; return r ? { calls: r.info.render.calls, tris: r.info.render.triangles } : null; }); console.log(tag, JSON.stringify(st)); await p.close();
   }
   console.log('ERR', JSON.stringify(errs.slice(0, 4))); await b.close();

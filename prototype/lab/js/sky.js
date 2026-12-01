@@ -102,7 +102,7 @@ export function makeDome() {
       float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       void main(){
         vec3 d = normalize(vD);
-        if (uDbg > 0.5) { gl_FragColor = vec4(0.0, 1.0, 0.0, 1.0); return; }
+        if (uDbg > 0.5) { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
         vec3 c = skyGrad(d);
         float cs = max(dot(d, uSunDir), 0.0);
         // 星（天頂の側だけ、ごく少し）

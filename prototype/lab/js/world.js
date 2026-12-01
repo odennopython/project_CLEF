@@ -109,17 +109,18 @@ export function buildWorld(opt, glb) {
   // (B) glTF の建物（bpy で作った立体。面取り・窓の彫り込み・瓦・焼いた AO）
   const bldB = (side, zc, bi, setback, tint) => {
     const src = glb.houses[bi % glb.houses.length], w = src.w, xs = side * (3.25 + setback);
-    const m = new THREE.Matrix4().makeRotationY(side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(xs, 0, zc); const ox = r() * 7, oy = r() * 3; B.p.addGeometry(src.geo, m, uvc(CELL.wallPlain), tint.map((v) => v * 1.25), 0, { sx: 8.6, sy: 6.9 }); if (src.lit) B.p.addGeometry(src.lit, m, uvc(CELL.room), [1.6, 1.5, 1.4], 1, { sx: 3.6 + ox * 0.0, sy: 3.0 });
+    const m = new THREE.Matrix4().makeRotationY(side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(xs, 0, zc); const ox = r() * 7, oy = r() * 3; B.p.addGeometry(src.geo, m, uvc(CELL.wallPlain), tint.map((v) => v * 1.25), 0, { sx: 8.6, sy: 6.9 }); if (src.lit) B.p.addGeometry(src.lit, m, uvc(CELL.room), [1.1, 1.1, 1.1], 1, { sx: 3.6, sy: 3.0 });
     lots.push({ side, zc, w, h: 6, xs, kind: 'glb', D: src.d }); return { xs, out: (d) => xs - side * d, z0: zc - w / 2, z1: zc + w / 2, f: { kind: 'house', wm: w } };
   };
 
+  const used = { '-1': [], '1': [] };
   const plan = (side, seed) => {
-    const rr = mulberry(seed); let z = 26, last = -1;
+    const rr = mulberry(seed); let z = 26; const recent = [], other = used[-side] || [];
     while (z > -158) {
       if (z < -62 && z > -77) { z = -77.5; continue; }   // 踏切
       const gap = rr() < (side > 0 ? 0.20 : 0.14) && z < 14 && !(z < -50 && z > -62);
       if (gap) { const gw = 5 + rr() * 5; yard(side, z - gw / 2, gw, rr); z -= gw + 0.4; continue; }
-      let fi; do { fi = (rr() * 8) | 0; } while (fi === last || (z > -40 && z < 12 && false)); if (z < -44 && z > -62 && rr() < 0.8) fi = [3, 4, 5, 7][(rr() * 4) | 0]; last = fi;
+      let fi, tries = 0; do { fi = (rr() * 8) | 0; if (z < -44 && z > -62 && rr() < 0.7) fi = [3, 4, 5, 7][(rr() * 4) | 0]; } while ((recent.includes(fi) || other.slice(-2).includes(fi)) && ++tries < 30); recent.push(fi); if (recent.length > 3) recent.shift(); used[side].push(fi);
       const fw = AT.fronts[fi].wm; if (z - fw < -62 && z > -62) { z = -62; continue; }
       const kind = AT.fronts[fi].kind, setback = (kind === 'house' || kind === 'apart') ? (rr() < 0.5 ? 1.5 + rr() * 0.8 : 0.25) : 0.1 + rr() * 0.25;
       const tint = [0.92 + rr() * 0.14, 0.92 + rr() * 0.12, 0.92 + rr() * 0.14];

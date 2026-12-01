@@ -1,0 +1,162 @@
+{
+ "q": "",
+ "size": "844x390@2",
+ "stats": {
+  "01_chase": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "02_low_backlight": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "03_tele": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "04_ultrawide_sky": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "05_close": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "06_crossing": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "07_wires_up": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "08_side": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "09_road_puddle": {
+   "calls": 28,
+   "tris": 24148,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  },
+  "10_reverse": {
+   "calls": 24,
+   "tris": 24140,
+   "geoTris": 21138,
+   "tex": 27,
+   "texMB": 101.6,
+   "skyMB": 16,
+   "shadowMB": 20,
+   "rtMB": 83.3,
+   "size": [
+    1688,
+    780
+   ],
+   "glb": true
+  }
+ },
+ "errs": [
+  "warning [.WebGL-0x9a400373c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x9a400373c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x9a400373c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x9a400373c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

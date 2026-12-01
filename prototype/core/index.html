@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>鈍 core — 溜めて、抜く</title>
+<style>
+html,body{margin:0;height:100%;background:#0b1020;overflow:hidden;overscroll-behavior:none}
+body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none}
+#tune{position:fixed;right:0;top:0;bottom:0;width:300px;overflow-y:auto;background:rgba(10,14,28,.88);color:#dfe6ff;font-size:11px;padding:8px;box-sizing:border-box;display:none;touch-action:pan-y;z-index:5}
+#tune h3{margin:6px 0 4px;font-size:12px;color:#ffd84a}
+#tune label{display:block;margin:3px 0 0}
+#tune input[type=range]{width:100%;margin:0}
+#tune .v{float:right;color:#ffd84a}
+#tune button{margin:4px 4px 4px 0;font-size:11px}
+#tune textarea{width:100%;height:60px;font-size:10px;background:#111;color:#9fc;border:0}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tune"></div>
+<script>
+'use strict';
+/* =====================================================================
+   鈍 NAMAKURA — 核の試作「溜めて、抜く」
+   操作は一つ：押す／離す（画面のどこでも。キーは Space）
+   - 押している間：板の尾を擦って減速し、速さを「溜め」に変える（ナギは後ろへ下がる）
+   - 離す：溜めを放って相手を追い抜き、擦れ違いざまに斬る（深さ＝溜め）
+   - 相手の擦れ違いの瞬間に押す：合速（弾き）。そのまま押し続ければ溜めになる
+   - 溜めたまま、相手の擦れ違いの瞬間に離す：一拍（交差の一太刀）
+   - 溜めすぎると止まる：止まった鋼は斬れない（失速）
+   ロジック（Sim）は描画から独立。CORE.simulate() でボット試験ができる。
+   URL: ?tune（調整）  ?start=teiso|neko|mufu  ?bot=novice|human|expert  ?seed=1  ?mute
+   ===================================================================== */
+
+/* ---------- 調整値（名前付き。?tune で画面から変えられる） ---------- */
+const TDEF = [
+ ['§溜め（押している間）'],
+ ['chargeTime', 1.00, 0.4, 2.0, 0.05, '溜めが満ちるまで（秒）'],
+ ['overTime',   0.70, 0.2, 1.5, 0.05, '満ちてから失速まで（秒）'],
+ ['edgeTime',   0.25, 0.05, 0.6, 0.01, '失速直前の「極」の幅（秒）'],
+ ['edgeBonus',  1.30, 1.0, 2.0, 0.05, '「極」の深さ倍率'],
+ ['stallStun',  1.10, 0.3, 2.0, 0.05, '失速の硬直（秒）'],
+ ['tapMax',     0.18, 0.08, 0.3, 0.01, 'これより短い押しはタップ扱い（秒）'],
+ ['§抜き（離した後）'],
+ ['burstBase',  0.10, 0.04, 0.3, 0.01, '離してから擦れ違うまで：最短（秒）'],
+ ['burstPer',   0.10, 0.0, 0.3, 0.01, '同：溜め満タンで足される分（秒）'],
+ ['recover',    0.22, 0.05, 0.6, 0.01, '斬った後の戻り（秒）'],
+ ['tapRecover', 0.10, 0.0, 0.4, 0.01, 'タップ後の戻り（秒）'],
+ ['dmgTap',     0.10, 0.0, 0.5, 0.01, 'タップ斬りの深さ'],
+ ['dmgPow',     1.50, 1.0, 3.0, 0.05, '深さ＝溜め^この値'],
+ ['guardMul',   0.15, 0.0, 1.0, 0.01, '構えた相手に合わせられた時の深さ倍率'],
+ ['breakMul',   0.60, 0.1, 1.0, 0.05, '構えを抜いた時の深さ倍率'],
+ ['riposteDelay',0.30, 0.1, 1.0, 0.05, '合わせられた後、返しが始まるまで（秒）'],
+ ['§合速（弾き）と一拍（交差）'],
+ ['parryEarly', 0.20, 0.08, 0.4, 0.01, '合速：擦れ違いの何秒前の押しまで有効'],
+ ['parryLate',  0.08, 0.0, 0.2, 0.01, '合速：何秒後の押しまで有効'],
+ ['ukeEarly',   0.45, 0.2, 0.8, 0.01, '受け：何秒前のタップまで（早すぎの救い）'],
+ ['spamGap',    0.35, 0.1, 0.6, 0.01, '連打とみなす間隔（秒）'],
+ ['spamEarly',  0.07, 0.02, 0.2, 0.01, '連打時の合速の窓：前（秒）'],
+ ['spamLate',   0.02, 0.0, 0.1, 0.01, '連打時の合速の窓：後（秒）'],
+ ['ctrEarly',   0.11, 0.05, 0.3, 0.01, '一拍：擦れ違いの何秒前の離しまで有効'],
+ ['ctrLate',    0.06, 0.0, 0.2, 0.01, '一拍：何秒後の離しまで有効'],
+ ['ctrMin',     0.30, 0.1, 0.9, 0.05, '一拍に要る溜め'],
+ ['ctrMul',     1.50, 1.0, 3.0, 0.05, '一拍の深さ倍率'],
+ ['ctrStall',   0.40, 0.0, 1.0, 0.05, '一拍で相手の遅れに足す（秒）'],
+ ['§被害'],
+ ['playerHP',   10, 4, 20, 1, 'ナギの体力'],
+ ['hitDmg',     2, 1, 5, 1, '被弾'],
+ ['heldDmg',    3, 1, 6, 1, '溜めている最中の被弾（遅いほど深く斬られる）'],
+ ['ukeDmg',     1, 0, 3, 1, '受け'],
+ ['§相手'],
+ ['enemyHpMul', 1.00, 0.4, 2.0, 0.05, '相手の体力の倍率'],
+ ['tellMul',    1.00, 0.5, 1.6, 0.05, '相手の予兆（下がる時間）の倍率'],
+ ['stallMul',   1.00, 0.5, 1.6, 0.05, '相手の遅れ（合速の後）の倍率'],
+ ['eBurst',     0.14, 0.06, 0.3, 0.01, '相手が追い抜きにかかってから擦れ違うまで（秒）'],
+ ['brokenTime', 3.50, 1.0, 6.0, 0.1, '崩れの長さ（秒）'],
+ ['§救済'],
+ ['assistAfter', 2, 0, 5, 1, '同じ相手に何回負けたら風よけを出すか'],
+ ['assistWin',  1.40, 1.0, 2.0, 0.05, '風よけ：窓の倍率'],
+ ['assistSlow', 0.50, 0.2, 1.0, 0.05, '風よけ：擦れ違い直前の時間の倍率'],
+ ['assistHp',   0.80, 0.4, 1.0, 0.05, '風よけ：相手の体力の倍率'],
+ ['§時間と画'],
+ ['stopCut',    0.07, 0.0, 0.2, 0.01, '止め：斬り（秒。溜めで+同量まで）'],
+ ['stopParry',  0.07, 0.0, 0.2, 0.01, '止め：合速（秒）'],
+ ['stopCtr',    0.14, 0.0, 0.3, 0.01, '止め：一拍（秒）'],
+ ['slowT',      0.30, 0.0, 0.8, 0.05, '合速の後のスロー（実時間・秒）'],
+ ['slowRate',   0.40, 0.1, 1.0, 0.05, '同：倍率'],
+ ['holdBack',   150, 40, 260, 5, '溜めで下がる距離（px）'],
+ ['eBack',      200, 80, 320, 5, '相手の予兆で下がる距離（px）'],
+ ['zoomHold',   0.93, 0.8, 1.0, 0.01, '溜め中のカメラ（引き）'],
+ ['streamHold', 0.40, 0.1, 1.0, 0.05, '溜め満タン時の近景の流れ（倍率）'],
+];
+const T = {}; const TDEFAULT = {};
+for (const d of TDEF) if (d.length > 1) { T[d[0]] = d[1]; TDEFAULT[d[0]] = d[1]; }
+try { const s = JSON.parse(localStorage.getItem('core_tune') || '{}'); for (const k in s) if (k in T) T[k] = s[k]; } catch (e) {}
+
+/* ---------- 相手 ---------- */
+// passes: tm=予兆の倍率, delay=溜め（拍子外し）, feint=虚
+const ENEMY = {
+ dummy: { name:'見習い', hp:1.8, tell:9, gap:[1e9,1e9], stall:1e9, stallMid:1e9, notice:1e9, guardBreak:0, phases:1, pat:[], col:'#e8785a', sky:0 },
+ teiso: { name:'定速会', hp:5.0, tell:0.90, gap:[1.3,2.0], stall:1.60, stallMid:0.55, notice:0.70, guardBreak:0.60, phases:1, col:'#e8785a', sky:0,
+   pat:[ [3,[{tm:1}]], [1.2,[{tm:1},{tm:0.62}]] ] },
+ neko:  { name:'猫足', hp:6.0, tell:0.68, gap:[1.0,1.7], stall:1.35, stallMid:0.50, notice:0.45, guardBreak:0.85, phases:1, col:'#3fb8a8', sky:1,
+   pat:[ [3,[{tm:1}]], [2.5,[{tm:1,delay:0.38}]], [1,[{tm:0.8,feint:true},{tm:0.8}]], [2,[{tm:1},{tm:0.65}]], [1,[{tm:1},{tm:0.65,delay:0.3}]] ] },
+ mufu:  { name:'無風', hp:4.5, tell:0.58, gap:[0.8,1.4], stall:1.20, stallMid:0.45, notice:0.35, guardBreak:1.20, phases:2, col:'#cfd3dc', sky:2,
+   pat:[ [2,[{tm:1}]], [3,[{tm:1},{tm:0.7}]], [2,[{tm:1},{tm:0.7},{tm:0.7}]], [2,[{tm:1,delay:0.32}]], [1,[{tm:0.8,feint:true},{tm:0.75},{tm:0.7}]] ] },
+};
+const ORDER = ['dummy','teiso','neko','mufu'];
+
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+/* ---------- ロジック ---------- */
+class Sim {
+  constructor(o){ o=o||{}; this.rng=mulberry32(o.seed||1); this.t=0; this.ev=[]; this.level=0; this.losses=0; this.assist=false;
+    this.idx=o.start!=null?o.start:0; this.done=false; this.log=o.log||null; this.fight(ORDER[this.idx]); }
+  rand(a,b){ return a+(b-a)*this.rng(); }
+  emit(k,d){ const e=Object.assign({k,t:this.t},d||{}); this.ev.push(e); if(this.log) this.log(e); }
+  fight(type){ const def=ENEMY[type]; const hp0=def.hp*T.enemyHpMul*(this.assist?T.assistHp:1);
+    this.E={type,def,hp:hp0,max:hp0,st:type==='dummy'?'stall':'ready',since:this.t,nextAtk:this.t+1.2+this.rand(0,0.5),
+      combo:null,ci:0,tc:0,tw:0,t0:0,delay:0,feint:false,stallEnd:1e9,stallT0:this.t,stallId:0,atkId:0,phase:1,until:0,noticed:false,riposte:false};
+    this.P={hp:T.playerHP,st:'ride',down:false,pressT:-9,prevPressT:-9,guardEarly:T.parryEarly,holdT0:0,until:0,cut:null,ctr:null,lastTapT:-9,b0:0};
+    this.pend=null; this.fs={type,t0:this.t,hits:0,held:0,uke:0,stalls:0,parry:0,ctr:0,cuts:[],guarded:0,brk:0,whiff:0,holdTime:0,holds:0,won:false};
+    this.over=null; this.emit('fight',{type}); }
+  am(){ return this.assist?T.assistWin:1; }
+  charge(){ const P=this.P; if(P.st!=='hold') return 0; return Math.min(1,(this.t-P.holdT0)/T.chargeTime); }
+  holdDur(){ return this.P.st==='hold'?this.t-this.P.holdT0:0; }
+  inEdge(hd){ return hd>=T.chargeTime+T.overTime-T.edgeTime; }
+  pw(c,edge){ return Math.max(T.dmgTap,Math.pow(c,T.dmgPow))*(edge?T.edgeBonus:1); }
+  lvl(d){ const o=this.level; this.level=Math.max(0,Math.min(4,this.level+d)); if(this.level!==o) this.emit('level',{v:this.level,d}); }
+
+  press(){ if(this.over||this.done) return; const P=this.P,t=this.t; if(P.down) return;
+    P.prevPressT=P.pressT; P.pressT=t; P.down=true;
+    const spam=(t-P.prevPressT)<T.spamGap; P.guardEarly=spam?T.spamEarly:T.parryEarly*this.am();
+    if(P.st==='stun') return;
+    if(this.pend && t<=this.pend.tc+(spam?T.spamLate:T.parryLate*this.am())){ this.pend=null; this.parry(true); }
+    if(P.st==='ride') this.startHold(); }
+  startHold(){ const P=this.P; P.st='hold'; P.holdT0=this.t; this.fs.holds++; this.emit('hold'); }
+  release(){ const P=this.P,E=this.E,t=this.t; if(!P.down) return; P.down=false; if(P.st!=='hold') return;
+    const hd=t-P.holdT0,c=Math.min(1,hd/T.chargeTime),edge=this.inEdge(hd),tap=hd<T.tapMax; this.fs.holdTime+=hd;
+    if(tap && (P.pressT-P.prevPressT)>=T.spamGap) P.lastTapT=P.pressT;
+    if(this.pend){ // 擦れ違い直後の猶予
+      if(c>=T.ctrMin && t<=this.pend.tc+T.ctrLate*this.am()){ this.pend=null; this.counter(c,edge,t-E.tc); return; }
+      P.st='recover'; P.until=t+T.tapRecover; return; }
+    if(E.st==='windup'||E.st==='burst'){
+      const d=E.tc-t;
+      if(!tap && !E.feint && c>=T.ctrMin && d<=T.ctrEarly*this.am()){ P.ctr={c,edge,tc:E.tc,off:-d}; P.st='burst'; P.b0=t; P.until=E.tc; this.emit('burst',{c,ctr:true}); return; }
+      if(tap){ P.st='recover'; P.until=t+T.tapRecover; return; }
+      P.st='recover'; P.until=t+T.burstBase+T.recover; this.fs.whiff++; this.emit('whiff',{c,early:!E.feint}); return; }
+    if(E.st==='dead') { P.st='ride'; return; }
+    const dur=T.burstBase+T.burstPer*c; P.cut={c,edge,tap}; P.st='burst'; P.b0=t; P.until=t+dur; this.emit('burst',{c,edge}); }
+
+  step(dt){ if(this.done) return; this.t+=dt; const t=this.t,P=this.P,E=this.E;
+    if(this.over){ if(t>=this.over.until) this.next(); return; }
+    // --- ナギ
+    if(P.st==='hold'){ if(t-P.holdT0>T.chargeTime+T.overTime){ this.fs.holdTime+=t-P.holdT0; P.st='stun'; P.until=t+T.stallStun; P.down=false; this.fs.stalls++; this.lvl(-1); this.emit('stall');
+        if(E.st==='ready') E.nextAtk=Math.min(E.nextAtk,t+0.1); } }
+    else if(P.st==='burst'){ if(P.cut && t>=P.until){ const k=P.cut; P.cut=null; P.st='recover'; P.until=t+T.recover; this.resolveCut(k); } }
+    else if(P.st==='recover'||P.st==='stun'){ if(t>=P.until){ const was=P.st; P.st='ride'; if(P.down&&was==='recover') this.startHold(); } }
+    // --- 擦れ違い直後の猶予が切れた
+    if(this.pend && t>this.pend.until){ const pd=this.pend; this.pend=null;
+      if(P.st==='hold'){ this.fs.holdTime+=t-P.holdT0; const a=pd.tc-P.holdT0; if(a<=T.ukeEarly*this.am() && (P.pressT-P.prevPressT)>=T.spamGap) this.hit(T.ukeDmg,'uke'); else this.hit(T.heldDmg,'held'); }
+      else { const a=pd.tc-P.lastTapT; if(a>P.guardEarly && a<=T.ukeEarly*this.am()) this.hit(T.ukeDmg,'uke'); else this.hit(T.hitDmg, (pd.tc-P.pressT<0.8&&pd.tc-P.pressT>0)?'early':'none'); } }
+    if(this.over) return;
+    // --- 相手
+    switch(E.st){
+      case 'ready':
+        if(!E.noticed && P.st==='hold' && t-P.holdT0>E.def.notice){ E.noticed=true; E.nextAtk=Math.min(E.nextAtk,t); }
+        if(t>=E.nextAtk && P.st!=='burst' && P.st!=='stun' || (P.st==='stun' && t>=E.nextAtk)) this.startAttack();
+        break;
+      case 'windup': if(t>=E.tw){ if(E.feint){ E.ci++; this.emit('feint'); this.afterPass(0.12); } else { E.st='burst'; this.emit('eburst'); } } break;
+      case 'burst': if(t>=E.tc) this.resolvePass(); break;
+      case 'stall': if(t>=E.stallEnd){ this.emit('recover'); this.afterPass(0); } break;
+      case 'over': if(t>=E.until) this.afterPass(0); break;
+      case 'broken': if(t>=E.until){ E.hp=E.max*0.2; this.ready(0.6); this.emit('unbreak'); } break;
+    } }
+  ready(gapMul){ const E=this.E; E.st='ready'; E.since=this.t; E.combo=null; E.noticed=false; E.riposte=false;
+    E.nextAtk=this.t+this.rand(E.def.gap[0],E.def.gap[1])*gapMul*(1-0.05*this.level); }
+  afterPass(wait){ const E=this.E; if(E.combo && E.ci<E.combo.length){ if(wait>0){ E.st='over'; E.until=this.t+wait; E.combo=E.combo; return; } this.beginPass(E.combo[E.ci]); } else this.ready(0.75); }
+  startAttack(){ const E=this.E,def=E.def; let combo;
+    if(E.riposte){ combo=[{tm:0.6}]; }
+    else { let s=0; for(const p of def.pat) s+=p[0]; let r=this.rng()*s; combo=def.pat[0][1]; for(const p of def.pat){ r-=p[0]; if(r<=0){ combo=p[1]; break; } } }
+    E.combo=combo; E.ci=0; E.riposte=false; this.beginPass(combo[0]); }
+  beginPass(p){ const E=this.E; const tell=Math.max(0.35,E.def.tell*p.tm*T.tellMul); E.st='windup'; E.t0=this.t; E.delay=p.delay||0; E.feint=!!p.feint;
+    E.tw=this.t+tell+E.delay; E.tc=E.tw+T.eBurst; E.atkId++; this.emit('tell',{tell,delay:E.delay,feint:E.feint}); }
+  resolvePass(){ const P=this.P,E=this.E,t=this.t;
+    if(P.ctr && P.ctr.tc===E.tc){ const k=P.ctr; P.ctr=null; this.counter(k.c,k.edge,k.off); return; }
+    if(P.st==='stun'){ this.hit(T.hitDmg,'stun'); return; }
+    const age=t-P.pressT;
+    if(age>=0 && age<=P.guardEarly){ this.parry(false,-age); return; }
+    E.st='pend'; this.pend={tc:t,until:t+Math.max(T.parryLate,T.ctrLate)*this.am()}; }
+  parry(late,off){ const E=this.E,P=this.P; E.ci++; const more=E.combo&&E.ci<E.combo.length;
+    E.st='stall'; E.stallT0=this.t; E.stallId++; E.stallEnd=this.t+(more?E.def.stallMid:E.def.stall)*T.stallMul*(E.phase>1?0.8:1); E.stallFull=!more;
+    this.fs.parry++; this.emit('parry',{off:late?(this.t-E.tc):off,mid:more}); }
+  counter(c,edge,off){ const E=this.E,P=this.P; E.combo=null; E.st='stall'; E.stallT0=this.t; E.stallId++; E.stallFull=true;
+    E.stallEnd=this.t+(E.def.stall*T.stallMul*(E.phase>1?0.8:1))+T.ctrStall; this.fs.ctr++; this.lvl(1);
+    P.st='recover'; P.until=this.t+T.recover; const d=this.pw(c,edge)*T.ctrMul; this.emit('counter',{c,edge,off,d}); this.fs.cuts.push(c); this.dmgE(d); }
+  hit(d,why){ const P=this.P,E=this.E; if(why==='uke'){ d=Math.min(d,P.hp-1); this.fs.uke++; } else { this.fs.hits++; if(why==='held') this.fs.held++; this.lvl(-1); }
+    P.hp-=d; this.emit('hit',{why,d}); if(P.st==='hold'){ P.down=false; } if(P.st!=='stun'){ P.st='recover'; P.until=this.t+(why==='uke'?0.15:0.35); } P.cut=null; P.ctr=null;
+    E.ci++; E.st='over'; E.until=this.t+0.45;
+    if(P.hp<=0){ this.losses++; this.fs.dur=this.t-this.fs.t0; this.over={won:false,until:this.t+1.0}; this.emit('fall'); } }
+  resolveCut(k){ const E=this.E,p=this.pw(k.c,k.edge);
+    if(E.st==='broken'){ E.st='dead'; this.fs.won=true; this.fs.dur=this.t-this.fs.t0; this.lvl(1); this.emit('finish',{c:k.c}); this.over={won:true,until:this.t+2.2}; return; }
+    if(E.st==='stall'){ this.fs.cuts.push(k.c); if(k.edge) this.lvl(1); this.emit('cut',{c:k.c,edge:k.edge,d:p,tap:k.tap}); this.dmgE(p); return; }
+    if(E.st==='ready'||E.st==='over'){ const pe=k.c*(k.edge?T.edgeBonus:1);
+      if(pe>=E.def.guardBreak){ this.fs.brk++; this.fs.cuts.push(k.c); E.combo=null; E.st='stall'; E.stallT0=this.t; E.stallId++; E.stallFull=false; E.stallEnd=this.t+E.def.stallMid*T.stallMul; this.emit('break',{c:k.c,d:p*T.breakMul}); this.dmgE(p*T.breakMul); }
+      else { this.fs.guarded++; this.emit('guarded',{c:k.c}); this.dmgE(p*T.guardMul,true); if(E.st!=='broken'){ E.st='ready'; E.combo=null; E.riposte=true; E.nextAtk=this.t+T.riposteDelay; } }
+      return; }
+    this.fs.whiff++; this.emit('whiff',{c:k.c}); }
+  dmgE(d,chip){ const E=this.E; E.hp-=d; if(E.hp<=0){ if(chip){ E.hp=0.01; return; }
+      if(E.phase<E.def.phases){ E.phase++; E.hp=E.max; E.combo=null; this.emit('phase',{v:E.phase}); E.st='stall'; E.stallT0=this.t; E.stallId++; E.stallEnd=this.t+0.9; E.stallFull=false; return; }
+      E.hp=0; E.st='broken'; E.combo=null; E.until=this.t+T.brokenTime; this.emit('broken'); } }
+  next(){ const won=this.over.won; this.over=null; (this.hist=this.hist||[]).push(this.fs);
+    if(won){ this.losses=0; this.assist=false; this.idx++; if(this.idx>=ORDER.length){ this.done=true; this.emit('clear'); return; } }
+    else { this.assist=this.losses>=T.assistAfter && T.assistAfter>0; this.level=Math.max(0,this.level-1); }
+    this.fight(ORDER[this.idx]); }
+}
+
+/* ---------- ボット（headless 試験と、?bot= の実演） ---------- */
+const BOTS = {
+ // react=予兆に気づくまで, sd=押しのばらつき, sdRel=離しのばらつき, miss=予兆の見落とし, readDelay/readFeint=拍子外しを読める率
+ // pCtr=一拍を狙う率, flow=合速から押し続けて溜める, margin=遅れの残りに対する安全の取り方, bait=構えた相手の前で溜めて誘う
+ novice:{nov:1,react:0.36,sd:0.085,sdRel:0.11,miss:0.10,readDelay:0.30,readFeint:0.35,pCtr:0,flow:true,margin:[0.35,0.8],bait:0,patience:3.5,think:0.45},
+ novice0:{nov:1,react:0.36,sd:0.085,sdRel:0.11,miss:0.10,readDelay:0.30,readFeint:0.35,pCtr:0,flow:false,margin:[0.35,0.8],bait:0,patience:3.5,think:0.45},
+ human: {react:0.26,sd:0.052,sdRel:0.07,miss:0.03,readDelay:0.65,readFeint:0.7,pCtr:0.2,flow:true,margin:[0.2,0.4],bait:0,patience:2.2,think:0.25},
+ expert:{react:0.20,sd:0.026,sdRel:0.035,miss:0.0,readDelay:0.95,readFeint:0.97,pCtr:0.75,flow:true,margin:[0.08,0.14],bait:0.8,patience:9,think:0.12},
+ tapper:{react:0.26,sd:0.052,sdRel:0.07,miss:0.03,readDelay:0.65,readFeint:0.7,pCtr:0,flow:false,tapOnly:true,margin:[0.2,0.4],bait:0,patience:2.2,think:0.2},
+ greedy:{react:0.26,sd:0.052,sdRel:0.07,miss:0.03,readDelay:0.65,readFeint:0.7,pCtr:1,flow:true,margin:[0.2,0.4],bait:0.8,patience:9,think:0.25},
+ masher:{mash:0.2}, holder:{holdRand:true},
+};
+function makeBot(kind,seed){ const B=BOTS[kind]; const rng=mulberry32((seed||1)*7919+13);
+  const g=()=>{ let u=0; for(let i=0;i<6;i++) u+=rng(); return (u-3)/0.7071; }; // ≈N(0,1)
+  let pressAt=null,relAt=null,seenAtk=-1,seenStall=-1,nextThink=0,mashT=0,baiting=false;
+  return function(s){ const t=s.t,P=s.P,E=s.E; if(s.over||s.done){ if(P.down) s.release(); pressAt=relAt=null; return; }
+    if(B.mash){ if(t>=mashT){ if(P.down) s.release(); else s.press(); mashT=t+(P.down?0.05+rng()*0.03:B.mash-0.08+rng()*0.06); } return; }
+    if(B.holdRand){ if(!P.down && P.st==='ride'){ s.press(); relAt=t+0.3+rng()*1.6; } if(P.down && relAt!=null && t>=relAt){ s.release(); relAt=null; } return; }
+    if(pressAt!=null && t>=pressAt){ pressAt=null; s.press(); }
+    if(relAt!=null && t>=relAt){ relAt=null; if(P.down) s.release(); }
+    if(P.st==='stun'){ pressAt=relAt=null; baiting=false; return; }
+    const stallAt=T.chargeTime+T.overTime;
+    // 予兆を見る
+    if((E.st==='windup'||E.st==='burst') && E.atkId!==seenAtk && t>=E.t0+B.react){ seenAtk=E.atkId;
+      if(rng()<B.miss) return;
+      let tc=E.tc;
+      if(E.feint){ if(rng()<B.readFeint) return; }
+      else if(E.delay>0 && rng()>B.readDelay) tc=E.tc-E.delay;
+      if(P.st==='hold' && B.nov){ s.release(); if(tc-t>0.3){ pressAt=tc-0.07+g()*B.sd; relAt=pressAt+0.07; } return; } // 初心者：慌てて離し、間に合えば合速
+      if(P.st==='hold' && !B.tapOnly){ // 溜めている最中に来た：離して一拍を狙う（失速が先なら早めに離す）
+        relAt=Math.min(tc-0.03+g()*B.sdRel, P.holdT0+stallAt-0.06); pressAt=null; baiting=false; return; }
+      if(P.down){ s.release(); }
+      const left=tc-t;
+      if(!B.tapOnly && rng()<B.pCtr && left>T.ctrMin*T.chargeTime+0.12){ pressAt=Math.max(t,tc-Math.min(left,0.75)); relAt=tc-0.03+g()*B.sdRel; }
+      else { pressAt=tc-(T.parryEarly-T.parryLate)/2-0.01+g()*B.sd; relAt=B.flow?null:pressAt+0.07; }
+      return; }
+    // 相手が遅れた：溜めて抜く
+    if(E.st==='stall' && E.stallId!==seenStall && t>=E.stallT0+B.think*0.5){ seenStall=E.stallId; nextThink=0; }
+    if(E.st==='stall' && E.stallId===seenStall && pressAt==null && relAt==null && t>=nextThink){
+      const r=E.stallEnd-t; const m=B.margin[0]+rng()*(B.margin[1]-B.margin[0]);
+      if(B.tapOnly){ if(P.st==='ride'&&r>0.2){ s.press(); relAt=t+0.06; nextThink=t+0.3; } else if(P.down){ s.release(); } return; }
+      if(P.st==='hold'){ const hd0=P.holdT0; let ra=E.stallEnd-m-T.burstBase-T.burstPer+g()*B.sdRel*0.5;
+        if(B.nov) ra=t+Math.max(0.15,r*(0.3+rng()*0.4));
+        if(kind==='expert' && E.type!=='dummy') ra=Math.min(ra, hd0+stallAt-0.07); // 極を狙える時は狙う
+        ra=Math.min(ra,hd0+stallAt-(B.nov?0.02+rng()*0.25:0.1)); if(E.stallEnd>1e8) ra=hd0+T.chargeTime+0.1+rng()*0.3;
+        relAt=Math.max(t+0.02,ra); nextThink=relAt+0.05; }
+      else if(P.st==='ride' && r>0.25){ s.press(); nextThink=t+0.01; }
+      return; }
+    if(E.st==='broken' && P.st==='ride' && pressAt==null && relAt==null){ s.press(); relAt=t+0.45+rng()*0.2; return; }
+    if(E.st==='ready' && pressAt==null && relAt==null){
+      if(P.st==='hold'){ // 遅れが切れた後も溜めていた／誘っている
+        if(!baiting){ relAt=t+0.02; } else if(t-P.holdT0>stallAt-0.12){ relAt=t; baiting=false; } return; }
+      if(P.st==='ride'){
+        if(B.bait && t-E.since>0.25 && rng()<B.bait*0.05){ s.press(); baiting=true; return; }
+        if(t-E.since>B.patience && E.nextAtk-t>0.6){ s.press(); relAt=t+0.06; E.since=t; } } }
+    if(P.st==='hold' && relAt==null && t-P.holdT0>stallAt-0.1){ s.release(); }
+  }; }
+
+function simulate(o){ o=o||{}; const runs=o.runs||200,kind=o.bot||'human',start=o.start!=null?o.start:1,dt=1/120;
+  const per={}; let clears=0,flawless=0,totT=0,totLoss=0,holdT=0,allT=0,pressCnt=0; const offs=[],cutsC=[],cyc=[];
+  for(let r=0;r<runs;r++){ let lastParryT=null; const s=new Sim({seed:(o.seed||1)*1000+r,start,log:(e)=>{ if(e.k==='parry'){ offs.push(e.off); lastParryT=e.t; } if((e.k==='cut'||e.k==='counter')&&lastParryT!=null){ cyc.push(e.t-lastParryT); lastParryT=null; } if(e.k==='hold') pressCnt++; }});
+    const bot=makeBot(kind,(o.seed||1)*1000+r); let lost=0,guard=0;
+    while(!s.done && s.t<900 && lost<(o.maxLoss||8)){ const li=s.losses; bot(s); s.step(dt); s.ev.length=0; if(s.over&&!s.over.won&&!s.over.cnt){ s.over.cnt=1; lost++; } }
+    for(const f of (s.hist||[])){ const p=per[f.type]=per[f.type]||{n:0,win:0,dur:0,hits:0,held:0,uke:0,stalls:0,parry:0,ctr:0,guarded:0,brk:0,whiff:0,cuts:0,first:0,firstWin:0}; p.n++; if(f.won){ p.win++; p.dur+=f.dur; }
+      p.hits+=f.hits; p.held+=f.held; p.uke+=f.uke; p.stalls+=f.stalls; p.parry+=f.parry; p.ctr+=f.ctr; p.guarded+=f.guarded; p.brk+=f.brk; p.whiff+=f.whiff; p.cuts+=f.cuts.length; holdT+=f.holdTime; for(const c of f.cuts) cutsC.push(c); }
+    // 初回の勝率
+    const seen={}; for(const f of (s.hist||[])){ if(!seen[f.type]){ seen[f.type]=1; per[f.type].first++; if(f.won) per[f.type].firstWin++; } }
+    if(s.done){ clears++; totT+=s.t; if(lost===0) flawless++; } totLoss+=lost; allT+=s.t; }
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0; const sdv=a=>{ const m=mean(a); return Math.sqrt(mean(a.map(x=>(x-m)*(x-m)))); };
+  const out={bot:kind,runs,clearRate:clears/runs,flawlessRate:flawless/runs,meanClearTime:clears?totT/clears:null,meanLosses:totLoss/runs,holdFrac:holdT/allT,pressesPerMin:pressCnt/(allT/60),
+    parryOffMean:mean(offs),parryOffSd:sdv(offs),cutChargeMean:mean(cutsC),cutFull:cutsC.filter(c=>c>=0.99).length/Math.max(1,cutsC.length),cutTap:cutsC.filter(c=>c<0.2).length/Math.max(1,cutsC.length),parryToCutMean:mean(cyc),parryToCutSd:sdv(cyc),per:{}};
+  for(const k in per){ const p=per[k]; out.per[k]={fights:p.n,winRate:p.win/p.n,firstTryWin:p.firstWin/Math.max(1,p.first),winDur:p.win?p.dur/p.win:null,hitsPerFight:p.hits/p.n,heldHits:p.held/p.n,uke:p.uke/p.n,stalls:p.stalls/p.n,parry:p.parry/p.n,counter:p.ctr/p.n,cuts:p.cuts/p.n,guarded:p.guarded/p.n,breaks:p.brk/p.n,whiff:p.whiff/p.n}; }
+  return out; }
+
+/* =====================================================================
+   ここから下は画と音と入力（核の確認に要る最小限）
+   ===================================================================== */
+const Q = new URLSearchParams(location.search);
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const W = 960, H = 540; let SC = 1, OX = 0, OY = 0;
+function fit(){ const dpr=Math.min(2,window.devicePixelRatio||1); cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; SC=Math.min(cv.width/W,cv.height/H); OX=(cv.width-W*SC)/2; OY=(cv.height-H*SC)/2; }
+addEventListener('resize',fit); fit();
+
+/* ---------- 音（WebAudio。最小限：風・溜めの音・金属・斬り） ---------- */
+const Au = { ctx:null, on:!Q.has('mute'),
+  init(){ if(this.ctx||!this.on) return; try{ const AC=window.AudioContext||window.webkitAudioContext; const a=this.ctx=new AC();
+      this.master=a.createGain(); this.master.gain.value=0.6; this.master.connect(a.destination);
+      const n=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=n.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; this.noise=n;
+      const w=a.createBufferSource(); w.buffer=n; w.loop=true; this.windF=a.createBiquadFilter(); this.windF.type='bandpass'; this.windF.frequency.value=600; this.windF.Q.value=0.6; this.windG=a.createGain(); this.windG.gain.value=0.05; w.connect(this.windF); this.windF.connect(this.windG); this.windG.connect(this.master); w.start();
+      this.chO=a.createOscillator(); this.chO.type='sawtooth'; this.chF=a.createBiquadFilter(); this.chF.type='lowpass'; this.chF.frequency.value=500; this.chG=a.createGain(); this.chG.gain.value=0; this.chO.connect(this.chF); this.chF.connect(this.chG); this.chG.connect(this.master); this.chO.start();
+    }catch(e){ this.on=false; } },
+  set(speed,c,over,edge){ if(!this.ctx) return; const t=this.ctx.currentTime;
+    this.windG.gain.setTargetAtTime(0.03+0.07*speed,t,0.08); this.windF.frequency.setTargetAtTime(350+900*speed,t,0.08);
+    this.chG.gain.setTargetAtTime(c>0?0.035+0.05*c:0,t,0.03); this.chO.frequency.setTargetAtTime(110+230*c+(over?160*over:0)+(edge?Math.sin(t*60)*40:over?Math.sin(t*26)*14:0),t,0.02); this.chF.frequency.setTargetAtTime(400+1800*c+(edge?2500:0),t,0.03); },
+  tone(f,d,type,g,slide){ if(!this.ctx) return; const a=this.ctx,t=a.currentTime,o=a.createOscillator(),gn=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(slide) o.frequency.exponentialRampToValueAtTime(slide,t+d); gn.gain.setValueAtTime(g||0.2,t); gn.gain.exponentialRampToValueAtTime(0.001,t+d); o.connect(gn); gn.connect(this.master); o.start(t); o.stop(t+d+0.02); },
+  nz(d,f,g,q){ if(!this.ctx) return; const a=this.ctx,t=a.currentTime,s=a.createBufferSource(),fl=a.createBiquadFilter(),gn=a.createGain(); s.buffer=this.noise; fl.type='bandpass'; fl.frequency.value=f; fl.Q.value=q||1; gn.gain.setValueAtTime(g,t); gn.gain.exponentialRampToValueAtTime(0.001,t+d); s.connect(fl); fl.connect(gn); gn.connect(this.master); s.start(t,Math.random()); s.stop(t+d+0.02); },
+  ev(k,e){ if(!this.ctx) return; switch(k){
+    case 'parry': this.tone(1760,0.35,'triangle',0.25); this.tone(2637,0.25,'sine',0.15); this.nz(0.05,5000,0.3,2); break;
+    case 'counter': this.tone(1568,0.6,'triangle',0.3); this.tone(2349,0.6,'sine',0.2); this.tone(3136,0.5,'sine',0.12); this.tone(70,0.25,'sine',0.5,40); this.nz(0.12,3000,0.4,1); break;
+    case 'cut': case 'break': this.nz(0.14,1800+2500*e.c,0.35+0.3*e.c,0.8); this.tone(90+40*e.c,0.18+0.1*e.c,'sine',0.3+0.3*e.c,45); if(e.edge) this.tone(2093,0.5,'sine',0.18); break;
+    case 'guarded': this.tone(520,0.12,'square',0.12); this.nz(0.06,1500,0.2,3); break;
+    case 'whiff': this.nz(0.12,900,0.12,0.6); break;
+    case 'hit': this.tone(e.why==='uke'?240:120,0.22,'sawtooth',e.why==='uke'?0.15:0.3,60); this.nz(0.1,400,0.3,0.7); break;
+    case 'stall': this.tone(300,0.5,'sawtooth',0.2,60); break;
+    case 'tell': this.tone(e.feint?330:392,0.08,'sine',0.08); break;
+    case 'kirari': this.tone(1318,0.06,'sine',0.1); break;
+    case 'burst': this.nz(0.18,700+1500*e.c,0.15+0.2*e.c,0.5); break;
+    case 'broken': this.tone(880,0.5,'triangle',0.2,220); break;
+    case 'finish': this.tone(65,0.9,'sine',0.6,35); this.nz(0.3,2500,0.5,0.6); setTimeout(()=>{ this.tone(1047,1.2,'sine',0.2); this.tone(1568,1.2,'sine',0.15); },450); break;
+    case 'level': if(e.d>0) this.tone(660+110*e.v,0.25,'sine',0.12); break;
+    case 'fall': this.tone(200,0.8,'sawtooth',0.3,40); break; } } };
+
+/* ---------- 実演の状態 ---------- */
+const G = { sim:null, bot:null, stop:0, slow:0, px:0, ex:0, scroll:0, far:0, zoom:1, shake:0, flash:0, flashCol:'#fff', fx:[], sparks:[], banner:null, tutN:0, tutParry:0, freeze:0, started:false, result:null, t0:0, kir:-1, hitsTotal:0, ctrTotal:0, edgeTotal:0, speed:1, fps:0 };
+function resetGame(){ const st=Q.get('start'); const idx=st?Math.max(0,ORDER.indexOf(st)):0;
+  G.sim=new Sim({seed:+(Q.get('seed')||((Math.random()*1e6)|0)),start:idx}); G.bot=Q.get('bot')?makeBot(Q.get('bot'),+(Q.get('seed')||3)):null;
+  G.result=null; G.tutN=0; G.tutParry=0; G.hitsTotal=0; G.ctrTotal=0; G.edgeTotal=0; G.realT=0; G.fx.length=0; G.banner=null; }
+resetGame();
+
+function banner(txt,col,sub,big){ G.banner={txt,col:col||'#fff',sub:sub||'',t:0,big:!!big}; }
+function spark(x,y,n,col,sp){ for(let i=0;i<n;i++){ const a=Math.random()*6.283,v=(0.3+Math.random())*sp; G.sparks.push({x,y,vx:Math.cos(a)*v-120,vy:Math.sin(a)*v-60,l:0.25+Math.random()*0.3,t:0,col}); } }
+const LY_E=372, LY_P=432, CXm=470;
+
+function onEvent(e){ const s=G.sim; Au.ev(e.k,e); const pxs=CXm+G.px, exs=CXm+60+G.ex;
+  switch(e.k){
+    case 'parry': G.stop=T.stopParry; G.slow=T.slowT; G.flash=0.06; G.flashCol='#ffffff'; spark(exs-20,LY_E+10,14,'#ffffff',320); G.fx.push({k:'star',x:(pxs+exs)/2,y:(LY_E+LY_P)/2-30,t:0,l:0.3,col:'#fff'}); banner('合速','#ffffff',e.mid?'':'押したまま 溜めろ'); G.shake=0.25; if(s.E.type==='teiso') G.tutParry++; break;
+    case 'counter': G.stop=T.stopCtr; G.slow=T.slowT*1.3; G.flash=0.1; G.flashCol='#fff6c8'; spark(exs,LY_E,30,'#ffd84a',460); G.fx.push({k:'slash',x:exs,y:LY_E-10,t:0,l:0.45,c:1,col:'#ffd84a',big:true}); banner('一拍','#ffd84a',e.edge?'極':'',true); G.shake=0.6; G.ctrTotal++; break;
+    case 'cut': G.stop=T.stopCut*(1+e.c); G.flash=e.c>0.6?0.05:0; G.flashCol='#fff3b0'; spark(exs,LY_E,6+18*e.c,'#ffd84a',200+260*e.c); G.fx.push({k:'slash',x:exs,y:LY_E-10,t:0,l:0.3+0.2*e.c,c:e.c,col:'#ffd84a',big:e.edge}); G.shake=0.15+0.4*e.c; if(e.edge){ banner('極','#ffd84a','',true); G.edgeTotal++; } else if(e.c>=0.99) banner('深い','#ffd84a'); else if(e.tap) banner('浅い','#c9c9c9','押し続けると深く斬れる'); break;
+    case 'break': G.stop=T.stopCut*1.5; spark(exs,LY_E,16,'#ffd84a',300); G.fx.push({k:'slash',x:exs,y:LY_E-10,t:0,l:0.35,c:e.c,col:'#ffd84a'}); banner('構えを抜いた','#ffd84a'); G.shake=0.4; break;
+    case 'guarded': G.stop=0.04; spark(exs-10,LY_E,10,'#9fdcff',240); G.fx.push({k:'star',x:exs-10,y:LY_E-20,t:0,l:0.25,col:'#9fdcff'}); banner('合わせられた','#9fdcff','返しが来る'); break;
+    case 'whiff': banner(e.early?'早い':'届かない','#ff8a70',e.early?'擦れ違いの瞬間に離す':''); break;
+    case 'hit': G.stop=0.05; G.flash=0.08; G.flashCol=e.why==='uke'?'#9fdcff':'#27306a'; G.shake=e.why==='uke'?0.25:0.7; spark(pxs,LY_P-30,12,e.why==='uke'?'#9fdcff':'#5a68d8',300); if(e.why!=='uke') G.hitsTotal++;
+      banner(e.why==='uke'?'受け':e.why==='held'?'斬られた':e.why==='stun'?'止まった鋼は斬れない':'被弾', e.why==='uke'?'#9fdcff':'#ff8a70', e.why==='uke'?'少し早い':e.why==='held'?'遅いほど深く斬られる — 擦れ違いで離せ':e.why==='early'?'早い':e.why==='none'?'相手が追い抜く瞬間に 押す':''); break;
+    case 'stall': banner('失速','#ff8a70','溜めすぎると止まる'); G.shake=0.3; break;
+    case 'broken': banner('崩れ','#ffd84a','溜めて、抜け'); G.slow=0.5; break;
+    case 'finish': G.stop=0.28; G.slow=1.0; G.flash=0.12; G.flashCol='#ffffff'; spark(exs,LY_E,40,'#ffd84a',500); G.fx.push({k:'slash',x:exs,y:LY_E-10,t:0,l:1.2,c:1,col:'#ffd84a',big:true}); banner('擦れ違い','#ffd84a','',true); G.shake=0.8; break;
+    case 'phase': banner('無風','#cfd3dc','まだ並ぶ',true); break;
+    case 'fall': banner('転倒','#ff8a70','もう一度',true); break;
+    case 'fight': if(e.type!=='dummy' && G.started) banner(ENEMY[e.type].name,ENEMY[e.type].col,s.assist?'風よけ：窓を広げた':'',true); G.kir=-1; break;
+    case 'clear': G.result={time:G.realT,hits:G.hitsTotal,ctr:G.ctrTotal,edge:G.edgeTotal}; break;
+    case 'level': break;
+  } }
+
+/* ---------- 入力：画面のどこでも。押す／離すだけ ---------- */
+let activePtr=null;
+function down(){ Au.init(); if(Au.ctx&&Au.ctx.state==='suspended') Au.ctx.resume(); if(G.result){ if(G.realT-G.result.time>1.2) resetGame(); return; } G.started=true; if(G.bot) return; G.freeze=0; G.sim.press(); }
+function up(){ if(G.bot) return; G.sim.release(); }
+cv.addEventListener('pointerdown',e=>{ e.preventDefault(); if(activePtr!==null) return; activePtr=e.pointerId; try{ cv.setPointerCapture(e.pointerId); }catch(_){} down(); });
+function pup(e){ if(e.pointerId!==activePtr) return; activePtr=null; up(); }
+cv.addEventListener('pointerup',pup); cv.addEventListener('pointercancel',pup);
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{ if(e.code==='Space'&&!e.repeat){ e.preventDefault(); down(); } });
+addEventListener('keyup',e=>{ if(e.code==='Space'){ e.preventDefault(); up(); } });
+addEventListener('blur',()=>{ activePtr=null; up(); });
+
+/* ---------- 1コマ ---------- */
+function frame(rdt){ const s=G.sim; rdt=Math.min(rdt,0.05); G.realT+=rdt;
+  let ts=1; const P=s.P,E=s.E;
+  if(!G.started && !G.bot) ts=0;
+  else if(G.stop>0){ G.stop-=rdt; ts=0.04; }
+  else if(G.slow>0){ G.slow-=rdt; ts=T.slowRate; }
+  // 教え：定速会の最初の2回は、擦れ違いの直前で時間を止めて待つ
+  const toC=E.tc-s.t;
+  if(!G.bot && E.type==='teiso' && G.tutParry<2 && s.losses===0 && E.st==='burst' && toC<0.10 && (s.t-P.pressT)>T.parryEarly && P.st!=='hold'){ ts=0.03; G.freeze+=rdt; if(G.freeze>4){ G.tutParry=2; } }
+  else if(s.assist && (E.st==='burst'||E.st==='windup') && toC<0.3 && toC>0) ts=Math.min(ts,T.assistSlow);
+  let rem=rdt*ts; while(rem>1e-6){ const d=Math.min(rem,1/120); if(G.bot) G.bot(s); s.step(d); rem-=d; }
+  for(const e of s.ev) onEvent(e); s.ev.length=0;
+  // きらり（擦れ違いの 0.17 秒前）
+  if((E.st==='windup'||E.st==='burst') && !E.feint && E.tc-s.t<0.17 && G.kir!==E.atkId){ G.kir=E.atkId; Au.ev('kirari'); G.fx.push({k:'kir',t:0,l:0.17}); }
+  // 位置（見た目だけ）
+  const gdt=rdt*Math.max(ts,0.04); const c=s.charge(),hd=s.holdDur(); const over=hd>T.chargeTime?(hd-T.chargeTime)/T.overTime:0; const edge=P.st==='hold'&&s.inEdge(hd);
+  let ptx=0,prate=7;
+  if(P.st==='hold'){ ptx=-T.holdBack*Math.pow(c,0.7)-over*30; prate=14; }
+  else if(P.st==='burst'){ ptx=Math.min(G.ex+150,230); prate=16+10/(P.until-P.b0+0.01)*0.3; }
+  else if(P.st==='stun'){ ptx=-T.holdBack*1.25; prate=5; }
+  G.px+=(ptx-G.px)*Math.min(1,prate*gdt);
+  let etx=0,erate=6;
+  if(E.st==='windup'){ const pr=Math.min(1,(s.t-E.t0)/Math.max(0.2,(E.tw-E.delay-E.t0))); etx=-T.eBack*(1-Math.pow(1-pr,2))*(E.feint?0.55:1); erate=12; }
+  else if(E.st==='burst'||E.st==='pend'){ etx=Math.min(G.px+170,250); erate=22; }
+  else if(E.st==='stall'){ etx=30; erate=10; } else if(E.st==='broken'){ etx=20; erate=4; } else if(E.st==='dead'){ etx=-900; erate=0.9; }
+  G.ex+=(etx-G.ex)*Math.min(1,erate*gdt);
+  // 流れ：溜めている間は近景の流れが遅くなる（＝「間」）。抜いた瞬間に跳ねる
+  let sp=(1+0.12*s.level); if(P.st==='hold') sp*=1-(1-T.streamHold)*c; else if(P.st==='burst') sp*=1.8; else if(P.st==='stun') sp*=0.25; if(!G.started) sp=1;
+  G.speed+=(sp-G.speed)*Math.min(1,8*rdt); G.scroll+=G.speed*520*rdt*Math.max(ts,0.15); G.far+=G.speed*6*rdt;
+  const zt=P.st==='hold'?1-(1-T.zoomHold)*c:P.st==='burst'?1.04:1; G.zoom+=(zt-G.zoom)*Math.min(1,6*rdt);
+  G.shake=Math.max(0,G.shake-rdt*2.5); G.flash=Math.max(0,G.flash-rdt);
+  Au.set(Math.min(1.6,G.speed)/1.6, P.st==='hold'?c:0, over, edge);
+  draw(rdt,c,over,edge); }
+
+/* ---------- 画 ---------- */
+const SKY=[ ['#3f78c9','#9cc6ee','#ffe9c4'], ['#2b3f8f','#e78a6a','#ffd9a0'], ['#0b1233','#27407f','#7a8fd0'] ];
+function rider(x,y,o){ // o: col, crouch 0..1, lean, sword(rad), scarf, glow, wob
+  cx.save(); cx.translate(x,y+(o.wob||0)); cx.lineCap='round'; cx.lineJoin='round';
+  const cr=o.crouch||0, ln=o.lean||0; const hip=-34+14*cr, sh=-66+26*cr, hd=-82+30*cr;
+  cx.strokeStyle='#1a2038'; cx.lineWidth=5; cx.beginPath(); cx.moveTo(-30,0); cx.lineTo(30,0); cx.stroke();
+  cx.fillStyle='#1a2038'; cx.beginPath(); cx.arc(-20,5,4,0,7); cx.arc(20,5,4,0,7); cx.fill();
+  if(o.tail){ cx.strokeStyle='rgba(255,216,74,'+(0.5+0.5*o.tail)+')'; cx.lineWidth=2; for(let i=0;i<3+o.tail*5;i++){ cx.beginPath(); const a=Math.random()*1.2+2.6,l=10+Math.random()*30*o.tail; cx.moveTo(-30,4); cx.lineTo(-30+Math.cos(a)*l,4-Math.abs(Math.sin(a))*l*0.5); cx.stroke(); } }
+  cx.strokeStyle=o.out||o.col; cx.lineWidth=7;
+  cx.beginPath(); cx.moveTo(-14,-2); cx.lineTo(-6+ln*4,hip*0.5-4*cr); cx.lineTo(ln*8,hip); cx.moveTo(14,-2); cx.lineTo(10+ln*6,hip*0.5); cx.lineTo(ln*8,hip); cx.stroke();
+  cx.lineWidth=9; cx.beginPath(); cx.moveTo(ln*8,hip); cx.lineTo(ln*22,sh); cx.stroke();
+  cx.fillStyle=o.col; cx.beginPath(); cx.arc(ln*28,hd,10,0,7); cx.fill();
+  if(o.scarf){ cx.strokeStyle='#ffd84a'; cx.lineWidth=5; cx.beginPath(); cx.moveTo(ln*24,sh+2); const L=40+30*o.scarf; cx.quadraticCurveTo(ln*24-L*0.5,sh-6+Math.sin(G.realT*14)*5,ln*24-L,sh+4+Math.sin(G.realT*11)*7); cx.stroke(); }
+  const sa=o.sword; const hx=ln*22+10,hy=sh+12; cx.strokeStyle=o.glow?o.glowCol:'#e9eefb'; cx.lineWidth=o.glow?4:3; if(o.glow){ cx.shadowColor=o.glowCol; cx.shadowBlur=12*o.glow; }
+  cx.beginPath(); cx.moveTo(hx,hy); cx.lineTo(hx+Math.cos(sa)*56,hy+Math.sin(sa)*56); cx.stroke(); cx.shadowBlur=0;
+  cx.restore(); }
+
+function draw(rdt,c,over,edge){ const s=G.sim,P=s.P,E=s.E; const sky=SKY[E.def.sky];
+  cx.setTransform(1,0,0,1,0,0); cx.fillStyle='#0b1020'; cx.fillRect(0,0,cv.width,cv.height);
+  const shx=(Math.random()-0.5)*G.shake*14, shy=(Math.random()-0.5)*G.shake*10;
+  cx.setTransform(SC,0,0,SC,OX,OY); cx.beginPath(); cx.rect(0,0,W,H); cx.clip();
+  // 空と遠景は動かさない・揺らさない（遠さ）
+  const g=cx.createLinearGradient(0,0,0,H*0.72); g.addColorStop(0,sky[0]); g.addColorStop(0.75,sky[1]); g.addColorStop(1,sky[2]); cx.fillStyle=g; cx.fillRect(0,0,W,H);
+  const sg=cx.createRadialGradient(W*0.8,H*0.56,5,W*0.8,H*0.56,260); sg.addColorStop(0,'rgba(255,250,225,.95)'); sg.addColorStop(0.12,'rgba(255,236,190,.55)'); sg.addColorStop(1,'rgba(255,220,160,0)'); cx.fillStyle=sg; cx.fillRect(0,0,W,H);
+  cx.fillStyle='rgba(255,255,255,.55)'; for(let i=0;i<5;i++){ const x=((i*260-G.far)%1300+1300)%1300-170, y=70+((i*53)%120); cx.beginPath(); cx.ellipse(x,y,110,16,0,0,7); cx.ellipse(x+50,y-12,70,18,0,0,7); cx.fill(); }
+  cx.fillStyle=E.def.sky===2?'#131a3d':'rgba(60,80,140,.55)'; for(let i=0;i<24;i++){ const x=((i*64-G.far*3)%1536+1536)%1536-100, h=26+((i*37)%60); cx.fillRect(x,H*0.6-h,52,h+8); }
+  // ここから近景（カメラの引き・揺れ）
+  cx.save(); cx.translate(W/2+shx,H*0.72+shy); cx.scale(G.zoom,G.zoom); cx.translate(-W/2,-H*0.72);
+  cx.fillStyle=E.def.sky===2?'#1b2450':'rgba(52,66,112,.9)'; for(let i=0;i<10;i++){ const x=((i*190-G.scroll*0.3)%1900+1900)%1900-200, h=60+((i*71)%70); cx.fillRect(x,H*0.64-h,150,h+10); cx.fillStyle2=0; }
+  cx.fillStyle=E.def.sky===2?'#222a4a':'#4b5068'; cx.fillRect(-100,H*0.64,W+200,H);
+  cx.fillStyle=E.def.sky===2?'#2c355c':'#5d627c'; cx.fillRect(-100,H*0.66,W+200,6);
+  cx.strokeStyle='rgba(255,255,255,.5)'; cx.lineWidth=3; cx.setLineDash([46,60]); cx.lineDashOffset=G.scroll; cx.beginPath(); cx.moveTo(-100,LY_E+34); cx.lineTo(W+100,LY_E+34); cx.stroke(); cx.setLineDash([]);
+  // 予兆：相手からナギへ、擦れ違いまでの線（距離が詰まる＝「いつ」）
+  const pxs=CXm+G.px, exs=CXm+60+G.ex;
+  if((E.st==='windup'||E.st==='burst') ){ const left=Math.max(0,E.tc-s.t); const a=E.feint?0.35:0.9; cx.strokeStyle='rgba(255,138,112,'+a+')'; cx.lineWidth=left<0.17&&!E.feint?6:3; cx.beginPath(); cx.moveTo(exs,LY_E+20); cx.lineTo(pxs+10,LY_E+20); cx.stroke();
+    cx.fillStyle=left<0.17&&!E.feint?'#fff':'rgba(255,138,112,.9)'; cx.beginPath(); cx.moveTo(pxs+10,LY_E+8); cx.lineTo(pxs+22,LY_E+20); cx.lineTo(pxs+10,LY_E+32); cx.closePath(); cx.fill(); }
+  // 相手の遅れ（斬れる時間）：足元の黄の線が縮む
+  if(E.st==='stall' && E.stallEnd<1e8){ const r=Math.max(0,(E.stallEnd-s.t)); cx.strokeStyle='#ffd84a'; cx.lineWidth=5; cx.beginPath(); cx.moveTo(exs-34,LY_E+22); cx.lineTo(exs-34+r*70,LY_E+22); cx.stroke(); }
+  // 相手
+  if(E.st!=='dead'||G.ex>-700){ const tell=E.st==='windup'||E.st==='burst'||E.st==='pend'; const wob=(E.st==='stall'||E.st==='broken')?Math.sin(G.realT*30)*3:0;
+    rider(exs,LY_E,{col:E.def.col,out:tell?'#ff8a70':E.def.col,crouch:E.st==='windup'?0.8:E.st==='stall'?0.3:E.st==='broken'?0.6:0,lean:E.st==='burst'||E.st==='pend'?1.4:E.st==='stall'?-0.6:E.st==='broken'?-1:0.3,
+      sword:E.st==='windup'?-2.4:E.st==='burst'||E.st==='pend'?0.2:E.st==='ready'?-1.1:1.2, glow:tell&&!E.feint?1:0, glowCol:'#ff8a70', tail:E.st==='windup'?0.7:E.st==='stall'?0.4:0, wob}); }
+  // ナギ
+  const hold=P.st==='hold'; const pw=P.st==='stun'?Math.sin(G.realT*40)*4:hold&&over>0?Math.sin(G.realT*(edge?70:30))*(1+3*over):0;
+  rider(pxs,LY_P,{col:'#243a8c',crouch:hold?0.4+0.6*c:P.st==='stun'?0.9:0,lean:hold?-0.4-0.4*c:P.st==='burst'?1.6:P.st==='stun'?-1.2:0.4,sword:hold?2.6:P.st==='burst'?0.1:P.st==='recover'?0.9:-1.0,scarf:G.speed,glow:hold?c:0,glowCol:edge?'#ffffff':'#ffd84a',tail:hold?c:0,wob:pw});
+  // 溜めの弧（世界の中の印）：満ちる→白く震える（極）→失速
+  if(hold){ const R=58; cx.lineWidth=6; cx.strokeStyle='rgba(255,255,255,.25)'; cx.beginPath(); cx.arc(pxs,LY_P-40,R,Math.PI*0.75,Math.PI*2.25); cx.stroke();
+    cx.strokeStyle='#ffd84a'; cx.beginPath(); cx.arc(pxs,LY_P-40,R,Math.PI*0.75,Math.PI*(0.75+1.5*c)); cx.stroke();
+    if(over>0){ const e0=1-T.edgeTime/T.overTime; cx.strokeStyle='rgba(255,138,112,.9)'; cx.lineWidth=3; cx.beginPath(); cx.arc(pxs,LY_P-40,R+8,Math.PI*0.75,Math.PI*(0.75+1.5*Math.min(1,over))); cx.stroke();
+      cx.strokeStyle='#fff'; cx.lineWidth=edge?7:3; cx.beginPath(); cx.arc(pxs,LY_P-40,R+8,Math.PI*(0.75+1.5*e0),Math.PI*2.25); cx.stroke(); } }
+  // 速度線（抜き）
+  if(P.st==='burst'||G.speed>1.5){ cx.strokeStyle='rgba(255,255,255,.7)'; cx.lineWidth=2; for(let i=0;i<14;i++){ const y=LY_P-110+Math.random()*150,x=Math.random()*W; cx.beginPath(); cx.moveTo(x,y); cx.lineTo(x-80-Math.random()*160,y); cx.stroke(); } }
+  // 効果
+  for(let i=G.fx.length-1;i>=0;i--){ const f=G.fx[i]; f.t+=rdt; const k=f.t/f.l; if(k>=1){ G.fx.splice(i,1); continue; }
+    if(f.k==='slash'){ cx.strokeStyle=f.col; cx.globalAlpha=1-k; cx.lineWidth=(f.big?10:4+6*f.c)*(1-k*0.6); const L=(90+170*f.c)*(f.big?1.6:1); cx.beginPath(); cx.moveTo(f.x-L,f.y+L*0.28); cx.lineTo(f.x+L,f.y-L*0.28); cx.stroke(); cx.globalAlpha=1; }
+    else if(f.k==='star'){ cx.strokeStyle=f.col; cx.globalAlpha=1-k; cx.lineWidth=3; const R=20+70*k; for(let a=0;a<4;a++){ const an=a*Math.PI/4+0.3; cx.beginPath(); cx.moveTo(f.x-Math.cos(an)*R,f.y-Math.sin(an)*R); cx.lineTo(f.x+Math.cos(an)*R,f.y+Math.sin(an)*R); cx.stroke(); } cx.globalAlpha=1; }
+    else if(f.k==='kir'){ cx.fillStyle='rgba(255,255,255,'+(1-k)+')'; const R=6+18*(1-k); cx.beginPath(); cx.moveTo(exs+40,LY_E-60-R*2); cx.lineTo(exs+40+R*0.4,LY_E-60); cx.lineTo(exs+40,LY_E-60+R*2); cx.lineTo(exs+40-R*0.4,LY_E-60); cx.closePath(); cx.fill(); } }
+  for(let i=G.sparks.length-1;i>=0;i--){ const p=G.sparks[i]; p.t+=rdt; if(p.t>p.l){ G.sparks.splice(i,1); continue; } p.x+=p.vx*rdt; p.y+=p.vy*rdt; p.vy+=500*rdt; cx.strokeStyle=p.col; cx.globalAlpha=1-p.t/p.l; cx.lineWidth=2; cx.beginPath(); cx.moveTo(p.x,p.y); cx.lineTo(p.x-p.vx*0.03,p.y-p.vy*0.03); cx.stroke(); cx.globalAlpha=1; }
+  // 近景の電柱（最も速く流れる）
+  cx.fillStyle='rgba(18,22,44,.85)'; for(let i=0;i<3;i++){ const x=((i*520-G.scroll*1.7)%1560+1560)%1560-200; cx.fillRect(x,40,16,H); cx.fillRect(x-40,90,96,7); }
+  cx.restore();
+  if(G.flash>0){ cx.fillStyle=G.flashCol; cx.globalAlpha=Math.min(0.75,G.flash*8); cx.fillRect(0,0,W,H); cx.globalAlpha=1; }
+  // HUD（最小限）
+  cx.textBaseline='middle'; cx.font='bold 15px sans-serif'; cx.textAlign='left';
+  for(let i=0;i<T.playerHP;i++){ cx.fillStyle=i<P.hp?'#ffd84a':'rgba(255,255,255,.2)'; cx.fillRect(22+i*15,22,11,11); }
+  cx.fillStyle='rgba(255,255,255,.85)'; cx.fillText('ナギ　速 '+'鈍研冴閃凪'[s.level],22,50);
+  cx.textAlign='right'; cx.fillText(E.def.name+(E.def.phases>1?'　'+E.phase+'/'+E.def.phases:''),W-22,50); cx.fillStyle='rgba(255,255,255,.2)'; cx.fillRect(W-222,22,200,11); cx.fillStyle=E.def.col; cx.fillRect(W-222,22,200*Math.max(0,E.hp/E.max),11);
+  // 札
+  if(G.banner){ const b=G.banner; b.t+=rdt; const a=b.t<0.08?b.t/0.08:b.t>1.0?Math.max(0,1-(b.t-1.0)/0.3):1; if(b.t>1.3) G.banner=null; else { cx.globalAlpha=a; cx.textAlign='center'; cx.font='bold '+(b.big?54:34)+'px sans-serif'; cx.lineWidth=6; cx.strokeStyle='rgba(10,14,34,.7)'; cx.strokeText(b.txt,W/2,118); cx.fillStyle=b.col; cx.fillText(b.txt,W/2,118); if(b.sub){ cx.font='bold 18px sans-serif'; cx.strokeText(b.sub,W/2,160); cx.fillStyle='#fff'; cx.fillText(b.sub,W/2,160); } cx.globalAlpha=1; } }
+  // 教え（その時に要る一言だけ）
+  let tip='';
+  if(!G.started && !G.bot) tip='画面を 押したまま — 溜めて、離して 抜く';
+  else if(E.type==='dummy'){ if(E.st==='broken') tip='崩れた — 溜めて、抜け'; else if(P.st==='ride') tip=s.fs.cuts.length?'長く溜めるほど 深く斬れる（溜めすぎると 止まる）':'押したまま…'; else if(hold) tip=c<1?'溜まる…':'離せ！'; }
+  else if(E.type==='teiso' && G.tutParry<2 && s.losses===0){ if(E.st==='windup') tip='相手が下がった — 追い抜きに来る'; else if(E.st==='burst') tip='いま 押せ！'; else if(E.st==='stall'&&hold) tip=c<0.8?'そのまま 溜めて…':'離せ！'; else if(E.st==='stall') tip='相手が遅れた — 押して溜めろ'; }
+  if(tip){ cx.textAlign='center'; cx.font='bold 22px sans-serif'; cx.lineWidth=5; cx.strokeStyle='rgba(10,14,34,.75)'; cx.strokeText(tip,W/2,H-34); cx.fillStyle='#fff'; cx.fillText(tip,W/2,H-34); }
+  if(G.result){ const r=G.result; cx.fillStyle='rgba(8,12,30,.72)'; cx.fillRect(0,0,W,H); cx.textAlign='center'; cx.fillStyle='#ffd84a'; cx.font='bold 60px sans-serif'; cx.fillText('止まれる者。',W/2,170);
+    const rank=r.hits<=2?'S':r.hits<=5?'A':r.hits<=9?'B':'C'; cx.fillStyle='#fff'; cx.font='bold 24px sans-serif'; cx.fillText('時間 '+r.time.toFixed(0)+'秒　被弾 '+r.hits+'　一拍 '+r.ctr+'　極 '+r.edge+'　評価 '+rank,W/2,260); cx.font='18px sans-serif'; cx.fillText('押すと もう一度',W/2,330); }
+  if(innerHeight>innerWidth){ cx.fillStyle='rgba(8,12,30,.6)'; cx.fillRect(0,H-90,W,30); cx.fillStyle='#fff'; cx.font='16px sans-serif'; cx.textAlign='center'; cx.fillText('横に持つと遊びやすい',W/2,H-75); }
+}
+
+/* ---------- 調整の画面（?tune） ---------- */
+function buildTune(){ const el=document.getElementById('tune'); el.style.display='block'; let h='<b>調整（?tune）</b> <button id="trst">初期値</button><button id="tcpy">JSON</button><textarea id="tjson" style="display:none"></textarea>';
+  for(const d of TDEF){ if(d.length===1){ h+='<h3>'+d[0].slice(1)+'</h3>'; continue; } h+='<label>'+d[5]+' <span class="v" id="v_'+d[0]+'">'+T[d[0]]+'</span><input type="range" data-k="'+d[0]+'" min="'+d[2]+'" max="'+d[3]+'" step="'+d[4]+'" value="'+T[d[0]]+'"></label>'; }
+  el.innerHTML=h; el.addEventListener('input',e=>{ const k=e.target.dataset.k; if(!k) return; T[k]=+e.target.value; document.getElementById('v_'+k).textContent=T[k]; const diff={}; for(const q in T) if(T[q]!==TDEFAULT[q]) diff[q]=T[q]; try{ localStorage.setItem('core_tune',JSON.stringify(diff)); }catch(_){} });
+  document.getElementById('trst').onclick=()=>{ for(const k in TDEFAULT) T[k]=TDEFAULT[k]; try{ localStorage.removeItem('core_tune'); }catch(_){} buildTune(); };
+  document.getElementById('tcpy').onclick=()=>{ const ta=document.getElementById('tjson'); ta.style.display='block'; const diff={}; for(const q in T) if(T[q]!==TDEFAULT[q]) diff[q]=T[q]; ta.value=JSON.stringify(diff); };
+  for(const ev of ['pointerdown','pointerup','touchstart']) el.addEventListener(ev,e=>e.stopPropagation()); }
+if(Q.has('tune')) buildTune();
+
+window.CORE={T,TDEFAULT,ENEMY,ORDER,Sim,makeBot,simulate,G,frame,resetGame};
+let last=performance.now();
+function loop(now){ const d=(now-last)/1000; last=now; if(!Q.has('manual')) frame(d); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -147,9 +147,9 @@ void main(){
   float tw = (sign(r.x) * 3.4 - vW.x) / (abs(r.x) > 1e-3 ? r.x : 1e-3); float hw = tw * r.y;
   float occ = 1.0 - smoothstep(5.5, 8.5, hw + 1.2 * sin(vW.z * 0.9 + tw * 0.2));
   refl = mix(refl, uSkyCol * 0.45 + uWarmCol * 0.08, occ * 0.92);
-  float gl = pow(max(dot(r, uSunDir), 0.0), mix(26.0, 400.0, wet));
+  float gl = pow(max(dot(r, uSunDir), 0.0), mix(12.0, 400.0, wet));
   col = mix(col, refl * mix(0.6, 0.95, sh), clamp(wet * (0.30 + 0.70 * fres) + (1.0 - wet) * fres * 0.30, 0.0, 1.0));
-  col += uSunCol * gl * sh * mix(0.55, 5.0, wet) * (0.4 + 0.6 * dt);
+  col += uSunCol * gl * sh * mix(0.30, 5.0, wet) * (0.4 + 0.6 * dt);
   em = 0.0;
 #endif
   col += alb * em * uEmis;
