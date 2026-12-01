@@ -21,8 +21,9 @@ async function loadGlb() {   // (B) bpy で作った glTF。無ければ使わ�
     const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const gltf = await new GLTFLoader().loadAsync('assets/lab_b.glb'); const houses = [], props = [];
     gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); g.computeBoundingBox(); const bb = g.boundingBox; const it = { geo: g, w: bb.max.x - bb.min.x, h: bb.max.y, d: bb.max.z - bb.min.z, name: o.name }; (/^house/.test(o.name) ? houses : props).push(it); });
-    houses.sort((a, b) => a.name.localeCompare(b.name)); props.sort((a, b) => a.name.localeCompare(b.name));
+    const all = {};
+    gltf.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); const c = g.attributes.color; if (c) for (let i = 0; i < c.count; i++) c.setXYZ(i, Math.pow(c.getX(i), 2.2), Math.pow(c.getY(i), 2.2), Math.pow(c.getZ(i), 2.2)); g.computeBoundingBox(); const bb = g.boundingBox; all[o.name] = { geo: g, w: bb.max.x - bb.min.x, h: bb.max.y, d: bb.max.z - bb.min.z, name: o.name }; });
+    for (const k of Object.keys(all).sort()) { if (/_lit$/.test(k)) continue; const it = all[k]; it.lit = all[k + '_lit'] ? all[k + '_lit'].geo : null; (/^house/.test(k) ? houses : props).push(it); }
     return houses.length ? { houses, props } : null;
   } catch (e) { console.warn('[lab] glb なし：' + e.message); return null; }
 }
