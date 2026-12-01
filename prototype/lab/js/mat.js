@@ -136,8 +136,8 @@ void main(){
       // 雨染み：縦に長い筋。上から垂れて下で薄れる
       float st = texture2D(uNoise, vec2(hx * 0.55, vW.y * 0.018 + hx * 0.003)).g;
       float st2 = texture2D(uNoise, vec2(hx * 2.1 + 0.3, vW.y * 0.05)).r;
-      float rain = smoothstep(0.50, 0.85, st * 0.7 + st2 * 0.45) * (0.45 + 0.55 * texture2D(uNoise, vec2(hx * 0.12, vW.y * 0.09 + 0.5)).a);
-      alb *= mix(vec3(1.0), vec3(0.70, 0.70, 0.76), rain * 0.85 * (1.0 - wem));
+      float rain = smoothstep(0.46, 0.80, st * 0.7 + st2 * 0.45) * (0.45 + 0.55 * texture2D(uNoise, vec2(hx * 0.12, vW.y * 0.09 + 0.5)).a) * (0.55 + 0.45 * smoothstep(1.0, 4.5, vW.y));
+      alb *= mix(vec3(1.0), vec3(0.62, 0.62, 0.70), rain * (1.0 - wem));
       // 裾の汚れ：跳ね返りの泥。上端はぎざぎざ
       float hy = 0.32 + 0.38 * texture2D(uNoise, vec2(hx * 0.6, 0.5)).r + 0.10 * texture2D(uNoise, vec2(hx * 3.7, 0.2)).b;
       float dirt = 1.0 - smoothstep(hy * 0.45, hy, vW.y);
@@ -167,7 +167,7 @@ void main(){
   // 路面：雨上がりの濡れ。水たまりは輪郭をノイズで崩し、周りに湿りの輪。空の映り込み（偽の反射）と、太陽へ向かって縦に伸びる照り返しの筋
   vec3 v = normalize(vW - cameraPosition);
   float nb = texture2D(uNoise, vW.xz * 0.23).r, nb2 = texture2D(uNoise, vW.xz * 0.9 + 0.4).g, nb3 = texture2D(uNoise, vW.xz * 0.045 + 0.7).a;
-  float pud = t.a + (nb - 0.5) * 0.55 + (nb2 - 0.5) * 0.18;
+  float pud = max(t.a + (nb - 0.5) * 0.55, smoothstep(0.50, 0.78, nb3 * 0.65 + nb * 0.45) * 0.62) + (nb2 - 0.5) * 0.16;   // 縁石ぎわ＋道の窪み
   float wet = smoothstep(0.42, 0.50, pud);                                  // 水たまり（縁ははっきり）
   float damp = max(smoothstep(0.12, 0.42, pud) * 0.55, smoothstep(0.52, 0.78, nb3) * 0.45);   // 湿った所（暗く、鈍く光る）
   // 白線のかすれ：明るい所（線）を粒と擦れで欠けさせる
@@ -191,10 +191,10 @@ void main(){
   // 照り返しの筋：方位の差は狭く、高さの差は広く（縦に伸びる）
   vec2 rh = normalize(r.xz + vec2(1e-5)), shz = normalize(uSunDir.xz);
   float dAz = acos(clamp(dot(rh, shz), -1.0, 1.0)), dEl = r.y - uSunDir.y;
-  float sAz = mix(0.10, 0.018, gloss), sEl = mix(0.30, 0.16, gloss);
+  float sAz = mix(0.13, 0.022, gloss), sEl = mix(0.34, 0.16, gloss);
   float streak = exp(-dAz * dAz / (sAz * sAz) - dEl * dEl / (sEl * sEl));
   float spark = smoothstep(0.80, 0.97, ag2 * ag) * (1.0 - wet);
-  col += uSunCol * sh * streak * (mix(0.10, 1.6, gloss) + spark * 1.8) * (0.55 + 0.45 * fres) * (1.0 - occ * 0.85);
+  col += uSunCol * sh * streak * (mix(0.28, 1.8, gloss) + spark * 2.2) * (0.55 + 0.45 * fres) * (1.0 - occ * 0.85);
   em = 0.0;
 #endif
   col += alb * em * uEmis;
