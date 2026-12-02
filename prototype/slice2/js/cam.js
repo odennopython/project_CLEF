@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180;
 
 export function makeCam(camera, ride, o = {}) {
   const R = window.RIDE || {};
-  const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, t: 0, yaw: 0, win: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3,
+  const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, slowIn: 0, t: 0, yaw: 0, win: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3,
     stat: { pH: [], eH: [], pY: [], eY: [], out: 0, n: 0, maxDegS: 0, cuts: 0, frames: 0, clampN: 0 } };
   const motK = (k) => { const m = R.cfg && R.cfg.motion, v = m && m[k]; return v === 'off' ? 0 : v === 'low' ? 0.4 : 1; }; C.motK = motK;
   C.kick = (amp) => { const k = motK('shake'); C.kvx += (Math.random() - 0.5) * amp * 9 * k; C.kvy += amp * 6 * k; };
@@ -37,12 +37,14 @@ export function makeCam(camera, ride, o = {}) {
       C.swing += ((air ? 1 : 0) - C.swing) * Math.min(1, dt * 7);
       C.win += ((S.mode === 'victory' || S.mode === 'title' ? 1 : 0) - C.win) * Math.min(1, dt * 0.9);   // 勝った後：引いて空を見る（間）
       const far = Math.max(0, Math.min(f.d, 7) - 3);
-      const back = K.camBack + far * K.camBackK + C.swing * 0.5 + C.win * 1.4, side = K.camSide + C.swing * 0.9, hgt = K.camH + far * 0.18 - C.swing * 0.7 + C.win * 0.3;   // 跳び込み：外へ振り、下げて見上げる。kaze は 0.5m 寄ったが、体の厚みのある人物では頭が画面の上へ出たので 0.5m 引く
+      const back = K.camBack + far * K.camBackK + C.swing * 1.0 + C.win * 1.4, side = K.camSide + C.swing * 0.9, hgt = K.camH + far * 0.18 - C.swing * 0.4 + C.win * 0.3;   // 跳び込み：外へ振り、下げて見上げる。kaze は 0.5m 寄ったが、体の厚みのある人物では頭が画面の上へ出たので 0.5m 引く
       tp = [P.x - Fx * back + Rx * side, hgt, P.z - Fz * back + Rz * side];
       const lk = Math.min(f.d, 7) * K.camLook, ls = C.lookSide; tl = [P.x + f.x * lk + Rx * ls, K.camLookY + C.swing * 0.7 + C.win * 1.1, P.z + f.z * lk + Rz * ls];   // 注視点を少し右へ＝主人公は左下、相手は右上（体の厚みのある人物では、真後ろからだと主人公が相手を隠す）
       const a = S.action; let tn = 0; if (S.mode === 'attack' && a && !a.resolved) tn = Math.pow(clamp((S.gt - a.t0) / Math.max(0.01, a.T - a.t0), 0, 1), 2.2);
       C.ten += (tn - C.ten) * Math.min(1, dt * (tn > C.ten ? 7 : 3));
       tp[0] += Fx * 0.32 * C.ten; tp[2] += Fz * 0.32 * C.ten; tp[1] -= 0.1 * C.ten; tfov -= C.ten * 2.4;
+      // 弾き・見切りのスローの間、すこし寄る（オーナーの指示 2026-12-02）：0.7m 寄り、画角 −3°。スローが明けると戻る
+      C.slowIn += (((S.rt < S.slowUntil && S.slowScale < 0.5) ? 1 : 0) - C.slowIn) * Math.min(1, dt * 6); { const si = C.slowIn * (1 - C.swing); tp[0] += Fx * 0.7 * si; tp[2] += Fz * 0.7 * si; tp[1] -= 0.15 * si; tfov -= 3 * si; }   // 跳び込みの間は寄らない（頭が画面の上へ出る）
       // 道の外へ出ない（家・電柱の内側に留める）。留めたぶん上げて、主人公の頭越しに見る
       const ox = tp[0]; tp[0] = clamp(tp[0], -C.xLim, C.xLim); const cl = Math.abs(ox - tp[0]); if (cl > 0.01) { tp[1] += cl * 0.45; C.stat.clampN++; }
     }

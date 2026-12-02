@@ -1,105 +1,181 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 4202,
- "calls": 85,
- "tris": 95345,
+ "loadMs": 4270,
+ "end": {
+  "t": 75.6,
+  "losses": 0,
+  "rt": 75.6
+ },
+ "calls": 111,
+ "tris": 123353,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 85,
-   "tris": 95345
+   "calls": 84,
+   "tris": 95984
+  },
+  "yoi": {
+   "texMB": 82.4,
+   "rtMB": 22.1,
+   "calls": 83,
+   "tris": 92113
+  },
+  "night": {
+   "texMB": 74.4,
+   "rtMB": 23.2,
+   "calls": 111,
+   "tris": 123353
   }
  },
- "occN": 12,
- "occMed": 0.0129,
- "occP95": 0.2189,
- "occMax": 0.2189,
+ "occN": 93,
+ "occMed": 0.0059,
+ "occP95": 0.0751,
+ "occMax": 0.2194,
  "occAt": {
-  "t": 8.1,
+  "t": 70.5,
   "o": {
-   "charPx": 7004,
-   "covered": 6544,
-   "ratio": 0.9343,
-   "ratioD": 0.2189,
+   "charPx": 10755,
+   "covered": 5310,
+   "ratio": 0.4937,
+   "ratioD": 0.2194,
    "darkRatio": 0,
    "white": 0,
    "tell": false,
    "mode": "fight",
-   "st": "falling",
-   "pa": "issen",
-   "ev": "issen"
+   "st": "broken",
+   "pa": "counter",
+   "ev": "cut,break"
   },
-  "ev": "issen"
+  "ev": "cut,break"
  },
  "occOver": [
   [
-   8.1,
-   0.2189,
-   "issen",
-   "issen"
+   64,
+   0.173,
+   "cut",
+   "counter"
+  ],
+  [
+   70.5,
+   0.2194,
+   "cut,break",
+   "counter"
   ]
  ],
  "fin": {
   "cam": {
-   "frames": 430,
+   "frames": 3186,
    "pH": [
-    0.198,
-    0.253,
-    0.529
+    0.197,
+    0.264,
+    0.516
    ],
    "eH": [
-    0.17,
-    0.195,
-    0.212
+    0.115,
+    0.197,
+    0.251
    ],
    "pFeetY": [
-    0.732,
-    0.758,
-    0.832
+    0.737,
+    0.777,
+    0.838
    ],
    "eFeetY": [
-    0.603,
-    0.649,
-    0.752
+    0.589,
+    0.638,
+    0.737
    ],
-   "outFrac": 0,
-   "maxDegS": 88,
-   "cuts": 3,
-   "clampFrac": 0
+   "outFrac": 0.011,
+   "maxDegS": 150,
+   "cuts": 15,
+   "clampFrac": 0.094
   },
   "anims": {
-   "e:tell_slash": 2,
-   "k_guard": 3,
-   "e:strike_slash": 2,
-   "k_parry": 2,
-   "k_flip_a": 2,
-   "k_air_b": 2,
-   "k_slash2": 2,
-   "k_slash": 3,
-   "k_spin": 1,
-   "recoil": 1,
-   "k_issen": 1
+   "e:tell_slash": 14,
+   "k_guard": 15,
+   "e:strike_slash": 13,
+   "k_parry": 13,
+   "k_flip_a": 15,
+   "k_air_b": 15,
+   "k_slash2": 21,
+   "k_slash": 16,
+   "k_spin": 10,
+   "recoil": 8,
+   "k_issen": 4,
+   "win": 3,
+   "k_ollie_a": 1,
+   "e:tell_rush": 1,
+   "e:strike_rush": 1,
+   "hurt": 1,
+   "e:tell_thrust": 1,
+   "e:strike_thrust": 1,
+   "e:tell_sweep": 1,
+   "e:strike_sweep": 1,
+   "k_pslide_l": 1
   },
   "stats": {
-   "fightStart": 1,
-   "estep": 2,
-   "tell": 2,
-   "touch": 3,
-   "strike": 2,
-   "parry": 2,
-   "swing": 8,
-   "cut": 5,
-   "whiff": 1,
-   "enemyEvade": 1,
-   "evaded": 1,
-   "break": 1,
-   "issen": 1
+   "fightStart": 3,
+   "estep": 14,
+   "tell": 17,
+   "touch": 15,
+   "strike": 16,
+   "parry": 13,
+   "swing": 62,
+   "cut": 43,
+   "whiff": 10,
+   "deflected": 4,
+   "break": 4,
+   "issen": 4,
+   "victory": 3,
+   "fightEnd": 2,
+   "hit": 1,
+   "camcut": 1,
+   "flank": 2,
+   "eflow": 2,
+   "miss": 1,
+   "enemyEvade": 4,
+   "evaded": 4,
+   "greed": 3,
+   "punish": 1,
+   "phase": 1,
+   "dodgeStart": 1,
+   "mikiri": 1
   },
-  "switchLog": [],
-  "wipeLog": [],
+  "fights": [
+   {
+    "won": true,
+    "ei": 0,
+    "dur": 15.749999999999746
+   },
+   {
+    "won": true,
+    "ei": 1,
+    "dur": 20.133333333332196
+   }
+  ],
+  "switchLog": [
+   {
+    "to": "yoi"
+   },
+   {
+    "to": "night",
+    "mats": 10,
+    "ms": 16
+   }
+  ],
+  "wipeLog": [
+   {
+    "out": 14.02,
+    "dark": 1.73
+   },
+   {
+    "out": 34.37,
+    "dark": 1.51
+   }
+  ],
   "err": "",
   "whiteFrames": 0
  },

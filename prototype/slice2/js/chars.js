@@ -166,7 +166,7 @@ async function makeVRMChar(o, gltf) {
   // ───────── 再生 ─────────
   const st = { anim: hero ? 'ride' : mapName(role, 'ride'), t: 0, animT: 0, rate: 1, bt: 9, bd: 0, auto: true };
   const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur);
-  const C = { ext: { jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
+  const C = { ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
   C.play = (name, op = {}) => {
     let n = hero ? name : mapName(role, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(role, 'ride');
     lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05;
@@ -181,7 +181,7 @@ async function makeVRMChar(o, gltf) {
     if (!d.loop && st.animT > d.dur + 0.12 && !/^(break|down|fall|win|stagger|e_ready)$/.test(st.anim)) C.play('ride');   // 一つの動作が終わったら板の上の待機へ
     let P = sample(st.anim, st.animT, 0); st.bt += dt;
     if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); mv.position.y = rig.jy + X.jy; mv.rotation.set(X.leanX, X.ry, X.leanZ, 'YXZ');
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); }   // flip：宙返り（体の中心を軸に、板ごと回る）
       board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
     wind(st.t); apply(dt); root.updateMatrixWorld(true);
     // 頭の座標（顔の陰・髪の輪）
@@ -262,7 +262,7 @@ function makeStandIn(o) {
   if (!hero) mir.scale.x = -1;
   const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, bt: 9, bd: 0 };
   const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur), up = V(0, 1, 0), dd = V(), hz = V(), qq = new THREE.Quaternion();
-  const C = { ext: { jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
+  const C = { ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
   C.play = (name, op = {}) => { let n = hero ? name : mapName(RIVALS[role] ? role : 'teisoku', name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(RIVALS[role] ? role : 'teisoku', 'ride');
     lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05; const d = ANIMS[n]; st.rate = FIT.test(n) && op.dur > 0 ? d.dur / op.dur : 1; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; };
   const place = (me, a, b, r) => { dd.subVectors(b, a); const l = Math.max(1e-3, dd.length()); me.position.lerpVectors(a, b, 0.5); me.quaternion.setFromUnitVectors(up, dd.multiplyScalar(1 / l)); me.scale.set(r, l + r * 0.9, r); };
@@ -270,7 +270,7 @@ function makeStandIn(o) {
   C.update = (dtIn) => { const dt = Math.min(dtIn, 1 / 30); st.t += dt; const d = ANIMS[st.anim]; st.animT += dtIn * st.rate; C.animT = st.animT / st.rate;
     if (!d.loop && st.animT > d.dur + 0.12 && !/^(break|down|fall|win|stagger|e_ready)$/.test(st.anim)) C.play('ride');
     let P = sample(st.anim, st.animT, 0); st.bt += dt; if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); mv.position.y = rig.jy + X.jy; mv.rotation.set(X.leanX, X.ry, X.leanZ, 'YXZ');
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); }   // flip：宙返り（体の中心を軸に、板ごと回る）
       board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
     for (const g of segs) { place(g.me, rig.wp[g.a], rig.wp[g.b], g.r); g.line.position.copy(g.me.position); g.line.quaternion.copy(g.me.quaternion); g.line.scale.copy(g.me.scale); }
     headM.position.copy(rig.wp.head).add(hz.set(0, 0.07 * s, 0).applyQuaternion(rig.wq.head)); hairM.position.copy(headM.position).add(hz.set(0, 0.012 * s, -0.01 * s).applyQuaternion(rig.wq.head)); hairM.quaternion.copy(rig.wq.head);

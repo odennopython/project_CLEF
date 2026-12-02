@@ -70,7 +70,7 @@
   #ui .stk{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border:1.5px solid rgba(255,248,238,.3);border-radius:50%;pointer-events:none;display:none}
   #ui .knob{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;background:rgba(255,248,238,.3);border-radius:50%;pointer-events:none;display:none}
   #ui .hint{position:absolute;left:50%;top:76%;width:0;height:0;pointer-events:none;opacity:0}
-  #ui .hint i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border:2px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(${INK},.7);animation:uiTap 1s ease-out infinite}
+  #ui .hint i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border:2px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(${INK},.7);animation:uiDown .9s ease-in infinite}
   #ui .hint.up i{animation:uiUp .9s ease-in infinite;border-style:solid}#ui .hint.lr i{animation:uiLR 1.4s ease-in-out infinite}
   #ui .hint svg{position:absolute;left:-40px;top:-70px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(${INK},.9))}
   #ui .ti,#ui .res,#ui .pz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;text-shadow:0 1px 2px rgba(${INK},.7),0 0 18px rgba(${INK},.5)}
@@ -78,7 +78,7 @@
   #ui .ti h1,#ui .res h2{font-family:${MIN};font-weight:500;margin:0;padding-left:.5em;letter-spacing:.5em}
   #ui .ti h1{font-size:64px;text-shadow:0 0 24px rgba(255,190,140,.45),0 1px 3px rgba(${INK},.8)}
   #ui .ti .en{font-size:11px;letter-spacing:.6em;opacity:.75;margin:.6em 0 0 .6em}
-  #ui .ti .how{margin-top:auto;margin-bottom:3vh;font-size:14px;line-height:2.05;letter-spacing:.14em;display:grid;grid-template-columns:auto auto;column-gap:1.4em}
+  #ui .ti .how{margin-top:auto;margin-bottom:3vh;font-size:13px;line-height:2.3;letter-spacing:.14em;display:grid;grid-template-columns:auto auto;column-gap:1.4em}
   #ui .ti .how b{font-weight:700;color:#ffe2a8;text-align:right}
   #ui .ti .rule{font-family:${MIN};font-size:19px;letter-spacing:.3em;margin-bottom:2.2vh}
   #ui .go{font-size:13px;letter-spacing:.35em;opacity:.9;animation:uiBreath 2.4s ease-in-out infinite}
@@ -101,6 +101,7 @@
   @media (orientation:landscape) and (max-height:500px){#ui .rot{display:flex}}
   @keyframes uiBreath{0%,100%{opacity:.55}50%{opacity:.95}}
   @keyframes uiTap{0%{transform:scale(.55);opacity:1}70%{transform:scale(1.25);opacity:0}100%{transform:scale(1.25);opacity:0}}
+  @keyframes uiDown{0%{transform:translateY(-50px);opacity:0}25%{opacity:1}100%{transform:translateY(50px);opacity:0}}
   @keyframes uiUp{0%{transform:translateY(34px);opacity:0}25%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
   @keyframes uiLR{0%,100%{transform:translateX(-56px)}50%{transform:translateX(56px)}}`;
   const el = (cls, html, par) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; (par || root).appendChild(d); return d; };
@@ -144,7 +145,7 @@
   UI.cutin = () => {};
   UI.showTitle = (cb) => {
     if (title) title.remove();
-    title = el('ti', '<h1>鈍</h1><div class="en">NAMAKURA</div><div class="how"><b>触れる</b><span>弾く</span><b>上へはじく</b><span>斬り込む</span><b>左右へはじく</b><span>抜ける</span><b>下へはじく</b><span>退く</span><b>置いて引く</b><span>滑る</span></div><div class="rule">弾くと、斬れる。</div><div class="go">触れて、はじめる</div><div class="snd">画面のどこでも・片手で　音を出して遊べます</div>');
+    title = el('ti', '<h1>鈍</h1><div class="en">NAMAKURA</div><div class="how"><b>下へはじく</b><span>構える。届く直前なら 弾く</span><b>左右へはじく</b><span>避ける。直前なら 見切り</span><b>上へはじく</b><span>斬る。弾いた後は 反撃</span></div><div class="rule">弾くと、斬れる。</div><div class="go">触れて、はじめる</div><div class="snd">画面のどこでも・片手で　音を出して遊べます</div>');
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
   };
@@ -173,7 +174,7 @@
     say.style.opacity = on ? fade(S.say, 0.12, 0.35) : 0; tag.style.opacity = on && !quiet ? fade(S.tag, 0.05, 0.3) : 0;
     // 置いた指の輪（置いて引いている間だけ）
     const sk = st.stick; if (sk && on) { stk.style.display = knob.style.display = 'block'; stk.style.left = sk.ox + 'px'; stk.style.top = sk.oy + 'px'; knob.style.left = (sk.ox + sk.sx * 56) + 'px'; knob.style.top = (sk.oy - sk.sy * 56) + 'px'; } else if (stk.style.display !== 'none') { stk.style.display = knob.style.display = 'none'; }
-    // 教えの止めの間だけ、指の形を親指の場所に出す（触れる＝輪、上へ＝上へ流れる輪、横へ＝左右に動く輪）
+    // 教えの止めの間だけ、指の形を親指の場所に出す（下へ流れる輪／上へ流れる輪／左右に動く輪）
     const hk = on ? (st.hold || '') : ''; if (hk !== hintKind) { hintKind = hk; hint.className = 'hint' + (hk === 'cut' ? ' up' : hk === 'move' ? ' lr' : ''); hint.style.opacity = hk ? 1 : 0; }
     if (res) res.style.opacity = Math.min(1, (T() - UI._resAt) / 0.35);
   };
