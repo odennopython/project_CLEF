@@ -1,0 +1,175 @@
+{
+ "bot": "human",
+ "seed": "7",
+ "loadMs": 4141,
+ "calls": 87,
+ "tris": 95993,
+ "texMB": 82.4,
+ "themes": {
+  "dusk": {
+   "texMB": 82.4,
+   "rtMB": 22.1,
+   "calls": 85,
+   "tris": 95993
+  },
+  "yoi": {
+   "texMB": 82.4,
+   "rtMB": 22.1,
+   "calls": 87,
+   "tris": 93549
+  }
+ },
+ "occN": 35,
+ "occMed": 0.0106,
+ "occP95": 0.1813,
+ "occMax": 0.2188,
+ "occAt": {
+  "t": 8.1,
+  "o": {
+   "charPx": 7003,
+   "covered": 6539,
+   "ratio": 0.9337,
+   "ratioD": 0.2188,
+   "darkRatio": 0,
+   "white": 0,
+   "tell": false,
+   "mode": "fight",
+   "st": "falling",
+   "pa": "issen",
+   "ev": "issen"
+  },
+  "ev": "issen"
+ },
+ "occOver": [
+  [
+   8.1,
+   0.2188,
+   "issen",
+   "issen"
+  ],
+  [
+   8.5,
+   0.1728,
+   "",
+   "issen"
+  ],
+  [
+   24.4,
+   0.134,
+   "cut",
+   "counter"
+  ],
+  [
+   25.2,
+   0.1444,
+   "cut",
+   "dash"
+  ],
+  [
+   36,
+   0.176,
+   "parry,break",
+   "deflect"
+  ],
+  [
+   36.7,
+   0.1813,
+   "issen",
+   "issen"
+  ]
+ ],
+ "fin": {
+  "cam": {
+   "frames": 1698,
+   "pH": [
+    0.199,
+    0.251,
+    0.484
+   ],
+   "eH": [
+    0.137,
+    0.176,
+    0.206
+   ],
+   "pFeetY": [
+    0.732,
+    0.76,
+    0.823
+   ],
+   "eFeetY": [
+    0.583,
+    0.642,
+    0.735
+   ],
+   "outFrac": 0,
+   "maxDegS": 150,
+   "cuts": 7,
+   "clampFrac": 0.044
+  },
+  "anims": {
+   "e:tell_slash": 7,
+   "k_guard": 8,
+   "e:strike_slash": 7,
+   "k_parry": 6,
+   "k_flip_a": 5,
+   "k_air_b": 6,
+   "k_slash2": 10,
+   "k_slash": 9,
+   "k_spin": 5,
+   "recoil": 2,
+   "k_issen": 2,
+   "win": 2,
+   "k_ollie_a": 3,
+   "hurt": 2,
+   "e:tell_thrust": 3,
+   "e:strike_thrust": 2,
+   "block": 1
+  },
+  "stats": {
+   "fightStart": 2,
+   "estep": 12,
+   "tell": 10,
+   "touch": 8,
+   "strike": 9,
+   "parry": 6,
+   "swing": 32,
+   "cut": 18,
+   "whiff": 10,
+   "enemyEvade": 1,
+   "evaded": 1,
+   "break": 2,
+   "issen": 2,
+   "victory": 2,
+   "fightEnd": 1,
+   "deflected": 1,
+   "hit": 2,
+   "punish": 2,
+   "block": 1,
+   "greed": 1
+  },
+  "fights": [
+   {
+    "won": true,
+    "ei": 0,
+    "dur": 14.549999999999814
+   }
+  ],
+  "switchLog": [
+   {
+    "to": "yoi"
+   }
+  ],
+  "wipeLog": [
+   {
+    "out": 12.75,
+    "dark": 1.8
+   },
+   {
+    "out": 41.27
+   }
+  ],
+  "err": "",
+  "whiteFrames": 0
+ },
+ "errs": []
+}

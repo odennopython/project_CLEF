@@ -1,0 +1,196 @@
+// 後処理の鎖：HDR → ブルーム（ディフュージョン）→ 光芒 → フレアとゴースト → トーンマップ＋分割トーン → FXAA
+import * as THREE from 'three';
+import { U, THEME } from './mat.js';
+
+const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const HF = THREE.HalfFloatType;
+
+export function makePost(renderer, opt) {
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), qscene = new THREE.Scene(), qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  qscene.add(quad); quad.frustumCulled = false;
+  const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qscene, qcam); };
+  const sm = (fs, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
+  const P = { on: { bloom: !opt.nopost, rays: !opt.nopost, flare: !opt.nopost, grade: true, vig: !opt.nopost, fxaa: opt.fxaa !== false }, bytes: 0 };
+  let W = 0, H = 0, sceneRT, ldrRT, mips = [], rayA, rayB, visRT;
+  const NM = 6;
+  const rt = (w, h, type, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), Object.assign({ type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }, o));
+  P.resize = (w, h) => {
+    if (w === W && h === H) return; W = w; H = h;
+    [sceneRT, ldrRT, rayA, rayB, visRT, ...mips.flat()].forEach((t) => t && t.dispose());
+    sceneRT = rt(w, h, HF, { depthBuffer: true, samples: opt.msaa });
+    ldrRT = rt(w, h, THREE.UnsignedByteType);
+    mips = []; let mw = w >> 1, mh = h >> 1; let bytes = w * h * 8 * (1 + (opt.msaa || 0)) + w * h * 4 * (opt.msaa ? opt.msaa + 1 : 1) + w * h * 4;   // 色（HDR）の MSAA＋解決先、深さ（MSAA＋解決側）、LDR
+    for (let i = 0; i < NM; i++) { mips.push([rt(mw, mh, HF), rt(mw, mh, HF)]); bytes += mw * mh * 8 * 2; mw >>= 1; mh >>= 1; }
+    rayA = rt(w >> 2, h >> 2, HF); rayB = rt(w >> 2, h >> 2, HF); bytes += (w >> 2) * (h >> 2) * 16;
+    visRT = rt(1, 1, HF);
+    P.bytes = bytes;
+  };
+  P.sceneRT = () => sceneRT;
+  P.setMsaa = (n) => { if ((opt.msaa || 0) === n) return; opt.msaa = n; const w = W, h = H; W = 0; if (w) P.resize(w, h); };   // 画質の段（docs/75 §10）：描画先を作り直す
+
+  const mDown = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float first; varying vec2 vUv;
+    vec3 S(vec2 o){ return texture2D(t, vUv + o * px).rgb; }
+    void main(){
+      vec3 a = S(vec2(-2, 2)), b = S(vec2(0, 2)), c = S(vec2(2, 2)), d = S(vec2(-2, 0)), e = S(vec2(0, 0)), f = S(vec2(2, 0)), g = S(vec2(-2, -2)), h = S(vec2(0, -2)), i = S(vec2(2, -2));
+      vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
+      vec3 col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
+      if (first > 0.5) { float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 0.75) / 1.5, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.010; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）
+      gl_FragColor = vec4(col, 1.0);
+    }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
+  const mUp = sm(/* glsl */`uniform sampler2D t, add; uniform vec2 px; uniform float w; varying vec2 vUv;
+    void main(){ vec3 s = vec3(0.0);
+      s += texture2D(t, vUv + vec2(-1, -1) * px).rgb + texture2D(t, vUv + vec2(1, -1) * px).rgb + texture2D(t, vUv + vec2(-1, 1) * px).rgb + texture2D(t, vUv + vec2(1, 1) * px).rgb;
+      s += 2.0 * (texture2D(t, vUv + vec2(-1, 0) * px).rgb + texture2D(t, vUv + vec2(1, 0) * px).rgb + texture2D(t, vUv + vec2(0, 1) * px).rgb + texture2D(t, vUv + vec2(0, -1) * px).rgb);
+      s += 4.0 * texture2D(t, vUv).rgb; gl_FragColor = vec4(texture2D(add, vUv).rgb + s / 16.0 * w, 1.0); }`, { t: { value: null }, add: { value: null }, px: { value: new THREE.Vector2() }, w: { value: 1 } });
+  // 光芒：空の抜け（alpha）×明るさを、太陽の画面位置へ向けて放射状にぼかす（1/4 解像度、2回）
+  const mRay = sm(/* glsl */`uniform sampler2D t; uniform vec2 sun; uniform float first, len, asp; varying vec2 vUv;
+    float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    void main(){ vec2 d = (sun - vUv) * len / 10.0; vec3 s = vec3(0.0); float j = h(gl_FragCoord.xy) * (first > 0.5 ? 1.0 : 0.0);
+      for (int i = 0; i < 10; i++){ vec2 u = vUv + d * (float(i) + j); vec4 c = texture2D(t, u);
+        if (first > 0.5) { vec2 q = (u - sun) * vec2(asp, 1.0); float r = length(q); float lum = max(c.r, max(c.g, c.b)); c.rgb = c.rgb * max(c.a, 0.0) * smoothstep(0.9, 3.0, lum) * exp(-r * 2.4); }
+        s += c.rgb; }
+      gl_FragColor = vec4(s / 10.0, 1.0); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, first: { value: 1 }, len: { value: 0.5 }, asp: { value: 1 } });
+  // 太陽がどれだけ見えているか（1×1。読み戻さず、フレアのシェーダーが直接読む）
+  const mVis = sm(/* glsl */`uniform sampler2D t; uniform vec2 sun; uniform float asp;
+    void main(){ float s = 0.0; for (int i = 0; i < 24; i++){ float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 24.0) * 0.012; vec2 u = sun + vec2(cos(a) / asp, sin(a)) * r;
+        float inb = step(0.0, u.x) * step(u.x, 1.0) * step(0.0, u.y) * step(u.y, 1.0); s += max(texture2D(t, u).a, 0.0) * inb; }
+      vec2 e = smoothstep(vec2(-0.12), vec2(0.03), sun) * smoothstep(vec2(1.12), vec2(0.97), sun);
+      gl_FragColor = vec4(vec3(s / 24.0), 1.0); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 } });
+  const mComp = sm(/* glsl */`
+    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
+    float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
+    vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
+      float g = poly(q, n, r, r * 0.22); float ring = poly(q, n, r, r * 0.9); return tint * (g * 0.5 + (g - ring * 0.6) * 0.5); }
+    vec3 tone(vec3 c){ c = max(c, 0.0); const float Wt = 5.0; return c * (1.0 + c / (Wt * Wt)) / (1.0 + c); }
+#ifdef NIGHT
+    uniform float uRainK;
+    float hh(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+#endif
+
+    void main(){
+      vec4 sc = texture2D(tScene, vUv);
+      if (uDbg > 0.5) { gl_FragColor = vec4(sc.rgb, 1.0); return; }
+      vec3 col = sc.rgb;
+      if (sc.a < -0.002) {   // 水たまり：地平線を軸に折り返した画面を映す（遠くの街と空は正しく、近くの物はおおよそ）。さざ波で揺らす
+        vec2 rp = vec2(vUv.x, 2.0 * hzY - vUv.y);
+        vec2 wob = (texture2D(uNoise, vUv * vec2(3.0, 9.0) + vec2(uTime * 0.01, 0.0)).rg - 0.5) * vec2(0.004, 0.010);
+        rp += wob * (1.0 + (rp.y - hzY) * 3.0);
+        float ok = step(rp.y, 0.999) * step(0.001, rp.y);
+        vec4 rs = texture2D(tScene, clamp(rp, 0.001, 0.999));
+        ok *= step(-0.002, rs.a);
+        float k = -sc.a * ok;
+        col = mix(col, rs.rgb * vec3(0.80, 0.82, 0.90), k);
+      }
+      vec3 bl = texture2D(tBloom, vUv).rgb;
+      col += bl * fBloom;
+      col += texture2D(tRay, vUv).rgb * fRay;
+
+#ifdef NIGHT
+      // 雨の画面の層（夜）：遠くの雨の幕＝細い縦の筋が、明るい所（灯りの周り）でだけ光る。手前の雨粒のぼけ＝大きな粒が灯りを拾って落ちる
+      { vec2 q = vec2(vUv.x * asp, vUv.y); vec3 lit = bl * 1.4 + sc.rgb * 0.18 + vec3(0.004, 0.005, 0.010);
+        float rs = 0.0;
+        for (int L = 0; L < 2; L++){ float cols = L == 0 ? 150.0 : 64.0, segs = L == 0 ? 3.0 : 1.6, spd = L == 0 ? 2.2 : 1.5, wid = L == 0 ? 0.10 : 0.07;
+          vec2 qq = vec2(q.x + q.y * 0.06, q.y); float x = qq.x * cols; float c = floor(x); float hc = hh(vec2(c, cols));
+          float y = qq.y * segs + uTime * spd * (0.8 + 0.4 * hc) + hc * 13.0; float id = floor(y); float fy = fract(y);
+          float on = step(0.45, hh(vec2(c, id + cols))); float cx = 0.25 + 0.5 * hh(vec2(id, c));
+          float wx = 1.0 - smoothstep(0.0, wid, abs(fract(x) - cx)); float ly = smoothstep(0.0, 0.05, fy) * (1.0 - smoothstep(0.10, 0.34, fy));
+          rs += on * wx * ly * (L == 0 ? 0.55 : 0.9); }
+        col += lit * rs * 0.55 * uRainK;
+        // 手前の雨粒のぼけ（ピントの外の大きな粒。縦に流れる）
+        vec2 g = vec2(q.x * 3.2, q.y * 1.9 + uTime * 1.25); vec2 ci = floor(g), f = fract(g); float hb = hh(ci + 0.5);
+        if (hb < 0.20) { vec2 ctr = vec2(0.25 + 0.5 * hh(ci + 3.1), 0.3 + 0.4 * hh(ci + 7.7)); float rad = 0.10 + 0.10 * hh(ci + 1.7);
+          vec2 dq = (f - ctr) * vec2(1.0 / 3.2, 1.0 / 1.9); float d = length(dq / vec2(rad * 0.30, rad * 0.30 * 2.2));
+          vec2 cuv = vec2((ci.x + ctr.x) / 3.2 / asp, (ci.y + ctr.y - uTime * 1.25) / 1.9);
+          vec3 bc = texture2D(tBloom, clamp(cuv, 0.0, 1.0)).rgb * 3.5 + texture2D(tScene, clamp(cuv, 0.0, 1.0)).rgb * 0.25;
+          float disc = 1.0 - smoothstep(0.55, 1.0, d), rim = smoothstep(0.6, 0.95, d) * disc;
+          col += bc * (0.5 + 0.4 * rim) * disc * 0.22 * uRainK; }
+      }
+#endif
+
+      float vis = texture2D(tVis, vec2(0.5)).r * sunFront;
+      if (fFlare > 0.0 && vis > 0.002) {
+        vec2 q = (vUv - sun) * vec2(asp, 1.0); float r = length(q); vec3 f = vec3(0.0);
+        f += vec3(1.0, 0.62, 0.36) * (0.020 / (r * r * 34.0 + 0.012));                                  // 芯のにじみ
+        float an = atan(q.y, q.x); f += vec3(1.0, 0.75, 0.5) * pow(abs(cos(an * 3.0 + 0.4)), 60.0) * exp(-r * 7.0) * 0.55;  // 6本の光条
+        f += vec3(0.55, 0.65, 1.0) * exp(-abs(q.y) * 90.0) * exp(-abs(q.x) * 2.6) * 0.30;                 // 横の筋
+        float ring = exp(-pow((r - 0.30) * 16.0, 2.0)); f += vec3(0.5, 0.2, 0.6) * ring * 0.05 + vec3(0.2, 0.5, 0.6) * exp(-pow((r - 0.33) * 22.0, 2.0)) * 0.04;
+        f += ghost(vUv, 0.42, 0.030, vec3(0.20, 0.55, 0.60), 5.0) * 0.26;
+        f += ghost(vUv, 0.66, 0.055, vec3(0.65, 0.30, 0.55), 5.0) * 0.14;
+        f += ghost(vUv, 0.95, 0.018, vec3(0.90, 0.60, 0.25), 5.0) * 0.30;
+        f += ghost(vUv, 1.28, 0.085, vec3(0.25, 0.40, 0.75), 5.0) * 0.11;
+        f += ghost(vUv, 1.62, 0.040, vec3(0.75, 0.35, 0.30), 5.0) * 0.16;
+        f += ghost(vUv, 2.05, 0.140, vec3(0.30, 0.55, 0.45), 5.0) * 0.07;
+        col += f * vis * fFlare * 2.2;
+      }
+      // 縦切りの手応え（docs/68 §3.2）：露出の跳ね（弾き）／逆光の白飛び（一拍：空と明部が白く飛び、人物は影絵に寄る）／翳り（斬られた・とどめの静けさ）
+      col *= 1.0 + uKick;
+      col += uWhite * (bl * 0.8 + vec3(2.6, 2.2, 1.8) * smoothstep(0.0, 0.6, max(sc.a, 0.0)) * 6.0 + col * 0.35 * smoothstep(0.6, 3.0, max(col.r, max(col.g, col.b))) * 8.0);   // 空と明部だけが飛ぶ（暗い人物は影絵のまま）
+      col *= 1.0 - uShade;
+      col *= expo;
+      vec2 vq = (vUv - 0.5) * vec2(asp, 1.0);
+      col *= mix(1.0, 1.0 - 0.34 * smoothstep(0.35, 1.05, length(vq)), fVig);
+      col = mix(col, uTintCol, uTint * smoothstep(0.45, 1.15, length(vq)));
+      col = clamp(tone(min(col, vec3(200.0))), 0.0, 1.0);   // 縦切り：トーンの出力が 1 を超えると次の対比の式で負へ折れていた（強い光で黒と青の斑）。0〜1 に収める
+      if (fGrade > 0.0) {   // 分割トーン：暗部は青紫へ、明部は暖色へ。黒を置かない（底上げ）
+        float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        col = mix(vec3(l), col, 1.0 + 0.30 * smoothstep(0.22, 0.65, l));          // 彩度は明部（日向・発光）にだけ足す
+        col += vec3(0.004, 0.007, 0.030) * (1.0 - smoothstep(0.0, 0.30, l));      // 最暗部は藍へ（黒を置かない）
+        col *= mix(vec3(0.92, 0.96, 1.10), vec3(1.07, 1.0, 0.90), smoothstep(0.10, 0.70, l));   // 陰は青紫、明部は暖色
+        col = mix(col, col * col * (3.0 - 2.0 * col), 0.34);                         // 中間の対比
+      }
+      col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+      gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+  const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
+    float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    void main(){
+      vec4 M = texture2D(t, vUv); vec3 col = M.rgb;
+      if (on > 0.5) {
+        float lNW = texture2D(t, vUv + vec2(-1, -1) * px).a, lNE = texture2D(t, vUv + vec2(1, -1) * px).a, lSW = texture2D(t, vUv + vec2(-1, 1) * px).a, lSE = texture2D(t, vUv + vec2(1, 1) * px).a, lM = M.a;
+        float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), ((lNW + lSW) - (lNE + lSE)));
+        float red = max((lNW + lNE + lSW + lSE) * 0.03125, 1.0 / 128.0); float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
+        dir = clamp(dir * rcp, -8.0, 8.0) * px;
+        vec3 A = 0.5 * (texture2D(t, vUv + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(t, vUv + dir * (2.0 / 3.0 - 0.5)).rgb);
+        vec3 B = A * 0.5 + 0.25 * (texture2D(t, vUv + dir * -0.5).rgb + texture2D(t, vUv + dir * 0.5).rgb);
+        float lB = dot(B, vec3(0.299, 0.587, 0.114)); col = (lB < lMin || lB > lMax) ? A : B;
+      }
+      col += (h(gl_FragCoord.xy + time * 61.0) - 0.5) * grain;     // ごく弱い粒（帯状の階調割れを防ぐ）
+      gl_FragColor = vec4(col, 1.0);
+    }`, { t: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 }, grain: { value: 0.012 }, time: U.uTime });
+  P.comp = mComp.uniforms; P.fx = mFxaa.uniforms; P.nightExpo = 0.66; P.mats = [mComp];   // mats：区画の切り替えで NIGHT を入れ替える材質（夜は光芒とフレアを使わない＝太陽が無い）
+
+  const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
+  P.render = (scene, camera) => {
+    renderer.setRenderTarget(sceneRT); renderer.clear(); renderer.render(scene, camera);
+    // 太陽の画面位置
+    v.copy(camera.position).addScaledVector(U.uSunDir.value, 1000).project(camera);
+    const front = v.z < 1 ? 1 : 0; const sx = v.x * 0.5 + 0.5, sy = v.y * 0.5 + 0.5, asp = W / H;
+    const dbg = U.uDbg.value > 0.5;
+    if (P.on.bloom && !dbg) {
+      let src = sceneRT.texture, sw = W, sh = H;
+      for (let i = 0; i < NM; i++) { mDown.uniforms.t.value = src; mDown.uniforms.px.value.set(1 / sw, 1 / sh); mDown.uniforms.first.value = i === 0 ? 1 : 0; pass(mDown, mips[i][0]); src = mips[i][0].texture; sw = mips[i][0].width; sh = mips[i][0].height; }
+      const wts = [1.0, 1.0, 1.1, 1.2, 1.3];
+      let acc = mips[NM - 1][0];
+      for (let i = NM - 2; i >= 0; i--) { mUp.uniforms.t.value = acc.texture; mUp.uniforms.add.value = mips[i][0].texture; mUp.uniforms.px.value.set(1 / acc.width, 1 / acc.height); mUp.uniforms.w.value = wts[i]; pass(mUp, mips[i][1]); acc = mips[i][1]; }
+      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = THEME.night ? 0.30 : 0.24;
+    } else mComp.uniforms.fBloom.value = 0;
+    const rayOn = P.on.rays && !THEME.night && front && !dbg && sx > -0.5 && sx < 1.5 && sy > -0.5 && sy < 1.5;
+    if (rayOn) {
+      mRay.uniforms.sun.value.set(sx, sy); mRay.uniforms.asp.value = asp;
+      mRay.uniforms.t.value = sceneRT.texture; mRay.uniforms.first.value = 1; mRay.uniforms.len.value = 0.42; pass(mRay, rayA);
+      mRay.uniforms.t.value = rayA.texture; mRay.uniforms.first.value = 0; mRay.uniforms.len.value = 0.20; pass(mRay, rayB);
+      mRay.uniforms.t.value = rayB.texture; mRay.uniforms.len.value = 0.08; pass(mRay, rayA);
+      mComp.uniforms.tRay.value = rayA.texture; mComp.uniforms.fRay.value = 0.55 * (P.shotGrade ? P.shotGrade.ray : 1);
+    } else mComp.uniforms.fRay.value = 0;
+    if (P.on.flare && !THEME.night && front && !dbg) { mVis.uniforms.t.value = sceneRT.texture; mVis.uniforms.sun.value.set(sx, sy); mVis.uniforms.asp.value = asp; pass(mVis, visRT); mComp.uniforms.tVis.value = visRT.texture; mComp.uniforms.fFlare.value = P.shotGrade ? P.shotGrade.flare : 1; }
+    else mComp.uniforms.fFlare.value = 0;
+    { const f = camera.getWorldDirection(v2); f.y = 0; f.normalize(); v3.copy(camera.position).addScaledVector(f, 2000).project(camera); mComp.uniforms.hzY.value = v3.y * 0.5 + 0.5; }
+    mComp.uniforms.tScene.value = sceneRT.texture; mComp.uniforms.sun.value.set(sx, sy); mComp.uniforms.asp.value = asp; mComp.uniforms.sunFront.value = front;
+    mComp.uniforms.expo.value = (P.shotGrade ? P.shotGrade.expo : 1.15) * (THEME.night ? P.nightExpo : 1); mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
+    pass(mComp, ldrRT);
+    mFxaa.uniforms.t.value = ldrRT.texture; mFxaa.uniforms.px.value.set(1 / W, 1 / H); mFxaa.uniforms.on.value = P.on.fxaa && !dbg ? 1 : 0; mFxaa.uniforms.grain.value = dbg || !P.on.vig ? 0 : 0.012;
+    pass(mFxaa, null);
+  };
+  return P;
+}

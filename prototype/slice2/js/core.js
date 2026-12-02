@@ -1,0 +1,24 @@
+// core.js：全モジュール共通の土台（名前空間・イベント・時間・道具）。docs/59 の契約を参照。
+window.RIDE = window.RIDE || {};
+(() => {
+  const R = window.RIDE, subs = {};
+  R.query = new URLSearchParams(location.search);
+  R.bus = {
+    on(e, f) { (subs[e] = subs[e] || []).push(f); return f; },
+    off(e, f) { subs[e] = (subs[e] || []).filter((x) => x !== f); },
+    emit(e, d) { (subs[e] || []).slice().forEach((f) => { try { f(d); } catch (err) { console.error('[bus ' + e + ']', err); } }); },
+  };
+  // 時間：t=ゲーム時間（ヒットストップ中は止まる）、real=実時間。dt／rdt はそのコマの経過（秒）
+  R.time = { t: 0, real: 0, dt: 0, rdt: 0, scale: 1, hold: 1 / 12 };
+  R.cfg = { speed: 14, debug: R.query.has('debug') };
+  // ゲームの状態（combat.js が更新、ui.js・main.js が読む）
+  R.state = { phase: 'boot', stage: 1, duel: 0, duels: 3, score: 0, combo: 0, maxCombo: 0, perfects: 0, hero: { hp: 100, maxHp: 100 }, enemy: null, paused: false };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+  R.util = {
+    clamp, lerp, smooth: (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); },
+    rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); },
+    ease: { outCubic: (t) => 1 - Math.pow(1 - t, 3), inCubic: (t) => t * t * t, inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), outBack: (t) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, outExpo: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)) },
+  };
+  // 空のモジュール（各担当が上書きする）。未実装でも起動できるようにする
+  ['gfx', 'world', 'char', 'combat', 'ui', 'audio'].forEach((n) => { R[n] = R[n] || {}; });
+})();
