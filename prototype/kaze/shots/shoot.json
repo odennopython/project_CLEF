@@ -1,0 +1,133 @@
+{
+ "input": {
+  "holdParry": {
+   "mode": "attack",
+   "hold": "parry",
+   "msg": "触れて、はじけ",
+   "d": 2.15,
+   "px": 0,
+   "pz": 0,
+   "B": 0,
+   "P": 0,
+   "stats": {
+    "fightStart": 1,
+    "estep": 1,
+    "tell": 1,
+    "strike": 1
+   },
+   "pa": null
+  },
+  "holdCut": {
+   "mode": "staggered",
+   "hold": "cut",
+   "msg": "上へはじいて、斬れ",
+   "d": 2.04,
+   "px": 0,
+   "pz": 0,
+   "B": 17,
+   "P": 0,
+   "stats": {
+    "fightStart": 1,
+    "estep": 1,
+    "tell": 1,
+    "strike": 1,
+    "touch": 1,
+    "parry": 1
+   },
+   "pa": "deflect"
+  },
+  "afterCut": {
+   "mode": "staggered",
+   "hold": null,
+   "msg": "弾くと、斬れる",
+   "d": 1.92,
+   "px": 0.08,
+   "pz": 0.66,
+   "B": 42,
+   "P": 0,
+   "stats": {
+    "fightStart": 1,
+    "estep": 1,
+    "tell": 1,
+    "strike": 1,
+    "touch": 2,
+    "parry": 1,
+    "swing": 1,
+    "cut": 1
+   },
+   "pa": "counter"
+  },
+  "drag": {
+   "from": [
+    0.08,
+    0.66
+   ],
+   "to": [
+    -2.03,
+    1.28
+   ],
+   "moved": 2.2
+  },
+  "touch": {
+   "touch": 3,
+   "back": 1,
+   "dodge": 1
+  }
+ },
+ "bot": {
+  "seconds": 92.4,
+  "done": {
+   "won": true
+  },
+  "losses": 1,
+  "cam": {
+   "frames": 5544,
+   "pH": [
+    0.283,
+    0.319,
+    0.544
+   ],
+   "eH": [
+    0.192,
+    0.242,
+    0.301
+   ],
+   "pFeetY": [
+    0.701,
+    0.724,
+    0.775
+   ],
+   "eFeetY": [
+    0.574,
+    0.614,
+    0.696
+   ],
+   "sky": [
+    0.318,
+    0.328,
+    0.484
+   ],
+   "outFrac": 0
+  },
+  "camMaxDegS": 150,
+  "shots": [
+   "zone:line",
+   "parry",
+   "cut",
+   "deflected",
+   "zone:arc",
+   "break",
+   "issen",
+   "zone:arcsweep",
+   "miss",
+   "hit",
+   "perfect",
+   "evaded"
+  ]
+ },
+ "tune": {
+  "n": 62,
+  "vmax": 6
+ },
+ "errors": []
+}

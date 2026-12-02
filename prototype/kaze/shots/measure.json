@@ -1,0 +1,458 @@
+{
+ "novice": {
+  "bot": "novice",
+  "runs": 300,
+  "clear": 0.9533333333333334,
+  "flawless": 0.23333333333333334,
+  "time": 110.35372960374633,
+  "losses": 2.533333333333333,
+  "stats": {
+   "fightStart": 5.49,
+   "estep": 25.38,
+   "tell": 36.91,
+   "strike": 33,
+   "touch": 26.29,
+   "parry": 17.6,
+   "swing": 83.13,
+   "cut": 70.39,
+   "deflected": 4.25,
+   "break": 4.78,
+   "issen": 4.78,
+   "victory": 2.95,
+   "fightEnd": 5.49,
+   "greed": 10.57,
+   "whiff": 8.02,
+   "backStart": 1.45,
+   "hit": 7.56,
+   "block": 2.07,
+   "defeat": 2.53,
+   "perfect": 4.38,
+   "phase": 1.82,
+   "punish": 2.06,
+   "dodgeStart": 0.6,
+   "dodge": 0.09,
+   "flank": 0.03,
+   "shallow": 0.42,
+   "miss": 0.75,
+   "mikiri": 0.5,
+   "enemyEvade": 0.02,
+   "evaded": 0.02
+  },
+  "per": {
+   "teiso": {
+    "n": 302,
+    "win": 0.993,
+    "dur": 12.7
+   },
+   "neko": {
+    "n": 322,
+    "win": 0.932,
+    "dur": 17.8
+   },
+   "mufu": {
+    "n": 1022,
+    "win": 0.28,
+    "dur": 38.7
+   }
+  },
+  "dist": {
+   "reach": 0.7931901399490985,
+   "near": 0.16374676422011739,
+   "mid": 0.043063095830757105,
+   "far": 0
+  },
+  "pSpeed": 1.2950932956479386,
+  "eSpeed": 1.0651605334221963,
+  "dMean": 2.023691055328148,
+  "dSd": 0.7130357236939263,
+  "axisDeg": 13.409260406024996,
+  "camMaxDeg": 150,
+  "timeouts": 0,
+  "minutes": 1.8812726851854447
+ },
+ "human": {
+  "bot": "human",
+  "runs": 300,
+  "clear": 1,
+  "flawless": 0.8133333333333334,
+  "time": 69.69794444444635,
+  "losses": 0.22333333333333333,
+  "stats": {
+   "fightStart": 3.22,
+   "estep": 18.22,
+   "tell": 18.88,
+   "strike": 17.16,
+   "touch": 15.17,
+   "parry": 11.77,
+   "swing": 65.96,
+   "cut": 43.81,
+   "whiff": 12.11,
+   "deflected": 3.56,
+   "break": 4.07,
+   "issen": 4.07,
+   "victory": 3,
+   "fightEnd": 3.22,
+   "backStart": 0.81,
+   "hit": 1.61,
+   "punish": 1.25,
+   "perfect": 2.75,
+   "enemyEvade": 5.42,
+   "evaded": 5.42,
+   "phase": 1.07,
+   "dodgeStart": 0.26,
+   "mikiri": 0.25,
+   "miss": 0.35,
+   "greed": 1.25,
+   "shallow": 0.35,
+   "defeat": 0.22,
+   "block": 0.41,
+   "dodge": 0.01,
+   "eleap": 0,
+   "flank": 0
+  },
+  "per": {
+   "teiso": {
+    "n": 300,
+    "win": 1,
+    "dur": 11.4
+   },
+   "neko": {
+    "n": 305,
+    "win": 0.984,
+    "dur": 16.7
+   },
+   "mufu": {
+    "n": 362,
+    "win": 0.829,
+    "dur": 37.8
+   }
+  },
+  "dist": {
+   "reach": 0.7429701438845621,
+   "near": 0.2194684824395357,
+   "mid": 0.037561373675852744,
+   "far": 0
+  },
+  "pSpeed": 1.4697692231209274,
+  "eSpeed": 1.2978428865627702,
+  "dMean": 2.147242424559432,
+  "dSd": 0.6768259997183783,
+  "axisDeg": 15.295428390854452,
+  "camMaxDeg": 150,
+  "timeouts": 0,
+  "minutes": 1.1505490740740996
+ },
+ "expert": {
+  "bot": "expert",
+  "runs": 300,
+  "clear": 1,
+  "flawless": 0.97,
+  "time": 61.57169444444221,
+  "losses": 0.03333333333333333,
+  "stats": {
+   "fightStart": 3.03,
+   "estep": 15.78,
+   "tell": 14.04,
+   "strike": 13.85,
+   "touch": 12.6,
+   "perfect": 11.79,
+   "swing": 52.87,
+   "cut": 33.89,
+   "whiff": 10.33,
+   "deflected": 3.23,
+   "break": 4.01,
+   "issen": 4.01,
+   "victory": 3,
+   "fightEnd": 3.03,
+   "backStart": 0.8,
+   "hit": 0.59,
+   "enemyEvade": 4.81,
+   "evaded": 4.81,
+   "phase": 1.01,
+   "stomp": 0.3,
+   "flank": 0.53,
+   "miss": 0.4,
+   "punish": 0.86,
+   "parry": 0.74,
+   "greed": 0.2,
+   "shallow": 0.27,
+   "block": 0.02,
+   "defeat": 0.03
+  },
+  "per": {
+   "teiso": {
+    "n": 300,
+    "win": 1,
+    "dur": 11
+   },
+   "neko": {
+    "n": 301,
+    "win": 0.997,
+    "dur": 15.4
+   },
+   "mufu": {
+    "n": 309,
+    "win": 0.971,
+    "dur": 34.6
+   }
+  },
+  "dist": {
+   "reach": 0.7215265458085864,
+   "near": 0.2398745047559893,
+   "mid": 0.038598949435427764,
+   "far": 0
+  },
+  "pSpeed": 1.5682327838206744,
+  "eSpeed": 1.3046304500455703,
+  "dMean": 2.201219782974835,
+  "dSd": 0.649423763730541,
+  "axisDeg": 15.7935469514259,
+  "camMaxDeg": 150,
+  "timeouts": 0,
+  "minutes": 1.0156796296295916
+ },
+ "still": {
+  "bot": "still",
+  "runs": 300,
+  "clear": 1,
+  "flawless": 0.8666666666666667,
+  "time": 69.65363888889064,
+  "losses": 0.13666666666666666,
+  "stats": {
+   "fightStart": 3.14,
+   "estep": 19.45,
+   "tell": 18.63,
+   "strike": 16.98,
+   "touch": 14.93,
+   "parry": 11.6,
+   "swing": 64.1,
+   "cut": 42.41,
+   "whiff": 11.98,
+   "deflected": 3.21,
+   "break": 4.05,
+   "issen": 4.05,
+   "victory": 3,
+   "fightEnd": 3.14,
+   "greed": 1.64,
+   "punish": 1.2,
+   "enemyEvade": 5.35,
+   "evaded": 5.35,
+   "perfect": 2.77,
+   "phase": 1.05,
+   "dodgeStart": 0.85,
+   "mikiri": 0.81,
+   "block": 0.34,
+   "hit": 1.41,
+   "flank": 0.38,
+   "shallow": 0.27,
+   "defeat": 0.14,
+   "eleap": 0.28,
+   "dodge": 0.02,
+   "miss": 0
+  },
+  "per": {
+   "teiso": {
+    "n": 300,
+    "win": 1,
+    "dur": 11.3
+   },
+   "neko": {
+    "n": 302,
+    "win": 0.993,
+    "dur": 17
+   },
+   "mufu": {
+    "n": 339,
+    "win": 0.885,
+    "dur": 38.8
+   }
+  },
+  "dist": {
+   "reach": 0.6222073015312919,
+   "near": 0.2837939559930734,
+   "mid": 0.09399874247558362,
+   "far": 0
+  },
+  "pSpeed": 1.1913577430005844,
+  "eSpeed": 1.410606450437149,
+  "dMean": 2.3988464398770732,
+  "dSd": 0.8455895636534703,
+  "axisDeg": 12.672136046960027,
+  "camMaxDeg": 150,
+  "timeouts": 0,
+  "minutes": 1.1501138888889122
+ },
+ "mover": {
+  "bot": "mover",
+  "runs": 300,
+  "clear": 0.2866666666666667,
+  "flawless": 0.04666666666666667,
+  "time": 297.25329457353695,
+  "losses": 7.416666666666667,
+  "stats": {
+   "fightStart": 9.71,
+   "estep": 179.81,
+   "tell": 110.79,
+   "backStart": 63.37,
+   "strike": 110.15,
+   "miss": 85.58,
+   "swing": 335.29,
+   "cut": 221.55,
+   "whiff": 67.41,
+   "deflected": 16.67,
+   "enemyEvade": 5.6,
+   "evaded": 5.6,
+   "break": 3.86,
+   "issen": 3.86,
+   "victory": 2.29,
+   "fightEnd": 9.7,
+   "punish": 7.19,
+   "shallow": 22.63,
+   "hit": 24.55,
+   "defeat": 7.42,
+   "eleap": 2.1,
+   "phase": 1.57,
+   "greed": 0.6,
+   "touch": 1.09,
+   "flank": 0.3
+  },
+  "per": {
+   "teiso": {
+    "n": 301,
+    "win": 0.997,
+    "dur": 21
+   },
+   "neko": {
+    "n": 336,
+    "win": 0.893,
+    "dur": 37.2
+   },
+   "mufu": {
+    "n": 2274,
+    "win": 0.038,
+    "dur": 106.6
+   }
+  },
+  "dist": {
+   "reach": 0.4327619189809148,
+   "near": 0.4013090494400955,
+   "mid": 0.1655995834197819,
+   "far": 0.00032944815973428963
+  },
+  "pSpeed": 2.5711238675115218,
+  "eSpeed": 1.411056940363005,
+  "dMean": 2.660914931167608,
+  "dSd": 0.7829942781340792,
+  "axisDeg": 29.496171648055807,
+  "camMaxDeg": 150,
+  "timeouts": 1,
+  "minutes": 5.866993981478883
+ },
+ "masher": {
+  "bot": "masher",
+  "runs": 20,
+  "clear": 0.45,
+  "flawless": 0,
+  "time": 130.3351851852059,
+  "losses": 7.05,
+  "stats": {
+   "fightStart": 9.5,
+   "swing": 226.8,
+   "touch": 274.15,
+   "estep": 42.5,
+   "deflected": 18.85,
+   "tell": 58.45,
+   "cut": 110.95,
+   "enemyEvade": 17.75,
+   "evaded": 15.8,
+   "strike": 37.5,
+   "parry": 13.25,
+   "break": 4.3,
+   "issen": 4.3,
+   "victory": 2.45,
+   "fightEnd": 9.5,
+   "whiff": 9.75,
+   "greed": 17.5,
+   "punish": 1.35,
+   "hit": 17.65,
+   "defeat": 7.05,
+   "block": 3.25,
+   "shallow": 22.1,
+   "phase": 1.85,
+   "flank": 5,
+   "miss": 0.5,
+   "perfect": 1.15,
+   "stomp": 0.25
+  },
+  "per": {
+   "teiso": {
+    "n": 20,
+    "win": 1,
+    "dur": 13.8
+   },
+   "neko": {
+    "n": 27,
+    "win": 0.741,
+    "dur": 16.7
+   },
+   "mufu": {
+    "n": 143,
+    "win": 0.063,
+    "dur": 34.6
+   }
+  },
+  "dist": {
+   "reach": 0.8152842797824564,
+   "near": 0.11881606643736894,
+   "mid": 0.0657242434350437,
+   "far": 0.00017541034518453151
+  },
+  "pSpeed": 1.6086396262604237,
+  "eSpeed": 1.412604815866541,
+  "dMean": 2.1126513689127484,
+  "dSd": 0.7705087634535376,
+  "axisDeg": 15.275559708373828,
+  "camMaxDeg": 150,
+  "timeouts": 0,
+  "minutes": 2.414972222222544
+ },
+ "runner": {
+  "bot": "runner",
+  "runs": 20,
+  "clear": 0,
+  "flawless": 0,
+  "time": null,
+  "losses": 9,
+  "stats": {
+   "fightStart": 9,
+   "estep": 68.75,
+   "tell": 47.45,
+   "strike": 47.45,
+   "hit": 35.6,
+   "defeat": 9,
+   "fightEnd": 9,
+   "miss": 11.85
+  },
+  "per": {
+   "teiso": {
+    "n": 180,
+    "win": 0,
+    "dur": null
+   }
+  },
+  "dist": {
+   "reach": 0.16040055904907402,
+   "near": 0.04124279071247502,
+   "mid": 0.18495736555090378,
+   "far": 0.6133992846878169
+  },
+  "pSpeed": 3.913221946476725,
+  "eSpeed": 4.304003441520398,
+  "dMean": 7.754668322330481,
+  "dSd": 4.9926702386061805,
+  "axisDeg": 10.585919081614719,
+  "camMaxDeg": 150,
+  "timeouts": 0,
+  "minutes": 3.493034722221784
+ }
+}
