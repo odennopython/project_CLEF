@@ -346,7 +346,7 @@
   function greedOn() { return S.stage > 1 || S.duel >= CFG.greed.fromDuel; }
   // 欲張りへの返し：立ち直りざまの横斬り（予兆は短いが tellMin 以上＝実時間の窓は変えない）
   function beginCounter(E) {
-    E.mid = false; E.chain = false; E.warnAt = -1; E.pat = COUNTER; E.pi = 0; E.atk.brake = false; S.st.counter++; opt(R.hero, 'setEdge', false);
+    E.mid = false; E.chain = false; E.warnAt = -1; E.ctrPend = false; E.pat = COUNTER; E.pi = 0; E.atk.brake = false; S.st.counter++; opt(R.hero, 'setEdge', false);
     beginTell(E, 'slash', CFG.greed.tell, ''); E.atk.counter = true;
     emit('enemy:counter', { dur: E.atk.dur }); sfx('counter', E.side * 0.5);
     if (!S.headless) { clashPoint(v1); vUp.set(-E.side * 0.6, 0.9, 0.2); fxc('spark', v1, vUp, CFG.color.ice, 6); rg('kick', -E.side * 0.05, 0.01, 0.05); }
@@ -376,6 +376,7 @@
   }
   function enemyAI(E) {
     const k = E.atk;
+    if (E.ctrPend) { if (E.st === 'break' || E.st === 'down' || S.mode !== 'fight') E.ctrPend = false; else if (S.hs <= 0 && S.hsOut >= CFG.slow.hsRamp) { E.ctrPend = false; beginCounter(E); } else return; }
     switch (E.st) {
       case 'idle': if (S.t >= E.stEnd && S.t >= S.lockUntil && S.t >= S.graceUntil) { E.pat = pickPattern(E); E.pi = 0; E.n++; beginStep(E); } break;
       case 'recover': if (S.t >= E.stEnd && S.t >= S.graceUntil) { if (E.chain) beginStep(E); else nextStepOrIdle(E, false); } break;
@@ -454,7 +455,7 @@
         fxc('spark', v1, vUp, CFG.color.yellow, ci === 2 ? 14 : 7); gx('shake', ci === 2 ? 0.1 : 0.05, ci === 2 ? 0.16 : 0.1); rg('punch', ci === 2 ? -6 : -3, ci === 2 ? 0.2 : 0.12); opt(R.enemy, 'flash', true); S.eFlashOff = S.now + 0.07;
       }
       if (E.posture >= 1 || E.hp <= 0) doBreak(E, 'slash');
-      else if (greedy) beginCounter(E);   // 欲張った：入った太刀の見返りは取れたが、相手は立ち直りざまに返す
+      else if (greedy) E.ctrPend = true;   // 欲張った：入った太刀の見返りは取れたが、相手は立ち直りざまに返す（斬りの止めが明けてから。止めの中で予兆を始めると、予兆が実時間で伸び縮みする）
     } else {
       // 速度差なし：刃は立たない。火花だけ
       addPosture(E, CFG.posture.blocked); S.st.slashBlocked++; S.lockUntil = Math.max(S.lockUntil, S.slashT + CFG.lock.slashBlocked);
