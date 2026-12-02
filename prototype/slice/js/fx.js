@@ -193,7 +193,7 @@ export function makeFx(o) {
       if (pv) { const g0 = pv[0], d0 = pv[1].clone().sub(g0), g1 = ni, d1 = no.clone().sub(g1), ang = d0.angleTo(d1), steps = Math.min(6, Math.floor(ang / 0.18));   // 速い振りは 1 コマで大きく飛ぶので、刃の向きを回して弧で埋める
         for (let k = 1; k <= steps; k++) { const t = k / (steps + 1), g = g0.clone().lerp(g1, t), qa = new THREE.Quaternion().setFromUnitVectors(d0.clone().normalize(), d1.clone().normalize()), q = new THREE.Quaternion().slerp(qa, t), d = d0.clone().normalize().applyQuaternion(q).multiplyScalar(d0.length() + (d1.length() - d0.length()) * t);
           const inner = g.clone().addScaledVector(d, 0), outer = g.clone().add(d); trail.pts.unshift([inner, outer]); } }
-      trail.pts.unshift([ni, no]); if (trail.pts.length > TN) trail.pts.length = TN;
+      if (!pv || pv[1].distanceTo(no) > 0.012) trail.pts.unshift([ni, no]); if (trail.pts.length > TN) trail.pts.length = TN;   // 止めの中は点を足さない（弧が止まって残る）
       if (trail.age > trail.until) { for (let k = 0; k < 4; k++) trail.pts.pop(); if (!trail.pts.length) trail.on = false; }
       const n = trail.pts.length; for (let i = 0; i < TN; i++) { const p = trail.pts[Math.min(i, n - 1)] || [tmp3, tmp3], a = i < n ? 1 - i / Math.max(1, n - 1) : 0;
         const w = Math.pow(Math.max(0, a), 0.55);   // 三日月：古い所ほど内の縁が外へ寄る
