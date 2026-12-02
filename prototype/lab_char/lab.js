@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { ENV, SHARED, celMat, outlineOf } from './shade.js';
 import { Rig, ANIMS, sample, mk, lerpPose, easeOut } from './motion.js';
-import { buildNagi } from './nagi.js';
+import { buildNagiCached } from './cache.js';
 import { Cloth } from './cloth.js';
 import { RIVALS } from './rivals.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -159,8 +159,10 @@ async function loadVRM() {
   C.vrm = vrm; C.info.meta = vrm.meta; root.add(vrm.scene); root.updateMatrixWorld(true);
   const rest = {}, H = vrm.humanoid; for (const n of Object.keys(H.humanBones)) { const nd = H.getNormalizedBoneNode(n); if (nd) rest[n] = root.worldToLocal(nd.getWorldPosition(V())); }
   const rig = C.rig = new Rig(rest); C.s = rig.s;
-  const built = buildNagi(vrm, root, rig, RV && !RAW ? Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: qs.has('hairline') }, RV.opt) : { repaint: !RAW, wrinkles: !RAW && qs.has('wrinkle'), gear: !RAW, shape: !RAW && !qs.has('noshape'), hairLine: !qs.has('nohairline') });
-  C.meshes = built.make(celMat); C.info.build = built.info; SHARED.uThMap.value = built.thMap; SHARED.uUseTh.value = qs.has('nothmap') ? 0 : 1; C.built = built;
+  // 作り替え（nagi.js）。結果は IndexedDB に置き、2回目は読むだけ（cache.js。?nocache で使わない）。?lineLod=0 で線の殻を簡略化しない（前の線）、?atlas=4096 でアトラスの大きさ（docs/72 §12）
+  const lod = { atlas: qs.has('atlas') ? +qs.get('atlas') : 2048, lineLod: qs.get('lineLod') !== '0' };
+  const built = await buildNagiCached(vrm, root, rig, Object.assign(RV && !RAW ? Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: qs.has('hairline') }, RV.opt) : { repaint: !RAW, wrinkles: !RAW && qs.has('wrinkle'), gear: !RAW, shape: !RAW && !qs.has('noshape'), hairLine: !qs.has('nohairline') }, lod), { url: VRM_URL, name: (RV ? RV.label : 'nagi') + (RAW ? '_raw' : ''), use: !qs.has('nocache') });
+  C.meshes = built.make(celMat); C.info.build = built.info; C.info.buildMs = built.info.buildMs; C.info.cache = built.info.cache; SHARED.uThMap.value = built.thMap; SHARED.uThRect.value.fromArray(built.thRect); SHARED.uUseTh.value = qs.has('nothmap') ? 0 : 1; C.built = built;
   const fl = v0 ? -1 : 1, setQ = (nd, q) => nd.quaternion.set(fl * q.x, q.y, fl * q.z, q.w), _e = new THREE.Euler(), _qq = new THREE.Quaternion();
   const curl = (side, amt) => { const sg = side === 'right' ? 1 : -1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (const [seg, k] of [['Proximal', 1], ['Intermediate', 1.15], ['Distal', 0.8]]) { const nd = H.getNormalizedBoneNode(side + f + seg); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, 0, sg * amt * k))); }
     for (const [nm, ey, ez] of [['ThumbMetacarpal', -0.45, 0.25], ['ThumbProximal', -0.5, 0], ['ThumbIntermediate', -0.3, 0]]) { const nd = H.getNormalizedBoneNode(side + nm); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, sg * amt * ey, sg * amt * ez))); } };

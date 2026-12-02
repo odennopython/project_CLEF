@@ -18,7 +18,7 @@ const U = {   // 全材質で共有
   uSunDir: { value: ENV.sunDir }, uSunCol: { value: ENV.sunCol }, uShadeCol: { value: ENV.shadeCol }, uDeepCol: { value: ENV.deepCol },
   uBounceCol: { value: ENV.bounceCol }, uBounceDir: { value: ENV.bounceDir }, uRimCol: { value: ENV.rimCol }, uLineCol: { value: ENV.lineCol },
   uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uUseTh: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uDrain: { value: 0 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uDrain: { value: 0 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
 };
 export const SHARED = U;
 
@@ -52,7 +52,7 @@ void main(){
   if (uOutline > .5 && uUseAttr > .5 && aLine < .5) gl_Position = vec4(2., 2., 2., 1.);   // 線を付けない部分（目・眉など）は画面の外へ
 }`;
 const FRAG = `
-uniform sampler2D map, uThMap; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
+uniform sampler2D map, uThMap; uniform vec4 uThRect; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
 varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; uniform float uDrain;
 // 無風（rivals.js）：光と陰を掛けた後の色を無彩の灰白へ寄せる＝夕日の色にも染まらない（ride の uDrain と同じ考え）
@@ -86,9 +86,9 @@ void main(){
   float d = dot(Ns, L)*.5 + .5; float aa = fwidth(d)*.75 + .0015;
   float lit = smoothstep(th - aa, th + aa, d);
   if (uKind > 1.5 && uKind < 2.5 && uUseTh > .5 && uOpt.x > .5) {
-    // 顔影のしきい値マップ（nagi.js がコードで焼く。R＝光が顔の右から、G＝左から）：光が顔の正面からどれだけ回り込んだか（0 正面〜1 真後ろ）と比べる
+    // 顔影のしきい値マップ（nagi.js がコードで焼く。R＝光が顔の右から、G＝左から。顔のタイルだけを覆う絵なので uThRect でアトラスの uv から写す。docs/72 §12）：光が顔の正面からどれだけ回り込んだか（0 正面〜1 真後ろ）と比べる
     float lx = dot(uSunDir, uHeadR), lz = dot(uSunDir, uHeadF); float at = 1. - (lz/max(length(vec2(lx, lz)), 1e-4)*.5 + .5);
-    vec2 m = texture2D(uThMap, vUv).rg; float mv = lx > 0. ? m.r : m.g; float ma = fwidth(mv)*.9 + .004;
+    vec2 m = texture2D(uThMap, (vUv - uThRect.xy)*uThRect.zw).rg; float mv = lx > 0. ? m.r : m.g; float ma = fwidth(mv)*.9 + .004;
     lit = smoothstep(at - ma, at + ma, mv); d = th + (mv - at);
   }
   float deep = 1. - smoothstep(.2 - aa, .2 + aa, d);                 // 3段目：光の真裏だけ一段深く（布と髪）
