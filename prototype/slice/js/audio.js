@@ -158,9 +158,9 @@
       const s = gainNode(0.9, mSend); g.connect(s); const d = gainNode(0.3, delayIn); g.connect(d); }
     // 床：風（低い唸り＋高い葉擦れ）、街のざわめき、遠い電車の転がり、近くを抜ける空気2声（左右）。全部 常駐ノードの自動化
     { const gust = gainNode(1, ambG), wg = gainNode(0, gust), wf = filt('bandpass', 500, 0.6, wg); loopNoise(wf, brownBuf); V.windG = wg; V.windF = wf; lfo(0.13, 90, wf.frequency); lfo(0.05, 0.3, gust.gain); lfo(0.017, 0.15, gust.gain);   // 突風：ゆっくり2つの揺れ
-      const lgu = gainNode(1, ambG), lg = gainNode(0, lgu), lf = filt('highpass', 4200, 0.5, panNode(-0.4, lg)); loopNoise(lf); V.leafG = lg; lfo(0.23, 0.4, lgu.gain);
+      const lgu = gainNode(1, ambG), lg = gainNode(0, lgu), lf = filt('highpass', 3200, 0.5, filt('lowpass', 7500, 0.5, panNode(-0.4, lg))); loopNoise(lf); V.leafG = lg; lfo(0.23, 0.4, lgu.gain);
       const mg = gainNode(0, ambG), mf = filt('bandpass', 380, 0.5, panNode(0.35, mg)); const mf2 = filt('lowpass', 900, 0.5, mf); loopNoise(mf2); V.murG = mg; mg.connect(ambSend);
-      const rg = gainNode(0, ambG), rf = filt('lowpass', 150, 0.7, rg); loopNoise(rf, brownBuf); V.rumG = rg; rg.connect(ambSend);
+      const rg = gainNode(0, ambG), rf = filt('lowpass', 240, 0.7, filt('highpass', 70, 0.7, rg)); loopNoise(rf, brownBuf); V.rumG = rg; rg.connect(ambSend);
       V.pass = [-0.85, 0.85].map((p) => { const g = gainNode(0, panNode(p, ambG)), f = filt('bandpass', 1800, 1.4, g); loopNoise(f); return { g, f }; }); }
     V.amb = { cross: -1, crossEnd: -1, crossNext: 0, crossK: 0, crow: 0, train: -1, trainEnd: -1, trainNext: 0, clack: 0, mur: 0, init: false };
     A.ctx = ctx; A.master = outNode; A.musicBus = musicBus; A.sfxBus = sfxBus;
@@ -269,7 +269,7 @@
     const k = Math.round(sp * 12) + tr * 100 + (now < bossT ? 1000 : 0) + (fight ? 5000 : 0) + Math.round(base * 20) * 10000; if (k !== ambK) { ambK = k;
       ambG.gain.setTargetAtTime(base, now, 0.08);
       const w = fight ? WIND[tr] : [0.05, 380]; V.windG.gain.setTargetAtTime(now < bossT ? 0 : w[0] * (0.35 + 0.65 * sp), now, 0.09); V.windF.frequency.setTargetAtTime(w[1] * (0.65 + 0.35 * Math.min(1.2, sp)), now, 0.12);
-      V.leafG.gain.setTargetAtTime(now < bossT ? 0 : 0.008 + (fight ? 0.004 * tr * sp : 0), now, 0.15); }
+      V.leafG.gain.setTargetAtTime(now < bossT ? 0 : 0.0035 + (fight ? 0.002 * tr * sp : 0), now, 0.15); }
     if (!floor || paused) return;
     // 街のざわめき：0.6〜1.4 秒ごとに少し揺らす（同じ音の繰り返しにしない）
     if (now >= X.mur) { X.mur = now + rnd(0.6, 1.4); V.murG.gain.setTargetAtTime(rnd(0.012, 0.026) * (fight ? 0.7 : 1), now, 0.4); }
@@ -280,7 +280,7 @@
     // カラス（2〜3声、25〜60 秒ごと）
     if (now >= X.crow) { X.crow = now + rnd(25, 60); const n = Math.random() < 0.5 ? 2 : 3, p = rnd(-0.8, 0.8), f = rnd(560, 680); for (let j = 0; j < n; j++) crow(now + 0.1 + j * rnd(0.55, 0.75), f * rnd(0.96, 1.04), p, j === n - 1 ? 0.8 : 1); }
     // 遠い電車（約 9 秒の通過。70〜140 秒ごと。控えめ）
-    if (X.trainEnd < 0 && now >= X.trainNext) { X.train = now; X.trainEnd = now + 9; X.clack = now + 1.5; const g = V.rumG.gain; g.cancelScheduledValues(now); g.setTargetAtTime(0.1, now, 2.2); g.setTargetAtTime(0, now + 5.5, 1.4); }
+    if (X.trainEnd < 0 && now >= X.trainNext) { X.train = now; X.trainEnd = now + 9; X.clack = now + 1.5; const g = V.rumG.gain; g.cancelScheduledValues(now); g.setTargetAtTime(0.06, now, 2.2); g.setTargetAtTime(0, now + 5.5, 1.4); }
     if (X.trainEnd > 0) { while (X.clack < now + 0.4 && X.clack < X.trainEnd - 1.2) { const u = (X.clack - X.train) / 9, lv = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.02; clack(X.clack, lv); clack(X.clack + 0.13, lv * 0.8); X.clack += 0.78; }
       if (now >= X.trainEnd) { X.trainEnd = -1; X.trainNext = now + rnd(70, 140); } }
   }
@@ -374,8 +374,8 @@
     duckG.gain.cancelScheduledValues(now); duckG.gain.setTargetAtTime(0.35, now, 0.03); duckG.gain.setTargetAtTime(0.0, cut, 0.01); duckG.gain.setTargetAtTime(1, ret, 0.006); duckLock = ret;
     ambG.gain.cancelScheduledValues(now); ambG.gain.setTargetAtTime(0.55, cut, 0.05); ambG.gain.setTargetAtTime(1, ret, 0.3);
     // 斬り：鋭い接触＋風の裂け＋布＋短い胴（即）。主な部分は止め（0.28 秒）のうちに終わる
-    nz(cut, 0.02, 0.6, { type: 'highpass', f0: 5000 }); nz(cut, 0.09, 0.42, { f0: 6500, f1: 1300, q: 1.1 }); cloth(cut, 0.12, 0.25, 900);
-    one('sine', 150, 42, cut, 0.12, 0.6, { ft: 0.14 });
+    nz(cut, 0.02, 0.7, { type: 'highpass', f0: 5000 }); nz(cut, 0.09, 0.6, { f0: 6500, f1: 1300, q: 1.1 }); cloth(cut, 0.12, 0.34, 900);
+    one('sine', 150, 42, cut, 0.12, 0.85, { ft: 0.14 });
     // 静けさ：細い高い余韻（澄んだ一音）だけ
     const tail = ret - cut, ch = chordAt(ret); bell(cut + 0.01, tone(ch, 0, 4), 0.03, Math.max(0.3, tail * 0.5), { ring: 0.045 });
     // 戻り：小節頭の 0.35 秒前から逆再生のふくらみ → 頭でピアノの和音（低い根音＋開いた和音）・薄い胴・空気

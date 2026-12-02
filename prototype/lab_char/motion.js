@@ -63,7 +63,8 @@ export class Rig {
       const po2 = po.clone().addScaledVector(d2.clone().normalize(), -po.dot(d2.clone().normalize()));
       const qf = quatAxes(rp, rs, d2, po2, Q()); this.setW(sd + 'LowerArm', qf);
       if (sd === 'right') {   // 刀を握る手：握りの軸（静止では +z）を刀の向きへ、指の向きは前腕の続き
-        const sw = V(P.sw[0], P.sw[1], P.sw[2]).normalize(); this.setW('rightHand', quatAxes(V(0, 0, 1), V(-1, 0, 0), sw, d2.clone().normalize().multiplyScalar(1).addScaledVector(sw, 0), Q()));
+        const sw = V(P.sw[0], P.sw[1], P.sw[2]).normalize(), fd = d2.clone().normalize(), par = THREE.MathUtils.smoothstep(Math.abs(fd.dot(sw)), 0.8, 0.98);   // 刀が前腕とほぼ平行（突き）だと指の向きが決まらず手首が回る → その時だけ肘の外の向きを足して決める（docs/72 §11）
+        this.setW('rightHand', quatAxes(V(0, 0, 1), V(-1, 0, 0), sw, fd.addScaledVector(po2, -1.5 * par), Q()));
       } else { const tw = Q().setFromAxisAngle(V(1, 0, 0), P.lw || 0); this.setW('leftHand', Q().copy(qf).multiply(tw)); }
     }
     // 脚：板の上の足へ IK。板は跳びで傾く（足は板についていく）
@@ -163,11 +164,11 @@ const NS1 = mk(NS0, { hp: [-0.09, -0.3, -0.1], cr: [-1.3, 0.34, 0.16], rh: [-0.5
 const NSS = mk(NG, { hp: [0.14, -0.3, 0.18], hr: [0.85, 0.25, 0], cr: [1.3, 0.4, -0.2], hd: [0.7, -0.1, 0], rh: [0.42, 1.12, 0.62], re: [-0.3, -0.6, -0.7], sw: [-0.7, 0.2, -0.3], lh: [0.68, 1.0, 0.18], le: [0.3, -0.3, -0.9], kn: 0.45 });
 def('neko_tell_slash', 0.68, false, nekoTell(NS0, NS1, { rh: [-0.47, 1.2, -0.16], lh: [-0.2, 1.12, 0.06] }));
 def('neko_strike_slash', 0.3, false, [[0, NS1, 'step'], [0.22, NSS, 'snap'], [1, mk(NSS, { hp: [0.14, -0.31, 0.17] }), 'lin']]);
-// 突き（首の高さ）：低く構え、右拳を耳の横へ引き、左手を相手へ伸ばして狙う（弓を引く形）→ 右の拳ごと首の高さへ突き出す（刃は拳の下から相手へ寝る）
-const NT0 = mk(NG, { hp: [-0.05, -0.32, -0.12], hr: [0.25, 0.1, 0], cr: [-0.55, 0.3, 0.05], hd: [0.3, -0.1, 0], rh: [-0.36, 1.28, -0.16], re: [-0.8, -0.1, -0.6], sw: [0.1, 0.9, 0.3], lh: [0.12, 1.22, 0.56], le: [0.6, -0.7, 0.3], kn: 0.45 });
-const NT1 = mk(NT0, { hp: [-0.07, -0.36, -0.17], cr: [-0.7, 0.32, 0.06], rh: [-0.4, 1.3, -0.22], lh: [0.12, 1.24, 0.6] });
-const NTS = mk(NG, { hp: [0.02, -0.26, 0.26], hr: [0.2, 0.25, 0], cr: [0.45, 0.4, 0], hd: [0.35, -0.15, 0], rh: [-0.06, 1.3, 0.74], re: [-0.6, -0.4, -0.7], sw: [0.1, 0.95, -0.2], lh: [0.36, 1.0, -0.12], le: [0.7, -0.3, -0.6], kn: 0.45 });
-def('neko_tell_thrust', 0.68, false, nekoTell(NT0, NT1, { rh: [-0.38, 1.18, -0.2], lh: [0.12, 1.12, 0.5] }));
+// 突き（首の高さ）：右の拳を頭の上へ振りかぶり、逆手の刃先を相手の首へ向ける（刃が相手を指す＝読める合図）。左手は前へ伸ばして狙う → 拳ごと首の高さへ振り下ろして刺す
+const NT0 = mk(NG, { hp: [-0.05, -0.3, -0.12], hr: [0.25, 0.1, 0], cr: [-0.45, 0.2, 0.05], hd: [0.35, -0.1, 0], rh: [-0.32, 1.62, -0.12], re: [-0.5, -0.9, -0.3], sw: [0.1, -0.15, -1], lh: [0.12, 1.15, 0.58], le: [0.6, -0.7, 0.3], kn: 0.45 });
+const NT1 = mk(NT0, { hp: [-0.07, -0.34, -0.17], cr: [-0.6, 0.22, 0.06], rh: [-0.36, 1.66, -0.2], lh: [0.12, 1.17, 0.62] });
+const NTS = mk(NG, { hp: [0.02, -0.28, 0.26], hr: [0.2, 0.25, 0], cr: [0.45, 0.5, 0], hd: [0.35, -0.2, 0], rh: [-0.1, 1.38, 0.62], re: [-0.6, -0.6, -0.5], sw: [0.05, 0.6, -0.8], lh: [0.36, 1.0, -0.12], le: [0.7, -0.3, -0.6], kn: 0.45 });
+def('neko_tell_thrust', 0.68, false, nekoTell(NT0, NT1, { rh: [-0.36, 1.5, -0.18], lh: [0.12, 1.05, 0.52] }));
 def('neko_strike_thrust', 0.3, false, [[0, NT1, 'step'], [0.2, NTS, 'snap'], [1, NTS, 'lin']]);
 // 足払い：板に伏せる猫の形（上体を畳み、両の刃を板の先の低さへ）→ 足首の高さを水平に払う
 const NW0 = mk(NG, { hp: [-0.04, -0.56, -0.06], hr: [0.35, 0.2, 0], cr: [-0.35, 1.15, 0.05], hd: [0.45, -0.6, 0], rh: [-0.42, 0.42, -0.02], re: [-0.6, 0.6, -0.4], sw: [-0.3, 0.8, 0.5], lh: [0.12, 0.38, 0.32], le: [0.8, 0.4, -0.3], kn: 0.8 });
@@ -182,8 +183,8 @@ const still = (p) => lerpPose(BASE, p, 0.16, mk(BASE));
 def('mufu_ride', 2.4, true, A.idle.keys.map((k) => [k.at, still(k.p), 'io']));
 def('mufu_tell_slash', 0.58, false, [[0, BASE, 'step'], [0.2, S0, 'snap'], [1, S0X, 'lin']]);
 def('mufu_strike_slash', 0.3, false, [[0, S0X, 'step'], [0.15, SM, 'in'], [0.4, S1X, 'snap'], [1, S1H, 'lin']]);
-const MT0 = mk(GUARD, { hp: [-0.06, -0.2, -0.12], hr: [0.2, 0.08, 0], cr: [-0.1, 0.12, 0], hd: [0.25, 0.05, 0], rh: [-0.32, 1.32, -0.2], re: [-0.8, 0.3, -0.6], sw: [0.02, 0.04, 1], lh: [0.25, 1.05, 0.35], kn: 0.35 });
-const MT1 = mk(MT0, { hp: [-0.08, -0.23, -0.17], rh: [-0.34, 1.33, -0.27] });
+const MT0 = mk(GUARD, { hp: [-0.06, -0.2, -0.12], hr: [0.2, 0.08, 0], cr: [-0.1, 0.12, 0], hd: [0.25, 0.05, 0], rh: [-0.3, 1.42, -0.16], re: [-0.6, -0.8, -0.3], sw: [0.02, 0.04, 1], lh: [0.25, 1.05, 0.35], kn: 0.35 });   // 刀を顔の横で水平に寝かせ、切っ先を相手の首へ（ナギの構えの延長）
+const MT1 = mk(MT0, { hp: [-0.08, -0.23, -0.17], rh: [-0.32, 1.43, -0.24] });
 const MTS = mk(GUARD, { hp: [0.02, -0.26, 0.22], hr: [0.25, 0.25, 0], cr: [0.35, 0.4, 0], hd: [0.3, 0.15, 0], rh: [-0.12, 1.32, 0.68], re: [-0.6, -0.4, -0.7], sw: [0.0, 0.02, 1], lh: [0.4, 1.0, -0.15], kn: 0.45 });
 def('mufu_tell_thrust', 0.58, false, [[0, BASE, 'step'], [0.2, MT0, 'snap'], [1, MT1, 'lin']]);
 def('mufu_strike_thrust', 0.3, false, [[0, MT1, 'step'], [0.2, MTS, 'snap'], [1, MTS, 'lin']]);
@@ -193,3 +194,6 @@ const MWS = mk(DK, { hp: [0.06, -0.52, 0.12], hr: [0.7, 0.6, 0], cr: [1.1, 1.15,
 def('mufu_tell_sweep', 0.58, false, [[0, BASE, 'step'], [0.2, MW0, 'snap'], [1, MW1, 'lin']]);
 def('mufu_strike_sweep', 0.3, false, [[0, MW1, 'step'], [0.25, MWS, 'snap'], [1, MWS, 'lin']]);
 for (const n of ['parry', 'slash', 'duck', 'jump']) A['mufu_' + n] = A[n];   // 守りと攻めはナギと同じ型（鏡）
+// 定速会（比較の写し）：縦切りの e_ride と同じ構え（棒を両手で前へ）
+{ const sw = [0.25, 0.45, 0.85], l = Math.hypot(...sw), rh = [-0.18, 0.95, 0.25], EG = mk(GUARD, { hp: [0, -0.12, 0.02], hr: [0.2, 0.1, 0], cr: [0.25, 0.18, 0], hd: [0.35, 0.05, 0], rh, re: [-0.7, -0.6, -0.2], sw, le: [0.6, -0.7, -0.2], lh: rh.map((v, i) => v + sw[i] / l * 0.34) });
+  def('teisoku_ride', 2.4, true, [[0, EG], [0.5, mk(EG, { hp: [0, -0.09, 0.01] }), 'io'], [1, EG, 'io']]); }

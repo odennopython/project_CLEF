@@ -5,8 +5,38 @@
 // 時計は R.time.real（実時間）。setTimeout を使わない＝コマ送りの撮影でも同じに写る。
 (() => {
   const R = window.RIDE, UI = R.ui = R.ui || {};
-  let quiet = false, root, hud, hpL, poL, po, teach, say, tag, title, res, pz;
+  let quiet = false, nopeEl, nopeT = -9, ptrX = -1, ptrY = -1, perfN = 0, awayN = 0, rallyN = 0, pzb, root, hud, hpL, poL, po, teach, say, tag, title, res, pz;
   const T = () => R.time.real;
+  // ── 揺れ・閃光を弱める設定（docs/76 の3、[66] §2 安全）。端末が「視差効果を減らす」なら既定を弱く。保存は localStorage（読めなくても動く） ──
+  const MKEY = 'slice.motion', MOT = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(MKEY) || 'null'); } catch (e) { /* */ }
+    let red = false; try { red = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* */ }
+    return Object.assign({ flash: red ? 'low' : 'normal', shake: red ? 'low' : 'normal' }, o || {}); })();
+  R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // combat.js の flashK・shakeK が読む（cam.js・main.js の白飛びと露出の跳ねは未対応＝docs/75 §10）
+  const saveMot = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOT)); } catch (e) { /* */ } };
+  const MOPT = { flash: [['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']], shake: [['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']] };
+  function motRow() {
+    const d = document.createElement('div'); d.className = 'mot';
+    const draw = () => { d.innerHTML = ['flash', 'shake'].map((k) => `<span class="mk">${k === 'flash' ? '光' : '揺れ'}</span>` + MOPT[k].map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${MOT[k] === v ? 'on' : ''}">${l}</button>`).join('')).join('<span class="sp"></span>'); };
+    draw(); d.addEventListener('pointerdown', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; MOT[b.dataset.k] = b.dataset.v; saveMot(); draw(); });
+    return d;
+  }
+  // ── 読み込みの表示：chars.js／main.js が R.bus.emit('load', { who: 'hero'|'enemy', p: 0..1, state: 'fetch'|'retry'|'mirror'|'standin'|'done' }) を出す。
+  //    main.js が #load の文（MB）を書くので、こちらは別の要素（細い線と状態の一言、失敗の「もう一度」）。イベントが来なければ何も出さない ──
+  const LP = { hero: 0, enemy: 0 }; let ldp = null;
+  function loadShow(d) {
+    if (!document.getElementById('load') || !d) return;
+    if (!ldp) { ldp = document.createElement('div'); ldp.style.cssText = "position:fixed;left:0;right:0;top:calc(50% + 26px);display:flex;flex-direction:column;align-items:center;color:rgba(255,248,238,.72);font:11px/1.6 " + MIN + ";letter-spacing:.25em;pointer-events:none;z-index:8";
+      ldp.innerHTML = '<div style="width:min(40vw,240px);height:2px;background:rgba(255,248,238,.16);border-radius:1px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#ffd9a0;transition:width .3s"></i></div><div class="lm" style="margin-top:10px;min-height:1.6em"></div><button style="display:none;margin-top:10px;font:inherit;font-size:13px;color:#fff8ee;background:none;border:1px solid rgba(255,248,238,.5);padding:.4em 1.6em;letter-spacing:.3em;pointer-events:auto">もう一度</button>';
+      ldp.querySelector('button').onclick = () => location.reload(); document.body.appendChild(ldp); }
+    if (d.who && d.p != null) LP[d.who] = d.state === 'retry' || d.state === 'mirror' ? 0 : Math.max(0, Math.min(1, d.p));
+    ldp.querySelector('i').style.width = (50 * (LP.hero + LP.enemy)).toFixed(0) + '%';
+    const m = { retry: 'もう一度 取りに行きます', mirror: '別の写しから 取っています', standin: '代わりの姿で 始めます' }[d.state];
+    if (m || d.error) ldp.querySelector('.lm').textContent = d.error ? '読み込めませんでした' : m;
+    if (d.error) ldp.querySelector('button').style.display = 'block';
+  }
+  R.bus.on('load', (d) => { try { loadShow(d); } catch (e) { /* */ } });
+  window.addEventListener('unhandledrejection', () => { try { loadShow({ error: true }); } catch (e) { /* */ } });
+  const loadDone = () => { if (ldp && !document.getElementById('load')) { ldp.remove(); ldp = null; } };
   const INK = '24,17,46';
   const MIN = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif";
   const GO = "'Zen Kaku Gothic New','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','YuGothic','Noto Sans JP',sans-serif";
@@ -44,6 +74,21 @@
   #ui .pz{background:rgba(${INK},.55);display:none}
   #ui .pz .h{font-family:${MIN};letter-spacing:.5em;font-size:22px;margin-bottom:1.2em}
   #ui .go{animation:uiBreath 2.4s ease-in-out infinite}
+  #ui .res{align-items:flex-start;padding-left:max(9vw,env(safe-area-inset-left));text-align:left;background:linear-gradient(90deg,rgba(${INK},.62),rgba(${INK},.3) 45%,rgba(${INK},0) 75%)}
+  #ui .res h2{padding-left:0}
+  #ui .res .goal{margin-top:1.6em;font-size:14px;letter-spacing:.14em;color:#ffe2a8}
+  #ui .res .goal small{display:block;font-size:11px;letter-spacing:.3em;color:#fff8ee;opacity:.7;margin-bottom:.4em}
+  #ui .res .go{margin-top:2.2em}
+  #ui .mot{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;align-items:center;gap:.3em;font-size:11px;letter-spacing:.15em;opacity:.85;cursor:default}
+  #ui .mot button{font:inherit;color:#fff8ee;background:none;border:0;border-bottom:1px solid transparent;padding:.5em .55em;opacity:.6}
+  #ui .mot button.on{opacity:1;border-bottom-color:#ffd9a0}
+  #ui .mot .mk{opacity:.7;margin-right:.3em}#ui .mot .sp{width:1.6em}
+  #ui .pzb{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));width:40px;height:40px;display:flex;align-items:center;justify-content:center;gap:5px;opacity:0;transition:opacity .6s;pointer-events:none}
+  #ui .pzb i{display:block;width:3px;height:13px;background:#fff8ee;border-radius:1px;box-shadow:0 0 4px rgba(${INK},.9)}
+  #ui .pzb.on{opacity:.55;pointer-events:auto}
+  #ui .nope{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;border:1.5px solid rgba(255,248,238,.7);border-radius:50%;pointer-events:none;opacity:0}
+  #ui .rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(${INK},.92);font-family:${MIN};letter-spacing:.3em;font-size:16px;pointer-events:auto}
+  @media (orientation:portrait) and (max-width:700px){#ui .rot{display:flex}}
   @keyframes uiBreath{0%,100%{opacity:.55}50%{opacity:.95}}`;
   const el = (cls, html, par) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; (par || root).appendChild(d); return d; };
   const S = { say: { t: -9, d: 0, kind: '', text: '', out: 0 }, tag: { t: -9, d: 0, out: 0 } };
@@ -97,10 +142,11 @@
     S.say = { t: now, d: dur, kind, text, out: 0 };
   }
   function clearPrompt() { const B = S.say; if (B.kind === 'prompt' && !B.out && T() - B.t < B.d) B.out = T(); }   // 促しはその動詞をした瞬間に消す（0.18 秒で）
+  function doPause() { const C = R.combat, st = R.state; if (!C || !C.setPaused || st.paused || !(st.phase === 'duel' || st.phase === 'intro')) return; C.setPaused(true); UI.pause({ onResume: () => C.setPaused(false) }); }
   function clearAll() { const n = T(); if (!S.say.out && n - S.say.t < S.say.d) S.say.out = n; if (!S.tag.out && n - S.tag.t < S.tag.d) S.tag.out = n; }
 
   UI.init = (host) => {
-    root = host; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    loadDone(); root = host; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     hud = el('hud'); const hp = el('hp', '<div class="lab">ナギ</div><div class="bar"><i></i></div>', hud); hpL = hp.querySelector('i');
     po = el('po', '<div class="lab">定速会</div><div class="bar"><i></i><i style="left:50%;right:auto"></i></div>', hud); poL = po.querySelectorAll('i');
     teach = el('teach'); say = el('say', '', teach); tag = el('tag', '', teach);
@@ -111,6 +157,17 @@
     ['gameover', 'stage:clear', 'title'].forEach((e) => R.bus.on(e, clearAll));
     R.bus.on('finisher', () => { quiet = true; }); ['finisher:resume', 'duel:start', 'title'].forEach((e) => R.bus.on(e, () => { quiet = false; }));   // とどめの止め絵と静けさの間は、体力と体幹の帯も引っ込める（docs/68 §3.3-2）
     R.bus.on('duel:start', () => { const n = R.state.enemy && R.state.enemy.name; if (n) po.querySelector('.lab').textContent = n; });
+    // 捨てられた入力の返し：触れた所に小さな輪（0.25 秒）。キーなら主人公のあたり
+    nopeEl = el('nope'); window.addEventListener('pointerdown', (e) => { ptrX = e.clientX; ptrY = e.clientY; }, { capture: true, passive: true });
+    R.bus.on('nope', () => { nopeT = T(); nopeEl.style.left = (ptrX >= 0 ? ptrX : innerWidth * 0.45) + 'px'; nopeEl.style.top = (ptrY >= 0 ? ptrY : innerHeight * 0.55) + 'px'; ptrX = ptrY = -1; });
+    // 褒める・名前を教える（docs/76 の8）：初めての一拍（2回まで）、初めての横ずらし、初めての立ち直りの予兆（2回まで）を、札の行で一度だけ
+    R.bus.on('parry', (d) => { if (d && d.perfect && perfN < 2) { perfN++; showTag(`<span>一拍　ちょうど</span>${ruler('slash', 0)}${perfN === 1 ? '<span style="opacity:.75">差が長い</span>' : ''}`, 1.6, 'praise'); } });
+    R.bus.on('dodge', (d) => { if (d && d.away && awayN < 1) { awayN++; showTag('<span>横ずらし</span><span style="opacity:.75">避けるだけ・斬れない</span>', 1.8); } });
+    R.bus.on('enemy:rally', () => { if (rallyN < 2) { rallyN++; showTag('<span style="color:#ff9c86">立ち直り</span><span style="opacity:.8">欲張ると 返される</span>', 1.4); } });
+    // 休止のボタン（タッチ用。docs/76 の3）と、縦持ちの一枚
+    pzb = el('pzb', '<i></i><i></i>'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); doPause(); });
+    el('rot', '<div>横にして遊んでください</div>');
+    try { const mq = matchMedia('(orientation:portrait) and (max-width:700px)'); const onRot = () => { if (mq.matches) doPause(); }; mq.addEventListener ? mq.addEventListener('change', onRot) : mq.addListener(onRot); } catch (e) { /* */ }
     window.addEventListener('keydown', (ev) => { if (ev.code !== 'Space' && ev.code !== 'Enter') return; if (res && res._go) res._go(); else if (title && title._go) title._go(); });
   };
   UI.banner = (text, kind) => {
@@ -123,6 +180,7 @@
   UI.cutin = () => {};
   UI.showTitle = (cb) => {
     if (title) title.remove(); title = el('ti', '<h1>鈍</h1><div class="en">NAMAKURA</div><div class="go">画面をタップ</div><div class="snd">音を出して遊べます</div>');
+    title.appendChild(motRow());
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
   };
@@ -130,18 +188,28 @@
   UI.result = (d, cb) => {
     if (res) res.remove();
     const sub = d.win ? `一拍 ${d.perfects}　${Math.round(d.time)} 秒` : esc(d.tip || '');
-    res = el('res', `<h2>${d.win ? '勝ち' : '倒れた'}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="go">タップで もう一度</div>`);
+    res = el('res', `<h2>${d.win ? '勝ち' : '倒れた'}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}${d.win ? `<div class="goal"><small>つぎ</small>${esc(goalOf(d))}</div>` : ''}<div class="go">タップで ${d.win && d.plays === 1 ? '本番へ' : 'もう一度'}</div>`);
     const at = T(); res._go = () => { if (!res || T() - at < 0.25) return; res.remove(); res = null; cb.onRetry && cb.onRetry(); };
     res.addEventListener('pointerdown', (e) => { e.stopPropagation(); res._go(); });
     UI._resAt = at;
   };
+  // 結果の「つぎに狙う物」を1行（docs/76 の1：一拍と選ぶ危険へ目を向ける）
+  function goalOf(d) {
+    if (d.plays === 1) return '本番は、相手が立ち直る。光ったら 斬るのをやめる';
+    if (d.counterHit > 0) return '立ち直りの光が見えたら、斬るのをやめて構える';
+    if (!d.perfects) return 'ちょうどで弾く「一拍」は、差が長い';
+    if (d.warns > 0 && !d.greedy) return '光るまでは斬ってよい。もう一太刀を狙う';
+    return '一拍で弾いて、速く倒す';
+  }
   UI.wipe = (k, done) => { done && done(); };
   UI.ending = () => {};
-  UI.pause = (cb) => { if (!pz) { pz = el('pz', '<div class="h">休み</div><div class="go">タップで つづける</div>'); } pz.style.display = 'flex'; pz.onpointerdown = (e) => { e.stopPropagation(); pz.style.display = 'none'; cb.onResume && cb.onResume(); }; };
+  UI.pause = (cb) => { if (!pz) { pz = el('pz', '<div class="h">休み</div><div class="go">タップで つづける</div>'); pz.appendChild(motRow()); } pz.style.display = 'flex'; pz.onpointerdown = (e) => { e.stopPropagation(); pz.style.display = 'none'; cb.onResume && cb.onResume(); }; };
   const fade = (b, inT, outT) => { const n = T(), a = n - b.t; if (a < 0 || a > b.d) return 0; let v = Math.min(1, a / inT, (b.d - a) / outT); if (b.out) v = Math.min(v, Math.max(0, 1 - (n - b.out) / 0.18)); return v; };
   UI.update = () => {
     const st = R.state, on = st.phase === 'duel' || st.phase === 'intro';
-    hud.style.opacity = on && !quiet ? 1 : 0;
+    if (ldp) loadDone();
+    hud.style.opacity = on && !quiet ? 1 : 0; pzb.classList.toggle('on', on && !st.paused);
+    { const a = T() - nopeT; nopeEl.style.opacity = a < 0.25 ? (0.8 * (1 - a / 0.25)).toFixed(2) : 0; nopeEl.style.transform = `scale(${(0.7 + a * 2.4).toFixed(2)})`; }
     hpL.style.width = (100 * st.hero.hp / st.hero.maxHp).toFixed(1) + '%';
     const e = st.enemy, p = e ? Math.min(1, e.posture) : 0; poL[0].style.width = poL[1].style.width = (50 * p).toFixed(1) + '%';   // 体幹：中央から両側へ伸びる（満ちると崩れる）
     po.classList.toggle('full', p >= 0.999);

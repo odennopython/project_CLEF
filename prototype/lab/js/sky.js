@@ -56,15 +56,15 @@ vec4 cloudLayer(vec3 d, float t){
   vec2 P = d.xz / (el + 0.05) * 3.2 + uWind * t * 0.7;
   float D = cloudD(P) + 0.30;
   float a = smoothstep(-0.06, 0.22, D);
-  float thick = smoothstep(0.0, 0.6, D);
+  float thick = smoothstep(0.04, 0.45, D);
   float az = dot(normalize(d.xz + vec2(1e-5)), normalize(uSunDir.xz)) * 0.5 + 0.5;
   float low = smoothstep(0.55, 0.02, el);
   float bump = NZ(P * 0.045).b * 0.55 + NZ(P * 0.11 + 0.3).b * 0.30 + NZ(P * 0.26 + 0.7).g * 0.15;   // 雲の底のうねり
-  vec3 dark = vec3(0.030, 0.032, 0.085);
-  vec3 lit = mix(vec3(0.24, 0.11, 0.22), vec3(0.50, 0.22, 0.17), pow(az, 3.0));
-  vec3 col = mix(dark, lit, low * (0.22 + 0.78 * bump) * 0.95);
-  col += vec3(0.075, 0.050, 0.13) * (0.25 + 0.75 * bump) * (1.0 - low) * thick;   // 頭上の雲にも街明かり（厚い所ほど下から照らされて明るい）
-  col *= 0.6 + 0.65 * thick;
+  // 調子：厚い所ほど下から街の灯を受けて明るい（雲の底のうねり）、薄い所・切れ間は深い藍。地平の近く・道の先ほど暖かい
+  float lum = thick * (0.25 + 0.75 * bump);
+  vec3 dark = vec3(0.016, 0.020, 0.062);
+  vec3 lit = mix(vec3(0.19, 0.12, 0.29), vec3(0.52, 0.24, 0.20), pow(az, 3.0) * (0.3 + 0.7 * low));
+  vec3 col = mix(dark, lit, clamp(lum * (0.50 + 0.65 * low), 0.0, 1.0));
   // 雨脚：遠くの雨雲から垂れる筋（地平の近くだけ）
   float shaft = smoothstep(0.55, 0.9, NZ(vec2(atan(d.x, -d.z) * 3.0, 0.3)).r) * smoothstep(0.22, 0.03, el);
   col = mix(col, lit * 0.9, shaft * 0.35);

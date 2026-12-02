@@ -83,7 +83,7 @@ vec3 lampLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
 // 霧雨の中の光：点光源の周りの光の量を視線に沿って積分（閉じた式。1/(h^2+s^2) の積分＝atan）。灯りの周りに光の暈ができる
 vec3 lampScatter(vec3 ro, vec3 rd, float t){ vec3 o = vec3(0.0);
   for (int i = 0; i < NL; i++){ vec4 L = uLP[i]; if (abs(L.w) < 0.01 || uLC[i].a <= 0.0) continue; vec3 q = L.xyz - ro; float b = dot(q, rd); float h = sqrt(max(dot(q, q) - b * b, 0.0) + 0.09);
-    float I = (atan((t - b) / h) - atan(-b / h)) / h; o += uLC[i].rgb * uLC[i].a * I * exp(-length(q) * 0.012); }
+    float I = (atan((t - b) / h) - atan(-b / h)) / h; o += uLC[i].rgb * uLC[i].a * I * exp(-length(q) * 0.012 - h * 0.30); }   // h：光と視線の距離。離れた光は効かない（全体に一様なベールを作らない）
   return o * uScat; }
 #endif
 `;

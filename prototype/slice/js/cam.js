@@ -28,9 +28,9 @@ export function makeCam(camera, ride) {
   C.go = (name, o = {}) => { if (!SHOT[name]) name = 'duel'; C.mode = name; C.k = o.k || 6; C.side = o.side || 1; C.modeT = 0; if (o.snap) C.snap = true; if (name !== 'duel' && C.cut) C.cut = null; };
   C.shot = () => false;   // 決め打ちのカット（ride の CAM）は縦切りでは作らない
   C.punchIn = (deg, t) => { C.punch = Math.min(C.punch, deg); C.punchT = 0; C.punchD = t || 0.2; };   // combat の rig.punch(−5, 0.18)：画角を縮める＝寄る
-  C.pushIn = (m, t) => { C.push = Math.max(C.push * Math.max(0, 1 - C.pushT / C.pushD), m); C.pushT = 0; C.pushD = t || 0.3; };   // 前へ一押し（m）：0.04 秒で入り、残りで戻す
+  C.pushIn = (m, t) => { if (R.cfg && R.cfg.motion && R.cfg.motion.shake != null) m *= Math.max(0.3, +R.cfg.motion.shake); C.push = Math.max(C.push * Math.max(0, 1 - C.pushT / C.pushD), m); C.pushT = 0; C.pushD = t || 0.3; };   // 前へ一押し（m）：0.04 秒で入り、残りで戻す
   C.kickBy = (dx, dy, t) => { C.kick.set(dx, dy, 0); C.kickT = 0; C.kickD = t || 0.1; };
-  C.shakeBy = (a, t) => { if (a * 0.5 > C.shake * (1 - C.shakeT / C.shakeD)) { C.shake = a * 0.5; C.shakeT = 0; C.shakeD = t || 0.15; } };   // ride の揺れの半分（遠さを壊さない）
+  C.shakeBy = (a, t) => { const m = R.cfg && R.cfg.motion && R.cfg.motion.shake != null ? +R.cfg.motion.shake : 1; a *= m; if (a * 0.5 > C.shake * (1 - C.shakeT / C.shakeD)) { C.shake = a * 0.5; C.shakeT = 0; C.shakeD = t || 0.15; } };   // ride の揺れの半分（遠さを壊さない）
   // 短いカット（基準の追走の上に一時だけ乗る）。予兆の間・前のカットから 1.5 秒以内は出さない
   const CUTS = {
     // 斬りの決め：主人公の外側の低い所へ切り、相手を中心にゆっくり回り込む（0.55 秒で 11°＝20°/秒）。相手は画面の右のまま（左右を変えない＝docs/63 §4-1）

@@ -25,7 +25,7 @@ const MUL = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, 
 const DARK = new THREE.Color(0.13, 0.10, 0.24);   // 翳りの色（乗算の係数。藍紫＝新海調の陰の色。灰色にしない）
 export const SHADOW = { spark: 1.0, flare: 1.0, wide: 4.0, flareSize: 2.0, push: 1.5 };   // 翳りの強さ（0＝旧＝加算だけ）。?nodark で 0
 export const COL = {   // HDR（リニア）
-  white: new THREE.Color(9.0, 8.2, 7.2), ice: new THREE.Color(3.2, 5.4, 8.0), gold: new THREE.Color(9.0, 5.6, 2.0), bruise: new THREE.Color(0.9, 0.95, 2.6), petal: new THREE.Color(2.4, 1.35, 1.5), sun: new THREE.Color(6.0, 3.4, 1.6), coral: new THREE.Color(8.0, 2.6, 1.9), warm: new THREE.Color(7.0, 4.6, 2.4),
+  white: new THREE.Color(9.0, 8.2, 7.2), ice: new THREE.Color(3.2, 5.4, 8.0), gold: new THREE.Color(9.0, 5.6, 2.0), bruise: new THREE.Color(2.2, 2.4, 6.4),   /* 斬られた藍：暗い地でも見えるよう芯を明るく（旧 0.9, 0.95, 2.6。docs/76 §6-17） */ petal: new THREE.Color(2.4, 1.35, 1.5), sun: new THREE.Color(6.0, 3.4, 1.6), coral: new THREE.Color(8.0, 2.6, 1.9), warm: new THREE.Color(7.0, 4.6, 2.4),
 };
 const colOf = (c) => { if (c && c.isColor) return c; const s = String(c || '').toLowerCase(); return s === '#9fdcff' ? COL.ice : s === '#ffd21f' ? COL.gold : s === '#4d4fa8' ? COL.bruise : COL.white; };
 
@@ -199,7 +199,7 @@ export function makeFx(o) {
     star.m.visible = false; lineThrust.visible = false; arc.visible = false;
     if (tl && e && h) { const k = tl.k, pre = Math.min(1, k * 3);
       if (tl.attack === 'slash') { e.tip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.16 + 0.12 * k) * (glint ? 1.9 : 1); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); star.m.material.uniforms.uK.value = (0.35 + 0.65 * pre) * (glint ? 2.2 : 0.8); star.m.material.uniforms.uRay.value = 2.5; star.m.visible = true; }
-      else if (tl.attack === 'thrust') { h.neck(tmp); e.tip(tmp2); tmp.y += 0.02; const y = tmp.y; const a = ride.worldToLocal(V(tmp2.x, y, tmp.z)), b = ride.worldToLocal(V(tmp.x - 0.7, y, tmp.z)); lineThrust.set(a, b, (glint ? COL.white : COL.warm).clone().multiplyScalar((0.25 + 0.5 * pre) * (glint ? 1.6 : 0.6)), glint ? 0.012 : 0.006); }
+      else if (tl.attack === 'thrust') { h.neck(tmp); e.tip(tmp2); tmp.y += 0.02; const y = tmp.y; const a = ride.worldToLocal(V(tmp2.x, y, tmp.z)), b = ride.worldToLocal(V(tmp.x - 0.7, y, tmp.z)); lineThrust.set(a, b, (glint ? COL.white : COL.warm).clone().multiplyScalar((0.25 + 0.5 * pre) * (glint ? 2.4 : 1.0)), glint ? 0.02 : 0.011); }   // 突きの首の線：太く明るく（旧 0.006／0.012。docs/76 §6-17）
       else if (tl.attack === 'sweep') { h.root.getWorldPosition(tmp); const lp = ride.worldToLocal(tmp.clone()); arc.position.set(lp.x, 0.025, lp.z); arc.scale.set(1.6, 1.6, 1); arc.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); arc.material.uniforms.uK.value = (0.12 + 0.3 * pre) * (glint ? 2.4 : 1); arc.material.uniforms.uW.value = glint ? 0.09 : 0.05; arc.visible = true; }
     }
     syncDark(star.m, SHADOW.flare * 0.8 * (star.m.visible ? Math.min(1, star.m.material.uniforms.uK.value) : 0));

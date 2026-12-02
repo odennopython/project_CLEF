@@ -84,10 +84,32 @@ class Streamer {   // lab.js の写し（ポニーテールの房）
 const ENEMY_MAP = { ride: 'e_ride', ready: 'e_ready', block: 'e_block' };
 const FIT = /^(tell_|strike_|stagger$|e_ready$|down$)/;   // 予兆・打ち・よろけは、combat.js が渡す長さに合わせて伸縮する（予兆の長さ＝読みの時間を画と一致させる）
 
+// 読み込み（docs/76 §6-2 の返済）：写しを順に試し（各 2 回まで、1 回 70 秒で見切る）、全部だめなら単純な代役（makeStandIn）で遊べるようにする。
+// 進み具合は R.bus.emit('load', { who, p（0〜1）, state: 'fetch'|'retry'|'mirror'|'standin'|'done', url }) で出す（表示は UI 担当。無ければ main.js の仮表示）
+export const VRM_MIRRORS = {
+  B: [VRM_URLS.B, 'https://cdn.jsdelivr.net/gh/madjin/vrm-samples@master/vroid/stable/AvatarSample_B.vrm'],
+  A: [VRM_URLS.A, 'https://cdn.jsdelivr.net/gh/madjin/vrm-samples@master/vroid/stable/AvatarSample_A.vrm'],
+};
+const say = (d) => { try { const R = window.RIDE; if (R && R.bus) R.bus.emit('load', d); } catch (e) { /* 表示が無くても読み込みは続ける */ } };
 export async function makeChar(o) {
-  const { url, role, parent, atlas = 2048 } = o, hero = role === 'hero';
-  const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p));
-  const gltf = await loader.loadAsync(url), vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene);
+  const who = o.role, urls = (o.urls || [o.url]).filter(Boolean), Q = window.RIDE && window.RIDE.query;
+  if (!(Q && Q.has('standin'))) {
+    for (let ui = 0; ui < urls.length; ui++) for (let tr = 0; tr < (/^blob:/.test(urls[ui]) ? 1 : 2); tr++) {
+      say({ who, p: 0, state: ui ? 'mirror' : tr ? 'retry' : 'fetch', url: urls[ui] });
+      try {
+        const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p));
+        const gltf = await Promise.race([loader.loadAsync(urls[ui], (e) => { if (e && e.total) say({ who, p: e.loaded / e.total, state: 'fetch', url: urls[ui] }); }), new Promise((_, rej) => setTimeout(() => rej(new Error('70 秒で読み込めなかった')), 70000))]);
+        if (!gltf.userData.vrm) throw new Error('VRM ではない');
+        const C = await makeVRMChar(o, gltf); say({ who, p: 1, state: 'done', url: urls[ui] }); return C;
+      } catch (e) { console.warn('[slice] 人物の読み込みに失敗（' + who + '、' + (ui + 1) + '番目の写し、' + (tr + 1) + '回目）：' + (e && e.message)); }
+    }
+  }
+  say({ who, p: 1, state: 'standin' }); return makeStandIn(o);
+}
+
+async function makeVRMChar(o, gltf) {
+  const { role, parent, atlas = 2048 } = o, hero = role === 'hero';
+  const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene);
   const v0 = vrm.meta && vrm.meta.metaVersion === '0';
   const root = new THREE.Group(), mir = new THREE.Group(), mv = new THREE.Group(), rr = new THREE.Group(); rr.rotation.y = Math.PI / 2;
   root.add(mir); mir.add(mv); mv.add(rr); parent.add(root); rr.add(vrm.scene); root.updateMatrixWorld(true);
@@ -182,5 +204,64 @@ export async function makeChar(o) {
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); };
   C.play(hero ? 'ride' : 'e_ride', { loop: true });
   for (let i = 0; i < 40; i++) C.update(1 / 60);
+  return C;
+}
+
+// ───────── 単純な代役（VRM が取れないとき。遊べることを優先：同じ Rig・同じ動き・同じ口。見た目は箱と円柱）─────────
+// 模型の座標（motion.js）：+x＝体の左、+y＝上、+z＝体の正面。身長 1.5m の静止（T 字）を合成して Rig に渡す
+function makeStandIn(o) {
+  const { role, parent } = o, hero = role === 'hero';
+  const R0 = { hips: [0, 0.9, 0], spine: [0, 1.0, 0], chest: [0, 1.12, 0], upperChest: [0, 1.24, 0], neck: [0, 1.36, 0], head: [0, 1.44, 0],
+    leftShoulder: [0.04, 1.32, 0], leftUpperArm: [0.16, 1.32, 0], leftLowerArm: [0.42, 1.32, 0], leftHand: [0.66, 1.32, 0],
+    rightShoulder: [-0.04, 1.32, 0], rightUpperArm: [-0.16, 1.32, 0], rightLowerArm: [-0.42, 1.32, 0], rightHand: [-0.66, 1.32, 0],
+    leftUpperLeg: [0.09, 0.86, 0], leftLowerLeg: [0.09, 0.48, 0], leftFoot: [0.09, 0.08, 0], leftToes: [0.09, 0.02, 0.12],
+    rightUpperLeg: [-0.09, 0.86, 0], rightLowerLeg: [-0.09, 0.48, 0], rightFoot: [-0.09, 0.08, 0], rightToes: [-0.09, 0.02, 0.12] };
+  const rest = {}; for (const k in R0) rest[k] = V(...R0[k]);
+  const rig = new Rig(rest), s = rig.s;
+  const root = new THREE.Group(), mir = new THREE.Group(), mv = new THREE.Group(), rr = new THREE.Group(); rr.rotation.y = Math.PI / 2;
+  root.add(mir); mir.add(mv); mv.add(rr); parent.add(root);
+  const own = ownUniforms(); own.uRimCol = { value: ENV.rimCol.clone() };
+  const cm = (op) => celMat(Object.assign({}, op, { own }));
+  const cloth = hero ? 0x2a2f5e : 0xd9604c, pants = hero ? 0x1d1f3a : 0x23263f, skin = 0xf0c8a8, hair = hero ? 0x2d2f56 : 0x3a2418;
+  const mC = cm({ color: cloth, name: 'si_cloth' }), mP = cm({ color: pants, name: 'si_pants' }), mS = cm({ color: skin, kind: 1, name: 'si_skin' }), mH = cm({ color: hair, kind: 3, th: 0.5, name: 'si_hair' }), mW = cm({ color: hero ? 0xd8dde8 : 0x8a5a3a, kind: hero ? 5 : 0, name: 'si_weapon' });
+  const SEG = [['hips', 'spine', 0.13, mP], ['spine', 'upperChest', 0.14, mC], ['upperChest', 'neck', 0.13, mC], ['leftUpperArm', 'leftLowerArm', 0.045, mC], ['leftLowerArm', 'leftHand', 0.04, mS], ['rightUpperArm', 'rightLowerArm', 0.045, mC], ['rightLowerArm', 'rightHand', 0.04, mS],
+    ['leftUpperLeg', 'leftLowerLeg', 0.065, mP], ['leftLowerLeg', 'leftFoot', 0.05, mS], ['rightUpperLeg', 'rightLowerLeg', 0.065, mP], ['rightLowerLeg', 'rightFoot', 0.05, mS], ['leftFoot', 'leftToes', 0.04, mP], ['rightFoot', 'rightToes', 0.04, mP]];
+  const unit = new THREE.CylinderGeometry(0.85, 1, 1, 10), meshes = [];   // 単位の円柱（半径 1・長さ 1）。関節の隙間が出ないよう少し長めに置く
+  const segs = SEG.map(([a, b, r, m]) => { const me = new THREE.Mesh(unit, m); rr.add(me, outlineOf(me, m, 0.002)); meshes.push(me); return { a, b, r: r * s, me, line: rr.children[rr.children.length - 1] }; });
+  const headM = new THREE.Mesh(new THREE.SphereGeometry(0.105 * s, 14, 10), mS), hairM = new THREE.Mesh(new THREE.SphereGeometry(0.115 * s, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), mH);
+  rr.add(headM, hairM, outlineOf(headM, mS, 0.002)); meshes.push(headM, hairM);
+  const L = hero ? 0.78 * s : 1.7, wpn = new THREE.Mesh(new THREE.CylinderGeometry(hero ? 0.008 : 0.016, hero ? 0.012 : 0.016, L, 6), mW); rr.add(wpn); meshes.push(wpn);
+  const back = hero ? 0 : 0.45;   // 棒は後ろから 0.45m を握る
+  const board = buildBoard(s, cm, hero ? 0x23203a : 0x3a2226); rr.add(board);
+  if (!hero) mir.scale.x = -1;
+  const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, bt: 9, bd: 0 };
+  const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur), up = V(0, 1, 0), dd = V(), hz = V(), qq = new THREE.Quaternion();
+  const C = { root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
+  C.play = (name, op = {}) => { let n = hero ? name : (ENEMY_MAP[name] || name); if (!ANIMS[n]) n = hero ? 'ride' : 'e_ride';
+    lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05; const d = ANIMS[n]; st.rate = FIT.test(n) && op.dur > 0 ? d.dur / op.dur : 1; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; };
+  const place = (me, a, b, r) => { dd.subVectors(b, a); const l = Math.max(1e-3, dd.length()); me.position.lerpVectors(a, b, 0.5); me.quaternion.setFromUnitVectors(up, dd.multiplyScalar(1 / l)); me.scale.set(r, l + r * 0.9, r); };
+  const tipL = V(), gripL = V(), tailL = V();
+  C.update = (dtIn) => { const dt = Math.min(dtIn, 1 / 30); st.t += dt; const d = ANIMS[st.anim]; st.animT += dtIn * st.rate; C.animT = st.animT / st.rate;
+    if (!d.loop && st.animT > d.dur + 0.12 && !/^(break|down|fall|win|stagger|e_ready)$/.test(st.anim)) C.play('ride');
+    let P = sample(st.anim, st.animT, 0); st.bt += dt; if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
+    rig.solve(P); mv.position.y = rig.jy; board.rotation.set(rig.board.roll, 0, rig.board.pitch, 'ZXY');
+    for (const g of segs) { place(g.me, rig.wp[g.a], rig.wp[g.b], g.r); g.line.position.copy(g.me.position); g.line.quaternion.copy(g.me.quaternion); g.line.scale.copy(g.me.scale); }
+    headM.position.copy(rig.wp.head).add(hz.set(0, 0.07 * s, 0).applyQuaternion(rig.wq.head)); hairM.position.copy(headM.position).add(hz.set(0, 0.012 * s, -0.01 * s).applyQuaternion(rig.wq.head)); hairM.quaternion.copy(rig.wq.head);
+    rr.children.forEach((c) => { if (c.userData.isLine && c.geometry === headM.geometry) c.position.copy(headM.position); });
+    const ax = hz.set(0, 0, 1).applyQuaternion(rig.wq.rightHand); gripL.copy(rig.wp.rightHand); tipL.copy(gripL).addScaledVector(ax, L - back); tailL.copy(gripL).addScaledVector(ax, -back);
+    wpn.position.copy(tipL).lerp(tailL, 0.5); wpn.quaternion.setFromUnitVectors(up, ax);
+    root.updateMatrixWorld(true);
+    own.uHeadSize.value = 0.108 * s; own.uHeadPos.value.copy(headM.position).applyMatrix4(rr.matrixWorld);
+    const k = 1 - Math.exp(-Math.max(dt, 1 / 240) * 14); C.edge += ((C.edgeT ? 1 : 0) - C.edge) * k; own.uEdge.value = C.edge; own.uDesat.value += (C.desatT - own.uDesat.value) * k;
+    C.rim += (C.rimT - C.rim) * k; own.uRimCol.value.copy(ENV.rimCol).multiplyScalar(1 + 1.5 * C.rim).lerp(RIM_HOT, Math.min(0.5, 0.3 * C.rim)); };
+  const W = (p, out) => out.copy(p).applyMatrix4(rr.matrixWorld);
+  C.tip = (out) => W(tipL, out); C.grip = (out) => W(gripL, out); C.tail = (out) => W(tailL, out);
+  C.chest = (out) => W(rig.wp.upperChest, out); C.head = (out) => out.copy(own.uHeadPos.value); C.neck = (out) => W(rig.wp.neck, out);
+  C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
+  C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
+  C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.10, hero ? 0.035 : 0.06, hero ? 0.12 : 0.03); else own.uFlash.value.setRGB(0, 0, 0); };
+  C.setExpression = () => {}; C.setFacing = () => {}; C.syncTo = () => {}; C.glint = () => {}; C.dispose = () => {}; C.reset = () => {};
+  C.stats = () => ({ meshes: meshes.length, tris: 0, atlasPx: 0, atlasMB: 0, springJoints: 0, standIn: true });
+  C.play(hero ? 'ride' : 'e_ride', { loop: true }); for (let i = 0; i < 5; i++) C.update(1 / 60);
   return C;
 }

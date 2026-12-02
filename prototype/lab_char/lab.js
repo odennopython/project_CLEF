@@ -167,7 +167,7 @@ async function loadVRM() {
   curl('right', 1.35); curl('left', 0.35);
   const joints = [...(vrm.springBoneManager ? vrm.springBoneManager.joints : [])]; C.info.springJoints = joints.length;
   const g0 = joints.map((j) => j.settings.gravityPower);
-  if (RV && RV.mirror) { mv.scale.z = -1; C.mirror = true; }   // 無風：主人公の鏡（左右反転。three は行列式が負なら面の表裏を入れ替えて描く）
+  if (RV && RV.mirror) { mv.scale.x = -1; C.mirror = true; }   // 無風：主人公の鏡＝相手との間の面（世界の x）で映す。向かい合い、右足が前、刀は左手（three は行列式が負なら面の表裏を入れ替えて描く）
   SHARED.uDrain.value = RV && !RAW ? RV.drain || 0 : 0;
   C.wind = RV && RV.still ? () => {} : (t) => { joints.forEach((j, i) => { j.settings.gravityDir.set(0.12 * Math.sin(t * 7 + i), -0.45, 1).normalize(); j.settings.gravityPower = g0[i] + 0.28 + 0.1 * Math.sin(t * 5.3 + i * 0.7); }); };
   C.apply = (dt) => { for (const n in rig.lq) { const nd = H.getNormalizedBoneNode(n); if (nd) setQ(nd, rig.lq[n]); } H.getNormalizedBoneNode('hips').position.set(fl * rig.hipsPos.x, rig.hipsPos.y, fl * rig.hipsPos.z); vrm.update(dt); };
@@ -266,7 +266,7 @@ const CAMS = {
   shoulder: () => { const p = C.raw('leftUpperArm').getWorldPosition(V()); camera.fov = 20; camera.position.set(p.x + 1.2, p.y + 0.25, p.z - 0.6); camera.lookAt(p); },
 };
 function render() { (CAMS[st.cam] || CAMS.full)();
-  if (C.mirror && /^(full|side|back|back2)$/.test(st.cam)) { const d = camera.getWorldDirection(V()); camera.position.z *= -1; d.z *= -1; camera.lookAt(camera.position.clone().add(d)); }   // 鏡の人物は、カメラも鏡に映して同じ構図で撮る
+  if (C.mirror && /^(full|side|back|back2)$/.test(st.cam)) { const d = camera.getWorldDirection(V()); camera.position.x *= -1; d.x *= -1; camera.lookAt(camera.position.clone().add(d)); }   // 鏡の人物は、カメラも鏡に映して同じ構図で撮る
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); bloom.enabled = st.bloom; composer.render(); }
 function stats() { renderer.info.autoReset = false; renderer.info.reset(); const old = scene.background; renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); const all = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
   const vis = []; scene.children.forEach((c) => { if (c !== mv && !C.streamers.some((s) => s.group === c) && !(C.cloth && C.cloth.group === c)) { vis.push([c, c.visible]); c.visible = false; } }); const fg = scene.fog; renderer.info.reset(); renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null); vis.forEach(([c, v]) => { c.visible = v; });

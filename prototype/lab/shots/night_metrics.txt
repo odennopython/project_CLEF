@@ -1,0 +1,1 @@
+name  T3_<5%  T3_dark1%_sat  shade_lum  shade_sat  shade_hue  T5n_vivid_bright  T11_white%  mean_lum

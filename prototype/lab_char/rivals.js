@@ -82,15 +82,16 @@ function hoodShape(parts, HC, HS, s) {
   for (const p of parts) { if (p.kind !== 3) continue; for (const v of p.idx) { const x = (p.mpos[v * 3] - HC.x) / HS, y = (p.mpos[v * 3 + 1] - HC.y) / HS, z = (p.mpos[v * 3 + 2] - HC.z) / HS, r = Math.hypot(x, y, z); if (r > 1.9) continue; const k = bin(azOf(x, z), Math.asin(y / r)); if (r > rad[k]) rad[k] = r; } }
   // なめらかに（隣り合う方向の最大へ寄せる＝房の飛び出しも覆う）
   for (let it = 0; it < 3; it++) { const r2 = rad.slice(); for (let a = 0; a < NA; a++) for (let e = 0; e < NE; e++) { let m = 0, w = 0; for (const [da, de] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const ee = Math.max(0, Math.min(NE - 1, e + de)); m = Math.max(m, r2[((a + da + NA) % NA) * NE + ee] * (da || de ? 0.985 : 1)); w++; } rad[a * NE + e] = m; } }
+  for (let it = 0; it < 4; it++) { const r2 = rad.slice(); for (let a = 0; a < NA; a++) for (let e = 0; e < NE; e++) { let m = 0; for (const [da, de] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) m += r2[((a + da + NA) % NA) * NE + Math.max(0, Math.min(NE - 1, e + de))]; rad[a * NE + e] = Math.max(r2[a * NE + e], m / 5); } }   // 平均でならす（陰がまだらにならない）
   const R0 = (az, el) => { const fa = ((az + Math.PI) / (2 * Math.PI)) * NA, fe = Math.max(0, Math.min(NE - 1, (el + 1.35) / 2.9 * (NE - 1))), a0 = Math.floor(fa), e0 = Math.min(NE - 2, Math.floor(fe)), ta = fa - a0, te = fe - e0, g = (a, e) => rad[((a % NA) + NA) % NA * NE + e];
     return (g(a0, e0) * (1 - ta) + g(a0 + 1, e0) * ta) * (1 - te) + (g(a0, e0 + 1) * (1 - ta) + g(a0 + 1, e0 + 1) * ta) * te; };
   const radius = (az, el) => { const back = sm(1.2, 2.6, Math.abs(az)); return Math.max(R0(az, el) + 0.07, 1.08 + 0.06 * back) * (1 + 0.18 * back * sm(-0.3, -1.1, el)) * (1 + 0.05 * sm(0.4, 1.3, el)); };
-  const open = (az, el) => Math.pow(az / 0.98, 2) + Math.pow((el + 0.12) / 0.7, 2);   // <1 で顔の窓
+  const open = (az, el) => Math.pow(az / 0.98, 2) + Math.pow((el + 0.22) / 0.6, 2);   // <1 で顔の窓（上の縁は額の生え際より下＝額の肌を見せない）
   const lowEl = (az) => -0.62 - 0.6 * sm(0.9, 2.6, Math.abs(az));
   const at = (az, el, k = 1) => { const r = radius(az, el) * k * HS; return V(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r); };
   return {
     at,
-    inside(x, y, z, eps) { x -= HC.x; y -= HC.y; z -= HC.z; const r = Math.hypot(x, y, z) / HS, az = azOf(x, z), el = Math.asin((y / HS) / Math.max(r, 1e-6)); if (open(az, el) < 1.25 || el < lowEl(az) + 0.05) return false; return r * HS < radius(az, el) * HS + eps; },
+    inside(x, y, z, eps) { x -= HC.x; y -= HC.y; z -= HC.z; const r = Math.hypot(x, y, z) / HS, az = azOf(x, z), el = Math.asin((y / HS) / Math.max(r, 1e-6)); if (open(az, el) < 1.5 || el < lowEl(az) + 0.05) return false; return r * HS < radius(az, el) * HS + eps; },
     geo() {   // 方位 NA2×仰角 NE2 の格子。窓と裾の外の四角は捨てる。窓の縁は少し前へ折り返す（フードの厚み）
       const NA2 = 48, NE2 = 22, pos = [], idx = [], id = [];
       for (let j = 0; j <= NE2; j++) { const el = Math.PI / 2 - 0.02 - j / NE2 * (Math.PI / 2 + 1.25); for (let i = 0; i <= NA2; i++) { const az = -Math.PI + i / NA2 * 2 * Math.PI, o = open(az, el), rim = o < 1.6 ? 1 + 0.05 * sm(1.6, 1.0, o) : 1, p = at(az, el, rim); pos.push(p.x, p.y, p.z); id.push(o >= 1 && el >= lowEl(az)); } }
@@ -126,4 +127,17 @@ const MUFU = {
   // 低い位置で結んだ長い髪：風が無いので真下へ垂れる（ナギの高いポニーテールが流れるのと対）
   streamers: [{ bone: 'head', off: [0, 0.0, -0.1], o: { len: 0.62, w0: 0.07, w1: 0.04, th: 0.04, n: 12, sides: 8, taper: 0.5, phase: 0, grav: 30, wind: 0, flutter: 0, lw: 0.0016, color: 0xd9d9e6, follow: 0.9 } }],
 };
-export const RIVALS = { neko: NEKO, mufu: MUFU };
+// 定速会（比較のためだけの写し）：縦切り prototype/slice/js/nagi.js の palette:'teisoku' と weapon:'staff' と同じ塗りと棒。lab_char で同じ場面に並べて撮るため
+const TEISOKU = {
+  label: '定速会', url: URL0 + 'A.vrm', board: { deck: 0x24223a, stripe: 0xf0604f }, anims: 'teisoku_',
+  opt: {
+    paint({ bake, cx, texs, parts, lum, set }) { const CORAL = [236, 92, 74], CORAL_D = [150, 44, 46], DARK = [36, 34, 52];
+      bake(cx, 1, (p) => /Tops/i.test(p.name), (D, i) => { const l = lum(D, i); if (l > 0.3) set(D, i, CORAL, 0.5 + l * 0.6); else set(D, i, CORAL_D, 0.6 + l * 1.5); });
+      bake(cx, 1, (p) => /Bottoms/i.test(p.name), (D, i) => set(D, i, DARK, 0.6 + lum(D, i) * 1.1));
+      recolorTiles(cx, texs, parts, (p) => p.kind === 3, (D, i) => { D[i] *= 0.5; D[i + 1] *= 0.42; D[i + 2] *= 0.45; }); },
+    gearFn({ add, place, qTo, R, s, V, THREE }) { const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), Ls = 1.7 * s, g0 = 0.45 * s;
+      const rod = new THREE.CylinderGeometry(0.017 * s, 0.019 * s, Ls, 10, 1); rod.translate(0, Ls / 2 - g0, 0); add(place(rod, hp, q), 0x5a3a2a, 'rightHand', 1, 0);
+      for (const yy of [-g0 + 0.03 * s, 0.0, Ls - g0 - 0.06 * s]) { const w = new THREE.CylinderGeometry(0.021 * s, 0.021 * s, 0.07 * s, 10, 1); w.translate(0, yy, 0); add(place(w, hp, q), 0xf0604f, 'rightHand', 1, 0); } },
+  },
+};
+export const RIVALS = { neko: NEKO, mufu: MUFU, teisoku: TEISOKU };
