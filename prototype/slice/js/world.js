@@ -1,0 +1,229 @@
+// 場面：夕方の住宅街〜商店街の一本道（-Z へ）。電柱と電線、踏切、遠景。静的な形は材質ごとに1つへまとめる（描画回数を抑える）
+import * as THREE from 'three';
+import { paintMat, wireMat, depthMat, U, sunDir } from './mat.js';
+import { mulberry } from './paint.js';
+import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, BOARD_ROWS, CELL, FCELL } from './paint2.js';
+import { boardMat } from './sky.js';
+
+class Batch {
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.e = []; this.i = []; }
+  quad(a, b, c, d, uv, col = [1, 1, 1], em = 0, nrm) {
+    const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d);
+    let n = nrm; if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l); }
+    for (let j = 0; j < 4; j++) { this.n.push(...n); this.c.push(...col); this.e.push(em); }
+    this.u.push(uv[0], uv[3], uv[2], uv[3], uv[2], uv[1], uv[0], uv[1]); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  box(x0, y0, z0, x1, y1, z1, uv, col, em = 0) {
+    const f = (name) => (uv[name] || uv.all), c = (name) => (col[name] || col.all || col), E = (name) => (typeof em === 'object' ? (em[name] || 0) : em);
+    if (f('px')) this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], f('px'), c('px'), E('px'));
+    if (f('nx')) this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], f('nx'), c('nx'), E('nx'));
+    if (f('pz')) this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], f('pz'), c('pz'), E('pz'));
+    if (f('nz')) this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], f('nz'), c('nz'), E('nz'));
+    if (f('py')) this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], f('py'), c('py'), E('py'));
+    if (f('ny')) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], f('ny'), c('ny'), E('ny'));
+  }
+  cyl(x, y0, z, r0, r1, h, seg, uv, col, em = 0) {
+    for (let i = 0; i < seg; i++) { const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1); const k = this.p.length / 3;
+      this.p.push(x + c0 * r0, y0, z + s0 * r0, x + c1 * r0, y0, z + s1 * r0, x + c1 * r1, y0 + h, z + s1 * r1, x + c0 * r1, y0 + h, z + s0 * r1);
+      this.n.push(c0, 0, s0, c1, 0, s1, c1, 0, s1, c0, 0, s0); for (let j = 0; j < 4; j++) { this.c.push(...col); this.e.push(em); }
+      const u0 = uv[0] + (uv[2] - uv[0]) * i / seg, u1 = uv[0] + (uv[2] - uv[0]) * (i + 1) / seg; this.u.push(u0, uv[3], u1, uv[3], u1, uv[1], u0, uv[1]); this.i.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+  }
+  addGeometry(geo, m, uv, tint = [1, 1, 1], em = 0, proj = null) {   // glTF の形を取り込む（頂点色＝焼いた AO×色）。proj があれば平面投影で絵を被せる
+    const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, k0 = this.p.length / 3, v = new THREE.Vector3(), nv = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(m);
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); nv.fromBufferAttribute(N, i);
+      if (proj) { const an = [Math.abs(nv.x), Math.abs(nv.y), Math.abs(nv.z)]; let a, b; if (an[2] >= an[0] && an[2] >= an[1]) { a = v.x; b = v.y; } else if (an[0] >= an[1]) { a = v.z; b = v.y; } else { a = v.x; b = v.z; }
+        const fu = ((a / proj.sx) % 1 + 1) % 1, fv = 1 - (((b / proj.sy) % 1 + 1) % 1); this.u.push(uv[0] + (uv[2] - uv[0]) * (0.02 + 0.96 * fu), uv[1] + (uv[3] - uv[1]) * (0.02 + 0.96 * fv)); }
+      else this.u.push((uv[0] + uv[2]) / 2, (uv[1] + uv[3]) / 2);
+      v.applyMatrix4(m); this.p.push(v.x, v.y, v.z); nv.applyMatrix3(nm).normalize(); this.n.push(nv.x, nv.y, nv.z);
+      const cr = C ? C.getX(i) : 1, cg = C ? C.getY(i) : 1, cb = C ? C.getZ(i) : 1; this.c.push(cr * tint[0], cg * tint[1], cb * tint[2]); this.e.push(em); this.i.push(k0 + i); }
+  }
+  mesh(mat) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(this.e, 1)); g.setIndex(this.i); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+  }
+}
+const uvc = (c, S = 2048, sub) => { const pad = 0.5; let x0 = (c.x + pad) / S, y0 = (c.y + pad) / S, x1 = (c.x + c.w - pad) / S, y1 = (c.y + c.h - pad) / S; if (sub) { const w = x1 - x0, h = y1 - y0; return [x0 + w * sub[0], y0 + h * sub[1], x0 + w * sub[2], y0 + h * sub[3]]; } return [x0, y0, x1, y1]; };
+const flip = (uv) => [uv[2], uv[1], uv[0], uv[3]];
+
+export function buildWorld(opt, glb) {
+  const root = new THREE.Group(), stat = { texBytes: 0, tex: {} };
+  const AT = makeAtlases(), road = makeRoad(), fol = makeFoliage();
+  U.uDetail.value = makeDetail();
+  const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], i: [] } };
+  const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201);
+  const fb = (t) => (t === 0 ? B.f0 : t === 1 ? B.f1 : B.p);
+  const fuv = (name, sub) => uvc(FCELL[name], 1024, sub);
+  const card = (name, x, y, z, w, h, ax, col = [1, 1, 1], sub) => { const uv = fuv(name, sub); if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col); };
+  const decal = (name, x, z, w, l, col = [1, 1, 1]) => B.fol.quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
+  const tree = (x, z, s = 1, col = [1, 1, 1]) => { card('tree', x, 0, z, 5 * s, 5 * s, 'z', col); card('tree', x, 0, z, 5 * s, 5 * s, 'x', col); };
+  const wire = (a, b, w = 0.012, sag = 0.4, seg = 10) => { const W = B.wire; let prev = null; for (let i = 0; i <= seg; i++) { const t = i / seg, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+      if (prev) { const k = W.p.length / 3, nx = [p[0] * 2 - prev[0], p[1] * 2 - prev[1], p[2] * 2 - prev[2]]; W.p.push(...prev, ...prev, ...p, ...p); W.n.push(...p, ...p, ...nx, ...nx); W.s.push(-1, 1, -1, 1); W.w.push(w, w, w, w); W.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } prev = p; } };
+
+  // ---- 地面と道 ----
+  const DK = [0.34, 0.33, 0.36];
+  B.gnd.quad([-400, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [-400, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]);   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
+  for (let z = 40; z > -(opt.roadLen || 260); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }
+  decal('tomare', -1.1, -58.5, 1.5, 3.4); decal('zebra', 0, -61.2, 5.0, 0.45); decal('manhole', 0.9, -9, 0.7, 0.7); decal('manhole', -0.6, -33, 0.7, 0.7); decal('manhole', 1.2, -51, 0.7, 0.7); decal('tomare', 1.1, 13, 1.5, 3.4);
+
+  // ---- 建物 (A)：箱＋描いた正面。張り出し（庇・袖看板・日よけ・室外機）だけ立体 ----
+  const lots = [];
+  const bldA = (side, zc, fi, setback, tint) => {
+    const f = AT.fronts[fi], w = f.wm, h = f.hm, D = 7.5 + r() * 2, xs = side * (3.25 + setback), xb = xs + side * D, x0 = Math.min(xs, xb), x1 = Math.max(xs, xb), z0 = zc - w / 2, z1 = zc + w / 2;
+    const b = fb(f.tex), fu = uvc(f), sd = AT.sides[(r() * 2) | 0], su = uvc(sd, 2048, [0, 0, Math.min(1, D / sd.wm), 1]);
+    const wallT = tint.map((v) => v * 0.92);
+    // 正面
+    if (side < 0) b.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], fu, tint, 1); else b.quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], fu, tint, 1);
+    // 側面・背面
+    B.p.quad([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], side < 0 ? flip(su) : su, wallT, 1); B.p.quad([x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0], side < 0 ? su : flip(su), wallT, 1);
+    if (side < 0) B.p.quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], WH, [0.5, 0.48, 0.5]); else B.p.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], WH, [0.5, 0.48, 0.5]);
+    const gable = (f.kind === 'house') || (f.kind === 'shop') || (f.kind === 'shutter' && r() < 0.5);
+    if (gable) {
+      const xm = (x0 + x1) / 2, rh = 1.7 + r() * 0.5, ov = 0.45, ru = uvc(CELL.roof), sl = Math.hypot((x1 - x0) / 2 + ov, rh), dy = -ov * rh / ((x1 - x0) / 2);
+      for (let z = z0 - 0.3; z < z1 + 0.3; z += 4) { const za = z, zb = Math.min(z + 4, z1 + 0.3), uu = [ru[0], ru[1], ru[0] + (ru[2] - ru[0]) * (zb - za) / 4, ru[3]];
+        for (let k = 0; k < 2; k++) { const t0 = k / 2, t1 = (k + 1) / 2; const L = (t) => [x0 - ov + (xm - x0 + ov) * (1 - t), h + dy + (rh - dy) * (1 - t)], Rr = (t) => [x1 + ov - (x1 + ov - xm) * (1 - t), h + dy + (rh - dy) * (1 - t)];
+          let a = L(t1), c = L(t0); B.p.quad([a[0], a[1], za], [a[0], a[1], zb], [c[0], c[1], zb], [c[0], c[1], za], uu, [0.9, 0.9, 0.95]);
+          a = Rr(t1); c = Rr(t0); B.p.quad([a[0], a[1], zb], [a[0], a[1], za], [c[0], c[1], za], [c[0], c[1], zb], uu, [0.9, 0.9, 0.95]); } }
+      for (const z of [z0, z1]) { const q = [[x0, h, z], [x1, h, z], [xm, h + rh, z], [xm, h + rh, z]]; if (z === z1) B.p.quad(q[0], q[1], q[2], q[3], WH, wallT.map((v) => v * 0.8)); else B.p.quad(q[1], q[0], q[2], q[3], WH, wallT.map((v) => v * 0.8)); }
+      B.p.box(xm - 0.12, h + rh - 0.05, z0 - 0.35, xm + 0.12, h + rh + 0.12, z1 + 0.35, { all: WH }, [0.2, 0.22, 0.3]);   // 棟
+      // 軒先の樋
+      for (const sx of [x0 - ov, x1 + ov - 0.1]) B.p.box(sx, h + dy - 0.1, z0 - 0.3, sx + 0.1, h + dy, z1 + 0.3, { all: WH }, [0.55, 0.55, 0.6]);
+    } else {
+      B.p.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], WH, [0.34, 0.33, 0.37]);
+      const pc = [0.62, 0.6, 0.62]; B.p.box(x0 - 0.08, h, z0 - 0.08, x1 + 0.08, h + 0.35, z0 + 0.12, { all: WH }, pc); B.p.box(x0 - 0.08, h, z1 - 0.12, x1 + 0.08, h + 0.35, z1 + 0.08, { all: WH }, pc); B.p.box(x0 - 0.08, h, z0, x0 + 0.12, h + 0.35, z1, { all: WH }, pc); B.p.box(x1 - 0.12, h, z0, x1 + 0.08, h + 0.35, z1, { all: WH }, pc);
+      const tx = (x0 + x1) / 2 + (r() - 0.5) * 2, tz = zc + (r() - 0.5) * 2; B.p.box(tx - 1.1, h, tz - 0.9, tx + 1.1, h + 2.0, tz + 0.9, { all: WH }, [0.5, 0.49, 0.53]);   // 塔屋
+      B.p.cyl(tx + 2, h + 0.5, tz, 0.55, 0.55, 1.2, 10, WH, [0.72, 0.7, 0.66]); for (const ox of [-0.4, 0.4]) B.p.box(tx + 2 + ox - 0.04, h, tz - 0.04, tx + 2 + ox + 0.04, h + 0.5, tz + 0.04, { all: WH }, [0.3, 0.3, 0.34]);   // 高架水槽
+      if (r() < 0.7) { const ax = xs + side * 0.6; B.p.box(ax - 0.03, h, zc - 0.03, ax + 0.03, h + 3.2, zc + 0.03, { all: WH }, [0.3, 0.3, 0.34]); for (let k = 0; k < 5; k++) B.p.box(ax - 0.5 + k * 0.05, h + 2.2 + k * 0.2, zc - 0.015, ax + 0.5 - k * 0.05, h + 2.23 + k * 0.2, zc + 0.015, { all: WH }, [0.3, 0.3, 0.34]); }   // アンテナ
+    }
+    // 張り出し
+    const out = (d) => xs - side * d;
+    if (f.kind === 'shop') { const y0 = 3.05, y1 = 2.5, d = 1.3, au = uvc(CELL.awning); for (let z = z0 + 0.4; z < z1 - 0.5; z += 2) { const zb = Math.min(z + 2, z1 - 0.4); const A = [[xs, y0, z], [xs, y0, zb], [out(d), y1, zb], [out(d), y1, z]]; if (side < 0) { B.p.quad(A[3], A[2], A[1], A[0], au, [1, 1, 1]); B.p.quad(A[0], A[1], A[2], A[3], au, [0.7, 0.7, 0.75]); } else { B.p.quad(A[0], A[1], A[2], A[3], au, [1, 1, 1]); B.p.quad(A[3], A[2], A[1], A[0], au, [0.7, 0.7, 0.75]); } } }
+    if (f.kind !== 'house' && f.kind !== 'apart') { const si = (r() * 6) | 0, su2 = uvc(CELL['sleeve' + si]), zz = zc + (r() - 0.5) * (w - 2), y0 = 3.3 + r() * 0.8, xa = Math.min(xs, out(0.75)) + (side < 0 ? 0.15 : 0), xbb = xa + 0.6;
+      B.p.box(xa, y0, zz - 0.07, xbb, y0 + 1.6, zz + 0.07, { pz: su2, nz: su2, all: WH }, { all: [0.25, 0.25, 0.3], pz: [1, 1, 1], nz: [1, 1, 1] }, { pz: 1, nz: 1 }); }
+    if ((f.kind === 'shop' || f.kind === 'shutter' || f.kind === 'izakaya') && r() < 0.45) { const vz = z0 + 0.7 + r() * 0.5, vn = r() < 0.5 ? 'vendA' : 'vendB', vu = uvc(CELL[vn]); const xa = Math.min(xs, out(0.72)), xbb = Math.max(xs, out(0.72)), vc = vn === 'vendA' ? [0.5, 0.56, 0.62] : [0.62, 0.58, 0.54];
+      B.p.box(xa, 0, vz - 0.5, xbb, 1.83, vz + 0.5, side < 0 ? { px: vu, all: WH } : { nx: vu, all: WH }, { all: vc, px: [1, 1, 1], nx: [1, 1, 1] }, side < 0 ? { px: 1 } : { nx: 1 }); }
+    if (r() < 0.7) { const az = z1 - 0.9 - r() * 1.5, xa = Math.min(xs, out(0.35)), xbb = Math.max(xs, out(0.35)), au = uvc(CELL.acFront); B.p.box(xa, 0.1, az - 0.4, xbb, 0.7, az + 0.4, side < 0 ? { px: au, all: WH } : { nx: au, all: WH }, { all: [0.78, 0.77, 0.74], px: [1, 1, 1], nx: [1, 1, 1] }); }
+    B.p.box(Math.min(xs, out(0.3)), h - 0.02, z0 - 0.1, Math.max(xs, out(0.3)), h + 0.12, z1 + 0.1, { all: WH }, [0.45, 0.44, 0.5]);   // 軒
+    lots.push({ side, zc, w, h, xs, kind: f.kind, D });
+    return { xs, out, z0, z1, f };
+  };
+  // (B) glTF の建物（bpy で作った立体。面取り・窓の彫り込み・瓦・焼いた AO）
+  const bldB = (side, zc, bi, setback, tint) => {
+    const src = glb.houses[bi % glb.houses.length], w = src.w, xs = side * (3.25 + setback);
+    const m = new THREE.Matrix4().makeRotationY(side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(xs, 0, zc); const ox = r() * 7, oy = r() * 3; B.p.addGeometry(src.geo, m, uvc(CELL.wallPlain), tint.map((v) => v * 1.25), 0, { sx: 8.6, sy: 6.9 }); if (src.lit) B.p.addGeometry(src.lit, m, uvc(CELL.room), [1.1, 1.1, 1.1], 1, { sx: 3.6, sy: 3.0 });
+    lots.push({ side, zc, w, h: 6, xs, kind: 'glb', D: src.d }); return { xs, out: (d) => xs - side * d, z0: zc - w / 2, z1: zc + w / 2, f: { kind: 'house', wm: w } };
+  };
+
+  const used = { '-1': [], '1': [] };
+  const plan = (side, seed) => {
+    const rr = mulberry(seed); let z = 26; const recent = [], other = used[-side] || [];
+    while (z > -158) {
+      if (z < -62 && z > -77) { z = -77.5; continue; }   // 踏切
+      const gap = rr() < (side > 0 ? 0.20 : 0.14) && z < 14 && !(z < -50 && z > -62);
+      if (gap) { const gw = 5 + rr() * 5; yard(side, z - gw / 2, gw, rr); z -= gw + 0.4; continue; }
+      let fi, tries = 0; do { fi = (rr() * 8) | 0; if (z < -44 && z > -62 && rr() < 0.7) fi = [3, 4, 5, 7][(rr() * 4) | 0]; } while ((recent.includes(fi) || other.slice(-2).includes(fi)) && ++tries < 30); recent.push(fi); if (recent.length > 3) recent.shift(); used[side].push(fi);
+      const fw = AT.fronts[fi].wm; if (z - fw < -62 && z > -62) { z = -62; continue; }
+      const kind = AT.fronts[fi].kind, setback = (kind === 'house' || kind === 'apart') ? (rr() < 0.5 ? 1.5 + rr() * 0.8 : 0.25) : 0.1 + rr() * 0.25;
+      const tint = [0.92 + rr() * 0.14, 0.92 + rr() * 0.12, 0.92 + rr() * 0.14];
+      const useB = opt.b && glb && (opt.a ? (z < 6 && z > -30 && (kind === 'house')) : true);
+      const L = useB ? bldB(side, z - (useB ? glb.houses[fi % glb.houses.length].w : fw) / 2, fi, Math.min(setback, 0.4) + 0.2, tint) : bldA(side, z - fw / 2, fi, setback, tint);
+      const zc = (L.z0 + L.z1) / 2, wv = L.z1 - L.z0;
+      // 敷地の小物
+      if (setback > 1.2 && !useB) { const xw = side * 3.3, bu = uvc(CELL.block, 2048, [0, 0, Math.min(1, (wv - 1.4) / 8), 1]); const xa = Math.min(xw, xw + side * 0.13), xbb = Math.max(xw, xw + side * 0.13);
+        B.p.box(xa, 0, L.z0 + 1.4, xbb, 1.45, L.z1, { px: bu, nx: bu, all: WH }, { all: [0.66, 0.65, 0.66], px: [1, 1, 1], nx: [1, 1, 1] });
+        card('hedge', xw + side * 0.5, 0.9, zc + 0.7, wv - 1.6, 1.3, 'z', [0.9, 1, 0.9]); if (rr() < 0.7) tree(xw + side * (1.0 + rr() * 0.5), L.z0 + 2 + rr() * (wv - 4), 0.9 + rr() * 0.5, [0.85 + rr() * 0.3, 0.95, 0.85]); }
+      else { if (rr() < 0.75) card('pots', L.out(0.28), 0, zc + (rr() - 0.5) * (wv - 3.4), 3, 1.5, 'z'); if (rr() < 0.45) card('bike', L.out(0.4), 0, L.z0 + 1.2 + rr() * 2, 1.8, 1.15, 'z', [0.9, 0.9, 1]); }
+      card('weeds', side * 3.22, 0, zc, 4, 0.5 + rr() * 0.4, 'z', [0.8, 0.9, 0.8]);
+      z -= wv + (rr() < 0.3 ? 0.9 + rr() * 0.8 : 0.12);
+    }
+    zEnd[side] = z;
+  };
+  const zEnd = {};
+  const yard = (side, zc, gw, rr) => {   // 空き地・駐車場：網の柵、木、雑草
+    const x = side * 3.3; for (let z = zc - gw / 2; z < zc + gw / 2 - 0.1; z += 4) card('fence', x, 0, z + Math.min(4, zc + gw / 2 - z) / 2, Math.min(4, zc + gw / 2 - z), 1.6, 'z', [1, 1, 1], [0, 0, Math.min(1, (zc + gw / 2 - z) / 4), 1]);
+    tree(x + side * (3 + rr() * 3), zc + (rr() - 0.5) * gw * 0.5, 1.2 + rr() * 0.6); if (rr() < 0.6) tree(x + side * (6 + rr() * 3), zc + (rr() - 0.5) * gw, 1.5);
+    for (let k = 0; k < 3; k++) card('weeds', x + side * (0.3 + k * 1.5), 0, zc + (rr() - 0.5) * gw * 0.6, 4, 0.7 + rr() * 0.5, k % 2 ? 'x' : 'z', [0.85, 0.95, 0.8]);
+    B.p.quad([Math.min(x, x + side * 14), 0.005, zc + gw / 2], [Math.max(x, x + side * 14), 0.005, zc + gw / 2], [Math.max(x, x + side * 14), 0.005, zc - gw / 2], [Math.min(x, x + side * 14), 0.005, zc - gw / 2], WH, [0.42, 0.41, 0.43]);
+  };
+  plan(-1, 101); plan(1, 202);
+
+  // ---- 電柱と電線 ----
+  const poles = [];
+  const pole = (x, z, o = {}) => {
+    const pu = uvc(CELL.pole), H = o.h ?? 9.6, side = Math.sign(x); B.p.cyl(x, 0, z, 0.17, 0.12, H, 8, pu, [0.86, 0.85, 0.86]);
+    if (o.stripe !== false) B.p.cyl(x, 0, z, 0.19, 0.185, 1.2, 8, uvc(CELL.stripe), [1, 1, 1]);
+    const arm = (y, hw) => B.p.box(x - hw, y, z - 0.05, x + hw, y + 0.09, z + 0.05, { all: WH }, [0.45, 0.45, 0.5]);
+    if (!o.small) { arm(8.75, 1.0); arm(7.85, 0.75); for (const ox of [-0.8, -0.25, 0.5]) B.p.cyl(x + ox, 8.84, z, 0.04, 0.03, 0.16, 5, WH, [0.8, 0.8, 0.84]); }
+    if (o.trans) { B.p.cyl(x - side * 0.42, 6.6, z, 0.3, 0.3, 0.85, 10, WH, [0.55, 0.57, 0.62]); B.p.box(x - side * 0.6, 6.5, z - 0.3, x, 6.58, z + 0.3, { all: WH }, [0.4, 0.4, 0.45]); B.p.cyl(x - side * 0.42, 7.45, z, 0.05, 0.03, 0.2, 5, WH, [0.85, 0.85, 0.9]); }
+    if (o.ad === true) { const au = uvc(CELL.poleAd); B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { pz: au, all: WH }, [1, 1, 1]); }
+    if (o.lamp) { const lx = x - side * 1.3; B.p.box(Math.min(x, lx), 6.25, z - 0.03, Math.max(x, lx), 6.31, z + 0.03, { all: WH }, [0.5, 0.5, 0.55]); B.p.box(lx - 0.22, 6.12, z - 0.1, lx + 0.22, 6.25, z + 0.1, { ny: GL, all: WH }, { all: [0.6, 0.6, 0.65], ny: [1, 0.93, 0.78] }, { ny: 1.6 }); }
+    if (o.sign) { const sx = x - side * 0.05, su = uvc(CELL[o.sign]); B.p.box(sx - 0.3, 2.75, z + 0.2, sx + 0.3, 3.35, z + 0.22, { pz: su, all: WH }, [1, 1, 1]); }
+    poles.push({ x, z, H, small: o.small });
+  };
+  const LP = [10, -6, -22, -38, -52, -63.2, -78.5, -94, -110, -126, -142];
+  LP.forEach((z, i) => pole(-2.95, z, { trans: i % 3 === 1, lamp: i % 2 === 0, ad: i === 0 || i === 3, sign: i === 2 ? 'sgStop' : i === 4 ? 'sg30' : i === 0 ? 'sg30' : null }));
+  const RP = [18, -14, -46, -86, -118]; RP.forEach((z, i) => pole(2.95, z, { small: true, h: 7.6, lamp: true, ad: i % 2 === 0, stripe: false, sign: i === 1 ? 'sgStop' : null }));
+  for (let i = 0; i < LP.length - 1; i++) { const a = LP[i], b = LP[i + 1], x = -2.95;
+    for (const ox of [-0.8, -0.25, 0.5]) wire([x + ox, 8.98, a], [x + ox, 8.98, b], 0.014, 0.35 + r() * 0.15);
+    for (const ox of [-0.55, 0.45]) wire([x + ox, 7.94, a], [x + ox, 7.94, b], 0.012, 0.4 + r() * 0.2);
+    wire([x + 0.2, 6.5, a], [x + 0.2, 6.5, b], 0.034, 0.55); wire([x + 0.22, 6.1, a], [x + 0.22, 6.1, b], 0.016, 0.6); wire([x - 0.2, 5.75, a], [x - 0.2, 5.75, b], 0.012, 0.5);
+    // 引き込み線：近くの建物の軒へ
+    for (const L of lots) if (Math.abs(L.zc - a) < 9 && r() < 0.8) wire([x, 7.6, a], [L.xs, Math.min(L.h - 0.3, 6.2), L.zc + (r() - 0.5) * 2], 0.008, 0.25 + r() * 0.2, 6);
+  }
+  // 縦切り：区間を繰り返すとき、最後の電柱から次の区間の最初の電柱へ電線を渡す（継ぎ目で電線が切れない）
+  const PERIOD = 26 - Math.min(zEnd[-1], zEnd[1]) + 0.3;
+  if (opt.wrap) { const a = LP[LP.length - 1], b = LP[0] - PERIOD, x = -2.95; for (const ox of [-0.8, -0.25, 0.5]) wire([x + ox, 8.98, a], [x + ox, 8.98, b], 0.014, 0.45); for (const ox of [-0.55, 0.45]) wire([x + ox, 7.94, a], [x + ox, 7.94, b], 0.012, 0.5); wire([x + 0.2, 6.5, a], [x + 0.2, 6.5, b], 0.034, 0.7);
+    const c = RP[RP.length - 1], d = RP[0] - PERIOD; wire([2.95, 7.4, c], [2.95, 7.4, d], 0.012, 0.9); wire([2.95, 6.9, c], [2.95, 6.9, d], 0.02, 1.0); }
+  for (let i = 0; i < RP.length - 1; i++) { wire([2.95, 7.4, RP[i]], [2.95, 7.4, RP[i + 1]], 0.012, 0.7); wire([2.95, 6.9, RP[i]], [2.95, 6.9, RP[i + 1]], 0.02, 0.8); }
+  RP.forEach((z) => { let best = LP[0]; for (const l of LP) if (Math.abs(l - z) < Math.abs(best - z)) best = l; wire([2.95, 7.3, z], [-2.95, 7.9, best], 0.012, 0.25, 8); wire([2.95, 6.8, z], [-2.95, 6.4, best], 0.016, 0.3, 8); });
+
+  // ---- 踏切 ----
+  { const tu = uvc(CELL.track), bal = uvc(CELL.track, 2048, [0, 0.36, 1, 0.74]);
+    for (let x = -120; x < 120; x += 3) { for (const z of [-68.0, -70.5]) B.p.quad([x, 0.04, z], [x + 3, 0.04, z], [x + 3, 0.04, z - 1.5], [x, 0.04, z - 1.5], tu, [1, 1, 1], 1);
+      for (const [za, zb] of [[-66.6, -68.0], [-69.5, -70.5], [-72.0, -73.4]]) B.p.quad([x, 0.03, za], [x + 3, 0.03, za], [x + 3, 0.03, zb], [x, 0.03, zb], bal, [0.95, 0.95, 0.95]); }
+    const pk = uvc(CELL.plank); for (let x = -3; x < 3; x += 2) for (const [za, zb] of [[-66.6, -68.25], [-68.25 - 1.0, -70.75], [-71.75, -73.4]]) B.p.quad([x, 0.065, za], [x + 2, 0.065, za], [x + 2, 0.065, zb], [x, 0.065, zb], pk, [1, 1, 1]);
+    for (const z of [-68.2, -69.27, -70.7, -71.77]) B.p.box(-3, 0.04, z - 0.035, 3, 0.085, z + 0.035, { all: WH }, [0.75, 0.68, 0.66]);
+    const sig = (x, z, face) => { const su = uvc(CELL.stripe); B.p.cyl(x, 0, z, 0.07, 0.07, 4.3, 8, [su[0], su[1], su[2], su[3]], [1, 1, 1]);
+      card('xbuck', x, 3.2, z + face * 0.09, 1.3, 1.3, 'x'); const lu = uvc(CELL.lampR), lo = uvc(CELL.lampOff);
+      B.p.box(x - 0.62, 2.35, z - 0.05, x + 0.62, 2.75, z + 0.05, { all: WH }, [0.1, 0.1, 0.12]);
+      for (const [ox, u, em] of [[-0.36, lu, 2.2], [0.36, lo, 0]]) { if (face > 0) B.p.quad([x + ox - 0.17, 2.38, z + 0.06], [x + ox + 0.17, 2.38, z + 0.06], [x + ox + 0.17, 2.72, z + 0.06], [x + ox - 0.17, 2.72, z + 0.06], u, [1, 1, 1], em); else B.p.quad([x + ox + 0.17, 2.38, z - 0.06], [x + ox - 0.17, 2.38, z - 0.06], [x + ox - 0.17, 2.72, z - 0.06], [x + ox + 0.17, 2.72, z - 0.06], u, [1, 1, 1], em); }
+      B.p.box(x - 0.16, 0.7, z - 0.16, x + 0.16, 1.35, z + 0.16, { all: WH }, [0.2, 0.2, 0.24]);
+      // 上がった遮断かん
+      const dir = -Math.sign(x), L = 4.6, an = 1.36, ex = Math.cos(an) * L * dir, ey = Math.sin(an) * L; const m = new THREE.Matrix4().makeRotationZ(dir > 0 ? an : Math.PI - an).setPosition(x, 1.05, z + face * 0.2);
+      const bg = new THREE.BoxGeometry(L, 0.07, 0.07); bg.translate(L / 2, 0, 0); const cols = new Float32Array(bg.attributes.position.count * 3); for (let i = 0; i < bg.attributes.position.count; i++) { const s = Math.floor(bg.attributes.position.getX(i) / 0.45 + 0.01) % 2; cols.set(s ? [0.88, 0.72, 0.22] : [0.13, 0.13, 0.15], i * 3); } bg.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      const seg = new THREE.BoxGeometry(L, 0.07, 0.07, 10, 1, 1); seg.translate(L / 2, 0, 0); const c2 = new Float32Array(seg.attributes.position.count * 3); const ni = seg.toNonIndexed(); const cc = new Float32Array(ni.attributes.position.count * 3); for (let i = 0; i < ni.attributes.position.count; i += 3) { const cx = (ni.attributes.position.getX(i) + ni.attributes.position.getX(i + 1) + ni.attributes.position.getX(i + 2)) / 3; const s = Math.floor(cx / 0.46) % 2; for (let k = 0; k < 3; k++) cc.set(s ? [0.88, 0.72, 0.22] : [0.13, 0.13, 0.15], (i + k) * 3); } ni.setAttribute('color', new THREE.BufferAttribute(cc, 3)); B.p.addGeometry(ni, m, WH);
+    };
+    sig(-3.05, -65.9, 1); sig(3.05, -74.1, -1);
+    for (const z of [-66.45, -73.55]) for (const s of [-1, 1]) for (let x = 3.9; x < 60; x += 4) card('fence', s * (x + 2), 0, z, 4, 1.3, 'x', [0.9, 0.9, 0.95]);
+    // 架線柱と架線
+    for (const x of [-16, 13, 44, -48]) { for (const z of [-66.9, -73.1]) B.p.box(x - 0.12, 0, z - 0.12, x + 0.12, 7.2, z + 0.12, { all: WH }, [0.36, 0.38, 0.42]); B.p.box(x - 0.1, 6.6, -73.1, x + 0.1, 6.85, -66.9, { all: WH }, [0.36, 0.38, 0.42]); B.p.box(x - 0.06, 7.1, -73.1, x + 0.06, 7.2, -66.9, { all: WH }, [0.36, 0.38, 0.42]); }
+    const cx = [-110, -48, -16, 13, 44, 110]; for (let i = 0; i < cx.length - 1; i++) for (const z of [-68.75, -71.25]) { wire([cx[i], 6.5, z], [cx[i + 1], 6.5, z], 0.02, 0.5, 12); wire([cx[i], 5.6, z], [cx[i + 1], 5.6, z], 0.014, 0.08, 6); for (let k = 1; k < 6; k++) { const t = k / 6, xx = cx[i] + (cx[i + 1] - cx[i]) * t; wire([xx, 6.5 - 0.5 * 4 * t * (1 - t), z], [xx, 5.6 - 0.08 * 4 * t * (1 - t), z], 0.008, 0, 1); } }
+  }
+
+  // ---- 代役の人物（単純な立ち姿。逆光の縁と黄色のマフラーだけ） ----
+  if (opt.fig) { const fx = 0.5, fz = -7.5, navy = [0.12, 0.14, 0.26]; B.p.cyl(fx - 0.1, 0, fz, 0.07, 0.09, 0.82, 8, WH, [0.1, 0.1, 0.16]); B.p.cyl(fx + 0.1, 0, fz, 0.07, 0.09, 0.82, 8, WH, [0.1, 0.1, 0.16]);
+    B.p.cyl(fx, 0.8, fz, 0.19, 0.2, 0.56, 10, WH, navy); B.p.cyl(fx, 1.36, fz, 0.2, 0.09, 0.1, 10, WH, navy); B.p.cyl(fx - 0.25, 0.82, fz, 0.05, 0.06, 0.55, 6, WH, [0.85, 0.85, 0.88]); B.p.cyl(fx + 0.25, 0.82, fz, 0.05, 0.06, 0.55, 6, WH, navy);
+    const hg = new THREE.SphereGeometry(0.115, 12, 10), m = new THREE.Matrix4().makeScale(1, 1.1, 1).setPosition(fx, 1.56, fz); B.p.addGeometry(hg, m, WH, [0.16, 0.12, 0.14]);
+    B.p.box(fx - 0.14, 1.38, fz - 0.14, fx + 0.14, 1.47, fz + 0.14, { all: WH }, [0.92, 0.68, 0.12]); B.p.box(fx - 0.03, 0.95, fz + 0.13, fx + 0.07, 1.42, fz + 0.16, { all: WH }, [0.92, 0.68, 0.12]);
+    B.p.box(fx - 0.05, 1.55, fz + 0.1, fx + 0.03, 1.8, fz + 0.16, { all: WH }, [0.14, 0.1, 0.12]); }
+
+  // ---- (B) の小物：glTF（室外機・自販機の箱・プロパンのボンベなど） ----
+  if (opt.b && glb && glb.props.length) { const rr = mulberry(77); for (const L of lots) { if (rr() < 0.5) continue; const pr = glb.props[(rr() * glb.props.length) | 0]; const x = L.xs - L.side * 0.4, z = L.zc + (rr() - 0.5) * (L.w - 2); const m = new THREE.Matrix4().makeRotationY(L.side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(x, 0, z); B.p.addGeometry(pr.geo, m, WH); } }
+
+  // ---- 材質とメッシュ ----
+  const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2]), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false }) };
+  const meshes = {};
+  mats.gnd = mats.p;
+  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol']) { if (!B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd'; root.add(m); meshes[k] = m; }
+  { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); g.setIndex(W.i);
+    const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
+
+  // ---- (C) 遠景・中景：描いた板の輪（4層の視差）。太陽の方角だけ低くして、道の先に日が落ちるようにする ----
+  let boardTex = null;
+  if (opt.c) { boardTex = makeBoards(); const bm = boardMat(boardTex);
+    BOARD_ROWS.forEach((o, row) => { const g = new THREE.CylinderGeometry(o.R, o.R, o.H, 96, 1, true, 0, Math.PI * 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { uv.setY(i, (row + (1 - uv.getY(i))) / 4 * 0.996 + 0.0005); uv.setX(i, uv.getX(i) * o.rep + o.rot); }
+      const m = new THREE.Mesh(g, bm); m.position.set(0, o.H / 2 + o.yb, -60); m.frustumCulled = false; m.renderOrder = -5 - row; m.userData.cast = false; m.userData.board = true; root.add(m); });
+  }
+  for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex]) if (t) stat.texBytes += t.userData.bytes || 0;
+  stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
+  return { root, meshes, mats, stat, lots, poles, period: PERIOD, zStart: 26 };
+}

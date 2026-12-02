@@ -1,0 +1,149 @@
+// fx.js：手応えを「光」で作る（docs/68 §3.2 の作り替え、docs/69 §6.2-6）。記号（補色コマ・網点・星形の札・描き文字・虹尾・GO!）は使わない。
+// すべて加算の HDR の光で、alpha は 0 を書く（後処理の alpha＝空の抜け／水たまりを壊さない）。ブルームでにじむ。
+//  ・火花：刃の接点から飛ぶ短い光の筋（速度の向きに伸ばした板）。白＝弾いた／青白＝弾かれた・受けた／金＝斬れた／藍＝斬られた（docs/01「火花の色の固定」）
+//  ・接点の小さなフレア：芯のにじみ＋横の筋＋細い4本の光条（0.1〜0.2秒）。点光源として路面・壁・人物を照らす（mat.js／shade.js の uFxPos）
+//  ・刃の光の帯：斬りの刃の軌跡を光の帯で残す。帯の中心が周りを照らす
+//  ・予兆の印（技ごと。docs/01「予兆の印を技ごとに」）：横斬り＝棒の先のきらめき／突き＝主人公の首の高さを横切る光の線／足払い＝路面の光の弧。着弾 0.17 秒前に白く太く
+//  ・刃の通り道：差（斬れる時間）のあいだ、二人のあいだの路面に落ちる暖かい光の帯（残りの長さで弱まる。一拍は 1.7 倍の幅。立ち直りの予兆は珊瑚色で明滅）
+//  ・とどめの光の一線：相手の胸の高さを横切る長い光の線、その後の静けさ（露出を少し落とす）
+// 粒と帯は「乗り物の座標」（rideGroup の子）に置く＝二人と一緒に進む。照明の位置だけ世界座標へ直して渡す。
+import * as THREE from 'three';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const BLEND = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
+export const COL = {   // HDR（リニア）
+  white: new THREE.Color(9.0, 8.2, 7.2), ice: new THREE.Color(3.2, 5.4, 8.0), gold: new THREE.Color(9.0, 5.6, 2.0), bruise: new THREE.Color(0.9, 0.95, 2.6), coral: new THREE.Color(8.0, 2.6, 1.9), warm: new THREE.Color(7.0, 4.6, 2.4),
+};
+const colOf = (c) => { if (c && c.isColor) return c; const s = String(c || '').toLowerCase(); return s === '#9fdcff' ? COL.ice : s === '#ffd21f' ? COL.gold : s === '#4d4fa8' ? COL.bruise : COL.white; };
+
+export function makeFx(o) {
+  const { scene, ride, camera, MU } = o;   // ride＝乗り物の座標の Group
+  const group = new THREE.Group(); ride.add(group);
+  const F = { group, light: [{ p: V(), c: new THREE.Color(), t: 0, d: 1 }, { p: V(), c: new THREE.Color(), t: 0, d: 1 }], stat: { sparks: 0 } };
+
+  // ── 光の筋（火花）：N 枚の板。CPU で毎コマ詰める ──
+  const N = 320, sp = [];
+  const gS = new THREE.BufferGeometry(), aA = new Float32Array(N * 4 * 3), aB = new Float32Array(N * 4 * 3), aC = new Float32Array(N * 4 * 4), aS = new Float32Array(N * 4 * 2), idx = [];
+  for (let i = 0; i < N; i++) { const k = i * 4; aS.set([-1, 0, 1, 0, -1, 1, 1, 1], k * 2); idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  gS.setAttribute('position', new THREE.BufferAttribute(aA, 3)); gS.setAttribute('aB', new THREE.BufferAttribute(aB, 3)); gS.setAttribute('aC', new THREE.BufferAttribute(aC, 4)); gS.setAttribute('aS', new THREE.BufferAttribute(aS, 2)); gS.setIndex(idx);
+  const mS = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes: { value: new THREE.Vector2(1280, 720) } },
+    vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; varying vec4 vC; varying vec2 vS;
+      void main(){ vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
+        vec2 sa = a.xy / a.w, sb = b.xy / b.w; vec2 d = (sb - sa) * uRes; float L = length(d); vec2 t = L > 1e-3 ? d / L : vec2(1.0, 0.0); vec2 n = vec2(-t.y, t.x);
+        vec4 p = mix(a, b, aS.y); float w = max(1.6, aC.w * uRes.y / max(p.w, 0.05));   // 太さ（画素）。遠くでも 1.6px を下回らない
+        p.xy += n * aS.x * w / uRes * p.w; p.xy += t * (aS.y * 2.0 - 1.0) * w * 0.5 / uRes * p.w; gl_Position = p; vC = aC; vS = aS; }`,
+    fragmentShader: `varying vec4 vC; varying vec2 vS; void main(){ float e = 1.0 - abs(vS.x); e = e * e; float tail = mix(0.25, 1.0, vS.y); gl_FragColor = vec4(vC.rgb * e * tail, 0.0); }`,
+  }, BLEND));
+  const mSp = new THREE.Mesh(gS, mS); mSp.frustumCulled = false; mSp.renderOrder = 20; group.add(mSp);
+  for (let i = 0; i < N; i++) sp.push({ on: false, p: V(), v: V(), c: new THREE.Color(), life: 0, age: 0, w: 0.01, len: 0.06, g: 9 });
+  let spI = 0;
+  F.spark = (pos, dir, color, n) => {   // pos：世界座標。粒は乗り物の座標へ
+    const c = colOf(color), lp = ride.worldToLocal(pos.clone()), d = dir ? dir.clone().normalize() : V(0, 1, 0);
+    n = Math.min(40, Math.round((n || 8) * 1.4));
+    for (let i = 0; i < n; i++) { const s = sp[spI++ % N]; s.on = true; s.age = 0; s.life = 0.18 + Math.random() * 0.32; s.p.copy(lp);
+      const r = V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(1.5).add(d).normalize(); s.v.copy(r).multiplyScalar(3 + Math.random() * 6);
+      s.c.copy(c).multiplyScalar(0.6 + Math.random() * 0.8); s.w = 0.006 + Math.random() * 0.008; s.g = 7; }
+    F.lightAt(pos, c, 0.10, 0.16);
+  };
+  F.dust = (pos) => {   // 着地：水しぶきの細かい粒（光を拾って光る）
+    const lp = ride.worldToLocal(pos.clone());
+    for (let i = 0; i < 14; i++) { const s = sp[spI++ % N]; s.on = true; s.age = 0; s.life = 0.35 + Math.random() * 0.3; s.p.copy(lp).add(V((Math.random() - 0.5) * 0.4, 0.02, (Math.random() - 0.5) * 0.3)); s.v.set((Math.random() - 0.5) * 1.6, 1.2 + Math.random() * 1.6, 1 + Math.random() * 2.5); s.c.copy(COL.warm).multiplyScalar(0.18); s.w = 0.004; s.g = 9; }
+  };
+
+  // ── 接点のフレア（板。画面に向ける）──
+  const mFl = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uRay: { value: 1 } },
+    vertexShader: `varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * c; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uK, uRay; varying vec2 vU; void main(){ vec2 q = vU; float r = length(q);
+      float core = 0.03 / (r * r * 30.0 + 0.03);                                     // 芯のにじみ
+      float hs = exp(-abs(q.y) * 60.0) * exp(-abs(q.x) * 2.2) * 0.9;                  // 横の筋（アナモルフィック）
+      float an = atan(q.y, q.x); float rays = pow(abs(cos(an * 2.0 + 0.6)), 90.0) * exp(-r * 4.0) * 0.8 * uRay;   // 細い4本の光条
+      float a = (core + hs + rays) * smoothstep(1.0, 0.6, r); gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
+  }, BLEND, { depthTest: false }));
+  const flares = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFl.clone()); m.frustumCulled = false; m.visible = false; m.renderOrder = 22; group.add(m); flares.push({ m, age: 9, life: 0.15, size: 0.5, k: 1 }); }
+  let flI = 0;
+  F.flare = (pos, color, size = 0.6, life = 0.14, k = 1, ray = 1) => { const f = flares[flI++ % flares.length]; f.m.position.copy(ride.worldToLocal(pos.clone())); f.m.material.uniforms.uCol.value.copy(colOf(color)); f.m.material.uniforms.uRay.value = ray; f.age = 0; f.life = life; f.size = size; f.k = k; f.m.visible = true; return f; };
+
+  // ── 刃の光の帯（斬り）：刃の根元と先の軌跡を三角の帯に ──
+  const TN = 28, gT = new THREE.BufferGeometry(), tP = new Float32Array(TN * 2 * 3), tA = new Float32Array(TN * 2 * 2), tI = [];
+  for (let i = 0; i < TN - 1; i++) { const a = i * 2; tI.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  gT.setAttribute('position', new THREE.BufferAttribute(tP, 3)); gT.setAttribute('aA', new THREE.BufferAttribute(tA, 2)); gT.setIndex(tI);
+  const mT = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() } }, side: THREE.DoubleSide,
+    vertexShader: `attribute vec2 aA; varying vec2 vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; varying vec2 vA; void main(){ float edge = pow(vA.y, 2.0) * (0.35 + 0.65 * smoothstep(0.75, 1.0, vA.y)); float fade = vA.x * vA.x * vA.x; gl_FragColor = vec4(uCol * edge * fade, 0.0); }`,
+  }, BLEND));
+  const trail = { mesh: new THREE.Mesh(gT, mT), pts: [], on: false, until: 0, col: COL.gold.clone(), k: 1 }; trail.mesh.frustumCulled = false; trail.mesh.renderOrder = 21; group.add(trail.mesh);
+  F.trailStart = (color, dur = 0.24, k = 1) => { trail.on = true; trail.until = dur; trail.age = 0; trail.pts.length = 0; trail.col.copy(colOf(color)); trail.k = k; };
+  F.trailTint = (color, k = 1, dur) => { if (!trail.on) return F.trailStart(color, dur || 0.2, k); trail.col.copy(colOf(color)); trail.k = k; if (dur) trail.until = Math.max(trail.until, trail.age + dur * 0.6); };   // 当たりで帯の色を決める（振りの始めからの軌跡は残す）
+
+  // ── 予兆の印・刃の通り道・とどめの線：細い帯（世界の線分を画面で太さを持たせる）──
+  const mkLine = (ro) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), mS.clone()); const g = m.geometry, n = 1;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3)); g.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3)); g.setAttribute('aC', new THREE.BufferAttribute(new Float32Array(n * 4 * 4), 4)); g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 0, -1, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 1, 3, 2]);
+    m.frustumCulled = false; m.renderOrder = ro; m.visible = false; group.add(m);
+    m.set = (a, b, c, w) => { const P = g.attributes.position.array, B = g.attributes.aB.array, Cc = g.attributes.aC.array; for (let k = 0; k < 4; k++) { P.set([a.x, a.y, a.z], k * 3); B.set([b.x, b.y, b.z], k * 3); Cc.set([c.r, c.g, c.b, w], k * 4); } g.attributes.position.needsUpdate = g.attributes.aB.needsUpdate = g.attributes.aC.needsUpdate = true; m.visible = true; };
+    return m; };
+  const lineThrust = mkLine(19), lineFin = mkLine(23);
+  // 路面の板（刃の通り道の帯・足払いの弧）：路面に貼る加算の板
+  const mRoad = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uArc: { value: 0 }, uW: { value: 0.12 } }, side: THREE.DoubleSide,
+    vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uK, uArc, uW; varying vec2 vU; void main(){ vec2 q = vU * 2.0 - 1.0; float a;
+      if (uArc > 0.5) { float r = length(q); float ang = atan(q.x, -q.y); a = exp(-pow((r - 0.8) / uW, 2.0)) * smoothstep(1.6, 0.9, abs(ang)); }   // 足払いの弧：主人公の足元を前から回り込む
+      else { a = exp(-pow(q.y / uW, 2.0)) * smoothstep(1.0, 0.75, abs(q.x)); }                                                             // 刃の通り道：横長の光の帯
+      gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
+  }, BLEND));
+  const gap = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mRoad); gap.rotation.x = -Math.PI / 2; gap.frustumCulled = false; gap.visible = false; gap.renderOrder = 18; group.add(gap);
+  const arc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mRoad.clone()); arc.rotation.x = -Math.PI / 2; arc.frustumCulled = false; arc.visible = false; arc.renderOrder = 18; arc.material.uniforms.uArc.value = 1; arc.material.uniforms.uW.value = 0.06; group.add(arc);
+  const star = { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFl.clone()) }; star.m.frustumCulled = false; star.m.visible = false; star.m.renderOrder = 22; group.add(star.m);   // 横斬りの予兆：棒の先のきらめき（フレアの1枚を使う）
+
+  // ── 照明（点光源2つ。路面・壁・人物を照らす）──
+  F.lightAt = (pos, color, k = 0.3, dur = 0.15, slot = 0) => { const L = F.light[slot]; L.p.copy(pos); L.c.copy(colOf(color)).multiplyScalar(k); L.t = dur; L.d = dur; };
+
+  // ── 毎コマ ──
+  const tmp = V(), tmp2 = V(), tmp3 = V();
+  F.state = { tell: null, gap: 0, gapBy: '', warn: 0, finLine: 0, glint: 0 };
+  F.update = (rdt, ctx) => {   // ctx：{ hero, enemy, st（R.state）, scale }
+    const dt = rdt * Math.max(0.25, ctx.scale);   // 止めの中も粒はゆっくり動く（実時間の 25% 以上）
+    // 火花
+    const A = gS.attributes.position.array, Bv = gS.attributes.aB.array, Cc = gS.attributes.aC.array; let live = 0;
+    for (let i = 0; i < N; i++) { const s = sp[i], k = i * 4;
+      if (s.on) { s.age += dt; if (s.age >= s.life) s.on = false; }
+      if (!s.on) { for (let j = 0; j < 4; j++) Cc[(k + j) * 4 + 3] = 0, Cc[(k + j) * 4] = Cc[(k + j) * 4 + 1] = Cc[(k + j) * 4 + 2] = 0; continue; }
+      live++; s.v.y -= s.g * dt; s.v.multiplyScalar(Math.pow(0.2, dt)); s.p.addScaledVector(s.v, dt);
+      const u = 1 - s.age / s.life, fade = u * u, tl = Math.min(0.14, s.v.length() * 0.018);
+      tmp.copy(s.v).normalize().multiplyScalar(-tl).add(s.p);
+      for (let j = 0; j < 4; j++) { A.set([tmp.x, tmp.y, tmp.z], (k + j) * 3); Bv.set([s.p.x, s.p.y, s.p.z], (k + j) * 3); Cc.set([s.c.r * fade, s.c.g * fade, s.c.b * fade, s.w], (k + j) * 4); } }
+    gS.attributes.position.needsUpdate = gS.attributes.aB.needsUpdate = gS.attributes.aC.needsUpdate = true; mSp.visible = live > 0; F.stat.sparks = live;
+    // フレア（画面に向けた板。大きさは世界の m）
+    for (const f of flares) { if (!f.m.visible) continue; f.age += rdt; const u = 1 - f.age / f.life; if (u <= 0) { f.m.visible = false; continue; } f.m.material.uniforms.uK.value = f.k * (u < 0.7 ? u / 0.7 : 1); const sz = f.size * (0.8 + 0.4 * (1 - u)); f.m.scale.set(sz * 2.2, sz, 1); }
+    // 刃の光の帯
+    if (trail.on && ctx.hero) { trail.age += rdt; const h = ctx.hero; h.tip(tmp); h.grip(tmp2); tmp3.lerpVectors(tmp2, tmp, 0.68);   // 帯は刃の先の 1/3（先の軌跡だけを光らせる＝面の塊にしない）
+      trail.pts.unshift([ride.worldToLocal(tmp3.clone()), ride.worldToLocal(tmp.clone())]); if (trail.pts.length > TN) trail.pts.length = TN;
+      if (trail.age > trail.until) { trail.pts.pop(); trail.pts.pop(); if (!trail.pts.length) trail.on = false; }
+      const n = trail.pts.length; for (let i = 0; i < TN; i++) { const p = trail.pts[Math.min(i, n - 1)] || [tmp3, tmp3], a = i < n ? 1 - i / Math.max(1, TN - 1) : 0; tP.set([p[0].x, p[0].y, p[0].z, p[1].x, p[1].y, p[1].z], i * 6); tA.set([a, 0, a, 1], i * 4); }
+      gT.attributes.position.needsUpdate = gT.attributes.aA.needsUpdate = true; mT.uniforms.uCol.value.copy(trail.col).multiplyScalar(0.45 * trail.k); trail.mesh.visible = n > 1;
+      F.lightAt(tmp.clone().lerp(tmp2, 0.4), trail.col, 0.09 * trail.k, 0.05, 1);   // 帯が周りを照らす
+    } else trail.mesh.visible = false;
+    // 予兆の印
+    const st = ctx.st, tl = st && st.tell, e = ctx.enemy, h = ctx.hero, glint = st && st.tellGlint ? 1 : 0;
+    star.m.visible = false; lineThrust.visible = false; arc.visible = false;
+    if (tl && e && h) { const k = tl.k, pre = Math.min(1, k * 3);
+      if (tl.attack === 'slash') { e.tip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.16 + 0.12 * k) * (glint ? 1.9 : 1); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); star.m.material.uniforms.uK.value = (0.35 + 0.65 * pre) * (glint ? 2.2 : 0.8); star.m.material.uniforms.uRay.value = 2.5; star.m.visible = true; }
+      else if (tl.attack === 'thrust') { h.neck(tmp); e.tip(tmp2); tmp.y += 0.02; const y = tmp.y; const a = ride.worldToLocal(V(tmp2.x, y, tmp.z)), b = ride.worldToLocal(V(tmp.x - 0.7, y, tmp.z)); lineThrust.set(a, b, (glint ? COL.white : COL.warm).clone().multiplyScalar((0.25 + 0.5 * pre) * (glint ? 1.6 : 0.6)), glint ? 0.012 : 0.006); }
+      else if (tl.attack === 'sweep') { h.root.getWorldPosition(tmp); const lp = ride.worldToLocal(tmp.clone()); arc.position.set(lp.x, 0.025, lp.z); arc.scale.set(1.6, 1.6, 1); arc.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); arc.material.uniforms.uK.value = (0.12 + 0.3 * pre) * (glint ? 2.4 : 1); arc.material.uniforms.uW.value = glint ? 0.09 : 0.05; arc.visible = true; }
+    }
+    // 刃の通り道（差のあいだ）：二人のあいだの路面に落ちる光の帯
+    if (st && st.gap > 0 && h && e) { h.root.getWorldPosition(tmp); e.root.getWorldPosition(tmp2); const a = ride.worldToLocal(tmp.clone()), b = ride.worldToLocal(tmp2.clone());
+      gap.position.set((a.x + b.x) / 2, 0.022, (a.z + b.z) / 2 - 0.05); gap.scale.set(Math.abs(b.x - a.x) + 0.6, st.gapBy === 'perfect' ? 0.7 : 0.42, 1);
+      gap.rotation.z = -Math.atan2(b.z - a.z, b.x - a.x) * 0;
+      const warn = st.gapWarn > 0, fl = warn ? 0.55 + 0.45 * Math.sin(performance.now() / 1000 * 30) : 1;
+      mRoad.uniforms.uCol.value.copy(warn ? COL.coral : COL.gold); mRoad.uniforms.uK.value = (0.12 + 0.22 * st.gap) * fl * (st.gapBy === 'perfect' ? 1.3 : 1); mRoad.uniforms.uW.value = st.gapBy === 'perfect' ? 0.2 : 0.12; gap.visible = true;
+    } else gap.visible = false;
+    // とどめの光の一線（時間で消える）
+    if (F.state.finLine > 0) { F.state.finLine -= rdt; const u = Math.max(0, F.state.finLine / F.state.finDur); lineFin.set(F.state.finA, F.state.finB, COL.white.clone().multiplyScalar(1.3 * Math.pow(u, 0.5)), 0.006 + 0.01 * u); if (F.state.finLine <= 0) lineFin.visible = false; }
+    // 照明の減衰 → 共有の uniform（世界座標）
+    const L0 = F.light[0], L1 = F.light[1];
+    for (const [L, P, Cl] of [[L0, MU.uFxPos, MU.uFxCol], [L1, MU.uFxPos2, MU.uFxCol2]]) { if (L.t > 0) { L.t -= rdt; const u = Math.max(0, L.t / L.d); P.value.copy(L.p); Cl.value.copy(L.c).multiplyScalar(u); } else Cl.value.setRGB(0, 0, 0); }
+  };
+  F.finLine = (center, side, dur = 0.9) => { const c = ride.worldToLocal(center.clone()); F.state.finA = c.clone().add(V(-4.5, 0, 0.05)); F.state.finB = c.clone().add(V(4.5, 0, -0.05)); F.state.finLine = F.state.finDur = dur; F.lightAt(center, COL.white, 0.6, 0.35); };
+  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineThrust.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); };
+  return F;
+}

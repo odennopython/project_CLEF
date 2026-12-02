@@ -1,0 +1,10 @@
+const { open, launch } = require('./harness'); const out = '/tmp/claude-0/-home-user-project-clef/ddc361ce-c7be-5fbf-be6c-1404685823b9/scratchpad/SL/dbg';
+require('fs').mkdirSync(out,{recursive:true});
+(async () => { const b = await launch(); const { p } = await open(b, 960, 540, 1, 'autostart&bot=human&seed=7');
+  const F = +process.argv[2]; await p.evaluate((F) => { const L = window.__slice; for (let i = 1; i <= F; i++) L.tick(1 / 60, i === F); }, F);
+  await p.screenshot({ path: out + '/a.png' });
+  console.log(await p.evaluate(() => { const L = window.__slice; const c = L.post.comp; const r = { white: c.uWhite.value, kick: c.uKick.value, shade: c.uShade.value, fx: L.U.uFxCol.value.toArray(), fx2: L.U.uFxCol2.value.toArray(), cam: L.camera.position.toArray(), fov: L.camera.fov }; c.uWhite.value = 0; L.post.render(L.scene, L.camera); return r; }));
+  await p.screenshot({ path: out + '/b.png' });
+  await p.evaluate(() => { const L = window.__slice; L.fx.group.visible = false; L.post.render(L.scene, L.camera); });
+  await p.screenshot({ path: out + '/c.png' });
+  await b.close(); })();

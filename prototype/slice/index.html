@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b1c4a">
+<title>鈍 NAMAKURA — 縦切り</title>
+<!--
+  縦切り（docs/69 §6.2 の2週目「操作できる絵」、docs/75）。夕方の一本道で、ナギと定速会の一戦（教えの台本込み）。
+  操作：タップ＝弾き、相手側への横スワイプ＝斬り、下＝屈み、上＝跳び（キーは Space／←→／↓／↑）。
+  URL：?stats（fps・描画・三角形）?autostart（タイトルを飛ばす）?bot=human（自動で戦う）?greed（一戦目にも欲張りの返し）?dpr=1.5 ?nopost ?msaa=0..4 ?manual（撮影用。1コマずつ）
+  人物の VRM はリポジトリに置かず、外の URL から読む（pixiv の見本 AvatarSample_B と A。VRoid 公式の見本の利用条件。docs/72）。three r187・three-vrm 3.6.1（MIT）は CDN から読む。
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500&display=swap">
+<style>html,body{margin:0;height:100%;background:#1a1430;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#game{position:fixed;inset:0}#game canvas{display:block;width:100vw;height:100vh;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}#ui>*{pointer-events:auto}#ui>.hud,#ui>.ban,#ui>.rule,#ui>.tag{pointer-events:none}
+#stats{position:fixed;left:max(6px,env(safe-area-inset-left));top:4px;margin:0;padding:3px 6px;z-index:9;pointer-events:none;background:rgba(0,0,0,.55);color:#cfe;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;border-radius:3px;display:none}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,248,238,.7);font:13px/1.8 'Hiragino Mincho ProN',serif;letter-spacing:.2em;pointer-events:none}
+#err{position:fixed;left:6px;bottom:6px;right:6px;color:#f88;font:11px/1.3 ui-monospace,monospace;white-space:pre-wrap;z-index:10;pointer-events:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"}}</script>
+</head>
+<body>
+<div id="game"></div><div id="ui"></div><pre id="stats"></pre><div id="load">夕方の道を描いています…</div><div id="err"></div>
+<script>window.addEventListener('error',function(e){document.getElementById('err').textContent+=(e.message||e)+'\n';});window.addEventListener('unhandledrejection',function(e){document.getElementById('err').textContent+=(e.reason&&e.reason.message||e.reason)+'\n';});</script>
+<script src="js/core.js"></script><script src="js/audio.js"></script><script src="js/ui.js"></script><script src="js/combat.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
