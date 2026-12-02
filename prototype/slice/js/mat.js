@@ -27,7 +27,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uDetailNear: { value: 0 },   // 1：壁と路面の細部を 25m より先で切る（20〜25m でなじませる）
   uCloudBaked: { value: 0 },   // 1：頭上の雲を画素ごとに描かず、焼いた絵（uSkyTex3）を読む
   uShadowN: { value: 12 },     // 柔らかい影の標本の数（12 か 6）
-  uSkyTex3: { value: null },
+  uSkyTex3: { value: null }, uSkyT3: { value: 0 },
 };
 
 export const GLSL_SKY = /* glsl */`
