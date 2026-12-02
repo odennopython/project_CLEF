@@ -109,7 +109,7 @@ export function makeFx(o) {
 
   // ── 刃の光の弧（斬り）：刃の根元近くから刃の先の外までの軌跡を、太く長い三日月の帯に ──
   // 新しい所（刃のいる所）が一番太く白く熱い。古い所ほど内側の縁が外へ寄って細く尖り、暗くなる。外の縁（刃の先の軌跡）に鋭い光の線、内へ向かって淡い光の膜
-  const TN = 44, gT = new THREE.BufferGeometry(), tP = new Float32Array(TN * 2 * 3), tA = new Float32Array(TN * 2 * 2), tI = [];
+  const TN = 64, gT = new THREE.BufferGeometry(), tP = new Float32Array(TN * 2 * 3), tA = new Float32Array(TN * 2 * 2), tI = [];
   for (let i = 0; i < TN - 1; i++) { const a = i * 2; tI.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   gT.setAttribute('position', new THREE.BufferAttribute(tP, 3)); gT.setAttribute('aA', new THREE.BufferAttribute(tA, 2)); gT.setIndex(tI);
   const mT = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uHot: { value: 0 } }, side: THREE.DoubleSide,
@@ -188,9 +188,13 @@ export function makeFx(o) {
     for (const f of flares) { if (!f.m.visible) continue; f.age += rdt; const u = 1 - f.age / f.life; if (u <= 0) { f.m.visible = false; continue; } f.m.material.uniforms.uK.value = f.k * (u < 0.7 ? u / 0.7 : 1); const sz = f.size * (0.8 + 0.4 * (1 - u)); f.m.scale.set(sz * 2.2, sz, 1); }
     for (const f of flares) syncDark(f.m, SHADOW.flare * f.dk * Math.min(1.2, f.k) * Math.max(0, 1 - f.age / f.life));
     // 刃の光の弧
-    if (trail.on && ctx.hero) { trail.age += rdt; const h = ctx.hero; h.tip(tmp); h.grip(tmp2); tmp3.lerpVectors(tmp2, tmp, 0.18); const out = tmp.clone().addScaledVector(tmp.clone().sub(tmp2), trail.ext);   // 内＝刃の根元近く、外＝刃の先のさらに外（空気が切れる）
-      trail.pts.unshift([ride.worldToLocal(tmp3.clone()), ride.worldToLocal(out)]); if (trail.pts.length > TN) trail.pts.length = TN;
-      if (trail.age > trail.until) { trail.pts.pop(); trail.pts.pop(); if (!trail.pts.length) trail.on = false; }
+    if (trail.on && ctx.hero) { trail.age += dt; const h = ctx.hero; h.tip(tmp); h.grip(tmp2); tmp3.lerpVectors(tmp2, tmp, 0.18); const out = tmp.clone().addScaledVector(tmp.clone().sub(tmp2), trail.ext);   // 内＝刃の根元近く、外＝刃の先のさらに外（空気が切れる）。寿命は止めの中ではゆっくり減る（dt）
+      const ni = ride.worldToLocal(tmp3.clone()), no = ride.worldToLocal(out), pv = trail.pts[0];
+      if (pv) { const g0 = pv[0], d0 = pv[1].clone().sub(g0), g1 = ni, d1 = no.clone().sub(g1), ang = d0.angleTo(d1), steps = Math.min(6, Math.floor(ang / 0.18));   // 速い振りは 1 コマで大きく飛ぶので、刃の向きを回して弧で埋める
+        for (let k = 1; k <= steps; k++) { const t = k / (steps + 1), g = g0.clone().lerp(g1, t), qa = new THREE.Quaternion().setFromUnitVectors(d0.clone().normalize(), d1.clone().normalize()), q = new THREE.Quaternion().slerp(qa, t), d = d0.clone().normalize().applyQuaternion(q).multiplyScalar(d0.length() + (d1.length() - d0.length()) * t);
+          const inner = g.clone().addScaledVector(d, 0), outer = g.clone().add(d); trail.pts.unshift([inner, outer]); } }
+      trail.pts.unshift([ni, no]); if (trail.pts.length > TN) trail.pts.length = TN;
+      if (trail.age > trail.until) { for (let k = 0; k < 4; k++) trail.pts.pop(); if (!trail.pts.length) trail.on = false; }
       const n = trail.pts.length; for (let i = 0; i < TN; i++) { const p = trail.pts[Math.min(i, n - 1)] || [tmp3, tmp3], a = i < n ? 1 - i / Math.max(1, n - 1) : 0;
         const w = Math.pow(Math.max(0, a), 0.55);   // 三日月：古い所ほど内の縁が外へ寄る
         tP.set([p[1].x + (p[0].x - p[1].x) * w, p[1].y + (p[0].y - p[1].y) * w, p[1].z + (p[0].z - p[1].z) * w, p[1].x, p[1].y, p[1].z], i * 6); tA.set([a, 0, a, 1], i * 4); }
