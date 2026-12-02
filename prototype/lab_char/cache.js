@@ -17,7 +17,7 @@ async function get(key) { const d = await db(); return withTimeout(req(d.transac
 async function put(key, val, prefix) {
   const d = await db();
   return withTimeout(new Promise((res, rej) => { const tx = d.transaction(STORE, 'readwrite'), os = tx.objectStore(STORE);
-    const rk = os.getAllKeys(); rk.onsuccess = () => { for (const k of rk.result) if (k !== key && String(k).startsWith(prefix)) os.delete(k); };   // 同じ人物の古い版を消す
+    const rk = os.getAllKeys(); rk.onsuccess = () => { for (const k of rk.result) if (k !== key && String(k).replace(/^v\d+\|/, '').startsWith(prefix)) os.delete(k); };   // 同じ人物の古い版・古い設定を消す（版の番号は問わない）
     os.put(val, key); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }), 15000);
 }
 // 形を構造化複製できる素の物へ（型付き配列はそのまま入る）
@@ -37,8 +37,8 @@ function reviveInfo(info) { if (info.pony) { info.pony.off = V3(info.pony.off); 
 const hide = (info, p) => Object.defineProperty(info, 'saved', { value: p, enumerable: false, configurable: true });   // 保存の Promise（JSON に出さない）
 // buildNagi の代わりに呼ぶ。name：役の名前（同じ VRM を別の役に使うので鍵に入れる）。戻り値は buildNagi と同じ（info.cache＝'hit'|'miss'|'off'|'error:…'、info.buildMs、info.saved＝保存の Promise）
 export async function buildNagiCached(vrm, root, rig, opt, o) {
-  const t0 = performance.now(), prefix = 'v' + VER + '|' + o.url + '|' + o.name + '|';
-  const key = prefix + JSON.stringify(opt, (k, v) => (typeof v === 'function' ? undefined : v));
+  const t0 = performance.now(), prefix = o.url + '|' + o.name + '|';
+  const key = 'v' + VER + '|' + prefix + JSON.stringify(opt, (k, v) => (typeof v === 'function' ? undefined : v));
   if (o.use !== false && typeof indexedDB !== 'undefined') {
     try {
       const hit = await get(key);

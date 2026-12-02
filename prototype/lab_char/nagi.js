@@ -218,12 +218,14 @@ export function buildNagi(vrm, root, rig, opt) {
   const hairLine = opt.hairLine ? 1 : 0; bodyParts.forEach((p) => { if (p.kind === 3) p.line = hairLine; });
   const gBody = mergeGeometries([...bodyParts.map((p) => geoOf(p)), ...shells, ...gear.map(gearGeo)], false), gFace = faceParts.length ? mergeGeometries(faceParts.map((p) => geoOf(p)), false) : null;
   // 線（背面法）用：線を付ける部品だけ
-  let gBodyL = mergeGeometries([...bodyParts.filter((p) => p.line).map((p) => lineGeo(p)).filter(Boolean), ...shells, ...gear.filter((o) => o.line).map(gearGeo)], false), faceL = faceParts.filter((p) => p.line), gFaceL = faceL.length ? mergeGeometries(faceL.map((p) => geoOf(p)), false) : null;
-  info.tris = { body: gBody.index.count / 3, bodyLine0: gBodyL.index.count / 3, face: gFace ? gFace.index.count / 3 : 0, faceLine0: gFaceL ? gFaceL.index.count / 3 : 0 };
+  const gearL = gear.filter((o) => o.line).map(gearGeo);   // 小物（刀・フード・背負い等）の線は、もともと粗い形なので簡略化しない（フードの窓の縁で線が面から突き出た）
+  let gBodyL = mergeGeometries([...bodyParts.filter((p) => p.line).map((p) => lineGeo(p)).filter(Boolean), ...shells, ...(opt.lineLod === false ? gearL : [])], false), faceL = faceParts.filter((p) => p.line), gFaceL = faceL.length ? mergeGeometries(faceL.map((p) => geoOf(p)), false) : null;
+  info.tris = { body: gBody.index.count / 3, bodyLine0: gBodyL.index.count / 3 + (opt.lineLod === false ? 0 : gearL.reduce((a, g) => a + g.index.count / 3, 0)), face: gFace ? gFace.index.count / 3 : 0, faceLine0: gFaceL ? gFaceL.index.count / 3 : 0 };
   // 線の殻を簡略化（lod.js）：本体はそのまま、線の三角形だけを減らす。?lineLod=0 で前の（本体と同じ形の）線
   if (opt.lineLod !== false) { const img = cx.getImageData(0, 0, AS, AS).data, sample = (u, v) => { const k = (Math.min(AS - 1, Math.max(0, Math.floor(v * AS))) * AS + Math.min(AS - 1, Math.max(0, Math.floor(u * AS)))) * 4; return [img[k], img[k + 1], img[k + 2], img[k + 3]]; };
-    const lo = Object.assign({ sample, white: [wu, wv], keep: 0.24, maxErr: 0.0035 * s, pad: 0.0012 * s, wPen: 2e-6 * s * s, cPen: 2e-6 * s * s }, opt.lineLodOpt || {});
-    gBodyL = lineHull(gBodyL, lo); if (gFaceL) gFaceL = lineHull(gFaceL, Object.assign({}, lo, { keep: 0.4, maxErr: 0.0025 * s, pad: 0.0006 * s, cPen: 0.3e-6 * s * s }, opt.faceLodOpt || {})); }
+    const lo = Object.assign({ sample, white: [wu, wv], keep: 0.24, maxErr: 0.0035 * s, pad: 0, flip: 0.92, wPen: 3e-6 * s * s, cPen: 6e-6 * s * s }, opt.lineLodOpt || {});
+    gBodyL = lineHull(gBodyL, lo); if (gearL.length) { const gl = mergeGeometries(gearL, false); for (const k of Object.keys(gl.attributes)) if (!gBodyL.attributes[k]) gl.deleteAttribute(k); gBodyL = mergeGeometries([gBodyL, gl], false); }
+    if (gFaceL) gFaceL = lineHull(gFaceL, Object.assign({}, lo, { keep: 0.4, maxErr: 0.0025 * s, pad: 0.0006 * s, cPen: 0.3e-6 * s * s, wPen: 0.5e-6 * s * s, flip: 0.85 }, opt.faceLodOpt || {})); }
   info.lod = [gBodyL.userData.lod, gFaceL && gFaceL.userData.lod]; info.tris.bodyLine = gBodyL.index.count / 3; info.tris.faceLine = gFaceL ? gFaceL.index.count / 3 : 0;
   return assemble(vrm, { geos: { body: gBody, bodyL: gBodyL, face: gFace, faceL: gFaceL }, cv, tc, thRect, faceSrc: faceParts.length ? prims.indexOf(faceParts[0].m) : -1, info });
 }

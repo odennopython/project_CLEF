@@ -1,6 +1,6 @@
 // lod.js：線（背面法）の殻を、簡略化した形で作る（docs/72 §12）。
 // 線は「法線の向きへ少し膨らませた裏面」を描くだけなので、本体と同じ細かさは要らない。本体の三角形はそのままにして、線の殻だけを減らす。
-// (1) 同じ位置の頂点を溶接（UV の継ぎ目で殻が割れないように。法線は平均）。(2) 線の色はテクスチャから頂点色へ焼き、UV はアトラスの白い所へ（継ぎ目の UV を気にしなくてよい）。
+// (1) 同じ位置で法線もほぼ同じ頂点を溶接（UV の継ぎ目で殻が割れないように。法線は平均。角は分けたまま）。(2) 線の色はテクスチャから頂点色へ焼き、UV はアトラスの白い所へ（継ぎ目の UV を気にしなくてよい）。
 // (3) 二次誤差（Garland–Heckbert）で辺を潰す。残す頂点は元の頂点のどれか（位置・骨の重み・モーフは元のまま＝スキンとモーフがそのまま効く）。
 //     骨の重みが違う頂点どうし・色が違う頂点どうしは潰しにくくし、縁（開いた辺）は形を保つ。面の裏返りと非多様体になる潰しは捨てる。
 // (4) 潰した誤差の半分だけ、残した頂点を法線の向きへ出す（弦が面の内側へ入って線が痩せるのを埋める）。
@@ -18,7 +18,10 @@ export function lineHull(geo, o) {
   for (let i = 0; i < n0; i++) { const t = o.sample(UV.getX(i), UV.getY(i)), c = COL ? [COL.getX(i), COL.getY(i), COL.getZ(i)] : [1, 1, 1]; col[i * 3] = s2l(t[0]) * c[0]; col[i * 3 + 1] = s2l(t[1]) * c[1]; col[i * 3 + 2] = s2l(t[2]) * c[2]; }
   // ── 溶接：位置（0.05mm に丸める）と材質の種類が同じ頂点を1つに ──
   const key = new Map(), wid = new Int32Array(n0), rep = [];
-  for (let i = 0; i < n0; i++) { const k = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4) + ',' + (KD ? KD.getX(i) : 0); let w = key.get(k); if (w === undefined) { w = rep.length; key.set(k, w); rep.push(i); } wid[i] = w; }
+  // 同じ位置でも法線が大きく違う頂点（襟の折り返しなどの角）は溶接しない：平均すると法線が狂い、線の殻が面の外へ突き出た
+  for (let i = 0; i < n0; i++) { const k = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4) + ',' + (KD ? KD.getX(i) : 0); let L = key.get(k); if (!L) key.set(k, L = []);
+    let w = -1; for (const c of L) { const r = rep[c]; if (N.getX(r) * N.getX(i) + N.getY(r) * N.getY(i) + N.getZ(r) * N.getZ(i) > 0.8) { w = c; break; } }
+    if (w < 0) { w = rep.length; L.push(w); rep.push(i); } wid[i] = w; }
   const nv = rep.length, pos = new Float64Array(nv * 3), nor = new Float64Array(nv * 3), wc = new Float64Array(nv * 3), cnt = new Float64Array(nv);
   for (let i = 0; i < n0; i++) { const w = wid[i]; nor[w * 3] += N.getX(i); nor[w * 3 + 1] += N.getY(i); nor[w * 3 + 2] += N.getZ(i); wc[w * 3] += col[i * 3]; wc[w * 3 + 1] += col[i * 3 + 1]; wc[w * 3 + 2] += col[i * 3 + 2]; cnt[w]++; }
   for (let w = 0; w < nv; w++) { const r = rep[w]; pos[w * 3] = P.getX(r); pos[w * 3 + 1] = P.getY(r); pos[w * 3 + 2] = P.getZ(r); const l = Math.hypot(nor[w * 3], nor[w * 3 + 1], nor[w * 3 + 2]) || 1; for (let k = 0; k < 3; k++) { nor[w * 3 + k] /= l; wc[w * 3 + k] /= cnt[w]; } }
@@ -31,7 +34,7 @@ export function lineHull(geo, o) {
   // ── 面（透明な面と潰れた面は捨てる） ──
   const F = [];
   for (let i = 0; i < I0.length; i += 3) { const a = I0[i], b = I0[i + 1], c = I0[i + 2];
-    if (o.sample) { const t = o.sample((UV.getX(a) + UV.getX(b) + UV.getX(c)) / 3, (UV.getY(a) + UV.getY(b) + UV.getY(c)) / 3); if (t[3] < 128) continue; }
+    if (o.sample) { let tr = 0; for (const [wa, wb] of [[1 / 3, 1 / 3], [1, 0], [0, 1], [0, 0]]) { const wc = 1 - wa - wb; if (o.sample(UV.getX(a) * wa + UV.getX(b) * wb + UV.getX(c) * wc, UV.getY(a) * wa + UV.getY(b) * wb + UV.getY(c) * wc)[3] < 128) tr++; } if (tr) continue; }   // 一部でも抜ける面は線を作らない（元は alphaTest で画素ごとに抜けていた）
     const A = wid[a], B = wid[b], Cc = wid[c]; if (A === B || B === Cc || A === Cc) continue; F.push(A, B, Cc); }
   let nf = F.length / 3; const f = Int32Array.from(F), alive = new Uint8Array(nf).fill(1);
   const vf = Array.from({ length: nv }, () => []); for (let i = 0; i < nf; i++) for (let k = 0; k < 3; k++) vf[f[i * 3 + k]].push(i);
@@ -66,7 +69,7 @@ export function lineHull(geo, o) {
     if (!shared.length) continue;
     nbrs(u, Su); nbrs(v, Sv); let common = 0; for (const w of Su) if (Sv.has(w)) common++; if (common !== opp.size) { st.nm++; continue; }   // 非多様体になる
     // 面の裏返り：u を含み v を含まない面の法線が大きく変わらないか
-    let bad = false; for (const fi of vf[u]) { if (!alive[fi] || shared.includes(fi)) continue; fn(fi, n1); const k = f[fi * 3] === u ? 0 : f[fi * 3 + 1] === u ? 1 : 2; f[fi * 3 + k] = v; fn(fi, n2); f[fi * 3 + k] = u; if (!(n2[3] > 1e-12) || n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2] < 0.5) { bad = true; break; } }
+    let bad = false; for (const fi of vf[u]) { if (!alive[fi] || shared.includes(fi)) continue; fn(fi, n1); const k = f[fi * 3] === u ? 0 : f[fi * 3 + 1] === u ? 1 : 2; f[fi * 3 + k] = v; fn(fi, n2); f[fi * 3 + k] = u; if (!(n2[3] > 1e-12) || n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2] < (o.flip || 0.5)) { bad = true; break; } }
     if (bad) { st.flip++; continue; }
     for (const fi of shared) { alive[fi] = 0; live--; }
     for (const fi of vf[u]) if (alive[fi]) { for (let k = 0; k < 3; k++) if (f[fi * 3 + k] === u) f[fi * 3 + k] = v; vf[v].push(fi); }
