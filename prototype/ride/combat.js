@@ -310,7 +310,7 @@
       else fxc('spark', v1, vUp, CFG.color.white, perfect ? 12 : 6);   // 弾きの火花は白だけ（黄は斬れたときだけ）
       impact(perfect ? 'invert' : 'white', perfect ? 2 : 1);   /* 白い全画面は1コマ（2コマ目から相手の遅れ＝差の印が見える。docs/70 §6-2-5） */ rg('punch', perfect ? -9 : -5, perfect ? 0.3 : 0.18); gx('shake', perfect ? 0.12 : 0.07, perfect ? 0.22 : 0.15);
       if (perfect) { rig('parry', true); S.camBackAt = S.now + F.camBack + JU.hs.perfect; gx('speedLines', 1); S.linesOff = S.now + 0.45; cutin('perfect'); }
-      anim('hero', 'parry', 0.28, E.side);
+      anim('hero', 'parry', 0.42, E.side);
     }
     if (E.posture >= 1) { doBreak(E, 'parry'); return; }
     const ctr = E.atk.counter;   // 返しを弾いた：一太刀ぶんの差（一拍なら普通の弾きの差）。返しの返しは来ない
@@ -418,7 +418,7 @@
     S.heroFree = true;   // スローの中で動いた：主人公だけ実時間へ戻る（相手は遅いまま＝速度差）
     if (type === 'tap') {
       S.tapSpam = (T - S.prevTapT) < W.spamGap; S.prevTapT = T; S.tapT = T; lockFor('tap', L.tap); if (S.tapSpam && !S.hold) momAdd(MOM.mash);   // 連打の弾きは勢いを削る
-      if (!(ptr.pre && ptr.tapped && !S.headless)) anim('hero', 'parry', 0.25, side);   // もう構えていれば、やり直さない
+      if (!(ptr.pre && ptr.tapped && !S.headless)) anim('hero', 'parry', 0.42, side);   // もう構えていれば、やり直さない
       if (S.hold && S.holdA === 'slash') { S.tapSpam = false; S.hold = false; }
       return;
     }
@@ -433,7 +433,7 @@
       if (E && E.st === 'break') { startFinisher(E); return; }
       // 3連斬りの律動「短・短・溜め・長」：差が開いているあいだの 3発目だけ 80ms 溜める（溜めに入った斬りは、差が閉じても届く）
       const open = !!E && gapOpen(E), ci = open ? S.chain % 3 : 0, CH = CFG.chain;
-      S.slashT = T; S.slashPending = true; S.slashAt = CH.hitAt[ci]; S.slashLatch = open && ci === 2; lockFor('slash', CH.lock[ci]); anim('hero', 'slash', ci === 2 ? 0.36 : 0.3, side); sfx('slash', side * 0.3);
+      S.slashT = T; S.slashPending = true; S.slashAt = CH.hitAt[ci]; S.slashLatch = open && ci === 2; lockFor('slash', CH.lock[ci]); anim('hero', 'slash', ci === 2 ? 0.5 : 0.42, side); sfx('slash', side * 0.3);
       if (S.slashLatch) emit('charge', { dur: S.slashAt, n: S.chain + 1 });
     }
   }
@@ -772,7 +772,7 @@
   function pumpPointer() {
     if (ptr.active && !ptr.decided) {
       const held = (performance.now() - ptr.t0) / 1000, ctx = tapCtx(); ptr.frames++;
-      if (ctx && !ptr.pre && S.t >= S.lockUntil && S.hs <= 0) { ptr.pre = true; anim('hero', 'parry', 0.25, S.E ? S.E.side : 1); }   // 指が触れた次のコマで構える（見た目だけ。判定は確定後）
+      if (ctx && !ptr.pre && S.t >= S.lockUntil && S.hs <= 0) { ptr.pre = true; anim('hero', 'parry', 0.42, S.E ? S.E.side : 1); }   // 指が触れた次のコマで構える（見た目だけ。判定は確定後）
       if (ptr.frames >= (ctx ? 2 : 3) && held >= (ctx ? CFG.win.tapHoldFast : CFG.win.tapHold)) tapConfirm();   // コマ落ちでスワイプをタップに取り違えないよう、数コマは待つ
     }
     for (let i = 0; i < inQ.length; i++) if (inQ[i].on) {

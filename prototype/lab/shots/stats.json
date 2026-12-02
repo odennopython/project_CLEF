@@ -6,157 +6,167 @@
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "02_low_backlight": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "03_tele": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "04_ultrawide_sky": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "05_close": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "06_crossing": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "07_wires_up": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "08_side": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "09_road_puddle": {
    "calls": 28,
    "tris": 24148,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   },
   "10_reverse": {
    "calls": 24,
    "tris": 24140,
    "geoTris": 21138,
-   "tex": 27,
+   "tex": 28,
    "texMB": 101.6,
-   "skyMB": 16,
-   "shadowMB": 20,
+   "skyMB": 10,
+   "shadowMB": 12,
    "rtMB": 58.3,
    "size": [
     1280,
     720
    ],
-   "glb": true
+   "glb": true,
+   "nagi": null
   }
  },
  "errs": [
-  "warning [.WebGL-0x93400367c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-  "warning [.WebGL-0x93400367c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-  "warning [.WebGL-0x93400367c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-  "warning [.WebGL-0x93400367c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  "warning [.WebGL-0x122c00394800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x122c00394800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x122c00394800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x122c00394800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
  ]
 }

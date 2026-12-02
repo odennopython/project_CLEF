@@ -432,34 +432,38 @@
   def('ready', { dur: 0.7, ex: 'determined' }, [[0, mk(GUARD, { hy: 0.9, ln: 0.1, tw: 0.5, rx: 0.42, ry: 0.02, rz: -0.1, two: 0, kx: 1, ky: 0.12, kz: -0.05, lx: 0.0, ly: -0.3, lz: -0.2, hyw: -0.5 })], [0.7, mk(GUARD, { hy: 0.9, ln: 0.12, tw: 0.5, rx: 0.42, ry: 0.0, rz: -0.1, two: 0, kx: 1, ky: 0.1, kz: -0.05, lx: 0.0, ly: -0.3, lz: -0.2, hyw: -0.5 }), { e: 'lin' }], [1, GUARD]]);
   // 弾き：0コマ目で刃が立つ（入力の次のフレームに必ず変わる）→ 押し戻される → 構え
   const PARRY = mk(GUARD, { hx: 0.06, hy: 0.8, py: 0.3, ln: 0.24, tw: 0.2, hyw: -0.5, rx: 0.36, ry: 0.1, rz: -0.16, kx: 0.1, ky: 0.93, kz: -0.36, elr: 0.75, ell: 0.6, sy: 0.93, fbx: -0.03 });   // 刃を体の前に立てる（後ろからも縦の一本線で読める）
-  def('parry', { dur: 0.36, ex: 'determined' }, [[0, PARRY], [0.3, mk(PARRY, { hx: -0.12, ln: -0.02, hy: 0.88, rx: 0.28, ry: 0.12, kx: -0.08, ky: 0.94, kz: -0.34, sy: 1.04 }), { e: 'out' }], [0.7, mk(PARRY, { hx: -0.07, ln: 0.1, hy: 0.86, rx: 0.3, ry: 0.02, sy: 1 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
+  // 大袈裟に（オーナー「もっと大袈裟に、大振りで」、教科書 G02・G04・G05・G06）：0コマ目で低く沈み、刃を頭上へ真横に寝かせて受け止めを見せる（0〜0.34 は保つ）→ 1コマで跳ね上げ（伸び上がり、刃は外へ立つ）→ 長いフォロースルー
+  const PARRYX = mk(PARRY, { hx: 0.1, hy: 0.6, ln: 0.5, sd: -0.1, tw: 0.55, py: 0.45, hyw: -0.8, hp: -0.2, rx: 0.46, ry: 0.42, rz: -0.06, lx: 0.3, ly: 0.36, lz: -0.3, kx: 0.3, ky: 0.2, kz: -0.93, kl: 1.15, elr: 1, ell: 1, sy: 0.82, fbx: -0.06 });
+  const PARRYU = mk(PARRY, { hx: -0.2, hy: 0.98, ln: -0.28, sd: 0.06, tw: -0.25, hyw: -0.3, hp: 0.25, rx: 0.36, ry: 0.5, rz: 0.1, kx: 0.42, ky: 0.9, kz: 0.1, kl: 1.4, elr: 1, ell: 0.8, sy: 1.14 });
+  def('parry', { dur: 0.42, ex: 'determined' }, [[0, PARRYX], [0.34, mk(PARRYX, { hy: 0.62, sy: 0.84, hx: 0.06 }), { e: 'lin' }], [0.38, PARRYU, { e: 'step', ex: 'fierce' }], [0.62, mk(PARRYU, { kl: 1, sy: 1.04, hy: 0.94, ln: -0.18, kx: 0.5, ky: 0.84 }), { e: 'out' }], [1, GUARD, { e: 'io' }]]);
   // 受け（docs/70）：刃を立てたまま押し込まれる。主人公の「早すぎた弾き」と、相手が主人公の斬りを刃で受けるときに使う
   def('block', { dur: 0.34, ex: 'determined' }, [[0, mk(PARRY, { hx: -0.1, ln: -0.08, hy: 0.76, sy: 0.9, tw: 0.05 })], [0.45, mk(PARRY, { hx: -0.2, ln: -0.22, hy: 0.8, sy: 0.97, rx: 0.3, ky: 0.9, kz: -0.2 }), { e: 'out' }], [1, GUARD, { e: 'io' }]]);
   // 弾かれ：斬りが相手の刃に受けられて、小さくのけぞる（被弾とは別の姿勢。顔は崩さない）
   def('recoil', { dur: 0.36, ex: 'determined' }, [[0, mk(GUARD, { hx: -0.1, hy: 0.9, ln: -0.16, tw: -0.3, two: 0, rx: -0.05, ry: 0.2, rz: 0.26, kx: -0.35, ky: 0.86, kz: 0.36, elr: 0.6, sy: 1.03 })], [0.4, mk(GUARD, { hx: -0.17, hy: 0.89, ln: -0.26, tw: -0.36, two: 0, rx: -0.1, ry: 0.24, rz: 0.3, kx: -0.45, ky: 0.82, kz: 0.36, elr: 0.7, sy: 1 }), { e: 'out' }], [1, GUARD, { e: 'io' }]]);
   // 屈み
-  const DUCK = mk(GUARD, { hx: -0.1, hy: 0.5, ln: 0.95, py: 0.2, tw: 0.1, hyw: -0.1, hp: -0.55, two: 0, rx: -0.12, ry: -0.1, rz: 0.2, kx: -0.3, ky: 0.16, kz: 0.94, lx: 0.24, ly: -0.36, lz: -0.04, sy: 0.9 });
-  def('duck', { dur: 0.5, ex: 'determined' }, [[0, DUCK], [0.2, mk(DUCK, { sy: 1, hy: 0.52 })], [0.7, mk(DUCK, { sy: 1, hy: 0.53 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
+  const DUCK = mk(GUARD, { hx: -0.16, hy: 0.4, ln: 1.15, py: 0.2, tw: 0.3, hyw: -0.1, hp: -0.7, two: 0, rx: -0.2, ry: -0.2, rz: 0.36, kx: -0.4, ky: 0.1, kz: 0.92, kl: 1.15, lx: 0.4, ly: -0.42, lz: -0.2, ell: 0.6, sy: 0.82 });   // 大袈裟に：板に貼りつくまで沈み、刃は後ろへ流す（突きの線の下を抜ける形が輪郭で読める）
+  def('duck', { dur: 0.5, ex: 'determined' }, [[0, DUCK], [0.2, mk(DUCK, { sy: 0.9, hy: 0.42 })], [0.7, mk(DUCK, { sy: 0.94, hy: 0.45 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // 跳び（オーリー）：沈み → 弾き上げ（板の鼻が上がる）→ 抱え込み → 伸ばして着地 → 潰れ
   const OLL = mk(GUARD, { two: 0, rx: 0.0, ry: -0.2, rz: 0.3, kx: -0.3, ky: 0.35, kz: 0.9, lx: 0.1, ly: -0.1, lz: -0.3, ell: 0.6, elr: 0.5 });
-  def('ollie', { dur: 0.55, ex: 'determined', mv: (r, k) => { r.mv.position.y = k > 0.12 && k < 0.86 ? 0.7 * Math.sin(PI * (k - 0.12) / 0.74) : 0; } }, [
+  def('ollie', { dur: 0.55, ex: 'determined', mv: (r, k) => { r.mv.position.y = k > 0.12 && k < 0.86 ? 0.95 * Math.sin(PI * (k - 0.12) / 0.74) : 0; } }, [
     [0, mk(OLL, { hy: 0.62, ln: 0.56, ry: -0.38, ly: -0.36, sy: 0.84 })],
     [0.12, mk(OLL, { hy: 1.0, ln: 0.06, bp: 0.56, by: 0.06, ry: 0.22, ly: 0.3, sy: 1.16, hx: -0.04 }), { e: 'step' }],
-    [0.36, mk(OLL, { hy: 0.9, ln: 0.5, by: 0.3, bp: 0.12, br: -0.12, ry: 0.05, ly: 0.25, hp: -0.2 }), { e: 'out' }],
+    [0.36, mk(OLL, { hy: 0.84, ln: 0.62, by: 0.4, bp: 0.2, br: -0.22, ry: 0.3, ly: 0.36, hp: -0.25, rz: 0.4, kx: -0.4, ky: 0.55, kz: 0.73, kl: 1.15 }), { e: 'out' }],
     [0.62, mk(OLL, { hy: 0.92, ln: 0.38, by: 0.24, bp: -0.1, ry: 0.0, ly: 0.2 }), { e: 'lin' }],
     [0.8, mk(OLL, { hy: 0.97, ln: 0.14, by: 0.02, ry: 0.1, ly: 0.1, sy: 1.05 }), { e: 'lin' }],
     [0.86, mk(OLL, { hy: 0.6, ln: 0.56, ry: -0.3, ly: -0.3, rz: 0.4, lz: -0.4, sy: 0.82 }), { e: 'step' }], [1, GUARD, { e: 'out' }]]);
   // 斬り：溜め（刃を肩へ）→ 1コマで振り抜く（スミア）→ 残心
-  const SL0 = mk(GUARD, { hx: -0.1, hy: 0.82, tw: -0.7, py: -0.05, ln: 0.08, hyw: 0.5, rx: -0.16, ry: 0.2, rz: 0.08, kx: -0.5, ky: 0.62, kz: 0.6, sy: 0.95, elr: 0.7, ell: 0.5 });
-  const SL1 = mk(GUARD, { hx: 0.22, hy: 0.76, tw: 1.0, py: 0.3, ln: 0.58, hyw: -0.95, hp: -0.15, rx: 0.42, ry: -0.08, rz: -0.36, kx: 0.5, ky: -0.12, kz: -0.86, kl: 1.45, sy: 1.07, elr: 0.4, ell: 0.4, fbx: -0.02 });
-  def('slash', { dur: 0.45, ex: 'determined' }, [[0, SL0], [0.2, mk(SL0, { tw: -0.7, hx: -0.09 }), { e: 'lin' }], [0.22, SL1, { e: 'step' }], [0.42, mk(SL1, { kl: 1, sy: 1, hy: 0.78, kx: 0.3, ky: -0.26, kz: -0.92 }), { e: 'out' }], [0.78, mk(SL1, { kl: 1, sy: 1, hy: 0.78, kx: 0.28, ky: -0.28, kz: -0.92 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
+  // 大振り：構えは0コマ目で極端に（刃を肩の後ろ高く、体を逆へひねり切る）→ 1コマで体の外へ大きな弧 → 振り抜いた決めポーズ（低く、刃は後ろ下へ、反対の手は開く）を長く見せる
+  const SL0 = mk(GUARD, { hx: -0.22, hy: 0.9, tw: -1.25, py: -0.25, ln: -0.12, sd: 0.12, hyw: 0.8, hp: 0.1, rx: -0.28, ry: 0.46, rz: 0.12, kx: -0.62, ky: 0.72, kz: 0.32, sy: 1.08, elr: 1, ell: 0.7, two: 0, lx: 0.3, ly: 0.05, lz: -0.3 });
+  const SL1 = mk(GUARD, { hx: 0.34, hy: 0.62, tw: 1.4, py: 0.45, ln: 0.86, sd: -0.08, hyw: -1.2, hp: -0.3, rx: 0.62, ry: -0.16, rz: -0.5, kx: 0.42, ky: -0.34, kz: -0.84, kl: 1.8, sy: 0.92, elr: 0.25, ell: 0.9, two: 0, lx: -0.36, ly: 0.12, lz: 0.3, fbx: -0.08, br: 0.12 });
+  def('slash', { dur: 0.5, ex: 'determined' }, [[0, SL0], [0.16, mk(SL0, { tw: -1.32, hx: -0.24, sy: 1.1 }), { e: 'lin' }], [0.18, SL1, { e: 'step', ex: 'fierce' }], [0.3, mk(SL1, { kl: 1.15, sy: 0.9, hy: 0.6 }), { e: 'out', ex: 'fierce' }], [0.8, mk(SL1, { kl: 1, sy: 0.94, hy: 0.64, kx: 0.36, ky: -0.4, kz: -0.84, ln: 0.8 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // 避け
   const DG = mk(GUARD, { hx: -0.34, hy: 0.76, ln: -0.3, sd: 0.24, tw: 0.3, br: -0.32, byw: 0.2, two: 0, rx: -0.08, ry: -0.06, rz: 0.36, kx: -0.25, ky: 0.35, kz: 0.9, lx: 0.12, ly: 0.06, lz: -0.36, ell: 0.6, elr: 0.5, hp: -0.1 });
   def('dodge', { dur: 0.4, ex: 'determined', side: true }, [[0, DG], [0.55, mk(DG, { hx: -0.28, br: -0.2, ln: -0.22 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   // とどめ：居合の溜め → 一閃 → 残心（目を閉じる）
-  const F0 = mk(GUARD, { hx: -0.1, hy: 0.64, ln: 0.7, tw: -0.55, py: -0.1, hyw: 0.5, hp: -0.4, two: 0, rx: 0.02, ry: -0.3, rz: -0.34, kx: -0.6, ky: -0.1, kz: -0.75, lx: 0.1, ly: -0.36, lz: -0.02, elr: 0.3 });
-  const F1 = mk(GUARD, { hx: 0.26, hy: 0.94, ln: 0.25, tw: 1.0, py: 0.3, hyw: -1.0, two: 0, rx: 0.38, ry: 0.34, rz: 0.12, kx: 0.25, ky: 0.72, kz: 0.64, kl: 1.55, sy: 1.12, lx: -0.1, ly: -0.2, lz: -0.3, elr: 0.8 });
-  const F2 = mk(GUARD, { hx: 0.12, hy: 0.72, ln: 0.5, tw: 0.7, py: 0.3, hyw: -0.6, hp: 0.3, two: 0, rx: 0.1, ry: -0.02, rz: 0.42, kx: -0.12, ky: 0.2, kz: 0.97, lx: 0.2, ly: -0.3, lz: -0.2, elr: 0.6 });
+  const F0 = mk(GUARD, { hx: -0.18, hy: 0.54, ln: 0.86, tw: -0.9, py: -0.1, hyw: 0.5, hp: -0.4, two: 0, rx: 0.02, ry: -0.3, rz: -0.34, kx: -0.6, ky: -0.1, kz: -0.75, lx: 0.1, ly: -0.36, lz: -0.02, elr: 0.3 });
+  const F1 = mk(GUARD, { hx: 0.36, hy: 1.0, ln: 0.18, tw: 1.4, py: 0.45, hyw: -1.2, two: 0, rx: 0.56, ry: 0.5, rz: 0.2, kx: 0.3, ky: 0.8, kz: 0.52, kl: 1.9, sy: 1.2, lx: -0.1, ly: -0.2, lz: -0.3, elr: 0.8 });
+  const F2 = mk(GUARD, { hx: 0.2, hy: 0.6, ln: 0.66, tw: 0.95, py: 0.3, hyw: -0.6, hp: 0.3, two: 0, rx: 0.1, ry: -0.02, rz: 0.42, kx: -0.12, ky: 0.2, kz: 0.97, lx: 0.2, ly: -0.3, lz: -0.2, elr: 0.6 });
   def('finisher', { dur: 1.1, ex: 'determined' }, [[0, F0], [0.3, mk(F0, { hy: 0.6, ln: 0.76, tw: -0.65 }), { e: 'lin' }], [0.32, F1, { e: 'step', ex: 'fierce' }], [0.42, mk(F1, { kl: 1, sy: 1, kx: 0.1, ky: 0.6, kz: 0.8 }), { e: 'out', ex: 'fierce' }], [0.5, F2, { e: 'step', ex: 'calm' }], [0.9, mk(F2, { hy: 0.7 }), { e: 'lin', ex: 'calm' }], [1, GUARD, { e: 'io' }]]);
   // 勝ち：血振り → 刀を肩に、拳を上げる
   const W1 = mk(BASE, { hy: 0.96, ln: -0.04, sd: 0.0, py: 0.5, tw: 0.3, hyw: -0.5, hr: 0.16, hp: -0.1, rx: 0.1, ry: 0.0, rz: 0.1, kx: -0.6, ky: 0.42, kz: 0.68, elr: 0.1, lx: 0.14, ly: 0.4, lz: -0.2, ell: 0.9 });
@@ -481,22 +485,22 @@
   def('fall', { dur: 0.9, stay: true, ex: 'hurt', brk: 0.14 }, A.down.keys.map((k) => [k.at, k.p, { e: k.e }]));
   // 敵の予兆：長さ（dur）いっぱいに溜めが深くなる。
   const TS = mk(GUARD, { hx: -0.14, hy: 0.94, tw: -0.78, py: -0.14, ln: -0.06, hyw: 0.7, two: 0, rx: -0.1, ry: 0.4, rz: 0.08, kx: -0.62, ky: 0.72, kz: 0.28, elr: 0.95, lx: 0.34, ly: -0.04, lz: -0.02, ell: 0.5, sy: 1.05 });
-  const TS2 = mk(TS, { hx: -0.2, tw: -0.92, hyw: 0.84, rx: -0.16, ry: 0.42, kx: -0.74, ky: 0.61, kz: 0.26, sy: 1.08, hy: 0.96, ln: -0.12 });
+  const TS2 = mk(TS, { hx: -0.26, tw: -1.2, hyw: 0.95, rx: -0.24, ry: 0.5, kx: -0.74, ky: 0.66, kz: 0.14, kl: 1.15, sy: 1.12, hy: 0.98, ln: -0.2 });   // 予兆の溜めは深く（ひねり切る）
   const TS0 = mk(GUARD, { hx: 0.04, hy: 0.79, tw: 0.3, ln: 0.32, sy: 0.9 }), TSX = mk(TS, { hy: 1.0, sy: 1.14, ry: 0.45, rx: -0.2, tw: -1.0, ln: -0.18, kx: -0.5, ky: 0.83, kz: 0.2, hx: -0.22 });   // 逆への沈みは1コマだけ（得物は動かさない＝別の技に見せない）
   def('tell_slash', { dur: 0.7, ex: 'determined', stay: true, tell: 'slash' }, [[0, TS0], [0.08, TSX, { e: 'step' }], [0.4, TS, { e: 'out' }], [1, TS2, { e: 'lin' }]]);
-  const KS = mk(GUARD, { hx: 0.18, hy: 0.8, tw: 0.85, py: 0.25, ln: 0.48, hyw: -0.95, rx: 0.42, ry: -0.06, rz: -0.3, kx: 0.6, ky: -0.1, kz: -0.8, kl: 1.3, sy: 1.04, elr: 0.4, ell: 0.4 });
+  const KS = mk(GUARD, { hx: 0.3, hy: 0.7, tw: 1.25, py: 0.4, ln: 0.7, hyw: -1.1, rx: 0.58, ry: -0.12, rz: -0.42, kx: 0.6, ky: -0.2, kz: -0.78, kl: 1.6, sy: 0.96, elr: 0.4, ell: 0.4 });
   def('strike_slash', { dur: 0.3, ex: 'determined' }, [[0, mk(TS2, { hx: -0.04, tw: -0.5, sy: 0.97, hy: 0.86 })], [0.27, KS, { e: 'step' }], [0.5, mk(KS, { kl: 1, sy: 1, kx: 0.36, ky: -0.24, kz: -0.9, hy: 0.78 }), { e: 'out' }], [0.8, mk(KS, { kl: 1, sy: 1, kx: 0.34, ky: -0.26, kz: -0.9, hy: 0.78 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   const TT = mk(GUARD, { hx: -0.2, hy: 0.68, tw: -0.84, py: -0.12, ln: 0.24, hyw: 0.9, two: 0, rx: -0.04, ry: -0.1, rz: 0.03, kx: 1, ky: 0.02, kz: -0.04, elr: 0.8, lx: 0.36, ly: -0.12, lz: 0.16, ell: 0.2, ffx: 0.05, sy: 0.96 });
-  const TT2 = mk(TT, { hx: -0.3, hy: 0.6, tw: -1.0, hyw: 1.04, rx: -0.12, ln: 0.3, sy: 0.93 });
+  const TT2 = mk(TT, { hx: -0.38, hy: 0.56, tw: -1.2, hyw: 1.1, rx: -0.22, ln: 0.34, sy: 0.9, kl: 1.1 });
   const TT0 = mk(GUARD, { hx: 0.05, hy: 0.92, tw: 0.3, ln: 0.12, sy: 1.06 }), TTX = mk(TT, { hx: -0.34, hy: 0.56, sy: 0.86, rx: -0.2, tw: -1.08, ln: 0.36 });
   def('tell_thrust', { dur: 0.7, ex: 'determined', stay: true, tell: 'thrust' }, [[0, TT0], [0.08, TTX, { e: 'step' }], [0.4, TT, { e: 'out' }], [1, TT2, { e: 'lin' }]]);
-  const KT = mk(GUARD, { hx: 0.26, hy: 0.74, tw: 0.95, py: 0.2, ln: 0.5, hyw: -1.1, hp: -0.2, two: 0, rx: 0.46, ry: -0.04, rz: -0.06, kx: 1, ky: 0.0, kz: -0.03, kl: 1.4, lx: -0.2, ly: -0.1, lz: -0.3, ell: 0.5, sy: 1.03, fbx: -0.03 });
+  const KT = mk(GUARD, { hx: 0.36, hy: 0.7, tw: 1.2, py: 0.3, ln: 0.68, hyw: -1.1, hp: -0.2, two: 0, rx: 0.46, ry: -0.04, rz: -0.06, kx: 1, ky: 0.0, kz: -0.03, kl: 1.65, lx: -0.3, ly: -0.1, lz: -0.3, ell: 0.5, sy: 1.03, fbx: -0.03 });
   def('strike_thrust', { dur: 0.3, ex: 'determined' }, [[0, mk(TT2, { hx: -0.1, tw: -0.6, hy: 0.68 })], [0.27, KT, { e: 'step' }], [0.5, mk(KT, { kl: 1, sy: 1 }), { e: 'out' }], [0.8, mk(KT, { kl: 1, sy: 1, hx: 0.24 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
   const TW = mk(GUARD, { hx: -0.06, hy: 0.52, ln: 0.72, tw: -0.6, py: -0.1, hyw: 0.55, hp: -0.45, two: 0, rx: -0.26, ry: -0.32, rz: 0.12, kx: -0.84, ky: -0.3, kz: 0.42, lx: 0.3, ly: -0.3, lz: -0.16, ell: 0.5, sy: 0.92 });
-  const TW2 = mk(TW, { hy: 0.46, ln: 0.8, tw: -0.76, rx: -0.32, hx: -0.1, kx: -0.88, ky: -0.24, kz: 0.4, sy: 0.88 });
+  const TW2 = mk(TW, { hy: 0.42, ln: 0.88, tw: -0.95, rx: -0.4, hx: -0.14, kx: -0.88, ky: -0.24, kz: 0.4, sy: 0.84, kl: 1.1 });
   const TW0 = mk(GUARD, { hy: 0.94, ln: 0.08, sy: 1.08, tw: 0.25, ry: -0.08 }), TWX = mk(TW, { hy: 0.42, sy: 0.8, ln: 0.86, rx: -0.36, tw: -0.84 });
   def('tell_sweep', { dur: 0.7, ex: 'determined', stay: true, tell: 'sweep' }, [[0, TW0], [0.08, TWX, { e: 'step' }], [0.4, TW, { e: 'out' }], [1, TW2, { e: 'lin' }]]);
-  const KW = mk(GUARD, { hx: 0.14, hy: 0.55, ln: 0.74, tw: 0.75, py: 0.25, hyw: -0.9, hp: -0.5, two: 0, rx: 0.38, ry: -0.4, rz: -0.24, kx: 0.74, ky: -0.2, kz: -0.64, kl: 1.3, lx: -0.1, ly: -0.1, lz: -0.34, ell: 0.6 });
+  const KW = mk(GUARD, { hx: 0.24, hy: 0.5, ln: 0.84, tw: 1.1, py: 0.35, hyw: -0.9, hp: -0.5, two: 0, rx: 0.38, ry: -0.4, rz: -0.24, kx: 0.74, ky: -0.2, kz: -0.64, kl: 1.6, lx: -0.24, ly: -0.1, lz: -0.34, ell: 0.6 });
   def('strike_sweep', { dur: 0.3, ex: 'determined' }, [[0, mk(TW2, { hx: -0.04, tw: -0.4 })], [0.27, KW, { e: 'step' }], [0.5, mk(KW, { kl: 1, kx: 0.5, ky: -0.24, kz: -0.84 }), { e: 'out' }], [0.8, mk(KW, { kl: 1, kx: 0.48, ky: -0.24, kz: -0.85 }), { e: 'lin' }], [1, GUARD, { e: 'io' }]]);
 
   const EASE = { step: () => 0, lin: (u) => u, in: (u) => u * u, io: (u) => u * u * (3 - 2 * u), out: (u) => 1 - (1 - u) * (1 - u) * (1 - u) };

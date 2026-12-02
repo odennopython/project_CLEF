@@ -16,7 +16,7 @@ export class Cloth {
   }
   reset() { this.strips.forEach((s) => { s.init = false; }); }
   // anchors：尾ごとに [左端, 右端]（世界座標）。balls：[{c:Vector3, r}]（体の当たり）
-  step(dt, anchors, balls, t, front) {   // front（任意）：胸の正面の向き（世界）。尾は首の留め具を通るこの面より前へ出さない
+  step(dt, anchors, balls, t, front) {   // front（任意）：腰の正面の向き（世界）。尾は首の留め具を通るこの面より前へ出さない（胸の向きは斬りで大きくひねるので使わない）
     this.strips.forEach((s, si) => { const R = s.rows, C = s.cols, p = s.p, q = s.q, A = anchors[si], dl = s.len / (R - 1);
       const wAt = (r) => s.w0 + (s.w1 - s.w0) * Math.min(1, r / (R - 1) * 1.6);
       if (!s.init) { s.init = true; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, u = c / (C - 1); p[k].lerpVectors(A[0], A[1], u); p[k].z += r * dl * 0.95; p[k].y += (u - 0.5) * (wAt(r) - s.w0) - r * dl * 0.15; q[k].copy(p[k]); } }
@@ -34,7 +34,7 @@ export class Cloth {
           for (let k = C; k < R * C; k++) if (p[k].y < 0.03) p[k].y = 0.03;
           // 体の前へ回り込ませない：首の留め具より前（進行方向＝-z）へは出さない。屈みや斬りで体に巻きつくのを防ぐ（風は常に後ろ＝+z へ吹いている）
           const zf = Math.min(A[0].z, A[1].z) - 0.015; for (let k = 2 * C; k < R * C; k++) if (p[k].z < zf) p[k].z = zf;
-          if (front) { _b.addVectors(A[0], A[1]).multiplyScalar(0.5); for (let k = 2 * C; k < R * C; k++) { const d = _a.subVectors(p[k], _b).dot(front) + 0.01; if (d > 0) p[k].addScaledVector(front, -d); } } }
+          if (front) { _b.addVectors(A[0], A[1]).multiplyScalar(0.5); for (let k = 2 * C; k < R * C; k++) { const d = _a.subVectors(p[k], _b).dot(front) - 0.03; if (d > 0) p[k].addScaledVector(front, -d); } } }
       } });
     this.build();
   }

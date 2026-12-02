@@ -3,6 +3,8 @@
 // (2) アトラスの上で描き替え：右袖を紺（片袖だけ白）、腹を覆う紺のインナー、スカートを紺、靴底を黄。静止姿勢の位置を UV へ焼く方式なので、UV の配置を知らなくてよい。
 // (3) 服のしわの線（肘・脇・腰）と、顔影のしきい値マップを、同じ「位置を UV へ焼く」道具で描く。
 // (4) 小物（刀・首のマフラーの輪・背負いと黒猫ヨル・絆創膏）を、骨に 100% の重みで同じメッシュへ入れる。
+// (5) opt.shape：ナギの設定（docs/60・旧 char.js）へ形を寄せる。長い髪と髪飾り（星・ピン・リボン）とスカートを外し、上着を腰の上で切り、肌を押し出した殻で短パンを作り、髪を暗い藍の一色にする。
+//     高いポニーテールの根元（玉と髪ゴム）はここ、尾は lab.js の揺れ物。部品の名前（HAIR_03 など）は AvatarSample_B の並びに合わせてあり、別のモデルでは合わない（docs/72 §10）。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -96,8 +98,8 @@ export function buildNagi(vrm, root, rig, opt) {
         cx.putImageData(im, t.x, t.y); } }
     // 体：腹と胸の肌を紺のインナーで覆う
     if (!opt.shape) bake(cx, 1, (p) => p.kind === 1 && !p.face, (D, i, p) => { if (p.y > hipY - 0.02 * s && p.y < neckY - 0.03 * s && Math.abs(p.x) < shX * 0.95) set(D, i, NAVY_D, 0.8 + lum(D, i) * 0.45); });
-    else bake(cx, 1, (p) => p.kind === 1 && !p.face, (D, i, p) => { const ax = Math.abs(p.x); if (ax > shX * 0.95 || p.y > neckY - 0.03 * s) return;   // 中は白いTシャツ（上着の下から裾がのぞく）、その下は紺の短パン
-      if (p.y > teeY) set(D, i, TEE, 0.86 + 0.14 * sm(teeY, teeY + 0.02 * s, p.y)); else if (p.y > hemY - 0.01 * s) set(D, i, SHORTS, 1); });
+    else bake(cx, 1, (p) => p.kind === 1 && !p.face, (D, i, p) => { const ax = Math.abs(p.x); if (ax > shX * 0.95 || p.y > neckY - 0.03 * s) return;   // 中は紺のインナー、上着の裾の下に白いTシャツの裾だけのぞかせる（胸まで白くすると、胸の凹凸でセルの陰がまだらになった）、その下は紺の短パン
+      if (p.y > cutY + 0.012 * s) set(D, i, NAVY_D, 0.8 + lum(D, i) * 0.45); else if (p.y > teeY) set(D, i, TEE, 0.86 + 0.14 * sm(teeY, teeY + 0.02 * s, p.y)); else if (p.y > hemY - 0.01 * s) set(D, i, SHORTS, 1); });
     if (opt.shape) bake(cx, 1, (p) => p.kind === 1 && !p.face, (D, i, p) => { if (p.y < hemY && p.y > RR.leftLowerLeg.y + 0.03 * s && (lum(D, i) < 0.42 || Math.abs(D[i] - D[i + 2]) < 25)) { D[i] = 205; D[i + 1] = 158; D[i + 2] = 137; } });   // 太腿のベルトを消して肌に
     // 肌を明るく（見本は日焼けした肌。ナギは白めの肌）
     bake(cx, 1, (p) => p.kind === 1 || p.kind === 2, (D, i) => { if (D[i] > D[i + 2] + 14 && D[i] > 110) { D[i] = Math.min(255, D[i] * 0.72 + 250 * 0.3); D[i + 1] = Math.min(255, D[i + 1] * 0.72 + 222 * 0.3); D[i + 2] = Math.min(255, D[i + 2] * 0.72 + 204 * 0.3); } });

@@ -119,7 +119,7 @@ void main(){
 #endif
   vec3 alb = t.rgb * vC;
   if (uFlat > 0.5) { alb = vC * vec3(0.62, 0.60, 0.58); em = 0.0; }
-  float ao = 1.0;
+  float ao = 1.0; float mirror = 0.0;
 #ifdef DETAIL
   // 寄りに耐えるための細部（世界座標）：筆むら・骨材の粒、壁は雨染み・裾の汚れ・塗りむら・地際の暗がり
   vec3 an = abs(n); bool vert = an.y < 0.5; vec2 duv = an.y > 0.6 ? vW.xz : (an.x > an.z ? vW.zy : vW.xy);
@@ -195,6 +195,7 @@ void main(){
   float streak = exp(-dAz * dAz / (sAz * sAz) - dEl * dEl / (sEl * sEl));
   float spark = smoothstep(0.80, 0.97, ag2 * ag) * (1.0 - wet);
   col += uSunCol * sh * streak * (mix(0.28, 1.8, gloss) + spark * 2.2) * (0.55 + 0.45 * fres) * (1.0 - occ * 0.85);
+  mirror = wet * (0.55 + 0.40 * fres) + damp * 0.22 * fres;   // 合成パスで地平線を軸に画面を折り返して映す（街も映る）
   em = 0.0;
 #endif
   col += alb * em * uEmis;
@@ -202,7 +203,7 @@ void main(){
   if (uDbg > 0.5) {  // 検査用：R=日向(影の外かつ光へ向く) G=距離 B=発光
     gl_FragColor = vec4(lit, clamp(length(vW - cameraPosition) / 400.0, 0.0, 1.0), clamp(em, 0.0, 1.0), 0.0); return;
   }
-  gl_FragColor = vec4(col, 0.0);   // alpha=0：空ではない（光芒とフレアの遮蔽に使う）
+  gl_FragColor = vec4(col, -mirror);   // alpha=0：空ではない（光芒とフレアの遮蔽に使う）。負＝水たまりの映り込みの量
 }`;
 
 export function paintMat(map, opt = {}) {

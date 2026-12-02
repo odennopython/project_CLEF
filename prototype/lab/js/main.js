@@ -1,5 +1,5 @@
 // 絵の実験室（docs/69 §6.2 の1週目）。ゲームは載せない。固定カメラ10枚の「基準の絵」で詰める。
-// URL：?shot=1..10  ?stats  ?a=0 ?b=0 ?c=0（密度の案の切替） ?flat（描き込みなし） ?nopost（フィルター落とし） ?dbg（検査用） ?msaa=0..4 ?dpr=
+// URL：?shot=1..10  ?nagi（棒の代役の代わりに lab_char のナギを置く。VRM を外から読む）  ?stats  ?a=0 ?b=0 ?c=0（密度の案の切替） ?flat（描き込みなし） ?nopost（フィルター落とし） ?dbg（検査用） ?msaa=0..4 ?dpr=
 import * as THREE from 'three';
 import { U, sunDir, depthMat } from './mat.js';
 import { bakeSky, makeDome, makeNoise } from './sky.js';
@@ -7,7 +7,7 @@ import { buildWorld } from './world.js';
 import { makePost } from './post.js';
 
 const Q = new URLSearchParams(location.search), flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
-const opt = { a: flag('a', true), b: flag('b', true), c: flag('c', true), fig: flag('fig', true), flat: flag('flat', false), nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : 4, fxaa: flag('fxaa', true) };
+const opt = { a: flag('a', true), b: flag('b', true), c: flag('c', true), fig: flag('fig', !Q.has('nagi')), nagi: flag('nagi', false), flat: flag('flat', false), nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : 4, fxaa: flag('fxaa', true) };
 const canvas = document.createElement('canvas'); document.body.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; renderer.autoClear = true;
@@ -49,19 +49,23 @@ const SHOTS = (W) => {
   const noiseTex = makeNoise(); const skyStat = bakeSky(renderer);
   const world = buildWorld(opt, glb); scene.add(world.root); scene.add(makeDome());
   U.uFlat.value = opt.flat ? 1 : 0;
-  // 影の地図：街は動かないので起動時に1回だけ描く（毎コマの費用は読むだけ）
-  const SM = 2048, srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  // 影の地図：街は動かないので起動時に1回だけ描く（毎コマの費用は読むだけ）。深度は 16bit（700m の範囲で約1cm。偏り 0.0009＝約0.6m より十分細かい）
+  const SM = 2048, srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   { const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-48, 48, 34, -34, 1, 700); cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     const saved = []; scene.traverse((o) => { if (o.isMesh) { saved.push([o, o.material, o.visible]); if (o.userData.cast && o.userData.depth) o.material = o.userData.depth; else o.visible = false; } });
     renderer.setRenderTarget(srt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
     for (const [o, m, v] of saved) { o.material = m; o.visible = v; }
     U.uShadowMap.value = srt.depthTexture; U.uShadowMat.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uShadowTexel.value.set(1 / SM, 1 / SM); }
+  let nagi = null;
+  if (opt.nagi) { try { const { placeNagi } = await import('./nagi_stage.js'); nagi = await placeNagi(scene, world, { url: Q.get('vrm') || undefined, atlas: Q.has('nagiAtlas') ? +Q.get('nagiAtlas') : 2048 }); } catch (e) { console.warn('[lab] ナギを置けなかった：' + (e.message || e)); } }
+  L.nagi = nagi;
   const post = makePost(renderer, opt);
   const shots = SHOTS(world); L.shots = shots;
+  if (nagi) shots.push({ name: '11_nagi_back', note: 'ナギの追走（寄り）', pos: [1.25, 1.45, -4.2], look: [0.45, 1.05, -7.6], fov: 34 }, (() => { const h = nagi.SHARED.uHeadPos.value, f = nagi.SHARED.uHeadF.value.clone(); f.y = 0; f.normalize(); const sd = new THREE.Vector3(-f.z, 0, f.x); const p = h.clone().addScaledVector(f, 1.5).addScaledVector(sd, 0.45); p.y = h.y - 0.05; return { name: '12_nagi_face', note: 'ナギの顔（顔が画面の高さの約1/3。逆光の中の読み）', pos: [p.x, p.y, p.z], look: [h.x, h.y - 0.1, h.z], fov: 24 }; })());
   const dprMax = Q.has('dpr') ? +Q.get('dpr') : 2;
   const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; world.meshes.wire.material.uniforms.uRes.value.set(w, h); L.size = [w, h]; };
   L.setShot = (n) => { const s = shots[(n - 1 + shots.length) % shots.length]; L.shot = n; camera.position.set(...s.pos); camera.lookAt(...s.look); const asp = camera.aspect; camera.fov = asp < 1.9 ? s.fov : 2 * Math.atan(Math.tan(s.fov * Math.PI / 360) * (16 / 9) / Math.min(asp, 2.0) * 1.0) * 180 / Math.PI * 1.0; if (asp >= 1.9) camera.fov = s.fov * 0.9; camera.updateProjectionMatrix(); const gr = s.g || {}; post.shotGrade = { expo: gr.expo ?? 1.15, ray: gr.ray ?? 1, flare: gr.flare ?? 1 }; document.getElementById('tip').textContent = Q.has('stats') ? `${n}. ${s.note}（タップで次へ）` : ''; };
-  L.frame = (t) => { L.t = t; U.uTime.value = t; U.uDbg.value = Q.has('dbg') ? 1 : 0; renderer.info.reset(); post.render(scene, camera); L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoTris: world.stat.tris, tex: renderer.info.memory.textures, texMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +(skyStat.bytes / 1048576).toFixed(1), shadowMB: +(SM * SM * 5 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), size: L.size, glb: !!glb }; return L.info; };
+  L.frame = (t) => { L.t = t; U.uTime.value = t; if (nagi) nagi.tick(t); U.uDbg.value = Q.has('dbg') ? 1 : 0; renderer.info.reset(); post.render(scene, camera); L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoTris: world.stat.tris, tex: renderer.info.memory.textures, texMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +(skyStat.bytes / 1048576).toFixed(1), shadowMB: +(SM * SM * 3 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), size: L.size, glb: !!glb, nagi: nagi ? nagi.stats() : null }; return L.info; };
   L.post = post; L.U = U; L.skyStat = skyStat; L.renderer = renderer; L.camera = camera; L.world = world;
   resize(); addEventListener('resize', () => { resize(); L.setShot(L.shot); });
   L.setShot(Q.has('shot') ? +Q.get('shot') : 1);

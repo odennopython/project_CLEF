@@ -4,11 +4,11 @@
 <title>lab_char：人物の試作（VRM／手続き＋Blender／旧・箱）</title>
 <!--
   人物の作り方の実験室（docs/69 §6.2 の 3）。旧 prototype/ride には触らない。
-  使い方：index.html?who=vrm|proc &anim=idle|parry|slash|duck|jump &fps=12|0（0＝補間）&cam=full|face|back|side &nobloom
+  使い方：index.html?who=vrm|proc &anim=idle|parry|slash|duck|jump &fps=0|12（既定 0＝毎コマ更新＋詰めとタメの補間。12 は比較用のコマ打ち）&cam=full|face|back|side &nobloom
   ・who=vrm は VRM を「このリポジトリに置かず」外の URL から読み、読み込んだ後にコードでナギへ作り替える（nagi.js。?raw で作り替えなし）。
     既定は pixiv の見本 AvatarSample_B（GitHub の第三者の写し）。?vrm=URL か相対パスで差し替え。利用条件：https://vroid.pixiv.help/hc/ja/articles/4402394424089
     （CC0 ではない。商用可・クレジット不要・登場キャラクターとしての利用と改変は可。製品に使う前に VRoid Hub の公式ページから取り直す。docs/72）
-    ほか：?hairline（髪にも線）?nothmap（顔影マップなし）?nowrinkle（しわ線なし）
+    ほか：?noshape（ナギの形への作り替え＝髪型・上着の丈・短パンをしない）?nohairline（髪の線なし）?nothmap（顔影マップなし）?wrinkle（しわ線あり。既定はなし。docs/72 §10）
   ・who=proc は tools/make_nagi.py（Blender bpy）で作った nagi.glb（自作。同梱）。
   three r187 と @pixiv/three-vrm 3.6.1（どちらも MIT）は CDN から読む。
 -->

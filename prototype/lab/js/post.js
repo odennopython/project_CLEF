@@ -46,17 +46,17 @@ export function makePost(renderer, opt) {
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){ vec2 d = (sun - vUv) * len / 10.0; vec3 s = vec3(0.0); float j = h(gl_FragCoord.xy) * (first > 0.5 ? 1.0 : 0.0);
       for (int i = 0; i < 10; i++){ vec2 u = vUv + d * (float(i) + j); vec4 c = texture2D(t, u);
-        if (first > 0.5) { vec2 q = (u - sun) * vec2(asp, 1.0); float r = length(q); float lum = max(c.r, max(c.g, c.b)); c.rgb = c.rgb * c.a * smoothstep(0.9, 3.0, lum) * exp(-r * 2.4); }
+        if (first > 0.5) { vec2 q = (u - sun) * vec2(asp, 1.0); float r = length(q); float lum = max(c.r, max(c.g, c.b)); c.rgb = c.rgb * max(c.a, 0.0) * smoothstep(0.9, 3.0, lum) * exp(-r * 2.4); }
         s += c.rgb; }
       gl_FragColor = vec4(s / 10.0, 1.0); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, first: { value: 1 }, len: { value: 0.5 }, asp: { value: 1 } });
   // 太陽がどれだけ見えているか（1×1。読み戻さず、フレアのシェーダーが直接読む）
   const mVis = sm(/* glsl */`uniform sampler2D t; uniform vec2 sun; uniform float asp;
     void main(){ float s = 0.0; for (int i = 0; i < 24; i++){ float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 24.0) * 0.012; vec2 u = sun + vec2(cos(a) / asp, sin(a)) * r;
-        float inb = step(0.0, u.x) * step(u.x, 1.0) * step(0.0, u.y) * step(u.y, 1.0); s += texture2D(t, u).a * inb; }
+        float inb = step(0.0, u.x) * step(u.x, 1.0) * step(0.0, u.y) * step(u.y, 1.0); s += max(texture2D(t, u).a, 0.0) * inb; }
       vec2 e = smoothstep(vec2(-0.12), vec2(0.03), sun) * smoothstep(vec2(1.12), vec2(0.97), sun);
       gl_FragColor = vec4(vec3(s / 24.0), 1.0); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 } });
   const mComp = sm(/* glsl */`
-    uniform sampler2D tScene, tBloom, tRay, tVis; uniform vec2 sun; uniform float asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg; varying vec2 vUv;
+    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg; varying vec2 vUv;
     float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
       float g = poly(q, n, r, r * 0.22); float ring = poly(q, n, r, r * 0.9); return tint * (g * 0.5 + (g - ring * 0.6) * 0.5); }
@@ -65,6 +65,16 @@ export function makePost(renderer, opt) {
       vec4 sc = texture2D(tScene, vUv);
       if (uDbg > 0.5) { gl_FragColor = vec4(sc.rgb, 1.0); return; }
       vec3 col = sc.rgb;
+      if (sc.a < -0.002) {   // 水たまり：地平線を軸に折り返した画面を映す（遠くの街と空は正しく、近くの物はおおよそ）。さざ波で揺らす
+        vec2 rp = vec2(vUv.x, 2.0 * hzY - vUv.y);
+        vec2 wob = (texture2D(uNoise, vUv * vec2(3.0, 9.0) + vec2(uTime * 0.01, 0.0)).rg - 0.5) * vec2(0.004, 0.010);
+        rp += wob * (1.0 + (rp.y - hzY) * 3.0);
+        float ok = step(rp.y, 0.999) * step(0.001, rp.y);
+        vec4 rs = texture2D(tScene, clamp(rp, 0.001, 0.999));
+        ok *= step(-0.002, rs.a);
+        float k = -sc.a * ok;
+        col = mix(col, rs.rgb * vec3(0.80, 0.82, 0.90), k);
+      }
       vec3 bl = texture2D(tBloom, vUv).rgb;
       col += bl * fBloom;
       col += texture2D(tRay, vUv).rgb * fRay;
@@ -96,7 +106,7 @@ export function makePost(renderer, opt) {
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg });
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -116,7 +126,7 @@ export function makePost(renderer, opt) {
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 }, grain: { value: 0.012 }, time: U.uTime });
   P.comp = mComp.uniforms; P.fx = mFxaa.uniforms;
 
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
   P.render = (scene, camera) => {
     renderer.setRenderTarget(sceneRT); renderer.clear(); renderer.render(scene, camera);
     // 太陽の画面位置
@@ -141,6 +151,7 @@ export function makePost(renderer, opt) {
     } else mComp.uniforms.fRay.value = 0;
     if (P.on.flare && front && !dbg) { mVis.uniforms.t.value = sceneRT.texture; mVis.uniforms.sun.value.set(sx, sy); mVis.uniforms.asp.value = asp; pass(mVis, visRT); mComp.uniforms.tVis.value = visRT.texture; mComp.uniforms.fFlare.value = P.shotGrade ? P.shotGrade.flare : 1; }
     else mComp.uniforms.fFlare.value = 0;
+    { const f = camera.getWorldDirection(v2); f.y = 0; f.normalize(); v3.copy(camera.position).addScaledVector(f, 2000).project(camera); mComp.uniforms.hzY.value = v3.y * 0.5 + 0.5; }
     mComp.uniforms.tScene.value = sceneRT.texture; mComp.uniforms.sun.value.set(sx, sy); mComp.uniforms.asp.value = asp; mComp.uniforms.sunFront.value = front;
     mComp.uniforms.expo.value = P.shotGrade ? P.shotGrade.expo : 1.15; mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
     pass(mComp, ldrRT);

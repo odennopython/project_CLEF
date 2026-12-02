@@ -115,7 +115,9 @@ class Streamer {
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.line = outlineOf(this.mesh, this.mat, this.lw || 0.002); this.group = new THREE.Group(); this.group.add(this.mesh, this.line); }
   step(dt, anchor, t, dir) {   // dir（任意）：根元の向き（世界）。stiff>0 なら根元の数節をその向きへ寄せる＝結い上げた形を保つ
     const seg = this.len / this.n, p = this.p, v = this.v;
-    if (!this.init) { this.init = true; for (let i = 0; i <= this.n; i++) { p[i].set(anchor.x, anchor.y - i * seg * 0.2, anchor.z + i * seg * 0.95); v[i].copy(p[i]); } }
+    if (!this.init) { this.init = true; this.last = null; for (let i = 0; i <= this.n; i++) { p[i].set(anchor.x, anchor.y - i * seg * 0.2, anchor.z + i * seg * 0.95); v[i].copy(p[i]); } }
+    if (this.follow && this.last) { _u.subVectors(anchor, this.last); for (let i = 1; i <= this.n; i++) { const k = this.follow * (1 - 0.6 * i / this.n); p[i].addScaledVector(_u, k); v[i].addScaledVector(_u, k); } }   // 根元に近いほど頭と一緒に動く（遅れは先へ行くほど大きい＝フォロースルー）
+    this.last = (this.last || V()).copy(anchor);
     p[0].copy(anchor);
     const sub = 3, h = dt / sub;
     for (let s = 0; s < sub && dt > 0; s++) {
@@ -193,12 +195,12 @@ function dress() {
   C.boardG = buildBoard(s); root.add(C.boardG);
   // マフラーの尾：布（幅方向にも粒がある）。首の後ろの左右2点に留める。体の球に当たる
   const mYel = celMat({ color: 0xf4c21e, name: 'scarf', side: THREE.DoubleSide });
-  C.cloth = new Cloth([{ len: 1.12 * s, w0: 0.05 * s, w1: 0.15 * s, rows: 24, cols: 7, phase: 0, grav: 9, wind: 34 }, { len: 0.78 * s, w0: 0.05 * s, w1: 0.13 * s, rows: 18, cols: 6, phase: 2.3, grav: 10, wind: 30 }], mYel, (m) => outlineOf(m, mYel, 0.0018));
+  C.cloth = new Cloth([{ len: 1.12 * s, w0: 0.05 * s, w1: 0.15 * s, rows: 24, cols: 7, phase: 0, grav: 6, wind: 34 }, { len: 0.78 * s, w0: 0.05 * s, w1: 0.13 * s, rows: 18, cols: 6, phase: 2.3, grav: 10, wind: 30 }], mYel, (m) => outlineOf(m, mYel, 0.0018));
   scene.add(C.cloth.group);
-  // 高いポニーテール（nagi.js が根元の玉と髪ゴムを置き、尾はここで揺らす）：太い房1本＋細い房2本。描画は房ごとに本体1回＋線1回
+  // 高いポニーテール（nagi.js が根元の玉と髪ゴムを置き、尾はここで揺らす）：太い房1本＋その下の細い房1本（房を分けすぎると触角に見えた）。描画は房ごとに本体1回＋線1回
   const pony = C.built && C.built.info.pony; if (pony) { const mHair = celMat({ color: 0x2d2f56, kind: 0, th: 0.5, name: 'pony' });
-    [[0.46, 0.078, 0.06, 0, 0, 0], [0.4, 0.05, 0.036, 0.6, 0.011, -0.006], [0.36, 0.046, 0.032, 1.2, -0.011, -0.01]].forEach(([len, w0, w1, ph, dx, dy]) => {
-      const stt = new Streamer({ mat: mHair, len: len * s, w0: w0 * s, w1: w1 * s, th: w0 * 0.6 * s, n: 12, sides: 8, taper: 0.8, phase: ph, grav: 30, wind: 26, flutter: 0.12, lw: 0.0016, stiff: 0.4, stiffLen: 0.22 });
+    [[0.48, 0.09, 0.07, 0, 0, 0], [0.38, 0.05, 0.036, 0.5, 0, -0.012]].forEach(([len, w0, w1, ph, dx, dy]) => {
+      const stt = new Streamer({ mat: mHair, len: len * s, w0: w0 * s, w1: w1 * s, th: w0 * 0.6 * s, n: 12, sides: 8, taper: 0.55, phase: ph, grav: 30, wind: 26, flutter: 0.12, lw: 0.0016, follow: 0.85 });   // 根元の向きの拘束（stiff）は、なめらかさの項と合わさって房が棒になったので使わない
       scene.add(stt.group); C.streamers.push(stt); C.anchors.push({ bone: pony.bone, off: pony.off.clone().add(V(dx * s, dy * s, 0)), dir: pony.dir.clone(), st: stt }); }); }
 }
 function dressProc() {   // 板・刀・マフラー（どの人物にも同じ物を持たせる）
@@ -240,9 +242,9 @@ function tick(dt) {
     const anc = [[W('neck', V(-0.03 * s, 0.045 * s, -0.062 * s)), W('neck', V(-0.03 * s, -0.004 * s, -0.066 * s))], [W('neck', V(-0.012 * s, 0.03 * s, -0.07 * s)), W('neck', V(-0.012 * s, -0.018 * s, -0.072 * s))]];
     const B = (n, o, r) => ({ c: W(n, o), r: r * s }), balls = [B('head', V(0, 0.08 * s, 0), 0.115), B(top, V(0, 0.0, -0.02 * s), 0.15), B(top, V(0, -0.06 * s, -0.14 * s), 0.17), B('spine', V(0, 0, 0), 0.14), B('hips', V(0, 0, 0), 0.15),
       B('leftUpperArm', V(0.06 * s, 0, 0), 0.06), B('rightUpperArm', V(-0.06 * s, 0, 0), 0.06), B('leftLowerArm', V(0.03 * s, 0, 0), 0.05), B('rightLowerArm', V(-0.03 * s, 0, 0), 0.05)];
-    C.cloth.step(dt, anc, balls, st.t, _fr.set(0, 0, 1).applyQuaternion(rig.wq[top]).applyQuaternion(root.getWorldQuaternion(_q2)).normalize()); }
+    C.cloth.step(dt, anc, balls, st.t, _fr.set(0, 0, 1).applyQuaternion(rig.wq.hips).applyQuaternion(root.getWorldQuaternion(_q2)).normalize()); }
   if (C.blink) { const bt = st.t % 3.7; C.blink(bt < 0.12 ? 1 : 0); }
-  for (const a of C.anchors) { _p.copy(a.off).applyQuaternion(rig.wq[a.bone]).add(rig.wp[a.bone]).applyMatrix4(root.matrixWorld); const dw = a.dir ? _dw.copy(a.dir).applyQuaternion(rig.wq[a.bone]).applyQuaternion(root.getWorldQuaternion(_q2)).normalize() : null; a.st.step(dt, _p, st.t + (a.st.phase || 0), dw); }
+  for (const a of C.anchors) { _p.copy(a.off).applyQuaternion(rig.wq[a.bone]).add(rig.wp[a.bone]).applyMatrix4(root.matrixWorld); const dw = a.dir ? _dw.copy(a.dir).applyQuaternion(rig.wq[a.bone]).applyQuaternion(root.getWorldQuaternion(_q2)).add(_fr.set(0, -0.7, 0.35)).normalize() : null; if (dw && dw.y > 0.2) { dw.y = 0.2; dw.normalize(); } a.st.step(dt, _p, st.t + (a.st.phase || 0), dw); }   // 髪の根元の向きは、結い上げの向きを重さと風の側へ寄せる（上向きは 0.2 までに抑える＝屈みで頭を下げても真上に立たない）
 }
 function headWorld(out) { return out.copy(SHARED.uHeadPos.value); }
 const CAMS = {

@@ -142,13 +142,16 @@ export function bakeSky(renderer, W = 2048, H = 1024) { const keep = [];
   const mat = new THREE.ShaderMaterial({ uniforms: { uSunDir: U.uSunDir, uNoise: U.uNoise, uWind: U.uWind, uLayer: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: BAKE_FRAG, depthTest: false });
   const qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); qm.frustumCulled = false; scene.add(qm);
   const out = [];
+  let bytes = 0;
   for (let i = 0; i < 2; i++) {
-    const rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false });
+    // 層0（地平の積雲の帯）はドームが直接読むので 2048。層1（頭上の雲）はドームでは画素ごとに描き、焼いた絵は路面の映り込みだけが読む＝ぼけてよいので 1/2
+    const w = i ? W >> 1 : W, h = i ? H >> 1 : H; bytes += w * h * 4;
+    const rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false });
     mat.uniforms.uLayer.value = i; renderer.setRenderTarget(rt); renderer.render(scene, cam); out.push(rt); keep.push(rt);
   }
   renderer.setRenderTarget(null); mat.dispose();
   U.uSkyTex.value = out[0].texture; U.uSkyTex2.value = out[1].texture;
-  return { bytes: W * H * 4 * 2, rts: keep };
+  return { bytes, rts: keep };
 }
 
 export function makeDome() {
