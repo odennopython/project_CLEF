@@ -18,6 +18,7 @@
 //  ・とどめ＝太い光の一線＋その外の淡い光の帯（空を背に走る）→ 静けさ → 日が差す（main.js が光の状態を変える）
 //  ・三角形を増やさない工夫：火花の板は生きている物だけを前へ詰めて描く（setDrawRange）＝ふだんは 0 枚
 import * as THREE from 'three';
+import { makeWind } from './wind.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const BLEND = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -181,7 +182,9 @@ export function makeFx(o) {
   const zone = mkZone(), gapRing = mkZone(), rings = [mkZone(), mkZone(), mkZone()].map((m) => ({ m, t: 9, dur: 0.45, size: 3 })); let ringI = 0;
   COL.peril = new THREE.Color(10.0, 1.3, 0.9); COL.crimson = new THREE.Color(9.0, 2.2, 1.6); COL.hot = new THREE.Color(9.0, 6.4, 3.6);
   F.zoneK = 1;   // 路面の形の明るさ（夜は main.js が上げる）
-  F.ring = (lp, size, color, dur = 0.45) => { const q = rings[ringI++ % rings.length]; q.m.position.set(lp.x, 0.03, lp.z); q.t = 0; q.dur = dur; q.size = size; const u = q.m.material.uniforms; u.uCol.value.copy(colOf(color)); u.uType.value = 3; u.uFill.value = 0; q.m.visible = true; };
+  // docs/78 §10：範囲と差の表示は図形をやめ、風（wind.js）で見せる。?zone=old で旧表示（路面の扇・線・円・輪）へ戻せる（比べる用）
+  const wind = /[?&]zone=old\b/.test(location.search) ? null : makeWind({ group }); F.wind = wind;
+  F.ring = (lp, size, color, dur = 0.45) => { if (wind) { wind.gust(lp, size, colOf(color), dur); return; } const q = rings[ringI++ % rings.length]; q.m.position.set(lp.x, 0.03, lp.z); q.t = 0; q.dur = dur; q.size = size; const u = q.m.material.uniforms; u.uCol.value.copy(colOf(color)); u.uType.value = 3; u.uFill.value = 0; q.m.visible = true; };
   // 旧作の火花（速さに沿う細い筋。重力 8、空気抵抗 1.4/秒、路面で跳ねる 0.35、寿命 0.25〜0.95 秒）。色は新海調の光：芯は白熱、紅（弾いた）／青白（弾かれた）／鈍い橙（受け）
   F.kaze = (pos, count, power, col, col2, dull) => { const lp = ride.worldToLocal(pos.clone()), c1 = colOf(col), c2 = colOf(col2 || col);
     for (let i = 0; i < count; i++) { const a = Math.random() * 6.2832, b = (Math.random() - 0.2) * Math.PI, sp0 = power * (0.5 + Math.pow(Math.random(), 0.7) * 1.4);
@@ -244,7 +247,7 @@ export function makeFx(o) {
     star.m.visible = false; lineThrust.visible = false; arc.visible = false;
     if (tl && e && h) { const k = tl.k, pre = Math.min(1, k * 3);
       if (tl.peril) { e.grip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.3 + 0.16 * k) * (0.85 + 0.15 * Math.sin(performance.now() / 1000 * 30)); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(COL.peril); star.m.material.uniforms.uK.value = 0.5 + 0.7 * pre; star.m.material.uniforms.uRay.value = 5; star.m.visible = true; }   // 赤い技：刃の根元の赤い十字（弾けない）
-      else if (tl.attack === 'slash') { e.tip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.12 + 0.08 * k) * (glint ? 2.4 : 1); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); star.m.material.uniforms.uK.value = (0.2 + 0.4 * pre) * (glint ? 2.6 : 0.6); star.m.material.uniforms.uRay.value = 2.5; star.m.visible = true; }   // 刃のきらり（届く 175ms 前に白く）
+      else if (tl.attack === 'slash') { e.tip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.12 + 0.08 * k) * (glint ? (wind ? 1.4 : 2.4) : 1); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); star.m.material.uniforms.uK.value = (0.2 + 0.4 * pre) * (glint ? (wind ? 1.5 : 2.6) : 0.6);   // 風の表示では「いつ」を突風の前線が担うので、刃のきらりは小さく（人物を覆わない） star.m.material.uniforms.uRay.value = 2.5; star.m.visible = true; }   // 刃のきらり（届く 175ms 前に白く）
       else if (tl.attack === 'thrust') { h.neck(tmp); e.tip(tmp2); tmp.y += 0.02; const y = tmp.y; const a = ride.worldToLocal(V(tmp2.x, y, tmp.z)), b = ride.worldToLocal(V(tmp.x - 0.7, y, tmp.z)); lineThrust.set(a, b, (glint ? COL.white : COL.warm).clone().multiplyScalar((0.25 + 0.5 * pre) * (glint ? 2.4 : 1.0)), glint ? 0.02 : 0.011); }   // 突きの首の線：太く明るく（旧 0.006／0.012。docs/76 §6-17）
       else if (tl.attack === 'sweep') { h.root.getWorldPosition(tmp); const lp = ride.worldToLocal(tmp.clone()); arc.position.set(lp.x, 0.025, lp.z); arc.scale.set(1.6, 1.6, 1); arc.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); arc.material.uniforms.uK.value = (0.12 + 0.3 * pre) * (glint ? 2.4 : 1); arc.material.uniforms.uW.value = glint ? 0.09 : 0.05; arc.visible = true; }
     }
@@ -257,7 +260,7 @@ export function makeFx(o) {
       mRoad.uniforms.uCol.value.copy(warn ? COL.coral : COL.gold); mRoad.uniforms.uK.value = (0.12 + 0.22 * st.gap) * fl * (st.gapBy === 'perfect' ? 1.3 : 1); mRoad.uniforms.uW.value = st.gapBy === 'perfect' ? 0.2 : 0.12; gap.visible = true;
     } else gap.visible = false;
     // slice2：刃の形（路面の光）。模擬（ctx.sim）の技・向き・届く距離をそのまま描く
-    { const S = ctx.sim, a = S && S.action, ZK = F.zoneK; zone.visible = false; gapRing.visible = false;
+    if (wind) wind.update(rdt, dt, ctx); else { const S = ctx.sim, a = S && S.action, ZK = F.zoneK; zone.visible = false; gapRing.visible = false;
       if (S && S.mode === 'attack' && a && !a.resolved) { const mv = a.move, u = Math.min(1, Math.max(0, (S.gt - a.t0) / (a.T - a.t0))), near = a.T - S.gt < 0.175, U = zone.material.uniforms, E = S.e, P = S.p, f = S.dirPE();
         const lg = a.lunged ? 0 : (mv.dash ? Math.max(0, f.d - 1.8) : mv.lunge * 1.4), Rr = mv.reach + lg;
         U.uCol.value.copy(a.peril ? COL.peril : near ? COL.warm : COL.coral); U.uK.value = (0.16 + 0.42 * u * u + (near ? 0.25 : 0)) * (a.peril ? 1.2 : 1) * ZK; U.uFill.value = mv.half > 90 ? 0.05 : 0.12; U.uW.value = near ? 0.1 : 0.06;
@@ -285,6 +288,6 @@ export function makeFx(o) {
     for (const [L, P, Cl] of [[L0, MU.uFxPos, MU.uFxCol], [L1, MU.uFxPos2, MU.uFxCol2]]) { if (L.t > 0) { L.t -= rdt; const u = Math.max(0, L.t / L.d); P.value.copy(L.p); Cl.value.copy(L.c).multiplyScalar(u); } else Cl.value.setRGB(0, 0, 0); }
   };
   F.finLine = (center, side, dur = 0.9, dir) => { const c = ride.worldToLocal(center.clone()), d = dir || V(1, 0, 0); F.state.finA = c.clone().addScaledVector(d, -7).add(V(0, 0.05, 0)); F.state.finB = c.clone().addScaledVector(d, 7).add(V(0, -0.05, 0)); F.state.finLine = F.state.finDur = dur; F.lightAt(center, COL.white, 0.6, 0.35); };
-  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineThrust.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); };
+  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineThrust.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); if (wind) wind.setRes(w, h); };
   return F;
 }
