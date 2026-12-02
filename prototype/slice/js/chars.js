@@ -46,6 +46,7 @@ function buildBoard(s, cm, deckCol) {
     for (const z of [-0.1, 0.1]) { const wg = new THREE.CylinderGeometry(0.03 * s, 0.03 * s, 0.035 * s, 12); wg.rotateX(Math.PI / 2); wg.translate(x * s, 0.03 * s, z * s); col(wg, 0xf2e8d8); } }
   const m = new THREE.Mesh(mergeGeometries(geos, false), cm({ vertexColors: true, name: 'board' })); g.add(m, outlineOf(m, m.material, 0.002)); return g;
 }
+const RIM_HOT = new THREE.Color(4.2, 3.6, 3.0);   // 強めた縁の光の行き先（白に近い暖色。HDR）
 const _t = V(), _s = V(), _u = V(), _w = V(), _p = V(), _dw = V(), _fr = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 class Streamer {   // lab.js の写し（ポニーテールの房）
   constructor(o) { Object.assign(this, { n: 14, len: 1.2, w0: 0.1, w1: 0.14, th: 0.012, sides: 8, wind: 50, grav: 9, flutter: 0.8, phase: 0, taper: 0, lift: 0.0 }, o);
@@ -93,6 +94,7 @@ export async function makeChar(o) {
   const H = vrm.humanoid, rest = {}; for (const n of Object.keys(H.humanBones)) { const nd = H.getNormalizedBoneNode(n); if (nd) rest[n] = rr.worldToLocal(nd.getWorldPosition(V())); }
   const rig = new Rig(rest), s = rig.s;
   const own = ownUniforms(), cm = (op) => celMat(Object.assign({}, op, { own }));
+  own.uRimCol = { value: ENV.rimCol.clone() };   // 縁の光を人物ごとに（よろけ・とどめで相手の縁だけを強める。docs/75 §10.3）
   const built = buildNagi(vrm, rr, rig, hero ? { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true } : { repaint: false, wrinkles: false, gear: false, shape: false, hairLine: true, weapon: 'staff', palette: 'teisoku' });
   if (atlas && built.atlas.image && built.atlas.image.width > atlas) { const c = document.createElement('canvas'); c.width = c.height = atlas; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(built.atlas.image, 0, 0, atlas, atlas); built.atlas.image = c; built.atlas.needsUpdate = true; }
   const meshes = built.make(cm); own.uThMap.value = built.thMap; own.uUseTh.value = 1;
@@ -128,7 +130,7 @@ export async function makeChar(o) {
   // ───────── 再生 ─────────
   const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, bt: 9, bd: 0, auto: true };
   const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur);
-  const C = { root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
+  const C = { root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
   C.play = (name, op = {}) => {
     let n = hero ? name : (ENEMY_MAP[name] || name); if (!ANIMS[n]) n = hero ? 'ride' : 'e_ride';
     lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05;
@@ -162,6 +164,7 @@ export async function makeChar(o) {
     // 手応えの色（実時間でなじませる。dt はスローで縮むので、ここでは 1/60 を基準に）
     const k = 1 - Math.exp(-Math.max(dt, 1 / 240) * 14); C.edge += ((C.edgeT ? 1 : 0) - C.edge) * k; own.uEdge.value = C.edge;
     own.uDesat.value += (C.desatT - own.uDesat.value) * k;
+    C.rim += (C.rimT - C.rim) * k; own.uRimCol.value.copy(ENV.rimCol).multiplyScalar(1 + 1.5 * C.rim).lerp(RIM_HOT, Math.min(0.5, 0.3 * C.rim));   // よろけ：縁が白く強く光る（色を抜く代わりに「効いた」を示す）
   };
   const hw = (L, out) => out.copy(L).applyMatrix4(handRaw.matrixWorld);
   C.tip = (out) => hw(tipL, out); C.grip = (out) => hw(gripL, out); C.tail = (out) => hw(backL, out);

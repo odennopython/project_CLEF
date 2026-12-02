@@ -81,8 +81,8 @@
           [{ w: 1.5, s: ['slash', 'slash'] }, { w: 2, s: ['thrust', 'slash'] }, { w: 3, s: ['slash', 'slash>thrust', 'slash'] }, { w: 2.5, s: ['sweep', 'thrust>slash', 'sweep'] }, { w: 1.5, s: ['slash~', 'thrust'] }, { w: 1.5, s: ['sweep', 'slash', 'thrust'] }],
         ] },
     },
-    gruntScript: [['slash'], ['slash'], ['slash'], ['thrust'], ['slash'], ['thrust'], ['sweep'], ['slash'], ['sweep']],   // 最初の一戦の台本（docs/01「試遊の観察」）：弾き→斬り を3回、次に屈む、混ぜて、跳ぶ。動詞は一度に一つ。促しの文字は最初の一回だけ
-    text: { tipSlash: 'つぎは TAP ではじけ！', tipThrust: 'つぎは SWIPE ↓ でかがめ！', tipSweep: 'つぎは SWIPE ↑ でとべ！', tap: 'TAP — はじけ！', duck: 'SWIPE ↓ — かがめ！', hop: 'SWIPE ↑ — とべ！', cutR: 'SWIPE → — 斬れ！', cutL: '斬れ！ — ← SWIPE', rule: '弾くと、斬れる', finR: 'SWIPE → — とどめ！', finL: 'とどめ！ — ← SWIPE', brk: 'BREAK', sync: 'SYNC — 斬れない', boss: '無風', phase2: '無風 — 第二形' },
+    gruntScript: [['slash'], ['slash'], ['thrust'], ['slash'], ['sweep'], ['slash']],   // 最初の一戦の台本（docs/01「試遊の観察」、docs/75 §10 で 9→6 手に短く）：弾き→斬り を2回（最初の30秒に）、屈む、弾く、跳ぶ、弾く→崩れ→とどめ（約29秒）。動詞は一度に一つ。促しの文字は最初の一回だけ
+    text: { tipSlash: '横斬りは TAP で はじく', tipThrust: '突きは SWIPE ↓ で かがむ', tipSweep: '足払いは SWIPE ↑ で とぶ', tap: 'TAP — はじけ！', duck: 'SWIPE ↓ — かがめ！', hop: 'SWIPE ↑ — とべ！', cutR: 'SWIPE → — 斬れ！', cutL: '斬れ！ — ← SWIPE', rule: '弾くと、斬れる', finR: 'SWIPE → — とどめ！', finL: 'とどめ！ — ← SWIPE', brk: 'BREAK', sync: 'SYNC — 斬れない', boss: '無風', phase2: '無風 — 第二形' },
     bots: {
       human: { rt: 0.2, rtJ: 0.045, acc: 0.85, sig: 0.05, sigEv: 0.07, slashGap: 0.31, greedy: 0.2, strAcc: 0.9 },
       expert: { rt: 0.16, rtJ: 0.025, acc: 0.97, sig: 0.028, sigEv: 0.05, slashGap: 0.28, greedy: 0, strAcc: 1 },
@@ -108,11 +108,11 @@
       hp: CFG.hero.hp, score: 0, scoreAtDuel: 0, combo: 0, maxCombo: 0, perfects: 0, deaths: 0, time: 0, timeAtDuel: 0, perfAtDuel: 0, E: null,
       tapT: -9, prevTapT: -9, tapSpam: false, duckT: -9, ollieT: -9, dodgeT: -9, slashT: -9, slashPending: false, lockUntil: 0, lockKind: '', invulnUntil: 0, chain: 0,
       buf: { on: false, type: '', dir: '', at: 0 }, hs: 0, hsOut: 9, boost: 0, slow: 1, scale: 1, slowLeft: 0, slowDur: 0, slowK: 1, slowOut: 9, slowRamp: 0.1, slowKind: '', duo: 1, duoH: 1, heroFree: false, guardT: -9, lateA: '', lateUntil: 0, tapWas: -9, duckWas: -9, ollieWas: -9,
-      hold: false, holdA: '', holdT0: 0, taught: { slash: 0, thrust: 0, sweep: 0, cut: 0 }, holds: { slash: 0, thrust: 0, sweep: 0 }, tutor: false, cutHintAt: 0,
+      hold: false, holdA: '', holdT0: 0, taught: { slash: 0, thrust: 0, sweep: 0, cut: 0, fin: 0 }, holds: { slash: 0, thrust: 0, sweep: 0 }, tutor: false, cutHintAt: 0,
       finStep: 0, finKill: false, retries: 0, lastDuel: -1, phaseSwitched: false, wipeTok: 0, cmd: '', paused: false, enterDur: 1.7, camBackAt: 0, linesOff: 0, flashOff: 0, landAt: 0, heroX: 0, spd: 1, resultShown: false, finHintAt: 0, finHint2At: 0, level: 'normal', levelForce: '', LV: CFG.levels.normal, wx: 0, lastHitBy: '', missBy: { slash: 0, thrust: 0, sweep: 0 },
       st: { attacks: 0, parry: 0, perfect: 0, evade: 0, dodge: 0, hit: 0, miss: 0, slashHit: 0, slashBlocked: 0, breaks: 0, finMiss: 0, dmg: 0, guard: 0, midGap: 0, greedy: 0, counter: 0, counterHit: 0, deep: 0, warns: 0, perfGapHits: 0, parGapHits: 0, perfGaps: 0, parGaps: 0 },
       mom: 0, tier: 0, tierSpd: 1, tierAtDuel: 0, momIdle: 0, noDropUntil: -9, graceUntil: 0, ovT: 0, ovDur: 0.25, ovMul: 1, ovNext: 0, gapOn: false, hsAt: [-9, -9, -9, -9, -9, -9, -9, -9], hsDur: [0, 0, 0, 0, 0, 0, 0, 0], hsI: 0, evAt: {}, slashAt: 0.07, slashLatch: false, finResume: 1, finInkAt: 0, bossShot: false,
-      ms: { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, atk: [0, 0, 0, 0, 0], hit: [0, 0, 0, 0, 0], top: [0, 0, 0], upsAt: [0, 0, 0], hs: 0 },   // 模擬の計器：段ごとの滞在（秒）・昇段・被弾での降段・段ごとの攻撃数と被弾数・各戦で凪（段4）に届いたか
+      ms: { mk: {}, tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, atk: [0, 0, 0, 0, 0], hit: [0, 0, 0, 0, 0], top: [0, 0, 0], upsAt: [0, 0, 0], hs: 0 },   // 模擬の計器：段ごとの滞在（秒）・昇段・被弾での降段・段ごとの攻撃数と被弾数・各戦で凪（段4）に届いたか
       bot: { on: false, p: null, seen: -1, planOn: false, planType: '', planDir: '', planAt: 0, nextAt: 0, stSeen: -1, slashAt: 0, finAt: -1 },
     };
   }
@@ -209,6 +209,7 @@
   function addScore(v) { if (v <= 0) return; const d = Math.round(v * (1 + Math.min(S.combo, 30) * CFG.score.comboStep)); S.score += d; emit('score', { value: S.score, delta: d }); }
   function comboUp() { S.combo++; if (S.combo > S.maxCombo) S.maxCombo = S.combo; }
   function setMode(m) { S.mode = m; S.modeT = S.now; }
+  function mark(k) { const M = S.ms.mk; if (M[k] == null) M[k] = +S.now.toFixed(2); }   // 教えの時刻の計器（模擬が返す。最初の弾き・最初の一太刀・崩れ・とどめ）
 
   // ───────────────────────── 敵 ─────────────────────────
   function mkEnemy(kind) {
@@ -287,7 +288,7 @@
     const G = CFG.guard, dmg = Math.max(1, Math.round(CFG.dmg.slash * E.def.dmgMul * (1 - CFG.mercy.dmg * Math.min(CFG.mercy.max, S.retries)) * S.LV.dmg * G.dmg));
     S.hp = Math.max(1, S.hp - dmg); S.st.guard++; S.st.dmg += dmg; S.tapWas = S.tapT; S.tapT = -9; S.prevTapT = -9; S.guardT = S.t; S.lockUntil = S.t + G.lock; S.lockKind = 'tap'; S.slashPending = false;
     if (S.hold) S.hold = false;
-    emit('guard', { dmg, early: +early.toFixed(3), hp: S.hp }); emit('miss', { why: 'early', attack: 'slash', guard: true }); sfx('guard', E.side * 0.3); momAdd(G.mom);
+    emit('guard', { dmg, early: +early.toFixed(3), hp: S.hp }); emit('miss', { why: 'early', attack: 'slash', guard: true, off: -early }); sfx('guard', E.side * 0.3); momAdd(G.mom);
     if (!S.headless) { clashPoint(v1); vUp.set(-E.side * 0.6, 0.5, 0.2); fxc('spark', v1, vUp, CFG.color.ice, 5); gx('shake', 0.06, 0.12); rg('kick', -E.side * 0.07, 0.01, 0.06); anim('hero', 'block', 0.34, E.side); }
     nextStepOrIdle(E, true);
   }
@@ -298,7 +299,7 @@
     const near = !perfect && (S.tapT - E.atk.impactAt) > CFG.win.parryLate - MOM.nearWin;   // 紙一重：窓の最後の 40ms
     S.tapT = -9; S.tapWas = -9; S.st.parry++; if (perfect) { S.st.perfect++; S.perfects++; }
     comboUp(); addScore(perfect ? CFG.score.perfect : CFG.score.parry); addPosture(E, perfect ? CFG.posture.perfect : CFG.posture.parry);
-    S.prevTapT = -9; teachDone('slash');
+    S.prevTapT = -9; teachDone('slash'); mark(S.ms.mk.parry1 == null ? 'parry1' : 'parry2');
     stop(perfect ? 'perfect' : 'parry'); if (near) S.hs += JU.hs.near;
     emit('parry', { perfect, attack: 'slash', near }); juice(perfect ? 'perfect' : 'parry'); if (near) juice('nearmiss');
     momAdd((perfect ? MOM.perfect : MOM.parry) + (near ? MOM.near : 0));
@@ -351,12 +352,15 @@
     if (!S.headless) { clashPoint(v1); vUp.set(-E.side * 0.6, 0.9, 0.2); fxc('spark', v1, vUp, CFG.color.ice, 6); rg('kick', -E.side * 0.05, 0.01, 0.05); }
   }
   function screenSideLive() { return S.headless ? (S.E ? S.E.side : 1) : screenSide(); }
+  // UI への合図（docs/75 §10）：失敗の札に「どれだけ早かったか」「何をしていたか」を渡す（判定には使わない）
+  const ownT = (a) => (a === 'slash' ? Math.max(S.tapT, S.tapWas) : a === 'thrust' ? Math.max(S.duckT, S.duckWas) : Math.max(S.ollieT, S.ollieWas));
+  const didOther = (a) => { const t = { tap: Math.max(S.tapT, S.tapWas), down: Math.max(S.duckT, S.duckWas), up: Math.max(S.ollieT, S.ollieWas) }; delete t[ANSWER[a]]; return Object.keys(t).sort((x, y) => t[y] - t[x])[0]; };
   function onHit(E, a, why) {
-    const ctr = E.atk.counter, dmg = Math.round(CFG.dmg[a] * E.def.dmgMul * (1 - CFG.mercy.dmg * Math.min(CFG.mercy.max, S.retries)) * S.LV.dmg * (ctr ? CFG.greed.dmg : 1));
+    const T0 = E.atk.impactAt, ctr = E.atk.counter, dmg = Math.round(CFG.dmg[a] * E.def.dmgMul * (1 - CFG.mercy.dmg * Math.min(CFG.mercy.max, S.retries)) * S.LV.dmg * (ctr ? CFG.greed.dmg : 1));
     if (ctr) S.st.counterHit++; S.hp = Math.max(0, S.hp - dmg); S.st.hit++; S.st.dmg += dmg; S.combo = 0; S.invulnUntil = S.t + CFG.hero.invuln; S.lockUntil = S.t + CFG.hero.hurtLock; S.lockKind = 'hurt'; S.buf.on = false; S.slashPending = false;
     if (S.hold) S.hold = false;
-    S.ms.hit[S.tier]++; stop('hurt', 0, 0); emit('playerHit', { dmg, attack: a, hp: S.hp, why: why || '' }); sfx('hurt', 0); juice('hurt'); momHurt();
-    if (why) { emit('miss', { why, attack: a }); sfx(why === 'early' ? 'miss_early' : 'miss_wrong', 0); S.lateA = ''; } else { S.lateA = a; S.lateUntil = S.now + CFG.why.late; }
+    S.ms.hit[S.tier]++; stop('hurt', 0, 0); emit('playerHit', { dmg, attack: a, hp: S.hp, why: why || '', greed: !!ctr }); sfx('hurt', 0); juice('hurt'); momHurt();
+    if (why) { emit('miss', { why, attack: a, off: why === 'early' ? +(ownT(a) - T0).toFixed(3) : 0, did: why === 'wrong' ? didOther(a) : '', greed: !!ctr }); sfx(why === 'early' ? 'miss_early' : 'miss_wrong', 0); S.lateA = ''; } else { S.lateA = a; S.lateAt = S.now; S.lateCtr = !!ctr; S.lateUntil = S.now + CFG.why.late; }
     if (!S.headless) {
       gx('shake', 0.16, 0.28); rg('kick', -E.side * 0.14, 0.03, 0.1); impact('ink', 2); if (flashK() > 0) gx('flash', '#4d4fa8', 0.14 * flashK()); opt(R.hero, 'flash', true); S.flashOff = S.now + 0.12;
       if (R.hero) { clashPoint(v1); vUp.set(-E.side, 0.6, 0); fxc('spark', v1, vUp, CFG.color.bruise, 8); }   // 斬られた：藍（白は自分が弾いたときだけ）
@@ -369,7 +373,7 @@
   }
   function doBreak(E, by) {
     E.posture = 1; E.mid = false; setSt(E, 'break', CFG.breakWindow); S.st.breaks++; S.hold = false; S.finHintAt = S.now + 0.22; S.finHint2At = S.now + 1.55; S.buf.on = false;
-    stop('brk'); emit('break', {}); sfx('break', E.side * 0.3); juice('break'); momAdd(MOM.brk);
+    mark('break'); stop('brk'); emit('break', {}); sfx('break', E.side * 0.3); juice('break'); momAdd(MOM.brk);
     anim('enemy', 'break', CFG.breakWindow, undefined, true); impact(by === 'parry' || by === 'evade' ? 'white' : 'yellow', 2); gx('shake', 0.1, 0.2);   // 黄は斬って崩したときだけ
     opt(R.hero, 'setEdge', true);
   }
@@ -444,7 +448,7 @@
       const deep = E.deep > 0, greedy = E.warnAt > 0 && S.slashT >= E.warnAt; E.deep = 0; if (deep) S.st.deep++; if (greedy) S.st.greedy++; if (E.gapBy === 'perfect') S.st.perfGapHits++; else if (E.gapBy === 'parry') S.st.parGapHits++;   // 深手＝抜けの後の最初の一太刀／欲張り＝立ち直りの予兆の中で振った
       addPosture(E, P.slash * (1 + P.chain * Math.min(S.chain, 3)) * sm * (deep ? CFG.deep.post : 1)); S.chain++; E.hp = Math.max(0, E.hp - CFG.slashDmg * sm * (deep ? CFG.deep.dmg : 1));
       if (S.tutor && E.n < SCRIPT.length) { E.hp = Math.max(E.hp, Math.round(E.maxHp * CFG.tutor.keepHp)); E.posture = Math.min(E.posture, CFG.tutor.keepPost); }   // 台本のあいだは倒さない（動詞を全部教えてから、とどめ）
-      S.st.slashHit++; comboUp(); addScore(CFG.score.slash); if (S.tutor && !S.taught.cut) { S.taught.cut = 1; S.cutHold = false; E.stEnd = Math.min(E.stEnd, S.t + 0.9); banner(CFG.text.rule, 'rule'); }   // 最初の一太刀が入ったら、延ばしていた差をふつうの長さへ戻す
+      S.st.slashHit++; if (S.chain === 1) mark(S.ms.mk.cut1 == null ? 'cut1' : 'cut2'); comboUp(); addScore(CFG.score.slash); if (S.tutor && !S.taught.cut) { S.taught.cut = 1; S.cutHold = false; E.stEnd = Math.min(E.stEnd, S.t + 0.9); banner(CFG.text.rule, 'rule'); }   // 最初の一太刀が入ったら、延ばしていた差をふつうの長さへ戻す
       const n = S.chain, ci = (n - 1) % 3;   // n＝この差での何発目か。3発目（ci=2）が「長」
       if (n < 2) stop('slash'); else stop('chain', ci, ci === 2 ? JU.over.chain : null);
       emit('slash', { hit: true, n, charged: ci === 2, deep, greedy }); sfx('hit', E.side * 0.4); if (deep) { sfx('deep', E.side * 0.4); impact('ink', 1); } juice(n < 2 ? 'slash' : 'chain', ci); momAdd(n < 2 ? MOM.slash : MOM.slash + MOM.chainStep * Math.min(n, 3));
@@ -468,7 +472,7 @@
   }
   function handleInput(type, dir, at) {
     emit('input', { type, dir });
-    if (S.lateA) { if (S.now > S.lateUntil) S.lateA = ''; else if ((type === 'tap' ? 'tap' : dir) === ANSWER[S.lateA]) { emit('miss', { why: 'late', attack: S.lateA }); sfx('miss_late', 0); S.lateA = ''; } }   // 被弾の直後に正しい操作が来た＝遅かった
+    if (S.lateA) { if (S.now > S.lateUntil) S.lateA = ''; else if ((type === 'tap' ? 'tap' : dir) === ANSWER[S.lateA]) { emit('miss', { why: 'late', attack: S.lateA, off: +(CFG.win[S.lateA === 'slash' ? 'parryLate' : 'evadeLate'] + S.now - S.lateAt).toFixed(3), greed: !!S.lateCtr }); sfx('miss_late', 0); S.lateA = ''; } }   // 被弾の直後に正しい操作が来た＝遅かった
     if (S.mode !== 'fight' || !S.E) return;
     if (S.hold) { if ((type === 'tap' ? 'tap' : dir) !== ANSWER[S.holdA]) return; S.hs = 0; doAction(type, dir); return; }   // 教えの止め：正解だけを受ける（時間がほぼ止まっているので硬直は掛けない）
     if (S.hs > 0) { S.buf.on = true; S.buf.type = type; S.buf.dir = dir; S.buf.at = S.now; return; }
@@ -489,7 +493,7 @@
     const F = CFG.fin;
     S.finKill = E.phase >= E.phases; S.finStep = 0; S.finShot = 0; S.finInkAt = 0; setMode('fin'); setSt(E, 'down', 99); S.hold = false; S.buf.on = false; S.slashPending = false;
     S.finResume = F.wind + F.still + F.slow;
-    comboUp(); addScore(CFG.score.finisher);
+    mark('fin'); S.taught.fin = 1; comboUp(); addScore(CFG.score.finisher);
     emit('finisher', { kill: S.finKill, slashAt: F.wind, stillEnd: F.wind + F.still, resumeAt: S.finResume }); sfx('finisher', 0); cutin('finisher');
     S.finRig = !shot(F.shots[0].name, { kill: S.finKill }); if (S.finRig) rig('finisher', true); S.finShot = 1;   // あおりへカット（CAM のショットがあればそちら）
     gx('speedLines', 1); S.linesOff = S.now + S.finResume;
@@ -612,6 +616,7 @@
         S.time += S.dtg; enemyAI(E);
         if (S.slashPending && S.t >= S.slashT + S.slashAt && S.mode === 'fight') resolveSlash(E);
         if (S.landAt > 0 && S.t >= S.landAt && (S.headless || !R.hero || R.hero.anim !== 'ollie' || S.t >= S.landAt + 1.2)) { S.landAt = 0;   /* スローで宙に長くいるあいだは、着地の音を待つ */ sfx('land', 0, 0.7); if (!S.headless && R.hero && isF(R.hero, 'trailAnchor')) fxc('dust', R.hero.trailAnchor(v1)); }
+        if (S.taught.fin) S.finHintAt = S.finHint2At = 0;   // 促しは最初のとどめまで（原理22：2回目からは出さない）
         if (E.st === 'break' && S.finHintAt > 0 && S.now >= S.finHintAt) { S.finHintAt = 0; banner(screenSideLive() > 0 ? CFG.text.finR : CFG.text.finL, 'prompt'); }
         if (E.st === 'break' && S.finHint2At > 0 && S.now >= S.finHint2At) { S.finHint2At = 0; banner(screenSideLive() > 0 ? CFG.text.finR : CFG.text.finL, 'prompt'); sfx('tell', E.side * 0.3, 0.8); }   // 気づいていない人へ、もう一度
         S.slow = S.hold ? CFG.tutor.holdScale : 1;
@@ -873,7 +878,7 @@
       while (S.now < maxT && S.mode !== 'over' && S.mode !== 'clear') { step(dt, 0); if (S.duel !== last) { dur[last] = S.time - lastT; hpAt[last] = S.hp; lastT = S.time; last = S.duel; } }
       dur[last] = S.time - lastT; hpAt[last] = S.hp;
       const win = S.mode === 'clear';
-      return { win, timeout: S.mode !== 'over' && !win, duel: S.duel, time: +S.time.toFixed(1), real: +S.now.toFixed(1), hp: S.hp, score: S.score, perfects: S.perfects, maxCombo: S.maxCombo, rank: win ? rankOf() : '-', dur, hpAt, stats: Object.assign({}, S.st), mom: { tier: S.tier, tierT: S.ms.tierT.slice(), ups: S.ms.ups, downs: S.ms.downs, atk: S.ms.atk.slice(), hit: S.ms.hit.slice(), top: S.ms.top.slice(), upsAt: S.ms.upsAt.slice(), hs: S.ms.hs, fought: Math.min(S.duel + 1, CFG.rounds.length) } };
+      return { mk: Object.assign({}, S.ms.mk), win, timeout: S.mode !== 'over' && !win, duel: S.duel, time: +S.time.toFixed(1), real: +S.now.toFixed(1), hp: S.hp, score: S.score, perfects: S.perfects, maxCombo: S.maxCombo, rank: win ? rankOf() : '-', dur, hpAt, stats: Object.assign({}, S.st), mom: { tier: S.tier, tierT: S.ms.tierT.slice(), ups: S.ms.ups, downs: S.ms.downs, atk: S.ms.atk.slice(), hit: S.ms.hit.slice(), top: S.ms.top.slice(), upsAt: S.ms.upsAt.slice(), hs: S.ms.hs, fought: Math.min(S.duel + 1, CFG.rounds.length) } };
     } finally { S = keep; }
   };
 })();

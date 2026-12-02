@@ -1,0 +1,129 @@
+// rivals.js：2戦目「猫足」と3戦目「無風」（ボス）。nagi.js と同じ道具（静止姿勢の位置を UV へ焼く）に、見本ごとの塗り・部品の外し方・小物を渡す（docs/72 §11）。
+// 土台：猫足＝AvatarSample_A（定速会と同じ見本。猫耳のフードと口元の覆面で顔と髪の大半を隠し、細身のまま使う）、無風＝AvatarSample_C（男性の見本。背が高い 1.69m＝ナギの 1.18 倍）。
+// どちらもリポジトリに置かず外の写しから読む（利用条件は VRoid 公式の見本の条件。docs/72 §4・§7.1）。部品名は A・C の並びに合わせてある。
+import * as THREE from 'three';
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const URL0 = 'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_';
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lumOf = (D, i) => (D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15) / 255;
+const tri = (p, i, f) => { for (let k = 0; k < 3; k++) { const v = p.idx[i + k]; if (!f(p.mpos[v * 3], p.mpos[v * 3 + 1], p.mpos[v * 3 + 2])) return false; } return true; };
+const keepIf = (p, hide, info) => { const keep = []; for (let i = 0; i < p.idx.length; i += 3) { if (tri(p, i, hide)) info.rivalCut = (info.rivalCut || 0) + 1; else keep.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]); } p.idx = keep; };
+// 頭の座標（nagi.js の顔影マップと同じ取り方）：中心 HC、大きさ HS
+const headFrame = (R, s) => ({ HC: R.head.clone().add(V(0, 0.075 * s, 0.012 * s)), HS: 0.108 * s });
+// 服の下に隠れて見えない肌を捨てる（線の三角形も一緒に減る）。sleeve：袖が手首まで、legs：脚が裾まで隠れる
+function hideSkin(parts, R, s, info, o) {
+  const shX = Math.abs(R.leftUpperArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, neckY = R.neck.y, hipY = R.hips.y, ankY = R.leftFoot.y;
+  for (const p of parts) { if (p.kind !== 1 || p.face) continue;
+    keepIf(p, (x, y) => { const ax = Math.abs(x);
+      if (ax < shX * 1.02 && y > hipY - (o.torsoLow || 0.02) * s && y < neckY - (o.neck || 0.045) * s) return true;                 // 胴
+      if (o.sleeve && ax >= shX * 0.9 && ax < wrX - o.sleeve * s && y > armY - 0.12 * s) return true;                              // 腕（袖の中）
+      if (o.legs && ax < 0.22 * s && y < hipY && y > ankY + o.legs * s) return true;                                                // 脚（裾の中）
+      return false; }, info); }
+}
+function recolorTiles(c, texs, parts, sel, fn) {   // 部品 sel の載ったテクスチャを画素ごとに塗り替える（UV の配置を知らなくてよい）
+  for (const t of texs) { if (!t.img || !parts.some((p) => p.tile === t && sel(p))) continue; const im = c.getImageData(t.x, t.y, t.w, t.h), D = im.data; for (let i = 0; i < D.length; i += 4) fn(D, i); c.putImageData(im, t.x, t.y); }
+}
+const mix3 = (D, i, a, b, k) => { for (let c = 0; c < 3; c++) D[i + c] = a[c] + (b[c] - a[c]) * k; };
+// 刃（loft の輪）：+y が刃先。L：刃の長さ、w：幅、cv：反り、y0：刃の根元
+function bladeRings(s, L, w0, cv, y0, n = 12, hook = 0) {
+  const rings = []; for (let i = 0; i <= n; i++) { const u = i / n, yy = y0 + u * L, c = -u * u * cv - hook * Math.pow(u, 3), w = (w0 - w0 * 0.25 * u) * (u > 0.9 ? (1 - u) / 0.1 * 0.9 + 0.1 : 1);
+    rings.push([V(c + w, yy, 0), V(c, yy, 0.0032 * s), V(c - w * 0.9, yy, 0), V(c, yy, -0.0032 * s)]); }
+  return rings;
+}
+
+// ─────────────── 猫足（AvatarSample_A）：青緑、細身、猫耳のフード、逆手の短い二刀 ───────────────
+const TEAL = [23, 187, 169], TEAL_D = [18, 51, 58], AQUA = [127, 240, 220], INK = [16, 30, 36];
+const NEKO = {
+  label: '猫足', url: URL0 + 'A.vrm', board: { deck: 0x12333a, stripe: 0x7ff0dc }, anims: 'neko_',
+  opt: {
+    prep({ parts, R, s, info }) {
+      hideSkin(parts, R, s, info, { sleeve: 0.035, torsoLow: 0.0 });
+      // フードの中に隠れる髪（後ろと上）を捨てる。前髪と横の髪の先は残す（フードの形は gearFn が髪の外側に合わせて作る）
+      const { HC, HS } = headFrame(R, s), hood = NEKO._hood = hoodShape(parts, HC, HS, s); NEKO._hc = HC;
+      for (const p of parts) { if (p.kind !== 3) continue; keepIf(p, (x, y, z) => hood.inside(x, y, z, -0.01 * s), info); }
+    },
+    paint({ bake, cx, texs, parts, lum, set, R, s }) {
+      const hipY = R.hips.y;
+      bake(cx, 1, (p) => /Tops/i.test(p.name), (D, i) => { const l = lum(D, i); if (l > 0.16) set(D, i, TEAL, 0.5 + l * 0.55); else set(D, i, TEAL_D, 0.8 + l * 1.5); });   // 白いカーディガン→青緑（リボンや刺繍も青緑の濃淡に）、ごく暗い所だけ深い青緑
+      bake(cx, 1, (p) => /Bottoms/i.test(p.name), (D, i) => set(D, i, TEAL_D, 0.6 + lum(D, i) * 1.1));
+      bake(cx, 1, (p) => /Shoes/i.test(p.name), (D, i, p) => { const l = lum(D, i); if (p.y < 0.03 * s && l > 0.3) set(D, i, AQUA, 0.6 + l * 0.4); else set(D, i, TEAL_D, 0.7 + l * 0.8); });
+      bake(cx, 1, (p) => p.kind === 1 && !p.face, (D, i, p) => { if (p.y < hipY && lum(D, i) < 0.45) set(D, i, INK, 0.9 + lum(D, i) * 1.4); });   // タイツ→墨の青緑
+      recolorTiles(cx, texs, parts, (p) => p.kind === 3, (D, i) => mix3(D, i, [14, 24, 30], [52, 92, 98], sm(0.05, 0.9, lumOf(D, i)) * 0.7));   // 髪：黒に近い青緑
+      recolorTiles(cx, texs, parts, (p) => /EyeIris/i.test(p.name), (D, i) => { const l = lumOf(D, i); mix3(D, i, [6, 40, 40], [150, 255, 230], sm(0.0, 0.95, l)); });   // 瞳：青緑
+    },
+    shells({ geoOf, parts, R, s, lin }) {   // 口元の覆面（顔の肌の下半分と首を法線の向きへ押し出した殻。頭と首の骨の重みのまま＝口が動いても覆面は動かない）
+      const { HC, HS } = headFrame(R, s), out = [], col = lin(0x12333a);
+      for (const p of parts) { if (p.kind !== 1 && p.kind !== 2) continue; const I = [];
+        for (let i = 0; i < p.idx.length; i += 3) if (tri(p, i, (x, y, z) => { const hy = (y - HC.y) / HS, hz = (z - HC.z) / HS; return p.face ? hy < -0.3 && hz > -0.35 : (y > R.neck.y - 0.05 * s && y < R.head.y + 0.03 * s); })) I.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]);
+        if (I.length) out.push(geoOf(p, { idx: I, off: () => (p.face ? 0.0045 : 0.008) * s, color: col, white: true, kind: 0, line: 1, noMorph: true })); }
+      return out;
+    },
+    gearFn({ add, place, qTo, loft, R, s, V, THREE }) {
+      const hood = NEKO._hood; add(hood.geo(), 0x17bba9, 'head', 1, 0);
+      for (const sx of [-1, 1]) { const base = hood.at(sx * 0.78, 0.78, 0.97), up = base.clone().sub(NEKO._hc).normalize();   // 猫の耳：根元の広い薄い三角（角に見えないよう低く・外へ寝かせる）＋内側の明るい三角
+        const earTri = (w, h, t, z) => { const g = new THREE.BufferGeometry(), P = [-w, 0, z, w, 0, z, 0, h, z, -w, 0, z - t, w, 0, z - t, 0, h, z - t]; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex([0, 1, 2, 4, 3, 5, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0]); g.computeVertexNormals(); return g; };
+        const q = qTo(V(0, 1, 0), up.clone().add(V(sx * 0.35, 0.25, -0.05))).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -sx * 0.35));
+        add(place(earTri(0.042 * s, 0.07 * s, 0.014 * s, 0.007 * s), base, q), 0x17bba9, 'head', 1, 0);
+        add(place(earTri(0.024 * s, 0.045 * s, 0.002 * s, 0.0085 * s), base.clone().addScaledVector(up, 0.006 * s), q), 0x7ff0dc, 'head', 0, 0); }
+      // 逆手の短い二刀（刃 0.36m、先が少し内へ曲がる＝鉤爪の名残）。刃は小指の側から出て、肘の側へ寝る。静止姿勢の手：指は外（±x）、親指は +z
+      for (const [bone, sg] of [['rightHand', -1], ['leftHand', 1]]) { const hp = R[bone].clone().add(V(sg * 0.072 * s, -0.03 * s, 0.012 * s)), dir = V(-sg * 0.3, -0.06, -1).normalize(), q = qTo(V(0, 1, 0), dir);
+        add(place(loft(bladeRings(s, 0.36 * s, 0.017 * s, 0.03 * s, 0.075 * s, 10, 0.025 * s)), hp, q), 0xd8fff6, bone, 1, 5);
+        const grip = new THREE.CylinderGeometry(0.014 * s, 0.015 * s, 0.13 * s, 8); grip.translate(0, 0.0, 0); add(place(grip, hp, q), 0x12333a, bone);
+        const gd = new THREE.CylinderGeometry(0.026 * s, 0.026 * s, 0.007 * s, 10); gd.translate(0, 0.07 * s, 0); add(place(gd, hp, q), 0x7ff0dc, bone);
+        const pm = new THREE.SphereGeometry(0.017 * s, 8, 6); pm.translate(0, -0.07 * s, 0); add(place(pm, hp, q), 0x7ff0dc, bone); }
+    },
+  },
+  // 尻尾のような帯（フードの紐の延長。腰の後ろから。描画は本体1回＋線1回）
+  streamers: [{ bone: 'hips', off: [0, -0.02, -0.11], o: { len: 0.62, w0: 0.035, w1: 0.03, th: 0.022, n: 12, sides: 6, round: true, taper: 0.5, phase: 1.3, grav: 4, wind: 30, flutter: 0.35, lw: 0.0016, color: 0x12333a, follow: 0.6 } }],
+};
+// フードの形：頭の座標で、方向ごとに「髪のいちばん外側＋余白」を半径にした殻。顔の前（楕円の窓）は開ける。下は後ろほど長く、首へ落ちる
+function hoodShape(parts, HC, HS, s) {
+  const NA = 36, NE = 20, rad = new Float32Array(NA * NE).fill(1.0), azOf = (x, z) => Math.atan2(x, z), bin = (az, el) => { const a = Math.round(((az + Math.PI) / (2 * Math.PI)) * NA) % NA, e = Math.max(0, Math.min(NE - 1, Math.round((el + 1.35) / 2.9 * (NE - 1)))); return a * NE + e; };
+  for (const p of parts) { if (p.kind !== 3) continue; for (const v of p.idx) { const x = (p.mpos[v * 3] - HC.x) / HS, y = (p.mpos[v * 3 + 1] - HC.y) / HS, z = (p.mpos[v * 3 + 2] - HC.z) / HS, r = Math.hypot(x, y, z); if (r > 1.9) continue; const k = bin(azOf(x, z), Math.asin(y / r)); if (r > rad[k]) rad[k] = r; } }
+  // なめらかに（隣り合う方向の最大へ寄せる＝房の飛び出しも覆う）
+  for (let it = 0; it < 3; it++) { const r2 = rad.slice(); for (let a = 0; a < NA; a++) for (let e = 0; e < NE; e++) { let m = 0, w = 0; for (const [da, de] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const ee = Math.max(0, Math.min(NE - 1, e + de)); m = Math.max(m, r2[((a + da + NA) % NA) * NE + ee] * (da || de ? 0.985 : 1)); w++; } rad[a * NE + e] = m; } }
+  const R0 = (az, el) => { const fa = ((az + Math.PI) / (2 * Math.PI)) * NA, fe = Math.max(0, Math.min(NE - 1, (el + 1.35) / 2.9 * (NE - 1))), a0 = Math.floor(fa), e0 = Math.min(NE - 2, Math.floor(fe)), ta = fa - a0, te = fe - e0, g = (a, e) => rad[((a % NA) + NA) % NA * NE + e];
+    return (g(a0, e0) * (1 - ta) + g(a0 + 1, e0) * ta) * (1 - te) + (g(a0, e0 + 1) * (1 - ta) + g(a0 + 1, e0 + 1) * ta) * te; };
+  const radius = (az, el) => { const back = sm(1.2, 2.6, Math.abs(az)); return Math.max(R0(az, el) + 0.07, 1.08 + 0.06 * back) * (1 + 0.18 * back * sm(-0.3, -1.1, el)) * (1 + 0.05 * sm(0.4, 1.3, el)); };
+  const open = (az, el) => Math.pow(az / 0.98, 2) + Math.pow((el + 0.12) / 0.7, 2);   // <1 で顔の窓
+  const lowEl = (az) => -0.62 - 0.6 * sm(0.9, 2.6, Math.abs(az));
+  const at = (az, el, k = 1) => { const r = radius(az, el) * k * HS; return V(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r); };
+  return {
+    at,
+    inside(x, y, z, eps) { x -= HC.x; y -= HC.y; z -= HC.z; const r = Math.hypot(x, y, z) / HS, az = azOf(x, z), el = Math.asin((y / HS) / Math.max(r, 1e-6)); if (open(az, el) < 1.25 || el < lowEl(az) + 0.05) return false; return r * HS < radius(az, el) * HS + eps; },
+    geo() {   // 方位 NA2×仰角 NE2 の格子。窓と裾の外の四角は捨てる。窓の縁は少し前へ折り返す（フードの厚み）
+      const NA2 = 48, NE2 = 22, pos = [], idx = [], id = [];
+      for (let j = 0; j <= NE2; j++) { const el = Math.PI / 2 - 0.02 - j / NE2 * (Math.PI / 2 + 1.25); for (let i = 0; i <= NA2; i++) { const az = -Math.PI + i / NA2 * 2 * Math.PI, o = open(az, el), rim = o < 1.6 ? 1 + 0.05 * sm(1.6, 1.0, o) : 1, p = at(az, el, rim); pos.push(p.x, p.y, p.z); id.push(o >= 1 && el >= lowEl(az)); } }
+      const W = NA2 + 1; for (let j = 0; j < NE2; j++) for (let i = 0; i < NA2; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (id[a] && id[b] && id[c] && id[d]) idx.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; },
+  };
+}
+
+// ─────────────── 無風（AvatarSample_C）：灰白、背が高い、片袖が白（ナギと同じ布）、長い刀。主人公の鏡＝左右反転で並ぶ。風が無い ───────────────
+const MU_JK = [138, 141, 162], MU_IN = [86, 89, 112], MU_PT = [61, 63, 82], MU_W = [246, 246, 250], MU_CUFF = [222, 225, 240];
+const MUFU = {
+  label: '無風', url: URL0 + 'C.vrm', board: { deck: 0x55586e, stripe: 0xe9e9f2 }, anims: 'mufu_', mirror: true, still: true, drain: 0.6, eyelid: 0.42,
+  opt: {
+    prep({ parts, R, s, info }) { hideSkin(parts, R, s, info, { sleeve: 0.03, legs: 0.06, torsoLow: 0.12, neck: 0.03 }); },
+    paint({ bake, cx, texs, parts, lum, set, R, s, shX, wrX }) {
+      bake(cx, 1, (p) => /Tops/i.test(p.name), (D, i, p) => { const l = lum(D, i), left = p.x > shX * 0.92;   // 左袖＝白（鏡に映すと右袖。ナギの白い袖と同じ布）
+        if (left) { set(D, i, p.x > wrX - 0.04 * s ? MU_CUFF : MU_W, 0.8 + l * 0.35); return; }
+        if (D[i] > D[i + 1] + 40) { set(D, i, MU_IN, 1); return; }   // 赤い紐→灰
+        if (l < 0.3) set(D, i, MU_JK, 0.78 + l * 0.9); else set(D, i, MU_IN, 0.6 + l * 0.6); });
+      bake(cx, 1, (p) => /Bottoms/i.test(p.name), (D, i) => set(D, i, MU_PT, 0.7 + lum(D, i) * 1.2));
+      bake(cx, 1, (p) => /Shoes/i.test(p.name), (D, i, p) => { const l = lum(D, i); if (p.y < 0.03 * s && l > 0.3) set(D, i, [233, 233, 242], 0.8 + l * 0.2); else set(D, i, MU_IN, 0.7 + l * 0.9); });
+      bake(cx, 1, (p) => p.kind === 1 || p.kind === 2, (D, i) => { if (D[i] > D[i + 2] + 12 && D[i] > 100) { const g = D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15; D[i] = Math.min(255, g * 0.62 + 236 * 0.4); D[i + 1] = Math.min(255, g * 0.6 + 226 * 0.4); D[i + 2] = Math.min(255, g * 0.6 + 222 * 0.42); } });   // 肌：血の気の薄い白
+      recolorTiles(cx, texs, parts, (p) => p.kind === 3, (D, i) => mix3(D, i, [128, 128, 146], [236, 236, 246], sm(0.0, 0.7, lumOf(D, i))));   // 髪：灰白
+      recolorTiles(cx, texs, parts, (p) => /EyeIris/i.test(p.name), (D, i) => { const l = lumOf(D, i); mix3(D, i, [40, 42, 60], [214, 216, 232], sm(0.0, 0.8, l)); });   // 瞳：赤→灰
+    },
+    gearFn({ add, place, qTo, loft, R, s, V, THREE }) {   // 長い刀（刃 0.98m＝ナギの 1.32 倍、反り強め）。右手（鏡に映すと左手）
+      const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1));
+      add(place(loft(bladeRings(s, 0.98 * s, 0.017 * s, 0.075 * s, 0.13 * s, 16)), hp, q), 0xf2f2f8, 'rightHand', 1, 5);
+      const grip = new THREE.CylinderGeometry(0.016 * s, 0.017 * s, 0.32 * s, 8); grip.translate(0, -0.03 * s, 0); add(place(grip, hp, q), 0x3d3f52, 'rightHand');
+      const ts = new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 0.009 * s, 14); ts.translate(0, 0.128 * s, 0); add(place(ts, hp, q), 0xe9e9f2, 'rightHand');
+    },
+  },
+  // 低い位置で結んだ長い髪：風が無いので真下へ垂れる（ナギの高いポニーテールが流れるのと対）
+  streamers: [{ bone: 'head', off: [0, 0.0, -0.1], o: { len: 0.62, w0: 0.07, w1: 0.04, th: 0.04, n: 12, sides: 8, taper: 0.5, phase: 0, grav: 30, wind: 0, flutter: 0, lw: 0.0016, color: 0xd9d9e6, follow: 0.9 } }],
+};
+export const RIVALS = { neko: NEKO, mufu: MUFU };

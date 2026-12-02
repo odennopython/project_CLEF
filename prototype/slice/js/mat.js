@@ -22,6 +22,12 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uFxPos: { value: new THREE.Vector3(0, -99, 0) }, uFxCol: { value: new THREE.Color(0, 0, 0) }, uFxRad: { value: 2.5 },
   uFxPos2: { value: new THREE.Vector3(0, -99, 0) }, uFxCol2: { value: new THREE.Color(0, 0, 0) },
   uWorldSat: { value: 1 }, uWorldExpo: { value: 1 },
+  // 画質の段（docs/75 §10、docs/74 §4 の軽くする順番）。uniform で切り替える＝シェーダーを組み直さない（切り替えでコマが詰まらない）
+  uCloudLite: { value: 0 },    // 1：雲の太陽側の2つ目の標本を省く（3段の調子→2段）
+  uDetailNear: { value: 0 },   // 1：壁と路面の細部を 25m より先で切る（20〜25m でなじませる）
+  uCloudBaked: { value: 0 },   // 1：頭上の雲を画素ごとに描かず、焼いた絵（uSkyTex3）を読む
+  uShadowN: { value: 12 },     // 柔らかい影の標本の数（12 か 6）
+  uSkyTex3: { value: null },
 };
 
 export const GLSL_SKY = /* glsl */`
@@ -68,7 +74,7 @@ vec3 applyFog(vec3 col, vec3 wpos){
 `;
 
 export const GLSL_SHADOW = /* glsl */`
-uniform sampler2D uShadowMap; uniform mat4 uShadowMat; uniform vec2 uShadowTexel; uniform float uShadowOn; uniform vec2 uWrap;
+uniform sampler2D uShadowMap; uniform mat4 uShadowMat; uniform vec2 uShadowTexel; uniform float uShadowOn; uniform vec2 uWrap; uniform float uShadowN;
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 // 柔らかい影：12 点のらせん標本（画素ごとに回す）。半影は約 0.3m
 float shadowAt(vec3 wpos, vec3 n){
@@ -79,11 +85,12 @@ float shadowAt(vec3 wpos, vec3 n){
   if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;
   float a = hash12(gl_FragCoord.xy) * 6.2832, s = 0.0;
   for (int i = 0; i < 12; i++){
-    float r = sqrt((float(i) + 0.5) / 12.0) * 5.5; float th = a + float(i) * 2.39996;
+    if (float(i) >= uShadowN) break;   // 低い段は 6 点（同じらせんを半分の数で）
+    float r = sqrt((float(i) + 0.5) / uShadowN) * 5.5; float th = a + float(i) * 2.39996;
     vec2 o = vec2(cos(th), sin(th)) * r * uShadowTexel;
     s += step(p.z - 0.0009, texture2D(uShadowMap, p.xy + o).r);
   }
-  return s / 12.0;
+  return s / uShadowN;
 }
 `;
 
@@ -99,7 +106,7 @@ void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
-uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime;
+uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
 // 手応えの光：刃の光の帯と火花が、近くの路面と壁を照らす（点光源2つ。距離の二乗で減衰、半径 uFxRad で 0）
@@ -137,7 +144,9 @@ void main(){
   vec3 an = abs(n); bool vert = an.y < 0.5; vec2 duv = an.y > 0.6 ? vW.xz : (an.x > an.z ? vW.zy : vW.xy);
   float dt = texture2D(uDetail, duv * 0.55).r; float dt2 = texture2D(uDetail, duv * 0.11 + 0.37).g;
   float fg = texture2D(uNoise, duv * 1.9).b * 0.5 + texture2D(uNoise, duv * 4.3 + 0.3).g * 0.5;      // 細かい粒（約1cm〜）
-  if (uFlat < 0.5) {
+  float dk = uDetailNear > 0.5 ? smoothstep(25.0, 20.0, length(vW - cameraPosition)) : 1.0;   // 画質の段：25m より先は細部を描かない（docs/74 §4-2）
+  if (uFlat < 0.5 && dk > 0.0) {
+    vec3 alb0 = alb;
     alb *= 0.84 + 0.20 * dt + 0.12 * dt2 + (fg - 0.5) * 0.10;
     float wem = clamp(em * 4.0, 0.0, 1.0);
     if (vert) {
@@ -158,6 +167,7 @@ void main(){
       alb = mix(alb, alb * vec3(0.72, 0.86, 0.62), dirt * smoothstep(0.55, 0.8, texture2D(uNoise, vec2(hx, vW.y) * 0.35).a) * 0.6 * (1.0 - wem));
       ao = 0.62 + 0.38 * smoothstep(0.0, 1.3, vW.y);                                     // 地際の暗がり
     }
+    alb = mix(alb0 * (vert ? 0.95 : 1.0), alb, dk); ao = mix(1.0, ao, dk);   // 遠い所は細部の平均の明るさへなじませる
   }
 #endif
   float ndl = dot(n, uSunDir);

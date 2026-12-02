@@ -49,6 +49,29 @@ float cirrusD(vec2 P){   // 高い所の筋雲（細く、斜めに流れる）
   float n = NZ(q + NZ(P * 0.012).ba * 0.6).r * 0.65 + NZ(q * 2.3 + 0.4).g * 0.35;
   return smoothstep(0.58, 0.82, n) * smoothstep(0.35, 0.75, NZ(P * 0.006 + 0.5).a);
 }
+#ifdef NIGHT
+// 雨の夜の雲：低い雨雲がほぼ全天を覆う。底は街の灯で下から染まり（低い所・道の先ほど明るく暖かい）、上は藍の暗がり。ところどころの切れ間に深い空
+vec4 cloudLayer(vec3 d, float t){
+  float el = d.y; if (el < 0.004) return vec4(0.0);
+  vec2 P = d.xz / (el + 0.05) * 3.2 + uWind * t * 0.7;
+  float D = cloudD(P) + 0.30;
+  float a = smoothstep(-0.06, 0.22, D);
+  float thick = smoothstep(0.0, 0.6, D);
+  float az = dot(normalize(d.xz + vec2(1e-5)), normalize(uSunDir.xz)) * 0.5 + 0.5;
+  float low = smoothstep(0.55, 0.02, el);
+  float bump = NZ(P * 0.045).b * 0.55 + NZ(P * 0.11 + 0.3).b * 0.30 + NZ(P * 0.26 + 0.7).g * 0.15;   // 雲の底のうねり
+  vec3 dark = vec3(0.030, 0.032, 0.085);
+  vec3 lit = mix(vec3(0.24, 0.11, 0.22), vec3(0.50, 0.22, 0.17), pow(az, 3.0));
+  vec3 col = mix(dark, lit, low * (0.22 + 0.78 * bump) * 0.95);
+  col += vec3(0.075, 0.050, 0.13) * (0.25 + 0.75 * bump) * (1.0 - low) * thick;   // 頭上の雲にも街明かり（厚い所ほど下から照らされて明るい）
+  col *= 0.6 + 0.65 * thick;
+  // 雨脚：遠くの雨雲から垂れる筋（地平の近くだけ）
+  float shaft = smoothstep(0.55, 0.9, NZ(vec2(atan(d.x, -d.z) * 3.0, 0.3)).r) * smoothstep(0.22, 0.03, el);
+  col = mix(col, lit * 0.9, shaft * 0.35);
+  a *= smoothstep(0.004, 0.05, el) * 0.97;
+  return vec4(col * a, a);
+}
+#else
 // d：方向、戻り値 rgb＝乗算済みの色（HDR）、a＝覆い
 vec4 cloudLayer(vec3 d, float t){
   float el = d.y; if (el < 0.008) return vec4(0.0);
@@ -81,6 +104,7 @@ vec4 cloudLayer(vec3 d, float t){
   vec3 cc = mix(vec3(0.9, 0.42, 0.62), vec3(3.0, 1.35, 0.55), near) * (0.5 + 0.5 * smoothstep(0.6, 0.1, el));
   return vec4(col * a + cc * ci * 0.55, clamp(a + ci * 0.5, 0.0, 1.0));
 }
+#endif
 `;
 
 const BAKE_FRAG = /* glsl */`
@@ -110,6 +134,19 @@ float highP(vec2 P){
 }
 vec2 planeOf(vec3 d){ return d.xz / (d.y + 0.07); }
 float high(vec3 d){ return highP(planeOf(d)) * smoothstep(0.02, 0.12, d.y); }
+#ifdef NIGHT
+void main(){   // 夜：層0＝地平の低い雨雲の帯（下から街の灯で染まる）、層1＝頭上の雨雲（路面の映り込み用）
+  vec3 d = dirOf(vUv); vec3 col; float a;
+  if (uLayer < 0.5) {
+    a = bank(d) * 0.9; vec3 up = normalize(d + vec3(0.0, 0.035, 0.0)); float topL = clamp((a - bank(up)) * 1.6, 0.0, 1.0);
+    float y = d.y / max(length(d.xz), 1e-3);
+    vec3 glow = skyBase(vec3(d.x, 0.0, d.z));
+    col = mix(glow * 1.15, vec3(0.05, 0.045, 0.11), smoothstep(0.0, 0.22, y) * 0.8 + topL * 0.2);
+    a *= smoothstep(0.012, 0.05, y) * 0.9;
+  } else { vec4 cl = cloudLayer(d, 0.0); a = cl.a; col = cl.rgb / max(a, 1e-3); }
+  gl_FragColor = vec4(sqrt(clamp(col * a / 6.0, 0.0, 1.0)), a);
+}
+#else
 void main(){
   vec3 d = dirOf(vUv); vec3 col; float a;
   vec3 sunH = normalize(vec3(uSunDir.x, 0.0, uSunDir.z)); float cs = max(dot(d, uSunDir), 0.0);
@@ -135,7 +172,9 @@ void main(){
     vec4 cl = cloudLayer(d, 0.0); a = cl.a; col = cl.rgb / max(a, 1e-3);
   }
   gl_FragColor = vec4(sqrt(clamp(col * a / 6.0, 0.0, 1.0)), a);   // 乗算済み・平方根で 8bit に収める
-}`;
+}
+#endif
+`;
 
 export function bakeSky(renderer, W = 2048, H = 1024) { const keep = [];
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -168,6 +207,14 @@ export function makeDome() {
         if (uDbg > 0.5) { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
         vec3 c = skyGrad(d);
         float cs = max(dot(d, uSunDir), 0.0);
+#ifdef NIGHT
+        { float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
+          vec4 h = cloudLayer(d, uTime); c = c * (1.0 - h.a) + h.rgb;
+          vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
+          float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
+          c += lampScatter(cameraPosition, d, 300.0);
+          gl_FragColor = vec4(c, 0.0); return; }   // 夜は太陽が無い（光芒・フレアを使わない）
+#endif
         // 星（天頂の側だけ、ごく少し）
         vec2 sp = d.xz / (abs(d.y) + 0.2) * 90.0; vec2 si = floor(sp); float sr = h21(si);
         float st = step(0.9955, sr) * smoothstep(0.16, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.45, 0.85, d.y);

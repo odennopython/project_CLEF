@@ -18,7 +18,7 @@ const U = {   // 全材質で共有
   uSunDir: { value: ENV.sunDir }, uSunCol: { value: ENV.sunCol }, uShadeCol: { value: ENV.shadeCol }, uDeepCol: { value: ENV.deepCol },
   uBounceCol: { value: ENV.bounceCol }, uBounceDir: { value: ENV.bounceDir }, uRimCol: { value: ENV.rimCol }, uLineCol: { value: ENV.lineCol },
   uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uUseTh: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uUseTh: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uDrain: { value: 0 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
 };
 export const SHARED = U;
 
@@ -54,7 +54,9 @@ void main(){
 const FRAG = `
 uniform sampler2D map, uThMap; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
-varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind;
+varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; uniform float uDrain;
+// 無風（rivals.js）：光と陰を掛けた後の色を無彩の灰白へ寄せる＝夕日の色にも染まらない（ride の uDrain と同じ考え）
+vec3 drain(vec3 c){ float g = dot(c, vec3(.3,.55,.15)); return mix(c, vec3(.93,.95,1.04)*(.1 + g*1.2), uDrain); }
 float hash(float n){ return fract(sin(n)*43758.5453); }
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
 void main(){
@@ -64,7 +66,7 @@ void main(){
   vec3 base = tx.rgb*uColor*vCol.rgb;
   if (uOutline > .5) {   // 色トレスの線：固有色を濃く・彩度を上げ、場面の線色を掛ける
     vec3 lc = sat(base, 1.5)*uLineCol; if (uKind > .5 && uKind < 2.5) lc = sat(base, 1.9)*vec3(.62,.30,.30);   // 肌の線は赤茶
-    gl_FragColor = vec4(lc, 1.); return;
+    gl_FragColor = vec4(drain(lc), 1.); return;
   }
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWp);
@@ -118,7 +120,7 @@ void main(){
   float fr = 1. - max(dot(N, V), 0.); float fa = fwidth(fr) + .01;
   float toSun = smoothstep(-.15, .45, dot(N, uSunDir));
   float rim = smoothstep(.7 - fa, .7 + fa, fr*(.25 + .75*toSun))*uOpt.z;
-  col = mix(col, mix(base, vec3(1.), .55)*uRimCol, rim);
+  col = drain(col); col = mix(col, mix(base, vec3(1.), .55)*mix(uRimCol, vec3(1.6,1.62,1.75), uDrain), rim);
   gl_FragColor = vec4(col, 1.);
 }`;
 

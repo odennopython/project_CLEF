@@ -4,6 +4,10 @@ import * as THREE from 'three';
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 export const SUN_AZ = 5 * Math.PI / 180, SUN_EL = 6.5 * Math.PI / 180;
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
+// 区画（?theme=night で雨の夜）。夜のときだけシェーダーに NIGHT を定義する＝夕方のシェーダーは1字も変わらない（docs/74 §8）
+export const NIGHT = (() => { try { return new URLSearchParams(location.search).get('theme') === 'night'; } catch (e) { return false; } })();
+export const NL = 24;   // 夜の点光源の数（街灯・自販機・店・信号・ネオン。カメラに近い順に毎コマ選ぶ）
+const NIGHT_DEF = NIGHT ? `#define NIGHT 1\n#define NL ${NL}\n` : '';
 
 export const U = {   // 全材質で共有する uniform（光と色の仕様はここに集める）
   uSunDir: { value: sunDir },
@@ -17,10 +21,31 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
   uDetail: { value: null }, uNoise: { value: null }, uWind: { value: new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },
   uDbg: { value: 0 }, uFlat: { value: 0 }, uShadowOn: { value: 1 },
+  // 夜だけが読む（夕方のシェーダーには宣言が無いので使われない）
+  uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector4()) },
+  uScat: { value: 0.0045 }, uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uMirrorPass: { value: 0 }, uRain: { value: 1 },
 };
 
-export const GLSL_SKY = /* glsl */`
+export const GLSL_SKY = NIGHT_DEF + /* glsl */`
 uniform vec3 uSunDir;
+#ifdef NIGHT
+// 雨の夜の空：雲の底が街の灯で染まる（『天気の子』の夜）。地平は道の先（街の中心＝uSunDir の方角）ほど橙、横は桃紫、上は藍。黒は置かない
+vec3 skyBase(vec3 d){
+  d = normalize(d);
+  float e = clamp(d.y, 0.0, 1.0);
+  vec2 dh = normalize(d.xz + vec2(1e-5)); vec2 sh = normalize(uSunDir.xz);
+  float az = dot(dh, sh) * 0.5 + 0.5;
+  vec3 h0 = mix(vec3(0.17, 0.10, 0.21), vec3(0.46, 0.20, 0.19), pow(az, 3.0));
+  vec3 h1 = mix(vec3(0.085, 0.065, 0.16), vec3(0.21, 0.10, 0.17), pow(az, 2.0));
+  vec3 h2 = vec3(0.032, 0.036, 0.105);
+  vec3 zen = vec3(0.012, 0.018, 0.060);
+  vec3 c = mix(h0, h1, smoothstep(0.0, 0.07, e));
+  c = mix(c, h2, smoothstep(0.05, 0.30, e));
+  c = mix(c, zen, smoothstep(0.25, 0.90, e));
+  return c;
+}
+vec3 skyGlow(vec3 d){ return vec3(0.0); }
+#else
 // 描いた空の階調（かたわれ時）。霞の色もここから取るので、遠景は必ず空へ溶ける
 vec3 skyBase(vec3 d){
   d = normalize(d);
@@ -45,11 +70,38 @@ vec3 skyBase(vec3 d){
   return c;
 }
 vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55; }
+#endif
 vec3 skyGrad(vec3 d){ return skyBase(d) + skyGlow(d); }
+#ifdef NIGHT
+// 夜の点光源：uLP＝位置と半径（負＝下向きの街灯）、uLC＝色（HDR）と霧の中の光の量
+uniform vec4 uLP[NL]; uniform vec4 uLC[NL]; uniform float uScat, uRain;
+vec3 lampLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
+  for (int i = 0; i < NL; i++){ vec4 L = uLP[i]; float R = abs(L.w); if (R < 0.01) continue; vec3 d = L.xyz - p; float l = length(d); if (l > R) continue;
+    vec3 dn = d / l; float a = 1.0 - l / R; float k = a * a / (1.0 + l * l * 0.35); float w = 0.18 + 0.82 * max(dot(n, dn), 0.0); if (L.w < 0.0) w *= smoothstep(0.0, 0.55, dn.y);
+    o += uLC[i].rgb * k * w; }
+  return o; }
+// 霧雨の中の光：点光源の周りの光の量を視線に沿って積分（閉じた式。1/(h^2+s^2) の積分＝atan）。灯りの周りに光の暈ができる
+vec3 lampScatter(vec3 ro, vec3 rd, float t){ vec3 o = vec3(0.0);
+  for (int i = 0; i < NL; i++){ vec4 L = uLP[i]; if (abs(L.w) < 0.01 || uLC[i].a <= 0.0) continue; vec3 q = L.xyz - ro; float b = dot(q, rd); float h = sqrt(max(dot(q, q) - b * b, 0.0) + 0.09);
+    float I = (atan((t - b) / h) - atan(-b / h)) / h; o += uLC[i].rgb * uLC[i].a * I * exp(-length(q) * 0.012); }
+  return o * uScat; }
+#endif
 `;
 
 export const GLSL_FOG = /* glsl */`
 uniform float uFogDen;
+#ifdef NIGHT
+// 夜の霧雨：色は「その方角の地平の空」（街の灯に染まった低い雲の色）。灯りの暈を足す
+vec3 applyFog(vec3 col, vec3 wpos){
+  vec3 v = wpos - cameraPosition; float d = length(v); v /= d;
+  float hf = exp(-max(wpos.y, 0.0) * 0.03);
+  float f = 1.0 - exp(-d * uFogDen * mix(0.5, 1.0, hf));
+  vec3 fd = normalize(vec3(v.x, 0.0, v.z)); fd.y = 0.05 + max(v.y, 0.0) * 0.5;
+  vec3 fc = skyBase(fd) * 0.80;
+  f = min(f, 0.95);
+  return mix(col, fc, f) + lampScatter(cameraPosition, v, d);
+}
+#else
 // 方向つきの霞：色は「その方角の地平の空」。太陽の方向ほど暖かく明るい。高い所ほど薄い
 vec3 applyFog(vec3 col, vec3 wpos){
   vec3 v = wpos - cameraPosition; float d = length(v); v /= d;
@@ -60,6 +112,7 @@ vec3 applyFog(vec3 col, vec3 wpos){
   f = min(f, 0.93);
   return mix(col, fc, f);
 }
+#endif
 `;
 
 export const GLSL_SHADOW = /* glsl */`
@@ -98,6 +151,22 @@ varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying flo
 ${GLSL_SKY}
 ${GLSL_FOG}
 ${GLSL_SHADOW}
+#ifdef NIGHT
+uniform sampler2D uRefl; uniform mat4 uReflMat; uniform float uMirrorPass;
+// 雨の波紋：0.33m の升ごとに1滴。広がる輪の傾きを返す（路面の法線を揺らす＝映り込みが輪の形に崩れる）
+vec2 h22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+vec2 ripples(vec2 p, float t){ vec2 g = floor(p), f = fract(p), acc = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ vec2 o = vec2(float(i), float(j)); vec2 h = h22(g + o); vec2 c = o + h - f; float ph = fract(t * (0.55 + 0.5 * h.x) + h.y * 7.3);
+    float d = length(c); float w = d - ph * 0.95; float ring = sin(w * 38.0) * exp(-w * w * 160.0) * (1.0 - ph) * (1.0 - ph); acc += c / max(d, 1e-3) * ring; }
+  return acc; }
+// 夜の照り返しの筋：映る灯りが縦に伸びる（方位に狭く高さに広い。濡れが浅いほど長い）
+vec3 lampSpec(vec3 p, vec3 r, float gloss){ vec3 o = vec3(0.0); vec2 rh = normalize(r.xz + vec2(1e-5));
+  for (int i = 0; i < NL; i++){ vec4 L = uLP[i]; if (abs(L.w) < 0.01) continue; vec3 d = L.xyz - p; float l = length(d); vec3 dn = d / l;
+    float dAz = acos(clamp(dot(rh, normalize(dn.xz + vec2(1e-5))), -1.0, 1.0)), dEl = r.y - dn.y;
+    float sAz = 0.16 / l + mix(0.045, 0.010, gloss), sEl = mix(0.42, 0.10, gloss);
+    o += uLC[i].rgb * exp(-dAz * dAz / (sAz * sAz) - dEl * dEl / (sEl * sEl)) / (1.0 + l * l * 0.012); }
+  return o; }
+#endif
 vec2 skyUv(vec3 d){ float a = atan(d.x, -d.z); float el = asin(clamp(d.y, 0.0, 1.0)); return vec2(a / 6.2831853 + 0.5, sqrt(el / 1.5707963)); }
 vec3 skyFull(vec3 d){
   vec3 c = skyGrad(d); vec2 uv = skyUv(d);
@@ -116,6 +185,9 @@ void main(){
   vec3 n = normalize(vN);
 #ifdef DOUBLE
   if (!gl_FrontFacing) n = -n;
+#endif
+#ifdef NIGHT
+  if (uMirrorPass > 0.5 && vW.y < 0.15 && abs(n.y) > 0.7) discard;   // 映り込みの描画：路面に敷いた物（標示・線路・板）は映さない
 #endif
   vec3 alb = t.rgb * vC;
   if (uFlat > 0.5) { alb = vC * vec3(0.62, 0.60, 0.58); em = 0.0; }
@@ -160,10 +232,40 @@ void main(){
   float toSun = max(dot(normalize(n.xz + vec2(1e-4)), normalize(uSunDir.xz)), 0.0) * (1.0 - abs(n.y));
   amb += uWarmCol * (0.10 + 0.50 * toSun * toSun);
   vec3 col = alb * (amb * ao + uSunCol * lit * (0.35 + 0.65 * max(ndl, 0.0)));
+#ifdef NIGHT
+  col = alb * 0.88 * (amb * ao + lampLight(vW, n) * mix(1.0, ao, 0.5));   // 雨に濡れて少し暗い壁を、近くの灯りが照らす
+#endif
 #ifdef FOLIAGE
   col += alb * vec3(1.0, 0.9, 0.5) * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 6.0) * 0.35;   // 葉の透過光
 #endif
 #ifdef ROAD
+#ifdef NIGHT
+  // 夜の路面：雨の最中。全体が濡れ、水たまりは鏡。映り込みは平面の鏡映しの描画（uRefl）を読み、濡れの浅い所ほど縦に長くにじませる。灯りの筋は式で足す。波紋で揺らす
+  vec3 v = normalize(vW - cameraPosition);
+  float nb = texture2D(uNoise, vW.xz * 0.23).r, nb2 = texture2D(uNoise, vW.xz * 0.9 + 0.4).g, nb3 = texture2D(uNoise, vW.xz * 0.045 + 0.7).a;
+  float pud = max(t.a + (nb - 0.5) * 0.55, smoothstep(0.46, 0.76, nb3 * 0.65 + nb * 0.45) * 0.66) + (nb2 - 0.5) * 0.16 + 0.04;
+  float wet = smoothstep(0.42, 0.50, pud);
+  float line = smoothstep(0.42, 0.60, dot(t.rgb, vec3(0.333)));
+  float wear = smoothstep(0.35, 0.65, texture2D(uNoise, vW.xz * vec2(3.2, 0.7)).b * 0.6 + texture2D(uNoise, vW.xz * 7.0).g * 0.4 + (nb3 - 0.5) * 0.5);
+  alb = mix(alb, alb * 0.42 + vec3(0.03, 0.03, 0.04), line * wear * 0.85);
+  float ag = texture2D(uNoise, vW.xz * 6.5).b, ag2 = texture2D(uNoise, vW.xz * 15.0 + 0.2).g;
+  alb *= (0.78 + 0.30 * ag * (0.6 + 0.4 * ag2)) * mix(0.55, 0.40, wet);   // 濡れた舗装は暗い
+  col = alb * (amb * ao + lampLight(vW, vec3(0.0, 1.0, 0.0)));
+  vec2 rp = (ripples(vW.xz * 3.0, uTime) + ripples(vW.xz * 4.7 + 3.1, uTime * 1.13) * 0.7) * uRain;
+  vec3 rn = normalize(vec3((dt - 0.5) * 0.07 * (1.0 - wet) + rp.x * mix(0.05, 0.16, wet), 1.0, (dt2 - 0.5) * 0.07 * (1.0 - wet) + rp.y * mix(0.05, 0.16, wet)));
+  vec3 r = reflect(v, rn);
+  float fres = pow(1.0 - max(dot(-v, rn), 0.0), 5.0);
+  float gloss = mix(0.35 + 0.25 * smoothstep(0.1, 0.42, pud), 1.0, wet);
+  vec4 pc = uReflMat * vec4(vW.x + rn.x * 0.9, 0.0, vW.z + rn.z * 0.9, 1.0); vec2 ruv = pc.xy / pc.w * 0.5 + 0.5;
+  float len = mix(0.11, 0.004, gloss * gloss);   // にじみの長さ（映す絵の高さに対する割合）
+  vec3 refl = vec3(0.0); float ws = 0.0;
+  for (int i = -4; i <= 4; i++){ float k = float(i) / 4.0; float w = exp(-k * k * 2.0); refl += texture2D(uRefl, clamp(ruv + vec2(0.0, k * len), 0.001, 0.999), mix(2.6, 0.3, gloss)).rgb * w; ws += w; }
+  refl = min(refl / ws, vec3(12.0));
+  float R = clamp(wet * (0.62 + 0.36 * fres) + (1.0 - wet) * (0.20 + 0.55 * fres), 0.0, 1.0);
+  col = mix(col, refl, R);
+  col += lampSpec(vW, r, gloss) * (0.35 + 0.65 * gloss) * (0.4 + 0.6 * fres);
+  em = 0.0;
+#else
   // 路面：雨上がりの濡れ。水たまりは輪郭をノイズで崩し、周りに湿りの輪。空の映り込み（偽の反射）と、太陽へ向かって縦に伸びる照り返しの筋
   vec3 v = normalize(vW - cameraPosition);
   float nb = texture2D(uNoise, vW.xz * 0.23).r, nb2 = texture2D(uNoise, vW.xz * 0.9 + 0.4).g, nb3 = texture2D(uNoise, vW.xz * 0.045 + 0.7).a;
@@ -197,6 +299,7 @@ void main(){
   col += uSunCol * sh * streak * (mix(0.28, 1.8, gloss) + spark * 2.2) * (0.55 + 0.45 * fres) * (1.0 - occ * 0.85);
   mirror = wet * (0.55 + 0.40 * fres) + damp * 0.22 * fres;   // 合成パスで地平線を軸に画面を折り返して映す（街も映る）
   em = 0.0;
+#endif
 #endif
   col += alb * em * uEmis;
   col = applyFog(col, vW);

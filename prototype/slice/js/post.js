@@ -19,13 +19,14 @@ export function makePost(renderer, opt) {
     [sceneRT, ldrRT, rayA, rayB, visRT, ...mips.flat()].forEach((t) => t && t.dispose());
     sceneRT = rt(w, h, HF, { depthBuffer: true, samples: opt.msaa });
     ldrRT = rt(w, h, THREE.UnsignedByteType);
-    mips = []; let mw = w >> 1, mh = h >> 1; let bytes = w * h * 8 * (1 + (opt.msaa || 0)) + w * h * 4 * (opt.msaa ? opt.msaa : 1) + w * h * 4;
+    mips = []; let mw = w >> 1, mh = h >> 1; let bytes = w * h * 8 * (1 + (opt.msaa || 0)) + w * h * 4 * (opt.msaa ? opt.msaa + 1 : 1) + w * h * 4;   // 色（HDR）の MSAA＋解決先、深さ（MSAA＋解決側）、LDR
     for (let i = 0; i < NM; i++) { mips.push([rt(mw, mh, HF), rt(mw, mh, HF)]); bytes += mw * mh * 8 * 2; mw >>= 1; mh >>= 1; }
     rayA = rt(w >> 2, h >> 2, HF); rayB = rt(w >> 2, h >> 2, HF); bytes += (w >> 2) * (h >> 2) * 16;
     visRT = rt(1, 1, HF);
     P.bytes = bytes;
   };
   P.sceneRT = () => sceneRT;
+  P.setMsaa = (n) => { if ((opt.msaa || 0) === n) return; opt.msaa = n; const w = W, h = H; W = 0; if (w) P.resize(w, h); };   // 画質の段（docs/75 §10）：描画先を作り直す
 
   const mDown = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float first; varying vec2 vUv;
     vec3 S(vec2 o){ return texture2D(t, vUv + o * px).rgb; }

@@ -45,6 +45,7 @@ export function buildNagi(vrm, root, rig, opt) {
   // ── ナギの形へ（opt.shape）：長い髪・髪飾り（星・ピン・リボン）・スカートを外し、上着を腰の上で切る ──
   const RR = rig.rest, cutY = RR.spine.y + 0.035 * s, teeY = cutY - 0.045 * s, hemY = RR.leftUpperLeg.y - 0.125 * s;   // 上着の裾／中のTシャツの裾／短パンの裾（模型の座標の高さ）
   info.shape = { cutY: +cutY.toFixed(3), hemY: +hemY.toFixed(3), dropped: 0, droppedTris: 0 };
+  if (opt.prep) { opt.prep({ parts, R: RR, s, info }); parts = parts.filter((p) => p.idx.length); }   // 相手（rivals.js）：部品を外す・隠れた肌を捨てる
   if (opt.shape) {
     const minY = (p) => { let m = 9; for (const v of p.idx) m = Math.min(m, p.mpos[v * 3 + 1]); return m; };
     for (const p of parts) {
@@ -60,7 +61,7 @@ export function buildNagi(vrm, root, rig, opt) {
       for (const [wa, wb, wc] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]) { if (alphaAt(p.tile, p.uv[a * 2] * wa + p.uv[b * 2] * wb + p.uv[c * 2] * wc, p.uv[a * 2 + 1] * wa + p.uv[b * 2 + 1] * wb + p.uv[c * 2 + 1] * wc) > 100) { vis = 1; break; } }
       if (vis) keep.push(a, b, c); else culled++; }
     p.idx = keep; }
-  if (opt.repaint) for (const p of parts) { if (p.kind !== 1 || p.face) continue; let topsX = 0; parts.forEach((q) => { if (/Tops/i.test(q.name)) for (let i = 0; i < q.n; i++) topsX = Math.max(topsX, Math.abs(q.mpos[i * 3])); });   // 袖がどこまであるか（半袖のモデルで腕を消さない）
+  if (opt.repaint || opt.cull) for (const p of parts) { if (p.kind !== 1 || p.face) continue; let topsX = 0; parts.forEach((q) => { if (/Tops/i.test(q.name)) for (let i = 0; i < q.n; i++) topsX = Math.max(topsX, Math.abs(q.mpos[i * 3])); });   // 袖がどこまであるか（半袖のモデルで腕を消さない）
     const keep = [], M = p.mpos, sx = Math.abs(rig.rest.leftUpperArm.x), wx = Math.min(Math.abs(rig.rest.leftHand.x), topsX), ay = rig.rest.leftUpperArm.y, hy = rig.rest.hips.y, ny = rig.rest.neck.y;
     for (let i = 0; i < p.idx.length; i += 3) { let hid = 1; for (let k = 0; k < 3; k++) { const v = p.idx[i + k], x = Math.abs(M[v * 3]), y = M[v * 3 + 1], z = M[v * 3 + 2];
         const inSleeve = x > sx + 0.035 * s && x < wx - 0.05 * s && y > ay - 0.08 * s, back = x < sx * 0.8 && y > (opt.shape ? cutY + 0.03 * s : hy + 0.05 * s) && y < ny - 0.07 * s && z < -0.03 * s; if (!inSleeve && !back) { hid = 0; break; } }
@@ -107,6 +108,7 @@ export function buildNagi(vrm, root, rig, opt) {
     bake(cx, 1, (p) => /Bottoms/i.test(p.name), (D, i) => { set(D, i, NAVY_D, 0.45 + lum(D, i) * 1.25); });
     bake(cx, 1, (p) => /Shoes/i.test(p.name), (D, i, p) => { const l = lum(D, i); if (p.y < 0.03 * s && l > 0.35) set(D, i, YEL, 0.55 + l * 0.5); else if (D[i + 2] > D[i] + 50) set(D, i, YEL, 0.5 + l * 0.7); });
   }
+  if (opt.paint) opt.paint({ bake, cx, texs, parts, lum, set, sm, R, s, shX, elX, wrX, armY, hipY, chestY, neckY });   // 相手の塗り（rivals.js）
   if (opt.wrinkles) {
     // 服のしわ：腕は（腕に沿った距離 a、腕まわりの角度 th）、胴は（高さ y、胴まわりの角度 th）の面で、短い弧の線＋片側に陰を置く
     const arcs = [];   // {arm:±1|0, c: 中心（a か y）, th0, dth, bow, w}
@@ -137,7 +139,7 @@ export function buildNagi(vrm, root, rig, opt) {
   const add = (geo, color, bone, line = 1, kind = 0) => gear.push({ geo: geo.index ? geo.toNonIndexed() : geo, color: lin(color), bone, line, kind });
   const place = (geo, pos, q) => { const m = new THREE.Matrix4().compose(pos, q || new THREE.Quaternion(), V(1, 1, 1)); geo.applyMatrix4(m); return geo; };
   const qTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize());
-  { // 刀：右手。静止姿勢では刃先が +z（motion.js の約束）
+  if (!opt.noKatana) { // 刀：右手。静止姿勢では刃先が +z（motion.js の約束）
     const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), rings = [], N = 14, Lb = 0.74 * s;
     for (let i = 0; i <= N; i++) { const u = i / N, yy = 0.11 * s + u * Lb, cvv = -u * u * 0.05 * s, w = (0.016 - 0.004 * u) * s * (u > 0.93 ? (1 - u) / 0.07 * 0.9 + 0.1 : 1); rings.push([V(cvv + w, yy, 0), V(cvv, yy, 0.0035 * s), V(cvv - w * 0.9, yy, 0), V(cvv, yy, -0.0035 * s)]); }
     add(place(loft(rings), hp, q), 0xe8eef8, 'rightHand', 1, 5);
@@ -172,6 +174,7 @@ export function buildNagi(vrm, root, rig, opt) {
         const q = qTo(V(0, 0, 1), nn).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), 0.35)); add(place(band, pp, q), 0xf3e2c4, 'head', 0, 4);
         const pad = new THREE.PlaneGeometry(0.013 * s, 0.0125 * s); add(place(pad, pp.clone().addScaledVector(nn, 0.0005 * s), q), 0xe6cfa8, 'head', 0, 4); } }
   }
+  if (opt.gearFn) opt.gearFn({ add, place, qTo, loft, R, s, info, V, THREE });   // 相手の得物と小物（rivals.js）
 
   // ── 結合 ──
   const wu = (white.x + white.w / 2) / AS, wv = (white.y + white.h / 2) / AS;
@@ -187,13 +190,14 @@ export function buildNagi(vrm, root, rig, opt) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(f32(src.attributes.skinWeight, 4), 4));
     const col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = o.color ? o.color.r : 1; col[i * 3 + 1] = o.color ? o.color.g : 1; col[i * 3 + 2] = o.color ? o.color.b : 1; } g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(o.kind !== undefined ? o.kind : p.kind), 1)); g.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(o.line !== undefined ? o.line : p.line), 1));
-    if (p.face) { g.morphAttributes.position = src.morphAttributes.position.map((a) => new THREE.BufferAttribute(f32(a, 3), 3)); if (src.morphAttributes.normal) g.morphAttributes.normal = src.morphAttributes.normal.map((a) => new THREE.BufferAttribute(f32(a, 3), 3)); g.morphTargetsRelative = src.morphTargetsRelative; }
+    if (p.face && !o.noMorph) { g.morphAttributes.position = src.morphAttributes.position.map((a) => new THREE.BufferAttribute(f32(a, 3), 3)); if (src.morphAttributes.normal) g.morphAttributes.normal = src.morphAttributes.normal.map((a) => new THREE.BufferAttribute(f32(a, 3), 3)); g.morphTargetsRelative = src.morphTargetsRelative; }
     g.setIndex(Array.from(I, (v) => map[v])); return g; };
   // 短パン：脚の付け根〜太腿の肌を、法線の向きへ少し押し出した殻（肌と同じ骨の重み＝脚と一緒に曲がる）。裾は少し広げる
   const shells = [];
   if (opt.shape) for (const p of parts) { if (p.kind !== 1 || p.face) continue; const I = [];
     for (let i = 0; i < p.idx.length; i += 3) { let ok = 1; for (let k = 0; k < 3; k++) { const v = p.idx[i + k], y = p.mpos[v * 3 + 1], x = Math.abs(p.mpos[v * 3]); if (y < hemY || y > teeY + 0.012 * s || x > 0.2 * s) { ok = 0; break; } } if (ok) I.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]); }
     if (I.length) shells.push(geoOf(p, { idx: I, off: (y) => (0.007 + 0.012 * sm(hemY + 0.07 * s, hemY, y)) * s, color: lin(0x1f2150), white: true, kind: 0, line: 1 })); }
+  if (opt.shells) shells.push(...opt.shells({ geoOf, parts, R, s, sm, lin }));   // 相手の殻（覆面など。rivals.js）
   info.shellTris = shells.reduce((a, g) => a + g.index.count / 3, 0);
   // 線（背面法）の形：服の下に隠れた肌（上着の中の胴、短パンの殻の中）には線を作らない。線の三角形はそのまま描画の負担なので
   const lineGeo = (p) => { if (p.kind !== 1 || p.face || !opt.shape) return geoOf(p); const I = [];

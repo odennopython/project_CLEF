@@ -4,6 +4,7 @@ import { paintMat, wireMat, depthMat, U, sunDir } from './mat.js';
 import { mulberry } from './paint.js';
 import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, BOARD_ROWS, CELL, FCELL } from './paint2.js';
 import { boardMat } from './sky.js';
+import { makeNeon, NEON } from './night.js';
 
 class Batch {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.e = []; this.i = []; }
@@ -46,7 +47,7 @@ const uvc = (c, S = 2048, sub) => { const pad = 0.5; let x0 = (c.x + pad) / S, y
 const flip = (uv) => [uv[2], uv[1], uv[0], uv[3]];
 
 export function buildWorld(opt, glb) {
-  const root = new THREE.Group(), stat = { texBytes: 0, tex: {} };
+  const root = new THREE.Group(), stat = { texBytes: 0, tex: {} }, lights = [];   // lights：夜の点光源の位置（記録だけ。乱数は使わない＝夕方の街の形は変わらない）
   const AT = makeAtlases(), road = makeRoad(), fol = makeFoliage();
   U.uDetail.value = makeDetail();
   const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), wire: { p: [], n: [], s: [], w: [], i: [] } };
@@ -100,10 +101,11 @@ export function buildWorld(opt, glb) {
     if (f.kind !== 'house' && f.kind !== 'apart') { const si = (r() * 6) | 0, su2 = uvc(CELL['sleeve' + si]), zz = zc + (r() - 0.5) * (w - 2), y0 = 3.3 + r() * 0.8, xa = Math.min(xs, out(0.75)) + (side < 0 ? 0.15 : 0), xbb = xa + 0.6;
       B.p.box(xa, y0, zz - 0.07, xbb, y0 + 1.6, zz + 0.07, { pz: su2, nz: su2, all: WH }, { all: [0.25, 0.25, 0.3], pz: [1, 1, 1], nz: [1, 1, 1] }, { pz: 1, nz: 1 }); }
     if ((f.kind === 'shop' || f.kind === 'shutter' || f.kind === 'izakaya') && r() < 0.45) { const vz = z0 + 0.7 + r() * 0.5, vn = r() < 0.5 ? 'vendA' : 'vendB', vu = uvc(CELL[vn]); const xa = Math.min(xs, out(0.72)), xbb = Math.max(xs, out(0.72)), vc = vn === 'vendA' ? [0.5, 0.56, 0.62] : [0.62, 0.58, 0.54];
-      B.p.box(xa, 0, vz - 0.5, xbb, 1.83, vz + 0.5, side < 0 ? { px: vu, all: WH } : { nx: vu, all: WH }, { all: vc, px: [1, 1, 1], nx: [1, 1, 1] }, side < 0 ? { px: 1 } : { nx: 1 }); }
+      B.p.box(xa, 0, vz - 0.5, xbb, 1.83, vz + 0.5, side < 0 ? { px: vu, all: WH } : { nx: vu, all: WH }, { all: vc, px: [1, 1, 1], nx: [1, 1, 1] }, side < 0 ? { px: 1 } : { nx: 1 }); lights.push({ kind: 'vend', p: [out(1.15), 1.15, vz] }); }
     if (r() < 0.7) { const az = z1 - 0.9 - r() * 1.5, xa = Math.min(xs, out(0.35)), xbb = Math.max(xs, out(0.35)), au = uvc(CELL.acFront); B.p.box(xa, 0.1, az - 0.4, xbb, 0.7, az + 0.4, side < 0 ? { px: au, all: WH } : { nx: au, all: WH }, { all: [0.78, 0.77, 0.74], px: [1, 1, 1], nx: [1, 1, 1] }); }
     B.p.box(Math.min(xs, out(0.3)), h - 0.02, z0 - 0.1, Math.max(xs, out(0.3)), h + 0.12, z1 + 0.1, { all: WH }, [0.45, 0.44, 0.5]);   // 軒
     lots.push({ side, zc, w, h, xs, kind: f.kind, D });
+    if (f.kind === 'shop' || f.kind === 'izakaya' || f.kind === 'clinic') lights.push({ kind: f.kind, p: [out(1.0), 1.5, zc] });
     return { xs, out, z0, z1, f };
   };
   // (B) glTF の建物（bpy で作った立体。面取り・窓の彫り込み・瓦・焼いた AO）
@@ -153,7 +155,7 @@ export function buildWorld(opt, glb) {
     if (!o.small) { arm(8.75, 1.0); arm(7.85, 0.75); for (const ox of [-0.8, -0.25, 0.5]) B.p.cyl(x + ox, 8.84, z, 0.04, 0.03, 0.16, 5, WH, [0.8, 0.8, 0.84]); }
     if (o.trans) { B.p.cyl(x - side * 0.42, 6.6, z, 0.3, 0.3, 0.85, 10, WH, [0.55, 0.57, 0.62]); B.p.box(x - side * 0.6, 6.5, z - 0.3, x, 6.58, z + 0.3, { all: WH }, [0.4, 0.4, 0.45]); B.p.cyl(x - side * 0.42, 7.45, z, 0.05, 0.03, 0.2, 5, WH, [0.85, 0.85, 0.9]); }
     if (o.ad === true) { const au = uvc(CELL.poleAd); B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { pz: au, all: WH }, [1, 1, 1]); }
-    if (o.lamp) { const lx = x - side * 1.3; B.p.box(Math.min(x, lx), 6.25, z - 0.03, Math.max(x, lx), 6.31, z + 0.03, { all: WH }, [0.5, 0.5, 0.55]); B.p.box(lx - 0.22, 6.12, z - 0.1, lx + 0.22, 6.25, z + 0.1, { ny: GL, all: WH }, { all: [0.6, 0.6, 0.65], ny: [1, 0.93, 0.78] }, { ny: 1.6 }); }
+    if (o.lamp) { const lx = x - side * 1.3; B.p.box(Math.min(x, lx), 6.25, z - 0.03, Math.max(x, lx), 6.31, z + 0.03, { all: WH }, [0.5, 0.5, 0.55]); B.p.box(lx - 0.22, 6.12, z - 0.1, lx + 0.22, 6.25, z + 0.1, { ny: GL, all: WH }, { all: [0.6, 0.6, 0.65], ny: [1, 0.93, 0.78] }, { ny: 1.6 }); lights.push({ kind: 'lamp', p: [lx, 6.05, z] }); }
     if (o.sign) { const sx = x - side * 0.05, su = uvc(CELL[o.sign]); B.p.box(sx - 0.3, 2.75, z + 0.2, sx + 0.3, 3.35, z + 0.22, { pz: su, all: WH }, [1, 1, 1]); }
     poles.push({ x, z, H, small: o.small });
   };
@@ -179,6 +181,7 @@ export function buildWorld(opt, glb) {
     const sig = (x, z, face) => { const su = uvc(CELL.stripe); B.p.cyl(x, 0, z, 0.07, 0.07, 4.3, 8, [su[0], su[1], su[2], su[3]], [1, 1, 1]);
       card('xbuck', x, 3.2, z + face * 0.09, 1.3, 1.3, 'x'); const lu = uvc(CELL.lampR), lo = uvc(CELL.lampOff);
       B.p.box(x - 0.62, 2.35, z - 0.05, x + 0.62, 2.75, z + 0.05, { all: WH }, [0.1, 0.1, 0.12]);
+      lights.push({ kind: 'cross', p: [x - 0.36, 2.55, z + face * 0.3] });
       for (const [ox, u, em] of [[-0.36, lu, 2.2], [0.36, lo, 0]]) { if (face > 0) B.p.quad([x + ox - 0.17, 2.38, z + 0.06], [x + ox + 0.17, 2.38, z + 0.06], [x + ox + 0.17, 2.72, z + 0.06], [x + ox - 0.17, 2.72, z + 0.06], u, [1, 1, 1], em); else B.p.quad([x + ox + 0.17, 2.38, z - 0.06], [x + ox - 0.17, 2.38, z - 0.06], [x + ox - 0.17, 2.72, z - 0.06], [x + ox + 0.17, 2.72, z - 0.06], u, [1, 1, 1], em); }
       B.p.box(x - 0.16, 0.7, z - 0.16, x + 0.16, 1.35, z + 0.16, { all: WH }, [0.2, 0.2, 0.24]);
       // 上がった遮断かん
@@ -203,10 +206,35 @@ export function buildWorld(opt, glb) {
   // ---- (B) の小物：glTF（室外機・自販機の箱・プロパンのボンベなど） ----
   if (opt.b && glb && glb.props.length) { const rr = mulberry(77); for (const L of lots) { if (rr() < 0.5) continue; const pr = glb.props[(rr() * glb.props.length) | 0]; const x = L.xs - L.side * 0.4, z = L.zc + (rr() - 0.5) * (L.w - 2); const m = new THREE.Matrix4().makeRotationY(L.side < 0 ? Math.PI / 2 : -Math.PI / 2).setPosition(x, 0, z); B.p.addGeometry(pr.geo, m, WH); } }
 
+  // ---- 夜だけの物（?theme=night）：信号機・ネオンの袖看板。乱数は別の種＝街の形は夕方と同じ ----
+  let neonTex = null;
+  if (opt.night) {
+    const rn = mulberry(31337); neonTex = makeNeon(); B.neon = new Batch();
+    // 信号機（踏切の手前の交差点。車の灯は赤、歩行者の灯も赤）。横型：左から青・黄・赤
+    { const x = 3.05, z = -60.4, dk = [0.16, 0.16, 0.19];
+      B.p.cyl(x, 0, z, 0.1, 0.09, 5.4, 8, WH, [0.55, 0.55, 0.58]); B.p.box(0.9, 5.02, z - 0.04, x, 5.1, z + 0.04, { all: WH }, [0.5, 0.5, 0.54]);
+      B.p.box(0.85, 4.72, z - 0.13, 2.25, 5.12, z + 0.13, { all: WH }, dk);
+      [[1.12, [0.10, 0.22, 0.2], 0], [1.55, [0.25, 0.2, 0.08], 0], [1.98, [1.0, 0.10, 0.06], 3.2]].forEach(([cx, c, em]) => {
+        B.p.quad([cx - 0.15, 4.77, z + 0.135], [cx + 0.15, 4.77, z + 0.135], [cx + 0.15, 5.07, z + 0.135], [cx - 0.15, 5.07, z + 0.135], GL, c, em);
+        B.p.box(cx - 0.17, 5.07, z + 0.13, cx + 0.17, 5.10, z + 0.36, { all: WH }, dk); });   // 庇
+      B.p.box(x - 0.42, 2.3, z - 0.18, x - 0.12, 2.95, z + 0.18, { all: WH }, dk);
+      B.p.quad([x - 0.425, 2.36, z - 0.15], [x - 0.425, 2.36, z + 0.15], [x - 0.425, 2.62, z + 0.15], [x - 0.425, 2.62, z - 0.15], GL, [1.0, 0.12, 0.08], 2.4);
+      lights.push({ kind: 'signal', p: [1.98, 4.9, z + 0.5] }, { kind: 'walk', p: [x - 0.7, 2.5, z] }); }
+    // ネオンと電飾の袖看板：店と雑居の軒に。通りに直交して両面
+    let k = 0;
+    for (const L of lots) { if (L.kind === 'house' || L.kind === 'glb' || L.zc < -160 || L.zc > 12) continue; if (rn() < (L.kind === 'apart' ? 0.65 : 0.25)) continue;
+      const nuv = (c) => [(c.x + 0.5) / NEON.W, (c.y + 0.5) / NEON.H, (c.x + c.w - 0.5) / NEON.W, (c.y + c.h - 0.5) / NEON.H], cell = NEON.cells[(k++ * 5 + 2) % NEON.cells.length], uv = nuv(cell), zz = L.zc + (rn() < 0.5 ? -1 : 1) * (L.w / 2 - 0.55), y0 = 3.4 + rn() * 1.4, out = (d) => L.xs - L.side * d;
+      const xa = Math.min(out(0.15), out(0.75)), xb = Math.max(out(0.15), out(0.75));
+      B.neon.box(xa, y0, zz - 0.06, xb, y0 + 2.2, zz + 0.06, { pz: uv, nz: uv, all: nuv(NEON.dark) }, { all: [1, 1, 1] }, { pz: 1, nz: 1 });
+      B.p.box(Math.min(L.xs, out(0.2)), y0 + 1.9, zz - 0.02, Math.max(L.xs, out(0.2)), y0 + 1.95, zz + 0.02, { all: WH }, [0.3, 0.3, 0.34]);
+      lights.push({ kind: 'neon', p: [out(0.45), y0 + 1.1, zz], col: cell.col }); }
+  }
+
   // ---- 材質とメッシュ ----
   const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2]), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false }) };
+  if (neonTex) mats.neon = paintMat(neonTex, { detail: false });
   const meshes = {};
-  for (const k of ['road', 'f0', 'f1', 'p', 'fol']) { if (!B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road'; root.add(m); meshes[k] = m; }
+  for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'neon']) { if (!B[k]) continue; if (!B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road'; root.add(m); meshes[k] = m; }
   { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); g.setIndex(W.i);
     const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
 
@@ -216,7 +244,7 @@ export function buildWorld(opt, glb) {
     BOARD_ROWS.forEach((o, row) => { const g = new THREE.CylinderGeometry(o.R, o.R, o.H, 96, 1, true, 0, Math.PI * 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { uv.setY(i, (row + (1 - uv.getY(i))) / 4 * 0.996 + 0.0005); uv.setX(i, uv.getX(i) * o.rep + o.rot); }
       const m = new THREE.Mesh(g, bm); m.position.set(0, o.H / 2 + o.yb, -60); m.frustumCulled = false; m.renderOrder = -5 - row; m.userData.cast = false; root.add(m); });
   }
-  for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex]) if (t) stat.texBytes += t.userData.bytes || 0;
+  for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
-  return { root, meshes, mats, stat, lots, poles };
+  return { root, meshes, mats, stat, lots, poles, lights };
 }

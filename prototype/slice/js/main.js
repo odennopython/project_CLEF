@@ -3,22 +3,88 @@
 // 人物と効果とカメラは「乗り物の座標」（ride＝主人公が原点、相手は +x）に置き、ride を街の中で -z へ進める。combat.js の座標（主人公＝原点）はそのまま使える。
 import * as THREE from 'three';
 import { U, sunDir } from './mat.js';
-import { bakeSky, makeDome, makeNoise } from './sky.js';
-import { buildWorld } from './world.js';
+import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
+import { buildWorld, chunkGeometry } from './world.js';
 import { makePost } from './post.js';
-import { linkFx } from './shade.js';
+import { linkFx, ENV } from './shade.js';
 import { makeChar, fitEnv, VRM_URLS } from './chars.js';
 import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
-const opt = { a: true, b: true, c: true, wrap: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : 4, fxaa: true };
+
+// ── 画質の段（docs/75 §10）。?q=high|mid|low で固定、無ければ自動（高から始め、重い時だけ下げる。上げない＝docs/66 §2）──
+// 梯子の順は docs/74 §4（雲の2つ目の標本→壁の細部→雲を焼いた絵へ）に、描画先（MSAA・画素比）と影・遠景の手を足した。各段は前の段を含む
+const LADDER = [
+  { name: 'high' },
+  { name: 'h1', cloudLite: 1 },                          // 74§4-1：雲の太陽側の2つ目の標本を省く
+  { name: 'h2', detailNear: 1 },                         // 74§4-2：壁の細部を 25m より先で切る
+  { name: 'mid', msaa: 2 },                              // ＝?q=mid
+  { name: 'm1', cloudBaked: 1 },                         // 74§4-3：頭上の雲を焼いた絵（4096 幅）へ
+  { name: 'm2', dpr: 1.5, msaa: 0 },                     // 画素比 1.5・MSAA なし（FXAA は残す）
+  { name: 'low', shadowN: 6, farCull: 230, lod: 70 },    // ＝?q=low：影の標本 12→6、街を描く距離 300→230m
+  { name: 'l1', dpr: 1.0 },                              // 自動の最後の手（固定の段には無い）
+];
+const BASE = { cloudLite: 0, detailNear: 0, cloudBaked: 0, msaa: 4, dpr: 2, shadowN: 12, farCull: 300, lod: 110 };
+const PRESET = { high: 0, mid: 3, low: 6 };
+const qOf = (lv) => { const o = Object.assign({}, BASE); for (let i = 1; i <= lv; i++) Object.assign(o, LADDER[i]); o.name = LADDER[lv].name; o.level = lv; return o; };
+const qArg = (Q.get('q') || 'auto').toLowerCase(), qFixed = qArg in PRESET;
+if (qArg === 'reset') { try { localStorage.removeItem('slice.autoq'); } catch (e) { /* 無い */ } }
+let qStart = qFixed ? PRESET[qArg] : 0;
+if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') || 'null'); if (s && Date.now() - s.t < 864e5 && s.lv > 0 && s.lv < LADDER.length) qStart = s.lv; } catch (e) { /* 読めない時は高から */ } }   // 前回の自動の結果（1日だけ覚える）
+const QS = qOf(qStart);
+// 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
+const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
+const opt = { a: true, b: true, c: true, wrap: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.1, 6000);
-const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [] };
+const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
+const loadEl = document.getElementById('load'), say = (t) => { if (loadEl) loadEl.textContent = t; };
+
+// ── 読み込み（docs/75 §10）：人物の VRM は起動のいちばん初めに取りに行き（街を描く・焼いた絵を読むのと並べる）、IndexedDB に置いて次から読まない ──
+const idb = (() => {
+  let dbp = null; const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('idb timeout')), ms))]);
+  const open = () => dbp || (dbp = timeout(new Promise((res, rej) => { const r = indexedDB.open('slice-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked')); }), 2500));
+  return {
+    get: async (k) => { try { const db = await open(); return await timeout(new Promise((res) => { const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }), 4000); } catch (e) { return null; } },
+    put: async (k, v) => { try { const db = await open(); await new Promise((res) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = res; t.onerror = res; t.onabort = res; }); return true; } catch (e) { return false; } },
+  };
+})();
+const prog = { A: [0, 0], B: [0, 0], cached: 0 };
+const showProg = () => { const got = prog.A[0] + prog.B[0], tot = prog.A[1] + prog.B[1]; say(`人物を読み込んでいます… ${(got / 1048576).toFixed(1)}${tot ? ' / ' + (tot / 1048576).toFixed(0) : ''}MB${prog.cached ? '（保存した写しから）' : ''}`); };
+async function getVRM(k, url) {
+  const key = 'vrm1:' + url, t0 = performance.now();
+  if (!flag('nocache', false)) { const hit = await idb.get(key); if (hit && hit.byteLength > 100000) { prog[k] = [hit.byteLength, hit.byteLength]; prog.cached++; showProg(); L.loadInfo[k] = { cached: true, MB: +(hit.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) }; return hit; } }
+  const r = await fetch(url); if (!r.ok) throw new Error('VRM ' + r.status + ' ' + url);
+  const total = +(r.headers.get('content-length') || 0); prog[k][1] = total; let buf;
+  if (r.body && r.body.getReader) { const rd = r.body.getReader(), parts = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog[k][0] = got; showProg(); } const u8 = new Uint8Array(got); let o = 0; for (const pp of parts) { u8.set(pp, o); o += pp.length; } buf = u8.buffer; }
+  else buf = await r.arrayBuffer();
+  L.loadInfo[k] = { cached: false, MB: +(buf.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) };
+  if (!flag('nocache', false)) idb.put(key, buf).then((ok) => { L.loadInfo[k].stored = ok; });
+  return buf;
+}
+const vrmUrlOf = (k) => Q.get('vrm' + k) || VRM_URLS[k];
+const vrmP = { A: getVRM('A', vrmUrlOf('A')).catch((e) => e), B: getVRM('B', vrmUrlOf('B')).catch((e) => e) };
+// 焼いた街の絵（KTX2。tools/bake_tex.mjs）。読めなければ null（起動時に描く）。?tex=paint で描く方を強いる
+async function loadBaked() {
+  if (Q.get('tex') === 'paint') return null;
+  const t0 = performance.now();
+  try {
+    const meta = await (await fetch('assets/tex/meta.json')).json();
+    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
+    const kl = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/basis/').detectSupport(renderer);
+    if (Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = renderer.extensions.has('WEBGL_compressed_texture_astc');   // 検証用：Linux では three が ASTC を切る（Mesa の擬似対応のため）。iPhone と同じ ASTC の道を headless で通す
+    const names = ['front0', 'front1', 'front2', 'road', 'foliage', 'boards', 'sky0', 'sky1'], tex = {};
+    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync('assets/tex/' + n + '.ktx2'); }));
+    kl.dispose();
+    const fmt = tex.front0.format, F = { 37808: 'ASTC_4x4', 37492: 'ETC2_RGBA8', 36492: 'BC7', 33779: 'DXT5', 1023: 'RGBA8' };
+    L.loadInfo.tex = { baked: true, ms: Math.round(performance.now() - t0), format: F[fmt] || fmt, fileMB: +(Object.values(meta.files).reduce((a, f) => a + f.bytes, 0) / 1048576).toFixed(1) };
+    return { meta, tex };
+  } catch (e) { console.warn('[slice] 焼いた絵を読めない。起動時に描く：' + (e && e.message)); L.loadInfo.tex = { baked: false, err: String(e && e.message) }; return null; }
+}
 
 async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家の glTF）
   try {
@@ -32,44 +98,57 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 }
 
 (async function boot() {
-  const glb = await loadGlb();
-  makeNoise(); const skyStat = bakeSky(renderer);
-  const world = buildWorld(opt, glb); scene.add(world.root); scene.add(makeDome());
-  // ── 街の区間を分けて、繰り返す ──
-  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire'];
+  const T0 = performance.now();
+  const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
+  makeNoise(); const skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);
+  say('夕方の道を描いています…');
+  const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); scene.add(makeDome());
+  L.loadInfo.worldMs = Math.round(performance.now() - T0);
+  // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
+  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire'], NCH = { p: 6, wire: 3 };   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
-  const inst = [new THREE.Group()]; scene.add(inst[0]); cityKeys.forEach((k) => world.meshes[k] && inst[0].add(world.meshes[k]));
-  for (let i = 1; i < 3; i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; const m = new THREE.Mesh(m0.geometry, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = m0.frustumCulled; m.userData = m0.userData; g.add(m); }); inst.push(g); scene.add(g); }
-  // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む
-  const SM = 2048, srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-  { inst[1].visible = inst[2].visible = false; const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-48, 48, 34, -34, 1, 700); cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
+  const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? 0.5 : 0); } });
+  const inst = [], cmesh = [];
+  for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; for (const ch of chunks[k]) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k }); g.add(m); cmesh.push(m); } }); inst.push(g); scene.add(g); }
+  // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）
+  const SM = LOADQ.shadow;
+  { const srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    inst.forEach((g) => { g.visible = false; }); scene.add(full);
+    const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-48, 48, 34, -34, 1, 700); cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     const saved = []; scene.traverse((o) => { if (o.isMesh) { saved.push([o, o.material, o.visible]); if (o.userData.cast && o.userData.depth) o.material = o.userData.depth; else o.visible = false; } });
     renderer.setRenderTarget(srt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
-    for (const [o, m, v] of saved) { o.material = m; o.visible = v; } inst[1].visible = inst[2].visible = true;
+    for (const [o, m, v] of saved) { o.material = m; o.visible = v; } scene.remove(full); inst.forEach((g) => { g.visible = true; });
+    srt.depthTexture.renderTarget = null; srt.dispose();   // 色の面（R8）と枠は捨てる（深さの絵は描画先の持ち物から外して残す）
     U.uShadowMap.value = srt.depthTexture; U.uShadowMat.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uShadowTexel.value.set(1 / SM, 1 / SM); U.uWrap.value.set(Z0, P); }
 
   // ── 乗り物の座標と人物 ──
   const LANE = -0.75, START = 12;
   const ride = new THREE.Group(); ride.position.set(LANE, 0, START); scene.add(ride); ride.updateMatrixWorld(true);
   fitEnv(U); linkFx(U);
-  const vurl = (k) => Q.get('vrm' + k) || VRM_URLS[k];
-  document.getElementById('load').textContent = '人物を読み込んでいます…（約30MB）';
-  const [hero, enemy] = await Promise.all([makeChar({ url: vurl('B'), role: 'hero', parent: ride }), makeChar({ url: vurl('A'), role: 'enemy', parent: ride })]);
+  showProg();
+  const bufs = await Promise.all([vrmP.B, vrmP.A]); for (const b of bufs) if (b instanceof Error) throw b;
+  L.loadInfo.vrmMs = Math.round(performance.now() - T0);
+  say('人物を整えています…');
+  const blobUrl = (b) => URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' })), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
+  const [hero, enemy] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'enemy', parent: ride, atlas: LOADQ.atlas })]);
+  URL.revokeObjectURL(uA); URL.revokeObjectURL(uB);
+  L.loadInfo.charsMs = Math.round(performance.now() - T0);
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
-  document.getElementById('load').remove();
+  if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U }), cam = makeCam(camera, ride);
   if (flag('nodark', false)) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
   // 斬りの振りが始まった瞬間に刃の光の帯を出す（当たりは 35〜80ms 後。帯の色は当たりで決まる）
-  { const pl = hero.play; hero.play = (n, o) => { pl(n, o); if (n === 'slash' || n === 'finisher') fx.trailStart(COL.warm, n === 'finisher' ? 0.28 : 0.22, 0.55); }; }
+  { const pl = hero.play; hero.play = (n, o) => { pl(n, o); if (n === 'slash' || n === 'finisher') fx.trailStart(COL.warm, n === 'finisher' ? 0.42 : 0.3, 0.6, n === 'finisher' ? 0.6 : 0.35); }; }
 
   // ── 手応え（後処理の量。実時間で減衰）──
-  const FE = { kick: 0, kickD: 0.1, kickT: 9, white: 0, whiteF: 0, whiteT: 9, shade: 0, shadeT: 9, shadeD: 0.1, tint: 0, tintT: 9, tintD: 0.12, satK: 1, satT: 9, satD: 0, satR: 0.18, lastWhite: -9, tier: 0, tierL: 0, quiet: 0, whiteFrames: 0 };
+  const FE = { kick: 0, kickD: 0.1, kickT: 9, white: 0, whiteF: 0, whiteT: 9, shade: 0, shadeT: 9, shadeD: 0.1, tint: 0, tintT: 9, tintD: 0.12, satK: 1, satT: 9, satD: 0, satR: 0.18, lastWhite: -9, tier: 0, tierL: 0, quiet: 0, whiteFrames: 0, rayB: 0, flareB: 0, sun: 0, sunT: 0 };   // rayB・flareB＝光芒とフレアの一時の足し（一拍で開く）、sun＝とどめの後に日が差す（光の状態。0→1）
   const kick = (a, d) => { FE.kick = a; FE.kickD = d; FE.kickT = 0; };
   const shade = (a, d) => { if (a >= FE.shade * Math.max(0, 1 - FE.shadeT / FE.shadeD)) { FE.shade = a; FE.shadeD = d; FE.shadeT = 0; } };
   const impact = (mode, frames) => {
     const now = R.time.real;
     if (mode === 'invert') { if (now - FE.lastWhite < 0.5) { kick(0.6, 0.12); return; } FE.lastWhite = now; FE.white = 1; FE.whiteF = Math.min(2, frames || 2); FE.whiteT = 0; shade(0.16, 0.5); return; }   // 一拍：逆光の白飛び（1〜2コマ）→ 間（少し翳る）
-    if (mode === 'white') { kick(0.45, 0.12); return; }   // 弾き：露出が一瞬跳ねる
+    if (mode === 'white') { kick(0.62, 0.14); return; }   // 弾き：露出が一瞬跳ねる（旧 +45%→+62%）
     if (mode === 'yellow') { kick(0.3, 0.15); return; }
     if (mode === 'ink') { shade(0.32, 0.05 + 0.03 * (frames || 1)); return; }   // 翳り：光が一瞬引く（墨の反転の代わり）
   };
@@ -88,26 +167,64 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   };
   R.char = { createHero: () => hero, createEnemy: () => enemy };
   R.hero = hero;
-  // 出来事 → 光
-  R.bus.on('parry', (d) => { const p = hero.chest(new THREE.Vector3()).lerp(enemy.chest(new THREE.Vector3()), 0.5); p.y += 0.12; if (d && d.perfect) fx.lightAt(p, COL.white, 0.25, 0.3); });   // 一拍：フレアは増やさず（人物を覆う）、接点の光を強く長く
-  R.bus.on('slash', (d) => { if (!d) return; fx.trailTint(d.hit ? COL.gold : COL.ice, d.hit ? (d.charged ? 1.6 : 1.15) : 0.5, d.charged ? 0.26 : 0.2); });
-  R.bus.on('stagger', () => { enemy.desatT = 0.25; });
-  R.bus.on('gapclose', () => { enemy.desatT = 0; });
-  R.bus.on('break', () => { enemy.desatT = 0.5; });
-  R.bus.on('finisher:slash', () => { const p = enemy.chest(new THREE.Vector3()); fx.finLine(p, 1, 1.0); FE.quiet = 1; });
-  R.bus.on('finisher:resume', () => { FE.quiet = 0; });
+  // 出来事 → 光（docs/75 §10：重ねて大きく。止めとスローの長さは combat.js のまま）
+  const contact = () => hero.chest(new THREE.Vector3()).lerp(enemy.chest(new THREE.Vector3()), 0.5).add(new THREE.Vector3(0, 0.12, 0));
+  const up = new THREE.Vector3(0, 1, 0);
+  R.bus.on('parry', (d) => { const p = contact(), pf = d && d.perfect;
+    fx.sparkBurst(p, new THREE.Vector3(-0.3, 1, 0.4), COL.white, pf ? 46 : 26, { fast: pf ? 14 : 11, long: pf ? 0.9 : 0.65 });   // 火花の量（旧 弾き 8・一拍 17 本）と路面で跳ねる光
+    fx.motes(ride.worldToLocal(p.clone()), pf ? 14 : 6, COL.warm, 0.2);
+    cam.pushIn(pf ? 0.25 : 0.5, pf ? 0.4 : 0.32);   // 前へ一押し（m）
+    if (pf) { fx.lightAt(p, COL.white, 0.45, 0.4); fx.backGlow(p, COL.sun, 3.4, 1.15, 1.0, 1.3); FE.rayB = 2.2; FE.flareB = 1.2; }   // 一拍：人物の奥に逆光が開き、光芒が伸びる（白飛びは combat の impact('invert')）
+    else { fx.lightAt(p, COL.white, 0.32, 0.22); FE.rayB = Math.max(FE.rayB, 0.5); } });
+  R.bus.on('slash', (d) => { if (!d) return;
+    if (!d.hit) { fx.trailTint(COL.ice, 0.5, 0.2); return; }
+    const big = !!d.charged; fx.trailTint(COL.gold, big ? 2.1 : 1.35, big ? 0.42 : 0.3, big ? 0.6 : 0.42);
+    const pts = fx.trailPts(), ep = enemy.chest(new THREE.Vector3()), el = ride.worldToLocal(ep.clone());
+    for (let i = 0; i < Math.min(pts.length, 12); i += 3) fx.motes(pts[i][1].clone().lerp(pts[i][0], 0.3), big ? 5 : 3, COL.gold, 0.12);   // 弧の上から光の粒が舞う
+    fx.splash(el, big ? 26 : 12, big ? 1.3 : 1);   // 相手の足元の水しぶき
+    if (big) { fx.petals(el.clone().add(new THREE.Vector3(0, 0.3, 0)), 22, 0.5); fx.lightAt(ep, COL.gold, 0.5, 0.35); cam.cutTo('low'); }   // 3太刀目：花びら・強い照り・低く回り込むカット
+    else { fx.lightAt(ep, COL.gold, 0.3, 0.22); cam.pushIn(0.18, 0.22); }
+    if (d.deep) fx.splash(el, 14, 1.5); });
+  R.bus.on('stagger', () => { enemy.desatT = 0.12; enemy.rimT = 1; });   // よろけ：色は少しだけ抜け（旧 −25%）、縁が光る
+  R.bus.on('gapclose', () => { enemy.desatT = 0; enemy.rimT = 0; });
+  R.bus.on('break', () => { enemy.desatT = 0.2; enemy.rimT = 1.3; });   // 崩れ（旧 −50%）
+  R.bus.on('finisher:slash', () => { const p = enemy.chest(new THREE.Vector3()); fx.finLine(p, 1, 1.0); FE.quiet = 1; fx.backGlow(p.clone().add(new THREE.Vector3(0, 0.2, 0)), COL.sun, 4.2, 1.6, 0.9, 1.4);
+    fx.petals(ride.worldToLocal(p.clone()), 30, 0.7); fx.motes(ride.worldToLocal(p.clone()), 18, COL.warm, 0.5); hero.rimT = 0.7; enemy.rimT = 1.2; });
+  R.bus.on('finisher:resume', () => { FE.quiet = 0; FE.sunT = 0.001; });   // 静けさが明けると日が差す（光の状態が変わり、勝負のあとまで残る）
   R.bus.on('tier', (d) => { FE.tier = d.value; });
-  R.bus.on('duel:start', () => { enemy.desatT = 0; FE.quiet = 0; });
+  R.bus.on('duel:start', () => { enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0; FE.sun = 0; FE.sunT = 0; });
   R.bus.on('stage:clear', () => { cam.go('win', { k: 1.2 }); });
   R.bus.on('gameover', () => { cam.go('run', { k: 1.5 }); });
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
 
   // ── 大きさ ──
-  const dprMax = Q.has('dpr') ? +Q.get('dpr') : 2;
+  let dprMax = Q.has('dpr') ? +Q.get('dpr') : QS.dpr;
   const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); world.meshes.wire.material.uniforms.uRes.value.set(w, h); fx.setRes(w, h); L.size = [w, h]; };
   resize(); addEventListener('resize', resize);
+  // ── 画質の段を当てる（uniform・描画先・画素比・街を描く距離）──
+  let QC = null; const CITY = { farCull: 300, lod: 110 };
+  const applyQ = (lv) => {
+    const q = qOf(lv); QC = q; L.Q = q;
+    U.uCloudLite.value = q.cloudLite; U.uDetailNear.value = q.detailNear; U.uShadowN.value = q.shadowN;
+    if (q.cloudBaked && !U.uSkyTex3.value) { const t0 = performance.now(); L.highClouds = bakeHighClouds(renderer); L.highClouds.ms = Math.round(performance.now() - t0); }
+    U.uCloudBaked.value = q.cloudBaked && U.uSkyTex3.value ? 1 : 0;
+    if (!Q.has('msaa')) post.setMsaa(q.msaa);
+    if (!Q.has('dpr') && dprMax !== q.dpr) { dprMax = q.dpr; resize(); }
+    CITY.farCull = q.farCull; CITY.lod = q.lod;
+  };
+  applyQ(QS.level);
+  L.setQ = (lv) => applyQ(typeof lv === 'string' ? PRESET[lv] : lv);
+  // 街の塊：後ろ（カメラより 30m 以上後ろ）と遠く（farCull より先）は描かない、lod より先は簡略版（細かい三角形を除いた索引）
+  const cityLod = () => {
+    const cz = camera.position.z;
+    for (const m of cmesh) { const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz;
+      if (behind > 30 || ahead > CITY.farCull) { m.visible = false; continue; }
+      const g = ahead > CITY.lod ? ch.far : ch.near; if (!g) { m.visible = false; continue; } m.visible = true; m.geometry = g; }
+  };
+  L.cityLod = cityLod; L.CITY = CITY;
   post.shotGrade = { expo: 1.15, ray: 1, flare: 1 };
+  const SUN0 = U.uSunCol.value.clone(), ESUN0 = ENV.sunCol.clone(), ERIM0 = ENV.rimCol.clone();   // 日が差す前の光（とどめの後にここから強める）
 
   // ── 毎コマ ──
   let travel = 0;
@@ -132,16 +249,20 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const sat = FE.satT < FE.satD ? FE.satK : FE.satT < FE.satD + FE.satR ? FE.satK + (1 - FE.satK) * (FE.satT - FE.satD) / FE.satR : 1;
     U.uWorldSat.value = Math.min(sat, FE.quiet ? 0.6 : 1);
     FE.tierL += (FE.tier - FE.tierL) * (1 - Math.exp(-rdt * 0.8));   // 勢いの段＝光の状態（段が上がるほど日が差す。ゆっくりなじむ）
-    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL); post.shotGrade.ray = 1 + 0.22 * FE.tierL;
+    FE.rayB *= Math.exp(-rdt * 1.6); FE.flareB *= Math.exp(-rdt * 2.5);   // 一拍で開いた光芒は約 1 秒で閉じる
+    if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
+    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 1.3 * FE.sun) + FE.rayB; post.shotGrade.flare = 1 + FE.flareB + 0.7 * FE.sun;
+    U.uSunCol.value.copy(SUN0).multiplyScalar(1 + 0.22 * FE.sun); ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
     U.uTime.value = R.time.real;
     fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale });
     cam.update(rdt, hero, enemy);
+    cityLod();
     R.ui.update(rdt);
     if (draw) { renderer.info.reset(); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; }
   };
   L.travel = () => travel;
   L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
-  L.mem = () => ({ worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +(skyStat.bytes / 1048576).toFixed(1), shadowMB: +(SM * SM * 3 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1) });
+  L.mem = () => ({ worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, thMapMB: 8, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(480, 270, { type: THREE.HalfFloatType, depthBuffer: true });
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
@@ -157,6 +278,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const [o, v] of vis) o.visible = isFx(o) && v;
     const dome = scene.children.find((c) => c.isMesh && c.renderOrder === 10); if (dome) dome.visible = false;
     renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); const B = read();
+    // 同じ効果を、人物の深さを先に書いてから描く（深さで人物の後ろにだけ描く効果＝背の光・人物の体を貫く線は、人物を覆わない。docs/75 §10.5 で足した測り方）
+    for (const [o, v] of vis) o.visible = isChar(o) && !o.userData.isLine && v; scene.overrideMaterial = depthOnly; renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); scene.overrideMaterial = null;
+    for (const [o, v] of vis) o.visible = isFx(o) && v; { const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = ac; } const B2 = read();
     // 翳りの板（乗算）が人物を沈める割合：白地に翳りの板だけを描き、人物の画素のうち 0.7 倍より暗くなった割合
     const isDark = (o) => o.material && o.material.blendDst === THREE.SrcColorFactor;
     // 翳りの板は遠平面の深さで深度テストするので、先に街と人物の深さだけを書く（色は書かない）
@@ -165,17 +289,34 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const [o, v] of vis) o.visible = isFx(o) && isDark(o) && v;
     const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = ac; const D = read(); renderer.setClearColor(0x000000, 1);
     for (const [o, v] of vis) o.visible = v; if (dome) dome.visible = true; renderer.setRenderTarget(null);
-    let ch = 0, cov = 0, dk = 0; for (let i = 0; i < 480 * 270; i++) { if (h2f(A[i * 4]) > 0.5) { ch++; const l = 0.2126 * h2f(B[i * 4]) + 0.7152 * h2f(B[i * 4 + 1]) + 0.0722 * h2f(B[i * 4 + 2]); if (l > thr) cov++; const ld = 0.2126 * h2f(D[i * 4]) + 0.7152 * h2f(D[i * 4 + 1]) + 0.0722 * h2f(D[i * 4 + 2]); if (ld < 0.7) dk++; } }
-    return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode };
+    let ch = 0, cov = 0, cov2 = 0, dk = 0; for (let i = 0; i < 480 * 270; i++) { if (h2f(A[i * 4]) > 0.5) { ch++; const l = 0.2126 * h2f(B[i * 4]) + 0.7152 * h2f(B[i * 4 + 1]) + 0.0722 * h2f(B[i * 4 + 2]); if (l > thr) cov++; if (0.2126 * h2f(B2[i * 4]) + 0.7152 * h2f(B2[i * 4 + 1]) + 0.0722 * h2f(B2[i * 4 + 2]) > thr) cov2++; const ld = 0.2126 * h2f(D[i * 4]) + 0.7152 * h2f(D[i * 4 + 1]) + 0.0722 * h2f(D[i * 4 + 2]); if (ld < 0.7) dk++; } }
+    return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, ratioD: ch ? +(cov2 / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode };
   };
   // 入れる：?autostart ならすぐ始める。そうでなければタイトル
   if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
   L.ready = true;
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
+  // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。
+  //    起動直後 4 秒と、下げた後 2.5 秒は数えない（シェーダーの組み立て・描画先の作り直し）。250ms を超える間隔（裏へ回った等）は捨てる。
+  //    2 段続けて 5% も速くならなければ止める（省電力モードの 30fps 上限などで、下げても変わらない時に全部落とさない）
+  const AUTO = { on: !qFixed && !flag('noauto', false), win: [], hold: 4.0, lastMed: 0, noGain: 0, log: [] };
+  L.auto = AUTO;
+  L.autoFeed = (ms) => {
+    if (!AUTO.on || !QC) return;
+    if (AUTO.hold > 0) { AUTO.hold -= ms / 1000; return; }
+    if (ms > 250) return;
+    AUTO.win.push(ms); if (AUTO.win.length < 120) return;
+    const w = AUTO.win.slice().sort((a, b) => a - b), med = w[w.length >> 1]; AUTO.win.length = 0;
+    if (med <= 18.5) { AUTO.lastMed = 0; AUTO.noGain = 0; return; }
+    if (AUTO.lastMed && med > AUTO.lastMed * 0.95) AUTO.noGain++; else AUTO.noGain = 0;
+    if (AUTO.noGain >= 2 || QC.level >= LADDER.length - 1) { AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: QC.name, med }); return; }
+    AUTO.lastMed = med; applyQ(QC.level + 1); AUTO.hold = 2.5; AUTO.log.push({ t: +R.time.real.toFixed(1), med: +med.toFixed(1), to: QC.name });
+    try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 覚えられなくても動く */ }
+  };
   const loop = (now) => { const ms = now - last; last = now; acc += ms; n++; worst = Math.max(worst, ms);
-    L.tick(Math.min(0.05, ms / 1000));
-    if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
+    L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms);
+    if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
     if (!L.manual) requestAnimationFrame(loop); };
   L.manual = Q.has('manual');
   if (!L.manual) requestAnimationFrame(loop);

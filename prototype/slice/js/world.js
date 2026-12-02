@@ -20,7 +20,7 @@ class Batch {
     if (f('pz')) this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], f('pz'), c('pz'), E('pz'));
     if (f('nz')) this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], f('nz'), c('nz'), E('nz'));
     if (f('py')) this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], f('py'), c('py'), E('py'));
-    if (f('ny')) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], f('ny'), c('ny'), E('ny'));
+    if (f('ny') && y0 > 0.001) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], f('ny'), c('ny'), E('ny'));
   }
   cyl(x, y0, z, r0, r1, h, seg, uv, col, em = 0) {
     for (let i = 0; i < seg; i++) { const a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1); const k = this.p.length / 3;
@@ -42,12 +42,40 @@ class Batch {
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(this.e, 1)); g.setIndex(this.i); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   }
 }
+// 縦切り（docs/75 §10）：街の区間の形を z で塊に分ける（視錐台で後ろの塊を落とし、遠い塊は簡略版・さらに遠い塊は描かない）。
+// 頂点の列は元の形と共有し、塊ごとに索引だけを持つ（GPU へ送る頂点は増えない）。far＝最長の辺が minEdge 未満の三角形（室外機の細部・面取り・小さな箱など）を除いた索引。
+export function chunkGeometry(geo, zTop, len, n, minEdge = 0.5) {
+  const P = geo.attributes.position, I = geo.index.array, near = [...Array(n)].map(() => []), far = [...Array(n)].map(() => []);
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2], cz = (P.getZ(a) + P.getZ(b) + P.getZ(c)) / 3;
+    const k = Math.max(0, Math.min(n - 1, Math.floor((zTop - cz) / len)));
+    near[k].push(a, b, c);
+    const e = Math.max(Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b)), Math.hypot(P.getX(b) - P.getX(c), P.getY(b) - P.getY(c), P.getZ(b) - P.getZ(c)), Math.hypot(P.getX(c) - P.getX(a), P.getY(c) - P.getY(a), P.getZ(c) - P.getZ(a)));
+    if (e >= minEdge) far[k].push(a, b, c);
+  }
+  const mk = (idx) => { if (!idx.length) return null; const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(new THREE.BufferAttribute(P.count > 65535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
+    const box = new THREE.Box3(), v = new THREE.Vector3(); for (const i of idx) box.expandByPoint(v.fromBufferAttribute(P, i)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); return g; };
+  const out = [];
+  for (let k = 0; k < n; k++) { const g = mk(near[k]); if (!g) continue; out.push({ near: g, far: mk(far[k]), zHi: g.boundingBox.max.z, zLo: g.boundingBox.min.z, tri: near[k].length / 3, triFar: far[k].length / 3 }); }
+  return out;
+}
 const uvc = (c, S = 2048, sub) => { const pad = 0.5; let x0 = (c.x + pad) / S, y0 = (c.y + pad) / S, x1 = (c.x + c.w - pad) / S, y1 = (c.y + c.h - pad) / S; if (sub) { const w = x1 - x0, h = y1 - y0; return [x0 + w * sub[0], y0 + h * sub[1], x0 + w * sub[2], y0 + h * sub[3]]; } return [x0, y0, x1, y1]; };
 const flip = (uv) => [uv[2], uv[1], uv[0], uv[3]];
 
 export function buildWorld(opt, glb) {
   const root = new THREE.Group(), stat = { texBytes: 0, tex: {} };
-  const AT = makeAtlases(), road = makeRoad(), fol = makeFoliage();
+  // 縦切り（docs/75 §10）：焼いた絵（KTX2。tools/bake_tex.mjs）があればそれを使う（描く時間と RGBA8 の 4 倍のメモリを省く）。無ければ従来どおり起動時に描く
+  const BK = opt.baked;
+  let AT, road, fol;
+  if (BK) {
+    Object.assign(CELL, BK.meta.CELL); Object.assign(FCELL, BK.meta.FCELL);
+    const T = BK.tex, set = (t, o) => { Object.assign(t, o); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.userData.bytes = (t.mipmaps || []).reduce((a, m) => a + m.data.byteLength, 0); t.userData.baked = true; return t; };
+    const MIP = { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter };
+    AT = { tex: [0, 1, 2].map((i) => set(T['front' + i], Object.assign({ anisotropy: 8 }, MIP))), fronts: BK.meta.fronts, sides: BK.meta.sides };
+    road = { tex: set(T.road, Object.assign({ wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 16 }, MIP)), wm: BK.meta.road.wm, hm: BK.meta.road.hm };
+    fol = set(T.foliage, Object.assign({ anisotropy: 4 }, MIP));
+    stat.baked = true;
+  } else { AT = makeAtlases(); road = makeRoad(); fol = makeFoliage(); }
   U.uDetail.value = makeDetail();
   const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], i: [] } };
   const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201);
@@ -219,7 +247,7 @@ export function buildWorld(opt, glb) {
 
   // ---- (C) 遠景・中景：描いた板の輪（4層の視差）。太陽の方角だけ低くして、道の先に日が落ちるようにする ----
   let boardTex = null;
-  if (opt.c) { boardTex = makeBoards(); const bm = boardMat(boardTex);
+  if (opt.c) { boardTex = BK ? (() => { const t = BK.tex.boards; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.userData.bytes = (t.mipmaps || []).reduce((a, m) => a + m.data.byteLength, 0); return t; })() : makeBoards(); const bm = boardMat(boardTex);
     BOARD_ROWS.forEach((o, row) => { const g = new THREE.CylinderGeometry(o.R, o.R, o.H, 96, 1, true, 0, Math.PI * 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) { uv.setY(i, (row + (1 - uv.getY(i))) / 4 * 0.996 + 0.0005); uv.setX(i, uv.getX(i) * o.rep + o.rot); }
       const m = new THREE.Mesh(g, bm); m.position.set(0, o.H / 2 + o.yb, -60); m.frustumCulled = false; m.renderOrder = -5 - row; m.userData.cast = false; m.userData.board = true; root.add(m); });
   }

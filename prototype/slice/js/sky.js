@@ -32,7 +32,7 @@ export function makeNoise(N = 256) {
 
 // 描いた雲（高積雲〜層積雲の甲板）：輪郭ははっきり、中は 陰／中間／縁の光 の3調子。太陽側の縁が金〜桃に光り、薄い所は透けて輝く
 export const GLSL_CLOUD = /* glsl */`
-uniform sampler2D uNoise; uniform vec2 uWind;
+uniform sampler2D uNoise; uniform vec2 uWind; uniform float uCloudLite;
 vec4 NZ(vec2 p){ return texture2D(uNoise, p); }
 float bil(float n){ return 1.0 - abs(2.0 * n - 1.0); }
 float cloudD(vec2 P){
@@ -58,7 +58,7 @@ vec4 cloudLayer(vec3 d, float t){
   float fw = max(fwidth(D) * 1.2, 0.022);
   float a = smoothstep(0.0, fw, D);
   float az = dot(normalize(d.xz + vec2(1e-5)), sxz) * 0.5 + 0.5; float cs = max(dot(d, uSunDir), 0.0);
-  float D1 = cloudD(P + sxz * 0.9), D2 = cloudD(P + sxz * 2.6);
+  float D1 = cloudD(P + sxz * 0.9), D2 = uCloudLite > 0.5 ? D + (D1 - D) * 2.89 : cloudD(P + sxz * 2.6);   // 画質の段（docs/74 §4-1）：2つ目の標本を省き、1つ目の差から外挿する（3段の調子→2段）
   float edge = clamp((D - D1) * 6.0, 0.0, 1.0) * smoothstep(0.0, 0.08, D);               // 太陽側の縁
   float side = clamp((D - D2) * 4.0 + 0.05, 0.0, 1.0);        // 太陽側の半身（中間の調子）
   float thin = 1.0 - smoothstep(0.0, 0.16, D);                // 薄い所
@@ -137,6 +137,21 @@ void main(){
   gl_FragColor = vec4(sqrt(clamp(col * a / 6.0, 0.0, 1.0)), a);   // 乗算済み・平方根で 8bit に収める
 }`;
 
+// 頭上の雲を 4096×1024 に焼く（低い段でだけ使う。docs/74 §4-3。起動後に一度だけ、段が下がった時に作る）
+export function bakeHighClouds(renderer, W = 4096, H = 1024) {
+  const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const mat = new THREE.ShaderMaterial({ uniforms: { uSunDir: U.uSunDir, uNoise: U.uNoise, uWind: U.uWind, uLayer: { value: 1 }, uCloudLite: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: BAKE_FRAG, depthTest: false });
+  const qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); qm.frustumCulled = false; scene.add(qm);
+  const rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false });
+  const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(prev); mat.dispose(); qm.geometry.dispose();
+  U.uSkyTex3.value = rt.texture; return { bytes: W * H * 4, rt };
+}
+// 焼いておいた空（KTX2、tools/bake_tex.mjs）を使う。焼いた物と同じ設定（繰り返し・線形・ミップなし）
+export function useBakedSky(t0, t1) {
+  for (const t of [t0, t1]) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; }
+  U.uSkyTex.value = t0; U.uSkyTex2.value = t1;
+  return { bytes: (t0.image.width * t0.image.height + t1.image.width * t1.image.height), baked: true };
+}
 export function bakeSky(renderer, W = 2048, H = 1024) { const keep = [];
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const mat = new THREE.ShaderMaterial({ uniforms: { uSunDir: U.uSunDir, uNoise: U.uNoise, uWind: U.uWind, uLayer: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: BAKE_FRAG, depthTest: false });
@@ -159,7 +174,7 @@ export function makeDome() {
     uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uSkyTex, uSkyTex2; uniform float uTime, uDbg; varying vec3 vD;
+      uniform sampler2D uSkyTex, uSkyTex2, uSkyTex3; uniform float uTime, uDbg, uCloudBaked; varying vec3 vD;
       ${GLSL_SKY}
       ${GLSL_CLOUD}
       float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -178,7 +193,10 @@ export function makeDome() {
         vec3 sv = normalize(d - uSunDir * dot(d, uSunDir) + vec3(1e-5)); float ang = atan(dot(sv, vec3(0.0, 1.0, 0.0)), dot(sv, normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)))));
         float fan = NZ(vec2(ang * 1.6, 0.37)).r * 0.6 + NZ(vec2(ang * 4.1, 0.71)).g * 0.4; fan = smoothstep(0.45, 0.85, fan);
         c += vec3(1.2, 0.55, 0.30) * fan * pow(cs, 8.0) * smoothstep(0.0, 0.2, d.y - uSunDir.y + 0.02) * 0.40;
-        vec4 h = cloudLayer(d, uTime); c = c * (1.0 - h.a) + h.rgb;
+        vec4 h;
+        if (uCloudBaked > 0.5) { vec4 hb = texture2D(uSkyTex3, vec2(a + uTime * 0.0002, v)); h = vec4(hb.rgb * hb.rgb * 6.0, hb.a); }   // 画質の段（docs/74 §4-3）：焼いた雲（4096 幅）
+        else h = cloudLayer(d, uTime);
+        c = c * (1.0 - h.a) + h.rgb;
         vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
         float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
         gl_FragColor = vec4(c, 1.0 - max(b.a, h.a * 0.5));    // alpha＝空がどれだけ抜けているか（光芒・フレア用）
