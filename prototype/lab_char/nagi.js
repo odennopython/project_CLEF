@@ -223,8 +223,8 @@ export function buildNagi(vrm, root, rig, opt) {
   // 線の殻を簡略化（lod.js）：本体はそのまま、線の三角形だけを減らす。?lineLod=0 で前の（本体と同じ形の）線
   if (opt.lineLod !== false) { const img = cx.getImageData(0, 0, AS, AS).data, sample = (u, v) => { const k = (Math.min(AS - 1, Math.max(0, Math.floor(v * AS))) * AS + Math.min(AS - 1, Math.max(0, Math.floor(u * AS)))) * 4; return [img[k], img[k + 1], img[k + 2], img[k + 3]]; };
     const lo = Object.assign({ sample, white: [wu, wv], keep: 0.24, maxErr: 0.0035 * s, pad: 0.0012 * s, wPen: 2e-6 * s * s, cPen: 2e-6 * s * s }, opt.lineLodOpt || {});
-    gBodyL = lineHull(gBodyL, lo); if (gFaceL) gFaceL = lineHull(gFaceL, Object.assign({}, lo, { keep: 0.4, maxErr: 0.002 * s, pad: 0.0006 * s }, opt.faceLodOpt || {})); }
-  info.tris.bodyLine = gBodyL.index.count / 3; info.tris.faceLine = gFaceL ? gFaceL.index.count / 3 : 0;
+    gBodyL = lineHull(gBodyL, lo); if (gFaceL) gFaceL = lineHull(gFaceL, Object.assign({}, lo, { keep: 0.4, maxErr: 0.0025 * s, pad: 0.0006 * s, cPen: 0.3e-6 * s * s }, opt.faceLodOpt || {})); }
+  info.lod = [gBodyL.userData.lod, gFaceL && gFaceL.userData.lod]; info.tris.bodyLine = gBodyL.index.count / 3; info.tris.faceLine = gFaceL ? gFaceL.index.count / 3 : 0;
   return assemble(vrm, { geos: { body: gBody, bodyL: gBodyL, face: gFace, faceL: gFaceL }, cv, tc, thRect, faceSrc: faceParts.length ? prims.indexOf(faceParts[0].m) : -1, info });
 }
 // 作り替えの結果（形・アトラス・顔影の絵）から描くメッシュを組む。IndexedDB のキャッシュ（cache.js）から戻す時もここを通る

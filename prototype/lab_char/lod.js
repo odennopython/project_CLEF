@@ -58,16 +58,16 @@ export function lineHull(geo, o) {
   const pushEdges = (v) => { const S = nbrs(v, new Set()); for (const w of S) { const a = costOf(v, w), b = costOf(w, v); if (a <= b) push(a, v, w); else push(b, w, v); } };
   for (let v = 0; v < nv; v++) { const S = nbrs(v, new Set()); for (const w of S) if (w > v) { const a = costOf(v, w), b = costOf(w, v); if (a <= b) push(a, v, w); else push(b, w, v); } }
   const target = Math.max(4, Math.floor(nf * o.keep)), maxC = o.maxErr * o.maxErr, gone = new Uint8Array(nv), Su = new Set(), Sv = new Set(), n1 = [0, 0, 0, 0], n2 = [0, 0, 0, 0];
-  let live = nf;
+  let live = nf; const st = { nv, nf, target, nm: 0, flip: 0, stop: 0 };
   while (live > target && hc.length) {
-    const [c, u, v, s] = pop(); if (c > maxC) break; if (gone[u] || gone[v] || s !== stamp[u] * 65536 + (stamp[v] & 65535)) continue;
+    const [c, u, v, s] = pop(); if (c > maxC) { st.stop = c; break; } if (gone[u] || gone[v] || s !== stamp[u] * 65536 + (stamp[v] & 65535)) continue;
     // 辺 uv を共有する面と、反対の頂点
     const shared = [], opp = new Set(); for (const fi of vf[u]) if (alive[fi]) { const a = f[fi * 3], b = f[fi * 3 + 1], cc = f[fi * 3 + 2]; if (a === v || b === v || cc === v) { shared.push(fi); for (const w of [a, b, cc]) if (w !== u && w !== v) opp.add(w); } }
     if (!shared.length) continue;
-    nbrs(u, Su); nbrs(v, Sv); let common = 0; for (const w of Su) if (Sv.has(w)) common++; if (common !== opp.size) continue;   // 非多様体になる
+    nbrs(u, Su); nbrs(v, Sv); let common = 0; for (const w of Su) if (Sv.has(w)) common++; if (common !== opp.size) { st.nm++; continue; }   // 非多様体になる
     // 面の裏返り：u を含み v を含まない面の法線が大きく変わらないか
     let bad = false; for (const fi of vf[u]) { if (!alive[fi] || shared.includes(fi)) continue; fn(fi, n1); const k = f[fi * 3] === u ? 0 : f[fi * 3 + 1] === u ? 1 : 2; f[fi * 3 + k] = v; fn(fi, n2); f[fi * 3 + k] = u; if (!(n2[3] > 1e-12) || n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2] < 0.5) { bad = true; break; } }
-    if (bad) continue;
+    if (bad) { st.flip++; continue; }
     for (const fi of shared) { alive[fi] = 0; live--; }
     for (const fi of vf[u]) if (alive[fi]) { for (let k = 0; k < 3; k++) if (f[fi * 3 + k] === u) f[fi * 3 + k] = v; vf[v].push(fi); }
     vf[u] = []; gone[u] = 1; for (let k = 0; k < 11; k++) Q[v * 11 + k] += Q[u * 11 + k]; err[v] = Math.max(err[v], err[u], Math.sqrt(Math.max(0, c - o.wPen * wDiff(u, v) - o.cPen * cDiff(u, v))));
@@ -81,6 +81,6 @@ export function lineHull(geo, o) {
   const OP = out.attributes.position, ON = out.attributes.normal, OC = out.attributes.color, OU = out.attributes.uv;
   for (let i = 0; i < m; i++) { const w = used[i], pd = Math.min(o.pad, err[w] * 0.5); OP.setXYZ(i, pos[w * 3] + nor[w * 3] * pd, pos[w * 3 + 1] + nor[w * 3 + 1] * pd, pos[w * 3 + 2] + nor[w * 3 + 2] * pd); ON.setXYZ(i, nor[w * 3], nor[w * 3 + 1], nor[w * 3 + 2]); OC.setXYZ(i, wc[w * 3], wc[w * 3 + 1], wc[w * 3 + 2]); OU.setXY(i, o.white[0], o.white[1]); }
   if (geo.morphAttributes.position) { for (const name in geo.morphAttributes) out.morphAttributes[name] = geo.morphAttributes[name].map((a) => { const arr = new Float32Array(m * 3); for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.getComponent(rep[used[i]], k); return new THREE.BufferAttribute(arr, 3); }); out.morphTargetsRelative = geo.morphTargetsRelative; }
-  out.setIndex(idx);
+  out.setIndex(idx); st.out = idx.length / 3; out.userData.lod = st;
   return out;
 }
