@@ -156,7 +156,7 @@
     R.bus.on('slash', (d) => { if (d && d.hit) clearPrompt(); });
     ['gameover', 'stage:clear', 'title'].forEach((e) => R.bus.on(e, clearAll));
     R.bus.on('finisher', () => { quiet = true; }); ['finisher:resume', 'duel:start', 'title'].forEach((e) => R.bus.on(e, () => { quiet = false; }));   // とどめの止め絵と静けさの間は、体力と体幹の帯も引っ込める（docs/68 §3.3-2）
-    R.bus.on('duel:start', () => { const n = R.state.enemy && R.state.enemy.name; if (n) po.querySelector('.lab').textContent = n; });
+    R.bus.on('duel:start', (d) => { const n = (d && d.name) || (R.state.enemy && R.state.enemy.name); if (n) po.querySelector('.lab').textContent = n; });   // 3戦：相手ごとの名前（出来事の名前を先に読む＝state の更新より前に来るため）
     // 捨てられた入力の返し：触れた所に小さな輪（0.25 秒）。キーなら主人公のあたり
     nopeEl = el('nope'); window.addEventListener('pointerdown', (e) => { ptrX = e.clientX; ptrY = e.clientY; }, { capture: true, passive: true });
     R.bus.on('nope', () => { nopeT = T(); nopeEl.style.left = (ptrX >= 0 ? ptrX : innerWidth * 0.45) + 'px'; nopeEl.style.top = (ptrY >= 0 ? ptrY : innerHeight * 0.55) + 'px'; ptrX = ptrY = -1; });
@@ -187,15 +187,17 @@
   // 結果：画面のどこをタップしても、すぐやり直す（原理20。出てから 0.25 秒は、斬られた勢いの指を拾わない）
   UI.result = (d, cb) => {
     if (res) res.remove();
-    const sub = d.win ? `一拍 ${d.perfects}　${Math.round(d.time)} 秒` : esc(d.tip || '');
-    res = el('res', `<h2>${d.win ? '勝ち' : '倒れた'}</h2>${sub ? `<div class="sub">${sub}</div>` : ''}${d.win ? `<div class="goal"><small>つぎ</small>${esc(goalOf(d))}</div>` : ''}<div class="go">タップで ${d.win && d.plays === 1 ? '本番へ' : 'もう一度'}</div>`);
+    // 3戦（docs/75 §14）：勝ちの結果は3戦を勝ち抜いた時だけ（戦いの間は暗転で次の相手へ）。負けは「その戦いからもう一度」
+    const all = d.win && d.duels > 1, sub = d.win ? `一拍 ${d.perfects}　${Math.round(d.time)} 秒${all ? `　倒れた ${d.deaths || 0}` : ''}` : esc(d.tip || '');
+    const head = d.win ? (all ? '勝ち抜いた' : '勝ち') : '倒れた', where = !d.win && d.duels > 1 ? `<div class="sub" style="opacity:.75">${d.duel + 1} 戦目　${esc(d.name || '')}</div>` : '';
+    res = el('res', `<h2>${head}</h2>${where}${sub ? `<div class="sub">${sub}</div>` : ''}${d.win ? `<div class="goal"><small>つぎ</small>${esc(goalOf(d))}</div>` : ''}<div class="go">タップで ${d.win ? (d.plays === 1 ? '本番へ（教えなし）' : 'はじめから') : 'この戦いから もう一度'}</div>`);
     const at = T(); res._go = () => { if (!res || T() - at < 0.25) return; res.remove(); res = null; cb.onRetry && cb.onRetry(); };
     res.addEventListener('pointerdown', (e) => { e.stopPropagation(); res._go(); });
     UI._resAt = at;
   };
   // 結果の「つぎに狙う物」を1行（docs/76 の1：一拍と選ぶ危険へ目を向ける）
   function goalOf(d) {
-    if (d.plays === 1) return '本番は、相手が立ち直る。光ったら 斬るのをやめる';
+    if (d.plays === 1) return '本番は教えなし。相手は少し速い';
     if (d.counterHit > 0) return '立ち直りの光が見えたら、斬るのをやめて構える';
     if (!d.perfects) return 'ちょうどで弾く「一拍」は、差が長い';
     if (d.warns > 0 && !d.greedy) return '光るまでは斬ってよい。もう一太刀を狙う';

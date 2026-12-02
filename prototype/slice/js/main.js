@@ -2,12 +2,13 @@
 // 世界：街の区間（約 185m）を3つ並べ、カメラが通り過ぎた区間を先へ送る（影の地図は元の区間だけを描き、材質が z を折り返して読む）。地面と道は長く一枚で敷く（水たまりは世界座標のノイズなので継ぎ目が無い）。遠景の板は二人と一緒に進む。
 // 人物と効果とカメラは「乗り物の座標」（ride＝主人公が原点、相手は +x）に置き、ride を街の中で -z へ進める。combat.js の座標（主人公＝原点）はそのまま使える。
 import * as THREE from 'three';
-import { U, sunDir } from './mat.js';
+import { U, sunDir, THEME, setNightDefines } from './mat.js';
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
+import { setupNight } from './night.js';
 import { buildWorld, chunkGeometry } from './world.js';
 import { makePost } from './post.js';
 import { linkFx, ENV } from './shade.js';
-import { makeChar, fitEnv, VRM_MIRRORS } from './chars.js';
+import { makeChar, fitEnv, VRM_MIRRORS, ROLE_OF, VRM_OF } from './chars.js';
 import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
@@ -37,7 +38,7 @@ if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') ||
 const QS = qOf(qStart);
 // 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
 const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
-const opt = { a: true, b: true, c: true, wrap: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
+const opt = { a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
@@ -54,8 +55,8 @@ const idb = (() => {
     put: async (k, v) => { try { const db = await open(); await new Promise((res) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = res; t.onerror = res; t.onabort = res; }); return true; } catch (e) { return false; } },
   };
 })();
-const prog = { A: [0, 0], B: [0, 0], cached: 0 };
-const showProg = () => { for (const [k, who] of [['B', 'hero'], ['A', 'enemy']]) if (prog[k][1] > 0) try { R.bus.emit('load', { who, p: Math.min(1, prog[k][0] / prog[k][1]), state: 'fetch' }); } catch (e) { /* */ } const got = prog.A[0] + prog.B[0], tot = prog.A[1] + prog.B[1]; say(`人物を読み込んでいます… ${(got / 1048576).toFixed(1)}${tot ? ' / ' + (tot / 1048576).toFixed(0) : ''}MB${prog.cached ? '（保存した写しから）' : ''}`); };
+const prog = { A: [0, 0], B: [0, 0], C: [0, 0], cached: 0 };
+const showProg = () => { if (L.ready) return; for (const [k, who] of [['B', 'hero'], ['A', 'enemy']]) if (prog[k][1] > 0) try { R.bus.emit('load', { who, p: Math.min(1, prog[k][0] / prog[k][1]), state: 'fetch' }); } catch (e) { /* */ } const got = prog.A[0] + prog.B[0], tot = prog.A[1] + prog.B[1]; say(`人物を読み込んでいます… ${(got / 1048576).toFixed(1)}${tot ? ' / ' + (tot / 1048576).toFixed(0) : ''}MB${prog.cached ? '（保存した写しから）' : ''}`); };
 async function getVRM(k, url) {
   const key = 'vrm1:' + url, t0 = performance.now();
   if (!flag('nocache', false)) { const hit = await idb.get(key); if (hit && hit.byteLength > 100000) { prog[k] = [hit.byteLength, hit.byteLength]; prog.cached++; showProg(); L.loadInfo[k] = { cached: true, MB: +(hit.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) }; return hit; } }
@@ -75,6 +76,7 @@ async function getVRMAny(k) { const us = Q.has('standin') ? [] : vrmUrlsOf(k); l
     catch (e) { last = e; console.warn('[slice] 人物の読み込みに失敗（' + k + '、' + (i + 1) + '番目の写し、' + (tr + 1) + '回目）：' + (e && e.message)); } }
   return last; }
 const vrmP = { A: getVRMAny('A'), B: getVRMAny('B') };
+const vrmBuf = (k) => vrmP[k] || (vrmP[k] = getVRMAny(k));   // 3戦目の見本 C は、遊び始めてから後ろで取りに行く（docs/75 §14）
 // 焼いた街の絵（KTX2。tools/bake_tex.mjs）。読めなければ null（起動時に描く）。?tex=paint で描く方を強いる
 async function loadBaked() {
   if (Q.get('tex') === 'paint') return null;
@@ -107,12 +109,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 (async function boot() {
   const T0 = performance.now();
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
-  makeNoise(); const skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);
+  makeNoise(); let skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer); const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); scene.add(makeDome());
   L.loadInfo.worldMs = Math.round(performance.now() - T0);
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
-  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire'], NCH = { p: 12, wire: 3 };   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
+  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire', 'neon'], NCH = { p: 12, wire: 3 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
   const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
   const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? 0.5 : 0); } });
@@ -120,14 +122,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; for (const ch of chunks[k]) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k }); g.add(m); cmesh.push(m); } }); inst.push(g); scene.add(g); }
   // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）
   const SM = LOADQ.shadow;
-  { const srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const renderShadow = () => { const srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     inst.forEach((g) => { g.visible = false; }); scene.add(full);
     const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-48, 48, 34, -34, 1, 700); cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     const saved = []; scene.traverse((o) => { if (o.isMesh) { saved.push([o, o.material, o.visible]); if (o.userData.cast && o.userData.depth) o.material = o.userData.depth; else o.visible = false; } });
     renderer.setRenderTarget(srt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
     for (const [o, m, v] of saved) { o.material = m; o.visible = v; } scene.remove(full); inst.forEach((g) => { g.visible = true; });
     srt.depthTexture.renderTarget = null; srt.dispose();   // 色の面（R8）と枠は捨てる（深さの絵は描画先の持ち物から外して残す）
-    U.uShadowMap.value = srt.depthTexture; U.uShadowMat.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uShadowTexel.value.set(1 / SM, 1 / SM); U.uWrap.value.set(Z0, P); }
+    U.uShadowMap.value = srt.depthTexture; U.uShadowMat.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uShadowTexel.value.set(1 / SM, 1 / SM); U.uWrap.value.set(Z0, P); };
+  renderShadow();   // 夜の区画では捨て、夕方へ戻る時に描き直す（docs/75 §14）
 
   // ── 乗り物の座標と人物 ──
   const LANE = -0.75, START = 12;
@@ -138,7 +141,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.loadInfo.vrmMs = Math.round(performance.now() - T0);
   say('人物を整えています…');
   const blobUrl = (b) => (b instanceof Error ? null : URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' }))), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
-  const [hero, enemy] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'enemy', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
+  const [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
+  let enemy = enemy0; const enemies = { grunt: enemy0 };   // 相手は1人ずつしか持たない（次の相手を作ったら前の相手を捨てる＝テクスチャ 100MB 以下）
   if (uA) URL.revokeObjectURL(uA); if (uB) URL.revokeObjectURL(uB);
   L.loadInfo.charsMs = Math.round(performance.now() - T0);
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
@@ -177,7 +181,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     },
     impact, shake: (a, t) => cam.shakeBy(a, t), speedLines: () => {}, flash: (c, a) => { FE.tint = Math.min(0.5, (a || 0.14) * 2.2); FE.tintT = 0; },
   };
-  R.char = { createHero: () => hero, createEnemy: () => enemy };
+  R.char = { createHero: () => hero, createEnemy: (kind) => { const e = enemies[kind] && !enemies[kind].disposed ? enemies[kind] : enemy; enemy = e; L.enemy = e; return e; } };
   R.hero = hero;
   // 出来事 → 光（docs/75 §10：重ねて大きく。止めとスローの長さは combat.js のまま）
   const contact = () => hero.chest(new THREE.Vector3()).lerp(enemy.chest(new THREE.Vector3()), 0.5).add(new THREE.Vector3(0, 0.12, 0));
@@ -212,9 +216,81 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
 
+  // ── 3戦の区画と相手（docs/75 §14）。区画：夕方（1戦目）→ 宵（2戦目、夕方の材質のまま空と光を沈める uEve）→ 雨の夜（3戦目、材質の NIGHT を入れ替える）。
+  //    区画の切り替えと相手の作り替えは、戦いの間の短い暗転（wipe）の中で行う。区画ごとの持ち物（夕方＝影の地図と空の絵、夜＝夜の雲の絵・映り込みの描画先・雨）は、切り替えで手放す ──
+  const CFGc = R.combat.CFG, ROUNDS = CFGc.rounds; CFGc.flow.wipeGuard = 60;   // 暗転は「用意ができるまで」待つ（相手の読み込み・シェーダーの組み直し）。時間で打ち切らない
+  R.combat.prewarm = () => {};   // combat.js の「次の相手を先に作って描く」は使わない（2人ぶんの絵を同時に GPU に置かないため。ここで暗転の中に作る）
+  const ENV0 = { sunDir: ENV.sunDir.clone() };
+  const BASEU = { sun: U.uSunCol.value.clone(), sky: U.uSkyCol.value.clone(), gnd: U.uGndCol.value.clone(), warm: U.uWarmCol.value.clone(), emis: U.uEmis.value, fog: U.uFogDen.value };
+  const EVE = { v: 0, from: 0, to: 0, t: 0, dur: 1, on: false };   // 宵の進み（ゲームの時間で、戦いの間に夕方の終わり→宵へ）
+  let night = null, nightSky = null;
+  const allMats = () => { const set = new Set(); scene.traverse((o) => { if (o.material && o !== (night && night.rain)) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => set.add(m)); }); for (const g of inst) g.traverse((o) => { if (o.material) set.add(o.material); }); (post.mats || []).forEach((m) => set.add(m)); return [...set]; };
+  const fitEnvNight = () => {   // 夜の人物：直射の代わりに、前上の街灯（白緑）と、後ろのネオンと濡れた路面の照り返し（桃）。陰は藍（黒を置かない）
+    ENV.sunDir.set(0.35, 0.82, -0.45).normalize(); ENV.sunCol.setRGB(0.62, 0.74, 0.86); ENV.rimCol.setRGB(1.25, 0.55, 0.95);
+    ENV.shadeCol.setRGB(0.10, 0.11, 0.25); ENV.deepCol.setRGB(0.06, 0.06, 0.16); ENV.bounceCol.setRGB(0.30, 0.20, 0.34); ENV.lineCol.setRGB(0.05, 0.05, 0.12); };
+  // 映り込みの描画（夜）：街の塊は 0〜MIRF m 先だけ、簡略版（細かい三角形を除いた索引）で描く。濡れた路面は縦ににじませて読むので細部は要らない
+  const MIRF = Q.has('mirf') ? +Q.get('mirf') : 65, mirSave = [];
+  const mirrorPre = () => { const cz = camera.position.z; mirSave.length = 0;
+    for (const c of [hero, enemy]) if (c && c.mirror) c.mirror(true);   // 人物は簡略化した代役で映す（線なし）
+    for (const m of cmesh) { mirSave.push(m.visible, m.geometry); if (!m.visible) continue; const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz; if (ahead > MIRF || behind > 8 || m.userData.key === 'fol') { m.visible = false; continue; } if (ch.far && m.userData.key !== 'neon') m.geometry = ch.far; } };
+  const mirrorPost = () => { for (const c of [hero, enemy]) if (c && c.mirror) c.mirror(false); for (let i = 0; i < cmesh.length; i++) { cmesh[i].visible = mirSave[2 * i]; cmesh[i].geometry = mirSave[2 * i + 1]; } };
+  const enterNight = () => {
+    if (THEME.night) return; const t0 = performance.now();
+    THEME.night = true;
+    if (U.uShadowMap.value) { U.uShadowMap.value.dispose(); U.uShadowMap.value = null; }   // 夜は直射が無い＝影の地図を捨てる（8MB）
+    for (const t of [U.uSkyTex.value, U.uSkyTex2.value]) if (t) t.dispose();               // 夕方の空の絵（GPU 側）を捨てる。KTX2 の元の画素は手元に残る＝戻る時に送り直す
+    nightSky = bakeSky(renderer, 1024, 512, true); skyStat = { bytes: nightSky.bytes };   // 夜の雲（柔らかいので 1/4 の面積）
+    if (!night) night = setupNight({ renderer, scene, world, offsets: () => inst.map((g) => g.position.z), hide: () => [fx.group, amb && amb.group].filter(Boolean), mirrorPre, mirrorPost });
+    night.enter(); night.resize(L.size[0], L.size[1]); L.night = night;
+    const n = setNightDefines(allMats(), true); fitEnvNight(); EVE.on = false; U.uEve.value = 0;
+    L.switchLog.push({ to: 'night', mats: n, ms: Math.round(performance.now() - t0) }); };
+  const leaveNight = () => {
+    if (!THEME.night) return; const t0 = performance.now();
+    THEME.night = false; night.leave(); if (nightSky) { nightSky.rts.forEach((r) => r.dispose()); nightSky = null; }
+    if (baked) { for (const t of [baked.tex.sky0, baked.tex.sky1]) t.needsUpdate = true; useBakedSky(baked.tex.sky0, baked.tex.sky1); } else bakeSky(renderer);
+    skyStat = skyDusk; renderShadow(); const n = setNightDefines(allMats(), false); ENV.sunDir.copy(ENV0.sunDir); fitEnv(U);
+    L.switchLog.push({ to: 'dusk', mats: n, ms: Math.round(performance.now() - t0) }); };
+  const setTheme = (name, o = {}) => {
+    const prev = THEME.name; THEME.name = name;
+    if (name === 'night') { enterNight(); return; }
+    leaveNight();
+    if (name === 'yoi') { EVE.on = true; EVE.from = o.keep ? EVE.v : 0.3; EVE.to = 1.0; EVE.t = 0; EVE.dur = 26; }   // 入場は日が沈む直前、一戦（約 30 秒）のうちに宵へ
+    else { EVE.on = false; EVE.v = 0; }
+    if (prev !== name) L.switchLog.push({ to: name }); };
+  R.world = R.world || {}; R.world.setTheme = (name) => { if (name !== THEME.name) setTheme(name); else if (name === 'yoi') setTheme('yoi'); };   // combat.js の beginDuel が呼ぶ（暗転の中で既に切り替えてあれば、宵の進みを戻すだけ）
+  L.switchLog = []; L.setTheme = setTheme; L.THEME = THEME; L.EVE = EVE; L.enemies = enemies;
+  // 次の戦いの用意：相手を作り（前の相手を捨てる）、区画を切り替える
+  const kindAt = (n) => ROUNDS[n].kind;
+  // 次の相手は、勝負がついた後（duel:clear＝引いて空を見る間）に作り始める＝暗転を短く。作るだけで描かない（hidden＝絵を GPU へ送らない）。前の相手は暗転の中で捨てる
+  const building = {}, ready = {};
+  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = (async () => { const role = ROLE_OF[kind], k = VRM_OF(role), t0 = performance.now();
+    const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
+    const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url);
+    e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })().finally(() => { delete building[kind]; }));
+  const ensureEnemy = async (kind) => {
+    const have = enemies[kind]; if (have && !have.disposed) return have;
+    const e = await buildEnemy(kind); delete ready[kind];
+    for (const key of Object.keys(enemies)) { const o = enemies[key]; if (key !== kind && o && !o.disposed && o !== hero) { o.dispose(); delete enemies[key]; } }   // 前の相手を捨てる（倒れた後の暗転の中なので見えない）
+    enemies[kind] = e; return e; };
+  R.bus.on('duel:clear', (d) => { const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });
+  const prepare = async (n) => { const rd = ROUNDS[n]; await ensureEnemy(rd.kind); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
+  L.prepare = prepare; L.ensureEnemy = ensureEnemy;
+  // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
+  const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#0f0c22;opacity:0;pointer-events:none;z-index:6'; document.body.appendChild(wipeEl);
+  const WIPE = { st: 'off', t: 0, ready: false, done: null, n: 0 }; L.WIPE = WIPE;
+  L.wipeLog = [];
+  const wipeStart = (job, done) => { L.wipeLog.push({ out: +R.time.real.toFixed(2) }); WIPE.st = 'out'; WIPE.t = 0; WIPE.ready = false; WIPE.done = done; WIPE.n++; Promise.resolve().then(job).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { WIPE.ready = true; }); };
+  const wipeTick = (rdt) => { if (WIPE.st === 'off') return; WIPE.t += rdt;
+    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.28).toFixed(3); if (WIPE.t >= 0.4 && WIPE.ready) { const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; const d = WIPE.done; WIPE.done = null; if (d) d(); } }
+    else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.45); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
+  R.ui.wipe = (k, done) => { const n = R.combat.debug().duel + 1; wipeStart(() => prepare(Math.min(n, ROUNDS.length - 1)), done); };
+  { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
+  // 2戦目の相手の見本を、1戦目の間に後ろで取っておく（IndexedDB に置く＝次は外へ行かない）。作り替えは暗転の中
+  setTimeout(() => { vrmBuf('A'); vrmBuf('C'); }, 1500);
+
   // ── 大きさ ──
   let dprMax = Q.has('dpr') ? +Q.get('dpr') : QS.dpr;
-  const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); world.meshes.wire.material.uniforms.uRes.value.set(w, h); fx.setRes(w, h); if (amb) amb.setRes(w, h); L.size = [w, h]; };
+  const resize = () => { const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); world.meshes.wire.material.uniforms.uRes.value.set(w, h); fx.setRes(w, h); if (amb) amb.setRes(w, h); L.size = [w, h]; if (night && THEME.night) night.resize(w, h); };
   resize(); addEventListener('resize', resize);
   // ── 画質の段を当てる（uniform・描画先・画素比・街を描く距離）──
   let QC = null; const CITY = { farCull: 300, lod: 110 };
@@ -232,15 +308,16 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 街の塊：後ろ（カメラより 30m 以上後ろ）と遠く（farCull より先）は描かない、lod より先は簡略版（細かい三角形を除いた索引）
   const NOLOD = flag('nolod', false);   // 比較用：塊を全部、元の細かさで描く（後ろ・遠く・簡略版の手を切る）
   const cityLod = () => {
-    if (NOLOD) { for (const m of cmesh) { m.visible = true; m.geometry = m.userData.ch.near; } return; }
-    const cz = camera.position.z;
+    if (NOLOD) { for (const m of cmesh) { m.visible = m.userData.key !== 'neon' || THEME.night; m.geometry = m.userData.ch.near; } return; }
+    const cz = camera.position.z, far = THEME.night ? Math.min(CITY.farCull, 170) : CITY.farCull, lod = THEME.night ? Math.min(CITY.lod, 70) : CITY.lod;   // 夜は霧雨が濃い（170m 先は霧 5〜6 割）：描く距離と簡略版の距離を縮めて、映り込みと雨の分の三角形を空ける
     for (const m of cmesh) { const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz;
-      if (behind > 30 || ahead > CITY.farCull) { m.visible = false; continue; }
-      const g = ahead > CITY.lod ? ch.far : ch.near; if (!g) { m.visible = false; continue; } m.visible = true; m.geometry = g; }
+      if (m.userData.key === 'neon' && !THEME.night) { m.visible = false; continue; }   // ネオンの袖看板は夜だけ
+      if (behind > 30 || ahead > far) { m.visible = false; continue; }
+      const g = ahead > lod ? ch.far : ch.near; if (!g) { m.visible = false; continue; } m.visible = true; m.geometry = g; }
   };
   L.cityLod = cityLod; L.CITY = CITY;
   post.shotGrade = { expo: 1.15, ray: 1, flare: 1 };
-  const SUN0 = U.uSunCol.value.clone(), ESUN0 = ENV.sunCol.clone(), ERIM0 = ENV.rimCol.clone();   // 日が差す前の光（とどめの後にここから強める）
+  const SUN0 = U.uSunCol.value.clone(), ESUN0 = ENV.sunCol.clone(), ERIM0 = ENV.rimCol.clone(), tmpC = new THREE.Color();   // 日が差す前の光（とどめの後にここから強める）
 
   // ── 毎コマ ──
   let travel = 0;
@@ -250,7 +327,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
     // 間（docs/68 §3.3-2・T15、docs/76 §6-5）：強い瞬間の後、世界の流れ（街の速さ）を短く落としてから戻す。入力が来たら 0.2 秒で戻す
     FE.flowT += rdt; { const t = FE.flowT, h = FE.flowH, b = FE.flowB; const u = t < h ? 0 : Math.min(1, (t - h) / b); FE.flow = FE.flowK + (1 - FE.flowK) * u * u * (3 - 2 * u); }
-    travel += dt * R.cfg.speed * (R.speedMul || 1) * FE.flow; ride.position.z = START - travel; ride.updateMatrixWorld(true);
+    travel += dt * R.cfg.speed * (R.speedMul || 1) * FE.flow; ride.position.z = START - travel;
+    { const sd = enemy && enemy.root.visible && enemy.root.position.x < 0 ? -1 : 1, lx = sd > 0 ? LANE : -LANE; ride.position.x += (lx - ride.position.x) * (1 - Math.exp(-rdt * 1.5)); }   // 相手が左（猫足・無風の第二形）なら、二人を道の右寄りへ（相手が歩道の家に埋もれない） ride.updateMatrixWorld(true);
     // 街の区間を先へ送る
     const cz = ride.position.z + 4;
     for (const g of inst) if (cz < Z0 + g.position.z - P - 25) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; }
@@ -270,17 +348,28 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     FE.rayB *= Math.exp(-rdt * 1.6); FE.flareB *= Math.exp(-rdt * 2.5);   // 一拍で開いた光芒は約 1 秒で閉じる
     if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
     post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 0.7 * FE.sun) + FE.rayB * flashK(); post.shotGrade.flare = 1 + FE.flareB * flashK() + 0.7 * FE.sun;
-    U.uSunCol.value.copy(SUN0).multiplyScalar(1 + 0.22 * FE.sun); ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
+    if (!THEME.night) {
+      // 宵（2戦目）：戦いの時間とともに夕方の終わり → 宵へ（太陽が沈み、陰は藍へ、窓と街灯の灯りが勝つ）。とどめの「日が差す」は宵では弱い名残の光
+      if (EVE.on) { if (R.combat.debug().mode === 'fight') EVE.t += dt; const u = Math.min(1, EVE.t / EVE.dur); EVE.v = EVE.from + (EVE.to - EVE.from) * u * u * (3 - 2 * u); } else EVE.v = 0;
+      const e = EVE.v; U.uEve.value = e;
+      U.uSunCol.value.copy(BASEU.sun).multiplyScalar((1 - 0.78 * e) * (1 + 0.22 * FE.sun * (1 - 0.6 * e))); U.uSunCol.value.g *= 1 - 0.25 * e; U.uSunCol.value.b *= 1 - 0.3 * e;
+      U.uSkyCol.value.copy(BASEU.sky).lerp(tmpC.setRGB(0.035, 0.05, 0.19), e); U.uWarmCol.value.copy(BASEU.warm).multiplyScalar(1 - 0.55 * e); U.uGndCol.value.copy(BASEU.gnd).multiplyScalar(1 - 0.35 * e);
+      U.uEmis.value = BASEU.emis * (1 + 0.55 * e); U.uFogDen.value = BASEU.fog * (1 + 0.25 * e);
+      if (e > 0 || EVE.was) { fitEnv(U); ESUN0.copy(ENV.sunCol); ERIM0.copy(ENV.rimCol); } EVE.was = e > 0;
+      ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
+      post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= 1 + 0.12 * e;
+    }
     U.uTime.value = R.time.real;
     fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale });
     cam.update(rdt, hero, enemy); if (amb) amb.update(rdt);
     cityLod();
     R.ui.update(rdt);
-    if (draw) { renderer.info.reset(); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; }
+    wipeTick(rdt);
+    if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; }
   };
   L.travel = () => travel;
   L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
-  L.mem = () => ({ worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, thMapMB: 8, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
+  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(480, 270, { type: THREE.HalfFloatType, depthBuffer: true });
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
@@ -311,7 +400,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, ratioD: ch ? +(cov2 / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode };
   };
   // 入れる：?autostart ならすぐ始める。そうでなければタイトル
-  if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
+  const D0 = Q.has('duel') ? Math.max(1, Math.min(ROUNDS.length, +Q.get('duel') | 0)) - 1 : 0;   // 検証用：?duel=2|3 でその戦いから（用意＝相手と区画を先に整える）
+  if (D0 > 0) { say('次の戦いを用意しています…'); await prepare(D0); }
+  if (Q.has('autostart') || D0 > 0) { R.combat.start(1); if (D0 > 0) R.combat.gotoDuel(D0); } else R.combat.toTitle();
   L.ready = true;
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;

@@ -1,6 +1,6 @@
 // 後処理の鎖：HDR → ブルーム（ディフュージョン）→ 光芒 → フレアとゴースト → トーンマップ＋分割トーン → FXAA
 import * as THREE from 'three';
-import { U } from './mat.js';
+import { U, THEME } from './mat.js';
 
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const HF = THREE.HalfFloatType;
@@ -62,6 +62,11 @@ export function makePost(renderer, opt) {
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
       float g = poly(q, n, r, r * 0.22); float ring = poly(q, n, r, r * 0.9); return tint * (g * 0.5 + (g - ring * 0.6) * 0.5); }
     vec3 tone(vec3 c){ c = max(c, 0.0); const float Wt = 5.0; return c * (1.0 + c / (Wt * Wt)) / (1.0 + c); }
+#ifdef NIGHT
+    uniform float uRainK;
+    float hh(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+#endif
+
     void main(){
       vec4 sc = texture2D(tScene, vUv);
       if (uDbg > 0.5) { gl_FragColor = vec4(sc.rgb, 1.0); return; }
@@ -79,6 +84,29 @@ export function makePost(renderer, opt) {
       vec3 bl = texture2D(tBloom, vUv).rgb;
       col += bl * fBloom;
       col += texture2D(tRay, vUv).rgb * fRay;
+
+#ifdef NIGHT
+      // 雨の画面の層（夜）：遠くの雨の幕＝細い縦の筋が、明るい所（灯りの周り）でだけ光る。手前の雨粒のぼけ＝大きな粒が灯りを拾って落ちる
+      { vec2 q = vec2(vUv.x * asp, vUv.y); vec3 lit = bl * 1.4 + sc.rgb * 0.18 + vec3(0.004, 0.005, 0.010);
+        float rs = 0.0;
+        for (int L = 0; L < 2; L++){ float cols = L == 0 ? 150.0 : 64.0, segs = L == 0 ? 3.0 : 1.6, spd = L == 0 ? 2.2 : 1.5, wid = L == 0 ? 0.10 : 0.07;
+          vec2 qq = vec2(q.x + q.y * 0.06, q.y); float x = qq.x * cols; float c = floor(x); float hc = hh(vec2(c, cols));
+          float y = qq.y * segs + uTime * spd * (0.8 + 0.4 * hc) + hc * 13.0; float id = floor(y); float fy = fract(y);
+          float on = step(0.45, hh(vec2(c, id + cols))); float cx = 0.25 + 0.5 * hh(vec2(id, c));
+          float wx = 1.0 - smoothstep(0.0, wid, abs(fract(x) - cx)); float ly = smoothstep(0.0, 0.05, fy) * (1.0 - smoothstep(0.10, 0.34, fy));
+          rs += on * wx * ly * (L == 0 ? 0.55 : 0.9); }
+        col += lit * rs * 0.55 * uRainK;
+        // 手前の雨粒のぼけ（ピントの外の大きな粒。縦に流れる）
+        vec2 g = vec2(q.x * 3.2, q.y * 1.9 + uTime * 1.25); vec2 ci = floor(g), f = fract(g); float hb = hh(ci + 0.5);
+        if (hb < 0.20) { vec2 ctr = vec2(0.25 + 0.5 * hh(ci + 3.1), 0.3 + 0.4 * hh(ci + 7.7)); float rad = 0.10 + 0.10 * hh(ci + 1.7);
+          vec2 dq = (f - ctr) * vec2(1.0 / 3.2, 1.0 / 1.9); float d = length(dq / vec2(rad * 0.30, rad * 0.30 * 2.2));
+          vec2 cuv = vec2((ci.x + ctr.x) / 3.2 / asp, (ci.y + ctr.y - uTime * 1.25) / 1.9);
+          vec3 bc = texture2D(tBloom, clamp(cuv, 0.0, 1.0)).rgb * 3.5 + texture2D(tScene, clamp(cuv, 0.0, 1.0)).rgb * 0.25;
+          float disc = 1.0 - smoothstep(0.55, 1.0, d), rim = smoothstep(0.6, 0.95, d) * disc;
+          col += bc * (0.5 + 0.4 * rim) * disc * 0.22 * uRainK; }
+      }
+#endif
+
       float vis = texture2D(tVis, vec2(0.5)).r * sunFront;
       if (fFlare > 0.0 && vis > 0.002) {
         vec2 q = (vUv - sun) * vec2(asp, 1.0); float r = length(q); vec3 f = vec3(0.0);
@@ -112,7 +140,7 @@ export function makePost(renderer, opt) {
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -130,7 +158,7 @@ export function makePost(renderer, opt) {
       col += (h(gl_FragCoord.xy + time * 61.0) - 0.5) * grain;     // ごく弱い粒（帯状の階調割れを防ぐ）
       gl_FragColor = vec4(col, 1.0);
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 }, grain: { value: 0.012 }, time: U.uTime });
-  P.comp = mComp.uniforms; P.fx = mFxaa.uniforms;
+  P.comp = mComp.uniforms; P.fx = mFxaa.uniforms; P.nightExpo = 0.66; P.mats = [mComp];   // mats：区画の切り替えで NIGHT を入れ替える材質（夜は光芒とフレアを使わない＝太陽が無い）
 
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
   P.render = (scene, camera) => {
@@ -145,9 +173,9 @@ export function makePost(renderer, opt) {
       const wts = [1.0, 1.0, 1.1, 1.2, 1.3];
       let acc = mips[NM - 1][0];
       for (let i = NM - 2; i >= 0; i--) { mUp.uniforms.t.value = acc.texture; mUp.uniforms.add.value = mips[i][0].texture; mUp.uniforms.px.value.set(1 / acc.width, 1 / acc.height); mUp.uniforms.w.value = wts[i]; pass(mUp, mips[i][1]); acc = mips[i][1]; }
-      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = 0.24;
+      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = THEME.night ? 0.30 : 0.24;
     } else mComp.uniforms.fBloom.value = 0;
-    const rayOn = P.on.rays && front && !dbg && sx > -0.5 && sx < 1.5 && sy > -0.5 && sy < 1.5;
+    const rayOn = P.on.rays && !THEME.night && front && !dbg && sx > -0.5 && sx < 1.5 && sy > -0.5 && sy < 1.5;
     if (rayOn) {
       mRay.uniforms.sun.value.set(sx, sy); mRay.uniforms.asp.value = asp;
       mRay.uniforms.t.value = sceneRT.texture; mRay.uniforms.first.value = 1; mRay.uniforms.len.value = 0.42; pass(mRay, rayA);
@@ -155,11 +183,11 @@ export function makePost(renderer, opt) {
       mRay.uniforms.t.value = rayB.texture; mRay.uniforms.len.value = 0.08; pass(mRay, rayA);
       mComp.uniforms.tRay.value = rayA.texture; mComp.uniforms.fRay.value = 0.55 * (P.shotGrade ? P.shotGrade.ray : 1);
     } else mComp.uniforms.fRay.value = 0;
-    if (P.on.flare && front && !dbg) { mVis.uniforms.t.value = sceneRT.texture; mVis.uniforms.sun.value.set(sx, sy); mVis.uniforms.asp.value = asp; pass(mVis, visRT); mComp.uniforms.tVis.value = visRT.texture; mComp.uniforms.fFlare.value = P.shotGrade ? P.shotGrade.flare : 1; }
+    if (P.on.flare && !THEME.night && front && !dbg) { mVis.uniforms.t.value = sceneRT.texture; mVis.uniforms.sun.value.set(sx, sy); mVis.uniforms.asp.value = asp; pass(mVis, visRT); mComp.uniforms.tVis.value = visRT.texture; mComp.uniforms.fFlare.value = P.shotGrade ? P.shotGrade.flare : 1; }
     else mComp.uniforms.fFlare.value = 0;
     { const f = camera.getWorldDirection(v2); f.y = 0; f.normalize(); v3.copy(camera.position).addScaledVector(f, 2000).project(camera); mComp.uniforms.hzY.value = v3.y * 0.5 + 0.5; }
     mComp.uniforms.tScene.value = sceneRT.texture; mComp.uniforms.sun.value.set(sx, sy); mComp.uniforms.asp.value = asp; mComp.uniforms.sunFront.value = front;
-    mComp.uniforms.expo.value = P.shotGrade ? P.shotGrade.expo : 1.15; mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
+    mComp.uniforms.expo.value = (P.shotGrade ? P.shotGrade.expo : 1.15) * (THEME.night ? P.nightExpo : 1); mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
     pass(mComp, ldrRT);
     mFxaa.uniforms.t.value = ldrRT.texture; mFxaa.uniforms.px.value.set(1 / W, 1 / H); mFxaa.uniforms.on.value = P.on.fxaa && !dbg ? 1 : 0; mFxaa.uniforms.grain.value = dbg || !P.on.vig ? 0 : 0.012;
     pass(mFxaa, null);

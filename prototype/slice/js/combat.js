@@ -1,4 +1,4 @@
-// combat.js（縦切りの写し。prototype/ride/combat.js から規則と時間は変えていない。変えたのは (1) 戦いを最初の一戦（定速会・夕方）だけに、(2) screenSide を世界座標で（人物が乗り物の座標に入っているため）、(3) ?greed で一戦目にも欲張りの返しを入れる検証用の切替）：戦闘（敵の予兆・入力・判定・体幹・とどめ・進行・難度・ヒットストップ）。担当C。docs/59 の契約、docs/60 の世界の規則。
+// combat.js（縦切りの写し。prototype/ride/combat.js から規則と時間は変えていない。変えたのは (1) 戦いを3戦（定速会・夕方／猫足・宵／無風・雨の夜。docs/75 §14。一時は一戦だけに絞っていた）、(2) screenSide を世界座標で（人物が乗り物の座標に入っているため）、(3) ?greed で一戦目にも欲張りの返しを入れる検証用の切替）：戦闘（敵の予兆・入力・判定・体幹・とどめ・進行・難度・ヒットストップ）。担当C。docs/59 の契約、docs/60 の世界の規則。
 // 規則「鈍」：刃が立つのは速度差（gap）があるあいだだけ。弾き／見切りで相手が遅れ（gap が開く）、そのあいだだけ斬りが通る。
 // 構成：状態はすべて S に持つ（本番用と、描画なしの模擬用を差し替えられる）。外への呼び出しは下の包みを通し、全部ガードする。
 (() => {
@@ -64,8 +64,10 @@
     mercy: { tell: 0.07, dmg: 0.14, max: 4, win: 0.025, phaseHeal: 10 },  // 同じ相手に負けるたび、予兆が 7% 長く・被害が 14% 軽くなる（4回まで）。無風の形の変わり目で体力が少し戻る。2連敗からは判定の窓も 25ms ずつ広げる（2段まで。画面には出さない）
     // 難度（OPTIONS の LEVEL、または一面クリア後の「きつい」）。tell＝予兆の長さ、dmg＝被害、pre＝弾きの前側の窓への加算（秒）、idle＝攻めの間、gap＝差が開いている長さ
     levels: { easy: { tell: 1.18, dmg: 0.75, pre: 0.03, idle: 1.15, gap: 1.15 }, normal: { tell: 1, dmg: 1, pre: 0, idle: 1, gap: 1 }, hard: { tell: 0.82, dmg: 1.25, pre: -0.02, idle: 0.78, gap: 0.9 } },
-    rounds: [   // 縦切り：一戦だけ（docs/69 §6.2）
+    rounds: [   // 縦切り：3戦（docs/75 §14）。1戦目＝定速会・夕方（教えの台本）、2戦目＝猫足・夕方の終わり〜宵、3戦目＝無風・雨の夜（ボス）
       { kind: 'grunt', theme: 'dusk', title: '夕の一本道', from: 'ahead' },
+      { kind: 'ranger', theme: 'yoi', title: '宵の坂', from: 'behind' },
+      { kind: 'boss', theme: 'night', title: '雨の夜', from: 'behind' },
     ],
     // docs/70 の再調整（2026-12-01）：守りの成功で必ず差が開く（連撃の途中にも一太刀入る）＋「受け」で、v002 より勝ちやすくなった（human normal 66%→86%）。戦いの長さと総被害を v002 に合わせるため、猫足 hp 130→150・postMul .75→.66・dmgMul 1→1.15、無風 hp 150→180・postMul .66→.58・dmgMul 1.3→1.55
     // 敵。patterns は形（phase）ごと。手は 'slash' | 'thrust' | 'sweep'、'a>b'＝a の予兆から b へ切り替える虚、'a~'＝溜めて遅らせる
@@ -588,7 +590,7 @@
     const K = CFG.rank, hpS = 40 * clamp(S.hp / CFG.hero.hp, 0, 1) - 12 * S.deaths, pfS = 30 * clamp(S.perfects / Math.max(6, S.st.parry * 0.5), 0, 1), tS = 30 * clamp(2 - S.time / K.parTime, 0, 1);
     const p = hpS + pfS + tS; return p >= K.S ? 'S' : p >= K.A ? 'A' : p >= K.B ? 'B' : 'C';
   }
-  function resultData(win) { const a = S.lastHitBy; return { win, rank: win ? rankOf() : '-', score: S.score, time: S.time, perfects: S.perfects, maxCombo: S.maxCombo, stage: S.stage, duel: S.duel, hp: S.hp, level: S.level, plays: S.plays, tutor: S.tutor, greedy: S.st.greedy, counterHit: S.st.counterHit, counter: S.st.counter, warns: S.st.warns, parries: S.st.parry, tip: win ? '' : a === 'slash' ? CFG.text.tipSlash : a === 'thrust' ? CFG.text.tipThrust : a === 'sweep' ? CFG.text.tipSweep : '' }; }
+  function resultData(win) { const a = S.lastHitBy; return { win, rank: win ? rankOf() : '-', score: S.score, time: S.time, perfects: S.perfects, maxCombo: S.maxCombo, stage: S.stage, duel: S.duel, hp: S.hp, level: S.level, plays: S.plays, tutor: S.tutor, deaths: S.deaths, duels: CFG.rounds.length, name: S.E ? S.E.name : '', greedy: S.st.greedy, counterHit: S.st.counterHit, counter: S.st.counter, warns: S.st.warns, parries: S.st.parry, tip: win ? '' : a === 'slash' ? CFG.text.tipSlash : a === 'thrust' ? CFG.text.tipThrust : a === 'sweep' ? CFG.text.tipSweep : '' }; }
   const resCb = { onHard: () => { live.cmd = 'hard'; }, onRetry: () => { live.cmd = live.mode === 'clear' ? 'again' : 'retry'; }, onNext: () => { live.cmd = 'next'; }, onTitle: () => { live.cmd = 'title'; } };
   function showResult(win) { if (S.resultShown) return; S.resultShown = true; if (S.headless) return; R.state.rank = win ? rankOf() : '-'; ui('result', resultData(win), resCb); }
   function startStage(stage) {

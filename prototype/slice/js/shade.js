@@ -18,7 +18,7 @@ const U = {   // 全材質で共有
   uSunDir: { value: ENV.sunDir }, uSunCol: { value: ENV.sunCol }, uShadeCol: { value: ENV.shadeCol }, uDeepCol: { value: ENV.deepCol },
   uBounceCol: { value: ENV.bounceCol }, uBounceDir: { value: ENV.bounceDir }, uRimCol: { value: ENV.rimCol }, uLineCol: { value: ENV.lineCol },
   uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uUseTh: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uTime: { value: 0 }, uLineW: { value: 1 }, uOpt: { value: new THREE.Vector4(1, 1, 1, 1) },   // uOpt：x=顔の法線編集 y=第三の色 z=縁 w=天使の輪（比較のため切れる）
 };
 export const SHARED = U;
 // 縦切り：人物ごとに持つ uniform（頭の座標・顔影マップ・手応えの色）。celMat({own}) で共有の U を上書きする
@@ -26,7 +26,7 @@ U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uEdge
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
 export function ownUniforms() { return { uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uUseTh: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) } }; }
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) } }; }
 
 const VERT = `
 #include <common>
@@ -58,12 +58,14 @@ void main(){
   if (uOutline > .5 && uUseAttr > .5 && aLine < .5) gl_Position = vec4(2., 2., 2., 1.);   // 線を付けない部分（目・眉など）は画面の外へ
 }`;
 const FRAG = `
-uniform sampler2D map, uThMap; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
+uniform sampler2D map, uThMap; uniform vec4 uThRect; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
 uniform float uDesat, uEdge, uFxRad; uniform vec3 uFlash, uEdgeCol, uFxPos, uFxCol, uFxPos2, uFxCol2;
 vec3 fxL(vec3 p, vec3 n){ vec3 o = vec3(0.); vec3 d = uFxPos - p; float l = length(d); float a = max(0., 1. - l/uFxRad); o += uFxCol*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.));
   d = uFxPos2 - p; l = length(d); a = max(0., 1. - l/uFxRad); o += uFxCol2*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.)); return o; }
-varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind;
+varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; uniform float uDrain;
+// 無風（rivals.js、docs/72 §11）：光と陰を掛けた後の色を無彩の灰白へ寄せる＝夕日にも夜の灯りにも染まらない（ride の uDrain と同じ考え）
+vec3 drain(vec3 c){ float g = dot(c, vec3(.3,.55,.15)); return mix(c, vec3(.93,.95,1.04)*(.1 + g*1.2), uDrain); }
 float hash(float n){ return fract(sin(n)*43758.5453); }
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
 void main(){
@@ -73,7 +75,7 @@ void main(){
   vec3 base = tx.rgb*uColor*vCol.rgb;
   if (uOutline > .5) {   // 色トレスの線：固有色を濃く・彩度を上げ、場面の線色を掛ける
     vec3 lc = sat(base, 1.5)*uLineCol; if (uKind > .5 && uKind < 2.5) lc = sat(base, 1.9)*uLineCol * vec3(2.0, 1.1, 0.9);   // 肌の線は赤茶
-    gl_FragColor = vec4(lc, 0.); return;
+    gl_FragColor = vec4(drain(lc), 0.); return;
   }
   vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWp);
@@ -95,7 +97,7 @@ void main(){
   if (uKind > 1.5 && uKind < 2.5 && uUseTh > .5 && uOpt.x > .5) {
     // 顔影のしきい値マップ（nagi.js がコードで焼く。R＝光が顔の右から、G＝左から）：光が顔の正面からどれだけ回り込んだか（0 正面〜1 真後ろ）と比べる
     float lx = dot(uSunDir, uHeadR), lz = dot(uSunDir, uHeadF); float at = 1. - (lz/max(length(vec2(lx, lz)), 1e-4)*.5 + .5);
-    vec2 m = texture2D(uThMap, vUv).rg; float mv = lx > 0. ? m.r : m.g; float ma = fwidth(mv)*.9 + .004;
+    vec2 m = texture2D(uThMap, (vUv - uThRect.xy)*uThRect.zw).rg; float mv = lx > 0. ? m.r : m.g; float ma = fwidth(mv)*.9 + .004;
     lit = smoothstep(at - ma, at + ma, mv); d = th + (mv - at);
   }
   float deep = 1. - smoothstep(.2 - aa, .2 + aa, d);                 // 3段目：光の真裏だけ一段深く（布と髪）
@@ -127,8 +129,8 @@ void main(){
   float fr = 1. - max(dot(N, V), 0.); float fa = fwidth(fr) + .01;
   float toSun = smoothstep(-.15, .45, dot(N, uSunDir));
   float rim = smoothstep(.7 - fa, .7 + fa, fr*(.25 + .75*toSun))*uOpt.z;
-  col = mix(col, mix(base, vec3(1.), .55)*uRimCol, rim);
-  col += base*fxL(vWp, N)*.35;                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
+  col = drain(col); col = mix(col, mix(base, vec3(1.), .55)*mix(uRimCol, vec3(1.6,1.62,1.75), uDrain), rim);
+  col += base*fxL(vWp, N)*.35*(1. - .7*uDrain);                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
   if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
   col += uFlash;
