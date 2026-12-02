@@ -56,7 +56,7 @@ export function makePresent(o) {
         case 'back': hplay('k_nollie', { dur: pa.def.dur }); pop(S, 8); break;
         case 'stomp': hplay('k_grind', { dur: pa.def.dur }); fx.boardTrail(hero, COL.hot, 0.5, 1); break;
         case 'hit': hplay('hurt'); break;
-        case 'issen': hplay('k_issen', { dur: pa.def.dur }); fx.trailStart(COL.warm, 0.6, 0.9, 0.5, 20); break;
+        case 'issen': hplay('k_issen', { dur: pa.def.dur }); fx.trailStart(COL.warm, 0.5, 0.6, 0.3, 10); break;
         default: break;
       }
     }
@@ -140,8 +140,8 @@ export function makePresent(o) {
       case 'shallow': fx.kaze(contact(S), 8, 1.0, COL.ice, COL.ice); fx.trailTint(COL.ice, 0.5, 0.2); break;
       case 'hit': { const p = hero.chest(V()); fx.kaze(p, 16, 2.2, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.4, 0.16, 0.8); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
       case 'break': { fx.flare(e.chest(V()).add(V(0, 0.5, 0)), COL.warm, 0.36, 0.25, 0.8); fx.ring(local(E.x, 0.03, E.z), 4, COL.warm); FE.kick(0.3, 0.2); break; }
-      case 'issen': { const p = e.chest(V()), f = S.dirPE(); cam.issen(S); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.7, V(-f.z, 0, -f.x).normalize()); FE.quiet(1); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 1.4);
-        fx.ring(local(E.x, 0.03, E.z), 4.5, COL.white); fx.petals(ride.worldToLocal(p.clone()).add(V(0, 0.8, 0)), 14, 0.9); fx.motes(ride.worldToLocal(p.clone()).add(V(0, 0.7, 0)), 8, COL.warm, 0.6); hero.rimT = 0.7; e.rimT = 1.2; fx.streak(local(P.x, 0.03, P.z), V(f.x * 4, 0.5, -f.z * 4), COL.warm, 14, 1.2, 0.4); break; }
+      case 'issen': { const p = e.chest(V()), f = S.dirPE(); cam.issen(S); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.7, V(-f.z, 0, -f.x).normalize()); FE.quiet(1); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ（とどめの画は相手の向こうから撮るので、主人公が相手より奥にいる）
+        fx.ring(local(E.x, 0.03, E.z), 4.5, COL.white); fx.petals(ride.worldToLocal(p.clone()).add(V(0, 0.8, 0)), 14, 0.9); fx.motes(ride.worldToLocal(p.clone()).add(V(0, 0.7, 0)), 8, COL.warm, 0.6); hero.rimT = 0.7; e.rimT = 1.2; fx.streak(local(P.x, 0.03, P.z), V(f.x * 4, 0.5, -f.z * 4), COL.warm, 8, 1.2, 0.3); break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
       case 'defeat': hplay('fall'); break;
       case 'dodgeStart': { const hp = local(P.x, 0.03, P.z); fx.splash(hp, 12, 1.1); break; }

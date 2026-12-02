@@ -278,7 +278,7 @@ export function makeFx(o) {
       gB.setDrawRange(0, m * 6); gB.attributes.position.needsUpdate = gB.attributes.aB.needsUpdate = gB.attributes.aC.needsUpdate = true; bTrail.mesh.visible = m > 0; } else bTrail.mesh.visible = false;
     // とどめの光の一線（時間で消える）
     if (F.state.finLine > 0) { F.state.finLine -= rdt; const u = Math.max(0, F.state.finLine / F.state.finDur), g = Math.min(1, (F.state.finDur - F.state.finLine) / 0.06);   // 0.06 秒で端から端へ走り、1 秒で細く消える
-      tmp.lerpVectors(F.state.finA, F.state.finB, g); lineFin.set(F.state.finA, tmp, COL.white.clone().multiplyScalar(1.8 * Math.pow(u, 0.5)), 0.008 + 0.018 * u); lineFinG.set(F.state.finA, tmp, COL.warm.clone().multiplyScalar(0.09 * u), 0.03 + 0.08 * u);
+      tmp.lerpVectors(F.state.finA, F.state.finB, g); lineFin.set(F.state.finA, tmp, COL.white.clone().multiplyScalar(1.8 * Math.pow(u, 0.5)), 0.006 + 0.012 * u); lineFinG.set(F.state.finA, tmp, COL.warm.clone().multiplyScalar(0.05 * u), 0.02 + 0.05 * u);
       if (F.state.finLine <= 0) lineFin.visible = lineFinG.visible = false; }
     // 照明の減衰 → 共有の uniform（世界座標）
     const L0 = F.light[0], L1 = F.light[1];
