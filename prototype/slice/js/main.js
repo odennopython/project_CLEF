@@ -55,7 +55,7 @@ const idb = (() => {
   };
 })();
 const prog = { A: [0, 0], B: [0, 0], cached: 0 };
-const showProg = () => { const got = prog.A[0] + prog.B[0], tot = prog.A[1] + prog.B[1]; say(`人物を読み込んでいます… ${(got / 1048576).toFixed(1)}${tot ? ' / ' + (tot / 1048576).toFixed(0) : ''}MB${prog.cached ? '（保存した写しから）' : ''}`); };
+const showProg = () => { for (const [k, who] of [['B', 'hero'], ['A', 'enemy']]) if (prog[k][1] > 0) try { R.bus.emit('load', { who, p: Math.min(1, prog[k][0] / prog[k][1]), state: 'fetch' }); } catch (e) { /* */ } const got = prog.A[0] + prog.B[0], tot = prog.A[1] + prog.B[1]; say(`人物を読み込んでいます… ${(got / 1048576).toFixed(1)}${tot ? ' / ' + (tot / 1048576).toFixed(0) : ''}MB${prog.cached ? '（保存した写しから）' : ''}`); };
 async function getVRM(k, url) {
   const key = 'vrm1:' + url, t0 = performance.now();
   if (!flag('nocache', false)) { const hit = await idb.get(key); if (hit && hit.byteLength > 100000) { prog[k] = [hit.byteLength, hit.byteLength]; prog.cached++; showProg(); L.loadInfo[k] = { cached: true, MB: +(hit.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) }; return hit; } }
@@ -183,10 +183,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const contact = () => hero.chest(new THREE.Vector3()).lerp(enemy.chest(new THREE.Vector3()), 0.5).add(new THREE.Vector3(0, 0.12, 0));
   const up = new THREE.Vector3(0, 1, 0);
   R.bus.on('parry', (d) => { const p = contact(), pf = d && d.perfect;
-    fx.sparkBurst(p, new THREE.Vector3(-0.3, 1, 0.4), COL.white, pf ? 46 : 26, { fast: pf ? 14 : 11, long: pf ? 0.9 : 0.65 });   // 火花の量（旧 弾き 8・一拍 17 本）と路面で跳ねる光
+    fx.sparkBurst(p, new THREE.Vector3(-0.3, 1, 0.4), COL.white, pf ? 46 : 26, { fast: pf ? 10 : 8, long: pf ? 0.9 : 0.7 });   // 火花の量（旧 弾き 8・一拍 17 本）と路面で跳ねる光
     fx.motes(ride.worldToLocal(p.clone()), pf ? 14 : 6, COL.warm, 0.2);
     cam.pushIn(pf ? 0.25 : 0.5, pf ? 0.4 : 0.32);   // 前へ一押し（m）
-    if (pf) { flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); fx.lightAt(p, COL.white, 0.45, 0.4); fx.backGlow(p, COL.sun, 3.4, 1.15, 1.0 * flashK(), 1.3); FE.rayB = 2.2; FE.flareB = 1.2; }   // 一拍：人物の奥に逆光が開き、光芒が伸びる（白飛びは combat の impact('invert')）
+    if (pf) { flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); fx.lightAt(p, COL.white, 0.45, 0.4); fx.backGlow(p, COL.sun, 2.6, 0.8, 0.2 * flashK(), 1.3); FE.rayB = 0.9; FE.flareB = 0.6; }   // 一拍：人物の奥に逆光が開き、光芒が伸びる（白飛びは combat の impact('invert')）
     else { fx.lightAt(p, COL.white, 0.32, 0.22); FE.rayB = Math.max(FE.rayB, 0.5); } });
   R.bus.on('slash', (d) => { if (!d) return;
     if (!d.hit) { fx.trailTint(COL.ice, 0.5, 0.2); return; }
@@ -200,7 +200,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('stagger', () => { enemy.desatT = 0.12; enemy.rimT = 1; });   // よろけ：色は少しだけ抜け（旧 −25%）、縁が光る
   R.bus.on('gapclose', () => { enemy.desatT = 0; enemy.rimT = 0; });
   R.bus.on('break', () => { enemy.desatT = 0.2; enemy.rimT = 1.3; });   // 崩れ（旧 −50%）
-  R.bus.on('finisher:slash', () => { const p = enemy.chest(new THREE.Vector3()); fx.finLine(p, 1, 1.0); FE.quiet = 1; fx.backGlow(p.clone().add(new THREE.Vector3(0, 0.2, 0)), COL.sun, 4.2, 1.6, 0.9 * flashK(), 1.4);
+  R.bus.on('finisher:slash', () => { const p = enemy.chest(new THREE.Vector3()); fx.finLine(p, 1, 1.0); FE.quiet = 1; fx.backGlow(p.clone().add(new THREE.Vector3(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * flashK(), 1.4);
     fx.petals(ride.worldToLocal(p.clone()), 30, 0.7); fx.motes(ride.worldToLocal(p.clone()), 18, COL.warm, 0.5); hero.rimT = 0.7; enemy.rimT = 1.2; });
   const flowDip = (k, hold, back) => { FE.flowK = Math.min(k, FE.flow); FE.flowT = 0; FE.flowH = hold; FE.flowB = back; };
   R.bus.on('input', () => { if (FE.flow < 0.98 && FE.flowT < FE.flowH + FE.flowB) { FE.flowK = FE.flow; FE.flowT = 0; FE.flowH = 0; FE.flowB = 0.2; } });   // 入力で打ち切る
@@ -269,7 +269,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     FE.tierL += (FE.tier - FE.tierL) * (1 - Math.exp(-rdt * 0.8));   // 勢いの段＝光の状態（段が上がるほど日が差す。ゆっくりなじむ）
     FE.rayB *= Math.exp(-rdt * 1.6); FE.flareB *= Math.exp(-rdt * 2.5);   // 一拍で開いた光芒は約 1 秒で閉じる
     if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
-    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 1.3 * FE.sun) + FE.rayB * flashK(); post.shotGrade.flare = 1 + FE.flareB * flashK() + 0.7 * FE.sun;
+    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 0.7 * FE.sun) + FE.rayB * flashK(); post.shotGrade.flare = 1 + FE.flareB * flashK() + 0.7 * FE.sun;
     U.uSunCol.value.copy(SUN0).multiplyScalar(1 + 0.22 * FE.sun); ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
     U.uTime.value = R.time.real;
     fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale });

@@ -20,7 +20,7 @@ export function makeCam(camera, ride) {
     //  もっと低く近い案（高さ 0.85m、身長 0.44）は棒の先が画面の外へ出て予兆が読めなかったので捨てた（docs/75 §10.2）
     duel: { pos: [0.85, 0.95, 3.5], look: [1.4, 3.3, -14], fov: 56 },
     parry: { pos: [0.72, 1.12, 2.55], look: [1.0, 1.75, -8], fov: 44 },  // 一拍：寄って保つ（接点を画面の中央上に）
-    finisher: { pos: [-0.35, 0.34, 2.7], look: [1.05, 2.45, -8], fov: 46 },  // とどめ：主人公側の低い後ろから見上げる＝二人を夕日の逆光に（光の一線が空を背に走る）
+    finisher: { pos: [-0.15, 0.36, 3.3], look: [1.45, 2.35, -8], fov: 54 },  // とどめ：主人公側の低い後ろから見上げる＝二人を夕日の逆光に（光の一線が空を背に走る）
     run: { pos: [-1.1, 1.9, 5.2], look: [0.2, 3.6, -20], fov: 60 },     // 勝負のあと：引いて空を見る（間）
     win: { pos: [-1.1, 1.9, 5.2], look: [0.2, 3.6, -20], fov: 60 },
   };
@@ -37,7 +37,7 @@ export function makeCam(camera, ride) {
   // 短いカット（基準の追走の上に一時だけ乗る）。予兆の間・前のカットから 1.5 秒以内は出さない
   const CUTS = {
     // 斬りの決め：主人公の外側の低い所へ切り、相手を中心にゆっくり回り込む（0.55 秒で 11°＝20°/秒）。相手は画面の右のまま（左右を変えない＝docs/63 §4-1）
-    low: { dur: 0.55, ctr: [1.0, 0.95, -0.1], r: 3.0, az0: -38, az1: -27, y0: 0.42, y1: 0.55, lookY: 1.55, fov0: 46, fov1: 44, roll: -1.6 },
+    low: { dur: 0.55, ctr: [1.35, 0.95, 0.1], r: 3.3, az0: -38, az1: -27, y0: 0.42, y1: 0.55, lookY: 1.5, fov0: 52, fov1: 50, roll: -1.6 },
   };
   C.cutTo = (name) => { const c = CUTS[name], mk = motK('shake'); if (!c || C.mode !== 'duel' || mk === 0) return false; if (C.t - C.lastCut < 1.5 || (R.state && R.state.tell)) return false; C.cut = { c, t: 0, name, sweep: mk }; C.lastCut = C.t; C.snap = true; C.stat.cuts++; return true; };
   const base = V(), tmp = V(), fwd = V(), fwd0 = V(), up = V(), q = new THREE.Quaternion();
@@ -58,7 +58,7 @@ export function makeCam(camera, ride) {
     if (C.cut) { const cc = C.cut, c = cc.c; cc.t += rdt; if (cc.t >= c.dur || (R.state && R.state.tell) || C.mode !== 'duel') { C.cut = null; C.snap = true; }   // カットで戻す（なじませると 1 秒に 200° を超えて振れた。実測 docs/75 §10.2）
       else { const u = cc.t / c.dur, e = u * u * (3 - 2 * u), az = (c.az0 + (c.az1 - c.az0) * e * cc.sweep) * Math.PI / 180, y = c.y0 + (c.y1 - c.y0) * e;
         const cx = base.x + c.ctr[0] * sg, cz = c.ctr[2] + Math.max(0, ez) * 0.25;
-        C.tpos.set(cx + Math.sin(az) * c.r * sg, y, cz + Math.cos(az) * c.r); C.tlook.set(cx, c.lookY, cz - 1.0); C.tfov = c.fov0 + (c.fov1 - c.fov0) * e; troll = c.roll * Math.PI / 180 * sg; cutK = 1; } }
+        C.tpos.set(cx + Math.sin(az) * c.r * sg, y, cz + Math.cos(az) * c.r); C.tlook.set(cx + 0.25 * sg, c.lookY, cz - 1.2); C.tfov = c.fov0 + (c.fov1 - c.fov0) * e; troll = c.roll * Math.PI / 180 * sg; cutK = 1; } }
     const snap = C.snap, kk = snap || cutK ? 1 : 1 - Math.exp(-rdt * C.k); C.snap = false;
     if (!C.inited) { C.pos.copy(C.tpos); C.look.copy(C.tlook); C.fov = C.tfov; C.inited = true; }
     fwd0.subVectors(C.look, C.pos).normalize();

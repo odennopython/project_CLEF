@@ -73,8 +73,8 @@ export function makeFx(o) {
   const rnd = (a, b) => a + Math.random() * (b - a), rv = (k) => V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k);
   // 弾きの火花を足す：数を増やし、路面で跳ねる（光の跳ね）。perfect は長く多く
   F.sparkBurst = (pos, dir, color, n, o = {}) => { const c = colOf(color), lp = ride.worldToLocal(pos.clone()), d = dir ? dir.clone().normalize() : V(0, 1, 0);
-    for (let i = 0; i < n; i++) { const r = rv(1.8).add(d).normalize(), sp0 = rnd(4, o.fast || 11);
-      emit(lp, { v: r.multiplyScalar(sp0), c: c.clone().multiplyScalar(rnd(0.7, 1.5)), life: rnd(0.25, o.long || 0.7), w: rnd(0.007, 0.016), g: 9, drag: 0.35, bounce: 0.42, tl: 0.22 }); } };
+    for (let i = 0; i < n; i++) { const r = rv(1.8).add(d).normalize(), sp0 = rnd(2.5, o.fast || 8);
+      emit(lp, { v: r.multiplyScalar(sp0), c: c.clone().multiplyScalar(rnd(0.7, 1.5)), life: rnd(0.3, o.long || 0.7), w: rnd(0.011, 0.024), g: 9, drag: 0.3, bounce: 0.45, tl: 0.26 }); } };
   // 舞う光の粒：ゆっくり昇って消える（斬りの弧の上から・接点から）。暗い所では見えにくいので明るめ
   F.motes = (lp, n, color, spread = 0.25) => { const c = colOf(color); for (let i = 0; i < n; i++) emit(lp.clone().add(rv(spread)), { v: V(rnd(-0.5, 0.5), rnd(0.2, 1.0), rnd(0.3, 1.6)), c: c.clone().multiplyScalar(rnd(0.10, 0.28)), life: rnd(0.7, 1.5), w: rnd(0.008, 0.016), g: -0.6, drag: 0.5, flut: 1.2, tl: 0.02 }); };
   // 路面の水しぶき（世界の反応）：足元の水たまりから跳ねる（夕日を拾う暖色）
@@ -116,7 +116,7 @@ export function makeFx(o) {
     vertexShader: `attribute vec2 aA; varying vec2 vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `uniform vec3 uCol; uniform float uHot; varying vec2 vA; void main(){ float y = vA.y, x = vA.x;
       float rim = exp(-(1.0 - y) * 16.0) * 1.5 + exp(-(1.0 - y) * 4.0) * 0.45;   // 外の縁の鋭い光＋にじみ
-      float film = y * y * 0.16;                                                  // 内へ向かう淡い膜（人物を覆わない明るさ）
+      float film = y * y * 0.09;                                                  // 内へ向かう淡い膜（人物を覆わない明るさ）
       float fade = pow(x, 1.7); vec3 c = uCol * (rim + film) * fade;
       c += vec3(1.0, 0.93, 0.82) * uHot * pow(x, 7.0) * exp(-(1.0 - y) * 10.0) * 4.0;   // 刃のいる所だけ白く熱い
       gl_FragColor = vec4(c, 0.0); }`,
@@ -125,14 +125,19 @@ export function makeFx(o) {
   F.trailStart = (color, dur = 0.3, k = 1, ext = 0.35) => { trail.on = true; trail.until = dur; trail.age = 0; trail.pts.length = 0; trail.col.copy(colOf(color)); trail.k = k; trail.ext = ext; trail.hot = 0.35; };
   F.trailTint = (color, k = 1, dur, ext) => { if (!trail.on) return F.trailStart(color, dur || 0.3, k, ext); trail.col.copy(colOf(color)); trail.k = k; if (ext) trail.ext = ext; trail.hot = k > 1 ? 1 : 0.5; if (dur) trail.until = Math.max(trail.until, trail.age + dur * 0.6); };   // 当たりで弧の色を決める（振りの始めからの軌跡は残す）
   F.trailPts = () => trail.pts;
+  // 刃の先の軌跡を、画面で太さを持つ光の線でもなぞる（後ろからの追走では刃の弧が奥行き方向に寝て、面の帯だけでは細い線にしか見えなかった。docs/75 §12.1）
+  const gR = new THREE.BufferGeometry(), rA = new Float32Array((TN - 1) * 4 * 3), rB = new Float32Array((TN - 1) * 4 * 3), rC = new Float32Array((TN - 1) * 4 * 4), rS = new Float32Array((TN - 1) * 4 * 2), rI = [];
+  for (let i = 0; i < TN - 1; i++) { const k = i * 4; rS.set([-1, 0, 1, 0, -1, 1, 1, 1], k * 2); rI.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  gR.setAttribute('position', new THREE.BufferAttribute(rA, 3)); gR.setAttribute('aB', new THREE.BufferAttribute(rB, 3)); gR.setAttribute('aC', new THREE.BufferAttribute(rC, 4)); gR.setAttribute('aS', new THREE.BufferAttribute(rS, 2)); gR.setIndex(rI);
+  const ribbon = new THREE.Mesh(gR, mS.clone()); ribbon.frustumCulled = false; ribbon.renderOrder = 21; ribbon.visible = false; group.add(ribbon);
 
   // ── 背の光（一拍・とどめ）：人物の奥にだけ開く逆光。深さを接点より奥へ押して深度テスト＝人物の手前には描かれない（翳りの板と同じ作り）──
   const mBG = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uOpen: { value: 0 }, uPush: { value: 1.2 } },
     vertexShader: `uniform float uPush; varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * c; float zv = gl_Position.w + uPush; gl_Position.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * gl_Position.w; }`,
     fragmentShader: `uniform vec3 uCol; uniform float uK, uOpen; varying vec2 vU; void main(){ float r = length(vU); float an = atan(vU.y, vU.x);
-      float glow = exp(-r * r * 5.0) * 0.55 + exp(-r * 2.2) * 0.25;
-      float rays = pow(abs(sin(an * 7.0 + 0.4)), 14.0) * 0.6 + pow(abs(sin(an * 4.0 + 1.3)), 30.0) * 0.5;   // 光芒：開くほど長く伸びる
-      rays *= smoothstep(uOpen * 1.05, uOpen * 0.2, r) * smoothstep(0.02, 0.12, r);
+      float glow = exp(-r * r * 6.0) * 0.6 + exp(-r * 3.0) * 0.2;
+      float rays = (pow(abs(sin(an * 5.0 + 0.4)), 5.0) * 0.22 + pow(abs(sin(an * 3.0 + 1.3)), 9.0) * 0.16) * exp(-r * 2.4);   // 光芒：柔らかく、開くほど長く（放射の星形に見えないよう、尖らせず弱く）
+      rays *= smoothstep(uOpen * 1.05, uOpen * 0.2, r) * smoothstep(0.02, 0.15, r);
       float a = (glow + rays) * smoothstep(1.0, 0.85, r); gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
   }, BLEND, { depthTest: true }));
   const bglow = { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mBG), age: 9, life: 1, size: 1, k: 1 }; bglow.m.frustumCulled = false; bglow.m.visible = false; bglow.m.renderOrder = 16; group.add(bglow.m);
@@ -189,9 +194,12 @@ export function makeFx(o) {
       const n = trail.pts.length; for (let i = 0; i < TN; i++) { const p = trail.pts[Math.min(i, n - 1)] || [tmp3, tmp3], a = i < n ? 1 - i / Math.max(1, n - 1) : 0;
         const w = Math.pow(Math.max(0, a), 0.55);   // 三日月：古い所ほど内の縁が外へ寄る
         tP.set([p[1].x + (p[0].x - p[1].x) * w, p[1].y + (p[0].y - p[1].y) * w, p[1].z + (p[0].z - p[1].z) * w, p[1].x, p[1].y, p[1].z], i * 6); tA.set([a, 0, a, 1], i * 4); }
+      { let m = 0; const rc = trail.col, kk = 0.22 * trail.k; for (let i = 0; i < Math.min(n, TN) - 1; i++) { const a = 1 - i / Math.max(1, n - 1), f = Math.pow(a, 1.4), w = (0.012 + 0.03 * Math.sin(Math.PI * Math.min(1, a * 1.15)) ) * Math.min(1.6, trail.k), P0 = trail.pts[i + 1][1], P1 = trail.pts[i][1], k4 = m * 4;
+          for (let j = 0; j < 4; j++) { rA.set([P0.x, P0.y, P0.z], (k4 + j) * 3); rB.set([P1.x, P1.y, P1.z], (k4 + j) * 3); rC.set([rc.r * kk * f, rc.g * kk * f, rc.b * kk * f, w], (k4 + j) * 4); } m++; }
+        gR.setDrawRange(0, m * 6); gR.attributes.position.needsUpdate = gR.attributes.aB.needsUpdate = gR.attributes.aC.needsUpdate = true; ribbon.visible = m > 0; }
       gT.attributes.position.needsUpdate = gT.attributes.aA.needsUpdate = true; mT.uniforms.uCol.value.copy(trail.col).multiplyScalar(0.5 * trail.k); mT.uniforms.uHot.value = trail.hot * trail.k; trail.hot *= Math.pow(0.02, rdt); trail.mesh.visible = n > 1;
       F.lightAt(tmp.clone().lerp(tmp2, 0.4), trail.col, 0.12 * trail.k, 0.06, 1);   // 弧が周りを照らす
-    } else trail.mesh.visible = false;
+    } else { trail.mesh.visible = false; ribbon.visible = false; }
     // 背の光
     if (bglow.m.visible) { bglow.age += rdt; const u = bglow.age / bglow.life; if (u >= 1) bglow.m.visible = false; else { const e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3); bglow.m.scale.set(bglow.size * (0.6 + 0.4 * e), bglow.size * (0.6 + 0.4 * e), 1); mBG.uniforms.uOpen.value = e; mBG.uniforms.uK.value = bglow.k * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.6)); } }
     // 予兆の印
@@ -219,6 +227,6 @@ export function makeFx(o) {
     for (const [L, P, Cl] of [[L0, MU.uFxPos, MU.uFxCol], [L1, MU.uFxPos2, MU.uFxCol2]]) { if (L.t > 0) { L.t -= rdt; const u = Math.max(0, L.t / L.d); P.value.copy(L.p); Cl.value.copy(L.c).multiplyScalar(u); } else Cl.value.setRGB(0, 0, 0); }
   };
   F.finLine = (center, side, dur = 0.9) => { const c = ride.worldToLocal(center.clone()); F.state.finA = c.clone().add(V(-7.0, 0.05, 0.08)); F.state.finB = c.clone().add(V(7.0, -0.05, -0.08)); F.state.finLine = F.state.finDur = dur; F.lightAt(center, COL.white, 0.6, 0.35); };
-  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineThrust.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); };
+  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineThrust.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); };
   return F;
 }

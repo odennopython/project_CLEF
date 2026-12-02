@@ -195,7 +195,7 @@ async function makeVRMChar(o, gltf) {
   C.neck = (out) => H.getRawBoneNode('neck').getWorldPosition(out);
   C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
-  C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.10, hero ? 0.035 : 0.06, hero ? 0.12 : 0.03); else own.uFlash.value.setRGB(0, 0, 0); };
+  C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
   C.setExpression = (e) => { const em = vrm.expressionManager; if (!em) return; for (const n of ['happy', 'angry', 'sad', 'relaxed']) { try { em.setValue(n, 0); } catch (x) { /* */ } } try { if (e === 'hurt') em.setValue('sad', 0.6); else if (e === 'triumphant') em.setValue('happy', 0.5); else if (e === 'calm') em.setValue('relaxed', 0.5); } catch (x) { /* */ } };
   C.setFacing = () => {}; C.syncTo = () => {};
   C.glint = (dur) => { C.glintUntil = performance.now() / 1000 + (dur || 0.1); };
@@ -259,7 +259,7 @@ function makeStandIn(o) {
   C.chest = (out) => W(rig.wp.upperChest, out); C.head = (out) => out.copy(own.uHeadPos.value); C.neck = (out) => W(rig.wp.neck, out);
   C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
-  C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.10, hero ? 0.035 : 0.06, hero ? 0.12 : 0.03); else own.uFlash.value.setRGB(0, 0, 0); };
+  C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
   C.setExpression = () => {}; C.setFacing = () => {}; C.syncTo = () => {}; C.glint = () => {}; C.dispose = () => {}; C.reset = () => {};
   C.stats = () => ({ meshes: meshes.length, tris: 0, atlasPx: 0, atlasMB: 0, springJoints: 0, standIn: true });
   C.play(hero ? 'ride' : 'e_ride', { loop: true }); for (let i = 0; i < 5; i++) C.update(1 / 60);
