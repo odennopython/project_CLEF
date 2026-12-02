@@ -292,7 +292,7 @@
     if (!S.headless) { clashPoint(v1); vUp.set(-E.side * 0.6, 0.5, 0.2); fxc('spark', v1, vUp, CFG.color.ice, 5); gx('shake', 0.06, 0.12); rg('kick', -E.side * 0.07, 0.01, 0.06); anim('hero', 'block', 0.34, E.side); }
     nextStepOrIdle(E, true);
   }
-  function addPosture(E, v) { E.posture = Math.min(1, E.posture + v * E.def.postMul); E.lastGain = S.t; }
+  function addPosture(E, v) { E.posture = Math.min(S.tutor && E.n < SCRIPT.length ? CFG.tutor.keepPost : 1, E.posture + v * E.def.postMul); E.lastGain = S.t; }   // 教えの台本のあいだは崩さない（全部の動詞を教えてから、とどめ）
   function teachDone(a) { if (S.tutor) S.taught[a] = 1; if (S.hold) S.hold = false; }
   function onParry(E, perfect) {
     const last = E.pi + 1 >= E.pat.length, stag = perfect || last, F = CFG.feel;
@@ -567,9 +567,9 @@
   let warm = null;
   Cm.prewarm = (kind) => {
     const G = R.gfx; if (pool[kind] || S !== live || live.headless || !G || !G.scene || !R.char || !isF(R.char, 'createEnemy')) return;
-    try { const r = pool[kind] = R.char.createEnemy(kind), fc = []; r.root.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; fc.push(o); } }); r.root.position.set(0, -5000, 0); G.scene.add(r.root); warm = { r, fc, n: 3 }; } catch (e) { console.error('[combat] prewarm', e); }
+    try { const r = pool[kind] = R.char.createEnemy(kind), fc = []; r.root.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; fc.push(o); } }); r.root.position.set(0, -5000, 0); G.scene.add(r.root); warm = { r, fc, n: 3, hid: null }; const old = R.enemy; if (old && old !== r && old.root && old.root.visible && live.E && live.E.st === 'down') { old.root.visible = false; warm.hid = old; } } catch (e) { console.error('[combat] prewarm', e); }   // 描画回数145以下（docs/66）：先作りの数コマは、倒れて遠ざかる前の相手を描かない
   };
-  const warmTick = () => { if (!warm || --warm.n > 0) return; warm.fc.forEach((o) => { o.frustumCulled = true; }); if (R.enemy !== warm.r) warm.r.root.visible = false; warm = null; };
+  const warmTick = () => { if (!warm || --warm.n > 0) return; warm.fc.forEach((o) => { o.frustumCulled = true; }); if (R.enemy !== warm.r) warm.r.root.visible = false; if (warm.hid && R.enemy === warm.hid) warm.hid.root.visible = true; warm = null; };
   R.bus.on('duel:clear', (d) => { const rd = d && CFG.rounds[d.n + 1]; if (rd) Cm.prewarm(rd.kind); });
   function ensureHero() {
     const G = R.gfx; if (!G || !G.scene || !R.char) return;

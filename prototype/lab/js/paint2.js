@@ -68,7 +68,7 @@ function front(P, f) {
     g.fillStyle = '#3b3a44'; e.fillStyle = '#000'; for (let i = 1; i < 4; i++) { g.fillRect(sx + sw * i / 4 - 0.025, sy, 0.05, sh); e.fillRect(sx + sw * i / 4 - 0.025, sy, 0.05, sh); }
     for (let i = 0; i < 3; i++) { const px = sx + 0.2 + r() * (sw - 0.8), pw = 0.3 + r() * 0.2; g.fillStyle = hsl(r() * 360, 20, 88); g.fillRect(px, sy + 0.5 + r() * 0.6, pw, pw * 1.4); e.fillStyle = 'rgba(0,0,0,0.5)'; e.fillRect(px, sy + 0.5, pw, pw * 1.4); }  // 貼り紙
   } else if (f.ground === 'shutter') {
-    signText(P, f.sign, 0.4, gy - 0.3, W - 0.8, 0.75, { bg: '#2f6f9a', fg: '#f6f2e6', sub: 'ドライ・仕上げ・即日', subc: '#f6e6a0' });
+    signText(P, f.sign, 0.4, gy - 0.3, W - 0.8, 0.75, { bg: '#56708a', fg: '#f3efe4', sub: 'ドライ・仕上げ・即日', subc: '#ece0b0' });
     const sx = 0.5, sw = W - 2.4, sy = gy + 0.7, sh = gh - 0.7; g.fillStyle = '#b3b6b8'; g.fillRect(sx, sy, sw, sh);
     for (let yy = sy; yy < sy + sh; yy += 0.09) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(sx, yy, sw, 0.02); g.fillStyle = 'rgba(10,10,40,0.22)'; g.fillRect(sx, yy + 0.06, sw, 0.03); }
     for (let i = 0; i < 40; i++) { const rx = sx + r() * sw, ry = sy + sh - r() * r() * sh; const rr = 0.05 + r() * 0.3; const gr = g.createRadialGradient(rx, ry, 0, rx, ry, rr); gr.addColorStop(0, `rgba(140,70,35,${0.2 + r() * 0.3})`); gr.addColorStop(1, 'rgba(140,70,35,0)'); g.fillStyle = gr; g.fillRect(rx - rr, ry - rr, rr * 2, rr * 2); }

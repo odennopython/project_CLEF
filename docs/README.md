@@ -123,3 +123,4 @@
 - [67-sakurai-sources.md](67-sakurai-sources.md)：桜井政博「ゲーム作るには」の文書化された資料の評価、全261話の一覧（題・URL・要点）、核心原理38個と根拠の話（176話は公式英語字幕の書き起こしで確認）、調べきれなかった範囲
 - [71-sakurai-textbook.html](71-sakurai-textbook.html)：ゲーム作りの教科書（桜井政博「ゲーム作るには」261本→38原理、鈍への当てはめ、チェックリスト62問）。公開版 https://claude.ai/artifact/DPbqJHPFJy2LhfCAVAWyd9 。作り直しは tools/textbook/gen.py
 - [72-character-pipeline.md](72-character-pipeline.md)：人物の作り方の試作（VRM／bpy の手続き／旧・箱）の比較と数値、VRM・VRoid・Meshy の規約の確認、次の一手（AvatarSample_B をコードでナギへ。提案・判断待ち）。実験室は prototype/lab_char/
+- [74-lab-render.md](74-lab-render.md)：絵の実験室（prototype/lab/）の続き。灰紫を締めて対比、マジックアワーの帯と画素ごとに描く積雲、雨上がりの路面（地平線で折り返す映り込み）、壁の雨染み・裾の汚れ、ナギを場面に置く（?nagi）。前後の並べ絵、検査の数値、描画・メモリ（テクスチャは目安超え）、iPhone で見る点

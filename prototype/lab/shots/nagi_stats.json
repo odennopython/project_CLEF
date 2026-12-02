@@ -1,0 +1,100 @@
+{
+ "q": "nagi",
+ "size": "1280x720",
+ "stats": {
+  "01_chase": {
+   "calls": 32,
+   "tris": 58692,
+   "geoTris": 20790,
+   "tex": 33,
+   "texMB": 101.6,
+   "skyMB": 10,
+   "shadowMB": 12,
+   "rtMB": 58.3,
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": {
+    "meshes": 4,
+    "tris": 34892,
+    "atlasPx": 2048,
+    "atlasMB": 21.3,
+    "inShade": true
+   }
+  },
+  "03_tele": {
+   "calls": 32,
+   "tris": 58692,
+   "geoTris": 20790,
+   "tex": 33,
+   "texMB": 101.6,
+   "skyMB": 10,
+   "shadowMB": 12,
+   "rtMB": 58.3,
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": {
+    "meshes": 4,
+    "tris": 34892,
+    "atlasPx": 2048,
+    "atlasMB": 21.3,
+    "inShade": true
+   }
+  },
+  "11_nagi_back": {
+   "calls": 32,
+   "tris": 58692,
+   "geoTris": 20790,
+   "tex": 33,
+   "texMB": 101.6,
+   "skyMB": 10,
+   "shadowMB": 12,
+   "rtMB": 58.3,
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": {
+    "meshes": 4,
+    "tris": 34892,
+    "atlasPx": 2048,
+    "atlasMB": 21.3,
+    "inShade": true
+   }
+  },
+  "12_nagi_face": {
+   "calls": 28,
+   "tris": 58684,
+   "geoTris": 20790,
+   "tex": 33,
+   "texMB": 101.6,
+   "skyMB": 10,
+   "shadowMB": 12,
+   "rtMB": 58.3,
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": {
+    "meshes": 4,
+    "tris": 34892,
+    "atlasPx": 2048,
+    "atlasMB": 21.3,
+    "inShade": true
+   }
+  }
+ },
+ "errs": [
+  "warning [.WebGL-0xe5c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0xe5c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0xe5c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0xe5c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

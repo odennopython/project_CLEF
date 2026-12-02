@@ -675,7 +675,7 @@
     guard: ['受け', '早い', 'c'], counter: ['返し', '欲張った', 'm'], deep: ['深手', '抜けて斬る', ''], blocked: ['弾かれ', '差がない', 'c'], early: ['早い', 'EARLY ≪', 'm'], late: ['遅い', '≫ LATE', 'm'], wrong_slash: ['技違い', 'TAP はじけ', 'm'], wrong_thrust: ['技違い', '↓ かがめ', 'm'], wrong_sweep: ['技違い', '↑ とべ', 'm'] };
   let ciEl = null, ciTimer = 0, tagEl = null, tagTimer = 0; const ciLast = {}, MINOR = { parry: 1, gap: 1, duck: 1, hop: 1 };
   function tag(key) {
-    const d = TAGS[key]; if (!d) return; if (tuEl && MINOR[key]) return; if (R.state && R.state.tutor && MINOR[key]) return;   // 教えの一戦：成功の小札は出さない（文字は促しと規則の一文だけ） if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }   // 昇段の文字が出ている間、小さな札は出さない（文字を重ねない）
+    const d = TAGS[key]; if (!d) return; if (tuEl && MINOR[key]) return; if (R.state && R.state.tutor && (MINOR[key] || key === 'deep')) return;   // 教えの一戦：成功の小札は出さない（文字は促しと規則の一文だけ） if (tagEl) { tagEl.remove(); clearTimeout(tagTimer); }   // 昇段の文字が出ている間、小さな札は出さない（文字を重ねない）
     tagEl = $('div', 'tg ' + d[2], `<b>${d[0]}</b><i>${d[1]}</i>`); tagEl._k = key; if (d[2] === 'm' || d[2] === 'c') { tagEl.style.top = '31%'; tagEl.style.left = '50%'; }   /* 失敗・受けの札は、成功の札（上）と別の位置（主人公の頭上）に出す */ if (ciEl || tuEl) { tagEl.style.top = '30%'; tagEl.style.left = '79%'; } L.fx.appendChild(tagEl);   // 帯のカットインが出ている間は、技札を帯の下へ逃がす（文字が重ならない）
     const me = tagEl; tagTimer = after(d[2] === 'm' ? 760 : 430, () => { me.remove(); if (tagEl === me) tagEl = null; });
   }
