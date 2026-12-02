@@ -62,7 +62,7 @@ const SHOTS = (W) => {
   L.nagi = nagi;
   const post = makePost(renderer, opt);
   let night = null;
-  if (NIGHT) { const { setupNight } = await import('./night.js'); night = setupNight({ renderer, scene, world }); post.nightExpo = Q.has('nexpo') ? +Q.get('nexpo') : 0.78; if (Q.has('norain')) U.uRain.value = 0; }
+  if (NIGHT) { const { setupNight } = await import('./night.js'); night = setupNight({ renderer, scene, world }); post.nightExpo = Q.has('nexpo') ? +Q.get('nexpo') : 0.66; if (Q.has('norain')) U.uRain.value = 0; }
   L.night = night;
   const shots = SHOTS(world); L.shots = shots;
   if (nagi) shots.push({ name: '11_nagi_back', note: 'ナギの追走（寄り）', pos: [1.25, 1.45, -4.2], look: [0.45, 1.05, -7.6], fov: 34 }, (() => { const h = nagi.SHARED.uHeadPos.value, f = nagi.SHARED.uHeadF.value.clone(); f.y = 0; f.normalize(); const sd = new THREE.Vector3(-f.z, 0, f.x); const p = h.clone().addScaledVector(f, 1.5).addScaledVector(sd, 0.45); p.y = h.y - 0.05; return { name: '12_nagi_face', note: 'ナギの顔（顔が画面の高さの約1/3。逆光の中の読み）', pos: [p.x, p.y, p.z], look: [h.x, h.y - 0.1, h.z], fov: 24 }; })());

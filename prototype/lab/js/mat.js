@@ -4,7 +4,7 @@ import * as THREE from 'three';
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 export const SUN_AZ = 5 * Math.PI / 180, SUN_EL = 6.5 * Math.PI / 180;
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
-// 区画（?theme=night で雨の夜）。夜のときだけシェーダーに NIGHT を定義する＝夕方のシェーダーは1字も変わらない（docs/74 §8）
+// 区画（?theme=night で雨の夜）。夜のときだけシェーダーに NIGHT を定義する（夜の分岐は #ifdef の中＝夕方の計算は変わらない。画素の一致で確認、docs/74 §8）
 export const NIGHT = (() => { try { return new URLSearchParams(location.search).get('theme') === 'night'; } catch (e) { return false; } })();
 export const NL = 24;   // 夜の点光源の数（街灯・自販機・店・信号・ネオン。カメラに近い順に毎コマ選ぶ）
 const NIGHT_DEF = NIGHT ? `#define NIGHT 1\n#define NL ${NL}\n` : '';
@@ -37,8 +37,8 @@ vec3 skyBase(vec3 d){
   float az = dot(dh, sh) * 0.5 + 0.5;
   vec3 h0 = mix(vec3(0.17, 0.10, 0.21), vec3(0.46, 0.20, 0.19), pow(az, 3.0));
   vec3 h1 = mix(vec3(0.085, 0.065, 0.16), vec3(0.21, 0.10, 0.17), pow(az, 2.0));
-  vec3 h2 = vec3(0.032, 0.036, 0.105);
-  vec3 zen = vec3(0.012, 0.018, 0.060);
+  vec3 h2 = vec3(0.026, 0.030, 0.092);
+  vec3 zen = vec3(0.009, 0.014, 0.050);
   vec3 c = mix(h0, h1, smoothstep(0.0, 0.07, e));
   c = mix(c, h2, smoothstep(0.05, 0.30, e));
   c = mix(c, zen, smoothstep(0.25, 0.90, e));

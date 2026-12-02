@@ -124,8 +124,8 @@ const MUFU = {
       const ts = new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 0.009 * s, 14); ts.translate(0, 0.128 * s, 0); add(place(ts, hp, q), 0xe9e9f2, 'rightHand');
     },
   },
-  // 低い位置で結んだ長い髪：風が無いので真下へ垂れる（ナギの高いポニーテールが流れるのと対）
-  streamers: [{ bone: 'head', off: [0, 0.0, -0.1], o: { len: 0.62, w0: 0.07, w1: 0.04, th: 0.04, n: 12, sides: 8, taper: 0.5, phase: 0, grav: 30, wind: 0, flutter: 0, lw: 0.0016, color: 0xd9d9e6, follow: 0.9 } }],
+  // うなじで結んだ髪：風が無いので真下へ垂れる（ナギの高いポニーテールが流れるのと対）。頭の後ろの高い所に付けると、伏せた時に顔の前へ垂れて牙に見えた
+  streamers: [{ bone: 'head', off: [0, -0.05, -0.085], o: { len: 0.42, w0: 0.065, w1: 0.04, th: 0.04, n: 12, sides: 8, taper: 0.5, phase: 0, grav: 30, wind: 0, flutter: 0, lw: 0.0016, color: 0xd9d9e6, follow: 0.9 } }],
 };
 // 定速会（比較のためだけの写し）：縦切り prototype/slice/js/nagi.js の palette:'teisoku' と weapon:'staff' と同じ塗りと棒。lab_char で同じ場面に並べて撮るため
 const TEISOKU = {

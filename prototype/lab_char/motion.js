@@ -63,8 +63,7 @@ export class Rig {
       const po2 = po.clone().addScaledVector(d2.clone().normalize(), -po.dot(d2.clone().normalize()));
       const qf = quatAxes(rp, rs, d2, po2, Q()); this.setW(sd + 'LowerArm', qf);
       if (sd === 'right') {   // 刀を握る手：握りの軸（静止では +z）を刀の向きへ、指の向きは前腕の続き
-        const sw = V(P.sw[0], P.sw[1], P.sw[2]).normalize(), fd = d2.clone().normalize(), par = THREE.MathUtils.smoothstep(Math.abs(fd.dot(sw)), 0.8, 0.98);   // 刀が前腕とほぼ平行（突き）だと指の向きが決まらず手首が回る → その時だけ肘の外の向きを足して決める（docs/72 §11）
-        this.setW('rightHand', quatAxes(V(0, 0, 1), V(-1, 0, 0), sw, fd.addScaledVector(po2, -1.5 * par), Q()));
+        const sw = V(P.sw[0], P.sw[1], P.sw[2]).normalize(); this.setW('rightHand', quatAxes(V(0, 0, 1), V(-1, 0, 0), sw, d2.clone().normalize().multiplyScalar(1).addScaledVector(sw, 0), Q()));
       } else { const tw = Q().setFromAxisAngle(V(1, 0, 0), P.lw || 0); this.setW('leftHand', Q().copy(qf).multiply(tw)); }
     }
     // 脚：板の上の足へ IK。板は跳びで傾く（足は板についていく）

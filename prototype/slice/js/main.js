@@ -24,10 +24,10 @@ const LADDER = [
   { name: 'mid', msaa: 2 },                              // ＝?q=mid
   { name: 'm1', cloudBaked: 1 },                         // 74§4-3：頭上の雲を焼いた絵（4096 幅）へ
   { name: 'm2', dpr: 1.5, msaa: 0 },                     // 画素比 1.5・MSAA なし（FXAA は残す）
-  { name: 'low', shadowN: 6, farCull: 230, lod: 70 },    // ＝?q=low：影の標本 12→6、街を描く距離 300→230m
+  { name: 'low', shadowN: 6, farCull: 230, lod: 70 },    // ＝?q=low：影の標本 12→6、街を描く距離 270→230m、簡略版を 110→70m から
   { name: 'l1', dpr: 1.0 },                              // 自動の最後の手（固定の段には無い）
 ];
-const BASE = { cloudLite: 0, detailNear: 0, cloudBaked: 0, msaa: 4, dpr: 2, shadowN: 12, farCull: 300, lod: 110 };
+const BASE = { cloudLite: 0, detailNear: 0, cloudBaked: 0, msaa: 4, dpr: 2, shadowN: 12, farCull: 270, lod: 110 };   // farCull 270m：遠景の板の一番手前（乗り手の約 287m 先）より手前で切る
 const PRESET = { high: 0, mid: 3, low: 6 };
 const qOf = (lv) => { const o = Object.assign({}, BASE); for (let i = 1; i <= lv; i++) Object.assign(o, LADDER[i]); o.name = LADDER[lv].name; o.level = lv; return o; };
 const qArg = (Q.get('q') || 'auto').toLowerCase(), qFixed = qArg in PRESET;
@@ -112,7 +112,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); scene.add(makeDome());
   L.loadInfo.worldMs = Math.round(performance.now() - T0);
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
-  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire'], NCH = { p: 6, wire: 3 };   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
+  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire'], NCH = { p: 12, wire: 3 };   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
   const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
   const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? 0.5 : 0); } });
@@ -151,11 +151,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 
   // ── 手応え（後処理の量。実時間で減衰）──
   const FE = { kick: 0, kickD: 0.1, kickT: 9, white: 0, whiteF: 0, whiteT: 9, shade: 0, shadeT: 9, shadeD: 0.1, tint: 0, tintT: 9, tintD: 0.12, satK: 1, satT: 9, satD: 0, satR: 0.18, lastWhite: -9, tier: 0, tierL: 0, quiet: 0, whiteFrames: 0, rayB: 0, flareB: 0, sun: 0, sunT: 0, flow: 1, flowK: 1, flowT: 9, flowH: 0, flowB: 1 };   // rayB・flareB＝光芒とフレアの一時の足し（一拍で開く）、sun＝とどめの後に日が差す（光の状態。0→1）
-  const kick = (a, d) => { FE.kick = a; FE.kickD = d; FE.kickT = 0; };
+  // 安全（docs/66 §2）：R.cfg.motion.flash（ui.js）で露出の跳ね・白飛び・フレア・背の光・光芒を弱める。全画面の明暗の跳ね（露出 +25% 以上と白飛び）は 1 秒に 2 回まで、超えた分は +18% に抑える
+  const flashK = () => { const m = R.cfg && R.cfg.motion, v = m && m.flash; return v === 'off' ? 0 : v === 'low' ? 0.5 : 1; };
+  const flashTimes = [];
+  const flashOk = () => { const now = R.time.real; while (flashTimes.length && now - flashTimes[0] > 1.0) flashTimes.shift(); if (flashTimes.length >= 2) return false; flashTimes.push(now); return true; };
+  const kick = (a, d) => { a *= flashK(); if (a >= 0.25 && !flashOk()) a = 0.18; FE.kick = a; FE.kickD = d; FE.kickT = 0; };
   const shade = (a, d) => { if (a >= FE.shade * Math.max(0, 1 - FE.shadeT / FE.shadeD)) { FE.shade = a; FE.shadeD = d; FE.shadeT = 0; } };
   const impact = (mode, frames) => {
     const now = R.time.real;
-    if (mode === 'invert') { if (now - FE.lastWhite < 0.5) { kick(0.6, 0.12); return; } FE.lastWhite = now; FE.white = 1; FE.whiteF = Math.min(2, frames || 2); FE.whiteT = 0; shade(0.16, 0.5); return; }   // 一拍：逆光の白飛び（1〜2コマ）→ 間（少し翳る）
+    if (mode === 'invert') { if (now - FE.lastWhite < 0.5 || flashK() < 1 || !flashOk()) { kick(0.6, 0.12); return; }   /* 弱い・切では白飛びをやめて露出の跳ねだけ */ FE.lastWhite = now; FE.white = 1; FE.whiteF = Math.min(2, frames || 2); FE.whiteT = 0; shade(0.16, 0.5); return; }   // 一拍：逆光の白飛び（1〜2コマ）→ 間（少し翳る）
     if (mode === 'white') { kick(0.62, 0.14); return; }   // 弾き：露出が一瞬跳ねる（旧 +45%→+62%）
     if (mode === 'yellow') { kick(0.3, 0.15); return; }
     if (mode === 'ink') { shade(0.32, 0.05 + 0.03 * (frames || 1)); return; }   // 翳り：光が一瞬引く（墨の反転の代わり）
@@ -167,7 +171,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     fx: {
       spark: (p, d, c, n) => fx.spark(p, d, c, n),
       ring: (p, c, s) => fx.flare(p, c, 0.35 * (s || 1), 0.16, 1.0),
-      impactBurst: (p, c) => { fx.flare(p, c, 0.34, 0.13, 1.2); fx.lightAt(p, c, 0.22, 0.18); return true; },
+      impactBurst: (p, c) => { fx.flare(p, c, 0.34, 0.13, 1.2 * Math.max(0.4, flashK())); fx.lightAt(p, c, 0.22, 0.18); return true; },
       slashArc: (a, b, c) => { const m = a.clone().lerp(b, 0.5); fx.flare(m, c, 0.4, 0.14, 0.8); },
       dust: (p) => fx.dust(p),
     },
@@ -182,7 +186,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     fx.sparkBurst(p, new THREE.Vector3(-0.3, 1, 0.4), COL.white, pf ? 46 : 26, { fast: pf ? 14 : 11, long: pf ? 0.9 : 0.65 });   // 火花の量（旧 弾き 8・一拍 17 本）と路面で跳ねる光
     fx.motes(ride.worldToLocal(p.clone()), pf ? 14 : 6, COL.warm, 0.2);
     cam.pushIn(pf ? 0.25 : 0.5, pf ? 0.4 : 0.32);   // 前へ一押し（m）
-    if (pf) { flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); fx.lightAt(p, COL.white, 0.45, 0.4); fx.backGlow(p, COL.sun, 3.4, 1.15, 1.0, 1.3); FE.rayB = 2.2; FE.flareB = 1.2; }   // 一拍：人物の奥に逆光が開き、光芒が伸びる（白飛びは combat の impact('invert')）
+    if (pf) { flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); fx.lightAt(p, COL.white, 0.45, 0.4); fx.backGlow(p, COL.sun, 3.4, 1.15, 1.0 * flashK(), 1.3); FE.rayB = 2.2; FE.flareB = 1.2; }   // 一拍：人物の奥に逆光が開き、光芒が伸びる（白飛びは combat の impact('invert')）
     else { fx.lightAt(p, COL.white, 0.32, 0.22); FE.rayB = Math.max(FE.rayB, 0.5); } });
   R.bus.on('slash', (d) => { if (!d) return;
     if (!d.hit) { fx.trailTint(COL.ice, 0.5, 0.2); return; }
@@ -196,7 +200,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('stagger', () => { enemy.desatT = 0.12; enemy.rimT = 1; });   // よろけ：色は少しだけ抜け（旧 −25%）、縁が光る
   R.bus.on('gapclose', () => { enemy.desatT = 0; enemy.rimT = 0; });
   R.bus.on('break', () => { enemy.desatT = 0.2; enemy.rimT = 1.3; });   // 崩れ（旧 −50%）
-  R.bus.on('finisher:slash', () => { const p = enemy.chest(new THREE.Vector3()); fx.finLine(p, 1, 1.0); FE.quiet = 1; fx.backGlow(p.clone().add(new THREE.Vector3(0, 0.2, 0)), COL.sun, 4.2, 1.6, 0.9, 1.4);
+  R.bus.on('finisher:slash', () => { const p = enemy.chest(new THREE.Vector3()); fx.finLine(p, 1, 1.0); FE.quiet = 1; fx.backGlow(p.clone().add(new THREE.Vector3(0, 0.2, 0)), COL.sun, 4.2, 1.6, 0.9 * flashK(), 1.4);
     fx.petals(ride.worldToLocal(p.clone()), 30, 0.7); fx.motes(ride.worldToLocal(p.clone()), 18, COL.warm, 0.5); hero.rimT = 0.7; enemy.rimT = 1.2; });
   const flowDip = (k, hold, back) => { FE.flowK = Math.min(k, FE.flow); FE.flowT = 0; FE.flowH = hold; FE.flowB = back; };
   R.bus.on('input', () => { if (FE.flow < 0.98 && FE.flowT < FE.flowH + FE.flowB) { FE.flowK = FE.flow; FE.flowT = 0; FE.flowH = 0; FE.flowB = 0.2; } });   // 入力で打ち切る
@@ -265,7 +269,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     FE.tierL += (FE.tier - FE.tierL) * (1 - Math.exp(-rdt * 0.8));   // 勢いの段＝光の状態（段が上がるほど日が差す。ゆっくりなじむ）
     FE.rayB *= Math.exp(-rdt * 1.6); FE.flareB *= Math.exp(-rdt * 2.5);   // 一拍で開いた光芒は約 1 秒で閉じる
     if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
-    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 1.3 * FE.sun) + FE.rayB; post.shotGrade.flare = 1 + FE.flareB + 0.7 * FE.sun;
+    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 1.3 * FE.sun) + FE.rayB * flashK(); post.shotGrade.flare = 1 + FE.flareB * flashK() + 0.7 * FE.sun;
     U.uSunCol.value.copy(SUN0).multiplyScalar(1 + 0.22 * FE.sun); ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
     U.uTime.value = R.time.real;
     fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale });

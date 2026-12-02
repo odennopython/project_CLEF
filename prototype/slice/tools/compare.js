@@ -5,7 +5,8 @@ const out = process.argv[2], frames = process.argv[3].split(',').map(Number).sor
 (async () => {
   const b = await launch(); const res = {};
   for (let qi = 0; qi < qs.length; qi++) {
-    const { p, errs } = await open(b, 960, 540, 1, 'autostart&' + qs[qi]); let f = 0; res[qs[qi]] = { errs };
+    const sz = (process.env.SIZE || '960x540').split('x').map(Number); const { p, errs } = await open(b, sz[0], sz[1], 1, 'autostart&' + qs[qi]); let f = 0;   // SIZE=1688x780 で iPhone 横の画素数
+    res[qs[qi]] = { errs };
     for (const F of frames) { await p.evaluate(([a, z]) => { const L = window.__slice; for (let i = a + 1; i <= z; i++) { L.f = i; L.tick(1 / 60, i === z); } }, [f, F]); f = F;
       await p.screenshot({ path: `${out}/q${qi}_f${String(F).padStart(4, '0')}.png` }); }
     await p.close();
