@@ -89,9 +89,39 @@ class Streamer {   // lab.js の写し（ポニーテールの房）
 // 役ごと：定速会＝棒の型（e_*・tell_*・strike_*）、猫足＝neko_*（半拍ずれの溜め）、無風＝mufu_*（ナギ自身の型を鏡に）。よろけ・立ち直り・崩れ・倒れは共通
 const MAPS = { teisoku: { ride: 'e_ride', ready: 'e_ready', block: 'e_block' }, neko: { ride: 'neko_ride', ready: 'e_ready', block: 'e_block' }, mufu: { ride: 'mufu_ride', ready: 'e_ready', block: 'block' } };
 const mapName = (role, name) => { const M = MAPS[role] || MAPS.teisoku; if (M[name]) return M[name]; if (role !== 'teisoku' && /^(tell_|strike_)/.test(name)) return role + '_' + name; return name; };
-const FIT = /^(neko_|mufu_)?(tell_|strike_)|^(stagger|e_ready|down)$|^k_/;   // 予兆・打ち・よろけは、combat.js が渡す長さに合わせて伸縮する（予兆の長さ＝読みの時間を画と一致させる）
+const HOLD = /^(break|down|fall|win|stagger\w*|cut_[ab]|e_ready|k_struck|k_arch|k_issen\w*)$/;   // 終わっても待機へ戻さない動作（最後の形で止まる）
+const FIT = /^(neko_|mufu_)?(tell_|strike_)|^(stagger\w*|e_ready|down)$|^k_/;   // 予兆・打ち・よろけは、combat.js が渡す長さに合わせて伸縮する（予兆の長さ＝読みの時間を画と一致させる）
 
 // 読み込み（docs/76 §6-2 の返済）：写しを順に試し（各 2 回まで、1 回 70 秒で見切る）、全部だめなら単純な代役（makeStandIn）で遊べるようにする。
+
+// ── 倒れの口（docs/79 §5.4-3、docs/78 §11）：体を板から離して転がす（C.ext.tq＝体の中心まわりの回転、C.ext.toff＝ずらし）、板を割る（C.breakBoard）、光へ溶かす（C.ext.glow・C.ext.shrink）──
+// 板の半分：一枚に束ねた板の三角形を、重心の x の正負で二つに分ける（割れ目は板の真ん中の輪。真ん中をまたぐ帯の模様は捨てる）。割れた後は乗り物の座標（parent）の中で、跳ねて転がる
+function splitBoard(board, parent, s) {
+  const src = board.children[0], g = src.geometry, P = g.attributes.position, halves = [];
+  for (const sg of [1, -1]) { const keep = [];
+    for (let i = 0; i < P.count; i += 3) { const x0 = P.getX(i), x1 = P.getX(i + 1), x2 = P.getX(i + 2); if (Math.min(x0, x1, x2) < -1e-4 && Math.max(x0, x1, x2) > 1e-4) continue; if ((x0 + x1 + x2) * sg > 0) keep.push(i, i + 1, i + 2); }
+    const hg = new THREE.BufferGeometry(); for (const n of Object.keys(g.attributes)) { const a = g.attributes[n], arr = new Float32Array(keep.length * a.itemSize); keep.forEach((vi, k) => { for (let c = 0; c < a.itemSize; c++) arr[k * a.itemSize + c] = a.array[vi * a.itemSize + c]; }); hg.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize)); }
+    hg.translate(-sg * 0.21 * s, -0.1 * s, 0);   // 半分の重心を原点へ（重心まわりに回す）
+    const m = new THREE.Mesh(hg, src.material); m.frustumCulled = false; m.visible = false; parent.add(m); halves.push({ m, sg, v: new THREE.Vector3(), w: new THREE.Vector3(), on: false }); }
+  return halves;
+}
+function fallKit(C, parent, board, rr, s, own) {
+  const X = C.ext; X.tq = null; X.toff = new THREE.Vector3(); X.glow = 0; X.shrink = 0;
+  let halves = null; const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), pInv = new THREE.Matrix4(), _s = new THREE.Vector3(), _pv = new THREE.Vector3();
+  C.breakBoard = (vel) => { if (C.broken) return; C.broken = true; if (!halves) halves = C.halves = splitBoard(board, parent, s); board.updateMatrixWorld(true); pInv.copy(parent.matrixWorld).invert();
+    for (const h of halves) { h.on = true; h.m.visible = true; _v.set(h.sg * 0.21 * s, 0.1 * s, 0).applyMatrix4(board.matrixWorld).applyMatrix4(pInv); h.m.position.copy(_v);
+      board.getWorldQuaternion(_q); parent.getWorldQuaternion(_qi); h.m.quaternion.copy(_qi.invert().multiply(_q)); h.m.scale.set(C.mir.scale.x < 0 ? -1 : 1, 1, 1);
+      const out = _v.set(h.sg, 0, 0).applyQuaternion(h.m.quaternion); h.v.set(out.x * 1.6 + (vel ? vel.x : 0) + (Math.random() - 0.5) * 0.8, 2.6 + Math.random() * 1.2, out.z * 1.6 + (vel ? vel.z : 0)); h.w.set(h.sg * (5 + Math.random() * 4), 3 * h.sg, (Math.random() - 0.5) * 9); }
+    board.visible = false; return halves.map((h) => h.m.position); };
+  C.fallTick = (dt, drift) => {   // drift：路面に落ちた物が流れの後ろへ置いていかれる速さ（乗り物の座標の +z、m/秒）
+    if (halves) for (const h of halves) { if (!h.on) continue; h.v.y -= 12 * dt; h.m.position.addScaledVector(h.v, dt); const fl = 0.035 * s;
+      if (h.m.position.y < fl) { h.m.position.y = fl; if (h.v.y < -0.6) { h.v.y = -h.v.y * 0.38; h.w.multiplyScalar(0.6); h.hit = true; } else h.v.y = 0; h.v.x *= 0.9; h.v.z += ((drift || 0) - h.v.z) * Math.min(1, dt * 3.5); }
+      h.m.rotation.x += h.w.x * dt; h.m.rotation.y += h.w.y * dt; h.m.rotation.z += h.w.z * dt; if (h.m.position.z > 60) { h.on = false; h.m.visible = false; } }
+    if (own && own.uFlash && X.glow > 0) own.uFlash.value.setRGB(1.3 * X.glow, 0.95 * X.glow, 0.55 * X.glow); };
+  C.applyFall = (mv, pc) => { if (X.tq) { mv.quaternion.copy(X.tq); _pv.set(0, pc, 0); mv.position.copy(X.toff).add(_pv).sub(_v.copy(_pv).applyQuaternion(X.tq)); } const k = 1 - X.shrink; if (X.shrink > 0 || mv.scale.x !== 1) { mv.scale.setScalar(Math.max(0.001, k)); if (X.shrink > 0) mv.position.y += pc * X.shrink * 0.6; } };
+  C.revive = () => { C.broken = false; board.visible = true; if (halves) for (const h of halves) { h.on = false; h.m.visible = false; } X.tq = null; X.toff.set(0, 0, 0); X.glow = 0; X.shrink = 0; C.mv.scale.setScalar(1); C.root.visible = true; if (own && own.uFlash) own.uFlash.value.setRGB(0, 0, 0); };
+  C.disposeFall = () => { if (halves) for (const h of halves) { parent.remove(h.m); h.m.geometry.dispose(); } halves = null; };
+}
 // 進み具合は R.bus.emit('load', { who, p（0〜1）, state: 'fetch'|'retry'|'mirror'|'standin'|'done', url }) で出す（表示は UI 担当。無ければ main.js の仮表示）
 export const VRM_MIRRORS = {
   B: [VRM_URLS.B, 'https://cdn.jsdelivr.net/gh/madjin/vrm-samples@master/vroid/stable/AvatarSample_B.vrm'],
@@ -167,6 +197,7 @@ async function makeVRMChar(o, gltf) {
   const st = { anim: hero ? 'ride' : mapName(role, 'ride'), t: 0, animT: 0, rate: 1, bt: 9, bd: 0, auto: true };
   const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur);
   const C = { ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
+  fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => {
     let n = hero ? name : mapName(role, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(role, 'ride');
     lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05;
@@ -178,10 +209,10 @@ async function makeVRMChar(o, gltf) {
     const dtA = dtIn; let dt = Math.min(dtIn, 1 / 30);   // 揺れ物は大きな一歩で弾けるので 1/30 秒で切る（とどめの「止め絵の姿勢へ送る」一歩で、マフラーが画面の外まで伸びた）
     st.t += dt; const d = ANIMS[st.anim];
     st.animT += dtA * st.rate; C.animT = st.animT / st.rate;
-    if (!d.loop && st.animT > d.dur + 0.12 && !/^(break|down|fall|win|stagger|e_ready)$/.test(st.anim)) C.play('ride');   // 一つの動作が終わったら板の上の待機へ
+    if (!d.loop && st.animT > d.dur + 0.12 && !HOLD.test(st.anim)) C.play('ride');   // 一つの動作が終わったら板の上の待機へ
     let P = sample(st.anim, st.animT, 0); st.bt += dt;
     if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); }   // flip：宙返り（体の中心を軸に、板ごと回る）
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
       board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
     wind(st.t); apply(dt); root.updateMatrixWorld(true);
     // 頭の座標（顔の陰・髪の輪）
@@ -218,7 +249,7 @@ async function makeVRMChar(o, gltf) {
   C.syncTo = () => {};
   C.glint = (dur) => { C.glintUntil = performance.now() / 1000 + (dur || 0.1); };
   C.dispose = () => {   // 次の相手へ替える時に、GPU の絵と形を手放す（テクスチャ 100MB 以下＝相手は1人ずつしか持たない。docs/75 §14）
-    parent.remove(root); if (cloth) parent.remove(cloth.group); streamers.forEach((x) => parent.remove(x.group));
+    parent.remove(root); if (cloth) parent.remove(cloth.group); streamers.forEach((x) => parent.remove(x.group)); C.disposeFall();
     const seen = new Set(), dm = (m) => { if (!m || seen.has(m)) return; seen.add(m); m.dispose(); };
     const drop = (o) => o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(dm); });
     drop(root); streamers.forEach((x) => drop(x.group)); if (cloth) drop(cloth.group);
@@ -263,14 +294,15 @@ function makeStandIn(o) {
   const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, bt: 9, bd: 0 };
   const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur), up = V(0, 1, 0), dd = V(), hz = V(), qq = new THREE.Quaternion();
   const C = { ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
+  fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => { let n = hero ? name : mapName(RIVALS[role] ? role : 'teisoku', name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(RIVALS[role] ? role : 'teisoku', 'ride');
     lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05; const d = ANIMS[n]; st.rate = FIT.test(n) && op.dur > 0 ? d.dur / op.dur : 1; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; };
   const place = (me, a, b, r) => { dd.subVectors(b, a); const l = Math.max(1e-3, dd.length()); me.position.lerpVectors(a, b, 0.5); me.quaternion.setFromUnitVectors(up, dd.multiplyScalar(1 / l)); me.scale.set(r, l + r * 0.9, r); };
   const tipL = V(), gripL = V(), tailL = V();
   C.update = (dtIn) => { const dt = Math.min(dtIn, 1 / 30); st.t += dt; const d = ANIMS[st.anim]; st.animT += dtIn * st.rate; C.animT = st.animT / st.rate;
-    if (!d.loop && st.animT > d.dur + 0.12 && !/^(break|down|fall|win|stagger|e_ready)$/.test(st.anim)) C.play('ride');
+    if (!d.loop && st.animT > d.dur + 0.12 && !HOLD.test(st.anim)) C.play('ride');
     let P = sample(st.anim, st.animT, 0); st.bt += dt; if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); }   // flip：宙返り（体の中心を軸に、板ごと回る）
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
       board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
     for (const g of segs) { place(g.me, rig.wp[g.a], rig.wp[g.b], g.r); g.line.position.copy(g.me.position); g.line.quaternion.copy(g.me.quaternion); g.line.scale.copy(g.me.scale); }
     headM.position.copy(rig.wp.head).add(hz.set(0, 0.07 * s, 0).applyQuaternion(rig.wq.head)); hairM.position.copy(headM.position).add(hz.set(0, 0.012 * s, -0.01 * s).applyQuaternion(rig.wq.head)); hairM.quaternion.copy(rig.wq.head);
