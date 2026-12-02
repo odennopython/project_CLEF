@@ -1,0 +1,182 @@
+{
+ "q": "theme=night",
+ "size": "1280x720",
+ "stats": {
+  "01_chase": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "02_low_backlight": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "03_tele": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "04_ultrawide_sky": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "05_close": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "06_crossing": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "07_wires_up": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "08_side": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "09_road_puddle": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  },
+  "10_reverse": {
+   "calls": 37,
+   "tris": 59928,
+   "geoTris": 21570,
+   "tex": 25,
+   "texMB": 104.3,
+   "skyMB": 2.5,
+   "shadowMB": 0,
+   "rtMB": 61.5,
+   "theme": "night",
+   "size": [
+    1280,
+    720
+   ],
+   "glb": true,
+   "nagi": null
+  }
+ },
+ "errs": [
+  "warning [.WebGL-0x191c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x191c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x191c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning [.WebGL-0x191c00383c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+ ]
+}

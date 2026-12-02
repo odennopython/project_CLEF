@@ -81,7 +81,7 @@
           [{ w: 1.5, s: ['slash', 'slash'] }, { w: 2, s: ['thrust', 'slash'] }, { w: 3, s: ['slash', 'slash>thrust', 'slash'] }, { w: 2.5, s: ['sweep', 'thrust>slash', 'sweep'] }, { w: 1.5, s: ['slash~', 'thrust'] }, { w: 1.5, s: ['sweep', 'slash', 'thrust'] }],
         ] },
     },
-    gruntScript: [['slash'], ['slash'], ['thrust'], ['slash'], ['sweep'], ['slash']],   // 最初の一戦の台本（docs/01「試遊の観察」、docs/75 §10 で 9→6 手に短く）：弾き→斬り を2回（最初の30秒に）、屈む、弾く、跳ぶ、弾く→崩れ→とどめ（約29秒）。動詞は一度に一つ。促しの文字は最初の一回だけ
+    gruntScript: [['slash'], ['slash'], ['thrust'], ['slash'], ['sweep'], ['slash']],   // 最初の一戦の台本（docs/01「試遊の観察」、docs/75 §11 で 9→6 手に短く）：弾き→斬り を2回（最初の30秒に）、屈む、弾く、跳ぶ、弾く→崩れ→とどめ（約29秒）。動詞は一度に一つ。促しの文字は最初の一回だけ
     text: { tipSlash: '横斬りは TAP で はじく', tipThrust: '突きは SWIPE ↓ で かがむ', tipSweep: '足払いは SWIPE ↑ で とぶ', tap: 'TAP — はじけ！', duck: 'SWIPE ↓ — かがめ！', hop: 'SWIPE ↑ — とべ！', cutR: 'SWIPE → — 斬れ！', cutL: '斬れ！ — ← SWIPE', rule: '弾くと、斬れる', finR: 'SWIPE → — とどめ！', finL: 'とどめ！ — ← SWIPE', brk: 'BREAK', sync: 'SYNC — 斬れない', boss: '無風', phase2: '無風 — 第二形' },
     bots: {
       human: { rt: 0.2, rtJ: 0.045, acc: 0.85, sig: 0.05, sigEv: 0.07, slashGap: 0.31, greedy: 0.2, strAcc: 0.9 },
@@ -344,7 +344,7 @@
     opt(R.hero, 'setEdge', true);
     if (S.tutor && !S.taught.cut) { banner(screenSideLive() > 0 ? CFG.text.cutR : CFG.text.cutL, 'prompt'); }
   }
-  function greedOn() { return S.stage > 1 || S.duel >= CFG.greed.fromDuel || S.plays >= 1; }   // 教えの一戦に勝った後の「もう一度」からは、欲張りの予兆と返しを入れる（docs/76 の1、docs/75 §10）
+  function greedOn() { return S.stage > 1 || S.duel >= CFG.greed.fromDuel || S.plays >= 1; }   // 教えの一戦に勝った後の「もう一度」からは、欲張りの予兆と返しを入れる（docs/76 の1、docs/75 §11）
   // 欲張りへの返し：立ち直りざまの横斬り（予兆は短いが tellMin 以上＝実時間の窓は変えない）
   function beginCounter(E) {
     E.mid = false; E.chain = false; E.warnAt = -1; E.ctrPend = false; E.pat = COUNTER; E.pi = 0; E.atk.brake = false; S.st.counter++; opt(R.hero, 'setEdge', false);
@@ -353,7 +353,7 @@
     if (!S.headless) { clashPoint(v1); vUp.set(-E.side * 0.6, 0.9, 0.2); fxc('spark', v1, vUp, CFG.color.ice, 6); rg('kick', -E.side * 0.05, 0.01, 0.05); }
   }
   function screenSideLive() { return S.headless ? (S.E ? S.E.side : 1) : screenSide(); }
-  // UI への合図（docs/75 §10）：失敗の札に「どれだけ早かったか」「何をしていたか」を渡す（判定には使わない）
+  // UI への合図（docs/75 §11）：失敗の札に「どれだけ早かったか」「何をしていたか」を渡す（判定には使わない）
   const ownT = (a) => (a === 'slash' ? Math.max(S.tapT, S.tapWas) : a === 'thrust' ? Math.max(S.duckT, S.duckWas) : Math.max(S.ollieT, S.ollieWas));
   const didOther = (a) => { const t = { tap: Math.max(S.tapT, S.tapWas), down: Math.max(S.duckT, S.duckWas), up: Math.max(S.ollieT, S.ollieWas) }; delete t[ANSWER[a]]; return Object.keys(t).sort((x, y) => t[y] - t[x])[0]; };
   function onHit(E, a, why) {

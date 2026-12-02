@@ -221,12 +221,14 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     U.uCloudBaked.value = q.cloudBaked && U.uSkyTex3.value ? 1 : 0;
     if (!Q.has('msaa')) post.setMsaa(q.msaa);
     if (!Q.has('dpr') && dprMax !== q.dpr) { dprMax = q.dpr; resize(); }
-    CITY.farCull = q.farCull; CITY.lod = q.lod;
+    CITY.farCull = Q.has('far') ? +Q.get('far') : q.farCull; CITY.lod = Q.has('lod') ? +Q.get('lod') : q.lod;   // ?far=・?lod= は比べる用
   };
   applyQ(QS.level);
   L.setQ = (lv) => applyQ(typeof lv === 'string' ? PRESET[lv] : lv);
   // 街の塊：後ろ（カメラより 30m 以上後ろ）と遠く（farCull より先）は描かない、lod より先は簡略版（細かい三角形を除いた索引）
+  const NOLOD = flag('nolod', false);   // 比較用：塊を全部、元の細かさで描く（後ろ・遠く・簡略版の手を切る）
   const cityLod = () => {
+    if (NOLOD) { for (const m of cmesh) { m.visible = true; m.geometry = m.userData.ch.near; } return; }
     const cz = camera.position.z;
     for (const m of cmesh) { const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz;
       if (behind > 30 || ahead > CITY.farCull) { m.visible = false; continue; }
@@ -322,7 +324,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const w = AUTO.win.slice().sort((a, b) => a - b), med = w[w.length >> 1]; AUTO.win.length = 0;
     if (med <= 18.5) { AUTO.lastMed = 0; AUTO.noGain = 0; return; }
     if (AUTO.lastMed && med > AUTO.lastMed * 0.95) AUTO.noGain++; else AUTO.noGain = 0;
-    if (AUTO.noGain >= 2 || QC.level >= LADDER.length - 1) { AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: QC.name, med }); return; }
+    if (AUTO.noGain >= 2) { applyQ(Math.max(0, QC.level - 2)); AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: 'no-gain', back: QC.name, med }); try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 無い */ } return; }   // 下げても速くならない＝描く重さではない（30fps 上限など）。下げた2段を戻して止める
+    if (QC.level >= LADDER.length - 1) { AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: 'bottom', med }); return; }
     AUTO.lastMed = med; applyQ(QC.level + 1); AUTO.hold = 2.5; AUTO.log.push({ t: +R.time.real.toFixed(1), med: +med.toFixed(1), to: QC.name });
     try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 覚えられなくても動く */ }
   };

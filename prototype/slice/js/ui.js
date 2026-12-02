@@ -1,4 +1,4 @@
-// ui.js（縦切り）：静かな最小限の画面。体力（主人公）と相手の体幹だけ。教えの文字は combat.js の台本どおり出す。docs/75 §10。
+// ui.js（縦切り）：静かな最小限の画面。体力（主人公）と相手の体幹だけ。教えの文字は combat.js の台本どおり出す。docs/75 §11。
 // 書体：読ませる言葉（題・場所・規則の一文・勝ち負け）は明朝（Shippori Mincho）、一目で取る言葉（促し・失敗の札・名前）はゴシック（Zen Kaku Gothic New）。
 // 置き場：言葉は一か所（主人公の左上の「教えの枠」）だけに出す＝2行が重ならない。夕空の明るい中央を避け、街の暗い側に置き、薄い藍の帯（ぼかした楕円）を敷く。
 // 出す順と消す時：新しい言葉が古い言葉を置き換える。促しは、その動詞をした瞬間（弾いた・斬った・抜けた・とどめ・斬られた・差が閉じた）に消す。規則の一文は促しに消されない。
@@ -11,7 +11,7 @@
   const MKEY = 'slice.motion', MOT = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(MKEY) || 'null'); } catch (e) { /* */ }
     let red = false; try { red = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* */ }
     return Object.assign({ flash: red ? 'low' : 'normal', shake: red ? 'low' : 'normal' }, o || {}); })();
-  R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // combat.js の flashK・shakeK が読む（cam.js・main.js の白飛びと露出の跳ねは未対応＝docs/75 §10）
+  R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // combat.js の flashK・shakeK が読む（cam.js・main.js の白飛びと露出の跳ねは未対応＝docs/75 §11）
   const saveMot = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOT)); } catch (e) { /* */ } };
   const MOPT = { flash: [['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']], shake: [['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']] };
   function motRow() {
@@ -161,7 +161,7 @@
     nopeEl = el('nope'); window.addEventListener('pointerdown', (e) => { ptrX = e.clientX; ptrY = e.clientY; }, { capture: true, passive: true });
     R.bus.on('nope', () => { nopeT = T(); nopeEl.style.left = (ptrX >= 0 ? ptrX : innerWidth * 0.45) + 'px'; nopeEl.style.top = (ptrY >= 0 ? ptrY : innerHeight * 0.55) + 'px'; ptrX = ptrY = -1; });
     // 褒める・名前を教える（docs/76 の8）：初めての一拍（2回まで）、初めての横ずらし、初めての立ち直りの予兆（2回まで）を、札の行で一度だけ
-    R.bus.on('parry', (d) => { if (d && d.perfect && perfN < 2) { perfN++; showTag(`<span>一拍　ちょうど</span>${ruler('slash', 0)}${perfN === 1 ? '<span style="opacity:.75">差が長い</span>' : ''}`, 1.6, 'praise'); } });
+    R.bus.on('parry', (d) => { if (d && d.perfect && perfN < 2) { perfN++; showTag(`<span>一拍　ちょうど</span>${ruler('slash', 0)}${perfN === 1 ? '<span style="opacity:.75">差が長い</span>' : ''}`, 1.6, 'praise'); S.tag.t += 0.6; } });   // 一拍の白飛びと寄りのカットが明けてから（0.6 秒後）出す
     R.bus.on('dodge', (d) => { if (d && d.away && awayN < 1) { awayN++; showTag('<span>横ずらし</span><span style="opacity:.75">避けるだけ・斬れない</span>', 1.8); } });
     R.bus.on('enemy:rally', () => { if (rallyN < 2) { rallyN++; showTag('<span style="color:#ff9c86">立ち直り</span><span style="opacity:.8">欲張ると 返される</span>', 1.4); } });
     // 休止のボタン（タッチ用。docs/76 の3）と、縦持ちの一枚
