@@ -144,7 +144,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.mem = () => ({ worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +(skyStat.bytes / 1048576).toFixed(1), shadowMB: +(SM * SM * 3 / 1048576).toFixed(1), rtMB: +(post.bytes / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1) });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(480, 270, { type: THREE.HalfFloatType, depthBuffer: true });
-  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
   L.occ = (thr = 0.12) => {
     const vis = []; scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) vis.push([o, o.visible]); });
     const isChar = (o) => { let p = o; while (p) { if (p === hero.root || p === enemy.root || (hero.cloth && p === hero.cloth.group) || hero.streamers.some((x) => x.group === p)) return true; p = p.parent; } return false; };
@@ -159,8 +159,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); const B = read();
     // 翳りの板（乗算）が人物を沈める割合：白地に翳りの板だけを描き、人物の画素のうち 0.7 倍より暗くなった割合
     const isDark = (o) => o.material && o.material.blendDst === THREE.SrcColorFactor;
+    // 翳りの板は遠平面の深さで深度テストするので、先に街と人物の深さだけを書く（色は書かない）
+    for (const [o, v] of vis) o.visible = !isFx(o) && v; if (dome) dome.visible = false;
+    renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(occRT); renderer.clear(); scene.overrideMaterial = depthOnly; renderer.render(scene, camera); scene.overrideMaterial = null;
     for (const [o, v] of vis) o.visible = isFx(o) && isDark(o) && v;
-    renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); const D = read(); renderer.setClearColor(0x000000, 1);
+    const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = ac; const D = read(); renderer.setClearColor(0x000000, 1);
     for (const [o, v] of vis) o.visible = v; if (dome) dome.visible = true; renderer.setRenderTarget(null);
     let ch = 0, cov = 0, dk = 0; for (let i = 0; i < 480 * 270; i++) { if (h2f(A[i * 4]) > 0.5) { ch++; const l = 0.2126 * h2f(B[i * 4]) + 0.7152 * h2f(B[i * 4 + 1]) + 0.0722 * h2f(B[i * 4 + 2]); if (l > thr) cov++; const ld = 0.2126 * h2f(D[i * 4]) + 0.7152 * h2f(D[i * 4 + 1]) + 0.0722 * h2f(D[i * 4 + 2]); if (ld < 0.7) dk++; } }
     return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode };

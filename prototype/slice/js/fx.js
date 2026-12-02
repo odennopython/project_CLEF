@@ -2,6 +2,7 @@
 // 光は加算の HDR で、alpha は 0 を書く（後処理の alpha＝空の抜け／水たまりを壊さない）。ブルームでにじむ。
 // 教科書 原理18（docs/67、H01「加算合成だけに頼らない。暗い色を混ぜ、どんな背景でもコントラストで目立たせる」）：火花の筋と接点のフレア・予兆のきらめきの下に、
 //  同じ形を太く広げた「翳りの板」を乗算で先に描く（藍紫へ沈める）。乗算なので明るい夕空の上でだけ強く効き、暗い人物・路面の上ではほとんど変わらない＝空を背にした時だけ暗い縁が立つ。
+//  翳りの板は深さだけを接点より 1.5m 奥へ押し出して深度テストを掛ける（画面の位置と大きさは同じ）＝人物（接点から ±0.5m ほど）には掛からず、その奥の明るい道の奥・空・壁にだけ掛かる（予兆と顔を沈めない）。
 //  alpha（空の抜け）も同じ割合で下げる：一拍の白飛びと光芒は空の alpha から足されるので、そのままだと翳りが白に埋もれる。
 //  ・火花：刃の接点から飛ぶ短い光の筋（速度の向きに伸ばした板）。白＝弾いた／青白＝弾かれた・受けた／金＝斬れた／藍＝斬られた（docs/01「火花の色の固定」）
 //  ・接点の小さなフレア：芯のにじみ＋横の筋＋細い4本の光条（0.1〜0.2秒）。点光源として路面・壁・人物を照らす（mat.js／shade.js の uFxPos）
@@ -15,8 +16,8 @@ import * as THREE from 'three';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const BLEND = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
 const MUL = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.SrcAlphaFactor, transparent: true, depthWrite: false };   // 乗算（dst×src）。alpha（空の抜け）も同じ割合で下げる＝白飛び・光芒の中でも翳りが残る
-const DARK = new THREE.Color(0.20, 0.15, 0.30);   // 翳りの色（乗算の係数。藍紫＝新海調の陰の色。灰色にしない）
-export const SHADOW = { spark: 0.80, flare: 0.55, wide: 3.2 };   // 翳りの強さ（0＝旧＝加算だけ）。?nodark で 0
+const DARK = new THREE.Color(0.13, 0.10, 0.24);   // 翳りの色（乗算の係数。藍紫＝新海調の陰の色。灰色にしない）
+export const SHADOW = { spark: 1.0, flare: 1.0, wide: 4.0, flareSize: 2.0, push: 1.5 };   // 翳りの強さ（0＝旧＝加算だけ）。?nodark で 0
 export const COL = {   // HDR（リニア）
   white: new THREE.Color(9.0, 8.2, 7.2), ice: new THREE.Color(3.2, 5.4, 8.0), gold: new THREE.Color(9.0, 5.6, 2.0), bruise: new THREE.Color(0.9, 0.95, 2.6), coral: new THREE.Color(8.0, 2.6, 1.9), warm: new THREE.Color(7.0, 4.6, 2.4),
 };
@@ -42,14 +43,14 @@ export function makeFx(o) {
   }, BLEND));
   const mSp = new THREE.Mesh(gS, mS); mSp.frustumCulled = false; mSp.renderOrder = 20; group.add(mSp);
   // 火花の翳り：同じ板を太く（3.2倍、最小 3.5px）広げ、芯の外まで藍紫へ沈める。強さは火花の明るさに比例（着地の水しぶきのような淡い粒はほぼ沈めない）
-  const mSd = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes: mS.uniforms.uRes, uK: { value: SHADOW.spark }, uWide: { value: SHADOW.wide }, uDark: { value: DARK } },
-    vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; uniform float uWide; varying vec4 vC; varying vec2 vS;
+  const mSd = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes: mS.uniforms.uRes, uK: { value: SHADOW.spark }, uWide: { value: SHADOW.wide }, uDark: { value: DARK }, uPush: { value: SHADOW.push } },
+    vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; uniform float uWide, uPush; varying vec4 vC; varying vec2 vS;
       void main(){ vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
         vec2 sa = a.xy / a.w, sb = b.xy / b.w; vec2 d = (sb - sa) * uRes; float L = length(d); vec2 t = L > 1e-3 ? d / L : vec2(1.0, 0.0); vec2 n = vec2(-t.y, t.x);
         vec4 p = mix(a, b, aS.y); float w = max(3.5, aC.w * uWide * uRes.y / max(p.w, 0.05));
-        p.xy += n * aS.x * w / uRes * p.w; p.xy += t * (aS.y * 2.0 - 1.0) * w * 0.5 / uRes * p.w; gl_Position = p; vC = aC; vS = aS; }`,
+        p.xy += n * aS.x * w / uRes * p.w; p.xy += t * (aS.y * 2.0 - 1.0) * w * 0.5 / uRes * p.w; float zv = p.w + uPush; p.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * p.w; gl_Position = p; vC = aC; vS = aS; }`,   // 深さだけ uPush（m）奥へ＝人物より奥の物にだけ描く
     fragmentShader: `uniform float uK; uniform vec3 uDark; varying vec4 vC; varying vec2 vS; void main(){ float e = 1.0 - abs(vS.x); e = sqrt(max(e, 0.0)); float tail = mix(0.35, 1.0, vS.y);
-      float m = clamp(max(vC.r, max(vC.g, vC.b)) / 6.0, 0.0, 1.0); float k = uK * m * e * tail; gl_FragColor = vec4(mix(vec3(1.0), uDark, k), 1.0 - k * 0.85); }`,
+      float m = clamp(max(vC.r, max(vC.g, vC.b)) / 6.0, 0.0, 1.0); float k = min(0.9, uK * m * e * tail); gl_FragColor = vec4(mix(vec3(1.0), uDark, k), 1.0 - k * 0.85); }`,
   }, MUL));
   const mSpD = new THREE.Mesh(gS, mSd); mSpD.frustumCulled = false; mSpD.renderOrder = 17; group.add(mSpD);
   for (let i = 0; i < N; i++) sp.push({ on: false, p: V(), v: V(), c: new THREE.Color(), life: 0, age: 0, w: 0.01, len: 0.06, g: 9 });
@@ -76,14 +77,14 @@ export function makeFx(o) {
       float an = atan(q.y, q.x); float rays = pow(abs(cos(an * 2.0 + 0.6)), 90.0) * exp(-r * 4.0) * 0.8 * uRay;   // 細い4本の光条
       float a = (core + hs + rays) * smoothstep(1.0, 0.6, r); gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
   }, BLEND, { depthTest: false }));
-  // フレアの翳り：芯のまわりを丸く藍紫へ沈める（横の筋の伸びは追わない＝丸い翳り。芯と光条はその上に加算で乗る）
-  const mFlD = new THREE.ShaderMaterial(Object.assign({ uniforms: { uK: { value: 0 }, uDark: { value: DARK } }, depthTest: false,
-    vertexShader: `varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * c; }`,
-    fragmentShader: `uniform float uK; uniform vec3 uDark; varying vec2 vU; void main(){ vec2 q = vU * vec2(2.2, 1.0); float r = length(q);
-      float d = exp(-pow(r / 0.62, 2.0)) * smoothstep(1.0, 0.8, length(vU)); float k = clamp(uK * d, 0.0, 0.92); gl_FragColor = vec4(mix(vec3(1.0), uDark, k), 1.0 - k * 0.85); }`,
+  // フレアの翳り：芯の外を輪の形に藍紫へ沈める（フレアの加算の上から掛ける＝明るい芯 → 暗い輪 → 空、の順にくっきり分ける。横の筋の先は輪の外へ残る）
+  const mFlD = new THREE.ShaderMaterial(Object.assign({ uniforms: { uK: { value: 0 }, uDark: { value: DARK }, uPush: { value: SHADOW.push } },
+    vertexShader: `uniform float uPush; varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * c; float zv = gl_Position.w + uPush; gl_Position.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * gl_Position.w; }`,
+    fragmentShader: `uniform float uK; uniform vec3 uDark; varying vec2 vU; void main(){ float r = length(vU);
+      float d = smoothstep(0.16, 0.30, r) * (1.0 - smoothstep(0.50, 0.80, r)); /* 輪：芯（中心 0.16 まで）は残し、その外を沈めて外で早く切る */ float k = clamp(uK * d, 0.0, 0.88); gl_FragColor = vec4(mix(vec3(1.0), uDark, k), 1.0 - k * 0.85); }`,
   }, MUL));
-  const mkDark = (m) => { const d = new THREE.Mesh(m.geometry, mFlD.clone()); d.frustumCulled = false; d.visible = false; d.renderOrder = 16; group.add(d); m.dark = d; return d; };
-  const syncDark = (m, k) => { const d = m.dark; d.visible = m.visible && k > 0.002; if (!d.visible) return; d.position.copy(m.position); d.scale.copy(m.scale); d.material.uniforms.uK.value = k; };
+  const mkDark = (m) => { const d = new THREE.Mesh(m.geometry, mFlD.clone()); d.frustumCulled = false; d.visible = false; d.renderOrder = 24; group.add(d); m.dark = d; return d; };   // フレアの加算の後に掛ける（下に敷くと芯の筋とにじみに埋もれる）
+  const syncDark = (m, k) => { const d = m.dark; d.visible = m.visible && k > 0.002; if (!d.visible) return; d.position.copy(m.position); const r = m.scale.y * SHADOW.flareSize; d.scale.set(r, r, 1); d.material.uniforms.uK.value = k; };   // 正円で、フレアの高さの 2 倍。輪は芯のすぐ外だけ（広く薄い翳りは雲の影に見えて縁にならない）
   const flares = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFl.clone()); m.frustumCulled = false; m.visible = false; m.renderOrder = 22; group.add(m); mkDark(m); flares.push({ m, age: 9, life: 0.15, size: 0.5, k: 1, dk: 1 }); }
   let flI = 0;
   F.flare = (pos, color, size = 0.6, life = 0.14, k = 1, ray = 1) => { const f = flares[flI++ % flares.length]; f.m.position.copy(ride.worldToLocal(pos.clone())); f.m.material.uniforms.uCol.value.copy(colOf(color)); f.m.material.uniforms.uRay.value = ray; f.age = 0; f.life = life; f.size = size; f.k = k; const c = colOf(color); f.dk = Math.min(1, Math.max(c.r, c.g, c.b) / 8); f.m.visible = true; return f; };
