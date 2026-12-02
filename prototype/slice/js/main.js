@@ -8,7 +8,7 @@ import { buildWorld } from './world.js';
 import { makePost } from './post.js';
 import { linkFx } from './shade.js';
 import { makeChar, fitEnv, VRM_URLS } from './chars.js';
-import { makeFx, COL } from './fx.js';
+import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -58,6 +58,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   document.getElementById('load').remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U }), cam = makeCam(camera, ride);
+  if (flag('nodark', false)) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
   // 斬りの振りが始まった瞬間に刃の光の帯を出す（当たりは 35〜80ms 後。帯の色は当たりで決まる）
   { const pl = hero.play; hero.play = (n, o) => { pl(n, o); if (n === 'slash' || n === 'finisher') fx.trailStart(COL.warm, n === 'finisher' ? 0.28 : 0.22, 0.55); }; }
 
@@ -156,9 +157,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const [o, v] of vis) o.visible = isFx(o) && v;
     const dome = scene.children.find((c) => c.isMesh && c.renderOrder === 10); if (dome) dome.visible = false;
     renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); const B = read();
+    // 翳りの板（乗算）が人物を沈める割合：白地に翳りの板だけを描き、人物の画素のうち 0.7 倍より暗くなった割合
+    const isDark = (o) => o.material && o.material.blendDst === THREE.SrcColorFactor;
+    for (const [o, v] of vis) o.visible = isFx(o) && isDark(o) && v;
+    renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); const D = read(); renderer.setClearColor(0x000000, 1);
     for (const [o, v] of vis) o.visible = v; if (dome) dome.visible = true; renderer.setRenderTarget(null);
-    let ch = 0, cov = 0; for (let i = 0; i < 480 * 270; i++) { if (h2f(A[i * 4]) > 0.5) { ch++; const l = 0.2126 * h2f(B[i * 4]) + 0.7152 * h2f(B[i * 4 + 1]) + 0.0722 * h2f(B[i * 4 + 2]); if (l > thr) cov++; } }
-    return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode };
+    let ch = 0, cov = 0, dk = 0; for (let i = 0; i < 480 * 270; i++) { if (h2f(A[i * 4]) > 0.5) { ch++; const l = 0.2126 * h2f(B[i * 4]) + 0.7152 * h2f(B[i * 4 + 1]) + 0.0722 * h2f(B[i * 4 + 2]); if (l > thr) cov++; const ld = 0.2126 * h2f(D[i * 4]) + 0.7152 * h2f(D[i * 4 + 1]) + 0.0722 * h2f(D[i * 4 + 2]); if (ld < 0.7) dk++; } }
+    return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode };
   };
   // 入れる：?autostart ならすぐ始める。そうでなければタイトル
   if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
