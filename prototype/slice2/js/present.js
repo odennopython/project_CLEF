@@ -70,7 +70,7 @@ export function makePresent(o) {
     if (pa) {
       if (pa.kind === 'deflect' && pa.snap && !H.snap) { H.snap = true; hplay(S.lastResult === 'perfect' ? 'k_tail' : 'k_parry'); }
       if (pa.recoil && !H.recoil) { H.recoil = true; hplay('recoil'); }
-      if ((pa.kind === 'dash' || pa.kind === 'counter') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); fx.trailStart(COL.warm, 0.3, 0.4, 0.16, 26, { life: 0.2, wide: 0.36 }); }   // 刃の軌跡は振り下ろしの間だけ（旧は跳びの始めから＝回る体に白い膜が付いた）   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
+      if ((pa.kind === 'dash' || pa.kind === 'counter') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); fx.trailStart(COL.warm, 0.17, 0.4, 0.16, 26, { life: 0.2, wide: 0.36 }); }   // 刃の軌跡は振り下ろしの間だけ（旧は跳びの始めから＝回る体に白い膜が付いた）   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
     }
     // 跳びの高さ・体ごとの横回転・板の回転（kaze の playerPose と同じ式）
     let jy = 0, ry = 0, bf = 0, bspin = 0, slide = null, bjy = 0;
@@ -127,7 +127,7 @@ export function makePresent(o) {
       case 'cut': { const big = !!ev.big, ep = e.chest(V()), el = ride.worldToLocal(ep.clone());
         // 法則「火花＝刃と刃。光の弧と三日月＝斬れた」：斬れた時は火花を出さない。弧を金へ染め、相手の足元の水しぶきと舞う光の粒で世界が応える
         fx.trailTint(COL.gold, big ? 1.0 : 1.2, 0.3, big ? 0.25 : 0.4);
-        const pts = fx.trailPts(); for (let i = 0; i < Math.min(pts.length, 12); i += 3) fx.motes(pts[i][1].clone(), big ? 3 : 2, COL.gold, 0.12);
+        /* 弧の上の光の粒はやめた：見えるようになると、刃の上に白い玉が並んだ（撮って確認）。斬れた手応えは金に閃く弧だけ */
         fx.splash(el, big ? 26 : 12, big ? 1.3 : 1); fx.lightAt(ep, COL.gold, big ? 0.5 : 0.3, big ? 0.35 : 0.22); e.rimT = Math.max(e.rimT, 0.8);
         cam.kick(big ? 1.0 : 0.5); FE.kick(big ? 0.3 : 0.16, 0.12);
         if (big) { fx.ring(local(E.x, 0.03, E.z), 3.2, COL.warm); cam.fovPunch(6); cam.shakeBy(0.07); fx.petals(el.clone().add(V(0, 0.9, 0)), 10, 0.7); }

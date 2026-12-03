@@ -1,45 +1,45 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 9586,
+ "loadMs": 6963,
  "end": {
   "t": 84.8,
   "losses": 0,
   "rt": 84.8
  },
- "calls": 114,
- "tris": 122886,
+ "calls": 113,
+ "tris": 122752,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 86,
-   "tris": 96122
+   "calls": 85,
+   "tris": 95946
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 91,
-   "tris": 93496
+   "calls": 90,
+   "tris": 93452
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 114,
-   "tris": 122886
+   "calls": 113,
+   "tris": 122752
   }
  },
- "occN": 87,
+ "occN": 95,
  "occMed": 0.0046,
- "occP95": 0.0889,
+ "occP95": 0.0846,
  "occMax": 0.1263,
  "occAt": {
   "t": 76.9,
   "o": {
    "charPx": 4164,
-   "covered": 500,
-   "ratio": 0.1201,
+   "covered": 491,
+   "ratio": 0.1179,
    "ratioD": 0.1263,
    "darkRatio": 0,
    "white": 0,
@@ -54,7 +54,7 @@
  "occOver": [
   [
    73.5,
-   0.1089,
+   0.1076,
    "estep,deflected,tell:kaeshi",
    "slash3"
   ],
@@ -275,7 +275,7 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 36
+    "ms": 30
    }
   ],
   "wipeLog": [

@@ -490,7 +490,7 @@ function makeSim(o) {
     else if (S.rt < S.freezeUntil) sc = 0.04;
     else if (S.rt < S.slowUntil) sc = S.slowScale;
     else if (teachSlow()) sc = 0.4;
-    // 時間の形は旧作『風の伝説』と同じ（kaeshi の step、docs/77 §1.4、docs/78 §15.2）：落ちる側は一瞬、戻る側は 70ms の時定数でなめらかに。止め（4%）→ スローへも、スロー → 等速へも、段を付けずに戻る
+    // 時間の形は旧作『風の伝説』と同じ（kaeshi の step、docs/77 §1.4、docs/78 §17.2）：落ちる側は一瞬、戻る側は 70ms の時定数でなめらかに。止め（4%）→ スローへも、スロー → 等速へも、段を付けずに戻る
     { const c0 = S.cur == null ? 1 : S.cur; sc = S.cur = sc < c0 ? sc : c0 + (sc - c0) * Math.min(1, H / 0.07); if (sc > 0.995) sc = S.cur = 1; }
     S.scale = sc; const dt = H * sc; S.gt += dt; S.roadS += C.cruise * H * (S.hold ? 0.3 : 1);
     if (S.done) return;
@@ -683,7 +683,8 @@ function sync() {
   stE.name = S.E.name; stE.posture = S.e.B / 100; stE.kind = KIND[S.ei]; stE.phase = S.phase; stE.phases = S.E.phases; stE.st = S.mode; stE.gap = S.gapLeft(); st.enemy = stE;
   const a = S.action; if (S.mode === 'attack' && a && !a.resolved) { stTell.attack = 'slash'; stTell.peril = null; stTell.form = a.form; stTell.shape = a.move.shape; stTell.dur = a.T - a.t0; stTell.k = clamp((S.gt - a.t0) / Math.max(0.01, stTell.dur), 0, 1); st.tell = stTell; st.tellGlint = a.T - S.gt < 0.175 && a.T - S.gt > 0; if (st.tellGlint && L.glintId !== a.id) { L.glintId = a.id; sfx('glint'); } } else { st.tell = null; st.tellGlint = false; }   // 着弾の 175ms 前：刃のきらりと同じ時刻に短い高い一音（旧作と同じ「いま」）
   if (L.mode === 'fight') st.phase = S.mode === 'intro' ? 'intro' : 'duel';
-  st.hold = S.hold ? S.hold.kind : ''; st.stick = null;   // 教えの止めの間だけ、ui.js が指の形を出す（言葉は無い） st.slowOn = S.rt < S.slowUntil && S.slowScale < 0.5;
+  st.hold = S.hold ? S.hold.kind : ''; st.stick = null;   // 教えの止めの間だけ、ui.js が指の形を出す（言葉は無い）
+  st.slowOn = S.rt < S.slowUntil && S.slowScale < 0.5;
 }
 Cm.init = (o) => { const host = (o && o.host) || document.getElementById('game'); if (host && !Cm._bound) { Cm._bound = true; bindInput(host); } if (Q.has('bot')) L.botKind = Q.get('bot') || 'human'; };
 Cm.start = (stage, from) => { const S = newSim(from || 0); L.mode = 'fight'; L.paused = false; R.state.paused = false; R.time.scale = 1; L.deaths = 0; while (L.ev < S.events.length) onEv(S.events[L.ev++]); sync(); };

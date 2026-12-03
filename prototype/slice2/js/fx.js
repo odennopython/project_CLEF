@@ -44,14 +44,14 @@ export function makeFx(o) {
   const gS = new THREE.BufferGeometry(), aA = new Float32Array(N * 4 * 3), aB = new Float32Array(N * 4 * 3), aC = new Float32Array(N * 4 * 4), aS = new Float32Array(N * 4 * 2), idx = [];
   for (let i = 0; i < N; i++) { const k = i * 4; aS.set([-1, 0, 1, 0, -1, 1, 1, 1], k * 2); idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   gS.setAttribute('position', new THREE.BufferAttribute(aA, 3)); gS.setAttribute('aB', new THREE.BufferAttribute(aB, 3)); gS.setAttribute('aC', new THREE.BufferAttribute(aC, 4)); gS.setAttribute('aS', new THREE.BufferAttribute(aS, 2)); gS.setIndex(idx);
-  const mS = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uRes: { value: new THREE.Vector2(1280, 720) }, uTaper: { value: 0 }, uCore: { value: 0 } },   // 両面：板の巻きは画面でいつも時計回り（裏）になる＝片面（既定）では 1 画素も描かれなかった（docs/78 §15.1）
+  const mS = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uRes: { value: new THREE.Vector2(1280, 720) }, uTaper: { value: 0 }, uCore: { value: 0 } },   // 両面：板の巻きは画面でいつも時計回り（裏）になる＝片面（既定）では 1 画素も描かれなかった（docs/78 §17.1）
     vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; uniform float uTaper; varying vec4 vC; varying vec2 vS;
       void main(){ vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
         vec2 sa = a.xy / a.w, sb = b.xy / b.w; vec2 d = (sb - sa) * uRes; float L = length(d); vec2 t = L > 1e-3 ? d / L : vec2(1.0, 0.0); vec2 n = vec2(-t.y, t.x);
         vec4 p = mix(a, b, aS.y); float w = max(uRes.y * 0.0019, aC.w * uRes.y / max(p.w, 0.05)) * mix(1.0, mix(0.16, 1.0, aS.y), uTaper);   // 太さ（画素）。遠くでも 1.6px を下回らない
         p.xy += n * aS.x * w / uRes * p.w; p.xy += t * (aS.y * 2.0 - 1.0) * w * 0.5 / uRes * p.w; gl_Position = p; vC = aC; vS = aS; }`,
-    fragmentShader: `uniform float uCore; varying vec4 vC; varying vec2 vS; void main(){ float e = 1.0 - abs(vS.x), e2 = e * e; float tail = mix(0.25, 1.0, vS.y); vec3 c = vC.rgb * e2 * tail;
-      float m = max(vC.r, max(vC.g, vC.b)); c += vec3(1.0, 0.94, 0.86) * m * pow(e, 6.0) * vS.y * vS.y * vS.y * 0.3 * uCore;   // 頭の芯だけ白熱（縁は色のまま＝芯が白く縁が金〜紅）
+    fragmentShader: `uniform float uCore; varying vec4 vC; varying vec2 vS; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), e2 = e * e, hy = clamp(vS.y, 0.0, 1.0); float tail = mix(0.25, 1.0, hy); vec3 c = vC.rgb * e2 * tail;   // e と hy は 0〜1 に収める（細い板で MSAA の補間が外へ出る）
+      float m = max(vC.r, max(vC.g, vC.b)); c += vec3(1.0, 0.94, 0.86) * m * pow(e, 6.0) * hy * hy * hy * 0.3 * uCore;   // 頭の芯だけ白熱（縁は色のまま＝芯が白く縁が金〜紅）
       gl_FragColor = vec4(c, 0.0); }`,
   }, BLEND));
   const mSp = new THREE.Mesh(gS, mS); mSp.frustumCulled = false; mSp.renderOrder = 20; group.add(mSp);
@@ -77,7 +77,7 @@ export function makeFx(o) {
       s.c.copy(c).multiplyScalar(0.6 + Math.random() * 0.8); s.w = 0.006 + Math.random() * 0.008; s.g = 7; s.drag = 0.2; s.bounce = 0; s.flut = 0; s.tl = 0.14; s.tk = 0.018; s.ramp = null; s.flick = 0; }
     F.lightAt(pos, c, 0.10, 0.16);
   };
-  const emit = (lp, o) => { const s = sp[spI++ % N]; if (F.off.sparks) return s; s.born = ++bornN; s.on = true; s.age = 0; s.p.copy(lp); s.v.copy(o.v); s.c.copy(o.c); s.life = o.life; s.w = o.w; s.g = o.g; s.drag = o.drag != null ? o.drag : 0.2; s.bounce = o.bounce || 0; s.flut = o.flut || 0; s.ph = Math.random() * 6.28; s.tl = o.tl != null ? o.tl : 0.14; s.tk = o.tk || 0.018; s.ramp = o.ramp || null; s.flick = o.flick || 0; return s; };
+  const emit = (lp, o) => { const s = sp[spI++ % N]; if (F.off.sparks) return s; s.born = ++bornN; s.on = true; s.age = 0; s.p.copy(lp); s.v.copy(o.v); s.c.copy(o.c); s.life = o.life; s.w = o.w; s.g = o.g; s.drag = o.drag != null ? o.drag : 0.2; s.bounce = o.bounce || 0; s.flut = o.flut || 0; s.ph = Math.random() * 6.28; s.tl = o.tl != null ? o.tl : 0.14; s.tk = o.tk || 0.018; s.ramp = o.ramp || null; s.flick = o.flick || 0; s.ra = 0; return s; };
   const rnd = (a, b) => a + Math.random() * (b - a), rv = (k) => V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k);
   // 弾きの火花を足す：数を増やし、路面で跳ねる（光の跳ね）。perfect は長く多く
   F.sparkBurst = (pos, dir, color, n, o = {}) => { const c = colOf(color), lp = ride.worldToLocal(pos.clone()), d = dir ? dir.clone().normalize() : V(0, 1, 0);
@@ -123,28 +123,30 @@ export function makeFx(o) {
   gT.setAttribute('position', new THREE.BufferAttribute(tP, 3)); gT.setAttribute('aA', new THREE.BufferAttribute(tA, 2)); gT.setIndex(tI);
   const mT = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uHot: { value: 0 } }, side: THREE.DoubleSide,
     vertexShader: `attribute vec2 aA; varying vec2 vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uHot; varying vec2 vA; void main(){ float y = vA.y, x = vA.x;
-      float rim = exp(-(1.0 - y) * 26.0) * 1.7 + exp(-(1.0 - y) * 7.0) * 0.28;   // 外の縁（刃の先の通り道）の鋭い光＋わずかなにじみ
+    fragmentShader: `uniform vec3 uCol; uniform float uHot; varying vec2 vA; void main(){ float y = clamp(vA.y, 0.0, 1.0), x = clamp(vA.x, 0.0, 1.0);   // 必ず 0〜1 に収める：細い板（振りの面を真横から見た時）では MSAA が画素の中心を板の外で補間し、y が 1 を超えて exp が数万倍になった＝刃の上に白い玉が並んだ原因（撮って切り分けた。docs/78 §17.1）
+      float rim = exp(-(1.0 - y) * 26.0) * 1.5 + exp(-(1.0 - y) * 7.0) * 0.28;   // 外の縁（刃の先の通り道）の鋭い光＋わずかなにじみ
       float film = y * y * y * 0.045;                                             // 内へ向かうごく淡い膜（人物を覆わない）
       float fade = x * x * (3.0 - 2.0 * x); fade *= fade;                         // 古い所は速く消える
       vec3 c = mix(uCol * vec3(1.0, 0.55, 0.32), uCol, x) * (rim + film) * fade;  // 尾は橙〜紅へ冷める
-      c += vec3(1.0, 0.95, 0.86) * uHot * exp(-(1.0 - y) * 16.0) * (0.3 + 0.7 * x) * fade * 5.0;   // 当たった時だけ、弧の縁の全体が白く閃く（0.2 秒で冷める）
+      c += vec3(1.0, 0.95, 0.86) * uHot * exp(-(1.0 - y) * 16.0) * (0.3 + 0.7 * x) * fade * 1.4;   // 当たった時だけ、弧の縁の全体が白く閃く（0.2 秒で冷める）
       gl_FragColor = vec4(c, 0.0); }`,
   }, BLEND));
   const trail = { mesh: new THREE.Mesh(gT, mT), pts: [], on: false, dur: 0, clock: 0, life: 0.24, wide: 0.3, col: COL.gold.clone(), k: 1, ext: 0.12, hot: 0 }; trail.mesh.frustumCulled = false; trail.mesh.renderOrder = 21; group.add(trail.mesh);
-  // 刃の軌跡（2026-12-03 作り直し、docs/78 §15.4）：点は刃を振っている間（dur）だけ足し、生まれてから life 秒で必ず消える（旧は「寿命を過ぎたら 1 コマに 4 点ずつ消す」＝刃が動き続けると足す方が速く、白い膜が刃に付いて残った）
+  // 刃の軌跡（2026-12-03 作り直し、docs/78 §17.4）：点は刃を振っている間（dur）だけ足し、生まれてから life 秒で必ず消える（旧は「寿命を過ぎたら 1 コマに 4 点ずつ消す」＝刃が動き続けると足す方が速く、白い膜が刃に付いて残った）
   //  時計は実時間の 5 割以上で進む＝スロー・止めの中でも 0.5 秒以内に消える。max ≦ 12（体ごと回る技）は寿命を短く（弧が大きな膜にならない）。o：{ life, wide＝帯の幅（刃の先から握りへ何割）, hot }
-  F.trailStart = (color, dur = 0.3, k = 1, ext = 0.12, max = 26, o = {}) => { if (F.off.trail) return; trail.on = true; trail.dur = Math.min(dur, 0.6); trail.clock = 0; trail.pts.length = 0; trail.col.copy(colOf(color)); trail.k = k; trail.ext = Math.min(ext, 0.4); trail.hot = o.hot || 0; trail.life = o.life || (max <= 12 ? 0.16 : 0.24); trail.wide = o.wide || 0.3; };
+  F.trailStart = (color, dur = 0.3, k = 1, ext = 0.12, max = 26, o = {}) => { if (F.off.trail) return; trail.on = true; trail.dur = Math.min(dur, 0.6); trail.clock = 0; trail.real = 0; trail.pts.length = 0; trail.col.copy(colOf(color)); trail.k = k; trail.ext = Math.min(ext, 0.4); trail.hot = o.hot || 0; trail.life = o.life || (max <= 12 ? 0.16 : 0.24); trail.wide = o.wide || 0.3; };
   // 結果で染め直す：斬れた（k ≧ 1）＝残っている軌跡ごと金へ、縁が白く閃き、帯が太る（当たった時だけ強い）。空振り・弾かれ（k < 1）＝色を変えて、そこで軌跡を止める
   F.trailTint = (color, k = 1, dur, ext) => { if (F.off.trail) return; if (!trail.on) F.trailStart(color, dur || 0.2, k, ext || 0.15); trail.col.copy(colOf(color)); trail.k = k; if (ext) trail.ext = Math.min(ext, 0.4);
-    if (k >= 1) { trail.hot = 1; trail.wide = 0.5; trail.life = 0.28; trail.dur = Math.min(0.6, Math.max(trail.dur, trail.clock + 0.1)); for (const p of trail.pts) p.t = Math.max(p.t, trail.clock - 0.1); }
+    if (k >= 1) { trail.hot = 1; trail.wide = 0.5; trail.life = 0.28; trail.dur = Math.min(0.6, Math.max(trail.dur, trail.clock + 0.1)); trail.real = Math.min(trail.real, 0.25); for (const p of trail.pts) { p.t = Math.max(p.t, trail.clock - 0.1); p.r = Math.max(p.r, trail.real - 0.12); } }
     else { trail.hot = 0; trail.dur = Math.min(trail.dur, trail.clock + 0.04); } };
-  F.trailPts = () => trail.pts;
+  // 点は「主人公の足元からの相対位置」で持つ（体の移動を軌跡に入れない）：踏み込み・跳び込みで体ごと数 m 進むと、刃の先の道が奥行きへ伸びて画面では一点に重なり、加算で白い玉の列になった（撮って確認）。弧は体のまわりの刃の振りだけを描く
+  const tOrg = V();
+  F.trailPts = () => trail.pts.map((p) => [p[0].clone().add(tOrg), p[1].clone().add(tOrg)]);
   // 刃の先の軌跡を、画面で太さを持つ光の線でもなぞる（後ろからの追走では刃の弧が奥行き方向に寝て、面の帯だけでは細い線にしか見えなかった。docs/75 §12.1）
   const gR = new THREE.BufferGeometry(), rA = new Float32Array((TN - 1) * 4 * 3), rB = new Float32Array((TN - 1) * 4 * 3), rC = new Float32Array((TN - 1) * 4 * 4), rS = new Float32Array((TN - 1) * 4 * 2), rI = [];
   for (let i = 0; i < TN - 1; i++) { const k = i * 4; rS.set([-1, 0, 1, 0, -1, 1, 1, 1], k * 2); rI.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   gR.setAttribute('position', new THREE.BufferAttribute(rA, 3)); gR.setAttribute('aB', new THREE.BufferAttribute(rB, 3)); gR.setAttribute('aC', new THREE.BufferAttribute(rC, 4)); gR.setAttribute('aS', new THREE.BufferAttribute(rS, 2)); gR.setIndex(rI);
-  const ribbon = new THREE.Mesh(gR, mS.clone()); ribbon.frustumCulled = false; ribbon.renderOrder = 21; ribbon.visible = false; group.add(ribbon);
+  const ribbon = new THREE.Mesh(gR, mS.clone());
 
   // ── 背の光（一拍・とどめ）：人物の奥にだけ開く逆光。深さを接点より奥へ押して深度テスト＝人物の手前には描かれない（翳りの板と同じ作り）──
   const mBG = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uOpen: { value: 0 }, uPush: { value: 1.2 } },
@@ -156,7 +158,7 @@ export function makeFx(o) {
       float a = (glow + rays) * smoothstep(1.0, 0.85, r); gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
   }, BLEND, { depthTest: true }));
   const bglow = { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mBG), age: 9, life: 1, size: 1, k: 1 }; bglow.m.frustumCulled = false; bglow.m.visible = false; bglow.m.renderOrder = 16; group.add(bglow.m);
-  F.backGlow = (pos, color, size = 2.2, life = 0.9, k = 1, push = 1.2) => { if (F.off.glow) return; life = Math.min(life, 0.5);   /* 0.5 秒で必ず消える（旧 1.2 秒） */ bglow.m.position.copy(ride.worldToLocal(pos.clone())); mBG.uniforms.uCol.value.copy(colOf(color)); mBG.uniforms.uPush.value = push; bglow.age = 0; bglow.life = life; bglow.size = size; bglow.k = k; bglow.m.visible = true; };
+  F.backGlow = (pos, color, size = 2.2, life = 0.9, k = 1, push = 1.2) => { if (F.off.glow) return; life = Math.min(life, 0.42);   /* 0.42 秒で必ず消える（旧 1.2 秒） */ bglow.m.position.copy(ride.worldToLocal(pos.clone())); mBG.uniforms.uCol.value.copy(colOf(color)); mBG.uniforms.uPush.value = push; bglow.age = 0; bglow.life = life; bglow.size = size; bglow.k = k; bglow.m.visible = true; };
 
   // ── 予兆の印・刃の通り道・とどめの線：細い帯（世界の線分を画面で太さを持たせる）──
   const mkLine = (ro) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), mS.clone()); const g = m.geometry, n = 1;
@@ -172,7 +174,7 @@ export function makeFx(o) {
   COL.peril = COL.warm.clone(); /* 赤は廃止（名前だけ残す） */ COL.crimson = new THREE.Color(9.0, 2.2, 1.6); COL.hot = new THREE.Color(9.0, 6.4, 3.6);
   // F.ring（弾き・とどめ・崩しの「放射の突風」の口）は中身を空にした（docs/01「風の領域表示を廃止」）。呼ぶ側（present.js）を壊さないために口だけ残す。画面にも路面にも何も残さない
   F.ring = () => {};
-  // 火花（2026-12-03 作り直し、docs/78 §15.3）：旧作『風の伝説』の形（速さに沿う細い筋。長さ＝速さ×0.05 で 0.4m まで、重力 8、空気抵抗 1.4/秒、路面で跳ねる 0.35、寿命 0.25〜0.95 秒）に、新海調の光を重ねる。
+  // 火花（2026-12-03 作り直し、docs/78 §17.3）：旧作『風の伝説』の形（速さに沿う細い筋。長さ＝速さ×0.05 で 0.4m まで、重力 8、空気抵抗 1.4/秒、路面で跳ねる 0.35、寿命 0.25〜0.95 秒）に、新海調の光を重ねる。
   //  2 層：多数の細い筋（幅 4〜9mm、12% は 14mm。尾は細る）＋少数の大きな火の粉（幅 16〜26mm、遅く長く、ちらつく、よく跳ねる）。
   //  色は時間で移る：生まれは白熱 → 金〜橙 → 紅（弾いた）／青白 → 藍（弾かれた）／鈍い橙（受け）。白いのは寿命の初めの 3 割だけ＝白い物は残らない。
   //  向き：二人を結ぶ軸（axis）に直角な面へ扇に開く 7 割＋四方へ 3 割＝縦画面いっぱいに「ばーん」と開き、手前の主人公と奥の相手を覆わない。
@@ -185,7 +187,7 @@ export function makeFx(o) {
     const dirOf = () => { if (ax && Math.random() < 0.7) { const th = Math.random() * 6.2832; return V().addScaledVector(sd, Math.cos(th)).addScaledVector(UP, Math.sin(th) * 0.9 + 0.1).addScaledVector(ax, rnd(-0.38, 0.38)).normalize(); }
       const a = Math.random() * 6.2832, b = (Math.random() - 0.2) * Math.PI; return V(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)); };
     for (let i = 0; i < n; i++) { const d = dirOf(), s0 = pw * (0.5 + Math.pow(Math.random(), 0.7) * 1.4), kk = rnd(0.35, 0.95) * K, lr = Math.random();   // 細い筋：速さは 力×(0.5〜1.9)、上へ +1.2。寿命は短い物が多く、長い物が少し
-      emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.2, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: dull ? rnd(0.15, 0.35) : 0.18 + lr * lr * lr * 0.5, w: Math.random() < 0.12 ? 0.014 : rnd(0.004, 0.009), g: 8, drag: 0.1, bounce: 0.35, tl: 0.4, tk: 0.05 }); }
+      emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.2, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: dull ? rnd(0.15, 0.35) : 0.2 + lr * lr * 0.5, w: Math.random() < 0.12 ? 0.014 : rnd(0.004, 0.009), g: 8, drag: 0.16, bounce: 0.35, tl: 0.4, tk: 0.05 }); }
     for (let i = 0; i < nb; i++) { const d = dirOf(), s0 = pw * rnd(0.25, 0.75), kk = rnd(0.55, 1.0) * K;   // 大きな火の粉：遅く、長く、ちらつき、路面でよく跳ねる
       emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.6, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: rnd(0.4, 0.7), w: rnd(0.016, 0.026), g: 6.5, drag: 0.3, bounce: 0.5, tl: 0.12, tk: 0.03, flick: 1 }); } };
   // 旧の口（色 2 つ＋鈍い）：色から種類を選ぶ。白＋紅＝弾いた／青白＝弾かれた・浅い／藍＝斬られた／鈍い＝受け／ほかは白熱
@@ -212,15 +214,15 @@ export function makeFx(o) {
     { let on = 0; for (let i = 0; i < N; i++) if (sp[i].on) on++;   // 安全弁：生きている火花・粒が上限を超えたら、生まれの古い物から消す（連打で積み上がらない）
       if (on > F.CAP.sparks) { const cut = bornN - F.CAP.sparks; let lim = cut; const olds = []; for (let i = 0; i < N; i++) if (sp[i].on) olds.push(sp[i].born); olds.sort((a, b) => a - b); lim = olds[on - F.CAP.sparks - 1]; for (let i = 0; i < N; i++) if (sp[i].on && sp[i].born <= lim) sp[i].on = false; } }
     for (let i = 0; i < N; i++) { const s = sp[i];
-      if (s.on) { s.age += dt; if (s.age >= s.life) s.on = false; }
+      if (s.on) { s.age += dt; s.ra = (s.ra || 0) + rdt; if (s.age >= s.life || (s.ramp && s.ra > 0.5)) s.on = false; }   // 火花（色の移りを持つ粒）は、スローの中でも実時間 0.5 秒で必ず消える
       if (!s.on) continue;
-      const dt0 = dt; { const dt = s.ramp && s.age < 0.07 ? Math.max(dt0, rdt) : dt0; if (dt !== dt0) s.age += dt - dt0;   // 火花は生まれて 0.07 秒だけ実時間で飛ぶ＝止め（4%）の中でも一気に開く。その後はスローに乗って漂う
+      const dt0 = dt; { const dt = s.ramp && s.age < 0.1 ? Math.max(dt0, rdt) : dt0; if (dt !== dt0) s.age += dt - dt0;   // 火花は生まれて 0.07 秒だけ実時間で飛ぶ＝止め（4%）の中でも一気に開く。その後はスローに乗って漂う
       s.v.y -= s.g * dt; s.v.multiplyScalar(Math.pow(s.drag, dt)); if (s.flut) { s.v.x += Math.sin(s.age * 7 + s.ph) * s.flut * dt; s.v.z += Math.cos(s.age * 5 + s.ph) * s.flut * 0.5 * dt; }
       s.p.addScaledVector(s.v, dt); }
       if (s.bounce && s.p.y < 0.02 && s.v.y < 0) { s.p.y = 0.02; s.v.y *= -s.bounce; s.v.x *= 0.7; s.v.z *= 0.7; s.bounce *= 0.6; }   // 路面で跳ねる
       const u = 1 - s.age / s.life, tl = Math.min(s.tl, s.v.length() * s.tk + 0.004), k = live * 4; let fade = s.flut ? Math.min(1, u * 3) * Math.min(1, s.age * 8) : u * u, cr = s.c.r, cg = s.c.g, cb = s.c.b;
       if (s.ramp) { const t = 1 - u, lo = t < 0.2, q = lo ? t / 0.2 : (t - 0.2) / 0.8, a0 = s.ramp[lo ? 0 : 1], a1 = s.ramp[lo ? 1 : 2];   // 色の移り：白熱（初めの 3 割）→ 金・橙 → 紅・藍。終わりの 45% で消えていく
-        fade = Math.pow(u, 1.4) * (s.flick ? 0.72 + 0.28 * Math.sin(s.age * 46 + s.ph) : 1); cr *= a0[0] + (a1[0] - a0[0]) * q; cg *= a0[1] + (a1[1] - a0[1]) * q; cb *= a0[2] + (a1[2] - a0[2]) * q; }
+        fade = Math.pow(u, 1.4) * Math.min(1, (0.5 - s.ra) / 0.15) * (s.flick ? 0.72 + 0.28 * Math.sin(s.age * 46 + s.ph) : 1); cr *= a0[0] + (a1[0] - a0[0]) * q; cg *= a0[1] + (a1[1] - a0[1]) * q; cb *= a0[2] + (a1[2] - a0[2]) * q; }
       tmp.copy(s.v).normalize().multiplyScalar(-tl).add(s.p);
       for (let j = 0; j < 4; j++) { A.set([tmp.x, tmp.y, tmp.z], (k + j) * 3); Bv.set([s.p.x, s.p.y, s.p.z], (k + j) * 3); Cc.set([cr * fade * G, cg * fade * G, cb * fade * G, s.w], (k + j) * 4); }
       live++; }
@@ -231,25 +233,26 @@ export function makeFx(o) {
     for (const f of flares) syncDark(f.m, SHADOW.flare * f.dk * Math.min(1.2, f.k) * Math.max(0, 1 - f.age / f.life));
     // 刃の光の弧
     { const dtT = rdt * Math.max(0.5, ctx.scale), pts = trail.pts, cl = (v) => Math.max(0, Math.min(1, v));
-      if (trail.on) { trail.clock += dtT;
-        if (ctx.hero && trail.clock <= trail.dur) { const h = ctx.hero; h.tip(tmp); h.grip(tmp2); const out = tmp.clone().addScaledVector(tmp.clone().sub(tmp2), trail.ext);   // 内＝握り、外＝刃の先の少し外。描く幅は下で決める
-          const ni = ride.worldToLocal(tmp2.clone()), no = ride.worldToLocal(out), pv = pts[0];
+      F.state.trailLive = false; if (ctx.hero) ride.worldToLocal(ctx.hero.root.getWorldPosition(tOrg));
+      if (trail.on) { trail.clock += dtT; trail.real += rdt;   // 実時間の上限：点を足すのは始め（か当たり）から 0.45 秒まで、点は生まれて 0.4 秒まで＝深いスロー（とどめ 0.3 倍）の中でも残らない
+        if (ctx.hero && trail.clock <= trail.dur && trail.real <= 0.45) { F.state.trailLive = true; const h = ctx.hero; h.tip(tmp); h.grip(tmp2); const out = tmp.clone().addScaledVector(tmp.clone().sub(tmp2), trail.ext);   // 内＝握り、外＝刃の先の少し外。描く幅は下で決める
+          const ni = ride.worldToLocal(tmp2.clone()).sub(tOrg), no = ride.worldToLocal(out).sub(tOrg), pv = pts[0];
           if (pv) { const g0 = pv[0], d0 = pv[1].clone().sub(g0), d1 = no.clone().sub(ni), ang = d0.angleTo(d1), steps = Math.min(8, Math.floor(ang / 0.09));   // 速い振りは 1 コマで大きく飛ぶ：刃の向きを回して 5° 刻みの弧で埋める（旧 10°。角を出さない）
             if (steps > 0) { const u0 = d0.clone().normalize(), qa = new THREE.Quaternion().setFromUnitVectors(u0, d1.clone().normalize()), l0 = d0.length(), l1 = d1.length(), add = [];
-              for (let k = 1; k <= steps; k++) { const t = k / (steps + 1), g = g0.clone().lerp(ni, t), d = u0.clone().applyQuaternion(new THREE.Quaternion().slerp(qa, t)).multiplyScalar(l0 + (l1 - l0) * t), p = [g, g.clone().add(d)]; p.t = pv.t + (trail.clock - pv.t) * t; add.push(p); }
+              for (let k = 1; k <= steps; k++) { const t = k / (steps + 1), g = g0.clone().lerp(ni, t), d = u0.clone().applyQuaternion(new THREE.Quaternion().slerp(qa, t)).multiplyScalar(l0 + (l1 - l0) * t), p = [g, g.clone().add(d)]; p.t = pv.t + (trail.clock - pv.t) * t; p.r = pv.r + (trail.real - pv.r) * t; add.push(p); }
               for (const p of add) pts.unshift(p); } }
-          if (!pv || pv[1].distanceTo(no) > 0.012) { const p = [ni, no]; p.t = trail.clock; pts.unshift(p); } if (pts.length > TN) pts.length = TN;
-          F.lightAt(tmp.clone().lerp(tmp2, 0.4), trail.col, 0.1 * trail.k, 0.06, 1); }   // 弧が周りを照らす
-        while (pts.length && trail.clock - pts[pts.length - 1].t > trail.life) pts.pop();   // 寿命で必ず消える
-        if (trail.clock > trail.dur && pts.length < 2) { trail.on = false; pts.length = 0; } }
+          if (!pv || pv[1].distanceTo(no) > 0.03) { const p = [ni, no]; p.t = trail.clock; p.r = trail.real; pts.unshift(p); } if (pts.length > TN) pts.length = TN;
+          F.lightAt(tmp.clone().addScaledVector(tmp.clone().sub(tmp2).normalize(), 0.6), trail.col, 0.06 * trail.k, 0.06, 1); }   // 弧が周りを照らす。光は刃の先の 0.6m 外に置く（旧は刃の上＝刀身が白く飛んで、白い玉の列に見えた。撮って確認）
+        while (pts.length && (trail.clock - pts[pts.length - 1].t > trail.life || trail.real - pts[pts.length - 1].r > 0.4)) pts.pop();   // 寿命で必ず消える
+        if ((trail.clock > trail.dur || trail.real > 0.45) && pts.length < 2) { trail.on = false; pts.length = 0; } }
       const n = pts.length;
-      if (trail.on && n > 1) { const age = (p) => cl(1 - (trail.clock - p.t) / trail.life);
+      if (trail.on && n > 1) { const age = (p) => cl(Math.min(1 - (trail.clock - p.t) / trail.life, 1 - (trail.real - p.r) / 0.4));
         for (let i = 0; i < TN; i++) { const p = pts[Math.min(i, n - 1)], a = i < n ? age(p) : 0, w = trail.wide * Math.pow(Math.sin(Math.PI * a * 0.93), 0.7);   // 三日月：両端が尖る（刃のいる所と、消えていく尾）
-          tP.set([p[1].x + (p[0].x - p[1].x) * w, p[1].y + (p[0].y - p[1].y) * w, p[1].z + (p[0].z - p[1].z) * w, p[1].x, p[1].y, p[1].z], i * 6); tA.set([a, 0, a, 1], i * 4); }
-        let m = 0; const rc = trail.col, kk = 0.2 * trail.k * G; for (let i = 0; i < n - 1; i++) { const a = age(pts[i]), f = a * a, w = (0.004 + 0.013 * Math.sin(Math.PI * a)) * Math.min(1.5, 0.5 + trail.k), P0 = pts[i + 1][1], P1 = pts[i][1], k4 = m * 4;   // 刃の先の通り道を、画面で太さを持つ細い線でもなぞる（弧が奥行きへ寝ても見える）
-          for (let j = 0; j < 4; j++) { rA.set([P0.x, P0.y, P0.z], (k4 + j) * 3); rB.set([P1.x, P1.y, P1.z], (k4 + j) * 3); rC.set([rc.r * kk * f, rc.g * kk * f, rc.b * kk * f, w], (k4 + j) * 4); } m++; }
+          tP.set([tOrg.x + p[1].x + (p[0].x - p[1].x) * w, tOrg.y + p[1].y + (p[0].y - p[1].y) * w, tOrg.z + p[1].z + (p[0].z - p[1].z) * w, tOrg.x + p[1].x, tOrg.y + p[1].y, tOrg.z + p[1].z], i * 6); const q = pts[Math.min(i + 1, n - 1)], av = a * (i < n - 1 ? Math.min(1, 0.35 + p[1].distanceTo(q[1]) / 0.05) : 1); tA.set([av, 0, av, 1], i * 4); }   // 刃の先がほとんど動いていない所は暗く（板が重なって加算で白い玉になる。撮って確認）
+        let m = 0; const rc = trail.col, kk = 0.2 * trail.k * G, hw = Math.min(1, trail.hot) * G; for (let i = 0; i < n - 1; i++) { const P0 = pts[i + 1][1], P1 = pts[i][1], a = age(pts[i]), f = a * a * Math.min(1, P0.distanceTo(P1) / 0.06), w = (0.004 + 0.013 * Math.sin(Math.PI * a)) * Math.min(1.5, 0.5 + trail.k), k4 = m * 4;   /* 短い線分は暗く：刃が自分の軸に沿って動くと線分が一点に重なり、加算で白い玉になった（撮って確認） */   // 刃の先の通り道を、画面で太さを持つ細い線でもなぞる（弧が奥行きへ寝ても見える）
+          for (let j = 0; j < 4; j++) { rA.set([tOrg.x + P0.x, tOrg.y + P0.y, tOrg.z + P0.z], (k4 + j) * 3); rB.set([tOrg.x + P1.x, tOrg.y + P1.y, tOrg.z + P1.z], (k4 + j) * 3); rC.set([(rc.r * kk + 4.5 * hw) * f, (rc.g * kk + 4.2 * hw) * f, (rc.b * kk + 3.6 * hw) * f, w * (1 + 0.8 * hw)], (k4 + j) * 4); } m++; }   /* hw：当たった瞬間だけ線が白く太る（後ろからの画では弧が奥行きへ寝るので、線で「斬れた」を見せる） */
         gR.setDrawRange(0, m * 6); gR.attributes.position.needsUpdate = gR.attributes.aB.needsUpdate = gR.attributes.aC.needsUpdate = true; ribbon.visible = m > 0;
-        gT.setDrawRange(0, (Math.min(n, TN) - 1) * 6); gT.attributes.position.needsUpdate = gT.attributes.aA.needsUpdate = true; mT.uniforms.uCol.value.copy(trail.col).multiplyScalar(0.5 * trail.k * G); mT.uniforms.uHot.value = trail.hot * G; trail.hot *= Math.pow(0.0005, rdt); trail.mesh.visible = true;
+        gT.setDrawRange(0, (Math.min(n, TN) - 1) * 6); gT.attributes.position.needsUpdate = gT.attributes.aA.needsUpdate = true; mT.uniforms.uCol.value.copy(trail.col).multiplyScalar(0.4 * trail.k * G); mT.uniforms.uHot.value = trail.hot * G; trail.hot *= Math.pow(0.0005, rdt); trail.mesh.visible = true;
       } else { trail.mesh.visible = false; ribbon.visible = false; } }
     // 背の光
     if (bglow.m.visible) { bglow.age += rdt; const u = bglow.age / bglow.life; if (u >= 1) bglow.m.visible = false; else { const e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3); bglow.m.scale.set(bglow.size * (0.6 + 0.4 * e), bglow.size * (0.6 + 0.4 * e), 1); mBG.uniforms.uOpen.value = e; mBG.uniforms.uK.value = bglow.k * G * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.6)); } }
@@ -299,7 +302,7 @@ export function makeFx(o) {
     trail.on = false; trail.pts.length = 0; trail.mesh.visible = false; ribbon.visible = false; bTrail.who = null; bTrail.pts.length = 0; bTrail.mesh.visible = false;
     bglow.m.visible = false; bglow.age = 9; F.state.finLine = 0; lineFin.visible = lineFinG.visible = lineEBlade.visible = lineBlade.visible = false; F.state.blade = F.state.bladeK = F.state.bladeHold = 0;
     for (const L of F.light) L.t = 0; MU.uFxCol.value.setRGB(0, 0, 0); MU.uFxCol2.value.setRGB(0, 0, 0); F.cleared = (F.cleared || 0) + 1; };
-  // 計器（tools/white.js）：種類ごとの板。1 種類ずつ描いて「白い画素の面積と残る時間」を測る（docs/78 §14）
+  // 計器（tools/white.js）：種類ごとの板。1 種類ずつ描いて「白い画素の面積と残る時間」を測る（docs/78 §17）
   F.parts = () => ({ 火花と粒: mSp, 刃の弧: trail.mesh, 刃の先の線: ribbon, 板の軌跡: bTrail.mesh, 背の光: bglow.m, とどめの一線: lineFin, とどめの帯: lineFinG, 構えの刃の光: lineBlade, 得物の光: lineEBlade, きらり: star.m, フレア0: flares[0].m, フレア1: flares[1].m, フレア2: flares[2].m, フレア3: flares[3].m });
   mS.uniforms.uTaper.value = 1; mS.uniforms.uCore.value = 1;   // 火花だけ：尾を細らせ、頭の芯を白熱に（線の材質は mS の写し＝写した時の 0 のまま）
   F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineEBlade.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); lineBlade.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); };
