@@ -78,6 +78,7 @@
   #ui .ti h1,#ui .res h2{font-family:${MIN};font-weight:500;margin:0;padding-left:.5em;letter-spacing:.5em}
   #ui .ti h1{font-size:64px;text-shadow:0 0 24px rgba(255,190,140,.45),0 1px 3px rgba(${INK},.8)}
   #ui .ti .en{font-size:11px;letter-spacing:.6em;opacity:.75;margin:.6em 0 0 .6em}
+  #ui .ti .sub{font-size:12px;letter-spacing:.3em;opacity:.8;margin:1.1em 0 0 .3em;font-family:${MIN}}
   #ui .ti .how{margin-top:auto;margin-bottom:3vh;font-size:13px;line-height:2.3;letter-spacing:.14em;display:grid;grid-template-columns:auto auto;column-gap:1.4em}
   #ui .ti .how b{font-weight:700;color:#ffe2a8;text-align:right}
   #ui .ti .rule{font-family:${MIN};font-size:19px;letter-spacing:.3em;margin-bottom:2.2vh}
@@ -145,7 +146,7 @@
   UI.cutin = () => {};
   UI.showTitle = (cb) => {
     if (title) title.remove();
-    title = el('ti', '<h1>鈍</h1><div class="en">NAMAKURA</div><div class="how"><b>下へはじく</b><span>構える。届く直前なら 弾く</span><b>左右へはじく</b><span>避ける。直前なら 見切り</span><b>上へはじく</b><span>斬る。弾いた後は 反撃</span></div><div class="rule">弾くと、斬れる。</div><div class="go">触れて、はじめる</div><div class="snd">画面のどこでも・片手で　音を出して遊べます</div>');
+    title = el('ti', '<h1>風切</h1><div class="en">KAZEKIRI</div><div class="sub">風を切るのは、板か、刃か。</div><div class="how"><b>下へはじく</b><span>構える。届く直前なら 弾く</span><b>左右へはじく</b><span>避ける。直前なら 見切り</span><b>上へはじく</b><span>斬る。弾いた後は 反撃</span></div><div class="rule">弾くと、斬れる。</div><div class="go">触れて、はじめる</div><div class="snd">画面のどこでも・片手で　音を出して遊べます</div>');
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
   };
