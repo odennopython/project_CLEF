@@ -1,69 +1,69 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 4500,
+ "loadMs": 7063,
  "end": {
-  "t": 82.3,
+  "t": 85.5,
   "losses": 0,
-  "rt": 82.3
+  "rt": 85.5
  },
- "calls": 112,
- "tris": 122980,
+ "calls": 113,
+ "tris": 122623,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 86,
-   "tris": 96208
+   "tris": 96234
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 91,
-   "tris": 93612
+   "tris": 93743
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 112,
-   "tris": 122980
+   "calls": 113,
+   "tris": 122623
   }
  },
- "occN": 94,
- "occMed": 0.0061,
- "occP95": 0.0944,
- "occMax": 0.1011,
+ "occN": 82,
+ "occMed": 0.0089,
+ "occP95": 0.0884,
+ "occMax": 0.1106,
  "occAt": {
   "t": 74.1,
   "o": {
-   "charPx": 4944,
-   "covered": 441,
-   "ratio": 0.0892,
-   "ratioD": 0.1011,
+   "charPx": 3464,
+   "covered": 362,
+   "ratio": 0.1045,
+   "ratioD": 0.1106,
    "darkRatio": 0,
    "white": 0,
    "tell": true,
    "mode": "fight",
    "st": "attack",
    "pa": "slash3",
-   "ev": "deflected,tell:kaeshi"
+   "ev": "estep,deflected,tell:kaeshi"
   },
-  "ev": "deflected,tell:kaeshi"
+  "ev": "estep,deflected,tell:kaeshi"
  },
  "occOver": [
   [
    74.1,
-   0.1011,
-   "deflected,tell:kaeshi",
+   0.1106,
+   "estep,deflected,tell:kaeshi",
    "slash3"
   ]
  ],
  "tierMax": 4,
- "speedMulMax": 2.02,
+ "speedMulMax": 2.04,
  "kills": {
   "0": {
-   "T": 6.42,
+   "T": 6.85,
    "st": 4,
    "rolls": 2.45,
    "hits": 2,
@@ -72,7 +72,7 @@
    "broke": true
   },
   "1": {
-   "T": 6.73,
+   "T": 6.25,
    "st": 4,
    "rolls": 2.77,
    "hits": 2,
@@ -81,7 +81,7 @@
    "broke": true
   },
   "2": {
-   "T": 4.83,
+   "T": 4.87,
    "st": 4,
    "rolls": 2.82,
    "hits": 2,
@@ -92,46 +92,51 @@
  },
  "fin": {
   "cam": {
-   "frames": 3306,
+   "frames": 3480,
    "pH": [
-    0.192,
-    0.251,
-    0.473
+    0.183,
+    0.25,
+    0.332
    ],
    "eH": [
-    0.129,
-    0.193,
-    0.233
+    0.136,
+    0.18,
+    0.232
    ],
    "pFeetY": [
-    0.703,
-    0.759,
-    0.81
+    0.702,
+    0.753,
+    0.809
    ],
    "eFeetY": [
     0.591,
-    0.632,
-    0.665
+    0.631,
+    0.663
    ],
-   "outFrac": 0.0057,
+   "outFrac": 0.0066,
    "maxDegS": 150,
    "cuts": 13,
-   "clampFrac": 0.065
+   "clampFrac": 0.059
   },
   "anims": {
-   "e:tell_slash": 15,
-   "k_guard": 16,
-   "e:strike_slash": 13,
-   "k_parry": 15,
-   "e:stagger": 11,
-   "k_flip_a": 15,
-   "k_air_b": 15,
+   "e:intro": 3,
+   "e:rv_tei_push": 1,
+   "e:rv_tei_kesa_t": 2,
+   "k_guard": 17,
+   "e:rv_tei_kesa_s": 2,
+   "k_parry": 16,
+   "e:stagger": 4,
+   "k_flip_a": 14,
+   "k_air_b": 14,
    "e:cut_a": 12,
-   "k_slash2": 14,
-   "e:cut_b": 11,
    "k_slash": 14,
+   "e:cut_b": 11,
+   "k_slash2": 14,
+   "e:ride": 10,
+   "e:rv_tei_retreat": 2,
    "k_spin": 10,
-   "recoil": 8,
+   "recoil": 9,
+   "e:break": 4,
    "k_issen_fin": 3,
    "e:k_struck": 3,
    "e:k_arch": 3,
@@ -139,49 +144,68 @@
    "e:k_tumble": 3,
    "e:dissolve": 3,
    "win": 3,
-   "e:tell_thrust": 1,
-   "e:strike_thrust": 1,
-   "e:stagger_cut": 4,
-   "e:tell_over": 2,
-   "e:strike_over": 2,
-   "hurt": 1,
-   "e:tell_sweep": 1,
-   "e:strike_sweep": 1,
-   "k_pslide_l": 1,
-   "k_backflip": 1,
-   "k_issen": 1
+   "e:rv_nek_ollie": 2,
+   "e:rv_nek_carve_b": 1,
+   "e:rv_nek_dash_t": 1,
+   "e:rv_nek_dash_s": 1,
+   "e:rv_nek_retreat": 2,
+   "e:stagger_cut": 3,
+   "e:rv_nek_kaeshi_t": 2,
+   "e:rv_nek_gyaku_s": 2,
+   "e:stagger_l": 7,
+   "e:rv_nek_quick_t": 1,
+   "e:rv_nek_quick_s": 1,
+   "e:rv_nek_quick2_t": 1,
+   "e:rv_mu_glide_f": 5,
+   "e:rv_mu_over_t": 1,
+   "e:rv_mu_over_s": 1,
+   "e:rv_mu_retreat": 5,
+   "e:rv_mu_glide_b": 1,
+   "e:rv_mu_thrust_t": 1,
+   "e:rv_mu_thrust_s": 1,
+   "e:rv_mu_kaeshi_t": 3,
+   "e:rv_mu_gyaku_s": 3,
+   "k_issen": 1,
+   "e:rv_mu2_carve_f": 5,
+   "e:rv_mu2_yoko_t": 1,
+   "e:rv_mu2_yoko_s": 1,
+   "block": 1,
+   "e:rv_mu2_ageF_t": 5,
+   "e:rv_mu2_age_s": 5,
+   "e:rv_mu2_kesa_t": 1,
+   "e:rv_mu2_retreat": 4
   },
   "reach": {
-   "n": 42,
-   "miss": 0,
-   "max": 0.318,
-   "sum": 5.0692698259422295,
+   "n": 40,
+   "miss": 24,
+   "max": 0.441,
+   "sum": 13.827290294343452,
    "byKind": {
     "counter": {
-     "n": 15,
-     "miss": 0,
-     "max": 0.224
+     "n": 14,
+     "miss": 2,
+     "max": 0.403
     },
     "slash1": {
      "n": 14,
-     "miss": 0,
-     "max": 0.22
+     "miss": 11,
+     "max": 0.441
     },
     "slash2": {
-     "n": 13,
-     "miss": 0,
-     "max": 0.318
+     "n": 12,
+     "miss": 11,
+     "max": 0.435
     }
    },
    "worst": {
-    "kind": "slash2",
+    "kind": "slash1",
     "d": 1.41,
-    "min": 0.318
+    "min": 0.441
    },
    "lim": 0.35
   },
   "kill": {
-   "T": 4.83,
+   "T": 4.87,
    "st": 4,
    "rolls": 2.82,
    "hits": 2,
@@ -193,49 +217,49 @@
    "tier": 4,
    "ms": {
     "tierT": [
-     7.649999999999978,
-     18.683333333333554,
-     16.466666666667013,
-     21.70000000000005,
-     3.849999999999991
+     8.066666666666647,
+     15.03333333333366,
+     20.783333333333434,
+     23.783333333333264,
+     3.9333333333333242
     ],
-    "ups": 6,
-    "downs": 1,
+    "ups": 5,
+    "downs": 0,
     "top": 4
    },
-   "speedMul": 1.749999999999991
+   "speedMul": 1.7499999999999944
   },
   "stats": {
    "fightStart": 3,
    "estep": 17,
    "tell": 19,
-   "touch": 16,
+   "touch": 17,
    "strike": 17,
-   "parry": 15,
-   "swing": 53,
-   "cut": 42,
-   "deflected": 8,
+   "parry": 16,
+   "teach": 1,
+   "swing": 52,
+   "cut": 40,
+   "deflected": 9,
    "break": 4,
    "issen": 4,
    "victory": 3,
    "fightEnd": 2,
-   "greed": 4,
-   "hit": 1,
-   "dodgeStart": 1,
-   "mikiri": 1,
+   "greed": 3,
    "phase": 1,
-   "eflow": 1
+   "eflow": 1,
+   "block": 1,
+   "shallow": 1
   },
   "fights": [
    {
     "won": true,
     "ei": 0,
-    "dur": 17.083333333333005
+    "dur": 18.016666666666286
    },
    {
     "won": true,
     "ei": 1,
-    "dur": 19.86666666666554
+    "dur": 20.399999999998844
    }
   ],
   "switchLog": [
@@ -245,17 +269,17 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 18
+    "ms": 63
    }
   ],
   "wipeLog": [
    {
-    "out": 15.4,
-    "dark": 1.68
+    "out": 15.9,
+    "dark": 2.12
    },
    {
-    "out": 34.95,
-    "dark": 2
+    "out": 36.9,
+    "dark": 1.52
    }
   ],
   "err": "",

@@ -17,12 +17,21 @@ function quatAxes(p, s, P, S, out) {
   const mr = bas(p, s, new THREE.Matrix4()), mt = bas(P, S, new THREE.Matrix4());
   return out.setFromRotationMatrix(mt.multiply(mr.transpose()));
 }
-// 関節の位置：付け根 A、目標 T、長さ a,b、曲げる向き pole
-function twoBone(A, T, a, b, pole, mid, end) {
-  const dir = _a.subVectors(T, A); let d = dir.length(); dir.normalize(); d = Math.min(Math.max(d, Math.abs(a - b) + 1e-3), (a + b) * 0.999);
+// 関節の位置：付け根 A、目標 T、長さ a,b、曲げる向き pole。
+//  soft：伸び切る手前（全長の 1−soft）から、届く距離を滑らかに頭打ちにする＝肘・膝が「かくん」と伸び切らない（伸び切りの近くでは、距離の少しの変化で関節の角度が大きく変わる）。
+//  prev：前のコマの曲げる向き。曲げる向き（肘・膝の向き）は、骨の向きのまわりを回る角度として前のコマから滑らかに追う（1/28 秒でなじむ、上限 14 rad/秒）。
+//    pole が骨の向きと平行に近い時（向きが決まらない）や、手が pole の線をまたぐ時に、肘・膝が 1 コマで 180° 回るのを止める。dt が無ければ追わずに置く
+//  戻り値：曲げる面の法線 n＝dir×po。骨のねじれはこの法線から決める（旧は「骨×pole」で決めていて、深く畳んだ時＝付け根の骨が dir と直角を越える時に符号が変わり、骨が 180° ねじれた）
+const softLen = (d, L, soft) => { const da = L * (1 - soft); if (d <= da || soft <= 0) return Math.min(d, L * 0.999); const ds = L * soft; return da + ds * (1 - Math.exp(-(d - da) / ds)); };
+const _n = V(), _pv = V();
+function twoBone(A, T, a, b, pole, mid, end, soft = 0, prev = null, dt) {
+  const dir = _a.subVectors(T, A); let d = dir.length(); if (d < 1e-6) dir.set(0, -1, 0); else dir.multiplyScalar(1 / d); d = Math.max(softLen(d, a + b, soft), Math.abs(a - b) + 0.02 * (a + b));
   const c = (a * a + d * d - b * b) / (2 * a * d), h = a * Math.sqrt(Math.max(0, 1 - c * c));
-  const po = _b.copy(pole).addScaledVector(dir, -pole.dot(dir)); if (po.lengthSq() < 1e-8) po.set(0, 0, 1); po.normalize();
-  mid.copy(A).addScaledVector(dir, a * c).addScaledVector(po, h); end.copy(A).addScaledVector(dir, d); return po.clone();
+  const po = _b.copy(pole).normalize(); po.addScaledVector(dir, -po.dot(dir)); const pl = po.length(); if (pl > 1e-6) po.multiplyScalar(1 / pl);
+  if (prev && prev.lengthSq() > 0.5) { _pv.copy(prev).addScaledVector(dir, -prev.dot(dir));
+    if (_pv.lengthSq() > 1e-6) { _pv.normalize(); if (pl <= 1e-6) po.copy(_pv); else if (dt !== undefined) { const ang = Math.atan2(_c.crossVectors(_pv, po).dot(dir), _pv.dot(po)), rel = Math.min(1, pl / 0.3), st = Math.max(-14 * dt, Math.min(14 * dt, ang * (1 - Math.exp(-dt * 28 * rel)))); po.copy(_pv).applyAxisAngle(dir, st); } } }
+  if (po.lengthSq() < 1e-8) { po.set(0, 0, 1).addScaledVector(dir, -dir.z); if (po.lengthSq() < 1e-8) po.set(1, 0, 0); } po.normalize();
+  mid.copy(A).addScaledVector(dir, a * c).addScaledVector(po, h); end.copy(A).addScaledVector(dir, d); if (prev) prev.copy(po); return _n.crossVectors(dir, po).normalize().clone();
 }
 
 // Rig：humanoid の骨の「静止の相対位置」と、模型の座標での回転を持つ。apply() が実物の骨へ写す。
@@ -34,74 +43,83 @@ export class Rig {
     this.hipY = rest.hips.y; this.ankle = rest.leftFoot.y;
     this.legA = this.off.leftLowerLeg.length(); this.legB = this.off.leftFoot.length(); this.armA = this.off.leftLowerArm.length(); this.armB = this.off.leftHand.length();
     this.hipsPos = V(); this.board = { y: 0, pitch: 0, roll: 0 }; this.jy = 0;
-    this.ext = { by: 0, headYaw: 0, headK: 0 };   // slice2：板の向き（体に対する横回し。足は板についていく）、頭の向きの上書き（相手を見る。headK＝効かせる量）
+    this.ext = { by: 0, headYaw: 0, headK: 0 };
+    this._po = { leftA: V(), rightA: V(), leftL: V(), rightL: V() }; this._hs = V(); this.footGap = { left: 0, right: 0 }; this.hipDrop = 0;   // 前のコマの肘・膝の向き、刀を握る手の副軸（連続にする）。footGap＝足が板へ届かなかった量、hipDrop＝足を板へ届かせるために腰を下げた量   // slice2：板の向き（体に対する横回し。足は板についていく）、頭の向きの上書き（相手を見る。headK＝効かせる量）
   }
   setW(n, q) { if (!this.has[n]) return; this.wq[n].copy(q); const p = this.par[n]; if (p) { this.lq[n].copy(this.wq[p]).invert().multiply(q); this.wp[n].copy(this.off[n]).applyQuaternion(this.wq[p]).add(this.wp[p]); } else { this.lq[n].copy(q); this.wp[n].copy(this.hipsPos); } }
   posOf(n) { const p = this.par[n]; return this.wp[n].copy(this.off[n]).applyQuaternion(this.wq[p]).add(this.wp[p]); }
   // 姿勢 P（下の mk の形）を解いて、全部の骨の回転を決める
-  solve(P) {
+  solve(P, dt) {   // dt：前のコマからの秒（肘・膝の向きを滑らかに追う。省くと追わずに置く）
     const s = this.s, DECK = 0.115 * s, eul = (r) => _q.setFromEuler(_e.set(r[1], r[0], r[2], 'YXZ')).clone();
     const stand = this.hipY + DECK;
     this.jy = P.jy * s; this.board.y = 0; this.board.pitch = P.bd[0]; this.board.roll = P.bd[1];
     this.hipsPos.set(P.hp[0] * s, stand + P.hp[1] * s, P.hp[2] * s);
     const X = this.ext, hk = X.headK || 0; const qh = eul(P.hr), qc = eul(hk ? [P.cr[0] + (X.headYaw - P.hd[0]) * hk * 0.3, P.cr[1], P.cr[2]] : P.cr), qhd = eul(hk ? [P.hd[0] + (X.headYaw - P.hd[0]) * hk, P.hd[1], P.hd[2]] : P.hd);
+    // 足の目標（板の上）。板は跳びで傾く（足は板についていく）
+    const qb = Q().setFromAxisAngle(V(0, 1, 0), X.by || 0).multiply(_q.setFromEuler(_e.set(P.bd[1], 0, P.bd[0], 'ZXY')));   // 板の横回し → 傾き
+    const LEG = this.legA + this.legB, SOFT_L = 0.05, FT = {};
+    for (const sd of ['left', 'right']) { const sg = sd === 'left' ? 1 : -1, f = sd === 'left' ? P.lf : P.rf; const T = V((sg * 0.27 + f[0]) * s, f[1] * s, f[2] * s).applyQuaternion(qb); T.y += DECK + this.ankle; FT[sd] = T; }
+    // 足を板から浮かせない（足の IK と板の接地の継ぎ目）：腰が高くて脚が届かない時は、届かないぶんだけ腰を足の方へ寄せる（上限 0.14。膝は伸び切らない）。旧は足が板から浮いたまま止まった
+    { let best = 0, bx = 0, by = 0, bz = 0; for (const sd of ['left', 'right']) { const Ah = _a.copy(this.off[sd + 'UpperLeg']).applyQuaternion(qh).add(this.hipsPos), dx = FT[sd].x - Ah.x, dy = FT[sd].y - Ah.y, dz = FT[sd].z - Ah.z, d0 = Math.hypot(dx, dy, dz), ex = d0 - softLen(d0, LEG, SOFT_L); if (ex > best) { best = ex; bx = dx / d0; by = dy / d0; bz = dz / d0; } }
+      const lim = 0.14 * s, k = best > 0 ? lim * (1 - Math.exp(-best / lim)) : 0; this.hipDrop = k; if (k > 0) { this.hipsPos.x += bx * k; this.hipsPos.y += by * k; this.hipsPos.z += bz * k; } }
     this.setW('hips', qh);
     this.setW('spine', Q().copy(qh).slerp(qc, 0.3)); this.setW('chest', Q().copy(qh).slerp(qc, 0.65)); this.setW('upperChest', qc);
     this.setW('neck', Q().copy(qc).slerp(qhd, 0.45)); this.setW('head', qhd);
-    const top = this.has.upperChest ? 'upperChest' : 'chest';
     // 腕：手の位置へ IK。肩は手の高さに少しついていく
     for (const sd of ['left', 'right']) {
       const sg = sd === 'left' ? 1 : -1, hand = sd === 'left' ? P.lh : P.rh, pole = sd === 'left' ? P.le : P.re;
       const T = V(hand[0] * s, hand[1] * s + DECK, hand[2] * s);
-      const shP = this.posOf(sd + 'Shoulder'); const lift = THREE.MathUtils.clamp((T.y - shP.y) / (0.5 * s), -0.3, 1) * 0.3;
+      const shP = this.posOf(sd + 'Shoulder'); const lu = (T.y - shP.y) / (0.5 * s), lift = 0.3 * (lu > 0 ? Math.tanh(lu) : 0.3 * Math.tanh(lu / 0.3));   // 旧は clamp（-0.3〜1）で折れた
       const qs = Q().copy(qc).multiply(_q.setFromEuler(_e.set(0, 0, sg * lift)).clone()); this.setW(sd + 'Shoulder', qs);
       const A = this.posOf(sd + 'UpperArm').clone(), mid = V(), end = V();
-      const po = twoBone(A, T, this.armA, this.armB, V(pole[0], pole[1], pole[2]), mid, end);
+      const nA = twoBone(A, T, this.armA, this.armB, V(pole[0], pole[1], pole[2]), mid, end, 0.07, this._po[sd + 'A'], dt);
       const rp = V(sg, 0, 0), rs = V(0, 0, -1);
       const d1 = mid.clone().sub(A), d2 = end.clone().sub(mid);
-      this.setW(sd + 'UpperArm', quatAxes(rp, rs, d1, po, Q())); this.posOf(sd + 'LowerArm');
-      // 前腕の「肘の外」は、上腕と前腕の面の中で前腕に直交する向き
-      const po2 = po.clone().addScaledVector(d2.clone().normalize(), -po.dot(d2.clone().normalize()));
-      const qf = quatAxes(rp, rs, d2, po2, Q()); this.setW(sd + 'LowerArm', qf);
-      if (sd === 'right') {   // 刀を握る手：握りの軸（静止では +z）を刀の向きへ、指の向きは前腕の続き
-        const sw = V(P.sw[0], P.sw[1], P.sw[2]).normalize(); this.setW('rightHand', quatAxes(V(0, 0, 1), V(-1, 0, 0), sw, d2.clone().normalize().multiplyScalar(1).addScaledVector(sw, 0), Q()));
+      this.setW(sd + 'UpperArm', quatAxes(rp, rs, d1, V().crossVectors(nA, d1), Q())); this.posOf(sd + 'LowerArm');
+      // 前腕の「肘の外」は、上腕と前腕の面の中で前腕に直交する向き（面の法線から）
+      const qf = quatAxes(rp, rs, d2, V().crossVectors(nA, d2), Q()); this.setW(sd + 'LowerArm', qf);
+      if (sd === 'right') {   // 刀を握る手：握りの軸（静止では +z）を刀の向きへ、指の向きは前腕の続き。刀が前腕と平行に近い時（副軸が決まらない＝刃の面が 1 コマで裏返る）は前のコマの副軸へ寄せる
+        const sw = V(P.sw[0], P.sw[1], P.sw[2]).normalize(), fa = d2.clone().normalize(), hs = fa.clone().addScaledVector(sw, -fa.dot(sw)), hl = hs.length();
+        if (this._hs.lengthSq() > 0.5) { const w = Math.min(1, Math.max(0, (hl - 0.15) / 0.35)), k = w * w * (3 - 2 * w), pv = this._hs.clone().addScaledVector(sw, -this._hs.dot(sw)); if (pv.lengthSq() > 1e-6) { pv.normalize(); if (hl > 1e-6) hs.multiplyScalar(1 / hl); else hs.copy(pv); hs.multiplyScalar(k).addScaledVector(pv, 1 - k); } }
+        if (hs.lengthSq() < 1e-8) hs.set(-1, 0, 0); hs.normalize(); this._hs.copy(hs);
+        this.setW('rightHand', quatAxes(V(0, 0, 1), V(-1, 0, 0), sw, hs, Q()));
       } else { const tw = Q().setFromAxisAngle(V(1, 0, 0), P.lw || 0); this.setW('leftHand', Q().copy(qf).multiply(tw)); }
     }
-    // 脚：板の上の足へ IK。板は跳びで傾く（足は板についていく）
-    const qb = Q().setFromAxisAngle(V(0, 1, 0), X.by || 0).multiply(_q.setFromEuler(_e.set(P.bd[1], 0, P.bd[0], 'ZXY')));   // 板の横回し → 傾き
+    // 脚：板の上の足へ IK
     for (const sd of ['left', 'right']) {
       const sg = sd === 'left' ? 1 : -1, f = sd === 'left' ? P.lf : P.rf;
-      const A = this.posOf(sd + 'UpperLeg').clone();
-      const T = V((sg * 0.27 + f[0]) * s, f[1] * s, f[2] * s).applyQuaternion(qb); T.y += DECK + this.ankle;
+      const A = this.posOf(sd + 'UpperLeg').clone(), T = FT[sd];
       const yaw = (sd === 'left' ? 1 : -1) * 0.22 + (f[3] || 0);
       const qf = Q().copy(qb).multiply(_q.setFromAxisAngle(V(0, 1, 0), yaw).clone());
       // 膝の向き（docs/79 §5.1・§6.1、docs/78 §11）：旧は V(sg*(0.35+kn), 0, 1)＝深く沈むほど膝が外へ開く式で、深い姿勢が全部がに股（四股）になった。
       //   今は「膝は足先の向きへ曲げる」：外への開きは小さく（kn 0 で 3°、0.8 で 9°）、足先（板の横回し by）へ半分ついていく。kx＝両膝を板の鼻側（+x）へ寄せる量（半身：後ろ膝が内へ入り、前膝が鼻へ向く）
       const pole = V(sg * (0.06 + 0.12 * P.kn) + (P.kx || 0), 0.0, 1).applyQuaternion(Q().setFromAxisAngle(V(0, 1, 0), P.hr[0] * 0.6 + (X.by || 0) * 0.5));
-      const mid = V(), end = V(); const po = twoBone(A, T, this.legA, this.legB, pole, mid, end);
+      const mid = V(), end = V(); const nL = twoBone(A, T, this.legA, this.legB, pole, mid, end, SOFT_L, this._po[sd + 'L'], dt); this.footGap[sd] = end.distanceTo(T) / s;
       const rp = V(0, -1, 0), rs = V(0, 0, 1), d1 = mid.clone().sub(A), d2 = end.clone().sub(mid);
-      this.setW(sd + 'UpperLeg', quatAxes(rp, rs, d1, po, Q())); this.posOf(sd + 'LowerLeg');
-      const po2 = po.clone().addScaledVector(d2.clone().normalize(), -po.dot(d2.clone().normalize()));
-      this.setW(sd + 'LowerLeg', quatAxes(rp, rs, d2, po2, Q())); this.setW(sd + 'Foot', qf); this.setW(sd + 'Toes', qf);
+      this.setW(sd + 'UpperLeg', quatAxes(rp, rs, d1, V().crossVectors(nL, d1), Q())); this.posOf(sd + 'LowerLeg');
+      this.setW(sd + 'LowerLeg', quatAxes(rp, rs, d2, V().crossVectors(nL, d2), Q())); this.setW(sd + 'Foot', qf); this.setW(sd + 'Toes', qf);
     }
   }
+  resetIK() { for (const k in this._po) this._po[k].set(0, 0, 0); this._hs.set(0, 0, 0); }
 }
 
 // ───────── キー ─────────
 const BASE = { hp: [0, -0.1, 0.0], hr: [0.3, 0.1, 0], cr: [0.42, 0.2, 0.0], hd: [0.85, 0.02, 0], rh: [-0.34, 0.82, 0.16], re: [-0.6, -0.5, -0.6], lh: [0.36, 0.98, 0.2], le: [0.5, -0.7, -0.5], lw: 0,
-  sw: [-0.8, -0.42, 0.3], lf: [0, 0, 0, 0], rf: [0, 0, 0, 0], kn: 0, kx: 0, bd: [0, 0], jy: 0 };
+  sw: [-0.8, -0.42, 0.3], lf: [0, 0, 0, 0], rf: [0, 0, 0, 0], kn: 0, kx: 0, bd: [0, 0], jy: 0, gp: 0 };   // gp：左手を得物に添える位置（握りから得物の向きへ m。0＝添えない）。添えている間、左手は右手と得物の向きから毎コマ置き直す（PoseFilter）＝速い動きでも手が柄から離れない
 const KEYS = Object.keys(BASE);
-export const mk = (b, o) => { const r = {}; for (const k of KEYS) r[k] = Array.isArray(b[k]) ? b[k].slice() : b[k]; if (o) for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; return r; };
+export const mk = (b, o) => { const r = {}; for (const k of KEYS) r[k] = Array.isArray(BASE[k]) ? (b[k] || BASE[k]).slice() : (b[k] === undefined ? BASE[k] : b[k]); if (o) { for (const k in o) r[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; if (o.lh && o.gp === undefined) r.gp = 0; } return r; };   // 左手を置き直したら、添えは外す
 // 補間の曲線（docs/01「人物の動きの補間」）：snap＝キーポーズへ速く入って止まる（最初の1/4で8割）、settle＝戻りの減速、in＝加速（振りの途中の中割りへ）、lin＝止めのコマの小さな漂い（ムービングホールド）
 const EASE = { lin: (t) => t, io: (t) => t * t * (3 - 2 * t), out: (t) => 1 - (1 - t) * (1 - t) * (1 - t), in: (t) => t * t * t, step: () => 1, snap: (t) => 1 - Math.pow(1 - t, 4), settle: (t) => 1 - Math.pow(1 - t, 3),
   back: (t) => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); } };
 export const easeOut = EASE.settle;
-export function lerpPose(a, b, t, out) { for (const k of KEYS) { if (Array.isArray(a[k])) { for (let i = 0; i < a[k].length; i++) out[k][i] = a[k][i] + ((b[k][i] || 0) - a[k][i]) * t; } else out[k] = a[k] + (b[k] - a[k]) * t; } return out; }
+export function lerpPose(a, b, t, out) { for (const k of KEYS) { if (Array.isArray(a[k])) { for (let i = 0; i < a[k].length; i++) out[k][i] = a[k][i] + ((b[k][i] || 0) - a[k][i]) * t; } else { const x = a[k] || 0; out[k] = x + ((b[k] || 0) - x) * t; } } return out; }
 
 // 構え（刀を体の前に立てる）
 const GUARD = mk(BASE, { hp: [0.0, -0.13, 0.02], hr: [0.2, 0.12, 0], cr: [0.18, 0.18, 0], hd: [0.3, 0.02, 0], rh: [-0.1, 1.02, 0.36], re: [-0.7, -0.6, -0.2], sw: [0.3, 0.86, 0.34], lh: [0.2, 0.96, 0.3], le: [0.6, -0.7, -0.2] });
 const A = {};
-const def = (name, dur, loop, keys) => { A[name] = { dur, loop, keys: keys.map((k) => ({ at: k[0], p: k[1], e: EASE[k[2] || 'io'] })) }; };
+// def(名前, 長さ秒, 繰り返し, [[時刻 0〜1, 姿勢, 曲線の名前], ...], 任意 { stiff：ばねの硬さの倍率（待機は 0.4＝ゆっくりなじむ）})。他のファイル（rival_motion.js）からも呼べる
+export const def = (name, dur, loop, keys, op) => { A[name] = Object.assign({ dur, loop, keys: keys.map((k) => ({ at: k[0], p: k[1], e: typeof k[2] === 'function' ? k[2] : EASE[k[2] || 'io'] })) }, op || {}); return A[name]; };
+export { BASE, GUARD, EASE, KEYS };
 // 待機：板の上で膝と腰がゆっくり沈み、上体が遅れてついていく
 def('idle', 2.4, true, [[0, BASE], [0.25, mk(BASE, { hp: [0.01, -0.125, 0.02], hr: [0.32, 0.13, 0.02], cr: [0.46, 0.24, 0.02], hd: [0.9, 0.0, -0.03], rh: [-0.36, 0.79, 0.17], lh: [0.38, 0.95, 0.22], sw: [-0.8, -0.46, 0.3] })],
   [0.5, mk(BASE, { hp: [0.0, -0.085, -0.01], hr: [0.27, 0.08, -0.02], cr: [0.38, 0.16, -0.02], hd: [0.8, 0.04, 0.03], rh: [-0.33, 0.85, 0.15], lh: [0.35, 1.0, 0.18], sw: [-0.8, -0.38, 0.3] })],
@@ -152,12 +170,52 @@ export function sample(name, t, fps) {
   return lerpPose(a.p, b.p, b.e(u), _P);
 }
 
+// ───────── 滑らかさの層（docs/78 §14）：キーの姿勢（目標）を、部位ごとのばねで追う ─────────
+// 旧は「0 コマ目に step で極端な形 → 0.05 秒の線形の混ぜ → snap → 止め」で、1 コマに刃先が 1m 以上・骨が 100° 以上跳び、動作の切り替えで速度が不連続だった（角ついて見える原因。実測は docs/78 §14.1）。
+// 今は sample() の出す姿勢を「目標」とし、PoseFilter が部位ごとの二次のばね（臨界減衰。刀だけ少し弱めて行き過ぎる＝刃の揺れ）で追う：
+//  ・位置も速度も連続（動作を切り替えても跳ばない。混ぜの時間は要らない）。キーの角は丸まり、手先と刃先は折れ線でなく弧を描く。
+//  ・部位ごとの時間差（重なりとフォロースルー）：腰と足が先（目標を 28ms 先読み）、胸が 10ms、手は時刻どおり、頭は 12ms 遅れ、刀はわずかに遅れて行き過ぎてから止まる。
+//  ・ばねの遅れ（2ζ/ω 秒）は目標の先読みで打ち消す＝キーの時刻（当たりの時刻）に手と刃がそこに居る。判定の時刻は変わらない。
+//  ・「速く入って止まる」は保つ：硬さ ω 56〜60/秒＝新しい姿勢へ 1 コマ目で約 23%、3 コマで 76%、5 コマで 94%（旧は 1 コマで 70%）。
+export const GROUPS = [
+  { name: 'lower', keys: ['hp', 'hr', 'lf', 'rf', 'kn', 'kx', 'bd', 'jy'], w: 60, z: 1, off: 0.028 },
+  { name: 'chest', keys: ['cr'], w: 50, z: 1, off: 0.010 },
+  { name: 'head', keys: ['hd'], w: 38, z: 1, off: -0.012 },
+  { name: 'hands', keys: ['rh', 're', 'lh', 'le', 'lw', 'gp'], w: 56, z: 1, off: 0 },
+  { name: 'blade', keys: ['sw'], w: 58, z: 0.74, off: -0.004, unit: true },
+];
+const _T = mk(BASE);
+export class PoseFilter {
+  constructor() { this.x = mk(BASE); this.v = mk(BASE); for (const k of KEYS) { if (Array.isArray(this.v[k])) this.v[k].fill(0); else this.v[k] = 0; } this.out = mk(BASE); this.init = false; }
+  reset() { this.init = false; }
+  // dt 秒進める。at(先読み秒) → その時刻の目標の姿勢（sample の戻り。すぐ読み切る）。k＝硬さの倍率
+  step(dt, at, k = 1) {
+    const x = this.x, v = this.v;
+    for (const g of GROUPS) { const w = g.w * k, z = g.z, T = at(2 * z / w + g.off);
+      if (g.unit) for (const key of g.keys) { const a = T[key], l = Math.hypot(a[0], a[1], a[2]) || 1; _T[key][0] = a[0] / l; _T[key][1] = a[1] / l; _T[key][2] = a[2] / l; }
+      if (!this.init) { for (const key of g.keys) { const a = g.unit ? _T[key] : T[key]; if (Array.isArray(x[key])) for (let i = 0; i < x[key].length; i++) { x[key][i] = a[i] || 0; v[key][i] = 0; } else { x[key] = a || 0; v[key] = 0; } } continue; }
+      if (dt <= 0) continue;
+      let e, c = 0, sn = 0, wd = 0; if (z >= 1) e = Math.exp(-w * dt); else { wd = w * Math.sqrt(1 - z * z); e = Math.exp(-z * w * dt); c = Math.cos(wd * dt); sn = Math.sin(wd * dt); }
+      const one = (xv, vv, tg) => { const d = xv - tg; if (z >= 1) { const t = (vv + w * d) * dt; _r[0] = tg + (d + t) * e; _r[1] = (vv - w * t) * e; } else { const c2 = (vv + z * w * d) / wd; _r[0] = tg + e * (d * c + c2 * sn); _r[1] = e * ((c2 * wd - z * w * d) * c - (d * wd + z * w * c2) * sn); } };
+      for (const key of g.keys) { const a = g.unit ? _T[key] : T[key];
+        if (Array.isArray(x[key])) { for (let i = 0; i < x[key].length; i++) { one(x[key][i], v[key][i], a[i] || 0); x[key][i] = _r[0]; v[key][i] = _r[1]; }
+          if (g.unit) { const l = Math.hypot(x[key][0], x[key][1], x[key][2]) || 1; for (let i = 0; i < 3; i++) x[key][i] /= l; const rv = v[key][0] * x[key][0] + v[key][1] * x[key][1] + v[key][2] * x[key][2]; for (let i = 0; i < 3; i++) v[key][i] -= rv * x[key][i]; } }   // 向きは長さ 1 に保つ（球の上を進む）
+        else { one(x[key], v[key], a || 0); x[key] = _r[0]; v[key] = _r[1]; } } }
+    this.init = true;
+    const o = lerpPose(x, x, 0, this.out);
+    // 左手を得物に添える（両手で一本＝一つの塊）：右手と得物の向きから置き直す
+    const gw = Math.min(1, Math.abs(o.gp) / 0.08); if (gw > 0) { const l = Math.hypot(o.sw[0], o.sw[1], o.sw[2]) || 1; for (let i = 0; i < 3; i++) o.lh[i] += (o.rh[i] + o.sw[i] / l * o.gp - o.lh[i]) * gw; }
+    return o;
+  }
+}
+const _r = [0, 0];
+
 // ───────── 縦切り（slice）で足したキー ─────────
 // 主人公の残りの動作（combat.js が呼ぶ名前）と、相手（定速会・棒）の予兆・打ち・よろけ。手付けの考え方は上と同じ（詰めとタメ、輪郭の外へ、腰と胸は逆にひねる）。
 // 相手の棒は右手で握り、sw がその向き（握りから先が 1.25m、後ろが 0.45m）。左手は棒の上（onStaff）に置いて両手で持つ。
-const nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const onStaff = (rh, sw, d) => { const n = nrm(sw); return [rh[0] + n[0] * d, rh[1] + n[1] * d, rh[2] + n[2] * d]; };
-const E = (o, d = 0.32) => { const p = mk(GUARD, o); if (!o.lh) p.lh = onStaff(p.rh, p.sw, d); return p; };
+export const nrm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const onStaff = (rh, sw, d) => { const n = nrm(sw); return [rh[0] + n[0] * d, rh[1] + n[1] * d, rh[2] + n[2] * d]; };
+export const E = (o, d = 0.32) => { const p = mk(GUARD, o); if (!o.lh) { p.lh = onStaff(p.rh, p.sw, d); p.gp = d; } return p; };
 // 主人公
 const RDY = mk(GUARD, { hp: [0.0, -0.16, 0.03], cr: [0.25, 0.25, 0] });
 def('ready', 0.7, false, [[0, mk(BASE), 'step'], [0.25, mk(GUARD, { rh: [-0.3, 1.25, -0.1], sw: [-0.3, 0.9, -0.2] }), 'snap'], [0.55, RDY, 'snap'], [1, GUARD, 'settle']]);
@@ -258,7 +316,7 @@ for (const n of ['parry', 'slash', 'duck', 'jump']) A['mufu_' + n] = A[n];   // 
 // ───────── 縦画面の版（slice2、docs/77 §2.6・docs/78）で足したキー：スケートの技 ─────────
 // 名前は k_ で始める（chars.js が combat の技の長さへ伸縮する）。跳びの高さ・体ごとの横回転・板の回転（キックフリップ）は present.js が模擬の時刻から毎コマ置く（mv の高さと回転、板の回転）。
 // ここは体の形：構えで逆へひねり切る → 1〜2コマで通過 → 決めを長く止める（原理12・13。回転は大袈裟に、輪郭の外へ）。
-const flipX = (p) => { const q = mk(p); for (const k of ['hp', 'rh', 'lh', 're', 'le', 'sw']) q[k][0] = -q[k][0]; q.hr = [-p.hr[0], p.hr[1], -p.hr[2]]; q.cr = [-p.cr[0], p.cr[1], -p.cr[2]]; q.hd = [-p.hd[0], p.hd[1], -p.hd[2]]; q.bd = [-p.bd[0], p.bd[1]]; return q; };
+export const flipX = (p) => { const q = mk(p); for (const k of ['hp', 'rh', 'lh', 're', 'le', 'sw']) q[k][0] = -q[k][0]; q.hr = [-p.hr[0], p.hr[1], -p.hr[2]]; q.cr = [-p.cr[0], p.cr[1], -p.cr[2]]; q.hd = [-p.hd[0], p.hd[1], -p.hd[2]]; q.bd = [-p.bd[0], p.bd[1]]; return q; };
 // 受け（パワースライド）：触れた最初のコマで深く沈み、刀を真横に寝かせて止める。弾けたら跳ね上げ（k_parry）、一拍は板の尾で跳ね上げる（k_tail：板が 1 コマ立つ）
 def('k_guard', 0.42, false, [[0, PAR0, 'step'], [0.09, PARX, 'snap'], [0.72, PARXH, 'lin'], [1, GUARD, 'settle']]);
 def('k_parry', 0.5, false, [[0, PARX, 'step'], [0.14, PUP, 'snap'], [0.7, PUPH, 'lin'], [1, GUARD, 'settle']]);
@@ -271,9 +329,9 @@ const S2B = mk(GUARD, { hp: [-0.12, -0.2, 0.16], hr: [-0.5, 0.05, 0.05], cr: [-1
 def('k_slash2', 0.44, false, [[0, S2A, 'step'], [0.24, S2A, 'lin'], [0.36, SM, 'in'], [0.46, S2B, 'snap'], [0.8, mk(S2B, { rh: [-0.5, 1.58, 0.3] }), 'lin'], [1, GUARD, 'settle']]);
 // 横回転の三太刀目（360）：体の回転は present.js。形は「逆へひねり切る溜め → 刀を水平に遠くへ伸ばしたまま回る → 低い決め」
 const SP0 = mk(S0X, { hp: [-0.14, -0.4, -0.06], hr: [0.6, 0.15, 0], cr: [-1.5, 0.2, 0.25], hd: [0.9, 0.1, 0], rh: [-0.6, 1.2, -0.3], sw: [-0.7, 0.1, -0.7], lh: [0.5, 1.1, 0.4], kn: 0.5 });
-const SP1 = mk(GUARD, { hp: [0.0, -0.22, 0.0], hr: [0.0, 0.0, 0], cr: [0.5, 0.1, -0.12], hd: [0.9, 0, 0], rh: [0.02, 1.2, 0.86], re: [-0.5, -0.3, -0.8], sw: [0.06, 0.02, 1], lh: [0.3, 1.15, -0.62], le: [0.7, -0.2, 0.6], kn: 0.2, lf: [0, 0.1, 0, 0], rf: [0, 0.14, 0, 0], bd: [0.1, 0] });
+const SP1 = mk(GUARD, { hp: [0.0, -0.22, 0.1], hr: [0.0, 0.0, 0], cr: [0.5, 0.1, -0.12], hd: [0.9, 0, 0], rh: [0.02, 1.18, 0.97], re: [-0.5, -0.3, -0.8], sw: [0.06, 0.02, 1], lh: [0.3, 1.15, -0.62], le: [0.7, -0.2, 0.6], kn: 0.2, lf: [0, 0.1, 0, 0], rf: [0, 0.14, 0, 0], bd: [0.1, 0] });
 const SP2 = mk(S1X, { hp: [0.2, -0.5, 0.16], hr: [1.0, 0.35, -0.08], cr: [1.7, 0.6, -0.3], rh: [0.62, 0.6, 0.6], sw: [0.7, -0.5, 0.5], lh: [-0.45, 1.3, -0.5], kn: 0.6, bd: [0.05, 0.05] });
-def('k_spin', 0.63, false, [[0, SP0, 'step'], [0.16, mk(SP0, { hp: [-0.16, -0.46, -0.07], cr: [-1.62, 0.22, 0.28] }), 'lin'], [0.3, SP1, 'snap'], [0.52, mk(SP1, { rh: [0.03, 1.19, 0.87] }), 'lin'], [0.62, SP2, 'snap'], [0.9, mk(SP2, { hp: [0.19, -0.48, 0.16] }), 'lin'], [1, GUARD, 'settle']]);
+def('k_spin', 0.63, false, [[0, SP0, 'step'], [0.16, mk(SP0, { hp: [-0.16, -0.46, -0.07], cr: [-1.62, 0.22, 0.28] }), 'lin'], [0.3, SP1, 'snap'], [0.52, mk(SP1, { rh: [0.03, 1.17, 0.98] }), 'lin'], [0.62, SP2, 'snap'], [0.9, mk(SP2, { hp: [0.19, -0.48, 0.16] }), 'lin'], [1, GUARD, 'settle']], { stiff: 1.25 });
 // 跳び込み（オーリーの跳び斬り・キックフリップの反撃）の前半：沈んで弾き、膝を抱えて刀を頭の後ろまで引き絞る（滞空の決め）。後半（k_air_b）は当たりから：空から振り下ろし、深く着地
 const AIR0 = mk(J0X, { hp: [-0.06, -0.5, 0], cr: [-0.5, 0.8, 0.1], rh: [-0.5, 0.6, -0.1], sw: [-0.8, -0.2, -0.4] });
 const AIR1 = mk(J2, { hp: [0.0, -0.42, 0.0], hr: [0.5, 0.2, 0], cr: [-1.35, -0.1, 0.25], hd: [0.75, 0.1, 0], rh: [-0.5, 1.7, -0.3], re: [-0.8, 0.4, -0.5], sw: [-0.5, 0.55, -0.75], lh: [0.55, 1.35, 0.42], le: [0.8, -0.3, 0.2], kn: 0.8, lf: [0, 0.3, 0.05, 0], rf: [0, 0.38, -0.05, 0], bd: [0.25, 0] });
@@ -313,7 +371,7 @@ def('strike_rush', 0.3, false, [[0, mk(TR0, { hp: [0, -0.52, 0.16] }), 'step'], 
 // ───────── docs/79（モーション指針）に沿って作り直したキー（docs/78 §11）─────────
 // 体の決まり（docs/79 §6.1）：足首の間隔 0.40〜0.48、膝は足先の向きへ（膝の間隔 ≦ 足首の間隔）、半身（骨盤を 30〜50° 開く）、体重は前後 6:4 か 4:6、沈む時は尻を後ろへ引く、
 //   両手が同時に肩より上で開かない、決めの後に刀を持ち上げない。座標：+x＝板の鼻（体の左・前足の側）、+z＝相手の側。構えの間、板は鼻を相手へ 24° 向ける（present.js）。
-const hilt2 = (p, d = -0.13) => { p.lh = onStaff(p.rh, p.sw, d); return p; };   // 左手を柄頭へ（両手で一本の刀＝一つの塊）
+export const hilt2 = (p, d = -0.13) => { p.lh = onStaff(p.rh, p.sw, d); p.gp = d; return p; };   // 左手を柄頭へ（両手で一本の刀＝一つの塊）
 // 構え（下へはじく）：2026-12-03 オーナーの指示で「剣を上から斜めに、剣先を下へ」＝吊り受け（受け流しの形）。docs/78 §12.4
 //   柄を頭の上・少し左前に掲げ（柄頭が上、左手が柄頭）、刃を体の前で右下へ斜めに垂らす。刃の向きは水平から −45°（sw＝[-0.60, -0.70, 0.36]：仰角 −45.0°）。
 //   切っ先は右の腰の外・前（背の肩越しのカメラから、頭の上の柄 → 右肩の外 → 右腰の外へ落ちる一本の斜めの線として輪郭の外に出る）。相手の刃はこの斜面の上で受け、滑らせて流す。
@@ -341,21 +399,22 @@ def('k_tail', 0.62, false, [[0, KT1, 'step'], [0.12, mk(KP2, { bd: [0.3, 0], lf:
 // 斬り 1・2：後ろ足で板を蹴り出し、腰が先に回り、刃が最後に来る。当たり（0.165 秒）で腕が伸び、刃が相手の体を通る（刃先は足元から 1.5m 先）
 const KS0 = mk(S0, { hp: [-0.14, -0.26, -0.08], hr: [-0.35, 0.16, 0], lf: [-0.03, 0, 0, 0.2], rf: [0.03, 0, 0, 0], kn: 0.1, kx: 0.18 });
 const KS1 = mk(KS0, { hp: [-0.02, -0.24, 0.06], hr: [0.25, 0.18, 0], cr: [-0.95, 0.16, 0.2], rh: [-0.5, 1.46, -0.1], kx: 0.22 });   // 腰が先に回る（胸と腕は遅れる）
-const KS2 = mk(SM, { hp: [0.12, -0.3, 0.24], hr: [0.45, 0.3, 0], cr: [0.3, 0.42, 0], rh: [-0.02, 1.16, 0.88], re: [-0.6, -0.4, -0.7], sw: [0.0, 0.02, 1], lh: [0.24, 0.98, 0.0], lf: [-0.03, 0, 0, 0.2], rf: [0.03, 0, 0, 0], kn: 0.15, kx: 0.24 });   // 当たり：前足へ 7
+const KS2 = mk(SM, { hp: [0.12, -0.3, 0.28], hr: [0.45, 0.3, 0], cr: [0.3, 0.42, 0], rh: [-0.02, 1.16, 0.94], re: [-0.6, -0.4, -0.7], sw: [0.0, 0.02, 1], lh: [0.24, 0.98, 0.0], lf: [-0.03, 0, 0, 0.2], rf: [0.03, 0, 0, 0], kn: 0.15, kx: 0.24 });   // 当たり：前足へ 7
 const KS3 = mk(S1X, { hp: [0.15, -0.34, 0.2], lf: [-0.03, 0, 0, 0.2], rf: [0.03, 0, 0, 0], kn: 0.2, kx: 0.22 });
 const KS3H = mk(KS3, { hp: [0.14, -0.33, 0.2], rh: [0.49, 0.75, 0.61], sw: [0.6, -0.52, 0.6], lh: [-0.36, 1.2, -0.5] });   // 左手は遅れて流れる
-def('k_slash', 0.44, false, [[0, KS0, 'step'], [0.18, KS1, 'snap'], [0.4, KS2, 'in'], [0.43, KS2, 'lin'], [0.52, KS3, 'snap'], [0.82, KS3H, 'lin'], [1, GUARD, 'settle']]);
+// 滑らかさの層（PoseFilter）は短い止めを丸めて腕の伸びを削るので、当たりの形（KS2）へ早めに入り、当たりの前後 2 コマは保つ。振りは硬め（stiff 1.25）＝当たりの時刻に刃が相手の体を通る（docs/78 §15）
+def('k_slash', 0.44, false, [[0, KS0, 'step'], [0.15, KS1, 'snap'], [0.34, KS2, 'in'], [0.45, KS2, 'lin'], [0.56, KS3, 'snap'], [0.82, KS3H, 'lin'], [1, GUARD, 'settle']], { stiff: 1.25 });
 const KS2A = mk(S2A, { lf: [-0.03, 0, 0, 0.2], rf: [0.03, 0, 0, 0], kn: 0.2, kx: 0.2 });
-const KS2M = mk(KS2, { cr: [-0.1, 0.4, 0.1], rh: [0.04, 1.0, 0.93], sw: [0.04, 0.16, 1] });
+const KS2M = mk(KS2, { hp: [0.12, -0.3, 0.3], cr: [-0.1, 0.4, 0.1], rh: [0.04, 1.0, 1.0], sw: [0.04, 0.16, 1] });
 const KS2B = mk(S2B, { hp: [-0.06, -0.2, 0.18], lf: [-0.03, 0, 0, 0.2], rf: [0.03, 0, 0, 0], kn: 0.1, kx: 0.16 });
-def('k_slash2', 0.44, false, [[0, KS2A, 'step'], [0.2, mk(KS2A, { hp: [0.1, -0.38, 0.14], hr: [0.5, 0.3, 0] }), 'snap'], [0.4, KS2M, 'in'], [0.43, KS2M, 'lin'], [0.52, KS2B, 'snap'], [0.82, mk(KS2B, { rh: [-0.5, 1.58, 0.3] }), 'lin'], [1, GUARD, 'settle']]);
+def('k_slash2', 0.44, false, [[0, KS2A, 'step'], [0.15, mk(KS2A, { hp: [0.1, -0.38, 0.14], hr: [0.5, 0.3, 0] }), 'snap'], [0.34, KS2M, 'in'], [0.45, KS2M, 'lin'], [0.56, KS2B, 'snap'], [0.82, mk(KS2B, { rh: [-0.5, 1.58, 0.3] }), 'lin'], [1, GUARD, 'settle']], { stiff: 1.25 });
 
 // 跳び斬り・反撃の後半（docs/79 §5.3-4）：旧は当たりの後に振り下ろし始め、当たりの時刻は刀が頭の後ろだった。今は当たりの 4 コマ前（0.07 秒前）に始め、当たりの時刻に刃が相手の体を通る。
 //   0 頂点の形（刀は頭の後ろ）→ 0.07 秒 当たり（腕が伸び、刃は相手の胸の高さ）→ 振り抜き → 板が先に着き、体は 3 コマ遅れて沈む → 低い残心
 const KA_HIT = mk(SM, { hp: [0.1, -0.3, 0.26], hr: [0.5, 0.4, 0], cr: [0.4, 0.6, 0], hd: [0.3, 0.2, 0], rh: [-0.02, 1.0, 0.9], re: [-0.6, -0.4, -0.7], sw: [0.0, -0.18, 1], lh: [0.3, 1.0, -0.1], kn: 0.5, lf: [0, 0.16, 0, 0], rf: [0, 0.24, 0, 0], bd: [-0.18, 0] });
 const KA_THRU = mk(AIR2, { hp: [0.14, -0.28, 0.22], rh: [0.5, 0.5, 0.72], lf: [0, 0.06, 0, 0], rf: [0, 0.12, 0, 0], bd: [-0.1, 0], kn: 0.4 });
 const KA_LAND = mk(LAND, { hp: [0.1, -0.56, 0.0], hr: [0.7, 0.55, -0.06], lf: [-0.02, 0, 0, 0.15], rf: [0.02, 0, 0, 0], kn: 0.2, kx: 0.2, rh: [0.55, 0.42, 0.6] });   // 沈みは尻を後ろへ（膝を開かない）
-def('k_air_b', 0.48, false, [[0, AIR1, 'step'], [0.172, KA_HIT, 'in'], [0.2, KA_HIT, 'lin'], [0.27, KA_THRU, 'snap'], [0.31, mk(KA_THRU, { hp: [0.13, -0.36, 0.14], lf: [0, 0, 0, 0], rf: [0, 0, 0, 0], bd: [0, 0] }), 'lin'], [0.4, KA_LAND, 'snap'], [0.82, mk(KA_LAND, { hp: [0.1, -0.53, 0.0] }), 'lin'], [1, GUARD, 'settle']]);
+def('k_air_b', 0.48, false, [[0, AIR1, 'step'], [0.172, KA_HIT, 'in'], [0.2, KA_HIT, 'lin'], [0.27, KA_THRU, 'snap'], [0.31, mk(KA_THRU, { hp: [0.13, -0.36, 0.14], lf: [0, 0, 0, 0], rf: [0, 0, 0, 0], bd: [0, 0] }), 'lin'], [0.4, KA_LAND, 'snap'], [0.82, mk(KA_LAND, { hp: [0.1, -0.53, 0.0] }), 'lin'], [1, GUARD, 'settle']], { stiff: 1.25 });
 // 跳び斬りの頂点：膝を胸へ、刀は頭の後ろ、空いた手は板の鼻の方へ伸ばす（掴みにいく形）
 const KO1 = mk(AIR1, { lh: [0.5, 0.42, 0.16], le: [0.9, -0.2, 0.3], hd: [0.6, 0.2, 0] });
 def('k_ollie_a', 0.3, false, [[0, AIR0, 'step'], [0.3, KO1, 'snap'], [1, mk(KO1, { rh: [-0.52, 1.72, -0.34], lh: [0.52, 0.4, 0.16] }), 'lin']]);
@@ -412,3 +471,33 @@ def('k_arch', 0.3, false, [[0, mk(KAR, { hp: [0, -0.2, 0.06], cr: [0.5, -0.45, 0
 const KTU0 = mk(BASE, { hp: [0, -0.1, 0], hr: [0.2, 0.9, 0.1], cr: [0.3, 1.5, 0.1], hd: [0.3, 1.9, 0], rh: [-0.3, 0.7, 0.3], re: [-0.8, -0.3, 0.2], sw: [-0.7, -0.4, 0.5], lh: [0.3, 0.6, 0.34], le: [0.8, -0.2, 0.3], lf: [-0.1, 0.5, 0.25, 0], rf: [0.1, 0.42, 0.1, 0], kn: 0.3 });   // 丸まる
 const KTU1 = mk(BASE, { hp: [0, -0.1, 0], hr: [-0.2, 0.2, -0.1], cr: [-0.5, 0.1, -0.2], hd: [-0.3, 0.3, 0], rh: [-0.7, 0.9, -0.1], re: [-0.8, 0.2, -0.3], sw: [-0.8, 0.2, -0.5], lh: [0.6, 1.1, 0.1], le: [0.8, 0.3, 0.2], lf: [0.05, 0.12, -0.2, 0], rf: [-0.1, 0.3, 0.2, 0], kn: 0.2, kx: 0.1 });   // ほどける（手足が遅れる）
 def('k_tumble', 0.62, true, [[0, KTU0], [0.5, KTU1, 'io'], [1, KTU0, 'io']]);
+
+// ───────── 主人公が斬られる（docs/78 §15.4。オーナー 2026-12-03「斬られたかどうかが分からない。ちゃんと斬られて、転がり落ちてほしい」）─────────
+// 斬られの向きで形を変える（present.js が相手の技から選ぶ）：袈裟＝斬られた肩が斜め下・後ろへ落とされ、背が刃の抜けた側へ反る／薙ぎ＝胴を横へ持っていかれ、体が弓になる／突き＝胸を突かれて「く」の字に折れ、尻から後ろへ／足払い＝足をすくわれる。
+//   どれも「刀は握ったまま・両腕を上げない・頭は遅れる・片足に乗る」（docs/79 §3.3）。k_hit_*＝耐えて構えへ戻る（0.6 秒。当たりの 0.3 秒は動けない）。k_cut_*＝倒れる時の決め（そのあと present.js が板から投げ出して転がす）。
+const HKA = mk(GUARD, { hp: [-0.05, -0.2, -0.2], hr: [-0.25, -0.2, 0.12], cr: [-0.8, -0.62, 0.38], hd: [-0.15, -0.8, 0.15], rh: [-0.64, 0.74, -0.3], re: [-0.8, 0.2, -0.6], sw: [-0.5, -0.7, -0.5], lh: [0.3, 1.02, -0.08], le: [0.8, -0.3, -0.5], lf: [0, 0.07, 0.03, 0], bd: [0.12, 0], kn: 0.1, kx: -0.12 });   // 袈裟：右肩を落とされ、背が反る。前足が浮く
+const HKB = mk(GUARD, { hp: [-0.15, -0.34, -0.24], hr: [-0.4, 0.1, 0.06], cr: [-0.55, 0.3, 0.22], hd: [0.05, 0.22, 0.05], rh: [-0.5, 0.66, 0.02], re: [-0.8, -0.2, -0.5], sw: [-0.6, -0.55, 0.4], lh: [-0.02, 0.98, 0.12], le: [0.6, -0.7, 0.1], lf: [0, 0.01, 0.02, 0], bd: [0.03, 0], kn: 0.1, kx: -0.14 });   // 後ろ足へ沈んで踏みとどまる。左手は斬られた胸へ
+const HKBH = mk(HKB, { hp: [-0.15, -0.32, -0.24], cr: [-0.52, 0.27, 0.21] });
+const HNA = mk(GUARD, { hp: [0.14, -0.22, -0.1], hr: [0.35, -0.05, -0.22], cr: [0.95, -0.3, -0.5], hd: [0.45, -0.45, -0.32], rh: [0.16, 0.98, -0.22], re: [-0.4, -0.5, -0.7], sw: [0.7, 0.25, -0.55], lh: [0.6, 0.86, -0.3], le: [0.7, 0.1, -0.7], rf: [0, 0.07, 0.02, 0], bd: [-0.1, -0.06], kn: 0.1, kx: 0.14 });   // 薙ぎ：胴を鼻側（+x）へ持っていかれ、体が弓に。後ろ足が浮く
+const HNB = mk(GUARD, { hp: [0.16, -0.33, -0.2], hr: [0.45, 0.08, -0.08], cr: [0.75, 0.3, -0.25], hd: [0.2, 0.2, -0.1], rh: [0.2, 0.7, 0.1], re: [-0.5, -0.6, -0.5], sw: [0.6, -0.6, 0.3], lh: [0.32, 0.92, 0.14], le: [0.8, -0.5, 0], rf: [0, 0.01, 0.02, 0], bd: [-0.03, 0], kn: 0.1, kx: 0.16 });
+const HTA = mk(GUARD, { hp: [0, -0.3, -0.34], hr: [0.05, 0.4, 0], cr: [0.1, 0.9, 0.05], hd: [0, -0.35, 0], rh: [-0.3, 0.98, 0.34], re: [-0.8, -0.4, -0.2], sw: [-0.35, 0.35, 0.87], lh: [0.3, 1.0, 0.4], le: [0.8, -0.4, -0.1], lf: [0, 0.05, 0.06, 0], rf: [0, 0.02, 0.04, 0], bd: [0, -0.12], kn: 0.05, kx: 0 });   // 突き：胸を突かれ「く」の字。尻が後ろへ、腕と頭は前に残る
+const HTB = mk(GUARD, { hp: [-0.06, -0.36, -0.28], hr: [-0.2, 0.3, 0.03], cr: [-0.25, 0.6, 0.08], hd: [0, 0.3, 0], rh: [-0.36, 0.72, 0.16], sw: [-0.5, -0.5, 0.6], lh: [0.02, 0.96, 0.14], le: [0.6, -0.7, 0.1], bd: [0, -0.03], kn: 0.1, kx: -0.08 });
+const HWA = mk(GUARD, { hp: [0.06, -0.12, -0.14], hr: [0.2, -0.25, -0.2], cr: [0.4, -0.4, -0.3], hd: [0.3, -0.3, -0.1], rh: [-0.5, 1.0, -0.2], sw: [-0.7, 0.3, -0.5], lh: [0.6, 0.9, 0.0], le: [0.8, 0.1, -0.4], lf: [0.02, 0.16, 0.08, 0], rf: [0, 0.3, 0.1, 0], bd: [0.1, -0.35], kn: 0.2, kx: 0.1 });   // 足払い：板ごと足をすくわれ、後ろ足が跳ね上がる
+const hitKeys = (A0, B, BH) => [[0, A0, 'step'], [0.2, mk(A0, { hp: [A0.hp[0] * 1.15, A0.hp[1] - 0.03, A0.hp[2] * 1.15] }), 'lin'], [0.42, B, 'io'], [0.72, BH || B, 'lin'], [1, GUARD, 'io']];
+def('k_hit_kesa', 0.6, false, hitKeys(HKA, HKB, HKBH));
+def('k_hit_kesa_l', 0.6, false, hitKeys(flipX(HKA), HNB, null));
+def('k_hit_nagi', 0.6, false, hitKeys(HNA, HNB, null));
+def('k_hit_nagi_l', 0.6, false, hitKeys(mk(HKA, { cr: [-1.0, -0.3, 0.5], hd: [-0.4, -0.45, 0.3], hp: [-0.14, -0.22, -0.1] }), HKB, HKBH));
+def('k_hit_tsuki', 0.6, false, hitKeys(HTA, HTB, null));
+def('k_hit_sweep', 0.6, false, hitKeys(HWA, HTB, null));
+// 倒れる時の決め（0.3 秒ほど。背が一本の弧＝エビぞり。さらに大きく）
+const cutKeys = (A0, o) => { const X = mk(A0, o); return [[0, A0, 'step'], [0.35, X, 'io'], [1, X, 'lin']]; };
+def('k_cut_kesa', 0.4, false, cutKeys(HKA, { hp: [-0.06, -0.12, -0.3], cr: [-0.9, -0.85, 0.45], hd: [-0.2, -1.0, 0.2], rh: [-0.7, 0.66, -0.42], lf: [0, 0.14, 0.06, 0], bd: [0.22, 0] }));
+def('k_cut_kesa_l', 0.4, false, cutKeys(flipX(HKA), { hp: [0.06, -0.12, -0.3], cr: [0.9, -0.85, -0.45], hd: [0.2, -1.0, -0.2], rf: [0, 0.14, 0.06, 0], bd: [-0.22, 0] }));
+def('k_cut_nagi', 0.4, false, cutKeys(HNA, { hp: [0.2, -0.16, -0.16], cr: [1.1, -0.5, -0.65], hd: [0.5, -0.7, -0.4], rf: [0, 0.16, 0.05, 0], bd: [-0.2, -0.1] }));
+def('k_cut_nagi_l', 0.4, false, cutKeys(mk(HKA, { cr: [-1.0, -0.3, 0.5], hd: [-0.4, -0.45, 0.3], hp: [-0.14, -0.22, -0.1] }), { hp: [-0.2, -0.16, -0.16], cr: [-1.15, -0.5, 0.65], hd: [-0.5, -0.7, 0.4], lf: [0, 0.16, 0.05, 0], bd: [0.2, 0.1] }));
+def('k_cut_tsuki', 0.4, false, cutKeys(HTA, { hp: [0, -0.26, -0.44], cr: [0.1, 1.05, 0.05], hd: [0, -0.5, 0], lf: [0, 0.12, 0.1, 0], rf: [0, 0.08, 0.08, 0], bd: [0, -0.25] }));
+def('k_cut_sweep', 0.4, false, cutKeys(HWA, { hp: [0.08, -0.02, -0.2], cr: [0.5, -0.6, -0.35], lf: [0.02, 0.3, 0.12, 0], rf: [0, 0.46, 0.14, 0], bd: [0.15, -0.6] }));
+// 転がり終わり：路面に仰向け（体ごとの回転は present.js。ここは力の抜けた形：片膝が立ち、刀は握ったまま外へ、頭は横へ落ちる）
+const KLIE = mk(BASE, { hp: [0, -0.1, 0], hr: [0.12, -0.08, 0.05], cr: [0.3, -0.2, 0.12], hd: [0.75, -0.2, 0.2], rh: [-0.6, 0.98, -0.02], re: [-0.8, -0.4, -0.3], sw: [-0.9, 0.05, -0.35], lh: [0.5, 0.72, 0.0], le: [0.8, -0.3, -0.4], lf: [0.02, 0.03, 0.14, 0.3], rf: [0.06, 0.02, 0.02, -0.2], kn: 0.25, kx: 0.05 });
+def('k_lie', 1.6, false, [[0, KLIE], [0.5, mk(KLIE, { cr: [0.3, -0.16, 0.12], hd: [0.8, -0.16, 0.22] }), 'io'], [1, KLIE, 'io']], { stiff: 0.45 });

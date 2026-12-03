@@ -7,22 +7,23 @@
 <title>風切 KAZEKIRI</title>
 <!--
   縦切り 2（docs/78）：縦画面・片手。prototype/slice（docs/75）の絵の上に、prototype/kaze（docs/77）の規則と操作を移した。3戦：定速会・夕方（教えの止め込み）→ 猫足・宵 → 無風・雨の夜。
-  操作（旧作『風の伝説』。docs/13）：下へはじく＝構える（届く直前なら弾き）／左右へはじく＝避ける（直前なら見切り）／上へはじく＝斬る（弾き・見切りの直後は反撃、崩れたら一閃）。画面のどこでも。キー：矢印。
-  URL：?stats ?autostart ?bot=human|novice|expert|masher ?seed=7 ?noteach ?duel=2|3 ?tune（調整）?q=high|mid|low ?dpr=1.5 ?nopost ?manual（撮影用）?noflow（「流れの先に立つ」を切る＝kaze と同じ規則）
+  操作（旧作『風の伝説』。docs/13）：下へはじく＝構える（届く直前なら弾き）／上へはじく＝斬る（弾きの直後は反撃、崩れたら一閃）／左右へはじく＝避ける（直前なら見切り）。相手の技は全て弾ける。画面のどこでも。キー：矢印。
+  画面に言葉は出さない（docs/78 §14）：残す文字は題名だけ。読み込みの文（#load）は見せない（細い線だけ＝ui.js）。#err（不具合の文）と #stats は ?stats の時だけ見せる。
+  URL：?stats ?bar（比べる用：相手の体幹の細い 1 本）?autostart ?bot=human|novice|expert|masher|reader|icon|blind ?seed=7 ?noteach ?duel=2|3 ?tune（調整）?q=high|mid|low ?dpr=1.5 ?nopost ?manual（撮影用）?noflow（「流れの先に立つ」を切る＝kaze と同じ規則）
   街の焼いた絵と家の形は prototype/slice/assets を読む（写しを置かない）。人物の VRM は外の URL から（docs/72）。three r187・three-vrm 3.6.1（MIT）は CDN から。
 -->
-<!-- 書体（docs/75 §11）：読ませる言葉は明朝 Shippori Mincho、一目で取る言葉はゴシック Zen Kaku Gothic New（どちらも SIL OFL）。読めなければ端末の明朝・ゴシックへ（ui.js の書体列） -->
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<!-- 書体：題名だけ。明朝 Shippori Mincho（「風切」）とゴシック Zen Kaku Gothic New（「KAZEKIRI」）。どちらも SIL OFL。読めなければ端末の明朝・ゴシックへ（ui.js の書体列） -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500&family=Zen+Kaku+Gothic+New:wght@500&display=swap&text=%E9%A2%A8%E5%88%87KAZEKIRI">
 <style>html,body{margin:0;height:100%;background:#0d0a1c;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-:root{--gw:100vw}#game,#ui{position:fixed;top:0;bottom:0;left:50%;width:var(--gw);transform:translateX(-50%);overflow:hidden}#game canvas{display:block;width:100%;height:100%;touch-action:none}#ui{pointer-events:none}#ui>*{pointer-events:auto}#ui>.hud,#ui>.teach{pointer-events:none}
+:root{--gw:100vw}#game,#ui{position:fixed;top:0;bottom:0;left:50%;width:var(--gw);transform:translateX(-50%);overflow:hidden}#game canvas{display:block;width:100%;height:100%;touch-action:none}#ui{pointer-events:none}#ui>*{pointer-events:auto}
 #stats{position:fixed;left:max(6px,env(safe-area-inset-left));top:4px;margin:0;padding:3px 6px;z-index:9;pointer-events:none;background:rgba(0,0,0,.55);color:#cfe;font:10px/1.35 ui-monospace,Menlo,Consolas,monospace;white-space:pre;border-radius:3px;display:none}
-#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(255,248,238,.7);font:13px/1.8 'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;letter-spacing:.2em;pointer-events:none}
-#err{position:fixed;left:6px;bottom:6px;right:6px;color:#f88;font:11px/1.3 ui-monospace,monospace;white-space:pre-wrap;z-index:10;pointer-events:none}</style>
+#load{position:fixed;inset:0;font-size:0;color:transparent;visibility:hidden;pointer-events:none}
+#err{position:fixed;left:6px;bottom:6px;right:6px;color:#f88;font:11px/1.3 ui-monospace,monospace;white-space:pre-wrap;z-index:10;pointer-events:none;display:none}html.dbg #err{display:block}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","@pixiv/three-vrm":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js"}}</script>
 </head>
 <body>
-<div id="game"></div><div id="ui"></div><pre id="stats"></pre><div id="load">夕方の道を描いています…</div><div id="err"></div>
-<script>window.addEventListener('error',function(e){document.getElementById('err').textContent+=(e.message||e)+'\n';});window.addEventListener('unhandledrejection',function(e){document.getElementById('err').textContent+=(e.reason&&e.reason.message||e.reason)+'\n';});</script>
+<div id="game"></div><div id="ui"></div><pre id="stats"></pre><div id="load"></div><div id="err"></div>
+<script>if(/[?&]stats\b/.test(location.search))document.documentElement.classList.add('dbg');window.addEventListener('error',function(e){document.getElementById('err').textContent+=(e.message||e)+'\n';});window.addEventListener('unhandledrejection',function(e){document.getElementById('err').textContent+=(e.reason&&e.reason.message||e.reason)+'\n';});</script>
 <script src="js/core.js"></script><script src="js/audio.js"></script><script src="js/ui.js"></script><script src="js/combat.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>

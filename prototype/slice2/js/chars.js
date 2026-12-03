@@ -7,7 +7,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { ENV, celMat, outlineOf, ownUniforms } from './shade.js';
-import { Rig, ANIMS, sample, mk, lerpPose, easeOut } from './motion.js';
+import { Rig, ANIMS, sample, mk, lerpPose, easeOut, PoseFilter } from './motion.js';
+import { rivalName } from './rival_motion.js';   // 相手 3 人の動き（docs/78 §16）。名前の対応だけをここで受ける
 import { buildNagiCached } from './cache.js';
 import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
@@ -88,8 +89,8 @@ class Streamer {   // lab.js の写し（ポニーテールの房）
 // 相手の名前の対応：combat.js は両者に同じ名前を送る（ride／ready／block）。相手は棒の型（e_*）を使う
 // 役ごと：定速会＝棒の型（e_*・tell_*・strike_*）、猫足＝neko_*（半拍ずれの溜め）、無風＝mufu_*（ナギ自身の型を鏡に）。よろけ・立ち直り・崩れ・倒れは共通
 const MAPS = { teisoku: { ride: 'e_ride', ready: 'e_ready', block: 'e_block' }, neko: { ride: 'neko_ride', ready: 'e_ready', block: 'e_block' }, mufu: { ride: 'mufu_ride', ready: 'e_ready', block: 'block' } };
-const mapName = (role, name) => { const M = MAPS[role] || MAPS.teisoku; if (M[name]) return M[name]; if (role !== 'teisoku' && /^(tell_|strike_)/.test(name)) return role + '_' + name; return name; };
-const HOLD = /^(break|down|fall|win|stagger\w*|cut_[ab]|e_ready|k_struck|k_arch|k_issen\w*)$/;   // 終わっても待機へ戻さない動作（最後の形で止まる）
+const mapName = (role, name) => { const rv = rivalName(role, name); if (rv) return rv; const M = MAPS[role] || MAPS.teisoku; if (M[name]) return M[name]; if (role !== 'teisoku' && /^(tell_|strike_)/.test(name)) return role + '_' + name; return name; };
+const HOLD = /^(break|down|fall|win|stagger\w*|cut_[ab]|e_ready|k_struck|k_arch|k_issen\w*|k_cut_\w+|k_lie)$/;   // 終わっても待機へ戻さない動作（最後の形で止まる）
 const FIT = /^(neko_|mufu_)?(tell_|strike_)|^(stagger\w*|e_ready|down)$|^k_/;   // 予兆・打ち・よろけは、combat.js が渡す長さに合わせて伸縮する（予兆の長さ＝読みの時間を画と一致させる）
 
 // 読み込み（docs/76 §6-2 の返済）：写しを順に試し（各 2 回まで、1 回 70 秒で見切る）、全部だめなら単純な代役（makeStandIn）で遊べるようにする。
@@ -113,14 +114,21 @@ function fallKit(C, parent, board, rr, s, own) {
       board.getWorldQuaternion(_q); parent.getWorldQuaternion(_qi); h.m.quaternion.copy(_qi.invert().multiply(_q)); h.m.scale.set(C.mir.scale.x < 0 ? -1 : 1, 1, 1);
       const out = _v.set(h.sg, 0, 0).applyQuaternion(h.m.quaternion); h.v.set(out.x * 1.6 + (vel ? vel.x : 0) + (Math.random() - 0.5) * 0.8, 2.6 + Math.random() * 1.2, out.z * 1.6 + (vel ? vel.z : 0)); h.w.set(h.sg * (5 + Math.random() * 4), 3 * h.sg, (Math.random() - 0.5) * 9); }
     board.visible = false; return halves.map((h) => h.m.position); };
-  C.fallTick = (dt, drift) => {   // drift：路面に落ちた物が流れの後ろへ置いていかれる速さ（乗り物の座標の +z、m/秒）
+  C.fallTick = (dt, drift) => { looseTick(dt);   // drift：路面に落ちた物が流れの後ろへ置いていかれる速さ（乗り物の座標の +z、m/秒）
     if (halves) for (const h of halves) { if (!h.on) continue; h.v.y -= 12 * dt; h.m.position.addScaledVector(h.v, dt); const fl = 0.035 * s;
       if (h.m.position.y < fl) { h.m.position.y = fl; if (h.v.y < -0.6) { h.v.y = -h.v.y * 0.38; h.w.multiplyScalar(0.6); h.hit = true; } else h.v.y = 0; h.v.x *= 0.9; h.v.z += ((drift || 0) - h.v.z) * Math.min(1, dt * 3.5); }
       h.m.rotation.x += h.w.x * dt; h.m.rotation.y += h.w.y * dt; h.m.rotation.z += h.w.z * dt; if (h.m.position.z > 60) { h.on = false; h.m.visible = false; } }
     if (own && own.uFlash && X.glow > 0) own.uFlash.value.setRGB(1.3 * X.glow, 0.95 * X.glow, 0.55 * X.glow); };
   C.applyFall = (mv, pc) => { if (X.tq) { mv.quaternion.copy(X.tq); _pv.set(0, pc, 0); mv.position.copy(X.toff).add(_pv).sub(_v.copy(_pv).applyQuaternion(X.tq)); } const k = 1 - X.shrink; if (X.shrink > 0 || mv.scale.x !== 1) { mv.scale.setScalar(Math.max(0.001, k)); if (X.shrink > 0) mv.position.y += pc * X.shrink * 0.6; } };
-  C.revive = () => { C.broken = false; board.visible = true; if (halves) for (const h of halves) { h.on = false; h.m.visible = false; } X.tq = null; X.toff.set(0, 0, 0); X.glow = 0; X.shrink = 0; C.mv.scale.setScalar(1); C.root.visible = true; if (own && own.uFlash) own.uFlash.value.setRGB(0, 0, 0); };
-  C.disposeFall = () => { if (halves) for (const h of halves) { parent.remove(h.m); h.m.geometry.dispose(); } halves = null; };
+  // 板を体から外す（主人公が斬られて投げ出される時。割らない）：板の写しを乗り物の座標へ置き、車輪で転がって離れていく。vel＝乗り物の座標の速さ
+  let loose = null;
+  C.looseBoard = (vel) => { if (C.broken || (loose && loose.on)) return; if (!loose) { const g = board.clone(true); g.traverse((x) => { x.frustumCulled = false; }); parent.add(g); loose = { g, v: new THREE.Vector3(), on: false, w: 0 }; }
+    board.updateMatrixWorld(true); pInv.copy(parent.matrixWorld).invert(); loose.g.matrix.multiplyMatrices(pInv, board.matrixWorld); loose.g.matrix.decompose(loose.g.position, loose.g.quaternion, loose.g.scale);
+    loose.v.copy(vel); loose.w = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2); loose.on = true; loose.g.visible = true; board.visible = false; return loose.g; };
+  const looseTick = (dt) => { if (!loose || !loose.on) return; const g = loose.g; loose.v.y -= 12 * dt; g.position.addScaledVector(loose.v, dt); if (g.position.y < 0) { g.position.y = 0; loose.v.y = loose.v.y < -0.8 ? -loose.v.y * 0.3 : 0; g.quaternion.slerp(_q.setFromAxisAngle(_s.set(0, 1, 0), 2 * Math.atan2(g.quaternion.y, g.quaternion.w)), Math.min(1, dt * 14)); }   // 着いたら車輪で立つ（傾きを戻す）
+    g.rotateOnWorldAxis(_s.set(0, 1, 0), loose.w * dt); loose.w *= Math.exp(-dt * 1.2); loose.v.x *= Math.exp(-dt * 0.5); loose.v.z *= Math.exp(-dt * 0.5); };
+  C.revive = () => { C.broken = false; board.visible = true; if (loose) { loose.on = false; loose.g.visible = false; } if (halves) for (const h of halves) { h.on = false; h.m.visible = false; } X.tq = null; X.toff.set(0, 0, 0); X.glow = 0; X.shrink = 0; C.mv.scale.setScalar(1); C.root.visible = true; if (own && own.uFlash) own.uFlash.value.setRGB(0, 0, 0); };
+  C.disposeFall = () => { if (loose) { parent.remove(loose.g); loose = null; } if (halves) for (const h of halves) { parent.remove(h.m); h.m.geometry.dispose(); } halves = null; };
 }
 // 進み具合は R.bus.emit('load', { who, p（0〜1）, state: 'fetch'|'retry'|'mirror'|'standin'|'done', url }) で出す（表示は UI 担当。無ければ main.js の仮表示）
 export const VRM_MIRRORS = {
@@ -194,14 +202,14 @@ async function makeVRMChar(o, gltf) {
   if (!hero) mir.scale.x = -1;   // 相手は鏡に置いて主人公の方を向かせる（板の前＝進行方向は同じ）
 
   // ───────── 再生 ─────────
-  const st = { anim: hero ? 'ride' : mapName(role, 'ride'), t: 0, animT: 0, rate: 1, bt: 9, bd: 0, auto: true };
-  const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur);
-  const C = { ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
+  const st = { anim: hero ? 'ride' : mapName(role, 'ride'), t: 0, animT: 0, rate: 1, stiff: 1, auto: true };
+  const filt = new PoseFilter();   // 滑らかさの層（motion.js。docs/78 §15）：キーの姿勢を部位ごとのばねで追う。動作の切り替えの混ぜ（旧 0.05 秒）は要らない
+  const C = { filt, ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
   fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => {
     let n = hero ? name : mapName(role, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(role, 'ride');
-    lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05;
-    const d = ANIMS[n]; st.rate = FIT.test(n) && op.dur > 0 ? d.dur / op.dur : 1; st.loop = d.loop || !!op.loop;
+    st.anim = n; st.animT = 0;
+    const d = ANIMS[n]; st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; st.loop = d.loop || !!op.loop; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); }   // stiff：ばねの硬さの倍率（待機へは柔らかく戻る）。snap：跳ばして置く
     C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate;
   };
   const M = new THREE.Matrix4(), pInv = new THREE.Matrix4();
@@ -209,10 +217,9 @@ async function makeVRMChar(o, gltf) {
     const dtA = dtIn; let dt = Math.min(dtIn, 1 / 30);   // 揺れ物は大きな一歩で弾けるので 1/30 秒で切る（とどめの「止め絵の姿勢へ送る」一歩で、マフラーが画面の外まで伸びた）
     st.t += dt; const d = ANIMS[st.anim];
     st.animT += dtA * st.rate; C.animT = st.animT / st.rate;
-    if (!d.loop && st.animT > d.dur + 0.12 && !HOLD.test(st.anim)) C.play('ride');   // 一つの動作が終わったら板の上の待機へ
-    let P = sample(st.anim, st.animT, 0); st.bt += dt;
-    if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
+    if (!d.loop && st.animT > d.dur + 0.12 && !(d.rival ? d.hold : HOLD.test(st.anim))) C.play('ride');   // 一つの動作が終わったら板の上の待機へ
+    const P = filt.step(dtA, (lead) => sample(st.anim, st.animT + lead * st.rate, 0), st.stiff);
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P, dtA); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
       board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
     wind(st.t); apply(dt); root.updateMatrixWorld(true);
     // 頭の座標（顔の陰・髪の輪）
@@ -257,7 +264,7 @@ async function makeVRMChar(o, gltf) {
     try { VRMUtils.deepDispose(vrm.scene); } catch (e) { /* */ }
     C.disposed = true; };
   C.stats = () => { let tris = 0; for (const m of meshes) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
-  C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); };
+  C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
   C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
   C.play('ride', { loop: true });
   for (let i = 0; i < 40; i++) C.update(1 / 60);
@@ -291,18 +298,18 @@ function makeStandIn(o) {
   const back = hero ? 0 : 0.45;   // 棒は後ろから 0.45m を握る
   const board = buildBoard(s, cm, hero ? 0x23203a : 0x3a2226); rr.add(board);
   if (!hero) mir.scale.x = -1;
-  const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, bt: 9, bd: 0 };
-  const _cur = mk(sample('idle', 0, 0)), _prev = mk(_cur), up = V(0, 1, 0), dd = V(), hz = V(), qq = new THREE.Quaternion();
-  const C = { ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
+  const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, stiff: 1 };
+  const filt = new PoseFilter(), up = V(0, 1, 0), dd = V(), hz = V(), qq = new THREE.Quaternion();
+  const C = { filt, ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
   fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => { let n = hero ? name : mapName(RIVALS[role] ? role : 'teisoku', name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(RIVALS[role] ? role : 'teisoku', 'ride');
-    lerpPose(_cur, _cur, 0, _prev); st.anim = n; st.animT = 0; st.bt = 0; st.bd = /ride$/.test(n) ? 0.12 : 0.05; const d = ANIMS[n]; st.rate = FIT.test(n) && op.dur > 0 ? d.dur / op.dur : 1; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; };
+    st.anim = n; st.animT = 0; const d = ANIMS[n]; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); } st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; };
   const place = (me, a, b, r) => { dd.subVectors(b, a); const l = Math.max(1e-3, dd.length()); me.position.lerpVectors(a, b, 0.5); me.quaternion.setFromUnitVectors(up, dd.multiplyScalar(1 / l)); me.scale.set(r, l + r * 0.9, r); };
   const tipL = V(), gripL = V(), tailL = V();
   C.update = (dtIn) => { const dt = Math.min(dtIn, 1 / 30); st.t += dt; const d = ANIMS[st.anim]; st.animT += dtIn * st.rate; C.animT = st.animT / st.rate;
-    if (!d.loop && st.animT > d.dur + 0.12 && !HOLD.test(st.anim)) C.play('ride');
-    let P = sample(st.anim, st.animT, 0); st.bt += dt; if (st.bd && st.bt < st.bd) P = lerpPose(_prev, P, easeOut(st.bt / st.bd), _cur); else P = lerpPose(P, P, 0, _cur);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
+    if (!d.loop && st.animT > d.dur + 0.12 && !(d.rival ? d.hold : HOLD.test(st.anim))) C.play('ride');
+    const P = filt.step(dtIn, (lead) => sample(st.anim, st.animT + lead * st.rate, 0), st.stiff);
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P, dtIn); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
       board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
     for (const g of segs) { place(g.me, rig.wp[g.a], rig.wp[g.b], g.r); g.line.position.copy(g.me.position); g.line.quaternion.copy(g.me.quaternion); g.line.scale.copy(g.me.scale); }
     headM.position.copy(rig.wp.head).add(hz.set(0, 0.07 * s, 0).applyQuaternion(rig.wq.head)); hairM.position.copy(headM.position).add(hz.set(0, 0.012 * s, -0.01 * s).applyQuaternion(rig.wq.head)); hairM.quaternion.copy(rig.wq.head);
@@ -319,7 +326,7 @@ function makeStandIn(o) {
   C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
   C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
-  C.setExpression = () => {}; C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; }; C.syncTo = () => {}; C.glint = () => {}; C.dispose = () => { parent.remove(root); root.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); C.disposed = true; }; C.reset = () => {};
+  C.setExpression = () => {}; C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; }; C.syncTo = () => {}; C.glint = () => {}; C.dispose = () => { parent.remove(root); root.traverse((x) => { if (x.geometry) x.geometry.dispose(); }); C.disposed = true; }; C.reset = () => { filt.reset(); rig.resetIK(); };
   C.stats = () => ({ meshes: meshes.length, tris: 0, atlasPx: 0, atlasMB: 0, springJoints: 0, standIn: true });
   C.play(hero ? 'ride' : 'e_ride', { loop: true }); for (let i = 0; i < 5; i++) C.update(1 / 60);
   return C;

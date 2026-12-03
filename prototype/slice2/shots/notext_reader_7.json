@@ -1,0 +1,138 @@
+{
+ "bot": "reader",
+ "seed": "7",
+ "frames": 3257,
+ "otherMax": 0,
+ "otherFrames": 0,
+ "found": {},
+ "titleFrames": 60,
+ "titleOutsideTitle": 0,
+ "scenes": {
+  "タイトル": {
+   "frames": 60,
+   "title": 10,
+   "other": 0
+  },
+  "始まり": {
+   "frames": 732,
+   "title": 0,
+   "other": 0
+  },
+  "止め（下）": {
+   "frames": 88,
+   "title": 0,
+   "other": 0
+  },
+  "弾き": {
+   "frames": 246,
+   "title": 0,
+   "other": 0
+  },
+  "止め（上）": {
+   "frames": 390,
+   "title": 0,
+   "other": 0
+  },
+  "斬り": {
+   "frames": 5,
+   "title": 0,
+   "other": 0
+  },
+  "2 回目": {
+   "frames": 70,
+   "title": 0,
+   "other": 0
+  },
+  "最初の 30 秒": {
+   "frames": 290,
+   "title": 0,
+   "other": 0
+  },
+  "その後": {
+   "frames": 600,
+   "title": 0,
+   "other": 0
+  },
+  "休止": {
+   "frames": 42,
+   "title": 0,
+   "other": 0
+  },
+  "深手": {
+   "frames": 452,
+   "title": 0,
+   "other": 0
+  },
+  "倒れた": {
+   "frames": 282,
+   "title": 0,
+   "other": 0
+  }
+ },
+ "times": {
+  "hold1": 12,
+  "parry": 13.47,
+  "cut": 24.07
+ },
+ "bars": 0,
+ "titleText": 10,
+ "titleTap": 1,
+ "hold1": {
+  "hint": 0,
+  "mode": "attack"
+ },
+ "hold2": {
+  "hint": 0,
+  "up": true
+ },
+ "second": {
+  "hint": 0,
+  "shown": null,
+  "ev": "touch,parry"
+ },
+ "strain": {
+  "B": 80,
+  "sparks": 139,
+  "mode": "staggered"
+ },
+ "at30": {
+  "fightStart": 2,
+  "estep": 6,
+  "tell": 6,
+  "touch": 6,
+  "strike": 6,
+  "parry": 5,
+  "teach": 1,
+  "swing": 21,
+  "cut": 18,
+  "deflected": 3,
+  "block": 1,
+  "break": 2,
+  "issen": 2,
+  "victory": 2,
+  "fightEnd": 1,
+  "greed": 1
+ },
+ "endEi": 1,
+ "paused": true,
+ "motion": "{\"flash\":\"low\",\"shake\":\"normal\",\"sound\":\"low\"}",
+ "resumed": true,
+ "hurt": {
+  "vg": 0.71,
+  "hp": 30
+ },
+ "retry": {
+  "ok": true,
+  "sec": 1.7,
+  "phase": "duel",
+  "mode": "stalk",
+  "hp": 100
+ },
+ "wait": {
+  "dark": 0.8,
+  "tap": 1,
+  "phase": "over"
+ },
+ "errs": [],
+ "err": ""
+}

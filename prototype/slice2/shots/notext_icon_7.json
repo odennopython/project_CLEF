@@ -1,0 +1,160 @@
+{
+ "bot": "icon",
+ "seed": "7",
+ "frames": 4325,
+ "otherMax": 0,
+ "otherFrames": 0,
+ "found": {},
+ "titleFrames": 60,
+ "titleOutsideTitle": 0,
+ "scenes": {
+  "タイトル": {
+   "frames": 60,
+   "title": 10,
+   "other": 0
+  },
+  "始まり": {
+   "frames": 150,
+   "title": 0,
+   "other": 0
+  },
+  "止め（下）": {
+   "frames": 92,
+   "title": 0,
+   "other": 0
+  },
+  "弾き": {
+   "frames": 21,
+   "title": 0,
+   "other": 0
+  },
+  "止め（上）": {
+   "frames": 90,
+   "title": 0,
+   "other": 0
+  },
+  "斬り": {
+   "frames": 5,
+   "title": 0,
+   "other": 0
+  },
+  "2 回目": {
+   "frames": 246,
+   "title": 0,
+   "other": 0
+  },
+  "取りこぼし": {
+   "frames": 608,
+   "title": 0,
+   "other": 0
+  },
+  "最初の 30 秒": {
+   "frames": 600,
+   "title": 0,
+   "other": 0
+  },
+  "その後": {
+   "frames": 1800,
+   "title": 0,
+   "other": 0
+  },
+  "休止": {
+   "frames": 42,
+   "title": 0,
+   "other": 0
+  },
+  "深手": {
+   "frames": 329,
+   "title": 0,
+   "other": 0
+  },
+  "倒れた": {
+   "frames": 282,
+   "title": 0,
+   "other": 0
+  }
+ },
+ "times": {
+  "hold1": 2.3,
+  "parry": 3.83,
+  "cut": 5.68
+ },
+ "bars": 0,
+ "titleText": 10,
+ "titleTap": 1,
+ "hold1": {
+  "hint": 0,
+  "mode": "attack"
+ },
+ "hold2": {
+  "hint": 0,
+  "up": true
+ },
+ "second": {
+  "hint": 0,
+  "shown": {
+   "parry": 1,
+   "cut": 1
+  },
+  "ev": "hit",
+  "予兆の実時間": 1.87,
+  "予兆の模擬の時間": 1.22
+ },
+ "again": {
+  "held": true,
+  "hint": 0,
+  "shown": {
+   "parry": 2,
+   "cut": 1
+  },
+  "hits": 2,
+  "hp": 52.531999999999314,
+  "vg": 0.394
+ },
+ "strain": {
+  "B": 89,
+  "sparks": 115,
+  "mode": "staggered"
+ },
+ "at30": {
+  "fightStart": 3,
+  "estep": 12,
+  "tell": 12,
+  "strike": 11,
+  "teach": 3,
+  "touch": 7,
+  "parry": 7,
+  "swing": 24,
+  "cut": 21,
+  "hit": 4,
+  "deflected": 3,
+  "break": 2,
+  "issen": 2,
+  "victory": 2,
+  "fightEnd": 2,
+  "eleap": 1,
+  "greed": 2
+ },
+ "endEi": 2,
+ "paused": true,
+ "motion": "{\"flash\":\"low\",\"shake\":\"normal\",\"sound\":\"low\"}",
+ "resumed": true,
+ "hurt": {
+  "vg": 0.725,
+  "hp": 30
+ },
+ "retry": {
+  "ok": true,
+  "sec": 1.7,
+  "phase": "duel",
+  "mode": "stalk",
+  "hp": 100
+ },
+ "wait": {
+  "dark": 0.8,
+  "tap": 1,
+  "phase": "over"
+ },
+ "errs": [],
+ "err": ""
+}

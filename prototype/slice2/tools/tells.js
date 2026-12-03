@@ -21,8 +21,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
     for (const [u, tag] of [[0.25, '25%'], [0.6, '60%']]) { await until(`S.gt >= S.action.t0 + (S.action.T - S.action.t0) * ${u} - 1 / 60`, 300); await snap(`${mv} ${tag}`); }
     await until('S.gt >= S.action.T - 0.15 - 1 / 60', 300); await snap(`${mv} -150ms`);
     await until('S.gt >= S.action.T - 0.04 - 1 / 60', 300); await snap(`${mv} -40ms`);
-    if (/rush|sweep|pierce/.test(mv)) await act("S.flick('R')");   // 赤い技は横へ避ける（負けない）
-    else await act("S.flick('D')");
+    await act("S.flick('D')");   // 全ての技は弾ける（赤い技は廃止、docs/78 §14）
     await until("S.mode !== 'attack'", 400);
   }
   // 差：届く直前に弾く → よろけ（相手の彩度が落ちる）。欲張る相手なら差の終わり際（立ち直りの予兆）も

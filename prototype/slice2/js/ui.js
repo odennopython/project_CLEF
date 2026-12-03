@@ -1,183 +1,171 @@
-// ui.js（slice2＝縦画面の版、docs/77 §4・docs/78）：上＝相手の名と体幹（ノッチの下）／空の下の帯＝言葉は一か所／左の縁の中ほど＝自分の体力／下 3 割＝親指の場所（何も置かない。置いた指の所に薄い輪だけ）。
-// 以下は元の説明（書体・出す順・時計は同じ）：
-// ui.js（縦切り）：静かな最小限の画面。体力（主人公）と相手の体幹だけ。教えの文字は combat.js の台本どおり出す。docs/75 §11。
-// 書体：読ませる言葉（題・場所・規則の一文・勝ち負け）は明朝（Shippori Mincho）、一目で取る言葉（促し・失敗の札・名前）はゴシック（Zen Kaku Gothic New）。
-// 置き場：言葉は一か所（主人公の左上の「教えの枠」）だけに出す＝2行が重ならない。夕空の明るい中央を避け、街の暗い側に置き、薄い藍の帯（ぼかした楕円）を敷く。
-// 出す順と消す時：新しい言葉が古い言葉を置き換える。促しは、その動詞をした瞬間（弾いた・斬った・抜けた・とどめ・斬られた・差が閉じた）に消す。規則の一文は促しに消されない。
+// ui.js（slice2、docs/78 §14）：**画面に言葉を出さない**。残す文字は題名『風切 KAZEKIRI』だけ（タイトルと、勝ち抜いた後の一枚）。
+// 2026-12-03 オーナー「『早すぎ』『出鼻』などダサい文字は一切表示しない。UI はなければないほどよい」（docs/01「モーションと UI の方針」）、旧作の決定「画面に文字やバーを出さない。結果は手応えの組み合わせで伝える」（docs/14）。
+// 無くした物：相手の名と体幹のバー・形態の点、自分の体力のバー、札（早い・遅い・見切り・出鼻・反撃・深手…）、教えの文、規則の一文、戦いの名、結果の文と数、負けた時の助言、タイトルの操作説明、休止の文、読み込みの文、向きの文。
+// 残した物（どれも言葉を含まない）：
+//   ・自分の体力＝視界の端が藍に沈む（傷が深いほど。浅いうちは出ない）。斬られた瞬間は必ず一度沈む。深手では鼓動の拍で脈打つ。息を継げば（体力が戻れば）晴れる
+//   ・相手の体幹＝バーは出さない。体（よろけ・彩度＝present.js）と、得物からこぼれる火の粉（fx.js、体幹が半分を超えてから）と、弾きの音で読む。比べる用に ?bar で細い 1 本だけ出せる（既定は出さない）
+//   ・教え＝時間が止まっている間だけ、親指の場所に小さな指の形（丸＋進む向きの山形）が、はじく向きへ流れる。答えたら消え、2 回目からは出ない（combat.js の teachHold）
+//   ・待ち（タイトル・倒れた後・勝ち抜いた後）＝親指の場所でゆっくり広がる輪（触れる合図）。倒れた後は暗転し、触れたらすぐその戦いの始めへ
+//   ・休止＝右上の 2 本線。休止の中は、再開の三角と、設定 3 つ（光・揺れ・音）の絵と 3 段の点
 // 時計は R.time.real（実時間）。setTimeout を使わない＝コマ送りの撮影でも同じに写る。
 (() => {
-  const R = window.RIDE, UI = R.ui = R.ui || {};
-  let quiet = false, pzb, root, hud, hpL, poL, po, teach, say, tag, title, res, pz, stk, knob, hint;
+  const R = window.RIDE, UI = R.ui = R.ui || {}, Q = R.query;
+  let root, vg, hint, tap, dark, title, res, pz, pzb, bar, barL, shim;
   const T = () => R.time.real;
-  // ── 揺れ・閃光を弱める設定（docs/76 の3、[66] §2 安全）。端末が「視差効果を減らす」なら既定を弱く。保存は localStorage（読めなくても動く） ──
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // ── 設定：光（閃光）・揺れ・音。端末が「視差効果を減らす」なら光と揺れの既定を弱く。保存は localStorage（読めなくても動く） ──
   const MKEY = 'slice.motion', MOT = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(MKEY) || 'null'); } catch (e) { /* */ }
     let red = false; try { red = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* */ }
-    return Object.assign({ flash: red ? 'low' : 'normal', shake: red ? 'low' : 'normal' }, o || {}); })();
-  R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // combat.js の flashK・shakeK が読む（cam.js・main.js の白飛びと露出の跳ねは未対応＝docs/75 §11）
+    return Object.assign({ flash: red ? 'low' : 'normal', shake: red ? 'low' : 'normal', sound: 'normal' }, o || {}); })();
+  R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // cam.js の motK・main.js の flashK が読む
   const saveMot = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOT)); } catch (e) { /* */ } };
-  const MOPT = { flash: [['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']], shake: [['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']] };
-  function motRow() {
-    const d = document.createElement('div'); d.className = 'mot';
-    const draw = () => { d.innerHTML = ['flash', 'shake'].map((k) => `<span class="mk">${k === 'flash' ? '光' : '揺れ'}</span>` + MOPT[k].map(([v, l]) => `<button data-k="${k}" data-v="${v}" class="${MOT[k] === v ? 'on' : ''}">${l}</button>`).join('')).join('<span class="sp"></span>'); };
-    draw(); d.addEventListener('pointerdown', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; MOT[b.dataset.k] = b.dataset.v; saveMot(); draw(); });
-    return d;
-  }
-  // ── 読み込みの表示：chars.js／main.js が R.bus.emit('load', { who: 'hero'|'enemy', p: 0..1, state: 'fetch'|'retry'|'mirror'|'standin'|'done' }) を出す。
-  //    main.js が #load の文（MB）を書くので、こちらは別の要素（細い線と状態の一言、失敗の「もう一度」）。イベントが来なければ何も出さない ──
+  const LV = ['normal', 'low', 'off'], SNDK = { normal: 1, low: 0.5, off: 0 };
+  const applySound = () => { const A = R.audio, k = SNDK[MOT.sound] != null ? SNDK[MOT.sound] : 1; if (A && typeof A.setVolume === 'function') try { A.setVolume(0.7 * k, 0.9 * k); } catch (e) { /* 無音でも遊べる */ } };   // 0.7／0.9 は audio.js の既定の音量
+  // 絵（言葉を含まない）。線は 1.6px、色は生成り
+  const SVG = (w, h, body) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="#fff8ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const ICON = {
+    flash: SVG(26, 26, '<circle cx="13" cy="13" r="4.2"/><path d="M13 2.5v3.2M13 20.3v3.2M2.5 13h3.2M20.3 13h3.2M5.6 5.6l2.2 2.2M18.2 18.2l2.2 2.2M5.6 20.4l2.2-2.2M18.2 7.8l2.2-2.2"/>'),   // 光＝日
+    shake: SVG(26, 26, '<rect x="9" y="4.5" width="8" height="17" rx="1.6"/><path d="M5.2 9.5l-1.6 1.8 1.6 1.7-1.6 1.8 1.6 1.7M20.8 9.5l1.6 1.8-1.6 1.7 1.6 1.8-1.6 1.7"/>'),   // 揺れ＝震える端末
+    sound: SVG(26, 26, '<path d="M4 10.5h3.6l4.9-4v13l-4.9-4H4z"/><path d="M16 9.6a4.6 4.6 0 0 1 0 6.8M18.8 6.8a8.4 8.4 0 0 1 0 12.4"/>'),   // 音＝スピーカー
+    play: SVG(64, 64, '<circle cx="32" cy="32" r="29" opacity=".55"/><path d="M26 20.5v23l19-11.5z" fill="#fff8ee" fill-opacity=".9"/>'),
+    again: SVG(44, 44, '<path d="M34.5 22a12.5 12.5 0 1 1-3.7-8.9"/><path d="M31.5 6.5v7h-7"/>'),   // 読み込みの失敗：もう一度
+    rot: SVG(96, 96, '<rect x="14" y="52" width="46" height="26" rx="4" opacity=".4"/><rect x="58" y="22" width="26" height="56" rx="4"/><path d="M22 42a26 26 0 0 1 24-22"/><path d="M40 15l6.5 5-5.5 6"/>'),   // 縦に持つ
+    finger: `<svg width="72" height="150" viewBox="0 0 72 150" fill="none" aria-hidden="true"><g class="fg"><path d="M36 6v50" stroke="url(#uiFg)" stroke-width="15" stroke-linecap="round"/><circle cx="36" cy="62" r="15" fill="rgba(255,248,238,.3)" stroke="#fff8ee" stroke-width="2.4"/><path d="M24 90l12 12 12-12" stroke="#fff8ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 104l9 9 9-9" stroke="#fff8ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g><defs><linearGradient id="uiFg" x1="0" y1="6" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff8ee" stop-opacity="0"/><stop offset="1" stop-color="#fff8ee" stop-opacity=".32"/></linearGradient></defs></svg>`,   // 指の形：指先の丸・来た方へ薄く引く尾・進む向きの山形 2 つ（下向きに描き、上向きは回す）
+  };
+  const INK = '24,17,46';
+  const MIN = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif";
+  const ST = 'max(47px,env(safe-area-inset-top))', SB = 'max(34px,env(safe-area-inset-bottom))';   // 安全領域（ノッチ・ホームの線）
+  // ── 読み込み：言葉なし。細い線 1 本だけ（chars.js／main.js の R.bus 'load'）。全部だめだった時だけ「もう一度」の絵 ──
   const LP = { hero: 0, enemy: 0 }; let ldp = null;
   function loadShow(d) {
     if (!document.getElementById('load') || !d) return;
-    if (!ldp) { ldp = document.createElement('div'); ldp.style.cssText = "position:fixed;left:0;right:0;top:calc(50% + 26px);display:flex;flex-direction:column;align-items:center;color:rgba(255,248,238,.72);font:11px/1.6 " + MIN + ";letter-spacing:.25em;pointer-events:none;z-index:8";
-      ldp.innerHTML = '<div style="width:min(40vw,240px);height:2px;background:rgba(255,248,238,.16);border-radius:1px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#ffd9a0;transition:width .3s"></i></div><div class="lm" style="margin-top:10px;min-height:1.6em"></div><button style="display:none;margin-top:10px;font:inherit;font-size:13px;color:#fff8ee;background:none;border:1px solid rgba(255,248,238,.5);padding:.4em 1.6em;letter-spacing:.3em;pointer-events:auto">もう一度</button>';
+    if (!ldp) { ldp = document.createElement('div'); ldp.style.cssText = 'position:fixed;left:0;right:0;top:50%;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:8';
+      ldp.innerHTML = `<div style="width:min(40vw,240px);height:2px;background:rgba(255,248,238,.16);border-radius:1px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#ffd9a0;transition:width .3s"></i></div><button aria-label="retry" style="display:none;margin-top:22px;background:none;border:0;padding:10px;opacity:.85;pointer-events:auto">${ICON.again}</button>`;
       ldp.querySelector('button').onclick = () => location.reload(); document.body.appendChild(ldp); }
-    if (d.who && d.p != null) LP[d.who] = d.state === 'retry' || d.state === 'mirror' ? 0 : Math.max(0, Math.min(1, d.p));
+    if (d.who && d.p != null) LP[d.who] = d.state === 'retry' || d.state === 'mirror' ? 0 : clamp(d.p, 0, 1);
     ldp.querySelector('i').style.width = (50 * (LP.hero + LP.enemy)).toFixed(0) + '%';
-    const m = { retry: 'もう一度 取りに行きます', mirror: '別の写しから 取っています', standin: '代わりの姿で 始めます' }[d.state];
-    if (m || d.error) ldp.querySelector('.lm').textContent = d.error ? '読み込めませんでした' : m;
     if (d.error) ldp.querySelector('button').style.display = 'block';
   }
   R.bus.on('load', (d) => { try { loadShow(d); } catch (e) { /* */ } });
   window.addEventListener('unhandledrejection', () => { try { loadShow({ error: true }); } catch (e) { /* */ } });
   const loadDone = () => { if (ldp && !document.getElementById('load')) { ldp.remove(); ldp = null; } };
-  const INK = '24,17,46';
-  const MIN = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif";
-  const GO = "'Zen Kaku Gothic New','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','YuGothic','Noto Sans JP',sans-serif";
-  const ST = 'max(47px,env(safe-area-inset-top))', SB = 'max(34px,env(safe-area-inset-bottom))';   // 安全領域（ノッチ・ホームの線）。机の上の確認でも iPhone と同じ余白を取る
   const css = `
-  #ui{font-family:${GO};color:#fff8ee;letter-spacing:.08em;font-feature-settings:"palt"}
-  #ui .hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
-  #ui .po{position:absolute;left:22%;right:22%;top:calc(${ST} + 4px);text-align:center}
-  #ui .lab{font-family:${MIN};font-size:13px;font-weight:500;letter-spacing:.3em;padding-left:.3em;opacity:.95;text-shadow:0 1px 2px rgba(${INK},.9),0 0 8px rgba(${INK},.7);margin-bottom:7px}
-  #ui .lab .ph{font-family:${GO};font-size:8px;letter-spacing:.3em;margin-left:.8em;vertical-align:.25em;opacity:.9}
-  #ui .bar{height:5px;background:rgba(${INK},.45);box-shadow:0 0 0 1px rgba(${INK},.25);position:relative;overflow:hidden;border-radius:2px}
-  #ui .bar i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#fff4e0,#ffd9a0);box-shadow:0 0 6px rgba(255,220,170,.7)}
-  #ui .po .bar i{right:50%}#ui .po .bar i+i{left:50%;right:auto}
-  #ui .po .bar::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#fff}
-  #ui .po.full .bar i{background:#ffe6b8;box-shadow:0 0 10px rgba(255,210,150,.95)}
-  #ui .hp{position:absolute;left:10px;top:42%;height:20%;width:5px;background:rgba(${INK},.45);box-shadow:0 0 0 1px rgba(${INK},.25);border-radius:2px;overflow:hidden}
-  #ui .hp i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#bfe9d2,#eafff2);box-shadow:0 0 6px rgba(190,240,215,.7)}
-  #ui .hp.low i{background:#ff8a7a}
-  #ui .teach{position:absolute;left:0;right:0;top:calc(${ST} + 52px);display:flex;flex-direction:column;align-items:center;pointer-events:none}
-  #ui .say,#ui .tag{position:relative;white-space:nowrap;opacity:0;text-shadow:0 1px 2px rgba(${INK},.85),0 0 12px rgba(${INK},.55)}
-  #ui .say::before,#ui .tag::before{content:"";position:absolute;inset:-.5em -2em;z-index:-1;background:radial-gradient(closest-side,rgba(${INK},.62),rgba(${INK},.48) 55%,rgba(${INK},0));border-radius:50%}
-  #ui .say{font-size:20px;font-weight:700;letter-spacing:.12em;line-height:1.3;display:flex;flex-direction:column;align-items:center}
-  #ui .say .k{font-size:12px;font-weight:700;letter-spacing:.25em;color:#ffd9a0;margin-top:.35em}
-  #ui .say.m{font-family:${MIN};font-weight:500;letter-spacing:.2em;font-size:24px}
-  #ui .say.m b{font-weight:inherit;color:#ffe2a8}
-  #ui .say.round{font-size:19px;letter-spacing:.5em;padding-left:.5em}
-  #ui .tag{margin-top:1.1em;font-size:15px;font-weight:700;letter-spacing:.14em}
-  #ui .tag.perf{font-size:19px;color:#ffe9a8}#ui .tag.miss{color:#ffb9aa}
-  #ui .stk{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border:1.5px solid rgba(255,248,238,.3);border-radius:50%;pointer-events:none;display:none}
-  #ui .knob{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;background:rgba(255,248,238,.3);border-radius:50%;pointer-events:none;display:none}
-  #ui .hint{position:absolute;left:50%;top:76%;width:0;height:0;pointer-events:none;opacity:0}
-  #ui .hint i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border:2px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(${INK},.7);animation:uiDown .9s ease-in infinite}
-  #ui .hint.up i{animation:uiUp .9s ease-in infinite;border-style:solid}#ui .hint.lr i{animation:uiLR 1.4s ease-in-out infinite}
-  #ui .hint svg{position:absolute;left:-40px;top:-70px;overflow:visible;filter:drop-shadow(0 1px 2px rgba(${INK},.9))}
-  #ui .ti,#ui .res,#ui .pz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;text-shadow:0 1px 2px rgba(${INK},.7),0 0 18px rgba(${INK},.5)}
-  #ui .ti{background:linear-gradient(180deg,rgba(${INK},.34),rgba(${INK},.12) 40%,rgba(${INK},.5) 78%,rgba(${INK},.62));justify-content:flex-start;padding-top:calc(${ST} + 9vh)}
-  #ui .ti h1,#ui .res h2{font-family:${MIN};font-weight:500;margin:0;padding-left:.5em;letter-spacing:.5em}
-  #ui .ti h1{font-size:64px;text-shadow:0 0 24px rgba(255,190,140,.45),0 1px 3px rgba(${INK},.8)}
-  #ui .ti .en{font-size:11px;letter-spacing:.6em;opacity:.75;margin:.6em 0 0 .6em}
-  #ui .ti .sub{font-size:12px;letter-spacing:.3em;opacity:.8;margin:1.1em 0 0 .3em;font-family:${MIN}}
-  #ui .ti .how{margin-top:auto;margin-bottom:3vh;font-size:13px;line-height:2.3;letter-spacing:.14em;display:grid;grid-template-columns:auto auto;column-gap:1.4em}
-  #ui .ti .how b{font-weight:700;color:#ffe2a8;text-align:right}
-  #ui .ti .rule{font-family:${MIN};font-size:19px;letter-spacing:.3em;margin-bottom:2.2vh}
-  #ui .go{font-size:13px;letter-spacing:.35em;opacity:.9;animation:uiBreath 2.4s ease-in-out infinite}
-  #ui .ti .go{margin-bottom:calc(${SB} + 60px)}
-  #ui .ti .snd{position:absolute;bottom:calc(${SB} + 36px);font-size:10px;opacity:.6;letter-spacing:.2em}
-  #ui .res{background:linear-gradient(180deg,rgba(${INK},.3),rgba(${INK},.62) 45%,rgba(${INK},.4));opacity:0}
-  #ui .res h2{font-size:34px}
-  #ui .res .sub{font-size:14px;letter-spacing:.2em;margin-top:1.1em;opacity:.92;max-width:84%;text-align:center;line-height:1.8}
-  #ui .res .go{margin-top:2.4em}
-  #ui .pz{background:rgba(${INK},.6);display:none}
-  #ui .pz .h{font-family:${MIN};letter-spacing:.5em;font-size:22px;margin-bottom:1.2em}
-  #ui .mot{position:absolute;bottom:calc(${SB} + 4px);left:0;right:0;display:flex;justify-content:center;align-items:center;gap:.2em;font-size:11px;letter-spacing:.12em;opacity:.85;cursor:default}
-  #ui .mot button{font:inherit;color:#fff8ee;background:none;border:0;border-bottom:1px solid transparent;padding:.5em .45em;opacity:.6}
-  #ui .mot button.on{opacity:1;border-bottom-color:#ffd9a0}
-  #ui .mot .mk{opacity:.7;margin-right:.2em}#ui .mot .sp{width:1em}
+  #ui{color:#fff8ee}
+  #ui .vg,#ui .hint,#ui .tap,#ui .bar{position:absolute;pointer-events:none}
+  #ui .vg{inset:0;opacity:0;background:radial-gradient(ellipse 78% 64% at 50% 46%,rgba(${INK},0) 36%,rgba(${INK},.5) 74%,rgba(${INK},.94) 100%)}
+  #ui .bar{left:34%;right:34%;top:calc(${ST} + 8px);height:2px;background:rgba(${INK},.3);border-radius:1px;overflow:hidden;opacity:0;transition:opacity .5s}
+  #ui .bar i{position:absolute;top:0;bottom:0;left:50%;width:0;transform:translateX(-50%);background:rgba(255,236,208,.8)}
+  #ui .hint{left:50%;top:82%;width:72px;height:150px;margin:-75px 0 0 -36px;opacity:0;transition:opacity .22s;filter:drop-shadow(0 0 6px rgba(${INK},.95)) drop-shadow(0 1px 2px rgba(${INK},.9))}
+  #ui .hint.up{transform:rotate(180deg)}
+  #ui .hint .fg{animation:uiFlick 1.05s linear infinite}
+  #ui .hint.nudge svg{animation:uiNudge .28s ease-out}
+  #ui .tap{left:50%;bottom:calc(${SB} + 96px);width:0;height:0;opacity:0;transition:opacity .5s}
+  #ui .tap i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;box-sizing:border-box;border:1.6px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(${INK},.6)}
+  #ui .tap i+i{animation:uiTap 2.2s ease-out infinite}
+  #ui .tap i:first-child{animation:uiBreath 2.2s ease-in-out infinite}
+  #ui .ti,#ui .res,#ui .pz,#ui .dark{position:absolute;inset:0;cursor:pointer}
+  #ui .ti,#ui .res{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(${ST} + 9vh);text-shadow:0 1px 2px rgba(${INK},.7),0 0 18px rgba(${INK},.5);font-family:${MIN}}
+  #ui .ti{background:linear-gradient(180deg,rgba(${INK},.34),rgba(${INK},.1) 40%,rgba(${INK},.22) 78%,rgba(${INK},.4))}
+  #ui .res{opacity:0;background:linear-gradient(180deg,rgba(${INK},.3),rgba(${INK},.06) 42%,rgba(${INK},.2))}
+  #ui h1{font-weight:500;margin:0;padding-left:.5em;letter-spacing:.5em;font-size:64px;text-shadow:0 0 24px rgba(255,190,140,.45),0 1px 3px rgba(${INK},.8)}
+  #ui .en{font-size:11px;letter-spacing:.6em;opacity:.75;margin:.6em 0 0 .6em;font-family:'Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif}
+  #ui .dark{background:rgb(${INK});opacity:0;display:none}
+  #ui .pz{background:rgba(${INK},.62);display:none;align-items:center;justify-content:center}
+  #ui .mot{position:absolute;bottom:calc(${SB} + 18px);left:0;right:0;display:flex;justify-content:center;gap:26px;cursor:default}
+  #ui .mot button{background:none;border:0;padding:10px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:.9;-webkit-tap-highlight-color:transparent}
+  #ui .mot .pip{display:flex;gap:5px}#ui .mot .pip i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(255,248,238,.8);box-sizing:border-box}#ui .mot .pip i.on{background:#ffd9a0;border-color:#ffd9a0}
+  #ui .mot button.off svg{opacity:.4}
   #ui .pzb{position:absolute;right:8px;top:calc(${ST} - 6px);width:40px;height:40px;display:flex;align-items:center;justify-content:center;gap:5px;opacity:0;transition:opacity .6s;pointer-events:none}
-  #ui .pzb i{display:block;width:3px;height:13px;background:#fff8ee;border-radius:1px;box-shadow:0 0 4px rgba(${INK},.9)}
-  #ui .pzb.on{opacity:.5;pointer-events:auto}
-  #ui .rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(${INK},.94);font-family:${MIN};letter-spacing:.3em;font-size:16px;pointer-events:auto;z-index:30}
+  #ui .pzb i{display:block;width:2px;height:12px;background:#fff8ee;border-radius:1px;box-shadow:0 0 4px rgba(${INK},.9)}
+  #ui .pzb.on{opacity:.32;pointer-events:auto}
+  #ui .rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(${INK},.94);pointer-events:auto;z-index:30}
   @media (orientation:landscape) and (max-height:500px){#ui .rot{display:flex}}
-  @keyframes uiBreath{0%,100%{opacity:.55}50%{opacity:.95}}
-  @keyframes uiTap{0%{transform:scale(.55);opacity:1}70%{transform:scale(1.25);opacity:0}100%{transform:scale(1.25);opacity:0}}
-  @keyframes uiDown{0%{transform:translateY(-50px);opacity:0}25%{opacity:1}100%{transform:translateY(50px);opacity:0}}
-  @keyframes uiUp{0%{transform:translateY(34px);opacity:0}25%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
-  @keyframes uiLR{0%,100%{transform:translateX(-56px)}50%{transform:translateX(56px)}}`;
+  @keyframes uiBreath{0%,100%{opacity:.5}50%{opacity:.95}}
+  @keyframes uiTap{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(2.1);opacity:0}}
+  @keyframes uiFlick{0%{transform:translateY(-34px);opacity:0}8%{transform:translateY(-34px);opacity:1}28%{transform:translateY(-34px);opacity:1}60%{transform:translateY(26px);opacity:1}86%{transform:translateY(34px);opacity:1}100%{transform:translateY(34px);opacity:0}}   /* 指を置く（0.3 秒）→ はじく（0.33 秒）→ 残って消える */
+  @keyframes uiNudge{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}`;
   const el = (cls, html, par) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; (par || root).appendChild(d); return d; };
-  const S = { say: { t: -9, d: 0, kind: '', text: '', out: 0 }, tag: { t: -9, d: 0, out: 0 } };
-  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  function fmt(text) { const parts = String(text).split(/\s+—\s+/); if (parts.length < 2 || !/TAP|FLICK|DRAG|[←→↑↓]/.test(parts[parts.length - 1])) return esc(text); return `${esc(parts.slice(0, -1).join(' — '))}<span class="k">${esc(parts[parts.length - 1])}</span>`; }
-  function setSay(kind, text, dur) {
-    const B = S.say, now = T(), vis = now - B.t < B.d && !B.out;
-    if (B.kind === 'rule' && vis && kind !== 'rule' && kind !== 'prompt') return;   // 規則の一文は、促し以外には上書きさせない
-    if (vis && B.kind === kind && B.text === text) { B.d = Math.max(B.d, now - B.t + dur); return; }
-    say.className = 'say' + (kind === 'rule' || kind === 'round' ? ' m' : '') + (kind === 'round' ? ' round' : '');
-    say.innerHTML = kind === 'rule' ? '<span>' + esc(text).replace('斬れる', '<b>斬れる</b>') + '</span>' : kind === 'round' ? esc(text) : '<span>' + fmt(text).replace('<span class="k">', '</span><span class="k">');
-    S.say = { t: now, d: dur, kind, text, out: 0 };
-  }
-  function clearPrompt() { const B = S.say; if (B.kind === 'prompt' && !B.out && T() - B.t < B.d) B.out = T(); }
   function doPause() { const C = R.combat, st = R.state; if (!C || !C.setPaused || st.paused || !(st.phase === 'duel' || st.phase === 'intro')) return; C.setPaused(true); UI.pause({ onResume: () => C.setPaused(false) }); }
-  function clearAll() { const n = T(); if (!S.say.out && n - S.say.t < S.say.d) S.say.out = n; if (!S.tag.out && n - S.tag.t < S.tag.d) S.tag.out = n; }
+  // 設定の列：絵 3 つ。触れるたびに ふつう → 弱く → 切る（下の点が 2 → 1 → 0 個）
+  function motRow() {
+    const d = document.createElement('div'); d.className = 'mot';
+    const draw = () => { d.innerHTML = ['flash', 'shake', 'sound'].map((k) => { const n = 2 - LV.indexOf(MOT[k] || 'normal'); return `<button data-k="${k}" aria-label="${k} ${MOT[k]}" class="${n ? '' : 'off'}">${ICON[k]}<span class="pip"><i class="${n >= 1 ? 'on' : ''}"></i><i class="${n >= 2 ? 'on' : ''}"></i></span></button>`; }).join(''); };
+    draw(); d.addEventListener('pointerdown', (e) => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; MOT[k] = LV[(LV.indexOf(MOT[k] || 'normal') + 1) % 3]; saveMot(); if (k === 'sound') applySound(); draw(); });
+    return d;
+  }
+  const V = { vg: 0, kick: 0, beat: 0, hint: '', hintAt: 0, nudgeAt: -9, tapOn: false, defAt: -9, defCb: null, defOut: -9, resAt: -9, snd: false };
 
   UI.init = (host) => {
     loadDone(); root = host; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    hud = el('hud'); const hp = el('hp', '<i></i>', hud); hpL = hp.querySelector('i'); hpL._box = hp;
-    po = el('po', '<div class="lab">定速会</div><div class="bar"><i></i><i></i></div>', hud); poL = po.querySelectorAll('i');
-    teach = el('teach'); say = el('say', '', teach); tag = el('tag', '', teach);
-    stk = el('stk'); knob = el('knob'); hint = el('hint', '<i></i>');
-    ['gameover', 'stage:clear', 'title'].forEach((e) => R.bus.on(e, clearAll));
-    R.bus.on('finisher:slash', () => { quiet = true; }); ['finisher:resume', 'duel:start', 'title', 'enemy:phase'].forEach((e) => R.bus.on(e, () => { quiet = false; }));   // とどめの二つの画の間は、帯を引っ込める
-    R.bus.on('duel:start', (d) => { const n = (d && d.name) || (R.state.enemy && R.state.enemy.name); if (n) po.querySelector('.lab').textContent = n; });
-    pzb = el('pzb', '<i></i><i></i>'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doPause(); });
-    el('rot', '<div>縦にしてください</div>');
+    vg = el('vg');   // 色抜けは DOM では作らない（mix-blend-mode の層は #ui の中だけで混ざり、headless で画面が黒く潰れた＝撮って確認）。色を抜くなら後処理（post.js）の側
+    if (Q && Q.has('bar')) { bar = el('bar', '<i></i>'); barL = bar.querySelector('i'); }   // 比べる用：相手の体幹の細い 1 本（既定は出さない）
+    hint = el('hint', ICON.finger); tap = el('tap', '<i></i><i></i>');
+    dark = el('dark'); dark.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); UI.go(); });
+    pzb = el('pzb', '<i></i><i></i>'); pzb.setAttribute('aria-label', 'pause'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doPause(); });
+    el('rot', ICON.rot);
+    R.bus.on('playerHit', () => { V.kick = 1; });
+    R.bus.on('teach', (d) => { if (d && d.wrong) V.nudgeAt = T(); });
+    R.bus.on('duel:start', () => { if (V.defCb) { V.defCb = null; V.defOut = T(); } dropShim(); V.kick = 0; });
+    R.bus.on('title', () => { V.defCb = null; V.defOut = T(); dropShim(); if (res) { res.remove(); res = null; } });
     try { const mq = matchMedia('(orientation:landscape) and (max-height:500px)'); const onRot = () => { if (mq.matches) doPause(); }; mq.addEventListener ? mq.addEventListener('change', onRot) : mq.addListener(onRot); } catch (e) { /* */ }
     document.addEventListener('visibilitychange', () => { if (document.hidden) doPause(); });
   };
-  UI.banner = (text, kind) => {
-    kind = kind || 'hint';
-    if (kind === 'rule') return setSay('rule', text, 2.6);
-    if (kind === 'round') return setSay('round', text, 2.0);
-    setSay(kind, text, kind === 'prompt' ? 6 : 1.6);
-  };
-  UI.clearPrompt = clearPrompt;
-  UI.tag = (text, cls) => { tag.className = 'tag ' + (cls || ''); tag.textContent = text; S.tag = { t: T(), d: 0.9, out: 0 }; };   // 結果の小札：0.9 秒。新しい札が古い札を置き換える
-  UI.cutin = () => {};
+  // 言葉の口は全て空（呼ぶ側を壊さないために残す）
+  UI.banner = UI.tag = UI.clearPrompt = UI.cutin = UI.ending = UI.hud = () => {};
+  UI.wipe = (k, done) => { done && done(); };   // 暗転は main.js が差し替える
   UI.showTitle = (cb) => {
-    if (title) title.remove();
-    title = el('ti', '<h1>風切</h1><div class="en">KAZEKIRI</div><div class="sub">風を切るのは、板か、刃か。</div><div class="how"><b>下へはじく</b><span>構える。届く直前なら 弾く</span><b>左右へはじく</b><span>避ける。直前なら 見切り</span><b>上へはじく</b><span>斬る。弾いた後は 反撃</span></div><div class="rule">弾くと、斬れる。</div><div class="go">触れて、はじめる</div><div class="snd">画面のどこでも・片手で　音を出して遊べます</div>');
+    if (title) title.remove(); applySound();
+    title = el('ti', '<h1>風切</h1><div class="en">KAZEKIRI</div>');
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
   };
+  // 倒れた：言葉なし。0.5 秒後から 1.1 秒かけて暗くなり、0.7 秒後から触れたらすぐその戦いの始めへ（combat.js の retry）。触れなければ、暗い中で輪が待つ
+  UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9; dark.style.display = 'block';
+    if (!shim) { shim = el('res'); shim.style.display = 'none'; shim._go = () => UI.go(); } UI._resAt = V.defAt; };   // shim＝検査の道具（#ui .res の _go を呼ぶ）のための見えない口。画面には何も出さない
+  const dropShim = () => { if (shim) { shim.remove(); shim = null; } };
+  // 勝ち抜いた：言葉なし。光の状態（日が差す）を見せたまま、1.2 秒後から題名だけを戻す。触れたら始めから
   UI.result = (d, cb) => {
-    if (res) res.remove();
-    const all = d.win, sub = d.win ? `一拍 ${d.perfects}　${Math.round(d.time)} 秒　倒れた ${d.deaths || 0}` : esc(d.tip || '');
-    const head = d.win ? '勝ち抜いた' : '倒れた', where = !d.win ? `<div class="sub" style="opacity:.75">${d.duel + 1} 戦目　${esc(d.name || '')}</div>` : '';
-    res = el('res', `<h2>${head}</h2>${where}${sub ? `<div class="sub">${sub}</div>` : ''}<div class="go">触れて、${all ? 'はじめから' : 'この戦いから もう一度'}</div>`);
-    const at = T(); res._go = () => { if (!res || T() - at < 0.25) return; res.remove(); res = null; cb.onRetry && cb.onRetry(); };
+    if (!d || !d.win) return;   // 負けは UI.defeat（combat.js は呼ばない）
+    if (res) res.remove(); res = el('res', '<h1>風切</h1><div class="en">KAZEKIRI</div>'); V.resAt = T();
+    res._go = () => { if (!res || T() - V.resAt < 1.0) return; res.remove(); res = null; cb.onRetry && cb.onRetry(); };
     res.addEventListener('pointerdown', (e) => { e.stopPropagation(); res._go(); });
-    UI._resAt = at;
+    UI._resAt = V.resAt;
   };
-  UI.wipe = (k, done) => { done && done(); };
-  UI.ending = () => {};
-  UI.pause = (cb) => { if (!pz) { pz = el('pz', '<div class="h">休み</div><div class="go">触れて、つづける</div>'); pz.appendChild(motRow()); } pz.style.display = 'flex'; pz.onpointerdown = (e) => { e.stopPropagation(); pz.style.display = 'none'; cb.onResume && cb.onResume(); }; };
-  const fade = (b, inT, outT) => { const n = T(), a = n - b.t; if (a < 0 || a > b.d) return 0; let v = Math.min(1, a / inT, (b.d - a) / outT); if (b.out) v = Math.min(v, Math.max(0, 1 - (n - b.out) / 0.18)); return v; };
-  let hintKind = '';
-  UI.update = () => {
-    const st = R.state, on = st.phase === 'duel' || st.phase === 'intro';
+  // 待っている物を進める（指・キー・検査の道具が同じ口を使う）。進めたら true
+  UI.go = () => {
+    if (title) { title._go(); return true; }
+    if (V.defCb && T() - V.defAt >= 0.7) { const cb = V.defCb; V.defCb = null; V.defOut = T(); dropShim(); if (cb.onRetry) cb.onRetry(); return true; }
+    if (res && T() - V.resAt >= 1.0) { res._go(); return true; }
+    return false;
+  };
+  UI.waiting = () => (title ? 'title' : V.defCb ? 'defeat' : res ? 'win' : '');
+  window.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && UI.waiting()) UI.go(); });
+  UI.pause = (cb) => {
+    if (!pz) { pz = el('pz', ICON.play); pz.appendChild(motRow()); }
+    pz.style.display = 'flex'; pz.onpointerdown = (e) => { e.stopPropagation(); pz.style.display = 'none'; cb.onResume && cb.onResume(); };
+  };
+  UI.update = (rdt) => {
+    const st = R.state, on = st.phase === 'duel' || st.phase === 'intro', now = T(); rdt = rdt || 1 / 60;
     if (ldp) loadDone();
-    hud.style.opacity = on && !quiet ? 1 : 0; pzb.classList.toggle('on', on && !st.paused);
-    const hp = Math.max(0, st.hero.hp / st.hero.maxHp); hpL.style.height = (100 * hp).toFixed(1) + '%'; hpL._box.classList.toggle('low', hp < 0.35);
-    const e = st.enemy, p = e ? Math.min(1, e.posture) : 0; poL[0].style.width = poL[1].style.width = (50 * p).toFixed(1) + '%';   // 体幹：中央から両側へ伸びる（満ちると崩れる）
-    po.classList.toggle('full', p >= 0.999);
-    if (e && e.phases > 1) { const lab = po.querySelector('.lab'), t = e.name + `<span class="ph">${e.phase === 1 ? '●○' : '●●'}</span>`; if (lab._t !== t) { lab._t = t; lab.innerHTML = t; } }
-    say.style.opacity = on ? fade(S.say, 0.12, 0.35) : 0; tag.style.opacity = on && !quiet ? fade(S.tag, 0.05, 0.3) : 0;
-    // 置いた指の輪（置いて引いている間だけ）
-    const sk = st.stick; if (sk && on) { stk.style.display = knob.style.display = 'block'; stk.style.left = sk.ox + 'px'; stk.style.top = sk.oy + 'px'; knob.style.left = (sk.ox + sk.sx * 56) + 'px'; knob.style.top = (sk.oy - sk.sy * 56) + 'px'; } else if (stk.style.display !== 'none') { stk.style.display = knob.style.display = 'none'; }
-    // 教えの止めの間だけ、指の形を親指の場所に出す（下へ流れる輪／上へ流れる輪／左右に動く輪）
-    const hk = on ? (st.hold || '') : ''; if (hk !== hintKind) { hintKind = hk; hint.className = 'hint' + (hk === 'cut' ? ' up' : hk === 'move' ? ' lr' : ''); hint.style.opacity = hk ? 1 : 0; }
-    if (res) res.style.opacity = Math.min(1, (T() - UI._resAt) / 0.35);
+    if (!V.snd && R.audio) { V.snd = true; applySound(); }
+    pzb.classList.toggle('on', on && !st.paused && !V.defCb);
+    // 自分の体力：視界の端（藍）。傷 20% までは出さない。斬られた瞬間は必ず一度沈む。35% を切ると鼓動の拍（1.5 拍/秒）で脈打つ
+    { const hp = st.hero && st.hero.maxHp ? clamp(st.hero.hp / st.hero.maxHp, 0, 1) : 1, d = on || st.phase === 'over' ? 1 - hp : 0;
+      V.kick = Math.max(0, V.kick - rdt * 2.2); V.beat += rdt * 1.5;
+      const ph = V.beat % 1, pulse = hp < 0.35 && on ? 0.5 * (Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.abs(ph - 0.22) * 14)) : 0;
+      const want = clamp((d - 0.2) / 0.6, 0, 1) * 0.86 + 0.3 * V.kick * (on ? 1 : 0) + 0.14 * pulse;
+      V.vg += (clamp(want, 0, 1) - V.vg) * (1 - Math.exp(-rdt * 9)); const a = V.vg < 0.004 ? 0 : V.vg;
+      vg.style.opacity = a.toFixed(3); }
+    // 比べる用の細い 1 本（?bar）
+    if (bar) { const e = st.enemy, p = e ? clamp(e.posture, 0, 1) : 0; bar.style.opacity = on && p > 0.02 ? 0.55 : 0; barL.style.width = (100 * p).toFixed(1) + '%'; }
+    // 教えの止めの間だけ、指の形（下へ／上へ）。止まって 0.25 秒してから出す（まず「止まった」を見せる）。違う入力には一度ふくらんで応える
+    { const hk = on ? (st.hold || '') : ''; if (hk !== V.hint) { V.hint = hk; V.hintAt = now; if (hk) hint.classList.toggle('up', hk === 'cut'); }
+      hint.style.opacity = V.hint && now - V.hintAt > 0.25 ? 1 : 0;
+      const nd = now - V.nudgeAt < 0.28; if (nd !== hint.classList.contains('nudge')) hint.classList.toggle('nudge', nd); }
+    // 倒れた後の暗転と、待ちの輪
+    { let k = 0; if (V.defCb) k = clamp((now - V.defAt - 0.5) / 1.1, 0, 1) * 0.8; else if (V.defOut > 0) { k = clamp(1 - (now - V.defOut) / 0.3, 0, 1) * (dark._k || 0); if (k <= 0) { V.defOut = -9; dark.style.display = 'none'; } }
+      if (V.defCb) dark._k = k; dark.style.opacity = k.toFixed(3);
+      const tp = !!title || (!!V.defCb && now - V.defAt > 1.3) || (!!res && now - V.resAt > 2.2); if (tp !== V.tapOn) { V.tapOn = tp; tap.style.opacity = tp ? 1 : 0; } }
+    if (res) res.style.opacity = clamp((now - V.resAt - 1.2) / 1.2, 0, 1).toFixed(3);
   };
-  UI.hud = () => {};
 })();

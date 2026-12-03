@@ -25,6 +25,8 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), {
   else if (scene === 'kill') { await parry(); await until("S.stats.parry > 0 || S.stats.perfect > 0", 60); await act("S.e.B = 97; S.phase = S.E.phases; S.flick('U')"); await until("S.mode === 'broken'", 300); for (let i = 0; i < 12; i++) await p.evaluate(() => window.__slice.tick(1 / 60, false)); await act("S.flick('U')"); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'mikiri') { await until("S.mode === 'stalk'", 900); await until("S.action && !S.action.resolved && S.gt >= S.action.T - 0.1", 6000); await act("S.flick('R')"); for (let i = 0; i < count; i++) { if (i === Math.round(40 / step)) await act("S.flick('U')"); await frame(step); } }
   else if (scene === 'hit') { await until("S.action && !S.action.resolved && S.gt >= S.action.T - 0.05", 6000); for (let i = 0; i < count; i++) await frame(step); }
+  else if (scene === 'defeat' || scene === 'hitk') { const mv = process.env.MOVE || '.';   // 斬られて倒れる（defeat）／斬られて耐える（hitk）。MOVE＝技の名前の正規表現（袈裟・薙ぎ・突き・足払い など）
+    await until(`S.action && !S.action.resolved && /${mv}/.test(S.action.move.name) && S.gt >= S.action.T - 0.035`, 20000); if (scene === 'defeat') await act('S.p.P = 99'); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'dash') { await until("S.mode === 'stalk' && S.dirPE().d > 3.6 && !S.action", 3000); await act("S.flick('U')"); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'idle') { for (let i = 0; i < count; i++) await frame(step); }
   const out = path.join(SLICE2, 'shots', `seq_${scene}_${view}${subj === 'h' ? '' : '_' + subj}${duel > 1 ? '_d' + duel : ''}.jpg`);

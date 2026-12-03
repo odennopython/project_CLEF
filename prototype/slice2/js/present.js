@@ -7,6 +7,7 @@
 //    技ごとに板の回転の光の軌跡・車輪の火花と水しぶきを足した。
 import * as THREE from 'three';
 import { COL } from './fx.js';
+import { driveRival } from './rival_motion.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
@@ -52,16 +53,16 @@ export function makePresent(o) {
     const pa = S.pa, H = PR.h, X = hero.ext;
     if (pa !== H.pa) {
       H.pa = pa; H.snap = false; H.recoil = false; H.phaseB = false;
-      if (!pa) { if (S.mode === 'defeat') hplay('fall'); else if (!/^(ride|fall|win)$/.test(hero.anim)) { /* 動作の終わりは chars.js が板の上の待機へ戻す */ } }
+      if (!pa) { if (S.mode === 'defeat') { /* 倒れは PR.down（downTick）が進める */ } else if (!/^(ride|fall|win)$/.test(hero.anim)) { /* 動作の終わりは chars.js が板の上の待機へ戻す */ } }
       else switch (pa.kind) {
         case 'deflect': hplay('k_guard', { dur: pa.def.dur }); break;
-        case 'slash1': case 'slash2': hplay(pa.alt ? 'k_slash' : 'k_slash2', { dur: pa.def.dur }); fx.trailStart(COL.warm, 0.3, 0.6, 0.35); break;
-        case 'slash3': hplay('k_spin', { dur: pa.def.dur }); fx.trailStart(COL.warm, 0.5, 0.8, 0.3, 9); fx.boardTrail(hero, COL.warm, 0.5, 0.8); break;
-        case 'dash': hplay('k_ollie_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.trailStart(COL.warm, pa.def.dur, 0.7, 0.3, 9); fx.boardTrail(hero, COL.ice, pa.def.hitAt + 0.2, 1); pop(S, 10); break;
-        case 'counter': hplay('k_flip_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.trailStart(COL.warm, pa.def.dur, 0.8, 0.3, 9); fx.boardTrail(hero, COL.white, pa.def.hitAt + 0.2, 0.55); pop(S, 16); break;
+        case 'slash1': case 'slash2': hplay(pa.alt ? 'k_slash' : 'k_slash2', { dur: pa.def.dur }); fx.trailStart(COL.warm, Math.min(0.32, pa.def.dur), 0.35, 0.1); break;   // 袈裟・逆袈裟：振りの間は細く淡い刃の通り道だけ。斬れたら金に閃く（cut）
+        case 'slash3': hplay('k_spin', { dur: pa.def.dur }); fx.trailStart(COL.warm, Math.min(0.5, pa.def.dur), 0.4, 0.2, 26, { life: 0.2, wide: 0.42 }); fx.boardTrail(hero, COL.warm, 0.5, 0.8); break;   // 薙ぎ（体ごと回る）：横に長く幅のある弧
+        case 'dash': hplay('k_ollie_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.boardTrail(hero, COL.ice, pa.def.hitAt + 0.2, 1); pop(S, 10); break;
+        case 'counter': hplay('k_flip_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.boardTrail(hero, COL.white, pa.def.hitAt + 0.2, 0.55); pop(S, 16); break;
         case 'dodge': hplay(pa.side > 0 ? 'k_pslide_r' : 'k_pslide_l', { dur: pa.def.dur }); PR.slideT = 0.24; break;
         case 'stomp': hplay('k_grind', { dur: pa.def.dur }); fx.boardTrail(hero, COL.hot, 0.5, 1); break;
-        case 'hit': hplay('hurt'); break;
+        case 'hit': if (S.mode !== 'defeat' && !PR.down) hplay('k_hit_' + (H.hitKind || 'kesa'), { dur: pa.def.dur }); break;   // 斬られの向きで形を変える（docs/78 §15.4）。倒れる時は PR.down
         case 'issen': hplay(pa.final ? 'k_issen_fin' : 'k_issen', { dur: pa.def.dur }); break;   // 光の弧は抜きの瞬間に（下の PR.kill／issenCut）
         default: break;
       }
@@ -69,7 +70,7 @@ export function makePresent(o) {
     if (pa) {
       if (pa.kind === 'deflect' && pa.snap && !H.snap) { H.snap = true; hplay(S.lastResult === 'perfect' ? 'k_tail' : 'k_parry'); }
       if (pa.recoil && !H.recoil) { H.recoil = true; hplay('recoil'); }
-      if ((pa.kind === 'dash' || pa.kind === 'counter') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); }   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
+      if ((pa.kind === 'dash' || pa.kind === 'counter') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); fx.trailStart(COL.warm, 0.3, 0.4, 0.16, 26, { life: 0.2, wide: 0.36 }); }   // 刃の軌跡は振り下ろしの間だけ（旧は跳びの始めから＝回る体に白い膜が付いた）   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
     }
     // 跳びの高さ・体ごとの横回転・板の回転（kaze の playerPose と同じ式）
     let jy = 0, ry = 0, bf = 0, bspin = 0, slide = null, bjy = 0;
@@ -98,29 +99,8 @@ export function makePresent(o) {
   const land = (S) => { const p = local(S.p.x, 0.03, S.p.z), f = S.dirPE(); fx.splash(p, 16, 1.2); fx.streak(p, V(-f.x * 2, 0, f.z * 2 + 3), COL.warm, 10, 1.6, 0.35); cam.kick(0.25); };
 
   // ── 相手の技 → 動き ──
-  const TELL = (mv) => (mv.rush ? 'rush' : mv.leap ? 'leap' : mv.peril === 'sweep' ? 'sweep' : mv.shape === 'arc' ? 'slash' : mv.name === '振り下ろし' ? 'over' : 'thrust');
-  function enemyAnim(S, e) {
-    const a = S.action, m = S.mode, Es = PR.e, X = e.ext; let jy = 0, slide = null;
-    if (Es.who !== e) { Es.who = e; Es.act = 0; Es.mode = ''; Es.init = false; }
-    if (m === 'attack' && a) {
-      const kind = TELL(a.move);
-      if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.mode = 'attack'; e.play('tell_' + kind, { dur: Math.max(0.08, a.T - a.S - S.gt) }); note('e:tell_' + kind); }
-      if (a.lunged && !Es.lunged) { Es.lunged = true; Es.mir = !!a.move.mir; const sk = kind === 'leap' ? 'over' : kind; e.play('strike_' + sk, { dur: a.S + a.F }); note('e:strike_' + sk); }
-      if (a.move.leap) { const ju = clamp((S.gt - a.t0 - a.O) / (a.W + a.S), 0, 1); jy = Math.sin(Math.PI * ju) * 1.7; }
-      if (a.move.rush && a.lunged) slide = 0;
-    } else if (m !== Es.mode) {
-      Es.mode = m; Es.act = 0;
-      // 弾かれ：受けた技の向きで形を変える（袈裟＝右へ持っていかれる／逆袈裟・返し＝左へ）。斬られてよろけた時（反撃・出鼻・横取り）は肩を引かれる形（docs/79 §6.2）
-      if (m === 'staggered') { const byCut = S.rt - (Es.cutAt === undefined ? -9 : Es.cutAt) < 0.05, nm = byCut ? 'stagger_cut' : Es.mir ? 'stagger_l' : 'stagger'; e.play(nm, { dur: Math.max(0.3, S.modeUntil - S.gt) }); note('e:' + nm); e.desatT = 0.12; e.rimT = 1; }
-      else if (m === 'broken') { e.play('break', { loop: true }); e.desatT = 0.2; e.rimT = 1.3; }
-      else if (m === 'falling') { if (!PR.kill) e.play('down', { dur: 1.4 }); }   // 最後の形のとどめは PR.kill（下）が進める
-      else if (m === 'victory') { /* 倒れたまま */ }
-      else if (m === 'defeat') e.play('ready');
-      else { if (e.anim !== 'ride') e.play('ride', { loop: true }); e.desatT = 0; e.rimT = 0; }
-    }
-    X.jy = jy; X.ry = 0; X.bf = 0; X.bspin = 0; X.bjy = 0; X.flip = 0;
-    return slide;
-  }
+  // 相手 3 人の動きは rival_motion.js（docs/78 §16）：技の種類・状態・一滑りの向きから、その相手のキーを選ぶ。ここは呼ぶだけ
+  function enemyAnim(S, e) { return driveRival(S, e, PR.e, note, !!PR.kill); }
 
   // ── 出来事 → 光・カメラ（旧作の本数と色の法則。docs/77 §1.6）──
   const up = V(0, 1, 0);
@@ -130,8 +110,10 @@ export function makePresent(o) {
       case 'parry': case 'perfect': { const pf = ev.type === 'perfect', mid = local((P.x + E.x) / 2, 0.03, (P.z + E.z) / 2);
         // 接点の火花・フレア・点光源は、斜めの刃の上（姿勢を解いた後に出す）。火花の一部は刃の斜面に沿って切っ先の側（斜め下）へ滑り落ちる＝受けて流した向き
         PR.after.push(() => { const c = bladeContact(), p = c.p, lp = ride.worldToLocal(p.clone());
-          fx.kaze(p, pf ? 110 : 72, pf ? 5.2 : 4.2, COL.white, COL.crimson); fx.streak(lp, V(c.dir.x, c.dir.y, -c.dir.z).multiplyScalar(pf ? 6 : 4.5), pf ? COL.white : COL.crimson, pf ? 14 : 10, 0.7, 0.3);
-          fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.38, pf ? 0.3 : 0.2, pf ? 1.3 : 1.1, 1.5).m.material.depthTest = true;   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
+          const ax = e.chest(V()).sub(hero.chest(V()));   // 二人を結ぶ軸：火花はこれに直角な面へ扇に開く（手前の主人公と奥の相手を覆わない）
+          fx.burst(p, { n: pf ? 120 : 80, power: pf ? 5.2 : 4.2, ramp: pf ? 'perfect' : 'parry', axis: ax }); fx.streak(lp, V(c.dir.x, c.dir.y, -c.dir.z).multiplyScalar(pf ? 6 : 4.5), null, pf ? 14 : 10, 0.7, 0.3, pf ? 'perfect' : 'parry');   // 旧作の本数（弾き 80・一拍 120）＋刃の斜面に沿って切っ先へ流れる筋
+          fx.trailStart(pf ? COL.white : COL.ice, 0.2, 0.45, 0.08, 26, { life: 0.18, wide: 0.22 });   // 弾きの刃の軌跡：受けて流す刃が描く短く細い弧
+          fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.42 : 0.3, pf ? 0.22 : 0.14, pf ? 1.0 : 0.75, 1.5).m.material.depthTest = true;   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
           fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
           if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
         fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
@@ -153,11 +135,11 @@ export function makePresent(o) {
         PR.h.cutN = (PR.h.cutN || 0) + 1; PR.e.cutAt = S.rt;
         if (S.mode !== 'broken' && S.mode !== 'falling' && PR.e.mode === S.mode) { PR.e.cutAlt = !PR.e.cutAlt; const nm = PR.e.cutAlt ? 'cut_a' : 'cut_b'; e.play(nm); note('e:' + nm); }
         break; }
-      case 'deflected': { const p = contact(S); fx.kaze(p, 40, 2.8, COL.ice, COL.white); fx.flare(p, COL.ice, 0.4, 0.2, 1); fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); break; }
+      case 'deflected': { const p = contact(S); fx.burst(p, { n: 40, power: 2.8, ramp: 'ice', axis: e.chest(V()).sub(hero.chest(V())) }); fx.flare(p, COL.ice, 0.4, 0.2, 1); fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); break; }
       case 'evaded': FE.sat(0.3, 500, 250); fx.trailTint(COL.ice, 0.5, 0.2); fx.splash(local(E.x, 0.03, E.z), 10, 1); break;
       case 'whiff': fx.trailTint(COL.ice, 0.45, 0.2); break;
       case 'shallow': fx.kaze(contact(S), 8, 1.0, COL.ice, COL.ice); fx.trailTint(COL.ice, 0.5, 0.2); break;
-      case 'hit': { const p = hero.chest(V()); fx.kaze(p, 16, 2.2, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.4, 0.16, 0.8); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
+      case 'hit': { const p = hero.chest(V()); cutLine(S, p); fx.kaze(p, 16, 2.2, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.4, 0.16, 0.8); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
       case 'break': { fx.flare(e.chest(V()).add(V(0, 0.5, 0)), COL.warm, 0.36, 0.25, 0.8); fx.ring(local(E.x, 0.03, E.z), 4, COL.warm); FE.kick(0.3, 0.2); break; }
       // とどめ：入力の瞬間は静けさとカメラだけ（動く前が一番静か）。光の一線・背の光・花びらは、刃が抜けた瞬間（issenCut）に出す＝世界が遅れて応える（docs/79 §6.2 一閃）
       case 'issen': { const f = S.dirPE(); cam.issen(S); FE.quiet(1); hero.rimT = 0.7; e.rimT = 1.2; fx.streak(local(P.x, 0.03, P.z), V(f.x * 4, 0.5, -f.z * 4), COL.warm, 8, 1.2, 0.3);
@@ -166,7 +148,7 @@ export function makePresent(o) {
           sh.pos = [E.x + f.x * 6.6 - sx * 2.3, 1.25, E.z + f.z * 6.6 - sz * 2.3]; sh.look = [E.x + f.x * 1.3 + sx * 0.5, 1.15, E.z + f.z * 1.3 + sz * 0.5]; sh.fov = 48; }   // 旧の位置（5.2m 先・1.4m 横）は主人公が画面の端で切れた（撮って確認）。引いて横へ＝手前に主人公の残心、奥に相手
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
-      case 'defeat': hplay('fall'); break;
+      case 'defeat': startDown(S); break;
       case 'dodgeStart': { const hp = local(P.x, 0.03, P.z); fx.splash(hp, 12, 1.1); break; }
       case 'backStart': break;
       case 'estep': case 'eflow': fx.splash(local(E.x, 0.03, E.z), ev.type === 'eflow' ? 10 : 4, 0.8); break;
@@ -174,7 +156,7 @@ export function makePresent(o) {
       case 'strike': { const a = S.action; if (a && a.move.rush) fx.streak(local(E.x, 0.03, E.z), V(0, 0.5, 3), COL.peril, 12, 1.4, 0.4); break; }
       case 'miss': { const a = ev; fx.splash(local(E.x, 0.03, E.z), 8, 0.9); break; }
       case 'enemyEvade': fx.splash(local(E.x, 0.03, E.z), 8, 1); break;
-      case 'fightStart': PR.after.length = 0; PR.flip = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); hero.play('ready'); FE.quiet(0); cam.cut(); break;
+      case 'fightStart': PR.after.length = 0; PR.flip = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
       case 'camcut': break;
       default: break;
     }
@@ -185,7 +167,7 @@ export function makePresent(o) {
   //   → 0.55 足が板を離れ、体が投げ出される → 路面で跳ねて、流れの後ろへ転がる（路面との速さの差で回り、止まるにつれて回転も止まる）→ 1.75 光り始める → 2.15 光の粒へほどけて消える（〜2.5）
   const _ax = V(), _qa = new THREE.Quaternion();
   function issenCut(S, k) { const e = k.e, p = e.chest(V()), f = k.f, el = ride.worldToLocal(p.clone());
-    fx.trailStart(COL.warm, 0.5, 0.6, 0.3, 10); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
+    fx.trailStart(COL.gold, 0.3, 1.1, 0.3, 26, { life: 0.26, wide: 0.5, hot: 1 }); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
     fx.ring(local(k.x, 0.03, k.z), 4.5, COL.white); fx.petals(el.clone().add(V(0, 0.8, 0)), 14, 0.9); fx.motes(el.clone().add(V(0, 0.7, 0)), 8, COL.warm, 0.6); FE.kick(0.3, 0.2); cam.kick(0.6); }
   function killTick(S, e, rdt) {
     const k = PR.kill; if (!k || k.e !== e) return; const X = e.ext, pa = S.pa;
@@ -213,6 +195,43 @@ export function makePresent(o) {
     }
     if (e.fallTick) e.fallTick(rdt, flow);
     PR.stat.kill = { T: +T.toFixed(2), st: k.st, rolls: +(k.rolls || 0).toFixed(2), hits: k.hits || 0, gone: !!PR.e.gone, doneAt: k.doneAt || 0, broke: !!k.broke };
+  }
+  // ── 主人公が斬られる（docs/78 §15.4）：刃の光の一線（相手の斬りの軌跡）→ 斬られた向きへ体がしなる → 板から投げ出される → 転がり落ちる → 路面に倒れて止まる。血は使わない ──
+  //   斬られの向き：相手の技から。袈裟（斜め下へ）／薙ぎ（横へ）／突き（後ろへ）／足払い（足をすくわれる）。向きは乗り物の座標
+  const hitOf = (S) => { const a = S.action, mv = a && a.move || {}, nm = mv.name || '', f = S.dirPE(), sx = -f.z, sz = f.x, l = mv.mir ? -1 : 1;   // (sx, sz)：主人公から見て右（模擬の座標）
+    const kind = mv.peril === 'sweep' || mv.form === 'sweep' ? 'sweep' : (mv.leap || mv.form === 'over' || mv.form === 'leap' || /袈裟|振り下ろし|跳び/.test(nm)) ? 'kesa' : mv.shape === 'arc' ? 'nagi' : 'tsuki';
+    // 刃の進む向き（模擬の座標 x,z と上下 y）：袈裟＝横から斜め下へ／薙ぎ＝水平に横へ／突き＝相手から主人公へ
+    const d = kind === 'kesa' ? V(sx * 0.62 * l, -0.78, sz * 0.62 * l) : kind === 'nagi' ? V(sx * l, -0.08, sz * l) : kind === 'sweep' ? V(sx * l, 0.05, sz * l) : V(-f.x, -0.05, -f.z);
+    return { kind, l, d: d.normalize(), f: { x: f.x, z: f.z }, anim: kind === 'sweep' ? 'sweep' : kind === 'tsuki' ? 'tsuki' : kind + (l < 0 ? '_l' : '') }; };
+  function cutLine(S, p) { const h = PR.h.hit = hitOf(S); PR.h.hitKind = h.anim; const dl = V(h.d.x, h.d.y, -h.d.z), c = p.clone(); if (h.kind === 'sweep') c.y = hero.root.getWorldPosition(V()).y + 0.25;
+    // 光の一線：斬りの軌跡に沿って体を横切る（突きは体を貫く向き）。細い光の筋と、刃の抜けた側へ散る粒
+    if (fx.finLine) fx.finLine(c, 1, 0.22, dl); const lp = ride.worldToLocal(c.clone()); fx.streak(lp, dl.clone().multiplyScalar(7), COL.white, 12, 0.5, 0.25); fx.streak(lp, dl.clone().multiplyScalar(4), COL.bruise, 8, 0.8, 0.35); fx.lightAt(c, COL.white, 0.45, 0.12); }
+  function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; hplay('k_cut_' + h.anim, { dur: 0.4 }); hero.setExpression && hero.setExpression('hurt'); }
+  const _dax = V(), _dv = V();
+  function downTick(S, rdt) {
+    const k = PR.down; if (!k) return; const X = hero.ext, s = hero.rig.s, pc = 0.95 * s; k.t += rdt; const T = k.t, T1 = 0.3, DUR = 1.2;
+    // 0〜0.30 秒：斬られの決め（背が一本の弧。模擬のスローの中）。0.30 秒：板から投げ出される
+    if (k.st === 1 && T >= T1) { k.st = 2; const h = k.h, f = h.f; k.x = hero.root.position.x; k.z = hero.root.position.z; k.yaw = hero.root.rotation.y;
+      // 投げ出される向き（乗り物の座標）：刃の進んだ横の向き＋相手と逆（後ろ）。距離 1.5〜1.8m（後ろ＝カメラの側へ飛ばしすぎると画面の下へ出た。撮って確認）
+      { const sx = -f.z, sz = f.x, ts = h.kind === 'tsuki', bx = ts ? sx * 0.7 * (hero.root.position.x > 0 ? -1 : 1) : h.d.x, bz = ts ? sz * 0.7 * (hero.root.position.x > 0 ? -1 : 1) : h.d.z, bk = ts ? 0.75 : 0.22; _dv.set(-f.x * bk + bx, 0, -(-f.z * bk + bz)).normalize(); } k.dx = _dv.x; k.dz = _dv.z; k.dist = h.kind === 'tsuki' ? 1.4 : 1.7; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
+      X.jy = 0; X.flip = 0; X.ry = 0; X.bf = 0; X.bspin = 0; X.bjy = 0; hero.ext.leanX = hero.ext.leanZ = 0;
+      const bp = hero.board.getWorldPosition(V()); if (hero.looseBoard) hero.looseBoard(V(-k.dx * 1.6 + k.dz * 0.8, 1.6, -k.dz * 1.6 - 2.2)); fx.splash(ride.worldToLocal(bp.clone()), 14, 1.2); cam.shakeBy(0.08); cam.kick(0.6);
+      hplay('k_tumble', { loop: true }); note('h:thrown'); }
+    if (k.st >= 2) { const u = clamp((T - T1) / DUR, 0, 1), e = 1 - Math.pow(1 - u, 2.3), t = T - T1;
+      // 高さ：投げ出されて一度跳ね、もう一度小さく跳ねて、路面を転がる
+      let hgt = pc + k.vy * t - 7.5 * t * t; const low = (0.2 + 0.09 * Math.abs(Math.sin(k.ang || 0))) * s; const tl = (k.vy + Math.sqrt(k.vy * k.vy + 30 * (pc - 0.28 * s))) / 15;
+      if (t > tl) { const t2 = t - tl; hgt = low + Math.max(0, 1.5 * t2 - 7.5 * t2 * t2); if (k.hits === 0) { k.hits = 1; const lp = V(hero.root.position.x, 0.03, hero.root.position.z); fx.splash(lp, 22, 1.4); fx.streak(lp, V(k.dx * 3, 0.6, k.dz * 3), COL.warm, 10, 1.4, 0.35); cam.shakeBy(0.1); cam.kick(0.5); note('h:ground'); }
+        if (t2 > 0.2 && k.hits === 1) { k.hits = 2; fx.splash(V(hero.root.position.x, 0.03, hero.root.position.z), 10, 1); } }
+      hgt = Math.max(low, hgt); const lie = (0.13 * s);   // 倒れて止まった時の体の中心の高さ
+      k.ang = (k.turns * TAU + Math.PI / 2) * e; const settle = smooth((u - 0.82) / 0.18); hgt = lerp(hgt, lie, settle);
+      hero.root.position.set(k.x + k.dx * k.dist * e, 0, k.z + k.dz * k.dist * e); hero.root.rotation.y = k.yaw;
+      // 回る軸：投げ出される向きに直角な水平の軸（頭から後ろへ倒れ込み、肩・背・腰の順に路面を転がる）。少し傾けて丸太にしない。体の中の座標へ
+      _dax.set(k.dz, 0, -k.dx); _dax.y = 0.18 * (1 - settle); _dax.normalize().applyAxisAngle(up, -k.yaw);
+      X.tq = (X.tq || new THREE.Quaternion()).setFromAxisAngle(_dax, k.ang); X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0;
+      if (u > 0.78 && k.st === 2) { k.st = 3; hplay('k_lie'); note('h:lie'); }
+      if (u >= 1 && k.st === 3) { k.st = 4; k.doneAt = T; } }
+    if (hero.fallTick) hero.fallTick(rdt, 0);
+    PR.stat.down = { T: +T.toFixed(2), st: k.st, kind: k.h.anim, doneAt: k.doneAt || 0, hits: k.hits || 0 };
   }
   // ── 勢い（docs/62 §3、docs/78 §11）：段が上がると世界の流れが速くなる（combat.js が R.speedMul へ）。ここは光と風：昇段の一蹴り、車輪の光の筋（段が高いほど多く長い）、画角（段ごとに +1.3°）──
   R.bus.on('tier', (d) => { if (!d || d.carry) return; const S = Cm.sim(); if (!S) return; const hp = local(S.p.x, 0.03, S.p.z);
@@ -247,7 +266,8 @@ export function makePresent(o) {
     const P = S.p, E = S.e; let pyaw = Math.atan2(E.x - P.x, E.z - P.z);
     PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : 0; if (PR.vw > 0) pyaw += wrapPi(0 - pyaw) * smooth(PR.vw);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく
     const hs = heroAnim(S), heroIdle = !S.pa && S.mode !== 'defeat';
-    place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
+    if (!(PR.down && PR.down.st >= 2)) place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
+    downTick(S, rdt);
     if (e) { if (!PR.e.gone) e.root.visible = true; const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart'].includes(S.mode);
       if (!(PR.kill && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
       killTick(S, e, rdt);
@@ -257,7 +277,7 @@ export function makePresent(o) {
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
     if (PR.grindT > 0 && e) { PR.grindT -= rdt * Math.max(0.2, S.scale); const b = hero.board.getWorldPosition(V()); fx.kaze(b, 3, 2.4, COL.white, COL.hot); fx.lightAt(b, COL.hot, 0.25, 0.08, 1); }
-    hero.holdMul = 1; hero.update(dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    hero.holdMul = 1; hero.update(PR.down && PR.down.st >= 2 ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
     if (PR.after.length) { const q = PR.after.splice(0); for (const f of q) f(); }   // 姿勢を解いた後に出す光（弾き・受けの接点）
     if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）
     reachProbe(S, e);
