@@ -23,7 +23,7 @@ const drift = (p, dy = -0.012, o = {}) => P(p, Object.assign({ hp: [p.hp[0], p.h
 const EASE = { lin: (t) => t, io: (t) => t * t * (3 - 2 * t), out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, in2: (t) => t * t, step: () => 1, snap: (t) => 1 - Math.pow(1 - t, 4), settle: (t) => 1 - Math.pow(1 - t, 3),
   back: (t) => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); } };
 // 部位ごとの遅れ（区間の長さに対する割合）。腰が先に動き、胸・腕・刃先の順に追う（振り）。弾かれは逆（得物が先、頭が最後）
-const GROUP = { hp: 'hip', hr: 'hip', kn: 'hip', kx: 'hip', lf: 'hip', rf: 'hip', bd: 'hip', jy: 'hip', cr: 'chest', hd: 'head', rh: 'arm', re: 'arm', lh: 'arm', le: 'arm', lw: 'arm', sw: 'tip' };
+const GROUP = { hp: 'hip', hr: 'hip', kn: 'hip', kx: 'hip', kw: 'hip', lf: 'hip', rf: 'hip', bd: 'hip', jy: 'hip', cr: 'chest', hd: 'head', rh: 'arm', re: 'arm', lh: 'arm', le: 'arm', lw: 'arm', sw: 'tip' };
 export const LAG = { swing: { chest: 0.12, head: 0.05, arm: 0.26, tip: 0.36 }, raise: { chest: 0.1, arm: 0.2, tip: 0.32, head: 0.14 }, recoil: { tip: 0, arm: 0.04, chest: 0.16, hip: 0.3, head: 0.42 }, settle: { chest: 0.08, arm: 0.16, tip: 0.26, head: 0.05 }, body: { chest: 0.1, arm: 0.18, tip: 0.18, head: 0.2 } };
 const _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion();
 const sdir = (a, b, w, out) => { _va.set(a[0], a[1], a[2]); const la = _va.length() || 1; _va.divideScalar(la); _vb.set(b[0], b[1], b[2]); const lb = _vb.length() || 1; _vb.divideScalar(lb);
@@ -292,10 +292,10 @@ const NWN = P(NK, { hp: [0, -0.5, -0.1], hr: [-0.3, 0.5, 0], cr: [-0.1, 0.6, 0],
 reg('rv_nek_win', [[0, NK, 'step'], [0.4, NWN, 'io', LAG.settle], [1, drift(NWN, 0.01), 'lin']], { dur: 1.4, fit: false, hold: true });
 
 // ════════════════ 無風（長い刀。速く鋭い。動かない中の一瞬。第一形＝主人公の鏡、第二形＝居合）════════════════
-// 第一形：型は主人公（ナギ）の斬り・返し・跳び斬り・一閃・構えを motion.js からそのまま取り（hs）、時間だけを模擬の予兆・打ちへ割り直す。相手は鏡に置かれる（chars.js）ので、左右が反転したナギになる。
-//   主人公のキーが作り直されれば、無風も同じ形に変わる。待機は動かない（呼吸の振れ幅はごく小さい）。予兆は「静止 → 一瞬で溜めの形 → 静止」。
+// 第一形：型は主人公（ナギ）の斬り・返し・跳び斬り・一閃・構えを motion.js から取り（hs）、時間だけを模擬の予兆・打ちへ割り直す。相手は鏡に置かれる（chars.js）ので、左右が反転したナギになる。
+//   2026-12-03（docs/78 §18）：取るのは §16 の時点の主人公の型の写し（mu_src_*）。主人公の型を作り直しても無風は変わらない（独立した形）。待機は動かない（呼吸の振れ幅はごく小さい）。予兆は「静止 → 一瞬で溜めの形 → 静止」。
 const kat = (p, d = -0.13) => { p.gd = d; return fixGrip(p); };
-const hs = (n, k, fb) => (ANIMS[n] && !ANIMS[n].rival ? P(mk(sample(n, k * ANIMS[n].dur, 0)), {}) : fb);
+const hs = (n0, k, fb) => { const n = ANIMS['mu_src_' + n0] ? 'mu_src_' + n0 : n0; return ANIMS[n] && !ANIMS[n].rival ? P(mk(sample(n, k * ANIMS[n].dur, 0)), {}) : fb; };   // 主人公の型の写し（motion.js の mu_src_*、docs/78 §18）＝主人公を作り直しても無風の形は変わらない
 const MS = P(Z, { hp: [-0.03, -0.07, -0.02], hr: [-0.4, 0.03, 0], cr: [-0.12, 0.03, 0], hd: [0, 0.08, 0], rh: [-0.3, 0.84, 0.1], re: [-0.7, -0.5, -0.4], sw: [-0.2, -0.78, 0.6], lh: [0.3, 0.84, 0.02], le: [0.7, -0.5, -0.4], kn: 0.03, kx: 0.1 });   // 無構え：背を伸ばし、切っ先を下げて立つ
 reg('rv_mu_ride', [[0, MS], [0.5, P(MS, { hp: [-0.03, -0.062, -0.02] }), 'io'], [1, MS, 'io']], { dur: 3.2, loop: true });
 // 自前の形（主人公に無い技と、主人公のキーが取れない時の代わり）：上段からの正面斬り

@@ -11,10 +11,11 @@ import { driveRival } from './rival_motion.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
+const trap = (u, r) => { u = clamp(u, 0, 1); const vp = 1 / (1 - r); return u < r ? 0.5 * vp * u * u / r : u > 1 - r ? 1 - 0.5 * vp * (1 - u) * (1 - u) / r : vp * (u - r / 2); };   // 台形の速さ（加速 r・一定・減速 r）で 0→1
 const wrapPi = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 export function makePresent(o) {
-  const { R, hero, getEnemy, fx, cam, ride, FE } = o, Cm = R.combat, K = Cm.CFG.K, PRE = 0.07;   // PRE：跳び斬り・反撃の振り下ろしを当たりの何秒前に始めるか
+  const { R, hero, getEnemy, fx, cam, camera, ride, FE } = o, Cm = R.combat, K = Cm.CFG.K, PRE = 0.07;   // PRE：跳び斬り・反撃の振り下ろしを当たりの何秒前に始めるか
   const PR = { h: { pa: null, snap: false, recoil: false, phaseB: false, x: 0, z: 0, vx: 0, vz: 0, by: 0, tau: 0, hk: 1, air: false, init: false }, e: { act: 0, lunged: false, mode: '', x: 0, z: 0, vx: 0, vz: 0, by: 0, tau: 0, hk: 1, init: false, who: null }, grindT: 0, slideT: 0, lastS: null, stat: { anims: {} } };
   const note = (n) => { PR.stat.anims[n] = (PR.stat.anims[n] || 0) + 1; };
   const hplay = (n, op) => { hero.play(n, op); note(n); };
@@ -75,10 +76,13 @@ export function makePresent(o) {
     // 跳びの高さ・体ごとの横回転・板の回転（kaze の playerPose と同じ式）
     let jy = 0, ry = 0, bf = 0, bspin = 0, slide = null, bjy = 0;
     if (pa) { const t = S.gt - pa.t0, d = pa.def, u = t / d.dur, k = pa.kind;
-      if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.03), 0, 1), w = clamp(t / (d.hitAt * 0.4), 0, 1), sp = clamp((t - d.hitAt * 0.4) / Math.max(0.05, d.hitAt * 0.6 - 0.035), 0, 1);
+      if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.03), 0, 1), air = k !== 'slash3';
+        // 回転の時間（docs/78 §18）：旧は当たりの 4 割から回り始め 0.13〜0.14 秒で一回転（1 コマに最大 70°、刃先は 1 コマに 1〜1.9m 跳んで軌跡が折れ線＝反撃の振り下ろしのジグザグ）。
+        //   今は跳び込み（反撃・跳び斬り）は踏み切りから回り始め、振り下ろしの 1 コマ前に回り切る（振り下ろしと回転を重ねない）。横回転は溜めを短くして早く回り始める。回る速さは台形（加速と減速は 2 割ずつ）＝1 コマに 40° 前後
+        const w0 = air ? 0.0 : d.hitAt * 0.16, w = clamp(t / Math.max(0.03, w0 || 0.03), 0, 1), r0 = air ? 0.0 : d.hitAt * 0.12, r1 = air ? d.hitAt - PRE - 0.017 : d.hitAt - 0.03, sp = clamp((t - r0) / Math.max(0.05, r1 - r0), 0, 1);
         // 当たりは落ち際（docs/79 §6.2）：跳びは当たりの 2 コマ後に着く曲線（旧は 10 コマ後＝当たりの時刻は頂点の近く、相手の頭上）
         jy = (ju < 0.45 ? Math.sin(Math.PI / 2 * ju / 0.45) : Math.pow(Math.cos(Math.PI / 2 * (ju - 0.45) / 0.55), 1.2)) * d.jump;   // 頂点は 45% の所。当たりの時刻（91%）の高さは跳びの約 1/4（反撃で 0.3m）＝刃が相手の胸を通る
-        ry = pa.recoil ? 0 : sg * (-0.9 * easeOut(w) * (1 - sp) + TAU * (0.35 * sp + 0.65 * sp * sp));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
+        ry = pa.recoil ? 0 : sg * (-(air ? 0 : 0.6) * easeOut(w) * (1 - smooth(sp)) + TAU * trap(sp, 0.22));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
         if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
         else if (k === 'dash') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
       }
@@ -89,7 +93,11 @@ export function makePresent(o) {
       else if (k === 'issen') slide = -0.5 - 0.5 * smooth(t / 0.36) * (1 - smooth((t - d.dur + 0.6) / 0.5));
     }
     // 見切りが決まったら縦回転（宙返り、板ごと）：避けの横滑りの勢いのまま、体と板がまるごと一回転する。見切りのスロー（0.3 倍 0.95 秒）の中で回るので、ゆっくり大きく見える
-    let flip = 0; if (PR.flip) { const u = (S.gt - PR.flip.t0) / PR.flip.dur; if (u >= 1 || (pa && pa.def.spin)) PR.flip = null; else { flip = PR.flip.side * TAU * smooth(u); jy = Math.max(jy, Math.sin(Math.PI * u) * 0.55); slide = null; } }
+    //   見切りの宙返りの途中で反撃が始まった時：旧は回転を 0 へ戻した（1 コマで体が最大 180° 跳び、刃先が 1 コマに 2m 飛んだ）。今は残りを 0.1 秒で回し切る
+    let flip = 0; if (PR.flip) { const F = PR.flip, u = (S.gt - F.t0) / F.dur;
+      if (pa && pa.def.spin && !F.cut && u < 1) F.cut = { t0: S.gt, a0: F.side * TAU * smooth(u) };
+      if (F.cut) { const c = clamp((S.gt - F.cut.t0) / 0.1, 0, 1); flip = F.cut.a0 + (F.side * TAU - F.cut.a0) * smooth(c); if (c >= 1) PR.flip = null; }
+      else if (u >= 1) PR.flip = null; else { flip = F.side * TAU * smooth(u); jy = Math.max(jy, Math.sin(Math.PI * u) * 0.55); slide = null; } }
     X.flip = flip;
     const air = jy > 0.05; if (H.air && !air) land(S); H.air = air;
     X.jy = jy; X.ry = ry; X.bf = bf; X.bspin = bspin; X.bjy = bjy;
@@ -213,9 +221,15 @@ export function makePresent(o) {
     // 0〜0.22 秒：斬られの決め（背が一本の弧。模擬のスローの中）。0.22 秒：板から投げ出される → 1.22 秒：路面に倒れて止まる（画面は 0.5 秒後から 1.1 秒かけて暗くなる＝ui.js。暗くなり切る前に転がり終える。0.7 秒後からは触れればすぐやり直し）
     if (k.st === 1 && T >= T1) { k.st = 2; const h = k.h, f = h.f; k.x = hero.root.position.x; k.z = hero.root.position.z; k.yaw = hero.root.rotation.y;
       // 投げ出される向き（乗り物の座標）：刃の進んだ横の向き＋相手と逆（後ろ）。距離 1.5〜1.8m（後ろ＝カメラの側へ飛ばしすぎると画面の下へ出た。撮って確認）
-      { const sx = -f.z, sz = f.x, ts = h.kind === 'tsuki', Rx = Math.cos(S.camYaw || 0), Rz = -Math.sin(S.camYaw || 0); let bx = ts ? sx * 0.7 : h.d.x, bz = ts ? sz * 0.7 : h.d.z; if (bx * Rx + bz * Rz < 0) { bx = -bx; bz = -bz; }   // 横は画面の右（主人公は画面の左下にいる）へ。左へ飛ばすと画面の外へ転がり出た（撮って確認）＝刃の向きと逆になる時がある
-        const bk = ts ? 0.75 : 0.22; _dv.set(-f.x * bk + bx, 0, -(-f.z * bk + bz)).normalize(); }
-      k.dx = _dv.x; k.dz = _dv.z; k.dist = h.kind === 'tsuki' ? 1.3 : 1.5; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
+      // 横の向きは刃の進んだ向き（右へ抜けた刃なら右へ、左なら左へ。突きは技の左右）。docs/78 §18：旧はいつも画面の右（左へ飛ばすと画面の外へ出たため）で、刃の向きと逆になる時があった。
+      //   今は向きを守り、画面の外へ出る時は横の量と距離を詰め、後ろ（相手と逆）を足す。転がる道の 5 点を実際のカメラで写して、画面の縁（横 7%・下 8%）の内に収まる最初の組を使う
+      const ts = h.kind === 'tsuki', sx = -f.z, sz = f.x; let bx = ts ? sx * 0.7 * h.l : h.d.x, bz = ts ? sz * 0.7 * h.l : h.d.z; { const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl; }
+      const bk0 = ts ? 0.75 : 0.22, dist0 = ts ? 1.3 : 1.5; let pick = null;
+      for (const [ls, bk, dm] of [[1, bk0, 1], [0.8, bk0 + 0.15, 0.9], [0.6, bk0 + 0.3, 0.8], [0.45, bk0 + 0.45, 0.7], [0.3, bk0 + 0.6, 0.6], [0.15, bk0 + 0.8, 0.5]]) {
+        _dv.set(-f.x * bk + bx * ls, 0, -(-f.z * bk + bz * ls)).normalize(); const dist = dist0 * dm; let ok = true;
+        if (camera) { camera.updateMatrixWorld(true); for (const q of [0.25, 0.5, 0.75, 1]) for (const hy of [0.15, 0.6]) { const w = ride.localToWorld(V(k.x + _dv.x * dist * q, hy, k.z + _dv.z * dist * q)).project(camera), sxp = w.x * 0.5 + 0.5, syp = 0.5 - w.y * 0.5; if (sxp < 0.07 || sxp > 0.93 || syp > 0.92 || w.z > 1) ok = false; } }
+        pick = { x: _dv.x, z: _dv.z, dist, ls }; if (ok) break; }
+      k.dx = pick.x; k.dz = pick.z; k.dist = pick.dist; k.side = Math.sign(bx * Math.cos(S.camYaw || 0) - bz * Math.sin(S.camYaw || 0)); k.ls = pick.ls; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
       X.jy = 0; X.flip = 0; X.ry = 0; X.bf = 0; X.bspin = 0; X.bjy = 0; hero.ext.leanX = hero.ext.leanZ = 0;
       const bp = hero.board.getWorldPosition(V()); if (hero.looseBoard) hero.looseBoard(V(-k.dx * 1.6 + k.dz * 0.8, 1.6, -k.dz * 1.6 - 2.2)); fx.splash(ride.worldToLocal(bp.clone()), 14, 1.2); cam.shakeBy(0.08); cam.kick(0.6);
       hplay('k_tumble', { loop: true }); note('h:thrown'); }
@@ -233,7 +247,7 @@ export function makePresent(o) {
       if (u > 0.78 && k.st === 2) { k.st = 3; hplay('k_lie'); note('h:lie'); }
       if (u >= 1 && k.st === 3) { k.st = 4; k.doneAt = T; } }
     if (hero.fallTick) hero.fallTick(rdt, 0);
-    PR.stat.down = { T: +T.toFixed(2), st: k.st, kind: k.h.anim, doneAt: k.doneAt || 0, hits: k.hits || 0 };
+    PR.stat.down = { T: +T.toFixed(2), st: k.st, kind: k.h.anim, side: k.side, ls: k.ls, dist: k.dist, doneAt: k.doneAt || 0, hits: k.hits || 0 };
   }
   // ── 勢い（docs/62 §3、docs/78 §11）：段が上がると世界の流れが速くなる（combat.js が R.speedMul へ）。ここは光と風：昇段の一蹴り、車輪の光の筋（段が高いほど多く長い）、画角（段ごとに +1.3°）──
   R.bus.on('tier', (d) => { if (!d || d.carry) return; const S = Cm.sim(); if (!S) return; const hp = local(S.p.x, 0.03, S.p.z);
