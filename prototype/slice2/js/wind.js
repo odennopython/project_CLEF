@@ -23,7 +23,7 @@ const TINT = { wind: C3(4.4, 3.0, 1.9), gust: C3(8.5, 7.0, 5.4), hot: C3(9.0, 1.
 
 export function makeWind(o) {
   const { group } = o;
-  const W = { stat: { quads: 0, tell: false, gap: false }, k: 1 };
+  const W = { stat: { quads: 0, tell: false, gap: false, gusts: 0 }, k: 1 };
 
   // ── 路面の板：風に撫でられた水の膜（さざ波の筋）──
   const gQ = new THREE.BufferGeometry(); gQ.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1]), 3)); gQ.setIndex([0, 2, 1, 1, 2, 3]);
@@ -82,10 +82,11 @@ export function makeWind(o) {
 
   const cur = { id: 0, flow: 0, age: 0 }, gp = { flow: 0, max: 0, on: 0, rally: 0 }, gusts = []; let time = 0;
   const cTmp = C3(0, 0, 0), cTmp2 = C3(0, 0, 0);
-  W.gust = (lp, size, color, dur = 0.45) => { gusts.push({ x: lp.x, z: lp.z, size, c: (color && color.isColor ? color : TINT.gust).clone(), t: 0, dur: dur * 1.25, seed: Math.floor(Math.random() * 97) }); if (gusts.length > 3) gusts.shift(); };
+  W.gust = (lp, size, color, dur = 0.45) => { if (W.k <= 0) return; gusts.push({ x: lp.x, z: lp.z, size, c: (color && color.isColor ? color : TINT.gust).clone(), t: 0, dur: dur * 1.25, seed: Math.floor(Math.random() * 97) }); if (gusts.length > 3) gusts.shift(); };
 
   W.update = (rdt, dt, ctx) => {   // rdt＝実時間、dt＝止めの中でもゆっくり進む時間（fx.js と同じ）
-    const S = ctx.sim, night = !!THEME.night, LK = W.k * (night ? 1.25 : 1), DK = night ? 0.4 : 0.55;   // 雨の夜は路面の映り込みが明るいので、筋を強める time += dt; nq = 0;
+    const S = ctx.sim, night = !!THEME.night, LK = W.k * (night ? 1.25 : 1), DK = night ? 0.4 : 0.55;   // 雨の夜は路面の映り込みが明るいので、筋を強める
+    time += dt; nq = 0;   // 毎コマ、筋を 0 本から置き直す。2026-12-03：この行が上の注釈の行末に飲まれていて、筋が一度も消えずに 260 本まで溜まり、最後に置いた位置に残り続けていた（「主人公の後ろに光線が残る」の原因。docs/78 §12）
     const base = night ? TINT.nightWind : TINT.wind;
     // ── 予兆：刃の通り道を、風が先に通る ──
     const a = S && S.action; let tellOn = false;
@@ -145,9 +146,10 @@ export function makeWind(o) {
     for (let g = gusts.length - 1; g >= 0; g--) { const G = gusts[g]; G.t += rdt; const u = G.t / G.dur; if (u >= 1) { gusts.splice(g, 1); continue; } const e = 1 - Math.pow(1 - u, 3), fade = (1 - u) * (1 - u);
       for (let i = 0; i < 22; i++) { const j = 225 + ((i + G.seed) % 34), an = (i + R(j, 0)) / 22 * TAU, r1 = G.size * e * (0.55 + 0.45 * R(j, 1)), r0 = Math.max(0.2, r1 - (0.25 + 0.5 * R(j, 2)) * (1 - 0.5 * u)), s = Math.sin(an), c = Math.cos(an), y = 0.04 + 0.1 * R(j, 3);
         put(G.x + r0 * s, y, G.z + r0 * c, G.x + r1 * s, y + 0.03 * e, G.z + r1 * c, G.c, 0.3 * fade * (0.5 + 0.5 * R(j, 2)) * LK, 0.006 + 0.006 * R(j, 1)); } }
-    gS.setDrawRange(0, nq * 6); mesh.visible = nq > 0; W.stat.quads = nq;
+    gS.setDrawRange(0, nq * 6); mesh.visible = nq > 0; W.stat.quads = nq; W.stat.gusts = gusts.length;
     if (nq > 0) { gS.attributes.position.needsUpdate = gS.attributes.aB.needsUpdate = gS.attributes.aC.needsUpdate = true; }
   };
+  W.clear = () => { nq = 0; gS.setDrawRange(0, 0); mesh.visible = false; pTell.visible = pGap.visible = false; gusts.length = 0; cur.id = 0; gp.on = 0; gp.rally = 0; W.stat.quads = 0; W.stat.gusts = 0; W.stat.tell = W.stat.gap = false; };   // 戦いの始まり・区画の切り替えで全部を消す
   W.setRes = (w, h) => mS.uniforms.uRes.value.set(w, h);
   return W;
 }

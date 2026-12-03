@@ -10,8 +10,9 @@ export function makePost(renderer, opt) {
   qscene.add(quad); quad.frustumCulled = false;
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(qscene, qcam); };
   const sm = (fs, uniforms) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false });
-  const P = { on: { bloom: !opt.nopost, rays: !opt.nopost, flare: !opt.nopost, grade: true, vig: !opt.nopost, fxaa: opt.fxaa !== false }, bytes: 0 };
-  let W = 0, H = 0, sceneRT, ldrRT, mips = [], rayA, rayB, visRT;
+  const off = opt.off || {};   // ?off=bloom,rays,flare,cap：原因の切り分け用（docs/78 §12）
+  const P = { on: { bloom: !opt.nopost && !off.bloom, rays: !opt.nopost && !off.rays, flare: !opt.nopost && !off.flare, grade: true, vig: !opt.nopost, fxaa: opt.fxaa !== false, cap: !off.cap }, bytes: 0, dt: 1 / 60 };
+  let W = 0, H = 0, sceneRT, ldrRT, mips = [], rayA, rayB, visRT, capRT = null, capI = 0;
   const NM = 6;
   const rt = (w, h, type, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), Object.assign({ type, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }, o));
   P.resize = (w, h) => {
@@ -23,6 +24,7 @@ export function makePost(renderer, opt) {
     for (let i = 0; i < NM; i++) { mips.push([rt(mw, mh, HF), rt(mw, mh, HF)]); bytes += mw * mh * 8 * 2; mw >>= 1; mh >>= 1; }
     rayA = rt(w >> 2, h >> 2, HF); rayB = rt(w >> 2, h >> 2, HF); bytes += (w >> 2) * (h >> 2) * 16;
     visRT = rt(1, 1, HF);
+    if (!capRT) capRT = [rt(1, 1, HF, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), rt(1, 1, HF, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })];   // 眩しさの安全弁の量（1×1 を2枚、交互に。大きさが変わっても持ち越す）
     P.bytes = bytes;
   };
   P.sceneRT = () => sceneRT;
@@ -56,8 +58,13 @@ export function makePost(renderer, opt) {
         float inb = step(0.0, u.x) * step(u.x, 1.0) * step(0.0, u.y) * step(u.y, 1.0); s += max(texture2D(t, u).a, 0.0) * inb; }
       vec2 e = smoothstep(vec2(-0.12), vec2(0.03), sun) * smoothstep(vec2(1.12), vec2(0.97), sun);
       gl_FragColor = vec4(vec3(s / 24.0), 1.0); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, asp: { value: 1 } });
+  // 眩しさの安全弁（docs/78 §12）：ブルームの一番小さい段（明部だけを残して縮めた絵）の平均＝「画面のどれだけが、どれだけ強く光っているか」。読み戻さず、1×1 の描画先に時間でなじませて持つ。
+  //  上がる側はゆっくり（uUp：約 0.25 秒）＝一瞬の光（弾き・一拍の 0.3 秒以内）は通す。居座る光だけを合成の側で抑える（ブルーム・光芒・フレアを先に、露出を少し）。下がる側は速い（uDn）。
+  const mCap = sm(/* glsl */`uniform sampler2D t, prev; uniform float uUp, uDn;
+    void main(){ float g = 0.0; for (int y = 0; y < 6; y++) for (int x = 0; x < 4; x++){ vec3 c = texture2D(t, (vec2(float(x), float(y)) + 0.5) / vec2(4.0, 6.0)).rgb; g += max(c.r, max(c.g, c.b)); }
+      g /= 24.0; float p = texture2D(prev, vec2(0.5)).r; p = p == p ? clamp(p, 0.0, 64.0) : 0.0; gl_FragColor = vec4(vec3(mix(p, g, g > p ? uUp : uDn)), 1.0); }`, { t: { value: null }, prev: { value: null }, uUp: { value: 0.05 }, uDn: { value: 0.1 } });
   const mComp = sm(/* glsl */`
-    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
+    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
     float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
       float g = poly(q, n, r, r * 0.22); float ring = poly(q, n, r, r * 0.9); return tint * (g * 0.5 + (g - ring * 0.6) * 0.5); }
@@ -81,9 +88,11 @@ export function makePost(renderer, opt) {
         float k = -sc.a * ok;
         col = mix(col, rs.rgb * vec3(0.80, 0.82, 0.90), k);
       }
-      vec3 bl = texture2D(tBloom, vUv).rgb;
+      // 安全弁：居座る眩しさ（明部の広さ×強さ×露出）が上限を超えた分だけ、にじみ・光芒・フレアを割り、露出を少し引く（capA：1〜0.25、capE：1〜0.6）
+      float capG = texture2D(tCap, vec2(0.5)).r * expo / 1.15; float capOver = max(capG / max(uCapMax, 1e-4), 1.0); float capA = mix(1.0, max(1.0 / capOver, 0.25), uCapOn), capE = mix(1.0, max(inversesqrt(capOver), 0.6), uCapOn);
+      vec3 bl = texture2D(tBloom, vUv).rgb * capA;
       col += bl * fBloom;
-      col += texture2D(tRay, vUv).rgb * fRay;
+      col += texture2D(tRay, vUv).rgb * fRay * capA;
 
 #ifdef NIGHT
       // 雨の画面の層（夜）：遠くの雨の幕＝細い縦の筋が、明るい所（灯りの周り）でだけ光る。手前の雨粒のぼけ＝大きな粒が灯りを拾って落ちる
@@ -120,10 +129,10 @@ export function makePost(renderer, opt) {
         f += ghost(vUv, 1.28, 0.085, vec3(0.25, 0.40, 0.75), 5.0) * 0.11;
         f += ghost(vUv, 1.62, 0.040, vec3(0.75, 0.35, 0.30), 5.0) * 0.16;
         f += ghost(vUv, 2.05, 0.140, vec3(0.30, 0.55, 0.45), 5.0) * 0.07;
-        col += f * vis * fFlare * 2.2;
+        col += f * vis * fFlare * 2.2 * capA;
       }
       // 縦切りの手応え（docs/68 §3.2）：露出の跳ね（弾き）／逆光の白飛び（一拍：空と明部が白く飛び、人物は影絵に寄る）／翳り（斬られた・とどめの静けさ）
-      col *= 1.0 + uKick;
+      col *= (1.0 + uKick) * capE;
       col += uWhite * (bl * 0.8 + vec3(2.6, 2.2, 1.8) * smoothstep(0.0, 0.6, max(sc.a, 0.0)) * 6.0 + col * 0.35 * smoothstep(0.6, 3.0, max(col.r, max(col.g, col.b))) * 8.0);   // 空と明部だけが飛ぶ（暗い人物は影絵のまま）
       col *= 1.0 - uShade;
       col *= expo;
@@ -140,7 +149,7 @@ export function makePost(renderer, opt) {
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -158,6 +167,8 @@ export function makePost(renderer, opt) {
       col += (h(gl_FragCoord.xy + time * 61.0) - 0.5) * grain;     // ごく弱い粒（帯状の階調割れを防ぐ）
       gl_FragColor = vec4(col, 1.0);
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 }, grain: { value: 0.012 }, time: U.uTime });
+  P.cap = { max: 0.13, maxNight: 0.13, k: 1, up: 0.25, dn: 0.12 };   // 上限（max）は計測で決める（docs/78 §12）。k＝設定「光：弱く／切る」でさらに下げる（main.js）
+  P.capRead = () => { const b = new Uint16Array(4); renderer.readRenderTargetPixels(capRT[capI], 0, 0, 1, 1, b); return THREE.DataUtils.fromHalfFloat(b[0]); };   // 計器（検証用。遊びの中では読み戻さない）
   P.comp = mComp.uniforms; P.fx = mFxaa.uniforms; P.nightExpo = 0.66; P.mats = [mComp];   // mats：区画の切り替えで NIGHT を入れ替える材質（夜は光芒とフレアを使わない＝太陽が無い）
 
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -173,8 +184,9 @@ export function makePost(renderer, opt) {
       const wts = [1.0, 1.0, 1.1, 1.2, 1.3];
       let acc = mips[NM - 1][0];
       for (let i = NM - 2; i >= 0; i--) { mUp.uniforms.t.value = acc.texture; mUp.uniforms.add.value = mips[i][0].texture; mUp.uniforms.px.value.set(1 / acc.width, 1 / acc.height); mUp.uniforms.w.value = wts[i]; pass(mUp, mips[i][1]); acc = mips[i][1]; }
-      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = THEME.night ? 0.30 : 0.24;
-    } else mComp.uniforms.fBloom.value = 0;
+      mComp.uniforms.tBloom.value = acc.texture; mComp.uniforms.fBloom.value = (THEME.night ? 0.30 : 0.24) * (P.glare ? P.glare.bloom : 1);
+      { const dtc = Math.min(0.1, Math.max(0.001, P.dt)); mCap.uniforms.t.value = mips[NM - 1][0].texture; mCap.uniforms.prev.value = capRT[capI].texture; mCap.uniforms.uUp.value = 1 - Math.exp(-dtc / P.cap.up); mCap.uniforms.uDn.value = 1 - Math.exp(-dtc / P.cap.dn); pass(mCap, capRT[1 - capI]); capI = 1 - capI; mComp.uniforms.tCap.value = capRT[capI].texture; mComp.uniforms.uCapOn.value = P.on.cap ? 1 : 0; mComp.uniforms.uCapMax.value = (THEME.night ? P.cap.maxNight : P.cap.max) * P.cap.k; }
+    } else { mComp.uniforms.fBloom.value = 0; mComp.uniforms.uCapOn.value = 0; mComp.uniforms.tCap.value = capRT[capI].texture; }
     const rayOn = P.on.rays && !THEME.night && front && !dbg && sx > -0.5 && sx < 1.5 && sy > -0.5 && sy < 1.5;
     if (rayOn) {
       mRay.uniforms.sun.value.set(sx, sy); mRay.uniforms.asp.value = asp;

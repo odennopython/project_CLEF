@@ -41,7 +41,8 @@ if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') ||
 const QS = qOf(qStart);
 // 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
 const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
-const opt = { a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
+const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => { OFF[k] = true; });   // ?off=bloom,rays,flare,cap,wind,sparks,flares,trail,glow,kick,tier,sun：光の効果を種類ごとに切る（眩しさの原因の切り分け。docs/78 §12）
+const opt = { off: OFF, a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
@@ -150,7 +151,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.loadInfo.charsMs = Math.round(performance.now() - T0);
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   if (loadEl) loadEl.remove();
-  const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U }), cam = makeCam(camera, ride, { xLim: 4.9 });
+  const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9 });
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
   // ── 手応え（後処理の量。実時間で減衰）──
@@ -159,7 +160,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const flashK = () => { const m = R.cfg && R.cfg.motion, v = m && m.flash; return v === 'off' ? 0 : v === 'low' ? 0.5 : 1; };
   const flashTimes = [];
   const flashOk = () => { const now = R.time.real; while (flashTimes.length && now - flashTimes[0] > 1.0) flashTimes.shift(); if (flashTimes.length >= 2) return false; flashTimes.push(now); return true; };
-  const kick = (a, d) => { a *= flashK(); if (a >= 0.25 && !flashOk()) a = 0.18; FE.kick = a; FE.kickD = d; FE.kickT = 0; };
+  const kick = (a, d) => { a = Math.min(a, 0.62) * flashK(); d = Math.min(d, 0.25); if (OFF.kick) a = 0; if (a >= 0.25 && !flashOk()) a = 0.18; FE.kick = a; FE.kickD = d; FE.kickT = 0; };   // 上限：+62%・0.25 秒（どこから呼ばれても必ず戻る）
   const shade = (a, d) => { if (a >= FE.shade * Math.max(0, 1 - FE.shadeT / FE.shadeD)) { FE.shade = a; FE.shadeD = d; FE.shadeT = 0; } };
   const impact = (mode, frames) => {
     const now = R.time.real;
@@ -175,7 +176,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('input', () => { if (FE.flow < 0.98 && FE.flowT < FE.flowH + FE.flowB) { FE.flowK = FE.flow; FE.flowT = 0; FE.flowH = 0; FE.flowB = 0.2; } });   // 入力で打ち切る
   R.bus.on('finisher:resume', (d) => { if (d && d.kill) { flowDip(0.3, 0.45, 1.05); if (R.audio && R.audio.duck) R.audio.duck(1.2, 0.35); } });   // 静けさが明けると日が差す。倒した時は 1.5 秒の間（流れ 0.3 倍→戻す、曲を下げる）   // 静けさが明けると日が差す（光の状態が変わり、勝負のあとまで残る）
   R.bus.on('tier', (d) => { FE.tier = d.value; });
-  R.bus.on('duel:start', () => { FE.flowK = 1; FE.flowT = 9; enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0; FE.sun = 0; FE.sunT = 0; });
+  // 掃除（docs/78 §12）：戦いの始まり・タイトルへ戻る時に、前の光（火花・粒・軌跡・風の筋・板・点光源）と後処理の量を全部消す。暗転が明ける時にも（下の wipeTick）
+  const clearFx = () => { fx.clear(); FE.kick = 0; FE.kickT = 9; FE.white = 0; FE.whiteF = 0; FE.shade = 0; FE.shadeT = 9; FE.tint = 0; FE.rayB = 0; FE.flareB = 0; FE.satK = 1; FE.satT = 9; post.comp.uWhite.value = 0; };
+  R.bus.on('title', clearFx);
+  R.bus.on('duel:start', () => { clearFx(); FE.flowK = 1; FE.flowT = 9; enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0; FE.sun = 0; FE.sunT = 0; });
   R.cfg.speed = R.combat.CFG.K.cruise;
   const present = makePresent({ R, hero, getEnemy: () => enemy, fx, cam, ride, FE: { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } } });
   L.present = present;
@@ -247,7 +251,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.wipeLog = [];
   const wipeStart = (job, done) => { L.wipeLog.push({ out: +R.time.real.toFixed(2) }); WIPE.st = 'out'; WIPE.t = 0; WIPE.ready = false; WIPE.done = done; WIPE.n++; Promise.resolve().then(job).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { WIPE.ready = true; }); };
   const wipeTick = (rdt) => { if (WIPE.st === 'off') return; WIPE.t += rdt;
-    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.28).toFixed(3); if (WIPE.t >= 0.4 && WIPE.ready) { const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; const d = WIPE.done; WIPE.done = null; if (d) d(); } }
+    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.28).toFixed(3); if (WIPE.t >= 0.4 && WIPE.ready) { const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; clearFx(); const d = WIPE.done; WIPE.done = null; if (d) d(); } }
     else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.45); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
   R.ui.wipe = (k, done) => { const n = R.combat.debug().duel + 1; wipeStart(() => prepare(Math.min(n, ROUNDS.length - 1)), done); };
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
@@ -314,9 +318,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const sat = FE.satT < FE.satD ? FE.satK : FE.satT < FE.satD + FE.satR ? FE.satK + (1 - FE.satK) * (FE.satT - FE.satD) / FE.satR : 1;
     U.uWorldSat.value = Math.min(sat, FE.quiet ? 0.6 : 1);
     FE.tierL += (FE.tier - FE.tierL) * (1 - Math.exp(-rdt * 0.8));   // 勢いの段＝光の状態（段が上がるほど日が差す。ゆっくりなじむ）
-    FE.rayB *= Math.exp(-rdt * 1.6); FE.flareB *= Math.exp(-rdt * 2.5);   // 一拍で開いた光芒は約 1 秒で閉じる
+    FE.rayB = Math.min(FE.rayB, 0.9) * Math.exp(-rdt * 7); FE.flareB = Math.min(FE.flareB, 0.6) * Math.exp(-rdt * 9);   // 一拍で開いた光芒は 0.3 秒で 1 割へ閉じる（旧：約 1 秒かけて閉じた＝続けて弾くと開いたままだった。docs/78 §12）
+    if (FE.whiteT > 0.12 && FE.whiteF <= 0 && pc.uWhite.value > 0) pc.uWhite.value = 0;   // 安全弁：白飛びは 0.12 秒を超えて残さない
     if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
-    post.shotGrade.expo = 1.15 * (1 + 0.035 * FE.tierL) * (1 + 0.10 * FE.sun); post.shotGrade.ray = (1 + 0.22 * FE.tierL) * (1 + 0.7 * FE.sun) + FE.rayB * flashK(); post.shotGrade.flare = 1 + FE.flareB * flashK() + 0.7 * FE.sun;
+    // 光の状態（段・とどめの後の日差し）は「眩しさ」ではなく「色と向き」で見せる：露出・光芒・フレアの足しは小さく（旧：段ごとに露出 +3.5%・光芒 +22%、日差しで露出 +10%・光芒 +70%・フレア +0.7＝段 3 と日差しで露出 +31%、空の白飛び 20%。docs/78 §12）
+    { const fk = flashK(), tl = OFF.tier ? 0 : Math.min(4, FE.tierL), sn = OFF.sun ? 0 : FE.sun;
+      post.shotGrade.expo = 1.15 * (1 + 0.008 * tl) * (1 + 0.03 * sn); post.shotGrade.ray = (1 + 0.05 * tl) * (1 + 0.25 * sn * fk) + FE.rayB * fk; post.shotGrade.flare = 1 + FE.flareB * fk + 0.2 * sn * fk;
+      fx.gain = fk >= 1 ? 1 : fk > 0 ? 0.6 : 0.35; if (fx.wind) fx.wind.k = OFF.wind ? 0 : (fk >= 1 ? 1 : fk > 0 ? 0.8 : 0.6); post.cap.k = (fk >= 1 ? 1 : fk > 0 ? 0.7 : 0.5) * (Q.has('capk') ? +Q.get('capk') : 1); post.dt = rdt; }
     if (!THEME.night) {
       // 宵（2戦目）：戦いの時間とともに夕方の終わり → 宵へ（太陽が沈み、陰は藍へ、窓と街灯の灯りが勝つ）。とどめの「日が差す」は宵では弱い名残の光
       if (EVE.on) { if (R.combat.debug().mode === 'fight') EVE.t += dt; const u = Math.min(1, EVE.t / EVE.dur); EVE.v = EVE.from + (EVE.to - EVE.from) * u * u * (3 - 2 * u); } else EVE.v = 0;
@@ -338,7 +346,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; }
   };
   L.travel = () => travel;
-  L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
+  L.clearFx = clearFx; L.OFF = OFF; L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
   L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(270, 480, { type: THREE.HalfFloatType, depthBuffer: true });

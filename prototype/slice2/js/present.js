@@ -21,6 +21,13 @@ export function makePresent(o) {
   const world = (x, y, z) => ride.localToWorld(V(x, y, -z));       // 模擬 → 世界
   const contact = (S) => { const e = getEnemy(), a = hero.chest(V()), b = e.chest(V()); return a.lerp(b, 0.55).add(V(0, 0.1, 0)); };
   const feet = (who) => who.root.getWorldPosition(V());
+  // 弾き・受けの接点（docs/78 §12.4）：斜め下へ向けた主人公の刃の上。相手の得物の線分にいちばん近い刃の上の点（柄から 42〜70% の間に収める＝手元と頭から離す）。得物が取れなければ刃の中ほど
+  //   出来事（模擬）は人物の姿勢より先に来るので、火花と光は「その コマの姿勢を解いた後」に出す（PR.after に積み、PR.update の終わりで流す）＝止めの絵の刃の上に乗る
+  const _bg = V(), _bt = V(), _eg = V(), _et = V();
+  const bladeContact = () => { const e = getEnemy(); hero.root.updateMatrixWorld(true); hero.grip(_bg); hero.tip(_bt); let u = 0.5;
+    if (e && e.grip && e.tip) { e.root.updateMatrixWorld(true); e.grip(_eg); e.tip(_et); const d1 = _bt.clone().sub(_bg), d2 = _et.clone().sub(_eg), r = _bg.clone().sub(_eg), a = d1.dot(d1), ee = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * ee - b * b; if (den > 1e-6) u = (b * f - c * ee) / den; }
+    u = clamp(u, 0.42, 0.7); const p = _bg.clone().lerp(_bt, u), dir = _bt.clone().sub(_bg).normalize(); PR.stat.contact = { u: +u.toFixed(2), y: +p.y.toFixed(2), 刃の仰角: +(Math.asin(dir.y) * 180 / Math.PI).toFixed(1) }; return { p, dir }; };
+  PR.after = [];
 
   // ── 人物の置き方（毎コマ）──
   function place(who, st, x, z, yaw, mirrored, dtG, idle, slide, S) {
@@ -120,14 +127,18 @@ export function makePresent(o) {
   R.bus.on('k', (ev) => {
     const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; const P = S.p, E = S.e;
     switch (ev.type) {
-      case 'parry': case 'perfect': { const pf = ev.type === 'perfect', p = contact(S), mid = local((P.x + E.x) / 2, 0.03, (P.z + E.z) / 2);
-        fx.kaze(p, pf ? 120 : 80, pf ? 5.2 : 4.2, COL.white, COL.crimson); fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.38, pf ? 0.3 : 0.2, pf ? 1.3 : 1.1, 1.5); fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
-        fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(ride.worldToLocal(p.clone()), pf ? 14 : 6, COL.warm, 0.2);
+      case 'parry': case 'perfect': { const pf = ev.type === 'perfect', mid = local((P.x + E.x) / 2, 0.03, (P.z + E.z) / 2);
+        // 接点の火花・フレア・点光源は、斜めの刃の上（姿勢を解いた後に出す）。火花の一部は刃の斜面に沿って切っ先の側（斜め下）へ滑り落ちる＝受けて流した向き
+        PR.after.push(() => { const c = bladeContact(), p = c.p, lp = ride.worldToLocal(p.clone());
+          fx.kaze(p, pf ? 110 : 72, pf ? 5.2 : 4.2, COL.white, COL.crimson); fx.streak(lp, V(c.dir.x, c.dir.y, -c.dir.z).multiplyScalar(pf ? 6 : 4.5), pf ? COL.white : COL.crimson, pf ? 14 : 10, 0.7, 0.3);
+          fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.38, pf ? 0.3 : 0.2, pf ? 1.3 : 1.1, 1.5); fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
+          if (pf) fx.backGlow(p, COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });
+        fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
         cam.kick(0.9); cam.fovPunch(pf ? 8 : 5); cam.shakeBy(0.05); FE.impact(pf ? 'invert' : 'white', 2);
-        if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); fx.backGlow(p, COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); FE.rays(0.9, 0.6); fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
+        if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); FE.rays(0.9, 0.6); fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
         else { FE.rays(0.5, 0); const hp = local(P.x, 0.03, P.z), f = S.dirPE(); fx.streak(hp, V(-f.x * 3, 0.5, f.z * 3 + 2), COL.warm, 8, 1.4, 0.3); }   // パワースライドで受けた車輪の水しぶき
         break; }
-      case 'block': { const p = contact(S); fx.kaze(p, 14, 1.4, COL.gold, COL.sun, true); fx.flare(p, COL.sun, 0.3, 0.12, 0.7); cam.kick(0.35); cam.shakeBy(0.06); hplay('block'); break; }
+      case 'block': { hplay('block'); PR.after.push(() => { const p = bladeContact().p; fx.kaze(p, 14, 1.4, COL.gold, COL.sun, true); fx.flare(p, COL.sun, 0.3, 0.12, 0.7); }); cam.kick(0.35); cam.shakeBy(0.06); break; }
       case 'mikiri': { PR.flip = { t0: S.gt, dur: 0.42, side: S.dodgeSide || 1 }; hplay('k_backflip', { dur: 0.42 }); fx.boardTrail(hero, COL.ice, 0.6, 1.2); FE.sat(0.25, K.mikT * 1000 * 0.9, 300); fx.flare(e.chest(V()), COL.ice, 0.45, 0.42, 0.9); cam.fovPunch(5); fx.boardTrail(hero, COL.ice, 0.4, 0.8); FE.rays(0.4, 0); break; }
       case 'stomp': { const p = contact(S), mid = local((P.x + E.x) / 2, 0.03, (P.z + E.z) / 2); fx.kaze(p, 80, 4.2, COL.white, COL.hot); fx.flare(p, COL.hot, 0.45, 0.25, 1.2, 1.5); fx.ring(mid, 3.6, COL.hot); cam.kick(1.1); cam.fovPunch(5); FE.impact('white', 1); PR.grindT = 0.34; break; }
       case 'cut': { const big = !!ev.big, ep = e.chest(V()), el = ride.worldToLocal(ep.clone());
@@ -162,7 +173,7 @@ export function makePresent(o) {
       case 'strike': { const a = S.action; if (a && a.move.rush) fx.streak(local(E.x, 0.03, E.z), V(0, 0.5, 3), COL.peril, 12, 1.4, 0.4); break; }
       case 'miss': { const a = ev; fx.splash(local(E.x, 0.03, E.z), 8, 0.9); break; }
       case 'enemyEvade': fx.splash(local(E.x, 0.03, E.z), 8, 1); break;
-      case 'fightStart': PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); hero.play('ready'); FE.quiet(0); cam.cut(); break;
+      case 'fightStart': PR.after.length = 0; PR.flip = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); hero.play('ready'); FE.quiet(0); cam.cut(); break;
       case 'camcut': break;
       default: break;
     }
@@ -244,6 +255,8 @@ export function makePresent(o) {
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
     if (PR.grindT > 0 && e) { PR.grindT -= rdt * Math.max(0.2, S.scale); const b = hero.board.getWorldPosition(V()); fx.kaze(b, 3, 2.4, COL.white, COL.hot); fx.lightAt(b, COL.hot, 0.25, 0.08, 1); }
     hero.holdMul = 1; hero.update(dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    if (PR.after.length) { const q = PR.after.splice(0); for (const f of q) f(); }   // 姿勢を解いた後に出す光（弾き・受けの接点）
+    if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）
     reachProbe(S, e);
     cam.update(rdt, S, K, hero, e);
   };
