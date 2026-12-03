@@ -185,9 +185,9 @@ export function makeFx(o) {
     const dirOf = () => { if (ax && Math.random() < 0.7) { const th = Math.random() * 6.2832; return V().addScaledVector(sd, Math.cos(th)).addScaledVector(UP, Math.sin(th) * 0.9 + 0.1).addScaledVector(ax, rnd(-0.38, 0.38)).normalize(); }
       const a = Math.random() * 6.2832, b = (Math.random() - 0.2) * Math.PI; return V(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)); };
     for (let i = 0; i < n; i++) { const d = dirOf(), s0 = pw * (0.5 + Math.pow(Math.random(), 0.7) * 1.4), kk = rnd(0.35, 0.95) * K, lr = Math.random();   // 細い筋：速さは 力×(0.5〜1.9)、上へ +1.2。寿命は短い物が多く、長い物が少し
-      emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.2, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: dull ? rnd(0.15, 0.4) : 0.2 + lr * lr * 0.7, w: Math.random() < 0.12 ? 0.014 : rnd(0.004, 0.009), g: 8, drag: 0.25, bounce: 0.35, tl: 0.4, tk: 0.05 }); }
+      emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.2, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: dull ? rnd(0.15, 0.35) : 0.18 + lr * lr * lr * 0.5, w: Math.random() < 0.12 ? 0.014 : rnd(0.004, 0.009), g: 8, drag: 0.1, bounce: 0.35, tl: 0.4, tk: 0.05 }); }
     for (let i = 0; i < nb; i++) { const d = dirOf(), s0 = pw * rnd(0.25, 0.75), kk = rnd(0.55, 1.0) * K;   // 大きな火の粉：遅く、長く、ちらつき、路面でよく跳ねる
-      emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.6, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: rnd(0.45, 0.9), w: rnd(0.016, 0.026), g: 6.5, drag: 0.35, bounce: 0.5, tl: 0.12, tk: 0.03, flick: 1 }); } };
+      emit(lp, { v: d.multiplyScalar(s0).add(V(0, 1.6, 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: rnd(0.4, 0.7), w: rnd(0.016, 0.026), g: 6.5, drag: 0.3, bounce: 0.5, tl: 0.12, tk: 0.03, flick: 1 }); } };
   // 旧の口（色 2 つ＋鈍い）：色から種類を選ぶ。白＋紅＝弾いた／青白＝弾かれた・浅い／藍＝斬られた／鈍い＝受け／ほかは白熱
   F.kaze = (pos, count, power, col, col2, dull) => { const c1 = colOf(col), c2 = colOf(col2 || col); F.burst(pos, { n: count, power, ramp: dull ? 'dull' : c1 === COL.ice ? 'ice' : c1 === COL.bruise ? 'bruise' : c2 === COL.crimson ? 'parry' : c1 === COL.gold ? 'gold' : 'hot', big: count >= 24 ? undefined : 0 }); };
   // 車輪の火花・水しぶき（パワースライド・着地・グラインド）：速さの向きへ流れる細い筋
@@ -206,7 +206,7 @@ export function makeFx(o) {
   const tmp = V(), tmp2 = V(), tmp3 = V();
   F.state = { tell: null, gap: 0, gapBy: '', warn: 0, finLine: 0, glint: 0 };
   F.update = (rdt, ctx) => {   // ctx：{ hero, enemy, st（R.state）, scale }
-    const dt = rdt * Math.max(0.25, ctx.scale);   // 止めの中も粒はゆっくり動く（実時間の 25% 以上）
+    const dt = rdt * Math.max(0.4, ctx.scale);   // 止めの中も粒はゆっくり動く（実時間の 25% 以上）
     // 火花（生きている物だけを前へ詰める＝描く三角形は生きている枚数ぶんだけ）
     const A = gS.attributes.position.array, Bv = gS.attributes.aB.array, Cc = gS.attributes.aC.array; let live = 0; const G = F.gain;
     { let on = 0; for (let i = 0; i < N; i++) if (sp[i].on) on++;   // 安全弁：生きている火花・粒が上限を超えたら、生まれの古い物から消す（連打で積み上がらない）
@@ -220,7 +220,7 @@ export function makeFx(o) {
       if (s.bounce && s.p.y < 0.02 && s.v.y < 0) { s.p.y = 0.02; s.v.y *= -s.bounce; s.v.x *= 0.7; s.v.z *= 0.7; s.bounce *= 0.6; }   // 路面で跳ねる
       const u = 1 - s.age / s.life, tl = Math.min(s.tl, s.v.length() * s.tk + 0.004), k = live * 4; let fade = s.flut ? Math.min(1, u * 3) * Math.min(1, s.age * 8) : u * u, cr = s.c.r, cg = s.c.g, cb = s.c.b;
       if (s.ramp) { const t = 1 - u, lo = t < 0.2, q = lo ? t / 0.2 : (t - 0.2) / 0.8, a0 = s.ramp[lo ? 0 : 1], a1 = s.ramp[lo ? 1 : 2];   // 色の移り：白熱（初めの 3 割）→ 金・橙 → 紅・藍。終わりの 45% で消えていく
-        fade = Math.min(1, u * 2.2) * (s.flick ? 0.72 + 0.28 * Math.sin(s.age * 46 + s.ph) : 1); cr *= a0[0] + (a1[0] - a0[0]) * q; cg *= a0[1] + (a1[1] - a0[1]) * q; cb *= a0[2] + (a1[2] - a0[2]) * q; }
+        fade = Math.pow(u, 1.4) * (s.flick ? 0.72 + 0.28 * Math.sin(s.age * 46 + s.ph) : 1); cr *= a0[0] + (a1[0] - a0[0]) * q; cg *= a0[1] + (a1[1] - a0[1]) * q; cb *= a0[2] + (a1[2] - a0[2]) * q; }
       tmp.copy(s.v).normalize().multiplyScalar(-tl).add(s.p);
       for (let j = 0; j < 4; j++) { A.set([tmp.x, tmp.y, tmp.z], (k + j) * 3); Bv.set([s.p.x, s.p.y, s.p.z], (k + j) * 3); Cc.set([cr * fade * G, cg * fade * G, cb * fade * G, s.w], (k + j) * 4); }
       live++; }
@@ -291,7 +291,7 @@ export function makeFx(o) {
     const L0 = F.light[0], L1 = F.light[1];
     for (const [L, P, Cl] of [[L0, MU.uFxPos, MU.uFxCol], [L1, MU.uFxPos2, MU.uFxCol2]]) { if (L.t > 0) { L.t -= rdt; const u = Math.max(0, L.t / L.d); P.value.copy(L.p); Cl.value.copy(L.c).multiplyScalar(u); } else Cl.value.setRGB(0, 0, 0); }
   };
-  F.finLine = (center, side, dur = 0.9, dir) => { const c = ride.worldToLocal(center.clone()), d = dir || V(1, 0, 0); F.state.finA = c.clone().addScaledVector(d, -7).add(V(0, 0.05, 0)); F.state.finB = c.clone().addScaledVector(d, 7).add(V(0, -0.05, 0)); F.state.finLine = F.state.finDur = Math.min(dur, 0.3);   /* 0.3 秒で必ず消える（旧 0.9 秒。両面にして見えるようになった 14m の白い線を残さない） */ F.lightAt(center, COL.white, 0.6, 0.3); };
+  F.finLine = (center, side, dur = 0.9, dir) => { const c = ride.worldToLocal(center.clone()), d = dir || V(1, 0, 0), half = dur <= 0.25 ? 1.1 : 7;   /* 短い線（斬られの一線、0.25 秒以下）は体の幅だけ＝画面を横切らない。とどめは道幅 */ F.state.finA = c.clone().addScaledVector(d, -half).add(V(0, 0.05, 0)); F.state.finB = c.clone().addScaledVector(d, half).add(V(0, -0.05, 0)); F.state.finLine = F.state.finDur = Math.min(dur, 0.3);   /* 0.3 秒で必ず消える（旧 0.9 秒。両面にして見えるようになった 14m の白い線を残さない） */ F.lightAt(center, COL.white, 0.6, 0.3); };
   // 計器と掃除（docs/78 §12）。count＝今コマ生きている数。clear＝全部を消す（戦いの始まり・区画の切り替え・やり直し・タイトルへ戻る時に main.js が呼ぶ）
   F.count = () => ({ sparks: F.stat.sparks, flares: flares.filter((f) => f.m.visible).length + (star.m.visible ? 1 : 0), trail: trail.on ? trail.pts.length : 0, board: bTrail.who ? bTrail.pts.length : 0, glow: bglow.m.visible ? 1 : 0, lines: (lineEBlade.visible ? 1 : 0) + (lineFin.visible ? 1 : 0) + (lineFinG.visible ? 1 : 0) + (lineBlade.visible ? 1 : 0) });
   F.clear = () => { for (const s of sp) s.on = false; trail.clock = 9; trail.hot = 0; bTrail.age = 9; gS.setDrawRange(0, 0); mSp.visible = mSpD.visible = false; F.stat.sparks = 0;

@@ -1,46 +1,46 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 7063,
+ "loadMs": 10978,
  "end": {
-  "t": 85.5,
+  "t": 84.9,
   "losses": 0,
-  "rt": 85.5
+  "rt": 84.9
  },
- "calls": 113,
- "tris": 122623,
+ "calls": 114,
+ "tris": 123291,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 86,
-   "tris": 96234
+   "tris": 96222
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 91,
-   "tris": 93743
+   "tris": 93517
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 113,
-   "tris": 122623
+   "calls": 114,
+   "tris": 123291
   }
  },
- "occN": 82,
- "occMed": 0.0089,
- "occP95": 0.0884,
- "occMax": 0.1106,
+ "occN": 92,
+ "occMed": 0.0084,
+ "occP95": 0.0894,
+ "occMax": 0.1201,
  "occAt": {
-  "t": 74.1,
+  "t": 73.6,
   "o": {
-   "charPx": 3464,
-   "covered": 362,
-   "ratio": 0.1045,
-   "ratioD": 0.1106,
+   "charPx": 3488,
+   "covered": 384,
+   "ratio": 0.1101,
+   "ratioD": 0.1201,
    "darkRatio": 0,
    "white": 0,
    "tell": true,
@@ -53,9 +53,21 @@
  },
  "occOver": [
   [
-   74.1,
-   0.1106,
+   56.7,
+   0.1045,
+   "deflected,tell:kaeshi",
+   "slash3"
+  ],
+  [
+   73.6,
+   0.1201,
    "estep,deflected,tell:kaeshi",
+   "slash3"
+  ],
+  [
+   77.1,
+   0.1091,
+   "deflected,tell:kaeshi",
    "slash3"
   ]
  ],
@@ -63,7 +75,7 @@
  "speedMulMax": 2.04,
  "kills": {
   "0": {
-   "T": 6.85,
+   "T": 6.32,
    "st": 4,
    "rolls": 2.45,
    "hits": 2,
@@ -116,7 +128,7 @@
    "outFrac": 0.0066,
    "maxDegS": 150,
    "cuts": 13,
-   "clampFrac": 0.059
+   "clampFrac": 0.06
   },
   "anims": {
    "e:intro": 3,
@@ -179,7 +191,7 @@
    "n": 40,
    "miss": 24,
    "max": 0.441,
-   "sum": 13.827290294343452,
+   "sum": 13.827290294343467,
    "byKind": {
     "counter": {
      "n": 14,
@@ -254,7 +266,7 @@
    {
     "won": true,
     "ei": 0,
-    "dur": 18.016666666666286
+    "dur": 17.483333333332983
    },
    {
     "won": true,
@@ -269,17 +281,17 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 63
+    "ms": 27
    }
   ],
   "wipeLog": [
    {
     "out": 15.9,
-    "dark": 2.12
+    "dark": 1.58
    },
    {
-    "out": 36.9,
-    "dark": 1.52
+    "out": 36.37,
+    "dark": 1.51
    }
   ],
   "err": "",

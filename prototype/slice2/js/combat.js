@@ -53,7 +53,6 @@ function rng(seed) { let s = (seed >>> 0) || 1; return () => { s ^= s << 13; s >
 
 // ───────────────────────── 技（旧作 MOVES の時間。秒） ─────────────────────────
 // **全て弾ける**（peril は廃止）。form＝予兆の型の名前（絵の担当が読む。規則は使わない）：slash 袈裟・薙ぎ／over 振り下ろし／thrust 突き／sweep 低い大薙ぎ／leap 跳び／rush 体ごとの突進／dash 突進突き
-//   sweep の peril: 'sweep' は**規則では読まない別名**（絵の側の型選び present.js／rival_motion.js が mv.peril === 'sweep' を読んでいるため。form へ移ったら消す）。技の中の a.peril は常に null
 // O 起こり・W 溜め・S 打ち・F 振り抜き・R 戻り。T＝O+W+S が刃の届く時刻。shape：arc（薙ぎ＝扇）／line（突き・縦＝線）／circle（跳び＝着地の円）
 const MOVES = {
   kesa:   { O: 0.30, W: 0.50, S: 0.18, F: 0.36, R: 0.65, w: 1.0, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '袈裟' },
@@ -64,7 +63,7 @@ const MOVES = {
   over:   { O: 0.39, W: 0.75, S: 0.23, F: 0.46, R: 0.86, w: 1.6, reach: 3.0, lunge: 0.6, shape: 'line', lw: 0.75, name: '振り下ろし' },
   thrust: { O: 0.33, W: 0.62, S: 0.20, F: 0.40, R: 0.74, w: 1.2, reach: 3.2, lunge: 0.8, shape: 'line', lw: 0.55, name: '突き' },
   dash:   { O: 0.23, W: 0.38, S: 0.30, F: 0.26, R: 0.52, w: 1.3, reach: 3.2, lunge: 0, dash: 1, shape: 'line', lw: 0.6, name: '突進突き' },
-  sweep:  { O: 0.36, W: 0.68, S: 0.22, F: 0.42, R: 0.80, w: 1.4, reach: 3.0, lunge: 0.45, shape: 'arc', half: 115, form: 'sweep', peril: 'sweep', name: '足払い' },
+  sweep:  { O: 0.36, W: 0.68, S: 0.22, F: 0.42, R: 0.80, w: 1.4, reach: 3.0, lunge: 0.45, shape: 'arc', half: 115, form: 'sweep', name: '足払い' },
   pierce: { O: 0.36, W: 0.70, S: 0.21, F: 0.42, R: 0.80, w: 1.5, reach: 3.4, lunge: 0.95, shape: 'line', lw: 0.55, form: 'thrust', name: '溜め突き' },
   leap:   { O: 0.32, W: 0.52, S: 0.22, F: 0.48, R: 0.90, w: 1.7, reach: 2.2, lunge: 0, leap: 1, shape: 'circle', name: '跳び斬り' },
   rush:   { O: 0.40, W: 0.62, S: 0.50, F: 0.40, R: 0.90, w: 1.6, reach: 1.25, lunge: 0, rush: 1, shape: 'line', lw: 1.0, form: 'rush', name: '突進' },

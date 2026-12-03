@@ -6,11 +6,12 @@
 //   (1) 画面：最終の絵（8bit）と、効果の板（fx.group）だけを隠して描き直した絵を比べる。「効果の白」＝輝度 0.80 以上で、効果なしより 0.063 以上明るい画素。「効果の明るみ」＝効果なしより 0.094 以上明るい画素
 //   (2) 種類ごと：fx.parts() の板を 1 種類ずつ半分の大きさの描画先に描き、明るい画素（HDR の最大の色 > 0.5）と白熱の画素（緑 > 1.5＝白〜金に見える）を数える（画面の画素数に直す）
 //  続いた時間：面積が閾（既定 24 画素）以上のコマが続いた長さ（途切れ 2 コマまではつなぐ）。0.5 秒を超えた物を「残り」として出す。残りの最中の画を shots/white_<名前>_*.png に撮る
+//  残りの判定（主）：「最後に効果を出した呼び出し（flare・burst・trailStart・trailTint・finLine・backGlow）から何秒、効果の白が画面に残ったか」の最大。0.5 秒以下なら残りなし。続けて出した効果は「残り」に数えない
 //  出力：shots/white_<名前>.json（要約と残りの一覧、毎コマの列）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 const INIT = () => { const L = window.__slice, T = L.THREE, r = L.renderer, gl = r.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
   const A = new Uint8Array(W * H * 4), B = new Uint8Array(W * H * 4), w2 = W >> 1, h2 = H >> 1, rt = new T.WebGLRenderTarget(w2, h2, { type: T.HalfFloatType, depthBuffer: false }), P = new Uint16Array(w2 * h2 * 4);
-  let lastEv = 0;
+  let lastEv = 0, spawned = 0; for (const k of ['flare', 'burst', 'trailStart', 'trailTint', 'finLine', 'backGlow']) { const f0 = L.fx[k]; if (f0) L.fx[k] = function () { spawned++; return f0.apply(this, arguments); }; }   // 効果を出した呼び出しを数える（「最後に効果を出してから何秒、白が残ったか」を測る）
   const lum = (px, i) => 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
   window.__wm = { redraw: () => L.post.render(L.scene, L.camera),
     step: (n, flick) => { const C = L.R.combat, out = []; const dirs = ['D', 'U', 'L', 'R', 'D', 'U'];
@@ -31,7 +32,7 @@ const INIT = () => { const L = window.__slice, T = L.THREE, r = L.renderer, gl =
       }
       const S = C.sim(), ui = L.R.state.phase; let went = false;
       if ((ui === 'over' || ui === 'clear') && document.querySelector('#ui .res')) { const el = document.querySelector('#ui .res'); if (el._go && L.R.time.real - L.R.ui._resAt > 1.0 && window.__wmGo) { el._go(); went = true; } }
-      return { out, white, whiteFx, litFx, kinds, mode: S && S.mode, pa: S && S.pa ? S.pa.kind : '', sc: S ? +S.scale.toFixed(2) : 1, phase: ui, wipe: L.WIPE.st, ei: S ? S.ei : -1, cnt: L.fx.count(), calls: L.info.calls, tris: L.info.tris, kick: +L.post.comp.uKick.value.toFixed(2), uWhite: +L.post.comp.uWhite.value.toFixed(2), went, err: document.getElementById('err').textContent }; } }; };
+      const sp = spawned; spawned = 0; return { spawn: sp, out, white, whiteFx, litFx, kinds, mode: S && S.mode, pa: S && S.pa ? S.pa.kind : '', sc: S ? +S.scale.toFixed(2) : 1, phase: ui, wipe: L.WIPE.st, ei: S ? S.ei : -1, cnt: L.fx.count(), calls: L.info.calls, tris: L.info.tris, kick: +L.post.comp.uKick.value.toFixed(2), uWhite: +L.post.comp.uWhite.value.toFixed(2), went, err: document.getElementById('err').textContent }; } }; };
 (async () => { const kind = process.argv[2] || 'run', name = process.argv[3] || kind, b = await launch(); let q, sec, every, duel = 1;
   if (kind === 'run') { q = process.argv[4] || 'autostart&bot=human&seed=7&q=high'; sec = +(process.argv[5] || 90); every = +(process.argv[6] || 2); }
   else if (kind === 'mash') { duel = +(process.argv[4] || 1); sec = +(process.argv[5] || 12); every = +(process.argv[6] || 2); q = `autostart&seed=5&q=high&noteach&duel=${duel}`; }
@@ -39,9 +40,9 @@ const INIT = () => { const L = window.__slice, T = L.THREE, r = L.renderer, gl =
   if (process.env.Q) q += '&' + process.env.Q;
   const { p, errs } = await open(b, 390, 844, 1, q, process.env.MOTION ? { init: `try { localStorage.setItem('slice.motion', JSON.stringify({ flash: '${process.env.MOTION}', shake: 'on' })); } catch (e) {}` } : {});
   await p.evaluate(INIT);
-  const THR = +(process.env.THR || 24), LONG = +(process.env.LONG || 0.5), MAXSHOT = +(process.env.MAXSHOT || 14), rows = [], runs = {}, long = []; let t = 0, shotN = 0, label = '';
+  const THR = +(process.env.THR || 24), LONG = +(process.env.LONG || 0.5), MAXSHOT = +(process.env.MAXSHOT || 14), rows = [], runs = {}, long = []; let t = 0, shotN = 0, label = '', lastSpawn = -9, lagMax = { 秒: 0 }, lagOver = 0, lagShots = 0, lagShotT = -9;
   const close = (k, R) => { const dur = R.last - R.t0 + every / 60; if (dur > LONG) long.push({ 種類: k, 始まり: +R.t0.toFixed(2), 秒: +dur.toFixed(2), 最大の面積: R.max, 場面: R.label, 出来事: R.ev, mode: R.mode, pa: R.pa, 画: R.shot || '' }); delete runs[k]; };
-  const feed = async (r) => { t += every / 60; r.t = +t.toFixed(3); r.label = label; rows.push(r);
+  const feed = async (r) => { t += every / 60; r.t = +t.toFixed(3); r.label = label; rows.push(r); if (r.spawn) lastSpawn = t; if (r.whiteFx >= THR) { const lag = t - lastSpawn; if (lag > lagMax.秒) lagMax = { 秒: +lag.toFixed(2), t: r.t, 場面: label, 面積: r.whiteFx, mode: r.mode, pa: r.pa }; if (lag > LONG) { lagOver++; if (lagShots < 6 && t - lagShotT > 1) { lagShotT = t; const f = `white_${name}_lag${lagShots++}_t${t.toFixed(1)}.png`; await p.evaluate(() => window.__wm.redraw()); await p.screenshot({ path: path.join(SLICE2, 'shots', f) }); } } }
     const vals = { 画面の白: r.whiteFx }; for (const k in r.kinds) { vals[k + '（明）'] = r.kinds[k][0]; vals[k + '（白熱）'] = r.kinds[k][1]; }
     for (const k in vals) if (vals[k] >= THR) { const R = runs[k] || (runs[k] = { t0: t, max: 0, label, ev: recent.slice(-4).join(','), mode: r.mode, pa: r.pa, gap: 0 }); R.last = t; R.max = Math.max(R.max, vals[k]); R.gap = 0;
       if (!R.shot && t - R.t0 > LONG && shotN < MAXSHOT && !/（明）/.test(k)) { R.shot = `white_${name}_${String(shotN++).padStart(2, '0')}_t${t.toFixed(1)}.png`; await p.evaluate(() => window.__wm.redraw()); await p.screenshot({ path: path.join(SLICE2, 'shots', R.shot) }); } }
@@ -74,6 +75,6 @@ const INIT = () => { const L = window.__slice, T = L.THREE, r = L.renderer, gl =
     for (const k in vals) { mx[k] = Math.max(mx[k] || 0, vals[k]); if (vals[k] >= THR) total[k] = +((total[k] || 0) + every / 60).toFixed(2); } }
   const fin = await p.evaluate(() => { const L = window.__slice; return { peak: L.fx.peak, cap: L.fx.CAP, now: L.fx.count(), err: document.getElementById('err').textContent }; });
   const whiteLong = long.filter((l) => !/（明）/.test(l.種類));
-  const sum = { kind, q, 秒: +t.toFixed(1), コマ: rows.length, 閾の画素: THR, 最大の面積: mx, 出ていた秒の合計: total, 白い残り_0_5秒超: whiteLong, 明るい粒の残り_0_5秒超: long.filter((l) => /（明）/.test(l.種類)).length, 描画最大: callsMax, 三角形最大: trisMax, 効果の数: fin, errs };
+  const sum = { kind, q, 秒: +t.toFixed(1), コマ: rows.length, 閾の画素: THR, 効果を出してから白が残った最大: lagMax, 効果を出してから0_5秒を超えて白かったコマ: lagOver, 最大の面積: mx, 出ていた秒の合計: total, 白い残り_0_5秒超: whiteLong, 明るい粒の残り_0_5秒超: long.filter((l) => /（明）/.test(l.種類)).length, 描画最大: callsMax, 三角形最大: trisMax, 効果の数: fin, errs };
   fs.writeFileSync(path.join(SLICE2, 'shots', `white_${name}.json`), JSON.stringify({ sum, long, rows }));
   console.log(JSON.stringify(sum, null, 1)); await b.close(); })();

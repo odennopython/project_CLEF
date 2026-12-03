@@ -112,7 +112,7 @@ export function makePresent(o) {
         PR.after.push(() => { const c = bladeContact(), p = c.p, lp = ride.worldToLocal(p.clone());
           const ax = e.chest(V()).sub(hero.chest(V()));   // 二人を結ぶ軸：火花はこれに直角な面へ扇に開く（手前の主人公と奥の相手を覆わない）
           fx.burst(p, { n: pf ? 120 : 80, power: pf ? 5.2 : 4.2, ramp: pf ? 'perfect' : 'parry', axis: ax }); fx.streak(lp, V(c.dir.x, c.dir.y, -c.dir.z).multiplyScalar(pf ? 6 : 4.5), null, pf ? 14 : 10, 0.7, 0.3, pf ? 'perfect' : 'parry');   // 旧作の本数（弾き 80・一拍 120）＋刃の斜面に沿って切っ先へ流れる筋
-          fx.trailStart(pf ? COL.white : COL.ice, 0.2, 0.45, 0.08, 26, { life: 0.18, wide: 0.22 });   // 弾きの刃の軌跡：受けて流す刃が描く短く細い弧
+          fx.trailStart(pf ? COL.white : COL.ice, 0.14, 0.25, 0.06, 26, { life: 0.13, wide: 0.2 });   // 弾きの刃の軌跡：受けて流す刃が描く短く細い弧
           fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.42 : 0.3, pf ? 0.22 : 0.14, pf ? 1.0 : 0.75, 1.5).m.material.depthTest = true;   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
           fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
           if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
@@ -206,14 +206,16 @@ export function makePresent(o) {
   function cutLine(S, p) { const h = PR.h.hit = hitOf(S); PR.h.hitKind = h.anim; const dl = V(h.d.x, h.d.y, -h.d.z), c = p.clone(); if (h.kind === 'sweep') c.y = hero.root.getWorldPosition(V()).y + 0.25;
     // 光の一線：斬りの軌跡に沿って体を横切る（突きは体を貫く向き）。細い光の筋と、刃の抜けた側へ散る粒
     if (fx.finLine) fx.finLine(c, 1, 0.22, dl); const lp = ride.worldToLocal(c.clone()); fx.streak(lp, dl.clone().multiplyScalar(7), COL.white, 12, 0.5, 0.25); fx.streak(lp, dl.clone().multiplyScalar(4), COL.bruise, 8, 0.8, 0.35); fx.lightAt(c, COL.white, 0.45, 0.12); }
-  function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; hplay('k_cut_' + h.anim, { dur: 0.4 }); hero.setExpression && hero.setExpression('hurt'); }
+  function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; hplay('k_cut_' + h.anim, { dur: 0.3 }); hero.setExpression && hero.setExpression('hurt'); }
   const _dax = V(), _dv = V();
   function downTick(S, rdt) {
-    const k = PR.down; if (!k) return; const X = hero.ext, s = hero.rig.s, pc = 0.95 * s; k.t += rdt; const T = k.t, T1 = 0.3, DUR = 1.2;
-    // 0〜0.30 秒：斬られの決め（背が一本の弧。模擬のスローの中）。0.30 秒：板から投げ出される
+    const k = PR.down; if (!k) return; const X = hero.ext, s = hero.rig.s, pc = 0.95 * s; k.t += rdt; const T = k.t, T1 = 0.22, DUR = 1.0;
+    // 0〜0.22 秒：斬られの決め（背が一本の弧。模擬のスローの中）。0.22 秒：板から投げ出される → 1.22 秒：路面に倒れて止まる（画面は 0.5 秒後から 1.1 秒かけて暗くなる＝ui.js。暗くなり切る前に転がり終える。0.7 秒後からは触れればすぐやり直し）
     if (k.st === 1 && T >= T1) { k.st = 2; const h = k.h, f = h.f; k.x = hero.root.position.x; k.z = hero.root.position.z; k.yaw = hero.root.rotation.y;
       // 投げ出される向き（乗り物の座標）：刃の進んだ横の向き＋相手と逆（後ろ）。距離 1.5〜1.8m（後ろ＝カメラの側へ飛ばしすぎると画面の下へ出た。撮って確認）
-      { const sx = -f.z, sz = f.x, ts = h.kind === 'tsuki', bx = ts ? sx * 0.7 * (hero.root.position.x > 0 ? -1 : 1) : h.d.x, bz = ts ? sz * 0.7 * (hero.root.position.x > 0 ? -1 : 1) : h.d.z, bk = ts ? 0.75 : 0.22; _dv.set(-f.x * bk + bx, 0, -(-f.z * bk + bz)).normalize(); } k.dx = _dv.x; k.dz = _dv.z; k.dist = h.kind === 'tsuki' ? 1.4 : 1.7; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
+      { const sx = -f.z, sz = f.x, ts = h.kind === 'tsuki', Rx = Math.cos(S.camYaw || 0), Rz = -Math.sin(S.camYaw || 0); let bx = ts ? sx * 0.7 : h.d.x, bz = ts ? sz * 0.7 : h.d.z; if (bx * Rx + bz * Rz < 0) { bx = -bx; bz = -bz; }   // 横は画面の右（主人公は画面の左下にいる）へ。左へ飛ばすと画面の外へ転がり出た（撮って確認）＝刃の向きと逆になる時がある
+        const bk = ts ? 0.75 : 0.22; _dv.set(-f.x * bk + bx, 0, -(-f.z * bk + bz)).normalize(); }
+      k.dx = _dv.x; k.dz = _dv.z; k.dist = h.kind === 'tsuki' ? 1.3 : 1.5; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
       X.jy = 0; X.flip = 0; X.ry = 0; X.bf = 0; X.bspin = 0; X.bjy = 0; hero.ext.leanX = hero.ext.leanZ = 0;
       const bp = hero.board.getWorldPosition(V()); if (hero.looseBoard) hero.looseBoard(V(-k.dx * 1.6 + k.dz * 0.8, 1.6, -k.dz * 1.6 - 2.2)); fx.splash(ride.worldToLocal(bp.clone()), 14, 1.2); cam.shakeBy(0.08); cam.kick(0.6);
       hplay('k_tumble', { loop: true }); note('h:thrown'); }
