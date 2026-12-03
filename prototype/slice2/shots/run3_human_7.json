@@ -1,75 +1,69 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 6883,
+ "loadMs": 5179,
  "end": {
-  "t": 82.1,
+  "t": 81.6,
   "losses": 0,
-  "rt": 82.1
+  "rt": 81.6
  },
- "calls": 115,
- "tris": 123592,
+ "calls": 116,
+ "tris": 123480,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 86,
-   "tris": 96788
+   "tris": 96326
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 91,
-   "tris": 94128
+   "calls": 93,
+   "tris": 93814
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 115,
-   "tris": 123592
+   "calls": 116,
+   "tris": 123480
   }
  },
- "occN": 93,
- "occMed": 0.0068,
- "occP95": 0.0942,
- "occMax": 0.1099,
+ "occN": 88,
+ "occMed": 0.0101,
+ "occP95": 0.094,
+ "occMax": 0.1052,
  "occAt": {
-  "t": 74,
+  "t": 39.5,
   "o": {
-   "charPx": 4787,
-   "covered": 456,
-   "ratio": 0.0953,
-   "ratioD": 0.1099,
-   "darkRatio": 0,
+   "charPx": 7509,
+   "covered": 1416,
+   "ratio": 0.1886,
+   "ratioD": 0.1052,
+   "darkRatio": 0.1944,
    "white": 0,
-   "tell": true,
+   "tell": false,
    "mode": "fight",
-   "st": "attack",
-   "pa": "slash3",
-   "ev": "deflected,tell:kaeshi"
+   "st": "staggered",
+   "pa": "deflect",
+   "ev": "parry"
   },
-  "ev": "deflected,tell:kaeshi"
+  "ev": "parry"
  },
  "occOver": [
   [
-   67.7,
-   0.1019,
-   "estep,deflected,tell:kaeshi",
-   "slash3"
-  ],
-  [
-   74,
-   0.1099,
-   "deflected,tell:kaeshi",
-   "slash3"
+   39.5,
+   0.1052,
+   "parry",
+   "deflect"
   ]
  ],
  "tierMax": 4,
  "speedMulMax": 2.02,
  "kills": {
   "0": {
-   "T": 6.68,
+   "T": 6.42,
    "st": 4,
    "rolls": 2.45,
    "hits": 2,
@@ -78,7 +72,7 @@
    "broke": true
   },
   "1": {
-   "T": 6.33,
+   "T": 6.07,
    "st": 4,
    "rolls": 2.77,
    "hits": 2,
@@ -102,12 +96,12 @@
    "pH": [
     0.192,
     0.251,
-    0.473
+    0.474
    ],
    "eH": [
     0.129,
     0.193,
-    0.233
+    0.235
    ],
    "pFeetY": [
     0.703,
@@ -122,7 +116,7 @@
    "outFrac": 0.0057,
    "maxDegS": 150,
    "cuts": 13,
-   "clampFrac": 0.06
+   "clampFrac": 0.057
   },
   "anims": {
    "e:tell_slash": 15,
@@ -161,17 +155,17 @@
    "n": 42,
    "miss": 0,
    "max": 0.318,
-   "sum": 5.069269825942318,
+   "sum": 5.057254192080805,
    "byKind": {
     "counter": {
      "n": 15,
      "miss": 0,
-     "max": 0.224
+     "max": 0.22
     },
     "slash1": {
      "n": 14,
      "miss": 0,
-     "max": 0.22
+     "max": 0.216
     },
     "slash2": {
      "n": 13,
@@ -236,12 +230,12 @@
    {
     "won": true,
     "ei": 0,
-    "dur": 17.349999999999657
+    "dur": 17.083333333333005
    },
    {
     "won": true,
     "ei": 1,
-    "dur": 19.466666666665564
+    "dur": 19.199999999998912
    }
   ],
   "switchLog": [
@@ -251,17 +245,17 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 21
+    "ms": 18
    }
   ],
   "wipeLog": [
    {
     "out": 15.4,
-    "dark": 1.95
+    "dark": 1.68
    },
    {
-    "out": 35.22,
-    "dark": 1.6
+    "out": 34.95,
+    "dark": 1.33
    }
   ],
   "err": "",
