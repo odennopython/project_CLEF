@@ -1,39 +1,36 @@
 {
  "連打": {
   "最大の数": {
-   "sparks": 210,
+   "sparks": 249,
    "flares": 1,
    "trail": 26,
    "board": 29,
-   "wind": 137,
-   "gusts": 0,
    "glow": 0,
-   "lines": 1,
-   "plates": 1
+   "lines": 2
   },
-  "白飛び中央": 1.54,
-  "白飛び95": 4.56,
-  "白飛び最大": 5.51,
-  "描画最大": 87,
-  "三角形最大": 93319,
-  "コマ": 181
+  "白飛び中央": 1.15,
+  "白飛び95": 2.05,
+  "白飛び最大": 2.61,
+  "描画最大": 88,
+  "三角形最大": 94141,
+  "コマ": 226
  },
  "連打の後": {
   "stats": {
    "fightStart": 1,
-   "estep": 2,
-   "swing": 71,
+   "estep": 4,
+   "touch": 126,
+   "swing": 82,
    "dodgeStart": 115,
    "reading": 2,
-   "touch": 70,
-   "enemyEvade": 1,
-   "tell": 17,
-   "strike": 16,
-   "readDodge": 16,
-   "cut": 3,
-   "shallow": 3
+   "tell": 13,
+   "strike": 13,
+   "readDodge": 10,
+   "shallow": 1,
+   "parry": 3,
+   "enemyEvade": 5
   },
-  "mode": "attack",
+  "mode": "staggered",
   "phase": "duel"
  },
  "止めて2秒後": {
@@ -41,11 +38,8 @@
   "flares": 0,
   "trail": 0,
   "board": 0,
-  "wind": 0,
-  "gusts": 0,
   "glow": 0,
-  "lines": 0,
-  "plates": 0
+  "lines": 0
  },
  "やり直し": {
   "負けた": true,
@@ -54,11 +48,8 @@
    "flares": 0,
    "trail": 0,
    "board": 0,
-   "wind": 0,
-   "gusts": 0,
    "glow": 0,
-   "lines": 0,
-   "plates": 0
+   "lines": 0
   },
   "掃除の回数": [
    1,
