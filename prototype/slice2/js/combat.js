@@ -291,7 +291,7 @@ function makeSim(o) {
   }
   function enemyDeflect() {   // 斬りを弾かれた（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）
     slow(0.11, 0.52, 0.3); S.guardUntil = S.gt + 0.26;
-    const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) S.pa.recoil = S.gt;
+    const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) { S.pa.recoil = S.gt; S.pa.deflected = true; }   // deflected：見せ方だけの印（present.js が「弾かれた」の形を出す。かわされた時は出さない）
     En.B = clamp(En.B + BRK.deflected, 0, 100); P.P = clamp(P.P + 3 * C.dmg, 0, 100); P.lastHit = S.gt; S.deflects++;
     emit('deflected');
     const rd = 0.15 + 0.35 * S.E.read + S.E.counter;
@@ -357,7 +357,7 @@ function makeSim(o) {
       S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true };
       tween(P, P.x - f.x * 0.6, P.z - f.z * 0.6, 0.2);
       const g = a.T - S.guardStart, why = (g > C.guardWin && g < 1 ? 'early' : (g < -(C.late + 0.06) && g > -0.5 ? 'late' : 'none'));
-      emit('hit', { name: a.name, why, greed: !!a.greed });
+      S.lastHitMove = mv; emit('hit', { name: a.name, why, greed: !!a.greed });   // lastHitMove：見せ方だけ（倒れる一太刀は defeat() が S.action を消してから present が読むため、斬られの向きが常に「突き」になっていた。docs/78 §18）
       if (P.P >= 100) defeat();
     }
   }

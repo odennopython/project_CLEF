@@ -69,8 +69,9 @@ export function makePresent(o) {
       }
     }
     if (pa) {
-      if (pa.kind === 'deflect' && pa.snap && !H.snap) { H.snap = true; hplay(S.lastResult === 'perfect' ? 'k_tail' : 'k_parry'); }
-      if (pa.recoil && !H.recoil) { H.recoil = true; hplay('recoil'); }
+      if (pa.kind === 'deflect' && pa.snap && !H.snap) { H.snap = true; const pf = S.lastResult === 'perfect'; hplay(pf ? 'k_tail' : 'k_parry');
+        PR.trick = { t0: S.gt, pf, dur: pf ? 0.42 : 0.32, h: pf ? 0.26 : 0.16, sg: pf ? 1 : -1 }; }   // 弾けた＝板の技（docs/78 §18.6）：弾きは小さく跳んで板が足の下で横に一回転（ショービット）、一拍は高く跳んで横と縦に一回り（ヴァリアルフリップ）。弾かれた・空振りでは出さない
+      if (pa.recoil && !H.recoil) { H.recoil = true; if (pa.deflected) hplay('recoil'); }   // 弾かれた時だけ跳ね返される形。かわされた（空を切った）時は振りのまま流れて残心（docs/78 §18.6）
       if ((pa.kind === 'dash' || pa.kind === 'counter') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); fx.trailStart(COL.warm, 0.17, 0.4, 0.16, 26, { life: 0.2, wide: 0.36 }); }   // 刃の軌跡は振り下ろしの間だけ（旧は跳びの始めから＝回る体に白い膜が付いた）   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
     }
     // 跳びの高さ・体ごとの横回転・板の回転（kaze の playerPose と同じ式）
@@ -78,8 +79,8 @@ export function makePresent(o) {
     if (pa) { const t = S.gt - pa.t0, d = pa.def, u = t / d.dur, k = pa.kind;
       if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.03), 0, 1), air = k !== 'slash3';
         // 回転の時間（docs/78 §18）：旧は当たりの 4 割から回り始め 0.13〜0.14 秒で一回転（1 コマに最大 70°、刃先は 1 コマに 1〜1.9m 跳んで軌跡が折れ線＝反撃の振り下ろしのジグザグ）。
-        //   今は跳び込み（反撃・跳び斬り）は踏み切りから回り始め、振り下ろしの 1 コマ前に回り切る（振り下ろしと回転を重ねない）。横回転は溜めを短くして早く回り始める。回る速さは台形（加速と減速は 2 割ずつ）＝1 コマに 40° 前後
-        const w0 = air ? 0.0 : d.hitAt * 0.16, w = clamp(t / Math.max(0.03, w0 || 0.03), 0, 1), r0 = air ? 0.0 : d.hitAt * 0.12, r1 = air ? d.hitAt - PRE - 0.017 : d.hitAt - 0.03, sp = clamp((t - r0) / Math.max(0.05, r1 - r0), 0, 1);
+        //   今は跳び込み（反撃・跳び斬り）は踏み切りから回り始め、振り下ろしの 1 コマ前に回り切る（振り下ろしと回転を重ねない）。横回転は溜めを短くして早く回り始め、当たりの 2 コマ後に回り切る（刃が相手を横切る時が当たり。当たりの前に回り切ると、刃は相手を過ぎた後＝届き 0.49m で外れた。撮って測った）。回る速さは台形（加速と減速は 2 割ずつ）＝1 コマに 40° 前後
+        const w0 = air ? 0.0 : d.hitAt * 0.16, w = clamp(t / Math.max(0.03, w0 || 0.03), 0, 1), r0 = air ? 0.0 : d.hitAt * 0.12, r1 = air ? d.hitAt - PRE - 0.017 : d.hitAt + 0.03, sp = clamp((t - r0) / Math.max(0.05, r1 - r0), 0, 1);
         // 当たりは落ち際（docs/79 §6.2）：跳びは当たりの 2 コマ後に着く曲線（旧は 10 コマ後＝当たりの時刻は頂点の近く、相手の頭上）
         jy = (ju < 0.45 ? Math.sin(Math.PI / 2 * ju / 0.45) : Math.pow(Math.cos(Math.PI / 2 * (ju - 0.45) / 0.55), 1.2)) * d.jump;   // 頂点は 45% の所。当たりの時刻（91%）の高さは跳びの約 1/4（反撃で 0.3m）＝刃が相手の胸を通る
         ry = pa.recoil ? 0 : sg * (-(air ? 0 : 0.6) * easeOut(w) * (1 - smooth(sp)) + TAU * trap(sp, 0.22));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
@@ -98,6 +99,8 @@ export function makePresent(o) {
       if (pa && pa.def.spin && !F.cut && u < 1) F.cut = { t0: S.gt, a0: F.side * TAU * smooth(u) };
       if (F.cut) { const c = clamp((S.gt - F.cut.t0) / 0.1, 0, 1); flip = F.cut.a0 + (F.side * TAU - F.cut.a0) * smooth(c); if (c >= 1) PR.flip = null; }
       else if (u >= 1) PR.flip = null; else { flip = F.side * TAU * smooth(u); jy = Math.max(jy, Math.sin(Math.PI * u) * 0.55); slide = null; } }
+    if (PR.trick) { const T = PR.trick, u = (S.gt - T.t0) / T.dur;   // 弾けた時の板の技：止め→スローの中で回るので、ゆっくり大きく見える（ゲーム時間 0.32 秒＝実時間で約 0.7 秒）
+      if (u >= 1 || S.mode === 'defeat') PR.trick = null; else { const su = smooth(u); jy = Math.max(jy, Math.sin(Math.PI * u) * T.h); bspin += T.sg * su * TAU; if (T.pf) { bf += su * TAU; bjy = Math.max(bjy, Math.sin(Math.PI * u) * 0.08); } } }
     X.flip = flip;
     const air = jy > 0.05; if (H.air && !air) land(S); H.air = air;
     X.jy = jy; X.ry = ry; X.bf = bf; X.bspin = bspin; X.bjy = bjy;
@@ -125,6 +128,7 @@ export function makePresent(o) {
           fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
           if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
         fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
+        if (S.mode === 'attack') e.play('stagger', { dur: 0.42 });   // 連なりの途中の弾き：旧は相手が振りの続きのまま＝崩れが見えなかった。次の技の構えが始まるまで、のけぞり（刃が跳ね上がる形）を見せる（docs/78 §18.6）
         cam.kick(0.9); cam.fovPunch(pf ? 8 : 5); cam.shakeBy(0.05); FE.impact(pf ? 'invert' : 'white', 2);
         if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); FE.rays(0.9, 0.6); fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
         else { FE.rays(0.5, 0); const hp = local(P.x, 0.03, P.z), f = S.dirPE(); fx.streak(hp, V(-f.x * 3, 0.5, f.z * 3 + 2), COL.warm, 8, 1.4, 0.3); }   // パワースライドで受けた車輪の水しぶき
@@ -143,7 +147,7 @@ export function makePresent(o) {
         PR.h.cutN = (PR.h.cutN || 0) + 1; PR.e.cutAt = S.rt;
         if (S.mode !== 'broken' && S.mode !== 'falling' && PR.e.mode === S.mode) { PR.e.cutAlt = !PR.e.cutAlt; const nm = PR.e.cutAlt ? 'cut_a' : 'cut_b'; e.play(nm); note('e:' + nm); }
         break; }
-      case 'deflected': { const p = contact(S); fx.burst(p, { n: 40, power: 2.8, ramp: 'ice', axis: e.chest(V()).sub(hero.chest(V())) }); fx.flare(p, COL.ice, 0.4, 0.2, 1); fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); break; }
+      case 'deflected': { const p = contact(S); fx.burst(p, { n: 40, power: 2.8, ramp: 'ice', axis: e.chest(V()).sub(hero.chest(V())) }); fx.flare(p, COL.ice, 0.4, 0.2, 1); fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); FE.flowDip(0.45, 0.2, 0.6); break; }   // 弾かれた：流れ（滑走の速さ）を落とす＝勢いを削がれる。相手は受けの形を保つ（block）
       case 'evaded': FE.sat(0.3, 500, 250); fx.trailTint(COL.ice, 0.5, 0.2); fx.splash(local(E.x, 0.03, E.z), 10, 1); break;
       case 'whiff': fx.trailTint(COL.ice, 0.45, 0.2); break;
       case 'shallow': fx.kaze(contact(S), 8, 1.0, COL.ice, COL.ice); fx.trailTint(COL.ice, 0.5, 0.2); break;
@@ -164,7 +168,7 @@ export function makePresent(o) {
       case 'strike': { const a = S.action; if (a && a.move.rush) fx.streak(local(E.x, 0.03, E.z), V(0, 0.5, 3), COL.peril, 12, 1.4, 0.4); break; }
       case 'miss': { const a = ev; fx.splash(local(E.x, 0.03, E.z), 8, 0.9); break; }
       case 'enemyEvade': fx.splash(local(E.x, 0.03, E.z), 8, 1); break;
-      case 'fightStart': PR.after.length = 0; PR.flip = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
+      case 'fightStart': PR.after.length = 0; PR.flip = null; PR.trick = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
       case 'camcut': break;
       default: break;
     }
@@ -206,7 +210,7 @@ export function makePresent(o) {
   }
   // ── 主人公が斬られる（docs/78 §15.4）：刃の光の一線（相手の斬りの軌跡）→ 斬られた向きへ体がしなる → 板から投げ出される → 転がり落ちる → 路面に倒れて止まる。血は使わない ──
   //   斬られの向き：相手の技から。袈裟（斜め下へ）／薙ぎ（横へ）／突き（後ろへ）／足払い（足をすくわれる）。向きは乗り物の座標
-  const hitOf = (S) => { const a = S.action, mv = a && a.move || {}, nm = mv.name || '', f = S.dirPE(), sx = -f.z, sz = f.x, l = mv.mir ? -1 : 1;   // (sx, sz)：主人公から見て右（模擬の座標）
+  const hitOf = (S) => { const a = S.action, mv = (a && a.move) || S.lastHitMove || {}, nm = mv.name || '', f = S.dirPE(), sx = -f.z, sz = f.x, l = mv.mir ? -1 : 1;   // (sx, sz)：主人公から見て右（模擬の座標）
     const kind = mv.peril === 'sweep' || mv.form === 'sweep' ? 'sweep' : (mv.leap || mv.form === 'over' || mv.form === 'leap' || /袈裟|振り下ろし|跳び/.test(nm)) ? 'kesa' : mv.shape === 'arc' ? 'nagi' : 'tsuki';
     // 刃の進む向き（模擬の座標 x,z と上下 y）：袈裟＝横から斜め下へ／薙ぎ＝水平に横へ／突き＝相手から主人公へ
     const d = kind === 'kesa' ? V(sx * 0.62 * l, -0.78, sz * 0.62 * l) : kind === 'nagi' ? V(sx * l, -0.08, sz * l) : kind === 'sweep' ? V(sx * l, 0.05, sz * l) : V(-f.x, -0.05, -f.z);
@@ -214,7 +218,7 @@ export function makePresent(o) {
   function cutLine(S, p) { const h = PR.h.hit = hitOf(S); PR.h.hitKind = h.anim; const dl = V(h.d.x, h.d.y, -h.d.z), c = p.clone(); if (h.kind === 'sweep') c.y = hero.root.getWorldPosition(V()).y + 0.25;
     // 光の一線：斬りの軌跡に沿って体を横切る（突きは体を貫く向き）。細い光の筋と、刃の抜けた側へ散る粒
     if (fx.finLine) fx.finLine(c, 1, 0.22, dl); const lp = ride.worldToLocal(c.clone()); fx.streak(lp, dl.clone().multiplyScalar(7), COL.white, 12, 0.5, 0.25); fx.streak(lp, dl.clone().multiplyScalar(4), COL.bruise, 8, 0.8, 0.35); fx.lightAt(c, COL.white, 0.45, 0.12); }
-  function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; hplay('k_cut_' + h.anim, { dur: 0.3 }); hero.setExpression && hero.setExpression('hurt'); }
+  function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; PR.trick = null; hplay('k_cut_' + h.anim, { dur: 0.3 }); hero.setExpression && hero.setExpression('hurt'); }
   const _dax = V(), _dv = V();
   function downTick(S, rdt) {
     const k = PR.down; if (!k) return; const X = hero.ext, s = hero.rig.s, pc = 0.95 * s; k.t += rdt; const T = k.t, T1 = 0.22, DUR = 1.0;

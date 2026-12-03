@@ -1,5 +1,5 @@
 // 場面の連続コマを撮る（動きを目で見て直す用。docs/78 §10）。node tools/seq.js <場面> [視点=game|side|front|q|back] [duel=1] [コマ間隔=3] [枚数=10]
-//  場面：guard（構え）／parry（弾き→弾かれた相手）／counter（弾き→反撃）／slash（差の中の3連）／kill（崩し→とどめ→倒れ）／mikiri（見切り→反撃）／hit（斬られる）／dash（中距離の跳び斬り）
+//  場面：guard（構え）／parry（弾き→弾かれた相手）／counter（弾き→反撃）／slash（差の中の3連）／kill（崩し→とどめ→倒れ）／mikiri（見切り→反撃）／hit（斬られる）／dash（中距離の跳び斬り）／deflected（弾かれた）／whiff（空振り）
 //  視点：game＝遊びのカメラ。side／front／q／back＝調べるカメラ（主人公と相手の軸に対して 横／正面／斜め前／後ろ。SUBJ=e で相手を中心に）。
 //  出力：shots/seq_<場面>_<視点>.jpg（横に並べた 1 枚）。途中の値は JSON で出す。
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), { execFileSync } = require('child_process');
@@ -15,7 +15,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), {
         cam.position.copy(c).addScaledVector(ax, az[0] * dist * (subj === 'e' ? -1 : 1)).addScaledVector(sd, az[1] * dist); cam.position.y = 1.25; cam.fov = 36; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.lookAt(c.x, 0.95, c.z); cam.updateMatrixWorld(true); const en = (L.enemyNow ? L.enemyNow() : L.enemy), hide = (view === 'front' && subj === 'h') ? en : (view === 'front' && subj === 'e') ? L.hero : null, hv = hide && hide.root.visible; if (hide) hide.root.visible = false; L.post.render(L.scene, cam); if (hide) hide.root.visible = hv; }
     }, [ticks, view, subj]);
     const f = path.join(SLICE2, 'shots', `_seq_${scene}_${view}_${subj}${process.pid}_${String(n++).padStart(2, '0')}.png`); await p.screenshot({ path: f, clip: view === 'game' ? { x: 0, y: 190, width: 390, height: 600 } : { x: 0, y: 122, width: 390, height: 600 } }); files.push(f); };
-  const info = () => p.evaluate(() => { const S = window.__slice.R.combat.sim(); return { mode: S.mode, pa: S.pa && S.pa.kind, d: +S.dirPE().d.toFixed(2), B: +S.e.B.toFixed(0), stats: S.stats, mom: S.mom, tier: S.tier }; });
+  const info = () => p.evaluate(() => { const S = window.__slice.R.combat.sim(); return { mode: S.mode, pa: S.pa && S.pa.kind, d: +S.dirPE().d.toFixed(2), B: +S.e.B.toFixed(0), stats: S.stats, mom: S.mom, tier: S.tier, move: S.action ? S.action.move.name : null, down: window.__slice.present && window.__slice.present.stat ? window.__slice.present.stat.down : null }; });
   const parry = async (pre = 0.12) => { await until("S.mode === 'stalk'", 900); await until(`S.action && !S.action.resolved && !S.action.peril && !S.action.move.rush && S.gt >= S.action.T - ${pre}`, 6000); await act("S.flick('D')"); };
   await until("S.mode === 'stalk'", 600);
   if (scene === 'guard') { await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 20; i++) L.tick(1 / 60, false); }); await frame(1); await act("S.flick('D')"); for (let i = 0; i < count; i++) await frame(step); }
@@ -27,6 +27,11 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), {
   else if (scene === 'hit') { await until("S.action && !S.action.resolved && S.gt >= S.action.T - 0.05", 6000); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'defeat' || scene === 'hitk') { const mv = process.env.MOVE || '.';   // 斬られて倒れる（defeat）／斬られて耐える（hitk）。MOVE＝技の名前の正規表現（袈裟・薙ぎ・突き・足払い など）
     await until(`S.action && !S.action.resolved && /${mv}/.test(S.action.move.name) && S.gt >= S.action.T - 0.035`, 20000); if (scene === 'defeat') await act('S.p.P = 99'); for (let i = 0; i < count; i++) await frame(step); }
+  else if (scene === 'deflected' || scene === 'whiff') {   // 弾かれた（構えている相手を、踏み込めば届く 3.2m から斬る）／空振り（届かない 5.9m から跳び斬り）。docs/78 §18.6 の三つの見分け
+    await act("S.E.read = 0; S.habit.attack = -9");   // 相手に避けさせない（かわされた＝別の結果を混ぜない）
+    await until("S.mode === 'stalk' && !S.action", 900); const D = scene === 'deflected' ? 'S.C.reach + 0.6' : '5.9';
+    await act(`const f = S.dirPE(), D = ${D}; S.p.x = S.e.x - f.x * D; S.p.z = S.e.z - f.z * D; S.p.tw = null; S.e.tw = null;`); await p.evaluate(() => window.__slice.tick(1 / 60, false));
+    console.log('d0', await act('return S.dirPE().d.toFixed(2)')); await act("S.flick('U')"); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'dash') { await until("S.mode === 'stalk' && S.dirPE().d > 3.6 && !S.action", 3000); await act("S.flick('U')"); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'idle') { for (let i = 0; i < count; i++) await frame(step); }
   const out = path.join(SLICE2, 'shots', `seq_${scene}_${view}${subj === 'h' ? '' : '_' + subj}${duel > 1 ? '_d' + duel : ''}.jpg`);

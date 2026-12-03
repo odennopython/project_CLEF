@@ -233,7 +233,7 @@ async function makeVRMChar(o, gltf) {
       const anc = [[W('neck', V(-0.03 * s, 0.045 * s, -0.062 * s)), W('neck', V(-0.03 * s, -0.004 * s, -0.066 * s))], [W('neck', V(-0.012 * s, 0.03 * s, -0.07 * s)), W('neck', V(-0.012 * s, -0.018 * s, -0.072 * s))]];
       const B = (n, o2, r) => ({ c: W(n, o2), r: r * s }), balls = [B('head', V(0, 0.08 * s, 0), 0.115), B(top, V(0, 0.0, -0.02 * s), 0.15), B(top, V(0, -0.06 * s, -0.14 * s), 0.17), B('spine', V(0, 0, 0), 0.14), B('hips', V(0, 0, 0), 0.15),
         B('leftUpperArm', V(0.06 * s, 0, 0), 0.06), B('rightUpperArm', V(-0.06 * s, 0, 0), 0.06), B('leftLowerArm', V(0.03 * s, 0, 0), 0.05), B('rightLowerArm', V(-0.03 * s, 0, 0), 0.05)];
-      _q2.setFromRotationMatrix(M); cloth.step(dt, anc, balls, st.t, _fr.set(0, 0, 1).applyQuaternion(rig.wq.hips).applyQuaternion(_q2).normalize()); }
+      _q2.setFromRotationMatrix(M); cloth.step(dt, anc, balls, st.t, _fr.set(0, 0, 1).applyQuaternion(rig.wq.hips).applyQuaternion(_q2).normalize(), { v: W('head', V(0, 0.1 * s, 0)).sub(W('neck', V(0, 0, 0))).normalize(), lim: 0.03 * s }); }
     if (cloth) cloth.group.visible = root.visible; for (const x of streamers) x.group.visible = root.visible;   // 揺れ物は本体と一緒に出し入れする
     for (const a of anchors) { _p.copy(a.off).applyQuaternion(rig.wq[a.bone]).add(rig.wp[a.bone]).applyMatrix4(M); a.st.step(dt, _p.clone(), st.t + (a.st.phase || 0)); }
     if (vrm.expressionManager) { const bt = st.t % 3.7; vrm.expressionManager.setValue('blink', Math.max(bt < 0.12 ? 1 : 0, RV && RV.eyelid || 0)); }   // 無風は半眼

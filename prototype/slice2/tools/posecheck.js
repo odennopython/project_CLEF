@@ -1,6 +1,6 @@
 // 主人公の型（キー）を 1 つずつ止めて、体の決まり（docs/79 §6.1・§7-2〜4）を測り、横・後ろから撮る（docs/78 §18）。模擬は止めたまま、主人公だけを動かす。
 //  node tools/posecheck.js [名前=pc] [型@秒,型@秒,...]   → shots/<名前>_<視点>.jpg（並べた 1 枚）と、標準出力に表
-//  数値（身長 1.6m 換算）：足首＝足首の間隔、膝＝膝の間隔（3 次元。≦足首が合格）、膝外＝膝が足首より板の軸の外へ出た量（正＝がに股の向き。片膝を落とす形は 3 次元の間隔が広がるのでこちらで見る）、膝差＝前後の膝の高さの差（≧0.06）、重心＝腰の x が前足（板の鼻）〜後ろ足のどこか（0＝後ろ足、1＝前足。0.375〜0.625 は真ん中＝不合格）、
+//  数値（身長 1.6m 換算）：足首＝足首の間隔、膝＝膝の間隔（3 次元。≦足首が合格）、膝外＝板の軸（x）に沿った膝の開き − 足首の開き（正＝膝が足より外へ開く＝がに股。片膝を落とす・前へ踏み込む形は 3 次元の間隔が広がるのでこちらで見る）、膝差＝前後の膝の高さの差（≧0.06）、膝角差＝前後の膝の曲がりの差（°、≧10。docs/79 §6.1。横向きの立ち方では膝の高さは揃いやすいので、曲がりの差で見る）、重心＝腰の x が前足（板の鼻）〜後ろ足のどこか（0＝後ろ足、1＝前足。0.375〜0.625 は真ん中＝不合格）、
 //   背＝足首の中点→腰→首の折れ角（°。0＝一直線）、万歳＝両手が肩より上で、両手の間隔が肩幅の 1.5 倍以上、刃＝刃の仰角（水平から。負＝剣先が下）、沈み＝腰の高さの差（待機から）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), { execFileSync } = require('child_process'), fs = require('fs');
 const DEF = 'ride@0.6,k_guard@0.3,k_parry@0.02,k_parry@0.12,k_parry@0.3,k_slash@0.02,k_slash@0.08,k_slash@0.2,k_backflip@0.16,k_backflip@0.3,k_issen@0.2,k_issen@0.62,k_issen@1.1,k_ollie_a@0.28,k_flip_a@0.28,k_air_b@0.3,k_pslide_r@0.2,k_pslide_l@0.2,k_grind@0.3,k_spin@0.08,k_spin@0.5';
@@ -15,11 +15,12 @@ const DEF = 'ride@0.6,k_guard@0.3,k_parry@0.02,k_parry@0.12,k_parry@0.3,k_slash@
       h.play(sp.a, { snap: true }); const n = Math.max(1, Math.round(sp.t * 60)); for (let i = 0; i < n; i++) h.update(1 / 60);
       const W = rig.wp, P = (n) => W[n], d = (a, b) => a.distanceTo(b) / s;
       const la = P('leftFoot'), ra = P('rightFoot'), lk = P('leftLowerLeg'), rk = P('rightLowerLeg'), hip = P('hips'), nk = P('neck'), ls = P('leftUpperArm'), rs = P('rightUpperArm'), lh = P('leftHand'), rh = P('rightHand');
+      const kang = (sd) => { const a = P(sd + 'UpperLeg').clone().sub(P(sd + 'LowerLeg')).normalize(), b2 = P(sd + 'Foot').clone().sub(P(sd + 'LowerLeg')).normalize(); return 180 - Math.acos(Math.max(-1, Math.min(1, a.dot(b2)))) * 180 / Math.PI; };   // 膝の曲がり（0＝伸び切り）
       const fx = la.x, bx = ra.x, frac = Math.abs(fx - bx) > 1e-4 ? (hip.x - bx) / (fx - bx) : 0.5;   // 左足＝板の鼻（前足）
       const mid = la.clone().add(ra).multiplyScalar(0.5), v1 = hip.clone().sub(mid).normalize(), v2 = nk.clone().sub(hip).normalize(), bend = Math.acos(Math.max(-1, Math.min(1, v1.dot(v2)))) * 180 / Math.PI;
       const shY = Math.max(ls.y, rs.y), shW = ls.distanceTo(rs), banzai = lh.y > shY && rh.y > shY && lh.distanceTo(rh) > 1.5 * shW;
       const g = h.grip(new T.Vector3()), tp = h.tip(new T.Vector3()), dv = tp.clone().sub(g);
-      return { 型: sp.a + '@' + sp.t, 足首: +d(la, ra).toFixed(3), 膝: +d(lk, rk).toFixed(3), 膝外: +(Math.max(lk.x - la.x, ra.x - rk.x) / s).toFixed(3), 膝差: +(Math.abs(lk.y - rk.y) / s).toFixed(3), 重心: +frac.toFixed(2), 背: +bend.toFixed(0), 万歳: banzai, 刃: +(Math.asin(dv.y / dv.length()) * 180 / Math.PI).toFixed(0), 腰: +(hip.y / s).toFixed(2), 手右: [+(rh.x / s).toFixed(2), +(rh.y / s).toFixed(2), +(rh.z / s).toFixed(2)] }; }, [sp]);
+      return { 型: sp.a + '@' + sp.t, 足首: +d(la, ra).toFixed(3), 膝: +d(lk, rk).toFixed(3), 膝外: +(((lk.x - rk.x) - (la.x - ra.x)) / s).toFixed(3), 膝差: +(Math.abs(lk.y - rk.y) / s).toFixed(3), 膝角差: +Math.abs(kang('left') - kang('right')).toFixed(0), 膝角: [+kang('left').toFixed(0), +kang('right').toFixed(0)], 重心: +frac.toFixed(2), 背: +bend.toFixed(0), 万歳: banzai, 刃: +(Math.asin(dv.y / dv.length()) * 180 / Math.PI).toFixed(0), 腰: +(hip.y / s).toFixed(2), 手右: [+(rh.x / s).toFixed(2), +(rh.y / s).toFixed(2), +(rh.z / s).toFixed(2)] }; }, [sp]);
     rows.push(r);
     for (const view of ['back', 'side']) { await p.evaluate(([view]) => { const L = window.__slice, T = L.THREE, h = L.hero.root.getWorldPosition(new T.Vector3()), en = L.enemyNow ? L.enemyNow() : L.enemy, e = en.root.getWorldPosition(new T.Vector3());
         const ax = e.clone().sub(h).setY(0).normalize(), sd = new T.Vector3(-ax.z, 0, ax.x), az = view === 'side' ? [0, 1] : [-1, 0.25], cam = L.camera;
