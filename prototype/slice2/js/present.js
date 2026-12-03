@@ -67,11 +67,11 @@ export function makePresent(o) {
     // 跳びの高さ・体ごとの横回転・板の回転（kaze の playerPose と同じ式）
     let jy = 0, ry = 0, bf = 0, bspin = 0, slide = null, bjy = 0;
     if (pa) { const t = S.gt - pa.t0, d = pa.def, u = t / d.dur, k = pa.kind;
-      if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.07), 0, 1), w = clamp(t / (d.hitAt * 0.4), 0, 1), sp = clamp((t - d.hitAt * 0.4) / Math.max(0.05, d.hitAt * 0.6 - 0.035), 0, 1);
-        // 当たりは落ち際（docs/79 §6.2）：跳びは当たりの 4 コマ後に着く曲線（旧は 10 コマ後＝当たりの時刻は頂点の近く、相手の頭上）。頂点を前へ寄せ、当たりの時刻の高さは跳びの 3〜4 割
-        jy = Math.sin(Math.PI * Math.pow(ju, 1.25)) * d.jump;
+      if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.03), 0, 1), w = clamp(t / (d.hitAt * 0.4), 0, 1), sp = clamp((t - d.hitAt * 0.4) / Math.max(0.05, d.hitAt * 0.6 - 0.035), 0, 1);
+        // 当たりは落ち際（docs/79 §6.2）：跳びは当たりの 2 コマ後に着く曲線（旧は 10 コマ後＝当たりの時刻は頂点の近く、相手の頭上）
+        jy = (ju < 0.45 ? Math.sin(Math.PI / 2 * ju / 0.45) : Math.pow(Math.cos(Math.PI / 2 * (ju - 0.45) / 0.55), 1.2)) * d.jump;   // 頂点は 45% の所。当たりの時刻（91%）の高さは跳びの約 1/4（反撃で 0.3m）＝刃が相手の胸を通る
         ry = pa.recoil ? 0 : sg * (-0.9 * easeOut(w) * (1 - sp) + TAU * (0.35 * sp + 0.65 * sp * sp));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
-        if (k === 'counter') { bf = ju * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転
+        if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
         else if (k === 'dash') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
       }
       else if (k === 'stomp') { jy = Math.sin(Math.PI * clamp(u * 1.2, 0, 1)) * d.jump; slide = 1.3; }

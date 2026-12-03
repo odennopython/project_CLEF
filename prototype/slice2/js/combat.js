@@ -70,8 +70,8 @@ const MOVES = {
 const PA = {
   slash1: { dur: 0.44, hitAt: 0.165, cancel: 0.24, lunge: 'lunge' }, slash2: { dur: 0.44, hitAt: 0.165, cancel: 0.24, lunge: 'lunge' },
   slash3: { dur: 0.63, hitAt: 0.27, cancel: 0.43, lunge: 'lunge', heavy: 1, spin: 1, jump: 0.45 },
-  dash: { dur: 0.66, hitAt: 0.30, cancel: 0.50, lunge: 'dashLunge', heavy: 1, spin: 1, jump: 1.0 },
-  counter: { dur: 0.70, hitAt: 0.29, cancel: 0.53, lunge: 'counterLunge', heavy: 1, spin: 1, jump: 1.25 },
+  dash: { dur: 0.66, hitAt: 0.30, cancel: 0.50, lunge: 'dashLunge', heavy: 1, spin: 1, jump: 0.8 },
+  counter: { dur: 0.70, hitAt: 0.29, cancel: 0.53, lunge: 'counterLunge', heavy: 1, spin: 1, jump: 0.95 },   // 跳びの高さ（画だけ）：旧 1.0／1.25 は縦画面の上へ頭と刀が出た（撮って確認）
   deflect: { dur: 0.42 }, dodge: { dur: 0.38 }, back: { dur: 0.34 }, stomp: { dur: 0.54, hitAt: 0.30, jump: 1.1 }, hit: { dur: 0.6 }, issen: { dur: 1.7 }, issenFin: { dur: 2.9 },
 };
 const BRK = { parry: 11, perfect: 18, block: 2, counter: 17, counterMik: 21, debana: 16, stomp: 25, cut: 4, cutOpen: 5, cutHeavy: 8, flank: 12, deflected: 1, windupHit: 2, whiff: 4 };
@@ -664,7 +664,7 @@ function onEv(ev) {
     case 'evaded': bus('slash', { hit: false }); sfx('whoosh'); ui('tag', 'かわされた', 'miss'); break;
     case 'whiff': bus('slash', { hit: false }); ui('tag', '届かない', 'miss'); break;
     case 'shallow': ui('tag', '浅い', 'miss'); break;
-    case 'hit': R.state.combo = 0; bus('playerHit', { greed: ev.greed, why: ev.why }); L.tip = ev.guardBreak ? '赤い形は弾けない。横へはじいて、形の外へ' : ev.greed ? '相手の足元の輪が赤く瞬いたら、斬るのをやめる' : ev.why === 'early' ? '刃が白く光ってから、下へはじく' : '路面の形が濃くなったら、下へはじく';
+    case 'hit': R.state.combo = 0; bus('playerHit', { greed: ev.greed, why: ev.why }); L.tip = ev.guardBreak ? '赤く熱を帯びた風は弾けない。横へはじいて、風の外へ' : ev.greed ? '相手の側から熱い風が吹き返したら、斬るのをやめる' : ev.why === 'early' ? '突風が走り抜けてから、下へはじく' : '風が刃の通り道を教える。風が強まったら、下へはじく';   // 範囲と差の表示が風（wind.js、docs/78 §10）に替わったので、言葉も風に合わせた（旧：路面の形・足元の輪・刃が白く光る）
       ui('tag', ev.guardBreak ? '赤は弾けない' : ev.greed ? '返し — 欲張った' : ev.why === 'early' ? '早すぎた' : ev.why === 'late' ? '遅い' : '斬られた', 'miss'); break;
     case 'break': bus('break', {}); if (!L.finTaught) ui('banner', '崩した — はじいて、とどめ', 'prompt'); break;
     case 'issen': L.finTaught = true; ui('clearPrompt'); sfx('finisher'); bus('finisher:slash', { kill: ev.final }); break;

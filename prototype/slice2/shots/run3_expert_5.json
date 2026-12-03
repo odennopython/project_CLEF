@@ -1,0 +1,335 @@
+{
+ "bot": "expert",
+ "seed": "5",
+ "loadMs": 7295,
+ "end": {
+  "t": 78.4,
+  "losses": 0,
+  "rt": 78.4
+ },
+ "calls": 115,
+ "tris": 126636,
+ "texMB": 82.4,
+ "themes": {
+  "dusk": {
+   "texMB": 82.4,
+   "rtMB": 22.1,
+   "calls": 86,
+   "tris": 96595
+  },
+  "yoi": {
+   "texMB": 82.4,
+   "rtMB": 22.1,
+   "calls": 86,
+   "tris": 91666
+  },
+  "night": {
+   "texMB": 74.4,
+   "rtMB": 23.2,
+   "calls": 115,
+   "tris": 126636
+  }
+ },
+ "occN": 82,
+ "occMed": 0.0068,
+ "occP95": 0.1674,
+ "occMax": 0.2326,
+ "occAt": {
+  "t": 19.2,
+  "o": {
+   "charPx": 9192,
+   "covered": 7309,
+   "ratio": 0.7951,
+   "ratioD": 0.2326,
+   "darkRatio": 0,
+   "white": 0,
+   "tell": false,
+   "mode": "fight",
+   "st": "staggered",
+   "pa": "deflect",
+   "ev": "touch,perfect"
+  },
+  "ev": "touch,perfect"
+ },
+ "occOver": [
+  [
+   7.6,
+   0.1968,
+   "perfect",
+   "deflect"
+  ],
+  [
+   19.2,
+   0.2326,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   22.5,
+   0.1644,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   25.9,
+   0.144,
+   "touch,perfect,break",
+   "deflect"
+  ],
+  [
+   36.4,
+   0.1889,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   40.5,
+   0.1674,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   43.7,
+   0.1369,
+   "strike,touch,perfect",
+   "deflect"
+  ],
+  [
+   48,
+   0.1651,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   53.9,
+   0.102,
+   "stomp",
+   "stomp"
+  ],
+  [
+   62.4,
+   0.2023,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   65.7,
+   0.1486,
+   "touch,perfect",
+   "deflect"
+  ],
+  [
+   70.9,
+   0.1397,
+   "touch,perfect",
+   "deflect"
+  ]
+ ],
+ "tierMax": 4,
+ "speedMulMax": 1.99,
+ "kills": {
+  "0": {
+   "T": 6.13,
+   "st": 4,
+   "rolls": 2.45,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 2.5166666666666626,
+   "broke": true
+  },
+  "1": {
+   "T": 5.97,
+   "st": 4,
+   "rolls": 2.77,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 2.5166666666666626,
+   "broke": true
+  },
+  "2": {
+   "T": 4.82,
+   "st": 4,
+   "rolls": 2.82,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 2.5166666666666626,
+   "broke": true
+  }
+ },
+ "fin": {
+  "cam": {
+   "frames": 3138,
+   "pH": [
+    0.193,
+    0.254,
+    0.465
+   ],
+   "eH": [
+    0.134,
+    0.191,
+    0.246
+   ],
+   "pFeetY": [
+    0.699,
+    0.756,
+    0.82
+   ],
+   "eFeetY": [
+    0.588,
+    0.628,
+    0.672
+   ],
+   "outFrac": 0.0096,
+   "maxDegS": 150,
+   "cuts": 14,
+   "clampFrac": 0.038
+  },
+  "anims": {
+   "e:tell_slash": 11,
+   "e:strike_slash": 11,
+   "k_guard": 13,
+   "k_parry": 1,
+   "e:stagger": 12,
+   "k_flip_a": 13,
+   "k_air_b": 13,
+   "e:cut_a": 10,
+   "k_slash2": 9,
+   "e:cut_b": 9,
+   "k_slash": 9,
+   "k_spin": 8,
+   "recoil": 8,
+   "k_tail": 11,
+   "k_issen_fin": 3,
+   "e:k_struck": 3,
+   "e:k_arch": 3,
+   "e:boardBreak": 3,
+   "e:k_tumble": 3,
+   "e:dissolve": 3,
+   "win": 3,
+   "e:tell_leap": 1,
+   "e:strike_over": 1,
+   "k_issen": 1,
+   "e:tell_thrust": 1,
+   "e:strike_thrust": 1,
+   "k_grind": 1,
+   "e:tell_sweep": 1,
+   "e:strike_sweep": 1,
+   "k_pslide_r": 1,
+   "k_backflip": 1,
+   "e:stagger_cut": 1
+  },
+  "reach": {
+   "n": 31,
+   "miss": 0,
+   "max": 0.228,
+   "sum": 3.496141565494131,
+   "byKind": {
+    "counter": {
+     "n": 13,
+     "miss": 0,
+     "max": 0.225
+    },
+    "slash1": {
+     "n": 10,
+     "miss": 0,
+     "max": 0.188
+    },
+    "slash2": {
+     "n": 8,
+     "miss": 0,
+     "max": 0.228
+    }
+   },
+   "worst": {
+    "kind": "slash2",
+    "d": 1.4,
+    "min": 0.228
+   },
+   "lim": 0.35
+  },
+  "kill": {
+   "T": 4.82,
+   "st": 4,
+   "rolls": 2.82,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 2.5166666666666626,
+   "broke": true
+  },
+  "mom": {
+   "tier": 4,
+   "ms": {
+    "tierT": [
+     7.183333333333313,
+     12.416666666666863,
+     14.90000000000032,
+     4.216666666666657,
+     26.866666666666422
+    ],
+    "ups": 5,
+    "downs": 0,
+    "top": 4
+   },
+   "speedMul": 1.7499999999999987
+  },
+  "stats": {
+   "fightStart": 3,
+   "estep": 15,
+   "tell": 14,
+   "strike": 14,
+   "touch": 13,
+   "parry": 1,
+   "swing": 40,
+   "cut": 31,
+   "deflected": 8,
+   "perfect": 11,
+   "break": 4,
+   "issen": 4,
+   "victory": 3,
+   "fightEnd": 2,
+   "eleap": 1,
+   "phase": 1,
+   "eflow": 2,
+   "stomp": 1,
+   "camcut": 1,
+   "flank": 1,
+   "dodgeStart": 1,
+   "mikiri": 1
+  },
+  "fights": [
+   {
+    "won": true,
+    "ei": 0,
+    "dur": 16.28333333333305
+   },
+   {
+    "won": true,
+    "ei": 1,
+    "dur": 17.599999999999003
+   }
+  ],
+  "switchLog": [
+   {
+    "to": "yoi"
+   },
+   {
+    "to": "night",
+    "mats": 10,
+    "ms": 54
+   }
+  ],
+  "wipeLog": [
+   {
+    "out": 14.88,
+    "dark": 1.4
+   },
+   {
+    "out": 32.65,
+    "dark": 1.23
+   }
+  ],
+  "err": "",
+  "whiteFrames": 22
+ },
+ "errs": []
+}
