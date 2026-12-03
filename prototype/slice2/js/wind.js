@@ -47,7 +47,7 @@ export function makeWind(o) {
           float A = ang + 1.3 * log(r + 0.25) + uFlow / uReach; m = (1.0 - smoothstep(uReach - 0.22, uReach + 0.1, r)) * smoothstep(0.1, 0.7, r) * (0.45 + 0.55 * smoothstep(uReach * 0.35, uReach * 0.9, r));
           per = 8.0; s = A / 6.2832 * 8.0; c = r + uFlow * 0.15; q = 1.0 - r / uReach; }
         float st = streak(s, c, per), sh = streak(s, c + 0.045, per);
-        float front = uFront > 0.0 ? exp(-pow((q - uFront) / 0.16, 2.0)) * 1.2 + smoothstep(uFront, uFront - 0.25, q) * 0.3 : 0.0;   // 突風の前線：刃の向きへ走り抜ける
+        float front = uFront > 0.0 ? exp(-pow((q - uFront) / 0.16, 2.0)) * 0.7 + smoothstep(uFront, uFront - 0.25, q) * 0.2 : 0.0;   // 突風の前線：刃の向きへ走り抜ける
         float cut = mix(1.0, smoothstep(0.3, 0.6, vn(vec2(s * 5.0 - uTime * 3.0, c * 3.0), 4096.0)), uHot);                              // 熱い風：筋が途切れて瞬く
         float glit = uHot * smoothstep(0.90, 0.985, vn(vec2(s * 8.0, c * 21.0 + floor(uTime * 14.0) * 7.0), 4096.0)) * 3.0;               // 路面で弾ける火の粉
         float a = m * (st * cut * (1.0 + front) + glit);
@@ -96,7 +96,7 @@ export function makeWind(o) {
       cur.age += rdt; const fin = Math.min(1, cur.age / 0.14), spd = 1.4 + 4.6 * u * u + (near ? 8 : 0); cur.flow += spd * dt;
       const lg = a.lunged ? 0 : (mv.dash ? Math.max(0, f.d - 1.8) : mv.lunge * 1.4), Rr = mv.reach + lg, U = pTell.material.uniforms, rho = Math.PI - a.aim;
       const K = (0.34 + 0.66 * u * u + (near ? 0.12 : 0)) * fin * LK * (hot ? 1.15 : 1);
-      U.uCol.value.copy(hot ? TINT.hot : base).lerp(hot ? TINT.ember : TINT.gust, hot ? 0.2 * u : near ? 0.5 : 0.2 * u); U.uK.value = K * (hot ? 0.115 : 0.105) * (type0(mv) === 2 ? 0.65 : 1); U.uDk.value = DK * fin * (0.5 + 0.5 * u);
+      U.uCol.value.copy(hot ? TINT.hot : base).lerp(hot ? TINT.ember : TINT.gust, hot ? 0.2 * u : near ? 0.35 : 0.2 * u); U.uK.value = K * (hot ? 0.06 : 0.042) * (type0(mv) === 2 ? 0.65 : 1);   // 2026-12-03：筋を 4 割の明るさへ（旧 0.115／0.105＝筋の芯が HDR で 1.5 を超え、白く飛んでにじんだ。届く直前の前線が足元を白い帯で埋めた。docs/78 §12.3） U.uDk.value = DK * fin * (0.5 + 0.5 * u);
       U.uFlow.value = cur.flow; U.uFront.value = front; U.uHot.value = hot; U.uTime.value = time; U.uDir.value = ARC_DIR; U.uY0.value = 0.3;
       let type = 1, L = Rr, ox = E.x, oz = -E.z, rot = rho;
       if (mv.shape === 'arc') { type = 0; U.uHalf.value = mv.half * Math.PI / 180; }
@@ -108,7 +108,7 @@ export function makeWind(o) {
       const cS = cTmp.copy(hot ? TINT.hot : base).lerp(hot ? TINT.ember : TINT.gust, hot ? 0.1 : near ? 0.6 : 0.3 * u);
       for (let i = 0; i < n; i++) { const r1 = R(i, 0), r2 = R(i, 1), r3 = R(i, 2), r4 = R(i, 3), petal = !hot && r4 > 0.8, v = 0.7 + 0.6 * r3;
         const y = 0.04 + 0.26 * r4 * r4 + 0.05 * Math.sin(time * 3 + r3 * 40) + (near ? 0.1 * r4 : 0), w = petal ? 0.026 : 0.006 + 0.007 * r3, ln = petal ? 0.09 : len * (0.6 + 0.8 * r1);
-        let k = (0.4 + 0.7 * r3) * K * (hot ? 0.7 : 1) * (petal ? 0.55 + 0.45 * Math.sin(time * 17 + i) : 1) * (hot ? 0.75 + 0.25 * Math.sin(time * 31 + i * 1.7) : 1), hx, hz, tx, tz;
+        let k = (0.4 + 0.7 * r3) * K * (hot ? 0.55 : 0.75) * (petal ? 0.55 + 0.45 * Math.sin(time * 17 + i) : 1) * (hot ? 0.75 + 0.25 * Math.sin(time * 31 + i * 1.7) : 1), hx, hz, tx, tz;
         if (type === 0) { const r = L * (1 - 0.62 * r1 * r1) - 0.08, q = fr(r2 + cur.flow * v / (2 * half * L)), th = dirS * (q * 2 - 1) * half, dth = dirS * ln / r;
           k *= edge(q, 0.12) * (near ? (q < front + 0.1 ? 1.2 : 0.6) : 1); hx = r * Math.sin(th); hz = r * Math.cos(th); tx = r * Math.sin(th - dth); tz = r * Math.cos(th - dth); }
         else if (type === 1) { const q = fr(r2 + cur.flow * v / L), s = q * L, wl = (r1 * 2 - 1) * mv.lw * 0.85;
@@ -131,11 +131,11 @@ export function makeWind(o) {
         const frac = broken ? 1 : clamp(gl / gp.max, 0, 1), f = S.dirPE(), P = S.p, back = 0.9, L = f.d + back + 0.25, U = pGap.material.uniforms, rho = Math.PI - Math.atan2(f.x, f.z), ox = P.x - f.x * back, oz = -(P.z - f.z * back);
         const spd = (broken ? 1.2 : 5.5) * (1 - 2 * gp.rally); gp.flow += spd * dt;   // 立ち直りの予兆：風向きが変わる（相手の側から吹き返す）
         const y0 = (1 - frac) * Math.max(0, L - 1.5) * (1 - gp.rally), K = gp.on * LK * (broken ? 0.75 + 0.2 * Math.sin(time * 5) : 0.9 + 0.5 * gp.rally), col = cTmp2.copy(broken ? TINT.still : TINT.gold).lerp(TINT.hot, gp.rally);
-        U.uType.value = 1; U.uCol.value.copy(col); U.uK.value = K * 0.2; U.uDk.value = DK * 1.0 * gp.on; U.uFlow.value = gp.flow; U.uFront.value = 0; U.uHot.value = gp.rally; U.uTime.value = time; U.uLw.value = 0.55; U.uReach.value = L; U.uSize.value = L + 0.4; U.uY0.value = y0;
+        U.uType.value = 1; U.uCol.value.copy(col); U.uK.value = K * 0.065; U.uDk.value = DK * 1.0 * gp.on;   // 旧 0.2（金の筋が主人公の足元から太い光線に見えた） U.uFlow.value = gp.flow; U.uFront.value = 0; U.uHot.value = gp.rally; U.uTime.value = time; U.uLw.value = 0.55; U.uReach.value = L; U.uSize.value = L + 0.4; U.uY0.value = y0;
         pGap.position.set(ox, 0.022, oz); pGap.rotation.y = rho; frame(ox, oz, rho);
         const n = Math.round(40 * (0.35 + 0.65 * frac)), span = L - y0, sg = gp.rally > 0.5 ? -1 : 1;
         for (let i = 0; i < n; i++) { const j = 160 + i, v = 0.7 + 0.6 * R(j, 2), q = fr(R(j, 1) + gp.flow * v / Math.max(1, span)), s = y0 + q * span, wl = (R(j, 0) * 2 - 1) * 0.5, petal = R(j, 3) > 0.72;
-          const y = 0.05 + 0.4 * R(j, 3) * R(j, 3) + 0.05 * Math.sin(time * 3 + j), ln = petal ? 0.09 : 0.35 + 0.45 * R(j, 0), k = 1.5 * K * edge(q, 0.12) * (0.4 + 0.6 * R(j, 2)) * (petal ? 0.6 + 0.4 * Math.sin(time * 17 + j) : 1);
+          const y = 0.05 + 0.4 * R(j, 3) * R(j, 3) + 0.05 * Math.sin(time * 3 + j), ln = petal ? 0.09 : 0.35 + 0.45 * R(j, 0), k = 0.8 * K * edge(q, 0.12) * (0.4 + 0.6 * R(j, 2)) * (petal ? 0.6 + 0.4 * Math.sin(time * 17 + j) : 1);
           put(LX(wl, s - sg * ln), y, LZ(wl, s - sg * ln), LX(wl, s), y, LZ(wl, s), petal && gp.rally < 0.5 ? TINT.petal : col, k, petal ? 0.026 : 0.006 + 0.006 * R(j, 2)); }
         // 崩れ：風が止む。相手のまわりに粒が浮いて漂う
         if (broken) { const E = S.e; for (let i = 0; i < 18; i++) { const j = 205 + i, cyc = fr(time * 0.22 * (0.6 + R(j, 2)) + R(j, 3)), an = R(j, 0) * TAU + time * 0.5 * (R(j, 1) - 0.5), r = 0.55 + 0.75 * R(j, 1), x = E.x + r * Math.sin(an), z = -(E.z + r * Math.cos(an)), y = 0.15 + cyc * 1.5;
@@ -145,7 +145,7 @@ export function makeWind(o) {
     // ── 手応えの突風（旧：広がる輪）：路面を放射に走る筋 ──
     for (let g = gusts.length - 1; g >= 0; g--) { const G = gusts[g]; G.t += rdt; const u = G.t / G.dur; if (u >= 1) { gusts.splice(g, 1); continue; } const e = 1 - Math.pow(1 - u, 3), fade = (1 - u) * (1 - u);
       for (let i = 0; i < 22; i++) { const j = 225 + ((i + G.seed) % 34), an = (i + R(j, 0)) / 22 * TAU, r1 = G.size * e * (0.55 + 0.45 * R(j, 1)), r0 = Math.max(0.2, r1 - (0.25 + 0.5 * R(j, 2)) * (1 - 0.5 * u)), s = Math.sin(an), c = Math.cos(an), y = 0.04 + 0.1 * R(j, 3);
-        put(G.x + r0 * s, y, G.z + r0 * c, G.x + r1 * s, y + 0.03 * e, G.z + r1 * c, G.c, 0.3 * fade * (0.5 + 0.5 * R(j, 2)) * LK, 0.006 + 0.006 * R(j, 1)); } }
+        put(G.x + r0 * s, y, G.z + r0 * c, G.x + r1 * s, y + 0.03 * e, G.z + r1 * c, G.c, 0.2 * fade * (0.5 + 0.5 * R(j, 2)) * LK, 0.006 + 0.006 * R(j, 1)); } }
     gS.setDrawRange(0, nq * 6); mesh.visible = nq > 0; W.stat.quads = nq; W.stat.gusts = gusts.length;
     if (nq > 0) { gS.attributes.position.needsUpdate = gS.attributes.aB.needsUpdate = gS.attributes.aC.needsUpdate = true; }
   };

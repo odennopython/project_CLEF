@@ -1,47 +1,47 @@
 {
  "bot": "expert",
  "seed": "5",
- "loadMs": 7295,
+ "loadMs": 3989,
  "end": {
-  "t": 78.4,
+  "t": 78.9,
   "losses": 0,
-  "rt": 78.4
+  "rt": 78.9
  },
- "calls": 115,
- "tris": 126636,
+ "calls": 116,
+ "tris": 126024,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 86,
-   "tris": 96595
+   "tris": 96117
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 86,
-   "tris": 91666
+   "calls": 87,
+   "tris": 86023
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 115,
-   "tris": 126636
+   "calls": 116,
+   "tris": 126024
   }
  },
- "occN": 82,
- "occMed": 0.0068,
- "occP95": 0.1674,
- "occMax": 0.2326,
+ "occN": 77,
+ "occMed": 0.0084,
+ "occP95": 0.1121,
+ "occMax": 0.2634,
  "occAt": {
-  "t": 19.2,
+  "t": 19.6,
   "o": {
-   "charPx": 9192,
-   "covered": 7309,
-   "ratio": 0.7951,
-   "ratioD": 0.2326,
-   "darkRatio": 0,
+   "charPx": 9080,
+   "covered": 6699,
+   "ratio": 0.7378,
+   "ratioD": 0.2634,
+   "darkRatio": 0.037,
    "white": 0,
    "tell": false,
    "mode": "fight",
@@ -53,74 +53,44 @@
  },
  "occOver": [
   [
-   7.6,
-   0.1968,
-   "perfect",
-   "deflect"
-  ],
-  [
-   19.2,
-   0.2326,
+   19.6,
+   0.2634,
    "touch,perfect",
    "deflect"
   ],
   [
-   22.5,
-   0.1644,
+   22.9,
+   0.1119,
    "touch,perfect",
    "deflect"
   ],
   [
-   25.9,
-   0.144,
-   "touch,perfect,break",
-   "deflect"
-  ],
-  [
-   36.4,
-   0.1889,
+   41.1,
+   0.1789,
    "touch,perfect",
    "deflect"
   ],
   [
-   40.5,
-   0.1674,
+   48.5,
+   0.1077,
    "touch,perfect",
    "deflect"
   ],
   [
-   43.7,
-   0.1369,
-   "strike,touch,perfect",
-   "deflect"
-  ],
-  [
-   48,
-   0.1651,
-   "touch,perfect",
-   "deflect"
-  ],
-  [
-   53.9,
-   0.102,
+   54.4,
+   0.1121,
    "stomp",
    "stomp"
   ],
   [
-   62.4,
-   0.2023,
+   66.3,
+   0.1084,
    "touch,perfect",
    "deflect"
   ],
   [
-   65.7,
-   0.1486,
-   "touch,perfect",
-   "deflect"
-  ],
-  [
-   70.9,
-   0.1397,
+   71.5,
+   0.1158,
    "touch,perfect",
    "deflect"
   ]
@@ -129,7 +99,7 @@
  "speedMulMax": 1.99,
  "kills": {
   "0": {
-   "T": 6.13,
+   "T": 6.53,
    "st": 4,
    "rolls": 2.45,
    "hits": 2,
@@ -138,7 +108,7 @@
    "broke": true
   },
   "1": {
-   "T": 5.97,
+   "T": 6.1,
    "st": 4,
    "rolls": 2.77,
    "hits": 2,
@@ -167,7 +137,7 @@
    "eH": [
     0.134,
     0.191,
-    0.246
+    0.245
    ],
    "pFeetY": [
     0.699,
@@ -222,7 +192,7 @@
    "n": 31,
    "miss": 0,
    "max": 0.228,
-   "sum": 3.496141565494131,
+   "sum": 3.4961415654935406,
    "byKind": {
     "counter": {
      "n": 13,
@@ -300,12 +270,12 @@
    {
     "won": true,
     "ei": 0,
-    "dur": 16.28333333333305
+    "dur": 16.683333333333028
    },
    {
     "won": true,
     "ei": 1,
-    "dur": 17.599999999999003
+    "dur": 17.73333333333233
    }
   ],
   "switchLog": [
@@ -315,17 +285,17 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 54
+    "ms": 24
    }
   ],
   "wipeLog": [
    {
     "out": 14.88,
-    "dark": 1.4
+    "dark": 1.8
    },
    {
-    "out": 32.65,
-    "dark": 1.23
+    "out": 33.05,
+    "dark": 1.37
    }
   ],
   "err": "",

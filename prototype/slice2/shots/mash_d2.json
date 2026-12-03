@@ -1,0 +1,70 @@
+{
+ "連打": {
+  "最大の数": {
+   "sparks": 210,
+   "flares": 1,
+   "trail": 26,
+   "board": 29,
+   "wind": 137,
+   "gusts": 0,
+   "glow": 0,
+   "lines": 1,
+   "plates": 1
+  },
+  "白飛び中央": 1.54,
+  "白飛び95": 4.56,
+  "白飛び最大": 5.51,
+  "描画最大": 87,
+  "三角形最大": 93319,
+  "コマ": 181
+ },
+ "連打の後": {
+  "stats": {
+   "fightStart": 1,
+   "estep": 2,
+   "swing": 71,
+   "dodgeStart": 115,
+   "reading": 2,
+   "touch": 70,
+   "enemyEvade": 1,
+   "tell": 17,
+   "strike": 16,
+   "readDodge": 16,
+   "cut": 3,
+   "shallow": 3
+  },
+  "mode": "attack",
+  "phase": "duel"
+ },
+ "止めて2秒後": {
+  "sparks": 4,
+  "flares": 0,
+  "trail": 0,
+  "board": 0,
+  "wind": 0,
+  "gusts": 0,
+  "glow": 0,
+  "lines": 0,
+  "plates": 0
+ },
+ "やり直し": {
+  "負けた": true,
+  "始まりの数": {
+   "sparks": 0,
+   "flares": 0,
+   "trail": 0,
+   "board": 0,
+   "wind": 0,
+   "gusts": 0,
+   "glow": 0,
+   "lines": 0,
+   "plates": 0
+  },
+  "掃除の回数": [
+   1,
+   2
+  ]
+ },
+ "errs": [],
+ "err": ""
+}

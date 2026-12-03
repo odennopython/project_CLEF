@@ -4,7 +4,7 @@
 //  要約：普段のコマ（強い出来事から 0.35 秒より後）の白飛びの中央値・95%・最大、強い瞬間の最大、出来事の後に白飛びが普段の水準（中央値 +1.5pt）へ戻るまでの秒（最大）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 (async () => { const b = await launch(); const q = process.argv[2] || 'autostart&bot=human&seed=7&q=high', sec = +(process.argv[3] || 60), name = process.argv[4] || 'base', every = +(process.argv[5] || 2);
-  const { p, errs } = await open(b, 390, 844, 1, q);
+  const { p, errs } = await open(b, 390, 844, 1, q, process.env.MOTION ? { init: `try { localStorage.setItem('slice.motion', JSON.stringify({ flash: '${process.env.MOTION}', shake: 'on' })); } catch (e) {}` } : {});
   const SKIP = +(process.env.SKIP || 0); if (SKIP) await p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, false); }, Math.round(SKIP * 60));   // SKIP 秒は描かずに進める（途中の場面だけ測る）
   const rows = []; let t = SKIP, lastEv = 0, shotN = 0, lastShot = -99, lastPeak = -99; const STRONG = /^(parry|perfect|cut|issen|stomp|deflected|hit|mikiri|break|victory|block|fightEnd)/;
   while (t < sec) {

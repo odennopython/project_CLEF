@@ -111,7 +111,7 @@ export function makeFx(o) {
   const flares = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFl.clone()); m.frustumCulled = false; m.visible = false; m.renderOrder = 22; group.add(m); mkDark(m); flares.push({ m, age: 9, life: 0.15, size: 0.5, k: 1, dk: 1 }); }
   let flI = 0;
   F.flare = (pos, color, size = 0.6, life = 0.14, k = 1, ray = 1) => { const f = flares[flI++ % flares.length]; life = Math.min(life, 0.45); if (F.off.flares) k = 0;   // 寿命の上限 0.45 秒（強い光は短く）
-    f.m.position.copy(ride.worldToLocal(pos.clone())); f.m.material.uniforms.uCol.value.copy(colOf(color)); f.m.material.uniforms.uRay.value = ray; f.age = 0; f.life = life; f.size = size; f.k = k; const c = colOf(color); f.dk = Math.min(1, Math.max(c.r, c.g, c.b) / 8); f.m.visible = true; return f; };
+    f.m.position.copy(ride.worldToLocal(pos.clone())); f.m.material.uniforms.uCol.value.copy(colOf(color)); f.m.material.uniforms.uRay.value = ray; f.age = 0; f.life = life; f.size = size; f.k = k; f.m.material.depthTest = false; const c = colOf(color); f.dk = Math.min(1, Math.max(c.r, c.g, c.b) / 8); f.m.visible = true; return f; };
 
   // ── 刃の光の弧（斬り）：刃の根元近くから刃の先の外までの軌跡を、太く長い三日月の帯に ──
   // 新しい所（刃のいる所）が一番太く白く熱い。古い所ほど内側の縁が外へ寄って細く尖り、暗くなる。外の縁（刃の先の軌跡）に鋭い光の線、内へ向かって淡い光の膜

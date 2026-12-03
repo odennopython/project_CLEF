@@ -131,8 +131,9 @@ export function makePresent(o) {
         // 接点の火花・フレア・点光源は、斜めの刃の上（姿勢を解いた後に出す）。火花の一部は刃の斜面に沿って切っ先の側（斜め下）へ滑り落ちる＝受けて流した向き
         PR.after.push(() => { const c = bladeContact(), p = c.p, lp = ride.worldToLocal(p.clone());
           fx.kaze(p, pf ? 110 : 72, pf ? 5.2 : 4.2, COL.white, COL.crimson); fx.streak(lp, V(c.dir.x, c.dir.y, -c.dir.z).multiplyScalar(pf ? 6 : 4.5), pf ? COL.white : COL.crimson, pf ? 14 : 10, 0.7, 0.3);
-          fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.38, pf ? 0.3 : 0.2, pf ? 1.3 : 1.1, 1.5); fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
-          if (pf) fx.backGlow(p, COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });
+          fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.38, pf ? 0.3 : 0.2, pf ? 1.3 : 1.1, 1.5).m.material.depthTest = true;   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
+          fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
+          if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
         fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
         cam.kick(0.9); cam.fovPunch(pf ? 8 : 5); cam.shakeBy(0.05); FE.impact(pf ? 'invert' : 'white', 2);
         if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); FE.rays(0.9, 0.6); fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
