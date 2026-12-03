@@ -635,7 +635,7 @@ function gate(won) {
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
   const S = makeSim({ seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0, start, gate, maxLoss: 1e9, flow: !Q.has('noflow') });
-  L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.lastMsg = 0; L.tip = '';
+  L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.lastMsg = 0; L.tip = ''; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
   L.bot = L.botKind ? makeBot(S, L.botKind, +(Q.get('seed') || 1)) : null;
@@ -664,7 +664,7 @@ function onEv(ev) {
     case 'evaded': bus('slash', { hit: false }); sfx('whoosh'); ui('tag', 'かわされた', 'miss'); break;
     case 'whiff': bus('slash', { hit: false }); ui('tag', '届かない', 'miss'); break;
     case 'shallow': ui('tag', '浅い', 'miss'); break;
-    case 'hit': R.state.combo = 0; bus('playerHit', { greed: ev.greed, why: ev.why }); L.tip = ev.guardBreak ? '赤く熱を帯びた風は弾けない。横へはじいて、風の外へ' : ev.greed ? '相手の側から熱い風が吹き返したら、斬るのをやめる' : ev.why === 'early' ? '突風が走り抜けてから、下へはじく' : '風が刃の通り道を教える。風が強まったら、下へはじく';   // 範囲と差の表示が風（wind.js、docs/78 §10）に替わったので、言葉も風に合わせた（旧：路面の形・足元の輪・刃が白く光る）
+    case 'hit': R.state.combo = 0; bus('playerHit', { greed: ev.greed, why: ev.why }); L.tip = ev.guardBreak ? '得物が赤く光る技は弾けない。横へはじいて避ける' : ev.greed ? '相手の色が戻り、得物が明滅したら、斬るのをやめる' : ev.why === 'early' ? '刃の先がきらりと光ってから、下へはじく' : '構えを見て、刃の先がきらりと光ったら、下へはじく';   // 範囲は表示しない（docs/01「風の領域表示を廃止」）：読みは相手の姿勢・得物の光・音・時間（旧作『風の伝説』と同じ）
       ui('tag', ev.guardBreak ? '赤は弾けない' : ev.greed ? '返し — 欲張った' : ev.why === 'early' ? '早すぎた' : ev.why === 'late' ? '遅い' : '斬られた', 'miss'); break;
     case 'break': bus('break', {}); if (!L.finTaught) ui('banner', '崩した — はじいて、とどめ', 'prompt'); break;
     case 'issen': L.finTaught = true; ui('clearPrompt'); sfx('finisher'); bus('finisher:slash', { kill: ev.final }); break;
@@ -682,7 +682,7 @@ function sync() {
   const st = R.state, S = L.S; if (!S) { st.enemy = null; st.tell = null; return; }
   st.duel = S.ei; st.duels = ENEMY.length; st.hero.hp = 100 - S.p.P; st.hero.maxHp = 100;
   stE.name = S.E.name; stE.posture = S.e.B / 100; stE.kind = KIND[S.ei]; stE.phase = S.phase; stE.phases = S.E.phases; stE.st = S.mode; stE.gap = S.gapLeft(); st.enemy = stE;
-  const a = S.action; if (S.mode === 'attack' && a && !a.resolved) { stTell.attack = 'slash'; stTell.peril = a.peril; stTell.shape = a.move.shape; stTell.dur = a.T - a.t0; stTell.k = clamp((S.gt - a.t0) / Math.max(0.01, stTell.dur), 0, 1); st.tell = stTell; st.tellGlint = a.T - S.gt < 0.175 && a.T - S.gt > 0; } else { st.tell = null; st.tellGlint = false; }
+  const a = S.action; if (S.mode === 'attack' && a && !a.resolved) { stTell.attack = 'slash'; stTell.peril = a.peril; stTell.shape = a.move.shape; stTell.dur = a.T - a.t0; stTell.k = clamp((S.gt - a.t0) / Math.max(0.01, stTell.dur), 0, 1); st.tell = stTell; st.tellGlint = a.T - S.gt < 0.175 && a.T - S.gt > 0; if (st.tellGlint && L.glintId !== a.id) { L.glintId = a.id; sfx('glint'); } } else { st.tell = null; st.tellGlint = false; }   // 着弾の 175ms 前：刃のきらりと同じ時刻に短い高い一音（旧作と同じ「いま」）
   if (L.mode === 'fight') st.phase = S.mode === 'intro' ? 'intro' : 'duel';
   // 教えの言葉（一か所）。模擬の S.msg をそのまま出す
   const m = S.msg; if (m && m.id !== L.lastMsg && S.rt < m.until) { L.lastMsg = m.id; ui('banner', m.sub ? m.text + ' — ' + m.sub : m.text, m.big ? 'rule' : 'prompt'); }

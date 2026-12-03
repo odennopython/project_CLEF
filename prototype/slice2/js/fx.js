@@ -7,8 +7,8 @@
 //  ・火花：刃の接点から飛ぶ短い光の筋（速度の向きに伸ばした板）。白＝弾いた／青白＝弾かれた・受けた／金＝斬れた／藍＝斬られた（docs/01「火花の色の固定」）
 //  ・接点の小さなフレア：芯のにじみ＋横の筋＋細い4本の光条（0.1〜0.2秒）。点光源として路面・壁・人物を照らす（mat.js／shade.js の uFxPos）
 //  ・刃の光の帯：斬りの刃の軌跡を光の帯で残す。帯の中心が周りを照らす
-//  ・予兆の印（技ごと。docs/01「予兆の印を技ごとに」）：横斬り＝棒の先のきらめき／突き＝主人公の首の高さを横切る光の線／足払い＝路面の光の弧。着弾 0.17 秒前に白く太く
-//  ・刃の通り道：差（斬れる時間）のあいだ、二人のあいだの路面に落ちる暖かい光の帯（残りの長さで弱まる。一拍は 1.7 倍の幅。立ち直りの予兆は珊瑚色で明滅）
+//  ・予兆の得物の光（2026-12-03、docs/01「風の領域表示を廃止」、docs/78 §13）：範囲は表示しない（旧作『風の伝説』と同じ）。路面には何も置かない。
+//    弾けない赤い技＝相手の得物が赤く光る（予兆の進みで強まる）／どの技も着弾の 175ms 前に刃の先がきらり（小さく）／立ち直りの予兆＝得物が珊瑚色に明滅。光は相手の得物に付いた線と点だけ
 //  ・とどめの光の一線：相手の胸の高さを横切る長い光の線、その後の静けさ（露出を少し落とす）
 // 粒と帯は「乗り物の座標」（rideGroup の子）に置く＝二人と一緒に進む。照明の位置だけ世界座標へ直して渡す。
 // 2026-12-02 の続き（docs/75 §10、原理13「やり過ぎてちょうど」・原理10「重ねる」）：静かすぎた手応えを大きくした。全画面の色面は使わない（P5 の文法は戻さない）。
@@ -18,7 +18,6 @@
 //  ・とどめ＝太い光の一線＋その外の淡い光の帯（空を背に走る）→ 静けさ → 日が差す（main.js が光の状態を変える）
 //  ・三角形を増やさない工夫：火花の板は生きている物だけを前へ詰めて描く（setDrawRange）＝ふだんは 0 枚
 import * as THREE from 'three';
-import { makeWind } from './wind.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const BLEND = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -36,7 +35,7 @@ export function makeFx(o) {
   const F = { group, light: [{ p: V(), c: new THREE.Color(), t: 0, d: 1 }, { p: V(), c: new THREE.Color(), t: 0, d: 1 }], stat: { sparks: 0 } };
   // 眩しさの元栓（docs/78 §12）：gain＝光の効果の明るさ（設定「光：弱く 0.6／切る 0.35」で main.js が下げる）。off＝?off= で種類ごとに切る（原因の切り分け用）
   // CAP＝種類ごとの「生きている数」の上限。どれも輪の形の置き場（古い物から上書き）か、毎コマ 0 から置き直す物なので、上限を超えて溜まらない。F.count() が毎コマの数、F.peak が通しの最大
-  F.gain = 1; F.off = o.off || {}; F.CAP = { sparks: 360, flares: 4, trail: 64, board: 29, wind: 260, gusts: 3, glow: 1, lines: 4, plates: 3 }; F.peak = {};
+  F.gain = 1; F.off = o.off || {}; F.CAP = { sparks: 360, flares: 4, trail: 64, board: 29, glow: 1, lines: 4 }; F.peak = {};
 
   // ── 光の筋（火花）：N 枚の板。CPU で毎コマ詰める ──
   const N = 520, sp = [];
@@ -155,42 +154,14 @@ export function makeFx(o) {
     m.frustumCulled = false; m.renderOrder = ro; m.visible = false; group.add(m);
     m.set = (a, b, c, w) => { const P = g.attributes.position.array, B = g.attributes.aB.array, Cc = g.attributes.aC.array; for (let k = 0; k < 4; k++) { P.set([a.x, a.y, a.z], k * 3); B.set([b.x, b.y, b.z], k * 3); Cc.set([c.r, c.g, c.b, w], k * 4); } g.attributes.position.needsUpdate = g.attributes.aB.needsUpdate = g.attributes.aC.needsUpdate = true; m.visible = true; };
     return m; };
-  const lineThrust = mkLine(19), lineFin = mkLine(23), lineFinG = mkLine(23), lineBlade = mkLine(21);   // lineBlade：構えの刃に乗せる細い光（present.js が毎コマ呼ぶ間だけ。docs/78 §12.4）
+  const lineEBlade = mkLine(19), lineFin = mkLine(23), lineFinG = mkLine(23), lineBlade = mkLine(21);   // lineBlade：構えの刃に乗せる細い光（present.js が毎コマ呼ぶ間だけ。docs/78 §12.4）／lineEBlade：相手の得物の光（赤い技・立ち直りの予兆。毎コマ置き直す）
+  lineEBlade.material.side = THREE.DoubleSide;   // 帯の板は画面での向き（a→b）によって裏向きになり、片面だと消える（撮って確認）。得物の光は向きに依らず出す
   F.bladeGlint = (k) => { F.state.blade = Math.max(F.state.blade || 0, k); F.state.bladeHold = 2; };   // とどめ：芯の線と、その外の淡い光の帯
-  // 路面の板（刃の通り道の帯・足払いの弧）：路面に貼る加算の板
-  const mRoad = new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uArc: { value: 0 }, uW: { value: 0.12 } }, side: THREE.DoubleSide,
-    vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uK, uArc, uW; varying vec2 vU; void main(){ vec2 q = vU * 2.0 - 1.0; float a;
-      if (uArc > 0.5) { float r = length(q); float ang = atan(q.x, -q.y); a = exp(-pow((r - 0.8) / uW, 2.0)) * smoothstep(1.6, 0.9, abs(ang)); }   // 足払いの弧：主人公の足元を前から回り込む
-      else { a = exp(-pow(q.y / uW, 2.0)) * smoothstep(1.0, 0.75, abs(q.x)); }                                                             // 刃の通り道：横長の光の帯
-      gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
-  }, BLEND));
-  const gap = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mRoad); gap.rotation.x = -Math.PI / 2; gap.frustumCulled = false; gap.visible = false; gap.renderOrder = 18; group.add(gap);
-  const arc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mRoad.clone()); arc.rotation.x = -Math.PI / 2; arc.frustumCulled = false; arc.visible = false; arc.renderOrder = 18; arc.material.uniforms.uArc.value = 1; arc.material.uniforms.uW.value = 0.06; group.add(arc);
   const star = { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFl.clone()) }; star.m.frustumCulled = false; star.m.visible = false; star.m.renderOrder = 22; group.add(star.m); mkDark(star.m);   // 横斬りの予兆：棒の先のきらめき（フレアの1枚を使う）
 
-  // ── slice2（docs/77 §2.4・§2.8、docs/78）：相手の刃の形（扇・線・円）と、斬れる時間の輪を「路面の光」で見せる。面は薄く、縁を濃く（足払いの広い扇が画面を塗りつぶさない）──
-  const mZone = () => new THREE.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new THREE.Color() }, uK: { value: 0 }, uFill: { value: 0.25 }, uType: { value: 0 }, uHalf: { value: 1 }, uReach: { value: 3 }, uLw: { value: 0.6 }, uSize: { value: 4 }, uW: { value: 0.07 } }, side: THREE.DoubleSide,
-    vertexShader: `uniform float uSize; varying vec2 vP; void main(){ vP = position.xz * uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * uSize, 0.0, position.z * uSize, 1.0); }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uK, uFill, uType, uHalf, uReach, uLw, uW; varying vec2 vP;
-      float band(float d, float w){ return exp(-(d * d) / (w * w)); }
-      void main(){ float a = 0.0; float r = length(vP);
-        if (uType < 0.5) { float ang = abs(atan(vP.x, vP.y)); float inA = 1.0 - smoothstep(uHalf - 0.02, uHalf + 0.02, ang), inR = 1.0 - smoothstep(uReach - 0.03, uReach + 0.03, r);
-          a = inA * inR * uFill * (0.3 + 0.7 * r / uReach) + band(r - uReach, uW) * inA + band((ang - uHalf) * r, uW * 0.8) * inR * smoothstep(0.2, 0.6, r); }                    // 扇（薙ぎ）
-        else if (uType < 1.5) { float inX = 1.0 - smoothstep(uLw - 0.03, uLw + 0.03, abs(vP.x)), inY = step(0.0, vP.y) * (1.0 - smoothstep(uReach - 0.03, uReach + 0.03, vP.y));
-          a = inX * inY * uFill * (0.4 + 0.6 * vP.y / uReach) + band(abs(vP.x) - uLw, uW * 0.8) * inY + band(vP.y - uReach, uW) * inX; }                                                 // 線（突き・縦・突進）
-        else if (uType < 2.5) { a = (1.0 - smoothstep(uReach - 0.03, uReach + 0.03, r)) * uFill * (0.3 + 0.7 * r / uReach) + band(r - uReach, uW); }                                     // 円（跳びの着地）
-        else { a = band(r - uReach, uW) + (1.0 - smoothstep(uReach - 0.05, uReach, r)) * uFill; }                                                                                     // 輪（斬れる時間・弾きの輪）
-        gl_FragColor = vec4(uCol * a * uK, 0.0); }`,
-  }, BLEND));
-  const gZone = new THREE.BufferGeometry(); gZone.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, -1, 1, 0, -1, -1, 0, 1, 1, 0, 1]), 3)); gZone.setIndex([0, 2, 1, 1, 2, 3]);
-  const mkZone = () => { const m = new THREE.Mesh(gZone, mZone()); m.frustumCulled = false; m.visible = false; m.renderOrder = 18; m.position.y = 0.025; group.add(m); return m; };
-  const zone = mkZone(), gapRing = mkZone(), rings = [mkZone(), mkZone(), mkZone()].map((m) => ({ m, t: 9, dur: 0.45, size: 3 })); let ringI = 0;
   COL.peril = new THREE.Color(10.0, 1.3, 0.9); COL.crimson = new THREE.Color(9.0, 2.2, 1.6); COL.hot = new THREE.Color(9.0, 6.4, 3.6);
-  F.zoneK = 1;   // 路面の形の明るさ（夜は main.js が上げる）
-  // docs/78 §10：範囲と差の表示は図形をやめ、風（wind.js）で見せる。?zone=old で旧表示（路面の扇・線・円・輪）へ戻せる（比べる用）
-  const wind = /[?&]zone=old\b/.test(location.search) ? null : makeWind({ group }); F.wind = wind; if (wind && F.off.wind) wind.k = 0;
-  F.ring = (lp, size, color, dur = 0.45) => { if (wind) { wind.gust(lp, size, colOf(color), dur); return; } const q = rings[ringI++ % rings.length]; q.m.position.set(lp.x, 0.03, lp.z); q.t = 0; q.dur = dur; q.size = size; const u = q.m.material.uniforms; u.uCol.value.copy(colOf(color)); u.uType.value = 3; u.uFill.value = 0; q.m.visible = true; };
+  // F.ring（弾き・とどめ・崩しの「放射の突風」の口）は中身を空にした（docs/01「風の領域表示を廃止」）。呼ぶ側（present.js）を壊さないために口だけ残す。画面にも路面にも何も残さない
+  F.ring = () => {};
   // 旧作の火花（速さに沿う細い筋。重力 8、空気抵抗 1.4/秒、路面で跳ねる 0.35、寿命 0.25〜0.95 秒）。色は新海調の光：芯は白熱、紅（弾いた）／青白（弾かれた）／鈍い橙（受け）
   F.kaze = (pos, count, power, col, col2, dull) => { const lp = ride.worldToLocal(pos.clone()), c1 = colOf(col), c2 = colOf(col2 || col);
     for (let i = 0; i < count; i++) { const a = Math.random() * 6.2832, b = (Math.random() - 0.2) * Math.PI, sp0 = power * (0.5 + Math.pow(Math.random(), 0.7) * 1.4);
@@ -253,35 +224,18 @@ export function makeFx(o) {
     if (bglow.m.visible) { bglow.age += rdt; const u = bglow.age / bglow.life; if (u >= 1) bglow.m.visible = false; else { const e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3); bglow.m.scale.set(bglow.size * (0.6 + 0.4 * e), bglow.size * (0.6 + 0.4 * e), 1); mBG.uniforms.uOpen.value = e; mBG.uniforms.uK.value = bglow.k * G * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.6)); } }
     // 予兆の印
     const st = ctx.st, tl = st && st.tell, e = ctx.enemy, h = ctx.hero, glint = st && st.tellGlint ? 1 : 0;
-    star.m.visible = false; lineThrust.visible = false; arc.visible = false;
-    if (tl && e && h) { const k = tl.k, pre = Math.min(1, k * 3);
-      if (tl.peril) { e.grip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.3 + 0.16 * k) * (0.85 + 0.15 * Math.sin(performance.now() / 1000 * 30)); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(COL.peril); star.m.material.uniforms.uK.value = 0.5 + 0.7 * pre; star.m.material.uniforms.uRay.value = 5; star.m.visible = true; }   // 赤い技：刃の根元の赤い十字（弾けない）
-      else if (tl.attack === 'slash') { e.tip(tmp); star.m.position.copy(ride.worldToLocal(tmp.clone())); const sz = (0.12 + 0.08 * k) * (glint ? (wind ? 1.4 : 2.4) : 1); star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); star.m.material.uniforms.uK.value = (0.2 + 0.4 * pre) * (glint ? (wind ? 1.5 : 2.6) : 0.6); star.m.material.uniforms.uRay.value = 2.5; star.m.visible = true; }   // 刃のきらり（届く 175ms 前に白く）。風の表示（wind.js）では「いつ」を突風の前線が担うので、きらりは小さく（人物を覆わない）
-      else if (tl.attack === 'thrust') { h.neck(tmp); e.tip(tmp2); tmp.y += 0.02; const y = tmp.y; const a = ride.worldToLocal(V(tmp2.x, y, tmp.z)), b = ride.worldToLocal(V(tmp.x - 0.7, y, tmp.z)); lineThrust.set(a, b, (glint ? COL.white : COL.warm).clone().multiplyScalar((0.25 + 0.5 * pre) * (glint ? 2.4 : 1.0)), glint ? 0.02 : 0.011); }   // 突きの首の線：太く明るく（旧 0.006／0.012。docs/76 §6-17）
-      else if (tl.attack === 'sweep') { h.root.getWorldPosition(tmp); const lp = ride.worldToLocal(tmp.clone()); arc.position.set(lp.x, 0.025, lp.z); arc.scale.set(1.6, 1.6, 1); arc.material.uniforms.uCol.value.copy(glint ? COL.white : COL.warm); arc.material.uniforms.uK.value = (0.12 + 0.3 * pre) * (glint ? 2.4 : 1); arc.material.uniforms.uW.value = glint ? 0.09 : 0.05; arc.visible = true; }
+    star.m.visible = false; lineEBlade.visible = false;
+    const S = ctx.sim, now = performance.now() / 1000;
+    const camL = ride.worldToLocal(camera.getWorldPosition(V())), toCam = (q) => q.add(camL.clone().sub(q).normalize().multiplyScalar(0.07));   // 得物の光は得物の芯を通るので、そのままでは得物の面に隠れる＝カメラの側へ 7cm 寄せる（深さは見たまま＝手前の主人公には隠れる）
+    if (tl && e && !F.off.tell) { const k = tl.k, pre = Math.min(1, k * 3);
+      e.grip(tmp); e.tip(tmp2); const ga = toCam(ride.worldToLocal(tmp.clone().lerp(tmp2, 0.12))), tb = toCam(ride.worldToLocal(tmp2.clone()));
+      if (tl.peril) { const pu = 0.8 + 0.2 * Math.sin(now * 16);   // 弾けない赤い技：得物が赤く光る（旧作と同じ）。予兆の進みで強まり、速く脈打つ
+        lineEBlade.set(ga, tb, COL.peril.clone().multiplyScalar((0.16 + 0.34 * pre) * pu * (glint ? 1.5 : 1) * G), 0.022 + 0.012 * k); }
+      if (glint) { star.m.position.copy(tb); const sz = tl.peril ? 0.2 : 0.17; star.m.scale.set(sz, sz, 1); star.m.material.uniforms.uCol.value.copy(tl.peril ? COL.peril : COL.white); star.m.material.uniforms.uK.value = (tl.peril ? 0.9 : 0.8) * G; star.m.material.uniforms.uRay.value = 2.5; star.m.visible = true; }   // 着弾の 175ms 前：刃の先のきらり（小さく。人物を覆わない）
     }
-    syncDark(star.m, SHADOW.flare * 0.8 * (star.m.visible ? Math.min(1, star.m.material.uniforms.uK.value) : 0));
-    // 刃の通り道（差のあいだ）：二人のあいだの路面に落ちる光の帯
-    if (st && st.gap > 0 && h && e) { h.root.getWorldPosition(tmp); e.root.getWorldPosition(tmp2); const a = ride.worldToLocal(tmp.clone()), b = ride.worldToLocal(tmp2.clone());
-      gap.position.set((a.x + b.x) / 2, 0.022, (a.z + b.z) / 2 - 0.05); gap.scale.set(Math.abs(b.x - a.x) + 0.6, st.gapBy === 'perfect' ? 0.7 : 0.42, 1);
-      gap.rotation.z = -Math.atan2(b.z - a.z, b.x - a.x) * 0;
-      const warn = st.gapWarn > 0, fl = warn ? 0.55 + 0.45 * Math.sin(performance.now() / 1000 * 30) : 1;
-      mRoad.uniforms.uCol.value.copy(warn ? COL.coral : COL.gold); mRoad.uniforms.uK.value = (0.12 + 0.22 * st.gap) * fl * (st.gapBy === 'perfect' ? 1.3 : 1); mRoad.uniforms.uW.value = st.gapBy === 'perfect' ? 0.2 : 0.12; gap.visible = true;
-    } else gap.visible = false;
-    // slice2：刃の形（路面の光）。模擬（ctx.sim）の技・向き・届く距離をそのまま描く
-    if (wind) wind.update(rdt, dt, ctx); else { const S = ctx.sim, a = S && S.action, ZK = F.zoneK; zone.visible = false; gapRing.visible = false;
-      if (S && S.mode === 'attack' && a && !a.resolved) { const mv = a.move, u = Math.min(1, Math.max(0, (S.gt - a.t0) / (a.T - a.t0))), near = a.T - S.gt < 0.175, U = zone.material.uniforms, E = S.e, P = S.p, f = S.dirPE();
-        const lg = a.lunged ? 0 : (mv.dash ? Math.max(0, f.d - 1.8) : mv.lunge * 1.4), Rr = mv.reach + lg;
-        U.uCol.value.copy(a.peril ? COL.peril : near ? COL.warm : COL.coral); U.uK.value = (0.16 + 0.42 * u * u + (near ? 0.25 : 0)) * (a.peril ? 1.2 : 1) * ZK; U.uFill.value = mv.half > 90 ? 0.05 : 0.12; U.uW.value = near ? 0.1 : 0.06;
-        if (mv.shape === 'arc') { U.uType.value = 0; U.uHalf.value = mv.half * Math.PI / 180; U.uReach.value = Rr; U.uSize.value = Rr + 0.4; zone.position.set(E.x, 0.025, -E.z); zone.rotation.y = Math.PI - a.aim; }
-        else if (mv.shape === 'circle') { const cx = a.leapt ? (E.tw ? E.tw.tx : E.x) : P.x - f.x, cz = a.leapt ? (E.tw ? E.tw.tz : E.z) : P.z - f.z; U.uType.value = 2; U.uReach.value = mv.reach; U.uSize.value = mv.reach + 0.4; zone.position.set(cx, 0.025, -cz); zone.rotation.y = 0; }
-        else { const L2 = mv.rush ? f.d + 3.2 : Rr; U.uType.value = 1; U.uLw.value = mv.lw; U.uReach.value = L2; U.uSize.value = L2 + 0.4; zone.position.set(E.x, 0.025, -E.z); zone.rotation.y = Math.PI - a.aim; }
-        zone.visible = true; }
-      // 差：斬れる時間は相手の足元の光の輪（残りで縮む）。立ち直りの予兆は珊瑚色で明滅。崩れは白く脈打つ
-      if (S && S.mode !== 'falling' && S.mode !== 'victory' && S.mode !== 'defeat') { const gl = S.gapLeft(), U = gapRing.material.uniforms, now = performance.now() / 1000;
-        if (S.mode === 'broken') { U.uType.value = 3; U.uReach.value = 1.6; U.uSize.value = 2.0; U.uFill.value = 0.12; U.uW.value = 0.07; U.uCol.value.copy(COL.white); U.uK.value = (0.14 + 0.08 * Math.sin(now * 14)) * ZK; gapRing.position.set(S.e.x, 0.028, -S.e.z); gapRing.visible = true; }
-        else if (gl > 0) { const rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally, rr = 0.7 + Math.min(1.7, gl) * 0.9; U.uType.value = 3; U.uReach.value = rr; U.uSize.value = rr + 0.4; U.uFill.value = 0.1; U.uW.value = rally ? 0.09 : 0.05; U.uCol.value.copy(rally ? COL.peril : COL.gold); U.uK.value = (rally ? 0.16 + 0.12 * Math.sin(now * 40) : 0.13) * ZK; gapRing.position.set(S.e.x, 0.028, -S.e.z); gapRing.visible = true; } }
-      for (const q of rings) { if (!q.m.visible) continue; q.t += rdt; const u = q.t / q.dur; if (u >= 1) { q.m.visible = false; continue; } const e = 1 - Math.pow(1 - u, 3), U = q.m.material.uniforms; U.uReach.value = q.size * e; U.uSize.value = q.size * e + 0.5; U.uW.value = 0.05 + 0.1 * (1 - u); U.uK.value = 0.22 * (1 - u) * ZK; } }
+    // 立ち直りの予兆（欲張りの危険）：差の終わり際、相手の得物が珊瑚色に明滅する（色が戻る＝present.js が彩度を戻す）。路面には出さない
+    if (!tl && e && S && S.E && S.E.greed && S.mode === 'staggered' && !F.off.tell) { const gl = S.gapLeft(); if (gl > 0 && gl < S.C.rally) { e.grip(tmp); e.tip(tmp2); lineEBlade.set(toCam(ride.worldToLocal(tmp.clone().lerp(tmp2, 0.12))), toCam(ride.worldToLocal(tmp2.clone())), COL.coral.clone().multiplyScalar((0.2 + 0.16 * Math.sin(now * 40)) * G), 0.022); } }
+    syncDark(star.m, SHADOW.flare * 0.6 * (star.m.visible ? Math.min(1, star.m.material.uniforms.uK.value) : 0));
     // 板の回転の光の軌跡
     if (bTrail.who && bTrail.age > bTrail.until + 1.5) { bTrail.who = null; bTrail.pts.length = 0; }
     if (bTrail.who && bTrail.who.board) { bTrail.age += dt; const b = bTrail.who.board, sc = bTrail.who.s || 1;
@@ -304,12 +258,12 @@ export function makeFx(o) {
   };
   F.finLine = (center, side, dur = 0.9, dir) => { const c = ride.worldToLocal(center.clone()), d = dir || V(1, 0, 0); F.state.finA = c.clone().addScaledVector(d, -7).add(V(0, 0.05, 0)); F.state.finB = c.clone().addScaledVector(d, 7).add(V(0, -0.05, 0)); F.state.finLine = F.state.finDur = dur; F.lightAt(center, COL.white, 0.6, 0.35); };
   // 計器と掃除（docs/78 §12）。count＝今コマ生きている数。clear＝全部を消す（戦いの始まり・区画の切り替え・やり直し・タイトルへ戻る時に main.js が呼ぶ）
-  F.count = () => ({ sparks: F.stat.sparks, flares: flares.filter((f) => f.m.visible).length + (star.m.visible ? 1 : 0), trail: trail.on ? trail.pts.length : 0, board: bTrail.who ? bTrail.pts.length : 0, wind: wind ? wind.stat.quads : 0, gusts: wind ? wind.stat.gusts : rings.filter((q) => q.m.visible).length, glow: bglow.m.visible ? 1 : 0, lines: (lineThrust.visible ? 1 : 0) + (lineFin.visible ? 1 : 0) + (lineFinG.visible ? 1 : 0) + (lineBlade.visible ? 1 : 0), plates: (gap.visible ? 1 : 0) + (arc.visible ? 1 : 0) + (wind ? (wind.stat.tell ? 1 : 0) + (wind.stat.gap ? 1 : 0) : (zone.visible ? 1 : 0) + (gapRing.visible ? 1 : 0)) });
+  F.count = () => ({ sparks: F.stat.sparks, flares: flares.filter((f) => f.m.visible).length + (star.m.visible ? 1 : 0), trail: trail.on ? trail.pts.length : 0, board: bTrail.who ? bTrail.pts.length : 0, glow: bglow.m.visible ? 1 : 0, lines: (lineEBlade.visible ? 1 : 0) + (lineFin.visible ? 1 : 0) + (lineFinG.visible ? 1 : 0) + (lineBlade.visible ? 1 : 0) });
   F.clear = () => { for (const s of sp) s.on = false; gS.setDrawRange(0, 0); mSp.visible = mSpD.visible = false; F.stat.sparks = 0;
     for (const f of flares) { f.m.visible = false; f.m.dark.visible = false; f.age = 9; } star.m.visible = false; star.m.dark.visible = false;
     trail.on = false; trail.pts.length = 0; trail.mesh.visible = false; ribbon.visible = false; bTrail.who = null; bTrail.pts.length = 0; bTrail.mesh.visible = false;
-    bglow.m.visible = false; bglow.age = 9; F.state.finLine = 0; lineFin.visible = lineFinG.visible = lineThrust.visible = lineBlade.visible = false; F.state.blade = F.state.bladeK = F.state.bladeHold = 0; gap.visible = arc.visible = zone.visible = gapRing.visible = false; for (const q of rings) { q.m.visible = false; q.t = 9; }
-    for (const L of F.light) L.t = 0; MU.uFxCol.value.setRGB(0, 0, 0); MU.uFxCol2.value.setRGB(0, 0, 0); if (wind) wind.clear(); F.cleared = (F.cleared || 0) + 1; };
-  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineThrust.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); lineBlade.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); if (wind) wind.setRes(w, h); };
+    bglow.m.visible = false; bglow.age = 9; F.state.finLine = 0; lineFin.visible = lineFinG.visible = lineEBlade.visible = lineBlade.visible = false; F.state.blade = F.state.bladeK = F.state.bladeHold = 0;
+    for (const L of F.light) L.t = 0; MU.uFxCol.value.setRGB(0, 0, 0); MU.uFxCol2.value.setRGB(0, 0, 0); F.cleared = (F.cleared || 0) + 1; };
+  F.setRes = (w, h) => { mS.uniforms.uRes.value.set(w, h); lineEBlade.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); lineBlade.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); };
   return F;
 }

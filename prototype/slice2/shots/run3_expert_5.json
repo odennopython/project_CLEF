@@ -1,47 +1,47 @@
 {
  "bot": "expert",
  "seed": "5",
- "loadMs": 3989,
+ "loadMs": 3912,
  "end": {
-  "t": 78.9,
+  "t": 78.7,
   "losses": 0,
-  "rt": 78.9
+  "rt": 78.7
  },
- "calls": 116,
- "tris": 126024,
+ "calls": 114,
+ "tris": 125302,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 86,
-   "tris": 96117
+   "tris": 96055
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 87,
-   "tris": 86023
+   "calls": 83,
+   "tris": 86027
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 116,
-   "tris": 126024
+   "calls": 114,
+   "tris": 125302
   }
  },
- "occN": 77,
- "occMed": 0.0084,
- "occP95": 0.1121,
- "occMax": 0.2634,
+ "occN": 75,
+ "occMed": 0.0042,
+ "occP95": 0.1108,
+ "occMax": 0.2624,
  "occAt": {
   "t": 19.6,
   "o": {
-   "charPx": 9080,
-   "covered": 6699,
-   "ratio": 0.7378,
-   "ratioD": 0.2634,
-   "darkRatio": 0.037,
+   "charPx": 9111,
+   "covered": 6302,
+   "ratio": 0.6917,
+   "ratioD": 0.2624,
+   "darkRatio": 0.0369,
    "white": 0,
    "tell": false,
    "mode": "fight",
@@ -54,43 +54,43 @@
  "occOver": [
   [
    19.6,
-   0.2634,
+   0.2624,
    "touch,perfect",
    "deflect"
   ],
   [
    22.9,
-   0.1119,
+   0.1063,
    "touch,perfect",
    "deflect"
   ],
   [
-   41.1,
-   0.1789,
+   40.8,
+   0.1894,
    "touch,perfect",
    "deflect"
   ],
   [
-   48.5,
-   0.1077,
+   48.3,
+   0.1108,
    "touch,perfect",
    "deflect"
   ],
   [
-   54.4,
-   0.1121,
+   54.1,
+   0.1057,
    "stomp",
    "stomp"
   ],
   [
-   66.3,
-   0.1084,
+   66,
+   0.1083,
    "touch,perfect",
    "deflect"
   ],
   [
-   71.5,
-   0.1158,
+   71.2,
+   0.1172,
    "touch,perfect",
    "deflect"
   ]
@@ -108,7 +108,7 @@
    "broke": true
   },
   "1": {
-   "T": 6.1,
+   "T": 5.83,
    "st": 4,
    "rolls": 2.77,
    "hits": 2,
@@ -137,7 +137,7 @@
    "eH": [
     0.134,
     0.191,
-    0.245
+    0.246
    ],
    "pFeetY": [
     0.699,
@@ -192,7 +192,7 @@
    "n": 31,
    "miss": 0,
    "max": 0.228,
-   "sum": 3.4961415654935406,
+   "sum": 3.4961415654938572,
    "byKind": {
     "counter": {
      "n": 13,
@@ -275,7 +275,7 @@
    {
     "won": true,
     "ei": 1,
-    "dur": 17.73333333333233
+    "dur": 17.466666666665677
    }
   ],
   "switchLog": [
@@ -285,7 +285,7 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 24
+    "ms": 22
    }
   ],
   "wipeLog": [
@@ -295,7 +295,7 @@
    },
    {
     "out": 33.05,
-    "dark": 1.37
+    "dark": 1.1
    }
   ],
   "err": "",

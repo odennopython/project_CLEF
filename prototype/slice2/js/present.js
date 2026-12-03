@@ -250,7 +250,9 @@ export function makePresent(o) {
     place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
     if (e) { if (!PR.e.gone) e.root.visible = true; const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart'].includes(S.mode);
       if (!(PR.kill && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
-      killTick(S, e, rdt); }
+      killTick(S, e, rdt);
+      // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
+      if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }

@@ -1,72 +1,60 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 12578,
+ "loadMs": 4500,
  "end": {
-  "t": 82,
+  "t": 82.3,
   "losses": 0,
-  "rt": 82
+  "rt": 82.3
  },
- "calls": 116,
- "tris": 123210,
+ "calls": 112,
+ "tris": 122980,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 86,
-   "tris": 96342
+   "tris": 96208
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
-   "calls": 93,
-   "tris": 93802
+   "calls": 91,
+   "tris": 93612
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 116,
-   "tris": 123210
+   "calls": 112,
+   "tris": 122980
   }
  },
- "occN": 89,
- "occMed": 0.0096,
- "occP95": 0.0927,
- "occMax": 0.1084,
+ "occN": 94,
+ "occMed": 0.0061,
+ "occP95": 0.0944,
+ "occMax": 0.1011,
  "occAt": {
-  "t": 67.6,
+  "t": 74.1,
   "o": {
-   "charPx": 4116,
-   "covered": 302,
-   "ratio": 0.0734,
-   "ratioD": 0.1084,
+   "charPx": 4944,
+   "covered": 441,
+   "ratio": 0.0892,
+   "ratioD": 0.1011,
    "darkRatio": 0,
    "white": 0,
    "tell": true,
    "mode": "fight",
    "st": "attack",
    "pa": "slash3",
-   "ev": "estep,deflected,tell:kaeshi"
+   "ev": "deflected,tell:kaeshi"
   },
-  "ev": "estep,deflected,tell:kaeshi"
+  "ev": "deflected,tell:kaeshi"
  },
  "occOver": [
   [
-   39.9,
-   0.1012,
-   "parry",
-   "deflect"
-  ],
-  [
-   67.6,
-   0.1084,
-   "estep,deflected,tell:kaeshi",
-   "slash3"
-  ],
-  [
-   73.9,
-   0.1074,
+   74.1,
+   0.1011,
    "deflected,tell:kaeshi",
    "slash3"
   ]
@@ -84,7 +72,7 @@
    "broke": true
   },
   "1": {
-   "T": 6.47,
+   "T": 6.73,
    "st": 4,
    "rolls": 2.77,
    "hits": 2,
@@ -128,7 +116,7 @@
    "outFrac": 0.0057,
    "maxDegS": 150,
    "cuts": 13,
-   "clampFrac": 0.062
+   "clampFrac": 0.065
   },
   "anims": {
    "e:tell_slash": 15,
@@ -167,7 +155,7 @@
    "n": 42,
    "miss": 0,
    "max": 0.318,
-   "sum": 5.069269825942234,
+   "sum": 5.0692698259422295,
    "byKind": {
     "counter": {
      "n": 15,
@@ -247,7 +235,7 @@
    {
     "won": true,
     "ei": 1,
-    "dur": 19.59999999999889
+    "dur": 19.86666666666554
    }
   ],
   "switchLog": [
@@ -257,7 +245,7 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 31
+    "ms": 18
    }
   ],
   "wipeLog": [
@@ -267,7 +255,7 @@
    },
    {
     "out": 34.95,
-    "dark": 1.73
+    "dark": 2
    }
   ],
   "err": "",

@@ -1,0 +1,437 @@
+{
+ "rows": [
+  {
+   "label": "kesa 25%",
+   "feet": [
+    176.67925111837545,
+    516.1779367039632
+   ],
+   "head": [
+    191.32982208150483,
+    370.4584337918177
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.26,
+   "glint": false,
+   "left": 0.834
+  },
+  {
+   "label": "kesa 60%",
+   "feet": [
+    175.74466083882757,
+    518.2273243998576
+   ],
+   "head": [
+    192.77762081384898,
+    371.8235734794013
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.61,
+   "glint": false,
+   "left": 0.434
+  },
+  {
+   "label": "kesa -150ms",
+   "feet": [
+    171.71583019625757,
+    531.8664010144744
+   ],
+   "head": [
+    186.02073484157845,
+    378.89408293534154
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.88,
+   "glint": true,
+   "left": 0.134
+  },
+  {
+   "label": "kesa -40ms",
+   "feet": [
+    168.90879356444418,
+    542.7454328866069
+   ],
+   "head": [
+    119.50057862652086,
+    398.75773903205135
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.97,
+   "glint": true,
+   "left": 0.034
+  },
+  {
+   "label": "thrust 25%",
+   "feet": [
+    175.20950690814848,
+    516.289089216209
+   ],
+   "head": [
+    180.82565641667802,
+    365.12328197251156
+   ],
+   "cnt": {
+    "sparks": 1,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.26,
+   "glint": false,
+   "left": 0.986
+  },
+  {
+   "label": "thrust 60%",
+   "feet": [
+    175.49669582004688,
+    518.6407713383363
+   ],
+   "head": [
+    183.27375381771847,
+    366.1674604270739
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.61,
+   "glint": false,
+   "left": 0.519
+  },
+  {
+   "label": "thrust -150ms",
+   "feet": [
+    168.07721019525087,
+    542.6343818615072
+   ],
+   "head": [
+    150.7596169372361,
+    391.5133512111154
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.9,
+   "glint": true,
+   "left": 0.136
+  },
+  {
+   "label": "thrust -40ms",
+   "feet": [
+    164.46509499827022,
+    556.7603571687812
+   ],
+   "head": [
+    142.6464666881835,
+    398.30364537881474
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 0
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.97,
+   "glint": true,
+   "left": 0.036
+  },
+  {
+   "label": "sweep 25%",
+   "feet": [
+    175.34463960823305,
+    515.2408927430557
+   ],
+   "head": [
+    177.38226222237157,
+    433.37119216114735
+   ],
+   "cnt": {
+    "sparks": 2,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.26,
+   "glint": false,
+   "left": 0.844
+  },
+  {
+   "label": "sweep 60%",
+   "feet": [
+    175.75581765131474,
+    517.361993702563
+   ],
+   "head": [
+    178.44636612750557,
+    436.36023057214817
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.61,
+   "glint": false,
+   "left": 0.444
+  },
+  {
+   "label": "sweep -150ms",
+   "feet": [
+    171.40526714543773,
+    532.6981783296494
+   ],
+   "head": [
+    117.54505522278637,
+    439.5516271063813
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.87,
+   "glint": true,
+   "left": 0.144
+  },
+  {
+   "label": "sweep -40ms",
+   "feet": [
+    170.15496254876453,
+    539.6603010707847
+   ],
+   "head": [
+    111.35640238550506,
+    442.5810283249278
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.98,
+   "glint": true,
+   "left": 0.027
+  },
+  {
+   "label": "pierce 25%",
+   "feet": [
+    170.15963275864948,
+    500.467658724093
+   ],
+   "head": [
+    174.82692916156878,
+    358.5685149123637
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.26,
+   "glint": false,
+   "left": 0.851
+  },
+  {
+   "label": "pierce 60%",
+   "feet": [
+    169.8803637827058,
+    502.45524142370226
+   ],
+   "head": [
+    176.32242650314495,
+    359.78974219788796
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.61,
+   "glint": false,
+   "left": 0.451
+  },
+  {
+   "label": "pierce -150ms",
+   "feet": [
+    164.95378998134657,
+    532.6115948138078
+   ],
+   "head": [
+    150.5138483192148,
+    391.11524906837064
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.88,
+   "glint": true,
+   "left": 0.134
+  },
+  {
+   "label": "pierce -40ms",
+   "feet": [
+    162.61996484875394,
+    544.9753570127857
+   ],
+   "head": [
+    145.496442780078,
+    396.2037370709954
+   ],
+   "cnt": {
+    "sparks": 0,
+    "flares": 1,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0,
+   "mode": "attack",
+   "k": 0.97,
+   "glint": true,
+   "left": 0.034
+  },
+  {
+   "label": "差 0.2s",
+   "feet": [
+    118.33052564824662,
+    545.189959579756
+   ],
+   "head": [
+    120.79717688524708,
+    338.9514652162198
+   ],
+   "cnt": {
+    "sparks": 184,
+    "flares": 1,
+    "trail": 0,
+    "board": 10,
+    "glow": 1,
+    "lines": 1
+   },
+   "desat": 0.07,
+   "mode": "staggered",
+   "k": null,
+   "glint": false,
+   "left": null
+  },
+  {
+   "label": "立ち直りの予兆",
+   "feet": [
+    130.0814068546812,
+    488.91949711593765
+   ],
+   "head": [
+    135.40042699584725,
+    345.38978937346104
+   ],
+   "cnt": {
+    "sparks": 2,
+    "flares": 0,
+    "trail": 0,
+    "board": 0,
+    "glow": 0,
+    "lines": 1
+   },
+   "desat": 0.012,
+   "mode": "staggered",
+   "k": null,
+   "glint": false,
+   "left": null
+  }
+ ],
+ "errs": []
+}

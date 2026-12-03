@@ -41,7 +41,7 @@ if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') ||
 const QS = qOf(qStart);
 // 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
 const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
-const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => { OFF[k] = true; });   // ?off=bloom,rays,flare,cap,wind,sparks,flares,trail,glow,kick,tier,sun：光の効果を種類ごとに切る（眩しさの原因の切り分け。docs/78 §12）
+const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => { OFF[k] = true; });   // ?off=bloom,rays,flare,cap,tell,sparks,flares,trail,glow,kick,tier,sun：光の効果を種類ごとに切る（眩しさの原因の切り分け。docs/78 §12）
 const opt = { off: OFF, a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -176,7 +176,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('input', () => { if (FE.flow < 0.98 && FE.flowT < FE.flowH + FE.flowB) { FE.flowK = FE.flow; FE.flowT = 0; FE.flowH = 0; FE.flowB = 0.2; } });   // 入力で打ち切る
   R.bus.on('finisher:resume', (d) => { if (d && d.kill) { flowDip(0.3, 0.45, 1.05); if (R.audio && R.audio.duck) R.audio.duck(1.2, 0.35); } });   // 静けさが明けると日が差す。倒した時は 1.5 秒の間（流れ 0.3 倍→戻す、曲を下げる）   // 静けさが明けると日が差す（光の状態が変わり、勝負のあとまで残る）
   R.bus.on('tier', (d) => { FE.tier = d.value; });
-  // 掃除（docs/78 §12）：戦いの始まり・タイトルへ戻る時に、前の光（火花・粒・軌跡・風の筋・板・点光源）と後処理の量を全部消す。暗転が明ける時にも（下の wipeTick）
+  // 掃除（docs/78 §12）：戦いの始まり・タイトルへ戻る時に、前の光（火花・粒・軌跡・得物の光・点光源）と後処理の量を全部消す。暗転が明ける時にも（下の wipeTick）
   const clearFx = () => { fx.clear(); FE.kick = 0; FE.kickT = 9; FE.white = 0; FE.whiteF = 0; FE.shade = 0; FE.shadeT = 9; FE.tint = 0; FE.rayB = 0; FE.flareB = 0; FE.satK = 1; FE.satT = 9; post.comp.uWhite.value = 0; };
   R.bus.on('title', clearFx);
   R.bus.on('duel:start', () => { clearFx(); FE.flowK = 1; FE.flowT = 9; enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0; FE.sun = 0; FE.sunT = 0; });
@@ -324,7 +324,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     // 光の状態（段・とどめの後の日差し）は「眩しさ」ではなく「色と向き」で見せる：露出・光芒・フレアの足しは小さく（旧：段ごとに露出 +3.5%・光芒 +22%、日差しで露出 +10%・光芒 +70%・フレア +0.7＝段 3 と日差しで露出 +31%、空の白飛び 20%。docs/78 §12）
     { const fk = flashK(), tl = OFF.tier ? 0 : Math.min(4, FE.tierL), sn = OFF.sun ? 0 : FE.sun;
       post.shotGrade.expo = 1.15 * (1 + 0.008 * tl) * (1 + 0.03 * sn); post.shotGrade.ray = (1 + 0.05 * tl) * (1 + 0.25 * sn * fk) + FE.rayB * fk; post.shotGrade.flare = 1 + FE.flareB * fk + 0.2 * sn * fk;
-      fx.gain = fk >= 1 ? 1 : fk > 0 ? 0.6 : 0.35; if (fx.wind) fx.wind.k = OFF.wind ? 0 : (fk >= 1 ? 1 : fk > 0 ? 0.8 : 0.6); post.cap.k = (fk >= 1 ? 1 : fk > 0 ? 0.7 : 0.5) * (Q.has('capk') ? +Q.get('capk') : 1); post.dt = rdt; }
+      fx.gain = fk >= 1 ? 1 : fk > 0 ? 0.6 : 0.35; post.cap.k = (fk >= 1 ? 1 : fk > 0 ? 0.7 : 0.5) * (Q.has('capk') ? +Q.get('capk') : 1); post.dt = rdt; }
     if (!THEME.night) {
       // 宵（2戦目）：戦いの時間とともに夕方の終わり → 宵へ（太陽が沈み、陰は藍へ、窓と街灯の灯りが勝つ）。とどめの「日が差す」は宵では弱い名残の光
       if (EVE.on) { if (R.combat.debug().mode === 'fight') EVE.t += dt; const u = Math.min(1, EVE.t / EVE.dur); EVE.v = EVE.from + (EVE.to - EVE.from) * u * u * (3 - 2 * u); } else EVE.v = 0;
