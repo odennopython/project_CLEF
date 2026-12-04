@@ -1,56 +1,64 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 3769,
+ "loadMs": 2958,
  "end": {
-  "t": 91.5,
+  "t": 91.3,
   "losses": 0,
-  "rt": 91.5
+  "rt": 91.3
  },
- "calls": 118,
- "tris": 123085,
+ "calls": 117,
+ "tris": 122957,
  "texMB": 82.4,
  "themes": {
   "dusk": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 87,
-   "tris": 96334
+   "tris": 96338
   },
   "yoi": {
    "texMB": 82.4,
    "rtMB": 22.1,
    "calls": 89,
-   "tris": 94812
+   "tris": 94804
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
-   "calls": 118,
-   "tris": 123085
+   "calls": 117,
+   "tris": 122957
   }
  },
- "occN": 97,
- "occMed": 0.0037,
- "occP95": 0.0725,
- "occMax": 0.0962,
+ "occN": 91,
+ "occMed": 0.0038,
+ "occP95": 0.0757,
+ "occMax": 0.1002,
  "occAt": {
-  "t": 63.2,
+  "t": 47.9,
   "o": {
-   "charPx": 23111,
-   "covered": 19827,
-   "ratio": 0.8579,
-   "ratioD": 0.0962,
-   "darkRatio": 0.0725,
-   "white": 0,
+   "charPx": 17657,
+   "covered": 6728,
+   "ratio": 0.381,
+   "ratioD": 0.1002,
+   "darkRatio": 0.014,
+   "white": 1,
    "tell": false,
    "mode": "fight",
    "st": "staggered",
    "pa": "deflect",
-   "ev": "perfect"
+   "ev": "touch,perfect"
   },
-  "ev": "perfect"
+  "ev": "touch,perfect"
  },
+ "occOver": [
+  [
+   47.9,
+   0.1002,
+   "touch,perfect",
+   "deflect"
+  ]
+ ],
  "tierMax": 4,
  "speedMulMax": 2.03,
  "kills": {
@@ -64,7 +72,7 @@
    "broke": true
   },
   "1": {
-   "T": 6.47,
+   "T": 6.33,
    "st": 4,
    "rolls": 2.77,
    "hits": 2,
@@ -88,24 +96,24 @@
    "pH": [
     0.181,
     0.24,
-    0.451
+    0.45
    ],
    "eH": [
     0.107,
     0.177,
-    0.289
+    0.288
    ],
    "pFeetY": [
     0.702,
     0.741,
-    0.849
+    0.85
    ],
    "eFeetY": [
     0.583,
     0.626,
     0.661
    ],
-   "outFrac": 0.0078,
+   "outFrac": 0.008,
    "maxDegS": 150,
    "cuts": 14,
    "clampFrac": 0.077
@@ -182,7 +190,7 @@
    "n": 44,
    "miss": 5,
    "max": 0.418,
-   "sum": 9.062200662270739,
+   "sum": 9.062200662270529,
    "byKind": {
     "counter": {
      "n": 14,
@@ -270,7 +278,7 @@
    {
     "won": true,
     "ei": 1,
-    "dur": 28.266666666665063
+    "dur": 28.133333333331738
    }
   ],
   "switchLog": [
@@ -280,7 +288,7 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 20
+    "ms": 12
    }
   ],
   "wipeLog": [
@@ -290,7 +298,7 @@
    },
    {
     "out": 43.63,
-    "dark": 1.72
+    "dark": 1.59
    }
   ],
   "err": "",
