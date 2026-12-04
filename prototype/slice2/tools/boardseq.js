@@ -2,7 +2,7 @@
 //  場面：idle／parry／perfect／counter／dash／mikiri／slash（seq.js と同じ入り方）。PARRY_N＝弾きを何回続けるか（技の出し分けを見る。既定 1）
 //  測る物（模型の座標、身長 1.6m 換算。コマごと）：
 //   gapL／gapR＝足裏から板の面までの距離（板の面の法線に沿って。板が裏返っている間は測らない）、offL／offR＝足が板の面の外へ出た量（横・縦）、
-//   low＝板の一番低い所の高さ（路面＝0。負＝路面に埋まる）、spin・flip・pitch＝板の向き（度）、bodyJ＝体の跳びの高さ
+//   low＝板の一番低い所の高さ（車輪の下と板の両端の下。路面＝0。負＝路面に埋まる）。off は板が 37° 以上傾いている間は測らない、spin・flip・pitch＝板の向き（度）、bodyJ＝体の跳びの高さ
 //  出力：標準出力に JSON（コマの列と、場面ごとの最大・最小）。視点が none でなければ shots/bs_<場面>_<視点>[_名前].jpg
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => { const scene = process.argv[2] || 'parry', view = process.argv[3] || 'side', step = +(process.argv[4] || 2), count = +(process.argv[5] || 12), tag = process.argv[6] || '';
@@ -15,12 +15,12 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
     const up = new T.Vector3(0, 1, 0).applyQuaternion(bd.quaternion);
     for (const sd of ['left', 'right']) { const a = rig.wp[sd + 'Foot'].clone(), lb = a.clone().applyMatrix4(inv);   // 足首（rr の座標）→ 板の局所
       const sole = lb.y - rig.ankle, deck = 0.113 * s; out['gap' + sd[0].toUpperCase()] = up.y > 0.5 ? +((sole - deck) / s).toFixed(3) : null;
-      out['off' + sd[0].toUpperCase()] = +((Math.max(0, Math.abs(lb.x) - 0.42 * s) + Math.max(0, Math.abs(lb.z) - 0.11 * s)) / s).toFixed(3); }
+      out['off' + sd[0].toUpperCase()] = up.y < 0.8 ? null : +((Math.max(0, Math.abs(lb.x) - 0.42 * s) + Math.max(0, Math.abs(lb.z) - 0.11 * s)) / s).toFixed(3); }
     // 板の一番低い所（乗り物の座標の y。路面＝0）
     bd.updateMatrixWorld(true); const par = h.root.parent; par.updateMatrixWorld(true); const pinv = new T.Matrix4().copy(par.matrixWorld).invert(); let low = 9;
-    for (const x of [-0.42, -0.27, 0, 0.27, 0.42]) for (const y of [0, 0.16]) for (const z of [-0.11, 0.11]) { const v = new T.Vector3(x * s, y * s, z * s).applyMatrix4(bd.matrixWorld).applyMatrix4(pinv); low = Math.min(low, v.y); }
+    for (const [x, y] of [[-0.27, 0], [0.27, 0], [-0.42, 0.1], [0.42, 0.1], [0, 0.1]]) for (const z of [-0.1, 0.1]) { const v = new T.Vector3(x * s, y * s, z * s).applyMatrix4(bd.matrixWorld).applyMatrix4(pinv); low = Math.min(low, v.y); }
     out.low = +(low / s).toFixed(3); const e = new T.Euler().setFromQuaternion(bd.quaternion, 'YXZ'); out.spin = +(e.y * 57.3).toFixed(0); out.flip = +(e.x * 57.3).toFixed(0); out.pitch = +(e.z * 57.3).toFixed(0);
-    out.bodyJ = +(h.mv.position.y / s).toFixed(3); out.ext = { bspin: +h.ext.bspin.toFixed(2), bf: +h.ext.bf.toFixed(2), bjy: +h.ext.bjy.toFixed(2), trick: h.trickName || null }; return out; });
+    out.bodyJ = +(h.mv.position.y / s).toFixed(3); out.B = { p: +rig.board.pitch.toFixed(2), lift: +rig.board.lift.toFixed(3), gp: +rig.board.gp.toFixed(2), g: +rig.board.g.toFixed(2), raw: h.animRaw }; out.ext = { bspin: +h.ext.bspin.toFixed(2), bf: +h.ext.bf.toFixed(2), bjy: +h.ext.bjy.toFixed(2), trick: h.trickName || null }; return out; });
   const frame = async (ticks) => { for (let i = 0; i < ticks; i++) { await p.evaluate(([last, view]) => window.__slice.tick(1 / 60, view === 'game' && last), [i === ticks - 1, view]); rows.push(Object.assign({ f: rows.length }, await measure())); }
     if (view === 'none') return;
     if (view !== 'game') await p.evaluate(([view]) => { const L = window.__slice, T = L.THREE, h = L.hero.root.getWorldPosition(new T.Vector3()), e = (L.enemyNow ? L.enemyNow() : L.enemy).root.getWorldPosition(new T.Vector3()); const ax = e.clone().sub(h).setY(0).normalize(), sd = new T.Vector3(-ax.z, 0, ax.x);

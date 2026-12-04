@@ -255,14 +255,14 @@ export function makeFx(o) {
   // 2026-12-04 続き（docs/78 §21）：色の段を 4 つに（芯 → 金 → 橙 → 紅）。st＝段の色、at＝段の位置（寿命の割合）
   const mkR = (st, at) => ({ st, at });
   const RAMP = { parry: mkR([[6.8, 5.8, 4.4], [6.6, 3.9, 1.2], [5.2, 1.25, 0.32], [3.0, 0.16, 0.10]], [0, 0.07, 0.28, 1]), perfect: mkR([[7.6, 6.8, 5.4], [7.2, 4.8, 1.6], [5.8, 1.6, 0.38], [3.4, 0.22, 0.12]], [0, 0.11, 0.34, 1]),
-    ice: mkR([[4.4, 5.6, 6.8], [2.4, 3.9, 6.0], [1.0, 1.7, 3.8], [0.25, 0.45, 1.4]], [0, 0.1, 0.32, 1]),   // 弾かれ：青白 → 鋼の青 → 藍（紅の弾きと色相でも冷め方でも分ける）
-    dull: mkR([[5.6, 5.0, 4.0], [4.4, 2.6, 0.9], [1.6, 0.55, 0.16], [0.5, 0.12, 0.04]], [0, 0.12, 0.4, 1]),   // 受け（こちらが受けた）：短い鉄の火花。白黄 → 橙 → 消える（紅まで残らない）
-    clang: mkR([[6.4, 6.0, 5.2], [5.0, 3.6, 1.6], [2.2, 0.9, 0.3], [0.6, 0.18, 0.06]], [0, 0.14, 0.42, 1]),   // 受けられた（こちらの斬りを相手が受けた）：金属音の小さな火花
+    ice: mkR([[4.4, 5.6, 6.8], [2.6, 4.1, 6.2], [1.2, 2.0, 4.2], [0.3, 0.5, 1.5]], [0, 0.14, 0.45, 1]),   // 弾かれ：青白 → 鋼の青 → 藍（紅の弾きと色相でも冷め方でも分ける）
+    dull: mkR([[5.6, 5.0, 4.0], [4.6, 2.8, 1.0], [2.4, 0.85, 0.24], [0.6, 0.15, 0.05]], [0, 0.2, 0.6, 1]),   // 受け（こちらが受けた）：短い鉄の火花。白黄 → 橙 → 消える（紅まで残らない）
+    clang: mkR([[6.4, 6.0, 5.2], [5.2, 3.8, 1.7], [2.6, 1.0, 0.32], [0.6, 0.18, 0.06]], [0, 0.2, 0.6, 1]),   // 受けられた（こちらの斬りを相手が受けた）：金属音の小さな火花
     hot: mkR([[6.5, 5.6, 4.2], [4.6, 2.8, 1.2], [2.2, 0.7, 0.22]], [0, 0.2, 1]), bruise: mkR([[1.6, 1.8, 4.2], [1.1, 1.2, 3.4], [0.3, 0.3, 1.2]], [0, 0.2, 1]), gold: mkR([[6.0, 5.0, 3.0], [4.6, 2.8, 1.0], [2.0, 0.8, 0.2]], [0, 0.2, 1]) };
   const UP = V(0, 1, 0);
   // 格付け（docs/78 §20、オーナー「成功した弾きはもっと派手に」）：一拍 ＞ 弾き ＞ 斬り（火花なし）。弾かれは青白く控えめ（本数・速さ・太さを足さない、衝撃も小さく）。
   //   呼ぶ側（present.js）の本数と力（弾き 80・4.2／一拍 120・5.2／弾かれ 40・2.8）を基に、ここで倍率を掛ける＝API は変えない
-  const GRADE = { parry: { n: 1.4, pw: 1.5, w: 1.6, kk: 1.15, nb: 0.16 }, perfect: { n: 1.3, pw: 1.45, w: 1.75, kk: 1.2, nb: 0.18 }, ice: { n: 1, pw: 1.05, w: 0.85, kk: 0.9, nb: 0.03 } }, G1 = { n: 1, pw: 1, w: 1, kk: 1, nb: 0.12 };
+  const GRADE = { parry: { n: 1.4, pw: 1.5, w: 1.6, kk: 1.15, nb: 0.16 }, perfect: { n: 1.3, pw: 1.45, w: 1.75, kk: 1.2, nb: 0.18 }, ice: { n: 1.15, pw: 1.15, w: 1.1, kk: 1.0, nb: 0.03 } }, G1 = { n: 1, pw: 1, w: 1, kk: 1, nb: 0.12 };
   // 2026-12-04 続き（docs/01「火花は綺麗な円形をやめ、不揃いな質感に」、docs/78 §21）：
   //   円形に見えた原因＝扇の面が「二人を結ぶ軸に直角」＝背の肩越しのカメラの視線にほぼ直角＝画面に正対した円盤へ一様な角度で撒いていた。
   //   作り直し：(1) 主の向き＝刃の向き（主人公の握り → 切っ先、受け流した刃に沿う）を画面の面へ寄せ、毎回 ±26° 回す。(2) 筋の束（ジェット）を 2〜5 本：主の束（強く速く長い）・逆へ弱い束・脇へ散る細い束、残り 3〜4 割は弱い散り（短く遅い）。
@@ -271,7 +271,7 @@ export function makeFx(o) {
   const SPK = {   // jets：[割合, 速さ, 広がり(rad), 長い尾の割合]。scat＝弱い散りの割合。waves＝3 波の割合。tw＝きらめく割合。down＝主の向きを画面の下半分へ（奥の相手の頭と胸を覆わない）
     parry: { jets: [[0.36, 1.45, 0.27, 0.2], [0.14, 0.9, 0.26, 0.1], [0.09, 0.75, 0.32, 0.05], [0.07, 0.65, 0.36, 0]], scat: 0.36, waves: [0.6, 0.26], tw: 0.38 },
     perfect: { jets: [[0.33, 1.55, 0.26, 0.24], [0.14, 0.9, 0.2, 0.12], [0.09, 0.75, 0.28, 0.06], [0.07, 0.65, 0.32, 0.04], [0.05, 0.6, 0.36, 0]], scat: 0.34, waves: [0.55, 0.27], tw: 0.42 },
-    ice: { jets: [[0.46, 1.2, 0.11, 0.03], [0.2, 0.85, 0.15, 0]], scat: 0.34, waves: [0.8, 0.2], tw: 0.12, down: true, life: 0.7, stiff: true },   // 弾かれ：硬く直線的で短い。長い尾・きらめきはほぼ無し、2 波
+    ice: { jets: [[0.46, 1.2, 0.2, 0.03], [0.2, 0.85, 0.26, 0]], scat: 0.34, waves: [0.8, 0.2], tw: 0.12, down: true, life: 1.0, stiff: true },   // 弾かれ：硬く直線的で短い。長い尾・きらめきはほぼ無し、2 波
     hot: { jets: [[0.4, 1.15, 0.2, 0.12], [0.15, 0.8, 0.3, 0.05]], scat: 0.45, waves: [0.7, 0.2], tw: 0.3 },
     gold: { jets: [[0.4, 1.1, 0.2, 0.1], [0.15, 0.8, 0.3, 0.04]], scat: 0.45, waves: [0.7, 0.2], tw: 0.3 },
     bruise: { jets: [[0.5, 0.9, 0.28, 0], [0.2, 0.6, 0.4, 0]], scat: 0.3, waves: [0.85, 0.15], tw: 0, down: true },
@@ -296,7 +296,7 @@ export function makeFx(o) {
     const W0 = P.waves[0], W1 = P.waves[1], d1 = rnd(0.03, 0.055), d2 = rnd(0.08, 0.13);
     for (let i = 0; i < n; i++) { let r = Math.random(), jet = null; for (const j of jets) { if (r < j.share) { jet = j; break; } r -= j.share; }
       const wr = Math.random(), wv = wr < W0 ? 0 : wr < W0 + W1 ? 1 : 2, wk = [1, 0.78, 0.58][wv];
-      const long = !!jet && Math.random() < jet.long, wr2 = Math.random(), w = (wr2 < 0.6 ? rnd(0.004, 0.0075) : wr2 < 0.9 ? rnd(0.0075, 0.012) : rnd(0.013, 0.02)) * gr.w * (P.stiff ? 0.8 : 1);
+      const long = !!jet && Math.random() < jet.long, wr2 = Math.random(), w = (wr2 < 0.6 ? rnd(0.004, 0.0075) : wr2 < 0.9 ? rnd(0.0075, 0.012) : rnd(0.013, 0.02)) * gr.w;
       let d, s0; if (jet) { d = cone(jet.d, jet.spread); if (d.dot(vd) < -0.1) d.addScaledVector(vd, -1.2 * d.dot(vd)).normalize(); s0 = pw * jet.spd * (0.3 + 1.5 * Math.pow(Math.random(), 1.7)) * wk; } else { d = rv(2).normalize(); if (d.dot(vd) < -0.2) d.addScaledVector(vd, -1.3 * d.dot(vd)).normalize(); s0 = pw * rnd(0.22, 0.85) * wk; }   // 弱い散りはカメラへ向かう物を曲げる（画面を覆わない）
       const fl = !P.stiff && Math.random() < P.tw ? rnd(0.45, 0.95) : P.stiff && Math.random() < P.tw ? 0.5 : 0, kk = (long ? rnd(0.85, 1.15) : jet ? rnd(0.55, 1.1) : rnd(0.35, 0.8)) * K;
       const em = { v: d.multiplyScalar(s0).add(V(0, rnd(0.3, 1.1), 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, w, flick: fl, fq: rnd(22, 70),
@@ -309,8 +309,8 @@ export function makeFx(o) {
     if (!o.noImpact) impactAt(pos, o.ramp, o.n || 80); };
   // 受けの火花（dull＝こちらが受けた／clang＝こちらの斬りを相手が受けた）：金属音の小さな火花。細く速く、すぐ消える一本の束＋逆へ少し＋落ちる鉄粉 2〜3。輪・筋・衝撃波なし、紅まで残らない
   const clangAt = (lp, o, rp, K) => { const fr = frameAt(lp, o, false), m = fr.m, n = Math.round(o.n || 12), pw = (o.power || 1.4) * (o.ramp === 'clang' ? 2.0 : 1.7);
-    for (let i = 0; i < n; i++) { const main = Math.random() < 0.75, d = cone(main ? m : rotAbout(m.clone().negate(), fr.vd, rnd(-0.4, 0.4)), main ? 0.22 : 0.35), kk = rnd(0.5, 1.0) * K; if (d.dot(fr.vd) < -0.1) d.addScaledVector(fr.vd, -1.2 * d.dot(fr.vd)).normalize();
-      emit(lp, { v: d.multiplyScalar(pw * (0.6 + 1.4 * Math.pow(Math.random(), 1.5)) * (main ? 1 : 0.7)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: rnd(0.06, 0.2), rmax: 0.3, w: rnd(0.0025, 0.0055), g: 7, drag: 0.1, bounce: 0.25, tl: rnd(0.08, 0.22), tk: 0.04 }); }
+    for (let i = 0; i < n; i++) { const main = Math.random() < 0.75, d = cone(main ? m : rotAbout(m.clone().negate(), fr.vd, rnd(-0.4, 0.4)), main ? 0.22 : 0.35), kk = rnd(0.75, 1.2) * K; if (d.dot(fr.vd) < -0.1) d.addScaledVector(fr.vd, -1.2 * d.dot(fr.vd)).normalize();
+      emit(lp, { v: d.multiplyScalar(pw * (0.6 + 1.4 * Math.pow(Math.random(), 1.5)) * (main ? 1 : 0.7)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: rnd(0.12, 0.32), rmax: 0.4, w: rnd(0.004, 0.008), g: 7, drag: 0.1, bounce: 0.25, tl: rnd(0.12, 0.3), tk: 0.045 }); }
     const nf = 2 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < nf; i++) { const kk = rnd(0.5, 0.8) * K; emit(lp.clone(), { v: cone(m, 0.6).multiplyScalar(rnd(0.5, 1.5)).add(V(0, rnd(0.5, 1.2), 0)), c: new THREE.Color(kk, kk, kk), ramp: rp, life: rnd(0.3, 0.55), rmax: 0.6, w: rnd(0.005, 0.008), g: 9.8, drag: 0.5, bounce: 0.4, tl: 0.04, tk: 0.02, flick: 0.7, fq: rnd(30, 60) }); } };
   F.clang = (pos, o = {}) => F.burst(pos, Object.assign({ ramp: 'clang', n: 12, power: 1.4 }, o));   // 受けられた（相手がこちらの斬りを刃で受けた）の口。呼ぶ側は present.js の 'eblock'（docs/78 §21 の要望）
   // 旧の口（色 2 つ＋鈍い）：色から種類を選ぶ。白＋紅＝弾いた／青白＝弾かれた・浅い／藍＝斬られた／鈍い＝受け／ほかは白熱

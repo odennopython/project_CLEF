@@ -11,7 +11,8 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), {
   const act = (code) => p.evaluate((c) => { const S = window.__slice.R.combat.sim(); return new Function('S', 'L', c)(S, window.__slice); }, code);
   const files = [], log = []; let n = 0, done = false;
   const frame = async (ticks) => { const r = await p.evaluate(([ticks, scen, done]) => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); let fired = done;
-      for (let i = 0; i < ticks; i++) { const a = S.action; if (scen === 'deflected' && !fired && a && !a.resolved && /^(hangeki|kirikaeshi)/.test(a.name) && S.gt >= a.T - 0.1) { fired = true; S.touch(); } L.tick(1 / 60, i === ticks - 1); }
+      if (window.__lab) { for (let i = 0; i < ticks; i++) L.fx.update(1 / 60, { hero: L.hero, enemy: L.enemyNow ? L.enemyNow() : L.enemy, st: L.R.state, scale: 1, sim: S }); } else for (let i = 0; i < ticks; i++) { const a = S.action; if (scen === 'deflected' && !fired && a && !a.resolved && /^(hangeki|kirikaeshi)/.test(a.name) && S.gt >= a.T - 0.1) { fired = true; S.touch(); } L.tick(1 / 60, i === ticks - 1); }
+      if (window.__lab) { const c = window.__lab, cam = L.camera; cam.position.copy(c.p).addScaledVector(c.back, 3.2).add(new T.Vector3(0, 0.35, 0)); cam.fov = 50; cam.updateProjectionMatrix(); cam.lookAt(c.p); cam.updateMatrixWorld(true); L.post.render(L.scene, cam); }   // 火花の見本：接点の 2.6m 後ろ（遊びのカメラと同じ側）から近くで見る
       const en = L.enemyNow ? L.enemyNow() : L.enemy, cam = L.camera, rc = new T.Raycaster();
       const pts = [en.head(new T.Vector3()), en.chest(new T.Vector3()), en.grip(new T.Vector3()), en.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.5, 0))]; const g = en.grip(new T.Vector3()), tp = en.tip(new T.Vector3()); for (let k = 1; k <= 5; k++) pts.push(g.clone().lerp(tp, k / 5));
       const hm = []; L.hero.root.traverse((o) => { if (o.isMesh && o.visible) hm.push(o); }); let occ = 0; for (const q of pts) { const d = q.clone().sub(cam.position), l = d.length(); rc.set(cam.position, d.normalize()); rc.far = l - 0.05; if (rc.intersectObjects(hm, false).length) occ++; }
@@ -29,7 +30,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), {
     await until("S.mode === 'stalk' && !S.action", 900); const kind = scen.split(':')[1] || 'parry';
     await p.evaluate((kind) => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); S.action = null; S.queue = []; S.mode = 'stalk'; S.nextAt = 1e9; const h = L.hero, e = L.enemyNow ? L.enemyNow() : L.enemy, hc = h.chest(new T.Vector3()), ec = e.chest(new T.Vector3()), ax = ec.clone().sub(hc), p = hc.clone().addScaledVector(ax.clone().setY(0).normalize(), 0.9); p.y = 1.25;
       const N = { parry: [80, 4.2], perfect: [120, 5.2], ice: [40, 2.8], dull: [14, 1.4], clang: [12, 1.4], bruise: [16, 2.2] }[kind] || [80, 4.2];
-      if (kind === 'clang') L.fx.clang(p); else L.fx.burst(p, { n: N[0], power: N[1], ramp: kind, axis: ax }); }, kind); }
+      window.__lab = { p: p.clone(), back: L.camera.position.clone().sub(p).setY(0).normalize().lerp(new T.Vector3(-ax.z, 0, ax.x).normalize(), 0.75).normalize() }; if (kind === 'clang') L.fx.clang(p); else L.fx.burst(p, { n: N[0], power: N[1], ramp: kind, axis: ax }); }, kind); }
   else { const pre = scen === 'perfect' ? 0.02 : 0.12; await until("S.mode === 'stalk'", 900); await until(`S.action && !S.action.resolved && !S.action.peril && !S.action.move.rush && S.gt >= S.action.T - ${pre}`, 6000); await act("S.flick('D')"); }
   for (let i = 0; i < count; i++) await frame(i ? step : 1);
   const out = path.join(SLICE2, 'shots', `cf21_${scen.replace(':', '_')}_${name}.jpg`);

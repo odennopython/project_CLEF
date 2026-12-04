@@ -58,7 +58,7 @@ export class Rig {
     const X = this.ext, hk = X.headK || 0; const qh = eul(P.hr), qc = eul(hk ? [P.cr[0] + (X.headYaw - P.hd[0]) * hk * 0.3, P.cr[1], P.cr[2]] : P.cr), qhd = eul(hk ? [P.hd[0] + (X.headYaw - P.hd[0]) * hk, P.hd[1], P.hd[2]] : P.hd);
     // 足の目標（板の上）。docs/81 §3：板の傾き（bd[0]＝鼻上げ）は車輪の接地点のまわり（鼻上げ＝後ろの車輪、鼻下げ＝前の車輪）。旧は路面の高さの板の中心のまわりで、尾が路面に 0.2 埋まった（一拍の板の尾）。
     //   足の目標は「姿勢の板」（横回し by と傾き bd）の面の上。足は板についていく
-    const qy = Q().setFromAxisAngle(V(0, 1, 0), X.by || 0), qp = Q().setFromEuler(_e.set(P.bd[1], 0, P.bd[0], 'ZXY')), pvx = (P.bd[0] >= 0 ? -0.27 : 0.27) * s;
+    const qy = Q().setFromAxisAngle(V(0, 1, 0), X.by || 0), qp = Q().setFromEuler(_e.set(P.bd[1], 0, P.bd[0], 'ZXY')), qb = Q().copy(qy).multiply(qp), pvx = (P.bd[0] >= 0 ? -0.27 : 0.27) * s;
     const poseB = (v) => v.sub(_pv.set(pvx, 0, 0)).applyQuaternion(qp).add(_pv).applyQuaternion(qy);   // 板の局所 → 模型の座標（姿勢の板。持ち上げ・吸い付きは含まない）
     const LEG = this.legA + this.legB, SOFT_L = 0.05, FT = {};
     for (const sd of ['left', 'right']) { const sg = sd === 'left' ? 1 : -1, f = sd === 'left' ? P.lf : P.rf; const T = poseB(V((sg * 0.27 + f[0]) * s, DECK + f[1] * s, f[2] * s)); T.y += this.ankle; FT[sd] = T; }
@@ -66,7 +66,8 @@ export class Rig {
     //   旧は板が体の高さに残り、足だけが最大 0.46 上がった＝「板が足から離れて見える」（docs/78 §23.1）。技の板（X.trk。ショービット・フリップの宙の間）は g で吸い付きを外し、捕まえで戻す
     { const tr = X.trk, g = tr ? tr.g : 1, hL = P.lf[1], hR = P.rf[1], xL = 0.27 + P.lf[0], xR = -0.27 + P.rf[0], lo = Math.min(hL, hR), w = lo <= 0 ? 0 : (lo >= 0.05 ? 1 : (lo / 0.05) * (lo / 0.05) * (3 - 2 * lo / 0.05));
       const th = Math.atan2(hL - hR, Math.max(0.2, xL - xR)), hc = hR + (hL - hR) * (0 - xR) / Math.max(0.2, xL - xR);
-      let lift = g * w * hc + (1 - g) * (tr ? tr.lift || 0 : 0), gp = g * w * th + (1 - g) * (tr ? tr.pitch || 0 : 0);
+      let lift = g * w * hc + (1 - g) * (tr ? Math.min(tr.lift || 0, Math.max(0, lo)) : 0),   // 放した板も足の下より上へは来ない（受けの時に足が板へめり込まない）
+        gp = g * w * th + (1 - g) * (tr ? tr.pitch || 0 : 0);
       const ground = (X.jyAll || 0) / s + P.jy + lift - Math.abs(Math.sin(gp + P.bd[0])) * 0.15; if (ground < 0 && lift > 0) lift = Math.min(lift - ground, lift + 0.1);   // 板を路面に埋めない（傾いた端）
       const B = this.board; B.lift = lift; B.gp = gp; B.pvx = pvx; B.deck = DECK; B.g = g; }
     // 足を板から浮かせない（足の IK と板の接地の継ぎ目）：腰が高くて脚が届かない時は、届かないぶんだけ腰を足の方へ寄せる（上限 0.14。膝は伸び切らない）。旧は足が板から浮いたまま止まった
@@ -651,9 +652,10 @@ def('recoil', 0.72, false, [[0, H_RC0, 'step'], [0.26, H_RC0B, 'lin'], [0.56, H_
 const _cl = (u) => (u < 0 ? 0 : u > 1 ? 1 : u), _sm = (u) => { u = _cl(u); return u * u * (3 - 2 * u); }, _rp = (k, a, b) => _sm((k - a) / (b - a));
 //  o：t0〜t1＝回る区間（型の時刻 0〜1）、r0〜r1＝足が板を離す、c0〜c1＝捕まえ、spin・flip（rad）、l0・l1・lp＝宙の板の持ち上げ（離した時・捕まえる時・途中の膨らみ。身長比）。
 //  回り方：初め速く（弾き・すくいの瞬間が最も速い）、捕まえに向けて落ちる＝sin の 1/4（捕まえで速さ 0。足で止めた形）
-export const boardTrack = (o) => (k) => { const u = _cl((k - o.t0) / (o.t1 - o.t0)), e = Math.sin(Math.PI / 2 * u), free = o.spin || o.flip;
+export const boardTrack = (o) => (o.spin || o.flip) ? (k) => { const u = _cl((k - o.t0) / (o.t1 - o.t0)), e = Math.sin(Math.PI / 2 * u), free = o.spin || o.flip;
   const g = free ? Math.min(1, 1 - _rp(k, o.r0, o.r1) + _rp(k, o.c0, o.c1)) : 1, v = _cl((k - o.r0) / Math.max(1e-3, o.c1 - o.r0));
-  return { spin: (o.spin || 0) * e, flip: (o.flip || 0) * e, lift: (o.l0 || 0) + ((o.l1 || 0) - (o.l0 || 0)) * _sm(v) + (o.lp || 0) * Math.sin(Math.PI * v), pitch: 0, g }; };
+  return { spin: (o.spin || 0) * e, flip: (o.flip || 0) * e, lift: (o.l0 || 0) + ((o.l1 || 0) - (o.l0 || 0)) * _sm(v) + (o.lp || 0) * Math.sin(Math.PI * v), pitch: 0, g }; } : () => GLUED;
+const GLUED = { spin: 0, flip: 0, lift: 0, pitch: 0, g: 1 };   // 吸い付いたまま（板は体と一緒。present.js の板の回転は使わない）
 const feetK = (p, lf, rf, o) => mk(p, Object.assign({ lf, rf }, o || {}));
 // 呼ぶ側が技を選ばない時の出し分け（状況＝続けて何回目か。4 秒あけば最初から）。呼ぶ側（present.js）が状況（来た技の向き・一拍か）を op.trick で渡せば、それを使う（docs/78 §23.6 の要望）
 export function pickTrick(name, want, mem, now) { const vs = A[name].vars; if (want && vs.includes(want)) return want;
@@ -662,7 +664,7 @@ export function pickTrick(name, want, mem, now) { const vs = A[name].vars; if (w
 // ── 弾き（k_parry。present.js の PR.trick：跳び 0.16・ゲーム時間 0.32 秒＝型の 0〜0.57）：板は足の下で回り、0.5 で捕まえる ──
 //   刀の流れ（受け → 頭上を回して肩に担ぐ）は §18 のまま。足だけを技ごとに：a＝すくい／弾きの瞬間、b＝膝を抱えた宙、c＝捕まえの直前（板の高さまで降りる）
 function parryVar(name, F, o) {
-  const jy = o.jy || 0, tr = boardTrack(Object.assign({ t0: 0.05, t1: 0.42, r0: 0.02, r1: 0.09, c0: 0.42, c1: 0.5 }, o));
+  const jy = o.jy || 0, tr = boardTrack(Object.assign({ t0: 0.05, t1: 0.39, r0: 0.02, r1: 0.09, c0: 0.42, c1: 0.5 }, o));
   def(name, 0.56, false, [[0, H_NP1, 'step'], [0.1, feetK(H_NP2, F.a[0], F.a[1], { jy: jy * 0.6, hr: [H_NP2.hr[0] + (o.tw || 0), H_NP2.hr[1], H_NP2.hr[2]] }), 'snap'],
     [0.26, feetK(H_NP3, F.b[0], F.b[1], { jy }), 'settle'], [0.42, feetK(H_NP3, F.c[0], F.c[1], { jy: jy * 0.5 }), 'io'],
     [0.52, H_NP3, 'snap'], [0.78, H_NP3H, 'lin'], [1, ZAN, 'settle']], { board: tr, boardEnd: 0.62 });
@@ -681,7 +683,7 @@ A.k_parry.vars = ['k_parry_shuv', 'k_parry_fsshuv', 'k_parry_heel', 'k_parry_360
 
 // ── 一拍（k_tail。PR.trick：跳び 0.26・0.42 秒＝型の 0〜0.68）：尾を叩いて鼻が上がる（後ろの車輪のまわり）→ フリップ系の技 → 0.6 で捕まえ ──
 function tailVar(name, F, o) {
-  const jy = o.jy || 0, tr = boardTrack(Object.assign({ t0: 0.07, t1: 0.5, r0: 0.04, r1: 0.11, c0: 0.5, c1: 0.6 }, o));
+  const jy = o.jy || 0, tr = boardTrack(Object.assign({ t0: 0.07, t1: 0.46, r0: 0.04, r1: 0.11, c0: 0.5, c1: 0.6 }, o));
   def(name, 0.62, false, [[0, H_NT1, 'step'], [0.12, feetK(H_NP2, F.a[0], F.a[1], { bd: [0, 0], jy: jy * 0.6 }), 'snap'],
     [0.3, feetK(H_NP3, F.b[0], F.b[1], { jy }), 'settle'], [0.5, feetK(H_NP3, F.c[0], F.c[1], { jy: jy * 0.5 }), 'io'],
     [0.6, H_NP3, 'snap'], [0.8, H_NP3H, 'lin'], [1, ZAN, 'settle']], { board: tr, boardEnd: 0.68 });
