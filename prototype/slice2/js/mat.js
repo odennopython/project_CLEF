@@ -21,6 +21,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uFogDen: { value: 0.0034 },
   uEmis: { value: 2.4 },
   uTime: { value: 0 },
+  uSeam: { value: 1 },   // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
   uDetail: { value: null }, uNoise: { value: null }, uWind: { value: new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },
   uDbg: { value: 0 }, uFlat: { value: 0 }, uShadowOn: { value: 1 },
@@ -199,6 +200,25 @@ vec3 skyFull(vec3 d){
   vec4 b = texture2D(uSkyTex, uv); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
   return c;
 }
+#ifdef ROAD
+uniform float uSeam;
+// 路面の継ぎ目（docs/81 §4.2、docs/78 §24）：道を横切る縁を不揃いな間隔で置く（平均 約 2.7m。区切り 2.0m ごとに 75% で 1 本、位置は区切りの中で揺らす）。
+//   全幅の目地（6 割）と、補修の継ぎの縁（片側から途中まで、4 割）。速さは「縁が視野の一点を横切る頻度」で感じる（Larish & Flach 1990）ので、流れの速さに比例して縁の数が増える。
+//   x＝幅の外の道（|x|>5.6）には出さない。画素より細い所は濃さで表し（ちらつかない）、45m より先は消す。JS の写し＝world.js の roadSeams（音と測り）
+vec2 roadSeam(vec3 w){
+  float fw = max(fwidth(w.z), 1e-4), dist = length(w - cameraPosition), c0 = floor(w.z / 2.0), dk = 0.0, lip = 0.0;
+  for (int k = -1; k <= 1; k++) { float c = c0 + float(k);
+    float h1 = hash12(vec2(c, 1.0)), h2 = hash12(vec2(c, 2.0)), h3 = hash12(vec2(c, 3.0)), h4 = hash12(vec2(c, 4.0));
+    if (h2 < 0.25) continue;
+    float x0 = -5.6, x1 = 5.6; if (h2 > 0.85) { x0 = -5.6 + h4 * 6.0; x1 = x0 + 2.2 + 3.5 * h3; }
+    float span = smoothstep(x0 - 0.02, x0 + 0.02, w.x) * (1.0 - smoothstep(x1 - 0.02, x1 + 0.02, w.x));
+    float zc = (c + 0.12 + 0.76 * h1) * 2.0 + 0.035 * sin(w.x * 1.3 + c * 1.7), s = w.z - zc, d = abs(s), hw = 0.012 + 0.016 * h3;
+    float cov = clamp((hw + 0.5 * fw - d) / fw, 0.0, 1.0) * min(1.0, 2.0 * hw / fw);
+    float lp = clamp((0.03 + 0.5 * fw - abs(s - hw - 0.015)) / fw, 0.0, 1.0) * min(1.0, 0.06 / fw);
+    dk = max(dk, cov * span); lip = max(lip, lp * span * (1.0 - cov)); }
+  float far = smoothstep(48.0, 32.0, dist); return vec2(dk, lip) * far;
+}
+#endif
 void main(){
   vec4 t = texture2D(map, vUv);
 #ifdef ALPHATEST
@@ -267,6 +287,7 @@ void main(){
   col += alb * vec3(1.0, 0.9, 0.5) * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 6.0) * 0.35;   // 葉の透過光
 #endif
 #ifdef ROAD
+  if (uSeam > 0.5) { vec2 sm = roadSeam(vW); alb *= (1.0 - 0.55 * sm.x) * (1.0 + 0.10 * sm.y); }   // 継ぎ目：暗い目地と、その先の欠けた明るい縁
 #ifdef NIGHT
   // 夜の路面：雨の最中。全体が濡れ、水たまりは鏡。映り込みは平面の鏡映しの描画（uRefl）を読み、濡れの浅い所ほど縦に長くにじませる。灯りの筋は式で足す。波紋で揺らす
   vec3 v = normalize(vW - cameraPosition);

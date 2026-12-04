@@ -29,7 +29,7 @@ export function makePresent(o) {
   const _bg = V(), _bt = V(), _eg = V(), _et = V();
   const bladeContact = () => { const e = getEnemy(); hero.root.updateMatrixWorld(true); hero.grip(_bg); hero.tip(_bt); let u = 0.5;
     if (e && e.grip && e.tip) { e.root.updateMatrixWorld(true); e.grip(_eg); e.tip(_et); const d1 = _bt.clone().sub(_bg), d2 = _et.clone().sub(_eg), r = _bg.clone().sub(_eg), a = d1.dot(d1), ee = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * ee - b * b; if (den > 1e-6) u = (b * f - c * ee) / den; }
-    u = clamp(u, 0.42, 0.7); const p = _bg.clone().lerp(_bt, u), dir = _bt.clone().sub(_bg).normalize(); PR.stat.contact = { u: +u.toFixed(2), y: +p.y.toFixed(2), 刃の仰角: +(Math.asin(dir.y) * 180 / Math.PI).toFixed(1) }; return { p, dir }; };
+    u = clamp(u, 0.42, 0.7); const p = _bg.clone().lerp(_bt, u), dir = _bt.clone().sub(_bg).normalize(); PR.stat.contact = { u: +u.toFixed(2), y: +p.y.toFixed(2), 刃の仰角: +(Math.asin(dir.y) * 180 / Math.PI).toFixed(1), gap: e && e.grip ? +segDist(_bg, _bt, _eg, _et).toFixed(3) : null }; (PR.stat.contacts = PR.stat.contacts || []).push(PR.stat.contact); return { p, dir }; };   // gap＝刃と得物の線分の最短距離（m。受け・弾きの『当たっている』の測り、docs/78 §24）
   PR.after = [];
 
   // ── 人物の置き方（毎コマ）──
@@ -46,7 +46,9 @@ export function makePresent(o) {
     who.root.position.set(x, 0, -z);
     who.root.rotation.y = (mirrored ? -Math.PI / 2 - yaw - st.tau : Math.PI / 2 - yaw + st.tau);
     const X = who.ext; X.by = st.by; X.headYaw = -st.tau; X.headK = st.hk;
-    const vF = st.vx * Fx + st.vz * Fz, vN = st.vx * Nx + st.vz * Nz, lk = 0.04 * (0.3 + 0.7 * st.hk);
+    // 向かい風への前傾（docs/81 §4.2、docs/78 §24）：段で流れが速くなった分（流速 − 基準 7m/秒）を、進む向き（模擬の +z）の速さとして傾きへ足す（主人公だけ。0.4 倍＝段 4 で約 5°）
+    const wv = who === hero && !(R.query && R.query.get('off') && /lean/.test(R.query.get('off'))) ? Math.max(0, (R.cfg.speed || K.cruise) * ((R.state && R.state.tierSpd) || 1) - (R.cfg.speed || K.cruise)) * 0.4 : 0;
+    const vF = st.vx * Fx + (st.vz + wv) * Fz, vN = st.vx * Nx + (st.vz + wv) * Nz, lk = 0.04 * (0.3 + 0.7 * st.hk);
     X.leanZ += (clamp(-vF * lk, -0.2, 0.2) - X.leanZ) * (1 - Math.exp(-rdt * 8)); X.leanX += (clamp(-vN * lk, -0.22, 0.22) - X.leanX) * (1 - Math.exp(-rdt * 8));
   }
 
@@ -125,7 +127,7 @@ export function makePresent(o) {
           const ax = e.chest(V()).sub(hero.chest(V()));   // 二人を結ぶ軸：火花はこれに直角な面へ扇に開く（手前の主人公と奥の相手を覆わない）
           fx.burst(p, { n: pf ? 120 : 80, power: pf ? 5.2 : 4.2, ramp: pf ? 'perfect' : 'parry', axis: ax }); fx.streak(lp, V(c.dir.x, c.dir.y, -c.dir.z).multiplyScalar(pf ? 6 : 4.5), null, pf ? 14 : 10, 0.7, 0.3, pf ? 'perfect' : 'parry');   // 旧作の本数（弾き 80・一拍 120）＋刃の斜面に沿って切っ先へ流れる筋
           fx.trailStart(pf ? COL.white : COL.ice, 0.14, 0.25, 0.06, 26, { life: 0.13, wide: 0.2 });   // 弾きの刃の軌跡：受けて流す刃が描く短く細い弧
-          fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.42 : 0.3, pf ? 0.22 : 0.14, pf ? 1.0 : 0.75, 1.5).m.material.depthTest = true;   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
+          fx.flare(p, pf ? COL.white : COL.crimson, 0.3, 0.14, pf ? 1.0 : 0.75, 1.5).m.material.depthTest = true;   /* 一拍の白いフレアは弾きと同じ大きさ・寿命へ（旧 0.42・0.22 秒＝寄りの画で相手を覆い、隠れ率の最大 15.6%。docs/78 §21.6・§24）。一拍の強さは寄り・金の輪・光芒で出す */   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
           fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
           if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
         fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
@@ -151,7 +153,7 @@ export function makePresent(o) {
       // 受けられた（docs/78 §22）：相手は刃で受け止めて足を踏ん張る（前へ出ない・腰が落ちる＝rival_motion の uke）。接点は刃の上、鈍い橙の小さな火花（16 本・遅い・すぐ消える。弾きの紅・弾かれの青白と別の色）。
       //   こちらの軌跡は鈍い色に変わってそこで止まる（刃が通り抜けない）。相手の足元に踏ん張りの水しぶき。スロー・金の弧・のけぞりは出さない。こちらは止まらない（主人公の振りはそのまま）
       case 'eblock': { e.play('uke'); note('e:uke'); fx.trailTint(DULL, 0.5, 0.15);
-        PR.after.push(() => { const c = bladeContact(), ax = e.chest(V()).sub(hero.chest(V())); fx.burst(c.p, { n: 16, power: 1.7, ramp: 'dull', axis: ax, big: 3 }); fx.flare(c.p, COL.sun, 0.22, 0.09, 0.55); });
+        PR.after.push(() => { const c = bladeContact(), ax = e.chest(V()).sub(hero.chest(V())); fx.clang(c.p, { n: 22, power: 1.6, axis: ax, big: 3 }); fx.flare(c.p, COL.sun, 0.24, 0.11, 0.6); });   /* 受けられた火花は clang（fx.js の『こちらの斬りを相手が受けた』用、白黄→橙で dull より明るく速い）。本数 16→22（docs/78 §22.9・§24：明るい路面で見落とす） */
         const ef = local(E.x, 0.03, E.z), f = S.dirPE(); fx.streak(ef, V(f.x * 1.6, 0.2, -f.z * 1.6), COL.warm, 6, 0.6, 0.25); fx.splash(ef, 8, 0.8);
         cam.kick(0.3); cam.shakeBy(0.025); break; }
       case 'deflected': { const ax = e.chest(V()).sub(hero.chest(V())); PR.after.push(() => { const p = bladeContact().p; fx.burst(p, { n: 40, power: 2.8, ramp: 'ice', axis: ax }); fx.flare(p, COL.ice, 0.4, 0.2, 1); });   /* 接点は刃の上（docs/78 §20.6 の要望。旧は二人の胸のあいだ） */ fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); FE.flowDip(0.45, 0.2, 0.6); break; }   // 弾かれた：流れ（滑走の速さ）を落とす＝勢いを削がれる。相手は受けの形を保つ（block）

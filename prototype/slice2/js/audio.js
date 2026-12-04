@@ -162,6 +162,9 @@
       const mg = gainNode(0, ambG), mf = filt('bandpass', 380, 0.5, panNode(0.35, mg)); const mf2 = filt('lowpass', 900, 0.5, mf); loopNoise(mf2); V.murG = mg; mg.connect(ambSend);
       const rg = gainNode(0, ambG), rf = filt('lowpass', 240, 0.7, filt('highpass', 70, 0.7, rg)); loopNoise(rf, brownBuf); V.rumG = rg; rg.connect(ambSend);
       V.pass = [-0.85, 0.85].map((p) => { const g = gainNode(0, panNode(p, ambG)), f = filt('bandpass', 1800, 1.4, g); loopNoise(f); return { g, f }; }); }
+    // 車輪の転がり（docs/81 §4.2、docs/78 §24）：ウレタンの車輪が路面を転がる低い唸り（茶色の雑音を帯域で）＋骨材のざらつき（高い帯）。流速（R.roll.v）で音量と高さが上がる。宙では消える。床（ambG→sfxBus）に乗る＝効果音の音量の設定と消音スイッチに従う
+    { const rg = gainNode(0, panNode(0.05, ambG)), rf = filt('bandpass', 170, 0.9, rg); loopNoise(rf, brownBuf); V.rollG = rg; V.rollF = rf;
+      const gg = gainNode(0, panNode(0.05, ambG)), gf = filt('bandpass', 2400, 0.8, gg); loopNoise(gf); V.gritG = gg; V.gritF = gf; }
     V.amb = { cross: -1, crossEnd: -1, crossNext: 0, crossK: 0, crow: 0, train: -1, trainEnd: -1, trainNext: 0, clack: 0, mur: 0, init: false };
     A.ctx = ctx; A.master = outNode; A.musicBus = musicBus; A.sfxBus = sfxBus;
     return true;
@@ -270,6 +273,7 @@
       ambG.gain.setTargetAtTime(base, now, 0.08);
       const w = fight ? WIND[tr] : [0.05, 380]; V.windG.gain.setTargetAtTime(now < bossT ? 0 : w[0] * (0.35 + 0.65 * sp), now, 0.09); V.windF.frequency.setTargetAtTime(w[1] * (0.65 + 0.35 * Math.min(1.2, sp)), now, 0.12);
       V.leafG.gain.setTargetAtTime(now < bossT ? 0 : 0.0035 + (fight ? 0.002 * tr * sp : 0), now, 0.15); }
+    roll(now, fight);
     if (!floor || paused) return;
     // 街のざわめき：0.6〜1.4 秒ごとに少し揺らす（同じ音の繰り返しにしない）
     if (now >= X.mur) { X.mur = now + rnd(0.6, 1.4); V.murG.gain.setTargetAtTime(rnd(0.012, 0.026) * (fight ? 0.7 : 1), now, 0.4); }
@@ -284,6 +288,21 @@
     if (X.trainEnd > 0) { while (X.clack < now + 0.4 && X.clack < X.trainEnd - 1.2) { const u = (X.clack - X.train) / 9, lv = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.02; clack(X.clack, lv); clack(X.clack + 0.13, lv * 0.8); X.clack += 0.78; }
       if (now >= X.trainEnd) { X.trainEnd = -1; X.trainNext = now + rnd(70, 140); } }
   }
+  // 車輪：転がりの唸りの量と、継ぎ目の「コトン」（前輪→後輪、軸間 0.54m÷流速の差）。継ぎ目は路面の絵と同じ式（R.roadSeams）で、乗り手の世界の z（R.roll）から先 0.25 秒ぶんを予約する
+  let seamLast = 1e9;
+  function roll(now, fight) {
+    const ro = R.roll; if (!V.rollG) return; const on = fight && ro && !ro.air && ro.v > 0.3 && now >= ambMute, v = on ? ro.v : 0, k = v / 7;
+    V.rollG.gain.setTargetAtTime(on ? 0.05 * Math.pow(k, 0.9) : 0, now, 0.06); V.rollF.frequency.setTargetAtTime(150 + 45 * k, now, 0.1);
+    V.gritG.gain.setTargetAtTime(on ? 0.007 * Math.pow(k, 1.3) : 0, now, 0.06); V.gritF.frequency.setTargetAtTime(2000 + 700 * k, now, 0.1);
+    if (!on || !R.roadSeams) { seamLast = 1e9; return; }
+    const z0 = ro.z, z1 = ro.z - v * 0.25; if (z0 > seamLast + 0.5) seamLast = 1e9;
+    for (const sm of R.roadSeams(z1, z0)) { if (sm.z >= seamLast - 1e-3 || ro.x < sm.x0 || ro.x > sm.x1) continue; seamLast = sm.z; const t = now + Math.max(0, (z0 - sm.z) / v), lv = 0.05 * Math.min(1.3, Math.pow(k, 0.6));
+      thunk(t, lv); thunk(t + 0.54 / v, lv * 0.75); }
+  }
+  function thunk(t, lv) { const n = ctx.createBufferSource(); n.buffer = noiseBuf; const f = filt('bandpass', 700 + Math.random() * 250, 1.6, null), g = ctx.createGain(), o = ctx.createOscillator(), og = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + 0.002); g.gain.setTargetAtTime(0, t + 0.002, 0.018); n.connect(f); f.connect(g); g.connect(ambG);
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.05); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(lv * 1.2, t + 0.003); og.gain.setTargetAtTime(0, t + 0.003, 0.025); o.connect(og); og.connect(ambG);
+    n.start(t, Math.random() * 3); n.stop(t + 0.12); o.start(t); o.stop(t + 0.12); }
   // 踏切の鐘の一打ち（遠い：高域を落とし、残響を多めに）。2つの鐘がわずかに違う音程で交互に
   function crossing(t, k, lv, pan) {
     const f = k % 2 ? 745 : 760, d = panNode(pan, ambG), lp = filt('lowpass', 2400, 0.5, d), g = ctx.createGain(); g.connect(lp); g.connect(ambSend);

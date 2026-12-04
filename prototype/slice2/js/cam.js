@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180;
 
 export function makeCam(camera, ride, o = {}) {
   const R = window.RIDE || {};
-  const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, slowIn: 0, t: 0, yaw: 0, win: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3,
+  const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, slowIn: 0, t: 0, yaw: 0, win: 0, bank: 0, spdU: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3,
     stat: { pH: [], eH: [], pY: [], eY: [], out: 0, n: 0, maxDegS: 0, cuts: 0, frames: 0, clampN: 0 } };
   const motK = (k) => { const m = R.cfg && R.cfg.motion, v = m && m[k]; return v === 'off' ? 0 : v === 'low' ? 0.4 : 1; }; C.motK = motK;
   C.kick = (amp) => { const k = motK('shake'); C.kvx += (Math.random() - 0.5) * amp * 9 * k; C.kvy += amp * 6 * k; };
@@ -66,7 +66,10 @@ export function makeCam(camera, ride, o = {}) {
       C.swing += ((air ? 1 : 0) - C.swing) * Math.min(1, dt * 7);
       C.win += ((S.mode === 'victory' || S.mode === 'title' ? 1 : 0) - C.win) * Math.min(1, dt * 0.9);   // 勝った後：引いて空を見る（間）
       const far = Math.max(0, Math.min(f.d, 7) - 3);
-      const back = K.camBack + far * K.camBackK + C.swing * 1.0 + C.win * 1.4, side = K.camSide + C.swing * 0.9, hgt = K.camH + far * 0.18 - C.swing * 0.4 + C.win * 0.3;   // 跳び込み：外へ振り、下げて見上げる。kaze は 0.5m 寄ったが、体の厚みのある人物では頭が画面の上へ出たので 0.5m 引く
+      // 速さの段（docs/81 §4.2、docs/78 §24）：流速の倍率（R.state.tierSpd 1〜1.75）に連れて、カメラを低く・少し近くへ＝路面の流れ（流速÷目の高さ）が速く見える。画角の広がり（段ごと +1.3°）は present.js。
+      //   勝った後・タイトルでは使わない。量は「高さ −0.45m・後ろ −0.3m」（段 4）＝目の高さ 2.7→2.25m で、流れの速さは流速の 1.75 倍にさらに 1.2 倍
+      const spdU = (o.off && o.off.spdcam) ? 0 : clamp(((R.state && R.state.tierSpd) || 1) - 1, 0, 0.75) / 0.75 * (1 - C.win); C.spdU = spdU;
+      const back = K.camBack + far * K.camBackK + C.swing * 1.0 + C.win * 1.4 - 0.3 * spdU, side = K.camSide + C.swing * 0.9, hgt = K.camH + far * 0.18 - C.swing * 0.4 + C.win * 0.3 - 0.45 * spdU;   // 跳び込み：外へ振り、下げて見上げる。kaze は 0.5m 寄ったが、体の厚みのある人物では頭が画面の上へ出たので 0.5m 引く
       tp = [P.x - Fx * back + Rx * side, hgt, P.z - Fz * back + Rz * side];
       const lk = Math.min(f.d, 7) * K.camLook, ls = C.lookSide; tl = [P.x + f.x * lk + Rx * ls, K.camLookY + C.swing * 0.7 + C.win * 1.1, P.z + f.z * lk + Rz * ls];   // 注視点を少し右へ＝主人公は左下、相手は右上（体の厚みのある人物では、真後ろからだと主人公が相手を隠す）
       const a = S.action; let tn = 0; if (S.mode === 'attack' && a && !a.resolved) tn = Math.pow(clamp((S.gt - a.t0) / Math.max(0.01, a.T - a.t0), 0, 1), 2.2);
@@ -100,9 +103,14 @@ export function makeCam(camera, ride, o = {}) {
     camera.position.addScaledVector(tmp2, C.kx * 0.08); camera.position.y += C.ky * 0.05;
     camera.fov = C.fov - C.fovKick - SH.fov; camera.updateProjectionMatrix();
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
-    camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き
+    camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）
     // 酔いの測り：向きの変化（度/秒。カットの瞬間と揺れの間は除く）
     camera.getWorldDirection(fwd);
+    // 回り込みの傾き（docs/81 §4.2「体の傾き／カメラのわずかなロール」）：視線の水平の向きが回る速さに比例して、曲がる側へ傾ける（板が曲がる時に内へ倒れるのと同じ向き）。
+    //   45°/秒で 1°、上限 1.6°、0.2 秒でなじむ。カット・寄せの画（とどめ）の間は 0。設定「動き」（揺れ）が弱い・切なら 0.4 倍・0
+    { const hd = Math.atan2(-fwd.x, -fwd.z); let tb = 0;
+      if (C.hd !== undefined && !snap && !C.cine && rdt > 0) { let dh = hd - C.hd; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; tb = (o.off && o.off.bank) ? 0 : clamp(dh / rdt / DEG / 45, -1.6, 1.6) * motK('shake'); }
+      C.hd = hd; C.bank += (tb - C.bank) * (1 - Math.exp(-rdt / 0.2)); }
     if (hasPrev && !snap && rdt > 0) { const d = Math.acos(clamp(fwd.dot(prev), -1, 1)) / DEG / rdt; if (sk < 1e-4 && Math.abs(C.kx) < 0.02 && d < 600) C.stat.maxDegS = Math.max(C.stat.maxDegS, d); }
     prev.copy(fwd); hasPrev = true; C.stat.frames++;
     // 構図の測り（身長の画面比・足の位置・はみ出し）

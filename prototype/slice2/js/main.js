@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { U, sunDir, THEME, setNightDefines } from './mat.js';
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
 import { setupNight } from './night.js';
-import { buildWorld, chunkGeometry } from './world.js';
+import { buildWorld, chunkGeometry, roadSeams } from './world.js';
 import { makePost } from './post.js';
 import { linkFx, ENV } from './shade.js';
 import { makeChar, fitEnv, VRM_MIRRORS, ROLE_OF, VRM_OF } from './chars.js';
@@ -41,7 +41,7 @@ if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') ||
 const QS = qOf(qStart);
 // 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
 const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
-const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => { OFF[k] = true; });   // ?off=bloom,rays,flare,cap,tell,sparks,flares,trail,glow,kick,tier,sun：光の効果を種類ごとに切る（眩しさの原因の切り分け。docs/78 §12）
+const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => { OFF[k] = true; });   // ?off=seam,spdcam,bank,roll（速さの要素、docs/78 §24）,bloom,rays,flare,cap,tell,sparks,flares,trail,glow,kick,tier,sun：光の効果を種類ごとに切る（眩しさの原因の切り分け。docs/78 §12）
 const opt = { off: OFF, a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
@@ -151,7 +151,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.loadInfo.charsMs = Math.round(performance.now() - T0);
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   if (loadEl) loadEl.remove();
-  const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9 });
+  const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
@@ -296,7 +296,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 毎コマ ──
   let travel = 0;
   const tmp = new THREE.Vector3();
-  R.speedMul = 1;
+  R.speedMul = 1; R.roadSeams = OFF.seam ? null : roadSeams;
   L.tick = (rdt, draw = true) => {
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
     // 間（docs/68 §3.3-2・T15、docs/76 §6-5）：強い瞬間の後、世界の流れ（街の速さ）を短く落としてから戻す。入力が来たら 0.2 秒で戻す
@@ -307,6 +307,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const cz = ride.position.z + hero.root.position.z;   // 主人公の世界の z（乗り物の座標の中を前後に動く）
     for (const g of inst) if (cz < Z0 + g.position.z - P - 165) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; }   // 後ろを向いた画のために、通り過ぎた区間を 165m 残してから先へ送る
     boards.position.z = cz - 12;
+    // 車輪と継ぎ目（docs/78 §24）：乗り手の世界の z・流速を音へ（R.roll）。板が継ぎ目を越えたコマで、板の小さな突き上げ（chars.js の boardVibe）を起こす＝絵と音と板が同じ継ぎ目で揃う
+    { const hx = hero.root.position.x, air = (hero.ext.jy || 0) > 0.03 || !!hero.ext.flip; R.roll = { z: cz, x: hx, v: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), air };
+      if (L.rollZ !== undefined && !air) for (const sm of roadSeams(cz, L.rollZ)) if (sm.z < L.rollZ && sm.z >= cz && hx >= sm.x0 && hx <= sm.x1) hero.seamHit = true; L.rollZ = cz; }
     R.combat.update(dt, rdt);
     if (R.combat.debug().mode === 'off' && !hero._t) { /* タイトル：主人公だけ走る（combat が update する） */ }
     // 手応えの量

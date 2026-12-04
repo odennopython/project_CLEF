@@ -162,6 +162,7 @@ function trkStep(C, dt) { const T = C._trk; if (!T) return null; T.k += dt * T.r
 function boardStep(C, rig, dt, s) { const X = C.ext, tr = trkStep(C, dt); rig.ext.trk = tr; rig.ext.jyAll = X.jy || 0; C._tr = tr;
   C._vib = C._vib || { t: 0, ph: 0 }; return tr; }
 function boardPlace(C, rig, dt, s) { const X = C.ext, tr = C._tr, onGround = !tr && (C.mv.position.y < 0.02 * s) && !X.flip && Math.abs(X.bspin || 0) < 1e-3 && !X.bf;
+  if (C.seamHit) { C.seamHit = false; C._vib.t = 0; C._vib.next = 9; }   // 路面の継ぎ目を越えた（main.js が路面と同じ式で知らせる）＝その時刻に突き上げる。知らせが 9 秒無ければ前の通り 0.6〜0.9 秒ごと
   placeBoard(C.board, rig, X, tr, s, boardVibe(C._vib, dt, onGround && C.isHero, s)); }
 export async function makeChar(o) {
   const who = o.role === 'hero' ? 'hero' : 'enemy', urls = (o.urls || [o.url]).filter(Boolean), Q = window.RIDE && window.RIDE.query;
