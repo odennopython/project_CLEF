@@ -64,7 +64,7 @@ export function makePost(renderer, opt) {
     void main(){ float g = 0.0; for (int y = 0; y < 6; y++) for (int x = 0; x < 4; x++){ vec3 c = texture2D(t, (vec2(float(x), float(y)) + 0.5) / vec2(4.0, 6.0)).rgb; g += max(c.r, max(c.g, c.b)); }
       g /= 24.0; float p = texture2D(prev, vec2(0.5)).r; p = p == p ? clamp(p, 0.0, 64.0) : 0.0; gl_FragColor = vec4(vec3(mix(p, g, g > p ? uUp : uDn)), 1.0); }`, { t: { value: null }, prev: { value: null }, uUp: { value: 0.05 }, uDn: { value: 0.1 } });
   const mComp = sm(/* glsl */`
-    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
+    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock, uShockN; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
     float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
       float g = poly(q, n, r, r * 0.22); float ring = poly(q, n, r, r * 0.9); return tint * (g * 0.5 + (g - ring * 0.6) * 0.5); }
@@ -77,7 +77,10 @@ export function makePost(renderer, opt) {
     void main(){
       // 衝撃波（docs/78 §20、旧作『風の伝説』の fxShock）：弾けた接点から画面の屈折の輪が開く。輪の上だけ外へ押し、色をわずかに割る（色収差）。量が 0 のコマは何もしない
       vec2 uvS = vUv; float ringS = 0.0;
-      if (uShock.w > 0.001) { vec2 d = (vUv - uShock.xy) * vec2(asp, 1.0); float r = length(d); ringS = smoothstep(uShock.z - 0.06, uShock.z, r) * (1.0 - smoothstep(uShock.z, uShock.z + 0.06, r));
+      // 2026-12-04 続き（docs/78 §21）：綺麗な円にしない＝角度で半径を揺らし（3・5 の波）、輪の幅と押しの強さを角度で変え、1〜2 か所は押さない（欠け）。位相は毎回変える（uShockN）
+      if (uShock.w > 0.001) { vec2 d = (vUv - uShock.xy) * vec2(asp, 1.0); float an = atan(d.y, d.x); float r = length(d) / (1.0 + 0.11 * (0.6 * sin(3.0 * an + uShockN.x) + 0.4 * sin(5.0 * an + uShockN.y)));
+        float wd = 0.06 * (0.6 + 0.8 * (0.5 + 0.5 * sin(2.0 * an + uShockN.z))), gp = smoothstep(-0.35, 0.3, sin(an + uShockN.w) + 0.5 * sin(4.0 * an + uShockN.x) + 0.35);
+        ringS = smoothstep(uShock.z - wd, uShock.z, r) * (1.0 - smoothstep(uShock.z, uShock.z + wd, r)) * gp;
         uvS -= (d / max(r, 1e-4)) / vec2(asp, 1.0) * ringS * uShock.w * 0.022; }
       vec4 sc = texture2D(tScene, uvS);
       if (ringS > 0.01) { vec2 ca = (uvS - uShock.xy) * ringS * uShock.w * 0.012; sc.r = texture2D(tScene, uvS + ca).r; sc.b = texture2D(tScene, uvS - ca).b; }
@@ -154,7 +157,7 @@ export function makePost(renderer, opt) {
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShock: { value: new THREE.Vector4() }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -179,7 +182,7 @@ export function makePost(renderer, opt) {
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
   // 衝撃波の口（fx.js の F.onShock から。main.js がつなぐ）：pos＝世界座標、amp＝強さ（弾き 0.75／一拍 1.2。設定「光」で fx.gain が掛かる）。実時間 0.38＋0.16×amp 秒で開き切って消える
   const SH = { pos: new THREE.Vector3(), t: 9, dur: 0.5, amp: 0 };
-  P.shock = (pos, amp) => { if (off.shock || !(amp > 0)) return; SH.pos.copy(pos); SH.t = 0; SH.amp = Math.min(1.4, amp); SH.dur = 0.38 + SH.amp * 0.16; };
+  P.shock = (pos, amp) => { if (off.shock || !(amp > 0)) return; SH.pos.copy(pos); SH.t = 0; SH.amp = Math.min(1.4, amp); SH.dur = 0.38 + SH.amp * 0.16; mComp.uniforms.uShockN.value.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); };
   P.shockClear = () => { SH.t = 9; mComp.uniforms.uShock.value.w = 0; };
   P.shockNow = () => (SH.t < SH.dur ? +(SH.amp * (1 - SH.t / SH.dur)).toFixed(3) : 0);
   P.render = (scene, camera) => {

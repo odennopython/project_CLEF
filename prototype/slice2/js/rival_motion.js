@@ -515,6 +515,14 @@ for (const [R, pre, parry, a, b] of [[ROLE.teisoku, 'rv_tei_', 'parry', 'kesa', 
   if (ta) R.moves.hangeki = [F(a + '_t_hg', a + '_s', a + '_r', 'r', '弾き返し（袈裟の側）', '受けて押し返した形から一息に担いで斬る')];
   if (tb) R.moves.hangekiL = [F(b + '_t_hg', b + '_s', b + '_r', 'l', '弾き返し（逆袈裟の側）', '受けて押し返した形から一息に巻いて切り上げる')];
 }
+// ════════════════ 受けた（docs/78 §22）：構えている所へ斬りかかられ、刃で受け止めて足を踏ん張る ════════════════
+// 「弾く（押し返して斬り返す＝parry・hgTell）」と見分けるため、受けは**前へ出ない**：得物を受けの位置（その相手の parry の 1 コマ目）へ上げ、当たりで腰が落ちて後ろへ沈む（踏ん張り。
+//   腰 −7cm・後ろ 9cm、膝 +0.08、両手は 8cm 体へ寄る＝得物ごと押し込まれる）→ 受けたまま小さく止まる → その相手の構えへ戻る（0.42 秒）。
+//   弾き（parry）は「受けの形 → 前へ押し出す（'back' の行き過ぎ）」なので、受けは押し出しの無い・沈む向きの形になる
+const ukeOf = (pre, parry, guard) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.src) return null; const K0 = pa.src[0][1], G = guard || pa.src[pa.src.length - 1][1];
+  const sink = (p, k) => { const o = { hp: [p.hp[0], p.hp[1] - 0.07 * k, p.hp[2] - 0.09 * k], kn: p.kn + 0.08 * k, rh: [p.rh[0], p.rh[1] - 0.03 * k, p.rh[2] - 0.08 * k] }; if (p.gd == null) o.lh = [p.lh[0], p.lh[1] - 0.03 * k, p.lh[2] - 0.08 * k]; return P(p, o); };
+  return reg(pre + parry.replace('parry', 'uke'), [[0, K0, 'step'], [0.14, sink(K0, 1), 'snap', LAG.recoil], [0.5, drift(sink(K0, 0.85), 0.004), 'lin'], [1, G, 'io', LAG.settle]], { dur: 0.42, fit: false }); };
+for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (ukeOf(pre, parry)) R.map.uke = parry.replace('parry', 'uke');
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用

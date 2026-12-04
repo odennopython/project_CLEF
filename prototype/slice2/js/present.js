@@ -12,6 +12,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
 const trap = (u, r) => { u = clamp(u, 0, 1); const vp = 1 / (1 - r); return u < r ? 0.5 * vp * u * u / r : u > 1 - r ? 1 - 0.5 * vp * (1 - u) * (1 - u) / r : vp * (u - r / 2); };   // 台形の速さ（加速 r・一定・減速 r）で 0→1
+const DULL = new THREE.Color(2.2, 1.1, 0.45), SHALLOW = new THREE.Color(3.2, 2.2, 0.9);   // 受けられた軌跡の鈍い橙／浅い斬りの暗い金（k＜1＝金の弧は出ない）
 const wrapPi = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
 export function makePresent(o) {
@@ -129,7 +130,7 @@ export function makePresent(o) {
           if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
         fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
         if (S.mode === 'attack') e.play('stagger', { dur: 0.42 });   // 連なりの途中の弾き：旧は相手が振りの続きのまま＝崩れが見えなかった。次の技の構えが始まるまで、のけぞり（刃が跳ね上がる形）を見せる（docs/78 §18.6）
-        cam.kick(0.9); cam.fovPunch(pf ? 8 : 5); cam.shakeBy(0.05); FE.impact(pf ? 'invert' : 'white', 2);
+        cam.kick(0.9); cam.fovPunch(pf ? 8 : 5); cam.shakeBy(pf ? 0.08 : 0.05);   /* 一拍は揺れを 0.08（docs/78 §20.6 の要望。ロールは cam.js の側） */ FE.impact(pf ? 'invert' : 'white', 2);
         if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); FE.rays(0.9, 0.6); fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
         else { FE.rays(0.5, 0); const hp = local(P.x, 0.03, P.z), f = S.dirPE(); fx.streak(hp, V(-f.x * 3, 0.5, f.z * 3 + 2), COL.warm, 8, 1.4, 0.3); }   // パワースライドで受けた車輪の水しぶき
         break; }
@@ -147,10 +148,17 @@ export function makePresent(o) {
         PR.h.cutN = (PR.h.cutN || 0) + 1; PR.e.cutAt = S.rt;
         if (S.mode !== 'broken' && S.mode !== 'falling' && PR.e.mode === S.mode) { PR.e.cutAlt = !PR.e.cutAlt; const nm = PR.e.cutAlt ? 'cut_a' : 'cut_b'; e.play(nm); note('e:' + nm); }
         break; }
-      case 'deflected': { const p = contact(S); fx.burst(p, { n: 40, power: 2.8, ramp: 'ice', axis: e.chest(V()).sub(hero.chest(V())) }); fx.flare(p, COL.ice, 0.4, 0.2, 1); fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); FE.flowDip(0.45, 0.2, 0.6); break; }   // 弾かれた：流れ（滑走の速さ）を落とす＝勢いを削がれる。相手は受けの形を保つ（block）
+      // 受けられた（docs/78 §22）：相手は刃で受け止めて足を踏ん張る（前へ出ない・腰が落ちる＝rival_motion の uke）。接点は刃の上、鈍い橙の小さな火花（16 本・遅い・すぐ消える。弾きの紅・弾かれの青白と別の色）。
+      //   こちらの軌跡は鈍い色に変わってそこで止まる（刃が通り抜けない）。相手の足元に踏ん張りの水しぶき。スロー・金の弧・のけぞりは出さない。こちらは止まらない（主人公の振りはそのまま）
+      case 'eblock': { e.play('uke'); note('e:uke'); fx.trailTint(DULL, 0.5, 0.15);
+        PR.after.push(() => { const c = bladeContact(), ax = e.chest(V()).sub(hero.chest(V())); fx.burst(c.p, { n: 16, power: 1.7, ramp: 'dull', axis: ax, big: 3 }); fx.flare(c.p, COL.sun, 0.22, 0.09, 0.55); });
+        const ef = local(E.x, 0.03, E.z), f = S.dirPE(); fx.streak(ef, V(f.x * 1.6, 0.2, -f.z * 1.6), COL.warm, 6, 0.6, 0.25); fx.splash(ef, 8, 0.8);
+        cam.kick(0.3); cam.shakeBy(0.025); break; }
+      case 'deflected': { const ax = e.chest(V()).sub(hero.chest(V())); PR.after.push(() => { const p = bladeContact().p; fx.burst(p, { n: 40, power: 2.8, ramp: 'ice', axis: ax }); fx.flare(p, COL.ice, 0.4, 0.2, 1); });   /* 接点は刃の上（docs/78 §20.6 の要望。旧は二人の胸のあいだ） */ fx.trailTint(COL.ice, 0.6, 0.2); cam.kick(0.5); cam.shakeBy(0.04); FE.impact('ink', 2); e.play('block'); FE.flowDip(0.45, 0.2, 0.6); break; }   // 弾かれた：流れ（滑走の速さ）を落とす＝勢いを削がれる。相手は受けの形を保つ（block）
       case 'evaded': FE.sat(0.3, 500, 250); fx.trailTint(COL.ice, 0.5, 0.2); fx.splash(local(E.x, 0.03, E.z), 10, 1); break;
       case 'whiff': fx.trailTint(COL.ice, 0.45, 0.2); break;
-      case 'shallow': fx.kaze(contact(S), 8, 1.0, COL.ice, COL.ice); fx.trailTint(COL.ice, 0.5, 0.2); break;
+      // 浅い（振りかぶった相手を斬った。相手の技は止まらない）：旧は青白の小さな火花＝弾かれたと同じ色で紛れた。斬れた側の法則（火花なし）へ：軌跡を暗い金で止め、相手の縁が一瞬光るだけ（docs/78 §22）
+      case 'shallow': fx.trailTint(SHALLOW, 0.6, 0.15); e.rimT = Math.max(e.rimT, 0.35); fx.splash(local(E.x, 0.03, E.z), 6, 0.8); break;
       case 'hit': { const p = hero.chest(V()); cutLine(S, p); fx.kaze(p, 16, 2.2, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.4, 0.16, 0.8); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
       case 'break': { fx.flare(e.chest(V()).add(V(0, 0.5, 0)), COL.warm, 0.36, 0.25, 0.8); fx.ring(local(E.x, 0.03, E.z), 4, COL.warm); FE.kick(0.3, 0.2); break; }
       // とどめ：入力の瞬間は静けさとカメラだけ（動く前が一番静か）。光の一線・背の光・花びらは、刃が抜けた瞬間（issenCut）に出す＝世界が遅れて応える（docs/79 §6.2 一閃）

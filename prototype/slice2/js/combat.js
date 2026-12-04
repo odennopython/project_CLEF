@@ -87,23 +87,30 @@ const BRK = { parry: 11, perfect: 18, block: 2, counter: 17, counterMik: 17, deb
 
 // 救済（言葉も選択画面も無い。docs/78 §14.3）：同じ戦いで負けるたびに 1 段（最大 3 段）、受ける被害を 12% ずつ減らし、相手の「溜めて拍子を外す」を 25% ずつ減らす。勝ったら戻す。窓・予兆の長さ・技は変えない
 const EASE = { max: 3, dmg: 0.12, delay: 0.25 };
+// 受けと弾き（docs/78 §22、オーナー 2026-12-04「風の伝説のように、基本はこちらの攻撃が受けられ、拍子によっては相手も弾いて斬り返してくる」）：
+//   隙（差・技の後・退き）でない相手への斬りは、まず「受けられる」（刃で受け止めて踏ん張る。こちらは止まらない。相手の体幹は少し削れる）。
+//   弾かれる（→必ず斬り返し）のは 3 つだけ：(1) 受けられたのに続けて斬った（受けから chain 秒以内＝欲張り。旧作の「2 回続けて弾かれたら必ず返す」）
+//   (2) 相手が構え直した瞬間に斬った（guardUntil：一つの差に 3 太刀入れた直後・退きの出がかり・斬り返しの直後＝相手の弾きの窓に合った）
+//   (3) 止まって構えている相手の読み（相手ごとの parry＋第二形＋斬りかかる癖。一滑りの最中は moving 倍。旧作の 0.15＋0.35×読み＋返しの癖を、受けがある分だけ下げた）
+const UKE = { chain: 0.9, stop: 0.045, push: 0.18, p2: 0.12, habit: 0.03, habitMax: 0.12, moving: 0.35, max: 0.6 };   // 癖（斬りかかるたび +0.5、相手が考えるたびに 0.93 倍）の上乗せは 0.12 まで：差の中で斬った分まで数えるので、上限が無いと通しの後半は読みが上限に張り付いた（測って直した）
 // 相手：好む間合い（pref）、回り込みの幅（lat）、止まる間（pause）、読み（read）、向き直り（turn °/s）、距離ごとの技
 const ENEMY = [
-  { id: 'teiso', name: '定速会', tempo: 1.12, pref: 3.0, lat: [0.3, 0.7], pause: [0.5, 0.8], read: 0, counter: 0, brk: 1.5, phases: 1, turn: 150, greed: false, delay: 0, dmg: 0.8, away: 0.35, hop: 1.6,
+  { id: 'teiso', name: '定速会', tempo: 1.12, pref: 3.0, lat: [0.3, 0.7], pause: [0.5, 0.8], read: 0, counter: 0, parry: 0.1, brk: 1.5, phases: 1, turn: 150, greed: false, delay: 0, dmg: 0.8, away: 0.35, hop: 1.6,
     near: [['kesa'], ['kesa', 'gyakuF'], ['over'], ['kesa']], mid: [['dash'], ['approach']], far: [['approach'], ['rush']],
     script: [['kesa'], ['kesa'], ['over'], ['kesa', 'gyakuF'], ['retreat', 'dash']] },   // 教えの台本：同じ袈裟を 2 回（1 回目＝止め＋指の形、2 回目＝ゆっくり）→ 重い縦（間が違う）→ 二連 → 離れて突進突き
-  { id: 'neko', name: '猫足', tempo: 0.98, pref: 4.4, lat: [1.2, 1.9], pause: [0.14, 0.26], read: 0.45, counter: 0.25, brk: 0.85, phases: 1, turn: 210, greed: true, delay: 0.45, dmg: 1.15, away: 0.8, hop: 2.6,
+  { id: 'neko', name: '猫足', tempo: 0.98, pref: 4.4, lat: [1.2, 1.9], pause: [0.14, 0.26], read: 0.45, counter: 0.25, parry: 0.28, brk: 0.85, phases: 1, turn: 210, greed: true, delay: 0.45, dmg: 1.15, away: 0.8, hop: 2.6,
     close: [['quick', 'quick2', 'retreat'], ['quick', 'retreat'], ['sweep']],
     near: [['quick', 'quick2', 'kesa'], ['sweep'], ['kesa', 'thrust'], ['thrust'], ['quick', 'retreat']], mid: [['dash'], ['dash', 'quick2'], ['leap'], ['approach'], ['retreat', 'rush'], ['dash', 'retreat']], far: [['rush'], ['approach'], ['leap']] },
-  { id: 'mufu', name: '無風', tempo: 0.88, pref: 3.4, lat: [0.7, 1.2], pause: [0.3, 0.46], read: 0.8, counter: 0.45, brk: 0.62, phases: 2, turn: 240, greed: true, delay: 0.7, dmg: 2.0, away: 0.5, hop: 2.0,
+  { id: 'mufu', name: '無風', tempo: 0.88, pref: 3.4, lat: [0.7, 1.2], pause: [0.3, 0.46], read: 0.8, counter: 0.45, parry: 0.4, brk: 0.62, phases: 2, turn: 240, greed: true, delay: 0.7, dmg: 1.9, away: 0.5, hop: 2.0,
     close: [['quick', 'quick2', 'thrust'], ['over'], ['sweep', 'retreat']],
     near: [['kesa', 'gyakuF', 'over'], ['over'], ['pierce'], ['sweep', 'kesa'], ['quick', 'quick2', 'thrust']], mid: [['leap'], ['dash', 'gyakuF'], ['pierce'], ['approach']], far: [['rush'], ['leap'], ['approach']] },
 ];
+// 無風の被害 2.0 → 1.9（docs/78 §22）：受けが入って「弾かれ → 斬り返しを弾く → 差」の回り道が減り、模擬の human の負けなしが 77 → 56% に下がった（無風の勝ち 82 → 65%）。1.9 で 69%（目安 60〜70%）。1.95 では 57%＝段差がある（被弾 2 回で倒れるかの境）
 
 // ───────────────────────── 勢い（docs/62 §3 の v002 の仕組みを移した。docs/78 §11） ─────────────────────────
 // 段 0..4＝鈍・研・冴・閃・凪。弾き・見切り・斬りの連続で溜まり、被弾で 1 段落ちる。変わるのは「世界の流れの速さ（R.cfg.tierSpeed）・音（audio.js が段を読む）・光と風」だけ。
 // **規則には触れない**（反応の窓・予兆の長さ・相手の技の間は段で変えない）。模擬の出来事を外から読むだけなので、makeSim の結果は勢いの有無で変わらない。
-const MOM = { parry: 8, perfect: 20, mikiri: 14, dodge: 4, stomp: 15, cut: 5, cutBig: 9, chainStep: 1.5, brk: 15, miss: 2, whiff: -8, deflected: -6, evaded: -4, block: -3, mash: -4, hurtTo: 60, noDrop: 1.5, decayDelay: 3, decay: 3, upTo: 20,
+const MOM = { parry: 8, perfect: 20, mikiri: 14, dodge: 4, stomp: 15, cut: 5, cutBig: 9, chainStep: 1.5, brk: 15, miss: 2, whiff: -8, deflected: -6, evaded: -4, block: -3, eblock: -1, mash: -4, hurtTo: 60, noDrop: 1.5, decayDelay: 3, decay: 3, upTo: 20,
   gain: [1.25, 0.9, 0.6, 0.33, 1], speed: [1, 1.15, 1.32, 1.52, 1.75], speedTau: 0.6, over: 1.25, overT: 0.3, carryMin: 1, names: ['鈍', '研', '冴', '閃', '凪'] };
 function makeMom(onTier) {
   const M = { mom: 0, tier: 0, idle: 0, noDropUntil: -9, t: 0, atDuel: 0, chain: 0, ms: { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, top: 0 } };
@@ -114,7 +121,7 @@ function makeMom(onTier) {
     case 'cut': M.chain = ev.rt - (M.cutAt || -9) < 1.2 ? Math.min(3, M.chain + 1) : 0; M.cutAt = ev.rt; add((ev.big ? MOM.cutBig : MOM.cut) + MOM.chainStep * M.chain); break;
     case 'break': add(MOM.brk); break;
     case 'issen': if (M.tier < 4) set(M.tier + 1, true); else { M.mom = 100; M.idle = 0; } break;   // とどめ＝すぐ 1 段上がる
-    case 'whiff': add(MOM.whiff); break; case 'deflected': add(MOM.deflected); break; case 'evaded': add(MOM.evaded); break; case 'block': add(MOM.block); break;
+    case 'whiff': add(MOM.whiff); break; case 'deflected': add(MOM.deflected); break; case 'evaded': add(MOM.evaded); break; case 'block': add(MOM.block); break; case 'eblock': add(MOM.eblock); break;
     case 'touch': if (ev.spam) add(MOM.mash); break;   // 連打の構えは勢いを削る
     case 'hit': if (M.t >= M.noDropUntil) { M.noDropUntil = M.t + MOM.noDrop; M.idle = 0; if (M.tier > 0) set(M.tier - 1, false); else M.mom *= 0.5; } break;   // 被弾＝1 段落ちる（1.5 秒は続けて落ちない）
     case 'fightStart': if (ev.ei > 0 && !ev.retry) { set(clamp(M.tier - 1, Math.min(MOM.carryMin, M.tier), 4), false, true); M.mom = Math.max(MOM.upTo, Math.min(M.mom, 60)); } else if (ev.retry) { set(Math.min(M.tier, M.atDuel), false, true); M.mom = MOM.upTo; } M.atDuel = M.tier; M.idle = 0; M.noDropUntil = -9; break;   // 次の戦いへは 1 段落として持ち越す（下限 1）。やり直しは、その戦いの始めの段まで
@@ -132,7 +139,7 @@ function makeSim(o) {
     stick: { x: 0, y: 0 }, camYaw: 0, pa: null, lockUntil: 0, guardStart: -9, lastGuard: -9, guardWin: 0, dodgeStart: -9, dodgeSide: 1, backStart: -9,
     counterUntil: 0, counterKind: '', comboStep: 0, lastSlashEnd: -9, bufferU: false, chain: 0,
     ei: o.start || 0, E: null, phase: 1, mode: 'intro', modeStart: 0, modeUntil: 0.9, action: null, queue: [], openHits: 0, guardUntil: 0, evade: null, nextBurst: 0, stalkDir: 1, scriptI: 0,
-    habit: { back: 0, strafe: 0, attack: 0 }, dodgeLog: [], readUntil: 0, deflects: 0,
+    habit: { back: 0, strafe: 0, attack: 0 }, dodgeLog: [], readUntil: 0, deflects: 0, lastBlock: -9,
     events: [], stats: {}, teach: o.teach ? { parry: 0, cut: 0, armP: 1, armC: 1, miss: 0, cutMiss: 0, wait: false, shown: { parry: 0, cut: 0 } } : null, done: null, losses: 0, ease: 0, fightT0: 0, roadS: 0,
     dist: { reach: 0, near: 0, mid: 0, far: 0, pPath: 0, ePath: 0, t: 0, dSum: 0, d2: 0, axis: 0, lastAx: null }, camStat: { maxDeg: 0 } };
   const P = S.p, En = S.e;
@@ -201,7 +208,7 @@ function makeSim(o) {
     if (!['stalk', 'approach'].includes(m)) return;
     if (dirPE().d > C.reach + C.dashLunge) return;
     if (bearing() > C.flankDeg) return;   // 横・後ろからは読めない
-    const p = clamp(0.05 + 0.32 * S.E.read + S.habit.attack * 0.06, 0, 0.7) * (S.phase === 2 ? 1.3 : 1);
+    const p = clamp(0.05 + 0.25 * S.E.read + Math.min(0.12, S.habit.attack * 0.04), 0, 0.5) * (S.phase === 2 ? 1.2 : 1);   // docs/78 §22：基本は「受け」。かわしは旧 0.05＋0.32×読み＋癖×0.06（上限 0.7、第二形 1.3 倍）＝通しの後半は無風が 7〜9 割かわした。読みの係数と癖に上限
     if (r() > p) return;
     const f = dirPE(), sd = r() < 0.5 ? -1 : 1;
     tween(En, En.x - f.z * sd * 1.2 + f.x * 0.7, En.z + f.x * sd * 1.2 + f.z * 0.7, 0.21, easeOut);
@@ -293,13 +300,26 @@ function makeSim(o) {
       landHit(BRK.flank, 'flank', true); if (S.mode !== 'broken') { setMode('staggered', 0.6); S.openHits = 1; } emit('flank', { deg: bg }); return;
     }
     if (m === 'attack' && a && !a.resolved) { En.B = clamp(En.B + BRK.windupHit, 0, 100); emit('shallow'); return; }
-    enemyDeflect();
+    enemyGuard(pa);
   }
-  function enemyDeflect() {   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
+  // 構えている相手への斬り：受ける（基本）か、弾いて斬り返す（欲張り・構え直しの窓・読み）か（上の UKE）
+  function enemyGuard(pa) {
+    let why = '';
+    if (S.gt < S.guardUntil) why = 'set';
+    else if (S.gt - S.lastBlock < UKE.chain) why = 'greed';
+    else { const p = clamp(((S.E.parry || 0) + (S.phase === 2 ? UKE.p2 : 0) + Math.min(UKE.habitMax, S.habit.attack * UKE.habit)) * (En.tw ? UKE.moving : 1), 0, UKE.max); if (r() < p) why = 'read'; }
+    if (why) { enemyDeflect(why); return; }
+    // 受けられた：刃で受け止められ、相手は足を踏ん張って少し押される（0.18m）。こちらは押し戻されず、振りは止まらない（次の太刀へ続けられる＝続けると弾かれる）。当たりの止めは 45ms（斬れた 80ms より短い。スローではない）
+    S.lastBlock = S.gt; pa.blocked = true; slow(UKE.stop, 0, 1);
+    En.B = clamp(En.B + BRK.block * S.E.brk, 0, 100); En.lastPressure = S.gt;
+    const f = dirPE(); tween(En, En.x + f.x * UKE.push, En.z + f.z * UKE.push, 0.16, easeOut);
+    emit('eblock', { step: pa.kind });
+  }
+  function enemyDeflect(why) {   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
     slow(0.11, 0.52, 0.3); S.guardUntil = S.gt + 0.26;
     const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) { S.pa.recoil = S.gt; S.pa.deflected = true; }   // deflected：見せ方だけの印（present.js が「弾かれた」の形を出す。かわされた時は出さない）
-    En.B = clamp(En.B + BRK.deflected, 0, 100); P.P = clamp(P.P + 3 * C.dmg, 0, 100); P.lastHit = S.gt; S.deflects++;
-    emit('deflected');
+    En.B = clamp(En.B + BRK.deflected, 0, 100); P.P = clamp(P.P + 3 * C.dmg, 0, 100); P.lastHit = S.gt; S.deflects++; S.lastBlock = -9;
+    emit('deflected', { why: why || '', step: S.pa ? S.pa.kind : '' });
     // 弾いた相手は、必ずすかさず斬り返す（docs/01 2026-12-04。旧は読み 0 の定速会は斬り返さず、他は確率＝弾かれても何も来ない時があった）。左右は五分。斬り返しは弾ける
     if (!['broken', 'falling', 'victory', 'defeat'].includes(S.mode)) { S.deflects = 0; S.queue = []; startAction(r() < 0.5 ? 'hangeki' : 'hangekiL'); }
   }
@@ -527,7 +547,7 @@ function makeSim(o) {
     if (won) { S.ease = 0; if (S.ei >= ENEMY.length - 1 || o.single) { S.done = { won: true }; return; } S.ei++; if (S.teach) S.teach = null; }
     else { S.losses++; if (!o.noEase) S.ease = Math.min(EASE.max, S.ease + 1); if (S.losses > (o.maxLoss === undefined ? 8 : o.maxLoss)) { S.done = { won: false }; return; } }
     S.E = ENEMY[S.ei]; S.phase = 1; P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; P.x = 0; P.z = 0; En.x = 0; En.z = 4.5; En.yaw = Math.PI; S.camYaw = 0;
-    S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; setMode('intro', 0.9); emit('fightStart', { ei: S.ei, retry: !won });
+    S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; setMode('intro', 0.9); emit('fightStart', { ei: S.ei, retry: !won });
   }
   S.next = () => { if (!S.fightOver) return; S.gateAsked = false; nextFight(); };
   S.advance = (sec) => { const n = Math.round(sec / H); for (let i = 0; i < n; i++) S.step(); };
@@ -548,11 +568,13 @@ const BOTS = {
   icon:   { react: 0.36, see: 0.9, iconOnly: 1 },   // 教えの確認：指の形が出た時だけ動く
   blind:  { blind: 0.7 },   // 教えの確認：指の形を読まず、0.7 秒ごとにでたらめな向きへはじく
   masher: { mash: 1 }, runner: { run: 1 },
+  // 構えている相手にも斬りかかる人（docs/78 §22）：human の腕で、間合いの内では 1 秒に poke 回の割合で隙の無い相手へ斬りかかり、受けられた後も combo の割合で続けて斬る（＝欲張る）。人を測った値ではない
+  eager:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3, poke: 2.5, combo: 0.35 },
 };
 function makeBot(S, kind, seed) {
   const B = BOTS[kind] || BOTS.human, r = rng((seed || 1) * 7919 + 13), C = S.C;
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) / 0.7071; };
-  let seen = 0, plan = null, nextCut = 0, mashT = 0, cT = 0, hT = 0;
+  let seen = 0, plan = null, nextCut = 0, mashT = 0, cT = 0, hT = 0, pokeT = 0;
   return () => {
     if (S.done || S.fightOver) { S.setStick(0, 0); return; }
     const gt = S.gt, f = S.dirPE(), a = S.action;
@@ -586,7 +608,10 @@ function makeBot(S, kind, seed) {
         const rallying = S.E.greed && S.mode === 'staggered' && left < C.rally + 0.2;
         if (!(rallying && r() < B.greedStop)) S.flick('U');
         nextCut = gt + B.cutGap;
+      } else if (B.poke && !open && !canC && (S.mode === 'stalk' || S.mode === 'approach') && f.d < C.reach + C.lunge - 0.1 && r() < B.poke / 120) {
+        S.flick('U'); nextCut = gt + B.cutGap; if (r() < B.combo) pokeT = gt + 0.3; cT = 0;
       } else cT = 0;
+      if (pokeT && gt >= pokeT) { pokeT = 0; S.flick('U'); }
     }
     // 位置取り
     if (B.move && !threat) {
@@ -667,6 +692,7 @@ function onEv(ev) {
     case 'swing': sfx(ev.kind === 'counter' ? 'counter' : ev.kind === 'dash' || ev.kind === 'slash3' ? 'ollie' : 'slash'); break;
     case 'cut': bus('slash', { hit: true, charged: !!ev.big, label: ev.label }); break;
     case 'deflected': bus('slash', { hit: false, deflected: true }); sfx('blocked'); break;
+    case 'eblock': bus('slash', { hit: false, blocked: true }); sfx('guard'); break;   // 受けられた：こもった打撃（弾かれた＝詰まった鉄＋スロー、と別の音）
     case 'evaded': bus('slash', { hit: false }); sfx('whoosh'); break;
     case 'whiff': bus('slash', { hit: false }); break;
     case 'hit': R.state.combo = 0; bus('playerHit', { greed: ev.greed, why: ev.why }); break;

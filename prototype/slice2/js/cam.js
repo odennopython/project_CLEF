@@ -21,6 +21,35 @@ export function makeCam(camera, ride, o = {}) {
   // とどめ：二つの画（相手の向こうの低い所から駆けてくる主人公 0.75 秒 → 抜けた先から残心 1.3 秒）。戻りはカット
   C.issen = (S) => { const E = S.e, f = S.dirPE(), sx = -f.z, sz = f.x;
     C.cine = { t: 0, idx: -1, shots: [{ dur: 0.75, pos: [E.x + f.x * 6.4 + sx * 0.9, 0.6, E.z + f.z * 6.4 + sz * 0.9], look: [E.x + f.x * 1.2, 1.3, E.z + f.z * 1.2], fov: 46 }, { dur: 1.3, pos: [E.x + f.x * 5.2 - sx * 1.4, 1.5, E.z + f.z * 5.2 - sz * 1.4], look: [E.x, 1.3, E.z], fov: 50 }] }; };
+  // ── 弾けた瞬間の寄り（docs/01 2026-12-04「弾き成功の瞬間はもっとアップに」、docs/78 §21）──
+  //   手本（prototype/kaeshi の parry()）：画角 5° の一蹴り（18°/秒で戻る）＋放射の寄りのにじみ 0.07＋当たりの向きへの跳ね（ロール 0.3）＋揺れ 0.05。
+  //   ここでは画角の一蹴り（present.js の fovPunch）に「寄せの画」を重ねる：一瞬で寄って（弾き 0.085 秒／一拍 0.065 秒、終わりで少し行き過ぎて戻る）、
+  //   止めとスローの間は寄ったまま少しずつ押し込み、スローが明けてから滑らかに戻す（弾き 0.5 秒／一拍 0.7 秒、ease-in-out）。ロールは当たりの跳ね（ばね）＋寄りの間の傾き。
+  //   寄せは位置のなじみ（camPosK）を通さず、なじんだ後の位置に足す＝遅れずに一拍で寄る。向きの変化の測り（maxDegS）には含まれる。
+  //   弾かれ（相手の弾きの成功 → 必ず斬り返す。§19）は寄らない：主人公の背が相手の溜めを隠す（§19.4、隠れ 0.11〜0.33）ので、外（右）へ振り上げて引き、相手の溜めを主人公の肩の外に出す。斬り返しが決まるまで保つ
+  const SHOT = {
+    parry:     { dolly: 1.3, side: 0.15, up: -0.12, lookF: -0.2, lookS: -0.1, lookY: -0.22, fov: 7,  roll: 2.6, tin: 0.085, tout: 0.50, push: 0.12, maxHold: 1.0 },
+    perfect:   { dolly: 1.55, side: 0.18, up: -0.12, lookF: -0.25, lookS: -0.12, lookY: -0.34, fov: 10, roll: 4.2, tin: 0.065, tout: 0.70, push: 0.2, maxHold: 1.3 },
+    deflected: { dolly: 0.1, side: 1.3, up: 1.0, lookF: 0.75, lookY: -0.05, lookS: -0.25, fov: 4, roll: -1.2, tin: 0.22, tout: 0.55, push: 0, maxHold: 1.9, smooth: true },
+  };
+  const SH = { k: null, t: 0, out: -1, e: 0, roll: 0, rollV: 0, sg: 1, dp: 0, dx: 0, dy: 0, dz: 0, lx: 0, ly: 0, lz: 0, fov: 0, rz: 0 }; C.sh = SH;
+  const eOutBack = (u) => { const c = 1.25; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); }, eInOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2), eOut = (u) => 1 - Math.pow(1 - u, 3);
+  C.shot = (kind) => { const d = SHOT[kind]; if (!d || C.cine) return; const k = motK('shake');
+    SH.k = kind; SH.t = 0; SH.out = -1; SH.sg = Math.random() < 0.5 ? -1 : 1; SH.rollV += SH.sg * d.roll * 13 * Math.max(0.25, k);   /* 跳ねの山 ≈ d.roll 度 */ C.stat.shots = (C.stat.shots || 0) + 1; };
+  C.shotClear = () => { SH.k = null; SH.e = 0; SH.roll = 0; SH.rollV = 0; SH.dx = SH.dy = SH.dz = SH.lx = SH.ly = SH.lz = SH.fov = SH.rz = 0; };
+  if (R.bus && R.bus.on) { R.bus.on('k', (ev) => { if (!ev) return; if (ev.type === 'parry' || ev.type === 'perfect' || ev.type === 'deflected') C.shot(ev.type); else if (ev.type === 'fightStart' || ev.type === 'issen' || ev.type === 'defeat') C.shotClear(); }); R.bus.on('title', C.shotClear); R.bus.on('duel:start', C.shotClear); }
+  // 寄せの量（0〜1 の包絡）を毎コマ：寄る → 保つ（止めとスロー／弾かれは斬り返しが決まるまで）→ 戻す
+  const shotStep = (dt, S, Fx, Fz, Rx, Rz) => { const d = SH.k && SHOT[SH.k];
+    SH.rollV += (-90 * SH.roll - 11 * SH.rollV) * dt; SH.roll += SH.rollV * dt;
+    if (!d) { SH.e = 0; SH.dx = SH.dy = SH.dz = SH.lx = SH.ly = SH.lz = SH.fov = SH.rz = 0; return; }
+    SH.t += dt; let e;
+    if (SH.out < 0) { const a = S.action, cnt = SH.k === 'deflected' && a && /^(hangeki|kirikaeshi)/.test(a.name || (a.move && a.move.name) || '') && !a.resolved && S.gt < a.T + 0.05;
+      const hold = SH.t < d.tin || (SH.k === 'deflected' ? (S.rt < S.slowUntil || cnt || SH.t < 0.5) : S.rt < S.slowUntil); if (!hold || SH.t > d.maxHold) SH.out = 0; }
+    if (SH.out < 0) { const u = Math.min(1, SH.t / d.tin); e = (d.smooth ? eOut(u) : eOutBack(u)) * (1 + d.push * Math.min(1, Math.max(0, SH.t - d.tin) / 0.6)); SH.peak = e; }
+    else { SH.out += dt; const u = Math.min(1, SH.out / d.tout); e = (SH.peak || 1) * (1 - eInOut(u)); if (u >= 1) { SH.k = null; e = 0; } }
+    const mk = 0.5 + 0.5 * motK('shake'); SH.e = e; const em = e * mk;
+    SH.dx = (Fx * d.dolly + Rx * d.side) * em; SH.dz = (Fz * d.dolly + Rz * d.side) * em; SH.dy = d.up * em;
+    SH.lx = (Fx * d.lookF + Rx * (d.lookS || 0)) * em; SH.lz = (Fz * d.lookF + Rz * (d.lookS || 0)) * em; SH.ly = d.lookY * em; SH.fov = d.fov * em; SH.rz = SH.sg * d.roll * 0.4 * e * motK('shake'); };
   if (R.query && R.query.has('cam')) { const a = R.query.get('cam').split(',').map(Number); C.ovr = { camBack: a[0], camH: a[1], camSide: a[2], camLookY: a[3], camFov: a[4] }; if (isFinite(a[5])) C.shift = a[5]; if (isFinite(a[6])) C.lookSide = a[6]; }   // 調整用：?cam=後ろ,高さ,肩越し,注視の高さ,画角,画を上へ
   const tmp = V(), tmp2 = V(), fwd = V(), prev = V(); let hasPrev = false;
   const FAKE = { p: { x: 0, z: 0 }, e: { x: 0, z: 4.5 }, camYaw: 0, gt: 0, rt: 0, mode: 'title', pa: null, action: null, dirPE: () => ({ x: 0, z: 1, d: 4.5 }) };
@@ -44,8 +73,9 @@ export function makeCam(camera, ride, o = {}) {
       C.ten += (tn - C.ten) * Math.min(1, dt * (tn > C.ten ? 7 : 3));
       tp[0] += Fx * 0.32 * C.ten; tp[2] += Fz * 0.32 * C.ten; tp[1] -= 0.1 * C.ten; tfov -= C.ten * 2.4;
       // 弾き・見切りのスローの間、すこし寄る（オーナーの指示 2026-12-02）：0.7m 寄り、画角 −3°。スローが明けると戻る
-      C.slowIn += (((S.rt < S.slowUntil && S.slowScale < 0.5) ? 1 : 0) - C.slowIn) * Math.min(1, dt * 6); { const si = C.slowIn * (1 - C.swing); tp[0] += Fx * 0.7 * si; tp[2] += Fz * 0.7 * si; tp[1] -= 0.15 * si; tfov -= 3 * si; }   // 跳び込みの間は寄らない（頭が画面の上へ出る）
+      C.slowIn += (((S.rt < S.slowUntil && S.slowScale < 0.5 && !SH.k) ? 1 : 0) - C.slowIn) * Math.min(1, dt * 6); { const si = C.slowIn * (1 - C.swing);   /* 弾き・一拍・弾かれは下の寄せの画（SHOT）が受け持つ。ここはとどめ・負け・教えのゆっくりだけ */ tp[0] += Fx * 0.7 * si; tp[2] += Fz * 0.7 * si; tp[1] -= 0.15 * si; tfov -= 3 * si; }   // 跳び込みの間は寄らない（頭が画面の上へ出る）
       // 道の外へ出ない（家・電柱の内側に留める）。留めたぶん上げて、主人公の頭越しに見る
+      C._F = [Fx, Fz, Rx, Rz];
       const ox = tp[0]; tp[0] = clamp(tp[0], -C.xLim, C.xLim); const cl = Math.abs(ox - tp[0]); if (cl > 0.01) { tp[1] += cl * 0.45; C.stat.clampN++; }
     }
     if (S0 && S0.camCutN !== C.cutN) { if (C.cutN !== undefined && S0.camCutN) { C.init = false; C.stat.cuts++; } C.cutN = S0.camCutN; }   // 模擬が向きを切った（180° の入れ替わり）＝位置もなじませずに切る
@@ -60,15 +90,17 @@ export function makeCam(camera, ride, o = {}) {
     if (!snap && C.hasDir) { const dx = C.lx - C.px, dy = C.ly - C.py, dz = C.lz - C.pz, L0 = Math.hypot(dx, dy, dz) || 1; tmp.set(dx / L0, dy / L0, dz / L0); const ang = Math.acos(clamp(tmp.dot(C.dir), -1, 1)), lim = K.camYawMax * DEG * dt;
       if (ang > lim && ang > 1e-5) { tmp2.copy(C.dir).lerp(tmp, lim / ang).normalize(); C.lx = C.px + tmp2.x * L0; C.ly = C.py + tmp2.y * L0; C.lz = C.pz + tmp2.z * L0; tmp.copy(tmp2); } C.dir.copy(tmp); }
     else { C.dir = C.dir || V(); C.dir.set(C.lx - C.px, C.ly - C.py, C.lz - C.pz).normalize(); C.hasDir = true; }
+    { const F4 = C._F || [0, 1, 1, 0]; if (C.cine) C.shotClear(); shotStep(dt, S, F4[0], F4[1], F4[2], F4[3]); }
     const t = C.t * 1000, sk = C.shake * K.shake;
     // 乗り物の座標へ（z を反転）。揺れとばねの一蹴りは画面の右・上へ
-    camera.position.set(C.px + Math.sin(t * 0.091) * sk, C.py + Math.sin(t * 0.077) * sk * 0.7, -(C.pz + Math.cos(t * 0.083) * sk * 0.5));
-    tmp.set(C.lx, C.ly, -C.lz);
+    { const px = C.px + SH.dx, pz = C.pz + SH.dz, ox = clamp(px, -C.xLim - 0.4, C.xLim + 0.4); C.stat.shotClamp = Math.max(C.stat.shotClamp || 0, Math.abs(px - ox));   // 寄せの画も道の外へ出し過ぎない
+      camera.position.set(ox + Math.sin(t * 0.091) * sk, C.py + SH.dy + Math.sin(t * 0.077) * sk * 0.7, -(pz + Math.cos(t * 0.083) * sk * 0.5)); }
+    tmp.set(C.lx + SH.lx, C.ly + SH.ly, -(C.lz + SH.lz));
     fwd.copy(tmp).sub(camera.position).normalize(); tmp2.set(-fwd.z, 0, fwd.x).normalize();   // 右
     camera.position.addScaledVector(tmp2, C.kx * 0.08); camera.position.y += C.ky * 0.05;
-    camera.fov = C.fov - C.fovKick; camera.updateProjectionMatrix();
+    camera.fov = C.fov - C.fovKick - SH.fov; camera.updateProjectionMatrix();
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
-    camera.up.set(0, 1, 0); camera.lookAt(tmp); camera.updateMatrixWorld(true);
+    camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き
     // 酔いの測り：向きの変化（度/秒。カットの瞬間と揺れの間は除く）
     camera.getWorldDirection(fwd);
     if (hasPrev && !snap && rdt > 0) { const d = Math.acos(clamp(fwd.dot(prev), -1, 1)) / DEG / rdt; if (sk < 1e-4 && Math.abs(C.kx) < 0.02 && d < 600) C.stat.maxDegS = Math.max(C.stat.maxDegS, d); }

@@ -7,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { ENV, celMat, outlineOf, ownUniforms } from './shade.js';
-import { Rig, ANIMS, sample, mk, lerpPose, easeOut, PoseFilter } from './motion.js';
+import { Rig, ANIMS, sample, mk, lerpPose, easeOut, PoseFilter, pickTrick } from './motion.js';
 import { rivalName } from './rival_motion.js';   // 相手 3 人の動き（docs/78 §16）。名前の対応だけをここで受ける
 import { buildNagiCached } from './cache.js';
 import { RIVALS } from './rivals.js';
@@ -138,6 +138,31 @@ export const VRM_MIRRORS = {
 };
 const say = (d) => { try { const R = window.RIDE; if (R && R.bus) R.bus.emit('load', d); } catch (e) { /* 表示が無くても読み込みは続ける */ } };
 const _be = new THREE.Euler(), _bq = new THREE.Quaternion(), _by = new THREE.Vector3(0, 1, 0), _bx = new THREE.Vector3(1, 0, 0);
+// 板の置き方（docs/81 §3、docs/78 §23）：板 ＝ 横回し（姿勢の by＋技の spin。鉛直の軸、板の中心）× 持ち上げ（吸い付き・技の lift）× 吸い付きの傾き（板の面の中心のまわり）
+//   × 姿勢の傾き（車輪の接地点のまわり＝路面に埋めない）× フリップ（板の長い軸＝板の厚みの中ほど 0.085 のまわり。旧は路面の高さの軸で回り、板が 0.1 の円を描いて飛んだ）。
+//   技の板（trk）がある間は、present.js の ext.bspin・bf・bjy を使わない（技の板は motion.js の型が持つ。同じ弾きでも状況で技が変わる）
+const _bm = new THREE.Matrix4(), _bm2 = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3(), _bqq = new THREE.Quaternion();
+function placeBoard(board, rig, X, trk, s, vib) {
+  const B = rig.board, spin = trk ? trk.spin : X.bspin, flip = trk ? trk.flip : X.bf, bjy = trk ? 0 : X.bjy, fc = 0.085 * s;
+  const T = (x, y, z) => _bm2.makeTranslation(x, y, z);
+  _bm.makeRotationAxis(_by, (X.by || 0) + spin).multiply(T(0, B.lift * s + bjy + (vib || 0), 0));
+  _bm.multiply(T(0, B.deck, 0)).multiply(_bm2.makeRotationZ(B.gp)).multiply(T(0, -B.deck, 0));
+  _bm.multiply(T(B.pvx, 0, 0)).multiply(_bm2.makeRotationFromEuler(_be.set(B.roll, 0, B.pitch, 'ZXY'))).multiply(T(-B.pvx, 0, 0));
+  if (flip) _bm.multiply(T(0, fc, 0)).multiply(_bm2.makeRotationX(flip)).multiply(T(0, -fc, 0));
+  _bm.decompose(board.position, board.quaternion, _bs);
+}
+// 板の細かい揺れ（滑走の路面）：路面の継ぎ目を前輪・後輪が順に拾う小さな突き上げ（0.6〜0.9 秒ごと、前後の差 0.077 秒＝軸間 0.54m÷7m/秒）と、ざらつきの細かい揺れ（±1.5mm）。
+//   体は膝で吸う（足は板に付いたまま＝足の目標は動かさない。画で板だけがわずかに震える）。宙・技の間は出さない
+function boardVibe(v, dt, on, s) { v.t += dt; if (v.t > v.next || !v.next) { v.t = 0; v.next = 0.6 + Math.random() * 0.3; }
+  if (!on) return 0; const bump = (t) => t > 0 && t < 0.07 ? Math.sin(Math.PI * t / 0.07) : 0; v.ph += dt * 47;
+  return s * (0.004 * (bump(v.t) + 0.7 * bump(v.t - 0.077)) + 0.0015 * Math.sin(v.ph) * Math.sin(v.ph * 0.37)); }
+// 技の板の時計（docs/81 §4）：型（ANIMS の board）が持つ板の動き。動作を途中で切り替えても、技の板は自分の終わり（boardEnd）まで回り切る（present.js の板の回転へ跳ばない）
+function trkStart(C, n, rate) { const d = ANIMS[n]; if (d && d.board) C._trk = { fn: d.board, k: 0, dur: d.dur, rate, end: d.boardEnd || 1 }; else if (C._trk && C._trk.k >= C._trk.end) C._trk = null; }
+function trkStep(C, dt) { const T = C._trk; if (!T) return null; T.k += dt * T.rate / T.dur; if (T.k >= T.end) { C._trk = null; return null; } return T.fn(T.k); }
+function boardStep(C, rig, dt, s) { const X = C.ext, tr = trkStep(C, dt); rig.ext.trk = tr; rig.ext.jyAll = X.jy || 0; C._tr = tr;
+  C._vib = C._vib || { t: 0, ph: 0 }; return tr; }
+function boardPlace(C, rig, dt, s) { const X = C.ext, tr = C._tr, onGround = !tr && (C.mv.position.y < 0.02 * s) && !X.flip && Math.abs(X.bspin || 0) < 1e-3 && !X.bf;
+  placeBoard(C.board, rig, X, tr, s, boardVibe(C._vib, dt, onGround && C.isHero, s)); }
 export async function makeChar(o) {
   const who = o.role === 'hero' ? 'hero' : 'enemy', urls = (o.urls || [o.url]).filter(Boolean), Q = window.RIDE && window.RIDE.query;
   if (!(Q && Q.has('standin'))) {
@@ -208,19 +233,20 @@ async function makeVRMChar(o, gltf) {
   fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => {
     let n = hero ? name : mapName(role, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(role, 'ride');
+    if (ANIMS[n].vars) { n = pickTrick(n, op.trick, C._tm || (C._tm = {}), st.t); C.trickName = n; }   // 同じ弾きでも状況で別の技（docs/81 §4）。op.trick で呼ぶ側が選べる
     st.anim = n; st.animT = 0;
     const d = ANIMS[n]; st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; st.loop = d.loop || !!op.loop; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); }   // stiff：ばねの硬さの倍率（待機へは柔らかく戻る）。snap：跳ばして置く
-    C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate;
+    C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; trkStart(C, n, st.rate);
   };
-  const M = new THREE.Matrix4(), pInv = new THREE.Matrix4();
+  const M = new THREE.Matrix4(), pInv = new THREE.Matrix4(); C.isHero = hero;
   C.update = (dtIn) => {
     const dtA = dtIn; let dt = Math.min(dtIn, 1 / 30);   // 揺れ物は大きな一歩で弾けるので 1/30 秒で切る（とどめの「止め絵の姿勢へ送る」一歩で、マフラーが画面の外まで伸びた）
     st.t += dt; const d = ANIMS[st.anim];
     st.animT += dtA * st.rate; C.animT = st.animT / st.rate;
     if (!d.loop && st.animT > d.dur + 0.12 && !(d.rival ? d.hold : HOLD.test(st.anim))) C.play('ride');   // 一つの動作が終わったら板の上の待機へ
     const P = filt.step(dtA, (lead) => sample(st.anim, st.animT + lead * st.rate, 0), st.stiff);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P, dtA); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
-      board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; boardStep(C, rig, dtA, s); rig.solve(P, dtA); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
+      boardPlace(C, rig, dtA, s); }
     wind(st.t); apply(dt); root.updateMatrixWorld(true);
     // 頭の座標（顔の陰・髪の輪）
     _m.makeRotationFromQuaternion(rig.wq.head).premultiply(rr.matrixWorld); _m.extractBasis(own.uHeadR.value, own.uHeadU.value, own.uHeadF.value);   // 鏡に置いた相手でも頭の軸が正しい（四元数にしない）
@@ -303,14 +329,15 @@ function makeStandIn(o) {
   const C = { filt, ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
   fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => { let n = hero ? name : mapName(RIVALS[role] ? role : 'teisoku', name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(RIVALS[role] ? role : 'teisoku', 'ride');
-    st.anim = n; st.animT = 0; const d = ANIMS[n]; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); } st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; };
+    if (ANIMS[n].vars) { n = pickTrick(n, op.trick, C._tm || (C._tm = {}), st.t); C.trickName = n; }
+    st.anim = n; st.animT = 0; const d = ANIMS[n]; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); } st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; trkStart(C, n, st.rate); };
   const place = (me, a, b, r) => { dd.subVectors(b, a); const l = Math.max(1e-3, dd.length()); me.position.lerpVectors(a, b, 0.5); me.quaternion.setFromUnitVectors(up, dd.multiplyScalar(1 / l)); me.scale.set(r, l + r * 0.9, r); };
   const tipL = V(), gripL = V(), tailL = V();
   C.update = (dtIn) => { const dt = Math.min(dtIn, 1 / 30); st.t += dt; const d = ANIMS[st.anim]; st.animT += dtIn * st.rate; C.animT = st.animT / st.rate;
     if (!d.loop && st.animT > d.dur + 0.12 && !(d.rival ? d.hold : HOLD.test(st.anim))) C.play('ride');
     const P = filt.step(dtIn, (lead) => sample(st.anim, st.animT + lead * st.rate, 0), st.stiff);
-    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; rig.solve(P, dtIn); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
-      board.quaternion.setFromEuler(_be.set(rig.board.roll, 0, rig.board.pitch, 'ZXY')).premultiply(_bq.setFromAxisAngle(_by, X.by + X.bspin)).multiply(_bq.setFromAxisAngle(_bx, X.bf)); board.position.y = X.bjy; }
+    { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; boardStep(C, rig, dtIn, s); rig.solve(P, dtIn); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
+      boardPlace(C, rig, dtIn, s); }
     for (const g of segs) { place(g.me, rig.wp[g.a], rig.wp[g.b], g.r); g.line.position.copy(g.me.position); g.line.quaternion.copy(g.me.quaternion); g.line.scale.copy(g.me.scale); }
     headM.position.copy(rig.wp.head).add(hz.set(0, 0.07 * s, 0).applyQuaternion(rig.wq.head)); hairM.position.copy(headM.position).add(hz.set(0, 0.012 * s, -0.01 * s).applyQuaternion(rig.wq.head)); hairM.quaternion.copy(rig.wq.head);
     rr.children.forEach((c) => { if (c.userData.isLine && c.geometry === headM.geometry) c.position.copy(headM.position); });

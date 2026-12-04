@@ -43,7 +43,8 @@ export class Rig {
     this.hipY = rest.hips.y; this.ankle = rest.leftFoot.y;
     this.legA = this.off.leftLowerLeg.length(); this.legB = this.off.leftFoot.length(); this.armA = this.off.leftLowerArm.length(); this.armB = this.off.leftHand.length();
     this.hipsPos = V(); this.board = { y: 0, pitch: 0, roll: 0 }; this.jy = 0;
-    this.ext = { by: 0, headYaw: 0, headK: 0 };
+    this.ext = { by: 0, headYaw: 0, headK: 0, trk: null, jyAll: 0 };   // trk：技の板（chars.js が技の時刻から置く。{ g：吸い付き 0〜1, lift, pitch, spin, flip }）、jyAll：体ごとの跳びの高さ（板を路面に埋めない）
+    this.board.lift = 0; this.board.gp = 0; this.board.pvx = 0; this.board.deck = 0; this.board.g = 1;
     this._po = { leftA: V(), rightA: V(), leftL: V(), rightL: V() }; this._hs = V(); this.footGap = { left: 0, right: 0 }; this.hipDrop = 0;   // 前のコマの肘・膝の向き、刀を握る手の副軸（連続にする）。footGap＝足が板へ届かなかった量、hipDrop＝足を板へ届かせるために腰を下げた量   // slice2：板の向き（体に対する横回し。足は板についていく）、頭の向きの上書き（相手を見る。headK＝効かせる量）
   }
   setW(n, q) { if (!this.has[n]) return; this.wq[n].copy(q); const p = this.par[n]; if (p) { this.lq[n].copy(this.wq[p]).invert().multiply(q); this.wp[n].copy(this.off[n]).applyQuaternion(this.wq[p]).add(this.wp[p]); } else { this.lq[n].copy(q); this.wp[n].copy(this.hipsPos); } }
@@ -55,10 +56,19 @@ export class Rig {
     this.jy = P.jy * s; this.board.y = 0; this.board.pitch = P.bd[0]; this.board.roll = P.bd[1];
     this.hipsPos.set(P.hp[0] * s, stand + P.hp[1] * s, P.hp[2] * s);
     const X = this.ext, hk = X.headK || 0; const qh = eul(P.hr), qc = eul(hk ? [P.cr[0] + (X.headYaw - P.hd[0]) * hk * 0.3, P.cr[1], P.cr[2]] : P.cr), qhd = eul(hk ? [P.hd[0] + (X.headYaw - P.hd[0]) * hk, P.hd[1], P.hd[2]] : P.hd);
-    // 足の目標（板の上）。板は跳びで傾く（足は板についていく）
-    const qb = Q().setFromAxisAngle(V(0, 1, 0), X.by || 0).multiply(_q.setFromEuler(_e.set(P.bd[1], 0, P.bd[0], 'ZXY')));   // 板の横回し → 傾き
+    // 足の目標（板の上）。docs/81 §3：板の傾き（bd[0]＝鼻上げ）は車輪の接地点のまわり（鼻上げ＝後ろの車輪、鼻下げ＝前の車輪）。旧は路面の高さの板の中心のまわりで、尾が路面に 0.2 埋まった（一拍の板の尾）。
+    //   足の目標は「姿勢の板」（横回し by と傾き bd）の面の上。足は板についていく
+    const qy = Q().setFromAxisAngle(V(0, 1, 0), X.by || 0), qp = Q().setFromEuler(_e.set(P.bd[1], 0, P.bd[0], 'ZXY')), pvx = (P.bd[0] >= 0 ? -0.27 : 0.27) * s;
+    const poseB = (v) => v.sub(_pv.set(pvx, 0, 0)).applyQuaternion(qp).add(_pv).applyQuaternion(qy);   // 板の局所 → 模型の座標（姿勢の板。持ち上げ・吸い付きは含まない）
     const LEG = this.legA + this.legB, SOFT_L = 0.05, FT = {};
-    for (const sd of ['left', 'right']) { const sg = sd === 'left' ? 1 : -1, f = sd === 'left' ? P.lf : P.rf; const T = V((sg * 0.27 + f[0]) * s, f[1] * s, f[2] * s).applyQuaternion(qb); T.y += DECK + this.ankle; FT[sd] = T; }
+    for (const sd of ['left', 'right']) { const sg = sd === 'left' ? 1 : -1, f = sd === 'left' ? P.lf : P.rf; const T = poseB(V((sg * 0.27 + f[0]) * s, DECK + f[1] * s, f[2] * s)); T.y += this.ankle; FT[sd] = T; }
+    // 板の吸い付き（docs/81 §3.1。オーリーで板が足に付いて見える仕組み）：両足が板の面から上がっている時は、板が両足の下へ付いてくる（持ち上げ＝足の高さ、傾き＝前後の足の高さの差）。
+    //   旧は板が体の高さに残り、足だけが最大 0.46 上がった＝「板が足から離れて見える」（docs/78 §23.1）。技の板（X.trk。ショービット・フリップの宙の間）は g で吸い付きを外し、捕まえで戻す
+    { const tr = X.trk, g = tr ? tr.g : 1, hL = P.lf[1], hR = P.rf[1], xL = 0.27 + P.lf[0], xR = -0.27 + P.rf[0], lo = Math.min(hL, hR), w = lo <= 0 ? 0 : (lo >= 0.05 ? 1 : (lo / 0.05) * (lo / 0.05) * (3 - 2 * lo / 0.05));
+      const th = Math.atan2(hL - hR, Math.max(0.2, xL - xR)), hc = hR + (hL - hR) * (0 - xR) / Math.max(0.2, xL - xR);
+      let lift = g * w * hc + (1 - g) * (tr ? tr.lift || 0 : 0), gp = g * w * th + (1 - g) * (tr ? tr.pitch || 0 : 0);
+      const ground = (X.jyAll || 0) / s + P.jy + lift - Math.abs(Math.sin(gp + P.bd[0])) * 0.15; if (ground < 0 && lift > 0) lift = Math.min(lift - ground, lift + 0.1);   // 板を路面に埋めない（傾いた端）
+      const B = this.board; B.lift = lift; B.gp = gp; B.pvx = pvx; B.deck = DECK; B.g = g; }
     // 足を板から浮かせない（足の IK と板の接地の継ぎ目）：腰が高くて脚が届かない時は、届かないぶんだけ腰を足の方へ寄せる（上限 0.14。膝は伸び切らない）。旧は足が板から浮いたまま止まった
     { let best = 0, bx = 0, by = 0, bz = 0; for (const sd of ['left', 'right']) { const Ah = _a.copy(this.off[sd + 'UpperLeg']).applyQuaternion(qh).add(this.hipsPos), dx = FT[sd].x - Ah.x, dy = FT[sd].y - Ah.y, dz = FT[sd].z - Ah.z, d0 = Math.hypot(dx, dy, dz), ex = d0 - softLen(d0, LEG, SOFT_L); if (ex > best) { best = ex; bx = dx / d0; by = dy / d0; bz = dz / d0; } }
       const lim = 0.14 * s, k = best > 0 ? lim * (1 - Math.exp(-best / lim)) : 0; this.hipDrop = k; if (k > 0) { this.hipsPos.x += bx * k; this.hipsPos.y += by * k; this.hipsPos.z += bz * k; } }
@@ -629,3 +639,97 @@ const H_RC0B = mk(H_RC0, { hp: [-0.18, -0.2, -0.18], cr: [0.58, -0.45, -0.14], r
 const H_RC1 = mk(ZAN, { hp: [-0.04, -0.27, -0.06], hr: [0.4, 0.2, -0.06], cr: [0.3, 0.3, 0.22], hd: [0.5, 0.15, -0.05], rh: [-0.42, 1.05, -0.22], re: [-0.8, -0.1, -0.5], sw: [-0.6, -0.1, -0.7],
   lh: [0.5, 0.98, 0.36], le: [0.8, -0.4, 0.3], kn: 0.14, kx: 0.1, kw: 0.06 });
 def('recoil', 0.72, false, [[0, H_RC0, 'step'], [0.26, H_RC0B, 'lin'], [0.56, H_RC1, 'io'], [1, ZAN, 'settle']]);
+
+// ═════════ スケートの技の物理と出し分け（docs/81 §2〜§4、docs/78 §23）═════════
+// オーナー（2026-12-04）：「モーションの多彩さ、スケートボードの技のリアリティ」。主人公はレギュラー（左足＝板の鼻＝+x、つま先側＝+z）。
+// 板の回転の向き（docs/81 §2 の出典から）：
+//   spin（鉛直の軸）：負＝バックサイド（上から見て時計回り＝尾がかかと側＝背の側へ回る。ポップショービットの既定）、正＝フロントサイド。
+//   flip（板の長い軸）：負＝キックフリップ（前足のつま先がかかと側の縁を弾き、つま先側の縁が先に上がる）、正＝ヒールフリップ（かかとがつま先側の縁を前・外へ蹴り、かかと側の縁が先に上がる。
+//     Wikipedia「Flip trick」：レギュラーのヒールフリップは後ろから見て時計回り）。ヴァリアル＝BS180＋キック、360 フリップ＝BS360＋キック、ヴァリアルヒール＝FS180＋ヒール。
+// 板と足の関係：オーリー・グラブ・着地は板が足に吸い付く（Rig の吸い付き）。ショービット・フリップは「足が板から離れる → 板だけが回る → 回り切った板を足が捕まえる」。
+//   捕まえの時に板を足へ跳ね上げない：板の宙の高さ（l0→l1）は捕まえる足の高さへ向けて動かし、足は捕まえの前に板の高さまで降りる。
+const _cl = (u) => (u < 0 ? 0 : u > 1 ? 1 : u), _sm = (u) => { u = _cl(u); return u * u * (3 - 2 * u); }, _rp = (k, a, b) => _sm((k - a) / (b - a));
+//  o：t0〜t1＝回る区間（型の時刻 0〜1）、r0〜r1＝足が板を離す、c0〜c1＝捕まえ、spin・flip（rad）、l0・l1・lp＝宙の板の持ち上げ（離した時・捕まえる時・途中の膨らみ。身長比）。
+//  回り方：初め速く（弾き・すくいの瞬間が最も速い）、捕まえに向けて落ちる＝sin の 1/4（捕まえで速さ 0。足で止めた形）
+export const boardTrack = (o) => (k) => { const u = _cl((k - o.t0) / (o.t1 - o.t0)), e = Math.sin(Math.PI / 2 * u), free = o.spin || o.flip;
+  const g = free ? Math.min(1, 1 - _rp(k, o.r0, o.r1) + _rp(k, o.c0, o.c1)) : 1, v = _cl((k - o.r0) / Math.max(1e-3, o.c1 - o.r0));
+  return { spin: (o.spin || 0) * e, flip: (o.flip || 0) * e, lift: (o.l0 || 0) + ((o.l1 || 0) - (o.l0 || 0)) * _sm(v) + (o.lp || 0) * Math.sin(Math.PI * v), pitch: 0, g }; };
+const feetK = (p, lf, rf, o) => mk(p, Object.assign({ lf, rf }, o || {}));
+// 呼ぶ側が技を選ばない時の出し分け（状況＝続けて何回目か。4 秒あけば最初から）。呼ぶ側（present.js）が状況（来た技の向き・一拍か）を op.trick で渡せば、それを使う（docs/78 §23.6 の要望）
+export function pickTrick(name, want, mem, now) { const vs = A[name].vars; if (want && vs.includes(want)) return want;
+  const m = mem[name] || (mem[name] = { n: 0, t: -9 }); if (now - m.t > 4) m.n = 0; const v = vs[m.n % vs.length]; m.n++; m.t = now; return v; }
+
+// ── 弾き（k_parry。present.js の PR.trick：跳び 0.16・ゲーム時間 0.32 秒＝型の 0〜0.57）：板は足の下で回り、0.5 で捕まえる ──
+//   刀の流れ（受け → 頭上を回して肩に担ぐ）は §18 のまま。足だけを技ごとに：a＝すくい／弾きの瞬間、b＝膝を抱えた宙、c＝捕まえの直前（板の高さまで降りる）
+function parryVar(name, F, o) {
+  const jy = o.jy || 0, tr = boardTrack(Object.assign({ t0: 0.05, t1: 0.42, r0: 0.02, r1: 0.09, c0: 0.42, c1: 0.5 }, o));
+  def(name, 0.56, false, [[0, H_NP1, 'step'], [0.1, feetK(H_NP2, F.a[0], F.a[1], { jy: jy * 0.6, hr: [H_NP2.hr[0] + (o.tw || 0), H_NP2.hr[1], H_NP2.hr[2]] }), 'snap'],
+    [0.26, feetK(H_NP3, F.b[0], F.b[1], { jy }), 'settle'], [0.42, feetK(H_NP3, F.c[0], F.c[1], { jy: jy * 0.5 }), 'io'],
+    [0.52, H_NP3, 'snap'], [0.78, H_NP3H, 'lin'], [1, ZAN, 'settle']], { board: tr, boardEnd: 0.62 });
+}
+const LF0 = [-0.02, 0, 0, 0.22], RF0 = [0.035, 0, 0, -0.08];
+const up = (f, y, dx = 0, dz = 0) => [f[0] + dx, y, f[2] + dz, f[3]];
+// ポップショービット（BS 180）：後ろ足で尾を叩きながら背の側（−z）へすくう。前足は板の上に浮かせて待つだけ（Red Bull「how to pop shove-it」）
+parryVar('k_parry_shuv', { a: [up(LF0, 0.09), up(RF0, 0.1, -0.02, -0.08)], b: [up(LF0, 0.12), up(RF0, 0.13, 0, -0.02)], c: [up(LF0, 0.05), up(RF0, 0.05)] }, { spin: -Math.PI, l0: 0.03, l1: 0.04, lp: 0.02, tw: -0.08 });
+// フロントサイド・ポップショービット（FS 180）：尾を真下に叩き、後ろ足を前（つま先側＝+z）へ押し出す
+parryVar('k_parry_fsshuv', { a: [up(LF0, 0.09), up(RF0, 0.1, 0.02, 0.08)], b: [up(LF0, 0.12), up(RF0, 0.13, 0, 0.02)], c: [up(LF0, 0.05), up(RF0, 0.05)] }, { spin: Math.PI, l0: 0.03, l1: 0.04, lp: 0.02, tw: 0.08 });
+// ヒールフリップ：前足のかかとでつま先側の縁を前・外へ蹴り出す（足は +x・+z へ伸びて戻る）。板は長い軸で一回り（正）。足は板の回る幅（半径 0.14）より上へ
+parryVar('k_parry_heel', { a: [up(LF0, 0.2, 0.1, 0.1), up(RF0, 0.18)], b: [up(LF0, 0.3, 0.02, 0.02), up(RF0, 0.3)], c: [up(LF0, 0.16), up(RF0, 0.16)] }, { flip: 2 * Math.PI, l0: 0.04, l1: 0.13, lp: 0.03, jy: 0.04 });
+// 360 ショービット（BS 360、すくいを大きく）：跳びを少し高く
+parryVar('k_parry_360', { a: [up(LF0, 0.1), up(RF0, 0.12, -0.03, -0.1)], b: [up(LF0, 0.15), up(RF0, 0.16, 0, -0.03)], c: [up(LF0, 0.06), up(RF0, 0.06)] }, { spin: -2 * Math.PI, l0: 0.03, l1: 0.05, lp: 0.03, jy: 0.06, tw: -0.12 });
+A.k_parry.vars = ['k_parry_shuv', 'k_parry_fsshuv', 'k_parry_heel', 'k_parry_360'];   // 続けて弾くほど大きな技へ
+
+// ── 一拍（k_tail。PR.trick：跳び 0.26・0.42 秒＝型の 0〜0.68）：尾を叩いて鼻が上がる（後ろの車輪のまわり）→ フリップ系の技 → 0.6 で捕まえ ──
+function tailVar(name, F, o) {
+  const jy = o.jy || 0, tr = boardTrack(Object.assign({ t0: 0.07, t1: 0.5, r0: 0.04, r1: 0.11, c0: 0.5, c1: 0.6 }, o));
+  def(name, 0.62, false, [[0, H_NT1, 'step'], [0.12, feetK(H_NP2, F.a[0], F.a[1], { bd: [0, 0], jy: jy * 0.6 }), 'snap'],
+    [0.3, feetK(H_NP3, F.b[0], F.b[1], { jy }), 'settle'], [0.5, feetK(H_NP3, F.c[0], F.c[1], { jy: jy * 0.5 }), 'io'],
+    [0.6, H_NP3, 'snap'], [0.8, H_NP3H, 'lin'], [1, ZAN, 'settle']], { board: tr, boardEnd: 0.68 });
+}
+const KICK = { a: [up(LF0, 0.22, 0.1, -0.1), up(RF0, 0.2, 0, -0.06)], b: [up(LF0, 0.32, 0.02, -0.02), up(RF0, 0.32)], c: [up(LF0, 0.17), up(RF0, 0.17)] };   // 前足はかかと側（−z）・前へ弾いて抜ける
+const HEEL = { a: [up(LF0, 0.22, 0.1, 0.1), up(RF0, 0.2, 0, 0.06)], b: [up(LF0, 0.32, 0.02, 0.02), up(RF0, 0.32)], c: [up(LF0, 0.17), up(RF0, 0.17)] };
+tailVar('k_tail_varial', KICK, { spin: -Math.PI, flip: -2 * Math.PI, l0: 0.05, l1: 0.14, lp: 0.03 });          // ヴァリアルフリップ
+tailVar('k_tail_tre', KICK, { spin: -2 * Math.PI, flip: -2 * Math.PI, l0: 0.05, l1: 0.14, lp: 0.04, jy: 0.04 }); // 360 フリップ
+tailVar('k_tail_vheel', HEEL, { spin: Math.PI, flip: 2 * Math.PI, l0: 0.05, l1: 0.14, lp: 0.03 });             // ヴァリアルヒール
+A.k_tail.vars = ['k_tail_varial', 'k_tail_tre', 'k_tail_vheel'];
+
+// ── 反撃（k_flip_a。長さは当たり−0.07 秒へ伸縮。present.js は体ごと一回転させる）：沈む → 尾を叩き前足を擦り上げる（鼻が上がる＝足の高さの差から）
+//    → 足が離れて板が長い軸で回る（膝は胸へ、足は板の回る幅より上）→ 0.8〜0.95 で捕まえ（板は足の高さまで上がっている）→ k_air_b（振り下ろし・着地。板は足に吸い付いたまま）
+//    旧は板が 2 回転、足は板から最大 0.46 上がり、板は体の高さに残った（離れて見えた）
+const FA_POP = mk(AIR0, { lf: [0.06, 0.14, 0, 0], rf: [0, 0.03, 0, 0] });   // 前足が板の上を鼻へ擦り上がる（Wikipedia「Ollie」：前足の外側を鼻へ滑らせ、グリップの摩擦で板を引き上げる）
+function flipVar(name, lfB, rfB, o) {
+  const tuck = mk(H_NF1, { lf: lfB, rf: rfB }), catchP = mk(H_NF1, { lf: [0, 0.3, 0, 0], rf: [0, 0.36, 0, 0], rh: [-0.31, 1.53, -0.14] });
+  def(name, 0.3, false, [[0, AIR0, 'step'], [0.14, FA_POP, 'snap'], [0.32, tuck, 'snap'], [0.7, mk(tuck, { rh: [-0.31, 1.52, -0.14] }), 'lin'], [0.9, catchP, 'io'], [1, catchP, 'lin']],
+    { board: boardTrack(Object.assign({ t0: 0.2, t1: 0.82, r0: 0.16, r1: 0.26, c0: 0.82, c1: 0.96, l0: 0.06, l1: 0.3, lp: 0.04 }, o)), boardEnd: 1.8 });
+}
+flipVar('k_flip_kick', [0.02, 0.44, -0.07, 0], [0.02, 0.46, 0, 0], { flip: -2 * Math.PI });   // キックフリップ
+flipVar('k_flip_heel', [0.02, 0.44, 0.07, 0], [0.02, 0.46, 0, 0], { flip: 2 * Math.PI });     // ヒールフリップ
+flipVar('k_flip_double', [0.02, 0.48, -0.05, 0], [0.02, 0.5, 0, 0], { flip: -4 * Math.PI, lp: 0.02 });   // ダブルキックフリップ（足をさらに高く）
+A.k_flip_a.vars = ['k_flip_kick', 'k_flip_heel', 'k_flip_double'];
+
+// ── 跳び斬り（k_ollie_a）：板は足に吸い付いたまま、体と一緒に一回転（FS／BS 360 オーリー）。旧は板が体と逆へ横に一回転（体の回転と板の回転が打ち消し合う形）
+//    頂点の掴み（前の手。後ろの手は刀を持つので、インディ・ステイルフィッシュは使えない）：ノーズグラブ／ミュート（つま先側の縁、両足の間）
+//    板の高さは足の高さ（AIR1 の足 0.30／0.38 → 板の面は身長比 0.45 前後）。手はそこへ
+const glued = boardTrack({});
+const KO_MUTE = mk(H_NO1, { lh: [0.04, 0.46, 0.15], le: [0.9, -0.3, 0.4], hr: [0.6, 0.2, 0.1], cr: [-0.8, 0.1, 0.2] });
+def('k_ollie_nose', 0.3, false, [[0, AIR0, 'step'], [0.14, FA_POP, 'snap'], [0.3, mk(H_NO1, { lh: [0.42, 0.5, 0.12] }), 'snap'], [1, mk(H_NO1, { rh: [-0.31, 1.52, -0.14], lh: [0.44, 0.5, 0.12] }), 'lin']], { board: glued, boardEnd: 1.8 });
+def('k_ollie_mute', 0.3, false, [[0, AIR0, 'step'], [0.14, FA_POP, 'snap'], [0.3, KO_MUTE, 'snap'], [1, mk(KO_MUTE, { rh: [-0.31, 1.52, -0.14] }), 'lin']], { board: glued, boardEnd: 1.8 });
+A.k_ollie_a.vars = ['k_ollie_nose', 'k_ollie_mute'];
+
+// ── 見切りの宙返り（k_backflip）：板は足に吸い付く（足 0.30／0.34 → 板の面は 0.45 前後）。掴む手は板の高さへ（旧は手が路面の高さ 0.12 で、板は足から 0.31 下に残った）
+function bfVar(name, lh) { const G = mk(H_NM1, { lh, le: [0.8, 0.1, -0.5] });
+  def(name, 0.42, false, [[0, H_NM0, 'step'], [0.22, G, 'snap'], [0.72, mk(G, { hp: [0, -0.48, 0], rh: [-0.68, 0.97, -0.38] }), 'lin'], [0.86, H_NML, 'snap'], [1, ZAN, 'settle']], { board: glued, boardEnd: 1.2 }); }
+bfVar('k_backflip_melon', [0.06, 0.46, -0.15]);   // メロン：前の手でかかと側の縁（両足の間）
+bfVar('k_backflip_nose', [0.42, 0.48, 0.0]);      // ノーズグラブ
+A.k_backflip.vars = ['k_backflip_melon', 'k_backflip_nose'];
+
+// ── 滑走（ride）：7.8 秒で一巡。呼吸 2.6 秒 → カービング（つま先側・かかと側へ体重を移し、板が少し傾く）2.6 秒 → プッシュ 1 回 2.6 秒 ──
+//   プッシュ（レギュラー）：前足に乗って足先を鼻へ向け、後ろ足を板のつま先側の路面へ下ろして後ろへ蹴り、尾へ戻す。目は相手のまま（頭の向きは present.js が相手へ）。
+//   動作の後は ride の始め（呼吸）から入るので、プッシュは待機が 5 秒以上続いた時だけ出る
+const CV_T = mk(ZAN, { hp: [0.05, -0.17, 0.035], bd: [0, 0.035], cr: [0.44, 0.22, 0.05], kn: 0.08 }), CV_H = mk(ZAN, { hp: [0.03, -0.15, -0.03], bd: [0, -0.035], cr: [0.38, 0.24, -0.04], kn: 0.04 });
+const PU0 = mk(ZAN, { hp: [0.16, -0.17, 0.02], hr: [0.62, 0.1, -0.08], cr: [0.62, 0.2, 0.02], lf: [-0.02, 0, 0, 0.9], rf: [0.06, 0.05, 0.02, 0.4], kn: 0.06 });   // 前足に乗り、足先を鼻へ
+const PU1 = mk(PU0, { hp: [0.18, -0.26, 0.04], rf: [0.28, -0.11, 0.2, 0.9], kn: 0.1 });    // 後ろ足を路面へ（前足の横・つま先側）
+const PU2 = mk(PU1, { hp: [0.2, -0.24, 0.05], rf: [-0.3, -0.11, 0.2, 0.9], cr: [0.66, 0.24, 0.0] });   // 後ろへ蹴る（足は路面に付いたまま、板が前へ出る）
+const PU3 = mk(PU0, { rf: [-0.18, 0.07, 0.12, 0.5] });                                      // 足を上げて
+def('ride', 7.8, true, [[0, ZAN], [0.1, ZAN1, 'io'], [0.21, ZAN2, 'io'], [0.333, ZAN, 'io'], [0.42, CV_T, 'io'], [0.56, CV_H, 'io'], [0.666, ZAN, 'io'],
+  [0.73, PU0, 'io'], [0.79, PU1, 'io'], [0.86, PU2, 'io'], [0.9, PU3, 'io'], [0.95, ZAN1, 'io'], [1, ZAN, 'io']]);

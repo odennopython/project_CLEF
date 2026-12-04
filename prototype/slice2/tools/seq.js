@@ -28,10 +28,12 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), {
   else if (scene === 'hit') { await until("S.action && !S.action.resolved && S.gt >= S.action.T - 0.05", 6000); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'defeat' || scene === 'hitk') { const mv = process.env.MOVE || '.';   // 斬られて倒れる（defeat）／斬られて耐える（hitk）。MOVE＝技の名前の正規表現（袈裟・薙ぎ・突き・足払い など）
     await until(`S.action && !S.action.resolved && /${mv}/.test(S.action.move.name) && S.gt >= S.action.T - 0.035`, 20000); if (scene === 'defeat') await act('S.p.P = 99'); for (let i = 0; i < count; i++) await frame(step); }
-  else if (scene === 'deflected' || scene === 'whiff') {   // 弾かれた（構えている相手を、踏み込めば届く 3.2m から斬る）／空振り（届かない 5.9m から跳び斬り）。docs/78 §18.6 の三つの見分け
-    await act("S.E.read = 0; S.habit.attack = -9");   // 相手に避けさせない（かわされた＝別の結果を混ぜない）
-    await until("S.mode === 'stalk' && !S.action", 900); const D = scene === 'deflected' ? 'S.C.reach + 0.6' : '5.9';
+  else if (scene === 'deflected' || scene === 'whiff' || scene === 'eblock' || scene === 'cutopen') {   // 同じ間合い（踏み込めば届く 3.2m）から斬り、相手の状態だけを変える（docs/78 §22 の三つ）：
+    //   cutopen＝通った（相手を技の後の隙 open に置く）／eblock＝受けられた（構えている相手。読みの弾きを 0 に）／deflected＝弾かれた（相手が構え直した瞬間＝guardUntil に斬る）／whiff＝届かない 5.9m から跳び斬り
+    await act("S.E.read = 0; S.habit.attack = -9; S.E.parry = 0");   // 相手に避けさせない・読みで弾かせない（別の結果を混ぜない）
+    await until("S.mode === 'stalk' && !S.action", 900); const D = scene === 'whiff' ? '5.9' : 'S.C.reach + 0.6';
     await act(`const f = S.dirPE(), D = ${D}; S.p.x = S.e.x - f.x * D; S.p.z = S.e.z - f.z * D; S.p.tw = null; S.e.tw = null;`); await p.evaluate(() => window.__slice.tick(1 / 60, false));
+    if (scene === 'cutopen') await act("S.mode = 'open'; S.modeStart = S.gt; S.modeUntil = S.gt + 1.2"); if (scene === 'deflected') await act('S.guardUntil = S.gt + 0.6');
     console.log('d0', await act('return S.dirPE().d.toFixed(2)')); await act("S.flick('U')"); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'dash') { await until("S.mode === 'stalk' && S.dirPE().d > 3.6 && !S.action", 3000); await act("S.flick('U')"); for (let i = 0; i < count; i++) await frame(step); }
   else if (scene === 'idle') { for (let i = 0; i < count; i++) await frame(step); }
