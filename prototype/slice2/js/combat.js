@@ -68,6 +68,12 @@ const MOVES = {
   leap:   { O: 0.32, W: 0.52, S: 0.22, F: 0.48, R: 0.90, w: 1.7, reach: 2.2, lunge: 0, leap: 1, shape: 'circle', name: '跳び斬り' },
   rush:   { O: 0.40, W: 0.62, S: 0.50, F: 0.40, R: 0.90, w: 1.6, reach: 1.25, lunge: 0, rush: 1, shape: 'line', lw: 1.0, form: 'rush', name: '突進' },
   kaeshi: { O: 0.10, W: 0.19, S: 0.11, F: 0.23, R: 0.44, w: 1.1, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '返し', fixed: 1 },
+  // 弾き返し（docs/01 2026-12-04、docs/78 §19）：相手がこちらの斬りを弾いたら、必ずすかさず斬り返す。旧作『風の伝説』の counterR／counterL と同じ時間（起こり 80ms・溜め 140ms・打ち 110ms＝刃が届くまで 0.33 秒、重さ 0.75）。
+  //   左右は五分。弾かれのスロー（110ms 止め → 520ms を 0.3 倍）の中で「受けの決め → 溜め」が見え、刃が届くのは弾かれから実時間で約 0.85 秒。弾ける（窓は他の技と同じ）
+  hangeki:  { O: 0.08, W: 0.14, S: 0.11, F: 0.23, R: 0.44, w: 0.75, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '弾き返しの袈裟', fixed: 1, hangeki: 1 },
+  hangekiL: { O: 0.08, W: 0.14, S: 0.11, F: 0.23, R: 0.44, w: 0.75, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '弾き返しの逆袈裟', mir: 1, fixed: 1, hangeki: 1 },
+  // かわしてからの斬り返し：かわされた時のスロー（旧 0.65 秒を 0.3 倍）をやめた（docs/01 2026-12-04）ので、返し（0.40 秒）のままだと実時間で 0.9 → 0.4 秒へ縮む。溜めを延ばして 0.54 秒に（弾きの受付は空を切ってから実時間 0.18〜0.72 秒）
+  kirikaeshi: { O: 0.14, W: 0.26, S: 0.14, F: 0.28, R: 0.56, w: 0.9, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '斬り返し', mir: 1, fixed: 1 },
 };
 // 自分の技（旧作 PA の時間。秒）。dash＝中距離の跳び斬り（新）、back＝退き（新）
 const PA = {
@@ -259,8 +265,8 @@ function makeSim(o) {
   function resolvePlayerHit(pa) {
     const f = dirPE(), m = S.mode, a = S.action;
     if (['falling', 'victory', 'defeat', 'intro'].includes(m)) return;
-    if (S.evade && S.gt < S.evade.until) {   // かわされた：空を切り、相手が斬り返す（旧作 0.65 秒を 0.3 倍・色抜け）
-      S.evade = null; slow(0, 0.65, 0.3); pa.recoil = S.gt; S.queue = []; startAction('kaeshi'); emit('evaded'); return;
+    if (S.evade && S.gt < S.evade.until) {   // かわされた：空を切り、相手が斬り返す。スローは掛けない（docs/01 2026-12-04：スローは弾きが成功した瞬間だけ。旧作は 0.65 秒を 0.3 倍）。代わりに斬り返しの溜めを長く（kirikaeshi）
+      S.evade = null; pa.recoil = S.gt; S.queue = []; startAction('kirikaeshi'); emit('evaded'); return;
     }
     if (m === 'broken') { issen(); return; }
     if (f.d > C.reach) {   // 届かない斬りは隙になる（旧作：70% で咎める）
@@ -269,7 +275,7 @@ function makeSim(o) {
       return;
     }
     if (pa.kind === 'counter') { S.queue = []; S.action = null; landHit(S.counterUsed === 'mikiri' ? BRK.counterMik : BRK.counter, S.counterUsed === 'mikiri' ? 'counterMik' : 'counter', true); if (S.mode !== 'broken') setMode('staggered', Math.max(C.counterWin, S.pendingGap || 0)); S.pendingGap = 0; S.openHits = 1; return; }
-    if (pa.debana && a && !a.resolved) { a.resolved = true; S.action = null; S.queue = []; slow(0, 0.3, 0.35); landHit(BRK.debana, 'debana', true); if (S.mode !== 'broken') setMode('staggered', 0.85); return; }
+    if (pa.debana && a && !a.resolved) { a.resolved = true; S.action = null; S.queue = []; landHit(BRK.debana, 'debana', true); if (S.mode !== 'broken') setMode('staggered', 0.85); return; }
     if (cuttable()) {
       const left = S.modeUntil - S.gt, greedy = S.E.greed && m === 'staggered' && left < C.rally && left > -0.05;
       S.openHits++;
@@ -289,13 +295,13 @@ function makeSim(o) {
     if (m === 'attack' && a && !a.resolved) { En.B = clamp(En.B + BRK.windupHit, 0, 100); emit('shallow'); return; }
     enemyDeflect();
   }
-  function enemyDeflect() {   // 斬りを弾かれた（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）
+  function enemyDeflect() {   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
     slow(0.11, 0.52, 0.3); S.guardUntil = S.gt + 0.26;
     const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) { S.pa.recoil = S.gt; S.pa.deflected = true; }   // deflected：見せ方だけの印（present.js が「弾かれた」の形を出す。かわされた時は出さない）
     En.B = clamp(En.B + BRK.deflected, 0, 100); P.P = clamp(P.P + 3 * C.dmg, 0, 100); P.lastHit = S.gt; S.deflects++;
     emit('deflected');
-    const rd = 0.15 + 0.35 * S.E.read + S.E.counter;
-    if (S.E.read > 0 && (S.deflects >= 2 || r() < clamp(rd + S.habit.attack * 0.08, 0, 0.85))) { S.deflects = 0; S.queue = []; startAction('kaeshi'); }
+    // 弾いた相手は、必ずすかさず斬り返す（docs/01 2026-12-04。旧は読み 0 の定速会は斬り返さず、他は確率＝弾かれても何も来ない時があった）。左右は五分。斬り返しは弾ける
+    if (!['broken', 'falling', 'victory', 'defeat'].includes(S.mode)) { S.deflects = 0; S.queue = []; startAction(r() < 0.5 ? 'hangeki' : 'hangekiL'); }
   }
 
   // ── 相手の技 ──
@@ -349,7 +355,7 @@ function makeSim(o) {
     } else if (res === 'mikiri') {
       a.missed = true; S.chain++;
       if (S.gt < S.readUntil) { S.queue = ['kaeshi']; S.counterUntil = 0; emit('readDodge'); }
-      else { S.queue = []; slow(0, C.mikT, C.mikK); S.counterUntil = S.gt + C.counterMik; S.counterKind = 'mikiri'; emit('mikiri', { off: S.dodgeStart - a.T }); }
+      else { S.queue = []; S.counterUntil = S.gt + C.counterMik;   /* 見切りのスロー（旧作 0.95 秒を 0.3 倍）はやめた：スローは弾きが成功した瞬間だけ（docs/01 2026-12-04）。反撃の窓（ゲーム内 1.3 秒）は同じ */ S.counterKind = 'mikiri'; emit('mikiri', { off: S.dodgeStart - a.T }); }
     } else if (res === 'dodge') { a.missed = true; emit('dodge'); if (S.gt < S.readUntil) { S.queue = ['kaeshi']; emit('readDodge'); } }
     else if (res === 'miss') { a.missed = true; En.B = clamp(En.B + BRK.whiff * S.E.brk, 0, 100); En.lastPressure = S.gt; emit('miss', { name: a.name, d: f.d }); }   // 空を切らせる＝相手の体幹が少し乱れ、息を継げない
     else {

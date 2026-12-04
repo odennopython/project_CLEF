@@ -499,6 +499,22 @@ ROLE.mufu = { pre: 'rv_mu_', label: '無風（第一形＝鏡）',
     },
     step: { push: '2_carve_f', back: '2_retreat', carve_f: '2_carve_f', carve_b: '2_carve_b', flow: '2_carve_f', retreat: '2_retreat' },
     map: { ride: '2_ride', ready: '_win', block: '2_parry', stagger: '_stag_r', stagger_l: '_stag_l', stagger_cut: '_stag_cut', cut_a: '_cut_a', cut_b: '_cut_b', break: '_break', down: '_down', intro: '_intro' } }; }
+// ════════════════ 弾き返し（docs/01 2026-12-04、docs/78 §19）：こちらの斬りを弾いた相手が、すかさず斬り返す ════════════════
+// 模擬の技 hangeki（袈裟の側）／hangekiL（逆袈裟の側）。予兆（起こり 0.08＋溜め 0.14 秒）の形を「受けの決め → 止め → 溜めへ追い込む」の 1 本にする：
+//   0〜36%：その相手の受け（parry）の形をそのまま縮めて入れる（得物で受けて押し返す＝弾いたと分かる決め。弾かれのスローの中なので実時間で約 0.35 秒見える）
+//   36〜80%：決めから、その相手の袈裟／逆袈裟の溜めの頂点へ一息に担ぐ（腰が先、刃先が最後＝LAG.raise）。80〜100%：頂点の小さな漂い（打ちへの間）
+//   打ち・戻りは袈裟／逆袈裟の物をそのまま使う（溜めの頂点＝打ちの最初の形なので、つなぎ目は跳ばない）。旧は「返し」の予兆（袈裟の振り抜きの形から始まる）を使っていたので、
+//   受けの形が 1 コマも出ずに、いきなり振り抜きの形へ跳んでいた（present.js が出す block を同じコマで上書き）。
+const hgTell = (pre, parry, tellName) => { const pa = RV_ANIMS[pre + parry], tl = RV_ANIMS[pre + tellName]; if (!pa || !pa.src || !tl || !tl.src) return null;
+  const ks = pa.src.slice(0, -1), last = ks[ks.length - 1][0] || 1, top = tl.src[tl.src.length - 1][1];
+  const keys = ks.map((k, i) => [i === 0 ? 0 : k[0] / last * 0.36, k[1], k[2], k[3]]);
+  keys.push([0.8, top, 'out', LAG.raise], [1, drift(top, -0.015), 'lin']);
+  return reg(pre + tellName + '_hg', keys, { sec: 0.6 }); };
+for (const [R, pre, parry, a, b] of [[ROLE.teisoku, 'rv_tei_', 'parry', 'kesa', 'gyaku'], [ROLE.neko, 'rv_nek_', 'parry', 'kesa', 'gyaku'], [ROLE.mufu, 'rv_mu_', 'parry', 'kesa', 'gyaku'], [ROLE.mufu.p2, 'rv_mu', '2_parry', '2_yoko', '2_age']]) {
+  const ta = hgTell(pre, parry, a + '_t'), tb = hgTell(pre, parry, b + '_t');
+  if (ta) R.moves.hangeki = [F(a + '_t_hg', a + '_s', a + '_r', 'r', '弾き返し（袈裟の側）', '受けて押し返した形から一息に担いで斬る')];
+  if (tb) R.moves.hangekiL = [F(b + '_t_hg', b + '_s', b + '_r', 'l', '弾き返し（逆袈裟の側）', '受けて押し返した形から一息に巻いて切り上げる')];
+}
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
