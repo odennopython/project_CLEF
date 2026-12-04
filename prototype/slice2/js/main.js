@@ -152,6 +152,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9 });
+  fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
   // ── 手応え（後処理の量。実時間で減衰）──
@@ -177,7 +178,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('finisher:resume', (d) => { if (d && d.kill) { flowDip(0.3, 0.45, 1.05); if (R.audio && R.audio.duck) R.audio.duck(1.2, 0.35); } });   // 静けさが明けると日が差す。倒した時は 1.5 秒の間（流れ 0.3 倍→戻す、曲を下げる）   // 静けさが明けると日が差す（光の状態が変わり、勝負のあとまで残る）
   R.bus.on('tier', (d) => { FE.tier = d.value; });
   // 掃除（docs/78 §12）：戦いの始まり・タイトルへ戻る時に、前の光（火花・粒・軌跡・得物の光・点光源）と後処理の量を全部消す。暗転が明ける時にも（下の wipeTick）
-  const clearFx = () => { fx.clear(); FE.kick = 0; FE.kickT = 9; FE.white = 0; FE.whiteF = 0; FE.shade = 0; FE.shadeT = 9; FE.tint = 0; FE.rayB = 0; FE.flareB = 0; FE.satK = 1; FE.satT = 9; post.comp.uWhite.value = 0; };
+  const clearFx = () => { fx.clear(); FE.kick = 0; FE.kickT = 9; FE.white = 0; FE.whiteF = 0; FE.shade = 0; FE.shadeT = 9; FE.tint = 0; FE.rayB = 0; FE.flareB = 0; FE.satK = 1; FE.satT = 9; post.comp.uWhite.value = 0; post.shockClear(); };
   R.bus.on('title', clearFx);
   R.bus.on('duel:start', () => { clearFx(); FE.flowK = 1; FE.flowT = 9; enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0; FE.sun = 0; FE.sunT = 0; });
   R.cfg.speed = R.combat.CFG.K.cruise;
