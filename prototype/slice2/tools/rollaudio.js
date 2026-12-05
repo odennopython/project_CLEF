@@ -8,7 +8,7 @@ const { open } = require('./harness');
     window.cap = { on: false, ch: [] }; sp.onaudioprocess = (e) => { if (cap.on) cap.ch.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; });
   const run = (tier, sec, sfx) => p.evaluate(([tier, sec, sfx]) => new Promise((res) => { const L = window.__slice, A = window.RIDE.audio, M = L.R.combat.live.M; A.setVolume(0, sfx); cap.ch = []; cap.on = true; let n = 0, seams = 0, lastZ = null;
     const iv = setInterval(() => { for (let k = 0; k < 2; k++) { M.tier = tier; L.R.state.tier = tier; const S = L.R.combat.sim(); if (S && S.e) S.e.B = Math.min(S.e.B, 40); if (S) S.p.P = Math.min(S.p.P || 0, 50); L.tick(1 / 60, false); }
-      const ro = L.R.roll; if (ro && lastZ !== null && !ro.air) for (const s of L.R.roadSeams(ro.z, lastZ)) if (s.z < lastZ && s.z >= ro.z && ro.x >= s.x0 && ro.x <= s.x1) seams++; if (ro) lastZ = ro.z;
+      const ro = L.R.roll; if (ro && lastZ !== null && !ro.air && L.R.roadSeams) for (const s of L.R.roadSeams(ro.z, lastZ)) if (s.z < lastZ && s.z >= ro.z && ro.x >= s.x0 && ro.x <= s.x1) seams++; if (ro) lastZ = ro.z;
       if (++n >= sec * 30) { clearInterval(iv); cap.on = false; const sr = A.ctx.sampleRate, all = []; for (const c of cap.ch) for (const v of c) all.push(v);
         // 5ms ごとの RMS、山＝前の 30ms の平均の 2.2 倍を超えて立ち上がった所（40ms 以内は 1 つ）
         const w = Math.round(sr * 0.005), r = []; for (let i = 0; i + w <= all.length; i += w) { let s = 0; for (let j = 0; j < w; j++) s += all[i + j] * all[i + j]; r.push(Math.sqrt(s / w)); }

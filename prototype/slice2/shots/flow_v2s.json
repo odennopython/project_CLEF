@@ -1,0 +1,71 @@
+{
+ "tier0": {
+  "normal": {
+   "n": 281,
+   "v": 7,
+   "camY": 2.7,
+   "fov": 55.95,
+   "flowRate": 2.59,
+   "edge": [
+    2.2,
+    3.18,
+    4.32
+   ],
+   "gutter": 10,
+   "roadFrac": 0.97,
+   "rollAbs95": 0.94,
+   "rollAbsMax": 1.06
+  },
+  "slow": {
+   "n": 50,
+   "v": 7,
+   "camY": 2.54,
+   "fov": 47.73,
+   "flowRate": 2.76,
+   "edge": [
+    1.47,
+    1.94,
+    2.95
+   ],
+   "gutter": 0,
+   "roadFrac": 1,
+   "rollAbs95": 2.72,
+   "rollAbsMax": 2.75
+  }
+ },
+ "tier4": {
+  "normal": {
+   "n": 287,
+   "v": 12.25,
+   "camY": 2.25,
+   "fov": 61.16,
+   "flowRate": 5.45,
+   "edge": [
+    3.88,
+    5.25,
+    6.52
+   ],
+   "gutter": 24,
+   "roadFrac": 0.83,
+   "rollAbs95": 0.62,
+   "rollAbsMax": 1.09
+  },
+  "slow": {
+   "n": 50,
+   "v": 12.25,
+   "camY": 2.08,
+   "fov": 50.53,
+   "flowRate": 5.85,
+   "edge": [
+    2.53,
+    4.4,
+    5.77
+   ],
+   "gutter": 17.14,
+   "roadFrac": 0.95,
+   "rollAbs95": 3.9,
+   "rollAbsMax": 4
+  }
+ },
+ "errs": []
+}
