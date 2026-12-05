@@ -214,7 +214,7 @@
 
 | 知見 | 内容 | 出典 | 強さ |
 |---|---|---|---|
-| 色覚の多様性 | 赤緑の色覚の違いは、欧州系の男性で約 8%、中国・日本系の男性で約 4〜6.5%（大規模調査のメタ分析）。日本人男性で約 5% とする論文も | Birch, "Worldwide prevalence of red-green color deficiency", *JOSA A*, 2012（[PubMed](https://pubmed.ncbi.nlm.nih.gov/22472762/)、要旨）、[J Hum Genet](https://www.nature.com/articles/jhg200973.pdf) | 強い |
+| 色覚の多様性 | 赤緑の色覚の違いは、欧州系の男性で約 8%、中国・日本系の男性で約 4〜6.5%（大規模調査のメタ分析）。日本人男性で約 5% とする論文も | "Worldwide prevalence of red-green color deficiency", 2012（[PubMed 22472762](https://pubmed.ncbi.nlm.nih.gov/22472762/)、要旨。著者 Birch・誌名 *JOSA A* は記憶によるもので未確認）、[J Hum Genet](https://www.nature.com/articles/jhg200973.pdf) | 強い |
 | 光過敏 | 1 秒に 3 回を超える明滅は不可（または一般の閃光・赤の閃光の閾値以下）。**飽和した赤への・からの遷移は別の厳しい基準**。警告を出すだけでは満たさない。全画面で表示される場合は全画面で評価する | WCAG 2.2 達成基準 2.3.1（[W3C の解説](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html)。今回は w3.org に接続できず、検索の要約で確認） | 強い（規格） |
 | ゲームの光過敏の指針 | 意図した明滅が無くても全てのゲームを光過敏の誘因について検査する。Harding FPA などの検査道具 | Xbox Accessibility Guideline 118（[Microsoft](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/118)、要約） | 強い（業界の指針） |
 | 動きを減らす | 動きを重要な情報の**唯一の**伝え方にしない。「視差効果を減らす」が入っていれば動きを最小にするか無くす。App Store の「動きを減らす」の評価基準では、動きの誘因は切れるか代わりの動きを用意する | Apple HIG "Motion"（[mirror](https://developer-mdn.apple.com/design/human-interface-guidelines/foundations/motion)）、[App Store Connect Help](https://developer.apple.com/help/app-store-connect/manage-app-accessibility/reduced-motion-evaluation-criteria)。要約 | 強い（公式の指針） |
@@ -349,7 +349,7 @@
 | P8 | **片手・縦・どこでも。ただし系の操作とぶつけない** | 判定の始点を下端・上端から離す。端の系の操作を後回しにできるか実機で確かめる | Hoober 2013、Bergstrom-Lehtovirta & Oulasvirta 2014 | 中 |
 | P9 | **中断に強く、戻った直後に負けさせない** | 裏へ回ったら自動で止め、構えを隠す。戻ったら一拍置いて動かす | Oulasvirta ら 2005、Juul 2009 | 中 |
 | P10 | **触覚は意味を一つに、少なく、切れるように** | 弾き・一拍・弾かれを別の型に。全部に付けない。設定で切れる。iPhone はネイティブ層が前提 | Apple HIG "Playing haptics"、W3C 実装報告 | 強い（指針・事実） |
-| P11 | **光・動き・色は安全側に設計し、検査で確かめる** | 明滅 1 秒 2 対まで・赤の全面なし（既決）。Harding 等で動画を検査。予兆の色を色覚の模擬で確認。「視差効果を減らす」で既定を弱く（既決） | WCAG 2.3.1、XAG 118、Apple HIG Motion、Birch 2012 | 強い |
+| P11 | **光・動き・色は安全側に設計し、検査で確かめる** | 明滅 1 秒 2 対まで・赤の全面なし（既決）。Harding 等で動画を検査。予兆の色を色覚の模擬で確認。「視差効果を減らす」で既定を弱く（既決） | WCAG 2.3.1、XAG 118、Apple HIG Motion、赤緑の色覚のメタ分析 2012 | 強い |
 | P12 | **難しさの数字は外から借りず、測って決める。救済は見える形を検討** | 85%・逆 U 字は目標値にしない。技ごとの守りの成功率を記録し、上達の速い帯を探す。隠れた救済は「自分の力で越えた」と食い違う恐れ | Teigen 1994、Wilson ら 2019、Hunicke 2005、01 の達成感の定義 | 弱（だから「測る」が原則） |
 | P13 | **戻る理由は中身だけ。やめても損をさせない** | 期限・連続・呼び戻しの通知を置かない。区切りで自然に止められる。エンドレスにも止め所 | 柱6、Zagal ら 2013、Vuorre ら 2022、EU DFA 案 | 中（倫理の判断を含む） |
 
