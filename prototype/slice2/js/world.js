@@ -5,6 +5,9 @@ import { mulberry } from './paint.js';
 import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, BOARD_ROWS, CELL, FCELL } from './paint2.js';
 import { boardMat } from './sky.js';
 import { makeNeon, NEON } from './night.js';
+import { NOON } from './mat.js';
+import { buildStage1 } from './stage1.js';
+import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
 export const WIDE = { band: 2.8, add: 2.4 };
 export const wideX = (x) => (Math.abs(x) <= WIDE.band ? x * (WIDE.band + WIDE.add) / WIDE.band : x + Math.sign(x) * WIDE.add);
@@ -17,12 +20,16 @@ export function roadSeams(z0, z1) { const out = [], lo = Math.floor(Math.min(z0,
     let x0 = -5.6, x1 = 5.6; if (h2 > 0.85) { x0 = -5.6 + h4 * 6; x1 = x0 + 2.2 + 3.5 * h3; }
     const z = (c + 0.12 + 0.76 * h1) * 2; if (z >= Math.min(z0, z1) && z <= Math.max(z0, z1)) out.push({ z, x0, x1 }); }
   return out; }
+// 風の揺れ（ステージ1）：頂点ごとの aSw＝(しなりの重み, 種類×10＋位相, 横の位置, 吊り元からの距離)。揺れない頂点は 0（mat.js の GLSL_SWAY）
+const SW0 = [0, 0, 0, 0];
 class Batch {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.e = []; this.i = []; }
-  quad(a, b, c, d, uv, col = [1, 1, 1], em = 0, nrm) {
-    const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d);
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.e = []; this.i = []; this.s = []; this.useSw = false; }
+  pad() { while (this.s.length < this.p.length / 3 * 4) this.s.push(0, 0, 0, 0); }   // 揺れを持たない頂点の aSw を 0 で埋める
+  quad(a, b, c, d, uv, col = [1, 1, 1], em = 0, nrm, sw) {
+    this.pad(); const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d);
     let n = nrm; if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l); }
-    for (let j = 0; j < 4; j++) { this.n.push(...n); this.c.push(...col); this.e.push(em); }
+    for (let j = 0; j < 4; j++) { this.n.push(...n); this.c.push(...col); this.e.push(em); this.s.push(...(sw ? sw[j] : SW0)); }
+    if (sw) this.useSw = true;
     this.u.push(uv[0], uv[3], uv[2], uv[3], uv[2], uv[1], uv[0], uv[1]); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   box(x0, y0, z0, x1, y1, z1, uv, col, em = 0) {
@@ -51,7 +58,9 @@ class Batch {
   }
   mesh(mat) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(this.e, 1)); g.setIndex(this.i); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(this.e, 1));
+    if (this.useSw) { this.pad(); g.setAttribute('aSw', new THREE.Float32BufferAttribute(this.s.slice(0, this.p.length / 3 * 4), 4)); }
+    g.setIndex(this.i); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   }
 }
 // 縦切り（docs/75 §10）：街の区間の形を z で塊に分ける（視錐台で後ろの塊を落とし、遠い塊は簡略版・さらに遠い塊は描かない）。
@@ -89,15 +98,19 @@ export function buildWorld(opt, glb) {
     stat.baked = true;
   } else { AT = makeAtlases(); road = makeRoad(); fol = makeFoliage(); }
   U.uDetail.value = makeDetail();
-  const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], i: [] } };
+  const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], k: [], i: [] } };
   const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201);
   const fb = (t) => (t === 0 ? B.f0 : t === 1 ? B.f1 : B.p);
   const fuv = (name, sub) => uvc(FCELL[name], 1024, sub);
-  const card = (name, x, y, z, w, h, ax, col = [1, 1, 1], sub) => { const uv = fuv(name, sub); if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col); };
+  // 揺れる板（ステージ1）：木＝種類 4、草・生け垣＝5。上の 2 頂点だけがしなる（下は地に着く）
+  const SWAYK = NOON ? { tree: [4, 1], weeds: [5, 1], hedge: [5, 0.35] } : {};
+  const card = (name, x, y, z, w, h, ax, col = [1, 1, 1], sub) => { const uv = fuv(name, sub), K = SWAYK[name], ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, top = K ? [K[1], K[0] * 10 + ph, 0, 0] : null, bot = K ? [0, K[0] * 10 + ph, 0, 0] : null, sw = K ? [bot, bot, top, top] : undefined;   // 下の 2 頂点も種類の番号を持つ（補間で 10〜20＝幟の紋の範囲を通らないように）
+    if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col, 0, undefined, sw); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col, 0, undefined, sw); };
   const decal = (name, x, z, w, l, col = [1, 1, 1]) => B.fol.quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
   const tree = (x, z, s = 1, col = [1, 1, 1]) => { card('tree', x, 0, z, 5 * s, 5 * s, 'z', col); card('tree', x, 0, z, 5 * s, 5 * s, 'x', col); };
-  const wire = (a, b, w = 0.012, sag = 0.4, seg = 10) => { const W = B.wire; let prev = null; for (let i = 0; i <= seg; i++) { const t = i / seg, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
-      if (prev) { const k = W.p.length / 3, nx = [p[0] * 2 - prev[0], p[1] * 2 - prev[1], p[2] * 2 - prev[2]]; W.p.push(...prev, ...prev, ...p, ...p); W.n.push(...p, ...p, ...nx, ...nx); W.s.push(-1, 1, -1, 1); W.w.push(w, w, w, w); W.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } prev = p; } };
+  // 電線：W.k＝風の揺れの重み（ステージ1。両端の電柱で 0、中ほどで 1＝弛みの形 4t(1−t)×長さ）と線ごとの位相
+  const wire = (a, b, w = 0.012, sag = 0.4, seg = 10) => { const W = B.wire, span = Math.min(1.3, Math.hypot(b[0] - a[0], b[2] - a[2]) / 16), ph = r() * 6.28; let prev = null, kp = 0; for (let i = 0; i <= seg; i++) { const t = i / seg, kk = 4 * t * (1 - t) * span * (sag > 0.05 ? 1 : 0.2), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
+      if (prev) { const k = W.p.length / 3, nx = [p[0] * 2 - prev[0], p[1] * 2 - prev[1], p[2] * 2 - prev[2]]; W.p.push(...prev, ...prev, ...p, ...p); W.n.push(...p, ...p, ...nx, ...nx); W.s.push(-1, 1, -1, 1); W.w.push(w, w, w, w); W.k.push(kp, kk, ph, kp, kk, ph, kk, kk, ph, kk, kk, ph); W.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } prev = p; kp = kk; } };
 
   // ---- 地面と道 ----
   const DK = [0.34, 0.33, 0.36];
@@ -179,7 +192,9 @@ export function buildWorld(opt, glb) {
     zEnd[side] = z;
   };
   const zEnd = {};
+  const yards = [];
   const yard = (side, zc, gw, rr) => {   // 空き地・駐車場：網の柵、木、雑草
+    yards.push({ side, zc, gw });
     const x = side * 3.3; for (let z = zc - gw / 2; z < zc + gw / 2 - 0.1; z += 4) card('fence', x, 0, z + Math.min(4, zc + gw / 2 - z) / 2, Math.min(4, zc + gw / 2 - z), 1.6, 'z', [1, 1, 1], [0, 0, Math.min(1, (zc + gw / 2 - z) / 4), 1]);
     tree(x + side * (3 + rr() * 3), zc + (rr() - 0.5) * gw * 0.5, 1.2 + rr() * 0.6); if (rr() < 0.6) tree(x + side * (6 + rr() * 3), zc + (rr() - 0.5) * gw, 1.5);
     for (let k = 0; k < 3; k++) card('weeds', x + side * (0.3 + k * 1.5), 0, zc + (rr() - 0.5) * gw * 0.6, 4, 0.7 + rr() * 0.5, k % 2 ? 'x' : 'z', [0.85, 0.95, 0.8]);
@@ -276,12 +291,14 @@ export function buildWorld(opt, glb) {
   }
 
   // ---- 材質とメッシュ ----
-  const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2]), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false }) };
+  // ---- ステージ1（docs/87 §5.1・§9、docs/78 §26）：祭りの幟・洗濯物・風鈴（揺れる物）。?stage=1 の時だけ。乱数は別の種＝街の形は変えない ----
+  let s1 = null; if (NOON) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
+  const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }) };
   if (neonTex) mats.neon = paintMat(neonTex, { detail: false });
   const meshes = {};
   mats.gnd = mats.p;
   for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'neon']) { if (!B[k] || !B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd'; root.add(m); meshes[k] = m; }
-  { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); g.setIndex(W.i);
+  { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); if (NOON) g.setAttribute('aK', new THREE.Float32BufferAttribute(W.k, 3)); g.setIndex(W.i);
     const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
 
   // ---- (C) 遠景・中景：描いた板の輪（4層の視差）。太陽の方角だけ低くして、道の先に日が落ちるようにする ----
@@ -297,5 +314,6 @@ export function buildWorld(opt, glb) {
     for (const L of lots) L.xs = f(L.xs); for (const pl of poles) pl.x = f(pl.x); for (const li of lights) li.p[0] = f(li.p[0]); }
   for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
+  if (s1) stat.stage1 = s1.stat;
   return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26 };
 }

@@ -1,6 +1,6 @@
 // 空：描いた全天（階調は式、雲は起動時に2層を焼く）。雲は層ごとに別の速さでゆっくり流れる
 import * as THREE from 'three';
-import { U, GLSL_SKY, GLSL_FOG, sunDir } from './mat.js';
+import { U, GLSL_SKY, GLSL_FOG, GLSL_BEND, NOON, sunDir } from './mat.js';
 
 const NOISE = /* glsl */`
 float h31(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -69,6 +69,46 @@ vec4 cloudLayer(vec3 d, float t){
   float shaft = smoothstep(0.55, 0.9, NZ(vec2(atan(d.x, -d.z) * 3.0, 0.3)).r) * smoothstep(0.22, 0.03, el);
   col = mix(col, lit * 0.9, shaft * 0.35);
   a *= smoothstep(0.004, 0.05, el) * 0.97;
+  return vec4(col * a, a);
+}
+#elif defined(NOON)
+// 夏の昼の雲（ステージ1）：まばらな積雲。上は白く、底は青灰。太陽側の縁が明るい。時計は uCloudT（風の強さで進む＝凪では止まる。docs/87 §5.1）
+uniform float uCloudT;
+vec4 cloudLayer(vec3 d, float tt){
+  float el = d.y; if (el < 0.008) return vec4(0.0);
+  vec2 P = d.xz / (el + 0.05) * 3.4 - uWind * uCloudT * 0.55;
+  vec2 sxz = normalize(uSunDir.xz);
+  float D = cloudD(P) - 0.24;
+  float fw = max(fwidth(D) * 1.2, 0.02);
+  float a = smoothstep(0.0, fw, D);
+  float D1 = cloudD(P + sxz * 0.8) - 0.24;
+  float lit = clamp(0.55 + (D - D1) * 5.0, 0.0, 1.0);
+  float core = smoothstep(0.0, 0.32, D);
+  float cs = max(dot(d, uSunDir), 0.0);
+  vec3 col = mix(vec3(1.6, 1.58, 1.54), vec3(0.50, 0.62, 0.92), core * (1.0 - lit) * 0.75);
+  col *= 0.93 + 0.12 * NZ(P * 0.6 + 0.3).g;
+  col += vec3(1.0, 0.95, 0.8) * (1.0 - smoothstep(0.0, 0.12, D)) * pow(cs, 10.0);
+  col = mix(col, skyBase(d) * 1.05, smoothstep(0.22, 0.02, el) * 0.55);   // 遠い雲は霞む
+  a *= smoothstep(0.03, 0.12, el) * 0.96;   // 地平の近くは晴れ（入道雲と海を見せる）
+  return vec4(col * a, a);
+}
+// 入道雲（積乱雲）：道の先の右、沖の上に一つ。底は地平の霞に沈み、頭は高く盛り上がる。太陽（左）側の縁は白く、陰は青い。ほとんど動かない（遠いので、風が強くても形だけがわずかに流れる）
+vec4 cumulo(vec3 d){
+  float az = atan(d.x, -d.z), x = (az - 0.40) / 0.30, y = d.y / max(length(d.xz), 1e-3);
+  if (y < -0.01 || y > 0.78 || abs(x) > 2.4) return vec4(0.0);
+  float h = y / 0.56;
+  float wdt = mix(1.10, 0.62, smoothstep(0.0, 0.75, h)) + 0.50 * smoothstep(0.80, 1.02, h);   // 上ほど細く、頭で少し広がる
+  vec2 q = vec2(x * 2.2 + uCloudT * 0.004, y * 8.5);
+  float puff = NZ(q * 0.31 + 0.2).b * 0.5 + NZ(q * 0.69 + 0.45).b * 0.3 + NZ(q * 1.55 + 0.8).b * 0.2;
+  float D = (1.0 - abs(x) / wdt) * 0.95 + (puff - 0.5) * 1.0 - smoothstep(0.92, 1.12, h) * 1.4;
+  float a = smoothstep(0.0, 0.05, D) * smoothstep(-0.005, 0.03, y);
+  vec2 qs = q + vec2(sign(uSunDir.x) * 0.35, 0.25);
+  float pS = NZ(qs * 0.31 + 0.2).b * 0.5 + NZ(qs * 0.69 + 0.45).b * 0.3 + NZ(qs * 1.55 + 0.8).b * 0.2;
+  float DS = (1.0 - abs(x + sign(uSunDir.x) * 0.12) / wdt) * 0.95 + (pS - 0.5) * 1.0 - smoothstep(0.92, 1.12, h + 0.03) * 1.4;
+  float lit = clamp(0.45 + (D - DS) * 3.5 + h * 0.35, 0.0, 1.0);
+  vec3 col = mix(vec3(0.50, 0.60, 0.88), vec3(1.55, 1.52, 1.46), smoothstep(0.25, 0.75, lit));
+  col = mix(col, vec3(0.42, 0.50, 0.74), smoothstep(0.12, 0.0, y) * 0.6);   // 底の灰青
+  col = mix(col, skyBase(vec3(d.x, 0.0, d.z)), 0.22 + 0.25 * smoothstep(0.15, 0.0, y));   // 沖の霞
   return vec4(col * a, a);
 }
 #else
@@ -213,7 +253,7 @@ export function makeDome() {
     uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: true,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = p.xyww; }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D uSkyTex, uSkyTex2, uSkyTex3; uniform float uTime, uDbg, uCloudBaked, uSkyT3; varying vec3 vD;
+      uniform sampler2D uSkyTex, uSkyTex2, uSkyTex3; uniform float uTime, uDbg, uCloudBaked, uSkyT3, uWindLvl; varying vec3 vD;
       ${GLSL_SKY}
       ${GLSL_CLOUD}
       float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -229,6 +269,22 @@ export function makeDome() {
           float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
           c += lampScatter(cameraPosition, d, 300.0);
           gl_FragColor = vec4(c, 0.0); return; }   // 夜は太陽が無い（光芒・フレアを使わない）
+#endif
+#ifdef NOON
+        { // ステージ1：夏の昼。焼いた夕方の雲の絵は読まない。入道雲・積雲・太陽・地平の下の海（凪では鏡、風が出ると砕ける）
+          vec4 cb = cumulo(d); c = c * (1.0 - cb.a) + cb.rgb;
+          vec4 h = cloudLayer(d, uTime); c = c * (1.0 - h.a) + h.rgb;
+          c += vec3(30.0, 29.0, 26.0) * smoothstep(0.99990, 0.99997, cs) * (1.0 - h.a);
+          if (d.y < 0.0) { vec3 m = vec3(d.x, -d.y, d.z); float dep = -d.y, L = uWindLvl;
+            vec3 refl = skyBase(m); vec4 rc = cumulo(m); refl = refl * (1.0 - rc.a) + rc.rgb;
+            float fr = pow(1.0 - clamp(dep * 3.5, 0.0, 1.0), 5.0);
+            vec3 sea = mix(vec3(0.035, 0.15, 0.32), refl * 0.88, 0.18 + 0.70 * fr);
+            float n = NZ(vec2(atan(d.x, -d.z) * 40.0, 1.0 / max(dep, 0.004) * 0.6) + uTime * vec2(0.002, 0.0)).r;
+            float g = pow(max(dot(m, uSunDir), 0.0), mix(700.0, 70.0, L)) * mix(1.0, smoothstep(0.45, 0.8, n) * 2.0, L);   // 陽の道
+            sea += vec3(2.4, 2.25, 1.9) * g * 0.8;
+            sea += vec3(0.9, 0.95, 1.0) * smoothstep(0.86, 0.96, n) * smoothstep(0.75, 1.0, L) * 0.5;   // 白い波頭（風が強い時だけ）
+            c = mix(c, sea, smoothstep(0.0, -0.003, d.y)); }
+          gl_FragColor = vec4(c, 1.0 - h.a * 0.5 - cb.a * 0.5); return; }
 #endif
         // 星（天頂の側だけ、ごく少し）
         vec2 sp = d.xz / (abs(d.y) + 0.2) * 90.0; vec2 si = floor(sp); float sr = h21(si);
@@ -258,7 +314,8 @@ export function makeDome() {
 export function boardMat(tex) {
   return new THREE.ShaderMaterial({
     uniforms: Object.assign({ map: { value: tex } }, U), transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    vertexShader: `${GLSL_BEND}
+varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * vec4(bendW(w.xyz), 1.0); }`,   // ステージ1：遠景も坂に合わせて曲げる（道の先は沈み、後ろの山は上がる）
     fragmentShader: /* glsl */`
       uniform sampler2D map; uniform vec3 uSunCol, uSkyCol, uWarmCol; uniform float uEmis, uDbg; varying vec2 vUv; varying vec3 vW;
       ${GLSL_SKY}

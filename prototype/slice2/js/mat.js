@@ -1,8 +1,14 @@
 // 絵の実験室：共通の GLSL と材質（光・影・霞は全部ここ。追加の全画面パスなしで材質内で計算する）
 import * as THREE from 'three';
 
+// ステージ（docs/87 §5.1、docs/78 §26）：?stage=1 で「凪の坂」（炎天の昼下がり・無風・坂の住宅街）。無ければ従来の 3 区画（夕方→宵→雨の夜）。
+//   起動時に一度だけ決める（材質の GLSL に NOON を定義する＝昼の分岐は #ifdef の中。夕方の計算は変わらない）
+export const STAGE = (() => { try { return (window.RIDE && window.RIDE.query && window.RIDE.query.get('stage')) || ''; } catch (e) { return ''; } })();
+export const NOON = STAGE === '1';
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
-export const SUN_AZ = 5 * Math.PI / 180, SUN_EL = 6.5 * Math.PI / 180;
+//   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
+//   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
+export const SUN_AZ = (NOON ? -8 : 5) * Math.PI / 180, SUN_EL = (NOON ? 18 : 6.5) * Math.PI / 180;
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）
@@ -12,18 +18,24 @@ const NIGHT_DEF = `#ifndef NL\n#define NL ${NL}\n#endif\n`;
 // 材質の NIGHT を入れ替える（シェーダーに '#ifdef NIGHT' を含む物だけ）。戻り値＝入れ替えた数
 export function setNightDefines(mats, on) { let n = 0; for (const m of mats) { if (!m || !m.isShaderMaterial) continue; if (!/#ifn?def NIGHT/.test(m.fragmentShader + m.vertexShader)) continue; m.defines = m.defines || {}; const had = 'NIGHT' in m.defines; if (on && !had) m.defines.NIGHT = 1; else if (!on && had) delete m.defines.NIGHT; else continue; m.needsUpdate = true; n++; } return n; }
 
+// 昼（ステージ1）の光：白く強い直射、陰は藍紫（docs/01 v002 の陰の色、docs/87 §5.1「陰は藍紫」）、下からは焼けたアスファルトの暖かい照り返し。窓の灯りは消える
+const LIGHT = NOON ? { sun: [4.7, 4.3, 3.6], sky: [0.12, 0.16, 0.34], gnd: [0.24, 0.19, 0.15], warm: [0.16, 0.11, 0.10], fog: 0.0026, emis: 0.18 }
+  : { sun: [5.2, 2.35, 0.95], sky: [0.062, 0.088, 0.33], gnd: [0.13, 0.075, 0.17], warm: [0.60, 0.19, 0.22], fog: 0.0034, emis: 2.4 };
 export const U = {   // 全材質で共有する uniform（光と色の仕様はここに集める）
   uSunDir: { value: sunDir },
-  uSunCol: { value: new THREE.Color(5.2, 2.35, 0.95) },      // 低い太陽の直射（HDR）
-  uSkyCol: { value: new THREE.Color(0.062, 0.088, 0.33) },     // 上からの空の光＝陰の色（青紫）
-  uGndCol: { value: new THREE.Color(0.13, 0.075, 0.17) },     // 下からの照り返し
-  uWarmCol: { value: new THREE.Color(0.60, 0.19, 0.22) },    // 太陽側の地平の光（陰の中の桃色）
-  uFogDen: { value: 0.0034 },
-  uEmis: { value: 2.4 },
+  uSunCol: { value: new THREE.Color(...LIGHT.sun) },      // 低い太陽の直射（HDR）
+  uSkyCol: { value: new THREE.Color(...LIGHT.sky) },     // 上からの空の光＝陰の色（青紫）
+  uGndCol: { value: new THREE.Color(...LIGHT.gnd) },     // 下からの照り返し
+  uWarmCol: { value: new THREE.Color(...LIGHT.warm) },    // 太陽側の地平の光（陰の中の桃色）
+  uFogDen: { value: LIGHT.fog },
+  uEmis: { value: LIGHT.emis },
+  // 風の強さ（docs/87 §7.1、js/wind_state.js が毎コマ書く）：0＝凪（何も揺れない）〜1。揺れる物（幟・洗濯物・風鈴の短冊・草・木・電線）は頂点で、雲は uCloudT（風の強さで進む雲の時計）で動く
+  uWindLvl: { value: 0 }, uCloudT: { value: 0 }, uHaze: { value: NOON ? 1 : 0 },   // uHaze：陽炎（逃げ水）の強さ。風が出ると消える
+  uBend: { value: NOON ? 0.075 : 0 },   // 坂（縦断勾配）：カメラから 34m より先の道を下げ、後ろを上げる（頂点で曲げる。影と光は曲げる前の位置で計算）
   uTime: { value: 0 },
   uSeam: { value: 1 },   // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
-  uDetail: { value: null }, uNoise: { value: null }, uWind: { value: new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },
+  uDetail: { value: null }, uNoise: { value: null }, uWind: { value: NOON ? new THREE.Vector2(0.22, 1.0) : new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },   // uWind 昼：雲は海（道の先、−z）から坂の上（+z）へ＝海風（向かい風。docs/87 §1.4 のマフラーの向きと揃える）
   uDbg: { value: 0 }, uFlat: { value: 0 }, uShadowOn: { value: 1 },
   // 縦切り（slice）で足した物：道の繰り返し（影の地図は元の一区間だけ。z を区間へ折り返して読む）、手応えの光（刃の光の帯・火花が周りを照らす）、街の彩度（抜けのスロー）
   uWrap: { value: new THREE.Vector2(0, 0) },            // x＝区間の始まりの z（zA）、y＝区間の長さ L（0 なら折り返さない）
@@ -42,7 +54,8 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uScat: { value: 0.0045 }, uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uMirrorPass: { value: 0 }, uRain: { value: 1 },
 };
 
-export const GLSL_SKY = NIGHT_DEF + /* glsl */`
+export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
+export const GLSL_SKY = NIGHT_DEF + NOON_DEF + /* glsl */`
 uniform vec3 uSunDir; uniform float uEve;
 #ifdef NIGHT
 // 雨の夜の空：雲の底が街の灯で染まる（『天気の子』の夜）。地平は道の先（街の中心＝uSunDir の方角）ほど橙、横は桃紫、上は藍。黒は置かない
@@ -61,6 +74,25 @@ vec3 skyBase(vec3 d){
   return c;
 }
 vec3 skyGlow(vec3 d){ return vec3(0.0); }
+#elif defined(NOON)
+// 夏の昼下がりの空（ステージ1、docs/68 §1.6・docs/87 §5.1「白く飛びかけた空の青」）：地平は白く霞んだ水色、上ほど濃い群青（新海の高彩度の青）。
+//   白飛びを抑える（docs/68 T11）：地平の白でも線形 1.5 前後に留め、トーンの肩（5.0）に届かせない。太陽の近くだけ明るい
+vec3 skyBase(vec3 d){
+  d = normalize(d);
+  float e = clamp(d.y, 0.0, 1.0);
+  vec2 dh = normalize(d.xz + vec2(1e-5)); vec2 sh = normalize(uSunDir.xz);
+  float az = dot(dh, sh) * 0.5 + 0.5;
+  vec3 hz = mix(vec3(0.50, 0.80, 1.16), vec3(0.78, 0.90, 1.02), pow(az, 6.0));   // 地平の霞（太陽側は白く）
+  vec3 lo = mix(vec3(0.17, 0.47, 1.28), vec3(0.40, 0.66, 1.25), pow(az, 4.0));
+  vec3 mid = vec3(0.09, 0.28, 1.12);
+  vec3 zen = vec3(0.03, 0.10, 0.62);
+  vec3 c = mix(hz, lo, smoothstep(0.0, 0.06, e));
+  c = mix(c, mid, smoothstep(0.05, 0.26, e));
+  c = mix(c, zen, smoothstep(0.30, 0.95, e));
+  c = mix(c, c * mix(vec3(1.25, 0.72, 0.52), vec3(0.62, 0.55, 0.85), smoothstep(0.0, 0.25, e)), uEve * 0.75);   // 日が傾く（uEve を使う時だけ）
+  return c;
+}
+vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(1.6, 1.5, 1.25) * pow(cs, 120.0) + vec3(0.45, 0.43, 0.36) * pow(cs, 9.0) * 0.30) * (1.0 - 0.6 * uEve); }
 #else
 // 描いた空の階調（かたわれ時）。霞の色もここから取るので、遠景は必ず空へ溶ける
 vec3 skyBase(vec3 d){
@@ -154,14 +186,66 @@ float shadowAt(vec3 wpos, vec3 n){
 }
 `;
 
+// 坂（ステージ1、docs/78 §26）：道は平らなまま作り、描く時だけ曲げる。カメラから道の先 34m までは平ら（二人と登場する相手の立つ所。相手は最大 26m 先から来る＝combat.js ARRIVE）、
+//   その先は 40m かけて勾配 uBend へ移って下る（家並みが段々に沈み、先の空と海が開く）。後ろ（坂の上）は 0.6 倍で上る。影・光・霞は曲げる前の位置で計算する（影の地図は平らな街で描く）
+export const GLSL_BEND = NOON_DEF + /* glsl */`
+uniform float uBend;
+vec3 bendW(vec3 w){
+#ifdef NOON
+  float dz = w.z - cameraPosition.z, a = max(-dz - 34.0, 0.0), b = max(dz - 34.0, 0.0);
+  float ra = a < 40.0 ? a * a / 80.0 : a - 20.0, rb = b < 40.0 ? b * b / 80.0 : b - 20.0;
+  w.y += uBend * (0.6 * rb - ra);
+#endif
+  return w;
+}`;
+// 風で揺れる物（ステージ1）：aSw＝(しなりの重み 0〜1, 種類×10＋位相, 横の位置 0〜1, 吊り元からの距離 m)。風の強さ uWindLvl が 0 なら動かない（凪）。
+//   風向き：海（道の先、−z）から坂の上（+z）へ、少し +x。画面に線や筋は出さない＝揺れは物の形だけで見せる（オーナー、docs/87 §1）
+export const GLSL_SWAY = /* glsl */`
+uniform float uWindLvl; uniform float uTime;
+const vec3 WDIR = vec3(0.21, 0.0, 0.978);
+vec3 swayOff(vec4 s, vec3 p){
+  float L = uWindLvl; if (L <= 0.001 || s.x <= 0.0) return vec3(0.0);
+  float kind = floor(s.y / 10.0), ph = s.y - kind * 10.0, w = s.x, t = uTime;
+  // 物ごとの動き出し（docs/87 §5.1 の段の順を、一つの値のまま出す）：短冊 0.05（段 1）・木と草 0.15・洗濯物 0.25（段 3）・幟 0.35（段 4）。その先は 1 まで直線で強まる
+  float on = kind < 1.5 ? 0.35 : kind < 2.5 ? 0.25 : kind < 3.5 ? 0.05 : 0.15;
+  L = clamp((L - on) / (1.0 - on), 0.0, 1.0); if (L <= 0.0) return vec3(0.0);
+  vec3 up = vec3(0.0, 1.0, 0.0), side = vec3(WDIR.z, 0.0, -WDIR.x);
+  float g = 0.82 + 0.18 * sin(t * 0.43 + ph * 0.7) * sin(t * 0.17 + 1.3);   // ゆっくりした息（突風の強弱）
+  if (kind < 3.5) {   // 1 幟・2 洗濯物・3 風鈴の短冊：吊り元（横の棒）を軸に風下へ回って持ち上がり、波打つ
+    float r = s.w;                                      // 吊り元からの距離（m）
+    float th = (kind < 1.5 ? 1.05 : kind < 2.5 ? 0.85 : 0.95) * pow(L, 0.8) * g;
+    th += (kind < 2.5 ? 0.10 : 0.35) * L * sin(t * (1.6 + 2.4 * L) + ph);          // 揺り戻し
+    vec3 o = WDIR * (r * sin(th)) + up * (r * (1.0 - cos(th)));
+    float fl = sin(t * (3.5 + 7.0 * L) - r * 3.4 + ph + s.z * 2.0) * (kind < 1.5 ? 0.05 : 0.07) * L * w;   // はためき（布の面に直交）
+    vec3 nrm = WDIR * cos(th) - up * sin(th);
+    if (kind > 1.5 && kind < 2.5) fl += sin(3.14159 * s.z) * 0.10 * L * w;           // 洗濯物は膨らむ
+    return o + nrm * fl;
+  }
+  if (kind < 4.5) {   // 4 木：頂が風下へ傾き、ゆっくり揺れる
+    return w * L * (WDIR * (0.10 + 0.05 * sin(t * (0.9 + 1.3 * L) + ph + p.x * 0.21)) + side * 0.05 * sin(t * (1.1 + 1.6 * L) + ph * 1.7 + p.z * 0.13));
+  }
+  // 5 草・生け垣：風下へ倒れ、風上から順に波が来る（草の波）
+  return w * L * WDIR * (0.05 + 0.11 * (0.5 + 0.5 * sin(t * (1.4 + 2.6 * L) - p.z * 0.33 + p.x * 0.15 + ph)));
+}`;
 const VERT = /* glsl */`
 attribute float aE;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
+${GLSL_BEND}
+#ifdef SWAY
+attribute vec4 aSw;
+varying float vLeaf; varying vec4 vSw;
+${GLSL_SWAY}
+#endif
 void main(){
   vUv = uv; vC = color.rgb; vE = aE;
-  vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+#ifdef SWAY
+  w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
+  vLeaf = (aSw.x > 0.0 && aSw.y >= 40.0) ? clamp((uWindLvl - 0.15) / 0.85, 0.0, 1.0) : 0.0;   // 木と草の葉のちらつき（下の FRAG）
+#endif
+  vW = w.xyz;
   vN = normalize(mat3(modelMatrix) * normal);
-  gl_Position = projectionMatrix * viewMatrix * w;
+  gl_Position = projectionMatrix * viewMatrix * vec4(bendW(w.xyz), 1.0);
 }`;
 
 const FRAG = /* glsl */`
@@ -194,7 +278,38 @@ vec3 lampSpec(vec3 p, vec3 r, float gloss){ vec3 o = vec3(0.0); vec2 rh = normal
   return o; }
 #endif
 vec2 skyUv(vec3 d){ float a = atan(d.x, -d.z); float el = asin(clamp(d.y, 0.0, 1.0)); return vec2(a / 6.2831853 + 0.5, sqrt(el / 1.5707963)); }
+#ifdef SWAY
+varying float vLeaf; varying vec4 vSw;
+#endif
+#ifdef NOON
+uniform float uCloudT, uHaze; uniform vec2 uWind;
+// 雲の影（ステージ1）：地面に落ちる雲の影の斑。雲と同じ向き・同じ時計（uCloudT＝風の強さで進む）で動く＝凪では止まっている
+float cloudShade(vec3 w){
+  vec2 q = w.xz * 0.0042 - uWind * uCloudT * 0.035;
+  float n = texture2D(uNoise, q + 0.37).a * 0.65 + texture2D(uNoise, q * 2.7 + 0.11).r * 0.35;
+  return 1.0 - 0.62 * smoothstep(0.56, 0.70, n);
+}
+// 祭りの幟の柄（docs/87 §6.2 の紋：三つの風の渦を一本の線が切る。既存の家紋・巴と見分けるため、渦は輪の内に開いた三つの鉤、線は斜めの一本）。u：横 0〜1、v：上から 0〜1
+vec3 noboriPat(float u, float v, vec3 base){
+  vec3 ind = vec3(0.045, 0.07, 0.24), red = vec3(0.62, 0.11, 0.07);
+  vec3 c = base;
+  if (v < 0.085) return ind;                                         // 上の藍の帯
+  if (v > 0.90) return mix(red, base, step(0.955, v) * 0.0);         // 裾の朱の帯
+  if (u < 0.06) return ind * 1.3;                                     // 竿側の縁（乳）
+  vec2 q = vec2((u - 0.5) * 0.62, (v - 0.30) * 2.4); float r = length(q), a = atan(q.y, q.x);
+  float ring = smoothstep(0.022, 0.012, abs(r - 0.205));
+  float arm = step(fract(a / 6.2831853 * 3.0 + r * 3.6), 0.20) * smoothstep(0.17, 0.15, r) * smoothstep(0.035, 0.05, r);
+  float cut = smoothstep(0.016, 0.008, abs(q.x * 0.74 - q.y * 0.67)) * step(r, 0.25);
+  c = mix(c, ind, max(ring, arm)); c = mix(c, red, cut);
+  // 縦に並ぶ藍の点（文字ではない飾り）
+  float dots = smoothstep(0.03, 0.02, length(vec2((u - 0.5) * 0.62, (fract(v * 7.0) - 0.5) * 2.4 / 7.0))) * step(0.52, v) * step(v, 0.86);
+  return mix(c, ind, dots * 0.85);
+}
+#endif
 vec3 skyFull(vec3 d){
+#ifdef NOON
+  return skyGrad(d);   // 昼は焼いた夕方の雲の絵を読まない（路面の照り返しに使うだけ）
+#endif
   vec3 c = skyGrad(d); vec2 uv = skyUv(d);
   vec4 h = texture2D(uSkyTex2, uv); c = c * (1.0 - h.a) + h.rgb * h.rgb * 6.0;
   vec4 b = texture2D(uSkyTex, uv); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
@@ -220,7 +335,11 @@ vec2 roadSeam(vec3 w){
 }
 #endif
 void main(){
-  vec4 t = texture2D(map, vUv);
+  vec2 uvT = vUv;
+#ifdef SWAY
+  if (vLeaf > 0.0) uvT += (texture2D(uNoise, vW.xz * 0.9 + vW.y * 0.6 + vec2(uTime * (0.25 + 0.9 * vLeaf), 0.0)).rg - 0.5) * 0.0024 * vLeaf;   // 葉擦れ：葉の絵をわずかにずらす（風が無ければ動かない）
+#endif
+  vec4 t = texture2D(map, uvT);
 #ifdef ALPHATEST
   if (t.a < 0.5) discard;
   float em = 0.0;
@@ -235,6 +354,9 @@ void main(){
   if (uMirrorPass > 0.5 && vW.y < 0.15 && abs(n.y) > 0.7) discard;   // 映り込みの描画：路面に敷いた物（標示・線路・板）は映さない
 #endif
   vec3 alb = t.rgb * vC;
+#if defined(SWAY) && defined(NOON)
+  if (vSw.y >= 10.0 && vSw.y < 20.0) alb = noboriPat(vSw.z, vSw.w / 2.4, alb);
+#endif
   if (uFlat > 0.5) { alb = vC * vec3(0.62, 0.60, 0.58); em = 0.0; }
   float ao = 1.0; float mirror = 0.0;
 #ifdef DETAIL
@@ -270,10 +392,17 @@ void main(){
 #endif
   float ndl = dot(n, uSunDir);
   float sh = shadowAt(vW, n);
+#ifdef NOON
+  sh *= cloudShade(vW);
+#endif
 #ifdef FOLIAGE
   float lit = sh * (0.35 + 0.35 * smoothstep(-0.6, 0.6, ndl));
 #else
   float lit = sh * smoothstep(-0.02, 0.22, ndl);
+#endif
+#ifdef SWAY
+  float clothK = (vSw.y >= 10.0 && vSw.y < 40.0) ? 1.0 : 0.0;   // 布（幟・洗濯物・短冊）：薄いので裏から日が透ける（逆光でも黒く沈まない）
+  if (clothK > 0.5) lit = sh * (0.42 + 0.45 * smoothstep(-0.2, 0.6, abs(ndl)));
 #endif
   // 陰＝空の色（青紫）。太陽側を向く面は地平の桃色を拾う。下向きは路面の照り返し
   vec3 amb = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5) * (0.86 + 0.24 * smoothstep(0.0, 10.0, vW.y));   // 高い所ほど空を多く見る
@@ -282,6 +411,9 @@ void main(){
   vec3 col = alb * (amb * ao + uSunCol * lit * (0.35 + 0.65 * max(ndl, 0.0)));
 #ifdef NIGHT
   col = alb * 0.88 * (amb * ao + lampLight(vW, n) * mix(1.0, ao, 0.5));   // 雨に濡れて少し暗い壁を、近くの灯りが照らす
+#endif
+#ifdef SWAY
+  col += alb * uSunCol * sh * clothK * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 4.0) * 0.30;   // 布の透過光
 #endif
 #ifdef FOLIAGE
   col += alb * vec3(1.0, 0.9, 0.5) * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 6.0) * 0.35;   // 葉の透過光
@@ -313,6 +445,26 @@ void main(){
   float R = clamp(wet * (0.62 + 0.36 * fres) + (1.0 - wet) * (0.20 + 0.55 * fres), 0.0, 1.0);
   col = mix(col, refl, R);
   col += lampSpec(vW, r, gloss) * (0.35 + 0.65 * gloss) * (0.4 + 0.6 * fres);
+  col *= (1.0 - 0.6 * seamV.x) * (1.0 + 0.12 * seamV.y);
+  em = 0.0;
+#elif defined(NOON)
+  // 昼（ステージ1）の路面：乾いて白っぽく褪せた夏のアスファルト。水たまりは無い。遠く・浅い角度ほど「逃げ水」（陽炎）に地平の空と家並みが映る（合成パスの折り返しを使う）。
+  //   逃げ水は風が出ると消える（uHaze、docs/87 §5.1 段 2）。揺らぎは時間のノイズで（凪でも陽炎は揺れる＝熱の揺れで、風の揺れではない）
+  vec3 v = normalize(vW - cameraPosition);
+  float line = smoothstep(0.42, 0.60, dot(t.rgb, vec3(0.333)));
+  float nb3 = texture2D(uNoise, vW.xz * 0.045 + 0.7).a;
+  float wear = smoothstep(0.35, 0.65, texture2D(uNoise, vW.xz * vec2(3.2, 0.7)).b * 0.6 + texture2D(uNoise, vW.xz * 7.0).g * 0.4 + (nb3 - 0.5) * 0.5);
+  alb = mix(alb, alb * 0.42 + vec3(0.03, 0.03, 0.04), line * wear * 0.85);
+  float ag = texture2D(uNoise, vW.xz * 6.5).b, ag2 = texture2D(uNoise, vW.xz * 15.0 + 0.2).g;
+  alb *= (0.80 + 0.30 * ag * (0.6 + 0.4 * ag2)) * mix(vec3(1.0), vec3(1.10, 1.06, 1.0), smoothstep(0.3, 0.8, nb3));   // 日に褪せた斑
+  col = alb * (amb * ao + uSunCol * lit * (0.35 + 0.65 * max(ndl, 0.0)));
+  float spark = smoothstep(0.84, 0.97, ag2 * ag);
+  col += uSunCol * sh * spark * 0.35 * pow(max(dot(reflect(v, vec3(0.0, 1.0, 0.0)), uSunDir), 0.0), 6.0);   // 骨材のきらめき（逆光側）
+  float dist = length(vW - cameraPosition);
+  float graze = smoothstep(0.16, 0.05, -v.y);
+  float farM = smoothstep(16.0, 34.0, dist) * (1.0 - smoothstep(110.0, 170.0, dist));
+  float pat = smoothstep(0.40, 0.72, texture2D(uNoise, vW.xz * vec2(0.05, 0.016) + vec2(0.0, uTime * 0.004)).r * 0.75 + texture2D(uNoise, vW.xz * vec2(0.21, 0.06) + vec2(uTime * 0.02, 0.0)).g * 0.25);
+  mirror = uHaze * graze * farM * pat * 0.8 * (1.0 - 0.8 * seamV.x);
   col *= (1.0 - 0.6 * seamV.x) * (1.0 + 0.12 * seamV.y);
   em = 0.0;
 #else
@@ -365,6 +517,7 @@ void main(){
 
 export function paintMat(map, opt = {}) {
   const defines = {};
+  if (opt.sway && NOON) defines.SWAY = 1;   // ステージ1：揺れる物（aSw を持つ形）
   if (opt.detail !== false) defines.DETAIL = 1;
   if (opt.road) defines.ROAD = 1;
   if (opt.alphaTest) defines.ALPHATEST = 1;
@@ -381,11 +534,23 @@ export function wireMat() {
     uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) } }, U), transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
       attribute vec3 aNext; attribute float aSide; attribute float aW; uniform vec2 uRes; varying float vA; varying vec3 vW; varying float vS;
+      ${GLSL_BEND}
+      #ifdef NOON
+      attribute vec3 aK;   // 風の揺れ（ステージ1）：x＝この点の弛みの重み 4t(1−t)、y＝次の点の重み、z＝線ごとの位相
+      uniform float uWindLvl, uTime;
+      vec3 wsway(vec3 p, vec3 q, float k, float ph){ float L = clamp((uWindLvl - 0.15) / 0.85, 0.0, 1.0); if (L <= 0.0 || k <= 0.0) return vec3(0.0);   // 電線は段 2（0.15）から（docs/87 §5.1）
+        vec2 d = normalize(q.xz - p.xz + vec2(1e-4)); vec3 perp = vec3(-d.y, 0.0, d.x); float s = sin(uTime * (0.55 + 0.9 * L) + ph), s2 = sin(uTime * (0.8 + 1.3 * L) + ph * 1.7);
+        return k * L * (perp * (dot(vec3(0.21, 0.0, 0.978), perp) * 0.22 + 0.17 * s) + vec3(0.0, 0.05 * s2 - 0.03 * L, 0.0)); }
+      #endif
       void main(){
-        vec4 p0 = projectionMatrix * viewMatrix * vec4(position, 1.0); vec4 p1 = projectionMatrix * viewMatrix * vec4(aNext, 1.0);
+        vec3 P = (modelMatrix * vec4(position, 1.0)).xyz, Q = (modelMatrix * vec4(aNext, 1.0)).xyz;   // 区間の繰り返し（main.js の inst の z のずらし）を効かせる
+        #ifdef NOON
+        { vec3 dP = wsway(P, Q, aK.x, aK.z), dQ = wsway(P, Q, aK.y, aK.z); P += dP; Q += dQ; }
+        #endif
+        vec4 p0 = projectionMatrix * viewMatrix * vec4(bendW(P), 1.0); vec4 p1 = projectionMatrix * viewMatrix * vec4(bendW(Q), 1.0);
         vec2 a = p0.xy / p0.w * uRes, b = p1.xy / p1.w * uRes; vec2 dir = normalize(b - a + vec2(1e-4)); vec2 nrm = vec2(-dir.y, dir.x);
         float px = aW * projectionMatrix[1][1] / max(p0.w, 0.01) * uRes.y * 0.5;   // 太さ（画素）
-        float w = max(px, 1.3); vA = clamp(px / 1.3, 0.0, 1.0); vS = aSide; vW = position;
+        float w = max(px, 1.3); vA = clamp(px / 1.3, 0.0, 1.0); vS = aSide; vW = P;
         p0.xy += nrm * aSide * w * 0.5 / uRes * p0.w * 2.0; gl_Position = p0;
       }`,
     fragmentShader: /* glsl */`

@@ -1,0 +1,1167 @@
+[
+ {
+  "wind": 0,
+  "sky": 16.7,
+  "stage1": {
+   "nobori": 11,
+   "laundry": 24,
+   "furin": 9,
+   "at": {
+    "nobori": [
+     [
+      5,
+      21
+     ],
+     [
+      -5,
+      6.5
+     ],
+     [
+      5,
+      -7.9
+     ],
+     [
+      -5,
+      -23
+     ],
+     [
+      5,
+      -36.2
+     ],
+     [
+      -5,
+      -48.9
+     ],
+     [
+      5,
+      -91.8
+     ],
+     [
+      -5,
+      -105.2
+     ],
+     [
+      5,
+      -119.6
+     ],
+     [
+      -5,
+      -133.9
+     ],
+     [
+      5,
+      -148.2
+     ]
+    ],
+    "laundry": [
+     [
+      -8.2,
+      5.4
+     ],
+     [
+      -8.3,
+      -48.4
+     ],
+     [
+      -8.2,
+      -91.3
+     ],
+     [
+      -8.2,
+      -97.8
+     ],
+     [
+      -8,
+      -126.3
+     ],
+     [
+      7.9,
+      -79.9
+     ],
+     [
+      8.3,
+      -111.4
+     ]
+    ],
+    "furin": [
+     [
+      -5.93,
+      -5.7
+     ],
+     [
+      -5.93,
+      -12.6
+     ],
+     [
+      -5.57,
+      -57.7
+     ],
+     [
+      -5.55,
+      -143.4
+     ],
+     [
+      -5.58,
+      -159.5
+     ],
+     [
+      5.65,
+      6
+     ],
+     [
+      5.65,
+      -22.6
+     ],
+     [
+      5.5,
+      -101.6
+     ],
+     [
+      5.57,
+      -144.3
+     ]
+    ]
+   },
+   "tris": 2784
+  },
+  "shots": [
+   {
+    "f": "stage1_final_w0_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97317,
+     "textures": 36,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.82,
+    "w92": 6.76,
+    "mean": 0.488,
+    "wind": 0,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0_1.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97389,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.9,
+    "w92": 6.86,
+    "mean": 0.493,
+    "wind": 0,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0_2.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97365,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.16,
+    "w92": 7.22,
+    "mean": 0.495,
+    "wind": 0,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0_3.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 97167,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.61,
+    "w92": 7.74,
+    "mean": 0.501,
+    "wind": 0,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0_side.jpg",
+    "view": "side",
+    "dif": {
+     "mean": 8.73,
+     "moved": 31.72
+    }
+   },
+   {
+    "f": "stage1_final_w0_high.jpg",
+    "view": "high",
+    "dif": {
+     "mean": 6.14,
+     "moved": 22.53
+    }
+   },
+   {
+    "f": "stage1_final_w0_nobori.jpg",
+    "view": "nobori",
+    "dif": {
+     "mean": 1.01,
+     "moved": 0.09
+    }
+   },
+   {
+    "f": "stage1_final_w0_laundry.jpg",
+    "view": "laundry",
+    "dif": {
+     "mean": 1.1,
+     "moved": 0.66
+    }
+   },
+   {
+    "f": "stage1_final_w0_furin.jpg",
+    "view": "furin",
+    "dif": {
+     "mean": 0.95,
+     "moved": 0
+    }
+   }
+  ],
+  "errs": []
+ },
+ {
+  "wind": 0.1,
+  "sky": 16.7,
+  "stage1": {
+   "nobori": 11,
+   "laundry": 24,
+   "furin": 9,
+   "at": {
+    "nobori": [
+     [
+      5,
+      21
+     ],
+     [
+      -5,
+      6.5
+     ],
+     [
+      5,
+      -7.9
+     ],
+     [
+      -5,
+      -23
+     ],
+     [
+      5,
+      -36.2
+     ],
+     [
+      -5,
+      -48.9
+     ],
+     [
+      5,
+      -91.8
+     ],
+     [
+      -5,
+      -105.2
+     ],
+     [
+      5,
+      -119.6
+     ],
+     [
+      -5,
+      -133.9
+     ],
+     [
+      5,
+      -148.2
+     ]
+    ],
+    "laundry": [
+     [
+      -8.2,
+      5.4
+     ],
+     [
+      -8.3,
+      -48.4
+     ],
+     [
+      -8.2,
+      -91.3
+     ],
+     [
+      -8.2,
+      -97.8
+     ],
+     [
+      -8,
+      -126.3
+     ],
+     [
+      7.9,
+      -79.9
+     ],
+     [
+      8.3,
+      -111.4
+     ]
+    ],
+    "furin": [
+     [
+      -5.93,
+      -5.7
+     ],
+     [
+      -5.93,
+      -12.6
+     ],
+     [
+      -5.57,
+      -57.7
+     ],
+     [
+      -5.55,
+      -143.4
+     ],
+     [
+      -5.58,
+      -159.5
+     ],
+     [
+      5.65,
+      6
+     ],
+     [
+      5.65,
+      -22.6
+     ],
+     [
+      5.5,
+      -101.6
+     ],
+     [
+      5.57,
+      -144.3
+     ]
+    ]
+   },
+   "tris": 2784
+  },
+  "shots": [
+   {
+    "f": "stage1_final_w0.1_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97329,
+     "textures": 36,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.82,
+    "w92": 6.75,
+    "mean": 0.488,
+    "wind": 0.1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.1_1.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97393,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.9,
+    "w92": 6.87,
+    "mean": 0.493,
+    "wind": 0.1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.1_2.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97365,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.16,
+    "w92": 7.22,
+    "mean": 0.495,
+    "wind": 0.1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.1_3.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 97175,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.61,
+    "w92": 7.74,
+    "mean": 0.501,
+    "wind": 0.1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.1_side.jpg",
+    "view": "side",
+    "dif": {
+     "mean": 8.72,
+     "moved": 31.68
+    }
+   },
+   {
+    "f": "stage1_final_w0.1_high.jpg",
+    "view": "high",
+    "dif": {
+     "mean": 6.14,
+     "moved": 22.52
+    }
+   },
+   {
+    "f": "stage1_final_w0.1_nobori.jpg",
+    "view": "nobori",
+    "dif": {
+     "mean": 1,
+     "moved": 0.06
+    }
+   },
+   {
+    "f": "stage1_final_w0.1_laundry.jpg",
+    "view": "laundry",
+    "dif": {
+     "mean": 1.1,
+     "moved": 0.66
+    }
+   },
+   {
+    "f": "stage1_final_w0.1_furin.jpg",
+    "view": "furin",
+    "dif": {
+     "mean": 0.96,
+     "moved": 0.03
+    }
+   }
+  ],
+  "errs": []
+ },
+ {
+  "wind": 0.3,
+  "sky": 16.7,
+  "stage1": {
+   "nobori": 11,
+   "laundry": 24,
+   "furin": 9,
+   "at": {
+    "nobori": [
+     [
+      5,
+      21
+     ],
+     [
+      -5,
+      6.5
+     ],
+     [
+      5,
+      -7.9
+     ],
+     [
+      -5,
+      -23
+     ],
+     [
+      5,
+      -36.2
+     ],
+     [
+      -5,
+      -48.9
+     ],
+     [
+      5,
+      -91.8
+     ],
+     [
+      -5,
+      -105.2
+     ],
+     [
+      5,
+      -119.6
+     ],
+     [
+      -5,
+      -133.9
+     ],
+     [
+      5,
+      -148.2
+     ]
+    ],
+    "laundry": [
+     [
+      -8.2,
+      5.4
+     ],
+     [
+      -8.3,
+      -48.4
+     ],
+     [
+      -8.2,
+      -91.3
+     ],
+     [
+      -8.2,
+      -97.8
+     ],
+     [
+      -8,
+      -126.3
+     ],
+     [
+      7.9,
+      -79.9
+     ],
+     [
+      8.3,
+      -111.4
+     ]
+    ],
+    "furin": [
+     [
+      -5.93,
+      -5.7
+     ],
+     [
+      -5.93,
+      -12.6
+     ],
+     [
+      -5.57,
+      -57.7
+     ],
+     [
+      -5.55,
+      -143.4
+     ],
+     [
+      -5.58,
+      -159.5
+     ],
+     [
+      5.65,
+      6
+     ],
+     [
+      5.65,
+      -22.6
+     ],
+     [
+      5.5,
+      -101.6
+     ],
+     [
+      5.57,
+      -144.3
+     ]
+    ]
+   },
+   "tris": 2784
+  },
+  "shots": [
+   {
+    "f": "stage1_final_w0.3_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97317,
+     "textures": 36,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.82,
+    "w92": 6.74,
+    "mean": 0.486,
+    "wind": 0.3,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.3_1.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97389,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.91,
+    "w92": 6.87,
+    "mean": 0.491,
+    "wind": 0.3,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.3_2.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97361,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.16,
+    "w92": 7.21,
+    "mean": 0.493,
+    "wind": 0.3,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.3_3.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 97171,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.61,
+    "w92": 7.73,
+    "mean": 0.5,
+    "wind": 0.3,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.3_side.jpg",
+    "view": "side",
+    "dif": {
+     "mean": 8.72,
+     "moved": 31.65
+    }
+   },
+   {
+    "f": "stage1_final_w0.3_high.jpg",
+    "view": "high",
+    "dif": {
+     "mean": 6.13,
+     "moved": 22.47
+    }
+   },
+   {
+    "f": "stage1_final_w0.3_nobori.jpg",
+    "view": "nobori",
+    "dif": {
+     "mean": 1.07,
+     "moved": 0.31
+    }
+   },
+   {
+    "f": "stage1_final_w0.3_laundry.jpg",
+    "view": "laundry",
+    "dif": {
+     "mean": 1.19,
+     "moved": 1.01
+    }
+   },
+   {
+    "f": "stage1_final_w0.3_furin.jpg",
+    "view": "furin",
+    "dif": {
+     "mean": 0.98,
+     "moved": 0.09
+    }
+   }
+  ],
+  "errs": []
+ },
+ {
+  "wind": 0.6,
+  "sky": 16.7,
+  "stage1": {
+   "nobori": 11,
+   "laundry": 24,
+   "furin": 9,
+   "at": {
+    "nobori": [
+     [
+      5,
+      21
+     ],
+     [
+      -5,
+      6.5
+     ],
+     [
+      5,
+      -7.9
+     ],
+     [
+      -5,
+      -23
+     ],
+     [
+      5,
+      -36.2
+     ],
+     [
+      -5,
+      -48.9
+     ],
+     [
+      5,
+      -91.8
+     ],
+     [
+      -5,
+      -105.2
+     ],
+     [
+      5,
+      -119.6
+     ],
+     [
+      -5,
+      -133.9
+     ],
+     [
+      5,
+      -148.2
+     ]
+    ],
+    "laundry": [
+     [
+      -8.2,
+      5.4
+     ],
+     [
+      -8.3,
+      -48.4
+     ],
+     [
+      -8.2,
+      -91.3
+     ],
+     [
+      -8.2,
+      -97.8
+     ],
+     [
+      -8,
+      -126.3
+     ],
+     [
+      7.9,
+      -79.9
+     ],
+     [
+      8.3,
+      -111.4
+     ]
+    ],
+    "furin": [
+     [
+      -5.93,
+      -5.7
+     ],
+     [
+      -5.93,
+      -12.6
+     ],
+     [
+      -5.57,
+      -57.7
+     ],
+     [
+      -5.55,
+      -143.4
+     ],
+     [
+      -5.58,
+      -159.5
+     ],
+     [
+      5.65,
+      6
+     ],
+     [
+      5.65,
+      -22.6
+     ],
+     [
+      5.5,
+      -101.6
+     ],
+     [
+      5.57,
+      -144.3
+     ]
+    ]
+   },
+   "tris": 2784
+  },
+  "shots": [
+   {
+    "f": "stage1_final_w0.6_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97329,
+     "textures": 36,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.41,
+    "w92": 7.49,
+    "mean": 0.485,
+    "wind": 0.6,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.6_1.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97401,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.44,
+    "w92": 7.57,
+    "mean": 0.49,
+    "wind": 0.6,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.6_2.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97373,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 3.54,
+    "w92": 7.73,
+    "mean": 0.49,
+    "wind": 0.6,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.6_3.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 97179,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 4.08,
+    "w92": 8.31,
+    "mean": 0.496,
+    "wind": 0.6,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w0.6_side.jpg",
+    "view": "side",
+    "dif": {
+     "mean": 8.65,
+     "moved": 31.33
+    }
+   },
+   {
+    "f": "stage1_final_w0.6_high.jpg",
+    "view": "high",
+    "dif": {
+     "mean": 5.93,
+     "moved": 21.71
+    }
+   },
+   {
+    "f": "stage1_final_w0.6_nobori.jpg",
+    "view": "nobori",
+    "dif": {
+     "mean": 1.57,
+     "moved": 2.03
+    }
+   },
+   {
+    "f": "stage1_final_w0.6_laundry.jpg",
+    "view": "laundry",
+    "dif": {
+     "mean": 1.57,
+     "moved": 2.43
+    }
+   },
+   {
+    "f": "stage1_final_w0.6_furin.jpg",
+    "view": "furin",
+    "dif": {
+     "mean": 0.98,
+     "moved": 0.07
+    }
+   }
+  ],
+  "errs": []
+ },
+ {
+  "wind": 1,
+  "sky": 16.7,
+  "stage1": {
+   "nobori": 11,
+   "laundry": 24,
+   "furin": 9,
+   "at": {
+    "nobori": [
+     [
+      5,
+      21
+     ],
+     [
+      -5,
+      6.5
+     ],
+     [
+      5,
+      -7.9
+     ],
+     [
+      -5,
+      -23
+     ],
+     [
+      5,
+      -36.2
+     ],
+     [
+      -5,
+      -48.9
+     ],
+     [
+      5,
+      -91.8
+     ],
+     [
+      -5,
+      -105.2
+     ],
+     [
+      5,
+      -119.6
+     ],
+     [
+      -5,
+      -133.9
+     ],
+     [
+      5,
+      -148.2
+     ]
+    ],
+    "laundry": [
+     [
+      -8.2,
+      5.4
+     ],
+     [
+      -8.3,
+      -48.4
+     ],
+     [
+      -8.2,
+      -91.3
+     ],
+     [
+      -8.2,
+      -97.8
+     ],
+     [
+      -8,
+      -126.3
+     ],
+     [
+      7.9,
+      -79.9
+     ],
+     [
+      8.3,
+      -111.4
+     ]
+    ],
+    "furin": [
+     [
+      -5.93,
+      -5.7
+     ],
+     [
+      -5.93,
+      -12.6
+     ],
+     [
+      -5.57,
+      -57.7
+     ],
+     [
+      -5.55,
+      -143.4
+     ],
+     [
+      -5.58,
+      -159.5
+     ],
+     [
+      5.65,
+      6
+     ],
+     [
+      5.65,
+      -22.6
+     ],
+     [
+      5.5,
+      -101.6
+     ],
+     [
+      5.57,
+      -144.3
+     ]
+    ]
+   },
+   "tris": 2784
+  },
+  "shots": [
+   {
+    "f": "stage1_final_w1_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97317,
+     "textures": 36,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.53,
+    "w92": 6.45,
+    "mean": 0.421,
+    "wind": 1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w1_1.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97393,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.57,
+    "w92": 6.57,
+    "mean": 0.424,
+    "wind": 1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w1_2.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 97365,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.61,
+    "w92": 6.88,
+    "mean": 0.424,
+    "wind": 1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w1_3.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 97167,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 82.4,
+    "w95": 2.77,
+    "w92": 7.41,
+    "mean": 0.432,
+    "wind": 1,
+    "phase": "duel",
+    "mode": "retreat"
+   },
+   {
+    "f": "stage1_final_w1_side.jpg",
+    "view": "side",
+    "dif": {
+     "mean": 6.45,
+     "moved": 21.82
+    }
+   },
+   {
+    "f": "stage1_final_w1_high.jpg",
+    "view": "high",
+    "dif": {
+     "mean": 4.72,
+     "moved": 16.35
+    }
+   },
+   {
+    "f": "stage1_final_w1_nobori.jpg",
+    "view": "nobori",
+    "dif": {
+     "mean": 2.18,
+     "moved": 3.29
+    }
+   },
+   {
+    "f": "stage1_final_w1_laundry.jpg",
+    "view": "laundry",
+    "dif": {
+     "mean": 1.84,
+     "moved": 3.15
+    }
+   },
+   {
+    "f": "stage1_final_w1_furin.jpg",
+    "view": "furin",
+    "dif": {
+     "mean": 1.04,
+     "moved": 0.21
+    }
+   }
+  ],
+  "errs": []
+ }
+]

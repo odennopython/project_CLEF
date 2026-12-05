@@ -1,0 +1,7 @@
+{"wind":0,"sfx":0.9,"sec":13.1,"rmsDb":-19.4,"hiDb":-28.6,"furin":0,"minmin":1,"clank":2,"level":0,"phase":"intro","clip":0}
+{"wind":0.3,"sfx":0.9,"sec":11.9,"rmsDb":-23.6,"hiDb":-34.6,"furin":2,"minmin":1,"clank":1,"level":0.3,"phase":"duel","clip":0}
+{"wind":0.6,"sfx":0.9,"sec":12,"rmsDb":-19.6,"hiDb":-28.5,"furin":1,"minmin":1,"clank":1,"level":0.6,"phase":"duel","clip":0}
+{"wind":1,"sfx":0.9,"sec":13.7,"rmsDb":-23.3,"hiDb":-34.5,"furin":6,"minmin":0,"clank":2,"level":1,"phase":"duel","clip":0}
+{"wind":1,"sfx":0,"sec":12,"rmsDb":-55.1,"hiDb":-63.1,"furin":6,"minmin":0,"clank":1,"level":1,"phase":"duel","clip":0}
+errs 1 [
+]
