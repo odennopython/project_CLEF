@@ -18,6 +18,7 @@ export function makeCam(camera, ride, o = {}) {
   C.fovPunch = (deg) => { C.fovKick = Math.max(C.fovKick, deg * Math.max(0.3, motK('shake'))); };
   C.shakeBy = (a) => { C.shake = Math.max(C.shake, a * motK('shake')); };
   C.cut = () => { C.init = false; C.stat.cuts++; };
+  C.cineLeft = () => { const cn = C.cine; if (!cn) return 0; let a = 0; for (const x of cn.shots) a += x.dur; return a - cn.t; };   // 寄せの画の残り（実時間 s）。main.js が区画の切り替えをこの終わりに合わせる
   // とどめ：二つの画（相手の向こうの低い所から駆けてくる主人公 0.75 秒 → 抜けた先から残心 1.3 秒）。戻りはカット
   C.issen = (S) => { const E = S.e, f = S.dirPE(), sx = -f.z, sz = f.x;
     C.cine = { t: 0, idx: -1, shots: [{ dur: 0.75, pos: [E.x + f.x * 6.4 + sx * 0.9, 0.6, E.z + f.z * 6.4 + sz * 0.9], look: [E.x + f.x * 1.2, 1.3, E.z + f.z * 1.2], fov: 46 }, { dur: 1.3, pos: [E.x + f.x * 5.2 - sx * 1.4, 1.5, E.z + f.z * 5.2 - sz * 1.4], look: [E.x, 1.3, E.z], fov: 50 }] }; };
@@ -58,7 +59,7 @@ export function makeCam(camera, ride, o = {}) {
     const S = S0 || FAKE, P = S.p, f = S.dirPE(); C.t += rdt; const dt = rdt;
     let tp, tl, tfov = K.camFov, cut = false;
     if (C.cine) { const cn = C.cine; cn.t += dt; let acc = 0, sh = null, idx = 0; for (let i = 0; i < cn.shots.length; i++) { if (cn.t < acc + cn.shots[i].dur) { sh = cn.shots[i]; idx = i; break; } acc += cn.shots[i].dur; }
-      if (!sh) { C.cine = null; if (S0) S0.camCut = true; C.init = false; if (S0 && (S0.mode === 'victory' || S0.mode === 'falling')) { C.fw = 1; C.win = 1; } }   /* 残心の画から戻る切り替えで、勝った後の画（流れの先を向いて引いた画）へ直に切る。旧は相手の方（後ろ）を向いた所から回り込んだ＝塀や壁を映した（docs/78 §25） */ else { tp = sh.pos.slice(); tp[0] = clamp(tp[0], -C.xLim, C.xLim); const u = (cn.t - acc) / sh.dur; tp[1] += u * 0.15; tl = sh.look; tfov = sh.fov; if (cn.idx !== idx) { cn.idx = idx; cut = true; C.stat.cuts++; } } }
+      if (!sh) { C.cine = null; if (S0) S0.camCut = true; C.init = false; if (S0 && (S0.mode === 'victory' || S0.mode === 'falling' || S0.mode === 'arrive')) { C.fw = 1; C.win = 1; } C.stat.cineEnd = (C.stat.cineEnd || 0) + 1; if (C.onCineEnd) try { C.onCineEnd(); } catch (er) { console.error('[cam] onCineEnd', er); } }   /* 残心の画から戻る切り替えで、勝った後の画（流れの先を向いて引いた画）へ直に切る。旧は相手の方（後ろ）を向いた所から回り込んだ＝塀や壁を映した（docs/78 §25） */ else { const u = (cn.t - acc) / sh.dur; if (sh.track) sh.track(u, cn.t - acc, sh);   /* 動く画（docs/78 §28 の落車の画）：毎コマ pos・look・fov を置き直す */ tp = sh.pos.slice(); tp[0] = clamp(tp[0], -C.xLim, C.xLim); if (!sh.track) tp[1] += u * 0.15; tl = sh.look; tfov = sh.fov; if (cn.idx !== idx) { cn.idx = idx; cut = true; C.stat.cuts++; } } }
     if (!C.cine) {
       // 勝った後・地続きの登場（docs/78 §25）で相手が後ろ・脇に居る間は、流れの先（夕日）へ向き直って引く。旧は勝った後だけで、登場に入った瞬間に 0 へ跳んだ（後ろから来る相手の方を向いて、カメラが自分を見下ろした）ので、なじませる
       const fwT = S.mode === 'victory' ? Math.min(1, C.win * 2.2) : S.mode === 'arrive' && S.e.z - P.z < 2.5 ? 1 : 0; C.fw = C.fw === undefined ? fwT : C.fw + (fwT - C.fw) * Math.min(1, dt * (fwT > C.fw ? 6 : 2.2));

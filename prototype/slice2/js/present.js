@@ -166,8 +166,7 @@ export function makePresent(o) {
       // とどめ：入力の瞬間は静けさとカメラだけ（動く前が一番静か）。光の一線・背の光・花びらは、刃が抜けた瞬間（issenCut）に出す＝世界が遅れて応える（docs/79 §6.2 一閃）
       case 'issen': { const f = S.dirPE(); cam.issen(S); FE.quiet(1); hero.rimT = 0.7; e.rimT = 1.2; fx.streak(local(P.x, 0.03, P.z), V(f.x * 4, 0.5, -f.z * 4), COL.warm, 8, 1.2, 0.3);
         PR.kill = { final: !!ev.final, e, t: -1, f: { x: f.x, z: f.z }, x: E.x, z: E.z, st: 0 };
-        if (ev.final && cam.cine && cam.cine.shots[1]) { const sh = cam.cine.shots[1], sx = -f.z, sz = f.x; sh.dur = 3.25;   // 残心の画を、相手が転がって光へ溶けるまで保つ（旧 1.3 秒）
-          sh.pos = [E.x + f.x * 6.6 - sx * 2.3, 1.25, E.z + f.z * 6.6 - sz * 2.3]; sh.look = [E.x + f.x * 1.3 + sx * 0.5, 1.15, E.z + f.z * 1.3 + sz * 0.5]; sh.fov = 48; }   // 旧の位置（5.2m 先・1.4m 横）は主人公が画面の端で切れた（撮って確認）。引いて横へ＝手前に主人公の残心、奥に相手
+        if (ev.final && cam.cine && cam.cine.shots[1]) { const sh = cam.cine.shots[1]; sh.dur = KCAM.dur; sh.fov = KCAM.fov; sh.track = killShot(e, { x: f.x, z: f.z }, { x: E.x + f.x * 2.3, z: E.z + f.z * 2.3 }); sh.track(0, 0, sh); }   // 残心 → 落車の画（docs/78 §28）
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
       case 'defeat': startDown(S); break;
@@ -188,6 +187,20 @@ export function makePresent(o) {
     }
   });
 
+  // ── 残心 → 落車の画（docs/78 §28。オーナー 2026-12-05「ダイナミックに落車して転がる」）：とどめの 2 枚目の画を、動く画にする。
+  //   旧：残心の画は止まった位置（相手の 6.6m 先・2.3m 横、高さ 1.25m）から相手を見て 3.25 秒。倒れた体は路面に着くと流れの後ろへ置いていかれ、画の外へ出た（遊びの画に戻ると前を向くので見えない）。
+  //   今：主人公の前（駆け抜けた向き）に立って振り返り、主人公（手前・下）と倒れる体（奥・上）を縦に重ねて撮る（縦長の画面は横が 24° しか無いので、二人は奥行きで並べる）。
+  //   体が投げ出され・転がり・後ろへ流れるほど、カメラは少しずつ引いて上がり（前へ 5.4m → 最大 9.5m、高さ 1.9 → 2.9m）、注視は主人公と体の間を追う。体が止まって小さくなった所で終わり、前を向いた画へ切る
+  //   長さ：寄せの画 0.75 秒＋この画 3.0 秒＝とどめから 3.75 秒（刃が抜けてから約 2.35 秒。倒れた体が画面にある時間）。カメラの足場は、駆け抜けの行き先（相手の 2.3m 先）＝画の始めで主人公がまだ相手の手前でも、手前に相手が大きく入らない
+  const KCAM = { dur: 3.0, fov: 43, ahead: 4.6, aheadK: 0.3, aheadMax: 8.5, side: 0.9, h: 1.8, hK: 0.09, hMax: 2.7, w0: 0.35, w1: 0.55 };
+  const _kc = V();
+  const killShot = (body, f, dest) => { const sx = -f.z, sz = f.x;   // 体は刃の抜けた横（+s）へ投げ出される。カメラもその側へ少し寄せる＝主人公と体が画面の中で左右に離れる
+    return (u, t, sh) => { const hp = hero.root.position, bp = body.root.position, b = smooth((t - 0.9) / 1.2), hx = lerp(dest.x, hp.x, b), hz = lerp(dest.z, -hp.z, b), bx = bp.x, bz = -bp.z, sep = Math.hypot(bx - hx, bz - hz);
+      const A = Math.min(KCAM.aheadMax, KCAM.ahead + KCAM.aheadK * Math.max(0, sep - 2.3)), H = Math.min(KCAM.hMax, KCAM.h + KCAM.hK * Math.max(0, sep - 2.3)), w = lerp(KCAM.w0, KCAM.w1, smooth((sep - 2.3) / 4));
+      sh.pos = [hx + f.x * A + sx * KCAM.side, H, hz + f.z * A + sz * KCAM.side];
+      body.chest(_kc); const by = Math.max(0.3, _kc.y - (ride.position.y || 0)) * 0.8;
+      const lx = lerp(hx, hp.x, 0.5), lz = lerp(hz, -hp.z, 0.5);   // 注視の主人公側：行き先と今の主人公の間（駆け抜けの途中は少し手前）
+      sh.look = [lerp(lx, bx, w), lerp(1.05, by, w), lerp(lz, bz, w)]; }; };
   // ── とどめ（最後の形）：斬られ → 板から投げ出される（落車）→ 跳ねて転がる → 路面に倒れて止まる → 流れの後ろへ置いていかれ、画面の外へ出たら捨てる（血は使わない）──
   //   オーナー 2026-12-05（docs/01）：倒された敵は光の粒で消えず、主人公の負け（docs/78 §15.4・downTick）と同じく、スケートボードからダイナミックに落車して転がる。旧の「光り始める（1.75 秒）→ 光の粒へほどける（2.15 秒）」と板が割れるのはやめた（docs/78 §25）。
   //   T＝刃が抜けた瞬間からの実時間。0〜0.30 まだ気づいていない → 0.30 背が一本の弧（斬られの決め）→ 0.50 板が足の下から抜けて前へ走り去る（割らない＝主人公と同じ looseBoard）
@@ -195,7 +208,27 @@ export function makePresent(o) {
   //   → 1.9 路面に仰向けで止まる（k_lie）。乗り物の座標では、路面に落ちた体は流れの速さ（R.roll.v＝路面の絵と同じ速さ）で後ろへ置いていかれる（空中は流れのまま、路面に着くと路面の速さへ）。
   //   画面の外（写した頭と足が 0.4 秒続けて枠の外か、カメラの後ろ）へ出たら隠し、相手が替わっていれば 'corpse:gone'（main.js が GPU の絵を捨てる）
   const _ax = V(), _qa = new THREE.Quaternion(), _pj = V();
-  const FALL = { at: 0.55, dur: 1.35, dist: 2.4, turns: 1.6, vy: 3.2, side: 1.0, along: 0.55, board: 3.2 };
+  // docs/78 §28：主人公の負け（§15）と同じ質量（重さ 15m/s²・二度目の跳ね 1.5m/s・投げ出し 2.9m/s）へ寄せた。旧 2.4m・1.6 回転・3.2m/s・1.35 秒
+  const FALL = { at: 0.55, dur: 1.2, dist: 2.0, vy: 2.9, bounce: 1.5, side: 1.0, along: 0.55, board: 3.2, slide: 1.2 };
+  // ── 転がりの回り方（docs/78 §28、主人公と相手で同じ）：旧は前後の軸で縦に 1.25〜1.6 回転（でんぐり返し）させ、回転が一周する所（体が縦）が路面の近くに来て「立って見える」コマが出た。
+  //   今は (1) 空中で、動く向きを軸に横へ倒れ（90°）、(2) 同時に体の長い軸まわりに回り始め、路面に着いてからは長い軸まわりに転がる（丸太のように。路面の擦れで一定に減速）、
+  //   (3) 終わりは胸が上（仰向け）になる回転の量（1.1〜1.7 回転）を選ぶ。体が縦になるのは投げ出された直後の空中だけ。
+  //   向きは体の中（mir の中＝鏡の内）で作る：正面＝+x、上＝+y（root.rotation.y の式から）。鏡（相手）では外積の向きが逆になるので、転がる向きの符号だけ直す
+  const _Y = V(0, 1, 0), _F = V(1, 0, 0), _qI = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+  const toLoc = (who, x, z) => { const v = V(x, 0, z).normalize().applyAxisAngle(up, -who.root.rotation.y); if (who.mir.scale.x < 0) v.x = -v.x; return v; };
+  function tumblePlan(who, mx, mz, fx, fz) {   // m＝路面に対する体の動き、f＝主人公（倒した側）が駆け抜けた向き。どちらも乗り物の座標の水平
+    const m = toLoc(who, mx, mz), f = toLoc(who, fx, fz), mir = who.mir.scale.x < 0;
+    const d = V().crossVectors(m, _Y).normalize(); if (d.dot(f) > 0) d.negate();   // 頭が倒れる向き：動く向きに直角な横で、板の抜けた向き（前）と逆＝足をすくわれて頭が後ろへ
+    const qTip = new THREE.Quaternion().setFromUnitVectors(_Y, d);
+    const w = V().crossVectors(_Y, m); if (mir) w.negate(); const sg = Math.sign(d.dot(w)) || 1;   // 転がる向き：路面に対する動きの向きへ転がる（回る軸の向き＝上×動き）
+    const a = _F.clone().applyQuaternion(qTip).y, b = V().crossVectors(_Y, _F).applyQuaternion(qTip).y; let pe = Math.atan2(b, a);   // 胸が真上になる長い軸まわりの角
+    while (sg * pe < TAU * 1.1) pe += sg * TAU; while (sg * pe > TAU * 1.7) pe -= sg * TAU;
+    return { qTip, pe }; }
+  function tumbleApply(who, P, t, tl, tEnd, settle) {   // 体の回り（X.tq）を置き、倒れる角（0〜π/2）と転がる角を返す
+    const X = who.ext, fr = clamp(t / tl, 0, 1), ft = 0.65 * fr + 0.35 * smooth(fr), tau = clamp(t / tEnd, 0, 1), psi = P.pe * (1 - (1 - tau) * (1 - tau));
+    _q1.copy(_qI).slerp(P.qTip, ft); _q2.setFromAxisAngle(_Y, psi); X.tq = (X.tq || new THREE.Quaternion()).copy(_q1).multiply(_q2);
+    return { tip: ft * Math.PI / 2, psi }; }
+  const restH = (s, tip, psi) => Math.max((0.15 + 0.05 * Math.abs(Math.sin(psi))) * s, 0.5 * s * Math.cos(tip));   // 体の中心が路面から上にある量の下限：縦なら丸まった体の半分、寝たら厚みの半分
   function issenCut(S, k) { const e = k.e, p = e.chest(V()), f = k.f, el = ride.worldToLocal(p.clone());
     fx.trailStart(COL.gold, 0.3, 1.1, 0.3, 26, { life: 0.26, wide: 0.5, hot: 1 }); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
     fx.ring(local(k.x, 0.03, k.z), 4.5, COL.white); fx.petals(el.clone().add(V(0, 0.8, 0)), 14, 0.9); fx.motes(el.clone().add(V(0, 0.7, 0)), 8, COL.warm, 0.6); FE.kick(0.3, 0.2); cam.kick(0.6); }
@@ -212,24 +245,23 @@ export function makePresent(o) {
     if (k.st === 2 && T >= FALL.at) { k.st = 3; e.play('k_tumble', { loop: true }); note('e:k_tumble');
       const f = k.f; let sx = -f.z * FALL.side + f.x * FALL.along, sz = f.x * FALL.side + f.z * FALL.along; const l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l;   // 模擬の座標：刃の抜けた横（光の一線と同じ向き）＋駆け抜けた向き
       k.dx = sx; k.dz = -sz; k.px = e.root.position.x; k.pz = e.root.position.z; k.road = 0; k.yaw = e.root.rotation.y; k.hits = 0; k.ang = 0;
-      { let mx = k.dx, mz = k.dz - 0.8; const ml = Math.hypot(mx, mz) || 1; k.mx = mx / ml; k.mz = mz / ml; }   // 路面に対する体の動き＝投げ出された横＋流れの向き（前）。回る軸はこれに直角
-      X.leanX = X.leanZ = 0; }
+      { let mx = k.dx, mz = k.dz - 0.8; const ml = Math.hypot(mx, mz) || 1; k.mx = mx / ml; k.mz = mz / ml; }   // 路面に対する体の動き＝投げ出された横＋流れの向き（前。路面は乗り物に対して +z へ流れるので、路面から見た体は −z へ進む）
+      k.plan = tumblePlan(e, k.mx, k.mz, f.x, -f.z); X.leanX = X.leanZ = 0; }
     if (k.st >= 3) { const s = e.rig.s, pc = 0.95 * s, t = T - FALL.at, u = clamp(t / FALL.dur, 0, 1), ee = 1 - Math.pow(1 - u, 2.3);
       // 高さ：投げ出されて一度大きく跳ね、もう一度小さく跳ねて、路面を転がる（主人公の downTick と同じ式、跳びを強く）
-      let hgt = pc + FALL.vy * t - 7.5 * t * t; const low = (0.2 + 0.09 * Math.abs(Math.sin(k.ang || 0))) * s, tl = (FALL.vy + Math.sqrt(FALL.vy * FALL.vy + 30 * (pc - 0.28 * s))) / 15;
-      if (t > tl) { const t2 = t - tl; hgt = low + Math.max(0, 1.9 * t2 - 7.5 * t2 * t2); if (k.hits === 0) { k.hits = 1; const lp = V(e.root.position.x, 0.03, e.root.position.z); fx.splash(lp, 22, 1.4); fx.streak(lp, V(k.dx * 3, 0.6, k.dz * 3 + 2), COL.warm, 10, 1.4, 0.35); cam.shakeBy(0.06); note('e:ground'); }
+      const tl = (FALL.vy + Math.sqrt(FALL.vy * FALL.vy + 30 * (pc - 0.28 * s))) / 15, settle = smooth((u - 0.82) / 0.18), tb = tumbleApply(e, k.plan, t, tl, FALL.dur, settle);
+      let hgt = pc + FALL.vy * t - 7.5 * t * t; const low = restH(s, tb.tip, tb.psi);
+      if (t > tl) { const t2 = t - tl; hgt = low + Math.max(0, FALL.bounce * t2 - 7.5 * t2 * t2); if (k.hits === 0) { k.hits = 1; const lp = V(e.root.position.x, 0.03, e.root.position.z); fx.splash(lp, 22, 1.4); fx.streak(lp, V(k.dx * 3, 0.6, k.dz * 3 + 2), COL.warm, 10, 1.4, 0.35); cam.shakeBy(0.06); note('e:ground'); }
         if (t2 > 0.25 && k.hits === 1) { k.hits = 2; fx.splash(V(e.root.position.x, 0.03, e.root.position.z), 12, 1); } }
-      hgt = Math.max(low, hgt); const lie = 0.13 * s, settle = smooth((u - 0.82) / 0.18); hgt = u >= 1 ? lie : lerp(hgt, lie, settle);
-      k.ang = (FALL.turns * TAU + Math.PI / 2) * ee; k.rolls = k.ang / TAU;
-      const g = t > tl ? smooth((t - tl) / 0.9) : 0; k.road += flow * g * rdt;   // 空中は流れのまま、路面に着くと路面の速さへ（後ろへ置いていかれる）
+      hgt = Math.max(low, hgt); const lie = 0.13 * s; hgt = u >= 1 ? lie : lerp(hgt, lie, settle);
+      k.ang = tb.psi; k.rolls = Math.abs(tb.psi) / TAU;
+      const g = t > tl ? clamp((t - tl) / FALL.slide, 0, 1) : 0; k.road += flow * g * rdt;   // 空中は流れのまま、路面に着くと擦れて一定に減速し（1.2 秒で路面の速さ）、後ろへ置いていかれる
       e.root.position.set(k.px + k.dx * FALL.dist * ee, 0, k.pz + k.dz * FALL.dist * ee + k.road); e.root.rotation.y = k.yaw;
-      // 回る軸：路面に対する動きに直角な水平の軸（少し傾けて丸太にしない）。root の向きと鏡（相手は x を鏡に置く）を戻して、体の中の軸へ
-      _ax.set(k.mz, 0.18 * (1 - settle), -k.mx).normalize().applyAxisAngle(up, -k.yaw); const mirrored = e.mir.scale.x < 0; if (mirrored) _ax.x = -_ax.x;
-      X.tq = (X.tq || new THREE.Quaternion()).setFromAxisAngle(_ax, (mirrored ? -1 : 1) * k.ang); X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0; X.glow = 0; X.shrink = 0;
+      X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0; X.glow = 0; X.shrink = 0;
       if (u > 0.78 && k.st === 3) { k.st = 4; e.play('k_lie'); note('e:k_lie'); }
       if (u >= 1 && !k.doneAt) k.doneAt = +T.toFixed(2);
       // 画面の外へ出たら隠す（0.4 秒続けて。倒れて止まってから＝転がっている途中の切り出しでは消さない）。相手が替わっていれば捨てる
-      if (!k.gone && u >= 1) { k.offT = offScreen(e) ? (k.offT || 0) + rdt : 0; if (k.offT > 0.4 || T > 20) { k.gone = true; k.offAt = +T.toFixed(2); e.root.visible = false; if (e.cloth) e.cloth.group.visible = false; e.streamers.forEach((x) => { x.group.visible = false; }); } }
+      if (!k.gone && u >= 1) { k.offT = offScreen(e) ? (k.offT || 0) + rdt : 0; if (k.offT > (cam.cine ? 0.4 : 0.05) || T > 20) {   /* 落車の画（寄せの画）が終わって前を向いたら、後ろの体は 3 コマで隠す（次の相手の絵を早く GPU へ。docs/78 §28） */ k.gone = true; k.offAt = +T.toFixed(2); e.root.visible = false; if (e.cloth) e.cloth.group.visible = false; e.streamers.forEach((x) => { x.group.visible = false; }); } }
     }
     if (e.fallTick) e.fallTick(rdt, flow);
     PR.stat.kill = { T: +T.toFixed(2), st: k.st, rolls: +(k.rolls || 0).toFixed(2), hits: k.hits || 0, gone: !!k.gone, doneAt: k.doneAt || 0, offAt: k.offAt || 0, road: +(k.road || 0).toFixed(1), loose: !!k.loose, dissolve: false };
@@ -263,18 +295,19 @@ export function makePresent(o) {
       k.dx = pick.x; k.dz = pick.z; k.dist = pick.dist; k.side = Math.sign(bx * Math.cos(S.camYaw || 0) - bz * Math.sin(S.camYaw || 0)); k.ls = pick.ls; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
       X.jy = 0; X.flip = 0; X.ry = 0; X.bf = 0; X.bspin = 0; X.bjy = 0; hero.ext.leanX = hero.ext.leanZ = 0;
       const bp = hero.board.getWorldPosition(V()); if (hero.looseBoard) hero.looseBoard(V(-k.dx * 1.6 + k.dz * 0.8, 1.6, -k.dz * 1.6 - 2.2)); fx.splash(ride.worldToLocal(bp.clone()), 14, 1.2); cam.shakeBy(0.08); cam.kick(0.6);
+      k.plan = tumblePlan(hero, k.dx, k.dz - 0.5, -k.dx * 1.6 + k.dz * 0.8, -k.dz * 1.6 - 2.2);   // 回り方は相手の落車と同じ（docs/78 §28）。動き＝投げ出された向き＋路面に対して前、板の抜けた向き＝looseBoard の速さ
       hplay('k_tumble', { loop: true }); note('h:thrown'); }
     if (k.st >= 2) { const u = clamp((T - T1) / DUR, 0, 1), e = 1 - Math.pow(1 - u, 2.3), t = T - T1;
       // 高さ：投げ出されて一度跳ね、もう一度小さく跳ねて、路面を転がる
-      let hgt = pc + k.vy * t - 7.5 * t * t; const low = (0.2 + 0.09 * Math.abs(Math.sin(k.ang || 0))) * s; const tl = (k.vy + Math.sqrt(k.vy * k.vy + 30 * (pc - 0.28 * s))) / 15;
+      const tl = (k.vy + Math.sqrt(k.vy * k.vy + 30 * (pc - 0.28 * s))) / 15, settle = smooth((u - 0.82) / 0.18), tb = tumbleApply(hero, k.plan, t, tl, DUR, settle);
+      let hgt = pc + k.vy * t - 7.5 * t * t; const low = restH(s, tb.tip, tb.psi);
       if (t > tl) { const t2 = t - tl; hgt = low + Math.max(0, 1.5 * t2 - 7.5 * t2 * t2); if (k.hits === 0) { k.hits = 1; const lp = V(hero.root.position.x, 0.03, hero.root.position.z); fx.splash(lp, 22, 1.4); fx.streak(lp, V(k.dx * 3, 0.6, k.dz * 3), COL.warm, 10, 1.4, 0.35); cam.shakeBy(0.1); cam.kick(0.5); note('h:ground'); }
         if (t2 > 0.2 && k.hits === 1) { k.hits = 2; fx.splash(V(hero.root.position.x, 0.03, hero.root.position.z), 10, 1); } }
       hgt = Math.max(low, hgt); const lie = (0.13 * s);   // 倒れて止まった時の体の中心の高さ
-      k.ang = (k.turns * TAU + Math.PI / 2) * e; const settle = smooth((u - 0.82) / 0.18); hgt = lerp(hgt, lie, settle);
+      k.ang = tb.psi; hgt = lerp(hgt, lie, settle);
       hero.root.position.set(k.x + k.dx * k.dist * e, 0, k.z + k.dz * k.dist * e); hero.root.rotation.y = k.yaw;
-      // 回る軸：投げ出される向きに直角な水平の軸（頭から後ろへ倒れ込み、肩・背・腰の順に路面を転がる）。少し傾けて丸太にしない。体の中の座標へ
-      _dax.set(k.dz, 0, -k.dx); _dax.y = 0.18 * (1 - settle); _dax.normalize().applyAxisAngle(up, -k.yaw);
-      X.tq = (X.tq || new THREE.Quaternion()).setFromAxisAngle(_dax, k.ang); X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0;
+      // 回り方は tumblePlan／tumbleApply（相手の落車と同じ。空中で横へ倒れ、長い軸まわりに転がって仰向けに止まる）
+      X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0;
       if (u > 0.78 && k.st === 2) { k.st = 3; hplay('k_lie'); note('h:lie'); }
       if (u >= 1 && k.st === 3) { k.st = 4; k.doneAt = T; } }
     if (hero.fallTick) hero.fallTick(rdt, 0);
@@ -305,6 +338,7 @@ export function makePresent(o) {
     const d = segDist(_g, _t, _e0, _e1); if (d < H.rp.min) { H.rp.min = d; H.rp.d = S.dirPE().d; } if ((H.cutN || 0) > H.rp.cut0) H.rp.cut = true;
   }
 
+  PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
   PR.update = (rdt) => {
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
     if (!S) {   // タイトル：主人公だけが滑る
@@ -319,7 +353,7 @@ export function makePresent(o) {
     downTick(S, rdt);
     const corpse = PR.kill && PR.kill.e !== e ? PR.kill.e : null;   // 倒れて転がっている前の相手（次の相手がもう居る）
     if (e && PR.reviveNext && e !== corpse) { PR.reviveNext = false; if (e.revive) e.revive(); e.play('ride', { snap: true }); }
-    if (e) { if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true; const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive'].includes(S.mode);
+    if (e) { if (o.held && o.held(e)) e.root.visible = false; else if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true;   /* held：次の相手の絵が GPU に載るまで描かない（main.js、docs/78 §28） */ const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive'].includes(S.mode);
       if (!(PR.kill && PR.kill.e === e && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
       killTick(S, rdt);
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%

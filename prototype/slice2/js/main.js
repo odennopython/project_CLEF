@@ -184,7 +184,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (d && d.arrive) { FE.sunOut = 1; return; }   // 地続きの登場（docs/78 §25）：光と効果を消さない（画を切らない）。とどめの後の日差しは 3 秒かけて戻す
     clearFx(); FE.flowK = 1; FE.flowT = 9; FE.sun = 0; FE.sunT = 0; FE.sunOut = 0; });
   R.cfg.speed = R.combat.CFG.K.cruise;
-  const present = makePresent({ R, hero, getEnemy: () => enemy, fx, cam, camera, ride, FE: { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } } });
+  const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } } });
   L.present = present;
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
@@ -230,7 +230,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (name === 'yoi') { EVE.on = true; EVE.from = o.keep ? EVE.v : 0.3; EVE.to = 1.0; EVE.t = 0; EVE.dur = o.dur || 26; }   // 入場は日が沈む直前、一戦（約 30 秒）のうちに宵へ
     else { EVE.on = false; EVE.v = 0; }
     if (prev !== name) L.switchLog.push({ to: name }); };
-  R.world = R.world || {}; R.world.setTheme = (name) => { if (name !== THEME.name) setTheme(name); else if (name === 'yoi' && !SEAM.ramped) setTheme('yoi'); SEAM.ramped = false; };   // combat.js の beginDuel が呼ぶ（暗転の中で既に切り替えてあれば、宵の進みを戻すだけ）
+  R.world = R.world || {}; R.world.setTheme = (name) => { if (name === 'night' && SEAM.nightDue) return;   /* 雨の夜は落車の画の終わり（重ね合わせの中）で切り替える（docs/78 §28） */ if (name !== THEME.name) setTheme(name); else if (name === 'yoi' && !SEAM.ramped) setTheme('yoi'); SEAM.ramped = false; };   // combat.js の beginDuel が呼ぶ（暗転の中で既に切り替えてあれば、宵の進みを戻すだけ）
   L.switchLog = []; L.setTheme = setTheme; L.THEME = THEME; L.EVE = EVE; L.enemies = enemies;
   // 次の戦いの用意：相手を作り（前の相手を捨てる）、区画を切り替える
   const kindAt = (n) => ROUNDS[n].kind;
@@ -276,13 +276,49 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   SEAM.waitMax = Q.has('overlap') ? 0 : 4;
   const corpseGone = () => { const k = L.present && L.present.stat.kill; return !k || k.gone; };
   const freeGpu = (c) => { if (!c || c.disposed || c.root.visible) return false; for (const t of texOf(c.root)) t.dispose(); c._gpuFreed = true; return true; };
+  // docs/78 §28：門（勝って 0.1 秒）では待たずに登場を始める（模擬の時間を進める）。次の相手は、倒れた前の相手が隠れて（落車の画が終わり前を向くと 3 コマで隠れる）
+  //   その絵を GPU から外すまで描かない（SEAM.hold＝present.js の held）。外したら 1 コマに 1 枚ずつ送り、シェーダーを組んでから見せ、待っていた登場（pass）を始める（S.arriveGo）。
+  //   2 人を同時に描くコマは作らない（§25：テクスチャ・三角形の上限）。前の相手が 3.5 秒経っても隠れなければ、強めに隠す（転がり中でも）
+  SEAM.forceAfter = 3.5;
   const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; const e = await ensureEnemy(rd.kind, prev);
-    { const w0 = R.time.real; while (!corpseGone() && R.time.real - w0 < SEAM.waitMax) await new Promise((r) => setTimeout(r, 30)); SEAM.waited = +(R.time.real - w0).toFixed(2); SEAM.freed = freeGpu(prev); }
-    await warmEnemy(e);
+    if (e !== prev) { e._warm = false; SEAM.hold = { e, prev, n, st: 'wait', t0: R.time.real, tg: performance.now() }; }
     if (rd.theme === 'yoi' && THEME.name !== 'yoi') { setTheme('yoi', { keep: true, dur: 32 }); SEAM.ramped = true; }
-    else if (rd.theme === 'night' && THEME.name !== 'night') { const t1 = performance.now(); setTheme('night'); kick(0.45, 0.25); SEAM.nightMs = Math.round(performance.now() - t1); }
+    else if (rd.theme === 'night' && THEME.name !== 'night') { SEAM.nightDue = true; }   // 切り替えは落車の画の終わり（下の XF）
     else if (rd.theme !== THEME.name) setTheme(rd.theme);
-    SEAM.log.push({ n, kind: rd.kind, readyMs: Math.round(performance.now() - t0), waited: SEAM.waited, freed: SEAM.freed, at: +R.time.real.toFixed(2) }); };
+    SEAM.log.push({ n, kind: rd.kind, buildMs: Math.round(performance.now() - t0), at: +R.time.real.toFixed(2) }); };
+  const holdTick = () => { const H = SEAM.hold; if (!H) return;
+    if (H.st === 'wait') { const pv = H.prev, gone = !pv || pv.disposed || corpseGone() || !pv.root.visible;
+      if (!gone && R.time.real - H.t0 > SEAM.forceAfter && present.hideCorpse) { present.hideCorpse(); SEAM.forced = (SEAM.forced || 0) + 1; }
+      if (gone || (pv && !pv.root.visible)) { H.waited = +(R.time.real - H.t0).toFixed(2); H.freed = freeGpu(pv); H.st = 'warm'; warmEnemy(H.e).then(() => { H.st = 'done'; }); } return; }
+    if (H.st === 'done') { SEAM.hold = null; const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(); SEAM.log.push({ shown: H.e.role, waited: H.waited, freed: H.freed, readyMs: Math.round(performance.now() - H.tg), at: +R.time.real.toFixed(2) }); } };
+  L.held = (e) => !!(SEAM.hold && SEAM.hold.e === e);
+  // ── 区画の切り替え（宵 → 雨の夜）を 1 コマで跳ばさない（docs/78 §28）──
+  //   (1) 重ね合わせ：落車の画の最後のコマ（夕方〜宵の光）を半分の解像度で写し取り、画面の上に重ねて 0.9 秒で消す（その下で雨の夜を描き始める）。カメラを前へ切るのと同じ時に始まるので、
+  //       「残心の画が溶けて雨の夜の道へ」になる。材質の組み直し・前の相手を隠す・次の相手の絵を送る重いコマは、重ねた写しがまだ不透明な間（最初の 4 コマは消し始めない）に起きる＝止まりが画に出ない。
+  //   (2) 光の補間：雨の夜に入った後の 1.3 秒（重ね合わせが消えるのと同じ頃に終わる）、空・陰・照り返し・霧・灯りの強さ（材質の共有 uniform）と人物の光（ENV）と露出を、切り替え直前の宵の値から夜の値へなめらかに移す。
+  //   雨・濡れた路面の映り込み・影の有無は切り替えで入る（重ね合わせが隠す）。それらを少しずつ入れるのは night.js／mat.js の担当（docs/78 §28.9 の要望）
+  const xfEl = document.createElement('canvas'); xfEl.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:5;display:none'; document.body.appendChild(xfEl);
+  const XF = { st: 'off', t: 0, n: 0, dur: 0.9, hold: 4, ramp: null }; L.XF = XF;
+  const xfCapture = () => { const c = renderer.domElement, r = c.getBoundingClientRect(); xfEl.width = Math.max(2, c.width >> 1); xfEl.height = Math.max(2, c.height >> 1); xfEl.style.left = r.left + 'px'; xfEl.style.top = r.top + 'px'; xfEl.style.width = r.width + 'px'; xfEl.style.height = r.height + 'px';
+    try { xfEl.getContext('2d').drawImage(c, 0, 0, xfEl.width, xfEl.height); } catch (er) { return false; } xfEl.style.display = 'block'; xfEl.style.opacity = '1'; return true; };
+  const UK = ['uSunCol', 'uSkyCol', 'uGndCol', 'uWarmCol', 'uFogDen', 'uEmis'], EK = ['sunDir', 'sunCol', 'rimCol', 'shadeCol', 'deepCol', 'bounceCol', 'lineCol'], cl = (v) => (v && v.clone ? v.clone() : v);
+  const nightGo = () => { SEAM.nightDue = false; const a = { u: {}, e: {}, expo: post.shotGrade.expo }; for (const k of UK) a.u[k] = cl(U[k].value); for (const k of EK) a.e[k] = cl(ENV[k]);
+    const t1 = performance.now(); setTheme('night'); SEAM.nightMs = Math.round(performance.now() - t1);
+    const b = { u: {}, e: {} }; for (const k of UK) b.u[k] = cl(U[k].value); for (const k of EK) b.e[k] = cl(ENV[k]); XF.ramp = { a, b, t: 0, dur: 1.3 }; rampTick(0); };
+  const lerpV = (dst, a, b, k) => { if (dst && dst.copy) { dst.copy(a); if (dst.lerp) dst.lerp(b, k); else if (dst.lerpColors) dst.lerpColors(a, b, k); return dst; } return a + (b - a) * k; };
+  const rampTick = (rdt) => { const P = XF.ramp; if (!P) return; P.t += rdt; const u = Math.min(1, P.t / P.dur), k = u * u * (3 - 2 * u);
+    for (const key of UK) { const v = U[key].value; if (v && v.copy) lerpV(v, P.a.u[key], P.b.u[key], k); else U[key].value = lerpV(null, P.a.u[key], P.b.u[key], k); }
+    for (const key of EK) lerpV(ENV[key], P.a.e[key], P.b.e[key], k); ENV.sunDir.normalize();
+    post.shotGrade.expo *= 1 + (P.a.expo / Math.max(0.01, post.shotGrade.expo) - 1) * (1 - k);
+    if (u >= 1) XF.ramp = null; };
+  const xfTick = (rdt) => { if (XF.st === 'off') return; if (XF.st === 'hold') { if (++XF.n > XF.hold) { XF.st = 'fade'; XF.t = 0; } return; }
+    XF.t += Math.min(rdt, 1 / 30); const u = Math.min(1, XF.t / XF.dur), a = 1 - u * u * (3 - 2 * u); xfEl.style.opacity = a.toFixed(3); SEAM.xf = a; if (u >= 1) { XF.st = 'off'; SEAM.xf = 0; xfEl.style.display = 'none'; xfEl.width = xfEl.height = 1; } };
+  // 描いた後に呼ぶ：落車の画の最後のコマを写し、次のコマで雨の夜へ（寄せの画が無ければ、今の画を写して次のコマで）
+  //   区画が変わらない移り（夕方 → 宵）でも、落車の画から前を向いた画へは同じ重ね合わせ（0.55 秒）で溶かす：切り替えの直後に前の相手を隠し・次の相手の絵を送る重いコマ（swiftshader で 50ms 前後）が来るので、写しの下に隠す
+  const xfAfterDraw = () => { if (XF.st !== 'off' || XF.armed || !SEAM.on) return; const night = SEAM.nightDue, left = cam.cineLeft ? cam.cineLeft() : 0;
+    if (!(SEAM.hold || night)) return;
+    if ((cam.cine && left <= 1 / 50) || (!cam.cine && night)) { XF.dur = night ? 0.9 : 0.55; XF.hold = night ? 4 : 3; if (xfCapture()) { XF.armed = true; XF.st = 'hold'; XF.n = 0; SEAM.xfAt = +R.time.real.toFixed(2); SEAM.xfN = (SEAM.xfN || 0) + 1; } else if (night) nightGo(); } };
+  const xfBeforeDraw = () => { if (XF.armed) { XF.armed = false; if (SEAM.nightDue) nightGo(); } };
   R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
   R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
   R.ui.wipe = (k, done) => { const n = Math.min(R.combat.debug().duel + 1, ROUNDS.length - 1);
@@ -350,10 +386,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const pc = post.comp;
     pc.uKick.value = FE.kick * Math.max(0, 1 - FE.kickT / FE.kickD) ** 2;
     if (FE.whiteF > 0) { pc.uWhite.value = FE.white; FE.whiteF--; FE.whiteFrames++; } else pc.uWhite.value = Math.max(0, pc.uWhite.value - rdt / 0.025);   // 白飛びは描いたコマ数で数える（1〜2コマ）
-    pc.uShade.value = Math.max(FE.shade * Math.max(0, 1 - FE.shadeT / FE.shadeD), FE.quiet * 0.14);
+    FE.quietL = FE.quietL === undefined ? FE.quiet : FE.quiet > FE.quietL ? FE.quiet : FE.quietL + (FE.quiet - FE.quietL) * (1 - Math.exp(-rdt / 0.35));   // とどめの静けさ：入りは一瞬、明けは 0.35 秒でなじむ（旧は勝った瞬間に 1 コマで戻った＝落車の画の途中で明るさが跳んだ。docs/78 §28）
+    pc.uShade.value = Math.max(FE.shade * Math.max(0, 1 - FE.shadeT / FE.shadeD), FE.quietL * 0.14);
     pc.uTint.value = FE.tint * Math.max(0, 1 - FE.tintT / 0.35);
     const sat = FE.satT < FE.satD ? FE.satK : FE.satT < FE.satD + FE.satR ? FE.satK + (1 - FE.satK) * (FE.satT - FE.satD) / FE.satR : 1;
-    U.uWorldSat.value = Math.min(sat, FE.quiet ? 0.6 : 1);
+    U.uWorldSat.value = Math.min(sat, 1 - 0.4 * FE.quietL);
     FE.tierL += (FE.tier - FE.tierL) * (1 - Math.exp(-rdt * 0.8));   // 勢いの段＝光の状態（段が上がるほど日が差す。ゆっくりなじむ）
     FE.rayB = Math.min(FE.rayB, 0.9) * Math.exp(-rdt * 7); FE.flareB = Math.min(FE.flareB, 0.6) * Math.exp(-rdt * 9);   // 一拍で開いた光芒は 0.3 秒で 1 割へ閉じる（旧：約 1 秒かけて閉じた＝続けて弾くと開いたままだった。docs/78 §12）
     if (FE.whiteT > 0.12 && FE.whiteF <= 0 && pc.uWhite.value > 0) pc.uWhite.value = 0;   // 安全弁：白飛びは 0.12 秒を超えて残さない
@@ -380,12 +417,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
     cityLod();
     R.ui.update(rdt);
-    wipeTick(rdt); seamTick();
-    if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; }
+    wipeTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
+    if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); }
   };
   L.travel = () => travel;
   L.clearFx = clearFx; L.OFF = OFF; L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
-  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy._gpuFreed ? 0 : enemy.stats().atlasMB, corpseAtlasMB: [...new Set([L.corpse, ...Object.values(enemies)])].filter((c) => c && c !== enemy && c !== hero && !c.disposed && !c._gpuFreed && (c._warm || c === L.corpse)).reduce((a, c) => a + c.stats().atlasMB, 0),   /* GPU に載っている相手のアトラス：今の相手＋（地続きの間だけ）倒れた前の相手・先に送った次の相手 */ enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
+  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy._gpuFreed || enemy._warm === false ? 0 : enemy.stats().atlasMB,   /* 次の相手は絵を GPU へ送るまで（held の間）は数えない（docs/78 §28） */ corpseAtlasMB: [...new Set([L.corpse, ...Object.values(enemies)])].filter((c) => c && c !== enemy && c !== hero && !c.disposed && !c._gpuFreed && (c._warm || c === L.corpse)).reduce((a, c) => a + c.stats().atlasMB, 0),   /* GPU に載っている相手のアトラス：今の相手＋（地続きの間だけ）倒れた前の相手・先に送った次の相手 */ enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(270, 480, { type: THREE.HalfFloatType, depthBuffer: true });
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });
@@ -413,7 +450,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = ac; const D = read(); renderer.setClearColor(0x000000, 1);
     for (const [o, v] of vis) o.visible = v; if (dome) dome.visible = true; renderer.setRenderTarget(null);
     let ch = 0, cov = 0, cov2 = 0, dk = 0; for (let i = 0; i < 270 * 480; i++) { if (h2f(A[i * 4]) > 0.5) { ch++; const l = 0.2126 * h2f(B[i * 4]) + 0.7152 * h2f(B[i * 4 + 1]) + 0.0722 * h2f(B[i * 4 + 2]); if (l > thr) cov++; if (0.2126 * h2f(B2[i * 4]) + 0.7152 * h2f(B2[i * 4 + 1]) + 0.0722 * h2f(B2[i * 4 + 2]) > thr) cov2++; const ld = 0.2126 * h2f(D[i * 4]) + 0.7152 * h2f(D[i * 4 + 1]) + 0.0722 * h2f(D[i * 4 + 2]); if (ld < 0.7) dk++; } }
-    return { charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, ratioD: ch ? +(cov2 / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode, st: R.combat.sim() ? R.combat.sim().mode : '', pa: R.combat.sim() && R.combat.sim().pa ? R.combat.sim().pa.kind : '' };
+    // 隠れ率が 0.07 を超えたコマだけ、効果を 1 種類ずつ描いて内訳を取る（docs/78 §28 の切り分け。どの効果が人物を覆ったか）
+    let by = null; if (ch && cov2 / ch > 0.07 && fx.parts) { by = {}; const parts = Object.assign({}, fx.parts(), amb ? { 舞い物: amb.group } : {}); const inPart = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
+      for (const [nm, g] of Object.entries(parts)) { if (!g) continue; for (const [o, v] of vis) o.visible = isChar(o) && !o.userData.isLine && v; renderer.setClearColor(0x000000, 1); scene.overrideMaterial = depthOnly; renderer.setRenderTarget(occRT); renderer.clear(); renderer.render(scene, camera); scene.overrideMaterial = null;
+        for (const [o, v] of vis) o.visible = isFx(o) && inPart(o, g) && v; const ac2 = renderer.autoClear; renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = ac2; const P = read(); let c = 0;
+        for (let i = 0; i < 270 * 480; i++) if (h2f(A[i * 4]) > 0.5 && 0.2126 * h2f(P[i * 4]) + 0.7152 * h2f(P[i * 4 + 1]) + 0.0722 * h2f(P[i * 4 + 2]) > thr) c++; if (c) by[nm] = +(c / ch).toFixed(4); }
+      for (const [o, v] of vis) o.visible = v; if (dome) dome.visible = true; renderer.setRenderTarget(null); }
+    return { by, charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, ratioD: ch ? +(cov2 / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode, st: R.combat.sim() ? R.combat.sim().mode : '', pa: R.combat.sim() && R.combat.sim().pa ? R.combat.sim().pa.kind : '' };
   };
   // 入れる：?autostart ならすぐ始める。そうでなければタイトル
   const D0 = Q.has('duel') ? Math.max(1, Math.min(ROUNDS.length, +Q.get('duel') | 0)) - 1 : 0;   // 検証用：?duel=2|3 でその戦いから（用意＝相手と区画を先に整える）
