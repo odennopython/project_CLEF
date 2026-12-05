@@ -212,9 +212,9 @@ vec2 roadSeam(vec3 w){
     if (h2 < 0.25) continue;
     float x0 = -5.6, x1 = 5.6; if (h2 > 0.85) { x0 = -5.6 + h4 * 6.0; x1 = x0 + 2.2 + 3.5 * h3; }
     float span = smoothstep(x0 - 0.02, x0 + 0.02, w.x) * (1.0 - smoothstep(x1 - 0.02, x1 + 0.02, w.x));
-    float zc = (c + 0.12 + 0.76 * h1) * 2.0 + 0.035 * sin(w.x * 1.3 + c * 1.7), s = w.z - zc, d = abs(s), hw = 0.012 + 0.016 * h3;
+    float zc = (c + 0.12 + 0.76 * h1) * 2.0 + 0.035 * sin(w.x * 1.3 + c * 1.7), s = w.z - zc, d = abs(s), hw = 0.022 + 0.028 * h3;
     float cov = clamp((hw + 0.5 * fw - d) / fw, 0.0, 1.0) * min(1.0, 2.0 * hw / fw);
-    float lp = clamp((0.03 + 0.5 * fw - abs(s - hw - 0.015)) / fw, 0.0, 1.0) * min(1.0, 0.06 / fw);
+    float lp = clamp((0.035 + 0.5 * fw - abs(s - hw - 0.035)) / fw, 0.0, 1.0) * min(1.0, 0.07 / fw);
     dk = max(dk, cov * span); lip = max(lip, lp * span * (1.0 - cov)); }
   float far = smoothstep(48.0, 32.0, dist); return vec2(dk, lip) * far;
 }
@@ -287,7 +287,7 @@ void main(){
   col += alb * vec3(1.0, 0.9, 0.5) * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 6.0) * 0.35;   // 葉の透過光
 #endif
 #ifdef ROAD
-  if (uSeam > 0.5) { vec2 sm = roadSeam(vW); alb *= (1.0 - 0.55 * sm.x) * (1.0 + 0.10 * sm.y); }   // 継ぎ目：暗い目地と、その先の欠けた明るい縁
+  if (uSeam > 0.5) { vec2 sm = roadSeam(vW); alb *= (1.0 - 0.72 * sm.x) * (1.0 + 0.22 * sm.y); }   // 継ぎ目：暗い目地と、その先の欠けた明るい縁
 #ifdef NIGHT
   // 夜の路面：雨の最中。全体が濡れ、水たまりは鏡。映り込みは平面の鏡映しの描画（uRefl）を読み、濡れの浅い所ほど縦に長くにじませる。灯りの筋は式で足す。波紋で揺らす
   vec3 v = normalize(vW - cameraPosition);
