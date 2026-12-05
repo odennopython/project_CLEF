@@ -202,14 +202,14 @@ vec3 skyFull(vec3 d){
 }
 #ifdef ROAD
 uniform float uSeam;
-// 路面の継ぎ目（docs/81 §4.2、docs/78 §24）：道を横切る縁を不揃いな間隔で置く（平均 約 2.7m。区切り 2.0m ごとに 75% で 1 本、位置は区切りの中で揺らす）。
-//   全幅の目地（6 割）と、補修の継ぎの縁（片側から途中まで、4 割）。速さは「縁が視野の一点を横切る頻度」で感じる（Larish & Flach 1990）ので、流れの速さに比例して縁の数が増える。
+// 路面の継ぎ目（docs/81 §4.2、docs/78 §24）：道を横切る縁を不揃いな間隔で置く（平均 約 2.35m。区切り 2.0m ごとに 85% で 1 本、位置は区切りの中で揺らす）。
+//   全幅の目地（8 割）と、補修の継ぎの縁（途中まで、2 割）。速さは「縁が視野の一点を横切る頻度」で感じる（Larish & Flach 1990）ので、流れの速さに比例して縁の数が増える。
 //   x＝幅の外の道（|x|>5.6）には出さない。画素より細い所は濃さで表し（ちらつかない）、45m より先は消す。JS の写し＝world.js の roadSeams（音と測り）
 vec2 roadSeam(vec3 w){
   float fw = max(fwidth(w.z), 1e-4), dist = length(w - cameraPosition), c0 = floor(w.z / 2.0), dk = 0.0, lip = 0.0;
   for (int k = -1; k <= 1; k++) { float c = c0 + float(k);
     float h1 = hash12(vec2(c, 1.0)), h2 = hash12(vec2(c, 2.0)), h3 = hash12(vec2(c, 3.0)), h4 = hash12(vec2(c, 4.0));
-    if (h2 < 0.25) continue;
+    if (h2 < 0.15) continue;
     float x0 = -5.6, x1 = 5.6; if (h2 > 0.85) { x0 = -5.6 + h4 * 6.0; x1 = x0 + 2.2 + 3.5 * h3; }
     float span = smoothstep(x0 - 0.02, x0 + 0.02, w.x) * (1.0 - smoothstep(x1 - 0.02, x1 + 0.02, w.x));
     float zc = (c + 0.12 + 0.76 * h1) * 2.0 + 0.035 * sin(w.x * 1.3 + c * 1.7), s = w.z - zc, d = abs(s), hw = 0.022 + 0.028 * h3;
@@ -287,7 +287,7 @@ void main(){
   col += alb * vec3(1.0, 0.9, 0.5) * uSunCol * sh * pow(max(dot(normalize(vW - cameraPosition), uSunDir), 0.0), 6.0) * 0.35;   // 葉の透過光
 #endif
 #ifdef ROAD
-  if (uSeam > 0.5) { vec2 sm = roadSeam(vW); alb *= (1.0 - 0.72 * sm.x) * (1.0 + 0.22 * sm.y); }   // 継ぎ目：暗い目地と、その先の欠けた明るい縁
+  vec2 seamV = uSeam > 0.5 ? roadSeam(vW) : vec2(0.0); alb *= (1.0 - 0.72 * seamV.x) * (1.0 + 0.22 * seamV.y);   // 継ぎ目：暗い目地と、その先の欠けた明るい縁（照り返し・映り込みも目地では切る＝下の 2 か所）   // 継ぎ目：暗い目地と、その先の欠けた明るい縁
 #ifdef NIGHT
   // 夜の路面：雨の最中。全体が濡れ、水たまりは鏡。映り込みは平面の鏡映しの描画（uRefl）を読み、濡れの浅い所ほど縦に長くにじませる。灯りの筋は式で足す。波紋で揺らす
   vec3 v = normalize(vW - cameraPosition);
@@ -313,6 +313,7 @@ void main(){
   float R = clamp(wet * (0.62 + 0.36 * fres) + (1.0 - wet) * (0.20 + 0.55 * fres), 0.0, 1.0);
   col = mix(col, refl, R);
   col += lampSpec(vW, r, gloss) * (0.35 + 0.65 * gloss) * (0.4 + 0.6 * fres);
+  col *= (1.0 - 0.6 * seamV.x) * (1.0 + 0.12 * seamV.y);
   em = 0.0;
 #else
   // 路面：雨上がりの濡れ。水たまりは輪郭をノイズで崩し、周りに湿りの輪。空の映り込み（偽の反射）と、太陽へ向かって縦に伸びる照り返しの筋
@@ -346,7 +347,8 @@ void main(){
   float streak = exp(-dAz * dAz / (sAz * sAz) - dEl * dEl / (sEl * sEl));
   float spark = smoothstep(0.80, 0.97, ag2 * ag) * (1.0 - wet);
   col += uSunCol * sh * streak * (mix(0.28, 1.8, gloss) + spark * 2.2) * (0.55 + 0.45 * fres) * (1.0 - occ * 0.85);
-  mirror = wet * (0.55 + 0.40 * fres) + damp * 0.22 * fres;   // 合成パスで地平線を軸に画面を折り返して映す（街も映る）
+  col *= (1.0 - 0.6 * seamV.x) * (1.0 + 0.12 * seamV.y);   // 目地は照り返さない（濡れた路面でも縁が読める）
+  mirror = (wet * (0.55 + 0.40 * fres) + damp * 0.22 * fres) * (1.0 - 0.8 * seamV.x);   // 合成パスで地平線を軸に画面を折り返して映す（街も映る）
   em = 0.0;
 #endif
 #endif

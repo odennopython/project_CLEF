@@ -13,7 +13,7 @@ export const wideX = (x) => (Math.abs(x) <= WIDE.band ? x * (WIDE.band + WIDE.ad
 const f32 = Math.fround, fr = (v) => f32(v - Math.floor(v));
 const hash12 = (x, y) => { let a = fr(f32(x * 0.1031)), b = fr(f32(y * 0.1031)), c = a; const d = f32(f32(a * f32(b + 33.33)) + f32(b * f32(c + 33.33)) + f32(c * f32(a + 33.33))); a = f32(a + d); b = f32(b + d); c = f32(c + d); return fr(f32(f32(a + b) * c)); };
 export function roadSeams(z0, z1) { const out = [], lo = Math.floor(Math.min(z0, z1) / 2) - 1, hi = Math.floor(Math.max(z0, z1) / 2) + 1;
-  for (let c = lo; c <= hi; c++) { const h1 = hash12(c, 1), h2 = hash12(c, 2), h3 = hash12(c, 3), h4 = hash12(c, 4); if (h2 < 0.25) continue;
+  for (let c = lo; c <= hi; c++) { const h1 = hash12(c, 1), h2 = hash12(c, 2), h3 = hash12(c, 3), h4 = hash12(c, 4); if (h2 < 0.15) continue;
     let x0 = -5.6, x1 = 5.6; if (h2 > 0.85) { x0 = -5.6 + h4 * 6; x1 = x0 + 2.2 + 3.5 * h3; }
     const z = (c + 0.12 + 0.76 * h1) * 2; if (z >= Math.min(z0, z1) && z <= Math.max(z0, z1)) out.push({ z, x0, x1 }); }
   return out; }
