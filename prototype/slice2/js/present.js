@@ -178,45 +178,62 @@ export function makePresent(o) {
       case 'strike': { const a = S.action; if (a && a.move.rush) fx.streak(local(E.x, 0.03, E.z), V(0, 0.5, 3), COL.peril, 12, 1.4, 0.4); break; }
       case 'miss': { const a = ev; fx.splash(local(E.x, 0.03, E.z), 8, 0.9); break; }
       case 'enemyEvade': fx.splash(local(E.x, 0.03, E.z), 8, 1); break;
-      case 'fightStart': PR.after.length = 0; PR.flip = null; PR.trick = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.kill = null; PR.e.gone = false; if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
+      case 'fightStart':
+        if (ev.arrive) { PR.flip = null; PR.trick = null; PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; PR.reviveNext = true; PR.av = 0; FE.quiet(0); break; }   // 地続きの登場（docs/78 §25）：画を切らない。倒れた前の相手（PR.kill）は転がり続け、流れ去るまで残す。新しい相手は PR.update で起こす
+        PR.after.length = 0; PR.flip = null; PR.trick = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.vw = 0; PR.av = 1;
+        if (PR.kill) { const c = PR.kill.e; PR.kill = null; if (c !== e && !c.disposed) R.bus.emit('corpse:gone', { e: c }); } if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
+      case 'arrived': hplay('ready'); break;   // 相手が着いて構えた＝こちらも構える
       case 'camcut': break;
       default: break;
     }
   });
 
-  // ── とどめ（最後の形）：斬られ → 板と体が離れる → 転がる → 光の粒になって消える（docs/79 §6.2 の 4 段。血は使わない）──
-  //   T＝刃が抜けた瞬間からの実時間。0〜0.30 まだ気づいていない（崩れの形のまま顔だけ上がる。オーナーの指定「遅れて斬られたことに気づく」）→ 0.30 背が一本の弧（斬られの決め）→ 0.50 板が割れる
-  //   → 0.55 足が板を離れ、体が投げ出される → 路面で跳ねて、流れの後ろへ転がる（路面との速さの差で回り、止まるにつれて回転も止まる）→ 1.75 光り始める → 2.15 光の粒へほどけて消える（〜2.5）
-  const _ax = V(), _qa = new THREE.Quaternion();
+  // ── とどめ（最後の形）：斬られ → 板から投げ出される（落車）→ 跳ねて転がる → 路面に倒れて止まる → 流れの後ろへ置いていかれ、画面の外へ出たら捨てる（血は使わない）──
+  //   オーナー 2026-12-05（docs/01）：倒された敵は光の粒で消えず、主人公の負け（docs/78 §15.4・downTick）と同じく、スケートボードからダイナミックに落車して転がる。旧の「光り始める（1.75 秒）→ 光の粒へほどける（2.15 秒）」と板が割れるのはやめた（docs/78 §25）。
+  //   T＝刃が抜けた瞬間からの実時間。0〜0.30 まだ気づいていない → 0.30 背が一本の弧（斬られの決め）→ 0.50 板が足の下から抜けて前へ走り去る（割らない＝主人公と同じ looseBoard）
+  //   → 0.55 体が投げ出される：向きは刃の抜けた側（光の一線と同じ横）＋主人公が駆け抜けた向き。2.4m・1.6 回転＋寝る 1/4（主人公 1.5m・1.25 回転より大きく）
+  //   → 1.9 路面に仰向けで止まる（k_lie）。乗り物の座標では、路面に落ちた体は流れの速さ（R.roll.v＝路面の絵と同じ速さ）で後ろへ置いていかれる（空中は流れのまま、路面に着くと路面の速さへ）。
+  //   画面の外（写した頭と足が 0.4 秒続けて枠の外か、カメラの後ろ）へ出たら隠し、相手が替わっていれば 'corpse:gone'（main.js が GPU の絵を捨てる）
+  const _ax = V(), _qa = new THREE.Quaternion(), _pj = V();
+  const FALL = { at: 0.55, dur: 1.35, dist: 2.4, turns: 1.6, vy: 3.2, side: 1.0, along: 0.55, board: 3.2 };
   function issenCut(S, k) { const e = k.e, p = e.chest(V()), f = k.f, el = ride.worldToLocal(p.clone());
     fx.trailStart(COL.gold, 0.3, 1.1, 0.3, 26, { life: 0.26, wide: 0.5, hot: 1 }); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
     fx.ring(local(k.x, 0.03, k.z), 4.5, COL.white); fx.petals(el.clone().add(V(0, 0.8, 0)), 14, 0.9); fx.motes(el.clone().add(V(0, 0.7, 0)), 8, COL.warm, 0.6); FE.kick(0.3, 0.2); cam.kick(0.6); }
-  function killTick(S, e, rdt) {
-    const k = PR.kill; if (!k || k.e !== e) return; const X = e.ext, pa = S.pa;
+  const roadV = () => (R.roll && isFinite(R.roll.v) ? R.roll.v : (R.cfg.speed || K.cruise) * (R.speedMul || 1));   // 路面が乗り物に対して流れる速さ（main.js の街の流れと同じ値）
+  const offScreen = (e) => { camera.updateMatrixWorld(true); let out = 0; for (const p of [e.head(_pj), e.root.getWorldPosition(V())]) { p.project(camera); if (p.z > 1 || p.x < -1.08 || p.x > 1.08 || p.y < -1.08 || p.y > 1.08) out++; } return out === 2; };
+  function killTick(S, rdt) {
+    const k = PR.kill; if (!k) return; const e = k.e, X = e.ext, pa = S.pa;
     if (k.t < 0) { if (pa && pa.kind === 'issen' && S.gt - pa.t0 >= 0.36) { k.t = 0; issenCut(S, k); if (k.final) { e.play('k_struck', { dur: 0.4 }); note('e:k_struck'); k.st = 1; } else { k.st = 0; PR.kill = null; } } return; }
-    k.t += rdt; const T = k.t, flow = (R.cfg.speed || K.cruise) * (R.speedMul || 1);
+    k.t += rdt; const T = k.t, flow = roadV();
     if (k.st === 1 && T >= 0.30) { k.st = 2; e.play('k_arch', { dur: 0.3 }); note('e:k_arch'); const p = e.chest(V()); fx.flare(p, COL.gold, 0.5, 0.3, 1.1, 1.4); fx.lightAt(p, COL.gold, 0.5, 0.3); e.rimT = 1.6; cam.kick(0.5); FE.kick(0.2, 0.15); }
-    if (k.st === 2 && T >= 0.50 && !k.broke) { k.broke = true; const bp = e.board.getWorldPosition(V()); if (e.breakBoard) e.breakBoard(V(k.f.x * 0.6, 0, -k.f.z * 0.6)); fx.kaze(bp, 26, 2.6, COL.warm, COL.white, true); fx.splash(ride.worldToLocal(bp.clone()), 18, 1.3); cam.shakeBy(0.06); if (R.audio && R.audio.sfx) try { R.audio.sfx('guard'); } catch (er) { /* 無音でも進む */ } note('e:boardBreak'); }
-    if (k.st === 2 && T >= 0.55) { k.st = 3; e.play('k_tumble', { loop: true }); note('e:k_tumble');
-      k.px = e.root.position.x; k.pz = e.root.position.z; k.h = 0.95 * e.rig.s; k.vx = -k.f.z * 1.1; k.vz = -k.f.x * 0 + 0.6; k.vy = 3.4; k.ang = 0; k.w = 7.5; k.rolls = 0; k.hits = 0; k.yaw = e.root.rotation.y; }
-    if (k.st >= 3) { const pc = 0.95 * e.rig.s, lowH = 0.3 * e.rig.s;
-      k.vy -= 13 * rdt; k.h += k.vy * rdt; let ground = false;
-      if (k.h <= lowH) { k.h = lowH; ground = true; if (k.vy < -1.2) { k.vy = -k.vy * 0.34; k.hits++; const lp = V(k.px, 0.03, k.pz); fx.splash(lp, 16, 1.2); fx.streak(lp, V(0, 0.6, 2.5), COL.warm, 8, 1.4, 0.35); if (k.hits === 1) cam.shakeBy(0.05); } else k.vy = 0; }
-      // 乗り物の座標では、路面に落ちた物は流れの速さで後ろ（+z）へ置いていかれる。路面との速さの差（flow − vz）が転がりを生む
-      k.vz += (flow - k.vz) * Math.min(1, rdt * (ground ? 1.9 : 0.5)); k.vx *= Math.exp(-rdt * (ground ? 2.5 : 0.4)); k.px += k.vx * rdt; k.pz += k.vz * rdt;
-      const wT = ground ? Math.max(0, flow - k.vz) / (0.34 * e.rig.s) : k.w; k.w += (Math.min(13, wT) - k.w) * Math.min(1, rdt * (ground ? 10 : 2)); k.ang += k.w * rdt; k.rolls = k.ang / TAU;
-      e.root.position.set(k.px, 0, k.pz); e.root.rotation.y = k.yaw;
-      // 回転の軸：乗り物の座標の横（x）に、流れの向きを少し混ぜる＝肩から斜めに転がる（丸太のようには回さない）。root の向きと鏡（相手は x を鏡に置く）を戻して、体の中の軸へ
-      _ax.set(1, 0.22, 0.3).normalize().applyAxisAngle(up, -k.yaw); const mirrored = e.mir.scale.x < 0; if (mirrored) _ax.x = -_ax.x;
-      X.tq = (X.tq || new THREE.Quaternion()).setFromAxisAngle(_ax, (mirrored ? 1 : -1) * k.ang); X.toff.set(0, k.h - pc, 0); X.jy = 0; X.flip = 0;
-      const lp = V(k.px, k.h, k.pz);
-      if (T >= 1.75) { k.st = 4; const g = clamp((T - 1.75) / 0.4, 0, 1); X.glow = 2.6 * g * g; if (Math.random() < 0.7) fx.motes(lp.clone(), 2, COL.gold, 0.35); fx.lightAt(ride.localToWorld(lp.clone()), COL.gold, 0.25 * g, 0.1, 1); }
-      if (T >= 2.15) { const u = clamp((T - 2.15) / 0.35, 0, 1); X.shrink = u * u; if (!k.burst) { k.burst = true; fx.motes(lp.clone(), 40, COL.gold, 0.5); fx.motes(lp.clone().add(V(0, 0.3, 0)), 20, COL.white, 0.4); fx.petals(lp.clone().add(V(0, 0.4, 0)), 12, 0.6); fx.flare(ride.localToWorld(lp.clone()), COL.gold, 0.5, 0.35, 0.9, 0.6); note('e:dissolve'); }
-        if (u >= 1 && !PR.e.gone) { PR.e.gone = true; e.root.visible = false; k.doneAt = T; } }
-      if (cam.cine && cam.cine.shots[1] && k.look0 === undefined) k.look0 = cam.cine.shots[1].look.slice();
+    if (k.st === 2 && T >= 0.50 && !k.loose) { k.loose = true; const bp = e.board.getWorldPosition(V()), f = k.f;
+      if (e.looseBoard) e.looseBoard(V(f.x * FALL.board, 1.5, -f.z * FALL.board));   // 板は足の下から抜けて、主人公が駆け抜けた向きへ走り去る（車輪で着いて、路面の流れに置いていかれる）
+      fx.kaze(bp, 18, 2.2, COL.warm, COL.white, true); fx.splash(ride.worldToLocal(bp.clone()), 18, 1.3); cam.shakeBy(0.06); if (R.audio && R.audio.sfx) try { R.audio.sfx('ollie'); } catch (er) { /* 無音でも進む */ } note('e:boardLoose'); }
+    if (k.st === 2 && T >= FALL.at) { k.st = 3; e.play('k_tumble', { loop: true }); note('e:k_tumble');
+      const f = k.f; let sx = -f.z * FALL.side + f.x * FALL.along, sz = f.x * FALL.side + f.z * FALL.along; const l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l;   // 模擬の座標：刃の抜けた横（光の一線と同じ向き）＋駆け抜けた向き
+      k.dx = sx; k.dz = -sz; k.px = e.root.position.x; k.pz = e.root.position.z; k.road = 0; k.yaw = e.root.rotation.y; k.hits = 0; k.ang = 0;
+      { let mx = k.dx, mz = k.dz - 0.8; const ml = Math.hypot(mx, mz) || 1; k.mx = mx / ml; k.mz = mz / ml; }   // 路面に対する体の動き＝投げ出された横＋流れの向き（前）。回る軸はこれに直角
+      X.leanX = X.leanZ = 0; }
+    if (k.st >= 3) { const s = e.rig.s, pc = 0.95 * s, t = T - FALL.at, u = clamp(t / FALL.dur, 0, 1), ee = 1 - Math.pow(1 - u, 2.3);
+      // 高さ：投げ出されて一度大きく跳ね、もう一度小さく跳ねて、路面を転がる（主人公の downTick と同じ式、跳びを強く）
+      let hgt = pc + FALL.vy * t - 7.5 * t * t; const low = (0.2 + 0.09 * Math.abs(Math.sin(k.ang || 0))) * s, tl = (FALL.vy + Math.sqrt(FALL.vy * FALL.vy + 30 * (pc - 0.28 * s))) / 15;
+      if (t > tl) { const t2 = t - tl; hgt = low + Math.max(0, 1.9 * t2 - 7.5 * t2 * t2); if (k.hits === 0) { k.hits = 1; const lp = V(e.root.position.x, 0.03, e.root.position.z); fx.splash(lp, 22, 1.4); fx.streak(lp, V(k.dx * 3, 0.6, k.dz * 3 + 2), COL.warm, 10, 1.4, 0.35); cam.shakeBy(0.06); note('e:ground'); }
+        if (t2 > 0.25 && k.hits === 1) { k.hits = 2; fx.splash(V(e.root.position.x, 0.03, e.root.position.z), 12, 1); } }
+      hgt = Math.max(low, hgt); const lie = 0.13 * s, settle = smooth((u - 0.82) / 0.18); hgt = u >= 1 ? lie : lerp(hgt, lie, settle);
+      k.ang = (FALL.turns * TAU + Math.PI / 2) * ee; k.rolls = k.ang / TAU;
+      const g = t > tl ? smooth((t - tl) / 0.9) : 0; k.road += flow * g * rdt;   // 空中は流れのまま、路面に着くと路面の速さへ（後ろへ置いていかれる）
+      e.root.position.set(k.px + k.dx * FALL.dist * ee, 0, k.pz + k.dz * FALL.dist * ee + k.road); e.root.rotation.y = k.yaw;
+      // 回る軸：路面に対する動きに直角な水平の軸（少し傾けて丸太にしない）。root の向きと鏡（相手は x を鏡に置く）を戻して、体の中の軸へ
+      _ax.set(k.mz, 0.18 * (1 - settle), -k.mx).normalize().applyAxisAngle(up, -k.yaw); const mirrored = e.mir.scale.x < 0; if (mirrored) _ax.x = -_ax.x;
+      X.tq = (X.tq || new THREE.Quaternion()).setFromAxisAngle(_ax, (mirrored ? -1 : 1) * k.ang); X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0; X.glow = 0; X.shrink = 0;
+      if (u > 0.78 && k.st === 3) { k.st = 4; e.play('k_lie'); note('e:k_lie'); }
+      if (u >= 1 && !k.doneAt) k.doneAt = +T.toFixed(2);
+      // 画面の外へ出たら隠す（0.4 秒続けて。倒れて止まってから＝転がっている途中の切り出しでは消さない）。相手が替わっていれば捨てる
+      if (!k.gone && u >= 1) { k.offT = offScreen(e) ? (k.offT || 0) + rdt : 0; if (k.offT > 0.4 || T > 20) { k.gone = true; k.offAt = +T.toFixed(2); e.root.visible = false; if (e.cloth) e.cloth.group.visible = false; e.streamers.forEach((x) => { x.group.visible = false; }); } }
     }
     if (e.fallTick) e.fallTick(rdt, flow);
-    PR.stat.kill = { T: +T.toFixed(2), st: k.st, rolls: +(k.rolls || 0).toFixed(2), hits: k.hits || 0, gone: !!PR.e.gone, doneAt: k.doneAt || 0, broke: !!k.broke };
+    PR.stat.kill = { T: +T.toFixed(2), st: k.st, rolls: +(k.rolls || 0).toFixed(2), hits: k.hits || 0, gone: !!k.gone, doneAt: k.doneAt || 0, offAt: k.offAt || 0, road: +(k.road || 0).toFixed(1), loose: !!k.loose, dissolve: false };
+    if (k.gone && e !== getEnemy() && !k.sent) { k.sent = true; PR.kill = null; R.bus.emit('corpse:gone', { e }); }
   }
   // ── 主人公が斬られる（docs/78 §15.4）：刃の光の一線（相手の斬りの軌跡）→ 斬られた向きへ体がしなる → 板から投げ出される → 転がり落ちる → 路面に倒れて止まる。血は使わない ──
   //   斬られの向き：相手の技から。袈裟（斜め下へ）／薙ぎ（横へ）／突き（後ろへ）／足払い（足をすくわれる）。向きは乗り物の座標
@@ -294,20 +311,25 @@ export function makePresent(o) {
       place(hero, PR.h, 0, 0, 0, false, 0, true, null, null); hero.ext.jy = hero.ext.ry = hero.ext.bf = hero.ext.bspin = 0; hero.update(rdt); if (e) e.root.visible = false; cam.update(rdt, null, K, hero, e); return; }
     if (S !== PR.lastS) { PR.lastS = S; PR.h.init = false; PR.e.init = false; PR.h.pa = null; }
     const P = S.p, E = S.e; let pyaw = Math.atan2(E.x - P.x, E.z - P.z);
-    PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : 0; if (PR.vw > 0) pyaw += wrapPi(0 - pyaw) * smooth(PR.vw);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく
+    PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : Math.max(0, (PR.vw || 0) - rdt / 0.9);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく（地続きの登場では跳ばずに戻す）
+    { const faceT = S.mode === 'arrive' ? (E.z - P.z > 2.5 ? 1 : 0) : 1; PR.av = PR.av === undefined ? 1 : PR.av + clamp(faceT - PR.av, -rdt * 1.6, rdt * 1.6); }   // 登場の間：相手が前に来るまでは流れの先を向き、前に来たら相手へ向く
+    { const w = Math.max(smooth(PR.vw), 1 - smooth(PR.av)); if (w > 0) pyaw += wrapPi(0 - pyaw) * w; }
     const hs = heroAnim(S), heroIdle = !S.pa && S.mode !== 'defeat';
     if (!(PR.down && PR.down.st >= 2)) place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
     downTick(S, rdt);
-    if (e) { if (!PR.e.gone) e.root.visible = true; const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart'].includes(S.mode);
-      if (!(PR.kill && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
-      killTick(S, e, rdt);
+    const corpse = PR.kill && PR.kill.e !== e ? PR.kill.e : null;   // 倒れて転がっている前の相手（次の相手がもう居る）
+    if (e && PR.reviveNext && e !== corpse) { PR.reviveNext = false; if (e.revive) e.revive(); e.play('ride', { snap: true }); }
+    if (e) { if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true; const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive'].includes(S.mode);
+      if (!(PR.kill && PR.kill.e === e && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
+      killTick(S, rdt);
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
     if (PR.grindT > 0 && e) { PR.grindT -= rdt * Math.max(0.2, S.scale); const b = hero.board.getWorldPosition(V()); fx.kaze(b, 3, 2.4, COL.white, COL.hot); fx.lightAt(b, COL.hot, 0.25, 0.08, 1); }
-    hero.holdMul = 1; hero.update(PR.down && PR.down.st >= 2 ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    hero.holdMul = 1; hero.update(PR.down && PR.down.st >= 2 ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.e === e && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    if (corpse && !corpse.disposed && corpse.root.visible) corpse.update(rdt);
     if (PR.after.length) { const q = PR.after.splice(0); for (const f of q) f(); }   // 姿勢を解いた後に出す光（弾き・受けの接点）
     if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）
     reachProbe(S, e);

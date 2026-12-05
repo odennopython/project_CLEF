@@ -180,7 +180,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 掃除（docs/78 §12）：戦いの始まり・タイトルへ戻る時に、前の光（火花・粒・軌跡・得物の光・点光源）と後処理の量を全部消す。暗転が明ける時にも（下の wipeTick）
   const clearFx = () => { fx.clear(); FE.kick = 0; FE.kickT = 9; FE.white = 0; FE.whiteF = 0; FE.shade = 0; FE.shadeT = 9; FE.tint = 0; FE.rayB = 0; FE.flareB = 0; FE.satK = 1; FE.satT = 9; post.comp.uWhite.value = 0; post.shockClear(); };
   R.bus.on('title', clearFx);
-  R.bus.on('duel:start', () => { clearFx(); FE.flowK = 1; FE.flowT = 9; enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0; FE.sun = 0; FE.sunT = 0; });
+  R.bus.on('duel:start', (d) => { enemy.desatT = 0; enemy.rimT = 0; hero.rimT = 0; FE.quiet = 0;
+    if (d && d.arrive) { FE.sunOut = 1; return; }   // 地続きの登場（docs/78 §25）：光と効果を消さない（画を切らない）。とどめの後の日差しは 3 秒かけて戻す
+    clearFx(); FE.flowK = 1; FE.flowT = 9; FE.sun = 0; FE.sunT = 0; FE.sunOut = 0; });
   R.cfg.speed = R.combat.CFG.K.cruise;
   const present = makePresent({ R, hero, getEnemy: () => enemy, fx, cam, camera, ride, FE: { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } } });
   L.present = present;
@@ -202,9 +204,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 映り込みの描画（夜）：街の塊は 0〜MIRF m 先だけ、簡略版（細かい三角形を除いた索引）で描く。濡れた路面は縦ににじませて読むので細部は要らない
   const MIRF = Q.has('mirf') ? +Q.get('mirf') : 65, mirSave = [];
   const mirrorPre = () => { const cz = camera.position.z; mirSave.length = 0;
-    for (const c of [hero, enemy]) if (c && c.mirror) c.mirror(true);   // 人物は簡略化した代役で映す（線なし）
+    for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(true);   // 人物は簡略化した代役で映す（線なし）
     for (const m of cmesh) { mirSave.push(m.visible, m.geometry); if (!m.visible) continue; const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz; if (ahead > MIRF || behind > 8 || m.userData.key === 'fol') { m.visible = false; continue; } if (ch.far && m.userData.key !== 'neon') m.geometry = ch.far; } };
-  const mirrorPost = () => { for (const c of [hero, enemy]) if (c && c.mirror) c.mirror(false); for (let i = 0; i < cmesh.length; i++) { cmesh[i].visible = mirSave[2 * i]; cmesh[i].geometry = mirSave[2 * i + 1]; } };
+  const mirrorPost = () => { for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(false); for (let i = 0; i < cmesh.length; i++) { cmesh[i].visible = mirSave[2 * i]; cmesh[i].geometry = mirSave[2 * i + 1]; } };
   const enterNight = () => {
     if (THEME.night) return; const t0 = performance.now();
     THEME.night = true;
@@ -225,10 +227,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const prev = THEME.name; THEME.name = name;
     if (name === 'night') { enterNight(); return; }
     leaveNight();
-    if (name === 'yoi') { EVE.on = true; EVE.from = o.keep ? EVE.v : 0.3; EVE.to = 1.0; EVE.t = 0; EVE.dur = 26; }   // 入場は日が沈む直前、一戦（約 30 秒）のうちに宵へ
+    if (name === 'yoi') { EVE.on = true; EVE.from = o.keep ? EVE.v : 0.3; EVE.to = 1.0; EVE.t = 0; EVE.dur = o.dur || 26; }   // 入場は日が沈む直前、一戦（約 30 秒）のうちに宵へ
     else { EVE.on = false; EVE.v = 0; }
     if (prev !== name) L.switchLog.push({ to: name }); };
-  R.world = R.world || {}; R.world.setTheme = (name) => { if (name !== THEME.name) setTheme(name); else if (name === 'yoi') setTheme('yoi'); };   // combat.js の beginDuel が呼ぶ（暗転の中で既に切り替えてあれば、宵の進みを戻すだけ）
+  R.world = R.world || {}; R.world.setTheme = (name) => { if (name !== THEME.name) setTheme(name); else if (name === 'yoi' && !SEAM.ramped) setTheme('yoi'); SEAM.ramped = false; };   // combat.js の beginDuel が呼ぶ（暗転の中で既に切り替えてあれば、宵の進みを戻すだけ）
   L.switchLog = []; L.setTheme = setTheme; L.THEME = THEME; L.EVE = EVE; L.enemies = enemies;
   // 次の戦いの用意：相手を作り（前の相手を捨てる）、区画を切り替える
   const kindAt = (n) => ROUNDS[n].kind;
@@ -238,10 +240,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url);
     e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })().finally(() => { delete building[kind]; }));
-  const ensureEnemy = async (kind) => {
+  const ensureEnemy = async (kind, keep) => {
     const have = enemies[kind]; if (have && !have.disposed) return have;
     const e = await buildEnemy(kind); delete ready[kind];
-    for (const key of Object.keys(enemies)) { const o = enemies[key]; if (key !== kind && o && !o.disposed && o !== hero) { o.dispose(); delete enemies[key]; } }   // 前の相手を捨てる（倒れた後の暗転の中なので見えない）
+    for (const key of Object.keys(enemies)) { const o = enemies[key]; if (key !== kind && o && !o.disposed && o !== hero && o !== keep) { o.dispose(); delete enemies[key]; } }   // 前の相手を捨てる（暗転の中なので見えない）。地続きでは、倒れて転がっている前の相手（keep）は画面の外へ流れ去るまで残す（下の corpse:gone で捨てる）
     enemies[kind] = e; return e; };
   R.bus.on('duel:clear', (d) => { const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });
   const prepare = async (n) => { const rd = ROUNDS[n]; await ensureEnemy(rd.kind); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
@@ -254,7 +256,38 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const wipeTick = (rdt) => { if (WIPE.st === 'off') return; WIPE.t += rdt;
     if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.28).toFixed(3); if (WIPE.t >= 0.4 && WIPE.ready) { const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; clearFx(); const d = WIPE.done; WIPE.done = null; if (d) d(); } }
     else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.45); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
-  R.ui.wipe = (k, done) => { const n = R.combat.debug().duel + 1; wipeStart(() => prepare(Math.min(n, ROUNDS.length - 1)), done); };
+  // ── 地続きの登場（docs/78 §25、docs/86 §2.4。オーナー 2026-12-05「敵がシームレスにステージ内で出てくるように」）：暗転をやめた。──
+  //   次の相手は、前の相手のとどめ（最後の形）が決まった瞬間に作り始め（描かない＝hidden）、勝った後に GPU へ絵を 1 枚ずつ送り（initTexture）、シェーダーを組んでから（compile）、
+  //   模擬の登場（combat.js の arrive）を始める。前の相手は倒れて転がり、流れの後ろへ置いていかれて画面の外へ出たら捨てる（present.js が 'corpse:gone' を出す）。
+  //   区画：宵は登場の始めから 32 秒かけて沈む（跳ばない）。雨の夜は登場の始めに切り替える（材質の組み直しで 1 コマ重い・光が変わる。稲光の露出の跳ねで受ける）
+  const SEAM = { on: !Q.has('wipe'), log: [], warm: [], ramped: false }; L.SEAM = SEAM;
+  const shown = (o, root) => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false; return true; };   // 描かれる物だけ（作り替えの元の VRM の面など、見えない物の絵は送らない）
+  const texOf = (root) => { const set = new Set(); root.traverse((o) => { if (!shown(o, root)) return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k] && m[k].isTexture) set.add(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) set.add(u.value); } }); return [...set]; };
+  const warmEnemy = (e) => new Promise((res) => { const list = texOf(e.root).filter((t) => t.image || t.isRenderTargetTexture === undefined); SEAM.warm.push({ e, list, i: -1, res, t0: performance.now() }); });   // 1 コマに 1 枚ずつ GPU へ（下の seamTick）
+  const seamTick = () => { const w = SEAM.warm[0]; if (!w) return; const t0 = performance.now();
+    if (w.i < 0) { w.i = 0; w.log = []; }
+    if (w.i < w.list.length) { const tx = w.list[w.i++]; try { renderer.initTexture(tx); } catch (er) { /* 送れない絵（描画先など）は描く時に送られる */ } w.log.push(+(performance.now() - t0).toFixed(1)); return; }
+    const vis = w.e.root.visible; w.e.root.visible = true; for (const c of [w.e.cloth && w.e.cloth.group, ...w.e.streamers.map((x) => x.group)]) if (c) c.visible = true;
+    try { renderer.compile(w.e.root, camera, scene); } catch (er) { console.warn('[slice] compile', er && er.message); }
+    w.e.root.visible = vis; for (const c of [w.e.cloth && w.e.cloth.group, ...w.e.streamers.map((x) => x.group)]) if (c) c.visible = vis;
+    w.e._warm = true; SEAM.warm.shift(); SEAM.log.push({ role: w.e.role, tex: w.list.length, texMs: w.log, compileMs: +(performance.now() - t0).toFixed(1), totalMs: Math.round(performance.now() - w.t0) }); w.res(); };
+  // テクスチャ 100MB 以下（docs/75 §14）：倒れた前の相手が画面の外へ流れ去ってから（最長 SEAM.waitMax 秒待つ）、その絵を GPU から外し（隠れているので描かれない）、次の相手の絵を送る。
+  //   ?overlap なら待たない（前の相手が転がっている間に次の相手を見せる＝2 人ぶんを同時に GPU に置く。重さを測る用）
+  SEAM.waitMax = Q.has('overlap') ? 0 : 4;
+  const corpseGone = () => { const k = L.present && L.present.stat.kill; return !k || k.gone; };
+  const freeGpu = (c) => { if (!c || c.disposed || c.root.visible) return false; for (const t of texOf(c.root)) t.dispose(); c._gpuFreed = true; return true; };
+  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; const e = await ensureEnemy(rd.kind, prev);
+    { const w0 = R.time.real; while (!corpseGone() && R.time.real - w0 < SEAM.waitMax) await new Promise((r) => setTimeout(r, 30)); SEAM.waited = +(R.time.real - w0).toFixed(2); SEAM.freed = freeGpu(prev); }
+    await warmEnemy(e);
+    if (rd.theme === 'yoi' && THEME.name !== 'yoi') { setTheme('yoi', { keep: true, dur: 32 }); SEAM.ramped = true; }
+    else if (rd.theme === 'night' && THEME.name !== 'night') { const t1 = performance.now(); setTheme('night'); kick(0.45, 0.25); SEAM.nightMs = Math.round(performance.now() - t1); }
+    else if (rd.theme !== THEME.name) setTheme(rd.theme);
+    SEAM.log.push({ n, kind: rd.kind, readyMs: Math.round(performance.now() - t0), waited: SEAM.waited, freed: SEAM.freed, at: +R.time.real.toFixed(2) }); };
+  R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
+  R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
+  R.ui.wipe = (k, done) => { const n = Math.min(R.combat.debug().duel + 1, ROUNDS.length - 1);
+    if (!SEAM.on) { wipeStart(() => prepare(n), done); return; }
+    L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => done && done()); };
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
   // 2戦目の相手の見本を、1戦目の間に後ろで取っておく（IndexedDB に置く＝次は外へ行かない）。作り替えは暗転の中
   setTimeout(() => { vrmBuf('A'); vrmBuf('C'); }, 1500);
@@ -324,7 +357,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     FE.tierL += (FE.tier - FE.tierL) * (1 - Math.exp(-rdt * 0.8));   // 勢いの段＝光の状態（段が上がるほど日が差す。ゆっくりなじむ）
     FE.rayB = Math.min(FE.rayB, 0.9) * Math.exp(-rdt * 7); FE.flareB = Math.min(FE.flareB, 0.6) * Math.exp(-rdt * 9);   // 一拍で開いた光芒は 0.3 秒で 1 割へ閉じる（旧：約 1 秒かけて閉じた＝続けて弾くと開いたままだった。docs/78 §12）
     if (FE.whiteT > 0.12 && FE.whiteF <= 0 && pc.uWhite.value > 0) pc.uWhite.value = 0;   // 安全弁：白飛びは 0.12 秒を超えて残さない
-    if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
+    if (FE.sunOut) { FE.sunOut = Math.max(0, FE.sunOut - rdt / 3); FE.sun = Math.min(FE.sun, FE.sunOut * FE.sunOut * (3 - 2 * FE.sunOut)); if (!FE.sunOut) { FE.sunT = 0; FE.sun = 0; } }   // 地続きの登場：日差しを 3 秒で戻す
+    else if (FE.sunT > 0) { FE.sunT += rdt; FE.sun = Math.min(1, FE.sunT / 2.4); FE.sun = FE.sun * FE.sun * (3 - 2 * FE.sun); }   // とどめの後：2.4 秒かけて日が差す
     // 光の状態（段・とどめの後の日差し）は「眩しさ」ではなく「色と向き」で見せる：露出・光芒・フレアの足しは小さく（旧：段ごとに露出 +3.5%・光芒 +22%、日差しで露出 +10%・光芒 +70%・フレア +0.7＝段 3 と日差しで露出 +31%、空の白飛び 20%。docs/78 §12）
     { const fk = flashK(), tl = OFF.tier ? 0 : Math.min(4, FE.tierL), sn = OFF.sun ? 0 : FE.sun;
       post.shotGrade.expo = 1.15 * (1 + 0.008 * tl) * (1 + 0.03 * sn); post.shotGrade.ray = (1 + 0.05 * tl) * (1 + 0.25 * sn * fk) + FE.rayB * fk; post.shotGrade.flare = 1 + FE.flareB * fk + 0.2 * sn * fk;
@@ -346,12 +380,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
     cityLod();
     R.ui.update(rdt);
-    wipeTick(rdt);
+    wipeTick(rdt); seamTick();
     if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; }
   };
   L.travel = () => travel;
   L.clearFx = clearFx; L.OFF = OFF; L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
-  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy.stats().atlasMB, enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
+  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy._gpuFreed ? 0 : enemy.stats().atlasMB, corpseAtlasMB: [...new Set([L.corpse, ...Object.values(enemies)])].filter((c) => c && c !== enemy && c !== hero && !c.disposed && !c._gpuFreed && (c._warm || c === L.corpse)).reduce((a, c) => a + c.stats().atlasMB, 0),   /* GPU に載っている相手のアトラス：今の相手＋（地続きの間だけ）倒れた前の相手・先に送った次の相手 */ enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(270, 480, { type: THREE.HalfFloatType, depthBuffer: true });
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });

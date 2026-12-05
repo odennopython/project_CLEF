@@ -58,13 +58,15 @@ export function makeCam(camera, ride, o = {}) {
     const S = S0 || FAKE, P = S.p, f = S.dirPE(); C.t += rdt; const dt = rdt;
     let tp, tl, tfov = K.camFov, cut = false;
     if (C.cine) { const cn = C.cine; cn.t += dt; let acc = 0, sh = null, idx = 0; for (let i = 0; i < cn.shots.length; i++) { if (cn.t < acc + cn.shots[i].dur) { sh = cn.shots[i]; idx = i; break; } acc += cn.shots[i].dur; }
-      if (!sh) { C.cine = null; if (S0) S0.camCut = true; C.init = false; } else { tp = sh.pos.slice(); tp[0] = clamp(tp[0], -C.xLim, C.xLim); const u = (cn.t - acc) / sh.dur; tp[1] += u * 0.15; tl = sh.look; tfov = sh.fov; if (cn.idx !== idx) { cn.idx = idx; cut = true; C.stat.cuts++; } } }
+      if (!sh) { C.cine = null; if (S0) S0.camCut = true; C.init = false; if (S0 && (S0.mode === 'victory' || S0.mode === 'falling')) { C.fw = 1; C.win = 1; } }   /* 残心の画から戻る切り替えで、勝った後の画（流れの先を向いて引いた画）へ直に切る。旧は相手の方（後ろ）を向いた所から回り込んだ＝塀や壁を映した（docs/78 §25） */ else { tp = sh.pos.slice(); tp[0] = clamp(tp[0], -C.xLim, C.xLim); const u = (cn.t - acc) / sh.dur; tp[1] += u * 0.15; tl = sh.look; tfov = sh.fov; if (cn.idx !== idx) { cn.idx = idx; cut = true; C.stat.cuts++; } } }
     if (!C.cine) {
-      const wv = S.mode === 'victory' ? Math.min(1, C.win * 2.2) : 0, wr = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-      const yaw = S.camYaw + wr(0 - S.camYaw) * wv, Fx = Math.sin(yaw), Fz = Math.cos(yaw), Rx = Fz, Rz = -Fx; if (wv > 0) { f.x += (0 - f.x) * wv; f.z += (1 - f.z) * wv; }   // 勝った後は、流れの先（夕日）へ向き直って引く
+      // 勝った後・地続きの登場（docs/78 §25）で相手が後ろ・脇に居る間は、流れの先（夕日）へ向き直って引く。旧は勝った後だけで、登場に入った瞬間に 0 へ跳んだ（後ろから来る相手の方を向いて、カメラが自分を見下ろした）ので、なじませる
+      const fwT = S.mode === 'victory' ? Math.min(1, C.win * 2.2) : S.mode === 'arrive' && S.e.z - P.z < 2.5 ? 1 : 0; C.fw = C.fw === undefined ? fwT : C.fw + (fwT - C.fw) * Math.min(1, dt * (fwT > C.fw ? 6 : 2.2));
+      const wv = C.fw, wr = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+      const yaw = S.camYaw + wr(0 - S.camYaw) * wv, Fx = Math.sin(yaw), Fz = Math.cos(yaw), Rx = Fz, Rz = -Fx; if (wv > 0) { f.x += (0 - f.x) * wv; f.z += (1 - f.z) * wv; const l = Math.hypot(f.x, f.z) || 1; f.x /= l; f.z /= l; f.d += (7 - f.d) * wv; }
       const pa = S.pa, air = pa && pa.def.spin && pa.def.jump >= 1 ? Math.sin(Math.PI * clamp((S.gt - pa.t0) / pa.def.dur, 0, 1)) : 0;
       C.swing += ((air ? 1 : 0) - C.swing) * Math.min(1, dt * 7);
-      C.win += ((S.mode === 'victory' || S.mode === 'title' ? 1 : 0) - C.win) * Math.min(1, dt * 0.9);   // 勝った後：引いて空を見る（間）
+      C.win += ((S.mode === 'victory' || S.mode === 'title' ? 1 : S.mode === 'arrive' ? 0.45 * C.fw : 0) - C.win) * Math.min(1, dt * 0.9);   // 勝った後：引いて空を見る（間）。登場の間は半ばまで戻し、相手が前に来たら構えの画へ
       const far = Math.max(0, Math.min(f.d, 7) - 3);
       // 速さの段（docs/81 §4.2、docs/78 §24）：流速の倍率（R.state.tierSpd 1〜1.75）に連れて、カメラを低く・少し近くへ＝路面の流れ（流速÷目の高さ）が速く見える。画角の広がり（段ごと +1.3°）は present.js。
       //   勝った後・タイトルでは使わない。量は「高さ −0.45m・後ろ −0.3m」（段 4）＝目の高さ 2.7→2.25m で、流れの速さは流速の 1.75 倍にさらに 1.2 倍

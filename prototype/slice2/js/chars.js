@@ -114,7 +114,7 @@ function fallKit(C, parent, board, rr, s, own) {
       board.getWorldQuaternion(_q); parent.getWorldQuaternion(_qi); h.m.quaternion.copy(_qi.invert().multiply(_q)); h.m.scale.set(C.mir.scale.x < 0 ? -1 : 1, 1, 1);
       const out = _v.set(h.sg, 0, 0).applyQuaternion(h.m.quaternion); h.v.set(out.x * 1.6 + (vel ? vel.x : 0) + (Math.random() - 0.5) * 0.8, 2.6 + Math.random() * 1.2, out.z * 1.6 + (vel ? vel.z : 0)); h.w.set(h.sg * (5 + Math.random() * 4), 3 * h.sg, (Math.random() - 0.5) * 9); }
     board.visible = false; return halves.map((h) => h.m.position); };
-  C.fallTick = (dt, drift) => { looseTick(dt);   // drift：路面に落ちた物が流れの後ろへ置いていかれる速さ（乗り物の座標の +z、m/秒）
+  C.fallTick = (dt, drift) => { looseTick(dt, drift);   // drift：路面に落ちた物が流れの後ろへ置いていかれる速さ（乗り物の座標の +z、m/秒）
     if (halves) for (const h of halves) { if (!h.on) continue; h.v.y -= 12 * dt; h.m.position.addScaledVector(h.v, dt); const fl = 0.035 * s;
       if (h.m.position.y < fl) { h.m.position.y = fl; if (h.v.y < -0.6) { h.v.y = -h.v.y * 0.38; h.w.multiplyScalar(0.6); h.hit = true; } else h.v.y = 0; h.v.x *= 0.9; h.v.z += ((drift || 0) - h.v.z) * Math.min(1, dt * 3.5); }
       h.m.rotation.x += h.w.x * dt; h.m.rotation.y += h.w.y * dt; h.m.rotation.z += h.w.z * dt; if (h.m.position.z > 60) { h.on = false; h.m.visible = false; } }
@@ -125,8 +125,10 @@ function fallKit(C, parent, board, rr, s, own) {
   C.looseBoard = (vel) => { if (C.broken || (loose && loose.on)) return; if (!loose) { const g = board.clone(true); g.traverse((x) => { x.frustumCulled = false; }); parent.add(g); loose = { g, v: new THREE.Vector3(), on: false, w: 0 }; }
     board.updateMatrixWorld(true); pInv.copy(parent.matrixWorld).invert(); loose.g.matrix.multiplyMatrices(pInv, board.matrixWorld); loose.g.matrix.decompose(loose.g.position, loose.g.quaternion, loose.g.scale);
     loose.v.copy(vel); loose.w = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2); loose.on = true; loose.g.visible = true; board.visible = false; return loose.g; };
-  const looseTick = (dt) => { if (!loose || !loose.on) return; const g = loose.g; loose.v.y -= 12 * dt; g.position.addScaledVector(loose.v, dt); if (g.position.y < 0) { g.position.y = 0; loose.v.y = loose.v.y < -0.8 ? -loose.v.y * 0.3 : 0; g.quaternion.slerp(_q.setFromAxisAngle(_s.set(0, 1, 0), 2 * Math.atan2(g.quaternion.y, g.quaternion.w)), Math.min(1, dt * 14)); }   // 着いたら車輪で立つ（傾きを戻す）
-    g.rotateOnWorldAxis(_s.set(0, 1, 0), loose.w * dt); loose.w *= Math.exp(-dt * 1.2); loose.v.x *= Math.exp(-dt * 0.5); loose.v.z *= Math.exp(-dt * 0.5); };
+  const looseTick = (dt, drift) => { if (!loose || !loose.on) return; const g = loose.g; loose.v.y -= 12 * dt; g.position.addScaledVector(loose.v, dt); const onG = g.position.y <= 0; if (onG) { g.position.y = 0; loose.v.y = loose.v.y < -0.8 ? -loose.v.y * 0.3 : 0; g.quaternion.slerp(_q.setFromAxisAngle(_s.set(0, 1, 0), 2 * Math.atan2(g.quaternion.y, g.quaternion.w)), Math.min(1, dt * 14)); }   // 着いたら車輪で立つ（傾きを戻す）
+    g.rotateOnWorldAxis(_s.set(0, 1, 0), loose.w * dt); loose.w *= Math.exp(-dt * 1.2); loose.v.x *= Math.exp(-dt * 0.5);
+    if (drift > 0) { if (onG) loose.v.z += (drift - loose.v.z) * Math.min(1, dt * 0.7); if (g.position.z > 80) { loose.on = false; g.visible = false; } }   // 倒された相手の板（docs/78 §25）：転がる抵抗で路面に対して減速し、流れの後ろへ置いていかれる
+    else loose.v.z *= Math.exp(-dt * 0.5); };
   C.revive = () => { C.broken = false; board.visible = true; if (loose) { loose.on = false; loose.g.visible = false; } if (halves) for (const h of halves) { h.on = false; h.m.visible = false; } X.tq = null; X.toff.set(0, 0, 0); X.glow = 0; X.shrink = 0; C.mv.scale.setScalar(1); C.root.visible = true; if (own && own.uFlash) own.uFlash.value.setRGB(0, 0, 0); };
   C.disposeFall = () => { if (loose) { parent.remove(loose.g); loose = null; } if (halves) for (const h of halves) { parent.remove(h.m); h.m.geometry.dispose(); } halves = null; };
 }
