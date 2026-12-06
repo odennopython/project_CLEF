@@ -223,12 +223,15 @@ export function buildNagi(vrm, root, rig, opt) {
   let gBodyL = mergeGeometries([...bodyParts.filter((p) => p.line).map((p) => lineGeo(p)).filter(Boolean), ...shells, ...(opt.lineLod === false ? gearL : [])], false), faceL = faceParts.filter((p) => p.line), gFaceL = faceL.length ? mergeGeometries(faceL.map((p) => geoOf(p)), false) : null;
   info.tris = { body: gBody.index.count / 3, bodyLine0: gBodyL.index.count / 3 + (opt.lineLod === false ? 0 : gearL.reduce((a, g) => a + g.index.count / 3, 0)), face: gFace ? gFace.index.count / 3 : 0, faceLine0: gFaceL ? gFaceL.index.count / 3 : 0 };
   // 線の殻を簡略化（lod.js）：本体はそのまま、線の三角形だけを減らす。?lineLod=0 で前の（本体と同じ形の）線
-  if (opt.lineLod !== false) { const img = cx.getImageData(0, 0, AS, AS).data, sample = (u, v) => { const k = (Math.min(AS - 1, Math.max(0, Math.floor(v * AS))) * AS + Math.min(AS - 1, Math.max(0, Math.floor(u * AS)))) * 4; return [img[k], img[k + 1], img[k + 2], img[k + 3]]; };
+  // 本体の簡略版（遠い・小さい時に代わりに描く。docs/78 §42）：UV・骨の重み・色は元のまま、継ぎ目と透明の抜ける面（髪の板）は崩さない。?bodyLod=0 で作らない
+  let sample = null; const getSample = () => { if (sample) return sample; const img = cx.getImageData(0, 0, AS, AS).data; sample = (u, v) => { const k = (Math.min(AS - 1, Math.max(0, Math.floor(v * AS))) * AS + Math.min(AS - 1, Math.max(0, Math.floor(u * AS)))) * 4; return [img[k], img[k + 1], img[k + 2], img[k + 3]]; }; return sample; };
+  let gBodyLo = null; if (opt.bodyLod !== false) { gBodyLo = lineHull(gBody, { body: true, sample: getSample(), white: [wu, wv], keep: opt.bodyLodKeep || 0.4, maxErr: 0.006 * s, pad: 0, flip: 0.9, wPen: 3e-6 * s * s, cPen: 6e-6 * s * s, uvPen: 1e-3 * s * s }); info.tris.bodyLo = gBodyLo.index.count / 3; }
+  if (opt.lineLod !== false) { const sample = getSample();
     const lo = Object.assign({ sample, white: [wu, wv], keep: 0.24, maxErr: 0.0035 * s, pad: 0, flip: 0.92, wPen: 3e-6 * s * s, cPen: 6e-6 * s * s }, opt.lineLodOpt || {});
     gBodyL = lineHull(gBodyL, lo); if (gearL.length) { const gl = mergeGeometries(gearL, false); for (const k of Object.keys(gl.attributes)) if (!gBodyL.attributes[k]) gl.deleteAttribute(k); gBodyL = mergeGeometries([gBodyL, gl], false); }
     if (gFaceL) gFaceL = lineHull(gFaceL, Object.assign({}, lo, { keep: 0.4, maxErr: 0.0025 * s, pad: 0.0006 * s, cPen: 0.3e-6 * s * s, wPen: 0.5e-6 * s * s, flip: 0.85 }, opt.faceLodOpt || {})); }
   info.lod = [gBodyL.userData.lod, gFaceL && gFaceL.userData.lod]; info.tris.bodyLine = gBodyL.index.count / 3; info.tris.faceLine = gFaceL ? gFaceL.index.count / 3 : 0;
-  return assemble(vrm, { geos: { body: gBody, bodyL: gBodyL, face: gFace, faceL: gFaceL }, cv, tc, thRect, faceSrc: faceParts.length ? prims.indexOf(faceParts[0].m) : -1, info });
+  return assemble(vrm, { geos: { body: gBody, bodyLo: gBodyLo, bodyL: gBodyL, face: gFace, faceL: gFaceL }, cv, tc, thRect, faceSrc: faceParts.length ? prims.indexOf(faceParts[0].m) : -1, info });
 }
 // 作り替えの結果（形・アトラス・顔影の絵）から描くメッシュを組む。IndexedDB のキャッシュ（cache.js）から戻す時もここを通る
 export function assemble(vrm, res) {
@@ -243,6 +246,7 @@ export function assemble(vrm, res) {
     const line = mat.clone(); line.uniforms = Object.assign({}, mat.uniforms, { uOutline: { value: 1 }, uWidth: { value: 0.0015 } }); line.side = THREE.BackSide; line.vertexColors = true;
     const meshes = [mk(G.body, mat), mk(G.bodyL, line)]; meshes[1].userData.isLine = true;
     if (G.face) { meshes.push(mk(G.face, mat, src)); if (G.faceL) { const l = mk(G.faceL, line, src); l.userData.isLine = true; meshes.push(l); } }
+    if (G.bodyLo) { const lo = mk(G.bodyLo, mat); lo.visible = false; lo.userData.isLod = true; meshes.lo = lo; }   // 本体の簡略版：meshes の外に持つ（映り込み・出し入れで一緒に触らない。chars.js が距離で切り替える）
     return meshes; } };
 }
 export function loft(rings, closed = true) {

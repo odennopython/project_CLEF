@@ -126,6 +126,7 @@ function buildBoard(s, cm, deckCol, stripeCol) {
   const m = new THREE.Mesh(mergeGeometries(geos, false), cm({ vertexColors: true, name: 'board' })); g.add(m, outlineOf(m, m.material, 0.002)); return g;
 }
 const RIM_HOT = new THREE.Color(4.2, 3.6, 3.0);   // 強めた縁の光の行き先（白に近い暖色。HDR）
+const LOD_D = 3.4, _lp = V();   // 本体の簡略版へ替える、カメラからの距離（m）
 const _t = V(), _s = V(), _u = V(), _w = V(), _p = V(), _dw = V(), _fr = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 class Streamer {   // lab.js の写し（ポニーテールの房）
   constructor(o) { Object.assign(this, { n: 14, len: 1.2, w0: 0.1, w1: 0.14, th: 0.012, sides: 8, wind: 50, grav: 9, flutter: 0.8, phase: 0, taper: 0, lift: 0.0 }, o);
@@ -413,6 +414,9 @@ async function makeVRMChar(o, gltf) {
   const Q = window.RIDE && window.RIDE.query, bo = hero ? { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true } : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
   const built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) });
   const meshes = built.make(cm); own.uThMap.value = built.thMap;
+  // 本体の簡略版（docs/78 §42）：カメラから遠い（画面で小さい）時は、本体の三角形の約 4 割の形に替える。同じ骨・材質・UV＝見た目は同じで、近い寄りの画（弾き成功・とどめ）では元の形。切り替えは距離に幅を持たせる（行き来でちらつかない）
+  const lo = meshes.lo || null, LODQ = (window.RIDE && window.RIDE.query && window.RIDE.query.get('bodylod')) || ''; let lodOn = false, mirrored = false;
+  const setBody = (on) => { lodOn = on; if (!lo || mirrored) return; meshes[0].visible = !on; lo.visible = on; };
   // 映り込み（雨の夜の濡れた路面、docs/75 §14）用の代役：線の殻（簡略化した形。色は頂点に焼いてある）を本体の材質で表から描く。映り込みの描画の間だけ本体と入れ替える＝三角形を約 1/4 に
   const proxies = meshes.filter((m) => m.userData.isLine).map((l) => { const p = new THREE.SkinnedMesh(l.geometry, meshes[0].material); p.bind(l.skeleton, l.bindMatrix); p.frustumCulled = false; if (l.morphTargetInfluences) { p.morphTargetInfluences = l.morphTargetInfluences; p.morphTargetDictionary = l.morphTargetDictionary; } p.visible = false; p.userData.mirrorProxy = true; l.parent.add(p); return p; }); own.uThRect.value.fromArray(built.thRect); own.uUseTh.value = 1; own.uDrain.value = RV ? RV.drain || 0 : 0;
   // 得物の先と握り：静止姿勢で、手の骨からの相対位置を覚える（小物は手の骨に 100% で付いている）
@@ -469,6 +473,7 @@ async function makeVRMChar(o, gltf) {
     { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; boardStep(C, rig, dtA, s); rig.solve(P, dtA); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
       boardPlace(C, rig, dtA, s); }
     wind(st.t); apply(dt); root.updateMatrixWorld(true);
+    if (lo) { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; let on = LODQ === '1' ? true : LODQ === '0' ? false : lodOn; if (cam && !LODQ) { _lp.setFromMatrixPosition(rr.matrixWorld); const d = _lp.distanceTo(cam.position); C.camDist = d; on = d > (lodOn ? LOD_D * 0.9 : LOD_D * 1.1); } if (on !== lodOn || lo.visible === meshes[0].visible) setBody(on); }
     // 頭の座標（顔の陰・髪の輪）
     _m.makeRotationFromQuaternion(rig.wq.head).premultiply(rr.matrixWorld); _m.extractBasis(own.uHeadR.value, own.uHeadU.value, own.uHeadF.value);   // 鏡に置いた相手でも頭の軸が正しい（四元数にしない）
     own.uHeadR.value.normalize(); own.uHeadU.value.normalize(); own.uHeadF.value.normalize();
@@ -498,7 +503,7 @@ async function makeVRMChar(o, gltf) {
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
   C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
   C.setExpression = (e) => { const em = vrm.expressionManager; if (!em) return; for (const n of ['happy', 'angry', 'sad', 'relaxed']) { try { em.setValue(n, 0); } catch (x) { /* */ } } try { if (e === 'hurt') em.setValue('sad', 0.6); else if (e === 'triumphant') em.setValue('happy', 0.5); else if (e === 'calm') em.setValue('relaxed', 0.5); } catch (x) { /* */ } };
-  C.mirror = (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; };
+  C.mirror = (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
   C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; };   // 向き：主人公は相手の側（E.side）、相手は主人公の側（−E.side）。猫足は左から、無風は第二形で左右を入れ替える（combat.js の switchSide）
   C.syncTo = () => {};
   C.glint = (dur) => { C.glintUntil = performance.now() / 1000 + (dur || 0.1); };
@@ -510,7 +515,8 @@ async function makeVRMChar(o, gltf) {
     if (built.atlas) built.atlas.dispose(); if (built.thMap) built.thMap.dispose();
     try { VRMUtils.deepDispose(vrm.scene); } catch (e) { /* */ }
     C.disposed = true; };
-  C.stats = () => { let tris = 0; for (const m of meshes) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
+  C.stats = () => { let tris = 0; for (const m of meshes) if (!(lodOn && lo && m === meshes[0])) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; if (lodOn && lo) tris += lo.geometry.index.count / 3;   // 簡略版を描いている間は、本体の代わりにその三角形を数える
+    return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
   C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }

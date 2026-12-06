@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { buildNagi, assemble } from './nagi.js';
 
-export const VER = 1;
+export const VER = 2;   // 2：本体の簡略版（bodyLo）を足した（docs/78 §42）
 const DB = 'slice_built', STORE = 'b', TIMEOUT = 2500;
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 let dbp = null;
@@ -45,7 +45,7 @@ export async function buildNagiCached(vrm, root, rig, opt, o) {
       if (hit && hit.ver === VER) {
         const [cv, tc] = await Promise.all([toCanvas(hit.atlas), toCanvas(hit.th)]);
         const info = reviveInfo(hit.info);
-        const built = assemble(vrm, { geos: { body: unpackGeo(hit.geos.body), bodyL: unpackGeo(hit.geos.bodyL), face: unpackGeo(hit.geos.face), faceL: unpackGeo(hit.geos.faceL) }, cv, tc, thRect: hit.thRect, faceSrc: hit.faceSrc, info });
+        const built = assemble(vrm, { geos: { body: unpackGeo(hit.geos.body), bodyLo: unpackGeo(hit.geos.bodyLo), bodyL: unpackGeo(hit.geos.bodyL), face: unpackGeo(hit.geos.face), faceL: unpackGeo(hit.geos.faceL) }, cv, tc, thRect: hit.thRect, faceSrc: hit.faceSrc, info });
         info.cache = 'hit'; info.buildMs = Math.round(performance.now() - t0); hide(info, Promise.resolve(false)); return built;
       }
     } catch (e) { console.info('[slice] 作り替えのキャッシュを読めなかった（作り替える）：' + (e && e.message)); }
@@ -56,7 +56,7 @@ export async function buildNagiCached(vrm, root, rig, opt, o) {
     try { const r = built.res, G = r.geos;
       const [atlas, th] = await Promise.all([png(r.cv), png(r.tc)]);
       const clean = JSON.parse(JSON.stringify(info, (k, v) => (k === 'cache' || k === 'buildMs' ? undefined : v)));
-      await put(key, { ver: VER, geos: { body: packGeo(G.body), bodyL: packGeo(G.bodyL), face: packGeo(G.face), faceL: packGeo(G.faceL) }, atlas, th, thRect: r.thRect, faceSrc: r.faceSrc, info: clean }, prefix);
+      await put(key, { ver: VER, geos: { body: packGeo(G.body), bodyLo: packGeo(G.bodyLo), bodyL: packGeo(G.bodyL), face: packGeo(G.face), faceL: packGeo(G.faceL) }, atlas, th, thRect: r.thRect, faceSrc: r.faceSrc, info: clean }, prefix);
       return true;
     } catch (e) { console.info('[slice] 作り替えのキャッシュを置けなかった：' + (e && e.message)); return false; } })());
   return built;

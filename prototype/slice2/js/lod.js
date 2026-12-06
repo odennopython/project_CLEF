@@ -14,12 +14,14 @@ export function lineHull(geo, o) {
   const P = geo.attributes.position, N = geo.attributes.normal, UV = geo.attributes.uv, COL = geo.attributes.color, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, KD = geo.attributes.aKind;
   const I0 = geo.index.array, n0 = P.count;
   // ── 頂点ごとの線の色（テクスチャ×頂点色、リニア）と、三角形ごとの透明の判定（元の線は alphaTest で抜けていた所） ──
+  // o.body（本体の簡略版）：見えている面なので、色・UV・骨の重みは元のまま残し（色は頂点色をそのまま、UV の継ぎ目は溶接しない）、透明の抜けを持つ面（髪の板など）の頂点は潰さない
   const col = new Float32Array(n0 * 3);
-  for (let i = 0; i < n0; i++) { const t = o.sample(UV.getX(i), UV.getY(i)), c = COL ? [COL.getX(i), COL.getY(i), COL.getZ(i)] : [1, 1, 1]; col[i * 3] = s2l(t[0]) * c[0]; col[i * 3 + 1] = s2l(t[1]) * c[1]; col[i * 3 + 2] = s2l(t[2]) * c[2]; }
+  for (let i = 0; i < n0; i++) { if (o.body) { col[i * 3] = COL ? COL.getX(i) : 1; col[i * 3 + 1] = COL ? COL.getY(i) : 1; col[i * 3 + 2] = COL ? COL.getZ(i) : 1; continue; }
+    const t = o.sample(UV.getX(i), UV.getY(i)), c = COL ? [COL.getX(i), COL.getY(i), COL.getZ(i)] : [1, 1, 1]; col[i * 3] = s2l(t[0]) * c[0]; col[i * 3 + 1] = s2l(t[1]) * c[1]; col[i * 3 + 2] = s2l(t[2]) * c[2]; }
   // ── 溶接：位置（0.05mm に丸める）と材質の種類が同じ頂点を1つに ──
   const key = new Map(), wid = new Int32Array(n0), rep = [];
   // 同じ位置でも法線が大きく違う頂点（襟の折り返しなどの角）は溶接しない：平均すると法線が狂い、線の殻が面の外へ突き出た
-  for (let i = 0; i < n0; i++) { const k = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4) + ',' + (KD ? KD.getX(i) : 0); let L = key.get(k); if (!L) key.set(k, L = []);
+  for (let i = 0; i < n0; i++) { const k = Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4) + ',' + (KD ? KD.getX(i) : 0) + (o.body ? ',' + Math.round(UV.getX(i) * 1e4) + ',' + Math.round(UV.getY(i) * 1e4) : ''); let L = key.get(k); if (!L) key.set(k, L = []);
     let w = -1; for (const c of L) { const r = rep[c]; if (N.getX(r) * N.getX(i) + N.getY(r) * N.getY(i) + N.getZ(r) * N.getZ(i) > 0.8) { w = c; break; } }
     if (w < 0) { w = rep.length; L.push(w); rep.push(i); } wid[i] = w; }
   const nv = rep.length, pos = new Float64Array(nv * 3), nor = new Float64Array(nv * 3), wc = new Float64Array(nv * 3), cnt = new Float64Array(nv);
@@ -32,9 +34,10 @@ export function lineHull(geo, o) {
     for (let k = 0; k < 4; k++) { const ib = bi[b * 4 + k]; let found = 0; for (let j = 0; j < 4; j++) if (bi[a * 4 + j] === ib) found = 1; if (!found) d += bw[b * 4 + k]; } return d; };
   const cDiff = (a, b) => Math.abs(wc[a * 3] - wc[b * 3]) + Math.abs(wc[a * 3 + 1] - wc[b * 3 + 1]) + Math.abs(wc[a * 3 + 2] - wc[b * 3 + 2]);
   // ── 面（透明な面と潰れた面は捨てる） ──
-  const F = [];
+  const F = [], lock = new Uint8Array(nv);
   for (let i = 0; i < I0.length; i += 3) { const a = I0[i], b = I0[i + 1], c = I0[i + 2];
-    if (o.sample) { let tr = 0; for (const [wa, wb] of [[1 / 3, 1 / 3], [1, 0], [0, 1], [0, 0]]) { const wc = 1 - wa - wb; if (o.sample(UV.getX(a) * wa + UV.getX(b) * wb + UV.getX(c) * wc, UV.getY(a) * wa + UV.getY(b) * wb + UV.getY(c) * wc)[3] < 128) tr++; } if (tr) continue; }   // 一部でも抜ける面は線を作らない（元は alphaTest で画素ごとに抜けていた）
+    let tr = 0; if (o.sample) { for (const [wa, wb] of [[1 / 3, 1 / 3], [1, 0], [0, 1], [0, 0]]) { const wc = 1 - wa - wb; if (o.sample(UV.getX(a) * wa + UV.getX(b) * wb + UV.getX(c) * wc, UV.getY(a) * wa + UV.getY(b) * wb + UV.getY(c) * wc)[3] < (o.body ? 255 : 128)) tr++; } if (tr && !o.body) continue; }
+    if (tr && o.body) { lock[wid[a]] = lock[wid[b]] = lock[wid[c]] = 1; }   // 一部でも抜ける面は線を作らない（元は alphaTest で画素ごとに抜けていた）
     const A = wid[a], B = wid[b], Cc = wid[c]; if (A === B || B === Cc || A === Cc) continue; F.push(A, B, Cc); }
   let nf = F.length / 3; const f = Int32Array.from(F), alive = new Uint8Array(nf).fill(1);
   const vf = Array.from({ length: nv }, () => []); for (let i = 0; i < nf; i++) for (let k = 0; k < 3; k++) vf[f[i * 3 + k]].push(i);
@@ -51,10 +54,12 @@ export function lineHull(geo, o) {
       const d = -(px * pos[e.a * 3] + py * pos[e.a * 3 + 1] + pz * pos[e.a * 3 + 2]); addQ(e.a, px, py, pz, d, 8); addQ(e.b, px, py, pz, d, 8); } }
   const SUMQ = new Float64Array(11);   // u を v へ潰す費用：二つの二次誤差の和の v での値（平面の数で割った平均の二乗距離）＋重みと色の違いの罰
   const qsum = (v) => { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], q = SUMQ; return q[0] * x * x + 2 * q[1] * x * y + 2 * q[2] * x * z + 2 * q[3] * x + q[4] * y * y + 2 * q[5] * y * z + 2 * q[6] * y + q[7] * z * z + 2 * q[8] * z + q[9]; };
-  const costOf = (u, v) => { for (let k = 0; k < 11; k++) SUMQ[k] = Q[u * 11 + k] + Q[v * 11 + k]; return Math.max(0, qsum(v)) / Math.max(1, SUMQ[10]) + o.wPen * wDiff(u, v) + o.cPen * cDiff(u, v); };
+  const uvOf = (w) => { const r = rep[w]; return [UV.getX(r), UV.getY(r)]; };
+  const uvDiff = (a, b) => { const A = uvOf(a), B = uvOf(b); return Math.abs(A[0] - B[0]) + Math.abs(A[1] - B[1]); };
+  const costOf = (u, v) => { if (lock[u]) return Infinity; for (let k = 0; k < 11; k++) SUMQ[k] = Q[u * 11 + k] + Q[v * 11 + k]; return Math.max(0, qsum(v)) / Math.max(1, SUMQ[10]) + o.wPen * wDiff(u, v) + o.cPen * cDiff(u, v) + (o.body ? o.uvPen * uvDiff(u, v) : 0); };
   // ── 二分ヒープ（古い候補は版の番号で見分けて捨てる） ──
   const hc = [], hu = [], hv = [], hs = [], stamp = new Int32Array(nv);
-  const push = (c, u, v) => { let i = hc.length; hc.push(c); hu.push(u); hv.push(v); hs.push(stamp[u] * 65536 + (stamp[v] & 65535)); while (i > 0) { const p = (i - 1) >> 1; if (hc[p] <= hc[i]) break; [hc[p], hc[i]] = [hc[i], hc[p]]; [hu[p], hu[i]] = [hu[i], hu[p]]; [hv[p], hv[i]] = [hv[i], hv[p]]; [hs[p], hs[i]] = [hs[i], hs[p]]; i = p; } };
+  const push = (c, u, v) => { if (!(c < Infinity)) return; let i = hc.length; hc.push(c); hu.push(u); hv.push(v); hs.push(stamp[u] * 65536 + (stamp[v] & 65535)); while (i > 0) { const p = (i - 1) >> 1; if (hc[p] <= hc[i]) break; [hc[p], hc[i]] = [hc[i], hc[p]]; [hu[p], hu[i]] = [hu[i], hu[p]]; [hv[p], hv[i]] = [hv[i], hv[p]]; [hs[p], hs[i]] = [hs[i], hs[p]]; i = p; } };
   const pop = () => { const r = [hc[0], hu[0], hv[0], hs[0]], L = hc.length - 1; hc[0] = hc[L]; hu[0] = hu[L]; hv[0] = hv[L]; hs[0] = hs[L]; hc.pop(); hu.pop(); hv.pop(); hs.pop();
     let i = 0; for (;;) { const l = 2 * i + 1, rr = l + 1; let m = i; if (l < hc.length && hc[l] < hc[m]) m = l; if (rr < hc.length && hc[rr] < hc[m]) m = rr; if (m === i) break; [hc[m], hc[i]] = [hc[i], hc[m]]; [hu[m], hu[i]] = [hu[i], hu[m]]; [hv[m], hv[i]] = [hv[i], hv[m]]; [hs[m], hs[i]] = [hs[i], hs[m]]; i = m; } return r; };
   const nbrs = (v, out) => { out.clear(); for (const fi of vf[v]) if (alive[fi]) for (let k = 0; k < 3; k++) { const w = f[fi * 3 + k]; if (w !== v) out.add(w); } return out; };
@@ -82,7 +87,7 @@ export function lineHull(geo, o) {
   const out = new THREE.BufferGeometry(), m = used.length;
   for (const name in geo.attributes) { const a = geo.attributes[name], sz = a.itemSize, arr = new a.array.constructor(m * sz); for (let i = 0; i < m; i++) for (let k = 0; k < sz; k++) arr[i * sz + k] = a.getComponent(rep[used[i]], k); out.setAttribute(name, new THREE.BufferAttribute(arr, sz, a.normalized)); }
   const OP = out.attributes.position, ON = out.attributes.normal, OC = out.attributes.color, OU = out.attributes.uv;
-  for (let i = 0; i < m; i++) { const w = used[i], pd = Math.min(o.pad, err[w] * 0.5); OP.setXYZ(i, pos[w * 3] + nor[w * 3] * pd, pos[w * 3 + 1] + nor[w * 3 + 1] * pd, pos[w * 3 + 2] + nor[w * 3 + 2] * pd); ON.setXYZ(i, nor[w * 3], nor[w * 3 + 1], nor[w * 3 + 2]); OC.setXYZ(i, wc[w * 3], wc[w * 3 + 1], wc[w * 3 + 2]); OU.setXY(i, o.white[0], o.white[1]); }
+  for (let i = 0; i < m; i++) { const w = used[i], pd = o.body ? 0 : Math.min(o.pad, err[w] * 0.5); OP.setXYZ(i, pos[w * 3] + nor[w * 3] * pd, pos[w * 3 + 1] + nor[w * 3 + 1] * pd, pos[w * 3 + 2] + nor[w * 3 + 2] * pd); ON.setXYZ(i, nor[w * 3], nor[w * 3 + 1], nor[w * 3 + 2]); if (o.body) continue; OC.setXYZ(i, wc[w * 3], wc[w * 3 + 1], wc[w * 3 + 2]); OU.setXY(i, o.white[0], o.white[1]); }
   if (geo.morphAttributes.position) { for (const name in geo.morphAttributes) out.morphAttributes[name] = geo.morphAttributes[name].map((a) => { const arr = new Float32Array(m * 3); for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.getComponent(rep[used[i]], k); return new THREE.BufferAttribute(arr, 3); }); out.morphTargetsRelative = geo.morphTargetsRelative; }
   out.setIndex(idx); st.out = idx.length / 3; out.userData.lod = st;
   return out;
