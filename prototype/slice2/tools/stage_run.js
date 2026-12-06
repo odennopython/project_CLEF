@@ -1,0 +1,24 @@
+// ステージ通しの実機側（headless。docs/78 §31）：autostart で 10 セット＋ボスを bot が通す。描画は 8 コマに 1 回。
+//   node tools/stage_run.js [bot=human] [seed=7] [撮る=1]   環境変数 LIMIT（ゲーム秒の上限、既定 700）
+//   測る物：描画回数・三角形・テクスチャ MB の最大、console の error/warning、セットごとの風の強さ、負けた回数（負けたら最初へ戻る）、2 人の組での影（waiter）の出方と同時に描く人物の数、クリアの演出。
+const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
+(async () => { const b = await launch(); const bot = process.argv[2] || 'human', seed = process.argv[3] || '7', shoot = process.argv[4] !== '0';
+  const { p, errs, loadMs } = await open(b, 390, 844, 1, `autostart&bot=${bot}&seed=${seed}&q=high&fresh${process.env.Q ? '&' + process.env.Q : ''}`);
+  const agg = { calls: 0, tris: 0, tex: 0, wind: [], fights: [], restarts: 0, waiterMax: 0, shots: [], two: 0, twoTris: 0, twoTex: 0 }; const tl = { i: null, a: null, t: null, arr: [], tell: [] }; let t = 0, lastEv = 0, lastEi = -1, n = 0, shotAt = {};
+  const LIMIT = +(process.env.LIMIT || 700);
+  while (t < LIMIT) {
+    const r = await p.evaluate(async ([steps, lastEv]) => { const L = window.__slice, C = L.R.combat, out = []; for (let i = 0; i < steps; i++) { L.tick(1 / 60, i === steps - 1); const S = C.sim(); if (S) { if (S.events.length < lastEv) lastEv = 0; while (lastEv < S.events.length) { const e = S.events[lastEv++]; if (['fightStart', 'fightEnd', 'defeat', 'victory'].includes(e.type)) out.push(e.type + (e.ei !== undefined ? ':' + e.ei : '') + (e.restart ? ':restart' : '')); if ((e.type === 'issen' && e.final) || e.type === 'arrived' || e.type === 'tell') out.push('T:' + e.type + ':' + e.rt.toFixed(2)); } } }
+      const S = C.sim(), m = L.mem(), ui = L.R.state.phase, W = L.present.waiter; const el = document.querySelector('#ui .res'); if (ui === 'over' && el && el._go && L.R.time.real - L.R.ui._resAt > 1.0) el._go();
+      return { out, lastEv, info: L.info, tex: +(m.worldTexMB + m.skyMB + m.shadowMB + m.heroAtlasMB + m.enemyAtlasMB + (m.corpseAtlasMB || 0) + m.thMapMB * (m.corpseAtlasMB ? 3 : 2)).toFixed(1), two: !!m.corpseAtlasMB, ei: S ? S.ei : -1, mode: S && S.mode, phase: ui, wind: L.R.windLevel, waiter: W ? +W.a.toFixed(2) : 0, losses: S ? S.losses : 0, rt: S ? S.rt : 0, errN: 0 }; }, [8, lastEv]);
+    lastEv = r.lastEv; t += 8 / 60; if (r.info) { agg.calls = Math.max(agg.calls, r.info.calls); agg.tris = Math.max(agg.tris, r.info.tris); } agg.tex = Math.max(agg.tex, r.tex); agg.waiterMax = Math.max(agg.waiterMax, r.waiter);
+    if (r.two) { agg.two++; if (r.info) agg.twoTris = Math.max(agg.twoTris, r.info.tris); agg.twoTex = Math.max(agg.twoTex, r.tex); }
+    for (const e of r.out) { if (e.startsWith('T:')) { const [, ty, v] = e.split(':'); if (ty === 'issen') { tl.i = +v; tl.a = tl.t = null; } else if (ty === 'arrived' && tl.i !== null && tl.a === null) { tl.a = +v; tl.arr.push(+(tl.a - tl.i).toFixed(2)); } else if (ty === 'tell' && tl.a !== null && tl.t === null) { tl.t = +v; tl.tell.push(+(tl.t - tl.i).toFixed(2)); } continue; } if (e.startsWith('fightEnd')) agg.fights.push({ t: +t.toFixed(1), ei: r.ei }); if (e.includes('restart')) agg.restarts++; if (e.startsWith('victory')) agg.wind.push({ ei: r.ei, wind: +r.wind.toFixed(2), t: +t.toFixed(1) }); }
+    const key = (k) => { if (shotAt[k]) return false; shotAt[k] = 1; return true; };
+    if (shoot) { const nm = r.waiter > 0.9 && key('waiter' + r.ei) ? 'waiter' + r.ei : r.mode === 'arrive' && r.ei >= 5 && r.ei <= 6 && key('arrive' + r.ei) ? 'arrive' + r.ei : r.phase === 'clear' && key('clear') ? 'clear' : '';
+      if (nm && agg.shots.length < 14) { if (nm === 'clear') { /* 演出が満ちるまで少し進める */ await p.evaluate(() => { for (let i = 0; i < 240; i++) window.__slice.tick(1 / 60, i === 239); }); } const f = `stage_${nm}.png`; await p.screenshot({ path: path.join(SLICE2, 'shots', f) }); agg.shots.push(f); } }
+    if (r.phase === 'clear') { agg.end = { t: +t.toFixed(1), losses: r.losses, rt: +r.rt.toFixed(1), wind: r.wind }; break; }
+  }
+  const avg = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : null);
+  const seam = await p.evaluate(() => { const L = window.__slice; return { early: L.SEAM.early || 0, forced: L.SEAM.forced || 0, waited: L.SEAM.log.filter((x) => x.waited !== undefined).map((x) => x.waited), readyMs: L.SEAM.log.filter((x) => x.readyMs).map((x) => x.readyMs) }; });
+  const out = { tempo: { issen_to_arrived: tl.arr, avgArr: avg(tl.arr), issen_to_tell: tl.tell, avgTell: avg(tl.tell) }, seam, bot, seed, loadMs, end: agg.end, calls: agg.calls, tris: agg.tris, texMB: agg.tex, restarts: agg.restarts, waiterMax: agg.waiterMax, windAtVictory: agg.wind, fights: agg.fights.length, two: { n: agg.two, tris: agg.twoTris, tex: agg.twoTex }, shots: agg.shots, errs };
+  fs.writeFileSync(path.join(SLICE2, 'shots', `stage_run_${bot}_${seed}.json`), JSON.stringify(out, null, 1)); console.log(JSON.stringify(out)); await b.close(); })();

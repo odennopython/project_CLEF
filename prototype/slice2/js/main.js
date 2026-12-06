@@ -3,7 +3,7 @@
 // 世界：街の区間（約 185m）を3つ並べ、カメラが通り過ぎた区間を先へ送る（影の地図は元の区間だけを描き、材質が z を折り返して読む）。地面と道は長く一枚で敷く（水たまりは世界座標のノイズなので継ぎ目が無い）。遠景の板は二人と一緒に進む。
 // 人物と効果とカメラは「乗り物の座標」（ride＝主人公が原点、相手は +x）に置き、ride を街の中で -z へ進める。combat.js の座標（主人公＝原点）はそのまま使える。
 import * as THREE from 'three';
-import { U, sunDir, THEME, setNightDefines } from './mat.js';
+import { U, sunDir, THEME, setNightDefines, NOON } from './mat.js';
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
 import { setupNight } from './night.js';
 import { buildWorld, chunkGeometry, roadSeams } from './world.js';
@@ -128,7 +128,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const SM = LOADQ.shadow;
   const renderShadow = () => { const srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     inst.forEach((g) => { g.visible = false; }); scene.add(full);
-    const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-54, 54, 34, -34, 1, 700); cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-54, 54, 34, -34, 1, 700);
+    const bbS = new THREE.Box3().setFromObject(full); bbS.min.x = Math.max(bbS.min.x, -28); bbS.max.x = Math.min(bbS.max.x, 28);   // 街の区間（道の両側 28m まで。それより外の遠景の箱は影を受けるだけで落とさない）
+    if (NOON) bbS.getCenter(c);   // ステージ1：箱は街の区間の実際の範囲を太陽の向きから見た大きさに合わせる（太陽を高くしても影が切れない。docs/78 §29）
+    cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    if (NOON) { const bb = bbS, v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(cam.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      cam.left = x0 - 1; cam.right = x1 + 1; cam.bottom = y0 - 1; cam.top = y1 + 1; cam.updateProjectionMatrix(); L.shadowBox = [cam.right - cam.left, cam.top - cam.bottom]; }
     const saved = []; scene.traverse((o) => { if (o.isMesh) { saved.push([o, o.material, o.visible]); if (o.userData.cast && o.userData.depth) o.material = o.userData.depth; else o.visible = false; } });
     renderer.setRenderTarget(srt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null);
     for (const [o, m, v] of saved) { o.material = m; o.visible = v; } scene.remove(full); inst.forEach((g) => { g.visible = true; });
@@ -146,7 +152,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   say('人物を整えています…');
   const blobUrl = (b) => (b instanceof Error ? null : URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' }))), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
   const [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
-  let enemy = enemy0; const enemies = { grunt: enemy0 };   // 相手は1人ずつしか持たない（次の相手を作ったら前の相手を捨てる＝テクスチャ 100MB 以下）
+  let enemy = enemy0; const enemies = { grunt0: enemy0 };   // 置き場の名は combat.js の戦いの key（型＋0/1。同じ型が続いても前の相手と別の人物にする）
+    // 相手は1人ずつしか持たない（次の相手を作ったら前の相手を捨てる＝テクスチャ 100MB 以下）
   if (uA) URL.revokeObjectURL(uA); if (uB) URL.revokeObjectURL(uB);
   L.loadInfo.charsMs = Math.round(performance.now() - T0);
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
@@ -233,10 +240,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.world = R.world || {}; R.world.setTheme = (name) => { if (name === 'night' && SEAM.nightDue) return;   /* 雨の夜は落車の画の終わり（重ね合わせの中）で切り替える（docs/78 §28） */ if (name !== THEME.name) setTheme(name); else if (name === 'yoi' && !SEAM.ramped) setTheme('yoi'); SEAM.ramped = false; };   // combat.js の beginDuel が呼ぶ（暗転の中で既に切り替えてあれば、宵の進みを戻すだけ）
   L.switchLog = []; L.setTheme = setTheme; L.THEME = THEME; L.EVE = EVE; L.enemies = enemies;
   // 次の戦いの用意：相手を作り（前の相手を捨てる）、区画を切り替える
-  const kindAt = (n) => ROUNDS[n].kind;
+  const kindAt = (n) => ROUNDS[n].key;   // 人物の置き場の名（型は名の末尾の数字を除いた物）
   // 次の相手は、勝負がついた後（duel:clear＝引いて空を見る間）に作り始める＝暗転を短く。作るだけで描かない（hidden＝絵を GPU へ送らない）。前の相手は暗転の中で捨てる
   const building = {}, ready = {};
-  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = (async () => { const role = ROLE_OF[kind], k = VRM_OF(role), t0 = performance.now();
+  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = (async () => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url);
     e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })().finally(() => { delete building[kind]; }));
@@ -246,7 +253,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const key of Object.keys(enemies)) { const o = enemies[key]; if (key !== kind && o && !o.disposed && o !== hero && o !== keep) { o.dispose(); delete enemies[key]; } }   // 前の相手を捨てる（暗転の中なので見えない）。地続きでは、倒れて転がっている前の相手（keep）は画面の外へ流れ去るまで残す（下の corpse:gone で捨てる）
     enemies[kind] = e; return e; };
   R.bus.on('duel:clear', (d) => { const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });
-  const prepare = async (n) => { const rd = ROUNDS[n]; await ensureEnemy(rd.kind); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
+  const prepare = async (n) => { const rd = ROUNDS[n]; await ensureEnemy(rd.key); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
   const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#0f0c22;opacity:0;pointer-events:none;z-index:6'; document.body.appendChild(wipeEl);
@@ -280,7 +287,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   その絵を GPU から外すまで描かない（SEAM.hold＝present.js の held）。外したら 1 コマに 1 枚ずつ送り、シェーダーを組んでから見せ、待っていた登場（pass）を始める（S.arriveGo）。
   //   2 人を同時に描くコマは作らない（§25：テクスチャ・三角形の上限）。前の相手が 3.5 秒経っても隠れなければ、強めに隠す（転がり中でも）
   SEAM.forceAfter = 3.5;
-  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; const e = await ensureEnemy(rd.kind, prev);
+  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; const e = await ensureEnemy(rd.key, prev);
     if (e !== prev) { e._warm = false; SEAM.hold = { e, prev, n, st: 'wait', t0: R.time.real, tg: performance.now() }; }
     if (rd.theme === 'yoi' && THEME.name !== 'yoi') { setTheme('yoi', { keep: true, dur: 32 }); SEAM.ramped = true; }
     else if (rd.theme === 'night' && THEME.name !== 'night') { SEAM.nightDue = true; }   // 切り替えは落車の画の終わり（下の XF）
@@ -288,6 +295,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     SEAM.log.push({ n, kind: rd.kind, buildMs: Math.round(performance.now() - t0), at: +R.time.real.toFixed(2) }); };
   const holdTick = () => { const H = SEAM.hold; if (!H) return;
     if (H.st === 'wait') { const pv = H.prev, gone = !pv || pv.disposed || corpseGone() || !pv.root.visible;
+      if (!gone && present.hideCorpse && !cam.cine && R.time.real - H.t0 > 0.05) { present.hideCorpse(); SEAM.early = (SEAM.early || 0) + 1; }   // docs/78 §31：落車の画（寄せ）が終わって前を向いたら、転がった体は隠す（重ね合わせの写しが隠す＝xfAfterDraw）。次の相手の絵を早く GPU へ
       if (!gone && R.time.real - H.t0 > SEAM.forceAfter && present.hideCorpse) { present.hideCorpse(); SEAM.forced = (SEAM.forced || 0) + 1; }
       if (gone || (pv && !pv.root.visible)) { H.waited = +(R.time.real - H.t0).toFixed(2); H.freed = freeGpu(pv); H.st = 'warm'; warmEnemy(H.e).then(() => { H.st = 'done'; }); } return; }
     if (H.st === 'done') { SEAM.hold = null; const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(); SEAM.log.push({ shown: H.e.role, waited: H.waited, freed: H.freed, readyMs: Math.round(performance.now() - H.tg), at: +R.time.real.toFixed(2) }); } };
@@ -325,6 +333,28 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (!SEAM.on) { wipeStart(() => prepare(n), done); return; }
     L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => done && done()); };
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
+  // ── ステージ（js/stages.js、docs/78 §31）：クリアの演出（文字なし）・負けて最初のセットへ戻る用意・次のステージへ ──
+  //   クリア：ボスが倒れて風が 1 になった画のまま、暖かい光が 2.2 秒かけて画面に満ち、1.6 秒後から輪（触れる合図）が出る。触れたら暗転の中で最初の相手を用意し（前のステージの相手は捨てる）、次のステージ（無ければタイトル）へ。数も文字も出さない
+  const SR = { el: null, ring: null, t: 0, st: 'off' };
+  const SG = R.stages && R.stages.current ? R.stages : null;
+  if (SG) {
+    const res1 = R.ui.result;
+    R.ui.result = (d, cb) => {
+      if (!d || !d.win) return res1(d, cb);
+      if (SR.el) SR.el.remove();
+      const ui = document.getElementById('ui'), el = document.createElement('div'); el.className = 'res stclear';
+      el.style.cssText = 'position:absolute;inset:0;opacity:0;cursor:pointer;display:block;background:radial-gradient(ellipse 95% 72% at 50% 60%,rgba(255,226,170,.34),rgba(255,170,120,.14) 46%,rgba(24,17,46,.30) 100%)';
+      const ring = document.createElement('div'); ring.style.cssText = 'position:absolute;left:50%;bottom:calc(max(34px,env(safe-area-inset-bottom)) + 96px);width:44px;height:44px;margin-left:-22px;box-sizing:border-box;border:1.6px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(24,17,46,.6);opacity:0;animation:stRing 2.2s ease-in-out infinite';
+      el.appendChild(ring); ui.appendChild(el); SR.el = el; SR.ring = ring; SR.t = 0; SR.st = 'show';
+      if (!document.getElementById('stRingCss')) { const st = document.createElement('style'); st.id = 'stRingCss'; st.textContent = '@keyframes stRing{0%,100%{transform:scale(1);filter:brightness(.8)}50%{transform:scale(1.12);filter:brightness(1.1)}}'; document.head.appendChild(st); }
+      el._go = () => { if (SR.st !== 'show' || SR.t < 1.6) return false; SR.st = 'out'; wipeStart(() => prepare(0), () => { if (SR.el === el) { el.remove(); SR.el = null; } SR.st = 'off'; cb.onNext ? cb.onNext() : cb.onRetry && cb.onRetry(); }); return true; };
+      el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); el._go(); });
+    };
+    R.bus.on('title', () => { if (SR.el) { SR.el.remove(); SR.el = null; } SR.st = 'off'; });
+    R.stages.prepare = (n, done) => wipeStart(() => prepare(n), done);   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
+    R.stages.advance = (d) => { const n = (d && d.stage || SG.n) + 1; if (R.stages.defs[n]) { try { location.search = '?stage=' + n; } catch (e) { R.combat.toTitle(); } } else R.combat.toTitle(); };   // 次のステージ（世界が違うので読み直す）／無ければタイトル
+  }
+  const srTick = (rdt) => { if (SR.st === 'off' || !SR.el) return; SR.t += rdt; SR.el.style.opacity = Math.min(1, Math.max(0, (SR.t - 0.9) / 2.2)).toFixed(3); SR.ring.style.opacity = SR.t > 3.0 ? Math.min(1, (SR.t - 3.0) / 0.8).toFixed(3) : '0'; };
   // 2戦目の相手の見本を、1戦目の間に後ろで取っておく（IndexedDB に置く＝次は外へ行かない）。作り替えは暗転の中
   setTimeout(() => { vrmBuf('A'); vrmBuf('C'); }, 1500);
 
@@ -417,7 +447,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
     cityLod();
     R.ui.update(rdt);
-    wipeTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
+    wipeTick(rdt); srTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
     if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); }
   };
   L.travel = () => travel;

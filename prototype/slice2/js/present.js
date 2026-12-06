@@ -192,7 +192,7 @@ export function makePresent(o) {
   //   今：主人公の前（駆け抜けた向き）に立って振り返り、主人公（手前・下）と倒れる体（奥・上）を縦に重ねて撮る（縦長の画面は横が 24° しか無いので、二人は奥行きで並べる）。
   //   体が投げ出され・転がり・後ろへ流れるほど、カメラは少しずつ引いて上がり（前へ 5.4m → 最大 9.5m、高さ 1.9 → 2.9m）、注視は主人公と体の間を追う。体が止まって小さくなった所で終わり、前を向いた画へ切る
   //   長さ：寄せの画 0.75 秒＋この画 3.0 秒＝とどめから 3.75 秒（刃が抜けてから約 2.35 秒。倒れた体が画面にある時間）。カメラの足場は、駆け抜けの行き先（相手の 2.3m 先）＝画の始めで主人公がまだ相手の手前でも、手前に相手が大きく入らない
-  const KCAM = { dur: 3.0, fov: 43, ahead: 4.6, aheadK: 0.3, aheadMax: 8.5, side: 0.9, h: 1.8, hK: 0.09, hMax: 2.7, w0: 0.35, w1: 0.55 };
+  const KCAM = { dur: 1.45, fov: 43, ahead: 4.6, aheadK: 0.3, aheadMax: 8.5, side: 0.9, h: 1.8, hK: 0.09, hMax: 2.7, w0: 0.35, w1: 0.55 };
   const _kc = V();
   const killShot = (body, f, dest) => { const sx = -f.z, sz = f.x;   // 体は刃の抜けた横（+s）へ投げ出される。カメラもその側へ少し寄せる＝主人公と体が画面の中で左右に離れる
     return (u, t, sh) => { const hp = hero.root.position, bp = body.root.position, b = smooth((t - 0.9) / 1.2), hx = lerp(dest.x, hp.x, b), hz = lerp(dest.z, -hp.z, b), bx = bp.x, bz = -bp.z, sep = Math.hypot(bx - hx, bz - hz);
@@ -209,7 +209,7 @@ export function makePresent(o) {
   //   画面の外（写した頭と足が 0.4 秒続けて枠の外か、カメラの後ろ）へ出たら隠し、相手が替わっていれば 'corpse:gone'（main.js が GPU の絵を捨てる）
   const _ax = V(), _qa = new THREE.Quaternion(), _pj = V();
   // docs/78 §28：主人公の負け（§15）と同じ質量（重さ 15m/s²・二度目の跳ね 1.5m/s・投げ出し 2.9m/s）へ寄せた。旧 2.4m・1.6 回転・3.2m/s・1.35 秒
-  const FALL = { at: 0.55, dur: 1.2, dist: 2.0, vy: 2.9, bounce: 1.5, side: 1.0, along: 0.55, board: 3.2, slide: 1.2 };
+  const FALL = { at: 0.55, dur: 0.95, dist: 2.0, vy: 2.9, bounce: 1.5, side: 1.0, along: 0.55, board: 3.2, slide: 1.2 };
   // ── 転がりの回り方（docs/78 §28、主人公と相手で同じ）：旧は前後の軸で縦に 1.25〜1.6 回転（でんぐり返し）させ、回転が一周する所（体が縦）が路面の近くに来て「立って見える」コマが出た。
   //   今は (1) 空中で、動く向きを軸に横へ倒れ（90°）、(2) 同時に体の長い軸まわりに回り始め、路面に着いてからは長い軸まわりに転がる（丸太のように。路面の擦れで一定に減速）、
   //   (3) 終わりは胸が上（仰向け）になる回転の量（1.1〜1.7 回転）を選ぶ。体が縦になるのは投げ出された直後の空中だけ。
@@ -338,10 +338,36 @@ export function makePresent(o) {
     const d = segDist(_g, _t, _e0, _e1); if (d < H.rp.min) { H.rp.min = d; H.rp.d = S.dirPE().d; } if ((H.cutN || 0) > H.rp.cut0) H.rp.cut = true;
   }
 
+  // ── 待ち手の影（docs/78 §31、docs/86 §5.2）：2 人の組（stages.js）は「順番に攻める」。同時に描く人物は常に 1 人（2 人ぶんの絵・三角形を載せない）なので、
+  //   番の相手が倒れるまで、次の相手は道の先 15m に立つ遠景の影（箱を 1 つの形に束ねた物。三角形 約 70・描画 1 回・絵なし）として見せる。倒れたら同じ場所から本物が入ってくる
+  //   （combat.js の登場の経路 WAIT）。本物の絵が GPU に載るまで（held）の間は、影が登場の経路に沿って進む＝入りで消えて見えない時間を作らない
+  const WS = { g: null, a: 0 };
+  function waiterMake() {
+    const parts = [[0.24, 0.04, 0.9, 0, 0.1, 0], [0.30, 0.80, 0.20, 0, 0.52, 0], [0.44, 0.62, 0.26, 0, 1.23, 0], [0.20, 0.24, 0.22, 0, 1.66, 0.01], [0.05, 1.95, 0.05, 0.34, 0.97, 0.08], [0.60, 0.10, 0.20, 0, 1.45, 0]];
+    const pos = [], idx = []; let b = 0;
+    for (const [w, h, d, x, y, z] of parts) { const x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2, z0 = z - d / 2, z1 = z + d / 2;
+      pos.push(x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1);
+      for (const f of [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [3, 6, 2], [3, 7, 6], [0, 4, 7], [0, 7, 3], [1, 2, 6], [1, 6, 5]]) idx.push(b + f[0], b + f[1], b + f[2]); b += 8; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x2b2850, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 4; m.name = 'waiter'; ride.add(m); return m;
+  }
+  PR.waiter = WS;
+  function waiterTick(S, e, rdt) {
+    const rd = Cm.CFG.rounds, F = S && rd[S.ei], nx = F && rd[S.ei + 1], pair = !!(F && nx && nx.set === F.set && nx.foe > 0);
+    const arrW = !!(S && F && F.foe > 0 && S.mode === 'arrive' && o.held && e && o.held(e));
+    const want = !!S && S.mode !== 'defeat' && (pair || arrW);
+    WS.a += ((want ? 1 : 0) - WS.a) * Math.min(1, rdt * 3.5); if (!want && WS.a < 0.01) WS.a = 0;
+    if (WS.a <= 0) { if (WS.g) WS.g.visible = false; return; }
+    if (!WS.g) WS.g = waiterMake();
+    const g = WS.g, P = S.p, E = S.e, zW = arrW ? E.z : P.z + (nx && nx.path ? nx.path.z0 : 15), xW = arrW ? E.x : (nx && nx.side ? nx.side : 1) * 1.8;
+    g.visible = true; g.material.opacity = 0.5 * WS.a; g.position.set(xW, 0, -zW); g.rotation.y = 0;
+  }
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
   PR.update = (rdt) => {
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
     if (!S) {   // タイトル：主人公だけが滑る
+      waiterTick(null, e, rdt);
       place(hero, PR.h, 0, 0, 0, false, 0, true, null, null); hero.ext.jy = hero.ext.ry = hero.ext.bf = hero.ext.bspin = 0; hero.update(rdt); if (e) e.root.visible = false; cam.update(rdt, null, K, hero, e); return; }
     if (S !== PR.lastS) { PR.lastS = S; PR.h.init = false; PR.e.init = false; PR.h.pa = null; }
     const P = S.p, E = S.e; let pyaw = Math.atan2(E.x - P.x, E.z - P.z);
@@ -358,6 +384,7 @@ export function makePresent(o) {
       killTick(S, rdt);
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
+    waiterTick(S, e, rdt);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }

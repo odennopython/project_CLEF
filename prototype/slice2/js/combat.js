@@ -92,9 +92,11 @@ const EASE = { max: 3, dmg: 0, delay: 0 };
 //   docs/78 §28：とどめから次の構えまで 9〜10 秒 → 約 6 秒へ。とどめの残心（倒れ）2.9 → 2.0 秒（次の相手が居る時だけ。最後の相手は 2.9 のまま）、勝ってからの待ち 0.3 → 0.1 秒、
 //   登場 4.3〜4.5 → front 3.0 秒（20m 先から）・pass 2.35 秒（9m 後ろ＝前を向いたカメラのすぐ後ろから、毎秒 10m 速く。脇を抜ける時は約 14m/秒）。構え（intro 0.9）・予兆・最初の技までの時間は変えない。
 //   pass は、倒れた前の相手が画面から出て次の相手の絵が GPU に載る（main.js が S.arriveGo() を呼ぶ）まで、道の始め（カメラの後ろ）で待つ＝後ろから来る相手が主人公の脇で急に現れない
-const ARRIVE = { wait: 0.1, intro: 0.9, fall: 2.0, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
-  path: { front: { z0: 20, v0: -6, z1: 9, v1: -6, T1: 1.65, T2: 1.35, x0: 1.6, x1: 0.3, xT: 1.4, yaw0: Math.PI, turnT: 0 },
-          pass: { z0: -9, v0: 10, z1: 7.5, v1: 2, T1: 1.45, T2: 0.9, x0: 2.5, x1: 0.4, xT: 1.1, yaw0: 0, turnT: 0.85 } } };   // 救済は廃止（オーナー決定 2026-12-05：負けるたびの難度調整はやらない）。値を 0 にして無効化
+//   docs/78 §31（オーナー 2026-12-06「倒す→やられる→次が来るのテンポが遅い」）：とどめ→構え 約 6.2 秒 → 約 3.5 秒、動き出し 約 7.4 → 約 5 秒。落車の転がり（present.js）と次の登場を重ねる：残心 2.0 → 0.6 秒（模擬の時間。とどめのスロー込みで実時間 約 1.8 秒）、登場の道は倒れの終わりを待たずに始める（相手の絵は GPU に載るまで描かない）。
+//   front：16m 先（毎秒 7m）→ 9m → 4.5m で並ぶ（1.65 秒）。pass：20m 後ろから、カメラの後ろを抜けて前へ（2.3 秒。前を抜けるのは始めて約 1.3 秒後＝その頃には絵が載っている）。構え（intro 0.9）・予兆は変えない。
+const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
+  path: { front: { z0: 16, v0: -7, z1: 9, v1: -6, T1: 0.85, T2: 0.8, x0: 1.6, x1: 0.3, xT: 0.8, yaw0: Math.PI, turnT: 0 },
+          pass: { z0: -20, v0: 12, z1: 7.5, v1: 2, T1: 1.2, T2: 0.8, x0: 2.5, x1: 0.4, xT: 1.1, yaw0: 0, turnT: 0.85 } } };   // 救済は廃止（オーナー決定 2026-12-05：負けるたびの難度調整はやらない）。値を 0 にして無効化
 // 受けと弾き（docs/78 §22、オーナー 2026-12-04「風の伝説のように、基本はこちらの攻撃が受けられ、拍子によっては相手も弾いて斬り返してくる」）：
 //   隙（差・技の後・退き）でない相手への斬りは、まず「受けられる」（刃で受け止めて踏ん張る。こちらは止まらない。相手の体幹は少し削れる）。
 //   弾かれる（→必ず斬り返し）のは 3 つだけ：(1) 受けられたのに続けて斬った（受けから chain 秒以内＝欲張り。旧作の「2 回続けて弾かれたら必ず返す」）
@@ -132,7 +134,7 @@ function makeMom(onTier) {
     case 'whiff': add(MOM.whiff); break; case 'deflected': add(MOM.deflected); break; case 'evaded': add(MOM.evaded); break; case 'block': add(MOM.block); break; case 'eblock': add(MOM.eblock); break;
     case 'touch': if (ev.spam) add(MOM.mash); break;   // 連打の構えは勢いを削る
     case 'hit': if (M.t >= M.noDropUntil) { M.noDropUntil = M.t + MOM.noDrop; M.idle = 0; if (M.tier > 0) set(M.tier - 1, false); else M.mom *= 0.5; } break;   // 被弾＝1 段落ちる（1.5 秒は続けて落ちない）
-    case 'fightStart': if (ev.ei > 0 && !ev.retry) { set(clamp(M.tier - 1, Math.min(MOM.carryMin, M.tier), 4), false, true); M.mom = Math.max(MOM.upTo, Math.min(M.mom, 60)); } else if (ev.retry) { set(Math.min(M.tier, M.atDuel), false, true); M.mom = MOM.upTo; } M.atDuel = M.tier; M.idle = 0; M.noDropUntil = -9; break;   // 次の戦いへは 1 段落として持ち越す（下限 1）。やり直しは、その戦いの始めの段まで
+    case 'fightStart': if (ev.restart) { set(0, false, true); M.mom = 0; M.chain = 0; } else if (ev.ei > 0 && !ev.retry) { set(clamp(M.tier - 1, Math.min(MOM.carryMin, M.tier), 4), false, true); M.mom = Math.max(MOM.upTo, Math.min(M.mom, 60)); } else if (ev.retry) { set(Math.min(M.tier, M.atDuel), false, true); M.mom = MOM.upTo; } M.atDuel = M.tier; M.idle = 0; M.noDropUntil = -9; break;   // 次の戦いへは 1 段落として持ち越す（下限 1）。やり直しは、その戦いの始めの段まで
     default: break; } };
   M.tick = (rdt, live) => { M.t += rdt; if (!live) return; M.ms.tierT[M.tier] += rdt; M.idle += rdt; if (M.idle > MOM.decayDelay && M.mom > 0) M.mom = Math.max(0, M.mom - MOM.decay * rdt); };
   return M;
@@ -141,7 +143,7 @@ function makeMom(onTier) {
 // ───────────────────────── ロジック ─────────────────────────
 function makeSim(o) {
   o = o || {};
-  const C = o.cfg || CFG, r = rng(o.seed || 1), H = 1 / 120;
+  const C = o.cfg || CFG, r = rng(o.seed || 1), H = 1 / 120, FT = o.fights || FIGHTS;   // FT：戦いの並び（ステージ＝stages.js から作る。無ければ旧の 3 戦）
   const S = { C, rt: 0, gt: 0, scale: 1, freezeUntil: 0, slowUntil: 0, slowScale: 1, hold: null,
     p: { x: 0, z: 0, vx: 0, vz: 0, tw: null, P: 0, lastHit: -9 }, e: { x: 0, z: 4.5, yaw: Math.PI, tw: null, B: 0, lastPressure: -9 },
     stick: { x: 0, y: 0 }, camYaw: 0, pa: null, lockUntil: 0, guardStart: -9, lastGuard: -9, guardWin: 0, dodgeStart: -9, dodgeSide: 1, backStart: -9,
@@ -151,7 +153,7 @@ function makeSim(o) {
     events: [], stats: {}, teach: o.teach ? { parry: 0, cut: 0, armP: 1, armC: 1, miss: 0, cutMiss: 0, wait: false, shown: { parry: 0, cut: 0 } } : null, done: null, losses: 0, ease: 0, fightT0: 0, roadS: 0,
     dist: { reach: 0, near: 0, mid: 0, far: 0, pPath: 0, ePath: 0, t: 0, dSum: 0, d2: 0, axis: 0, lastAx: null }, camStat: { maxDeg: 0 } };
   const P = S.p, En = S.e;
-  S.E = ENEMY[S.ei];
+  S.E = FT[S.ei].E;
   const st = (k, n) => { S.stats[k] = (S.stats[k] || 0) + (n === undefined ? 1 : n); };
   const emit = (type, d) => { st(type); S.events.push(Object.assign({ type, rt: S.rt, gt: S.gt }, d || {})); if (S.events.length > 400) S.events.splice(0, 100); };
   const dirPE = () => { const dx = En.x - P.x, dz = En.z - P.z, d = Math.hypot(dx, dz) || 1e-6; return { x: dx / d, z: dz / d, d }; };
@@ -273,7 +275,7 @@ function makeSim(o) {
     if (S.mode !== 'broken') return;
     // とどめ（最後の形）は長く：擦れ違い 0.36 秒 → 残心（振り向かない）→ 相手が遅れて崩れ、板が割れ、転がって光の粒になる（present.js）。倒れの間は 1.5 → 2.9 秒、主人公の残心は 1.7 → 2.9 秒（docs/78 §11）
     const fin = S.phase >= S.E.phases;
-    setMode('falling', fin ? (o.seamless && S.ei < ENEMY.length - 1 && !o.single ? ARRIVE.fall : 2.9) : 1.5); /* 地続き：次の相手が居る時の残心は 2.0 秒（docs/78 §28。落車の画は cam.js の実時間の画が受け持つ） */ slow(0.3, 1.0, 0.3); S.pa = { kind: 'issen', def: fin ? PA.issenFin : PA.issen, t0: S.gt, hitDone: true, final: fin };
+    setMode('falling', fin ? (o.seamless && S.ei < FT.length - 1 && !o.single ? ARRIVE.fall : 2.9) : 1.5); /* 地続き：次の相手が居る時の残心は 2.0 秒（docs/78 §28。落車の画は cam.js の実時間の画が受け持つ） */ slow(0.3, 1.0, 0.3); S.pa = { kind: 'issen', def: fin ? PA.issenFin : PA.issen, t0: S.gt, hitDone: true, final: fin };
     const f = dirPE(); tween(P, En.x + f.x * 2.3, En.z + f.z * 2.3, 0.36, easeIn, true); S.lockUntil = S.gt + 0.9; S.stick.x = S.stick.y = 0;
     emit('issen', { final: fin });
   }
@@ -432,7 +434,7 @@ function makeSim(o) {
     // 向き直り：打ちの間・よろけ・崩れの間は向きを変えられない
     const a = S.action, locked = (m === 'attack' && a && gt >= a.T - a.S && gt < a.T + a.F) || m === 'staggered' || m === 'broken' || m === 'falling';
     if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw; }
-    if (m === 'intro') { if (gt >= S.modeUntil) setMode('stalk', 0.6); return; }
+    if (m === 'intro') { if (gt >= S.modeUntil) setMode('stalk', o.seamless ? ARRIVE.stalk : 0.6); return; }
     if (m === 'defeat' || m === 'victory') return;
     if (m === 'stalk' || m === 'approach') {
       const decide = !En.tw && ((m === 'approach' && f.d <= 2.75) || gt >= S.modeUntil);
@@ -556,9 +558,9 @@ function makeSim(o) {
   //   座標は模擬の (x, z)＝乗り物の座標（主人公と一緒に毎秒 cruise で流れる）。路面に止まっている物は −cruise で近づいて見える。
   //   front＝前に見える：流れの先で板に乗って待ち（ゆっくり進む＝近づく速さ 6m/秒）、近づくと押して並ぶ。pass＝後ろから追い抜く：背後から速く来て脇（カメラと逆の左）を抜け、前で板を返して振り向く
   const herm = (p0, v0, p1, v1, T, t) => { const u = clamp(t / T, 0, 1), u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * T * v0 + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * T * v1; };
-  function arriveKind(ei) { const q = o.arrive; if (q && typeof q === 'object' && q[ei]) return q[ei]; if (typeof q === 'string' && ARRIVE.path[q]) return q; return ARRIVE.byDuel[ei] || 'front'; }
+  function arriveKind(ei) { const q = o.arrive; if (q && typeof q === 'object' && q[ei]) return q[ei]; if (typeof q === 'string' && ARRIVE.path[q]) return q; const f = FT[ei]; if (f && f.arrive && ARRIVE.path[f.arrive]) return f.arrive; return ARRIVE.byDuel[ei] || 'front'; }   // ステージの戦いは自分の登場の型（stages.js の arrive）を持つ
   function startArrive(kind) {
-    const A = ARRIVE.path[kind], s = kind === 'pass' ? -1 : (r() < 0.5 ? -1 : 1), dur = A.T1 + A.T2, oz = P.z;
+    const fq = FT[S.ei] || {}, A = Object.assign({}, ARRIVE.path[kind], fq.path || null), s = kind === 'pass' ? -1 : (fq.side || (r() < 0.5 ? -1 : 1)), dur = A.T1 + A.T2, oz = P.z;   // path：その戦いだけの経路の上書き（待ち手の入りは 15m 先から）、side：前に見える時の側（待ち手の影が立っていた側）
     En.path = { t0: kind === 'pass' && o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, fn: (t) => {
       const z = t < A.T1 ? herm(A.z0, A.v0, A.z1, A.v1, A.T1, t) : herm(A.z1, A.v1, 4.5, 0, A.T2, t - A.T1);
       const tx = dur - A.xT, x = t < tx ? s * A.x0 : herm(s * A.x0, 0, s * A.x1, 0, A.xT, t - tx);
@@ -567,16 +569,23 @@ function makeSim(o) {
     const q = En.path.fn(0); En.x = q[0]; En.z = q[1]; En.yaw = q[2];
     setMode('arrive', En.path.t0 === null ? dur + ARRIVE.holdMax : dur); emit('arrive', { kind, side: s, dur, hold: En.path.t0 === null });
   }
+  // 負けた時に戻る戦い：チェックポイント（戦いの番号の昇順。既定は [0]＝最初）のうち、負けた戦い以前で一番近い物
+  const restartEi = (ei) => { let t = 0; for (const c of (o.checkpoints || FT.checkpoints || [0])) if (c <= ei && c > t) t = c; return t; };
+  S.restartTarget = () => (o.restart ? restartEi(S.ei) : S.ei);
   function nextFight() {
     const won = S.fightOver.won; S.fightOver = null;
-    emit('fightEnd', { won, ei: S.ei, dur: S.rt - S.fightT0 }); (S.fights = S.fights || []).push({ won, ei: S.ei, dur: S.rt - S.fightT0 });
-    if (won) { S.ease = 0; if (S.ei >= ENEMY.length - 1 || o.single) { S.done = { won: true }; return; } S.ei++; if (S.teach) S.teach = null; }
-    else { S.losses++; if (!o.noEase) S.ease = Math.min(EASE.max, S.ease + 1); if (S.losses > (o.maxLoss === undefined ? 8 : o.maxLoss)) { S.done = { won: false }; return; } }
+    const cur = FT[S.ei];
+    emit('fightEnd', { won, ei: S.ei, dur: S.rt - S.fightT0, set: cur.set, last: !!cur.lastOfSet }); (S.fights = S.fights || []).push({ won, ei: S.ei, dur: S.rt - S.fightT0, set: cur.set });
+    let restart = false;
+    if (won) { S.ease = 0; if (S.ei >= FT.length - 1 || o.single) { S.done = { won: true }; return; } S.ei++; if (S.teach) S.teach = null; }
+    else { S.losses++; if (!o.noEase) S.ease = Math.min(EASE.max, S.ease + 1); if (S.losses > (o.maxLoss === undefined ? 8 : o.maxLoss)) { S.done = { won: false }; return; }
+      if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; } }   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
-    S.E = ENEMY[S.ei]; S.phase = 1; P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
+    // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
+    S.E = FT[S.ei].E; S.phase = 1; if (!(won && FT[S.ei].foe > 0)) P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
     if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）
     else { P.x = 0; P.z = 0; En.x = 0; En.z = 4.5; En.yaw = Math.PI; S.camYaw = 0; }
-    S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; if (!arr) setMode('intro', 0.9); emit('fightStart', { ei: S.ei, retry: !won, arrive: arr });
+    S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; if (!arr) setMode('intro', 0.9); emit('fightStart', { ei: S.ei, retry: !won, arrive: arr, restart });
   }
   S.next = () => { if (!S.fightOver) return; S.gateAsked = false; nextFight(); };
   S.arriving = () => S.mode === 'arrive' && En.path ? { kind: En.path.kind, u: En.path.t0 === null ? 0 : clamp((S.gt - En.path.t0) / En.path.dur, 0, 1), side: En.path.s, hold: En.path.t0 === null } : null;
@@ -657,12 +666,12 @@ function simulate(opt) {
   opt = opt || {}; const runs = opt.runs || 100, out = { bot: opt.bot, runs, clear: 0, flawless: 0, time: 0, losses: 0, stats: {}, per: {}, dist: { reach: 0, near: 0, mid: 0, far: 0 }, pSpeed: 0, eSpeed: 0, dMean: 0, dSd: 0, axisDeg: 0, camMaxDeg: 0, timeouts: 0 };
   let T = 0;
   for (let i = 0; i < runs; i++) {
-    const S = makeSim({ seed: (opt.seed || 1) * 1000 + i, fast: true, noEase: opt.noEase, start: opt.start || 0, cfg: opt.cfg, single: opt.single, flow: opt.flow, teach: opt.teach }), bot = makeBot(S, opt.bot || 'human', (opt.seed || 1) * 31 + i);
+    const S = makeSim({ seed: (opt.seed || 1) * 1000 + i, fast: true, noEase: opt.noEase, start: opt.start || 0, cfg: opt.cfg, single: opt.single, flow: opt.flow, teach: opt.teach, fights: opt.fights }), bot = makeBot(S, opt.bot || 'human', (opt.seed || 1) * 31 + i);
     let n = 0, seenEv = 0; const limit = 120 * 600, M = makeMom();
     while (!S.done && n++ < limit) { bot(); S.step(); if (S.events.length < seenEv) seenEv = Math.max(0, seenEv - 100); while (seenEv < S.events.length) M.ev(S.events[seenEv++]); M.tick(1 / 120, !S.fightOver && S.mode !== 'intro'); }
     { const q = out.mom = out.mom || { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, top: [0, 0, 0, 0, 0] }; for (let k = 0; k < 5; k++) q.tierT[k] += M.ms.tierT[k]; q.ups += M.ms.ups; q.downs += M.ms.downs; q.top[M.ms.top]++; }
     if (!S.done) out.timeouts++;
-    for (const e of (S.fights || [])) { const q = out.per[ENEMY[e.ei].id] = out.per[ENEMY[e.ei].id] || { n: 0, win: 0, dur: 0 }; q.n++; if (e.won) { q.win++; q.dur += e.dur; } }
+    for (const e of (S.fights || [])) { const fid = (opt.fights || FIGHTS)[e.ei].E.id, q = out.per[fid] = out.per[fid] || { n: 0, win: 0, dur: 0 }; q.n++; if (e.won) { q.win++; q.dur += e.dur; } }
     if (S.done && S.done.won) { out.clear++; out.time += S.rt; if (!S.losses) out.flawless++; }
     out.losses += S.losses; for (const k in S.stats) out.stats[k] = (out.stats[k] || 0) + S.stats[k];
     const D = S.dist; T += D.t; out.dist.reach += D.reach; out.dist.near += D.near; out.dist.mid += D.mid; out.dist.far += D.far; out.pSpeed += D.pPath; out.eSpeed += D.ePath; out.dMean += D.dSum; out.dSd += D.d2; out.axisDeg += D.axis / DEG; out.camMaxDeg = Math.max(out.camMaxDeg, S.camStat.maxDeg); out.off35 = (out.off35 || 0) + (D.off35 || 0); out.off90 = (out.off90 || 0) + (D.off90 || 0); out.cuts = (out.cuts || 0) + (S.camCutN || 0);
@@ -680,25 +689,42 @@ try { if (Q.has('tune')) Object.assign(CFG, JSON.parse(localStorage.getItem(LSKE
 Object.assign(CFG, { camBack: 5.0, camH: 2.7, camSide: 1.0, camLookY: 1.5, camFov: 56 }); for (const k of ['camBack', 'camH', 'camSide', 'camLookY', 'camFov']) DEF[k][0] = CFG[k];   // 縦画面の基準の画（docs/78 §3）：kaze（後ろ 5.2・高さ 2.2・肩越し 0.75・注視 1.6・54°）は棒の人物の値。体の厚みのある人物では主人公が相手を隠したので、高く・外へ
 CFG.dmg = 1.2; DEF.dmg[0] = 1.2;   // 受ける被害 1.2 倍：模擬の human（滑らない）の負けなしの通しが 85% → 69%（目安 60〜70%。bot の腕は仮定。試遊の後に見直す）
 CFG.cruise = 7;   // 街の流れ m/s（kaze 6。縦切りは 14＝並走の速さ。縦画面は引きの画なので、退き 4.6m/s でも前へ進んで見える 7 に）
+// ── 戦いの並び（FIGHTS）：1 つの戦い＝1 人の相手。ステージ（stages.js）があればその 10 セット＋ボス、無ければ旧の 3 戦（?stage=0）。
+//   set＝何番目のセットか、foe＝セットの中の何人目か（2 人の組は「順番に攻める」＝同時に描くのは常に 1 人。待ち手は present.js の影）、windAfter＝セットを倒した後の風の強さ。
+//   kind＝人物の型（chars.js の ROLE_OF）、key＝人物の置き場の名（同じ型が続いても前の相手と別にする）、mood＝曲（'boss'）
+const KIND = ['grunt', 'ranger', 'boss'], KIND_OF = { teiso: 'grunt', neko: 'ranger', mufu: 'boss' };
 const ROUNDS = [{ kind: 'grunt', theme: 'dusk', title: '定速会' }, { kind: 'ranger', theme: 'yoi', title: '猫足' }, { kind: 'boss', theme: 'night', title: '無風' }];
-Cm.CFG = { rounds: ROUNDS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE };
+function classicFights() { const F = ENEMY.map((E, i) => ({ id: E.id, E, kind: KIND[i], key: KIND[i] + (i & 1), mood: KIND[i], theme: ROUNDS[i].theme, title: ROUNDS[i].title, set: i, setN: ENEMY.length, foe: 0, foes: 1, firstOfSet: true, lastOfSet: true, windAfter: null })); F.checkpoints = [0]; return F; }
+function stageFights(def) {
+  const out = [], sets = def.sets.concat([{ foes: [def.boss], boss: true }]), W = def.wind || { start: 0, perSet: 0.08, boss: 1 }, cps = []; out.checkpoints = [0];
+  sets.forEach((st, si) => { if ((def.restart || [0]).includes(si)) cps.push(out.length);
+    st.foes.forEach((fo, fi) => { const base = ENEMY.find((e) => e.id === fo.b) || ENEMY[0], i = out.length, kind = KIND_OF[base.id] || 'grunt', E = Object.assign({}, base, fo.ov || {});
+      const last = fi === st.foes.length - 1;
+      out.push({ id: base.id, E, kind, key: kind + (i & 1), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, side: fo.side || 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null }); }); });
+  out.checkpoints = cps.length ? cps : [0]; return out;
+}
+const SG = R.stages && R.stages.current ? R.stages : null, FIGHTS = SG ? stageFights(SG.current) : classicFights();
+Cm.CFG = { rounds: FIGHTS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE, stage: SG ? SG.current : null };   // rounds は main.js が読む（kind・key・theme・title）
+Cm.stageFights = stageFights; Cm.classicFights = classicFights; Cm.FIGHTS = FIGHTS;
 if (R.cfg && !R.cfg.tierSpeed) R.cfg.tierSpeed = MOM.speed.slice();   // 段ごとの世界の流れの倍率（audio.js の風の音もこれを読む）
 const L = { S: null, bot: null, botKind: '', mode: 'off', acc: 0, ev: 0, plays: 0, paused: false, seed: 0, deaths: 0, t0: 0, perfects: 0, dtG: 0 };
 const isF = (o, k) => !!o && typeof o[k] === 'function';
 const sfx = (n, o) => { if (isF(R.audio, 'sfx')) try { R.audio.sfx(n, o || {}); } catch (e) { /* 無音でも遊べる */ } };
 const ui = (m, a, b) => { if (isF(R.ui, m)) try { return R.ui[m](a, b); } catch (e) { console.error('[combat] ui.' + m, e); } };
 const bus = (e, d) => R.bus.emit(e, d);
-const KIND = ['grunt', 'ranger', 'boss'];
 function gate(won) {
   const S = L.S;
-  if (won && S.ei < ENEMY.length - 1) { bus('duel:clear', { n: S.ei }); L.mode = 'wipe'; if (isF(R.ui, 'wipe')) R.ui.wipe('duel', () => { if (L.S === S) { L.mode = 'fight'; S.next(); } }); else { L.mode = 'fight'; S.next(); } return; }
-  const d = { win: won, duel: S.ei, duels: ENEMY.length, perfects: L.perfects, time: S.rt - L.t0, deaths: S.losses, plays: L.plays + (won ? 1 : 0) };   // 数は外（検査・記録）へ渡すだけ。画面には出さない
-  if (won) { L.plays++; L.mode = 'clear'; R.state.phase = 'clear'; bus('duel:clear', { n: S.ei }); bus('stage:clear', d); ui('result', d, { onRetry: () => Cm.start() }); }
+  if (won && S.ei < FIGHTS.length - 1) { bus('duel:clear', { n: S.ei }); L.mode = 'wipe'; if (isF(R.ui, 'wipe')) R.ui.wipe('duel', () => { if (L.S === S) { L.mode = 'fight'; S.next(); } }); else { L.mode = 'fight'; S.next(); } return; }
+  const d = { win: won, duel: S.ei, duels: FIGHTS.length, perfects: L.perfects, time: S.rt - L.t0, deaths: S.losses, plays: L.plays + (won ? 1 : 0) };   // 数は外（検査・記録）へ渡すだけ。画面には出さない
+  if (won) { L.plays++; L.mode = 'clear'; R.state.phase = 'clear'; bus('duel:clear', { n: S.ei }); bus('stage:clear', d);
+    if (SG) { d.stage = SG.n; d.restarts = S.restarts || 0; SG.noteClear(SG.n, S.rt); }   // ステージクリアの保存（stages.js）。リザルトの演出（main.js）の後、onNext で次のステージ（無ければタイトル）へ
+    ui('result', d, { onRetry: () => Cm.start(), onNext: () => { if (SG && isF(SG, 'advance')) SG.advance(d); else Cm.toTitle(); } }); }
   else { L.mode = 'over'; R.state.phase = 'over'; bus('gameover', d); }   // 負け：言葉は出さない。暗転と「触れて、すぐもう一度」は、倒れた瞬間（'defeat'）から ui.js が受けている（下の retry）
 }
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
-  const S = makeSim({ seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0, start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
+  const S = makeSim({ fights: FIGHTS, restart: !!SG, seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0, start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: false, arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
@@ -706,15 +732,20 @@ function newSim(start) {
   return S;
 }
 // 負けた後のやり直し（docs/78 §14.4）：倒れた 0.7 秒後から、触れたらすぐその戦いの始めへ（結果の画面を挟まない）。倒れの動きの途中でも受ける
-const retry = () => { const S = L.S; if (!S || !S.fightOver || S.fightOver.won) return false; L.mode = 'fight'; R.state.phase = 'intro'; S.next(); return true; };
+//   ステージ：負けたら救済なしで戻る戦い（既定は最初のセット）へ。戻る先の人物が今と違えば、暗転の中で用意してから（R.stages.prepare＝main.js）
+const retry = () => { const S = L.S; if (!S || !S.fightOver || S.fightOver.won) return false;
+  const tgt = S.restartTarget(), go = () => { if (L.S !== S) return; L.mode = 'fight'; R.state.phase = 'intro'; S.next(); };
+  if (SG && FIGHTS[tgt].key !== FIGHTS[S.ei].key && isF(SG, 'prepare')) { L.mode = 'wipe'; SG.prepare(tgt, go); } else go();
+  return true; };
 Cm.retry = retry;
 // 模擬の出来事 → 音・R.bus（絵は present.js が 'k' を読む）。**言葉は ui へ送らない**（札・技名・助言は廃止。結果は時間・光・粒・画面・カメラ・音で伝える＝docs/14）
 function onEv(ev) {
   if (L.M) L.M.ev(ev);
   bus('k', ev);
   switch (ev.type) {
-    case 'fightStart': { const rd = ROUNDS[ev.ei]; R.state.phase = 'intro'; if (isF(R.char, 'createEnemy')) R.enemy = R.char.createEnemy(rd.kind); if (isF(R.world, 'setTheme')) R.world.setTheme(rd.theme);
-      bus('duel:start', { kind: rd.kind, name: rd.title, n: ev.ei, side: 1, title: rd.title, retry: !!ev.retry }); break; }
+    case 'fightStart': { const rd = FIGHTS[ev.ei]; R.state.phase = 'intro'; if (isF(R.char, 'createEnemy')) R.enemy = R.char.createEnemy(rd.key); if (isF(R.world, 'setTheme')) R.world.setTheme(rd.theme);
+      if (SG) { R.state.stage = SG.n; if (ev.restart) { if (R.wind) R.wind.reset(); } if (rd.firstOfSet) SG.noteReach(SG.n, rd.set + 1); }   // 負けて戻ったら風も始めの値へ（景色は最初の凪から）
+      bus('duel:start', { kind: rd.mood || rd.kind, name: rd.title, n: ev.ei, side: 1, title: rd.title, retry: !!ev.retry, restart: !!ev.restart, set: rd.set, foe: rd.foe }); break; }
     case 'tell': bus('enemy:tell', { attack: ev.shape === 'line' ? 'thrust' : 'slash', form: ev.form, peril: null }); break;
     case 'parry': case 'perfect': if (ev.type === 'perfect') L.perfects++; R.state.combo = ev.chain; bus('parry', { perfect: ev.type === 'perfect', chain: ev.chain }); break;
     case 'block': sfx('guard'); break;
@@ -731,8 +762,8 @@ function onEv(ev) {
     case 'issen': sfx('finisher'); bus('finisher:slash', { kill: ev.final }); break;
     case 'greed': sfx('rally'); break;
     case 'phase': bus('enemy:phase', {}); break;
-    case 'victory': bus('finisher:resume', { kill: true }); break;
-    case 'defeat': ui('defeat', { onRetry: retry }); break;
+    case 'victory': { bus('finisher:resume', { kill: true }); const rd = FIGHTS[L.S.ei]; if (SG && rd && rd.lastOfSet) { if (R.wind && rd.windAfter != null) R.wind.set(rd.windAfter); bus('set:clear', { set: rd.set, of: rd.setN, boss: !!rd.boss, wind: rd.windAfter }); } break; }   // セットを倒した後の「間」で風を 1 段上げる（セットの途中の相手では上げない）
+    case 'defeat': if (SG) SG.noteDeath(SG.n); ui('defeat', { onRetry: retry }); break;
     case 'teach': bus('teach', { kind: ev.kind }); break;
     case 'teachWrong': bus('teach', { kind: ev.kind, wrong: true }); break;
     case 'touch': bus('input', { type: 'touch' }); break;
@@ -742,17 +773,18 @@ function onEv(ev) {
 const stE = { name: '', posture: 0, kind: '', phase: 1, phases: 1, side: 1, st: '', gap: 0 }, stTell = { attack: 'slash', k: 0, dur: 0, peril: null, shape: 'arc', form: 'slash' };
 function sync() {
   const st = R.state, S = L.S; if (!S) { st.enemy = null; st.tell = null; return; }
-  st.duel = S.ei; st.duels = ENEMY.length; st.hero.hp = 100 - S.p.P; st.hero.maxHp = 100;
-  stE.name = S.E.name; stE.posture = S.e.B / 100; stE.kind = KIND[S.ei]; stE.phase = S.phase; stE.phases = S.E.phases; stE.st = S.mode; stE.gap = S.gapLeft(); st.enemy = stE;
+  st.duel = S.ei; st.duels = FIGHTS.length; st.set = FIGHTS[S.ei].set; st.sets = FIGHTS[S.ei].setN; st.foe = FIGHTS[S.ei].foe; st.foes = FIGHTS[S.ei].foes; st.hero.hp = 100 - S.p.P; st.hero.maxHp = 100;
+  stE.name = S.E.name; stE.posture = S.e.B / 100; stE.kind = FIGHTS[S.ei].mood; stE.phase = S.phase; stE.phases = S.E.phases; stE.st = S.mode; stE.gap = S.gapLeft(); st.enemy = stE;
   const a = S.action; if (S.mode === 'attack' && a && !a.resolved) { stTell.attack = 'slash'; stTell.peril = null; stTell.form = a.form; stTell.shape = a.move.shape; stTell.dur = a.T - a.t0; stTell.k = clamp((S.gt - a.t0) / Math.max(0.01, stTell.dur), 0, 1); st.tell = stTell; st.tellGlint = a.T - S.gt < 0.175 && a.T - S.gt > 0; if (st.tellGlint && L.glintId !== a.id) { L.glintId = a.id; sfx('glint'); } } else { st.tell = null; st.tellGlint = false; }   // 着弾の 175ms 前：刃のきらりと同じ時刻に短い高い一音（旧作と同じ「いま」）
   if (L.mode === 'fight') st.phase = S.mode === 'intro' || S.mode === 'arrive' ? 'intro' : 'duel';
   st.hold = S.hold ? S.hold.kind : ''; st.stick = null;   // 教えの止めの間だけ、ui.js が指の形を出す（言葉は無い）
   st.slowOn = S.rt < S.slowUntil && S.slowScale < 0.5;
 }
 Cm.init = (o) => { const host = (o && o.host) || document.getElementById('game'); if (host && !Cm._bound) { Cm._bound = true; bindInput(host); } if (Q.has('bot')) L.botKind = Q.get('bot') || 'human'; };
-Cm.start = (stage, from) => { const S = newSim(from || 0); L.mode = 'fight'; L.paused = false; R.state.paused = false; R.time.scale = 1; L.deaths = 0; while (L.ev < S.events.length) onEv(S.events[L.ev++]); sync(); };
-Cm.gotoDuel = (n) => Cm.start(1, clamp(n | 0, 0, ENEMY.length - 1));
-Cm.toTitle = () => { L.S = null; L.mode = 'off'; R.state.phase = 'title'; R.state.enemy = null; R.state.tell = null; R.time.scale = 1; R.speedMul = 1; bus('title', {}); ui('showTitle', { onStart: () => { if (isF(R.audio, 'unlock')) R.audio.unlock(); Cm.start(1); } }); };
+Cm.start = (stage, from) => { if (SG) { if (R.wind) { R.wind.auto = false; R.wind.reset(); } SG.noteTry(SG.n); }   // ステージ：風は戦いの結果（セットごと）で上げる＝自動の段上げ（wind_state.js）は切る
+  const S = newSim(from || 0); L.mode = 'fight'; L.paused = false; R.state.paused = false; R.time.scale = 1; L.deaths = 0; while (L.ev < S.events.length) onEv(S.events[L.ev++]); sync(); };
+Cm.gotoDuel = (n) => Cm.start(1, clamp(n | 0, 0, FIGHTS.length - 1));
+Cm.toTitle = () => { if (SG && R.wind) R.wind.reset(); L.S = null; L.mode = 'off'; R.state.phase = 'title'; R.state.enemy = null; R.state.tell = null; R.time.scale = 1; R.speedMul = 1; bus('title', {}); ui('showTitle', { onStart: () => { if (isF(R.audio, 'unlock')) R.audio.unlock(); Cm.start(1); } }); };
 Cm.setPaused = (on) => { on = !!on; if (L.paused === on) return; L.paused = on; R.state.paused = on; bus('pause', { on }); };
 Cm.update = (dt, rdt) => {
   const S = L.S; L.dtG = 0;

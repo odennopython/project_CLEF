@@ -9,7 +9,7 @@
   縦切り 2（docs/78）：縦画面・片手。prototype/slice（docs/75）の絵の上に、prototype/kaze（docs/77）の規則と操作を移した。3戦：定速会・夕方（教えの止め込み）→ 猫足・宵 → 無風・雨の夜。
   操作（旧作『風の伝説』。docs/13）：下へはじく＝構える（届く直前なら弾き）／上へはじく＝斬る（弾きの直後は反撃、崩れたら一閃）／左右へはじく＝避ける（直前なら見切り）。相手の技は全て弾ける。画面のどこでも。キー：矢印。
   画面に言葉は出さない（docs/78 §14）：残す文字は題名だけ。読み込みの文（#load）は見せない（細い線だけ＝ui.js）。#err（不具合の文）と #stats は ?stats の時だけ見せる。
-  URL：?stats ?bar（比べる用：相手の体幹の細い 1 本）?autostart ?bot=human|novice|expert|masher|reader|icon|blind ?seed=7 ?noteach ?duel=2|3 ?tune（調整）?q=high|mid|low ?dpr=1.5 ?nopost ?manual（撮影用）?noflow（「流れの先に立つ」を切る＝kaze と同じ規則）
+  URL：?stage=1（ステージ1。指定なしも同じ＝保存の次のステージ）?stage=0（旧の 3 戦）?fresh（保存を読まない）?duel=N（N 番目の戦いから）?stats ?bar（比べる用：相手の体幹の細い 1 本）?autostart ?bot=human|novice|expert|masher|reader|icon|blind ?seed=7 ?noteach ?duel=2|3 ?tune（調整）?q=high|mid|low ?dpr=1.5 ?nopost ?manual（撮影用）?noflow（「流れの先に立つ」を切る＝kaze と同じ規則）
   街の焼いた絵と家の形は prototype/slice/assets を読む（写しを置かない）。人物の VRM は外の URL から（docs/72）。three r187・three-vrm 3.6.1（MIT）は CDN から。
 -->
 <!-- 書体：題名だけ。明朝 Shippori Mincho（「風切」）とゴシック Zen Kaku Gothic New（「KAZEKIRI」）。どちらも SIL OFL。読めなければ端末の明朝・ゴシックへ（ui.js の書体列） -->
@@ -24,7 +24,7 @@
 <body>
 <div id="game"></div><div id="ui"></div><pre id="stats"></pre><div id="load"></div><div id="err"></div>
 <script>if(/[?&]stats\b/.test(location.search))document.documentElement.classList.add('dbg');window.addEventListener('error',function(e){document.getElementById('err').textContent+=(e.message||e)+'\n';});window.addEventListener('unhandledrejection',function(e){document.getElementById('err').textContent+=(e.reason&&e.reason.message||e.reason)+'\n';});</script>
-<script src="js/core.js"></script><script src="js/audio.js"></script><script src="js/ui.js"></script><script src="js/combat.js"></script>
+<script src="js/core.js"></script><script src="js/stages.js"></script><script src="js/audio.js"></script><script src="js/ui.js"></script><script src="js/combat.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
