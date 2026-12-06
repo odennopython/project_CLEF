@@ -28,7 +28,7 @@ export const VRM_OF = (role) => (role === 'hero' ? 'B' : (RIVALS[role] && RIVALS
 //   服（珊瑚赤の上着）：HSV の色相を回し、彩度・明度を掛ける（赤の窓の内側だけ。小物の巻き布は頂点色が白でないので触らない）。下衣・靴（暗い紺）：色を掛ける。
 //   髪：明るさで 2 色の間を引くグラデーション。肌：色を掛ける。体格：rr（板ごと）の x（肩幅と板の長さ）・y（背）・z（厚み）の倍率。
 //   割り当ては stages.js の look（名前）。名前の定義はここ（LOOKS）。無指定は元の姿（'plain'）。
-const LOOK0 = { cloth: [0, 1, 1], dark: [1, 1, 1], hair: null, skin: [1, 1, 1], build: [1, 1, 1], props: null };
+const LOOK0 = { key: 0, cloth: [0, 1, 1], dark: [1, 1, 1], hair: null, skin: [1, 1, 1], build: [1, 1, 1], props: null };
 export const LOOKS = {
   plain: {},
   // 色相は 0〜1 の回転（珊瑚＝0）。+0.04＝橙〜褐、+0.09＝芥子、+0.27＝苔、+0.82＝葡萄、−0.03＝臙脂
@@ -52,7 +52,7 @@ export const LOOKS = {
   nekoM: { cloth: [0.78, 0.6, 0.72], dark: [1.7, 1.2, 1.9], hair: [[0.1, 0.05, 0.12], [0.44, 0.26, 0.48]], skin: [0.98, 0.9, 0.82], build: [1.04, 0.99, 1.04] },
   suzume: { cloth: [0.06, 0.55, 0.74], dark: [1.9, 1.5, 1.0], hair: [[0.2, 0.12, 0.06], [0.62, 0.4, 0.22]], skin: [1.0, 0.9, 0.8], build: [0.9, 0.92, 0.9] },
   deshi: { cloth: [0, 0.12, 1.38], dark: [1.2, 1.4, 1.55], hair: [[0.02, 0.02, 0.03], [0.2, 0.2, 0.24]], skin: [1.0, 0.95, 0.9], build: [0.98, 1.02, 0.97] },
-  maneki: { cloth: [0, 0.07, 1.6], dark: [6.5, 0.5, 0.42], hair: [[0.03, 0.025, 0.04], [0.25, 0.2, 0.28]], skin: [1.04, 1.0, 0.96], build: [1.0, 1.03, 1.0], props: 'maneki' },
+  maneki: { key: 0.48, cloth: [0, 0.07, 1.6], dark: [6.5, 0.5, 0.42], hair: [[0.03, 0.025, 0.04], [0.25, 0.2, 0.28]], skin: [1.04, 1.0, 0.96], build: [1.0, 1.03, 1.0], props: 'maneki' },
   // ステージ4（docs/78 §36）：鳶（桔梗紫の法被・大柄・白鉢巻・鳶口）、燕の代役（群青の猫足）、小さな纏を持つ若い衆、纏持ち（藍の刺し子の半纏・大きな纏）
   tobi: { cloth: [0.79, 0.85, 0.62], dark: [1.3, 1.25, 1.7], hair: [[0.015, 0.015, 0.02], [0.17, 0.16, 0.19]], skin: [0.96, 0.86, 0.76], build: [1.1, 1.07, 1.1], props: 'tobi' },
   tobiB: { cloth: [0.69, 0.8, 0.55], dark: [1.2, 1.3, 1.9], hair: [[0.2, 0.2, 0.22], [0.8, 0.8, 0.84]], skin: [0.92, 0.82, 0.72], build: [1.13, 1.04, 1.12], props: 'tobi' },
@@ -71,12 +71,12 @@ export const LOOKS = {
   ungyo: { cloth: [0.62, 0.8, 0.8], dark: [0.9, 1.2, 1.9], hair: [[0.01, 0.01, 0.02], [0.1, 0.12, 0.2]], skin: [1.0, 0.94, 0.9], build: [0.95, 1.04, 0.95] },
 };
 const LK_GLSL = `
-uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW;
+uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW, uLkKey;   // uLkKey＝服の色相の基準（0＝定速会の赤い羽織。猫足の青緑は 0.48。docs/78 §40：猫足の土台では基準が赤のままだと服の差分が当たらない）
 vec3 lkHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
 vec3 lkRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 vec3 lookTint(vec3 b, float k, vec3 vc, float ol){
   if (k < .5) {
-    vec3 h = lkHsv(b); float dh = abs(fract(h.x + .5) - .5);
+    vec3 h = lkHsv(b); float dh = abs(fract(h.x - uLkKey + .5) - .5);
     float body = ol > .5 ? 1. : 1. - smoothstep(.05, .14, length(vc - vec3(1.)));   // 小物（杖の巻き布）は頂点色が白でない＝触らない
     float w = (1. - smoothstep(.045, .11, dh))*smoothstep(.16, .32, h.y)*smoothstep(.1, .26, h.z)*body;
     vec3 t = lkRgb(vec3(fract(h.x + uLkCloth.x), clamp(h.y*uLkCloth.y, 0., 1.), h.z*uLkCloth.z));
@@ -93,7 +93,7 @@ function lookPatch(m) {   // 相手の本体・線の材質へ：base の直後�
   const src = m.fragmentShader; if (typeof src !== 'string' || !src.includes(LK_CALL)) { if (!lkWarned) { lkWarned = true; console.info('[chars] 見た目の差分：シェーダーの該当行が見つからない（差分なしで描く）'); } return m; }
   m.fragmentShader = LK_GLSL + src.replace(LK_CALL, LK_CALL + '\n  base = lookTint(base, floor(vKind + .5), vCol.rgb, uOutline);'); m.needsUpdate = true; return m;
 }
-const lookUniforms = () => ({ uLkCloth: { value: new THREE.Vector3(0, 1, 1) }, uLkDark: { value: new THREE.Vector3(1, 1, 1) }, uLkHairA: { value: new THREE.Vector3() }, uLkHairB: { value: new THREE.Vector3() }, uLkHairW: { value: 0 }, uLkSkin: { value: new THREE.Vector3(1, 1, 1) } });
+const lookUniforms = () => ({ uLkCloth: { value: new THREE.Vector3(0, 1, 1) }, uLkDark: { value: new THREE.Vector3(1, 1, 1) }, uLkHairA: { value: new THREE.Vector3() }, uLkHairB: { value: new THREE.Vector3() }, uLkHairW: { value: 0 }, uLkKey: { value: 0 }, uLkSkin: { value: new THREE.Vector3(1, 1, 1) } });
 
 // 場面の光へ合わせる（nagi_stage.js と同じ式。MU＝mat.js の U）
 export function fitEnv(MU) {
@@ -299,8 +299,9 @@ function manekiProps(ctx) {
       for (let k = 0; k < 3; k++) blk.push(E(sx * 0.115, -0.03 - k * 0.0145 + (k - 1) * 0.0, 0.012, 0.046, 0.0042, 0.004, sx * (0.16 - k * 0.16)));   // ひげ（面の外へ 3 本）
     }
     blk.push(E(0, -0.012, 0.017, 0.014, 0.01, 0.004)); blk.push(E(0, -0.042, 0.015, 0.016, 0.0036, 0.004));   // 鼻・口
-    const gr = new THREE.Group(), mk = (gs, col, nm, line) => { const g = mergeGeometries(gs, false); g.applyMatrix4(frames.head); const mat = cm({ color: col, name: nm }), me = new THREE.Mesh(g, mat); me.frustumCulled = false; gr.add(me); if (line) gr.add(outlineOf(me, mat, 0.0011)); };
-    mk(white, 0xf6f1e6, 'maneki_mask', true); mk(red, 0xd8321f, 'maneki_mask_r', false); mk(blk, 0x1a1218, 'maneki_mask_k', false); bone('head').add(gr); P.head = gr; }
+    const gr = new THREE.Group(), mk = (gs, col, nm, line) => { const g = mergeGeometries(gs, false); g.applyMatrix4(frames.head); const mat = cm({ color: col, colorIsLinear: !!col.isColor, name: nm }), me = new THREE.Mesh(g, mat); me.frustumCulled = false; gr.add(me); if (line) gr.add(outlineOf(me, mat, 0.0011)); };
+    // 宵の暗さでも白く読めるよう、色は 1 を超える（線形）
+    mk(white, new THREE.Color(2.1, 2.0, 1.85), 'maneki_mask', true); mk(red, new THREE.Color(1.6, 0.22, 0.12), 'maneki_mask_r', false); mk(blk, 0x1a1218, 'maneki_mask_k', false); bone('head').add(gr); P.head = gr; }
   { const hp = rest.leftHand.clone().add(V(0.05 * s, -0.03 * s, 0.02 * s)), gs = [];
     const b = new THREE.SphereGeometry(0.026 * s, 10, 8); b.deleteAttribute('uv'); b.translate(hp.x, hp.y, hp.z); gs.push(b);
     const c = new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 0.05 * s, 5); c.deleteAttribute('uv'); c.translate(hp.x, hp.y + 0.036 * s, hp.z); gs.push(c);
@@ -366,7 +367,7 @@ function attachLook(C, ctx) {
   C.lookName = 'plain'; C.hk = 1;
   C.setLook = (lk) => {
     const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, K = Object.assign({}, LOOK0, L || {});
-    C.lookName = name; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
+    C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
