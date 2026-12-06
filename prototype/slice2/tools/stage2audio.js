@@ -8,7 +8,8 @@ const { open } = require('./harness');
   await p.evaluate(() => { const A = window.RIDE.audio; A.unlock(); const ctx = A.ctx, sp = ctx.createScriptProcessor(4096, 2, 1), z = ctx.createGain(); z.gain.value = 0; A.master.connect(sp); sp.connect(z); z.connect(ctx.destination);
     window.cap = { on: false, ch: [] }; sp.onaudioprocess = (e) => { if (cap.on) cap.ch.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; });
   const run = (w, sec, sfx, du, bossSet) => p.evaluate(([w, sec, sfx, du, bossSet]) => new Promise((res) => { const L = window.__slice, A = window.RIDE.audio; A.setVolume(0, sfx); L.R.wind.set(w, { instant: true }); L.R.s2.dusk = du; L.R.s2.set = bossSet ? 10 : 0; L.EVE.on = true; L.EVE.v = L.EVE.from = L.EVE.to = du; L.EVE.t = 999; L.EVE.dur = 1; const s0 = Object.assign({}, A.s1); cap.ch = []; cap.on = true; let n = 0;
-    const iv = setInterval(() => { for (let k = 0; k < 2; k++) L.tick(1 / 60, false);
+    const iv = setInterval(() => { L.R.s2.set = bossSet ? 10 : 0;   /* 実際の戦いの開始（duel:start）が set を書き戻すので毎回当て直す（§40：ボスで太鼓が 1 つ数えられたのはこの書き戻しの測定の誤り） */
+      for (let k = 0; k < 2; k++) L.tick(1 / 60, false);
       if (++n >= sec * 30) { clearInterval(iv); cap.on = false; const all = []; for (const c of cap.ch) for (const v of c) all.push(v);
         let s = 0, h = 0, pv = 0, clip = 0; for (const v of all) { s += v * v; const d = v - pv; h += d * d; pv = v; if (Math.abs(v) > 0.99) clip++; }
         const db = (x) => +(10 * Math.log10(x / Math.max(1, all.length) + 1e-12)).toFixed(1);

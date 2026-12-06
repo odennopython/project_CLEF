@@ -286,11 +286,21 @@ function manekiProps(ctx) {
   const { s, rest, frames, cm, H } = ctx, P = { on: false, hy: null, head: null };
   const sph = (x, y, z, sx, sy, sz, rz = 0, rx = 0) => { const g = new THREE.SphereGeometry(1, 10, 8); g.scale(sx * s, sy * s, sz * s); g.rotateZ(rz); g.rotateX(rx); g.translate(x * s, y * s, z * s); return g; };
   const bone = (n) => H.getRawBoneNode(n);
-  { const HC = rest.head.clone().add(V(0, 0.075 * s, 0.012 * s)), at = (g) => g.translate(HC.x, HC.y, HC.z), gs = [];
-    gs.push(at(sph(0, 0.148, 0.09, 0.058, 0.064, 0.015, 0, -0.5)));                                  // 面（額の上、斜めに上げる）
-    for (const sx of [-1, 1]) gs.push(at(sph(sx * 0.042, 0.204, 0.076, 0.017, 0.03, 0.011, sx * -0.35, -0.5)));   // 耳
-    const g = mergeGeometries(gs.map((x) => { x.deleteAttribute('uv'); return x; }), false); g.applyMatrix4(frames.head); const mat = cm({ color: 0xf2efe8, name: 'maneki_mask' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
-    const line = outlineOf(me, mat, 0.0011); const gr = new THREE.Group(); gr.add(me, line); bone('head').add(gr); P.head = gr; }
+  // 猫の面（遠目でも猫と読めるように：白い面に朱の三角の耳と頬の印、黒の吊り目・鼻・ひげ。額の上に斜めに上げる。白・朱・黒の 3 色＝3 つの形。白だけ輪郭線）
+  { const HC = rest.head.clone().add(V(0, 0.075 * s, 0.012 * s)), M = new THREE.Matrix4().makeTranslation(HC.x, HC.y + 0.118 * s, HC.z + 0.088 * s).multiply(new THREE.Matrix4().makeRotationX(-0.42)).multiply(new THREE.Matrix4().makeScale(1.15, 1.15, 1.15)),
+      to = (g) => { g.deleteAttribute('uv'); g.applyMatrix4(M); return g; }, E = (x, y, z, sx, sy, sz, rz = 0) => { const g = new THREE.SphereGeometry(1, 8, 6); g.scale(sx * s, sy * s, sz * s); g.rotateZ(rz); g.translate(x * s, y * s, z * s); return to(g); },
+      tri = (x, y, z, w, h, d, rz = 0) => { const g = new THREE.ConeGeometry(w * s, h * s, 3); g.rotateY(Math.PI / 2); g.scale(1, 1, d / w); g.rotateZ(rz); g.translate(x * s, y * s, z * s); return to(g); },
+      white = [E(0, 0, 0, 0.098, 0.082, 0.016), E(0, -0.05, 0.002, 0.07, 0.04, 0.014)], red = [], blk = [];
+    for (const sx of [-1, 1]) {
+      red.push(tri(sx * 0.062, 0.1, -0.004, 0.05, 0.1, 0.012, sx * -0.3));                    // 耳（朱の三角、外へ少し開く）
+      white.push(tri(sx * 0.062, 0.1, 0.004, 0.026, 0.056, 0.008, sx * -0.3));                // 耳の内側（白）
+      red.push(E(sx * 0.062, -0.028, 0.017, 0.022, 0.014, 0.004, sx * 0.3));                   // 頬の朱の印
+      blk.push(E(sx * 0.036, 0.016, 0.016, 0.03, 0.0085, 0.004, sx * -0.42));                  // 吊り目
+      for (let k = 0; k < 3; k++) blk.push(E(sx * 0.115, -0.03 - k * 0.0145 + (k - 1) * 0.0, 0.012, 0.046, 0.0042, 0.004, sx * (0.16 - k * 0.16)));   // ひげ（面の外へ 3 本）
+    }
+    blk.push(E(0, -0.012, 0.017, 0.014, 0.01, 0.004)); blk.push(E(0, -0.042, 0.015, 0.016, 0.0036, 0.004));   // 鼻・口
+    const gr = new THREE.Group(), mk = (gs, col, nm, line) => { const g = mergeGeometries(gs, false); g.applyMatrix4(frames.head); const mat = cm({ color: col, name: nm }), me = new THREE.Mesh(g, mat); me.frustumCulled = false; gr.add(me); if (line) gr.add(outlineOf(me, mat, 0.0011)); };
+    mk(white, 0xf6f1e6, 'maneki_mask', true); mk(red, 0xd8321f, 'maneki_mask_r', false); mk(blk, 0x1a1218, 'maneki_mask_k', false); bone('head').add(gr); P.head = gr; }
   { const hp = rest.leftHand.clone().add(V(0.05 * s, -0.03 * s, 0.02 * s)), gs = [];
     const b = new THREE.SphereGeometry(0.026 * s, 10, 8); b.deleteAttribute('uv'); b.translate(hp.x, hp.y, hp.z); gs.push(b);
     const c = new THREE.CylinderGeometry(0.004 * s, 0.004 * s, 0.05 * s, 5); c.deleteAttribute('uv'); c.translate(hp.x, hp.y + 0.036 * s, hp.z); gs.push(c);
@@ -369,7 +379,7 @@ function attachLook(C, ctx) {
   const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift());
     if (built === 'banta') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, at = /^rv_tei_b[a-z]+_t$/.test(n) ? 0.3 : n === 'rv_tei_bintro' ? 0.52 : -1;   // 拍子木を打つ瞬間（rival_motion.js の CLAP.at）：音を付ける側が拾う
       if (at > 0 && n === lastN && lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('banta:clap', { name: n, t: at * d }); } lastN = n; lastT = t; }
-    else if (built === 'maneki') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, tell = /^rv_nek_[mw][a-z0-9]+_t$/.test(n), rings = tell ? (n.startsWith('rv_nek_m') ? [0.22, 0.38] : [0.22]) : n === 'rv_nek_mintro' ? [0.44, 0.72] : [];   // 手招きの鈴（左の手が下へ返る時）。第二形の替えた後は鳴らさない
+    else if (built === 'maneki') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, tell = /^rv_nek_[mw][a-z0-9]+_t$/.test(n), rings = tell ? (n.startsWith('rv_nek_m') ? [0.24, 0.48] : [0.24, 0.38]) : n === 'rv_nek_mintro' ? [0.44, 0.72] : [];   // 手招きの鈴（左の手が下へ返る時）。第二形（w）は 0.24 で一度、止まりの頭（0.38）で余韻の一つを鳴らし、止まりの間と替えた後は鳴らさない
       if (n === lastN) for (const at of rings) if (lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('maneki:ring', { name: n, t: at * d }); } lastN = n; lastT = t; }
     else if (built === 'matoi') {   // 纏の房：予兆の間に回して開く（垂れた房 → 水平に開き切る＝打ちの時刻）。第二形は雨で重く、開き方が遅く浅い。打ちの後に垂れる
       const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, own = /^rv_tei_[nv][a-z0-9]+_t$/.test(n), tell = own || /_t$/.test(n), strike = /_s$/.test(n), hv = !!props.heavy, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };

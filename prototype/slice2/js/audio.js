@@ -370,7 +370,8 @@
     if (!S.init) { S.init = true; S.minmin = now + rnd(4, 9); S.taiko = now + rnd(2, 5); S.higu = now + rnd(3, 6); S.voice = now + rnd(2, 5); S.furin = now + 1; }
     if (now >= S.minmin) { const lv = (1 - Math.min(1, du * 1.7)) * (1 - 0.75 * L) * (fight ? 0.7 : 1), p = rnd(-0.8, 0.8), f = rnd(2700, 3100), n = 4 + (Math.random() * 4 | 0); S.minmin = now + rnd(9, 20) * (1 + L); S.nMin++;
       if (lv > 0.05) for (let j = 0; j < n; j++) cicadaPulse(now + 0.1 + j * 0.42, f, j === n - 1 ? 0.9 : 0.32, lv * (j === n - 1 ? 0.8 : 1), p); }
-    if (now >= S.taiko && !boss && now > bossT) { S.taiko = now + rnd(9, 17) * (1.15 - 0.5 * du); S.nTaiko++; const p = rnd(-0.7, 0.2), v = (fight ? 0.7 : 1), base = now + 0.2, big = Math.random() < 0.4;   // どん、どん、どどん（大きい 1 つと小さい 2 つ）
+    const preBoss = !!(R.s2 && R.s2.set >= 9 && R.state && R.state.foes && R.state.foe >= R.state.foes - 1);   // ボスの前の最後の戦い：太鼓の打ち（最大 3 秒先まで予約する）がボスの登場へはみ出さないよう、始めない（§40）
+    if (now >= S.taiko && !boss && !preBoss && now > bossT) { S.taiko = now + rnd(9, 17) * (1.15 - 0.5 * du); S.nTaiko++; const p = rnd(-0.7, 0.2), v = (fight ? 0.7 : 1), base = now + 0.2, big = Math.random() < 0.4;   // どん、どん、どどん（大きい 1 つと小さい 2 つ）
       taiko(base, 1, p, v); taiko(base + 0.62, 0.9, p, v); taiko(base + 1.16, 0.55, p, v * 0.9); taiko(base + 1.34, 0.7, p, v * 0.9); if (big) { taiko(base + 2.1, 1, p, v); taiko(base + 2.7, 0.8, p, v); } }
     if (now >= S.higu && now > bossT) { const w = Math.max(0, (du - 0.18) / 0.82); S.higu = now + rnd(6, 13) * (1.5 - w); if (w > 0.05) { S.nHigu++; const p = rnd(-0.9, 0.9), n = 5 + (Math.random() * 4 | 0); let t = now + 0.2, f = rnd(4000, 4300);
         for (let j = 0; j < n; j++) { higurashi(t, f, 0.5 * w * (fight ? 0.7 : 1), p); t += 0.19 + j * 0.012; f *= 0.985; } } }

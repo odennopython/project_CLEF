@@ -344,11 +344,18 @@ export function makeDome() {
         float fan = NZ(vec2(ang * 1.6, 0.37)).r * 0.6 + NZ(vec2(ang * 4.1, 0.71)).g * 0.4; fan = smoothstep(0.45, 0.85, fan);
         c += vec3(1.2, 0.55, 0.30) * fan * pow(cs, 8.0) * smoothstep(0.0, 0.2, d.y - uSunDir.y + 0.02) * 0.40 * (1.0 - uEve);
         vec3 eveT = mix(vec3(1.0), mix(vec3(0.30, 0.26, 0.52), vec3(0.85, 0.42, 0.50), pow(cs, 6.0)), uEve);   // 宵：雲は日の名残の桃だけを残して藍へ
+#ifdef STAGE3
+        // ステージ3（docs/78 §40）：上の掛け算は雲の HDR（最大 6 倍）の橙に 0.3 を掛けるだけで、藍に沈み切らず桃〜紫が残った。宵が進むほど雲の「明るさだけ」を取り、藍の色に塗り替える。日の側の地平だけ桃を少し残す
+        float k3 = smoothstep(0.25, 0.95, uEve), sunSide3 = pow(cs, 6.0) * (1.0 - 0.95 * k3);
+        #define CLOUD3(rgb) mix((rgb) * eveT, vec3(0.26, 0.38, 1.0) * (dot((rgb), vec3(0.30, 0.59, 0.11)) * mix(0.30, 0.085, k3) + 0.012 * k3) + (rgb) * vec3(0.85, 0.42, 0.50) * 0.30 * sunSide3, k3)
+#else
+        #define CLOUD3(rgb) ((rgb) * eveT)
+#endif
         vec4 h;
         if (uCloudBaked > 0.5) { vec4 hb = texture2D(uSkyTex3, vec2(a + (uTime - uSkyT3) * 0.0002, v)); h = vec4(hb.rgb * hb.rgb * 6.0, hb.a); }   // 画質の段（docs/74 §4-3）：焼いた雲（4096 幅）
         else h = cloudLayer(d, uTime);
-        c = c * (1.0 - h.a) + h.rgb * eveT;
-        vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0 * eveT;
+        c = c * (1.0 - h.a) + CLOUD3(h.rgb);
+        vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + CLOUD3(b.rgb * b.rgb * 6.0);
         float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
 #ifdef STAGE5
         if (uS5.x > 0.001) { vec4 st5 = s5Storm(d, c); c = mix(c, st5.rgb, uS5.x); gl_FragColor = vec4(c, mix(1.0 - max(b.a, h.a * 0.5), (1.0 - st5.a) * 0.12, uS5.x)); return; }   // 嵐：光芒・フレアの元（alpha）はほぼ 0
