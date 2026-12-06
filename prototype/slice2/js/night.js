@@ -132,7 +132,7 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
     enter() { enterU(); rain.visible = true; N.on = true; },
     leave() { leaveU(); rain.visible = false; N.on = false; U.uRefl.value = null; if (reflRT) { reflRT.dispose(); reflRT = null; } for (let i = 0; i < NL; i++) U.uLP.value[i].set(0, -99, 0, 0); },
     dispose() { N.leave(); scene.remove(rain); rg.dispose(); rainMat.dispose(); },
-    resize(w, h) { rw = Math.max(2, w >> 1); rh = Math.max(2, h >> 1); if (reflRT) reflRT.dispose(); reflRT = null; rainMat.uniforms.uRes.value.set(w, h); if (!N.on) return;
+    resize(w, h) { const nw = Math.max(2, w >> 1), nh = Math.max(2, h >> 1); if (reflRT && nw === rw && nh === rh) return;   /* 同じ大きさなら描画先を作り直さない（iOS は工具バーの出入りで resize が続けて来る） */ rw = nw; rh = nh; if (reflRT) reflRT.dispose(); reflRT = null; rainMat.uniforms.uRes.value.set(w, h); if (!N.on) return;
       reflRT = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
       N.reflBytes = rw * rh * (8 * 1.333 + 4); rainMat.uniforms.uRes.value.set(w, h); },
     pre(scene, camera) {

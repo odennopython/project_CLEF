@@ -366,7 +366,9 @@ function playEnding(done) {
   const birds = Array.from({ length: 6 }, (_, i) => ({ x: -0.2 - i * 0.07, y: 0.18 + rnd() * 0.14, v: 0.05 + rnd() * 0.02, ph: rnd() * 6 }));
   const DUR = 13.5, vx = W * 0.5, hy = H * 0.46;   // 消失点
   const road = (u) => { const w0 = W * 0.9, w1 = W * 0.04; return { y: hy + (H - hy) * u, w: w1 + (w0 - w1) * u * u }; };
-  const frame = (now) => {
+  const finish = () => { if (fin) return; fin = true; cv.style.transition = 'opacity 1.2s ease'; cv.style.opacity = '0'; setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); S5.ending = false; try { done && done(); } catch (e) { console.error('[stage5] 終幕の後', e); } }, 1250); };
+  const frame = (now) => { try { draw(now); } catch (e) { console.error('[stage5] 終幕の描画で例外（描けない端末でも次へ進む）', e); finish(); } };   // 描けなくても、終幕で止まらない（旧：例外で次の rAF が無く、黒い画のまま動かなかった）
+  const draw = (now) => {
     const t = (now - t0) / 1000, p = Math.min(1, t / DUR), wind = Math.min(1, t / 6);   // 風は 6 秒かけて戻る
     c.clearRect(0, 0, W, H);
     // 空：桃 → 金 → 淡い水色（朝焼けから朝へ）
@@ -415,7 +417,7 @@ function playEnding(done) {
     c.restore();
     // 吹き返しの光（最初の風）と、最後の白へのなじみ
     const wash = p > 0.86 ? sm(0.86, 1, p) : 0; if (t < 1.2) { c.fillStyle = `rgba(255,236,200,${0.5 * (1 - t / 1.2)})`; c.fillRect(0, 0, W, H); } if (wash > 0) { c.fillStyle = `rgba(255,244,222,${wash})`; c.fillRect(0, 0, W, H); }
-    if (t >= DUR + 0.2 && !fin) { fin = true; cv.style.transition = 'opacity 1.2s ease'; cv.style.opacity = '0'; setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); S5.ending = false; try { done && done(); } catch (e) { console.error('[stage5] 終幕の後', e); } }, 1250); }
+    if (t >= DUR + 0.2) finish();
     if (!fin) raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);

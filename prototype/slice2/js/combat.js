@@ -866,6 +866,9 @@ function bindInput(host) {
   });
   const release = (ev) => { if (IN.id !== ev.pointerId) return; IN.id = null; };
   host.addEventListener('pointerup', release); host.addEventListener('pointercancel', release);
+  // 指の離れが届かないまま（iOS：システムの縁スワイプ・通知・アプリ切り替え）だと、次の触れが「指が乗ったまま」と見なされ入力が死ぬ。裏へ回る・窓を離れる時に離す
+  const drop = () => { IN.id = null; IN.resolved = false; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); }); window.addEventListener('blur', drop); window.addEventListener('pagehide', drop);
   const keyStick = () => { if (!live()) return; const K = IN.keys; let x = (K.d ? 1 : 0) - (K.a ? 1 : 0), y = (K.w ? 1 : 0) - (K.s ? 1 : 0); const l = Math.hypot(x, y) || 1; L.S.setStick(x / l, y / l); };
   window.addEventListener('keydown', (ev) => {
     if (ev.repeat) return; const k = ev.key;

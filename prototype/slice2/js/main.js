@@ -48,6 +48,17 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: fals
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
+// ── 壊れた時の落ち方（docs/78 §42）──
+// WebGL の文脈が失われた時（iOS Safari はメモリ不足・長い裏回りで文脈を捨てる）。空の絵・影の地図・描画先は描き直さないと戻らないので、読み直す。続けて失われる端末は、次の起動から最低の画質にする（自動画質の保存を借りる）。同じ窓で 3 回までしか読み直さない
+{ let tm = 0; const bail = () => { let n = 0; try { n = +(sessionStorage.getItem('slice.ctxN') || 0); sessionStorage.setItem('slice.ctxN', String(n + 1)); } catch (e) { /* 数えられなくても読み直す */ }
+    if (n >= 3 || L.noReload) return; try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: LADDER.length - 2, t: Date.now() })); } catch (e) { /* */ } try { location.reload(); } catch (e) { /* */ } };
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); L.ctxLost = (L.ctxLost || 0) + 1; clearTimeout(tm); tm = setTimeout(bail, 3000); console.warn('[slice] WebGL の文脈が失われた'); });
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(tm); L.ctxRestored = (L.ctxRestored || 0) + 1; bail(); }); }
+// ページを離れる時に GPU を先に手放す（iOS Safari はステージの読み直し＝ページ遷移のたびに、前のページの描画面・テクスチャを遅れて解放する。続けて遷移すると溜まって落ちる）。戻る／進むのキャッシュから戻った時は、文脈が無いので読み直す
+addEventListener('pagehide', () => { try { L.noReload = true; L.released = true; renderer.dispose(); renderer.forceContextLoss(); canvas.width = canvas.height = 1; } catch (e) { /* 手放せなくても離れる */ } });
+addEventListener('pageshow', (e) => { if (e.persisted && L.released) { try { location.reload(); } catch (er) { /* */ } } });
+// iOS Safari：つまみ拡大・長押しメニュー・選択を止める（touch-action は CSS で指定済み。gesture* は iOS だけ）
+['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'selectstart'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 const loadEl = document.getElementById('load'), say = (t) => { if (loadEl) loadEl.textContent = t; };
 
 // ── 読み込み（docs/75 §10）：人物の VRM は起動のいちばん初めに取りに行き（街を描く・焼いた絵を読むのと並べる）、IndexedDB に置いて次から読まない ──
@@ -528,9 +539,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     AUTO.lastMed = med; applyQ(QC.level + 1); AUTO.hold = 2.5; AUTO.log.push({ t: +R.time.real.toFixed(1), med: +med.toFixed(1), to: QC.name });
     try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 覚えられなくても動く */ }
   };
-  const loop = (now) => { const ms = now - last; last = now; acc += ms; n++; worst = Math.max(worst, ms);
+  // 1 コマの例外で全部が止まらないように（旧：tick が投げると次の rAF が予約されず、画が凍った）。投げ続けても入口の 5 回と 600 回ごとだけ記録する
+  let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; acc += ms; n++; worst = Math.max(worst, ms);
     L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms);
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
+    } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); }
     if (!L.manual) requestAnimationFrame(loop); };
   L.manual = Q.has('manual');
   if (!L.manual) requestAnimationFrame(loop);
