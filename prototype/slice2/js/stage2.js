@@ -31,7 +31,7 @@ export function stage2Tick(rdt) {
 
 // ───────────────────────── 舞台の小物 ─────────────────────────
 export function buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card, tree }) {
-  const r = mulberry(5150202), stat = { chochin: 0, noren: 0, furin: 0, streamer: 0, torii: 0, toro: 0, stall: 0, nobori: 0, trees: 0, bays: 0, tris0: B.p.i.length / 3, at: { torii: [], toro: [], stall: [], furin: [], chochin: [] } };
+  let r = mulberry(5150202); const stat = { near: 0, chochin: 0, noren: 0, furin: 0, streamer: 0, torii: 0, toro: 0, stall: 0, nobori: 0, trees: 0, bays: 0, tris0: B.p.i.length / 3, at: { torii: [], toro: [], stall: [], furin: [], chochin: [], furin2: [], noren2: [] } };
   const inv = (x) => (Math.abs(x) <= WIDE.band + WIDE.add ? x * WIDE.band / (WIDE.band + WIDE.add) : x - Math.sign(x) * WIDE.add);
   const out = (x) => (Math.abs(x) <= WIDE.band ? x * (WIDE.band + WIDE.add) / WIDE.band : x + Math.sign(x) * WIDE.add);
   const P = (x, y, z) => [inv(x), y, z];
@@ -41,9 +41,9 @@ export function buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, car
   const quad2 = (a, b, c, d, col, em = 0, sw) => { B.p.quad(a, b, c, d, WH, col, em, undefined, sw); B.p.quad(b, a, d, c, WH, col.map((v) => v * 0.9), em, undefined, sw && [sw[1], sw[0], sw[3], sw[2]]); };
 
   // 揺れる布（吊り元の上の辺から下へ垂れる。stage1.js の cloth と同じ作り。kind 1 幟・2 吊り飾り・3 風鈴の短冊・7 暖簾）
-  const cloth = (a, ux, uz, w, h, nx, ny, kind, col, stiffTop = 1, em = 0) => {
+  const cloth = (a, ux, uz, w, h, nx, ny, kind, col, stiffTop = 1, em = 0, r0 = 0) => {   // r0＞0：もっと上の吊り元から吊られている（揺れの距離に足す。重みは 1＝上辺も一緒に振れる）
     const ph = r() * 6.28, V = (i, j) => { const u = i / nx, v = j / ny, rr = h * v;
-      return { p: P(a[0] + ux * w * u, a[1] - h * v, a[2] + uz * w * u), s: [Math.pow(Math.min(1, rr / Math.max(0.3, h * stiffTop)), 0.8), kind * 10 + ph, u, rr] }; };
+      return { p: P(a[0] + ux * w * u, a[1] - h * v, a[2] + uz * w * u), s: [r0 > 0 ? 1 : Math.pow(Math.min(1, rr / Math.max(0.3, h * stiffTop)), 0.8), kind * 10 + ph, u, rr + r0] }; };
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const q = [V(i, j + 1), V(i + 1, j + 1), V(i + 1, j), V(i, j)];
       B.p.quad(q[0].p, q[1].p, q[2].p, q[3].p, WH, col, em, undefined, q.map((o) => o.s));
@@ -71,14 +71,18 @@ export function buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, car
   };
   const LAMPC = [[0.98, 0.22, 0.10], [0.98, 0.30, 0.12], [1.0, 0.62, 0.22], [0.95, 0.18, 0.12], [1.0, 0.80, 0.50]];
   // ガラスの風鈴（stage1.js と同じ形。八角の鐘と短冊）
-  const furinAt = (xf, yt, z, S = 1, kind3 = 3) => {
-    box(xf - 0.004, yt - 0.16 * S, z - 0.004, xf + 0.004, yt, z + 0.004, [0.3, 0.3, 0.32]);
+  // sway＝true：遊びのカメラの手前（目線の高さ）に吊る版。紐・鐘・短冊を全部、吊り元（yt）からの距離で揺らす（kind 7＝風下＋横へ大きく振れる。docs/78 §40）。鐘は硬いまま振り子
+  const furinAt = (xf, yt, z, S = 1, kind3 = 3, sway = false) => {
+    const ph = r() * 6.2, SW = (y) => sway ? [1, 70 + ph, 0, yt - y] : undefined;
+    if (sway) { for (const [dx, dz] of [[0.006 * S, 0], [0, 0.006 * S]]) { const yl = yt - 0.16 * S, a = P(xf - dx, yt, z - dz), b = P(xf + dx, yt, z + dz), c = P(xf + dx, yl, z + dz), d = P(xf - dx, yl, z - dz);
+        B.p.quad(d, c, b, a, WH, [0.3, 0.3, 0.32], 0, undefined, [SW(yl), SW(yl), SW(yt), SW(yt)]); B.p.quad(a, b, c, d, WH, [0.3, 0.3, 0.32], 0, undefined, [SW(yt), SW(yt), SW(yl), SW(yl)]); } }
+    else box(xf - 0.004, yt - 0.16 * S, z - 0.004, xf + 0.004, yt, z + 0.004, [0.3, 0.3, 0.32]);
     const yb = yt - 0.16 * S, rb = 0.045 * S, hb = 0.05 * S, gc = [0.62, 0.84, 0.95];
-    for (let k = 0; k < 8; k++) { const a0 = k / 8 * 6.2832, a1 = (k + 1) / 8 * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
-      B.p.quad(P(xf + c0 * rb, yb - hb, z + s0 * rb), P(xf + c1 * rb, yb - hb, z + s1 * rb), P(xf + c1 * rb * 0.75, yb, z + s1 * rb * 0.75), P(xf + c0 * rb * 0.75, yb, z + s0 * rb * 0.75), WH, gc);
-      B.p.quad(P(xf + c0 * rb * 0.75, yb, z + s0 * rb * 0.75), P(xf + c1 * rb * 0.75, yb, z + s1 * rb * 0.75), P(xf, yb + 0.012, z), P(xf, yb + 0.012, z), WH, gc.map((c) => c * 1.05)); }
-    cloth([xf - 0.028 * S, yb - hb - 0.07 * S, z], 1, 0, 0.056 * S, 0.2 * S, 1, 2, kind3, [[0.55, 0.78, 0.96], [0.9, 0.5, 0.5], [0.95, 0.9, 0.7], [0.6, 0.8, 0.6]][(r() * 4) | 0]);
-    box(xf - 0.002, yb - hb - 0.07 * S, z - 0.002, xf + 0.002, yb - 0.01, z + 0.002, [0.3, 0.3, 0.32]);
+    for (let k = 0; k < 8; k++) { const a0 = k / 8 * 6.2832, a1 = (k + 1) / 8 * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), w0 = SW(yb - hb), w1 = SW(yb), w2 = SW(yb + 0.012);
+      B.p.quad(P(xf + c0 * rb, yb - hb, z + s0 * rb), P(xf + c1 * rb, yb - hb, z + s1 * rb), P(xf + c1 * rb * 0.75, yb, z + s1 * rb * 0.75), P(xf + c0 * rb * 0.75, yb, z + s0 * rb * 0.75), WH, gc, 0, undefined, sway && [w0, w0, w1, w1]);
+      B.p.quad(P(xf + c0 * rb * 0.75, yb, z + s0 * rb * 0.75), P(xf + c1 * rb * 0.75, yb, z + s1 * rb * 0.75), P(xf, yb + 0.012, z), P(xf, yb + 0.012, z), WH, gc.map((c) => c * 1.05), 0, undefined, sway && [w1, w1, w2, w2]); }
+    cloth([xf - 0.028 * S, yb - hb - 0.07 * S, z], 1, 0, 0.056 * S, 0.2 * S, 1, 2, sway ? 7 : kind3, [[0.55, 0.78, 0.96], [0.9, 0.5, 0.5], [0.95, 0.9, 0.7], [0.6, 0.8, 0.6]][(r() * 4) | 0], 1, 0, sway ? yt - (yb - hb - 0.07 * S) : 0);
+    if (!sway) box(xf - 0.002, yb - hb - 0.07 * S, z - 0.002, xf + 0.002, yb - 0.01, z + 0.002, [0.3, 0.3, 0.32]);
     stat.furin++;
   };
 
@@ -103,6 +107,13 @@ export function buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, car
     // 吊り飾り（短冊の房。奇数の梁だけ、中ほどの高い所）
     if (bays.indexOf(zc) % 2 === 1) for (let i = 0; i < 5; i++) { const x = -2.6 + i * 1.3 + (r() - 0.5) * 0.3, y = arcY(x) - 0.12, h = 1.4 + r() * 0.8;
       cloth([x - 0.09, y, zc], 1, 0, 0.18, h, 1, 4, 2, [[0.96, 0.55, 0.42], [0.55, 0.62, 0.9], [0.97, 0.85, 0.5], [0.92, 0.58, 0.72], [0.52, 0.82, 0.78]][(r() * 5) | 0], 0.8, 0.08); stat.streamer++; }
+    // 手前の吊り物（遊びのカメラの正面＝道の真ん中の上：カメラ（高さ 2.65、梁の 5 m 手前）に近く目線に近い 3.0〜4.1 m に、大きめの提灯・風鈴・吊り暖簾を吊る。docs/78 §40：
+    //   旧は提灯が高さ 4 m 以上・|x|≥1.5 の小さな物と脇の店先だけで、揺れが画面の端の数画素にしかならなかった。乱数は別の列（既存の見た目をずらさない）。揺れは mat.js の kind 6・7（横へ大きく振れる）
+    { const r0 = r; r = mulberry(8800 + bays.indexOf(zc) * 31); const yr = YB - 0.88, k = bays.indexOf(zc);
+      for (const sx of [-1, 1]) { lamp(sx * (1.15 + r() * 0.2), yr, zc + (r() - 0.5) * 0.4, 0.27, 0.5, LAMPC[(r() * LAMPC.length) | 0], 1.7, 0.5); stat.near++; stat.at.chochin.push([+(sx * 1.2).toFixed(1), +zc.toFixed(1)]); }
+      if (k % 2 === 0) { for (let i = 0; i < 5; i++) furinAt(-2.0 + i * 1.0 + (r() - 0.5) * 0.2, yr, zc + 1.2 + (r() - 0.5) * 0.3, 2.6, 7, true); stat.at.furin2.push([0, +(zc + 1.2).toFixed(1)]); }
+      if (k % 4 === 1) { const NCc = [[0.62, 0.14, 0.10], [0.10, 0.14, 0.34], [0.90, 0.84, 0.66]]; for (let i = 0; i < 3; i++) cloth([-1.65 + i * 1.1, yr - 0.1, zc - 1.2], 1, 0, 0.96, 0.85, 1, 3, 7, NCc[i], 1, 0.18, 0.1); stat.at.noren2.push([0, +(zc - 1.2).toFixed(1)]); }
+      r = r0; }
   }
   // 屋根の縁（アーケードの両端に、短い切妻の飾り枠：入口の目印）
   for (const zc of [24, -60]) for (const s of [-1, 1]) box(s * XA - 0.2, 0, zc - 0.2, s * XA + 0.2, YB + 0.5, zc + 0.2, [0.55, 0.14, 0.1]);

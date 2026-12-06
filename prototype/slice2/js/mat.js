@@ -49,6 +49,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uOut: { value: 0 },   // ステージ4：停電の進み 0〜1（街区＝22m ごとに乱数で並べ、進みを超えない街区から灯りが消える。stage4.js）。0＝全部点灯＝他のステージでは使わない
   uFlash: { value: 0 },   // ステージ4：稲光の明るさ 0〜1（雨の夜の陰の色へ足す。stage4.js。予兆と重ならない時だけ）
   uS5: { value: new THREE.Vector4(1, 0, 0, 0) }, uS5b: { value: new THREE.Vector4(0, 24, -160, 1) },   // ステージ5：x＝嵐の濃さ（1＝嵐・眼、0＝朝）、y＝眼（0〜1。雲が開き星）、z＝稲光（0〜1）、w＝灯台の光の向き（rad）／b：灯台の灯の位置（カメラからの相対）と灯の強さ。stage5.js が毎コマ書く（sky.js の STAGE5 だけが読む）
+  uS3W: { value: new THREE.Vector4(-19.1, -7.8182, -70, 190) }, uS3F: { value: new THREE.Vector4(-108.6, 3.4, 21, 19) },   // ステージ3の川面の逆さ映り（docs/78 §40）：トラスの灯・桁の始点 x・間隔・橋の z・タイルの長さ／向こう岸の街灯の x・高さ・最初の z・間隔（stage3.js と同じ数）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },   // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
@@ -295,7 +296,7 @@ vec3 swayOff(vec4 s, vec3 p){
     float r = s.w, lan = kind < 6.5 ? 1.0 : 0.0;
     float th = (lan > 0.5 ? 0.42 : 0.9) * pow(L, 0.8) * g + (lan > 0.5 ? 0.12 : 0.22) * L * sin(t * (lan > 0.5 ? 1.1 + 1.3 * L : 2.0 + 3.0 * L) + ph);
     vec3 o = WDIR * (r * sin(th)) + up * (r * (1.0 - cos(th)));
-    vec3 sd = side * (r * (lan > 0.5 ? 0.10 : 0.14) * L * sin(t * (0.8 + 1.1 * L) + ph * 1.3));
+    vec3 sd = side * (r * (lan > 0.5 ? 0.42 : 0.45) * L * sin(t * (0.8 + 1.1 * L) + ph * 1.3));   // 横の振れ：風は道の奥から手前（カメラの方）へ吹くので、風下への振れは奥行きで画面に出ない。横へ 0.10・0.14 → 0.42・0.45（docs/78 §40）
     float fl = lan > 0.5 ? 0.0 : sin(t * (3.0 + 6.0 * L) - r * 3.0 + ph + s.z * 2.0) * 0.06 * L * w;
     return o + sd + (WDIR * cos(th) - up * sin(th)) * fl;
   }
@@ -329,6 +330,7 @@ void main(){
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
 uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash;
+uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
 uniform float uWindLvl;   // ステージ3の川面が読む（風の強さ）
@@ -395,6 +397,14 @@ vec3 skyFull(vec3 d){
   vec4 h = texture2D(uSkyTex2, uv); vec4 b = texture2D(uSkyTex, uv);
 #ifdef STAGE5
   h *= 1.0 - uS5.x; b *= 1.0 - uS5.x;   // 嵐：焼いた夕の雲は映さない
+#endif
+#ifdef STAGE3
+  // 焼いた雲は夕の橙のまま。宵が進んだら藍へ塗り替える（空の本体 sky.js の CLOUD3 と同じ。川面と水たまりに映る雲）
+  { float k3 = smoothstep(0.25, 0.95, uEve); vec3 rc = vec3(0.26, 0.38, 1.0);
+    vec3 hc = h.rgb * h.rgb * 6.0, bc = b.rgb * b.rgb * 6.0;
+    hc = mix(hc * mix(vec3(1.0), vec3(0.30, 0.26, 0.52), uEve), rc * (dot(hc, vec3(0.30, 0.59, 0.11)) * mix(0.30, 0.085, k3) + 0.012 * k3), k3);
+    bc = mix(bc * mix(vec3(1.0), vec3(0.30, 0.26, 0.52), uEve), rc * (dot(bc, vec3(0.30, 0.59, 0.11)) * mix(0.30, 0.085, k3) + 0.012 * k3), k3);
+    c = c * (1.0 - h.a) + hc; c = c * (1.0 - b.a) + bc; return c; }
 #endif
   c = c * (1.0 - h.a) + h.rgb * h.rgb * 6.0;
   c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
@@ -610,6 +620,25 @@ void main(){
     vec3 sk = skyFull(vec3(rr.x, max(rr.y, 0.015), rr.z));
     vec3 deep = vC * vec3(0.05, 0.085, 0.16);
     col = mix(deep, min(sk, vec3(1.6)) * 0.62, clamp(0.30 + 0.62 * fr, 0.0, 0.95));
+    {   // 橋と灯りの逆さ映り（docs/78 §40）：反射の光線を橋・灯りの面へ伸ばして当たりを見る（形を増やさない＝三角形 0）。細波（rn）で光線が揺れるので、凪では点、風が出ると縦の筋が割れて揺れる。タイルの z で畳む
+      float rf = clamp(0.30 + 0.62 * fr, 0.0, 0.95), dist = length(vW - cameraPosition), zl = mod(vW.z + 165.0, uS3W.w) - 165.0, lit3 = smoothstep(0.0, 0.08, uLit - 0.14);
+      vec3 o3 = vec3(vW.x, vW.y, zl); vec2 fw = normalize(vw.xz + vec2(1e-4)); vec3 add = vec3(0.0); float dk = 0.0;
+      if (rr.y > 0.015) {
+        float sc = 0.30 + 0.011 * dist, sf = sc * (4.0 + 8.0 * wl);   // 灯の大きさ（遠いほど太く）と、見る向きに伸ばす幅（波が立つほど長く）
+        { float t = (12.84 - o3.y) / rr.y; vec3 hp = o3 + rr * t; float ii = clamp(floor((hp.x - uS3W.x) / uS3W.y + 0.5), 1.0, 10.0), lx = uS3W.x + uS3W.y * ii;   // トラスの上弦の白い灯（両面 10 個ずつ）
+          for (int q = 0; q < 2; q++) { vec2 e = hp.xz - vec2(lx, uS3W.z + (q == 0 ? -4.2 : 4.2)); float ef = dot(e, fw), ec = e.x * fw.y - e.y * fw.x;
+            add += vec3(1.9, 1.75, 1.35) * exp(-(ec * ec) / (sc * sc) - (ef * ef) / (sf * sf)); } }
+        { float t = (uS3F.y - o3.y) / rr.y; vec3 hp = o3 + rr * t; float kk = clamp(floor((uS3F.z - hp.z) / uS3F.w + 0.5), 0.0, 9.0); vec2 e = hp.xz - vec2(uS3F.x, uS3F.z - uS3F.w * kk);   // 向こう岸の街灯（19m ごと。暖かい白）
+          float ef = dot(e, fw), ec = e.x * fw.y - e.y * fw.x; add += vec3(2.1, 1.6, 0.95) * exp(-(ec * ec) / (sc * sc * 1.3) - (ef * ef) / (sf * sf * 9.0)) * 0.55 * (0.55 + 0.45 * sin(vW.z * 1.9 + vW.x * 0.7 + uTime * (0.8 + 3.0 * wl))); }   // 細く縦に伸ばし、波で途切れさせる（円盤に見えないように）
+        for (int q = 0; q < 2; q++) { float zp = uS3W.z + (q == 0 ? -4.2 : 4.2), t = (zp - o3.z) / rr.z;   // トラスの鉄骨（下弦・上弦・垂直材・斜材）の影＝水面を暗く
+          if (t > 0.0) { vec3 hp = o3 + rr * t; float u = (hp.x - uS3W.x) / uS3W.y;
+            if (u > 0.0 && u < 11.0 && hp.y > 5.3 && hp.y < 12.4) { float fi = floor(u), fu = fract(u), vy = clamp((hp.y - 5.6) / 6.2, 0.0, 1.0), dxm = abs(uS3W.y), thick = 0.11 + 0.0035 * t;
+              float chord = step(hp.y, 6.1) + step(11.9, hp.y), vert = step(min(fu, 1.0 - fu) * dxm, 0.15 + 0.0035 * t), dg = abs(vy - (mod(fi, 2.0) < 0.5 ? fu : 1.0 - fu)) * 6.2 * 0.75, diag = step(dg, thick);
+              dk = max(dk, clamp(chord + vert + diag, 0.0, 1.0)); } } }
+      }
+      col = mix(col, vec3(0.012, 0.018, 0.04), clamp(dk * rf * 0.85, 0.0, 0.85));
+      col += add * lit3 * rf * (0.5 + 0.5 * (1.0 - 0.4 * wl));
+    }
     em = 0.0; mirror = clamp(0.16 + 0.22 * fr, 0.0, 0.4) * (1.0 - 0.55 * smoothstep(0.1, 0.9, wl));
   }
 #endif
