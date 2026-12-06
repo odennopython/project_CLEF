@@ -344,9 +344,14 @@ export function makeDome() {
         float fan = NZ(vec2(ang * 1.6, 0.37)).r * 0.6 + NZ(vec2(ang * 4.1, 0.71)).g * 0.4; fan = smoothstep(0.45, 0.85, fan);
         c += vec3(1.2, 0.55, 0.30) * fan * pow(cs, 8.0) * smoothstep(0.0, 0.2, d.y - uSunDir.y + 0.02) * 0.40 * (1.0 - uEve);
         vec3 eveT = mix(vec3(1.0), mix(vec3(0.30, 0.26, 0.52), vec3(0.85, 0.42, 0.50), pow(cs, 6.0)), uEve);   // 宵：雲は日の名残の桃だけを残して藍へ
-#ifdef STAGE3
+#if defined(STAGE3) || defined(STAGE2)
         // ステージ3（docs/78 §40）：上の掛け算は雲の HDR（最大 6 倍）の橙に 0.3 を掛けるだけで、藍に沈み切らず桃〜紫が残った。宵が進むほど雲の「明るさだけ」を取り、藍の色に塗り替える。日の側の地平だけ桃を少し残す
+        #ifdef STAGE3
         float k3 = smoothstep(0.25, 0.95, uEve), sunSide3 = pow(cs, 6.0) * (1.0 - 0.95 * k3);
+#else
+        // ステージ2（docs/78 §41）：かたわれ時の橙〜紫（宵の進み 0.3 まで）から、進むほど藍へ。ボス（1）で藍。終わりでも日の側の地平には桃を少し残す
+        float k3 = smoothstep(0.28, 0.92, uEve), sunSide3 = pow(cs, 6.0) * (1.0 - 0.85 * k3);
+#endif
         #define CLOUD3(rgb) mix((rgb) * eveT, vec3(0.26, 0.38, 1.0) * (dot((rgb), vec3(0.30, 0.59, 0.11)) * mix(0.30, 0.085, k3) + 0.012 * k3) + (rgb) * vec3(0.85, 0.42, 0.50) * 0.30 * sunSide3, k3)
 #else
         #define CLOUD3(rgb) ((rgb) * eveT)

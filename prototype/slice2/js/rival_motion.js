@@ -553,18 +553,25 @@ const MK1 = P(MK0, { hp: [0.02, -0.36, -0.02], cr: [-0.18, 0.28, 0], hd: [0.08, 
 const MKR = P(NK, { hp: [0.0, -0.3, -0.05], cr: [-0.05, 0.42, 0], hd: [0.02, 0.1, 0], rh: [-0.3, 1.52, 0.34], re: [-0.9, -0.2, -0.2], lh: [0.26, 1.04, 0.42] });   // 右の手を上げる（第二形で替えた手）
 reg('rv_nek_mride', [[0, MK0], [0.5, P(MK0, { hp: [0.02, -0.28, -0.05], lh: [0.3, 1.46, 0.36] }), 'io'], [1, MK0, 'io']], { dur: 2.4, loop: true });
 reg('rv_nek_mintro', [[0, NK, 'step'], [0.3, MK0, 'out', LAG.raise], [0.44, MK1, 'io'], [0.58, MK0, 'io'], [0.72, MK1, 'io'], [1, NK, 'io', LAG.settle]], { dur: 1.3, fit: false });
-const BECK = { hold: 0.62 };   // 手招きが終わり、元の溜めへ移り始める時刻（予兆の長さに対する 0〜1）
-const mbeck = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const rest = b.src.slice(1).map(([at, p, e, lag]) => [BECK.hold + (1 - BECK.hold) * at, p, e, lag]);
-  return reg(nm, [[0, b.src[0][1], 'step'], [0.12, MK0, 'out', LAG.raise], [0.24, MK1, 'io'], [0.36, MK0, 'io'], [0.48, MK1, 'io'], [0.58, MK0, 'lin'], ...rest], { sec: 1.2 }); };
-const mswap = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const rest = b.src.slice(1).map(([at, p, e, lag]) => [0.72 + 0.28 * at, p, e, lag]);
-  // 止まり：手を上げたまま身体を止める（0.36〜0.62＝予兆の 26%）。体の揺れ・手首の返しを全部切り、鈴の余韻（chars.js が止まりの頭で一度鳴らす）だけが残る → 右の手へ替わる
-  return reg(nm, [[0, b.src[0][1], 'step'], [0.12, MK0, 'out', LAG.raise], [0.24, MK1, 'io'], [0.36, MK0, 'io'], [0.62, MK0, 'lin'], [0.66, MKR, 'snap'], [0.72, MKR, 'lin'], ...rest], { sec: 1.3 }); };
+// 手招きが終わり、元の溜めへ移り始める時刻（予兆の長さに対する 0〜1）。docs/78 §41：割合を一律 0.62 にすると短い技（猫掻き・滑り込み・交差斬り＝予兆 0.75〜0.9 秒）で溜めが見える長さが 0.29〜0.34 秒まで縮み
+//   （人の見てから動くまで 0.26 秒に近い）、第二形はさらに 0.2 秒まで落ちた。**溜めが見える長さを最低 CHG 秒**に保つよう、技ごとの予兆の実時間 TELL（combat.js の模擬を招きの戦いで測った非「溜め外し」の平均。tools/maneki_tell.js）から割合を決める。
+const BECK = { hold: 0.62, chg: 0.42, chg2: 0.32, p2: 0.72 };
+const TELL = { quick: 0.75, kesa: 0.9, over: 0.9, dash: 0.85, leap: 0.98, thrust: 1.05, pierce: 1.05, sweep: 1.16, rush: 1.42 };   // 第一形の予兆の秒（第二形は ×0.92）
+const holdOf = (base) => { const T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]]; return T ? Math.max(0.36, Math.min(BECK.hold, 1 - BECK.chg / T)) : BECK.hold; };
+const swapAt = (base) => { const T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]]; return T ? Math.max(0.5, Math.min(BECK.p2, 1 - BECK.chg2 / (T * 0.92))) : BECK.p2; };
+const mbeck = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const h = holdOf(base), T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]] || 1.2, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
+  // 手招きの返しは、手招きの長さ（h×予兆）が 0.5 秒以上なら 2 往復、それより短ければ 1 往復（0.07 秒ごとのちらつきにしない）
+  const w = h * T >= 0.5 ? [[0.19, MK0, 'out', LAG.raise], [0.39, MK1, 'io'], [0.58, MK0, 'io'], [0.77, MK1, 'io'], [0.94, MK0, 'lin']] : [[0.25, MK0, 'out', LAG.raise], [0.58, MK1, 'io'], [0.94, MK0, 'lin']];
+  return reg(nm, [[0, b.src[0][1], 'step'], ...w.map(([at, p, e, lag]) => [at * h, p, e, lag]), ...rest], { sec: 1.2 }); };
+const mswap = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const r = swapAt(base), k = r / BECK.p2, rest = b.src.slice(1).map(([at, p, e, lag]) => [r + (1 - r) * at, p, e, lag]);
+  // 止まり：手を上げたまま身体を止める（旧 0.36〜0.62＝予兆の 26%）。体の揺れ・手首の返しを全部切り、鈴の余韻（chars.js が止まりの頭で一度鳴らす）だけが残る → 右の手へ替わる。全体を k 倍（k≦1）に詰めて、替えた後の溜めを最低 CHG2 秒に保つ
+  return reg(nm, [[0, b.src[0][1], 'step'], [0.12 * k, MK0, 'out', LAG.raise], [0.24 * k, MK1, 'io'], [0.36 * k, MK0, 'io'], [0.62 * k, MK0, 'lin'], [0.66 * k, MKR, 'snap'], [r, MKR, 'lin'], ...rest], { sec: 1.3 }); };
 ROLE.maneki = { pre: 'rv_nek_', label: '招き（第一形）', moves: {}, step: ROLE.neko.step, map: Object.assign({}, ROLE.neko.map, { ride: 'mride', intro: 'mintro' }) };
 ROLE.maneki.p2 = { pre: 'rv_nek_', label: '招き（第二形＝手を替える）', moves: {}, step: ROLE.neko.step, map: Object.assign({}, ROLE.neko.map, { ride: 'mride', intro: 'mintro' }) };
 for (const k of Object.keys(ROLE.neko.moves)) { const f = ROLE.neko.moves[k][0], tn = 'm' + f.t, sn = 'w' + f.t;
   if (!RV_ANIMS['rv_nek_' + tn]) mbeck('rv_nek_' + tn, 'rv_nek_' + f.t); if (!RV_ANIMS['rv_nek_' + sn]) mswap('rv_nek_' + sn, 'rv_nek_' + f.t);
   // 追い打ち（返し・二の太刀）は手招きなし。最初の一手だけ手招く
-  const chain = /^(quick2|gyakuF|kaeshi)$/.test(k);
+  const chain = /^(quick2|gyakuF|kaeshi|hangeki|hangekiL)$/.test(k);   // §41：弾き返し（hangeki、予兆 0.33 秒）にも手招きが付いて 0.2 秒の手招き＋0.13 秒の溜めになっていた。返しなので手招きなし
   ROLE.maneki.moves[k] = [chain ? f : Object.assign({}, f, { t: tn, label: '招き：' + f.label, desc: '手招き（鈴）の一拍 → ' + f.desc })];
   ROLE.maneki.p2.moves[k] = [chain ? f : Object.assign({}, f, { t: sn, label: '招き（虚）：' + f.label, desc: '手招き → 止まる → 手を替える → ' + f.desc })]; }
 // ════════════════ 纏持ち（定速会の頭。ステージ4のボス。docs/87、docs/78 §36）════════════════

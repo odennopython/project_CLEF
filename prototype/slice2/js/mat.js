@@ -74,8 +74,9 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
 export const S5_DEF = STAGE5 ? '#ifndef STAGE5\n#define STAGE5 1\n#endif\n' : '';
+export const S2_DEF = STAGE2 ? '#ifndef STAGE2\n#define STAGE2 1\n#endif\n' : '';   // ステージ2の空だけ（雲の宵を藍へ。docs/78 §41）
 export const S3_DEF = STAGE3 ? '#ifndef STAGE3\n#define STAGE3 1\n#endif\n' : '';
-export const GLSL_SKY = NIGHT_DEF + NOON_DEF + S3_DEF + S5_DEF + /* glsl */`
+export const GLSL_SKY = NIGHT_DEF + NOON_DEF + S2_DEF + S3_DEF + S5_DEF + /* glsl */`
 uniform vec3 uSunDir; uniform float uEve;
 #ifdef NIGHT
 // 雨の夜の空：雲の底が街の灯で染まる（『天気の子』の夜）。地平は道の先（街の中心＝uSunDir の方角）ほど橙、横は桃紫、上は藍。黒は置かない
