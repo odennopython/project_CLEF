@@ -1,373 +1,567 @@
 {
  "bot": "human",
  "seed": "3",
- "loadMs": 8309,
- "end": {
-  "t": 87.5,
-  "losses": 0,
-  "rt": 87.5
- },
- "calls": 117,
- "tris": 122965,
+ "loadMs": 6248,
+ "calls": 87,
+ "tris": 78773,
  "texMB": 82.9,
  "themes": {
   "dusk": {
-   "texMB": 82.4,
-   "rtMB": 22.1,
-   "calls": 86,
-   "tris": 96022
-  },
-  "yoi": {
    "texMB": 82.9,
    "rtMB": 22.1,
-   "calls": 90,
-   "tris": 93515
-  },
-  "night": {
-   "texMB": 74.4,
-   "rtMB": 23.2,
-   "calls": 117,
-   "tris": 122965
+   "calls": 87,
+   "tris": 78773
   }
  },
- "occN": 80,
- "occMed": 0.0079,
- "occP95": 0.0889,
- "occMax": 0.095,
+ "occN": 106,
+ "occMed": 0.0215,
+ "occP95": 0.0866,
+ "occMax": 0.1009,
  "occAt": {
-  "t": 82.9,
+  "t": 70.5,
   "o": {
    "by": {
-    "火花と粒": 0.0002,
-    "刃の弧": 0.0628,
-    "刃の先の線": 0.0462,
-    "板の軌跡": 0.0004,
-    "フレア0": 0.0088
+    "火花と粒": 0.0535,
+    "構えの刃の光": 0.0012,
+    "フレア1": 0.0236,
+    "フレア2": 0.014,
+    "横の筋": 0.01,
+    "光輪1": 0.0168
    },
-   "charPx": 5476,
-   "covered": 523,
-   "ratio": 0.0955,
-   "ratioD": 0.095,
-   "darkRatio": 0,
+   "charPx": 5007,
+   "covered": 4922,
+   "ratio": 0.983,
+   "ratioD": 0.1009,
+   "darkRatio": 0.0046,
    "white": 0,
    "tell": false,
    "mode": "fight",
    "st": "broken",
-   "pa": "slash3",
-   "ev": "cut,break"
+   "pa": "deflect",
+   "ev": "touch,perfect,break"
   },
-  "ev": "cut,break"
+  "ev": "touch,perfect,break"
  },
- "tierMax": 4,
- "speedMulMax": 1.98,
+ "occOver": [
+  [
+   70.5,
+   0.1009,
+   "touch,perfect,break",
+   "deflect"
+  ],
+  [
+   93.7,
+   0.1006,
+   "cut",
+   "slash1"
+  ]
+ ],
+ "tierMax": 3,
+ "speedMulMax": 1.72,
  "kills": {
   "1": {
-   "T": 2.43,
-   "st": 4,
-   "rolls": 1.68,
-   "hits": 2,
+   "T": 1.1,
+   "st": 3,
+   "rolls": 1.39,
+   "hits": 1,
    "gone": true,
-   "doneAt": 1.77,
-   "offAt": 2.43,
-   "road": 5.4,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
    "loose": true,
    "dissolve": false
   },
   "2": {
-   "T": 2.75,
-   "st": 4,
-   "rolls": 1.65,
-   "hits": 2,
+   "T": 1.08,
+   "st": 3,
+   "rolls": 1.35,
+   "hits": 0,
    "gone": true,
-   "doneAt": 1.77,
-   "offAt": 2.43,
-   "road": 11.2,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
+   "loose": true,
+   "dissolve": false
+  },
+  "3": {
+   "T": 1.1,
+   "st": 3,
+   "rolls": 1.33,
+   "hits": 1,
+   "gone": true,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
+   "loose": true,
+   "dissolve": false
+  },
+  "4": {
+   "T": 1.08,
+   "st": 3,
+   "rolls": 1.33,
+   "hits": 0,
+   "gone": true,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
+   "loose": true,
+   "dissolve": false
+  },
+  "5": {
+   "T": 1.1,
+   "st": 3,
+   "rolls": 1.37,
+   "hits": 1,
+   "gone": true,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
+   "loose": true,
+   "dissolve": false
+  },
+  "6": {
+   "T": 1.1,
+   "st": 3,
+   "rolls": 1.35,
+   "hits": 1,
+   "gone": true,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
+   "loose": true,
+   "dissolve": false
+  },
+  "7": {
+   "T": 1.1,
+   "st": 3,
+   "rolls": 1.35,
+   "hits": 1,
+   "gone": true,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
    "loose": true,
    "dissolve": false
   }
  },
  "two": {
-  "n": 8,
-  "calls": 77,
-  "tris": 85501,
+  "n": 23,
+  "calls": 68,
+  "tris": 64705,
   "tex": 82.9
  },
- "arrFrames": 352,
+ "arrFrames": 752,
  "tickMs": {
-  "med": 5.7,
-  "p99": 118.5,
-  "max": 272.9
+  "med": 5.1,
+  "p99": 29.7,
+  "max": 61.7
  },
  "fin": {
   "cam": {
-   "frames": 4213,
+   "frames": 5113,
    "pH": [
-    0.175,
-    0.249,
-    0.489
+    0.142,
+    0.181,
+    0.243
    ],
    "eH": [
-    0.104,
-    0.175,
-    0.314
+    0.073,
+    0.13,
+    0.164
    ],
    "pFeetY": [
-    0.708,
-    0.749,
-    0.864
+    0.746,
+    0.772,
+    0.826
    ],
    "eFeetY": [
-    0.569,
-    0.634,
-    0.67
+    0.608,
+    0.718,
+    0.756
    ],
-   "outFrac": 0.0218,
-   "maxDegS": 150,
-   "cuts": 12,
-   "clampFrac": 0.041
+   "outFrac": 0.0066,
+   "maxDegS": 102,
+   "cuts": 21,
+   "clampFrac": 0.001
   },
   "anims": {
-   "e:intro": 3,
-   "e:rv_tei_push": 1,
-   "e:rv_tei_kesa_t": 2,
-   "e:rv_tei_kesa_s": 2,
+   "e:intro": 8,
+   "e:rv_tei_push": 6,
+   "e:rv_tei_kesa_t": 7,
+   "e:rv_tei_kesa_s": 7,
    "k_guard": 16,
-   "k_parry": 10,
-   "e:stagger": 7,
-   "k_flip_a": 11,
-   "k_air_b": 11,
-   "e:cut_a": 15,
-   "k_slash2": 15,
-   "e:cut_b": 14,
-   "k_slash": 16,
-   "e:ride": 13,
-   "e:rv_tei_retreat": 7,
-   "k_spin": 14,
+   "k_parry": 13,
+   "e:stagger": 10,
+   "k_flip_a": 12,
+   "k_air_b": 12,
+   "e:cut_a": 17,
+   "k_slash2": 18,
+   "e:cut_b": 17,
+   "k_slash": 19,
+   "e:ride": 10,
+   "e:rv_tei_retreat": 22,
+   "k_spin": 13,
    "e:uke": 7,
-   "k_hit_kesa": 1,
-   "e:rv_tei_kesa_r": 1,
-   "recoil": 4,
+   "k_hit_kesa": 3,
+   "e:rv_tei_kesa_r": 3,
+   "recoil": 3,
    "e:rv_tei_gyaku_t_hg": 1,
    "e:rv_tei_gyaku_s": 1,
-   "e:break": 4,
-   "k_issen_fin": 3,
-   "e:k_struck": 3,
-   "e:k_arch": 3,
-   "e:boardLoose": 3,
-   "e:k_tumble": 3,
-   "e:ground": 3,
-   "e:k_lie": 3,
-   "win": 3,
-   "ready": 2,
+   "e:break": 7,
+   "k_issen_fin": 7,
+   "e:k_struck": 7,
+   "win": 7,
+   "e:k_arch": 7,
+   "e:boardLoose": 7,
+   "e:k_tumble": 7,
+   "e:ground": 5,
+   "ready": 7,
+   "e:rv_tei_over_t": 4,
+   "e:rv_tei_over_s": 4,
    "e:rv_nek_carve_f": 2,
-   "e:rv_nek_dash_t": 1,
-   "e:rv_nek_dash_s": 1,
-   "e:rv_nek_retreat": 3,
-   "e:rv_nek_ollie": 3,
-   "e:rv_nek_sweep_t": 1,
-   "e:rv_nek_sweep_s": 1,
-   "e:rv_nek_gyaku_t_hg": 1,
+   "e:rv_nek_dash_t": 2,
+   "e:rv_nek_dash_s": 2,
+   "e:rv_nek_quick2_t": 1,
+   "e:stagger_cut": 2,
+   "e:rv_nek_kaeshi_t": 1,
    "e:rv_nek_gyaku_s": 1,
-   "k_tail": 4,
-   "e:stagger_l": 3,
-   "e:rv_nek_quick_t": 1,
-   "e:rv_nek_quick_s": 1,
-   "e:rv_mu_glide_f": 3,
-   "e:rv_mu_kesa_t": 1,
-   "e:rv_mu_kesa_s": 1,
-   "e:rv_mu_kaeshi_t": 2,
-   "e:stagger_cut": 1,
-   "e:rv_mu_gyaku_s": 2,
-   "e:rv_mu_retreat": 3,
-   "e:rv_mu_gyaku_t_hg": 1,
-   "e:rv_mu_glide_b": 2,
-   "e:rv_mu_sweep_t": 2,
-   "e:rv_mu_sweep_s": 2,
-   "k_issen": 1,
-   "e:rv_mu2_carve_f": 3,
-   "e:rv_mu2_carve_b": 2,
-   "e:rv_mu2_tsuki_t": 1,
-   "e:rv_mu2_tsuki_s": 1,
-   "block": 1,
-   "e:rv_mu2_tsuki_r": 1,
-   "e:rv_mu2_retreat": 8,
-   "e:rv_mu2_kesa_t": 1,
-   "e:rv_mu2_kesa_s": 1,
-   "e:rv_mu2_low_t": 1,
-   "e:rv_mu2_low_s": 1,
-   "e:rv_mu2_yoko_t_hg": 1,
-   "e:rv_mu2_yoko_s": 1
+   "k_hit_nagi": 1,
+   "e:rv_nek_gyaku_r": 1,
+   "e:rv_nek_retreat": 7,
+   "e:rv_nek_carve_b": 1,
+   "e:rv_nek_kesa_t_hg": 2,
+   "e:rv_nek_kesa_s": 3,
+   "e:rv_nek_ollie": 4,
+   "e:rv_nek_thrust_t": 2,
+   "e:rv_nek_thrust_s": 1,
+   "e:rv_tei_kaeshi_t": 1,
+   "k_tail": 2,
+   "e:rv_nek_kesa_t": 1
   },
   "reach": {
-   "n": 44,
+   "n": 51,
    "miss": 6,
-   "max": 0.791,
-   "sum": 11.290357132324147,
+   "max": 0.394,
+   "sum": 11.29940613335618,
    "byKind": {
     "counter": {
-     "n": 11,
-     "miss": 2,
-     "max": 0.358
+     "n": 12,
+     "miss": 1,
+     "max": 0.378
     },
     "slash1": {
-     "n": 15,
+     "n": 19,
      "miss": 1,
-     "max": 0.373
+     "max": 0.363
     },
     "slash2": {
-     "n": 15,
-     "miss": 1,
-     "max": 0.375
+     "n": 16,
+     "miss": 4,
+     "max": 0.394
     },
     "slash3": {
-     "n": 3,
-     "miss": 2,
-     "max": 0.791
+     "n": 4,
+     "miss": 0,
+     "max": 0.322
     }
    },
    "worst": {
-    "kind": "slash3",
-    "d": 1.4,
-    "min": 0.791
+    "kind": "slash2",
+    "d": 1.42,
+    "min": 0.394
    },
    "lim": 0.35
   },
   "kill": {
-   "T": 2.75,
-   "st": 4,
-   "rolls": 1.65,
-   "hits": 2,
+   "T": 1.1,
+   "st": 3,
+   "rolls": 1.35,
+   "hits": 1,
    "gone": true,
-   "doneAt": 1.77,
-   "offAt": 2.43,
-   "road": 11.2,
+   "doneAt": 0,
+   "offAt": -1,
+   "road": 0,
    "loose": true,
    "dissolve": false
   },
   "mom": {
-   "tier": 4,
+   "tier": 2,
    "ms": {
     "tierT": [
-     11.916666666666838,
-     18.316666666666908,
-     22.500000000000004,
-     3.7833333333333248,
-     26.0999999999998
+     21.30000000000007,
+     59.71666666666456,
+     16.48333333333368,
+     1.5499999999999994,
+     0
     ],
-    "ups": 5,
-    "downs": 0,
-    "top": 4
+    "ups": 11,
+    "downs": 3,
+    "top": 3
    },
-   "speedMul": 1.7499999999999987
+   "speedMul": 1.3200000000010217
   },
   "stats": {
-   "fightStart": 3,
+   "fightStart": 8,
    "estep": 19,
-   "tell": 17,
-   "strike": 16,
+   "tell": 22,
+   "strike": 19,
    "teach": 2,
    "touch": 16,
-   "parry": 10,
-   "swing": 56,
-   "cut": 44,
+   "parry": 13,
+   "swing": 62,
+   "cut": 51,
    "eblock": 7,
-   "hit": 1,
-   "deflected": 4,
-   "break": 4,
-   "issen": 4,
-   "victory": 3,
-   "fightEnd": 2,
-   "arrive": 2,
-   "arriveGo": 1,
-   "arrived": 2,
-   "perfect": 4,
+   "hit": 4,
+   "deflected": 3,
+   "break": 7,
+   "issen": 7,
+   "victory": 7,
+   "fightEnd": 7,
+   "arrive": 7,
+   "arriveGo": 7,
+   "arrived": 7,
    "greed": 1,
-   "phase": 1,
-   "eflow": 1,
-   "block": 1
+   "perfect": 2
   },
   "fights": [
    {
     "won": true,
     "ei": 0,
-    "dur": 17.599999999999643
+    "dur": 16.39999999999971,
+    "set": 0
    },
    {
     "won": true,
     "ei": 1,
-    "dur": 22.266666666665405
-   }
-  ],
-  "switchLog": [
-   {
-    "to": "yoi"
+    "dur": 12.933333333332598,
+    "set": 1
    },
    {
-    "to": "night",
-    "mats": 10,
-    "ms": 18
+    "won": true,
+    "ei": 2,
+    "dur": 13.59999999999923,
+    "set": 2
+   },
+   {
+    "won": true,
+    "ei": 3,
+    "dur": 18.79999999999893,
+    "set": 3
+   },
+   {
+    "won": true,
+    "ei": 4,
+    "dur": 11.733333333340731,
+    "set": 4
+   },
+   {
+    "won": true,
+    "ei": 5,
+    "dur": 14.26666666667802,
+    "set": 4
+   },
+   {
+    "won": true,
+    "ei": 6,
+    "dur": 17.06666666668025,
+    "set": 5
    }
   ],
+  "switchLog": [],
   "wipeLog": [],
   "seam": [
    {
     "n": 1,
-    "kind": "ranger",
-    "buildMs": 40,
-    "at": 17.6
+    "kind": "grunt",
+    "buildMs": 8,
+    "at": 16.4
    },
    {
     "gone": "teisoku",
-    "at": 18.18
+    "at": 17.12
+   },
+   {
+    "role": "teisoku",
+    "tex": 2,
+    "texMs": [
+     0.6,
+     45.6
+    ],
+    "compileMs": 17.9,
+    "totalMs": 78
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.7,
+    "freed": true,
+    "readyMs": 2333,
+    "at": 17.22
+   },
+   {
+    "n": 2,
+    "kind": "grunt",
+    "buildMs": 1389,
+    "at": 29.33
+   },
+   {
+    "gone": "teisoku",
+    "at": 29.53
+   },
+   {
+    "role": "teisoku",
+    "tex": 2,
+    "texMs": [
+     0.6,
+     53
+    ],
+    "compileMs": 14.6,
+    "totalMs": 82
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.18,
+    "freed": true,
+    "readyMs": 883,
+    "at": 29.62
+   },
+   {
+    "n": 3,
+    "kind": "ranger",
+    "buildMs": 1446,
+    "at": 42.93
+   },
+   {
+    "gone": "teisoku",
+    "at": 43.62
    },
    {
     "role": "neko",
     "tex": 2,
     "texMs": [
      0.6,
-     86.6
+     50.3
     ],
-    "compileMs": 14.2,
-    "totalMs": 134
+    "compileMs": 13.2,
+    "totalMs": 105
    },
    {
     "shown": "neko",
-    "waited": 0.58,
-    "freed": false,
-    "readyMs": 1824,
-    "at": 18.28
+    "waited": 0.67,
+    "freed": true,
+    "readyMs": 2471,
+    "at": 43.75
    },
    {
-    "n": 2,
-    "kind": "boss",
-    "buildMs": 13,
-    "at": 39.87
+    "n": 4,
+    "kind": "grunt",
+    "buildMs": 367,
+    "at": 61.73
    },
    {
     "gone": "neko",
-    "at": 40.5
+    "at": 62.23
    },
    {
-    "role": "mufu",
+    "role": "teisoku",
     "tex": 2,
     "texMs": [
-     4.5,
-     121.2
+     0.5,
+     47.4
     ],
-    "compileMs": 68.9,
-    "totalMs": 203
+    "compileMs": 10.5,
+    "totalMs": 69
    },
    {
-    "shown": "mufu",
-    "waited": 0.63,
-    "freed": false,
-    "readyMs": 5869,
-    "at": 40.55
+    "shown": "teisoku",
+    "waited": 0.48,
+    "freed": true,
+    "readyMs": 2353,
+    "at": 62.28
+   },
+   {
+    "n": 5,
+    "kind": "grunt",
+    "buildMs": 945,
+    "at": 73.47
+   },
+   {
+    "gone": "teisoku",
+    "at": 74.02
+   },
+   {
+    "role": "teisoku",
+    "tex": 2,
+    "texMs": [
+     0.6,
+     43.7
+    ],
+    "compileMs": 10.2,
+    "totalMs": 857
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.53,
+    "freed": true,
+    "readyMs": 1974,
+    "at": 74.15
+   },
+   {
+    "n": 6,
+    "kind": "ranger",
+    "buildMs": 907,
+    "at": 87.73
+   },
+   {
+    "gone": "teisoku",
+    "at": 88.28
+   },
+   {
+    "role": "neko",
+    "tex": 2,
+    "texMs": [
+     0.7,
+     44.5
+    ],
+    "compileMs": 14.5,
+    "totalMs": 537
+   },
+   {
+    "shown": "neko",
+    "waited": 0.53,
+    "freed": true,
+    "readyMs": 1952,
+    "at": 88.42
+   },
+   {
+    "n": 7,
+    "kind": "grunt",
+    "buildMs": 79,
+    "at": 104.8
+   },
+   {
+    "gone": "neko",
+    "at": 105.42
+   },
+   {
+    "role": "teisoku",
+    "tex": 2,
+    "texMs": [
+     0.7,
+     44.2
+    ],
+    "compileMs": 13.7,
+    "totalMs": 72
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.6,
+    "freed": true,
+    "readyMs": 2293,
+    "at": 105.48
    }
   ],
-  "nightMs": 18,
   "err": "",
-  "whiteFrames": 8
+  "whiteFrames": 4
  },
  "errs": []
 }
