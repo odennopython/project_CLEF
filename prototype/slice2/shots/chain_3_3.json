@@ -1,0 +1,30 @@
+{
+ "wallSec": 827,
+ "reloads": 0,
+ "nav": [],
+ "endingSeen": false,
+ "finalTitle": null,
+ "per": {
+  "3": {
+   "t0": 1,
+   "calls": 96,
+   "tris": 117635,
+   "tex": 82.9,
+   "losses": 0,
+   "phases": [
+    "title",
+    "intro",
+    "duel",
+    "clear"
+   ],
+   "sk": {
+    "mawari": 77,
+    "kazenori": 2
+   },
+   "ei": 16,
+   "wind": 0.69
+  }
+ },
+ "unlock": {},
+ "errs": []
+}

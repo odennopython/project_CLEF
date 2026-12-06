@@ -578,7 +578,7 @@
     o = o || {}; const gn = ctx.createGain(), ring = o.ring || 0.025, dest = o.dest || sfxBus;
     gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(g, t + 0.0015); gn.gain.setTargetAtTime(g * (o.floor || 0.16), t + 0.0015, ring); gn.gain.setTargetAtTime(0, t + ring * 3, tail / 3); gn.connect(dest);
     const ps = o.parts || [[1, 1], [2, 0.22], [2.76, 0.3], [5.4, 0.12]];
-    ps.forEach(([r, a], k) => { const os = ctx.createOscillator(); os.frequency.value = f * r; if (k) os.detune.value = (Math.random() - 0.5) * 6; const pg = gainNode(a, gn); os.connect(pg);
+    ps.forEach(([r, a], k) => { if (f * r > 18000) return; const os = ctx.createOscillator(); os.frequency.value = f * r;   /* 高い音の上の部分音は聞こえない。20kHz を超えると console に警告が出る（風乗りの解放の音で出ていた。docs/78 §38） */ if (k) os.detune.value = (Math.random() - 0.5) * 6; const pg = gainNode(a, gn); os.connect(pg);
       if (r > 2.5) { pg.gain.setValueAtTime(a, t); pg.gain.setTargetAtTime(0, t, tail / (r * 1.2)); }   // 高い倍音ほど早く消える（澄む）
       os.start(t); os.stop(t + ring * 3 + tail * 1.4 + 0.05); });
   }

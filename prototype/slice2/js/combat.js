@@ -541,7 +541,8 @@ function makeSim(o) {
   function skillHold() {
     const K = S.skillTeach; if (!K || S.teach || S.fightOver || S.done || S.pa && S.pa.def.hitAt !== undefined && !S.pa.hitDone) return;
     if (K.mawari && S.skills.mawari && S.mode === 'staggered' && S.gapLeft() > 0.5 && mawariOk()) { K.mawari = 0; S.hold = { kind: 'mawari', t0: S.rt }; emit('teach', { kind: 'mawari' }); }
-    else if (K.kaze && S.skills.kazenori && S.gapLeft() > 0.4 && kazeOk()) { K.kaze = 0; S.hold = { kind: 'kaze', t0: S.rt }; emit('teach', { kind: 'kaze' }); }
+    else if (K.kaze && S.skills.kazenori && (S.gapLeft() > 0.4 || S.mode === 'retreat') && kazeOk()) {   // 退く相手（遠間）でも教える：見切りをしない遊び手には、見切り後の窓（gapLeft）が来ず、風乗りが一度も教えられなかった（docs/78 §38）
+       K.kaze = 0; S.hold = { kind: 'kaze', t0: S.rt }; emit('teach', { kind: 'kaze' }); }
   }
   function teachHold() {
     if (S.hold) { const h = S.hold; if ((h.kind === 'parry' && h.touched) || (h.kind !== 'parry' && h.flicked)) S.hold = null; return; }
@@ -761,7 +762,7 @@ function gate(won) {
 }
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
-  const S = makeSim({ fights: FIGHTS, restart: !!SG, skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: false, arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
+  const S = makeSim({ fights: FIGHTS, restart: !!SG, skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: false, arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
@@ -801,7 +802,7 @@ function onEv(ev) {
     case 'phase': bus('enemy:phase', {}); break;
     case 'victory': { bus('finisher:resume', { kill: true }); const rd = FIGHTS[L.S.ei]; if (SG && rd && rd.lastOfSet) { if (R.wind && rd.windAfter != null) R.wind.set(rd.windAfter); bus('set:clear', { set: rd.set, of: rd.setN, boss: !!rd.boss, wind: rd.windAfter }); } break; }   // セットを倒した後の「間」で風を 1 段上げる（セットの途中の相手では上げない）
     case 'defeat': if (SG) SG.noteDeath(SG.n); ui('defeat', { onRetry: retry }); break;
-    case 'teach': bus('teach', { kind: ev.kind }); if ((ev.kind === 'mawari' || ev.kind === 'kaze') && SG && SG.taught) SG.taught(ev.kind); break;   // 技の教え：一度出したら保存して二度と出さない
+    case 'teach': bus('teach', { kind: ev.kind }); if ((ev.kind === 'mawari' || ev.kind === 'kaze' || ev.kind === 'cut') && SG && SG.taught) SG.taught(ev.kind); break;   // 技の教え：一度出したら保存して二度と出さない
     case 'fightEnd': if (SG && SG.ring && ev.won && SG.RING && (ev.ei + 1) % SG.RING.per === 0) bus('ring:layer', { layer: (ev.ei + 1) / SG.RING.per }); break;   // 環：一つの層（5 戦）を越えた（輪が一度広がる。ui.js）
     case 'mawari': bus('skill', { name: 'mawari', side: ev.side }); break;
     case 'kazenori': bus('skill', { name: 'kazenori' }); break;

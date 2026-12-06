@@ -175,6 +175,7 @@
     // 技：解放済みか（?skills で上書き）／まだ教えていない技（combat.js の skillTeach）／教えた印
     skills: () => { const o = skillOver(); if (o) return o; const r = {}; SKILLS.forEach((k) => { r[k] = !!P.skills[k]; }); return r; },
     toTeach: () => { const sk = S.skills(), r = {}; SKILLS.forEach((k) => { r[TEACH_KEY[k]] = sk[k] && !P.shown[TEACH_KEY[k]] ? 1 : 0; }); return r; },
+    basicTaught: () => !!(P.shown.cut || P.cleared[1]),   // 基本の教え（弾き・斬りの指の形）は一度きり。ステージごとに読み直すので、保存で覚える（docs/78 §38）
     taught: (kind) => { if (!P.shown[kind]) { P.shown[kind] = 1; write(); } },
     // 環：ステージ1をクリアしたら開く（?ring は確かめ用にいつでも）。到達した層（P.ring.best＝負けずに越えた層の数）
     ringOpen: () => !!P.cleared[1],

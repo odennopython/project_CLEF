@@ -1,0 +1,17 @@
+[
+ {
+  "id": "none",
+  "errs": 0,
+  "stage": 1,
+  "phase": "title",
+  "skills": {
+   "mawari": false,
+   "kazenori": false
+  },
+  "cleared": "",
+  "ringBtn": false,
+  "lit": 0,
+  "saved": null,
+  "next": 1
+ }
+]

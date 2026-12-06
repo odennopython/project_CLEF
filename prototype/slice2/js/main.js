@@ -359,7 +359,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     };
     R.bus.on('title', () => { if (SR.el) { SR.el.remove(); SR.el = null; } SR.st = 'off'; });
     R.stages.prepare = (n, done) => wipeStart(() => prepare(n), done);   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
-    R.stages.advance = (d) => { const n = (d && d.stage || SG.n) + 1; if (R.stages.defs[n]) { try { location.search = '?stage=' + n; } catch (e) { R.combat.toTitle(); } } else R.combat.toTitle(); };   // 次のステージ（世界が違うので読み直す）／無ければタイトル
+    R.stages.advance = (d) => { let n = (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 定義の無い番号は飛ばす
+      if (SG.ring) { R.combat.toTitle(); return; }   // 環を最後まで通したら（30 層）タイトルへ
+      try { location.search = R.stages.defs[n] ? '?stage=' + n : ''; } catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
   }
   const srTick = (rdt) => { if (SR.st === 'off' || !SR.el) return; SR.t += rdt;
     if (SR.unl && !SR.unlDone && SR.t > 1.3) { SR.unlDone = true; if (R.audio && R.audio.sfx) try { R.audio.sfx(SR.unl === 'mawari' ? 'mawari' : 'kaze', { gain: 1.4 }); } catch (e) { /* 無音でも遊べる */ } }   // 解放の音
