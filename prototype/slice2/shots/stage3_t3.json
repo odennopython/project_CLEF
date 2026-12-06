@@ -1,0 +1,256 @@
+[
+ {
+  "ev": 0.78,
+  "w": 0.3,
+  "shots": [
+   {
+    "f": "stage3_t3_e0.78_w0.3_0.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 106731,
+     "textures": 38,
+     "geometries": 65
+    },
+    "texMB": 82.4,
+    "w95": 13.76,
+    "mean": 0.473,
+    "wind": 0.3,
+    "eve": 0.78,
+    "lit": 0
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_1.jpg",
+    "info": {
+     "calls": 83,
+     "tris": 107277,
+     "textures": 39,
+     "geometries": 66
+    },
+    "texMB": 82.4,
+    "w95": 13.85,
+    "mean": 0.474,
+    "wind": 0.3,
+    "eve": 0.78,
+    "lit": 0
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_river.jpg",
+    "view": "river"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_bank.jpg",
+    "view": "bank"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_bridge.jpg",
+    "view": "bridge"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_truss.jpg",
+    "view": "truss"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_under.jpg",
+    "view": "under"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_high.jpg",
+    "view": "high"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_side.jpg",
+    "view": "side"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_wide.jpg",
+    "view": "wide"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_lamp.jpg",
+    "view": "lamp"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_flags.jpg",
+    "view": "flags"
+   },
+   {
+    "f": "stage3_t3_e0.78_w0.3_banner.jpg",
+    "view": "banner"
+   }
+  ],
+  "errs": [],
+  "at": {
+   "stat": {
+    "terrain": 304,
+    "tufts": 423,
+    "weeds": 113,
+    "rail": 49,
+    "lamps": 18,
+    "bridge": 96,
+    "piers": 24,
+    "flags": 68,
+    "banners": 5,
+    "trees": 13,
+    "hang": 14,
+    "at": {
+     "roost": [
+      -27,
+      -112
+     ],
+     "abut": [
+      -19,
+      -70
+     ],
+     "truss": [
+      -64.5,
+      -70
+     ],
+     "angler": [
+      -17.6,
+      -45
+     ],
+     "lamp": 23,
+     "bridge": [
+      0,
+      -70
+     ],
+     "flag": [
+      0,
+      -42
+     ]
+    },
+    "tris": 17486
+   },
+   "rz": -159.4100000000001,
+   "P": 188.2168153631129,
+   "zb": -188.2168153631129
+  }
+ },
+ {
+  "ev": 1,
+  "w": 1,
+  "shots": [
+   {
+    "f": "stage3_t3_e1_w1_0.jpg",
+    "info": {
+     "calls": 84,
+     "tris": 106727,
+     "textures": 38,
+     "geometries": 65
+    },
+    "texMB": 82.4,
+    "w95": 13.27,
+    "mean": 0.462,
+    "wind": 1,
+    "eve": 1,
+    "lit": 0
+   },
+   {
+    "f": "stage3_t3_e1_w1_1.jpg",
+    "info": {
+     "calls": 83,
+     "tris": 107281,
+     "textures": 39,
+     "geometries": 66
+    },
+    "texMB": 82.4,
+    "w95": 13.33,
+    "mean": 0.465,
+    "wind": 1,
+    "eve": 1,
+    "lit": 0
+   },
+   {
+    "f": "stage3_t3_e1_w1_river.jpg",
+    "view": "river"
+   },
+   {
+    "f": "stage3_t3_e1_w1_bank.jpg",
+    "view": "bank"
+   },
+   {
+    "f": "stage3_t3_e1_w1_bridge.jpg",
+    "view": "bridge"
+   },
+   {
+    "f": "stage3_t3_e1_w1_truss.jpg",
+    "view": "truss"
+   },
+   {
+    "f": "stage3_t3_e1_w1_under.jpg",
+    "view": "under"
+   },
+   {
+    "f": "stage3_t3_e1_w1_high.jpg",
+    "view": "high"
+   },
+   {
+    "f": "stage3_t3_e1_w1_side.jpg",
+    "view": "side"
+   },
+   {
+    "f": "stage3_t3_e1_w1_wide.jpg",
+    "view": "wide"
+   },
+   {
+    "f": "stage3_t3_e1_w1_lamp.jpg",
+    "view": "lamp"
+   },
+   {
+    "f": "stage3_t3_e1_w1_flags.jpg",
+    "view": "flags"
+   },
+   {
+    "f": "stage3_t3_e1_w1_banner.jpg",
+    "view": "banner"
+   }
+  ],
+  "errs": [],
+  "at": {
+   "stat": {
+    "terrain": 304,
+    "tufts": 423,
+    "weeds": 113,
+    "rail": 49,
+    "lamps": 18,
+    "bridge": 96,
+    "piers": 24,
+    "flags": 68,
+    "banners": 5,
+    "trees": 13,
+    "hang": 14,
+    "at": {
+     "roost": [
+      -27,
+      -112
+     ],
+     "abut": [
+      -19,
+      -70
+     ],
+     "truss": [
+      -64.5,
+      -70
+     ],
+     "angler": [
+      -17.6,
+      -45
+     ],
+     "lamp": 23,
+     "bridge": [
+      0,
+      -70
+     ],
+     "flag": [
+      0,
+      -42
+     ]
+    },
+    "tris": 17486
+   },
+   "rz": -159.4100000000001,
+   "P": 188.2168153631129,
+   "zb": -188.2168153631129
+  }
+ }
+]

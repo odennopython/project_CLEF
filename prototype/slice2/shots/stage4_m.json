@@ -1,0 +1,45 @@
+[
+ {
+  "out": 0,
+  "w": 0.6,
+  "shots": [
+   {
+    "f": "stage4_m_o0_w0.6_0.jpg",
+    "view": "play",
+    "info": {
+     "calls": 106,
+     "tris": 117154,
+     "textures": 37,
+     "geometries": 59
+    },
+    "texMB": 74.4
+   },
+   {
+    "f": "stage4_m_o0_w0.6_1.jpg",
+    "view": "play",
+    "info": {
+     "calls": 106,
+     "tris": 117154,
+     "textures": 37,
+     "geometries": 59
+    },
+    "texMB": 74.4
+   }
+  ],
+  "errs": [],
+  "at": {
+   "scaffold": 12,
+   "sheet": 30,
+   "site": 4,
+   "crane": 2,
+   "over": 2,
+   "hang": 24,
+   "sign": 6,
+   "flag": 4,
+   "umbrella": 6,
+   "rope": 14,
+   "lamp": 54,
+   "tris": 5392
+  }
+ }
+]

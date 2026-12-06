@@ -1,0 +1,129 @@
+[
+ {
+  "ev": 1,
+  "w": 0.3,
+  "shots": [
+   {
+    "f": "stage3_w1_e1_w0.3_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 109677,
+     "textures": 38,
+     "geometries": 66
+    },
+    "texMB": 82.4,
+    "w95": 0.02,
+    "mean": 0.198,
+    "wind": 0.3,
+    "eve": 1,
+    "lit": 0
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_1.jpg",
+    "info": {
+     "calls": 89,
+     "tris": 109925,
+     "textures": 39,
+     "geometries": 69
+    },
+    "texMB": 82.4,
+    "w95": 0.07,
+    "mean": 0.232,
+    "wind": 0.3,
+    "eve": 1,
+    "lit": 0
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_river.jpg",
+    "view": "river"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_bank.jpg",
+    "view": "bank"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_bridge.jpg",
+    "view": "bridge"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_truss.jpg",
+    "view": "truss"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_under.jpg",
+    "view": "under"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_high.jpg",
+    "view": "high"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_side.jpg",
+    "view": "side"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_wide.jpg",
+    "view": "wide"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_lamp.jpg",
+    "view": "lamp"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_flags.jpg",
+    "view": "flags"
+   },
+   {
+    "f": "stage3_w1_e1_w0.3_banner.jpg",
+    "view": "banner"
+   }
+  ],
+  "errs": [],
+  "at": {
+   "stat": {
+    "terrain": 304,
+    "tufts": 423,
+    "weeds": 113,
+    "rail": 49,
+    "lamps": 28,
+    "bridge": 96,
+    "piers": 24,
+    "flags": 68,
+    "banners": 5,
+    "trees": 13,
+    "hang": 14,
+    "at": {
+     "roost": [
+      -27,
+      -112
+     ],
+     "abut": [
+      -19,
+      -70
+     ],
+     "truss": [
+      -64.5,
+      -70
+     ],
+     "angler": [
+      -17.6,
+      -45
+     ],
+     "lamp": 23,
+     "bridge": [
+      0,
+      -70
+     ],
+     "flag": [
+      0,
+      -42
+     ]
+    },
+    "tris": 17826
+   },
+   "rz": -180.4100000000002,
+   "P": 188.2168153631129,
+   "zb": -188.2168153631129
+  }
+ }
+]

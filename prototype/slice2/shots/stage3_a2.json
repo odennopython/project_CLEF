@@ -1,0 +1,40 @@
+[
+ {
+  "ev": 1,
+  "w": 0.7,
+  "shots": [
+   {
+    "f": "stage3_a2_e1_w0.7_0.jpg",
+    "info": {
+     "calls": 85,
+     "tris": 109165,
+     "textures": 38,
+     "geometries": 66
+    },
+    "texMB": 82.4,
+    "w95": 0.02,
+    "mean": 0.25,
+    "wind": 0.7,
+    "eve": 1,
+    "lit": 0
+   },
+   {
+    "f": "stage3_a2_e1_w0.7_1.jpg",
+    "info": {
+     "calls": 89,
+     "tris": 109409,
+     "textures": 39,
+     "geometries": 69
+    },
+    "texMB": 82.4,
+    "w95": 0.08,
+    "mean": 0.293,
+    "wind": 0.7,
+    "eve": 1,
+    "lit": 0
+   }
+  ],
+  "errs": [],
+  "at": null
+ }
+]

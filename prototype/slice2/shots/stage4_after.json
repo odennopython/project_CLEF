@@ -1,0 +1,97 @@
+[
+ {
+  "out": 0.5,
+  "w": 0.8,
+  "shots": [
+   {
+    "f": "stage4_after_o0.5_w0.8_0.jpg",
+    "view": "play",
+    "info": {
+     "calls": 104,
+     "tris": 111329,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 74.4
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_1.jpg",
+    "view": "play",
+    "info": {
+     "calls": 104,
+     "tris": 111325,
+     "textures": 37,
+     "geometries": 64
+    },
+    "texMB": 74.4
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_side.jpg",
+    "view": "side"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_high.jpg",
+    "view": "high"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_over.jpg",
+    "view": "over"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_overlow.jpg",
+    "view": "overlow"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_scaff.jpg",
+    "view": "scaff"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_sheet.jpg",
+    "view": "sheet"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_scaff2.jpg",
+    "view": "scaff2"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_site.jpg",
+    "view": "site"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_crane.jpg",
+    "view": "crane"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_sign.jpg",
+    "view": "sign"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_umbrella.jpg",
+    "view": "umbrella"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_rope.jpg",
+    "view": "rope"
+   },
+   {
+    "f": "stage4_after_o0.5_w0.8_flag.jpg",
+    "view": "flag"
+   }
+  ],
+  "errs": [],
+  "at": {
+   "scaffold": 12,
+   "sheet": 30,
+   "site": 4,
+   "crane": 2,
+   "over": 2,
+   "hang": 24,
+   "sign": 6,
+   "flag": 4,
+   "umbrella": 6,
+   "rope": 14,
+   "lamp": 54,
+   "tris": 5392
+  }
+ }
+]
