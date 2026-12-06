@@ -99,8 +99,8 @@ const EASE = { max: 3, dmg: 0, delay: 0 };
 //   docs/78 §31（オーナー 2026-12-06「倒す→やられる→次が来るのテンポが遅い」）：とどめ→構え 約 6.2 秒 → 約 3.5 秒、動き出し 約 7.4 → 約 5 秒。落車の転がり（present.js）と次の登場を重ねる：残心 2.0 → 0.6 秒（模擬の時間。とどめのスロー込みで実時間 約 1.8 秒）、登場の道は倒れの終わりを待たずに始める（相手の絵は GPU に載るまで描かない）。
 //   front：16m 先（毎秒 7m）→ 9m → 4.5m で並ぶ（1.65 秒）。pass：20m 後ろから、カメラの後ろを抜けて前へ（2.3 秒。前を抜けるのは始めて約 1.3 秒後＝その頃には絵が載っている）。構え（intro 0.9）・予兆は変えない。
 const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
-  path: { front: { z0: 16, v0: -7, z1: 9, v1: -6, T1: 0.85, T2: 0.8, x0: 1.6, x1: 0.3, xT: 0.8, yaw0: Math.PI, turnT: 0 },
-          pass: { z0: -20, v0: 12, z1: 7.5, v1: 2, T1: 1.2, T2: 0.8, x0: 2.5, x1: 0.4, xT: 1.1, yaw0: 0, turnT: 0.85 } } };   // 救済は廃止（オーナー決定 2026-12-05：負けるたびの難度調整はやらない）。値を 0 にして無効化
+  path: { front: { z0: 18, v0: -8, z1: 9, v1: -6, T1: 0.85, T2: 0.65, x0: 1.6, x1: 0.3, xT: 0.65, yaw0: Math.PI, turnT: 0, lead: 0.5 },
+          pass: { z0: -20, v0: 12, z1: 7.5, v1: 2, T1: 1.0, T2: 0.65, x0: 2.5, x1: 0.4, xT: 0.85, yaw0: 0, turnT: 0.7, lead: 0.4 } } };   // lead＝絵が載って見えた瞬間の経路の進み（docs/78 §43：見える時に経路の始めの近くに居る＝カメラの後ろ／遠くから入ってくる）   // 救済は廃止（オーナー決定 2026-12-05：負けるたびの難度調整はやらない）。値を 0 にして無効化
 // 受けと弾き（docs/78 §22、オーナー 2026-12-04「風の伝説のように、基本はこちらの攻撃が受けられ、拍子によっては相手も弾いて斬り返してくる」）：
 //   隙（差・技の後・退き）でない相手への斬りは、まず「受けられる」（刃で受け止めて踏ん張る。こちらは止まらない。相手の体幹は少し削れる）。
 //   弾かれる（→必ず斬り返し）のは 3 つだけ：(1) 受けられたのに続けて斬った（受けから chain 秒以内＝欲張り。旧作の「2 回続けて弾かれたら必ず返す」）
@@ -596,7 +596,7 @@ function makeSim(o) {
   function arriveKind(ei) { const q = o.arrive; if (q && typeof q === 'object' && q[ei]) return q[ei]; if (typeof q === 'string' && ARRIVE.path[q]) return q; const f = FT[ei]; if (f && f.arrive && ARRIVE.path[f.arrive]) return f.arrive; return ARRIVE.byDuel[ei] || 'front'; }   // ステージの戦いは自分の登場の型（stages.js の arrive）を持つ
   function startArrive(kind) {
     const fq = FT[S.ei] || {}, A = Object.assign({}, ARRIVE.path[kind], fq.path || null), s = kind === 'pass' ? -1 : (fq.side || (r() < 0.5 ? -1 : 1)), dur = A.T1 + A.T2, oz = P.z;   // path：その戦いだけの経路の上書き（待ち手の入りは 15m 先から）、side：前に見える時の側（待ち手の影が立っていた側）
-    En.path = { t0: kind === 'pass' && o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, fn: (t) => {
+    En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, lead: A.lead || 0, fn: (t) => {
       const z = t < A.T1 ? herm(A.z0, A.v0, A.z1, A.v1, A.T1, t) : herm(A.z1, A.v1, 4.5, 0, A.T2, t - A.T1);
       const tx = dur - A.xT, x = t < tx ? s * A.x0 : herm(s * A.x0, 0, s * A.x1, 0, A.xT, t - tx);
       const yaw = A.yaw0 === Math.PI ? Math.PI : (t < dur - A.turnT ? A.yaw0 : -s * Math.PI * smooth((t - dur + A.turnT) / A.turnT));   // 追い抜き：前へ出てから、板を返して主人公の方へ振り向く（内側へ回る）
@@ -624,7 +624,7 @@ function makeSim(o) {
   }
   S.next = () => { if (!S.fightOver) return; S.gateAsked = false; nextFight(); };
   S.arriving = () => S.mode === 'arrive' && En.path ? { kind: En.path.kind, u: En.path.t0 === null ? 0 : clamp((S.gt - En.path.t0) / En.path.dur, 0, 1), side: En.path.s, hold: En.path.t0 === null } : null;
-  S.arriveGo = () => { const w = En.path; if (S.mode === 'arrive' && w && w.t0 === null) { w.t0 = S.gt; S.modeUntil = S.gt + w.dur; emit('arriveGo', { kind: w.kind }); } };   // 待っていた登場（pass）を始める（main.js：次の相手の絵が GPU に載った時）
+  S.arriveGo = (noLead) => { const w = En.path; if (S.mode === 'arrive' && w && w.t0 === null) { const ld = noLead ? 0 : Math.min(w.lead || 0, w.dur * 0.5); w.t0 = S.gt - ld; S.modeUntil = S.gt + w.dur - ld; emit('arriveGo', { kind: w.kind }); } };   // 待っていた登場（pass）を始める（main.js：次の相手の絵が GPU に載った時）
   S.advance = (sec) => { const n = Math.round(sec / H); for (let i = 0; i < n; i++) S.step(); };
   emit('fightStart', { ei: S.ei });
   return S;
@@ -762,7 +762,7 @@ function gate(won) {
 }
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
-  const S = makeSim({ fights: FIGHTS, restart: !!SG, skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: false, arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
+  const S = makeSim({ fights: FIGHTS, restart: !!SG, skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, teach: !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }

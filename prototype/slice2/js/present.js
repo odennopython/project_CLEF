@@ -187,6 +187,7 @@ export function makePresent(o) {
         if (ev.arrive) { PR.flip = null; PR.trick = null; PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; PR.reviveNext = true; PR.av = 0; FE.quiet(0); break; }   // 地続きの登場（docs/78 §25）：画を切らない。倒れた前の相手（PR.kill）は転がり続け、流れ去るまで残す。新しい相手は PR.update で起こす
         PR.after.length = 0; PR.flip = null; PR.trick = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.vw = 0; PR.av = 1;
         if (PR.kill) { const c = PR.kill.e; PR.kill = null; if (c !== e && !c.disposed) R.bus.emit('corpse:gone', { e: c }); } if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
+      case 'arriveGo': if (ev.kind === 'pass' && R.audio && R.audio.sfx) setTimeout(() => { try { R.audio.sfx('whoosh'); } catch (er) { /* 無音でも進む */ } }, 240); break;   // 後ろから追い抜く相手がカメラの脇を抜ける音（docs/78 §43。切れ目の払う音の少し後）
       case 'arrived': hplay('ready'); break;   // 相手が着いて構えた＝こちらも構える
       case 'camcut': break;
       default: break;
@@ -198,7 +199,7 @@ export function makePresent(o) {
   //   今：主人公の前（駆け抜けた向き）に立って振り返り、主人公（手前・下）と倒れる体（奥・上）を縦に重ねて撮る（縦長の画面は横が 24° しか無いので、二人は奥行きで並べる）。
   //   体が投げ出され・転がり・後ろへ流れるほど、カメラは少しずつ引いて上がり（前へ 5.4m → 最大 9.5m、高さ 1.9 → 2.9m）、注視は主人公と体の間を追う。体が止まって小さくなった所で終わり、前を向いた画へ切る
   //   長さ：寄せの画 0.75 秒＋この画 3.0 秒＝とどめから 3.75 秒（刃が抜けてから約 2.35 秒。倒れた体が画面にある時間）。カメラの足場は、駆け抜けの行き先（相手の 2.3m 先）＝画の始めで主人公がまだ相手の手前でも、手前に相手が大きく入らない
-  const KCAM = { dur: 1.45, fov: 43, ahead: 4.6, aheadK: 0.3, aheadMax: 8.5, side: 0.9, h: 1.8, hK: 0.09, hMax: 2.7, w0: 0.35, w1: 0.55 };
+  const KCAM = { dur: 1.62, fov: 43, ahead: 4.6, aheadK: 0.3, aheadMax: 8.5, side: 0.9, h: 1.8, hK: 0.09, hMax: 2.7, w0: 0.35, w1: 0.55 };
   const _kc = V();
   const killShot = (body, f, dest) => { const sx = -f.z, sz = f.x;   // 体は刃の抜けた横（+s）へ投げ出される。カメラもその側へ少し寄せる＝主人公と体が画面の中で左右に離れる
     return (u, t, sh) => { const hp = hero.root.position, bp = body.root.position, b = smooth((t - 0.9) / 1.2), hx = lerp(dest.x, hp.x, b), hz = lerp(dest.z, -hp.z, b), bx = bp.x, bz = -bp.z, sep = Math.hypot(bx - hx, bz - hz);

@@ -325,7 +325,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const xfEl = document.createElement('canvas'); xfEl.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:5;display:none'; document.body.appendChild(xfEl);
   const XF = { st: 'off', t: 0, n: 0, dur: 0.9, hold: 4, ramp: null }; L.XF = XF;
   const xfCapture = () => { const c = renderer.domElement, r = c.getBoundingClientRect(); xfEl.width = Math.max(2, c.width >> 1); xfEl.height = Math.max(2, c.height >> 1); xfEl.style.left = r.left + 'px'; xfEl.style.top = r.top + 'px'; xfEl.style.width = r.width + 'px'; xfEl.style.height = r.height + 'px';
-    try { xfEl.getContext('2d').drawImage(c, 0, 0, xfEl.width, xfEl.height); } catch (er) { return false; } xfEl.style.display = 'block'; xfEl.style.opacity = '1'; return true; };
+    try { xfEl.getContext('2d').drawImage(c, 0, 0, xfEl.width, xfEl.height); } catch (er) { return false; } xfEl.style.display = 'block'; xfEl.style.opacity = '1'; xfEl.style.transform = 'none'; xfEl.style.filter = 'none'; return true; };
   const UK = ['uSunCol', 'uSkyCol', 'uGndCol', 'uWarmCol', 'uFogDen', 'uEmis'], EK = ['sunDir', 'sunCol', 'rimCol', 'shadeCol', 'deepCol', 'bounceCol', 'lineCol'], cl = (v) => (v && v.clone ? v.clone() : v);
   const nightGo = () => { SEAM.nightDue = false; const a = { u: {}, e: {}, expo: post.shotGrade.expo }; for (const k of UK) a.u[k] = cl(U[k].value); for (const k of EK) a.e[k] = cl(ENV[k]);
     const t1 = performance.now(); setTheme('night'); SEAM.nightMs = Math.round(performance.now() - t1);
@@ -336,19 +336,23 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const key of EK) lerpV(ENV[key], P.a.e[key], P.b.e[key], k); ENV.sunDir.normalize();
     post.shotGrade.expo *= 1 + (P.a.expo / Math.max(0.01, post.shotGrade.expo) - 1) * (1 - k);
     if (u >= 1) XF.ramp = null; };
-  const xfTick = (rdt) => { if (XF.st === 'off') return; if (XF.st === 'hold') { if (++XF.n > XF.hold) { XF.st = 'fade'; XF.t = 0; } return; }
-    XF.t += Math.min(rdt, 1 / 30); const u = Math.min(1, XF.t / XF.dur), a = 1 - u * u * (3 - 2 * u); xfEl.style.opacity = a.toFixed(3); SEAM.xf = a; if (u >= 1) { XF.st = 'off'; SEAM.xf = 0; xfEl.style.display = 'none'; xfEl.width = xfEl.height = 1; } };
+  const xfTick = (rdt) => { if (XF.st === 'off') return; if (XF.st === 'hold') { if (++XF.n > XF.hold) { XF.st = 'fade'; XF.t = 0; if (XF.kind === 'wipe' && R.audio && R.audio.sfx) try { R.audio.sfx('whoosh'); } catch (er) { /* 無音でも進む */ } } return; }
+    XF.t += Math.min(rdt, 1 / 30); const u = Math.min(1, XF.t / XF.dur);
+    // 画の切れ目（docs/78 §43）：夜への切り替え以外は、重ね合わせ（前の画と新しい画が二重に透ける）をやめ、写しを左へ払う（加速・横へ流れるぼかし・端で薄く）。二つの画の構図が違う（前を向いた画と、振り返った画）ので、溶かすと主人公が二重に見えた
+    if (XF.kind === 'wipe') { const q = u * u, a = 1 - Math.max(0, Math.min(1, (u - 0.7) / 0.3)); xfEl.style.opacity = a.toFixed(3); xfEl.style.transform = 'translateX(' + (-q * 108).toFixed(1) + '%) scaleX(' + (1 + 0.12 * q).toFixed(3) + ')'; xfEl.style.filter = 'blur(' + (q * 9).toFixed(1) + 'px)'; SEAM.xf = a; }
+    else { const a = 1 - u * u * (3 - 2 * u); xfEl.style.opacity = a.toFixed(3); SEAM.xf = a; }
+    if (u >= 1) { XF.st = 'off'; SEAM.xf = 0; xfEl.style.display = 'none'; xfEl.style.transform = 'none'; xfEl.style.filter = 'none'; xfEl.width = xfEl.height = 1; } };
   // 描いた後に呼ぶ：落車の画の最後のコマを写し、次のコマで雨の夜へ（寄せの画が無ければ、今の画を写して次のコマで）
   //   区画が変わらない移り（夕方 → 宵）でも、落車の画から前を向いた画へは同じ重ね合わせ（0.55 秒）で溶かす：切り替えの直後に前の相手を隠し・次の相手の絵を送る重いコマ（swiftshader で 50ms 前後）が来るので、写しの下に隠す
   const xfAfterDraw = () => { if (XF.st !== 'off' || XF.armed || !SEAM.on) return; const night = SEAM.nightDue, left = cam.cineLeft ? cam.cineLeft() : 0;
     if (!(SEAM.hold || night)) return;
-    if ((cam.cine && left <= 1 / 50) || (!cam.cine && night)) { XF.dur = night ? 0.9 : 0.55; XF.hold = night ? 4 : 3; if (xfCapture()) { XF.armed = true; XF.st = 'hold'; XF.n = 0; SEAM.xfAt = +R.time.real.toFixed(2); SEAM.xfN = (SEAM.xfN || 0) + 1; } else if (night) nightGo(); } };
+    if ((cam.cine && left <= 1 / 50) || (!cam.cine && night)) { XF.kind = night ? 'fade' : 'wipe'; XF.dur = night ? 0.9 : 0.3; XF.hold = night ? 4 : 3; if (xfCapture()) { XF.armed = true; XF.st = 'hold'; XF.n = 0; SEAM.xfAt = +R.time.real.toFixed(2); SEAM.xfN = (SEAM.xfN || 0) + 1; } else if (night) nightGo(); } };
   const xfBeforeDraw = () => { if (XF.armed) { XF.armed = false; if (SEAM.nightDue) nightGo(); } };
   R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
   R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
   R.ui.wipe = (k, done) => { const n = Math.min(R.combat.debug().duel + 1, ROUNDS.length - 1);
     if (!SEAM.on) { wipeStart(() => prepare(n), done); return; }
-    L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => done && done()); };
+    L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => { if (done) done(); if (!SEAM.hold) { const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); } }); };   // 絵の入れ替えが要らない（前と同じ体）時は、待たずに登場を始める（docs/78 §43）
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
   // ── ステージ（js/stages.js、docs/78 §31）：クリアの演出（文字なし）・負けて最初のセットへ戻る用意・次のステージへ ──
   //   クリア：ボスが倒れて風が 1 になった画のまま、暖かい光が 2.2 秒かけて画面に満ち、1.6 秒後から輪（触れる合図）が出る。触れたら暗転の中で最初の相手を用意し（前のステージの相手は捨てる）、次のステージ（無ければタイトル）へ。数も文字も出さない
