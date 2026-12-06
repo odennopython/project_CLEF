@@ -2501,3 +2501,64 @@ night.js・main.js・stage4.js は触っていない。画は自分で見たも�
 - 短い技の第二形では止まりが約 0.13〜0.2 秒まで縮む（§40 の 0.36 秒は長い技だけ）。短い技では「手招き・止まり・溜め」が全部入らない。
 - 手招きの鈴（chars.js の鳴る時刻 0.24・0.48／第二形 0.24・0.38）は編集範囲外で固定。短い技（1 往復）では二つ目の 0.48 が溜めの中で鳴り、第二形は止まりの末尾で鳴る。音と動きが少しずれる。
 - 第一形の予兆の実時間表（TELL）は招きの tempo で測った値。ステージ2の設定を変えたら測り直す。
+
+## 42. リリース品質の監査と軽量化：体の LOD、WebGL 喪失・tick 例外への耐性、遷移メモリの確認（`js/lod.js`・`nagi.js`・`cache.js`・`chars.js`・`main.js`・`combat.js`・`stage5.js`・`night.js`、`index.html`、`tools/lod_cmp.js`・`mem_run.js`・`trans5.js`・`q_shot.js` 新規、2026-12-06）
+
+見た目の仕様は変えていない。以下の数値は headless（playwright + swiftshader）で測ったもので、実機 GPU の負荷ではない。
+
+### 42.1 監査で直したもの（優先順）
+| 優先 | 問題 | 直し |
+|---|---|---|
+| 高 | rAF の tick で例外が出るとループが止まり、画面が固まる | `main.js` でループ本体を try/catch。最初の 5 回と 600 回ごとに記録。`L.tickErr` で数える |
+| 高 | WebGL コンテキスト喪失（iOS のメモリ圧）で真っ黒のまま | `webglcontextlost` で preventDefault、3 秒後または復帰で読み直し。次の起動は画質を 1 段以上下げる（`slice.autoq`、1 日）。1 セッション 3 回まで |
+| 高 | 遷移・pagehide で GPU 資源が残る | pagehide で dispose + forceContextLoss + canvas を 1×1 に。bfcache 復帰（`pageshow.persisted`）は読み直し |
+| 中 | 入力中にバックグラウンドへ行くと押下が残る | `combat.js` の `drop()` で visibilitychange(hidden)・blur・pagehide に `IN.id`/`IN.resolved` を戻す |
+| 中 | 終幕の canvas 描画で例外が出ると `done` が呼ばれず進めない | `stage5.js` を `finish()`/`frame`（try/catch）/`draw` に分け、例外でも終わる |
+| 中 | night の resize のたび反射 RT を作り直す | サイズ不変なら return |
+| 低 | Safari のピンチ・長押し・選択 | gesturestart/change/end・contextmenu・selectstart を preventDefault |
+| 低 | Google Fonts がレンダーをふさぐ | `media="print" onload` で非ブロック化 |
+
+### 42.2 体の LOD
+- 人物 1 体の体は約 52k 三角。`lod.js` の lineHull に `body` モードを足した（二次誤差の辺潰し。UV の継ぎ目は溶接しない、元の頂点色・UV・スキン重みを残す、髪の板（alpha 切り抜き）の頂点は固定、UV のずれに罰則）。`nagi.js` が `bodyLo`（keep 0.4）を作り、`meshes.lo` として同じ材質・骨格を共有する SkinnedMesh を置く。`cache.js` は VER 2（`bodyLo` を保存）。
+- `chars.js`：カメラとの距離 3.4 m（ヒステリシス：×1.1 超で切替、×0.9 未満で戻す）。鏡の中の像は対象外（`C.mirror` で lo を隠す）。`?bodylod=0|1` で強制。
+- 並べた比較（`node tools/lod_cmp.js <stage>`、同一フレームを full/LOD で描画）：`shots/lod_cmp_s1.jpg`、`shots/lod_cmp_s2.jpg`。数値（平均差・60 超の画素数）はツールが出す。目視では輪郭・髪・服の色は保たれる。人の判定はしていない。
+- 三角形（ステージ別、全面描画の最大フレーム）：
+
+| ステージ | 前 | 後 |
+|---|---|---|
+| 0 | 115,761 | 95,043 |
+| 1 | 102,969 | 80,741 |
+| 2 | 120,584 | 100,371 |
+| 3 | 113,650 | 94,905 |
+| 4 | 125,113 | 104,193 |
+| 5 | 103,542 | 81,859 |
+
+最大 104,193（目標 115k 以下、制約 13 万以下）。draw 最大 111（145 以下）、テクスチャ 82.9MB（100MB 以下）、console error 0（`?stage=0..5` の stage_run を各 1 回、seed 7、`shots/stage_run_s42_*.json`）。
+
+### 42.3 画質プリセット（`?q=`）
+- low は dpr 1.5・MSAA なし・影 1024（N=6）・farCull 230・lod 70・雲は焼き・atlas 1024。`tools/q_shot.js <low|mid|high> <stage>` で決闘中の 1 枚を撮る：`shots/q_low_s1..5.jpg`、`shots/q_high_s1.jpg`。low でも 5 ステージとも主人公・相手・雨・灯台の光が判別でき、遊べる見た目と判断した（私の目視）。
+- GPU 概算（RT 含む）：low 約 76MB、high（dpr 2）約 170MB。high は見出しの 100MB を超える。実機の A12 では mid か low を床にする想定だが、A12 での実測はない。
+
+### 42.4 遷移メモリ
+- `tools/trans5.js`：ステージ遷移（読み直し）を 10 回、CDP のメトリクスと `renderer.info`。テクスチャ MB・ジオメトリ数は増えない（毎回同値）。
+- `tools/mem_run.js`：14 回の決闘と再開を続けて回し、同様に平坦。
+- 遷移はページ読み直しなので、増えない主因はそれである。ページ内で遷移を重ねる設計にしたときは測り直すこと。
+
+### 42.5 終幕の確認
+`node tools/ending_run.js`：終幕 15.1 秒で読み直し、タイトルに戻る。エラー 0。終幕中の画面文字は最大 10 文字（§38 の「0 のはず」と合わない。何の文字かは追っていない）。
+
+### 42.6 直せなかったもの・未検証
+- 実機（iPhone・A12・Safari）での fps・発熱・実メモリは未測定。iOS 16 未満の roundRect も未確認。
+- three.js・three-vrm・KTX2 トランスコーダは jsdelivr、VRM は raw.githubusercontent から読む。オフラインや CDN 障害では起動しない。リリース前に自前配信にすること。
+- WebGL が使えない端末では、メッセージのない空白になる。
+- iOS の左端スワイプ戻るは JS では止められない（スタンドアロン PWA のみ）。
+- Safari にメモリ警告イベントはない。コンテキスト喪失をその代わりに使っているだけ。
+- 終幕の約 13 秒間、下で 3D ループが描画を続ける（電池）。
+- dispose の経路は読んで正しく見えるが、検証は数の安定のみ。
+- LOD は 1 段のみ（遠方の追加段なし）。切替のポップは人が見ていない。
+- キャッシュが使えない（プライベートモード）と、人物 1 体の組み立てに約 230 ms。
+- bot の通し検証はステージごとに seed 7 の 1 回のみ。
+- 画質を下げる `autoq` は喪失後 1 日残る。
+
+### 42.7 確かめ方
+`cd prototype/slice2 && node tools/lod_cmp.js 1` / `node tools/trans5.js` / `node tools/mem_run.js` / `node tools/q_shot.js low 4` / `node tools/stage_run.js`（`?stage=0..5`）。
