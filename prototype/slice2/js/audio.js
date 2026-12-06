@@ -535,6 +535,14 @@
     finisher(t, o, q) { if (R.state && R.state.phase === 'duel') { finisherSeq(o.data); return 0.3; }
       nz(t, 0.02, 0.5, { type: 'highpass', f0: 5000 }); one('sine', 110, 45, t, 0.2, 0.5, { ft: 0.18 });
       piano(t, ROOT - 12 + q.ch.r, 0.85, 1.4, sfxBus); [0, 1, 2, 3].forEach((k) => piano(t + 0.012 * k, ROOT + 12 + q.ch.t[k] + (k === 3 ? 12 : 0), 0.7, 1.2, sfxBus)); return 1.2; },
+    // 拍子木（番太：bus 'banta:clap'。docs/78 §34）：硬い木と木を打つ「カン」。短い打ち（高い雑音）＋木の共鳴 2 つ（硬い高めの胴）＋ごく小さな跳ね返り。金属の鐘（弾き）より低く乾き、余韻は 0.15 秒で切れる＝予兆の「いま」の前の合図
+    clap(t, o) { const n = o.now; nz(n, 0.008, 0.55, { type: 'highpass', f0: 3400 }); nz(n, 0.05, 0.3, { f0: 2300, f1: 1500, q: 5 });
+      one('sine', 1240, 1080, n, 0.09, 0.46, { ft: 0.08 }); one('sine', 1930, 1700, n, 0.06, 0.2, { ft: 0.05 }); one('triangle', 640, 560, n, 0.05, 0.16, { ft: 0.05 });
+      nz(n + 0.052, 0.006, 0.16, { type: 'highpass', f0: 3000 }); one('sine', 1190, 1080, n + 0.052, 0.05, 0.1, { ft: 0.04 }); return 0.2; },
+    // 回り斬り（解放の技）：低く回る風（下から上がる帯）＋布。弧の終わりに澄んだ短い一音（和音の音）。弾き・斬りとは別の「回る」音
+    mawari(t, o, q) { swish(o.now, 0.3, 0.3, 3000, { q: 0.8 }); cloth(o.now, 0.22, 0.16, 520); one('sine', 150, 260, o.now, 0.2, 0.2, { ft: 0.18 }); bell(o.now + 0.22, tone(q.ch, 1, 3), 0.1, 0.45, { ring: 0.03 }); return 0.5; },
+    // 風乗り（解放の技）：板を蹴って伸びる。上がる風の帯＋低い車輪の唸り＋高い風切りの一音。回り斬りより鋭く、速い
+    kaze(t, o, q) { swish(o.now, 0.26, 0.34, 6200, { q: 0.7 }); nz(o.now, 0.2, 0.12, { f0: 900, f1: 3800, q: 1.4, a: 0.05 }); one('sawtooth', 110, 190, o.now, 0.16, 0.1, { ft: 0.14 }); bell(o.now + 0.04, tone(q.ch, 3, 4), 0.07, 0.35, { ring: 0.02 }); return 0.45; },
     whoosh(t) { swish(t, 0.2, 0.2, 2600, { q: 0.9 }); return 0.3; },
     // 回避：空気が抜ける＋袖のはためき
     dodge(t) { swish(t, 0.15, 0.22, 3600, { q: 1.1 }); cloth(t, 0.12, 0.1, 700); return 0.25; },
@@ -565,9 +573,9 @@
   };
   // 格子へ寄せるのは入力ではない音だけ（gapopen）。弾き・一拍・振りは即時（反応の遅さを作らない）
   // 重要度の音量（教科書 I02）。t_sfx の測定（50ms の RMS の最大）から、目標 dB に合わせた倍率。docs/75 §10 の表
-  const LV = { finisher: 1, hit: 1.6, hurt: 1.12, break: 1, perfect: 1.15, parry: 1.4, blocked: 1, guard: 0.92, counter: 1.13, deep: 0.57, tell: 1.75, clear: 0.93, rally: 2.2,
+  const LV = { finisher: 1, hit: 1.6, hurt: 1.12, break: 1, perfect: 1.15, parry: 1.4, blocked: 1, guard: 0.92, counter: 1.13, deep: 0.57, tell: 1.75, clear: 0.93, rally: 2.2, clap: 1.6, mawari: 1.3, kaze: 1.3,
     miss_early: 1.66, miss_late: 1.1, miss_wrong: 1.25, slash: 1.26, dodge: 2.5, whoosh: 1.45, ollie: 1.1, land: 0.46, glint: 3.2, nearmiss: 2.1, tap: 5, gapopen: 0.82, don: 0.62, ui_move: 1.1, ui_ok: 0.76, ui_back: 0.8 };
-  const QUANT = { gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { parry: 1, perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, miss_early: 1, miss_late: 1, miss_wrong: 1, counter: 1, deep: 1 };
+  const QUANT = { gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { clap: 1, mawari: 1, kaze: 1, parry: 1, perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, miss_early: 1, miss_late: 1, miss_wrong: 1, counter: 1, deep: 1 };
   A.sfx = (name, o) => {
     if (!live() || hidden || !SFX[name]) return;
     const now = ctx.currentTime; if (lastAt[name] && now - lastAt[name] < 0.045) return; lastAt[name] = now;       // 二重呼び出しの抑止
@@ -630,6 +638,7 @@
     B.on('enemy:tell', (d) => A.sfx('tell', { attack: d && d.attack, pan: sidePan() }));
     B.on('parry', (d) => { if (!(d && d.perfect)) pfStreak = 0; A.sfx(d && d.perfect ? 'perfect' : 'parry', { pan: sidePan() * 0.5 }); });
     B.on('dodge', () => A.sfx('dodge'));
+    B.on('banta:clap', () => A.sfx('clap', { pan: sidePan() * 0.6 }));   // 番太が拍子木を打つ瞬間（chars.js が出す）
     B.on('slash', (d) => { if (d && d.hit) A.sfx('hit', { pan: sidePan() * 0.5 }); });   // 振りの音は combat.js が入力の瞬間に鳴らす
     B.on('playerHit', () => { pfStreak = 0; chainN = 0; A.sfx('hurt'); });
     B.on('break', () => A.sfx('break'));

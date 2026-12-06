@@ -1,4 +1,5 @@
 // ステージ通しの模擬（描画なし。docs/78 §31）：10 セット＋ボスを bot が通す。stages.js のステージ 1（?stage=1）を combat.js の makeSim で、登場（地続き）も含めて通す。
+//   環境変数 SKILLS=all|mawari で、技を解放した後の遊びを測る（既定は技なし＝初回）。
 //   node tools/stage_bot.js [runs=300] [bot=human,novice,expert,eager] [seed=7] [stage=1]
 //   出力：1 回の挑戦での「負けなしの通し」率（＝目安 60〜70%、風の伝説）、負けた戦い・セットの分布、戦いごとの勝率（そこまで来た挑戦のうち）、
 //         救済なしの「負けたらステージの最初から」で通すまでの挑戦の回数と時間（模擬の秒）、1 セットの長さ。
@@ -8,7 +9,7 @@ require('../js/stages.js'); require('../js/combat.js');
 const C = window.RIDE.combat, F = C.FIGHTS, N = +(process.argv[2] || 300), BOTS = (process.argv[3] || 'human,novice,expert,eager').split(','), SEED = +(process.argv[4] || 7);
 const label = (f, i) => `${String(i + 1).padStart(2)} 組${f.set + 1}${f.foes > 1 ? '-' + (f.foe + 1) : ''} ${f.id}${f.boss ? '(ボス)' : ''}`;
 function run(bot, seed, o) {
-  const S = C.makeSim(Object.assign({ seed, fast: true, seamless: true, flow: true, fights: F, teach: true, restart: false, maxLoss: 0 }, o || {})), b = C.makeBot(S, bot, seed * 31 + 1);
+  const S = C.makeSim(Object.assign({ seed, fast: true, seamless: true, flow: true, fights: F, teach: true, restart: false, maxLoss: 0, skills: process.env.SKILLS === 'all' ? { mawari: true, kazenori: true } : process.env.SKILLS === 'mawari' ? { mawari: true } : {} }, o || {})), b = C.makeBot(S, bot, seed * 31 + 1);
   let n = 0; const lim = 120 * 3000;
   while (!S.done && n++ < lim) { b(); S.step(); }
   return S;

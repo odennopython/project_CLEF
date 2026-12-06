@@ -1,0 +1,102 @@
+{
+ "what": "mawari",
+ "found": {
+  "n": 145,
+  "d": 1.9311286504693976,
+  "mode": "staggered"
+ },
+ "start": {
+  "B0": 16.5,
+  "P0": {
+   "x": 0,
+   "z": 0
+  },
+  "E0": {
+   "x": 0.22116137893898766,
+   "z": 1.9184226617535467
+  },
+  "d": 1.9311286504693976,
+  "pa": "mawari"
+ },
+ "f0": {
+  "pa": "mawari",
+  "B": 16.5,
+  "d": 1.93,
+  "bearing": 0,
+  "px": 0,
+  "pz": 0,
+  "mode": "staggered",
+  "scale": 0.04
+ },
+ "f1": {
+  "pa": "mawari",
+  "B": 16.5,
+  "d": 1.95,
+  "bearing": 3,
+  "px": 0.1,
+  "pz": 0,
+  "mode": "staggered",
+  "scale": 0.22
+ },
+ "f2": {
+  "pa": "mawari",
+  "B": 16.5,
+  "d": 1.98,
+  "bearing": 12,
+  "px": 0.42,
+  "pz": 0.02,
+  "mode": "staggered",
+  "scale": 0.24
+ },
+ "f3": {
+  "pa": "mawari",
+  "B": 16.5,
+  "d": 2.03,
+  "bearing": 27,
+  "px": 0.96,
+  "pz": 0.19,
+  "mode": "staggered",
+  "scale": 0.36
+ },
+ "f4": {
+  "pa": "mawari",
+  "B": 16.5,
+  "d": 1.93,
+  "bearing": 64,
+  "px": 1.89,
+  "pz": 1.21,
+  "mode": "staggered",
+  "scale": 0.8
+ },
+ "f5": {
+  "pa": "mawari",
+  "B": 46.5,
+  "d": 1.7,
+  "bearing": 94,
+  "px": 1.96,
+  "pz": 2.19,
+  "mode": "staggered",
+  "scale": 0.04
+ },
+ "f6": {
+  "pa": "mawari",
+  "B": 46.5,
+  "d": 1.7,
+  "bearing": 97,
+  "px": 1.93,
+  "pz": 2.29,
+  "mode": "staggered",
+  "scale": 0.6
+ },
+ "f7": {
+  "pa": "mawari",
+  "B": 46.5,
+  "d": 2.25,
+  "bearing": 96,
+  "px": 1.93,
+  "pz": 2.29,
+  "mode": "staggered",
+  "scale": 0.96
+ },
+ "errs": []
+}

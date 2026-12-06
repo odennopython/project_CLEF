@@ -345,16 +345,25 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       const ui = document.getElementById('ui'), el = document.createElement('div'); el.className = 'res stclear';
       el.style.cssText = 'position:absolute;inset:0;opacity:0;cursor:pointer;display:block;background:radial-gradient(ellipse 95% 72% at 50% 60%,rgba(255,226,170,.34),rgba(255,170,120,.14) 46%,rgba(24,17,46,.30) 100%)';
       const ring = document.createElement('div'); ring.style.cssText = 'position:absolute;left:50%;bottom:calc(max(34px,env(safe-area-inset-bottom)) + 96px);width:44px;height:44px;margin-left:-22px;box-sizing:border-box;border:1.6px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(24,17,46,.6);opacity:0;animation:stRing 2.2s ease-in-out infinite';
-      el.appendChild(ring); ui.appendChild(el); SR.el = el; SR.ring = ring; SR.t = 0; SR.st = 'show';
+      el.appendChild(ring); ui.appendChild(el); SR.el = el; SR.ring = ring; SR.t = 0; SR.st = 'show'; SR.hold = 1.6; SR.unl = d.unlock || null; SR.unlDone = false;
+      // 技の解放（docs/78 §34、docs/86 §3.4）：光と輪だけ（文字なし）。画面の中ほどに、技の形の印が灯り、輪が三度広がる。回り斬り＝回る弧（金）、風乗り＝巻く風の三本（氷）。触れるまでの間を 3.4 秒に延ばす
+      if (d.unlock) { SR.hold = 3.4; const k = d.unlock, col = k === 'mawari' ? '255,214,150' : '200,236,255', mark = k === 'mawari'
+          ? '<path d="M67.3 25.0A30 30 0 1 0 74.0 63.0"/><path d="M74.0 76.0L74.0 63.0L62.7 69.5"/>' : '<path d="M14 40h46a10 10 0 1 0-10-10"/><path d="M14 58h62a10 10 0 1 1-10 10"/><path d="M30 76h28"/>';
+        const u = document.createElement('div'); u.style.cssText = 'position:absolute;left:50%;top:54%;width:0;height:0;pointer-events:none';
+        u.innerHTML = '<i class="ub"></i><i class="ur"></i><i class="ur" style="animation-delay:1.5s"></i><i class="ur" style="animation-delay:1.9s"></i>' + `<svg class="um" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="rgb(${col})" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">${mark}</svg>`;
+        u.style.setProperty('--uc', col); el.appendChild(u);
+        if (!document.getElementById('stUnlCss')) { const st = document.createElement('style'); st.id = 'stUnlCss'; st.textContent = '.stclear .ub{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(24,17,46,.5) 0,rgba(var(--uc),.32) 34%,rgba(var(--uc),0) 70%);opacity:0;animation:stUB 2.6s ease-out 1.1s both}.stclear .ur{position:absolute;left:-40px;top:-40px;width:80px;height:80px;box-sizing:border-box;border:2px solid rgba(var(--uc),.95);border-radius:50%;opacity:0;animation:stUR 2.2s ease-out 1.1s both}.stclear .um{position:absolute;left:-60px;top:-60px;width:120px;height:120px;opacity:0;filter:drop-shadow(0 0 8px rgba(var(--uc),.8));animation:stUM 1.6s ease-out 1.3s both}@keyframes stUB{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:.55;transform:scale(1.3)}}@keyframes stUR{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(4.2)}}@keyframes stUM{0%{opacity:0;transform:scale(.7)}40%{opacity:1;transform:scale(1.08)}100%{opacity:.95;transform:scale(1)}}'; document.head.appendChild(st); } }
       if (!document.getElementById('stRingCss')) { const st = document.createElement('style'); st.id = 'stRingCss'; st.textContent = '@keyframes stRing{0%,100%{transform:scale(1);filter:brightness(.8)}50%{transform:scale(1.12);filter:brightness(1.1)}}'; document.head.appendChild(st); }
-      el._go = () => { if (SR.st !== 'show' || SR.t < 1.6) return false; SR.st = 'out'; wipeStart(() => prepare(0), () => { if (SR.el === el) { el.remove(); SR.el = null; } SR.st = 'off'; cb.onNext ? cb.onNext() : cb.onRetry && cb.onRetry(); }); return true; };
+      el._go = () => { if (SR.st !== 'show' || SR.t < SR.hold) return false; SR.st = 'out'; wipeStart(() => prepare(0), () => { if (SR.el === el) { el.remove(); SR.el = null; } SR.st = 'off'; cb.onNext ? cb.onNext() : cb.onRetry && cb.onRetry(); }); return true; };
       el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); el._go(); });
     };
     R.bus.on('title', () => { if (SR.el) { SR.el.remove(); SR.el = null; } SR.st = 'off'; });
     R.stages.prepare = (n, done) => wipeStart(() => prepare(n), done);   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
     R.stages.advance = (d) => { const n = (d && d.stage || SG.n) + 1; if (R.stages.defs[n]) { try { location.search = '?stage=' + n; } catch (e) { R.combat.toTitle(); } } else R.combat.toTitle(); };   // 次のステージ（世界が違うので読み直す）／無ければタイトル
   }
-  const srTick = (rdt) => { if (SR.st === 'off' || !SR.el) return; SR.t += rdt; SR.el.style.opacity = Math.min(1, Math.max(0, (SR.t - 0.9) / 2.2)).toFixed(3); SR.ring.style.opacity = SR.t > 3.0 ? Math.min(1, (SR.t - 3.0) / 0.8).toFixed(3) : '0'; };
+  const srTick = (rdt) => { if (SR.st === 'off' || !SR.el) return; SR.t += rdt;
+    if (SR.unl && !SR.unlDone && SR.t > 1.3) { SR.unlDone = true; if (R.audio && R.audio.sfx) try { R.audio.sfx(SR.unl === 'mawari' ? 'mawari' : 'kaze', { gain: 1.4 }); } catch (e) { /* 無音でも遊べる */ } }   // 解放の音
+    SR.el.style.opacity = Math.min(1, Math.max(0, (SR.t - 0.9) / 2.2)).toFixed(3); SR.ring.style.opacity = SR.t > (SR.hold + 1.4) ? Math.min(1, (SR.t - SR.hold - 1.4) / 0.8).toFixed(3) : '0'; };
   // 2戦目の相手の見本を、1戦目の間に後ろで取っておく（IndexedDB に置く＝次は外へ行かない）。作り替えは暗転の中
   setTimeout(() => { vrmBuf('A'); vrmBuf('C'); }, 1500);
 

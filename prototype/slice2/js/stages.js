@@ -4,6 +4,8 @@
 //   ・敵の多様性は既存の定速会（teiso）・猫足（neko）・無風（mufu）の「パラメータ違い」と「登場の型」で作る。新しい敵・絵・モーションは作らない（他の担当）。
 //   ・風の強さ（R.wind、wind_state.js）：セットを倒すごとに perSet ずつ上げる（10 セットで 0 → perSet×10）。ボスの後は boss。
 //   ・保存：localStorage（読み書きが出来なくても遊べる）。クリアしたステージと、ステージごとの到達・負け・最短を残す。言葉の画面は無い。
+//   ・技の解放（docs/78 §34、docs/86 §3）：ステージをクリアすると技が開く（UNLOCKS）。ステージ1＝回り斬り、ステージ2＝風乗り。解放・「教えた」の保存はここ。?skills=mawari,kazenori|all|none で確かめ用に上書き。
+//   ・エンドレス「環」（docs/86 §4）：ステージ1をクリアしたらタイトルから入れる（?ring）。5 戦＝1 層、3 層ごとに「駅」（負けたらそこから）。ステージ1の敵を段々硬く・間を短く出し、技を使わないと削り切れない（E.ward。画面に数は出さない）。到達は P.ring に数だけ保存。
 //   URL：?stage=1（ステージ1）／?stage=0（旧の 3 戦：定速会・猫足・無風。比べる用）／指定なし＝保存の次のステージ（今は 1 だけ）。?fresh で保存を読まない。
 (() => {
   'use strict';
@@ -11,11 +13,13 @@
   const KEY = 'kazekiri.progress.v1';
 
   // ───────────────────────── 進行の保存 ─────────────────────────
-  const fresh = () => ({ v: 1, cleared: {}, st: {} });
-  const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 1 && o.cleared && o.st) return o; } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
+  const fresh = () => ({ v: 1, cleared: {}, st: {}, skills: {}, shown: {}, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } });
+  const fill = (o) => { o.skills = o.skills || {}; o.shown = o.shown || {}; o.ring = Object.assign({ best: 0, fights: 0, tries: 0, deaths: 0 }, o.ring || {}); return o; };   // 古い保存にも足す（v は 1 のまま。足した欄だけ）
+  const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 1 && o.cleared && o.st) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
   const P = read(); let saveOk = null;
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
   const rec = (n) => (P.st[n] = P.st[n] || { tries: 0, clears: 0, deaths: 0, maxSet: 0, bestSec: 0 });
+  const RK = () => P.ring;
 
   // ───────────────────────── ステージのデータ ─────────────────────────
   // 敵の書き方：{ b: 'teiso'|'neko'|'mufu'（土台＝combat.js の ENEMY）, ov: 土台への上書き（tempo＝予兆の長さ倍、pause＝滑りの間 [最小,最大]、parry＝弾き返す確率、
@@ -45,19 +49,50 @@
   };
   const DEFS = { 1: STAGE1 };
 
+  // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
+  const UNLOCKS = { 1: 'mawari', 2: 'kazenori' };   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く
+  const SKILLS = ['mawari', 'kazenori'], TEACH_KEY = { mawari: 'mawari', kazenori: 'kaze' };   // 教えの印の名（combat.js の hold の kind）
+  const skillOver = () => { const v = Q.get('skills'); if (v === null) return null; const o = {}; if (v === 'all') SKILLS.forEach((k) => { o[k] = true; }); else v.split(',').forEach((k) => { if (SKILLS.includes(k)) o[k] = true; }); return o; };
+
+  // ───────────────────────── エンドレス「環」 ─────────────────────────
+  // 1 層＝5 戦。戦いはステージ1の敵（STAGE1.sets の先頭の相手）を巡り、層の最後はボス（3 層ごと＝駅の前）か番太の右腕。層が上がるほど：予兆を少し短く（下限は 0.8 倍。弾きの窓と予兆の下限は変えない）、
+  //   滑りの間を短く、被害を重く、相手の体幹の戻りを早く、退きを遠く、そして**技以外で削れる量（ward）を減らす**。ward は隠れた倍率（画面に出さない）。回り斬り・風乗りの太刀は ward を受けない。
+  const RING = { per: 5, station: 3, layers: 30, pool: [0, 1, 2, 3, 5, 7, 4, 6, 9], w0: +Q.get('ringw') || 0.06 };   // w0＝1 層目の守りの倍率（技以外で削れる量）。?ringw= は測る用
+  const ringFoe = (k) => {
+    const L = Math.floor(k / RING.per), pos = k % RING.per, last = pos === RING.per - 1, boss = last && L % RING.station === RING.station - 1;
+    const base = boss ? STAGE1.boss : last ? STAGE1.sets[9].foes[0] : STAGE1.sets[RING.pool[(k - L) % RING.pool.length]].foes[0];
+    const l = Math.min(L, 12), foe = Object.assign({}, base, { arrive: pos === 0 ? 'front' : base.arrive === 'pass' || pos % 2 === 1 ? 'pass' : 'front', path: null });
+    foe.ov = Object.assign({}, base.ov, { ward: Math.max(RING.w0 * 0.4, RING.w0 * (1 - 0.06 * l)), regen: 1 + 0.1 * l, stall: 18 });
+    foe.sc = { tempo: Math.max(0.8, 1 - 0.02 * l), pause: Math.max(0.6, 1 - 0.04 * l), dmg: Math.min(1.5, 1 + 0.04 * l), away: 0.02 * l, hop: 0.1 * l };
+    return foe;
+  };
+  const ringDef = () => { const sets = []; for (let k = 0; k < RING.per * RING.layers; k++) sets.push({ foes: [ringFoe(k)] }); const boss = sets.pop().foes[0], restart = [];
+    for (let k = 0; k < sets.length; k += RING.per * RING.station) restart.push(k);
+    return { n: 1, id: 'ring', title: '環', ring: true, wind: { start: 1, perSet: 0, boss: 1 }, restart, sets, boss }; };
+
   // ───────────────────────── 口 ─────────────────────────
   const S = R.stages = {
     defs: DEFS, max: 1, save: write,
-    progress: P, rec,
+    progress: P, rec, ring: false, RING,
     saved: () => saveOk,
     cleared: (n) => !!P.cleared[n],
+    // 技：解放済みか（?skills で上書き）／まだ教えていない技（combat.js の skillTeach）／教えた印
+    skills: () => { const o = skillOver(); if (o) return o; const r = {}; SKILLS.forEach((k) => { r[k] = !!P.skills[k]; }); return r; },
+    toTeach: () => { const sk = S.skills(), r = {}; SKILLS.forEach((k) => { r[TEACH_KEY[k]] = sk[k] && !P.shown[TEACH_KEY[k]] ? 1 : 0; }); return r; },
+    taught: (kind) => { if (!P.shown[kind]) { P.shown[kind] = 1; write(); } },
+    // 環：ステージ1をクリアしたら開く（?ring は確かめ用にいつでも）。到達した層（P.ring.best＝負けずに越えた層の数）
+    ringOpen: () => !!P.cleared[1],
+    ringBest: () => P.ring.best,
     // 保存の次に遊ぶステージ（クリア済みの次。無ければ最後のステージ）
     next: () => { let n = 1; while (P.cleared[n] && n < S.max) n++; return n; },
     // 出来事の記録（言葉の画面は無い。数だけ）
-    noteTry: (n) => { rec(n).tries++; write(); },
-    noteReach: (n, setIdx) => { const r = rec(n); if (setIdx > r.maxSet) { r.maxSet = setIdx; write(); } },
-    noteDeath: (n) => { rec(n).deaths++; write(); },
-    noteClear: (n, sec) => { const r = rec(n); r.clears++; r.maxSet = 11; if (!r.bestSec || sec < r.bestSec) r.bestSec = Math.round(sec); P.cleared[n] = 1; write(); },
+    noteTry: (n) => { if (S.ring) { RK().tries++; write(); return; } rec(n).tries++; write(); },
+    noteReach: (n, setIdx) => { if (S.ring) { const r = RK(), done = setIdx - 1; if (done > r.fights) { r.fights = done; r.best = Math.floor(done / RING.per); write(); } return; } const r = rec(n); if (setIdx > r.maxSet) { r.maxSet = setIdx; write(); } },
+    noteDeath: (n) => { if (S.ring) { RK().deaths++; write(); return; } rec(n).deaths++; write(); },
+    // クリア：戻り値＝この時に初めて解放された技の名（無ければ null）。クリア演出（main.js）が光と輪を足す
+    noteClear: (n, sec) => { if (S.ring) { RK().fights = RING.per * RING.layers; RK().best = RING.layers; write(); return null; }
+      const r = rec(n); r.clears++; r.maxSet = 11; if (!r.bestSec || sec < r.bestSec) r.bestSec = Math.round(sec); P.cleared[n] = 1;
+      const sk = UNLOCKS[n] || null, fresh1 = !!sk && !P.skills[sk]; if (sk) P.skills[sk] = 1; write(); S.lastUnlock = fresh1 ? sk : null; return S.lastUnlock; },
     // ステージクリアの後（リザルトの演出が終わった後）に進む先。次のステージが無ければタイトルへ。main.js が上書きしてもよい
     advance: null,
   };
@@ -66,8 +101,11 @@
   S.max = Math.max(...Object.keys(DEFS).map(Number));
 
   // ?stage の既定：指定が無ければ保存の次のステージ。?stage=0 は旧の 3 戦。定義の無い番号も旧の 3 戦（世界の昼夜は mat.js が ?stage=1 の時だけ昼）
+  // 環（?ring）：世界はステージ1のまま（?stage=1。昼の街・風の強さ 1 から）、敵と規則だけ環にする
+  if (Q.has('ring') && !Q.has('stage')) { Q.set('stage', '1'); if (!Q.has('wind')) Q.set('wind', '1'); }
   if (!Q.has('stage')) Q.set('stage', String(S.next()));
   const q = +Q.get('stage') || 0;
   S.n = DEFS[q] ? q : 0;
-  S.current = DEFS[S.n] || null;
+  S.ring = Q.has('ring') && S.n === 1;
+  S.current = S.ring ? ringDef() : (DEFS[S.n] || null);
 })();

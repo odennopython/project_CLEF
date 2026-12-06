@@ -64,6 +64,8 @@ export function makePresent(o) {
         case 'slash3': hplay('k_spin', { dur: pa.def.dur }); fx.trailStart(COL.warm, Math.min(0.5, pa.def.dur), 0.4, 0.2, 26, { life: 0.2, wide: 0.42 }); fx.boardTrail(hero, COL.warm, 0.5, 0.8); break;   // 薙ぎ（体ごと回る）：横に長く幅のある弧
         case 'dash': hplay('k_ollie_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.boardTrail(hero, COL.ice, pa.def.hitAt + 0.2, 1); pop(S, 10); break;
         case 'counter': hplay('k_flip_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.boardTrail(hero, COL.white, pa.def.hitAt + 0.2, 0.55); pop(S, 16); break;
+        case 'mawari': hplay('k_spin', { dur: pa.def.dur }); fx.trailStart(COL.warm, 0.5, 0.45, 0.2, 26, { life: 0.2, wide: 0.46 }); fx.boardTrail(hero, COL.warm, 0.6, 0.9); pop(S, 12); break;   // 回り斬り（解放の技）：相手のまわりを弧で滑り、体ごと回って横・背から斬る（薙ぎの形を借りる）
+        case 'kaze': hplay('k_ollie_a', { dur: Math.max(0.06, pa.def.hitAt - PRE) }); fx.boardTrail(hero, COL.ice, pa.def.hitAt + 0.25, 1.3); pop(S, 14); break;   // 風乗り（解放の技）：板を蹴って一気に詰める（オーリーの形を借りる）。跳び込みの後に振り下ろし
         case 'dodge': hplay(pa.side > 0 ? 'k_pslide_r' : 'k_pslide_l', { dur: pa.def.dur }); PR.slideT = 0.24; break;
         case 'stomp': hplay('k_grind', { dur: pa.def.dur }); fx.boardTrail(hero, COL.hot, 0.5, 1); break;
         case 'hit': if (S.mode !== 'defeat' && !PR.down) hplay('k_hit_' + (H.hitKind || 'kesa'), { dur: pa.def.dur }); break;   // 斬られの向きで形を変える（docs/78 §15.4）。倒れる時は PR.down
@@ -75,12 +77,12 @@ export function makePresent(o) {
       if (pa.kind === 'deflect' && pa.snap && !H.snap) { H.snap = true; const pf = S.lastResult === 'perfect'; hplay(pf ? 'k_tail' : 'k_parry');
         PR.trick = { t0: S.gt, pf, dur: pf ? 0.42 : 0.32, h: pf ? 0.26 : 0.16, sg: pf ? 1 : -1 }; }   // 弾けた＝板の技（docs/78 §18.6）：弾きは小さく跳んで板が足の下で横に一回転（ショービット）、一拍は高く跳んで横と縦に一回り（ヴァリアルフリップ）。弾かれた・空振りでは出さない
       if (pa.recoil && !H.recoil) { H.recoil = true; if (pa.deflected) hplay('recoil'); }   // 弾かれた時だけ跳ね返される形。かわされた（空を切った）時は振りのまま流れて残心（docs/78 §18.6）
-      if ((pa.kind === 'dash' || pa.kind === 'counter') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); fx.trailStart(COL.warm, 0.17, 0.4, 0.16, 26, { life: 0.2, wide: 0.36 }); }   // 刃の軌跡は振り下ろしの間だけ（旧は跳びの始めから＝回る体に白い膜が付いた）   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
+      if ((pa.kind === 'dash' || pa.kind === 'counter' || pa.kind === 'kaze') && S.gt - pa.t0 >= pa.def.hitAt - PRE && !H.phaseB && !pa.recoil) { H.phaseB = true; hplay('k_air_b', { dur: 0.48 }); fx.trailStart(COL.warm, 0.17, 0.4, 0.16, 26, { life: 0.2, wide: 0.36 }); }   // 刃の軌跡は振り下ろしの間だけ（旧は跳びの始めから＝回る体に白い膜が付いた）   // 振り下ろしは当たりの 4 コマ前に始める（旧は当たりの後＝当たりの時刻に刀が頭の後ろ。docs/79 §5.3-4）
     }
     // 跳びの高さ・体ごとの横回転・板の回転（kaze の playerPose と同じ式）
     let jy = 0, ry = 0, bf = 0, bspin = 0, slide = null, bjy = 0;
     if (pa) { const t = S.gt - pa.t0, d = pa.def, u = t / d.dur, k = pa.kind;
-      if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.03), 0, 1), air = k !== 'slash3';
+      if (d.spin) { const sg = pa.alt ? 1 : -1, ju = clamp(t / (d.hitAt + 0.03), 0, 1), air = k !== 'slash3' && k !== 'mawari';
         // 回転の時間（docs/78 §18）：旧は当たりの 4 割から回り始め 0.13〜0.14 秒で一回転（1 コマに最大 70°、刃先は 1 コマに 1〜1.9m 跳んで軌跡が折れ線＝反撃の振り下ろしのジグザグ）。
         //   今は跳び込み（反撃・跳び斬り）は踏み切りから回り始め、振り下ろしの 1 コマ前に回り切る（振り下ろしと回転を重ねない）。横回転は溜めを短くして早く回り始め、当たりの 2 コマ後に回り切る（刃が相手を横切る時が当たり。当たりの前に回り切ると、刃は相手を過ぎた後＝届き 0.49m で外れた。撮って測った）。回る速さは台形（加速と減速は 2 割ずつ）＝1 コマに 40° 前後
         const w0 = air ? 0.0 : d.hitAt * 0.16, w = clamp(t / Math.max(0.03, w0 || 0.03), 0, 1), r0 = air ? 0.0 : d.hitAt * 0.12, r1 = air ? d.hitAt - PRE - 0.017 : d.hitAt + 0.03, sp = clamp((t - r0) / Math.max(0.05, r1 - r0), 0, 1);
@@ -88,7 +90,7 @@ export function makePresent(o) {
         jy = (ju < 0.45 ? Math.sin(Math.PI / 2 * ju / 0.45) : Math.pow(Math.cos(Math.PI / 2 * (ju - 0.45) / 0.55), 1.2)) * d.jump;   // 頂点は 45% の所。当たりの時刻（91%）の高さは跳びの約 1/4（反撃で 0.3m）＝刃が相手の胸を通る
         ry = pa.recoil ? 0 : sg * (-(air ? 0 : 0.6) * easeOut(w) * (1 - smooth(sp)) + TAU * trap(sp, 0.22));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
         if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
-        else if (k === 'dash') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
+        else if (k === 'dash' || k === 'kaze') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
       }
       else if (k === 'stomp') { jy = Math.sin(Math.PI * clamp(u * 1.2, 0, 1)) * d.jump; slide = 1.3; }
       else if (k === 'dodge') slide = pa.side * 1.25 * Math.sin(Math.PI * clamp(u * 1.15, 0, 1));
@@ -139,6 +141,9 @@ export function makePresent(o) {
       case 'block': { hplay('block'); PR.after.push(() => { const p = bladeContact().p; fx.kaze(p, 14, 1.4, COL.gold, COL.sun, true); fx.flare(p, COL.sun, 0.3, 0.12, 0.7); }); cam.kick(0.35); cam.shakeBy(0.06); break; }
       case 'mikiri': { PR.flip = { t0: S.gt, dur: 0.42, side: S.dodgeSide || 1 }; hplay('k_backflip', { dur: 0.42 }); fx.boardTrail(hero, COL.ice, 0.6, 1.2); FE.sat(0.25, 420, 300);   /* 見切りのスローをやめた（docs/01 2026-12-04）ので、色抜けは宙返りの長さ（0.42 秒）だけ。旧は見切りのスローの 9 割 */ fx.flare(e.chest(V()), COL.ice, 0.45, 0.42, 0.9); cam.fovPunch(5); fx.boardTrail(hero, COL.ice, 0.4, 0.8); FE.rays(0.4, 0); break; }
       case 'stomp': { const p = contact(S), mid = local((P.x + E.x) / 2, 0.03, (P.z + E.z) / 2); fx.kaze(p, 80, 4.2, COL.white, COL.hot); fx.flare(p, COL.hot, 0.45, 0.25, 1.2, 1.5); fx.ring(mid, 3.6, COL.hot); cam.kick(1.1); cam.fovPunch(5); FE.impact('white', 1); PR.grindT = 0.34; break; }
+      // 解放の技（docs/78 §34）：使った瞬間の光。言葉は無い。回り斬り＝金の流れが横へ、風乗り＝氷の流れが前へ
+      case 'mawari': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-(ev.side || 1) * 3, 0.4, 1.5), COL.warm, 10, 1.2, 0.35); cam.fovPunch(4); FE.rays(0.35, 0); break; }
+      case 'kazenori': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 0.6, 5), COL.ice, 16, 1.0, 0.4); cam.fovPunch(7); FE.rays(0.45, 0); break; }
       case 'cut': { const big = !!ev.big, ep = e.chest(V()), el = ride.worldToLocal(ep.clone());
         // 法則「火花＝刃と刃。光の弧と三日月＝斬れた」：斬れた時は火花を出さない。弧を金へ染め、相手の足元の水しぶきと舞う光の粒で世界が応える
         fx.trailTint(COL.gold, big ? 1.0 : 1.2, 0.3, big ? 0.25 : 0.4);

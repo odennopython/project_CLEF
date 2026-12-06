@@ -29,6 +29,9 @@
     sound: SVG(26, 26, '<path d="M4 10.5h3.6l4.9-4v13l-4.9-4H4z"/><path d="M16 9.6a4.6 4.6 0 0 1 0 6.8M18.8 6.8a8.4 8.4 0 0 1 0 12.4"/>'),   // 音＝スピーカー
     play: SVG(64, 64, '<circle cx="32" cy="32" r="29" opacity=".55"/><path d="M26 20.5v23l19-11.5z" fill="#fff8ee" fill-opacity=".9"/>'),
     again: SVG(44, 44, '<path d="M34.5 22a12.5 12.5 0 1 1-3.7-8.9"/><path d="M31.5 6.5v7h-7"/>'),   // 読み込みの失敗：もう一度
+    // 環（エンドレス）の入口：輪の縁に 12 の点。越えた層の数だけ点がともる（12 を越えたら内側に輪が一つ増える）。言葉も数も出さない
+    ring: (best) => { const b = Math.max(0, best | 0), dots = Array.from({ length: 12 }, (_, i) => { const a = (-90 + 30 * i) * Math.PI / 180, x = (30 + 24 * Math.cos(a)).toFixed(1), y = (30 + 24 * Math.sin(a)).toFixed(1); return i < b ? `<circle cx="${x}" cy="${y}" r="2.4" fill="#ffd9a0" stroke="none"/>` : `<circle cx="${x}" cy="${y}" r="1.7" opacity=".35"/>`; }).join('');
+      return SVG(60, 60, `<circle cx="30" cy="30" r="24" opacity=".7"/>${b > 12 ? '<circle cx="30" cy="30" r="15" stroke="#ffd9a0"/>' : ''}${b > 24 ? '<circle cx="30" cy="30" r="8" stroke="#ffd9a0"/>' : ''}${dots}`); },
     rot: SVG(96, 96, '<rect x="14" y="52" width="46" height="26" rx="4" opacity=".4"/><rect x="58" y="22" width="26" height="56" rx="4"/><path d="M22 42a26 26 0 0 1 24-22"/><path d="M40 15l6.5 5-5.5 6"/>'),   // 縦に持つ
     finger: `<svg width="72" height="150" viewBox="0 0 72 150" fill="none" aria-hidden="true"><g class="fg"><path d="M36 6v50" stroke="url(#uiFg)" stroke-width="15" stroke-linecap="round"/><circle cx="36" cy="62" r="15" fill="rgba(255,248,238,.3)" stroke="#fff8ee" stroke-width="2.4"/><path d="M24 90l12 12 12-12" stroke="#fff8ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 104l9 9 9-9" stroke="#fff8ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></g><defs><linearGradient id="uiFg" x1="0" y1="6" x2="0" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff8ee" stop-opacity="0"/><stop offset="1" stop-color="#fff8ee" stop-opacity=".32"/></linearGradient></defs></svg>`,   // 指の形：指先の丸・来た方へ薄く引く尾・進む向きの山形 2 つ（下向きに描き、上向きは回す）
   };
@@ -57,6 +60,11 @@
   #ui .bar i{position:absolute;top:0;bottom:0;left:50%;width:0;transform:translateX(-50%);background:rgba(255,236,208,.8)}
   #ui .hint{left:50%;top:82%;width:72px;height:150px;margin:-75px 0 0 -36px;opacity:0;transition:opacity .22s;filter:drop-shadow(0 0 6px rgba(${INK},.95)) drop-shadow(0 1px 2px rgba(${INK},.9))}
   #ui .hint.up{transform:rotate(180deg)}
+  #ui .hint.side{transform:rotate(-90deg)}
+  #ui .hint.far .fg{animation:uiFlickFar .85s linear infinite}
+  #ui .ring{position:absolute;left:50%;bottom:calc(${SB} - 6px);width:56px;height:56px;margin-left:-28px;padding:0;background:none;border:0;opacity:.62;transition:opacity .4s}
+  #ui .ring.on{opacity:1;filter:drop-shadow(0 0 7px rgba(255,200,140,.7))}
+  #ui .rpulse{position:absolute;left:50%;top:46%;width:60px;height:60px;margin:-30px 0 0 -30px;box-sizing:border-box;border:1.6px solid rgba(255,226,170,.9);border-radius:50%;pointer-events:none;animation:uiRP 1.3s ease-out forwards}
   #ui .hint .fg{animation:uiFlick 1.05s linear infinite}
   #ui .hint.nudge svg{animation:uiNudge .28s ease-out}
   #ui .tap{left:50%;bottom:calc(${SB} + 96px);width:0;height:0;opacity:0;transition:opacity .5s}
@@ -83,6 +91,8 @@
   @keyframes uiBreath{0%,100%{opacity:.5}50%{opacity:.95}}
   @keyframes uiTap{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(2.1);opacity:0}}
   @keyframes uiFlick{0%{transform:translateY(-34px);opacity:0}8%{transform:translateY(-34px);opacity:1}28%{transform:translateY(-34px);opacity:1}60%{transform:translateY(26px);opacity:1}86%{transform:translateY(34px);opacity:1}100%{transform:translateY(34px);opacity:0}}   /* 指を置く（0.3 秒）→ はじく（0.33 秒）→ 残って消える */
+  @keyframes uiFlickFar{0%{transform:translateY(-58px);opacity:0}8%{transform:translateY(-58px);opacity:1}26%{transform:translateY(-58px);opacity:1}58%{transform:translateY(46px);opacity:1}86%{transform:translateY(58px);opacity:1}100%{transform:translateY(58px);opacity:0}}   /* 風乗り：長く、速く */
+  @keyframes uiRP{0%{transform:scale(.4);opacity:.95}100%{transform:scale(6.5);opacity:0}}
   @keyframes uiNudge{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}`;
   const el = (cls, html, par) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; (par || root).appendChild(d); return d; };
   function doPause() { const C = R.combat, st = R.state; if (!C || !C.setPaused || st.paused || !(st.phase === 'duel' || st.phase === 'intro')) return; C.setPaused(true); UI.pause({ onResume: () => C.setPaused(false) }); }
@@ -104,6 +114,7 @@
     pzb = el('pzb', '<i></i><i></i>'); pzb.setAttribute('aria-label', 'pause'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doPause(); });
     el('rot', ICON.rot);
     R.bus.on('playerHit', () => { V.kick = 1; });
+    R.bus.on('ring:layer', () => { const d = document.createElement('div'); d.className = 'rpulse'; root.appendChild(d); setTimeout(() => d.remove(), 1500); });   // 環：一つの層（5 戦）を越えた時、輪が広がって消える（言葉も数も無い）
     R.bus.on('teach', (d) => { if (d && d.wrong) V.nudgeAt = T(); });
     R.bus.on('duel:start', () => { if (V.defCb) { V.defCb = null; V.defOut = T(); } dropShim(); V.kick = 0; });
     R.bus.on('title', () => { V.defCb = null; V.defOut = T(); dropShim(); if (res) { res.remove(); res = null; } });
@@ -118,6 +129,9 @@
     title = el('ti', '<h1>風切</h1><div class="en">KAZEKIRI</div>');
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
+    // 環（エンドレス。docs/86 §4）の入口：ステージ 1 をクリアしたら、題名の下に輪が出る。触れると環の題名へ（もう一度触れると元へ）。環の中は輪が灯る。点＝越えた層
+    { const SGs = R.stages; if (SGs && (SGs.ring || (SGs.ringOpen && SGs.ringOpen()))) { const b = document.createElement('button'); b.className = 'ring' + (SGs.ring ? ' on' : ''); b.setAttribute('aria-label', 'ring'); b.innerHTML = ICON.ring(SGs.ringBest ? SGs.ringBest() : 0);
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { location.href = location.pathname + (SGs.ring ? '' : '?ring'); } catch (er) { /* 動かなくても遊べる */ } }); title.appendChild(b); } }
   };
   // 倒れた：言葉なし。0.5 秒後から 1.1 秒かけて暗くなり、0.7 秒後から触れたらすぐその戦いの始めへ（combat.js の retry）。触れなければ、暗い中で輪が待つ
   UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9; dark.style.display = 'block';
@@ -159,7 +173,7 @@
     // 比べる用の細い 1 本（?bar）
     if (bar) { const e = st.enemy, p = e ? clamp(e.posture, 0, 1) : 0; bar.style.opacity = on && p > 0.02 ? 0.55 : 0; barL.style.width = (100 * p).toFixed(1) + '%'; }
     // 教えの止めの間だけ、指の形（下へ／上へ）。止まって 0.25 秒してから出す（まず「止まった」を見せる）。違う入力には一度ふくらんで応える
-    { const hk = on ? (st.hold || '') : ''; if (hk !== V.hint) { V.hint = hk; V.hintAt = now; if (hk) hint.classList.toggle('up', hk === 'cut'); }
+    { const hk = on ? (st.hold || '') : ''; if (hk !== V.hint) { V.hint = hk; V.hintAt = now; if (hk) { hint.classList.toggle('up', hk === 'cut' || hk === 'kaze'); hint.classList.toggle('side', hk === 'mawari'); hint.classList.toggle('far', hk === 'kaze'); } }   // 回り斬り＝左右へ（指の形が横へ流れる）、風乗り＝上へ長く速く
       hint.style.opacity = V.hint && now - V.hintAt > 0.25 ? 1 : 0;
       const nd = now - V.nudgeAt < 0.28; if (nd !== hint.classList.contains('nudge')) hint.classList.toggle('nudge', nd); }
     // 倒れた後の暗転と、待ちの輪
