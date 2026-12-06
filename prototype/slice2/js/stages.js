@@ -90,7 +90,31 @@
     boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'muku',   // 椋：群れのまとめ役。第一形＝定速の型（間を取る）、第二形＝猫足の型（群れが入れ替わるように速く変わる）
       ov: { tempo: 0.92, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.54, phases: 2, away: 0.55, read: 0.5, counter: 0.3 } },
   };
+  // ステージ5「防波堤と灯台」（海沿いの防波堤、深夜の嵐 → 台風の眼 → 吹き返し → 朝焼け。docs/87 §5.5、docs/78 §37）。最終ステージ＝難度は最後。
+  //   敵：影（無風の連れ。無風の鏡の型を土台に第二形なし・灰色の見た目）が主、定速会と猫足の強い形、阿吽（2 人一組の強い形）。ボス＝無風：第一形＝鏡、第二形＝居合（台風の眼の中。ほぼ動かず一拍待ち、強い弾き返し）。
+  //   風は強いまま（0.7 → 1.0）。セット 6（眼）は stage5.js が風と雨を一瞬止める（セットの戦いは普通に行う）。ボスを倒すと風は 0（凪）、朝が来る（stage5.js）。
+  const M = (ov, arrive, x) => Object.assign({ b: 'mufu', ov: Object.assign({ phases: 1 }, ov || {}), arrive: arrive || 'front' }, x || {});   // 影：無風の土台（鏡の型）、第二形なし
+  const STAGE5 = {
+    n: 5, id: 'hasu', title: '防波堤と灯台',
+    wind: { start: 0.7, perSet: 0.03, boss: 1 },   // 戦いの間は強い風（上限 1。min(boss, …) なので 0 にできない）。ボスを倒した後の凪（0）と朝の微風は stage5.js が書く
+    restart: [0],
+    sets: [
+      { foes: [M({ tempo: 1.06, pause: [0.42, 0.7], read: 0.3, counter: 0.12, parry: 0.14, brk: 1.4, delay: 0.2, dmg: 1.342, away: 0.3, hop: 1.4 }, 'front', { side: -1, look: 'kage' })] },                                                                         // 1 影（鏡の型。段 1：灯台の光の帯が雨の中に見える）
+      { foes: [M({ tempo: 1.04, pause: [0.4, 0.66], read: 0.32, counter: 0.14, parry: 0.16, brk: 1.4, delay: 0.24, dmg: 1.375, away: 0.3, hop: 1.4 }, 'pass', { look: 'kageB' })] },                                                                                    // 2 影（後ろから）
+      { foes: [T({ tempo: 1.04, pause: [0.38, 0.62], dmg: 1.408, parry: 0.16, delay: 0.2, brk: 1.3 }, 'front', { side: 1, look: 'sumi' }), M({ tempo: 1.02, pause: [0.4, 0.64], read: 0.3, parry: 0.16, brk: 1.4, delay: 0.24, dmg: 1.408, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: -1, look: 'kage' })] },   // 3 定速会＋影
+      { foes: [N({ tempo: 0.96, delay: 0.46, dmg: 1.441, parry: 0.2, brk: 1.0 }, 'front', { side: -1, look: 'nekoG' })] },                                                                                                                                              // 4 猫足
+      { foes: [M({ tempo: 1.02, pause: [0.38, 0.62], read: 0.34, parry: 0.18, brk: 1.3, delay: 0.26, dmg: 1.474, away: 0.3, hop: 1.4 }, 'front', { side: 1, look: 'kageB' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.491, parry: 0.2, brk: 1.0 }, 'front', { path: WAIT, side: -1, look: 'nekoM' })] },   // 5 影＋猫足（襷が柵に並ぶ）
+      { foes: [T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.524, parry: 0.2, delay: 0.24, brk: 1.2, near: [['kesa', 'gyakuF'], ['over'], ['kesa', 'gyakuF'], ['kesa']] }, 'front', { side: -1, look: 'sabi' })] },                                                  // 6 台風の眼（風と雨が一瞬止まる）：定速会の古株
+      { foes: [M({ tempo: 1.0, pause: [0.36, 0.58], read: 0.38, parry: 0.2, brk: 1.3, delay: 0.28, dmg: 1.557, away: 0.3, hop: 1.4 }, 'pass', { look: 'kage' }), M({ tempo: 0.98, pause: [0.34, 0.56], read: 0.4, parry: 0.2, brk: 1.3, delay: 0.3, dmg: 1.573, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: 1, look: 'kageB' })] },   // 7 影 2 人
+      { foes: [T({ tempo: 0.96, pause: [0.32, 0.52], dmg: 1.607, parry: 0.22, delay: 0.26, brk: 1.2, near: [['kesa', 'gyakuF'], ['over', 'kesa'], ['kesa'], ['over']] }, 'front', { side: 1, look: 'agyo' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.623, parry: 0.24, brk: 1.0 }, 'front', { path: WAIT, side: -1, look: 'ungyo' })] },   // 8 阿吽（一組。強い形）
+      { foes: [N({ tempo: 0.94, delay: 0.5, dmg: 1.64, parry: 0.24, brk: 1.1 }, 'pass', { look: 'nekoS' }), T({ tempo: 0.94, pause: [0.32, 0.52], dmg: 1.656, parry: 0.24, delay: 0.3, brk: 1.2 }, 'front', { path: WAIT, side: 1, look: 'kaki' })] },   // 9 猫足＋定速会
+      { foes: [M({ tempo: 0.96, pause: [0.32, 0.54], read: 0.42, counter: 0.2, parry: 0.24, brk: 1.4, delay: 0.32, dmg: 1.697, away: 0.3, hop: 1.4 }, 'front', { side: 1, look: 'kageB' }), M({ tempo: 0.94, pause: [0.3, 0.5], read: 0.45, counter: 0.22, parry: 0.26, brk: 1.4, delay: 0.34, dmg: 1.74, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: -1, look: 'kage' })] },   // 10 灯台の下の影 2 人
+    ],
+    boss: { b: 'mufu', mood: 'boss', arrive: 'pass', look: 'mufu5',   // 無風：第一形＝鏡（ナギの型を返す）、第二形＝居合（眼の中。ほぼ動かず、一拍待ち、強い弾き返し）。lat・away・hop を小さく（動かない）、pause を長く、delay・parry を高く
+      ov: { tempo: 0.94, pause: [0.4, 0.66], parry: 0.46, brk: 1.5, dmg: 1.822, delay: 0.72, phases: 2, away: 0.18, hop: 0.9, lat: [0.3, 0.6], read: 0.7, counter: 0.45 } },
+  };
   const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3 };
+  DEFS[5] = STAGE5;   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
 
   // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
   const UNLOCKS = { 1: 'mawari', 2: 'kazenori' };   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く

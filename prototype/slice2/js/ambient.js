@@ -11,6 +11,7 @@ import { NOON } from './mat.js';
 import './wind_state.js';
 import { stage2Tick } from './stage2.js';
 import { stage3Tick } from './stage3.js';
+import { stage5Tick } from './stage5.js';
 
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
 const OVER = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -49,6 +50,7 @@ export function makeAmbient(ride) {
   const W = window.RIDE && window.RIDE.wind;
   A.update = (rdt) => {
     if (W) W.tick(rdt);
+    stage5Tick(rdt);   // ステージ5：嵐・眼・朝（?stage=5 の時だけ働く）
     stage3Tick(rdt);   // ステージ3：宵の進み・灯り・電車・ムクドリ（?stage=3 の時だけ働く）
     stage2Tick(rdt);   // ステージ2：夕→かたわれ時の進みと提灯の灯り（?stage=2 の時だけ働く）
     const wl = NOON && W ? W.level : 1;   // 昼：舞う物は風の強さに比例（凪では出ない）

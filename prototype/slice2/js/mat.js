@@ -7,7 +7,8 @@ export const STAGE = (() => { try { return (window.RIDE && window.RIDE.query && 
 export const NOON = STAGE === '1';
 export const STAGE2 = STAGE === '2';   // ステージ2「西日の通り」（夕〜かたわれ時。区画は夕方のまま、宵への進みは stage2.js が EVE で動かす。docs/78 §33）
 export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（河川敷と鉄橋・宵〜一番星。区画は夕方のまま、宵への進みは stage3.js が EVE で動かす。docs/78 §35）
-export const SWAYON = NOON || STAGE2 || STAGE3;   // 風で揺れる物（aSw）を描く
+export const STAGE5 = STAGE === '5';   // ステージ5「防波堤と灯台」（海沿いの防波堤・深夜の嵐→台風の眼→朝焼け。世界は防波堤に置き換え、時の進みは stage5.js が EVE と空で動かす。docs/78 §37）
+export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE5;   // 風で揺れる物（aSw）を描く
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
@@ -45,6 +46,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   // 縦切り（slice）で足した物：道の繰り返し（影の地図は元の一区間だけ。z を区間へ折り返して読む）、手応えの光（刃の光の帯・火花が周りを照らす）、街の彩度（抜けのスロー）
   uWrap: { value: new THREE.Vector2(0, 0) },            // x＝区間の始まりの z（zA）、y＝区間の長さ L（0 なら折り返さない）
   uFxPos: { value: new THREE.Vector3(0, -99, 0) }, uFxCol: { value: new THREE.Color(0, 0, 0) }, uFxRad: { value: 2.5 },
+  uS5: { value: new THREE.Vector4(1, 0, 0, 0) }, uS5b: { value: new THREE.Vector4(0, 24, -160, 1) },   // ステージ5：x＝嵐の濃さ（1＝嵐・眼、0＝朝）、y＝眼（0〜1。雲が開き星）、z＝稲光（0〜1）、w＝灯台の光の向き（rad）／b：灯台の灯の位置（カメラからの相対）と灯の強さ。stage5.js が毎コマ書く（sky.js の STAGE5 だけが読む）
   uFxPos2: { value: new THREE.Vector3(0, -99, 0) }, uFxCol2: { value: new THREE.Color(0, 0, 0) },
   uWorldSat: { value: 1 }, uWorldExpo: { value: 1 },
   // 画質の段（docs/75 §10、docs/74 §4 の軽くする順番）。uniform で切り替える＝シェーダーを組み直さない（切り替えでコマが詰まらない）
@@ -61,13 +63,14 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
 export const S3_DEF = STAGE3 ? '#ifndef STAGE3\n#define STAGE3 1\n#endif\n' : '';
-export const GLSL_SKY = NIGHT_DEF + NOON_DEF + S3_DEF + /* glsl */`
+export const GLSL_SKY = NIGHT_DEF + NOON_DEF + S3_DEF + S5_DEF + /* glsl */`
 uniform vec3 uSunDir; uniform float uEve;
 #ifdef NIGHT
 // 雨の夜の空：雲の底が街の灯で染まる（『天気の子』の夜）。地平は道の先（街の中心＝uSunDir の方角）ほど橙、横は桃紫、上は藍。黒は置かない
 vec3 skyBase(vec3 d){
   d = normalize(d);
   float e = clamp(d.y, 0.0, 1.0);
+export const S5_DEF = STAGE5 ? '#ifndef STAGE5\n#define STAGE5 1\n#endif\n' : '';
   vec2 dh = normalize(d.xz + vec2(1e-5)); vec2 sh = normalize(uSunDir.xz);
   float az = dot(dh, sh) * 0.5 + 0.5;
   vec3 h0 = mix(vec3(0.17, 0.10, 0.21), vec3(0.46, 0.20, 0.19), pow(az, 3.0));
@@ -109,6 +112,10 @@ vec3 skyBase(vec3 d){
   float a1 = pow(az, 1.5), a2 = pow(az, 4.0), a3 = pow(az, 12.0);
   // マジックアワーの帯：太陽側は 金→橙→桃→紫→藍、反対側は 低い桃紫の帯（地球の影の上）→青→藍
   vec3 s0 = mix(vec3(1.9, 0.78, 0.36), vec3(3.4, 1.55, 0.50), a3);
+#ifdef STAGE5
+uniform vec4 uS5, uS5b;   // ステージ5（docs/78 §37）：x＝嵐の濃さ、y＝眼、z＝稲光、w＝灯台の光の向き／b：灯台の灯の位置と強さ。下の skyBase は朝（ふだんの階調）と嵐の地平を uS5.x で混ぜる＝霞の色が嵐でも空と合う
+#define skyBase skyBaseDawn
+#endif
   vec3 s1 = vec3(1.75, 0.56, 0.24);
   vec3 s2 = vec3(1.05, 0.30, 0.36);
   vec3 s3 = vec3(0.44, 0.15, 0.44);
@@ -135,11 +142,24 @@ vec3 skyBase(vec3 d){
 #ifdef STAGE3
 vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55) * (1.0 - 0.8 * uEve) * (1.0 - 0.85 * smoothstep(0.1, 0.6, uEve)); }   // ステージ3：日没後は地平の白飛びを避けて光を落とす
 #else
-vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55) * (1.0 - 0.8 * uEve); }
+vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55) * (1.0 - 0.8 * uEve) S5GL; }
+#endif
+#ifdef STAGE5
+#undef skyBase
+vec3 s5Horizon(vec3 d){ float el = clamp(d.y, 0.0, 1.0), eye = uS5.y;   // 嵐の地平：藍と灰（眼では群青）。灯台の側（道の先）が少し明るい
+  vec3 hz = mix(vec3(0.085, 0.100, 0.150), vec3(0.060, 0.090, 0.210), eye), top = mix(vec3(0.012, 0.016, 0.038), vec3(0.010, 0.030, 0.130), eye);
+  float fwd = pow(max(dot(normalize(d.xz + vec2(1e-5)), vec2(0.0, -1.0)), 0.0), 3.0); hz += vec3(0.05, 0.05, 0.07) * fwd * (1.0 - eye);
+  return mix(hz, top, smoothstep(0.0, 0.55, el)); }
+vec3 skyBase(vec3 d){ return mix(skyBaseDawn(d), s5Horizon(d), uS5.x); }
 #endif
 #endif
 vec3 skyGrad(vec3 d){ return skyBase(d) + skyGlow(d); }
 #ifdef NIGHT
+#ifdef STAGE5
+#define S5GL * (1.0 - uS5.x)
+#else
+#define S5GL
+#endif
 // 夜の点光源：uLP＝位置と半径（負＝下向きの街灯）、uLC＝色（HDR）と霧の中の光の量
 uniform vec4 uLP[NL]; uniform vec4 uLC[NL]; uniform float uScat, uRain;
 vec3 lampLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
@@ -342,8 +362,12 @@ vec3 skyFull(vec3 d){
   return skyGrad(d);   // 昼は焼いた夕方の雲の絵を読まない（路面の照り返しに使うだけ）
 #endif
   vec3 c = skyGrad(d); vec2 uv = skyUv(d);
-  vec4 h = texture2D(uSkyTex2, uv); c = c * (1.0 - h.a) + h.rgb * h.rgb * 6.0;
-  vec4 b = texture2D(uSkyTex, uv); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
+  vec4 h = texture2D(uSkyTex2, uv); vec4 b = texture2D(uSkyTex, uv);
+#ifdef STAGE5
+  h *= 1.0 - uS5.x; b *= 1.0 - uS5.x;   // 嵐：焼いた夕の雲は映さない
+#endif
+  c = c * (1.0 - h.a) + h.rgb * h.rgb * 6.0;
+  c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0;
   return c;
 }
 #ifdef ROAD

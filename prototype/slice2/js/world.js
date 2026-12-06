@@ -9,6 +9,8 @@ import { NOON, SWAYON, STAGE2, STAGE3 } from './mat.js';
 import { buildStage1 } from './stage1.js';
 import { buildStage2 } from './stage2.js';
 import { buildStage3 } from './stage3.js';
+import { STAGE5 } from './mat.js';
+import { buildStage5 } from './stage5.js';   // ステージ5（防波堤と灯台。docs/78 §37）
 import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
 export const WIDE = { band: 2.8, add: 2.4 };
@@ -115,6 +117,9 @@ export function buildWorld(opt, glb) {
       if (prev) { const k = W.p.length / 3, nx = [p[0] * 2 - prev[0], p[1] * 2 - prev[1], p[2] * 2 - prev[2]]; W.p.push(...prev, ...prev, ...p, ...p); W.n.push(...p, ...p, ...nx, ...nx); W.s.push(-1, 1, -1, 1); W.w.push(w, w, w, w); W.k.push(kp, kk, ph, kp, kk, ph, kk, kk, ph, kk, kk, ph); W.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } prev = p; kp = kk; } };
 
   // ---- 地面と道 ----
+  // ステージ5：街の部品（家・電柱・踏切など）は作っても捨てる（作る順や乱数を変えず、道だけを残す）。ここから下の街の部品は使い捨ての入れ物へ、stage5.js を呼ぶ前に空の入れ物へ戻す
+  const KEEP5 = STAGE5 ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, gnd: B.gnd, wire: B.wire } : null;
+  if (STAGE5) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.gnd = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; }
   const DK = [0.34, 0.33, 0.36];
   { const gx0 = STAGE3 ? -5.6 : -400;   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
   B.gnd.quad([gx0, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [gx0, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]); }   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
@@ -296,6 +301,9 @@ export function buildWorld(opt, glb) {
   // ---- 材質とメッシュ ----
   // ---- ステージ1（docs/87 §5.1・§9、docs/78 §26）：祭りの幟・洗濯物・風鈴（揺れる物）。?stage=1 の時だけ。乱数は別の種＝街の形は変えない ----
   let s1 = null; if (NOON) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
+  let s5 = null;
+  if (STAGE5) { B.p = KEEP5.p; B.f0 = KEEP5.f0; B.f1 = KEEP5.f1; B.fol = KEEP5.fol; B.gnd = KEEP5.gnd; B.wire = KEEP5.wire; B.neon = new Batch();   // 街の部品を捨てる（上の入れ物は空のまま）。防波堤と灯台を作る
+    poles.length = 0; lights.length = 0; lots.length = 0; yards.length = 0; s5 = buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period: PERIOD }); }
   let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
   const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }) };
@@ -323,4 +331,5 @@ export function buildWorld(opt, glb) {
   if (s2) stat.stage2 = s2.stat;
   if (s3) { stat.stage3 = s3.stat; s3.attach(root, mats.p); }
   return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26 };
+  if (s5) { stat.stage5 = s5.stat; s5.attach(root, mats); }   // 海・灯台・飛沫・雨（stage5.js）
 }

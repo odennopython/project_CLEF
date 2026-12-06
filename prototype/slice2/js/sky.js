@@ -257,6 +257,49 @@ export function makeDome() {
       ${GLSL_SKY}
       ${GLSL_CLOUD}
       float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+#ifdef STAGE5
+      // ステージ5「防波堤と灯台」の空（docs/78 §37）：uS5.x＝嵐の濃さ（0＝朝＝ふだんの夕〜朝の空のまま）、uS5.y＝眼（雲が地平へ退いて壁になり、上は星）、uS5.z＝稲光、uS5.w＝灯台の光の向き。
+      //   嵐：低い雨雲が全天を覆い（藍と灰）、底が灯台の光で染まる。灯台の光は二本の帯が回り（雲と霞の中で見える光芒）、通った所の雲を白く照らす。眼：地平の上 28° までは雲の壁（月に照らされた縁）、その上は群青に星。
+      float s5Beam(vec3 d, vec3 Lp, vec3 b, float haze){
+        float c = dot(d, b), den = max(1.0 - c * c, 1e-4), dl = dot(d, Lp), bl = dot(b, Lp);
+        float s = (c * dl - bl) / den, t = dl + c * s;
+        if (s < 0.0 || t < 0.0) return 0.0;
+        vec3 q = d * t - (Lp + b * s); float dist = length(q);
+        float w = 1.2 + 0.05 * s;
+        return exp(-dist * dist / (w * w)) / (1.0 + s * s * 0.00002) * haze;
+      }
+      vec4 s5Storm(vec3 d, vec3 dawnC){   // 戻り値：rgb＝嵐の空の色、a＝雲の覆い（0＝抜け）
+        float el = d.y, eye = uS5.y, fl = uS5.z;
+        vec3 hz = s5Horizon(vec3(d.x, 0.0, d.z)), c = s5Horizon(d);
+        // 雲：全天を覆う雨雲。眼では地平から 0.48（約 28°）までが壁、その上は抜ける。壁の縁は月に照らされて青白い
+        vec2 P = d.xz / (max(el, 0.0) + 0.07) * 3.2 + uWind * uTime * 0.9;
+        float D = cloudD(P) + 0.62;
+        float wallTop = 0.20 + 0.30 * (NZ(vec2(atan(d.x, -d.z) * 5.0, 0.4)).r - 0.3), wall = 1.0 - smoothstep(wallTop - 0.10, wallTop + 0.06, el);
+        D = mix(D, D + 0.5 * wall - 0.9 * (1.0 - wall), eye);
+        float a = smoothstep(-0.05, 0.22, D) * smoothstep(0.0, 0.03, el);
+        float thick = smoothstep(0.0, 0.7, D);
+        float bump = NZ(P * 0.05).b * 0.6 + NZ(P * 0.13 + 0.3).g * 0.4;
+        vec3 cc = mix(vec3(0.018, 0.022, 0.045), vec3(0.085, 0.100, 0.150), thick * (0.3 + 0.7 * bump));
+        cc = mix(cc, vec3(0.12, 0.15, 0.24), eye * wall * smoothstep(0.30, 0.0, abs(el - wallTop)) * 0.8);   // 壁の縁：月明かり
+        cc += vec3(0.55, 0.62, 0.95) * fl * (0.35 + 0.65 * bump) * thick;                                 // 稲光：雲の中が白く光る
+        // 灯台の光：二本の帯。霞が濃いほど（嵐）光芒がはっきり、眼では澄んで細い
+        vec3 Lp = uS5b.xyz, b0 = vec3(cos(uS5.w), 0.012, sin(uS5.w)), b1 = vec3(-b0.x, 0.012, -b0.z);
+        float hazeK = mix(1.0, 0.45, eye) * uS5b.w;
+        float bm = (s5Beam(d, Lp, b0, hazeK) + s5Beam(d, Lp, b1, hazeK)) * 0.55;
+        vec3 bcol = vec3(1.25, 1.12, 0.82);
+        vec3 col = mix(c, cc, a) + bcol * bm * (0.25 + 0.75 * a) * 0.7;
+        // 灯の核（レンズのまぶしさ）
+        vec3 ld = normalize(Lp); float gl = max(dot(d, ld), 0.0);
+        col += bcol * (pow(gl, 900.0) * 3.0 + pow(gl, 60.0) * 0.10) * uS5b.w;
+        // 星（眼だけ。雲の抜けた所）
+        vec2 sp = d.xz / (abs(el) + 0.2) * 80.0; vec2 si = floor(sp); float sr = h21(si);
+        float st = step(0.9930, sr) * smoothstep(0.17, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.12, 0.30, el);
+        col += vec3(0.85, 0.9, 1.0) * st * 0.9 * eye * (1.0 - a);
+        // 地平の下：暗い海の遠く。灯台の光が水面に細く落ちる
+        float below = smoothstep(0.0, -0.08, el); col = mix(col, mix(hz * 0.8, vec3(0.012, 0.022, 0.045), 0.6), below);
+        return vec4(col, a);
+      }
+#endif
       void main(){
         vec3 d = normalize(vD);
         if (uDbg > 0.5) { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); return; }
@@ -307,6 +350,9 @@ export function makeDome() {
         c = c * (1.0 - h.a) + h.rgb * eveT;
         vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + b.rgb * b.rgb * 6.0 * eveT;
         float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
+#ifdef STAGE5
+        if (uS5.x > 0.001) { vec4 st5 = s5Storm(d, c); c = mix(c, st5.rgb, uS5.x); gl_FragColor = vec4(c, mix(1.0 - max(b.a, h.a * 0.5), (1.0 - st5.a) * 0.12, uS5.x)); return; }   // 嵐：光芒・フレアの元（alpha）はほぼ 0
+#endif
         gl_FragColor = vec4(c, 1.0 - max(b.a, h.a * 0.5));    // alpha＝空がどれだけ抜けているか（光芒・フレア用）
       }`,
   });

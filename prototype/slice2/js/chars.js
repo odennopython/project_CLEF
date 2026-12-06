@@ -60,6 +60,15 @@ export const LOOKS = {
 const LK_GLSL = `
 uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW;
 vec3 lkHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
+  tsubame: { cloth: [0.62, 0.9, 0.5], dark: [1.0, 1.3, 2.3], skin: [1.02, 0.95, 0.9], build: [0.96, 1.05, 0.95] },
+  wakashu: { cloth: [0.79, 0.7, 0.8], dark: [1.5, 1.4, 1.8], hair: [[0.12, 0.06, 0.03], [0.5, 0.28, 0.14]], skin: [1.02, 0.93, 0.85], build: [0.95, 0.97, 0.95], props: 'matoi', sz: 0.55 },
+  matoi: { cloth: [0.7, 0.9, 0.55], dark: [1.0, 1.1, 2.0], hair: [[0.5, 0.5, 0.52], [1.3, 1.3, 1.35]], skin: [0.93, 0.83, 0.72], build: [1.12, 1.08, 1.12], props: 'matoi', sz: 1 },
+  // ステージ5（docs/78 §37）：影（無風の連れ。灰が沈んだ見た目）、無風の最後の姿（色の抜けた白い襷＝師の形見。明るく冷たい）、阿吽（赤と青の対）
+  kage: { cloth: [0.62, 0.5, 0.55], dark: [0.8, 0.85, 1.0], hair: [[0.01, 0.01, 0.014], [0.1, 0.1, 0.13]], skin: [0.78, 0.8, 0.88], build: [1.0, 1.0, 1.0] },
+  kageB: { cloth: [0.58, 0.45, 0.45], dark: [0.7, 0.75, 0.95], hair: [[0.01, 0.01, 0.014], [0.08, 0.08, 0.1]], skin: [0.74, 0.76, 0.86], build: [1.04, 0.98, 1.04] },
+  mufu5: { cloth: [0.55, 0.5, 1.15], dark: [1.3, 1.35, 1.6], hair: [[0.2, 0.2, 0.22], [0.9, 0.9, 0.95]], skin: [0.98, 0.95, 0.95], build: [1.0, 1.03, 1.0] },
+  agyo: { cloth: [-0.01, 1.05, 0.9], dark: [1.8, 1.0, 0.9], hair: [[0.015, 0.01, 0.01], [0.15, 0.1, 0.1]], skin: [1.0, 0.88, 0.8], build: [1.1, 1.0, 1.1] },
+  ungyo: { cloth: [0.62, 0.8, 0.8], dark: [0.9, 1.2, 1.9], hair: [[0.01, 0.01, 0.02], [0.1, 0.12, 0.2]], skin: [1.0, 0.94, 0.9], build: [0.95, 1.04, 0.95] },
 vec3 lkRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 vec3 lookTint(vec3 b, float k, vec3 vc, float ol){
   if (k < .5) {
