@@ -85,7 +85,7 @@ vec4 cloudLayer(vec3 d, float tt){
   float lit = clamp(0.55 + (D - D1) * 5.0, 0.0, 1.0);
   float core = smoothstep(0.0, 0.32, D);
   float cs = max(dot(d, uSunDir), 0.0);
-  vec3 col = mix(vec3(1.6, 1.58, 1.54), vec3(0.50, 0.62, 0.92), core * (1.0 - lit) * 0.75);
+  vec3 col = mix(vec3(1.38, 1.36, 1.32), vec3(0.46, 0.62, 0.98), core * (1.0 - lit) * 0.80);
   col *= 0.93 + 0.12 * NZ(P * 0.6 + 0.3).g;
   col += vec3(1.0, 0.95, 0.8) * (1.0 - smoothstep(0.0, 0.12, D)) * pow(cs, 10.0);
   col = mix(col, skyBase(d) * 1.05, smoothstep(0.22, 0.02, el) * 0.55);   // 遠い雲は霞む

@@ -33,12 +33,12 @@ export function buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE }) {
   let side = -1;
   for (let z = 21; z > -157; z -= 12.5 + r() * 2.5) {
     side = -side; if (z < -60 && z > -80) continue; if (poleZ.some((pz) => Math.abs(pz - z) < 1.6)) z -= 1.8;
-    const xp = side * 5.66, xa = side * 5.0, top = 4.55;
+    const xp = side * 5.66, xa = side * 4.45, top = 5.85;   // 遊びのカメラ（縦持ち）は横が約 ±14° しか映らない＝道の脇 5m の幟は 20m 先でやっと入る。布を道の中ほどへ寄せ、高く（カメラより上＝潜らない）、大きく（0.7×2.8m）して、空を背に映す（docs/78 §29）
     box(xp - 0.05, 0, z - 0.05, xp + 0.05, top + 0.25, z + 0.05, [0.50, 0.45, 0.32]);                           // 竹の竿
     box(xp - 0.16, 0, z - 0.16, xp + 0.16, 0.22, z + 0.16, [0.55, 0.55, 0.56]);                                    // 重しの台
     box(Math.min(xp, xa), top - 0.02, z - 0.018, Math.max(xp, xa), top + 0.02, z + 0.018, [0.50, 0.45, 0.32]);      // 腕（乳を通す横棒）
-    cloth([xp - side * 0.04, top - 0.03, z], -side, 0, 0.58, 2.4, 3, 8, 1, [0.93, 0.92, 0.88], 0.9);
-    stat.nobori++; stat.at.nobori.push([side * 5.0, +z.toFixed(1)]);
+    cloth([xa - side * 0.0, top - 0.03, z], -side, 0, 0.70, 2.8, 3, 8, 1, [0.97, 0.96, 0.92], 0.9);
+    stat.nobori++; stat.at.nobori.push([side * 4.4, +z.toFixed(1)]);
   }
 
   // ── 洗濯物（空き地の物干し）：竿は道に直交（x の向き）、高さ 1.9m。タオル・シャツ・手拭い。色はくすんだ白・水色・藍・薄桃（黄はナギだけの色なので使わない、docs/87 §3.1）──
@@ -53,6 +53,43 @@ export function buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE }) {
     while (Math.abs(x) < end - 0.3) { const kind = r(), w = kind < 0.5 ? 0.42 + r() * 0.2 : 0.55 + r() * 0.25, h = kind < 0.5 ? 0.62 + r() * 0.25 : 0.5 + r() * 0.2;
       if (Math.abs(x) + w > end) break;
       cloth([x, y - 0.02, z], s, 0, w, h, 2, 3, 2, LC[(r() * LC.length) | 0]); stat.laundry++; x += s * (w + 0.08 + r() * 0.15); }
+  }
+
+  // ── 祭りの小旗の綱（道を横切る）：遊びのカメラは「道の中ほどの高い所」が一番広く映る。両側の軒に結んだ綱（高さ 6.3m、中ほどが 0.45m 垂れる）に小旗を吊る＝凪では垂れ、風で持ち上がってはためく。
+  //   綱の真ん中には大きめの風鈴を一つ（硝子の鐘と短冊。軒先の小さな風鈴は遊びのカメラにほぼ映らない）。踏切（z −62〜−78）・電柱の近くは避ける
+  const PC = [[0.80, 0.79, 0.77], [0.50, 0.74, 0.94], [0.22, 0.32, 0.64], [0.92, 0.72, 0.76], [0.56, 0.82, 0.74]];
+  stat.string = 0; stat.pennant = 0;
+  for (let z = 13; z > -158; z -= 18 + r() * 5) {
+    if (z < -58 && z > -82) continue; if (poleZ.some((pz) => Math.abs(pz - z) < 1.2)) z -= 1.6;
+    const XA = 5.9, YT = 6.3, SAG = 0.45, yAt = (x) => YT - SAG * (1 - (x / XA) * (x / XA)), N = 14;
+    for (let i = 0; i < 12; i++) { const xa = -XA + 2 * XA * i / 12, xb = -XA + 2 * XA * (i + 1) / 12, ya = yAt(xa), yb = yAt(xb), a = [inv(xa), 0, z], b = [inv(xb), 0, z];
+      const q = (t, u) => [t[0], u, t[2]];
+      B.p.quad(q(a, ya - 0.02), q(b, yb - 0.02), q(b, yb + 0.02), q(a, ya + 0.02), WH, [0.55, 0.50, 0.40]); B.p.quad(q(b, yb - 0.02), q(a, ya - 0.02), q(a, ya + 0.02), q(b, yb + 0.02), WH, [0.55, 0.50, 0.40]); }
+    for (let i = 0; i < N; i++) { const x = -XA + 0.55 + (2 * XA - 1.1) * i / (N - 1); if (Math.abs(x) < 0.35) continue; const w = 0.34, h = 0.46;
+      cloth([x - w / 2, yAt(x) - 0.02, z], 1, 0, w, h, 1, 2, 2, PC[(i + (r() * 2 | 0)) % PC.length]); stat.pennant++; }
+    { const yb = yAt(0) - 0.02, xf = 0, S = 1.7;   // 大きめの風鈴（綱の真ん中）
+      box(xf - 0.006, yb - 0.30, z - 0.006, xf + 0.006, yb, z + 0.006, [0.3, 0.3, 0.32]);
+      const y0 = yb - 0.30, rb = 0.045 * S, hb = 0.05 * S, gc = [0.62, 0.84, 0.95];
+      for (let k = 0; k < 8; k++) { const a0 = k / 8 * 6.2832, a1 = (k + 1) / 8 * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        B.p.quad(P(xf + c0 * rb, y0 - hb, z + s0 * rb), P(xf + c1 * rb, y0 - hb, z + s1 * rb), P(xf + c1 * rb * 0.75, y0, z + s1 * rb * 0.75), P(xf + c0 * rb * 0.75, y0, z + s0 * rb * 0.75), WH, gc);
+        B.p.quad(P(xf + c0 * rb * 0.75, y0, z + s0 * rb * 0.75), P(xf + c1 * rb * 0.75, y0, z + s1 * rb * 0.75), P(xf, y0 + 0.012, z), P(xf, y0 + 0.012, z), WH, gc.map((c) => c * 1.05)); }
+      cloth([xf - 0.05, y0 - hb - 0.10, z], 1, 0, 0.10, 0.34, 1, 2, 3, [0.55, 0.78, 0.96]);
+      box(xf - 0.003, y0 - hb - 0.10, z - 0.003, xf + 0.003, y0 - 0.01, z + 0.003, [0.3, 0.3, 0.32]);
+      stat.furin++; stat.at.furin.push([0, +z.toFixed(1)]); }
+    stat.string++; stat.at.string = stat.at.string || []; stat.at.string.push([0, +z.toFixed(1)]);
+  }
+
+  // ── 二階の物干し（道へ出た竿に、シーツとタオル）：白いシーツは日に透けて、遊びのカメラの脇に大きく映る。竿は 1.5m（カメラが寄っても布は近づくと消える＝mat.js）
+  stat.balcony = 0;
+  for (const L of lots) {
+    if (!(L.kind === 'house' || L.kind === 'shop' || L.kind === 'glb') || L.h < 6.4 || r() > 0.34) continue;
+    const s = L.side, xf = out(L.xs) - s * 0.3, z = L.zc + (r() - 0.5) * Math.max(0, L.w - 3), y = 4.35, len = 1.55;
+    box(Math.min(xf, xf - s * len), y - 0.015, z - 0.015, Math.max(xf, xf - s * len), y + 0.015, z + 0.015, [0.70, 0.72, 0.74]);
+    box(xf - s * 0.03 - 0.02, y - 0.5, z - 0.02, xf - s * 0.03 + 0.02, y + 0.02, z + 0.02, [0.62, 0.62, 0.64]);
+    let x = xf - s * 0.12; const end = Math.abs(xf - s * len) - 0.05;
+    while (Math.abs(x) > end + 0.3) { const sheet = r() < 0.5, w = sheet ? 0.85 : 0.40, h = sheet ? 1.15 : 0.62; if (Math.abs(x) - w < end) break;
+      cloth([x, y - 0.02, z], -s, 0, w, h, 2, 3, 2, sheet ? [0.97, 0.97, 0.95] : LC[(r() * LC.length) | 0]); stat.laundry++; x -= s * (w + 0.06); }
+    stat.balcony++; stat.at.laundry.push([+(xf - s * len / 2).toFixed(1), +z.toFixed(1)]);
   }
 
   // ── 風鈴（軒先）：家と店の正面から 0.3m 出た所、高さ 2.5m。紐・硝子の鐘（八角の短い筒と蓋）・短冊。凪では鳴らない＝動かない（音は audio.js が同じ風の強さで鳴らす）──

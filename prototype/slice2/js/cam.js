@@ -6,9 +6,12 @@
 // 道の外へ出ない：カメラの横位置を道幅の内に留める（回り込んで横を向いた時に家の中へ入らない）。留めたぶん少し上げる。
 // 座標：模擬 (x, z) → 乗り物の座標 (x, y, −z)。
 import * as THREE from 'three';
+import { NOON } from './mat.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180;
 
+// ステージ1の構図：視線の高さ +m・画角 +°・カメラの高さ +m（?nc=視線,画角,高さ で確かめ用に上書き）
+const NOON_CAM = (() => { const d = { look: 1.1, fov: 6.0, h: -0.3, back: 1.8 }; try { const q = window.RIDE.query; if (q && q.has('nc')) { const a = q.get('nc').split(',').map(Number); d.look = a[0]; d.fov = a[1]; d.h = a[2]; if (isFinite(a[3])) d.back = a[3]; } } catch (e) {} return d; })();
 export function makeCam(camera, ride, o = {}) {
   const R = window.RIDE || {};
   const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, slowIn: 0, t: 0, yaw: 0, win: 0, bank: 0, spdU: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3,
@@ -73,8 +76,10 @@ export function makeCam(camera, ride, o = {}) {
       //   勝った後・タイトルでは使わない。量は「高さ −0.45m・後ろ −0.3m」（段 4）＝目の高さ 2.7→2.25m で、流れの速さは流速の 1.75 倍にさらに 1.2 倍
       const spdU = (o.off && o.off.spdcam) ? 0 : clamp(((R.state && R.state.tierSpd) || 1) - 1, 0, 0.75) / 0.75 * (1 - C.win); C.spdU = spdU;
       const back = K.camBack + far * K.camBackK + C.swing * 1.0 + C.win * 1.4 - 0.3 * spdU, side = K.camSide + C.swing * 0.9, hgt = K.camH + far * 0.18 - C.swing * 0.4 + C.win * 0.3 - 0.45 * spdU;   // 跳び込み：外へ振り、下げて見上げる。kaze は 0.5m 寄ったが、体の厚みのある人物では頭が画面の上へ出たので 0.5m 引く
-      tp = [P.x - Fx * back + Rx * side, hgt, P.z - Fz * back + Rz * side];
+      const nb = NOON && !C.ovr ? NOON_CAM.back * (1 - 0.6 * C.win) : 0;
+      tp = [P.x - Fx * (back + nb) + Rx * side, hgt, P.z - Fz * (back + nb) + Rz * side];
       const lk = Math.min(f.d, 7) * K.camLook, ls = C.lookSide; tl = [P.x + f.x * lk + Rx * ls, K.camLookY + C.swing * 0.7 + C.win * 1.1, P.z + f.z * lk + Rz * ls];   // 注視点を少し右へ＝主人公は左下、相手は右上（体の厚みのある人物では、真後ろからだと主人公が相手を隠す）
+      if (NOON && !C.ovr) { const nk = 1 - 0.6 * C.win; tl[1] += NOON_CAM.look * nk; tfov += NOON_CAM.fov * nk; tp[1] += NOON_CAM.h; }   // ステージ1（昼）：視線を上げ画角を広げて空を広く取る（docs/78 §29）。二人の位置は画の下 2/3 に収まる
       const a = S.action; let tn = 0; if (S.mode === 'attack' && a && !a.resolved) tn = Math.pow(clamp((S.gt - a.t0) / Math.max(0.01, a.T - a.t0), 0, 1), 2.2);
       C.ten += (tn - C.ten) * Math.min(1, dt * (tn > C.ten ? 7 : 3));
       tp[0] += Fx * 0.32 * C.ten; tp[2] += Fz * 0.32 * C.ten; tp[1] -= 0.1 * C.ten; tfov -= C.ten * 2.4;

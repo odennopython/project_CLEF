@@ -129,7 +129,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const renderShadow = () => { const srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     inst.forEach((g) => { g.visible = false; }); scene.add(full);
     const c = new THREE.Vector3(0, 8, -80), cam = new THREE.OrthographicCamera(-54, 54, 34, -34, 1, 700);
-    const bbS = new THREE.Box3().setFromObject(full); bbS.min.x = Math.max(bbS.min.x, -28); bbS.max.x = Math.min(bbS.max.x, 28);   // 街の区間（道の両側 28m まで。それより外の遠景の箱は影を受けるだけで落とさない）
+    const bbS = NOON ? new THREE.Box3().setFromObject(full) : null; if (bbS) { bbS.min.x = Math.max(bbS.min.x, -28); bbS.max.x = Math.min(bbS.max.x, 28); }   // 街の区間（道の両側 28m まで。それより外の遠景の箱は影を受けるだけで落とさない）
     if (NOON) bbS.getCenter(c);   // ステージ1：箱は街の区間の実際の範囲を太陽の向きから見た大きさに合わせる（太陽を高くしても影が切れない。docs/78 §29）
     cam.position.copy(c).addScaledVector(sunDir, 330); cam.lookAt(c); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     if (NOON) { const bb = bbS, v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;

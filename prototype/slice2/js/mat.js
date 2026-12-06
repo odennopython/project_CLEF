@@ -8,7 +8,8 @@ export const NOON = STAGE === '1';
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
-export const SUN_AZ = (NOON ? -8 : 5) * Math.PI / 180, SUN_EL = (NOON ? 18 : 6.5) * Math.PI / 180;
+const Qn = (k, d) => { try { const q = window.RIDE.query; return q && q.has(k) ? +q.get(k) : d; } catch (e) { return d; } };   // 確かめ用の上書き（?sunel=40 など）
+export const SUN_AZ = (NOON ? Qn('sunaz', -52) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : 6.5) * Math.PI / 180;
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）
@@ -19,7 +20,7 @@ const NIGHT_DEF = `#ifndef NL\n#define NL ${NL}\n#endif\n`;
 export function setNightDefines(mats, on) { let n = 0; for (const m of mats) { if (!m || !m.isShaderMaterial) continue; if (!/#ifn?def NIGHT/.test(m.fragmentShader + m.vertexShader)) continue; m.defines = m.defines || {}; const had = 'NIGHT' in m.defines; if (on && !had) m.defines.NIGHT = 1; else if (!on && had) delete m.defines.NIGHT; else continue; m.needsUpdate = true; n++; } return n; }
 
 // 昼（ステージ1）の光：白く強い直射、陰は藍紫（docs/01 v002 の陰の色、docs/87 §5.1「陰は藍紫」）、下からは焼けたアスファルトの暖かい照り返し。窓の灯りは消える
-const LIGHT = NOON ? { sun: [4.7, 4.3, 3.6], sky: [0.12, 0.16, 0.34], gnd: [0.24, 0.19, 0.15], warm: [0.16, 0.11, 0.10], fog: 0.0026, emis: 0.18 }
+const LIGHT = NOON ? { sun: [4.6, 4.15, 3.3], sky: [0.17, 0.33, 0.85], gnd: [0.40, 0.31, 0.21], warm: [0.20, 0.14, 0.08], fog: 0.0020, emis: 0.18 }
   : { sun: [5.2, 2.35, 0.95], sky: [0.062, 0.088, 0.33], gnd: [0.13, 0.075, 0.17], warm: [0.60, 0.19, 0.22], fog: 0.0034, emis: 2.4 };
 export const U = {   // 全材質で共有する uniform（光と色の仕様はここに集める）
   uSunDir: { value: sunDir },
@@ -219,7 +220,8 @@ vec3 swayOff(vec4 s, vec3 p){
     float fl = sin(t * (3.5 + 7.0 * L) - r * 3.4 + ph + s.z * 2.0) * (kind < 1.5 ? 0.05 : 0.07) * L * w;   // はためき（布の面に直交）
     vec3 nrm = WDIR * cos(th) - up * sin(th);
     if (kind > 1.5 && kind < 2.5) fl += sin(3.14159 * s.z) * 0.10 * L * w;           // 洗濯物は膨らむ
-    return o + nrm * fl;
+    vec3 sd = side * (r * (kind < 1.5 ? 0.16 : kind < 2.5 ? 0.20 : 0.25) * L * (0.6 + 0.4 * g) * sin(t * (0.9 + 1.4 * L) + ph * 1.3));   // 横への振れ：正面から見る遊びのカメラでも揺れが読めるよう、風下へ持ち上がるのに加えて、向きが振れる（吹き流しの首振り）
+    return o + nrm * fl + sd;
   }
   if (kind < 4.5) {   // 4 木：頂が風下へ傾き、ゆっくり揺れる
     return w * L * (WDIR * (0.10 + 0.05 * sin(t * (0.9 + 1.3 * L) + ph + p.x * 0.21)) + side * 0.05 * sin(t * (1.1 + 1.6 * L) + ph * 1.7 + p.z * 0.13));
@@ -287,7 +289,7 @@ uniform float uCloudT, uHaze; uniform vec2 uWind;
 float cloudShade(vec3 w){
   vec2 q = w.xz * 0.0042 - uWind * uCloudT * 0.035;
   float n = texture2D(uNoise, q + 0.37).a * 0.65 + texture2D(uNoise, q * 2.7 + 0.11).r * 0.35;
-  return 1.0 - 0.62 * smoothstep(0.56, 0.70, n);
+  return 1.0 - 0.45 * smoothstep(0.64, 0.76, n);
 }
 // 祭りの幟の柄（docs/87 §6.2 の紋：三つの風の渦を一本の線が切る。既存の家紋・巴と見分けるため、渦は輪の内に開いた三つの鉤、線は斜めの一本）。u：横 0〜1、v：上から 0〜1
 vec3 noboriPat(float u, float v, vec3 base){
@@ -355,7 +357,7 @@ void main(){
 #endif
   vec3 alb = t.rgb * vC;
 #if defined(SWAY) && defined(NOON)
-  if (vSw.y >= 10.0 && vSw.y < 20.0) alb = noboriPat(vSw.z, vSw.w / 2.4, alb);
+  if (vSw.y >= 10.0 && vSw.y < 20.0) alb = noboriPat(vSw.z, vSw.w / 2.8, alb);
 #endif
   if (uFlat > 0.5) { alb = vC * vec3(0.62, 0.60, 0.58); em = 0.0; }
   float ao = 1.0; float mirror = 0.0;
@@ -401,7 +403,8 @@ void main(){
   float lit = sh * smoothstep(-0.02, 0.22, ndl);
 #endif
 #ifdef SWAY
-  float clothK = (vSw.y >= 10.0 && vSw.y < 40.0) ? 1.0 : 0.0;   // 布（幟・洗濯物・短冊）：薄いので裏から日が透ける（逆光でも黒く沈まない）
+  float clothK = (vSw.y >= 10.0 && vSw.y < 40.0) ? 1.0 : 0.0;
+  if (clothK > 0.5) { float dc = length(vW - cameraPosition); if (dc < 3.2 && hash12(gl_FragCoord.xy) * 1.6 + 1.6 > dc) discard; }   // カメラに寄った布は消す（旗・シーツの中へカメラが入って画面が白くならない）   // 布（幟・洗濯物・短冊）：薄いので裏から日が透ける（逆光でも黒く沈まない）
   if (clothK > 0.5) lit = sh * (0.42 + 0.45 * smoothstep(-0.2, 0.6, abs(ndl)));
 #endif
   // 陰＝空の色（青紫）。太陽側を向く面は地平の桃色を拾う。下向きは路面の照り返し
@@ -456,7 +459,8 @@ void main(){
   float wear = smoothstep(0.35, 0.65, texture2D(uNoise, vW.xz * vec2(3.2, 0.7)).b * 0.6 + texture2D(uNoise, vW.xz * 7.0).g * 0.4 + (nb3 - 0.5) * 0.5);
   alb = mix(alb, alb * 0.42 + vec3(0.03, 0.03, 0.04), line * wear * 0.85);
   float ag = texture2D(uNoise, vW.xz * 6.5).b, ag2 = texture2D(uNoise, vW.xz * 15.0 + 0.2).g;
-  alb *= (0.80 + 0.30 * ag * (0.6 + 0.4 * ag2)) * mix(vec3(1.0), vec3(1.10, 1.06, 1.0), smoothstep(0.3, 0.8, nb3));   // 日に褪せた斑
+  alb *= (0.80 + 0.30 * ag * (0.6 + 0.4 * ag2)) * mix(vec3(1.0), vec3(1.10, 1.06, 1.0), smoothstep(0.3, 0.8, nb3)) * vec3(2.0, 1.86, 1.62);
+  alb = mix(alb, vec3(dot(alb, vec3(0.3333))) * vec3(1.0, 0.97, 0.92), 0.80);   // 描いた路面は青紫に寄っている（夕方用）＝昼は灰に寄せて、色は光（暖かい直射・青い陰）に任せる   // 日に褪せた斑。昼の路面は白っぽく褪せた暖かい灰（描いた絵は青灰＝夕方用）
   col = alb * (amb * ao + uSunCol * lit * (0.35 + 0.65 * max(ndl, 0.0)));
   float spark = smoothstep(0.84, 0.97, ag2 * ag);
   col += uSunCol * sh * spark * 0.35 * pow(max(dot(reflect(v, vec3(0.0, 1.0, 0.0)), uSunDir), 0.0), 6.0);   // 骨材のきらめき（逆光側）
