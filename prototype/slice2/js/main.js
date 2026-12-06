@@ -36,8 +36,10 @@ const PRESET = { high: 0, mid: 3, low: 6 };
 const qOf = (lv) => { const o = Object.assign({}, BASE); for (let i = 1; i <= lv; i++) Object.assign(o, LADDER[i]); o.name = LADDER[lv].name; o.level = lv; return o; };
 const qArg = (Q.get('q') || 'auto').toLowerCase(), qFixed = qArg in PRESET;
 if (qArg === 'reset') { try { localStorage.removeItem('slice.autoq'); } catch (e) { /* 無い */ } }
-let qStart = qFixed ? PRESET[qArg] : 0;
-if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') || 'null'); if (s && Date.now() - s.t < 864e5 && s.lv > 0 && s.lv < LADDER.length) qStart = s.lv; } catch (e) { /* 読めない時は高から */ } }   // 前回の自動の結果（1日だけ覚える）
+// iPhone/iPad（touch 端末）は低い段から始める：高（画素比 2・MSAA 4・影 2048）は GPU 約 170MB で、iOS Safari が「問題が起きました」と閉じる（実機で発生）。?q=high で上書きできる
+const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ''));
+let qStart = qFixed ? PRESET[qArg] : (MOBILE ? PRESET.low : 0);
+if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') || 'null'); if (s && Date.now() - s.t < 864e5 && s.lv > qStart && s.lv < LADDER.length) qStart = s.lv; } catch (e) { /* 読めない時は高から */ } }   // 前回の自動の結果（1日だけ覚える）
 const QS = qOf(qStart);
 // 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
 const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
@@ -534,7 +536,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const w = AUTO.win.slice().sort((a, b) => a - b), med = w[w.length >> 1]; AUTO.win.length = 0;
     if (med <= 18.5) { AUTO.lastMed = 0; AUTO.noGain = 0; return; }
     if (AUTO.lastMed && med > AUTO.lastMed * 0.95) AUTO.noGain++; else AUTO.noGain = 0;
-    if (AUTO.noGain >= 2) { applyQ(Math.max(0, QC.level - 2)); AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: 'no-gain', back: QC.name, med }); try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 無い */ } return; }   // 下げても速くならない＝描く重さではない（30fps 上限など）。下げた2段を戻して止める
+    if (AUTO.noGain >= 2) { applyQ(Math.max(qStart, QC.level - 2)); AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: 'no-gain', back: QC.name, med }); try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 無い */ } return; }   // 下げても速くならない＝描く重さではない（30fps 上限など）。下げた2段を戻して止める
     if (QC.level >= LADDER.length - 1) { AUTO.on = false; AUTO.log.push({ t: +R.time.real.toFixed(1), stop: 'bottom', med }); return; }
     AUTO.lastMed = med; applyQ(QC.level + 1); AUTO.hold = 2.5; AUTO.log.push({ t: +R.time.real.toFixed(1), med: +med.toFixed(1), to: QC.name });
     try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 覚えられなくても動く */ }
