@@ -34,7 +34,7 @@ const DEF = {
   // 時間の形（旧作：弾き 135ms 止め → 420ms を 0.32 倍、見切り 950ms を 0.3 倍）
   freeze: [0.16, 0, 0.3, 0.005, '弾きの止め s'], slowT: [0.56, 0, 1, 0.01, '弾き後のスロー s'], slowK: [0.24, 0.1, 1, 0.01, 'スローの倍率'],   /* 2026-12-06 派手に（docs/78 §30）：倍率を下げて実時間を延ばす。ゲーム時間では旧と同じ長さ（0.42×0.32≈0.56×0.24）なので、弾き返しの窓・読みの難しさは変えない */
   perfSlowT: [0.9, 0, 1.2, 0.01, '一拍のスロー s'], perfSlowK: [0.14, 0.1, 1, 0.01, '一拍の倍率'], mikT: [0.95, 0, 1.5, 0.01, '見切りのスロー s'], mikK: [0.3, 0.1, 1, 0.01, '見切りの倍率'],
-  cutStop: [0.08, 0, 0.2, 0.005, '斬りの止め s'], bigStop: [0.15, 0, 0.3, 0.005, '大きい斬りの止め s'],
+  cutStop: [0.11, 0, 0.2, 0.005, '斬りの止め s'], bigStop: [0.15, 0, 0.3, 0.005, '大きい斬りの止め s'],
   // カメラ（旧作：後ろ 4.3m＋(d−3)×0.4、右 1.05m、高さ 3.2m、注視 62%、縦画面の画角 54°、なじみ 5/s）
   camBack: [5.2, 2.5, 9, 0.1, 'カメラ：後ろ m'], camBackK: [0.45, 0, 1, 0.05, 'カメラ：離れると引く'], camH: [2.2, 1, 5, 0.1, 'カメラ：高さ m'], camSide: [0.75, 0, 2, 0.05, 'カメラ：肩越し m'],
   camLook: [0.62, 0.3, 1, 0.01, 'カメラ：注視（二人の間）'], camLookY: [1.6, 0.5, 2.5, 0.05, 'カメラ：注視の高さ m'], camFov: [54, 36, 70, 1, 'カメラ：画角 °'], camK: [5, 1, 12, 0.5, 'カメラ：向きのなじみ 1/s'], camPosK: [12, 2, 30, 0.5, 'カメラ：位置のなじみ 1/s'],
@@ -106,7 +106,7 @@ const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDue
 //   弾かれる（→必ず斬り返し）のは 3 つだけ：(1) 受けられたのに続けて斬った（受けから chain 秒以内＝欲張り。旧作の「2 回続けて弾かれたら必ず返す」）
 //   (2) 相手が構え直した瞬間に斬った（guardUntil：一つの差に 3 太刀入れた直後・退きの出がかり・斬り返しの直後＝相手の弾きの窓に合った）
 //   (3) 止まって構えている相手の読み（相手ごとの parry＋第二形＋斬りかかる癖。一滑りの最中は moving 倍。旧作の 0.15＋0.35×読み＋返しの癖を、受けがある分だけ下げた）
-const UKE = { chain: 0.9, stop: 0.045, push: 0.18, p2: 0.12, habit: 0.03, habitMax: 0.12, moving: 0.35, max: 0.6 };   // 癖（斬りかかるたび +0.5、相手が考えるたびに 0.93 倍）の上乗せは 0.12 まで：差の中で斬った分まで数えるので、上限が無いと通しの後半は読みが上限に張り付いた（測って直した）
+const UKE = { chain: 0.9, stop: 0.07, push: 0.18, p2: 0.12, habit: 0.03, habitMax: 0.12, moving: 0.35, max: 0.6 };   // 癖（斬りかかるたび +0.5、相手が考えるたびに 0.93 倍）の上乗せは 0.12 まで：差の中で斬った分まで数えるので、上限が無いと通しの後半は読みが上限に張り付いた（測って直した）
 // 相手：好む間合い（pref）、回り込みの幅（lat）、止まる間（pause）、読み（read）、向き直り（turn °/s）、距離ごとの技
 const ENEMY = [
   { id: 'teiso', name: '定速会', tempo: 1.12, pref: 3.0, lat: [0.3, 0.7], pause: [0.5, 0.8], read: 0, counter: 0, parry: 0.1, brk: 1.5, phases: 1, turn: 150, greed: false, delay: 0, dmg: 0.8, away: 0.35, hop: 1.6,
@@ -792,7 +792,7 @@ function onEv(ev) {
     case 'swing': sfx(ev.kind === 'counter' ? 'counter' : ev.kind === 'dash' || ev.kind === 'slash3' ? 'ollie' : ev.kind === 'mawari' ? 'mawari' : ev.kind === 'kaze' ? 'kaze' : 'slash'); break;
     case 'cut': bus('slash', { hit: true, charged: !!ev.big, label: ev.label }); break;
     case 'deflected': bus('slash', { hit: false, deflected: true }); sfx('blocked'); break;
-    case 'eblock': bus('slash', { hit: false, blocked: true }); sfx('guard'); break;   // 受けられた：こもった打撃（弾かれた＝詰まった鉄＋スロー、と別の音）
+    case 'eblock': bus('slash', { hit: false, blocked: true }); sfx('uke'); break;   // 受けられた：こもった打撃（弾かれた＝詰まった鉄＋スロー、と別の音）
     case 'evaded': bus('slash', { hit: false }); sfx('whoosh'); break;
     case 'whiff': bus('slash', { hit: false }); break;
     case 'hit': R.state.combo = 0; bus('playerHit', { greed: ev.greed, why: ev.why }); break;

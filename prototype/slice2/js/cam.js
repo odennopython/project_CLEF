@@ -32,9 +32,9 @@ export function makeCam(camera, ride, o = {}) {
   //   寄せは位置のなじみ（camPosK）を通さず、なじんだ後の位置に足す＝遅れずに一拍で寄る。向きの変化の測り（maxDegS）には含まれる。
   //   弾かれ（相手の弾きの成功 → 必ず斬り返す。§19）は寄らない：主人公の背が相手の溜めを隠す（§19.4、隠れ 0.11〜0.33）ので、外（右）へ振り上げて引き、相手の溜めを主人公の肩の外に出す。斬り返しが決まるまで保つ
   const SHOT = {
-    parry:     { dolly: 1.3, side: 0.15, up: -0.12, lookF: -0.2, lookS: -0.1, lookY: -0.22, fov: 9,  roll: 3.6, tin: 0.07, tout: 0.65, push: 0.18, maxHold: 1.3 },
-    perfect:   { dolly: 1.55, side: 0.18, up: -0.12, lookF: -0.25, lookS: -0.12, lookY: -0.34, fov: 12, roll: 5.4, tin: 0.06, tout: 0.85, push: 0.28, maxHold: 1.7 },
-    deflected: { dolly: 0.1, side: 1.3, up: 1.0, lookF: 0.75, lookY: -0.05, lookS: -0.25, fov: 6, roll: -2.2, tin: 0.2, tout: 0.55, push: 0, maxHold: 1.9, smooth: true },
+    parry:     { dolly: 0.55, side: 0.1, up: -0.06, lookF: -0.1, lookS: -0.05, lookY: -0.12, fov: 3.5, roll: 2.0, tin: 0.11, tout: 0.7, push: 0.06, maxHold: 1.3 },
+    perfect:   { dolly: 0.8, side: 0.12, up: -0.08, lookF: -0.14, lookS: -0.06, lookY: -0.18, fov: 5.5, roll: 3.0, tin: 0.10, tout: 0.9, push: 0.08, maxHold: 1.7 },
+    deflected: { dolly: 0.1, side: 0.6, up: 0.5, lookF: 0.35, lookY: -0.05, lookS: -0.15, fov: 3, roll: -1.6, tin: 0.2, tout: 0.55, push: 0, maxHold: 1.9, smooth: true },
   };
   const SH = { k: null, t: 0, out: -1, e: 0, roll: 0, rollV: 0, sg: 1, dp: 0, dx: 0, dy: 0, dz: 0, lx: 0, ly: 0, lz: 0, fov: 0, rz: 0 }; C.sh = SH;
   const eOutBack = (u) => { const c = 1.25; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); }, eInOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2), eOut = (u) => 1 - Math.pow(1 - u, 3);

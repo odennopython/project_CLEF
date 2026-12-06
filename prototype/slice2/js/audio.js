@@ -654,6 +654,8 @@
     tap(t) { nz(t, 0.03, 0.08, { f0: 3800, f1: 7000, q: 1.5 }); return 0.08; },
     // docs/70 の追加（結果ごとに別の楽器）。blocked＝斬りが相手の刃に受けられた：詰まった鉄（高域なし・下がる）。弾きの成功（澄んだ高域＋和音の音程）と取り違えない
     blocked(t) { nz(t, 0.05, 0.4, { f0: 1150, q: 4 }); one('square', 208, 138, t, 0.06, 0.16, { ft: 0.06 }); one('sawtooth', 311, 180, t, 0.05, 0.08, { ft: 0.05 }); one('sine', 96, 50, t, 0.08, 0.4, { ft: 0.08 }); return 0.3; },
+    // uke＝受けられた（こちらの斬りを相手が刃で受けた、docs/78 §43）：乾いた金属の「キン」＋木の芯の硬い打撃。弾き（和音の澄んだ鐘）・弾かれ（詰まって下がる鉄）・自分の受け（こもった低い打撃）と別
+    uke(t) { nz(t, 0.012, 0.45, { type: 'highpass', f0: 3200 }); bell(t, 1240, 0.1, 0.4, { parts: [[1, 1], [2.76, 0.5], [5.4, 0.25]], ring: 0.02, floor: 0.2 }); one('triangle', 420, 300, t, 0.05, 0.3, { ft: 0.04 }); one('sine', 150, 90, t, 0.06, 0.3, { ft: 0.05 }); return 0.3; },
     // guard＝受け（早すぎた弾き）：こもった打撃。金属の響きは短く低い
     guard(t) { nz(t, 0.07, 0.5, { type: 'lowpass', f0: 900, f1: 320, q: 0.8 }); one('triangle', 262, 150, t, 0.07, 0.22, { ft: 0.06 }); one('sine', 120, 62, t, 0.1, 0.42, { ft: 0.09 }); return 0.3; },
     // glint＝着弾の直前の「いま」：ごく短い高い一音
@@ -673,9 +675,9 @@
   };
   // 格子へ寄せるのは入力ではない音だけ（gapopen）。弾き・一拍・振りは即時（反応の遅さを作らない）
   // 重要度の音量（教科書 I02）。t_sfx の測定（50ms の RMS の最大）から、目標 dB に合わせた倍率。docs/75 §10 の表
-  const LV = { finisher: 1, hit: 1.6, hurt: 1.12, break: 1, perfect: 1.15, parry: 1.4, blocked: 1, guard: 0.92, counter: 1.13, deep: 0.57, tell: 1.75, clear: 0.93, rally: 2.2, clap: 1.6, mawari: 1.3, kaze: 1.3,
+  const LV = { finisher: 1, hit: 1.6, hurt: 1.12, break: 1, perfect: 1.15, parry: 1.4, blocked: 1, guard: 0.92, uke: 1.1, counter: 1.13, deep: 0.57, tell: 1.75, clear: 0.93, rally: 2.2, clap: 1.6, mawari: 1.3, kaze: 1.3,
     miss_early: 1.66, miss_late: 1.1, miss_wrong: 1.25, slash: 1.26, dodge: 2.5, whoosh: 1.45, ollie: 1.1, land: 0.46, glint: 3.2, nearmiss: 2.1, tap: 5, gapopen: 0.82, don: 0.62, ui_move: 1.1, ui_ok: 0.76, ui_back: 0.8 };
-  const QUANT = { gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { clap: 1, mawari: 1, kaze: 1, parry: 1, perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, miss_early: 1, miss_late: 1, miss_wrong: 1, counter: 1, deep: 1 };
+  const QUANT = { gapopen: 1 }, LOWPRI = { ui_move: 1, whoosh: 1, tell: 1, dodge: 1, tap: 1, nearmiss: 1 }, HIPRI = { clap: 1, mawari: 1, kaze: 1, parry: 1, perfect: 1, finisher: 1, hurt: 1, break: 1, hit: 1, don: 1, blocked: 1, guard: 1, uke: 1, miss_early: 1, miss_late: 1, miss_wrong: 1, counter: 1, deep: 1 };
   A.sfx = (name, o) => {
     if (!live() || hidden || !SFX[name]) return;
     const now = ctx.currentTime; if (lastAt[name] && now - lastAt[name] < 0.045) return; lastAt[name] = now;       // 二重呼び出しの抑止
