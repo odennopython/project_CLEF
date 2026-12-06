@@ -4,6 +4,7 @@
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 (async () => { const b = await launch(); const bot = process.argv[2] || 'human', seed = process.argv[3] || '7', shoot = process.argv[4] !== '0';
   const { p, errs, loadMs } = await open(b, 390, 844, 1, `autostart&bot=${bot}&seed=${seed}&q=high&fresh${process.env.Q ? '&' + process.env.Q : ''}`);
+  p.on('framenavigated', (f) => { if (f === p.mainFrame()) console.error('NAV', f.url().slice(-80)); }); p.on('crash', () => console.error('CRASH'));
   const agg = { calls: 0, tris: 0, tex: 0, wind: [], fights: [], restarts: 0, waiterMax: 0, shots: [], two: 0, twoTris: 0, twoTex: 0 }; const tl = { i: null, a: null, t: null, arr: [], tell: [] }; let t = 0, lastEv = 0, lastEi = -1, n = 0, shotAt = {};
   const LIMIT = +(process.env.LIMIT || 700);
   while (t < LIMIT) {

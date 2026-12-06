@@ -7,7 +7,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 120; i++) L.tick(1 / 60, false); });
   const files = []; let n = 0;
   for (const nm of names) for (const t of times) {
-    await p.evaluate(async ([nm, anim, t, dur, p2]) => { const RV = await import('/slice2/js/rival_motion.js'), L = window.__slice, e = L.enemyNow ? L.enemyNow() : L.enemy; if (!e.__lk || e.__lk !== nm) { e.setLook(nm); e.mrole = nm === 'banta' ? 'banta' : null; e.__lk = nm; }
+    await p.evaluate(async ([nm, anim, t, dur, p2]) => { const RV = await import('/slice2/js/rival_motion.js'), L = window.__slice, e = L.enemyNow ? L.enemyNow() : L.enemy; if (!e.__lk || e.__lk !== nm) { e.setLook(nm); e.mrole = (nm === 'banta' || nm === 'maneki') ? nm : null; e.__lk = nm; }
       RV.setRivalPhase(p2 ? 2 : 1); if (p2 && e.phaseUp) e.phaseUp(); e.play('ride', { snap: true }); for (let i = 0; i < 30; i++) e.update(1 / 60); e.play(anim, { dur, snap: true }); const d = RV.RV_ANIMS[anim] ? dur : (e.animDur || 1);
       let g = 0; const target = t * d; e.update(1e-4); while (e.animT < target - 1e-6 && g++ < 900) e.update(Math.min(1 / 60, target - e.animT)); for (let i = 0; i < 6; i++) e.update(1e-3); }, [nm, anim, t, dur, !!process.env.P2]);
     await p.evaluate(async ([view]) => { const L = window.__slice, T = L.THREE, e = L.enemyNow ? L.enemyNow() : L.enemy, h = L.hero; e.root.visible = true;

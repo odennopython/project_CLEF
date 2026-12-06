@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { NOON } from './mat.js';
 import './wind_state.js';
+import { stage2Tick } from './stage2.js';
 
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
 const OVER = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -47,6 +48,7 @@ export function makeAmbient(ride) {
   const W = window.RIDE && window.RIDE.wind;
   A.update = (rdt) => {
     if (W) W.tick(rdt);
+    stage2Tick(rdt);   // ステージ2：夕→かたわれ時の進みと提灯の灯り（?stage=2 の時だけ働く）
     const wl = NOON && W ? W.level : 1;   // 昼：舞う物は風の強さに比例（凪では出ない）
     t += rdt; mP.uniforms.uTime.value = t;
     for (let i = 0; i < NM; i++) { const m = mv[i], k = i * 3; let x = mp[k] + (m.v.x + Math.sin(t * 0.7 + m.ph) * 0.12) * rdt, y = mp[k + 1] + (m.v.y + Math.cos(t * 0.5 + m.ph) * 0.06) * rdt, z = mp[k + 2] + m.v.z * rdt;

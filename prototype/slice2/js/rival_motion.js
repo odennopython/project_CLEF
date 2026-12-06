@@ -544,6 +544,28 @@ for (const k of Object.keys(ROLE.teisoku.moves)) if (!ROLE.banta.moves[k]) ROLE.
 const B2 = P(TG, { hp: [-0.12, -0.36, -0.1], hr: [-0.68, 0.28, 0.02], cr: [-0.32, 0.3, 0], rh: [-0.22, 0.94, 0.2], sw: [0.34, 0.5, 0.8], kn: 0.17, kx: 0.17 });
 reg('rv_tei_b2ride', [[0, B2], [0.5, P(B2, { hp: [-0.11, -0.33, -0.1], cr: [-0.28, 0.26, 0] }), 'io'], [1, B2, 'io']], { dur: 2.2, loop: true });
 ROLE.banta.p2 = { pre: 'rv_tei_', label: '番太（第二形＝拍子木なし）', moves: ROLE.teisoku.moves, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'b2ride' }) };
+// ════════════════ 招き（猫足の頭。ステージ2のボス。docs/87 §5.2・§5.6、docs/78 §33）════════════════
+// 姿は chars.js の look 'maneki'（巫女風の白い上衣＋緋の袴、額に上げた白い猫の面、左手の鈴）。動きは猫足の型をそのまま使い、第一形は**予兆の前に手招きの一拍**を足す：
+//   左の手を耳の高さへ上げ、手首を二度返して手招く（鈴が鳴る＝'maneki:ring'）→ 止まる → 元の猫足の溜めへ移る。溜めの頂点・止めは元の予兆と同じ＝弾きの窓の読みは猫足と同じ。
+//   第二形（虚）：上げた手を途中で替える。左で手招き → **一度必ず止まる** → 右の手へ替えて止まる → 元の溜め（替える前の止まりが読みの手掛かり）。鈴は左の手にあるので替えた後は鳴らない。
+const MK0 = P(NK, { hp: [0.0, -0.3, -0.05], cr: [-0.05, 0.42, 0], hd: [0.02, -0.12, 0], lh: [0.3, 1.52, 0.34], le: [0.9, 0.1, -0.3] });   // 左の手を耳の高さへ（手の甲を前）
+const MK1 = P(MK0, { lh: [0.36, 1.26, 0.46], le: [0.6, -0.2, -0.3] });   // 手首を返す（手招きの下）
+const MKR = P(NK, { hp: [0.0, -0.3, -0.05], cr: [-0.05, 0.42, 0], hd: [0.02, 0.1, 0], rh: [-0.3, 1.52, 0.34], re: [-0.9, -0.2, -0.2], lh: [0.26, 1.04, 0.42] });   // 右の手を上げる（第二形で替えた手）
+reg('rv_nek_mride', [[0, MK0], [0.5, P(MK0, { hp: [0.02, -0.28, -0.05], lh: [0.3, 1.46, 0.36] }), 'io'], [1, MK0, 'io']], { dur: 2.4, loop: true });
+reg('rv_nek_mintro', [[0, NK, 'step'], [0.3, MK0, 'out', LAG.raise], [0.44, MK1, 'io'], [0.58, MK0, 'io'], [0.72, MK1, 'io'], [1, NK, 'io', LAG.settle]], { dur: 1.3, fit: false });
+const BECK = { hold: 0.5 };   // 手招きが終わり、元の溜めへ移り始める時刻（予兆の長さに対する 0〜1）
+const mbeck = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const rest = b.src.slice(1).map(([at, p, e, lag]) => [BECK.hold + (1 - BECK.hold) * at, p, e, lag]);
+  return reg(nm, [[0, b.src[0][1], 'step'], [0.14, MK0, 'out', LAG.raise], [0.22, MK1, 'io'], [0.30, MK0, 'io'], [0.38, MK1, 'io'], [0.46, MK0, 'lin'], ...rest], { sec: 0.9 }); };
+const mswap = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const rest = b.src.slice(1).map(([at, p, e, lag]) => [0.6 + 0.4 * at, p, e, lag]);
+  return reg(nm, [[0, b.src[0][1], 'step'], [0.12, MK0, 'out', LAG.raise], [0.22, MK1, 'io'], [0.32, MK0, 'lin'], [0.42, MK0, 'lin'], [0.52, MKR, 'snap'], [0.6, MKR, 'lin'], ...rest], { sec: 0.95 }); };
+ROLE.maneki = { pre: 'rv_nek_', label: '招き（第一形）', moves: {}, step: ROLE.neko.step, map: Object.assign({}, ROLE.neko.map, { ride: 'mride', intro: 'mintro' }) };
+ROLE.maneki.p2 = { pre: 'rv_nek_', label: '招き（第二形＝手を替える）', moves: {}, step: ROLE.neko.step, map: Object.assign({}, ROLE.neko.map, { ride: 'mride', intro: 'mintro' }) };
+for (const k of Object.keys(ROLE.neko.moves)) { const f = ROLE.neko.moves[k][0], tn = 'm' + f.t, sn = 'w' + f.t;
+  if (!RV_ANIMS['rv_nek_' + tn]) mbeck('rv_nek_' + tn, 'rv_nek_' + f.t); if (!RV_ANIMS['rv_nek_' + sn]) mswap('rv_nek_' + sn, 'rv_nek_' + f.t);
+  // 追い打ち（返し・二の太刀）は手招きなし。最初の一手だけ手招く
+  const chain = /^(quick2|gyakuF|kaeshi)$/.test(k);
+  ROLE.maneki.moves[k] = [chain ? f : Object.assign({}, f, { t: tn, label: '招き：' + f.label, desc: '手招き（鈴）の一拍 → ' + f.desc })];
+  ROLE.maneki.p2.moves[k] = [chain ? f : Object.assign({}, f, { t: sn, label: '招き（虚）：' + f.label, desc: '手招き → 止まる → 手を替える → ' + f.desc })]; }
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用

@@ -9,11 +9,11 @@
 //     R.wind.auto             true（既定、?stage=1 の時）：相手を倒した後の「間」（present.js が出す 'finisher:resume' の kill）で 1 段上げる。戦いの最中には変えない（docs/87 §7.1）
 //     R.bus 'wind'            値が動き出した時に { from, to, step } を出す（音・画の別担当が拾える）
 //   ?wind=0.6 で始めの値を決められる（確かめ用）。?windauto=0 で自動の段上げを切る
-import { U, NOON } from './mat.js';
+import { U, NOON, STAGE2 } from './mat.js';
 
 const R = window.RIDE = window.RIDE || {};
 const Q = R.query || new URLSearchParams(location.search);
-const W = { level: 0, target: 0, start: 0, steps: 10, tau: 2.5, cloudT: 0, lastTick: 0, log: [], auto: NOON && Q.get('windauto') !== '0' };
+const W = { level: 0, target: 0, start: 0, steps: 10, tau: 2.5, cloudT: 0, lastTick: 0, log: [], auto: (NOON || STAGE2) && Q.get('windauto') !== '0' };
 if (Q.has('wind')) W.start = Math.max(0, Math.min(1, +Q.get('wind') || 0));
 W.level = W.target = W.start;
 const clamp01 = (v) => Math.max(0, Math.min(1, +v || 0));

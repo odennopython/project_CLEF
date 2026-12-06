@@ -6,7 +6,7 @@
 //   ・保存：localStorage（読み書きが出来なくても遊べる）。クリアしたステージと、ステージごとの到達・負け・最短を残す。言葉の画面は無い。
 //   ・技の解放（docs/78 §34、docs/86 §3）：ステージをクリアすると技が開く（UNLOCKS）。ステージ1＝回り斬り、ステージ2＝風乗り。解放・「教えた」の保存はここ。?skills=mawari,kazenori|all|none で確かめ用に上書き。
 //   ・エンドレス「環」（docs/86 §4）：ステージ1をクリアしたらタイトルから入れる（?ring）。5 戦＝1 層、3 層ごとに「駅」（負けたらそこから）。ステージ1の敵を段々硬く・間を短く出し、技を使わないと削り切れない（E.ward。画面に数は出さない）。到達は P.ring に数だけ保存。
-//   URL：?stage=1（ステージ1）／?stage=0（旧の 3 戦：定速会・猫足・無風。比べる用）／指定なし＝保存の次のステージ（今は 1 だけ）。?fresh で保存を読まない。
+//   URL：?stage=1（ステージ1）／?stage=2（ステージ2：西日の通り。ステージ1をクリアすると次はこちら）／?stage=0（旧の 3 戦：定速会・猫足・無風。比べる用）／指定なし＝保存の次のステージ（今は 1 だけ）。?fresh で保存を読まない。
 (() => {
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
@@ -47,7 +47,29 @@
       ov: { tempo: 0.98, pause: [0.34, 0.58], parry: 0.2, brk: 1.5, dmg: 1.97, delay: 0.35, phases: 2, away: 0.5, read: 0.2,
         near: [['kesa', 'gyakuF'], ['over'], ['kesa'], ['over', 'kesa']], mid: [['dash'], ['approach']], far: [['approach'], ['rush']] } },
   };
-  const DEFS = { 1: STAGE1 };
+  // ステージ2「西日の通り」（アーケードの商店街 → 神社の参道、夕 → かたわれ時。docs/87 §5.2、docs/78 §33）。連雀（群れ）はまだ無い＝定速会の小柄な者（suzume）で代える。
+  //   敵は猫足が主（猫足の頭＝招きのステージ）：半拍ずらす（delay）・弾き返し（parry）をステージ1より上げ、鈴の高さの違う者（nekoG・nekoM）を並べる。定速会は 2 人組の片方に混ぜる。
+  const N = (ov, arrive, x) => Object.assign({ b: 'neko', ov: ov || {}, arrive: arrive || 'front' }, x || {});
+  const STAGE2 = {
+    n: 2, id: 'nishibi', title: '西日の通り',
+    wind: { start: 0, perSet: 0.08, boss: 1 },
+    restart: [0],
+    sets: [
+      { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.1, parry: 0.12 }, 'front', { side: -1, look: 'nekoS' })] },                                                                                  // 1 猫足（窓の読みは細かい）
+      { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.19, parry: 0.15 }, 'pass', { look: 'nekoG' })] },                                                                                              // 2 後ろから追い抜く猫足
+      { foes: [T({ tempo: 1.0, pause: [0.38, 0.6], dmg: 1.27, parry: 0.12 }, 'front', { side: 1, look: 'suzume' }), T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.32, parry: 0.14, delay: 0.14 }, 'front', { path: WAIT, side: -1, look: 'suzume' })] },   // 3 最初の 1 対 2（小柄な定速会）
+      { foes: [N({ tempo: 1.22, delay: 0.4, dmg: 1.44, parry: 0.16, brk: 1.0 }, 'front', { side: 1, look: 'deshi' })] },                                                                           // 4 溜めを伸ばす猫足（予兆が長い）
+      { foes: [N({ tempo: 1.0, delay: 0.4, dmg: 1.27, parry: 0.18 }, 'front', { side: -1, look: 'nekoM' }), T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.36, parry: 0.14, delay: 0.16 }, 'front', { path: WAIT, side: 1, look: 'suzume' })] },   // 5 猫足＋定速会
+      { foes: [T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.4, parry: 0.14, delay: 0.14 }, 'pass', { look: 'suzume' }), T({ tempo: 0.96, pause: [0.34, 0.54], dmg: 1.44, parry: 0.16, delay: 0.2 }, 'front', { path: WAIT, side: -1, look: 'sumi' })] },   // 6 定速会の 2 人
+      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.36, parry: 0.2 }, 'front', { side: 1, look: 'nekoG' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.44, parry: 0.22 }, 'front', { path: WAIT, side: -1, look: 'nekoM' })] },   // 7 猫足の 2 人（鈴の高さが違う）
+      { foes: [T({ tempo: 0.96, pause: [0.34, 0.54], dmg: 1.49, parry: 0.18, delay: 0.2 }, 'pass', { look: 'kaki' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.49, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 8 定速会＋猫足
+      { foes: [N({ tempo: 0.96, delay: 0.46, dmg: 1.53, parry: 0.22, brk: 1.1 }, 'front', { side: -1, look: 'nekoS' }), T({ tempo: 0.94, pause: [0.32, 0.52], dmg: 1.57, parry: 0.2, delay: 0.24 }, 'front', { path: WAIT, side: 1, look: 'suzume' })] },   // 9 猫足＋定速会
+      { foes: [N({ tempo: 0.92, delay: 0.5, dmg: 1.66, parry: 0.24, brk: 1.25, read: 0.5 }, 'front', { side: 1, look: 'deshi' })] },                                                               // 10 招きの弟子（白い布を巻いた猫足）
+    ],
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki',   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
+      ov: { tempo: 0.9, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.74, phases: 2, away: 0.6, read: 0.5, counter: 0.3 } },
+  };
+  const DEFS = { 1: STAGE1, 2: STAGE2 };
 
   // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
   const UNLOCKS = { 1: 'mawari', 2: 'kazenori' };   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く

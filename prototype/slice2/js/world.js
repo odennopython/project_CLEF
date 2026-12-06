@@ -5,8 +5,9 @@ import { mulberry } from './paint.js';
 import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, BOARD_ROWS, CELL, FCELL } from './paint2.js';
 import { boardMat } from './sky.js';
 import { makeNeon, NEON } from './night.js';
-import { NOON } from './mat.js';
+import { NOON, SWAYON, STAGE2 } from './mat.js';
 import { buildStage1 } from './stage1.js';
+import { buildStage2 } from './stage2.js';
 import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
 export const WIDE = { band: 2.8, add: 2.4 };
@@ -103,7 +104,7 @@ export function buildWorld(opt, glb) {
   const fb = (t) => (t === 0 ? B.f0 : t === 1 ? B.f1 : B.p);
   const fuv = (name, sub) => uvc(FCELL[name], 1024, sub);
   // 揺れる板（ステージ1）：木＝種類 4、草・生け垣＝5。上の 2 頂点だけがしなる（下は地に着く）
-  const SWAYK = NOON ? { tree: [4, 1], weeds: [5, 1], hedge: [5, 0.35] } : {};
+  const SWAYK = SWAYON ? { tree: [4, 1], weeds: [5, 1], hedge: [5, 0.35] } : {};
   const card = (name, x, y, z, w, h, ax, col = [1, 1, 1], sub) => { const uv = fuv(name, sub), K = SWAYK[name], ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, top = K ? [K[1], K[0] * 10 + ph, 0, 0] : null, bot = K ? [0, K[0] * 10 + ph, 0, 0] : null, sw = K ? [bot, bot, top, top] : undefined;   // 下の 2 頂点も種類の番号を持つ（補間で 10〜20＝幟の紋の範囲を通らないように）
     if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col, 0, undefined, sw); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col, 0, undefined, sw); };
   const decal = (name, x, z, w, l, col = [1, 1, 1]) => B.fol.quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
@@ -293,6 +294,7 @@ export function buildWorld(opt, glb) {
   // ---- 材質とメッシュ ----
   // ---- ステージ1（docs/87 §5.1・§9、docs/78 §26）：祭りの幟・洗濯物・風鈴（揺れる物）。?stage=1 の時だけ。乱数は別の種＝街の形は変えない ----
   let s1 = null; if (NOON) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
+  let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
   const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }) };
   if (neonTex) mats.neon = paintMat(neonTex, { detail: false });
   const meshes = {};
@@ -315,5 +317,6 @@ export function buildWorld(opt, glb) {
   for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
   if (s1) stat.stage1 = s1.stat;
+  if (s2) stat.stage2 = s2.stat;
   return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26 };
 }
