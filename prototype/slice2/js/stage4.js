@@ -19,7 +19,8 @@ const S4 = R.s4 = { set: 0, out: 0, target: 0, flash: 0, nFlash: 0, flashT: -1, 
 if (STAGE4 && R.bus) {
   R.bus.on('duel:start', (d) => {
     const si = Math.max(0, Math.min(OUT_OF.length - 1, (d && d.set) | 0)); S4.set = si; S4.target = OUT_OF[si];
-    if (si === 0) { S4.out = 0; U.uOut.value = 0; }   // 負けて最初からなら、街の灯は全部戻る
+    if (si === 0) { S4.out = 0; U.uOut.value = 0; }
+    else if (d && d.restart) { S4.out = OUT_OF[si - 1] || 0; U.uOut.value = S4.out; }   // 負けて最初からなら、街の灯は全部戻る
   });
   // 倒した後の「間」：稲光を一つ（偶数のセットの後と、ボスの後）。光った 0.3〜1.6 秒後に遠い雷（audio.js）。戦いの最中には光らせない
   R.bus.on('set:clear', (d) => { const k = d && d.set != null ? d.set : S4.set;

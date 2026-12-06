@@ -37,7 +37,7 @@
   const STAGE1 = {
     n: 1, id: 'nagi', title: '凪の坂',   // title は内部の呼び名（画面には出さない）
     wind: { start: 0, perSet: 0.08, boss: 1 },   // 10 セットで 0 → 0.8、ボスの後に 1（docs/87 §5.1 の段の順は uWindLvl の閾値で出る）
-    restart: [0],   // 負けたら戻る戦いの番号（その戦いより前で一番近い物）。[0]＝ステージの最初のセットから（救済なし）
+    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({}, 'front', { look: 'plain' })] },                                                                                        // 1 教えの台本（初回だけ。combat.js の teach）
       { foes: [T({ tempo: 1.08, pause: [0.45, 0.75], dmg: 1.05 }, 'pass', { look: 'benigara' })] },                                           // 2 後ろから
@@ -60,7 +60,7 @@
   const STAGE2 = {
     n: 2, id: 'nishibi', title: '西日の通り',
     wind: { start: 0, perSet: 0.08, boss: 1 },
-    restart: [0],
+    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.1, parry: 0.12 }, 'front', { side: -1, look: 'nekoS' })] },                                                                                  // 1 猫足（窓の読みは細かい）
       { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.19, parry: 0.15 }, 'pass', { look: 'nekoG' })] },                                                                                              // 2 後ろから追い抜く猫足
@@ -81,7 +81,7 @@
   const STAGE4 = {
     n: 4, id: 'tomoshibi', title: '灯の消える街',
     wind: { start: 0.6, perSet: 0.04, boss: 1 },
-    restart: [0],
+    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({ tempo: 1.12, pause: [0.5, 0.8], delay: 0.2, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'tobi' })] },                                                                               // 1 鳶（長い予兆）
       { foes: [T({ tempo: 1.1, pause: [0.46, 0.76], delay: 0.28, dmg: 1.4, parry: 0.14 }, 'pass', { look: 'tobiB' })] },                                                                                      // 2 後ろから
@@ -103,7 +103,7 @@
   const STAGE3 = {
     n: 3, id: 'negura', title: '河川敷と鉄橋',
     wind: { start: 0.1, perSet: 0.05, boss: 0.7 },
-    restart: [0],
+    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], dmg: 1.13, parry: 0.14, delay: 0.16 }, 'front', { side: -1, look: 'kawara' })] },                                                                          // 1 河原の定速会
       { foes: [N({ tempo: 1.04, delay: 0.38, dmg: 1.18, parry: 0.16 }, 'pass', { look: 'tsubame' })] },                                                                                                        // 2 後ろから燕
@@ -126,7 +126,7 @@
   const STAGE5 = {
     n: 5, id: 'hasu', title: '防波堤と灯台',
     wind: { start: 0.7, perSet: 0.03, boss: 1 },   // 戦いの間は強い風（上限 1。min(boss, …) なので 0 にできない）。ボスを倒した後の凪（0）と朝の微風は stage5.js が書く
-    restart: [0],
+    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [M({ tempo: 1.06, pause: [0.42, 0.7], read: 0.3, counter: 0.12, parry: 0.14, brk: 1.4, delay: 0.2, dmg: 1.342, away: 0.3, hop: 1.4 }, 'front', { side: -1, look: 'kage' })] },                                                                         // 1 影（鏡の型。段 1：灯台の光の帯が雨の中に見える）
       { foes: [M({ tempo: 1.04, pause: [0.4, 0.66], read: 0.32, counter: 0.14, parry: 0.16, brk: 1.4, delay: 0.24, dmg: 1.375, away: 0.3, hop: 1.4 }, 'pass', { look: 'kageB' })] },                                                                                    // 2 影（後ろから）

@@ -782,7 +782,7 @@ function onEv(ev) {
   bus('k', ev);
   switch (ev.type) {
     case 'fightStart': { const rd = FIGHTS[ev.ei]; R.state.phase = 'intro'; if (isF(R.char, 'createEnemy')) R.enemy = R.char.createEnemy(rd.key); if (isF(R.world, 'setTheme')) R.world.setTheme(rd.theme);
-      if (SG) { R.state.stage = SG.n; if (ev.restart) { if (R.wind) R.wind.reset(); } if (rd.firstOfSet) SG.noteReach(SG.n, rd.set + 1); if (SG.ring && R.wind) R.wind.set(1, { instant: ev.restart || ev.ei === 0 }); }   // 負けて戻ったら風も始めの値へ（環は風 1 のまま）（景色は最初の凪から）
+      if (SG) { R.state.stage = SG.n; if (ev.restart) { if (R.wind) { const pv = FIGHTS[ev.ei - 1], w0 = pv && pv.windAfter != null ? pv.windAfter : null; if (w0 != null && R.wind.set) R.wind.set(w0, { instant: true }); else R.wind.reset(); } } if (rd.firstOfSet) SG.noteReach(SG.n, rd.set + 1); if (SG.ring && R.wind) R.wind.set(1, { instant: ev.restart || ev.ei === 0 }); }   // 負けて戻ったら風も始めの値へ（環は風 1 のまま）（景色は最初の凪から）
       bus('duel:start', { kind: rd.mood || rd.kind, name: rd.title, n: ev.ei, side: 1, title: rd.title, retry: !!ev.retry, restart: !!ev.restart, set: rd.set, foe: rd.foe }); break; }
     case 'tell': bus('enemy:tell', { attack: ev.shape === 'line' ? 'thrust' : 'slash', form: ev.form, peril: null }); break;
     case 'parry': case 'perfect': if (ev.type === 'perfect') L.perfects++; R.state.combo = ev.chain; bus('parry', { perfect: ev.type === 'perfect', chain: ev.chain }); break;

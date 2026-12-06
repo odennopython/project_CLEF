@@ -25,7 +25,7 @@ if (STAGE3 && R.bus) {
     const L = window.__slice, E = L && L.EVE; if (!E) return;
     const to = EVE_OF[si];
     if (si === 0) { E.on = true; E.v = to; E.from = to; E.to = to; E.t = 0; E.dur = 1; return; }   // 始め（負けて最初からも）：日没直後
-    E.on = true; E.from = E.v || EVE_OF[si - 1]; E.to = to; E.t = 0; E.dur = si === 10 ? 34 : 24;
+    E.on = true; E.from = d && d.restart ? to : (E.v || EVE_OF[si - 1]); E.to = to; E.t = 0; E.dur = si === 10 ? 34 : 24;
   });
   R.bus.on('set:clear', (d) => { if (d && d.boss) S3.land = 1; });   // ボスを倒す：群れが一斉にねぐらの木へ降りる
 }

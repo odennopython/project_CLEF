@@ -18,7 +18,7 @@ if (STAGE2 && R.bus) {
     const si = Math.max(0, Math.min(EVE_OF.length - 1, (d && d.set) | 0)); S2.set = si;
     const to = EVE_OF[si], restart = si === 0;
     if (restart) { E.v = 0; E.from = 0; E.to = 0; E.on = false; E.t = 0; return; }   // 負けて最初からなら、夕へ戻る
-    E.on = true; E.from = E.v; E.to = to; E.t = 0; E.dur = si === 10 ? 34 : 24;
+    E.on = true; E.from = d && d.restart ? to : E.v; E.to = to; E.t = 0; E.dur = si === 10 ? 34 : 24;
   });
 }
 // ambient.js が毎コマ呼ぶ。提灯の灯る割合（U.uLit）：0.12（夕のうちは数個）→ 1（ボス：全部灯る）。進みの値は音（audio.js）が読む
