@@ -210,10 +210,14 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     ENV.shadeCol.setRGB(0.10, 0.11, 0.25); ENV.deepCol.setRGB(0.06, 0.06, 0.16); ENV.bounceCol.setRGB(0.30, 0.20, 0.34); ENV.lineCol.setRGB(0.05, 0.05, 0.12); };
   // 映り込みの描画（夜）：街の塊は 0〜MIRF m 先だけ、簡略版（細かい三角形を除いた索引）で描く。濡れた路面は縦ににじませて読むので細部は要らない
   const MIRF = Q.has('mirf') ? +Q.get('mirf') : 65, mirSave = [];
-  const mirrorPre = () => { const cz = camera.position.z; mirSave.length = 0;
+  // 映り込みでは、にじんで読めない物を描かない：空の球は粗い球で、電線（wire）・小物の輪郭（_line）は省く（docs/78 §39）
+  let domeLo = null; const mirHid = [];
+  const mirrorPre = () => { const cz = camera.position.z; mirSave.length = 0; mirHid.length = 0;
+    const dome = scene.children.find((o) => o.renderOrder === 10 && o.isMesh && o.geometry.type === 'SphereGeometry'); if (dome && !OFF.mirlite) { if (!domeLo) domeLo = new THREE.SphereGeometry(1, 16, 8); mirHid.push(dome, dome.geometry); dome.geometry = domeLo; }
+    if (!OFF.mirlite) scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && o.material && !Array.isArray(o.material) && o.material.name && o.material.name.endsWith('_line')) { mirHid.push(o, null); o.visible = false; } });
     for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(true);   // 人物は簡略化した代役で映す（線なし）
-    for (const m of cmesh) { mirSave.push(m.visible, m.geometry); if (!m.visible) continue; const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz; if (ahead > MIRF || behind > 8 || m.userData.key === 'fol') { m.visible = false; continue; } if (ch.far && m.userData.key !== 'neon') m.geometry = ch.far; } };
-  const mirrorPost = () => { for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(false); for (let i = 0; i < cmesh.length; i++) { cmesh[i].visible = mirSave[2 * i]; cmesh[i].geometry = mirSave[2 * i + 1]; } };
+    for (const m of cmesh) { mirSave.push(m.visible, m.geometry); if (!m.visible) continue; const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz; if (ahead > MIRF || behind > 8 || m.userData.key === 'fol' || (m.userData.key === 'wire' && !OFF.mirlite)) { m.visible = false; continue; } if (ch.far && m.userData.key !== 'neon') m.geometry = ch.far; } };
+  const mirrorPost = () => { for (let i = 0; i < mirHid.length; i += 2) { if (mirHid[i + 1]) mirHid[i].geometry = mirHid[i + 1]; else mirHid[i].visible = true; } for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(false); for (let i = 0; i < cmesh.length; i++) { cmesh[i].visible = mirSave[2 * i]; cmesh[i].geometry = mirSave[2 * i + 1]; } };
   const enterNight = () => {
     if (THEME.night) return; const t0 = performance.now();
     THEME.night = true;
