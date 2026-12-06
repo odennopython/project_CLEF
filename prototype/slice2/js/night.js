@@ -2,7 +2,7 @@
 // 縦切りで変えた所：(1) 区画の切り替えで入る・出る（enter／leave：夕方の uniform を覚えて戻す）、(2) 繰り返す区間（offsets）の灯りから選ぶ・軒先の滴も区間へ折り返す、(3) 映り込みの描画では効果と舞い物を描かない、(4) dispose
 // 基準：『言の葉の庭』の雨、『天気の子』の雨の都会の夜（ネオンと濡れた路面）、『秒速5センチメートル』の夜の踏切と街灯
 import * as THREE from 'three';
-import { U, NL, GLSL_SKY } from './mat.js';
+import { U, NL, GLSL_SKY, outageAt } from './mat.js';
 import { Pair, JP } from './paint.js';
 
 // ---- ネオンと電飾の袖看板（夜だけの絵。1024×512＝約2.8MB） ----
@@ -57,6 +57,8 @@ const KIND = {
   signal: () => ({ c: [1.0, 0.07, 0.04], k: 9, R: 8, s: 0.5 }),
   walk: () => ({ c: [1.0, 0.10, 0.06], k: 4, R: 4, s: 0.8 }),
   neon: (i, L) => ({ c: L.col, k: 7, R: 5, s: 0.7 }),
+  work: () => ({ c: [0.86, 0.94, 1.0], k: 6, R: 9, s: 0.3 }),    // ステージ4：工事灯（白い投光器。停電しても残る）
+  amber: () => ({ c: [1.0, 0.52, 0.10], k: 4, R: 6, s: 0.5 }),   // ステージ4：警告灯・回転灯の橙
 };
 
 export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, mirrorPost }) {
@@ -68,7 +70,7 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
   const leaveU = () => { for (const k of KEYS) { if (!(k in saved)) continue; if (U[k].value.copy) U[k].value.copy(saved[k]); else U[k].value = saved[k]; } };
 
   const all = world.lights.map((L, i) => { const d = KIND[L.kind](i, L); const lamp = L.kind === 'lamp';
-    return { p: new THREE.Vector3(...L.p), R: lamp ? -17 : d.R, c: new THREE.Vector3(...d.c).multiplyScalar(d.k), s: lamp ? 0.55 : d.s, w: d.k * (lamp ? 2.0 : 1.0) }; });
+    return { keep: !!L.keep, p: new THREE.Vector3(...L.p), R: lamp ? -17 : d.R, c: new THREE.Vector3(...d.c).multiplyScalar(d.k), s: lamp ? 0.55 : d.s, w: d.k * (lamp ? 2.0 : 1.0) }; });
 
   // ---- 雨の粒（1回の描画）：カメラの前の箱の中で降る筋＋軒先の滴。近くの灯りに照らされ、逆光ほど光る ----
   const NR = 3400, drips = [];   // 縦切り：5200→3400（三角形の予算。雨の箱は人物の前後だけなので密度は見た目で確かめた。docs/75 §14）
@@ -87,14 +89,14 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
   const rainMat = new THREE.ShaderMaterial({
     uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) }, uBox: { value: new THREE.Vector3(22, 14, 44) } }, U), transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
-      attribute vec4 aSeed; attribute vec2 aCorner; attribute vec4 aAnchor; uniform float uTime; uniform vec2 uRes; uniform vec3 uBox; uniform vec3 uSkyCol; uniform vec2 uWrap;
+      attribute vec4 aSeed; attribute vec2 aCorner; attribute vec4 aAnchor; uniform float uTime; uniform float uWindLvl; uniform vec2 uRes; uniform vec3 uBox; uniform vec3 uSkyCol; uniform vec2 uWrap;
       varying vec3 vCol; varying float vA, vS, vT;
       ${GLSL_SKY}
       void main(){
         vec3 fwd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
         vec3 p, vel; float a = 1.0, wid;
         if (aAnchor.w < 0.5) {
-          float spd = 7.5 + 3.5 * aSeed.w; vel = vec3(0.55, -spd, 0.22);
+          float spd = 7.5 + 3.5 * aSeed.w; vel = vec3(0.55, -spd, 0.22) + vec3(0.62, 0.0, 0.78) * (7.5 * uWindLvl);   // 風が強いと雨が斜めに降る（ステージ4。凪の時は元のまま）
           vec3 c = cameraPosition + normalize(vec3(fwd.x, 0.0, fwd.z) + 1e-4) * (uBox.z * 0.42); c.y = cameraPosition.y + uBox.y * 0.22;
           p = aSeed.xyz * uBox * 7.0 + vel * uTime; p = c + mod(p - c + uBox * 0.5, uBox) - uBox * 0.5; wid = 0.0032;
           a *= smoothstep(-0.05, 0.3, p.y);
@@ -138,9 +140,9 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
       camera.getWorldDirection(tmp); const cp = camera.position;
       if (!reflRT) N.resize(rw * 2, rh * 2);
       cand.length = 0; const offs = offsets ? offsets() : [0];
-      for (const oz of offs) for (const L of all) { const z = L.p.z + oz; if (z > cp.z + 40 || z < cp.z - 160) continue; tmp2.set(L.p.x - cp.x, L.p.y - cp.y, z - cp.z); const d = tmp2.length(), fr = tmp2.dot(tmp) / Math.max(d, 1e-3); cand.push([L.w / (1 + d * d / 900) * (fr > -0.2 ? 1 : 0.15), L, z]); }
+      for (const oz of offs) for (const L of all) { const z = L.p.z + oz; if (z > cp.z + 40 || z < cp.z - 160) continue; tmp2.set(L.p.x - cp.x, L.p.y - cp.y, z - cp.z); const d = tmp2.length(), fr = tmp2.dot(tmp) / Math.max(d, 1e-3); const ko = U.uOut.value > 0 && !L.keep ? outageAt(z, U.uOut.value) : 1; cand.push([L.w * (0.04 + 0.96 * ko) / (1 + d * d / 900) * (fr > -0.2 ? 1 : 0.15), L, z, ko]); }
       cand.sort((a, b) => b[0] - a[0]);
-      for (let i = 0; i < NL; i++) { const c = cand[i]; if (c) { const L = c[1]; U.uLP.value[i].set(L.p.x, L.p.y, c[2], L.R); U.uLC.value[i].set(L.c.x, L.c.y, L.c.z, L.s); } else U.uLP.value[i].set(0, -99, 0, 0); }
+      for (let i = 0; i < NL; i++) { const c = cand[i]; if (c) { const L = c[1]; U.uLP.value[i].set(L.p.x, L.p.y, c[2], L.R); U.uLC.value[i].set(L.c.x * c[3], L.c.y * c[3], L.c.z * c[3], L.s); } else U.uLP.value[i].set(0, -99, 0, 0); }
       // 鏡の向こうのカメラ（y=0 の面で折り返す。上下逆さの向きのまま描き、路面は射影で読む）
       vc.projectionMatrix.copy(camera.projectionMatrix); vc.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
       vc.position.set(cp.x, -cp.y, cp.z); camera.getWorldDirection(tmp); vc.up.set(0, 1, 0).applyQuaternion(camera.quaternion).multiply(tmp2.set(1, -1, 1));

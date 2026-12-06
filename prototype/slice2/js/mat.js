@@ -6,9 +6,10 @@ import * as THREE from 'three';
 export const STAGE = (() => { try { return (window.RIDE && window.RIDE.query && window.RIDE.query.get('stage')) || ''; } catch (e) { return ''; } })();
 export const NOON = STAGE === '1';
 export const STAGE2 = STAGE === '2';   // ステージ2「西日の通り」（夕〜かたわれ時。区画は夕方のまま、宵への進みは stage2.js が EVE で動かす。docs/78 §33）
+export const STAGE4 = STAGE === '4';   // ステージ4「灯の消える街」（再開発の足場と高架・夜の雨と強風。区画は最初から 'night'、風は 0.6 から。docs/78 §36）
 export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（河川敷と鉄橋・宵〜一番星。区画は夕方のまま、宵への進みは stage3.js が EVE で動かす。docs/78 §35）
 export const STAGE5 = STAGE === '5';   // ステージ5「防波堤と灯台」（海沿いの防波堤・深夜の嵐→台風の眼→朝焼け。世界は防波堤に置き換え、時の進みは stage5.js が EVE と空で動かす。docs/78 §37）
-export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE5;   // 風で揺れる物（aSw）を描く
+export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE4 || STAGE5;   // 風で揺れる物（aSw）を描く
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
@@ -18,6 +19,13 @@ export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Mat
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）
 export const THEME = { night: false, name: 'dusk' };
+// ステージ4の停電の街区の写し（GLSL の outageAt と同じ式。night.js が点光源を落とすのに使う）。z＝世界の z。戻り値＝点灯の割合 0〜1
+const fr = (x) => x - Math.floor(x), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function outageAt(z, out) {
+  const px = Math.floor(z / 22), py = 7, p3 = [fr(px * 0.1031), fr(py * 0.1031), fr(px * 0.1031)], d = p3[0] * (p3[1] + 33.33) + p3[1] * (p3[2] + 33.33) + p3[2] * (p3[0] + 33.33);
+  const q = p3.map((v) => v + d), b = fr((q[0] + q[1]) * q[2]);
+  return ss(out - 0.04, out + 0.04, b);
+}
 export const NL = 24;   // 夜の点光源の数（街灯・自販機・店・信号・ネオン。カメラに近い順に毎コマ選ぶ）
 const NIGHT_DEF = `#ifndef NL\n#define NL ${NL}\n#endif\n`;
 // 材質の NIGHT を入れ替える（シェーダーに '#ifdef NIGHT' を含む物だけ）。戻り値＝入れ替えた数
@@ -38,6 +46,9 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uWindLvl: { value: 0 }, uCloudT: { value: 0 }, uHaze: { value: NOON ? 1 : 0 },   // uHaze：陽炎（逃げ水）の強さ。風が出ると消える
   uBend: { value: NOON ? 0.075 : 0 },   // 坂（縦断勾配）：カメラから 34m より先の道を下げ、後ろを上げる（頂点で曲げる。影と光は曲げる前の位置で計算）
   uTime: { value: 0 },
+  uOut: { value: 0 },   // ステージ4：停電の進み 0〜1（街区＝22m ごとに乱数で並べ、進みを超えない街区から灯りが消える。stage4.js）。0＝全部点灯＝他のステージでは使わない
+  uFlash: { value: 0 },   // ステージ4：稲光の明るさ 0〜1（雨の夜の陰の色へ足す。stage4.js。予兆と重ならない時だけ）
+  uS5: { value: new THREE.Vector4(1, 0, 0, 0) }, uS5b: { value: new THREE.Vector4(0, 24, -160, 1) },   // ステージ5：x＝嵐の濃さ（1＝嵐・眼、0＝朝）、y＝眼（0〜1。雲が開き星）、z＝稲光（0〜1）、w＝灯台の光の向き（rad）／b：灯台の灯の位置（カメラからの相対）と灯の強さ。stage5.js が毎コマ書く（sky.js の STAGE5 だけが読む）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },   // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
@@ -46,7 +57,6 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   // 縦切り（slice）で足した物：道の繰り返し（影の地図は元の一区間だけ。z を区間へ折り返して読む）、手応えの光（刃の光の帯・火花が周りを照らす）、街の彩度（抜けのスロー）
   uWrap: { value: new THREE.Vector2(0, 0) },            // x＝区間の始まりの z（zA）、y＝区間の長さ L（0 なら折り返さない）
   uFxPos: { value: new THREE.Vector3(0, -99, 0) }, uFxCol: { value: new THREE.Color(0, 0, 0) }, uFxRad: { value: 2.5 },
-  uS5: { value: new THREE.Vector4(1, 0, 0, 0) }, uS5b: { value: new THREE.Vector4(0, 24, -160, 1) },   // ステージ5：x＝嵐の濃さ（1＝嵐・眼、0＝朝）、y＝眼（0〜1。雲が開き星）、z＝稲光（0〜1）、w＝灯台の光の向き（rad）／b：灯台の灯の位置（カメラからの相対）と灯の強さ。stage5.js が毎コマ書く（sky.js の STAGE5 だけが読む）
   uFxPos2: { value: new THREE.Vector3(0, -99, 0) }, uFxCol2: { value: new THREE.Color(0, 0, 0) },
   uWorldSat: { value: 1 }, uWorldExpo: { value: 1 },
   // 画質の段（docs/75 §10、docs/74 §4 の軽くする順番）。uniform で切り替える＝シェーダーを組み直さない（切り替えでコマが詰まらない）
@@ -62,6 +72,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
 };
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
+export const S5_DEF = STAGE5 ? '#ifndef STAGE5\n#define STAGE5 1\n#endif\n' : '';
 export const S3_DEF = STAGE3 ? '#ifndef STAGE3\n#define STAGE3 1\n#endif\n' : '';
 export const GLSL_SKY = NIGHT_DEF + NOON_DEF + S3_DEF + S5_DEF + /* glsl */`
 uniform vec3 uSunDir; uniform float uEve;
@@ -70,7 +81,6 @@ uniform vec3 uSunDir; uniform float uEve;
 vec3 skyBase(vec3 d){
   d = normalize(d);
   float e = clamp(d.y, 0.0, 1.0);
-export const S5_DEF = STAGE5 ? '#ifndef STAGE5\n#define STAGE5 1\n#endif\n' : '';
   vec2 dh = normalize(d.xz + vec2(1e-5)); vec2 sh = normalize(uSunDir.xz);
   float az = dot(dh, sh) * 0.5 + 0.5;
   vec3 h0 = mix(vec3(0.17, 0.10, 0.21), vec3(0.46, 0.20, 0.19), pow(az, 3.0));
@@ -104,6 +114,10 @@ vec3 skyBase(vec3 d){
 vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(1.6, 1.5, 1.25) * pow(cs, 120.0) + vec3(0.45, 0.43, 0.36) * pow(cs, 9.0) * 0.30) * (1.0 - 0.6 * uEve); }
 #else
 // 描いた空の階調（かたわれ時）。霞の色もここから取るので、遠景は必ず空へ溶ける
+#ifdef STAGE5
+uniform vec4 uS5, uS5b;   // ステージ5（docs/78 §37）：x＝嵐の濃さ、y＝眼、z＝稲光、w＝灯台の光の向き／b：灯台の灯の位置と強さ。下の skyBase は朝（ふだんの階調）と嵐の地平を uS5.x で混ぜる＝霞の色が嵐でも空と合う
+#define skyBase skyBaseDawn
+#endif
 vec3 skyBase(vec3 d){
   d = normalize(d);
   float e = clamp(d.y, 0.0, 1.0);
@@ -112,10 +126,6 @@ vec3 skyBase(vec3 d){
   float a1 = pow(az, 1.5), a2 = pow(az, 4.0), a3 = pow(az, 12.0);
   // マジックアワーの帯：太陽側は 金→橙→桃→紫→藍、反対側は 低い桃紫の帯（地球の影の上）→青→藍
   vec3 s0 = mix(vec3(1.9, 0.78, 0.36), vec3(3.4, 1.55, 0.50), a3);
-#ifdef STAGE5
-uniform vec4 uS5, uS5b;   // ステージ5（docs/78 §37）：x＝嵐の濃さ、y＝眼、z＝稲光、w＝灯台の光の向き／b：灯台の灯の位置と強さ。下の skyBase は朝（ふだんの階調）と嵐の地平を uS5.x で混ぜる＝霞の色が嵐でも空と合う
-#define skyBase skyBaseDawn
-#endif
   vec3 s1 = vec3(1.75, 0.56, 0.24);
   vec3 s2 = vec3(1.05, 0.30, 0.36);
   vec3 s3 = vec3(0.44, 0.15, 0.44);
@@ -139,6 +149,11 @@ uniform vec4 uS5, uS5b;   // ステージ5（docs/78 §37）：x＝嵐の濃さ�
 #endif
   return c;
 }
+#ifdef STAGE5
+#define S5GL * (1.0 - uS5.x)
+#else
+#define S5GL
+#endif
 #ifdef STAGE3
 vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55) * (1.0 - 0.8 * uEve) * (1.0 - 0.85 * smoothstep(0.1, 0.6, uEve)); }   // ステージ3：日没後は地平の白飛びを避けて光を落とす
 #else
@@ -155,11 +170,6 @@ vec3 skyBase(vec3 d){ return mix(skyBaseDawn(d), s5Horizon(d), uS5.x); }
 #endif
 vec3 skyGrad(vec3 d){ return skyBase(d) + skyGlow(d); }
 #ifdef NIGHT
-#ifdef STAGE5
-#define S5GL * (1.0 - uS5.x)
-#else
-#define S5GL
-#endif
 // 夜の点光源：uLP＝位置と半径（負＝下向きの街灯）、uLC＝色（HDR）と霧の中の光の量
 uniform vec4 uLP[NL]; uniform vec4 uLC[NL]; uniform float uScat, uRain;
 vec3 lampLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
@@ -263,6 +273,24 @@ vec3 swayOff(vec4 s, vec3 p){
     vec3 sd = side * (r * (kind < 1.5 ? 0.16 : kind < 2.5 ? 0.20 : 0.25) * L * (0.6 + 0.4 * g) * sin(t * (0.9 + 1.4 * L) + ph * 1.3));   // 横への振れ：正面から見る遊びのカメラでも揺れが読めるよう、風下へ持ち上がるのに加えて、向きが振れる（吹き流しの首振り）
     return o + nrm * fl + sd;
   }
+  if (kind > 7.5) {   // 8 工事のシート・9 吊り物（看板・傘・ロープ・旗。ステージ4）：風が強い前提（動き出し 0）。風の向きは雨と同じ斜め（W4）
+    vec3 W4 = normalize(vec3(0.62, 0.0, 0.78)), sd4 = vec3(W4.z, 0.0, -W4.x);
+    float L4 = clamp(uWindLvl, 0.0, 1.0), g4 = 0.7 + 0.3 * sin(t * 0.55 + ph * 0.7) * sin(t * 0.21 + 1.3) + 0.25 * sin(t * 1.9 + ph) * L4;   // 突風の息（強い時ほど速い息が乗る）
+    if (kind < 8.5) {   // シート：足場に張った布。上と横の縁は留まっていて、中ほどが大きく膨らみ（面の向きの側へ吸われたり押されたり）、波打ってはためく。ph>=5 は面が +x を向く
+      float face = ph >= 5.0 ? -1.0 : 1.0, php = ph >= 5.0 ? ph - 5.0 : ph, u = s.z, v = s.w;   // u：横 0〜1、v：上から 0〜1
+      float pin = sin(3.14159 * clamp(u, 0.0, 1.0)) * smoothstep(0.0, 0.35, v) * (1.0 - 0.35 * smoothstep(0.8, 1.0, v));
+      float bil = (0.45 + 0.55 * sin(t * (0.8 + 0.9 * L4) + php)) * g4;                     // 膨らみ：ゆっくり吸われては押される
+      float fl = sin(t * (6.0 + 9.0 * L4) + u * 9.0 + v * 5.0 + php * 2.0) * 0.07 + sin(t * (3.1 + 4.0 * L4) - v * 6.0 + php) * 0.10;   // はためき（波が風下から風上へ）
+      vec3 nf = vec3(face, 0.0, 0.0);
+      return nf * (s.x * L4 * pin * (bil * 0.9 + fl)) + W4 * (s.x * L4 * pin * 0.18 * sin(t * (1.4 + 2.0 * L4) + php)) + up * (-0.06 * s.x * L4 * pin);
+    }
+    // 吊り物（看板・傘・ロープ・旗）：吊り元を軸に風下へ大きく振れる。s.x＝重さの逆数（軽いほど大きく）、s.w＝吊り元からの距離（m）
+    float r = s.w, th = (0.55 + 0.35 * s.x) * pow(L4, 0.7) * g4 + (0.20 + 0.18 * s.x) * L4 * sin(t * (1.6 + 2.2 * L4) + ph);
+    vec3 o = W4 * (r * sin(th)) + up * (r * (1.0 - cos(th)));
+    vec3 sd = sd4 * (r * 0.22 * L4 * sin(t * (1.0 + 1.6 * L4) + ph * 1.3));
+    float fl2 = sin(t * (4.0 + 8.0 * L4) - r * 3.0 + ph) * 0.05 * L4 * s.x;
+    return o + sd + (W4 * cos(th) - up * sin(th)) * fl2;
+  }
   if (kind > 5.5 && kind < 7.5) {   // 6 提灯・7 暖簾（ステージ2）：吊り元を軸に風下へ振れる。提灯は硬い箱の振り子（形は変えず、ゆっくり大きく）、暖簾は下が大きく翻る
     float r = s.w, lan = kind < 6.5 ? 1.0 : 0.0;
     float th = (lan > 0.5 ? 0.42 : 0.9) * pow(L, 0.8) * g + (lan > 0.5 ? 0.12 : 0.22) * L * sin(t * (lan > 0.5 ? 1.1 + 1.3 * L : 2.0 + 3.0 * L) + ph);
@@ -300,7 +328,7 @@ void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
-uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit;
+uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
 uniform float uWindLvl;   // ステージ3の川面が読む（風の強さ）
@@ -328,6 +356,8 @@ vec3 lampSpec(vec3 p, vec3 r, float gloss){ vec3 o = vec3(0.0); vec2 rh = normal
     o += uLC[i].rgb * exp(-dAz * dAz / (sAz * sAz) - dEl * dEl / (sEl * sEl)) / (1.0 + l * l * 0.012); }
   return o; }
 #endif
+// ステージ4の停電：22m の街区ごとの乱数 b（0〜1）が停電の進み uOut を超えない街区の灯り（発光）が消える。JS の写し＝stage4.js の outage（night.js が点光源も同じ式で落とす）
+float outageAt(float z){ float b = hash12(vec2(floor(z / 22.0), 7.0)); return smoothstep(uOut - 0.04, uOut + 0.04, b); }
 vec2 skyUv(vec3 d){ float a = atan(d.x, -d.z); float el = asin(clamp(d.y, 0.0, 1.0)); return vec2(a / 6.2831853 + 0.5, sqrt(el / 1.5707963)); }
 #ifdef SWAY
 varying float vLeaf; varying vec4 vSw;
@@ -409,6 +439,9 @@ void main(){
   if (uMirrorPass > 0.5 && vW.y < 0.15 && abs(n.y) > 0.7) discard;   // 映り込みの描画：路面に敷いた物（標示・線路・板）は映さない
 #endif
   vec3 alb = t.rgb * vC;
+#ifdef NIGHT
+  if (uOut > 0.0) em *= mix(outageAt(vW.z), 1.0, step(2.9, em));   // 停電（ステージ4）：灯りの発光が街区ごとに消える。工事灯（発光 2.9 以上）だけが残る
+#endif
 #if defined(SWAY) && defined(NOON)
   if (vSw.y >= 10.0 && vSw.y < 20.0) alb = noboriPat(vSw.z, vSw.w / 2.8, alb);
 #endif
@@ -467,6 +500,7 @@ void main(){
   vec3 amb = mix(uGndCol, uSkyCol, n.y * 0.5 + 0.5) * (0.86 + 0.24 * smoothstep(0.0, 10.0, vW.y));   // 高い所ほど空を多く見る
   float toSun = max(dot(normalize(n.xz + vec2(1e-4)), normalize(uSunDir.xz)), 0.0) * (1.0 - abs(n.y));
   amb += uWarmCol * (0.10 + 0.50 * toSun * toSun);
+  amb += vec3(0.50, 0.58, 0.95) * uFlash * 0.9;   // 稲光（ステージ4。夜の陰の色へ足す）
   vec3 col = alb * (amb * ao + uSunCol * lit * (0.35 + 0.65 * max(ndl, 0.0)));
 #ifdef NIGHT
   col = alb * 0.88 * (amb * ao + lampLight(vW, n) * mix(1.0, ao, 0.5));   // 雨に濡れて少し暗い壁を、近くの灯りが照らす

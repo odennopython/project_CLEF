@@ -14,8 +14,15 @@
 
   // ───────────────────────── 進行の保存 ─────────────────────────
   const fresh = () => ({ v: 1, cleared: {}, st: {}, skills: {}, shown: {}, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } });
-  const fill = (o) => { o.skills = o.skills || {}; o.shown = o.shown || {}; o.ring = Object.assign({ best: 0, fights: 0, tries: 0, deaths: 0 }, o.ring || {}); return o; };   // 古い保存にも足す（v は 1 のまま。足した欄だけ）
-  const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 1 && o.cleared && o.st) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
+  // 保存の中身は型を確かめて作り直す（壊れた保存・手で書き換えた保存でも落ちない。数でない物は 0、印は 1 だけ。docs/78 §38）
+  const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x) => (typeof x === 'number' && isFinite(x) && x > 0 ? Math.min(x, 1e7) : 0), keyOk = (k) => /^[0-9]{1,3}$/.test(k), flagKeyOk = (k) => /^[a-z]{1,16}$/.test(k);
+  const fill = (o) => { const r = fresh();
+    if (isObj(o.cleared)) for (const k of Object.keys(o.cleared)) if (keyOk(k) && o.cleared[k]) r.cleared[k] = 1;
+    if (isObj(o.st)) for (const k of Object.keys(o.st)) if (keyOk(k) && isObj(o.st[k])) { const e = o.st[k]; r.st[k] = { tries: num(e.tries), clears: num(e.clears), deaths: num(e.deaths), maxSet: Math.min(11, num(e.maxSet)), bestSec: num(e.bestSec) }; }
+    for (const f of ['skills', 'shown']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (flagKeyOk(k) && o[f][k]) r[f][k] = 1;
+    if (isObj(o.ring)) for (const k of Object.keys(r.ring)) r.ring[k] = num(o.ring[k]);
+    r.ring.best = Math.min(r.ring.best, 30); return r; };   // 古い保存にも足す（v は 1 のまま。足した欄だけ）
+  const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (isObj(o) && o.v === 1 && isObj(o.cleared) && isObj(o.st)) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
   const P = read(); let saveOk = null;
   const write = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
   const rec = (n) => (P.st[n] = P.st[n] || { tries: 0, clears: 0, deaths: 0, maxSet: 0, bestSec: 0 });
@@ -69,6 +76,28 @@
     boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki',   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
       ov: { tempo: 0.9, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.74, phases: 2, away: 0.6, read: 0.5, counter: 0.3 } },
   };
+  // ステージ4「灯の消える街」（再開発の足場と高架・夜の雨と強風。docs/87 §5.4、docs/78 §36）。風は最初から強い（0.6〜。4 戦ぶん上がって、ボスで 1）。敵は鳶が主（桔梗紫の法被・大柄・長い予兆と遅らせ）、燕の代役（群青の猫足）、定速会の小柄な者。
+  //   予兆が長く遅らせ（delay）が多い鳶を、ステージ1〜2より重く（dmg・parry 高め）。1 対 3 の組は作れない（同時に描く人物は 1 人、順番に攻める 2 人まで）ので、2 人に畳む。ボス＝纏持ち（第一形：纏を回す＝房が開き切った時が打ち、第二形：雨で房が重く、回りが遅い）。
+  const STAGE4 = {
+    n: 4, id: 'tomoshibi', title: '灯の消える街',
+    wind: { start: 0.6, perSet: 0.04, boss: 1 },
+    restart: [0],
+    sets: [
+      { foes: [T({ tempo: 1.12, pause: [0.5, 0.8], delay: 0.2, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'tobi' })] },                                                                               // 1 鳶（長い予兆）
+      { foes: [T({ tempo: 1.1, pause: [0.46, 0.76], delay: 0.28, dmg: 1.4, parry: 0.14 }, 'pass', { look: 'tobiB' })] },                                                                                      // 2 後ろから
+      { foes: [T({ tempo: 1.08, pause: [0.44, 0.7], delay: 0.26, dmg: 1.45, parry: 0.14 }, 'front', { side: 1, look: 'tobi' }), N({ tempo: 0.98, delay: 0.3, dmg: 1.45, parry: 0.14 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 3 鳶＋燕
+      { foes: [T({ tempo: 1.08, pause: [0.44, 0.7], delay: 0.32, dmg: 1.5, parry: 0.16 }, 'front', { side: -1, look: 'tobiC' }), N({ tempo: 1.0, delay: 0.38, dmg: 1.38, parry: 0.18 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 4 鳶＋猫足
+      { foes: [T({ tempo: 1.06, pause: [0.42, 0.68], delay: 0.3, dmg: 1.55, parry: 0.16 }, 'front', { side: 1, look: 'tobiB' }), T({ tempo: 1.04, pause: [0.4, 0.64], delay: 0.34, dmg: 1.6, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'tobi' })] },   // 5 鳶の 2 人
+      { foes: [T({ tempo: 1.0, pause: [0.34, 0.56], dmg: 1.6, parry: 0.16, delay: 0.2 }, 'pass', { look: 'suzume' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.62, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'sumi' })] },   // 6 連雀の代役（小柄な定速会）
+      { foes: [T({ tempo: 1.05, pause: [0.4, 0.64], delay: 0.3, dmg: 1.65, parry: 0.18 }, 'pass', { look: 'tobiC' }), T({ tempo: 0.96, pause: [0.34, 0.56], dmg: 1.66, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'kaki' })] },   // 7 鳶＋定速会
+      { foes: [N({ tempo: 0.96, delay: 0.42, dmg: 1.55, parry: 0.22 }, 'front', { side: 1, look: 'tsubame' }), T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.72, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tobi' })] },   // 8 燕＋鳶
+      { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.74, parry: 0.2, brk: 1.1 }, 'front', { side: -1, look: 'tobiB' }), T({ tempo: 1.02, pause: [0.38, 0.6], delay: 0.38, dmg: 1.68, parry: 0.24 }, 'front', { path: WAIT, side: 1, look: 'tobiC' })] },   // 9 鳶の 2 人
+      { foes: [T({ tempo: 0.98, pause: [0.36, 0.56], delay: 0.36, dmg: 1.82, parry: 0.22, brk: 1.25, read: 0.3 }, 'front', { side: 1, look: 'wakashu' })] },                                                  // 10 小さな纏を持つ若い衆
+    ],
+    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'matoi',   // 纏持ち：第一形＝纏を回す（房が水平に開き切った時が打ち）、第二形＝雨で房が重く、回りが遅い（溜めが長く遅らせが増える）
+      ov: { tempo: 1.0, pause: [0.4, 0.62], parry: 0.24, brk: 1.5, dmg: 1.78, delay: 0.4, phases: 2, away: 0.5, read: 0.3,
+        near: [['kesa', 'gyakuF'], ['over'], ['kesa'], ['over', 'kesa']], mid: [['dash'], ['approach']], far: [['approach'], ['rush']] } },
+  };
   // ステージ3「河川敷と鉄橋」（宵〜一番星。docs/87 §5.3、docs/78 §35）。敵は定速会と猫足の組み合わせ（河原の定速会＝灰緑、燕＝群青の猫足、猫足の鈴違い）。風は弱く始まって少しずつ（草・薄・水面が答える）。
   //   ボス椋：第一形＝定速の型、第二形＝猫足の型（combat.js のボスは 1 体なので「入れ替わり」は動きの役 muku で見せる）。ステージ2の終わりより少し軽く始め、また上がる（ステージごとに難度が一度戻る）。
   const STAGE3 = {
@@ -113,7 +142,7 @@
     boss: { b: 'mufu', mood: 'boss', arrive: 'pass', look: 'mufu5',   // 無風：第一形＝鏡（ナギの型を返す）、第二形＝居合（眼の中。ほぼ動かず、一拍待ち、強い弾き返し）。lat・away・hop を小さく（動かない）、pause を長く、delay・parry を高く
       ov: { tempo: 0.94, pause: [0.4, 0.66], parry: 0.46, brk: 1.5, dmg: 1.822, delay: 0.72, phases: 2, away: 0.18, hop: 0.9, lat: [0.3, 0.6], read: 0.7, counter: 0.45 } },
   };
-  const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3 };
+  const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3, 4: STAGE4 };
   DEFS[5] = STAGE5;   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
 
   // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
@@ -151,7 +180,8 @@
     ringOpen: () => !!P.cleared[1],
     ringBest: () => P.ring.best,
     // 保存の次に遊ぶステージ（クリア済みの次。無ければ最後のステージ）
-    next: () => { let n = 1; while (P.cleared[n] && n < S.max) n++; return n; },
+    //   定義の無い番号は飛ばす（ステージ 4 が無い間も 5 へ進める）。全部クリア済みなら 1（周回。技は残る）
+    next: () => { for (let n = 1; n <= S.max; n++) if (DEFS[n] && !P.cleared[n]) return n; return 1; },
     // 出来事の記録（言葉の画面は無い。数だけ）
     noteTry: (n) => { if (S.ring) { RK().tries++; write(); return; } rec(n).tries++; write(); },
     noteReach: (n, setIdx) => { if (S.ring) { const r = RK(), done = setIdx - 1; if (done > r.fights) { r.fights = done; r.best = Math.floor(done / RING.per); write(); } return; } const r = rec(n); if (setIdx > r.maxSet) { r.maxSet = setIdx; write(); } },
@@ -170,6 +200,8 @@
   // ?stage の既定：指定が無ければ保存の次のステージ。?stage=0 は旧の 3 戦。定義の無い番号も旧の 3 戦（世界の昼夜は mat.js が ?stage=1 の時だけ昼）
   // 環（?ring）：世界はステージ1のまま（?stage=1。昼の街・風の強さ 1 から）、敵と規則だけ環にする
   if (Q.has('ring') && !Q.has('stage')) { Q.set('stage', '1'); if (!Q.has('wind')) Q.set('wind', '1'); }
+  if (Q.get('stage') === '4' && !Q.has('mirf')) Q.set('mirf', '30');   // ステージ4：夜の映り込みで街を描く先を 65m → 30m に（三角形の予算。足場やシートの映りは近くだけ。main.js の MIRF が読む）
+  if (Q.get('stage') === '4' && !Q.has('wind')) Q.set('wind', '0.6');   // ステージ4は風が強い所から（wind_state.js が起動時にこの値を読む）
   if (!Q.has('stage')) Q.set('stage', String(S.next()));
   const q = +Q.get('stage') || 0;
   S.n = DEFS[q] ? q : 0;

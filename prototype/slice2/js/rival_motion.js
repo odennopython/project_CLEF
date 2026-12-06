@@ -566,6 +566,24 @@ for (const k of Object.keys(ROLE.neko.moves)) { const f = ROLE.neko.moves[k][0],
   const chain = /^(quick2|gyakuF|kaeshi)$/.test(k);
   ROLE.maneki.moves[k] = [chain ? f : Object.assign({}, f, { t: tn, label: '招き：' + f.label, desc: '手招き（鈴）の一拍 → ' + f.desc })];
   ROLE.maneki.p2.moves[k] = [chain ? f : Object.assign({}, f, { t: sn, label: '招き（虚）：' + f.label, desc: '手招き → 止まる → 手を替える → ' + f.desc })]; }
+// ════════════════ 纏持ち（定速会の頭。ステージ4のボス。docs/87、docs/78 §36）════════════════
+// 姿は chars.js の look 'matoi'（鉢巻・法被・纏）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に纏を頭の上で一回しする一拍**を足す（房が開く＝tell の間の chars.js が房を開く）：
+//   杖を立てて頭上へ上げ → 先が円を描く（右→奥→左）→ 肩へ落として元の担ぎへ移る。担ぎの頂点・止めは元の予兆と同じ＝弾きの窓の読みは定速会と同じ。
+//   第二形：纏が重く（房が開き切り）、腰が低く、回す一拍が長い（'v' 接頭）。回す前の溜めが長い分だけ読みやすいが、元の予兆まで半拍遅れで来る（combat.js の delay）。
+const MX0 = P(TG, { hp: [-0.08, -0.26, -0.06], hr: [-0.5, 0.2, 0.02], cr: [-0.1, 0.2, 0], rh: [-0.2, 1.7, 0.2], re: [-0.5, -0.3, -0.2], lh: [0.26, 1.2, 0.3], sw: [0.1, 1.0, 0.1] });   // 杖を頭の上へ立てる
+const MQ1 = { sw: [0.55, 0.9, 0.0], cr: [-0.1, 0.34, 0] }, MQ2 = { sw: [0.0, 0.9, 0.55], cr: [-0.1, 0.0, 0] }, MQ3 = { sw: [-0.55, 0.9, 0.0], cr: [-0.1, -0.3, 0] }, MX1 = P(MX0, MQ1), MX2 = P(MX0, MQ2), MX3 = P(MX0, MQ3);   // 先が円を描く
+const MXV0 = P(MX0, { hp: [-0.12, -0.34, -0.08], cr: [-0.28, 0.2, 0], sw: [0.1, 0.9, 0.2] });   // 第二形：腰を低く、重く
+reg('rv_tei_nride', [[0, MX0], [0.5, P(MX0, { hp: [-0.07, -0.23, -0.06], sw: [0.18, 1.0, 0.0] }), 'io'], [1, MX0, 'io']], { dur: 2.4, loop: true });
+reg('rv_tei_vride', [[0, MXV0], [0.5, P(MXV0, { hp: [-0.11, -0.31, -0.08] }), 'io'], [1, MXV0, 'io']], { dur: 2.2, loop: true });
+reg('rv_tei_nintro', [[0, TG, 'step'], [0.3, MX0, 'out', LAG.raise], [0.5, MX1, 'io'], [0.66, MX2, 'io'], [0.82, MX3, 'io'], [1, TG, 'io', LAG.settle]], { dur: 1.4, fit: false });
+const MXH = { n: 0.46, v: 0.58 };   // 回す一拍が終わり、元の担ぎへ移り始める時刻（予兆の長さに対する 0〜1）
+const mspin = (nm, base, k) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const h = MXH[k], A = k === 'v' ? MXV0 : MX0, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
+  return reg(nm, [[0, b.src[0][1], 'step'], [0.12, A, 'out', LAG.raise], [h * 0.4, P(A, MQ1), 'io'], [h * 0.64, P(A, MQ2), 'io'], [h * 0.86, P(A, MQ3), 'io'], [h, A, 'lin'], ...rest], { sec: k === 'v' ? 1.1 : 0.95 }); };
+ROLE.matoi = { pre: 'rv_tei_', label: '纏持ち（第一形）', moves: {}, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'nride', intro: 'nintro' }) };
+ROLE.matoi.p2 = { pre: 'rv_tei_', label: '纏持ち（第二形＝重い纏）', moves: {}, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'vride' }) };
+for (const k of ['kesa', 'gyaku', 'quick', 'over', 'thrust', 'pierce', 'dash', 'rush', 'sweep', 'leap']) { const f = ROLE.teisoku.moves[k][0];
+  for (const [R, pf, lab] of [[ROLE.matoi, 'n', '纏持ち'], [ROLE.matoi.p2, 'v', '纏持ち（重）']]) { const tn = pf + f.t; if (!RV_ANIMS['rv_tei_' + tn]) mspin('rv_tei_' + tn, 'rv_tei_' + f.t, pf); R.moves[k] = [Object.assign({}, f, { t: tn, label: lab + '：' + f.label, desc: '纏を頭上で回す一拍 → ' + f.desc })]; } }
+for (const R of [ROLE.matoi, ROLE.matoi.p2]) for (const k of Object.keys(ROLE.teisoku.moves)) if (!R.moves[k]) R.moves[k] = ROLE.teisoku.moves[k];
 // 椋（ステージ3のボス。docs/78 §35）：第一形＝定速会の動き、第二形＝猫足の動き（群れが入れ替わる。combat.js はボス 1 体なので、動きの役で「入れ替わり」を見せる）
 ROLE.muku = Object.assign({}, ROLE.teisoku, { label: '椋（第一形＝定速の型）' });
 ROLE.muku.p2 = Object.assign({}, ROLE.neko, { label: '椋（第二形＝猫足の型）' });

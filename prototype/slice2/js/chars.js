@@ -53,13 +53,13 @@ export const LOOKS = {
   suzume: { cloth: [0.06, 0.55, 0.74], dark: [1.9, 1.5, 1.0], hair: [[0.2, 0.12, 0.06], [0.62, 0.4, 0.22]], skin: [1.0, 0.9, 0.8], build: [0.9, 0.92, 0.9] },
   deshi: { cloth: [0, 0.12, 1.38], dark: [1.2, 1.4, 1.55], hair: [[0.02, 0.02, 0.03], [0.2, 0.2, 0.24]], skin: [1.0, 0.95, 0.9], build: [0.98, 1.02, 0.97] },
   maneki: { cloth: [0, 0.07, 1.6], dark: [6.5, 0.5, 0.42], hair: [[0.03, 0.025, 0.04], [0.25, 0.2, 0.28]], skin: [1.04, 1.0, 0.96], build: [1.0, 1.03, 1.0], props: 'maneki' },
+  // ステージ4（docs/78 §36）：鳶（桔梗紫の法被・大柄・白鉢巻・鳶口）、燕の代役（群青の猫足）、小さな纏を持つ若い衆、纏持ち（藍の刺し子の半纏・大きな纏）
+  tobi: { cloth: [0.79, 0.85, 0.62], dark: [1.3, 1.25, 1.7], hair: [[0.015, 0.015, 0.02], [0.17, 0.16, 0.19]], skin: [0.96, 0.86, 0.76], build: [1.1, 1.07, 1.1], props: 'tobi' },
+  tobiB: { cloth: [0.69, 0.8, 0.55], dark: [1.2, 1.3, 1.9], hair: [[0.2, 0.2, 0.22], [0.8, 0.8, 0.84]], skin: [0.92, 0.82, 0.72], build: [1.13, 1.04, 1.12], props: 'tobi' },
+  tobiC: { cloth: [0.87, 0.75, 0.6], dark: [1.7, 1.2, 1.5], hair: [[0.1, 0.05, 0.03], [0.4, 0.22, 0.12]], skin: [1.0, 0.9, 0.8], build: [1.06, 1.1, 1.06], props: 'tobi' },
   // ステージ3（docs/78 §35）：河原の定速会（宵の藍に沈む灰緑）、椋（群れのまとめ役。灰褐色の羽織、白い斑の髪）
   kawara: { cloth: [0.33, 0.45, 0.62], dark: [1.2, 1.35, 1.6], hair: [[0.05, 0.05, 0.06], [0.3, 0.3, 0.34]], skin: [0.97, 0.88, 0.8], build: [1.03, 1.0, 1.03] },
   muku: { cloth: [0.08, 0.38, 0.6], dark: [1.4, 1.25, 1.1], hair: [[0.45, 0.45, 0.48], [1.25, 1.25, 1.3]], skin: [0.97, 0.9, 0.82], build: [1.02, 1.04, 1.02] },
-};
-const LK_GLSL = `
-uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW;
-vec3 lkHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
   tsubame: { cloth: [0.62, 0.9, 0.5], dark: [1.0, 1.3, 2.3], skin: [1.02, 0.95, 0.9], build: [0.96, 1.05, 0.95] },
   wakashu: { cloth: [0.79, 0.7, 0.8], dark: [1.5, 1.4, 1.8], hair: [[0.12, 0.06, 0.03], [0.5, 0.28, 0.14]], skin: [1.02, 0.93, 0.85], build: [0.95, 0.97, 0.95], props: 'matoi', sz: 0.55 },
   matoi: { cloth: [0.7, 0.9, 0.55], dark: [1.0, 1.1, 2.0], hair: [[0.5, 0.5, 0.52], [1.3, 1.3, 1.35]], skin: [0.93, 0.83, 0.72], build: [1.12, 1.08, 1.12], props: 'matoi', sz: 1 },
@@ -69,6 +69,10 @@ vec3 lkHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.b
   mufu5: { cloth: [0.55, 0.5, 1.15], dark: [1.3, 1.35, 1.6], hair: [[0.2, 0.2, 0.22], [0.9, 0.9, 0.95]], skin: [0.98, 0.95, 0.95], build: [1.0, 1.03, 1.0] },
   agyo: { cloth: [-0.01, 1.05, 0.9], dark: [1.8, 1.0, 0.9], hair: [[0.015, 0.01, 0.01], [0.15, 0.1, 0.1]], skin: [1.0, 0.88, 0.8], build: [1.1, 1.0, 1.1] },
   ungyo: { cloth: [0.62, 0.8, 0.8], dark: [0.9, 1.2, 1.9], hair: [[0.01, 0.01, 0.02], [0.1, 0.12, 0.2]], skin: [1.0, 0.94, 0.9], build: [0.95, 1.04, 0.95] },
+};
+const LK_GLSL = `
+uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW;
+vec3 lkHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
 vec3 lkRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 vec3 lookTint(vec3 b, float k, vec3 vc, float ol){
   if (k < .5) {
@@ -296,7 +300,57 @@ function manekiProps(ctx) {
   P.dispose = () => { for (const g of [P.hy, P.head]) if (g) { if (g.parent) g.parent.remove(g); g.traverse((x) => { if (x.geometry && !x.userData.isLine) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } };
   return P;
 }
+// ステージ4の小物（鳶の鉢巻と鳶口、纏持ちの纏）。構造は番太・招きの小物と同じ（head＝頭の骨に付けた鉢巻、hy＝右手の骨に付けた得物の先の物、reset・dispose・drop・step）。
+//   得物の先は ctx.staff（右手の骨からの相対：tip＝先、back＝石突き）。形は杖の軸（back→tip）に沿った局所の座標（y＝軸）で作り、右手の骨へ付ける（杖と一緒に動く）。
+//   纏：杖の先の玉＋輪（板）＋房（細い板を輪から外へ・下へ）。房の開き（P.open 0〜1）は、輪の局所の y（軸）を縮め、x・z（横）を広げる＝「垂れた房」が「水平に開き切った房」になる。
+function hachimaki(ctx, k = 1) {
+  const { s, rest, frames, cm, H } = ctx, bone = (n) => H.getRawBoneNode(n);
+  const HC = rest.head.clone().add(V(0, 0.075 * s, 0.012 * s)), gs = [];
+  const ring = new THREE.TorusGeometry(0.112 * s * k, 0.0105 * s, 6, 18); ring.rotateX(Math.PI / 2); ring.rotateZ(0.0); ring.translate(HC.x, HC.y + 0.055 * s, HC.z - 0.004 * s); gs.push(ring);   // 白い鉢巻（額の高さ）
+  for (const sx of [-1, 1]) { const t = new THREE.BoxGeometry(0.016 * s, 0.075 * s, 0.006 * s); t.rotateZ(sx * 0.35); t.translate(HC.x + sx * 0.02 * s, HC.y + 0.02 * s, HC.z - 0.118 * s); gs.push(t); }   // 後ろで結んだ端
+  const g = mergeGeometries(gs.map((x) => { x.deleteAttribute('uv'); return x; }), false); g.applyMatrix4(frames.head); const mat = cm({ color: 0xece8de, name: 'hachimaki' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
+  const line = outlineOf(me, mat, 0.0011); const gr = new THREE.Group(); gr.add(me, line); bone('head').add(gr); return gr;
+}
+// 軸の局所の枠（y＝杖の軸、原点＝杖の先）を右手の骨に付ける
+function staffFrame(ctx) {
+  const { staff, H } = ctx, ax = staff.tip.clone().sub(staff.back).normalize(), gr = new THREE.Group(), inner = new THREE.Group();
+  gr.position.copy(staff.tip); gr.quaternion.setFromUnitVectors(V(0, 1, 0), ax); gr.add(inner); H.getRawBoneNode('rightHand').add(gr); return { outer: gr, inner };
+}
+function tobiProps(ctx) {
+  const { s, cm } = ctx, P = { on: false, hy: null, head: null, open: 0 };
+  P.head = hachimaki(ctx, 1);
+  const { outer } = staffFrame(ctx), gs = [];   // 鳶口：先の鉄の金具（軸に直角に出た鉤＋先の尖り）。柄の先から 0.1m 下に付け根
+  const bx = (w, h, d, x, y, z, rz = 0) => { const b = new THREE.BoxGeometry(w * s, h * s, d * s); b.deleteAttribute('uv'); b.rotateZ(rz); b.translate(x * s, y * s, z * s); gs.push(b); };
+  bx(0.034, 0.16, 0.034, 0, 0.02, 0); bx(0.2, 0.026, 0.026, 0.1, 0.1, 0);   // 金具の胴と、横へ出る鉤の腕
+  bx(0.026, 0.12, 0.026, 0.2, 0.14, 0, -0.22); bx(0.02, 0.07, 0.02, 0.215, 0.215, 0, -0.5);   // 鉤の先（上へ曲がって尖る）
+  const g = mergeGeometries(gs, false), mat = cm({ color: 0x6d7077, name: 'tobiguchi' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
+  const line = outlineOf(me, mat, 0.0012); outer.add(me, line); P.hy = outer;
+  P.on = true; P.drop = () => {}; P.step = () => {}; P.reset = () => {}; P.setOpen = () => {};
+  P.dispose = () => { for (const g of [P.hy, P.head]) if (g) { if (g.parent) g.parent.remove(g); g.traverse((x) => { if (x.geometry && !x.userData.isLine) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } };
+  return P;
+}
+function matoiProps(ctx, sz = 1) {
+  const { s, cm } = ctx, P = { on: false, hy: null, head: null, open: 0, tip: null };
+  P.head = hachimaki(ctx, 1);
+  const { outer, inner } = staffFrame(ctx), ZS = sz * s, gs = [], ts = [];
+  const sph = (x, y, z, sx, sy, sz2, geo) => { const g = new THREE.SphereGeometry(1, 10, 8); g.scale(sx * ZS, sy * ZS, sz2 * ZS); g.translate(x * ZS, y * ZS, z * ZS); g.deleteAttribute('uv'); geo.push(g); };
+  sph(0, 0.1, 0, 0.1, 0.1, 0.1, gs);                                               // 玉（杖の先）
+  { const c = new THREE.CylinderGeometry(0.2 * ZS, 0.2 * ZS, 0.025 * ZS, 14); c.deleteAttribute('uv'); c.translate(0, -0.03 * ZS, 0); gs.push(c);        // 輪（円盤）
+    const c2 = new THREE.CylinderGeometry(0.035 * ZS, 0.05 * ZS, 0.5 * ZS, 8); c2.deleteAttribute('uv'); c2.translate(0, 0.28 * ZS, 0); gs.push(c2); }   // 玉を支える柱
+  const mat = cm({ color: 0xe9e6dc, name: 'matoi_ball' }), mat2 = cm({ color: 0x3a3f6e, name: 'matoi_fringe' });
+  const me = new THREE.Mesh(mergeGeometries(gs, false), mat); me.frustumCulled = false; const ln = outlineOf(me, mat, 0.0012); inner.add(me, ln);
+  // 房：輪の縁（半径 0.17）から出る細い板 20 枚。垂れた形（0°）・半ば（50°）・水平に開き切った形（90°）の 3 つを別々の形にして、開きで切り替える（描画回数は見える 1 つぶん＝本体と線で +2）
+  const fringes = [0, 0.9, 1.5].map((th) => { const ts = [], N = 20; for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, b = new THREE.BoxGeometry(0.03 * ZS, 0.36 * ZS, 0.012 * ZS); b.deleteAttribute('uv'); b.translate(0, -0.18 * ZS, 0); b.rotateZ(th); b.translate(0.17 * ZS, -0.04 * ZS, 0); b.rotateY(a); ts.push(b); }
+    const fr = new THREE.Mesh(mergeGeometries(ts, false), mat2); fr.frustumCulled = false; const g = new THREE.Group(); g.add(fr, outlineOf(fr, mat2, 0.0008)); g.visible = false; inner.add(g); return g; });
+  P.hy = outer; P.fringes = fringes;
+  P.setOpen = (k) => { P.open = k; const v = k < 0.18 ? 0 : k < 0.7 ? 1 : 2; fringes.forEach((g, i) => { g.visible = i === v; }); };   // 垂れた房 → 半ば → 水平に開き切った房
+  P.setOpen(0);
+  P.on = true; P.drop = () => {}; P.step = () => {}; P.reset = () => { P.setOpen(0); };
+  P.dispose = () => { for (const g of [P.hy, P.head]) if (g) { if (g.parent) g.parent.remove(g); g.traverse((x) => { if (x.geometry && !x.userData.isLine) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } };
+  return P;
+}
 // 見た目の差分を人物へ付ける口（C.setLook）。duel:start で呼ぶ（下の hookLooks）。何度呼んでも同じ結果（負けて同じ人物と戦い直す時も）
+const PROP_OF = { banta: bantaProps, maneki: manekiProps, tobi: tobiProps, matoi: matoiProps };   // 見た目の名 → 小物の作り
 function attachLook(C, ctx) {
   const { own, rr } = ctx; let props = null, built = '';
   C.lookName = 'plain'; C.hk = 1;
@@ -305,18 +359,22 @@ function attachLook(C, ctx) {
     C.lookName = name; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
-    if (K.props === 'banta' || K.props === 'maneki') { if (props && props.kind !== K.props) { props.dispose(); props = C.props = null; }
-      if (!props) { props = C.props = (K.props === 'banta' ? bantaProps : manekiProps)(ctx); props.kind = K.props; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
+    if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
+      if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
   };
-  C.phaseUp = () => { if (props && built === 'banta') props.drop(); };   // 第二形：拍子木を捨てる
+  C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
   let lastT = 0, lastN = '';
   const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift());
     if (built === 'banta') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, at = /^rv_tei_b[a-z]+_t$/.test(n) ? 0.3 : n === 'rv_tei_bintro' ? 0.52 : -1;   // 拍子木を打つ瞬間（rival_motion.js の CLAP.at）：音を付ける側が拾う
       if (at > 0 && n === lastN && lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('banta:clap', { name: n, t: at * d }); } lastN = n; lastT = t; }
     else if (built === 'maneki') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, tell = /^rv_nek_[mw][a-z0-9]+_t$/.test(n), rings = tell ? (n.startsWith('rv_nek_m') ? [0.22, 0.38] : [0.22]) : n === 'rv_nek_mintro' ? [0.44, 0.72] : [];   // 手招きの鈴（左の手が下へ返る時）。第二形の替えた後は鳴らさない
-      if (n === lastN) for (const at of rings) if (lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('maneki:ring', { name: n, t: at * d }); } lastN = n; lastT = t; } };
+      if (n === lastN) for (const at of rings) if (lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('maneki:ring', { name: n, t: at * d }); } lastN = n; lastT = t; }
+    else if (built === 'matoi') {   // 纏の房：予兆の間に回して開く（垂れた房 → 水平に開き切る＝打ちの時刻）。第二形は雨で重く、開き方が遅く浅い。打ちの後に垂れる
+      const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, own = /^rv_tei_[nv][a-z0-9]+_t$/.test(n), tell = own || /_t$/.test(n), strike = /_s$/.test(n), hv = !!props.heavy, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      const kT = tell ? sm((t / d - (hv ? 0.3 : 0.14)) / (hv ? 0.42 : 0.3)) * (own ? 1 : 0.5) * (hv ? 0.78 : 1) : strike ? 0.9 * (1 - sm(t / d * 2.5)) : 0;
+      props.k = (props.k || 0) + (kT - (props.k || 0)) * (1 - Math.exp(-Math.min(dt, 1 / 30) * 16)); props.setOpen(props.k); } };
   const dsp = C.dispose; C.dispose = () => { if (props) props.dispose(); dsp(); };
 }
 // duel:start（戦いが始まる時）に、R.enemy（今の相手）へ stages.js の見た目を渡す。enemy:phase で第二形の仕掛け（拍子木を捨てる）。一度だけ登録する
@@ -326,7 +384,7 @@ function hookLooks() {
   R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null; e.setLook(lk || 'plain'); e.mrole = lk && LOOK_MOTION[lk] || null; });
   R.bus.on('enemy:phase', () => { const e = R.enemy; if (e && e.phaseUp) e.phaseUp(); });
 }
-const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
+const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
 
 async function makeVRMChar(o, gltf) {
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
@@ -443,7 +501,7 @@ async function makeVRMChar(o, gltf) {
   C.stats = () => { let tris = 0; for (const m of meshes) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
   C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
-  if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames }); hookLooks(); }
+  if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
   C.play('ride', { loop: true });
   for (let i = 0; i < 40; i++) C.update(1 / 60);
   return C;
