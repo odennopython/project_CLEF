@@ -32,8 +32,8 @@ const DEF = {
   backHop: [1.7, 0.6, 3, 0.1, '退きの距離 m'], dodgeAng: [0.85, 0.3, 1.5, 0.05, '横滑りの回り込み rad'],
   flankDeg: [65, 40, 140, 5, '横取りの角度 °'], turnRate: [1, 0.3, 3, 0.05, '相手の向き直りの倍率'], farRecover: [0.8, 0.2, 2.1, 0.1, '離れた時の相手の息継ぎ s'],
   // 時間の形（旧作：弾き 135ms 止め → 420ms を 0.32 倍、見切り 950ms を 0.3 倍）
-  freeze: [0.135, 0, 0.3, 0.005, '弾きの止め s'], slowT: [0.42, 0, 1, 0.01, '弾き後のスロー s'], slowK: [0.32, 0.1, 1, 0.01, 'スローの倍率'],
-  perfSlowT: [0.62, 0, 1.2, 0.01, '一拍のスロー s'], perfSlowK: [0.2, 0.1, 1, 0.01, '一拍の倍率'], mikT: [0.95, 0, 1.5, 0.01, '見切りのスロー s'], mikK: [0.3, 0.1, 1, 0.01, '見切りの倍率'],
+  freeze: [0.16, 0, 0.3, 0.005, '弾きの止め s'], slowT: [0.56, 0, 1, 0.01, '弾き後のスロー s'], slowK: [0.24, 0.1, 1, 0.01, 'スローの倍率'],   /* 2026-12-06 派手に（docs/78 §30）：倍率を下げて実時間を延ばす。ゲーム時間では旧と同じ長さ（0.42×0.32≈0.56×0.24）なので、弾き返しの窓・読みの難しさは変えない */
+  perfSlowT: [0.9, 0, 1.2, 0.01, '一拍のスロー s'], perfSlowK: [0.14, 0.1, 1, 0.01, '一拍の倍率'], mikT: [0.95, 0, 1.5, 0.01, '見切りのスロー s'], mikK: [0.3, 0.1, 1, 0.01, '見切りの倍率'],
   cutStop: [0.08, 0, 0.2, 0.005, '斬りの止め s'], bigStop: [0.15, 0, 0.3, 0.005, '大きい斬りの止め s'],
   // カメラ（旧作：後ろ 4.3m＋(d−3)×0.4、右 1.05m、高さ 3.2m、注視 62%、縦画面の画角 54°、なじみ 5/s）
   camBack: [5.2, 2.5, 9, 0.1, 'カメラ：後ろ m'], camBackK: [0.45, 0, 1, 0.05, 'カメラ：離れると引く'], camH: [2.2, 1, 5, 0.1, 'カメラ：高さ m'], camSide: [0.75, 0, 2, 0.05, 'カメラ：肩越し m'],
@@ -160,7 +160,7 @@ function makeSim(o) {
   S.dirPE = dirPE;
   const tween = (a, tx, tz, dur, ease, pass) => { const hw = C.roadW / 2; tx = clamp(tx, -hw, hw); a.tw = { fx: a.x, fz: a.z, tx, tz, t0: S.gt, dur: Math.max(0.01, dur), ease: ease || smooth, pass: !!pass }; };
   const setMode = (m, dur) => { S.mode = m; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk') { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
-  const slow = (freeze, dur, k) => { S.freezeUntil = Math.max(S.freezeUntil, S.rt + freeze); S.slowUntil = Math.max(S.slowUntil, S.rt + freeze + dur); S.slowScale = k; };
+  const slow = (freeze, dur, k) => { S.freezeUntil = Math.max(S.freezeUntil, S.rt + freeze); S.slowUntil = Math.max(S.slowUntil, S.rt + freeze + dur); S.slowScale = k; S.slowDur = dur; };   // slowDur：戻りの緩急（step）が使う
   // 斬れる時＝差・技の後の隙・退き。ただし相手が身を固めている間（guardUntil：3 太刀を入れた直後、退きの出がかり、弾き返した直後）は斬れない＝斬りは刃ごと弾かれる（旧作の値。kaze では置いたまま読まれていなかった）。
   //   旧は「3 太刀の後は相手が離れて空振り」で差を閉じていたが、斬りが相手を追うようになった（docs/78 §11）ので、差を閉じる役は「身を固める」に移した＝届かない空振りは、かわされた時と遠すぎる時だけ
   const cuttable = () => S.gt >= S.guardUntil && (S.mode === 'open' || S.mode === 'staggered' || S.mode === 'retreat' || (S.mode === 'attack' && S.action && S.action.resolved));
@@ -326,7 +326,7 @@ function makeSim(o) {
     emit('eblock', { step: pa.kind });
   }
   function enemyDeflect(why) {   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
-    slow(0.11, 0.52, 0.3); S.guardUntil = S.gt + 0.26;
+    slow(0.14, 0.72, 0.22); S.guardUntil = S.gt + 0.26;
     const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) { S.pa.recoil = S.gt; S.pa.deflected = true; }   // deflected：見せ方だけの印（present.js が「弾かれた」の形を出す。かわされた時は出さない）
     En.B = clamp(En.B + BRK.deflected, 0, 100); P.P = clamp(P.P + 3 * C.dmg, 0, 100); P.lastHit = S.gt; S.deflects++; S.lastBlock = -9;
     emit('deflected', { why: why || '', step: S.pa ? S.pa.kind : '' });
@@ -526,7 +526,7 @@ function makeSim(o) {
     let sc = 1;
     if (S.hold) sc = 0;   // 教えの止め：完全に止めて待つ（旧 0.02 倍は 5.5 秒で刃が届き、待てなかった）。街の流れだけ 0.3 倍で動く
     else if (S.rt < S.freezeUntil) sc = 0.04;
-    else if (S.rt < S.slowUntil) sc = S.slowScale;
+    else if (S.rt < S.slowUntil) { sc = S.slowScale; const D = S.slowDur || 0; if (D > 0.3 && S.slowScale < 0.5) { const u = 1 - (S.slowUntil - S.rt) / (D * 0.4); if (u > 0) sc = S.slowScale + (0.75 - S.slowScale) * u * u * (3 - 2 * u); } }   // 長いスロー（弾き・一拍・弾かれ）は終わりの 4 割で 0.75 倍へ緩く戻す（入りは止め → スローの 70ms のなじみ）
     else if (teachSlow()) sc = 0.4;
     // 時間の形は旧作『風の伝説』と同じ（kaeshi の step、docs/77 §1.4、docs/78 §17.2）：落ちる側は一瞬、戻る側は 70ms の時定数でなめらかに。止め（4%）→ スローへも、スロー → 等速へも、段を付けずに戻る
     { const c0 = S.cur == null ? 1 : S.cur; sc = S.cur = sc < c0 ? sc : c0 + (sc - c0) * Math.min(1, H / 0.07); if (sc > 0.995) sc = S.cur = 1; }
