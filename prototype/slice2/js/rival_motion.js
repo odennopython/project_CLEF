@@ -523,6 +523,27 @@ const ukeOf = (pre, parry, guard) => { const pa = RV_ANIMS[pre + parry]; if (!pa
   const sink = (p, k) => { const o = { hp: [p.hp[0], p.hp[1] - 0.07 * k, p.hp[2] - 0.09 * k], kn: p.kn + 0.08 * k, rh: [p.rh[0], p.rh[1] - 0.03 * k, p.rh[2] - 0.08 * k] }; if (p.gd == null) o.lh = [p.lh[0], p.lh[1] - 0.03 * k, p.lh[2] - 0.08 * k]; return P(p, o); };
   return reg(pre + parry.replace('parry', 'uke'), [[0, K0, 'step'], [0.14, sink(K0, 1), 'snap', LAG.recoil], [0.5, drift(sink(K0, 0.85), 0.004), 'lin'], [1, G, 'io', LAG.settle]], { dur: 0.42, fit: false }); };
 for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (ukeOf(pre, parry)) R.map.uke = parry.replace('parry', 'uke');
+// ════════════════ 番太（定速会の頭。老人。docs/87 §5.6：第一形＝拍子木を打ってから打つ／第二形＝拍子木を捨てる、docs/78 §32）════════════════
+// 姿は chars.js の look 'banta'（白髪・古い法被・眉と髭・左手の拍子木）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に拍子木を杖へ打つ一拍**を足す：
+//   杖を体の前に立て、左の拳（拍子木）を耳の高さへ上げる → 杖の中ほどへ打ち付ける（「カン」＝画の上の予兆の合図）→ 一呼吸 → 元の袈裟・大上段などの担ぎへ移る（2 拍の予兆）。
+//   打つ瞬間は予兆の前から 30%（bus 'banta:clap' を chars.js が出す＝音を付ける担当が拾える）。担ぎの頂点は元の予兆と同じ形・同じ止め＝弾きの窓の読みは定速会と同じ。
+//   第二形は拍子木を持たない（chars.js が phaseUp で落とす）＝**音の合図が無い**。杖を低く構え、元の予兆をそのまま使う（半拍のずれは combat.js の delay）。姿勢だけで読む関門。
+const BI = P(TG, { hp: [-0.1, -0.28, -0.1], hr: [-0.6, 0.22, 0.02], rh: [-0.2, 0.94, 0.26], sw: [0.34, 0.74, 0.58], lh: [0.3, 0.96, 0.24], le: [0.7, -0.7, -0.2] });   // 杖は右手だけで斜めに立て、左は拍子木を下げる
+const BC0 = P(TG, { hp: [-0.1, -0.3, -0.08], hr: [-0.5, 0.2, 0.02], cr: [-0.1, 0.24, 0], hd: [0.04, 0, 0], rh: [-0.22, 1.0, 0.36], re: [-0.8, -0.4, -0.2], sw: [0.1, 1, 0.14], lh: [0.34, 1.5, 0.3], le: [0.9, 0.1, -0.3], gd: null });   // 杖を前に立て、左の拳を耳の高さへ
+const BC1 = P(BC0, { cr: [0.0, 0.3, 0], hd: [0.08, 0.0, 0], lh: [-0.17, 1.28, 0.42], le: [0.5, -0.4, -0.3] });   // 打つ：杖の中ほどへ
+const BC2 = P(BC1, { hp: [-0.1, -0.31, -0.08], lh: [-0.1, 1.3, 0.4] });
+reg('rv_tei_bride', [[0, BI], [0.5, P(BI, { hp: [-0.09, -0.25, -0.09], cr: [-0.05, 0.05, 0] }), 'io'], [1, BI, 'io']], { dur: 2.6, loop: true });
+reg('rv_tei_bintro', [[0, BI, 'step'], [0.34, BC0, 'out', LAG.raise], [0.52, BC1, 'in2'], [0.66, BC2, 'lin'], [1, BI, 'io', LAG.settle]], { dur: 1.2, fit: false });
+const CLAP = { at: 0.3, hold: 0.42 };   // 予兆の長さに対する、打つ時刻（0〜1）と、担ぎへ移り始める時刻
+const bclap = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const rest = b.src.slice(1).map(([at, p, e, lag]) => [CLAP.hold + (1 - CLAP.hold) * at, p, e, lag]);
+  return reg(nm, [[0, b.src[0][1], 'step'], [0.18, BC0, 'out', LAG.raise], [CLAP.at, BC1, 'in2'], [CLAP.hold, BC2, 'lin'], ...rest], { sec: 0.9 }); };
+ROLE.banta = { pre: 'rv_tei_', label: '番太（第一形）', moves: {}, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'bride', intro: 'bintro' }) };
+for (const k of ['kesa', 'gyaku', 'quick', 'over', 'thrust', 'pierce', 'dash', 'rush', 'sweep', 'leap']) { const f = ROLE.teisoku.moves[k][0], tn = 'b' + f.t; if (!RV_ANIMS['rv_tei_' + tn]) bclap('rv_tei_' + tn, 'rv_tei_' + f.t); ROLE.banta.moves[k] = [Object.assign({}, f, { t: tn, label: '番太：' + f.label, desc: '拍子木を杖へ打つ一拍 → ' + f.desc })]; }
+for (const k of Object.keys(ROLE.teisoku.moves)) if (!ROLE.banta.moves[k]) ROLE.banta.moves[k] = ROLE.teisoku.moves[k];   // 続けて出す二の太刀（返し・速い）・弾き返しは拍子木なし
+// 第二形：拍子木は無い。杖を両手で低く構える（定速会より腰が低く、杖先が下がる）
+const B2 = P(TG, { hp: [-0.12, -0.36, -0.1], hr: [-0.68, 0.28, 0.02], cr: [-0.32, 0.3, 0], rh: [-0.22, 0.94, 0.2], sw: [0.34, 0.5, 0.8], kn: 0.17, kx: 0.17 });
+reg('rv_tei_b2ride', [[0, B2], [0.5, P(B2, { hp: [-0.11, -0.33, -0.1], cr: [-0.28, 0.26, 0] }), 'io'], [1, B2, 'io']], { dur: 2.2, loop: true });
+ROLE.banta.p2 = { pre: 'rv_tei_', label: '番太（第二形＝拍子木なし）', moves: ROLE.teisoku.moves, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'b2ride' }) };
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
@@ -536,12 +557,12 @@ export function rivalForm(role, a, phase) { let R = roleOf(role) || ROLE.teisoku
 // present.js の受け口：相手の技・状態 → 動き。戻り値＝板の横回し（null なら速さに沿わせる）。Es＝present の PR.e、killing＝とどめの進行中
 const IDLE_M = { stalk: 1, approach: 1, retreat: 1, open: 1, intro: 1 };
 export function driveRival(S, e, Es, note, killing) {
-  const a = S.action, m = S.mode, X = e.ext, gt = S.gt, R = roleOf(e.role) || ROLE.teisoku; let jy = 0, ry = 0, bf = 0, bspin = 0, bjy = 0, flip = 0, slide = null;
+  const a = S.action, m = S.mode, X = e.ext, gt = S.gt, R = roleOf(e.mrole || e.role) || ROLE.teisoku; let jy = 0, ry = 0, bf = 0, bspin = 0, bjy = 0, flip = 0, slide = null;
   if (Es.who !== e) { Es.who = e; Es.act = 0; Es.mode = ''; Es.init = false; Es.tw = null; }
   STATE.p2 = S.phase === 2 && !!R.p2;
   const play = (n, op) => { e.play(n, op); note('e:' + n); };
   if (m === 'attack' && a) {
-    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.role, a, S.phase); play(Es.form.t, { dur: Math.max(0.08, a.T - a.S - gt) }); }
+    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); play(Es.form.t, { dur: Math.max(0.08, a.T - a.S - gt) }); }
     const f = Es.form;
     if (a.lunged && !Es.lunged) { Es.lunged = true; Es.mir = f.side === 'l'; play(f.s, { dur: a.S + a.F }); }
     if (f.r && a.resolved && !Es.rec && gt >= a.T + a.F * 0.86 && !(S.queue && S.queue.length)) { Es.rec = true; play(f.r, { dur: Math.max(0.2, a.R) }); }
@@ -554,7 +575,7 @@ export function driveRival(S, e, Es, note, killing) {
     else if (m === 'falling') { if (!killing) play('down', { dur: 1.4 }); }
     else if (m === 'victory') { /* 倒れたまま */ }
     else if (m === 'defeat') play('ready');
-    else if (m === 'intro' && rivalName(e.role, 'intro')) { play('intro'); e.desatT = 0; e.rimT = 0; }
+    else if (m === 'intro' && rivalName(e.mrole || e.role, 'intro')) { play('intro'); e.desatT = 0; e.rimT = 0; }
     else { const cur = RV_ANIMS[e.animRaw || '']; if (!/ride$/.test(e.anim) && !(cur && !cur.hold && !cur.loop && e.animT < e.animDur)) play('ride', { loop: true }); e.desatT = 0; e.rimT = 0; }
   }
   // 間合いの取り・回り込み：模擬の一滑り（tween）の向きで、プッシュ／カービング／退きを選ぶ

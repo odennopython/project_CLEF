@@ -23,6 +23,56 @@ export const VRM_URLS = {
 export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu' };
 export const VRM_OF = (role) => (role === 'hero' ? 'B' : (RIVALS[role] && RIVALS[role].vrm) || 'A');
 
+// ───────── 相手の見た目の差分（docs/78 §32）─────────
+// 同じ体・同じ絵（アトラス）・同じ描画回数のまま、服の色相・下衣・髪・肌・体格を人物ごとの uniform で変える。絵は焼き直さない（テクスチャ増 0）。
+//   服（珊瑚赤の上着）：HSV の色相を回し、彩度・明度を掛ける（赤の窓の内側だけ。小物の巻き布は頂点色が白でないので触らない）。下衣・靴（暗い紺）：色を掛ける。
+//   髪：明るさで 2 色の間を引くグラデーション。肌：色を掛ける。体格：rr（板ごと）の x（肩幅と板の長さ）・y（背）・z（厚み）の倍率。
+//   割り当ては stages.js の look（名前）。名前の定義はここ（LOOKS）。無指定は元の姿（'plain'）。
+const LOOK0 = { cloth: [0, 1, 1], dark: [1, 1, 1], hair: null, skin: [1, 1, 1], build: [1, 1, 1], props: null };
+export const LOOKS = {
+  plain: {},
+  // 色相は 0〜1 の回転（珊瑚＝0）。+0.04＝橙〜褐、+0.09＝芥子、+0.27＝苔、+0.82＝葡萄、−0.03＝臙脂
+  benigara: { cloth: [0.034, 0.82, 0.8], dark: [2.5, 1.7, 1.1], hair: [[0.01, 0.01, 0.014], [0.12, 0.11, 0.13]], skin: [1.0, 0.92, 0.84], build: [0.98, 1.05, 0.96] },
+  moegi: { cloth: [0.27, 0.45, 0.45], dark: [2.3, 1.9, 1.2], hair: [[0.12, 0.06, 0.03], [0.5, 0.26, 0.12]], skin: [0.96, 0.88, 0.78], build: [1.08, 0.99, 1.08] },
+  kogane: { cloth: [0.075, 0.75, 0.9], dark: [1.7, 1.8, 1.9], hair: [[0.015, 0.015, 0.02], [0.16, 0.15, 0.18]], skin: [1.02, 0.98, 0.94], build: [1.03, 0.95, 1.05] },
+  murasaki: { cloth: [0.8, 0.4, 0.4], dark: [1.4, 1.35, 1.7], hair: [[0.2, 0.2, 0.22], [0.78, 0.78, 0.8]], skin: [1.0, 0.94, 0.88], build: [0.99, 1.0, 0.98] },
+  shiro: { cloth: [0, 0.1, 1.45], dark: [1.3, 1.3, 1.45], hair: [[0.3, 0.2, 0.08], [1.0, 0.75, 0.32]], skin: [1.05, 1.03, 1.0], build: [0.95, 1.03, 0.92] },
+  enji: { cloth: [-0.008, 0.95, 0.45], dark: [1, 1, 1], hair: [[0.01, 0.008, 0.01], [0.1, 0.08, 0.1]], skin: [0.94, 0.8, 0.7], build: [1.04, 1.05, 1.02] },
+  sabi: { cloth: [0.05, 0.62, 0.62], dark: [1.8, 1.5, 1.1], hair: [[0.18, 0.1, 0.05], [0.6, 0.36, 0.2]], skin: [0.97, 0.86, 0.74], build: [1.1, 0.97, 1.1] },
+  asagi: { cloth: [0.45, 0.35, 0.5], dark: [1.5, 1.5, 1.6], hair: [[0.02, 0.02, 0.03], [0.2, 0.2, 0.24]], skin: [1.03, 0.97, 0.93], build: [0.96, 1.04, 0.95] },
+  kuri: { cloth: [0.012, 0.9, 0.5], dark: [1.9, 1.3, 0.9], hair: [[0.22, 0.22, 0.24], [0.9, 0.9, 0.92]], skin: [0.95, 0.85, 0.76], build: [1.06, 1.0, 1.07] },
+  nekoS: { skin: [1.03, 0.97, 0.93], build: [0.95, 1.05, 0.94] },
+  nekoB: { skin: [0.97, 0.88, 0.8], build: [1.07, 0.98, 1.07] },
+  kaki: { cloth: [0.045, 1.0, 0.62], dark: [1, 1, 1], hair: [[0.012, 0.012, 0.016], [0.14, 0.13, 0.15]], skin: [1.02, 0.92, 0.84], build: [0.97, 1.04, 0.95] },
+  sumi: { cloth: [0.0, 0.15, 0.4], dark: [1.5, 1.5, 1.6], hair: [[0.2, 0.2, 0.22], [0.85, 0.85, 0.88]], skin: [0.95, 0.86, 0.78], build: [1.08, 0.98, 1.1] },
+  // 番太：白髪、色褪せた古い法被（朱が飛んで褐色寄り）、小柄でがっしり。眉・口髭・顎髭と拍子木は小物（props）
+  banta: { cloth: [0.03, 0.5, 0.62], dark: [1.5, 1.35, 1.3], hair: [[0.5, 0.5, 0.52], [1.45, 1.45, 1.5]], skin: [0.94, 0.86, 0.76], build: [1.05, 0.93, 1.05], props: 'banta' },
+};
+const LK_GLSL = `
+uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW;
+vec3 lkHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
+vec3 lkRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
+vec3 lookTint(vec3 b, float k, vec3 vc, float ol){
+  if (k < .5) {
+    vec3 h = lkHsv(b); float dh = abs(fract(h.x + .5) - .5);
+    float body = ol > .5 ? 1. : 1. - smoothstep(.05, .14, length(vc - vec3(1.)));   // 小物（杖の巻き布）は頂点色が白でない＝触らない
+    float w = (1. - smoothstep(.045, .11, dh))*smoothstep(.16, .32, h.y)*smoothstep(.1, .26, h.z)*body;
+    vec3 t = lkRgb(vec3(fract(h.x + uLkCloth.x), clamp(h.y*uLkCloth.y, 0., 1.), h.z*uLkCloth.z));
+    float dk = (1. - smoothstep(.18, .34, h.z))*(1. - w)*body*(1. - ol);
+    return mix(b, t, w)*mix(vec3(1.), uLkDark, dk);
+  }
+  if (k < 2.5) return b*uLkSkin;
+  if (k < 3.5 && uLkHairW > .001) { float l = dot(b, vec3(.3, .55, .15)); return mix(b, mix(uLkHairA, uLkHairB, clamp(l/.2, 0., 1.)), uLkHairW); }
+  return b;
+}`;
+const LK_CALL = 'vec3 base = tx.rgb*uColor*vCol.rgb;';
+let lkWarned = false;
+function lookPatch(m) {   // 相手の本体・線の材質へ：base の直後に見た目の差分を掛ける（uniform は own に入れてある）。シェーダーの形が変わっていたら何もしない
+  const src = m.fragmentShader; if (typeof src !== 'string' || !src.includes(LK_CALL)) { if (!lkWarned) { lkWarned = true; console.info('[chars] 見た目の差分：シェーダーの該当行が見つからない（差分なしで描く）'); } return m; }
+  m.fragmentShader = LK_GLSL + src.replace(LK_CALL, LK_CALL + '\n  base = lookTint(base, floor(vKind + .5), vCol.rgb, uOutline);'); m.needsUpdate = true; return m;
+}
+const lookUniforms = () => ({ uLkCloth: { value: new THREE.Vector3(0, 1, 1) }, uLkDark: { value: new THREE.Vector3(1, 1, 1) }, uLkHairA: { value: new THREE.Vector3() }, uLkHairB: { value: new THREE.Vector3() }, uLkHairW: { value: 0 }, uLkSkin: { value: new THREE.Vector3(1, 1, 1) } });
+
 // 場面の光へ合わせる（nagi_stage.js と同じ式。MU＝mat.js の U）
 export function fitEnv(MU) {
   const sh = (c, k) => new THREE.Color(c.r * k[0], c.g * k[1], c.b * k[2]);
@@ -182,6 +232,62 @@ export async function makeChar(o) {
   say({ who, p: 1, state: 'standin' }); return makeStandIn(o);
 }
 
+// 番太の小物（眉・口髭・顎髭＝頭の骨に付けた 1 つの形、拍子木＝左手の骨に付けた 1 つの形）。体のメッシュには入れない（形を変えても作り替えのキャッシュと絵は同じ）。描画は小物 2 つ＋その線 2 つ（番太の時だけ）。
+//   拍子木は第二形で捨てる（phaseUp → 乗り物の座標へ移して落ち、路面に置いていかれる）。モデルの座標（rr の局所）で作り、静止姿勢の骨の局所へ写す（frames＝模型 → 骨）。
+function bantaProps(ctx) {
+  const { s, rest, frames, cm, H, parent } = ctx, P = { on: false, hy: null, head: null, fall: null, t: 0 };
+  const sph = (x, y, z, sx, sy, sz, rz = 0, rx = 0) => { const g = new THREE.SphereGeometry(1, 10, 8); g.scale(sx * s, sy * s, sz * s); g.rotateZ(rz); g.rotateX(rx); g.translate(x * s, y * s, z * s); return g; };
+  const bone = (n) => H.getRawBoneNode(n);
+  { const HC = rest.head.clone().add(V(0, 0.075 * s, 0.012 * s)), at = (g) => g.translate(HC.x, HC.y, HC.z), gs = [];
+    for (const sx of [-1, 1]) {
+      gs.push(at(sph(sx * 0.04, 0.026, 0.108, 0.03, 0.0075, 0.009, sx * -0.12)));   // 白い太い眉（前髪の下から覗く）
+      gs.push(at(sph(sx * 0.016, -0.069, 0.112, 0.024, 0.009, 0.01, sx * 0.2)), at(sph(sx * 0.037, -0.08, 0.108, 0.02, 0.008, 0.01, sx * 0.75)), at(sph(sx * 0.047, -0.098, 0.1, 0.012, 0.007, 0.009, sx * 1.2)));   // 垂れた口髭（八の字）
+    }
+    gs.push(at(sph(0, -0.112, 0.098, 0.014, 0.026, 0.011)));   // 顎の白い髭
+    const g = mergeGeometries(gs.map((x) => { x.deleteAttribute('uv'); return x; }), false); g.applyMatrix4(frames.head); const mat = cm({ color: 0xe8e5de, name: 'banta_hair' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
+    const line = outlineOf(me, mat, 0.0011); const gr = new THREE.Group(); gr.add(me, line); bone('head').add(gr); P.head = gr; }
+  { const hp = rest.leftHand.clone().add(V(0.072 * s, -0.03 * s, 0.012 * s)), gs = [];
+    for (const dy of [-0.015, 0.015]) { const b = new THREE.BoxGeometry(0.03 * s, 0.026 * s, 0.17 * s); b.deleteAttribute('uv'); b.translate(hp.x, hp.y + dy * s, hp.z + 0.02 * s); gs.push(b); }
+    const g = mergeGeometries(gs, false); g.applyMatrix4(frames.leftHand); const mat = cm({ color: 0xa9835a, name: 'hyoshigi' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
+    const line = outlineOf(me, mat, 0.0012); const gr = new THREE.Group(); gr.add(me, line); bone('leftHand').add(gr); P.hy = gr; }
+  P.on = true;
+  P.drop = (drift) => { const g = P.hy; if (!g || P.fall) return; parent.attach(g); P.fall = { v: V((Math.random() - 0.3) * 0.8, 1.3, (Math.random() - 0.5) * 0.6), w: V(6 + Math.random() * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 8), t: 0, on: true }; g.visible = true; };
+  P.step = (dt, drift) => { const F = P.fall; if (!F || !F.on) return; const g = P.hy; F.t += dt; F.v.y -= 13 * dt; g.position.addScaledVector(F.v, dt);
+    if (g.position.y < 0.03 * s) { g.position.y = 0.03 * s; if (F.v.y < -0.7) { F.v.y = -F.v.y * 0.32; F.w.multiplyScalar(0.55); } else F.v.y = 0; F.v.x *= 0.9; F.v.z += ((drift || 0) - F.v.z) * Math.min(1, dt * 3); F.w.multiplyScalar(Math.exp(-dt * 2)); }
+    g.rotateX(F.w.x * dt); g.rotateY(F.w.y * dt); g.rotateZ(F.w.z * dt); if (F.t > 4 || g.position.z > 30) { F.on = false; g.visible = false; } };
+  P.reset = () => { if (P.fall && P.hy) { bone('leftHand').add(P.hy); P.hy.position.set(0, 0, 0); P.hy.quaternion.identity(); P.hy.scale.set(1, 1, 1); P.hy.visible = true; } P.fall = null; };
+  P.dispose = () => { for (const g of [P.hy, P.head]) if (g) { if (g.parent) g.parent.remove(g); g.traverse((x) => { if (x.geometry && !x.userData.isLine) x.geometry.dispose(); if (x.material) x.material.dispose(); }); } };
+  return P;
+}
+// 見た目の差分を人物へ付ける口（C.setLook）。duel:start で呼ぶ（下の hookLooks）。何度呼んでも同じ結果（負けて同じ人物と戦い直す時も）
+function attachLook(C, ctx) {
+  const { own, rr } = ctx; let props = null, built = '';
+  C.lookName = 'plain'; C.hk = 1;
+  C.setLook = (lk) => {
+    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, K = Object.assign({}, LOOK0, L || {});
+    C.lookName = name; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
+    if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
+    rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
+    if (K.props === 'banta') { if (!props) props = C.props = bantaProps(ctx); props.reset(); props.head.visible = true; props.hy.visible = true; built = 'banta'; }
+    else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
+  };
+  C.phaseUp = () => { if (props && built === 'banta') props.drop(); };   // 第二形：拍子木を捨てる
+  const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
+  let lastT = 0, lastN = '';
+  const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift());
+    if (built === 'banta') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, at = /^rv_tei_b[a-z]+_t$/.test(n) ? 0.3 : n === 'rv_tei_bintro' ? 0.52 : -1;   // 拍子木を打つ瞬間（rival_motion.js の CLAP.at）：音を付ける側が拾う
+      if (at > 0 && n === lastN && lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('banta:clap', { name: n, t: at * d }); } lastN = n; lastT = t; } };
+  const dsp = C.dispose; C.dispose = () => { if (props) props.dispose(); dsp(); };
+}
+// duel:start（戦いが始まる時）に、R.enemy（今の相手）へ stages.js の見た目を渡す。enemy:phase で第二形の仕掛け（拍子木を捨てる）。一度だけ登録する
+let looksHooked = false;
+function hookLooks() {
+  const R = window.RIDE; if (looksHooked || !R || !R.bus) return; looksHooked = true;
+  R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null; e.setLook(lk || 'plain'); e.mrole = lk && LOOK_MOTION[lk] || null; });
+  R.bus.on('enemy:phase', () => { const e = R.enemy; if (e && e.phaseUp) e.phaseUp(); });
+}
+const LOOK_MOTION = { banta: 'banta' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
+
 async function makeVRMChar(o, gltf) {
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
   const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene);
@@ -190,7 +296,8 @@ async function makeVRMChar(o, gltf) {
   root.add(mir); mir.add(mv); mv.add(rr); parent.add(root); rr.add(vrm.scene); if (o.hidden) root.visible = false; root.updateMatrixWorld(true);   // hidden：次の相手を先に作る時は描かない（絵を GPU へ送らない）
   const H = vrm.humanoid, rest = {}; for (const n of Object.keys(H.humanBones)) { const nd = H.getNormalizedBoneNode(n); if (nd) rest[n] = rr.worldToLocal(nd.getWorldPosition(V())); }
   const rig = new Rig(rest), s = rig.s;
-  const own = ownUniforms(), cm = (op) => celMat(Object.assign({}, op, { own }));
+  const own = ownUniforms(); if (!hero) Object.assign(own, lookUniforms());
+  const cm = (op) => { const m = celMat(Object.assign({}, op, { own })); return !hero && op && op.name === 'nagi' ? lookPatch(m) : m; };   // 相手の本体（'nagi'）だけ見た目の差分のシェーダーへ（線の殻は clone で受け継ぐ）
   own.uRimCol = { value: ENV.rimCol.clone() };   // 縁の光を人物ごとに（よろけ・とどめで相手の縁だけを強める。docs/75 §10.3）
   // 作り替え（nagi.js＋rivals.js）。アトラスは最初から atlas²（縮めない）。線の殻は簡略化（lod.js）。相手は服の下の肌を捨てる（cull）＝1人 3 万三角形以下（docs/72 §12）。結果は IndexedDB（cache.js）に置き、2回目は作り替えを飛ばす
   const Q = window.RIDE && window.RIDE.query, bo = hero ? { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true } : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
@@ -202,6 +309,7 @@ async function makeVRMChar(o, gltf) {
   root.updateMatrixWorld(true);
   const handRaw = H.getRawBoneNode('rightHand'), handInv = handRaw.matrixWorld.clone().invert(), rel = (p) => rr.localToWorld(p.clone()).applyMatrix4(handInv);
   const tipL = rel(built.info.tip), gripL = rel(built.info.grip), backL = rel(built.info.tipBack);
+  const frames = {}; if (!hero) for (const n of ['leftHand', 'head']) { const nd = H.getRawBoneNode(n); if (nd) frames[n] = nd.matrixWorld.clone().invert().multiply(rr.matrixWorld); }   // 模型の座標 → 骨の局所（静止姿勢）。小物を骨に付ける時に使う（見た目の差分 attachLook）
   const fl = v0 ? -1 : 1, setQ = (nd, q) => nd.quaternion.set(fl * q.x, q.y, fl * q.z, q.w), _e = new THREE.Euler(), _qq = new THREE.Quaternion();
   const curl = (side, amt) => { const sg = side === 'right' ? 1 : -1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (const [seg, k] of [['Proximal', 1], ['Intermediate', 1.15], ['Distal', 0.8]]) { const nd = H.getNormalizedBoneNode(side + f + seg); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, 0, sg * amt * k))); }
     for (const [nm, ey, ez] of [['ThumbMetacarpal', -0.45, 0.25], ['ThumbProximal', -0.5, 0], ['ThumbIntermediate', -0.3, 0]]) { const nd = H.getNormalizedBoneNode(side + nm); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, sg * amt * ey, sg * amt * ez))); } };
@@ -235,7 +343,7 @@ async function makeVRMChar(o, gltf) {
   const C = { filt, ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
   fallKit(C, parent, board, rr, s, own);
   C.play = (name, op = {}) => {
-    let n = hero ? name : mapName(role, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(role, 'ride');
+    const mr = C.mrole || role; let n = hero ? name : mapName(mr, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(mr, 'ride');
     if (ANIMS[n].vars) { n = pickTrick(n, op.trick, C._tm || (C._tm = {}), st.t); C.trickName = n; }   // 同じ弾きでも状況で別の技（docs/81 §4）。op.trick で呼ぶ側が選べる
     st.anim = n; st.animT = 0;
     const d = ANIMS[n]; st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; st.loop = d.loop || !!op.loop; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); }   // stiff：ばねの硬さの倍率（待機へは柔らかく戻る）。snap：跳ばして置く
@@ -254,7 +362,7 @@ async function makeVRMChar(o, gltf) {
     // 頭の座標（顔の陰・髪の輪）
     _m.makeRotationFromQuaternion(rig.wq.head).premultiply(rr.matrixWorld); _m.extractBasis(own.uHeadR.value, own.uHeadU.value, own.uHeadF.value);   // 鏡に置いた相手でも頭の軸が正しい（四元数にしない）
     own.uHeadR.value.normalize(); own.uHeadU.value.normalize(); own.uHeadF.value.normalize();
-    own.uHeadSize.value = 0.108 * s; own.uHeadPos.value.copy(rig.wp.head).add(_p.set(0, 0.075 * s, 0.012 * s).applyQuaternion(rig.wq.head)).applyMatrix4(rr.matrixWorld);
+    own.uHeadSize.value = 0.108 * s * (C.hk || 1); own.uHeadPos.value.copy(rig.wp.head).add(_p.set(0, 0.075 * s, 0.012 * s).applyQuaternion(rig.wq.head)).applyMatrix4(rr.matrixWorld);
     // 揺れ物：乗り物の座標（parent の局所）で
     pInv.copy(parent.matrixWorld).invert(); M.multiplyMatrices(pInv, rr.matrixWorld);
     const W = (n, o2) => _p.copy(o2).applyQuaternion(rig.wq[n]).add(rig.wp[n]).applyMatrix4(M).clone();
@@ -295,6 +403,7 @@ async function makeVRMChar(o, gltf) {
   C.stats = () => { let tris = 0; for (const m of meshes) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
   C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
+  if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames }); hookLooks(); }
   C.play('ride', { loop: true });
   for (let i = 0; i < 40; i++) C.update(1 / 60);
   return C;
