@@ -1,14 +1,14 @@
 {
  "bot": "human",
  "seed": "3",
- "loadMs": 4151,
+ "loadMs": 8309,
  "end": {
   "t": 87.5,
   "losses": 0,
   "rt": 87.5
  },
  "calls": 117,
- "tris": 122941,
+ "tris": 122965,
  "texMB": 82.9,
  "themes": {
   "dusk": {
@@ -21,51 +21,43 @@
    "texMB": 82.9,
    "rtMB": 22.1,
    "calls": 90,
-   "tris": 93563
+   "tris": 93515
   },
   "night": {
    "texMB": 74.4,
    "rtMB": 23.2,
    "calls": 117,
-   "tris": 122941
+   "tris": 122965
   }
  },
- "occN": 89,
- "occMed": 0.0051,
- "occP95": 0.0923,
- "occMax": 0.1236,
+ "occN": 80,
+ "occMed": 0.0079,
+ "occP95": 0.0889,
+ "occMax": 0.095,
  "occAt": {
-  "t": 76.8,
+  "t": 82.9,
   "o": {
    "by": {
-    "火花と粒": 0.0537,
-    "構えの刃の光": 0.0001,
-    "フレア1": 0.0564,
-    "横の筋": 0.0102,
-    "光輪1": 0.0254
+    "火花と粒": 0.0002,
+    "刃の弧": 0.0628,
+    "刃の先の線": 0.0462,
+    "板の軌跡": 0.0004,
+    "フレア0": 0.0088
    },
-   "charPx": 23142,
-   "covered": 21487,
-   "ratio": 0.9285,
-   "ratioD": 0.1236,
-   "darkRatio": 0.0153,
+   "charPx": 5476,
+   "covered": 523,
+   "ratio": 0.0955,
+   "ratioD": 0.095,
+   "darkRatio": 0,
    "white": 0,
    "tell": false,
    "mode": "fight",
-   "st": "staggered",
-   "pa": "deflect",
-   "ev": "touch,perfect"
+   "st": "broken",
+   "pa": "slash3",
+   "ev": "cut,break"
   },
-  "ev": "touch,perfect"
+  "ev": "cut,break"
  },
- "occOver": [
-  [
-   76.8,
-   0.1236,
-   "touch,perfect",
-   "deflect"
-  ]
- ],
  "tierMax": 4,
  "speedMulMax": 1.98,
  "kills": {
@@ -97,14 +89,14 @@
  "two": {
   "n": 8,
   "calls": 77,
-  "tris": 85505,
+  "tris": 85501,
   "tex": 82.9
  },
  "arrFrames": 352,
  "tickMs": {
-  "med": 3.7,
-  "p99": 12.4,
-  "max": 56.6
+  "med": 5.7,
+  "p99": 118.5,
+  "max": 272.9
  },
  "fin": {
   "cam": {
@@ -313,7 +305,7 @@
    {
     "to": "night",
     "mats": 10,
-    "ms": 19
+    "ms": 18
    }
   ],
   "wipeLog": [],
@@ -321,7 +313,7 @@
    {
     "n": 1,
     "kind": "ranger",
-    "buildMs": 18,
+    "buildMs": 40,
     "at": 17.6
    },
    {
@@ -333,22 +325,22 @@
     "tex": 2,
     "texMs": [
      0.6,
-     33.9
+     86.6
     ],
-    "compileMs": 9.4,
-    "totalMs": 56
+    "compileMs": 14.2,
+    "totalMs": 134
    },
    {
     "shown": "neko",
     "waited": 0.58,
     "freed": false,
-    "readyMs": 1636,
+    "readyMs": 1824,
     "at": 18.28
    },
    {
     "n": 2,
     "kind": "boss",
-    "buildMs": 10,
+    "buildMs": 13,
     "at": 39.87
    },
    {
@@ -359,21 +351,21 @@
     "role": "mufu",
     "tex": 2,
     "texMs": [
-     0.4,
-     52.9
+     4.5,
+     121.2
     ],
-    "compileMs": 12.6,
-    "totalMs": 81
+    "compileMs": 68.9,
+    "totalMs": 203
    },
    {
     "shown": "mufu",
     "waited": 0.63,
     "freed": false,
-    "readyMs": 3815,
+    "readyMs": 5869,
     "at": 40.55
    }
   ],
-  "nightMs": 19,
+  "nightMs": 18,
   "err": "",
   "whiteFrames": 8
  },

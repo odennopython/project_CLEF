@@ -1,0 +1,395 @@
+{
+ "bot": "masher",
+ "seed": "3",
+ "loadMs": 8390,
+ "end": {
+  "t": 94,
+  "losses": 2,
+  "rt": 94
+ },
+ "calls": 113,
+ "tris": 120767,
+ "texMB": 82.9,
+ "themes": {
+  "dusk": {
+   "texMB": 82.4,
+   "rtMB": 22.1,
+   "calls": 86,
+   "tris": 95688
+  },
+  "yoi": {
+   "texMB": 82.9,
+   "rtMB": 22.1,
+   "calls": 89,
+   "tris": 94137
+  },
+  "night": {
+   "texMB": 74.4,
+   "rtMB": 23.2,
+   "calls": 113,
+   "tris": 120767
+  }
+ },
+ "occN": 125,
+ "occMed": 0.0033,
+ "occP95": 0.0721,
+ "occMax": 0.101,
+ "occAt": {
+  "t": 69.3,
+  "o": {
+   "by": {
+    "火花と粒": 0.0002,
+    "刃の弧": 0.0794,
+    "刃の先の線": 0.0442,
+    "板の軌跡": 0.0003,
+    "舞い物": 0.0008
+   },
+   "charPx": 6586,
+   "covered": 933,
+   "ratio": 0.1417,
+   "ratioD": 0.101,
+   "darkRatio": 0,
+   "white": 0,
+   "tell": false,
+   "mode": "fight",
+   "st": "retreat",
+   "pa": "deflect",
+   "ev": "cut,touch"
+  },
+  "ev": "cut,touch"
+ },
+ "occOver": [
+  [
+   69.3,
+   0.101,
+   "cut,touch",
+   "deflect"
+  ]
+ ],
+ "tierMax": 3,
+ "speedMulMax": 1.74,
+ "kills": {
+  "1": {
+   "T": 2.43,
+   "st": 4,
+   "rolls": 1.68,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.77,
+   "offAt": 2.43,
+   "road": 5.6,
+   "loose": true,
+   "dissolve": false
+  },
+  "2": {
+   "T": 2.68,
+   "st": 4,
+   "rolls": 1.62,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.77,
+   "offAt": 2.43,
+   "road": 9.5,
+   "loose": true,
+   "dissolve": false
+  }
+ },
+ "two": {
+  "n": 8,
+  "calls": 67,
+  "tris": 85306,
+  "tex": 82.9
+ },
+ "arrFrames": 360,
+ "tickMs": {
+  "med": 5.8,
+  "p99": 91.7,
+  "max": 195.3
+ },
+ "fin": {
+  "cam": {
+   "frames": 4215,
+   "pH": [
+    0.176,
+    0.222,
+    0.421
+   ],
+   "eH": [
+    0.122,
+    0.183,
+    0.292
+   ],
+   "pFeetY": [
+    0.707,
+    0.745,
+    0.826
+   ],
+   "eFeetY": [
+    0.569,
+    0.639,
+    0.677
+   ],
+   "outFrac": 0.0278,
+   "maxDegS": 150,
+   "cuts": 14,
+   "clampFrac": 0.082
+  },
+  "anims": {
+   "k_guard": 140,
+   "e:intro": 5,
+   "k_ollie_a": 9,
+   "k_air_b": 15,
+   "k_slash": 52,
+   "e:rv_tei_retreat": 5,
+   "e:uke": 6,
+   "k_slash2": 50,
+   "recoil": 12,
+   "e:rv_tei_kesa_t_hg": 2,
+   "e:rv_tei_kesa_s": 1,
+   "k_parry": 6,
+   "e:stagger": 3,
+   "k_flip_a": 9,
+   "e:cut_a": 19,
+   "e:cut_b": 18,
+   "e:ride": 15,
+   "e:stagger_cut": 15,
+   "e:rv_tei_gyaku_t_hg": 1,
+   "e:break": 4,
+   "k_issen_fin": 3,
+   "e:k_struck": 3,
+   "e:k_arch": 3,
+   "e:boardLoose": 3,
+   "e:k_tumble": 3,
+   "e:ground": 3,
+   "e:k_lie": 3,
+   "win": 3,
+   "ready": 2,
+   "e:rv_nek_ollie": 4,
+   "e:rv_nek_quick_t": 2,
+   "k_spin": 10,
+   "e:rv_nek_quick_s": 2,
+   "k_hit_nagi": 2,
+   "e:rv_nek_retreat": 13,
+   "e:rv_nek_thrust_t": 1,
+   "e:rv_nek_kaeshi_t": 4,
+   "e:rv_nek_gyaku_s": 4,
+   "e:stagger_l": 4,
+   "e:rv_nek_kesa_t_hg": 2,
+   "k_hit_nagi_l": 1,
+   "e:rv_nek_gyaku_r": 1,
+   "e:rv_nek_gyaku_t_hg": 1,
+   "k_cut_kesa_l": 1,
+   "e:ready": 2,
+   "k_tumble": 2,
+   "h:thrown": 2,
+   "h:ground": 2,
+   "k_lie": 2,
+   "h:lie": 2,
+   "e:rv_mu_glide_b": 1,
+   "e:rv_mu_gyaku_t_hg": 4,
+   "e:rv_mu_gyaku_s": 4,
+   "e:rv_mu_retreat": 14,
+   "e:rv_mu_glide_f": 3,
+   "e:rv_mu_sweep_t": 1,
+   "e:rv_mu_kaeshi_t": 3,
+   "k_cut_nagi": 1,
+   "e:rv_mu_kesa_t_hg": 2,
+   "e:rv_mu_kesa_s": 2,
+   "k_issen": 1,
+   "e:rv_mu2_carve_f": 3,
+   "e:rv_mu2_yoko_t": 1,
+   "e:rv_mu2_yoko_s": 1,
+   "e:rv_mu2_ageF_t": 4,
+   "e:rv_mu2_age_s": 2,
+   "e:rv_mu2_tsuki_t": 1,
+   "e:rv_mu2_tsuki_s": 1,
+   "e:rv_mu2_retreat": 4,
+   "e:rv_mu2_carve_b": 1
+  },
+  "reach": {
+   "n": 72,
+   "miss": 2,
+   "max": 0.379,
+   "sum": 12.441966396219968,
+   "byKind": {
+    "counter": {
+     "n": 7,
+     "miss": 2,
+     "max": 0.379
+    },
+    "slash1": {
+     "n": 44,
+     "miss": 0,
+     "max": 0.33
+    },
+    "slash2": {
+     "n": 16,
+     "miss": 0,
+     "max": 0.283
+    },
+    "slash3": {
+     "n": 5,
+     "miss": 0,
+     "max": 0.287
+    }
+   },
+   "worst": {
+    "kind": "counter",
+    "d": 1.4,
+    "min": 0.379
+   },
+   "lim": 0.35
+  },
+  "kill": {
+   "T": 2.68,
+   "st": 4,
+   "rolls": 1.62,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.77,
+   "offAt": 2.43,
+   "road": 9.5,
+   "loose": true,
+   "dissolve": false
+  },
+  "mom": {
+   "tier": 3,
+   "ms": {
+    "tierT": [
+     33.566666666666045,
+     33.1999999999994,
+     13.716666666666928,
+     3.9333333333333242,
+     0
+    ],
+    "ups": 8,
+    "downs": 4,
+    "top": 3
+   },
+   "speedMul": 1.5199999997282407
+  },
+  "stats": {
+   "fightStart": 5,
+   "touch": 140,
+   "swing": 131,
+   "estep": 12,
+   "eblock": 6,
+   "deflected": 12,
+   "tell": 29,
+   "strike": 17,
+   "parry": 9,
+   "cut": 72,
+   "break": 4,
+   "issen": 4,
+   "victory": 3,
+   "fightEnd": 4,
+   "arrive": 2,
+   "arriveGo": 1,
+   "arrived": 2,
+   "shallow": 11,
+   "hit": 5,
+   "whiff": 1,
+   "punish": 1,
+   "greed": 8,
+   "enemyEvade": 2,
+   "evaded": 2,
+   "defeat": 2,
+   "phase": 1,
+   "eflow": 2,
+   "flank": 4
+  },
+  "fights": [
+   {
+    "won": true,
+    "ei": 0,
+    "dur": 10.933333333333353
+   },
+   {
+    "won": false,
+    "ei": 1,
+    "dur": 19.73333333333221
+   },
+   {
+    "won": true,
+    "ei": 1,
+    "dur": 13.999999999999208
+   },
+   {
+    "won": false,
+    "ei": 2,
+    "dur": 12.799999999999272
+   }
+  ],
+  "switchLog": [
+   {
+    "to": "yoi"
+   },
+   {
+    "to": "night",
+    "mats": 10,
+    "ms": 41
+   }
+  ],
+  "wipeLog": [],
+  "seam": [
+   {
+    "n": 1,
+    "kind": "ranger",
+    "buildMs": 10,
+    "at": 10.93
+   },
+   {
+    "gone": "teisoku",
+    "at": 11.58
+   },
+   {
+    "role": "neko",
+    "tex": 2,
+    "texMs": [
+     2.5,
+     46
+    ],
+    "compileMs": 81.7,
+    "totalMs": 832
+   },
+   {
+    "shown": "neko",
+    "waited": 0.65,
+    "freed": false,
+    "readyMs": 2096,
+    "at": 11.75
+   },
+   {
+    "n": 2,
+    "kind": "boss",
+    "buildMs": 5,
+    "at": 44.67
+   },
+   {
+    "gone": "neko",
+    "at": 45.33
+   },
+   {
+    "role": "mufu",
+    "tex": 2,
+    "texMs": [
+     0.4,
+     46
+    ],
+    "compileMs": 61.8,
+    "totalMs": 940
+   },
+   {
+    "shown": "mufu",
+    "waited": 0.67,
+    "freed": false,
+    "readyMs": 7697,
+    "at": 45.48
+   }
+  ],
+  "nightMs": 41,
+  "err": "",
+  "whiteFrames": 0
+ },
+ "errs": []
+}
