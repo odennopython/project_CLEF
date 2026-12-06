@@ -6,7 +6,8 @@ import * as THREE from 'three';
 export const STAGE = (() => { try { return (window.RIDE && window.RIDE.query && window.RIDE.query.get('stage')) || ''; } catch (e) { return ''; } })();
 export const NOON = STAGE === '1';
 export const STAGE2 = STAGE === '2';   // ステージ2「西日の通り」（夕〜かたわれ時。区画は夕方のまま、宵への進みは stage2.js が EVE で動かす。docs/78 §33）
-export const SWAYON = NOON || STAGE2;   // 風で揺れる物（aSw）を描く
+export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（河川敷と鉄橋・宵〜一番星。区画は夕方のまま、宵への進みは stage3.js が EVE で動かす。docs/78 §35）
+export const SWAYON = NOON || STAGE2 || STAGE3;   // 風で揺れる物（aSw）を描く
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
@@ -59,7 +60,8 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
 };
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
-export const GLSL_SKY = NIGHT_DEF + NOON_DEF + /* glsl */`
+export const S3_DEF = STAGE3 ? '#ifndef STAGE3\n#define STAGE3 1\n#endif\n' : '';
+export const GLSL_SKY = NIGHT_DEF + NOON_DEF + S3_DEF + /* glsl */`
 uniform vec3 uSunDir; uniform float uEve;
 #ifdef NIGHT
 // 雨の夜の空：雲の底が街の灯で染まる（『天気の子』の夜）。地平は道の先（街の中心＝uSunDir の方角）ほど橙、横は桃紫、上は藍。黒は置かない
@@ -121,9 +123,20 @@ vec3 skyBase(vec3 d){
   c = mix(c, zen, smoothstep(0.32, 0.95, e));
   // 宵（2戦目、uEve）：日が沈んだ後。地平の太陽側にだけ橙〜桃の帯を残し、上ほど藍へ沈める（黒は置かない）
   c = mix(c, c * mix(vec3(0.50, 0.28, 0.46), vec3(0.13, 0.14, 0.40), smoothstep(0.0, 0.18, e)) * mix(0.45, 1.0, a2 * (1.0 - smoothstep(0.0, 0.08, e))), uEve);
+#ifdef STAGE3
+  // 宵（ステージ3 ねぐらの川）：日没直後の桃を地平に細く残し、上へ群青 → 藍。uEve が進むほど青く（黒は置かない）
+  { float bl = smoothstep(0.30, 1.0, uEve), up = smoothstep(0.02, 0.40, e);
+    vec3 ultra = mix(vec3(0.20, 0.30, 0.95), vec3(0.04, 0.08, 0.42), up);
+    float band = (1.0 - smoothstep(0.0, 0.07, e)) * (0.35 + 0.65 * a2);
+    c = mix(c, ultra * (0.55 + 0.45 * smoothstep(0.0, 0.5, e)) + vec3(1.05, 0.44, 0.40) * band * (1.0 - 0.6 * bl), bl * 0.88); }
+#endif
   return c;
 }
+#ifdef STAGE3
+vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55) * (1.0 - 0.8 * uEve) * (1.0 - 0.85 * smoothstep(0.1, 0.6, uEve)); }   // ステージ3：日没後は地平の白飛びを避けて光を落とす
+#else
 vec3 skyGlow(vec3 d){ float cs = max(dot(normalize(d), uSunDir), 0.0); return (vec3(2.6, 1.25, 0.55) * pow(cs, 48.0) + vec3(0.9, 0.34, 0.22) * pow(cs, 7.0) * 0.55) * (1.0 - 0.8 * uEve); }
+#endif
 #endif
 vec3 skyGrad(vec3 d){ return skyBase(d) + skyGlow(d); }
 #ifdef NIGHT
@@ -215,6 +228,10 @@ vec3 swayOff(vec4 s, vec3 p){
   L = clamp((L - on) / (1.0 - on), 0.0, 1.0); if (L <= 0.0) return vec3(0.0);
   vec3 up = vec3(0.0, 1.0, 0.0), side = vec3(WDIR.z, 0.0, -WDIR.x);
   float g = 0.82 + 0.18 * sin(t * 0.43 + ph * 0.7) * sin(t * 0.17 + 1.3);   // ゆっくりした息（突風の強弱）
+  if (kind > 9.5 && kind < 10.5) {   // 10 薄・河原の草（ステージ3）：頂が風下へ倒れ、風上（−z）から順に波が来る。強い風では一斉に倒れる。w＝丈の重み（頂 1）
+    float wv = 0.5 + 0.5 * sin(t * (1.1 + 2.4 * L) - p.z * 0.30 + p.x * 0.11 + ph);
+    return w * L * (WDIR * (0.10 + 0.50 * wv * g + 0.25 * L) + side * 0.12 * sin(t * (1.6 + 2.2 * L) + ph * 1.3 + p.z * 0.17));
+  }
   if (kind < 3.5) {   // 1 幟・2 洗濯物・3 風鈴の短冊：吊り元（横の棒）を軸に風下へ回って持ち上がり、波打つ
     float r = s.w;                                      // 吊り元からの距離（m）
     float th = (kind < 1.5 ? 1.05 : kind < 2.5 ? 0.85 : 0.95) * pow(L, 0.8) * g;
@@ -266,6 +283,7 @@ uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uni
 uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
+uniform float uWindLvl;   // ステージ3の川面が読む（風の強さ）
 // 手応えの光：刃の光の帯と火花が、近くの路面と壁を照らす（点光源2つ。距離の二乗で減衰、半径 uFxRad で 0）
 vec3 fxLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
   vec3 d = uFxPos - p; float l = length(d); float a = max(0.0, 1.0 - l / uFxRad); o += uFxCol * a * a * (0.25 + 0.75 * max(dot(n, d / max(l, 1e-3)), 0.0));
@@ -521,6 +539,21 @@ void main(){
   mirror = (wet * (0.55 + 0.40 * fres) + damp * 0.22 * fres) * (1.0 - 0.8 * seamV.x);   // 合成パスで地平線を軸に画面を折り返して映す（街も映る）
   em = 0.0;
 #endif
+#endif
+#if defined(STAGE3) && defined(SWAY)
+  if (vSw.y >= 110.0 && vSw.y < 120.0) {   // 川面（ステージ3）：空を映す。凪は鏡、風が出ると波が立って映り込みが割れる（uWindLvl）。街と橋の映り込みは合成パスの折り返し（mirror）
+    vec3 vw = normalize(vW - cameraPosition), tn = vec3(0.0);
+    float wl = uWindLvl, amp = 0.010 + 0.17 * smoothstep(0.06, 0.75, wl);
+    vec2 n1 = texture2D(uNoise, vW.xz * vec2(0.55, 1.9) + vec2(0.0, -uTime * (0.03 + 0.20 * wl))).rg - 0.5;
+    vec2 n2 = texture2D(uNoise, vW.xz * vec2(1.7, 5.2) + vec2(0.31, -uTime * (0.07 + 0.45 * wl))).rg - 0.5;
+    vec3 rn = normalize(vec3((n1.x + n2.x * 0.7) * amp, 1.0, (n1.y + n2.y * 0.7) * amp * 1.5));
+    vec3 rr = reflect(vw, rn);
+    float fr = pow(1.0 - max(dot(-vw, rn), 0.0), 3.0);
+    vec3 sk = skyFull(vec3(rr.x, max(rr.y, 0.015), rr.z));
+    vec3 deep = vC * vec3(0.05, 0.085, 0.16);
+    col = mix(deep, min(sk, vec3(1.6)) * 0.62, clamp(0.30 + 0.62 * fr, 0.0, 0.95));
+    em = 0.0; mirror = clamp(0.16 + 0.22 * fr, 0.0, 0.4) * (1.0 - 0.55 * smoothstep(0.1, 0.9, wl));
+  }
 #endif
   col += alb * em * uEmis;
   col += alb * fxLight(vW, n);

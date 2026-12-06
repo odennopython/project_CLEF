@@ -69,7 +69,28 @@
     boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki',   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
       ov: { tempo: 0.9, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.74, phases: 2, away: 0.6, read: 0.5, counter: 0.3 } },
   };
-  const DEFS = { 1: STAGE1, 2: STAGE2 };
+  // ステージ3「河川敷と鉄橋」（宵〜一番星。docs/87 §5.3、docs/78 §35）。敵は定速会と猫足の組み合わせ（河原の定速会＝灰緑、燕＝群青の猫足、猫足の鈴違い）。風は弱く始まって少しずつ（草・薄・水面が答える）。
+  //   ボス椋：第一形＝定速の型、第二形＝猫足の型（combat.js のボスは 1 体なので「入れ替わり」は動きの役 muku で見せる）。ステージ2の終わりより少し軽く始め、また上がる（ステージごとに難度が一度戻る）。
+  const STAGE3 = {
+    n: 3, id: 'negura', title: '河川敷と鉄橋',
+    wind: { start: 0.1, perSet: 0.05, boss: 0.7 },
+    restart: [0],
+    sets: [
+      { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], dmg: 1.13, parry: 0.14, delay: 0.16 }, 'front', { side: -1, look: 'kawara' })] },                                                                          // 1 河原の定速会
+      { foes: [N({ tempo: 1.04, delay: 0.38, dmg: 1.18, parry: 0.16 }, 'pass', { look: 'tsubame' })] },                                                                                                        // 2 後ろから燕
+      { foes: [T({ tempo: 1.0, pause: [0.38, 0.6], dmg: 1.23, parry: 0.16, delay: 0.2 }, 'front', { side: 1, look: 'kawara' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.23, parry: 0.16 }, 'front', { path: WAIT, side: -1, look: 'nekoG' })] },   // 3 定速会＋猫足
+      { foes: [N({ tempo: 1.1, delay: 0.42, dmg: 1.28, parry: 0.18, brk: 1.0 }, 'front', { side: -1, look: 'tsubame' })] },                                                                                  // 4 溜めの長い燕
+      { foes: [T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.31, parry: 0.16, delay: 0.22 }, 'pass', { look: 'kawara' }), T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.32, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: 1, look: 'suzume' })] },   // 5 定速会の 2 人
+      { foes: [N({ tempo: 1.0, delay: 0.44, dmg: 1.35, parry: 0.2 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.37, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 6 猫足の 2 人（鈴違い・燕）
+      { foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.38, parry: 0.18, delay: 0.26 }, 'front', { side: -1, look: 'kaki' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.40, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoG' })] },   // 7 定速会＋猫足
+      { foes: [N({ tempo: 0.96, delay: 0.48, dmg: 1.42, parry: 0.22, brk: 1.1 }, 'pass', { look: 'nekoM' }), T({ tempo: 0.96, pause: [0.32, 0.52], dmg: 1.44, parry: 0.2, delay: 0.28 }, 'front', { path: WAIT, side: -1, look: 'kawara' })] },   // 8 猫足＋定速会
+      { foes: [T({ tempo: 0.94, pause: [0.32, 0.5], dmg: 1.45, parry: 0.2, delay: 0.3, brk: 1.1 }, 'front', { side: 1, look: 'sumi' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.47, parry: 0.24 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 9 定速会＋燕
+      { foes: [N({ tempo: 0.92, delay: 0.5, dmg: 1.50, parry: 0.24, brk: 1.2, read: 0.45 }, 'front', { side: -1, look: 'nekoB' })] },                                                                        // 10 群れの先導（鈴の強い猫足）
+    ],
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'muku',   // 椋：群れのまとめ役。第一形＝定速の型（間を取る）、第二形＝猫足の型（群れが入れ替わるように速く変わる）
+      ov: { tempo: 0.92, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.54, phases: 2, away: 0.55, read: 0.5, counter: 0.3 } },
+  };
+  const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3 };
 
   // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
   const UNLOCKS = { 1: 'mawari', 2: 'kazenori' };   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く

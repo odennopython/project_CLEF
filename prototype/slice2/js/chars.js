@@ -53,6 +53,9 @@ export const LOOKS = {
   suzume: { cloth: [0.06, 0.55, 0.74], dark: [1.9, 1.5, 1.0], hair: [[0.2, 0.12, 0.06], [0.62, 0.4, 0.22]], skin: [1.0, 0.9, 0.8], build: [0.9, 0.92, 0.9] },
   deshi: { cloth: [0, 0.12, 1.38], dark: [1.2, 1.4, 1.55], hair: [[0.02, 0.02, 0.03], [0.2, 0.2, 0.24]], skin: [1.0, 0.95, 0.9], build: [0.98, 1.02, 0.97] },
   maneki: { cloth: [0, 0.07, 1.6], dark: [6.5, 0.5, 0.42], hair: [[0.03, 0.025, 0.04], [0.25, 0.2, 0.28]], skin: [1.04, 1.0, 0.96], build: [1.0, 1.03, 1.0], props: 'maneki' },
+  // ステージ3（docs/78 §35）：河原の定速会（宵の藍に沈む灰緑）、椋（群れのまとめ役。灰褐色の羽織、白い斑の髪）
+  kawara: { cloth: [0.33, 0.45, 0.62], dark: [1.2, 1.35, 1.6], hair: [[0.05, 0.05, 0.06], [0.3, 0.3, 0.34]], skin: [0.97, 0.88, 0.8], build: [1.03, 1.0, 1.03] },
+  muku: { cloth: [0.08, 0.38, 0.6], dark: [1.4, 1.25, 1.1], hair: [[0.45, 0.45, 0.48], [1.25, 1.25, 1.3]], skin: [0.97, 0.9, 0.82], build: [1.02, 1.04, 1.02] },
 };
 const LK_GLSL = `
 uniform vec3 uLkCloth, uLkDark, uLkHairA, uLkHairB, uLkSkin; uniform float uLkHairW;
@@ -314,7 +317,7 @@ function hookLooks() {
   R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null; e.setLook(lk || 'plain'); e.mrole = lk && LOOK_MOTION[lk] || null; });
   R.bus.on('enemy:phase', () => { const e = R.enemy; if (e && e.phaseUp) e.phaseUp(); });
 }
-const LOOK_MOTION = { banta: 'banta', maneki: 'maneki' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
+const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
 
 async function makeVRMChar(o, gltf) {
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];

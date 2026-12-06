@@ -290,7 +290,11 @@ export function makeDome() {
         vec2 sp = d.xz / (abs(d.y) + 0.2) * 90.0; vec2 si = floor(sp); float sr = h21(si);
         float st = step(0.9955, sr) * smoothstep(0.16, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.45, 0.85, d.y);
         c += vec3(0.8, 0.85, 1.0) * st * 0.6;
-        c += vec3(60.0, 30.0, 12.0) * smoothstep(0.99990, 0.99997, cs) * (1.0 - 0.92 * uEve);          // 太陽の円盤（HDR）。宵は沈みかけ
+        c += vec3(60.0, 30.0, 12.0) * smoothstep(0.99990, 0.99997, cs) * (1.0 - 0.92 * uEve)
+#ifdef STAGE3
+          * (1.0 - smoothstep(0.0, 0.35, uEve))   // ステージ3：日は橋の向こうへ沈んだ後（円盤は消す。開いた地平が白飛びするため）
+#endif
+          ;          // 太陽の円盤（HDR）。宵は沈みかけ
         float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
         // 光の筋：太陽から扇に広がる薄い光（雲の隙間から漏れる光の代わり。空の上で弱く）
         vec3 sv = normalize(d - uSunDir * dot(d, uSunDir) + vec3(1e-5)); float ang = atan(dot(sv, vec3(0.0, 1.0, 0.0)), dot(sv, normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)))));

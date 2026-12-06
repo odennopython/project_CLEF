@@ -566,6 +566,9 @@ for (const k of Object.keys(ROLE.neko.moves)) { const f = ROLE.neko.moves[k][0],
   const chain = /^(quick2|gyakuF|kaeshi)$/.test(k);
   ROLE.maneki.moves[k] = [chain ? f : Object.assign({}, f, { t: tn, label: '招き：' + f.label, desc: '手招き（鈴）の一拍 → ' + f.desc })];
   ROLE.maneki.p2.moves[k] = [chain ? f : Object.assign({}, f, { t: sn, label: '招き（虚）：' + f.label, desc: '手招き → 止まる → 手を替える → ' + f.desc })]; }
+// 椋（ステージ3のボス。docs/78 §35）：第一形＝定速会の動き、第二形＝猫足の動き（群れが入れ替わる。combat.js はボス 1 体なので、動きの役で「入れ替わり」を見せる）
+ROLE.muku = Object.assign({}, ROLE.teisoku, { label: '椋（第一形＝定速の型）' });
+ROLE.muku.p2 = Object.assign({}, ROLE.neko, { label: '椋（第二形＝猫足の型）' });
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用

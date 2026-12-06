@@ -16,7 +16,9 @@
   const S1 = ((R.query || new URLSearchParams(location.search)).get('stage') || '') === '1';
   // ステージ2（西日の通り、docs/78 §33、docs/87 §7.3）：祭り前のざわめき（準備の声と物音）・遠い太鼓・蝉（アブラゼミ）からひぐらしへ（夕→かたわれ時の進み R.s2.dusk、stage2.js）。風鈴は風の強さで。ボスの戦いでは太鼓は鳴らない（町の人は空を見上げている）
   const S2 = ((R.query || new URLSearchParams(location.search)).get('stage') || '') === '2';
-  const windL = () => ((S1 || S2) && typeof R.windLevel === 'number' ? R.windLevel : 0);
+  // ステージ3（河川敷と鉄橋、docs/78 §35、docs/87 §7.3）：川の流れ（低い帯＋瀬の高い帯）・虫（高い帯を細かく震わせる。宵に進むと鈴虫の高さへ）・遠い電車（鉄橋を渡る低い唸りと継ぎ目の音。bus 's3:train'）・踏切の警報（電車の前後）
+  const S3 = ((R.query || new URLSearchParams(location.search)).get('stage') || '') === '3';
+  const windL = () => ((S1 || S2 || S3) && typeof R.windLevel === 'number' ? R.windLevel : 0);
   const duskL = () => (S2 && R.s2 ? R.s2.dusk : 0), bossNow = () => !!(S2 && R.s2 && R.s2.set >= 10);
   let tellT = -9;   // 予兆の音（ガラスの一音）を鳴らした時刻：軒の風鈴はその前後で鳴らさない（予兆と取り違えない）
 
@@ -181,6 +183,11 @@
       V.s1 = { minmin: 0, clank: 0, furin: 0, first: false, init: false, nFurin: 0, nMin: 0, nClank: 0, taiko: 0, higu: 0, voice: 0, nTaiko: 0, nHigu: 0, nVoice: 0 }; A.s1 = V.s1;   // 数（確かめ用：tools/stage1audio.js・stage2audio.js）
       if (S2) { const fg = gainNode(0, ambG), ff = filt('bandpass', 620, 0.7, filt('lowpass', 1500, 0.5, panNode(-0.2, fg))); loopNoise(ff); fg.connect(ambSend); lfo(0.29, 0.5, fg.gain); lfo(0.07, 0.3, fg.gain); V.festG = fg; V.festF = ff; }   // 祭り前のざわめき（人の声の帯の雑音をゆっくり揺らす）
     }
+    if (S3) {   // 川：低い流れ（ゆっくり揺れる）と瀬の高い帯、虫：高い 2 本の帯を速く震わせる
+      const rg = gainNode(0, panNode(-0.35, ambG)), rf = filt('lowpass', 520, 0.6, filt('highpass', 90, 0.5, rg)); loopNoise(rf); lfo(0.13, 0.25, rg.gain); rg.connect(ambSend); V.riverG = rg;
+      const sg = gainNode(0, panNode(-0.3, ambG)), sf = filt('bandpass', 2600, 0.8, sg); loopNoise(sf); lfo(0.31, 0.3, sg.gain); V.riverSG = sg;
+      const ig = gainNode(0, panNode(0.4, ambG)), ia = gainNode(1, ig), io = ctx.createOscillator(); io.type = 'sine'; io.frequency.value = 4300; lfo(0.09, 260, io.frequency); lfo(9.5, 0.5, ia.gain); lfo(0.23, 0.4, ig.gain); io.connect(ia); io.start(); V.insG = ig; V.insO = io;
+      V.s3 = { train: 0, bell: 0, nTrain: 0, nBell: 0 }; A.s3 = V.s3; }
     A.ctx = ctx; A.master = outNode; A.musicBus = musicBus; A.sfxBus = sfxBus;
     return true;
   }
@@ -295,6 +302,9 @@
         V.cicG.gain.setTargetAtTime(now < bossT ? 0 : 0.013 * (1 - 0.6 * WL) * (1 - Math.min(1, du * 1.7)) * (fight ? 0.8 : 1), now, 0.8); V.cicLP.frequency.setTargetAtTime(8200 - 4200 * WL, now, 0.6);
         V.conG.gain.setTargetAtTime(0, now, 0.8);
         if (V.festG) V.festG.gain.setTargetAtTime(now < bossT ? 0 : bossNow() ? 0.004 : (0.020 - 0.010 * du) * (fight ? 0.7 : 1), now, 1.2); } }
+    if (S3 && V.riverG && k !== s3K) { s3K = k; const wl = windL(), q = now < bossT ? 0 : 1, eve = R.s3 ? R.s3.dusk : 0.5;   // 川は風で少し騒ぐ、虫は宵に進むほど高く・多く（風が強いと遠のく）
+      V.riverG.gain.setTargetAtTime(q * (0.010 + 0.006 * wl) * (fight ? 0.8 : 1), now, 0.5); V.riverSG.gain.setTargetAtTime(q * (0.0025 + 0.004 * wl) * (fight ? 0.8 : 1), now, 0.5);
+      V.insG.gain.setTargetAtTime(q * 0.0035 * (0.4 + 0.6 * Math.min(1, eve)) * (1 - 0.6 * wl) * (fight ? 0.7 : 1), now, 0.8); V.insO.frequency.setTargetAtTime(3900 + 900 * Math.min(1, eve), now, 1.5); }
     roll(now, fight);
     if (!floor || paused) return;
     // 街のざわめき：0.6〜1.4 秒ごとに少し揺らす（同じ音の繰り返しにしない）
@@ -304,15 +314,15 @@
     if (X.crossEnd > 0) { while (X.cross < now + 0.4 && X.cross < X.crossEnd) { const fade = Math.min(1, (X.cross - X.crossS) / 1.5, (X.crossEnd - X.cross) / 1.5); crossing(X.cross, X.crossK++, Math.max(0.15, fade), X.crossP); X.cross += 0.5 + (X.crossK % 2 ? 0.012 : 0); }
       if (X.cross >= X.crossEnd) { X.crossEnd = -1; X.crossNext = now + rnd(45, 95); } }
     // カラス（2〜3声、25〜60 秒ごと。昼の坂＝ステージ1では 2.5 倍まばら）
-    if (S1) s1Events(now, fight); else if (S2) s2Events(now, fight);
+    if (S1) s1Events(now, fight); else if (S2) s2Events(now, fight); else if (S3) s3Events(now, fight);
     if (now >= X.crow) { X.crow = now + rnd(25, 60) * (S1 ? 2.5 : 1); const n = Math.random() < 0.5 ? 2 : 3, p = rnd(-0.8, 0.8), f = rnd(560, 680); for (let j = 0; j < n; j++) crow(now + 0.1 + j * rnd(0.55, 0.75), f * rnd(0.96, 1.04), p, j === n - 1 ? 0.8 : 1); }
     // 遠い電車（約 9 秒の通過。70〜140 秒ごと。控えめ）
-    if (X.trainEnd < 0 && now >= X.trainNext) { X.train = now; X.trainEnd = now + 9; X.clack = now + 1.5; const g = V.rumG.gain; g.cancelScheduledValues(now); g.setTargetAtTime(0.06, now, 2.2); g.setTargetAtTime(0, now + 5.5, 1.4); }
+    if (X.trainEnd < 0 && now >= X.trainNext && !S3) { X.train = now; X.trainEnd = now + 9; X.clack = now + 1.5; const g = V.rumG.gain; g.cancelScheduledValues(now); g.setTargetAtTime(0.06, now, 2.2); g.setTargetAtTime(0, now + 5.5, 1.4); }
     if (X.trainEnd > 0) { while (X.clack < now + 0.4 && X.clack < X.trainEnd - 1.2) { const u = (X.clack - X.train) / 9, lv = Math.sin(Math.PI * Math.min(1, Math.max(0, u))) * 0.02; clack(X.clack, lv); clack(X.clack + 0.13, lv * 0.8); X.clack += 0.78; }
       if (now >= X.trainEnd) { X.trainEnd = -1; X.trainNext = now + rnd(70, 140); } }
   }
   // 車輪：転がりの唸りの量と、継ぎ目の「コトン」（前輪→後輪、軸間 0.54m÷流速の差）。継ぎ目は路面の絵と同じ式（R.roadSeams）で、乗り手の世界の z（R.roll）から先 0.25 秒ぶんを予約する
-  let seamLast = 1e9;
+  let seamLast = 1e9, s3K = -1;
   function roll(now, fight) {
     const ro = R.roll; if (!V.rollG) return; const on = fight && ro && !ro.air && ro.v > 0.3 && now >= ambMute, v = on ? ro.v : 0, k = v / 7;
     V.rollG.gain.setTargetAtTime(on ? 0.05 * Math.pow(k, 0.9) : 0, now, 0.06); V.rollF.frequency.setTargetAtTime(150 + 45 * k, now, 0.1);
@@ -358,6 +368,14 @@
         const pr = !S.first ? 1 : 0.25 * Math.pow(Math.max(0, (L - 0.05) / 0.95), 1.1) * (fight ? 0.6 : 1) * 1.2;   // 風鈴屋の棚があるので、風 1 で約 1.2 房／秒
         if (Math.random() < pr) { const n = !S.first ? 1 : 2 + (Math.random() < 0.4 ? 1 : 0), f = rnd(2900, 3600), p = rnd(-0.8, 0.8); S.first = true; S.nFurin++;
           for (let j = 0; j < n; j++) furin(now + 0.03 + j * rnd(0.07, 0.14), f * rnd(0.995, 1.005), (0.6 + 0.4 * Math.min(1, L * 2)) * (j ? 0.7 : 1), p); } } }
+  }
+  // ステージ3の出来事：遠い電車（'s3:train' で stage3.js が走り出す。警報 → 唸りと継ぎ目 → 遠ざかる）。警報は電車の来る数秒前から鳴り、通り過ぎたら止む
+  function s3Events(now, fight) {
+    const S = V.s3; if (!S) return;
+    if (S.trainAt && now >= S.trainAt) { S.trainAt = 0; S.nTrain++; const g = V.rumG && V.rumG.gain; if (g) { g.cancelScheduledValues(now); g.setTargetAtTime(0.09, now, 1.6); g.setTargetAtTime(0, now + 5.5, 1.4); }
+      S.clack = now; S.clackEnd = now + 8; S.pan = S.dir > 0 ? -0.6 : 0.6; }
+    if (S.clackEnd && now < S.clackEnd) { while (S.clack < now + 0.3) { const f = (S.clack - (S.clackEnd - 8)) / 8; clank(S.clack, 180 + rnd(0, 60), S.pan * (1 - 2 * f)); S.clack += 0.2 + rnd(0, 0.04); } }
+    if (S.bellEnd && now < S.bellEnd) { while (S.bell < now + 0.3) { crossing(S.bell, S.nBell++, 1.0 * (fight ? 0.7 : 1), -0.4); S.bell += 0.62; } }
   }
   function taiko(t, a, pan, v) {   // 遠い太鼓：胴の低い「どん」（正弦が下がる）＋皮を打つ短い雑音。低域を通して遠くへ、残響多め
     const d = panNode(pan, ambG), lp = filt('lowpass', 520, 0.6, d), g = ctx.createGain(); g.connect(lp); g.connect(gainNode(2.4, ambSend));
@@ -681,6 +699,7 @@
     // バスへの反応（combat.js が直接 sfx を呼んでも、45ms 以内の同名は1回にまとめる）
     const B = R.bus;
     B.on('enemy:tell', (d) => A.sfx('tell', { attack: d && d.attack, pan: sidePan() }));
+    B.on('s3:train', (d) => { if (!ctx || !live() || !V.s3) return; const S = V.s3, now = ctx.currentTime, dir = d && d.dir || 1; S.dir = dir; S.bell = now + 0.05; S.bellEnd = now + 12; S.trainAt = now + 4; });   // 踏切の警報：電車の 4 秒前から
     B.on('maneki:ring', () => { if (!ctx || !live()) return; const t = ctx.currentTime + 0.01, f = 2350 * rnd(0.98, 1.02), pan = sidePan() * 0.6;   // 招きの鈴（左の手が下へ返る時）：金属の小さな鈴。予兆の音（ガラスの一音）より低い基音・非整数の倍音（1・2.62・4.9）・短い「リン」の二打ち
       for (let j = 0; j < 2; j++) { const tt = t + j * 0.045, g = ctx.createGain(), d2 = panNode(pan, sfxBus); g.connect(d2); g.connect(gainNode(0.5, ambSend));
         [[1, 1], [2.62, 0.45], [4.9, 0.2]].forEach(([r, a]) => { const o = ctx.createOscillator(); o.frequency.value = f * r * (j ? 1.012 : 1); const og = gainNode(a, g); o.connect(og); o.start(tt); o.stop(tt + 0.6); });

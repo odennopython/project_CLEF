@@ -5,9 +5,10 @@ import { mulberry } from './paint.js';
 import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, BOARD_ROWS, CELL, FCELL } from './paint2.js';
 import { boardMat } from './sky.js';
 import { makeNeon, NEON } from './night.js';
-import { NOON, SWAYON, STAGE2 } from './mat.js';
+import { NOON, SWAYON, STAGE2, STAGE3 } from './mat.js';
 import { buildStage1 } from './stage1.js';
 import { buildStage2 } from './stage2.js';
+import { buildStage3 } from './stage3.js';
 import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
 export const WIDE = { band: 2.8, add: 2.4 };
@@ -115,7 +116,8 @@ export function buildWorld(opt, glb) {
 
   // ---- 地面と道 ----
   const DK = [0.34, 0.33, 0.36];
-  B.gnd.quad([-400, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [-400, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]);   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
+  { const gx0 = STAGE3 ? -5.6 : -400;   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
+  B.gnd.quad([gx0, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [gx0, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]); }   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
   for (let z = 40; z > -(opt.roadLen || 260); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }
   decal('tomare', -1.1, -58.5, 1.5, 3.4); decal('zebra', 0, -61.2, 5.0, 0.45); decal('manhole', 0.9, -9, 0.7, 0.7); decal('manhole', -0.6, -33, 0.7, 0.7); decal('manhole', 1.2, -51, 0.7, 0.7); decal('tomare', 1.1, 13, 1.5, 3.4);
 
@@ -201,7 +203,7 @@ export function buildWorld(opt, glb) {
     for (let k = 0; k < 3; k++) card('weeds', x + side * (0.3 + k * 1.5), 0, zc + (rr() - 0.5) * gw * 0.6, 4, 0.7 + rr() * 0.5, k % 2 ? 'x' : 'z', [0.85, 0.95, 0.8]);
     B.p.quad([Math.min(x, x + side * 14), 0.005, zc + gw / 2], [Math.max(x, x + side * 14), 0.005, zc + gw / 2], [Math.max(x, x + side * 14), 0.005, zc - gw / 2], [Math.min(x, x + side * 14), 0.005, zc - gw / 2], WH, [0.42, 0.41, 0.43]);
   };
-  plan(-1, 101); plan(1, 202);
+  if (STAGE3) { plan(1, 202); zEnd[-1] = zEnd[1]; } else { plan(-1, 101); plan(1, 202); }   // ステージ3：道の左は川（家を建てない）
 
   // ---- 電柱と電線 ----
   const poles = [];
@@ -234,7 +236,7 @@ export function buildWorld(opt, glb) {
   RP.forEach((z) => { let best = LP[0]; for (const l of LP) if (Math.abs(l - z) < Math.abs(best - z)) best = l; wire([2.95, 7.3, z], [-2.95, 7.9, best], 0.012, 0.25, 8); wire([2.95, 6.8, z], [-2.95, 6.4, best], 0.016, 0.3, 8); });
 
   // ---- 踏切 ----
-  { const tu = uvc(CELL.track), bal = uvc(CELL.track, 2048, [0, 0.36, 1, 0.74]);
+  if (!STAGE3) { const tu = uvc(CELL.track), bal = uvc(CELL.track, 2048, [0, 0.36, 1, 0.74]);   // ステージ3：踏切は無い（鉄橋が道の上を渡る。stage3.js）
     for (let x = -120; x < 120; x += 3) { for (const z of [-68.0, -70.5]) B.p.quad([x, 0.04, z], [x + 3, 0.04, z], [x + 3, 0.04, z - 1.5], [x, 0.04, z - 1.5], tu, [1, 1, 1], 1);
       for (const [za, zb] of [[-66.6, -68.0], [-69.5, -70.5], [-72.0, -73.4]]) B.p.quad([x, 0.03, za], [x + 3, 0.03, za], [x + 3, 0.03, zb], [x, 0.03, zb], bal, [0.95, 0.95, 0.95]); }
     const pk = uvc(CELL.plank); for (let x = -3; x < 3; x += 2) for (const [za, zb] of [[-66.6, -68.25], [-68.25 - 1.0, -70.75], [-71.75, -73.4]]) B.p.quad([x, 0.065, za], [x + 2, 0.065, za], [x + 2, 0.065, zb], [x, 0.065, zb], pk, [1, 1, 1]);
@@ -294,6 +296,7 @@ export function buildWorld(opt, glb) {
   // ---- 材質とメッシュ ----
   // ---- ステージ1（docs/87 §5.1・§9、docs/78 §26）：祭りの幟・洗濯物・風鈴（揺れる物）。?stage=1 の時だけ。乱数は別の種＝街の形は変えない ----
   let s1 = null; if (NOON) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
+  let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
   const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }) };
   if (neonTex) mats.neon = paintMat(neonTex, { detail: false });
@@ -318,5 +321,6 @@ export function buildWorld(opt, glb) {
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
   if (s1) stat.stage1 = s1.stat;
   if (s2) stat.stage2 = s2.stat;
+  if (s3) { stat.stage3 = s3.stat; s3.attach(root, mats.p); }
   return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26 };
 }
