@@ -43,7 +43,10 @@ function builder() {
       return [x + Math.cos(a) * c * rx * w, y + Math.sin(PH[j]) * ry, z + Math.sin(a) * c * rz * w]; };
     for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) { const s = 0.78 + 0.16 * j; quad(P(j, i), P(j, i + 1), P(j + 1, i + 1), P(j + 1, i), cl.map((v) => v * s)); } };
   const scale = (s) => { for (let i = 0; i < pos.length; i++) pos[i] *= s; };   // 向かう先の形を足元（原点）から拡げる（道の灯を足す前に呼ぶ）
-  return { quad, box, lantern, rope, blob, scale, done, S };
+  // 流れ物（kind 4）：n 個の小さな板。cols＝色の候補、w＝大きさ m、X＝道の横の範囲 [内, 外]（両側）、Y＝高さの範囲、V＝速さ m/秒（主人公に対して、向かう先へ）、kind＝1 紙・花 2 火の粉 3 鳥
+  const flyer = (n, cols, w, X, Y, V, kind = 1) => { for (let i = 0; i < n; i++) { const sd = rnd1(i * 3.3 + 7.1), sx = i % 2 ? 1 : -1, x = sx * (X[0] + (X[1] - X[0]) * rnd1(i * 1.7 + 2)), y = Y[0] + (Y[1] - Y[0]) * rnd1(i * 2.9 + 5), v = V[0] + (V[1] - V[0]) * rnd1(i * 4.1 + 1);
+    const c = cols[i % cols.length], h = kind === 3 ? w * 0.45 : w * 0.7, k = [4, sd, kind, x, y, v]; if (kind === 3) quad([0, -h * 0.5, 0], [w, h * 0.7, 0], [0, 0, 0], [-w, h * 0.7, 0], c, k); else quad([-w, 0, 0], [0, -h * 0.6, 0], [w, 0, 0], [0, h * 0.6, 0], c, k); } };   // 紙・花・火の粉は菱形（四角は近いと画面の欠けに見えた）
+  return { quad, box, lantern, rope, blob, scale, flyer, done, S };
 }
 // 灯の順（向かう先の灯）：足元に近い物から 0 → 1
 const order = (L) => { L.sort((p, q) => p.d - q.d); L.forEach((p, i) => { p.li = i / Math.max(1, L.length - 1) * 0.999; }); return L; };
@@ -52,7 +55,7 @@ const rnd1 = (k) => { const v = Math.sin(k * 12.9898) * 43758.5453; return v - M
 // ── ステージごとの「向かう先」と「道の灯」。D0→D1＝はじめ → 最後の組の後の距離（m、主人公から）、SP＝道の灯の間隔、x＝向かう先の道の横の位置、lamp・off＝灯った・まだの色 ──
 const DEST = {
   // ステージ1：坂の下の祭り（櫓・紅白の幕・吊った提灯の綱・参道の提灯）。道の灯＝道を横切る提灯の綱（14m ごと、6 灯。綱は低め 5.1m＝戦いの見下ろしの画でも 20〜40m 先の綱が画の上の端に入る）
-  1: { pathA: 82, D0: 270, D1: 95, SP: 14, x: 0, lamp: [3.4, 1.55, 0.55], off: [0.72, 0.70, 0.68], build(G) {
+  1: { vh: 24, pathA: 82, D0: 270, D1: 95, SP: 14, x: 0, lamp: [3.4, 1.55, 0.55], off: [0.72, 0.70, 0.68], build(G) {
     const { box, quad, lantern, rope, S } = G, WOOD = [0.24, 0.20, 0.22], RED = [0.70, 0.10, 0.08], WHITE = [0.86, 0.85, 0.82], W = 4.2, Hd = 11.5, Hr = 19.5;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(sx * W - 0.35, 0, sz * W - 0.35, sx * W + 0.35, Hr, sz * W + 0.35, WOOD);   // 櫓の脚
     box(-W - 0.6, Hd - 0.5, -W - 0.6, W + 0.6, Hd, W + 0.6, WOOD);                                                                       // 台
@@ -71,7 +74,7 @@ const DEST = {
     for (const L of order(lan)) lantern(L.x, L.y, L.z, L.s, 1, L.li, 0); },
     path(G, z) { const P = G.rope([-7.3, 5.1, z], [7.3, 5.1, z], 0.7, 0.035, 1, 10); for (let k = 1; k <= 6; k++) { const p = P(k / 7); G.lantern(p[0], p[1] - 0.6, p[2], 0.75, 2, 0, 1); } } },
   // ステージ2：参道の先の神社（大鳥居・石段の台・社殿・献灯の列・夜店の灯）。道の灯＝道の両脇の献灯（竿の上の提灯、10m ごと）
-  2: { pathA: 124, D0: 300, D1: 115, SP: 10, x: 0, sc: 1.35, lamp: [3.6, 1.2, 0.45], off: [0.62, 0.55, 0.52], build(G) {
+  2: { vh: 25, pathA: 124, D0: 300, D1: 115, SP: 10, x: 0, sc: 1.35, lampFog: 0.12, lamp: [3.6, 1.2, 0.45], off: [0.62, 0.55, 0.52], build(G) {
     const { box, quad, lantern, S } = G, VER = [0.74, 0.14, 0.07], BLK = [0.10, 0.09, 0.12], STONE = [0.42, 0.42, 0.46], WOOD = [0.20, 0.15, 0.16], ROOF = [0.12, 0.12, 0.17];
     { const z = 42; for (const sx of [-1, 1]) box(sx * 5.6 - 0.55, 0, z - 0.55, sx * 5.6 + 0.55, 13.2, z + 0.55, VER);                   // 大鳥居（柱・貫・島木・笠木・額束）
       box(-6.9, 10.2, z - 0.4, 6.9, 11.0, z + 0.4, VER); box(-8.6, 12.6, z - 0.6, 8.6, 13.5, z + 0.6, VER); box(-9.2, 13.5, z - 0.7, 9.2, 14.3, z + 0.7, BLK); box(-0.45, 11.0, z - 0.3, 0.45, 12.6, z + 0.3, BLK); }
@@ -83,9 +86,9 @@ const DEST = {
     for (const sx of [-1, 1]) { lan.push({ x: sx * 4.5, y: 7.6, z: 7, s: 1.6, d: 0 }); for (let z = 48; z <= 120; z += 6) { box(sx * 6.4 - 0.1, 0, z - 0.1, sx * 6.4 + 0.1, 2.0, z + 0.1, S); lan.push({ x: sx * 6.4, y: 2.5, z, s: 0.9, d: z }); }
       for (let z = 16; z <= 36; z += 2.6) lan.push({ x: sx * 9.2, y: 2.6, z, s: 0.7, d: z * 0.6 }); }                                       // 夜店の灯
     for (const L of order(lan)) lantern(L.x, L.y, L.z, L.s, 1, L.li, 0); },
-    path(G, z) { for (const sx of [-1, 1]) { const x = sx * 5.15; G.box(x - 0.06, 0, z - 0.06, x + 0.06, 2.25, z + 0.06, G.S, [0, 0, 1]); G.lantern(x, 2.7, z, 0.8, 2, 0, 1); } } },
+    path(G, z) { for (const sx of [-1, 1]) { const x = sx * 5.15; G.box(x - 0.07, 0, z - 0.07, x + 0.07, 2.75, z + 0.07, G.S, [0, 0, 1]); G.lantern(x, 3.35, z, 1.15, 2, 0, 1); } } },   // 逆光で沈まないよう、灯の列を主に（大きく・高く・霞を薄く＝収束する二本の灯の線が向かう先を指す）
   // ステージ3：川辺のねぐらの大樹（暗い樹冠・根元の石灯籠・上を回るムクドリ＝組を倒すほど群れが大きくなる）。道の灯＝土手の石灯籠（12m ごと）
-  3: { pathA: 36, D0: 300, D1: 110, SP: 12, x: -10, lamp: [3.0, 1.7, 0.75], off: [0.45, 0.44, 0.46], build(G) {
+  3: { vh: 30, pathA: 36, D0: 300, D1: 110, SP: 12, x: -10, lamp: [3.0, 1.7, 0.75], off: [0.45, 0.44, 0.46], build(G) {
     const { box, lantern, blob, quad } = G, TR = [0.13, 0.11, 0.13], LF = [0.08, 0.11, 0.12], STONE = [0.38, 0.38, 0.42];
     quad([-2.2, 0, 0], [2.2, 0, 0], [1.1, 15, 0], [-1.1, 15, 0], TR); quad([0, 0, -2.2], [0, 0, 2.2], [0, 15, 1.1], [0, 15, -1.1], TR);   // 幹（根元で広がる）
     for (const [x0, y0, x1, y1] of [[-0.5, 9, -9, 15], [0.5, 10.5, 10, 17], [0, 13, -4, 21], [0, 13, 5, 22]]) quad([x0 - 0.5, y0, 0], [x0 + 0.5, y0, 0], [x1 + 0.25, y1, 0], [x1 - 0.25, y1, 0], TR);   // 枝
@@ -98,7 +101,7 @@ const DEST = {
       G.quad([-w, 0, 0], [w, 0, 0], [w, w * 0.5, 0], [-w, w * 0.5, 0], [0.05, 0.05, 0.08], k); } },
     path(G, z) { const ST = [0.36, 0.36, 0.4]; for (const sx of [-1, 1]) { const x = sx * 5.2; G.box(x - 0.22, 0, z - 0.22, x + 0.22, 0.75, z + 0.22, ST, [0, 0, 1]); G.box(x - 0.32, 1.12, z - 0.32, x + 0.32, 1.3, z + 0.32, ST, [0, 0, 1]); G.lantern(x, 0.94, z, 0.6, 2, 0, 1, false, 4); } } },
   // ステージ4：足場に囲まれた塔（ボスの舞台＝最上段）とタワークレーン。工事灯が下から最上段へ一段ずつ灯る。道の灯＝道の両脇の工事灯（停電の街で残る灯。9m ごと、ずれて明滅）
-  4: { pathA: 30, D0: 320, D1: 130, SP: 9, x: 6, lamp: [3.6, 2.0, 0.5], off: [0.30, 0.28, 0.26], blink: 1, build(G) {
+  4: { vh: 62, pathA: 30, D0: 320, D1: 130, SP: 9, x: 6, lamp: [3.6, 2.0, 0.5], off: [0.30, 0.28, 0.26], blink: 1, build(G) {
     const { box, quad, lantern } = G, B0 = [0.10, 0.10, 0.13], PIPE = [0.30, 0.31, 0.36], CR = [0.50, 0.40, 0.14];
     box(-9, 0, -9, 9, 58, 9, B0);
     for (let y = 3.5; y <= 56; y += 3.5) box(-9.8, y - 0.12, 9.4, 9.8, y + 0.12, 9.7, PIPE, [0, 0, 0], false);                              // 足場の横の管
@@ -109,24 +112,39 @@ const DEST = {
     for (const L of order(lan)) lantern(L.x, L.y, L.z, L.s, 1, L.li, 0, false); },
     path(G, z) { for (const sx of [-1, 1]) { const x = sx * 5.2; G.box(x - 0.05, 0, z - 0.05, x + 0.05, 1.0, z + 0.05, [0.5, 0.42, 0.12], [0, 0, 1]); G.lantern(x, 1.2, z, 0.42, 2, 0, 1, false, 4); } } },
   // ステージ5：灯台は stage5.js（道の先に常に見え、近づく）。ここは道の灯だけ＝波返しの壁の上の誘導灯（灯台の側から灯る）。距離は stage5.js の S5.dist から
-  5: { pathA: 36, D0: 248, D1: 40, SP: 12, x: 9, lamp: [1.6, 3.2, 2.4], off: [0.30, 0.32, 0.34], build() {},
+  5: { vh: 30, pathA: 36, D0: 248, D1: 40, SP: 12, x: 9, lamp: [1.6, 3.2, 2.4], off: [0.30, 0.32, 0.34], build() {},
     path(G, z) { for (const sx of [-1, 1]) G.lantern(sx * 6.15, 1.36, z, 0.5, 2, 0, 1, false, 4); } },
+};
+// 流れ物：戦いの見下ろしの画の中で「あちらへ」を出す（向かう先そのものは画の外）。主人公のまわり（道の脇、人物に掛からない |x|≥2.6m）から向かう先へ流れ続ける
+const FLOW = {
+  1: (G) => G.flyer(220, [[0.95, 0.18, 0.12], [1.0, 0.98, 0.94], [1.0, 0.78, 0.2], [0.25, 0.5, 0.95], [0.3, 0.8, 0.45]], 0.12, [2.7, 8], [1.0, 4.5], [5, 9], 1),   // 祭りの紙吹雪
+  2: (G) => G.flyer(200, [[1.0, 0.8, 0.85], [1.0, 0.95, 0.94], [0.95, 0.66, 0.75]], 0.1, [2.7, 8], [0.8, 4], [4, 7], 1),                                       // 花びら（神社の桜）
+  3: (G) => G.flyer(60, [[0.05, 0.05, 0.07]], 0.3, [3, 10], [2.5, 6.5], [12, 18], 3),                                                                              // ねぐらへ帰るムクドリ
+  4: (G) => G.flyer(110, [[1.0, 0.45, 0.12], [1.0, 0.62, 0.2]], 0.06, [2.7, 7], [0.6, 3.5], [4, 8], 2),                                                            // 工事の火の粉が塔の灯へ
+  5: (G) => G.flyer(28, [[0.9, 0.92, 0.95]], 0.3, [4, 12], [2.5, 7], [8, 12], 3),                                                                                 // 灯台へ向かう鷗
 };
 function destMat(def) {
   return new THREE.ShaderMaterial({
-    uniforms: Object.assign({}, U, { uFest: { value: 0 }, uFestK: { value: 0.5 }, uScroll: { value: 0 }, uReach: { value: 0 }, uPathA: { value: 0 }, uPathB: { value: 999 }, uLampC: { value: new THREE.Color(...def.lamp) }, uOffC: { value: new THREE.Color(...def.off) }, uBlink: { value: def.blink ? 1 : 0 } }),
+    uniforms: Object.assign({}, U, { uFest: { value: 0 }, uFestK: { value: 0.5 }, uScroll: { value: 0 }, uReach: { value: 0 }, uPathA: { value: 0 }, uPathB: { value: 999 }, uLampC: { value: new THREE.Color(...def.lamp) }, uOffC: { value: new THREE.Color(...def.off) }, uBlink: { value: def.blink ? 1 : 0 }, uHeroD: { value: 200 }, uLampFog: { value: def.lampFog !== undefined ? def.lampFog : 0.4 } }),
     vertexColors: true, side: THREE.DoubleSide,
     vertexShader: `${GLSL_BEND}
-attribute vec3 aK, aB; uniform float uScroll, uPathA, uPathB, uFest, uTime; varying vec3 vW, vC, vK; varying float vZ;
-void main(){ vC = color; vK = aK; vec3 p = position;
-  if (aK.z > .5) p.z -= uScroll;                                                     // 道の灯：世界に止まって見える（間隔ごとに一つずらして繰り返す）
+attribute vec3 aK, aB; uniform float uScroll, uPathA, uPathB, uFest, uTime, uHeroD; varying vec3 vW, vC, vK; varying float vZ, vA;
+void main(){ vC = color; vK = aK; vec3 p = position; vA = 1.;
+  if (aK.x > 3.5) {   // 流れ物（紙吹雪・花びら・鳥・火の粉）：主人公のまわりから向かう先へ流れ続ける（戦いの見下ろしの画の中に「あちらへ」を出す）。aK.y＝種、aB＝(横, 高さ, 速さ m/秒)
+    float sd = aK.y, L = 64., ph = fract(sd*7.31 + uTime*aB.z/L), a = uTime*(2. + 3.*fract(sd*5.7)) + sd*40.;
+    vec3 c = vec3(aB.x + 1.2*sin(uTime*.8 + sd*17.), aB.y + .5*sin(uTime*1.3 + sd*23.), uHeroD + 14. - ph*L);
+    if (aK.z > 2.5) { float fl = .5 + .5*sin(uTime*11. + sd*60.); p = c + vec3(p.x, p.y*fl*2. - .05, 0.); }   // 鳥：く の字の翼（羽ばたきで開閉）
+    else p = c + vec3(p.x*cos(a), p.y*cos(a*.7) + p.x*sin(a)*.4, p.x*sin(a)*.8 + p.y*sin(a*.7));   // 紙・花びら・火の粉：舞いながら
+    vA = smoothstep(0., .08, ph)*(1. - smoothstep(.8, 1., ph)); }
+  else { if (aK.z > .5) p.z -= uScroll;                                                     // 道の灯：世界に止まって見える（間隔ごとに一つずらして繰り返す）
   if (aK.x > 2.5) { float a = uTime*(.35 + .25*fract(aB.x*3.1)) + aB.x, r = aB.y*(1. + .25*sin(uTime*.7 + aB.x*2.)); vec3 c = vec3(cos(a)*r, aB.z + 2.5*sin(a*2. + aB.x) + 1.5*sin(uTime*.9 + aB.y), sin(a)*r*.6);
-    float fl = .5 + .5*sin(uTime*14. + aB.x*9.); p = c + vec3(p.x*cos(a), p.y*fl*2. - .1, p.x*sin(a)); if (aK.y > uFest) p = vec3(0., -60., 0.); }   // 鳥：時計で回る。まだ来ていない鳥は地の下
+    float fl = .5 + .5*sin(uTime*14. + aB.x*9.); p = c + vec3(p.x*cos(a), p.y*fl*2. - .1, p.x*sin(a)); if (aK.y > uFest) p = vec3(0., -60., 0.); } }   // 鳥：時計で回る。まだ来ていない鳥は地の下
   vZ = p.z; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(bendW(w.xyz), 1.0);
-  if (aK.z > .5 && (p.z < uPathA || p.z > uPathB)) gl_Position = vec4(2., 2., 2., 1.); }`,
+  if (aK.x < 3.5 && aK.z > .5 && (p.z < uPathA || p.z > uPathB)) gl_Position = vec4(2., 2., 2., 1.);
+  if (aK.x > 3.5 && (vA < .02 || length(w.xyz - cameraPosition) < (aK.z > 2.5 ? 9. : 5.))) gl_Position = vec4(2., 2., 2., 1.); }`,   // カメラの 5m より近い流れ物は描かない（大きな粒が画を塞がない）
     fragmentShader: /* glsl */`
-uniform vec3 uSunCol, uSkyCol, uWarmCol, uLampC, uOffC; uniform float uDbg, uFest, uFestK, uTime, uReach, uBlink; varying vec3 vW, vC, vK; varying float vZ;
+uniform vec3 uSunCol, uSkyCol, uWarmCol, uLampC, uOffC; uniform float uDbg, uFest, uFestK, uTime, uReach, uBlink, uLampFog; varying vec3 vW, vC, vK; varying float vZ, vA;
 ${GLSL_SKY}
 ${GLSL_FOG}
 void main(){
@@ -135,8 +153,10 @@ void main(){
     float on = vK.x < 1.5 ? smoothstep(0.0, 0.03, uFest - vK.y) : mix(.4, 1., smoothstep(0., 6., uReach - vZ)), fl = 0.92 + 0.08 * sin(uTime * 3.1 + vK.y * 61.0 + vZ * 1.7);
     if (uBlink > .5) fl *= .3 + .7*step(.45, fract(uTime*.9 + vZ*.037 + vK.y*7.));              // 工事灯は明滅（列の灯がずれて点く）
     float near = vK.x > 1.5 ? mix(1.15, .55, clamp(vZ/max(uReach, 1.), 0., 1.)) : 1.;           // 道の灯：向かう先に近いほど明るい（明るさの勾配が「あちら」を指す）
+    if (vK.x > 1.5) near *= 1. + 1.4*on*smoothstep(.82, 1., fract(vZ/26. + uTime*1.1));          // 灯の波：灯った列を、手前から向かう先へ光が順に走る（秒 29m。止め絵でも列の一つ二つが強い）
     col = mix(uOffC * (uSkyCol * 0.8 + uWarmCol * 0.5), uLampC * fl * near, on) * mix(vC.r, 1., .35*on); em = on; }   // 胴の面ごとの明るさ（丸み）。灯るほど内から均される
-  vec3 f = applyFog(col, vW); col = mix(col, f, lamp > .5 ? uFestK * 0.4 : uFestK);
+  if (vK.x > 3.5) { col = vK.z > 1.5 && vK.z < 2.5 ? vC*2.6 : vC*(uSkyCol*.9 + uWarmCol*.7 + uSunCol*.8 + .3); lamp = 1.; em = vK.z > 1.5 && vK.z < 2.5 ? 1. : 0.; }   // 流れ物：紙・花は空と日の光を受ける、火の粉は自ら光る
+  vec3 f = applyFog(col, vW); col = mix(col, f, lamp > .5 ? uFestK * uLampFog : uFestK);
   if (uDbg > 0.5) { gl_FragColor = vec4(0.0, clamp(length(vW - cameraPosition) / 400.0, 0.0, 1.0), em, 0.0); return; }
   gl_FragColor = vec4(col, 0.0);
 }`,
@@ -156,17 +176,30 @@ export function makeSigns(o) {
   // (1) 向かう先と道の灯（1 つの形・描画 1 回）
   let fest = null;
   if (DEF && !OFF && !Q.has('nofest')) { const G = builder(); DEF.build(G); if (DEF.sc) G.scale(DEF.sc); const t0 = G.done().tris, PA = DEF.pathA, K = Math.ceil((DEF.D0 + 12 - PA) / DEF.SP) + 2;   // 道の灯は向かう先の足元（PA）からカメラの少し先までに要る数だけ
-    for (let k = 0; k < K; k++) DEF.path(G, PA + k * DEF.SP);
-    const F = G.done(); fest = new THREE.Mesh(F.g, destMat(DEF)); fest.frustumCulled = false; fest.renderOrder = 1; (ride.parent || ride).add(fest); st.stat.fest = { stage: SN, tris: F.tris, dest: t0, path: F.tris - t0, K }; }
+    for (let k = 0; k < K; k++) DEF.path(G, PA + k * DEF.SP); const t1 = G.done().tris; if (FLOW[SN] && !Q.has("noflow")) FLOW[SN](G);   // ?noflow で流れ物だけ切る
+    const F = G.done(); fest = new THREE.Mesh(F.g, destMat(DEF)); fest.frustumCulled = false; fest.renderOrder = 1; (ride.parent || ride).add(fest); st.stat.fest = { stage: SN, tris: F.tris, dest: t0, path: t1 - t0, flow: F.tris - t1, K }; }
   const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
   // (3) 割れ：人物ごと。posture 0〜1、ready＝崩れ切った（とどめが入る）
-  const crack = (C, posture, ready) => { if (!C || !C.own || !C.own.uCrack) return; let c = st.crack.get(C); if (!c) { c = { v: 0, g: 0 }; st.crack.set(C, c); } c.want = clamp(posture, 0, 1); c.ready = !!ready; c.seen = R.time.real; };
+  // 崩れの姿勢（体で運ぶ：細い得物だけでは中段の崩れが遊ぶ距離で読めない）。chars.js が毎コマ、ばねを通した後の姿勢 P に足す。
+  //   崩れ k ほど：構えが下がる（両手・得物の先が落ちる）、胸と頭が前へ落ちる、膝が沈む、肩で息をする（速く深く）、踏ん張りがぐらつく（腰の横揺れ・傾き、k² で効く）。
+  //   予兆と打ち（rv_*_t／_s：溜め・大振り）と倒れ（k_*）・登場の間は 0.07 秒で外す＝読みの問いの形は変えない。とどめが入る間（g）は、さらに深く沈み得物の先が路面へ垂れる
+  const PREDICT = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/;
+  const poseMod = (C, c) => (P, dt) => { if (!(dt >= 0)) return; const bad = PREDICT.test(C.animRaw || C.anim || ''); c.pw += ((bad ? 0 : 1) - c.pw) * (1 - Math.exp(-dt * (bad ? 14 : 2.5)));
+    const k = sm(c.v) * c.pw, g = c.g * c.pw; if (k < 0.01) return;
+    c.ph += dt * Math.PI * 2 * (0.5 + 0.85 * k); const br = Math.sin(c.ph), w1 = Math.sin(c.ph * 0.41 + 1.3) + 0.5 * Math.sin(c.ph * 0.17), k2 = k * k;
+    const dn = 0.3 * k + 0.12 * g;
+    P.rh[1] -= dn - 0.04 * k * br; P.lh[1] -= dn - 0.04 * k * br; P.rh[2] -= 0.08 * k; P.lh[2] -= 0.08 * k; P.rh[0] *= 1 - 0.25 * k; P.lh[0] *= 1 - 0.25 * k;
+    P.sw[1] -= 1.2 * k + 0.9 * g; { const l = Math.hypot(P.sw[0], P.sw[1], P.sw[2]) || 1; P.sw[0] /= l; P.sw[1] /= l; P.sw[2] /= l; }
+    P.cr[1] += 0.4 * k + 0.3 * g - 0.09 * k * br; P.hd[1] += 0.25 * k + 0.2 * g - 0.05 * k * br;
+    P.hp[1] -= 0.09 * k + 0.08 * g - 0.02 * k * br; P.kn += 0.3 * k + 0.2 * g;
+    P.hp[0] += 0.06 * k2 * w1; P.hr[2] += 0.12 * k2 * w1; P.cr[2] -= 0.05 * k2 * w1; };
+  const crack = (C, posture, ready) => { if (!C || !C.own || !C.own.uCrack) return; let c = st.crack.get(C); if (!c) { c = { v: 0, g: 0, pw: 1, ph: 0 }; st.crack.set(C, c); if (!C.isHero) C.poseMod = poseMod(C, c); } c.want = clamp(posture, 0, 1); c.ready = !!ready; c.seen = R.time.real; };
   // 破片：崩しが入った瞬間（崩れが一度に 0.025 以上増えた）に、裂けた所から。崩れ切った間は少しずつこぼれ続ける
   const shards = (C, c, n) => { if (!fx || !fx.shards || !C.grip || !C.tip || !C.root || !C.root.visible) return; C.grip(_a); C.tip(_b); fx.shards(_a, _b, clamp(1 - (0.14 + 0.72 * c.v), 0.1, 0.95), n, 1); st.stat.shards = (st.stat.shards || 0) + n; };
   const tickCrack = (rdt) => { for (const [C, c] of st.crack) { if (C.disposed) { st.crack.delete(C); continue; }
     if (c.want === undefined) continue;
     const jump = c.want - (c.last === undefined ? c.want : c.last); c.last = c.want;
-    if (jump > 0.025 && c.want > 0.12) shards(C, c, Math.round(clamp(3 + jump * 40, 3, 9)));
+    if (jump > 0.025 && c.want > 0.12) shards(C, c, Math.round(clamp(6 + jump * 70, 6, 16)));
     c.v += (c.want - c.v) * (c.want > c.v ? 1 - Math.exp(-rdt * 14) : 1 - Math.exp(-rdt * (c.fade ? 7 : 1.5)));   // 入る時は速く（弾きの瞬間に裂けが走る）、戻る時（息を継ぐ）はゆっくり閉じる
     c.g += ((c.ready ? 1 : c.want > 0.86 ? 0.35 : 0) - c.g) * (1 - Math.exp(-rdt * 10));
     if (c.ready) { c.drip = (c.drip || 0) + rdt * 2.2; if (c.drip >= 1) { c.drip -= 1; shards(C, c, 1); } } else c.drip = 0;
@@ -187,7 +220,7 @@ export function makeSigns(o) {
       if (SN === 5 && R.s5 && Number.isFinite(R.s5.dist)) D = Math.max(20, R.s5.dist - 16);   // 灯台（stage5.js）の距離に合わせる
       hero.root.getWorldPosition(_p); const fz = _p.z - D; fest.position.set(DEF.x, 0, fz); fest.updateMatrixWorld();
       const u = fest.material.uniforms; u.uFest.value = 0.08 + 0.92 * st.fest;   // はじめから足元の灯だけは見える（何かが先にある）
-      u.uFestK.value = lerp(0.62, 0.32, sm(st.fest)); st.festD = D;
+      u.uFestK.value = lerp(0.62, 0.32, sm(st.fest)); st.festD = D; u.uHeroD.value = D;
       // 道の灯：世界に止まって見えるよう、向かう先の z を間隔で割った余りだけずらす。灯の先頭（向かう先からの距離）は、はじめは向かう先の足元、5 組で主人公の 30m 先、7 組で主人公を越える
       u.uScroll.value = ((fz % DEF.SP) + DEF.SP) % DEF.SP; u.uPathA.value = DEF.pathA; u.uPathB.value = (R.gfx && R.gfx.camera ? R.gfx.camera.getWorldPosition(_b).z - fz : D + 6) - 9;   // カメラの 9m 先より手前の灯は描かない（綱がカメラの前を横切って画を塞いだ）
       st.reach = Math.min(D + 30, lerp(SN === 5 ? 20 : 50, 150, sm(st.fest / 0.5)) + 40 * sm((st.fest - 0.5) / 0.5)); u.uReach.value = st.reach; }
@@ -198,7 +231,7 @@ export function makeSigns(o) {
     else if (e && S && en && !['arrive', 'title'].includes(en.st)) crack(e, en.posture, en.st === 'broken');
     else if (e && S && en && en.st === 'arrive') crack(e, 0, false);
     if (e && S && (S.mode === 'falling' || S.mode === 'victory')) { const c = st.crack.get(e);   // とどめが入った：割れた得物が砕ける（破片を一度に多く）、裂け目の光は 0.4 秒で消える
-      if (c && !c.shattered && c.v > 0.3) { c.shattered = true; shards(e, c, 12); } if (c) { c.want = 0; c.ready = false; c.fade = true; } }
+      if (c && !c.shattered && c.v > 0.3) { c.shattered = true; shards(e, c, 18); } if (c) { c.want = 0; c.ready = false; c.fade = true; } }
     else { const c = e && st.crack.get(e); if (c) { c.shattered = false; c.fade = false; } }
     tickCrack(rdt);
     // (4) 板の灯：hp 1＝灯る（0.55）、傷ほど暗く。深手（35% 未満）は拍で明滅（ui.js の視界の藍と同じ値）
@@ -206,5 +239,7 @@ export function makeSigns(o) {
       const glow = st.forceHp != null ? 0.12 + 0.5 * sm((st.forceHp - 0.2) / 0.8) : on ? 0.12 + 0.5 * sm((hp - 0.2) / 0.8) + 1.6 * pulse : 0.45, dim = on ? sm((0.8 - hp) / 0.6) * 0.85 * (1 - 1.3 * pulse) + 0.5 * k : 0;
       hero.own.uBoard.value.set(Math.max(0, glow), clamp(dim, 0, 1)); }
   };
-  const api = { update, crack, st, mesh: fest }; R.signs = api; return api;   // R.signs.crack(人物, 崩れ 0〜1, とどめが入るか)：多対一の側から相手ごとに呼べる。R.signs.st.prog＝向かう先への進み（なじませた 0〜1。音が読む）
+  // 見晴らす画（カメラの担当へ、docs/78 §59.4）：向かう先の足元の世界の位置・高さ（m）・主人公からの距離。カメラはここへ向けると向かう先が画の上の三分の一に入る
+  const view = () => { if (!fest) return null; const w = fest.getWorldPosition(new THREE.Vector3()); return { x: w.x, y: w.y, z: w.z, h: DEF.vh || 24, D: st.festD, stage: SN }; };
+  const api = { update, crack, st, mesh: fest, view }; R.signs = api; return api;   // R.signs.crack(人物, 崩れ 0〜1, とどめが入るか)：多対一の側から相手ごとに呼べる。R.signs.st.prog＝向かう先への進み（なじませた 0〜1。音が読む）
 }

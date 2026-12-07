@@ -244,7 +244,7 @@ async function loadTex(key, vrm, opt) {
 
 // ───────── 得物（nagi.js の小物の作りの写し。体の形・アトラスは作らない）─────────
 // 得物の上の座標（docs/100 §6.3・§6.6 の作り直し）：形の主軸（点の散らばりの一番長い向き＝刃・棒の長さ）に沿った距離 m を uv.x、二番目の軸（幅）に沿った距離 m を uv.y。
-//   aCrk（崩れの割れ方。得物の形に依らず、形の主軸だけから決まる）：xyz＝裂けて開く向き（幅の軸 × その三角形の側の符号 × 握りから先までの長さ m）、w＝握り 0 → 先 1。
+//   aCrk（崩れの割れ方。得物の形に依らず、形の主軸だけから決まる）：xyz＝裂けて開く向き（幅の軸 × その三角形の側の符号 × 握りから先までの長さ m）、w＝（握り 0 → 先 1）＋0.001、符号＝その三角形の側（符号の無い幅の軸を戻して、折れの向きを揃える）。
 //   裂けは先から握りへ走り、二つに開く（shade.js の VERT）。三角形ごとに側を決める＝裂け目の上で形が繋がらない（膜が張らない）。握りより後ろ（棒の石突きの側）は 0
 //   （頂点の属性と uniform 一つで足りる＝描画回数を増やさない。相手ごとの uCrack で量を変える。武器が増えても、add(…, kind 5|7) で渡すだけで同じ割れ方になる）
 function weaponUV(g, grip) {
@@ -257,7 +257,7 @@ function weaponUV(g, grip) {
   const xg = grip ? Math.min(x1, Math.max(x0, v.copy(grip).sub(c).dot(e1))) : x0, fwd = x1 - xg >= xg - x0, Lf = Math.max(0.05, fwd ? x1 - xg : xg - x0);   // 先＝握りから遠い方の端
   const crk = new Float32Array(n * 4);
   for (let i = 0; i + 2 < n; i += 3) { const sy = uv[i * 2 + 1] + uv[i * 2 + 3] + uv[i * 2 + 5], side = sy >= 0 ? 1 : -1;
-    for (let j = i; j < i + 3; j++) { const t = Math.max(0, Math.min(1, (fwd ? uv[j * 2] - xg : xg - uv[j * 2]) / Lf)); crk[j * 4] = e2.x * side * Lf; crk[j * 4 + 1] = e2.y * side * Lf; crk[j * 4 + 2] = e2.z * side * Lf; crk[j * 4 + 3] = t; } }
+    for (let j = i; j < i + 3; j++) { const t = Math.max(0, Math.min(1, (fwd ? uv[j * 2] - xg : xg - uv[j * 2]) / Lf)); crk[j * 4] = e2.x * side * Lf; crk[j * 4 + 1] = e2.y * side * Lf; crk[j * 4 + 2] = e2.z * side * Lf; crk[j * 4 + 3] = side * (t + 1e-3); } }
   return { uv: new THREE.BufferAttribute(uv, 2), crk: new THREE.BufferAttribute(crk, 4) };
 }
 function buildGear(vrm, root, rig, opt, cm) {

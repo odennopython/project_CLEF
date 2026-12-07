@@ -62,18 +62,21 @@ void main(){
   #include <skinnormal_vertex>
   #include <begin_vertex>
   #ifdef USE_CRK
-  vCrkT = aCrk.w; vCrkL = length(aCrk.xyz);
+  vCrkT = max(abs(aCrk.w) - .001, 0.); vCrkL = length(aCrk.xyz);
   if (uCrack.x > .001 && vCrkL > .01) {
-    // 裂け：先から握りへ走る。裂けの根（s0）は崩れるほど握りへ下がり、根から先へ向けて二つに開く（開きは得物の長さに比例＋細い得物でも開いて見える下限）。とどめが入る間は一段大きく開く
-    float k = uCrack.x, s0 = 1. - (.14 + .72*k), o = clamp((aCrk.w - s0)/max(1. - s0, .05), 0., 1.);
-    vec3 dir = aCrk.xyz/vCrkL;
-    float amp = ((.02 + .05*k)*vCrkL + .045*k)*(1. + .55*uCrack.y);   // 長さ 0.36m の短い刃でも、崩れ 0.5 で先が 8cm 開く
+    // 裂け：先から握りへ走る。裂けの根（s0）は崩れるほど握りへ下がり、根から先へ向けて二つに開く（開きは得物の長さに比例＋細い得物でも開いて見える下限）。とどめが入る間は大きく開く＝割れて開いた V の形
+    float k = uCrack.x, g = uCrack.y, t = vCrkT, s0 = 1. - (.14 + .72*k), o = clamp((t - s0)/max(1. - s0, .05), 0., 1.);
+    vec3 dir = aCrk.xyz/vCrkL, ax = dir*sign(aCrk.w);   // dir＝この三角形の側へ開く向き、ax＝符号の無い幅の軸（native.js が w の符号に側を入れた）
+    float amp = ((.02 + .05*k)*vCrkL + .045*k)*(1. + 1.3*g);
     transformed += dir*amp*o*sqrt(o);
-    // 欠け：裂けの縁（裂けの根より少し握り側から先まで）の片側が、区切りごとに削げる（幅の向きに細る＝輪郭そのものが欠ける）
-    float cl = .045 + .02*vCrkL, ci = floor(uv.x/cl), hc = hashV(ci*3.17 + 1.3);
-    if (aCrk.w > s0 - .12 && hc < .25 + .5*k && (hashV(ci*7.31) > .5) == (uv.y > 0.)) {
-      float f = fract(uv.x/cl), bite = smoothstep(.05, .35, f)*(1. - smoothstep(.65, .95, f));
-      transformed -= dir*abs(uv.y)*bite*(.45 + .45*hashV(ci*1.91))*smoothstep(.0, .25, k); }
+    // 折れ：裂けの根から先が幅の向きへ折れ曲がる（崩れ 0.25〜0.55 で 30°、とどめで +16°）。細い得物でも輪郭の「く」の字は遊ぶ距離で読める（欠けや線は数画素に潰れる）
+    float bend = .58*smoothstep(.22, .55, k) + .28*g;
+    transformed += ax*max(t - s0, 0.)*vCrkL*bend;
+    // 欠け：裂けの縁（裂けの根より少し握り側から先まで）の片側が、区切りごとに大きく削げる（幅の 6〜9 割＝輪郭そのものが欠ける）
+    float cl = .06 + .03*vCrkL, ci = floor(uv.x/cl), hc = hashV(ci*3.17 + 1.3);
+    if (t > s0 - .15 && hc < .3 + .55*k && (hashV(ci*7.31) > .5) == (uv.y > 0.)) {
+      float f = fract(uv.x/cl), bite = smoothstep(.0, .3, f)*(1. - smoothstep(.7, 1., f));
+      transformed -= dir*abs(uv.y)*bite*(.6 + .3*hashV(ci*1.91))*smoothstep(.0, .3, k); }
   }
   #endif
   #include <morphtarget_vertex>
@@ -199,12 +202,14 @@ void main(){
     float bi = floor(vUv.x/(cl*1.7)), bc = (bi + .5)*cl*1.7;                                          // 枝の罅：裂けの所々から横へ
     if (t > s0 && hash(bi*4.7) < .3 + .5*k) m = max(m, (1. - smoothstep(w*.4, w*1.1, abs(vUv.x - bc - abs(vUv.y)*(hash(bi*8.1) - .5)*2.)))*(1. - smoothstep(.006, .02 + .01*k, abs(vUv.y))));
     float inner = gl_FrontFacing ? 0. : step(s0 - .02, t);                                            // 裂けて覗く内側（閉じた形の裏の面は、裂けの中でしか見えない）
-    vec3 hot = mix(vec3(2.6, 2.3, 1.8), vec3(3.4, 2.1, .9), .3 + .7*g)*(.9 + 1.1*k + g*(1.3 + 1.8*pl));
+    vec3 hot = mix(vec3(2.6, 2.3, 1.8), vec3(3.4, 2.1, .9), .3 + .7*g)*(.9 + 1.1*k + g*(1.6 + 1.8*pl));
     float mpp = length(fwidth(vWp)); hot *= clamp(mpp/.0045, 1., mix(1.5 + 1.4*sh, 2.6 + .9*sh, g));                              // 画面で小さい得物ほど強く光らせる（ブルームのにじみで、細い刃でも遠目に読める。寄りの画では増やさない）
-    crkA = max(m, inner*.9);
+    // 表の面の割れ線は焦げた暗い線（芯だけ熾火の色）＝光るのは裂け目の内側だけ。とどめでも得物の表は光らない（光の棒に見せない。割れて開いた形が光の縁取りで読める）
+    float core = m*(1. - smoothstep(w*.12, w*.5, abs(vUv.y - jag)));
+    col *= 1. - .82*m;
+    col += vec3(1.6, .55, .18)*core*(.35 + .5*k)*(1. - inner);
+    crkA = inner*.95;
     col = mix(col, hot, crkA);
-    col += hot*(.05 + .09*k)*sh*smoothstep(s0 - .06, s0 + .1, t)*(1. - crkA);                        // 短い刃：裂けた先の半分が地ごと熱を帯びる（割れ線が数画素でも「刃の先が崩れている」が遠目に読める）
-    col += base*g*(.12 + .18*pl)*vec3(1., .8, .55);                                                  // とどめが入る間：得物の地も熱を帯びて明るむ
   }
   #endif
   if (uKind > 7.5 && uKind < 8.5) { col *= 1. - .75*uBoard.y; col += base*uBoard.x*1.7; }   // 板の裏の帯：自分の傷で暗くなり、深手では拍で明滅（signs.js）
