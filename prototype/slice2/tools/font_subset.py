@@ -15,6 +15,9 @@ for f in ['js/home.js', 'js/ui.js', 'js/a2hs.js']:
     src = open(os.path.join(ROOT, f), encoding='utf-8').read()
     src = re.sub(r'/\*.*?\*/', '', src, flags=re.S); src = re.sub(r'(?m)(^|[^:\\])//.*$', r'\1', src)   # 注釈は画面に出ないので除く
     text += ''.join(re.findall(r"'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`", src))                       # 文字列の中だけ
+# 入れ子の文字列（`…${x ? `…` : ''}…`）は上の正規表現が途中で切れて字を落とす（「最高」の「最」が漏れ、端末の書体に落ちて縦組で字が重なった。docs/98）→ 和文の字は文字列の外も含めて全部拾う（注釈を除いた本文の和文はほぼ全て画面の字）
+for f in ['js/home.js', 'js/ui.js', 'js/a2hs.js']:
+    src = open(os.path.join(ROOT, f), encoding='utf-8').read(); src = re.sub(r'/\*.*?\*/', '', src, flags=re.S); src = re.sub(r'(?m)(^|[^:\\])//.*$', r'\1', src); text += src
 text += '風切縦に持って、続きへ'   # index.html の題名（輪郭なので本来は不要）と案内
 cjk = sorted({c for c in text if ord(c) >= 0x3000 and not (0xFF00 <= ord(c) <= 0xFF0F)} | set('　、。・「」（）〜ー'))
 ascii_ = ''.join(chr(c) for c in range(0x20, 0x7F))

@@ -223,8 +223,8 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-lose .rec .col{display:flex;flex-direction:row-reverse;gap:10px;align-items:flex-start;position:relative}
 .kz-lose .rec .main{display:flex;flex-direction:column;align-items:center;gap:22px}
 .kz-lose .rec .lb{font-size:15px;letter-spacing:.3em;color:var(--t2)}
-.kz-lose .rec .v{font-size:36px;letter-spacing:.1em;color:var(--t1)}
-.kz-lose .rec .w .v{font-size:48px}
+.kz-lose .rec .v{font-size:24px;letter-spacing:.08em;color:var(--t2)}
+.kz-lose .rec .w .v{font-size:60px;color:var(--t1)}   /* 主の記録（切った風）だけ大きく。距離は字数が多く、同じ大きさでは主より目立った（docs/98） */
 .kz-lose .rec .v small{font-size:15px;letter-spacing:0;color:var(--t2);margin-top:.5em}
 .kz-lose .rec .pv{font-size:12px;letter-spacing:.3em;color:var(--t3);margin-top:37px}
 .kz-lose .rec .col.new::before{content:'';position:absolute;right:4px;top:-16px;width:6px;height:6px;border-radius:50%;background:var(--beni)}   /* 紅の一点：主の記録（切った風）が最高を越えた時だけ */
