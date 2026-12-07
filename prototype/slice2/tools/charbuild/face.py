@@ -75,13 +75,16 @@ def eye_field(P, st):
     fl = lambda d: 1 - np.clip(d / 0.6, 0, 1)
     s = np.clip((y - Ly) / np.maximum(Uy - Ly, 1e-3), 0, 1)
     dy = np.where(y >= Uy, du * fu(y - Uy), np.where(y <= Ly, dl * fl(Ly - y), dl * (1 - s) + du * s))
+    # 5 周目：閉じる時は上の縁より上（太い睫毛の帯）を縁へ寄せて薄くする（4 周目の太い睫毛が、閉じると黒い塊になった）
+    d = np.clip(y - Uy, 0, None); sq = -cl * 0.6 * np.minimum(d, 0.9) * (1 - np.clip((d - 0.9) / 0.45, 0, 1))
+    dy = dy + np.where(y >= Uy, sq, 0.0)
     xo = P[:, 0]; hk = np.clip(1 - (X_IN - xo) / 0.5, 0, 1) * np.clip(1 - (xo - X_OUT) / 0.9, 0, 1)   # 目頭・目尻の外で消す
     return np.stack([np.zeros_like(dy), dy * hk], 1)
 
 
 def brow_field(P, st):
     P = np.asarray(P, float); a, c = EA.BROW['inner'][0], EA.BROW['tail'][0]; u = np.clip((P[:, 0] - a) / (c - a), 0, 1)
-    dy = st.get('up', 0.0) + st.get('inner', 0.0) * (1 - u) ** 1.5; dx = st.get('pinch', 0.0) * (1 - u) ** 2
+    dy = st.get('up', 0.0) + st.get('inner', 0.0) * (1 - u) ** 1.5 + st.get('tail', 0.0) * u ** 1.5; dx = st.get('pinch', 0.0) * (1 - u) ** 2
     return np.stack([dx, dy], 1)
 
 
@@ -173,7 +176,7 @@ EXPR = {
     'blinkLeft': ('L', {'close': 1}), 'blinkRight': ('R', {'close': 1}),
     'happy': ({'close': 1, 'mid': 0.55, 'arc': 0.22}, {'up': 0.1, 'inner': 0.06}, {'smile': 0.22, 'open': 0.16, 'wide': 1.1}),
     # docs/94 §4.2：構え＝angry（まぶた 28% 下げ・眉頭を下げる・口を結ぶ）、被弾＝sad（目を閉じ歯を見せる）、残心＝relaxed（まぶた半分・口を緩める）
-    'angry': ({'lid': 0.28, 'low': 0.12}, {'inner': -0.32, 'up': -0.04, 'pinch': -0.08}, {'smile': -0.06, 'wide': 0.85}),
+    'angry': ({'lid': 0.28, 'low': 0.12}, {'inner': -0.62, 'up': -0.02, 'pinch': -0.2, 'tail': 0.14}, {'smile': -0.06, 'wide': 0.85}),   # 5 周目：眉頭を倍下げ、寄せ、眉尻を上げる（動きが小さく怒りが読めなかった）
     'sad': ({'close': 1, 'mid': 0.4, 'arc': -0.16}, {'inner': 0.28, 'up': -0.05}, {'open': 0.36, 'wide': 1.12, 'smile': -0.08}),
     'relaxed': ({'lid': 0.5, 'low': 0.06}, {'up': 0.02}, {'smile': 0.08, 'open': 0.05}),
     'surprised': ({'lid': -0.16}, {'up': 0.3}, {'open': 0.42, 'wide': 0.72, 'round': 1}),
