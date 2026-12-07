@@ -89,7 +89,7 @@ void main(){
   vec3 base = tx.rgb*uColor*vCol.rgb;
   if (uOutline > .5) {   // 色トレスの線：固有色を濃く・彩度を上げ、場面の線色を掛ける
     vec3 lc = sat(base, 1.5)*uLineCol; if (uKind > .5 && uKind < 2.5) lc = sat(base, 1.9)*uLineCol * vec3(2.0, 1.1, 0.9);   // 肌の線は赤茶
-    gl_FragColor = vec4(drain(lc), 0.); return;
+    gl_FragColor = vec4(drain(lc), -0.0006); return;
   }
   vec3 N = normalize(vN + vec3(0., 1e-6, 0.)); if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWp);
@@ -157,7 +157,7 @@ void main(){
   if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
   col += uFlash;
-  gl_FragColor = vec4(col, 0.);
+  gl_FragColor = vec4(col, -0.0006);   // α＝−0.0006：人物の印（post.js の bloom の入口で人物のにじみを弱める。水たまりは −0.002 未満、空は正なので混ざらない）
 }`;
 
 // kind：0 布 1 肌 2 顔 3 髪 4 目 5 金属（刀）
