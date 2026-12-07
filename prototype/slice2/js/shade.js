@@ -150,8 +150,10 @@ void main(){
   float fr = 1. - max(dot(N, V), 0.); float fa = fwidth(fr) + .01;
   float toSun = smoothstep(-.15, .45, dot(N, uSunDir));
   float rim = smoothstep(.7 - fa, .7 + fa, fr*(.25 + .75*toSun))*uOpt.z;
+  float flatK = uKind > 5.5 && uKind < 6.5 ? 1. - smoothstep(.45, .8, abs(N.y)) : 1.;   // 板（aKind 6）：上・下を向いた面は縁にしない（滑り止めの面はいつも斜めに見え、面ごと縁の光で生成りに光った。docs/98 Q）
+  rim *= flatK;
   col = drain(col); col = mix(col, mix(base, vec3(1.), .55)*mix(uRimCol, vec3(1.6,1.62,1.75), uDrain), rim);
-  float rimC = smoothstep(.72 - fa, .72 + fa, fr*(1. - toSun))*uPole.y*uOpt.z*(1. - uDrain);   // 2 極：太陽と反対の縁に水色の細い光（空からの光。暖の縁と対で人物が背景から前へ出る）
+  float rimC = smoothstep(.72 - fa, .72 + fa, fr*(1. - toSun))*uPole.y*uOpt.z*(1. - uDrain)*flatK;   // 2 極：太陽と反対の縁に水色の細い光（空からの光。暖の縁と対で人物が背景から前へ出る）
   col = mix(col, mix(base, vec3(1.), .5)*uPoleCool*1.25, rimC*.75);
   col += base*fxL(vWp, N)*.35*(1. - .7*uDrain);                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
   if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）

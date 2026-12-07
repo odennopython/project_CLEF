@@ -119,16 +119,35 @@ function loft(rings, closed) {
     const c1 = c0 + 1, L = rings.length - 1; m = V(0, 0, 0); rings[L].forEach((p) => m.add(p)); m.multiplyScalar(1 / n); pos.push(m.x, m.y, m.z); for (let j = 0; j < n; j++) idx.push(c1, L * n + (j + 1) % n, L * n + j); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// 板（docs/98 Q）：上面＝黒い滑り止め、側面＝楓の合板の縁、裏＝色の板と帯、金具＝台座・ハンガー・車軸・ブッシュ、車輪＝角の丸いウレタンと芯。
+//   面は x＝0 に必ず頂点の列を置く（splitBoard は x＝0 を跨ぐ三角形を捨てて二つに割る）。三角形は約 1.3k（前の 10 角の筒は約 0.7k、日の当たる一面だけが白い帯に光った）
 function buildBoard(s, cm, deckCol, stripeCol) {
-  const g = new THREE.Group(), L = 0.84 * s, W = 0.215 * s, rings = [], geos = [];
-  const col = (geo, hex) => { geo = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } const o = new THREE.BufferGeometry(); o.setAttribute('position', geo.attributes.position); o.setAttribute('normal', geo.attributes.normal); o.setAttribute('color', new THREE.BufferAttribute(a, 3)); o.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); geos.push(o); };
-  for (let i = 0; i <= 20; i++) { const u = i / 20 * 2 - 1, x = u * L / 2, ed = Math.max(0, Math.abs(u) - 0.72) / 0.28, w = W / 2 * Math.sqrt(Math.max(0.04, 1 - Math.pow(ed, 2.4))), y = ed * ed * 0.055 * s, r = [];
-    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, cz = Math.cos(a), sy = Math.sin(a); r.push(V(x, 0.105 * s + y + sy * 0.008 * s, Math.sign(cz) * Math.pow(Math.abs(cz), 0.5) * w)); } rings.push(r); }
-  col(loft(rings, true), deckCol);
-  { const stripe = new THREE.BoxGeometry(L * 0.5, 0.002 * s, 0.03 * s); stripe.translate(0, 0.0955 * s, 0); col(stripe, stripeCol != null ? stripeCol : deckCol === 0x23203a ? 0xf4c21e : 0xf0604f); }
-  for (const x of [-0.27, 0.27]) { const tr = new THREE.BoxGeometry(0.05 * s, 0.045 * s, 0.17 * s); tr.translate(x * s, 0.072 * s, 0); col(tr, 0x9a94a8);
-    for (const z of [-0.1, 0.1]) { const wg = new THREE.CylinderGeometry(0.03 * s, 0.03 * s, 0.035 * s, 12); wg.rotateX(Math.PI / 2); wg.translate(x * s, 0.03 * s, z * s); col(wg, 0xf2e8d8); } }
-  const m = new THREE.Mesh(mergeGeometries(geos, false), cm({ vertexColors: true, name: 'board' })); g.add(m, outlineOf(m, m.material, 0.002)); return g;
+  const g = new THREE.Group(), geos = [], T0 = 0.113 * s, TH = 0.011 * s, HB = 0.1075 * s, X0 = 0.30 * s, XE = 0.12 * s;
+  const col = (geo, hex) => { geo = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } const o = new THREE.BufferGeometry(); o.setAttribute('position', geo.attributes.position); o.setAttribute('normal', geo.attributes.normal); o.setAttribute('color', new THREE.BufferAttribute(a, 3)); o.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); o.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(6), 1)); geos.push(o); };
+  const xs = []; for (let k = 8; k >= 1; k--) xs.push(-(X0 + XE * Math.sin(k / 8 * Math.PI / 2))); for (let k = 0; k <= 8; k++) xs.push(-X0 + k * X0 / 4); for (let k = 1; k <= 8; k++) xs.push(X0 + XE * Math.sin(k / 8 * Math.PI / 2));
+  const ef = (x) => Math.max(0, Math.abs(x) - X0) / XE, wOf = (x) => HB * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, ef(x)), 2.2))), yOf = (x, v) => T0 + ef(x) * ef(x) * 0.05 * s + 0.004 * s * v * v;
+  const grid = (vs, fn, flip) => { const pos = [], idx = [], nv = vs.length; for (const x of xs) for (const v of vs) { const p = fn(x, v); pos.push(p[0], p[1], p[2]); }
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < nv - 1; j++) { const a = i * nv + j, b = a + 1, c = a + nv, d = c + 1; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); return q; };
+  col(grid([-1, -0.5, 0, 0.5, 1], (x, v) => [x, yOf(x, v), v * wOf(x)], true), 0x15151a);                         // 滑り止め（黒）
+  col(grid([-1, 0, 1], (x, v) => [x, yOf(x, v) - TH, v * wOf(x)], false), deckCol);                                  // 裏（色の板）
+  for (const sd of [1, -1]) col(grid([0, 1, 2], (x, r) => { const w = wOf(x), y = yOf(x, 1); return [x, y - TH * r / 2, sd * (w + (r === 1 ? 0.0022 * s * Math.min(1, w / HB * 3) : 0))]; }, sd > 0), 0xc9a275);   // 楓の合板の縁（角を丸く膨らませる）
+  { const bx = [-0.06 * s, 0, 0.06 * s], pos = [], idx = []; for (const x of bx) for (const v of [-1, 0, 1]) pos.push(x, yOf(x, v) - TH - 0.0009 * s, v * wOf(x) * 0.999);   // 裏の帯
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setIndex(idx); q.computeVertexNormals(); col(q, stripeCol != null ? stripeCol : deckCol === 0x23203a ? 0xf4c21e : 0xf0604f); }
+  const nDeck = geos.length, metal = 0xaeb2bd, plate = 0x5f626d, bush = stripeCol != null ? stripeCol : 0xf08a2a, AY = 0.03 * s;
+  for (const x of [-0.27, 0.27]) { const X = x * s;
+    { const q = new THREE.BoxGeometry(0.075 * s, 0.007 * s, 0.056 * s); q.translate(X, T0 - TH - 0.0035 * s, 0); col(q, plate); }                                   // 台座
+    { const q = new THREE.BoxGeometry(0.026 * s, 1, 1), P = q.attributes.position; for (let i = 0; i < P.count; i++) { const top = P.getY(i) > 0; P.setY(i, top ? 0.072 * s : AY - 0.006 * s); P.setZ(i, Math.sign(P.getZ(i)) * (top ? 0.028 : 0.082) * s); }   // ハンガー（下へ広がる台形）
+      q.translate(X, 0, 0); q.computeVertexNormals(); col(q, metal); }
+    { const q = new THREE.CylinderGeometry(0.0045 * s, 0.0045 * s, 0.205 * s, 6); q.rotateX(Math.PI / 2); q.translate(X, AY, 0); col(q, 0x8c909a); }                  // 車軸
+    { const q = new THREE.CylinderGeometry(0.013 * s, 0.013 * s, 0.014 * s, 8); q.translate(X, 0.081 * s, 0); col(q, bush); }                                       // ブッシュ
+    for (const z of [-0.085, 0.085]) { const R = 0.03 * s, W = 0.0165 * s, pr = [[0.011, -1], [0.025, -1], [0.03, -0.55], [0.03, 0.55], [0.025, 1], [0.011, 1]].map(([r, y]) => new THREE.Vector2(r / 0.03 * R, y * W));
+      const q = new THREE.LatheGeometry(pr, 10); q.rotateX(Math.PI / 2); q.translate(X, AY, z * s); col(q, 0xeee5d4);                                                // ウレタンの車輪
+      const cg = new THREE.CircleGeometry(0.0112 * s, 10); cg.translate(0, 0, W * 0.98); if (z < 0) cg.rotateY(Math.PI); cg.translate(X, AY, z * s); col(cg, 0x2c2c34);   // 外側の芯（軸受け）
+    } }
+  const m = new THREE.Mesh(mergeGeometries(geos, false), cm({ vertexColors: true, name: 'board' }));   // 線の殻は板の本体（滑り止め・縁・裏）だけ。金具と車輪は小さく、殻は三角形を倍にするだけ
+  g.add(m, outlineOf(new THREE.Mesh(mergeGeometries(geos.slice(0, nDeck), false), m.material), m.material, 0.002)); return g;
 }
 const RIM_HOT = new THREE.Color(4.2, 3.6, 3.0);   // 強めた縁の光の行き先（白に近い暖色。HDR）
 const LOD_D = 3.4, _lp = V();   // 本体の簡略版へ替える、カメラからの距離（m）。相手だけに使う（主人公は寄りの画が多く、常に本体。docs/89 R-2）
