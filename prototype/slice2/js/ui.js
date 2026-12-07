@@ -120,7 +120,7 @@
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
     // 環（エンドレス。docs/86 §4）の入口：ステージ 1 をクリアしたら、題名の下に輪が出る。触れると環の題名へ（もう一度触れると元へ）。環の中は輪が灯る。点＝越えた層
     { const SGs = R.stages; if (SGs && (SGs.ring || (SGs.ringOpen && SGs.ringOpen()))) { const b = document.createElement('button'); b.className = 'ring' + (SGs.ring ? ' on' : ''); b.setAttribute('aria-label', 'ring'); b.innerHTML = ICON.ring(SGs.ringBest ? SGs.ringBest() : 0);
-      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { location.href = location.pathname + (SGs.ring ? '' : '?ring'); } catch (er) { /* 動かなくても遊べる */ } }); title.appendChild(b); } }
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { location.replace(location.pathname + (SGs.ring ? '' : '?ring')); } catch (er) { /* 動かなくても遊べる */ } }); title.appendChild(b); } }
   };
   // 倒れた：言葉なし。0.5 秒後から 1.1 秒かけて暗くなり、0.7 秒後から触れたらすぐその戦いの始めへ（combat.js の retry）。触れなければ、暗い中で輪が待つ
   UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9; dark.style.display = 'block'; if (R.home && R.home.defeatShown) R.home.defeatShown();
