@@ -651,7 +651,8 @@ void main(){
   float nbS = texture2D(uNoise, vW.xz * vec2(0.10, 0.016) + 0.3).a, rut = exp(-pow((abs(vW.x) - 1.7) / 0.6, 2.0));
   float dip = smoothstep(0.50, 0.80, nbS * 0.62 + nb * 0.38) * (0.30 + 0.70 * rut) * 0.74;
   float nbM = texture2D(uNoise, vW.xz * vec2(2.3, 1.1) + 0.17).b * 0.6 + texture2D(uNoise, vW.xz * vec2(0.9, 0.4) + 0.61).r * 0.4;   // 縁の欠け（中くらいの周波数）：滑らかな楕円の縁が「貼った円」に見えた
-  float pud0 = max(t.a + (nb - 0.5) * 0.55, dip), eb = smoothstep(0.18, 0.40, pud0) * (1.0 - smoothstep(0.52, 0.80, pud0));   // eb＝縁の帯だけ（帯の外を揺らすと迷彩の斑になった）
+  float clu = smoothstep(0.30, 0.64, texture2D(uNoise, vW.xz * vec2(0.031, 0.0071) + 0.53).g);   // 群れ：路面の絵の水たまりの型は繰り返し並び、遠景で道いっぱいの水玉に見えた → ごく低い周波数で乾いた区画と溜まる区画に分ける
+  float pud0 = max(t.a * mix(0.3, 1.06, clu) + (nb - 0.5) * 0.55, dip * mix(0.45, 1.08, clu)), eb = smoothstep(0.18, 0.40, pud0) * (1.0 - smoothstep(0.52, 0.80, pud0));   // eb＝縁の帯だけ（帯の外を揺らすと迷彩の斑になった）
   float pud = pud0 + (nbM - 0.5) * 1.6 * eb + (nb2 - 0.5) * 0.16;   // 縁石ぎわ＋轍の窪み
   float wet = smoothstep(0.42, 0.50, pud);                                  // 水たまり（縁ははっきり）
   float damp = max(smoothstep(0.12, 0.42, pud) * 0.55, smoothstep(0.52, 0.78, nb3) * 0.45);   // 湿った所（暗く、鈍く光る）
