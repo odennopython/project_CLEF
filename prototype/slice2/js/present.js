@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { COL } from './fx.js';
 import { driveRival } from './rival_motion.js';
+import { makeSigns } from './signs.js';   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
@@ -434,7 +435,9 @@ export function makePresent(o) {
     g.visible = true; g.material.opacity = 0.5 * WS.a; g.position.set(xW, 0, -zW); g.rotation.y = 0;
   }
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
-  PR.update = (rdt) => {
+  const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride });
+  PR.update = (rdt) => { PRupdate(rdt); SIGNS.update(rdt); };
+  const PRupdate = (rdt) => {
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
     if (!S) {   // タイトル：主人公だけが滑る
       waiterTick(null, e, rdt);

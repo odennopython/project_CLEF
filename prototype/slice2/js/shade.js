@@ -25,10 +25,12 @@ export const SHARED = U;
 U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 };   // 質感（docs/88・docs/78 §46）：輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（mat.js の uTex と同じ意味）
 U.uPole = { value: new THREE.Vector4(0, 0, 0, 0) }; U.uPoleCool = { value: new THREE.Color(0.02, 0.85, 0.85) };   // 色調の 2 極（grade.js が書く。docs/96）：x＝陰の色相を冷の極へ、y＝太陽と反対の縁に冷の極の細い光。0 で旧の見た目
 U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
+U.uCrack = { value: new THREE.Vector3(0, 0, 0) }; U.uBoard = { value: new THREE.Vector2(0, 0) };   // 得物の罅（x＝量 0〜1、y＝光る 0〜1、z＝時計）・板の帯の灯（x＝灯り、y＝暗み）。人物ごとに own で上書き（docs/100 §6、signs.js）。既定 0＝前の見た目
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
 export function ownUniforms() { return { uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) } }; }
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) },
+  uCrack: { value: new THREE.Vector3(0, 0, 0) }, uBoard: { value: new THREE.Vector2(0, 0) } }; }
 
 const VERT = `
 #include <common>
@@ -81,6 +83,23 @@ varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; 
 // 無風（rivals.js、docs/72 §11）：光と陰を掛けた後の色を無彩の灰白へ寄せる＝夕日にも夜の灯りにも染まらない（ride の uDrain と同じ考え）
 vec3 drain(vec3 c){ float g = dot(c, vec3(.3,.55,.15)); return mix(c, vec3(.93,.95,1.04)*(.1 + g*1.2), uDrain); }
 float hash(float n){ return fract(sin(n)*43758.5453); }
+// 得物の罅（docs/100 §6.3、signs.js が uCrack を書く）：q＝得物の上の位置（m。x＝長さの向き、y＝幅の向き。native.js の weaponUV が焼く）、k＝崩れの量 0〜1。
+//   得物は細い（棒の太さは画面で数画素）ので、読めるのは長さの向き。長さを 9cm ごとに区切り、区切りごとの乱数が k より小さい所にだけ、長さの向きに割れる白い筋（ぎざぎざ）と、
+//   その端から横へ走る短い罅を描く＝崩れるほど筋が増えて伸び、得物が白く割れていく。線の太さは画面で 1 画素より細くしない（引いた画でも消えない）
+uniform vec3 uCrack; uniform vec2 uBoard;
+float crackMask(vec2 q, float k, float g){
+  float cell = .09, m = 0., i0 = floor(q.x/cell), fw = fwidth(q.x) + fwidth(q.y);
+  for (int j = -2; j <= 1; j++) { float i = i0 + float(j), h = hash(i*1.37 + 3.1);
+    if (h > k*1.05 - .03) continue;
+    float c = (i + .2*hash(i*7.13 + .7))*cell, len = (.07 + .14*hash(i*9.17))*(.5 + .8*k), t = q.x - c;
+    float w = max((.0021 + .0016*k)*(1. + .6*g), fw*.85), a0 = (hash(i*5.71) - .5)*.016;
+    float y = a0 + .0045*sin(t*80. + i*2.1) + .003*sign(sin(t*230. + i));                                          // ぎざぎざ
+    m = max(m, (1. - smoothstep(w*.5, w, abs(q.y - y))) * smoothstep(-.004, .004, t) * (1. - smoothstep(len - .02, len, t)));
+    float te = abs(t - len*(.3 + .5*hash(i*2.93)));                                                                  // 横へ走る短い罅
+    m = max(m, (1. - smoothstep(w*.45, w*.9, te + .006*abs(sin(q.y*300. + i)))) * step(abs(q.y - a0), .014 + .01*k));
+  }
+  return m;
+}
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
 void main(){
   float uKind = floor(vKind + .5);
@@ -150,13 +169,18 @@ void main(){
   float fr = 1. - max(dot(N, V), 0.); float fa = fwidth(fr) + .01;
   float toSun = smoothstep(-.15, .45, dot(N, uSunDir));
   float rim = smoothstep(.7 - fa, .7 + fa, fr*(.25 + .75*toSun))*uOpt.z;
-  float flatK = uKind > 5.5 && uKind < 6.5 ? 1. - smoothstep(.45, .8, abs(N.y)) : 1.;   // 板（aKind 6）：上・下を向いた面は縁にしない（滑り止めの面はいつも斜めに見え、面ごと縁の光で生成りに光った。docs/98 Q）
+  float flatK = (uKind > 5.5 && uKind < 6.5) || (uKind > 7.5 && uKind < 8.5) ? 1. - smoothstep(.45, .8, abs(N.y)) : 1.;   // 8＝板の裏の帯   // 板（aKind 6）：上・下を向いた面は縁にしない（滑り止めの面はいつも斜めに見え、面ごと縁の光で生成りに光った。docs/98 Q）
   rim *= flatK;
   col = drain(col); col = mix(col, mix(base, vec3(1.), .55)*mix(uRimCol, vec3(1.6,1.62,1.75), uDrain), rim);
   float rimC = smoothstep(.72 - fa, .72 + fa, fr*(1. - toSun))*uPole.y*uOpt.z*(1. - uDrain)*flatK;   // 2 極：太陽と反対の縁に水色の細い光（空からの光。暖の縁と対で人物が背景から前へ出る）
   col = mix(col, mix(base, vec3(1.), .5)*uPoleCool*1.25, rimC*.75);
   col += base*fxL(vWp, N)*.35*(1. - .7*uDrain);                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
   if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）
+  if (uCrack.x > .001 && ((uKind > 4.5 && uKind < 5.5) || (uKind > 6.5 && uKind < 7.5))) {   // 得物（5 刃・7 棒）の罅：白い筋。崩れ切る間際（とどめが入る）は光って脈打つ
+    float cm = crackMask(vUv, uCrack.x, uCrack.y), pl = .5 + .5*sin(uCrack.z*9.);   // 崩れ切った間：罅が金に光って脈打ち（とどめの合図）、得物の地も少し明るむ
+    vec3 c0 = uKind > 6.5 ? vec3(1., .985, .95)*1.25 : vec3(.05, .04, .11);   // 棒は白い筋、刃（地が白い）は墨の筋
+    col = mix(col, mix(c0, vec3(1., .6, .2)*(2.3 + 1.8*pl), uCrack.y), cm); col += base*uCrack.y*(.25 + .2*pl); }
+  if (uKind > 7.5 && uKind < 8.5) { col *= 1. - .75*uBoard.y; col += base*uBoard.x*1.7; }   // 板の裏の帯：自分の傷で暗くなり、深手では拍で明滅（signs.js）
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
   col += uFlash;
   gl_FragColor = vec4(col, -0.0006);   // α＝−0.0006：人物の印（post.js の bloom の入口で人物のにじみを弱める。水たまりは −0.002 未満、空は正なので混ざらない）

@@ -53,6 +53,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uFlash: { value: 0 },   // ステージ4：稲光の明るさ 0〜1（雨の夜の陰の色へ足す。stage4.js。予兆と重ならない時だけ）
   uS5: { value: new THREE.Vector4(1, 0, 0, 0) }, uS5b: { value: new THREE.Vector4(0, 24, -160, 1) },   // ステージ5：x＝嵐の濃さ（1＝嵐・眼、0＝朝）、y＝眼（0〜1。雲が開き星）、z＝稲光（0〜1）、w＝灯台の光の向き（rad）／b：灯台の灯の位置（カメラからの相対）と灯の強さ。stage5.js が毎コマ書く（sky.js の STAGE5 だけが読む）
   uS3W: { value: new THREE.Vector4(-19.1, -7.8182, -70, 190) }, uS3F: { value: new THREE.Vector4(-108.6, 3.4, 21, 19) },   // ステージ3の川面の逆さ映り（docs/78 §40）：トラスの灯・桁の始点 x・間隔・橋の z・タイルの長さ／向こう岸の街灯の x・高さ・最初の z・間隔（stage3.js と同じ数）
+  uTanz: { value: 0 },   // 電柱の短冊（ステージ1、docs/100 §6.3）：倒したセットの数（なめらかに増える）。番号がこれより小さい短冊だけが色を持ち、風に揺れる（signs.js が書く）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },
   uTex: { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 },   // 質感（docs/88・docs/78 §46）：路面・壁の粒度、樹冠の塊の明暗、輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（比べる用）
@@ -263,7 +264,7 @@ vec3 bendW(vec3 w){
 // 風で揺れる物（ステージ1）：aSw＝(しなりの重み 0〜1, 種類×10＋位相, 横の位置 0〜1, 吊り元からの距離 m)。風の強さ uWindLvl が 0 なら動かない（凪）。
 //   風向き：海（道の先、−z）から坂の上（+z）へ、少し +x。画面に線や筋は出さない＝揺れは物の形だけで見せる（オーナー、docs/87 §1）
 export const GLSL_SWAY = /* glsl */`
-uniform float uWindLvl; uniform float uTime; uniform vec3 uWDir, uWDir4; uniform float uGust, uNagiT; uniform vec4 uNagi, uNagiPush;
+uniform float uWindLvl; uniform float uTime; uniform vec3 uWDir, uWDir4; uniform float uGust, uNagiT; uniform vec4 uNagi, uNagiPush; uniform float uTanz;
 vec3 WDIR, W4;   // 風下の向き（wind_state.js の uWDir。合図が無ければ前の固定の向き (0.21, 0, 0.978)）
 vec3 swayCore(vec4 s, vec3 p, float t, float L);
 // 凪（docs/93 §7.3 P0-3）：二人の中ほどから半径 6m の球の中は、時計 uNagiT（止まっていく）で揺れを求める＝その時の形のまま空中で止まる。縁 4.5〜6.5m でなじませる。
@@ -271,6 +272,8 @@ vec3 swayCore(vec4 s, vec3 p, float t, float L);
 vec3 swayOff(vec4 s, vec3 p){
   WDIR = uWDir; W4 = uWDir4;
   float L = clamp(uWindLvl * (1.0 + 0.45 * uGust) + 0.08 * uGust * step(0.001, uWindLvl), 0.0, 1.0);   // 突風（'wind:gust'）で強さを上乗せ
+  // 12 電柱の短冊（道程。s.z＝番号＋横の位置×0.5）：倒したセットの数 uTanz より番号が小さい物だけが揺れる。凪の段でも読めるよう、揺れの強さは 0.42 から（その先は風の強さのまま）。揺れ方は 3 の短冊
+  if (s.y >= 120.0 && s.y < 130.0) { float act = clamp(uTanz - floor(s.z), 0.0, 1.0); L = max(L, 0.42) * act; s = vec4(s.x, s.y - 90.0, fract(s.z) * 2.0, s.w); }
   if (L <= 0.001 || s.x <= 0.0) return vec3(0.0);
   float fz = uNagi.w > 0.0 ? uNagi.w * (1.0 - smoothstep(4.5, 6.5, distance(p, uNagi.xyz))) : 0.0;
   vec3 o = swayCore(s, p, mix(uTime, uNagiT, fz), L);
@@ -357,7 +360,7 @@ void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
-uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite;
+uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite, uTanz;
 uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
@@ -482,6 +485,11 @@ void main(){
 #endif
 #if defined(SWAY) && defined(NOON)
   if (vSw.y >= 10.0 && vSw.y < 20.0) alb = noboriPat(vSw.z, vSw.w / 2.8, alb);
+  if (vSw.y >= 120.0 && vSw.y < 130.0) {   // 電柱の短冊：まだの組は生成りの紙、倒した組は五色（紅・青白・橙・金・藍。主の一枚は紅）
+    float ti = floor(vSw.z + 0.001), a = clamp(uTanz - ti, 0.0, 1.0), m5 = ti - 5.0 * floor(ti / 5.0);
+    vec3 c5 = m5 < 0.5 ? vec3(0.80, 0.10, 0.07) : m5 < 1.5 ? vec3(0.55, 0.78, 0.98) : m5 < 2.5 ? vec3(0.98, 0.42, 0.08) : m5 < 3.5 ? vec3(0.98, 0.74, 0.22) : vec3(0.10, 0.14, 0.46);
+    if (ti > 9.5) c5 = vec3(0.86, 0.08, 0.05);
+    alb = mix(vec3(0.90, 0.88, 0.84), c5, a); }
 #endif
 #ifdef SWAY
   if (vSw.y >= 60.0 && vSw.y < 70.0) { float lit = smoothstep(0.0, 0.06, uLit - (vSw.y - 60.0) / 6.4); em *= lit; alb *= mix(0.5, 1.0, lit); }   // 提灯：位相の順に灯る（ステージ2）
@@ -570,7 +578,7 @@ void main(){
   float lit = sh * smoothstep(-0.02, 0.22, ndl);
 #endif
 #ifdef SWAY
-  float clothK = (vSw.y >= 10.0 && vSw.y < 40.0) ? 1.0 : 0.0;
+  float clothK = (vSw.y >= 10.0 && vSw.y < 40.0) || (vSw.y >= 120.0 && vSw.y < 130.0) ? 1.0 : 0.0;
   if (clothK > 0.5) { float dc = length(vW - cameraPosition); if (dc < 3.2 && hash12(gl_FragCoord.xy) * 1.6 + 1.6 > dc) discard; }   // カメラに寄った布は消す（旗・シーツの中へカメラが入って画面が白くならない）   // 布（幟・洗濯物・短冊）：薄いので裏から日が透ける（逆光でも黒く沈まない）
   if (clothK > 0.5) lit = sh * (0.42 + 0.45 * smoothstep(-0.2, 0.6, abs(ndl)));
 #endif

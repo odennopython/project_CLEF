@@ -41,6 +41,20 @@ export function buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE }) {
     stat.nobori++; stat.at.nobori.push([side * 4.4, +z.toFixed(1)]);
   }
 
+  // ── 電柱の短冊（道程、docs/100 §6.3）：どの電柱にも、道の側へ出した腕に 11 枚（10 組＋主の一枚＝長い）。まだの組は生成りの紙で垂れたまま、
+  //   倒した組の分だけ五色に染まって風に揺れ始める（mat.js の kind 12・uTanz。揺れは風鈴の短冊と同じ動き）。街の部品と同じバッチ（B.p）＝描画回数は増えない
+  stat.tanzaku = 0;
+  for (const pl of poles) {
+    const side = Math.sign(pl.x) || 1, xp = out(pl.x), y = 4.35, x0 = xp - side * 0.16, x1 = xp - side * 2.05;
+    box(Math.min(x0, x1) , y - 0.02, pl.z - 0.02, Math.max(x0, x1), y + 0.02, pl.z + 0.02, [0.42, 0.40, 0.38]);   // 腕（細い竹）
+    for (let i = 0; i < 11; i++) { const boss = i === 10, w = boss ? 0.15 : 0.1, h = boss ? 0.86 : 0.56, xc = x0 - side * (0.08 + i * 0.165 + (boss ? 0.03 : 0)), ph = r() * 6.28;
+      const V = (u, v) => { const x = xc - w / 2 + w * u, yy = y - 0.02 - h * v, rr = h * v; return { p: P(x, yy, pl.z), s: [Math.pow(Math.min(1, rr / Math.max(0.3, h)), 0.8), 120 + ph, i + u * 0.5, rr] }; };
+      for (let j = 0; j < 3; j++) { const q = [V(0, (j + 1) / 3), V(1, (j + 1) / 3), V(1, j / 3), V(0, j / 3)];
+        B.p.quad(q[0].p, q[1].p, q[2].p, q[3].p, WH, [1, 1, 1], 0, undefined, q.map((o) => o.s));
+        B.p.quad(q[1].p, q[0].p, q[3].p, q[2].p, WH, [1, 1, 1], 0, undefined, [q[1].s, q[0].s, q[3].s, q[2].s]); }
+      stat.tanzaku++; }
+  }
+
   // ── 洗濯物（空き地の物干し）：竿は道に直交（x の向き）、高さ 1.9m。タオル・シャツ・手拭い。色はくすんだ白・水色・藍・薄桃（黄はナギだけの色なので使わない、docs/87 §3.1）──
   const LC = [[0.92, 0.92, 0.90], [0.62, 0.78, 0.90], [0.22, 0.27, 0.45], [0.90, 0.72, 0.74], [0.85, 0.86, 0.82], [0.55, 0.62, 0.58]];
   for (const Y of yards) {

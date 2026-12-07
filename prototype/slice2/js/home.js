@@ -381,6 +381,32 @@
   H.lose = lose; H.loseState = () => (LS ? { t: +loseNow().toFixed(2), skip: LS.skipAt, gone: LS.gone, cur: LS.cur, prev: LS.prev } : null);
   { const f0 = H.frame; H.frame = () => { f0(); runTick(); loseDraw(); }; }
 
+  // ───────────────────────── 墨の点（docs/100 §6.3：軽い HUD）─────────────────────────
+  //   画の上端に 10 個の小さな墨の点＋主の点（大きめ）。済んだ組は墨が濃く、今の組は紅の一点。**セットの切れ目（勝った直後〜次の相手が構えるまで）にだけ約 2 秒出て、消える**。
+  //   戦いの最中（相手が打ってくる間）・一時停止・負けの流れでは出さない。文字は無い（docs/01「言葉を出さない」の例外は記号だけ）。時計は R.time.real（コマ送りの撮影でも同じに写る）
+  const rt = () => (R.time ? R.time.real : 0);
+  const DOT = { el: null, dots: [], at: -9, done: 0, of: 11, fresh: -1, hold: 2.0 };
+  const dotsShow = (done, of, fresh, delay) => { if (!host) return; of = Math.max(2, Math.min(24, of | 0 || 11)); done = clamp(done | 0, 0, of);
+    if (!DOT.el || DOT.of !== of) { if (DOT.el) DOT.el.remove(); DOT.el = $('div', 'kz-dots'); DOT.el.setAttribute('aria-hidden', 'true'); DOT.dots = [];
+      for (let i = 0; i < of; i++) { const d = $('i', i === of - 1 ? 'boss' : ''); DOT.el.appendChild(d); DOT.dots.push(d); } }
+    if (!DOT.el.parentNode) host.appendChild(DOT.el);
+    DOT.of = of; DOT.done = done; DOT.fresh = fresh; DOT.at = rt() + (delay || 0); DOT.dots.forEach((d, i) => { d.className = (i === of - 1 ? 'boss ' : '') + (i < done ? 'ink' : i === done ? 'now' : ''); }); dotsDraw(); };
+  const dotsDraw = () => { if (!DOT.el) return; const t = rt() - DOT.at, sm = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, st = R.state || {}, en = st.enemy;
+    const fight = !!(en && /^(attack|stalk|retreat|staggered|open|broken)$/.test(en.st || '')) && st.phase === 'duel', stop = st.paused || curKind === 'lose' || curKind === 'pause';
+    if (t > -0.01 && t < DOT.hold + 0.5 && (fight || stop) && !DOT.cut) DOT.cut = rt();   // 打ち合いが始まった・止めた：すぐ引く
+    const out = DOT.cut ? sm((rt() - DOT.cut) / 0.2) : sm((t - DOT.hold) / 0.45), a = t < 0 ? 0 : sm(t / 0.35) * (1 - out);
+    DOT.el.style.opacity = a.toFixed(3); DOT.el.style.transform = `translateY(${((1 - sm(t / 0.5)) * -4).toFixed(1)}px)`;
+    DOT.dots.forEach((d, i) => { let k = 1, sc = 1;
+      if (i === DOT.fresh) { const u = sm((t - 0.2) / 0.5); k = 0.35 + 0.65 * u; sc = 1.9 - 0.9 * u; }   // 今倒した組の点：墨が落ちて沁みる
+      if (i === DOT.done) { const u = sm((t - (DOT.fresh >= 0 ? 0.6 : 0.15)) / 0.35); k = u; sc = 0.6 + 0.4 * u; }   // 次の組の紅は、墨のあとに灯る
+      d.style.opacity = k.toFixed(3); d.style.transform = sc === 1 ? '' : `scale(${sc.toFixed(3)})`; });
+    if (a <= 0 && (t > DOT.hold + 0.5 || DOT.cut)) { DOT.el.remove(); DOT.cut = 0; DOT.at = -99; } };
+  R.bus.on('set:clear', (d) => { if (!d || !Number.isFinite(+d.set) || d.boss) return; DOT.cut = 0; dotsShow(+d.set + 1, +d.of || 11, +d.set, 0.7); });   // とどめの止めが明けてから（主を倒した時はステージの終わりの画なので出さない）
+  R.bus.on('duel:start', (d) => { if (!d || !(SG() && SG().current) || !(d.n === 0 || d.restart || d.retry) || d.foe) return; const rs = R.state || {}; DOT.cut = 0; dotsShow(+d.set || 0, rs.sets || 11, -1, 0.3); });   // ステージの始め・区切りからのやり直し：どこから始まるか
+  R.bus.on('title', () => { if (DOT.el) { DOT.el.remove(); DOT.at = -99; } });
+  { const f0 = H.frame; H.frame = () => { f0(); dotsDraw(); }; }
+  H.dots = DOT;
+
   // ───────────────────────── 縦に持つ案内 ─────────────────────────
   const rotInit = () => { if (document.querySelector('.kz-rot')) return; const r = $('div', 'kz-rot', '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="48" rx="4"/><path d="M29 51h6"/></svg><p>縦に持って、続きへ</p>'); r.setAttribute('role', 'status'); document.body.appendChild(r); };
 

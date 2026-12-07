@@ -204,6 +204,17 @@ async function loadTex(key, vrm, opt) {
 }
 
 // ───────── 得物（nagi.js の小物の作りの写し。体の形・アトラスは作らない）─────────
+// 得物の上の座標（docs/100 §6.3）：形の主軸（点の散らばりの一番長い向き＝刃・棒の長さ）に沿った距離 m を x、二番目の軸に沿った距離 m を y。罅の模様は shade.js がこの座標で描く
+//   （頂点の色・uniform 一つで足りる＝描画回数を増やさない。相手ごとの uCrack で量を変える）
+function weaponUV(g) {
+  const P = g.attributes.position, n = P.count, c = new THREE.Vector3(), v = new THREE.Vector3(); for (let i = 0; i < n; i++) c.add(v.fromBufferAttribute(P, i)); c.divideScalar(Math.max(1, n));
+  const C = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).sub(c); C[0] += v.x * v.x; C[1] += v.x * v.y; C[2] += v.x * v.z; C[3] += v.y * v.y; C[4] += v.y * v.z; C[5] += v.z * v.z; }
+  const mul = (a) => new THREE.Vector3(C[0] * a.x + C[1] * a.y + C[2] * a.z, C[1] * a.x + C[3] * a.y + C[4] * a.z, C[2] * a.x + C[4] * a.y + C[5] * a.z);
+  const pow = (a, b) => { let x = a.clone(); for (let k = 0; k < 40; k++) { x = mul(x); if (b) x.addScaledVector(b, -x.dot(b)); const l = x.length(); if (l < 1e-12) break; x.divideScalar(l); } return x; };
+  const e1 = pow(new THREE.Vector3(0.3, 0.5, 0.8).normalize()), e2 = pow(new THREE.Vector3(0.8, -0.3, 0.2).normalize().addScaledVector(e1, -0.1).normalize(), e1);
+  const uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).sub(c); uv[i * 2] = v.dot(e1); uv[i * 2 + 1] = v.dot(e2); }
+  return new THREE.BufferAttribute(uv, 2);
+}
 function buildGear(vrm, root, rig, opt, cm) {
   const info = {}, s = rig.s, H = vrm.humanoid; root.updateMatrixWorld(true);
   const prims = []; vrm.scene.traverse((o) => { if (o.isSkinnedMesh) prims.push(o); });
@@ -215,7 +226,7 @@ function buildGear(vrm, root, rig, opt, cm) {
     const mw = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(m.matrixWorld);
     for (let i = 0; i < n; i++) { tp.fromBufferAttribute(P, i).applyMatrix4(mw); pos[i * 3] = tp.x; pos[i * 3 + 1] = tp.y; pos[i * 3 + 2] = tp.z; }
     return { m, mat, name: mat.name || '', kind: kindOf(mat.name || ''), mpos: pos, idx: Array.from(g.index.array), n, face: !!(g.morphAttributes.position && g.morphAttributes.position.length) }; });
-  const gear = [], add = (geo, color, bone, line = 1, kind = 0) => gear.push({ geo: geo.index ? geo.toNonIndexed() : geo, color: lin(color), bone, line, kind });
+  const gear = [], add = (geo, color, bone, line = 1, kind = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; if (kind === 5 || kind === 7) g.setAttribute('uv', weaponUV(g)); gear.push({ geo: g, color: lin(color), bone, line, kind }); };   // 得物（5 刃・7 棒）は罅を描く座標を uv に焼く（shade.js の crackMask）
   const place = (geo, pos, q) => { geo.applyMatrix4(new THREE.Matrix4().compose(pos, q || new THREE.Quaternion(), V(1, 1, 1))); return geo; };
   const qTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize());
   if (opt.prep) opt.prep({ parts, R, s, info });
@@ -234,7 +245,7 @@ function buildGear(vrm, root, rig, opt, cm) {
   if (!gear.length) return { info, meshes: [] };
   const gg = (o) => { const g = o.geo.clone().applyMatrix4(fromModel), n = g.attributes.position.count, bi = boneIdx(o.bone), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3);
     const vc = g.attributes.color; for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; col[i * 3] = vc ? vc.getX(i) : o.color.r; col[i * 3 + 1] = vc ? vc.getY(i) : o.color.g; col[i * 3 + 2] = vc ? vc.getZ(i) : o.color.b; }   // 頂点の色があればそれ（猫足の頭巾の縁）
-    const out = new THREE.BufferGeometry(); out.setAttribute('position', g.attributes.position); out.setAttribute('normal', g.attributes.normal); out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); out.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const out = new THREE.BufferGeometry(); out.setAttribute('position', g.attributes.position); out.setAttribute('normal', g.attributes.normal); out.setAttribute('uv', g.attributes.uv && (o.kind === 5 || o.kind === 7) ? g.attributes.uv : new THREE.BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); out.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); out.setAttribute('color', new THREE.BufferAttribute(col, 3));
     out.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(o.kind), 1)); out.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(o.line), 1)); out.setAttribute('aLd', new THREE.BufferAttribute(new Float32Array(n), 1)); out.setIndex([...Array(n).keys()]); return out; };
   const geo = mergeGeometries(gear.map(gg), false), mat = cm({ vertexColors: true, attr: true, side: THREE.DoubleSide, name: 'gear' });
   const me = new THREE.SkinnedMesh(geo, mat); me.bind(skel, bindM); me.frustumCulled = false; parent.add(me);

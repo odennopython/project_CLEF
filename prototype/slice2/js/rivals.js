@@ -159,7 +159,7 @@ const TEISOKU = {
       bake(cx, 1, (p) => /Bottoms/i.test(p.name), (D, i) => set(D, i, DARK, 0.6 + lum(D, i) * 1.1));
       recolorTiles(cx, texs, parts, (p) => p.kind === 3, (D, i) => { D[i] *= 0.5; D[i + 1] *= 0.42; D[i + 2] *= 0.45; }); },
     gearFn({ add, place, qTo, R, s, info, V, THREE }) { const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), Ls = 1.7 * s, g0 = 0.45 * s;
-      const rod = new THREE.CylinderGeometry(0.017 * s, 0.019 * s, Ls, 10, 1); rod.translate(0, Ls / 2 - g0, 0); add(place(rod, hp, q), 0x5a3a2a, 'rightHand', 1, 0);
+      const rod = new THREE.CylinderGeometry(0.017 * s, 0.019 * s, Ls, 10, 1); rod.translate(0, Ls / 2 - g0, 0); add(place(rod, hp, q), 0x5a3a2a, 'rightHand', 1, 7);   // kind 7＝罅の入る得物（棒。shade.js）
       for (const yy of [-g0 + 0.03 * s, 0.0, Ls - g0 - 0.06 * s]) { const w = new THREE.CylinderGeometry(0.021 * s, 0.021 * s, 0.07 * s, 10, 1); w.translate(0, yy, 0); add(place(w, hp, q), 0xf0604f, 'rightHand', 1, 0); }
       info.tip = hp.clone().add(V(0, 0, Ls - g0)); info.tipBack = hp.clone().add(V(0, 0, -g0)); info.grip = hp.clone(); },
   },

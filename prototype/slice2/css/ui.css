@@ -229,6 +229,13 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-lose .rec .pv{font-size:12px;letter-spacing:.3em;color:var(--t3);margin-top:37px}
 .kz-lose .rec .col.new::before{content:'';position:absolute;right:4px;top:-16px;width:6px;height:6px;border-radius:50%;background:var(--beni)}   /* 紅の一点：主の記録（切った風）が最高を越えた時だけ */
 
+/* ── 墨の点（docs/100 §6.3）：セットの切れ目だけ 2 秒。画の上端の中ほど。済んだ組＝濃い墨（縁がにじむ）、まだ＝薄い墨の輪、今の組＝紅の一点、主＝大きめ ── */
+.kz-dots{position:absolute;left:50%;top:calc(var(--top) + 14px);display:flex;align-items:center;gap:9px;margin-left:-104px;width:208px;justify-content:center;pointer-events:none;opacity:0;z-index:4}
+.kz-dots i{display:block;width:7px;height:7px;border-radius:50%;flex:none;box-sizing:border-box;border:1px solid rgba(var(--ink-rgb),.5);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.22)}
+.kz-dots i.ink{border:0;background:radial-gradient(circle,rgba(var(--ink-rgb),.94) 0 52%,rgba(var(--ink-rgb),.55) 68%,rgba(var(--ink-rgb),0) 74%);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.22)}
+.kz-dots i.now{border:0;background:var(--beni);box-shadow:0 0 6px rgba(var(--beni-rgb),.75),0 0 0 1px rgba(var(--paper-rgb),.35)}
+.kz-dots i.boss{width:12px;height:12px;margin-left:7px}
+
 /* ── 縦に持つ案内（横向き・背の低い窓） ── */
 .kz-rot{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:28px;background:var(--ink);color:var(--t1);font-family:var(--f-min);pointer-events:auto}
 .kz-rot svg{width:64px;height:64px;stroke:var(--paper);fill:none;stroke-width:1.2;animation:kzTurn 3.2s var(--e-io) infinite}

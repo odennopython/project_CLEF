@@ -167,7 +167,8 @@
       const ph = V.beat % 1, pulse = hp < 0.35 && on ? 0.5 * (Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.abs(ph - 0.22) * 14)) : 0;
       const want = clamp((d - 0.2) / 0.6, 0, 1) * 0.86 + 0.3 * V.kick * (on ? 1 : 0) + 0.14 * pulse;
       V.vg += (clamp(want, 0, 1) - V.vg) * (1 - Math.exp(-rdt * 9)); const a = V.vg < 0.004 ? 0 : V.vg;
-      vg.style.opacity = a.toFixed(3); }
+      vg.style.opacity = a.toFixed(3);
+      UI.vital = { hp, on, pulse, kick: V.kick }; }   // 板の灯（signs.js）が同じ値・同じ拍を読む（docs/100 §6.3）
     // 比べる用の細い 1 本（?bar）
     if (bar) { const e = st.enemy, p = e ? clamp(e.posture, 0, 1) : 0; bar.style.opacity = on && p > 0.02 ? 0.55 : 0; barL.style.width = (100 * p).toFixed(1) + '%'; }
     // 教えの止めの間だけ、指の形（下へ／上へ）。止まって 0.25 秒してから出す（まず「止まった」を見せる）。違う入力には一度ふくらんで応える
