@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#cfd3dc}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/slice2/vendor/three@0.187.0/build/three.module.js","three/addons/":"/slice2/vendor/three@0.187.0/examples/jsm/","@pixiv/three-vrm":"/slice2/vendor/three-vrm@3.6.1/lib/three-vrm.module.min.js"}}</script>
+</head><body>
+<script type="module">
+// 素体の確認用（tools/charbuild/preview.js が開く）：GLB／VRM を、ゲームと同じセル塗り（shade.js の celMat）と背面法の線で、決まった視点から撮る。
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
+import { celMat, outlineOf, ENV } from '/slice2/js/shade.js';
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false, premultipliedAlpha: false }); R.setPixelRatio(1); R.setSize(innerWidth, innerHeight); R.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0xcfd3dc);
+// 昼の斜め前の光（ゲームの夕方の逆光だと形が見えにくいので、確認は順光）
+ENV.sunDir.set(0.45, 0.55, 0.7).normalize(); ENV.sunCol.setRGB(1.05, 1.0, 0.95); ENV.shadeCol.setRGB(0.66, 0.62, 0.8); ENV.deepCol.setRGB(0.5, 0.46, 0.68); ENV.rimCol.setRGB(0, 0, 0); ENV.lineCol.setRGB(0.35, 0.25, 0.32);
+S.add(new THREE.HemisphereLight(0xdde6ff, 0x554433, 1.4)); { const dl = new THREE.DirectionalLight(0xfff2e0, 2.2); dl.position.set(1.5, 2.5, 2.5); S.add(dl); const dl2 = new THREE.DirectionalLight(0x9db4ff, 0.8); dl2.position.set(-2, 1, -1.5); S.add(dl2); }
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 50);
+const kindOf = (n) => /EYE|FACE(?!_00)|Brow|Lash|Mouth|Iris/i.test(n) && !/Face_00/i.test(n) ? 4 : /Face_00|face_skin/i.test(n) ? 2 : /HAIR/i.test(n) ? 3 : /SKIN|body/i.test(n) ? 1 : 0;
+window.load = async (url, opt = {}) => {
+  const L = new GLTFLoader(); L.register((p) => new VRMLoaderPlugin(p));
+  const g = await L.loadAsync(url); let root = g.scene; window.vrm = g.userData.vrm || null;
+  if (window.vrm) { VRMUtils.rotateVRM0(window.vrm); }
+  const add = [];
+  root.traverse((o) => { if (!o.isMesh) return; const src = o.material, nm = (src.name || o.name || ''); const k = opt.kind != null ? opt.kind : kindOf(nm);
+    const map = src.map || null, col = src.color ? src.color.clone() : new THREE.Color(1, 1, 1);
+    if (opt.wire) { const w = new THREE.LineSegments(new THREE.WireframeGeometry(o.geometry), new THREE.LineBasicMaterial({ color: 0x334466, transparent: true, opacity: 0.35 })); add.push([o, w]); }
+    if (opt.clay) { o.material = new THREE.MeshStandardMaterial({ color: col, roughness: 0.75, map, alphaTest: map ? 0.5 : 0, side: THREE.DoubleSide }); return; }
+    const m = celMat({ map, color: 0xffffff, kind: k, alphaTest: map ? 0.5 : 0, side: THREE.DoubleSide, name: nm }); m.uniforms.uColor.value.copy(col);
+    if (opt.useTh === false) m.uniforms.uOpt.value.x = 0;
+    o.material = m; if (opt.line !== false && k !== 4) add.push([o, outlineOf(o, m, k === 3 ? 0.0012 : 0.0015)]); });
+  for (const [o, l] of add) o.parent.add(l);
+  S.add(root); window.root = root; return true; };
+window.shot = (view) => {   // view: [eye x,y,z, target x,y,z, fov]
+  cam.position.set(view[0], view[1], view[2]); cam.fov = view[6] || 30; cam.updateProjectionMatrix(); cam.lookAt(view[3], view[4], view[5]);
+  if (window.vrm) window.vrm.update(0); R.render(S, cam);
+  const gl = R.getContext(); gl.colorMask(false, false, false, true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.colorMask(true, true, true, true); R.resetState(); return true; };   // セル塗りは alpha 0 を書く（ゲームは後処理で合成する）。ここでは alpha を 1 に埋める
+window.ready = true;
+</script></body></html>

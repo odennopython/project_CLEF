@@ -14,8 +14,11 @@ import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま
+export const ORIG = typeof location !== 'undefined' && /[?&]orig=1(&|$)/.test(location.search);
+const ORIG_VER = 2;   // nagi.vrm を作り直したら上げる（作り替えの置き場 cache.js の鍵）
 export const VRM_URLS = {
-  B: 'assets/vrm/AvatarSample_B.vrm',   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
+  B: ORIG ? 'assets/vrm_orig/nagi.vrm' : 'assets/vrm/AvatarSample_B.vrm',   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
   A: 'assets/vrm/AvatarSample_A.vrm',
   C: 'assets/vrm/AvatarSample_C.vrm',
 };
@@ -424,8 +427,9 @@ async function makeVRMChar(o, gltf) {
   const cm = (op) => { const m = celMat(Object.assign({}, op, { own })); return !hero && op && op.name === 'nagi' ? lookPatch(m) : m; };   // 相手の本体（'nagi'）だけ見た目の差分のシェーダーへ（線の殻は clone で受け継ぐ）
   own.uRimCol = { value: ENV.rimCol.clone() };   // 縁の光を人物ごとに（よろけ・とどめで相手の縁だけを強める。docs/75 §10.3）
   // 作り替え（nagi.js＋rivals.js）。アトラスは最初から atlas²（縮めない）。線の殻は簡略化（lod.js）。相手は服の下の肌を捨てる（cull）＝1人 3 万三角形以下（docs/72 §12）。結果は IndexedDB（cache.js）に置き、2回目は作り替えを飛ばす
-  const Q = window.RIDE && window.RIDE.query, bo = hero ? { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true } : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
-  const built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) });
+  // ?orig=1 の主人公は色を絵に描いて持つので、見本向けの塗り直し・装具・体形の手直しをしない
+  const Q = window.RIDE && window.RIDE.query, bo = hero ? (ORIG ? { repaint: false, wrinkles: false, gear: false, shape: false, hairLine: true } : { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true }) : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
+  const built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: hero && ORIG ? 'orig' + ORIG_VER : VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) });
   const meshes = built.make(cm); own.uThMap.value = built.thMap;
   // 本体の簡略版（docs/78 §42）：カメラから遠い（画面で小さい）時は、本体の三角形の約 4 割の形に替える。同じ骨・材質・UV＝見た目は同じで、近い寄りの画（弾き成功・とどめ）では元の形。切り替えは距離に幅を持たせる（行き来でちらつかない）
   const lo = meshes.lo || null, LODQ = (window.RIDE && window.RIDE.query && window.RIDE.query.get('bodylod')) || ''; let lodOn = false, mirrored = false;
