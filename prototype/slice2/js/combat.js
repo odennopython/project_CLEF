@@ -358,8 +358,8 @@ function makeSim(o) {
     if (S.mode !== 'broken') return;
     // とどめ（最後の形）は長く：擦れ違い 0.36 秒 → 残心（振り向かない）→ 相手が遅れて崩れ、板が割れ、転がって光の粒になる（present.js）。倒れの間は 1.5 → 2.9 秒、主人公の残心は 1.7 → 2.9 秒（docs/78 §11）
     const fin = S.phase >= S.E.phases;
-    setMode('falling', fin ? (o.seamless && S.ei < FT.length - 1 && !o.single ? ARRIVE.fall : 2.9) : 1.5); /* 地続き：次の相手が居る時の残心は 2.0 秒（docs/78 §28。落車の画は cam.js の実時間の画が受け持つ） */ slow(0.3, 1.0, 0.3); S.pa = { kind: 'issen', def: fin ? PA.issenFin : PA.issen, t0: S.gt, hitDone: true, final: fin };
-    const f = dirPE(); tween(P, En.x + f.x * 2.3, En.z + f.z * 2.3, 0.36, easeIn, true); S.lockUntil = S.gt + 0.9; S.stick.x = S.stick.y = 0;
+    setMode('falling', fin ? (o.seamless && S.ei < FT.length - 1 && !o.single ? ARRIVE.fall : 2.9) : 1.5); /* 地続き：次の相手が居る時の残心は 2.0 秒（docs/78 §28。落車の画は cam.js の実時間の画が受け持つ） */ slow(0.08, 1.1, 0.5); S.pa = { kind: 'issen', def: fin ? PA.issenFin : PA.issen, t0: S.gt, hitDone: true, final: fin };
+    const f = dirPE(); tween(P, En.x + f.x * 2.3, En.z + f.z * 2.3, 0.24, easeIn, true); /* 2026-12-07 統括（docs/98 P）：止め 0.3 秒＋0.3 倍で 0.36 秒＝擦れ違いが実 1.5 秒目で、とどめの前半が何も起きない画だった。止め 0.08 秒（打ちの重み）＋0.5 倍で 0.24 秒＝実 0.56 秒で抜ける。抜けた後のゆっくりは残す。cam.js C.issen の見積もりと揃えること */ S.lockUntil = S.gt + 0.9; S.stick.x = S.stick.y = 0;
     let grade = 0; if (fin) { const F = S.fs; grade = F.nagiBreak || (F.totB > 0 && F.perfB / F.totB >= 0.7) ? 2 : F.hits === 0 ? 1 : 0;
       emit('finish', { grade, dur: S.rt - S.fightT0, perfects: F.perfects, debana: F.debana, kind: F.by || 'cut', hits: F.hits }); }   // 決めの格（docs/93 §4.7）：0＝普通、1＝冴え（被弾 0）、2＝凪（凪返しで崩した、または崩しの 7 割以上が一拍）
     emit('issen', { final: fin, grade });

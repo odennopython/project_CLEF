@@ -121,7 +121,7 @@ export function makePresent(o) {
       else if (k === 'dodge') slide = pa.side * 1.25 * Math.sin(Math.PI * clamp(u * 1.15, 0, 1));
       else if (k === 'deflect') slide = pa.snap ? -0.3 : -0.42;   // 構え：板の鼻を相手へ 24° 向けた半身（旧は 0＝板が真横＝背の肩越しのカメラに足幅がいちばん広く映った。docs/79 §5.1-5）
       else if (k === 'hit') slide = -0.2;
-      else if (k === 'issen') slide = -0.5 - 0.5 * smooth(t / 0.36) * (1 - smooth((t - d.dur + 0.6) / 0.5));
+      else if (k === 'issen') slide = -0.5 - 0.5 * smooth(t / 0.24) * (1 - smooth((t - d.dur + 0.6) / 0.5));
     }
     // 見切りが決まったら縦回転（宙返り、板ごと）：避けの横滑りの勢いのまま、体と板がまるごと一回転する。見切りのスロー（0.3 倍 0.95 秒）の中で回るので、ゆっくり大きく見える
     //   見切りの宙返りの途中で反撃が始まった時：旧は回転を 0 へ戻した（1 コマで体が最大 180° 跳び、刃先が 1 コマに 2m 飛んだ）。今は残りを 0.1 秒で回し切る
@@ -304,7 +304,7 @@ export function makePresent(o) {
   const offScreen = (e) => { camera.updateMatrixWorld(true); let out = 0; for (const p of [e.head(_pj), e.root.getWorldPosition(V())]) { p.project(camera); if (p.z > 1 || p.x < -1.08 || p.x > 1.08 || p.y < -1.08 || p.y > 1.08) out++; } return out === 2; };
   function killTick(S, rdt) {
     const k = PR.kill; if (!k) return; const e = k.e, X = e.ext, pa = S.pa;
-    if (k.t < 0) { if (pa && pa.kind === 'issen' && S.gt - pa.t0 >= 0.36) { k.t = 0; issenCut(S, k); if (k.final) { e.play('k_struck', { dur: 0.4 }); note('e:k_struck'); k.st = 1; } else { k.st = 0; PR.kill = null; } } return; }
+    if (k.t < 0) { if (pa && pa.kind === 'issen' && S.gt - pa.t0 >= 0.24)   /* combat.js issen の擦れ違い 0.24 秒（docs/98 P） */ { k.t = 0; issenCut(S, k); if (k.final) { e.play('k_struck', { dur: 0.4 }); note('e:k_struck'); k.st = 1; } else { k.st = 0; PR.kill = null; } } return; }
     k.t += rdt; const T = k.t, flow = roadV();
     if (k.st === 1 && T >= 0.30) { k.st = 2; e.play('k_arch', { dur: 0.3 }); note('e:k_arch'); const p = e.chest(V()); fx.flare(p, COL.gold, 0.5, 0.3, 1.1, 1.4); fx.lightAt(p, COL.gold, 0.5, 0.3); e.rimT = 1.6; cam.kick(0.5); FE.kick(0.2, 0.15); }
     if (k.st === 2 && T >= 0.50 && !k.loose) { k.loose = true; const bp = e.board.getWorldPosition(V()), f = k.f;
