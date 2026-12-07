@@ -283,7 +283,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (U.uShadowMap.value) { U.uShadowMap.value.dispose(); U.uShadowMap.value = null; }   // 夜は直射が無い＝影の地図を捨てる（8MB）
     for (const t of [U.uSkyTex.value, U.uSkyTex2.value]) if (t) t.dispose();               // 夕方の空の絵（GPU 側）を捨てる。KTX2 の元の画素は手元に残る＝戻る時に送り直す
     nightSky = bakeSky(renderer, 1024, 512, true); skyStat = { bytes: nightSky.bytes };   // 夜の雲（柔らかいので 1/4 の面積）
-    if (!night) night = setupNight({ renderer, scene, world, offsets: () => inst.map((g) => g.position.z), hide: () => [fx.group, amb && amb.group].filter(Boolean), mirrorPre, mirrorPost });
+    if (!night) night = setupNight({ renderer, scene, world, offsets: () => inst.map((g) => g.position.z), hide: () => [fx.group, amb && amb.group, present.signs && present.signs.mesh].filter(Boolean), mirrorPre, mirrorPost });
     night.enter(); night.resize(L.size[0], L.size[1]); L.night = night;
     const n = setNightDefines(allMats(), true); fitEnvNight(); EVE.on = false; U.uEve.value = 0;
     L.switchLog.push({ to: 'night', mats: n, ms: Math.round(performance.now() - t0) }); };

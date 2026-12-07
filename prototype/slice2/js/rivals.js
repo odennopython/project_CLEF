@@ -76,7 +76,7 @@ const NEKO = {
         add(place(earTri(0.024 * s, 0.045 * s, 0.002 * s, 0.0085 * s), base.clone().addScaledVector(up, 0.006 * s), q), 0x7ff0dc, 'head', 0, 0); }
       // 逆手の短い二刀（刃 0.36m、先が少し内へ曲がる＝鉤爪の名残）。刃は小指の側から出て、肘の側へ寝る。静止姿勢の手：指は外（±x）、親指は +z
       for (const [bone, sg] of [['rightHand', -1], ['leftHand', 1]]) { const hp = R[bone].clone().add(V(sg * 0.072 * s, -0.03 * s, 0.012 * s)), dir = V(-sg * 0.3, -0.06, -1).normalize(), q = qTo(V(0, 1, 0), dir);
-        add(place(loft(bladeRings(s, 0.36 * s, 0.017 * s, 0.03 * s, 0.075 * s, 10, 0.025 * s)), hp, q), 0xd8fff6, bone, 1, 5);
+        add(place(loft(bladeRings(s, 0.36 * s, 0.017 * s, 0.03 * s, 0.075 * s, 18, 0.025 * s)), hp, q), 0xd8fff6, bone, 1, 5);
         const grip = new THREE.CylinderGeometry(0.014 * s, 0.015 * s, 0.13 * s, 8); grip.translate(0, 0.0, 0); add(place(grip, hp, q), 0x12333a, bone);
         const gd = new THREE.CylinderGeometry(0.026 * s, 0.026 * s, 0.007 * s, 10); gd.translate(0, 0.07 * s, 0); add(place(gd, hp, q), 0x7ff0dc, bone);
         const pm = new THREE.SphereGeometry(0.017 * s, 8, 6); pm.translate(0, -0.07 * s, 0); add(place(pm, hp, q), 0x7ff0dc, bone);
@@ -142,7 +142,7 @@ const MUFU = {
     },
     gearFn({ add, place, qTo, loft, R, s, info, V, THREE }) {   // 長い刀（刃 0.98m＝ナギの 1.32 倍、反り強め）。右手（鏡に映すと左手）
       const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1));
-      add(place(loft(bladeRings(s, 0.98 * s, 0.017 * s, 0.075 * s, 0.13 * s, 16)), hp, q), 0xf2f2f8, 'rightHand', 1, 5); info.tip = hp.clone().add(V(0, 0, 1.11 * s)); info.grip = hp.clone(); info.tipBack = hp.clone();
+      add(place(loft(bladeRings(s, 0.98 * s, 0.017 * s, 0.075 * s, 0.13 * s, 30)), hp, q), 0xf2f2f8, 'rightHand', 1, 5); info.tip = hp.clone().add(V(0, 0, 1.11 * s)); info.grip = hp.clone(); info.tipBack = hp.clone();
       const grip = new THREE.CylinderGeometry(0.016 * s, 0.017 * s, 0.32 * s, 8); grip.translate(0, -0.03 * s, 0); add(place(grip, hp, q), 0x3d3f52, 'rightHand');
       const ts = new THREE.CylinderGeometry(0.04 * s, 0.04 * s, 0.009 * s, 14); ts.translate(0, 0.128 * s, 0); add(place(ts, hp, q), 0xe9e9f2, 'rightHand');
     },
@@ -159,8 +159,12 @@ const TEISOKU = {
       bake(cx, 1, (p) => /Bottoms/i.test(p.name), (D, i) => set(D, i, DARK, 0.6 + lum(D, i) * 1.1));
       recolorTiles(cx, texs, parts, (p) => p.kind === 3, (D, i) => { D[i] *= 0.5; D[i + 1] *= 0.42; D[i + 2] *= 0.45; }); },
     gearFn({ add, place, qTo, R, s, info, V, THREE }) { const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), Ls = 1.7 * s, g0 = 0.45 * s;
-      const rod = new THREE.CylinderGeometry(0.017 * s, 0.019 * s, Ls, 10, 1); rod.translate(0, Ls / 2 - g0, 0); add(place(rod, hp, q), 0x5a3a2a, 'rightHand', 1, 7);   // kind 7＝罅の入る得物（棒。shade.js）
-      for (const yy of [-g0 + 0.03 * s, 0.0, Ls - g0 - 0.06 * s]) { const w = new THREE.CylinderGeometry(0.021 * s, 0.021 * s, 0.07 * s, 10, 1); w.translate(0, yy, 0); add(place(w, hp, q), 0xf0604f, 'rightHand', 1, 0); }
+      // 棒と珊瑚色の巻き 3 か所を一つの形にして渡す（色は頂点の色）：裂けて開く時、巻きも棒の割れと一緒に割れる（巻きだけ宙に残らない。native.js の weaponUV は形の主軸＝棒の長さで割れ方を決める）
+      const parts = [[new THREE.CylinderGeometry(0.017 * s, 0.019 * s, Ls, 10, 30).translate(0, Ls / 2 - g0, 0), 0x5a3a2a]];   // 長さを 30 に区切る＝裂けて開く・縁が欠ける形を頂点で作れる（shade.js の USE_CRK）
+      for (const yy of [-g0 + 0.03 * s, 0.0, Ls - g0 - 0.06 * s]) parts.push([new THREE.CylinderGeometry(0.021 * s, 0.021 * s, 0.07 * s, 10, 2).translate(0, yy, 0), 0xf0604f]);
+      const P = [], N = [], Cl = []; for (const [g0_, hex] of parts) { const g = g0_.toNonIndexed(), c = new THREE.Color(hex), pa = g.attributes.position, na = g.attributes.normal; for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); N.push(na.getX(i), na.getY(i), na.getZ(i)); Cl.push(c.r, c.g, c.b); } }
+      const rod = new THREE.BufferGeometry(); rod.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); rod.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); rod.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3));
+      add(place(rod, hp, q), 0x5a3a2a, 'rightHand', 1, 7);   // kind 7＝崩れの入る得物（棒。shade.js）
       info.tip = hp.clone().add(V(0, 0, Ls - g0)); info.tipBack = hp.clone().add(V(0, 0, -g0)); info.grip = hp.clone(); },
   },
 };

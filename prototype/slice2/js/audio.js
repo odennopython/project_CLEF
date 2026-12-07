@@ -78,7 +78,7 @@
     'don', 'clear', 'tier_up', 'boss_bell'];
   const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank'], 2: ['crow', 'furin_noki', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust'] };
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
-  const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
+  const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town', 's2_hayashi'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
     3: ['wind_soft', 'wind_strong', 's3_river', 's3_mushi'], 4: ['wind_strong', 'howl', 's4_rain', 's4_roof'], 5: ['wind_strong', 'howl', 's4_rain', 's5_sea', 's5_storm', 's5_dawn'] };
   // 曲（<audio>）：bpm・off（最初の拍の時刻）は tools で測った値（docs/90 §2.4）。loop＝終わりで頭へ戻る
   const MUSIC = {
@@ -400,10 +400,11 @@
   }
 
   // ───────────────────────── 床（環境音）と車輪 ─────────────────────────
-  const beds = {}; let bedsOn = false; const WIND = { wind_soft: 1, wind_strong: 1, howl: 1 };
+  const beds = {}; let bedsOn = false, festLP = null; const WIND = { wind_soft: 1, wind_strong: 1, howl: 1 };
   function bedsStart() {
     if (bedsOn || !ctx || !POOL.length) return; bedsOn = true;
-    for (const n of BEDS[SN] || BEDS[0]) { const s = Stream(n, 'amb', gainNode(1, WIND[n] ? windLP : ambBus), { loop: true, xf: 0.3 }); s.vol = 0; beds[n] = s; }
+    if (S1 && !RING) festLP = filt('lowpass', 500, 0.6, ambBus);   // ステージ1：坂の下の祭り囃子（docs/100 §6、signs.js）。遠いうちは低い音だけ（太鼓）が届き、近づくほど笛と鉦が開く
+    for (const n of BEDS[SN] || BEDS[0]) { const s = Stream(n, 'amb', gainNode(1, WIND[n] ? windLP : n === 's2_hayashi' && festLP ? festLP : ambBus), { loop: true, xf: 0.3 }); s.vol = 0; beds[n] = s; }
   }
   // 床の目標の音量（ファイルは RMS −20dBFS に揃えてある）。WL＝風の強さ、du＝夕の進み、fight＝戦いの最中
   function bedLevels(fight) {
@@ -415,6 +416,7 @@
     g.howl = q * (S4 ? 0.04 + 0.32 * clamp((WL - 0.4) / 0.6, 0, 1) : S5 ? 0.3 * WL * (R.s5 ? R.s5.storm * (1 - R.s5.eye) : 1) : 0) * fk;
     g.town = q * (S1 ? 0.5 : 0.4) * fk;
     g.s1_cicada = q * 0.42 * (1 - 0.7 * WL) * fk;
+    if (S1 && festLP) { const fp = R.signs && R.signs.st ? clamp(R.signs.st.prog || 0, 0, 1) : 0; g.s2_hayashi = q * (0.06 + 0.34 * Math.pow(fp, 1.3)) * (fight ? 0.85 : 1); festLP.frequency.setTargetAtTime(450 + 5200 * Math.pow(fp, 1.6), ctx.currentTime, 1.2); }   // 祭り囃子が近づく（倒した組の進み）
     if (S2) { const du = R.s2 ? R.s2.dusk : 0, bossNow = !!(R.s2 && R.s2.set >= 10);
       g.s2_abura = q * 0.4 * (1 - Math.min(1, du * 1.7)) * (1 - 0.6 * WL) * fk;
       g.s2_higu = q * 0.38 * clamp((du - 0.18) / 0.82, 0, 1) * (1 - 0.4 * WL) * fk;

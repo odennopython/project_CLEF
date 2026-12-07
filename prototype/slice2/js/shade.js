@@ -43,6 +43,11 @@ attribute float aLd;   // 線の太さの手描き係数：太さ＝1＋aLd（�
 #endif
 uniform float uTex;
 varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind;
+#ifdef USE_CRK
+// 得物の崩れ（docs/100 §6.3、作り直し）：aCrk.xyz＝裂けて開く向き×長さ（native.js の weaponUV）、w＝握り 0 → 先 1。uCrack.x＝崩れ 0〜1、y＝とどめが入る 0〜1
+attribute vec4 aCrk; uniform vec3 uCrack; varying float vCrkT, vCrkL;
+float hashV(float n){ return fract(sin(n)*43758.5453); }
+#endif
 #ifdef USE_COLOR
 #endif
 void main(){
@@ -56,6 +61,21 @@ void main(){
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <begin_vertex>
+  #ifdef USE_CRK
+  vCrkT = aCrk.w; vCrkL = length(aCrk.xyz);
+  if (uCrack.x > .001 && vCrkL > .01) {
+    // 裂け：先から握りへ走る。裂けの根（s0）は崩れるほど握りへ下がり、根から先へ向けて二つに開く（開きは得物の長さに比例＋細い得物でも開いて見える下限）。とどめが入る間は一段大きく開く
+    float k = uCrack.x, s0 = 1. - (.14 + .72*k), o = clamp((aCrk.w - s0)/max(1. - s0, .05), 0., 1.);
+    vec3 dir = aCrk.xyz/vCrkL;
+    float amp = ((.02 + .05*k)*vCrkL + .045*k)*(1. + .55*uCrack.y);   // 長さ 0.36m の短い刃でも、崩れ 0.5 で先が 8cm 開く
+    transformed += dir*amp*o*sqrt(o);
+    // 欠け：裂けの縁（裂けの根より少し握り側から先まで）の片側が、区切りごとに削げる（幅の向きに細る＝輪郭そのものが欠ける）
+    float cl = .045 + .02*vCrkL, ci = floor(uv.x/cl), hc = hashV(ci*3.17 + 1.3);
+    if (aCrk.w > s0 - .12 && hc < .25 + .5*k && (hashV(ci*7.31) > .5) == (uv.y > 0.)) {
+      float f = fract(uv.x/cl), bite = smoothstep(.05, .35, f)*(1. - smoothstep(.65, .95, f));
+      transformed -= dir*abs(uv.y)*bite*(.45 + .45*hashV(ci*1.91))*smoothstep(.0, .25, k); }
+  }
+  #endif
   #include <morphtarget_vertex>
   #include <skinning_vertex>
   vec4 wp = modelMatrix*vec4(transformed, 1.);
@@ -83,23 +103,11 @@ varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; 
 // 無風（rivals.js、docs/72 §11）：光と陰を掛けた後の色を無彩の灰白へ寄せる＝夕日にも夜の灯りにも染まらない（ride の uDrain と同じ考え）
 vec3 drain(vec3 c){ float g = dot(c, vec3(.3,.55,.15)); return mix(c, vec3(.93,.95,1.04)*(.1 + g*1.2), uDrain); }
 float hash(float n){ return fract(sin(n)*43758.5453); }
-// 得物の罅（docs/100 §6.3、signs.js が uCrack を書く）：q＝得物の上の位置（m。x＝長さの向き、y＝幅の向き。native.js の weaponUV が焼く）、k＝崩れの量 0〜1。
-//   得物は細い（棒の太さは画面で数画素）ので、読めるのは長さの向き。長さを 9cm ごとに区切り、区切りごとの乱数が k より小さい所にだけ、長さの向きに割れる白い筋（ぎざぎざ）と、
-//   その端から横へ走る短い罅を描く＝崩れるほど筋が増えて伸び、得物が白く割れていく。線の太さは画面で 1 画素より細くしない（引いた画でも消えない）
+// 得物の崩れ（uCrack：x＝量 0〜1、y＝とどめが入る 0〜1、z＝時計。signs.js が書く）・板の帯の灯（uBoard）
 uniform vec3 uCrack; uniform vec2 uBoard;
-float crackMask(vec2 q, float k, float g){
-  float cell = .09, m = 0., i0 = floor(q.x/cell), fw = fwidth(q.x) + fwidth(q.y);
-  for (int j = -2; j <= 1; j++) { float i = i0 + float(j), h = hash(i*1.37 + 3.1);
-    if (h > k*1.05 - .03) continue;
-    float c = (i + .2*hash(i*7.13 + .7))*cell, len = (.07 + .14*hash(i*9.17))*(.5 + .8*k), t = q.x - c;
-    float w = max((.0021 + .0016*k)*(1. + .6*g), fw*.85), a0 = (hash(i*5.71) - .5)*.016;
-    float y = a0 + .0045*sin(t*80. + i*2.1) + .003*sign(sin(t*230. + i));                                          // ぎざぎざ
-    m = max(m, (1. - smoothstep(w*.5, w, abs(q.y - y))) * smoothstep(-.004, .004, t) * (1. - smoothstep(len - .02, len, t)));
-    float te = abs(t - len*(.3 + .5*hash(i*2.93)));                                                                  // 横へ走る短い罅
-    m = max(m, (1. - smoothstep(w*.45, w*.9, te + .006*abs(sin(q.y*300. + i)))) * step(abs(q.y - a0), .014 + .01*k));
-  }
-  return m;
-}
+#ifdef USE_CRK
+varying float vCrkT, vCrkL;
+#endif
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
 void main(){
   float uKind = floor(vKind + .5);
@@ -176,14 +184,33 @@ void main(){
   col = mix(col, mix(base, vec3(1.), .5)*uPoleCool*1.25, rimC*.75);
   col += base*fxL(vWp, N)*.35*(1. - .7*uDrain);                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
   if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）
-  if (uCrack.x > .001 && ((uKind > 4.5 && uKind < 5.5) || (uKind > 6.5 && uKind < 7.5))) {   // 得物（5 刃・7 棒）の罅：白い筋。崩れ切る間際（とどめが入る）は光って脈打つ
-    float cm = crackMask(vUv, uCrack.x, uCrack.y), pl = .5 + .5*sin(uCrack.z*9.);   // 崩れ切った間：罅が金に光って脈打ち（とどめの合図）、得物の地も少し明るむ
-    vec3 c0 = uKind > 6.5 ? vec3(1., .985, .95)*1.25 : vec3(.05, .04, .11);   // 棒は白い筋、刃（地が白い）は墨の筋
-    col = mix(col, mix(c0, vec3(1., .6, .2)*(2.3 + 1.8*pl), uCrack.y), cm); col += base*uCrack.y*(.25 + .2*pl); }
+  float crkA = 0.;
+  #ifdef USE_CRK
+  if (uCrack.x > .001 && vCrkL > .01) {   // 得物の崩れ：裂け目の光（縁が欠けたぎざぎざの縦の割れ）、裂けて覗く内側、根から握りへ先走る細い罅。とどめが入る間は白熱して脈打つ
+    float k = uCrack.x, g = uCrack.y, t = vCrkT, s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(uCrack.z*10.);
+    float fw = fwidth(vUv.y) + fwidth(vUv.x)*.3 + 1e-5;
+    float cl = .045 + .02*vCrkL, ci = floor(vUv.x/cl), fr = fract(vUv.x/cl);
+    float jag = (hash(ci*2.3) - .5)*.006 + (fr - .5)*(hash(ci*5.9) - .5)*.012;                      // 区切りごとに折れ曲がる裂け目（ぎざぎざ）
+    float bite = step(hash(ci*3.17 + 1.3), .25 + .5*k)*smoothstep(.05, .35, fr)*(1. - smoothstep(.65, .95, fr));   // 欠けた所は裂け目が太い（縁が欠けて光が覗く）
+    float sh = clamp((.9 - vCrkL)/.5, 0., 1.);                                                       // 短い得物（猫足の刃 0.36m）ほど：割れを太く・途切れを減らし・強く光らせる（形には依らず長さだけで決まる）
+    float w = max((.003 + .005*k + .005*bite)*(1. + 1.4*sh), fw*(2.2 + 1.6*sh));
+    float m = (1. - smoothstep(w*.55, w*1.25, abs(vUv.y - jag)))*step(hair, t)*mix(.55, 1., smoothstep(hair, s0, t));
+    m *= max(step(hash(ci*1.71 + .4), .45 + .4*k + .35*sh)*(.45 + .55*hash(ci*6.3)), bite);                  // 割れの線は区切りごとに途切れ、明るさも揃わない（一本の光の棒に見せない）
+    float bi = floor(vUv.x/(cl*1.7)), bc = (bi + .5)*cl*1.7;                                          // 枝の罅：裂けの所々から横へ
+    if (t > s0 && hash(bi*4.7) < .3 + .5*k) m = max(m, (1. - smoothstep(w*.4, w*1.1, abs(vUv.x - bc - abs(vUv.y)*(hash(bi*8.1) - .5)*2.)))*(1. - smoothstep(.006, .02 + .01*k, abs(vUv.y))));
+    float inner = gl_FrontFacing ? 0. : step(s0 - .02, t);                                            // 裂けて覗く内側（閉じた形の裏の面は、裂けの中でしか見えない）
+    vec3 hot = mix(vec3(2.6, 2.3, 1.8), vec3(3.4, 2.1, .9), .3 + .7*g)*(.9 + 1.1*k + g*(1.3 + 1.8*pl));
+    float mpp = length(fwidth(vWp)); hot *= clamp(mpp/.0045, 1., mix(1.5 + 1.4*sh, 2.6 + .9*sh, g));                              // 画面で小さい得物ほど強く光らせる（ブルームのにじみで、細い刃でも遠目に読める。寄りの画では増やさない）
+    crkA = max(m, inner*.9);
+    col = mix(col, hot, crkA);
+    col += hot*(.05 + .09*k)*sh*smoothstep(s0 - .06, s0 + .1, t)*(1. - crkA);                        // 短い刃：裂けた先の半分が地ごと熱を帯びる（割れ線が数画素でも「刃の先が崩れている」が遠目に読める）
+    col += base*g*(.12 + .18*pl)*vec3(1., .8, .55);                                                  // とどめが入る間：得物の地も熱を帯びて明るむ
+  }
+  #endif
   if (uKind > 7.5 && uKind < 8.5) { col *= 1. - .75*uBoard.y; col += base*uBoard.x*1.7; }   // 板の裏の帯：自分の傷で暗くなり、深手では拍で明滅（signs.js）
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
   col += uFlash;
-  gl_FragColor = vec4(col, -0.0006);   // α＝−0.0006：人物の印（post.js の bloom の入口で人物のにじみを弱める。水たまりは −0.002 未満、空は正なので混ざらない）
+  gl_FragColor = vec4(col, crkA > .5 ? 0. : -0.0006);   // 裂け目の光は人物の印を外す＝ブルームで遠目にもにじむ。α＝−0.0006：人物の印（post.js の bloom の入口で人物のにじみを弱める。水たまりは −0.002 未満、空は正なので混ざらない）
 }`;
 
 // kind：0 布 1 肌 2 顔 3 髪 4 目 5 金属（刀）

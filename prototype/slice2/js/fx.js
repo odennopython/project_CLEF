@@ -326,6 +326,14 @@ export function makeFx(o) {
       s.chip = 1; s.big = cls === 2; s.t0 = cls === 2 ? rnd(0.06, 0.12) : cls === 1 ? rnd(0, 0.06) : rnd(0, 0.04); s.tk = CH.exp * rnd(0.55, 1.35);   /* 第2回の続き：大きい粒は白を飛ばして黄から（白い塊が光でにじんで一つの玉に見えた）。粒ごとに冷え始めと筋の長さを散らす（放射の星形に揃わない） */ s.nb = Math.random() < 0.55 ? 1 : 2; s.roll = pf && cls > 0 ? rnd(0.6, 1.3) : 0; s.rolling = false; s.pk = 1; s.r0 = 0.012 + w * 0.5;
       { const pre = rnd(0.02, 0.045); s.p.addScaledVector(s.v, pre); s.age = pre; }   // 止めのコマで、もう開きかけている（形が毎回違う）
     } };
+  // 得物の破片（docs/100 §6.3、signs.js が崩しの入った瞬間に呼ぶ）：得物の裂けた所（握り a → 先 b の t0〜1）から、金属の粒（chips と同じ温度の色・跳ね）を少しだけ。
+  //   軸から外へ散り、重く落ちる。大 1〜2 粒＋小。カメラへ向かう粒は折り返す（人物を覆わない）。?off=shards で切る
+  F.shards = (a, b, t0, n, k = 1) => { if (F.off.shards || F.off.sparks) return; const la = ride.worldToLocal(a.clone()), lb = ride.worldToLocal(b.clone()), ax = lb.clone().sub(la).normalize(), vd = V(); camera.getWorldDirection(vd);
+    for (let i = 0; i < n; i++) { const big = i < 1 + (n > 6 ? 1 : 0), u = t0 + (1 - t0) * Math.random(), lp = la.clone().lerp(lb, u);
+      const d = rv(2).normalize(); d.addScaledVector(ax, -0.75 * d.dot(ax)).normalize(); if (d.dot(vd) < -0.05) d.addScaledVector(vd, -1.3 * d.dot(vd)).normalize();
+      const w = big ? rnd(0.03, 0.045) : rnd(0.012, 0.024), kk = (big ? rnd(1.5, 2.0) : rnd(0.8, 1.3)) * k;
+      const s = emit(lp, { v: d.multiplyScalar(big ? rnd(1.0, 2.2) : rnd(1.6, 3.8)).add(V(0, rnd(0.5, 1.6), 0)), c: new THREE.Color(kk, kk, kk), life: big ? rnd(0.75, 1.05) : rnd(0.4, 0.75), w, g: 14, drag: big ? 0.45 : 0.25, bounce: rnd(0.25, 0.4), tl: big ? 0.12 : 0.3, tk: CH.exp });
+      s.chip = 1; s.nb = 1; s.roll = 0; s.rolling = false; s.pk = 1; s.r0 = 0.012 + w * 0.5; } };
   const nearOf = (pos) => Math.max(0.65, Math.min(1, (camera.getWorldPosition(_nw).distanceTo(pos) - 2.8) / 3.2)); const _nw = new THREE.Vector3();   // 近いカメラ（戦いの画、§49.7b）では火花・フレア・横の筋・光輪の明るさを最大 35% 落とし、火花の数を最大 14%・太さを最大 10% 減らす：人物に近い所で光が人物を覆う割合（隠れ率）が、一拍で 0.12 に届いた
   F.burst = (pos, o = {}) => { const lp = ride.worldToLocal(pos.clone()), gr = GRADE[o.ramp] || G1, rp = RAMP[o.ramp] || RAMP.parry, nk = nearOf(pos), pw = (o.power || 4.2) * gr.pw, K = (o.k || 1) * gr.kk * nk; let n = Math.round((o.n || 80) * gr.n * (0.6 + 0.4 * nk)), nb = o.big != null ? Math.round(o.big * gr.n) : Math.round(n * gr.nb);
     if (o.ramp === 'dull' || o.ramp === 'clang') { clangAt(lp, o, rp, K); return; }

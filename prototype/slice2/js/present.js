@@ -467,7 +467,7 @@ export function makePresent(o) {
   R.bus.on('enemy:feint', (d) => { const S = Cm.sim(), st = MOB.st[d.ei], c = charOf(d.ei); if (!S || !st || !c) return; st.feint = S.gt; c.play('ready', { dur: 0.4 }); });
   R.bus.on('enemy:group', () => { MOB.seen.forEach((c) => { if (!c.disposed && c !== getEnemy()) { c.root.visible = false; if (c.stand) c.stand(false); } }); MOB.seen.clear(); for (const k of Object.keys(MOB.st)) delete MOB.st[k]; });
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
-  const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride });
+  const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride, fx });
   PR.update = (rdt) => { PRupdate(rdt); SIGNS.update(rdt); };
   const PRupdate = (rdt) => {
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
