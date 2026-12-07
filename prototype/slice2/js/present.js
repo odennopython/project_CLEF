@@ -193,12 +193,16 @@ export function makePresent(o) {
       case 'whiff': fx.trailTint(COL.ice, 0.45, 0.2); break;
       // 浅い（振りかぶった相手を斬った。相手の技は止まらない）：旧は青白の小さな火花＝弾かれたと同じ色で紛れた。斬れた側の法則（火花なし）へ：軌跡を暗い金で止め、相手の縁が一瞬光るだけ（docs/78 §22）
       case 'shallow': fx.trailTint(SHALLOW, 0.6, 0.15); e.rimT = Math.max(e.rimT, 0.35); fx.splash(local(E.x, 0.03, E.z), 6, 0.8); break;
-      case 'hit': { const p = hero.chest(V()); cutLine(S, p); fx.kaze(p, 28, 2.6, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.42, 0.2, 0.85, 1.5); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
+      case 'hit': { const p = hero.chest(V()); cutLine(S, p); timingTell(S, e, ev.why); PR.lateW = ev.why === 'none' || ev.why === 'late' ? { gt: S.gt, g0: S.guardStart, done: ev.why === 'late' } : null; fx.kaze(p, 28, 2.6, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.42, 0.2, 0.85, 1.5); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
       case 'break': { fx.flare(e.chest(V()).add(V(0, 0.5, 0)), COL.warm, 0.36, 0.25, 0.8); fx.ring(local(E.x, 0.03, E.z), 4, COL.warm); FE.kick(0.3, 0.2); break; }
       // とどめ：入力の瞬間は静けさとカメラだけ（動く前が一番静か）。光の一線・背の光・花びらは、刃が抜けた瞬間（issenCut）に出す＝世界が遅れて応える（docs/79 §6.2 一閃）
       case 'issen': { const f = S.dirPE(); cam.issen(S); FE.quiet(1); hero.rimT = 0.7; e.rimT = 1.2; fx.streak(local(P.x, 0.03, P.z), V(f.x * 4, 0.5, -f.z * 4), COL.warm, 8, 1.2, 0.3);
         PR.kill = { final: !!ev.final, e, t: -1, f: { x: f.x, z: f.z }, x: E.x, z: E.z, st: 0 };
-        if (ev.final && cam.cine && cam.cine.shots[1]) { const sh = cam.cine.shots[1]; sh.dur = KCAM.dur; sh.fov = KCAM.fov; sh.track = killShot(e, { x: f.x, z: f.z }, { x: E.x + f.x * 2.3, z: E.z + f.z * 2.3 }); sh.track(0, 0, sh); }   // 残心 → 落車の画（docs/78 §28）
+        if (ev.final && cam.cine && cam.cine.shots[1]) { const sh = cam.cine.shots[cam.cine.shots.length - 1], fk = { x: f.x, z: f.z }, dest = { x: E.x + f.x * 2.3, z: E.z + f.z * 2.3 }, E0 = { x: E.x, z: E.z }; let c = { r: 0, sg: 1, dh: 0, dk: 1 };
+          if (cam.pick) { const bodyAt = (tau) => kcBody(E0, fk, tau), b = cam.pick(cam.cands({ hs: [0, 0.5, 1.0], ds: [1, 0.82, 0.66] }), (cc, tau) => { const q = bodyAt(tau); return kcFrame(cc, fk, dest.x, dest.z, q.x, q.z, tau < 0.3 ? 0.9 : 0.35, dest.x, dest.z); },
+            (tau) => { const q = bodyAt(tau); return [{ x: dest.x, z: dest.z, w: 1.2 }, { x: q.x, z: q.z, w: 0.8, h: tau < 0.3 ? 1.5 : 0.6 }]; }, [0.1, 0.8, 1.5]); if (b) c = b.c; PR.stat.kcPick = cam.stat.kc; }
+          sh.dur = KCAM.dur; sh.fov = KCAM.fov; sh.track = killShot(e, fk, dest, c); sh.track(0, 0, sh); }
+        if (ev.final && cam.closing && S.ei >= Cm.CFG.rounds.length - 1 && !(R.stages && R.stages.ring)) cam.closing(S);   // ステージの最後の相手：落車の画の後に締めの画（§49、docs/89 F-3）   // 残心 → 落車の画（docs/78 §28）。置き場は §49 の選び方
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
       case 'defeat': startDown(S); break;
@@ -220,6 +224,19 @@ export function makePresent(o) {
     }
   });
 
+  // ── 早すぎ／遅すぎ（docs/78 §49、docs/89 F-1・D6）：食らった時だけ、文字なしで。模擬（combat.js）は hit の why に 'early'（構えが当たりの前に過ぎた）／'late'（当たりの後に構えた）／'none' を載せる。
+  //   (1) 刃の影（fx.ghostBlade、藍＝食らった）：早い＝自分の刃の影が相手の側（前）へ流れて下がる。遅い＝0.08 秒遅れて、手前の下から構えの高さへ上がって来る。
+  //   (2) カメラの前後の一蹴り：早い＝前（相手の側）へのめる、遅い＝後ろへ押される。斬られの揺れ（0.18）に重ねる小さな物（山 0.1m）。
+  //   (3) 音は音の担当へ（R.bus の 'k' の hit に why がある。docs/90 に依頼を書いた）。'none'（構えていない）は何もしない＝今までどおり
+  //   遅い：模擬の 'late' は、当たりの解決（T＋遅れの許し）より後の構えを数えるので、ほとんど出ない（combat.js の 420 行。2026-12-07 の測りで early 5・late 0）。
+  //   そこで「食らってから 0.3 秒の内に構えた」（S.guardStart が進んだ）を、見せ方の側で遅いと見なし、その瞬間に刃の影を出す（PR.lateW。規則は変えない）
+  //   食らった直後は模擬が入力を捨てる（lockUntil 0.3 秒）ので、S.guardStart は動かない。指が触れた時刻だけを見る（S.touch を包んで時刻を写すだけ。規則・戻り値は変えない）
+  function touchSpy(S) { if (S._spy) return; S._spy = true; const f0 = S.touch; S.touch = function (...a) { PR.touchGt = S.gt; return f0.apply(this, a); }; }
+  function lateWatch(S, e) { touchSpy(S); const w = PR.lateW; if (!w || w.done) return; if (S.gt - w.gt > 0.3) { PR.lateW = null; return; } if (PR.touchGt !== undefined && PR.touchGt >= w.gt) { w.done = true; timingTell(S, e, 'late', 0); } }
+  function timingTell(S, e, why, lateDelay = 0.08) { if (why !== 'early' && why !== 'late') return; PR.stat.timing = PR.stat.timing || { early: 0, late: 0 }; PR.stat.timing[why]++;
+    hero.root.updateMatrixWorld(true); const g = hero.grip(V()), t = hero.tip(V()), f = S.dirPE(), fw = V(f.x, 0, -f.z);   // 世界の向き（乗り物は回らない）
+    if (why === 'early') { fx.ghostBlade(g.clone().addScaledVector(fw, 0.12), t.clone().addScaledVector(fw, 0.12), { move: V(f.x * 0.42, -0.22, -f.z * 0.42), life: 0.34, k: 1 }); cam.lurch && cam.lurch(1); }
+    else { fx.ghostBlade(g.clone().addScaledVector(fw, -0.22).add(V(0, -0.3, 0)), t.clone().addScaledVector(fw, -0.22).add(V(0, -0.3, 0)), { move: V(f.x * 0.1, 0.34, -f.z * 0.1), delay: lateDelay, life: 0.3, k: 1 }); cam.lurch && cam.lurch(-1); } }
   // ── 残心 → 落車の画（docs/78 §28。オーナー 2026-12-05「ダイナミックに落車して転がる」）：とどめの 2 枚目の画を、動く画にする。
   //   旧：残心の画は止まった位置（相手の 6.6m 先・2.3m 横、高さ 1.25m）から相手を見て 3.25 秒。倒れた体は路面に着くと流れの後ろへ置いていかれ、画の外へ出た（遊びの画に戻ると前を向くので見えない）。
   //   今：主人公の前（駆け抜けた向き）に立って振り返り、主人公（手前・下）と倒れる体（奥・上）を縦に重ねて撮る（縦長の画面は横が 24° しか無いので、二人は奥行きで並べる）。
@@ -227,13 +244,29 @@ export function makePresent(o) {
   //   長さ：寄せの画 0.75 秒＋この画 3.0 秒＝とどめから 3.75 秒（刃が抜けてから約 2.35 秒。倒れた体が画面にある時間）。カメラの足場は、駆け抜けの行き先（相手の 2.3m 先）＝画の始めで主人公がまだ相手の手前でも、手前に相手が大きく入らない
   const KCAM = { dur: 1.62, fov: 43, ahead: 4.6, aheadK: 0.3, aheadMax: 8.5, side: 0.9, h: 1.8, hK: 0.09, hMax: 2.7, w0: 0.35, w1: 0.55 };
   const _kc = V();
-  const killShot = (body, f, dest) => { const sx = -f.z, sz = f.x;   // 体は刃の抜けた横（+s）へ投げ出される。カメラもその側へ少し寄せる＝主人公と体が画面の中で左右に離れる
-    return (u, t, sh) => { const hp = hero.root.position, bp = body.root.position, b = smooth((t - 0.9) / 1.2), hx = lerp(dest.x, hp.x, b), hz = lerp(dest.z, -hp.z, b), bx = bp.x, bz = -bp.z, sep = Math.hypot(bx - hx, bz - hz);
-      const A = Math.min(KCAM.aheadMax, KCAM.ahead + KCAM.aheadK * Math.max(0, sep - 2.3)), H = Math.min(KCAM.hMax, KCAM.h + KCAM.hK * Math.max(0, sep - 2.3)), w = lerp(KCAM.w0, KCAM.w1, smooth((sep - 2.3) / 4));
-      sh.pos = [hx + f.x * A + sx * KCAM.side, H, hz + f.z * A + sz * KCAM.side];
+  //   docs/78 §49（docs/89 C-1）：置き場の向き（f を c.r° 回す）・肩の左右（c.sg）・高さの足し（c.dh）・距離の倍率（c.dk）を、一閃の瞬間に cam.pick で選ぶ（世界の当たり表と構図の点）。
+  //   画の間も毎コマ、カメラの置き場とカメラ → 主人公の線を当たり表で見て、当たる時は主人公の側へ寄せる（0.15 秒でなじむ。街が流れて電柱・木が入って来る時）
+  const kcFrame = (c, f0, hx, hz, bx, bz, by, hpx, hpz) => { const f = cam.rotF ? cam.rotF(f0, c.r) : f0, sx = -f.z * c.sg, sz = f.x * c.sg, sep = Math.hypot(bx - hx, bz - hz);
+    const A = Math.min(KCAM.aheadMax, KCAM.ahead + KCAM.aheadK * Math.max(0, sep - 2.3)) * c.dk, H = Math.min(KCAM.hMax, KCAM.h + KCAM.hK * Math.max(0, sep - 2.3)) + c.dh, w = lerp(KCAM.w0, KCAM.w1, smooth((sep - 2.3) / 4));
+    const lx = lerp(hx, hpx, 0.5), lz = lerp(hz, hpz, 0.5);   // 注視の主人公側：行き先と今の主人公の間（駆け抜けの途中は少し手前）
+    return { pos: [hx + f.x * A + sx * KCAM.side, H, hz + f.z * A + sz * KCAM.side], look: [lerp(lx, bx, w), lerp(1.05, by, w), lerp(lz, bz, w)], fov: KCAM.fov, f, A }; };
+  // 一閃の瞬間に、画の間の体の行き先を見積もる（killTick の投げ出し：刃の抜けた横＋駆け抜けた向き 2.0m、着いてから路面の流れで後ろへ）。tau＝この画の始めからの秒
+  const kcBody = (E, f, tau) => { let sx = -f.z * FALL.side + f.x * FALL.along, sz = f.x * FALL.side + f.z * FALL.along; const l = Math.hypot(sx, sz) || 1; sx /= l; sz /= l;
+    const T = tau + 0.4, u = clamp((T - FALL.at) / FALL.dur, 0, 1), ee = 1 - Math.pow(1 - u, 2.3), dr = Math.max(0, T - 1.1), drift = roadV() * dr * dr / (2 * FALL.slide);
+    return { x: E.x + sx * FALL.dist * ee, z: E.z + sz * FALL.dist * ee - Math.min(drift, roadV() * dr) }; };
+  const killShot = (body, f, dest, c = { r: 0, sg: 1, dh: 0, dk: 1 }) => { const st = { pull: 1, t: 0 };
+    return (u, t, sh) => { const dt = Math.max(0, t - st.t); st.t = t; const hp = hero.root.position, bp = body.root.position, b = smooth((t - 0.9) / 1.2), hx = lerp(dest.x, hp.x, b), hz = lerp(dest.z, -hp.z, b), bx = bp.x, bz = -bp.z;
       body.chest(_kc); const by = Math.max(0.3, _kc.y - (ride.position.y || 0)) * 0.8;
-      const lx = lerp(hx, hp.x, 0.5), lz = lerp(hz, -hp.z, 0.5);   // 注視の主人公側：行き先と今の主人公の間（駆け抜けの途中は少し手前）
-      sh.look = [lerp(lx, bx, w), lerp(1.05, by, w), lerp(lz, bz, w)]; }; };
+      const fr = kcFrame(c, f, hx, hz, bx, bz, by, hp.x, -hp.z); let want = 1, wx = 0;
+      //   当たる時は、まず道の中ほどへ横に寄せ（1.2／2.4m）、次に主人公の側へ寄る（0.8／0.62 倍。0.48 倍＝2.2m まで寄ると主人公が画からはみ出した＝fin_s4 の k04）。どれもだめなら 0.8 倍・1.2m 寄せ
+      const O = cam.occ; if (O && O.ok) { O.rz = ride.position.z; const sg = fr.pos[0] > 0 ? -1 : 1; want = 0.8; wx = sg * 1.2;
+        for (const [k, m] of [[1, 0], [1, 1.2], [0.8, 0], [0.8, 1.2], [1, 2.4], [0.62, 0], [0.62, 1.2]]) { const px = hx + (fr.pos[0] - hx) * k + sg * m, pz = hz + (fr.pos[2] - hz) * k; if (!O.inside(px, fr.pos[1], pz) && O.seg(px, fr.pos[1], pz, hx, 1.1, hz) >= 2) { want = k; wx = sg * m; break; } } }
+      const kk = dt > 0 ? Math.min(1, dt / 0.15) : 1; st.pull += (want - st.pull) * kk; st.wx = (st.wx || 0) + (wx - (st.wx || 0)) * kk; const k = st.pull;
+      sh.pos = [hx + (fr.pos[0] - hx) * k + st.wx, fr.pos[1], hz + (fr.pos[2] - hz) * k]; sh.look = fr.look;
+      // 主人公を画の横の内（半画角の 78%）に留める：体を追って注視が奥へ回ると、駆け抜けた主人公が左の縁から出た（g2_b2 の k02_01.7〜2.2）。はみ出た分だけ注視を主人公の側へ回す（0.2 秒でなじむ）
+      { const P = sh.pos, lx = fr.look[0] - P[0], lz = fr.look[2] - P[2], qx = hp.x - P[0], qz = -hp.z - P[2], a = Math.atan2(lx * qz - lz * qx, lx * qx + lz * qz);
+        const lim = Math.atan(Math.tan(KCAM.fov * Math.PI / 360) * (camera && camera.aspect || 0.46)) * 0.78, over = Math.abs(a) > lim ? (Math.abs(a) - lim) * Math.sign(a) : 0;
+        st.rot = (st.rot || 0) + (over - (st.rot || 0)) * (dt > 0 ? Math.min(1, dt / 0.2) : 1); if (st.rot) { const cs = Math.cos(st.rot), sn = Math.sin(st.rot); sh.look = [P[0] + lx * cs - lz * sn, fr.look[1], P[2] + lx * sn + lz * cs]; } } }; };
   // ── とどめ（最後の形）：斬られ → 板から投げ出される（落車）→ 跳ねて転がる → 路面に倒れて止まる → 流れの後ろへ置いていかれ、画面の外へ出たら捨てる（血は使わない）──
   //   オーナー 2026-12-05（docs/01）：倒された敵は光の粒で消えず、主人公の負け（docs/78 §15.4・downTick）と同じく、スケートボードからダイナミックに落車して転がる。旧の「光り始める（1.75 秒）→ 光の粒へほどける（2.15 秒）」と板が割れるのはやめた（docs/78 §25）。
   //   T＝刃が抜けた瞬間からの実時間。0〜0.30 まだ気づいていない → 0.30 背が一本の弧（斬られの決め）→ 0.50 板が足の下から抜けて前へ走り去る（割らない＝主人公と同じ looseBoard）
@@ -263,7 +296,7 @@ export function makePresent(o) {
     return { tip: ft * Math.PI / 2, psi }; }
   const restH = (s, tip, psi) => Math.max((0.15 + 0.05 * Math.abs(Math.sin(psi))) * s, 0.5 * s * Math.cos(tip));   // 体の中心が路面から上にある量の下限：縦なら丸まった体の半分、寝たら厚みの半分
   function issenCut(S, k) { const e = k.e, p = e.chest(V()), f = k.f, el = ride.worldToLocal(p.clone());
-    fx.trailStart(COL.gold, 0.3, 1.1, 0.3, 26, { life: 0.26, wide: 0.5, hot: 1 }); fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
+    const gk = cam.grade && cam.t - cam.grade.at < 1.5 ? cam.grade.v : 0; fx.trailStart(COL.gold, 0.3, 1.1 + 0.15 * gk, 0.3, 26, { life: 0.26 + 0.04 * gk, wide: 0.5 * (1 + 0.3 * gk), hot: 1 });   /* 決めの格（docs/93 §4.7）：冴え・凪は刃の光を太く */ fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
     fx.ring(local(k.x, 0.03, k.z), 4.5, COL.white); fx.petals(el.clone().add(V(0, 0.8, 0)), 14, 0.9); fx.motes(el.clone().add(V(0, 0.7, 0)), 8, COL.warm, 0.6); FE.kick(0.3, 0.2); cam.kick(0.6); }
   const roadV = () => (R.roll && isFinite(R.roll.v) ? R.roll.v : (R.cfg.speed || K.cruise) * (R.speedMul || 1));   // 路面が乗り物に対して流れる速さ（main.js の街の流れと同じ値）
   const offScreen = (e) => { camera.updateMatrixWorld(true); let out = 0; for (const p of [e.head(_pj), e.root.getWorldPosition(V())]) { p.project(camera); if (p.z > 1 || p.x < -1.08 || p.x > 1.08 || p.y < -1.08 || p.y > 1.08) out++; } return out === 2; };
@@ -420,6 +453,7 @@ export function makePresent(o) {
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     waiterTick(S, e, rdt);
     projTick(S);
+    if (e) lateWatch(S, e);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
