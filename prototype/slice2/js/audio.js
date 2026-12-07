@@ -90,6 +90,7 @@
   const MOOD_TRACK = { title: 'home', run: stageTrack, duel: stageTrack, boss: bossTrack, win: 'win', lose: 'lose', end: 'ending' };
 
   // ───────────────────────── 状態 ─────────────────────────
+  let lostOn = false;   // 負けた瞬間から曲を切る（風の音だけ残す。docs/100 §5）。'gameover'（暗転の後）で負けの曲へ、次の戦いで戻す
   let mood = 'title', tier = null, tierEvT = -9, cerT = -9, pfStreak = 0, chainN = 0, chainT = -9, duckLock = -9, bossT = -9, ambMute = -9, lpLock = -9, tellT = -9, slowOn = false;
   const fin = { t0: -9, cut: -9, ret: -9, forced: false };
   const GAME = { run: 1, duel: 1, boss: 1 };
@@ -239,7 +240,7 @@
   Object.defineProperty(A, 'beat', { configurable: true, get() { const spb = 60 / A.bpm; return clamp(1 - untilGrid(1) / spb, 0, 1); } });
   A.ahead = () => {};   // 前は合成の予約を先へ伸ばす口。流す曲では要らない（呼ばれても何もしない）
 
-  function musicGain() { return muted ? 0 : vol.music * vol.music * 0.62 * (paused ? 0.45 : 1) * (tiered() ? TG[tier] : 1); }
+  function musicGain() { return muted || lostOn ? 0 : vol.music * vol.music * 0.62 * (paused ? 0.45 : 1) * (tiered() ? TG[tier] : 1); }
   function applyVol(tc) {
     if (!ctx) return; const now = ctx.currentTime, t = tc == null ? 0.05 : tc;
     musicBus.gain.setTargetAtTime(musicGain(), now, t || 0.01);
@@ -425,6 +426,7 @@
     if (S5) { const s = R.s5 || { storm: 1, eye: 0, rain: 1, wave: 1, phase: 'storm', dawn: 0 }, dw = s.phase === 'dawn';
       g.s5_sea = (0.22 + 0.25 * s.wave) * (1 - 0.35 * s.eye); g.s5_storm = 0.5 * s.storm * s.wave * (1 - s.eye); g.s4_rain = 0.55 * s.rain * (0.5 + 0.5 * WL);
       g.s5_dawn = dw ? 0.45 * clamp((s.dawn - 2) / 10, 0, 1) : 0; }
+    if (lostOn) for (const n of Object.keys(g)) if (!WIND[n]) g[n] *= 0.25;   // 負けの間：風の他（町・蝉・雨…）を下げる
     void boss; return g;
   }
   let ambT = 0, ambK = '';
@@ -585,7 +587,9 @@
     B.on('k', (ev) => { const t = ev && ev.type; if (!t || !nagi.on) return; if (t === 'cut' || t === 'issen') nagiEnd(true); else if (t === 'hit' || t === 'whiff' || t === 'evaded' || t === 'eblock' || t === 'deflected' || t === 'fightEnd' || t === 'defeat' || t === 'block') nagiEnd(false); });
     B.on('wind:dir', (d) => { if (d && typeof d.dir === 'number') windDirT = clamp(d.dir, -1, 1); });
     B.on('wind:gust', (d) => gust(d));
-    B.on('gameover', () => A.setMood('lose'));
+    B.on('k', (ev) => { if (!ev || !ctx) return; if (ev.type === 'defeat') { lostOn = true; musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); } else if (ev.type === 'fightStart' && lostOn) { lostOn = false; applyLevels(); } });   // 負け：曲が切れる（0.04 秒の時定数）
+    B.on('gameover', () => { lostOn = false; A.setMood('lose'); });
+    B.on('title', () => { if (lostOn) { lostOn = false; applyLevels(); } });
     B.on('ending', () => { A.setMood('end'); if (!live() || A.lastFurin) return; A.lastFurin = true; const now = ctx.currentTime;   // 吹き返し：最初の風 → ゲームで一度だけの風鈴（docs/93 §5.5。他の風鈴より低く、長く響かせて分ける）
       fire('wind_ret', { at: now + 0.4, gain: 0.7 }); fire('furin', { at: now + 1.6, rate: 0.84, verbK: 3, gain: 1.2 }); });
     B.on('pause', (d) => { if (d && d.on) A.setMood('pause'); else if (paused) { paused = false; applyLevels(); } });

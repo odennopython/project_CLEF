@@ -503,7 +503,7 @@ function makeSim(o) {
       if (P.P >= 100) defeat();
     }
   }
-  function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ modEnd(); setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 0.85, 0.35); emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
+  function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ modEnd(); setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 1.5, 0.2); /* 負けの瞬間は 0.2 倍（docs/100 §5。旧 0.35 倍 0.85 秒） */ emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
   function noteDodge() {
     S.dodgeLog = S.dodgeLog.filter((t) => S.gt - t < 9); S.dodgeLog.push(S.gt);
     if (S.gt >= S.readUntil && S.E.read > 0 && S.dodgeLog.length >= 4) { S.readUntil = S.gt + 7; S.dodgeLog = []; emit('reading'); }

@@ -212,6 +212,23 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-exit{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:0 2px;font-family:var(--f-min);-webkit-tap-highlight-color:transparent;min-width:64px;text-align:left;position:absolute;left:var(--gut);bottom:calc(var(--bot) + 14px);height:44px;font-size:14px;letter-spacing:.24em;color:var(--t2);opacity:0;transition:opacity 700ms var(--e-out);pointer-events:none;z-index:7}
 .kz-exit.on{opacity:1;pointer-events:auto}
 
+/* ── 負けの流れ（docs/100 §5）：藍墨の地に一字「散」→ 記録の一枚（縦組）。濃さは home.js が時計で決める（CSS の移りを使わない＝コマ送りでも同じ） ── */
+.kz-lose{z-index:6;cursor:pointer}
+.kz-lose .ink{position:absolute;inset:0;background:var(--ink);opacity:0}
+.kz-lose .chi{position:absolute;left:0;right:0;top:38%;display:flex;justify-content:center;opacity:0;pointer-events:none}
+.kz-lose .chi span{font-size:112px;line-height:1;font-weight:500;letter-spacing:0;color:var(--t1);text-shadow:0 0 28px rgba(var(--paper-rgb),.10)}
+.kz-lose .rec{position:absolute;top:calc(var(--top) + 56px);right:calc(var(--gutR) + 4px);display:flex;flex-direction:row-reverse;gap:34px;align-items:flex-start;opacity:0;pointer-events:none;white-space:nowrap}
+.kz-lose .rec .vt{white-space:nowrap;line-height:1}
+.kz-lose .rec .where{font-size:13px;letter-spacing:.34em;color:var(--t3)}
+.kz-lose .rec .col{display:flex;flex-direction:row-reverse;gap:10px;align-items:flex-start;position:relative}
+.kz-lose .rec .main{display:flex;flex-direction:column;align-items:center;gap:22px}
+.kz-lose .rec .lb{font-size:15px;letter-spacing:.3em;color:var(--t2)}
+.kz-lose .rec .v{font-size:36px;letter-spacing:.1em;color:var(--t1)}
+.kz-lose .rec .w .v{font-size:48px}
+.kz-lose .rec .v small{font-size:15px;letter-spacing:0;color:var(--t2);margin-top:.5em}
+.kz-lose .rec .pv{font-size:12px;letter-spacing:.3em;color:var(--t3);margin-top:37px}
+.kz-lose .rec .col.new::before{content:'';position:absolute;right:4px;top:-16px;width:6px;height:6px;border-radius:50%;background:var(--beni)}   /* 紅の一点：主の記録（切った風）が最高を越えた時だけ */
+
 /* ── 縦に持つ案内（横向き・背の低い窓） ── */
 .kz-rot{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:28px;background:var(--ink);color:var(--t1);font-family:var(--f-min);pointer-events:auto}
 .kz-rot svg{width:64px;height:64px;stroke:var(--paper);fill:none;stroke-width:1.2;animation:kzTurn 3.2s var(--e-io) infinite}

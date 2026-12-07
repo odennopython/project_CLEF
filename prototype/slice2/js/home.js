@@ -318,6 +318,69 @@
   R.bus.on('duel:start', exitHide); R.bus.on('title', exitHide);
   H.defeatShown = () => exitShow(1600);
 
+  // ───────────────────────── 負けの流れ（docs/100 §5）：0.2 倍の落車 → 暗転 0.6 秒 → 一字「散」→ 記録の一枚 → 触れて最初のセットへ ─────────────────────────
+  //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数え（切った風・下った坂・斬った相手）は R.bus の 'k' から。文字はこの画面だけ（docs/01 2026-12-07 の例外）
+  //   切った風＝弾き 1・一拍 3、下った坂＝路面の流れ（R.roll.v）を足した米、斬った相手＝とどめ（'finish'）の数。最高は localStorage に数だけ（景ごと）
+  const LOSE = { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0 };   // 秒（負けた瞬間から）。2 秒目から触れれば記録の一枚へ飛ぶ
+  const RUN = { w: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
+  const BKEY = 'kazekiri.best.v1';
+  const bestAll = () => { try { const o = JSON.parse(localStorage.getItem(BKEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  const bestSave = (o) => { try { localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) { /* 覚えられなくても今回は見える */ } };
+  const runReset = () => { RUN.w = 0; RUN.m = 0; RUN.k = 0; RUN.live = true; RUN.fresh = false; RUN.last = R.time ? R.time.real : 0; };
+  R.bus.on('k', (ev) => { if (!ev) return; const t = ev.type;
+    if (t === 'fightStart') { if (RUN.fresh || ev.retry || ev.restart || !RUN.live) runReset(); return; }
+    if (!RUN.live) return;
+    if (t === 'parry') RUN.w += 1; else if (t === 'perfect') RUN.w += 3; else if (t === 'finish') RUN.k += 1; else if (t === 'defeat') RUN.live = false; });
+  R.bus.on('title', () => { RUN.fresh = true; RUN.live = false; });
+  const runTick = () => { const t = R.time ? R.time.real : 0, dt = clamp(t - RUN.last, 0, 0.1); RUN.last = t; const ph = R.state && R.state.phase;
+    if (RUN.live && (ph === 'duel' || ph === 'intro') && !(R.state && R.state.paused) && R.roll && isFinite(R.roll.v)) RUN.m += Math.max(0, R.roll.v) * dt; };
+  H.run = RUN;
+  // 漢数字（十・百・千・万の位の字を入れる）：縦組の明朝の文法（題・景の番号・環の層と同じ字）
+  const kan = (v) => { v = Math.max(0, Math.round(v)); if (!v) return '〇'; const d = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    const four = (n) => { let s = ''; for (const [u, c] of [[1000, '千'], [100, '百'], [10, '十']]) { const q = (n / u) | 0; if (q) s += (q === 1 ? '' : d[q]) + c; n %= u; } return s + d[n]; };
+    return v >= 10000 ? four((v / 10000) | 0) + '万' + four(v % 10000) : four(v); };
+  H.kan = kan;
+  let LS = null;   // 今の負けの流れ { L, t0, st, cb, rec, gone }
+  const loseNow = () => (R.time ? R.time.real : 0) - (LS ? LS.t0 : 0);
+  function lose(cb) {
+    if (LS && LS.L.parentNode) LS.L.remove();
+    const n = curN(), key = String(n), sc = SCENE[n] || SCENE[1];
+    const cur0 = { w: RUN.w, m: Math.round(RUN.m), k: RUN.k }, all = bestAll(), b0 = all[key] && typeof all[key] === 'object' ? all[key] : {}, prev = { w: +b0.w || 0, m: +b0.m || 0, k: +b0.k || 0 };
+    all[key] = { w: Math.max(prev.w, cur0.w), m: Math.max(prev.m, cur0.m), k: Math.max(prev.k, cur0.k) }; bestSave(all);
+    const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">散</span></div>';
+    const rec = $('div', 'rec'); const has = prev.w || prev.m || prev.k;
+    const col = (lb, v, pv, unit, first) => `<div class="col${first ? ' w' : ''}${first && v > pv && has ? ' new' : ''}"><div class="main"><span class="lb vt">${lb}</span><span class="v vt">${kan(v)}${unit ? `<small>${unit}</small>` : ''}</span></div>${has ? `<span class="pv vt">最高　${kan(Math.max(pv, 0))}${unit || ''}</span>` : ''}</div>`;
+    rec.innerHTML = `<div class="where vt">${n === 'ring' ? '環' : '第' + NUM[n] + '景　' + sc.t}</div>` + col('切った風', cur0.w, prev.w, '', true) + col('下った坂', cur0.m, prev.m, '米') + col('斬った相手', cur0.k, prev.k, '人');
+    L.appendChild(rec); const tp = $('div', 'kz-tap', '<i></i><i></i>'); L.appendChild(tp);
+    LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, tp, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev };
+    L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); loseGo(); });
+    L._go = loseGo;
+    host.appendChild(L); cur = L; curKind = 'lose';   // 一時停止などの層は今は無い（負けの間は休止の印を出さない＝ui.js）
+    loseDraw();
+    return L;
+  }
+  // 触れた：2 秒より前は何もしない。記録の前なら記録へ飛ぶ。記録が見えて 0.4 秒からは、最初のセットへ（combat.js の retry、救済なし）
+  function loseGo() { if (!LS || LS.gone) return false; const t = loseNow();
+    if (t < LOSE.skip) return false;
+    const recT = LS.skipAt >= 0 ? Math.min(LS.skipAt, LOSE.rec) : LOSE.rec;
+    if (t < recT) { LS.skipAt = t; sfx('ui_move'); haptic(); loseDraw(); return true; }
+    if (t < recT + 0.4) return false;
+    LS.gone = true; sfx('ui_ok'); haptic('heavy'); exitHide(); const cb = LS.cb; LS.cb = null; if (cb && cb.onRetry) cb.onRetry(); return true; }
+  // 毎コマ（UI.update → H.frame）：暗転・一字・記録の濃さを時計で決める
+  function loseDraw() { if (!LS) return; const t = loseNow(), sm = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+    if (LS.out != null) { const k = 1 - clamp(((R.time ? R.time.real : 0) - LS.out) / 0.35, 0, 1); LS.L.style.opacity = k.toFixed(3); if (k <= 0) { LS.L.remove(); if (cur === LS.L) { cur = null; curKind = ''; } LS = null; } return; }
+    const recT = LS.skipAt >= 0 ? Math.min(LS.skipAt, LOSE.rec) : LOSE.rec, fast = LS.skipAt >= 0 && LS.skipAt < LOSE.rec;
+    const dk = sm((t - LOSE.dark) / LOSE.darkDur), chiIn = sm((t - LOSE.chi) / 0.45), recIn = sm((t - recT) / (fast ? 0.25 : 0.45)), chiOut = sm((t - recT) / (fast ? 0.15 : 0.35));
+    LS.ink.style.opacity = dk.toFixed(3);
+    LS.chi.style.opacity = (chiIn * (1 - chiOut)).toFixed(3); LS.chi.style.transform = `translateY(${(1 - chiIn) * -6 + chiOut * -10}px)`;
+    LS.rec.style.opacity = recIn.toFixed(3); LS.rec.style.transform = `translateX(${(1 - recIn) * -8}px)`;
+    LS.tp.style.opacity = sm((t - recT - 0.6) / 0.5).toFixed(3);
+    if (t >= recT && !LS.exit) { LS.exit = true; exitShow(500); } }
+  const loseOut = () => { if (LS && LS.out == null) { LS.out = R.time ? R.time.real : 0; exitHide(); } };
+  R.bus.on('duel:start', loseOut); R.bus.on('title', () => { if (LS) { LS.L.remove(); if (cur === LS.L) { cur = null; curKind = ''; } LS = null; } });
+  H.lose = lose; H.loseState = () => (LS ? { t: +loseNow().toFixed(2), skip: LS.skipAt, gone: LS.gone, cur: LS.cur, prev: LS.prev } : null);
+  { const f0 = H.frame; H.frame = () => { f0(); runTick(); loseDraw(); }; }
+
   // ───────────────────────── 縦に持つ案内 ─────────────────────────
   const rotInit = () => { if (document.querySelector('.kz-rot')) return; const r = $('div', 'kz-rot', '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="48" rx="4"/><path d="M29 51h6"/></svg><p>縦に持って、続きへ</p>'); r.setAttribute('role', 'status'); document.body.appendChild(r); };
 
@@ -333,7 +396,7 @@
   H.pause = pause;
   R.bus.on('pause', (d) => { if (d && !d.on && cur && cur.dataset.kind === 'pause') drop(cur); });   // キー（Esc・p）で戻った時も幕を下ろす
   H.closeAll = () => { if (cur) drop(cur, true); homeEl = null; };
-  H.go = () => { if (cur && cur._go) { cur._go(); return true; } return false; };
+  H.go = () => { if (cur && cur._go) { return cur._go() !== false; } return false; };
   H.back = () => { if (cur && cur._back) { cur._back(); return true; } return false; };
   H.waiting = () => (curKind === 'home' || curKind === 'card' ? 'title' : curKind);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur && cur._back) { e.stopPropagation(); cur._back(); } }, true);

@@ -83,7 +83,7 @@
   @keyframes uiRP{0%{transform:scale(.4);opacity:.95}100%{transform:scale(6.5);opacity:0}}
   @keyframes uiNudge{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}`;
   const el = (cls, html, par) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; (par || root).appendChild(d); return d; };
-  function doPause() { const C = R.combat, st = R.state; if (!C || !C.setPaused || st.paused || !(st.phase === 'duel' || st.phase === 'intro')) return; C.setPaused(true); UI.pause({ onResume: () => C.setPaused(false) }); }
+  function doPause() { const C = R.combat, st = R.state; if (!C || !C.setPaused || st.paused || V.defCb || !(st.phase === 'duel' || st.phase === 'intro')) return; C.setPaused(true); UI.pause({ onResume: () => C.setPaused(false) }); }
   // 設定の列：絵 3 つ。触れるたびに ふつう → 弱く → 切る（下の点が 2 → 1 → 0 個）
   function motRow() {
     const d = document.createElement('div'); d.className = 'mot';
@@ -104,8 +104,8 @@
     R.bus.on('playerHit', () => { V.kick = 1; });
     R.bus.on('ring:layer', () => { const d = document.createElement('div'); d.className = 'rpulse'; root.appendChild(d); setTimeout(() => d.remove(), 1500); });   // 環：一つの層（5 戦）を越えた時、輪が広がって消える（言葉も数も無い）
     R.bus.on('teach', (d) => { if (d && d.wrong) V.nudgeAt = T(); });
-    R.bus.on('duel:start', () => { if (V.defCb) { V.defCb = null; V.defOut = T(); } dropShim(); V.kick = 0; });
-    R.bus.on('title', () => { V.defCb = null; V.defOut = T(); dropShim(); if (res) { res.remove(); res = null; } });
+    R.bus.on('duel:start', () => { if (V.defCb) { V.defCb = null; V.defOut = V.defHome ? -9 : T(); } V.defHome = false; dropShim(); V.kick = 0; });
+    R.bus.on('title', () => { V.defCb = null; V.defHome = false; V.defOut = T(); dropShim(); if (res) { res.remove(); res = null; } });
     try { const mq = matchMedia('(orientation:landscape) and (max-height:500px)'); const onRot = () => { if (mq.matches) doPause(); }; mq.addEventListener ? mq.addEventListener('change', onRot) : mq.addListener(onRot); } catch (e) { /* */ }
     document.addEventListener('visibilitychange', () => { if (document.hidden) doPause(); });
   };
@@ -123,7 +123,11 @@
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { location.replace(location.pathname + (SGs.ring ? '' : '?ring')); } catch (er) { /* 動かなくても遊べる */ } }); title.appendChild(b); } }
   };
   // 倒れた：言葉なし。0.5 秒後から 1.1 秒かけて暗くなり、0.7 秒後から触れたらすぐその戦いの始めへ（combat.js の retry）。触れなければ、暗い中で輪が待つ
-  UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9; dark.style.display = 'block'; if (R.home && R.home.defeatShown) R.home.defeatShown();
+  //   2026-12-07（docs/100 §5）：home.js に負けの流れ（暗転 → 一字「散」→ 記録の一枚）があれば、それに任せる（ここの暗転と輪は出さない）。V.defCb は検査の道具の waiting() のために残す
+  UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9;
+    if (R.home && R.home.lose) { V.defHome = true; R.home.lose({ onRetry: () => { V.defCb = null; V.defHome = false; V.defOut = -9; dropShim(); if (cb.onRetry) cb.onRetry(); } });
+      if (!shim) { shim = el('res'); shim.style.display = 'none'; shim._go = () => UI.go(); } UI._resAt = V.defAt; return; }
+    dark.style.display = 'block'; if (R.home && R.home.defeatShown) R.home.defeatShown();
     if (!shim) { shim = el('res'); shim.style.display = 'none'; shim._go = () => UI.go(); } UI._resAt = V.defAt; };   // shim＝検査の道具（#ui .res の _go を呼ぶ）のための見えない口。画面には何も出さない
   const dropShim = () => { if (shim) { shim.remove(); shim = null; } };
   // 勝ち抜いた：言葉なし。光の状態（日が差す）を見せたまま、1.2 秒後から題名だけを戻す。触れたら始めから
@@ -139,7 +143,7 @@
     if (title && title._home) { if (title.parentNode && R.home.go()) { title = null; return true; } title = null; }
     else if (title) { title._go(); return true; }
     if (R.home && R.home.kind() && R.home.kind() !== 'pause' && R.home.go()) return true;
-    if (V.defCb && T() - V.defAt >= 0.7) { const cb = V.defCb; V.defCb = null; V.defOut = T(); dropShim(); if (cb.onRetry) cb.onRetry(); return true; }
+    if (V.defCb && !V.defHome && T() - V.defAt >= 0.7) { const cb = V.defCb; V.defCb = null; V.defOut = T(); dropShim(); if (cb.onRetry) cb.onRetry(); return true; }
     if (res && T() - V.resAt >= 1.0) { res._go(); return true; }
     return false;
   };
@@ -171,9 +175,9 @@
       hint.style.opacity = V.hint && now - V.hintAt > 0.25 ? 1 : 0;
       const nd = now - V.nudgeAt < 0.28; if (nd !== hint.classList.contains('nudge')) hint.classList.toggle('nudge', nd); }
     // 倒れた後の暗転と、待ちの輪
-    { let k = 0; if (V.defCb) k = clamp((now - V.defAt - 0.5) / 1.1, 0, 1) * 0.8; else if (V.defOut > 0) { k = clamp(1 - (now - V.defOut) / 0.3, 0, 1) * (dark._k || 0); if (k <= 0) { V.defOut = -9; dark.style.display = 'none'; } }
+    { let k = 0; if (V.defCb && !V.defHome) k = clamp((now - V.defAt - 0.5) / 1.1, 0, 1) * 0.8; else if (V.defOut > 0) { k = clamp(1 - (now - V.defOut) / 0.3, 0, 1) * (dark._k || 0); if (k <= 0) { V.defOut = -9; dark.style.display = 'none'; } }
       if (V.defCb) dark._k = k; dark.style.opacity = k.toFixed(3);
-      const tp = (!!title && !title._home) || (!!V.defCb && now - V.defAt > 1.3) || (!!res && now - V.resAt > 2.2); if (tp !== V.tapOn) { V.tapOn = tp; tap.style.opacity = tp ? 1 : 0; } }
+      const tp = (!!title && !title._home) || (!!V.defCb && !V.defHome && now - V.defAt > 1.3) || (!!res && now - V.resAt > 2.2); if (tp !== V.tapOn) { V.tapOn = tp; tap.style.opacity = tp ? 1 : 0; } }
     if (res) res.style.opacity = clamp((now - V.resAt - 1.2) / 1.2, 0, 1).toFixed(3);
   };
 })();

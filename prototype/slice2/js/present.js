@@ -205,7 +205,7 @@ export function makePresent(o) {
         if (ev.final && cam.closing && S.ei >= Cm.CFG.rounds.length - 1 && !(R.stages && R.stages.ring)) cam.closing(S);   // ステージの最後の相手：落車の画の後に締めの画（§49、docs/89 F-3）   // 残心 → 落車の画（docs/78 §28）。置き場は §49 の選び方
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
-      case 'defeat': startDown(S); break;
+      case 'defeat': startDown(S); if (FE.flowDip) FE.flowDip(0.2, 1.2, 0.9); break;   // 負け：街の流れも 0.2 倍へ（二人だけでなく世界の時間が落ちる。docs/100 §5）
       case 'dodgeStart': { const hp = local(P.x, 0.03, P.z); fx.splash(hp, 12, 1.1); break; }
       case 'backStart': break;
       case 'estep': case 'eflow': fx.splash(local(E.x, 0.03, E.z), ev.type === 'eflow' ? 10 : 4, 0.8); break;
