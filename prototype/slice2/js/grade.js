@@ -21,7 +21,7 @@ const POLES = {
 };
 const KEY = NOON ? 's1' : STAGE2 ? 's2' : STAGE3 ? 's3' : STAGE4 ? 's4' : STAGE5 ? 's5' : 's0';
 // 版ずれの量（画面の高さに対する比）と戻りの長さ（実時間・秒）
-export const SPLIT = { perfect: [0.0042, 0.16], nagi: [0.0040, 0.20], issen: [0.0032, 0.14], kill: [0.0050, 0.24], gap: 0.12 };
+export const SPLIT = { perfect: [0.0018, 0.12], nagi: [0.0016, 0.16], issen: [0.0014, 0.12], kill: [0.0020, 0.16], gap: 0.12 };   // 2026-12-07 統括の目視：旧値（0.004〜0.005）は寄りの人物に立体眼鏡の破れのような縁を作り、安く見えた。4 割に下げ、短く
 
 const GLSL_COMP = /* glsl */`
       if (uGOn > 0.5) {   // grade.js ①：2 極（docs/96 §3）
@@ -39,7 +39,7 @@ const GLSL_COMP = /* glsl */`
 const GLSL_FXAA = /* glsl */`
       if (uSplit.z > 0.00005) {   // grade.js ②：版ずれ（赤の版は外へ、水色の版は内へ。接点の近くは一致したまま）
         vec2 gd = (vUv - uSplit.xy) * vec2(uSplit.w, 1.0); float gr = length(gd);
-        vec2 go = gd / max(gr, 1e-4) / vec2(uSplit.w, 1.0) * uSplit.z * smoothstep(0.06, 0.50, gr);
+        vec2 go = gd / max(gr, 1e-4) / vec2(uSplit.w, 1.0) * uSplit.z * smoothstep(0.16, 0.62, gr);
         vec3 ga = texture2D(t, vUv + go).rgb, gb = texture2D(t, vUv - go).rgb;
         float gw = smoothstep(0.55, 0.92, max(max(ga.r, max(ga.g, ga.b)), max(gb.r, max(gb.g, gb.b))));   // 明るい物の縁だけ（空の抜け・縁の光・火花・白い壁）。暗い線は二重にしない
         col = mix(col, vec3(ga.r, gb.g, gb.b), gw);
