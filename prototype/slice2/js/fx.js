@@ -45,12 +45,14 @@ export function makeFx(o) {
   for (let i = 0; i < N; i++) { const k = i * 4; aS.set([-1, 0, 1, 0, -1, 1, 1, 1], k * 2); idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   gS.setAttribute('position', new THREE.BufferAttribute(aA, 3)); gS.setAttribute('aB', new THREE.BufferAttribute(aB, 3)); gS.setAttribute('aC', new THREE.BufferAttribute(aC, 4)); gS.setAttribute('aS', new THREE.BufferAttribute(aS, 2)); gS.setIndex(idx);
   const mS = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uRes: { value: new THREE.Vector2(1280, 720) }, uTaper: { value: 0 }, uCore: { value: 0 } },   // 両面：板の巻きは画面でいつも時計回り（裏）になる＝片面（既定）では 1 画素も描かれなかった（docs/78 §17.1）
-    vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; uniform float uTaper; varying vec4 vC; varying vec2 vS;
+    vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; uniform float uTaper; varying vec4 vC; varying vec2 vS; varying float vK;
       void main(){ vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
         vec2 sa = a.xy / a.w, sb = b.xy / b.w; vec2 d = (sb - sa) * uRes; float L = length(d); vec2 t = L > 1e-3 ? d / L : vec2(1.0, 0.0); vec2 n = vec2(-t.y, t.x);
-        vec4 p = mix(a, b, aS.y); float w = max(uRes.y * 0.0019, min(aC.w * uRes.y / max(p.w, 0.05), mix(1e4, uRes.y * 0.011, uTaper))) * mix(1.0, mix(0.16, 1.0, aS.y), uTaper);   /* 火花は画面で 1.1% より太くしない（カメラの間近を通る粒が太い白い棒になった。docs/78 §21） */   // 太さ（画素）。遠くでも 1.6px を下回らない
+        vK = aC.w < 0.0 ? 1.0 : 0.0; vec4 p = mix(a, b, aS.y); float tp = aC.w < 0.0 ? uTaper * 0.45 : uTaper; float w = max(uRes.y * 0.0019, min(abs(aC.w) * uRes.y / max(p.w, 0.05), mix(1e4, uRes.y * (aC.w < 0.0 ? 0.024 : 0.011), uTaper))) * mix(1.0, mix(0.16, 1.0, aS.y), tp);   /* aC.w が負＝金属の粒（docs/100 §4）：尾を細らせ過ぎない＝丸い頭の滴（三角に見えた） */   /* 火花は画面で 1.1% より太くしない（カメラの間近を通る粒が太い白い棒になった。docs/78 §21） */   // 太さ（画素）。遠くでも 1.6px を下回らない
         p.xy += n * aS.x * w / uRes * p.w; p.xy += t * (aS.y * 2.0 - 1.0) * w * 0.5 / uRes * p.w; gl_Position = p; vC = aC; vS = aS; }`,
-    fragmentShader: `uniform float uCore; varying vec4 vC; varying vec2 vS; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), e2 = e * e, hy = clamp(vS.y, 0.0, 1.0); float tail = mix(0.25, 1.0, hy); vec3 c = vC.rgb * e2 * tail;   // e と hy は 0〜1 に収める（細い板で MSAA の補間が外へ出る）
+    fragmentShader: `uniform float uCore; varying vec4 vC; varying vec2 vS; varying float vK; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
+      if (vK > 0.5) { vec2 q = vec2(vS.x, vS.y * 2.0 - 1.0); e = sqrt(clamp(1.0 - dot(q, q), 0.0, 1.0)); }   /* 大きい金属の粒：丸い滴（板の中の楕円）。四角い頭・三角に見えないように */
+      float e2 = e * e; float tail = mix(0.25, 1.0, hy); vec3 c = vC.rgb * e2 * tail;   // e と hy は 0〜1 に収める（細い板で MSAA の補間が外へ出る）
       float m = max(vC.r, max(vC.g, vC.b)); c += vec3(1.0, 0.94, 0.86) * m * pow(e, 6.0) * hy * hy * hy * 0.3 * uCore;   // 頭の芯だけ白熱（縁は色のまま＝芯が白く縁が金〜紅）
       gl_FragColor = vec4(c, 0.0); }`,
   }, BLEND));
@@ -60,7 +62,7 @@ export function makeFx(o) {
     vertexShader: `attribute vec3 aB; attribute vec4 aC; attribute vec2 aS; uniform vec2 uRes; uniform float uWide, uPush; varying vec4 vC; varying vec2 vS;
       void main(){ vec4 a = projectionMatrix * modelViewMatrix * vec4(position, 1.0), b = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
         vec2 sa = a.xy / a.w, sb = b.xy / b.w; vec2 d = (sb - sa) * uRes; float L = length(d); vec2 t = L > 1e-3 ? d / L : vec2(1.0, 0.0); vec2 n = vec2(-t.y, t.x);
-        vec4 p = mix(a, b, aS.y); float w = max(3.5, min(min(aC.w * uWide, aC.w + 0.022) * uRes.y / max(p.w, 0.05), uRes.y * 0.022));   /* 間近の粒の翳りが大きな暗い四角になった＝画面の 2.2% まで */   /* 太い火の粉の翳りは +22mm まで（大きな暗い四角に見えた。docs/78 §20） */
+        vec4 p = mix(a, b, aS.y); float aw = abs(aC.w); float w = max(3.5, min(min(aw * uWide, aw + 0.022) * uRes.y / max(p.w, 0.05), uRes.y * 0.022));   /* 間近の粒の翳りが大きな暗い四角になった＝画面の 2.2% まで */   /* 太い火の粉の翳りは +22mm まで（大きな暗い四角に見えた。docs/78 §20） */
         p.xy += n * aS.x * w / uRes * p.w; p.xy += t * (aS.y * 2.0 - 1.0) * w * 0.5 / uRes * p.w; float zv = p.w + uPush; p.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * p.w; gl_Position = p; vC = aC; vS = aS; }`,   // 深さだけ uPush（m）奥へ＝人物より奥の物にだけ描く
     fragmentShader: `uniform float uK; uniform vec3 uDark; varying vec4 vC; varying vec2 vS; void main(){ float e = 1.0 - abs(vS.x); e = sqrt(max(e, 0.0)); float tail = mix(0.35, 1.0, vS.y);
       float mx = max(vC.r, max(vC.g, vC.b)), m = clamp(mx / 3.5, 0.0, 1.0); float k = min(0.9, uK * m * e * tail);
@@ -74,12 +76,12 @@ export function makeFx(o) {
     if (F.off.sparks) return;
     const c = colOf(color), lp = ride.worldToLocal(pos.clone()), d = dir ? dir.clone().normalize() : V(0, 1, 0);
     n = Math.min(40, Math.round((n || 8) * 1.4));
-    for (let i = 0; i < n; i++) { const s = sp[spI++ % N]; s.born = ++bornN; s.on = true; s.age = 0; s.life = 0.18 + Math.random() * 0.32; s.p.copy(lp);
+    for (let i = 0; i < n; i++) { const s = sp[spI++ % N]; s.born = ++bornN; s.on = true; s.chip = 0; s.age = 0; s.life = 0.18 + Math.random() * 0.32; s.p.copy(lp);
       const r = V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(1.5).add(d).normalize(); s.v.copy(r).multiplyScalar(3 + Math.random() * 6);
       s.c.copy(c).multiplyScalar(0.6 + Math.random() * 0.8); s.w = 0.006 + Math.random() * 0.008; s.g = 7; s.drag = 0.2; s.bounce = 0; s.flut = 0; s.tl = 0.14; s.tk = 0.018; s.ramp = null; s.flick = 0; }
     F.lightAt(pos, c, 0.10, 0.16);
   };
-  const emit = (lp, o) => { const s = sp[spI++ % N]; if (F.off.sparks) return s; s.born = ++bornN; s.on = true; s.age = 0; s.p.copy(lp); s.v.copy(o.v); s.c.copy(o.c); s.life = o.life; s.w = o.w; s.g = o.g; s.drag = o.drag != null ? o.drag : 0.2; s.bounce = o.bounce || 0; s.flut = o.flut || 0; s.ph = Math.random() * 6.28; s.tl = o.tl != null ? o.tl : 0.14; s.tk = o.tk || 0.018; s.ramp = o.ramp || null; s.flick = o.flick || 0; s.fq = o.fq || 46; s.ra = 0; s.rmax = o.rmax || 0.5; return s; };   // rmax：色の移りを持つ粒が必ず消える実時間（既定 0.5 秒。紅まで冷めた火の粉だけ 0.85 秒＝白は残らない）
+  const emit = (lp, o) => { const s = sp[spI++ % N]; if (F.off.sparks) return s; s.born = ++bornN; s.on = true; s.chip = 0; s.age = 0; s.p.copy(lp); s.v.copy(o.v); s.c.copy(o.c); s.life = o.life; s.w = o.w; s.g = o.g; s.drag = o.drag != null ? o.drag : 0.2; s.bounce = o.bounce || 0; s.flut = o.flut || 0; s.ph = Math.random() * 6.28; s.tl = o.tl != null ? o.tl : 0.14; s.tk = o.tk || 0.018; s.ramp = o.ramp || null; s.flick = o.flick || 0; s.fq = o.fq || 46; s.ra = 0; s.rmax = o.rmax || 0.5; return s; };   // rmax：色の移りを持つ粒が必ず消える実時間（既定 0.5 秒。紅まで冷めた火の粉だけ 0.85 秒＝白は残らない）
   const rnd = (a, b) => a + Math.random() * (b - a), rv = (k) => V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(k);
   // 弾きの火花を足す：数を増やし、路面で跳ねる（光の跳ね）。perfect は長く多く
   F.sparkBurst = (pos, dir, color, n, o = {}) => { const c = colOf(color), lp = ride.worldToLocal(pos.clone()), d = dir ? dir.clone().normalize() : V(0, 1, 0);
@@ -297,10 +299,36 @@ export function makeFx(o) {
     m.normalize().addScaledVector(vd, -m.dot(vd) * 0.75).normalize(); m = rotAbout(m, vd, rnd(-0.45, 0.45));   // 画面の面へ寄せ、毎回少し回す
     if (down && m.dot(su) > 0.15) m.addScaledVector(su, -2 * m.dot(su)).normalize(); else if (!down && m.dot(su) < -0.3) { const k = m.dot(su); m.addScaledVector(su, -k + Math.abs(k) * rnd(0.1, 0.45)); if (Math.abs(m.dot(fr0.sr = sr)) < 0.2) m.addScaledVector(sr, (Math.random() < 0.5 ? -1 : 1) * 0.6); m.normalize(); }   // 弾きの主の束は路面へ突っ込ませない（横〜斜め上へ。落ちるのは長い尾の筋と火の粉の役）
     return { vd, sr, su, m }; };
+  // ── 金属の粒（docs/100 §4、オーナー「細かすぎる・綺麗すぎる。大小の火花がバチっとランダムに物理現象として散る様子」）──
+  //   刃と刃で削れた鉄の粒が燃えながら飛ぶ物として作る。毎回の乱数：数 15〜40（一拍は倍）、大きさは裾の長い分布（大 2〜4 粒・中 2〜3 割・残りは小）。
+  //   初速：刃の接線（frameAt の m＝握り→切っ先を画面の面へ寄せた向き）の両側へ偏る円錐（主 6 割・逆 2 割・ばらけ 2 割）。小さい粒ほど速く、空気で早く止まる。重力 16（見た目。スローの中でも 0.6 秒ほどで路面へ届く）、路面（乗り物の座標の y≈0＝二人の足元）で 1〜2 回跳ねる。
+  //   色は温度：白（HDR で強く）→ 黄 → 橙 → 赤 → 消える。大きい粒ほど冷めるのが遅い。筋の長さ＝見えている速さ×露光（1/40 秒）＝速い粒ほど長い。
+  //   止め（HOLD.t 秒、実時間）：弾いた瞬間、開きかけた粒をその形のまま止める（バチッ）。その後、粒の時計は最初の 0.09 秒を実時間、以降は max(0.7, 時間の倍率)＝少しスロー。
+  //   一拍：粒を倍、大きい粒 4〜7、落ちた粒は路面を転がりながらしばらく光る（0.6〜1.3 秒）。
+  //   柱（docs/03 鈍4：効果が人物を覆わない）：大きい粒はカメラ側へ飛ばさず、上へも高く上げない（顔・接点を隠さない）。全ての粒はカメラへ向かう成分を折り返す。
+  const HOLD = { t: 0.05 }; F.holdT = 0; F.held = () => F.holdT > 0;
+  const CH = { exp: 1 / 40, slow: 0.7, st: [[9.5, 8.8, 7.6], [8.6, 6.4, 2.2], [6.4, 2.5, 0.5], [2.8, 0.42, 0.1], [0.7, 0.06, 0.02]], at: [0, 0.1, 0.32, 0.68, 1] };
+  const chips = (lp, fr, pf, K) => { const vd = fr.vd, m = fr.m, ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const n = ri(15, 40) * (pf ? 2 : 1), nBig = pf ? ri(4, 7) : ri(2, 4), nMid = Math.round(n * rnd(0.2, 0.3));
+    for (let i = 0; i < n; i++) { const cls = i < nBig ? 2 : i < nBig + nMid ? 1 : 0, u = Math.random();
+      const w = cls === 2 ? 0.045 + 0.03 * u * u : cls === 1 ? 0.014 + 0.009 * u * u : 0.0045 + 0.0065 * u * u * u;   // 大 45〜75mm（光のにじみ込みの見かけ）・中 14〜23mm・小 4.5〜11mm（各段の中も小さい側へ寄せる）
+      const r = Math.random(), lobe = r < 0.6 ? m : r < 0.8 ? m.clone().negate() : null;
+      let d = lobe ? cone(lobe, cls === 2 ? 0.45 : 0.6) : rv(2).normalize();
+      if (d.dot(vd) < -0.05) d.addScaledVector(vd, -1.3 * d.dot(vd)).normalize();   // カメラへ向かう粒は折り返す
+      if (cls === 2) { d.addScaledVector(vd, Math.max(0, 0.25 - d.dot(vd))); if (d.y > 0.3) d.y = 0.3 * Math.random(); d.normalize(); }   // 大きい粒：少し奥へ、高く上げない
+      const spd = cls === 2 ? rnd(2.2, 4.6) : cls === 1 ? rnd(3.2, 7.0) : rnd(4.5, 11) * (0.6 + 0.4 * Math.random());
+      const v = d.multiplyScalar(spd).add(V(0, rnd(0.2, 0.9), 0)), kk = (cls === 2 ? rnd(1.8, 2.3) : cls === 1 ? rnd(0.9, 1.25) : rnd(0.5, 0.95)) * K;
+      const life = cls === 2 ? rnd(0.85, 1.35) : cls === 1 ? rnd(0.5, 0.9) : rnd(0.22, 0.55);
+      const s = emit(lp, { v, c: new THREE.Color(kk, kk, kk), life, w, g: 16, drag: cls === 2 ? rnd(0.4, 0.55) : cls === 1 ? rnd(0.16, 0.3) : rnd(0.04, 0.12), bounce: cls === 0 ? rnd(0.2, 0.35) : rnd(0.3, 0.5), tl: cls === 2 ? 0.14 : 0.34, tk: CH.exp, flick: Math.random() < 0.35 ? rnd(0.3, 0.7) : 0, fq: rnd(18, 50) });
+      s.chip = 1; s.nb = Math.random() < 0.55 ? 1 : 2; s.roll = pf && cls > 0 ? rnd(0.6, 1.3) : 0; s.rolling = false; s.pk = 1; s.r0 = 0.012 + w * 0.5;
+      { const pre = rnd(0.012, 0.035); s.p.addScaledVector(s.v, pre); s.age = pre; }   // 止めのコマで、もう開きかけている（形が毎回違う）
+    } };
   const nearOf = (pos) => Math.max(0.65, Math.min(1, (camera.getWorldPosition(_nw).distanceTo(pos) - 2.8) / 3.2)); const _nw = new THREE.Vector3();   // 近いカメラ（戦いの画、§49.7b）では火花・フレア・横の筋・光輪の明るさを最大 35% 落とし、火花の数を最大 14%・太さを最大 10% 減らす：人物に近い所で光が人物を覆う割合（隠れ率）が、一拍で 0.12 に届いた
-  F.burst = (pos, o = {}) => { const lp = ride.worldToLocal(pos.clone()), gr = GRADE[o.ramp] || G1, rp = RAMP[o.ramp] || RAMP.parry, nk = nearOf(pos), n = Math.round((o.n || 80) * gr.n * (0.6 + 0.4 * nk)), pw = (o.power || 4.2) * gr.pw, nb = o.big != null ? Math.round(o.big * gr.n) : Math.round(n * gr.nb), K = (o.k || 1) * gr.kk * nk;
+  F.burst = (pos, o = {}) => { const lp = ride.worldToLocal(pos.clone()), gr = GRADE[o.ramp] || G1, rp = RAMP[o.ramp] || RAMP.parry, nk = nearOf(pos), pw = (o.power || 4.2) * gr.pw, K = (o.k || 1) * gr.kk * nk; let n = Math.round((o.n || 80) * gr.n * (0.6 + 0.4 * nk)), nb = o.big != null ? Math.round(o.big * gr.n) : Math.round(n * gr.nb);
     if (o.ramp === 'dull' || o.ramp === 'clang') { clangAt(lp, o, rp, K); return; }
     const P = SPK[o.ramp] || SPK.hot, fr = frameAt(lp, o, P.down), vd = fr.vd, m = fr.m, side = Math.random() < 0.5 ? -1 : 1;
+    const CHIP = o.ramp === 'parry' || o.ramp === 'perfect';   // docs/100 §4：弾き・一拍は「燃えながら飛ぶ金属の粒」（chips）が主役。細い放射の筋は 2 割へ減らして脇役に、遅れて落ちる火の粉は粒が受け持つ
+    if (CHIP) { chips(lp, fr, o.ramp === 'perfect', K); F.holdT = Math.max(F.holdT, HOLD.t); n = Math.round(n * 0.12); nb = 0; }
     const jets = P.jets.map((j, i) => ({ share: j[0] * rnd(0.8, 1.2), spd: j[1] * rnd(0.9, 1.1), spread: j[2], long: j[3],
       d: i === 0 ? m : i === 1 ? rotAbout(m.clone().negate(), vd, rnd(-0.5, 0.5)) : rotAbout(m, vd, side * (i % 2 ? 1 : -1) * rnd(0.9, 2.1)).addScaledVector(vd, rnd(-0.25, 0.25)).normalize() }));
     const W0 = P.waves[0], W1 = P.waves[1], d1 = rnd(0.03, 0.055), d2 = rnd(0.08, 0.13);
@@ -326,7 +354,7 @@ export function makeFx(o) {
   // 旧の口（色 2 つ＋鈍い）：色から種類を選ぶ。白＋紅＝弾いた／青白＝弾かれた・浅い／藍＝斬られた／鈍い＝受け／ほかは白熱
   F.kaze = (pos, count, power, col, col2, dull) => { const c1 = colOf(col), c2 = colOf(col2 || col); F.burst(pos, { n: count, power, ramp: dull ? 'dull' : c1 === COL.ice ? 'ice' : c1 === COL.bruise ? 'bruise' : c2 === COL.crimson ? 'parry' : c1 === COL.gold ? 'gold' : 'hot', big: count >= 24 ? undefined : 0 }); };
   // 車輪の火花・水しぶき（パワースライド・着地・グラインド）：速さの向きへ流れる細い筋
-  F.streak = (lp, vel, color, n, spread = 1.2, life = 0.4, ramp) => { const c = colOf(color), rp = ramp && RAMP[ramp];   /* ramp を渡すと火花と同じ色の移り（刃に沿って流れる筋） */ for (let i = 0; i < n; i++) emit(V(lp.x + rnd(-0.25, 0.25), lp.y + rnd(0, 0.06), lp.z + rnd(-0.25, 0.25)), { v: vel.clone().multiplyScalar(rnd(0.4, 1.1)).add(V(rnd(-spread, spread), rnd(0.4, 2.2), rnd(-spread, spread))), c: rp ? new THREE.Color().setScalar(rnd(0.4, 0.9)) : c.clone().multiplyScalar(rnd(0.07, 0.24)), ramp: rp, tk: rp ? 0.05 : 0.018, life: rnd(0.18, life), w: rnd(0.005, 0.011), g: 9, drag: 0.4, bounce: 0.3, tl: 0.22 }); };
+  F.streak = (lp, vel, color, n, spread = 1.2, life = 0.4, ramp) => { const c = colOf(color), rp = ramp && RAMP[ramp]; if (ramp === 'parry' || ramp === 'perfect') n = Math.round(n * 0.35);   /* docs/100 §4：刃に沿う細い筋も脇役へ（主役は金属の粒） */   /* ramp を渡すと火花と同じ色の移り（刃に沿って流れる筋） */ for (let i = 0; i < n; i++) emit(V(lp.x + rnd(-0.25, 0.25), lp.y + rnd(0, 0.06), lp.z + rnd(-0.25, 0.25)), { v: vel.clone().multiplyScalar(rnd(0.4, 1.1)).add(V(rnd(-spread, spread), rnd(0.4, 2.2), rnd(-spread, spread))), c: rp ? new THREE.Color().setScalar(rnd(0.4, 0.9)) : c.clone().multiplyScalar(rnd(0.07, 0.24)), ramp: rp, tk: rp ? 0.05 : 0.018, life: rnd(0.18, life), w: rnd(0.005, 0.011), g: 9, drag: 0.4, bounce: 0.3, tl: 0.22 }); };
   // 板の回転の光の軌跡：板の鼻と尾の通った跡を、細い光の線で残す（横回転・オーリー・キックフリップ・グラインド）
   const BN = 28, gB = new THREE.BufferGeometry(), bA = new Float32Array(BN * 2 * 4 * 3), bB = new Float32Array(BN * 2 * 4 * 3), bC = new Float32Array(BN * 2 * 4 * 4), bS = new Float32Array(BN * 2 * 4 * 2), bI = [];
   for (let i = 0; i < BN * 2; i++) { const k = i * 4; bS.set([-1, 0, 1, 0, -1, 1, 1, 1], k * 2); bI.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
@@ -347,10 +375,27 @@ export function makeFx(o) {
     const A = gS.attributes.position.array, Bv = gS.attributes.aB.array, Cc = gS.attributes.aC.array; let live = 0; const G = F.gain;
     { let on = 0; for (let i = 0; i < N; i++) if (sp[i].on) on++;   // 安全弁：生きている火花・粒が上限を超えたら、生まれの古い物から消す（連打で積み上がらない）
       if (on > F.CAP.sparks) { const cut = bornN - F.CAP.sparks; let lim = cut; const olds = []; for (let i = 0; i < N; i++) if (sp[i].on) olds.push(sp[i].born); olds.sort((a, b) => a - b); lim = olds[on - F.CAP.sparks - 1]; for (let i = 0; i < N; i++) if (sp[i].on && sp[i].born <= lim) sp[i].on = false; } }
+    let nChip = 0; const held = F.holdT > 0, rd = ctx.road || 0; if (held) F.holdT -= rdt;   // 止め（バチッ）：粒・火花は全て止まる（実時間 HOLD.t 秒）
     for (let i = 0; i < N; i++) { const s = sp[i];
-      if (s.on) { s.age += dt; s.ra = (s.ra || 0) + rdt; if (s.age >= s.life || (s.ramp && s.ra > s.rmax)) s.on = false; }   // 火花（色の移りを持つ粒）は、スローの中でも実時間 0.5 秒（紅の火の粉は 0.85 秒）で必ず消える
+      if (s.on && s.chip) {   // 金属の粒（chips）：見た目の時計で飛び、路面で跳ね、冷えて色が移る
+        if (!held) { const pk = s.ra < 0.09 ? 1 : Math.max(CH.slow, ctx.scale), dts = rdt * pk; s.ra += rdt; s.age += dts; s.pk = pk;
+          if (s.age >= s.life) { s.on = false; continue; }
+          s.v.y -= s.g * dts; if (!s.rolling) s.v.multiplyScalar(Math.pow(s.drag, dts)); else { const fr = Math.pow(0.3, dts); s.v.x *= fr; s.v.z *= fr; } s.p.addScaledVector(s.v, dts); if (s.rolling) s.p.z += (held ? 0 : rd) * rdt;   // 路面に落ちた粒は路面と一緒に後ろへ流れる（二人は乗り物の座標で進み、路面は +z へ流れる）
+          if (s.p.y < s.r0 && s.v.y < 0) { s.p.y = s.r0;
+            if (s.nb > 0 && s.v.y < -0.6) { s.nb--; s.v.y *= -s.bounce * rnd(0.7, 1.2); const rz = rd / pk; s.v.x = s.v.x * 0.6 + rnd(-0.6, 0.6); s.v.z = rz + (s.v.z - rz) * 0.6 + rnd(-0.6, 0.6); }   // 跳ねる（向きも少し乱れる）。路面に触れた時、路面の流れ（後ろへ）をもらう   // 跳ねる（向きも少し乱れる）
+            else if (s.roll > 0 && !s.rolling) { s.rolling = true; s.v.y = 0; s.life = Math.max(s.life, s.age + s.roll); s.age = Math.min(s.age, s.life * 0.55); }   // 一拍：落ちた粒は転がりながら光り続ける（橙〜赤で）
+            else if (s.rolling) s.v.y = 0; else { s.on = false; continue; } } }
+        const u = s.age / s.life; let j = 0; while (j < CH.at.length - 2 && u > CH.at[j + 1]) j++; const q = Math.min(1, Math.max(0, (u - CH.at[j]) / (CH.at[j + 1] - CH.at[j]))), a0 = CH.st[j], a1 = CH.st[j + 1];
+        const tw = 0.5 + 0.5 * Math.sin(s.ra * s.fq + s.ph), fade = Math.min(1, (1 - u) / 0.12) * (s.flick ? (1 - s.flick) + s.flick * (0.3 + 1.1 * tw * tw) : 1) * G, k = live * 4;
+        const cr = s.c.r * (a0[0] + (a1[0] - a0[0]) * q) * fade, cg = s.c.g * (a0[1] + (a1[1] - a0[1]) * q) * fade, cb = s.c.b * (a0[2] + (a1[2] - a0[2]) * q) * fade;
+        const vl = s.v.length(), tl = Math.max(Math.min(s.tl, vl * s.pk * s.tk), s.w * 1.3);   /* 大きい粒は止まっていても丸い頭が見える長さ */ nChip++;   // 筋の長さ＝見えている速さ×露光（止めのコマも動きの形のまま）
+        tmp.copy(s.v).multiplyScalar(vl > 1e-4 ? -tl / vl : 0).add(s.p); if (vl <= 1e-4) tmp.x -= tl; if (s.rolling && !held) tmp.z -= Math.min(0.3, rd * CH.exp);   // 路面と流れる粒は流れの向きに尾を引く
+        for (let jj = 0; jj < 4; jj++) { A.set([tmp.x, tmp.y, tmp.z], (k + jj) * 3); Bv.set([s.p.x, s.p.y, s.p.z], (k + jj) * 3); Cc.set([cr, cg, cb, s.w > 0.02 ? -s.w : s.w], (k + jj) * 4); }
+        live++; continue; }
+      if (s.on && held) { /* 止め：他の粒も止まる（色と形はそのまま描く） */ }
+      else if (s.on) { s.age += dt; s.ra = (s.ra || 0) + rdt; if (s.age >= s.life || (s.ramp && s.ra > s.rmax)) s.on = false; }   // 火花（色の移りを持つ粒）は、スローの中でも実時間 0.5 秒（紅の火の粉は 0.85 秒）で必ず消える
       if (!s.on) continue;
-      const dt0 = dt; { const dt = s.ramp && s.age < 0.1 ? Math.max(dt0, rdt) : dt0; if (dt !== dt0) s.age += dt - dt0;   // 火花は生まれて 0.07 秒だけ実時間で飛ぶ＝止め（4%）の中でも一気に開く。その後はスローに乗って漂う
+      const dt0 = held ? 0 : dt; { const dt = s.ramp && s.age < 0.1 && !held ? Math.max(dt0, rdt) : dt0; if (dt !== dt0) s.age += dt - dt0;   // 火花は生まれて 0.07 秒だけ実時間で飛ぶ＝止め（4%）の中でも一気に開く。その後はスローに乗って漂う
       s.v.y -= s.g * dt; s.v.multiplyScalar(Math.pow(s.drag, dt)); if (s.flut) { s.v.x += Math.sin(s.age * 7 + s.ph) * s.flut * dt; s.v.z += Math.cos(s.age * 5 + s.ph) * s.flut * 0.5 * dt; }
       s.p.addScaledVector(s.v, dt); }
       if (s.bounce && s.p.y < 0.02 && s.v.y < 0) { s.p.y = 0.02; s.v.y *= -s.bounce; s.v.x *= 0.7; s.v.z *= 0.7; s.bounce *= 0.6; }   // 路面で跳ねる
@@ -362,7 +407,7 @@ export function makeFx(o) {
       for (let j = 0; j < 4; j++) { A.set([tmp.x, tmp.y, tmp.z], (k + j) * 3); Bv.set([s.p.x, s.p.y, s.p.z], (k + j) * 3); Cc.set([cr * fade * G, cg * fade * G, cb * fade * G, s.w], (k + j) * 4); }
       live++; }
     gS.setDrawRange(0, live * 6);
-    gS.attributes.position.needsUpdate = gS.attributes.aB.needsUpdate = gS.attributes.aC.needsUpdate = true; mSp.visible = live > 0; mSpD.visible = live > 0 && SHADOW.spark > 0; mSd.uniforms.uK.value = SHADOW.spark; F.stat.sparks = live;
+    gS.attributes.position.needsUpdate = gS.attributes.aB.needsUpdate = gS.attributes.aC.needsUpdate = true; mSp.visible = live > 0; mSpD.visible = live > 0 && SHADOW.spark > 0; mSd.uniforms.uK.value = SHADOW.spark; F.stat.sparks = live; F.stat.chips = nChip;
     // フレア（画面に向けた板。大きさは世界の m）
     for (const f of flares) { if (!f.m.visible) continue; f.age += rdt; const u = 1 - f.age / f.life; if (u <= 0) { f.m.visible = false; continue; } f.m.material.uniforms.uK.value = f.k * G * (u < 0.7 ? u / 0.7 : 1); const sz = f.size * (0.8 + 0.4 * (1 - u)); f.m.scale.set(sz * 2.2, sz, 1); }
     for (const f of flares) syncDark(f.m, SHADOW.flare * f.dk * Math.min(1.2, f.k) * Math.max(0, 1 - f.age / f.life));
@@ -450,7 +495,7 @@ export function makeFx(o) {
   F.finLine = (center, side, dur = 0.9, dir) => { const c = ride.worldToLocal(center.clone()), d = dir || V(1, 0, 0), half = dur <= 0.25 ? 1.1 : 7;   /* 短い線（斬られの一線、0.25 秒以下）は体の幅だけ＝画面を横切らない。とどめは道幅 */ F.state.finA = c.clone().addScaledVector(d, -half).add(V(0, 0.05, 0)); F.state.finB = c.clone().addScaledVector(d, half).add(V(0, -0.05, 0)); F.state.finLine = F.state.finDur = Math.min(dur, 0.3);   /* 0.3 秒で必ず消える（旧 0.9 秒。両面にして見えるようになった 14m の白い線を残さない） */ F.lightAt(center, COL.white, 0.6, 0.3); };
   // 計器と掃除（docs/78 §12）。count＝今コマ生きている数。clear＝全部を消す（戦いの始まり・区画の切り替え・やり直し・タイトルへ戻る時に main.js が呼ぶ）
   F.count = () => ({ sparks: F.stat.sparks, flares: flares.filter((f) => f.m.visible).length + (star.m.visible ? 1 : 0), trail: trail.on ? trail.pts.length : 0, board: bTrail.who ? bTrail.pts.length : 0, glow: bglow.m.visible ? 1 : 0, lines: (lineEBlade.visible ? 1 : 0) + (lineGhost.visible ? 1 : 0) + (lineGhostD.visible ? 1 : 0) + (lineGhostG.visible ? 1 : 0) + (lineFin.visible ? 1 : 0) + (lineFinG.visible ? 1 : 0) + (lineBlade.visible ? 1 : 0), rings: rings.filter((r) => r.on).length, streak: hstreak.m.visible ? 1 : 0, arcs: arcs.filter((a) => a.on).length });
-  F.clear = () => { for (const s of sp) s.on = false; _q.length = 0; trail.clock = 9; trail.hot = 0; bTrail.age = 9; gS.setDrawRange(0, 0); mSp.visible = mSpD.visible = false; F.stat.sparks = 0;
+  F.clear = () => { for (const s of sp) s.on = false; F.holdT = 0; _q.length = 0; trail.clock = 9; trail.hot = 0; bTrail.age = 9; gS.setDrawRange(0, 0); mSp.visible = mSpD.visible = false; F.stat.sparks = 0;
     for (const f of flares) { f.m.visible = false; f.m.dark.visible = false; f.age = 9; } star.m.visible = false; star.m.dark.visible = false;
     trail.on = false; trail.pts.length = 0; trail.mesh.visible = false; ribbon.visible = false; bTrail.who = null; bTrail.pts.length = 0; bTrail.mesh.visible = false;
     bglow.m.visible = false; bglow.age = 9; hstreak.m.visible = false; for (const r of rings) { r.on = false; r.m.visible = false; } for (const a of arcs) { a.on = false; a.m.visible = false; } trail.flash = null; F.state.finLine = 0; lineFin.visible = lineFinG.visible = lineEBlade.visible = lineBlade.visible = lineGhost.visible = lineGhostD.visible = lineGhostG.visible = false; F.state.ghost = null; F.state.blade = F.state.bladeK = F.state.bladeHold = 0;

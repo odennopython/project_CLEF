@@ -477,7 +477,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
     // 間（docs/68 §3.3-2・T15、docs/76 §6-5）：強い瞬間の後、世界の流れ（街の速さ）を短く落としてから戻す。入力が来たら 0.2 秒で戻す
     FE.flowT += rdt; { const t = FE.flowT, h = FE.flowH, b = FE.flowB; const u = t < h ? 0 : Math.min(1, (t - h) / b); FE.flow = FE.flowK + (1 - FE.flowK) * u * u * (3 - 2 * u); }
-    travel += rdt * R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1); ride.position.z = START - travel;   // 街は実時間で流れ続ける（二人だけのスローの間も。docs/77 §2.9）
+    travel += rdt * R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1);   /* 弾きの止め（docs/100 §4、fx.js の HOLD）：0.05 秒は街の流れも止める＝画の全体が一瞬止まる。判定の時計（combat）は触らない */ ride.position.z = START - travel;   // 街は実時間で流れ続ける（二人だけのスローの間も。docs/77 §2.9）
     ride.updateMatrixWorld(true);
     // 街の区間を先へ送る
     const cz = ride.position.z + hero.root.position.z;   // 主人公の世界の z（乗り物の座標の中を前後に動く）
@@ -520,7 +520,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     }
     U.uTime.value = R.time.real;
     present.update(rdt);
-    fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, sim: R.combat.sim() });
+    fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, road: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), sim: R.combat.sim() });
     if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
     cityLod();
     R.ui.update(rdt);
