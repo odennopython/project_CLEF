@@ -1,6 +1,7 @@
 // 後処理の鎖：HDR → ブルーム（ディフュージョン）→ 光芒 → フレアとゴースト → トーンマップ＋分割トーン → FXAA
 import * as THREE from 'three';
 import { U, THEME, NOON, STAGE2, STAGE3 } from './mat.js';
+import { installGrade } from './grade.js';   // 色調の最後の段（2 極・版ずれ。docs/96）
 // ステージごとの分割トーン（夕・夜の合成。docs/89 S-1：ステージ2と3の色相が近かった）。2＝夕の朱と金（陰は葡萄茶、明部は金）、3＝宵の青紫（陰は群青、明部は白に近い藤）。夜（4）と 5 は既定
 const ST_GRADE = STAGE2 ? { lift: [0.030, 0.014, 0.002], sh: [1.10, 0.95, 0.78], hi: [1.12, 1.01, 0.76] }   // ステージ2＝夕の朱と金（陰も青へ寄せず、焦茶へ）。ステージ3＝宵の青紫（docs/89 S-1）
   : STAGE3 ? { lift: [0.002, 0.008, 0.040], sh: [0.84, 0.93, 1.22], hi: [1.00, 0.98, 1.05] }
@@ -194,6 +195,7 @@ export function makePost(renderer, opt) {
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 }, grain: { value: 0.012 }, time: U.uTime });
   P.cap = { max: 0.13, maxNight: 0.13, k: 1, up: 0.25, dn: 0.12 };   // 上限（max）は計測で決める（docs/78 §12）。k＝設定「光：弱く／切る」でさらに下げる（main.js）
   P.capRead = () => { const b = new Uint16Array(4); renderer.readRenderTargetPixels(capRT[capI], 0, 0, 1, 1, b); return THREE.DataUtils.fromHalfFloat(b[0]); };   // 計器（検証用。遊びの中では読み戻さない）
+  P.grade = installGrade(P, mComp, mFxaa, opt);   // docs/96：シェーダーへ差し込む（?grade=0 で旧）
   P.comp = mComp.uniforms; P.fx = mFxaa.uniforms; P.nightExpo = 0.66; P.mats = [mComp];   // mats：区画の切り替えで NIGHT を入れ替える材質（夜は光芒とフレアを使わない＝太陽が無い）
 
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
@@ -232,6 +234,7 @@ export function makePost(renderer, opt) {
     { const f = camera.getWorldDirection(v2); f.y = 0; f.normalize(); v3.copy(camera.position).addScaledVector(f, 2000).project(camera); mComp.uniforms.hzY.value = v3.y * 0.5 + 0.5; }
     mComp.uniforms.tScene.value = sceneRT.texture; mComp.uniforms.sun.value.set(sx, sy); mComp.uniforms.asp.value = asp; mComp.uniforms.sunFront.value = front;
     mComp.uniforms.expo.value = (P.shotGrade ? P.shotGrade.expo : 1.15) * (THEME.night ? P.nightExpo : 1); mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
+    P.grade.tick(P.dt);
     pass(mComp, ldrRT);
     mFxaa.uniforms.t.value = ldrRT.texture; mFxaa.uniforms.px.value.set(1 / W, 1 / H); mFxaa.uniforms.on.value = P.on.fxaa && !dbg ? 1 : 0; mFxaa.uniforms.grain.value = dbg || !P.on.vig ? 0 : 0.012;
     pass(mFxaa, null);

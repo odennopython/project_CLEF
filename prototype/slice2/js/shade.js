@@ -23,6 +23,7 @@ const U = {   // 全材質で共有
 export const SHARED = U;
 // 縦切り：人物ごとに持つ uniform（頭の座標・顔影マップ・手応えの色）。celMat({own}) で共有の U を上書きする
 U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 };   // 質感（docs/88・docs/78 §46）：輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（mat.js の uTex と同じ意味）
+U.uPole = { value: new THREE.Vector4(0, 0, 0, 0) }; U.uPoleCool = { value: new THREE.Color(0.02, 0.85, 0.85) };   // 色調の 2 極（grade.js が書く。docs/96）：x＝陰の色相を冷の極へ、y＝太陽と反対の縁に冷の極の細い光。0 で旧の見た目
 U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
@@ -72,6 +73,7 @@ void main(){
 const FRAG = `
 uniform sampler2D map, uThMap; uniform vec4 uThRect; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
+uniform vec4 uPole; uniform vec3 uPoleCool;
 uniform float uDesat, uEdge, uFxRad, uTex; uniform vec3 uFlash, uEdgeCol, uFxPos, uFxCol, uFxPos2, uFxCol2;
 vec3 fxL(vec3 p, vec3 n){ vec3 o = vec3(0.); vec3 d = uFxPos - p; float l = length(d); float a = max(0., 1. - l/uFxRad); o += uFxCol*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.));
   d = uFxPos2 - p; l = length(d); a = max(0., 1. - l/uFxRad); o += uFxCol2*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.)); return o; }
@@ -117,6 +119,7 @@ void main(){
   vec3 shade = sat(base, 1.12)*uShadeCol;
   if (skin) shade = sat(base, 1.25)*mix(uShadeCol, uShadeCol * vec3(1.9, 1.25, 0.95), .45);   // 肌の陰は血色を残す（灰紫に沈めない）
   else shade = mix(shade, sat(base, 1.15)*uDeepCol, deep*.8);
+  shade *= mix(vec3(1.), uPoleCool/max(dot(uPoleCool, vec3(.2126,.7152,.0722)), 1e-3), uPole.x*(skin ? .3 : 1.));   // 2 極：陰は冷の極へ（明るさは保つ。肌は血色を残して弱く）
   vec3 col = mix(shade, base*uSunCol, lit);
   if (uKind > 3.5 && uKind < 4.5) col = mix(base*mix(uShadeCol, uShadeCol * 1.8, .45), base*uSunCol, lit);   // 目：陰でも濁らせない
   // 光と陰の境に細い一段（『秒速』で観察された境目の色。docs/68 §1.3）
@@ -148,6 +151,8 @@ void main(){
   float toSun = smoothstep(-.15, .45, dot(N, uSunDir));
   float rim = smoothstep(.7 - fa, .7 + fa, fr*(.25 + .75*toSun))*uOpt.z;
   col = drain(col); col = mix(col, mix(base, vec3(1.), .55)*mix(uRimCol, vec3(1.6,1.62,1.75), uDrain), rim);
+  float rimC = smoothstep(.72 - fa, .72 + fa, fr*(1. - toSun))*uPole.y*uOpt.z*(1. - uDrain);   // 2 極：太陽と反対の縁に水色の細い光（空からの光。暖の縁と対で人物が背景から前へ出る）
+  col = mix(col, mix(base, vec3(1.), .5)*uPoleCool*1.25, rimC*.75);
   col += base*fxL(vWp, N)*.35*(1. - .7*uDrain);                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
   if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
