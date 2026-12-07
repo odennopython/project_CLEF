@@ -40,7 +40,8 @@
     n: 1, id: 'nagi', title: '凪の坂',   // title は内部の呼び名（画面には出さない）
     wind: { start: 0, perSet: 0.08, boss: 1 },   // 10 セットで 0 → 0.8、ボスの後に 1（docs/87 §5.1 の段の順は uWindLvl の閾値で出る）
     windDir: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：無風の坂＝基本だけ
-    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
+    restart: [0, 5, 10],   // 負けたら戻る戦い（組の 0 始まりの番号）：ステージの最初／組6 の始め（中間）／ボス前の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
+    q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['hop', 'third'], ['nidan'], ['far', 'ambush'], ['riposte'], ['nidan']],   // 問い（combat.js の QUIRK。docs/92 §9）：組ごと・人ごと。型（mod）のある戦いは型が問い。ボスは第二形（拍子木を捨てた後）が二段の溜め
     sets: [
       { foes: [T({}, 'front', { look: 'plain' })] },                                                                                        // 1 教えの台本（初回だけ。combat.js の teach）
       { foes: [T({ tempo: 1.08, pause: [0.45, 0.75], dmg: 1.05 }, 'pass', { look: 'benigara' })] },                                           // 2 後ろから
@@ -66,7 +67,8 @@
     n: 2, id: 'nishibi', title: '西日の通り',
     wind: { start: 0, perSet: 0.08, boss: 1 },
     windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：追い風の通り、組6〜8 で向かい風に反転（転）
-    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
+    q: [['close'], ['third'], ['lee', 'ambush'], [''], ['riposte', 'nidan'], [''], ['third', 'nidan'], ['gust', 'ambush'], ['hop', 'far'], ['riposte'], ['third+riposte']],   // 問い：組7 の交互は 1 人目＝三拍目・2 人目＝二段（入れ替わりで拍の癖が替わる）。組8 は向かい風の突風。ボスは第一形が三拍目
+    restart: [0, 5, 10],   // 負けたら戻る戦い（組の 0 始まりの番号）：ステージの最初／組6 の始め（中間）／ボス前の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.1, parry: 0.12 }, 'front', { side: -1, look: 'nekoS' })] },                                                                                  // 1 猫足（窓の読みは細かい）
       { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.19, parry: 0.15 }, 'pass', { look: 'nekoG' })] },                                                                                              // 2 後ろから追い抜く猫足
@@ -89,7 +91,8 @@
     n: 4, id: 'tomoshibi', title: '灯の消える街',
     wind: { start: 0.6, perSet: 0.04, boss: 1 },
     windDir: [1, 1, -1, -1, 1, 1, -1, -1, -1, 1, -1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：嵐：向きが組ごとに入れ替わり、突風（強さ 0.6 から）
-    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
+    q: [['nidan'], ['third'], ['lee', 'third'], ['far', 'ambush'], ['', 'riposte'], ['', 'hop'], ['nidan', 'third'], ['gust', 'nidan'], ['third', 'close'], ['far'], ['nidan+riposte+gust']],   // 問い：試練の山（組8〜ボス。docs/92 §9）＝闇×突風・闇×二段、硬い構え×三拍目・懐×突風、ボスは二段の溜め×返しの癖（第一形）→ 闇（第二形）
+    restart: [0, 5, 10],   // 負けたら戻る戦い（組の 0 始まりの番号）：ステージの最初／組6 の始め（中間）／ボス前の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({ tempo: 1.12, pause: [0.5, 0.8], delay: 0.2, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'tobi' })] },                                                                               // 1 鳶（長い予兆）
       { foes: [T({ tempo: 1.1, pause: [0.46, 0.76], delay: 0.28, dmg: 1.4, parry: 0.14 }, 'pass', { look: 'tobiB' })] },                                                                                      // 2 後ろから
@@ -99,7 +102,7 @@
       { foes: [T({ tempo: 1.0, pause: [0.34, 0.56], dmg: 1.6, parry: 0.16, delay: 0.2, ward: 0.4 }, 'pass', { look: 'suzume', mod: { type: 'kata' } }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.62, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'sumi' })] },   // 6 連雀の代役（小柄な定速会）
       { foes: [T({ tempo: 1.05, pause: [0.4, 0.64], delay: 0.3, dmg: 1.65, parry: 0.18 }, 'pass', { look: 'tobiC' }), T({ tempo: 0.96, pause: [0.34, 0.56], dmg: 1.66, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'kaki' })] },   // 7 鳶＋定速会
       { foes: [N({ tempo: 0.96, delay: 0.42, dmg: 1.55, parry: 0.22 }, 'front', { side: 1, look: 'tsubame', mod: { type: 'dark', lead: 0.62 } }), T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.72, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tobi', mod: { type: 'dark', lead: 0.62 } })] },   // 8 燕＋鳶、稲光の読み（docs/92）：闇の中、稲光の一瞬だけ相手が見える。光から一拍で刃
-      { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.74, parry: 0.2, brk: 1.1 }, 'front', { side: -1, look: 'tobiB' }), T({ tempo: 1.02, pause: [0.38, 0.6], delay: 0.38, dmg: 1.68, parry: 0.24 }, 'front', { path: WAIT, side: 1, look: 'tobiC' })] },   // 9 鳶の 2 人
+      { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.74, parry: 0.2, brk: 1.1, ward: 0.4 }, 'front', { side: -1, look: 'tobiB', mod: { type: 'kata' } }), N({ tempo: 0.98, delay: 0.4, dmg: 1.62, parry: 0.24 }, 'front', { path: WAIT, side: 1, look: 'tsubame' })] },   // 9 鳶の 2 人 → 2 周目：硬い構えの鳶（三拍目が遅い）＋燕（懐に入る・突風）＝試練の山（docs/92 §9。被害の倍率は変えない）
       { foes: [T({ tempo: 0.98, pause: [0.36, 0.56], delay: 0.36, dmg: 1.82, parry: 0.22, brk: 1.25, read: 0.3 }, 'front', { side: 1, look: 'wakashu' })] },                                                  // 10 小さな纏を持つ若い衆
     ],
     bossRest: 4,
@@ -113,7 +116,8 @@
     n: 3, id: 'negura', title: '河川敷と鉄橋',
     wind: { start: 0.1, perSet: 0.05, boss: 0.7 },
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, 1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：川風は向かい、組6〜8 で追いに反転（転）、ボスは追い
-    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
+    q: [['third'], ['lee'], ['nidan', 'close'], [''], ['riposte', 'ambush'], ['hop', 'far'], ['', 'third'], ['gust', 'ambush'], ['nidan', ''], ['riposte'], ['riposte']],   // 問い：組6 は追い風の退き癖・遠間（風乗りの出番）
+    restart: [0, 5, 10],   // 負けたら戻る戦い（組の 0 始まりの番号）：ステージの最初／組6 の始め（中間）／ボス前の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], dmg: 1.13, parry: 0.14, delay: 0.16 }, 'front', { side: -1, look: 'kawara' })] },                                                                          // 1 河原の定速会
       { foes: [N({ tempo: 1.04, delay: 0.38, dmg: 1.18, parry: 0.16 }, 'pass', { look: 'tsubame' })] },                                                                                                        // 2 後ろから燕
@@ -138,7 +142,8 @@
     n: 5, id: 'hasu', title: '防波堤と灯台',
     wind: { start: 0.7, perSet: 0.03, boss: 1 },   // 戦いの間は強い風（上限 1。min(boss, …) なので 0 にできない）。ボスを倒した後の凪（0）と朝の微風は stage5.js が書く
     windDir: [-1, -1, -1, -1, -1, 0, 1, 1, -1, -1, -1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：嵐の向かい風。組6 は台風の眼（無風）、組7〜8 は吹き返しの追い風
-    restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
+    q: [['third'], ['lee'], ['nidan', 'close'], ['riposte'], ['hop', 'ambush'], [''], ['far', 'gust'], ['', 'ambush'], ['third', 'riposte'], ['close', 'ambush', 'far'], ['third+riposte']],   // 問い：組10 の連斬の 3 人は懐・入りの一太刀・遠間で入れ替わる（同じ組み合わせを続けない）
+    restart: [0, 5, 10],   // 負けたら戻る戦い（組の 0 始まりの番号）：ステージの最初／組6 の始め（中間）／ボス前の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [M({ tempo: 1.06, pause: [0.42, 0.7], read: 0.3, counter: 0.12, parry: 0.14, brk: 1.4, delay: 0.2, dmg: 1.342, away: 0.3, hop: 1.4 }, 'front', { side: -1, look: 'kage' })] },                                                                         // 1 影（鏡の型。段 1：灯台の光の帯が雨の中に見える）
       { foes: [M({ tempo: 1.04, pause: [0.4, 0.66], read: 0.32, counter: 0.14, parry: 0.16, brk: 1.4, delay: 0.24, dmg: 1.375, away: 0.3, hop: 1.4 }, 'pass', { look: 'kageB' })] },                                                                                    // 2 影（後ろから）
@@ -166,12 +171,12 @@
   const NEWMOD = { siege: 1, beat: 1, duo: 1, joust: 1, throw: 1, dark: 1, iai: 1, kata: 1 };
   const curveTarget = (n, f) => { if (f.boss) return BOSS[n] || 0.15; if (f.mod && f.mod.type === 'renzan') return 0.01;
     let t = (ARC[f.set] || 0.03) + (LIFT[n] || 0); if (f.foe > 0) t *= 0.7; if (f.mod && NEWMOD[f.mod.type]) t = Math.min(t, 0.025); return t; };
-  const CURVE = {};   // tools/curve_tune.js の出力（300 回、seed 5、2026-12-07。回り斬り 20→12・突進の躱し・構えの硬い相手を入れた後）。ボスは被害の段差（何太刀で倒れるか）で目標に合わせ切れないので、手で段を選んだ。通し（tools/curve_bot.js）で目標を大きく越えた組は手で下げた（docs/92 §5）
-  CURVE[1] = [1,1.325,1,1.325,1.544,1,1.038,1.325,1.134,1.1,1.325,1.325,1,1];   // ボス 1.0＝16%（0.985 では 6%）
-  CURVE[2] = [1,1,1.763,1,0.846,1.0,1,1.763,0.778,1.052,1.325,1.024,1.216,1.325,0.915,1.3];   // ボス 1.3＝18%
-  CURVE[3] = [1.325,1.106,1,1,1.216,1.2,1,1.0,1,1,1.065,1.106,1.2,1.544,1.0,1,1.27];   // ボス 1.27＝19%
-  CURVE[4] = [1,1,1,1,1,1,0.833,1,1,1,1.0,1.0,0.97,1,1.1,1.1,1,1.1];   // 組7 は 1.0、組9 は 1.1（通しの測定で目標を越えたので下げた）。ボス 1.1＝24%（1.079 では 6%）
-  CURVE[5] = [0.75,1,1,1.106,1.052,1.216,1,1,1,1,1,0.942,1,1.1,1,1,1,1.2];   // 組1・2 は 0.75・1（前のステージの組10 より易しく）。ボス 1.2＝27%
+  const CURVE = {};   // tools/curve_tune.js の出力（300 回、seed 5。2 周目 2026-12-07：回り斬りの間・乱れ・凪の連斬・風の符号・問いと起承転結を入れた後に探し直した＝起の素直な 2 手で易しくなった分、倍率が上がった）。1 周目の注：ボスは被害の段差（何太刀で倒れるか）で目標に合わせ切れないので、手で段を選んだ。通し（tools/curve_bot.js）で目標を大きく越えた組は手で下げた（docs/92 §5）
+  CURVE[1] = [1,1.325,1,1.4,1,1.325,1.024,1.325,1.1,1.434,1.134,1.489,0.669,1.0];
+  CURVE[2] = [1.0,1.216,1.325,1,1,1.161,1.544,1.763,0.559,0.874,1.544,0.874,1.325,1.216,1,1.45];
+  CURVE[3] = [1.216,1,1.325,0.9,1.052,1.325,1.544,1.3,1.134,1.2,1.147,1.352,1.434,1.434,1.079,1,1.27];
+  CURVE[4] = [1.2,1.15,1.325,0.669,1,1,0.846,0.95,1.325,1.325,1.0,1.106,1.0,1.0,1.0,0.8,0.8,1.1];   // 2 周目：組8〜ボスの山は問い・型の重ね（闇×突風・闇×二段・硬い構え×三拍目・懐）で作り、倍率は越えた所を下げるだけ（組8-1 0.9・組9-2 0.8、組8-2・組9-1 は 1）。ボスは段差で手選び
+  CURVE[5] = [0.85,1,1.15,0.888,1.052,1,0.86,1,1.216,1.27,1.325,1.298,1,0.888,1,1.544,1,1.3];
   const applyCurve = (def) => { const k = CURVE[def.n]; if (!k || Q.has('nocurve')) return; let i = 0;
     for (const st of def.sets.concat([{ foes: [def.boss] }])) for (const fo of st.foes) { const m = k[i++]; if (m && fo.ov) fo.ov = Object.assign({}, fo.ov, { dmg: (fo.ov.dmg || 1) * m }); } };
 
