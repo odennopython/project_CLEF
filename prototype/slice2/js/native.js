@@ -233,7 +233,7 @@ function buildGear(vrm, root, rig, opt, cm) {
     info.skinCut = (info.skinCut || 0) + (g.index.count - p.idx.length) / 3; p.m.geometry = withIndex(g, p.idx, p.m.material); }
   if (!gear.length) return { info, meshes: [] };
   const gg = (o) => { const g = o.geo.clone().applyMatrix4(fromModel), n = g.attributes.position.count, bi = boneIdx(o.bone), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; col[i * 3] = o.color.r; col[i * 3 + 1] = o.color.g; col[i * 3 + 2] = o.color.b; }
+    const vc = g.attributes.color; for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; col[i * 3] = vc ? vc.getX(i) : o.color.r; col[i * 3 + 1] = vc ? vc.getY(i) : o.color.g; col[i * 3 + 2] = vc ? vc.getZ(i) : o.color.b; }   // 頂点の色があればそれ（猫足の頭巾の縁）
     const out = new THREE.BufferGeometry(); out.setAttribute('position', g.attributes.position); out.setAttribute('normal', g.attributes.normal); out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); out.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); out.setAttribute('color', new THREE.BufferAttribute(col, 3));
     out.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(o.kind), 1)); out.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(o.line), 1)); out.setAttribute('aLd', new THREE.BufferAttribute(new Float32Array(n), 1)); out.setIndex([...Array(n).keys()]); return out; };
   const geo = mergeGeometries(gear.map(gg), false), mat = cm({ vertexColors: true, attr: true, side: THREE.DoubleSide, name: 'gear' });

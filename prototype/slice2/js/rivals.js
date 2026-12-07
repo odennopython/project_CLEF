@@ -68,7 +68,7 @@ const NEKO = {
         add(g, 0x12333a, p.face ? 'head' : 'neck', 1, 0); }
     },
     gearFn({ add, place, qTo, loft, R, s, info, V, THREE }) {
-      const hood = NEKO._hood; add(hood.geo(), 0x17bba9, 'head', 1, 0);
+      const hood = NEKO._hood; add(hood.geo([0x0e6a66, 0x15a99a]), 0x15a99a, 'head', 1, 0);   // 本体と、窓の縁の折り返し（一段濃い）
       for (const sx of [-1, 1]) { const base = hood.at(sx * 0.78, 0.78, 0.97), up = base.clone().sub(NEKO._hc).normalize();   // 猫の耳：根元の広い薄い三角（角に見えないよう低く・外へ寝かせる）＋内側の明るい三角
         const earTri = (w, h, t, z) => { const g = new THREE.BufferGeometry(), P = [-w, 0, z, w, 0, z, 0, h, z, -w, 0, z - t, w, 0, z - t, 0, h, z - t]; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex([0, 1, 2, 4, 3, 5, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0]); g.computeVertexNormals(); return g; };
         const q = qTo(V(0, 1, 0), up.clone().add(V(sx * 0.35, 0.25, -0.05))).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -sx * 0.35));
@@ -102,11 +102,24 @@ function hoodShape(parts, HC, HS, s) {
   return {
     at,
     inside(x, y, z, eps) { x -= HC.x; y -= HC.y; z -= HC.z; const r = Math.hypot(x, y, z) / HS, az = azOf(x, z), el = Math.asin((y / HS) / Math.max(r, 1e-6)); if (open(az, el) < 1.5 || el < lowEl(az) + 0.05) return false; return r * HS < radius(az, el) * HS + eps; },
-    geo() {   // 方位 NA2×仰角 NE2 の格子。窓と裾の外の四角は捨てる。窓の縁は少し前へ折り返す（フードの厚み）
-      const NA2 = 48, NE2 = 22, pos = [], idx = [], id = [];
-      for (let j = 0; j <= NE2; j++) { const el = Math.PI / 2 - 0.02 - j / NE2 * (Math.PI / 2 + 1.25); for (let i = 0; i <= NA2; i++) { const az = -Math.PI + i / NA2 * 2 * Math.PI, o = open(az, el), rim = o < 1.6 ? 1 + 0.05 * sm(1.6, 1.0, o) : 1, p = at(az, el, rim); pos.push(p.x, p.y, p.z); id.push(o >= 1 && el >= lowEl(az)); } }
-      const W = NA2 + 1; for (let j = 0; j < NE2; j++) for (let i = 0; i < NA2; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (id[a] && id[b] && id[c] && id[d]) idx.push(a, b, c, b, d, c); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; },
+    geo(part) {   // 方位 NA2×仰角 NE2 の格子。窓と裾の外の頂点のうち、内の頂点と隣り合う物は境の線の上へ寄せる（前は四角を丸ごと捨て、窓の縁が階段にぎざついた。docs/98 F）。
+      //   窓の縁は少し前へ折り返す（フードの厚み）。part：[縁の色, 本体の色]（頂点の色。native.js の小物が読む）
+      const NA2 = 48, NE2 = 22, W = NA2 + 1, pos = [], idx = [], AZ = [], EL = [], G = [];
+      const gOf = (az, el) => Math.min(open(az, el) - 1, (el - lowEl(az)) * 3), rimOf = (az, el) => { const o = open(az, el); return o < 1.6 ? 1 + 0.05 * sm(1.6, 1.0, o) : 1; };
+      for (let j = 0; j <= NE2; j++) { const el = Math.PI / 2 - 0.02 - j / NE2 * (Math.PI / 2 + 1.25); for (let i = 0; i <= NA2; i++) { const az = -Math.PI + i / NA2 * 2 * Math.PI; AZ.push(az); EL.push(el); G.push(gOf(az, el)); } }
+      const ok = new Uint8Array(AZ.length);
+      for (let v = 0; v < AZ.length; v++) { let az = AZ[v], el = EL[v]; ok[v] = G[v] >= 0 ? 1 : 0;
+        if (!ok[v]) { const i = v % W, j = (v / W) | 0; let best = -1;
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + di, jj = j + dj; if (ii < 0 || ii > NA2 || jj < 0 || jj > NE2) continue; const n = jj * W + ii; if (G[n] >= 0 && (best < 0 || G[n] > G[best])) best = n; }
+          if (best >= 0) { let lo = 0, hi = 1; for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (gOf(AZ[best] + (AZ[v] - AZ[best]) * m, EL[best] + (EL[v] - EL[best]) * m) >= 0) lo = m; else hi = m; }
+            az = AZ[best] + (AZ[v] - AZ[best]) * lo; el = EL[best] + (EL[v] - EL[best]) * lo; ok[v] = 2; } }
+        const p = at(az, el, rimOf(az, el)); pos.push(p.x, p.y, p.z); AZ[v] = az; EL[v] = el; }
+      for (let j = 0; j < NE2; j++) for (let i = 0; i < NA2; i++) { const a = j * W + i, b = a + 1, c = a + W, d = c + 1; if (!(ok[a] && ok[b] && ok[c] && ok[d])) continue; if (ok[a] + ok[b] + ok[c] + ok[d] === 8) continue;
+        idx.push(a, b, c, b, d, c); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      if (part) { const A = new THREE.Color(part[0]), B = new THREE.Color(part[1]), cl = new Float32Array(AZ.length * 3), t = new THREE.Color();   // 頂点の色：窓の縁（折り返しの裏地）＝A から本体＝B へなめらかに
+        for (let v = 0; v < AZ.length; v++) { t.copy(A).lerp(B, sm(1.0, 1.45, open(AZ[v], EL[v]))); cl[v * 3] = t.r; cl[v * 3 + 1] = t.g; cl[v * 3 + 2] = t.b; } g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); }
+      return g; },
   };
 }
 
