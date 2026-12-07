@@ -8,12 +8,14 @@ import bpy
 import head as headm
 from sdf import grad, project, smax, mc
 from tex import mesh_obj, set_weights, normalize_limit
+from mesh import SCALE
 
 HC = np.array([0.0, 1.418, -0.015])   # 頭の中心（頭蓋の楕円体）
 D = np.pi / 180
-STYLE = dict(
-    col_root=(0.09, 0.09, 0.18), col_mid=(0.16, 0.17, 0.33), col_tip=(0.27, 0.29, 0.50), col_cap=(0.06, 0.06, 0.13),   # 暗い藍（仮。docs/94 が来たら差し替え）
-    tie=np.array([0.0, 1.478, -0.098]),
+STYLE = dict(   # docs/94 §4.3：基調 #2a2d4a、陰 #1c1d33、くぼみ #15162a、光 #5a6390（黒にしない）
+    col_root=(0.110, 0.114, 0.200), col_mid=(0.165, 0.176, 0.290), col_tip=(0.200, 0.212, 0.340), col_cap=(0.082, 0.086, 0.165), col_hi=(0.353, 0.388, 0.565),
+    tie=np.array([0.0, 1.456, -0.100]),
+    k=0.68,   # 絵の色＝設計の色 × 0.68（cloth.TEX_K と同じ理由）   # 結び 152.4〜154.6cm（形の座標＝÷1.054）
 )
 
 
@@ -107,54 +109,58 @@ def hair_texture(W=64, H=256):
     """v＝根(0)→先(1)。根は暗く先は明るく、細い筋。u は輪切りの周り（外側 u≈0.25 に艶の帯）。"""
     S = STYLE; v = (np.arange(H) + 0.5) / H; u = (np.arange(W) + 0.5) / W
     U, Vv = np.meshgrid(u, v)
-    c0, c1, c2 = (np.array(S[k]) for k in ('col_root', 'col_mid', 'col_tip'))
+    c0, c1, c2 = (np.array(S[k]) * S['k'] for k in ('col_root', 'col_mid', 'col_tip'))
     k1 = np.clip(Vv / 0.3, 0, 1)[..., None]; k2 = (np.clip((Vv - 0.3) / 0.7, 0, 1) ** 1.2)[..., None]
     col = c0 * (1 - k1) + c1 * k1; col = col * (1 - k2) + c2 * k2
-    # 外側の面（u 0.08〜0.42）に艶の帯（根から 25〜35%）
-    outer = np.clip(1 - np.abs(U - 0.25) / 0.17, 0, 1)
-    band = np.exp(-((Vv - 0.3) / 0.045) ** 2) * outer
-    col = col + band[..., None] * np.array([0.22, 0.24, 0.34])
+    # 房ごとに切れた短い光（外側の面、根から 22〜38%）。一本の輪にしない（光の輪はシェーダーも足す）
+    outer = np.clip(1 - np.abs(U - 0.25) / 0.15, 0, 1)
+    band = np.clip(1 - np.abs(Vv - 0.30) / 0.08, 0, 1) ** 0.7 * outer
+    col = col * (1 - band[..., None] * 0.7) + np.array(S['col_hi']) * S['k'] * band[..., None] * 0.7
+    col[(U > 0.92) & (Vv < 0.04)] = (0.93, 0.90, 0.84)   # 元結の生成り（tie_ring の UV）
     img = np.ones((H, W, 4)); img[..., :3] = np.clip(col, 0, 1)
     return Image.fromarray((img[::-1] * 255).astype(np.uint8), 'RGBA')
 
 
 def layout():
-    """仮の髪型（docs/94 の設計画が来たら差し替え）：眉にかかる前髪（分け目は少し左）、顔の横の房、後ろは高い位置で結ぶポニーテールへ引いた頭。"""
+    """docs/94 §4.3：前髪 9 房（分け目は凪の左 x=+1.4cm、房は凪の右＝−x へ流れ、眉の上で止まる）、耳の前の横の房 2（凪の左が 1.2cm 長い）、
+    横と後ろは高い位置の結び目へ引く。"""
     L = []
-    # 前髪：頭頂の前寄りから前へ。先は眉〜目の上
-    fr = [(-42, 1.410, 0.040), (-30, 1.398, 0.046), (-18, 1.388, 0.048), (-7, 1.396, 0.042), (4, 1.384, 0.048), (15, 1.392, 0.046), (27, 1.400, 0.044), (39, 1.410, 0.040)]
-    for k, (a, ty, w) in enumerate(fr):
-        tx = np.sin(a * D) * 0.082; tip = np.array([tx, ty, 0.080 - abs(tx) * 0.42])
-        root = (a * 0.55 * D + 4 * D, 58 * D)
-        L.append(Clump(root, tip, w, 0.013, taper=1.6, n=10, hook=0.004 if a < 6 else -0.004, lift=0.004, layer=0.0018 * (k % 2), bone='bang%d' % k if k in (2, 5) else None, bulge=1.1))
-    # 顔の横の房（左右 2 本ずつ）。こめかみから耳の前を通ってあごの高さへ
+    # 前髪：(根の角度, 先の x, 先の y, 幅)。根は分け目（az≈+10°）の周り、先は −x へずれる
+    fr = [(46, 0.060, 1.405, 0.034), (34, 0.046, 1.414, 0.040), (22, 0.030, 1.418, 0.044), (10, 0.012, 1.416, 0.044), (-2, -0.006, 1.414, 0.046),
+          (-14, -0.024, 1.416, 0.044), (-26, -0.042, 1.414, 0.042), (-38, -0.058, 1.408, 0.038), (-50, -0.072, 1.396, 0.032)]
+    for k, (a, tx, ty, w) in enumerate(fr):
+        tip = np.array([tx, ty, 0.083 - abs(tx) * 0.38 - (0.012 if abs(tx) > 0.055 else 0)])
+        root = ((a * 0.5 + 12) * D, 60 * D)
+        L.append(Clump(root, tip, w, 0.013, taper=1.4, n=10, hook=-0.006, lift=0.005, layer=0.0018 * (k % 2), bone='Bang%d' % k if k in (0, 1, 7, 8) else None, bulge=1.15))
+    # 顔の横の房（耳の前、顎まで。凪の左＝+x が 1.2cm 長い）。先は少し −x（風下ではなく流れの向き）へ
     for sx in (1, -1):
-        for j, (ty, tz, w, ex) in enumerate([(1.305, 0.036, 0.036, 0.066), (1.325, 0.008, 0.034, 0.078)]):
-            tip = np.array([sx * ex, ty, tz]); root = (sx * (50 + j * 14) * D, 46 * D)
-            L.append(Clump(root, tip, w, 0.011, mid=(sx * (ex + 0.002), 1.40, tz + 0.01), n=12, hook=-sx * 0.004, lift=0.003, layer=0.002 * j,
-                           bone='side%s%d' % ('L' if sx > 0 else 'R', j)))
-    # 頭を覆う：生え際の周りから、ポニーテールの結び目へ引く（横と後ろ）
+        for j, (ty, tz, w, ex) in enumerate([(1.268 - (0.011 if sx > 0 else 0), 0.030, 0.036, 0.066), (1.300 - (0.011 if sx > 0 else 0), 0.004, 0.032, 0.077)]):
+            tip = np.array([sx * ex, ty, tz]); root = (sx * (52 + j * 14) * D, 48 * D)
+            L.append(Clump(root, tip, w, 0.012, mid=(sx * (ex + 0.004), 1.39, tz + 0.012), n=12, hook=-0.004, lift=0.003, layer=0.002 * j,
+                           bone='Side%s%d' % ('L' if sx > 0 else 'R', j)))
+    # 頭を覆う：生え際の周りから結び目へ
     Tie = STYLE['tie']
-    for k in range(13):
-        az = (66 + k * 19) * D
+    for k in range(14):
+        az = (64 + k * 18) * D
         if az > np.pi: az -= 2 * np.pi
-        el = 8 * D if abs(az) < 115 * D else -14 * D
-        root = (az, el)
-        L.append(Clump(root, Tie + np.array([np.sin(az) * 0.006, -0.004, 0.006]), 0.058, 0.010, n=9, taper=2.5, lift=0.0, layer=0.0012 * (k % 3), inset=0.003,
+        el = 6 * D if abs(az) < 112 * D else -16 * D
+        L.append(Clump((az, el), Tie + np.array([np.sin(az) * 0.008, -0.002, 0.008]), 0.056, 0.011, n=9, taper=2.5, lift=0.0, layer=0.0012 * (k % 3), inset=0.003,
                        wprof=lambda u: 1.0 - 0.6 * u, bulge=0.4))
-    # 頭頂（前髪の根の後ろ〜結び目）
-    for a in (-32, -12, 10, 30):
-        L.append(Clump((a * D, 70 * D), Tie + np.array([a * 0.0003, 0.004, 0.006]), 0.06, 0.010, n=8, taper=2.5, layer=0.0035, wprof=lambda u: 1.0 - 0.55 * u, bulge=0.3))
+    for a in (-34, -14, 8, 28):
+        L.append(Clump((a * D, 70 * D), Tie + np.array([a * 0.0003, 0.006, 0.008]), 0.06, 0.011, n=8, taper=2.5, layer=0.0035, wprof=lambda u: 1.0 - 0.55 * u, bulge=0.3))
     return L
 
 
 def ponytail():
-    """結び目から後ろ下へ流れる束。芯は揺れ物の骨の鎖に沿う。"""
+    """結びから一度上へ跳ね（頂 157.6cm）、風下（凪の左＝+x）へ流れて先は (7.0, 111)cm。頭の輪郭の外へ出る。"""
     Tie = STYLE['tie']; out = []
-    for k, (dx, dy, L_, w) in enumerate([(0, 0, 0.36, 0.05), (-0.02, 0.006, 0.31, 0.04), (0.02, 0.006, 0.32, 0.04), (-0.012, -0.012, 0.27, 0.036), (0.013, -0.012, 0.28, 0.036), (0.0, 0.016, 0.23, 0.034)]):
-        P0 = Tie + np.array([dx * 0.3, dy * 0.3, -0.006])
-        P = [P0, P0 + np.array([dx, 0.04 + dy, -0.07]), P0 + np.array([dx * 1.6, -L_ * 0.45, -0.125]), P0 + np.array([dx * 2.2 + (k % 2 - 0.5) * 0.02, -L_, -0.095])]
-        out.append((P, w, 0.024))
+    tip = np.array([0.066, 1.053, -0.085])
+    for k, (dx, dz, sc, w) in enumerate([(0, 0, 1.0, 0.060), (-0.016, 0.006, 0.86, 0.042), (0.018, -0.004, 0.92, 0.044), (-0.008, -0.014, 0.74, 0.038), (0.010, 0.012, 0.80, 0.036)]):
+        P0 = Tie + np.array([dx * 0.3, 0.004, -0.010])
+        P1 = P0 + np.array([dx * 0.8, 0.075, -0.07])
+        P3 = P0 + (tip - P0) * sc + np.array([dx * 1.8, 0, dz])
+        P2 = np.array([P3[0] * 0.5 + dx, P0[1] - 0.06, -0.24 + dz])
+        out.append(([P0, P1, P2, P3], w, 0.028))
     return out
 
 
@@ -179,8 +185,8 @@ def tube(P, w, th, n=12, NS=6):
 
 
 def tie_ring():
-    """結び目の輪（髪留め）。"""
-    Tie = STYLE['tie'] + np.array([0, 0.002, -0.012]); n = 10; m = 5; R = 0.017; r = 0.0055
+    """結び目の輪（生成りの元結）。"""
+    Tie = STYLE['tie'] + np.array([0, 0.004, -0.014]); n = 10; m = 5; R = 0.017; r = 0.0055
     ax = np.array([0, 0.45, -1.0]); ax /= np.linalg.norm(ax); u = np.cross(ax, [1, 0, 0]); u /= np.linalg.norm(u); v = np.cross(ax, u)
     V = []; F = []
     for i in range(n):
@@ -210,14 +216,15 @@ def cap_mesh():
 CHAINS = {}
 def extra_bones():
     bones = []; CHAINS.clear()
-    P = ponytail()[0][0]; C = bez(P, np.linspace(0, 1, 5))
-    names = ['hair_pony%d' % i for i in range(4)]; CHAINS['pony'] = (names, C)
+    P = ponytail()[0][0]; C = bez(P, np.linspace(0, 1, 6))
+    names = ['J_Sec_Hair_Pony%d' % i for i in range(5)]; CHAINS['pony'] = (names, C)
     for i, n in enumerate(names): bones.append((n, 'head' if i == 0 else names[i - 1], C[i], C[i + 1]))
     for c in layout():
         if not c.bone: continue
         Cc, t = core(c)
-        idx = [int(len(Cc) * f) for f in (0.2, 0.45, 0.7)] + [len(Cc) - 1]
-        names = ['hair_%s_%d' % (c.bone, i) for i in range(3)]; CHAINS[c.bone] = (names, Cc[idx])
+        fr = (0.5,) if c.bone.startswith('Bang') else (0.2, 0.45, 0.7)
+        idx = [int(len(Cc) * f) for f in fr] + [len(Cc) - 1]
+        names = ['J_Sec_Hair_%s_%d' % (c.bone, i) for i in range(len(fr))]; CHAINS[c.bone] = (names, Cc[idx])
         for i, n in enumerate(names): bones.append((n, 'head' if i == 0 else names[i - 1], Cc[idx[i]], Cc[idx[i + 1]]))
     return bones
 
@@ -238,8 +245,8 @@ def chain_weights(n_v, tv, key, start=0.2):
 
 def make_hair(T, arm):
     S = STYLE
-    mat = T.material('N_Hair_00_HAIR', hair_texture())
-    capmat = T.material('N_HairCap_00_HAIR', Image.new('RGBA', (8, 8), tuple(int(c * 255) for c in S['col_cap']) + (255,)))
+    mat = T.material('HAIR_00', hair_texture())
+    capmat = T.material('HAIR_01', Image.new('RGBA', (8, 8), tuple(int(c * 255 * S['k']) for c in S['col_cap']) + (255,)))
     parts = []
     for c in layout():
         V, F, UV, C, t = clump_mesh(c)
@@ -248,7 +255,7 @@ def make_hair(T, arm):
     for P, w_, th in ponytail():
         V, F, UV, C, t = tube(P, w_, th, n=12)
         parts.append((V, F, UV, chain_weights(len(V), UV[:, 1], 'pony', 0.0)))
-    V, F = tie_ring(); parts.append((V, F, np.tile([[0.25, 0.02]], (len(V), 1)), {'head': np.ones(len(V))}))
+    V, F = tie_ring(); parts.append((V, F, np.tile([[0.96, 0.02]], (len(V), 1)), {'head': np.ones(len(V))}))
     allV = []; allF = []; allUV = []; n0 = 0; Wl = []
     for V, F, UV, w in parts:
         allV.append(V); allF += [[i + n0 for i in f] for f in F]; allUV.append(UV); Wl.append((n0, len(V), w)); n0 += len(V)
@@ -274,7 +281,7 @@ def springs(ext, arm):
     cols = []
     for bone, off, r in [('head', (0, 0.075, -0.01), 0.088), ('neck', (0, 0.03, 0), 0.045), ('upperChest', (0, 0.02, -0.03), 0.1), ('chest', (0, 0.0, -0.035), 0.1),
                          ('leftUpperArm', (0, 0, 0), 0.045), ('rightUpperArm', (0, 0, 0), 0.045)]:
-        c = sb.colliders.add(); c.node.bone_name = bone; c.shape_type = 'Sphere'; c.shape.sphere.radius = r; c.shape.sphere.offset = off; cols.append(_uuid(c))
+        c = sb.colliders.add(); c.node.bone_name = bone; c.shape_type = 'Sphere'; c.shape.sphere.radius = r * SCALE; c.shape.sphere.offset = tuple(np.array(off) * SCALE); cols.append(_uuid(c))
     g = sb.collider_groups.add(); g.vrm_name = 'body'; _uuid(g)
     for u in cols:
         r = g.colliders.add(); r.collider_uuid = u
@@ -282,5 +289,5 @@ def springs(ext, arm):
         s = sb.springs.add(); s.vrm_name = key
         for n in names:
             j = s.joints.add(); j.node.bone_name = n
-            j.stiffness = 0.55 if key == 'pony' else 1.2; j.drag_force = 0.4; j.gravity_power = 0.25 if key == 'pony' else 0.05; j.hit_radius = 0.012
+            j.stiffness = 0.55 if key == 'pony' else 1.2; j.drag_force = 0.4; j.gravity_power = 0.25 if key == 'pony' else 0.05; j.hit_radius = 0.012 * SCALE
         cr = s.collider_groups.add(); cr.collider_group_uuid = g.uuid

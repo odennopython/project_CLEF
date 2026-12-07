@@ -24,7 +24,7 @@ const OUT = path.join(SLICE2, 'shots', 'charbuild'); fs.mkdirSync(OUT, { recursi
           const fw = new T.Vector3(1, 0, 0).transformDirection(h.rr.matrixWorld).setY(0).normalize(), sd = new T.Vector3(0, 0, 1).transformDirection(h.rr.matrixWorld).setY(0).normalize();   // fw＝体の正面（模型の +z）を世界へ。rr は模型の +x を進行へ回している
           const V = { side: [fw.clone().multiplyScalar(0), sd, 4.6, 0.95, 0.8, 32], front: [null, fw, 4.6, 0.95, 0.8, 32], q: [null, fw.clone().add(sd).normalize(), 4.6, 1.1, 0.8, 32], back: [null, fw.clone().negate(), 4.6, 1.1, 0.8, 32], face: [null, fw, 1.0, 0, 0, 26] }[v];
           const dir = V[1];
-          if (v === 'face') { cam.position.copy(hd).addScaledVector(dir, 0.9); cam.fov = 24; cam.updateProjectionMatrix(); cam.lookAt(hd); }
+          if (v === 'face') { cam.position.copy(hd).addScaledVector(dir, 1.6).addScaledVector(fw.clone().cross(new T.Vector3(0, 1, 0)).normalize(), -0.55); cam.fov = 24; cam.updateProjectionMatrix(); cam.lookAt(hd); }
           else { cam.position.copy(c).addScaledVector(dir, V[2]); cam.position.y = c.y + V[3] - 0.8 + 0.25; cam.fov = V[5]; cam.updateProjectionMatrix(); cam.lookAt(c.x, c.y + 0.05, c.z); }
           cam.clearViewOffset(); cam.updateMatrixWorld(true); L.post.render(L.scene, cam); }, v);
         const f = path.join(OUT, `_gc_${process.pid}_${an}_${v}_${k}.png`); await p.screenshot({ path: f, clip: v === 'face' ? { x: 45, y: 272, width: 300, height: 300 } : { x: 45, y: 122, width: 300, height: 600 } }); files[an + '_' + v].push(f); }

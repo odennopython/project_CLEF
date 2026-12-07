@@ -16,7 +16,7 @@ import { Cloth } from './cloth.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま
 export const ORIG = typeof location !== 'undefined' && /[?&]orig=1(&|$)/.test(location.search);
-const ORIG_VER = 2;   // nagi.vrm を作り直したら上げる（作り替えの置き場 cache.js の鍵）
+const ORIG_VER = 6;   // nagi.vrm を作り直したら上げる（作り替えの置き場 cache.js の鍵）
 export const VRM_URLS = {
   B: ORIG ? 'assets/vrm_orig/nagi.vrm' : 'assets/vrm/AvatarSample_B.vrm',   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
   A: 'assets/vrm/AvatarSample_A.vrm',
@@ -443,7 +443,7 @@ async function makeVRMChar(o, gltf) {
   const frames = {}; if (!hero) for (const n of ['leftHand', 'head']) { const nd = H.getRawBoneNode(n); if (nd) frames[n] = nd.matrixWorld.clone().invert().multiply(rr.matrixWorld); }   // 模型の座標 → 骨の局所（静止姿勢）。小物を骨に付ける時に使う（見た目の差分 attachLook）
   const fl = v0 ? -1 : 1, setQ = (nd, q) => nd.quaternion.set(fl * q.x, q.y, fl * q.z, q.w), _e = new THREE.Euler(), _qq = new THREE.Quaternion();
   const curl = (side, amt) => { const sg = side === 'right' ? 1 : -1; for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (const [seg, k] of [['Proximal', 1], ['Intermediate', 1.15], ['Distal', 0.8]]) { const nd = H.getNormalizedBoneNode(side + f + seg); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, 0, sg * amt * k))); }
-    for (const [nm, ey, ez] of [['ThumbMetacarpal', -0.45, 0.25], ['ThumbProximal', -0.5, 0], ['ThumbIntermediate', -0.3, 0]]) { const nd = H.getNormalizedBoneNode(side + nm); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, sg * amt * ey, sg * amt * ez))); } };
+    for (const [nm, ey, ez] of [['ThumbMetacarpal', -0.45, 0.25], ['ThumbProximal', -0.5, 0], ['ThumbDistal', -0.3, 0]]) { const nd = H.getNormalizedBoneNode(side + nm); if (nd) setQ(nd, _qq.setFromEuler(_e.set(0, sg * amt * ey, sg * amt * ez))); } };
   curl('right', 1.35); curl('left', hero || role === 'mufu' ? 0.35 : 1.2);
   const joints = [...(vrm.springBoneManager ? vrm.springBoneManager.joints : [])];
   for (const j of joints) { try { j.center = parent; } catch (e) { /* 古い版 */ } }   // ばねは乗り物の座標で（街の流れで髪が吹き飛ばない）

@@ -3,11 +3,14 @@
 import numpy as np
 import bpy, bmesh
 
+# 形は見本 B の大きさ（頭頂 1.4985m）で書いてあり、Blender へ入れる所で SCALE 倍にする（凪 158cm、docs/94 §8.4）。b2g は戻す
+SCALE = 1.58 / 1.4985
+
 def g2b(v):
-    v = np.asarray(v, float); return np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
+    v = np.asarray(v, float) * SCALE; return np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
 
 def b2g(v):
-    v = np.asarray(v, float); return np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
+    v = np.asarray(v, float) / SCALE; return np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
 
 def new_obj(name, v, faces, coll=None):
     me = bpy.data.meshes.new(name); me.from_pydata(g2b(v).tolist(), [], [list(map(int, f)) for f in faces]); me.update()
@@ -32,7 +35,7 @@ def quad_remesh(ob, faces, voxel=0.0025, sym=True, seed=0):
     """面を四角に組み直す。faces：目標の面の数。"""
     activate(ob)
     bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
-    ob.data.remesh_voxel_size = voxel; bpy.ops.object.voxel_remesh()
+    ob.data.remesh_voxel_size = voxel * SCALE; bpy.ops.object.voxel_remesh()
     if len(ob.data.polygons) > faces * 12:
         m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = faces * 12 / len(ob.data.polygons); bpy.ops.object.modifier_apply(modifier='d')
     r = bpy.ops.object.quadriflow_remesh(use_mesh_symmetry=sym, use_preserve_sharp=False, use_preserve_boundary=False, preserve_attributes=False, smooth_normals=False, mode='FACES', target_faces=faces, seed=seed)

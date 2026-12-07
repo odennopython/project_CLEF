@@ -81,7 +81,7 @@ def main(out_path):
     T.finish()
     face.expressions(ext, fo)
     hair.springs(ext, arm); cloth.springs(ext, arm)
-    meta = ext.vrm1.meta; meta.vrm_name = 'KAZEKIRI orig test'; meta.version = '0.1'
+    meta = ext.vrm1.meta; meta.vrm_name = 'Nagi (KAZEKIRI, docs/94)'; meta.version = '0.2'
     a = meta.authors.add(); a.value = 'project_clef (Claude)'
     meta.avatar_permission = 'everyone'; meta.commercial_usage = 'corporation'; meta.allow_redistribution = True if hasattr(meta, 'allow_redistribution') else None
     # 書き出し
