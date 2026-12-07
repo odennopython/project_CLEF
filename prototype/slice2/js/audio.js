@@ -32,7 +32,7 @@
     blocked: { f: ['blocked'], lv: 0.85, jit: 0.02, pri: 3, verb: 0.2 },
     hit: { f: ['hit_a', 'hit_b', 'hit_c'], lv: 0.85, jit: 0.05, pri: 3 },
     hurt: { f: ['hurt'], lv: 0.9, jit: 0.03, pri: 3 },
-    finisher: { f: ['finisher'], lv: 1.1, jit: 0, pri: 4, verb: 0.35 },
+    finisher: { f: ['finisher'], lv: 1.7, jit: 0, pri: 4, verb: 0.35 },
     ret_swell: { f: ['ret_swell'], lv: 0.5, jit: 0, pri: 2 },
     down: { f: ['down'], lv: 0.6, jit: 0.04, pri: 2 },
     break: { f: ['break'], lv: 0.9, jit: 0.02, pri: 3, verb: 0.25 },
@@ -43,7 +43,7 @@
     land: { f: ['land'], lv: 0.5, jit: 0.04, pri: 1 },
     thunk: { f: ['thunk'], lv: 0.35, jit: 0.08, pri: 0 },
     mawari: { f: ['mawari'], lv: 0.85, jit: 0, pri: 3, verb: 0.3 },
-    kaze: { f: ['kaze'], lv: 0.85, jit: 0, pri: 3 },
+    kaze: { f: ['kaze'], lv: 0.7, jit: 0, pri: 3 },
     tell: { f: ['tell'], lv: 0.55, jit: 0, pri: 2, verb: 0.35 },
     glint: { f: ['glint'], lv: 0.45, jit: 0, pri: 2 },
     clap: { f: ['clap'], lv: 0.75, jit: 0.02, pri: 3, verb: 0.3 },
@@ -55,7 +55,7 @@
     don: { f: ['don'], lv: 0.7, jit: 0, pri: 3, verb: 0.25 },
     clear: { f: ['clear'], lv: 0.8, jit: 0, pri: 3, verb: 0.3 },
     tier_up: { f: ['tier_up'], lv: 0.45, jit: 0, pri: 2 },
-    boss_bell: { f: ['boss_bell'], lv: 0.8, jit: 0, pri: 4, verb: 0.4 },
+    boss_bell: { f: ['boss_bell'], lv: 1.2, jit: 0, pri: 4, verb: 0.4 },
     koiguchi: { f: ['koiguchi'], lv: 0.6, jit: 0, pri: 3 },
     // 拍の三段（docs/93 §7.4 P0-1）：受け＝鈍い木と鉄。F-1（P0-2）：早すぎ＝高く短い擦れ、遅れ＝低い鈍い音（文字なしで早い・遅いを伝える）
     ukeru: { f: ['ukeru'], lv: 0.8, jit: 0.03, pri: 3 }, early: { f: ['early'], lv: 0.5, jit: 0.03, pri: 3 }, late: { f: ['late'], lv: 0.75, jit: 0.02, pri: 3 },
@@ -290,11 +290,13 @@
   }
   A.maxVoices = 0;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  // 同じ名の替え音どうしの音量の揃え（最大の瞬間の音量 M を測って、一番大きい替えに合わせる。2026-12-07 統括：hit_b が 3.5dB、parry_c が 1.8dB 小さく、当たりの強さがくじ引きで揺れていた。docs/98 J）
+  const TRIM = { hit_b: 1.45, parry_c: 1.2, slash_b: 1.2, slash_c: 1.08 };
   // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at を足せる
   function fire(name, o) {
     const D = SFX[name]; if (!D || !ctx) return null; o = o || {};
     const n = pick(D.f), jit = D.jit ? 1 + rnd(-D.jit, D.jit) : 1;
-    const v = play(n, { gain: D.lv * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp, dest: o.dest || (D.amb ? ambIn : sfxIn) });
+    const v = play(n, { gain: D.lv * (TRIM[n] || 1) * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp, dest: o.dest || (D.amb ? ambIn : sfxIn) });
     if (v) { LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: n }); if (LOG.length > 400) LOG.shift(); COUNT[name] = (COUNT[name] || 0) + 1; }
     return v;
   }
