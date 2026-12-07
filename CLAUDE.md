@@ -14,3 +14,5 @@
 - 既存ゲームの表面的な特徴に引っ張られず、構造（本質）から考える。
 - 議論で決まったことは積極的に `docs/` に記録する。決定事項は `docs/01-decisions.md`、設計の柱は `docs/03-pillars.md` を更新する。
 - 根拠のない推測を事実として書かない。調べた事実には出典を付ける。
+
+- slice2 の本体や資産（js・assets・vendor）を変えたら、push の前に `node prototype/slice2/tools/swlist.js` を実行して service worker のキャッシュ一覧を更新する（docs/78 §47）。
