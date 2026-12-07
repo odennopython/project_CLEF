@@ -52,7 +52,8 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uS3W: { value: new THREE.Vector4(-19.1, -7.8182, -70, 190) }, uS3F: { value: new THREE.Vector4(-108.6, 3.4, 21, 19) },   // ステージ3の川面の逆さ映り（docs/78 §40）：トラスの灯・桁の始点 x・間隔・橋の z・タイルの長さ／向こう岸の街灯の x・高さ・最初の z・間隔（stage3.js と同じ数）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },
-  uTex: { value: (typeof location !== 'undefined' && /[?&]tex=1/.test(location.search)) ? 1 : 0 },   // ?tex=1：質感の試作（docs/88）。既定 0＝何も変わらない
+  uTex: { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 },   // 質感（docs/88・docs/78 §46）：路面・壁の粒度、樹冠の塊の明暗、輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（比べる用）
+  uTexLite: { value: 0 },   // 1：低画質。質感の式を軽くする（路面の細粒・補修跡・葉の塊の乱れを省く。main.js が画質の段で書く）
    // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
   uDetail: { value: null }, uNoise: { value: null }, uWind: { value: NOON ? new THREE.Vector2(0.22, 1.0) : new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },   // uWind 昼：雲は海（道の先、−z）から坂の上（+z）へ＝海風（向かい風。docs/87 §1.4 のマフラーの向きと揃える）
@@ -332,7 +333,7 @@ void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
-uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex;
+uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite;
 uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
@@ -446,7 +447,7 @@ void main(){
 #endif
   vec3 n = normalize(vN);
 #ifdef DOUBLE
-  if (!gl_FrontFacing) n = -n;
+  if (!gl_FrontFacing && !(vE > 0.5)) n = -n;   // 樹冠（vE＝1、world.js の tree）は頂点の法線＝塊の丸み。裏でも反さない（二枚の交差で明暗が直線で割れていた原因。docs/78 §46）
 #endif
 #ifdef NIGHT
   if (uMirrorPass > 0.5 && vW.y < 0.15 && abs(n.y) > 0.7) discard;   // 映り込みの描画：路面に敷いた物（標示・線路・板）は映さない
@@ -472,15 +473,29 @@ void main(){
   if (uFlat < 0.5 && dk > 0.0) {
     vec3 alb0 = alb;
     alb *= 0.84 + 0.20 * dt + 0.12 * dt2 + (fg - 0.5) * 0.10;
-    if (uTex > 0.5) {   // 質感の試作（docs/88 案1）：舗装の骨材（粒の盛り上がりと粒間の暗がり）・ひび割れ・補修跡。新しいテクスチャ無し（uNoise の再利用）
-      float cell = texture2D(uNoise, duv * 7.0).b, tint = texture2D(uNoise, duv * 7.0 + 0.5).g, cell2 = texture2D(uNoise, duv * 17.0 + 0.2).b;
-      float stone = smoothstep(0.50, 0.80, cell);
-      float agg = (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.42, cell))) * (1.0 + (0.26 * stone * (0.4 + tint) + 0.10 * smoothstep(0.55, 0.85, cell2)) * dk);
+    if (uTex > 0.5) {   // 素材の粒度（docs/88 案1、docs/78 §46）：舗装の骨材（粒の盛り上がりと粒間の暗がり）・ひび割れ・補修跡。新しいテクスチャ無し（uNoise の別チャンネルを同じ読みで使う）
+      vec4 n7 = texture2D(uNoise, duv * 7.0);      // b＝丸い玉の場（約 1.2cm の粒）、g＝値ノイズ（粒ごとの色むら）
+      float stone = smoothstep(0.50, 0.80, n7.b);
+      float lift = 0.26 * stone * (0.4 + n7.g);
+      if (uTexLite < 0.5) lift += 0.10 * smoothstep(0.55, 0.85, texture2D(uNoise, duv * 17.0 + 0.2).b);   // さらに細かい粒（低画質は省く）
+      float agg = (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.42, n7.b))) * (1.0 + lift * dk);
       if (!vert) {
-        float rg = 1.0 - abs(2.0 * (texture2D(uNoise, duv * 0.16).r * 0.65 + texture2D(uNoise, duv * 0.41 + 0.3).g * 0.35) - 1.0);
-        float crack = smoothstep(0.985, 0.997, rg) * smoothstep(0.55, 0.75, texture2D(uNoise, duv * 0.05 + 0.6).a);
-        float repair = smoothstep(0.64, 0.68, texture2D(uNoise, duv * 0.045 + 0.2).r * 0.7 + texture2D(uNoise, duv * 0.2).g * 0.3);
-        alb *= agg * (1.0 - 0.55 * crack) * mix(1.0, 0.80, repair);
+        vec4 c1 = texture2D(uNoise, duv * 0.16);
+        float rv = c1.r * 0.65 + c1.g * 0.35;
+        float rg = 1.0 - abs(2.0 * rv - 1.0), fwr = fwidth(rg);
+        float crack = smoothstep(0.985, 0.997, rg) * min(1.0, 0.012 / max(fwr, 1e-4));   // 髪の毛ほどの線。画素より細くなる所は濃さで表す（ちらつかない）
+        float repair = 0.0, seal = 0.0;
+        if (uTexLite < 0.5) {   // 補修跡：切り直した長方形の継ぎ。縁に黒い目地、中は粒が埋まって少し暗い（座標の升ごとに乱数）
+          crack *= smoothstep(0.58, 0.74, c1.a);   // ひびは所々だけ
+          vec2 cs = vec2(3.1, 4.3), pc = floor(duv / cs), pf = duv / cs - pc;
+          if (hash12(pc + 11.0) < 0.26) {
+            vec2 lo = 0.08 + 0.35 * vec2(hash12(pc + 3.0), hash12(pc + 5.0)), hi = min(lo + 0.25 + 0.35 * vec2(hash12(pc + 7.0), hash12(pc + 9.0)), vec2(0.96));
+            vec2 dd = min(pf - lo, hi - pf) * cs; float e = min(dd.x, dd.y), ea = max(fwidth(e), 1e-4);
+            repair = clamp(e / ea + 0.5, 0.0, 1.0); seal = clamp(1.0 - abs(e - 0.008) / (0.014 + ea), 0.0, 1.0) * min(1.0, 0.014 / ea);
+          }
+        } else crack *= 0.7;
+        agg = mix(agg, 0.92 + 0.08 * agg, repair * 0.7);
+        alb *= agg * (1.0 - 0.55 * crack) * mix(1.0, 0.84, repair) * (1.0 - 0.45 * seal);
       } else alb *= mix(1.0, agg, 0.45);   // 壁は粒を弱く（吹き付けの肌）
     }
     float wem = clamp(em * 4.0, 0.0, 1.0);
@@ -506,12 +521,27 @@ void main(){
   }
 #endif
   float ndl = dot(n, uSunDir);
+#ifdef FOLIAGE
+  // 樹冠：十字の二枚が互いの影を落とし、交線できっかり半分が暗くなっていた（docs/78 §46 の原因）。影を引く点を光の側へ 4m ずらし、樹冠の中の自己影は無視する（遠くの建物の影は残る）
+  float sh = shadowAt(vW + ((uTex > 0.5 && vE > 0.5) ? uSunDir * 4.0 : vec3(0.0)), n);
+#else
   float sh = shadowAt(vW, n);
+#endif
 #ifdef NOON
   sh *= cloudShade(vW);
 #endif
 #ifdef FOLIAGE
   float lit = sh * (0.35 + 0.35 * smoothstep(-0.6, 0.6, ndl));
+  if (uTex > 0.5 && vE > 0.5) {   // 樹冠の塊の明暗（手描きの面の分け、docs/88 案2）：丸い法線から 3 つの面（陰・中・光）を柔らかい縁で分け、縁は筆の面ほどの大きさでゆらす。陰は涼しい緑、光の面は黄みの明かり、下は暗がり
+    vec2 cq = vW.xz * 0.18 + vec2(vW.y * 0.14, vW.y * 0.09);
+    vec2 nq = texture2D(uNoise, cq).ba;   // b＝丸い玉の場（約 0.5m の房）、a＝ゆるい値ノイズ。低画質も読みは 1 回
+    float nzz = uTexLite < 0.5 ? nq.x * 0.65 + nq.y * 0.35 : nq.x;   // 房ごとの明暗：丸い塊が光と陰の境を食い込む
+    float bb = (ndl * 0.5 + 0.5) * 0.5 + nzz * 0.9;   // 房の中心ほど明るく、房と房の間は暗い（丸い塊が並ぶ手描きの面の分け）
+    float s1 = smoothstep(0.74, 0.82, bb), s2 = smoothstep(1.08, 1.18, bb);
+    lit = sh * (0.20 + 0.42 * s1 + 0.20 * s2) * (0.45 + 0.55 * smoothstep(-0.2, 0.5, n.y + 0.5 * s1));
+    alb *= mix(vec3(0.80, 0.96, 1.08), vec3(1.0), s1) * mix(vec3(1.0), vec3(1.14, 1.09, 0.82), s2 * (0.4 + 0.6 * sh));
+    ao *= 0.68 + 0.32 * smoothstep(-0.65, 0.35, n.y);   // 塊の下の暗がり
+  }
 #else
   float lit = sh * smoothstep(-0.02, 0.22, ndl);
 #endif

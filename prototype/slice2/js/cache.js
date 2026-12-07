@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { buildNagi, assemble } from './nagi.js';
 
-export const VER = 2;   // 2：本体の簡略版（bodyLo）を足した（docs/78 §42）
+export const VER = 3;   // 3：線の太さ係数 aLd（頂点属性）を足した（docs/78 §46）。2：本体の簡略版（bodyLo）を足した（docs/78 §42）
 const DB = 'slice_built', STORE = 'b', TIMEOUT = 2500;
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 let dbp = null;

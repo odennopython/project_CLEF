@@ -33,7 +33,8 @@ class Batch {
   quad(a, b, c, d, uv, col = [1, 1, 1], em = 0, nrm, sw) {
     this.pad(); const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d);
     let n = nrm; if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l); }
-    for (let j = 0; j < 4; j++) { this.n.push(...n); this.c.push(...col); this.e.push(em); this.s.push(...(sw ? sw[j] : SW0)); }
+    const pn = Array.isArray(n[0]), pc = Array.isArray(col[0]);   // 頂点ごとの法線・色（樹冠の丸み、草の根の暗がり。docs/78 §46）
+    for (let j = 0; j < 4; j++) { this.n.push(...(pn ? n[j] : n)); this.c.push(...(pc ? col[j] : col)); this.e.push(em); this.s.push(...(sw ? sw[j] : SW0)); }
     if (sw) this.useSw = true;
     this.u.push(uv[0], uv[3], uv[2], uv[3], uv[2], uv[1], uv[0], uv[1]); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
@@ -109,10 +110,18 @@ export function buildWorld(opt, glb) {
   const fuv = (name, sub) => uvc(FCELL[name], 1024, sub);
   // 揺れる板（ステージ1）：木＝種類 4、草・生け垣＝5。上の 2 頂点だけがしなる（下は地に着く）
   const SWAYK = SWAYON ? { tree: [4, 1], weeds: [5, 1], hedge: [5, 0.35] } : {};
-  const card = (name, x, y, z, w, h, ax, col = [1, 1, 1], sub) => { const uv = fuv(name, sub), K = SWAYK[name], ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, top = K ? [K[1], K[0] * 10 + ph, 0, 0] : null, bot = K ? [0, K[0] * 10 + ph, 0, 0] : null, sw = K ? [bot, bot, top, top] : undefined;   // 下の 2 頂点も種類の番号を持つ（補間で 10〜20＝幟の紋の範囲を通らないように）
+  const ROOT = { hedge: 0.78, weeds: 0.82 };   // 草・生け垣の塊：根もとを暗く、先を明るく（頂点の色。docs/78 §46）
+  const card = (name, x, y, z, w, h, ax, col0 = [1, 1, 1], sub) => { const col = ROOT[name] ? [col0.map((v) => v * ROOT[name]), col0.map((v) => v * ROOT[name]), col0, col0] : col0; const uv = fuv(name, sub), K = SWAYK[name], ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, top = K ? [K[1], K[0] * 10 + ph, 0, 0] : null, bot = K ? [0, K[0] * 10 + ph, 0, 0] : null, sw = K ? [bot, bot, top, top] : undefined;   // 下の 2 頂点も種類の番号を持つ（補間で 10〜20＝幟の紋の範囲を通らないように）
     if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col, 0, undefined, sw); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col, 0, undefined, sw); };
   const decal = (name, x, z, w, l, col = [1, 1, 1]) => B.fol.quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
-  const tree = (x, z, s = 1, col = [1, 1, 1]) => { card('tree', x, 0, z, 5 * s, 5 * s, 'z', col); card('tree', x, 0, z, 5 * s, 5 * s, 'x', col); };
+  // 木：十字の二枚。樹冠の丸みを頂点の法線で持たせる（二枚の面の向きの違いが明暗の直線の割れ目になっていた＝docs/78 §46）。4×4 に割り、各頂点は「樹冠の楕円体の中心から」の向き（面内の成分＋上向きの偏り）。二枚は交線で同じ法線になる。vE＝1 が樹冠の印（mat.js）
+  const tree = (x, z, s = 1, col = [1, 1, 1]) => { const NG = 4, Wd = 5 * s, uv = fuv('tree'), K = SWAYK.tree, ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, cy = 3.1 * s, Rh = 1.9 * s, Rv = 1.5 * s;
+    for (const ax of ['z', 'x']) {
+      const node = (i, j) => { const off = ax === 'z' ? Wd / 2 - i / NG * Wd : -Wd / 2 + i / NG * Wd, yy = j / NG * Wd, hz = off / Rh * 0.9, vy = (yy - cy) / Rv * 0.9 + 0.45; return { p: ax === 'z' ? [x, yy, z + off] : [x + off, yy, z], n: ax === 'z' ? [0, vy, hz] : [hz, vy, 0] }; };
+      const swj = (j) => (K ? [K[1] * j / NG, K[0] * 10 + ph, 0, 0] : null);
+      for (let j = 0; j < NG; j++) for (let i = 0; i < NG; i++) {
+        const a = node(i, j), b = node(i + 1, j), c = node(i + 1, j + 1), d = node(i, j + 1), vb = uv[3] + (uv[1] - uv[3]) * j / NG, vt = uv[3] + (uv[1] - uv[3]) * (j + 1) / NG;
+        B.fol.quad(a.p, b.p, c.p, d.p, [uv[0] + (uv[2] - uv[0]) * i / NG, vt, uv[0] + (uv[2] - uv[0]) * (i + 1) / NG, vb], col, 1, [a.n, b.n, c.n, d.n], K ? [swj(j), swj(j), swj(j + 1), swj(j + 1)] : undefined); } } };
   // 電線：W.k＝風の揺れの重み（ステージ1。両端の電柱で 0、中ほどで 1＝弛みの形 4t(1−t)×長さ）と線ごとの位相
   const wire = (a, b, w = 0.012, sag = 0.4, seg = 10) => { const W = B.wire, span = Math.min(1.3, Math.hypot(b[0] - a[0], b[2] - a[2]) / 16), ph = r() * 6.28; let prev = null, kp = 0; for (let i = 0; i <= seg; i++) { const t = i / seg, kk = 4 * t * (1 - t) * span * (sag > 0.05 ? 1 : 0.2), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
       if (prev) { const k = W.p.length / 3, nx = [p[0] * 2 - prev[0], p[1] * 2 - prev[1], p[2] * 2 - prev[2]]; W.p.push(...prev, ...prev, ...p, ...p); W.n.push(...p, ...p, ...nx, ...nx); W.s.push(-1, 1, -1, 1); W.w.push(w, w, w, w); W.k.push(kp, kk, ph, kp, kk, ph, kk, kk, ph, kk, kk, ph); W.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } prev = p; kp = kk; } };

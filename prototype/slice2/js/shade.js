@@ -22,7 +22,7 @@ const U = {   // 全材質で共有
 };
 export const SHARED = U;
 // 縦切り：人物ごとに持つ uniform（頭の座標・顔影マップ・手応えの色）。celMat({own}) で共有の U を上書きする
-U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=1/.test(location.search)) ? 1 : 0 };   // ?tex=1：質感の試作（docs/88）
+U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 };   // 質感（docs/88・docs/78 §46）：輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（mat.js の uTex と同じ意味）
 U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
@@ -35,6 +35,10 @@ const VERT = `
 #include <skinning_pars_vertex>
 uniform float uOutline, uLineW, uWidth, uKind, uUseAttr;
 attribute float aKind, aLine;
+#ifdef USE_LD
+attribute float aLd;   // 線の太さの手描き係数：太さ＝1＋aLd（谷で −1＝線なし、指先・髪先は細く、胴は太く。nagi.js が頂点ごとに焼く。docs/78 §46）
+#endif
+uniform float uTex;
 varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind;
 #ifdef USE_COLOR
 #endif
@@ -53,7 +57,14 @@ void main(){
   #include <skinning_vertex>
   vec4 wp = modelMatrix*vec4(transformed, 1.);
   vec3 wn = normalize(mat3(modelMatrix)*objectNormal);
-  if (uOutline > .5) { float dist = length(cameraPosition - wp.xyz); wp.xyz += wn*uWidth*uLineW*clamp(dist*.42, .35, 3.)*(abs(vKind - 2.) < .5 ? .7 : 1.); }   // 線の太さは画面上でほぼ一定（寄りでは細く）
+  if (uOutline > .5) { float dist = length(cameraPosition - wp.xyz);
+    float fk = 1., ld = 1.;
+    if (uTex > .5) { fk = 1./(projectionMatrix[1][1]*.5095); fk = clamp(fk, .5, 2.);   // 画角の補正（ASW の B＝A×tan(FOV/2)）：基準は遊びの画角 54°（tan 27°＝.5095）。寄りで画角が狭いほど線が太って見えるのを戻す
+      #ifdef USE_LD
+      ld = max(0., 1. + aLd);
+      #endif
+    }
+    wp.xyz += wn*uWidth*uLineW*clamp(dist*.42*fk, .35, 3.)*ld*(abs(vKind - 2.) < .5 ? .7 : 1.); }   // 線の太さは画面上でほぼ一定（寄りでは細く）
   vN = wn; vWp = wp.xyz;
   gl_Position = projectionMatrix*viewMatrix*wp;
   if (uOutline > .5 && uUseAttr > .5 && aLine < .5) gl_Position = vec4(2., 2., 2., 1.);   // 線を付けない部分（目・眉など）は画面の外へ
@@ -106,19 +117,8 @@ void main(){
   vec3 shade = sat(base, 1.12)*uShadeCol;
   if (skin) shade = sat(base, 1.25)*mix(uShadeCol, uShadeCol * vec3(1.9, 1.25, 0.95), .45);   // 肌の陰は血色を残す（灰紫に沈めない）
   else shade = mix(shade, sat(base, 1.15)*uDeepCol, deep*.8);
-  if (uTex > 0.5 && uKind < .5) {   // 質感の試作（docs/88 案2）：布の織り目と、陰の斜線（ハッチ）。uv の密度は島ごとに違うので、まず見て決める
-    float wv = sin((vUv.x + vUv.y)*1500.)*sin((vUv.x - vUv.y)*1500.); float wf = 1. - smoothstep(.5, 1.5, fwidth(vUv.x)*1500.);
-    base *= 1. + .07*wv*wf; shade *= 1. + .07*wv*wf;
-    float hs = fract((vUv.x*.8 + vUv.y)*110.); float hf = 1. - smoothstep(.4, 1.2, fwidth(vUv.x)*110.);
-    shade *= 1. - .30*smoothstep(.40, .46, hs)*(1. - smoothstep(.54, .60, hs))*hf;
-  }
   vec3 col = mix(shade, base*uSunCol, lit);
   if (uKind > 3.5 && uKind < 4.5) col = mix(base*mix(uShadeCol, uShadeCol * 1.8, .45), base*uSunCol, lit);   // 目：陰でも濁らせない
-  if (uTex > 0.5 && uKind > 4.5 && uKind < 5.5) {   // 質感の試作（案3）：刀＝段付きの鋭い反射（面ごとの帯）。丸いハイライトでなく、刃に沿う細い明帯と地金の暗帯
-    vec3 Hh = normalize(L + V); float sp = pow(max(dot(N, Hh), 0.), 48.); float band = smoothstep(.42, .48, sp) + .6*smoothstep(.12, .16, sp);
-    col = mix(col, base*.55, .35*(1. - lit)); col += (uSunCol*.9 + vec3(.25))*band*.55;
-    col += vec3(.18,.22,.30)*pow(1. - max(dot(N, V), 0.), 3.)*.5;   // 空の映り込み（縁だけ青く）
-  }
   // 光と陰の境に細い一段（『秒速』で観察された境目の色。docs/68 §1.3）
   float edge = smoothstep(th - aa, th + aa, d)*(1. - smoothstep(th + .035 - aa, th + .035 + aa, d));
   col = mix(col, sat(base, 1.5)*mix(uSunCol, vec3(1.1,.62,.5), .6), edge*(skin ? .55 : .3));
@@ -162,6 +162,7 @@ export function celMat(o = {}) {
 // 背面法の線（同じ骨・同じモーフを共有する複製メッシュ）
 export function outlineOf(mesh, mat, width) {
   const m = mat.clone(); m.uniforms = Object.assign({}, mat.uniforms, { uOutline: { value: 1 }, uWidth: { value: width } }); m.side = THREE.BackSide; m.name = mat.name + '_line';
+  if (mesh.geometry.attributes.aLd) m.defines = Object.assign({}, m.defines, { USE_LD: 1 });
   let o;
   if (mesh.isSkinnedMesh) { o = new THREE.SkinnedMesh(mesh.geometry, m); o.bind(mesh.skeleton, mesh.bindMatrix); }
   else o = new THREE.Mesh(mesh.geometry, m);

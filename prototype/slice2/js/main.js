@@ -436,7 +436,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   let QC = null; const CITY = { farCull: 300, lod: 110 };
   const applyQ = (lv) => {
     const q = qOf(lv); QC = q; L.Q = q;
-    U.uCloudLite.value = q.cloudLite; U.uDetailNear.value = q.detailNear; U.uShadowN.value = q.shadowN;
+    U.uCloudLite.value = q.cloudLite; U.uDetailNear.value = q.detailNear; U.uShadowN.value = q.shadowN; U.uTexLite.value = q.level >= 6 ? 1 : 0;   // 質感の式：低画質（level 6〜）は軽い版（docs/78 §46）
     if (q.cloudBaked && !U.uSkyTex3.value) { const t0 = performance.now(); L.highClouds = LOADQ.texDrop ? bakeHighClouds(renderer, 2048, 512) : bakeHighClouds(renderer);   /* 低い段は半分の幅（16MB → 4MB） */ L.highClouds.ms = Math.round(performance.now() - t0); }
     U.uCloudBaked.value = q.cloudBaked && U.uSkyTex3.value ? 1 : 0;
     if (!Q.has('msaa')) post.setMsaa(q.msaa);

@@ -184,6 +184,16 @@ export function buildNagi(vrm, root, rig, opt) {
 
   // ── 結合 ──
   const wu = (white.x + white.w / 2) / AS, wv = (white.y + white.h / 2) / AS;
+  // 線の太さの手描き係数 aLd（docs/78 §46、docs/88 案3）：太さ＝1＋aLd。(1) 谷（隣の頂点が接平面の手前にある凹み＝指の股・脇・襟の折れ）は線が詰まるので 0 へ（隙間を閉じる）。(2) 指・つま先・髪先は細く、胴・腰・腿の大きな塊は太く（骨の種類×重み）。部品ごとに元の頂点で一度だけ作る
+  const boneW = (() => { const w = skel.bones.map((b) => { const n = b.name || ''; return /index|middle|ring|little|thumb|toe/i.test(n) ? -0.45 : /hair|J_Sec|Sec_/i.test(n) ? -0.32 : /hips|spine|chest|upperleg|upper_leg|thigh/i.test(n) ? 0.2 : 0; }); return w; })();
+  const lwOf = (p) => { if (p.lw) return p.lw; const g = p.m.geometry, P = g.attributes.position, Nn = g.attributes.normal, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, n = p.n, acc = new Float32Array(n), cnt = new Float32Array(n), I = g.index.array;
+    const edge = (a, b) => { const dx = P.getX(b) - P.getX(a), dy = P.getY(b) - P.getY(a), dz = P.getZ(b) - P.getZ(a), l = Math.hypot(dx, dy, dz); if (l < 1e-7) return;
+      acc[a] += (Nn.getX(a) * dx + Nn.getY(a) * dy + Nn.getZ(a) * dz) / l; cnt[a]++; acc[b] -= (Nn.getX(b) * dx + Nn.getY(b) * dy + Nn.getZ(b) * dz) / l; cnt[b]++; };
+    for (let i = 0; i < p.idx.length; i += 3) { const a = p.idx[i], b = p.idx[i + 1], c = p.idx[i + 2]; edge(a, b); edge(b, c); edge(c, a); }
+    const lw = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const cav = cnt[i] ? Math.min(1, Math.max(0, (acc[i] / cnt[i] - 0.03) / 0.14)) : 0; let bw = 0; for (let k = 0; k < 4; k++) bw += SW.getComponent(i, k) * (boneW[SI.getComponent(i, k)] || 0);
+      lw[i] = Math.max(-1, bw - cav); }
+    return (p.lw = lw); };
   // 部品の形：使う頂点だけに詰める（見本は部品どうしで頂点の列を共有しているので、そのまま写すと全部品が全頂点を持つ）。o：{idx, off(静止の高さ→法線方向へ押し出す量), color, white, kind, line}
   const geoOf = (p, o = {}) => { const src = p.m.geometry, I = o.idx || p.idx, map = new Int32Array(src.attributes.position.count).fill(-1), used = [];
     for (const v of I) if (map[v] < 0) { map[v] = used.length; used.push(v); }
@@ -196,6 +206,7 @@ export function buildNagi(vrm, root, rig, opt) {
     g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(f32(src.attributes.skinWeight, 4), 4));
     const col = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col[i * 3] = o.color ? o.color.r : 1; col[i * 3 + 1] = o.color ? o.color.g : 1; col[i * 3 + 2] = o.color ? o.color.b : 1; } g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(o.kind !== undefined ? o.kind : p.kind), 1)); g.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(o.line !== undefined ? o.line : p.line), 1));
+    { const lw = lwOf(p), ld = new Float32Array(n); for (let i = 0; i < n; i++) ld[i] = lw[used[i]]; g.setAttribute('aLd', new THREE.BufferAttribute(ld, 1)); }
     if (p.face && !o.noMorph) { g.morphAttributes.position = src.morphAttributes.position.map((a) => new THREE.BufferAttribute(f32(a, 3), 3)); if (src.morphAttributes.normal) g.morphAttributes.normal = src.morphAttributes.normal.map((a) => new THREE.BufferAttribute(f32(a, 3), 3)); g.morphTargetsRelative = src.morphTargetsRelative; }
     g.setIndex(Array.from(I, (v) => map[v])); return g; };
   // 短パン：脚の付け根〜太腿の肌を、法線の向きへ少し押し出した殻（肌と同じ骨の重み＝脚と一緒に曲がる）。裾は少し広げる
@@ -214,7 +225,7 @@ export function buildNagi(vrm, root, rig, opt) {
   const gearGeo = (o) => { const g = o.geo.clone().applyMatrix4(fromModel), n = g.attributes.position.count, bi = boneIdx(o.bone), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3), uv = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) { si[i * 4] = bi; sw[i * 4] = 1; col[i * 3] = o.color.r; col[i * 3 + 1] = o.color.g; col[i * 3 + 2] = o.color.b; uv[i * 2] = wu; uv[i * 2 + 1] = wv; }
     const out = new THREE.BufferGeometry(); out.setAttribute('position', g.attributes.position); out.setAttribute('normal', g.attributes.normal); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); out.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); out.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); out.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    out.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(o.kind), 1)); out.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(o.line), 1)); out.setIndex([...Array(n).keys()]); return out; };
+    out.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(o.kind), 1)); out.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(o.line), 1)); out.setAttribute('aLd', new THREE.BufferAttribute(new Float32Array(n), 1)); out.setIndex([...Array(n).keys()]); return out; };
   const bodyParts = parts.filter((p) => !p.face), faceParts = parts.filter((p) => p.face);
   const hairLine = opt.hairLine ? 1 : 0; bodyParts.forEach((p) => { if (p.kind === 3) p.line = hairLine; });
   const gBody = mergeGeometries([...bodyParts.map((p) => geoOf(p)), ...shells, ...gear.map(gearGeo)], false), gFace = faceParts.length ? mergeGeometries(faceParts.map((p) => geoOf(p)), false) : null;
@@ -243,7 +254,7 @@ export function assemble(vrm, res) {
   const mk = (geo, mat, srcM) => { const m = new THREE.SkinnedMesh(geo, mat); m.bind(skel, bindM); m.frustumCulled = false; if (srcM) { m.morphTargetInfluences = srcM.morphTargetInfluences; m.morphTargetDictionary = srcM.morphTargetDictionary; } parent.add(m); return m; };
   return { atlas, thMap, thRect: res.thRect, info: res.info, res, make(celMat) {
     const mat = celMat({ map: atlas, alphaTest: 0.5, vertexColors: true, attr: true, side: THREE.DoubleSide, name: 'nagi' });
-    const line = mat.clone(); line.uniforms = Object.assign({}, mat.uniforms, { uOutline: { value: 1 }, uWidth: { value: 0.0015 } }); line.side = THREE.BackSide; line.vertexColors = true;
+    const line = mat.clone(); line.uniforms = Object.assign({}, mat.uniforms, { uOutline: { value: 1 }, uWidth: { value: 0.0015 } }); line.side = THREE.BackSide; line.vertexColors = true; line.defines = Object.assign({}, line.defines, { USE_LD: 1 });   // aLd（線の太さ係数。geoOf が焼く）を読む
     const meshes = [mk(G.body, mat), mk(G.bodyL, line)]; meshes[1].userData.isLine = true;
     if (G.face) { meshes.push(mk(G.face, mat, src)); if (G.faceL) { const l = mk(G.faceL, line, src); l.userData.isLine = true; meshes.push(l); } }
     if (G.bodyLo) { const lo = mk(G.bodyLo, mat); lo.visible = false; lo.userData.isLod = true; meshes.lo = lo; }   // 本体の簡略版：meshes の外に持つ（映り込み・出し入れで一緒に触らない。chars.js が距離で切り替える）
