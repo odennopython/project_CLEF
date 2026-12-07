@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { paintMat, wireMat, depthMat, U, sunDir } from './mat.js';
 import { mulberry } from './paint.js';
-import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, BOARD_ROWS, CELL, FCELL } from './paint2.js';
+import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, makeStageSigns, BOARD_ROWS, CELL, FCELL } from './paint2.js';
 import { boardMat } from './sky.js';
 import { makeNeon, NEON } from './night.js';
 import { NOON, SWAYON, STAGE2, STAGE3, STAGE4 } from './mat.js';
@@ -107,8 +107,14 @@ export function buildWorld(opt, glb) {
   } else { AT = makeAtlases(); road = makeRoad(); fol = makeFoliage(); }
   U.uDetail.value = makeDetail();
   const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], k: [], i: [] } };
-  const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201);
+  // ステージごとの通り（docs/89 S-1）：乱数の種・正面の選び方（PREF に寄せる）・壁の色味を替える。ステージ1 は元のまま（磨いた画を崩さない）
+  //   2 西日の通り＝商店街（青果・金物・酒処・木造）、3 ねぐらの川＝住宅（右側だけ）、4 灯の消える街＝閉じた店とアパートと雑居（高架下）
+  const ST = STAGE2 ? { off: 17, pref: [3, 4, 5, 6], tint: [1.05, 0.97, 0.87] } : STAGE3 ? { off: 29, pref: [0, 1, 2, 6], tint: [0.93, 0.97, 1.04] } : STAGE4 ? { off: 43, pref: [2, 4, 5, 7], tint: [0.9, 0.9, 0.95] } : { off: 0, pref: null, tint: [1, 1, 1] };
+  const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201 + ST.off);
   const fb = (t) => (t === 0 ? B.f0 : t === 1 ? B.f1 : B.p);
+  // ステージごとの看板（docs/89 S-1）：袖看板・電柱の広告・正面の看板を、ステージの下絵（paint2.js makeStageSigns）で上から貼る。無いステージは元の看板
+  const SGT = makeStageSigns(); if (SGT) B.sg = new Batch();
+  const sgUV = (c) => [(c.x + 0.5) / SGT.S[0], (c.y + 0.5) / SGT.S[1], (c.x + c.w - 0.5) / SGT.S[0], (c.y + c.h - 0.5) / SGT.S[1]];
   const fuv = (name, sub) => uvc(FCELL[name], 1024, sub);
   // 揺れる板（ステージ1）：木＝種類 4、草・生け垣＝5。上の 2 頂点だけがしなる（下は地に着く）
   const SWAYK = SWAYON ? { tree: [4, 1], weeds: [5, 1], hedge: [5, 0.35] } : {};
@@ -146,6 +152,8 @@ export function buildWorld(opt, glb) {
     const wallT = tint.map((v) => v * 0.92);
     // 正面
     if (side < 0) b.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], fu, tint, 1); else b.quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], fu, tint, 1);
+    if (SGT && SGT.fr[fi]) { const R = SGT.fr[fi], uv = sgUV(SGT.cells['fr' + fi]), yb = h - R.y - R.h, yt = h - R.y, xf = side < 0 ? x1 + 0.04 : x0 - 0.04;   // 正面の看板の上へ 4cm 浮かせて貼る（絵の x は a→b の向き）
+      if (side < 0) B.sg.quad([xf, yb, z1 - R.x], [xf, yb, z1 - R.x - R.w], [xf, yt, z1 - R.x - R.w], [xf, yt, z1 - R.x], uv, tint, 1); else B.sg.quad([xf, yb, z0 + R.x], [xf, yb, z0 + R.x + R.w], [xf, yt, z0 + R.x + R.w], [xf, yt, z0 + R.x], uv, tint, 1); }
     // 側面・背面
     B.p.quad([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], side < 0 ? flip(su) : su, wallT, 1); B.p.quad([x1, 0, z0], [x0, 0, z0], [x0, h, z0], [x1, h, z0], side < 0 ? su : flip(su), wallT, 1);
     if (side < 0) B.p.quad([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], WH, [0.5, 0.48, 0.5]); else B.p.quad([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], WH, [0.5, 0.48, 0.5]);
@@ -171,7 +179,8 @@ export function buildWorld(opt, glb) {
     const out = (d) => xs - side * d;
     if (f.kind === 'shop') { const y0 = 3.05, y1 = 2.5, d = 1.3, au = uvc(CELL.awning); for (let z = z0 + 0.4; z < z1 - 0.5; z += 2) { const zb = Math.min(z + 2, z1 - 0.4); const A = [[xs, y0, z], [xs, y0, zb], [out(d), y1, zb], [out(d), y1, z]]; if (side < 0) { B.p.quad(A[3], A[2], A[1], A[0], au, [1, 1, 1]); B.p.quad(A[0], A[1], A[2], A[3], au, [0.7, 0.7, 0.75]); } else { B.p.quad(A[0], A[1], A[2], A[3], au, [1, 1, 1]); B.p.quad(A[3], A[2], A[1], A[0], au, [0.7, 0.7, 0.75]); } } }
     if (f.kind !== 'house' && f.kind !== 'apart') { const si = (r() * 6) | 0, su2 = uvc(CELL['sleeve' + si]), zz = zc + (r() - 0.5) * (w - 2), y0 = 3.3 + r() * 0.8, xa = Math.min(xs, out(0.75)) + (side < 0 ? 0.15 : 0), xbb = xa + 0.6;
-      B.p.box(xa, y0, zz - 0.07, xbb, y0 + 1.6, zz + 0.07, { pz: su2, nz: su2, all: WH }, { all: [0.25, 0.25, 0.3], pz: [1, 1, 1], nz: [1, 1, 1] }, { pz: 1, nz: 1 }); }
+      if (SGT) { const s3 = sgUV(SGT.cells['sleeve' + si]); B.p.box(xa, y0, zz - 0.07, xbb, y0 + 1.6, zz + 0.07, { all: WH }, [0.25, 0.25, 0.3]); B.sg.quad([xa, y0, zz + 0.075], [xbb, y0, zz + 0.075], [xbb, y0 + 1.6, zz + 0.075], [xa, y0 + 1.6, zz + 0.075], s3, [1, 1, 1], 1); B.sg.quad([xbb, y0, zz - 0.075], [xa, y0, zz - 0.075], [xa, y0 + 1.6, zz - 0.075], [xbb, y0 + 1.6, zz - 0.075], s3, [1, 1, 1], 1); }
+      else B.p.box(xa, y0, zz - 0.07, xbb, y0 + 1.6, zz + 0.07, { pz: su2, nz: su2, all: WH }, { all: [0.25, 0.25, 0.3], pz: [1, 1, 1], nz: [1, 1, 1] }, { pz: 1, nz: 1 }); }
     if ((f.kind === 'shop' || f.kind === 'shutter' || f.kind === 'izakaya') && r() < 0.45) { const vz = z0 + 0.7 + r() * 0.5, vn = r() < 0.5 ? 'vendA' : 'vendB', vu = uvc(CELL[vn]); const xa = Math.min(xs, out(0.72)), xbb = Math.max(xs, out(0.72)), vc = vn === 'vendA' ? [0.5, 0.56, 0.62] : [0.62, 0.58, 0.54];
       B.p.box(xa, 0, vz - 0.5, xbb, 1.83, vz + 0.5, side < 0 ? { px: vu, all: WH } : { nx: vu, all: WH }, { all: vc, px: [1, 1, 1], nx: [1, 1, 1] }, side < 0 ? { px: 1 } : { nx: 1 }); lights.push({ kind: 'vend', p: [out(1.15), 1.15, vz] }); }
     if (r() < 0.7) { const az = z1 - 0.9 - r() * 1.5, xa = Math.min(xs, out(0.35)), xbb = Math.max(xs, out(0.35)), au = uvc(CELL.acFront); B.p.box(xa, 0.1, az - 0.4, xbb, 0.7, az + 0.4, side < 0 ? { px: au, all: WH } : { nx: au, all: WH }, { all: [0.78, 0.77, 0.74], px: [1, 1, 1], nx: [1, 1, 1] }); }
@@ -194,10 +203,10 @@ export function buildWorld(opt, glb) {
       if (z < -62 && z > -77) { z = -77.5; continue; }   // 踏切
       const gap = rr() < (side > 0 ? 0.20 : 0.14) && z < 14 && !(z < -50 && z > -62);
       if (gap) { const gw = 5 + rr() * 5; yard(side, z - gw / 2, gw, rr); z -= gw + 0.4; continue; }
-      let fi, tries = 0; do { fi = (rr() * 8) | 0; if (z < -44 && z > -62 && rr() < 0.7) fi = [3, 4, 5, 7][(rr() * 4) | 0]; } while ((recent.includes(fi) || other.slice(-2).includes(fi)) && ++tries < 30); recent.push(fi); if (recent.length > 3) recent.shift(); used[side].push(fi);
+      let fi, tries = 0; do { fi = (rr() * 8) | 0; if (z < -44 && z > -62 && rr() < 0.7) fi = [3, 4, 5, 7][(rr() * 4) | 0]; else if (ST.pref && !ST.pref.includes(fi) && rr() < 0.6) fi = ST.pref[(rr() * ST.pref.length) | 0]; } while ((recent.includes(fi) || other.slice(-2).includes(fi)) && ++tries < 30); recent.push(fi); if (recent.length > 3) recent.shift(); used[side].push(fi);
       const fw = AT.fronts[fi].wm; if (z - fw < -62 && z > -62) { z = -62; continue; }
       const kind = AT.fronts[fi].kind, setback = (kind === 'house' || kind === 'apart') ? (rr() < 0.5 ? 1.5 + rr() * 0.8 : 0.25) : 0.1 + rr() * 0.25;
-      const tint = [0.92 + rr() * 0.14, 0.92 + rr() * 0.12, 0.92 + rr() * 0.14];
+      const tint = [(0.92 + rr() * 0.14) * ST.tint[0], (0.92 + rr() * 0.12) * ST.tint[1], (0.92 + rr() * 0.14) * ST.tint[2]];
       const useB = opt.b && glb && (opt.a ? (z < 6 && z > -30 && (kind === 'house')) : true);
       const L = useB ? bldB(side, z - (useB ? glb.houses[fi % glb.houses.length].w : fw) / 2, fi, Math.min(setback, 0.4) + 0.2, tint) : bldA(side, z - fw / 2, fi, setback, tint);
       const zc = (L.z0 + L.z1) / 2, wv = L.z1 - L.z0;
@@ -220,7 +229,7 @@ export function buildWorld(opt, glb) {
     for (let k = 0; k < 3; k++) card('weeds', x + side * (0.3 + k * 1.5), 0, zc + (rr() - 0.5) * gw * 0.6, 4, 0.7 + rr() * 0.5, k % 2 ? 'x' : 'z', [0.85, 0.95, 0.8]);
     B.p.quad([Math.min(x, x + side * 14), 0.005, zc + gw / 2], [Math.max(x, x + side * 14), 0.005, zc + gw / 2], [Math.max(x, x + side * 14), 0.005, zc - gw / 2], [Math.min(x, x + side * 14), 0.005, zc - gw / 2], WH, [0.42, 0.41, 0.43]);
   };
-  if (STAGE3) { plan(1, 202); zEnd[-1] = zEnd[1]; } else { plan(-1, 101); plan(1, 202); }   // ステージ3：道の左は川（家を建てない）
+  if (STAGE3) { plan(1, 202 + ST.off); zEnd[-1] = zEnd[1]; } else { plan(-1, 101 + ST.off); plan(1, 202 + ST.off); }   // ステージ3：道の左は川（家を建てない）
 
   // ---- 電柱と電線 ----
   const poles = [];
@@ -230,7 +239,7 @@ export function buildWorld(opt, glb) {
     const arm = (y, hw) => B.p.box(x - hw, y, z - 0.05, x + hw, y + 0.09, z + 0.05, { all: WH }, [0.45, 0.45, 0.5]);
     if (!o.small) { arm(8.75, 1.0); arm(7.85, 0.75); for (const ox of [-0.8, -0.25, 0.5]) B.p.cyl(x + ox, 8.84, z, 0.04, 0.03, 0.16, 5, WH, [0.8, 0.8, 0.84]); }
     if (o.trans) { B.p.cyl(x - side * 0.42, 6.6, z, 0.3, 0.3, 0.85, 10, WH, [0.55, 0.57, 0.62]); B.p.box(x - side * 0.6, 6.5, z - 0.3, x, 6.58, z + 0.3, { all: WH }, [0.4, 0.4, 0.45]); B.p.cyl(x - side * 0.42, 7.45, z, 0.05, 0.03, 0.2, 5, WH, [0.85, 0.85, 0.9]); }
-    if (o.ad === true) { const au = uvc(CELL.poleAd); B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { pz: au, all: WH }, [1, 1, 1]); }
+    if (o.ad === true) { const au = uvc(CELL.poleAd); if (SGT) { B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { all: WH }, [0.9, 0.9, 0.88]); B.sg.quad([x - 0.24, 1.7, z + 0.195], [x + 0.24, 1.7, z + 0.195], [x + 0.24, 2.6, z + 0.195], [x - 0.24, 2.6, z + 0.195], sgUV(SGT.cells.poleAd)); } else B.p.box(x - 0.24, 1.7, z + 0.17, x + 0.24, 2.6, z + 0.19, { pz: au, all: WH }, [1, 1, 1]); }
     if (o.lamp) { const lx = x - side * 1.3; B.p.box(Math.min(x, lx), 6.25, z - 0.03, Math.max(x, lx), 6.31, z + 0.03, { all: WH }, [0.5, 0.5, 0.55]); B.p.box(lx - 0.22, 6.12, z - 0.1, lx + 0.22, 6.25, z + 0.1, { ny: GL, all: WH }, { all: [0.6, 0.6, 0.65], ny: [1, 0.93, 0.78] }, { ny: 1.6 }); lights.push({ kind: 'lamp', p: [lx, 6.05, z] }); }
     if (o.sign) { const sx = x - side * 0.05, su = uvc(CELL[o.sign]); B.p.box(sx - 0.3, 2.75, z + 0.2, sx + 0.3, 3.35, z + 0.22, { pz: su, all: WH }, [1, 1, 1]); }
     poles.push({ x, z, H, small: o.small });
@@ -321,9 +330,10 @@ export function buildWorld(opt, glb) {
   let s4 = null; if (STAGE4) s4 = buildStage4({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ4（docs/78 §36）
   const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }) };
   if (neonTex) mats.neon = paintMat(neonTex, { detail: false });
+  if (SGT) mats.sg = paintMat(SGT.tex);
   const meshes = {};
   mats.gnd = mats.p;
-  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'neon']) { if (!B[k] || !B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd'; root.add(m); meshes[k] = m; }
+  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'neon', 'sg']) { if (!B[k] || !B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd' && k !== 'sg'; root.add(m); meshes[k] = m; }
   { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); if (NOON) g.setAttribute('aK', new THREE.Float32BufferAttribute(W.k, 3)); g.setIndex(W.i);
     const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
 
@@ -336,9 +346,9 @@ export function buildWorld(opt, glb) {
   // 縦画面の版（slice2、docs/78）：路地（道幅 6.4m）を「幅のある通り」へ広げる。中央の帯（|x|<=2.8m）を横に伸ばし、その外（電柱・塀・家）はそのまま外へ 2.4m ずらす＝道幅 11.2m。
   //  道を横切る物（踏切・電線・路面の絵）は伸び、道の脇の物は形を保つ。既存の街の部品をそのまま使う（作り直さない）。
   { const WB = WIDE.band, WA = WIDE.add, f = wideX;
-    for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'neon', 'wire']) { const m = meshes[k]; if (!m) continue; for (const an of ['position', 'aNext']) { const a = m.geometry.attributes[an]; if (!a) continue; for (let i = 0; i < a.count; i++) a.setX(i, f(a.getX(i))); a.needsUpdate = true; } m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
+    for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'neon', 'wire', 'sg']) { const m = meshes[k]; if (!m) continue; for (const an of ['position', 'aNext']) { const a = m.geometry.attributes[an]; if (!a) continue; for (let i = 0; i < a.count; i++) a.setX(i, f(a.getX(i))); a.needsUpdate = true; } m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
     for (const L of lots) L.xs = f(L.xs); for (const pl of poles) pl.x = f(pl.x); for (const li of lights) li.p[0] = f(li.p[0]); }
-  for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex]) if (t) stat.texBytes += t.userData.bytes || 0;
+  for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex, SGT && SGT.tex]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
   if (s1) stat.stage1 = s1.stat;
   if (s2) stat.stage2 = s2.stat;

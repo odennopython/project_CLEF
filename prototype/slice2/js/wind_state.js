@@ -31,8 +31,9 @@ Object.assign(W, { dir: -1, dirSet: false, v1: D1.slice(), v4: D4.slice(), t1: D
 for (const k of ['uWDir', 'uWDir4']) if (!U[k]) U[k] = { value: new THREE.Vector3() };
 if (!U.uGust) U.uGust = { value: 0 }; if (!U.uNagi) U.uNagi = { value: new THREE.Vector4(0, 0, 0, 0) }; if (!U.uNagiT) U.uNagiT = { value: 0 };
 if (!U.uNagiPush) U.uNagiPush = { value: new THREE.Vector4(0, 0, 0, 0) }; if (!U.uCloudOff) U.uCloudOff = { value: new THREE.Vector2(0, 0) };
-// マフラー・髪へ渡す、世界の向きの風の力（強さ×突風。乗り物の向かい風は別に足されている）。[x, z]
-W.force = () => { const L = Math.min(1, W.level * (1 + 0.45 * W.gust) + 0.08 * W.gust); return [W.v1[0] * L, W.v1[1] * L]; };
+// マフラー・髪へ渡す、世界の向きの風の力 [x, z]：既定の向きからのずれ×強さ（突風込み）と、突風そのものの上乗せ。合図が無ければ 0＝前のマフラーと同じ
+//   （マフラーの形はオーナーが詰めた物（docs/78 §27）。既定の向きの風は、走りの向かい風 s.wind として元から入っている）
+W.force = () => { const L = Math.min(1, W.level * (1 + 0.45 * W.gust) + 0.08 * W.gust); return [(W.v1[0] - D1[0]) * L + W.v1[0] * W.gust * 0.35, (W.v1[1] - D1[1]) * L + W.v1[1] * W.gust * 0.35]; };
 const _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const center = () => { const h = R.hero && R.hero.root, e = R.enemy && R.enemy.root; if (!h) return false; h.getWorldPosition(_c);
   if (e && e.visible && e.parent) { e.getWorldPosition(_d); if (_d.distanceTo(_c) < 12) _c.lerp(_d, 0.5); } _c.y += 0.9; W.center = [_c.x, _c.y, _c.z]; return true; };

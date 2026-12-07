@@ -1,6 +1,18 @@
 // (A) の続き：建物の正面8種・側面2種・小物の升・路面・植木の板・(C) 遠景の描いた板・細部の繰り返し
 import * as THREE from 'three';
 import { mulberry, hsl, JP, canvas, Pair, grunge, drip, wallPattern, windowAt, acUnit, pipe, signText, door } from './paint.js';
+import { STAGE } from './mat.js';
+// ステージごとの看板の文字（docs/89 S-1：ステージ1〜4 が同じ看板だった）。下絵は起動時に描くので、文字を替えても絵の容量は増えない。
+//   fr：正面の看板（FRONTS の番号 → [看板, 小さな添え書き]）。sleeve：袖看板 6 枚 [文字, 地, 字]。pole：電柱の広告
+const SIGNS = {
+  '2': { fr: { 3: ['甘味処 あかね', 'あんみつ・かき氷・おしるこ'], 4: ['金物 かねた', '包丁研ぎ・合鍵'], 5: ['酒処 ゆうひ', ''], 7: ['夕凪接骨院', 'YUNAGI BONESETTER'] },
+    sleeve: [['金魚', '#f6efe0', '#c4362a'], ['甘味', '#5a2a22', '#f6d9a0'], ['団子', '#f2e6cc', '#9a3a28'], ['紙', '#e8dcc0', '#3a2a22'], ['茶', '#2e3a2a', '#e8d9a8'], ['氷', '#f4f6f6', '#2a5aa8']], pole: '朱屋呉服店' },
+  '3': { fr: { 3: ['川口商店', 'KAWAGUCHI SHOTEN'], 4: ['釣具 むくどり', '餌・仕掛け・貸し竿'], 5: ['小料理 かわせみ', ''], 7: ['どてした医院', 'DOTESHITA CLINIC'] },
+    sleeve: [['釣具', '#25354f', '#e8e0c8'], ['銭湯', '#f2efe6', '#2a5a8a'], ['米', '#e9e2cc', '#3a3a3a'], ['質', '#2a2a30', '#e8d8a8'], ['ラーメン', '#c7352a', '#fbeeca'], ['酒', '#3a2e4f', '#f1e0a8']], pole: '星見ボート' },
+  '4': { fr: { 3: ['閉店売りつくし', 'ありがとうございました'], 4: ['貸店舗', 'TENANT WANTED'], 5: ['スナック 灯', ''], 7: ['高架下歯科', 'KOKASHITA DENTAL'] },
+    sleeve: [['スナック', '#2a1f3a', '#f0a8d0'], ['麻雀', '#1f3a2a', '#f0e8c8'], ['カラオケ', '#3a2050', '#f8e070'], ['ホルモン', '#c7352a', '#fbeeca'], ['質', '#2a2a30', '#e8d8a8'], ['貸', '#f2f2ee', '#2a2a30']], pole: '再開発の説明会' },
+};
+const SG = SIGNS[STAGE] || null;
 
 const FRONTS = [
   { wm: 8.0, hm: 6.4, floors: 2, wall: 'mortar', col: '#d9cfc0', ground: 'house', seed: 11 },
@@ -14,6 +26,7 @@ const FRONTS = [
 ];
 
 function front(P, f) {
+  const sg = SG && SG.fr[FRONTS.indexOf(f)], sign = sg ? sg[0] : f.sign, sub = (d) => (sg ? sg[1] : d);   // ステージごとの看板（S-1）
   const r = mulberry(f.seed * 7919), g = P.a, e = P.e, W = f.wm, H = f.hm, fh = (H - 0.4) / f.floors;
   wallPattern(g, r, f.wall, 0, 0, W, H, f.col); grunge(g, r, 0, 0, W, H);
   // 軒・笠木
@@ -49,7 +62,7 @@ function front(P, f) {
     g.fillStyle = '#6f7480'; g.fillRect(W - 1.1, H - 1.3, 0.34, 0.42); g.fillStyle = '#c9ccd0'; g.beginPath(); g.arc(W - 0.93, H - 1.1, 0.1, 0, 7); g.fill(); pipe(g, W - 0.95, H - 0.9, H, '#77736e', 0.04);   // ガスのメーター
   } else if (f.ground === 'shop') {
     // 硝子戸の店：灯った棚の描き込み
-    signText(P, f.sign, 0.5, gy - 0.25, W - 1, 0.7, { bg: '#f3ead2', fg: '#28507a', sub: 'YAMANE FRUITS & VEGETABLES', lit: 0.25 });
+    signText(P, sign, 0.5, gy - 0.25, W - 1, 0.7, { bg: '#f3ead2', fg: '#28507a', sub: sub('YAMANE FRUITS & VEGETABLES'), lit: 0.25 });
     const sx = 0.6, sw = W - 1.2, sy = gy + 0.75, sh = gh - 0.75; g.fillStyle = '#3b3a44'; g.fillRect(sx - 0.07, sy - 0.07, sw + 0.14, sh + 0.07);
     const gg = g.createLinearGradient(0, sy, 0, sy + sh); gg.addColorStop(0, '#f6d9a0'); gg.addColorStop(0.5, '#d9a468'); gg.addColorStop(1, '#8a5a3c'); g.fillStyle = gg; g.fillRect(sx, sy, sw, sh);
     const eg = e.createLinearGradient(0, sy, 0, sy + sh); eg.addColorStop(0, '#b0b0b0'); eg.addColorStop(1, '#585858'); e.fillStyle = eg; e.fillRect(sx, sy, sw, sh);
@@ -68,7 +81,7 @@ function front(P, f) {
     g.fillStyle = '#3b3a44'; e.fillStyle = '#000'; for (let i = 1; i < 4; i++) { g.fillRect(sx + sw * i / 4 - 0.025, sy, 0.05, sh); e.fillRect(sx + sw * i / 4 - 0.025, sy, 0.05, sh); }
     for (let i = 0; i < 3; i++) { const px = sx + 0.2 + r() * (sw - 0.8), pw = 0.3 + r() * 0.2; g.fillStyle = hsl(r() * 360, 20, 88); g.fillRect(px, sy + 0.5 + r() * 0.6, pw, pw * 1.4); e.fillStyle = 'rgba(0,0,0,0.5)'; e.fillRect(px, sy + 0.5, pw, pw * 1.4); }  // 貼り紙
   } else if (f.ground === 'shutter') {
-    signText(P, f.sign, 0.4, gy - 0.3, W - 0.8, 0.75, { bg: '#56708a', fg: '#f3efe4', sub: 'ドライ・仕上げ・即日', subc: '#ece0b0' });
+    signText(P, sign, 0.4, gy - 0.3, W - 0.8, 0.75, { bg: '#56708a', fg: '#f3efe4', sub: sub('ドライ・仕上げ・即日'), subc: '#ece0b0' });
     const sx = 0.5, sw = W - 2.4, sy = gy + 0.7, sh = gh - 0.7; g.fillStyle = '#b3b6b8'; g.fillRect(sx, sy, sw, sh);
     for (let yy = sy; yy < sy + sh; yy += 0.09) { g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(sx, yy, sw, 0.02); g.fillStyle = 'rgba(10,10,40,0.22)'; g.fillRect(sx, yy + 0.06, sw, 0.03); }
     for (let i = 0; i < 40; i++) { const rx = sx + r() * sw, ry = sy + sh - r() * r() * sh; const rr = 0.05 + r() * 0.3; const gr = g.createRadialGradient(rx, ry, 0, rx, ry, rr); gr.addColorStop(0, `rgba(140,70,35,${0.2 + r() * 0.3})`); gr.addColorStop(1, 'rgba(140,70,35,0)'); g.fillStyle = gr; g.fillRect(rx - rr, ry - rr, rr * 2, rr * 2); }
@@ -76,7 +89,7 @@ function front(P, f) {
     door(P, r, W - 1.6, H - 2.05, 0.9, 2.05, '#5d6b73'); grunge(g, r, sx, sy, sw, sh, { k: 0.4 });
   } else if (f.ground === 'izakaya') {
     g.fillStyle = '#3a2a26'; g.fillRect(0.3, gy + 0.1, W - 0.6, gh - 0.1); wallPattern(g, r, 'wood', 0.3, gy + 0.1, W - 0.6, gh - 0.1, '#4a342c');
-    signText(P, f.sign, 0.8, gy - 0.2, W - 1.6, 0.8, { bg: '#2a1f1c', fg: '#f3d9a0', lit: 0.0 });
+    signText(P, sign, 0.8, gy - 0.2, W - 1.6, 0.8, { bg: '#2a1f1c', fg: '#f3d9a0', lit: 0.0 });
     const dx = W * 0.3, dw = 1.9; g.fillStyle = '#ffd994'; g.fillRect(dx, H - 2.0, dw, 2.0); e.fillStyle = '#fff'; e.fillRect(dx, H - 2.0, dw, 2.0);
     g.strokeStyle = '#4a3026'; g.lineWidth = 0.035; for (let i = 0; i <= 6; i++) { g.beginPath(); g.moveTo(dx + dw * i / 6, H - 2); g.lineTo(dx + dw * i / 6, H); g.stroke(); e.fillStyle = '#000'; e.fillRect(dx + dw * i / 6 - 0.02, H - 2, 0.04, 2); } for (let j = 0; j < 5; j++) { g.beginPath(); g.moveTo(dx, H - 2 + j * 0.4); g.lineTo(dx + dw, H - 2 + j * 0.4); g.stroke(); }
     for (let i = 0; i < 4; i++) { const nx = dx - 0.05 + i * (dw + 0.1) / 4; g.fillStyle = '#27365f'; g.fillRect(nx, H - 2.15, (dw + 0.1) / 4 - 0.03, 0.75); e.fillStyle = 'rgba(0,0,0,1)'; e.fillRect(nx, H - 2.15, (dw + 0.1) / 4 - 0.03, 0.75); g.fillStyle = '#f2ecdc'; g.font = `800 0.34px ${JP}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('酒処なぎ'[i], nx + dw / 8, H - 1.75); }   // 暖簾
@@ -84,7 +97,7 @@ function front(P, f) {
       const lg = g.createRadialGradient(lx, H - 1.75, 0, lx, H - 1.75, 1.2); lg.addColorStop(0, 'rgba(255,90,50,0.45)'); lg.addColorStop(1, 'rgba(255,90,50,0)'); g.fillStyle = lg; g.fillRect(lx - 1.2, H - 2.95, 2.4, 2.4); }   // 赤提灯
     signText(P, '営業中', W - 1.6, H - 1.5, 0.35, 1.0, { vertical: true, bg: '#efe8d6', fg: '#2a2a30' });
   } else if (f.ground === 'clinic') {
-    signText(P, f.sign, 0.6, gy - 0.1, 3.6, 0.6, { bg: '#f4f6f6', fg: '#2c7a78', sub: 'MINATO DENTAL CLINIC', subc: '#6aa', lit: 0.5 });
+    signText(P, sign, 0.6, gy - 0.1, 3.6, 0.6, { bg: '#f4f6f6', fg: '#2c7a78', sub: sub('MINATO DENTAL CLINIC'), subc: '#6aa', lit: 0.5 });
     const sx = 0.7, sw = 3.4; g.fillStyle = '#d7efe9'; g.fillRect(sx, H - 2.3, sw, 2.3); e.fillStyle = '#555'; e.fillRect(sx, H - 2.3, sw, 2.3);
     for (let i = 0; i < 17; i++) for (let j = 0; j < 11; j++) { const bx = sx + i * 0.2, by = H - 2.3 + j * 0.2 + 0.05; g.fillStyle = hsl(165 + r() * 30, 30 + r() * 20, 55 + r() * 25); g.fillRect(bx + 0.012, by + 0.012, 0.176, 0.176); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(bx + 0.03, by + 0.03, 0.06, 0.05); g.fillStyle = 'rgba(20,50,60,0.25)'; g.fillRect(bx + 0.1, by + 0.1, 0.07, 0.07); e.fillStyle = `rgba(0,0,0,${r() * 0.5})`; e.fillRect(bx, by, 0.2, 0.2); }
     g.fillStyle = '#6f8f8c'; g.fillRect(sx - 0.06, H - 2.36, sw + 0.12, 0.06); grunge(g, r, sx, H - 2.3, sw, 2.3, { k: 0.3 });   // ガラスブロック
@@ -112,6 +125,23 @@ function side(P, s) {
 export const CELL = {};
 const cell = (name, x, y, w, h, wm, hm) => (CELL[name] = { x, y, w, h, wm, hm, tex: 2 });
 
+// ステージごとの看板の小さな下絵（docs/89 S-1）。焼いた街の絵（KTX2）は全ステージ共通なので、看板だけを起動時に描いて上から貼る。
+//   1024×768（ミップ込み約 4.2MB）。袖看板 6 枚（128×384）・電柱の広告（128×256）・正面の看板 4 本（120px/m の帯）。SIGNS の無いステージ（1・5）は null
+const SG_RECT = { shop: [0.5, -0.25, -1, 0.7], shutter: [0.4, -0.3, -0.8, 0.75], izakaya: [0.8, -0.2, -1.6, 0.8], clinic: [0.6, -0.1, 3.6, 0.6] };   // 正面の絵の上の看板の位置（x, gy からの y, 幅（負なら W から引く）, 高さ）＝ front() と同じ
+export function makeStageSigns() {
+  if (!SG) return null;
+  const P = new Pair(1024, 768), g = P.a, r = mulberry(5151), cells = {}, fr = {};
+  const C = (name, x, y, w, h, wm, hm, fn) => { cells[name] = { x, y, w, h }; P.cell(x, y, w, h, wm, hm); fn(wm, hm); };
+  SG.sleeve.forEach(([t, bg, fg], i) => C('sleeve' + i, i * 128, 0, 128, 384, 0.5, 1.5, (W, H) => { signText(P, t, 0, 0, W, H, { vertical: true, bg, fg, lit: 0.42 }); grunge(g, r, 0, 0, W, H, { k: 0.1, base: false, streaks: 40 }); }));
+  C('poleAd', 768, 0, 128, 256, 0.45, 0.9, (W, H) => { signText(P, SG.pole, 0, 0, W, H, { vertical: true, bg: '#f2efe6', fg: '#b3352c' }); g.fillStyle = '#2c4a8c'; g.fillRect(0, H - 0.14, W, 0.14); });
+  let row = 0;
+  for (const [i, [t, sb]] of Object.entries(SG.fr)) { const f = FRONTS[+i], R = SG_RECT[f.ground]; if (!R) continue; const W = f.wm, H = f.hm, gy = H - (H - 0.4) / f.floors;
+    const sw = R[2] < 0 ? W + R[2] : R[2], sh = R[3], px = Math.round(sw * 120), py = Math.round(sh * 120);
+    const o = f.ground === 'shop' ? { bg: '#f3ead2', fg: '#28507a', sub: sb, lit: 0.25 } : f.ground === 'shutter' ? { bg: '#56708a', fg: '#f3efe4', sub: sb, subc: '#ece0b0' } : f.ground === 'izakaya' ? { bg: '#2a1f1c', fg: '#f3d9a0', lit: 0.0 } : { bg: '#f4f6f6', fg: '#2c7a78', sub: sb, subc: '#6aa', lit: 0.5 };
+    C('fr' + i, 0, 384 + row * 96, px, py, sw, sh, () => { signText(P, t, 0, 0, sw, sh, o); grunge(g, r, 0, 0, sw, sh, { k: 0.12, base: false, streaks: 20 }); });
+    fr[i] = { x: R[0], y: gy + R[1], w: sw, h: sh }; row++; }
+  P.end(); const tex = P.texture(); return { tex, cells, fr, S: [1024, 768] };
+}
 export function makeAtlases() {
   const out = { tex: [], fronts: [], sides: [] };
   for (let a = 0; a < 2; a++) {
@@ -141,10 +171,10 @@ function props(P) {
     g.fillStyle = '#1e2026'; g.fillRect(0.12, 1.52, W - 0.24, 0.2); g.fillStyle = 'rgba(0,0,30,0.15)'; g.fillRect(0, H - 0.1, W, 0.1); grunge(g, r, 0, 1.1, W, H - 1.1, { k: 0.15, streaks: 60 });
   }));
   // 袖看板 ×6（内照式）
-  [['理容', '#f4f1ea', '#b5352e'], ['酒', '#27304f', '#f1e0a8'], ['中華そば', '#c7352a', '#fbeeca'], ['喫茶', '#3c2a22', '#f0c98a'], ['薬', '#f2f6f2', '#2f8a56'], ['たばこ', '#f6efe0', '#a3322c']].forEach(([t, bg, fg], i) =>
+  (SG ? SG.sleeve : [['理容', '#f4f1ea', '#b5352e'], ['酒', '#27304f', '#f1e0a8'], ['中華そば', '#c7352a', '#fbeeca'], ['喫茶', '#3c2a22', '#f0c98a'], ['薬', '#f2f6f2', '#2f8a56'], ['たばこ', '#f6efe0', '#a3322c']]).forEach(([t, bg, fg], i) =>
     C('sleeve' + i, 600 + i * 132, 0, 128, 384, 0.5, 1.5, (W, H) => { signText(P, t, 0, 0, W, H, { vertical: true, bg, fg, lit: 0.42 }); grunge(g, r, 0, 0, W, H, { k: 0.1, base: false, streaks: 40 }); }));
   C('stripe', 1400, 0, 64, 256, 0.3, 1.2, (W, H) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e0b63a' : '#24252c'; g.beginPath(); g.moveTo(0, i * 0.2 - 0.2); g.lineTo(W, i * 0.2); g.lineTo(W, i * 0.2 + 0.2); g.lineTo(0, i * 0.2); g.fill(); } grunge(g, r, 0, 0, W, H, { k: 0.1 }); });
-  C('poleAd', 1470, 0, 128, 256, 0.45, 0.9, (W, H) => { signText(P, '山根医院', 0, 0, W, H, { vertical: true, bg: '#f2efe6', fg: '#b3352c' }); g.fillStyle = '#2c4a8c'; g.fillRect(0, H - 0.14, W, 0.14); });
+  C('poleAd', 1470, 0, 128, 256, 0.45, 0.9, (W, H) => { signText(P, SG ? SG.pole : '山根医院', 0, 0, W, H, { vertical: true, bg: '#f2efe6', fg: '#b3352c' }); g.fillStyle = '#2c4a8c'; g.fillRect(0, H - 0.14, W, 0.14); });
   // (B) の立体に被せる無地の壁（色は頂点色で付ける。ここは塗りむら・雨染み・裾の汚れだけ）
   C('wallPlain', 1616, 0, 430, 508, 8, 6.4, (W, H) => { g.fillStyle = '#e9e6e2'; g.fillRect(0, 0, W, H); grunge(g, r, 0, 0, W, H, { k: 1.6, streaks: 70, strokes: 1400 }); for (let i = 0; i < 24; i++) drip(g, r, r() * W, 2.4 + r() * 2, 0.5 + r() * 1.4, 0.04 + r() * 0.06, 0.2); });
   // 灯った部屋の中（窓の奥。位置で切り取って使う）

@@ -22,7 +22,7 @@ export class Cloth {
       const wAt = (r) => s.w0 + (s.w1 - s.w0) * Math.min(1, r / (R - 1) * 1.6);
       if (!s.init) { s.init = true; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, u = c / (C - 1); p[k].lerpVectors(A[0], A[1], u); p[k].z += r * dl * 0.95; p[k].y += (u - 0.5) * (wAt(r) - s.w0) - r * dl * 0.15; q[k].copy(p[k]); } }
       const sub = dt > 0 ? 3 : 0, h = dt / 3;
-      const E = this.env, ex = E ? E[0] * 18 : 0, ez = E ? E[1] * 18 : 0;   // 世界の風（docs/93 §7.3 P0-2：wind_state.js の向き×強さ。走りの向かい風 s.wind に足す）。無ければ前のまま
+      const E = this.env, ex = E ? E[0] * 12 : 0, ez = E ? E[1] * 12 : 0;   // 世界の風（docs/93 §7.3 P0-2：wind_state.js の向き×強さ。走りの向かい風 s.wind に足す）。無ければ前のまま
       for (let it = 0; it < sub; it++) {
         const damp = Math.pow(0.1, h);
         for (let r = 1; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, v = r / (R - 1), u = c / (C - 1), ph = t * 7.5 - v * 5.2 + s.phase + (u - 0.5) * 1.6;
