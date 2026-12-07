@@ -513,6 +513,7 @@ async function makeVRMChar(o, gltf) {
     const drop = (o) => o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(dm); });
     drop(root); streamers.forEach((x) => drop(x.group)); if (cloth) drop(cloth.group);
     if (built.atlas) built.atlas.dispose(); if (built.thMap) built.thMap.dispose();
+    for (const t of [built.atlas, built.thMap]) { const im = t && t.image; if (im && im.getContext) im.width = im.height = 0; }   // 2D の下絵（アトラス 1024²〜2048²＋顔影）を 0 に縮める：iOS Safari は canvas の裏の領域を GC まで手放さず、戦いごとに 2 枚ずつ溜まる（docs/78 §44）
     try { VRMUtils.deepDispose(vrm.scene); } catch (e) { /* */ }
     C.disposed = true; };
   C.stats = () => { let tris = 0; for (const m of meshes) if (!(lodOn && lo && m === meshes[0])) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; if (lodOn && lo) tris += lo.geometry.index.count / 3;   // 簡略版を描いている間は、本体の代わりにその三角形を数える

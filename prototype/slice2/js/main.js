@@ -39,10 +39,16 @@ if (qArg === 'reset') { try { localStorage.removeItem('slice.autoq'); } catch (e
 // iPhone/iPad（touch 端末）は低い段から始める：高（画素比 2・MSAA 4・影 2048）は GPU 約 170MB で、iOS Safari が「問題が起きました」と閉じる（実機で発生）。?q=high で上書きできる
 const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/i.test(navigator.platform || ''));
 let qStart = qFixed ? PRESET[qArg] : (MOBILE ? PRESET.low : 0);
+// ── 前回の最後の記録（docs/78 §44）：pagehide／hidden が記録されていない＝異常終了（落ちた疑い）。起動の段をもう 1 つ軽くする（1 日以内・自動の時だけ。?q= の固定は触らない）。記録は 1 秒ごとに localStorage へ（下の crumb）
+const PREV = (() => { try { const s = JSON.parse(localStorage.getItem('slice.crumb') || 'null'); if (s && typeof s === 'object' && s.v === 1) { s.abnormal = !s.clean; return s; } } catch (e) { /* 読めない時は無いものとして */ } return null; })();
+const ABN = !!(PREV && PREV.abnormal && Date.now() - (PREV.at || 0) < 864e5 && !qFixed && !Q.has('fresh'));
+if (ABN) { qStart = Math.min(LADDER.length - 1, Math.max(qStart, +PREV.qlv || 0) + 1); try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: qStart, t: Date.now() })); } catch (e) { /* 覚えられなくても今回は軽い */ } }   // 1 日は軽い段で始める（きれいに終わっても戻さない）
 if (!qFixed) { try { const s = JSON.parse(localStorage.getItem('slice.autoq') || 'null'); if (s && Date.now() - s.t < 864e5 && s.lv > qStart && s.lv < LADDER.length) qStart = s.lv; } catch (e) { /* 読めない時は高から */ } }   // 前回の自動の結果（1日だけ覚える）
 const QS = qOf(qStart);
 // 起動時に決める物（途中では変えない）：人物のアトラス・影の地図の大きさ。低い段だけ小さくする
-const LOADQ = { atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
+const TEXDROP = Q.has('texdrop') ? +Q.get('texdrop') : (QS.level >= LADDER.length - 1 ? 2 : QS.level >= PRESET.low ? 1 : 0);   // 焼いた街の絵の一番大きい段を捨てる数（docs/78 §44）：low は 1（2048²→1024²、GPU 約 100MB → 約 40MB）、異常終了の後（l1）は 2。起動時に決める
+const LOADQ = { texDrop: TEXDROP, atlas: Q.has('atlas') ? +Q.get('atlas') : (QS.level >= PRESET.low ? 1024 : 2048), shadow: Q.has('shadowRes') ? +Q.get('shadowRes') : (QS.level >= PRESET.low ? 1024 : 2048) };
+const LEAN = Q.get('lean') !== '0';   // 起動のメモリの山を下げる手（docs/78 §44）：KTX2 の変換を 2 本ずつ・GPU へ送った後の CPU 側の写しを捨てる・人物を 1 人ずつ組む・VRM の元データを保持しない。?lean=0 で前の動き（比べる用）
 const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => { OFF[k] = true; });   // ?off=seam,spdcam,bank,roll（速さの要素、docs/78 §24）,bloom,rays,flare,cap,tell,sparks,flares,trail,glow,kick,tier,sun：光の効果を種類ごとに切る（眩しさの原因の切り分け。docs/78 §12）
 const opt = { off: OFF, a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
@@ -50,11 +56,33 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: fals
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
+// ── 落ちる直前の記録（docs/78 §44）：1 秒ごと（と読み込みの節目）に localStorage の slice.crumb へ最後の状態を書く。閉じる時（pagehide・hidden）は clean:true。次の起動で clean でなければ異常終了（L.prevCrumb.abnormal）。
+//    表示はしない。開発者モード（js/dev.js）が window.__slice.crumb()（今の値）と window.__slice.prevCrumb（前回の最後の記録＋abnormal）を読む
+L.prevCrumb = PREV; L.abnormalStart = ABN;
+{ const CR = { v: 1, clean: false, at: 0, t0: Date.now(), abn: ABN ? (+PREV.abn || 0) + 1 : 0, ph: 'start', up: 0, fps: 0, qlv: qStart, q: '', stage: 0, ei: -1, mode: '', phase: '', sec: 0, calls: 0, tris: 0, tex: 0, geo: 0, progs: 0, heapMB: null, heapLim: null, ctxLost: 0, ctxRestored: 0, tickErr: 0, errs: [], mobile: MOBILE, ua: navigator.userAgent.slice(0, 120), size: null };
+  const ring = new Float32Array(120); let ri = 0, rn = 0, lastW = 0;
+  const fill = () => { try { const w = Math.round(performance.now()), I = L.info || {}, Rr = window.RIDE || {}, S = Rr.combat && Rr.combat.sim && Rr.combat.sim();
+      CR.at = Date.now(); CR.up = +(w / 1000).toFixed(1); CR.qlv = L.Q ? L.Q.level : qStart; CR.q = L.Q ? L.Q.name : ''; CR.stage = (Rr.stages && Rr.stages.n) || 0; CR.ei = S ? S.ei : -1; CR.mode = S ? S.mode : ''; CR.phase = Rr.state ? Rr.state.phase : ''; CR.sec = Rr.time ? +Rr.time.real.toFixed(1) : 0;
+      if (rn) { const a = Array.from(ring.subarray(0, Math.min(rn, 120))).sort((x, y) => x - y); CR.fps = +(1000 / a[a.length >> 1]).toFixed(1); }
+      CR.calls = I.calls || 0; CR.tris = I.tris || 0; CR.tex = I.textures || 0; CR.geo = I.geometries || 0; try { CR.progs = renderer.info.programs ? renderer.info.programs.length : 0; } catch (e) { /* */ }
+      const pm = performance.memory; if (pm) { CR.heapMB = +(pm.usedJSHeapSize / 1048576).toFixed(1); CR.heapLim = +(pm.jsHeapSizeLimit / 1048576).toFixed(0); }
+      CR.ctxLost = L.ctxLost || 0; CR.ctxRestored = L.ctxRestored || 0; CR.tickErr = L.tickErr || 0; CR.size = L.size || null; } catch (e) { /* 記録の失敗で遊びを止めない */ } };
+  const put = () => { try { localStorage.setItem('slice.crumb', JSON.stringify(CR)); } catch (e) { /* 書けなくても遊べる */ } };
+  L.crumb = () => { fill(); return CR; };   // 今の値（呼ぶたびに最新へ）。dev.js から window.__slice.crumb()
+  L.crumbMark = (ph) => { CR.ph = ph; fill(); put(); };   // 読み込みの節目（落ちた時にどこまで進んでいたか）
+  L.crumbFeed = (ms) => { ring[ri] = ms; ri = (ri + 1) % 120; rn++; const w = performance.now(); if (w - lastW < 1000 || document.hidden) return; lastW = w; fill(); put(); };   // 毎コマの入口：1 秒に 1 回だけ書く（JSON 約 600 バイト）
+  const note = (m) => { try { CR.errs.push(String(m).slice(0, 140)); if (CR.errs.length > 3) CR.errs.shift(); } catch (e) { /* */ } };
+  addEventListener('error', (e) => note('E ' + (e && e.message) + ' ' + String((e && e.filename) || '').split('/').pop() + ':' + (e && e.lineno)));
+  addEventListener('unhandledrejection', (e) => note('R ' + (e && e.reason && (e.reason.message || e.reason))));
+  L.crumbErr = note;
+  const bye = () => { CR.clean = true; fill(); put(); }, back = () => { CR.clean = false; put(); };   // 裏へ回る・閉じる＝正常。戻ったらまた「動いている」
+  document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else back(); }); addEventListener('pagehide', bye); addEventListener('pageshow', back);
+  put(); }
 // ── 壊れた時の落ち方（docs/78 §42）──
 // WebGL の文脈が失われた時（iOS Safari はメモリ不足・長い裏回りで文脈を捨てる）。空の絵・影の地図・描画先は描き直さないと戻らないので、読み直す。続けて失われる端末は、次の起動から最低の画質にする（自動画質の保存を借りる）。同じ窓で 3 回までしか読み直さない
 { let tm = 0; const bail = () => { let n = 0; try { n = +(sessionStorage.getItem('slice.ctxN') || 0); sessionStorage.setItem('slice.ctxN', String(n + 1)); } catch (e) { /* 数えられなくても読み直す */ }
     if (n >= 3 || L.noReload) return; try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: LADDER.length - 2, t: Date.now() })); } catch (e) { /* */ } try { location.reload(); } catch (e) { /* */ } };
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); L.ctxLost = (L.ctxLost || 0) + 1; clearTimeout(tm); tm = setTimeout(bail, 3000); console.warn('[slice] WebGL の文脈が失われた'); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); L.ctxLost = (L.ctxLost || 0) + 1; clearTimeout(tm); tm = setTimeout(bail, 3000); console.warn('[slice] WebGL の文脈が失われた'); if (L.crumbMark) L.crumbMark('ctxlost'); });
   canvas.addEventListener('webglcontextrestored', () => { clearTimeout(tm); L.ctxRestored = (L.ctxRestored || 0) + 1; bail(); }); }
 // ページを離れる時に GPU を先に手放す（iOS Safari はステージの読み直し＝ページ遷移のたびに、前のページの描画面・テクスチャを遅れて解放する。続けて遷移すると溜まって落ちる）。戻る／進むのキャッシュから戻った時は、文脈が無いので読み直す
 addEventListener('pagehide', () => { try { L.noReload = true; L.released = true; renderer.dispose(); renderer.forceContextLoss(); canvas.width = canvas.height = 1; } catch (e) { /* 手放せなくても離れる */ } });
@@ -101,12 +129,17 @@ async function loadBaked() {
   try {
     const meta = await (await fetch(ASSETS + 'tex/meta.json')).json();
     const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
-    const kl = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/basis/').detectSupport(renderer);
+    const kl = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/basis/').detectSupport(renderer); if (LEAN) kl.setWorkerLimit(2);   // 変換の作業者（wasm 付き）は既定 4 本。2 本で足りる（起動の山を下げる）
+
     if (Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = renderer.extensions.has('WEBGL_compressed_texture_astc');   // 検証用：Linux では three が ASTC を切る（Mesa の擬似対応のため）。iPhone と同じ ASTC の道を headless で通す
     const names = ['front0', 'front1', 'front2', 'road', 'foliage', 'boards', 'sky0', 'sky1'], tex = {};
     await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + '.ktx2'); }));
     kl.dispose();
+    // 画質が低い時は、いちばん大きい段（ミップの先頭）を捨てる：facade 3 枚（2048²）と看板（4096×1024）が GPU の大半（ミップ込みで約 80MB）。UV は 0〜1 のままなので、解像度だけが下がる
+    if (LOADQ.texDrop) for (const n of ['front0', 'front1', 'front2', 'boards', 'road']) { const t = tex[n], kk = n === 'road' ? (LOADQ.texDrop > 1 ? 1 : 0) : LOADQ.texDrop; if (!kk || !t.mipmaps || t.mipmaps.length < kk + 4) continue; t.mipmaps = t.mipmaps.slice(kk); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
     const fmt = tex.front0.format, F = { 37808: 'ASTC_4x4', 37492: 'ETC2_RGBA8', 36492: 'BC7', 33779: 'DXT5', 1023: 'RGBA8' };
+    // GPU へ送り終えたら CPU 側の画素（ミップ込みで low 約 45MB、high 約 100MB）を捨てる。夕方↔夜で送り直す空（sky0/1）は残す。文脈が失われたら読み直すので、再送は要らない
+    if (LEAN) for (const n of ['front0', 'front1', 'front2', 'road', 'foliage', 'boards']) { const t = tex[n]; t.onUpdate = () => { t.mipmaps = []; t.onUpdate = null; }; }
     L.loadInfo.tex = { baked: true, ms: Math.round(performance.now() - t0), format: F[fmt] || fmt, fileMB: +(Object.values(meta.files).reduce((a, f) => a + f.bytes, 0) / 1048576).toFixed(1) };
     return { meta, tex };
   } catch (e) { console.warn('[slice] 焼いた絵を読めない。起動時に描く：' + (e && e.message)); L.loadInfo.tex = { baked: false, err: String(e && e.message) }; return null; }
@@ -129,7 +162,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   makeNoise(); let skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer); const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); scene.add(makeDome());
-  L.loadInfo.worldMs = Math.round(performance.now() - T0);
+  L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire', 'neon'], NCH = { p: 12, wire: 3 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
@@ -161,14 +194,16 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   fitEnv(U); linkFx(U);
   showProg();
   const bufs = await Promise.all([vrmP.B, vrmP.A]); const bad = bufs.some((b) => b instanceof Error); if (bad) { say('人物を読み込めませんでした。代役で始めます'); L.loadInfo.standIn = bufs.map((b) => b instanceof Error); }
-  L.loadInfo.vrmMs = Math.round(performance.now() - T0);
+  L.loadInfo.vrmMs = Math.round(performance.now() - T0); L.crumbMark('vrm');
   say('人物を整えています…');
   const blobUrl = (b) => (b instanceof Error ? null : URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' }))), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
-  const [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
+  let hero, enemy0;
+  if (LEAN) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas }); }   // 1 人ずつ（同時に 2 体ぶんの glTF の解析・下絵の canvas・簡略化の作業を持たない）
+  else [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
   let enemy = enemy0; const enemies = { grunt0: enemy0 };   // 置き場の名は combat.js の戦いの key（型＋0/1。同じ型が続いても前の相手と別の人物にする）
     // 相手は1人ずつしか持たない（次の相手を作ったら前の相手を捨てる＝テクスチャ 100MB 以下）
   if (uA) URL.revokeObjectURL(uA); if (uB) URL.revokeObjectURL(uB);
-  L.loadInfo.charsMs = Math.round(performance.now() - T0);
+  L.loadInfo.charsMs = Math.round(performance.now() - T0); L.crumbMark('chars');
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
@@ -262,7 +297,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const building = {}, ready = {};
   const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = (async () => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
-    const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url);
+    const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
     e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })().finally(() => { delete building[kind]; }));
   const ensureEnemy = async (kind, keep) => {
     const have = enemies[kind]; if (have && !have.disposed) return have;
@@ -389,6 +424,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     SR.el.style.opacity = Math.min(1, Math.max(0, (SR.t - 0.9) / 2.2)).toFixed(3); SR.ring.style.opacity = SR.t > (SR.hold + 1.4) ? Math.min(1, (SR.t - SR.hold - 1.4) / 0.8).toFixed(3) : '0'; };
   // 2戦目の相手の見本を、1戦目の間に後ろで取っておく（IndexedDB に置く＝次は外へ行かない）。作り替えは暗転の中
   setTimeout(() => { vrmBuf('A'); vrmBuf('C'); }, 1500);
+  // VRM の元データ（約 15MB ×3）は、IndexedDB に置けたものは手放す（次に要る時は置いた写しから読む）。置けなかった（プライベートモード等）ものだけ持ち続ける
+  if (LEAN) for (const t of [3000, 8000, 20000]) setTimeout(() => { for (const k of ['A', 'B', 'C']) { const i = L.loadInfo[k]; if (vrmP[k] && i && (i.cached || i.stored)) { delete vrmP[k]; L.loadInfo.vrmFreed = (L.loadInfo.vrmFreed || '') + k; } } }, t);
 
   // ── 大きさ ──
   let dprMax = Q.has('dpr') ? +Q.get('dpr') : QS.dpr;
@@ -400,7 +437,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const applyQ = (lv) => {
     const q = qOf(lv); QC = q; L.Q = q;
     U.uCloudLite.value = q.cloudLite; U.uDetailNear.value = q.detailNear; U.uShadowN.value = q.shadowN;
-    if (q.cloudBaked && !U.uSkyTex3.value) { const t0 = performance.now(); L.highClouds = bakeHighClouds(renderer); L.highClouds.ms = Math.round(performance.now() - t0); }
+    if (q.cloudBaked && !U.uSkyTex3.value) { const t0 = performance.now(); L.highClouds = LOADQ.texDrop ? bakeHighClouds(renderer, 2048, 512) : bakeHighClouds(renderer);   /* 低い段は半分の幅（16MB → 4MB） */ L.highClouds.ms = Math.round(performance.now() - t0); }
     U.uCloudBaked.value = q.cloudBaked && U.uSkyTex3.value ? 1 : 0;
     if (!Q.has('msaa')) post.setMsaa(q.msaa);
     if (!Q.has('dpr') && dprMax !== q.dpr) { dprMax = q.dpr; resize(); }
@@ -524,7 +561,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const D0 = Q.has('duel') ? Math.max(1, Math.min(ROUNDS.length, +Q.get('duel') | 0)) - 1 : 0;   // 検証用：?duel=2|3 でその戦いから（用意＝相手と区画を先に整える）
   if (D0 > 0) { say('次の戦いを用意しています…'); await prepare(D0); }
   if (D0 > 0) R.combat.gotoDuel(D0); else if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
-  L.ready = true;
+  L.ready = true; L.crumbMark('ready');
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
   // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。
@@ -547,9 +584,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   };
   // 1 コマの例外で全部が止まらないように（旧：tick が投げると次の rAF が予約されず、画が凍った）。投げ続けても入口の 5 回と 600 回ごとだけ記録する
   let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; acc += ms; n++; worst = Math.max(worst, ms);
-    L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms);
+    L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms); L.crumbFeed(ms);
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
-    } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); }
+    } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) { console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); L.crumbErr('T ' + (e && e.message)); } }
     if (!L.manual) requestAnimationFrame(loop); };
   L.manual = Q.has('manual');
   if (!L.manual) requestAnimationFrame(loop);

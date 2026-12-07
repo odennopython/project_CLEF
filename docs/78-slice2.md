@@ -2719,3 +2719,91 @@ night.js・main.js・stage4.js は触っていない。画は自分で見たも�
 - JS ヒープは iOS Safari では取れない（`performance.memory` が無い）。fps は rAF の間隔で数えるので、開いている間だけ。
 - `?set` は `?dev` が無くても働く（新しい引数で、他の物は読まない）。操作盤が作る URL には `dev` を付けない（開始後に盤が勝手に出ないように）。
 - 検査の道具（`tools/dev_check.js`）は、この環境の headless Chromium が時々途中で閉じる（他の検査との取り合い）ため、`ONLY=`（B の 1 件）・`ONLYDEV=1`（D）で分けて流した。
+
+## 44. 途中落ちの調査：増加の測定・GPU の足し上げと削減・落ちる直前の記録・起動の山（`js/main.js`・`chars.js`、`tools/leak_run.js`・`gpu_track.js`・`gpu_budget.js`・`boot_peak.js`・`crumb_check.js` 新規、`q_shot.js`・`stage_run.js` に環境変数、2026-12-07）
+
+事象：実機（iPhone）で、起動時の「問題が起きた」は低画質起動（a62fb46）で止まったが、**プレイの途中（たぶん数分後）に落ちる**。どの場面・機種・iOS 版かは不明、実機は手元に無い。**原因は特定できていない**。この節は「実測できる範囲の候補を潰す」「再発時に分かるようにする」の記録。数値は headless Chromium（swiftshader）で、実機の値ではない。
+
+### 44.1 長時間プレイでの増加（見つけたもの・見つからなかったもの）
+`node tools/leak_run.js <ステージ> [game 秒]`：bot（human, seed 7）で通しを流し、戦いが終わるたび（約 90 コマ進めてから）に、GC 後の JS ヒープ・DOM ノード・リスナ・`renderer.info`・未解決タイマー・canvas 生成数・AudioNode（作った数と、start したが stop していない音源）を数える。低画質（`q=low`）。
+
+| ステージ（fightEnd の数・game 秒） | JS ヒープ（GC 後） | geometries／textures／programs | DOM／リスナ | 未解決タイマー | 備考 |
+|---|---|---|---|---|---|
+| 1（28・229 秒） | 18.0 → 19.1MB | 76〜79／33〜35／47〜50（クリア画面で 87／38／50） | 89 → 101（クリア画面）／51 → 52 | 4 → 1 | canvas 生成 11 → 35 |
+| 3（42・300 秒） | 18.8 → 19.7MB（18.8〜20.4） | 80〜90／37〜40／52〜53 | 88〜90／64 | 3 → 1 | 〃 |
+| 5（37・278 秒） | 19.1 → 20.5MB（17.6〜21.8） | 64〜73／34〜37／48〜50 | 88〜92／64〜68 | 3 → 1 | 〃 |
+| 遷移 10 回（`trans5.js` 1〜5 を 2 周） | ステージごとに同じ（23〜67MB は GC 前の値） | ステージごとに同じ数 | 同じ | — | ページ読み直しなので積み上がらない |
+
+- **単調に増える物は見つからなかった**（JS ヒープ・GPU オブジェクト数・DOM・リスナ・タイマー・AudioContext は 1 つのまま・start して stop しない音源は一定）。ただし「無い」の証明ではない：headless の swiftshader であって iOS ではない、1 ステージ 300 秒まで、メモリ警告の挙動は iOS だけ。
+- 戦いごとの人物の組み立て：atlas＋顔影の **2D の canvas を 2 枚ずつ作る**（`nagi.js`／`cache.js`。数は上の通り +2/戦い）。GPU の `dispose` では canvas の裏の領域（1024²×4B＝4MB＋顔影）は手放されず、iOS Safari は GC まで持つ（total canvas は 224〜384MB で打ち切る、下の出典）。**直し：`chars.js` の `dispose` で `canvas.width = height = 0` に縮める**。iOS での効果は未確認。
+- 鏡（night.js の映り込み RT）：夜への出入りで作って `leave` で dispose、サイズ不変なら作り直さない（§42）。長さ別の増加は見えなかった。present.js の払いの写しは **canvas 1 枚（`main.js` の `xfEl`）を使い回し、終わると 1×1 に縮める**＝戦いごとに作ってはいない（`ImageData`・blur の 2D は無い。blur は CSS の `filter`）。fx のパーティクルは増えなかった（geometries 一定）。
+- 音：効果音は戦いの間に毎秒約 80 個の AudioNode を作る（942 → 18850 個、約 230 秒）が、作りっぱなしの音源は無い。iOS で Web Audio のノードが GC されるまでに溜まるか、CPU 負荷になるかは未確認。
+- VRM の元データ（約 15MB × 3 体ぶん）を `vrmP` が一生持っていた：IndexedDB に置けたものは手放す（下）。
+
+### 44.2 GPU メモリの足し上げ（低画質の再見積り）
+`tools/gpu_track.js`：WebGL2 の `texStorage2D`／`texImage2D`／`compressedTexImage2D`／`renderbufferStorage*`／`delete*` を横取りして、生きている資源の合計と大きい順を出す（`node tools/gpu_budget.js <ステージ> low,mid,high`）。ドライバの余分は含まないので実機より小さめ（比べる用）。BC7＝ASTC 4×4＝1 画素 1 バイトで数える。**最初の版は圧縮形式を 4 倍に数える誤りがあり（世界の絵を約 100MB と言いかけた）、直して測り直した**。
+
+ステージ1・決闘中・合計（`L.mem()` の見積りとも大筋で合う）：
+
+| 画質 | 前 | 後 | 備考 |
+|---|---|---|---|
+| low（585×1266） | 64.9MB | **36.9MB** | −28MB（43%）。ステージ4 = 42.2、ステージ5 = 36.1 |
+| mid（780×1688、MSAA 2） | 112.8MB | 変更なし | |
+| high（780×1688、MSAA 4） | 142.9MB | 変更なし | §42 の「約 170MB」は L.mem の見積り。足し上げでは 143MB |
+
+低画質（前）の大きい順：焼いた街の絵（KTX2）facade 3 枚（2048²）各 5.3MB・看板 4096×1024 5.3MB・road 2.7MB、**頭上の雲の焼き絵 4096×1024 RGBA8 16MB**、HDR のシーン RT 5.65MB、アトラス 1024² 5.3MB（主人公・相手・倒れた/次の相手）、LDR RT 2.8MB、深さ 2.8MB、影 1024²（深さ 2MB＋R8）、ブルーム mip 計約 4MB。
+
+**削ったもの（低画質＝`PRESET.low` 以上でだけ。見た目は壊れない）**：
+1. **頭上の雲の焼き絵を 4096×1024 → 2048×512（16MB → 4MB、−12MB）**（`bakeHighClouds` の引数）。
+2. **KTX2 の facade 3 枚と看板の先頭のミップを捨てる（2048² → 1024²、4096×1024 → 2048×512。計 −16MB、CPU 側の写しも同じだけ減る）**（`main.js` `loadBaked`、`LOADQ.texDrop`＝low で 1、異常終了の後の最後の段 l1 で 2、`?texdrop=N` で上書き）。UV は 0〜1 のままなので解像度だけが下がる。
+- 見た目：`shots/q_low_s1_d0.jpg`（捨てない）と `q_low_s1_d1.jpg`（捨てる）、`q_low_s3_d0/d1.jpg` を並べて見た。平均差 0.5／1.04（0〜255）、40 を超える画素 0.02%／0.08%。目視で壁・看板・雲の違いはほぼ分からない（私の目視。人の判定ではない）。l1（texdrop 2・dpr 1）の画は `shots/q_low_s1_l1.jpg`：読める。
+- 削らなかったもの：HDR RT を 11F/8bit にする案は、ブルームが 1 を超える明るさを使うので不可（R11G11B10 は iOS での描画対応が未確認で入れていない）。アトラス・影の 512 は、アトラスの部品が 128 画素まで縮むので入れていない（顔・服が荒れる）。
+
+目標値：iPhone の WebGL には公開された「1 タブあたりの上限」の数字は**無い**（下の出典）。WebKit の開発者の発言では、iPhone の WebContent の「軟らかい上限」は約 1.5GB で RAM の少ない機種ほど低い、実測の打ち切りは機種・iOS 版で違う（2GB 台の報告も）。canvas の合計は iOS 12〜15 の報告で 224〜384MB。よって**根拠のある数字は無い**まま、運用の目標を次に置く（私の決め）：低画質の GPU 足し上げ **≤ 64MB**（今 37MB）、canvas の生きている合計 **≤ 40MB**、JS ヒープ **≤ 50MB**（今 20MB）。実機で測れたらこの目標を直す。
+
+出典：
+- WebKit Bug 277848（軟らかい上限 約 1.5GB、機種で違う）https://bugs.webkit.org/show_bug.cgi?id=277848
+- WebKit Bug 300782（WebGL・テクスチャが多いページが jetsam され、再読み込みの繰り返しで「問題が繰り返し起きた」になる）https://bugs.webkit.org/show_bug.cgi?id=300782
+- WebKit Bug 312727（iPhone 17 Pro での jetsam、WebKit の技術者がプロセスのメモリ上限超過と確認）https://bugs.webkit.org/show_bug.cgi?id=312727
+- Apple Developer Forums「Total canvas memory use exceeds the maximum limit (224 MB)」https://developer.apple.com/forums/thread/112218
+- pqina「Total Canvas Memory Use Exceeds The Maximum Limit」（iOS 15 で 384MB）https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/
+- Apple Developer Forums thread 133449（WKWebView の上限は上げられない、RAM と負荷で決まる）https://developer.apple.com/forums/thread/133449
+上は検索で得た報告・書き込みで、Apple の公式の仕様ではない。
+
+### 44.3 落ちる直前の記録（`slice.crumb`）と異常終了の検出
+- `main.js`：1 秒に 1 回（毎コマの入口 `L.crumbFeed`、裏では書かない）と読み込みの節目（`world`・`vrm`・`hero`・`chars`・`ready`、文脈喪失）に、`localStorage['slice.crumb']` へ JSON（約 600 バイト）を書く。中身：`v`・`clean`・`at`（時刻）・`up`（起動からの秒）・`ph`（読み込みの節目）・`qlv`／`q`（画質段）・`stage`・`ei`（戦い番号）・`mode`・`phase`・`sec`（ゲーム経過秒）・`fps`（直近 120 コマの中央値）・`calls`／`tris`／`tex`／`geo`／`progs`（`renderer.info`）・`heapMB`／`heapLim`（`performance.memory`、あれば。iOS は無い）・`ctxLost`／`ctxRestored`・`tickErr`・`errs`（直近 3 件：window error・unhandledrejection・tick の例外）・`size`・`mobile`・`ua`・`abn`（連続の異常終了の数）。
+- `visibilitychange`（hidden）・`pagehide` で `clean: true`、戻ったら（visible・`pageshow`）`clean: false` に戻す。次の起動で `clean` でなければ**異常終了**。
+- 開発者モード向けの公開（表示はしない）：`window.__slice.crumb()`（今の値、呼ぶたびに最新）、`window.__slice.prevCrumb`（前回の最後の記録に `abnormal` を足した物。無ければ null）、`window.__slice.abnormalStart`。※依頼文の「getter `L.crumb`」は、`crumb()` と呼べる関数にした。
+- **異常終了なら次の起動を 1 段軽くする（自動）**：`qStart = max(起動の段, 前回の段) + 1`（上限は最後の段 l1＝dpr 1.0）。`slice.autoq`（1 日）に書くので、きれいに終わっても 1 日は軽いまま。l1 では `texDrop` 2。`?q=` の固定と `?fresh` では働かない。
+- 確認：`node tools/crumb_check.js`（書かれる・閉じると `clean:true`・`clean:false` の記録を置いて起動すると `abnormal:true`・l1・texDrop 2）。
+- 限界：iOS がバックグラウンドで黙って捨てた場合は、hidden で `clean:true` を書いているので「正常」と見える（前景で落ちた時だけ拾う設計）。2 つのタブを同時に開くと互いの記録で誤検出し得る。バッテリー切れ・電源断も異常終了に見える。
+
+### 44.4 起動中のメモリの山（`?lean=0` で前の動き）
+- KTX2 の変換の作業者を 4 → 2 本（`setWorkerLimit(2)`）。
+- GPU へ送り終えたら KTX2 の CPU 側の画素を捨てる（`onUpdate`。空の sky0/1 は夕↔夜で送り直すので残す）。低画質の描画後、CPU に残る圧縮テクスチャ **11.8MB → 2.5MB**（ミップを捨てた後の値。high では約 40MB 減る見込み、未測定）。
+- 主人公と相手の組み立てを並行から **1 人ずつ**に（同時に 2 体ぶんの glTF 解析・下絵・簡略化を持たない）。
+- VRM の元データ（約 15MB × 3）を、IndexedDB に置けたものは手放す（起動 3 秒後・8 秒後・20 秒後に確認、敵の組み立て後にも）。置けなかった（プライベートモード等）ものは持ち続ける。測定では A・B が 3 秒後に解放（`loadInfo.vrmFreed = 'AB'`）。約 30MB。
+- 起動の時間：`tools/boot_peak.js`（読み込み〜最初の描画）で lean=1 が 5.0〜8.8 秒、lean=0 が 6.0〜7.6 秒。差は測れなかった（誤差）。
+- **プロセスの RSS の山は測れなかった**：headless では renderer 475〜2539MB・GPU プロセス 247〜1292MB と実行ごとに大きくぶれ（swiftshader・アロケータ）、A/B の差（lean=1 が 768／lean=0 が 783 など）は誤差に埋もれる。効果は上の決定的な数（CPU 側の写し・解放）でしか言えない。
+
+### 44.5 制約の確認（低画質、`QQ=low Q=stage=N node tools/stage_run.js human 7`）
+| ステージ | 結果 | draw 最大 | tris 最大 | error |
+|---|---|---|---|---|
+| 1 | クリア・負け 0（214.5 秒） | 85 | 77,052 | 0 |
+| 2 | クリア・負け 0（283.3 秒） | 92 | 94,133 | 0 |
+| 5 | クリア・負け 0（263.3 秒） | 79 | 78,879 | 0 |
+| 1（high） | クリア・負け 0（214.4 秒） | 87 | 81,593 | 0 |
+
+隠れ率（`hit43.js` seed 7）：parry 最大 0.033、perfect 最大 0.111（≤ 0.12）。95% 点は個別に測っていない（効果は変えていないので §43 の値のまま）。draw ≤ 145・tris ≤ 13 万・console error 0 は守っている。
+
+### 44.6 残る弱点・未確認（率直に）
+1. **途中落ちの原因は分かっていない**。上で潰したのは「溜まるかもしれない物」と「低画質の GPU」で、落ちる主因だったという証拠は無い。実機のメモリ（JS・GPU・canvas・デコード済み画像・Web Audio の合計）は一度も測っていない。
+2. JS ヒープ・GPU 数は 300 秒の範囲で平坦でも、実機の「数分後」を再現できていない。環の長時間（`?ring`）は流していない。
+3. 払いの `filter: blur`（CSS）が iOS で一時的に大きな面を確保するかは未確認（canvas は低画質で半分の大きさ）。
+4. 効果音のノードの churn（約 80/秒）が iOS で積み上がるかは未確認。
+5. 低画質の見た目の判断は私の目視と画素の差だけ。実機の画面では facade の細部が少し甘く見えるかもしれない（texdrop）。
+6. 異常終了の検出は前景で落ちた場合だけ（44.3 の限界）。誤検出（複数タブ）で軽い画質に落ちることがある。
+7. 実機で再発したら：開発者モードで `__slice.prevCrumb` を見る。`ph`（どこまで読み込めたか）・`sec`・`stage`／`ei`・`heapMB`（Chrome 系のみ）・`fps`・`ctxLost`・`errs` が手がかり。
+
+### 44.7 確かめ方
+`node tools/leak_run.js 5 500`／`node tools/gpu_budget.js 1 low,mid,high`／`node tools/boot_peak.js 1 low`／`node tools/crumb_check.js`／`X='&texdrop=0' SUF=_d0 node tools/q_shot.js low 1`（捨てる前と比べる）／`QQ=low Q=stage=2 node tools/stage_run.js human 7 0`。
