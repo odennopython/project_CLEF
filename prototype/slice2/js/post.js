@@ -202,13 +202,13 @@ export function makePost(renderer, opt) {
   const v = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
   // 衝撃波の口（fx.js の F.onShock から。main.js がつなぐ）：pos＝世界座標、amp＝強さ（弾き 0.75／一拍 1.2。設定「光」で fx.gain が掛かる）。実時間 0.38＋0.16×amp 秒で開き切って消える
   const SH = { pos: new THREE.Vector3(), t: 9, dur: 0.5, amp: 0 };
-  P.shock = (pos, amp) => { if (off.shock || !(amp > 0)) return; SH.pos.copy(pos); SH.t = 0; SH.amp = Math.min(1.4, amp); SH.dur = 0.38 + SH.amp * 0.16; mComp.uniforms.uShockN.value.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); };
+  P.shock = (pos, amp) => { if (off.shock || !(amp > 0)) return; SH.pos.copy(pos); SH.t = 0; SH.amp = Math.min(1.4, amp); SH.dur = 0.12 + SH.amp * 0.05;   /* 2026-12-07 統括：0.38〜0.6 秒・半径 0.36〜0.41 は画面の 6 割を硝子の泡が這い、衝撃ではなく描画の崩れに見えた（docs/98 O）。速く・小さく・二乗で消える */ mComp.uniforms.uShockN.value.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); };
   P.shockClear = () => { SH.t = 9; mComp.uniforms.uShock.value.w = 0; };
   P.shockNow = () => (SH.t < SH.dur ? +(SH.amp * (1 - SH.t / SH.dur)).toFixed(3) : 0);
   P.render = (scene, camera) => {
     renderer.setRenderTarget(sceneRT); renderer.clear(); renderer.render(scene, camera);
     { const U2 = mComp.uniforms.uShock.value; if (SH.t < SH.dur) { SH.t += Math.min(0.1, Math.max(0.001, P.dt)); const st = Math.min(1, SH.t / SH.dur); v.copy(SH.pos).project(camera);
-        const R = (1 - Math.pow(1 - st, 3)) * (0.24 + 0.12 * SH.amp); U2.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, R, v.z < 1 && st < 1 ? SH.amp * (1 - st) : 0); } else U2.w = 0; }   // 半径は画面の高さに対して（縦画面で横にはみ出し過ぎない 0.33〜0.41）
+        const R = (1 - Math.pow(1 - st, 3)) * (0.10 + 0.06 * SH.amp); U2.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, R, v.z < 1 && st < 1 ? SH.amp * (1 - st) * (1 - st) : 0); } else U2.w = 0; }   // 半径は画面の高さに対して（縦画面で横にはみ出し過ぎない 0.33〜0.41）
     // 太陽の画面位置
     v.copy(camera.position).addScaledVector(U.uSunDir.value, 1000).project(camera);
     const front = v.z < 1 ? 1 : 0; const sx = v.x * 0.5 + 0.5, sy = v.y * 0.5 + 0.5, asp = W / H;
