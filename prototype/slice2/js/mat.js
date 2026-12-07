@@ -643,7 +643,12 @@ void main(){
   // 路面：雨上がりの濡れ。水たまりは輪郭をノイズで崩し、周りに湿りの輪。空の映り込み（偽の反射）と、太陽へ向かって縦に伸びる照り返しの筋
   vec3 v = normalize(vW - cameraPosition);
   float nb = texture2D(uNoise, vW.xz * 0.23).r, nb2 = texture2D(uNoise, vW.xz * 0.9 + 0.4).g, nb3 = texture2D(uNoise, vW.xz * 0.045 + 0.7).a;
-  float pud = max(t.a + (nb - 0.5) * 0.55, smoothstep(0.50, 0.78, nb3 * 0.65 + nb * 0.45) * 0.62) + (nb2 - 0.5) * 0.16;   // 縁石ぎわ＋道の窪み
+  // 道の窪み：丸い斑点を等間隔に撒くと水玉模様に見えた（docs/98、S3）。本物の水たまりは轍（車輪の通る 2 本の帯）と縁石ぎわに溜まり、道に沿って伸び、縁は細かく欠ける
+  float nbS = texture2D(uNoise, vW.xz * vec2(0.10, 0.016) + 0.3).a, rut = exp(-pow((abs(vW.x) - 1.7) / 0.6, 2.0));
+  float dip = smoothstep(0.50, 0.80, nbS * 0.62 + nb * 0.38) * (0.30 + 0.70 * rut) * 0.74;
+  float nbM = texture2D(uNoise, vW.xz * vec2(2.3, 1.1) + 0.17).b * 0.6 + texture2D(uNoise, vW.xz * vec2(0.9, 0.4) + 0.61).r * 0.4;   // 縁の欠け（中くらいの周波数）：滑らかな楕円の縁が「貼った円」に見えた
+  float pud0 = max(t.a + (nb - 0.5) * 0.55, dip), eb = smoothstep(0.18, 0.40, pud0) * (1.0 - smoothstep(0.52, 0.80, pud0));   // eb＝縁の帯だけ（帯の外を揺らすと迷彩の斑になった）
+  float pud = pud0 + (nbM - 0.5) * 1.6 * eb + (nb2 - 0.5) * 0.16;   // 縁石ぎわ＋轍の窪み
   float wet = smoothstep(0.42, 0.50, pud);                                  // 水たまり（縁ははっきり）
   float damp = max(smoothstep(0.12, 0.42, pud) * 0.55, smoothstep(0.52, 0.78, nb3) * 0.45);   // 湿った所（暗く、鈍く光る）
   // 白線のかすれ：明るい所（線）を粒と擦れで欠けさせる

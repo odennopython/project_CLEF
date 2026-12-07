@@ -534,8 +534,9 @@ const BC1 = P(BC0, { cr: [0.0, 0.3, 0], hd: [0.08, 0.0, 0], lh: [-0.17, 1.28, 0.
 const BC2 = P(BC1, { hp: [-0.1, -0.31, -0.08], lh: [-0.1, 1.3, 0.4] });
 reg('rv_tei_bride', [[0, BI], [0.5, P(BI, { hp: [-0.09, -0.25, -0.09], cr: [-0.05, 0.05, 0] }), 'io'], [1, BI, 'io']], { dur: 2.6, loop: true });
 reg('rv_tei_bintro', [[0, BI, 'step'], [0.34, BC0, 'out', LAG.raise], [0.52, BC1, 'in2'], [0.66, BC2, 'lin'], [1, BI, 'io', LAG.settle]], { dur: 1.2, fit: false });
+const LEAD = {};   // 頭の一拍（拍子木・手招き・纏）を足した予兆の名前 → 元の予兆を差し替えて同じ一拍を組み直す関数（問いの見分けの溜め・大振りの形に使う。下の tellVariant）
 const CLAP = { at: 0.3, hold: 0.42 };   // 予兆の長さに対する、打つ時刻（0〜1）と、担ぎへ移り始める時刻
-const bclap = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const rest = b.src.slice(1).map(([at, p, e, lag]) => [CLAP.hold + (1 - CLAP.hold) * at, p, e, lag]);
+const bclap = (nm, base, alt) => { const b = alt || RV_ANIMS[base]; if (!b || !b.src) return null; if (!alt) LEAD[nm] = Object.assign((n2, a2) => bclap(n2, base, a2), { base }); const rest = b.src.slice(1).map(([at, p, e, lag]) => [CLAP.hold + (1 - CLAP.hold) * at, p, e, lag]);
   return reg(nm, [[0, b.src[0][1], 'step'], [0.18, BC0, 'out', LAG.raise], [CLAP.at, BC1, 'in2'], [CLAP.hold, BC2, 'lin'], ...rest], { sec: 0.9 }); };
 ROLE.banta = { pre: 'rv_tei_', label: '番太（第一形）', moves: {}, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'bride', intro: 'bintro' }) };
 for (const k of ['kesa', 'gyaku', 'quick', 'over', 'thrust', 'pierce', 'dash', 'rush', 'sweep', 'leap']) { const f = ROLE.teisoku.moves[k][0], tn = 'b' + f.t; if (!RV_ANIMS['rv_tei_' + tn]) bclap('rv_tei_' + tn, 'rv_tei_' + f.t); ROLE.banta.moves[k] = [Object.assign({}, f, { t: tn, label: '番太：' + f.label, desc: '拍子木を杖へ打つ一拍 → ' + f.desc })]; }
@@ -559,11 +560,11 @@ const BECK = { hold: 0.62, chg: 0.42, chg2: 0.32, p2: 0.72 };
 const TELL = { quick: 0.75, kesa: 0.9, over: 0.9, dash: 0.85, leap: 0.98, thrust: 1.05, pierce: 1.05, sweep: 1.16, rush: 1.42 };   // 第一形の予兆の秒（第二形は ×0.92）
 const holdOf = (base) => { const T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]]; return T ? Math.max(0.36, Math.min(BECK.hold, 1 - BECK.chg / T)) : BECK.hold; };
 const swapAt = (base) => { const T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]]; return T ? Math.max(0.5, Math.min(BECK.p2, 1 - BECK.chg2 / (T * 0.92))) : BECK.p2; };
-const mbeck = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const h = holdOf(base), T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]] || 1.2, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
+const mbeck = (nm, base, alt) => { const b = alt || RV_ANIMS[base]; if (!b || !b.src) return null; if (!alt) LEAD[nm] = Object.assign((n2, a2) => mbeck(n2, base, a2), { base }); const h = holdOf(base), T = TELL[base.replace(/^rv_nek_/, '').split('_')[0]] || 1.2, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
   // 手招きの返しは、手招きの長さ（h×予兆）が 0.5 秒以上なら 2 往復、それより短ければ 1 往復（0.07 秒ごとのちらつきにしない）
   const w = h * T >= 0.5 ? [[0.19, MK0, 'out', LAG.raise], [0.39, MK1, 'io'], [0.58, MK0, 'io'], [0.77, MK1, 'io'], [0.94, MK0, 'lin']] : [[0.25, MK0, 'out', LAG.raise], [0.58, MK1, 'io'], [0.94, MK0, 'lin']];
   return reg(nm, [[0, b.src[0][1], 'step'], ...w.map(([at, p, e, lag]) => [at * h, p, e, lag]), ...rest], { sec: 1.2 }); };
-const mswap = (nm, base) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const r = swapAt(base), k = r / BECK.p2, rest = b.src.slice(1).map(([at, p, e, lag]) => [r + (1 - r) * at, p, e, lag]);
+const mswap = (nm, base, alt) => { const b = alt || RV_ANIMS[base]; if (!b || !b.src) return null; if (!alt) LEAD[nm] = Object.assign((n2, a2) => mswap(n2, base, a2), { base }); const r = swapAt(base), k = r / BECK.p2, rest = b.src.slice(1).map(([at, p, e, lag]) => [r + (1 - r) * at, p, e, lag]);
   // 止まり：手を上げたまま身体を止める（旧 0.36〜0.62＝予兆の 26%）。体の揺れ・手首の返しを全部切り、鈴の余韻（chars.js が止まりの頭で一度鳴らす）だけが残る → 右の手へ替わる。全体を k 倍（k≦1）に詰めて、替えた後の溜めを最低 CHG2 秒に保つ
   return reg(nm, [[0, b.src[0][1], 'step'], [0.12 * k, MK0, 'out', LAG.raise], [0.24 * k, MK1, 'io'], [0.36 * k, MK0, 'io'], [0.62 * k, MK0, 'lin'], [0.66 * k, MKR, 'snap'], [r, MKR, 'lin'], ...rest], { sec: 1.3 }); };
 ROLE.maneki = { pre: 'rv_nek_', label: '招き（第一形）', moves: {}, step: ROLE.neko.step, map: Object.assign({}, ROLE.neko.map, { ride: 'mride', intro: 'mintro' }) };
@@ -585,7 +586,7 @@ reg('rv_tei_nride', [[0, MX0], [0.5, P(MX0, { hp: [-0.07, -0.23, -0.06], sw: [0.
 reg('rv_tei_vride', [[0, MXV0], [0.5, P(MXV0, { hp: [-0.11, -0.31, -0.08] }), 'io'], [1, MXV0, 'io']], { dur: 2.2, loop: true });
 reg('rv_tei_nintro', [[0, TG, 'step'], [0.3, MX0, 'out', LAG.raise], [0.5, MX1, 'io'], [0.66, MX2, 'io'], [0.82, MX3, 'io'], [1, TG, 'io', LAG.settle]], { dur: 1.4, fit: false });
 const MXH = { n: 0.46, v: 0.58 };   // 回す一拍が終わり、元の担ぎへ移り始める時刻（予兆の長さに対する 0〜1）
-const mspin = (nm, base, k) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const h = MXH[k], A = k === 'v' ? MXV0 : MX0, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
+const mspin = (nm, base, k, alt) => { const b = alt || RV_ANIMS[base]; if (!b || !b.src) return null; if (!alt) LEAD[nm] = Object.assign((n2, a2) => mspin(n2, base, k, a2), { base }); const h = MXH[k], A = k === 'v' ? MXV0 : MX0, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
   return reg(nm, [[0, b.src[0][1], 'step'], [0.12, A, 'out', LAG.raise], [h * 0.4, P(A, MQ1), 'io'], [h * 0.64, P(A, MQ2), 'io'], [h * 0.86, P(A, MQ3), 'io'], [h, A, 'lin'], ...rest], { sec: k === 'v' ? 1.1 : 0.95 }); };
 ROLE.matoi = { pre: 'rv_tei_', label: '纏持ち（第一形）', moves: {}, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'nride', intro: 'nintro' }) };
 ROLE.matoi.p2 = { pre: 'rv_tei_', label: '纏持ち（第二形＝重い纏）', moves: {}, step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'vride' }) };
@@ -595,6 +596,45 @@ for (const R of [ROLE.matoi, ROLE.matoi.p2]) for (const k of Object.keys(ROLE.te
 // 椋（ステージ3のボス。docs/78 §35）：第一形＝定速会の動き、第二形＝猫足の動き（群れが入れ替わる。combat.js はボス 1 体なので、動きの役で「入れ替わり」を見せる）
 ROLE.muku = Object.assign({}, ROLE.teisoku, { label: '椋（第一形＝定速の型）' });
 ROLE.muku.p2 = Object.assign({}, ROLE.neko, { label: '椋（第二形＝猫足の型）' });
+// ════════════════ 問いの見分け（docs/98 I、docs/92 §10）：溜め（held）と大振り（big）の予兆を、普通の予兆と別の形にする ════════════════
+// 判定の時刻は変えない（予兆の長さ＝combat.js の a.T−a.S−t0 に合わせて伸縮するのは同じ）。変えるのは形と、予兆の中の時間配分だけ。
+//   溜め（拍の癖 third・nidan・lee の held）：実際の溜めは「腰が落ちて、刃が止まる」。普通の予兆は担ぎの頂点まで上がり続け（定速会の袈裟は爪先へ伸び上がる）、頂点に着くのは 6 割の所。
+//     溜めの予兆は、最初の 14% で腰を 15cm 落とし膝を折る（体が先に沈む）→ 担ぎの頂点まで 4 割で上げ切る（普通より速く着く）→ 刃は止めたまま、腰だけがさらに 3cm 沈み続ける
+//     → 最後の 14% で腰が戻る（溜めが解ける＝打ちの頭）。0.3 秒の時点で、普通は「上がっていく途中」、溜めは「低く沈んで頂点に居る」＝頭の高さと刃の動き（動いている／止まっている）が違う。
+//   大振り（結の大技の頭 big）：大きく振りかぶる＝輪郭が大きい。担ぎの形の構えからの開きを 1.6 倍（手の位置・刃の向き・腰と胸のひねり 1.35 倍）、体重を後ろへ 12cm。
+//     頂点に 45% で着き、そこから打ちまでさらに 1 割振りかぶり続ける（刃が後ろへ動き続ける＝溜めの「止まる」と逆）。打ちの最初の形も大きい頂点から（下の bigStrike）。
+//   両方（大技の頭が溜めの番に当たった）：大きな形で沈んで止まる。頭の一拍（番太の拍子木・招きの手招き・纏の一回し）は元のまま、その後ろの元の予兆だけを差し替える（LEAD）。
+//   跳び（leap）は溜めない形のまま（溜めは宙で長く浮く＝元の予兆のまま見える）。
+export const QV = { sink: 0.15, sinkMore: 0.03, back: 0.05, kn: 0.24, pre: 0.14, apexH: 0.4, still: 0.86, amp: 1.6, twist: 1.35, bigBack: 0.12, apexB: 0.45, more: 0.1, reach: 0.62 };
+const addV = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const sink = (p, k) => { const o = { hp: [p.hp[0], p.hp[1] - QV.sink * k, p.hp[2] - QV.back * k], kn: p.kn + QV.kn * k, kx: p.kx + 0.04 * k, rh: [p.rh[0], p.rh[1] - 0.03 * k, p.rh[2]] }; if (p.gd == null) o.lh = [p.lh[0], p.lh[1] - 0.03 * k, p.lh[2]]; return P(p, o); };
+const reachClamp = (p, h, sg) => { const pv = pivot(p, sg), d = [h[0] - pv[0], h[1] - pv[1], h[2] - pv[2]], l = Math.hypot(...d); return l > QV.reach ? addV(pv, d, QV.reach / l) : h; };
+const slerpX = (a, b, k) => { const ua = nrm(a), ub = nrm(b), dot = clamp(ua[0] * ub[0] + ua[1] * ub[1] + ua[2] * ub[2], -1, 1), th = Math.acos(dot); if (th < 1e-3) return ub; const t2 = Math.min(th * k, 2.8);
+  const s = Math.sin(th), w0 = Math.sin(th - t2) / s, w1 = Math.sin(t2) / s; return nrm([ua[0] * w0 + ub[0] * w1, ua[1] * w0 + ub[1] * w1, ua[2] * w0 + ub[2] * w1]); };
+const amp = (p0, p, k) => { const A = 1 + (QV.amp - 1) * k, T = 1 + (QV.twist - 1) * k, o = {
+    rh: reachClamp(p, addV(p0.rh, [p.rh[0] - p0.rh[0], p.rh[1] - p0.rh[1], p.rh[2] - p0.rh[2]], A), -1), sw: slerpX(p0.sw, p.sw, A),
+    hr: p.hr.map((v, i) => p0.hr[i] + (v - p0.hr[i]) * T), cr: p.cr.map((v, i) => p0.cr[i] + (v - p0.cr[i]) * T), hp: [p.hp[0], p.hp[1] + 0.03 * k, p.hp[2] - QV.bigBack * k] };
+  if (p.gd == null) o.lh = reachClamp(p, addV(p0.lh, [p.lh[0] - p0.lh[0], p.lh[1] - p0.lh[1], p.lh[2] - p0.lh[2]], A), 1); return P(p, o); };
+const apexOf = (ks) => { for (let i = ks.length - 2; i > 0; i--) if (ks[i][2] !== 'lin') return i; return ks.length - 1; };
+// 元の予兆のキー（src）→ 溜め・大振りのキー
+function heldKeys(ks) { const ia = apexOf(ks), tA = ks[ia][0] || 1, K0 = ks[0][1], out = [[0, K0, 'step'], [QV.pre, sink(K0, 1), 'out', LAG.body]];
+  for (let i = 1; i <= ia; i++) { const [at, p, e, lag] = ks[i]; out.push([QV.pre + (QV.apexH - QV.pre) * at / tA, sink(p, 1), e === 'step' ? 'io' : e, lag]); }
+  const top = ks[ia][1]; out.push([QV.still, P(sink(top, 1 + QV.sinkMore / QV.sink), {}), 'lin'], [1, ks[ks.length - 1][1], 'io', LAG.body]); return out; }
+function bigKeys(ks) { const ia = apexOf(ks), tA = ks[ia][0] || 1, K0 = ks[0][1], out = [[0, K0, 'step']];
+  for (let i = 1; i <= ia; i++) { const [at, p, e, lag] = ks[i]; out.push([QV.apexB * at / tA, amp(K0, p, 1), e === 'step' ? 'io' : e, lag]); }
+  out.push([1, amp(K0, ks[ia][1], 1 + QV.more / (QV.amp - 1)), 'lin']); return out; }
+const VARS = {};
+const vName = (n, k) => n.replace(/_t$/, 'q' + k.toLowerCase() + '_t');   // 例 rv_tei_kesa_t → rv_tei_kesaqh_t（小文字：chars.js の名前の型 [a-z0-9]+_t に合わせる）
+function makeVar(name, k) {   // k：'H'（溜め）・'B'（大振り）・'BH'（両方）
+  const nm = vName(name, k); if (VARS[nm] !== undefined) return VARS[nm]; VARS[nm] = null;
+  const lead = LEAD[name], d = RV_ANIMS[name]; if (!d || !d.src || !/_t$/.test(name)) return null;
+  if (lead) { const bv = makeVar(lead.base, k); if (!bv) return null; lead(nm, RV_ANIMS[bv]); return (VARS[nm] = RV_ANIMS[nm] ? nm : null); }
+  let ks = d.src; if (k.includes('B')) ks = bigKeys(ks); if (k.includes('H')) ks = heldKeys(ks);
+  reg(nm, ks, { sec: 1.0 }); return (VARS[nm] = nm); }
+// 打ちの最初の形を大振りの頂点へ（打ちの 'step' の頭だけを差し替える。当たり・振り抜きは元のまま）
+function bigStrike(sname, tname) { const nm = sname.replace(/_s$/, 'qb_s'); if (VARS[nm] !== undefined) return VARS[nm]; VARS[nm] = null; const s = RV_ANIMS[sname], t = RV_ANIMS[tname]; if (!s || !s.src || !t || !t.src) return null;
+  const ks = s.src.map((q) => q.slice()); ks[0][1] = t.src[t.src.length - 1][1]; reg(nm, ks, { sec: 0.56, air: s.air }); return (VARS[nm] = nm); }
+export function tellVariant(name, a) { const mv = a.move || {}; let k = (a.big ? 'B' : '') + (a.held && !mv.leap ? 'H' : ''); if (!k || mv.rush) return name; return makeVar(name, k) || name; }
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
@@ -613,9 +653,9 @@ export function driveRival(S, e, Es, note, killing) {
   STATE.p2 = S.phase === 2 && !!R.p2;
   const play = (n, op) => { e.play(n, op); note('e:' + n); };
   if (m === 'attack' && a) {
-    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); play(Es.form.t, { dur: Math.max(0.08, a.T - a.S - gt) }); }
+    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; play(Es.tn, { dur: Math.max(0.08, a.T - a.S - gt) }); }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
     const f = Es.form;
-    if (a.lunged && !Es.lunged) { Es.lunged = true; Es.mir = f.side === 'l'; play(f.s, { dur: a.S + a.F }); }
+    if (a.lunged && !Es.lunged) { Es.lunged = true; Es.mir = f.side === 'l'; play(Es.sn || f.s, { dur: a.S + a.F }); }
     if (f.r && a.resolved && !Es.rec && gt >= a.T + a.F * 0.86 && !(S.queue && S.queue.length)) { Es.rec = true; play(f.r, { dur: Math.max(0.2, a.R) }); }
     if (a.move.leap) { const L = f.leap || { h: 1.5 }, ju = clamp((gt - a.t0 - a.O) / (a.W + a.S), 0, 1), su = smooth(ju); jy = Math.sin(Math.PI * ju) * L.h; if (L.bf) bf = su * TAU * L.bf; if (L.bspin) bspin = su * TAU * L.bspin; if (L.ry) ry = su * TAU * L.ry; if (L.flip) flip = su * TAU * L.flip; if (L.bf) bjy = Math.sin(Math.PI * ju) * 0.1; }
     if (a.move.rush && a.lunged) slide = f.slide !== undefined ? f.slide : 0;
