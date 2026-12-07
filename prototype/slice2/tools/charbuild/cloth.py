@@ -85,20 +85,24 @@ def shoe_solid(p):
     return d
 
 
-def _cached(key, fn):
-    src = ''.join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)).read() for f in ('sdf.py', 'body.py', 'mesh.py', 'cloth.py'))
+def _cached(key, fn, deps):
+    """置き場の鍵＝形を決める関数（deps）の中身＋寸法の定数＋体の場と面の組み方の中身。cloth.py の他（色・重み・塗り分け）を直しても作り直さない。"""
+    import inspect, mesh as meshm
+    here = os.path.dirname(os.path.abspath(__file__))
+    src = ''.join(inspect.getsource(f) for f in deps) + repr((Y_HEM, Y_TEE, Y_WAIST, Y_CROTCH, Y_HHEM, Y_SOCK, Y_SHOE, X_SEAM, X_CUFF, SCALE))
+    src += ''.join(open(os.path.join(here, f)).read() for f in ('sdf.py', 'body.py')) + inspect.getsource(meshm.quad_remesh) + inspect.getsource(solid_mesh)
     f = os.path.join(CACHE, 'cloth_' + key + '_' + hashlib.sha1((src + key).encode()).hexdigest()[:12] + '.pkl')
     if os.path.exists(f): return pickle.load(open(f, 'rb'))
     r = fn(); pickle.dump(r, open(f, 'wb')); return r
 
 
-def solid_mesh(key, f, lo, hi, faces, cell=0.003, voxel=0.003, sym=True):
+def solid_mesh(key, f, lo, hi, faces, cell=0.003, voxel=0.003, sym=True, deps=()):
     def run():
         v, t = mc(f, lo, hi, cell, band=True)
         ob = new_obj(key, v, t); quad_remesh(ob, faces, voxel=voxel, sym=sym)
         V = get_v(ob); F = faces_of(ob); bpy.data.objects.remove(ob)
         return project(f, V, 5), F
-    return _cached(key, run)
+    return _cached(key + repr((lo, hi, faces, cell, voxel, sym)), run, (f,) + tuple(deps))
 
 
 def fix_winding(V, F, f):
@@ -123,8 +127,9 @@ def open_cuts(V, F, cuts, eps=0.0045):
 
 
 def thicken(ob, th=TH):
-    """内へ厚み（縁は閉じる）。"""
-    activate(ob); m = ob.modifiers.new('solid', 'SOLIDIFY'); m.thickness = th * SCALE; m.offset = -1; m.use_rim = True; m.use_even_offset = True
+    """裁ち目の縁だけに厚み（use_rim_only：内側の面は作らない。材質は両面なので内は表の面の裏で見える）。
+    内側の面まで作ると、膝・股で曲げた時に内の面が表を突き抜けて黒い斑になり（n7）、三角形も倍になった。"""
+    activate(ob); m = ob.modifiers.new('solid', 'SOLIDIFY'); m.thickness = th * SCALE; m.offset = -1; m.use_rim = True; m.use_rim_only = True; m.use_even_offset = True
     bpy.context.view_layer.objects.active = ob
     with bpy.context.temp_override(object=ob, active_object=ob): bpy.ops.object.modifier_apply(modifier='solid')
 
@@ -148,6 +153,16 @@ def transfer(V, side_lock=True, k=4):
         idx = np.argsort(D, axis=1)[:, :k]; d = np.take_along_axis(D, idx, 1); w = 1 / (d + 0.004) ** 2; w /= w.sum(1, keepdims=True)
         out[i0:i0 + 512] = np.einsum('ik,ikj->ij', w, W[idx])
     return {nm: out[:, j] for j, nm in enumerate(names) if out[:, j].max() > 1e-3}
+
+
+def smooth_weights(o, W, it=4, k=0.5):
+    E = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); n = len(o.data.vertices)
+    deg = np.bincount(E.ravel(), minlength=n).astype(float) + 1e-9
+    for _ in range(it):
+        for key in W:
+            w = W[key]; acc = np.bincount(E[:, 0], w[E[:, 1]], n) + np.bincount(E[:, 1], w[E[:, 0]], n)
+            W[key] = w * (1 - k) + acc / deg * k
+    return W
 
 
 def sleeve_tex(base, stitch, W=256, H=256, seam=True):
@@ -203,7 +218,7 @@ def make_clothes(BV, BF, T, arm):
     M['jsleeve'] = T.material('CLOTH_08', sleeve_tex(COL['jacket'], (40, 50, 95)))
     out = []
     # 上着
-    V, F = solid_mesh('jacket', jacket_solid, (-0.52, 0.93, -0.16), (0.52, 1.29, 0.17), 960)
+    V, F = solid_mesh('jacket', jacket_solid, (-0.52, 0.93, -0.16), (0.52, 1.29, 0.17), 960, deps=(jacket_off, neck_hole, front_open))
     F = fix_winding(V, F, jacket_solid); V, F = open_cuts(V, F, JACKET_CUTS)
     ob = mesh_obj('Jacket', V, F, M['jacket'], arm, sleeve_uv(V))
     for k in ('sleeve', 'jsleeve', 'rib'): ob.data.materials.append(M[k])
@@ -233,7 +248,9 @@ def make_clothes(BV, BF, T, arm):
     from mesh import b2g
     for o in out:
         me = o.data; co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); V = b2g(co.reshape(-1, 3))
-        set_weights(o, transfer(V, side_lock=o.name in ('Hakama', 'Shoes'))); normalize_limit(o)
+        W = transfer(V, side_lock=o.name in ('Hakama', 'Shoes'))
+        if o.name in ('Hakama', 'Jacket'): W = smooth_weights(o, W, it=4, k=0.5)   # 布は体より重みを滑らかに（膝・股・肩で布が折れずに流れる）
+        set_weights(o, W); normalize_limit(o)
     # 隠れる肌を消す（服の立体の中に入った面）
     fs = [jacket_solid, tee_solid, hakama_solid, shoe_solid]
     C = np.array([BV[q].mean(0) for q in BF]); inside = np.min([f(C) for f in fs], axis=0) < -0.003

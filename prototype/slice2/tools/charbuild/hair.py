@@ -56,7 +56,7 @@ def smooth_curve(C, it=2):
 
 
 class Clump:
-    def __init__(self, root, tip, width, thick, mid=None, n=10, hook=0.0, taper=1.4, lift=0.006, layer=0.0, bone=None, inset=0.006, wprof=None, bulge=1.0):
+    def __init__(self, root, tip, width, thick, mid=None, n=10, hook=0.0, taper=1.4, lift=0.006, layer=0.0, bone=None, inset=0.006, wprof=None, bulge=1.0, inner=False):
         """root：(az, el)。tip：先の点。mid：途中で通る点（None なら根の法線の向きへ膨らむ弧）。width・thick：根の幅と厚み（m）。
         hook：先の横への曲がり（幅の向き）。layer：重なりの高さ（頭からの余白に足す）。bone：揺れ物の鎖の名前（None＝頭に固定）。"""
         self.__dict__.update({k: v for k, v in locals().items() if k != 'self'})
@@ -95,7 +95,7 @@ def clump_mesh(c, NS=6):
     for i in range(R - 1):
         for k in range(NS):
             a = i * NS + k; b = i * NS + (k + 1) % NS; F.append([a, b, b + NS, a + NS])
-    tipp = C[-1] + B[-1] * c.hook + T[-1] * 0.006
+    tipp = C[-1] + B[-1] * c.hook + T[-1] * 0.0015   # 先は丸く閉じる（尖らせない）
     V = np.vstack([V, tipp[None]]); UV.append((0.5, 1.0)); ti = len(V) - 1
     for k in range(NS):
         a = (R - 1) * NS + k; b = (R - 1) * NS + (k + 1) % NS; F.append([a, b, ti])
@@ -116,6 +116,7 @@ def hair_texture(W=64, H=256):
     outer = np.clip(1 - np.abs(U - 0.25) / 0.15, 0, 1)
     band = np.clip(1 - np.abs(Vv - 0.30) / 0.08, 0, 1) ** 0.7 * outer
     col = col * (1 - band[..., None] * 0.7) + np.array(S['col_hi']) * S['k'] * band[..., None] * 0.7
+    col[(U > 0.86) & (U < 0.92)] = np.array(S['col_cap']) * S['k'] * 1.15   # 奥の層の房（くぼみの色）
     col[(U > 0.92) & (Vv < 0.04)] = (0.93, 0.90, 0.84)   # 元結の生成り（tie_ring の UV）
     img = np.ones((H, W, 4)); img[..., :3] = np.clip(col, 0, 1)
     return Image.fromarray((img[::-1] * 255).astype(np.uint8), 'RGBA')
@@ -128,10 +129,22 @@ def layout():
     # 前髪：(根の角度, 先の x, 先の y, 幅)。根は分け目（az≈+10°）の周り、先は −x へずれる
     fr = [(46, 0.060, 1.405, 0.034), (34, 0.046, 1.414, 0.040), (22, 0.030, 1.418, 0.044), (10, 0.012, 1.416, 0.044), (-2, -0.006, 1.414, 0.046),
           (-14, -0.024, 1.416, 0.044), (-26, -0.042, 1.414, 0.042), (-38, -0.058, 1.408, 0.038), (-50, -0.072, 1.396, 0.032)]
+    # 房は根で一本、先へ太さを落として二股・三股に割れる（3 周目）。割れた先は尖らせず丸める（幅の 25% を残して閉じる）
+    blunt = lambda u: (1 - 0.72 * (np.clip((u - 0.35) / 0.65, 0, 1) ** 1.3)) * (0.9 + 0.1 * np.sin(np.pi * min(1, u * 1.6)))
     for k, (a, tx, ty, w) in enumerate(fr):
-        tip = np.array([tx, ty, 0.083 - abs(tx) * 0.38 - (0.012 if abs(tx) > 0.055 else 0)])
-        root = ((a * 0.5 + 12) * D, 60 * D)
-        L.append(Clump(root, tip, w, 0.013, taper=1.4, n=10, hook=-0.006, lift=0.005, layer=0.0018 * (k % 2), bone='Bang%d' % k if k in (0, 1, 7, 8) else None, bulge=1.15))
+        nf = 3 if k % 2 == 0 else 2
+        for j in range(nf):
+            f = (j - (nf - 1) / 2) / max(1, nf - 1)            # −0.5〜0.5
+            ftx = tx + f * w * 0.55; fty = ty + (0.004 if j == nf // 2 else 0.0) * (1 if nf == 3 else 0) - abs(f) * 0.006
+            tip = np.array([ftx, fty, 0.083 - abs(ftx) * 0.38 - (0.012 if abs(ftx) > 0.055 else 0)])
+            root = ((a * 0.5 + 12) * D + f * w * 4.0, 60 * D)
+            L.append(Clump(root, tip, w * (0.62 if nf == 2 else 0.48), 0.012 - 0.002 * abs(f), taper=1.4, n=7, hook=-0.005, lift=0.005, layer=0.0018 * (k % 2) + 0.0008 * j,
+                           bone='Bang%d' % k if (k in (0, 1, 7, 8) and j == nf // 2) else None, bulge=1.15, wprof=blunt))
+    # 前髪の奥の層（暗い房、短く幅広）：房の隙間から額の代わりに見える
+    for k, a in enumerate((34, 14, -6, -26, -46)):
+        tx = -0.004 + np.sin((a - 10) * D) * 0.07
+        tip = np.array([tx, 1.428, 0.078 - abs(tx) * 0.35])
+        L.append(Clump(((a * 0.5 + 12) * D, 62 * D), tip, 0.05, 0.007, n=6, hook=-0.004, lift=0.003, layer=-0.002, inset=0.008, wprof=blunt, bulge=1.0, inner=True))
     # 顔の横の房（耳の前、顎まで。凪の左＝+x が 1.2cm 長い）。先は少し −x（風下ではなく流れの向き）へ
     for sx in (1, -1):
         for j, (ty, tz, w, ex) in enumerate([(1.268 - (0.011 if sx > 0 else 0), 0.030, 0.036, 0.066), (1.300 - (0.011 if sx > 0 else 0), 0.004, 0.032, 0.077)]):
@@ -208,7 +221,7 @@ def cap_mesh():
     f = lambda p: smax(hsdf(p) - 0.0035, hairline(p), 0.004)
     v, t = mc(f, (-0.1, 1.33, -0.13), (0.1, 1.52, 0.1), 0.0025, band=True)
     from mesh import new_obj, quad_remesh, get_v, faces_of
-    ob = new_obj('cap', v, t); quad_remesh(ob, 450, voxel=0.003, sym=True); V = get_v(ob); F = faces_of(ob); bpy.data.objects.remove(ob)
+    ob = new_obj('cap', v, t); quad_remesh(ob, 340, voxel=0.003, sym=True); V = get_v(ob); F = faces_of(ob); bpy.data.objects.remove(ob)
     return project(f, V, 4), F
 
 
@@ -251,6 +264,7 @@ def make_hair(T, arm):
     for c in layout():
         V, F, UV, C, t = clump_mesh(c)
         w = chain_weights(len(V), UV[:, 1], c.bone, 0.15) if c.bone else {'head': np.ones(len(V))}
+        if c.inner: UV = np.stack([np.full(len(UV), 0.89), UV[:, 1]], 1)
         parts.append((V, F, UV, w))
     for P, w_, th in ponytail():
         V, F, UV, C, t = tube(P, w_, th, n=12)

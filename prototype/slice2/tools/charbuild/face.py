@@ -14,16 +14,16 @@ from sdf import project, grad
 # ── 設計（m、glTF。左目＝+x。右は鏡）──
 EYE = dict(
     u_x=(0.0142, 0.0458),                                         # 目頭・目尻の x
-    U=[(0, 1.3785), (0.15, 1.3868), (0.4, 1.3915), (0.68, 1.3912), (0.9, 1.3878), (1.0, 1.3850)],   # 上の瞼（まつ毛の下の縁）
-    L=[(0, 1.3778), (0.25, 1.3722), (0.5, 1.3708), (0.78, 1.3735), (1.0, 1.3838)],                       # 下の瞼
-    lash=[(0, 0.0008), (0.15, 0.0022), (0.5, 0.0030), (0.85, 0.0034), (1.0, 0.0040)],                     # 上まつ毛の帯の厚み
+    U=[(0, 1.3752), (0.15, 1.3845), (0.4, 1.3897), (0.68, 1.3895), (0.9, 1.3858), (1.0, 1.3828)],   # 上の瞼（まつ毛の下の縁）
+    L=[(0, 1.3745), (0.25, 1.3678), (0.5, 1.3662), (0.78, 1.3690), (1.0, 1.3805)],                       # 下の瞼
+    lash=[(0, 0.0010), (0.15, 0.0026), (0.5, 0.0036), (0.85, 0.0042), (1.0, 0.0048)],                     # 上まつ毛の帯の厚み
     low=[(0, 0.0), (0.6, 0.0), (0.72, 0.0004), (0.92, 0.0006), (1.0, 0.0005)],                             # 下まつ毛
     crease_gap=0.0024, crease_w=0.00045, crease_u=(0.25, 0.9),                                           # 二重の線
-    iris_c=(0.0302, 1.3810), iris_r=(0.0070, 0.0086),
+    iris_c=(0.0302, 1.3776), iris_r=(0.0076, 0.0094),   # 目の中心 145.25cm（÷1.054）。3 周目に 3.4mm 下げ、少し大きく
     iris=dict(dark=(0.104, 0.132, 0.225), mid=(0.170, 0.236, 0.360), light=(0.343, 0.445, 0.538), ring=(0.057, 0.071, 0.132), horizon=(0.82, 0.85, 0.88)),   # docs/94 §4.2：#263052→#3e5683→#7da2c4、水平線 #e8f1f7 の ×0.7（ゲームの光で明るく見えるので。cloth.TEX_K）
     lash_col=(0.10, 0.09, 0.16), white=(0.984, 0.973, 0.957), white_shade=(0.863, 0.839, 0.902),   # 白目 #fbf8f4、上瞼の陰 #dcd6e6
 )
-BROW = dict(pts=[(0, 0.0115, 1.4080), (0.5, 0.0300, 1.4122), (1.0, 0.0490, 1.4092)], w=[(0, 0.0024), (0.3, 0.0022), (1.0, 0.0009)], col=(0.11, 0.11, 0.20))
+BROW = dict(pts=[(0, 0.0115, 1.4050), (0.5, 0.0300, 1.4094), (1.0, 0.0490, 1.4064)], w=[(0, 0.0024), (0.3, 0.0022), (1.0, 0.0009)], col=(0.11, 0.11, 0.20))
 MOUTH = dict(c=(0.0, 1.3265), half=0.0105, col_line=(0.36, 0.16, 0.16), col_in=(0.42, 0.10, 0.12), teeth=(0.98, 0.97, 0.95), tongue=(0.86, 0.42, 0.42))
 SKIN = (0.83, 0.63, 0.545)   # 肌（顔・体で同じ）。sRGB 0〜1。見本 B の肌の絵（205,156,134）と同じ段に（明るい肌色は場面の HDR の光で白く光った）
 BLUSH = (0.92, 0.55, 0.50)
@@ -211,18 +211,44 @@ def mouth_texture(W=256, H=128):
     return Image.fromarray((np.clip(img[::-1], 0, 1) * 255).astype(np.uint8), 'RGBA').resize((W, H), Image.LANCZOS)
 
 
-def face_skin_texture(S=256):
-    """顔の肌：前から投げた UV（x∈[−0.085,0.085]、y∈[1.28,1.50]）。頬の赤み（斜線）と肌の色。"""
+# 顔の肌の UV：頭の周りの角度（前を広く取る）と高さ。前から投げた UV は頭の前と後ろが同じ所に重なり、nagi.js が顔の陰の
+# しきい値の地図（位置から焼く）を描く時に後ろの頭の値で前の顔を塗りつぶしていた＝顔の陰が出なかった（3 周目に見つけた）
+FU_P = 0.6; FY0, FY1 = 1.235, 1.525
+def face_uv(V):
+    az = np.arctan2(V[:, 0], V[:, 2] + 0.015) / np.pi
+    return np.stack([0.5 + 0.5 * np.sign(az) * np.abs(az) ** FU_P, (V[:, 1] - FY0) / (FY1 - FY0)], 1)
+
+
+def uv_to_xy(U, Vv):
+    """絵の (u,v) → 顔の面の本当の (x,y)：その角度・高さで頭の場の 0 まで進む。"""
+    t = 2 * U - 1; az = np.sign(t) * np.abs(t) ** (1 / FU_P) * np.pi; Y = FY0 + Vv * (FY1 - FY0)
+    d = np.stack([np.sin(az), np.zeros_like(az), np.cos(az)], -1).reshape(-1, 3); c = np.stack([np.zeros_like(Y), Y, np.full_like(Y, -0.015)], -1).reshape(-1, 3)
+    r = np.full(len(d), 0.11)
+    for _ in range(30): r = r - headm.head_sdf(c + d * r[:, None]) * 0.9
+    P = c + d * r[:, None]
+    return P[:, 0].reshape(U.shape), Y
+
+
+def face_skin_texture(S=512):
+    """顔の肌：頭の周りの UV（face_uv）。絵の中身は本当の (x, y) で書く。頬の赤み・鼻の楔・鼻先の線。"""
     u = (np.arange(S) + 0.5) / S; v = (np.arange(S) + 0.5) / S
-    U, Vv = np.meshgrid(u, v); X = (U - 0.5) * 0.17; Y = 1.28 + Vv * 0.22
+    U, Vv = np.meshgrid(u, v); X, Y = uv_to_xy(U, Vv)
     img = np.ones((S, S, 4)); img[..., :3] = np.array(SKIN)
     sm = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
     for sx in (1, -1):
-        d = np.sqrt(((X - sx * 0.040) / 0.016) ** 2 + ((Y - 1.362) / 0.0075) ** 2)
-        b = sm(1.0, 0.3, d) * 0.55
-        hatch = (np.sin((X * 0.9 - Y * 0.45) * 2 * np.pi / 0.0032) > 0.55) * sm(1.0, 0.5, d) * 0.35
-        k = np.clip(b + hatch, 0, 0.75)[..., None]
+        d = np.sqrt(((X - sx * 0.038) / 0.021) ** 2 + ((Y - 1.358) / 0.0095) ** 2)
+        b = sm(1.0, 0.0, d) ** 1.5 * 0.16                                   # 目の下の血色 16%（docs/94 §4.2。赤い楕円は照れの表情だけ）
+        hatch = (np.sin((X * 0.9 - Y * 0.45) * 2 * np.pi / 0.0030) > 0.7) * sm(0.9, 0.4, d) * 0.10
+        k = np.clip(b + hatch, 0, 0.26)[..., None]
         img[..., :3] = img[..., :3] * (1 - k) + np.array(BLUSH) * k
+    # 鼻：線を描かず、凪の右（−x）の陰の楔一つと、鼻先の短い線一本（docs/94 §4.2）。楔は鼻筋の脇から鼻先へ細る三角
+    SH = np.array(SKIN) * np.array([0.88, 0.80, 0.83])
+    t = np.clip((1.378 - Y) / (1.378 - 1.3585), 0, 1); inside = (Y < 1.378) & (Y > 1.3585)
+    xw = -0.0022 - 0.0058 * t; wedge = inside & (X < -0.0015) & (X > xw) & (X < -0.0015 - (1 - t) * 0.0)
+    wa = (wedge * sm(0.0, 0.25, t) * sm(1.0, 0.85, t))[..., None] * 0.85
+    img[..., :3] = img[..., :3] * (1 - wa) + SH * wa
+    tip = (np.abs(Y - 1.3580) < 0.00045) & (np.abs(X + 0.0012) < 0.0026)
+    img[tip, :3] = np.array(SKIN) * np.array([0.55, 0.40, 0.42])
     return Image.fromarray((img[::-1] * 255).astype(np.uint8), 'RGBA')
 
 
@@ -268,7 +294,7 @@ EXPR = {   # 表情の名 → (目の state, 眉の state, 口の state)。VRM 1
 def make_face(HV, HF, T, arm):
     """顔の肌＋目・眉・口を 1 つの物に。戻り値 [物]。"""
     # 顔の肌：前からの UV
-    uvH = np.stack([HV[:, 0] / 0.17 + 0.5, (HV[:, 1] - 1.28) / 0.22], 1)
+    uvH = face_uv(HV)
     parts = []   # (V, F, uv, 材質の番号, 状態ごとの関数)
     mats = [T.material('Face_00_SKIN', face_skin_texture()), T.material('EYE_00', parts_atlas())]
     # 部品の格子（中立）と、表情ごとの位置を作る関数
@@ -292,6 +318,15 @@ def make_face(HV, HF, T, arm):
     ob = mesh_obj('Face', V, F, mats[0], arm, UV)
     ob.data.materials.append(mats[1])
     for p, m in zip(ob.data.polygons, MI): p.material_index = m
+    # 頭の後ろの継ぎ目（u が 1→0 へ跨ぐ面）は、絵の右の端の細い帯へ寄せる。跨いだままだと面が絵の端から端まで伸び、
+    # nagi.js の顔の陰の地図を焼く時に顔の上へ後ろ頭の値を横の帯で塗った（r4：鼻の高さで顔が上下に切れて陰った）
+    uvd = ob.data.uv_layers['UVMap'].data
+    for p, m in zip(ob.data.polygons, MI):
+        if m: continue
+        us = [uvd[l].uv[0] for l in p.loop_indices]
+        if max(us) - min(us) > 0.5:
+            for l in p.loop_indices:
+                if uvd[l].uv[0] < 0.5: uvd[l].uv = (1.0, uvd[l].uv[1])
     # 重み：頭 1、首の付け根だけ首へ
     y = V[:, 1]; neckish = (np.hypot(V[:, 0], V[:, 2] + 0.015) < 0.05) & (y < 1.345) & (V[:, 2] < 0.035)
     wh = np.where(neckish, np.clip((y - 1.285) / 0.05, 0, 1), 1.0)
