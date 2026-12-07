@@ -95,7 +95,9 @@ def _fn(segs, swap=False, n=200):
 
 
 _F = _fn(FRONT); _PF = _fn(PROFILE_F); _PB = _fn(PROFILE_B); _J = _fn(JAW)
-def hw(y): return np.interp(y, *_F)
+def hw(y):
+    # 4 周目：頬の線（口〜鼻の高さ）で半幅を最大 4% 足す（頬の下が痩せて顔が縦に長く見えた。統括の指示）
+    y = np.asarray(y, float); return np.interp(y, *_F) * (1 + 0.04 * np.exp(-((y - 140.6) / 2.0) ** 2))
 def zf(y): return np.interp(y, *_PF)
 def zb(y):
     """中心線の後ろ。エラより下は顎の線（zc）のすぐ後ろ＝顎の下の棚（厚み 0.35→1.2cm）。"""

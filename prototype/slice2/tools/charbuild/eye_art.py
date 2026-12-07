@@ -7,11 +7,11 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import target as T
 
-EYE_FR = (0.9, 6.4, 143.575, 147.7)   # 目の平面の枠（x0, x1, y0, y1）cm → 2048×1536
+EYE_FR = (0.9, 6.4, 143.975, 148.1)   # 4 周目：睫毛を太くした分、枠を 0.4cm 上へ   # 目の平面の枠（x0, x1, y0, y1）cm → 2048×1536
 IRIS_FR = 1.3                         # 虹彩の枠：中心から ±1.1cm → 1024²
-BROW_FR = (0.9, 6.7, 146.9, 148.4)    # 眉の枠 → 2048×530
+BROW_FR = (0.9, 6.7, 147.15, 148.65)    # 眉の枠 → 2048×530
 IRIS_C = (T.EYE_X + 0.07, 145.42); IRIS_R = (1.0, 1.18)   # 3 周目：瞳を目の幅の 52% へ、上まぶたが上を隠す
-BROW = dict(inner=(1.4, 147.5), peak=(4.3, 147.92), tail=(6.15, 147.45))   # 2 周目：上まぶたの 1.2〜1.5cm 上へ下げた
+BROW = dict(inner=(1.4, 147.72), peak=(4.3, 148.16), tail=(6.15, 147.68))   # 4 周目：太くした睫毛との間を 0.22cm 空ける   # 2 周目：上まぶたの 1.2〜1.5cm 上へ下げた
 EW, EH = 2048, 1536; K = EW / (EYE_FR[1] - EYE_FR[0])
 
 
@@ -36,11 +36,11 @@ def lash_band():
     up, _ = rim(80); u = np.linspace(0, 1, len(up)); nr = normal(up)
     if nr[len(nr) // 2, 1] < 0: nr = -nr   # 上向き
     # 3 周目：厚みを約 1.3 倍に（ゲームの寄り 17px/cm で 8px しかなく、色調の霞で茶の細線に見えた）
-    th = np.interp(u, [0, 0.12, 0.35, 0.65, 0.88, 1.0], [0.08, 0.2, 0.38, 0.55, 0.64, 0.58])
-    lo_edge = up - nr * np.interp(u, [0, 0.2, 1], [0.0, 0.08, 0.1])[:, None]
+    th = np.interp(u, [0, 0.12, 0.35, 0.65, 0.88, 1.0], [0.11, 0.27, 0.5, 0.72, 0.84, 0.76])
+    lo_edge = up - nr * np.interp(u, [0, 0.2, 1], [0.0, 0.13, 0.15])[:, None]
     hi_edge = up + nr * th[:, None]
     # 払い：目尻 (4.8,145.47) から外・上へ。上の縁は滑らかに、下の縁は目尻から先へ細る
-    o = up[-1]; tip = o + np.array([0.85, 0.62])
+    o = up[-1]; tip = o + np.array([0.9, 0.72])
     t = np.linspace(0, 1, 20)[:, None]
     hi_fl = (1 - t) ** 2 * hi_edge[-1] + 2 * (1 - t) * t * (hi_edge[-1] + np.array([0.45, 0.13])) + t ** 2 * tip
     lo_fl = (1 - t) ** 2 * lo_edge[-1] + 2 * (1 - t) * t * (o + np.array([0.45, 0.02])) + t ** 2 * tip
@@ -56,7 +56,7 @@ def lash_band():
 def crease():
     up, _ = rim(60); u = np.linspace(0, 1, len(up)); nr = normal(up)
     if nr[len(nr) // 2, 1] < 0: nr = -nr
-    m = (u > 0.2) & (u < 0.9); C = up[m] + nr[m] * np.interp(u[m], [0.2, 0.5, 0.9], [0.62, 0.72, 0.66])[:, None]
+    m = (u > 0.2) & (u < 0.9); C = up[m] + nr[m] * np.interp(u[m], [0.2, 0.5, 0.9], [0.9, 1.0, 0.93])[:, None]
     uu = u[m]; w = 0.026 * np.sin(np.pi * (uu - 0.2) / 0.7) ** 0.7 + 0.004
     nc = normal(C)
     if nc[len(nc) // 2, 1] < 0: nc = -nc
@@ -87,7 +87,7 @@ def white_layer():
 
 def lash_layer():
     P, P2 = lash_band(); C = crease(); L = lower_lash()
-    s = ['<defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" y1="0" y2="0" x1="%.1f" x2="%.1f"><stop offset="0" stop-color="#2c2032"/><stop offset="0.3" stop-color="#121225"/><stop offset="0.8" stop-color="#121225"/><stop offset="1" stop-color="#2a1a2a"/></linearGradient></defs>' % (ex(1.5), ex(5.6)),
+    s = ['<defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" y1="0" y2="0" x1="%.1f" x2="%.1f"><stop offset="0" stop-color="#16121c"/><stop offset="0.3" stop-color="#07070d"/><stop offset="0.8" stop-color="#07070d"/><stop offset="1" stop-color="#140d14"/></linearGradient></defs>' % (ex(1.5), ex(5.6)),
          '<path d="%s" fill="url(#lg)"/>' % d_path(P), '<path d="%s" fill="#1c1626"/>' % d_path(P2),
          '<path d="%s" fill="#3c2a3c"/>' % d_path(C), '<path d="%s" fill="#4a3446"/>' % d_path(L)]
     # 上まぶたの線の下の縁に、赤みのある細い線（まぶたの厚み。線の中に入れる）
@@ -98,14 +98,14 @@ def iris_layer(S=1024):
     k = S / (2 * IRIS_FR); c = S / 2
     X = lambda x: c + x * k; Y = lambda y: c - y * k
     rx, ry = IRIS_R
-    s = ['<defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1">'
-         '<stop offset="0" stop-color="#0c1030"/><stop offset="0.25" stop-color="#121a4a"/><stop offset="0.55" stop-color="#1c3878"/><stop offset="0.84" stop-color="#3a70b0"/><stop offset="1" stop-color="#7fb6e4"/></linearGradient>'
-         '<radialGradient id="ilow" cx="0.5" cy="0.85" r="0.55"><stop offset="0" stop-color="#8cc6f0" stop-opacity="0.8"/><stop offset="1" stop-color="#4f8ccc" stop-opacity="0"/></radialGradient>'
+    s = ['<defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060a24"/><stop offset="0.3" stop-color="#0a1440"/><stop offset="0.5" stop-color="#112152"/><stop offset="0.68" stop-color="#1f4c8c"/><stop offset="0.86" stop-color="#3f7fbd"/><stop offset="1" stop-color="#6ba4d2"/></linearGradient><radialGradient id="iwarm" cx="0.5" cy="0.97" r="0.42"><stop offset="0" stop-color="#f3c98c" stop-opacity="0.6"/><stop offset="1" stop-color="#f3c98c" stop-opacity="0"/></radialGradient>'
+         '<radialGradient id="ilow" cx="0.5" cy="0.9" r="0.42"><stop offset="0" stop-color="#8cc6f0" stop-opacity="0.8"/><stop offset="1" stop-color="#4f8ccc" stop-opacity="0"/></radialGradient>'
          '<linearGradient id="itop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1124" stop-opacity="0.85"/><stop offset="0.38" stop-color="#151a30" stop-opacity="0"/></linearGradient>'
          '<clipPath id="ic"><ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f"/></clipPath></defs>' % (X(0), Y(0), rx * k, ry * k)]
     s.append('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="url(#ig)"/>' % (X(0), Y(0), rx * k, ry * k))
     g = ['<g clip-path="url(#ic)">']
     g.append('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="url(#ilow)"/>' % (X(0), Y(-0.3), rx * k, ry * 0.8 * k))
+    g.append('<rect x="0" y="%.1f" width="%d" height="%.1f" fill="url(#iwarm)"/>' % (c, S, c))   # 4 周目：下半分だけ、路面の照り返しの暖かい明るさ（上半分は紺）
     # 筋（放射の細い線、淡く）
     for a in np.linspace(0, 2 * np.pi, 28, endpoint=False):
         r0, r1 = 0.36, 0.95
@@ -117,8 +117,9 @@ def iris_layer(S=1024):
     g.append('</g>')
     s += g
     s.append('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="none" stroke="#121730" stroke-width="%.1f"/>' % (X(0), Y(0), rx * k - 0.03 * k, ry * k - 0.025 * k, 0.05 * k))
-    s.append('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#ffffff" transform="rotate(-18 %.1f %.1f)"/>' % (X(-0.36), Y(0.48), 0.25 * k, 0.18 * k, X(-0.36), Y(0.48)))   # 上の大きな光（光の側）
-    s.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff"/>' % (X(0.4), Y(-0.66), 0.075 * k))   # 下の小さな光
+    s.append('<ellipse cx="%.1f" cy="%.1f" rx="%.1f" ry="%.1f" fill="#ffffff" transform="rotate(-18 %.1f %.1f)"/>' % (X(-0.38), Y(0.46), 0.31 * k, 0.23 * k, X(-0.38), Y(0.46)))   # 上の大きな光（光の側）
+    s.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff"/>' % (X(0.4), Y(-0.66), 0.075 * k))
+    s.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#ffffff"/>' % (X(0.36), Y(0.5), 0.1 * k))   # 4 周目：白い光をもう一つ（上の反対の側）   # 下の小さな光
     return '\n'.join(s)
 
 

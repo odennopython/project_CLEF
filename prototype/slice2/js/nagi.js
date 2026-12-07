@@ -154,7 +154,7 @@ export function buildNagi(vrm, root, rig, opt) {
   if (opt.gear || opt.muffler) {   // opt.muffler：首の輪だけ（?orig=1 の凪。docs/95 §9）
     { // マフラーの首の輪（ひだのある太い輪）
       const rings = [], R0 = 0.066 * s; for (let i = 0; i <= 20; i++) { const a = i / 20 * Math.PI * 2, r = []; for (let k = 0; k < 8; k++) { const b = k / 8 * Math.PI * 2, rr = R0 + Math.cos(b) * 0.022 * s * (1 + 0.3 * Math.sin(a * 3 + 1)); r.push(V(Math.sin(a) * rr * 1.1, Math.sin(b) * 0.036 * s * (1 + 0.2 * Math.sin(a * 2)) + 0.014 * s * Math.sin(a * 2 + 1), Math.cos(a) * rr - 0.006 * s)); } rings.push(r); }
-      add(place(loft(rings, false), R.neck.clone().add(V(0, 0.024 * s, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.26, 0, 0))), 0xf4c21e, 'neck'); }
+      add(place(loft(rings, false), R.neck.clone().add(V(0, 0.024 * s, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.26, 0, 0))), 0xa58842, 'neck'); }
     if (opt.gear) { // 背負い（運び屋の箱）と、そこから顔を出す黒猫ヨル。猫は追走カメラの側（体の右＝-x）を向く
       const top = R.upperChest ? 'upperChest' : 'chest', bp = R[top].clone().add(V(0, -0.045 * s, -0.135 * s));
       const box = new THREE.BoxGeometry(0.25 * s, 0.3 * s, 0.13 * s, 3, 3, 2); { const P = box.attributes.position, t = V(); for (let i = 0; i < P.count; i++) { t.fromBufferAttribute(P, i); const k = 1 - 0.1 * (Math.abs(t.y) / (0.15 * s)) ** 2 - 0.12 * (Math.abs(t.x) / (0.125 * s)) ** 2; P.setXYZ(i, t.x * (0.92 + 0.08 * k), t.y, t.z * k); } box.computeVertexNormals(); }

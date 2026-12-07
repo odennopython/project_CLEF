@@ -460,7 +460,7 @@ async function makeVRMChar(o, gltf) {
   if (RV) for (const d of RV.streamers || []) { const m = cm({ color: d.o.color, name: 'rival_band' }), op = Object.assign({}, d.o, { mat: m }); for (const k of ['len', 'w0', 'w1', 'th']) op[k] *= s;   // 相手の揺れ物（猫足の尾の帯、無風の垂れた髪）
     const stt = new Streamer(op); parent.add(stt.group); streamers.push(stt); anchors.push({ bone: d.bone, off: V(d.off[0] * s, d.off[1] * s, d.off[2] * s), st: stt }); }
   if (hero) {
-    const mYel = cm({ color: 0xf4c21e, name: 'scarf', side: THREE.DoubleSide });
+    const mYel = cm({ color: 0xa58842, name: 'scarf', side: THREE.DoubleSide });
     cloth = new Cloth([{ len: 1.12 * s, w0: 0.05 * s, w1: 0.15 * s, rows: 24, cols: 7, phase: 0, grav: 6, wind: 34 }, { len: 0.78 * s, w0: 0.05 * s, w1: 0.13 * s, rows: 18, cols: 6, phase: 2.3, grav: 10, wind: 30 }], mYel, (m) => outlineOf(m, mYel, 0.0018));
     parent.add(cloth.group);
     const pony = built.info.pony; if (pony) { const mHair = cm({ color: 0x2d2f56, kind: 0, th: 0.5, name: 'pony' });

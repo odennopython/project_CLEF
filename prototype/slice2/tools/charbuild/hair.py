@@ -126,26 +126,7 @@ def layout():
     """docs/94 §4.3：前髪 9 房（分け目は凪の左 x=+1.4cm、房は凪の右＝−x へ流れ、眉の上で止まる）、耳の前の横の房 2（凪の左が 1.2cm 長い）、
     横と後ろは高い位置の結び目へ引く。"""
     L = []
-    # 前髪：(根の角度, 先の x, 先の y, 幅)。根は分け目（az≈+10°）の周り、先は −x へずれる
-    fr = [(46, 0.060, 1.405, 0.034), (34, 0.046, 1.414, 0.040), (22, 0.030, 1.418, 0.044), (10, 0.012, 1.416, 0.044), (-2, -0.006, 1.414, 0.046),
-          (-14, -0.024, 1.416, 0.044), (-26, -0.042, 1.414, 0.042), (-38, -0.058, 1.408, 0.038), (-50, -0.072, 1.396, 0.032)]
-    # 房は根で一本、先へ太さを落として二股・三股に割れる（3 周目）。割れた先は尖らせず丸める（幅の 25% を残して閉じる）
-    blunt = lambda u: (1 - 0.72 * (np.clip((u - 0.35) / 0.65, 0, 1) ** 1.3)) * (0.9 + 0.1 * np.sin(np.pi * min(1, u * 1.6)))
-    for k, (a, tx, ty, w) in enumerate(fr):
-        nf = 2 if k % 2 == 0 else 1   # 面の周：割れを減らし、房の幅で額を覆う（紐の束に見えた）
-        for j in range(nf):
-            f = (j - (nf - 1) / 2) / max(1, nf - 1) * (0.7 if nf == 2 else 0)   # −0.35〜0.35
-            ftx = tx + f * w * 0.55; fty = ty + (0.004 if j == nf // 2 else 0.0) * (1 if nf == 3 else 0) - abs(f) * 0.006
-            fty -= 0.0055   # 3 周目：先を眉の上 0.5cm まで下げる（額の広い平らな面が顔を間延びさせた）
-            tip = np.array([ftx, fty, 0.083 - abs(ftx) * 0.38 - (0.012 if abs(ftx) > 0.055 else 0)])
-            root = ((a * 0.5 + 12) * D + f * w * 4.0, 60 * D)
-            L.append(Clump(root, tip, w * (0.78 if nf == 2 else 1.12), 0.015 - 0.002 * abs(f), taper=1.4, n=7, hook=-0.005, lift=0.005, layer=0.0018 * (k % 2) + 0.0008 * j,
-                           bone='Bang%d' % k if (k in (0, 1, 7, 8) and j == 0) else None, bulge=1.15, wprof=(blunt if k % 3 == 1 else None)))   # 3 周目：三つに二つは先を尖らせる（全部の先が四角いと札が並んで見えた）
-    # 前髪の奥の層（暗い房、短く幅広）：房の隙間から額の代わりに見える
-    for k, a in enumerate((34, 14, -6, -26, -46)):
-        tx = -0.004 + np.sin((a - 10) * D) * 0.07
-        tip = np.array([tx, 1.428, 0.078 - abs(tx) * 0.35])
-        L.append(Clump(((a * 0.5 + 12) * D, 62 * D), tip, 0.05, 0.007, n=6, hook=-0.004, lift=0.003, layer=-0.002, inset=0.008, wprof=blunt, bulge=1.0, inner=True))
+    # 前髪は 4 周目から一枚の殻（bang_shell）。房の列は額の上に隙間の暗さが並び、切り紙に見えた
     # 顔の横の房（耳の前、顎まで。凪の左＝+x が 1.2cm 長い）。先は少し −x（風下ではなく流れの向き）へ
     for sx in (1, -1):
         for j, (ty, tz, w, ex) in enumerate([(1.268 - (0.011 if sx > 0 else 0), 0.030, 0.052, 0.064), (1.290 - (0.011 if sx > 0 else 0), 0.006, 0.05, 0.076), (1.318, -0.022, 0.048, 0.08)]):
@@ -163,6 +144,77 @@ def layout():
     for a in (-34, -14, 8, 28):
         L.append(Clump((a * D, 70 * D), Tie + np.array([a * 0.0003, 0.006, 0.008]), 0.06, 0.011, n=8, taper=2.5, layer=0.0035, wprof=lambda u: 1.0 - 0.55 * u, bulge=0.3))
     return L
+
+
+def scalp_v(az, el, off):
+    """scalp の配列版：角度の配列 → 頭の面の点（off だけ外。off も配列でよい）。"""
+    az = np.asarray(az, float); el = np.asarray(el, float); off = np.broadcast_to(np.asarray(off, float), az.shape)
+    d = np.stack([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)], -1).reshape(-1, 3)
+    p = HC + d * 0.2
+    for _ in range(40):
+        p = p - d * hsdf(p)[:, None] * 0.9
+    n = grad(hsdf, p); n /= np.linalg.norm(n, axis=1, keepdims=True)
+    return (p + n * off.reshape(-1, 1)).reshape(az.shape + (3,))
+
+
+# 前髪の殻（4 周目、統括の指示）：生え際（頭頂の房の下）から眉の上まで一枚で覆い、下の縁だけを幅の違う 7 本に割る。
+#   束の幅（度、凪の左 +x → 右 −x）、先の高さ（cm）、束の間の切れ込みの高さ（cm）。先は流れの向き（−x）へ少し寄る。外の 2 本はこめかみで目の横まで下りて、横の房へつなぐ。
+# 4 周目の 2 回目：先の長さと切れ込みの深さを交互に変えた（揃うと鋸の歯に見えた）
+BANG = dict(widths=[14, 21, 17, 25, 19, 18, 14], tips=[146.6, 148.25, 148.75, 148.0, 148.95, 148.3, 146.0],
+            notches=[150.3, 150.95, 149.75, 151.1, 150.0, 150.45], el0=74.0, lean=[0.74, 0.7, 0.64, 0.68, 0.6, 0.66, 0.55], split={1: (0.32, 0.75), 3: (0.3, 0.9)}, NS=6, NU=8)
+
+
+def bang_edge_cm(az_deg):
+    """前髪の下の縁の高さ（cm）を、角度ごとに（束の先は尖り、切れ込みは鋭い）。"""
+    B = BANG; w = np.array(B['widths'], float); a0 = w.sum() / 2; edges = a0 - np.concatenate([[0], np.cumsum(w)])
+    out = np.zeros_like(az_deg, dtype=float)
+    for i in range(len(w)):
+        hi, lo = edges[i], edges[i + 1]; m = (az_deg <= hi + 1e-9) & (az_deg >= lo - 1e-9)
+        sp = (hi - az_deg[m]) / (hi - lo); c = B['lean'][i]
+        nl = B['notches'][i - 1] if i > 0 else B['tips'][i] + 1.0; nr = B['notches'][i] if i < len(w) - 1 else B['tips'][i] + 1.0
+        r = np.where(sp < c, (c - sp) / c, (sp - c) / (1 - c)); n = np.where(sp < c, nl, nr)
+        out[m] = B['tips'][i] + (n - B['tips'][i]) * (1 - (1 - r) ** 1.7)   # 先は鋭く、切れ込みの上は丸く（筆の払いの形）
+        if i in B['split']:   # 幅の広い束は、先の手前で小さく割れる（深さ cm）
+            q, dep = B['split'][i]; out[m] += dep * np.clip(1 - np.abs(sp - q) / 0.09, 0, 1) ** 1.3
+    return out
+
+
+def bang_shell():
+    B = BANG; w = np.array(B['widths'], float); a0 = w.sum() / 2; edges = a0 - np.concatenate([[0], np.cumsum(w)])
+    cols = []
+    for i in range(len(w)):
+        ss = sorted(set(np.round(np.r_[np.linspace(0, 1, B['NS'] + 1), B['lean'][i], [B['split'][i][0]] if i in B['split'] else []], 4)))
+        if i > 0: ss = ss[1:]
+        cols += [edges[i] - (edges[i] - edges[i + 1]) * x for x in ss]
+    azd = np.array(cols); NA = len(azd); NU = B['NU']
+    y_edge = bang_edge_cm(azd) / 100.0 / SCALE
+    az = azd * D; el0 = B['el0'] * D
+    u = np.linspace(0, 1, NU + 1)
+    off_o = lambda uu: -0.002 + 0.0085 * np.clip(uu / 0.25, 0, 1) ** 0.7 * (1 - 0.35 * uu)   # 根は頭頂の房の下に埋め、前で 5〜8mm 浮かせる
+    th = lambda uu: 0.0045 * (1 - uu) + 0.0032 * uu
+    # 列ごとに、下の縁の高さに届く仰角を二分で探す
+    lo = np.full(NA, -40 * D); hi = np.full(NA, el0)
+    for _ in range(26):
+        mid = (lo + hi) / 2; y = scalp_v(az, mid, off_o(1.0))[:, 1]
+        hi = np.where(y < y_edge, hi, mid); lo = np.where(y < y_edge, mid, lo)
+    el1 = (lo + hi) / 2
+    A, U = np.meshgrid(az, u, indexing='ij'); E = el0 + (el1[:, None] - el0) * U ** 0.9
+    O = scalp_v(A, E, off_o(U)); I = scalp_v(A, E, off_o(U) - th(U))
+    # 列ごとの輪（外の面を根→先、内の面を先→根）。輪どうしを四角で結び、両端は扇で閉じる
+    R = np.concatenate([O, I[:, ::-1]], 1); L = R.shape[1]
+    uvo = np.stack([np.full(NU + 1, 0.25), u * 0.98], 1); uvi = np.stack([np.full(NU + 1, 0.89), u[::-1] * 0.98], 1); uvr = np.concatenate([uvo, uvi])
+    V = R.reshape(-1, 3); UV = np.tile(uvr, (NA, 1)); F = []
+    for j in range(NA - 1):
+        for k in range(L):
+            a = j * L + k; b = j * L + (k + 1) % L; F.append([a, b, b + L, a + L])
+    for j, flip in ((0, False), (NA - 1, True)):
+        c = R[j].mean(0); V = np.vstack([V, c]); UV = np.vstack([UV, [0.5, 0.5]]); ci = len(V) - 1
+        for k in range(L):
+            f = [j * L + k, j * L + (k + 1) % L, ci]; F.append(f[::-1] if flip else f)
+    # 向き：外の面の真ん中の四角の法線が頭の外を向くように
+    j, k = NA // 2, NU // 2; f = F[j * L + k]; n = np.cross(V[f[1]] - V[f[0]], V[f[3]] - V[f[0]])
+    if n @ (V[f[0]] - HC) < 0: F = [ff[::-1] for ff in F]
+    return V, F, UV
 
 
 def ponytail():
@@ -267,6 +319,7 @@ def make_hair(T, arm):
         w = chain_weights(len(V), UV[:, 1], c.bone, 0.15) if c.bone else {'head': np.ones(len(V))}
         if c.inner: UV = np.stack([np.full(len(UV), 0.89), UV[:, 1]], 1)
         parts.append((V, F, UV, w))
+    V, F, UV = bang_shell(); parts.append((V, F, UV, {'head': np.ones(len(V))}))
     for P, w_, th in ponytail():
         V, F, UV, C, t = tube(P, w_, th, n=12)
         parts.append((V, F, UV, chain_weights(len(V), UV[:, 1], 'pony', 0.0)))

@@ -15,7 +15,7 @@ import eye_art as EA
 
 CM = TG.CM2M
 SKIN = (0.875, 0.705, 0.625)     # 肌（顔・体で同じ。sRGB 0〜1）。見本 B の肌の絵を nagi.js が明るくした色 (223,179,158) と同じ段（5 の章）
-BLUSH = (0.918, 0.647, 0.604)    # 目の下の血色 #eaa59a（docs/94 §4.2）を 16%
+BLUSH = (0.965, 0.50, 0.53)      # 目の下の血色（docs/94 §4.2 の #eaa59a を 4 周目に桃へ寄せた #f68087）を 34%。#eaa59a は肌との差が小さく、絵の上で見えなかった
 LAYER_K = dict(eye_white=0.93, eye_lash=1.0, iris=0.7, brow=0.6)   # 原画の色 → 絵の色（ゲームの光で明るく見える分）
 
 # ── 部品の絵の置き場（512² の 1 枚）──
@@ -86,7 +86,7 @@ def brow_field(P, st):
 
 
 # ── 口：短い線（幅 2.0cm）の格子。行＝(上の線の 2 行, 中 5 行, 下の線 2 行) ──
-MOUTH = dict(c=(0.0, TG.Y_MOUTH), half=1.0, col_line=(0.40, 0.20, 0.21), col_in=(0.42, 0.12, 0.14), teeth=(0.97, 0.96, 0.94), tongue=(0.84, 0.44, 0.44))
+MOUTH = dict(c=(0.0, TG.Y_MOUTH), half=1.0, col_line=(0.30, 0.13, 0.15), col_in=(0.42, 0.12, 0.14), teeth=(0.97, 0.96, 0.94), tongue=(0.84, 0.44, 0.44))
 MU = np.linspace(0, 1, 11); MROWS = [('top', 1.0), ('top', 0.0), ('in', 0.0), ('in', 0.25), ('in', 0.5), ('in', 0.75), ('in', 1.0), ('bot', 0.0), ('bot', 1.0)]
 def mouth_xy(st):
     """st：open（開き cm）、wide（横の倍率）、smile（口角を上げる cm）、round（丸さ 0〜1）。"""
@@ -150,17 +150,21 @@ def face_skin_texture(H, S=512):
     img = np.ones((S, S, 4)); img[..., :3] = np.array(SKIN)
     front = sm(1.0, 3.0, Z)
     for sx in (1, -1):   # 目の下の血色 16%（横長の楕円、縁はぼかす）
-        d = np.sqrt(((X - sx * 3.95) / 1.75) ** 2 + ((Y - 142.95) / 0.7) ** 2)
-        k = (sm(1.0, 0.0, d) ** 1.4 * 0.16 * front)[..., None]
+        d = np.sqrt(((X - sx * 3.95) / 2.0) ** 2 + ((Y - 142.85) / 0.85) ** 2)
+        k = (sm(1.0, 0.0, d) ** 1.1 * 0.34 * front)[..., None]
         img[..., :3] = img[..., :3] * (1 - k) + np.array(BLUSH) * k
     # 鼻：鼻先の下の小さな点（短い線。陰の楔は顔の陰の地図に任せる）
-    tip = np.exp(-(((X + 0.05) / 0.26) ** 2 + ((Y - (TG.Y_NOSE - 0.32)) / 0.07) ** 2)) * front
-    k = np.clip(tip * 1.25, 0, 0.75)[..., None]; img[..., :3] = img[..., :3] * (1 - k) + (np.array(SKIN) * np.array([0.72, 0.56, 0.56])) * k
+    # 4 周目：鼻の下の短い線（幅 0.5・太さ 0.07cm、光の側へ少し寄る）と、口の位置の淡い線（口の部品の線の下敷き。開いた口は部品が覆う）
+    xs = (X + 0.1) / 0.36; tip = sm(1.0, 0.5, np.abs(xs)) * np.exp(-((Y - (TG.Y_NOSE - 0.3) - 0.05 * xs) / 0.06) ** 2) * front
+    k = np.clip(tip * 0.95, 0, 0.9)[..., None]; img[..., :3] = img[..., :3] * (1 - k) + (np.array(SKIN) * np.array([0.5, 0.34, 0.36])) * k
+    xm = X / 0.85; ml = sm(1.0, 0.6, np.abs(xm)) * np.exp(-((Y - TG.Y_MOUTH - 0.05 * xm ** 2) / 0.05) ** 2) * front
+    k = np.clip(ml * 0.45, 0, 0.45)[..., None]; img[..., :3] = img[..., :3] * (1 - k) + (np.array(SKIN) * np.array([0.62, 0.4, 0.42])) * k
     # 目の環のすぐ外にごく淡い赤み（目のまわりが白く抜けない）
     for sx in (1, -1):
         d = np.sqrt(((X - sx * 3.6) / 2.5) ** 2 + ((Y - 145.3) / 1.3) ** 2)
         k = (sm(1.05, 0.75, d) * 0.07 * front)[..., None]; img[..., :3] = img[..., :3] * (1 - k) + np.array(BLUSH) * k
-    return Image.fromarray((np.clip(img[::-1], 0, 1) * 255).astype(np.uint8), 'RGBA')
+    # 4 周目：raster_uv は既に行 0＝v=1（絵の上）。前は [::-1] でもう一度返していて、頬の赤み・鼻の線が顔の上下逆の所（髪の下）へ載り見えなかった
+    return Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
 
 
 # ── 表情（VRM 1.0 の名）→ (目, 眉, 口) の state ──
@@ -198,12 +202,12 @@ def make_face(H, T, arm):
         spans.append((kind, side, n0, len(P2), P2, off)); n0 += len(P2)
     fr = EA.EYE_FR
     for side in (1, -1):
-        P, Fq = grid(1.35, 5.65, 143.95, 146.7, 9, 6); add('white', side, P, Fq, uv_in('white', P[:, 0], P[:, 1], fr), -0.13)
+        P, Fq = grid(1.35, 5.65, 144.0, 146.7, 9, 6); add('white', side, P, Fq, uv_in('white', P[:, 0], P[:, 1], fr), -0.13)
         cx, cy = EA.IRIS_C; R = EA.IRIS_FR
         P, Fq = grid(cx - R, cx + R, cy - R, cy + R, 6, 6)
         Pm = P.copy(); Pm[:, 0] = cx + (P[:, 0] - cx) * side   # 虹彩の絵は鏡にしない（光は両目とも同じ側）
         add('iris', side, P, Fq, uv_in('iris', Pm[:, 0] - cx, Pm[:, 1] - cy, (-R, R, -R, R)), -0.065)
-        P, Fq = grid(fr[0] + 0.25, fr[1], fr[2] + 0.45, fr[3] - 0.25, 18, 12); add('lash', side, P, Fq, uv_in('lash', P[:, 0], P[:, 1], fr), 0.16)   # 3 周目：0.03 では目のくぼみ（凹）で肌の網の弦が前へ出て、睫毛が肌と奥行きを争った
+        P, Fq = grid(fr[0] + 0.25, fr[1], fr[2] + 0.1, fr[3] - 0.05, 18, 13); add('lash', side, P, Fq, uv_in('lash', P[:, 0], P[:, 1], fr), 0.16)   # 3 周目：0.03 では目のくぼみ（凹）で肌の網の弦が前へ出て、睫毛が肌と奥行きを争った
         bf = EA.BROW_FR; P, Fq = grid(bf[0] + 0.3, bf[1] - 0.3, bf[2], bf[3], 10, 3); add('brow', side, P, Fq, uv_in('brow', P[:, 0], P[:, 1], bf), 0.1)
     P = mouth_xy({}); R_, C_ = len(MROWS), len(MU)
     Fq = [[i * C_ + j, i * C_ + j + 1, (i + 1) * C_ + j + 1, (i + 1) * C_ + j][::-1] for i in range(R_ - 1) for j in range(C_ - 1)]
