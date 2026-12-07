@@ -215,7 +215,7 @@ export function makePresent(o) {
       case 'miss': { const a = ev; fx.splash(local(E.x, 0.03, E.z), 8, 0.9); break; }
       case 'enemyEvade': fx.splash(local(E.x, 0.03, E.z), 8, 1); break;
       case 'fightStart':
-        if (ev.arrive) { PR.flip = null; PR.trick = null; PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; PR.reviveNext = true; PR.av = 0; FE.quiet(0); break; }   // 地続きの登場（docs/78 §25）：画を切らない。倒れた前の相手（PR.kill）は転がり続け、流れ去るまで残す。新しい相手は PR.update で起こす
+        if (ev.arrive) { PR.flip = null; PR.trick = null; PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; PR.reviveNext = true; PR.av = ev.arrive === 'step' ? 1 : 0; FE.quiet(0); break; }   // 地続きの登場（docs/78 §25）：画を切らない。倒れた前の相手（PR.kill）は転がり続け、流れ去るまで残す。新しい相手は PR.update で起こす
         PR.after.length = 0; PR.flip = null; PR.trick = null; PR.slideT = 0; PR.grindT = 0; PR.wheelAcc = 0; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.vw = 0; PR.av = 1;
         if (PR.kill) { const c = PR.kill.e; PR.kill = null; if (c !== e && !c.disposed) R.bus.emit('corpse:gone', { e: c }); } if (e.revive) e.revive(); if (PR.down) { PR.down = null; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset(); } else hero.play('ready'); FE.quiet(0); cam.cut(); break;
       case 'arriveGo': if (ev.kind === 'pass' && R.audio && R.audio.sfx) setTimeout(() => { try { R.audio.sfx('whoosh'); } catch (er) { /* 無音でも進む */ } }, 240); break;   // 後ろから追い抜く相手がカメラの脇を抜ける音（docs/78 §43。切れ目の払う音の少し後）
@@ -427,13 +427,45 @@ export function makePresent(o) {
   function waiterTick(S, e, rdt) {
     const rd = Cm.CFG.rounds, F = S && rd[S.ei], nx = F && rd[S.ei + 1], pair = !!(F && nx && nx.set === F.set && nx.foe > 0);
     const arrW = !!(S && F && F.foe > 0 && S.mode === 'arrive' && o.held && e && o.held(e));
-    const want = !!S && S.mode !== 'defeat' && (pair || arrW);
+    const want = !!S && S.mode !== 'defeat' && (pair || arrW) && !(F && F.mob);   // 囲み（docs/100 §2）では待ち手を人物で描く（mobTick）
     WS.a += ((want ? 1 : 0) - WS.a) * Math.min(1, rdt * 3.5); if (!want && WS.a < 0.01) WS.a = 0;
     if (WS.a <= 0) { if (WS.g) WS.g.visible = false; return; }
     if (!WS.g) WS.g = waiterMake();
     const g = WS.g, P = S.p, E = S.e, zW = arrW ? E.z : P.z + (nx && nx.path ? nx.path.z0 : 15), xW = arrW ? E.x : (nx && nx.side ? nx.side : 1) * 1.8;
     g.visible = true; g.material.opacity = 0.5 * WS.a; g.position.set(xW, 0, -zW); g.rotation.y = 0;
   }
+  // ── 囲み（多対一。docs/100 §2）：同じセットの相手は同時に描く。番の相手だけ本体（driveRival・線・顔）、待ち手は代役の形（native.js の stand：束ねた代役 1 描画＋得物、染めは本体と同じ）。
+  //   番が移ると（combat.js の 'turn'）main.js の今の相手が替わる＝本体と代役が入れ替わる。待ち手は模擬の持ち場（S.waiters()）へ滑り、出る素振り（'wfeint'）で構えを見せる。
+  //   画に入るか（S.viewFn）：今のカメラの錐台で、体の中ほど（腰の上 0.95m）が縁から 0.25m 内側にあるか。寄せの画（cine）の間は数えない（真＝持ち場を取り直さない）
+  const MOB = { st: {}, seen: new Set(), fr: new THREE.Frustum(), m4: new THREE.Matrix4(), v: new THREE.Vector3(), sph: new THREE.Sphere(new THREE.Vector3(), 0.25), lastE: null, stat: { shown: 0, frames: 0 } };
+  PR.mob = MOB;
+  const charOf = (ei) => (R.char && R.char.charOf ? R.char.charOf(ei) : null);
+  const mobView = () => { camera.updateMatrixWorld(); MOB.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); MOB.fr.setFromProjectionMatrix(MOB.m4); };
+  const inFrame = (x, z) => { if (cam.cine) return true; ride.updateMatrixWorld(); const c = MOB.v.set(x, 0.95, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
+  PR.inFrame = inFrame;
+  function mobTick(S, e, dtG, rdt) {
+    const G = S && S.G, ws = G && S.waiters ? S.waiters() : [];
+    if (S && S.G) S.viewFn = inFrame; else if (S) S.viewFn = null;
+    const want = new Set();
+    for (const w of ws) { const c = charOf(w.ei); if (!c || c === e || c.disposed) continue; if (PR.kill && PR.kill.e === c) continue; want.add(c);
+      if (c._warm === false || (o.held && o.held(c)) || S.mode === 'defeat') { c.root.visible = false; continue; }
+      const st = MOB.st[w.ei] || (MOB.st[w.ei] = { init: false, by: 0, tau: 0, hk: 1 });
+      if (!MOB.seen.has(c)) { MOB.seen.add(c); st.init = false; const SG = R.stages, rw = Cm.CFG.rounds[w.ei], lk = SG && SG.lookOf ? SG.lookOf({ look: w.look || rw.look, set: rw.set, foe: rw.foe }) : null; if (c.wear) c.wear(lk); else if (c.setLook) c.setLook(lk || 'plain'); if (c.revive) c.revive(); c.play('ride', { loop: true, snap: true }); }
+      if (c.stand) c.stand(true);
+      c.root.visible = true; if (darkHide(S, c)) c.root.visible = false;
+      if (st.feint && S.gt - st.feint > 0.55) { st.feint = 0; c.play('ride', { loop: true }); }
+      place(c, st, w.x, w.z, w.yaw, true, dtG, !st.feint, null, S);
+      c.holdMul = 1; c.update(dtG); MOB.stat.shown++; }
+    MOB.stat.frames++;
+    // 待ち手でなくなった人（番になった・倒れた・セットが終わった）：番の人は本体へ戻す。他は隠す（倒れた人は killTick が扱う）
+    if (e && e.stand && e.standOn) e.stand(false);
+    if (e !== MOB.lastE) { if (MOB.lastE && G) { PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; } MOB.lastE = e; }
+    for (const c of MOB.seen) { if (want.has(c) || c === e) continue; if (PR.kill && PR.kill.e === c) { if (c.stand && !cam.cine && !c.disposed) c.stand(true); continue; } if (!c.disposed) { c.root.visible = false; if (c.stand) c.stand(false); } MOB.seen.delete(c); }
+    if (!G) { for (const k of Object.keys(MOB.st)) delete MOB.st[k]; }
+  }
+  R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ
+  R.bus.on('enemy:feint', (d) => { const S = Cm.sim(), st = MOB.st[d.ei], c = charOf(d.ei); if (!S || !st || !c) return; st.feint = S.gt; c.play('ready', { dur: 0.4 }); });
+  R.bus.on('enemy:group', () => { MOB.seen.forEach((c) => { if (!c.disposed && c !== getEnemy()) { c.root.visible = false; if (c.stand) c.stand(false); } }); MOB.seen.clear(); for (const k of Object.keys(MOB.st)) delete MOB.st[k]; });
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
   const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride });
   PR.update = (rdt) => { PRupdate(rdt); SIGNS.update(rdt); };
@@ -445,20 +477,20 @@ export function makePresent(o) {
     if (S !== PR.lastS) { PR.lastS = S; PR.h.init = false; PR.e.init = false; PR.h.pa = null; }
     const P = S.p, E = S.e; let pyaw = Math.atan2(E.x - P.x, E.z - P.z);
     PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : Math.max(0, (PR.vw || 0) - rdt / 0.9);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく（地続きの登場では跳ばずに戻す）
-    { const faceT = S.mode === 'arrive' ? (E.z - P.z > 2.5 ? 1 : 0) : 1; PR.av = PR.av === undefined ? 1 : PR.av + clamp(faceT - PR.av, -rdt * 1.6, rdt * 1.6); }   // 登場の間：相手が前に来るまでは流れの先を向き、前に来たら相手へ向く
+    { const avk = S.mode === 'arrive' && S.arriving ? S.arriving() : null, faceT = S.mode === 'arrive' && !(avk && avk.kind === 'step') ? (E.z - P.z > 2.5 ? 1 : 0) : 1; PR.av = PR.av === undefined ? 1 : PR.av + clamp(faceT - PR.av, -rdt * 1.6, rdt * 1.6); }   // 登場の間：相手が前に来るまでは流れの先を向き、前に来たら相手へ向く
     { const w = Math.max(smooth(PR.vw), 1 - smooth(PR.av)); if (w > 0) pyaw += wrapPi(0 - pyaw) * w; }
     const hs = heroAnim(S), heroIdle = !S.pa && S.mode !== 'defeat';
     if (!(PR.down && PR.down.st >= 2)) place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
     downTick(S, rdt);
     const corpse = PR.kill && PR.kill.e !== e ? PR.kill.e : null;   // 倒れて転がっている前の相手（次の相手がもう居る）
     if (e && PR.reviveNext && e !== corpse) { PR.reviveNext = false; if (e.revive) e.revive(); e.play('ride', { snap: true }); }
-    if (e) { if (o.held && o.held(e)) e.root.visible = false; else if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true;   /* held：次の相手の絵が GPU に載るまで描かない（main.js、docs/78 §28） */ const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive', 'swap'].includes(S.mode);
+    if (e) { if (o.held && o.held(e)) e.root.visible = false; else if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true;   /* held：次の相手の絵が GPU に載るまで描かない（main.js、docs/78 §28） */ const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive', 'swap', 'turn'].includes(S.mode);
       if (darkHide(S, e)) e.root.visible = false;   // 闇の区間（docs/92）
       if (!(PR.kill && PR.kill.e === e && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
       killTick(S, rdt);
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
-    waiterTick(S, e, rdt);
+    waiterTick(S, e, rdt); mobView(); mobTick(S, e, dtG, rdt);
     projTick(S);
     if (e) lateWatch(S, e);
     momentumFx(S, rdt);

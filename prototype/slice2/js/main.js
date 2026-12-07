@@ -10,7 +10,7 @@ import { buildWorld, chunkGeometry, roadSeams } from './world.js';
 import { makePost } from './post.js';
 import { linkFx, ENV } from './shade.js';
 import { makeChar, fitEnv, VRM_MIRRORS, ROLE_OF, VRM_OF } from './chars.js';
-import { setRenderer as setNativeRenderer } from './native.js';
+import { setRenderer as setNativeRenderer, texShared } from './native.js';
 import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
@@ -215,6 +215,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
+  cam.sitPts = (S) => (S && S.G && S.waiters ? S.waiters().map((w) => ({ x: w.x, z: w.z })) : []);   // 囲み（docs/100 §2）：待ち手も「状況の円」に入れる（cam.js の受け口、docs/100 §1.5）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
@@ -234,7 +235,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (mode === 'ink') { shade(0.32, 0.05 + 0.03 * (frames || 1)); return; }   // 翳り：光が一瞬引く（墨の反転の代わり）
   };
   R.gfx = { scene: ride, camera, renderer, canvas };
-  R.char = { createHero: () => hero, createEnemy: (kind) => { const e = enemies[kind] && !enemies[kind].disposed ? enemies[kind] : enemy; enemy = e; L.enemy = e; return e; } };
+  R.char = { createHero: () => hero, createEnemy: (kind) => { const e = enemies[kind] && !enemies[kind].disposed ? enemies[kind] : enemy; enemy = e; L.enemy = e; return e; },
+    charOf: (ei) => { const rd = ROUNDS[ei], c = rd && enemies[rd.key]; return c && !c.disposed ? c : null; } };   // 囲みの待ち手の人物（present.js）
   R.hero = hero;
   const flowDip = (k, hold, back) => { FE.flowK = Math.min(k, FE.flow); FE.flowT = 0; FE.flowH = hold; FE.flowB = back; };
   R.bus.on('input', () => { if (FE.flow < 0.98 && FE.flowT < FE.flowH + FE.flowB) { FE.flowK = FE.flow; FE.flowT = 0; FE.flowH = 0; FE.flowB = 0.2; } });   // 入力で打ち切る
@@ -307,13 +309,24 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
     e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })().finally(() => { delete building[kind]; }));
-  const ensureEnemy = async (kind, keep) => {
-    const have = enemies[kind]; if (have && !have.disposed) return have;
-    const e = await buildEnemy(kind); delete ready[kind];
-    for (const key of Object.keys(enemies)) { const o = enemies[key]; if (key !== kind && o && !o.disposed && o !== hero && o !== keep) { o.dispose(); delete enemies[key]; } }   // 前の相手を捨てる（暗転の中なので見えない）。地続きでは、倒れて転がっている前の相手（keep）は画面の外へ流れ去るまで残す（下の corpse:gone で捨てる）
+  // 囲み（docs/100 §2）：同じセットの相手は同時に居る。setKeys＝そのセットの人物の置き場の名（囲みでなければ 1 人）、liveKeys＝今の囲みで生きている人（捨てない）
+  const setKeys = (n) => { const rd = ROUNDS[n]; if (!rd) return []; if (!rd.mob) return [rd.key]; const out = []; let i0 = n; while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--; for (let i = i0; i < ROUNDS.length && ROUNDS[i].set === rd.set; i++) out.push(ROUNDS[i].key); return out; };
+  const liveKeys = () => { const S = R.combat.sim(); return S && S.G ? S.G.mem.filter((w) => w.alive).map((w) => ROUNDS[w.ei].key) : []; };
+  const nextN = () => { const S = R.combat.sim(); return Math.min(S && S.nextWho ? S.nextWho() : R.combat.debug().duel + 1, ROUNDS.length - 1); };
+  const inSetNext = () => { const S = R.combat.sim(); return !!(S && S.G && S.G.next >= 0); };   // 一人斬った後、同じ囲みの待ち手が前へ出る（人物はもう居る）
+  L.setKeys = setKeys;
+  const ensureEnemy = async (kind, keep, also) => {
+    const live = new Set([kind, ...(also || []), ...liveKeys()]), have = enemies[kind];
+    const e = have && !have.disposed ? have : await buildEnemy(kind); delete ready[kind];
+    for (const key of Object.keys(enemies)) { const o = enemies[key]; if (!live.has(key) && o && !o.disposed && o !== hero && o !== keep && o !== e) { o.dispose(); delete enemies[key]; } }   // 前の相手を捨てる（暗転の中なので見えない）。地続きでは、倒れて転がっている前の相手（keep）は画面の外へ流れ去るまで残す（下の corpse:gone で捨てる）
     enemies[kind] = e; return e; };
-  R.bus.on('duel:clear', (d) => { const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });
-  const prepare = async (n) => { const rd = ROUNDS[n]; await ensureEnemy(rd.key); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
+  // セットの人物を全員用意する（最初の人＝n の人はふつうに、残りは待ち手として。作るだけで描かない）
+  const ensureSet = async (n, keep) => { const ks = setKeys(n), k0 = ROUNDS[n].key, e = await ensureEnemy(k0, keep, ks), extra = [];
+    for (const k of ks) { if (k === k0) continue; const h = enemies[k]; if (h && !h.disposed) continue; const x = await buildEnemy(k); delete ready[k]; enemies[k] = x; extra.push(x); }
+    return { e, extra }; };
+  const prebuild = (n) => { for (const k of setKeys(n)) if (!(enemies[k] && !enemies[k].disposed)) buildEnemy(k).catch((er) => console.error('[slice] 次の相手を作れなかった', er)); };
+  R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length) prebuild(n); });
+  const prepare = async (n) => { const rd = ROUNDS[n]; await ensureSet(n); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
   const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#0f0c22;opacity:0;pointer-events:none;z-index:6'; document.body.appendChild(wipeEl);
@@ -342,13 +355,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   ?overlap なら待たない（前の相手が転がっている間に次の相手を見せる＝2 人ぶんを同時に GPU に置く。重さを測る用）
   SEAM.waitMax = Q.has('overlap') ? 0 : 4;
   const corpseGone = () => { const k = L.present && L.present.stat.kill; return !k || k.gone; };
-  const freeGpu = (c) => { if (!c || c.disposed || c.root.visible) return false; for (const t of texOf(c.root)) t.dispose(); c._gpuFreed = true; return true; };
+  const freeGpu = (c) => { if (!c || c.disposed || c.root.visible) return false; for (const t of texOf(c.root)) if (!texShared(t)) t.dispose(); c._gpuFreed = true; return true; };   // 同じ見本の人物（囲みの待ち手・次のセットの相手）と共有する絵は外さない
   // docs/78 §28：門（勝って 0.1 秒）では待たずに登場を始める（模擬の時間を進める）。次の相手は、倒れた前の相手が隠れて（落車の画が終わり前を向くと 3 コマで隠れる）
   //   その絵を GPU から外すまで描かない（SEAM.hold＝present.js の held）。外したら 1 コマに 1 枚ずつ送り、シェーダーを組んでから見せ、待っていた登場（pass）を始める（S.arriveGo）。
   //   2 人を同時に描くコマは作らない（§25：テクスチャ・三角形の上限）。前の相手が 3.5 秒経っても隠れなければ、強めに隠す（転がり中でも）
   SEAM.forceAfter = 3.5;
-  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; const e = await ensureEnemy(rd.key, prev);
-    if (e !== prev) { e._warm = false; SEAM.hold = { e, prev, n, st: 'wait', t0: R.time.real, tg: performance.now() }; }
+  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; const { e, extra } = await ensureSet(n, prev);
+    for (const x of extra) x._warm = false;
+    if (e !== prev) { e._warm = false; SEAM.hold = { e, prev, n, st: 'wait', t0: R.time.real, tg: performance.now(), extra }; }
+    else if (extra.length) Promise.all(extra.map(warmEnemy)).catch(() => {});
     if (rd.theme === 'yoi' && THEME.name !== 'yoi') { setTheme('yoi', { keep: true, dur: 32 }); SEAM.ramped = true; }
     else if (rd.theme === 'night' && THEME.name !== 'night') { SEAM.nightDue = true; }   // 切り替えは落車の画の終わり（下の XF）
     else if (rd.theme !== THEME.name) setTheme(rd.theme);
@@ -357,7 +372,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (H.st === 'wait') { const pv = H.prev, gone = !pv || pv.disposed || corpseGone() || !pv.root.visible;
       if (!gone && present.hideCorpse && !cam.cine && R.time.real - H.t0 > 0.05) { present.hideCorpse(); SEAM.early = (SEAM.early || 0) + 1; }   // docs/78 §31：落車の画（寄せ）が終わって前を向いたら、転がった体は隠す（重ね合わせの写しが隠す＝xfAfterDraw）。次の相手の絵を早く GPU へ
       if (!gone && R.time.real - H.t0 > SEAM.forceAfter && present.hideCorpse) { present.hideCorpse(); SEAM.forced = (SEAM.forced || 0) + 1; }
-      if (gone || (pv && !pv.root.visible)) { H.waited = +(R.time.real - H.t0).toFixed(2); H.freed = freeGpu(pv); H.st = 'warm'; warmEnemy(H.e).then(() => { H.st = 'done'; }); } return; }
+      if (gone || (pv && !pv.root.visible)) { H.waited = +(R.time.real - H.t0).toFixed(2); H.freed = freeGpu(pv); H.st = 'warm'; warmEnemy(H.e).then(() => Promise.all((H.extra || []).map(warmEnemy))).then(() => { H.st = 'done'; }); } return; }
     if (H.st === 'done') { SEAM.hold = null; const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(); SEAM.log.push({ shown: H.e.role, waited: H.waited, freed: H.freed, readyMs: Math.round(performance.now() - H.tg), at: +R.time.real.toFixed(2) }); } };
   L.held = (e) => !!(SEAM.hold && SEAM.hold.e === e);
   // ── 区画の切り替え（宵 → 雨の夜）を 1 コマで跳ばさない（docs/78 §28）──
@@ -392,8 +407,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if ((cam.cine && left <= 1 / 50) || (!cam.cine && night)) { XF.kind = night ? 'fade' : 'wipe'; XF.dur = night ? 0.9 : 0.3; XF.hold = night ? 4 : 3; if (xfCapture()) { XF.armed = true; XF.st = 'hold'; XF.n = 0; SEAM.xfAt = +R.time.real.toFixed(2); SEAM.xfN = (SEAM.xfN || 0) + 1; } else if (night) nightGo(); } };
   const xfBeforeDraw = () => { if (XF.armed) { XF.armed = false; if (SEAM.nightDue) nightGo(); } };
   R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
-  R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length && !(enemies[kindAt(n)] && !enemies[kindAt(n)].disposed)) buildEnemy(kindAt(n)).catch((e) => console.error('[slice] 次の相手を作れなかった', e)); });   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
-  R.ui.wipe = (k, done) => { const n = Math.min(R.combat.debug().duel + 1, ROUNDS.length - 1);
+  R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const S = R.combat.sim(); if (S && S.waiters && S.waiters().length) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length) prebuild(n); });   // 囲みの途中（待ち手が残る）なら次の人はもう居る   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
+  R.ui.wipe = (k, done) => { const n = nextN();
+    if (inSetNext()) { L.corpse = enemy; L.corpseInSet = enemy; if (done) done(); const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); return; }   // 囲みの途中：待ち手がその場から前へ出る（暗転なし・待ちなし）
     if (!SEAM.on) { wipeStart(() => prepare(n), done); return; }
     L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => { if (done) done(); if (!SEAM.hold) { const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); } }); };   // 絵の入れ替えが要らない（前と同じ体）時は、待たずに登場を始める（docs/78 §43）
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
@@ -529,7 +545,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   };
   L.travel = () => travel;
   L.clearFx = clearFx; L.OFF = OFF; L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
-  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy._gpuFreed || enemy._warm === false ? 0 : enemy.stats().atlasMB,   /* 次の相手は絵を GPU へ送るまで（held の間）は数えない（docs/78 §28） */ corpseAtlasMB: [...new Set([L.corpse, ...Object.values(enemies)])].filter((c) => c && c !== enemy && c !== hero && !c.disposed && !c._gpuFreed && (c._warm || c === L.corpse)).reduce((a, c) => a + c.stats().atlasMB, 0),   /* GPU に載っている相手のアトラス：今の相手＋（地続きの間だけ）倒れた前の相手・先に送った次の相手 */ enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
+  const uniqMB = () => { const set = new Set(); for (const c of new Set([enemy, L.corpse, ...Object.values(enemies)])) { if (!c || c === hero || c.disposed || c._gpuFreed || c._warm === false) continue; c.root.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'shadeMultiplyTexture', 'emissiveMap', 'matcapTexture', 'normalMap']) if (m[k] && m[k].isTexture) set.add(m[k]); }); } let b = 0; for (const t of set) b += (t.userData && t.userData.bytes) || 0; return +(b / 1048576).toFixed(1); };
+  L.mem = () => ({ theme: THEME.name, worldTexMB: +(world.stat.texBytes / 1048576).toFixed(1), skyMB: +((skyStat.bytes + (L.highClouds ? L.highClouds.bytes : 0)) / 1048576).toFixed(1), shadowMB: THEME.night ? 0 : +(SM * SM * 2 / 1048576).toFixed(1), rtMB: +((post.bytes + (THEME.night && night ? night.reflBytes : 0)) / 1048576).toFixed(1), heroAtlasMB: hero.stats().atlasMB, enemyAtlasMB: enemy._gpuFreed || enemy._warm === false ? 0 : enemy.stats().atlasMB,   /* 次の相手は絵を GPU へ送るまで（held の間）は数えない（docs/78 §28） */ corpseAtlasMB: [...new Set([L.corpse, ...Object.values(enemies)])].filter((c) => c && c !== enemy && c !== hero && !c.disposed && !c._gpuFreed && (c._warm || c === L.corpse)).reduce((a, c) => a + c.stats().atlasMB, 0),   /* GPU に載っている相手のアトラス：今の相手＋（地続きの間だけ）倒れた前の相手・先に送った次の相手 */ enemiesHeld: Object.values(enemies).filter((e) => e && !e.disposed).length, enemyUniqueMB: uniqMB(),   /* 囲み：相手の絵を重ねずに数えた GPU の大きさ（同じ見本の絵は共有） */ thMapMB: 0.5, hero: hero.stats(), enemy: enemy.stats(), period: +P.toFixed(1), baked: !!world.stat.baked, q: QC && QC.name });
   // 隠れ率（docs/69 §6.2-6：人物を覆う効果は人物の画素の 10% 以下）：人物だけを白で描いた面と、効果だけを描いた面を小さな描画先に描き、人物の画素のうち効果の明るさが閾値を超える割合
   const occRT = new THREE.WebGLRenderTarget(270, 480, { type: THREE.HalfFloatType, depthBuffer: true });
   const white = new THREE.MeshBasicMaterial({ color: 0xffffff }), depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false });

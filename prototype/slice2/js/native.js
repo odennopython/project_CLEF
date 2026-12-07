@@ -171,17 +171,54 @@ function mirrorProxy(vrm, cm) {
   const b0 = px[0].bindMatrix; if (!px.every((o) => o.bindMatrix.equals(b0) && o.skeleton === px[0].skeleton)) return null;
   const imgs = new Map(), pix = (im) => { let d = imgs.get(im); if (!d) { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); d = { w: im.width, h: im.height, D: cx.getImageData(0, 0, im.width, im.height).data }; cv.width = cv.height = 0; imgs.set(im, d); } return d; };
   const s2l = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
-  const geos = px.map((o) => { const g = o.geometry, n = g.attributes.position.count, UV = g.attributes.uv, m = o.material, im = m.map && m.map.image, d = im ? pix(im) : null, col = new Float32Array(n * 3), f = m.uniforms && m.uniforms.litFactor ? m.uniforms.litFactor.value : { r: 1, g: 1, b: 1 };
+  const kinds = [];
+  const geos = px.map((o) => { const g = o.geometry, n = g.attributes.position.count, UV = g.attributes.uv, m = o.material, im = m.map && m.map.image, d = im ? pix(im) : null, col = new Float32Array(n * 3), f = m.uniforms && m.uniforms.litFactor ? m.uniforms.litFactor.value : { r: 1, g: 1, b: 1 }; kinds.push([n, kindDefine(m.name || '')]);
     for (let i = 0; i < n; i++) { let r = 1, gg = 1, b = 1; if (d) { const x = Math.min(d.w - 1, Math.max(0, Math.floor((UV.getX(i) % 1 + 1) % 1 * d.w))), y = Math.min(d.h - 1, Math.max(0, Math.floor((UV.getY(i) % 1 + 1) % 1 * d.h))), k = (y * d.w + x) * 4; r = s2l(d.D[k]); gg = s2l(d.D[k + 1]); b = s2l(d.D[k + 2]); } col[i * 3] = r * f.r; col[i * 3 + 1] = gg * f.g; col[i * 3 + 2] = b * f.b; }
     const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) out.setAttribute(k, g.attributes[k]); out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setIndex(g.index); return out; });
   const g = mergeGeometries(geos, false); if (!g) return null;
-  const me = new THREE.SkinnedMesh(g, cm({ vertexColors: true, name: 'native_mirror' })); me.bind(px[0].skeleton, b0); me.frustumCulled = false; me.visible = false; me.userData.nlMirror = true; px[0].parent.add(me); return me;
+  const me = new THREE.SkinnedMesh(g, cm({ vertexColors: true, name: 'native_mirror' })); me.bind(px[0].skeleton, b0); me.frustumCulled = false; me.visible = false; me.userData.nlMirror = true; px[0].parent.add(me);
+  { const raw = g.attributes.color.array.slice(), kd = new Uint8Array(raw.length / 3); let i0 = 0; for (const [n, k] of kinds) { kd.fill(k, i0, i0 + n); i0 += n; } me.userData.raw = raw; me.userData.kind = kd; }   // 染めの前の色と部位（代役を本体と同じ色に染め直す。dyeMirror）
+  return me;
+}
+// 代役（映り込み・囲みの待ち手）の頂点の色を、本体の材質と同じ染め（nlTint の写し）で焼き直す。見た目（LOOKS）が変わるたびに呼ぶ（頂点 1 万前後、1ms 未満）
+const _c3 = new THREE.Color();
+function dyeMirror(me, NU) {
+  if (!me || !me.userData.raw) return; const raw = me.userData.raw, kd = me.userData.kind, out = me.geometry.attributes.color, a = out.array, L = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const dye = (i, c, w, lift) => { const r = a[i], g = a[i + 1], b = a[i + 2], l = Math.max(0, L(r, g, b)), k = (1 - lift) * Math.pow(l, 0.8) * 1.12 + lift * (0.45 + 0.62 * Math.pow(l, 0.6)); a[i] = r + (c.r * k - r) * w; a[i + 1] = g + (c.g * k - g) * w; a[i + 2] = b + (c.b * k - b) * w; };
+  const W = NU.uNlDyeW.value, Lf = NU.uNlDyeL.value, H = NU.uNlHair.value, hw = NU.uNlHairW.value, sw = NU.uNlSkinW.value, sk = NU.uNlSkin.value;
+  for (let v = 0, i = 0; v < kd.length; v++, i += 3) { a[i] = raw[i]; a[i + 1] = raw[i + 1]; a[i + 2] = raw[i + 2]; const k = kd[v];
+    if (k === 1) dye(i, NU.uNlDyeT.value, W.x, Lf.x); else if (k === 2) dye(i, NU.uNlDyeB.value, W.y, Lf.y); else if (k === 3) dye(i, NU.uNlDyeS.value, W.z, Lf.z);
+    else if (k === 4 && hw > 0) { _c3.setRGB(a[i], a[i + 1], a[i + 2]); const [h, s0, v0] = _hsv(_c3); _rgb(((h + H.x) % 1 + 1) % 1, Math.min(1, Math.max(0, s0 * H.y)), v0 * H.z, _c3); a[i] += (_c3.r - a[i]) * hw; a[i + 1] += (_c3.g - a[i + 1]) * hw; a[i + 2] += (_c3.b - a[i + 2]) * hw; }
+    else if (k === 5) { const gg = L(a[i], a[i + 1], a[i + 2]); a[i] = (a[i] + (gg * 1.02 + 0.02 - a[i]) * sw) * sk.x; a[i + 1] = (a[i + 1] + (gg + 0.02 - a[i + 1]) * sw) * sk.y; a[i + 2] = (a[i + 2] + (gg + 0.02 - a[i + 2]) * sw) * sk.z; } }
+  out.needsUpdate = true;
 }
 const FINE = /Face_00|EyeIris/i;
 const FAR_HIDE = /EyeHighlight|EyeExtra|FaceEyelash|FaceMouth|Face_00_SKIN/, FAR_HIDE_M = /EyeHighlight|EyeExtra|FaceEyelash|FaceMouth/;   // 遠い相手（画面で顔が 1 割未満）では描かない細部：目の光・目の飾り・まつ毛・口・顔の線（描画回数を 5 減らす。顔の肌は線だけ消す）   // 低い画質でも元の大きさのまま残す絵（顔の肌・瞳）
+// 絵は同じ見本（A・B・C）の人物どうしで共有する（囲みで同じ見本の相手が 2〜3 人同時に居る。染めは人物ごとの uniform なので絵は同じ）。持ち主の数を数え、最後の人が捨てる時に GPU から外す。
+//   t.userData.refs＝今その絵を使う人物の数（main.js の freeGpu は 2 人以上が使う絵を外さない）、t.userData.bytes＝GPU の大きさ（1 画素 1 バイト）
+const TEXC = new Map();
+export const texShared = (t) => !!(t && t.userData && t.userData.refs > 1);
+async function loadTexShared(key, vrm, opt) {
+  const ck = key + '|' + (opt.drop || 0); let e = TEXC.get(ck);
+  if (!e || e.dead) { e = { p: loadTex(key, vrm, Object.assign({}, opt, { keep: true })), refs: 0, dead: false }; TEXC.set(ck, e); }
+  e.refs++; const r = await e.p; for (const t of r.all) t.userData.refs = e.refs;
+  const out = applyTex(vrm, r.man, r.texById);
+  const release = () => { const own = new Set(r.all); vrm.scene.traverse((o) => { if (!o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) for (const k of ['map', 'shadeMultiplyTexture', 'emissiveMap', 'matcapTexture']) if (m[k] && own.has(m[k])) m[k] = null; });   // 材質から外す（chars.js の deepDispose が共有の絵を GPU から外さない）
+    e.refs--; for (const t of r.all) t.userData.refs = e.refs; if (e.refs <= 0) { e.dead = true; TEXC.delete(ck); for (const t of r.all) t.dispose(); } };
+  return { tex: r.all, bytes: r.bytes, ms: r.ms, release, shared: e.refs > 1, swapped: out };
+}
+function applyTex(vrm, man, tex) {
+  const out = [];
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { const e = man.materials[m.name.replace(/ \(Outline\)$/, '')]; if (!e || !m.isMToonMaterial) continue;
+    const swap = (prop, k) => { const t = e[k] !== undefined && tex[String(e[k])]; if (!t) return; const old = m[prop]; m[prop] = t; if (old && old !== t && !out.includes(old)) out.push(old); };
+    swap('map', '_MainTex'); swap('shadeMultiplyTexture', '_ShadeTexture'); swap('emissiveMap', '_EmissionMap'); swap('matcapTexture', '_SphereAdd');
+    if (m.normalMap) { if (!out.includes(m.normalMap)) out.push(m.normalMap); m.normalMap = null; }
+    m.needsUpdate = true; } });
+  for (const t of out) t.dispose(); return out.length;
+}
 async function loadTex(key, vrm, opt) {
   const base = 'assets/vrm/tex/' + key + '/', t0 = performance.now();
-  let man; try { man = await (await fetch(base + 'tex.json')).json(); } catch (e) { console.warn('[native] 絵の一覧を読めない（見本の絵のまま）', e && e.message); return { tex: [], bytes: 0 }; }
+  let man; try { man = await (await fetch(base + 'tex.json')).json(); } catch (e) { console.warn('[native] 絵の一覧を読めない（見本の絵のまま）', e && e.message); return opt.keep ? { all: [], bytes: 0, man: { materials: {} }, texById: {}, ms: 0 } : { tex: [], bytes: 0 }; }
   const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
   const kl = new KTX2Loader().setTranscoderPath('vendor/three@0.187.0/examples/jsm/libs/basis/'); kl.setWorkerLimit(2); kl.detectSupport(RENDERER);
   const Q = window.RIDE && window.RIDE.query; if (Q && Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = RENDERER.extensions.has('WEBGL_compressed_texture_astc');
@@ -192,6 +229,8 @@ async function loadTex(key, vrm, opt) {
     if (opt.lean) t.onUpdate = () => { t.mipmaps = []; t.onUpdate = null; };   // GPU へ送った後、CPU 側の画素を捨てる（main.js の街の絵と同じ）
     tex[i] = t; }));
   kl.dispose();
+  for (const t of Object.values(tex)) { let b = 0, w = t.image.width, h = t.image.height; for (let l = 0; l < (t.mipmaps ? t.mipmaps.length : 1); l++) { b += Math.max(4, w >> l) * Math.max(4, h >> l); } t.userData.bytes = b; }
+  if (opt.keep) { let bytes = 0; for (const t of Object.values(tex)) bytes += t.userData.bytes; return { all: Object.values(tex), bytes, man, texById: tex, ms: Math.round(performance.now() - t0) }; }
   const out = []; let bytes = 0;
   vrm.scene.traverse((o) => { if (!o.isSkinnedMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { const e = man.materials[m.name.replace(/ \(Outline\)$/, '')]; if (!e || !m.isMToonMaterial) continue;
     const swap = (prop, k) => { const t = e[k] !== undefined && tex[String(e[k])]; if (!t) return; const old = m[prop]; m[prop] = t; if (old && old !== t && !out.includes(old)) out.push(old); };
@@ -259,23 +298,25 @@ export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
   const gear = buildGear(vrm, rr, rig, hero ? {} : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null }), cm);
   const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null;
-  const tx = RENDERER ? await loadTex(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean }) : { tex: [], bytes: 0 };
+  const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
-  applyDye(NU, hero ? 'hero' : role, null);
+  applyDye(NU, hero ? 'hero' : role, null); dyeMirror(mirM, NU);
   lights(rr);
   let tris = 0, draws = 0; vrm.scene.traverse((x) => { if (!x.isSkinnedMesh || !x.visible) return; const n = x.geometry.index.count / 3, k = Array.isArray(x.material) ? x.material.length : 1; tris += n * k; draws += k; });
   const parts = []; vrm.scene.traverse((x) => { if (x.isSkinnedMesh) parts.push(x); });
-  let mirrored = false, lodFar = false;
-  const gearLine = gear.meshes[1];
-  const setMode = () => { if (gearLine) gearLine.visible = !mirrored; for (const x of parts) { if (x.userData.nlMirror) x.visible = mirrored; else if (mirrored && mirM) x.visible = false; else if (x.userData.nlProxy) x.visible = mirrored || lodFar; else if (x.userData.nlLine) x.visible = !mirrored && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mirrored ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))); } };
+  let mirrored = false, lodFar = false, standing = false;
+  const gearLine = gear.meshes[1], gearMesh = gear.meshes[0];
+  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm; for (const x of parts) { if (x.userData.nlMirror) x.visible = mm; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))); } };
   const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
   return {
     info, meshes: gear.meshes, NU, mats, tex: tx.tex,
-    setLook: (K) => applyDye(NU, role, K),
+    setLook: (K) => { applyDye(NU, role, K); dyeMirror(mirM, NU); },
     tick: (C) => { NU.uNlRim.value = C.rim || 0; syncLights(); },
     mirror: (on) => { mirrored = on; setMode(); },   // 映り込み：代役の形だけ（線・目・眉などの細部は描かない）
     lod: (far) => { if (far === lodFar) return; lodFar = far; setMode(); },   // 遠い相手：体・髪を代役の形へ（線は簡略化した殻のまま）
-    dispose: () => { for (const t of tx.tex) t.dispose(); },
+    stand: (on) => { on = !!on && !!mirM; if (on === standing) return; standing = on; setMode(); },   // 囲みの待ち手（docs/100 §2）：束ねた代役（1 描画、染めは本体と同じ）＋得物だけ。番になったら本体へ戻す
+    standing: () => standing, mirrorMesh: mirM,
+    dispose: () => { if (tx.release) tx.release(); else for (const t of tx.tex) t.dispose(); },
   };
 }

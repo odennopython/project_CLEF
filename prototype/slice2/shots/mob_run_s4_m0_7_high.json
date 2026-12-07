@@ -1,0 +1,62 @@
+{
+ "stage": "4",
+ "mob": "0",
+ "seed": "7",
+ "q": "high",
+ "loadMs": 5567,
+ "t": 150,
+ "errs": 0,
+ "errList": [],
+ "turns": 0,
+ "feints": 0,
+ "groups": 0,
+ "gpuMaxMB": 77.6,
+ "by": {
+  "1": {
+   "frames": 1125,
+   "calls": 150,
+   "tris": 130357,
+   "uniq": 9,
+   "gpu": 77.6,
+   "actOut": 0,
+   "wOut": 0,
+   "wN": 0,
+   "fight": {
+    "n": 708,
+    "calls": 149,
+    "tris": 130357
+   },
+   "part": {
+    "act": {
+     "d": 26,
+     "t": 21163
+    },
+    "other": {
+     "d": 24,
+     "t": 19995
+    }
+   }
+  }
+ },
+ "occ": {
+  "1": {
+   "n": 0,
+   "med": null,
+   "p95": null,
+   "max": null
+  },
+  "2": {
+   "n": 0,
+   "med": null,
+   "p95": null,
+   "max": null
+  },
+  "3": {
+   "n": 0,
+   "med": null,
+   "p95": null,
+   "max": null
+  }
+ },
+ "shots": 0
+}

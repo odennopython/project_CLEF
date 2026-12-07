@@ -413,6 +413,7 @@ function attachLook(C, ctx) {
       if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
   };
+  C.wear = (lk) => { C.setLook(lk || 'plain'); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
   let lastT = 0, lastN = '';
@@ -549,6 +550,8 @@ async function makeVRMChar(o, gltf) {
   C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
   C.setExpression = (e) => { const em = vrm.expressionManager; if (!em) return; for (const n of ['happy', 'angry', 'sad', 'relaxed']) { try { em.setValue(n, 0); } catch (x) { /* */ } } try { if (e === 'hurt') em.setValue('sad', 0.6); else if (e === 'triumphant') em.setValue('happy', 0.5); else if (e === 'calm') em.setValue('relaxed', 0.5); } catch (x) { /* */ } };
   C.mirror = nat ? (on) => { nat.mirror(on); } : (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
+  // 囲みの待ち手（docs/100 §2）：代役の形（束ねた 1 描画＋得物）で描く。番になったら本体へ。前の作り替え（?look=old）は映り込みの代役を使う
+  C.stand = nat ? (on) => { nat.stand(on); C.standOn = nat.standing(); } : (on) => { if (!!on === !!C.standOn) return; C.standOn = !!on; C.mirror(!!on); };
   C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; };   // 向き：主人公は相手の側（E.side）、相手は主人公の側（−E.side）。猫足は左から、無風は第二形で左右を入れ替える（combat.js の switchSide）
   C.syncTo = () => {};
   C.glint = (dur) => { C.glintUntil = performance.now() / 1000 + (dur || 0.1); };
