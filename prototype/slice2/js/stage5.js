@@ -290,6 +290,7 @@ export function stage5Tick(rdt) {
 const AU = { ok: false, t0: 0, gain: {}, next: { crash: 2, bird: 4, furin: 3, thunder: -1 } };
 function s5Audio(rdt, f, wl) {
   const A = R.audio; if (!A || !A.ctx || !A.sfxBus) return; const ctx = A.ctx; if (ctx.state !== 'running' && !A._offline) return;
+  if (A.handlesS5) { if (thunderAt > 0 && performance.now() / 1000 >= thunderAt) { thunderAt = -1; S5.thunder++; R.bus.emit('s5:thunder', {}); } return; }   // 音源の audio.js（docs/90）が床・雷・鯉口・結末の風鈴を鳴らす。ここは雷の時刻だけを知らせる
   if (!AU.ok) { AU.ok = true; AU.t0 = ctx.currentTime;
     const sr = ctx.sampleRate, mk = (sec, fn) => { const b = ctx.createBuffer(1, sr * sec, sr), d = b.getChannelData(0); fn(d); return b; };
     let y = 0; AU.white = mk(2, (d) => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }); AU.brown = mk(6, (d) => { for (let i = 0; i < d.length; i++) { y = (y + 0.02 * (Math.random() * 2 - 1)) * 0.998; d[i] = y * 3.2; } });
@@ -356,7 +357,7 @@ if (STAGE5 && R.bus) R.bus.on('enemy:tell', () => { if (S5.bossForm !== 2 || !R.
 // 朝の坂を駆け下りる：低い朝日、遠い海、坂の道。マフラーの黄色が**前へ**流れる（追い風。ずっと後ろへ流れていた向かい風の答え、docs/87 §1.4）。風が戻る（草と洗濯物と風鈴が揺れる）。
 //   Canvas 2D の短い画（約 13 秒）。終わったらタイトルへ。クリア画面に触れた後（advance）から始まる。
 function playEnding(done) {
-  if (S5.ending) return; S5.ending = true;
+  if (S5.ending) return; S5.ending = true; if (R.bus) R.bus.emit('ending', {});   // 音：終幕の曲・吹き返しの風・一度だけの風鈴（audio.js）
   const host = document.body, cv = document.createElement('canvas'), W = Math.max(2, host.clientWidth || innerWidth), H = Math.max(2, innerHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:30;background:#000;opacity:0;transition:opacity 1.6s ease;touch-action:none';
   host.appendChild(cv); requestAnimationFrame(() => { cv.style.opacity = '1'; });

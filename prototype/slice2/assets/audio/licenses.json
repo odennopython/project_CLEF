@@ -1,0 +1,3025 @@
+{
+ "version": 1,
+ "generated": "2026-12-07",
+ "base": "assets/audio/",
+ "items": [
+  {
+   "title": "boss-battle-emotional-uplifting-metal-rock",
+   "author": "ISAo",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/boss-battle-emotional-uplifting-metal-rock",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "emotional-dramatic-strings-piano",
+   "author": "ISAo",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/emotional-dramatic-strings-piano",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "fantastic-japanese-style-shoot-em-up-game-music",
+   "author": "ISAo",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/fantastic-japanese-style-shoot-em-up-game-music",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "japanese-samurai-ninja-battle-trailer",
+   "author": "ISAo",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/japanese-samurai-ninja-battle-trailer",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "ninja-anthem-edm-beat",
+   "author": "ISAo",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/ninja-anthem-edm-beat",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "passionate-dramatic-battle-music",
+   "author": "ISAo",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/passionate-dramatic-battle-music",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "blackmoor-ninjas-battle-theme",
+   "author": "Matthew Pablo",
+   "license": "CC-BY 3.0",
+   "url": "https://opengameart.org/content/blackmoor-ninjas-battle-theme",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "interface-sounds / back_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/interface-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "interface-sounds / confirmation_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/interface-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "interface-sounds / glass_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/interface-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "interface-sounds / select_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/interface-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "interface-sounds / tick_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/interface-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "determination-anime-style-music",
+   "author": "HydroGene",
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/determination-anime-style-music",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "jrpg-epic-rock-battle-theme-1",
+   "author": "HydroGene",
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "death-of-a-ninja-game-over",
+   "author": "Joth",
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/death-of-a-ninja-game-over",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "victory-theme-for-rpg",
+   "author": "cynicmusic",
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/victory-theme-for-rpg",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "yoiyami-core-theme-–-deep-blue-ambient-piano",
+   "author": "yoiyami",
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano",
+   "source": "OpenGameArt"
+  },
+  {
+   "title": "shing_1.wav by 1urker",
+   "author": "1urker",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/435789/",
+   "source": "freesound"
+  },
+  {
+   "title": "Basic Metal Clang Free by AardsReal",
+   "author": "AardsReal",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/842171/",
+   "source": "freesound"
+  },
+  {
+   "title": "Rolling_Distant_Thunder_In_Heavy_Rain_06 by BlondPanda",
+   "author": "BlondPanda",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/778374/",
+   "source": "freesound"
+  },
+  {
+   "title": "whoosh_short_mid.wav by DJT4NN3R",
+   "author": "DJT4NN3R",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/449996/",
+   "source": "freesound"
+  },
+  {
+   "title": "Body fall.wav by DylanTheFish",
+   "author": "DylanTheFish",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/417994/",
+   "source": "freesound"
+  },
+  {
+   "title": "Anime_drama_shing_sword_2.wav by Euphrosyyn",
+   "author": "Euphrosyyn",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/529019/",
+   "source": "freesound"
+  },
+  {
+   "title": "skateboard drop 1 by FOSSarts",
+   "author": "FOSSarts",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/740121/",
+   "source": "freesound"
+  },
+  {
+   "title": "Train passing Over Bridge 1 by Filmscore",
+   "author": "Filmscore",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/825412/",
+   "source": "freesound"
+  },
+  {
+   "title": "Fabric Flapping by IENBA",
+   "author": "IENBA",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/701647/",
+   "source": "freesound"
+  },
+  {
+   "title": "Japanese Railroad Crossing - Gate Closing, Train Passing and Opening by KoimeMatsuchiya",
+   "author": "KoimeMatsuchiya",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/872621/",
+   "source": "freesound"
+  },
+  {
+   "title": "Ocean Waves 04.wav by Lucas_Schacht",
+   "author": "Lucas_Schacht",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/534909/",
+   "source": "freesound"
+  },
+  {
+   "title": "Outdoors_Night_RainOnRoofing.wav by MrFossy",
+   "author": "MrFossy",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/521841/",
+   "source": "freesound"
+  },
+  {
+   "title": "Sword Swing 1 by Nomagician",
+   "author": "Nomagician",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/840716/",
+   "source": "freesound"
+  },
+  {
+   "title": "Heavy Slam Impact by Qvantor",
+   "author": "Qvantor",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/879268/",
+   "source": "freesound"
+  },
+  {
+   "title": "Swish Swipe Short by Qvantor",
+   "author": "Qvantor",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/877976/",
+   "source": "freesound"
+  },
+  {
+   "title": "Whoosh Swirl Spinning by Qvantor",
+   "author": "Qvantor",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/877983/",
+   "source": "freesound"
+  },
+  {
+   "title": "Wind Howling, Synthesized by Qvantor",
+   "author": "Qvantor",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/877970/",
+   "source": "freesound"
+  },
+  {
+   "title": "flag_flap_2.wav by RichieMcMullen",
+   "author": "RichieMcMullen",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/386797/",
+   "source": "freesound"
+  },
+  {
+   "title": "Southern Summer Evening Ambience with Crickets 5 by RyanKingArt",
+   "author": "RyanKingArt",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/746366/",
+   "source": "freesound"
+  },
+  {
+   "title": "Heavy gusts of wind by SamsterBirdies",
+   "author": "SamsterBirdies",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/565140/",
+   "source": "freesound"
+  },
+  {
+   "title": "boom.wav by Snapper4298",
+   "author": "Snapper4298",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/157245/",
+   "source": "freesound"
+  },
+  {
+   "title": "bell1.wav by Tairblenn",
+   "author": "Tairblenn",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/549898/",
+   "source": "freesound"
+  },
+  {
+   "title": "20140813hachimanyama_residential.mp3 by Tasshi",
+   "author": "Tasshi",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/244645/",
+   "source": "freesound"
+  },
+  {
+   "title": "Swoosh by Valerie-Vivegnis",
+   "author": "Valerie-Vivegnis",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/761414/",
+   "source": "freesound"
+  },
+  {
+   "title": "Rolling Wheels by WolfpackBrickfilms",
+   "author": "WolfpackBrickfilms",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/849492/",
+   "source": "freesound"
+  },
+  {
+   "title": "Furin japanese wind chime.wav by ayustat2001",
+   "author": "ayustat2001",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/501168/",
+   "source": "freesound"
+  },
+  {
+   "title": "Powerful Storm Waves – Rough Sea and Surf by bassimat",
+   "author": "bassimat",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/867645/",
+   "source": "freesound"
+  },
+  {
+   "title": "glass shatter by ccen18",
+   "author": "ccen18",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/686849/",
+   "source": "freesound"
+  },
+  {
+   "title": "Metal_Sword_Parry_Impact_Hit_4 by chungkury",
+   "author": "chungkury",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/760636/",
+   "source": "freesound"
+  },
+  {
+   "title": "Anime style sword.wav by ethanchase7744",
+   "author": "ethanchase7744",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/440576/",
+   "source": "freesound"
+  },
+  {
+   "title": "DSGNStngr_basic trailer boom impact by harrisonlace",
+   "author": "harrisonlace",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/816376/",
+   "source": "freesound"
+  },
+  {
+   "title": "Metal Creak 4.wav by ingudios",
+   "author": "ingudios",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/119468/",
+   "source": "freesound"
+  },
+  {
+   "title": "Metallic Clang.aif by jasonLON",
+   "author": "jasonLON",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/125404/",
+   "source": "freesound"
+  },
+  {
+   "title": "Reverse Cymbal Shiny by loganzsound",
+   "author": "loganzsound",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/774635/",
+   "source": "freesound"
+  },
+  {
+   "title": "Japanese obon festival. by macdaddyno1",
+   "author": "macdaddyno1",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/320069/",
+   "source": "freesound"
+  },
+  {
+   "title": "Tokyo - Festival Drums and Flute. by manuke",
+   "author": "manuke",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/315888/",
+   "source": "freesound"
+  },
+  {
+   "title": "Skateboard_Ollie_Pop_Shove-It.wav by mbezzola",
+   "author": "mbezzola",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/105076/",
+   "source": "freesound"
+  },
+  {
+   "title": "Anvil Hit 1 by michorvath",
+   "author": "michorvath",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/270589/",
+   "source": "freesound"
+  },
+  {
+   "title": "Sword clash 1.wav by spycrah",
+   "author": "spycrah",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/471095/",
+   "source": "freesound"
+  },
+  {
+   "title": "Seagull single call by steaq",
+   "author": "steaq",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/263786/",
+   "source": "freesound"
+  },
+  {
+   "title": "きらーん1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "きらーん2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "アブラゼミの鳴き声1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "エンマコオロギの鳴き声",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "スズメが鳴く朝",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "ドーン",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "ハシブトガラスの鳴き声",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "ヒグラシの鳴き声",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "ミンミンゼミが鳴く雑木林",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で打ち合う1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で打ち合う2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で打ち合う3",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で打ち合う4",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で斬る1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で斬る2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀で斬る5",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀の素振り1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀の素振り2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀の連続素振り",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "刀を構える",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "和太鼓でドドン",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "和太鼓でドン",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "大剣で斬る",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "小川",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/environment/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "居合抜き1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "打撃1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "打撃3",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "打撃5",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "拍子木2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "突風が吹く",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "落雷2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "重いパンチ1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "重いパンチ2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/battle/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "鈴を鳴らす",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/anime/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "雨が降る2",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  },
+  {
+   "title": "風が吹く1",
+   "author": "効果音ラボ",
+   "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+   "url": "https://soundeffect-lab.info/sound/animal/",
+   "source": "効果音ラボ"
+  }
+ ],
+ "note": "全ファイルの一覧（service worker のキャッシュ対象）。sources は元の素材（作者・出典・ライセンス・取得日）。attribution_required が true の物はクレジット画面に載せる。",
+ "credits": [
+  {
+   "author": "ISAo",
+   "title": "boss-battle-emotional-uplifting-metal-rock",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/boss-battle-emotional-uplifting-metal-rock"
+  },
+  {
+   "author": "ISAo",
+   "title": "emotional-dramatic-strings-piano",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/emotional-dramatic-strings-piano"
+  },
+  {
+   "author": "ISAo",
+   "title": "fantastic-japanese-style-shoot-em-up-game-music",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/fantastic-japanese-style-shoot-em-up-game-music"
+  },
+  {
+   "author": "ISAo",
+   "title": "japanese-samurai-ninja-battle-trailer",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/japanese-samurai-ninja-battle-trailer"
+  },
+  {
+   "author": "ISAo",
+   "title": "ninja-anthem-edm-beat",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/ninja-anthem-edm-beat"
+  },
+  {
+   "author": "ISAo",
+   "title": "passionate-dramatic-battle-music",
+   "license": "OGA-BY 3.0",
+   "url": "https://opengameart.org/content/passionate-dramatic-battle-music"
+  },
+  {
+   "author": "Matthew Pablo",
+   "title": "blackmoor-ninjas-battle-theme",
+   "license": "CC-BY 3.0",
+   "url": "https://opengameart.org/content/blackmoor-ninjas-battle-theme"
+  }
+ ],
+ "files": [
+  {
+   "file": "sfx/parry_a.mp3",
+   "kind": "sfx",
+   "bytes": 10389,
+   "processing": "刀の打ち合い＋刃の鳴り（高域通過 1.8k）＋打撃の低域（低域通過 260Hz）＋きらりの高域を薄く",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash1"
+    },
+    {
+     "source": "freesound",
+     "title": "Anime style sword.wav by ethanchase7744",
+     "author": "ethanchase7744",
+     "url": "https://freesound.org/s/440576/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:440576"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/parry_b.mp3",
+   "kind": "sfx",
+   "bytes": 11956,
+   "processing": "同上（打ち合い 4・鳴り 760636）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う4",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash4"
+    },
+    {
+     "source": "freesound",
+     "title": "Metal_Sword_Parry_Impact_Hit_4 by chungkury",
+     "author": "chungkury",
+     "url": "https://freesound.org/s/760636/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:760636"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/parry_c.mp3",
+   "kind": "sfx",
+   "bytes": 9135,
+   "processing": "同上（打ち合い 3・鳴り 471095）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う3",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash3"
+    },
+    {
+     "source": "freesound",
+     "title": "Sword clash 1.wav by spycrah",
+     "author": "spycrah",
+     "url": "https://freesound.org/s/471095/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:471095"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "打撃1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:blow1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/perfect.mp3",
+   "kind": "sfx",
+   "bytes": 18539,
+   "processing": "刀の打ち合い＋アニメ調の抜きの響き（529019）＋長い刃の鳴り（760636、高域通過）＋きらーん（高域通過 2.5k）＋ドーン（低域通過 320Hz）＋重低音（157245、低域通過 150Hz）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash1"
+    },
+    {
+     "source": "freesound",
+     "title": "Anime_drama_shing_sword_2.wav by Euphrosyyn",
+     "author": "Euphrosyyn",
+     "url": "https://freesound.org/s/529019/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:529019"
+    },
+    {
+     "source": "freesound",
+     "title": "Metal_Sword_Parry_Impact_Hit_4 by chungkury",
+     "author": "chungkury",
+     "url": "https://freesound.org/s/760636/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:760636"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "ドーン",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:doon1"
+    },
+    {
+     "source": "freesound",
+     "title": "boom.wav by Snapper4298",
+     "author": "Snapper4298",
+     "url": "https://freesound.org/s/157245/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:157245"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/guard.mp3",
+   "kind": "sfx",
+   "bytes": 6000,
+   "processing": "打ち合い（低域通過 2.2k＝こもり）＋打撃",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/ukeru.mp3",
+   "kind": "sfx",
+   "bytes": 4433,
+   "processing": "打ち合い（低域通過 1.6k）＋拍子木（0.8 倍速・低域通過＝鈍い木）＋打撃の低域",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "拍子木2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:hyoushigi2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/early.mp3",
+   "kind": "sfx",
+   "bytes": 1612,
+   "processing": "素振りの頭（1.5 倍速・高域通過 3.5k）＋打ち合いの頭を薄く＝高く短い擦れ",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀の素振り1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-gesture1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う3",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/late.mp3",
+   "kind": "sfx",
+   "bytes": 5374,
+   "processing": "重いパンチ（0.7 倍速・低域通過 300Hz）＋重い衝撃の低域＝低い鈍い音",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    },
+    {
+     "source": "freesound",
+     "title": "Heavy Slam Impact by Qvantor",
+     "author": "Qvantor",
+     "url": "https://freesound.org/s/879268/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:879268"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/gust.mp3",
+   "kind": "sfx",
+   "bytes": 17285,
+   "processing": "突風（効果音ラボ）の 0.2 秒から 1.4 秒（頭 0.35 秒で近づく）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "突風が吹く",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:gust-wind1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/wind_ret.mp3",
+   "kind": "sfx",
+   "bytes": 19480,
+   "processing": "突風（立ち上がりを切って一気に）＋風切り",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "突風が吹く",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:gust-wind1"
+    },
+    {
+     "source": "freesound",
+     "title": "whoosh_short_mid.wav by DJT4NN3R",
+     "author": "DJT4NN3R",
+     "url": "https://freesound.org/s/449996/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:449996"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/uke.mp3",
+   "kind": "sfx",
+   "bytes": 5060,
+   "processing": "打ち合い（高域通過＝乾いた音・短い）＋拍子木を薄く＋打撃の低域",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う3",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash3"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "拍子木2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:hyoushigi2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "打撃3",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:blow3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/blocked.mp3",
+   "kind": "sfx",
+   "bytes": 7881,
+   "processing": "鈍い金属（125404 を 0.85 倍速＝低く）＋金属音（842171）＋打撃",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Metallic Clang.aif by jasonLON",
+     "author": "jasonLON",
+     "url": "https://freesound.org/s/125404/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:125404"
+    },
+    {
+     "source": "freesound",
+     "title": "Basic Metal Clang Free by AardsReal",
+     "author": "AardsReal",
+     "url": "https://freesound.org/s/842171/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:842171"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/hit_a.mp3",
+   "kind": "sfx",
+   "bytes": 9135,
+   "processing": "刀で斬る（効果音ラボ）＋打撃の低域",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で斬る1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-slash1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/hit_b.mp3",
+   "kind": "sfx",
+   "bytes": 6627,
+   "processing": "刀で斬る（効果音ラボ）＋打撃の低域",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で斬る2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-slash2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/hit_c.mp3",
+   "kind": "sfx",
+   "bytes": 8822,
+   "processing": "刀で斬る（効果音ラボ）＋打撃の低域",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で斬る5",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-slash5"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/hurt.mp3",
+   "kind": "sfx",
+   "bytes": 7568,
+   "processing": "重いパンチ＋打撃（低域通過）＋重い衝撃（879268）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "打撃5",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:blow5"
+    },
+    {
+     "source": "freesound",
+     "title": "Heavy Slam Impact by Qvantor",
+     "author": "Qvantor",
+     "url": "https://freesound.org/s/879268/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:879268"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/finisher.mp3",
+   "kind": "sfx",
+   "bytes": 22928,
+   "processing": "大剣で斬る＋刀で斬る＋ドーン（低域通過）＋重低音＋きらり（高域）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "大剣で斬る",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:large-sword-slash1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀で斬る2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-slash2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "ドーン",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:doon1"
+    },
+    {
+     "source": "freesound",
+     "title": "boom.wav by Snapper4298",
+     "author": "Snapper4298",
+     "url": "https://freesound.org/s/157245/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:157245"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/ret_swell.mp3",
+   "kind": "sfx",
+   "bytes": 12270,
+   "processing": "逆再生のシンバル（774635）の終わり 0.95 秒（戻りの小節頭へ吸い込む）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Reverse Cymbal Shiny by loganzsound",
+     "author": "loganzsound",
+     "url": "https://freesound.org/s/774635/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:774635"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/down.mp3",
+   "kind": "sfx",
+   "bytes": 14151,
+   "processing": "倒れる音（417994、低域通過 5k）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Body fall.wav by DylanTheFish",
+     "author": "DylanTheFish",
+     "url": "https://freesound.org/s/417994/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:417994"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/break.mp3",
+   "kind": "sfx",
+   "bytes": 15091,
+   "processing": "ガラスの割れ＋ドーン（低域）＋打ち合い",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "glass shatter by ccen18",
+     "author": "ccen18",
+     "url": "https://freesound.org/s/686849/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:686849"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "ドーン",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:doon1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う4",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash4"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/slash_a.mp3",
+   "kind": "sfx",
+   "bytes": 6941,
+   "processing": "刀の素振り 1",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀の素振り1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-gesture1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/slash_b.mp3",
+   "kind": "sfx",
+   "bytes": 6314,
+   "processing": "刀の素振り 2",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀の素振り2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-gesture2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/slash_c.mp3",
+   "kind": "sfx",
+   "bytes": 6314,
+   "processing": "剣の振り（840716）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Sword Swing 1 by Nomagician",
+     "author": "Nomagician",
+     "url": "https://freesound.org/s/840716/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:840716"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/whoosh.mp3",
+   "kind": "sfx",
+   "bytes": 12270,
+   "processing": "風切り（449996）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "whoosh_short_mid.wav by DJT4NN3R",
+     "author": "DJT4NN3R",
+     "url": "https://freesound.org/s/449996/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:449996"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/dodge.mp3",
+   "kind": "sfx",
+   "bytes": 5687,
+   "processing": "振りの風（877976）＋布のはためき（701647 の一部）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Swish Swipe Short by Qvantor",
+     "author": "Qvantor",
+     "url": "https://freesound.org/s/877976/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:877976"
+    },
+    {
+     "source": "freesound",
+     "title": "Fabric Flapping by IENBA",
+     "author": "IENBA",
+     "url": "https://freesound.org/s/701647/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:701647"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/ollie.mp3",
+   "kind": "sfx",
+   "bytes": 7881,
+   "processing": "オーリーの弾き（105076）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Skateboard_Ollie_Pop_Shove-It.wav by mbezzola",
+     "author": "mbezzola",
+     "url": "https://freesound.org/s/105076/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:105076"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/land.mp3",
+   "kind": "sfx",
+   "bytes": 7881,
+   "processing": "板の着地（740121）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "skateboard drop 1 by FOSSarts",
+     "author": "FOSSarts",
+     "url": "https://freesound.org/s/740121/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:740121"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/thunk.mp3",
+   "kind": "sfx",
+   "bytes": 2239,
+   "processing": "着地の頭 0.12 秒（低域通過）＝路面の継ぎ目の「コトン」",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "skateboard drop 1 by FOSSarts",
+     "author": "FOSSarts",
+     "url": "https://freesound.org/s/740121/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:740121"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/mawari.mp3",
+   "kind": "sfx",
+   "bytes": 14151,
+   "processing": "回る風切り（877983）＋連続の素振り＋きらり",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Whoosh Swirl Spinning by Qvantor",
+     "author": "Qvantor",
+     "url": "https://freesound.org/s/877983/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:877983"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀の連続素振り",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-continuity1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kaze.mp3",
+   "kind": "sfx",
+   "bytes": 16345,
+   "processing": "突風（効果音ラボ）＋風切り＋刀を構える音",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "突風が吹く",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:gust-wind1"
+    },
+    {
+     "source": "freesound",
+     "title": "whoosh_short_mid.wav by DJT4NN3R",
+     "author": "DJT4NN3R",
+     "url": "https://freesound.org/s/449996/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:449996"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀を構える",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-hold1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/tell.mp3",
+   "kind": "sfx",
+   "bytes": 12270,
+   "processing": "澄んだ鐘（549898、高域通過）。技ごとの音程は再生の速さで",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "bell1.wav by Tairblenn",
+     "author": "Tairblenn",
+     "url": "https://freesound.org/s/549898/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:549898"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/glint.mp3",
+   "kind": "sfx",
+   "bytes": 5060,
+   "processing": "きらーん 2 の頭 0.35 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/clap.mp3",
+   "kind": "sfx",
+   "bytes": 6627,
+   "processing": "拍子木（効果音ラボ）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "拍子木2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:hyoushigi2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/maneki.mp3",
+   "kind": "sfx",
+   "bytes": 12270,
+   "processing": "鈴を鳴らす（効果音ラボ）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "鈴を鳴らす",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:bell1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/koiguchi.mp3",
+   "kind": "sfx",
+   "bytes": 4120,
+   "processing": "刀を構える（鯉口を切る小さな音、高域通過）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀を構える",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-hold1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/nearmiss.mp3",
+   "kind": "sfx",
+   "bytes": 3493,
+   "processing": "短い風切り（761414）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Swoosh by Valerie-Vivegnis",
+     "author": "Valerie-Vivegnis",
+     "url": "https://freesound.org/s/761414/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:761414"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/gapopen.mp3",
+   "kind": "sfx",
+   "bytes": 2239,
+   "processing": "Kenney Interface Sounds glass_002",
+   "sources": [
+    {
+     "source": "Kenney",
+     "title": "interface-sounds / glass_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/interface-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:interface-sounds/glass_002"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/tap.mp3",
+   "kind": "sfx",
+   "bytes": 985,
+   "processing": "Kenney tick_002",
+   "sources": [
+    {
+     "source": "Kenney",
+     "title": "interface-sounds / tick_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/interface-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:interface-sounds/tick_002"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/rally.mp3",
+   "kind": "sfx",
+   "bytes": 11956,
+   "processing": "刃が擦れて鳴る（435789）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "shing_1.wav by 1urker",
+     "author": "1urker",
+     "url": "https://freesound.org/s/435789/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:435789"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/counter.mp3",
+   "kind": "sfx",
+   "bytes": 11329,
+   "processing": "居合抜き（効果音ラボ）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "居合抜き1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:iainuki1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/don.mp3",
+   "kind": "sfx",
+   "bytes": 17285,
+   "processing": "和太鼓でドン（効果音ラボ）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "和太鼓でドン",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:drum-japanese1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/clear.mp3",
+   "kind": "sfx",
+   "bytes": 23241,
+   "processing": "和太鼓でドドン＋きらーん",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "和太鼓でドドン",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:drum-japanese2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/tier_up.mp3",
+   "kind": "sfx",
+   "bytes": 15405,
+   "processing": "逆再生シンバルの終わり 0.65 秒＋拍の頭でのきらーん",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Reverse Cymbal Shiny by loganzsound",
+     "author": "loganzsound",
+     "url": "https://freesound.org/s/774635/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:774635"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/boss_bell.mp3",
+   "kind": "sfx",
+   "bytes": 28570,
+   "processing": "踏切の鐘（872621）＋低い圧（816376 の低域）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Japanese Railroad Crossing - Gate Closing, Train Passing and Opening by KoimeMatsuchiya",
+     "author": "KoimeMatsuchiya",
+     "url": "https://freesound.org/s/872621/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:872621"
+    },
+    {
+     "source": "freesound",
+     "title": "DSGNStngr_basic trailer boom impact by harrisonlace",
+     "author": "harrisonlace",
+     "url": "https://freesound.org/s/816376/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:816376"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/ui_move.mp3",
+   "kind": "sfx",
+   "bytes": 1298,
+   "processing": "Kenney Interface Sounds select_002（カーソル・切り替え）",
+   "sources": [
+    {
+     "source": "Kenney",
+     "title": "interface-sounds / select_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/interface-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:interface-sounds/select_002"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/ui_ok.mp3",
+   "kind": "sfx",
+   "bytes": 7254,
+   "processing": "Kenney Interface Sounds confirmation_002（決定）",
+   "sources": [
+    {
+     "source": "Kenney",
+     "title": "interface-sounds / confirmation_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/interface-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:interface-sounds/confirmation_002"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/ui_back.mp3",
+   "kind": "sfx",
+   "bytes": 1925,
+   "processing": "Kenney Interface Sounds back_002（戻る・閉じる）",
+   "sources": [
+    {
+     "source": "Kenney",
+     "title": "interface-sounds / back_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/interface-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:interface-sounds/back_002"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/crow.mp3",
+   "kind": "sfx",
+   "bytes": 6314,
+   "processing": "ハシブトガラス（効果音ラボ）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "ハシブトガラスの鳴き声",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:corvus-macrorhynchos-cry1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/furin.mp3",
+   "kind": "sfx",
+   "bytes": 26376,
+   "processing": "風鈴（501168）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Furin japanese wind chime.wav by ayustat2001",
+     "author": "ayustat2001",
+     "url": "https://freesound.org/s/501168/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:501168"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/clank.mp3",
+   "kind": "sfx",
+   "bytes": 9762,
+   "processing": "金床の一打（270589、低域通過）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Anvil Hit 1 by michorvath",
+     "author": "michorvath",
+     "url": "https://freesound.org/s/270589/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:270589"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/creak.mp3",
+   "kind": "sfx",
+   "bytes": 13418,
+   "processing": "金属の軋み（119468）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Metal Creak 4.wav by ingudios",
+     "author": "ingudios",
+     "url": "https://freesound.org/s/119468/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:119468"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/flap.mp3",
+   "kind": "sfx",
+   "bytes": 11746,
+   "processing": "旗のはためき（386797）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "flag_flap_2.wav by RichieMcMullen",
+     "author": "RichieMcMullen",
+     "url": "https://freesound.org/s/386797/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:386797"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/gull.mp3",
+   "kind": "sfx",
+   "bytes": 5374,
+   "processing": "カモメ（263786）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Seagull single call by steaq",
+     "author": "steaq",
+     "url": "https://freesound.org/s/263786/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:263786"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/roll.mp3",
+   "kind": "sfx",
+   "bytes": 51140,
+   "processing": "車輪の転がり（849492）の 4 秒をループに（等電力 0.4 秒で重ねる）＋前後 0.1 秒ののりしろ（loopStart=0.1、loopEnd=4.1）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Rolling Wheels by WolfpackBrickfilms",
+     "author": "WolfpackBrickfilms",
+     "url": "https://freesound.org/s/849492/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:849492"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/wind_soft.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "風が吹く 1（効果音ラボ）の 30 秒をループに",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "風が吹く1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:wind1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/wind_strong.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "強い突風（565140）の 30 秒をループに",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Heavy gusts of wind by SamsterBirdies",
+     "author": "SamsterBirdies",
+     "url": "https://freesound.org/s/565140/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:565140"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/howl.mp3",
+   "kind": "amb",
+   "bytes": 200664,
+   "processing": "風の唸り（877970、作られた音）の 25 秒をループに",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Wind Howling, Synthesized by Qvantor",
+     "author": "Qvantor",
+     "url": "https://freesound.org/s/877970/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:877970"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s1_cicada.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "ミンミンゼミが鳴く雑木林（効果音ラボ）30 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "ミンミンゼミが鳴く雑木林",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:hyalessa-maculaticollis-thickets1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/town.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "東京の住宅地の昼（244645）30 秒",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "20140813hachimanyama_residential.mp3 by Tasshi",
+     "author": "Tasshi",
+     "url": "https://freesound.org/s/244645/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:244645"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s2_abura.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "アブラゼミ（効果音ラボ）30 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "アブラゼミの鳴き声1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:aburazemi-cry1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s2_higu.mp3",
+   "kind": "amb",
+   "bytes": 216546,
+   "processing": "ヒグラシ（効果音ラボ）27 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "ヒグラシの鳴き声",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:higurashi-cry1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s2_crowd.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "盆踊りの人のざわめき（320069）30 秒",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Japanese obon festival. by macdaddyno1",
+     "author": "macdaddyno1",
+     "url": "https://freesound.org/s/320069/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:320069"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s2_hayashi.mp3",
+   "kind": "amb",
+   "bytes": 320618,
+   "processing": "浅草の祭りの太鼓と笛（315888）40 秒",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Tokyo - Festival Drums and Flute. by manuke",
+     "author": "manuke",
+     "url": "https://freesound.org/s/315888/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:315888"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s3_river.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "小川（効果音ラボ）30 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "小川",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/environment/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:creek1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s3_mushi.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "エンマコオロギ（効果音ラボ）＋夏の夕の虫（746366、−6dB）30 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "エンマコオロギの鳴き声",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:teleogryllus-emma-cry1"
+    },
+    {
+     "source": "freesound",
+     "title": "Southern Summer Evening Ambience with Crickets 5 by RyanKingArt",
+     "author": "RyanKingArt",
+     "url": "https://freesound.org/s/746366/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:746366"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s4_rain.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "雨が降る 2（効果音ラボ）30 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "雨が降る2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:rain2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s4_roof.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "夜、屋根に当たる雨（521841）30 秒",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Outdoors_Night_RainOnRoofing.wav by MrFossy",
+     "author": "MrFossy",
+     "url": "https://freesound.org/s/521841/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:521841"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s5_sea.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "波（534909）30 秒",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Ocean Waves 04.wav by Lucas_Schacht",
+     "author": "Lucas_Schacht",
+     "url": "https://freesound.org/s/534909/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:534909"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s5_storm.mp3",
+   "kind": "amb",
+   "bytes": 288644,
+   "processing": "嵐の荒波（867645）36 秒",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Powerful Storm Waves – Rough Sea and Surf by bassimat",
+     "author": "bassimat",
+     "url": "https://freesound.org/s/867645/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:867645"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s5_dawn.mp3",
+   "kind": "amb",
+   "bytes": 240579,
+   "processing": "スズメが鳴く朝（効果音ラボ）30 秒",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "スズメが鳴く朝",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:sparrow-morning1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/s3_train.mp3",
+   "kind": "amb",
+   "bytes": 160540,
+   "processing": "踏切の警報と通過（872621 の 30〜50 秒）＋鉄橋を渡る電車（825412 の頭 14 秒を 5 秒後から、−4dB）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Japanese Railroad Crossing - Gate Closing, Train Passing and Opening by KoimeMatsuchiya",
+     "author": "KoimeMatsuchiya",
+     "url": "https://freesound.org/s/872621/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:872621"
+    },
+    {
+     "source": "freesound",
+     "title": "Train passing Over Bridge 1 by Filmscore",
+     "author": "Filmscore",
+     "url": "https://freesound.org/s/825412/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:825412"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/thunder_a.mp3",
+   "kind": "amb",
+   "bytes": 88651,
+   "processing": "落雷 2（効果音ラボ）、11 秒（低域通過 6k）",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "落雷2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/animal/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:thunder2"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/thunder_b.mp3",
+   "kind": "amb",
+   "bytes": 128566,
+   "processing": "豪雨の遠雷（778374）、16 秒（低域通過 6k）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Rolling_Distant_Thunder_In_Heavy_Rain_06 by BlondPanda",
+     "author": "BlondPanda",
+     "url": "https://freesound.org/s/778374/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:778374"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/home.m4a",
+   "kind": "bgm",
+   "bytes": 727955,
+   "processing": "ホーム（タイトル）：先頭から 59.36 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "yoiyami-core-theme-–-deep-blue-ambient-piano",
+     "author": "yoiyami",
+     "url": "https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "posted": "Wednesday, November 26, 2025 - 22:54",
+     "key": "oga:yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano.wav"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/s1.m4a",
+   "kind": "bgm",
+   "bytes": 790621,
+   "processing": "ステージ1：先頭から 64.20 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "ninja-anthem-edm-beat",
+     "author": "ISAo",
+     "url": "https://opengameart.org/content/ninja-anthem-edm-beat",
+     "license": "OGA-BY 3.0",
+     "license_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Thursday, April 30, 2020 - 01:52",
+     "key": "oga:ninja-anthem-edm-beat.mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/s2.m4a",
+   "kind": "bgm",
+   "bytes": 969438,
+   "processing": "ステージ2：先頭から 78.58 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "japanese-samurai-ninja-battle-trailer",
+     "author": "ISAo",
+     "url": "https://opengameart.org/content/japanese-samurai-ninja-battle-trailer",
+     "license": "OGA-BY 3.0",
+     "license_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Wednesday, June 24, 2020 - 00:59",
+     "key": "oga:japanese-samurai-ninja-battle-trailer.mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/s3.m4a",
+   "kind": "bgm",
+   "bytes": 913096,
+   "processing": "ステージ3：先頭から 74.05 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "fantastic-japanese-style-shoot-em-up-game-music",
+     "author": "ISAo",
+     "url": "https://opengameart.org/content/fantastic-japanese-style-shoot-em-up-game-music",
+     "license": "OGA-BY 3.0",
+     "license_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Sunday, March 8, 2020 - 05:00",
+     "key": "oga:fantastic-japanese-style-shoot-em-up-game-music.mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/s4.m4a",
+   "kind": "bgm",
+   "bytes": 959771,
+   "processing": "ステージ4：先頭から 77.66 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "blackmoor-ninjas-battle-theme",
+     "author": "Matthew Pablo",
+     "url": "https://opengameart.org/content/blackmoor-ninjas-battle-theme",
+     "license": "CC-BY 3.0",
+     "license_url": "https://creativecommons.org/licenses/by/3.0/",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Friday, January 10, 2014 - 12:32",
+     "key": "oga:zip_bm/Rockin Ninjas Theme/Blackmoor Ninjas (No Vocals).mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/s5.m4a",
+   "kind": "bgm",
+   "bytes": 939449,
+   "processing": "ステージ5：先頭から 76.14 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "passionate-dramatic-battle-music",
+     "author": "ISAo",
+     "url": "https://opengameart.org/content/passionate-dramatic-battle-music",
+     "license": "OGA-BY 3.0",
+     "license_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Sunday, April 19, 2020 - 05:23",
+     "key": "oga:passionate-dramatic-battle-music.mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/boss.m4a",
+   "kind": "bgm",
+   "bytes": 846698,
+   "processing": "ボス（ステージ1〜4）：先頭から 68.52 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "determination-anime-style-music",
+     "author": "HydroGene",
+     "url": "https://opengameart.org/content/determination-anime-style-music",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "posted": "Sunday, November 19, 2023 - 22:56",
+     "key": "oga:determination-anime-style-music.mp3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/boss5.m4a",
+   "kind": "bgm",
+   "bytes": 906529,
+   "processing": "ボス（ステージ5）：先頭から 73.60 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "boss-battle-emotional-uplifting-metal-rock",
+     "author": "ISAo",
+     "url": "https://opengameart.org/content/boss-battle-emotional-uplifting-metal-rock",
+     "license": "OGA-BY 3.0",
+     "license_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Tuesday, February 25, 2020 - 22:55",
+     "key": "oga:boss-battle-emotional-uplifting-metal-rock.mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/ring.m4a",
+   "kind": "bgm",
+   "bytes": 938785,
+   "processing": "環（エンドレス）：先頭から 76.16 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "jrpg-epic-rock-battle-theme-1",
+     "author": "HydroGene",
+     "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "posted": "Wednesday, January 25, 2023 - 09:04",
+     "key": "oga:jrpg-epic-rock-battle-theme-1.mp3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/ending.m4a",
+   "kind": "bgm",
+   "bytes": 936527,
+   "processing": "終幕：先頭から 77.85 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "emotional-dramatic-strings-piano",
+     "author": "ISAo",
+     "url": "https://opengameart.org/content/emotional-dramatic-strings-piano",
+     "license": "OGA-BY 3.0",
+     "license_url": "https://static.opengameart.org/OGA-BY-3.0.txt",
+     "attribution_required": true,
+     "retrieved": "2026-12-07",
+     "posted": "Saturday, April 18, 2020 - 01:15",
+     "key": "oga:emotional-dramatic-strings-piano.mp3"
+    }
+   ],
+   "attribution_required": true
+  },
+  {
+   "file": "bgm/win.m4a",
+   "kind": "bgm",
+   "bytes": 161737,
+   "processing": "ステージクリアのジングル：先頭から 13.00 秒、終わり 2.60 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "victory-theme-for-rpg",
+     "author": "cynicmusic",
+     "url": "https://opengameart.org/content/victory-theme-for-rpg",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "posted": "Monday, May 28, 2018 - 16:59",
+     "key": "oga:victory-theme-for-rpg.mp3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/lose.m4a",
+   "kind": "bgm",
+   "bytes": 196652,
+   "processing": "負けのジングル：先頭から 16.07 秒、終わり 3.00 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "death-of-a-ninja-game-over",
+     "author": "Joth",
+     "url": "https://opengameart.org/content/death-of-a-ninja-game-over",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "posted": "Friday, January 18, 2019 - 08:24",
+     "key": "oga:death-of-a-ninja-game-over.mp3"
+    }
+   ],
+   "attribution_required": false
+  }
+ ]
+}
