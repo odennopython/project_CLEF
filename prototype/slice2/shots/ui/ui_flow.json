@@ -1,0 +1,164 @@
+[
+ {
+  "k": "fresh_start",
+  "home": {
+   "kind": "home",
+   "phase": "title",
+   "ei": -1,
+   "paused": false,
+   "speedMul": 0.55
+  },
+  "label": "はじめる",
+  "after": {
+   "kind": "",
+   "phase": "intro",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "errs": 0
+ },
+ {
+  "k": "resume_cp",
+  "label": "つづきから",
+  "after": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 7,
+   "set": 5,
+   "paused": false,
+   "speedMul": 1
+  },
+  "sameUrl": true,
+  "errs": 0
+ },
+ {
+  "k": "select",
+  "rows": "o済 o済 o＊ x x o",
+  "cps": "初めから 半ばから＊ 主の前から(x)",
+  "navTo": "?stage=2&card=1&q=low",
+  "errs": 0
+ },
+ {
+  "k": "card",
+  "before": {
+   "kind": "card",
+   "phase": "title",
+   "ei": -1,
+   "paused": false,
+   "speedMul": 0.55
+  },
+  "after": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 7,
+   "set": 5,
+   "paused": false,
+   "speedMul": 1
+  },
+  "errs": 0
+ },
+ {
+  "k": "pause",
+  "oneFinger": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "twoFinger": {
+   "kind": "pause",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": true,
+   "speedMul": 1
+  },
+  "resumed": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "twoFingerSwipe": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "hidden": {
+   "kind": "pause",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": true,
+   "speedMul": 1
+  },
+  "restartLabel": "初めからやり直す",
+  "afterRestart": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "errs": 0
+ },
+ {
+  "k": "settings",
+  "vol": [
+   [
+    0.56,
+    0.81
+   ],
+   [
+    0.56,
+    0.81
+   ],
+   [
+    0.48,
+    0.81
+   ],
+   [
+    0.41,
+    0.81
+   ],
+   [
+    0.33,
+    0.81
+   ],
+   [
+    0.25,
+    0.81
+   ],
+   [
+    0.17,
+    0.81
+   ],
+   [
+    0.17,
+    0.81
+   ]
+  ],
+  "saved": {
+   "bgm": 0.24943903330210093,
+   "sfx": 0.9,
+   "q": "low",
+   "haptic": true
+  },
+  "qLive": "low",
+  "qNextBoot": {
+   "q": "low",
+   "level": "low"
+  },
+  "errs": 0
+ }
+]

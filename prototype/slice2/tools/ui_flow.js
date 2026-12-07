@@ -1,0 +1,72 @@
+// ui_flow.js（docs/91 §6）：遊びの外の画面の流れを、指（CDP のタッチ）とボタンで確かめる。数と結果を 1 行ずつ出す。
+//   node tools/ui_flow.js
+const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
+const KEY = 'kazekiri.progress.v1';
+const MID = JSON.stringify({ v: 1, cleared: { 1: 1, 2: 1 }, st: { 1: { tries: 3, clears: 1, deaths: 2, maxSet: 11, bestSec: 201 }, 2: { tries: 2, clears: 1, deaths: 1, maxSet: 11, bestSec: 240 }, 3: { tries: 2, clears: 0, deaths: 2, maxSet: 7, bestSec: 0 } }, skills: { mawari: 1, kazenori: 1 }, shown: { cut: 1 }, ring: { best: 4, fights: 22, tries: 3, deaths: 3 } });
+const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
+const st = (p) => p.evaluate(() => { const R = window.RIDE, S = R.combat.sim && R.combat.sim(); return { kind: R.home.kind(), phase: R.state.phase, ei: S ? S.ei : -1, set: R.state.set, paused: !!R.state.paused, speedMul: +(R.speedMul || 0).toFixed(2) }; });
+const click = (p, sel, text) => p.evaluate(([sel, text]) => { const b = [...document.querySelectorAll(sel)].find((x) => !text || x.textContent.trim() === text); if (!b) return false; b.click(); return true; }, [sel, text]);
+const out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
+(async () => {
+  const b = await launch();
+  const init = (store) => `(() => { if (window.name === 'kz-flow') return; window.name = 'kz-flow'; try { localStorage.clear(); sessionStorage.clear(); ${store ? `localStorage.setItem('${KEY}', ${JSON.stringify(store)});` : ''} } catch (e) {} window.__nav = []; })();`;
+  // 1. 保存なし：ホーム → 「はじめる」→ 遊びが始まる
+  { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(null) }); await tick(p, 8); await p.waitForTimeout(900);
+    const a = await st(p); const label = await p.evaluate(() => document.querySelector('.kz-home .primary span').textContent);
+    await click(p, '.kz-home .primary'); await p.waitForTimeout(400); await tick(p, 30); const c = await st(p);
+    log('fresh_start', { home: a, label, after: c, errs: errs.length ? errs : 0 }); await p.context().close(); }
+  // 2. 途中の保存：ホームの「つづきから」＝ステージ 3 の区切り（半ば＝組 6）から、読み直さずに始まる
+  { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(900);
+    const label = await p.evaluate(() => document.querySelector('.kz-home .primary span').textContent); const url0 = p.url();
+    await click(p, '.kz-home .primary'); await p.waitForTimeout(400); for (let i = 0; i < 12; i++) { await tick(p, 10); await p.waitForTimeout(60); } const c = await st(p);
+    log('resume_cp', { label, after: c, sameUrl: p.url() === url0, errs: errs.length ? errs : 0 }); await p.context().close(); }
+  // 3. 景を巡る：未解放は押せない／同じ景の「主の前から」は読み直さずに始まる／別の景は ?stage=2&card=1 へ読み直す
+  { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(800);
+    await click(p, '.kz-home .subs button', '景を巡る'); await p.waitForTimeout(700);
+    const rows = await p.evaluate(() => [...document.querySelectorAll('.kz-row')].map((r) => (r.disabled ? 'x' : 'o') + (r.classList.contains('clr') ? '済' : '') + (r.classList.contains('on') ? '＊' : '')).join(' '));
+    const cps = await p.evaluate(() => [...document.querySelectorAll('.kz-sel .cps button')].map((x) => x.textContent + (x.disabled ? '(x)' : '') + (x.classList.contains('on') ? '＊' : '')).join(' '));
+    // 別の景（二）を選ぶ → 行き先
+    await p.evaluate(() => document.querySelectorAll('.kz-row')[1].click()); await p.waitForTimeout(300);
+    const nav = p.waitForEvent('framenavigated', { timeout: 8000 }).then((f) => f.url()).catch(() => null);
+    await click(p, '.kz-bar .go'); const url = await nav;
+    log('select', { rows, cps, navTo: url && url.replace(/^.*\?/, '?'), errs: errs.length ? errs : 0 });
+    await p.context().close(); }
+  // 4. 章の札（?stage=3&cp=5&card=1）：触れると「半ば」（組 6）から
+  { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=3&cp=5&card=1', { init: init(MID), touch: true }); await tick(p, 8); await p.waitForTimeout(900);
+    const a = await st(p); await p.touchscreen.tap(195, 500); await p.waitForTimeout(300); for (let i = 0; i < 12; i++) { await tick(p, 10); await p.waitForTimeout(60); }
+    log('card', { before: a, after: await st(p), errs: errs.length ? errs : 0 }); await p.context().close(); }
+  // 5. 一時停止：二本の指で軽く触れる（CDP のタッチ）→ 幕 → つづける。一本指のはじきでは出ない。区切りからやり直す
+  { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=3&autostart', { init: init(MID), touch: true }); await tick(p, 8); await tick(p, 240);
+    const cdp = await p.context().newCDPSession(p);
+    const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })) });
+    // 一本指のはじき（上へ 60px）
+    await touch('touchStart', [[195, 600]]); await touch('touchMove', [[195, 570]]); await touch('touchMove', [[195, 540]]); await touch('touchEnd', []); await tick(p, 4);
+    const one = await st(p);
+    // 二本指で軽く
+    await touch('touchStart', [[150, 500]]); await touch('touchStart', [[150, 500], [250, 520]]); await p.waitForTimeout(80); await touch('touchEnd', []); await tick(p, 4); await p.waitForTimeout(500);
+    const two = await st(p);
+    // 二本指で動かす（誤爆しない）
+    await click(p, '.kz-pause .primary'); await p.waitForTimeout(400); await tick(p, 4); const res = await st(p);
+    await touch('touchStart', [[150, 500]]); await touch('touchStart', [[150, 500], [250, 520]]); await touch('touchMove', [[150, 440], [250, 460]]); await touch('touchEnd', []); await tick(p, 4); await p.waitForTimeout(300);
+    const swipe2 = await st(p);
+    // 裏へ回る → 止まる
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await tick(p, 2); await p.waitForTimeout(400);
+    const hid = await st(p);
+    // 区切りからやり直す
+    const rlabel = await p.evaluate(() => { const b = document.querySelectorAll('.kz-pause .rows button')[0]; return b && b.textContent; });
+    await click(p, '.kz-pause .rows button', rlabel); await p.waitForTimeout(300); for (let i = 0; i < 12; i++) { await tick(p, 10); await p.waitForTimeout(60); }
+    log('pause', { oneFinger: one, twoFinger: two, resumed: res, twoFingerSwipe: swipe2, hidden: hid, restartLabel: rlabel, afterRestart: await st(p), errs: errs.length ? errs : 0 }); await p.context().close(); }
+  // 6. 設定：音量の線を動かす → 保存・音の口が呼ばれる。画質「低」→ 保存、次の起動で ?q=low 相当
+  { const { p, errs } = await open(b, 390, 844, 1, 'seed=7', { init: init(MID) + "window.__vol=[];" }); await tick(p, 8); await p.waitForTimeout(800);
+    await p.evaluate(() => { const A = window.RIDE.audio, f = A.setVolume; A.setVolume = function (...a) { window.__vol.push(a.map((x) => (typeof x === 'number' ? +x.toFixed(2) : x))); return f.apply(this, a); }; });
+    await click(p, '.kz-home .subs button', '設定'); await p.waitForTimeout(700);
+    const box = await p.evaluate(() => { const r = document.querySelector('.kz-sl').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await p.mouse.move(box[0] + box[2] * 0.8, box[1] + box[3] / 2); await p.mouse.down(); await p.mouse.move(box[0] + box[2] * 0.25, box[1] + box[3] / 2, { steps: 5 }); await p.mouse.up();
+    await click(p, '.kz-seg button', '低'); await p.waitForTimeout(200);
+    const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('kazekiri.settings.v1')));
+    const q = await p.evaluate(() => window.__slice.Q && window.__slice.Q.name); const vol = await p.evaluate(() => window.__vol);
+    await p.goto(p.url()); await p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 200000 });
+    const q2 = await p.evaluate(() => ({ q: window.RIDE.query.get('q'), level: window.__slice.Q.name }));
+    log('settings', { vol, saved, qLive: q, qNextBoot: q2, errs: errs.length ? errs : 0 }); await p.context().close(); }
+  fs.writeFileSync(path.join(SLICE2, 'shots/ui', 'ui_flow.json'), JSON.stringify(out, null, 1)); await b.close();
+})();

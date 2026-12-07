@@ -6,7 +6,8 @@
 //   ・相手の体幹＝バーは出さない。体（よろけ・彩度＝present.js）と、得物からこぼれる火の粉（fx.js、体幹が半分を超えてから）と、弾きの音で読む。比べる用に ?bar で細い 1 本だけ出せる（既定は出さない）
 //   ・教え＝時間が止まっている間だけ、親指の場所に小さな指の形（丸＋進む向きの山形）が、はじく向きへ流れる。答えたら消え、2 回目からは出ない（combat.js の teachHold）
 //   ・待ち（タイトル・倒れた後・勝ち抜いた後）＝親指の場所でゆっくり広がる輪（触れる合図）。倒れた後は暗転し、触れたらすぐその戦いの始めへ
-//   ・休止＝右上の 2 本線。休止の中は、再開の三角と、設定 3 つ（光・揺れ・音）の絵と 3 段の点
+//   ・休止＝右上の 2 本線（薄く）・二本の指で軽く触れる・裏へ回る・横向き。休止の画面は home.js（docs/91）
+// 遊びの外の画面（起動の一枚目・ホーム・景を巡る・設定・クレジット・一時停止・章の札）は js/home.js（2026-12-07 オーナー指示＝docs/01、docs/91）。ここは遊びの中だけ。
 // 時計は R.time.real（実時間）。setTimeout を使わない＝コマ送りの撮影でも同じに写る。
 (() => {
   const R = window.RIDE, UI = R.ui = R.ui || {}, Q = R.query;
@@ -20,7 +21,7 @@
   R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // cam.js の motK・main.js の flashK が読む
   const saveMot = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOT)); } catch (e) { /* */ } };
   const LV = ['normal', 'low', 'off'], SNDK = { normal: 1, low: 0.5, off: 0 };
-  const applySound = () => { const A = R.audio, k = SNDK[MOT.sound] != null ? SNDK[MOT.sound] : 1; if (A && typeof A.setVolume === 'function') try { A.setVolume(0.7 * k, 0.9 * k); } catch (e) { /* 無音でも遊べる */ } };   // 0.7／0.9 は audio.js の既定の音量
+  const applySound = () => { if (R.home && R.home.applyVol) { R.home.applyVol(); return; } const A = R.audio, k = SNDK[MOT.sound] != null ? SNDK[MOT.sound] : 1; if (A && typeof A.setVolume === 'function') try { A.setVolume(0.7 * k, 0.9 * k); } catch (e) { /* 無音でも遊べる */ } };   // 音量は home.js の設定（曲・効果音）。無い時だけ旧の 3 段
   // 絵（言葉を含まない）。線は 1.6px、色は生成り
   const SVG = (w, h, body) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke="#fff8ee" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   const ICON = {
@@ -38,20 +39,7 @@
   const INK = '24,17,46';
   const MIN = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif";
   const ST = 'max(47px,env(safe-area-inset-top))', SB = 'max(34px,env(safe-area-inset-bottom))';   // 安全領域（ノッチ・ホームの線）
-  // ── 読み込み：言葉なし。細い線 1 本だけ（chars.js／main.js の R.bus 'load'）。全部だめだった時だけ「もう一度」の絵 ──
-  const LP = { hero: 0, enemy: 0 }; let ldp = null;
-  function loadShow(d) {
-    if (!document.getElementById('load') || !d) return;
-    if (!ldp) { ldp = document.createElement('div'); ldp.style.cssText = 'position:fixed;left:0;right:0;top:50%;display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:8';
-      ldp.innerHTML = `<div style="width:min(40vw,240px);height:2px;background:rgba(255,248,238,.16);border-radius:1px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#ffd9a0;transition:width .3s"></i></div><button aria-label="retry" style="display:none;margin-top:22px;background:none;border:0;padding:10px;opacity:.85;pointer-events:auto">${ICON.again}</button>`;
-      ldp.querySelector('button').onclick = () => location.reload(); document.body.appendChild(ldp); }
-    if (d.who && d.p != null) LP[d.who] = d.state === 'retry' || d.state === 'mirror' ? 0 : clamp(d.p, 0, 1);
-    ldp.querySelector('i').style.width = (50 * (LP.hero + LP.enemy)).toFixed(0) + '%';
-    if (d.error) ldp.querySelector('button').style.display = 'block';
-  }
-  R.bus.on('load', (d) => { try { loadShow(d); } catch (e) { /* */ } });
-  window.addEventListener('unhandledrejection', () => { try { loadShow({ error: true }); } catch (e) { /* */ } });
-  const loadDone = () => { if (ldp && !document.getElementById('load')) { ldp.remove(); ldp = null; } };
+  // ── 読み込み：起動の一枚目（index.html の #splash、home.js）が地平の光で見せる。ここでは持たない ──
   const css = `
   #ui{color:#fff8ee}
   #ui .vg,#ui .hint,#ui .tap,#ui .bar{position:absolute;pointer-events:none}
@@ -106,13 +94,13 @@
   const V = { vg: 0, kick: 0, beat: 0, hint: '', hintAt: 0, nudgeAt: -9, tapOn: false, defAt: -9, defCb: null, defOut: -9, resAt: -9, snd: false };
 
   UI.init = (host) => {
-    loadDone(); root = host; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    root = host; const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     vg = el('vg');   // 色抜けは DOM では作らない（mix-blend-mode の層は #ui の中だけで混ざり、headless で画面が黒く潰れた＝撮って確認）。色を抜くなら後処理（post.js）の側
     if (Q && Q.has('bar')) { bar = el('bar', '<i></i>'); barL = bar.querySelector('i'); }   // 比べる用：相手の体幹の細い 1 本（既定は出さない）
     hint = el('hint', ICON.finger); tap = el('tap', '<i></i><i></i>');
     dark = el('dark'); dark.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); UI.go(); });
     pzb = el('pzb', '<i></i><i></i>'); pzb.setAttribute('aria-label', 'pause'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doPause(); });
-    el('rot', ICON.rot);
+    if (R.home && R.home.init) { R.home.init(root); R.home.boot(); } else el('rot', ICON.rot);
     R.bus.on('playerHit', () => { V.kick = 1; });
     R.bus.on('ring:layer', () => { const d = document.createElement('div'); d.className = 'rpulse'; root.appendChild(d); setTimeout(() => d.remove(), 1500); });   // 環：一つの層（5 戦）を越えた時、輪が広がって消える（言葉も数も無い）
     R.bus.on('teach', (d) => { if (d && d.wrong) V.nudgeAt = T(); });
@@ -125,6 +113,7 @@
   UI.banner = UI.tag = UI.clearPrompt = UI.cutin = UI.ending = UI.hud = () => {};
   UI.wipe = (k, done) => { done && done(); };   // 暗転は main.js が差し替える
   UI.showTitle = (cb) => {
+    if (R.home && R.home.title) { applySound(); title = R.home.title(cb); title._home = true; return; }
     if (title) title.remove(); applySound();
     title = el('ti', '<h1>風切</h1><div class="en">KAZEKIRI</div>');
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
@@ -134,7 +123,7 @@
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { location.href = location.pathname + (SGs.ring ? '' : '?ring'); } catch (er) { /* 動かなくても遊べる */ } }); title.appendChild(b); } }
   };
   // 倒れた：言葉なし。0.5 秒後から 1.1 秒かけて暗くなり、0.7 秒後から触れたらすぐその戦いの始めへ（combat.js の retry）。触れなければ、暗い中で輪が待つ
-  UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9; dark.style.display = 'block';
+  UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9; dark.style.display = 'block'; if (R.home && R.home.defeatShown) R.home.defeatShown();
     if (!shim) { shim = el('res'); shim.style.display = 'none'; shim._go = () => UI.go(); } UI._resAt = V.defAt; };   // shim＝検査の道具（#ui .res の _go を呼ぶ）のための見えない口。画面には何も出さない
   const dropShim = () => { if (shim) { shim.remove(); shim = null; } };
   // 勝ち抜いた：言葉なし。光の状態（日が差す）を見せたまま、1.2 秒後から題名だけを戻す。触れたら始めから
@@ -147,20 +136,25 @@
   };
   // 待っている物を進める（指・キー・検査の道具が同じ口を使う）。進めたら true
   UI.go = () => {
-    if (title) { title._go(); return true; }
+    if (title && title._home) { if (title.parentNode && R.home.go()) { title = null; return true; } title = null; }
+    else if (title) { title._go(); return true; }
+    if (R.home && R.home.kind() && R.home.kind() !== 'pause' && R.home.go()) return true;
     if (V.defCb && T() - V.defAt >= 0.7) { const cb = V.defCb; V.defCb = null; V.defOut = T(); dropShim(); if (cb.onRetry) cb.onRetry(); return true; }
     if (res && T() - V.resAt >= 1.0) { res._go(); return true; }
     return false;
   };
-  UI.waiting = () => (title ? 'title' : V.defCb ? 'defeat' : res ? 'win' : '');
+  UI.waiting = () => ((title && (!title._home || title.parentNode)) ? 'title' : V.defCb ? 'defeat' : res ? 'win' : '');
+  UI.doPause = doPause; UI.saveMotion = saveMot; UI.ringIcon = ICON.ring;
+  UI._pauseEnd = () => {};
   window.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && UI.waiting()) UI.go(); });
   UI.pause = (cb) => {
+    if (R.home && R.home.pause) { R.home.pause(cb); return; }
     if (!pz) { pz = el('pz', ICON.play); pz.appendChild(motRow()); }
     pz.style.display = 'flex'; pz.onpointerdown = (e) => { e.stopPropagation(); pz.style.display = 'none'; cb.onResume && cb.onResume(); };
   };
   UI.update = (rdt) => {
     const st = R.state, on = st.phase === 'duel' || st.phase === 'intro', now = T(); rdt = rdt || 1 / 60;
-    if (ldp) loadDone();
+    if (R.home && R.home.frame) R.home.frame();
     if (!V.snd && R.audio) { V.snd = true; applySound(); }
     pzb.classList.toggle('on', on && !st.paused && !V.defCb);
     // 自分の体力：視界の端（藍）。傷 20% までは出さない。斬られた瞬間は必ず一度沈む。35% を切ると鼓動の拍（1.5 拍/秒）で脈打つ
@@ -179,7 +173,7 @@
     // 倒れた後の暗転と、待ちの輪
     { let k = 0; if (V.defCb) k = clamp((now - V.defAt - 0.5) / 1.1, 0, 1) * 0.8; else if (V.defOut > 0) { k = clamp(1 - (now - V.defOut) / 0.3, 0, 1) * (dark._k || 0); if (k <= 0) { V.defOut = -9; dark.style.display = 'none'; } }
       if (V.defCb) dark._k = k; dark.style.opacity = k.toFixed(3);
-      const tp = !!title || (!!V.defCb && now - V.defAt > 1.3) || (!!res && now - V.resAt > 2.2); if (tp !== V.tapOn) { V.tapOn = tp; tap.style.opacity = tp ? 1 : 0; } }
+      const tp = (!!title && !title._home) || (!!V.defCb && now - V.defAt > 1.3) || (!!res && now - V.resAt > 2.2); if (tp !== V.tapOn) { V.tapOn = tp; tap.style.opacity = tp ? 1 : 0; } }
     if (res) res.style.opacity = clamp((now - V.resAt - 1.2) / 1.2, 0, 1).toFixed(3);
   };
 })();
