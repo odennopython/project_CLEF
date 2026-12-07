@@ -1,0 +1,4551 @@
+{
+ "1": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 10.8,
+     "hit": 0.1,
+     "ev": {
+      "tell": 2.44,
+      "parry": 1.55,
+      "cut": 4.88,
+      "deflected": 0.23,
+      "hit": 0.1,
+      "issen": 1,
+      "perfect": 0.43
+     }
+    },
+    {
+     "set": 2,
+     "clear": 1,
+     "sec": 10.7,
+     "hit": 0.11,
+     "ev": {
+      "tell": 2.43,
+      "parry": 1.64,
+      "cut": 4.96,
+      "hit": 0.11,
+      "issen": 1,
+      "perfect": 0.33,
+      "deflected": 0.23
+     }
+    },
+    {
+     "set": 3,
+     "clear": 1,
+     "sec": 10.6,
+     "hit": 0.14,
+     "ev": {
+      "tell": 2.42,
+      "parry": 1.58,
+      "cut": 4.76,
+      "issen": 1,
+      "hit": 0.14,
+      "perfect": 0.37,
+      "deflected": 0.25
+     }
+    },
+    {
+     "set": 4,
+     "clear": 1,
+     "sec": 17.2,
+     "hit": 0.37,
+     "ev": {
+      "tell": 4.49,
+      "parry": 2.73,
+      "cut": 9.68,
+      "greed": 0.73,
+      "perfect": 0.62,
+      "issen": 1,
+      "hit": 0.37,
+      "block": 0.08,
+      "deflected": 0.31,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.97,
+     "sec": 23.1,
+     "hit": 0.26,
+     "ev": {
+      "tell": 4.87,
+      "perfect": 0.73,
+      "cut": 9.93,
+      "deflected": 0.45,
+      "hit": 0.26,
+      "parry": 3.16,
+      "issen": 1.96,
+      "block": 0.05,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.967,
+     "sec": 17,
+     "hit": 0.39,
+     "ev": {
+      "tell": 4.36,
+      "parry": 2.64,
+      "cut": 9.58,
+      "greed": 0.68,
+      "issen": 0.97,
+      "perfect": 0.6,
+      "deflected": 0.35,
+      "block": 0.12,
+      "hit": 0.39,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.987,
+     "sec": 23,
+     "hit": 0.25,
+     "ev": {
+      "tell": 4.87,
+      "parry": 3.2,
+      "cut": 9.9,
+      "perfect": 0.72,
+      "issen": 1.98,
+      "deflected": 0.47,
+      "hit": 0.25,
+      "block": 0.07,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.983,
+     "sec": 17.1,
+     "hit": 0.31,
+     "ev": {
+      "tell": 4.31,
+      "hit": 0.31,
+      "cut": 9.57,
+      "perfect": 0.56,
+      "issen": 0.98,
+      "deflected": 0.34,
+      "parry": 2.72,
+      "greed": 0.63,
+      "block": 0.13,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.933,
+     "sec": 25.6,
+     "hit": 0.47,
+     "ev": {
+      "tell": 5.64,
+      "parry": 3.61,
+      "cut": 11.52,
+      "issen": 1.93,
+      "perfect": 0.72,
+      "deflected": 0.47,
+      "hit": 0.47,
+      "greed": 0.44,
+      "block": 0.11,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.97,
+     "sec": 12.5,
+     "hit": 0.25,
+     "ev": {
+      "tell": 3.29,
+      "parry": 1.9,
+      "cut": 6.11,
+      "issen": 0.97,
+      "block": 0.09,
+      "shallow": 0.03,
+      "perfect": 0.38,
+      "hit": 0.25,
+      "deflected": 0.28
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.75,
+     "sec": 25.2,
+     "hit": 0.38,
+     "ev": {
+      "tell": 4.39,
+      "parry": 2.69,
+      "cut": 8.18,
+      "issen": 1.61,
+      "perfect": 0.58,
+      "deflected": 0.5,
+      "hit": 0.38,
+      "block": 0.15,
+      "shallow": 0.06
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.53,
+    "deathsMax": 2,
+    "minMean": 3.7,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 11.6,
+     "hit": 0.27,
+     "ev": {
+      "tell": 2.62,
+      "hit": 0.27,
+      "cut": 4.75,
+      "parry": 1.52,
+      "perfect": 0.45,
+      "issen": 1,
+      "deflected": 0.06,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.993,
+     "sec": 11.5,
+     "hit": 0.28,
+     "ev": {
+      "tell": 2.61,
+      "parry": 1.62,
+      "cut": 4.9,
+      "hit": 0.28,
+      "issen": 0.99,
+      "perfect": 0.33,
+      "deflected": 0.06
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.963,
+     "sec": 11.3,
+     "hit": 0.32,
+     "ev": {
+      "tell": 2.48,
+      "hit": 0.32,
+      "parry": 1.48,
+      "cut": 4.59,
+      "issen": 0.96,
+      "perfect": 0.39,
+      "block": 0,
+      "deflected": 0.06
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.933,
+     "sec": 16.8,
+     "hit": 0.76,
+     "ev": {
+      "tell": 4.37,
+      "perfect": 0.65,
+      "cut": 9.81,
+      "hit": 0.76,
+      "parry": 2.55,
+      "greed": 1.56,
+      "issen": 0.93,
+      "block": 0.09,
+      "deflected": 0.07
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.883,
+     "sec": 24.5,
+     "hit": 0.64,
+     "ev": {
+      "tell": 4.96,
+      "hit": 0.64,
+      "cut": 9.47,
+      "parry": 2.87,
+      "issen": 1.84,
+      "perfect": 0.76,
+      "deflected": 0.15,
+      "block": 0.06
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.867,
+     "sec": 17.3,
+     "hit": 0.81,
+     "ev": {
+      "tell": 4.49,
+      "parry": 2.45,
+      "cut": 9.71,
+      "greed": 1.38,
+      "issen": 0.87,
+      "block": 0.21,
+      "hit": 0.81,
+      "perfect": 0.63,
+      "deflected": 0.1
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.893,
+     "sec": 24.6,
+     "hit": 0.67,
+     "ev": {
+      "tell": 5.07,
+      "parry": 3,
+      "cut": 9.53,
+      "perfect": 0.72,
+      "issen": 1.86,
+      "hit": 0.67,
+      "deflected": 0.15,
+      "block": 0.08
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.873,
+     "sec": 17,
+     "hit": 0.73,
+     "ev": {
+      "tell": 4.23,
+      "hit": 0.73,
+      "cut": 9.53,
+      "deflected": 0.09,
+      "perfect": 0.56,
+      "parry": 2.43,
+      "greed": 1.39,
+      "issen": 0.87,
+      "block": 0.18
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.77,
+     "sec": 26.1,
+     "hit": 0.86,
+     "ev": {
+      "tell": 5.54,
+      "perfect": 0.72,
+      "cut": 10.92,
+      "parry": 3.23,
+      "issen": 1.7,
+      "block": 0.17,
+      "hit": 0.86,
+      "greed": 0.87,
+      "deflected": 0.17
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.857,
+     "sec": 13.3,
+     "hit": 0.59,
+     "ev": {
+      "tell": 3.41,
+      "hit": 0.59,
+      "parry": 1.7,
+      "cut": 5.97,
+      "issen": 0.86,
+      "block": 0.11,
+      "deflected": 0.13,
+      "perfect": 0.38
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.5,
+     "sec": 26.6,
+     "hit": 0.8,
+     "ev": {
+      "tell": 3.94,
+      "parry": 2.04,
+      "cut": 6.39,
+      "issen": 1.18,
+      "perfect": 0.49,
+      "deflected": 0.16,
+      "hit": 0.8,
+      "block": 0.18
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 2.63,
+    "deathsMax": 10,
+    "minMean": 5.5,
+    "capped": 0
+   }
+  },
+  "expert": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 10.5,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.04,
+      "perfect": 1.9,
+      "cut": 3.62,
+      "deflected": 0.06,
+      "issen": 1,
+      "parry": 0.1,
+      "hit": 0.02
+     }
+    },
+    {
+     "set": 2,
+     "clear": 1,
+     "sec": 10.4,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.03,
+      "perfect": 1.85,
+      "cut": 3.63,
+      "issen": 1,
+      "parry": 0.14,
+      "deflected": 0.05,
+      "hit": 0.02
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.997,
+     "sec": 10.3,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.03,
+      "perfect": 1.89,
+      "cut": 3.34,
+      "issen": 1,
+      "deflected": 0.06,
+      "hit": 0.02,
+      "parry": 0.1
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.997,
+     "sec": 16.4,
+     "hit": 0.16,
+     "ev": {
+      "tell": 3.18,
+      "perfect": 2.84,
+      "cut": 7.59,
+      "parry": 0.14,
+      "issen": 1,
+      "hit": 0.16,
+      "deflected": 0.27,
+      "greed": 0.01,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.997,
+     "sec": 22.4,
+     "hit": 0.06,
+     "ev": {
+      "tell": 4.07,
+      "perfect": 3.82,
+      "cut": 7.34,
+      "issen": 1.99,
+      "deflected": 0.17,
+      "parry": 0.17,
+      "hit": 0.06
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.997,
+     "sec": 16.2,
+     "hit": 0.14,
+     "ev": {
+      "tell": 3.2,
+      "perfect": 2.76,
+      "cut": 7.7,
+      "issen": 1,
+      "parry": 0.22,
+      "deflected": 0.3,
+      "greed": 0.02,
+      "block": 0.01,
+      "hit": 0.14
+     }
+    },
+    {
+     "set": 7,
+     "clear": 1,
+     "sec": 22.3,
+     "hit": 0.05,
+     "ev": {
+      "tell": 4.1,
+      "perfect": 3.79,
+      "cut": 7.3,
+      "issen": 2,
+      "block": 0.01,
+      "deflected": 0.16,
+      "parry": 0.21,
+      "hit": 0.05
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.993,
+     "sec": 16.3,
+     "hit": 0.16,
+     "ev": {
+      "tell": 3.22,
+      "hit": 0.16,
+      "cut": 7.62,
+      "deflected": 0.3,
+      "perfect": 2.79,
+      "issen": 0.99,
+      "parry": 0.19,
+      "greed": 0.02,
+      "block": 0.02
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.993,
+     "sec": 24,
+     "hit": 0.15,
+     "ev": {
+      "tell": 4.29,
+      "perfect": 3.87,
+      "cut": 8.92,
+      "issen": 1.99,
+      "hit": 0.15,
+      "deflected": 0.28,
+      "parry": 0.21,
+      "greed": 0.01,
+      "block": 0.01,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 10,
+     "clear": 1,
+     "sec": 10.6,
+     "hit": 0.01,
+     "ev": {
+      "tell": 2.05,
+      "perfect": 1.89,
+      "cut": 4.1,
+      "issen": 1,
+      "parry": 0.11,
+      "deflected": 0.09,
+      "hit": 0.01,
+      "block": 0.01
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.977,
+     "sec": 24.6,
+     "hit": 0.03,
+     "ev": {
+      "tell": 4,
+      "perfect": 3.73,
+      "cut": 6.63,
+      "issen": 1.96,
+      "deflected": 0.25,
+      "parry": 0.2,
+      "hit": 0.03,
+      "block": 0.02,
+      "shallow": 0.02
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.09,
+    "deathsMax": 2,
+    "minMean": 3.4,
+    "capped": 0
+   }
+  },
+  "eager": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 10.6,
+     "hit": 0.14,
+     "ev": {
+      "tell": 2.34,
+      "parry": 1.57,
+      "cut": 4.84,
+      "deflected": 0.61,
+      "issen": 1,
+      "evaded": 0.15,
+      "shallow": 0.53,
+      "perfect": 0.41,
+      "hit": 0.14
+     }
+    },
+    {
+     "set": 2,
+     "clear": 1,
+     "sec": 10.5,
+     "hit": 0.15,
+     "ev": {
+      "tell": 2.36,
+      "evaded": 0.14,
+      "parry": 1.58,
+      "cut": 4.88,
+      "issen": 1,
+      "shallow": 0.49,
+      "deflected": 0.67,
+      "perfect": 0.38,
+      "hit": 0.15
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.99,
+     "sec": 10.3,
+     "hit": 0.11,
+     "ev": {
+      "tell": 2.32,
+      "parry": 1.61,
+      "cut": 4.63,
+      "issen": 0.99,
+      "deflected": 0.59,
+      "perfect": 0.34,
+      "shallow": 0.44,
+      "hit": 0.11,
+      "evaded": 0.17
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.993,
+     "sec": 16.5,
+     "hit": 0.29,
+     "ev": {
+      "tell": 3.97,
+      "parry": 2.59,
+      "cut": 9.42,
+      "evaded": 0.49,
+      "deflected": 1.2,
+      "issen": 0.99,
+      "hit": 0.29,
+      "greed": 0.37,
+      "perfect": 0.72,
+      "shallow": 0.27,
+      "block": 0.06
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.973,
+     "sec": 22.6,
+     "hit": 0.28,
+     "ev": {
+      "tell": 4.63,
+      "parry": 3.06,
+      "cut": 9.7,
+      "deflected": 1.35,
+      "issen": 1.97,
+      "shallow": 0.97,
+      "evaded": 0.33,
+      "perfect": 0.84,
+      "hit": 0.28,
+      "block": 0.02
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.98,
+     "sec": 16.5,
+     "hit": 0.36,
+     "ev": {
+      "tell": 4.08,
+      "parry": 2.63,
+      "cut": 9.54,
+      "greed": 0.44,
+      "deflected": 1.21,
+      "issen": 0.98,
+      "shallow": 0.29,
+      "evaded": 0.39,
+      "perfect": 0.63,
+      "hit": 0.36,
+      "block": 0.09
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.96,
+     "sec": 22.4,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.62,
+      "shallow": 1.02,
+      "parry": 3.07,
+      "cut": 9.62,
+      "deflected": 1.21,
+      "issen": 1.95,
+      "perfect": 0.77,
+      "hit": 0.29,
+      "evaded": 0.31,
+      "block": 0.05
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.973,
+     "sec": 16.5,
+     "hit": 0.35,
+     "ev": {
+      "tell": 3.99,
+      "hit": 0.35,
+      "cut": 9.54,
+      "parry": 2.65,
+      "greed": 0.39,
+      "deflected": 1.23,
+      "issen": 0.97,
+      "perfect": 0.61,
+      "evaded": 0.45,
+      "shallow": 0.25,
+      "block": 0.07
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.95,
+     "sec": 24.7,
+     "hit": 0.41,
+     "ev": {
+      "tell": 5.34,
+      "parry": 3.39,
+      "cut": 11.06,
+      "issen": 1.94,
+      "perfect": 0.93,
+      "deflected": 1.45,
+      "hit": 0.41,
+      "evaded": 0.39,
+      "shallow": 0.67,
+      "greed": 0.29,
+      "block": 0.09
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.99,
+     "sec": 12.2,
+     "hit": 0.16,
+     "ev": {
+      "tell": 3.01,
+      "parry": 1.92,
+      "cut": 6.15,
+      "perfect": 0.46,
+      "issen": 0.99,
+      "shallow": 0.51,
+      "deflected": 0.99,
+      "hit": 0.16,
+      "evaded": 0.21,
+      "block": 0.06
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.873,
+     "sec": 21.8,
+     "hit": 0.27,
+     "ev": {
+      "tell": 3.49,
+      "perfect": 0.59,
+      "cut": 9.51,
+      "parry": 2.27,
+      "issen": 1.79,
+      "deflected": 1.21,
+      "evaded": 0.48,
+      "shallow": 0.59,
+      "hit": 0.27,
+      "block": 0.06
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.3,
+    "deathsMax": 2,
+    "minMean": 3.5,
+    "capped": 0
+   }
+  }
+ },
+ "2": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.997,
+     "sec": 13.3,
+     "hit": 0.31,
+     "ev": {
+      "tell": 3.59,
+      "parry": 1.86,
+      "cut": 5.86,
+      "greed": 0.96,
+      "mawari": 5.18,
+      "issen": 1,
+      "whiff": 0.37,
+      "punish": 0.14,
+      "hit": 0.31,
+      "perfect": 0.43,
+      "block": 0.05,
+      "shallow": 0.02,
+      "deflected": 0.16,
+      "evaded": 0.01
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.99,
+     "sec": 13.2,
+     "hit": 0.27,
+     "ev": {
+      "tell": 3.48,
+      "block": 0.11,
+      "mawari": 5.19,
+      "cut": 5.8,
+      "parry": 1.79,
+      "greed": 0.86,
+      "issen": 0.99,
+      "hit": 0.27,
+      "whiff": 0.35,
+      "punish": 0.12,
+      "deflected": 0.1,
+      "perfect": 0.44,
+      "shallow": 0.01,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 1,
+     "sec": 17.4,
+     "hit": 0.16,
+     "ev": {
+      "tell": 3.03,
+      "parry": 1.94,
+      "mawari": 5.5,
+      "cut": 6.64,
+      "issen": 2,
+      "perfect": 0.51,
+      "hit": 0.16,
+      "deflected": 0.08,
+      "block": 0.03,
+      "shallow": 0,
+      "whiff": 0.02,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.967,
+     "sec": 12.2,
+     "hit": 0.31,
+     "ev": {
+      "tell": 3.14,
+      "hit": 0.31,
+      "mawari": 4.38,
+      "cut": 4.89,
+      "perfect": 0.31,
+      "whiff": 0.22,
+      "parry": 1.64,
+      "issen": 0.97,
+      "greed": 0.68,
+      "punish": 0.1,
+      "block": 0.15,
+      "deflected": 0.14,
+      "shallow": 0.05
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.973,
+     "sec": 22.7,
+     "hit": 0.37,
+     "ev": {
+      "tell": 5.09,
+      "parry": 2.76,
+      "mawari": 7.88,
+      "cut": 8.98,
+      "greed": 0.91,
+      "perfect": 0.62,
+      "issen": 1.95,
+      "block": 0.14,
+      "shallow": 0.03,
+      "hit": 0.37,
+      "deflected": 0.21,
+      "whiff": 0.35,
+      "punish": 0.18
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.987,
+     "sec": 17.4,
+     "hit": 0.2,
+     "ev": {
+      "tell": 3.11,
+      "parry": 1.93,
+      "cut": 6.53,
+      "mawari": 5.53,
+      "issen": 1.98,
+      "hit": 0.2,
+      "perfect": 0.48,
+      "whiff": 0.02,
+      "deflected": 0.08,
+      "block": 0.05,
+      "shallow": 0.01,
+      "punish": 0
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.93,
+     "sec": 27.9,
+     "hit": 0.57,
+     "ev": {
+      "tell": 6.98,
+      "parry": 3.69,
+      "mawari": 10,
+      "whiff": 0.64,
+      "cut": 11.15,
+      "deflected": 0.33,
+      "hit": 0.57,
+      "issen": 1.91,
+      "greed": 1.74,
+      "shallow": 0.03,
+      "perfect": 0.76,
+      "punish": 0.23,
+      "block": 0.18
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.963,
+     "sec": 22.9,
+     "hit": 0.38,
+     "ev": {
+      "tell": 5.19,
+      "parry": 2.79,
+      "mawari": 7.99,
+      "cut": 9.05,
+      "issen": 1.96,
+      "whiff": 0.41,
+      "greed": 0.83,
+      "perfect": 0.65,
+      "block": 0.14,
+      "hit": 0.38,
+      "deflected": 0.19,
+      "punish": 0.11,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.96,
+     "sec": 20.8,
+     "hit": 0.36,
+     "ev": {
+      "tell": 4.51,
+      "parry": 2.6,
+      "mawari": 6.57,
+      "cut": 7.61,
+      "greed": 0.6,
+      "issen": 1.94,
+      "perfect": 0.52,
+      "whiff": 0.29,
+      "punish": 0.08,
+      "hit": 0.36,
+      "deflected": 0.2,
+      "block": 0.09,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.95,
+     "sec": 10.2,
+     "hit": 0.27,
+     "ev": {
+      "tell": 2.73,
+      "perfect": 0.25,
+      "mawari": 3.35,
+      "cut": 3.73,
+      "issen": 0.95,
+      "block": 0.08,
+      "greed": 0.56,
+      "parry": 1.44,
+      "whiff": 0.23,
+      "punish": 0.07,
+      "hit": 0.27,
+      "deflected": 0.12,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.923,
+     "sec": 21.2,
+     "hit": 0.42,
+     "ev": {
+      "tell": 4.7,
+      "parry": 2.47,
+      "mawari": 5.8,
+      "whiff": 0.31,
+      "cut": 6.63,
+      "greed": 1.04,
+      "issen": 1.9,
+      "hit": 0.42,
+      "perfect": 0.56,
+      "deflected": 0.21,
+      "punish": 0.1,
+      "block": 0.12,
+      "shallow": 0.02
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.36,
+    "deathsMax": 2,
+    "minMean": 3.9,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.94,
+     "sec": 16.9,
+     "hit": 0.73,
+     "ev": {
+      "tell": 4.32,
+      "hit": 0.73,
+      "perfect": 0.55,
+      "cut": 7.74,
+      "mawari": 3.26,
+      "parry": 2.08,
+      "greed": 0.95,
+      "issen": 0.94,
+      "whiff": 0.24,
+      "shallow": 0.13,
+      "block": 0.1,
+      "deflected": 0.11,
+      "punish": 0.08
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.913,
+     "sec": 16.4,
+     "hit": 0.72,
+     "ev": {
+      "tell": 4.26,
+      "block": 0.17,
+      "cut": 7.54,
+      "mawari": 3.18,
+      "parry": 2.04,
+      "shallow": 0.1,
+      "issen": 0.91,
+      "hit": 0.72,
+      "whiff": 0.22,
+      "punish": 0.08,
+      "greed": 0.96,
+      "deflected": 0.13,
+      "perfect": 0.49
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.95,
+     "sec": 22.3,
+     "hit": 0.59,
+     "ev": {
+      "tell": 4.23,
+      "hit": 0.59,
+      "mawari": 3.3,
+      "cut": 8.12,
+      "parry": 2.47,
+      "issen": 1.93,
+      "perfect": 0.66,
+      "deflected": 0.04,
+      "block": 0.04,
+      "whiff": 0.03,
+      "punish": 0
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.807,
+     "sec": 14.9,
+     "hit": 0.8,
+     "ev": {
+      "tell": 3.55,
+      "hit": 0.8,
+      "mawari": 2.57,
+      "cut": 6.13,
+      "perfect": 0.39,
+      "issen": 0.81,
+      "deflected": 0.13,
+      "parry": 1.55,
+      "greed": 0.64,
+      "whiff": 0.17,
+      "punish": 0.07,
+      "block": 0.22,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.803,
+     "sec": 28.3,
+     "hit": 1,
+     "ev": {
+      "tell": 5.96,
+      "hit": 1,
+      "mawari": 4.47,
+      "cut": 10.59,
+      "parry": 3.03,
+      "greed": 0.9,
+      "issen": 1.64,
+      "whiff": 0.27,
+      "punish": 0.12,
+      "perfect": 0.68,
+      "deflected": 0.2,
+      "block": 0.27,
+      "shallow": 0.12
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.92,
+     "sec": 22.7,
+     "hit": 0.67,
+     "ev": {
+      "tell": 4.29,
+      "parry": 2.38,
+      "cut": 8.3,
+      "mawari": 3.47,
+      "hit": 0.67,
+      "issen": 1.88,
+      "perfect": 0.62,
+      "deflected": 0.1,
+      "block": 0.12,
+      "whiff": 0.03,
+      "shallow": 0,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.65,
+     "sec": 33.7,
+     "hit": 1.37,
+     "ev": {
+      "tell": 7.45,
+      "parry": 3.51,
+      "mawari": 5.39,
+      "whiff": 0.37,
+      "cut": 12.88,
+      "hit": 1.37,
+      "perfect": 0.77,
+      "issen": 1.49,
+      "greed": 1.64,
+      "deflected": 0.25,
+      "block": 0.34,
+      "shallow": 0.15,
+      "punish": 0.11
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.777,
+     "sec": 28.4,
+     "hit": 1,
+     "ev": {
+      "tell": 6.05,
+      "parry": 3.01,
+      "mawari": 4.52,
+      "cut": 10.89,
+      "perfect": 0.71,
+      "issen": 1.73,
+      "greed": 0.8,
+      "deflected": 0.15,
+      "hit": 1,
+      "block": 0.28,
+      "shallow": 0.09,
+      "whiff": 0.23,
+      "punish": 0.07
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.773,
+     "sec": 25.6,
+     "hit": 0.94,
+     "ev": {
+      "tell": 5.18,
+      "perfect": 0.57,
+      "cut": 9.22,
+      "parry": 2.64,
+      "issen": 1.64,
+      "mawari": 3.66,
+      "hit": 0.94,
+      "deflected": 0.19,
+      "shallow": 0.07,
+      "greed": 0.6,
+      "whiff": 0.22,
+      "block": 0.28,
+      "punish": 0.05
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.847,
+     "sec": 11.9,
+     "hit": 0.5,
+     "ev": {
+      "tell": 2.92,
+      "parry": 1.38,
+      "mawari": 2.04,
+      "cut": 4.61,
+      "greed": 0.54,
+      "deflected": 0.11,
+      "issen": 0.85,
+      "hit": 0.5,
+      "block": 0.18,
+      "perfect": 0.3,
+      "whiff": 0.15,
+      "punish": 0.07,
+      "shallow": 0.06
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.73,
+     "sec": 24,
+     "hit": 0.85,
+     "ev": {
+      "tell": 4.83,
+      "parry": 2.39,
+      "cut": 7.67,
+      "mawari": 3.36,
+      "issen": 1.59,
+      "greed": 0.89,
+      "perfect": 0.46,
+      "hit": 0.85,
+      "whiff": 0.2,
+      "block": 0.27,
+      "shallow": 0.1,
+      "deflected": 0.18,
+      "punish": 0.07
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 3.31,
+    "deathsMax": 14,
+    "minMean": 7.6,
+    "capped": 0
+   }
+  },
+  "expert": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.997,
+     "sec": 11.7,
+     "hit": 0.17,
+     "ev": {
+      "tell": 2.44,
+      "perfect": 1.75,
+      "mawari": 5.02,
+      "cut": 4.69,
+      "issen": 1,
+      "greed": 0.67,
+      "whiff": 0.15,
+      "punish": 0.08,
+      "hit": 0.17,
+      "parry": 0.12,
+      "deflected": 0.05,
+      "evaded": 0,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.997,
+     "sec": 11.6,
+     "hit": 0.15,
+     "ev": {
+      "tell": 2.45,
+      "perfect": 1.76,
+      "mawari": 4.98,
+      "cut": 4.65,
+      "greed": 0.69,
+      "issen": 1,
+      "whiff": 0.17,
+      "punish": 0.09,
+      "hit": 0.15,
+      "deflected": 0.05,
+      "parry": 0.12,
+      "shallow": 0.01,
+      "block": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 1,
+     "sec": 16.9,
+     "hit": 0.03,
+     "ev": {
+      "tell": 2.33,
+      "perfect": 2.14,
+      "mawari": 5.52,
+      "cut": 5.71,
+      "issen": 2,
+      "parry": 0.14,
+      "whiff": 0.03,
+      "hit": 0.03,
+      "deflected": 0.01,
+      "punish": 0
+     }
+    },
+    {
+     "set": 4,
+     "clear": 1,
+     "sec": 9.9,
+     "hit": 0.13,
+     "ev": {
+      "tell": 2.06,
+      "hit": 0.13,
+      "mawari": 4.05,
+      "cut": 4.03,
+      "perfect": 1.36,
+      "issen": 1,
+      "greed": 0.7,
+      "parry": 0.13,
+      "whiff": 0.07,
+      "deflected": 0.03,
+      "punish": 0.04,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.997,
+     "sec": 21,
+     "hit": 0.16,
+     "ev": {
+      "tell": 3.61,
+      "perfect": 2.82,
+      "mawari": 7.81,
+      "cut": 7.56,
+      "greed": 0.69,
+      "issen": 1.99,
+      "parry": 0.17,
+      "hit": 0.16,
+      "whiff": 0.17,
+      "deflected": 0.05,
+      "punish": 0.1,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 1,
+     "sec": 16.9,
+     "hit": 0.01,
+     "ev": {
+      "tell": 2.33,
+      "perfect": 2.15,
+      "mawari": 5.47,
+      "cut": 5.65,
+      "issen": 2,
+      "parry": 0.13,
+      "whiff": 0.01,
+      "block": 0.01,
+      "hit": 0.01,
+      "punish": 0,
+      "deflected": 0.01
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.993,
+     "sec": 24.8,
+     "hit": 0.3,
+     "ev": {
+      "tell": 4.9,
+      "perfect": 3.49,
+      "mawari": 10.03,
+      "cut": 9.3,
+      "greed": 1.36,
+      "issen": 1.99,
+      "hit": 0.3,
+      "deflected": 0.11,
+      "parry": 0.24,
+      "whiff": 0.35,
+      "punish": 0.21,
+      "block": 0.01,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.987,
+     "sec": 20.8,
+     "hit": 0.18,
+     "ev": {
+      "tell": 3.63,
+      "perfect": 2.8,
+      "mawari": 7.76,
+      "cut": 7.51,
+      "issen": 1.99,
+      "hit": 0.18,
+      "whiff": 0.21,
+      "parry": 0.21,
+      "greed": 0.65,
+      "deflected": 0.06,
+      "punish": 0.13,
+      "block": 0.01,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.993,
+     "sec": 18.5,
+     "hit": 0.14,
+     "ev": {
+      "tell": 3.12,
+      "perfect": 2.42,
+      "mawari": 6.46,
+      "cut": 6.51,
+      "greed": 0.69,
+      "issen": 1.99,
+      "parry": 0.13,
+      "hit": 0.14,
+      "whiff": 0.08,
+      "deflected": 0.04,
+      "punish": 0.03,
+      "shallow": 0,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 10,
+     "clear": 1,
+     "sec": 8.7,
+     "hit": 0.14,
+     "ev": {
+      "tell": 1.46,
+      "hit": 0.14,
+      "mawari": 3.27,
+      "cut": 3.23,
+      "deflected": 0.02,
+      "perfect": 1.12,
+      "issen": 1,
+      "whiff": 0.11,
+      "punish": 0.06,
+      "greed": 0.06,
+      "parry": 0.11,
+      "block": 0.01,
+      "evaded": 0
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.99,
+     "sec": 19.3,
+     "hit": 0.27,
+     "ev": {
+      "tell": 2.63,
+      "perfect": 2.12,
+      "mawari": 6.21,
+      "cut": 6.16,
+      "issen": 1.98,
+      "parry": 0.13,
+      "whiff": 0.11,
+      "punish": 0.05,
+      "hit": 0.27,
+      "deflected": 0.05,
+      "greed": 0.09,
+      "shallow": 0
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.05,
+    "deathsMax": 1,
+    "minMean": 3.3,
+    "capped": 0
+   }
+  },
+  "eager": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.99,
+     "sec": 16.4,
+     "hit": 0.3,
+     "ev": {
+      "tell": 3.97,
+      "parry": 2.72,
+      "cut": 9.55,
+      "greed": 0.39,
+      "perfect": 0.61,
+      "deflected": 1.27,
+      "issen": 0.99,
+      "evaded": 0.48,
+      "shallow": 0.23,
+      "hit": 0.3,
+      "block": 0.04
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.983,
+     "sec": 16.5,
+     "hit": 0.32,
+     "ev": {
+      "tell": 4.01,
+      "block": 0.09,
+      "cut": 9.52,
+      "deflected": 1.24,
+      "parry": 2.6,
+      "hit": 0.32,
+      "perfect": 0.68,
+      "issen": 0.98,
+      "shallow": 0.23,
+      "evaded": 0.48,
+      "greed": 0.38
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.977,
+     "sec": 22.5,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.71,
+      "parry": 3.15,
+      "cut": 9.62,
+      "deflected": 1.3,
+      "issen": 1.97,
+      "hit": 0.29,
+      "shallow": 0.97,
+      "perfect": 0.73,
+      "evaded": 0.31,
+      "block": 0.02
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.983,
+     "sec": 14.7,
+     "hit": 0.29,
+     "ev": {
+      "tell": 3.45,
+      "hit": 0.29,
+      "cut": 8.02,
+      "deflected": 0.99,
+      "parry": 2.28,
+      "evaded": 0.35,
+      "issen": 0.98,
+      "perfect": 0.49,
+      "shallow": 0.24,
+      "block": 0.11,
+      "greed": 0.3
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.95,
+     "sec": 28.5,
+     "hit": 0.45,
+     "ev": {
+      "tell": 6.22,
+      "parry": 4.16,
+      "cut": 14.19,
+      "deflected": 1.96,
+      "issen": 1.92,
+      "shallow": 0.72,
+      "evaded": 0.56,
+      "perfect": 0.97,
+      "greed": 0.38,
+      "hit": 0.45,
+      "block": 0.1,
+      "whiff": 0,
+      "punish": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.97,
+     "sec": 22.6,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.65,
+      "parry": 3.09,
+      "cut": 9.52,
+      "issen": 1.96,
+      "deflected": 1.31,
+      "shallow": 0.99,
+      "hit": 0.29,
+      "perfect": 0.78,
+      "evaded": 0.33,
+      "block": 0.05
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.893,
+     "sec": 34.5,
+     "hit": 0.68,
+     "ev": {
+      "tell": 7.66,
+      "parry": 4.98,
+      "cut": 18.06,
+      "shallow": 0.5,
+      "perfect": 1.3,
+      "evaded": 0.85,
+      "issen": 1.85,
+      "deflected": 2.48,
+      "greed": 0.64,
+      "hit": 0.68,
+      "block": 0.1
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.95,
+     "sec": 28.5,
+     "hit": 0.47,
+     "ev": {
+      "tell": 6.25,
+      "parry": 4.22,
+      "cut": 14.12,
+      "deflected": 1.94,
+      "issen": 1.94,
+      "hit": 0.47,
+      "greed": 0.35,
+      "perfect": 0.95,
+      "shallow": 0.68,
+      "evaded": 0.52,
+      "block": 0.09
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.95,
+     "sec": 25.7,
+     "hit": 0.44,
+     "ev": {
+      "tell": 5.51,
+      "parry": 3.58,
+      "cut": 12.02,
+      "hit": 0.44,
+      "deflected": 1.53,
+      "perfect": 0.89,
+      "issen": 1.93,
+      "shallow": 0.71,
+      "evaded": 0.49,
+      "greed": 0.35,
+      "block": 0.08
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.967,
+     "sec": 12.4,
+     "hit": 0.26,
+     "ev": {
+      "tell": 2.97,
+      "perfect": 0.43,
+      "cut": 6.22,
+      "parry": 2,
+      "issen": 0.97,
+      "shallow": 0.18,
+      "greed": 0.31,
+      "deflected": 0.75,
+      "evaded": 0.29,
+      "hit": 0.26,
+      "block": 0.04
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.943,
+     "sec": 23.1,
+     "hit": 0.32,
+     "ev": {
+      "tell": 4.59,
+      "parry": 2.76,
+      "cut": 11.11,
+      "greed": 0.89,
+      "issen": 1.9,
+      "shallow": 0.26,
+      "block": 0.05,
+      "perfect": 0.58,
+      "deflected": 1.19,
+      "evaded": 0.54,
+      "hit": 0.32
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.47,
+    "deathsMax": 3,
+    "minMean": 4.9,
+    "capped": 0
+   }
+  }
+ },
+ "3": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 7.9,
+     "hit": 0.08,
+     "ev": {
+      "tell": 1.57,
+      "parry": 0.98,
+      "mawari": 2.76,
+      "cut": 3.36,
+      "issen": 1,
+      "hit": 0.08,
+      "perfect": 0.24,
+      "deflected": 0.04,
+      "block": 0.04,
+      "shallow": 0.01,
+      "whiff": 0.01
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.99,
+     "sec": 12.9,
+     "hit": 0.3,
+     "ev": {
+      "tell": 3.45,
+      "parry": 1.79,
+      "mawari": 5.12,
+      "cut": 5.7,
+      "greed": 0.89,
+      "issen": 0.99,
+      "hit": 0.3,
+      "block": 0.08,
+      "shallow": 0.13,
+      "perfect": 0.42,
+      "whiff": 0.28,
+      "punish": 0.08,
+      "deflected": 0.19,
+      "kazenori": 0.19
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.95,
+     "sec": 22.8,
+     "hit": 0.44,
+     "ev": {
+      "tell": 5.06,
+      "parry": 2.79,
+      "mawari": 7.75,
+      "cut": 9,
+      "issen": 1.95,
+      "greed": 0.83,
+      "perfect": 0.58,
+      "hit": 0.44,
+      "kazenori": 0.17,
+      "shallow": 0.14,
+      "deflected": 0.19,
+      "whiff": 0.33,
+      "punish": 0.11,
+      "block": 0.12
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.973,
+     "sec": 12.2,
+     "hit": 0.33,
+     "ev": {
+      "tell": 3.18,
+      "parry": 1.68,
+      "mawari": 4.53,
+      "cut": 4.77,
+      "greed": 0.65,
+      "perfect": 0.31,
+      "issen": 0.97,
+      "hit": 0.33,
+      "kazenori": 0.23,
+      "whiff": 0.36,
+      "punish": 0.11,
+      "shallow": 0.15,
+      "block": 0.08,
+      "deflected": 0.16
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.98,
+     "sec": 17.5,
+     "hit": 0.2,
+     "ev": {
+      "tell": 3.1,
+      "parry": 1.99,
+      "mawari": 5.56,
+      "cut": 6.63,
+      "issen": 1.97,
+      "perfect": 0.41,
+      "hit": 0.2,
+      "deflected": 0.08,
+      "block": 0.07,
+      "whiff": 0.03,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.903,
+     "sec": 27.8,
+     "hit": 0.69,
+     "ev": {
+      "tell": 6.92,
+      "block": 0.23,
+      "mawari": 10.04,
+      "cut": 11.1,
+      "deflected": 0.33,
+      "parry": 3.44,
+      "greed": 1.69,
+      "issen": 1.87,
+      "perfect": 0.75,
+      "whiff": 0.66,
+      "kazenori": 0.46,
+      "shallow": 0.35,
+      "hit": 0.69,
+      "punish": 0.25
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.96,
+     "sec": 22.8,
+     "hit": 0.43,
+     "ev": {
+      "tell": 4.95,
+      "parry": 2.75,
+      "mawari": 7.79,
+      "cut": 8.94,
+      "issen": 1.95,
+      "greed": 0.78,
+      "perfect": 0.59,
+      "hit": 0.43,
+      "kazenori": 0.24,
+      "shallow": 0.16,
+      "whiff": 0.38,
+      "punish": 0.14,
+      "block": 0.13,
+      "deflected": 0.22
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.957,
+     "sec": 20.6,
+     "hit": 0.38,
+     "ev": {
+      "tell": 4.38,
+      "parry": 2.49,
+      "mawari": 6.67,
+      "cut": 7.62,
+      "greed": 0.58,
+      "perfect": 0.5,
+      "issen": 1.93,
+      "block": 0.16,
+      "shallow": 0.16,
+      "hit": 0.38,
+      "kazenori": 0.18,
+      "whiff": 0.31,
+      "deflected": 0.22,
+      "punish": 0.09
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.93,
+     "sec": 24.6,
+     "hit": 0.48,
+     "ev": {
+      "tell": 5.46,
+      "parry": 2.97,
+      "mawari": 8.87,
+      "cut": 10.25,
+      "issen": 1.92,
+      "greed": 0.77,
+      "perfect": 0.7,
+      "whiff": 0.34,
+      "kazenori": 0.21,
+      "hit": 0.48,
+      "punish": 0.14,
+      "deflected": 0.29,
+      "shallow": 0.17,
+      "block": 0.14
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.977,
+     "sec": 10.5,
+     "hit": 0.27,
+     "ev": {
+      "kazenori": 0.19,
+      "tell": 2.74,
+      "shallow": 0.14,
+      "hit": 0.27,
+      "mawari": 3.53,
+      "cut": 3.94,
+      "greed": 0.56,
+      "issen": 0.98,
+      "parry": 1.49,
+      "whiff": 0.25,
+      "perfect": 0.27,
+      "deflected": 0.14,
+      "block": 0.05,
+      "punish": 0.07
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.93,
+     "sec": 21.6,
+     "hit": 0.47,
+     "ev": {
+      "tell": 4.72,
+      "parry": 2.64,
+      "mawari": 5.84,
+      "cut": 6.69,
+      "greed": 0.97,
+      "issen": 1.9,
+      "whiff": 0.33,
+      "kazenori": 0.31,
+      "perfect": 0.46,
+      "hit": 0.47,
+      "punish": 0.08,
+      "block": 0.1,
+      "shallow": 0.27,
+      "deflected": 0.26
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.55,
+    "deathsMax": 4,
+    "minMean": 4,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.993,
+     "sec": 10.7,
+     "hit": 0.35,
+     "ev": {
+      "tell": 2.23,
+      "hit": 0.35,
+      "mawari": 1.72,
+      "cut": 4.38,
+      "parry": 1.25,
+      "issen": 0.99,
+      "perfect": 0.34,
+      "whiff": 0,
+      "block": 0.07,
+      "deflected": 0.07
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.9,
+     "sec": 16.3,
+     "hit": 0.76,
+     "ev": {
+      "tell": 4.13,
+      "parry": 1.94,
+      "cut": 7.49,
+      "mawari": 3.23,
+      "greed": 0.98,
+      "hit": 0.76,
+      "issen": 0.9,
+      "whiff": 0.23,
+      "punish": 0.07,
+      "block": 0.19,
+      "perfect": 0.42,
+      "kazenori": 0.3,
+      "deflected": 0.17,
+      "shallow": 0.25
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.85,
+     "sec": 29,
+     "hit": 1.16,
+     "ev": {
+      "tell": 6.31,
+      "hit": 1.16,
+      "parry": 2.99,
+      "cut": 11.54,
+      "mawari": 4.9,
+      "block": 0.3,
+      "issen": 1.83,
+      "greed": 0.81,
+      "kazenori": 0.3,
+      "shallow": 0.23,
+      "deflected": 0.2,
+      "perfect": 0.79,
+      "whiff": 0.24,
+      "punish": 0.07
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.84,
+     "sec": 14.6,
+     "hit": 0.81,
+     "ev": {
+      "tell": 3.6,
+      "perfect": 0.33,
+      "mawari": 2.52,
+      "cut": 6.27,
+      "issen": 0.84,
+      "hit": 0.81,
+      "parry": 1.67,
+      "deflected": 0.14,
+      "greed": 0.7,
+      "shallow": 0.22,
+      "kazenori": 0.28,
+      "whiff": 0.21,
+      "block": 0.14,
+      "punish": 0.06
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.877,
+     "sec": 22.9,
+     "hit": 0.81,
+     "ev": {
+      "tell": 4.29,
+      "hit": 0.81,
+      "mawari": 3.45,
+      "cut": 8.35,
+      "parry": 2.28,
+      "issen": 1.82,
+      "perfect": 0.57,
+      "block": 0.17,
+      "deflected": 0.09,
+      "whiff": 0.03,
+      "punish": 0,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.71,
+     "sec": 33.4,
+     "hit": 1.32,
+     "ev": {
+      "tell": 7.4,
+      "block": 0.34,
+      "cut": 13.09,
+      "mawari": 5.83,
+      "hit": 1.32,
+      "parry": 3.43,
+      "greed": 1.58,
+      "issen": 1.58,
+      "kazenori": 0.5,
+      "perfect": 0.77,
+      "whiff": 0.45,
+      "punish": 0.15,
+      "shallow": 0.49,
+      "deflected": 0.29
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.777,
+     "sec": 28.7,
+     "hit": 1.11,
+     "ev": {
+      "tell": 5.92,
+      "parry": 2.94,
+      "mawari": 4.7,
+      "cut": 10.83,
+      "issen": 1.7,
+      "hit": 1.11,
+      "greed": 0.74,
+      "perfect": 0.65,
+      "deflected": 0.25,
+      "shallow": 0.21,
+      "block": 0.25,
+      "kazenori": 0.26,
+      "whiff": 0.24,
+      "punish": 0.05
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.81,
+     "sec": 25.3,
+     "hit": 0.92,
+     "ev": {
+      "tell": 5.16,
+      "parry": 2.58,
+      "mawari": 3.91,
+      "cut": 9.23,
+      "greed": 0.6,
+      "perfect": 0.54,
+      "issen": 1.67,
+      "deflected": 0.17,
+      "block": 0.31,
+      "hit": 0.92,
+      "kazenori": 0.23,
+      "shallow": 0.22,
+      "whiff": 0.18,
+      "punish": 0.05
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.733,
+     "sec": 30.4,
+     "hit": 1.15,
+     "ev": {
+      "tell": 6.34,
+      "perfect": 0.71,
+      "cut": 12.48,
+      "parry": 3.09,
+      "mawari": 5.23,
+      "issen": 1.65,
+      "deflected": 0.28,
+      "greed": 0.81,
+      "hit": 1.15,
+      "whiff": 0.24,
+      "shallow": 0.15,
+      "block": 0.34,
+      "kazenori": 0.25,
+      "punish": 0.08
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.86,
+     "sec": 12.2,
+     "hit": 0.58,
+     "ev": {
+      "kazenori": 0.25,
+      "tell": 3.04,
+      "shallow": 0.22,
+      "hit": 0.58,
+      "mawari": 2.15,
+      "cut": 5.02,
+      "whiff": 0.17,
+      "punish": 0.07,
+      "parry": 1.42,
+      "greed": 0.58,
+      "issen": 0.86,
+      "block": 0.18,
+      "deflected": 0.1,
+      "perfect": 0.3
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.753,
+     "sec": 24.8,
+     "hit": 0.97,
+     "ev": {
+      "tell": 5.06,
+      "parry": 2.45,
+      "mawari": 3.39,
+      "cut": 7.98,
+      "greed": 0.84,
+      "issen": 1.63,
+      "perfect": 0.53,
+      "whiff": 0.24,
+      "punish": 0.06,
+      "hit": 0.97,
+      "kazenori": 0.38,
+      "block": 0.29,
+      "shallow": 0.37,
+      "deflected": 0.21
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 3.6,
+    "deathsMax": 18,
+    "minMean": 7.6,
+    "capped": 0
+   }
+  },
+  "expert": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 7.6,
+     "hit": 0.02,
+     "ev": {
+      "tell": 1.15,
+      "perfect": 1.04,
+      "mawari": 2.75,
+      "cut": 2.85,
+      "issen": 1,
+      "hit": 0.02,
+      "whiff": 0.02,
+      "punish": 0.01,
+      "parry": 0.08,
+      "deflected": 0
+     }
+    },
+    {
+     "set": 2,
+     "clear": 1,
+     "sec": 11.5,
+     "hit": 0.14,
+     "ev": {
+      "tell": 2.44,
+      "perfect": 1.77,
+      "mawari": 5.02,
+      "cut": 4.67,
+      "greed": 0.69,
+      "issen": 1,
+      "whiff": 0.18,
+      "punish": 0.09,
+      "parry": 0.1,
+      "kazenori": 0.15,
+      "deflected": 0.06,
+      "shallow": 0.13,
+      "hit": 0.14,
+      "block": 0,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.997,
+     "sec": 21.1,
+     "hit": 0.19,
+     "ev": {
+      "tell": 3.63,
+      "perfect": 2.76,
+      "mawari": 7.82,
+      "cut": 7.59,
+      "issen": 2,
+      "kazenori": 0.17,
+      "shallow": 0.15,
+      "hit": 0.19,
+      "greed": 0.66,
+      "parry": 0.23,
+      "whiff": 0.23,
+      "punish": 0.12,
+      "deflected": 0.03,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.997,
+     "sec": 9.9,
+     "hit": 0.15,
+     "ev": {
+      "tell": 2.09,
+      "perfect": 1.42,
+      "mawari": 4.02,
+      "cut": 3.95,
+      "issen": 1,
+      "greed": 0.68,
+      "hit": 0.15,
+      "parry": 0.11,
+      "whiff": 0.09,
+      "kazenori": 0.16,
+      "shallow": 0.14,
+      "punish": 0.04,
+      "deflected": 0.03,
+      "block": 0
+     }
+    },
+    {
+     "set": 5,
+     "clear": 1,
+     "sec": 16.8,
+     "hit": 0.03,
+     "ev": {
+      "tell": 2.25,
+      "perfect": 2.12,
+      "mawari": 5.58,
+      "cut": 5.76,
+      "issen": 2,
+      "block": 0.01,
+      "parry": 0.08,
+      "hit": 0.03,
+      "whiff": 0.01,
+      "deflected": 0.01,
+      "punish": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.987,
+     "sec": 25.3,
+     "hit": 0.31,
+     "ev": {
+      "tell": 4.97,
+      "perfect": 3.5,
+      "mawari": 10.14,
+      "cut": 9.42,
+      "greed": 1.32,
+      "issen": 1.99,
+      "whiff": 0.35,
+      "punish": 0.18,
+      "kazenori": 0.33,
+      "shallow": 0.29,
+      "hit": 0.31,
+      "parry": 0.31,
+      "deflected": 0.11,
+      "block": 0.02,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.993,
+     "sec": 21,
+     "hit": 0.16,
+     "ev": {
+      "tell": 3.65,
+      "perfect": 2.79,
+      "mawari": 7.78,
+      "cut": 7.59,
+      "issen": 1.99,
+      "greed": 0.67,
+      "whiff": 0.22,
+      "punish": 0.11,
+      "parry": 0.22,
+      "kazenori": 0.15,
+      "shallow": 0.13,
+      "hit": 0.16,
+      "deflected": 0.06,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.993,
+     "sec": 18.5,
+     "hit": 0.15,
+     "ev": {
+      "tell": 3.15,
+      "perfect": 2.4,
+      "mawari": 6.51,
+      "cut": 6.56,
+      "greed": 0.66,
+      "issen": 1.99,
+      "parry": 0.17,
+      "whiff": 0.1,
+      "kazenori": 0.14,
+      "shallow": 0.13,
+      "hit": 0.15,
+      "punish": 0.05,
+      "deflected": 0.04,
+      "block": 0.01,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.99,
+     "sec": 23.1,
+     "hit": 0.17,
+     "ev": {
+      "tell": 4.11,
+      "perfect": 3.23,
+      "mawari": 9.17,
+      "cut": 8.49,
+      "issen": 1.99,
+      "parry": 0.28,
+      "whiff": 0.22,
+      "kazenori": 0.18,
+      "shallow": 0.14,
+      "hit": 0.17,
+      "greed": 0.65,
+      "deflected": 0.1,
+      "punish": 0.12,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.99,
+     "sec": 8.9,
+     "hit": 0.13,
+     "ev": {
+      "kazenori": 0.15,
+      "tell": 1.54,
+      "shallow": 0.13,
+      "hit": 0.13,
+      "mawari": 3.33,
+      "cut": 3.29,
+      "whiff": 0.12,
+      "punish": 0.06,
+      "perfect": 1.17,
+      "issen": 0.99,
+      "greed": 0.1,
+      "parry": 0.14,
+      "deflected": 0.04
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.983,
+     "sec": 19.2,
+     "hit": 0.27,
+     "ev": {
+      "tell": 2.63,
+      "perfect": 2.12,
+      "mawari": 6.22,
+      "cut": 6.16,
+      "issen": 1.98,
+      "whiff": 0.11,
+      "kazenori": 0.27,
+      "shallow": 0.26,
+      "hit": 0.27,
+      "greed": 0.09,
+      "parry": 0.15,
+      "deflected": 0.04,
+      "punish": 0.05
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.06,
+    "deathsMax": 1,
+    "minMean": 3.4,
+    "capped": 0
+   }
+  },
+  "eager": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 10.7,
+     "hit": 0.18,
+     "ev": {
+      "tell": 2.4,
+      "parry": 1.59,
+      "cut": 4.98,
+      "deflected": 0.6,
+      "issen": 1,
+      "shallow": 0.53,
+      "perfect": 0.36,
+      "hit": 0.18,
+      "evaded": 0.17,
+      "block": 0.03
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.983,
+     "sec": 16.4,
+     "hit": 0.31,
+     "ev": {
+      "tell": 3.98,
+      "parry": 2.57,
+      "cut": 9.43,
+      "evaded": 0.39,
+      "perfect": 0.73,
+      "issen": 0.98,
+      "hit": 0.31,
+      "deflected": 1.22,
+      "greed": 0.4,
+      "shallow": 0.3,
+      "block": 0.03,
+      "kazenori": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.967,
+     "sec": 28.7,
+     "hit": 0.52,
+     "ev": {
+      "tell": 6.41,
+      "parry": 4.22,
+      "cut": 14.48,
+      "shallow": 0.65,
+      "issen": 1.97,
+      "greed": 0.42,
+      "deflected": 1.99,
+      "perfect": 0.97,
+      "evaded": 0.57,
+      "hit": 0.52,
+      "block": 0.08,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.97,
+     "sec": 14.4,
+     "hit": 0.32,
+     "ev": {
+      "tell": 3.35,
+      "parry": 2.23,
+      "cut": 7.75,
+      "greed": 0.28,
+      "deflected": 1.02,
+      "issen": 0.97,
+      "hit": 0.32,
+      "evaded": 0.35,
+      "shallow": 0.22,
+      "perfect": 0.5,
+      "block": 0.07,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.99,
+     "sec": 23,
+     "hit": 0.31,
+     "ev": {
+      "tell": 4.82,
+      "block": 0.09,
+      "cut": 10.09,
+      "shallow": 0.94,
+      "parry": 3.11,
+      "evaded": 0.37,
+      "issen": 1.98,
+      "deflected": 1.36,
+      "perfect": 0.78,
+      "hit": 0.31
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.913,
+     "sec": 34.6,
+     "hit": 0.68,
+     "ev": {
+      "tell": 7.78,
+      "block": 0.18,
+      "cut": 18.29,
+      "hit": 0.68,
+      "parry": 5.05,
+      "deflected": 2.45,
+      "issen": 1.88,
+      "shallow": 0.5,
+      "perfect": 1.27,
+      "greed": 0.67,
+      "evaded": 0.91,
+      "kazenori": 0.05
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.953,
+     "sec": 28.6,
+     "hit": 0.47,
+     "ev": {
+      "tell": 6.23,
+      "shallow": 0.72,
+      "parry": 4.06,
+      "cut": 14.27,
+      "evaded": 0.56,
+      "issen": 1.95,
+      "greed": 0.31,
+      "perfect": 1.07,
+      "deflected": 1.94,
+      "block": 0.09,
+      "hit": 0.47,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.95,
+     "sec": 25.8,
+     "hit": 0.46,
+     "ev": {
+      "tell": 5.54,
+      "parry": 3.6,
+      "cut": 12.19,
+      "perfect": 0.84,
+      "issen": 1.92,
+      "shallow": 0.69,
+      "deflected": 1.62,
+      "evaded": 0.48,
+      "hit": 0.46,
+      "block": 0.14,
+      "kazenori": 0.02,
+      "greed": 0.3
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.92,
+     "sec": 31.8,
+     "hit": 0.56,
+     "ev": {
+      "tell": 7.03,
+      "parry": 4.67,
+      "cut": 15.98,
+      "issen": 1.89,
+      "shallow": 0.83,
+      "evaded": 0.69,
+      "perfect": 1.13,
+      "hit": 0.56,
+      "deflected": 2.42,
+      "block": 0.12,
+      "greed": 0.27,
+      "kazenori": 0.02
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.983,
+     "sec": 12.7,
+     "hit": 0.25,
+     "ev": {
+      "tell": 3.13,
+      "perfect": 0.45,
+      "cut": 6.44,
+      "deflected": 0.82,
+      "parry": 2.1,
+      "issen": 0.98,
+      "evaded": 0.29,
+      "greed": 0.34,
+      "hit": 0.25,
+      "shallow": 0.21,
+      "block": 0.05,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.947,
+     "sec": 23.1,
+     "hit": 0.31,
+     "ev": {
+      "tell": 4.61,
+      "parry": 2.76,
+      "cut": 11.2,
+      "deflected": 1.22,
+      "issen": 1.91,
+      "greed": 0.9,
+      "perfect": 0.6,
+      "evaded": 0.51,
+      "hit": 0.31,
+      "shallow": 0.28,
+      "block": 0.09,
+      "kazenori": 0.03
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.54,
+    "deathsMax": 4,
+    "minMean": 4.9,
+    "capped": 0
+   }
+  }
+ },
+ "4": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 8.1,
+     "hit": 0.11,
+     "ev": {
+      "tell": 1.53,
+      "parry": 0.92,
+      "mawari": 2.79,
+      "cut": 3.42,
+      "issen": 1,
+      "hit": 0.11,
+      "perfect": 0.25,
+      "block": 0.04,
+      "deflected": 0.04,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.993,
+     "sec": 8,
+     "hit": 0.1,
+     "ev": {
+      "tell": 1.53,
+      "parry": 0.96,
+      "mawari": 2.81,
+      "cut": 3.33,
+      "issen": 0.99,
+      "hit": 0.1,
+      "deflected": 0.02,
+      "perfect": 0.22,
+      "block": 0.05,
+      "whiff": 0.02,
+      "shallow": 0,
+      "punish": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.967,
+     "sec": 22.5,
+     "hit": 0.4,
+     "ev": {
+      "tell": 4.95,
+      "parry": 2.71,
+      "mawari": 7.9,
+      "cut": 8.98,
+      "issen": 1.97,
+      "hit": 0.4,
+      "whiff": 0.38,
+      "punish": 0.16,
+      "greed": 0.86,
+      "block": 0.1,
+      "perfect": 0.62,
+      "deflected": 0.16,
+      "kazenori": 0.19,
+      "shallow": 0.13
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.953,
+     "sec": 22.4,
+     "hit": 0.38,
+     "ev": {
+      "tell": 5,
+      "parry": 2.8,
+      "mawari": 7.88,
+      "cut": 8.86,
+      "perfect": 0.55,
+      "issen": 1.95,
+      "whiff": 0.35,
+      "greed": 0.84,
+      "hit": 0.38,
+      "punish": 0.13,
+      "block": 0.15,
+      "kazenori": 0.18,
+      "shallow": 0.11,
+      "deflected": 0.21
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.97,
+     "sec": 17.8,
+     "hit": 0.27,
+     "ev": {
+      "tell": 3.08,
+      "perfect": 0.37,
+      "mawari": 5.62,
+      "cut": 6.78,
+      "issen": 1.95,
+      "parry": 1.88,
+      "hit": 0.27,
+      "block": 0.14,
+      "whiff": 0.04,
+      "deflected": 0.1,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.98,
+     "sec": 17.5,
+     "hit": 0.22,
+     "ev": {
+      "tell": 3.06,
+      "parry": 1.86,
+      "cut": 6.62,
+      "mawari": 5.51,
+      "issen": 1.97,
+      "block": 0.08,
+      "shallow": 0.01,
+      "perfect": 0.5,
+      "hit": 0.22,
+      "deflected": 0.08,
+      "whiff": 0
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.983,
+     "sec": 17.9,
+     "hit": 0.25,
+     "ev": {
+      "tell": 3.24,
+      "parry": 1.98,
+      "mawari": 5.62,
+      "cut": 6.68,
+      "issen": 1.98,
+      "perfect": 0.44,
+      "block": 0.09,
+      "whiff": 0.02,
+      "deflected": 0.11,
+      "hit": 0.25,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.927,
+     "sec": 22.3,
+     "hit": 0.38,
+     "ev": {
+      "tell": 4.92,
+      "parry": 2.74,
+      "mawari": 7.63,
+      "whiff": 0.33,
+      "cut": 8.56,
+      "issen": 1.87,
+      "hit": 0.38,
+      "perfect": 0.57,
+      "punish": 0.11,
+      "greed": 0.89,
+      "kazenori": 0.18,
+      "shallow": 0.15,
+      "block": 0.1,
+      "deflected": 0.25,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.967,
+     "sec": 20,
+     "hit": 0.32,
+     "ev": {
+      "tell": 3.66,
+      "parry": 2.17,
+      "mawari": 6.87,
+      "cut": 8.12,
+      "issen": 1.95,
+      "perfect": 0.49,
+      "hit": 0.32,
+      "block": 0.15,
+      "deflected": 0.16,
+      "whiff": 0.07,
+      "punish": 0.02,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.99,
+     "sec": 9.5,
+     "hit": 0.15,
+     "ev": {
+      "tell": 2,
+      "parry": 1.24,
+      "mawari": 3.59,
+      "cut": 4.04,
+      "issen": 0.99,
+      "block": 0.12,
+      "perfect": 0.22,
+      "whiff": 0.05,
+      "punish": 0.02,
+      "kazenori": 0,
+      "hit": 0.15,
+      "deflected": 0.05,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.973,
+     "sec": 19.4,
+     "hit": 0.32,
+     "ev": {
+      "tell": 3.15,
+      "parry": 1.87,
+      "mawari": 5.41,
+      "cut": 6.48,
+      "issen": 1.96,
+      "perfect": 0.44,
+      "hit": 0.32,
+      "block": 0.11,
+      "shallow": 0.03,
+      "whiff": 0.05,
+      "punish": 0.02,
+      "deflected": 0.12
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.47,
+    "deathsMax": 3,
+    "minMean": 3.7,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.96,
+     "sec": 10.9,
+     "hit": 0.43,
+     "ev": {
+      "tell": 2.25,
+      "hit": 0.43,
+      "mawari": 1.75,
+      "cut": 4.5,
+      "parry": 1.16,
+      "issen": 0.96,
+      "perfect": 0.33,
+      "whiff": 0,
+      "block": 0.08,
+      "deflected": 0.05
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.937,
+     "sec": 11.1,
+     "hit": 0.44,
+     "ev": {
+      "tell": 2.28,
+      "parry": 1.19,
+      "mawari": 1.73,
+      "cut": 4.41,
+      "issen": 0.94,
+      "hit": 0.44,
+      "block": 0.11,
+      "perfect": 0.27,
+      "deflected": 0.04,
+      "whiff": 0.01,
+      "punish": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.737,
+     "sec": 27.7,
+     "hit": 1.1,
+     "ev": {
+      "tell": 5.66,
+      "hit": 1.1,
+      "mawari": 4.36,
+      "cut": 10.59,
+      "block": 0.17,
+      "parry": 2.82,
+      "issen": 1.67,
+      "perfect": 0.65,
+      "greed": 0.74,
+      "kazenori": 0.25,
+      "shallow": 0.27,
+      "whiff": 0.19,
+      "deflected": 0.16,
+      "punish": 0.06
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.747,
+     "sec": 28.7,
+     "hit": 1.1,
+     "ev": {
+      "tell": 5.91,
+      "perfect": 0.61,
+      "mawari": 4.63,
+      "cut": 10.73,
+      "issen": 1.67,
+      "parry": 2.91,
+      "whiff": 0.26,
+      "hit": 1.1,
+      "greed": 0.79,
+      "block": 0.3,
+      "deflected": 0.19,
+      "kazenori": 0.25,
+      "shallow": 0.24,
+      "punish": 0.08
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.81,
+     "sec": 23.3,
+     "hit": 0.92,
+     "ev": {
+      "tell": 4.22,
+      "hit": 0.92,
+      "parry": 2.11,
+      "cut": 8.27,
+      "mawari": 3.43,
+      "perfect": 0.52,
+      "issen": 1.73,
+      "block": 0.26,
+      "deflected": 0.12,
+      "whiff": 0.02,
+      "shallow": 0,
+      "punish": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.9,
+     "sec": 22.7,
+     "hit": 0.68,
+     "ev": {
+      "tell": 4.22,
+      "parry": 2.31,
+      "cut": 8.23,
+      "mawari": 3.45,
+      "hit": 0.68,
+      "issen": 1.85,
+      "block": 0.16,
+      "perfect": 0.62,
+      "deflected": 0.1,
+      "whiff": 0.04,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.853,
+     "sec": 22.9,
+     "hit": 0.73,
+     "ev": {
+      "tell": 4.25,
+      "parry": 2.28,
+      "mawari": 3.38,
+      "cut": 8.14,
+      "issen": 1.78,
+      "block": 0.16,
+      "hit": 0.73,
+      "perfect": 0.54,
+      "deflected": 0.1,
+      "whiff": 0.04,
+      "shallow": 0.01,
+      "punish": 0
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.68,
+     "sec": 28,
+     "hit": 1.06,
+     "ev": {
+      "tell": 5.49,
+      "parry": 2.57,
+      "mawari": 4.21,
+      "whiff": 0.21,
+      "cut": 9.92,
+      "issen": 1.45,
+      "hit": 1.06,
+      "perfect": 0.66,
+      "greed": 0.8,
+      "kazenori": 0.27,
+      "shallow": 0.2,
+      "deflected": 0.17,
+      "block": 0.24,
+      "punish": 0.1
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.747,
+     "sec": 25.8,
+     "hit": 0.98,
+     "ev": {
+      "tell": 4.72,
+      "parry": 2.39,
+      "mawari": 3.96,
+      "cut": 9.8,
+      "issen": 1.64,
+      "hit": 0.98,
+      "deflected": 0.15,
+      "perfect": 0.56,
+      "block": 0.27,
+      "whiff": 0.03,
+      "punish": 0,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.897,
+     "sec": 12,
+     "hit": 0.49,
+     "ev": {
+      "tell": 2.48,
+      "hit": 0.49,
+      "cut": 5.24,
+      "mawari": 2.26,
+      "parry": 1.29,
+      "issen": 0.9,
+      "block": 0.13,
+      "deflected": 0.05,
+      "perfect": 0.29,
+      "whiff": 0.02,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.763,
+     "sec": 24.6,
+     "hit": 1.06,
+     "ev": {
+      "tell": 4.32,
+      "parry": 2.07,
+      "cut": 7.65,
+      "mawari": 3.24,
+      "hit": 1.06,
+      "issen": 1.64,
+      "perfect": 0.52,
+      "deflected": 0.15,
+      "block": 0.22,
+      "whiff": 0.04,
+      "punish": 0.01,
+      "kazenori": 0
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 3.34,
+    "deathsMax": 12,
+    "minMean": 7.3,
+    "capped": 0
+   }
+  },
+  "expert": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 7.7,
+     "hit": 0.02,
+     "ev": {
+      "tell": 1.14,
+      "perfect": 1.03,
+      "mawari": 2.79,
+      "cut": 2.9,
+      "issen": 1,
+      "hit": 0.02,
+      "parry": 0.07,
+      "whiff": 0.01,
+      "punish": 0,
+      "block": 0
+     }
+    },
+    {
+     "set": 2,
+     "clear": 1,
+     "sec": 7.8,
+     "hit": 0.01,
+     "ev": {
+      "tell": 1.17,
+      "perfect": 1.08,
+      "mawari": 2.76,
+      "cut": 2.84,
+      "issen": 1,
+      "parry": 0.06,
+      "deflected": 0.01,
+      "hit": 0.01,
+      "whiff": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.997,
+     "sec": 20.8,
+     "hit": 0.12,
+     "ev": {
+      "tell": 3.55,
+      "perfect": 2.84,
+      "mawari": 7.62,
+      "cut": 7.49,
+      "issen": 2,
+      "greed": 0.65,
+      "whiff": 0.16,
+      "parry": 0.18,
+      "kazenori": 0.11,
+      "shallow": 0.11,
+      "hit": 0.12,
+      "punish": 0.1,
+      "deflected": 0.06,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.987,
+     "sec": 21.2,
+     "hit": 0.14,
+     "ev": {
+      "tell": 3.65,
+      "perfect": 2.84,
+      "mawari": 7.82,
+      "cut": 7.49,
+      "issen": 1.99,
+      "greed": 0.65,
+      "kazenori": 0.13,
+      "shallow": 0.11,
+      "hit": 0.14,
+      "whiff": 0.22,
+      "punish": 0.11,
+      "parry": 0.2,
+      "deflected": 0.07,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.997,
+     "sec": 17.2,
+     "hit": 0.04,
+     "ev": {
+      "tell": 2.34,
+      "perfect": 2.12,
+      "mawari": 5.52,
+      "cut": 5.71,
+      "issen": 1.99,
+      "parry": 0.15,
+      "hit": 0.04,
+      "whiff": 0.04,
+      "deflected": 0.03,
+      "punish": 0,
+      "block": 0
+     }
+    },
+    {
+     "set": 6,
+     "clear": 1,
+     "sec": 17,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.32,
+      "perfect": 2.1,
+      "mawari": 5.54,
+      "cut": 5.73,
+      "issen": 2,
+      "parry": 0.15,
+      "block": 0.01,
+      "deflected": 0.01,
+      "hit": 0.02,
+      "whiff": 0.03,
+      "punish": 0
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.997,
+     "sec": 17,
+     "hit": 0.04,
+     "ev": {
+      "tell": 2.34,
+      "perfect": 2.11,
+      "mawari": 5.52,
+      "cut": 5.69,
+      "issen": 2,
+      "parry": 0.14,
+      "deflected": 0.03,
+      "hit": 0.04,
+      "block": 0,
+      "whiff": 0.03,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.99,
+     "sec": 20.9,
+     "hit": 0.15,
+     "ev": {
+      "tell": 3.62,
+      "perfect": 2.78,
+      "mawari": 7.77,
+      "cut": 7.48,
+      "greed": 0.68,
+      "issen": 1.98,
+      "kazenori": 0.16,
+      "shallow": 0.14,
+      "hit": 0.15,
+      "whiff": 0.2,
+      "punish": 0.12,
+      "parry": 0.22,
+      "deflected": 0.06,
+      "block": 0
+     }
+    },
+    {
+     "set": 9,
+     "clear": 1,
+     "sec": 19.2,
+     "hit": 0.03,
+     "ev": {
+      "tell": 2.77,
+      "perfect": 2.54,
+      "mawari": 6.93,
+      "cut": 6.73,
+      "issen": 2,
+      "parry": 0.16,
+      "deflected": 0.06,
+      "block": 0,
+      "whiff": 0.02,
+      "punish": 0.01,
+      "hit": 0.03
+     }
+    },
+    {
+     "set": 10,
+     "clear": 1,
+     "sec": 9.3,
+     "hit": 0.01,
+     "ev": {
+      "tell": 1.53,
+      "perfect": 1.37,
+      "mawari": 3.55,
+      "cut": 3.42,
+      "issen": 1,
+      "parry": 0.12,
+      "hit": 0.01,
+      "deflected": 0.03,
+      "block": 0,
+      "whiff": 0.01,
+      "punish": 0
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 1,
+     "sec": 18.4,
+     "hit": 0.01,
+     "ev": {
+      "tell": 2.29,
+      "perfect": 2.1,
+      "mawari": 5.03,
+      "cut": 5.19,
+      "issen": 2,
+      "deflected": 0.02,
+      "parry": 0.13,
+      "whiff": 0.01,
+      "block": 0.01,
+      "hit": 0.01
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.03,
+    "deathsMax": 1,
+    "minMean": 3.2,
+    "capped": 0
+   }
+  },
+  "eager": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 10.7,
+     "hit": 0.15,
+     "ev": {
+      "tell": 2.4,
+      "parry": 1.52,
+      "cut": 4.99,
+      "shallow": 0.51,
+      "issen": 1,
+      "evaded": 0.15,
+      "perfect": 0.44,
+      "block": 0.02,
+      "deflected": 0.61,
+      "hit": 0.15
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.983,
+     "sec": 10.9,
+     "hit": 0.19,
+     "ev": {
+      "tell": 2.46,
+      "shallow": 0.52,
+      "parry": 1.58,
+      "cut": 5.06,
+      "deflected": 0.69,
+      "issen": 0.98,
+      "perfect": 0.36,
+      "block": 0.07,
+      "hit": 0.19,
+      "evaded": 0.16
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.937,
+     "sec": 28.4,
+     "hit": 0.44,
+     "ev": {
+      "tell": 6.19,
+      "parry": 4.15,
+      "cut": 13.84,
+      "issen": 1.92,
+      "shallow": 0.71,
+      "evaded": 0.57,
+      "perfect": 0.99,
+      "block": 0.08,
+      "deflected": 1.94,
+      "greed": 0.35,
+      "hit": 0.44,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.94,
+     "sec": 28.8,
+     "hit": 0.47,
+     "ev": {
+      "tell": 6.27,
+      "perfect": 0.98,
+      "cut": 14.04,
+      "evaded": 0.56,
+      "parry": 4.1,
+      "issen": 1.92,
+      "greed": 0.37,
+      "deflected": 1.79,
+      "shallow": 0.79,
+      "hit": 0.47,
+      "block": 0.14,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.953,
+     "sec": 23.4,
+     "hit": 0.38,
+     "ev": {
+      "tell": 4.78,
+      "parry": 3.05,
+      "cut": 10,
+      "deflected": 1.3,
+      "issen": 1.93,
+      "shallow": 1.08,
+      "perfect": 0.72,
+      "evaded": 0.32,
+      "hit": 0.38,
+      "block": 0.16
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.963,
+     "sec": 22.8,
+     "hit": 0.34,
+     "ev": {
+      "tell": 4.75,
+      "parry": 3.03,
+      "cut": 9.67,
+      "issen": 1.95,
+      "deflected": 1.3,
+      "shallow": 1.08,
+      "hit": 0.34,
+      "evaded": 0.28,
+      "perfect": 0.81,
+      "block": 0.08
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.947,
+     "sec": 23,
+     "hit": 0.38,
+     "ev": {
+      "tell": 4.75,
+      "shallow": 0.91,
+      "parry": 3.08,
+      "cut": 9.96,
+      "deflected": 1.38,
+      "issen": 1.94,
+      "perfect": 0.72,
+      "hit": 0.38,
+      "evaded": 0.32,
+      "block": 0.08
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.887,
+     "sec": 28.7,
+     "hit": 0.49,
+     "ev": {
+      "tell": 6.08,
+      "parry": 4.05,
+      "cut": 13.55,
+      "issen": 1.79,
+      "shallow": 0.71,
+      "deflected": 1.82,
+      "greed": 0.38,
+      "perfect": 0.89,
+      "block": 0.12,
+      "hit": 0.49,
+      "evaded": 0.5,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.943,
+     "sec": 26.5,
+     "hit": 0.43,
+     "ev": {
+      "tell": 5.58,
+      "parry": 3.6,
+      "cut": 12.06,
+      "issen": 1.93,
+      "hit": 0.43,
+      "deflected": 1.83,
+      "shallow": 1.13,
+      "block": 0.17,
+      "perfect": 0.93,
+      "evaded": 0.39
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.997,
+     "sec": 12.7,
+     "hit": 0.16,
+     "ev": {
+      "tell": 2.93,
+      "parry": 2.05,
+      "cut": 6.35,
+      "perfect": 0.42,
+      "issen": 1,
+      "shallow": 0.49,
+      "block": 0.07,
+      "evaded": 0.34,
+      "deflected": 0.92,
+      "hit": 0.16
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.963,
+     "sec": 22,
+     "hit": 0.27,
+     "ev": {
+      "tell": 3.62,
+      "evaded": 0.49,
+      "parry": 2.4,
+      "cut": 10.58,
+      "issen": 1.94,
+      "deflected": 1.35,
+      "perfect": 0.59,
+      "shallow": 0.51,
+      "hit": 0.27,
+      "block": 0.07
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.36,
+    "deathsMax": 3,
+    "minMean": 4.6,
+    "capped": 0
+   }
+  }
+ },
+ "5": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.99,
+     "sec": 8.8,
+     "hit": 0.13,
+     "ev": {
+      "tell": 2.4,
+      "parry": 1.23,
+      "mawari": 2.75,
+      "cut": 3.44,
+      "greed": 0.62,
+      "deflected": 0.03,
+      "issen": 0.99,
+      "perfect": 0.32,
+      "whiff": 0.07,
+      "punish": 0.05,
+      "block": 0.03,
+      "hit": 0.13,
+      "shallow": 0.01,
+      "kazenori": 0
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.987,
+     "sec": 8.8,
+     "hit": 0.14,
+     "ev": {
+      "tell": 2.4,
+      "parry": 1.25,
+      "mawari": 2.77,
+      "cut": 3.4,
+      "greed": 0.61,
+      "issen": 0.99,
+      "hit": 0.14,
+      "perfect": 0.31,
+      "whiff": 0.06,
+      "punish": 0.03,
+      "deflected": 0.03,
+      "block": 0.03,
+      "kazenori": 0.01,
+      "shallow": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.98,
+     "sec": 19.4,
+     "hit": 0.26,
+     "ev": {
+      "tell": 4.2,
+      "parry": 2.33,
+      "mawari": 6.18,
+      "cut": 7.37,
+      "issen": 1.98,
+      "greed": 0.54,
+      "perfect": 0.58,
+      "hit": 0.26,
+      "deflected": 0.07,
+      "block": 0.09,
+      "shallow": 0.02,
+      "whiff": 0.09,
+      "punish": 0.06,
+      "kazenori": 0
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.97,
+     "sec": 11.8,
+     "hit": 0.32,
+     "ev": {
+      "tell": 3.12,
+      "parry": 1.67,
+      "mawari": 4.3,
+      "cut": 4.81,
+      "greed": 0.68,
+      "whiff": 0.28,
+      "perfect": 0.29,
+      "issen": 0.97,
+      "hit": 0.32,
+      "punish": 0.09,
+      "block": 0.09,
+      "deflected": 0.14,
+      "kazenori": 0.22,
+      "shallow": 0.18
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.91,
+     "sec": 22.7,
+     "hit": 0.48,
+     "ev": {
+      "tell": 5.56,
+      "perfect": 0.6,
+      "mawari": 7.12,
+      "cut": 8.31,
+      "issen": 1.88,
+      "parry": 2.83,
+      "greed": 1.25,
+      "kazenori": 0.2,
+      "shallow": 0.17,
+      "hit": 0.48,
+      "deflected": 0.12,
+      "whiff": 0.35,
+      "punish": 0.16,
+      "block": 0.12
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.997,
+     "sec": 9.9,
+     "hit": 0.14,
+     "ev": {
+      "tell": 2.32,
+      "block": 0.07,
+      "mawari": 3.77,
+      "cut": 4.32,
+      "deflected": 0.09,
+      "parry": 1.28,
+      "issen": 1,
+      "hit": 0.14,
+      "perfect": 0.3,
+      "shallow": 0.02,
+      "whiff": 0.04,
+      "punish": 0.01,
+      "evaded": 0
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.937,
+     "sec": 20,
+     "hit": 0.32,
+     "ev": {
+      "tell": 4.87,
+      "parry": 2.57,
+      "mawari": 5.9,
+      "cut": 7.18,
+      "greed": 1.19,
+      "issen": 1.92,
+      "hit": 0.32,
+      "perfect": 0.56,
+      "whiff": 0.15,
+      "punish": 0.1,
+      "deflected": 0.04,
+      "block": 0.06,
+      "shallow": 0.02,
+      "kazenori": 0.02
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.93,
+     "sec": 23.2,
+     "hit": 0.43,
+     "ev": {
+      "tell": 5.1,
+      "parry": 2.83,
+      "mawari": 7.8,
+      "cut": 8.76,
+      "deflected": 0.27,
+      "issen": 1.92,
+      "greed": 0.61,
+      "perfect": 0.65,
+      "kazenori": 0.2,
+      "shallow": 0.14,
+      "hit": 0.43,
+      "whiff": 0.36,
+      "punish": 0.1,
+      "evaded": 0,
+      "block": 0.16
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.937,
+     "sec": 22.7,
+     "hit": 0.43,
+     "ev": {
+      "tell": 4.84,
+      "parry": 2.76,
+      "mawari": 7.52,
+      "cut": 8.4,
+      "greed": 0.57,
+      "deflected": 0.28,
+      "issen": 1.9,
+      "perfect": 0.6,
+      "whiff": 0.34,
+      "block": 0.15,
+      "hit": 0.43,
+      "kazenori": 0.18,
+      "shallow": 0.16,
+      "punish": 0.1
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.93,
+     "sec": 19.3,
+     "hit": 0.36,
+     "ev": {
+      "tell": 4.81,
+      "parry": 2.48,
+      "mawari": 5.5,
+      "cut": 6.84,
+      "greed": 1.19,
+      "block": 0.12,
+      "issen": 1.9,
+      "perfect": 0.48,
+      "deflected": 0.08,
+      "hit": 0.36,
+      "whiff": 0.08,
+      "punish": 0.06,
+      "shallow": 0.02,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.92,
+     "sec": 20.1,
+     "hit": 0.36,
+     "ev": {
+      "tell": 4.43,
+      "parry": 2.14,
+      "mawari": 5.05,
+      "cut": 6.2,
+      "greed": 1.07,
+      "issen": 1.88,
+      "perfect": 0.44,
+      "block": 0.18,
+      "shallow": 0.06,
+      "deflected": 0.11,
+      "hit": 0.36,
+      "whiff": 0.02,
+      "punish": 0.02,
+      "kazenori": 0.02
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.79,
+    "deathsMax": 5,
+    "minMean": 4,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.953,
+     "sec": 10.5,
+     "hit": 0.39,
+     "ev": {
+      "tell": 2.86,
+      "hit": 0.39,
+      "parry": 1.38,
+      "cut": 4.21,
+      "mawari": 1.62,
+      "issen": 0.95,
+      "greed": 0.57,
+      "deflected": 0.05,
+      "perfect": 0.38,
+      "kazenori": 0.01,
+      "block": 0.06,
+      "shallow": 0.08,
+      "whiff": 0.02,
+      "punish": 0.02
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.937,
+     "sec": 10.5,
+     "hit": 0.38,
+     "ev": {
+      "tell": 2.82,
+      "parry": 1.37,
+      "mawari": 1.69,
+      "cut": 4.22,
+      "hit": 0.38,
+      "whiff": 0.09,
+      "punish": 0.06,
+      "greed": 0.63,
+      "issen": 0.94,
+      "perfect": 0.3,
+      "block": 0.07,
+      "shallow": 0.07,
+      "deflected": 0.03,
+      "kazenori": 0.02
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.873,
+     "sec": 24,
+     "hit": 0.82,
+     "ev": {
+      "tell": 5.16,
+      "hit": 0.82,
+      "parry": 2.59,
+      "cut": 8.82,
+      "mawari": 3.58,
+      "issen": 1.82,
+      "perfect": 0.66,
+      "kazenori": 0.02,
+      "shallow": 0.05,
+      "whiff": 0.08,
+      "punish": 0.05,
+      "greed": 0.48,
+      "deflected": 0.08,
+      "block": 0.17
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.82,
+     "sec": 14,
+     "hit": 0.68,
+     "ev": {
+      "tell": 3.55,
+      "parry": 1.7,
+      "mawari": 2.51,
+      "shallow": 0.2,
+      "cut": 5.9,
+      "hit": 0.68,
+      "greed": 0.7,
+      "issen": 0.82,
+      "deflected": 0.17,
+      "perfect": 0.3,
+      "kazenori": 0.24,
+      "whiff": 0.16,
+      "block": 0.17,
+      "punish": 0.05
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.723,
+     "sec": 26.5,
+     "hit": 1.05,
+     "ev": {
+      "tell": 6.1,
+      "hit": 1.05,
+      "mawari": 3.87,
+      "cut": 9.76,
+      "deflected": 0.15,
+      "parry": 2.85,
+      "greed": 1.2,
+      "issen": 1.63,
+      "whiff": 0.19,
+      "perfect": 0.65,
+      "shallow": 0.28,
+      "kazenori": 0.22,
+      "block": 0.25,
+      "punish": 0.09
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.933,
+     "sec": 12.6,
+     "hit": 0.45,
+     "ev": {
+      "tell": 2.94,
+      "block": 0.13,
+      "cut": 5.49,
+      "mawari": 2.24,
+      "hit": 0.45,
+      "issen": 0.93,
+      "perfect": 0.41,
+      "parry": 1.42,
+      "deflected": 0.1,
+      "whiff": 0.02,
+      "shallow": 0.01,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.753,
+     "sec": 23.7,
+     "hit": 0.85,
+     "ev": {
+      "tell": 5.47,
+      "parry": 2.54,
+      "mawari": 3.37,
+      "cut": 8.33,
+      "greed": 1.1,
+      "issen": 1.63,
+      "hit": 0.85,
+      "block": 0.18,
+      "perfect": 0.61,
+      "shallow": 0.15,
+      "whiff": 0.13,
+      "punish": 0.08,
+      "deflected": 0.08,
+      "kazenori": 0.04
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.69,
+     "sec": 27.6,
+     "hit": 1.07,
+     "ev": {
+      "tell": 5.75,
+      "parry": 2.81,
+      "mawari": 4.3,
+      "cut": 10.26,
+      "deflected": 0.19,
+      "issen": 1.6,
+      "greed": 0.56,
+      "perfect": 0.64,
+      "hit": 1.07,
+      "block": 0.3,
+      "kazenori": 0.22,
+      "shallow": 0.21,
+      "whiff": 0.15,
+      "punish": 0.04
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.727,
+     "sec": 26.7,
+     "hit": 0.96,
+     "ev": {
+      "tell": 5.33,
+      "parry": 2.65,
+      "cut": 9.73,
+      "greed": 0.65,
+      "mawari": 4.14,
+      "issen": 1.55,
+      "perfect": 0.53,
+      "deflected": 0.26,
+      "hit": 0.96,
+      "block": 0.29,
+      "whiff": 0.19,
+      "punish": 0.06,
+      "kazenori": 0.21,
+      "shallow": 0.18
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.697,
+     "sec": 22.2,
+     "hit": 0.82,
+     "ev": {
+      "tell": 5.01,
+      "block": 0.16,
+      "cut": 7.4,
+      "parry": 2.32,
+      "mawari": 2.98,
+      "greed": 0.97,
+      "hit": 0.82,
+      "issen": 1.56,
+      "perfect": 0.57,
+      "shallow": 0.14,
+      "deflected": 0.07,
+      "whiff": 0.08,
+      "punish": 0.06,
+      "kazenori": 0.02
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.623,
+     "sec": 24.1,
+     "hit": 1.09,
+     "ev": {
+      "tell": 5.07,
+      "parry": 2,
+      "cut": 7.02,
+      "block": 0.38,
+      "mawari": 2.81,
+      "issen": 1.44,
+      "shallow": 0.12,
+      "perfect": 0.48,
+      "hit": 1.09,
+      "greed": 0.79,
+      "deflected": 0.14,
+      "whiff": 0.03,
+      "punish": 0.02,
+      "kazenori": 0.02
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 4.8,
+    "deathsMax": 16,
+    "minMean": 7.8,
+    "capped": 0
+   }
+  },
+  "expert": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 8.2,
+     "hit": 0.01,
+     "ev": {
+      "tell": 1.36,
+      "perfect": 1.16,
+      "mawari": 2.96,
+      "cut": 3.1,
+      "issen": 1,
+      "greed": 0.17,
+      "deflected": 0.01,
+      "parry": 0.08,
+      "whiff": 0.01,
+      "punish": 0.01,
+      "hit": 0.01
+     }
+    },
+    {
+     "set": 2,
+     "clear": 1,
+     "sec": 8.1,
+     "hit": 0.02,
+     "ev": {
+      "tell": 1.32,
+      "perfect": 1.19,
+      "mawari": 2.95,
+      "cut": 3.06,
+      "issen": 1,
+      "greed": 0.16,
+      "whiff": 0.01,
+      "parry": 0.04,
+      "deflected": 0.01,
+      "hit": 0.02,
+      "block": 0
+     }
+    },
+    {
+     "set": 3,
+     "clear": 1,
+     "sec": 17.7,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.54,
+      "perfect": 2.26,
+      "mawari": 5.97,
+      "cut": 6.21,
+      "issen": 2,
+      "greed": 0.16,
+      "parry": 0.16,
+      "whiff": 0.02,
+      "punish": 0.01,
+      "deflected": 0.01,
+      "hit": 0.02,
+      "block": 0
+     }
+    },
+    {
+     "set": 4,
+     "clear": 1,
+     "sec": 9.8,
+     "hit": 0.14,
+     "ev": {
+      "tell": 2.1,
+      "perfect": 1.43,
+      "mawari": 4.03,
+      "cut": 3.95,
+      "greed": 0.66,
+      "issen": 1,
+      "whiff": 0.13,
+      "punish": 0.07,
+      "hit": 0.14,
+      "deflected": 0.03,
+      "parry": 0.11,
+      "kazenori": 0.14,
+      "shallow": 0.13
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.993,
+     "sec": 19.7,
+     "hit": 0.17,
+     "ev": {
+      "tell": 3.51,
+      "perfect": 2.63,
+      "mawari": 7.11,
+      "cut": 7.17,
+      "issen": 1.99,
+      "whiff": 0.11,
+      "punish": 0.06,
+      "greed": 0.83,
+      "parry": 0.2,
+      "kazenori": 0.14,
+      "shallow": 0.13,
+      "hit": 0.17,
+      "deflected": 0.05,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 6,
+     "clear": 1,
+     "sec": 9.3,
+     "hit": 0,
+     "ev": {
+      "tell": 1.56,
+      "perfect": 1.42,
+      "mawari": 3.67,
+      "cut": 3.44,
+      "issen": 1,
+      "parry": 0.09,
+      "deflected": 0.04,
+      "hit": 0,
+      "block": 0,
+      "whiff": 0.01
+     }
+    },
+    {
+     "set": 7,
+     "clear": 1,
+     "sec": 18.4,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.76,
+      "perfect": 2.4,
+      "mawari": 6.12,
+      "cut": 6.3,
+      "issen": 2,
+      "parry": 0.17,
+      "greed": 0.26,
+      "evaded": 0,
+      "deflected": 0.02,
+      "whiff": 0.05,
+      "punish": 0.03,
+      "block": 0.02,
+      "hit": 0.02,
+      "shallow": 0,
+      "kazenori": 0
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.993,
+     "sec": 20.3,
+     "hit": 0.15,
+     "ev": {
+      "tell": 3.51,
+      "perfect": 2.74,
+      "mawari": 7.48,
+      "cut": 7.25,
+      "issen": 1.99,
+      "greed": 0.66,
+      "kazenori": 0.12,
+      "shallow": 0.12,
+      "hit": 0.15,
+      "whiff": 0.12,
+      "punish": 0.06,
+      "parry": 0.2,
+      "deflected": 0.08,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.997,
+     "sec": 20.4,
+     "hit": 0.14,
+     "ev": {
+      "tell": 3.53,
+      "perfect": 2.82,
+      "mawari": 7.48,
+      "cut": 7.16,
+      "greed": 0.65,
+      "issen": 1.99,
+      "deflected": 0.08,
+      "kazenori": 0.14,
+      "shallow": 0.13,
+      "hit": 0.14,
+      "parry": 0.18,
+      "whiff": 0.12,
+      "punish": 0.05,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 10,
+     "clear": 1,
+     "sec": 17.9,
+     "hit": 0.01,
+     "ev": {
+      "tell": 2.65,
+      "perfect": 2.34,
+      "mawari": 5.82,
+      "cut": 6.12,
+      "greed": 0.27,
+      "issen": 2,
+      "parry": 0.16,
+      "hit": 0.01,
+      "block": 0.03,
+      "deflected": 0.02,
+      "whiff": 0.01,
+      "punish": 0.01,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 1,
+     "sec": 19.3,
+     "hit": 0.02,
+     "ev": {
+      "tell": 2.38,
+      "perfect": 2.14,
+      "mawari": 5.17,
+      "cut": 5.33,
+      "issen": 2,
+      "deflected": 0.04,
+      "parry": 0.14,
+      "shallow": 0.01,
+      "greed": 0.02,
+      "block": 0.02,
+      "hit": 0.02
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.01,
+    "deathsMax": 1,
+    "minMean": 3.1,
+    "capped": 0
+   }
+  },
+  "eager": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.99,
+     "sec": 10.9,
+     "hit": 0.18,
+     "ev": {
+      "tell": 2.66,
+      "evaded": 0.22,
+      "parry": 1.68,
+      "cut": 5.33,
+      "deflected": 0.56,
+      "issen": 0.99,
+      "shallow": 0.45,
+      "perfect": 0.44,
+      "hit": 0.18,
+      "greed": 0.28,
+      "block": 0.02
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.993,
+     "sec": 11.1,
+     "hit": 0.2,
+     "ev": {
+      "tell": 2.72,
+      "shallow": 0.48,
+      "parry": 1.72,
+      "cut": 5.32,
+      "greed": 0.31,
+      "issen": 0.99,
+      "perfect": 0.42,
+      "deflected": 0.53,
+      "hit": 0.2,
+      "evaded": 0.22,
+      "block": 0.01
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.97,
+     "sec": 25.3,
+     "hit": 0.4,
+     "ev": {
+      "tell": 5.58,
+      "parry": 3.65,
+      "cut": 11.54,
+      "deflected": 1.46,
+      "issen": 1.96,
+      "shallow": 0.98,
+      "evaded": 0.51,
+      "perfect": 0.78,
+      "hit": 0.4,
+      "block": 0.08,
+      "greed": 0.2
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.967,
+     "sec": 14,
+     "hit": 0.26,
+     "ev": {
+      "tell": 3.36,
+      "parry": 2.22,
+      "cut": 7.55,
+      "greed": 0.33,
+      "hit": 0.26,
+      "evaded": 0.32,
+      "issen": 0.97,
+      "deflected": 0.98,
+      "perfect": 0.51,
+      "shallow": 0.22,
+      "block": 0.05,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.927,
+     "sec": 27.5,
+     "hit": 0.54,
+     "ev": {
+      "tell": 6.15,
+      "parry": 3.96,
+      "cut": 13.25,
+      "evaded": 0.63,
+      "greed": 0.57,
+      "issen": 1.91,
+      "deflected": 1.62,
+      "perfect": 0.93,
+      "hit": 0.54,
+      "shallow": 0.59,
+      "block": 0.06,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.977,
+     "sec": 13.2,
+     "hit": 0.18,
+     "ev": {
+      "tell": 3.31,
+      "parry": 2.06,
+      "cut": 6.42,
+      "deflected": 1.02,
+      "issen": 0.98,
+      "evaded": 0.25,
+      "perfect": 0.55,
+      "shallow": 0.54,
+      "block": 0.07,
+      "hit": 0.18
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.93,
+     "sec": 25.1,
+     "hit": 0.39,
+     "ev": {
+      "tell": 5.7,
+      "shallow": 0.89,
+      "parry": 3.58,
+      "cut": 11.21,
+      "deflected": 1.25,
+      "issen": 1.89,
+      "block": 0.07,
+      "evaded": 0.62,
+      "hit": 0.39,
+      "greed": 0.55,
+      "perfect": 0.94
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.903,
+     "sec": 28.9,
+     "hit": 0.49,
+     "ev": {
+      "tell": 6.22,
+      "parry": 4.1,
+      "cut": 13.51,
+      "issen": 1.88,
+      "perfect": 0.97,
+      "deflected": 1.96,
+      "greed": 0.23,
+      "hit": 0.49,
+      "shallow": 0.73,
+      "evaded": 0.52,
+      "block": 0.13,
+      "kazenori": 0
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.937,
+     "sec": 28.2,
+     "hit": 0.46,
+     "ev": {
+      "tell": 6.11,
+      "parry": 4.04,
+      "cut": 13.29,
+      "perfect": 0.98,
+      "issen": 1.9,
+      "deflected": 1.95,
+      "greed": 0.3,
+      "shallow": 0.79,
+      "evaded": 0.5,
+      "hit": 0.46,
+      "block": 0.13,
+      "kazenori": 0.01
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.933,
+     "sec": 23.5,
+     "hit": 0.38,
+     "ev": {
+      "tell": 5.31,
+      "parry": 3.41,
+      "cut": 10.55,
+      "greed": 0.54,
+      "perfect": 0.76,
+      "issen": 1.9,
+      "hit": 0.38,
+      "block": 0.06,
+      "evaded": 0.64,
+      "deflected": 1.11,
+      "shallow": 0.8
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.937,
+     "sec": 22.4,
+     "hit": 0.34,
+     "ev": {
+      "tell": 4.73,
+      "perfect": 0.61,
+      "cut": 10.38,
+      "shallow": 0.54,
+      "parry": 2.67,
+      "issen": 1.89,
+      "greed": 0.93,
+      "evaded": 0.64,
+      "deflected": 1.16,
+      "hit": 0.34,
+      "block": 0.1,
+      "kazenori": 0
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.64,
+    "deathsMax": 3,
+    "minMean": 4.7,
+    "capped": 0
+   }
+  }
+ }
+}

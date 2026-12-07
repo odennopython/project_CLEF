@@ -1,0 +1,18 @@
+{
+ "q": "stage=5&set=boss&god=1&q=mid&seed=3",
+ "marks": [
+  {
+   "k": "ready",
+   "s": 15.255
+  },
+  {
+   "k": "clear",
+   "s": 136.315
+  },
+  {
+   "k": "tap clear",
+   "s": 141.187
+  }
+ ],
+ "shots": 43
+}

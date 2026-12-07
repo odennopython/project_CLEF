@@ -1,0 +1,53 @@
+{
+ "pzb": {
+  "x": 342,
+  "y": 41,
+  "w": 40,
+  "h": 40,
+  "op": "0.32"
+ },
+ "afterPause": {
+  "phase": "duel",
+  "paused": true,
+  "wait": "",
+  "mode": "stalk",
+  "ei": 6,
+  "P": 56.016000000000005
+ },
+ "pauseItems": 7,
+ "afterResume": {
+  "phase": "duel",
+  "paused": false,
+  "wait": "",
+  "mode": "stalk",
+  "ei": 6,
+  "P": 56.016000000000005
+ },
+ "landscape": {
+  "phase": "duel",
+  "paused": true,
+  "wait": "",
+  "mode": "stalk",
+  "ei": 6,
+  "P": 56.016000000000005
+ },
+ "defeatAt": {
+  "phase": "duel",
+  "paused": true,
+  "wait": "",
+  "mode": "stalk",
+  "ei": 6,
+  "P": 99.5
+ },
+ "eiBefore": 6,
+ "eiAfter": 6,
+ "after": {
+  "phase": "duel",
+  "paused": false,
+  "wait": "defeat",
+  "mode": "defeat",
+  "ei": 6,
+  "P": 100
+ },
+ "errs": []
+}

@@ -1,0 +1,1609 @@
+{
+ "2": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.99,
+     "sec": 17.2,
+     "hit": 0.33,
+     "ev": {
+      "tell": 4.38,
+      "parry": 2.78,
+      "cut": 9.57,
+      "greed": 0.7,
+      "perfect": 0.58,
+      "issen": 0.99,
+      "block": 0.07,
+      "deflected": 0.33,
+      "hit": 0.33,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.99,
+     "sec": 17.7,
+     "hit": 0.35,
+     "ev": {
+      "tell": 4.42,
+      "block": 0.2,
+      "cut": 10.01,
+      "deflected": 0.4,
+      "parry": 2.71,
+      "issen": 0.99,
+      "hit": 0.35,
+      "greed": 0.59,
+      "perfect": 0.59,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.995,
+     "sec": 23.3,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.83,
+      "parry": 3.17,
+      "cut": 10.09,
+      "issen": 2,
+      "perfect": 0.74,
+      "hit": 0.29,
+      "deflected": 0.48,
+      "block": 0.03,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.94,
+     "sec": 15.8,
+     "hit": 0.46,
+     "ev": {
+      "tell": 3.7,
+      "hit": 0.46,
+      "cut": 8.21,
+      "parry": 2.19,
+      "greed": 0.43,
+      "perfect": 0.48,
+      "issen": 0.94,
+      "deflected": 0.27,
+      "block": 0.15,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.94,
+     "sec": 29.6,
+     "hit": 0.51,
+     "ev": {
+      "tell": 6.79,
+      "parry": 4.16,
+      "cut": 14.47,
+      "perfect": 1.01,
+      "issen": 1.92,
+      "deflected": 0.59,
+      "hit": 0.51,
+      "greed": 0.65,
+      "block": 0.17,
+      "shallow": 0.03,
+      "whiff": 0.01,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.975,
+     "sec": 23.4,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.94,
+      "parry": 3.16,
+      "cut": 10.24,
+      "perfect": 0.72,
+      "issen": 1.97,
+      "deflected": 0.52,
+      "hit": 0.29,
+      "block": 0.07,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.92,
+     "sec": 35.8,
+     "hit": 0.69,
+     "ev": {
+      "tell": 8.36,
+      "parry": 5.17,
+      "cut": 18.55,
+      "perfect": 1.21,
+      "issen": 1.89,
+      "hit": 0.69,
+      "greed": 1.18,
+      "deflected": 0.71,
+      "block": 0.23,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.935,
+     "sec": 29.1,
+     "hit": 0.47,
+     "ev": {
+      "tell": 6.59,
+      "parry": 4.04,
+      "cut": 14.36,
+      "deflected": 0.66,
+      "perfect": 1.03,
+      "issen": 1.93,
+      "greed": 0.56,
+      "hit": 0.47,
+      "block": 0.16,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.93,
+     "sec": 26.5,
+     "hit": 0.53,
+     "ev": {
+      "tell": 5.84,
+      "parry": 3.63,
+      "cut": 12.21,
+      "deflected": 0.53,
+      "issen": 1.9,
+      "perfect": 0.79,
+      "greed": 0.44,
+      "hit": 0.53,
+      "block": 0.1,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.955,
+     "sec": 12.7,
+     "hit": 0.27,
+     "ev": {
+      "tell": 3.14,
+      "perfect": 0.4,
+      "cut": 6.26,
+      "parry": 1.96,
+      "issen": 0.95,
+      "block": 0.11,
+      "greed": 0.46,
+      "hit": 0.27,
+      "deflected": 0.17,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.92,
+     "sec": 24.9,
+     "hit": 0.45,
+     "ev": {
+      "tell": 5.2,
+      "parry": 3.23,
+      "cut": 10.54,
+      "greed": 0.66,
+      "issen": 1.89,
+      "perfect": 0.67,
+      "deflected": 0.39,
+      "block": 0.12,
+      "hit": 0.45,
+      "shallow": 0.01
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.47,
+    "deathsMax": 3,
+    "minMean": 5,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.9,
+     "sec": 17.1,
+     "hit": 0.71,
+     "ev": {
+      "tell": 4.34,
+      "hit": 0.71,
+      "perfect": 0.58,
+      "cut": 9.76,
+      "parry": 2.58,
+      "greed": 1.43,
+      "issen": 0.9,
+      "deflected": 0.07,
+      "block": 0.15
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.93,
+     "sec": 17.1,
+     "hit": 0.72,
+     "ev": {
+      "tell": 4.46,
+      "block": 0.15,
+      "cut": 9.96,
+      "deflected": 0.12,
+      "parry": 2.65,
+      "greed": 1.52,
+      "hit": 0.72,
+      "issen": 0.93,
+      "perfect": 0.56
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.9,
+     "sec": 24.9,
+     "hit": 0.78,
+     "ev": {
+      "tell": 5.21,
+      "hit": 0.78,
+      "cut": 9.93,
+      "parry": 2.94,
+      "issen": 1.9,
+      "perfect": 0.78,
+      "deflected": 0.12,
+      "block": 0.07
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.785,
+     "sec": 15.2,
+     "hit": 0.76,
+     "ev": {
+      "tell": 3.71,
+      "hit": 0.76,
+      "cut": 7.51,
+      "parry": 2.04,
+      "perfect": 0.47,
+      "issen": 0.79,
+      "greed": 1.13,
+      "block": 0.15,
+      "deflected": 0.07
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.78,
+     "sec": 30.3,
+     "hit": 1.1,
+     "ev": {
+      "tell": 6.48,
+      "hit": 1.1,
+      "cut": 13.61,
+      "perfect": 0.83,
+      "parry": 3.68,
+      "greed": 1.45,
+      "issen": 1.63,
+      "block": 0.23,
+      "deflected": 0.14
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.86,
+     "sec": 25.1,
+     "hit": 0.83,
+     "ev": {
+      "tell": 5.09,
+      "parry": 2.84,
+      "cut": 9.71,
+      "perfect": 0.73,
+      "issen": 1.79,
+      "hit": 0.83,
+      "deflected": 0.17,
+      "block": 0.13
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.655,
+     "sec": 34.9,
+     "hit": 1.28,
+     "ev": {
+      "tell": 7.58,
+      "parry": 4.41,
+      "cut": 16.4,
+      "greed": 2.46,
+      "perfect": 0.87,
+      "issen": 1.48,
+      "hit": 1.28,
+      "block": 0.33,
+      "deflected": 0.19
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.74,
+     "sec": 29.5,
+     "hit": 1.03,
+     "ev": {
+      "tell": 6.28,
+      "parry": 3.44,
+      "cut": 13.23,
+      "deflected": 0.23,
+      "perfect": 0.91,
+      "issen": 1.68,
+      "greed": 1.11,
+      "hit": 1.03,
+      "block": 0.26
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.745,
+     "sec": 27.6,
+     "hit": 1.02,
+     "ev": {
+      "tell": 5.68,
+      "perfect": 0.83,
+      "cut": 11.12,
+      "parry": 3.05,
+      "issen": 1.58,
+      "block": 0.29,
+      "hit": 1.02,
+      "greed": 1.01,
+      "deflected": 0.18
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.775,
+     "sec": 12.8,
+     "hit": 0.59,
+     "ev": {
+      "tell": 2.98,
+      "parry": 1.61,
+      "cut": 6.17,
+      "issen": 0.78,
+      "greed": 0.83,
+      "block": 0.15,
+      "perfect": 0.4,
+      "hit": 0.59,
+      "deflected": 0.07
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.67,
+     "sec": 24.8,
+     "hit": 0.84,
+     "ev": {
+      "tell": 4.86,
+      "parry": 2.79,
+      "cut": 9.15,
+      "greed": 1.2,
+      "issen": 1.5,
+      "perfect": 0.56,
+      "deflected": 0.14,
+      "hit": 0.84,
+      "block": 0.17
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 4.11,
+    "deathsMax": 14,
+    "minMean": 8.3,
+    "capped": 0
+   }
+  }
+ },
+ "3": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 10.7,
+     "hit": 0.1,
+     "ev": {
+      "tell": 2.48,
+      "parry": 1.57,
+      "cut": 4.95,
+      "hit": 0.1,
+      "issen": 1,
+      "block": 0.07,
+      "perfect": 0.39,
+      "deflected": 0.23,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.975,
+     "sec": 17.1,
+     "hit": 0.34,
+     "ev": {
+      "tell": 4.41,
+      "parry": 2.69,
+      "cut": 9.75,
+      "greed": 0.68,
+      "issen": 0.97,
+      "hit": 0.34,
+      "perfect": 0.59,
+      "deflected": 0.38,
+      "block": 0.13,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.99,
+     "sec": 29.9,
+     "hit": 0.47,
+     "ev": {
+      "tell": 6.8,
+      "parry": 4.33,
+      "cut": 14.89,
+      "issen": 1.99,
+      "deflected": 0.59,
+      "block": 0.15,
+      "perfect": 0.94,
+      "hit": 0.47,
+      "greed": 0.65,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.95,
+     "sec": 15.2,
+     "hit": 0.35,
+     "ev": {
+      "tell": 3.74,
+      "parry": 2.27,
+      "cut": 7.89,
+      "greed": 0.49,
+      "block": 0.15,
+      "issen": 0.95,
+      "hit": 0.35,
+      "perfect": 0.44,
+      "deflected": 0.23,
+      "whiff": 0.01,
+      "punish": 0.01,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.96,
+     "sec": 23.2,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.83,
+      "parry": 3,
+      "cut": 10.06,
+      "perfect": 0.82,
+      "issen": 1.94,
+      "deflected": 0.49,
+      "hit": 0.29,
+      "block": 0.12,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.875,
+     "sec": 35.6,
+     "hit": 0.81,
+     "ev": {
+      "tell": 8.29,
+      "block": 0.21,
+      "cut": 18.25,
+      "parry": 5,
+      "greed": 1.18,
+      "issen": 1.83,
+      "deflected": 0.72,
+      "hit": 0.81,
+      "perfect": 1.16,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.945,
+     "sec": 29.8,
+     "hit": 0.56,
+     "ev": {
+      "tell": 6.85,
+      "parry": 4.24,
+      "cut": 14.6,
+      "perfect": 0.91,
+      "issen": 1.94,
+      "hit": 0.56,
+      "deflected": 0.68,
+      "greed": 0.65,
+      "block": 0.17,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.965,
+     "sec": 26.8,
+     "hit": 0.43,
+     "ev": {
+      "tell": 5.91,
+      "parry": 3.68,
+      "cut": 12.73,
+      "perfect": 0.79,
+      "issen": 1.96,
+      "deflected": 0.51,
+      "block": 0.21,
+      "greed": 0.41,
+      "hit": 0.43,
+      "shallow": 0.02
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.89,
+     "sec": 32.7,
+     "hit": 0.65,
+     "ev": {
+      "tell": 7.5,
+      "parry": 4.63,
+      "cut": 16.3,
+      "issen": 1.86,
+      "deflected": 0.7,
+      "hit": 0.65,
+      "perfect": 1.05,
+      "greed": 0.55,
+      "block": 0.21,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.98,
+     "sec": 12.9,
+     "hit": 0.25,
+     "ev": {
+      "tell": 3.27,
+      "perfect": 0.39,
+      "cut": 6.43,
+      "deflected": 0.22,
+      "parry": 2.13,
+      "issen": 0.98,
+      "greed": 0.52,
+      "hit": 0.25,
+      "block": 0.06
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.925,
+     "sec": 25,
+     "hit": 0.41,
+     "ev": {
+      "tell": 5.16,
+      "parry": 3.15,
+      "cut": 10.59,
+      "hit": 0.41,
+      "perfect": 0.7,
+      "deflected": 0.38,
+      "issen": 1.88,
+      "greed": 0.66,
+      "block": 0.15,
+      "shallow": 0.01
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.64,
+    "deathsMax": 3,
+    "minMean": 5.3,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.995,
+     "sec": 11.7,
+     "hit": 0.38,
+     "ev": {
+      "tell": 2.66,
+      "hit": 0.38,
+      "cut": 5.13,
+      "parry": 1.49,
+      "issen": 0.99,
+      "block": 0.09,
+      "deflected": 0.12,
+      "perfect": 0.41
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.915,
+     "sec": 17.3,
+     "hit": 0.76,
+     "ev": {
+      "tell": 4.39,
+      "parry": 2.62,
+      "cut": 10.02,
+      "greed": 1.52,
+      "hit": 0.76,
+      "block": 0.18,
+      "issen": 0.92,
+      "perfect": 0.53,
+      "deflected": 0.11
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.82,
+     "sec": 29.9,
+     "hit": 1.12,
+     "ev": {
+      "tell": 6.74,
+      "hit": 1.12,
+      "parry": 3.88,
+      "cut": 14.19,
+      "issen": 1.8,
+      "block": 0.23,
+      "greed": 1.43,
+      "perfect": 0.88,
+      "deflected": 0.2
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.82,
+     "sec": 15.2,
+     "hit": 0.76,
+     "ev": {
+      "tell": 3.81,
+      "perfect": 0.46,
+      "cut": 7.98,
+      "hit": 0.76,
+      "deflected": 0.12,
+      "parry": 2.15,
+      "issen": 0.82,
+      "greed": 1.16,
+      "block": 0.12
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.84,
+     "sec": 25.4,
+     "hit": 0.92,
+     "ev": {
+      "tell": 5.17,
+      "hit": 0.92,
+      "cut": 9.99,
+      "perfect": 0.76,
+      "issen": 1.77,
+      "parry": 2.72,
+      "deflected": 0.16,
+      "block": 0.21
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.645,
+     "sec": 34.7,
+     "hit": 1.32,
+     "ev": {
+      "tell": 7.68,
+      "block": 0.41,
+      "cut": 16.5,
+      "parry": 4.35,
+      "greed": 2.5,
+      "issen": 1.47,
+      "hit": 1.32,
+      "perfect": 0.97,
+      "deflected": 0.21
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.76,
+     "sec": 30.3,
+     "hit": 1.14,
+     "ev": {
+      "tell": 6.64,
+      "parry": 3.84,
+      "cut": 13.87,
+      "perfect": 0.78,
+      "issen": 1.71,
+      "hit": 1.14,
+      "deflected": 0.23,
+      "greed": 1.33,
+      "block": 0.26
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.75,
+     "sec": 27.2,
+     "hit": 1.01,
+     "ev": {
+      "tell": 5.76,
+      "parry": 3.33,
+      "cut": 11.52,
+      "greed": 1.17,
+      "issen": 1.61,
+      "perfect": 0.71,
+      "hit": 1.01,
+      "block": 0.21,
+      "deflected": 0.17
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.655,
+     "sec": 33.6,
+     "hit": 1.27,
+     "ev": {
+      "tell": 7.22,
+      "perfect": 0.9,
+      "cut": 15.57,
+      "parry": 3.88,
+      "issen": 1.55,
+      "greed": 1.14,
+      "deflected": 0.29,
+      "hit": 1.27,
+      "block": 0.35
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.875,
+     "sec": 13.1,
+     "hit": 0.56,
+     "ev": {
+      "tell": 3.29,
+      "parry": 1.93,
+      "cut": 6.64,
+      "greed": 0.99,
+      "hit": 0.56,
+      "issen": 0.88,
+      "block": 0.15,
+      "perfect": 0.39,
+      "deflected": 0.08
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.725,
+     "sec": 25,
+     "hit": 0.77,
+     "ev": {
+      "tell": 4.88,
+      "parry": 2.85,
+      "cut": 9.35,
+      "issen": 1.57,
+      "block": 0.19,
+      "perfect": 0.61,
+      "hit": 0.77,
+      "greed": 1.23,
+      "deflected": 0.11
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 4.69,
+    "deathsMax": 25,
+    "minMean": 8.7,
+    "capped": 0
+   }
+  }
+ },
+ "4": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 1,
+     "sec": 11,
+     "hit": 0.13,
+     "ev": {
+      "tell": 2.44,
+      "parry": 1.54,
+      "cut": 5.04,
+      "hit": 0.13,
+      "issen": 1,
+      "perfect": 0.41,
+      "deflected": 0.21,
+      "block": 0.04,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.995,
+     "sec": 11.1,
+     "hit": 0.13,
+     "ev": {
+      "tell": 2.5,
+      "parry": 1.65,
+      "cut": 5.08,
+      "hit": 0.13,
+      "issen": 0.99,
+      "deflected": 0.23,
+      "perfect": 0.33,
+      "block": 0.05,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.945,
+     "sec": 29.5,
+     "hit": 0.45,
+     "ev": {
+      "tell": 6.58,
+      "parry": 4.1,
+      "cut": 14.2,
+      "issen": 1.94,
+      "block": 0.1,
+      "shallow": 0.01,
+      "perfect": 0.98,
+      "deflected": 0.59,
+      "hit": 0.45,
+      "greed": 0.55
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.925,
+     "sec": 29.8,
+     "hit": 0.57,
+     "ev": {
+      "tell": 6.68,
+      "parry": 4.14,
+      "cut": 14.27,
+      "issen": 1.91,
+      "perfect": 0.86,
+      "deflected": 0.47,
+      "hit": 0.57,
+      "greed": 0.63,
+      "block": 0.16,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.955,
+     "sec": 24.1,
+     "hit": 0.34,
+     "ev": {
+      "tell": 4.99,
+      "perfect": 0.68,
+      "cut": 10.69,
+      "deflected": 0.51,
+      "hit": 0.34,
+      "parry": 3.09,
+      "issen": 1.93,
+      "block": 0.25,
+      "shallow": 0.06
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.98,
+     "sec": 23.4,
+     "hit": 0.29,
+     "ev": {
+      "tell": 4.88,
+      "parry": 3.14,
+      "cut": 10.3,
+      "perfect": 0.69,
+      "issen": 1.97,
+      "block": 0.13,
+      "shallow": 0.05,
+      "deflected": 0.53,
+      "hit": 0.29
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.94,
+     "sec": 24,
+     "hit": 0.44,
+     "ev": {
+      "tell": 5.04,
+      "parry": 3.08,
+      "cut": 10.41,
+      "perfect": 0.69,
+      "issen": 1.92,
+      "hit": 0.44,
+      "deflected": 0.45,
+      "block": 0.15,
+      "shallow": 0.06
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.92,
+     "sec": 29.4,
+     "hit": 0.46,
+     "ev": {
+      "tell": 6.54,
+      "parry": 4.08,
+      "cut": 14.21,
+      "hit": 0.46,
+      "greed": 0.67,
+      "issen": 1.87,
+      "perfect": 0.92,
+      "deflected": 0.58,
+      "block": 0.21,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.905,
+     "sec": 27.6,
+     "hit": 0.51,
+     "ev": {
+      "tell": 5.83,
+      "parry": 3.6,
+      "cut": 12.37,
+      "issen": 1.85,
+      "block": 0.26,
+      "hit": 0.51,
+      "perfect": 0.77,
+      "deflected": 0.6,
+      "shallow": 0.07
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.965,
+     "sec": 13.1,
+     "hit": 0.25,
+     "ev": {
+      "tell": 3.04,
+      "parry": 1.93,
+      "cut": 6.49,
+      "issen": 0.96,
+      "deflected": 0.31,
+      "block": 0.14,
+      "shallow": 0.04,
+      "perfect": 0.39,
+      "hit": 0.25
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.95,
+     "sec": 26.5,
+     "hit": 0.51,
+     "ev": {
+      "tell": 5.07,
+      "parry": 3.08,
+      "cut": 9.95,
+      "issen": 1.92,
+      "perfect": 0.66,
+      "deflected": 0.58,
+      "hit": 0.51,
+      "block": 0.17,
+      "shallow": 0.07
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 0.64,
+    "deathsMax": 4,
+    "minMean": 5.1,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.95,
+     "sec": 11.8,
+     "hit": 0.42,
+     "ev": {
+      "tell": 2.59,
+      "hit": 0.42,
+      "cut": 5.2,
+      "parry": 1.44,
+      "issen": 0.95,
+      "perfect": 0.36,
+      "deflected": 0.09,
+      "block": 0.09
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.91,
+     "sec": 12.2,
+     "hit": 0.49,
+     "ev": {
+      "tell": 2.73,
+      "parry": 1.5,
+      "cut": 5.24,
+      "hit": 0.49,
+      "issen": 0.91,
+      "block": 0.1,
+      "perfect": 0.28,
+      "deflected": 0.07
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.735,
+     "sec": 29.9,
+     "hit": 1.08,
+     "ev": {
+      "tell": 6.42,
+      "hit": 1.08,
+      "cut": 13.3,
+      "parry": 3.56,
+      "issen": 1.67,
+      "greed": 1.18,
+      "block": 0.23,
+      "perfect": 0.86,
+      "deflected": 0.17
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.72,
+     "sec": 30.5,
+     "hit": 1.09,
+     "ev": {
+      "tell": 6.33,
+      "perfect": 0.77,
+      "cut": 13.12,
+      "hit": 1.09,
+      "parry": 3.52,
+      "issen": 1.6,
+      "block": 0.24,
+      "greed": 1.16,
+      "deflected": 0.17
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.75,
+     "sec": 26,
+     "hit": 1.04,
+     "ev": {
+      "tell": 5.03,
+      "hit": 1.04,
+      "parry": 2.56,
+      "cut": 10.12,
+      "issen": 1.62,
+      "perfect": 0.65,
+      "block": 0.26,
+      "deflected": 0.21
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.795,
+     "sec": 25.5,
+     "hit": 0.94,
+     "ev": {
+      "tell": 5.03,
+      "parry": 2.79,
+      "cut": 9.96,
+      "perfect": 0.63,
+      "issen": 1.7,
+      "hit": 0.94,
+      "block": 0.15,
+      "deflected": 0.22
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.785,
+     "sec": 25.6,
+     "hit": 0.91,
+     "ev": {
+      "tell": 5.01,
+      "parry": 2.71,
+      "cut": 9.78,
+      "perfect": 0.55,
+      "issen": 1.66,
+      "hit": 0.91,
+      "block": 0.28,
+      "deflected": 0.16
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.675,
+     "sec": 29.9,
+     "hit": 0.92,
+     "ev": {
+      "tell": 6,
+      "parry": 3.46,
+      "cut": 12.65,
+      "block": 0.28,
+      "greed": 1.41,
+      "issen": 1.43,
+      "hit": 0.92,
+      "perfect": 0.73,
+      "deflected": 0.13
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.625,
+     "sec": 29.6,
+     "hit": 1.19,
+     "ev": {
+      "tell": 5.64,
+      "parry": 2.91,
+      "cut": 11.38,
+      "issen": 1.45,
+      "block": 0.34,
+      "deflected": 0.32,
+      "hit": 1.19,
+      "perfect": 0.6
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.835,
+     "sec": 14,
+     "hit": 0.66,
+     "ev": {
+      "tell": 3.15,
+      "hit": 0.66,
+      "cut": 6.45,
+      "parry": 1.71,
+      "issen": 0.83,
+      "deflected": 0.18,
+      "block": 0.14,
+      "perfect": 0.34
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.72,
+     "sec": 27.9,
+     "hit": 1.09,
+     "ev": {
+      "tell": 5.02,
+      "parry": 2.54,
+      "cut": 9.01,
+      "issen": 1.57,
+      "perfect": 0.61,
+      "hit": 1.09,
+      "deflected": 0.26,
+      "block": 0.27
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 6.05,
+    "deathsMax": 25,
+    "minMean": 10.5,
+    "capped": 0
+   }
+  }
+ },
+ "5": {
+  "human": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.985,
+     "sec": 11,
+     "hit": 0.15,
+     "ev": {
+      "tell": 2.77,
+      "parry": 1.68,
+      "cut": 5.2,
+      "greed": 0.34,
+      "hit": 0.15,
+      "issen": 0.98,
+      "perfect": 0.41,
+      "deflected": 0.14,
+      "block": 0.03,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.98,
+     "sec": 11,
+     "hit": 0.18,
+     "ev": {
+      "tell": 2.81,
+      "parry": 1.75,
+      "cut": 5.34,
+      "hit": 0.18,
+      "greed": 0.36,
+      "issen": 0.98,
+      "perfect": 0.38,
+      "deflected": 0.19,
+      "block": 0.03,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.98,
+     "sec": 26,
+     "hit": 0.42,
+     "ev": {
+      "tell": 5.78,
+      "parry": 3.56,
+      "cut": 11.63,
+      "issen": 1.98,
+      "perfect": 0.81,
+      "hit": 0.42,
+      "greed": 0.21,
+      "deflected": 0.48,
+      "block": 0.14,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.965,
+     "sec": 14.6,
+     "hit": 0.28,
+     "ev": {
+      "tell": 3.75,
+      "parry": 2.38,
+      "cut": 7.68,
+      "greed": 0.55,
+      "hit": 0.28,
+      "perfect": 0.39,
+      "issen": 0.96,
+      "deflected": 0.28,
+      "block": 0.11,
+      "shallow": 0.01
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.9,
+     "sec": 28.1,
+     "hit": 0.49,
+     "ev": {
+      "tell": 6.67,
+      "perfect": 0.94,
+      "cut": 13.02,
+      "hit": 0.49,
+      "parry": 4.01,
+      "issen": 1.87,
+      "deflected": 0.48,
+      "greed": 0.88,
+      "block": 0.14,
+      "shallow": 0.04,
+      "whiff": 0.01,
+      "punish": 0.01
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.97,
+     "sec": 13.5,
+     "hit": 0.24,
+     "ev": {
+      "tell": 3.48,
+      "block": 0.12,
+      "cut": 6.69,
+      "parry": 2.07,
+      "issen": 0.97,
+      "hit": 0.24,
+      "perfect": 0.42,
+      "deflected": 0.3,
+      "shallow": 0.06
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.91,
+     "sec": 25.5,
+     "hit": 0.45,
+     "ev": {
+      "tell": 5.88,
+      "parry": 3.6,
+      "cut": 11.05,
+      "perfect": 0.81,
+      "issen": 1.85,
+      "block": 0.1,
+      "greed": 0.72,
+      "deflected": 0.43,
+      "hit": 0.45,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.9,
+     "sec": 29.4,
+     "hit": 0.51,
+     "ev": {
+      "tell": 6.7,
+      "parry": 4.09,
+      "cut": 13.88,
+      "perfect": 0.99,
+      "issen": 1.9,
+      "hit": 0.51,
+      "block": 0.2,
+      "deflected": 0.66,
+      "greed": 0.45,
+      "shallow": 0.06
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.89,
+     "sec": 28.7,
+     "hit": 0.54,
+     "ev": {
+      "tell": 6.2,
+      "parry": 3.88,
+      "cut": 13.34,
+      "issen": 1.82,
+      "perfect": 0.88,
+      "deflected": 0.63,
+      "greed": 0.45,
+      "hit": 0.54,
+      "block": 0.18,
+      "shallow": 0.04
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.895,
+     "sec": 23.9,
+     "hit": 0.45,
+     "ev": {
+      "tell": 5.49,
+      "parry": 3.4,
+      "cut": 10.45,
+      "greed": 0.6,
+      "issen": 1.85,
+      "deflected": 0.47,
+      "perfect": 0.63,
+      "hit": 0.45,
+      "block": 0.09,
+      "shallow": 0.03
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.92,
+     "sec": 25.4,
+     "hit": 0.46,
+     "ev": {
+      "tell": 5.33,
+      "parry": 3.1,
+      "cut": 10.17,
+      "greed": 0.65,
+      "issen": 1.86,
+      "perfect": 0.63,
+      "deflected": 0.56,
+      "block": 0.21,
+      "shallow": 0.04,
+      "hit": 0.46
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 1.01,
+    "deathsMax": 7,
+    "minMean": 5.3,
+    "capped": 0
+   }
+  },
+  "novice": {
+   "sets": [
+    {
+     "set": 1,
+     "clear": 0.92,
+     "sec": 11,
+     "hit": 0.46,
+     "ev": {
+      "tell": 2.94,
+      "hit": 0.46,
+      "parry": 1.57,
+      "cut": 5.17,
+      "greed": 0.72,
+      "issen": 0.92,
+      "perfect": 0.42,
+      "block": 0.06,
+      "deflected": 0.06
+     }
+    },
+    {
+     "set": 2,
+     "clear": 0.91,
+     "sec": 11,
+     "hit": 0.48,
+     "ev": {
+      "tell": 3.06,
+      "parry": 1.71,
+      "cut": 5.39,
+      "issen": 0.91,
+      "hit": 0.48,
+      "greed": 0.84,
+      "perfect": 0.35,
+      "block": 0.06,
+      "deflected": 0.04
+     }
+    },
+    {
+     "set": 3,
+     "clear": 0.835,
+     "sec": 26.6,
+     "hit": 0.94,
+     "ev": {
+      "tell": 5.89,
+      "hit": 0.94,
+      "parry": 3.23,
+      "cut": 11.09,
+      "issen": 1.78,
+      "perfect": 0.8,
+      "greed": 0.69,
+      "deflected": 0.13,
+      "block": 0.14
+     }
+    },
+    {
+     "set": 4,
+     "clear": 0.83,
+     "sec": 14.7,
+     "hit": 0.68,
+     "ev": {
+      "tell": 3.67,
+      "parry": 2.19,
+      "cut": 7.6,
+      "greed": 1.16,
+      "perfect": 0.38,
+      "hit": 0.68,
+      "deflected": 0.13,
+      "issen": 0.83,
+      "block": 0.13
+     }
+    },
+    {
+     "set": 5,
+     "clear": 0.71,
+     "sec": 28.2,
+     "hit": 1.09,
+     "ev": {
+      "tell": 6.3,
+      "hit": 1.09,
+      "cut": 12.22,
+      "deflected": 0.16,
+      "parry": 3.48,
+      "greed": 1.74,
+      "issen": 1.58,
+      "perfect": 0.84,
+      "block": 0.2
+     }
+    },
+    {
+     "set": 6,
+     "clear": 0.87,
+     "sec": 14.7,
+     "hit": 0.61,
+     "ev": {
+      "tell": 3.67,
+      "block": 0.15,
+      "cut": 6.38,
+      "parry": 1.89,
+      "issen": 0.87,
+      "hit": 0.61,
+      "perfect": 0.45,
+      "deflected": 0.16
+     }
+    },
+    {
+     "set": 7,
+     "clear": 0.58,
+     "sec": 25.3,
+     "hit": 1,
+     "ev": {
+      "tell": 5.35,
+      "parry": 2.87,
+      "cut": 9.62,
+      "perfect": 0.66,
+      "issen": 1.35,
+      "hit": 1,
+      "greed": 1.39,
+      "deflected": 0.06,
+      "block": 0.09
+     }
+    },
+    {
+     "set": 8,
+     "clear": 0.695,
+     "sec": 30.8,
+     "hit": 1,
+     "ev": {
+      "tell": 6.54,
+      "parry": 3.66,
+      "cut": 12.81,
+      "perfect": 0.91,
+      "issen": 1.61,
+      "hit": 1,
+      "greed": 0.95,
+      "block": 0.39,
+      "deflected": 0.25
+     }
+    },
+    {
+     "set": 9,
+     "clear": 0.67,
+     "sec": 29.8,
+     "hit": 0.99,
+     "ev": {
+      "tell": 5.88,
+      "parry": 3.42,
+      "cut": 11.84,
+      "greed": 1.05,
+      "issen": 1.45,
+      "perfect": 0.77,
+      "hit": 0.99,
+      "block": 0.21,
+      "deflected": 0.21
+     }
+    },
+    {
+     "set": 10,
+     "clear": 0.67,
+     "sec": 23.6,
+     "hit": 0.82,
+     "ev": {
+      "tell": 5.21,
+      "block": 0.18,
+      "cut": 9.27,
+      "parry": 2.81,
+      "greed": 1.3,
+      "hit": 0.82,
+      "issen": 1.5,
+      "deflected": 0.09,
+      "perfect": 0.63
+     }
+    },
+    {
+     "set": "boss",
+     "clear": 0.595,
+     "sec": 26.2,
+     "hit": 1.1,
+     "ev": {
+      "tell": 5.21,
+      "parry": 2.47,
+      "cut": 8.69,
+      "greed": 1.08,
+      "issen": 1.38,
+      "hit": 1.1,
+      "perfect": 0.49,
+      "deflected": 0.19,
+      "block": 0.39
+     }
+    }
+   ],
+   "whole": {
+    "deathsMean": 8.66,
+    "deathsMax": 46,
+    "minMean": 11.6,
+    "capped": 0
+   }
+  }
+ }
+}

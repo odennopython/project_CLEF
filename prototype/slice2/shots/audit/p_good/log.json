@@ -1,0 +1,2129 @@
+{
+ "NAME": "p_good",
+ "Q": "stage=2&set=4&skills=mawari",
+ "P": "good",
+ "DUR": 60,
+ "loadMs": 16748,
+ "fin": {
+  "phase": "duel",
+  "ei": 8,
+  "losses": 0,
+  "stats": {
+   "fightStart": 5,
+   "estep": 12,
+   "swing": 32,
+   "tell": 11,
+   "whiff": 1,
+   "strike": 11,
+   "hit": 1,
+   "camcut": 1,
+   "cut": 24,
+   "flank": 3,
+   "deflected": 1,
+   "touch": 10,
+   "perfect": 10,
+   "eflow": 2,
+   "eblock": 6,
+   "break": 4,
+   "issen": 4,
+   "victory": 4,
+   "fightEnd": 4,
+   "arrive": 4,
+   "arriveGo": 4,
+   "arrived": 4
+  },
+  "tickErr": 0,
+  "err": "",
+  "info": {
+   "calls": 79,
+   "tris": 91752,
+   "textures": 39,
+   "geometries": 83
+  }
+ },
+ "errs": [],
+ "states": [
+  {
+   "at": 0.03,
+   "rt": 0,
+   "phase": "intro",
+   "wait": "",
+   "mode": "intro",
+   "gt": 0,
+   "ei": 4,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": 0,
+   "cut": false,
+   "d": 4.5,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 1.03,
+   "rt": 1.016666666666668,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 1.0166666666666655,
+   "ei": 4,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -1.0166666666666655,
+   "cut": false,
+   "d": 4.5,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 2.05,
+   "rt": 1.9999999999999978,
+   "phase": "duel",
+   "wait": "",
+   "mode": "retreat",
+   "gt": 1.9999999999999953,
+   "ei": 4,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -1.9999999999999953,
+   "cut": true,
+   "d": 5.76,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 3.02,
+   "rt": 3.049999999999994,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 3.049999999999992,
+   "ei": 4,
+   "P": 0,
+   "B": 0,
+   "act": {
+    "id": 1,
+    "T": 3.7777333333333285,
+    "t0": 2.0333333333333288
+   },
+   "cw": -3.049999999999992,
+   "cut": false,
+   "d": 4.96,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 4.03,
+   "rt": 4.099999999999991,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 4.099999999999993,
+   "ei": 4,
+   "P": 74,
+   "B": 0,
+   "act": null,
+   "cw": -4.099999999999993,
+   "cut": true,
+   "d": 1.55,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 5.08,
+   "rt": 5.149999999999987,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 4.7605450815126025,
+   "ei": 4,
+   "P": 74,
+   "B": 16,
+   "act": null,
+   "cw": -4.7605450815126025,
+   "cut": true,
+   "d": 1.4,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 6.02,
+   "rt": 6.199999999999983,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 5.341173603659939,
+   "ei": 4,
+   "P": 77,
+   "B": 37,
+   "act": {
+    "id": 2,
+    "T": 5.666506936993267,
+    "t0": 5.336506936993267
+   },
+   "cw": -5.341173603659939,
+   "cut": false,
+   "d": 1.64,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 7.03,
+   "rt": 7.24999999999998,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 5.678257842281149,
+   "ei": 4,
+   "P": 77,
+   "B": 51,
+   "act": null,
+   "cw": -5.678257842281149,
+   "cut": true,
+   "d": 2.31,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 8.02,
+   "rt": 8.199999999999987,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 5.91576001432878,
+   "ei": 4,
+   "P": 77,
+   "B": 51,
+   "act": null,
+   "cw": -5.91576001432878,
+   "cut": true,
+   "d": 1.41,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 9.02,
+   "rt": 9.316666666666709,
+   "phase": "duel",
+   "wait": "",
+   "mode": "retreat",
+   "gt": 6.5920056818761115,
+   "ei": 4,
+   "P": 77,
+   "B": 76,
+   "act": null,
+   "cw": -6.5920056818761115,
+   "cut": false,
+   "d": 1.4,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 10.02,
+   "rt": 10.333333333333426,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 7.395022119189472,
+   "ei": 4,
+   "P": 75,
+   "B": 78,
+   "act": null,
+   "cw": -7.395022119189472,
+   "cut": false,
+   "d": 1.51,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 11.02,
+   "rt": 11.350000000000144,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 8.411594256840683,
+   "ei": 4,
+   "P": 69,
+   "B": 78,
+   "act": null,
+   "cw": -8.411594256840683,
+   "cut": false,
+   "d": 2.1,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 12.03,
+   "rt": 12.400000000000196,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 9.461594256840623,
+   "ei": 4,
+   "P": 63,
+   "B": 75,
+   "act": {
+    "id": 3,
+    "T": 10.047460923507316,
+    "t0": 9.003260923507316
+   },
+   "cw": -9.461594256840623,
+   "cut": false,
+   "d": 4.68,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 13.02,
+   "rt": 13.416666666666913,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 10.090867712957591,
+   "ei": 4,
+   "P": 59,
+   "B": 93,
+   "act": null,
+   "cw": -10.090867712957591,
+   "cut": true,
+   "d": 1.84,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 14.03,
+   "rt": 14.466666666666965,
+   "phase": "duel",
+   "wait": "",
+   "mode": "falling",
+   "gt": 10.298468670159423,
+   "ei": 4,
+   "P": 58,
+   "B": 100,
+   "act": null,
+   "cw": -10.298468670159423,
+   "cut": false,
+   "d": 1.41,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 15.03,
+   "rt": 15.483333333333682,
+   "phase": "duel",
+   "wait": "",
+   "mode": "falling",
+   "gt": 10.661985660208835,
+   "ei": 4,
+   "P": 55,
+   "B": 100,
+   "act": null,
+   "cw": -10.661985660208835,
+   "cut": false,
+   "d": 1.38,
+   "hold": null,
+   "wind": 0.24,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 16.02,
+   "rt": 16.500000000000345,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 11.664793308440425,
+   "ei": 5,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -11.664793308440425,
+   "cut": false,
+   "d": 18.03,
+   "hold": null,
+   "wind": 0.29,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 17.02,
+   "rt": 17.516666666666953,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 12.681459975107034,
+   "ei": 5,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -12.681459975107034,
+   "cut": false,
+   "d": 4.66,
+   "hold": null,
+   "wind": 0.31,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 18.02,
+   "rt": 18.533333333333562,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 13.698126641773642,
+   "ei": 5,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -13.698126641773642,
+   "cut": false,
+   "d": 4.52,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 19,
+   "rt": 19.55000000000017,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 14.714793308440251,
+   "ei": 5,
+   "P": 0,
+   "B": 0,
+   "act": {
+    "id": 4,
+    "T": 14.983126641773623,
+    "t0": 14.073126641773621
+   },
+   "cw": -14.714793308440251,
+   "cut": false,
+   "d": 4.63,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 20.02,
+   "rt": 20.60000000000011,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 15.07690420807544,
+   "ei": 5,
+   "P": 0,
+   "B": 20,
+   "act": null,
+   "cw": -15.07690420807544,
+   "cut": true,
+   "d": 1.69,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 21.02,
+   "rt": 21.650000000000052,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 15.632872440080327,
+   "ei": 5,
+   "P": 0,
+   "B": 38,
+   "act": null,
+   "cw": -15.632872440080327,
+   "cut": true,
+   "d": 1.41,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 22,
+   "rt": 22.66666666666666,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 16.41734042408723,
+   "ei": 5,
+   "P": 0,
+   "B": 43,
+   "act": null,
+   "cw": -16.41734042408723,
+   "cut": false,
+   "d": 1.9,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 23.02,
+   "rt": 23.7166666666666,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 17.3684680449028,
+   "ei": 5,
+   "P": 0,
+   "B": 43,
+   "act": {
+    "id": 5,
+    "T": 18.311134711569473,
+    "t0": 17.260134711569474
+   },
+   "cw": -17.3684680449028,
+   "cut": false,
+   "d": 2.73,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 24,
+   "rt": 24.73333333333321,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 18.321134711569417,
+   "ei": 5,
+   "P": 0,
+   "B": 52,
+   "act": null,
+   "cw": 0.9473333333333294,
+   "cut": true,
+   "d": 2.2,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 25.05,
+   "rt": 25.74999999999982,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 18.541641910930807,
+   "ei": 5,
+   "P": 0,
+   "B": 52,
+   "act": null,
+   "cw": -18.541641910930807,
+   "cut": true,
+   "d": 1.42,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 26.02,
+   "rt": 26.766666666666428,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 19.18780670195213,
+   "ei": 5,
+   "P": 0,
+   "B": 70,
+   "act": null,
+   "cw": -19.18780670195213,
+   "cut": true,
+   "d": 1.43,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 27.02,
+   "rt": 27.8499999999997,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 19.98536083940661,
+   "ei": 5,
+   "P": 0,
+   "B": 75,
+   "act": null,
+   "cw": -19.98536083940661,
+   "cut": false,
+   "d": 1.75,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 28,
+   "rt": 28.86666666666631,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 21.00165422555712,
+   "ei": 5,
+   "P": 0,
+   "B": 75,
+   "act": {
+    "id": 6,
+    "T": 21.80165422555714,
+    "t0": 20.65165422555714
+   },
+   "cw": -21.00165422555712,
+   "cut": false,
+   "d": 2.86,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 29.02,
+   "rt": 29.91666666666625,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 21.823556992516732,
+   "ei": 5,
+   "P": 0,
+   "B": 93,
+   "act": null,
+   "cw": -21.823556992516732,
+   "cut": true,
+   "d": 1.7,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 30.05,
+   "rt": 30.933333333332858,
+   "phase": "duel",
+   "wait": "",
+   "mode": "broken",
+   "gt": 22.03897869130698,
+   "ei": 5,
+   "P": 0,
+   "B": 100,
+   "act": null,
+   "cw": -22.03897869130698,
+   "cut": false,
+   "d": 1.42,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 31.02,
+   "rt": 31.983333333332798,
+   "phase": "duel",
+   "wait": "",
+   "mode": "falling",
+   "gt": 22.26362456104122,
+   "ei": 5,
+   "P": 0,
+   "B": 100,
+   "act": null,
+   "cw": -22.26362456104122,
+   "cut": false,
+   "d": 1.25,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 32,
+   "rt": 32.99999999999941,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 23.15063666292137,
+   "ei": 6,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -23.15063666292137,
+   "cut": false,
+   "d": 15.17,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 33,
+   "rt": 34.01666666666602,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 24.16730332958798,
+   "ei": 6,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -24.16730332958798,
+   "cut": false,
+   "d": 7.06,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 34,
+   "rt": 35.03333333333263,
+   "phase": "intro",
+   "wait": "",
+   "mode": "intro",
+   "gt": 25.18396999625459,
+   "ei": 6,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -25.18396999625459,
+   "cut": false,
+   "d": 4.51,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 35.02,
+   "rt": 36.08333333333257,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 26.23396999625453,
+   "ei": 6,
+   "P": 0,
+   "B": 0,
+   "act": {
+    "id": 7,
+    "T": 26.97296999625454,
+    "t0": 26.008969996254542
+   },
+   "cw": -26.23396999625453,
+   "cut": false,
+   "d": 2.62,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 36,
+   "rt": 37.09999999999918,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 26.99318230859516,
+   "ei": 6,
+   "P": 0,
+   "B": 27,
+   "act": null,
+   "cw": -26.99318230859516,
+   "cut": true,
+   "d": 1.87,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 37.02,
+   "rt": 38.14999999999912,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 27.251959643807968,
+   "ei": 6,
+   "P": 0,
+   "B": 53,
+   "act": null,
+   "cw": -27.251959643807968,
+   "cut": true,
+   "d": 1.47,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 38.02,
+   "rt": 39.19999999999906,
+   "phase": "duel",
+   "wait": "",
+   "mode": "retreat",
+   "gt": 27.96651441084449,
+   "ei": 6,
+   "P": 0,
+   "B": 65,
+   "act": null,
+   "cw": -27.96651441084449,
+   "cut": false,
+   "d": 1.72,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 39.02,
+   "rt": 40.21666666666567,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 28.85594418542635,
+   "ei": 6,
+   "P": 0,
+   "B": 68,
+   "act": null,
+   "cw": -28.85594418542635,
+   "cut": false,
+   "d": 1.35,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 40,
+   "rt": 41.233333333332276,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 29.872610852092958,
+   "ei": 6,
+   "P": 0,
+   "B": 68,
+   "act": {
+    "id": 8,
+    "T": 30.66572751875968,
+    "t0": 28.91427751875968
+   },
+   "cw": -29.872610852092958,
+   "cut": false,
+   "d": 1.35,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 41.02,
+   "rt": 42.283333333332216,
+   "phase": "duel",
+   "wait": "",
+   "mode": "falling",
+   "gt": 30.682610852092925,
+   "ei": 6,
+   "P": 0,
+   "B": 100,
+   "act": null,
+   "cw": 0.9399999999999871,
+   "cut": false,
+   "d": 1.36,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 42.02,
+   "rt": 43.299999999998825,
+   "phase": "duel",
+   "wait": "",
+   "mode": "falling",
+   "gt": 30.96342832464026,
+   "ei": 6,
+   "P": 0,
+   "B": 100,
+   "act": null,
+   "cw": 0.6591825274526499,
+   "cut": false,
+   "d": 0.12,
+   "hold": null,
+   "wind": 0.32,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 43,
+   "rt": 44.316666666665434,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 31.92093549037397,
+   "ei": 7,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -31.92093549037397,
+   "cut": false,
+   "d": 20.43,
+   "hold": null,
+   "wind": 0.36,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 44,
+   "rt": 45.33333333333204,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 32.93760215704058,
+   "ei": 7,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -32.93760215704058,
+   "cut": false,
+   "d": 7.29,
+   "hold": null,
+   "wind": 0.39,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 45.03,
+   "rt": 46.38333333333198,
+   "phase": "intro",
+   "wait": "",
+   "mode": "intro",
+   "gt": 33.98760215704052,
+   "ei": 7,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -33.98760215704052,
+   "cut": false,
+   "d": 4.51,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 46.02,
+   "rt": 47.39999999999859,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 35.00426882370713,
+   "ei": 7,
+   "P": 0,
+   "B": 0,
+   "act": {
+    "id": 9,
+    "T": 36.093135490373804,
+    "t0": 34.74593549037381
+   },
+   "cw": -35.00426882370713,
+   "cut": false,
+   "d": 2.61,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 47.02,
+   "rt": 48.4166666666652,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 36.02093549037374,
+   "ei": 7,
+   "P": 0,
+   "B": 0,
+   "act": {
+    "id": 9,
+    "T": 36.093135490373804,
+    "t0": 34.74593549037381
+   },
+   "cw": -36.02093549037374,
+   "cut": false,
+   "d": 1.87,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 48.03,
+   "rt": 49.46666666666514,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 36.24908261828526,
+   "ei": 7,
+   "P": 0,
+   "B": 43,
+   "act": null,
+   "cw": -36.24908261828526,
+   "cut": true,
+   "d": 1.49,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 49.03,
+   "rt": 50.51666666666508,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 36.90016045893032,
+   "ei": 7,
+   "P": 0,
+   "B": 75,
+   "act": null,
+   "cw": -36.90016045893032,
+   "cut": true,
+   "d": 1.46,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 50.02,
+   "rt": 51.53333333333169,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 37.633080672234286,
+   "ei": 7,
+   "P": 0,
+   "B": 84,
+   "act": null,
+   "cw": -37.633080672234286,
+   "cut": false,
+   "d": 1.45,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 51.03,
+   "rt": 52.58333333333163,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 38.680200342381504,
+   "ei": 7,
+   "P": 0,
+   "B": 84,
+   "act": {
+    "id": 10,
+    "T": 38.94420034238154,
+    "t0": 37.98020034238154
+   },
+   "cw": -38.680200342381504,
+   "cut": false,
+   "d": 1.35,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 52.02,
+   "rt": 53.59999999999824,
+   "phase": "duel",
+   "wait": "",
+   "mode": "falling",
+   "gt": 39.056227673028474,
+   "ei": 7,
+   "P": 0,
+   "B": 100,
+   "act": null,
+   "cw": 0.8406393360196844,
+   "cut": false,
+   "d": 1.6,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 53.03,
+   "rt": 54.64999999999818,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 39.71185831399572,
+   "ei": 8,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -39.71185831399572,
+   "cut": false,
+   "d": 15.04,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 54.03,
+   "rt": 55.66666666666479,
+   "phase": "intro",
+   "wait": "",
+   "mode": "arrive",
+   "gt": 40.72852498066233,
+   "ei": 8,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -40.72852498066233,
+   "cut": false,
+   "d": 9.55,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 55.03,
+   "rt": 56.6833333333314,
+   "phase": "intro",
+   "wait": "",
+   "mode": "intro",
+   "gt": 41.74519164732894,
+   "ei": 8,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -41.74519164732894,
+   "cut": false,
+   "d": 4.51,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 56.03,
+   "rt": 57.699999999998006,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 42.761858313995546,
+   "ei": 8,
+   "P": 0,
+   "B": 0,
+   "act": null,
+   "cw": -42.761858313995546,
+   "cut": false,
+   "d": 2.75,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 57.02,
+   "rt": 58.716666666664615,
+   "phase": "duel",
+   "wait": "",
+   "mode": "attack",
+   "gt": 43.778524980662155,
+   "ei": 8,
+   "P": 0,
+   "B": 0,
+   "act": {
+    "id": 11,
+    "T": 43.88485831399553,
+    "t0": 42.936858313995536
+   },
+   "cw": -43.778524980662155,
+   "cut": false,
+   "d": 2.18,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 58.03,
+   "rt": 59.766666666664555,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 44.02325668129678,
+   "ei": 8,
+   "P": 0,
+   "B": 27,
+   "act": null,
+   "cw": -44.02325668129678,
+   "cut": true,
+   "d": 1.55,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 59.03,
+   "rt": 60.816666666664496,
+   "phase": "duel",
+   "wait": "",
+   "mode": "staggered",
+   "gt": 44.655501084840715,
+   "ei": 8,
+   "P": 0,
+   "B": 59,
+   "act": null,
+   "cw": -44.655501084840715,
+   "cut": true,
+   "d": 1.54,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  },
+  {
+   "at": 60.02,
+   "rt": 61.833333333331105,
+   "phase": "duel",
+   "wait": "",
+   "mode": "stalk",
+   "gt": 45.38883108819138,
+   "ei": 8,
+   "P": 0,
+   "B": 68,
+   "act": null,
+   "cw": -45.38883108819138,
+   "cut": false,
+   "d": 1.47,
+   "hold": null,
+   "wind": 0.4,
+   "paused": false,
+   "losses": 0
+  }
+ ],
+ "ev": [
+  {
+   "at": 0.03,
+   "t": "fightStart",
+   "rt": 0,
+   "ei": 4
+  },
+  {
+   "at": 0.9,
+   "t": "estep",
+   "rt": 0.92
+  },
+  {
+   "at": 1.8,
+   "t": "swing",
+   "rt": 1.8,
+   "k": "dash"
+  },
+  {
+   "at": 2,
+   "t": "tell",
+   "rt": 2.03,
+   "n": "rush",
+   "sh": "line"
+  },
+  {
+   "at": 2.15,
+   "t": "whiff",
+   "rt": 2.21
+  },
+  {
+   "at": 3.22,
+   "t": "strike",
+   "rt": 3.28,
+   "n": "rush"
+  },
+  {
+   "at": 3.52,
+   "t": "hit",
+   "rt": 3.58,
+   "n": "rush"
+  },
+  {
+   "at": 3.83,
+   "t": "camcut",
+   "rt": 3.91
+  },
+  {
+   "at": 3.93,
+   "t": "swing",
+   "rt": 4,
+   "k": "slash1"
+  },
+  {
+   "at": 4.07,
+   "t": "cut",
+   "rt": 4.17
+  },
+  {
+   "at": 4.12,
+   "t": "flank",
+   "rt": 4.17
+  },
+  {
+   "at": 4.32,
+   "t": "swing",
+   "rt": 4.43,
+   "k": "slash2"
+  },
+  {
+   "at": 4.48,
+   "t": "cut",
+   "rt": 4.61
+  },
+  {
+   "at": 4.53,
+   "t": "flank",
+   "rt": 4.61
+  },
+  {
+   "at": 4.73,
+   "t": "swing",
+   "rt": 4.88,
+   "k": "slash3"
+  },
+  {
+   "at": 5.03,
+   "t": "cut",
+   "rt": 5.16
+  },
+  {
+   "at": 5.08,
+   "t": "flank",
+   "rt": 5.16
+  },
+  {
+   "at": 5.35,
+   "t": "swing",
+   "rt": 5.51,
+   "k": "slash1"
+  },
+  {
+   "at": 5.52,
+   "t": "cut",
+   "rt": 5.68
+  },
+  {
+   "at": 5.73,
+   "t": "swing",
+   "rt": 5.91,
+   "k": "slash2"
+  },
+  {
+   "at": 5.9,
+   "t": "deflected",
+   "rt": 6.08
+  },
+  {
+   "at": 5.95,
+   "t": "tell",
+   "rt": 6.08,
+   "n": "hangeki",
+   "sh": "arc"
+  },
+  {
+   "at": 6.75,
+   "t": "strike",
+   "rt": 6.97,
+   "n": "hangeki"
+  },
+  {
+   "at": 6.85,
+   "t": "touch",
+   "rt": 7.05
+  },
+  {
+   "at": 6.88,
+   "t": "perfect",
+   "rt": 7.09
+  },
+  {
+   "at": 6.97,
+   "t": "swing",
+   "rt": 7.18,
+   "k": "counter"
+  },
+  {
+   "at": 7.97,
+   "t": "cut",
+   "rt": 8.23
+  },
+  {
+   "at": 8.38,
+   "t": "swing",
+   "rt": 8.67,
+   "k": "slash1"
+  },
+  {
+   "at": 8.55,
+   "t": "cut",
+   "rt": 8.83
+  },
+  {
+   "at": 8.77,
+   "t": "swing",
+   "rt": 9.07,
+   "k": "slash2"
+  },
+  {
+   "at": 8.93,
+   "t": "cut",
+   "rt": 9.24
+  },
+  {
+   "at": 9.35,
+   "t": "swing",
+   "rt": 9.67,
+   "k": "slash3"
+  },
+  {
+   "at": 9.48,
+   "t": "eflow",
+   "rt": 9.83
+  },
+  {
+   "at": 9.62,
+   "t": "eblock",
+   "rt": 9.94
+  },
+  {
+   "at": 10.58,
+   "t": "eflow",
+   "rt": 10.95
+  },
+  {
+   "at": 11.58,
+   "t": "tell",
+   "rt": 11.94,
+   "n": "dash",
+   "sh": "line"
+  },
+  {
+   "at": 12.3,
+   "t": "strike",
+   "rt": 12.69,
+   "n": "dash"
+  },
+  {
+   "at": 12.57,
+   "t": "touch",
+   "rt": 12.95
+  },
+  {
+   "at": 12.6,
+   "t": "perfect",
+   "rt": 12.99
+  },
+  {
+   "at": 12.68,
+   "t": "swing",
+   "rt": 13.08,
+   "k": "counter"
+  },
+  {
+   "at": 13.65,
+   "t": "cut",
+   "rt": 14.08
+  },
+  {
+   "at": 13.7,
+   "t": "break",
+   "rt": 14.08
+  },
+  {
+   "at": 13.73,
+   "t": "issen",
+   "rt": 14.17
+  },
+  {
+   "at": 15.23,
+   "t": "victory",
+   "rt": 15.72
+  },
+  {
+   "at": 15.32,
+   "t": "fightEnd",
+   "rt": 15.83,
+   "ei": 4
+  },
+  {
+   "at": 15.32,
+   "t": "arrive",
+   "rt": 15.83,
+   "k": "front"
+  },
+  {
+   "at": 15.32,
+   "t": "fightStart",
+   "rt": 15.83,
+   "ei": 5
+  },
+  {
+   "at": 16.08,
+   "t": "arriveGo",
+   "rt": 16.6,
+   "k": "front"
+  },
+  {
+   "at": 17.08,
+   "t": "arrived",
+   "rt": 17.62
+  },
+  {
+   "at": 17.98,
+   "t": "estep",
+   "rt": 18.53
+  },
+  {
+   "at": 18.35,
+   "t": "tell",
+   "rt": 18.91,
+   "n": "dash",
+   "sh": "line"
+  },
+  {
+   "at": 18.97,
+   "t": "strike",
+   "rt": 19.52,
+   "n": "dash"
+  },
+  {
+   "at": 19.2,
+   "t": "touch",
+   "rt": 19.77
+  },
+  {
+   "at": 19.23,
+   "t": "perfect",
+   "rt": 19.82
+  },
+  {
+   "at": 19.32,
+   "t": "swing",
+   "rt": 19.9,
+   "k": "counter"
+  },
+  {
+   "at": 20.28,
+   "t": "cut",
+   "rt": 20.92
+  },
+  {
+   "at": 20.73,
+   "t": "swing",
+   "rt": 21.36,
+   "k": "slash1"
+  },
+  {
+   "at": 20.9,
+   "t": "cut",
+   "rt": 21.52
+  },
+  {
+   "at": 21.08,
+   "t": "swing",
+   "rt": 21.76,
+   "k": "slash2"
+  },
+  {
+   "at": 21.25,
+   "t": "cut",
+   "rt": 21.93
+  },
+  {
+   "at": 21.7,
+   "t": "swing",
+   "rt": 22.37,
+   "k": "slash3"
+  },
+  {
+   "at": 21.83,
+   "t": "estep",
+   "rt": 22.52
+  },
+  {
+   "at": 21.97,
+   "t": "eblock",
+   "rt": 22.64
+  },
+  {
+   "at": 22.53,
+   "t": "estep",
+   "rt": 23.22
+  },
+  {
+   "at": 22.9,
+   "t": "tell",
+   "rt": 23.61,
+   "n": "quick",
+   "sh": "arc"
+  },
+  {
+   "at": 23.75,
+   "t": "strike",
+   "rt": 24.5,
+   "n": "quick"
+  },
+  {
+   "at": 23.88,
+   "t": "touch",
+   "rt": 24.6
+  },
+  {
+   "at": 23.92,
+   "t": "perfect",
+   "rt": 24.67
+  },
+  {
+   "at": 24,
+   "t": "swing",
+   "rt": 24.73,
+   "k": "counter"
+  },
+  {
+   "at": 25,
+   "t": "cut",
+   "rt": 25.78
+  },
+  {
+   "at": 25.42,
+   "t": "swing",
+   "rt": 26.22,
+   "k": "slash1"
+  },
+  {
+   "at": 25.58,
+   "t": "cut",
+   "rt": 26.39
+  },
+  {
+   "at": 25.8,
+   "t": "swing",
+   "rt": 26.62,
+   "k": "slash2"
+  },
+  {
+   "at": 25.97,
+   "t": "cut",
+   "rt": 26.8
+  },
+  {
+   "at": 26.38,
+   "t": "swing",
+   "rt": 27.22,
+   "k": "slash3"
+  },
+  {
+   "at": 26.55,
+   "t": "estep",
+   "rt": 27.39
+  },
+  {
+   "at": 26.65,
+   "t": "eblock",
+   "rt": 27.49
+  },
+  {
+   "at": 27.25,
+   "t": "estep",
+   "rt": 28.12
+  },
+  {
+   "at": 27.65,
+   "t": "tell",
+   "rt": 28.52,
+   "n": "thrust",
+   "sh": "line"
+  },
+  {
+   "at": 28.57,
+   "t": "strike",
+   "rt": 29.47,
+   "n": "thrust"
+  },
+  {
+   "at": 28.73,
+   "t": "touch",
+   "rt": 29.62
+  },
+  {
+   "at": 28.77,
+   "t": "perfect",
+   "rt": 29.67
+  },
+  {
+   "at": 28.85,
+   "t": "swing",
+   "rt": 29.75,
+   "k": "counter"
+  },
+  {
+   "at": 29.78,
+   "t": "cut",
+   "rt": 30.73
+  },
+  {
+   "at": 29.83,
+   "t": "break",
+   "rt": 30.73
+  },
+  {
+   "at": 30,
+   "t": "issen",
+   "rt": 30.93
+  },
+  {
+   "at": 31.48,
+   "t": "victory",
+   "rt": 32.49
+  },
+  {
+   "at": 31.57,
+   "t": "fightEnd",
+   "rt": 32.6,
+   "ei": 5
+  },
+  {
+   "at": 31.57,
+   "t": "arrive",
+   "rt": 32.6,
+   "k": "front"
+  },
+  {
+   "at": 31.57,
+   "t": "fightStart",
+   "rt": 32.6,
+   "ei": 6
+  },
+  {
+   "at": 32.33,
+   "t": "arriveGo",
+   "rt": 33.37,
+   "k": "front"
+  },
+  {
+   "at": 33.47,
+   "t": "arrived",
+   "rt": 34.53
+  },
+  {
+   "at": 34.37,
+   "t": "estep",
+   "rt": 35.45
+  },
+  {
+   "at": 34.8,
+   "t": "tell",
+   "rt": 35.86,
+   "n": "kesa",
+   "sh": "arc"
+  },
+  {
+   "at": 35.55,
+   "t": "strike",
+   "rt": 36.65,
+   "n": "kesa"
+  },
+  {
+   "at": 35.68,
+   "t": "touch",
+   "rt": 36.77
+  },
+  {
+   "at": 35.72,
+   "t": "perfect",
+   "rt": 36.82
+  },
+  {
+   "at": 35.8,
+   "t": "swing",
+   "rt": 36.9,
+   "k": "counter"
+  },
+  {
+   "at": 36.77,
+   "t": "cut",
+   "rt": 37.91
+  },
+  {
+   "at": 37.18,
+   "t": "swing",
+   "rt": 38.35,
+   "k": "slash1"
+  },
+  {
+   "at": 37.35,
+   "t": "cut",
+   "rt": 38.52
+  },
+  {
+   "at": 37.57,
+   "t": "swing",
+   "rt": 38.75,
+   "k": "slash2"
+  },
+  {
+   "at": 37.73,
+   "t": "cut",
+   "rt": 38.92
+  },
+  {
+   "at": 38.15,
+   "t": "swing",
+   "rt": 39.35,
+   "k": "slash3"
+  },
+  {
+   "at": 38.28,
+   "t": "estep",
+   "rt": 39.52
+  },
+  {
+   "at": 38.42,
+   "t": "eblock",
+   "rt": 39.62
+  },
+  {
+   "at": 39.05,
+   "t": "tell",
+   "rt": 40.27,
+   "n": "over",
+   "sh": "line"
+  },
+  {
+   "at": 40.53,
+   "t": "strike",
+   "rt": 41.8,
+   "n": "over"
+  },
+  {
+   "at": 40.73,
+   "t": "touch",
+   "rt": 41.98
+  },
+  {
+   "at": 40.77,
+   "t": "perfect",
+   "rt": 42.03
+  },
+  {
+   "at": 40.82,
+   "t": "break",
+   "rt": 42.03
+  },
+  {
+   "at": 40.85,
+   "t": "issen",
+   "rt": 42.12
+  },
+  {
+   "at": 42.35,
+   "t": "victory",
+   "rt": 43.67
+  },
+  {
+   "at": 42.43,
+   "t": "fightEnd",
+   "rt": 43.78,
+   "ei": 6
+  },
+  {
+   "at": 42.43,
+   "t": "arrive",
+   "rt": 43.78,
+   "k": "pass"
+  },
+  {
+   "at": 42.43,
+   "t": "fightStart",
+   "rt": 43.78,
+   "ei": 7
+  },
+  {
+   "at": 43.2,
+   "t": "arriveGo",
+   "rt": 44.55,
+   "k": "pass"
+  },
+  {
+   "at": 44.43,
+   "t": "arrived",
+   "rt": 45.82
+  },
+  {
+   "at": 45.33,
+   "t": "estep",
+   "rt": 46.73
+  },
+  {
+   "at": 45.77,
+   "t": "tell",
+   "rt": 47.14,
+   "n": "over",
+   "sh": "line"
+  },
+  {
+   "at": 46.85,
+   "t": "strike",
+   "rt": 48.27,
+   "n": "over"
+  },
+  {
+   "at": 47.05,
+   "t": "touch",
+   "rt": 48.47
+  },
+  {
+   "at": 47.05,
+   "t": "perfect",
+   "rt": 48.49
+  },
+  {
+   "at": 47.13,
+   "t": "swing",
+   "rt": 48.57,
+   "k": "counter"
+  },
+  {
+   "at": 48.1,
+   "t": "cut",
+   "rt": 49.56
+  },
+  {
+   "at": 48.52,
+   "t": "swing",
+   "rt": 50,
+   "k": "slash1"
+  },
+  {
+   "at": 48.68,
+   "t": "cut",
+   "rt": 50.17
+  },
+  {
+   "at": 48.9,
+   "t": "swing",
+   "rt": 50.4,
+   "k": "slash2"
+  },
+  {
+   "at": 49.07,
+   "t": "cut",
+   "rt": 50.57
+  },
+  {
+   "at": 49.48,
+   "t": "swing",
+   "rt": 51,
+   "k": "slash3"
+  },
+  {
+   "at": 49.62,
+   "t": "estep",
+   "rt": 51.17
+  },
+  {
+   "at": 49.75,
+   "t": "eblock",
+   "rt": 51.27
+  },
+  {
+   "at": 50.32,
+   "t": "tell",
+   "rt": 51.88,
+   "n": "kesa",
+   "sh": "arc"
+  },
+  {
+   "at": 51.1,
+   "t": "strike",
+   "rt": 52.67,
+   "n": "kesa"
+  },
+  {
+   "at": 51.23,
+   "t": "touch",
+   "rt": 52.8
+  },
+  {
+   "at": 51.27,
+   "t": "perfect",
+   "rt": 52.85
+  },
+  {
+   "at": 51.32,
+   "t": "break",
+   "rt": 52.85
+  },
+  {
+   "at": 51.35,
+   "t": "issen",
+   "rt": 52.93
+  },
+  {
+   "at": 52.88,
+   "t": "victory",
+   "rt": 54.49
+  },
+  {
+   "at": 52.97,
+   "t": "fightEnd",
+   "rt": 54.62,
+   "ei": 7
+  },
+  {
+   "at": 52.97,
+   "t": "arrive",
+   "rt": 54.62,
+   "k": "front"
+  },
+  {
+   "at": 52.97,
+   "t": "fightStart",
+   "rt": 54.62,
+   "ei": 8
+  },
+  {
+   "at": 53.73,
+   "t": "arriveGo",
+   "rt": 55.38,
+   "k": "front"
+  },
+  {
+   "at": 54.87,
+   "t": "arrived",
+   "rt": 56.55
+  },
+  {
+   "at": 55.77,
+   "t": "estep",
+   "rt": 57.47
+  },
+  {
+   "at": 56.17,
+   "t": "tell",
+   "rt": 57.87,
+   "n": "kesa",
+   "sh": "arc"
+  },
+  {
+   "at": 56.92,
+   "t": "strike",
+   "rt": 58.65,
+   "n": "kesa"
+  },
+  {
+   "at": 57.05,
+   "t": "touch",
+   "rt": 58.77
+  },
+  {
+   "at": 57.08,
+   "t": "perfect",
+   "rt": 58.82
+  },
+  {
+   "at": 57.17,
+   "t": "swing",
+   "rt": 58.9,
+   "k": "counter"
+  },
+  {
+   "at": 58.13,
+   "t": "cut",
+   "rt": 59.91
+  },
+  {
+   "at": 58.55,
+   "t": "swing",
+   "rt": 60.35,
+   "k": "slash1"
+  },
+  {
+   "at": 58.72,
+   "t": "cut",
+   "rt": 60.52
+  },
+  {
+   "at": 58.93,
+   "t": "swing",
+   "rt": 60.75,
+   "k": "slash2"
+  },
+  {
+   "at": 59.1,
+   "t": "cut",
+   "rt": 60.92
+  },
+  {
+   "at": 59.52,
+   "t": "swing",
+   "rt": 61.33,
+   "k": "slash3"
+  },
+  {
+   "at": 59.68,
+   "t": "estep",
+   "rt": 61.52
+  },
+  {
+   "at": 59.78,
+   "t": "eblock",
+   "rt": 61.61
+  }
+ ]
+}

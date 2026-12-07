@@ -1,0 +1,232 @@
+{
+ "1": {
+  "fightsPerRun": 15.7,
+  "minPerRun": 3.8,
+  "tellsPerFight": 3.08,
+  "tellGap": {
+   "p10": 1.68,
+   "med": 4.18,
+   "p90": 5.16
+  },
+  "fightDur": {
+   "med": 12.3,
+   "p90": 20.82
+  },
+  "moves": {
+   "kesa": 971,
+   "over": 418,
+   "hangeki": 141,
+   "dash": 157,
+   "quick": 224,
+   "quick2": 132,
+   "thrust": 80,
+   "kaeshi": 148,
+   "sweep": 114,
+   "gyakuF": 279,
+   "rush": 38,
+   "leap": 54,
+   "hangekiL": 144
+  },
+  "inputs": {
+   "touch": 2.47,
+   "swing:counter": 2.16,
+   "swing:slash1": 2.17,
+   "swing:slash2": 1.96,
+   "swing:slash3": 1.44,
+   "swing:dash": 0.01
+  },
+  "dist": {
+   "close": 0.583,
+   "near": 0.224,
+   "mid": 0.112,
+   "far": 0.081
+  }
+ },
+ "2": {
+  "fightsPerRun": 18.6,
+  "minPerRun": 3.9,
+  "tellsPerFight": 2.68,
+  "tellGap": {
+   "p10": 1.31,
+   "med": 2.6,
+   "p90": 5.27
+  },
+  "fightDur": {
+   "med": 11.74,
+   "p90": 18.18
+  },
+  "moves": {
+   "rush": 98,
+   "kesa": 524,
+   "quick": 259,
+   "thrust": 186,
+   "kaeshi": 526,
+   "dash": 482,
+   "quick2": 229,
+   "hangekiL": 56,
+   "over": 147,
+   "sweep": 135,
+   "gyakuF": 110,
+   "leap": 175,
+   "hangeki": 72
+  },
+  "inputs": {
+   "swing:mawari": 3.98,
+   "mawari": 3.98,
+   "touch": 2.14,
+   "swing:counter": 0.48,
+   "swing:slash1": 0.84,
+   "swing:dash": 0.1,
+   "swing:slash2": 0.23,
+   "swing:slash3": 0.05
+  },
+  "dist": {
+   "close": 0.419,
+   "near": 0.292,
+   "mid": 0.182,
+   "far": 0.107
+  }
+ },
+ "3": {
+  "fightsPerRun": 18.4,
+  "minPerRun": 3.9,
+  "tellsPerFight": 2.7,
+  "tellGap": {
+   "p10": 1.58,
+   "med": 2.7,
+   "p90": 5.36
+  },
+  "fightDur": {
+   "med": 12.01,
+   "p90": 18.58
+  },
+  "moves": {
+   "kesa": 549,
+   "gyakuF": 127,
+   "dash": 468,
+   "leap": 156,
+   "kaeshi": 504,
+   "thrust": 209,
+   "quick": 251,
+   "rush": 87,
+   "quick2": 198,
+   "hangeki": 61,
+   "over": 138,
+   "sweep": 141,
+   "hangekiL": 83
+  },
+  "inputs": {
+   "touch": 2.19,
+   "swing:mawari": 4.12,
+   "mawari": 4.12,
+   "swing:counter": 0.49,
+   "swing:slash1": 0.93,
+   "swing:slash2": 0.24,
+   "swing:kaze": 0.12,
+   "kazenori": 0.12,
+   "swing:slash3": 0.05,
+   "swing:dash": 0.09
+  },
+  "dist": {
+   "close": 0.435,
+   "near": 0.292,
+   "mid": 0.178,
+   "far": 0.096
+  }
+ },
+ "4": {
+  "fightsPerRun": 19.9,
+  "minPerRun": 3.6,
+  "tellsPerFight": 1.98,
+  "tellGap": {
+   "p10": 1.66,
+   "med": 2.67,
+   "p90": 5.57
+  },
+  "fightDur": {
+   "med": 9.69,
+   "p90": 15.37
+  },
+  "moves": {
+   "kesa": 1014,
+   "gyakuF": 255,
+   "rush": 32,
+   "thrust": 61,
+   "kaeshi": 168,
+   "leap": 38,
+   "sweep": 45,
+   "over": 383,
+   "hangekiL": 43,
+   "dash": 144,
+   "hangeki": 33,
+   "quick": 78,
+   "quick2": 65
+  },
+  "inputs": {
+   "touch": 1.6,
+   "swing:mawari": 3.36,
+   "mawari": 3.36,
+   "swing:counter": 0.39,
+   "swing:slash1": 0.77,
+   "swing:kaze": 0.04,
+   "kazenori": 0.04,
+   "swing:slash2": 0.21,
+   "swing:slash3": 0.04,
+   "swing:dash": 0.03
+  },
+  "dist": {
+   "close": 0.42,
+   "near": 0.327,
+   "mid": 0.143,
+   "far": 0.109
+  }
+ },
+ "5": {
+  "fightsPerRun": 19.4,
+  "minPerRun": 3.8,
+  "tellsPerFight": 2.57,
+  "tellGap": {
+   "p10": 0.92,
+   "med": 2.61,
+   "p90": 5.28
+  },
+  "fightDur": {
+   "med": 11.22,
+   "p90": 15.27
+  },
+  "moves": {
+   "sweep": 253,
+   "kaeshi": 544,
+   "kesa": 510,
+   "gyakuF": 226,
+   "quick": 273,
+   "thrust": 112,
+   "pierce": 147,
+   "leap": 59,
+   "dash": 191,
+   "hangekiL": 50,
+   "over": 324,
+   "quick2": 215,
+   "rush": 29,
+   "hangeki": 56
+  },
+  "inputs": {
+   "touch": 2.04,
+   "swing:mawari": 3.49,
+   "mawari": 3.49,
+   "swing:slash1": 0.78,
+   "swing:counter": 0.41,
+   "swing:slash2": 0.21,
+   "swing:slash3": 0.03,
+   "swing:dash": 0.02,
+   "swing:kaze": 0.04,
+   "kazenori": 0.04
+  },
+  "dist": {
+   "close": 0.422,
+   "near": 0.332,
+   "mid": 0.146,
+   "far": 0.1
+  }
+ }
+}
