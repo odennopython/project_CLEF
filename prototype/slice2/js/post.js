@@ -42,7 +42,7 @@ export function makePost(renderer, opt) {
       vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
       vec3 col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
       if (first > 0.5) { col = (any(isnan(col)) || any(isinf(col))) ? vec3(0.0) : max(col, 0.0);   // 入口で NaN・Inf・負を落とす：一画素の NaN が縮小のたびに 2 倍に広がり、黒い円の塊になっていた（docs/89 R-1。発生源は法線 0 の頂点、world.js・chars.js で直した）
-        float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 0.75) / 1.5, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.010; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）
+        float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 1.05) / 1.6, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.004; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）。2026-12-07 統括：膝 0.75→1.05、全体 0.010→0.004（日の当たる肌・白い服まで乳白に霞み、寄りが眠かった）
       gl_FragColor = vec4(col, 1.0);
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const mUp = sm(/* glsl */`uniform sampler2D t, add; uniform vec2 px; uniform float w; varying vec2 vUv;
