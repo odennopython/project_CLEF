@@ -188,7 +188,8 @@ def build_sfx():
         sfx(n, [L('k:interface-sounds/' + k, fo=0.05)], how='Kenney Interface Sounds ' + k + '（' + h + '）', rms=-16)
     # ── ステージの小さな出来事（ステージごとに読む）
     sfx('crow', [L('sel:corvus-macrorhynchos-cry1', dur=0.6, fo=0.15)], how='ハシブトガラス（効果音ラボ）', rms=-16)
-    sfx('furin', [L('fs:501168', t0=0.33, dur=2.2, fo=0.9)], how='風鈴（501168）', rms=-16)
+    sfx('furin', [L('fs:501168', t0=0.33, dur=2.2, fo=0.9)], how='風鈴（501168）。終幕（S5 の ending）の一度だけの風鈴', rms=-16)
+    sfx('furin_noki', [L('fs:67112', t0=1.0, dur=1.95, hp=1500, fo=0.45)], how='軒の風鈴（S1・S2）：金沢の軒先の風鈴の録音（67112）から 1.0 秒〜の連打 1.95 秒、1.5kHz 高域通過（車・街の低い音を落とす）。終幕の風鈴（4.26kHz のガラス）と別の音（2.79kHz の金属質）', rms=-16)
     sfx('clank', [L('fs:270589', dur=1.0, lp=3000, fo=0.4)], how='金床の一打（270589、低域通過）', rms=-16)
     sfx('creak', [L('fs:119468', t0=0.0, dur=1.6, fi=0.08, fo=0.5)], how='金属の軋み（119468）', rms=-16, br='64k', sr=22050)
     sfx('flap', [L('fs:386797', t0=0.4, dur=1.4, fi=0.05, fo=0.4)], how='旗のはためき（386797）', rms=-16, br='64k', sr=22050)

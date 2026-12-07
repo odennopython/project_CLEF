@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # font_subset.py（docs/91 §3.2）：画面に出す字だけを書体から抜き出して woff2 にする（自前配信。Google Fonts へ行かない）。
 #   明朝＝Shippori Mincho Medium（見出し・項目）、ゴシック＝Zen Kaku Gothic New Medium（小さな欧文の見出し・数字）。どちらも SIL OFL 1.1（assets/fonts/OFL-*.txt）。
-#   字の集め方：js/home.js・js/ui.js・index.html の中の、和文（かな・漢字・約物）と ASCII。字を足したら実行し直す（足りない字は端末の明朝に落ちる＝崩れはしない）。
+#   字の集め方：js/home.js・js/ui.js・js/a2hs.js・index.html の中の、和文（かな・漢字・約物）と ASCII。字を足したら実行し直す（足りない字は端末の明朝に落ちる＝崩れはしない）。
 #   OFL：書体名を変えずに配る時は「改変版」に当たるが、Shippori Mincho・Zen Kaku Gothic New の OFL には Reserved Font Name の指定が無い（OFL.txt の冒頭）。
 #   使い方：FONT_SRC=/path/to/ttf python3 tools/font_subset.py
 import os, sys
@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 SRC = os.environ.get('FONT_SRC') or sys.exit('FONT_SRC を指定（元の TTF の置き場）')
 import re
 text = ''
-for f in ['js/home.js', 'js/ui.js']:
+for f in ['js/home.js', 'js/ui.js', 'js/a2hs.js']:
     src = open(os.path.join(ROOT, f), encoding='utf-8').read()
     src = re.sub(r'/\*.*?\*/', '', src, flags=re.S); src = re.sub(r'(?m)(^|[^:\\])//.*$', r'\1', src)   # 注釈は画面に出ないので除く
     text += ''.join(re.findall(r"'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`", src))                       # 文字列の中だけ

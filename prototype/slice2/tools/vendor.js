@@ -1,6 +1,6 @@
 // 外部 CDN を使わないための自前配信（docs/78 §47）。npm から現在と完全に同じ版を取り、prototype/slice2/vendor/ と assets/vrm/ に置く。
 //   node tools/vendor.js            … three・three-vrm を置き直す。VRM は無い時だけ取る
-//   VRM_SRC=<dir> node tools/vendor.js … VRM を手元の写し（madjin_vrm-samples_master_vroid_stable_AvatarSample_X.vrm か AvatarSample_X.vrm）から置く
+//   VRM_SRC=<dir> node tools/vendor.js … VRM を手元の写し（madjin_vrm-samples_master_vroid_stable_AvatarSample_X.vrm か AvatarSample_X.vrm）から置く。置いた VRM は tools/vrm_slim.py で軽くする（docs/78 §51）
 // 版を上げる時は THREE・VRM_LIB を変え、index.html の importmap と js/main.js の basis の道を同じ名前に直す（道に版が入る＝service worker は中身を変わらない物として扱う）。
 // 置いた物の一覧・sha256・出所は vendor/VERSIONS.json に書く。
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), { execFileSync } = require('child_process');
@@ -31,8 +31,9 @@ for (const f of ['lib/three-vrm.module.min.js', 'LICENSE']) { cp(path.join(V, f)
 const VRMD = path.join(ROOT, 'assets', 'vrm'); fs.mkdirSync(VRMD, { recursive: true });
 for (const k of ['A', 'B', 'C']) {
   const dst = path.join(VRMD, 'AvatarSample_' + k + '.vrm');
-  if (process.env.VRM_SRC) { const d = process.env.VRM_SRC, c = [path.join(d, 'madjin_vrm-samples_master_vroid_stable_AvatarSample_' + k + '.vrm'), path.join(d, 'AvatarSample_' + k + '.vrm')].find((f) => fs.existsSync(f)); if (!c) throw new Error('VRM が無い：' + k); cp(c, dst); }
-  else if (!fs.existsSync(dst)) execFileSync('curl', ['-fsSL', '-o', dst, VRM_URL + k + '.vrm']);
+  let fresh = !!process.env.VRM_SRC; if (process.env.VRM_SRC) { const d = process.env.VRM_SRC, c = [path.join(d, 'madjin_vrm-samples_master_vroid_stable_AvatarSample_' + k + '.vrm'), path.join(d, 'AvatarSample_' + k + '.vrm')].find((f) => fs.existsSync(f)); if (!c) throw new Error('VRM が無い：' + k); cp(c, dst); }
+  else if (!fs.existsSync(dst)) { execFileSync('curl', ['-fsSL', '-o', dst, VRM_URL + k + '.vrm']); fresh = true; }
+  if (fresh) execFileSync('python3', ['-I', path.join(__dirname, 'vrm_slim.py'), dst, dst], { stdio: 'inherit' });   // 元の写し（約 14MB）→ 軽くした物（約 2.5MB）。docs/78 §51
   rec('assets/vrm/AvatarSample_' + k + '.vrm', 'github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_' + k + '.vrm＝VRoid Studio の見本の第三者の写し');
 }
 fs.writeFileSync(path.join(VEN, 'VERSIONS.json'), JSON.stringify({ made: 'tools/vendor.js', three: THREE, threeVrm: VRM_LIB, files: list }, null, 1) + '\n');

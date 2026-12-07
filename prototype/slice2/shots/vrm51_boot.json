@@ -1,0 +1,277 @@
+{
+ "tool": "scratch vrm_perf.js（tools/boot_perf.js の measure と同じ：swiftshader、遅延 150ms・下り 1.6MB/s、stage=1&fresh&q=low）",
+ "before": "be60d43（VRM 41.6MB）",
+ "after": "§51（VRM 7.3MB）",
+ "runs": [
+  {
+   "name": "before",
+   "first": {
+    "fp": 464,
+    "fcp": null,
+    "dcl": 3160,
+    "ready": 43570,
+    "mainMs": 31396,
+    "sw": false,
+    "reqs": 121,
+    "js": 47,
+    "MB": 43.8,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 108,
+    "fcp": null,
+    "dcl": 314,
+    "ready": 12697,
+    "mainMs": 4294,
+    "sw": true,
+    "reqs": 122,
+    "js": 47,
+    "MB": 0,
+    "fromSW": 63
+   }
+  },
+  {
+   "name": "after",
+   "first": {
+    "fp": 472,
+    "fcp": null,
+    "dcl": 3260,
+    "ready": 68881,
+    "mainMs": 16823,
+    "sw": false,
+    "reqs": 122,
+    "js": 48,
+    "MB": 19.7,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 168,
+    "fcp": null,
+    "dcl": 318,
+    "ready": 12845,
+    "mainMs": 6930,
+    "sw": true,
+    "reqs": 123,
+    "js": 48,
+    "MB": 0,
+    "fromSW": 64
+   }
+  },
+  {
+   "name": "before",
+   "first": {
+    "fp": 464,
+    "fcp": null,
+    "dcl": 3197,
+    "ready": 38066,
+    "mainMs": 30341,
+    "sw": false,
+    "reqs": 121,
+    "js": 47,
+    "MB": 43.8,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 76,
+    "fcp": null,
+    "dcl": 235,
+    "ready": 7065,
+    "mainMs": 3067,
+    "sw": true,
+    "reqs": 122,
+    "js": 47,
+    "MB": 0,
+    "fromSW": 63
+   }
+  },
+  {
+   "name": "after",
+   "first": {
+    "fp": 456,
+    "fcp": null,
+    "dcl": 3323,
+    "ready": 21806,
+    "mainMs": 14550,
+    "sw": false,
+    "reqs": 122,
+    "js": 48,
+    "MB": 19.7,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 104,
+    "fcp": null,
+    "dcl": 244,
+    "ready": 6749,
+    "mainMs": 2617,
+    "sw": true,
+    "reqs": 123,
+    "js": 48,
+    "MB": 0,
+    "fromSW": 64
+   }
+  },
+  {
+   "name": "before",
+   "first": {
+    "fp": 464,
+    "fcp": null,
+    "dcl": 3254,
+    "ready": 42187,
+    "mainMs": 32164,
+    "sw": false,
+    "reqs": 121,
+    "js": 47,
+    "MB": 43.8,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 260,
+    "fcp": null,
+    "dcl": 435,
+    "ready": 10083,
+    "mainMs": 3979,
+    "sw": true,
+    "reqs": 122,
+    "js": 47,
+    "MB": 0,
+    "fromSW": 63
+   }
+  },
+  {
+   "name": "after",
+   "first": {
+    "fp": 532,
+    "fcp": null,
+    "dcl": 3197,
+    "ready": 23320,
+    "mainMs": 14846,
+    "sw": false,
+    "reqs": 122,
+    "js": 48,
+    "MB": 19.7,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 180,
+    "fcp": null,
+    "dcl": 362,
+    "ready": 9016,
+    "mainMs": 2343,
+    "sw": true,
+    "reqs": 123,
+    "js": 48,
+    "MB": 0,
+    "fromSW": 64
+   }
+  },
+  {
+   "name": "before",
+   "first": {
+    "fp": 584,
+    "fcp": null,
+    "dcl": 3316,
+    "ready": 40443,
+    "mainMs": 31599,
+    "sw": false,
+    "reqs": 121,
+    "js": 47,
+    "MB": 43.8,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 104,
+    "fcp": null,
+    "dcl": 338,
+    "ready": 10287,
+    "mainMs": 4034,
+    "sw": true,
+    "reqs": 122,
+    "js": 47,
+    "MB": 0,
+    "fromSW": 63
+   }
+  },
+  {
+   "name": "after",
+   "first": {
+    "fp": 496,
+    "fcp": null,
+    "dcl": 3251,
+    "ready": 27017,
+    "mainMs": 16202,
+    "sw": false,
+    "reqs": 122,
+    "js": 48,
+    "MB": 19.7,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 108,
+    "fcp": null,
+    "dcl": 284,
+    "ready": 10316,
+    "mainMs": 2125,
+    "sw": true,
+    "reqs": 123,
+    "js": 48,
+    "MB": 0,
+    "fromSW": 64
+   }
+  },
+  {
+   "name": "before",
+   "first": {
+    "fp": 468,
+    "fcp": null,
+    "dcl": 3181,
+    "ready": 40351,
+    "mainMs": 30765,
+    "sw": false,
+    "reqs": 121,
+    "js": 47,
+    "MB": 43.8,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 76,
+    "fcp": null,
+    "dcl": 206,
+    "ready": 9245,
+    "mainMs": 3291,
+    "sw": true,
+    "reqs": 122,
+    "js": 47,
+    "MB": 0,
+    "fromSW": 63
+   }
+  },
+  {
+   "name": "after",
+   "first": {
+    "fp": 504,
+    "fcp": null,
+    "dcl": 3326,
+    "ready": 24132,
+    "mainMs": 14955,
+    "sw": false,
+    "reqs": 123,
+    "js": 48,
+    "MB": 19.7,
+    "fromSW": 0
+   },
+   "second": {
+    "fp": 96,
+    "fcp": null,
+    "dcl": 287,
+    "ready": 8595,
+    "mainMs": 2788,
+    "sw": true,
+    "reqs": 123,
+    "js": 48,
+    "MB": 0,
+    "fromSW": 64
+   }
+  }
+ ]
+}

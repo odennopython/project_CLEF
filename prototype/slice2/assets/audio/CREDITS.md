@@ -2,7 +2,7 @@
 
 `tools/audio_build.py` が `licenses.json` と一緒に書き出す（手で直さない）。ファイルごとの加工と元の素材は `licenses.json` の `files`。設計と規約の確かめは `docs/90-sound.md`。
 
-合計 85 ファイル、13.5 MB。生成日 2026-12-07。
+合計 86 ファイル、13.5 MB。生成日 2026-12-07。
 
 ## CC-BY 3.0（表示が必要）
 
@@ -76,6 +76,7 @@
 - Anime_drama_shing_sword_2.wav by Euphrosyyn — Euphrosyyn（freesound）<https://freesound.org/s/529019/>
 - skateboard drop 1 by FOSSarts — FOSSarts（freesound）<https://freesound.org/s/740121/>
 - Train passing Over Bridge 1 by Filmscore — Filmscore（freesound）<https://freesound.org/s/825412/>
+- city_street.aif by Heigh-hoo — Heigh-hoo（freesound）<https://freesound.org/s/67112/>
 - Fabric Flapping by IENBA — IENBA（freesound）<https://freesound.org/s/701647/>
 - Japanese Railroad Crossing - Gate Closing, Train Passing and Opening by KoimeMatsuchiya — KoimeMatsuchiya（freesound）<https://freesound.org/s/872621/>
 - Ocean Waves 04.wav by Lucas_Schacht — Lucas_Schacht（freesound）<https://freesound.org/s/534909/>

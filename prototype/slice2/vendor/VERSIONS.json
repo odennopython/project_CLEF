@@ -95,21 +95,21 @@
   },
   {
    "path": "assets/vrm/AvatarSample_A.vrm",
-   "bytes": 15096320,
-   "sha256": "b86b0b8a66d48911431d6f920a5211a974226f83aa672eca3f3dfade58ac346e",
-   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_A.vrm＝VRoid Studio の見本の第三者の写し"
+   "bytes": 2400940,
+   "sha256": "225df587d829226ab79afd950987bf79acc6d1f5edf61af6fae6885157f0b1a6",
+   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_A.vrm＝VRoid Studio の見本の第三者の写し。tools/vrm_slim.py で軽くした（元 15096320 バイト sha256 b86b0b8a66d48911431d6f920a5211a974226f83aa672eca3f3dfade58ac346e、docs/78 §51）"
   },
   {
    "path": "assets/vrm/AvatarSample_B.vrm",
-   "bytes": 15433736,
-   "sha256": "4a271bd3b5a3d19e054fd113ee154635b72e7141f4a8ccbcdba3c7f9cea6ee8d",
-   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_B.vrm＝VRoid Studio の見本の第三者の写し"
+   "bytes": 2835024,
+   "sha256": "51f88365dabf15830d87ac4f05863454988b0138bf3fb91c2d0b41b7541022e9",
+   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_B.vrm＝VRoid Studio の見本の第三者の写し。tools/vrm_slim.py で軽くした（元 15433736 バイト sha256 4a271bd3b5a3d19e054fd113ee154635b72e7141f4a8ccbcdba3c7f9cea6ee8d、docs/78 §51）"
   },
   {
    "path": "assets/vrm/AvatarSample_C.vrm",
-   "bytes": 13132268,
-   "sha256": "395d5b04696e888f07bc856ae01bf72a974b7e773132c7443dc59d1688045b8a",
-   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_C.vrm＝VRoid Studio の見本の第三者の写し"
+   "bytes": 2395396,
+   "sha256": "a65c0aa8adf6f05c67203ef7f9a27a158295b65797a5ed72612c3ec73cec0cb1",
+   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_C.vrm＝VRoid Studio の見本の第三者の写し。tools/vrm_slim.py で軽くした（元 13132268 バイト sha256 395d5b04696e888f07bc856ae01bf72a974b7e773132c7443dc59d1688045b8a、docs/78 §51）"
   }
  ]
 }

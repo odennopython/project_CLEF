@@ -64,7 +64,8 @@
     // UI（ui.js・home.js が sfx('ui_*') で呼ぶ。3 つだけ＝docs/91 §8 の依頼。docs/90 §2.6）
     ui_move: { f: ['ui_move'], lv: 0.35, jit: 0.02, pri: 1 }, ui_ok: { f: ['ui_ok'], lv: 0.45, jit: 0, pri: 2 }, ui_back: { f: ['ui_back'], lv: 0.4, jit: 0, pri: 2 },
     // ステージの小さな出来事（床の上。ambBus へ）
-    crow: { f: ['crow'], lv: 0.25, jit: 0.06, pri: 0, amb: 1, verb: 0.5 }, furin: { f: ['furin'], lv: 0.3, jit: 0.03, pri: 0, amb: 1, verb: 0.3 },
+    crow: { f: ['crow'], lv: 0.25, jit: 0.06, pri: 0, amb: 1, verb: 0.5 }, furin: { f: ['furin'], lv: 0.3, jit: 0.03, pri: 0, amb: 1, verb: 0.3 },   // furin＝終幕の一度だけの風鈴（S5）。軒の風鈴（S1・S2）は別の素材 furin_noki（docs/78 §51）
+    furin_noki: { f: ['furin_noki'], lv: 0.28, jit: 0.03, pri: 0, amb: 1, verb: 0.3 },
     clank: { f: ['clank'], lv: 0.18, jit: 0.1, pri: 0, amb: 1, verb: 0.6 }, creak: { f: ['creak'], lv: 0.25, jit: 0.1, pri: 0, amb: 1, verb: 0.4 },
     flap: { f: ['flap'], lv: 0.3, jit: 0.08, pri: 0, amb: 1 }, gull: { f: ['gull'], lv: 0.25, jit: 0.08, pri: 0, amb: 1, verb: 0.4 },
     maneki: { f: ['maneki'], lv: 0.45, jit: 0.02, pri: 2, verb: 0.3 }, taiko: { f: ['don'], lv: 0.3, jit: 0.04, pri: 0, amb: 1, verb: 0.8, lp: 700 },
@@ -73,7 +74,7 @@
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'perfect', 'ukeru', 'early', 'late', 'wind_ret', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'tell', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
   const CORE2 = ['guard', 'uke', 'blocked', 'hurt', 'finisher', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'thunk', 'roll', 'mawari', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter',
     'don', 'clear', 'tier_up', 'boss_bell'];
-  const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin', 'clank'], 2: ['crow', 'furin', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust'] };
+  const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank'], 2: ['crow', 'furin_noki', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust'] };
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
   const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
     3: ['wind_soft', 'wind_strong', 's3_river', 's3_mushi'], 4: ['wind_strong', 'howl', 's4_rain', 's4_roof'], 5: ['wind_strong', 'howl', 's4_rain', 's5_sea', 's5_storm', 's5_dawn'] };
@@ -469,7 +470,7 @@
     if (!quiet && (S1 || S2 || S3 || SN === 0) && now >= EV.crow) { EV.crow = now + rnd(25, 60) * (S1 ? 2.5 : 1); const n = Math.random() < 0.5 ? 2 : 3, p = rnd(-0.8, 0.8); for (let j = 0; j < n; j++) fire('crow', { at: now + 0.1 + j * rnd(0.5, 0.7), pan: p, gain: fk * (j === n - 1 ? 0.8 : 1) }); }
     if ((S1 || S2) && now >= EV.furin) { EV.furin = now + 0.25;   // 軒の風鈴：風の強さで鳴る確率が上がる（凪では鳴らない。最初の段で一つだけ）
       if (WL > 0.01 && !quiet) { const pr = !A.s1.first ? 1 : 0.22 * Math.pow(Math.max(0, (WL - 0.05) / 0.95), 1.1) * (fight ? 0.6 : 1) * (S2 ? 1.2 : 1);
-        if (Math.random() < pr) { A.s1.first = true; A.s1.nFurin++; fire('furin', { pan: rnd(-0.8, 0.8), gain: (0.5 + 0.5 * Math.min(1, WL * 2)) * fk, rate: rnd(0.96, 1.05) }); } } }
+        if (Math.random() < pr) { A.s1.first = true; A.s1.nFurin++; fire('furin_noki', { pan: rnd(-0.8, 0.8), gain: (0.5 + 0.5 * Math.min(1, WL * 2)) * fk, rate: rnd(0.96, 1.05) }); } } }
     if ((S1 || S3 || S4) && now >= EV.clank && !quiet) { EV.clank = now + rnd(6, 16); A.s1.nClank++; A.s4.nClank++; fire('clank', { pan: rnd(-0.9, -0.2), rate: rnd(0.8, 1.2), gain: fk }); }
     if (S2 && now >= EV.taiko && !quiet) { const du = R.s2 ? R.s2.dusk : 0, boss = !!(R.s2 && R.s2.set >= 10), pre = !!(R.s2 && R.s2.set >= 9 && R.state && R.state.foes && R.state.foe >= R.state.foes - 1);
       EV.taiko = now + rnd(9, 17) * (1.15 - 0.5 * du); if (!boss && !pre) { A.s1.nTaiko++; const p = rnd(-0.7, 0.2), b = now + 0.2;   // 遠い太鼓：どん、どん、どどん（ボスでは鳴らさない）

@@ -179,6 +179,13 @@
    "source": "freesound"
   },
   {
+   "title": "city_street.aif by Heigh-hoo",
+   "author": "Heigh-hoo",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/67112/",
+   "source": "freesound"
+  },
+  {
    "title": "Fabric Flapping by IENBA",
    "author": "IENBA",
    "license": "CC0 1.0",
@@ -2224,7 +2231,7 @@
    "file": "sfx/furin.mp3",
    "kind": "sfx",
    "bytes": 26376,
-   "processing": "風鈴（501168）",
+   "processing": "風鈴（501168）。終幕（S5 の ending）の一度だけの風鈴",
    "sources": [
     {
      "source": "freesound",
@@ -2237,6 +2244,27 @@
      "retrieved": "2026-12-07",
      "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
      "key": "fs:501168"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/furin_noki.mp3",
+   "kind": "sfx",
+   "bytes": 23868,
+   "processing": "軒の風鈴（S1・S2）：金沢の軒先の風鈴の録音（67112）から 1.0 秒〜の連打 1.95 秒、1.5kHz 高域通過（車・街の低い音を落とす）。終幕の風鈴（4.26kHz のガラス）と別の音（2.79kHz の金属質）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "city_street.aif by Heigh-hoo",
+     "author": "Heigh-hoo",
+     "url": "https://freesound.org/s/67112/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った。作品ページの説明：A wind chime hung at a house balcony, Kanazawa, Japan.",
+     "key": "fs:67112"
     }
    ],
    "attribution_required": false

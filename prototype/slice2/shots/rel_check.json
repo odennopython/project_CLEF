@@ -1,10 +1,10 @@
 {
- "at": "2026-12-07T06:00:26.967Z",
+ "at": "2026-12-07T06:44:14.913Z",
  "ext": [
   {
    "q": "stage=1&fresh",
    "ready": true,
-   "ms": 7493,
+   "ms": 5745,
    "errs": [],
    "ext": [],
    "info": {
@@ -22,7 +22,7 @@
   {
    "q": "stage=2&fresh",
    "ready": true,
-   "ms": 9380,
+   "ms": 6523,
    "errs": [],
    "ext": [],
    "info": {
@@ -40,7 +40,7 @@
   {
    "q": "stage=3&fresh",
    "ready": true,
-   "ms": 6343,
+   "ms": 5891,
    "errs": [],
    "ext": [],
    "info": {
@@ -58,7 +58,7 @@
   {
    "q": "stage=4&fresh",
    "ready": true,
-   "ms": 7989,
+   "ms": 5868,
    "errs": [],
    "ext": [],
    "info": {
@@ -76,7 +76,7 @@
   {
    "q": "stage=5&fresh",
    "ready": true,
-   "ms": 7269,
+   "ms": 6980,
    "errs": [],
    "ext": [],
    "info": {
@@ -94,7 +94,7 @@
   {
    "q": "ring&fresh",
    "ready": true,
-   "ms": 8839,
+   "ms": 7969,
    "errs": [],
    "ext": [],
    "info": {
@@ -112,7 +112,7 @@
   {
    "q": "dev&stage=3&set=6&fresh",
    "ready": true,
-   "ms": 6778,
+   "ms": 9159,
    "errs": [],
    "ext": [],
    "info": {
@@ -120,7 +120,7 @@
     "standIn": null,
     "tex": true,
     "vrm": [
-     "idb",
+     "net",
      "net"
     ],
     "sw": true,
@@ -130,7 +130,7 @@
   {
    "q": "stage=0&fresh",
    "ready": true,
-   "ms": 4440,
+   "ms": 8476,
    "errs": [],
    "ext": [],
    "info": {
@@ -149,30 +149,30 @@
  "offline": {
   "first": {
    "ready": true,
-   "ms": 10919,
+   "ms": 14527,
    "errs": [],
    "sw": {
-    "build": "0fbde3df08e9",
+    "build": "01f5630975d5",
     "sw": 1,
-    "cur": "kz-shell-mxcv37ak-0fbde3df",
+    "cur": "kz-shell-mxcwts0a-01f56309",
     "next": null,
     "foundAt": 0,
     "promotedAt": 0,
     "caches": {
      "kz-lib-three-vrm@3.6.1+three@0.187.0": 13,
      "kz-meta": 1,
-     "kz-shell-mxcv37ak-0fbde3df": 50,
-     "kz-assets": 89
+     "kz-shell-mxcwts0a-01f56309": 51,
+     "kz-assets": 99
     },
-    "usageMB": 101.1,
-    "quotaMB": 10341
+    "usageMB": 46.7,
+    "quotaMB": 10287
    }
   },
   "second": [
    {
     "q": "stage=1",
     "ready": true,
-    "ms": 8281,
+    "ms": 8682,
     "errs": [],
     "info": {
      "stage": 1,
@@ -185,28 +185,28 @@
      "sw": true,
      "fail": null,
      "sw2": {
-      "build": "0fbde3df08e9",
+      "build": "01f5630975d5",
       "sw": 1,
-      "cur": "kz-shell-mxcv37ak-0fbde3df",
+      "cur": "kz-shell-mxcwts0a-01f56309",
       "next": null,
       "foundAt": 0,
       "promotedAt": 0,
       "caches": {
        "kz-lib-three-vrm@3.6.1+three@0.187.0": 13,
        "kz-meta": 1,
-       "kz-shell-mxcv37ak-0fbde3df": 50,
-       "kz-assets": 89
+       "kz-shell-mxcwts0a-01f56309": 51,
+       "kz-assets": 99
       },
-      "usageMB": 68.3,
-      "quotaMB": 10308
+      "usageMB": 41.3,
+      "quotaMB": 10281
      },
-     "idbMB": 3.6
+     "idbMB": 3.3
     }
    },
    {
     "q": "stage=3&fresh",
     "ready": true,
-    "ms": 4076,
+    "ms": 4370,
     "errs": [],
     "info": {
      "stage": 3,
@@ -223,7 +223,7 @@
    {
     "q": "stage=5&fresh",
     "ready": true,
-    "ms": 4442,
+    "ms": 4406,
     "errs": [],
     "info": {
      "stage": 5,
@@ -240,7 +240,7 @@
    {
     "q": "ring&fresh",
     "ready": true,
-    "ms": 4313,
+    "ms": 3692,
     "errs": [],
     "info": {
      "stage": "ring",
@@ -257,7 +257,7 @@
    {
     "q": "dev&stage=4&set=boss&fresh",
     "ready": true,
-    "ms": 5173,
+    "ms": 4019,
     "errs": [],
     "info": {
      "stage": 4,
