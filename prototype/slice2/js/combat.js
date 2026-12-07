@@ -564,7 +564,12 @@ function makeSim(o) {
             tween(En, gx, gz, dur2, smooth); S.nextBurst = gt + dur2 + lerp(E.pause[0], E.pause[1], r()) * (S.wGap || 1); S.modeUntil = Math.max(S.modeUntil, gt + dur2 + 0.2); emit('eflow'); return; }
           if (Math.abs(ax) > 0.35) { S.stalkDir = ax > 0 ? 1 : -1; lat = Math.max(Math.abs(lat), E.lat[1], Math.min(1.9, Math.abs(ax) * f.d * 0.6)); } }
         const sx2 = -f.z * S.stalkDir, sz2 = f.x * S.stalkDir;
-        const dx = sx2 * lat + f.x * rad, dz = sz2 * lat + f.z * rad, dur = 0.26 + Math.hypot(dx, dz) * 0.07;
+        let dx = sx2 * lat + f.x * rad; const dz = sz2 * lat + f.z * rad;
+        // 立ち位置の横のずれ（docs/100 §1.3、カメラ 3 巡目）：相手は主人公の正面ではなく、道の上で横へ 0.6〜1.5m（中ほど約 1m）ずれた側（S.laneSg）に立つ。
+        //   カメラはこの側の斜め後ろから撮る＝二人が画の上で左右に離れる（重なりをカメラを真横へ回して避けない）。側は戦いの始めの相手の居る側（無ければ道の中ほどの側）。一歩の行き先を帯へ寄せるだけ（確率・時間は変えない）
+        if (!S.laneSg) S.laneSg = Math.abs(En.x - P.x) > 0.3 ? Math.sign(En.x - P.x) : (P.x > 0 ? -1 : 1);
+        { const rel = (En.x + dx - P.x) * S.laneSg, relC = clamp(rel, 0.6, 1.5); dx += (relC - rel) * S.laneSg; }
+        const dur = 0.26 + Math.hypot(dx, dz) * 0.07;
         tween(En, En.x + dx, En.z + dz, dur, easeOut); if (Math.abs(En.x) > C.roadW / 2 - 0.6) S.stalkDir = -S.stalkDir;
         S.nextBurst = gt + dur + lerp(E.pause[0], E.pause[1], r()) * (S.phase === 1 ? 1 : 0.7) * (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);
         emit('estep');
@@ -795,7 +800,7 @@ function makeSim(o) {
     S.duoLook = null; if (won && S.duoCarry && FT[S.ei].foe > 0) { S.E = S.duoCarry.E; En.B = S.duoCarry.B; S.duoLook = S.duoCarry.look; } S.duoCarry = null;   // 交互の 2 人：残った方が 2 人目として続ける（体幹も持ち越す）
     if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）
     else { P.x = 0; P.z = 0; En.x = 0; En.z = 4.5; En.yaw = Math.PI; S.camYaw = 0; placeBack(); }
-    S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; if (!arr) setMode('intro', 0.9); fsReset(); emit('fightStart', { ei: S.ei, retry: !won, arrive: arr, restart, look: S.duoLook }); windBegin();
+    S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; S.laneSg = 0; if (!arr) setMode('intro', 0.9); fsReset(); emit('fightStart', { ei: S.ei, retry: !won, arrive: arr, restart, look: S.duoLook }); windBegin();
   }
   S.next = () => { if (!S.fightOver) return; S.gateAsked = false; nextFight(); };
   // 開発者モード（js/dev.js、docs/78 §45）：無敵（体力ほぼ無限）と、相手を即倒す。通常の遊びでは触られない

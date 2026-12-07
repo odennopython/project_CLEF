@@ -362,7 +362,7 @@ export function makePresent(o) {
         _dv.set(-f.x * bk + bx * ls, 0, -(-f.z * bk + bz * ls)).normalize(); const dist = dist0 * dm; let ok = true;
         if (camera) { camera.updateMatrixWorld(true); for (const q of [0.25, 0.5, 0.75, 1]) for (const hy of [0.15, 0.6]) { const w = ride.localToWorld(V(k.x + _dv.x * dist * q, hy, k.z + _dv.z * dist * q)).project(camera), sxp = w.x * 0.5 + 0.5, syp = 0.5 - w.y * 0.5; if (sxp < 0.07 || sxp > 0.93 || syp > 0.92 || w.z > 1) ok = false; } }
         pick = { x: _dv.x, z: _dv.z, dist, ls }; if (ok) break; }
-      k.dx = pick.x; k.dz = pick.z; k.dist = pick.dist; k.side = Math.sign(bx * Math.cos(S.camYaw || 0) - bz * Math.sin(S.camYaw || 0)); k.ls = pick.ls; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
+      k.dx = pick.x; k.dz = pick.z; k.dist = pick.dist; if (cam.setLoseAim) cam.setLoseAim({ x: k.x, z: k.z, dx: k.dx, dz: k.dz, dist: k.dist });   /* 負けの画（cam.js）に投げ出される先を渡す */ k.side = Math.sign(bx * Math.cos(S.camYaw || 0) - bz * Math.sin(S.camYaw || 0)); k.ls = pick.ls; k.turns = h.kind === 'tsuki' ? 1.25 : 1.25; k.vy = h.kind === 'sweep' ? 3.6 : h.kind === 'kesa' ? 2.2 : 2.9; k.hits = 0; k.air = true;
       X.jy = 0; X.flip = 0; X.ry = 0; X.bf = 0; X.bspin = 0; X.bjy = 0; hero.ext.leanX = hero.ext.leanZ = 0;
       const bp = hero.board.getWorldPosition(V()); if (hero.looseBoard) hero.looseBoard(V(-k.dx * 1.6 + k.dz * 0.8, 1.6, -k.dz * 1.6 - 2.2)); fx.splash(ride.worldToLocal(bp.clone()), 14, 1.2); cam.shakeBy(0.08); cam.kick(0.6);
       k.plan = tumblePlan(hero, k.dx, k.dz - 0.5, -k.dx * 1.6 + k.dz * 0.8, -k.dz * 1.6 - 2.2);   // 回り方は相手の落車と同じ（docs/78 §28）。動き＝投げ出された向き＋路面に対して前、板の抜けた向き＝looseBoard の速さ

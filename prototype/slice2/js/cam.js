@@ -41,6 +41,8 @@ function makeOcc() {
 
 // ステージ1の構図：視線の高さ +m・画角 +°・カメラの高さ +m（?nc=視線,画角,高さ で確かめ用に上書き）
 const NOON_CAM = (() => { const d = { look: 1.1, fov: 6.0, h: -0.3, back: 1.8 }; try { const q = window.RIDE.query; if (q && q.has('nc')) { const a = q.get('nc').split(',').map(Number); d.look = a[0]; d.fov = a[1]; d.h = a[2]; if (isFinite(a[3])) d.back = a[3]; } } catch (e) {} return d; })();
+// 戦いの既定の画（3 巡目、docs/100 §1.3）の値：視線の横の角 th°（道の向きから）・見下ろし pitch°・画角 fov°・主人公の身長 hT（?cam3=th,pitch,fov,hT で確かめ用に上書き）
+const CAM3 = (() => { const d = { th: 17, pitch: 21, fov: 52, hT: 0.24 }; try { const q = window.RIDE.query; if (q && q.has('cam3')) { const a = q.get('cam3').split(',').map(Number); ['th', 'pitch', 'fov', 'hT'].forEach((k, i) => { if (isFinite(a[i])) d[k] = a[i]; }); } } catch (e) {} return d; })();
 export function makeCam(camera, ride, o = {}) {
   const R = window.RIDE || {};
   const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, slowIn: 0, t: 0, yaw: 0, win: 0, bank: 0, spdU: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3, yawLim: 35 * DEG, yawFix: 0, ext: 0, armX: 0, armK: 1,
@@ -108,6 +110,24 @@ export function makeCam(camera, ride, o = {}) {
     // 引いても入らない時（道の端・相手の後ろ）は画角を開く（最大 75°）。st.fov に要る画角（0＝足さない）
     const a = ang(want)[0], need = a > hf && a < 1.5 ? clamp(2 * Math.atan(Math.tan(a / hk) / (camera.aspect || 0.46)) / DEG, fov, 75) : fov; st.fov = st.fov || fov; st.fov += (need - st.fov) * (first ? 1 : Math.min(1, dt / (need > st.fov ? 0.06 : 0.3)));
     const q = at(st.k); return [q[0], pos[1] + st.k * 0.3, q[1]]; };
+  // ── 状況の円（docs/100 §1.3「画角は人物ではなく状況で決める」）：向き（水平の向き yaw・見下ろし pitch・画角 fov）を決めたまま、
+  //   点の一覧 pts（[{ x, z, y0（下）, y1（上）, hero }]、模擬の座標。主人公・攻める番の相手・待ち手・道の先の路面の点）が画の内（横の縁 mx・上 yTop・下 yBot）に入り、
+  //   主人公（hero: 1）の身長が画の高さの hT になる所へ、注視点（look）と距離 D を置く。主人公が hT のままでは入らない時だけ引く（身長は小さくなる）。
+  //   点の一覧を渡す形なので、相手が 2〜3 人の囲み（多対一）でもそのまま使える。返り値 { look, D, h（主人公の身長）, fit（全部入ったか） }
+  C.sit = (pts, o) => { const yaw = o.yaw, pit = o.pitch, th = Math.tan(o.fov * DEG / 2), tw = th * (camera.aspect || 0.46), cp = Math.cos(pit), sp = Math.sin(pit), sy = Math.sin(yaw), cy = Math.cos(yaw);
+    const d = [sy * cp, -sp, cy * cp], r = [cy, 0, -sy], u = [sy * sp, cp, cy * sp], mx = o.mx ?? 0.07, yTop = o.yTop ?? 0.07, yBot = o.yBot ?? 0.86, hT = o.hT ?? 0.24, yC = o.yC ?? 0.55;
+    let L = o.L0 ? o.L0.slice() : [0, 1, 0], D = o.D0 || 7, h = 0, fit = false;
+    if (!o.L0) { let n = 0; L = [0, 0, 0]; for (const q of pts) { const w = q.hero ? 2 : 1; L[0] += q.x * w; L[1] += (q.y0 + q.y1) / 2 * w; L[2] += q.z * w; n += w; } L = L.map((v) => v / n); }
+    for (let it = 0; it < 7; it++) { const c = [L[0] - d[0] * D, L[1] - d[1] * D, L[2] - d[2] * D]; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      const sc = (x, y, z) => { const qx = x - c[0], qy = y - c[1], qz = z - c[2], zc = Math.max(0.3, qx * d[0] + qy * d[1] + qz * d[2]); return [0.5 + 0.5 * (qx * r[0] + qz * r[2]) / zc / tw, 0.5 - 0.5 * (qx * u[0] + qy * u[1] + qz * u[2]) / zc / th]; };
+      for (const q of pts) { const a = sc(q.x, q.y0, q.z), b = sc(q.x, q.y1, q.z), hw = q.y1 > q.y0 + 0.1 ? 0.035 : 0; x0 = Math.min(x0, a[0] - hw, b[0] - hw); x1 = Math.max(x1, a[0] + hw, b[0] + hw); y0 = Math.min(y0, b[1]); y1 = Math.max(y1, a[1]); if (q.hero) h = a[1] - b[1]; }
+      const kx = (x1 - x0) / (1 - 2 * mx), ky = (y1 - y0) / (yBot - yTop), kf = Math.max(kx, ky); fit = kf <= 1.001;
+      const Dn = clamp(Math.max(D * h / hT, D * kf), o.dMin || 4.5, o.dMax || 14);   // 主人公が hT になる距離と、全部が入る距離の大きい方
+      // 横は真ん中へ、縦は点の束の中心を yC へ（注視点を画の右・上の向きに動かす）
+      const sx = ((x0 + x1) / 2 - 0.5) * 2 * tw * D, sv = (yC - (y0 + y1) / 2) * 2 * th * D; for (let i = 0; i < 3; i++) L[i] += r[i] * sx + u[i] * sv;
+      D = Dn; }
+    return { look: L, D, h, fit, dir: d }; };
+  C.loseAim = null; C.setLoseAim = (k) => { C.loseAim = k; };   // 負けの画：present.js の落車が決めた投げ出される向きと距離（乗り物の座標 { x, z, dx, dz, dist }）
   C.rotF = (f, deg) => { const a = deg * DEG, c = Math.cos(a), s = Math.sin(a); return { x: f.x * c + f.z * s, z: -f.x * s + f.z * c }; };   // 模擬の水平の向きを回す
   // とどめ：二つの画（相手の向こうの低い所から駆けてくる主人公 1.1 秒（擦れ違いは実 0.56 秒）、ゆっくり寄る → 抜けた先から残心 1.0 秒）。戻りはカット
   //   置き場は C.pick で選ぶ（上）。画 1 は主人公の行き先（相手の 2.3m 先）と相手を、画 2（段替わりの残心）は二人を、画の長さの間の 3 点で調べる
@@ -161,7 +181,7 @@ export function makeCam(camera, ride, o = {}) {
   //   道の外へ出ない：回り込みの横の量は、カメラの x が ±4.3m に収まるよう主人公の位置で左右を選ぶ（主人公が右寄りなら左へ回る）。置き場は当たり表でも確かめ、当たれば高く・内へ
   C.md = { rest: null, iai: false, siege: false, iv: 0, sv: 0 };
   C.fz = 0; C.heat = 0; C.pSw = 0; C.fSide = 1; C.sx = 0; C.sideW = 0; C.sideSg = 0;   // 戦いの画（下の「戦いの画」）：入りの重み・打ち合いの積もり・一拍の振り・横の側
-  if (R.bus && R.bus.on) R.bus.on('k', (ev) => { if (!ev) return; const t = ev.type; if (t === 'fightStart') { C.heat = 0; C.pSw = 0; C.fSide = -C.fSide; C.sx = 0; } else if (t === 'parry') C.heat += 0.22; else if (t === 'perfect') { C.heat += 0.35; C.pSw = 1; } else if (t === 'deflected') C.heat += 0.15; else if (t === 'cut' || t === 'hit') C.heat += 0.1; });
+  if (R.bus && R.bus.on) R.bus.on('k', (ev) => { if (!ev) return; const t = ev.type; if (t === 'fightStart') { C.heat = 0; C.pSw = 0; C.fSide = -C.fSide; C.sx = 0; C.sideSg = 0; C.roadSg = 0; C.fS = null; }   /* 既定の画の横の側・道の向きは戦いごとに選び直す（相手の立つ側＝S.laneSg に合わせる。docs/100 §1.3） */ else if (t === 'parry') C.heat += 0.22; else if (t === 'perfect') { C.heat += 0.35; C.pSw = 1; } else if (t === 'deflected') C.heat += 0.15; else if (t === 'cut' || t === 'hit') C.heat += 0.1; });
   if (R.bus && R.bus.on) { R.bus.on('title', () => { C.sideSg = 0; }); R.bus.on('duel:start', (d) => { if (!d || !d.n) C.sideSg = 0; }); }   // 横の側（180° の決まり）はステージの始め（題名・1 戦目）で選び直す
   C.glide = (dur) => { const d = isFinite(dur) ? +dur : 2.5; if (C.md.rest && C.md.rest.t < 0.1) return; C.md.rest = { t: 0, dur: clamp(d, 0.5, 12) }; C.stat.glideN = (C.stat.glideN || 0) + 1; };   // 模擬の 'modRest'（present.js）と R.bus の 'mod:rest' の両方から来る
   C.closeQ = null; const wr2 = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -216,8 +236,8 @@ export function makeCam(camera, ride, o = {}) {
       const hold = SH.t < d.tin || (SH.k === 'deflected' ? (S.rt < S.slowUntil || cnt || SH.t < 0.5) : S.rt < S.slowUntil); if (!hold || SH.t > d.maxHold) SH.out = 0; }
     if (SH.out < 0) { const u = Math.min(1, SH.t / d.tin); e = (d.smooth ? eOut(u) : eOutBack(u)) * (1 + d.push * Math.min(1, Math.max(0, SH.t - d.tin) / 0.6)); SH.peak = e; }
     else { SH.out += dt; const u = Math.min(1, SH.out / d.tout); e = (SH.peak || 1) * (1 - eInOut(u)); if (u >= 1) { SH.k = null; e = 0; } }
-    const mk = 0.5 + 0.5 * motK('shake'); SH.e = e; const em = e * mk;
-    const fq = 1 - 0.8 * C.fz;   /* 戦いの画（近く低い）の間は、寄りの足しを 2 割に（足すと手前の主人公が画の半分を超え、板と足が切れた＝shots/cf21_perfect_fz_perfect.jpg）。代わりに一拍は横へ振る（C.pSw） */
+    const mk = 0.5 + 0.5 * motK('shake'); SH.e = e; const em = e * mk * (SH.k === 'deflected' ? 1 - 0.7 * C.fz : 1);
+    const fq = 1 - (SH.k === 'parry' ? 1 : 0.8) * C.fz;   /* 3 巡目（docs/100 §1.3「寄りは決めの瞬間だけ」）：戦いの既定の画の間、ただの弾きは寄らない（画角の一蹴りとロールの跳ねは残す）。弾かれの振り上げは 3 割に（相手は立ち位置で主人公の横に出ている） */   /* 戦いの画（近く低い）の間は、寄りの足しを 2 割に（足すと手前の主人公が画の半分を超え、板と足が切れた＝shots/cf21_perfect_fz_perfect.jpg）。代わりに一拍は横へ振る（C.pSw） */
     SH.dx = (Fx * d.dolly * fq + Rx * d.side) * em; SH.dz = (Fz * d.dolly * fq + Rz * d.side) * em; SH.dy = d.up * em;
     SH.lx = (Fx * d.lookF + Rx * (d.lookS || 0)) * em; SH.lz = (Fz * d.lookF + Rz * (d.lookS || 0)) * em; SH.ly = d.lookY * em; SH.fov = d.fov * em * (1 - 0.5 * C.fz); SH.rz = SH.sg * d.roll * 0.4 * e * motK('shake'); };
   if (R.query && R.query.has('cam')) { const a = R.query.get('cam').split(',').map(Number); C.ovr = { camBack: a[0], camH: a[1], camSide: a[2], camLookY: a[3], camFov: a[4] }; if (isFinite(a[5])) C.shift = a[5]; if (isFinite(a[6])) C.lookSide = a[6]; }   // 調整用：?cam=後ろ,高さ,肩越し,注視の高さ,画角,画を上へ
@@ -259,34 +279,33 @@ export function makeCam(camera, ride, o = {}) {
         const iT = M.iai && S.mode === 'stalk' ? 1 : 0; M.iv += clamp(iT - M.iv, -dt * 3, dt * 0.55); const sT = M.siege && !['victory', 'falling', 'defeat', 'title'].includes(S.mode) ? 1 : 0; M.sv += clamp(sT - M.sv, -dt * 2, dt * 2);
         const fwd = 0.9 * M.iv + 1.1 * M.sv - 1.6 * r, lat = 0.8 * M.sv; tp[0] += Fx * fwd + Rx * lat; tp[2] += Fz * fwd + Rz * lat; tp[1] += 1.2 * r - 0.22 * M.iv - 0.3 * M.sv;
         tl[0] += Rx * 0.15 * M.sv; tl[2] += Rz * 0.15 * M.sv; tl[1] += 1.0 * r; tfov += 5 * r - 4 * M.iv + 2 * M.sv; C.stat.mdMax = Math.max(C.stat.mdMax || 0, r, M.iv, M.sv); }
-      // 戦いの画（統括の監査 2026-12-07 の 2 通。docs/78 §49.7b）：
-      //   旧（後ろから・遠く）は二人が画の高さの約 1/8、空が 35〜45%。主人公が相手に重なって隠し、隠れ率の超えの元にもなった。
-      //   (a) 打ち合いの間（二人が 1.8m より近い。3.2m までなじませる）は、横からの 3/4：二人を結ぶ線がカメラの軸と約 50°（近い 55°〜離れた 45°。統括の決め 2026-12-07：旧 60〜80° は縦の画面で人物が 0.21〜0.31 にしかならない）。カメラは二人の中点の横、少し後ろ（走る向きが画で斜めに読める）。
-      //       横の側はステージの間は替えない（180° の決まり。始めの戦いで、道の内側に置ける側を選んで固定：C.sideSg）。
-      //       距離は「人物が画の高さの 30%」と「二人の横の幅（体の幅 0.6m を足す）が画の幅の 86% に入る」の大きい方（4.0〜8.5m）。画角 54°、見下ろし 18°（打ち合いが積もるほど 15° まで低く。約 50° では道の奥が画に入るので、11° では空が画の 31% になった＝shots/sec60/r2_a1）。
-      //   (b) 寄って来る間・踏み込みで離れた間（3.2m より離れた）は、後ろ斜め 10°（積もると 24°）から、中点を見る近い画（距離 4.4m＋間の半分、15° 見下ろし）。
-      //   一拍（perfect）：低い所から見上げ（カメラ 0.55m・注視 1.25m）、5〜10% 寄る。0.4 秒でなじんで戻る（C.pSw）。下の SHOT の寄りは 2 割に落としたまま（寄りすぎの直しと喧嘩しない）。
-      //   道を横に見ない（±35°）は、(a) の重みの分だけ外す。当たり表・主人公を画の内に、はこの後で掛かる
+      // 戦いの既定の画（3 巡目、docs/100 §1.3・docs/78-slice2-log §49.9）。旧 2 巡目（docs/78 §49.7b・§49.7c：二人を結ぶ線から約 50° の横・身長 0.30）は、
+      //   道の先が画の外になり（進む向きが画の横）、人物が近すぎて全身の構えが切れた＝オーナーの試遊 1 回目「横すぎる・近すぎる」。物差しを「人物を大きく」から「読める」へ替えた：
+      //   見せる順 1 相手の予兆（全身の構え）2 間合い 3 道の先（進む向き）4 かっこよさ。迷ったら見やすさ。
+      //   (1) 向き：主人公の斜め後ろ・やや高め。視線の水平の向きは道の向き（相手が前に居れば前、後ろなら後ろ）から 30° 横、見下ろし 21°、画角 52°。
+      //       横の側は相手の立つ側（combat.js の S.laneSg＝相手は主人公から道の上で横へ約 1m ずれて立つ）。同じ側から撮ると、二人は画の上で左右に離れる＝重なりはカメラを回さず立ち位置で避ける。
+      //   (2) 注視と距離は「状況の円」（C.sit）：主人公・相手・道の先 5m の路面の点が画に入り、主人公の身長が画の高さの 0.24 になる所。入らない時だけ引く（相手が離れた時など）。
+      //       多対一では C.sitPts（S を受けて相手の一覧 [{x, z}] を返す関数）を置けば、その点も円に入る。
+      //   (3) 静かに：向きは決めたまま、動くのは注視と距離の平行移動（0.35 秒・引きは 0.3 秒・寄りは 1.0 秒でなじむ）。道の端で置き場が道の外へ出る時だけ、横の角を 30° → 10° へ浅く（1 秒に 20° まで）。
+      //       既定の画の向きの回る速さは、下の最後の上限で 1 秒に 60° まで（決めの瞬間・寄せの画は 145°）。
+      //   (4) 寄りは一拍（完璧な弾き）だけ：距離を 12% 詰める（角は変えない＝一度に変えるのは一つ）。0.4 秒で戻る（C.pSw）。旧の「低い所から見上げる」は角も高さも変わるので外した
       { const fm = S0 && !['title', 'intro', 'arrive', 'victory', 'falling', 'defeat'].includes(S.mode) && !C.md.rest && !(o.off && o.off.fightcam);
         C.fz += ((fm ? 1 : 0) - C.fz) * Math.min(1, dt * (fm ? 2.2 : 2.9)); C.heat = Math.max(0, C.heat - dt * 0.05); C.pSw = Math.max(0, C.pSw - dt / 0.4);
-        if (C.fz > 1e-3 && S.e) { const vh = C._h && C._h.root, ve = C._e && C._e.root && C._e.root.visible && !C._e.disposed ? C._e.root : null, E = ve ? { x: ve.position.x, z: -ve.position.z } : S.e, Pv = vh ? { x: vh.position.x, z: -vh.position.z } : P;   /* 見えている体の位置（模擬の点より、相手は踏み込みの分だけ前に居る。模擬の点では相手が画の右の縁から出た＝shots/sec60/side1） */
-          const h = clamp(C.heat, 0, 1), pw = C.pSw * C.pSw * (3 - 2 * C.pSw), d = Math.hypot(E.x - Pv.x, E.z - Pv.z), w = C.fz * C.fz * (3 - 2 * C.fz);
-          const Mx = (Pv.x + E.x) / 2, Mz = (Pv.z + E.z) / 2;
-          // (b) 寄りの画
-          const Db = 4.4 + 0.5 * Math.min(d, 7), thb = C.fSide * (10 + 14 * h) * DEG, cb = Math.cos(thb), sb = Math.sin(thb), bx = -(Fx * cb - Fz * sb), bz = -(Fx * sb + Fz * cb), pb = (15 - 2 * h) * DEG, lyb = 1.0 - 0.25 * h;
-          const fpB = [Mx + bx * Db, lyb + Db * Math.tan(pb), Mz + bz * Db], flB = [Mx, lyb, Mz]; { const nr = Math.min(Math.hypot(Pv.x - fpB[0], Pv.z - fpB[2]), Math.hypot(E.x - fpB[0], E.z - fpB[2])); if (nr < 3.9) { const k = 3.9 - nr; fpB[0] += bx * k; fpB[2] += bz * k; fpB[1] += k * Math.tan(pb); } }
-          // (a) 横からの 3/4
-          C.sx += (clamp((3.2 - d) / 1.4, 0, 1) - C.sx) * Math.min(1, dt * 3); const sw = C.sx * C.sx * (3 - 2 * C.sx); C.sideW = sw * w;
-          let ux = (E.x - Pv.x) / (d || 1), uz = (E.z - Pv.z) / (d || 1); if (d < 0.05) { ux = Fx; uz = Fz; } if (ux * Fx + uz * Fz < 0) { ux = -ux; uz = -uz; }   // 線は走る向きにそろえる（追い越しで側が跳ばない）
-          const th = (55 - 10 * clamp((d - 1.2) / 2.8, 0, 1)) * DEG,   /* 2026-12-07 統括の決め：約 50°（近い 55°〜離れた 45°）。重なりは各 15% まで許す */ ta = Math.tan(54 * DEG / 2), tw = ta * (camera.aspect || 0.46);
-          const offOf = (sg) => [uz * sg * Math.sin(th) - ux * Math.cos(th), -ux * sg * Math.sin(th) - uz * Math.cos(th)];
-          if (!C.sideSg) { const a = offOf(1), b = offOf(-1); C.sideSg = Math.abs(Mx + a[0] * 5) <= Math.abs(Mx + b[0] * 5) ? 1 : -1; C.stat.sideSg = C.sideSg; }
-          const [ox, oz] = offOf(C.sideSg), Dh = 1.6 / (0.30 * 2 * ta), Dw = (d * Math.sin(th) + 0.6) / (2 * tw * 0.86), Da = clamp(Math.max(Dh, Dw), 4.0, 8.5) * (1 - 0.08 * pw);
-          const pa = (18 - 3 * h) * DEG, lya = 1.0 - 0.2 * h, fpA = [Mx + ox * Da, lya + Da * Math.tan(pa), Mz + oz * Da], flA = [Mx, lya, Mz];
-          if (pw > 0) { fpA[1] += (0.55 - fpA[1]) * pw; flA[1] += (1.25 - flA[1]) * pw; fpB[1] += (0.55 - fpB[1]) * pw; flB[1] += (1.25 - flB[1]) * pw; }   // 一拍：低い所から見上げる
-          const fp = [0, 0, 0], fl = [0, 0, 0]; for (let i = 0; i < 3; i++) { fp[i] = fpB[i] + (fpA[i] - fpB[i]) * sw; fl[i] = flB[i] + (flA[i] - flB[i]) * sw; }
-          for (let i = 0; i < 3; i++) { tp[i] += (fp[i] - tp[i]) * w; tl[i] += (fl[i] - tl[i]) * w; } tfov += (50 + 4 * sw - tfov) * w;
-          C.stat.fzN = (C.stat.fzN || 0) + (w > 0.9 ? 1 : 0); C.stat.sideN = (C.stat.sideN || 0) + (C.sideW > 0.9 ? 1 : 0); } else C.sideW = 0; }
+        if (C.fz > 1e-3 && S.e) { const vh = C._h && C._h.root, ve = C._e && C._e.root && C._e.root.visible && !C._e.disposed ? C._e.root : null, E = ve ? { x: ve.position.x, z: -ve.position.z } : S.e, Pv = vh ? { x: vh.position.x, z: -vh.position.z } : P;   /* 見えている体の位置（模擬の点より、相手は踏み込みの分だけ前に居る＝shots/sec60/side1） */
+          const pw = C.pSw * C.pSw * (3 - 2 * C.pSw), w = C.fz * C.fz * (3 - 2 * C.fz), ez = E.z - Pv.z;
+          if (!C.roadSg) C.roadSg = ez >= -0.3 ? 1 : -1; else if (ez * C.roadSg < -1.2) { C.roadSg = -C.roadSg; cut = true; C.fS = null; }   // 相手が主人公の後ろへ回った（追い越し・入れ替わり）：道の後ろ向きへ切る
+          const lane = S.laneSg || (Math.abs(E.x - Pv.x) > 0.3 ? Math.sign(E.x - Pv.x) : (Pv.x > 0 ? -1 : 1));
+          if (!C.sideSg || (S.laneSg && C.sideSg !== S.laneSg && C.fz < 0.5)) { C.sideSg = lane; C.stat.sideSg = lane; }
+          const pts = [{ x: Pv.x, z: Pv.z, y0: 0, y1: 1.5, hero: 1 }, { x: E.x, z: E.z, y0: 0, y1: 2.0 }, { x: Pv.x, z: Pv.z + 5 * C.roadSg, y0: 0, y1: 0 }, { x: Pv.x * 0.5, z: Pv.z + 12 * C.roadSg, y0: 0, y1: 0 }];   // 主人公の身長は頭の骨の上 0.15m（約 1.5m。測り＝C.stats の pH と同じ）。相手の上は 2.0m（振りかぶった得物）。道の先は 5m と 12m の路面の点（12m は道の中ほど寄り）
+          if (C.sitPts) try { for (const q of C.sitPts(S) || []) pts.push({ x: q.x, z: q.z, y0: 0, y1: 2.0 }); } catch (er) { /* 一覧が無ければ一対一のまま */ }
+          const psi0 = C.roadSg > 0 ? 0 : Math.PI, pitch = CAM3.pitch * DEG, FOV = CAM3.fov, thE = CAM3.th * clamp(1 - (Math.abs(Pv.x) - 2.0) / 2.5 * 0.7, 0.3, 1), TH = [thE, thE - 3, thE - 6, thE - 9, 3].filter((v) => v >= 3),   /* 主人公が道の端（|x|>2m）に居る時は横の角を浅く（端で 0.3 倍）：道の中ほどの側から端の主人公を撮ると、視線が端の家並みへ向き、壁が画を占めた（負けの画の確かめ、lose_probe） */ xl = (C.xLim || 5) - 0.15, fresh = !C.fS || C.fz < 0.02;
+          const solve = (thd) => C.sit(pts, { yaw: psi0 - C.sideSg * thd * DEG * C.roadSg, pitch, fov: FOV, hT: CAM3.hT, yC: 0.55, yTop: 0.07, yBot: 0.86, mx: 0.07 });
+          let thT = 3, sol = null; for (const a of TH) { const r0 = solve(a), cx = r0.look[0] - r0.dir[0] * r0.D; if (Math.abs(cx) <= xl) { thT = a; sol = r0; break; } }
+          if (fresh) C.fS = { th: thT, L: null, D: 0 }; const F = C.fS; F.th += clamp(thT - F.th, -20 * dt, 20 * dt); if (!sol || Math.abs(F.th - thT) > 0.01) sol = solve(F.th);
+          if (!F.L) { F.L = sol.look.slice(); F.D = sol.D; } else { const kL = 1 - Math.exp(-dt / 0.35), kD = 1 - Math.exp(-dt / (sol.D > F.D ? 0.3 : 1.0)); for (let i = 0; i < 3; i++) F.L[i] += (sol.look[i] - F.L[i]) * kL; F.D += (sol.D - F.D) * kD; }
+          const dir = sol.dir, Dd = F.D * (1 - 0.12 * pw), fp = [F.L[0] - dir[0] * Dd, F.L[1] - dir[1] * Dd, F.L[2] - dir[2] * Dd], fl = [F.L[0] + dir[0] * 4, F.L[1] + dir[1] * 4, F.L[2] + dir[2] * 4];   // 注視は向きの先 4m（近い注視は小さな動きで向きが振れる）
+          for (let i = 0; i < 3; i++) { tp[i] += (fp[i] - tp[i]) * w; tl[i] += (fl[i] - tl[i]) * w; } tfov += (FOV - tfov) * w;
+          C.sideW = w; C.dfl = w > 0.9 && pw < 0.01; C.stat.fzN = (C.stat.fzN || 0) + (w > 0.9 ? 1 : 0); C.stat.sitOut = (C.stat.sitOut || 0) + (sol.fit ? 0 : 1); C.stat.thMin = Math.min(C.stat.thMin ?? 30, +F.th.toFixed(1)); } else { C.sideW = 0; C.dfl = false; C.fS = null; } }
       // 迎えの画（統括 2026-12-07 の 2 巡目 4）：旧は寄って来る間も後ろから追うだけで、相手は画の高さの 5〜11%、空が半分（shots/sec60/r2_before の 13〜15・27・39〜41・55〜57 秒目）。
       //   模擬の登場（地続き）は、相手が主人公の後ろから追い越して 7〜8m 先へ出て、4.5m 先で向き直る（intro）。道の先から来るのではない（道の先から来させるのは登場の動きの担当）。
       //   相手が見えて主人公の 4m より先に出た所（arrive・intro）で、主人公の斜め後ろ（2.4m 後ろ・道の中ほどの側へ 1.2m・高さ 1.1m）へ切り、相手だけを望遠で撮る（画角は相手が画の高さの 36% になるように、12〜54°）。
@@ -297,6 +316,25 @@ export function makeCam(camera, ride, o = {}) {
           if (C.arr) { if (!am || d < 2.5) C.arr.w -= dt / 0.5; if (C.arr.w <= 0) C.arr = null; else { const sg = C.arr.sg, sx = -uz * sg, sz = ux * sg, ap = [Hx - ux * 2.4 + sx * 1.2, 1.1, Hz - uz * 2.4 + sz * 1.2], al = [Ex, 1.05, Ez];   /* 1.4m 後ろ・0.8m 横では、なびく襟巻きと刀が画の縁に入った（r2_a2 の 16・28・46 秒目） */
             const De = Math.hypot(Ex - ap[0], Ez - ap[2]), af = clamp(2 * Math.atan(1.6 / (0.36 * 2 * De)) / DEG, 12, 54), aw = C.arr.w, ww = aw * aw * (3 - 2 * aw);
             for (let i = 0; i < 3; i++) { tp[i] += (ap[i] - tp[i]) * ww; tl[i] += (al[i] - tl[i]) * ww; } tfov += (af - tfov) * ww; } } } else C.arr = null; C.arrW = C.arr ? C.arr.w : 0; }
+      // 負けの画（死の画。docs/100 §5.2 の 1・統括の依頼 2026-12-07）：負けた瞬間（combat の mode 'defeat'。二人と街は 0.2 倍で約 1.5 秒）から切らずに 1 本の画を続ける。
+      //   旧は戦いの画の重みが抜けて後ろの画へなじみ、0〜0.25 秒で別の角度へ振れた＝決めた一太刀の見え方が毎回違った。
+      //   形：負けた瞬間のカメラの向き（戦いの既定の画）をそのまま元にし、1.5 秒かけて 15% 引き、見下ろしを 21° → 13° へ低くする（ゆっくり。0.2 倍の動きに合わせる）。
+      //   画に収める物は状況の円（C.sit）で：決めた相手（得物の上 2.0m まで）・主人公・投げ出される先（present.js の落車が決めた向きと距離＝C.loseAim）。
+      //   横の向きは入りで 1 度だけ選ぶ：相手の体が主人公に重なる（画の横で 0.16 より近い）時だけ、重ならない側へ最大 16° 回す（1.5 秒かけて）
+      { const dm = S0 && S.mode === 'defeat' && !C.cine; if (!dm) C.ls = null;
+        if (dm) { const vh = C._h && C._h.root, ve = C._e && C._e.root && C._e.root.visible && !C._e.disposed ? C._e.root : null;
+          if (!C.ls) { const dx = C.lx - C.px, dy = C.ly - C.py, dz = C.lz - C.pz, hz = Math.hypot(dx, dz) || 1; C.ls = { t: 0, yaw: Math.atan2(dx, dz), pit: clamp(Math.atan2(-dy, hz), 8 * DEG, 40 * DEG), p0: [C.px, C.py, C.pz], l0: [C.lx, C.ly, C.lz], dyaw: 0, F: null }; C.stat.loseN = (C.stat.loseN || 0) + 1; C.loseAim = null;
+            if (vh && ve) { const sep = (yw) => { const r = [Math.cos(yw), -Math.sin(yw)], hx = vh.position.x, hzz = -vh.position.z, ex = ve.position.x, ezz = -ve.position.z, f = [Math.sin(yw), Math.cos(yw)], dh = Math.max(0.5, (hx - C.px) * f[0] + (hzz - C.pz) * f[1]), de = Math.max(0.5, (ex - C.px) * f[0] + (ezz - C.pz) * f[1]); return ((ex - C.px) * r[0] + (ezz - C.pz) * r[1]) / de - ((hx - C.px) * r[0] + (hzz - C.pz) * r[1]) / dh; };
+              const s0 = sep(C.ls.yaw), tw = Math.tan(26 * DEG) * (camera.aspect || 0.46); if (Math.abs(s0) / tw * 0.5 < 0.16) { const a = sep(C.ls.yaw + 16 * DEG), b = sep(C.ls.yaw - 16 * DEG); C.ls.dyaw = (Math.abs(a) >= Math.abs(b) ? 1 : -1) * 16 * DEG; } } }
+          const L = C.ls; L.t += dt; const u = clamp(L.t / 1.5, 0, 1), e = u * u * (3 - 2 * u);
+          if (vh) { const hx = vh.position.x, hzz = -vh.position.z, pts = [{ x: hx, z: hzz, y0: 0, y1: 1.5, hero: 1 }];
+            if (ve) pts.push({ x: ve.position.x, z: -ve.position.z, y0: 0, y1: 2.0 });
+            const A = C.loseAim; if (A) pts.push({ x: A.x + A.dx * A.dist, z: -(A.z + A.dz * A.dist), y0: 0, y1: 0.6 });   // 投げ出される先（乗り物の座標 → 模擬）
+            const pit = L.pit + (13 * DEG - L.pit) * e, sol = C.sit(pts, { yaw: L.yaw + L.dyaw * e, pitch: pit, fov: 52, hT: 0.2, yC: 0.56, yTop: 0.08, yBot: 0.86, mx: 0.08, dMin: 4.5, dMax: 13 });
+            if (!L.F) L.F = { L: sol.look.slice(), D: sol.D }; else { const k = 1 - Math.exp(-dt / 0.25); for (let i = 0; i < 3; i++) L.F.L[i] += (sol.look[i] - L.F.L[i]) * k; L.F.D += (sol.D - L.F.D) * k; }
+            const D = L.F.D * (1 + 0.15 * e), d = sol.dir, fp = [L.F.L[0] - d[0] * D, L.F.L[1] - d[1] * D, L.F.L[2] - d[2] * D], fl = [L.F.L[0] + d[0] * 4, L.F.L[1] + d[1] * 4, L.F.L[2] + d[2] * 4];
+            const w = clamp(L.t / 0.35, 0, 1), ww = w * w * (3 - 2 * w);   // 入りは今のカメラから 0.35 秒でなじむ（切らない）
+            for (let i = 0; i < 3; i++) { tp[i] = L.p0[i] + (fp[i] - L.p0[i]) * ww; tl[i] = L.l0[i] + (fl[i] - L.l0[i]) * ww; } tfov = C.fov + (52 - C.fov) * ww; } } }
       // 道を横に見ない（docs/78 §49、docs/89 C-2）：躱しが続いて二人の軸が道の横を向くと、旧はカメラも横を向き、家の裏の白い地面（世界の端）と軒の下を映した。
       //   視線の水平の向き（カメラ → 注視）を、道の向き（前 0° か後ろ 180°）から ±C.yawLim（35°）までにする。超えた分は、カメラと注視を二人の中点のまわりに回して戻す（二人は画面の中に残り、並びが斜めになる）。
       //   回した後、二人（足元）が画面の横の縁（横の半画角の 86%）から出るなら、視線に沿って後ろへ引き、引いた分の 1/4 上げる（最大 5m）。どちらも 0.25 秒ほどでなじませる
@@ -305,7 +343,7 @@ export function makeCam(camera, ride, o = {}) {
         if (Math.abs(C.yawFix) > 1e-4) { const Mx = (P.x + E.x) / 2, Mz = (P.z + E.z) / 2, rt = (q) => { const r = C.rotF({ x: q[0] - Mx, z: q[2] - Mz }, C.yawFix / DEG); q[0] = Mx + r.x; q[2] = Mz + r.z; }; rt(tp); rt(tl); }
         const ux = tl[0] - tp[0], uz = tl[2] - tp[2], ul = Math.hypot(ux, uz) || 1, hf = Math.atan(Math.tan(tfov * DEG / 2) * (camera.aspect || 0.46)) * 0.86;
         const over = (ext) => { let m = 0; for (const q of [P, E]) { const qx = q.x - (tp[0] - ux / ul * ext), qz = q.z - (tp[2] - uz / ul * ext), a = Math.abs(Math.atan2(qx * uz / ul - qz * ux / ul, qx * ux / ul + qz * uz / ul)); m = Math.max(m, a - hf); } return m; };
-        let ext = 0; if (over(0) > 0) { let bo = over(0); for (let k = 0.5; k <= 3; k += 0.5) { const v = over(k); if (v < bo - 0.005) { bo = v; ext = k; } if (v <= 0) break; } }   /* 後ろに居る相手（回り込みの途中）など、引いても入らない時は 3m まで、良くなる所まで */
+        let ext = 0; if (over(0) > 0 && (C.sideW || 0) < 0.5) {   /* 戦いの既定の画（3 巡目）の間は外す：状況の円が二人を画に入れている。掛けると 3m 引いて上がり、負けの画の入りで跳んだ */ let bo = over(0); for (let k = 0.5; k <= 3; k += 0.5) { const v = over(k); if (v < bo - 0.005) { bo = v; ext = k; } if (v <= 0) break; } }   /* 後ろに居る相手（回り込みの途中）など、引いても入らない時は 3m まで、良くなる所まで */
         C.ext += (ext - C.ext) * (C.init ? Math.min(1, dt * (ext > C.ext ? 5 : 1.6)) : 1); if (C.ext > 1e-3) { tp[0] -= ux / ul * C.ext; tp[2] -= uz / ul * C.ext; tp[1] += C.ext * 0.25; }
         C.stat.yawFixN = (C.stat.yawFixN || 0) + (Math.abs(fixT) > 0.01 ? 1 : 0); C.stat.extMax = Math.max(C.stat.extMax || 0, +C.ext.toFixed(2)); } else { C.ext = 0; C.yawFix = 0; }
       // 道の外へ出ない（家・電柱の内側に留める）。留めたぶん上げて、主人公の頭越しに見る
@@ -317,8 +355,9 @@ export function makeCam(camera, ride, o = {}) {
           for (const a of [-0.2, 0.2]) { const r = C.rotF({ x: vx0 / vl0, z: vz0 / vl0 }, a / DEG); if (OCC.seg(x, y, z, x + r.x * 2.2, y - 0.7, z + r.z * 2.2, tau, 0) < 2) return true; } } return false; };   /* 画の下の左右の手前 2.2m（葉・看板が画の隅を覆う）も見る */
         let ax = 0, ak = 1; if (bad(tp[0], tp[1], tp[2])) { let done = false; const sg = tp[0] > 0 ? -1 : 1;
           for (const m of [0.6, 1.2, 1.8]) if (!bad(tp[0] + sg * m, tp[1], tp[2])) { ax = sg * m; done = true; break; }
-          if (!done) for (const k of [0.8, 0.62]) { const x = P.x + (tp[0] - P.x) * k, z = P.z + (tp[2] - P.z) * k; if (!bad(x, tp[1], z)) { ak = k; done = true; break; } }
-          if (!done) ak = 0.62; C.stat.armN = (C.stat.armN || 0) + 1; }
+          const dfz = (C.sideW || 0) > 0.5;   /* 戦いの既定の画（3 巡目）の間は、主人公へ寄る逃げを 0.9 倍までに（道の端で 0.62 倍まで寄り、主人公が画の下の縁で切れた。置き場は道の上なので、家の中へは入らない） */
+          if (!done) for (const k of (dfz ? [0.9] : [0.8, 0.62])) { const x = P.x + (tp[0] - P.x) * k, z = P.z + (tp[2] - P.z) * k; if (!bad(x, tp[1], z)) { ak = k; done = true; break; } }
+          if (!done) ak = dfz ? 1 : 0.62; C.stat.armN = (C.stat.armN || 0) + 1; }
         const ai = C.init ? 1 : 0; C.armX += (ax - C.armX) * (ai ? Math.min(1, dt * (Math.abs(ax) > Math.abs(C.armX) ? 8 : 2)) : 1); C.armK += (ak - C.armK) * (ai ? Math.min(1, dt * (ak < C.armK ? 8 : 2)) : 1);
         tp[0] = P.x + (tp[0] + C.armX - P.x) * C.armK; tp[2] = P.z + (tp[2] - P.z) * C.armK; }
     }
@@ -362,7 +401,7 @@ export function makeCam(camera, ride, o = {}) {
     camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）
     // 向きの速さの最後の上限（統括 2026-12-07：最大 265°/秒 → 150 未満に）：上の上限は注視の向きにしか掛からず、その後の主人公を画の内に（1 秒に 110° まで足せる）・寄せの足し（SH）・ばねの一蹴り・乗り物の向きで、出来上がりの視線が速く回った。
     //   出来上がったカメラの向きを前のコマの向きから 1 秒に 145° までにする（カットの瞬間は除く。大きな回りはカット＝上の「切る」が受け持つ）
-    if (hasPrev && !snap && rdt > 0) { camera.getWorldDirection(fwd); const ang = Math.acos(clamp(fwd.dot(prev), -1, 1)), lim = 145 * DEG * rdt;
+    if (hasPrev && !snap && rdt > 0) { camera.getWorldDirection(fwd); const dfl = C.dfl && !C.cine && !SH.k && !(C.arrW > 0) && !C.md.rest, ang = Math.acos(clamp(fwd.dot(prev), -1, 1)), lim = (dfl ? 60 : 145) * DEG * rdt;   /* 既定の画（戦いの間、決めの瞬間・寄せの画・迎えの画の外）は 60°/秒まで（docs/100 §1.3） */
       if (ang > lim) { tmp2.copy(prev).lerp(fwd, lim / ang).normalize(); tmp.copy(camera.position).add(tmp2); camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true); C.stat.rateLimN = (C.stat.rateLimN || 0) + 1; } }
     // 酔いの測り：向きの変化（度/秒。カットの瞬間と揺れの間は除く）
     camera.getWorldDirection(fwd);

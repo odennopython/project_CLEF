@@ -1,0 +1,1392 @@
+{
+ "NAME": "after",
+ "SEED": "7",
+ "errs": [],
+ "A": {
+  "ticks": 2159,
+  "roadFrac": 1,
+  "bodyFrac": 0.977,
+  "hHmed": 0.236,
+  "farTop3": 0.871,
+  "bearingMed": 21.015,
+  "bearing": [
+   14.747,
+   24.934
+  ],
+  "viewYawMed": 16.94,
+  "hH": [
+   0.177,
+   0.495
+  ],
+  "rateMax": 41.216,
+  "rateP99": 32.289,
+  "rateP95": 15.593,
+  "rateN": 1203,
+  "rateAllMax": 110.967,
+  "camStats": {
+   "frames": 2103,
+   "pH": [
+    0.174,
+    0.234,
+    0.369
+   ],
+   "eH": [
+    0.124,
+    0.176,
+    0.21
+   ],
+   "pFeetY": [
+    0.626,
+    0.697,
+    0.746
+   ],
+   "eFeetY": [
+    0.484,
+    0.569,
+    0.617
+   ],
+   "outFrac": 0.009,
+   "maxDegS": 145,
+   "cuts": 13,
+   "clampFrac": 0
+  }
+ },
+ "sheetStat": {
+  "frames": 70,
+  "fightFrames": 39,
+  "road": 39,
+  "body": 35
+ },
+ "log": [
+  {
+   "mode": "stalk",
+   "fight": true,
+   "road": true,
+   "body": false,
+   "hH": 0.676,
+   "roadXY": [
+    0.37,
+    0.65
+   ],
+   "d": 3.55,
+   "px": 0,
+   "ex": 0.3,
+   "yaw": -11.5,
+   "pitch": -1.4,
+   "fov": 38.3,
+   "cine": false,
+   "s": 1
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.239,
+   "roadXY": [
+    0.64,
+    0.44
+   ],
+   "d": 2.67,
+   "px": 0,
+   "ex": 0.6,
+   "yaw": 16.5,
+   "pitch": -20.5,
+   "fov": 52.3,
+   "cine": false,
+   "s": 2
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.256,
+   "roadXY": [
+    0.67,
+    0.43
+   ],
+   "d": 2.09,
+   "px": 0,
+   "ex": 0.47,
+   "yaw": 18.2,
+   "pitch": -21.3,
+   "fov": 50.2,
+   "cine": false,
+   "s": 3
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.277,
+   "roadXY": [
+    0.73,
+    0.42
+   ],
+   "d": 1.4,
+   "px": 0.21,
+   "ex": 0.52,
+   "yaw": 16.9,
+   "pitch": -21.1,
+   "fov": 46.3,
+   "cine": false,
+   "s": 4
+  },
+  {
+   "mode": "retreat",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.218,
+   "roadXY": [
+    0.73,
+    0.42
+   ],
+   "d": 1.4,
+   "px": 0.6,
+   "ex": 0.92,
+   "yaw": 17.1,
+   "pitch": -21.1,
+   "fov": 52,
+   "cine": false,
+   "s": 5
+  },
+  {
+   "mode": "stalk",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.183,
+   "roadXY": [
+    0.72,
+    0.41
+   ],
+   "d": 1.4,
+   "px": 0.61,
+   "ex": 0.89,
+   "yaw": 14.3,
+   "pitch": -21.3,
+   "fov": 52,
+   "cine": false,
+   "s": 6
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.253,
+   "roadXY": [
+    0.7,
+    0.44
+   ],
+   "d": 1.35,
+   "px": 0.58,
+   "ex": 0.92,
+   "yaw": 12.4,
+   "pitch": -21.4,
+   "fov": 52,
+   "cine": false,
+   "s": 7
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.261,
+   "roadXY": [
+    0.7,
+    0.42
+   ],
+   "d": 1.42,
+   "px": 0.57,
+   "ex": 0.95,
+   "yaw": 16,
+   "pitch": -21.5,
+   "fov": 50.2,
+   "cine": false,
+   "s": 8
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.214,
+   "roadXY": [
+    0.75,
+    0.41
+   ],
+   "d": 1.65,
+   "px": 0.9,
+   "ex": 1.33,
+   "yaw": 16.8,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 9
+  },
+  {
+   "mode": "falling",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.237,
+   "roadXY": [
+    -4.7,
+    2.27
+   ],
+   "d": 0.36,
+   "px": 1.57,
+   "ex": 1.48,
+   "yaw": -172.9,
+   "pitch": 6.6,
+   "fov": 46,
+   "cine": true,
+   "s": 10
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.388,
+   "roadXY": [
+    11.18,
+    4.44
+   ],
+   "d": 3.2,
+   "px": 2.32,
+   "ex": 1.48,
+   "yaw": 148.6,
+   "pitch": -11.7,
+   "fov": 43,
+   "cine": true,
+   "s": 11
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.358,
+   "roadXY": [
+    6.67,
+    2.81
+   ],
+   "d": 3.37,
+   "px": 2.36,
+   "ex": 1.48,
+   "yaw": 147.5,
+   "pitch": -14.1,
+   "fov": 43,
+   "cine": true,
+   "s": 12
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.16,
+   "roadXY": [
+    0.81,
+    0.37
+   ],
+   "d": 3.41,
+   "px": 2.38,
+   "ex": 1.48,
+   "yaw": 14.4,
+   "pitch": -21.1,
+   "fov": 58.9,
+   "cine": false,
+   "s": 13
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.146,
+   "roadXY": [
+    0.46,
+    0.65
+   ],
+   "d": 3.42,
+   "px": 2.38,
+   "ex": 1.48,
+   "yaw": 3,
+   "pitch": -1.6,
+   "fov": 59.7,
+   "cine": false,
+   "s": 14
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.146,
+   "roadXY": [
+    0.46,
+    0.65
+   ],
+   "d": 3.42,
+   "px": 2.38,
+   "ex": 1.48,
+   "yaw": 1.2,
+   "pitch": -1.6,
+   "fov": 59.7,
+   "cine": false,
+   "s": 15
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.146,
+   "roadXY": [
+    0.44,
+    0.64
+   ],
+   "d": 20.26,
+   "px": 0.75,
+   "ex": -2.5,
+   "yaw": 2.5,
+   "pitch": -1.7,
+   "fov": 60.8,
+   "cine": false,
+   "s": 16
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": false,
+   "body": false,
+   "hH": 1.156,
+   "roadXY": [
+    1.08,
+    0.73
+   ],
+   "d": 5.78,
+   "px": -0.11,
+   "ex": -0.89,
+   "yaw": 1.6,
+   "pitch": -0.3,
+   "fov": 28.4,
+   "cine": false,
+   "s": 17
+  },
+  {
+   "mode": "intro",
+   "fight": false,
+   "road": true,
+   "body": false,
+   "hH": 0.913,
+   "roadXY": [
+    0.55,
+    0.68
+   ],
+   "d": 4.5,
+   "px": -0.23,
+   "ex": -0.4,
+   "yaw": -7.6,
+   "pitch": -0.4,
+   "fov": 35.2,
+   "cine": false,
+   "s": 18
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.229,
+   "roadXY": [
+    0.62,
+    0.47
+   ],
+   "d": 5.35,
+   "px": -0.25,
+   "ex": 0.36,
+   "yaw": 15.2,
+   "pitch": -19.2,
+   "fov": 53,
+   "cine": false,
+   "s": 19
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.252,
+   "roadXY": [
+    0.67,
+    0.43
+   ],
+   "d": 2.12,
+   "px": -0.26,
+   "ex": -0.01,
+   "yaw": 18.4,
+   "pitch": -21.3,
+   "fov": 50.2,
+   "cine": false,
+   "s": 20
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.207,
+   "roadXY": [
+    0.69,
+    0.42
+   ],
+   "d": 1.87,
+   "px": -0.06,
+   "ex": 0.16,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 21
+  },
+  {
+   "mode": "retreat",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.239,
+   "roadXY": [
+    0.76,
+    0.39
+   ],
+   "d": 2.91,
+   "px": 0.27,
+   "ex": 0.64,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 22
+  },
+  {
+   "mode": "retreat",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.235,
+   "roadXY": [
+    0.69,
+    0.43
+   ],
+   "d": 3.19,
+   "px": 0.53,
+   "ex": 1.35,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 23
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.207,
+   "roadXY": [
+    0.83,
+    0.39
+   ],
+   "d": 1.4,
+   "px": 1.46,
+   "ex": 1.8,
+   "yaw": 13.3,
+   "pitch": -21.3,
+   "fov": 52,
+   "cine": false,
+   "s": 24
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.241,
+   "roadXY": [
+    0.72,
+    0.42
+   ],
+   "d": 1.37,
+   "px": 1.51,
+   "ex": 1.85,
+   "yaw": 17.2,
+   "pitch": -21.3,
+   "fov": 50.2,
+   "cine": false,
+   "s": 25
+  },
+  {
+   "mode": "broken",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.179,
+   "roadXY": [
+    0.69,
+    0.44
+   ],
+   "d": 2.37,
+   "px": 1.59,
+   "ex": 2.17,
+   "yaw": 16.9,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 26
+  },
+  {
+   "mode": "falling",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.255,
+   "roadXY": [
+    -8.12,
+    6.94
+   ],
+   "d": 2.83,
+   "px": 2.92,
+   "ex": 2.22,
+   "yaw": -172.9,
+   "pitch": -2,
+   "fov": 46,
+   "cine": true,
+   "s": 27
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.119,
+   "roadXY": [
+    0.52,
+    0.37
+   ],
+   "d": 3.39,
+   "px": 3.06,
+   "ex": 2.22,
+   "yaw": -6.2,
+   "pitch": -21.5,
+   "fov": 62.4,
+   "cine": true,
+   "s": 28
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.267,
+   "roadXY": [
+    11.59,
+    15.7
+   ],
+   "d": 3.49,
+   "px": 3.08,
+   "ex": 2.22,
+   "yaw": 166.4,
+   "pitch": -24.6,
+   "fov": 52.8,
+   "cine": false,
+   "s": 29
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.188,
+   "roadXY": [
+    0.46,
+    0.67
+   ],
+   "d": 3.52,
+   "px": 3.09,
+   "ex": 2.22,
+   "yaw": 0.4,
+   "pitch": -2.3,
+   "fov": 60.9,
+   "cine": false,
+   "s": 30
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.147,
+   "roadXY": [
+    0.46,
+    0.65
+   ],
+   "d": 3.52,
+   "px": 3.09,
+   "ex": 2.22,
+   "yaw": 2.6,
+   "pitch": -1.7,
+   "fov": 61,
+   "cine": false,
+   "s": 31
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.144,
+   "roadXY": [
+    0.53,
+    0.63
+   ],
+   "d": 18.18,
+   "px": 0.98,
+   "ex": -1.6,
+   "yaw": 11.6,
+   "pitch": -1.8,
+   "fov": 61.6,
+   "cine": false,
+   "s": 32
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": false,
+   "hH": 0.949,
+   "roadXY": [
+    0.62,
+    0.69
+   ],
+   "d": 4.51,
+   "px": -0.14,
+   "ex": -0.3,
+   "yaw": -6.1,
+   "pitch": -0.4,
+   "fov": 34,
+   "cine": false,
+   "s": 33
+  },
+  {
+   "mode": "stalk",
+   "fight": true,
+   "road": true,
+   "body": false,
+   "hH": 0.765,
+   "roadXY": [
+    0.42,
+    0.66
+   ],
+   "d": 3.88,
+   "px": -0.29,
+   "ex": -0.1,
+   "yaw": -10.6,
+   "pitch": -1,
+   "fov": 36.6,
+   "cine": false,
+   "s": 34
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.238,
+   "roadXY": [
+    0.63,
+    0.45
+   ],
+   "d": 2.68,
+   "px": -0.33,
+   "ex": 0.31,
+   "yaw": 16.4,
+   "pitch": -20.4,
+   "fov": 52.4,
+   "cine": false,
+   "s": 35
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.263,
+   "roadXY": [
+    0.68,
+    0.43
+   ],
+   "d": 2.19,
+   "px": -0.34,
+   "ex": 0.19,
+   "yaw": 18.7,
+   "pitch": -21.2,
+   "fov": 50.1,
+   "cine": false,
+   "s": 36
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.209,
+   "roadXY": [
+    0.73,
+    0.41
+   ],
+   "d": 1.41,
+   "px": 0.18,
+   "ex": 0.52,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 37
+  },
+  {
+   "mode": "stalk",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.23,
+   "roadXY": [
+    0.74,
+    0.4
+   ],
+   "d": 1.49,
+   "px": 0.41,
+   "ex": 0.6,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 38
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.241,
+   "roadXY": [
+    0.67,
+    0.43
+   ],
+   "d": 1.35,
+   "px": 0.47,
+   "ex": 0.8,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 39
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.275,
+   "roadXY": [
+    0.69,
+    0.42
+   ],
+   "d": 1.45,
+   "px": 0.46,
+   "ex": 0.83,
+   "yaw": 18.6,
+   "pitch": -21.7,
+   "fov": 48.4,
+   "cine": false,
+   "s": 40
+  },
+  {
+   "mode": "broken",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.208,
+   "roadXY": [
+    0.71,
+    0.42
+   ],
+   "d": 1.44,
+   "px": 0.68,
+   "ex": 1.05,
+   "yaw": 17.9,
+   "pitch": -21.4,
+   "fov": 50.6,
+   "cine": false,
+   "s": 41
+  },
+  {
+   "mode": "falling",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.282,
+   "roadXY": [
+    94.91,
+    -66.45
+   ],
+   "d": 2.5,
+   "px": 1.99,
+   "ex": 1.35,
+   "yaw": -173.1,
+   "pitch": -1.1,
+   "fov": 46,
+   "cine": true,
+   "s": 42
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.379,
+   "roadXY": [
+    7.85,
+    3.07
+   ],
+   "d": 3.33,
+   "px": 2.2,
+   "ex": 1.35,
+   "yaw": 143.3,
+   "pitch": -16.5,
+   "fov": 43,
+   "cine": true,
+   "s": 43
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.337,
+   "roadXY": [
+    5.85,
+    2.68
+   ],
+   "d": 3.46,
+   "px": 2.24,
+   "ex": 1.35,
+   "yaw": 148.9,
+   "pitch": -14.9,
+   "fov": 43,
+   "cine": true,
+   "s": 44
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.148,
+   "roadXY": [
+    0.48,
+    0.64
+   ],
+   "d": 3.49,
+   "px": 2.24,
+   "ex": 1.35,
+   "yaw": 2.4,
+   "pitch": -2.4,
+   "fov": 60.8,
+   "cine": false,
+   "s": 45
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.143,
+   "roadXY": [
+    0.46,
+    0.64
+   ],
+   "d": 3.5,
+   "px": 2.25,
+   "ex": 1.35,
+   "yaw": -2.1,
+   "pitch": -1.6,
+   "fov": 61,
+   "cine": false,
+   "s": 46
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.144,
+   "roadXY": [
+    0.42,
+    0.63
+   ],
+   "d": 18.02,
+   "px": 0.71,
+   "ex": 1.6,
+   "yaw": 0.9,
+   "pitch": -1.8,
+   "fov": 61.6,
+   "cine": false,
+   "s": 47
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": false,
+   "hH": 0.948,
+   "roadXY": [
+    0.24,
+    0.69
+   ],
+   "d": 4.52,
+   "px": -0.11,
+   "ex": 0.3,
+   "yaw": -15.5,
+   "pitch": -0.4,
+   "fov": 34,
+   "cine": false,
+   "s": 48
+  },
+  {
+   "mode": "stalk",
+   "fight": true,
+   "road": true,
+   "body": false,
+   "hH": 0.766,
+   "roadXY": [
+    0.2,
+    0.67
+   ],
+   "d": 3.91,
+   "px": -0.21,
+   "ex": 0.33,
+   "yaw": -16.7,
+   "pitch": -1,
+   "fov": 36.5,
+   "cine": false,
+   "s": 49
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.238,
+   "roadXY": [
+    0.63,
+    0.45
+   ],
+   "d": 2.71,
+   "px": -0.24,
+   "ex": 0.39,
+   "yaw": 16.4,
+   "pitch": -20.4,
+   "fov": 52.4,
+   "cine": false,
+   "s": 50
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.294,
+   "roadXY": [
+    0.69,
+    0.42
+   ],
+   "d": 2.53,
+   "px": -0.24,
+   "ex": 0.35,
+   "yaw": 16.1,
+   "pitch": -22,
+   "fov": 47.9,
+   "cine": false,
+   "s": 51
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.167,
+   "roadXY": [
+    0.7,
+    0.43
+   ],
+   "d": 2.1,
+   "px": 0.2,
+   "ex": 0.69,
+   "yaw": 15.1,
+   "pitch": -21.2,
+   "fov": 53.7,
+   "cine": false,
+   "s": 52
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.227,
+   "roadXY": [
+    0.69,
+    0.43
+   ],
+   "d": 1.69,
+   "px": 0.58,
+   "ex": 0.98,
+   "yaw": 16.7,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 53
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.22,
+   "roadXY": [
+    0.73,
+    0.42
+   ],
+   "d": 1.42,
+   "px": 0.98,
+   "ex": 1.31,
+   "yaw": 17,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 54
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.2,
+   "roadXY": [
+    0.71,
+    0.43
+   ],
+   "d": 1.5,
+   "px": 1.24,
+   "ex": 1.59,
+   "yaw": 16.3,
+   "pitch": -21.1,
+   "fov": 50.8,
+   "cine": false,
+   "s": 55
+  },
+  {
+   "mode": "broken",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.228,
+   "roadXY": [
+    0.72,
+    0.43
+   ],
+   "d": 1.78,
+   "px": 1.66,
+   "ex": 2.08,
+   "yaw": 16.9,
+   "pitch": -21,
+   "fov": 52,
+   "cine": false,
+   "s": 56
+  },
+  {
+   "mode": "falling",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.261,
+   "roadXY": [
+    -24.7,
+    7.81
+   ],
+   "d": 2.76,
+   "px": 2.75,
+   "ex": 2.1,
+   "yaw": -172,
+   "pitch": 4.6,
+   "fov": 46,
+   "cine": true,
+   "s": 57
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.302,
+   "roadXY": [
+    3.82,
+    2.7
+   ],
+   "d": 3.33,
+   "px": 2.88,
+   "ex": 2.1,
+   "yaw": 150.8,
+   "pitch": -26.5,
+   "fov": 43,
+   "cine": true,
+   "s": 58
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": true,
+   "hH": 0.286,
+   "roadXY": [
+    3.82,
+    3.13
+   ],
+   "d": 3.42,
+   "px": 2.91,
+   "ex": 2.1,
+   "yaw": 157.7,
+   "pitch": -20.2,
+   "fov": 43,
+   "cine": true,
+   "s": 59
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": false,
+   "body": false,
+   "hH": 0.2,
+   "roadXY": [
+    1.26,
+    0.13
+   ],
+   "d": 3.45,
+   "px": 2.91,
+   "ex": 2.1,
+   "yaw": 28.5,
+   "pitch": -41.7,
+   "fov": 60.5,
+   "cine": false,
+   "s": 60
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.107,
+   "roadXY": [
+    0.47,
+    0.65
+   ],
+   "d": 3.45,
+   "px": 2.91,
+   "ex": 2.1,
+   "yaw": 2.7,
+   "pitch": -2.3,
+   "fov": 67.3,
+   "cine": false,
+   "s": 61
+  },
+  {
+   "mode": "victory",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.107,
+   "roadXY": [
+    0.47,
+    0.65
+   ],
+   "d": 3.45,
+   "px": 2.91,
+   "ex": 2.1,
+   "yaw": 1,
+   "pitch": -2.2,
+   "fov": 67.3,
+   "cine": false,
+   "s": 62
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": true,
+   "hH": 0.142,
+   "roadXY": [
+    0.42,
+    0.63
+   ],
+   "d": 18.01,
+   "px": 0.92,
+   "ex": 1.6,
+   "yaw": 0.6,
+   "pitch": -1.6,
+   "fov": 62.9,
+   "cine": false,
+   "s": 63
+  },
+  {
+   "mode": "arrive",
+   "fight": false,
+   "road": true,
+   "body": false,
+   "hH": 0.941,
+   "roadXY": [
+    0.22,
+    0.69
+   ],
+   "d": 4.53,
+   "px": -0.14,
+   "ex": 0.3,
+   "yaw": -16.1,
+   "pitch": -0.4,
+   "fov": 33.9,
+   "cine": false,
+   "s": 64
+  },
+  {
+   "mode": "stalk",
+   "fight": true,
+   "road": true,
+   "body": false,
+   "hH": 0.763,
+   "roadXY": [
+    0.17,
+    0.67
+   ],
+   "d": 3.9,
+   "px": -0.28,
+   "ex": 0.31,
+   "yaw": -17.5,
+   "pitch": -1,
+   "fov": 36.5,
+   "cine": false,
+   "s": 65
+  },
+  {
+   "mode": "attack",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.239,
+   "roadXY": [
+    0.63,
+    0.45
+   ],
+   "d": 2.66,
+   "px": -0.31,
+   "ex": 0.33,
+   "yaw": 16.4,
+   "pitch": -20.4,
+   "fov": 52.4,
+   "cine": false,
+   "s": 66
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.227,
+   "roadXY": [
+    0.68,
+    0.43
+   ],
+   "d": 1.84,
+   "px": -0.32,
+   "ex": 0.13,
+   "yaw": 18.6,
+   "pitch": -21.2,
+   "fov": 50.2,
+   "cine": false,
+   "s": 67
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.178,
+   "roadXY": [
+    0.67,
+    0.43
+   ],
+   "d": 1.56,
+   "px": -0.12,
+   "ex": 0.26,
+   "yaw": 17.1,
+   "pitch": -21,
+   "fov": 51,
+   "cine": false,
+   "s": 68
+  },
+  {
+   "mode": "staggered",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.216,
+   "roadXY": [
+    0.69,
+    0.42
+   ],
+   "d": 1.42,
+   "px": 0.23,
+   "ex": 0.57,
+   "yaw": 17.8,
+   "pitch": -21.3,
+   "fov": 50.2,
+   "cine": false,
+   "s": 69
+  },
+  {
+   "mode": "broken",
+   "fight": true,
+   "road": true,
+   "body": true,
+   "hH": 0.28,
+   "roadXY": [
+    0.71,
+    0.43
+   ],
+   "d": 1.41,
+   "px": 0.31,
+   "ex": 0.66,
+   "yaw": 14.3,
+   "pitch": -21.4,
+   "fov": 48.6,
+   "cine": false,
+   "s": 70
+  }
+ ]
+}
