@@ -1,0 +1,16 @@
+[
+ {
+  "st": "1",
+  "set": "boss",
+  "q": "high",
+  "f": "after2_s1_boss_high.jpg",
+  "got": 6.02,
+  "tris": 91964,
+  "calls": 87,
+  "maxTris": 93564,
+  "maxCalls": 89,
+  "heroLod": false,
+  "heroD": 7.55,
+  "errs": []
+ }
+]

@@ -1,0 +1,16 @@
+[
+ {
+  "st": "2",
+  "set": "1",
+  "q": "high",
+  "f": "st0_s2_1_high.jpg",
+  "got": 6.18,
+  "tris": 76168,
+  "calls": 60,
+  "maxTris": 115262,
+  "maxCalls": 85,
+  "heroLod": false,
+  "heroD": 6.64,
+  "errs": []
+ }
+]

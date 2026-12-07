@@ -1,0 +1,18 @@
+[
+ {
+  "st": "3",
+  "set": "boss",
+  "q": "low",
+  "f": "beforeT_s3_boss_low.jpg",
+  "got": 6.02,
+  "tris": 75826,
+  "calls": 70,
+  "maxTris": 83805,
+  "maxCalls": 87,
+  "heroLod": true,
+  "heroD": 6.04,
+  "errs": [
+   "warning The resource http://slice.local/slice2/assets/fonts/kz-mincho.woff2 was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally."
+  ]
+ }
+]
