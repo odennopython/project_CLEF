@@ -607,7 +607,7 @@ ROLE.muku.p2 = Object.assign({}, ROLE.neko, { label: '椋（第二形＝猫足�
 //   跳び（leap）は溜めない形のまま（溜めは宙で長く浮く＝元の予兆のまま見える）。
 export const QV = { sink: 0.22, sinkMore: 0.04, back: 0.06, kn: 0.32, pre: 0.06, apexH: 0.17, still: 0.86, amp: 1.6, twist: 1.35, bigBack: 0.12, apexB: 0.45, more: 0.1, reach: 0.62 };
 const addV = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sink = (p, k) => { const o = { hp: [p.hp[0], p.hp[1] - QV.sink * k, p.hp[2] - QV.back * k], kn: p.kn + QV.kn * k, kx: p.kx + 0.04 * k, rh: [p.rh[0], p.rh[1] - 0.03 * k, p.rh[2]] }; if (p.gd == null) o.lh = [p.lh[0], p.lh[1] - 0.03 * k, p.lh[2]]; return P(p, o); };
+const sink = (p, k) => { const o = { hp: [p.hp[0], p.hp[1] - QV.sink * k, p.hp[2] - QV.back * k], kn: p.kn + QV.kn * k, kx: p.kx + 0.04 * k, rh: [p.rh[0], p.rh[1] - 0.12 * k, p.rh[2] - 0.1 * k] }; if (p.gd == null) o.lh = [p.lh[0], p.lh[1] - 0.12 * k, p.lh[2] - 0.1 * k]; return P(p, o); };   // 手も体と一緒に 12cm 下がり 10cm 引く（得物ごと体に引き付けて縮む）
 const reachClamp = (p, h, sg) => { const pv = pivot(p, sg), d = [h[0] - pv[0], h[1] - pv[1], h[2] - pv[2]], l = Math.hypot(...d); return l > QV.reach ? addV(pv, d, QV.reach / l) : h; };
 const slerpX = (a, b, k) => { const ua = nrm(a), ub = nrm(b), dot = clamp(ua[0] * ub[0] + ua[1] * ub[1] + ua[2] * ub[2], -1, 1), th = Math.acos(dot); if (th < 1e-3) return ub; const t2 = Math.min(th * k, 2.8);
   const s = Math.sin(th), w0 = Math.sin(th - t2) / s, w1 = Math.sin(t2) / s; return nrm([ua[0] * w0 + ub[0] * w1, ua[1] * w0 + ub[1] * w1, ua[2] * w0 + ub[2] * w1]); };

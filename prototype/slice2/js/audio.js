@@ -57,6 +57,8 @@
     tier_up: { f: ['tier_up'], lv: 0.45, jit: 0, pri: 2 },
     boss_bell: { f: ['boss_bell'], lv: 1.2, jit: 0, pri: 4, verb: 0.4 },
     koiguchi: { f: ['koiguchi'], lv: 0.6, jit: 0, pri: 3 },
+    // 問いの見分け（docs/98 I、docs/92 §10）：溜め＝息を吸う（風切り whoosh の頭 0.55 秒を逆に読んだ物＝吸い込む擦れ。素材の加工で、合成ではない）、大振り＝踏み込み（land を低く）と、大きく振りかぶる刃の低い風（whoosh を遅く）
+    inhale: { f: ['whoosh_rev'], lv: 0.55, jit: 0.03, pri: 2, lp: 1700 }, stamp: { f: ['land'], lv: 0.75, jit: 0.02, pri: 2, lp: 650 }, heave: { f: ['whoosh'], lv: 0.6, jit: 0.02, pri: 2, lp: 1100 },
     // 拍の三段（docs/93 §7.4 P0-1）：受け＝鈍い木と鉄。F-1（P0-2）：早すぎ＝高く短い擦れ、遅れ＝低い鈍い音（文字なしで早い・遅いを伝える）
     ukeru: { f: ['ukeru'], lv: 0.8, jit: 0.03, pri: 3 }, early: { f: ['early'], lv: 0.5, jit: 0.03, pri: 3 }, late: { f: ['late'], lv: 0.75, jit: 0.02, pri: 3 },
     // 風（P0-3）：突風の接近、凪の解け（斬った瞬間に風が一気に戻る）
@@ -550,7 +552,13 @@
     };
     document.addEventListener('visibilitychange', onVis); window.addEventListener('pageshow', onVis);
     const B = R.bus;
-    B.on('enemy:tell', (d) => { A.sfx('tell', { attack: d && d.attack, pan: sidePan() }); if (S5 && R.s5 && R.s5.bossForm === 2) A.sfx('koiguchi', { pan: sidePan() * 0.6 }); });
+    // 溜め・大振りの予兆の音（docs/92 §10）：普通の予兆の鐘に重ねる。溜め＝頭から吸う息（0.6 秒で吸い切り、その後は鳴らさない＝息を止めた静けさ）、大振り＝踏み込みと低い風
+    const revOf = (n, sec) => { const b = buf[n]; if (!b || buf[n + '_rev']) return; const sr = b.sampleRate, o = Math.round((lead[n] || 0) * sr), len = Math.min(b.length - o, Math.round(sec * sr)), r = ctx.createBuffer(1, len, sr), src = b.getChannelData(0), dst = r.getChannelData(0);
+      for (let i = 0; i < len; i++) dst[i] = src[o + len - 1 - i]; buf[n + '_rev'] = r; lead[n + '_rev'] = 0; };
+    const charge = (d) => { if (!live() || hidden) return; const pan = sidePan(), now = ctx.currentTime;
+      if (d.big) { fire('stamp', { pan, rate: 0.72 }); fire('heave', { pan: pan * 0.8, rate: 0.6, at: now + 0.05 }); }
+      if (d.held) { revOf('whoosh', 0.55); fire('inhale', { pan: pan * 0.7, rate: 0.9, at: now + 0.02 }); } };
+    B.on('enemy:tell', (d) => { A.sfx('tell', { attack: d && d.attack, pan: sidePan() }); if (d && (d.held || d.big)) { try { charge(d); } catch (e) { console.error('[sfx charge]', e); } } if (S5 && R.s5 && R.s5.bossForm === 2) A.sfx('koiguchi', { pan: sidePan() * 0.6 }); });
     B.on('s3:train', () => { if (!live() || !S3) return; A.s3.nTrain++; A.s3.nBell++; oneShot('s3_train', 0.7); });
     B.on('maneki:ring', () => A.sfx('maneki', { pan: sidePan() * 0.6 }));
     B.on('parry', (d) => { if (!(d && d.perfect)) pfStreak = 0; A.sfx(d && d.perfect ? 'perfect' : 'parry', { pan: sidePan() * 0.5 }); if (d && d.perfect) nagiStart(); });   // 一拍＝凪（同じコマで）
