@@ -9,10 +9,10 @@
 //     R.wind.auto             true（既定、?stage=1 の時）：相手を倒した後の「間」（present.js が出す 'finisher:resume' の kill）で 1 段上げる。戦いの最中には変えない（docs/87 §7.1）
 //     R.bus 'wind'            値が動き出した時に { from, to, step } を出す（音・画の別担当が拾える）
 //   ?wind=0.6 で始めの値を決められる（確かめ用）。?windauto=0 で自動の段上げを切る
-//   風の向き（docs/93 §4.3・§7.3 P0-2）：'wind:dir' {dir, along}（組の始め。dir＝主人公の進む向き −z に対する追い +1／向かい −1）で、揺れ物・草・雲の影・マフラー・髪が
+//   風の向き（docs/93 §4.3・§7.3 P0-2）：'wind:dir' {dir, along, level}（組の始め。dir＝主人公の進む向き −z に対する追い +1／向かい −1）で、揺れ物・草・雲の影・マフラー・髪が
 //     同じ向きへそろう。合図が来ない間は各ステージの元の向き（＝向かい風 dir −1 相当）のまま。'wind:gust' {lead}：lead 秒後に突風（強さを 1.6 秒ほど上乗せ）
 //   凪（docs/93 §5.3・§7.3 P0-3）：'nagi' {depth}で、二人の中ほどを中心に半径約 6m の球の中だけ揺れ物と雨の時計を 0.25 秒で止める（空中で止まる。外の街は流れたまま）。
-//     'nagi:end' で 0.35 秒かけて戻す。'cut'／'slash'（凪の間）では止めた分を一気に戻し、刃の向き（主人公→相手）へ 0.8 秒押し流す。合図が無ければ何もしない
+//     'nagi:end' で 0.35 秒かけて戻す。'nagi:end' {why:'cut'}・'cut' {nagi:true}（凪返し）では止めた分を一気に戻し、刃の向き（主人公→相手）へ 0.8 秒押し流す。合図が無ければ何もしない
 //     読む側の口：U.uWDir・U.uWDir4（向き）、U.uGust（0〜1）、U.uNagi（中心 xyz・止まり具合 w）、U.uNagiT（球の中の時計）、U.uNagiPush（押す向き xyz・量 w）、U.uCloudOff（雲の流れの積み）
 import * as THREE from 'three';
 import { U, NOON, STAGE2 } from './mat.js';
@@ -23,9 +23,10 @@ const W = { level: 0, target: 0, start: 0, steps: 10, tau: 2.5, cloudT: 0, lastT
 if (Q.has('wind')) W.start = Math.max(0, Math.min(1, +Q.get('wind') || 0));
 W.level = W.target = W.start;
 const clamp01 = (v) => Math.max(0, Math.min(1, +v || 0));
-// 向き：既定（向かい風）のベクトル D を、dir で z だけ裏返す（dir 0＝真横）。D4 はステージ4の雨と吊り物の斜めの風
+// 向き：既定のベクトル D（ステージの元の向き＝坂の先から手前へ＝見た目は向かい風）。dir ≤ 0（向かい・無し）は既定のまま、dir > 0（追い風）で z を裏返していく（+0.5 で真横、+1 で逆）。
+//   模擬は向きの無い組を dir 0 で出す（docs/93 §10：S1 は 0）ので、0 を真横にはしない。D4 はステージ4の雨と吊り物の斜めの風
 const D1 = [0.21, 0.978], D4 = [0.62 / Math.hypot(0.62, 0.78), 0.78 / Math.hypot(0.62, 0.78)];
-const vecOf = (D, d) => { const x = D[0] * (Math.abs(d) < 0.25 ? 1 + (0.25 - Math.abs(d)) * 12 : 1), z = -d * D[1], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };   // 真横に近い時は x を強めて長さ 0 を避ける
+const vecOf = (D, d) => { const f = d <= 0 ? 1 : 1 - 2 * d, x = D[0] * (Math.abs(f) < 0.5 ? 1 + (0.5 - Math.abs(f)) * 6 : 1), z = f * D[1], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };   // 真横に近い時は x を強めて長さ 0 を避ける
 Object.assign(W, { dir: -1, dirSet: false, v1: D1.slice(), v4: D4.slice(), t1: D1.slice(), t4: D4.slice(), gust: 0, gustAt: -1, clock: 0, cloudOff: [0, 0],
   nagi: 0, nagiOn: false, nagiT: 0, nagiK: 0, push: 0, pushDir: [0, 0, 0], center: [0, 0, 0] });
 for (const k of ['uWDir', 'uWDir4']) if (!U[k]) U[k] = { value: new THREE.Vector3() };
@@ -80,9 +81,9 @@ if (R.bus) {
   R.bus.on('wind:dir', (d) => { if (d && Number.isFinite(+d.dir)) W.setDir(+d.dir); });
   R.bus.on('wind:gust', (d) => { const lead = d && Number.isFinite(+d.lead) ? +d.lead : 0.4; W.gustAt = W.clock + Math.max(0, Math.min(2, lead)); });
   R.bus.on('nagi', (d) => W.startNagi(d && d.depth));
-  R.bus.on('nagi:end', () => W.endNagi());
+  R.bus.on('nagi:end', (d) => { if (d && d.why === 'cut') W.release(d); else W.endNagi(); });   // combat.js：why＝cut（凪返し）なら刃の向きへ一気に流す（docs/93 §10）
   const cutRel = (d) => { if (W.nagiOn || W.nagiK > 0.05) W.release(d); };
-  R.bus.on('cut', cutRel); R.bus.on('slash', (d) => { if (!d || d.hit !== false) cutRel(d); });
+  R.bus.on('cut', (d) => { if (d && d.nagi) cutRel(d); });   // 凪返しの太刀（模擬の 'cut' {nagi:true}）。普通の斬りでは凪は解けない（解くのは模擬の 'nagi:end'）
 }
 // 受け口（呼ぶ側が bus を使わなくても叩ける）。どれも合図が無ければ呼ばれず、見た目は前のまま
 W.setDir = (d) => { W.dir = Math.max(-1, Math.min(1, d)); W.dirSet = true; W.t1 = vecOf(D1, W.dir); W.t4 = vecOf(D4, W.dir); if (!ticking()) { W.v1 = W.t1.slice(); W.v4 = W.t4.slice(); apply(); } };
