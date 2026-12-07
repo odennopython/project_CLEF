@@ -101,6 +101,7 @@ export function makePost(renderer, opt) {
         rp += wob * (1.0 + (rp.y - hzY) * 3.0);
         float ok = step(rp.y, 0.999) * step(0.001, rp.y);
         vec4 rs = texture2D(tScene, clamp(rp, 0.001, 0.999)); rs.rgb = san(rs.rgb);
+        { float rl = dot(rs.rgb, vec3(0.2126, 0.7152, 0.0722)); rs.rgb *= 1.0 / (1.0 + max(rl - 0.9, 0.0) * 0.7); }   // 映る灯りの頭を丸める：灯る窓を映すと水たまりが面ごと真っ白に飛び、路面の穴に見えた（docs/98 L）
         ok *= step(-0.002, rs.a);
         float k = -sc.a * ok;
         col = mix(col, rs.rgb * vec3(0.80, 0.82, 0.90), k);
