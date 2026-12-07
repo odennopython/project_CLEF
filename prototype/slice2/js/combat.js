@@ -121,13 +121,35 @@ const UKE = { chain: 0.9, stop: 0.07, push: 0.18, p2: 0.12, habit: 0.03, habitMa
 //   throw ：投げ刃の遠間。相手は遠くから刃を飛ばす（風乗りの見せ場）。renzan：脆い相手の連なり（解放）。どちらも中身はステージの表、型の名は外への合図だけ
 // 連打の罰（docs/89 A-1・D5）：win 秒に n 回目からの躱しは無効＋硬直 lock 秒。見切りは前の左右から clean 秒以上空けた時だけ。構えは左右の直後 anyGap 秒なら連打扱い
 const MASH = { win: 0.5, n: 3, lock: 0.25, clean: 0.45, anyGap: 0.2 };
+// 回り斬りの間（docs/92 §9「2 周目」・統括の判断 1）：回り斬りは「狙った一手」。前の太刀（上・左右のはじき）から calm 秒（実時間）空けた時だけ出る。空けずに差の中で左右へはじくと乱れ（硬直 miss 秒）。
+//   回り斬りの刃が、相手の予兆（打ちの前）に重なると相手が返す（弾いて斬り返す）。最大の崩し（BRK.mawari）は弾き・一拍の後の差（反撃の窓・よろけ）の中だけで、それ以外の隙（技の後・退き）では half 倍
+const MAW = { calm: 0.3, miss: 0.45, half: 0.5, recoil: 0.2 };
+// 乱れ（2 周目）：実時間 win 秒に n 回目からの入力（向きを問わない）は「乱れ」。乱れてから hold 秒は、構えの窓が spamWin の ward 倍（一拍なし）、上は反撃・出鼻・風乗りにならず（ただの斬り）、左右は見切り・回り斬りにならない。
+//   人の指で 0.5 秒に 4 回は、狙った入力では起きない（弾き → 反撃 → 斬り → 斬りでも、弾きのスローが実時間を延ばす）。でたらめな連打（0.12 秒ごと）は常に乱れる
+const RAN = { n: 4, win: 0.5, hold: 0.3, ward: 0.5 };
 try { const q = window.RIDE && window.RIDE.query; if (q && q.has('nomash')) Object.assign(MASH, { n: 99, clean: 0, anyGap: 0 }); } catch (e) { /* 測る用の切り替え（?nomash）。無くても動く */ }
 // 風（docs/93 §4.3、統括の採用 2026-12-07）：along＝向き（組の wind.dir、−1 向かい〜+1 追い）×強さ（その組の始めの風の段）。相手の間 ×(1−gap·along)、自分の届き ×(1+reach·along)。
 //   突風（強さ ≥ gustLv、または組の wind.gust）：間隔 every[0]〜[1] 秒の不規則。lead 秒前に 'windGust' を出し、突風の頭で構え合いの相手は次の技へ入る（予兆の長さは変えない）
-const WIND = { gap: 0.25, reach: 0.2, gustLv: 0.6, every: [2.5, 5.0], lead: 0.4 };
+const WIND = { gap: 0.25, reach: 0.2, base: 0.4, gustLv: 0.6, every: [2.5, 5.0], lead: 0.4 };   // 2 周目：along＝向き×(base＋(1−base)×強さ)＝弱い風の組でも向きは効く。間は ×(1＋gap·along)＝追い風（+）で相手の間が伸びる（docs/93 §4.3 の文。1 周目は符号が逆＝追い風で縮んでいた）
 // 拍の三段（docs/93 §4.2）：一拍（perfect）を同じ戦いで続けると凪が深くなる。深さ 2 の次の上の一太刀＝凪返し（崩し +bonus）。普通の弾き・被弾・受け・hold 秒の経過で解ける。外しても弾きに落ちるだけ
-const NAGI = { bonus: 30, hold: 5.0 };   // hold：docs/93 の案は 3 秒。予兆から次の予兆までが 2.5〜4.5 秒（測定）で、3 秒では続けての一拍がほぼ成り立たなかったので 5 秒
+const NAGI = { bonus: 50, hold: 5.0, pace: 0.45, cutK: 2.0, ext: 0.55, cutD: 1, extD: 1 };   // 2 周目（統括の判断 2）：凪返し +30 → +50。凪の中の斬りでは凪は解けない（深い凪は凪返しの後も続き、次の一拍の差でもう一度凪返し）。凪の差の中では相手は 3 太刀で構え直さない（続けて斬れる）。pace：凪の間は相手が風で息を継げず、構え合いの間が ×0.45（熟達者の遊びの密度が上がる。予兆の長さと窓は変えない）   // hold：docs/93 の案は 3 秒。予兆から次の予兆までが 2.5〜4.5 秒（測定）で、3 秒では続けての一拍がほぼ成り立たなかったので 5 秒
 const MOD = { beatMin: 0.1, iaiPar: 42, joustK: 1.7, relB: 34, relGap: 2.4 };
+// 問い（docs/92 §9「2 周目」・統括の判断 4）：型の無い戦いにも小さな問いを一つ（stages.js の敵の q）。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍の癖・間合い・風との組み・入り方だけ。
+//   third  ：三拍目が遅い（その戦いの 3 つ目ごとの技は必ず溜める＝刃を掲げたまま一拍。他は溜めない）
+//   nidan  ：溜めが二段（重い技＝振り下ろし・突き・溜め突き・足払い・跳びは必ず溜める。軽い技は溜めない）
+//   far    ：遠間を好む（間合い +2.2m、突進突き・跳び・突進から入る。退きが遠い）＝詰める問い（風乗り・跳び斬り）
+//   close  ：懐を好む（間合い 2.3m、小薙ぎの速い連なり。退かない）＝近くで続けて弾く問い
+//   gust   ：風に乗る（突風の頭に必ず打つ。弱い風の組でも突風が来る）
+//   lee    ：風を使う（追い風の組＝相手は向かい風で溜めが増える、向かい風の組＝相手は風に乗って遠くから突進突き）
+//   riposte：返しの癖（差の終わりの立ち直りが 0.3 秒早く、必ず返す）＝欲張らない問い
+//   hop    ：退き癖（2 太刀受けると大きく退く）＝退いた相手を風乗り・跳び斬りで追う問い
+//   ambush ：入りの一太刀（2 人目が、構えを短くして突進突きで入ってくる）
+//   起承転結（全ての戦い。拍・居合の型を除く）：最初の 2 手は素直（一つの技だけ、溜めない）→ 3 手目から問い（崩し）→ 体幹が 55 を越えたら一度だけ大技（三連。tell に big）
+const QUIRK = { third: {}, nidan: {}, far: { ov: { pref: 5.4, away: 0.85, hop: 3.4, near: [['dash'], ['retreat', 'dash'], ['leap']], mid: [['dash'], ['leap'], ['rush'], ['dash', 'retreat']], far: [['rush'], ['dash'], ['leap']] } },
+  close: { ov: { pref: 2.3, away: 0.1, lat: [0.4, 0.8], close: [['quick', 'quick2'], ['kesa', 'gyakuF'], ['quick']], near: [['quick', 'quick2'], ['kesa'], ['approach']] } },
+  gust: {}, lee: {}, riposte: { ov: { greed: true } }, hop: { ov: { away: 0.95 } }, ambush: {} };
+const ARC = { ki: 2, bigB: 55, rip: 0.3, hopN: 2, hopD: 3.8 };
+const BIG = { teiso: ['kesa', 'gyakuF', 'over'], neko: ['quick', 'quick2', 'sweep'], mufu: ['kesa', 'gyakuF', 'pierce'] };
 // 相手：好む間合い（pref）、回り込みの幅（lat）、止まる間（pause）、読み（read）、向き直り（turn °/s）、距離ごとの技
 const ENEMY = [
   { id: 'teiso', name: '定速会', tempo: 1.12, pref: 3.0, lat: [0.3, 0.7], pause: [0.5, 0.8], read: 0, counter: 0, parry: 0.1, brk: 1.5, phases: 1, turn: 150, greed: false, delay: 0, dmg: 0.8, away: 0.35, hop: 1.6,
@@ -174,7 +196,7 @@ function makeSim(o) {
     stick: { x: 0, y: 0 }, camYaw: 0, pa: null, lockUntil: 0, guardStart: -9, lastGuard: -9, guardWin: 0, dodgeStart: -9, dodgeSide: 1, backStart: -9,
     counterUntil: 0, counterKind: '', comboStep: 0, lastSlashEnd: -9, bufferU: false, chain: 0,
     ei: o.start || 0, E: null, phase: 1, mode: 'intro', modeStart: 0, modeUntil: 0.9, action: null, queue: [], openHits: 0, guardUntil: 0, evade: null, nextBurst: 0, stalkDir: 1, scriptI: 0,
-    habit: { back: 0, strafe: 0, attack: 0 }, dodgeLog: [], lrLog: [], lastLR: -9, dodgeClean: true, readUntil: 0, deflects: 0, lastBlock: -9,
+    habit: { back: 0, strafe: 0, attack: 0 }, dodgeLog: [], lrLog: [], lastLR: -9, lastAtkRt: -9, inLog: [], ranUntil: -9, dodgeClean: true, readUntil: 0, deflects: 0, lastBlock: -9,
     events: [], stats: {}, teach: o.teach ? { parry: 0, cut: 0, armP: 1, armC: 1, miss: 0, cutMiss: 0, wait: false, shown: { parry: 0, cut: 0 } } : null, done: null, losses: 0, ease: 0, fightT0: 0, roadS: 0,
     dist: { reach: 0, near: 0, mid: 0, far: 0, pPath: 0, ePath: 0, t: 0, dSum: 0, d2: 0, axis: 0, lastAx: null }, camStat: { maxDeg: 0 } };
   S.skills = o.skills || {}; S.skillTeach = o.skillTeach || null;   // 解放された技（stages.js）：{ mawari, kazenori }。skillTeach＝まだ教えていない技（初めて使える瞬間に時間を止めて指の形を出す）
@@ -185,12 +207,15 @@ function makeSim(o) {
   const dirPE = () => { const dx = En.x - P.x, dz = En.z - P.z, d = Math.hypot(dx, dz) || 1e-6; return { x: dx / d, z: dz / d, d }; };
   S.dirPE = dirPE;
   const tween = (a, tx, tz, dur, ease, pass) => { const hw = C.roadW / 2; tx = clamp(tx, -hw, hw); a.tw = { fx: a.x, fz: a.z, tx, tz, t0: S.gt, dur: Math.max(0.01, dur), ease: ease || smooth, pass: !!pass }; };
-  const setMode = (m, dur) => { if (m === 'stalk' && dur) dur *= S.wGap || 1;   /* 風（docs/93 §4.3）：構え合いの間＝次の技までの間を ×(1−0.25·along)。予兆の長さと窓は変えない */ S.mode = m; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk') { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
+  const setMode = (m, dur) => { if ((m === 'stalk' || m === 'open' || m === 'retreat') && dur) dur *= (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);   /* 凪の中は相手が間を取れない（NAGI.pace） */   /* 風（docs/93 §4.3）：構え合いの間＝次の技までの間を ×(1−0.25·along)。予兆の長さと窓は変えない */ S.mode = m; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk') { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
   const slow = (freeze, dur, k) => { S.freezeUntil = Math.max(S.freezeUntil, S.rt + freeze); S.slowUntil = Math.max(S.slowUntil, S.rt + freeze + dur); S.slowScale = k; S.slowDur = dur; };   // slowDur：戻りの緩急（step）が使う
   // 斬れる時＝差・技の後の隙・退き。ただし相手が身を固めている間（guardUntil：3 太刀を入れた直後、退きの出がかり、弾き返した直後）は斬れない＝斬りは刃ごと弾かれる（旧作の値。kaze では置いたまま読まれていなかった）。
   //   旧は「3 太刀の後は相手が離れて空振り」で差を閉じていたが、斬りが相手を追うようになった（docs/78 §11）ので、差を閉じる役は「身を固める」に移した＝届かない空振りは、かわされた時と遠すぎる時だけ
   const cuttable = () => S.gt >= S.guardUntil && !(S.M && S.M.guard) && (S.mode === 'open' || S.mode === 'staggered' || S.mode === 'retreat' || (S.mode === 'attack' && S.action && S.action.resolved));
   S.cuttable = cuttable;
+  const noteIn = () => { S.inLog = S.inLog.filter((t) => S.rt - t < RAN.win); if (S.inLog.length >= RAN.n - 1) { if (S.rt >= S.ranUntil) emit('ran'); S.ranUntil = S.rt + RAN.hold; } S.inLog.push(S.rt); };   // 乱れ（RAN）
+  const ranNow = () => S.rt < S.ranUntil;
+  S.rallyT = () => C.rally + (S.Q && S.Q.riposte ? ARC.rip : 0);   // 立ち直りの予兆の長さ（返しの癖の相手は早い）
   S.gapLeft = () => (S.mode === 'staggered' || S.mode === 'open') ? S.modeUntil - S.gt : (S.gt < S.counterUntil ? S.counterUntil - S.gt : 0);
   // 相手から見た自分の方角（0＝正面、180＝背後）
   const bearing = () => Math.abs(wrap(Math.atan2(P.x - En.x, P.z - En.z) - En.yaw)) / DEG;
@@ -203,11 +228,12 @@ function makeSim(o) {
     if (tDown === undefined) tDown = S.gt;
     if (S.hold) { if (S.hold.kind !== 'parry') { emit('teachWrong', { kind: S.hold.kind }); return; } S.hold.touched = true; S.lockUntil = 0; if (S.pa && S.pa.def.hitAt !== undefined) S.pa = null; }   // 教えの止めの中：答え（下）だけを受け、必ず構えになる。違う向きは捨てる（時間は止まったまま）
     if (S.mode === 'broken') { issen(); return; }
+    if (!S.hold) noteIn();
     if (S.gt < S.lockUntil) return;
     const pa = S.pa, t = pa ? S.gt - pa.t0 : 9;
     if (pa && pa.def.hitAt !== undefined && t < 0.11) return;   // 斬りの出がかりは割り込めない（旧作）
-    const spam = tDown - S.lastGuard < C.spamGap || tDown - S.lastLR < MASH.anyGap;   // 連打（docs/89 A-1）：左右のはじきの直後 0.2 秒の構えも連打
-    S.guardWin = spam ? C.spamWin : C.parryWin; S.guardSpam = spam;
+    const ran = ranNow(), spam = ran || tDown - S.lastGuard < C.spamGap || tDown - S.lastLR < MASH.anyGap;   // 連打（docs/89 A-1）：左右のはじきの直後 0.2 秒の構えも連打。乱れ（RAN）の間はさらに狭い
+    S.guardWin = ran ? C.spamWin * RAN.ward : spam ? C.spamWin : C.parryWin; S.guardSpam = spam;
     S.lastGuard = S.guardStart = tDown; S.guardLive = true;
     if (!pa || pa.def.hitAt === undefined || t >= 0.11) startPA('deflect');
     emit('touch', { spam });
@@ -218,15 +244,17 @@ function makeSim(o) {
     if (dir === 'D') { S.touch(tDown); return; }   // slice2「操作は風の伝説に戻す」：下へはじく＝構え（受け）。刃が届く直前なら弾き。時刻は指が触れた瞬間（旧作と同じ）。kaze の「下＝退く」「触れる＝弾く」「置いて引く」は外した
     if (S.hold) { const hk = S.hold.kind; if (!(hk === 'cut' || hk === 'kaze' ? dir === 'U' : hk === 'mawari' && (dir === 'L' || dir === 'R'))) { emit('teachWrong', { kind: hk }); return; } S.hold.flicked = dir; S.lockUntil = 0; }
     if (S.mode === 'broken') { issen(); return; }
+    if (!S.hold) noteIn();
     S.guardLive = false; if (S.guardStart === tDown) S.guardStart = -9;   // はじいたら「受け」ではない
+    const calm = !!S.hold || (S.rt - S.lastAtkRt >= MAW.calm && !ranNow()); S.lastAtkRt = S.rt;   // 回り斬りの間（MAW）：前の上・左右のはじきから実時間で calm 秒（硬直中のはじきも数える＝連打は間にならない）
     if (S.gt < S.lockUntil) return;
     const pa = S.pa, t = pa ? S.gt - pa.t0 : 9, attacking = pa && pa.def.hitAt !== undefined && t < pa.def.dur;
     if (dir === 'U') { if (attacking) { if (t >= pa.def.cancel) upAction(tDown); else if (t >= 0.06) S.bufferU = true; return; } upAction(tDown); return; }
     if (attacking && t < 0.11) return;
     if (dir === 'D') { S.backStart = tDown; startPA('back'); return; }
     if (pa && pa.def.skill && !pa.hitDone) return;   // 技の太刀が当たるまで（弧を描いている間）は、続けて左右へはじいても取り消さない（旧は連打で自分の回り斬りを何度も取り消した）
-    S.lrLog = S.lrLog.filter((t) => tDown - t < MASH.win); const mashed = S.lrLog.length >= MASH.n - 1; S.dodgeClean = tDown - S.lastLR >= MASH.clean; S.lrLog.push(tDown); S.lastLR = tDown;
-    if (mashed && S.skills.mawari && mawariOk()) { S.lockUntil = S.gt + MASH.lock; emit('mash', { kind: 'mawari' }); return; }   // 回り斬りの連打も同じ（技は 0.5 秒に 2 回まで）
+    S.lrLog = S.lrLog.filter((t) => tDown - t < MASH.win); const mashed = S.lrLog.length >= MASH.n - 1; S.dodgeClean = tDown - S.lastLR >= MASH.clean && !ranNow(); S.lrLog.push(tDown); S.lastLR = tDown;
+    if ((mashed || !calm) && S.skills.mawari && mawariOk()) { S.lockUntil = S.gt + MAW.miss; S.bufferU = false; emit('mash', { kind: 'mawari' }); return; }   // 回り斬りの乱れ（2 周目）：前の太刀から間を空けずに差の中で左右＝技にならず、大きな隙
     if (S.skills.mawari && mawariOk()) { startMawari(dir === 'R' ? 1 : -1); return; }   // 解放後：差の中の左右は、避けではなく回り斬り（今までの「差を捨てるだけ」の入力の置き換え。docs/86 §3.1）
     // 躱しの連打（docs/89 A-1・D5）：0.5 秒に 3 回目からの躱しは躱しにならず、硬直が 0.25 秒伸びる。見切り（ぎりぎりの躱し）は、前の左右のはじきから 0.45 秒以上空けた時だけ
     S.dodgeSide = dir === 'R' ? 1 : -1; startPA('dodge', { side: S.dodgeSide });
@@ -243,16 +271,17 @@ function makeSim(o) {
   function startMawari(side) {
     const f = dirPE(), vx = P.x - En.x, vz = P.z - En.z, Rx = Math.cos(S.camYaw), Rz = -Math.sin(S.camYaw), sgn = ((-vz) * Rx + vx * Rz) * side >= 0 ? 1 : -1, da = -sgn * C.mawariAng;
     S.counterUntil = 0;
-    S.pa = { kind: 'mawari', def: PA.mawari, t0: S.gt, hitDone: false, alt: S.pa && S.pa.alt ? 0 : 1, side, home: null };
+    const full = S.gt < S.counterUntil || S.mode === 'staggered';   // 弾き・一拍の後の差（反撃の窓・よろけ）の中＝最大の崩し
+    S.pa = { kind: 'mawari', def: PA.mawari, t0: S.gt, hitDone: false, alt: S.pa && S.pa.alt ? 0 : 1, side, home: null, full };
     S.bufferU = false;
     P.tw = { fx: P.x, fz: P.z, tx: P.x, tz: P.z, t0: S.gt, dur: PA.mawari.hitAt + 0.04, ease: smooth, pass: false, arc: { cx: En.x, cz: En.z, a0: Math.atan2(vx, vz), da, r0: f.d, r1: Math.max(C.minGap + 0.25, 1.75) } };
     emit('swing', { kind: 'mawari' }); emit('mawari', { side });
   }
   function upAction(tDown) {
-    const a = S.action, f = dirPE();
-    if (kazeOk(f)) { S.counterUntil = 0; startPA('kaze'); emit('kazenori'); return; }
-    if (S.gt < S.counterUntil) { S.counterUsed = S.counterKind; S.counterUntil = 0; startPA('counter'); return; }
-    const debana = !!(a && !a.resolved && tDown - a.t0 >= 0 && tDown - a.t0 <= a.O);
+    const a = S.action, f = dirPE(), ran = ranNow();   // 乱れの間の上は、ただの斬り（反撃・風乗り・出鼻にならない）
+    if (!ran && kazeOk(f)) { S.counterUntil = 0; startPA('kaze'); emit('kazenori'); return; }
+    if (!ran && S.gt < S.counterUntil) { S.counterUsed = S.counterKind; S.counterUntil = 0; startPA('counter'); return; }
+    const debana = !ran && !!(a && !a.resolved && tDown - a.t0 >= 0 && tDown - a.t0 <= a.O);
     const chaining = (S.pa && S.pa.kind.startsWith('slash')) || S.gt - S.lastSlashEnd < 0.28;
     const far = f.d > C.nearR && !chaining;
     const step = chaining ? (S.comboStep % 3) + 1 : 1; S.comboStep = far ? 0 : step;
@@ -312,13 +341,15 @@ function makeSim(o) {
   const wardK = () => S.E.ward || 1;
   function landHit(amount, label, big, skill) {
     amount *= S.E.brk * (skill ? (S.E.sk || 1) : wardK());
-    const ng = S.nagi >= 2; if (ng) { amount += NAGI.bonus; S.nagi = 0; emit('nagiEnd', { why: 'cut' }); }   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
+    if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
     if (label === 'debana') S.fs.debana++;
-    { const b0 = En.B; En.B = clamp(En.B + amount, 0, 100); S.fs.totB += En.B - b0; } En.lastPressure = S.gt; S.deflects = 0; S.chain++;
+    const inNagi = S.nagi > 0 && S.gapPf && (S.mode === 'staggered' || S.gt < S.counterUntil);   // 一拍で開いた差（凪の差）の中の太刀
+    { const b0 = En.B; En.B = clamp(En.B + amount, 0, 100); S.fs.totB += En.B - b0; if (inNagi) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.deflects = 0; S.chain++;
     slow(big ? C.bigStop : C.cutStop, 0, 1);
     const f = dirPE(); tween(En, En.x + f.x * (big ? 1.2 : 0.55), En.z + f.z * (big ? 1.2 : 0.55), big ? 0.32 : 0.22);
     emit('cut', { label, big, amount, ward: !skill && wardK() < 0.7 && !ng, nagi: ng });
-    if (En.B >= 100) { S.fs.nagiBreak = ng; S.fs.by = ng ? 'nagi' : label; }   // ward＝構えの硬い相手に技でない太刀＝浅い（docs/89 M-5・D4。見せ方は present.js）
+    if (En.B >= 100) { const nb = ng || S.nagi >= 2; S.fs.nagiBreak = nb; S.fs.by = nb ? 'nagi' : label; }   // 2 周目：凪の格＝凪返しか深い凪の中で崩した、または崩しの 7 割以上が一拍と凪の差の中の太刀   // ward＝構えの硬い相手に技でない太刀＝浅い（docs/89 M-5・D4。見せ方は present.js）
+    if (S.nagi >= NAGI.extD && S.mode === 'staggered') S.modeUntil = Math.min(Math.max(S.modeUntil, S.gt + NAGI.ext), S.nagiAt + NAGI.hold);   // 凪の中は続けて斬れる：斬るたびに差が ext 秒伸びる（凪の持ちまで。手を止めると閉じる）
     if (S.teach) { S.teach.cut++; S.teach.wait = false; S.teach.cutMiss = 0; }
     if (En.B >= 100) breakEnemy();
   }
@@ -348,16 +379,21 @@ function makeSim(o) {
     }
     if (pa.kind === 'counter') { S.queue = []; S.action = null; const jk = S.counterUsed === 'mikiri' && ((S.M && S.M.type === 'joust') || S.evadeMik) ? MOD.joustK : 1; landHit((S.counterUsed === 'mikiri' ? BRK.counterMik : BRK.counter) * jk, jk > 1 ? 'back' : S.counterUsed === 'mikiri' ? 'counterMik' : 'counter', true);   /* 擦れ違い（docs/92）：見切りの反撃は抜けた背へ＝深い */ if (S.mode !== 'broken') setMode('staggered', Math.max(C.counterWin, S.pendingGap || 0)); S.pendingGap = 0; S.openHits = 1; return; }
     if (pa.debana && a && !a.resolved) { a.resolved = true; S.action = null; S.queue = []; landHit(BRK.debana, 'debana', true); if (S.mode !== 'broken') setMode('staggered', 0.85); return; }
+    if (pa.kind === 'mawari' && !cuttable()) {   // 回り斬りが隙の外へ落ちた（2 周目）：予兆に重なれば相手が返す、構えていれば普通に受け・弾き（横取りの倍にはならない）
+      if (m === 'attack' && a && !a.resolved) { emit('mawariRead'); enemyDeflect('read'); S.lockUntil = Math.max(S.lockUntil, S.gt + MAW.recoil); return; }
+      enemyGuard(pa); return;
+    }
     if (cuttable()) {
-      const left = S.modeUntil - S.gt, greedy = S.E.greed && m === 'staggered' && left < C.rally && left > -0.05;
+      const left = S.modeUntil - S.gt, greedy = S.E.greed && !S.nagi && m === 'staggered' && left < S.rallyT() && left > -0.05;   // 凪の中は返されない（続けて斬れる）
       S.openHits++;
       const fl = bearing() > C.flankDeg;   // 回り込むと、深い（新）：横・背からの斬りは 2 倍
-      if (pa.def.skill) landHit(BRK[pa.kind], pa.kind === 'mawari' ? 'back' : 'kaze', true, true);   // 技の太刀：守り（E.ward）を受けない
+      if (pa.def.skill) landHit(BRK[pa.kind] * (pa.kind === 'mawari' && !pa.full ? MAW.half : 1), pa.kind === 'mawari' ? 'back' : 'kaze', true, true);   // 技の太刀：守り（E.ward）を受けない
       else landHit((pa.def.heavy ? BRK.cutHeavy : (m === 'open' ? BRK.cutOpen : BRK.cut)) * (fl ? 2 : 1), fl ? 'back' : 'cut', !!pa.def.heavy || fl);
       if (fl) emit('flank', { deg: bearing() });
       if (S.mode === 'broken') return;
       if (greedy) { S.queue = []; S.action = null; startAction('kaeshi'); S.action.greed = true; emit('greed'); return; }
-      if (S.openHits >= C.openHits) { S.guardUntil = S.gt + 0.24; setMode('retreatStart', 0); }
+      if (S.Q.hop && S.openHits >= ARC.hopN && !S.nagi && S.mode !== 'retreat') { const f2 = awayDir(dirPE()); S.guardUntil = S.gt + 0.3; tween(En, En.x + f2.x * ARC.hopD, En.z + f2.z * ARC.hopD, 0.42, easeOut); setMode('retreat', 0.7); emit('ehop'); return; }   // 退き癖（問い hop）：2 太刀で大きく退く
+      if (S.openHits >= C.openHits && !S.nagi) { S.guardUntil = S.gt + 0.24; setMode('retreatStart', 0); }   // 凪の差の中は構え直さない＝続けて斬れる（2 周目）
       return;
     }
     const bg = bearing();
@@ -398,10 +434,14 @@ function makeSim(o) {
     const a = { name, move: mv, t0: S.gt, O: mv.O * k, W: mv.W * k, S: mv.S, F: mv.F, R: mv.R * (S.wGap || 1), peril: null, form: mv.form || (mv.leap ? 'leap' : mv.dash ? 'dash' : mv.shape === 'arc' ? 'slash' : mv.name === '振り下ろし' ? 'over' : 'thrust'), resolved: false, lunged: false, id: (S.actN = (S.actN || 0) + 1) };
     a.T0 = a.t0 + a.O + a.W + a.S;
     const MB = S.M && S.M.type === 'beat' ? S.M : null, noHold = MB || (S.M && S.M.type === 'iai');
-    if (!noHold && !mv.fixed && !mv.rush && !o.noDelay && r() < (S.E.delay || 0) * (1 - EASE.delay * S.ease)) { a.W *= 1.55; a.held = true; }
+    if (!noHold && !mv.fixed && !mv.rush && !o.noDelay) {   // 溜め：拍子を外す（刃を掲げたまま一拍おく）。問い（QUIRK）の拍の癖はここ。起（最初の 2 手）は溜めない
+      const Qr = S.Q, n = S.fk++, ki = S.arcK <= ARC.ki && !S.teach;
+      const hold = ki ? false : Qr.third ? n % 3 === 2 : Qr.nidan ? mv.w >= 1.2 : r() < ((S.E.delay || 0) + (Qr.lee && S.along > 0 ? 0.3 : 0)) * (1 - EASE.delay * S.ease);
+      if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw; S.action = a; setMode('attack', 9);
-    emit('tell', { name, peril: null, form: a.form, shape: mv.shape, dur: a.T - a.t0 });
+    if (S.bigNext) { S.bigNext = false; a.big = true; }
+    emit('tell', { name, peril: null, form: a.form, shape: mv.shape, dur: a.T - a.t0, held: !!a.held, big: !!a.big });   // held＝溜める技（拍の癖）、big＝結の大技の頭（見せ方・音の担当が読める）
   }
   function zoneHit(a) {
     const dx = P.x - En.x, dz = P.z - En.z, d = Math.hypot(dx, dz), mv = a.move;
@@ -430,7 +470,8 @@ function makeSim(o) {
     if (S.teach) { const T = S.teach; if (res === 'parry' || res === 'perfect') { T.parry++; T.miss = 0; T.wait = true; } else if (res === 'hit') { if (++T.miss >= 2) { T.miss = 0; T.armP = 1; } } }   // 教え：弾けずに 2 回続けて斬られたら、止めと指の形をもう一度
     if (res === 'parry' || res === 'perfect') {
       const pf = res === 'perfect';
-      if (pf) { S.fs.perfects++; S.nagi = Math.min(2, (S.nagi || 0) + 1); S.nagiAt = S.gt; emit('nagi', { depth: S.nagi }); } else nagiEnd('parry');   // 拍の三段：一拍＝凪（続けると深い凪）。普通の弾きで解ける
+      S.gapPf = pf;   // 一拍で開いた差か（決めの格）
+      if (pf) { S.fs.perfects++; S.nagi = Math.min(2, (S.nagi || 0) + 1); S.nagiAt = S.gt; S.nagiUsed = false; emit('nagi', { depth: S.nagi }); } else nagiEnd('parry');   // 拍の三段：一拍＝凪（続けると深い凪）。普通の弾きで解ける
       { const b0 = En.B; En.B = clamp(En.B + (mv.evade ? BRK.block * 2 : (pf ? BRK.perfect : BRK.parry) * mv.w) * S.E.brk * wardK(), 0, 100); S.fs.totB += En.B - b0; if (pf) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.chain++;   // 突進（evade）を弾いても体幹はほとんど削れない
       if (a.name === 'iai') En.B = clamp(En.B + (pf ? 100 : MOD.iaiPar), 0, 100);   // 居合を弾いた：一拍ならその場で崩れる
       if (pf) slow(C.freeze, C.perfSlowT, C.perfSlowK); else slow(C.freeze, C.slowT, C.slowK);
@@ -440,7 +481,7 @@ function makeSim(o) {
       emit(pf ? 'perfect' : 'parry', { off: S.guardStart - a.T, chain: S.chain, greed: !!a.greed });
       const last = !S.queue.length || mv.w >= 1.4 || pf;
       if (last && (MG || mv.evade)) { S.queue = []; S.action = null; setMode('open', 0.22); if (mv.evade) S.counterUntil = 0; }   // 守りの区間：弾いても差は開かない（次がすぐ来る）
-      else if (last) { S.queue = []; S.action = null; setMode('staggered', pf ? C.gapPerf : C.gap); S.pendingGap = pf ? C.gapPerf : C.gap; S.openHits = 0; }
+      else if (last) { S.queue = []; S.action = null; { const gp = (pf ? C.gapPerf : C.gap) * (S.wGap || 1); setMode('staggered', gp); S.pendingGap = gp; } S.openHits = 0; }   // 風：弾いた後の差も相手の間（追い風で長く、向かい風で短い。反撃の窓は変えない）
       if (MG) En.B = Math.min(En.B, 92);   // 守りの区間では崩れない（崩しは解放の追い抜き・突風が受け持つ。旧は弾きの積み重ねで先に崩れ、解放が 0.15 回／戦しか起きなかった）
       if (En.B >= 100) breakEnemy();
     } else if (res === 'block') {   // 早すぎた：受け（旧作：鈍い火花、0.35m 押される、被害 7×重さ）
@@ -489,7 +530,12 @@ function makeSim(o) {
   function think() {
     S.habit.back *= 0.9; S.habit.strafe *= 0.9; S.habit.attack *= 0.93;
     if (S.M && S.M.type === 'beat') { beatPhrase(); nextToken(); return; }
-    S.queue = pickPattern();
+    S.queue = pickPattern(); S.arcK++;
+    const d0 = dirPE().d, plainMod = !(S.M && (S.M.type === 'iai' || S.M.guard)) && !S.teach;
+    if (plainMod && S.ambushNext) { S.ambushNext = false; S.queue = ['dash']; }   // 入りの一太刀（問い ambush）
+    else if (plainMod && S.arcK <= ARC.ki) { const i = S.queue.findIndex((t) => MOVES[t]); if (i >= 0) S.queue = S.queue.slice(0, i + 1); }   // 起：最初の 2 手は一つの技だけ
+    else if (plainMod && !S.bigDone && En.B >= ARC.bigB) { S.bigDone = true; S.queue = (S.E.big || BIG[S.E.id] || BIG.teiso).slice(); S.bigNext = true; }   // 結：崩れかけで一度だけ大技
+    else if (plainMod && S.Q.lee && S.along < 0 && d0 > C.nearR) S.queue = ['dash'];   // 風を使う：向かい風（相手は追い風）なら遠くから突進突き
     const first = MOVES[S.queue[0]], d = dirPE().d;
     if (first && !first.dash && !first.leap && !first.rush && d > 2.9) { S.queue.unshift('approach'); }
     nextToken();
@@ -520,7 +566,7 @@ function makeSim(o) {
         const sx2 = -f.z * S.stalkDir, sz2 = f.x * S.stalkDir;
         const dx = sx2 * lat + f.x * rad, dz = sz2 * lat + f.z * rad, dur = 0.26 + Math.hypot(dx, dz) * 0.07;
         tween(En, En.x + dx, En.z + dz, dur, easeOut); if (Math.abs(En.x) > C.roadW / 2 - 0.6) S.stalkDir = -S.stalkDir;
-        S.nextBurst = gt + dur + lerp(E.pause[0], E.pause[1], r()) * (S.phase === 1 ? 1 : 0.7) * (S.wGap || 1);
+        S.nextBurst = gt + dur + lerp(E.pause[0], E.pause[1], r()) * (S.phase === 1 ? 1 : 0.7) * (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);
         emit('estep');
       }
     }
@@ -530,7 +576,7 @@ function makeSim(o) {
     if (m === 'staggered' && gt >= S.modeUntil) { S.pendingGap = 0; if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap * 0.6) startSwap(); else if (r() < E.away && !(S.M && S.M.type === 'iai')) setMode('retreatStart', 0); else setMode('stalk', 0.3 + r() * 0.3); }
     if (m === 'broken' && gt >= S.modeUntil) { En.B = 62; setMode('retreatStart', 0); emit('recovered'); }
     if (m === 'falling' && gt >= S.modeUntil) {
-      if (S.phase < E.phases) { S.phase++; En.B = 0; P.P = Math.max(0, P.P - 40); setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
+      if (S.phase < E.phases) { S.phase++; En.B = 0; P.P = Math.max(0, P.P - 40); S.bigDone = false; S.arcK = Math.max(S.arcK, ARC.ki);   /* 第二形は転から（素直な 2 手は第一形だけ）。結の大技はもう一度 */ setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
       else { if (S.M && S.M.type === 'duo') { const o2 = S.M.mem[1 - S.M.cur]; S.duoCarry = o2.alive ? { E: o2.E, B: o2.B, look: o2.look } : null; } modEnd(); setMode('victory', 9); emit('victory'); S.fightOver = { won: true, at: S.rt };
         const nx = FT[S.ei + 1]; if (nx && nx.rest && o.seamless && !o.single) emit('modRest', { dur: nx.rest, set: nx.set }); }   // 谷（docs/92）：次のセットの前に、景色を見せる滑走
     }
@@ -551,7 +597,7 @@ function makeSim(o) {
       } else if (!a2.resolved && gt >= a2.T) { const res = judge(a2); if (res) applyImpact(a2, res); }
       if (S.mode === 'attack' && S.action === a2 && a2.resolved) {
         const end = a2.T + a2.F + a2.R * (a2.missed && !S.queue.length ? 1.25 : 1);
-        if (S.queue.length && gt >= a2.T + a2.F * 0.9) nextToken();
+        if (S.queue.length && gt >= a2.T + a2.F * 0.9 * (S.wGap || 1)) nextToken();   // 連なりの継ぎ目（風）
         else if (gt >= end) { S.action = null; setMode('open', a2.missed ? 0.5 : 0.28 + r() * 0.15); }
       }
     }
@@ -715,10 +761,10 @@ function makeSim(o) {
   S.restartTarget = () => (o.restart ? restartEi(S.ei) : S.ei);
   // 風を組の始めに置く（docs/93 §4.3）。o.nowind で切る（測る用）。居合（眼）の間は無風
   function windBegin(calm) {
-    const fd = FT[S.ei] || {}, lv = o.nowind ? 0 : (fd.windLv || 0), dir = fd.windDir || 0, al = calm ? 0 : dir * lv;
-    S.along = al; S.wGap = 1 - WIND.gap * al; const k = 1 + WIND.reach * al;
+    const fd = FT[S.ei] || {}, lv = o.nowind ? 0 : (fd.windLv || 0), dir = o.nowind ? 0 : fd.windDir || 0, al = calm ? 0 : dir * (WIND.base + (1 - WIND.base) * lv);
+    S.along = al; S.wGap = 1 + WIND.gap * al; const k = 1 + WIND.reach * al;
     C.reach = C0.reach * k; C.lunge = C0.lunge * k; C.dashLunge = C0.dashLunge * k; C.kazeLunge = C0.kazeLunge * k;
-    const gust = !calm && !o.nowind && (fd.windGust === null || fd.windGust === undefined ? lv >= WIND.gustLv && dir !== 0 : fd.windGust);
+    const gust = !calm && !o.nowind && ((fd.windGust === null || fd.windGust === undefined ? lv >= WIND.gustLv && dir !== 0 : fd.windGust) || /(^|\+)gust/.test(fd.q || ''));   // 問い gust：弱い風の組でも突風が来る
     S.gustAt = gust ? S.gt + 1.2 + lerp(WIND.every[0], WIND.every[1], r()) : 0; S.gustWarned = false;
     emit('windDir', { dir: calm ? 0 : dir, along: al, level: calm ? 0 : lv });
   }
@@ -727,10 +773,13 @@ function makeSim(o) {
     if (!S.gustAt || !['stalk', 'approach', 'attack', 'open', 'staggered', 'retreat', 'retreatStart', 'swap'].includes(S.mode)) return; const gt = S.gt;
     if (!S.gustWarned && gt >= S.gustAt - WIND.lead) { S.gustWarned = true; emit('windGust', { lead: WIND.lead }); }
     if (gt >= S.gustAt) { S.gustWarned = false; S.gustAt = gt + lerp(WIND.every[0], WIND.every[1], r());
-      if ((S.mode === 'stalk' || S.mode === 'approach') && !En.tw && !(S.M && (S.M.type === 'iai' || S.M.type === 'beat'))) S.modeUntil = Math.min(S.modeUntil, gt); }   // 突風の頭で打ちに入る（拍と居合の型は自分の拍を持つので除く）
+      if ((S.mode === 'stalk' || S.mode === 'approach') && !En.tw && !(S.M && (S.M.type === 'iai' || S.M.type === 'beat'))) S.modeUntil = Math.min(S.modeUntil, gt);
+      else if (S.Q.gust && (S.mode === 'open' || S.mode === 'retreat') && !(S.M && (S.M.type === 'iai' || S.M.type === 'beat' || S.M.guard))) { S.queue = []; En.tw = null; setMode('stalk', 0); }   // 問い gust：技の後の隙・退きの途中でも、突風の頭で打ちに入る
+    }   // 突風の頭で打ちに入る（拍と居合の型は自分の拍を持つので除く）
   }
-  const fsReset = () => { if (S.nagi) emit('nagiEnd', { why: 'end' }); S.fs = { hits: 0, perfects: 0, perfB: 0, totB: 0, debana: 0, nagiBreak: false, by: '' }; S.nagi = 0; S.nagiAt = -9; };
-  function nagiEnd(why) { if (!S.nagi) return; S.nagi = 0; emit('nagiEnd', { why }); }
+  const fsReset = () => { if (S.nagi) emit('nagiEnd', { why: 'end' }); S.fs = { hits: 0, perfects: 0, perfB: 0, totB: 0, debana: 0, nagiBreak: false, by: '' }; S.nagi = 0; S.nagiAt = -9; S.nagiUsed = false;
+    const q = (FT[S.ei] || {}).q || ''; S.Q = { name: q }; for (const k of q.split('+')) if (QUIRK[k]) S.Q[k] = 1;   /* 問いは '+' で重ねられる（試練の山・ボス） */ S.fk = 0; S.arcK = 0; S.bigDone = false; S.bigNext = false; S.ambushNext = !!S.Q.ambush; };   // 問い（QUIRK）と起承転結の数は戦いごと
+  function nagiEnd(why) { if (!S.nagi) return; S.nagi = 0; S.nagiUsed = false; emit('nagiEnd', { why }); }
   S.windBegin = windBegin;
   function nextFight() {
     const won = S.fightOver.won; S.fightOver = null; modEnd(); if (!won) S.duoCarry = null;
@@ -765,7 +814,7 @@ function makeSim(o) {
 const BOTS = {
   novice: { react: 0.36, sd: 0.085, aim: 0.13, wrong: 0.35, lapse: 0.14, read: 0.3, move: 0, greedStop: 0.2, cutGap: 0.42, skill: 0.35 },
   human:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3, skill: 0.7 },   // skill＝解放された技を差の中で使う割合（技が解放されていない時は無関係）。環の測定用。人を測った値ではない
-  pro:    { react: 0.20, sd: 0.018, aim: 0.0, wrong: 0.02, lapse: 0.01, read: 0.95, move: 0, greedStop: 0.95, cutGap: 0.25, skill: 0.5, nagiWait: 1 },   // 熟達者の方針（docs/93 §4.9）：一拍を狙い、浅い凪（1 回）の差では 1 太刀だけで次の一拍を待つ＝凪返しを作る
+  pro:    { react: 0.20, sd: 0.018, aim: 0.0, wrong: 0.02, lapse: 0.01, read: 0.95, move: 0, greedStop: 0.95, cutGap: 0.25, skill: 0.5 },   // 熟達者の方針（docs/93 §4.9）：一拍を狙う（aim 0＝刃の届く瞬間に押す）。2 周目：凪の中の斬りでは凪が解けないので、待たずに差の中で斬り切る（1 周目の「浅い凪では 1 太刀だけ」は外した）
   expert: { react: 0.20, sd: 0.026, aim: 0.02, wrong: 0.02, lapse: 0.01, read: 0.95, move: 0, greedStop: 0.95, cutGap: 0.25, skill: 0.95 },
   still:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3 },   // 動かない（旧作と同じ遊び方）
   mover:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 2, greedStop: 0.6, cutGap: 0.3 },   // 弾かない（位置だけで戦う）
@@ -774,6 +823,7 @@ const BOTS = {
   reader: { react: 0.36, sd: 0.085, aim: 0.13, wrong: 0.35, lapse: 0.14, read: 0.3, move: 0, greedStop: 0.2, cutGap: 0.42, see: 0.9 },   // 教えの確認：指の形を見て 1.26 秒後に同じ向きへはじく。後は novice の腕
   icon:   { react: 0.36, see: 0.9, iconOnly: 1 },   // 教えの確認：指の形が出た時だけ動く
   blind:  { blind: 0.7 },   // 教えの確認：指の形を読まず、0.7 秒ごとにでたらめな向きへはじく
+  guard:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, passive: 1 },   // 弾くだけで斬らない（相手の拍＝予兆から予兆までの間を測る用。2 周目の風の効き）
   masher: { mash: 1 }, mash4: { mash: 2 },   // mash4＝0.12 秒ごとに下・上・左・右をでたらめに（監査 docs/89 の p_mash と同じ）
   runner: { run: 1 },
   // 構えている相手にも斬りかかる人（docs/78 §22）：human の腕で、間合いの内では 1 秒に poke 回の割合で隙の無い相手へ斬りかかり、受けられた後も combo の割合で続けて斬る（＝欲張る）。人を測った値ではない
@@ -813,14 +863,13 @@ function makeBot(S, kind, seed) {
     }
     // 攻め：差の中で斬る
     const threat = a && !a.resolved;
-    if (!threat && gt >= nextCut && gt >= S.lockUntil) {
+    if (!threat && !B.passive && gt >= nextCut && gt >= S.lockUntil) {
       const left = S.gapLeft(), canC = gt < S.counterUntil, open = S.cuttable();
       // 技（解放済みなら）：差の中で一定の割合（B.skill）で回り斬り（左右）。遠く（風乗りの距離）なら上＝風乗りになる（S.flick の中で決まる）
       const sk = () => (B.skill && S.skills.mawari && S.mawariOk && S.mawariOk() && !(S.counterKind === 'mikiri' && S.gt < S.counterUntil && S.kazeOk && S.kazeOk(f)) && r() < B.skill ? (r() < 0.5 ? 'L' : 'R') : 'U');   // 見切りの後で風乗りが使える時は風乗り（上）
       if (canC && (!S.pa || S.pa.kind === 'deflect' || S.pa.kind === 'dodge' || S.pa.kind === 'back')) { if (cT === 0) cT = gt + B.react * 0.6; if (gt >= cT) { cT = 0; S.flick(sk()); nextCut = gt + B.cutGap; } }
-      else if (open && B.nagiWait && S.nagi === 1 && S.openHits >= 1) { /* 凪返しを待つ：浅い凪の差では 1 太刀だけ */ }
       else if (open && (f.d < C.reach + (f.d > C.nearR ? C.dashLunge : C.lunge) - 0.1 || (B.skill && S.kazeOk && S.kazeOk(f)))) {
-        const rallying = S.E.greed && S.mode === 'staggered' && left < C.rally + 0.2;
+        const rallying = S.E.greed && !S.nagi && S.mode === 'staggered' && left < S.rallyT() + 0.2;
         if (!(rallying && r() < B.greedStop)) S.flick(sk());
         nextCut = gt + B.cutGap;
       } else if (B.poke && !open && !canC && (S.mode === 'stalk' || S.mode === 'approach') && f.d < C.reach + C.lunge - 0.1 && r() < B.poke / 120) {
@@ -873,16 +922,16 @@ function classicFights() { const F = ENEMY.map((E, i) => ({ id: E.id, E, kind: K
 function stageFights(def) {
   const out = [], sets = def.sets.concat([{ foes: [def.boss], boss: true }]), W = def.wind || { start: 0, perSet: 0.08, boss: 1 }, cps = []; out.checkpoints = [0];
   sets.forEach((st, si) => { if ((def.restart || [0]).includes(si)) cps.push(out.length);
-    st.foes.forEach((fo, fi) => { const base = ENEMY.find((e) => e.id === fo.b) || ENEMY[0], i = out.length, kind = KIND_OF[base.id] || 'grunt', E = Object.assign({}, base, fo.ov || {});
+    st.foes.forEach((fo, fi) => { const base = ENEMY.find((e) => e.id === fo.b) || ENEMY[0], i = out.length, kind = KIND_OF[base.id] || 'grunt', qn = fo.q || (def.q && def.q[si] && def.q[si][fi]) || '', E = Object.assign({}, base, fo.ov || {}, ...qn.split('+').map((k) => (QUIRK[k] && QUIRK[k].ov) || {}));   // 問い（QUIRK）の間合い・技の表は、表の上書きの上に重ねる（被害・予兆の倍は表のまま）
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
       const last = fi === st.foes.length - 1;
       out.push({ id: base.id, E, kind, key: kind + (i & 1), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
-        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, look: fo.look || null, rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, look: fo.look || null, rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
   out.checkpoints = cps.length ? cps : [0]; return out;
 }
 const SG = R.stages && R.stages.current ? R.stages : null, FIGHTS = SG ? stageFights(SG.current) : classicFights();
-Cm.CFG = { rounds: FIGHTS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE, stage: SG ? SG.current : null };   // rounds は main.js が読む（kind・key・theme・title）
+Cm.CFG = { rounds: FIGHTS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE, QUIRK, MAW, NAGI, WIND, stage: SG ? SG.current : null };   // rounds は main.js が読む（kind・key・theme・title）
 Cm.stageFights = stageFights; Cm.classicFights = classicFights; Cm.FIGHTS = FIGHTS;
 if (R.cfg && !R.cfg.tierSpeed) R.cfg.tierSpeed = MOM.speed.slice();   // 段ごとの世界の流れの倍率（audio.js の風の音もこれを読む）
 const L = { S: null, bot: null, botKind: '', mode: 'off', acc: 0, ev: 0, plays: 0, paused: false, seed: 0, deaths: 0, t0: 0, perfects: 0, dtG: 0 };
@@ -923,7 +972,9 @@ function onEv(ev) {
     case 'fightStart': { const rd = FIGHTS[ev.ei]; R.state.phase = 'intro'; if (isF(R.char, 'createEnemy')) R.enemy = R.char.createEnemy(rd.key); if (isF(R.world, 'setTheme')) R.world.setTheme(rd.theme);
       if (SG) { R.state.stage = SG.n; if (ev.restart) { if (R.wind) { let pk = ev.ei - 1; while (pk >= 0 && FIGHTS[pk].windAfter == null) pk--; const w0 = pk >= 0 ? FIGHTS[pk].windAfter : null;   /* 2 人目に戻る時（開発者モードの開始位置）も、直前のセットの後の風へ */ if (w0 != null && R.wind.set) R.wind.set(w0, { instant: true }); else R.wind.reset(); } } if (rd.firstOfSet) SG.noteReach(SG.n, rd.set + 1); if (SG.ring && R.wind) R.wind.set(1, { instant: ev.restart || ev.ei === 0 }); }   // 負けて戻ったら風も始めの値へ（環は風 1 のまま）（景色は最初の凪から）
       bus('duel:start', { kind: rd.mood || rd.kind, name: rd.title, n: ev.ei, side: 1, title: rd.title, retry: !!ev.retry, restart: !!ev.restart, set: rd.set, foe: rd.foe, look: ev.look || null }); break; }
-    case 'tell': bus('enemy:tell', { attack: ev.shape === 'line' ? 'thrust' : 'slash', form: ev.form, peril: null }); break;
+    case 'tell': bus('enemy:tell', { attack: ev.shape === 'line' ? 'thrust' : 'slash', form: ev.form, peril: null, held: !!ev.held, big: !!ev.big }); break;   // held＝溜める技（問いの拍の癖）、big＝結の大技の頭（2 周目。見せ方・音の担当へ）
+    case 'ran': bus('playerMash', { kind: 'ran' }); break;   // 乱れ（2 周目）：0.5 秒に 4 回目からの入力
+    case 'mawariRead': bus('playerMash', { kind: 'mawariRead' }); break;   // 回り斬りが予兆に重なって返された
     case 'parry': case 'perfect': if (ev.type === 'perfect') L.perfects++; R.state.combo = ev.chain; bus('parry', { perfect: ev.type === 'perfect', chain: ev.chain }); break;
     case 'block': sfx('guard'); break;
     case 'mikiri': bus('dodge', { perfect: true }); break;
