@@ -234,9 +234,11 @@ export function makePresent(o) {
   function touchSpy(S) { if (S._spy) return; S._spy = true; const f0 = S.touch; S.touch = function (...a) { PR.touchGt = S.gt; return f0.apply(this, a); }; }
   function lateWatch(S, e) { touchSpy(S); const w = PR.lateW; if (!w || w.done) return; if (S.gt - w.gt > 0.3) { PR.lateW = null; return; } if (PR.touchGt !== undefined && PR.touchGt >= w.gt) { w.done = true; timingTell(S, e, 'late', 0); } }
   function timingTell(S, e, why, lateDelay = 0.08) { if (why !== 'early' && why !== 'late') return; PR.stat.timing = PR.stat.timing || { early: 0, late: 0 }; PR.stat.timing[why]++; R.bus.emit('player:timing', { why });   /* 音の担当へ（docs/90 §90.1）：遅いは模擬の why では出ないので、見せ方の側で決めた瞬間に出す */
-    hero.root.updateMatrixWorld(true); const g = hero.grip(V()), t = hero.tip(V()), f = S.dirPE(), fw = V(f.x, 0, -f.z);   // 世界の向き（乗り物は回らない）
-    if (why === 'early') { fx.ghostBlade(g.clone().addScaledVector(fw, 0.12), t.clone().addScaledVector(fw, 0.12), { move: V(f.x * 0.42, -0.22, -f.z * 0.42), life: 0.34, k: 1 }); cam.lurch && cam.lurch(1); }
-    else { fx.ghostBlade(g.clone().addScaledVector(fw, -0.22).add(V(0, -0.3, 0)), t.clone().addScaledVector(fw, -0.22).add(V(0, -0.3, 0)), { move: V(f.x * 0.1, 0.34, -f.z * 0.1), delay: lateDelay, life: 0.3, k: 1 }); cam.lurch && cam.lurch(-1); } }
+    hero.root.updateMatrixWorld(true); const g = hero.grip(V()), t = hero.tip(V()), f = S.dirPE(), fw = V(f.x, 0, -f.z);
+    //   路面の影（横一文字 1.5m、乗算の藍）：早い＝相手の側 1.25m に落ち、さらに前へ流れる（構えはもう向こうで過ぎた）。遅い＝手前 1.3m の後ろから主人公の方へ寄って来る（構えが後から追いつく）。引いた昼の画でも読める大きさ
+    const hp0 = hero.root.getWorldPosition(V()), sd = V(f.z, 0, f.x), gbar = (k) => { const c = hp0.clone().addScaledVector(fw, k); c.y += 0.03; const w = k > 0 ? 1.15 : 0.75; return [c.clone().addScaledVector(sd, -w), c.clone().addScaledVector(sd, w)]; };   /* 前（早い）は体の向こうに隠れる分だけ長く、両端が体の脇から出る（shots/kc/f1h） */   // 世界の向き（乗り物は回らない）
+    if (why === 'early') { fx.ghostBlade(g.clone().addScaledVector(fw, 0.7), t.clone().addScaledVector(fw, 0.7), { move: V(f.x * 0.55, -0.3, -f.z * 0.55), life: 0.5, k: 1, ground: gbar(1.9), gmove: V(f.x * 0.9, 0, -f.z * 0.9) });   /* 体から離して相手の側に（0.12m では自分の体と刃に重なり、引いた画で読めなかった） */ cam.lurch && cam.lurch(1); }
+    else { fx.ghostBlade(g.clone().addScaledVector(fw, -0.35).add(V(0, -0.6, 0)), t.clone().addScaledVector(fw, -0.35).add(V(0, -0.6, 0)), { move: V(f.x * 0.12, 0.62, -f.z * 0.12), delay: lateDelay, life: 0.5, k: 1, ground: gbar(-1.3), gmove: V(f.x * 0.5, 0, -f.z * 0.5) }); cam.lurch && cam.lurch(-1); } }
   // ── 残心 → 落車の画（docs/78 §28。オーナー 2026-12-05「ダイナミックに落車して転がる」）：とどめの 2 枚目の画を、動く画にする。
   //   旧：残心の画は止まった位置（相手の 6.6m 先・2.3m 横、高さ 1.25m）から相手を見て 3.25 秒。倒れた体は路面に着くと流れの後ろへ置いていかれ、画の外へ出た（遊びの画に戻ると前を向くので見えない）。
   //   今：主人公の前（駆け抜けた向き）に立って振り返り、主人公（手前・下）と倒れる体（奥・上）を縦に重ねて撮る（縦長の画面は横が 24° しか無いので、二人は奥行きで並べる）。
