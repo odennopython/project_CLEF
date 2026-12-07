@@ -109,7 +109,7 @@ export function buildWorld(opt, glb) {
   const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], k: [], i: [] } };
   // ステージごとの通り（docs/89 S-1）：乱数の種・正面の選び方（PREF に寄せる）・壁の色味を替える。ステージ1 は元のまま（磨いた画を崩さない）
   //   2 西日の通り＝商店街（青果・金物・酒処・木造）、3 ねぐらの川＝住宅（右側だけ）、4 灯の消える街＝閉じた店とアパートと雑居（高架下）
-  const ST = STAGE2 ? { off: 17, pref: [3, 4, 5, 6], tint: [1.05, 0.97, 0.87] } : STAGE3 ? { off: 29, pref: [0, 1, 2, 6], tint: [0.93, 0.97, 1.04] } : STAGE4 ? { off: 43, pref: [2, 4, 5, 7], tint: [0.9, 0.9, 0.95] } : { off: 0, pref: null, tint: [1, 1, 1] };
+  const ST = (typeof location !== 'undefined' && /[?&]street=0/.test(location.search)) ? { off: 0, pref: null, tint: [1, 1, 1] } : STAGE2 ? { off: 17, pref: [3, 4, 5, 6], tint: [1.05, 0.97, 0.87] } : STAGE3 ? { off: 29, pref: [0, 1, 2, 6], tint: [0.93, 0.97, 1.04] } : STAGE4 ? { off: 43, pref: [2, 4, 5, 7], tint: [0.9, 0.9, 0.95] } : { off: 0, pref: null, tint: [1, 1, 1] };
   const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201 + ST.off);
   const fb = (t) => (t === 0 ? B.f0 : t === 1 ? B.f1 : B.p);
   // ステージごとの看板（docs/89 S-1）：袖看板・電柱の広告・正面の看板を、ステージの下絵（paint2.js makeStageSigns）で上から貼る。無いステージは元の看板
