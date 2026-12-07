@@ -268,7 +268,9 @@ export function makePresent(o) {
       // 主人公を画の横の内（半画角の 70%）に留める：体を追って注視が奥へ回ると、駆け抜けた主人公が左の縁から出た（g2_b2 の k02_01.7〜2.2）。はみ出た分だけ注視を主人公の側へ回す（0.2 秒でなじむ）
       { const P = sh.pos, lx = fr.look[0] - P[0], lz = fr.look[2] - P[2], qx = hp.x - P[0], qz = -hp.z - P[2], a = Math.atan2(lx * qz - lz * qx, lx * qx + lz * qz);
         const lim = Math.atan(Math.tan(KCAM.fov * Math.PI / 360) * (camera && camera.aspect || 0.46)) * 0.7, over = Math.abs(a) > lim ? (Math.abs(a) - lim) * Math.sign(a) : 0;
-        st.rot = over; if (st.rot)   /* なじませない：はみ出しは連続に増えるので跳ばない。0.2 秒のなじみでは、横へ流れる主人公（毎秒約 30°）に遅れて左の縁から出た（v9_s4 の k04） */ { const cs = Math.cos(st.rot), sn = Math.sin(st.rot); sh.look = [P[0] + lx * cs - lz * sn, fr.look[1], P[2] + lx * sn + lz * cs]; } } }; };
+        st.rot = over; if (st.rot)   /* なじませない：はみ出しは連続に増えるので跳ばない。0.2 秒のなじみでは、横へ流れる主人公（毎秒約 30°）に遅れて左の縁から出た（v9_s4 の k04） */ { const cs = Math.cos(st.rot), sn = Math.sin(st.rot); sh.look = [P[0] + lx * cs - lz * sn, fr.look[1], P[2] + lx * sn + lz * cs]; } }
+      // それでも主人公か体が画の横の縁（66%）から出る・4.4m より近い時は、視線に沿って引く（最大 4m。2026-12-07：issen が詰まって主人公が行き先を越えて流れ、頭が画の外へ出た＝shots/kc/r2_b2_before の k02・k05）
+      if (cam.fitBack) { sh.pos = cam.fitBack(st, sh.pos, sh.look, KCAM.fov, [[hp.x, -hp.z], [bx, bz]], dt, 0.66, 4.4, 4); sh.fov = Math.max(KCAM.fov, st.fov || KCAM.fov); } }; };
   // ── とどめ（最後の形）：斬られ → 板から投げ出される（落車）→ 跳ねて転がる → 路面に倒れて止まる → 流れの後ろへ置いていかれ、画面の外へ出たら捨てる（血は使わない）──
   //   オーナー 2026-12-05（docs/01）：倒された敵は光の粒で消えず、主人公の負け（docs/78 §15.4・downTick）と同じく、スケートボードからダイナミックに落車して転がる。旧の「光り始める（1.75 秒）→ 光の粒へほどける（2.15 秒）」と板が割れるのはやめた（docs/78 §25）。
   //   T＝刃が抜けた瞬間からの実時間。0〜0.30 まだ気づいていない → 0.30 背が一本の弧（斬られの決め）→ 0.50 板が足の下から抜けて前へ走り去る（割らない＝主人公と同じ looseBoard）
