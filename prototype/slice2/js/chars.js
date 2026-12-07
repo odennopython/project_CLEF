@@ -120,11 +120,11 @@ function loft(rings, closed) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // 板（docs/98 Q）：上面＝黒い滑り止め、側面＝楓の合板の縁、裏＝色の板と帯、金具＝台座・ハンガー・車軸・ブッシュ、車輪＝角の丸いウレタンと芯。
-//   面は x＝0 に必ず頂点の列を置く（splitBoard は x＝0 を跨ぐ三角形を捨てて二つに割る）。三角形は約 1.3k（前の 10 角の筒は約 0.7k、日の当たる一面だけが白い帯に光った）
+//   面は x＝0 に必ず頂点の列を置く（splitBoard は x＝0 を跨ぐ三角形を捨てて二つに割る）。三角形は約 0.8k（前の 10 角の筒は約 0.7k、日の当たる一面だけが白い帯に光った）
 function buildBoard(s, cm, deckCol, stripeCol) {
   const g = new THREE.Group(), geos = [], T0 = 0.113 * s, TH = 0.011 * s, HB = 0.1075 * s, X0 = 0.30 * s, XE = 0.12 * s;
   const col = (geo, hex) => { geo = geo.index ? geo.toNonIndexed() : geo; const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } const o = new THREE.BufferGeometry(); o.setAttribute('position', geo.attributes.position); o.setAttribute('normal', geo.attributes.normal); o.setAttribute('color', new THREE.BufferAttribute(a, 3)); o.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); o.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n).fill(6), 1)); geos.push(o); };
-  const xs = []; for (let k = 8; k >= 1; k--) xs.push(-(X0 + XE * Math.sin(k / 8 * Math.PI / 2))); for (let k = 0; k <= 8; k++) xs.push(-X0 + k * X0 / 4); for (let k = 1; k <= 8; k++) xs.push(X0 + XE * Math.sin(k / 8 * Math.PI / 2));
+  const NE = 5, xs = []; for (let k = NE; k >= 1; k--) xs.push(-(X0 + XE * Math.sin(k / NE * Math.PI / 2))); for (let k = 0; k <= 6; k++) xs.push(-X0 + k * X0 / 3); for (let k = 1; k <= NE; k++) xs.push(X0 + XE * Math.sin(k / NE * Math.PI / 2));
   const ef = (x) => Math.max(0, Math.abs(x) - X0) / XE, wOf = (x) => HB * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(1, ef(x)), 2.2))), yOf = (x, v) => T0 + ef(x) * ef(x) * 0.05 * s + 0.004 * s * v * v;
   const grid = (vs, fn, flip) => { const pos = [], idx = [], nv = vs.length; for (const x of xs) for (const v of vs) { const p = fn(x, v); pos.push(p[0], p[1], p[2]); }
     for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < nv - 1; j++) { const a = i * nv + j, b = a + 1, c = a + nv, d = c + 1; if (flip) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d); }
@@ -143,8 +143,8 @@ function buildBoard(s, cm, deckCol, stripeCol) {
     { const q = new THREE.CylinderGeometry(0.0045 * s, 0.0045 * s, 0.205 * s, 6); q.rotateX(Math.PI / 2); q.translate(X, AY, 0); col(q, 0x8c909a); }                  // 車軸
     { const q = new THREE.CylinderGeometry(0.013 * s, 0.013 * s, 0.014 * s, 8); q.translate(X, 0.081 * s, 0); col(q, bush); }                                       // ブッシュ
     for (const z of [-0.085, 0.085]) { const R = 0.03 * s, W = 0.0165 * s, pr = [[0.011, -1], [0.025, -1], [0.03, -0.55], [0.03, 0.55], [0.025, 1], [0.011, 1]].map(([r, y]) => new THREE.Vector2(r / 0.03 * R, y * W));
-      const q = new THREE.LatheGeometry(pr, 10); q.rotateX(Math.PI / 2); q.translate(X, AY, z * s); col(q, 0xeee5d4);                                                // ウレタンの車輪
-      const cg = new THREE.CircleGeometry(0.0112 * s, 10); cg.translate(0, 0, W * 0.98); if (z < 0) cg.rotateY(Math.PI); cg.translate(X, AY, z * s); col(cg, 0x2c2c34);   // 外側の芯（軸受け）
+      const q = new THREE.LatheGeometry(pr, 8); q.rotateX(Math.PI / 2); q.translate(X, AY, z * s); col(q, 0xeee5d4);                                                // ウレタンの車輪
+      const cg = new THREE.CircleGeometry(0.0112 * s, 8); cg.translate(0, 0, W * 0.98); if (z < 0) cg.rotateY(Math.PI); cg.translate(X, AY, z * s); col(cg, 0x2c2c34);   // 外側の芯（軸受け）
     } }
   const m = new THREE.Mesh(mergeGeometries(geos, false), cm({ vertexColors: true, name: 'board' }));   // 線の殻は板の本体（滑り止め・縁・裏）だけ。金具と車輪は小さく、殻は三角形を倍にするだけ
   g.add(m, outlineOf(new THREE.Mesh(mergeGeometries(geos.slice(0, nDeck), false), m.material), m.material, 0.002)); return g;
@@ -473,7 +473,8 @@ async function makeVRMChar(o, gltf) {
   const g0 = joints.map((j) => j.settings.gravityPower);
   const _wf = V(), _wq = new THREE.Quaternion();
   const wind = RV && RV.still ? () => {} : (t) => { const Wn = window.RIDE.wind, f = Wn && Wn.force ? Wn.force() : null; if (f) { _wf.set(f[0], 0, f[1]).applyQuaternion(parent.getWorldQuaternion(_wq).invert()); } else _wf.set(0, 0, 0);   // 世界の風を乗り物の座標へ（髪も同じ向きへ。docs/93 §7.3 P0-2）
-    joints.forEach((j, i) => { j.settings.gravityDir.set(0.12 * Math.sin(t * 7 + i) + _wf.x * 0.5, -0.45, 1 + _wf.z * 0.3).normalize(); j.settings.gravityPower = g0[i] + 0.28 + 0.1 * Math.sin(t * 5.3 + i * 0.7); }); };
+    const NW = !!nat; joints.forEach((j, i) => { if (NW) { j.settings.gravityDir.set(0.06 * Math.sin(t * 7 + i) + _wf.x * 0.25, -1, 0.32 + _wf.z * 0.15).normalize(); j.settings.gravityPower = g0[i] + 0.06 + 0.04 * Math.sin(t * 5.3 + i * 0.7); return; }   // 素の見た目（長い髪）：下向きを主に、後ろへは弱く（横向きの強い風で房が全部水平へ倒れ、扇・羽箒に開いた。docs/98 R）
+      j.settings.gravityDir.set(0.12 * Math.sin(t * 7 + i) + _wf.x * 0.5, -0.45, 1 + _wf.z * 0.3).normalize(); j.settings.gravityPower = g0[i] + 0.28 + 0.1 * Math.sin(t * 5.3 + i * 0.7); }); };
   const apply = (dt) => { for (const n in rig.lq) { const nd = H.getNormalizedBoneNode(n); if (nd) setQ(nd, rig.lq[n]); } H.getNormalizedBoneNode('hips').position.set(fl * rig.hipsPos.x, rig.hipsPos.y, fl * rig.hipsPos.z); vrm.update(dt); };
 
   // 板・マフラー・ポニーテール
