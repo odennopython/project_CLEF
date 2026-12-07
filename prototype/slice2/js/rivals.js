@@ -3,7 +3,7 @@
 // どちらもリポジトリに置かず外の写しから読む（利用条件は VRoid 公式の見本の条件。docs/72 §4・§7.1）。部品名は A・C の並びに合わせてある。
 import * as THREE from 'three';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const URL0 = 'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_';
+const URL0 = 'assets/vrm/AvatarSample_';   // 自前配信（docs/78 §47）
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lumOf = (D, i) => (D[i] * 0.3 + D[i + 1] * 0.55 + D[i + 2] * 0.15) / 255;
 const tri = (p, i, f) => { for (let k = 0; k < 3; k++) { const v = p.idx[i + k]; if (!f(p.mpos[v * 3], p.mpos[v * 3 + 1], p.mpos[v * 3 + 2])) return false; } return true; };

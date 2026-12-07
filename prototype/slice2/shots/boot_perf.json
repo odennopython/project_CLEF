@@ -1,0 +1,162 @@
+[
+ {
+  "lat": 150,
+  "downMBs": 1.6,
+  "before": "91f3f05",
+  "runs": [
+   {
+    "name": "before",
+    "first": {
+     "fcp": null,
+     "ready": 35320,
+     "mainMs": 28956,
+     "sw": false,
+     "reqs": 118,
+     "js": 45,
+     "MB": 43.7,
+     "fromSW": 0
+    },
+    "second": {
+     "fcp": null,
+     "ready": 15460,
+     "mainMs": 9025,
+     "sw": false,
+     "reqs": 117,
+     "js": 45,
+     "MB": 14.6,
+     "fromSW": 0
+    }
+   },
+   {
+    "name": "after",
+    "first": {
+     "fcp": null,
+     "ready": 34154,
+     "mainMs": 28107,
+     "sw": false,
+     "reqs": 121,
+     "js": 47,
+     "MB": 43.9,
+     "fromSW": 0
+    },
+    "second": {
+     "fcp": null,
+     "ready": 6784,
+     "mainMs": 3119,
+     "sw": true,
+     "reqs": 122,
+     "js": 47,
+     "MB": 0,
+     "fromSW": 63
+    }
+   },
+   {
+    "name": "before",
+    "first": {
+     "fcp": null,
+     "ready": 37001,
+     "mainMs": 30275,
+     "sw": false,
+     "reqs": 118,
+     "js": 45,
+     "MB": 43.7,
+     "fromSW": 0
+    },
+    "second": {
+     "fcp": null,
+     "ready": 16422,
+     "mainMs": 9529,
+     "sw": false,
+     "reqs": 116,
+     "js": 45,
+     "MB": 14.6,
+     "fromSW": 0
+    }
+   },
+   {
+    "name": "after",
+    "first": {
+     "fcp": null,
+     "ready": 34682,
+     "mainMs": 28259,
+     "sw": false,
+     "reqs": 121,
+     "js": 47,
+     "MB": 43.9,
+     "fromSW": 0
+    },
+    "second": {
+     "fcp": null,
+     "ready": 8517,
+     "mainMs": 4327,
+     "sw": true,
+     "reqs": 122,
+     "js": 47,
+     "MB": 0,
+     "fromSW": 63
+    }
+   }
+  ]
+ },
+ {
+  "lat": 150,
+  "downMBs": 1.6,
+  "before": "91f3f05",
+  "runs": [
+   {
+    "name": "before",
+    "first": {
+     "fp": 184,
+     "fcp": null,
+     "dcl": 3126,
+     "ready": 36960,
+     "mainMs": 29637,
+     "sw": false,
+     "reqs": 118,
+     "js": 45,
+     "MB": 43.7,
+     "fromSW": 0
+    },
+    "second": {
+     "fp": 196,
+     "fcp": null,
+     "dcl": 3137,
+     "ready": 15512,
+     "mainMs": 9470,
+     "sw": false,
+     "reqs": 116,
+     "js": 45,
+     "MB": 14.6,
+     "fromSW": 0
+    }
+   },
+   {
+    "name": "after",
+    "first": {
+     "fp": 452,
+     "fcp": null,
+     "dcl": 3214,
+     "ready": 37862,
+     "mainMs": 30367,
+     "sw": false,
+     "reqs": 121,
+     "js": 47,
+     "MB": 43.9,
+     "fromSW": 0
+    },
+    "second": {
+     "fp": 96,
+     "fcp": null,
+     "dcl": 229,
+     "ready": 10211,
+     "mainMs": 3371,
+     "sw": true,
+     "reqs": 122,
+     "js": 47,
+     "MB": 0,
+     "fromSW": 63
+    }
+   }
+  ]
+ }
+]

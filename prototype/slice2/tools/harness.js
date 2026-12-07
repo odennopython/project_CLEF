@@ -6,7 +6,7 @@ const SC = process.env.SC || '/tmp/claude-0/-home-user-project-clef/ddc361ce-c7b
 const THREE_DIR = process.env.THREE_DIR || SC + '/three_new/package';
 const VRM_LIB = process.env.VRM_LIB || SC + '/LC/vrmpkg/lib/three-vrm.module.min.js';
 const MODELS = SC + '/LC/models/';
-const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.glb': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json' };
+const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.glb': 'model/gltf-binary', '.vrm': 'model/gltf-binary', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm', '.ktx2': 'image/ktx2', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };   // vendor/・assets/vrm を手元から（docs/78 §47。下の CDN・raw の差し替えは古い版の比較用に残す）
 async function open(browser, w, h, dpr, q, o = {}) {
   const p = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: !!o.touch }); const errs = [], logs = [];
   p.on('pageerror', (e) => errs.push('PAGE ' + e.message + ' ' + String(e.stack || '').split('\n').slice(0, 3).join(' | ')));

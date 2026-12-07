@@ -2864,3 +2864,135 @@ night.js・main.js・stage4.js は触っていない。画は自分で見たも�
 
 ### 46.6 確かめ方
 `node tools/tex_shot.js <ステージ> <名前> [tex=0]`（寄りの視点）／`SUF=_after node tools/q_shot.js <high|low> <ステージ>`／`node tools/tex_perf.js <ステージ> <画質> [tex=0]`／`node tools/looks.js plain,banta,maneki upper`（輪郭線）／`Q=stage=2 node tools/stage_run.js human 7 0`／`QQ=low Q=stage=1 node tools/stage_run.js human 7 0`。
+
+## 47. リリース基盤：外部 CDN をなくす・PWA・service worker（オフライン）・失敗の画面・起動の速さ（`index.html`・`sw.js`・`manifest.webmanifest`・`js/boot.js` 新規・`js/main.js`・`chars.js`・`rivals.js`・`dev.js`、`vendor/`・`assets/vrm/`・`icons/` 新規、`tools/vendor.js`・`swlist.js`・`icons.js`・`relserve.js`・`rel_check.js`・`boot_perf.js` 新規、`tools/harness.js` の MIME、リポジトリ直下の `404.html` 新規、2026-12-07）
+
+オーナー依頼「ひとつのリリースできるアプリケーションとして、足りない要素を厳しく監査し、次に開くときは完成品として」のうち、リリースの基盤。§42.6 の未解決（CDN 依存・WebGL 不可で空白・iOS の戻るスワイプ）を片付けた。
+
+### 47.1 外部への依存：0 にした
+| 前 | 後（自前配信） | 大きさ | ライセンス |
+|---|---|---|---|
+| three r187（jsdelivr）`build/three.module.js`・`three.core.js` | `vendor/three@0.187.0/build/` | 2.03MB（gzip 0.40MB） | MIT（`vendor/three@0.187.0/LICENSE`） |
+| three/addons（jsdelivr）：GLTFLoader・KTX2Loader と、その依存（BufferGeometryUtils・SkeletonUtils・WorkerPool・ktx-parse・zstddec・ColorSpaces） | `vendor/three@0.187.0/examples/jsm/`（使う物だけ。依存は import を辿って全部入れた） | 0.30MB | MIT（three と同じ。zstddec は MIT、ktx-parse は MIT） |
+| KTX2 の変換器 basis（jsdelivr） | `vendor/three@0.187.0/examples/jsm/libs/basis/`（js＋wasm） | 0.57MB | Apache-2.0（Basis Universal。three の同梱物をそのまま） |
+| @pixiv/three-vrm 3.6.1（jsdelivr、`three-vrm.module.min.js`＝three だけを import する 1 本） | `vendor/three-vrm@3.6.1/lib/` | 0.12MB | MIT（`vendor/three-vrm@3.6.1/LICENSE`） |
+| VRM 3 体（raw.githubusercontent.com／jsdelivr gh の写し） | `assets/vrm/AvatarSample_{A,B,C}.vrm` | 41.6MB | VRoid の見本の利用条件（47.3） |
+| Google Fonts（題名の 2 書体） | UI 担当の `assets/fonts/`（docs/91、`tools/font_subset.py`）。Google への link を外した | — | SIL OFL 1.1（Reserved Font Name の指定なし） |
+
+- **vendor/ の合計 3.01MB（13 本＋LICENSE 2）**。npm の `three@0.187.0`・`@pixiv/three-vrm@3.6.1` から取り、今まで CDN で読んでいた物と**同じ版・同じ中身**（以前の検査用の写しと `diff` で一致）。出所と sha256 は `vendor/VERSIONS.json`。作り直しは `node tools/vendor.js`（`VRM_SRC=<dir>` で VRM を手元の写しから）。
+- 道に版を入れた（`three@0.187.0/`）＝service worker は「中身が変わらない物」として扱える（47.5）。版を上げる時に直すのは `tools/vendor.js`・`index.html` の importmap・`main.js` の basis の道の 3 か所。
+- 確かめ（47.10）：localhost 以外への要求を全部止めて全ステージを開く → **外への要求 0、console error 0**。コードに残る外の URL は `og:url`／`og:image`（共有先がこの頁の絵を読む時の場所）だけ。
+- 書体は当初 fontsource から字だけ抜いて vendor/ に置いたが、UI 担当が同時に `assets/fonts/` で自前配信を入れたので、二重を避けて**こちらは消した**。
+- **残る同じサイトの中の依存**：街の焼いた絵と家の形は `../slice/assets/`（10.8MB）を読む（以前からの決定「写しを置かない」）。外部ではなく、service worker も同じに扱う（制御下の頁の要求は道に関係なく通る）が、prototype/slice を消す・変えると slice2 が壊れる。製品の形にする時は slice2 の中へ移すのが筋。
+
+### 47.2 外への送信：なし
+`fetch`・`sendBeacon`・`XMLHttpRequest`・`WebSocket`・外の URL を探した：送る物は無い。保存は localStorage（`kazekiri.progress.v1`・`slice.autoq`・`slice.crumb` 等）・IndexedDB（作り替えの結果）・Cache Storage（service worker）で、**全部端末の中**。計測・広告・解析は無い。
+
+### 47.3 VRM（AvatarSample A・B・C）のライセンスと再配布
+- ファイルの中の VRM メタ（実物を読んだ）：3 体とも `author: VRoid`、`allowedUserName: Everyone`、`commercialUssageName: Allow`、`violentUssageName: Allow`、`licenseName: Other`（`otherLicenseUrl` は空）。条件の本体はピクシブのヘルプ記事。
+- 条件（docs/72 §4.2 で公式を読んだ時の要約、2024/12/26 更新版。[利用条件](https://vroid.pixiv.help/hc/ja/articles/4402394424089)）：営利・非営利を問わず無料、クレジット不要、例に「アバターや登場キャラクターとして利用」「改変」「作成したモデルを配布・販売」。禁止は CC0 への設定、キャラクター作成サービスへの転用、**正当な理由のない有償の再配布**など。今回取り直そうとしたが、この環境からは 403 で読めなかった（**本文の再確認はできていない**）。
+- **私の読み（法律家ではない）**：無料の Web 頁でゲームの登場人物として配る（ファイルが利用者の端末へ届く）のは「再配布」だが無償なので、禁止の「有償の再配布」には当たらない。改変（作り替え）も可。→ **リポジトリに置いて配信してよいと判断して置いた**。
+- 懸念（**オーナー判断事項**）：
+  1. **有料の iOS アプリに同梱する時**は「有償の再配布」に当たるかが本文から読み切れない（docs/72 から未解決）。出す前にピクシブへ問い合わせる。
+  2. 置いた物は**第三者の写し**（`madjin/vrm-samples`）で、VRoid Hub の公式配布から取り直していない。公式と同一かは確かめていない（公式はログインが要る）。製品前にオーナーが公式から取り直し、同じ名前で `assets/vrm/` に置けば差し替わる（sw は 1 日 1 回の確かめで入れ替える）。
+  3. 見本のままの体は「VRoid の見本だ」と分かる人には分かる。作品の顔としては自作（VRoid Studio 正式版で作った物は商用可）か作り替えの徹底が要る（美術の判断）。
+- 代替（不可と判断するなら）：(a) VRoid Studio で自作して書き出す、(b) CC0 の VRM（docs/72 で調べた open-source-avatars 等）、(c) 実行時に外から読む元のやり方（オフライン不可・外部依存が戻る。勧めない）。
+
+### 47.4 PWA とホーム画面
+- `manifest.webmanifest`：name「風切 KAZEKIRI」、short_name「風切」、`display: fullscreen`（`display_override` で standalone へ落ちる。iOS は standalone として扱う）、`orientation: portrait`、theme／background `#0d0a1c`（index.html の地の色）、アイコン 192・512・maskable 512・SVG、`id`・`scope` は `./`。
+- `index.html`：`apple-mobile-web-app-title`「風切」・`status-bar-style: black-translucent`（絵が状態バーの下まで。UI は `env(safe-area-inset-top)`／最低 47px を空けている）・`apple-touch-icon`（180）・favicon（SVG＋32px）・**iOS の起動画像 12 枚**（縦の iPhone の主な解像度）・`theme-color` を地の色へ・`description`・OGP（1200×630、`twitter:card`）・`format-detection`・viewport に `maximum-scale=1`（`user-scalable=no` は iOS 10 以降無視されるため。ピンチは gesture* で止め済み）。
+- アイコンの元は UI 担当の `assets/brand/icon.svg`。`node tools/icons.js` が Chromium で描いて `icons/` に PNG を書き、`index.html` の `<!--startup-->…<!--/startup-->`（起動画像の link）も書き換える。`icon-maskable.svg`・`splash.svg`・`og.svg` があればそれを、無ければ icon（OGP は logo.svg）から作る。SVG が無い時は道具の中の仮の絵（藍の地に細い弧）。差し替えたら `node tools/icons.js` → `node tools/swlist.js`。
+- `icons/` は 1.9MB（起動画像 12 枚で 1.6MB。本体のキャッシュには入れない＝iOS がホーム画面に置く時に取るだけ）。
+- **iOS の左端スワイプの戻る**：(1) ホーム画面から起動すると Safari の戻る身振りは無い（ブラウザの枠が無い。**実機では未確認**）。(2) Safari のままでは止められない（§42.6）。ただ今まで、ステージの移り（`location.search =`）・dev の「ここから」・環への移り・ホームからの開始が**履歴を積んでいた**ので、左端のスワイプで「前のステージ」へ戻っていた。**`location.replace` に替えた**（main.js・dev.js。ui.js・home.js は UI 担当の編集中のファイルなので同じ 1 行の置き換えを入れ、UI 担当のコミットに任せた）。これで戻ると「遊びに入る前の頁」へ行く。
+
+### 47.5 service worker（`sw.js`）：初回の後はオフラインで起動・遊べる
+**キャッシュは 4 つ**（名前は `kz-` で始まる）：
+| 名前 | 中身 | 方針 |
+|---|---|---|
+| `kz-shell-<世代>` | 本体：`index.html`・`manifest`・`js/*.js`・`css/`・`icons/`（起動画像を除く）・`assets/brand`・`assets/fonts`（50 個、1.8MB） | **世代ごとに丸ごと**。遊んでいる間は同じ世代だけを返す |
+| `kz-lib-three-vrm@3.6.1+three@0.187.0` | vendor/（13 個、3.0MB） | 道に版＝変わらない。入れたら確かめない。版が変われば名前が変わり古い物は消える |
+| `kz-assets` | VRM 3・KTX2 8・glb・meta.json と `assets/audio/`（サウンド担当の分。`licenses.json` は除く）（89 個、57.8MB） | **キャッシュ優先**。1 日 1 回、条件付きの要求（ETag）で「変わったか」だけ確かめ、変わった物だけ入れ替える |
+| `kz-meta` | 今の世代 `cur` と次の世代 `next` の名前 | — |
+
+**更新の流れ（プレイ中に切り替えない）**：
+1. 本編が立ち上がった後（`__slice.ready`。読み込みと回線を取り合わない）に `boot.js` が `sw.js` を登録する。入れる時に本体と vendor を取り、6 秒後に「check」→「fill」（一覧の大きい資産のうち無い物＝初回なら VRM C・全ステージの絵・音を後ろで 1 つずつ取る）。
+2. 起動ごとに 1 回「check」：本体の全部（一覧＋今の世代にある物）を**条件付きの要求**（`If-None-Match`。304 なら中身を読まない）で確かめ、1 つでも変わっていれば**次の世代を丸ごと作る**（`next`）。消えた部品（404）は外す。
+3. **次の起動**（＝窓が 1 つも無い状態での読み込み。sw が `clients.matchAll` で数える）で `next` を `cur` に上げる。**ステージの移り（窓が残ったままの読み直し）では上げない**。iOS で裏に回して戻っただけ（読み込みが起きない）も替わらない。
+4. `sw.js` 自体が変わった時（`tools/swlist.js` が一覧と `BUILD` を書く）は、入れる時に次の世代を作るだけ。`skipWaiting` するが返す世代は `cur` のまま＝中身は替わらない。
+
+**開発中に更新が見えない事故の防ぎ**：
+- `?nosw`：登録を外し、`kz-` のキャッシュを全部消し、まだ古い sw に付いていれば 1 回だけ読み直す（素の通信で読む）。
+- `?dev`：check で新しい版を見つけたら**すぐ上げて読み直す**。
+- 開発者の操作盤（§45）に「9 オフライン」：版を見る（BUILD・世代・各キャッシュの数・使用量）／新しい版を探す（見つけたら差し替えて読み直す）／キャッシュを消して読み直す。`window.__kzsw`（`state`・`check`・`promote`・`fill`・`clear`）。
+- 版番号：`sw.js` の `BUILD`（本体と一覧の sha256 の頭 12 桁、`tools/swlist.js` が書く）と `SW_VER`（置き方の版）。**本体を変えて swlist を忘れても**、2 の check が中身の変化で拾う。新しい js・資産を足して swlist を忘れた時は、その物だけオンラインで取る（オフラインでは欠ける）。`node tools/swlist.js --check` で一覧が古いか分かる。**push の前に `node tools/swlist.js` を実行する**のを約束にしたい（CLAUDE.md の build_play と同じ扱い。CLAUDE.md はオーナーが直す）。
+- 普通の訪問者には、**push の後の最初の起動は古い版、2 回目から新しい版**になる（「プレイ中に切り替えない」の代償）。
+
+**VRM の二重保存をやめた**：main.js は VRM の元データを IndexedDB にも置いていた（44MB）。sw が付いている時は Cache Storage にあるので **IndexedDB に置かず、前の写しを消す**。sw が付いていない時（初回・?nosw・非対応）は前のまま。外の URL の頃の写し（鍵 `vrm1:https…`）はどちらでも消す。
+
+### 47.6 容量の見積もりと iOS の制約
+実測（headless Chromium、2 回目の起動の後、`navigator.storage.estimate`）：**68.3MB**＝本体 1.8＋vendor 3.0＋資産 57.8（VRM 41.6・街 10.8・音 6.0）＋IndexedDB 3.6（作り替えの結果）＋その他。初回の直後は 101MB（初回は sw が付く前に VRM を IndexedDB に置くため。2 回目の起動で消える）。更新の待ちの間は本体が 2 世代（＋1.8MB）。
+- iOS / Safari 17 以降の上限：**ブラウザのアプリ（Safari）では 1 つのオリジンが端末容量の最大 60%、全体で 80%**。Cache API・IndexedDB・Service Worker・localStorage が数に入る。**ホーム画面の Web アプリも同じ上限**。足りない時は**最後に使った時が古いオリジンから**消す（LRU）。`navigator.storage.persist()` は「ホーム画面の Web アプリとして開いているか」等の経験則で許す（[WebKit: Updates to Storage Policy](https://webkit.org/blog/14403/updates-to-storage-policy/)）。boot.js は登録の後に `persist()` を頼む（許されなくても動く）。60MB は上限から見れば小さい。
+- **7 日の規則**：Safari は「Safari を使った 7 日の間に、そのサイトで操作が無い」と、スクリプトが書ける保存（IndexedDB・localStorage・Service Worker の登録とキャッシュ）を全部消す。**ホーム画面の Web アプリは Safari の外で自分の日数を数え、消える想定ではない**（[WebKit: Full Third-Party Cookie Blocking and More](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)）。→ **Safari のままで遊ぶ人は、1 週間触らないと進行の保存（localStorage）も消える**。オフラインと保存を守るには「ホーム画面に追加」へ誘うのが要る（誘い方は UI の判断）。
+- Safari とホーム画面の Web アプリが Cache Storage を共有するかは iOS の版で変わってきた（iOS 12 頃は共有しない報告：[WebKit bug 190269](https://bugs.webkit.org/show_bug.cgi?id=190269)）。**今の iOS での実態は確かめていない**。共有しない場合、ホーム画面から初めて開いた時にもう一度 60MB を取る（その時オフラインだと開けない）。
+- 容量が足りない時：Cache に置けなかった物は sw が頁へ知らせ（console の警告）、その物は毎回通信で取る＝オンラインなら遊べる。画面には出さない。立ち上がりを止める `QuotaExceeded` の例外の時だけ、失敗の画面「端末の空き容量が足りません」。
+
+### 47.7 失敗の画面（`js/boot.js`）
+本編（main.js）より先に走る小さなクラシックスクリプト。空白にせず、地の色（`#0d0a1c`）に**控えめな和文 1 行＋「再試行」**（44px 以上、細い枠、端末の明朝、#splash より上）。docs/91（UI 担当のデザイン体系）が確定したら合わせ直す。
+| 場面 | 出る文 | 見分け方 |
+|---|---|---|
+| WebGL 2 が無い | この端末では画面を描けません（WebGL 2 が使えません）（再試行なし） | 本編の前に `getContext('webgl2')`（作ってすぐ捨てる） |
+| import map が無い（iOS 16.4 未満） | この端末のブラウザでは動きません（iOS 16.4 以上が必要です） | `HTMLScriptElement.supports('importmap')` |
+| 部品が読めない | 読み込めませんでした／通信がありません。つながってから、もう一度 | `<script>` の error（capture）。`navigator.onLine` で分ける |
+| 読み込み中の例外で立ち上がらない | 読み込めませんでした | 未処理の Promise の拒否と、構文・module・WebGL の例外。4 秒待って `ready` でなければ出す。後で立ち上がれば消える |
+| WebGL の文脈が 3 回読み直しても戻らない | 画面の表示が途切れました | main.js の数（`slice.ctxN`）。再試行で数を戻す |
+| 容量不足の例外 | 端末の空き容量が足りません | 例外の名前 |
+- 遊びに関係ない 1 回の例外（どこかの handler の中）では出さない（本編はそれで止まらない）。
+- **オフラインで初回**（sw がまだ無い）は HTML 自体が来ないので、ブラウザの画面になる（こちらでは何も出せない）。
+
+### 47.8 起動の速さ（前後比較）
+`node tools/boot_perf.js`：headless Chromium・swiftshader、回線を CDP で絞る（遅延 150ms・下り 1.6MB/s≒13Mbps、4G 相当）、ステージ 1・`q=low`、3 回。前＝91f3f05（CDN。CDN の代わりに 127.0.0.1 の別の口＝別オリジン・別接続で npm の同じ物を配る。**本物の CDN の DNS・TLS の時間は入らない＝前に甘い比較**）、後＝今の木。`shots/boot_perf.json`。
+| | 1 回目（何も無い）の ready | 2 回目（窓を閉じて開き直す）の ready | 2 回目の転送量 | 1 回目の first-paint |
+|---|---|---|---|---|
+| 前（CDN） | 35.3／37.0／37.0 s | 15.5／16.4／15.5 s | 14.6MB | 184ms |
+| 後（自前＋sw） | 34.2／34.7／37.9 s | **6.8／8.5／10.2 s** | **0MB**（63 件すべて sw から） | 452ms |
+- **2 回目は約 2 倍速い**（転送 0、VRM を IndexedDB から読み戻す手間も無い）。1 回目はほぼ同じ：**時間の大半は 44MB の転送**（VRM 2 体 30MB＋街の絵 11MB）で、取り先を変えても縮まらない。
+- 1 回目の first-paint が 184→452ms に遅れたのは、UI 担当が入れた `css/ui.css`（描画を待たせる stylesheet）と書体の preload のぶん（後の木に入っていた）。起動の一枚目（#splash）を CSS で出す以上、妥当な待ち。FCP は両方とも出ない（WebGL の canvas と文字の無い splash は「内容のある描画」に数えられない）。
+- **modulepreload は入れなかった**：本編の import の深さは 6 段（33 本）。1 回目で縮むのは最大 5 往復≒0.75 秒（全体 35 秒の約 2%）、2 回目は sw から返るので 0。一覧を index.html に持つと保守と衝突（index.html は 3 人が触る）が増える。数字に見合わない。
+- **本当に効く手（未実施・判断事項）**：VRM の中の絵（A・B は各約 15MB、大半が PNG）を詰め直す・使わない部品を落とす。1 回目を大きく縮められる見込み（**見込みで、測っていない**）。**初回 35 秒（4G）は製品として長い**。
+- gzip／brotli は Pages 任せ（VRM・KTX2 は既に詰まっていて効かない）。
+
+### 47.9 その他のリリース要件の点検
+| 項目 | 状態 |
+|---|---|
+| viewport（viewport-fit=cover・拡大禁止） | あった＋`maximum-scale=1` |
+| セーフエリア | UI は `env(safe-area-inset-*)`（上 47px 以上・下 34px 以上）。失敗の画面も同じ |
+| 縦固定 | manifest の `orientation: portrait`（ホーム画面から）。Safari では固定できない＝UI 担当が横向きで休止 |
+| テキスト選択・長押しメニュー・ダブルタップ拡大 | あった（CSS の `user-select`・`-webkit-touch-callout`・`touch-action:none`、gesture*・contextmenu・selectstart の preventDefault） |
+| visibilitychange で停止 | あった（ui.js が休止、audio.js が音を止める、rAF は裏で止まる） |
+| オーディオ解禁 | あった（audio.js が最初の pointerdown 等で `resume`） |
+| 頁の題名 | 「風切 KAZEKIRI」、ホーム画面の名前「風切」 |
+| OGP・favicon | 足した（`icons/og.png` 1200×630＝UI の logo.svg から） |
+| プライバシー | 外への送信なし（47.2） |
+| 404 | リポジトリ直下に `404.html`（Pages はサイト全体で 1 つ。和文 1 行＋「風切へ」） |
+| 戻るスワイプ | 47.4 |
+
+### 47.10 確かめたこと（`node tools/rel_check.js`、`shots/rel_check.json`）
+本物の HTTP（`tools/relserve.js`：localhost＝安全な文脈で sw が動く。Pages と同じ `/project_CLEF/…` の道・ETag・304・`max-age=600`・無い物は 404）で、headless Chromium（swiftshader・390×844）。
+- **ext**（初回の訪問、localhost 以外への要求は止めて数える。bot human・seed 7・q=low・8 秒遊ぶ）：`?stage=1`・`2`・`3`・`4`・`5`・`0`・`?ring`・`?dev&stage=3&set=6` の 8 通り、**全部 ready・console error 0・外への要求 0**、人物は代役でなく VRM、街の絵は KTX2。
+- **offline**：初回（ステージ 1）→ sw が取り込むのを待つ（本体 50・vendor 13・資産 89）→ 窓を閉じ、**通信を切って**（`setOffline`＋配信器を止める）2 回目の起動：`?stage=1`・`?stage=3`・`?stage=5`・`?ring`・`?dev&stage=4&set=boss` の 5 通り、**全部 ready・console error 0・失敗の要求 0**、VRM は sw から、街の絵は KTX2（3〜8 秒）。（途中で `css/ui.css` が一覧に入っていない不具合を見つけて直した＝swlist の道の扱い。）
+- **update**：本体（boot.js）を配信の側で変える → 次の起動の check で見つける（`changed: 1`、`next` ができる）→ その窓の fetch は古いまま → **読み直し（ステージの移りと同じ）でも古いまま** → 窓を全部閉じて開くと**新しい版**、世代も替わる。console error 0。
+- **nosw**：登録 1・キャッシュ 4 → `?nosw` で登録 0・`kz-` のキャッシュ 0・制御なし。
+- **fail**：WebGL を null にする → 文が出る（`shots/rel_fail_gl.png`）／`three.core.js` を止める → 「読み込めませんでした」＋再試行（`shots/rel_fail_load.png`）／vendor を止めて通信を切る → 同じ。
+
+### 47.11 未確認・弱点（率直に）
+1. **実機（iPhone）で何も確かめていない**：ホーム画面への追加、起動画像、standalone での戻る身振りの有無、Cache Storage の共有、`persist()`、オフラインの 2 回目、容量の実測。全部 headless Chromium の結果。
+2. 「次の起動」は**窓が 1 つも無い状態での読み込み**で判断している。iOS が裏のアプリを殺さず残している間は、何日でも古い版のまま。逆に Safari でタブを 2 つ開いていると上がらない。
+3. 初回 44MB（4G で約 35 秒）。取り先では縮まらない（47.8）。
+4. `../slice/assets` への依存（47.1）。
+5. VRM の再配布は私の読み（47.3）。有料アプリでの同梱は未解決。
+6. 音（assets/audio）などの資産を足したら `node tools/swlist.js` を実行しないと、オフライン用に最初から取る一覧に入らない（鳴らした物は取った時に入る）。
+7. 失敗の画面の文と見た目は UI 担当の体系（docs/91）が決まったら合わせ直す。
+8. ui.js・home.js の `location.replace` は UI 担当のファイルに入れた 1 行ずつで、私のコミットには入っていない（UI 担当のコミットで入る）。
+
+### 47.12 作り方・確かめ方
+`node tools/vendor.js`（自前配信の作り直し）／`node tools/icons.js`（アイコン・起動画像・OGP）／`node tools/swlist.js`（sw の一覧と BUILD。**本体・資産を足したら push の前に実行**。`--check` で古いか）／`node tools/rel_check.js [ext offline update nosw fail]`／`node tools/boot_perf.js [回数]`。

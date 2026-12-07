@@ -98,19 +98,25 @@ const idb = (() => {
   return {
     get: async (k) => { try { const db = await open(); return await timeout(new Promise((res) => { const q = db.transaction('f').objectStore('f').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }), 4000); } catch (e) { return null; } },
     put: async (k, v) => { try { const db = await open(); await new Promise((res) => { const t = db.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = res; t.onerror = res; t.onabort = res; }); return true; } catch (e) { return false; } },
+    drop: async (keep) => { try { const db = await open(); await new Promise((res) => { const t = db.transaction('f', 'readwrite'), os = t.objectStore('f'), q = os.getAllKeys(); q.onsuccess = () => { for (const k of q.result) if (/^vrm1:/.test(k) && !keep(k)) os.delete(k); }; t.oncomplete = res; t.onerror = res; t.onabort = res; }); } catch (e) { /* 消せなくても遊べる */ } },
   };
 })();
 const prog = { A: [0, 0], B: [0, 0], C: [0, 0], cached: 0 };
 const showProg = () => { if (L.ready) return; for (const [k, who] of [['B', 'hero'], ['A', 'enemy']]) if (prog[k][1] > 0) try { R.bus.emit('load', { who, p: Math.min(1, prog[k][0] / prog[k][1]), state: 'fetch' }); } catch (e) { /* */ } const got = prog.A[0] + prog.B[0], tot = prog.A[1] + prog.B[1]; say(`人物を読み込んでいます… ${(got / 1048576).toFixed(1)}${tot ? ' / ' + (tot / 1048576).toFixed(0) : ''}MB${prog.cached ? '（保存した写しから）' : ''}`); };
+// service worker が付いている時（docs/78 §47）は、VRM の写しは sw のキャッシュ（kz-assets）にある＝IndexedDB に二重に置かない（端末の容量）。前に置いた写し（外の URL の物も）は消す
+const SWC = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
+if (SWC && !flag('nocache', false)) setTimeout(() => idb.drop(() => false), 4000);
+else idb.drop((k) => !/^vrm1:https?:/.test(k));   // 外の URL から読んでいた頃の写しは、どちらでも要らない
 async function getVRM(k, url) {
   const key = 'vrm1:' + url, t0 = performance.now();
-  if (!flag('nocache', false)) { const hit = await idb.get(key); if (hit && hit.byteLength > 100000) { prog[k] = [hit.byteLength, hit.byteLength]; prog.cached++; showProg(); L.loadInfo[k] = { cached: true, MB: +(hit.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) }; return hit; } }
+  if (!flag('nocache', false) && !SWC) { const hit = await idb.get(key); if (hit && hit.byteLength > 100000) { prog[k] = [hit.byteLength, hit.byteLength]; prog.cached++; showProg(); L.loadInfo[k] = { cached: true, MB: +(hit.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) }; return hit; } }
   const r = await fetch(url); if (!r.ok) throw new Error('VRM ' + r.status + ' ' + url);
   const total = +(r.headers.get('content-length') || 0); prog[k][1] = total; let buf;
   if (r.body && r.body.getReader) { const rd = r.body.getReader(), parts = []; let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog[k][0] = got; showProg(); } const u8 = new Uint8Array(got); let o = 0; for (const pp of parts) { u8.set(pp, o); o += pp.length; } buf = u8.buffer; }
   else buf = await r.arrayBuffer();
   L.loadInfo[k] = { cached: false, MB: +(buf.byteLength / 1048576).toFixed(1), ms: Math.round(performance.now() - t0) };
-  if (!flag('nocache', false)) idb.put(key, buf).then((ok) => { L.loadInfo[k].stored = ok; });
+  if (flag('nocache', false)) { /* 置かない */ } else if (SWC) { try { const c = await caches.match(url); L.loadInfo[k].sw = true; L.loadInfo[k].stored = !!c; if (!c) setTimeout(() => caches.match(url).then((h) => { L.loadInfo[k].stored = !!h; }), 3000); } catch (e) { /* */ } }
+  else idb.put(key, buf).then((ok) => { L.loadInfo[k].stored = ok; });
   return buf;
 }
 // 写しを順に試す（各 2 回）。全部だめなら Error を返し、下で単純な代役（chars.js makeStandIn）に替える＝止まらない（docs/76 §6-2）。進み具合は R.bus の 'load' にも出す
@@ -129,7 +135,7 @@ async function loadBaked() {
   try {
     const meta = await (await fetch(ASSETS + 'tex/meta.json')).json();
     const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
-    const kl = new KTX2Loader().setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/basis/').detectSupport(renderer); if (LEAN) kl.setWorkerLimit(2);   // 変換の作業者（wasm 付き）は既定 4 本。2 本で足りる（起動の山を下げる）
+    const kl = new KTX2Loader().setTranscoderPath('vendor/three@0.187.0/examples/jsm/libs/basis/').detectSupport(renderer); if (LEAN) kl.setWorkerLimit(2);   // 変換の作業者（wasm 付き）は既定 4 本。2 本で足りる（起動の山を下げる）
 
     if (Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = renderer.extensions.has('WEBGL_compressed_texture_astc');   // 検証用：Linux では three が ASTC を切る（Mesa の擬似対応のため）。iPhone と同じ ASTC の道を headless で通す
     const names = ['front0', 'front1', 'front2', 'road', 'foliage', 'boards', 'sky0', 'sky1'], tex = {};
@@ -417,7 +423,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     R.stages.prepare = (n, done) => wipeStart(() => prepare(n), done);   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
     R.stages.advance = (d) => { let n = (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 定義の無い番号は飛ばす
       if (SG.ring) { R.combat.toTitle(); return; }   // 環を最後まで通したら（30 層）タイトルへ
-      try { location.search = R.stages.defs[n] ? '?stage=' + n : ''; } catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
+      try { location.replace(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); }   /* replace：ステージの移りで履歴を積まない（Safari の左端の戻るで前のステージへ戻らない。docs/78 §47） */ catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
   }
   const srTick = (rdt) => { if (SR.st === 'off' || !SR.el) return; SR.t += rdt;
     if (SR.unl && !SR.unlDone && SR.t > 1.3) { SR.unlDone = true; if (R.audio && R.audio.sfx) try { R.audio.sfx(SR.unl === 'mawari' ? 'mawari' : 'kaze', { gain: 1.4 }); } catch (e) { /* 無音でも遊べる */ } }   // 解放の音

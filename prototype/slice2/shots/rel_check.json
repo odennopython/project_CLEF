@@ -1,0 +1,333 @@
+{
+ "at": "2026-12-07T06:00:26.967Z",
+ "ext": [
+  {
+   "q": "stage=1&fresh",
+   "ready": true,
+   "ms": 7493,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 1,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "stage=2&fresh",
+   "ready": true,
+   "ms": 9380,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 2,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "stage=3&fresh",
+   "ready": true,
+   "ms": 6343,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 3,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "stage=4&fresh",
+   "ready": true,
+   "ms": 7989,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 4,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "stage=5&fresh",
+   "ready": true,
+   "ms": 7269,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 5,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "ring&fresh",
+   "ready": true,
+   "ms": 8839,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": "ring",
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "dev&stage=3&set=6&fresh",
+   "ready": true,
+   "ms": 6778,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 3,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "idb",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  },
+  {
+   "q": "stage=0&fresh",
+   "ready": true,
+   "ms": 4440,
+   "errs": [],
+   "ext": [],
+   "info": {
+    "stage": 0,
+    "standIn": null,
+    "tex": true,
+    "vrm": [
+     "net",
+     "net"
+    ],
+    "sw": true,
+    "fail": null
+   }
+  }
+ ],
+ "offline": {
+  "first": {
+   "ready": true,
+   "ms": 10919,
+   "errs": [],
+   "sw": {
+    "build": "0fbde3df08e9",
+    "sw": 1,
+    "cur": "kz-shell-mxcv37ak-0fbde3df",
+    "next": null,
+    "foundAt": 0,
+    "promotedAt": 0,
+    "caches": {
+     "kz-lib-three-vrm@3.6.1+three@0.187.0": 13,
+     "kz-meta": 1,
+     "kz-shell-mxcv37ak-0fbde3df": 50,
+     "kz-assets": 89
+    },
+    "usageMB": 101.1,
+    "quotaMB": 10341
+   }
+  },
+  "second": [
+   {
+    "q": "stage=1",
+    "ready": true,
+    "ms": 8281,
+    "errs": [],
+    "info": {
+     "stage": 1,
+     "standIn": null,
+     "tex": true,
+     "vrm": [
+      "sw",
+      "sw"
+     ],
+     "sw": true,
+     "fail": null,
+     "sw2": {
+      "build": "0fbde3df08e9",
+      "sw": 1,
+      "cur": "kz-shell-mxcv37ak-0fbde3df",
+      "next": null,
+      "foundAt": 0,
+      "promotedAt": 0,
+      "caches": {
+       "kz-lib-three-vrm@3.6.1+three@0.187.0": 13,
+       "kz-meta": 1,
+       "kz-shell-mxcv37ak-0fbde3df": 50,
+       "kz-assets": 89
+      },
+      "usageMB": 68.3,
+      "quotaMB": 10308
+     },
+     "idbMB": 3.6
+    }
+   },
+   {
+    "q": "stage=3&fresh",
+    "ready": true,
+    "ms": 4076,
+    "errs": [],
+    "info": {
+     "stage": 3,
+     "standIn": null,
+     "tex": true,
+     "vrm": [
+      "sw",
+      "sw"
+     ],
+     "sw": true,
+     "fail": null
+    }
+   },
+   {
+    "q": "stage=5&fresh",
+    "ready": true,
+    "ms": 4442,
+    "errs": [],
+    "info": {
+     "stage": 5,
+     "standIn": null,
+     "tex": true,
+     "vrm": [
+      "sw",
+      "sw"
+     ],
+     "sw": true,
+     "fail": null
+    }
+   },
+   {
+    "q": "ring&fresh",
+    "ready": true,
+    "ms": 4313,
+    "errs": [],
+    "info": {
+     "stage": "ring",
+     "standIn": null,
+     "tex": true,
+     "vrm": [
+      "sw",
+      "sw"
+     ],
+     "sw": true,
+     "fail": null
+    }
+   },
+   {
+    "q": "dev&stage=4&set=boss&fresh",
+    "ready": true,
+    "ms": 5173,
+    "errs": [],
+    "info": {
+     "stage": 4,
+     "standIn": null,
+     "tex": true,
+     "vrm": [
+      "sw",
+      "sw"
+     ],
+     "sw": true,
+     "fail": null
+    }
+   }
+  ],
+  "ext": 0
+ },
+ "update": {
+  "before": "kz-shell-mxcugfs5-e41ee360",
+  "check": {
+   "next": "kz-shell-mxcugxbp-e41ee360",
+   "changed": 1,
+   "urls": [
+    "js/boot.js"
+   ]
+  },
+  "afterCheck": "v1",
+  "sameSessionReload": "v1",
+  "firstLaunch": "v1",
+  "nextLaunch": "v2",
+  "after": "kz-shell-mxcugxbp-e41ee360",
+  "errs": []
+ },
+ "nosw": {
+  "before": {
+   "regs": 1,
+   "caches": 4
+  },
+  "after": {
+   "regs": 0,
+   "caches": 0,
+   "ctl": false
+  }
+ },
+ "fail": {
+  "gl": {
+   "standIn": null,
+   "vrm": [
+    null,
+    null
+   ],
+   "sw": false,
+   "fail": "この端末では画面を描けません（WebGL 2 が使えません）"
+  },
+  "load": {
+   "standIn": null,
+   "vrm": [
+    null,
+    null
+   ],
+   "sw": false,
+   "fail": "読み込めませんでした再試行"
+  },
+  "offline": {
+   "standIn": null,
+   "vrm": [
+    null,
+    null
+   ],
+   "sw": false,
+   "fail": "読み込めませんでした再試行"
+  }
+ }
+}

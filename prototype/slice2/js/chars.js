@@ -1,5 +1,5 @@
 // chars.js：縦切りの人物（ナギ＝AvatarSample_B の作り替え、定速会・猫足＝AvatarSample_A の作り替え、無風＝AvatarSample_C の作り替え。相手の塗りと得物は rivals.js、docs/72 §11・§12、docs/75 §14）。lab_char/lab.js の loadVRM・dress・tick と、lab/js/nagi_stage.js の「場面の光へ合わせる」を写して直した。
-// VRM はリポジトリに置かず、外の URL（第三者の写し）から読む。利用条件は VRoid 公式の見本 AvatarSample の条件（docs/72。製品に使う前にオーナーが VRoid Hub 公式から取り直す）。
+// VRM は assets/vrm に置いた写し（docs/78 §47。以前は外の URL から読んでいた）。利用条件は VRoid 公式の見本 AvatarSample の条件（docs/72。製品に使う前にオーナーが VRoid Hub 公式から取り直す）。
 // 置き方：root（combat.js が位置を決める。ride の座標＝主人公が原点）→ mir（相手は x を鏡に＝主人公の方を向く）→ mv（跳びの高さ）→ rr（模型の +x＝進行方向を世界の -z へ）→ VRM
 // 揺れ物（マフラー・ポニーテール・VRM のばね）は「乗り物の座標」（rideGroup）で計算する＝街の流れ（14m/s）で吹き飛ばない。
 import * as THREE from 'three';
@@ -15,9 +15,9 @@ import { Cloth } from './cloth.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const VRM_URLS = {
-  B: 'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_B.vrm',
-  A: 'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_A.vrm',
-  C: 'https://raw.githubusercontent.com/madjin/vrm-samples/master/vroid/stable/AvatarSample_C.vrm',
+  B: 'assets/vrm/AvatarSample_B.vrm',   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
+  A: 'assets/vrm/AvatarSample_A.vrm',
+  C: 'assets/vrm/AvatarSample_C.vrm',
 };
 // 役 → 見本（rivals.js の vrm）。combat.js の敵の種類（grunt／ranger／boss）→ 役
 export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu' };
@@ -208,9 +208,7 @@ function fallKit(C, parent, board, rr, s, own) {
 }
 // 進み具合は R.bus.emit('load', { who, p（0〜1）, state: 'fetch'|'retry'|'mirror'|'standin'|'done', url }) で出す（表示は UI 担当。無ければ main.js の仮表示）
 export const VRM_MIRRORS = {
-  B: [VRM_URLS.B, 'https://cdn.jsdelivr.net/gh/madjin/vrm-samples@master/vroid/stable/AvatarSample_B.vrm'],
-  A: [VRM_URLS.A, 'https://cdn.jsdelivr.net/gh/madjin/vrm-samples@master/vroid/stable/AvatarSample_A.vrm'],
-  C: [VRM_URLS.C, 'https://cdn.jsdelivr.net/gh/madjin/vrm-samples@master/vroid/stable/AvatarSample_C.vrm'],
+  B: [VRM_URLS.B], A: [VRM_URLS.A], C: [VRM_URLS.C],   // 外の写しへは行かない（docs/78 §47）。読めなければ代役
 };
 const say = (d) => { try { const R = window.RIDE; if (R && R.bus) R.bus.emit('load', d); } catch (e) { /* 表示が無くても読み込みは続ける */ } };
 const _be = new THREE.Euler(), _bq = new THREE.Quaternion(), _by = new THREE.Vector3(0, 1, 0), _bx = new THREE.Vector3(1, 0, 0);

@@ -108,7 +108,7 @@
     refs.sel = el('div', 'info'); root.appendChild(refs.sel);
     const r1o = line(); const tg = (label, get, set) => { const b = el('button', 'b' + (get() ? ' on' : ''), label, () => { set(!get()); b.classList.toggle('on', get()); }); r1o.appendChild(b); return b; };
     tg('進行を保存しない', () => st.opt.nosave, (v) => { st.opt.nosave = v; }); tg('負けたら開始位置へ', () => st.opt.cp, (v) => { st.opt.cp = v; });
-    refs.go = el('button', 'b go', 'ここから', () => { try { location.href = url(); } catch (e) { pushLog('E', ['開始に失敗', e]); } }); refs.go.style.width = '100%'; refs.go.style.flex = 'none'; line().appendChild(refs.go);
+    refs.go = el('button', 'b go', 'ここから', () => { try { location.replace(url()); } catch (e) { pushLog('E', ['開始に失敗', e]); } }); refs.go.style.width = '100%'; refs.go.style.flex = 'none'; line().appendChild(refs.go);
     refs.url = el('pre'); root.appendChild(refs.url);
     // 2. 技・教え
     sec('2 技と教え');
@@ -137,6 +137,13 @@
     // 8. ログ
     sec('8 ログ（直近 20 件）'); refs.log = el('pre'); refs.log.style.maxHeight = '170px'; refs.log.style.overflowY = 'auto'; root.appendChild(refs.log);
     const r8 = line(); r8.appendChild(el('button', 'b', 'ログを消す', () => { D.logs.length = 0; logs(); }));
+    // 9. オフライン（service worker、docs/78 §47）：版の確かめ・新しい版を探す・キャッシュを全部消して読み直す（開発中に更新が見えない時）
+    sec('9 オフライン（service worker）'); refs.sw = el('pre'); root.appendChild(refs.sw);
+    const swShow = (v) => { refs.sw.textContent = v ? JSON.stringify(v, null, 1) : (window.__kzsw && window.__kzsw.on ? '返事なし' : 'service worker なし（?nosw・未登録・非対応）'); };
+    const r9 = line();
+    r9.appendChild(el('button', 'b', '版を見る', () => { const K = window.__kzsw; if (!K) return swShow(null); K.state().then(swShow); }));
+    r9.appendChild(el('button', 'b', '新しい版を探す', () => { const K = window.__kzsw; if (!K) return swShow(null); refs.sw.textContent = '探しています…'; K.check().then((r) => { swShow(r); if (r && r.next) K.promote().then((q) => { if (q && q.promoted) location.reload(); }); }); }));   // 見つけたら差し替えて読み直す
+    r9.appendChild(el('button', 'b warn', 'キャッシュを消して読み直す', () => { const K = window.__kzsw; if (K) K.clear(); else location.reload(); }));
     // 開く前の既定の選択：今のステージ・組
     const S0 = R.stages; st.stage = S0 && S0.ring ? 'ring' : (S0 && S0.n) || 1; const rs = R.state || {}; st.set = clamp((rs.set | 0) + 1, 1, 11); st.foe = clamp((rs.foe | 0) + 1, 1, 2);
   }

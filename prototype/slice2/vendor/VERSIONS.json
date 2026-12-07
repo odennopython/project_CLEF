@@ -1,0 +1,115 @@
+{
+ "made": "tools/vendor.js",
+ "three": "0.187.0",
+ "threeVrm": "3.6.1",
+ "files": [
+  {
+   "path": "vendor/three@0.187.0/build/three.module.js",
+   "bytes": 658900,
+   "sha256": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
+   "from": "npm three@0.187.0 build/three.module.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/build/three.core.js",
+   "bytes": 1474799,
+   "sha256": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+   "from": "npm three@0.187.0 build/three.core.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/LICENSE",
+   "bytes": 1081,
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+   "from": "npm three@0.187.0 LICENSE"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/loaders/GLTFLoader.js",
+   "bytes": 119861,
+   "sha256": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
+   "from": "npm three@0.187.0 examples/jsm/loaders/GLTFLoader.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/loaders/KTX2Loader.js",
+   "bytes": 37513,
+   "sha256": "468143c5e5e6a3103eb262963c80a19c0e1a6490df4b6cdf383420b59c450942",
+   "from": "npm three@0.187.0 examples/jsm/loaders/KTX2Loader.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js",
+   "bytes": 39153,
+   "sha256": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
+   "from": "npm three@0.187.0 examples/jsm/utils/BufferGeometryUtils.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/utils/SkeletonUtils.js",
+   "bytes": 11535,
+   "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f",
+   "from": "npm three@0.187.0 examples/jsm/utils/SkeletonUtils.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/utils/WorkerPool.js",
+   "bytes": 3110,
+   "sha256": "5ac7095fd566bc9ae48376055fd66edf27cb9ebbf9e1269dc206bfd4933ae9eb",
+   "from": "npm three@0.187.0 examples/jsm/utils/WorkerPool.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/libs/ktx-parse.module.js",
+   "bytes": 19932,
+   "sha256": "f40c491f6c44dde511268121f778a0050e73b1a15fd844c1ae2c78c73213eafc",
+   "from": "npm three@0.187.0 examples/jsm/libs/ktx-parse.module.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/libs/zstddec.module.js",
+   "bytes": 39754,
+   "sha256": "5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2",
+   "from": "npm three@0.187.0 examples/jsm/libs/zstddec.module.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/math/ColorSpaces.js",
+   "bytes": 4290,
+   "sha256": "cc35c01c793cd17ccded7bc8142abffd3ce0d60dd6de8d5d216983bd05aee262",
+   "from": "npm three@0.187.0 examples/jsm/math/ColorSpaces.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/libs/basis/basis_transcoder.js",
+   "bytes": 57529,
+   "sha256": "8478b5b6d6b74e7d3082b89f6417321d8d1dc0307f2b30d4484bb11b441696a1",
+   "from": "npm three@0.187.0 examples/jsm/libs/basis/basis_transcoder.js"
+  },
+  {
+   "path": "vendor/three@0.187.0/examples/jsm/libs/basis/basis_transcoder.wasm",
+   "bytes": 527333,
+   "sha256": "6cf17dc889352c42e9acf8897107978d127005fe3386c36a0e3845e27967630a",
+   "from": "npm three@0.187.0 examples/jsm/libs/basis/basis_transcoder.wasm"
+  },
+  {
+   "path": "vendor/three-vrm@3.6.1/lib/three-vrm.module.min.js",
+   "bytes": 164166,
+   "sha256": "461425635022d4aa198911fcfa2a3ef6d38b1b2c8e91caa37b8fc8f1a10d6512",
+   "from": "npm @pixiv/three-vrm@3.6.1 lib/three-vrm.module.min.js"
+  },
+  {
+   "path": "vendor/three-vrm@3.6.1/LICENSE",
+   "bytes": 1072,
+   "sha256": "279ec82987aec7e72ecb9850bb704a87e352d577bc7581454c30f3551a88ea92",
+   "from": "npm @pixiv/three-vrm@3.6.1 LICENSE"
+  },
+  {
+   "path": "assets/vrm/AvatarSample_A.vrm",
+   "bytes": 15096320,
+   "sha256": "b86b0b8a66d48911431d6f920a5211a974226f83aa672eca3f3dfade58ac346e",
+   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_A.vrm＝VRoid Studio の見本の第三者の写し"
+  },
+  {
+   "path": "assets/vrm/AvatarSample_B.vrm",
+   "bytes": 15433736,
+   "sha256": "4a271bd3b5a3d19e054fd113ee154635b72e7141f4a8ccbcdba3c7f9cea6ee8d",
+   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_B.vrm＝VRoid Studio の見本の第三者の写し"
+  },
+  {
+   "path": "assets/vrm/AvatarSample_C.vrm",
+   "bytes": 13132268,
+   "sha256": "395d5b04696e888f07bc856ae01bf72a974b7e773132c7443dc59d1688045b8a",
+   "from": "github.com/madjin/vrm-samples（master）vroid/stable/AvatarSample_C.vrm＝VRoid Studio の見本の第三者の写し"
+  }
+ ]
+}
