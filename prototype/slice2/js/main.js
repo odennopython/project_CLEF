@@ -10,6 +10,7 @@ import { buildWorld, chunkGeometry, roadSeams } from './world.js';
 import { makePost } from './post.js';
 import { linkFx, ENV } from './shade.js';
 import { makeChar, fitEnv, VRM_MIRRORS, ROLE_OF, VRM_OF } from './chars.js';
+import { setRenderer as setNativeRenderer } from './native.js';
 import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
@@ -53,7 +54,7 @@ const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => {
 const opt = { off: OFF, a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
-renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false;
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; setNativeRenderer(renderer);   // 素の見た目（native.js）の KTX2 の読み込みに使う
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
 // ── 落ちる直前の記録（docs/78 §44）：1 秒ごと（と読み込みの節目）に localStorage の slice.crumb へ最後の状態を書く。閉じる時（pagehide・hidden）は clean:true。次の起動で clean でなければ異常終了（L.prevCrumb.abnormal）。

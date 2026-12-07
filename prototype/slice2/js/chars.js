@@ -12,6 +12,7 @@ import { rivalName } from './rival_motion.js';   // 相手 3 人の動き（docs
 import { buildNagiCached } from './cache.js';
 import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
+import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs/99）：見本の MToon・元の絵・VRM の揺れ物のまま描く。?look=old で前の作り替え（nagi.js）
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま（既定にする案はオーナーの判定で取り下げ、docs/95 §12）
@@ -387,6 +388,7 @@ function attachLook(C, ctx) {
     const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, K = Object.assign({}, LOOK0, L || {});
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
+    if (C.nat) C.nat.setLook(K);   // 素の見た目：服・髪・肌の染め（native.js）
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
       if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
@@ -429,13 +431,15 @@ async function makeVRMChar(o, gltf) {
   // 作り替え（nagi.js＋rivals.js）。アトラスは最初から atlas²（縮めない）。線の殻は簡略化（lod.js）。相手は服の下の肌を捨てる（cull）＝1人 3 万三角形以下（docs/72 §12）。結果は IndexedDB（cache.js）に置き、2回目は作り替えを飛ばす
   // ?orig=1 の主人公は色を絵に描いて持つので、見本向けの塗り直し・装具・体形の手直しをしない
   const Q = window.RIDE && window.RIDE.query, bo = hero ? (ORIG ? { repaint: false, wrinkles: false, gear: false, muffler: true, shape: false, hairLine: true } : { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true }) : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
-  const built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: hero && ORIG ? 'orig' + ORIG_VER : VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) });
-  const meshes = built.make(cm); own.uThMap.value = built.thMap;
+  const NAT = !OLD_LOOK && !(hero && ORIG); let built, meshes, nat = null;
+  if (NAT) { nat = await buildNative(vrm, rr, rig, { key: VRM_OF(role), role, own, cm, RV, hero, low: atlas < 2048, lean: !(Q && Q.get('lean') === '0') }); built = { info: nat.info, thMap: null, thRect: [0, 0, 1, 1] }; meshes = nat.meshes; }   // 素の見た目：得物だけを作り、体は見本のメッシュのまま
+  else { built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: hero && ORIG ? 'orig' + ORIG_VER : VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) }); meshes = built.make(cm); }
+  own.uThMap.value = built.thMap;
   // 本体の簡略版（docs/78 §42）：カメラから遠い（画面で小さい）時は、本体の三角形の約 4 割の形に替える。同じ骨・材質・UV＝見た目は同じで、近い寄りの画（弾き成功・とどめ）では元の形。切り替えは距離に幅を持たせる（行き来でちらつかない）
   const lo = meshes.lo || null, LODQ = (window.RIDE && window.RIDE.query && window.RIDE.query.get('bodylod')) || ''; let lodOn = false, mirrored = false;
   const setBody = (on) => { lodOn = on; if (!lo || mirrored) return; meshes[0].visible = !on; lo.visible = on; };
   // 映り込み（雨の夜の濡れた路面、docs/75 §14）用の代役：線の殻（簡略化した形。色は頂点に焼いてある）を本体の材質で表から描く。映り込みの描画の間だけ本体と入れ替える＝三角形を約 1/4 に
-  const proxies = meshes.filter((m) => m.userData.isLine).map((l) => { const p = new THREE.SkinnedMesh(l.geometry, meshes[0].material); p.bind(l.skeleton, l.bindMatrix); p.frustumCulled = false; if (l.morphTargetInfluences) { p.morphTargetInfluences = l.morphTargetInfluences; p.morphTargetDictionary = l.morphTargetDictionary; } p.visible = false; p.userData.mirrorProxy = true; l.parent.add(p); return p; }); own.uThRect.value.fromArray(built.thRect); own.uUseTh.value = 1; own.uDrain.value = RV ? RV.drain || 0 : 0;
+  const proxies = nat ? [] : meshes.filter((m) => m.userData.isLine).map((l) => { const p = new THREE.SkinnedMesh(l.geometry, meshes[0].material); p.bind(l.skeleton, l.bindMatrix); p.frustumCulled = false; if (l.morphTargetInfluences) { p.morphTargetInfluences = l.morphTargetInfluences; p.morphTargetDictionary = l.morphTargetDictionary; } p.visible = false; p.userData.mirrorProxy = true; l.parent.add(p); return p; }); own.uThRect.value.fromArray(built.thRect); own.uUseTh.value = 1; own.uDrain.value = RV ? RV.drain || 0 : 0;
   // 得物の先と握り：静止姿勢で、手の骨からの相対位置を覚える（小物は手の骨に 100% で付いている）
   root.updateMatrixWorld(true);
   const handRaw = H.getRawBoneNode('rightHand'), handInv = handRaw.matrixWorld.clone().invert(), rel = (p) => rr.localToWorld(p.clone()).applyMatrix4(handInv);
@@ -457,9 +461,10 @@ async function makeVRMChar(o, gltf) {
   rig.solve(sample('idle', 0, 0)); apply(0); root.updateMatrixWorld(true);
   const board = buildBoard(s, cm, hero ? 0x23203a : RV.board.deck, hero ? null : RV.board.stripe); rr.add(board);
   let cloth = null; const streamers = [], anchors = [];
-  if (RV) for (const d of RV.streamers || []) { const m = cm({ color: d.o.color, name: 'rival_band' }), op = Object.assign({}, d.o, { mat: m }); for (const k of ['len', 'w0', 'w1', 'th']) op[k] *= s;   // 相手の揺れ物（猫足の尾の帯、無風の垂れた髪）
+  if (RV) for (const d of (nat && role === 'mufu' ? [] : RV.streamers || [])) {   // 素の見た目の無風は見本の髪のまま（うなじの垂れ髪は作らない）
+  const m = cm({ color: d.o.color, name: 'rival_band' }), op = Object.assign({}, d.o, { mat: m }); for (const k of ['len', 'w0', 'w1', 'th']) op[k] *= s;   // 相手の揺れ物（猫足の尾の帯、無風の垂れた髪）
     const stt = new Streamer(op); parent.add(stt.group); streamers.push(stt); anchors.push({ bone: d.bone, off: V(d.off[0] * s, d.off[1] * s, d.off[2] * s), st: stt }); }
-  if (hero) {
+  if (hero && (!nat || (Q && Q.get('scarf') === '1'))) {   // 素の見た目の主人公は見本 B の服のまま（マフラーは ?scarf=1）
     const mYel = cm({ color: 0xa58842, name: 'scarf', side: THREE.DoubleSide });
     cloth = new Cloth([{ len: 1.12 * s, w0: 0.05 * s, w1: 0.15 * s, rows: 24, cols: 7, phase: 0, grav: 6, wind: 34 }, { len: 0.78 * s, w0: 0.05 * s, w1: 0.13 * s, rows: 18, cols: 6, phase: 2.3, grav: 10, wind: 30 }], mYel, (m) => outlineOf(m, mYel, 0.0018));
     parent.add(cloth.group);
@@ -491,8 +496,9 @@ async function makeVRMChar(o, gltf) {
     const P = filt.step(dtA, (lead) => sample(st.anim, st.animT + lead * st.rate, 0), st.stiff);
     { const X = C.ext; rig.ext.by = X.by; rig.ext.headYaw = X.headYaw; rig.ext.headK = X.headK; boardStep(C, rig, dtA, s); rig.solve(P, dtA); { const fa = X.flip || 0, pc = 0.95 * rig.s; mv.position.set(0, rig.jy + X.jy + pc * (1 - Math.cos(fa)), -pc * Math.sin(fa)); mv.rotation.set(X.leanX + fa, X.ry, X.leanZ, 'YXZ'); C.applyFall(mv, pc); sepApply(C, dt); }   // flip：宙返り（体の中心を軸に、板ごと回る）。applyFall：倒れ（板から離れて転がる・光へ溶ける）
       boardPlace(C, rig, dtA, s); }
-    wind(st.t); apply(dt); root.updateMatrixWorld(true);
-    if (lo) { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; let on = LODQ === '1' ? true : LODQ === '0' ? false : lodOn; if (cam && !LODQ) { _lp.setFromMatrixPosition(rr.matrixWorld); const d = _lp.distanceTo(cam.position); C.camDist = d; on = !hero && d > (lodOn ? LOD_D * 0.9 : LOD_D * 1.1); } if (on !== lodOn || lo.visible === meshes[0].visible) setBody(on); }   // 主人公は常に本体（docs/89 R-2：ふだんのカメラ 5m 超・寄り 4.6m でも簡略版になっていた）
+    wind(st.t); apply(dt); root.updateMatrixWorld(true); if (nat) nat.tick(C);
+    if (lo) { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; let on = LODQ === '1' ? true : LODQ === '0' ? false : lodOn; if (cam && !LODQ) { _lp.setFromMatrixPosition(rr.matrixWorld); const d = _lp.distanceTo(cam.position); C.camDist = d; on = !hero && d > (lodOn ? LOD_D * 0.9 : LOD_D * 1.1); } if (on !== lodOn || lo.visible === meshes[0].visible) setBody(on); }
+    else { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; if (cam) { _lp.setFromMatrixPosition(rr.matrixWorld); C.camDist = _lp.distanceTo(cam.position); if (nat && !hero && LODQ !== '0') { C.nlFar = LODQ === '1' || C.camDist > (C.nlFar ? LOD_D * 0.9 : LOD_D * 1.1); nat.lod(C.nlFar); } } }   // 素の見た目の相手：遠い時は体・髪を代役の形へ（主人公は常に本体）   // 素の見た目（簡略版なし）でもカメラからの距離を出す（計測の道具が読む）   // 主人公は常に本体（docs/89 R-2：ふだんのカメラ 5m 超・寄り 4.6m でも簡略版になっていた）
     // 頭の座標（顔の陰・髪の輪）
     _m.makeRotationFromQuaternion(rig.wq.head).premultiply(rr.matrixWorld); _m.extractBasis(own.uHeadR.value, own.uHeadU.value, own.uHeadF.value);   // 鏡に置いた相手でも頭の軸が正しい（四元数にしない）
     own.uHeadR.value.normalize(); own.uHeadU.value.normalize(); own.uHeadF.value.normalize();
@@ -522,7 +528,7 @@ async function makeVRMChar(o, gltf) {
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
   C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
   C.setExpression = (e) => { const em = vrm.expressionManager; if (!em) return; for (const n of ['happy', 'angry', 'sad', 'relaxed']) { try { em.setValue(n, 0); } catch (x) { /* */ } } try { if (e === 'hurt') em.setValue('sad', 0.6); else if (e === 'triumphant') em.setValue('happy', 0.5); else if (e === 'calm') em.setValue('relaxed', 0.5); } catch (x) { /* */ } };
-  C.mirror = (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
+  C.mirror = nat ? (on) => { nat.mirror(on); } : (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
   C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; };   // 向き：主人公は相手の側（E.side）、相手は主人公の側（−E.side）。猫足は左から、無風は第二形で左右を入れ替える（combat.js の switchSide）
   C.syncTo = () => {};
   C.glint = (dur) => { C.glintUntil = performance.now() / 1000 + (dur || 0.1); };
@@ -531,14 +537,15 @@ async function makeVRMChar(o, gltf) {
     const seen = new Set(), dm = (m) => { if (!m || seen.has(m)) return; seen.add(m); m.dispose(); };
     const drop = (o) => o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(dm); });
     drop(root); streamers.forEach((x) => drop(x.group)); if (cloth) drop(cloth.group);
-    if (built.atlas) built.atlas.dispose(); if (built.thMap) built.thMap.dispose();
+    if (built.atlas) built.atlas.dispose(); if (built.thMap) built.thMap.dispose(); if (nat) nat.dispose();
     for (const t of [built.atlas, built.thMap]) { const im = t && t.image; if (im && im.getContext) im.width = im.height = 0; }   // 2D の下絵（アトラス 1024²〜2048²＋顔影）を 0 に縮める：iOS Safari は canvas の裏の領域を GC まで手放さず、戦いごとに 2 枚ずつ溜まる（docs/78 §44）
     try { VRMUtils.deepDispose(vrm.scene); } catch (e) { /* */ }
     C.disposed = true; LIVE.delete(C); };
   C.stats = () => { let tris = 0; for (const m of meshes) if (!(lodOn && lo && m === meshes[0])) tris += m.geometry.index ? m.geometry.index.count / 3 : 0; if (lodOn && lo) tris += lo.geometry.index.count / 3;   // 簡略版を描いている間は、本体の代わりにその三角形を数える
+    if (nat) return { meshes: meshes.length, tris: tris + nat.info.vrmTris, native: true, vrmDraws: nat.info.vrmDraws, atlasPx: 0, atlasMB: nat.info.texMB, springJoints: joints.length };
     return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
-  C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
+  C.nat = nat; C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
   C.play('ride', { loop: true });
   for (let i = 0; i < 40; i++) C.update(1 / 60);
