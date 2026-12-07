@@ -58,6 +58,15 @@ const NEKO = {
         if (I.length) out.push(geoOf(p, { idx: I, off: () => (p.face ? 0.0045 : 0.008) * s, color: col, white: true, kind: 0, line: 1, noMorph: true })); }
       return out;
     },
+    nativeShells({ parts, add, R, s, THREE }) {   // 素の見た目（native.js）の口元の覆面：shells と同じ三角形を、法線の向きへ押し出した固い殻にして頭（顔）・首の骨に付ける（口が動いても覆面は動かない＝shells と同じ考え）
+      const { HC, HS } = headFrame(R, s);
+      for (const p of parts) { if (p.kind !== 1 && p.kind !== 2) continue; const I = [];
+        for (let i = 0; i < p.idx.length; i += 3) if (tri(p, i, (x, y, z) => { const hy = (y - HC.y) / HS, hz = (z - HC.z) / HS; return p.face ? hy < -0.3 && hz > -0.35 : (y > R.neck.y - 0.05 * s && y < R.head.y + 0.03 * s); })) I.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]);
+        if (!I.length) continue;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.mpos.slice(), 3)); g.setIndex(I); g.computeVertexNormals();
+        const P = g.attributes.position, N = g.attributes.normal, off = (p.face ? 0.0045 : 0.008) * s; for (const v of new Set(I)) P.setXYZ(v, P.getX(v) + N.getX(v) * off, P.getY(v) + N.getY(v) * off, P.getZ(v) + N.getZ(v) * off);
+        add(g, 0x12333a, p.face ? 'head' : 'neck', 1, 0); }
+    },
     gearFn({ add, place, qTo, loft, R, s, info, V, THREE }) {
       const hood = NEKO._hood; add(hood.geo(), 0x17bba9, 'head', 1, 0);
       for (const sx of [-1, 1]) { const base = hood.at(sx * 0.78, 0.78, 0.97), up = base.clone().sub(NEKO._hc).normalize();   // 猫の耳：根元の広い薄い三角（角に見えないよう低く・外へ寝かせる）＋内側の明るい三角

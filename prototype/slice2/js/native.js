@@ -12,6 +12,7 @@ import { loft } from './nagi.js';
 import { lineHull } from './lod.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 const kindOf = (n) => /EYE/i.test(n) ? 4 : /Face_\d|Face_00/i.test(n) && /SKIN/i.test(n) ? 2 : /HAIR/i.test(n) ? 3 : /SKIN/i.test(n) ? 1 : /FACE/i.test(n) ? 4 : 0;
 export const OLD_LOOK = typeof location !== 'undefined' && /[?&]look=old(&|$)/.test(location.search);
 let RENDERER = null; export const setRenderer = (r) => { RENDERER = r; };
@@ -226,6 +227,7 @@ function buildGear(vrm, root, rig, opt, cm) {
     const grip = new THREE.CylinderGeometry(0.015 * s, 0.016 * s, 0.24 * s, 8); grip.translate(0, -0.02 * s, 0); add(place(grip, hp, q), 0x2a2440, 'rightHand');
     const tsuba = new THREE.CylinderGeometry(0.038 * s, 0.038 * s, 0.008 * s, 12); tsuba.translate(0, 0.105 * s, 0); add(place(tsuba, hp, q), 0xd9a520, 'rightHand'); }
   if (opt.gearFn) opt.gearFn({ add, place, qTo, loft, R, s, info, V, THREE });
+  if (opt.nativeShells && !(QS && QS.get('mask') === '0')) opt.nativeShells({ parts, add, R, s, THREE });   // 猫足の口元の覆面（docs/98 F。?mask=0 で外す）
   // 相手の prep（rivals.js の hideSkin）が捨てた「服の下の肌」を、見本の primitive の索引へ写す（線の三角形も一緒に減る）
   if (opt.prep) for (const p of parts) { if (p.kind !== 1 || p.face) continue; const g = p.m.geometry; if (p.idx.length >= g.index.count) continue;
     info.skinCut = (info.skinCut || 0) + (g.index.count - p.idx.length) / 3; p.m.geometry = withIndex(g, p.idx, p.m.material); }
