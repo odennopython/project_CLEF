@@ -56,7 +56,7 @@ void main(){
   #include <morphtarget_vertex>
   #include <skinning_vertex>
   vec4 wp = modelMatrix*vec4(transformed, 1.);
-  vec3 wn = normalize(mat3(modelMatrix)*objectNormal);
+  vec3 wn = mat3(modelMatrix)*objectNormal; wn = dot(wn, wn) > 1e-12 ? normalize(wn) : vec3(0., 1., 0.);   // 長さ 0 の法線（髪の房の先端など）で NaN を出さない（docs/89 R-1）
   if (uOutline > .5) { float dist = length(cameraPosition - wp.xyz);
     float fk = 1., ld = 1.;
     if (uTex > .5) { fk = 1./(projectionMatrix[1][1]*.5095); fk = clamp(fk, .5, 2.);   // 画角の補正（ASW の B＝A×tan(FOV/2)）：基準は遊びの画角 54°（tan 27°＝.5095）。寄りで画角が狭いほど線が太って見えるのを戻す
@@ -89,7 +89,7 @@ void main(){
     vec3 lc = sat(base, 1.5)*uLineCol; if (uKind > .5 && uKind < 2.5) lc = sat(base, 1.9)*uLineCol * vec3(2.0, 1.1, 0.9);   // 肌の線は赤茶
     gl_FragColor = vec4(drain(lc), 0.); return;
   }
-  vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N;
+  vec3 N = normalize(vN + vec3(0., 1e-6, 0.)); if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(cameraPosition - vWp);
   vec3 L = uSunDir; float th = uTh;
   // 頭の座標（顔の陰と髪の輪に使う）

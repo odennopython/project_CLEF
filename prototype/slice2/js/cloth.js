@@ -22,10 +22,11 @@ export class Cloth {
       const wAt = (r) => s.w0 + (s.w1 - s.w0) * Math.min(1, r / (R - 1) * 1.6);
       if (!s.init) { s.init = true; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, u = c / (C - 1); p[k].lerpVectors(A[0], A[1], u); p[k].z += r * dl * 0.95; p[k].y += (u - 0.5) * (wAt(r) - s.w0) - r * dl * 0.15; q[k].copy(p[k]); } }
       const sub = dt > 0 ? 3 : 0, h = dt / 3;
+      const E = this.env, ex = E ? E[0] * 18 : 0, ez = E ? E[1] * 18 : 0;   // 世界の風（docs/93 §7.3 P0-2：wind_state.js の向き×強さ。走りの向かい風 s.wind に足す）。無ければ前のまま
       for (let it = 0; it < sub; it++) {
         const damp = Math.pow(0.1, h);
         for (let r = 1; r < R; r++) for (let c = 0; c < C; c++) { const k = r * C + c, v = r / (R - 1), u = c / (C - 1), ph = t * 7.5 - v * 5.2 + s.phase + (u - 0.5) * 1.6;
-          const ax = (Math.sin(ph) * 22 + Math.sin(ph * 0.41 + 1.3) * 9) * v, ay = -s.grav + Math.cos(ph * 0.83 + s.phase) * 10 * v + (u - 0.5) * 6, az = s.wind * (0.8 + 0.2 * Math.sin(ph * 0.6));
+          const ax = (Math.sin(ph) * 22 + Math.sin(ph * 0.41 + 1.3) * 9) * v + ex * v, ay = -s.grav + Math.cos(ph * 0.83 + s.phase) * 10 * v + (u - 0.5) * 6, az = s.wind * (0.8 + 0.2 * Math.sin(ph * 0.6)) + ez * (0.5 + 0.5 * v);
           const x = p[k].x, y = p[k].y, z = p[k].z; p[k].x += (x - q[k].x) * damp + ax * h * h; p[k].y += (y - q[k].y) * damp + ay * h * h; p[k].z += (z - q[k].z) * damp + az * h * h; q[k].set(x, y, z); }
         for (let c = 0; c < C; c++) p[c].lerpVectors(A[0], A[1], c / (C - 1));
         const link = (i, j, L, st) => { const d = _a.subVectors(p[j], p[i]), l = d.length() || 1e-6, k = (l - L) / l * st; if (i < C) p[j].addScaledVector(d, -k); else { p[i].addScaledVector(d, k * 0.5); p[j].addScaledVector(d, -k * 0.5); } };

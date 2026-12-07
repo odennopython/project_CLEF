@@ -32,7 +32,9 @@ class Batch {
   pad() { while (this.s.length < this.p.length / 3 * 4) this.s.push(0, 0, 0, 0); }   // 揺れを持たない頂点の aSw を 0 で埋める
   quad(a, b, c, d, uv, col = [1, 1, 1], em = 0, nrm, sw) {
     this.pad(); const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d);
-    let n = nrm; if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l); }
+    let n = nrm; if (!n) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      if (Math.hypot(...n) < 1e-9) { const wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx]; }   // 三角を「a,b,c,a」の四角で描く所（傘の骨など）は (b−a)×(d−a)＝0 になり、法線 0 → シェーダの normalize で NaN → ブルームで黒い円に広がっていた（docs/89 R-1）
+      const l = Math.hypot(...n); n = l > 1e-9 ? n.map((v) => v / l) : [0, 1, 0]; }
     const pn = Array.isArray(n[0]), pc = Array.isArray(col[0]);   // 頂点ごとの法線・色（樹冠の丸み、草の根の暗がり。docs/78 §46）
     for (let j = 0; j < 4; j++) { this.n.push(...(pn ? n[j] : n)); this.c.push(...(pc ? col[j] : col)); this.e.push(em); this.s.push(...(sw ? sw[j] : SW0)); }
     if (sw) this.useSw = true;

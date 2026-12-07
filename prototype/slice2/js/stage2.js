@@ -151,17 +151,18 @@ export function buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, car
     const a = P(x - 0.34, 1.52, z - 0.34), b = P(x + 0.34, 1.52, z - 0.34), c = P(x + 0.34, 1.52, z + 0.34), d = P(x - 0.34, 1.52, z + 0.34), t = P(x, 1.78, z);   // 笠（四方）
     for (const [p, q] of [[a, b], [b, c], [c, d], [d, a]]) quad2(p, q, t, t, G); box(x - 0.05, 1.78, z - 0.05, x + 0.05, 1.9, z + 0.05, G);
     stat.toro++; stat.at.toro.push([x, z]); };
-  for (let z = -84; z > -158; z -= 8.5) for (const s of [-1, 1]) { if (Math.abs(((z + 92) % 25)) < 3) continue; toro(s * 5.3, z - (s > 0 ? 1.5 : 0)); }
-  // 夜店の骨組み：4 本の柱・上の枠・奥の台・手前の暖簾の縞・中の提灯 2 つ。道の脇（|x| 4.0〜5.5）
-  const stall = (s, z) => { const x0 = s * 4.0, x1 = s * 5.5, h = 2.4;
+  const stallAt = []; { let k = 0; for (let z = -84; z > -156; z -= 7.5) { if (nearPole(z, 1.8)) continue; stallAt.push([k++ % 2 ? 1 : -1, z]); } }   // 夜店の置き場（先に決めて、石灯籠と重ねない）
+  for (let z = -84; z > -158; z -= 8.5) for (const s of [-1, 1]) { if (Math.abs(((z + 92) % 25)) < 3) continue; const zt = z - (s > 0 ? 1.5 : 0); if (stallAt.some(([ss, zz]) => ss === s && Math.abs(zz - zt) < 1.8)) continue; toro(s * 5.3, zt); }   // 夜店の中に灯籠が刺さっていた
+  // 夜店の骨組み：4 本の柱・上の枠・奥の台・手前の暖簾の縞・中の提灯 2 つ。道の脇（|x| 4.95〜5.9）。戦いの帯（道の幅 9m＝|x|≤4.5 と体の幅）の外に置く（docs/89 S-3：人物が台と柱をすり抜けていた。旧 4.0〜5.5）
+  const stall = (s, z) => { const x0 = s * 4.95, x1 = s * 5.9, h = 2.4;
     for (const [px, pz] of [[x0, z - 1.3], [x0, z + 1.3], [x1, z - 1.3], [x1, z + 1.3]]) box(px - 0.04, 0, pz - 0.04, px + 0.04, h, pz + 0.04, [0.72, 0.62, 0.45]);
     box(x0, h, z - 1.34, x1, h + 0.05, z - 1.26, [0.72, 0.62, 0.45]); box(x0, h, z + 1.26, x1, h + 0.05, z + 1.34, [0.72, 0.62, 0.45]); box(x0 - 0.02, h, z - 1.3, x0 + 0.02, h + 0.05, z + 1.3, [0.72, 0.62, 0.45]);
-    box(x0 + s * 0.35, 0.8, z - 1.2, x1 - s * 0.1, 0.86, z + 1.2, [0.6, 0.45, 0.28]); box(x0 + s * 0.35, 0, z - 1.2, x0 + s * 0.4, 0.8, z + 1.2, [0.5, 0.38, 0.24]);   // 売り台
+    box(x0 + s * 0.12, 0.8, z - 1.2, x1 - s * 0.1, 0.86, z + 1.2, [0.6, 0.45, 0.28]); box(x0 + s * 0.12, 0, z - 1.2, x0 + s * 0.17, 0.8, z + 1.2, [0.5, 0.38, 0.24]);   // 売り台
     const cs = [[0.88, 0.2, 0.14], [0.94, 0.92, 0.88], [0.12, 0.2, 0.42]];
     for (let k = 0; k < 6; k++) cloth([x0, h, z - 1.3 + k * 0.43], 0, 1, 0.43, 0.6, 1, 2, 7, cs[(k + (r() * 2 | 0)) % 3], 0.6);   // 庇の縞布
-    lamp(s * 4.7, h - 0.02, z - 0.5, 0.15, 0.3, LAMPC[(r() * 3) | 0], 1.6, 0.2); lamp(s * 4.7, h - 0.02, z + 0.5, 0.15, 0.3, LAMPC[(r() * 3) | 0], 1.6, 0.2);
-    stat.stall++; stat.at.stall.push([s * 4.7, z]); };
-  { let k = 0; for (let z = -84; z > -156; z -= 7.5) { if (nearPole(z, 1.8)) continue; stall(k++ % 2 ? 1 : -1, z); } }
+    lamp(s * 5.4, h - 0.02, z - 0.5, 0.15, 0.3, LAMPC[(r() * 3) | 0], 1.6, 0.2); lamp(s * 5.4, h - 0.02, z + 0.5, 0.15, 0.3, LAMPC[(r() * 3) | 0], 1.6, 0.2);
+    stat.stall++; stat.at.stall.push([s * 5.4, z]); };
+  for (const [s, z] of stallAt) stall(s, z);
   // 参道の提灯綱（鳥居の間を渡す綱。道の上、高い所）
   for (const z of [-100, -108, -125, -133, -150]) { const y = 5.5; box(-5.6, y, z - 0.01, 5.6, y + 0.025, z + 0.01, [0.12, 0.1, 0.1]);
     for (let i = 0; i < 6; i++) { const x = -4.2 + i * 1.68 + (r() - 0.5) * 0.25; if (Math.abs(x) < 0.3) continue; lamp(x, y, z, 0.2, 0.4, LAMPC[(r() * 3) | 0], 1.6, 0.3); } }

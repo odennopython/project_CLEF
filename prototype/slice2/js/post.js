@@ -1,6 +1,10 @@
 // 後処理の鎖：HDR → ブルーム（ディフュージョン）→ 光芒 → フレアとゴースト → トーンマップ＋分割トーン → FXAA
 import * as THREE from 'three';
-import { U, THEME, NOON } from './mat.js';
+import { U, THEME, NOON, STAGE2, STAGE3 } from './mat.js';
+// ステージごとの分割トーン（夕・夜の合成。docs/89 S-1：ステージ2と3の色相が近かった）。2＝夕の朱と金（陰は葡萄茶、明部は金）、3＝宵の青紫（陰は群青、明部は白に近い藤）。夜（4）と 5 は既定
+const ST_GRADE = STAGE2 ? { lift: [0.024, 0.006, 0.010], sh: [1.06, 0.90, 0.90], hi: [1.13, 1.00, 0.78] }
+  : STAGE3 ? { lift: [0.002, 0.008, 0.040], sh: [0.84, 0.93, 1.22], hi: [1.00, 0.98, 1.05] }
+  : { lift: [0.004, 0.007, 0.030], sh: [0.92, 0.96, 1.10], hi: [1.07, 1.0, 0.90] };
 
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const HF = THREE.HalfFloatType;
@@ -36,7 +40,8 @@ export function makePost(renderer, opt) {
       vec3 a = S(vec2(-2, 2)), b = S(vec2(0, 2)), c = S(vec2(2, 2)), d = S(vec2(-2, 0)), e = S(vec2(0, 0)), f = S(vec2(2, 0)), g = S(vec2(-2, -2)), h = S(vec2(0, -2)), i = S(vec2(2, -2));
       vec3 j = S(vec2(-1, 1)), k = S(vec2(1, 1)), l = S(vec2(-1, -1)), m = S(vec2(1, -1));
       vec3 col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
-      if (first > 0.5) { float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 0.75) / 1.5, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.010; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）
+      if (first > 0.5) { col = (any(isnan(col)) || any(isinf(col))) ? vec3(0.0) : max(col, 0.0);   // 入口で NaN・Inf・負を落とす：一画素の NaN が縮小のたびに 2 倍に広がり、黒い円の塊になっていた（docs/89 R-1。発生源は法線 0 の頂点、world.js・chars.js で直した）
+        float br = max(col.r, max(col.g, col.b)); float kn = clamp((br - 0.75) / 1.5, 0.0, 1.0); col *= kn * kn * (3.0 - 2.0 * kn) * 0.85 + 0.010; col = min(col, vec3(24.0)); }  // 明部だけ強く、全体も薄くにじむ（ディフュージョン）
       gl_FragColor = vec4(col, 1.0);
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
   const mUp = sm(/* glsl */`uniform sampler2D t, add; uniform vec2 px; uniform float w; varying vec2 vUv;
@@ -49,7 +54,7 @@ export function makePost(renderer, opt) {
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){ vec2 d = (sun - vUv) * len / 10.0; vec3 s = vec3(0.0); float j = h(gl_FragCoord.xy) * (first > 0.5 ? 1.0 : 0.0);
       for (int i = 0; i < 10; i++){ vec2 u = vUv + d * (float(i) + j); vec4 c = texture2D(t, u);
-        if (first > 0.5) { vec2 q = (u - sun) * vec2(asp, 1.0); float r = length(q); float lum = max(c.r, max(c.g, c.b)); c.rgb = c.rgb * max(c.a, 0.0) * smoothstep(0.9, 3.0, lum) * exp(-r * 2.4); }
+        if (first > 0.5) { c.rgb = (any(isnan(c.rgb)) || any(isinf(c.rgb))) ? vec3(0.0) : max(c.rgb, 0.0); vec2 q = (u - sun) * vec2(asp, 1.0); float r = length(q); float lum = max(c.r, max(c.g, c.b)); c.rgb = c.rgb * max(c.a, 0.0) * smoothstep(0.9, 3.0, lum) * exp(-r * 2.4); }
         s += c.rgb; }
       gl_FragColor = vec4(s / 10.0, 1.0); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, first: { value: 1 }, len: { value: 0.5 }, asp: { value: 1 } });
   // 太陽がどれだけ見えているか（1×1。読み戻さず、フレアのシェーダーが直接読む）
@@ -64,10 +69,12 @@ export function makePost(renderer, opt) {
     void main(){ float g = 0.0; for (int y = 0; y < 6; y++) for (int x = 0; x < 4; x++){ vec3 c = texture2D(t, (vec2(float(x), float(y)) + 0.5) / vec2(4.0, 6.0)).rgb; g += max(c.r, max(c.g, c.b)); }
       g /= 24.0; float p = texture2D(prev, vec2(0.5)).r; p = p == p ? clamp(p, 0.0, 64.0) : 0.0; gl_FragColor = vec4(vec3(mix(p, g, g > p ? uUp : uDn)), 1.0); }`, { t: { value: null }, prev: { value: null }, uUp: { value: 0.05 }, uDn: { value: 0.1 } });
   const mComp = sm(/* glsl */`
-    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock, uShockN; uniform float uDay, uDaySat, uDayCon, uDayExpo; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
+    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock, uShockN; uniform float uDay, uDaySat, uDayCon, uDayExpo; uniform vec3 uStLift, uStShadow, uStHigh; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
     float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
-      float g = poly(q, n, r, r * 0.22); float ring = poly(q, n, r, r * 0.9); return tint * (g * 0.5 + (g - ring * 0.6) * 0.5); }
+      float g = poly(q, n, r, r * 0.38); float ring = poly(q, n, r, r * 0.9);   // 縁を柔らかく（0.22→0.38。『すずめの戸締まり』の撮影：ゴーストはノイズで縁をやわらげる）
+      float nz = texture2D(uNoise, uv * vec2(asp, 1.0) * 2.3 + k).r; return tint * (g * 0.5 + (g - ring * 0.6) * 0.5) * (0.7 + 0.6 * nz); }
+    vec3 san(vec3 c){ return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : max(c, 0.0); }   // NaN・Inf・負の画素を黒の 1 点で止める（docs/89 R-1）
     vec3 tone(vec3 c){ c = max(c, 0.0); const float Wt = 5.0; return c * (1.0 + c / (Wt * Wt)) / (1.0 + c); }
 #ifdef NIGHT
     uniform float uRainK;
@@ -82,23 +89,23 @@ export function makePost(renderer, opt) {
         float wd = 0.06 * (0.6 + 0.8 * (0.5 + 0.5 * sin(2.0 * an + uShockN.z))), gp = smoothstep(-0.35, 0.3, sin(an + uShockN.w) + 0.5 * sin(4.0 * an + uShockN.x) + 0.35);
         ringS = smoothstep(uShock.z - wd, uShock.z, r) * (1.0 - smoothstep(uShock.z, uShock.z + wd, r)) * gp;
         uvS -= (d / max(r, 1e-4)) / vec2(asp, 1.0) * ringS * uShock.w * 0.022; }
-      vec4 sc = texture2D(tScene, uvS);
+      vec4 sc = texture2D(tScene, uvS); sc.rgb = san(sc.rgb);
       if (ringS > 0.01) { vec2 ca = (uvS - uShock.xy) * ringS * uShock.w * 0.012; sc.r = texture2D(tScene, uvS + ca).r; sc.b = texture2D(tScene, uvS - ca).b; }
       if (uDbg > 0.5) { gl_FragColor = vec4(sc.rgb, 1.0); return; }
       vec3 col = sc.rgb;
       if (sc.a < -0.002) {   // 水たまり：地平線を軸に折り返した画面を映す（遠くの街と空は正しく、近くの物はおおよそ）。さざ波で揺らす
         vec2 rp = vec2(vUv.x, 2.0 * hzY - vUv.y);
-        vec2 wob = (texture2D(uNoise, vUv * vec2(3.0, 9.0) + vec2(uTime * 0.01, 0.0)).rg - 0.5) * vec2(0.004, 0.010);
+        vec2 wob = (texture2D(uNoise, vUv * vec2(3.0, 9.0) + vec2(uTime * 0.01, 0.0)).rg - 0.5) * vec2(0.004, 0.010) * mix(1.0, 0.33, uDay);   // 昼＝逃げ水の揺らぎは 1/3（docs/89 R-4：波打つ汚れた帯に見えた）
         rp += wob * (1.0 + (rp.y - hzY) * 3.0);
         float ok = step(rp.y, 0.999) * step(0.001, rp.y);
-        vec4 rs = texture2D(tScene, clamp(rp, 0.001, 0.999));
+        vec4 rs = texture2D(tScene, clamp(rp, 0.001, 0.999)); rs.rgb = san(rs.rgb);
         ok *= step(-0.002, rs.a);
         float k = -sc.a * ok;
         col = mix(col, rs.rgb * vec3(0.80, 0.82, 0.90), k);
       }
       // 安全弁：居座る眩しさ（明部の広さ×強さ×露出）が上限を超えた分だけ、にじみ・光芒・フレアを割り、露出を少し引く（capA：1〜0.25、capE：1〜0.6）
       float capG = texture2D(tCap, vec2(0.5)).r * expo / 1.15; float capOver = max(capG / max(uCapMax, 1e-4), 1.0); float capA = mix(1.0, max(1.0 / capOver, 0.25), uCapOn), capE = mix(1.0, max(inversesqrt(capOver), 0.6), uCapOn);
-      vec3 bl = texture2D(tBloom, uvS).rgb * capA;
+      vec3 bl = san(texture2D(tBloom, uvS).rgb) * capA;
       col += bl * fBloom;
       col += texture2D(tRay, vUv).rgb * fRay * capA;
 
@@ -131,12 +138,14 @@ export function makePost(renderer, opt) {
         float an = atan(q.y, q.x); f += vec3(1.0, 0.75, 0.5) * pow(abs(cos(an * 3.0 + 0.4)), 60.0) * exp(-r * 7.0) * 0.55;  // 6本の光条
         f += vec3(0.55, 0.65, 1.0) * exp(-abs(q.y) * 90.0) * exp(-abs(q.x) * 2.6) * 0.30;                 // 横の筋
         float ring = exp(-pow((r - 0.30) * 16.0, 2.0)); f += vec3(0.5, 0.2, 0.6) * ring * 0.05 + vec3(0.2, 0.5, 0.6) * exp(-pow((r - 0.33) * 22.0, 2.0)) * 0.04;
-        f += ghost(vUv, 0.42, 0.030, vec3(0.20, 0.55, 0.60), 5.0) * 0.26;
-        f += ghost(vUv, 0.66, 0.055, vec3(0.65, 0.30, 0.55), 5.0) * 0.14;
-        f += ghost(vUv, 0.95, 0.018, vec3(0.90, 0.60, 0.25), 5.0) * 0.30;
-        f += ghost(vUv, 1.28, 0.085, vec3(0.25, 0.40, 0.75), 5.0) * 0.11;
-        f += ghost(vUv, 1.62, 0.040, vec3(0.75, 0.35, 0.30), 5.0) * 0.16;
-        f += ghost(vUv, 2.05, 0.140, vec3(0.30, 0.55, 0.45), 5.0) * 0.07;
+        vec3 fg = vec3(0.0);   // ゴースト（六角の光の玉）は半分に（docs/89 R-9：ステージ5の夜明けで画の下半分を覆った）
+        fg += ghost(vUv, 0.42, 0.030, vec3(0.20, 0.55, 0.60), 5.0) * 0.26;
+        fg += ghost(vUv, 0.66, 0.055, vec3(0.65, 0.30, 0.55), 5.0) * 0.14;
+        fg += ghost(vUv, 0.95, 0.018, vec3(0.90, 0.60, 0.25), 5.0) * 0.30;
+        fg += ghost(vUv, 1.28, 0.085, vec3(0.25, 0.40, 0.75), 5.0) * 0.11;
+        fg += ghost(vUv, 1.62, 0.040, vec3(0.75, 0.35, 0.30), 5.0) * 0.16;
+        fg += ghost(vUv, 2.05, 0.140, vec3(0.30, 0.55, 0.45), 5.0) * 0.07;
+        f += fg * 0.5;
         col += f * vis * fFlare * 2.2 * capA;
       }
       // 縦切りの手応え（docs/68 §3.2）：露出の跳ね（弾き）／逆光の白飛び（一拍：空と明部が白く飛び、人物は影絵に寄る）／翳り（斬られた・とどめの静けさ）
@@ -159,13 +168,13 @@ export function makePost(renderer, opt) {
       } else if (fGrade > 0.0) {   // 分割トーン：暗部は青紫へ、明部は暖色へ。黒を置かない（底上げ）
         float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
         col = mix(vec3(l), col, 1.0 + 0.30 * smoothstep(0.22, 0.65, l));          // 彩度は明部（日向・発光）にだけ足す
-        col += vec3(0.004, 0.007, 0.030) * (1.0 - smoothstep(0.0, 0.30, l));      // 最暗部は藍へ（黒を置かない）
-        col *= mix(vec3(0.92, 0.96, 1.10), vec3(1.07, 1.0, 0.90), smoothstep(0.10, 0.70, l));   // 陰は青紫、明部は暖色
+        col += uStLift * (1.0 - smoothstep(0.0, 0.30, l));      // 最暗部（既定は藍。黒を置かない）
+        col *= mix(uStShadow, uStHigh, smoothstep(0.10, 0.70, l));   // 陰と明部の色（既定：陰は青紫、明部は暖色。ステージ2＝朱と金、ステージ3＝青紫。docs/89 S-1）
         col = mix(col, col * col * (3.0 - 2.0 * col), 0.34);                         // 中間の対比
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uDay: { value: NOON ? 1 : 0 }, uDaySat: { value: 0.55 }, uDayCon: { value: 0.55 }, uDayExpo: { value: 1.10 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+    }`, { tScene: { value: null }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uDay: { value: NOON ? 1 : 0 }, uStLift: { value: new THREE.Vector3(...ST_GRADE.lift) }, uStShadow: { value: new THREE.Vector3(...ST_GRADE.sh) }, uStHigh: { value: new THREE.Vector3(...ST_GRADE.hi) }, uDaySat: { value: 0.55 }, uDayCon: { value: 0.55 }, uDayExpo: { value: 1.10 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){

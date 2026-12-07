@@ -89,16 +89,20 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
   const rainMat = new THREE.ShaderMaterial({
     uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) }, uBox: { value: new THREE.Vector3(22, 14, 44) } }, U), transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
-      attribute vec4 aSeed; attribute vec2 aCorner; attribute vec4 aAnchor; uniform float uTime; uniform float uWindLvl; uniform vec2 uRes; uniform vec3 uBox; uniform vec3 uSkyCol; uniform vec2 uWrap;
+      attribute vec4 aSeed; attribute vec2 aCorner; attribute vec4 aAnchor; uniform float uTime; uniform float uWindLvl; uniform vec3 uWDir4; uniform vec4 uNagi, uNagiPush; uniform float uNagiT; uniform vec2 uRes; uniform vec3 uBox; uniform vec3 uSkyCol; uniform vec2 uWrap;
       varying vec3 vCol; varying float vA, vS, vT;
       ${GLSL_SKY}
       void main(){
         vec3 fwd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
         vec3 p, vel; float a = 1.0, wid;
         if (aAnchor.w < 0.5) {
-          float spd = 7.5 + 3.5 * aSeed.w; vel = vec3(0.55, -spd, 0.22) + vec3(0.62, 0.0, 0.78) * (7.5 * uWindLvl);   // 風が強いと雨が斜めに降る（ステージ4。凪の時は元のまま）
+          float spd = 7.5 + 3.5 * aSeed.w; vel = vec3(0.55, -spd, 0.22) + uWDir4 * (7.5 * uWindLvl);   // 風が強いと雨が斜めに降る（ステージ4。凪の時は元のまま）
           vec3 c = cameraPosition + normalize(vec3(fwd.x, 0.0, fwd.z) + 1e-4) * (uBox.z * 0.42); c.y = cameraPosition.y + uBox.y * 0.22;
           p = aSeed.xyz * uBox * 7.0 + vel * uTime; p = c + mod(p - c + uBox * 0.5, uBox) - uBox * 0.5; wid = 0.0032;
+          if (uNagi.w > 0.0) {   // 凪（docs/93 §7.3 P0-3）：二人の周り 6m の雨粒は、止まっていく時計で置き直す＝空中で止まる
+            float fz = uNagi.w * (1.0 - smoothstep(4.5, 6.5, distance(p, uNagi.xyz)));
+            if (fz > 0.0) { float te = mix(uTime, uNagiT, fz); p = aSeed.xyz * uBox * 7.0 + vel * te; p = c + mod(p - c + uBox * 0.5, uBox) - uBox * 0.5; vel *= 1.0 - fz; } }
+          if (uNagiPush.w > 0.0) vel += uNagiPush.xyz * (14.0 * uNagiPush.w);   // 斬りで刃の向きへ流れる（筋が傾く）
           a *= smoothstep(-0.05, 0.3, p.y);
         } else {   // 軒先の滴：周期ごとに落ちる（重力）
           float T = 0.55 + aSeed.w * 1.4, tt = fract(uTime / T + aSeed.x) * T, fallT = sqrt(2.0 * aAnchor.y / 9.8);

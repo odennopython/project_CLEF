@@ -61,10 +61,10 @@ export function buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE }) {
   stat.string = 0; stat.pennant = 0;
   for (let z = 13; z > -158; z -= 18 + r() * 5) {
     if (z < -58 && z > -82) continue; if (poleZ.some((pz) => Math.abs(pz - z) < 1.2)) z -= 1.6;
-    const XA = 5.9, YT = 6.3, SAG = 0.45, yAt = (x) => YT - SAG * (1 - (x / XA) * (x / XA)), N = 14;
+    const XA = 5.9, YT = 5.6, SAG = 0.45, yAt = (x) => YT - SAG * (1 - (x / XA) * (x / XA)), N = 14;
     for (let i = 0; i < 12; i++) { const xa = -XA + 2 * XA * i / 12, xb = -XA + 2 * XA * (i + 1) / 12, ya = yAt(xa), yb = yAt(xb), a = [inv(xa), 0, z], b = [inv(xb), 0, z];
       const q = (t, u) => [t[0], u, t[2]];
-      B.p.quad(q(a, ya - 0.02), q(b, yb - 0.02), q(b, yb + 0.02), q(a, ya + 0.02), WH, [0.55, 0.50, 0.40]); B.p.quad(q(b, yb - 0.02), q(a, ya - 0.02), q(a, ya + 0.02), q(b, yb + 0.02), WH, [0.55, 0.50, 0.40]); }
+      B.p.quad(q(a, ya - 0.03), q(b, yb - 0.03), q(b, yb + 0.03), q(a, ya + 0.03), WH, [0.30, 0.27, 0.22]); B.p.quad(q(b, yb - 0.03), q(a, ya - 0.03), q(a, ya + 0.03), q(b, yb + 0.03), WH, [0.30, 0.27, 0.22]); }   // 綱は 6.3→5.6m・太く暗く（docs/89 R-8：空に旗だけが浮いて見えた。綱が読めれば「吊った旗」になる）
     for (let i = 0; i < N; i++) { const x = -XA + 0.55 + (2 * XA - 1.1) * i / (N - 1); if (Math.abs(x) < 0.35) continue; const w = 0.34, h = 0.46;
       cloth([x - w / 2, yAt(x) - 0.02, z], 1, 0, w, h, 1, 2, 2, PC[(i + (r() * 2 | 0)) % PC.length]); stat.pennant++; }
     { const yb = yAt(0) - 0.02, xf = 0, S = 1.7;   // 大きめの風鈴（綱の真ん中）

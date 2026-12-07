@@ -43,7 +43,10 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uFogDen: { value: LIGHT.fog },
   uEmis: { value: LIGHT.emis },
   // 風の強さ（docs/87 §7.1、js/wind_state.js が毎コマ書く）：0＝凪（何も揺れない）〜1。揺れる物（幟・洗濯物・風鈴の短冊・草・木・電線）は頂点で、雲は uCloudT（風の強さで進む雲の時計）で動く
-  uWindLvl: { value: 0 }, uCloudT: { value: 0 }, uHaze: { value: NOON ? 1 : 0 },   // uHaze：陽炎（逃げ水）の強さ。風が出ると消える
+  uWindLvl: { value: 0 }, uCloudT: { value: 0 }, uHaze: { value: NOON ? 1 : 0 },
+  // 風の向き・突風・凪（docs/93 §7.3、js/wind_state.js が書く）。既定は前の固定の向き＝合図が無ければ見た目は同じ
+  uWDir: { value: new THREE.Vector3(0.21, 0.0, 0.978).normalize() }, uWDir4: { value: new THREE.Vector3(0.62, 0.0, 0.78).normalize() }, uGust: { value: 0 },
+  uNagi: { value: new THREE.Vector4(0, 0, 0, 0) }, uNagiT: { value: 0 }, uNagiPush: { value: new THREE.Vector4(0, 0, 0, 0) }, uCloudOff: { value: new THREE.Vector2(0, 0) },   // uHaze：陽炎（逃げ水）の強さ。風が出ると消える
   uBend: { value: NOON ? 0.075 : 0 },   // 坂（縦断勾配）：カメラから 34m より先の道を下げ、後ろを上げる（頂点で曲げる。影と光は曲げる前の位置で計算）
   uTime: { value: 0 },
   uOut: { value: 0 },   // ステージ4：停電の進み 0〜1（街区＝22m ごとに乱数で並べ、進みを超えない街区から灯りが消える。stage4.js）。0＝全部点灯＝他のステージでは使わない
@@ -145,6 +148,13 @@ vec3 skyBase(vec3 d){
   c = mix(c, zen, smoothstep(0.32, 0.95, e));
   // 宵（2戦目、uEve）：日が沈んだ後。地平の太陽側にだけ橙〜桃の帯を残し、上ほど藍へ沈める（黒は置かない）
   c = mix(c, c * mix(vec3(0.50, 0.28, 0.46), vec3(0.13, 0.14, 0.40), smoothstep(0.0, 0.18, e)) * mix(0.45, 1.0, a2 * (1.0 - smoothstep(0.0, 0.08, e))), uEve);
+#ifdef STAGE2
+  // 夕（ステージ2 西日の通り。docs/89 S-1）：宵へ進んでも藍へ沈めず、地平の金 → 朱 → 上の葡萄茶で終える（ステージ3 の青紫と色相を分ける）。黒は置かない
+  { float k2 = smoothstep(0.0, 1.0, uEve), up = smoothstep(0.0, 0.42, e);
+    vec3 gold = vec3(2.3, 1.15, 0.34) * mix(0.55, 1.0, a1), shu = vec3(1.25, 0.30, 0.13) * mix(0.55, 1.0, a1), ebi = vec3(0.30, 0.07, 0.12), top = vec3(0.07, 0.03, 0.09);
+    vec3 w = mix(gold, shu, smoothstep(0.0, 0.10, e)); w = mix(w, ebi, smoothstep(0.08, 0.30, e)); w = mix(w, top, smoothstep(0.28, 0.95, e));
+    c = mix(c, w * mix(1.0, 0.62, k2 * up), 0.55 + 0.35 * k2); }
+#endif
 #ifdef STAGE3
   // 宵（ステージ3 ねぐらの川）：日没直後の桃を地平に細く残し、上へ群青 → 藍。uEve が進むほど青く（黒は置かない）
   { float bl = smoothstep(0.30, 1.0, uEve), up = smoothstep(0.02, 0.40, e);
@@ -253,11 +263,23 @@ vec3 bendW(vec3 w){
 // 風で揺れる物（ステージ1）：aSw＝(しなりの重み 0〜1, 種類×10＋位相, 横の位置 0〜1, 吊り元からの距離 m)。風の強さ uWindLvl が 0 なら動かない（凪）。
 //   風向き：海（道の先、−z）から坂の上（+z）へ、少し +x。画面に線や筋は出さない＝揺れは物の形だけで見せる（オーナー、docs/87 §1）
 export const GLSL_SWAY = /* glsl */`
-uniform float uWindLvl; uniform float uTime;
-const vec3 WDIR = vec3(0.21, 0.0, 0.978);
+uniform float uWindLvl; uniform float uTime; uniform vec3 uWDir, uWDir4; uniform float uGust, uNagiT; uniform vec4 uNagi, uNagiPush;
+vec3 WDIR, W4;   // 風下の向き（wind_state.js の uWDir。合図が無ければ前の固定の向き (0.21, 0, 0.978)）
+vec3 swayCore(vec4 s, vec3 p, float t, float L);
+// 凪（docs/93 §7.3 P0-3）：二人の中ほどから半径 6m の球の中は、時計 uNagiT（止まっていく）で揺れを求める＝その時の形のまま空中で止まる。縁 4.5〜6.5m でなじませる。
+//   斬りで戻る時は、止めていた分を早送りしつつ、刃の向き uNagiPush へ押し流す
 vec3 swayOff(vec4 s, vec3 p){
-  float L = uWindLvl; if (L <= 0.001 || s.x <= 0.0) return vec3(0.0);
-  float kind = floor(s.y / 10.0), ph = s.y - kind * 10.0, w = s.x, t = uTime;
+  WDIR = uWDir; W4 = uWDir4;
+  float L = clamp(uWindLvl * (1.0 + 0.45 * uGust) + 0.08 * uGust * step(0.001, uWindLvl), 0.0, 1.0);   // 突風（'wind:gust'）で強さを上乗せ
+  if (L <= 0.001 || s.x <= 0.0) return vec3(0.0);
+  float fz = uNagi.w > 0.0 ? uNagi.w * (1.0 - smoothstep(4.5, 6.5, distance(p, uNagi.xyz))) : 0.0;
+  vec3 o = swayCore(s, p, mix(uTime, uNagiT, fz), L);
+  if (uNagiPush.w > 0.0) o += uNagiPush.xyz * (uNagiPush.w * uNagiPush.w * min(s.x, 1.0) * 0.35 * (1.0 - smoothstep(4.5, 8.0, distance(p, uNagi.xyz))));
+  return o;
+}
+vec3 swayCore(vec4 s, vec3 p, float t, float L){
+  float kind = floor(s.y / 10.0), ph = s.y - kind * 10.0, w = s.x;
+  float L0 = L;   // 突風込みの生の強さ（ステージ4の吊り物は動き出しの段を使わない）
   // 物ごとの動き出し（docs/87 §5.1 の段の順を、一つの値のまま出す）：短冊 0.05（段 1）・木と草 0.15・洗濯物 0.25（段 3）・幟 0.35（段 4）。その先は 1 まで直線で強まる
   float on = kind < 1.5 ? 0.35 : kind < 2.5 ? 0.25 : kind < 3.5 ? 0.05 : kind > 5.5 ? (kind < 6.5 ? 0.12 : 0.08) : 0.15;
   L = clamp((L - on) / (1.0 - on), 0.0, 1.0); if (L <= 0.0) return vec3(0.0);
@@ -279,8 +301,8 @@ vec3 swayOff(vec4 s, vec3 p){
     return o + nrm * fl + sd;
   }
   if (kind > 7.5) {   // 8 工事のシート・9 吊り物（看板・傘・ロープ・旗。ステージ4）：風が強い前提（動き出し 0）。風の向きは雨と同じ斜め（W4）
-    vec3 W4 = normalize(vec3(0.62, 0.0, 0.78)), sd4 = vec3(W4.z, 0.0, -W4.x);
-    float L4 = clamp(uWindLvl, 0.0, 1.0), g4 = 0.7 + 0.3 * sin(t * 0.55 + ph * 0.7) * sin(t * 0.21 + 1.3) + 0.25 * sin(t * 1.9 + ph) * L4;   // 突風の息（強い時ほど速い息が乗る）
+    vec3 sd4 = vec3(W4.z, 0.0, -W4.x);
+    float L4 = L0, g4 = 0.7 + 0.3 * sin(t * 0.55 + ph * 0.7) * sin(t * 0.21 + 1.3) + 0.25 * sin(t * 1.9 + ph) * L4;   // 突風の息（強い時ほど速い息が乗る）
     if (kind < 8.5) {   // シート：足場に張った布。上と横の縁は留まっていて、中ほどが大きく膨らみ（面の向きの側へ吸われたり押されたり）、波打ってはためく。ph>=5 は面が +x を向く
       float face = ph >= 5.0 ? -1.0 : 1.0, php = ph >= 5.0 ? ph - 5.0 : ph, u = s.z, v = s.w;   // u：横 0〜1、v：上から 0〜1
       float pin = sin(3.14159 * clamp(u, 0.0, 1.0)) * smoothstep(0.0, 0.35, v) * (1.0 - 0.35 * smoothstep(0.8, 1.0, v));
@@ -327,7 +349,8 @@ void main(){
   vLeaf = (aSw.x > 0.0 && aSw.y >= 40.0 && aSw.y < 60.0) ? clamp((uWindLvl - 0.15) / 0.85, 0.0, 1.0) : 0.0;   // 木と草の葉のちらつき（下の FRAG）
 #endif
   vW = w.xyz;
-  vN = normalize(mat3(modelMatrix) * normal);
+  vec3 nw = mat3(modelMatrix) * normal; float nl = dot(nw, nw);
+  vN = nl > 1e-12 ? nw * inversesqrt(nl) : vec3(0.0, 1.0, 0.0);   // 長さ 0 の法線で NaN を出さない（docs/89 R-1：NaN がブルームの縮小で黒い円に広がった）
   gl_Position = projectionMatrix * viewMatrix * vec4(bendW(w.xyz), 1.0);
 }`;
 
@@ -369,10 +392,10 @@ vec2 skyUv(vec3 d){ float a = atan(d.x, -d.z); float el = asin(clamp(d.y, 0.0, 1
 varying float vLeaf; varying vec4 vSw;
 #endif
 #ifdef NOON
-uniform float uCloudT, uHaze; uniform vec2 uWind;
+uniform float uCloudT, uHaze; uniform vec2 uWind, uCloudOff;
 // 雲の影（ステージ1）：地面に落ちる雲の影の斑。雲と同じ向き・同じ時計（uCloudT＝風の強さで進む）で動く＝凪では止まっている
 float cloudShade(vec3 w){
-  vec2 q = w.xz * 0.0042 - uWind * uCloudT * 0.035;
+  vec2 q = w.xz * 0.0042 - uCloudOff * 0.035;   // uCloudOff＝風の向き×速さの積み（wind_state.js。合図が無ければ uWind × uCloudT と同じ）
   float n = texture2D(uNoise, q + 0.37).a * 0.65 + texture2D(uNoise, q * 2.7 + 0.11).r * 0.35;
   return 1.0 - 0.45 * smoothstep(0.64, 0.76, n);
 }
@@ -445,7 +468,7 @@ void main(){
 #else
   float em = t.a * vE;
 #endif
-  vec3 n = normalize(vN);
+  vec3 n = normalize(vN + vec3(0.0, 1e-6, 0.0));
 #ifdef DOUBLE
   if (!gl_FrontFacing && !(vE > 0.5)) n = -n;   // 樹冠（vE＝1、world.js の tree）は頂点の法線＝塊の丸み。裏でも反さない（二枚の交差で明暗が直線で割れていた原因。docs/78 §46）
 #endif
@@ -588,7 +611,7 @@ void main(){
   float len = mix(0.11, 0.004, gloss * gloss);   // にじみの長さ（映す絵の高さに対する割合）
   vec3 refl = vec3(0.0); float ws = 0.0;
   for (int i = -4; i <= 4; i++){ float k = float(i) / 4.0; float w = exp(-k * k * 2.0); refl += texture2D(uRefl, clamp(ruv + vec2(0.0, k * len), 0.001, 0.999), mix(2.6, 0.3, gloss)).rgb * w; ws += w; }
-  refl = min(refl / ws, vec3(12.0));
+  refl = refl / ws; refl = (any(isnan(refl)) || any(isinf(refl))) ? vec3(0.0) : clamp(refl, 0.0, 12.0);   // 映り込みの描画先に NaN が入ると、ミップで升目の黒い縁になる（docs/89 R-1・R-5）
   float R = clamp(wet * (0.62 + 0.36 * fres) + (1.0 - wet) * (0.20 + 0.55 * fres), 0.0, 1.0);
   col = mix(col, refl, R);
   col += lampSpec(vW, r, gloss) * (0.35 + 0.65 * gloss) * (0.4 + 0.6 * fres);
@@ -609,8 +632,8 @@ void main(){
   float spark = smoothstep(0.84, 0.97, ag2 * ag);
   col += uSunCol * sh * spark * 0.35 * pow(max(dot(reflect(v, vec3(0.0, 1.0, 0.0)), uSunDir), 0.0), 6.0);   // 骨材のきらめき（逆光側）
   float dist = length(vW - cameraPosition);
-  float graze = smoothstep(0.16, 0.05, -v.y);
-  float farM = smoothstep(16.0, 34.0, dist) * (1.0 - smoothstep(110.0, 170.0, dist));
+  float graze = smoothstep(0.10, 0.035, -v.y);   // 逃げ水は地平の近く（浅い角度）だけ：0.16→0.10（docs/89 R-4。手前の路面に波打つ帯が出ていた）
+  float farM = smoothstep(30.0, 52.0, dist) * (1.0 - smoothstep(110.0, 170.0, dist));   // 遠くだけ（16〜34m→30〜52m から）
   float pat = smoothstep(0.40, 0.72, texture2D(uNoise, vW.xz * vec2(0.05, 0.016) + vec2(0.0, uTime * 0.004)).r * 0.75 + texture2D(uNoise, vW.xz * vec2(0.21, 0.06) + vec2(uTime * 0.02, 0.0)).g * 0.25);
   mirror = uHaze * graze * farM * pat * 0.8 * (1.0 - 0.8 * seamV.x);
   col *= (1.0 - 0.6 * seamV.x) * (1.0 + 0.12 * seamV.y);

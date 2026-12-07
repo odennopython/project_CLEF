@@ -73,10 +73,10 @@ vec4 cloudLayer(vec3 d, float t){
 }
 #elif defined(NOON)
 // 夏の昼の雲（ステージ1）：まばらな積雲。上は白く、底は青灰。太陽側の縁が明るい。時計は uCloudT（風の強さで進む＝凪では止まる。docs/87 §5.1）
-uniform float uCloudT;
+uniform float uCloudT; uniform vec2 uCloudOff;
 vec4 cloudLayer(vec3 d, float tt){
   float el = d.y; if (el < 0.008) return vec4(0.0);
-  vec2 P = d.xz / (el + 0.05) * 3.4 - uWind * uCloudT * 0.55;
+  vec2 P = d.xz / (el + 0.05) * 3.4 - uCloudOff * 0.55;   // 地面の雲の影と同じ積み（mat.js）
   vec2 sxz = normalize(uSunDir.xz);
   float D = cloudD(P) - 0.24;
   float fw = max(fwidth(D) * 1.2, 0.02);
@@ -352,7 +352,12 @@ export function makeDome() {
         // ステージ2（docs/78 §41）：かたわれ時の橙〜紫（宵の進み 0.3 まで）から、進むほど藍へ。ボス（1）で藍。終わりでも日の側の地平には桃を少し残す
         float k3 = smoothstep(0.28, 0.92, uEve), sunSide3 = pow(cs, 6.0) * (1.0 - 0.85 * k3);
 #endif
+        #ifdef STAGE3
         #define CLOUD3(rgb) mix((rgb) * eveT, vec3(0.26, 0.38, 1.0) * (dot((rgb), vec3(0.30, 0.59, 0.11)) * mix(0.30, 0.085, k3) + 0.012 * k3) + (rgb) * vec3(0.85, 0.42, 0.50) * 0.30 * sunSide3, k3)
+        #else
+        // ステージ2（docs/89 S-1）：雲は藍へ沈めず、明るい所は金、暗い所は朱〜葡萄茶へ（夕の朱と金）。宵が進むほど暗く
+        #define CLOUD3(rgb) mix((rgb) * eveT, mix(vec3(1.05, 0.22, 0.10), vec3(1.55, 0.95, 0.32), smoothstep(0.15, 1.6, dot((rgb), vec3(0.30, 0.59, 0.11)))) * (dot((rgb), vec3(0.30, 0.59, 0.11)) * mix(0.62, 0.26, k3) + 0.02 * k3) * (1.0 + 0.6 * sunSide3), 0.35 + 0.65 * k3)
+        #endif
 #else
         #define CLOUD3(rgb) ((rgb) * eveT)
 #endif
@@ -361,6 +366,14 @@ export function makeDome() {
         else h = cloudLayer(d, uTime);
         c = c * (1.0 - h.a) + CLOUD3(h.rgb);
         vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + CLOUD3(b.rgb * b.rgb * 6.0);
+#ifdef STAGE3
+        { // 一番星（ステージ3、docs/89 S-1）：宵が進むと、日の沈んだ方角の少し横・上に一つだけ灯る。HDR の点＋細い十字（ブルームが拾う）
+          vec3 sd = normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + vec3(uSunDir.z, 0.0, -uSunDir.x) * 0.30); vec3 sp1 = normalize(sd * 0.975 + vec3(0.0, 0.215, 0.0));
+          vec3 q = d - sp1 * dot(d, sp1); float dd = dot(d, sp1) > 0.0 ? length(q) : 1.0; vec3 ax = normalize(cross(sp1, vec3(0.0, 1.0, 0.0))), ay = cross(ax, sp1);
+          float qx = dot(q, ax), qy = dot(q, ay), on = smoothstep(0.35, 0.75, uEve);
+          float core = exp(-dd * dd / (0.0016 * 0.0016)), cross1 = exp(-abs(qx) / 0.00035) * exp(-abs(qy) / 0.006) + exp(-abs(qy) / 0.00035) * exp(-abs(qx) / 0.006);
+          c += vec3(1.0, 0.96, 0.86) * (core * 26.0 + cross1 * 1.6 + exp(-dd / 0.006) * 0.35) * on * (1.0 - 0.85 * max(h.a, b.a)) * (0.88 + 0.12 * sin(uTime * 2.3)); }
+#endif
         float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
 #ifdef STAGE5
         if (uS5.x > 0.001) { vec4 st5 = s5Storm(d, c); c = mix(c, st5.rgb, uS5.x); gl_FragColor = vec4(c, mix(1.0 - max(b.a, h.a * 0.5), (1.0 - st5.a) * 0.12, uS5.x)); return; }   // 嵐：光芒・フレアの元（alpha）はほぼ 0
