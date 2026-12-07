@@ -126,16 +126,22 @@ void main(){
   float b = dot(N, uBounceDir)*.5 + .5; float ba = fwidth(b)*.75 + .002;
   float bm = smoothstep(.8 - ba, .8 + ba, b)*(1. - lit)*uOpt.y;
   col = mix(col, sat(base, 1.1)*mix(uShadeCol, uBounceCol, skin ? .75 : .5), bm);
-  // 髪の天使の輪：頭の座標で高さの帯、房ごとにぎざぎざ、視線で上下に動く
+  // 髪の天使の輪：頭の丸みに沿ったなめらかな弧（視線で上下に動く）。縁は柔らかく、色は髪の色相のまま明るく（白にしない）、強さは光の向きで変える
+  //   （前は房ごとの乱数で帯を階段状にぎざつかせ、色も白へ寄せていた＝暗い髪の上で白いぎざぎざの帯に見えた。docs/88・docs/78 §50）
   if (uKind > 2.5 && uKind < 3.5 && uOpt.w > .5) {
-    vec3 hn = normalize(hl); float az = atan(hn.x, hn.z);
-    float vy = dot(V, uHeadU); float c0 = .42 + .3*vy;
-    float seg = floor(az*14.); float jag = (hash(seg) - .5)*.06 + (hash(floor(az*37.)) - .5)*.03;
-    float w = .055 + .03*hash(seg + 7.);
-    float ring = 1. - smoothstep(w*.55, w, abs(hn.y - c0 - jag));
-    float facing = smoothstep(.0, .5, dot(N, V));
-    ring *= facing*step(.2, length(hl))*(1. - step(1.9, length(hl)));
-    col = mix(col, base*uSunCol*1.5 + mix(uShadeCol, uSunCol, lit)*.34, ring*(.5 + .5*lit));
+    vec3 hn = normalize(hl + vec3(0., 1e-5, 0.)); float az = atan(hn.x, hn.z);
+    float vy = dot(V, uHeadU); float c0 = .42 + .3*vy + .09*(1. - cos(az));   // 頭の丸みに沿う弧：正面で低く、横へ回るほど上がる（正面から見て下へ弓なり）。乱数のぎざつきは入れない
+    float w = .05, fw = fwidth(hn.y)*1.5 + .004;
+    float ring = 1. - smoothstep(w*.25, w + fw, abs(hn.y - c0));
+    ring *= ring*(3. - 2.*ring);                                                     // 縁をもう一段なめらかに
+    float facing = smoothstep(.0, .55, dot(N, V));
+    float lhl = length(hl); ring *= facing*smoothstep(.15, .3, lhl)*(1. - smoothstep(1.7, 1.95, lhl));
+    float kL = .25 + .75*smoothstep(-.15, .7, dot(N, L));                             // 光の向き：光を受ける側ほど強く、陰の側は淡く残す
+    float mx = max(max(base.r, base.g), base.b);
+    vec3 hue = base/max(mx, .02);                                                     // 髪の色相（明るさ 1 に揃えた色）
+    float hv = clamp(mx*2.6 + .1, .14, .6)*mix(.7, 1., lit);                         // 明るさは髪の地の明るさに比例（黒髪は深い青の艶、茶髪は赤茶の艶。白へは届かない）
+    vec3 rc = mix(base, sat(hue, 1.3)*hv, .85)*mix(uShadeCol*1.6, uSunCol, lit);
+    col = mix(col, max(col, rc), ring*kL*.8);
   }
   // 逆光の縁：太陽側を向いた輪郭だけが光る
   float fr = 1. - max(dot(N, V), 0.); float fa = fwidth(fr) + .01;

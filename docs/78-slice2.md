@@ -3158,3 +3158,8 @@ night.js・main.js・stage4.js は触っていない。画は自分で見たも�
 
 ### 51.6 作り方・確かめ方
 `python3 -I tools/vrm_slim.py <元.vrm> <出力.vrm> [--max=512] [--keep=blink,angry,fun,joy,sorrow]`（`VERBOSE=1` で絵ごとの表）／`FONT_SRC=<TTF の置き場> python3 tools/font_subset.py`／`node tools/rel_check.js ext offline`／`node tools/swlist.js`。
+
+### 50.8 髪の天使の輪（coordinator の追加依頼・docs/88「天使の輪が階段状」）
+- 原因：shade.js の輪（`uOpt.w`）が、房ごとの乱数（`hash(floor(az*14))`・`hash(floor(az*37))`）で帯の高さを段にずらし、縁を `smoothstep(w*.55, w)` の固い幅で切り、色を `base*uSunCol*1.5＋…` で白へ寄せていた。暗い髪の上で白い階段の帯になった。
+- 直し方：乱数をやめ、頭の座標の高さに `0.09·(1−cos 方位)` を足した弧（正面で低く横で上がる＝頭の丸みに沿う）。縁は画面上の微分（`fwidth`）込みの広い smoothstep を二度掛け。色は髪の色相（明るさ 1 に揃えた色）を彩度 1.3 で、明るさは髪の地の明るさに比例（0.14〜0.6。白へ届かない）。強さは `dot(N, 太陽)` で 0.25〜1（光を受ける側ほど強い）。
+- 前後：`shots/cmp_ring.jpg`（上＝前、下＝後。左は茶髪の弁柄、右は黒髪の元の姿）。茶髪は赤茶の艶、黒髪は深い青灰の艶。主人公（凪）の顔の寄りは撮っていない（同じシェーダなので同じ式が効く）。
