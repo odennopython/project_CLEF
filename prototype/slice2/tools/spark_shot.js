@@ -38,6 +38,9 @@ fs.mkdirSync(OUT, { recursive: true });
     const env = Object.assign({}, process.env, { COLS: '10', H: '400' });
     execFileSync('python3', [SL + '/tools/sheet.py', path.join(OUT, `${want}_sheet.jpg`), ...files], { env });
     execFileSync('python3', [SL + '/tools/sheet.py', path.join(OUT, `${want}_zoom.jpg`), ...zf.slice(13, 13 + +(process.env.ZN || 15))], { env: Object.assign({}, process.env, { COLS: '5', H: '420' }) });
+    // 遊ぶ距離（既定のカメラのままの全画面を CSS の大きさ 390×844 へ）：当たりの 1 コマ前から 12 コマ（0.4 秒）を 6 列で
+    { const pf = files.slice(Math.max(0, r.ring.length - 1), r.ring.length + 11).map((f) => { const q = f.replace('.jpg', '_p.png'); execFileSync('python3', ['-c', `from PIL import Image\nim=Image.open('${f}');im.resize((390,844),Image.LANCZOS).save('${q}')`]); return q; });
+      execFileSync('python3', [SL + '/tools/sheet.py', path.join(OUT, `${want}_play.jpg`), ...pf], { env: Object.assign({}, process.env, { COLS: '6', H: '844' }) }); }
     res[want] = { pre: r.ring.length, post: r.post.length, px: r.px, info: r.info, sparks: r.sp };
   }
   console.log(JSON.stringify({ res, errs: errs.slice(0, 8) }));

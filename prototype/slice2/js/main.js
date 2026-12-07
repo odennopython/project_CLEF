@@ -216,6 +216,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
   cam.sitPts = (S) => (S && S.G && S.waiters ? S.waiters().map((w) => ({ x: w.x, z: w.z })) : []);   // 囲み（docs/100 §2）：待ち手も「状況の円」に入れる（cam.js の受け口、docs/100 §1.5）
+  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
@@ -454,7 +455,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 大きさ ──
   let dprMax = Q.has('dpr') ? +Q.get('dpr') : QS.dpr;
   const resize = () => { const vw = innerWidth, vh = innerHeight, bw = vw / vh > 0.62 ? Math.round(vh * 9 / 19.5) : vw; document.documentElement.style.setProperty('--gw', bw + 'px');   // 横長の窓（机の上の確認）では 9:19.5 の縦の枠を中央に
-    const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(bw * dpr), h = Math.round(vh * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; camera.setViewOffset(w, h, 0, Math.round(cam.shift * h), w, h); camera.updateProjectionMatrix(); L.css = [bw, vh]; world.meshes.wire.material.uniforms.uRes.value.set(w, h); fx.setRes(w, h); if (amb) amb.setRes(w, h); L.size = [w, h]; if (night && THEME.night) night.resize(w, h); };
+    const dpr = Math.min(window.devicePixelRatio || 1, dprMax), w = Math.round(bw * dpr), h = Math.round(vh * dpr); renderer.setPixelRatio(1); renderer.setSize(w, h, false); post.resize(w, h); camera.aspect = w / h; camera.setViewOffset(w, h, 0, Math.round(cam.shift * h), w, h); camera.updateProjectionMatrix(); L.css = [bw, vh]; world.meshes.wire.material.uniforms.uRes.value.set(w, h); fx.setRes(w, h, dpr); if (amb) amb.setRes(w, h); L.size = [w, h]; if (night && THEME.night) night.resize(w, h); };
   resize(); addEventListener('resize', resize);
   // ── 画質の段を当てる（uniform・描画先・画素比・街を描く距離）──
   let QC = null; const CITY = { farCull: 300, lod: 110 };
