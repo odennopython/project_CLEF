@@ -595,7 +595,11 @@ void main(){
   // 夜の路面：雨の最中。全体が濡れ、水たまりは鏡。映り込みは平面の鏡映しの描画（uRefl）を読み、濡れの浅い所ほど縦に長くにじませる。灯りの筋は式で足す。波紋で揺らす
   vec3 v = normalize(vW - cameraPosition);
   float nb = texture2D(uNoise, vW.xz * 0.23).r, nb2 = texture2D(uNoise, vW.xz * 0.9 + 0.4).g, nb3 = texture2D(uNoise, vW.xz * 0.045 + 0.7).a;
-  float pud = max(t.a + (nb - 0.5) * 0.55, smoothstep(0.46, 0.76, nb3 * 0.65 + nb * 0.45) * 0.66) + (nb2 - 0.5) * 0.16 + 0.04;
+  // 窪み：雨上がりの路面と同じく轍と縁石ぎわに寄せ、道に沿って伸ばし、縁の帯だけ欠けさせる（丸い斑点の水玉模様をやめる。docs/98 L）
+  float nbS = texture2D(uNoise, vW.xz * vec2(0.10, 0.016) + 0.3).a, rut = exp(-pow((abs(vW.x) - 1.7) / 0.6, 2.0));
+  float nbM = texture2D(uNoise, vW.xz * vec2(2.3, 1.1) + 0.17).b * 0.6 + texture2D(uNoise, vW.xz * vec2(0.9, 0.4) + 0.61).r * 0.4;
+  float pud0 = max(t.a + (nb - 0.5) * 0.55, smoothstep(0.48, 0.80, nbS * 0.62 + nb * 0.38) * (0.34 + 0.66 * rut) * 0.76) + 0.04, eb = smoothstep(0.18, 0.40, pud0) * (1.0 - smoothstep(0.52, 0.80, pud0));
+  float pud = pud0 + (nbM - 0.5) * 1.6 * eb + (nb2 - 0.5) * 0.16;
   float wet = smoothstep(0.42, 0.50, pud);
   float line = smoothstep(0.42, 0.60, dot(t.rgb, vec3(0.333)));
   float wear = smoothstep(0.35, 0.65, texture2D(uNoise, vW.xz * vec2(3.2, 0.7)).b * 0.6 + texture2D(uNoise, vW.xz * 7.0).g * 0.4 + (nb3 - 0.5) * 0.5);
