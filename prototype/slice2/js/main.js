@@ -170,10 +170,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); scene.add(makeDome());
   L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
+  const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
   const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'wire', 'neon', 'sg'], NCH = { p: 12, wire: 3 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
   const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
-  const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? 0.5 : 0); } });
+  const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? FAR_EDGE : 0); } });
   const inst = [], cmesh = [];
   for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; for (const ch of chunks[k]) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k }); g.add(m); cmesh.push(m); } }); inst.push(g); scene.add(g); }
   // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）

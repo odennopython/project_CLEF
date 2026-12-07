@@ -751,7 +751,7 @@ function makeSim(o) {
     En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, lead: A.lead || 0, fn: (t) => {
       const z = t < A.T1 ? herm(A.z0, A.v0, A.z1, A.v1, A.T1, t) : herm(A.z1, A.v1, A.zE === undefined ? 4.5 : A.zE, 0, A.T2, t - A.T1);
       const tx = dur - A.xT, x = t < tx ? s * A.x0 : herm(s * A.x0, 0, s * A.x1, 0, A.xT, t - tx);
-      const yaw = A.yaw0 === Math.PI ? Math.PI : (t < dur - A.turnT ? A.yaw0 : -s * Math.PI * smooth((t - dur + A.turnT) / A.turnT));   // 追い抜き：前へ出てから、板を返して主人公の方へ振り向く（内側へ回る）
+      const yaw = A.yaw0 === Math.PI ? Math.PI : (!(A.turnT > 0) || t < dur - A.turnT ? A.yaw0 : -s * Math.PI * smooth((t - dur + A.turnT) / A.turnT));   /* turnT 0（追走 CHASE）は振り向かない。旧は t＝dur で 0/0＝NaN の向き → 相手の体と落車の画のカメラが NaN（画が消え、街を全部近い形で描いて三角形 143k。docs/78 §50.9） */   // 追い抜き：前へ出てから、板を返して主人公の方へ振り向く（内側へ回る）
       return [x, z + oz, yaw]; } };
     const q = En.path.fn(0); En.x = q[0]; En.z = q[1]; En.yaw = q[2];
     setMode('arrive', En.path.t0 === null ? dur + ARRIVE.holdMax : dur); emit('arrive', { kind, side: s, dur, hold: En.path.t0 === null });

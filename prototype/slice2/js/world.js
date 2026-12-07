@@ -88,6 +88,7 @@ export function chunkGeometry(geo, zTop, len, n, minEdge = 0.5) {
   for (let k = 0; k < n; k++) { const g = mk(near[k]); if (!g) continue; out.push({ near: g, far: mk(far[k]), zHi: g.boundingBox.max.z, zLo: g.boundingBox.min.z, tri: near[k].length / 3, triFar: far[k].length / 3 }); }
   return out;
 }
+const TREE_NG = (typeof location !== 'undefined' && /[?&]treeng=(\d)/.exec(location.search)) ? +/[?&]treeng=(\d)/.exec(location.search)[1] : 4;   // 樹冠の割り（比べる用 ?treeng=1）
 const uvc = (c, S = 2048, sub) => { const pad = 0.5; let x0 = (c.x + pad) / S, y0 = (c.y + pad) / S, x1 = (c.x + c.w - pad) / S, y1 = (c.y + c.h - pad) / S; if (sub) { const w = x1 - x0, h = y1 - y0; return [x0 + w * sub[0], y0 + h * sub[1], x0 + w * sub[2], y0 + h * sub[3]]; } return [x0, y0, x1, y1]; };
 const flip = (uv) => [uv[2], uv[1], uv[0], uv[3]];
 
@@ -109,7 +110,7 @@ export function buildWorld(opt, glb) {
   const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], k: [], i: [] } };
   // ステージごとの通り（docs/89 S-1）：乱数の種・正面の選び方（PREF に寄せる）・壁の色味を替える。ステージ1 は元のまま（磨いた画を崩さない）
   //   2 西日の通り＝商店街（青果・金物・酒処・木造）、3 ねぐらの川＝住宅（右側だけ）、4 灯の消える街＝閉じたシャッターと酒場と木造（高架下）
-  const ST = (typeof location !== 'undefined' && /[?&]street=0/.test(location.search)) ? { off: 0, pref: null, tint: [1, 1, 1] } : STAGE2 ? { off: 17, pref: [3, 4, 5, 6], tint: [1.05, 0.97, 0.87] } : STAGE3 ? { off: 29, pref: [0, 1, 2, 6], tint: [0.93, 0.97, 1.04] } : STAGE4 ? { off: 0, pref: [4, 5, 6, 4], tint: [0.9, 0.9, 0.95] }   /* 4：種は替えない（+43 では並びが重くなり、通しで三角形 130.2k と上限を越えた。docs/78 §50） */ : { off: 0, pref: null, tint: [1, 1, 1] };
+  const ST = (typeof location !== 'undefined' && /[?&]street=0/.test(location.search)) ? { off: 0, pref: null, tint: [1, 1, 1] } : STAGE2 ? { off: 17, pref: [3, 4, 5, 6], tint: [1.05, 0.97, 0.87] } : STAGE3 ? { off: 29, pref: [0, 1, 2, 6], tint: [0.93, 0.97, 1.04] } : STAGE4 ? { off: 0, pref: null, tint: [0.9, 0.9, 0.95] }   /* 4：種も正面の選びも替えない（+43 の種では 130.2k、正面を重い型 4・5・6 へ寄せると一閃の画で +5.5k。三角形の上限を守るため、看板と色味だけ替える。docs/78 §50） */ : { off: 0, pref: null, tint: [1, 1, 1] };
   const WH = uvc(CELL.white), GL = uvc(CELL.glow), r = mulberry(20261201 + ST.off);
   const fb = (t) => (t === 0 ? B.f0 : t === 1 ? B.f1 : B.p);
   // ステージごとの看板（docs/89 S-1）：袖看板・電柱の広告・正面の看板を、ステージの下絵（paint2.js makeStageSigns）で上から貼る。無いステージは元の看板
@@ -123,7 +124,7 @@ export function buildWorld(opt, glb) {
     if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col, 0, undefined, sw); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col, 0, undefined, sw); };
   const decal = (name, x, z, w, l, col = [1, 1, 1]) => B.fol.quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
   // 木：十字の二枚。樹冠の丸みを頂点の法線で持たせる（二枚の面の向きの違いが明暗の直線の割れ目になっていた＝docs/78 §46）。4×4 に割り、各頂点は「樹冠の楕円体の中心から」の向き（面内の成分＋上向きの偏り）。二枚は交線で同じ法線になる。vE＝1 が樹冠の印（mat.js）
-  const tree = (x, z, s = 1, col = [1, 1, 1]) => { const NG = 4, Wd = 5 * s, uv = fuv('tree'), K = SWAYK.tree, ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, cy = 3.1 * s, Rh = 1.9 * s, Rv = 1.5 * s;
+  const tree = (x, z, s = 1, col = [1, 1, 1]) => { const NG = TREE_NG, Wd = 5 * s, uv = fuv('tree'), K = SWAYK.tree, ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, cy = 3.1 * s, Rh = 1.9 * s, Rv = 1.5 * s;
     for (const ax of ['z', 'x']) {
       const node = (i, j) => { const off = ax === 'z' ? Wd / 2 - i / NG * Wd : -Wd / 2 + i / NG * Wd, yy = j / NG * Wd, hz = off / Rh * 0.9, vy = (yy - cy) / Rv * 0.9 + 0.45; return { p: ax === 'z' ? [x, yy, z + off] : [x + off, yy, z], n: ax === 'z' ? [0, vy, hz] : [hz, vy, 0] }; };
       const swj = (j) => (K ? [K[1] * j / NG, K[0] * 10 + ph, 0, 0] : null);
