@@ -80,6 +80,10 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-home .subs{display:flex;gap:30px;margin-top:2px}
 .kz-home .subs button{height:44px;min-width:44px;font-size:15px;letter-spacing:.2em;color:var(--t2)}
 .kz-home .ticks{margin:2px 0 6px}
+.kz-home.go .menu>*{transition:transform 560ms cubic-bezier(.55,0,.8,.3),opacity 460ms cubic-bezier(.55,0,.8,.3),filter 560ms;transform:translateX(46px);opacity:0;filter:blur(3px)}
+.kz-home.go .menu>*:nth-child(2){transition-delay:40ms}.kz-home.go .menu>*:nth-child(3){transition-delay:70ms}.kz-home.go .menu>*:nth-child(4){transition-delay:100ms}
+.kz-home.go .logo{transition:transform 820ms cubic-bezier(.4,0,.7,.4),opacity 700ms cubic-bezier(.5,0,.75,.3) 60ms,filter 820ms;transform:translate(18px,-22px);opacity:0;filter:blur(5px) drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38))}
+.kz-home.go .scrim{transition:opacity 700ms;opacity:0}
 
 /* 進み（10 組＋主＝11 の刻み）。済んだ刻みは西日、区切り（戻れる所）は少し長い */
 .ticks{display:flex;align-items:flex-end;gap:4px;height:10px}

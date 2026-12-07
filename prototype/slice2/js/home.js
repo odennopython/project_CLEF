@@ -122,7 +122,7 @@
     const over = $('div', 'kz-over rise', `<span class="n">${n === 'ring' ? '環' : NUM[n]}</span><span class="s"></span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${sc.tm}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
     if (n !== 'ring' && !cleared && resumeCp) { const tk = $('div', 'rise', ticksHtml(n, cpsOf(n), false)); tk.style.cssText = '--i:1;margin:10px 0 2px 55px'; m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
-    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>`, () => { closeHome(() => startHere(resumeCp)); }, { h: 'heavy' }); pr.style.setProperty('--i', 2); m.appendChild(pr);
+    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 2); m.appendChild(pr);
     const subs = $('div', 'subs rise'); subs.style.setProperty('--i', 3); m.appendChild(subs);
     subs.appendChild(btn('', '景を巡る', () => openSelect(), { snd: 'ui_move' }));
     if (S && (S.ringOpen() || S.ring)) subs.appendChild(btn('', S.ring ? '道へ' : '環', () => { if (S.ring) leaveTo(homeUrl(), S.next()); else leaveTo(urlFor('ring'), 'ring'); }, { snd: 'ui_move' }));
@@ -132,7 +132,10 @@
     return show(L, 'home');
   }
   let homeEl = null;
-  const closeHome = (then) => { const L = homeEl; homeEl = null; if (L) { L.classList.remove('in'); drop(L); } setTimeout(then, 180); };
+  // go＝遊びへ入る時の幕：文字が風に吹かれて右へ流れて消え（題字は上へ解ける）、一陣の風の音。0.36 秒で遊びへ（docs/98 A。文字が消えるだけで幕が上がる感じがなかった）
+  const closeHome = (then, go) => { const L = homeEl; homeEl = null;
+    if (L && go && !(R.cfg && R.cfg.motion && R.cfg.motion.reduce)) { L.classList.add('go'); L.style.pointerEvents = 'none'; if (cur === L) { cur = null; curKind = ''; } try { if (R.audio && R.audio.unlock) R.audio.unlock(); sfx('gust'); } catch (e) { /* */ } setTimeout(() => L.remove(), 900); setTimeout(then, 360); return; }
+    if (L) { L.classList.remove('in'); drop(L); } setTimeout(then, 180); };
 
   // ───────────────────────── 章の札（?card：選んだ景へ入った時・次の景へ進んだ時） ─────────────────────────
   function card(cb) {
