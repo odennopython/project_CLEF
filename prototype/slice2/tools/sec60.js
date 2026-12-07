@@ -3,7 +3,7 @@
 //   NAME=before node tools/sec60.js → shots/sec60/<NAME>/sheet.jpg・log.json
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => { const NAME = process.env.NAME || 'now', SEED = process.env.SEED || '7', SEC = +(process.env.SEC || 48), OUT = path.join(SLICE2, 'shots', 'sec60', NAME); fs.mkdirSync(OUT, { recursive: true });
-  const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=${SEED}&fresh&q=high`); const log = [], files = [];
+  const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, process.env.Q || `autostart&bot=human&seed=${SEED}&fresh&q=high`); const log = [], files = [];
   for (let s = 1; s <= SEC; s++) {
     const m = await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 60; i++) L.tick(1 / 60, i === 59);
       const cam = L.cam.camera || L.camera, S = L.R.combat.sim(), V = (x, y, z) => new (cam.position.constructor)(x, y, z), pr = (v) => { const q = v.clone().project(cam); return [+(q.x * 0.5 + 0.5).toFixed(3), +(0.5 - q.y * 0.5).toFixed(3)]; };

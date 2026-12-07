@@ -384,7 +384,7 @@ export function makeFx(o) {
           const path = pts.slice(0, 40).reverse().map((q) => q[1].clone().add(tOrg)), c = ride.worldToLocal(ctx.hero.chest(V())).add(V(0, 0.08, 0)); spawnArc(path, c, camT, fl.big); }
         if ((trail.clock > trail.dur || trail.real > 0.45) && pts.length < 2) { trail.on = false; pts.length = 0; } }
       const n = pts.length;
-      if (trail.on && n > 1) { const nearK = Math.max(0.62, Math.min(1, (camT.distanceTo(tOrg) - 2.6) / 3.6))   /* 戦いの画（§49.7b）で 4.4〜6m に寄ったので、6m より近い所から細める（旧 0.72〜1・5.4m。斬り＋崩れで弧と先の線が 0.117 を覆った） */, age = (p) => cl(Math.min(1 - (trail.clock - p.t) / trail.life, 1 - (trail.real - p.r) / 0.4));
+      if (trail.on && n > 1) { const nearK = Math.max(0.62, Math.min(1, (camT.distanceTo(tOrg) - 2.6) / 5.4))   /* 戦いの画（§49.7b）で 4〜8.5m に寄ったので、8m より近い所から細める（旧 0.72〜1・5.4m。横からの画では、斬りの弧と先の線が相手を 0.116 覆った） */, age = (p) => cl(Math.min(1 - (trail.clock - p.t) / trail.life, 1 - (trail.real - p.r) / 0.4));
         for (let i = 0; i < TN; i++) { const ii = Math.min(i, n - 1), p = pts[ii], a = i < n ? age(p) : 0, w = trail.wide * nearK * Math.pow(Math.sin(Math.PI * a * 0.93), 0.7);   /* nearK：カメラが 5.4m より近い寄りの画では帯を最大 28% 細く（画面で人物を覆う量は距離に反比例して増える） */   // 三日月：両端が尖る（刃のいる所と、消えていく尾）
           // 帯をカメラへ起こす（docs/78 §20）：振りの面が奥行きへ寝る所（刃の幅が画面でつぶれる所）だけ、幅の向きを「道に直角で画面に向く向き」へ寄せる。面がこちらを向く所は刃の幅のまま
           _D.subVectors(p[0], p[1]); const L = _D.length(); tbsv = 0;   /* 起こした所は幅を 55% に（画に向けた帯は面より広く見え、奥の相手を覆う。隠れ率） */ if (L > 1e-4) { _T.subVectors(pts[Math.max(0, ii - 1)][1], pts[Math.min(n - 1, ii + 1)][1]); _Vw.set(camT.x - tOrg.x - p[1].x, camT.y - tOrg.y - p[1].y, camT.z - tOrg.z - p[1].z).normalize();
