@@ -1,0 +1,87 @@
+{
+ "E": {
+  "autostart": {
+   "phase": "intro",
+   "open": true
+  },
+  "god": {
+   "hp": 0,
+   "over": "duel",
+   "mode": "stalk",
+   "losses": 0,
+   "hitsTaken": 9
+  },
+  "hp1": 99.5,
+  "kill": {
+   "ei": 0,
+   "mode": "victory",
+   "fights": [],
+   "paused": false
+  },
+  "q": {
+   "name": "mid",
+   "auto": false
+  },
+  "urlPreview": "/slice2/index.html?stage=5&set=7&foe=2&skills=mawari%2Ckazenori&god=1&noteach=1&nosave=1&q=mid",
+  "log": [
+   "W テスト用の警告",
+   "E テスト用のエラー"
+  ],
+  "go": {
+   "url": "?stage=5&set=7&foe=2&skills=mawari%2Ckazenori&god=1&noteach=1&nosave=1&q=mid",
+   "stage": 5,
+   "set": 6,
+   "foe": 1,
+   "ei": 9,
+   "wind": 0.88,
+   "skills": {
+    "m": true,
+    "k": true
+   },
+   "devOpen": false
+  },
+  "errsGod": [],
+  "save_nosave": null,
+  "save_normal": "{\"v\":1,\"cleared\":{},\"st\":{\"1\":{\"tries\":1,\"clears\":0,\"deaths\":0,\"maxSet\":1,\"bestSec\":0}},\"skills\":{},\"shown\":{\"cut\":1},\"ring\":{\"best\":0,\"fights\":0,\"tries\":0,\"deaths\":0}}",
+  "unlocked": {
+   "saved": {
+    "v": 1,
+    "cleared": {
+     "1": 1,
+     "2": 1,
+     "3": 1,
+     "4": 1,
+     "5": 1
+    },
+    "st": {},
+    "skills": {
+     "mawari": 1,
+     "kazenori": 1
+    },
+    "shown": {},
+    "ring": {
+     "best": 0,
+     "fights": 0,
+     "tries": 0,
+     "deaths": 0
+    }
+   },
+   "skills": {
+    "mawari": true,
+    "kazenori": true
+   },
+   "next": 1,
+   "devOpen": true
+  },
+  "erased": {
+   "stillThere": null,
+   "stage": 1,
+   "skills": {
+    "mawari": false,
+    "kazenori": false
+   },
+   "afterFirstTapStillSaved": true
+  },
+  "errs2": []
+ }
+}

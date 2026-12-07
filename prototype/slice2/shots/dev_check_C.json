@@ -1,0 +1,69 @@
+{
+ "C": {
+  "before": {
+   "open": false,
+   "paused": false,
+   "inId": null,
+   "flick": 0,
+   "mode": "attack",
+   "vis": "none"
+  },
+  "shortTap": {
+   "open": false,
+   "paused": false,
+   "inId": null,
+   "flick": 0,
+   "mode": "attack",
+   "vis": "none"
+  },
+  "drift": {
+   "open": false,
+   "paused": false,
+   "inId": null,
+   "flick": 1,
+   "mode": "attack",
+   "vis": "none"
+  },
+  "holding": {
+   "open": true,
+   "paused": true,
+   "inId": 4,
+   "flick": 1,
+   "mode": "stalk",
+   "vis": "block"
+  },
+  "afterOpen": {
+   "open": true,
+   "paused": true,
+   "inId": null,
+   "flick": 1,
+   "mode": "stalk",
+   "vis": "block"
+  },
+  "simAdvancedWhileOpen": 0,
+  "closed": {
+   "open": false,
+   "paused": false,
+   "inId": null,
+   "flick": 1,
+   "mode": "stalk",
+   "vis": "none"
+  },
+  "simAdvancedAfterClose": 1,
+  "afterFlick": {
+   "open": false,
+   "paused": false,
+   "inId": null,
+   "flick": 2,
+   "mode": "approach",
+   "vis": "none"
+  },
+  "errs": [],
+  "title": {
+   "phaseDuringHold": "title",
+   "openAfter1s": true,
+   "phaseAfterRelease": "title",
+   "errs": []
+  }
+ }
+}

@@ -422,7 +422,7 @@ function makeSim(o) {
       if (P.P >= 100) defeat();
     }
   }
-  function defeat() { if (S.done) return; setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 0.85, 0.35); emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
+  function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 0.85, 0.35); emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
   function noteDodge() {
     S.dodgeLog = S.dodgeLog.filter((t) => S.gt - t < 9); S.dodgeLog.push(S.gt);
     if (S.gt >= S.readUntil && S.E.read > 0 && S.dodgeLog.length >= 4) { S.readUntil = S.gt + 7; S.dodgeLog = []; emit('reading'); }
@@ -623,10 +623,13 @@ function makeSim(o) {
     S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; if (!arr) setMode('intro', 0.9); emit('fightStart', { ei: S.ei, retry: !won, arrive: arr, restart });
   }
   S.next = () => { if (!S.fightOver) return; S.gateAsked = false; nextFight(); };
+  // 開発者モード（js/dev.js、docs/78 §45）：無敵（体力ほぼ無限）と、相手を即倒す。通常の遊びでは触られない
+  S.dev = { god: false };
+  S.devKill = () => { if (S.fightOver || S.done || ['intro', 'arrive', 'falling', 'victory', 'defeat'].includes(S.mode)) return false; if (S.mode !== 'broken') { En.B = 100; breakEnemy(); } issen(); return true; };
   S.arriving = () => S.mode === 'arrive' && En.path ? { kind: En.path.kind, u: En.path.t0 === null ? 0 : clamp((S.gt - En.path.t0) / En.path.dur, 0, 1), side: En.path.s, hold: En.path.t0 === null } : null;
   S.arriveGo = (noLead) => { const w = En.path; if (S.mode === 'arrive' && w && w.t0 === null) { const ld = noLead ? 0 : Math.min(w.lead || 0, w.dur * 0.5); w.t0 = S.gt - ld; S.modeUntil = S.gt + w.dur - ld; emit('arriveGo', { kind: w.kind }); } };   // 待っていた登場（pass）を始める（main.js：次の相手の絵が GPU に載った時）
   S.advance = (sec) => { const n = Math.round(sec / H); for (let i = 0; i < n; i++) S.step(); };
-  emit('fightStart', { ei: S.ei });
+  emit('fightStart', { ei: S.ei, restart: !!(o.start && o.restart) });   // ステージを途中の戦いから始める時（開発者モード・?duel=）は、負けて戻った時と同じ扱い：風・景色・勢いがその戦いの始めの状態になる（docs/78 §45）
   return S;
 }
 
@@ -782,7 +785,7 @@ function onEv(ev) {
   bus('k', ev);
   switch (ev.type) {
     case 'fightStart': { const rd = FIGHTS[ev.ei]; R.state.phase = 'intro'; if (isF(R.char, 'createEnemy')) R.enemy = R.char.createEnemy(rd.key); if (isF(R.world, 'setTheme')) R.world.setTheme(rd.theme);
-      if (SG) { R.state.stage = SG.n; if (ev.restart) { if (R.wind) { const pv = FIGHTS[ev.ei - 1], w0 = pv && pv.windAfter != null ? pv.windAfter : null; if (w0 != null && R.wind.set) R.wind.set(w0, { instant: true }); else R.wind.reset(); } } if (rd.firstOfSet) SG.noteReach(SG.n, rd.set + 1); if (SG.ring && R.wind) R.wind.set(1, { instant: ev.restart || ev.ei === 0 }); }   // 負けて戻ったら風も始めの値へ（環は風 1 のまま）（景色は最初の凪から）
+      if (SG) { R.state.stage = SG.n; if (ev.restart) { if (R.wind) { let pk = ev.ei - 1; while (pk >= 0 && FIGHTS[pk].windAfter == null) pk--; const w0 = pk >= 0 ? FIGHTS[pk].windAfter : null;   /* 2 人目に戻る時（開発者モードの開始位置）も、直前のセットの後の風へ */ if (w0 != null && R.wind.set) R.wind.set(w0, { instant: true }); else R.wind.reset(); } } if (rd.firstOfSet) SG.noteReach(SG.n, rd.set + 1); if (SG.ring && R.wind) R.wind.set(1, { instant: ev.restart || ev.ei === 0 }); }   // 負けて戻ったら風も始めの値へ（環は風 1 のまま）（景色は最初の凪から）
       bus('duel:start', { kind: rd.mood || rd.kind, name: rd.title, n: ev.ei, side: 1, title: rd.title, retry: !!ev.retry, restart: !!ev.restart, set: rd.set, foe: rd.foe }); break; }
     case 'tell': bus('enemy:tell', { attack: ev.shape === 'line' ? 'thrust' : 'slash', form: ev.form, peril: null }); break;
     case 'parry': case 'perfect': if (ev.type === 'perfect') L.perfects++; R.state.combo = ev.chain; bus('parry', { perfect: ev.type === 'perfect', chain: ev.chain }); break;
