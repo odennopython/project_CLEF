@@ -146,7 +146,9 @@ export function makeCam(camera, ride, o = {}) {
       let px = hx + Math.sin(ang) * R0, pz = hz + Math.cos(ang) * R0, py = H; px = clamp(px, -2.6, 2.6);
       // 道の上（|x|≤2.6m）だけを通る：旧（±4.3m）は、道の端に居る主人公から回ると向かいの軒・袖看板・幕の下へ入った（fin_b2 の締め、2026-12-07）。
       //   毎コマ、置き場（0.4m のまわり）と、カメラ → 主人公の胸の線を、今と 0.4 秒先で当たり表に引き、当たれば道の中ほどへ寄せ・低くする。寄せは 0.3 秒でなじむ
-      if (OCC.ok) { occSync(); const ok = (x, y) => !OCC.inside(x, y, pz, 0, 0.4) && !OCC.inside(x, y, pz, 0.4, 0.4) && OCC.seg(x, y, pz, hx, 1.1, hz, 0, 0.5) >= 2 && OCC.seg(x, y, pz, hx, 1.1, hz, 0.4, 0.5) >= 2;
+      //   手前の物：カメラから主人公への向きの左右（±0.7m）の 0.9・1.8m 先に物があれば（袖看板・暖簾・灯りの板が画の横を塞いだ＝v9_b4 の締め）、だめ
+      const near = (x, y) => { const dx = hx - x, dz = hz - pz, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; for (const d of [0.9, 1.8]) for (const s of [-0.7, 0, 0.7]) if (OCC.at(x + ux * d - uz * s, y - 0.25 * d, pz + uz * d + ux * s, 0, 0.1)) return false; return true; };
+      if (OCC.ok) { occSync(); const ok = (x, y) => !OCC.inside(x, y, pz, 0, 0.4) && !OCC.inside(x, y, pz, 0.4, 0.4) && OCC.seg(x, y, pz, hx, 1.1, hz, 0, 0.5) >= 2 && OCC.seg(x, y, pz, hx, 1.1, hz, 0.4, 0.5) >= 2 && near(x, y);
         let bx = px, by = py; search: for (const hk of [1, 0.75, 0.5]) for (const xk of [1, 0.6, 0.3, 0]) { const x = px * xk, y = Math.max(0.55, py * hk); if (ok(x, y)) { bx = x; by = y; break search; } }
         const dt = Math.max(0, t - st.t); st.t = t; if (st.x === undefined) { st.x = bx; st.y = by; } else { const k = Math.min(1, dt / 0.3); st.x += (bx - st.x) * k; st.y += (by - st.y) * k; } px = st.x; py = st.y; }
       // 向き：始めは主人公の胸、後半（2.6 秒から）は道の先（前）へ。縦は、主人公の胸が画の下から 30%（v＝0.70）に来る俯き。横は主人公から道の先へ回す
@@ -267,6 +269,10 @@ export function makeCam(camera, ride, o = {}) {
     if (!snap && C.hasDir) { const dx = C.lx - C.px, dy = C.ly - C.py, dz = C.lz - C.pz, L0 = Math.hypot(dx, dy, dz) || 1; tmp.set(dx / L0, dy / L0, dz / L0); const ang = Math.acos(clamp(tmp.dot(C.dir), -1, 1)), lim = K.camYawMax * DEG * dt;
       if (ang > lim && ang > 1e-5) { tmp2.copy(C.dir).lerp(tmp, lim / ang).normalize(); C.lx = C.px + tmp2.x * L0; C.ly = C.py + tmp2.y * L0; C.lz = C.pz + tmp2.z * L0; tmp.copy(tmp2); } C.dir.copy(tmp); }
     else { C.dir = C.dir || V(); C.dir.set(C.lx - C.px, C.ly - C.py, C.lz - C.pz).normalize(); C.hasDir = true; }
+    // 主人公を画の横から出さない（遊びの画だけ。§49）：相手が主人公を追い越す時（段替わりの後のボスなど）、模擬の向き（camYaw）が 0.5 秒で 110° 回り、なじみの遅れと上の向きの速さの上限（酔いの配慮）で
+    //   主人公が画の左へ出て、店先だけが 0.4 秒映った（fin_b2・v9_b2 の k01_02.8〜3.1）。上限の後で、主人公が横の半画角の 80% の内に入るまで注視を主人公の側へ回す（この分だけは上限を越える。回した向きが次のコマの元になる）
+    if (!C.cine && S0 && !['title', 'intro'].includes(S.mode)) { const vx = C.lx - C.px, vz = C.lz - C.pz, qx = P.x - C.px, qz = P.z - C.pz, a = Math.atan2(vx * qz - vz * qx, vx * qx + vz * qz);
+      const lim = Math.atan(Math.tan(C.fov * DEG / 2) * (camera.aspect || 0.46)) * 0.8; if (Math.hypot(qx, qz) > 0.8 && Math.abs(a) > lim) { const r = (Math.abs(a) - lim) * Math.sign(a), cs = Math.cos(r), sn = Math.sin(r); C.lx = C.px + vx * cs - vz * sn; C.lz = C.pz + vx * sn + vz * cs; C.dir.set(C.lx - C.px, C.ly - C.py, C.lz - C.pz).normalize(); C.stat.keepN = (C.stat.keepN || 0) + 1; } }
     { const F4 = C._F || [0, 1, 1, 0]; if (C.cine) C.shotClear(); shotStep(dt, S, F4[0], F4[1], F4[2], F4[3]); }
     const t = C.t * 1000, sk = C.shake * K.shake;
     // 乗り物の座標へ（z を反転）。揺れとばねの一蹴りは画面の右・上へ

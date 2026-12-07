@@ -233,7 +233,7 @@ export function makePresent(o) {
   //   食らった直後は模擬が入力を捨てる（lockUntil 0.3 秒）ので、S.guardStart は動かない。指が触れた時刻だけを見る（S.touch を包んで時刻を写すだけ。規則・戻り値は変えない）
   function touchSpy(S) { if (S._spy) return; S._spy = true; const f0 = S.touch; S.touch = function (...a) { PR.touchGt = S.gt; return f0.apply(this, a); }; }
   function lateWatch(S, e) { touchSpy(S); const w = PR.lateW; if (!w || w.done) return; if (S.gt - w.gt > 0.3) { PR.lateW = null; return; } if (PR.touchGt !== undefined && PR.touchGt >= w.gt) { w.done = true; timingTell(S, e, 'late', 0); } }
-  function timingTell(S, e, why, lateDelay = 0.08) { if (why !== 'early' && why !== 'late') return; PR.stat.timing = PR.stat.timing || { early: 0, late: 0 }; PR.stat.timing[why]++;
+  function timingTell(S, e, why, lateDelay = 0.08) { if (why !== 'early' && why !== 'late') return; PR.stat.timing = PR.stat.timing || { early: 0, late: 0 }; PR.stat.timing[why]++; R.bus.emit('player:timing', { why });   /* 音の担当へ（docs/90 §90.1）：遅いは模擬の why では出ないので、見せ方の側で決めた瞬間に出す */
     hero.root.updateMatrixWorld(true); const g = hero.grip(V()), t = hero.tip(V()), f = S.dirPE(), fw = V(f.x, 0, -f.z);   // 世界の向き（乗り物は回らない）
     if (why === 'early') { fx.ghostBlade(g.clone().addScaledVector(fw, 0.12), t.clone().addScaledVector(fw, 0.12), { move: V(f.x * 0.42, -0.22, -f.z * 0.42), life: 0.34, k: 1 }); cam.lurch && cam.lurch(1); }
     else { fx.ghostBlade(g.clone().addScaledVector(fw, -0.22).add(V(0, -0.3, 0)), t.clone().addScaledVector(fw, -0.22).add(V(0, -0.3, 0)), { move: V(f.x * 0.1, 0.34, -f.z * 0.1), delay: lateDelay, life: 0.3, k: 1 }); cam.lurch && cam.lurch(-1); } }
@@ -263,10 +263,10 @@ export function makePresent(o) {
         for (const [k, m] of [[1, 0], [1, 1.2], [0.8, 0], [0.8, 1.2], [1, 2.4], [0.62, 0], [0.62, 1.2]]) { const px = hx + (fr.pos[0] - hx) * k + sg * m, pz = hz + (fr.pos[2] - hz) * k; if (!O.inside(px, fr.pos[1], pz) && O.seg(px, fr.pos[1], pz, hx, 1.1, hz) >= 2) { want = k; wx = sg * m; break; } } }
       const kk = dt > 0 ? Math.min(1, dt / 0.15) : 1; st.pull += (want - st.pull) * kk; st.wx = (st.wx || 0) + (wx - (st.wx || 0)) * kk; const k = st.pull;
       sh.pos = [hx + (fr.pos[0] - hx) * k + st.wx, fr.pos[1], hz + (fr.pos[2] - hz) * k]; sh.look = fr.look;
-      // 主人公を画の横の内（半画角の 78%）に留める：体を追って注視が奥へ回ると、駆け抜けた主人公が左の縁から出た（g2_b2 の k02_01.7〜2.2）。はみ出た分だけ注視を主人公の側へ回す（0.2 秒でなじむ）
+      // 主人公を画の横の内（半画角の 70%）に留める：体を追って注視が奥へ回ると、駆け抜けた主人公が左の縁から出た（g2_b2 の k02_01.7〜2.2）。はみ出た分だけ注視を主人公の側へ回す（0.2 秒でなじむ）
       { const P = sh.pos, lx = fr.look[0] - P[0], lz = fr.look[2] - P[2], qx = hp.x - P[0], qz = -hp.z - P[2], a = Math.atan2(lx * qz - lz * qx, lx * qx + lz * qz);
-        const lim = Math.atan(Math.tan(KCAM.fov * Math.PI / 360) * (camera && camera.aspect || 0.46)) * 0.78, over = Math.abs(a) > lim ? (Math.abs(a) - lim) * Math.sign(a) : 0;
-        st.rot = (st.rot || 0) + (over - (st.rot || 0)) * (dt > 0 ? Math.min(1, dt / 0.2) : 1); if (st.rot) { const cs = Math.cos(st.rot), sn = Math.sin(st.rot); sh.look = [P[0] + lx * cs - lz * sn, fr.look[1], P[2] + lx * sn + lz * cs]; } } }; };
+        const lim = Math.atan(Math.tan(KCAM.fov * Math.PI / 360) * (camera && camera.aspect || 0.46)) * 0.7, over = Math.abs(a) > lim ? (Math.abs(a) - lim) * Math.sign(a) : 0;
+        st.rot = over; if (st.rot)   /* なじませない：はみ出しは連続に増えるので跳ばない。0.2 秒のなじみでは、横へ流れる主人公（毎秒約 30°）に遅れて左の縁から出た（v9_s4 の k04） */ { const cs = Math.cos(st.rot), sn = Math.sin(st.rot); sh.look = [P[0] + lx * cs - lz * sn, fr.look[1], P[2] + lx * sn + lz * cs]; } } }; };
   // ── とどめ（最後の形）：斬られ → 板から投げ出される（落車）→ 跳ねて転がる → 路面に倒れて止まる → 流れの後ろへ置いていかれ、画面の外へ出たら捨てる（血は使わない）──
   //   オーナー 2026-12-05（docs/01）：倒された敵は光の粒で消えず、主人公の負け（docs/78 §15.4・downTick）と同じく、スケートボードからダイナミックに落車して転がる。旧の「光り始める（1.75 秒）→ 光の粒へほどける（2.15 秒）」と板が割れるのはやめた（docs/78 §25）。
   //   T＝刃が抜けた瞬間からの実時間。0〜0.30 まだ気づいていない → 0.30 背が一本の弧（斬られの決め）→ 0.50 板が足の下から抜けて前へ走り去る（割らない＝主人公と同じ looseBoard）
