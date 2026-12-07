@@ -46,7 +46,7 @@ function builder() {
   // 流れ物（kind 4）：ng 組 × 1 組 m 個。組は同じ種（同じ揺れ）で、列（紙・花・火の粉＝流れる向きに並ぶ帯）か V 字の編隊（鳥）。止め絵でも向きが読める：
   //   紙・花・火の粉＝頭が広く明るく、尾（流れの後ろ＝手前）へ細く暗くなる彗星の形（長さ len、尾は少し上がる）。鳥＝く の字の翼、先頭が向かう先の側の V。
   //   cols＝色、w＝幅 m、X＝道の横の範囲 [内, 外]（両側）、Y＝高さ、V＝速さ m/秒（主人公に対して、向かう先へ）、kind＝1 紙・花 2 火の粉 3 鳥、gap＝組の中の間隔 m
-  const flyer = (ng, m, cols, w, X, Y, V, kind = 1, len = 1.2, gap = 1.6) => { for (let i = 0; i < ng; i++) { const sd = rnd1(i * 3.3 + 7.1), sx = i % 2 ? 1 : -1, x = sx * (X[0] + (X[1] - X[0]) * rnd1(i * 1.7 + 2)), y = Y[0] + (Y[1] - Y[0]) * rnd1(i * 2.9 + 5), v = V[0] + (V[1] - V[0]) * rnd1(i * 4.1 + 1);
+  const flyer = (ng, m, cols, w, X, Y, V, kind = 1, len = 1.2, gap = 1.6, side = 0) => { for (let i = 0; i < ng; i++) { const sd = rnd1(i * 3.3 + 7.1), sx = side || (i % 2 ? 1 : -1), x = sx * (X[0] + (X[1] - X[0]) * rnd1(i * 1.7 + 2)), y = Y[0] + (Y[1] - Y[0]) * rnd1(i * 2.9 + 5), v = V[0] + (V[1] - V[0]) * rnd1(i * 4.1 + 1);
     const k = [4, sd, kind, x, y, v];
     for (let j = 0; j < m; j++) { const c = cols[(i + j) % cols.length], dim = c.map((q) => q * 0.35);
       if (kind === 3) { const row = Math.ceil(j / 2), side = j % 2 ? 1 : -1, ox = j ? side * row * w * 2.2 : 0, oz = row * w * 2.2, h = w * 0.45;   // V 字：先頭は向かう先の側（−z）
@@ -127,8 +127,8 @@ const FLOW = {
   1: (G) => G.flyer(14, 4, [[1.0, 0.2, 0.14], [1.0, 0.82, 0.18], [0.2, 0.55, 1.0], [1.0, 0.98, 0.94], [0.3, 0.9, 0.45]], 0.16, [2.8, 7.5], [1.4, 4], [5, 8], 1, 1.4, 1.7),   // 祭りの紙吹雪の帯
   2: (G) => G.flyer(14, 4, [[0.95, 0.3, 0.56], [1.0, 0.46, 0.68], [0.88, 0.22, 0.48]], 0.15, [2.8, 7.5], [1.2, 3.6], [4, 7], 1, 1.1, 1.5),                        // 花びらの帯（桃色＝夕方の路面の茶から分ける）
   3: (G) => G.flyer(7, 5, [[0.55, 0.42, 0.5]], 0.6, [3, 9], [3, 6.5], [12, 16], 3),                                                                            // ねぐらへ帰るムクドリの編隊（夕日に照る腹）
-  4: (G) => G.flyer(14, 4, [[1.0, 0.42, 0.1], [1.0, 0.58, 0.18]], 0.11, [2.8, 7], [0.8, 3.2], [4, 8], 2, 1.7, 1.5),                                           // 工事の火の粉の筋
-  5: (G) => G.flyer(5, 5, [[0.92, 0.94, 0.98]], 0.48, [4, 11], [3, 7], [8, 11], 3),                                                                           // 灯台へ向かう鷗の編隊
+  4: (G) => G.flyer(14, 4, [[1.0, 0.42, 0.1], [1.0, 0.58, 0.18]], 0.11, [3.6, 5.6], [1.5, 3.0], [4, 8], 2, 1.7, 1.5, -1),                                           // 工事の火の粉の筋
+  5: (G) => G.flyer(5, 5, [[0.92, 0.94, 0.98]], 0.62, [4, 11], [3, 7], [8, 11], 3),                                                                           // 灯台へ向かう鷗の編隊
 };
 function destMat(def) {
   return new THREE.ShaderMaterial({
@@ -182,9 +182,11 @@ export function makeSigns(o) {
   }
   // (1) 向かう先と道の灯（1 つの形・描画 1 回）
   let fest = null;
-  if (DEF && !OFF && !Q.has('nofest')) { const G = builder(); DEF.build(G); if (DEF.sc) G.scale(DEF.sc); const t0 = G.done().tris, PA = DEF.pathA, K = Math.ceil((DEF.D0 + 12 - PA) / DEF.SP) + 2;   // 道の灯は向かう先の足元（PA）からカメラの少し先までに要る数だけ
+  if (DEF && !OFF && !Q.has('nofest')) { const G = builder(); DEF.build(G); if (DEF.sc) G.scale(DEF.sc); const D0 = G.done(), t0 = D0.tris, v0 = D0.g.attributes.position.count, PA = DEF.pathA, K = Math.ceil((DEF.D0 + 12 - PA) / DEF.SP) + 2;   // 道の灯は向かう先の足元（PA）からカメラの少し先までに要る数だけ
     for (let k = 0; k < K; k++) DEF.path(G, PA + k * DEF.SP); const t1 = G.done().tris; if (FLOW[SN] && !Q.has("noflow")) FLOW[SN](G);   // ?noflow で流れ物だけ切る
-    const F = G.done(); fest = new THREE.Mesh(F.g, destMat(DEF)); fest.frustumCulled = false; fest.renderOrder = 1; (ride.parent || ride).add(fest); st.stat.fest = { stage: SN, tris: F.tris, dest: t0, path: t1 - t0, flow: F.tris - t1, K }; }
+    const F = G.done();
+    if (DEF.x) { const P = F.g.attributes.position, B = F.g.attributes.aB, K4 = F.g.attributes.aK; for (let i = v0; i < P.count; i++) { if (K4.getX(i) > 3.5) B.setX(i, B.getX(i) - DEF.x); else P.setX(i, P.getX(i) - DEF.x); } }   // 道の灯と流れ物は道（x＝0）に対して置く。向かう先だけが横（DEF.x）にずれる（S3〜S5 で道の灯が路面の上に立ち、流れ物が人物に掛かっていた：docs/78 §61）
+    fest = new THREE.Mesh(F.g, destMat(DEF)); fest.frustumCulled = false; fest.renderOrder = 1; (ride.parent || ride).add(fest); st.stat.fest = { stage: SN, tris: F.tris, dest: t0, path: t1 - t0, flow: F.tris - t1, K }; }
   const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
   // (3) 割れ：人物ごと。posture 0〜1、ready＝崩れ切った（とどめが入る）
   // 崩れの姿勢（体で運ぶ：細い得物だけでは中段の崩れが遊ぶ距離で読めない）。chars.js が毎コマ、ばねを通した後の姿勢 P に足す。
