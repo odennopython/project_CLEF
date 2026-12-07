@@ -51,7 +51,9 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uS5: { value: new THREE.Vector4(1, 0, 0, 0) }, uS5b: { value: new THREE.Vector4(0, 24, -160, 1) },   // ステージ5：x＝嵐の濃さ（1＝嵐・眼、0＝朝）、y＝眼（0〜1。雲が開き星）、z＝稲光（0〜1）、w＝灯台の光の向き（rad）／b：灯台の灯の位置（カメラからの相対）と灯の強さ。stage5.js が毎コマ書く（sky.js の STAGE5 だけが読む）
   uS3W: { value: new THREE.Vector4(-19.1, -7.8182, -70, 190) }, uS3F: { value: new THREE.Vector4(-108.6, 3.4, 21, 19) },   // ステージ3の川面の逆さ映り（docs/78 §40）：トラスの灯・桁の始点 x・間隔・橋の z・タイルの長さ／向こう岸の街灯の x・高さ・最初の z・間隔（stage3.js と同じ数）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
-  uSeam: { value: 1 },   // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
+  uSeam: { value: 1 },
+  uTex: { value: (typeof location !== 'undefined' && /[?&]tex=1/.test(location.search)) ? 1 : 0 },   // ?tex=1：質感の試作（docs/88）。既定 0＝何も変わらない
+   // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
   uDetail: { value: null }, uNoise: { value: null }, uWind: { value: NOON ? new THREE.Vector2(0.22, 1.0) : new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },   // uWind 昼：雲は海（道の先、−z）から坂の上（+z）へ＝海風（向かい風。docs/87 §1.4 のマフラーの向きと揃える）
   uDbg: { value: 0 }, uFlat: { value: 0 }, uShadowOn: { value: 1 },
@@ -330,7 +332,7 @@ void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
-uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash;
+uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex;
 uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
@@ -470,6 +472,17 @@ void main(){
   if (uFlat < 0.5 && dk > 0.0) {
     vec3 alb0 = alb;
     alb *= 0.84 + 0.20 * dt + 0.12 * dt2 + (fg - 0.5) * 0.10;
+    if (uTex > 0.5) {   // 質感の試作（docs/88 案1）：舗装の骨材（粒の盛り上がりと粒間の暗がり）・ひび割れ・補修跡。新しいテクスチャ無し（uNoise の再利用）
+      float cell = texture2D(uNoise, duv * 7.0).b, tint = texture2D(uNoise, duv * 7.0 + 0.5).g, cell2 = texture2D(uNoise, duv * 17.0 + 0.2).b;
+      float stone = smoothstep(0.50, 0.80, cell);
+      float agg = (1.0 - 0.30 * (1.0 - smoothstep(0.08, 0.42, cell))) * (1.0 + (0.26 * stone * (0.4 + tint) + 0.10 * smoothstep(0.55, 0.85, cell2)) * dk);
+      if (!vert) {
+        float rg = 1.0 - abs(2.0 * (texture2D(uNoise, duv * 0.16).r * 0.65 + texture2D(uNoise, duv * 0.41 + 0.3).g * 0.35) - 1.0);
+        float crack = smoothstep(0.985, 0.997, rg) * smoothstep(0.55, 0.75, texture2D(uNoise, duv * 0.05 + 0.6).a);
+        float repair = smoothstep(0.64, 0.68, texture2D(uNoise, duv * 0.045 + 0.2).r * 0.7 + texture2D(uNoise, duv * 0.2).g * 0.3);
+        alb *= agg * (1.0 - 0.55 * crack) * mix(1.0, 0.80, repair);
+      } else alb *= mix(1.0, agg, 0.45);   // 壁は粒を弱く（吹き付けの肌）
+    }
     float wem = clamp(em * 4.0, 0.0, 1.0);
     if (vert) {
       float hx = duv.x;

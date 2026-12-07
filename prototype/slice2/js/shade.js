@@ -22,6 +22,7 @@ const U = {   // 全材質で共有
 };
 export const SHARED = U;
 // 縦切り：人物ごとに持つ uniform（頭の座標・顔影マップ・手応えの色）。celMat({own}) で共有の U を上書きする
+U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=1/.test(location.search)) ? 1 : 0 };   // ?tex=1：質感の試作（docs/88）
 U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
@@ -60,7 +61,7 @@ void main(){
 const FRAG = `
 uniform sampler2D map, uThMap; uniform vec4 uThRect; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
-uniform float uDesat, uEdge, uFxRad; uniform vec3 uFlash, uEdgeCol, uFxPos, uFxCol, uFxPos2, uFxCol2;
+uniform float uDesat, uEdge, uFxRad, uTex; uniform vec3 uFlash, uEdgeCol, uFxPos, uFxCol, uFxPos2, uFxCol2;
 vec3 fxL(vec3 p, vec3 n){ vec3 o = vec3(0.); vec3 d = uFxPos - p; float l = length(d); float a = max(0., 1. - l/uFxRad); o += uFxCol*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.));
   d = uFxPos2 - p; l = length(d); a = max(0., 1. - l/uFxRad); o += uFxCol2*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.)); return o; }
 varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; uniform float uDrain;
@@ -105,8 +106,19 @@ void main(){
   vec3 shade = sat(base, 1.12)*uShadeCol;
   if (skin) shade = sat(base, 1.25)*mix(uShadeCol, uShadeCol * vec3(1.9, 1.25, 0.95), .45);   // 肌の陰は血色を残す（灰紫に沈めない）
   else shade = mix(shade, sat(base, 1.15)*uDeepCol, deep*.8);
+  if (uTex > 0.5 && uKind < .5) {   // 質感の試作（docs/88 案2）：布の織り目と、陰の斜線（ハッチ）。uv の密度は島ごとに違うので、まず見て決める
+    float wv = sin((vUv.x + vUv.y)*1500.)*sin((vUv.x - vUv.y)*1500.); float wf = 1. - smoothstep(.5, 1.5, fwidth(vUv.x)*1500.);
+    base *= 1. + .07*wv*wf; shade *= 1. + .07*wv*wf;
+    float hs = fract((vUv.x*.8 + vUv.y)*110.); float hf = 1. - smoothstep(.4, 1.2, fwidth(vUv.x)*110.);
+    shade *= 1. - .30*smoothstep(.40, .46, hs)*(1. - smoothstep(.54, .60, hs))*hf;
+  }
   vec3 col = mix(shade, base*uSunCol, lit);
   if (uKind > 3.5 && uKind < 4.5) col = mix(base*mix(uShadeCol, uShadeCol * 1.8, .45), base*uSunCol, lit);   // 目：陰でも濁らせない
+  if (uTex > 0.5 && uKind > 4.5 && uKind < 5.5) {   // 質感の試作（案3）：刀＝段付きの鋭い反射（面ごとの帯）。丸いハイライトでなく、刃に沿う細い明帯と地金の暗帯
+    vec3 Hh = normalize(L + V); float sp = pow(max(dot(N, Hh), 0.), 48.); float band = smoothstep(.42, .48, sp) + .6*smoothstep(.12, .16, sp);
+    col = mix(col, base*.55, .35*(1. - lit)); col += (uSunCol*.9 + vec3(.25))*band*.55;
+    col += vec3(.18,.22,.30)*pow(1. - max(dot(N, V), 0.), 3.)*.5;   // 空の映り込み（縁だけ青く）
+  }
   // 光と陰の境に細い一段（『秒速』で観察された境目の色。docs/68 §1.3）
   float edge = smoothstep(th - aa, th + aa, d)*(1. - smoothstep(th + .035 - aa, th + .035 + aa, d));
   col = mix(col, sat(base, 1.5)*mix(uSunCol, vec3(1.1,.62,.5), .6), edge*(skin ? .55 : .3));
