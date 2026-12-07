@@ -8,7 +8,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   while (t < T - 1e-6) { const n = Math.min(60, Math.round((T - t) * 60)); await p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n); t += n / 60; }
   const out = [];
   for (const k of KS) { const v = parseFloat(k), r = /r/.test(k);
-    const m = await p.evaluate(([v, r]) => { const L = window.__slice, s = L.present.signs, e = L.enemy; s.st.force = [v, r]; s.crack(e, v, r); const c = s.st.crack.get(e); c.v = v; c.g = r ? 1 : 0; c.last = v; c.want = v; c.pw = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/.test(e.animRaw || "") ? 0 : 1;   /* 崩れの姿勢の重み：時計を止めて撮るので、なじむのを待たずに置く */
+    const m = await p.evaluate(([v, r]) => { const L = window.__slice, s = L.present.signs, e = L.enemy; s.st.force = [v, r]; s.crack(e, v, r); const c = s.st.crack.get(e); c.v = v; c.g = r ? 1 : 0; c.last = v; c.want = v; c.vmax = v; c.snap = false; c.pw = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/.test(e.animRaw || "") ? 0 : 1;   /* 崩れの姿勢の重み：時計を止めて撮るので、なじむのを待たずに置く */
       for (let i = 0; i < 2; i++) L.tick(1e-4, i === 1);
       const cam = L.cam.camera || L.camera, q = e.chest(new (cam.position.constructor)()).project(cam); return { es: [Math.round((q.x * 0.5 + 0.5) * innerWidth), Math.round((0.5 - q.y * 0.5) * innerHeight)], crack: e.own.uCrack.value.toArray().map((x) => +x.toFixed(2)), info: L.info, mode: L.R.combat.sim() && L.R.combat.sim().mode }; }, [v, r]);
     const tag = k.replace('.', ''), f = path.join(OUT, `${NAME}_${tag}.png`); await p.screenshot({ path: f });

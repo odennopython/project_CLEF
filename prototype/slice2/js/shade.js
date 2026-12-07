@@ -114,6 +114,11 @@ varying float vCrkT, vCrkL;
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
 void main(){
   float uKind = floor(vKind + .5);
+  #ifdef USE_CRK
+  // 短い刃（長さ 0.9m 未満。形には依らず長さだけで決まる）は、崩れ 0.42〜0.55 で先の 1/3 が折れて飛ぶ（ぎざぎざの折れ口。線の殻も同じに欠ける）。輪郭が短くなる＝遊ぶ距離でも読める
+  if ((uCrack.x > .42 || uCrack.z < 0.) && vCrkL > .01 && vCrkL < .6) { float tb = 1. - .36*max(smoothstep(.42, .55, uCrack.x), step(uCrack.z, 0.)) - .06*uCrack.y, jg = (hash(floor(vUv.y*180.)) - .5)*.07;   // 短い刃（猫足）：崩れ 0.42 を越えると先が折れて飛ぶ。z<0＝一度折れた（signs.js）＝崩れが戻っても先は戻らない
+    if (vCrkT > tb + jg) discard; }
+  #endif
   vec4 tx = uUseMap > .5 ? texture2D(map, vUv) : vec4(1.);
   if (tx.a < uAlphaTest) discard;
   vec3 base = tx.rgb*uColor*vCol.rgb;
@@ -190,7 +195,7 @@ void main(){
   float crkA = 0.;
   #ifdef USE_CRK
   if (uCrack.x > .001 && vCrkL > .01) {   // 得物の崩れ：裂け目の光（縁が欠けたぎざぎざの縦の割れ）、裂けて覗く内側、根から握りへ先走る細い罅。とどめが入る間は白熱して脈打つ
-    float k = uCrack.x, g = uCrack.y, t = vCrkT, s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(uCrack.z*10.);
+    float k = uCrack.x, g = uCrack.y, t = vCrkT, s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(abs(uCrack.z)*10.);
     float fw = fwidth(vUv.y) + fwidth(vUv.x)*.3 + 1e-5;
     float cl = .045 + .02*vCrkL, ci = floor(vUv.x/cl), fr = fract(vUv.x/cl);
     float jag = (hash(ci*2.3) - .5)*.006 + (fr - .5)*(hash(ci*5.9) - .5)*.012;                      // 区切りごとに折れ曲がる裂け目（ぎざぎざ）
