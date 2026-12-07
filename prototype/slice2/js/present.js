@@ -157,11 +157,11 @@ export function makePresent(o) {
           fx.trailStart(pf ? COL.white : COL.ice, 0.14, 0.25, 0.06, 26, { life: 0.13, wide: 0.2 });   // 弾きの刃の軌跡：受けて流す刃が描く短く細い弧
           fx.flare(p, pf ? COL.white : COL.crimson, pf ? 0.25 : 0.3, 0.14, pf ? 1.0 : 0.75, 1.5).m.material.depthTest = true;   /* 一拍の白いフレアは弾きと同じ大きさ・寿命へ（旧 0.42・0.22 秒＝寄りの画で相手を覆い、隠れ率の最大 15.6%。docs/78 §21.6・§24）。一拍の強さは寄り・金の輪・光芒で出す */   // 接点は主人公の体の向こう（刃の上）＝深さを見て、主人公の背と頭の手前には描かない（逆光の輪郭になる。主人公を覆わない）
           fx.lightAt(p, pf ? COL.white : COL.crimson, pf ? 0.5 : 0.34, pf ? 0.4 : 0.24); fx.motes(lp, pf ? 14 : 6, COL.warm, 0.2);
-          if (pf) fx.backGlow(contact(S), COL.sun, 2.6, 0.8, 0.2 * FE.flashK(), 1.3); });   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
+          if (pf) fx.backGlow(contact(S), COL.sun, 1.2, 0.3, 0.16 * FE.flashK(), 1.3, 1); });   /* docs/100 §4.4 第3回：一拍の背の光は細く小さく（旧 2.6 m・0.42 秒＝昼の路面一面が橙に霞み、粒の対比が消えた）。人物の輪郭の裏に収まる芯＋細く短い 3 本 */   // 背の光だけは二人の胸のあいだの奥（旧の位置）。刃の上に置くと、奥へ押しても相手の手前に出て相手を覆った（隠れ率 40%）
         fx.ring(mid, 3.0, pf ? COL.warm : COL.crimson);
         if (S.mode === 'attack') e.play('stagger', { dur: 0.42 });   // 連なりの途中の弾き：旧は相手が振りの続きのまま＝崩れが見えなかった。次の技の構えが始まるまで、のけぞり（刃が跳ね上がる形）を見せる（docs/78 §18.6）
         cam.kick(0.9); cam.fovPunch(pf ? 2.5 : 1.5); cam.shakeBy(pf ? 0.08 : 0.05);   /* 一拍は揺れを 0.08（docs/78 §20.6 の要望。ロールは cam.js の側） */ FE.impact(pf ? 'invert' : 'white', 2);
-        if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); FE.rays(0.9, 0.6); fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
+        if (pf) { FE.flowDip(0.45, 0.35, 0.75); if (R.audio && R.audio.duck) R.audio.duck(0.6, 0.5); FE.rays(0.35, 0.2);   /* 第3回：日の光芒の足しを弱く（路面を明るくしない） */ fx.boardTrail(hero, COL.white, 0.35, 0.8); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 2.5, 2), COL.hot, 14, 1.5, 0.4); }
         else { FE.rays(0.5, 0); const hp = local(P.x, 0.03, P.z), f = S.dirPE(); fx.streak(hp, V(-f.x * 3, 0.5, f.z * 3 + 2), COL.warm, 8, 1.4, 0.3); }   // パワースライドで受けた車輪の水しぶき
         break; }
       case 'block': { hplay('block'); PR.after.push(() => { const p = bladeContact().p; fx.kaze(p, 24, 1.8, COL.gold, COL.sun, true); fx.flare(p, COL.sun, 0.34, 0.13, 0.8); }); cam.kick(0.5); cam.shakeBy(0.07); break; }

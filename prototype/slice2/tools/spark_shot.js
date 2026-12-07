@@ -4,7 +4,7 @@ const { open, launch } = require(SL + '/tools/harness'), path = require('path'),
 fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await launch();
-  const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=${process.env.BOT || 'human'}&seed=${SEED}&fresh&q=high`);
+  const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=${process.env.BOT || 'human'}&seed=${SEED}&fresh&q=high${process.env.Q ? '&' + process.env.Q : ''}`);
   await p.evaluate(() => { const L = window.__slice; L._fev = []; L.R.bus.on('k', (e) => { if (e && (e.type === 'parry' || e.type === 'perfect')) L._fev.push(e.type); }); });
   if (process.env.OFF) await p.evaluate((o) => o.split(',').forEach((k) => { window.__slice.fx.off[k] = true; }), process.env.OFF);   // 部品ごとの寄与を見る（OFF=flares,ring など）
   const res = {};
