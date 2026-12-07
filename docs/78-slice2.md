@@ -2996,3 +2996,31 @@ night.js・main.js・stage4.js は触っていない。画は自分で見たも�
 
 ### 47.12 作り方・確かめ方
 `node tools/vendor.js`（自前配信の作り直し）／`node tools/icons.js`（アイコン・起動画像・OGP）／`node tools/swlist.js`（sw の一覧と BUILD。**本体・資産を足したら push の前に実行**。`--check` で古いか）／`node tools/rel_check.js [ext offline update nosw fail]`／`node tools/boot_perf.js [回数]`。
+
+## 48. 遊びの様相（モダリティ）・難度の曲線・連打の罰・深さの層（風・拍の三段・決めの格）（`js/combat.js`・`stages.js`・`present.js`・`rival_motion.js`・`stage3.js`・`stage4.js`、`tools/curve_bot.js`・`curve_tune.js`・`mod_shots.js` 新規、2026-12-07）
+
+設計と数値の全体は [92](92-modality.md)。ここは実装と確かめ方の記録。**人の手触り・実機・音は確かめていない。数値は bot（腕は仮定）。**
+
+### 48.1 何を入れたか
+- 遊びの型（`combat.js` の `MOD`・`modBegin`／`modAI`／`modTick`、`stages.js` の敵の `mod`／`mod2`）：拍（beat）・守り（siege、追走は後ろから）・居合（iai）・闇（dark）・交互（duo）・擦れ違い（joust）・投げ刃（throw、`MOVES.nage`）・連斬（renzan）・硬い構え（kata＝`ward`）。置き場所は [92](92-modality.md) §3・§4。
+- ボスの第二形：`mod2`（第二形に入る時に `modBegin` が読む）と、型の `ov`（技の表の差し替え）。S2 太鼓の拍、S3 硬い構え → 擦れ違い、S4 闇、S5 居合。
+- 谷（`rest`、`bossRest`）：勝った後に `modRest` → 次の戦いの開始を rest 秒遅らせる。
+- 難度：`stages.js` の `curveTarget`（目標の負け率）と `CURVE`（被害の倍率、`?nocurve` で切る）。`tools/curve_tune.js` で探し、段差のある所は `tools/` の外の小さな検査（各ボスの倍率ごとの負け率）で手で選んだ。
+- 規則：連打の罰（`MASH`）、回り斬り 20 → 12、突進は `evade`（弾けるが崩れない、躱すと見切り → 背から 1.7 倍）、受けは勢いを削らない（`MOM.block` 0）。
+- 深さの層（[93](93-depth.md) §7.1 の P0）：風（`WIND`、`windBegin`／`windTick`、`stages.js` の `windDir`）、拍の三段（`NAGI`、`nagi`／`nagiEnd`、凪返し）、決めの格（`finish`）。熟達者の方針の bot `pro`、連打の bot `mash4`。
+- 見せ方（present.js）：交互の入れ替わりの見た目（`setLook`）、投げ刃の刃（八面体 1 つ）、闇の間の相手を隠す（稲光・刃の当たり・1.7m 以内だけ見せる）、硬い構えへの浅い太刀（金の弧の代わりに受けの鈍い色）。
+- カメラは cam.js の担当へ依頼（[92](92-modality.md) §6.1）。最初に足した cam.js の画（谷の滑走・居合の寄り・追走）は外した。
+
+### 48.2 測った物
+- 前後の曲線：[92](92-modality.md) §7（`shots/curve_before_s1〜5.json`・`curve_after_s1〜5.json`）。
+- 撮影（0.1 秒刻み、headless 390×844、q=high）：`shots/mod_<名前>_sheet.jpg`（chase・chase2・beat1・drum・duo・joust・throw・siege4・dark・iai・renzan・rest）。描画の最大 109 回・三角形 10.7 万・console error 0。
+- 追走の画：真後ろからだと相手が主人公に重なる（1 回目）、相手を横へずらすとカメラが家並みを向いて庇・看板が手前を横切る（2 回目）→ 相手はまっすぐ後ろ 3.8m のまま、カメラ側の横ずらしを依頼。
+- 通し（`Q=stage=N node tools/stage_run.js human 7 0`）：§48.4。
+
+### 48.3 bot の変更（前後の比べ方に効く）
+- 突進の打ちの時刻は走りながら決まるので、bot は見えている距離で合わせ直す（`plan.live`）。全ての突進に効く。
+- 突進（evade）は、読めた割合（`read`）で躱す。
+- `pro`（熟達者の方針）、`mash4`（0.12 秒ごとの 4 方向の連打）を足した。
+
+### 48.4 通し（headless、human、seed 7）
+（下に追記）

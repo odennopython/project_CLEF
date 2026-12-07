@@ -34,23 +34,28 @@
   //   path: 登場の経路の上書き, side: 前に見える時の側（±1）, mood: 'boss'（曲） }。同じセットの 2 人目は arrive 'front'＋短い経路（待ち手が立っていた所から入る）
   const T = (ov, arrive, x) => Object.assign({ b: 'teiso', ov: ov || {}, arrive: arrive || 'front' }, x || {});
   const WAIT = { z0: 15, v0: -6, T1: 0.85, T2: 0.8, x0: 1.8 };   // 待ち手の入り：15m 先（影が立っていた所）から 3.0 → 2.35 秒で並ぶ
+  // 遊びの型（docs/92）：mod＝その戦いの型（combat.js の MOD）、rest＝そのセットの前の谷（景色を見せる滑走の秒）、bossRest＝ボスの前の小休止
+  const CHASE = { z0: -20, v0: 12, z1: -7, v1: 3, zE: -4.2, T1: 0.95, T2: 0.6, x0: 2.5, x1: 0.4, xT: 0.6, yaw0: 0, turnT: 0, lead: 0.4 };   // 追走：後ろから来て、後ろ 4.2m に付く（前へ抜けない）
   const STAGE1 = {
     n: 1, id: 'nagi', title: '凪の坂',   // title は内部の呼び名（画面には出さない）
     wind: { start: 0, perSet: 0.08, boss: 1 },   // 10 セットで 0 → 0.8、ボスの後に 1（docs/87 §5.1 の段の順は uWindLvl の閾値で出る）
+    windDir: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：無風の坂＝基本だけ
     restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({}, 'front', { look: 'plain' })] },                                                                                        // 1 教えの台本（初回だけ。combat.js の teach）
       { foes: [T({ tempo: 1.08, pause: [0.45, 0.75], dmg: 1.05 }, 'pass', { look: 'benigara' })] },                                           // 2 後ろから
       { foes: [T({ tempo: 1.02, dmg: 1.4, near: [['over'], ['kesa'], ['over'], ['kesa', 'gyakuF']] }, 'front', { side: -1, look: 'moegi' })] },  // 3 大上段を初めて多く出す
       { foes: [{ b: 'neko', ov: { tempo: 1.08, delay: 0.25, dmg: 1.05, parry: 0.1 }, arrive: 'front', side: 1, look: 'nekoS' }] },                                 // 4 少し速い
-      { foes: [T({ tempo: 1.02, pause: [0.4, 0.7], dmg: 1.4 }, 'front', { side: 1, look: 'sabi' }), T({ tempo: 1.0, parry: 0.16, delay: 0.12, dmg: 1.55 }, 'front', { path: WAIT, side: 1, look: 'asagi' })] },   // 5 最初の 1 対 2（待ち手は順番を待つ）
-      { foes: [{ b: 'neko', ov: { tempo: 1.02, delay: 0.35, dmg: 1.2, parry: 0.14 }, arrive: 'front', side: -1, look: 'nekoB' }] },                                  // 6
+      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.7], dmg: 1.4 }, 'front', { side: 1, look: 'sabi' }), T({ tempo: 1.0, parry: 0.16, delay: 0.12, dmg: 1.55 }, 'front', { path: WAIT, side: 1, look: 'asagi' })] },   // 5 最初の 1 対 2（待ち手は順番を待つ）。前に谷（坂の途中で海が見える滑走）
+      { foes: [T({ tempo: 1.04, pause: [0.16, 0.3], dmg: 1.25, parry: 0.1, pref: 3.8, lat: [0.2, 0.5], near: [['kesa', 'gyakuF'], ['kesa'], ['over']], mid: [['dash'], ['dash']], far: [['dash'], ['rush']] }, 'pass', { look: 'benigara', path: CHASE, mod: { type: 'siege', from: 'back', count: 5, release: 'overtake', speed: 1.35 } })] },   // 6 坂の追走（docs/92）：後ろから迫る相手を 5 太刀受け切る → 追い抜いた所で大きく崩れる
       { foes: [T({ tempo: 1.0, pause: [0.38, 0.62], dmg: 1.55 }, 'pass', { look: 'kuri' }), T({ tempo: 0.96, parry: 0.14, delay: 0.16, dmg: 1.7 }, 'front', { path: WAIT, side: -1, look: 'shiro' })] },   // 7 2 人
       { foes: [{ b: 'neko', ov: { tempo: 1.0, delay: 0.4, dmg: 1.3, parry: 0.18 }, arrive: 'front', side: -1, look: 'plain' }] },     // 8 猫足の顔見せ（塀の上から降りてくる＝前に見える）
       { foes: [T({ tempo: 0.98, pause: [0.38, 0.62], parry: 0.14, delay: 0.16, dmg: 1.7 }, 'pass', { look: 'kaki' }), { b: 'neko', ov: { tempo: 0.98, delay: 0.4, dmg: 1.4, parry: 0.2, brk: 1.2 }, arrive: 'front', path: WAIT, side: 1, look: 'nekoB' }] },   // 9 2 人（2 人目は猫足）
       { foes: [T({ tempo: 0.9, pause: [0.34, 0.56], parry: 0.2, brk: 1.3, delay: 0.28, dmg: 1.85, near: [['kesa', 'gyakuF'], ['over'], ['kesa', 'gyakuF'], ['kesa']] }, 'front', { side: 1, look: 'enji' })] },   // 10 番太の右腕（二連が多い）
     ],
-    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'banta',   // 番太：第一形＝拍子木を打ってから打つ（長い予兆）、第二形＝拍子木を捨てる（予兆は短く、半拍ずらす）
+    bossRest: 4,
+    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'banta', mod: { type: 'beat', phase: 1, bpm: 76, cue: 'clap', phrases: [[['kesa', 0], ['over', 2]], [['kesa', 0], ['gyakuF', 1], ['over', 3]], [['over', 0], ['kesa', 2], ['gyakuF', 3]]] },   // 第一形＝拍子木の拍（docs/92）：打つ一拍前に「カン」、打ちは拍の上
+      // 番太：第一形＝拍子木を打ってから打つ（長い予兆）、第二形＝拍子木を捨てる（予兆は短く、半拍ずらす）
       ov: { tempo: 0.98, pause: [0.34, 0.58], parry: 0.2, brk: 1.5, dmg: 1.97, delay: 0.35, phases: 2, away: 0.5, read: 0.2,
         near: [['kesa', 'gyakuF'], ['over'], ['kesa'], ['over', 'kesa']], mid: [['dash'], ['approach']], far: [['approach'], ['rush']] } },
   };
@@ -60,20 +65,22 @@
   const STAGE2 = {
     n: 2, id: 'nishibi', title: '西日の通り',
     wind: { start: 0, perSet: 0.08, boss: 1 },
+    windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：追い風の通り、組6〜8 で向かい風に反転（転）
     restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.1, parry: 0.12 }, 'front', { side: -1, look: 'nekoS' })] },                                                                                  // 1 猫足（窓の読みは細かい）
       { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.19, parry: 0.15 }, 'pass', { look: 'nekoG' })] },                                                                                              // 2 後ろから追い抜く猫足
       { foes: [T({ tempo: 1.0, pause: [0.38, 0.6], dmg: 1.27, parry: 0.12 }, 'front', { side: 1, look: 'suzume' }), T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.32, parry: 0.14, delay: 0.14 }, 'front', { path: WAIT, side: -1, look: 'suzume' })] },   // 3 最初の 1 対 2（小柄な定速会）
-      { foes: [N({ tempo: 1.22, delay: 0.4, dmg: 1.44, parry: 0.16, brk: 1.0 }, 'front', { side: 1, look: 'deshi' })] },                                                                           // 4 溜めを伸ばす猫足（予兆が長い）
+      { foes: [N({ tempo: 1.22, delay: 0.4, dmg: 1.44, parry: 0.16, brk: 1.0, ward: 0.35 }, 'front', { side: 1, look: 'deshi', mod: { type: 'kata' } })] },                                                                           // 4 溜めを伸ばす猫足（予兆が長い）
       { foes: [N({ tempo: 1.0, delay: 0.4, dmg: 1.27, parry: 0.18 }, 'front', { side: -1, look: 'nekoM' }), T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.36, parry: 0.14, delay: 0.16 }, 'front', { path: WAIT, side: 1, look: 'suzume' })] },   // 5 猫足＋定速会
-      { foes: [T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.4, parry: 0.14, delay: 0.14 }, 'pass', { look: 'suzume' }), T({ tempo: 0.96, pause: [0.34, 0.54], dmg: 1.44, parry: 0.16, delay: 0.2 }, 'front', { path: WAIT, side: -1, look: 'sumi' })] },   // 6 定速会の 2 人
-      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.36, parry: 0.2 }, 'front', { side: 1, look: 'nekoG' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.44, parry: 0.22 }, 'front', { path: WAIT, side: -1, look: 'nekoM' })] },   // 7 猫足の 2 人（鈴の高さが違う）
+      { rest: 3.5, foes: [T({ tempo: 1.0, pause: [0.3, 0.5], dmg: 1.3, parry: 0.12 }, 'pass', { look: 'suzume', mod: { type: 'beat', bpm: 88, cue: 'drum', phrases: [[['kesa', 0], ['gyakuF', 1], ['kesa', 3]], [['kesa', 0], ['kesa', 2], ['gyakuF', 3]], [['over', 0], ['kesa', 2], ['gyakuF', 3], ['kesa', 5]]] } })] },   // 6 祭りの太鼓（docs/92）：どん・どん・（休）・どん の拍で打つ。前に谷（アーケードを抜けて参道へ）
+      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.36, parry: 0.2 }, 'front', { side: 1, look: 'nekoG', mod: { type: 'duo', swap: 0.8 } }), N({ tempo: 0.98, delay: 0.46, dmg: 1.44, parry: 0.22 }, 'front', { path: WAIT, side: -1, look: 'nekoM' })] },   // 7 猫足の 2 人（鈴の高さが違う）
       { foes: [T({ tempo: 0.96, pause: [0.34, 0.54], dmg: 1.49, parry: 0.18, delay: 0.2 }, 'pass', { look: 'kaki' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.49, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 8 定速会＋猫足
       { foes: [N({ tempo: 0.96, delay: 0.46, dmg: 1.53, parry: 0.22, brk: 1.1 }, 'front', { side: -1, look: 'nekoS' }), T({ tempo: 0.94, pause: [0.32, 0.52], dmg: 1.57, parry: 0.2, delay: 0.24 }, 'front', { path: WAIT, side: 1, look: 'suzume' })] },   // 9 猫足＋定速会
       { foes: [N({ tempo: 0.92, delay: 0.5, dmg: 1.66, parry: 0.24, brk: 1.25, read: 0.5 }, 'front', { side: 1, look: 'deshi' })] },                                                               // 10 招きの弟子（白い布を巻いた猫足）
     ],
-    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki',   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
+    bossRest: 4,
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki', mod2: { type: 'beat', bpm: 96, cue: 'drum', phrases: [[['quick', 0], ['quick2', 1], ['kesa', 3]], [['kesa', 0], ['thrust', 2]], [['quick', 0], ['quick2', 1], ['sweep', 3]], [['thrust', 0], ['quick', 2], ['quick2', 3]]] },   // 第二形＝祭りの太鼓の上の手招き（docs/92・docs/89 S-2）   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
       ov: { tempo: 0.9, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.74, phases: 2, away: 0.6, read: 0.5, counter: 0.3 } },
   };
   // ステージ4「灯の消える街」（再開発の足場と高架・夜の雨と強風。docs/87 §5.4、docs/78 §36）。風は最初から強い（0.6〜。4 戦ぶん上がって、ボスで 1）。敵は鳶が主（桔梗紫の法被・大柄・長い予兆と遅らせ）、燕の代役（群青の猫足）、定速会の小柄な者。
@@ -81,20 +88,22 @@
   const STAGE4 = {
     n: 4, id: 'tomoshibi', title: '灯の消える街',
     wind: { start: 0.6, perSet: 0.04, boss: 1 },
+    windDir: [1, 1, -1, -1, 1, 1, -1, -1, -1, 1, -1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：嵐：向きが組ごとに入れ替わり、突風（強さ 0.6 から）
     restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({ tempo: 1.12, pause: [0.5, 0.8], delay: 0.2, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'tobi' })] },                                                                               // 1 鳶（長い予兆）
       { foes: [T({ tempo: 1.1, pause: [0.46, 0.76], delay: 0.28, dmg: 1.4, parry: 0.14 }, 'pass', { look: 'tobiB' })] },                                                                                      // 2 後ろから
       { foes: [T({ tempo: 1.08, pause: [0.44, 0.7], delay: 0.26, dmg: 1.45, parry: 0.14 }, 'front', { side: 1, look: 'tobi' }), N({ tempo: 0.98, delay: 0.3, dmg: 1.45, parry: 0.14 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 3 鳶＋燕
       { foes: [T({ tempo: 1.08, pause: [0.44, 0.7], delay: 0.32, dmg: 1.5, parry: 0.16 }, 'front', { side: -1, look: 'tobiC' }), N({ tempo: 1.0, delay: 0.38, dmg: 1.38, parry: 0.18 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 4 鳶＋猫足
-      { foes: [T({ tempo: 1.06, pause: [0.42, 0.68], delay: 0.3, dmg: 1.55, parry: 0.16 }, 'front', { side: 1, look: 'tobiB' }), T({ tempo: 1.04, pause: [0.4, 0.64], delay: 0.34, dmg: 1.6, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'tobi' })] },   // 5 鳶の 2 人
-      { foes: [T({ tempo: 1.0, pause: [0.34, 0.56], dmg: 1.6, parry: 0.16, delay: 0.2 }, 'pass', { look: 'suzume' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.62, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'sumi' })] },   // 6 連雀の代役（小柄な定速会）
+      { foes: [T({ tempo: 1.06, pause: [0.22, 0.4], delay: 0.3, dmg: 1.55, parry: 0.16 }, 'front', { side: 1, look: 'tobiB', mod: { type: 'siege', count: 6, release: 'gust' } }), T({ tempo: 1.04, pause: [0.4, 0.64], delay: 0.34, dmg: 1.6, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'tobi' })] },   // 5 鳶の 2 人
+      { foes: [T({ tempo: 1.0, pause: [0.34, 0.56], dmg: 1.6, parry: 0.16, delay: 0.2, ward: 0.4 }, 'pass', { look: 'suzume', mod: { type: 'kata' } }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.62, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'sumi' })] },   // 6 連雀の代役（小柄な定速会）
       { foes: [T({ tempo: 1.05, pause: [0.4, 0.64], delay: 0.3, dmg: 1.65, parry: 0.18 }, 'pass', { look: 'tobiC' }), T({ tempo: 0.96, pause: [0.34, 0.56], dmg: 1.66, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'kaki' })] },   // 7 鳶＋定速会
-      { foes: [N({ tempo: 0.96, delay: 0.42, dmg: 1.55, parry: 0.22 }, 'front', { side: 1, look: 'tsubame' }), T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.72, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tobi' })] },   // 8 燕＋鳶
+      { foes: [N({ tempo: 0.96, delay: 0.42, dmg: 1.55, parry: 0.22 }, 'front', { side: 1, look: 'tsubame', mod: { type: 'dark', lead: 0.62 } }), T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.72, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tobi', mod: { type: 'dark', lead: 0.62 } })] },   // 8 燕＋鳶、稲光の読み（docs/92）：闇の中、稲光の一瞬だけ相手が見える。光から一拍で刃
       { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], delay: 0.34, dmg: 1.74, parry: 0.2, brk: 1.1 }, 'front', { side: -1, look: 'tobiB' }), T({ tempo: 1.02, pause: [0.38, 0.6], delay: 0.38, dmg: 1.68, parry: 0.24 }, 'front', { path: WAIT, side: 1, look: 'tobiC' })] },   // 9 鳶の 2 人
       { foes: [T({ tempo: 0.98, pause: [0.36, 0.56], delay: 0.36, dmg: 1.82, parry: 0.22, brk: 1.25, read: 0.3 }, 'front', { side: 1, look: 'wakashu' })] },                                                  // 10 小さな纏を持つ若い衆
     ],
-    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'matoi',   // 纏持ち：第一形＝纏を回す（房が水平に開き切った時が打ち）、第二形＝雨で房が重く、回りが遅い（溜めが長く遅らせが増える）
+    bossRest: 4,
+    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'matoi', mod2: { type: 'dark', lead: 0.62 },   // 第二形＝停電の闇（稲光で読む。docs/92・docs/89 S-2）   // 纏持ち：第一形＝纏を回す（房が水平に開き切った時が打ち）、第二形＝雨で房が重く、回りが遅い（溜めが長く遅らせが増える）
       ov: { tempo: 1.0, pause: [0.4, 0.62], parry: 0.24, brk: 1.5, dmg: 1.78, delay: 0.4, phases: 2, away: 0.5, read: 0.3,
         near: [['kesa', 'gyakuF'], ['over'], ['kesa'], ['over', 'kesa']], mid: [['dash'], ['approach']], far: [['approach'], ['rush']] } },
   };
@@ -103,20 +112,22 @@
   const STAGE3 = {
     n: 3, id: 'negura', title: '河川敷と鉄橋',
     wind: { start: 0.1, perSet: 0.05, boss: 0.7 },
+    windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, 1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：川風は向かい、組6〜8 で追いに反転（転）、ボスは追い
     restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [T({ tempo: 1.04, pause: [0.4, 0.62], dmg: 1.13, parry: 0.14, delay: 0.16 }, 'front', { side: -1, look: 'kawara' })] },                                                                          // 1 河原の定速会
       { foes: [N({ tempo: 1.04, delay: 0.38, dmg: 1.18, parry: 0.16 }, 'pass', { look: 'tsubame' })] },                                                                                                        // 2 後ろから燕
       { foes: [T({ tempo: 1.0, pause: [0.38, 0.6], dmg: 1.23, parry: 0.16, delay: 0.2 }, 'front', { side: 1, look: 'kawara' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.23, parry: 0.16 }, 'front', { path: WAIT, side: -1, look: 'nekoG' })] },   // 3 定速会＋猫足
-      { foes: [N({ tempo: 1.1, delay: 0.42, dmg: 1.28, parry: 0.18, brk: 1.0 }, 'front', { side: -1, look: 'tsubame' })] },                                                                                  // 4 溜めの長い燕
+      { foes: [N({ tempo: 1.06, delay: 0.2, dmg: 1.2, parry: 0.14, brk: 1.0, pref: 7.0, away: 0.9, hop: 4.0, close: [['quick', 'retreat']], near: [['retreat', 'rush'], ['rush']], mid: [['rush'], ['leap']], far: [['rush'], ['rush'], ['leap'], ['approach']] }, 'front', { side: -1, look: 'tsubame', mod: { type: 'joust' } })] },   // 4 燕の擦れ違い（docs/92）：遠くから抜けていく突進。見切れば抜けた背へ深く斬れる
       { foes: [T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.31, parry: 0.16, delay: 0.22 }, 'pass', { look: 'kawara' }), T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.32, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: 1, look: 'suzume' })] },   // 5 定速会の 2 人
-      { foes: [N({ tempo: 1.0, delay: 0.44, dmg: 1.35, parry: 0.2 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.37, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 6 猫足の 2 人（鈴違い・燕）
-      { foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.38, parry: 0.18, delay: 0.26 }, 'front', { side: -1, look: 'kaki' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.40, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoG' })] },   // 7 定速会＋猫足
+      { rest: 4, foes: [N({ tempo: 1.0, delay: 0.44, dmg: 1.35, parry: 0.2 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.46, dmg: 1.37, parry: 0.2 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 6 猫足の 2 人（鈴違い・燕）。前に谷（鉄橋を電車が渡る）
+      { foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.38, parry: 0.18, delay: 0.26, ward: 0.4 }, 'front', { side: -1, look: 'kaki', mod: { type: 'kata' } }), N({ tempo: 0.98, delay: 0.46, dmg: 1.40, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoG' })] },   // 7 定速会＋猫足
       { foes: [N({ tempo: 0.96, delay: 0.48, dmg: 1.42, parry: 0.22, brk: 1.1 }, 'pass', { look: 'nekoM' }), T({ tempo: 0.96, pause: [0.32, 0.52], dmg: 1.44, parry: 0.2, delay: 0.28 }, 'front', { path: WAIT, side: -1, look: 'kawara' })] },   // 8 猫足＋定速会
-      { foes: [T({ tempo: 0.94, pause: [0.32, 0.5], dmg: 1.45, parry: 0.2, delay: 0.3, brk: 1.1 }, 'front', { side: 1, look: 'sumi' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.47, parry: 0.24 }, 'front', { path: WAIT, side: -1, look: 'tsubame' })] },   // 9 定速会＋燕
+      { foes: [T({ tempo: 0.94, pause: [0.32, 0.5], dmg: 1.45, parry: 0.2, delay: 0.3, brk: 1.1 }, 'front', { side: 1, look: 'sumi' }), N({ tempo: 1.0, delay: 0.2, dmg: 1.3, parry: 0.2, pref: 7.2, away: 0.85, hop: 3.5, close: [['quick', 'retreat']], near: [['retreat', 'nage'], ['quick', 'retreat']], mid: [['nage'], ['retreat', 'nage'], ['dash']], far: [['nage'], ['nage', 'nage'], ['approach']] }, 'front', { path: WAIT, side: -1, look: 'tsubame', mod: { type: 'throw' } })] },   // 9 定速会＋燕の投げ刃（docs/92）：遠間から刃が飛ぶ＝風乗りの見せ場
       { foes: [N({ tempo: 0.92, delay: 0.5, dmg: 1.50, parry: 0.24, brk: 1.2, read: 0.45 }, 'front', { side: -1, look: 'nekoB' })] },                                                                        // 10 群れの先導（鈴の強い猫足）
     ],
-    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'muku',   // 椋：群れのまとめ役。第一形＝定速の型（間を取る）、第二形＝猫足の型（群れが入れ替わるように速く変わる）
+    bossRest: 4,
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'muku', mod: { type: 'kata', phase: 1, ov: { ward: 0.4 } }, mod2: { type: 'joust', ov: { ward: 1, pref: 7.0, away: 0.9, hop: 4.0, close: [['quick', 'retreat']], near: [['retreat', 'rush'], ['rush']], mid: [['rush'], ['leap']], far: [['rush'], ['rush'], ['leap'], ['approach']] } },   // 第一形＝群れの構え（硬い。技で崩す）、第二形＝鉄橋の下の擦れ違い（docs/92・docs/89 S-2：招きと同じ列だった）   // 椋：群れのまとめ役。第一形＝定速の型（間を取る）、第二形＝猫足の型（群れが入れ替わるように速く変わる）
       ov: { tempo: 0.92, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.54, phases: 2, away: 0.55, read: 0.5, counter: 0.3 } },
   };
   // ステージ5「防波堤と灯台」（海沿いの防波堤、深夜の嵐 → 台風の眼 → 吹き返し → 朝焼け。docs/87 §5.5、docs/78 §37）。最終ステージ＝難度は最後。
@@ -126,6 +137,7 @@
   const STAGE5 = {
     n: 5, id: 'hasu', title: '防波堤と灯台',
     wind: { start: 0.7, perSet: 0.03, boss: 1 },   // 戦いの間は強い風（上限 1。min(boss, …) なので 0 にできない）。ボスを倒した後の凪（0）と朝の微風は stage5.js が書く
+    windDir: [-1, -1, -1, -1, -1, 0, 1, 1, -1, -1, -1],   // 風の向き（docs/93 §4.3。+1＝追い風、−1＝向かい風、組ごと）：嵐の向かい風。組6 は台風の眼（無風）、組7〜8 は吹き返しの追い風
     restart: [0, 5, 10],   // 負けたら戻る戦い：ステージの最初／組5（中間）／組10（ボス前）の 3 か所のうち、負けた戦いより前で一番近い所から（救済なし。docs/01）
     sets: [
       { foes: [M({ tempo: 1.06, pause: [0.42, 0.7], read: 0.3, counter: 0.12, parry: 0.14, brk: 1.4, delay: 0.2, dmg: 1.342, away: 0.3, hop: 1.4 }, 'front', { side: -1, look: 'kage' })] },                                                                         // 1 影（鏡の型。段 1：灯台の光の帯が雨の中に見える）
@@ -133,17 +145,35 @@
       { foes: [T({ tempo: 1.04, pause: [0.38, 0.62], dmg: 1.408, parry: 0.16, delay: 0.2, brk: 1.3 }, 'front', { side: 1, look: 'sumi' }), M({ tempo: 1.02, pause: [0.4, 0.64], read: 0.3, parry: 0.16, brk: 1.4, delay: 0.24, dmg: 1.408, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: -1, look: 'kage' })] },   // 3 定速会＋影
       { foes: [N({ tempo: 0.96, delay: 0.46, dmg: 1.441, parry: 0.2, brk: 1.0 }, 'front', { side: -1, look: 'nekoG' })] },                                                                                                                                              // 4 猫足
       { foes: [M({ tempo: 1.02, pause: [0.38, 0.62], read: 0.34, parry: 0.18, brk: 1.3, delay: 0.26, dmg: 1.474, away: 0.3, hop: 1.4 }, 'front', { side: 1, look: 'kageB' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.491, parry: 0.2, brk: 1.0 }, 'front', { path: WAIT, side: -1, look: 'nekoM' })] },   // 5 影＋猫足（襷が柵に並ぶ）
-      { foes: [T({ tempo: 0.98, pause: [0.34, 0.56], dmg: 1.524, parry: 0.2, delay: 0.24, brk: 1.2, near: [['kesa', 'gyakuF'], ['over'], ['kesa', 'gyakuF'], ['kesa']] }, 'front', { side: -1, look: 'sabi' })] },                                                  // 6 台風の眼（風と雨が一瞬止まる）：定速会の古株
-      { foes: [M({ tempo: 1.0, pause: [0.36, 0.58], read: 0.38, parry: 0.2, brk: 1.3, delay: 0.28, dmg: 1.557, away: 0.3, hop: 1.4 }, 'pass', { look: 'kage' }), M({ tempo: 0.98, pause: [0.34, 0.56], read: 0.4, parry: 0.2, brk: 1.3, delay: 0.3, dmg: 1.573, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: 1, look: 'kageB' })] },   // 7 影 2 人
-      { foes: [T({ tempo: 0.96, pause: [0.32, 0.52], dmg: 1.607, parry: 0.22, delay: 0.26, brk: 1.2, near: [['kesa', 'gyakuF'], ['over', 'kesa'], ['kesa'], ['over']] }, 'front', { side: 1, look: 'agyo' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.623, parry: 0.24, brk: 1.0 }, 'front', { path: WAIT, side: -1, look: 'ungyo' })] },   // 8 阿吽（一組。強い形）
+      { foes: [T({ tempo: 1.0, pause: [0.34, 0.56], dmg: 1.3, parry: 0.2, brk: 1.3, pref: 3.4 }, 'front', { side: -1, look: 'sabi', mod: { type: 'iai', wait: [1.4, 3.2] } })] },   // 6 眼のかすめの居合（docs/92）：風も雨も止んだ無音で、静止から一太刀                                                  // 6 台風の眼（風と雨が一瞬止まる）：定速会の古株
+      { rest: 3.5, foes: [M({ tempo: 1.0, pause: [0.36, 0.58], read: 0.38, parry: 0.2, brk: 1.3, delay: 0.28, dmg: 1.557, away: 0.3, hop: 1.4 }, 'pass', { look: 'kage' }), M({ tempo: 0.98, pause: [0.34, 0.56], read: 0.4, parry: 0.2, brk: 1.3, delay: 0.3, dmg: 1.573, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: 1, look: 'kageB' })] },   // 7 影 2 人
+      { foes: [T({ tempo: 0.96, pause: [0.32, 0.52], dmg: 1.607, parry: 0.22, delay: 0.26, brk: 1.2, near: [['kesa', 'gyakuF'], ['over', 'kesa'], ['kesa'], ['over']], ward: 0.4 }, 'front', { side: 1, look: 'agyo', mod: { type: 'kata' } }), N({ tempo: 0.94, delay: 0.5, dmg: 1.623, parry: 0.24, brk: 1.0 }, 'front', { path: WAIT, side: -1, look: 'ungyo' })] },   // 8 阿吽（一組。強い形）
       { foes: [N({ tempo: 0.94, delay: 0.5, dmg: 1.64, parry: 0.24, brk: 1.1 }, 'pass', { look: 'nekoS' }), T({ tempo: 0.94, pause: [0.32, 0.52], dmg: 1.656, parry: 0.24, delay: 0.3, brk: 1.2 }, 'front', { path: WAIT, side: 1, look: 'kaki' })] },   // 9 猫足＋定速会
-      { foes: [M({ tempo: 0.96, pause: [0.32, 0.54], read: 0.42, counter: 0.2, parry: 0.24, brk: 1.4, delay: 0.32, dmg: 1.697, away: 0.3, hop: 1.4 }, 'front', { side: 1, look: 'kageB' }), M({ tempo: 0.94, pause: [0.3, 0.5], read: 0.45, counter: 0.22, parry: 0.26, brk: 1.4, delay: 0.34, dmg: 1.74, away: 0.3, hop: 1.4 }, 'front', { path: WAIT, side: -1, look: 'kage' })] },   // 10 灯台の下の影 2 人
+      { foes: [M({ tempo: 1.0, pause: [0.24, 0.4], read: 0.2, counter: 0.08, parry: 0.08, brk: 3.0, delay: 0.2, dmg: 1.3, away: 0.2, hop: 1.2 }, 'front', { side: 1, look: 'kageB', mod: { type: 'renzan' } }), M({ tempo: 1.0, pause: [0.24, 0.4], read: 0.2, counter: 0.08, parry: 0.08, brk: 3.0, delay: 0.2, dmg: 1.3, away: 0.2, hop: 1.2 }, 'front', { path: WAIT, side: -1, look: 'kage', mod: { type: 'renzan' } }), M({ tempo: 1.0, pause: [0.24, 0.4], read: 0.2, counter: 0.08, parry: 0.08, brk: 3.0, delay: 0.2, dmg: 1.3, away: 0.2, hop: 1.2 }, 'front', { path: WAIT, side: 1, look: 'kageB', mod: { type: 'renzan' } })] },   // 10 影の連斬（docs/92）：脆い影 3 人が続けて来る＝弾いて一太刀で抜ける解放。ボスの前の山を下りる
     ],
-    boss: { b: 'mufu', mood: 'boss', arrive: 'pass', look: 'mufu5',   // 無風：第一形＝鏡（ナギの型を返す）、第二形＝居合（眼の中。ほぼ動かず、一拍待ち、強い弾き返し）。lat・away・hop を小さく（動かない）、pause を長く、delay・parry を高く
+    bossRest: 5,
+    boss: { b: 'mufu', mood: 'boss', arrive: 'pass', look: 'mufu5', mod: { type: 'iai', phase: 2, wait: [1.0, 2.6] },   // 第二形＝眼の中の居合（docs/92）   // 無風：第一形＝鏡（ナギの型を返す）、第二形＝居合（眼の中。ほぼ動かず、一拍待ち、強い弾き返し）。lat・away・hop を小さく（動かない）、pause を長く、delay・parry を高く
       ov: { tempo: 0.94, pause: [0.4, 0.66], parry: 0.46, brk: 1.5, dmg: 1.822, delay: 0.72, phases: 2, away: 0.18, hop: 0.9, lat: [0.3, 0.6], read: 0.7, counter: 0.45 } },
   };
   const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3, 4: STAGE4 };
   DEFS[5] = STAGE5;   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
+
+  // ───────────────────────── 難度曲線（docs/92 §5） ─────────────────────────
+  // 目標の負け率（human bot、その戦いだけを切り出して 1 回。bot の腕は仮定）：導入 → 習熟 → 試練 → 解放（組10 で一度下げる）→ 谷 → ボス。
+  //   ステージの最初の組は前のステージの組10 より易しく、ステージが進むほど全体を少し上げる。新しい型の初出は単体で、試練の山より低く（安全に見せる）。
+  //   CURVE＝その目標に合わせた「受ける被害」の倍率（tools/curve_tune.js で探した値。表の dmg に掛ける）。?nocurve で掛けない（測る用）
+  const ARC = [0.008, 0.012, 0.018, 0.022, 0.026, 0.03, 0.034, 0.04, 0.048, 0.026], LIFT = { 1: 0, 2: 0.002, 3: 0.004, 4: 0.006, 5: 0.008 }, BOSS = { 1: 0.16, 2: 0.18, 3: 0.19, 4: 0.24, 5: 0.27 };
+  const NEWMOD = { siege: 1, beat: 1, duo: 1, joust: 1, throw: 1, dark: 1, iai: 1, kata: 1 };
+  const curveTarget = (n, f) => { if (f.boss) return BOSS[n] || 0.15; if (f.mod && f.mod.type === 'renzan') return 0.01;
+    let t = (ARC[f.set] || 0.03) + (LIFT[n] || 0); if (f.foe > 0) t *= 0.7; if (f.mod && NEWMOD[f.mod.type]) t = Math.min(t, 0.025); return t; };
+  const CURVE = {};   // tools/curve_tune.js の出力（300 回、seed 5、2026-12-07。回り斬り 20→12・突進の躱し・構えの硬い相手を入れた後）。ボスは被害の段差（何太刀で倒れるか）で目標に合わせ切れないので、手で段を選んだ。通し（tools/curve_bot.js）で目標を大きく越えた組は手で下げた（docs/92 §5）
+  CURVE[1] = [1,1.325,1,1.325,1.544,1,1.038,1.325,1.134,1.1,1.325,1.325,1,1];   // ボス 1.0＝16%（0.985 では 6%）
+  CURVE[2] = [1,1,1.763,1,0.846,1.0,1,1.763,0.778,1.052,1.325,1.024,1.216,1.325,0.915,1.3];   // ボス 1.3＝18%
+  CURVE[3] = [1.325,1.106,1,1,1.216,1.2,1,1.0,1,1,1.065,1.106,1.2,1.544,1.0,1,1.27];   // ボス 1.27＝19%
+  CURVE[4] = [1,1,1,1,1,1,0.833,1,1,1,1.0,1.0,0.97,1,1.1,1.1,1,1.1];   // 組7 は 1.0、組9 は 1.1（通しの測定で目標を越えたので下げた）。ボス 1.1＝24%（1.079 では 6%）
+  CURVE[5] = [0.75,1,1,1.106,1.052,1.216,1,1,1,1,1,0.942,1,1.1,1,1,1,1.2];   // 組1・2 は 0.75・1（前のステージの組10 より易しく）。ボス 1.2＝27%
+  const applyCurve = (def) => { const k = CURVE[def.n]; if (!k || Q.has('nocurve')) return; let i = 0;
+    for (const st of def.sets.concat([{ foes: [def.boss] }])) for (const fo of st.foes) { const m = k[i++]; if (m && fo.ov) fo.ov = Object.assign({}, fo.ov, { dmg: (fo.ov.dmg || 1) * m }); } };
 
   // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
   const UNLOCKS = { 1: 'mawari', 2: 'kazenori' };   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く
@@ -195,7 +225,7 @@
     advance: null,
   };
   // 戦いの見た目（chars.js の LOOKS の名前）：duel:start の { set, foe } から引く。ボスは set＝セット数。stages に look が無ければ null（元の姿）
-  S.lookOf = (d) => { const def = S.current; if (!def || !d) return null; const st = d.set < def.sets.length ? def.sets[d.set] : { foes: [def.boss] }, f = st && st.foes[d.foe]; return (f && f.look) || null; };
+  S.lookOf = (d) => { const def = S.current; if (!def || !d) return null; if (d.look) return d.look;   /* 交互の 2 人（docs/92）：残った方の見た目 */ const st = d.set < def.sets.length ? def.sets[d.set] : { foes: [def.boss] }, f = st && st.foes[d.foe]; return (f && f.look) || null; };
   S.max = Math.max(...Object.keys(DEFS).map(Number));
 
   // ?stage の既定：指定が無ければ保存の次のステージ。?stage=0 は旧の 3 戦。定義の無い番号も旧の 3 戦（世界の昼夜は mat.js が ?stage=1 の時だけ昼）
@@ -208,4 +238,6 @@
   S.n = DEFS[q] ? q : 0;
   S.ring = Q.has('ring') && S.n === 1;
   S.current = S.ring ? ringDef() : (DEFS[S.n] || null);
+  if (S.current && !S.ring) applyCurve(S.current);   // 環はステージ1の素の値のまま（環の調整は docs/78 §34）
+  S.curveTarget = curveTarget; S.CURVE = CURVE;
 })();

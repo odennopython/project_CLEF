@@ -32,6 +32,31 @@ export function makePresent(o) {
     u = clamp(u, 0.42, 0.7); const p = _bg.clone().lerp(_bt, u), dir = _bt.clone().sub(_bg).normalize(); PR.stat.contact = { u: +u.toFixed(2), y: +p.y.toFixed(2), 刃の仰角: +(Math.asin(dir.y) * 180 / Math.PI).toFixed(1), gap: e && e.grip ? +segDist(_bg, _bt, _eg, _et).toFixed(3) : null }; (PR.stat.contacts = PR.stat.contacts || []).push(PR.stat.contact); return { p, dir }; };   // gap＝刃と得物の線分の最短距離（m。受け・弾きの『当たっている』の測り、docs/78 §24）
   PR.after = [];
 
+  // ── 遊びの型（docs/92）：見せ方だけ。規則は combat.js の MOD ──
+  //   dark＝闇：相手は稲光の一瞬（0.32 秒）・刃が出てから当たりまで・崩れの間・近い時だけ見える（光の設定が「切る」なら常に見える）
+  //   duo＝交互の 2 人：入れ替わった瞬間（道の先 12m）に見た目を替える。throw＝投げ刃：手から主人公の胸へ飛ぶ小さな刃（1 描画・8 三角形）
+  const MROLE = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // chars.js の LOOK_MOTION と同じ（見た目 → 動きの役）
+  const MD = { flashRt: -9, proj: null, mesh: null };
+  R.bus.on('k', (ev) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return;
+    if (ev.type === 'modFlash') MD.flashRt = S.rt;
+    else if (ev.type === 'modSwap' && e.setLook) { e.setLook(ev.look || 'plain'); e.mrole = MROLE[ev.look] || null; }
+    else if (ev.type === 'modRelease') { cam.kick(0.5); cam.fovPunch(2.5); }
+    else if (ev.type === 'modRest') { if (cam.glide) cam.glide(ev.dur); }
+    else if (ev.type === 'modBeat' && ev.strike) cam.fovPunch(0.5);
+    else if (ev.type === 'strike' && ev.name === 'nage') { const a = S.action; if (a) { const gp = V(); if (e.grip) { e.root.updateMatrixWorld(true); e.grip(gp); } else e.chest(gp); MD.proj = { t0: S.gt, dur: a.S, id: a.id, from: ride.worldToLocal(gp) }; } }
+    else if (ev.type === 'fightStart' || ev.type === 'defeat') MD.proj = null; });
+  const projMesh = () => { if (MD.mesh) return MD.mesh; const g = new THREE.OctahedronGeometry(0.11, 0); g.scale(1.9, 0.22, 0.55);
+    const m = MD.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe8efff, fog: false })); m.frustumCulled = false; m.visible = false; m.name = 'nage'; ride.add(m); return m; };
+  function projTick(S) { const q = MD.proj; if (!q) { if (MD.mesh) MD.mesh.visible = false; return; }
+    const a = S.action, u = (S.gt - q.t0) / Math.max(0.05, q.dur); if (u >= 1 || !a || a.id !== q.id || a.resolved) { MD.proj = null; if (MD.mesh) MD.mesh.visible = false; return; }
+    const m = projMesh(), to = ride.worldToLocal(hero.chest(V())), p = q.from.clone().lerp(to, u); p.y += Math.sin(Math.PI * u) * 0.35;   // 低い弧で飛ぶ
+    m.position.copy(p); m.rotation.set(0, Math.atan2(to.x - q.from.x, to.z - q.from.z), S.gt * 26); m.visible = true; }
+  function darkHide(S, e) { const M = S.M; if (!M || M.type !== 'dark') return false; const f = R.cfg && R.cfg.motion && R.cfg.motion.flash; if (f === 'off') return false;
+    if (S.rt - MD.flashRt < 0.32) return false; if (!['stalk', 'approach', 'attack', 'open', 'retreat', 'retreatStart'].includes(S.mode)) return false;
+    const a = S.action; if (a && ((!a.resolved && S.gt >= a.T - a.S - 0.04) || (a.resolved && S.gt < a.T + a.F))) return false;
+    return S.dirPE().d > 1.7; }
+  PR.mod = MD;
+
   // ── 人物の置き方（毎コマ）──
   function place(who, st, x, z, yaw, mirrored, dtG, idle, slide, S) {
     if (!st.init) { st.x = x; st.z = z; st.vx = st.vz = 0; st.init = true; }
@@ -144,7 +169,8 @@ export function makePresent(o) {
       // 解放の技（docs/78 §34）：使った瞬間の光。言葉は無い。回り斬り＝金の流れが横へ、風乗り＝氷の流れが前へ
       case 'mawari': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-(ev.side || 1) * 3, 0.4, 1.5), COL.warm, 10, 1.2, 0.35); cam.fovPunch(4); FE.rays(0.35, 0); break; }
       case 'kazenori': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 0.6, 5), COL.ice, 16, 1.0, 0.4); cam.fovPunch(7); FE.rays(0.45, 0); break; }
-      case 'cut': { const big = !!ev.big, ep = e.chest(V()), el = ride.worldToLocal(ep.clone());
+      case 'cut': if (ev.ward && !ev.big) { e.play('uke'); note('e:uke'); fx.trailTint(DULL, 0.5, 0.15); PR.after.push(() => { const c = bladeContact(); fx.clang(c.p, { n: 36, power: 1.8, axis: e.chest(V()).sub(hero.chest(V())), big: 3 }); }); cam.kick(0.4); break; }   // 構えの硬い相手（ward）への技でない太刀＝浅い：金の弧を出さず、受けと同じ鈍い色（docs/89 M-5。削れていないことを画で）
+      { const big = !!ev.big, ep = e.chest(V()), el = ride.worldToLocal(ep.clone());
         // 法則「火花＝刃と刃。光の弧と三日月＝斬れた」：斬れた時は火花を出さない。弧を金へ染め、相手の足元の水しぶきと舞う光の粒で世界が応える
         fx.trailTint(COL.gold, big ? 1.0 : 1.2, 0.3, big ? 0.25 : 0.4);
         /* 弧の上の光の粒はやめた：見えるようになると、刃の上に白い玉が並んだ（撮って確認）。斬れた手応えは金に閃く弧だけ */
@@ -386,12 +412,14 @@ export function makePresent(o) {
     downTick(S, rdt);
     const corpse = PR.kill && PR.kill.e !== e ? PR.kill.e : null;   // 倒れて転がっている前の相手（次の相手がもう居る）
     if (e && PR.reviveNext && e !== corpse) { PR.reviveNext = false; if (e.revive) e.revive(); e.play('ride', { snap: true }); }
-    if (e) { if (o.held && o.held(e)) e.root.visible = false; else if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true;   /* held：次の相手の絵が GPU に載るまで描かない（main.js、docs/78 §28） */ const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive'].includes(S.mode);
+    if (e) { if (o.held && o.held(e)) e.root.visible = false; else if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true;   /* held：次の相手の絵が GPU に載るまで描かない（main.js、docs/78 §28） */ const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive', 'swap'].includes(S.mode);
+      if (darkHide(S, e)) e.root.visible = false;   // 闇の区間（docs/92）
       if (!(PR.kill && PR.kill.e === e && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
       killTick(S, rdt);
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     waiterTick(S, e, rdt);
+    projTick(S);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }

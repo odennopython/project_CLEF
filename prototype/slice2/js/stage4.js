@@ -22,6 +22,8 @@ if (STAGE4 && R.bus) {
     if (si === 0) { S4.out = 0; U.uOut.value = 0; }
     else if (d && d.restart) { S4.out = OUT_OF[si - 1] || 0; U.uOut.value = S4.out; }   // 負けて最初からなら、街の灯は全部戻る
   });
+  // 稲光の読み（docs/92）：闇の区間だけは、戦いの最中に光らせる＝予兆と同じ時刻（打ちの 0.62 秒前）。光の設定が「切る」なら光らせない（present.js が相手を見せたままにする）
+  R.bus.on('mod:flash', () => { const f = R.cfg && R.cfg.motion && R.cfg.motion.flash; if (f === 'off') return; S4.flashT = 0; S4.flashA = f === 'low' ? 0.3 : 0.6; S4.nFlash++; });
   // 倒した後の「間」：稲光を一つ（偶数のセットの後と、ボスの後）。光った 0.3〜1.6 秒後に遠い雷（audio.js）。戦いの最中には光らせない
   R.bus.on('set:clear', (d) => { const k = d && d.set != null ? d.set : S4.set;
     if (k >= 1 && (k % 2 === 1 || (d && d.boss))) S4.pend = { at: 0.9, a: d && d.boss ? 1 : 0.55 + 0.25 * Math.random(), delay: 0.35 + Math.random() * 1.3 + (k < 6 ? 0.5 : 0) }; });

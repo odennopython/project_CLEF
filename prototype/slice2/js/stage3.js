@@ -27,7 +27,8 @@ if (STAGE3 && R.bus) {
     if (si === 0) { E.on = true; E.v = to; E.from = to; E.to = to; E.t = 0; E.dur = 1; return; }   // 始め（負けて最初からも）：日没直後
     E.on = true; E.from = d && d.restart ? to : (E.v || EVE_OF[si - 1]); E.to = to; E.t = 0; E.dur = si === 10 ? 34 : 24;
   });
-  R.bus.on('set:clear', (d) => { if (d && d.boss) S3.land = 1; });   // ボスを倒す：群れが一斉にねぐらの木へ降りる
+  R.bus.on('set:clear', (d) => { if (d && d.boss) S3.land = 1; });
+  R.bus.on('mod:on', (d) => { if (d && d.kind === 'joust' && !S3.train.on) S3.train.next = Math.min(S3.train.next, 1.2); });   // 燕の擦れ違い（docs/92）：電車が鉄橋を渡る間に、擦れ違いの突進が来る（音も電車の唸りに重なる）   // ボスを倒す：群れが一斉にねぐらの木へ降りる
 }
 
 // ───────────────────────── 舞台の小物 ─────────────────────────

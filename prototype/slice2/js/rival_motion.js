@@ -606,7 +606,7 @@ export function rivalForm(role, a, phase) { let R = roleOf(role) || ROLE.teisoku
   return { t: R.pre + f.t, s: R.pre + f.s, r: f.r ? R.pre + f.r : null, side: f.side, leap: f.leap || null, slide: f.slide, label: f.label }; }
 
 // present.js の受け口：相手の技・状態 → 動き。戻り値＝板の横回し（null なら速さに沿わせる）。Es＝present の PR.e、killing＝とどめの進行中
-const IDLE_M = { stalk: 1, approach: 1, retreat: 1, open: 1, intro: 1 };
+const IDLE_M = { stalk: 1, approach: 1, retreat: 1, open: 1, intro: 1, swap: 1 };   // swap＝交互の 2 人の入れ替わり（docs/92）
 export function driveRival(S, e, Es, note, killing) {
   const a = S.action, m = S.mode, X = e.ext, gt = S.gt, R = roleOf(e.mrole || e.role) || ROLE.teisoku; let jy = 0, ry = 0, bf = 0, bspin = 0, bjy = 0, flip = 0, slide = null;
   if (Es.who !== e) { Es.who = e; Es.act = 0; Es.mode = ''; Es.init = false; Es.tw = null; }
@@ -619,6 +619,8 @@ export function driveRival(S, e, Es, note, killing) {
     if (f.r && a.resolved && !Es.rec && gt >= a.T + a.F * 0.86 && !(S.queue && S.queue.length)) { Es.rec = true; play(f.r, { dur: Math.max(0.2, a.R) }); }
     if (a.move.leap) { const L = f.leap || { h: 1.5 }, ju = clamp((gt - a.t0 - a.O) / (a.W + a.S), 0, 1), su = smooth(ju); jy = Math.sin(Math.PI * ju) * L.h; if (L.bf) bf = su * TAU * L.bf; if (L.bspin) bspin = su * TAU * L.bspin; if (L.ry) ry = su * TAU * L.ry; if (L.flip) flip = su * TAU * L.flip; if (L.bf) bjy = Math.sin(Math.PI * ju) * 0.1; }
     if (a.move.rush && a.lunged) slide = f.slide !== undefined ? f.slide : 0;
+  } else if (S.M && S.M.type === 'iai' && m === 'stalk' && !S.e.tw) {   // 居合の静止（docs/92）：構えのまま動かない（板の上で腰を落として待つ）。合図（鯉口）は技の予兆が受け持つ
+    if (Es.mode !== 'iai') { Es.mode = 'iai'; Es.act = 0; play('ready'); e.desatT = 0; e.rimT = 0; }
   } else if (m !== Es.mode) {
     Es.mode = m; Es.act = 0;
     if (m === 'staggered') { const byCut = S.rt - (Es.cutAt === undefined ? -9 : Es.cutAt) < 0.05, nm = byCut ? 'stagger_cut' : Es.mir ? 'stagger_l' : 'stagger'; play(nm, { dur: Math.max(0.3, S.modeUntil - gt) }); e.desatT = 0.12; e.rimT = 1; }
