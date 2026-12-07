@@ -151,11 +151,11 @@ export function buildNagi(vrm, root, rig, opt) {
     info.tip = hp.clone().add(V(0, 0, 0.11 * s + Lb)); info.grip = hp.clone(); info.tipBack = hp.clone();   // 縦切り：刃先と握りの静止位置（chars.js が手の骨からの相対で覚える）
     const grip = new THREE.CylinderGeometry(0.015 * s, 0.016 * s, 0.24 * s, 8); grip.translate(0, -0.02 * s, 0); add(place(grip, hp, q), 0x2a2440, 'rightHand');
     const tsuba = new THREE.CylinderGeometry(0.038 * s, 0.038 * s, 0.008 * s, 12); tsuba.translate(0, 0.105 * s, 0); add(place(tsuba, hp, q), 0xd9a520, 'rightHand'); }
-  if (opt.gear) {
+  if (opt.gear || opt.muffler) {   // opt.muffler：首の輪だけ（?orig=1 の凪。docs/95 §9）
     { // マフラーの首の輪（ひだのある太い輪）
       const rings = [], R0 = 0.066 * s; for (let i = 0; i <= 20; i++) { const a = i / 20 * Math.PI * 2, r = []; for (let k = 0; k < 8; k++) { const b = k / 8 * Math.PI * 2, rr = R0 + Math.cos(b) * 0.022 * s * (1 + 0.3 * Math.sin(a * 3 + 1)); r.push(V(Math.sin(a) * rr * 1.1, Math.sin(b) * 0.036 * s * (1 + 0.2 * Math.sin(a * 2)) + 0.014 * s * Math.sin(a * 2 + 1), Math.cos(a) * rr - 0.006 * s)); } rings.push(r); }
       add(place(loft(rings, false), R.neck.clone().add(V(0, 0.024 * s, 0)), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.26, 0, 0))), 0xf4c21e, 'neck'); }
-    { // 背負い（運び屋の箱）と、そこから顔を出す黒猫ヨル。猫は追走カメラの側（体の右＝-x）を向く
+    if (opt.gear) { // 背負い（運び屋の箱）と、そこから顔を出す黒猫ヨル。猫は追走カメラの側（体の右＝-x）を向く
       const top = R.upperChest ? 'upperChest' : 'chest', bp = R[top].clone().add(V(0, -0.045 * s, -0.135 * s));
       const box = new THREE.BoxGeometry(0.25 * s, 0.3 * s, 0.13 * s, 3, 3, 2); { const P = box.attributes.position, t = V(); for (let i = 0; i < P.count; i++) { t.fromBufferAttribute(P, i); const k = 1 - 0.1 * (Math.abs(t.y) / (0.15 * s)) ** 2 - 0.12 * (Math.abs(t.x) / (0.125 * s)) ** 2; P.setXYZ(i, t.x * (0.92 + 0.08 * k), t.y, t.z * k); } box.computeVertexNormals(); }
       add(place(box, bp), 0x30345e, top);
@@ -168,12 +168,12 @@ export function buildNagi(vrm, root, rig, opt) {
         const pup = new THREE.SphereGeometry(0.006 * s, 6, 5); pup.scale(0.7, 2.1, 0.35); pup.translate(sx * 0.026 * s, 0.006 * s, 0.061 * s); add(place(pup, cp, cq), 0x0b0a10, top, 0, 4);
         const paw = new THREE.SphereGeometry(0.02 * s, 8, 6); paw.scale(1, 0.7, 1.2); paw.translate(sx * 0.035 * s, -0.052 * s, 0.045 * s); add(place(paw, cp, cq), 0x17151f, top); }
       const nose = new THREE.SphereGeometry(0.006 * s, 6, 4); nose.translate(0, -0.012 * s, 0.062 * s); add(place(nose, cp, cq), 0xe58a8a, top, 0, 4); }
-    if (opt.shape) { // 高いポニーテールの根元：髪の玉（結び目のふくらみ）と黄の髪ゴム。尾は lab.js の揺れ物（info.pony の位置から）
+    if (opt.gear && opt.shape) { // 高いポニーテールの根元：髪の玉（結び目のふくらみ）と黄の髪ゴム。尾は lab.js の揺れ物（info.pony の位置から）
       const root = R.head.clone().add(V(0, 0.172 * s, -0.112 * s)), ax = V(0, 0.42, -1).normalize(), q = qTo(V(0, 0, 1), ax);
       const puff = new THREE.SphereGeometry(0.036 * s, 12, 8); puff.scale(1.05, 0.9, 1.15); add(place(puff, root.clone().addScaledVector(ax, -0.012 * s), q), 0x2b2c55, 'head', 1, 0);
       const tie = new THREE.TorusGeometry(0.024 * s, 0.0085 * s, 6, 14); add(place(tie, root.clone().addScaledVector(ax, 0.018 * s), q), 0xf4c21e, 'head', 1, 0);
       info.pony = { bone: 'head', off: root.clone().addScaledVector(ax, 0.026 * s).sub(R.head), dir: ax }; }
-    { // 絆創膏：左の頬（顔の肌の頂点から、狙った位置にいちばん近い所を探して貼る）
+    if (opt.gear) { // 絆創膏：左の頬（顔の肌の頂点から、狙った位置にいちばん近い所を探して貼る）
       const fp = parts.find((p) => p.kind === 2); if (fp) { const tgt = HC.clone().add(V(-0.36 * HS, -0.36 * HS, 0.6 * HS)); let best = -1, bd = 1e9; const t = V(); for (let i = 0; i < fp.n; i++) { t.set(fp.mpos[i * 3], fp.mpos[i * 3 + 1], fp.mpos[i * 3 + 2]); if (t.z < HC.z) continue; const d = Math.hypot(t.x - tgt.x, t.y - tgt.y); if (d < bd) { bd = d; best = i; } }
         const N = fp.m.geometry.attributes.normal, nn = V().fromBufferAttribute(N, best).transformDirection(toModel), pp = V(fp.mpos[best * 3], fp.mpos[best * 3 + 1], fp.mpos[best * 3 + 2]).addScaledVector(nn, 0.003 * s);
         const band = new THREE.PlaneGeometry(0.036 * s, 0.014 * s, 3, 1); { const P = band.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, -((P.getX(i) / (0.018 * s)) ** 2) * 0.003 * s); }

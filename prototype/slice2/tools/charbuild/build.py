@@ -1,6 +1,6 @@
 # build.py：オリジナルの人物を 1 体、コードだけで作って VRM 1.0 に書き出す（Blender as a module＝pip の bpy 5.3、VRM-Addon-for-Blender）。
 #   python3 tools/charbuild/build.py [出力.vrm]   環境変数：VRM_ADDON＝アドオンの io_scene_vrm を置いた所（既定 /tmp/claude-0/addons）、CB_CACHE＝途中の形の置き場
-# 手順：距離の場（body.py・head.py）→ marching cubes → 四角の面（QuadriFlow）→ 場へ寄せ直す → 骨（rig.py）→ 重み（bone heat ＋手直し）→ 顔の描き込み・表情（face.py）
+# 手順：距離の場（body.py）＋頭は的の曲線の断面（target.py・head.py）→ marching cubes → 四角の面（QuadriFlow）→ 場へ寄せ直す → 骨（rig.py）→ 重み（bone heat ＋手直し）→ 顔の描き込み・表情（face.py）
 #       → 髪（hair.py）→ 服（cloth.py）→ 絵（tex.py）→ VRM（humanoid・表情・揺れ物）。
 import sys, os, time, json, hashlib, pickle
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -43,14 +43,8 @@ def build_body_mesh():
 
 
 def build_head_mesh():
-    def run():
-        f = lambda p: smax(headm.head_sdf(p), 1.262 - p[:, 1], 0.002)
-        v, t = mc(f, (-0.11, 1.25, -0.13), (0.11, 1.52, 0.11), 0.0012, band=True)
-        ob = new_obj('head', v, t); quad_remesh(ob, 1450, voxel=0.0015, sym=True)
-        bisect(ob, (0, 1.268, 0), (0, 1, 0), True)
-        V = get_v(ob); F = faces_of(ob); V = project(headm.head_sdf, V, 5); V = relax(V, F, headm.head_sdf, project, it=2, k=0.4)
-        bpy.data.objects.remove(ob); return V, F
-    return cached('head', run, ('sdf.py', 'head.py', 'mesh.py'))
+    """頭：的の曲線（target.py）の断面から直接組んだ網（head.py、docs/95 §9）。速いので置き場は使わない。"""
+    return headm.build()
 
 
 def fix_winding(V, F, sdf_f):
@@ -66,16 +60,17 @@ def fix_winding(V, F, sdf_f):
 
 def main(out_path):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    import addon_utils; addon_utils.enable('io_scene_vrm', default_set=True)
     import tex, face, hair, cloth
+    import addon_utils; addon_utils.enable('io_scene_vrm', default_set=True)
     BV, BF = build_body_mesh(); BF = fix_winding(BV, BF, body.body_sdf); log('body', len(BV), len(BF))
-    HV, HF = build_head_mesh(); HF = fix_winding(HV, HF, headm.head_sdf); log('head', len(HV), len(HF))
+    H = build_head_mesh(); log('head', H['info'])
+    for sd, k in ((1, 'leftEye'), (-1, 'rightEye')): body.J[k] = face.eye_bone_pos(sd)   # 目の骨＝虹彩の奥（視線）
     arm = make_armature('Armature', hair.extra_bones() + cloth.extra_bones())
     ext = assign_humanoid(arm)
     T = tex.Textures()
     objs = []
     bo = cloth.dress_body(BV, BF, T, arm); objs.append(bo)
-    fo = face.make_face(HV, HF, T, arm); objs += fo
+    fo = face.make_face(H, T, arm); objs += fo
     objs += hair.make_hair(T, arm)
     objs += cloth.make_clothes(BV, BF, T, arm)
     import props; objs += props.add_props(arm, bo, {'T': T})   # 小道具（背の刀 28°・斜め掛けの帯・紋・木の札・風鈴。props.py、docs/95「小道具の口」）

@@ -132,14 +132,15 @@ def layout():
     # 房は根で一本、先へ太さを落として二股・三股に割れる（3 周目）。割れた先は尖らせず丸める（幅の 25% を残して閉じる）
     blunt = lambda u: (1 - 0.72 * (np.clip((u - 0.35) / 0.65, 0, 1) ** 1.3)) * (0.9 + 0.1 * np.sin(np.pi * min(1, u * 1.6)))
     for k, (a, tx, ty, w) in enumerate(fr):
-        nf = 3 if k % 2 == 0 else 2
+        nf = 2 if k % 2 == 0 else 1   # 面の周：割れを減らし、房の幅で額を覆う（紐の束に見えた）
         for j in range(nf):
-            f = (j - (nf - 1) / 2) / max(1, nf - 1)            # −0.5〜0.5
+            f = (j - (nf - 1) / 2) / max(1, nf - 1) * (0.7 if nf == 2 else 0)   # −0.35〜0.35
             ftx = tx + f * w * 0.55; fty = ty + (0.004 if j == nf // 2 else 0.0) * (1 if nf == 3 else 0) - abs(f) * 0.006
+            fty -= 0.0055   # 3 周目：先を眉の上 0.5cm まで下げる（額の広い平らな面が顔を間延びさせた）
             tip = np.array([ftx, fty, 0.083 - abs(ftx) * 0.38 - (0.012 if abs(ftx) > 0.055 else 0)])
             root = ((a * 0.5 + 12) * D + f * w * 4.0, 60 * D)
-            L.append(Clump(root, tip, w * (0.62 if nf == 2 else 0.48), 0.012 - 0.002 * abs(f), taper=1.4, n=7, hook=-0.005, lift=0.005, layer=0.0018 * (k % 2) + 0.0008 * j,
-                           bone='Bang%d' % k if (k in (0, 1, 7, 8) and j == nf // 2) else None, bulge=1.15, wprof=blunt))
+            L.append(Clump(root, tip, w * (0.78 if nf == 2 else 1.12), 0.015 - 0.002 * abs(f), taper=1.4, n=7, hook=-0.005, lift=0.005, layer=0.0018 * (k % 2) + 0.0008 * j,
+                           bone='Bang%d' % k if (k in (0, 1, 7, 8) and j == 0) else None, bulge=1.15, wprof=(blunt if k % 3 == 1 else None)))   # 3 周目：三つに二つは先を尖らせる（全部の先が四角いと札が並んで見えた）
     # 前髪の奥の層（暗い房、短く幅広）：房の隙間から額の代わりに見える
     for k, a in enumerate((34, 14, -6, -26, -46)):
         tx = -0.004 + np.sin((a - 10) * D) * 0.07
@@ -147,10 +148,10 @@ def layout():
         L.append(Clump(((a * 0.5 + 12) * D, 62 * D), tip, 0.05, 0.007, n=6, hook=-0.004, lift=0.003, layer=-0.002, inset=0.008, wprof=blunt, bulge=1.0, inner=True))
     # 顔の横の房（耳の前、顎まで。凪の左＝+x が 1.2cm 長い）。先は少し −x（風下ではなく流れの向き）へ
     for sx in (1, -1):
-        for j, (ty, tz, w, ex) in enumerate([(1.268 - (0.011 if sx > 0 else 0), 0.030, 0.036, 0.066), (1.300 - (0.011 if sx > 0 else 0), 0.004, 0.032, 0.077)]):
+        for j, (ty, tz, w, ex) in enumerate([(1.268 - (0.011 if sx > 0 else 0), 0.030, 0.052, 0.064), (1.290 - (0.011 if sx > 0 else 0), 0.006, 0.05, 0.076), (1.318, -0.022, 0.048, 0.08)]):
             tip = np.array([sx * ex, ty, tz]); root = (sx * (52 + j * 14) * D, 48 * D)
-            L.append(Clump(root, tip, w, 0.012, mid=(sx * (ex + 0.004), 1.39, tz + 0.012), n=12, hook=-0.004, lift=0.003, layer=0.002 * j,
-                           bone='Side%s%d' % ('L' if sx > 0 else 'R', j)))
+            L.append(Clump(root, tip, w, 0.015, mid=(sx * (ex + 0.004), 1.39, tz + 0.012), n=12, hook=-0.004, lift=0.003, layer=0.002 * j,
+                           bone='Side%s%d' % ('L' if sx > 0 else 'R', j) if j < 2 else None))
     # 頭を覆う：生え際の周りから結び目へ
     Tie = STYLE['tie']
     for k in range(14):
