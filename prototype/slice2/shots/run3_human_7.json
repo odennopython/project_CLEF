@@ -1,43 +1,42 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 3823,
+ "loadMs": 4674,
  "end": {
-  "t": 202.1,
+  "t": 216.8,
   "losses": 0,
-  "rt": 202.1
+  "rt": 216.8
  },
- "calls": 85,
- "tris": 82620,
- "texMB": 82.9,
+ "calls": 122,
+ "tris": 100693,
+ "texMB": 60.5,
  "themes": {
   "dusk": {
-   "texMB": 82.9,
+   "texMB": 60.5,
    "rtMB": 22.1,
-   "calls": 85,
-   "tris": 82620
+   "calls": 122,
+   "tris": 100693
   }
  },
- "occN": 179,
- "occMed": 0.0076,
- "occP95": 0.0498,
- "occMax": 0.0863,
+ "occN": 186,
+ "occMed": 0.0079,
+ "occP95": 0.0481,
+ "occMax": 0.0818,
  "occAt": {
-  "t": 41.1,
+  "t": 44.1,
   "o": {
    "by": {
-    "火花と粒": 0.0494,
+    "火花と粒": 0.0348,
     "構えの刃の光": 0.0001,
-    "フレア0": 0.0107,
-    "横の筋": 0.0091,
-    "光輪1": 0.0172,
-    "舞い物": 0.0009
+    "フレア0": 0.0044,
+    "横の筋": 0.0058,
+    "光輪1": 0.0396
    },
-   "charPx": 12022,
-   "covered": 10940,
-   "ratio": 0.91,
-   "ratioD": 0.0863,
-   "darkRatio": 0.0723,
+   "charPx": 14234,
+   "covered": 13177,
+   "ratio": 0.9257,
+   "ratioD": 0.0818,
+   "darkRatio": 0.0755,
    "white": 0,
    "tell": false,
    "mode": "fight",
@@ -50,27 +49,39 @@
  "tierMax": 4,
  "speedMulMax": 2.03,
  "kills": {
-  "1": {
-   "T": 2.28,
+  "0": {
+   "T": 3.08,
    "st": 4,
    "rolls": 1.68,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
-   "offAt": -1,
-   "road": 4.9,
+   "offAt": 2.33,
+   "road": 10.4,
    "loose": true,
    "dissolve": false
   },
-  "2": {
-   "T": 2.28,
+  "1": {
+   "T": 2.98,
    "st": 4,
    "rolls": 1.64,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
-   "offAt": -1,
-   "road": 4.9,
+   "offAt": 2.33,
+   "road": 11.1,
+   "loose": true,
+   "dissolve": false
+  },
+  "2": {
+   "T": 2.55,
+   "st": 4,
+   "rolls": 1.66,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.52,
+   "offAt": 2.33,
+   "road": 7.1,
    "loose": true,
    "dissolve": false
   },
@@ -87,110 +98,110 @@
    "dissolve": false
   },
   "4": {
-   "T": 4.82,
+   "T": 3.3,
+   "st": 4,
+   "rolls": 1.64,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.52,
+   "offAt": 2.33,
+   "road": 16.1,
+   "loose": true,
+   "dissolve": false
+  },
+  "5": {
+   "T": 3.25,
+   "st": 4,
+   "rolls": 1.64,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.52,
+   "offAt": 2.33,
+   "road": 15.6,
+   "loose": true,
+   "dissolve": false
+  },
+  "6": {
+   "T": 3.15,
+   "st": 4,
+   "rolls": 1.22,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.52,
+   "offAt": 2.33,
+   "road": 14.5,
+   "loose": true,
+   "dissolve": false
+  },
+  "7": {
+   "T": 2.93,
    "st": 4,
    "rolls": 1.66,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
    "offAt": 2.93,
-   "road": 32.2,
-   "loose": true,
-   "dissolve": false
-  },
-  "5": {
-   "T": 2.28,
-   "st": 4,
-   "rolls": 1.64,
-   "hits": 2,
-   "gone": true,
-   "doneAt": 1.52,
-   "offAt": -1,
-   "road": 5.6,
-   "loose": true,
-   "dissolve": false
-  },
-  "6": {
-   "T": 2.28,
-   "st": 4,
-   "rolls": 1.64,
-   "hits": 2,
-   "gone": true,
-   "doneAt": 1.52,
-   "offAt": -1,
-   "road": 5.6,
-   "loose": true,
-   "dissolve": false
-  },
-  "7": {
-   "T": 2.28,
-   "st": 4,
-   "rolls": 1.22,
-   "hits": 2,
-   "gone": true,
-   "doneAt": 1.52,
-   "offAt": -1,
-   "road": 5.6,
+   "road": 12.2,
    "loose": true,
    "dissolve": false
   },
   "8": {
-   "T": 2.88,
-   "st": 4,
-   "rolls": 1.66,
-   "hits": 2,
-   "gone": true,
-   "doneAt": 1.52,
-   "offAt": -1,
-   "road": 11.2,
-   "loose": true,
-   "dissolve": false
-  },
-  "9": {
-   "T": 2.28,
+   "T": 3.35,
    "st": 4,
    "rolls": 1.68,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
-   "offAt": -1,
-   "road": 5.6,
+   "offAt": 2.33,
+   "road": 16.6,
    "loose": true,
    "dissolve": false
   },
-  "10": {
-   "T": 2.13,
+  "9": {
+   "T": 3.12,
    "st": 4,
    "rolls": 1.63,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
-   "offAt": -1,
-   "road": 3.7,
+   "offAt": 2.18,
+   "road": 12.3,
+   "loose": true,
+   "dissolve": false
+  },
+  "10": {
+   "T": 3.15,
+   "st": 4,
+   "rolls": 1.55,
+   "hits": 2,
+   "gone": true,
+   "doneAt": 1.52,
+   "offAt": 2.55,
+   "road": 12.6,
    "loose": true,
    "dissolve": false
   },
   "11": {
-   "T": 2.18,
+   "T": 3.22,
    "st": 4,
-   "rolls": 1.69,
+   "rolls": 1.65,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
-   "offAt": 2.18,
-   "road": 4.1,
+   "offAt": 2.32,
+   "road": 15.2,
    "loose": true,
    "dissolve": false
   },
   "12": {
-   "T": 4.88,
+   "T": 4.85,
    "st": 4,
    "rolls": 1.65,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
    "offAt": 2.33,
-   "road": 33,
+   "road": 32.6,
    "loose": true,
    "dissolve": false
   },
@@ -207,45 +218,39 @@
    "dissolve": false
   }
  },
- "two": {
-  "n": 97,
-  "calls": 68,
-  "tris": 78333,
-  "tex": 82.9
- },
- "arrFrames": 1728,
+ "arrFrames": 1240,
  "tickMs": {
-  "med": 4.2,
-  "p99": 45.5,
-  "max": 115.9
+  "med": 3.1,
+  "p99": 20.7,
+  "max": 88.1
  },
  "fin": {
   "cam": {
-   "frames": 7405,
+   "frames": 7419,
    "pH": [
-    0.208,
-    0.295,
-    0.447
+    0.212,
+    0.294,
+    0.463
    ],
    "eH": [
-    0.146,
+    0.145,
     0.207,
-    0.266
+    0.269
    ],
    "pFeetY": [
-    0.621,
-    0.664,
-    0.771
+    0.622,
+    0.661,
+    0.775
    ],
    "eFeetY": [
     0.511,
     0.564,
-    0.624
+    0.62
    ],
-   "outFrac": 0.0316,
+   "outFrac": 0.0261,
    "maxDegS": 145,
    "cuts": 47,
-   "clampFrac": 0.041
+   "clampFrac": 0.05
   },
   "anims": {
    "e:intro": 14,
@@ -256,10 +261,10 @@
    "k_parry": 27,
    "e:stagger": 21,
    "k_flip_a": 28,
-   "k_air_b": 30,
+   "k_air_b": 29,
    "e:cut_a": 20,
-   "k_slash": 23,
-   "e:cut_b": 19,
+   "k_slash": 24,
+   "e:cut_b": 20,
    "k_slash2": 19,
    "e:ride": 13,
    "e:rv_tei_retreat": 34,
@@ -277,7 +282,7 @@
    "ready": 13,
    "e:rv_tei_dash_t": 9,
    "e:rv_tei_dash_s": 9,
-   "k_ollie_a": 2,
+   "k_ollie_a": 1,
    "k_tail": 5,
    "e:rv_nek_pump": 1,
    "e:rv_nek_quick_t": 2,
@@ -301,7 +306,7 @@
    "e:rv_nek_quick2_s": 1,
    "e:rv_tei_rush_t": 1,
    "e:rv_tei_rush_s": 1,
-   "k_pslide_r": 1,
+   "k_pslide_l": 1,
    "k_backflip": 1,
    "e:rv_tei_rush_r": 1,
    "e:stagger_cut": 4,
@@ -316,25 +321,25 @@
    "e:rv_tei_kesa_t_hg": 1
   },
   "reach": {
-   "n": 72,
-   "miss": 15,
+   "n": 73,
+   "miss": 16,
    "max": 0.765,
-   "sum": 20.029220513389536,
+   "sum": 20.307087067562183,
    "byKind": {
     "counter": {
      "n": 28,
-     "miss": 7,
+     "miss": 8,
      "max": 0.449
     },
     "slash1": {
-     "n": 23,
+     "n": 24,
      "miss": 1,
      "max": 0.389
     },
     "slash2": {
      "n": 18,
      "miss": 5,
-     "max": 0.398
+     "max": 0.394
     },
     "slash3": {
      "n": 3,
@@ -366,8 +371,8 @@
    "ms": {
     "tierT": [
      7.833333333333311,
-     53.68333333333157,
-     89.16666666666289,
+     49.23333333333182,
+     85.73333333332975,
      21.516666666666726,
      3.566666666666659
     ],
@@ -387,7 +392,7 @@
    "parry": 27,
    "teach": 1,
    "swing": 87,
-   "cut": 72,
+   "cut": 73,
    "eblock": 9,
    "break": 15,
    "finish": 14,
@@ -397,7 +402,7 @@
    "arrive": 13,
    "arriveGo": 13,
    "arrived": 13,
-   "shallow": 2,
+   "shallow": 1,
    "nagi": 5,
    "perfect": 5,
    "nagiEnd": 5,
@@ -420,79 +425,79 @@
    {
     "won": true,
     "ei": 0,
-    "dur": 10.933333333333353,
+    "dur": 13.199999999999891,
     "set": 0
    },
    {
     "won": true,
     "ei": 1,
-    "dur": 13.466666666665903,
+    "dur": 14.133333333332532,
     "set": 1
    },
    {
     "won": true,
     "ei": 2,
-    "dur": 11.73333333333267,
+    "dur": 12.933333333332602,
     "set": 2
    },
    {
     "won": true,
     "ei": 3,
-    "dur": 16.133333333332416,
+    "dur": 15.06666666666581,
     "set": 3
    },
    {
     "won": true,
     "ei": 4,
-    "dur": 9.199999999999477,
+    "dur": 11.733333333335274,
     "set": 4
    },
    {
     "won": true,
     "ei": 5,
-    "dur": 12.000000000007383,
+    "dur": 13.466666666677384,
     "set": 4
    },
    {
     "won": true,
     "ei": 6,
-    "dur": 19.733333333349037,
+    "dur": 21.06666666668343,
     "set": 5
    },
    {
     "won": true,
     "ei": 7,
-    "dur": 9.200000000007321,
+    "dur": 10.400000000008276,
     "set": 6
    },
    {
     "won": true,
     "ei": 8,
-    "dur": 12.800000000010186,
+    "dur": 13.733333333344262,
     "set": 6
    },
    {
     "won": true,
     "ei": 9,
-    "dur": 16.666666666673322,
+    "dur": 18.133333333320692,
     "set": 7
    },
    {
     "won": true,
     "ei": 10,
-    "dur": 13.333333333321207,
+    "dur": 14.79999999998654,
     "set": 8
    },
    {
     "won": true,
     "ei": 11,
-    "dur": 13.466666666654419,
+    "dur": 14.933333333319752,
     "set": 8
    },
    {
     "won": true,
     "ei": 12,
-    "dur": 15.333333333319388,
+    "dur": 14.666666666653327,
     "set": 9
    }
   ],
@@ -502,353 +507,678 @@
    {
     "n": 1,
     "kind": "grunt",
-    "buildMs": 16,
-    "at": 10.93
+    "buildMs": 5988,
+    "at": 13.2
    },
    {
     "gone": "teisoku",
-    "at": 12.4
+    "at": 13.22
    },
    {
     "role": "teisoku",
-    "tex": 2,
+    "tex": 27,
     "texMs": [
+     0.2,
+     0.1,
+     0,
+     0.2,
+     0.1,
+     0.1,
+     0.2,
+     0,
      0.6,
-     45.8
+     0,
+     0.5,
+     0,
+     0.2,
+     0.4,
+     0,
+     0.4,
+     0,
+     0.5,
+     0,
+     0.3,
+     0.1,
+     0.2,
+     0.2,
+     0.2,
+     0.3,
+     0.2,
+     0.2
     ],
-    "compileMs": 11,
-    "totalMs": 79
+    "compileMs": 4,
+    "totalMs": 945
    },
    {
     "shown": "teisoku",
-    "waited": 1.45,
-    "freed": true,
-    "readyMs": 5128,
-    "at": 12.55
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1476,
+    "at": 13.75
    },
    {
     "n": 2,
     "kind": "grunt",
-    "buildMs": 1136,
-    "at": 24.4
+    "buildMs": 5677,
+    "at": 27.33
    },
    {
     "gone": "teisoku",
-    "at": 25.43
+    "at": 27.35
    },
    {
     "role": "teisoku",
-    "tex": 2,
+    "tex": 27,
     "texMs": [
+     0.2,
+     0.1,
+     0,
+     0.1,
+     0.1,
+     0.2,
+     0.2,
+     0,
+     0.2,
+     0,
+     0.4,
+     0,
+     0,
+     0.4,
+     0,
+     0.2,
+     0,
      0.3,
-     42.8
+     0,
+     0.2,
+     0,
+     0.1,
+     0.1,
+     0,
+     0.3,
+     0.2,
+     0.1
     ],
-    "compileMs": 9.9,
-    "totalMs": 64
+    "compileMs": 3,
+    "totalMs": 1453
    },
    {
     "shown": "teisoku",
-    "waited": 1.02,
-    "freed": true,
-    "readyMs": 2724,
-    "at": 25.48
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1470,
+    "at": 27.88
    },
    {
     "n": 3,
     "kind": "ranger",
-    "buildMs": 12,
-    "at": 36.13
+    "buildMs": 4535,
+    "at": 40.27
    },
    {
     "gone": "teisoku",
-    "at": 37.6
+    "at": 40.28
    },
    {
     "role": "neko",
-    "tex": 2,
+    "tex": 27,
     "texMs": [
-     0.5,
-     42.7
+     0.3,
+     0.2,
+     0.1,
+     0.2,
+     0.1,
+     0.2,
+     0.2,
+     0,
+     0.2,
+     0,
+     0.6,
+     0,
+     0.1,
+     0.4,
+     0,
+     0.3,
+     0.1,
+     0.4,
+     0,
+     0.2,
+     0.1,
+     0.1,
+     0.1,
+     0,
+     0.2,
+     0,
+     0.1
     ],
-    "compileMs": 9.2,
-    "totalMs": 67
+    "compileMs": 6.3,
+    "totalMs": 1256
    },
    {
     "shown": "neko",
-    "waited": 1.45,
-    "freed": true,
-    "readyMs": 4253,
-    "at": 37.75
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1546,
+    "at": 40.82
    },
    {
     "n": 4,
     "kind": "grunt",
-    "buildMs": 14,
-    "at": 52.27
+    "buildMs": 8,
+    "at": 55.33
    },
    {
     "gone": "neko",
-    "at": 52.28
+    "at": 55.35
    },
    {
     "role": "teisoku",
-    "tex": 2,
+    "tex": 27,
     "texMs": [
+     0.2,
+     0.1,
+     0.1,
+     0.2,
+     0,
+     0.1,
      0.3,
-     43.7
+     0,
+     0.5,
+     0,
+     0.4,
+     0.1,
+     0.1,
+     0.4,
+     0,
+     0.6,
+     0,
+     0.4,
+     0,
+     0.2,
+     0,
+     0.3,
+     0.1,
+     0.2,
+     0.1,
+     0.2,
+     0.1
     ],
-    "compileMs": 9.8,
-    "totalMs": 63
+    "compileMs": 3.6,
+    "totalMs": 1239
    },
    {
     "shown": "teisoku",
     "waited": 0.02,
     "freed": false,
-    "readyMs": 913,
-    "at": 52.42
+    "readyMs": 1266,
+    "at": 55.88
    },
    {
     "n": 5,
     "kind": "grunt",
-    "buildMs": 1162,
-    "at": 61.47
+    "buildMs": 7094,
+    "at": 67.07
    },
    {
     "gone": "teisoku",
-    "at": 62.58
+    "at": 67.08
    },
    {
     "role": "teisoku",
-    "tex": 2,
+    "tex": 27,
     "texMs": [
-     0.6,
-     48.5
-    ],
-    "compileMs": 13.4,
-    "totalMs": 78
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.1,
-    "freed": true,
-    "readyMs": 2717,
-    "at": 62.68
-   },
-   {
-    "n": 6,
-    "kind": "grunt",
-    "buildMs": 639,
-    "at": 73.47
-   },
-   {
-    "gone": "teisoku",
-    "at": 74.63
-   },
-   {
-    "role": "teisoku",
-    "tex": 2,
-    "texMs": [
-     0.6,
-     41.7
-    ],
-    "compileMs": 10.9,
-    "totalMs": 65
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.15,
-    "freed": true,
-    "readyMs": 2689,
-    "at": 74.68
-   },
-   {
-    "n": 7,
-    "kind": "grunt",
-    "buildMs": 1248,
-    "at": 93.2
-   },
-   {
-    "gone": "teisoku",
-    "at": 94.35
-   },
-   {
-    "role": "teisoku",
-    "tex": 2,
-    "texMs": [
-     0.6,
-     41.4
-    ],
-    "compileMs": 10.6,
-    "totalMs": 66
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.13,
-    "freed": true,
-    "readyMs": 2728,
-    "at": 94.42
-   },
-   {
-    "n": 8,
-    "kind": "grunt",
-    "buildMs": 998,
-    "at": 102.4
-   },
-   {
-    "gone": "teisoku",
-    "at": 104.22
-   },
-   {
-    "role": "teisoku",
-    "tex": 2,
-    "texMs": [
-     0.4,
-     36.7
-    ],
-    "compileMs": 8.6,
-    "totalMs": 54
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.8,
-    "freed": true,
-    "readyMs": 4453,
-    "at": 104.28
-   },
-   {
-    "n": 9,
-    "kind": "ranger",
-    "buildMs": 1402,
-    "at": 115.2
-   },
-   {
-    "gone": "teisoku",
-    "at": 116.4
-   },
-   {
-    "role": "neko",
-    "tex": 2,
-    "texMs": [
-     0.6,
-     40.2
-    ],
-    "compileMs": 12.3,
-    "totalMs": 625
-   },
-   {
-    "shown": "neko",
-    "waited": 1.18,
-    "freed": true,
-    "readyMs": 3242,
-    "at": 116.55
-   },
-   {
-    "n": 10,
-    "kind": "grunt",
-    "buildMs": 66,
-    "at": 131.87
-   },
-   {
-    "gone": "neko",
-    "at": 133.13
-   },
-   {
-    "role": "teisoku",
-    "tex": 2,
-    "texMs": [
-     0.5,
-     34.8
-    ],
-    "compileMs": 10.4,
-    "totalMs": 56
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.25,
-    "freed": true,
-    "readyMs": 3119,
-    "at": 133.22
-   },
-   {
-    "n": 11,
-    "kind": "ranger",
-    "buildMs": 1198,
-    "at": 145.2
-   },
-   {
-    "gone": "teisoku",
-    "at": 146.28
-   },
-   {
-    "role": "neko",
-    "tex": 2,
-    "texMs": [
-     0.3,
-     43
-    ],
-    "compileMs": 9,
-    "totalMs": 58
-   },
-   {
-    "shown": "neko",
-    "waited": 1.08,
-    "freed": false,
-    "readyMs": 3248,
-    "at": 146.42
-   },
-   {
-    "n": 12,
-    "kind": "grunt",
-    "buildMs": 957,
-    "at": 158.67
-   },
-   {
-    "gone": "neko",
-    "at": 159.85
-   },
-   {
-    "role": "teisoku",
-    "tex": 2,
-    "texMs": [
-     0.4,
-     44.3
-    ],
-    "compileMs": 9.5,
-    "totalMs": 65
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.17,
-    "freed": true,
-    "readyMs": 2517,
-    "at": 159.88
-   },
-   {
-    "n": 13,
-    "kind": "grunt",
-    "buildMs": 595,
-    "at": 174
-   },
-   {
-    "gone": "teisoku",
-    "at": 174.02
-   },
-   {
-    "role": "teisoku",
-    "tex": 2,
-    "texMs": [
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0,
      0.2,
-     40.7
+     0.2,
+     0,
+     0.2,
+     0,
+     0.3,
+     0.1,
+     0,
+     0.4,
+     0,
+     0.2,
+     0,
+     0.3,
+     0,
+     0.1,
+     0,
+     0.2,
+     0.1,
+     0.1,
+     0.2,
+     0.1,
+     0.1
     ],
-    "compileMs": 11.5,
-    "totalMs": 60
+    "compileMs": 3.5,
+    "totalMs": 1407
    },
    {
     "shown": "teisoku",
     "waited": 0.02,
     "freed": false,
-    "readyMs": 101,
+    "readyMs": 1430,
+    "at": 67.62
+   },
+   {
+    "n": 6,
+    "kind": "grunt",
+    "buildMs": 6178,
+    "at": 80.53
+   },
+   {
+    "gone": "teisoku",
+    "at": 80.55
+   },
+   {
+    "role": "teisoku",
+    "tex": 27,
+    "texMs": [
+     0.2,
+     0.1,
+     0.1,
+     0.3,
+     0,
+     0.2,
+     0.2,
+     0.1,
+     0.2,
+     0,
+     0.3,
+     0.1,
+     0.1,
+     0.3,
+     0,
+     0.3,
+     0,
+     0.3,
+     0,
+     0.2,
+     0,
+     0.1,
+     0,
+     0.2,
+     0.1,
+     0.2,
+     0
+    ],
+    "compileMs": 3.8,
+    "totalMs": 686
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1659,
+    "at": 81.08
+   },
+   {
+    "n": 7,
+    "kind": "grunt",
+    "buildMs": 5271,
+    "at": 101.6
+   },
+   {
+    "gone": "teisoku",
+    "at": 101.62
+   },
+   {
+    "role": "teisoku",
+    "tex": 27,
+    "texMs": [
+     0.2,
+     0.2,
+     0,
+     0.3,
+     0.1,
+     0,
+     0.1,
+     0,
+     0.3,
+     0,
+     0.4,
+     0,
+     0.2,
+     0.3,
+     0,
+     0.4,
+     0,
+     0.3,
+     0,
+     0.3,
+     0,
+     0.2,
+     0.2,
+     0,
+     0.3,
+     0.1,
+     0.2
+    ],
+    "compileMs": 2.6,
+    "totalMs": 1129
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1149,
+    "at": 102.15
+   },
+   {
+    "n": 8,
+    "kind": "grunt",
+    "buildMs": 5640,
+    "at": 112
+   },
+   {
+    "gone": "teisoku",
+    "at": 112.02
+   },
+   {
+    "role": "teisoku",
+    "tex": 27,
+    "texMs": [
+     0.2,
+     0.1,
+     0,
+     0.2,
+     0.1,
+     0,
+     0.3,
+     0.1,
+     0.2,
+     0,
+     0.3,
+     0,
+     0.2,
+     0.4,
+     0,
+     0.4,
+     0,
+     0.6,
+     0.1,
+     0.2,
+     0,
+     0.2,
+     0.2,
+     0.2,
+     0,
+     0.2,
+     0.2
+    ],
+    "compileMs": 4.9,
+    "totalMs": 816
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 2157,
+    "at": 112.55
+   },
+   {
+    "n": 9,
+    "kind": "ranger",
+    "buildMs": 6890,
+    "at": 125.73
+   },
+   {
+    "gone": "teisoku",
+    "at": 125.75
+   },
+   {
+    "role": "neko",
+    "tex": 27,
+    "texMs": [
+     0.2,
+     0.2,
+     0.1,
+     0.2,
+     0,
+     0.1,
+     0.2,
+     0,
+     0.2,
+     0,
+     0.3,
+     0,
+     0.1,
+     0.3,
+     0,
+     0.3,
+     0.1,
+     0.4,
+     0,
+     0.2,
+     0,
+     0.2,
+     0.1,
+     0.1,
+     0.2,
+     0.1,
+     0.1
+    ],
+    "compileMs": 2.6,
+    "totalMs": 1148
+   },
+   {
+    "shown": "neko",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1759,
+    "at": 126.28
+   },
+   {
+    "n": 10,
+    "kind": "grunt",
+    "buildMs": 6029,
+    "at": 143.87
+   },
+   {
+    "gone": "neko",
+    "at": 143.88
+   },
+   {
+    "role": "teisoku",
+    "tex": 27,
+    "texMs": [
+     0.1,
+     0.1,
+     0,
+     0.2,
+     0.1,
+     0.2,
+     0.2,
+     0,
+     0.2,
+     0,
+     0.5,
+     0,
+     0.1,
+     0.5,
+     0,
+     0.4,
+     0.2,
+     0.4,
+     0.1,
+     0.4,
+     0.1,
+     0.3,
+     0.2,
+     0.2,
+     0.1,
+     0.1,
+     0.1
+    ],
+    "compileMs": 2.8,
+    "totalMs": 1178
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1850,
+    "at": 144.42
+   },
+   {
+    "n": 11,
+    "kind": "ranger",
+    "buildMs": 6007,
+    "at": 158.67
+   },
+   {
+    "gone": "teisoku",
+    "at": 158.68
+   },
+   {
+    "role": "neko",
+    "tex": 27,
+    "texMs": [
+     0.2,
+     0.2,
+     0.1,
+     0.2,
+     0,
+     0.2,
+     0.2,
+     0,
+     0.2,
+     0,
+     0.5,
+     0,
+     0.1,
+     0.4,
+     0,
+     0.3,
+     0,
+     0.3,
+     0,
+     0.1,
+     0,
+     0.1,
+     0.1,
+     0.2,
+     0.1,
+     0.1,
+     0.1
+    ],
+    "compileMs": 2.9,
+    "totalMs": 1150
+   },
+   {
+    "shown": "neko",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1493,
+    "at": 159.22
+   },
+   {
+    "n": 12,
+    "kind": "grunt",
+    "buildMs": 6415,
+    "at": 173.6
+   },
+   {
+    "gone": "neko",
+    "at": 173.62
+   },
+   {
+    "role": "teisoku",
+    "tex": 27,
+    "texMs": [
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0,
+     0,
+     0.2,
+     0.1,
+     0.2,
+     0,
+     0.4,
+     0,
+     0,
+     0.3,
+     0.1,
+     0.3,
+     0,
+     0.2,
+     0,
+     0.1,
+     0,
+     0,
+     0.1,
+     0,
+     0.2,
+     0.1,
+     0.1
+    ],
+    "compileMs": 2.3,
+    "totalMs": 1286
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1301,
     "at": 174.15
+   },
+   {
+    "n": 13,
+    "kind": "grunt",
+    "buildMs": 19,
+    "at": 188.27
+   },
+   {
+    "gone": "teisoku",
+    "at": 188.28
+   },
+   {
+    "role": "teisoku",
+    "tex": 27,
+    "texMs": [
+     0.3,
+     0.1,
+     0.1,
+     0.3,
+     0.1,
+     0.1,
+     0.3,
+     0,
+     0.3,
+     0,
+     0.4,
+     0,
+     0.2,
+     0.4,
+     0,
+     0.3,
+     0.1,
+     0.4,
+     0,
+     0.1,
+     0.1,
+     0.1,
+     0.2,
+     0.1,
+     0.4,
+     0.2,
+     0.1
+    ],
+    "compileMs": 4,
+    "totalMs": 1361
+   },
+   {
+    "shown": "teisoku",
+    "waited": 0.02,
+    "freed": false,
+    "readyMs": 1688,
+    "at": 188.82
    }
   ],
   "err": "",
