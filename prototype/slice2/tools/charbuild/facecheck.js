@@ -9,7 +9,7 @@ const { open, launch, SLICE2 } = require('../harness'), path = require('path'), 
   const views = (process.env.VIEWS || 'front,q,side,ride').split(',');
   const b = await launch(); const rows = []; const allErr = [];
   for (const orig of (process.env.REF === '0' ? [true] : [true, false])) {
-    const { p, errs } = await open(b, 390, 844, 2, `autostart&seed=11&q=high&noteach&duel=1&nocache${orig ? '&orig=1' : ''}${process.env.X || ''}`);
+    const { p, errs } = await open(b, 390, 844, 2, `autostart&seed=11&q=high&noteach&duel=1&nocache${orig ? '&orig=1' : '&orig=0'}${process.env.X || ''}`);
     await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 200; i++) { L.tick(1 / 60, false); if (L.R.combat.sim() && L.R.combat.sim().mode === 'stalk') break; } });
     await p.evaluate(async (FOV) => { window.__SH = await import('/slice2/js/shade.js'); window.__FOV = FOV[0]; window.__TY = FOV[1]; const L = window.__slice, h = L.hero; L.enemy.root.visible = false; const X = h.ext; X.by = X.jy = X.ry = X.bf = X.bspin = X.bjy = X.flip = 0; X.leanX = X.leanZ = 0; X.headK = 0;
       h.play('ride', { snap: true }); for (let i = 0; i < 40; i++) h.update(1 / 60); window.__sun0 = window.__SH.ENV.sunDir.clone(); const c = L.camera; window.__cam0 = { p: c.position.clone(), q: c.quaternion.clone(), fov: c.fov }; }, [+(process.env.FOV || 20), +(process.env.TY || 0)]);   // TY：狙いを上へ（m）   // FOV：寄りの画角（目を見る時は 6）

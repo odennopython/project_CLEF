@@ -1,11 +1,11 @@
 // ゲームの中で主人公を動かして 0.1 秒刻みに撮る（関節の破綻・焼き出し・LOD・輪郭線の確かめ。docs/95）。
-//   node tools/charbuild/gamecheck.js <名前> [動き,動き,...] [視点=side|front|q|back|face]   環境変数 ORIG=0 で今の見本（比べる用）、STEP＝刻み（秒、既定 0.1）、X＝URL に足す
+//   node tools/charbuild/gamecheck.js <名前> [動き,動き,...] [視点=side|front|q|back|face]   環境変数 ORIG=0 で前の見本 AvatarSample_B（比べる用。既定の主人公は凪になったので ?orig=0 を付ける）、STEP＝刻み（秒、既定 0.1）、X＝URL に足す
 //   出力：shots/charbuild/<名前>_<動き>_<視点>.jpg（左から 0.0, 0.1, … 秒）と、標準出力に JSON（三角形・描画・キャッシュ・作り替えの時間・エラー）
 const { open, launch, SLICE2 } = require('../harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const OUT = path.join(SLICE2, 'shots', 'charbuild'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const name = process.argv[2] || 'gc', anims = (process.argv[3] || 'ride,k_guard,k_parry,k_slash,k_struck').split(','), views = (process.argv[4] || 'side').split(','), step = +(process.env.STEP || 0.1), orig = process.env.ORIG !== '0';
-  const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&seed=11&q=high&noteach&duel=1${orig ? '&orig=1' : ''}${process.env.X || ''}`);
+  const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&seed=11&q=high&noteach&duel=1${orig ? '&orig=1' : '&orig=0'}${process.env.X || ''}`);
   await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 200; i++) { L.tick(1 / 60, false); if (L.R.combat.sim() && L.R.combat.sim().mode === 'stalk') break; } });
   const info = await p.evaluate(async () => { const L = window.__slice, h = L.hero, M = await import('/slice2/js/motion.js'); window.__AN = M.ANIMS;
     const lo = h.meshes.lo; return { cache: h.cache, buildMs: h.buildMs, stats: h.stats(), standIn: !!h.standIn, info: h.built && h.built.info && { tris: h.built.info.tris, atlas: h.built.info.atlas, textures: h.built.info.textures, lod: h.built.info.lod }, lo: lo ? lo.geometry.index.count / 3 : 0,

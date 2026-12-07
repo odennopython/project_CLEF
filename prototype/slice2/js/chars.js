@@ -14,9 +14,9 @@ import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-// ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま
+// ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま（既定にする案はオーナーの判定で取り下げ、docs/95 §12）
 export const ORIG = typeof location !== 'undefined' && /[?&]orig=1(&|$)/.test(location.search);
-const ORIG_VER = 11;   // nagi.vrm を作り直したら上げる（作り替えの置き場 cache.js の鍵）
+const ORIG_VER = 12;   // nagi.vrm を作り直したら上げる（作り替えの置き場 cache.js の鍵）
 export const VRM_URLS = {
   B: ORIG ? 'assets/vrm_orig/nagi.vrm' : 'assets/vrm/AvatarSample_B.vrm',   // 自前配信（docs/78 §47。元は madjin/vrm-samples の写し、tools/vendor.js）
   A: 'assets/vrm/AvatarSample_A.vrm',

@@ -132,21 +132,23 @@ def layout():
     # 前髪は 4 周目から一枚の殻（bang_shell）。房の列は額の上に隙間の暗さが並び、切り紙に見えた
     # 顔の横の房（耳の前、顎まで。凪の左＝+x が 1.2cm 長い）。先は少し −x（風下ではなく流れの向き）へ
     for sx in (1, -1):
-        for j, (ty, tz, w, ex) in enumerate([(1.268 - (0.011 if sx > 0 else 0), 0.030, 0.064, 0.068), (1.290 - (0.011 if sx > 0 else 0), 0.006, 0.064, 0.081), (1.312, -0.022, 0.062, 0.086)]):
-            tip = np.array([sx * ex, ty, tz]); root = (sx * (52 + j * 14) * D, 48 * D)
-            L.append(Clump(root, tip, w, 0.02, mid=(sx * (ex + 0.006), 1.39, tz + 0.012), n=12, hook=-0.004, lift=0.003, layer=0.002 * j,
+        # 6 周目（統括「横顔で一枚の大きな板に見える」）：下の縁を長さの違う 4 本に割り、前ほど厚く後ろほど薄く（厚み 2.2→1.5cm の段）
+        for j, (ty, tz, w, ex, th) in enumerate([(1.262 - (0.011 if sx > 0 else 0), 0.032, 0.058, 0.066, 0.022), (1.286 - (0.011 if sx > 0 else 0), 0.010, 0.054, 0.078, 0.019),
+                                                 (1.302, -0.012, 0.05, 0.084, 0.017), (1.320, -0.030, 0.046, 0.088, 0.015)]):
+            tip = np.array([sx * ex, ty, tz]); root = (sx * (50 + j * 11) * D, 48 * D)
+            L.append(Clump(root, tip, w, th, mid=(sx * (ex + 0.006), 1.39, tz + 0.012), n=10, hook=-0.004, lift=0.003, layer=0.0018 * j,
                            bone='Side%s%d' % ('L' if sx > 0 else 'R', j) if j < 2 else None))
         # 5 周目：耳を覆う房（耳の上から下へ、顎の線の高さまで）。横顔で頭の後ろが薄かった
         for j, (az, tz) in enumerate([(92, -0.012), (106, -0.036), (120, -0.06)]):
-            tip = np.array([sx * (0.08 - 0.004 * j), 1.322 + 0.006 * j, tz])
-            L.append(Clump((sx * az * D, 40 * D), tip, 0.062, 0.019, mid=(sx * (0.086 - 0.004 * j), 1.372, tz + 0.004), n=7, hook=-0.003, lift=0.004, layer=0.003 + 0.0015 * j))
+            tip = np.array([sx * (0.08 - 0.004 * j), 1.326 + 0.011 * j, tz])   # 6 周目：耳の房も長さを違える
+            L.append(Clump((sx * az * D, 40 * D), tip, 0.062, 0.019, mid=(sx * (0.086 - 0.004 * j), 1.372, tz + 0.004), n=6, hook=-0.003, lift=0.004, layer=0.003 + 0.0015 * j))
     # 頭を覆う：生え際の周りから結び目へ
     Tie = STYLE['tie']
     for k in range(14):
         az = (64 + k * 18) * D
         if az > np.pi: az -= 2 * np.pi
         el = 6 * D if abs(az) < 112 * D else -16 * D
-        L.append(Clump((az, el), Tie + np.array([np.sin(az) * 0.008, -0.002, 0.008]), 0.056, 0.011, n=9, taper=2.5, lift=0.0, layer=0.0012 * (k % 3), inset=0.003,
+        L.append(Clump((az, el), Tie + np.array([np.sin(az) * 0.008, -0.002, 0.008]), 0.056, 0.011, n=8, taper=2.5, lift=0.0, layer=0.0012 * (k % 3), inset=0.003,
                        wprof=lambda u: 1.0 - 0.6 * u, bulge=0.4))
     for a in (-34, -14, 8, 28):
         L.append(Clump((a * D, 70 * D), Tie + np.array([a * 0.0003, 0.006, 0.008]), 0.06, 0.011, n=8, taper=2.5, layer=0.0035, wprof=lambda u: 1.0 - 0.55 * u, bulge=0.3))
@@ -232,12 +234,13 @@ def ponytail():
     """結びから一度上へ跳ね（頂 157.6cm）、風下（凪の左＝+x）へ流れて先は (7.0, 111)cm。頭の輪郭の外へ出る。"""
     Tie = STYLE['tie']; out = []
     tip = np.array([0.066, 1.053, -0.085])
-    for k, (dx, dz, sc, w) in enumerate([(0, 0, 1.0, 0.060), (-0.016, 0.006, 0.86, 0.042), (0.018, -0.004, 0.92, 0.044), (-0.008, -0.014, 0.74, 0.038), (0.010, 0.012, 0.80, 0.036)]):
+    # 6 周目：動きの中で 5 本が離れて細い針に見えた（k_guard・k_ollie_a）。間を 0.6 倍に寄せ、太さを 1.25 倍・厚み 2.8→3.4cm にして一つの束に
+    for k, (dx, dz, sc, w) in enumerate([(0, 0, 1.0, 0.075), (-0.0096, 0.0036, 0.86, 0.053), (0.0108, -0.0024, 0.92, 0.055), (-0.0048, -0.0084, 0.74, 0.048), (0.006, 0.0072, 0.80, 0.045)]):
         P0 = Tie + np.array([dx * 0.3, 0.004, -0.010])
         P1 = P0 + np.array([dx * 0.8, 0.075, -0.07])
         P3 = P0 + (tip - P0) * sc + np.array([dx * 1.8, 0, dz])
         P2 = np.array([P3[0] * 0.5 + dx, P0[1] - 0.06, -0.24 + dz])
-        out.append(([P0, P1, P2, P3], w, 0.028))
+        out.append(([P0, P1, P2, P3], w, 0.034))
     return out
 
 
