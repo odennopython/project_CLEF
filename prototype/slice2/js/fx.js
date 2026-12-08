@@ -29,6 +29,11 @@ export const SHADOW = { spark: 1.0, flare: 1.0, wide: 4.0, flareSize: 2.0, push:
 export const COL = {   // HDR（リニア）
   white: new THREE.Color(9.0, 8.2, 7.2), ice: new THREE.Color(3.2, 5.4, 8.0), gold: new THREE.Color(9.0, 5.6, 2.0), bruise: new THREE.Color(2.2, 2.4, 6.4),   /* 斬られた藍：暗い地でも見えるよう芯を明るく（旧 0.9, 0.95, 2.6。docs/76 §6-17） */ petal: new THREE.Color(2.4, 1.35, 1.5), sun: new THREE.Color(6.0, 3.4, 1.6), coral: new THREE.Color(8.0, 2.6, 1.9), warm: new THREE.Color(7.0, 4.6, 2.4),
 };
+// 止めのコマ数（手応えの第 2 段、docs/101 §8.8・§9）：基準 × 得物の重さの係数 s。s＝clamp(0.55＋0.45·heft, 0.65, 1.4)（大太刀 1.8→1.36、居合 0.8→0.91、弓 0.35→0.71）。
+//   基準：弾き 3、一拍 6、受けられ 2、被弾 2、弾かれ 5、とどめ 10。止めの間は判定の時計・人物・火花・街・カメラの寄せが止まる（clash.js が数え、main.js が止める）
+export const STOP = { parry: 3, perfect: 6, eblock: 2, hit: 2, deflected: 5, issen: 10 };
+export const heftS = (heft) => Math.max(0.65, Math.min(1.4, 0.55 + 0.45 * (isFinite(heft) ? heft : 1)));
+export const stopN = (kind, heft) => Math.round((STOP[kind] || 0) * heftS(heft));
 const colOf = (c) => { if (c && c.isColor) return c; const s = String(c || '').toLowerCase(); return s === '#9fdcff' ? COL.ice : s === '#ffd21f' ? COL.gold : s === '#4d4fa8' ? COL.bruise : COL.white; };
 
 export function makeFx(o) {

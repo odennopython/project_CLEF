@@ -314,7 +314,7 @@
   const SPECIAL = {
     parry: (o) => { const c = (R.state && R.state.combo) || 0; fire('parry', Object.assign({}, o, { rate: [1, 1.03, 1.06, 1.09, 1.12][c % 5] })); duck(0.75, 0.12, 0.1); },
     perfect: (o) => { const k = Math.min(pfStreak, 4); pfStreak++; fire('perfect', Object.assign({}, o, { rate: [1, 1.06, 1.12, 1.19, 1.26][k] })); duck(0.35, 60 / A.bpm * 0.9, 0.15); },
-    hit: (o) => { const pn = ctx.currentTime; if (pn >= fin.t0 - 0.01 && pn < fin.cut + 0.1) return;   // とどめの斬りは finisherSeq が鳴らす
+    hit: (o) => { const pn = ctx.currentTime; if (pn >= fin.t0 - 0.01 && pn < Math.max(fin.cut, fin.strikeTo || 0) + 0.1) return;   // とどめの斬りは finisherSeq が鳴らす
       chainN = (pn - chainT < 1.5) ? Math.min(chainN + 1, 6) : 1; chainT = pn; fire('hit', Object.assign({}, o, { rate: 1 + 0.025 * (chainN - 1) })); if (chainN >= 3) fire('don', { gain: 0.45, at: pn + 0.01 }); },
     hurt: (o) => { fire('hurt', o); if (o.why === 'late') fire('late', { gain: 1 }); else if (o.why === 'early') fire('early', { gain: 0.9 }); lpDip(380, 0.45, 0.22); duck(0.6, 0.3, 0.2); },   // F-1：遅れ＝低い鈍い音、早すぎ（窓が切れた）＝高い擦れ
     guard: (o) => { fire('ukeru', o); fire('early', { gain: 0.8, pan: o.pan }); },   // 受け（早すぎた弾き）＝鈍い木と鉄＋高く短い擦れ（F-1）。combat.js は 'block' で sfx('guard') を呼ぶ
@@ -323,6 +323,22 @@
     clear: (o) => { fire('clear', o); },
   };
 
+  // ── 手応えの第 2 段（docs/101 §8.6・§8.8・§9、clash.js）：当たりのコマに重ねる音の層。同じコマに鳴らす（at を付けない）──
+  //   heft＝相手の得物の重さ。低域の層の量 g＝clamp((heft−0.6)/1.2, 0, 1)、速さ r＝clamp(1/√heft, 0.75, 1.3)。
+  //   弾き・一拍＝噛む（今の弾きの音）＋鳴り（一拍だけ、弾きの音を高く澄ませて残響を長く）＋重さの低域（stamp）。弓（heft < 0.5）は矢の折れる乾いた音（thunk を高く）。
+  //   受けられ・弾かれ＝高い金属の噛み（blocked を高く）。被弾＝重さの低域。とどめ＝刃が抜けたコマに斬りの一撃（finisher を遅らせた物）＋低いドン。着地＝板の着き、曲がり＝車輪の擦れ
+  A.clash = (kind, o) => {
+    if (!live() || hidden) return; o = o || {}; const h = isFinite(o.heft) ? o.heft : 1, g = clamp((h - 0.6) / 1.2, 0, 1), r = clamp(1 / Math.sqrt(h), 0.75, 1.3), pan = o.pan || 0;
+    const low = (k) => { if (g > 0.02) fire('stamp', { gain: k * g, rate: 0.85 * r, pan, lp: 480 }); };
+    if (kind === 'parry') { low(0.9); if (h < 0.5) fire('thunk', { gain: 1.6, rate: 1.7, pan }); }
+    else if (kind === 'perfect') { low(1.1); fire('parry', { gain: 0.42, rate: 1.45 * Math.min(1.15, r), pan, verbK: 1.6 }); if (h < 0.5) fire('thunk', { gain: 1.8, rate: 1.6, pan }); }
+    else if (kind === 'eblock' || kind === 'deflected') { low(kind === 'deflected' ? 0.8 : 0.5); fire('blocked', { gain: kind === 'deflected' ? 0.55 : 0.4, rate: 1.3, pan }); }
+    else if (kind === 'hit') low(1.0);
+    else if (kind === 'issen') { if (fin.strike) { fin.strike = false; clearTimeout(fin.strikeTm); fire('finisher', { verbK: 1.4 }); } fire('don', { gain: 0.55 + 0.35 * g, rate: 0.85 * r }); low(0.8); }
+    else if (kind === 'land') { fire('land', { gain: o.big ? 1.1 : 0.75, rate: o.big ? 0.85 : 1.0, pan, lp: o.big ? 1500 : 5000 }); if (o.big) fire('stamp', { gain: 0.7, rate: 0.8, pan }); }
+    else if (kind === 'turn') fire('dodge', { gain: 0.3 + 0.25 * clamp(o.k || 0, 0, 1), rate: 1.2, pan, lp: 2600 });
+    COUNT['clash:' + kind] = (COUNT['clash:' + kind] || 0) + 1;
+  };
   // ── 曲の一時的な引き・こもり ──
   function duck(level, hold, rel, pri, at) {
     if (!ctx) return; const now = ctx.currentTime, t = at || now; if (now < duckLock && !pri) return; const p = duckG.gain;
@@ -335,6 +351,7 @@
   function finisherSeq(d) {
     if (!live() || hidden) return; const now = ctx.currentTime; if (now < fin.ret + 0.3) return;
     let lo = 0.56, hi = 1.04; if (d && d.resumeAt > 0.3) { lo = Math.max(0.45, d.resumeAt - 0.24); hi = d.resumeAt + 0.24; } if (d && d.returnIn > 0.3) { lo = d.returnIn - 0.15; hi = d.returnIn + 0.15; }
+    if (A.clashOn) { const S = R.combat && R.combat.sim && R.combat.sim(), h = S && S.E && isFinite(S.E.heft) ? S.E.heft : 1, sk = Math.round(10 * clamp(0.55 + 0.45 * h, 0.65, 1.4)) / 60; lo += sk; hi += sk; }   // とどめの止め（clash.js、刃が抜けたコマに 10×s コマ）の分、判定の時計の戻りが遅れる＝曲の戻りも同じだけ後ろへ
     const c = clock(); let ret, forced = false;
     if (c) { const bar = c.spb * 4, beat = c.spb, ph = (((c.t - c.off) / c.r) % bar + bar) % bar;
       let first = bar - ph; while (first < lo) first += bar; ret = now + first;
@@ -345,7 +362,10 @@
     musicLP.frequency.cancelScheduledValues(now); musicLP.frequency.setTargetAtTime(500, now, 0.035); lpLock = ret; setTimeout(() => applyLevels(), Math.max(0, (ret - now) * 1000 + 30));
     duckG.gain.cancelScheduledValues(now); duckG.gain.setTargetAtTime(0.35, now, 0.03); duckG.gain.setTargetAtTime(0.0, cut, 0.01); duckG.gain.setTargetAtTime(1, ret, 0.006); duckLock = ret;
     ambBus.gain.cancelScheduledValues(now); ambBus.gain.setTargetAtTime(0.55, cut, 0.05); ambBus.gain.setTargetAtTime(1, ret, 0.3);
-    fire('finisher', { at: cut, verbK: 1.4 });
+    // 手応えの第 2 段（docs/101 §9、clash.js）：斬りの一撃は、刃が相手を抜けたコマ（A.clash('issen')）に鳴らす。旧は入力の 0.12 秒後＝刃が抜ける 0.35 秒前に鳴っていた（§1.5 とどめの表）。
+    //   曲の引き（cut）と戻り（ret）はそのまま。抜けが来なければ（戦いが途中で切れた時など）2 秒で鳴らす（遅い端末でコマが落ちても、抜けより先に鳴らない長さ）
+    if (A.clashOn) { fin.strike = true; fin.strikeTo = now + 2; clearTimeout(fin.strikeTm); fin.strikeTm = setTimeout(() => { if (fin.strike) { fin.strike = false; fire('finisher', { verbK: 1.4 }); } }, 2000); }
+    else fire('finisher', { at: cut, verbK: 1.4 });
     const sw = buf.ret_swell ? buf.ret_swell.duration - (lead.ret_swell || 0) : 0.95, st = ret - sw;
     if (st > cut + 0.15) fire('ret_swell', { at: st }); else if (ret - cut > 0.3) fire('ret_swell', { at: cut + 0.15, rate: sw / (ret - cut - 0.15) });
   }

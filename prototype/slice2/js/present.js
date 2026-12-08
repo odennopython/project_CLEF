@@ -136,12 +136,22 @@ export function makePresent(o) {
     if (PR.trick) { const T = PR.trick, u = (S.gt - T.t0) / T.dur;   // 弾けた時の板の技：止め→スローの中で回るので、ゆっくり大きく見える（ゲーム時間 0.32 秒＝実時間で約 0.7 秒）
       if (u >= 1 || S.mode === 'defeat') PR.trick = null; else { const su = smooth(u); jy = Math.max(jy, Math.sin(Math.PI * u) * T.h); bspin += T.sg * su * TAU; if (T.pf) { bf += su * TAU; bjy = Math.max(bjy, Math.sin(Math.PI * u) * 0.08); } } }
     X.flip = flip;
-    const air = jy > 0.05; if (H.air && !air) land(S); H.air = air;
+    const air = jy > 0.05; if (air) H.jyM = Math.max(H.jyM || 0, jy); if (H.air && !air) { land(S, H.jyM || 0); H.jyM = 0; } H.air = air;
     X.jy = jy; X.ry = ry; X.bf = bf; X.bspin = bspin; X.bjy = bjy;
     return slide;
   }
   const pop = (S, n) => { const p = local(S.p.x, 0.03, S.p.z); fx.splash(p, n, 1.1); };
-  const land = (S) => { const p = local(S.p.x, 0.03, S.p.z), f = S.dirPE(); fx.splash(p, 16, 1.2); fx.streak(p, V(-f.x * 2, 0, f.z * 2 + 3), COL.warm, 10, 1.6, 0.35); cam.kick(0.25); };
+  const land = (S, h) => { const p = local(S.p.x, 0.03, S.p.z), f = S.dirPE(); fx.splash(p, 16, 1.2); fx.streak(p, V(-f.x * 2, 0, f.z * 2 + 3), COL.warm, 10, 1.6, 0.35); cam.kick(0.25);
+    // 手応えの第 2 段（clash.js、docs/101 §9）：着地の音・下への一蹴り（小 3 cm・大 6 cm）・大きい着地は止め 2 コマと足元の飛沫を足す
+    if (PR.clash && PR.clash.on) { PR.clash.land(h || 0); if (h >= 0.6) { fx.splash(p, 18, 1.7); fx.streak(p, V(f.x * 2.5, 0.3, -f.z * 2.5 + 1), COL.warm, 8, 2.2, 0.3); } } };
+  // 曲がり（板が路面を噛む、docs/101 §7.2・§9）：板の向き（ext.by）が 1 コマで 0.05 rad を超えて変わったコマ（地面の上・0.3 秒に 1 回）に、車輪の擦れ・外への飛沫・カメラの小さなロールと横の一蹴り
+  function turnTick(S, rdt) { const CL = PR.clash; if (!CL || !CL.on || !(rdt > 0)) return; const X = hero.ext, by = X.by || 0, vx = PR.h.vx || 0, T = PR.turnSt || (PR.turnSt = { by, vx, cd: 0 });
+    const d = by - T.by, ax = (vx - T.vx) / rdt; T.by = by; T.vx = vx; T.cd -= rdt;   // ax：横（模擬の x＝世界の x）の加速 m/秒²
+    if (T.S !== S) { T.S = S; T.cd = 0.5; return; }   // 戦いの始まり（向きの置き直し）は数えない
+    if ((X.jy || 0) > 0.03 || X.flip || PR.down || PR.kill || ['defeat', 'intro', 'arrive', 'victory', 'falling', 'title'].includes(S.mode) || T.cd > 0) return;
+    const k = Math.max(Math.abs(d) / 0.15, Math.abs(ax) / 16); if (Math.abs(d) <= 0.05 && Math.abs(ax) <= 8) return;
+    T.cd = 0.3; const ag = Math.abs(ax) > 1 ? Math.sign(ax) : (Math.sign(vx) || Math.sign(d) || 1), p = local(S.p.x, 0.03, S.p.z);   // ag：曲がる向き（加速の向き、世界の x）。飛沫は外（逆）へ
+    fx.streak(p, V(-ag * 2.4, 0.45, (PR.h.vz || 0) * 0.5 + 2), COL.warm, 8, 1.1, 0.3); CL.turn(ag, Math.min(1, k)); }
 
   // ── 相手の技 → 動き ──
   // 相手 3 人の動きは rival_motion.js（docs/78 §16）：技の種類・状態・一滑りの向きから、その相手のキーを選ぶ。ここは呼ぶだけ
@@ -305,7 +315,8 @@ export function makePresent(o) {
   const restH = (s, tip, psi) => Math.max((0.15 + 0.05 * Math.abs(Math.sin(psi))) * s, 0.5 * s * Math.cos(tip));   // 体の中心が路面から上にある量の下限：縦なら丸まった体の半分、寝たら厚みの半分
   function issenCut(S, k) { const e = k.e, p = e.chest(V()), f = k.f, el = ride.worldToLocal(p.clone());
     const gk = cam.grade && cam.t - cam.grade.at < 1.5 ? cam.grade.v : 0; fx.trailStart(COL.gold, 0.3, 1.1 + 0.15 * gk, 0.3, 26, { life: 0.26 + 0.04 * gk, wide: 0.5 * (1 + 0.3 * gk), hot: 1 });   /* 決めの格（docs/93 §4.7）：冴え・凪は刃の光を太く */ fx.finLine(p.clone().add(V(0, 0.1, 0)), 1, 0.9, V(-f.z, 0, -f.x).normalize()); fx.backGlow(p.clone().add(V(0, 0.2, 0)), COL.sun, 3.2, 1.1, 0.18 * FE.flashK(), 9);   // 背の光は二人の奥へ
-    fx.ring(local(k.x, 0.03, k.z), 4.5, COL.white); fx.petals(el.clone().add(V(0, 0.8, 0)), 14, 0.9); fx.motes(el.clone().add(V(0, 0.7, 0)), 8, COL.warm, 0.6); FE.kick(0.3, 0.2); cam.kick(0.6); }
+    fx.ring(local(k.x, 0.03, k.z), 4.5, COL.white); fx.petals(el.clone().add(V(0, 0.8, 0)), 14, 0.9); fx.motes(el.clone().add(V(0, 0.7, 0)), 8, COL.warm, 0.6); FE.kick(0.3, 0.2); cam.kick(0.6);
+    if (PR.clash && PR.clash.on) PR.clash.issen(e, f); }   // 刃が抜けたコマ：止め 10×s コマ・相手の白・カメラ・縁の白・斬りの一撃の音（clash.js）
   const roadV = () => (R.roll && isFinite(R.roll.v) ? R.roll.v : (R.cfg.speed || K.cruise) * (R.speedMul || 1));   // 路面が乗り物に対して流れる速さ（main.js の街の流れと同じ値）
   const offScreen = (e) => { camera.updateMatrixWorld(true); let out = 0; for (const p of [e.head(_pj), e.root.getWorldPosition(V())]) { p.project(camera); if (p.z > 1 || p.x < -1.08 || p.x > 1.08 || p.y < -1.08 || p.y > 1.08) out++; } return out === 2; };
   function killTick(S, rdt) {
@@ -505,7 +516,10 @@ export function makePresent(o) {
   R.bus.on('enemy:group', () => { MOB.seen.forEach((c) => { if (!c.disposed && c !== getEnemy()) { c.root.visible = false; if (c.stand) c.stand(false); } }); MOB.seen.clear(); for (const k of Object.keys(MOB.st)) delete MOB.st[k]; });
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
   const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride, fx });
-  PR.update = (rdt) => { PRupdate(rdt); SIGNS.update(rdt); };
+  // 手応えの第 2 段（clash.js、main.js が PR.clash を付ける）：前のコマに足した根とカメラのずれを引いてから解き、解いた後に足す。
+  //   止めのコマ（CL.stopped）は、判定の時計（main.js）と一緒に、人物・倒れ・待ち手・合図の時間も止める（rdt＝0 で解く）
+  PR.update = (rdt) => { const CL = PR.clash; if (CL) CL.pre(); const st = CL && CL.stopped(), r0 = R.time.rdt;
+    if (st) R.time.rdt = 1e-9; try { PRupdate(st ? 0 : rdt); SIGNS.update(st ? 0 : rdt); } finally { if (st) R.time.rdt = r0; } if (CL) CL.post(rdt); };
   const PRupdate = (rdt) => {
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
     if (!S) {   // タイトル：主人公だけが滑る
@@ -524,6 +538,7 @@ export function makePresent(o) {
     if (e) { if (o.held && o.held(e)) e.root.visible = false; else if (!(PR.kill && PR.kill.e === e && PR.kill.gone)) e.root.visible = true;   /* held：次の相手の絵が GPU に載るまで描かない（main.js、docs/78 §28） */ const es = enemyAnim(S, e), eIdle = ['stalk', 'approach', 'intro', 'retreat', 'open', 'retreatStart', 'arrive', 'swap', 'turn'].includes(S.mode);
       if (darkHide(S, e)) e.root.visible = false;   // 闇の区間（docs/92）
       if (!(PR.kill && PR.kill.e === e && PR.kill.st >= 3)) place(e, PR.e, E.x, E.z, E.yaw, true, dtG, eIdle, es, S);
+      turnTick(S, rdt);
       killTick(S, rdt);
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }

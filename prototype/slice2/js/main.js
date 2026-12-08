@@ -16,6 +16,7 @@ import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
 import { makePresent } from './present.js';
 import { installFeel } from './feel.js';
+import { makeClash } from './clash.js';
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -255,6 +256,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: feFace });
   L.feel = installFeel({ R, fx, cam, feFace, hero, present, camera, THREE, getEnemy: () => enemy, chars: () => [...new Set([hero, enemy, ...Object.values(enemies)])].filter((c) => c && !c.disposed) });   // 手応えの層の切り替え（?feel=0〜3・?feel=-shake など。docs/101）。?feel が無ければ何もしない
   L.present = present;
+  // 手応えの第 2 段（docs/101 §9）：当たりのコマに重ねる層（止め・震えと押し・白・カメラの一蹴り・音・縁の白・乗りこなし）。?feel=0〜3 では入らない（比べ用）
+  const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
 
@@ -525,6 +528,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.speedMul = 1; R.roadSeams = OFF.seam ? null : roadSeams;
   L.tick = (rdt, draw = true) => {
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
+    const stopF = clash.frame();   // 止めのコマ（clash.js）：判定の時計を進めない。街・火花・カメラの寄せは fx.held() で止まる
     // 間（docs/68 §3.3-2・T15、docs/76 §6-5）：強い瞬間の後、世界の流れ（街の速さ）を短く落としてから戻す。入力が来たら 0.2 秒で戻す
     FE.flowT += rdt; { const t = FE.flowT, h = FE.flowH, b = FE.flowB; const u = t < h ? 0 : Math.min(1, (t - h) / b); FE.flow = FE.flowK + (1 - FE.flowK) * u * u * (3 - 2 * u); }
     travel += rdt * R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1);   /* 弾きの止め（docs/100 §4、fx.js の HOLD）：0.05 秒は街の流れも止める＝画の全体が一瞬止まる。判定の時計（combat）は触らない */ ride.position.z = START - travel;   // 街は実時間で流れ続ける（二人だけのスローの間も。docs/77 §2.9）
@@ -536,7 +540,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     // 車輪と継ぎ目（docs/78 §24）：乗り手の世界の z・流速を音へ（R.roll）。板が継ぎ目を越えたコマで、板の小さな突き上げ（chars.js の boardVibe）を起こす＝絵と音と板が同じ継ぎ目で揃う
     { const hx = hero.root.position.x, air = (hero.ext.jy || 0) > 0.03 || !!hero.ext.flip; R.roll = { z: cz, x: hx, v: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), air };
       if (L.rollZ !== undefined && !air) for (const sm of roadSeams(cz, L.rollZ)) if (sm.z < L.rollZ && sm.z >= cz && hx >= sm.x0 && hx <= sm.x1) hero.seamHit = true; L.rollZ = cz; }
-    R.combat.update(dt, rdt);
+    R.combat.update(stopF ? 0 : dt, stopF ? 0 : rdt);
     if (R.combat.debug().mode === 'off' && !hero._t) { /* タイトル：主人公だけ走る（combat が update する） */ }
     // 手応えの量
     FE.kickT += rdt; FE.whiteT += rdt; FE.shadeT += rdt; FE.tintT += rdt; FE.satT += rdt;

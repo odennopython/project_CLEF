@@ -10,7 +10,7 @@ window.RIDE = window.RIDE || {};
   };
   // 時間：t=ゲーム時間（ヒットストップ中は止まる）、real=実時間。dt／rdt はそのコマの経過（秒）
   R.time = { t: 0, real: 0, dt: 0, rdt: 0, scale: 1, hold: 1 / 12 };
-  R.cfg = { speed: 14, debug: R.query.has('debug') };
+  R.cfg = { speed: 14, debug: R.query.has('debug'), shakeK: R.query.has('shake') && isFinite(+R.query.get('shake')) ? +R.query.get('shake') : 1 };   // shakeK：揺れの強さ（docs/101 §9。?dev のつまみ）
   // ゲームの状態（combat.js が更新、ui.js・main.js が読む）
   R.state = { phase: 'boot', stage: 1, duel: 0, duels: 3, score: 0, combo: 0, maxCombo: 0, perfects: 0, hero: { hp: 100, maxHp: 100 }, enemy: null, paused: false };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;

@@ -49,10 +49,12 @@ export function makeCam(camera, ride, o = {}) {
   const C = { px: 0, py: 3, pz: -5, lx: 0, ly: 1, lz: 2, fov: 54, init: false, fovKick: 0, ten: 0, shake: 0, kx: 0, ky: 0, kvx: 0, kvy: 0, cine: null, swing: 0, slowIn: 0, t: 0, yaw: 0, win: 0, bank: 0, spdU: 0, xLim: o.xLim || 5.0, shift: 0.04, lookSide: 0.3, yawLim: 35 * DEG, yawFix: 0, ext: 0, armX: 0, armK: 1,
     stat: { pH: [], eH: [], pY: [], eY: [], out: 0, n: 0, maxDegS: 0, cuts: 0, frames: 0, clampN: 0 } };
   const motK = (k) => { const m = R.cfg && R.cfg.motion, v = m && m[k]; return v === 'off' ? 0 : v === 'low' ? 0.4 : 1; }; C.motK = motK;
-  C.kick = (amp) => { const k = motK('shake'); C.kvx += (Math.random() - 0.5) * amp * 9 * k; C.kvy += amp * 6 * k; };
+  // 揺れの強さ（docs/101 §8.7・§9）：?dev のつまみ R.cfg.shakeK（既定 1）。一蹴り・揺れ・前後の一蹴りと、clash.js の当たりのカメラに掛ける
+  const shK = () => motK('shake') * (R.cfg && isFinite(R.cfg.shakeK) ? R.cfg.shakeK : 1); C.shK = shK;
+  C.kick = (amp) => { const k = shK(); C.kvx += (Math.random() - 0.5) * amp * 9 * k; C.kvy += amp * 6 * k; };
   C.fovPunch = (deg) => { C.fovKick = Math.max(C.fovKick, deg * Math.max(0.3, motK('shake'))); };
-  C.kz = 0; C.kvz = 0; C.lurch = (sg) => { C.kvz += sg * 7 * motK('shake'); };   // 前後の一蹴り（§49、F-1）：+1＝前（相手の側）へのめる＝早すぎ、−1＝後ろへ押される＝遅すぎ。山は約 0.1m
-  C.shakeBy = (a) => { C.shake = Math.max(C.shake, a * motK('shake')); };
+  C.kz = 0; C.kvz = 0; C.lurch = (sg) => { C.kvz += sg * 7 * shK(); };   // 前後の一蹴り（§49、F-1）：+1＝前（相手の側）へのめる＝早すぎ、−1＝後ろへ押される＝遅すぎ。山は約 0.1m
+  C.shakeBy = (a) => { C.shake = Math.max(C.shake, a * shK()); };
   C.cut = () => { C.init = false; C.stat.cuts++; };
   C.cineLeft = () => { const cn = C.cine; if (!cn) return 0; let a = 0; for (const x of cn.shots) a += x.dur; return a - cn.t; };   // 寄せの画の残り（実時間 s）。main.js が区画の切り替えをこの終わりに合わせる
   // ── 決めの画の置き場を選ぶ（docs/78 §49、docs/89 C-1）──

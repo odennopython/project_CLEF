@@ -120,6 +120,8 @@
     const r3 = line(); const bg = el('button', 'b' + (D.god ? ' on' : ''), '無敵（体力ほぼ無限）', () => { D.god = !D.god; bg.classList.toggle('on', D.god); const S = C.sim && C.sim(); if (S && S.dev) S.dev.god = D.god; if (D.god) godLoop(); }); r3.appendChild(bg);
     const r3b = line(); r3b.appendChild(el('button', 'b', '相手の体力を 1 に', () => { const S = C.sim && C.sim(); if (S && !['broken', 'falling', 'victory', 'defeat', 'intro', 'arrive'].includes(S.mode)) S.e.B = 99.5; }));
     refs.foe1 = el('button', 'b', '体力 1 を保つ', () => { D.foe1 = !D.foe1; refs.foe1.classList.toggle('on', !!D.foe1); if (D.foe1) godLoop(); }); r3b.appendChild(refs.foe1);
+    // 揺れの強さ（docs/101 §8.7・§9）：当たりのカメラの一蹴り・揺れに掛ける（cam.js の shK）。?shake=0.5 でも決められる
+    { const r = line(); r.appendChild(el('span', 'lb', '揺れの強さ')); const cur = () => { const v = R.cfg && isFinite(R.cfg.shakeK) ? R.cfg.shakeK : 1; return v; }; seg(r, [[0, '0'], [0.5, '0.5'], [1, '1'], [1.5, '1.5']], cur, (v) => { R.cfg = R.cfg || {}; R.cfg.shakeK = v; }); }
     const r3c = line(); r3c.appendChild(el('button', 'b warn', '相手を倒す', () => { const S = C.sim && C.sim(); if (S && S.devKill) S.devKill(); if (paused) { C.setPaused(false); paused = false; } })); r3c.appendChild(el('button', 'b', '閉じて再開', close));
     // 4. 画質
     sec('4 画質と画素比');
