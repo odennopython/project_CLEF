@@ -1,4 +1,7 @@
 // feel.js（slice2、docs/101）：手応えの層を一枚ずつ外して比べる切り替え。**既定（?feel なし）では何も差し替えない**＝今の見た目と手応えのまま。
+//   ?feel=4：第 2 段の試作（docs/101 §7）。**動作は一切変えない**（参考資料の「动作完全没换」）。刃と刃が当たったコマに返す層だけを 3 に足す（clash）：
+//   強さで長さの変わる止め、両者がその場で細かく震えてほんの少し押される、両者が一コマ白く光る、当たりの向きへの見えるカメラの一蹴り（止めの中でも動く）。
+//   present.update の後に足し、次のコマの前に引く（担当の cam.js・chars.js・combat.js・rival_motion.js は触らない）。
 //   ?feel=0〜3（オーナーの示した順）：0＝何も無し、1＝当たりの手応え＋受けた側の反応、2＝＋カメラの揺れ＋画面、3＝＋画角（＝今の既定と同じ）。
 //   ?feel=-shake,-fov のような引き算（3 から引く）、?feel=1,+fov のような足し算もできる。
 //   層の名：stop（止め：判定の時計の止め・火花と街の止め・街の流れの間）、hit（当たりの光と粒・当たりの音・体の閃き）、react（受けた側・打った側の芝居：相手ののけぞり・斬られ・受け、主人公の弾きの跳ね上げ・板の技・弾かれ・斬られ）、
@@ -6,14 +9,15 @@
 //   外し方は「出来事（模擬の 'k'）の間に呼ばれた効果を捨てる」：present.js・cam.js・fx.js・audio.js の中身は変えず、外から包む（担当の物に手を入れない）。
 //   **外せない物**（feel=0 でも残る）：弾いた後のスロー（柱 鈍3＝規則）、弾かれ 0.14 秒・受けられ 0.07 秒・とどめ 0.08 秒の止め（combat.js の中の数）、
 //   予兆（刃の閃き・音 glint）・早すぎ／遅すぎの刃の影（読みやすさ）、とどめの寄せの画（cam.issen）、倒れて転がる体、相手を押す・自分が押される位置（規則）。
-const ALL = ['stop', 'hit', 'react', 'shake', 'screen', 'fov'];
-const LEVEL = [[], ['stop', 'hit', 'react'], ['stop', 'hit', 'react', 'shake', 'screen'], ALL];
+const ALL = ['stop', 'hit', 'react', 'shake', 'screen', 'fov', 'clash'];
+const L3 = ['stop', 'hit', 'react', 'shake', 'screen', 'fov'];
+const LEVEL = [[], ['stop', 'hit', 'react'], ['stop', 'hit', 'react', 'shake', 'screen'], L3, ALL];   // 4＝第 2 段の試作（docs/101 §7）：3 に弾き合いの当たりの層（clash）を足す
 const ALIAS = { cam: ['shake', 'fov'], time: ['stop'], camera: ['shake', 'fov'], sound: ['hit'] };
 export function parseFeel(q) {
   if (!q || !q.has('feel')) return null;
-  const on = new Set(ALL); let lv = 3;
+  const on = new Set(L3); let lv = 3;
   for (const tk of String(q.get('feel') || '').split(',').map((s) => s.trim()).filter(Boolean)) {
-    if (/^\d$/.test(tk)) { lv = Math.max(0, Math.min(3, +tk)); on.clear(); for (const k of LEVEL[lv]) on.add(k); continue; }
+    if (/^\d$/.test(tk)) { lv = Math.max(0, Math.min(4, +tk)); on.clear(); for (const k of LEVEL[lv]) on.add(k); continue; }
     const sg = tk[0] === '-' ? -1 : 1, nm = tk.replace(/^[-+]/, ''), ks = ALIAS[nm] || [nm];
     for (const k of ks) if (ALL.includes(k)) { if (sg < 0) on.delete(k); else on.add(k); }
   }
@@ -55,6 +59,49 @@ export function installFeel(o) {
   // とどめ（刃が抜けた後の光・倒れの光）と、弾けた板の技：毎コマの present.update の中なので、その間を 'kill' と見なす／板の技を消す
   if (present && present.update) { const u0 = present.update; present.update = function (rdt) { for (const c of chars()) wrapPlay(c, E_REACT);
     const k = present.kill, pr = st.ctx; if (k) st.ctx = 'kill'; try { return u0.call(this, rdt); } finally { st.ctx = pr; if (!F.react && present.trick) { present.trick = null; cnt('react:trick'); } } }; }
-  console.info('[feel]', F.label, JSON.stringify({ stop: F.stop, hit: F.hit, react: F.react, shake: F.shake, screen: F.screen, fov: F.fov }));
+  if (F.clash) installClash(o, F, st);
+  console.info('[feel]', F.label, JSON.stringify({ stop: F.stop, hit: F.hit, react: F.react, shake: F.shake, screen: F.screen, fov: F.fov, clash: F.clash }));
   return F;
+}
+
+// ───────── 第 2 段の試作（?feel=4、docs/101 §7）：刃と刃が当たったコマに返す層。人物の姿勢・動きは変えない ─────────
+// 強さの順（弾き < 一拍）に層の量を増やす。hold＝画の止め（秒、fx.js の HOLD。今は全て 0.05）、jh／je＝主人公／相手の震え（m）、ph／pe＝押される量（m）、
+// wh／we＝白く光る強さとコマ数、cam＝カメラの一蹴り（m）、roll（度）
+const CLASH = {
+  parry: { hold: 0.05, jh: 0.010, je: 0.012, ph: 0.02, pe: 0.03, wh: [0.35, 1], we: [0.45, 1], cam: 0.06, roll: 1.2 },
+  perfect: { hold: 0.10, jh: 0.008, je: 0.030, ph: 0.01, pe: 0.07, wh: [0.5, 2], we: [0.9, 3], cam: 0.11, roll: 2.4 },
+  eblock: { hold: 0.04, jh: 0.014, je: 0.008, ph: 0.03, pe: 0.015, wh: [0.4, 1], we: [0.3, 1], cam: 0.05, roll: 1.0 },
+  deflected: { hold: 0.08, jh: 0.028, je: 0.008, ph: 0.06, pe: 0.01, wh: [0.8, 2], we: [0.3, 1], cam: 0.09, roll: 2.0 },
+};
+function installClash(o, F, st) {
+  const { R, fx, hero, present, camera, getEnemy, THREE } = o; if (!THREE || !camera || !getEnemy || !present) return;
+  const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4();
+  const act = [], undo = [];   // act：走っている当たり、undo：前のコマで足した物（次の present.update の前に引く）
+  st.clash = act; F.clashN = () => act.length;
+  const e0 = R.bus.emit; R.bus.emit = function (ev, d) {
+    const c = ev === 'k' && d ? CLASH[d.type] : null;
+    try { return e0.call(this, ev, d); } finally {
+      if (c) { const e = getEnemy(); if (e && e.root.visible) { const a = hero.root.getWorldPosition(V()), b = e.root.getWorldPosition(V()), dir = b.sub(a).setY(0); if (dir.lengthSq() < 1e-6) dir.set(1, 0, 0); dir.normalize();
+        act.push({ t: 0, n: 0, c, e, dir, sg: Math.random() < 0.5 ? -1 : 1 }); st.n['clash:' + d.type] = (st.n['clash:' + d.type] || 0) + 1; } } } };
+  const shift = (obj, vW) => { const p = obj.parent; if (!p) { const lv = vW.clone(); obj.position.add(lv); undo.push(() => obj.position.sub(lv)); return; } p.updateWorldMatrix(true, false); M.copy(p.matrixWorld).invert(); const s = Math.abs(p.getWorldScale(V()).x) || 1; const lv = vW.clone().transformDirection(M).multiplyScalar(vW.length() / s); obj.position.add(lv); undo.push(() => obj.position.sub(lv)); };
+  const white = (c, k) => { const u = c.own && c.own.uFlash; if (!u) return; const old = u.value.clone(); u.value.setRGB(Math.max(old.r, k), Math.max(old.g, k), Math.max(old.b, k)); undo.push(() => u.value.copy(old)); };
+  const u0 = present.update; present.update = function (rdt) {
+    while (undo.length) undo.pop()();
+    const r = u0.call(this, rdt);
+    if (present.kill || present.down) { act.length = 0; return r; }
+    let camV = null, camRoll = 0;
+    for (let i = act.length - 1; i >= 0; i--) { const A = act[i], c = A.c, e = A.e; A.n++; const t = A.t; A.t += rdt;
+      if (t > 0.4 || e.disposed || !e.root.visible) { act.splice(i, 1); continue; }
+      if (A.n === 1) fx.holdT = Math.max(fx.holdT || 0, c.hold);   // 画の止め（火花・街・カメラの寄せ）の長さを強さで変える。火花は present の PR.after で出る（このコマの u0 の中）ので、その後で延ばす
+      // 震え：止めの間＋2 コマ、コマごとに向きを返す（当たりの向きへ）。押される：0 コマで最大、0.2 秒で戻る（姿勢は変えず、人物ごと少しずれる）
+      const shk = t < c.hold + 2 / 60 ? (A.n % 2 ? 1 : -1) * (1 - t / (c.hold + 3 / 60)) : 0, push = Math.exp(-t / 0.07);
+      shift(hero.root, A.dir.clone().multiplyScalar(-(c.jh * shk + c.ph * push)));
+      shift(e.root, A.dir.clone().multiplyScalar(c.je * shk + c.pe * push));
+      // 白く光る：当たったコマから wh[1]／we[1] コマ
+      if (A.n <= c.wh[1]) white(hero, c.wh[0]); if (A.n <= c.we[1]) white(e, c.we[0]);
+      // カメラ：当たりの向きへ一蹴り。当たったコマに最大、4 コマで約半分（止めの中でも動く）
+      const ck = Math.exp(-t / 0.08);
+      camV = (camV || V()).addScaledVector(A.dir, c.cam * ck).addScaledVector(UP, -0.3 * c.cam * ck); camRoll += c.roll * 0.0174533 * A.sg * ck * (shk || 1); }
+    if (camV) { shift(camera, camV); if (camRoll) { const qr = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), camRoll); camera.quaternion.multiply(qr); const qi = qr.clone().invert(); undo.push(() => camera.quaternion.multiply(qi)); } }
+    return r; };
 }
