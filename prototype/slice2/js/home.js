@@ -183,7 +183,7 @@
       const back = tFront === tA ? tB : tA; back.style.background = tintCss(k); back.style.opacity = '1'; if (!first) tFront.style.opacity = '0'; else { tFront.style.background = tintCss(k); }
       tFront = first ? tFront : back; drawDetail(); };
     const drawDetail = () => { const k = sel, sc = SCENE[k], cl = k !== 'ring' && S && S.cleared(k);
-      det.innerHTML = `<div class="big">${k === 'ring' ? '環' : sc.t}</div><div class="sub">${k === 'ring' ? sc.tm + (S && S.ringBest() ? '　越えた層 ' + kanjiNum(S.ringBest()) : '') : '第' + NUM[k] + '景　' + sc.tm}</div>`;
+      det.innerHTML = `<div class="big">${k === 'ring' ? '環' : sc.t}</div><div class="sub">${k === 'ring' ? sc.tm + (S && S.ringBest() ? '　到達した層 ' + kanjiNum(S.ringBest()) : '') : '第' + NUM[k] + '景　' + sc.tm}</div>`;
       if (k !== 'ring') { const cps = $('div', 'cps'), reach = reachedCps(k), all = cpsOf(k);
         if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
         all.forEach((c, i) => { const b = btn(c === selCp ? 'on' : '', CPN[Math.min(i, CPN.length - 1)], () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }); if (!reach.includes(c)) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } cps.appendChild(b); });
@@ -235,17 +235,17 @@
       item('曲', slider(PREF.bgm, (v, end) => { PREF.bgm = v; applyVol(); if (end) savePref(); })),
       item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } }))));
     const qNow = PREF.q;
-    body.appendChild(grp('画',
-      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の絵の細かさは次の起動から'),
-      item('光の明滅', seg([['normal', 'ふつう'], ['low', '弱く'], ['off', '抑える']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '弾いた時の白い閃きと光の跳ね'),
-      item('画面の揺れ', seg([['normal', 'ふつう'], ['low', '弱く'], ['off', '切る']], () => MOT.shake || 'normal', (v) => setMot('shake', v)))));
-    body.appendChild(grp('手触り',
-      item('振動', toggle(() => PREF.haptic, (v) => { PREF.haptic = v; savePref(); if (v) haptic('heavy'); }), '対応する端末だけ（iPhone は iOS 18 以降の Safari）')));
+    body.appendChild(grp('画面',
+      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次に起動したときに変わります'),
+      item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '刀を弾いたときに光る演出'),
+      item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => setMot('shake', v)))));
+    body.appendChild(grp('操作',
+      item('振動', toggle(() => PREF.haptic, (v) => { PREF.haptic = v; savePref(); if (v) haptic('heavy'); }), '対応している端末のみ（iPhone は iOS 18 以降）')));
     // 進行の消去：二度押し（一度目で紅に変わり、4 秒で戻る）。消したら読み直す
-    const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; er.textContent = '消す'; }, 4000); er.textContent = 'もう一度で消す'; haptic('heavy'); return; }
+    const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; er.textContent = '消す'; }, 4000); er.textContent = 'もう一度押すと消えます'; haptic('heavy'); return; }
       clearTimeout(er._arm); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
     body.appendChild(grp('記録',
-      item('進行を消す', er, '越えた景・区切り・技・環の記録'),
+      item('進行を消す', er, 'クリアした景、区切り、覚えた技、環の記録をすべて消します'),
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' }))));
     body.appendChild($('div', 'kz-ver', 'KAZEKIRI · PROTOTYPE SLICE 2 · 2026.12'));
   }
@@ -256,13 +256,13 @@
   const cred = (r, v, m, full) => `<div class="c"><div class="r">${r}</div><div class="v">${v}</div>${m ? `<div class="m">${m}</div>` : ''}${full ? `<details><summary>許諾の全文</summary><pre>${esc(full)}</pre></details>` : ''}</div>`;
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
-    body.innerHTML = cred('題', '風切　KAZEKIRI', '試作（縦切り 2）') +
-      cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使う字だけを抜き出して同梱。', null) +
-      cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使う字だけを抜き出して同梱。') +
+    body.innerHTML = cred('タイトル', '風切　KAZEKIRI', '試作版 2') +
+      cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', null) +
+      cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。') +
       '<div class="c"><div class="m"><a href="assets/fonts/OFL-ShipporiMincho.txt" target="_blank" rel="noopener" style="color:inherit">OFL 全文（Shippori Mincho）</a>　<a href="assets/fonts/OFL-ZenKakuGothicNew.txt" target="_blank" rel="noopener" style="color:inherit">OFL 全文（Zen Kaku Gothic New）</a></div></div>' +
-      cred('3D', 'three.js r187', 'Copyright © 2010–2025 three.js authors. MIT License。KTX2 の変換に Basis Universal（Apache License 2.0）を含む。', 'Copyright © 2010-2025 three.js authors\n\n' + MIT) +
-      cred('人物の土台', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2025 pixiv Inc. MIT License。', 'Copyright (c) 2019-2025 pixiv Inc.\n\n' + MIT) +
-      cred('人物の素体', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid の見本モデルの利用条件に従う（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と塗りはコードで作り替えた。') +
+      cred('3D', 'three.js r187', 'Copyright © 2010–2025 three.js authors. MIT License。KTX2 の変換に Basis Universal（Apache License 2.0）を使用しています。', 'Copyright © 2010-2025 three.js authors\n\n' + MIT) +
+      cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2025 pixiv Inc. MIT License。', 'Copyright (c) 2019-2025 pixiv Inc.\n\n' + MIT) +
+      cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。') +
       '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>' +
       cred('制作', 'project clef', '');
     // 音の出所（サウンド担当の assets/audio/licenses.json）。無い・読めない時は「コードで合成」
@@ -270,9 +270,9 @@
     const A = R.audio || {}, src = A.licenses && typeof A.licenses === 'object' ? Promise.resolve(A.licenses) : fetch(typeof A.licenses === 'string' ? A.licenses : 'assets/audio/licenses.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null));   // サウンド担当が R.audio.licenses（中身か場所）を出していればそれを
     src.then((j) => {
       const list = Array.isArray(j) ? j : j && (j.items || j.assets || j.files || j.sounds) ? (j.items || j.assets || j.files || j.sounds) : j && typeof j === 'object' ? Object.entries(j).map(([k, v]) => Object.assign({ file: k }, typeof v === 'object' ? v : { license: v })) : null;
-      if (!list || !list.length) { a.textContent = '曲と効果音はすべてその場で合成（音源の素材なし）。'; return; }
+      if (!list || !list.length) { a.textContent = '曲と効果音は録音素材を使わず、すべてプログラムで鳴らしています。'; return; }
       a.innerHTML = list.map((x) => esc([x.title || x.name || x.file, x.author || x.by || x.artist, x.license, x.url || x.source].filter(Boolean).join(' — '))).join('<br>');
-    }).catch(() => { a.textContent = '曲と効果音はすべてその場で合成（音源の素材なし）。'; });
+    }).catch(() => { a.textContent = '曲と効果音は録音素材を使わず、すべてプログラムで鳴らしています。'; });
   }
 
   // ───────────────────────── 一時停止 ─────────────────────────
@@ -350,7 +350,7 @@
     const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">散</span></div>';
     const rec = $('div', 'rec'); const has = prev.w || prev.m || prev.k;
     const col = (lb, v, pv, unit, first) => `<div class="col${first ? ' w' : ''}${first && v > pv && has ? ' new' : ''}"><div class="main"><span class="lb vt">${lb}</span><span class="v vt">${kan(v)}${unit ? `<small>${unit}</small>` : ''}</span></div>${has ? `<span class="pv vt">最高　${kan(Math.max(pv, 0))}${unit || ''}</span>` : ''}</div>`;
-    rec.innerHTML = `<div class="where vt">${n === 'ring' ? '環' : '第' + NUM[n] + '景　' + sc.t}</div>` + col('切った風', cur0.w, prev.w, '', true) + col('下った坂', cur0.m, prev.m, '米') + col('斬った相手', cur0.k, prev.k, '人');
+    rec.innerHTML = `<div class="where vt">${n === 'ring' ? '環' : '第' + NUM[n] + '景　' + sc.t}</div>` + col('切った風', cur0.w, prev.w, '', true) + col('滑った距離', cur0.m, prev.m, 'メートル') + col('倒した相手', cur0.k, prev.k, '人');
     L.appendChild(rec); const tp = $('div', 'kz-tap', '<i></i><i></i>'); L.appendChild(tp);
     LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, tp, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev };
     L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); loseGo(); });

@@ -15,11 +15,11 @@
   function fail(kind, detail) {
     if (shown === kind) return; if (window.__slice && window.__slice.ready && kind !== 'ctx') return;
     var msg = {
-      gl: 'この端末では画面を描けません（WebGL 2 が使えません）',
-      old: 'この端末のブラウザでは動きません（iOS 16.4 以上が必要です）',
-      offline: '通信がありません。つながってから、もう一度',
+      gl: 'この端末では表示できません（WebGL 2 に対応していません）',
+      old: 'このブラウザでは動作しません（iOS 16.4 以降が必要です）',
+      offline: 'インターネットに接続されていません。接続してから、もう一度お試しください',
       load: '読み込めませんでした',
-      ctx: '画面の表示が途切れました',
+      ctx: '表示が中断されました',
       quota: '端末の空き容量が足りません',
     }[kind] || '読み込めませんでした';
     var retry = kind !== 'gl' && kind !== 'old';
