@@ -7,6 +7,7 @@
 //    技ごとに板の回転の光の軌跡・車輪の火花と水しぶきを足した。
 import * as THREE from 'three';
 import { COL } from './fx.js';
+import { U as MU } from './mat.js';
 import { driveRival } from './rival_motion.js';
 import { makeSigns } from './signs.js';   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -443,9 +444,23 @@ export function makePresent(o) {
   const mobView = () => { camera.updateMatrixWorld(); MOB.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); MOB.fr.setFromProjectionMatrix(MOB.m4); };
   const inFrame = (x, z) => { if (cam.cine) return true; ride.updateMatrixWorld(); const c = MOB.v.set(x, 0.95, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
   PR.inFrame = inFrame;
+  // 体の一部が画に入るか（縁から外へ m まで＝半身・得物が縁に掛かる）。囲みの測り（待ち手の気配）と音の左右に使う
+  const inFrameM = (x, z, m) => { ride.updateMatrixWorld(); for (const y of [0.4, 1.0, 1.6]) { const c = MOB.v.set(x, y, -z); ride.localToWorld(c); let ok = true; for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < -m) { ok = false; break; } if (ok) return true; } return false; };
+  PR.inFrameM = inFrameM;
+  // カメラの置き場と向き（模擬の座標。combat.js の待ち手の持ち場 S.camPose が読む）：x・z・yaw（模擬の前＝(sin, cos)）・h（横の半画角）
+  const CP = { v: new THREE.Vector3(), d: new THREE.Vector3() };
+  const camPose = () => { ride.updateMatrixWorld(); camera.getWorldPosition(CP.v); camera.getWorldDirection(CP.d); ride.worldToLocal(CP.v); CP.d.transformDirection(new THREE.Matrix4().copy(ride.matrixWorld).invert());
+    return { x: CP.v.x, z: -CP.v.z, yaw: Math.atan2(CP.d.x, -CP.d.z), h: Math.atan(Math.tan(camera.fov * Math.PI / 360) * (camera.aspect || 0.46)) }; };
+  // 待ち手の音（統括の直し：囲まれていることを音でも）：取り直しの滑り出し＝板の擦れ（dodge を低く）、着いた所＝踏み返し（land を低く）、画の外に居る間は 0.6〜0.9 秒ごとに板の転がりの小さな音。左右はカメラから見た向き
+  const WSN = { last: 0, n: 0, out: {} };
+  const panOf = (x, z) => { const c = camPose(), dx = x - c.x, dz = z - c.z, a = Math.atan2(dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw), dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw)); return Math.max(-1, Math.min(1, a / (c.h * 2.2))); };
+  const wsfx = (name, x, z, o) => { if (!R.audio || !R.audio.sfx) return; try { R.audio.sfx(name, Object.assign({ pan: panOf(x, z) }, o)); WSN.last = R.time.real || 0; WSN.n++; } catch (er) { /* 無音でも進む */ } };
+  PR.mobSound = WSN;
   function mobTick(S, e, dtG, rdt) {
     const G = S && S.G, ws = G && S.waiters ? S.waiters() : [];
     if (S && S.G) S.viewFn = inFrame; else if (S) S.viewFn = null;
+    if (S && !S.camBusy) S.camBusy = () => !!cam.cine || !!(cam.sh && cam.sh.k);   // 寄せの画・決めの画の間は番を替えない（combat.js の trySwap）
+    if (S && !S.camPose) S.camPose = camPose;
     const want = new Set();
     for (const w of ws) { const c = charOf(w.ei); if (!c || c === e || c.disposed) continue; if (PR.kill && PR.kill.e === c) continue; want.add(c);
       if (c._warm === false || (o.held && o.held(c)) || S.mode === 'defeat') { c.root.visible = false; continue; }
@@ -455,15 +470,21 @@ export function makePresent(o) {
       c.root.visible = true; if (darkHide(S, c)) c.root.visible = false;
       if (st.feint && S.gt - st.feint > 0.55) { st.feint = 0; c.play('ride', { loop: true }); }
       place(c, st, w.x, w.z, w.yaw, true, dtG, !st.feint, null, S);
-      c.holdMul = 1; c.update(dtG); MOB.stat.shown++; }
+      c.holdMul = 1; c.update(dtG); MOB.stat.shown++;
+      { const k = WSN.out[w.ei] || (WSN.out[w.ei] = { t: 0, tw: false }); const vis = inFrameM(w.x, w.z, 0.3);
+        if (k.tw && !w.tw) wsfx('land', w.x, w.z, { gain: 0.45, rate: 0.85, lp: 900 }); k.tw = !!w.tw;
+        if (!vis) { k.t += rdt; if (k.t > 0.75 || (R.time.real || 0) - WSN.last > 0.8) { k.t = 0; wsfx('thunk', w.x, w.z, { gain: cam.cine ? 0.45 : 0.8, rate: 0.7, lp: 700 }); } } else k.t = 0.4; } }   // 画の外の待ち手が 0.8 秒鳴らなければすぐ鳴らす（決めの画の中は小さく）
     MOB.stat.frames++;
     // 待ち手でなくなった人（番になった・倒れた・セットが終わった）：番の人は本体へ戻す。他は隠す（倒れた人は killTick が扱う）
-    if (e && e.stand && e.standOn) e.stand(false);
+    // 囲みで一人斬った直後の決めの画（cam.cine）の間は、倒れた人がまだ本体。そこへ前へ出る次の番の相手まで本体にすると、本体 3 人（主人公・倒れた人・番）で描画 146〜152 になる（S4、docs/01 2026-12-07 の 3）。番の相手は決めの画が明けるまで代役のまま（画の奥で小さい）
+    { const kd = PR.kill && PR.kill.e, Sm = Cm.sim(), keepS = !!(G && cam.cine && Sm && Sm.mode === 'arrive' && kd && kd !== e && !kd.disposed && kd.root.visible && !kd.standOn);
+      if (e && e.stand) { if (keepS && !e.standOn) e.stand(true); else if (!keepS && e.standOn) e.stand(false); } }
     if (e !== MOB.lastE) { if (MOB.lastE && G) { PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; } MOB.lastE = e; }
     for (const c of MOB.seen) { if (want.has(c) || c === e) continue; if (PR.kill && PR.kill.e === c) { if (c.stand && !cam.cine && !c.disposed) c.stand(true); continue; } if (!c.disposed) { c.root.visible = false; if (c.stand) c.stand(false); } MOB.seen.delete(c); }
     if (!G) { for (const k of Object.keys(MOB.st)) delete MOB.st[k]; }
   }
   R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ
+  R.bus.on('enemy:wstep', (d) => { const S = Cm.sim(); if (!S || !S.G) return; const w = S.G.mem.find((m) => m.ei === d.ei); if (w && !cam.cine) wsfx('dodge', w.x, w.z, { gain: 0.5, rate: 0.8, lp: 1500 }); });
   R.bus.on('enemy:feint', (d) => { const S = Cm.sim(), st = MOB.st[d.ei], c = charOf(d.ei); if (!S || !st || !c) return; st.feint = S.gt; c.play('ready', { dur: 0.4 }); });
   R.bus.on('enemy:group', () => { MOB.seen.forEach((c) => { if (!c.disposed && c !== getEnemy()) { c.root.visible = false; if (c.stand) c.stand(false); } }); MOB.seen.clear(); for (const k of Object.keys(MOB.st)) delete MOB.st[k]; });
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
@@ -473,7 +494,7 @@ export function makePresent(o) {
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
     if (!S) {   // タイトル：主人公だけが滑る
       waiterTick(null, e, rdt);
-      place(hero, PR.h, 0, 0, 0, false, 0, true, null, null); hero.ext.jy = hero.ext.ry = hero.ext.bf = hero.ext.bspin = 0; hero.update(rdt); if (e) e.root.visible = false; cam.update(rdt, null, K, hero, e); return; }
+      place(hero, PR.h, 0, 0, 0, false, 0, true, null, null); hero.ext.jy = hero.ext.ry = hero.ext.bf = hero.ext.bspin = 0; hero.update(rdt); if (e) e.root.visible = false; cam.update(rdt, null, K, hero, e); MU.uCutC.value.w = 0; return; }
     if (S !== PR.lastS) { PR.lastS = S; PR.h.init = false; PR.e.init = false; PR.h.pa = null; }
     const P = S.p, E = S.e; let pyaw = Math.atan2(E.x - P.x, E.z - P.z);
     PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : Math.max(0, (PR.vw || 0) - rdt / 0.9);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく（地続きの登場では跳ばずに戻す）
@@ -503,6 +524,14 @@ export function makePresent(o) {
     if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）
     reachProbe(S, e);
     cam.update(rdt, S, K, hero, e);
+    cutSet(S, e);
   };
+  // 画面を塞ぐ物を抜く（mat.js の GLSL_CUT、docs/01 2026-12-07 の 2）：カメラの置き場と、主人公・番の相手の胸。?nocut で切る（前と比べる）
+  const CUT = { on: !(R.query && R.query.has('nocut')), v: new THREE.Vector3() };
+  function cutSet(S, e) { const C = MU.uCutC.value, H = MU.uCutH.value, E = MU.uCutE.value; if (!CUT.on || !S) { C.w = 0; return; }
+    camera.getWorldPosition(CUT.v); C.set(CUT.v.x, CUT.v.y, CUT.v.z, 1.6);
+    hero.root.getWorldPosition(CUT.v); H.set(CUT.v.x, CUT.v.y + 1.0, CUT.v.z, 1);
+    if (e && e.root.visible && !e.disposed) { e.root.getWorldPosition(CUT.v); E.set(CUT.v.x, CUT.v.y + 1.0, CUT.v.z, 1); } else E.w = 0; }
+  PR.cutOff = () => { MU.uCutC.value.w = 0; };
   return PR;
 }

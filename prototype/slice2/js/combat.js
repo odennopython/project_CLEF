@@ -338,9 +338,9 @@ function makeSim(o) {
     if (t >= pa.def.dur) { if (pa.kind.startsWith('slash') || pa.kind === 'dash') S.lastSlashEnd = S.gt; S.pa = null; }
   }
   // 守りの倍率（環。docs/78 §34）：相手ごとの隠れた値 E.ward（既定 1）。技（回り斬り・風乗り）以外で削れる量にだけ掛かる。画面には出さない
-  const wardK = () => S.E.ward || 1;
+  const wardK = () => (S.E.ward || 1) * (S.E.mobK || 1);   // 囲み（docs/01 2026-12-07 の 5）：人数 N のセットでは一人の崩しに要る量を一対一の MOB.hp/N 倍に（削れる量を N/MOB.hp 倍）。ward の判定（<0.7）には効かない（mobK≥1）
   function landHit(amount, label, big, skill) {
-    amount *= S.E.brk * (skill ? (S.E.sk || 1) : wardK());
+    amount *= S.E.brk * (skill ? (S.E.sk || 1) * (S.E.mobK || 1) : wardK());
     if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
     if (label === 'debana') S.fs.debana++;
     const inNagi = S.nagi > 0 && S.gapPf && (S.mode === 'staggered' || S.gt < S.counterUntil);   // 一拍で開いた差（凪の差）の中の太刀
@@ -676,7 +676,7 @@ function makeSim(o) {
   }
   function release() {   // 守りの区間を受け切った：追い抜き（後ろから）／突風（前から）で相手が大きく崩れ、差が長く開く
     const M = S.M; M.guard = false; M.relAt = 0; S.queue = []; S.action = null;
-    En.B = clamp(En.B + MOD.relB * S.E.brk, 0, 96);
+    En.B = clamp(En.B + MOD.relB * S.E.brk * (S.E.mobK || 1), 0, 96);
     if (M.from === 'back') { const sd = P.x > 0 ? -1 : 1; tween(En, P.x + sd * 0.7, P.z + 4.4, 0.55, smooth, true); }
     else { const fq = dirPE(); tween(En, En.x + fq.x * 1.4, En.z + fq.z * 1.4, 0.4, easeOut); }
     setMode('staggered', MOD.relGap); S.pendingGap = MOD.relGap; S.counterUntil = S.gt + MOD.relGap; S.counterKind = 'parry'; S.openHits = 0;
@@ -739,7 +739,7 @@ function makeSim(o) {
     if (S.pa && S.pa.kind === 'back' && S.gt - S.pa.t0 < H) S.habit.back += 0.5;
     // 回復（旧作：自分 1.7 秒後から 6/s、相手 2.1 秒後から 9/s。離れていると相手は早く息を継ぐ）
     if (S.gt - P.lastHit > C.regenDelay) P.P = Math.max(0, P.P - C.regenRate * dt);
-    if (S.mode !== 'broken' && S.mode !== 'falling' && S.gt - En.lastPressure > (f.d > C.farR ? C.farRecover : 2.1)) En.B = Math.max(0, En.B - 9 * (S.E.regen || 1) * dt);
+    if (S.mode !== 'broken' && S.mode !== 'falling' && S.gt - En.lastPressure > (f.d > C.farR ? C.farRecover : 2.1)) En.B = Math.max(0, En.B - 9 * (S.E.regen || 1) * (S.E.mobK || 1) * dt);
     // カメラの向き（操作の基準）。回り込みの速さに上限
     { const want = (S.mode === 'arrive' && !(En.path && En.path.kind === 'step') && En.z - P.z < 2.5) || (o.seamless && S.mode === 'victory' && !(S.G && S.G.next >= 0)) ? 0 : Math.atan2(f.x, f.z), dy = wrap(want - S.camYaw);   /* 登場の間、相手が後ろ・脇に居る時は流れの先（前）を向いたまま（追い抜かれる時にカメラが後ろへ回らない） */ const stepv = clamp(dy * (1 - Math.exp(-C.camK * H)), -C.camYawMax * DEG * H, C.camYawMax * DEG * H);
       if (S.passEnd) { S.passEnd = false; if (Math.abs(dy) > 2.1 && S.mode !== 'falling') { S.camCut = true; emit('camcut'); } }
@@ -795,7 +795,7 @@ function makeSim(o) {
   //   新しい番の相手は自分の持ち場（横）から前へ出て構え直す（stepIn＋regard 秒は打たない）＝攻めの向きが変わる。予兆の長さ・窓・攻めの間隔の下限は 1 対 1 のまま（速くしない）。
   //   画の外からは斬らない：番の相手が画（S.viewFn＝present.js のカメラの錐台。無ければ操作のカメラの向きから見積る）に入るまで予兆を始めず、画の方へ寄る。待ち手の持ち場も画に入らなければ軸へ寄せる。
   //   一人斬ると、待ち手（画に入っている・近い方）が前へ出て番になる（登場の型 'step'）。待ち手の体幹は止まったまま（待つ間に戻らない＝交代で得をしない）。
-  const MOBR = { first: 3.5, iv: { 1: [3.2, 6.0], 2: [2.4, 5.2] }, re: [1.0, 1.9], d: [4.2, 4.7], angMax: 0.8, angMin: 0.3, apart: 2.0, nearP: 1.8, nearE: 1.6, stepIn: 0.5, regard: 0.55, feint: [2.4, 4.6], trail: 1.4, lag: 0.3, camBack: 5.4, halfFov: 0.22, viewMax: 3.0 };
+  const MOBR = { first: 3.5, iv: { 1: [3.2, 6.0], 2: [2.4, 5.2] }, re: [1.8, 2.8], reB: [0.3, 0.6], d: [4.2, 4.7], angMax: 0.8, angMin: 0.3, apart: 2.0, nearP: 1.8, nearE: 1.6, stepIn: 0.65, regard: 0.55, feint: [2.4, 4.6], trail: 1.4, lag: 0.3, camBack: 5.4, halfFov: 0.22, viewMax: 3.0, stepGap: 2.4 };
   S.MOBR = MOBR;
   const actEi = () => (S.G ? S.G.mem[S.G.cur].ei : S.ei);
   S.actEi = actEi;
@@ -810,7 +810,7 @@ function makeSim(o) {
     if (mem.length < 2) return;
     const G = S.G = { set: F0.set, mem, cur: 0, next: -1, t0: S.gt, nextSwap: S.gt + MOBR.first, feintAt: S.gt + MOBR.first + 1.2, lastTurn: -9, arr: S.mode === 'arrive' && !!En.path, viewT: 0, stat: { swaps: 0, feints: 0, viewHeld: 0, viewForce: 0, offFrame: 0, frames: 0 } };
     const s0 = F0.side || (r() < 0.5 ? -1 : 1);
-    mem.slice(1).forEach((w, k) => { w.k = k + 1; w.side = k === 0 ? -s0 : -mem[1].side; w.nextSt = S.gt + 0.2 * k;
+    mem.slice(1).forEach((w, k) => { w.k = k + 1; w.side = k === 0 ? -s0 : -mem[1].side; w.nextSt = S.gt + 0.2 * k; w.ph = k === 0 ? 'back' : 'edge';   /* 最初の取り直しで 1 人目は縁へ、2 人目は後ろ斜めへ（互い違い） */
       if (!G.arr) { const ax = Math.atan2(En.x - P.x, En.z - P.z), a = ax + w.side * MOBR.angMax, d = lerp(MOBR.d[0], MOBR.d[1], r()); w.x = P.x + Math.sin(a) * d; w.z = P.z + Math.cos(a) * d; w.yaw = Math.atan2(P.x - w.x, P.z - w.z); } });
     emit('group', { set: F0.set, n: mem.length, who: mem.map((w) => w.ei) });
   }
@@ -818,15 +818,24 @@ function makeSim(o) {
     else { const q = FT[w.ei].q || ''; S.Q = { name: q }; for (const k of q.split('+')) if (QUIRK[k]) S.Q[k] = 1; S.fk = 0; S.arcK = 0; S.bigDone = false; S.bigNext = false; S.ambushNext = !!S.Q.ambush; } };
   const saveM = (w) => { w.E = S.E; w.B = En.B; w.x = En.x; w.z = En.z; w.yaw = En.yaw; w.tw = null; w.path = null; w.back = null; w.keep = { Q: S.Q, arcK: S.arcK, fk: S.fk, bigDone: S.bigDone, bigNext: S.bigNext, amb: S.ambushNext }; };
   const loadM = (w) => { S.E = w.E; En.B = w.B; En.x = w.x; En.z = w.z; En.yaw = w.yaw; En.tw = null; En.path = null; S.queue = []; S.action = null; S.evade = null; S.guardUntil = 0; S.readUntil = 0; S.laneSg = 0; restoreKeep(w); };
-  // 待ち手の持ち場：番の軸（主人公 → 番の相手）から左右へ ang（画に入らなければ狭める・入れば戻す）、主人公から d[0]〜d[1] m。互いに apart m 以上
+  // 待ち手の持ち場（docs/01 2026-12-07 の 1、統括の直し「妥協しない」）：画の主は主人公と番の相手（カメラは待ち手のために引かない）。待ち手は「画の縁」と「主人公の後ろ斜め」を行き来して、
+  //   いつも誰かが画の縁に体・得物の一部を入れ、横・後ろ斜めから画へ入って抜ける（囲まれている）。
+  //   縁（edge）：カメラから見て横の半画角の 0.95〜1.15 倍の向き（体の中ほどが縁の上＝半身が映る）、カメラから主人公までの 0.95〜1.35 倍の奥（主人公の横〜少し奥）。1.8〜2.8 秒とどまる。
+  //   後ろ斜め（back）：主人公から見てカメラの側へ、横へ 40〜63° 振った 2.6〜3.4m（画の外）。0.3〜0.6 秒とどまる（この間は板の音が左右から鳴る＝present.js）。
+  //   側（side）は待ち手ごとに決まり（2 人なら左右に分かれる）、2 人は縁と後ろ斜めを互い違いにする。斬りかかるのは番の相手だけ、番になってから画に入るまで予兆を始めない（viewGate）。
+  //   カメラの置き場と向きは present.js の S.camPose（無ければ S.camYaw からの見積り＝模擬）
+  const camP = () => { if (S.camPose) { try { const c = S.camPose(); if (c) return c; } catch (e) { S.camPose = null; } } const cy = S.camYaw; return { x: P.x - Math.sin(cy) * MOBR.camBack, z: P.z - Math.cos(cy) * MOBR.camBack, yaw: cy, h: MOBR.halfFov }; };
+  S.camP = camP;
   function station(w) {
-    const G = S.G, ax = Math.atan2(En.x - P.x, En.z - P.z);
-    const d = lerp(MOBR.d[0], MOBR.d[1], r()); w.vis = inView(w.x, w.z);
-    w.ang = MOBR.angMax; while (w.ang > MOBR.angMin && !inView(P.x + Math.sin(ax + w.side * w.ang) * d, P.z + Math.cos(ax + w.side * w.ang) * d)) w.ang -= 0.06;   // 画に入る一番広い角（カメラが引けば旧作の 45° まで開く）
-    let a = ax + w.side * Math.max(MOBR.angMin, w.ang - 0.08 - r() * 0.06);
-    for (const o2 of G.mem) if (o2 !== w && o2.alive && o2 !== G.mem[G.cur] && o2.tw) { const ox = o2.tw.tx, oz = o2.tw.tz; if (Math.hypot(P.x + Math.sin(a) * d - ox, P.z + Math.cos(a) * d - oz) < MOBR.apart) a += w.side * 0.35; }
-    tween(w, P.x + Math.sin(a) * d, P.z + Math.cos(a) * d, lerp(0.45, 0.75, r()), smooth); w.nextSt = S.gt + w.tw.dur + lerp(MOBR.re[0], MOBR.re[1], r());
-    emit('wstep', { ei: w.ei });
+    const G = S.G, c = camP(), dh = Math.max(3, Math.hypot(P.x - c.x, P.z - c.z));
+    w.ph = w.ph === 'edge' ? 'back' : 'edge';
+    let tx, tz; if (w.ph === 'edge') { const a = c.yaw + w.side * c.h * lerp(0.8, 0.97, r()), d = dh * lerp(0.95, 1.35, r()); tx = c.x + Math.sin(a) * d; tz = c.z + Math.cos(a) * d; }
+    else { const a = c.yaw + Math.PI - w.side * lerp(0.7, 1.1, r()), d = lerp(2.6, 3.4, r()); tx = P.x + Math.sin(a) * d; tz = P.z + Math.cos(a) * d; }
+    { const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz) || 1; if (d < MOBR.nearP + 0.3) { tx = P.x + dx / d * (MOBR.nearP + 0.3); tz = P.z + dz / d * (MOBR.nearP + 0.3); } }
+    { const dx = tx - En.x, dz = tz - En.z, d = Math.hypot(dx, dz) || 1; if (d < MOBR.nearE + 0.4) { tx = En.x + dx / d * (MOBR.nearE + 0.4); tz = En.z + dz / d * (MOBR.nearE + 0.4); } }
+    const dist = Math.hypot(tx - w.x, tz - w.z); tween(w, tx, tz, clamp(dist / 5.5, 0.45, 1.1), smooth);
+    w.nextSt = S.gt + w.tw.dur + (w.ph === 'edge' ? lerp(MOBR.re[0], MOBR.re[1], r()) : lerp(MOBR.reB[0], MOBR.reB[1], r())); w.vis = inView(tx, tz);
+    emit('wstep', { ei: w.ei, ph: w.ph, dur: w.tw.dur });
   }
   function groupTick(dt, over) {
     const G = S.G; if (!G) return; const gt = S.gt, cur = G.mem[G.cur];
@@ -840,7 +849,7 @@ function makeSim(o) {
       for (const o2 of G.mem) { if (o2 === w || !o2.alive) continue; const md = o2 === cur ? MOBR.nearE : MOBR.apart, ox = o2 === cur ? En.x : o2.x, oz = o2 === cur ? En.z : o2.z, dx = w.x - ox, dz = w.z - oz, d = Math.hypot(dx, dz); if (d < md && d > 1e-4) { const k = (md - d) * Math.min(1, dt * 8); w.x += dx / d * k; w.z += dz / d * k; } }
       { const dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); if (d < MOBR.nearP && d > 1e-4) { const k = (MOBR.nearP - d) * Math.min(1, dt * 8); w.x += dx / d * k; w.z += dz / d * k; } }
       { const want = Math.atan2(P.x - w.x, P.z - w.z), dy = wrap(want - w.yaw), mx = 220 * DEG * dt; w.yaw += clamp(dy, -mx, mx); }
-      if (!inView(w.x, w.z)) { G.stat.offFrame++; w.offT = (w.offT || 0) + dt; if (w.offT > 0.25 && !w.tw && !w.back) { w.offT = 0; station(w); } } else w.offT = 0; }   // 画の外へ外れたら（主人公が踏み込んだ・回った）、待たずに持ち場を取り直す
+      if (!inView(w.x, w.z)) G.stat.offFrame++; }   // 画の外（後ろ斜め・縁の外）に居るコマの数。取り直しは持ち場の順のまま（縁 ↔ 後ろ斜め）
     if (over || G.arr || S.hold || S.teach) return;
     trySwap(); tryFeint();
   }
@@ -848,13 +857,14 @@ function makeSim(o) {
     const G = S.G, gt = S.gt; if (gt < G.nextSwap) return;
     const alive = G.mem.filter((w, i) => w.alive && i !== G.cur); if (!alive.length) return;
     const m = S.mode; if (!(m === 'stalk' || m === 'retreat') || S.queue.length || En.tw || S.action) return;
+    if (S.camBusy && S.camBusy()) return;   // 寄せの画・決めの画の間は替えない（交代を見せる。docs/01 2026-12-07 の 1。present.js が渡す）
     if (gt < S.counterUntil || (S.pa && S.pa.def.hitAt !== undefined && !S.pa.hitDone) || (S.M && (S.M.guard || MOB.solo[S.M.type]))) return;
-    const old = G.mem[G.cur], vis = alive.filter((w) => inView(w.x, w.z)), pool = vis.length ? vis : alive, nw = pool[Math.floor(r() * pool.length)];
+    const old = G.mem[G.cur], vis = alive.filter((w) => inView(w.x, w.z)), edge = alive.filter((w) => w.ph === 'edge' && !w.tw), pool = edge.length ? edge : alive, nw = pool[Math.floor(r() * pool.length)];   // 新しい番は縁に居る待ち手（画の縁から入って来るのが見える）。画に入るまでは打たない（viewGate）
     saveM(old); modEnd(); G.cur = G.mem.indexOf(nw); loadM(nw);
-    old.nextSt = gt + 0.15; old.side = -(Math.sign(wrap(Math.atan2(nw.x - P.x, nw.z - P.z) - Math.atan2(old.x - P.x, old.z - P.z))) || 1);
+    old.nextSt = gt + 0.15; old.ph = 'edge'; old.side = -(Math.sign(wrap(Math.atan2(nw.x - P.x, nw.z - P.z) - Math.atan2(old.x - P.x, old.z - P.z))) || 1);
     for (const w of G.mem) if (w !== nw && w !== old && w.alive) w.side = -old.side;   // 3 人：残りの待ち手は前の番の反対の側へ
-    const f = dirPE(), go = clamp(f.d - Math.max(2.8, S.E.pref || 3), 0, 2.5);
-    tween(En, En.x - f.x * go, En.z - f.z * go, MOBR.stepIn, easeOut);
+    { const c = camP(), sg = Math.sign(wrap(Math.atan2(En.x - P.x, En.z - P.z) - c.yaw)) || 1, R1 = clamp(S.E.pref || 3, 2.8, 3.6), a = c.yaw + sg * 0.3;   // 新しい番は画の縁から、主人公の前（カメラの向きの少し横）へ滑り込む＝画の外から入って来るのが見え、一対一の間合いと大きさになる
+      tween(En, P.x + Math.sin(a) * R1, P.z + Math.cos(a) * R1, MOBR.stepIn, easeOut); }
     setMode('turn', MOBR.stepIn + MOBR.regard); G.lastTurn = gt; G.stat.swaps++;
     const n = alive.length, iv = MOBR.iv[Math.min(2, n)]; G.nextSwap = gt + MOBR.stepIn + MOBR.regard + lerp(iv[0], iv[1], r());
     emit('turn', { from: old.ei, to: nw.ei, look: nw.look, side: Math.sign(Math.atan2(En.x - P.x, En.z - P.z)) || 1, vis: vis.includes(nw) });
@@ -871,7 +881,7 @@ function makeSim(o) {
   function viewGate(f) {
     const G = S.G; if (inView(En.x, En.z)) { G.viewT = 0; return true; }
     if (!G.viewT) G.viewT = S.gt; if (S.gt - G.viewT > MOBR.viewMax) { G.stat.viewForce++; G.viewT = 0; return true; }
-    if (!En.tw) { const cy = S.camYaw, d = clamp(f.d, 2.8, 4.4), tx = P.x + Math.sin(cy) * d, tz = P.z + Math.cos(cy) * d; tween(En, lerp(En.x, tx, 0.6), lerp(En.z, tz, 0.6), 0.4, smooth); G.stat.viewHeld++; }
+    if (!En.tw) { const cy = camP().yaw, d = clamp(f.d, 2.8, 4.4), tx = P.x + Math.sin(cy) * d, tz = P.z + Math.cos(cy) * d; tween(En, lerp(En.x, tx, 0.6), lerp(En.z, tz, 0.6), 0.4, smooth); G.stat.viewHeld++; }
     S.modeUntil = Math.max(S.modeUntil, S.gt + 0.2); return false;
   }
   // 番の相手が倒れた：前へ出る待ち手を決める（画に入っている・近い方）。main.js は S.nextWho() でその人物を用意する
@@ -886,6 +896,7 @@ function makeSim(o) {
     const dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1, R1 = clamp(Math.max(3.2, S.E.pref || 3), 3, 4.5), tx = P.x + dx / d * R1, tz = P.z + dz / d * R1, x0 = w.x, z0 = w.z, dur = 0.9;
     En.x = x0; En.z = z0; En.yaw = w.yaw;
     En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind: 'step', s: Math.sign(dx) || 1, lead: 0, fn: (t) => { const u = smooth(t / dur), x = lerp(x0, tx, u), z = lerp(z0, tz, u); return [x, z, Math.atan2(P.x - x, P.z - z)]; } };
+    if (S.G) S.G.nextSwap = Math.max(S.G.nextSwap, S.gt + dur + (En.path.t0 === null ? 1.5 : 0) + MOBR.stepGap);   // 前へ出た直後には替えない（出てきた相手と一太刀は合わせる）
     setMode('arrive', En.path.t0 === null ? dur + ARRIVE.holdMax : dur); emit('arrive', { kind: 'step', side: En.path.s, dur, hold: En.path.t0 === null });
   }
   function nextFight() {
@@ -1033,8 +1044,11 @@ function classicFights() { const F = ENEMY.map((E, i) => ({ id: E.id, E, kind: K
 //   型（mod）が相手の動きを受け持つ戦い（拍・居合・擦れ違い・投げ刃・守りの区間・連斬）は表の人数のまま（型は 1 人を前に作ってある）。交互（duo）は囲みに置き換える（2 人以上）。
 //   表より多い時の 3 人目・2 人目は、そのセットの最後の相手の写し（被害の倍率＝CURVE も同じ）に、同じステージの同じ土台の別の見た目を着せる。少ない時は表の先頭から。
 //   ?mob=0 で旧（表の人数・順番に 1 人ずつ描く）、?mob=1|2|3 で人数を固定（測る用）
-const MOB = { p: [0.55, 0.85], fixed: 2, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
-MOB.dflt = '0';   // 既定は切（3 人・2 人で三角形が上限 130k を越える。docs/78 §57。統括の判断で 'rand' にする）。?mob=rand でランダム 1〜3、?mob=1|2|3 で人数を固定
+const MOB = { p: [0.55, 0.85], fixed: 2, hp: 1.0, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
+MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mobhp=0 で体力を割らない（前の形）。
+//   MOB.hp（セット全体の崩しの量＝一対一の何倍）：統括の決定は 1.5（docs/01 2026-12-07 の 5）。模擬（tools/mob_bot.js、各 400 回、同じセットを人数ごとに比べる）で 1.5 は「セットの負け」が一対一の 1.16〜1.56 倍（S1・S2・S4・S5 で 1.3 を越える）、
+//   1.2 でも S2 が 1.30〜1.36 倍。1.0 で 0.43〜1.25 倍に入った。人数ごとに足される一定の間（崩れ 2.3 秒・とどめ・前へ出る 0.9 秒・交代 1.2 秒）が長さと負けを足すため。長さは 1.0 でも 2 人 1.2〜1.6 倍・3 人 1.6〜2.0 倍（docs/78 §58）
+MOB.dflt = 'rand';   // 既定は入（docs/01 2026-12-07 の 6、docs/78 §58）：ランダム 1〜3。?mob=0 で切（旧の順番）、?mob=1|2|3 で人数を固定
 const mobMode = () => { const v = Q && Q.get('mob'); return v === null || v === undefined || v === '' ? MOB.dflt : v; };
 function composeSets(def, seed, mode) {
   const sets = def.sets.map((st) => Object.assign({}, st, { foes: st.foes.slice() }));
@@ -1057,7 +1071,7 @@ function stageFights(def, opt) {
   sets.forEach((st, si) => { if ((def.restart || [0]).includes(si)) cps.push(out.length);
     st.foes.forEach((fo, fi) => { const base = ENEMY.find((e) => e.id === fo.b) || ENEMY[0], i = out.length, kind = KIND_OF[base.id] || 'grunt', qn = fo.q || (def.q && def.q[si] && def.q[si][fi]) || '', E = Object.assign({}, base, fo.ov || {}, ...qn.split('+').map((k) => (QUIRK[k] && QUIRK[k].ov) || {}));   // 問い（QUIRK）の間合い・技の表は、表の上書きの上に重ねる（被害・予兆の倍は表のまま）
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
-      const last = fi === st.foes.length - 1;
+      const last = fi === st.foes.length - 1; if (st.mob && mode !== '0' && st.foes.length > 1 && MOB.hp > 0) E.mobK = st.foes.length / MOB.hp;   // 囲みの体力（docs/01 2026-12-07 の 5）：セット全体で一対一の MOB.hp 倍
       out.push({ id: base.id, E, kind, key: kind + (i % 6), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
         arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, mob: !!st.mob && mode !== '0', look: fo.look || null, rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
@@ -1109,7 +1123,8 @@ function onEv(ev) {
     // 囲み（docs/100 §2）：番の交代。新しい番の相手を本体に（main.js の createEnemy）、短い踏み込みの音。カメラの担当は 'enemy:turn' を拾える（to＝新しい番の戦いの番号、side＝主人公から見た左右、ei＝誰か）
     case 'turn': { const rw = FIGHTS[ev.to]; if (rw && isF(R.char, 'createEnemy')) R.enemy = R.char.createEnemy(rw.key); sfx('land', { gain: 0.9 }); bus('enemy:turn', { from: ev.from, to: ev.to, side: ev.side, look: ev.look, set: rw ? rw.set : 0, vis: ev.vis }); break; }
     case 'group': bus('enemy:group', { set: ev.set, n: ev.n, who: ev.who }); break;   // 囲みが始まった（n 人）
-    case 'wfeint': bus('enemy:feint', { ei: ev.ei }); break;   // 待ち手の出る素振り（虚）。斬りかからない
+    case 'wfeint': bus('enemy:feint', { ei: ev.ei }); break;
+    case 'wstep': bus('enemy:wstep', { ei: ev.ei, ph: ev.ph, dur: ev.dur }); break;   // 待ち手が持ち場を取り直す（縁 ↔ 後ろ斜め）。音は present.js（左右から板の音）   // 待ち手の出る素振り（虚）。斬りかからない
     case 'tell': bus('enemy:tell', { attack: ev.shape === 'line' ? 'thrust' : 'slash', form: ev.form, peril: null, held: !!ev.held, big: !!ev.big }); if (ev.held || ev.big) bus('enemy:charge', { kind: ev.big ? (ev.held ? 'bigHeld' : 'big') : 'held', dur: ev.dur, name: ev.name }); break;   // 'enemy:charge'：溜め・大振りの予兆の頭（docs/92 §10。カメラの息＝cam.js の担当への提案。今は誰も拾わない）   // held＝溜める技（問いの拍の癖）、big＝結の大技の頭（2 周目。見せ方・音の担当へ）
     case 'ran': bus('playerMash', { kind: 'ran' }); break;   // 乱れ（2 周目）：0.5 秒に 4 回目からの入力
     case 'mawariRead': bus('playerMash', { kind: 'mawariRead' }); break;   // 回り斬りが予兆に重なって返された

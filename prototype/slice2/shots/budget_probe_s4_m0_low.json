@@ -1,0 +1,69 @@
+{
+ "stage": "4",
+ "mob": "0",
+ "q": "low",
+ "Q": "",
+ "frames": 217,
+ "errs": 0,
+ "errList": [],
+ "top": {
+  "calls": {
+   "t": 30.5,
+   "fight": true,
+   "info": {
+    "calls": 146,
+    "tris": 112728,
+    "textures": 91,
+    "geometries": 131
+   },
+   "mir": {
+    "calls": 24,
+    "tris": 13187
+   },
+   "main": {
+    "calls": 108,
+    "tris": 99513
+   },
+   "city": {
+    "calls": 28,
+    "tris": 28249,
+    "cut": 0
+   },
+   "chars": {
+    "calls": 62,
+    "tris": 61427
+   },
+   "mode": "staggered",
+   "phase": "duel"
+  },
+  "tris": {
+   "t": 34.7,
+   "fight": true,
+   "info": {
+    "calls": 142,
+    "tris": 114866,
+    "textures": 91,
+    "geometries": 131
+   },
+   "mir": {
+    "calls": 22,
+    "tris": 13058
+   },
+   "main": {
+    "calls": 106,
+    "tris": 101780
+   },
+   "city": {
+    "calls": 29,
+    "tris": 31229,
+    "cut": 0
+   },
+   "chars": {
+    "calls": 62,
+    "tris": 61427
+   },
+   "mode": "attack",
+   "phase": "duel"
+  }
+ }
+}

@@ -1,0 +1,101 @@
+{
+ "stage": "2",
+ "mob": "0",
+ "seed": "7",
+ "q": "high",
+ "loadMs": 5349,
+ "t": 110,
+ "errs": 0,
+ "errList": [],
+ "turns": 0,
+ "feints": 0,
+ "groups": 0,
+ "gpuMaxMB": 82.7,
+ "blk": {
+  "n": 825,
+  "over": 0,
+  "max": 0.205,
+  "at": []
+ },
+ "by": {
+  "1": {
+   "frames": 825,
+   "calls": 131,
+   "tris": 127165,
+   "uniq": 9,
+   "gpu": 82.7,
+   "actOut": 0,
+   "wOut": 0,
+   "wN": 0,
+   "fight": {
+    "n": 547,
+    "calls": 131,
+    "tris": 125678
+   },
+   "part": {
+    "act": {
+     "d": 22,
+     "t": 21495
+    },
+    "other": {
+     "d": 20,
+     "t": 20327
+    }
+   },
+   "trisAt": [
+    0.1,
+    "intro",
+    "",
+    false,
+    {
+     "cut": 0,
+     "lim": 999,
+     "mir": 999,
+     "c": 37,
+     "t": 57284
+    }
+   ],
+   "callsAt": [
+    91.2,
+    "staggered",
+    "sh",
+    false,
+    {
+     "cut": 0,
+     "lim": 264,
+     "mir": 33,
+     "c": 32,
+     "t": 39131
+    }
+   ],
+   "hH": 0.236,
+   "eH": 0.162,
+   "pres": 1,
+   "wP": 0,
+   "pN": 547,
+   "presFrac": 0.002,
+   "wPartFrac": 0
+  }
+ },
+ "occ": {
+  "1": {
+   "n": 0,
+   "med": null,
+   "p95": null,
+   "max": null
+  },
+  "2": {
+   "n": 0,
+   "med": null,
+   "p95": null,
+   "max": null
+  },
+  "3": {
+   "n": 0,
+   "med": null,
+   "p95": null,
+   "max": null
+  }
+ },
+ "shots": []
+}

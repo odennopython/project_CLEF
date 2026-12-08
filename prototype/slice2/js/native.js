@@ -180,6 +180,18 @@ function mirrorProxy(vrm, cm) {
   { const raw = g.attributes.color.array.slice(), kd = new Uint8Array(raw.length / 3); let i0 = 0; for (const [n, k] of kinds) { kd.fill(k, i0, i0 + n); i0 += n; } me.userData.raw = raw; me.userData.kind = kd; }   // 染めの前の色と部位（代役を本体と同じ色に染め直す。dyeMirror）
   return me;
 }
+// 囲みの待ち手の代役（docs/01 2026-12-07 の 3）：映り込みの代役（約 15k 三角形）を、さらに二次誤差で潰した形（目標 STAND_TRIS）。
+//   遊ぶ距離（画の高さの 1/5 以下）で本体との違いが目立たないこと：服の色（頂点の色＝染めは本体と同じ）と輪郭と得物を残す。骨の重みは元の頂点のまま（スキンが効く）。
+//   元の頂点の番号を aSrc に残し、染め直し（dyeMirror）は映り込みの代役の色をそのまま写す。
+const STAND_TRIS = 3200;
+function standProxy(mirM, s) {
+  if (!mirM) return null; const t0 = performance.now(), g0 = mirM.geometry, n = g0.attributes.position.count, nf = g0.index.count / 3;
+  const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'uv', 'color']) g.setAttribute(k, g0.attributes[k]);
+  const src = new Float32Array(n); for (let i = 0; i < n; i++) src[i] = i; g.setAttribute('aSrc', new THREE.BufferAttribute(src, 1)); g.setIndex(g0.index);
+  const hg = lineHull(g, { body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep: Math.min(1, STAND_TRIS / nf), maxErr: 0.05 * s, pad: 0, flip: 0.5, wPen: 2e-5 * s * s, cPen: 4e-5 * s * s, uvPen: 0 });
+  const me = new THREE.SkinnedMesh(hg, mirM.material); me.bind(mirM.skeleton, mirM.bindMatrix); me.frustumCulled = false; me.visible = false; me.userData.nlStand = true; mirM.parent.add(me);
+  mirM.userData.standM = me; me.userData.ms = Math.round(performance.now() - t0); return me;
+}
 // 代役（映り込み・囲みの待ち手）の頂点の色を、本体の材質と同じ染め（nlTint の写し）で焼き直す。見た目（LOOKS）が変わるたびに呼ぶ（頂点 1 万前後、1ms 未満）
 const _c3 = new THREE.Color();
 function dyeMirror(me, NU) {
@@ -191,6 +203,7 @@ function dyeMirror(me, NU) {
     else if (k === 4 && hw > 0) { _c3.setRGB(a[i], a[i + 1], a[i + 2]); const [h, s0, v0] = _hsv(_c3); _rgb(((h + H.x) % 1 + 1) % 1, Math.min(1, Math.max(0, s0 * H.y)), v0 * H.z, _c3); a[i] += (_c3.r - a[i]) * hw; a[i + 1] += (_c3.g - a[i + 1]) * hw; a[i + 2] += (_c3.b - a[i + 2]) * hw; }
     else if (k === 5) { const gg = L(a[i], a[i + 1], a[i + 2]); a[i] = (a[i] + (gg * 1.02 + 0.02 - a[i]) * sw) * sk.x; a[i + 1] = (a[i + 1] + (gg + 0.02 - a[i + 1]) * sw) * sk.y; a[i + 2] = (a[i + 2] + (gg + 0.02 - a[i + 2]) * sw) * sk.z; } }
   out.needsUpdate = true;
+  const st = me.userData.standM; if (st) { const sa = st.geometry.attributes.aSrc.array, sc = st.geometry.attributes.color; for (let i = 0; i < sa.length; i++) { const j = sa[i] * 3; sc.array[i * 3] = a[j]; sc.array[i * 3 + 1] = a[j + 1]; sc.array[i * 3 + 2] = a[j + 2]; } sc.needsUpdate = true; }   // 待ち手の代役は同じ色を写す
 }
 const FINE = /Face_00|EyeIris/i;
 const FAR_HIDE = /EyeHighlight|EyeExtra|FaceEyelash|FaceMouth|Face_00_SKIN/, FAR_HIDE_M = /EyeHighlight|EyeExtra|FaceEyelash|FaceMouth/;   // 遠い相手（画面で顔が 1 割未満）では描かない細部：目の光・目の飾り・まつ毛・口・顔の線（描画回数を 5 減らす。顔の肌は線だけ消す）   // 低い画質でも元の大きさのまま残す絵（顔の肌・瞳）
@@ -306,7 +319,7 @@ function buildGear(vrm, root, rig, opt, cm) {
 export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
   const gear = buildGear(vrm, rr, rig, hero ? {} : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null }), cm);
-  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null;
+  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null, standM = mirM ? standProxy(mirM, rig.s) : null;   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
   const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
@@ -316,8 +329,8 @@ export async function buildNative(vrm, rr, rig, o) {
   const parts = []; vrm.scene.traverse((x) => { if (x.isSkinnedMesh) parts.push(x); });
   let mirrored = false, lodFar = false, standing = false;
   const gearLine = gear.meshes[1], gearMesh = gear.meshes[0];
-  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm; for (const x of parts) { if (x.userData.nlMirror) x.visible = mm; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))); } };
-  const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
+  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))); } };
+  const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, standTris: standM ? standM.geometry.index.count / 3 : 0, standMs: standM ? standM.userData.ms : 0, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
   return {
     info, meshes: gear.meshes, NU, mats, tex: tx.tex,
     setLook: (K) => { applyDye(NU, role, K); dyeMirror(mirM, NU); },

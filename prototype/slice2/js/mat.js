@@ -62,6 +62,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowTexel: { value: new THREE.Vector2(1 / 2048, 1 / 2048) },
   uDetail: { value: null }, uNoise: { value: null }, uWind: { value: NOON ? new THREE.Vector2(0.22, 1.0) : new THREE.Vector2(0.9, 0.35) }, uSkyTex: { value: null }, uSkyTex2: { value: null },   // uWind 昼：雲は海（道の先、−z）から坂の上（+z）へ＝海風（向かい風。docs/87 §1.4 のマフラーの向きと揃える）
   uDbg: { value: 0 }, uFlat: { value: 0 }, uShadowOn: { value: 1 },
+  uCutH: { value: new THREE.Vector4(0, 0, 0, 0) }, uCutE: { value: new THREE.Vector4(0, 0, 0, 0) }, uCutC: { value: new THREE.Vector4(0, 0, 0, 0) },   // 画面を塞ぐ物を抜く（GLSL_CUT。present.js が毎コマ置く）：主人公・番の相手の胸（w＝使う）、カメラの置き場（w＝近い球の半径）
   // 縦切り（slice）で足した物：道の繰り返し（影の地図は元の一区間だけ。z を区間へ折り返して読む）、手応えの光（刃の光の帯・火花が周りを照らす）、街の彩度（抜けのスロー）
   uWrap: { value: new THREE.Vector2(0, 0) },            // x＝区間の始まりの z（zA）、y＝区間の長さ L（0 なら折り返さない）
   uFxPos: { value: new THREE.Vector3(0, -99, 0) }, uFxCol: { value: new THREE.Color(0, 0, 0) }, uFxRad: { value: 2.5 },
@@ -201,6 +202,17 @@ vec3 lampScatter(vec3 ro, vec3 rd, float t){ vec3 o = vec3(0.0);
 #endif
 `;
 
+// 画面を塞ぐ物を抜く（docs/01 2026-12-07 の 2）：街の形は材質ごとに 1 つへ束ねてあるので、物ごとに消せない。画素ごとに決める。
+//   (1) カメラの置き場から uCutC.w m 以内の物（提灯・軒・梁・看板にカメラが入る＝画面が一色になる）、(2) カメラから主人公・番の相手の胸へ向かう錐（半径 0.35m → 相手の手前で 1.1m）の中で、
+//   相手より 0.9m 以上手前の物。どちらも路面と縁石（高さ 0.35m 未満）は残す。抜き方は網目（画素ごとの雑音で捨てる）で、縁は 0.6〜0.9m かけてなじむ。中は全部抜く（1 割残すと、網目の残りが青白い幽霊に見えた＝shots/mob_t2 の 21〜30 コマの提灯）。
+//   影の地図は抜かない（影は残る）。映り込みの描画でも同じ所が抜ける（置き場は本物のカメラ＝uCutC）。
+export const GLSL_CUT = /* glsl */`
+uniform vec4 uCutH, uCutE, uCutC;
+float cutCone(vec3 w, vec4 T) { if (T.w < 0.5) return 0.0; vec3 tv = T.xyz - uCutC.xyz; float L = length(tv); vec3 d = tv / max(L, 1e-3), cv = w - uCutC.xyz; float al = dot(cv, d);
+  if (al <= 0.0) return 0.0; float rad = mix(0.35, 1.1, clamp(al / L, 0.0, 1.0)), pd = length(cv - d * al); return (1.0 - smoothstep(rad, rad + 0.6, pd)) * (1.0 - smoothstep(L - 1.5, L - 0.9, al)); }
+void cutWorld(vec3 w) { if (uCutC.w <= 0.0 || w.y < 0.35) return; float k = 1.0 - smoothstep(uCutC.w, uCutC.w + 0.9, length(w - uCutC.xyz)); k = max(k, max(cutCone(w, uCutH), cutCone(w, uCutE)));
+  if (k <= 0.0) return; float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (k > 0.97 || k > n) discard; }
+`;
 export const GLSL_FOG = /* glsl */`
 uniform float uFogDen;
 #ifdef NIGHT
@@ -460,7 +472,9 @@ vec2 roadSeam(vec3 w){
   float far = smoothstep(48.0, 32.0, dist); return vec2(dk, lip) * far;
 }
 #endif
+${GLSL_CUT}
 void main(){
+  cutWorld(vW);
   vec2 uvT = vUv;
 #ifdef SWAY
   if (vLeaf > 0.0) uvT += (texture2D(uNoise, vW.xz * 0.9 + vW.y * 0.6 + vec2(uTime * (0.25 + 0.9 * vLeaf), 0.0)).rg - 0.5) * 0.0024 * vLeaf;   // 葉擦れ：葉の絵をわずかにずらす（風が無ければ動かない）

@@ -215,7 +215,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   enemy.root.visible = false; enemy.root.position.set(1.9, 0, -11);
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
-  cam.sitPts = (S) => (S && S.G && S.waiters ? S.waiters().map((w) => ({ x: w.x, z: w.z })) : []);   // 囲み（docs/100 §2）：待ち手も「状況の円」に入れる（cam.js の受け口、docs/100 §1.5）
+  cam.sitPts = null;   // 囲み（docs/01 2026-12-07 の 1）：状況の円に入れるのは番の相手だけ。旧は待ち手も入れ、カメラが高く遠く引いた（人物が画の高さの 1/8、docs/78 §57.3）
   { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
@@ -275,7 +275,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const dome = scene.children.find((o) => o.renderOrder === 10 && o.isMesh && o.geometry.type === 'SphereGeometry'); if (dome && !OFF.mirlite) { if (!domeLo) domeLo = new THREE.SphereGeometry(1, 16, 8); mirHid.push(dome, dome.geometry); dome.geometry = domeLo; }
     if (!OFF.mirlite) scene.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && o.visible && o.material && !Array.isArray(o.material) && o.material.name && o.material.name.endsWith('_line')) { mirHid.push(o, null); o.visible = false; } });
     for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(true);   // 人物は簡略化した代役で映す（線なし）
-    for (const m of cmesh) { mirSave.push(m.visible, m.geometry); if (!m.visible) continue; const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz; if (ahead > MIRF || behind > 8 || m.userData.key === 'fol' || (m.userData.key === 'wire' && !OFF.mirlite)) { m.visible = false; continue; } if (ch.far && m.userData.key !== 'neon') m.geometry = ch.far; } };
+    if (BUDGET.on) for (const c of new Set([hero, enemy, L.corpse, ...Object.values(enemies)])) if (c && !c.disposed && c.root.visible) c.root.traverse((o) => { if (o.isMesh && o.visible && !(o.userData.nlStand || o.userData.nlMirror)) { mirHid.push(o, null); o.visible = false; } });   // 映り込みには人物の代役（体）だけを描き、板・得物・待ち手の装備（骨付きの得物は 1 人 0.8〜4.4k 三角形）を描かない：にじんで読めず、1 人 2〜3 描画になる（docs/01 2026-12-07 の 4：S4 は一対一でも描画 146〜147）
+    for (const m of cmesh) { mirSave.push(m.visible, m.geometry); if (!m.visible) continue; const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz; if (ahead > (BUDGET.on ? Math.min(MIRF, CB.mir) : MIRF) || behind > 8 || m.userData.key === 'fol' || (m.userData.key === 'wire' && !OFF.mirlite)) { m.visible = false; continue; } if (ch.far && m.userData.key !== 'neon') m.geometry = ch.far; } };
   const mirrorPost = () => { for (let i = 0; i < mirHid.length; i += 2) { if (mirHid[i + 1]) mirHid[i].geometry = mirHid[i + 1]; else mirHid[i].visible = true; } for (const c of [hero, enemy, L.corpse]) if (c && c.mirror && !c.disposed) c.mirror(false); for (let i = 0; i < cmesh.length; i++) { cmesh[i].visible = mirSave[2 * i]; cmesh[i].geometry = mirSave[2 * i + 1]; } };
   const enterNight = () => {
     if (THEME.night) return; const t0 = performance.now();
@@ -409,8 +410,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const xfBeforeDraw = () => { if (XF.armed) { XF.armed = false; if (SEAM.nightDue) nightGo(); } };
   R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
   R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const S = R.combat.sim(); if (S && S.waiters && S.waiters().length) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length) prebuild(n); });   // 囲みの途中（待ち手が残る）なら次の人はもう居る   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
+  const STEPW = { on: false, t: 0, all: 0 };
+  const stepTick = (rdt) => { if (!STEPW.on) return; STEPW.all += rdt; if (!cam.cine) STEPW.t += rdt; if (STEPW.t >= 0.25 || STEPW.all > 2.6) { STEPW.on = false; const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); } };   // 登場の待ちの上限は 3 秒（combat の ARRIVE.holdMax）
   R.ui.wipe = (k, done) => { const n = nextN();
-    if (inSetNext()) { L.corpse = enemy; L.corpseInSet = enemy; if (done) done(); const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); return; }   // 囲みの途中：待ち手がその場から前へ出る（暗転なし・待ちなし）
+    if (inSetNext()) { L.corpse = enemy; L.corpseInSet = enemy; if (done) done(); STEPW.on = true; STEPW.t = 0; STEPW.all = 0; return; }   // 囲みの途中：待ち手がその場から前へ出る（暗転なし）。とどめの寄せの画（cam.cine）が明けてから 0.25 秒おいて出す（docs/01 2026-12-07 の 1：交代を寄せの中で起こさない）
     if (!SEAM.on) { wipeStart(() => prepare(n), done); return; }
     L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => { if (done) done(); if (!SEAM.hold) { const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); } }); };   // 絵の入れ替えが要らない（前と同じ体）時は、待たずに登場を始める（docs/78 §43）
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
@@ -481,7 +484,28 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       if (m.userData.key === 'neon' && !THEME.night) { m.visible = false; continue; }   // ネオンの袖看板は夜だけ
       if (behind > farB || ahead > farA) { m.visible = false; continue; }
       const g = Math.max(ahead, behind) > lod ? ch.far : ch.near; if (!g) { m.visible = false; continue; } m.visible = true; m.geometry = g; }
+    budget(cz);
   };
+  // 描く量の上限（描画 145・三角形 130k、docs/01 2026-12-07 の 3・4）：前のコマの全体から街の塊の分を引いた「街の外」（人物・効果・映り込み・後処理）に、今のコマの街の塊を足した見積りが
+  //   BUDGET を越える時だけ、前の遠い塊（BUDGET.near＝35m より先）から描かない。霧の中の遠い塊から順に落とす（S4 の夜は塊が 60m の内に収まるので、60m では何も落ちなかった）。人物の数（囲み）で上がった分を街の遠くで払う。
+  //   数は L.cityBudget（落とした塊の数・m）。?nobudget で切る（比べる用）
+  const BUDGET = { calls: 139, tris: 124000, near: 35, nearMob: 25, on: !Q.has('nobudget') }, CB = { calls: 0, tris: 0, cut: 0, cutMax: 0, lim: 999, mir: 999, mirMin: 999 }; L.cityBudget = CB;
+  const triOf = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+  const FR = new THREE.Frustum(), FRM = new THREE.Matrix4();
+  const budget = (cz) => { let calls = 0, tris = 0; const vis = []; camera.updateMatrixWorld(); FRM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FR.setFromProjectionMatrix(FRM);
+    for (const m of cmesh) if (m.visible && FR.intersectsObject(m)) { calls++;   /* 画の外の塊は本描きで描かれない（数えると、落とした分を多く見積もって落とし足りない） */ tris += triOf(m.geometry); const ch = m.userData.ch; vis.push([Math.max(cz - (ch.zHi + m.parent.position.z), (ch.zLo + m.parent.position.z) - cz), m]); }   // 前でも後ろでも遠い順（決めの画は後ろを向く）
+    // 人物の出入り（囲みの登場で 3 人が一度に出る・倒れた体が残る）は前のコマの数に載っていない：今のコマの人物の見積り（本体 28 描画・21k、代役 4 描画・4.3k）と前のコマの差を足して、同じコマのうちに払う
+    let pc = 0, pt = 0; for (const c of new Set([hero, enemy, L.corpse, ...Object.values(enemies)])) if (c && !c.disposed && c.root.visible) { if (c.standOn) { pc += 4; pt += 4300; } else { pc += 28; pt += 21000; } }
+    const prev = L.info, D = CB.D, dPc = D ? pc - D.pc : 0, dPt = D ? pt - D.pt : 0; CB.pc = pc; CB.pt = pt;   // 差は「前に描いたコマ」（L.info を取ったコマ）と比べる（描かない刻みが挟まっても数え落とさない）
+    const outC = prev && D ? prev.calls - D.calls + dPc : 0, outT = prev && D ? prev.tris - D.tris + dPt : 0, now = (R.time && R.time.real) || performance.now() / 1000, dt = Math.max(0, Math.min(0.1, now - (CB.t || now))); CB.t = now; CB.cut = 0;
+    if (!BUDGET.on) { CB.calls = calls; CB.tris = tris; return; }
+    // 雨の夜の映り込み（night.pre）も街の塊を描く（S4 の一対一で描画 18〜21・三角形 24〜26k＝上限越えの元。tools/budget_probe.js）：前のコマが上限の際なら、映す街の先を 1 コマに 6m（大きく越える時は 15m）詰め（最短 25m。詰め始めは MIRF＝65m から）、余裕があれば 1 秒に 20m 戻す
+    { const pc = prev ? prev.calls + dPc : 0, pt = prev ? prev.tris + dPt : 0; if (pc > BUDGET.calls - 2 || pt > BUDGET.tris - 1500) CB.mir = Math.max(25, Math.min(CB.mir, MIRF) - (pc > BUDGET.calls + 2 || pt > BUDGET.tris + 4000 ? 15 : 6)); else if (pc < BUDGET.calls - 6 && pt < BUDGET.tris - 6000) CB.mir = Math.min(999, CB.mir + 20 * dt); CB.mirMin = Math.min(CB.mirMin, CB.mir); }
+    CB.lim = Math.min(999, (CB.lim || 999) + 25 * dt);   // 戻す時はゆっくり（1 秒に 25m 先まで）＝塊が毎コマ出たり消えたりしない
+    vis.sort((a, b) => b[0] - a[0]);
+    const Sg = R.combat && R.combat.sim && R.combat.sim(), nW = Sg && Sg.G && Sg.waiters ? Sg.waiters().length : 0, nearM = Sg && Sg.G ? BUDGET.nearMob : BUDGET.near, tT = BUDGET.tris - 3500 * nW;   // 囲みの間は街の先を 25m まで詰めてよい（docs/01 2026-12-07 の 3）。待ち手 1 人ごとに目安を 3.5k 下げる（群れの入りの数コマ、見積りが遅れて上限を越えた分の余白）
+    for (const [ah, m] of vis) { if (ah < nearM) break; const over = prev && (outC + calls > BUDGET.calls || outT + tris > tT); if (ah <= CB.lim && !over) break; m.visible = false; calls--; tris -= triOf(m.geometry); CB.cut++; if (ah < CB.lim) CB.lim = ah; }
+    CB.calls = calls; CB.tris = tris; CB.cutMax = Math.max(CB.cutMax, CB.cut); CB.limMin = Math.min(CB.limMin || 999, CB.lim); };
   L.cityLod = cityLod; L.CITY = CITY;
   post.shotGrade = { expo: 1.15, ray: 1, flare: 1 };
   const SUN0 = U.uSunCol.value.clone(), ESUN0 = ENV.sunCol.clone(), ERIM0 = ENV.rimCol.clone(), tmpC = new THREE.Color();   // 日が差す前の光（とどめの後にここから強める）
@@ -541,8 +565,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
     cityLod();
     R.ui.update(rdt);
-    wipeTick(rdt); srTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
-    if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); }
+    wipeTick(rdt); stepTick(rdt); srTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
+    if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); }
   };
   L.travel = () => travel;
   L.clearFx = clearFx; L.OFF = OFF; L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;
@@ -582,6 +606,21 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
         for (let i = 0; i < 270 * 480; i++) if (h2f(A[i * 4]) > 0.5 && 0.2126 * h2f(P[i * 4]) + 0.7152 * h2f(P[i * 4 + 1]) + 0.0722 * h2f(P[i * 4 + 2]) > thr) c++; if (c) by[nm] = +(c / ch).toFixed(4); }
       for (const [o, v] of vis) o.visible = v; if (dome) dome.visible = true; renderer.setRenderTarget(null); }
     return { by, charPx: ch, covered: cov, ratio: ch ? +(cov / ch).toFixed(4) : 0, ratioD: ch ? +(cov2 / ch).toFixed(4) : 0, darkRatio: ch ? +(dk / ch).toFixed(4) : 0, white: +post.comp.uWhite.value.toFixed(2), tell: !!(R.state.tell), mode: R.combat.debug().mode, st: R.combat.sim() ? R.combat.sim().mode : '', pa: R.combat.sim() && R.combat.sim().pa ? R.combat.sim().pa.kind : '' };
+  };
+  // 塞ぎの測り（docs/01 2026-12-07 の 2）：街だけを、距離を出す検査の色（mat.js の uDbg：G＝距離/400）で小さな描画先に描き、主人公より手前（カメラから主人公までの 0.5 倍、最低 1m）の物が画面に占める割合。
+  //   0.5 以上＝「画面の半分以上が手前の物で塞がれた」コマ。街の形は束ねてあるので物ごとには数えない（手前の物は大抵一つ＝提灯・軒・梁・看板）。人物・効果・空は描かない。
+//   ?nocut（抜きを切る）と比べる。uDbg の色は抜きの後なので、抜いた所は数えない（抜いた後の画を測る）
+  const blkRT = new THREE.WebGLRenderTarget(135, 240, { type: THREE.HalfFloatType, depthBuffer: true });
+  L.block = () => {
+    const vis = []; scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) vis.push([o, o.visible]); });
+    const keep = (o) => { const m = o.material; return !!(m && !Array.isArray(m) && m.fragmentShader && m.fragmentShader.includes('cutWorld(vW)')); };   // 街の絵の材質（paintMat。電線・遠景の板・祭りの影絵は細い・遠いので数えない）
+    const hp = hero.root.getWorldPosition(new THREE.Vector3()), cp = camera.getWorldPosition(new THREE.Vector3()), near = Math.max(1, 0.5 * hp.distanceTo(cp));
+    for (const [o, v] of vis) o.visible = v && keep(o);
+    const db = U.uDbg.value; U.uDbg.value = 1; renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(blkRT); renderer.clear(); renderer.render(scene, camera); U.uDbg.value = db;
+    const b = new Uint16Array(135 * 240 * 4); renderer.readRenderTargetPixels(blkRT, 0, 0, 135, 240, b); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1);
+    for (const [o, v] of vis) o.visible = v;
+    const h2f = THREE.DataUtils.fromHalfFloat; let n = 0; for (let i = 0; i < 135 * 240; i++) if (h2f(b[i * 4 + 1]) * 400 < near) n++;
+    return { frac: +(n / (135 * 240)).toFixed(3), near: +near.toFixed(2) };
   };
   // 入れる：?autostart ならすぐ始める。そうでなければタイトル
   const D0 = Q.has('duel') ? Math.max(1, Math.min(ROUNDS.length, +Q.get('duel') | 0)) - 1 : 0;   // 検証用：?duel=2|3 でその戦いから（用意＝相手と区画を先に整える）
