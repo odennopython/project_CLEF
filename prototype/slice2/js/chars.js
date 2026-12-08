@@ -221,13 +221,13 @@ function splitBoard(board, parent, s) {
     const m = new THREE.Mesh(hg, src.material); m.frustumCulled = false; m.visible = false; parent.add(m); halves.push({ m, sg, v: new THREE.Vector3(), w: new THREE.Vector3(), on: false }); }
   return halves;
 }
-// 当たりのコマの白（手応えの第 2 段、docs/101 §9）：k（0.2〜0.25）の白を n コマ（1〜2）。C.update の終わりで 1 回ずつ数える（止めの中も 1 コマずつ減る）。
-//   倒れの光（X.glow）が点いている間はそちらを残す
-function hitWhiteKit(C, own) { const hw = { k: 0, n: 0, on: false };
-  C.hitWhite = (k, n) => { hw.k = hw.n > 0 ? Math.max(hw.k, k) : k; hw.n = Math.max(hw.n, n || 1); };
-  C.whiteTick = () => { const u = own && own.uFlash; if (!u || !u.value || !u.value.setRGB) return;
-    if (hw.n > 0) { hw.n--; if (!(C.ext.glow > 0)) u.value.setRGB(hw.k, hw.k, hw.k * 0.96); hw.on = true; }
-    else if (hw.on) { hw.on = false; if (!(C.ext.glow > 0)) u.value.setRGB(0, 0, 0); } }; }
+// 当たりの輪郭の光（手応えの第 2 段、docs/101 §10）：k の強さの縁の光を n コマ（1〜2）。dir＝当たりの来た向き（世界、単位）。C.update の終わりで 1 コマずつ数える（止めの中も 1 コマずつ減る）。
+//   体の面は塗らない（旧の uFlash の足し算は体の陰影を消して、明るい背景で透けて見えた。docs/98 W）。2 コマ目は半分
+function hitRimKit(C, own) { const hw = { k: 0, n: 0, n0: 0, on: false, d: null };
+  C.hitRim = (k, n, dir) => { if (hw.n > 0 && hw.k > k) return; hw.k = k; hw.n = hw.n0 = Math.max(1, n || 1); hw.d = dir ? dir.clone().normalize() : null; };
+  C.whiteTick = () => { const u = own && own.uHit; if (!u || !u.value) return;
+    if (hw.n > 0) { const i = hw.n0 - hw.n; hw.n--; const d = hw.d; u.value.set(d ? d.x : 0, d ? d.y : 1, d ? d.z : 0, hw.k * (i === 0 ? 1 : 0.5)); hw.on = true; }
+    else if (hw.on) { hw.on = false; u.value.w = 0; } }; }
 function fallKit(C, parent, board, rr, s, own) {
   const X = C.ext; X.tq = null; X.toff = new THREE.Vector3(); X.glow = 0; X.shrink = 0;
   let halves = null; const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _qi = new THREE.Quaternion(), pInv = new THREE.Matrix4(), _s = new THREE.Vector3(), _pv = new THREE.Vector3();
@@ -510,7 +510,7 @@ async function makeVRMChar(o, gltf) {
   const st = { anim: hero ? 'ride' : mapName(role, 'ride'), t: 0, animT: 0, rate: 1, stiff: 1, auto: true };
   const filt = new PoseFilter();   // 滑らかさの層（motion.js。docs/78 §15）：キーの姿勢を部位ごとのばねで追う。動作の切り替えの混ぜ（旧 0.05 秒）は要らない
   const C = { filt, ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm, rig, own, meshes, built, board, cloth, streamers, role, s, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, flashT: null, glintT: 0, glintUntil: 0, anim: st.anim, animT: 0, animDur: 1 };
-  fallKit(C, parent, board, rr, s, own); hitWhiteKit(C, own);
+  fallKit(C, parent, board, rr, s, own); hitRimKit(C, own);
   C.play = (name, op = {}) => {
     const mr = C.mrole || role; let n = hero ? name : mapName(mr, name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(mr, 'ride');
     if (ANIMS[n].vars) { n = pickTrick(n, op.trick, C._tm || (C._tm = {}), st.t); C.trickName = n; }   // 同じ弾きでも状況で別の技（docs/81 §4）。op.trick で呼ぶ側が選べる
@@ -617,7 +617,7 @@ function makeStandIn(o) {
   const st = { anim: hero ? 'ride' : 'e_ride', t: 0, animT: 0, rate: 1, stiff: 1 };
   const filt = new PoseFilter(), up = V(0, 1, 0), dd = V(), hz = V(), qq = new THREE.Quaternion();
   const C = { filt, ext: { flip: 0, jy: 0, ry: 0, leanX: 0, leanZ: 0, by: 0, bspin: 0, bf: 0, bjy: 0, headYaw: 0, headK: 0 }, root, mir, mv, rr, vrm: null, rig, own, meshes, board, cloth: null, streamers: [], role, s, standIn: true, holdMul: 1, edge: 0, edgeT: 0, desatT: 0, rim: 0, rimT: 0, anim: st.anim, animT: 0, animDur: 1 };
-  fallKit(C, parent, board, rr, s, own); hitWhiteKit(C, own);
+  fallKit(C, parent, board, rr, s, own); hitRimKit(C, own);
   C.play = (name, op = {}) => { let n = hero ? name : mapName(RIVALS[role] ? role : 'teisoku', name); if (!ANIMS[n] && ANIMS[name]) n = name; if (!ANIMS[n]) n = hero ? 'ride' : mapName(RIVALS[role] ? role : 'teisoku', 'ride');
     if (ANIMS[n].vars) { n = pickTrick(n, op.trick, C._tm || (C._tm = {}), st.t); C.trickName = n; }
     st.anim = n; st.animT = 0; const d = ANIMS[n]; st.stiff = op.stiff || d.stiff || (/ride$|^idle$/.test(n) ? 0.4 : 1); if (op.snap) { filt.reset(); rig.resetIK(); } st.rate = (d.rival ? d.fit : FIT.test(n)) && op.dur > 0 ? d.dur / op.dur : 1; C.animRaw = n; C.anim = name; C.animT = 0; C.animDur = d.dur / st.rate; trkStart(C, n, st.rate); };

@@ -36,7 +36,7 @@ export function syncLights() {
 
 // ───────── 材質のシェーダーへ差し込む（MToon の onBeforeCompile の後に）─────────
 const NL_GLSL = `
-uniform vec3 uNlDyeT, uNlDyeB, uNlDyeS, uNlDyeW, uNlDyeL, uNlHair, uNlSkin, uFlash, uNlRimCol; uniform float uNlHairW, uNlSkinW, uDesat, uNlRim; uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad;
+uniform vec3 uNlDyeT, uNlDyeB, uNlDyeS, uNlDyeW, uNlDyeL, uNlHair, uNlSkin, uFlash, uNlRimCol; uniform float uNlHairW, uNlSkinW, uDesat, uNlRim; uniform vec4 uHit; uniform vec3 uHitCol; uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad;
 vec3 nlHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
 vec3 nlRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 vec3 nlDye(vec3 c, vec3 dye, float w, float lift){ float l = dot(c, vec3(.2126,.7152,.0722)); return mix(c, dye*mix(pow(l, .8)*1.12, .45 + .62*pow(l, .6), lift), w); }   // 絵の明るさ（しわ・縫い目・柄）を残して色だけ替える。lift：暗い布を明るい色へ（無風の灰白）
@@ -60,7 +60,8 @@ vec3 nlFx(vec3 p, vec3 n){ vec3 o = vec3(0.); vec3 d = uFxPos - p; float l = len
 vec3 nlPost(vec3 col, vec3 n, vec3 v, vec3 base, vec3 vp){
   { mat4 iv = inverse(viewMatrix); vec3 wp = (iv*vec4(-vp, 1.)).xyz, wn = normalize(mat3(iv)*n); col += base*nlFx(wp, wn)*.35; }
   float fr = 1. - clamp(dot(n, v), 0., 1.);
-  col += uNlRimCol*uNlRim*pow(fr, 3.);                                       // よろけ：縁が光る（chars.js の C.rim）
+  col += uNlRimCol*uNlRim*pow(fr, 3.);
+  if (uHit.w > 0.) { vec3 wn = normalize(mat3(inverse(viewMatrix))*n); col += uHitCol*uHit.w*smoothstep(.62, .97, fr)*(.1 + .9*max(dot(wn, uHit.xyz), 0.)); }   // 当たりの輪郭の光（clash.js、docs/101 §10）：面は塗らず、縁を当たりの来た側へ                                       // よろけ：縁が光る（chars.js の C.rim）
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);     // よろけ：色が少し抜ける
   return col + uFlash;                                                       // 当たりの瞬き
 }
@@ -89,7 +90,7 @@ function patchMat(m, NU) {
 export function nativeUniforms(own) {
   return { uNlDyeT: { value: new THREE.Color(1, 1, 1) }, uNlDyeB: { value: new THREE.Color(1, 1, 1) }, uNlDyeS: { value: new THREE.Color(1, 1, 1) }, uNlDyeW: { value: new THREE.Vector3(0, 0, 0) }, uNlDyeL: { value: new THREE.Vector3(0, 0, 0) },
     uNlHair: { value: new THREE.Vector3(0, 1, 1) }, uNlHairW: { value: 0 }, uNlSkin: { value: new THREE.Vector3(1, 1, 1) }, uNlSkinW: { value: 0 },
-    uDesat: own.uDesat, uFlash: own.uFlash, uFxPos: SHARED.uFxPos, uFxCol: SHARED.uFxCol, uFxPos2: SHARED.uFxPos2, uFxCol2: SHARED.uFxCol2, uFxRad: SHARED.uFxRad, uNlRim: { value: 0 }, uNlRimCol: { value: new THREE.Color(1.6, 1.4, 1.15) } };
+    uDesat: own.uDesat, uFlash: own.uFlash, uHit: own.uHit || { value: new THREE.Vector4(0, 1, 0, 0) }, uHitCol: own.uHitCol || { value: new THREE.Color(2.2, 1.9, 1.5) }, uFxPos: SHARED.uFxPos, uFxCol: SHARED.uFxCol, uFxPos2: SHARED.uFxPos2, uFxCol2: SHARED.uFxCol2, uFxRad: SHARED.uFxRad, uNlRim: { value: 0 }, uNlRimCol: { value: new THREE.Color(1.6, 1.4, 1.15) } };
 }
 
 // ───────── 服の色（人物ごと。rivals.js の色の主題を、素の絵の上で染める）─────────

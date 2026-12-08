@@ -143,15 +143,22 @@ export function makePresent(o) {
   const pop = (S, n) => { const p = local(S.p.x, 0.03, S.p.z); fx.splash(p, n, 1.1); };
   const land = (S, h) => { const p = local(S.p.x, 0.03, S.p.z), f = S.dirPE(); fx.splash(p, 16, 1.2); fx.streak(p, V(-f.x * 2, 0, f.z * 2 + 3), COL.warm, 10, 1.6, 0.35); cam.kick(0.25);
     // 手応えの第 2 段（clash.js、docs/101 §9）：着地の音・下への一蹴り（小 3 cm・大 6 cm）・大きい着地は止め 2 コマと足元の飛沫を足す
-    if (PR.clash && PR.clash.on) { PR.clash.land(h || 0); if (h >= 0.6) { fx.splash(p, 18, 1.7); fx.streak(p, V(f.x * 2.5, 0.3, -f.z * 2.5 + 1), COL.warm, 8, 2.2, 0.3); } } };
+    //   §10（docs/98 W の差し戻し）：静止画で読めるように、足元の接地の閃光（大 0.30・小 0.22、止めの数コマに残る）と、板の下から両横へ走る火花（乾いた路）／水の線（夜・雨の路）、路面の噛み跡を足す
+    if (PR.clash && PR.clash.on) { const big = h >= 0.6, wet = wetRoad(); PR.clash.land(h || 0);
+      const fl = fx.flash(V(p.x, 0.12, p.z), wet ? COL.ice : COL.white, big ? 0.3 : 0.22, big ? 3.0 : 2.2); if (fl) fl.life = big ? 0.08 : 0.06;
+      fx.skid(p, { wet, n: big ? 16 : 12, sp: big ? 6 : 5, gouge: big ? 6 : 4, vz: 0.5, k: big ? 1.2 : 1.4 });
+      if (big) { fx.splash(p, 18, 1.7); fx.streak(p, V(f.x * 2.5, 0.3, -f.z * 2.5 + 1), COL.warm, 8, 2.2, 0.3); } } };
+  const wetRoad = () => { const SG = R.stages, n = SG && SG.n; return n === 4 || (n === 5 && !!R.s5 && R.s5.rain > 0.3); };   // 夜（ステージ 4、雨の夜）・嵐（ステージ 5 の雨）の路は濡れている
   // 曲がり（板が路面を噛む、docs/101 §7.2・§9）：板の向き（ext.by）が 1 コマで 0.05 rad を超えて変わったコマ（地面の上・0.3 秒に 1 回）に、車輪の擦れ・外への飛沫・カメラの小さなロールと横の一蹴り
   function turnTick(S, rdt) { const CL = PR.clash; if (!CL || !CL.on || !(rdt > 0)) return; const X = hero.ext, by = X.by || 0, vx = PR.h.vx || 0, T = PR.turnSt || (PR.turnSt = { by, vx, cd: 0 });
     const d = by - T.by, ax = (vx - T.vx) / rdt; T.by = by; T.vx = vx; T.cd -= rdt;   // ax：横（模擬の x＝世界の x）の加速 m/秒²
+    if (T.sp > 0 && T.S === S && !((X.jy || 0) > 0.03)) { T.sp--; fx.skid(local(S.p.x, 0.03, S.p.z), { side: T.so, n: 4, sp: 4.5, up: 0.7, gouge: 2, wet: wetRoad(), life: 0.26 }); }   // §10：外への飛沫と噛み跡を曲がりの後 5 コマ出し続ける（各 0.08〜0.3 秒残る＝静止画の 3〜6 コマに見える）
     if (T.S !== S) { T.S = S; T.cd = 0.5; return; }   // 戦いの始まり（向きの置き直し）は数えない
     if ((X.jy || 0) > 0.03 || X.flip || PR.down || PR.kill || ['defeat', 'intro', 'arrive', 'victory', 'falling', 'title'].includes(S.mode) || T.cd > 0) return;
     const k = Math.max(Math.abs(d) / 0.15, Math.abs(ax) / 16); if (Math.abs(d) <= 0.05 && Math.abs(ax) <= 8) return;
     T.cd = 0.3; const ag = Math.abs(ax) > 1 ? Math.sign(ax) : (Math.sign(vx) || Math.sign(d) || 1), p = local(S.p.x, 0.03, S.p.z);   // ag：曲がる向き（加速の向き、世界の x）。飛沫は外（逆）へ
-    fx.streak(p, V(-ag * 2.4, 0.45, (PR.h.vz || 0) * 0.5 + 2), COL.warm, 8, 1.1, 0.3); CL.turn(ag, Math.min(1, k)); }
+    fx.streak(p, V(-ag * 2.4, 0.45, (PR.h.vz || 0) * 0.5 + 2), COL.warm, 8, 1.1, 0.3); CL.turn(ag, Math.min(1, k));
+    T.sp = 5; T.so = -ag; fx.skid(p, { side: -ag, n: 7, sp: 5, up: 0.7, gouge: 3, wet: wetRoad(), life: 0.3 }); }
 
   // ── 相手の技 → 動き ──
   // 相手 3 人の動きは rival_motion.js（docs/78 §16）：技の種類・状態・一滑りの向きから、その相手のキーを選ぶ。ここは呼ぶだけ

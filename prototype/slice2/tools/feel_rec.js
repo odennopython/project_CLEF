@@ -37,7 +37,7 @@ fs.mkdirSync(OUT, { recursive: true });
         eD: S ? +S.dirPE().d.toFixed(3) : 0,
         hx: +h.root.position.x.toFixed(4), hz: +h.root.position.z.toFixed(4), hRz: +h.mv.rotation.z.toFixed(4), hRx: +h.mv.rotation.x.toFixed(4), hBy: +((h.ext.by || 0)).toFixed(3), hY: +h.mv.position.y.toFixed(4), v: R.roll ? +(R.roll.v || 0).toFixed(3) : 0,
         ex: en ? +en.root.position.x.toFixed(4) : 0, ez: en ? +en.root.position.z.toFixed(4) : 0, eRz: en ? +en.mv.rotation.z.toFixed(4) : 0, eRx: en ? +en.mv.rotation.x.toFixed(4) : 0, clash: L.clash && L.clash.act ? L.clash.act.length : 0, stop: L.clash && L.clash.isStop ? 1 : 0, edge: pc.uEdgeW ? +pc.uEdgeW.value.toFixed(3) : 0,
-        hW: h.own && h.own.uFlash && h.own.uFlash.value.r != null ? +h.own.uFlash.value.r.toFixed(3) : 0, eW: en && en.own && en.own.uFlash && en.own.uFlash.value.r != null ? +en.own.uFlash.value.r.toFixed(3) : 0 };
+        hW: h.own && h.own.uHit ? +h.own.uHit.value.w.toFixed(3) : 0, eW: en && en.own && en.own.uHit ? +en.own.uHit.value.w.toFixed(3) : 0 };
       pv.h = hc; pv.ht = ht; pv.e = ec; pv.et = et; pv.cam = cp; pv.q = cq; return r; };
     // 次の相手の人物は非同期で作られる（main.js の buildEnemy）。作っている間にコマを進めると、継ぎ目の長さがその時の処理の速さで変わる（scan と shoot で時刻がずれる）。
     // そのため、作っている間はコマを進めず、実時間で待つ（L._busy）。これで scan と shoot のコマが一致する

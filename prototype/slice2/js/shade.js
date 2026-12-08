@@ -24,12 +24,12 @@ export const SHARED = U;
 // 縦切り：人物ごとに持つ uniform（頭の座標・顔影マップ・手応えの色）。celMat({own}) で共有の U を上書きする
 U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 };   // 質感（docs/88・docs/78 §46）：輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（mat.js の uTex と同じ意味）
 U.uPole = { value: new THREE.Vector4(0, 0, 0, 0) }; U.uPoleCool = { value: new THREE.Color(0.02, 0.85, 0.85) };   // 色調の 2 極（grade.js が書く。docs/96）：x＝陰の色相を冷の極へ、y＝太陽と反対の縁に冷の極の細い光。0 で旧の見た目
-U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
+U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uHit = { value: new THREE.Vector4(0, 1, 0, 0) }; U.uHitCol = { value: new THREE.Color(2.2, 1.9, 1.5) };   // 当たりの輪郭の光（clash.js、docs/101 §10）：xyz＝当たりの来た向き（世界）、w＝強さ。0 で何も足さない U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
 U.uCrack = { value: new THREE.Vector3(0, 0, 0) }; U.uBoard = { value: new THREE.Vector2(0, 0) };   // 得物の罅（x＝量 0〜1、y＝光る 0〜1、z＝時計）・板の帯の灯（x＝灯り、y＝暗み）。人物ごとに own で上書き（docs/100 §6、signs.js）。既定 0＝前の見た目
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
 export function ownUniforms() { return { uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
-  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) },
+  uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uHit: { value: new THREE.Vector4(0, 1, 0, 0) }, uHitCol: { value: new THREE.Color(2.2, 1.9, 1.5) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) },
   uCrack: { value: new THREE.Vector3(0, 0, 0) }, uBoard: { value: new THREE.Vector2(0, 0) } }; }
 
 const VERT = `
@@ -99,7 +99,7 @@ const FRAG = `
 uniform sampler2D map, uThMap; uniform vec4 uThRect; uniform vec3 uColor; uniform float uUseMap, uAlphaTest, uOutline, uTh, uTime, uHeadSize, uUseTh;
 uniform vec3 uSunDir, uSunCol, uShadeCol, uDeepCol, uBounceCol, uBounceDir, uRimCol, uLineCol, uHeadPos, uHeadR, uHeadU, uHeadF; uniform vec4 uOpt;
 uniform vec4 uPole; uniform vec3 uPoleCool;
-uniform float uDesat, uEdge, uFxRad, uTex; uniform vec3 uFlash, uEdgeCol, uFxPos, uFxCol, uFxPos2, uFxCol2;
+uniform float uDesat, uEdge, uFxRad, uTex; uniform vec4 uHit; uniform vec3 uHitCol; uniform vec3 uFlash, uEdgeCol, uFxPos, uFxCol, uFxPos2, uFxCol2;
 vec3 fxL(vec3 p, vec3 n){ vec3 o = vec3(0.); vec3 d = uFxPos - p; float l = length(d); float a = max(0., 1. - l/uFxRad); o += uFxCol*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.));
   d = uFxPos2 - p; l = length(d); a = max(0., 1. - l/uFxRad); o += uFxCol2*a*a*(.3 + .7*max(dot(n, d/max(l,1e-3)), 0.)); return o; }
 varying vec2 vUv; varying vec3 vN, vWp; varying vec4 vCol; varying float vKind; uniform float uDrain;
@@ -191,7 +191,8 @@ void main(){
   float rimC = smoothstep(.72 - fa, .72 + fa, fr*(1. - toSun))*uPole.y*uOpt.z*(1. - uDrain)*flatK;   // 2 極：太陽と反対の縁に水色の細い光（空からの光。暖の縁と対で人物が背景から前へ出る）
   col = mix(col, mix(base, vec3(1.), .5)*uPoleCool*1.25, rimC*.75);
   col += base*fxL(vWp, N)*.35*(1. - .7*uDrain);                                         // 手応えの光が人物も照らす（街より弱く。強いと相手の色が白茶けた）
-  if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);  // 刃が立つ（差のあいだ、刃が光る）
+  if (uKind > 4.5 && uKind < 5.5) col += uEdgeCol*uEdge*(.35 + .65*fr);
+  if (uHit.w > 0.) col += uHitCol*uHit.w*smoothstep(.62, .97, fr)*(.1 + .9*max(dot(N, uHit.xyz), 0.));   // 当たりの輪郭の光：体の面は塗らず、縁だけを当たりの来た側へ寄せて光らせる（clash.js）  // 刃が立つ（差のあいだ、刃が光る）
   float crkA = 0.;
   #ifdef USE_CRK
   if (uCrack.x > .001 && vCrkL > .01) {   // 得物の崩れ：裂け目の光（縁が欠けたぎざぎざの縦の割れ）、裂けて覗く内側、根から握りへ先走る細い罅。とどめが入る間は白熱して脈打つ

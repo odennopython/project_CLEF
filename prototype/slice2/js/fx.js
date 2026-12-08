@@ -98,6 +98,12 @@ export function makeFx(o) {
   F.splash = (lp, n, k = 1) => { for (let i = 0; i < n; i++) emit(V(lp.x + rnd(-0.35, 0.35), 0.03, lp.z + rnd(-0.3, 0.3)), { v: V(rnd(-1.4, 1.4), rnd(1.6, 3.6) * k, rnd(0.4, 3.0)), c: COL.warm.clone().multiplyScalar(rnd(0.05, 0.12)), life: rnd(0.4, 0.75), w: rnd(0.005, 0.010), g: 10, drag: 0.6, tl: 0.07 }); };
   // 花びら（3太刀目・とどめ）：ひらひら落ちる淡い桜色。光を拾って少しだけ光る
   F.petals = (lp, n, spread = 0.6) => { for (let i = 0; i < n; i++) emit(lp.clone().add(rv(spread)), { v: V(rnd(-1.2, 1.2), rnd(0.4, 1.8), rnd(0.5, 2.4)), c: COL.petal.clone().multiplyScalar(rnd(0.16, 0.34)), life: rnd(0.7, 1.2), w: rnd(0.012, 0.018), g: 1.1, drag: 0.55, flut: 3.2, tl: 0.03 }); };
+  // 乗りこなしの跡（手応えの第 2 段、docs/101 §10）：板の下から横へ走る火花（乾いた路）・水の線（夜・雨の路＝wet）。side＝+1／−1（その向きだけ）か 0（両側）。
+  //   色の移りを持つ粒（ramp）なので、止めの中でも生まれて 0.07 秒は実時間で開く＝着地の止めのコマに横の線が読める。gouge＝路面に残る噛み跡の数（路面と一緒に後ろへ流れる短い線、0.08〜0.12 秒）
+  F.skid = (lp, o = {}) => { if (F.off.sparks) return; const rp = RAMP[o.wet ? 'ice' : 'hot'], n = o.n || 10, sides = o.side ? [o.side] : [-1, 1], sp0 = o.sp || 5, kk = o.k || 1;
+    for (const sd of sides) {
+      for (let i = 0; i < n; i++) emit(V(lp.x + sd * rnd(0.12, 0.42), 0.02 + rnd(0, 0.04), lp.z + rnd(-0.18, 0.18)), { v: V(sd * rnd(0.55, 1) * sp0, rnd(0.3, 1.4) * (o.up || 1), rnd(-0.4, 0.8) + (o.vz || 0)), c: new THREE.Color().setScalar(rnd(0.5, 1) * kk), ramp: rp, tk: 0.05, life: rnd(0.14, o.life || 0.32), w: rnd(0.009, 0.016), g: 9, drag: 0.5, bounce: 0.2, tl: 0.3 });
+      for (let i = 0; i < (o.gouge || 0); i++) emit(V(lp.x + sd * rnd(0.08, 0.16), 0.012, lp.z + rnd(-0.2, 0.2)), { v: V(0, 0, F.roadV || 0), c: new THREE.Color().setScalar(rnd(0.5, 0.8) * kk), ramp: rp, tk: 0.035, life: rnd(0.08, 0.12), w: rnd(0.006, 0.009), g: 0, drag: 1, tl: 0.45 }); } };
   F.dust = (pos) => {   // 着地：水しぶきの細かい粒（光を拾って光る）
     const lp = ride.worldToLocal(pos.clone());
     for (let i = 0; i < 14; i++) emit(lp.clone().add(V((Math.random() - 0.5) * 0.4, 0.02, (Math.random() - 0.5) * 0.3)), { v: V((Math.random() - 0.5) * 1.6, 1.2 + Math.random() * 1.6, 1 + Math.random() * 2.5), c: COL.warm.clone().multiplyScalar(0.18), life: 0.35 + Math.random() * 0.3, w: 0.004, g: 9 });
@@ -342,10 +348,12 @@ export function makeFx(o) {
       s.chip = 1; s.nb = 1; s.roll = 0; s.rolling = false; s.pk = 1; s.r0 = 0.012 + w * 0.5; } };
   const nearOf = (pos) => Math.max(0.65, Math.min(1, (camera.getWorldPosition(_nw).distanceTo(pos) - 2.8) / 3.2)); const _nw = new THREE.Vector3();   // 近いカメラ（戦いの画、§49.7b）では火花・フレア・横の筋・光輪の明るさを最大 35% 落とし、火花の数を最大 14%・太さを最大 10% 減らす：人物に近い所で光が人物を覆う割合（隠れ率）が、一拍で 0.12 に届いた
   F.burst = (pos, o = {}) => { const lp = ride.worldToLocal(pos.clone()), gr = GRADE[o.ramp] || G1, rp = RAMP[o.ramp] || RAMP.parry, nk = nearOf(pos), pw = (o.power || 4.2) * gr.pw, K = (o.k || 1) * gr.kk * nk; let n = Math.round((o.n || 80) * gr.n * (0.6 + 0.4 * nk)), nb = o.big != null ? Math.round(o.big * gr.n) : Math.round(n * gr.nb);
+    const CK = F.clashK || 0;   // 手応えの第 2 段（clash.js、docs/101 §10）：刃の噛んだ点の閃光。弾き・一拍は元の閃光を大きく長く、他（被弾・弾かれ・受け）にも小さな閃光を足す。止めの数コマに残る（実時間 0.06〜0.08 秒）
+    if (CK && o.ramp !== 'parry' && o.ramp !== 'perfect') { const f = F.flash(lp, o.ramp === 'ice' ? COL.ice : COL.white, (o.ramp === 'dull' ? 0.06 : 0.08) * CK, (o.ramp === 'dull' ? 1.4 : 2.0) * K); if (f) f.life = 0.06; }
     if (o.ramp === 'dull' || o.ramp === 'clang') { clangAt(lp, o, rp, K); return; }
     const P = SPK[o.ramp] || SPK.hot, fr = frameAt(lp, o, P.down), vd = fr.vd, m = fr.m, side = Math.random() < 0.5 ? -1 : 1;
     const CHIP = o.ramp === 'parry' || o.ramp === 'perfect';   // docs/100 §4：弾き・一拍は「燃えながら飛ぶ金属の粒」（chips）が主役。細い放射の筋は 2 割へ減らして脇役に、遅れて落ちる火の粉は粒が受け持つ
-    if (CHIP) { const pf = o.ramp === 'perfect'; F.flash(lp, COL.white, pf ? 0.1 : 0.085, (pf ? 2.8 : 2.2) * K); F._eat = fxRT; chips(lp, fr, pf, K); F.holdT = Math.max(F.holdT, HOLD.t); n = 0; nb = 0; }   // 第3回：放射の細い筋も出さない（止めの塊の元）
+    if (CHIP) { const pf = o.ramp === 'perfect', fl = F.flash(lp, COL.white, (pf ? 0.1 : 0.085) * (1 + 0.6 * CK), (pf ? 2.8 : 2.2) * K * (1 + 0.3 * CK)); if (fl && CK) fl.life = pf ? 0.08 : 0.065; F._eat = fxRT; chips(lp, fr, pf, K); F.holdT = Math.max(F.holdT, HOLD.t); n = 0; nb = 0; }   // 第3回：放射の細い筋も出さない（止めの塊の元）
     const jets = P.jets.map((j, i) => ({ share: j[0] * rnd(0.8, 1.2), spd: j[1] * rnd(0.9, 1.1), spread: j[2], long: j[3],
       d: i === 0 ? m : i === 1 ? rotAbout(m.clone().negate(), vd, rnd(-0.5, 0.5)) : rotAbout(m, vd, side * (i % 2 ? 1 : -1) * rnd(0.9, 2.1)).addScaledVector(vd, rnd(-0.25, 0.25)).normalize() }));
     const W0 = P.waves[0], W1 = P.waves[1], d1 = rnd(0.03, 0.055), d2 = rnd(0.08, 0.13);
@@ -392,7 +400,7 @@ export function makeFx(o) {
     const A = gS.attributes.position.array, Bv = gS.attributes.aB.array, Cc = gS.attributes.aC.array; let live = 0; const G = F.gain;
     { let on = 0; for (let i = 0; i < N; i++) if (sp[i].on) on++;   // 安全弁：生きている火花・粒が上限を超えたら、生まれの古い物から消す（連打で積み上がらない）
       if (on > F.CAP.sparks) { const cut = bornN - F.CAP.sparks; let lim = cut; const olds = []; for (let i = 0; i < N; i++) if (sp[i].on) olds.push(sp[i].born); olds.sort((a, b) => a - b); lim = olds[on - F.CAP.sparks - 1]; for (let i = 0; i < N; i++) if (sp[i].on && sp[i].born <= lim) sp[i].on = false; } }
-    let nChip = 0; const held = F.holdT > 0, rd = ctx.road || 0; if (held) F.holdT -= rdt;   // 止め（バチッ）：粒・火花は全て止まる（実時間 HOLD.t 秒）
+    let nChip = 0; const held = F.holdT > 0, rd = ctx.road || 0; F.roadV = rd; if (held) F.holdT -= rdt;   // 止め（バチッ）：粒・火花は全て止まる（実時間 HOLD.t 秒）
     for (let i = 0; i < N; i++) { const s = sp[i];
       if (s.on && s.chip) {   // 金属の粒（chips）：見た目の時計で飛び、路面で跳ね、冷えて色が移る
         if (!held) { const pk = s.ra < 0.09 ? 1 : Math.max(CH.slow, ctx.scale), dts = rdt * pk; s.ra += rdt; s.age += dts; s.pk = pk;
