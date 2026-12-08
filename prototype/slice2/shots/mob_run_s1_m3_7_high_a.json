@@ -3,34 +3,34 @@
  "mob": "3",
  "seed": "7",
  "q": "high",
- "loadMs": 8338,
+ "loadMs": 8509,
  "t": 110,
  "errs": 0,
  "errList": [],
- "turns": 6,
+ "turns": 4,
  "feints": 1,
  "groups": 3,
  "gpuMaxMB": 78.4,
  "blk": {
   "n": 825,
   "over": 0,
-  "max": 0.206,
+  "max": 0.243,
   "at": []
  },
  "by": {
   "1": {
-   "frames": 417,
-   "calls": 126,
-   "tris": 127651,
+   "frames": 432,
+   "calls": 124,
+   "tris": 125158,
    "uniq": 9,
    "gpu": 78.4,
-   "actOut": 11,
+   "actOut": 14,
    "wOut": 0,
    "wN": 0,
    "fight": {
-    "n": 180,
-    "calls": 126,
-    "tris": 112797
+    "n": 193,
+    "calls": 124,
+    "tris": 112634
    },
    "part": {
     "act": {
@@ -47,20 +47,20 @@
     }
    },
    "trisAt": [
-    99.2,
+    93.7,
     "victory",
     "cine",
     false,
     {
      "cut": 0,
-     "lim": 809,
+     "lim": 638,
      "mir": 999,
-     "c": 32,
-     "t": 35836
+     "c": 29,
+     "t": 33347
     }
    ],
    "callsAt": [
-    5.1,
+    5.2,
     "retreat",
     "",
     false,
@@ -72,27 +72,27 @@
      "t": 36659
     }
    ],
-   "hH": 0.234,
+   "hH": 0.233,
    "eH": 0.164,
    "pres": 1,
    "wP": 0,
-   "pN": 180,
-   "presFrac": 0.006,
+   "pN": 193,
+   "presFrac": 0.005,
    "wPartFrac": 0
   },
   "2": {
-   "frames": 235,
-   "calls": 125,
-   "tris": 118752,
+   "frames": 200,
+   "calls": 134,
+   "tris": 119367,
    "uniq": 9,
    "gpu": 78.4,
-   "actOut": 14,
-   "wOut": 33,
-   "wN": 106,
+   "actOut": 12,
+   "wOut": 10,
+   "wN": 55,
    "fight": {
-    "n": 129,
-    "calls": 123,
-    "tris": 117457
+    "n": 68,
+    "calls": 134,
+    "tris": 119367
    },
    "part": {
     "stand": {
@@ -101,60 +101,60 @@
     },
     "act": {
      "d": 22,
-     "t": 21239
+     "t": 21495
     },
     "other": {
      "d": 20,
-     "t": 20071
+     "t": 20327
     }
    },
    "trisAt": [
-    70.3,
-    "arrive",
-    "",
-    true,
-    {
-     "cut": 0,
-     "lim": 141,
-     "mir": 999,
-     "c": 18,
-     "t": 25193
-    }
-   ],
-   "callsAt": [
-    84.3,
-    "broken",
+    77.3,
+    "staggered",
     "",
     false,
     {
-     "cut": 0,
-     "lim": 435,
+     "cut": 1,
+     "lim": 268,
      "mir": 999,
-     "c": 23,
-     "t": 22622
+     "c": 33,
+     "t": 33844
     }
    ],
-   "hH": 0.238,
-   "eH": 0.156,
-   "pres": 129,
-   "wP": 116,
-   "pN": 129,
+   "callsAt": [
+    76.7,
+    "staggered",
+    "sh",
+    false,
+    {
+     "cut": 1,
+     "lim": 258,
+     "mir": 999,
+     "c": 33,
+     "t": 33600
+    }
+   ],
+   "hH": 0.23,
+   "eH": 0.154,
+   "pres": 68,
+   "wP": 67,
+   "pN": 68,
    "presFrac": 1,
-   "wPartFrac": 0.899
+   "wPartFrac": 0.985
   },
   "3": {
-   "frames": 173,
+   "frames": 193,
    "calls": 125,
-   "tris": 116651,
+   "tris": 115811,
    "uniq": 9,
    "gpu": 78.4,
    "actOut": 2,
-   "wOut": 101,
-   "wN": 146,
+   "wOut": 89,
+   "wN": 148,
    "fight": {
-    "n": 103,
+    "n": 104,
     "calls": 125,
-    "tris": 113978
+    "tris": 114001
    },
    "part": {
     "act": {
@@ -167,58 +167,58 @@
     }
    },
    "trisAt": [
-    59.6,
+    61.5,
     "arrive",
     "",
     false,
     {
-     "cut": 15,
-     "lim": 123,
+     "cut": 9,
+     "lim": 120,
      "mir": 999,
      "c": 16,
      "t": 23924
     }
    ],
    "callsAt": [
-    65.1,
-    "staggered",
-    "sh",
+    65.7,
+    "attack",
+    "",
     false,
     {
-     "cut": 4,
-     "lim": 106,
+     "cut": 2,
+     "lim": 168,
      "mir": 999,
-     "c": 17,
-     "t": 16378
+     "c": 20,
+     "t": 20286
     }
    ],
    "hH": 0.246,
    "eH": 0.154,
-   "pres": 103,
-   "wP": 102,
-   "pN": 103,
+   "pres": 104,
+   "wP": 104,
+   "pN": 104,
    "presFrac": 1,
-   "wPartFrac": 0.99
+   "wPartFrac": 1
   }
  },
  "occ": {
   "1": {
-   "n": 64,
+   "n": 70,
    "med": 0,
-   "p95": 0.005,
-   "max": 0.047
+   "p95": 0.039,
+   "max": 0.074
   },
   "2": {
-   "n": 65,
-   "med": 0.001,
-   "p95": 0.006,
-   "max": 0.057
+   "n": 69,
+   "med": 0,
+   "p95": 0.007,
+   "max": 0.026
   },
   "3": {
-   "n": 42,
-   "med": 0,
-   "p95": 0.015,
-   "max": 0.031
+   "n": 46,
+   "med": 0.001,
+   "p95": 0.025,
+   "max": 0.033
   }
  },
  "shots": []

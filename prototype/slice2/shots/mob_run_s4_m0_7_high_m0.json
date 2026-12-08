@@ -3,7 +3,7 @@
  "mob": "0",
  "seed": "7",
  "q": "high",
- "loadMs": 8047,
+ "loadMs": 8463,
  "t": 110,
  "errs": 0,
  "errList": [],
@@ -21,16 +21,16 @@
   "1": {
    "frames": 825,
    "calls": 143,
-   "tris": 129767,
+   "tris": 130892,
    "uniq": 9,
    "gpu": 79,
    "actOut": 0,
    "wOut": 0,
    "wN": 0,
    "fight": {
-    "n": 556,
+    "n": 541,
     "calls": 143,
-    "tris": 118383
+    "tris": 118229
    },
    "part": {
     "act": {
@@ -43,36 +43,36 @@
     }
    },
    "trisAt": [
-    50.5,
+    93.2,
     "arrive",
     "cine",
     true,
     {
      "cut": 0,
-     "lim": 235,
-     "mir": 25,
-     "c": 26,
-     "t": 27139
+     "lim": 691,
+     "mir": 116,
+     "c": 25,
+     "t": 27771
     }
    ],
    "callsAt": [
-    35.9,
+    23.9,
     "broken",
     "sh",
     false,
     {
      "cut": 0,
-     "lim": 188,
-     "mir": 25,
-     "c": 27,
-     "t": 29443
+     "lim": 255,
+     "mir": 41,
+     "c": 29,
+     "t": 23731
     }
    ],
    "hH": 0.242,
    "eH": 0.17,
    "pres": 1,
    "wP": 0,
-   "pN": 556,
+   "pN": 541,
    "presFrac": 0.002,
    "wPartFrac": 0
   }

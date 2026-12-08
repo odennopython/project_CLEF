@@ -460,15 +460,21 @@ export function makePresent(o) {
   //   画に入るか（S.viewFn）：今のカメラの錐台で、体の中ほど（腰の上 0.95m）が縁から 0.25m 内側にあるか。寄せの画（cine）の間は数えない（真＝持ち場を取り直さない）
   // 待ち手の影（囲みの第3回、docs/78 §64）：足元から日の反対へ伸びる、ぼかした楕円の板（1 人 1 描画・2 三角形）。待ち手が画の外に居ても、影が画に入れば「居る」と読める。
   //   長さは日の高さから（1.6m の背丈の影、0.9〜4.5m）。路面の上 2cm、深さは書かない。絵は起動時に 64×64 の放射の濃淡を 1 枚（文字なし）
-  const SHD = { pool: [], tex: null, d: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const SHD = { pool: [], tex: null, d: new THREE.Vector3(), q: new THREE.Quaternion(), cp: new THREE.Vector3(), nightLum: 1.2, forceNight: null, rimK: 1.0, lum: 1, night: false };
   const shdTex = () => { if (SHD.tex) return SHD.tex; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); SHD.tex = new THREE.CanvasTexture(cv); return SHD.tex; };
   const shdGet = (i) => { if (SHD.pool[i]) return SHD.pool[i]; const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shdTex(), color: 0x140f26, transparent: true, opacity: 0.62, depthWrite: false, fog: false }));
     m.renderOrder = 3; m.frustumCulled = false; m.name = 'waiterShadow'; m.visible = false; ride.add(m); SHD.pool[i] = m; return m; };
   const shdSet = (list) => { const sd = MU.uSunDir && MU.uSunDir.value; ride.updateMatrixWorld(); SHD.q.copy(ride.quaternion).invert();
     let dx = 0.35, dz = 0.6, el = 0.5; if (sd) { SHD.d.copy(sd).applyQuaternion(SHD.q); el = Math.max(0.12, Math.asin(Math.min(1, Math.max(-1, SHD.d.y)))); const hl = Math.hypot(SHD.d.x, SHD.d.z) || 1; dx = -SHD.d.x / hl; dz = -SHD.d.z / hl; }
     const L = Math.min(4.5, Math.max(0.9, 1.6 / Math.tan(el))), yaw = Math.atan2(dx, dz);
-    for (let i = 0; i < Math.max(list.length, SHD.pool.length); i++) { const c = list[i]; if (!c) { if (SHD.pool[i]) SHD.pool[i].visible = false; continue; } const m = shdGet(i), rp = c.root.position;
-      m.visible = true; m.position.set(rp.x + dx * L * 0.45, rp.y + 0.02, rp.z + dz * L * 0.45); m.rotation.set(0, yaw, 0); m.scale.set(0.75, 1, L + 0.5); } };
+    // 夜（日の色が暗い：S4 の雨の夜・S5 の嵐）は影が見えない → 同じ板を、濡れた路面の照り返しに替える（足元からカメラの方へ伸びる淡い光の帯、足し算の合成。描画の数は影と同じ 1 人 1。囲みの第4回、docs/78 §65）
+    const sc = MU.uSunCol && MU.uSunCol.value, lum = sc ? 0.3 * (sc.r ?? sc.x) + 0.59 * (sc.g ?? sc.y) + 0.11 * (sc.b ?? sc.z) : 1, night = SHD.forceNight != null ? SHD.forceNight : lum < SHD.nightLum && !(R.query && R.query.get('mob4') === '0'); SHD.lum = lum; SHD.night = night;
+    if (night) { camera.getWorldPosition(SHD.cp); ride.worldToLocal(SHD.cp); }
+    for (let i = 0; i < Math.max(list.length, SHD.pool.length); i++) { const c = list[i]; if (!c) { if (SHD.pool[i]) SHD.pool[i].visible = false; continue; } const m = shdGet(i), rp = c.root.position, mt = m.material;
+      if (mt.userData.night !== night) { mt.userData.night = night; mt.blending = night ? THREE.AdditiveBlending : THREE.NormalBlending; mt.color.setHex(night ? 0xd6ebff : 0x140f26); mt.opacity = night ? 0.8 : 0.62; mt.needsUpdate = true; }
+      m.visible = true;
+      if (night) { let ux = SHD.cp.x - rp.x, uz = SHD.cp.z - rp.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul; m.position.set(rp.x + ux * 1.0, rp.y + 0.02, rp.z + uz * 1.0); m.rotation.set(0, Math.atan2(ux, uz), 0); m.scale.set(0.5, 1, 2.6); }
+      else { m.position.set(rp.x + dx * L * 0.45, rp.y + 0.02, rp.z + dz * L * 0.45); m.rotation.set(0, yaw, 0); m.scale.set(0.75, 1, L + 0.5); } } };
   PR.waiterShadow = SHD;
   const MOB = { st: {}, seen: new Set(), fr: new THREE.Frustum(), m4: new THREE.Matrix4(), v: new THREE.Vector3(), sph: new THREE.Sphere(new THREE.Vector3(), 0.25), lastE: null, stat: { shown: 0, frames: 0 } };
   PR.mob = MOB;
@@ -479,6 +485,10 @@ export function makePresent(o) {
   // 体の一部が画に入るか（縁から外へ m まで＝半身・得物が縁に掛かる）。囲みの測り（待ち手の気配）と音の左右に使う
   const inFrameM = (x, z, m) => { ride.updateMatrixWorld(); for (const y of [0.4, 1.0, 1.6]) { const c = MOB.v.set(x, y, -z); ride.localToWorld(c); let ok = true; for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < -m) { ok = false; break; } if (ok) return true; } return false; };
   PR.inFrameM = inFrameM;
+  const VR = { a: new THREE.Vector3(), b: new THREE.Vector3() };
+  const viewRead = (x, z) => { ride.updateMatrixWorld(); const c = MOB.v.set(x, 1.0, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.3) return false;
+    VR.a.set(x, 0, -z); ride.localToWorld(VR.a); VR.b.set(x, 1.75, -z); ride.localToWorld(VR.b); VR.a.applyMatrix4(MOB.m4); VR.b.applyMatrix4(MOB.m4); return (VR.b.y - VR.a.y) / 2 >= 0.06; };
+  PR.viewRead = viewRead;
   // カメラの置き場と向き（模擬の座標。combat.js の待ち手の持ち場 S.camPose が読む）：x・z・yaw（模擬の前＝(sin, cos)）・h（横の半画角）
   const CP = { v: new THREE.Vector3(), d: new THREE.Vector3() };
   const camPose = () => { ride.updateMatrixWorld(); camera.getWorldPosition(CP.v); camera.getWorldDirection(CP.d); ride.worldToLocal(CP.v); CP.d.transformDirection(new THREE.Matrix4().copy(ride.matrixWorld).invert());
@@ -491,11 +501,15 @@ export function makePresent(o) {
   function mobTick(S, e, dtG, rdt) {
     const G = S && S.G, ws = G && S.waiters ? S.waiters() : [];
     if (S && (S.G || (S.E && S.E.yumi))) S.viewFn = inFrame; else if (S) S.viewFn = null;   // 弓は一対一でも画の外から射らない
+    if (S && !S.camShake) S.camShake = () => !cam.cine && !!(cam.sh && cam.sh.k);   // 揺れ・決めの寄りの画（攻めの山。combat.js の climax）
     if (S && !S.camBusy) S.camBusy = () => !!cam.cine || !!(cam.sh && cam.sh.k);   // 寄せの画・決めの画の間は番を替えない（combat.js の trySwap）
     if (S && !S.camPose) S.camPose = camPose;
     if (S && !S.viewPart) S.viewPart = (x, z) => inFrameM(x, z, -0.1);   // 待ち手の置き場の判定（体の一部が画に入るか、combat.js の wPart）
+    if (S && !S.viewRead) S.viewRead = viewRead;   // 待ち手が「読める」か（胸が画の縁から 0.3m 内・背丈が画の高さの 6% 以上。攻めの山の置き場、combat.js の wRead。docs/78 §65）
     const want = new Set();
+    if (e && e._wRim) { e.rimT = 0; e._wRim = 0; }   // 番になった待ち手の夜の縁の光は戻す
     for (const w of ws) { const c = charOf(w.ei); if (!c || c === e || c.disposed) continue; if (PR.kill && PR.kill.e === c) continue; want.add(c);
+      if (SHD.night && !(R.query && R.query.has('norim'))) { c.rimT = Math.max(c.rimT || 0, SHD.rimK); c._wRim = 1; } else if (c._wRim) { c.rimT = 0; c._wRim = 0; }   // 夜の待ち手は縁の光を強める（描画は増えない。囲みの第4回）
       if (c._warm === false || (o.held && o.held(c)) || S.mode === 'defeat') { c.root.visible = false; continue; }
       const st = MOB.st[w.ei] || (MOB.st[w.ei] = { init: false, by: 0, tau: 0, hk: 1 });
       if (!MOB.seen.has(c)) { MOB.seen.add(c); st.init = false; const SG = R.stages, rw = Cm.CFG.rounds[w.ei], lk = SG && SG.lookOf ? SG.lookOf({ look: w.look || rw.look, set: rw.set, foe: rw.foe }) : null; if (c.wear) c.wear(lk); else if (c.setLook) c.setLook(lk || 'plain'); if (c.revive) c.revive(); c.play('ride', { loop: true, snap: true }); }

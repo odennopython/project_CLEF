@@ -1,0 +1,856 @@
+{
+ "stage": "2",
+ "mob": "3",
+ "seed": "7",
+ "q": "high",
+ "loadMs": 6328,
+ "t": 110.1,
+ "errs": 0,
+ "errList": [],
+ "turns": 3,
+ "feints": 2,
+ "groups": 2,
+ "gpuMaxMB": 84.2,
+ "blk": {
+  "n": 746,
+  "over": 0,
+  "max": 0.239,
+  "at": []
+ },
+ "by": {
+  "1": {
+   "frames": 437,
+   "calls": 130,
+   "tris": 127165,
+   "uniq": 9,
+   "gpu": 84.2,
+   "actOut": 5,
+   "wOut": 0,
+   "wN": 0,
+   "fight": {
+    "n": 268,
+    "calls": 127,
+    "tris": 124414
+   },
+   "part": {
+    "act": {
+     "d": 22,
+     "t": 21495
+    },
+    "other": {
+     "d": 20,
+     "t": 20327
+    },
+    "stand": {
+     "d": 2,
+     "t": 7590
+    }
+   },
+   "trisAt": [
+    0.1,
+    "intro",
+    "",
+    false,
+    {
+     "cut": 0,
+     "lim": 999,
+     "mir": 999,
+     "c": 37,
+     "t": 57284
+    }
+   ],
+   "callsAt": [
+    16.4,
+    "broken",
+    "sh",
+    false,
+    {
+     "cut": 0,
+     "lim": 319,
+     "mir": 70,
+     "c": 33,
+     "t": 39599
+    }
+   ],
+   "hH": 0.237,
+   "eH": 0.169,
+   "pres": 1,
+   "wP": 0,
+   "pN": 268,
+   "presFrac": 0.004,
+   "wPartFrac": 0
+  },
+  "2": {
+   "frames": 178,
+   "calls": 125,
+   "tris": 125399,
+   "uniq": 9,
+   "gpu": 84.2,
+   "actOut": 7,
+   "wOut": 28,
+   "wN": 69,
+   "fight": {
+    "n": 110,
+    "calls": 125,
+    "tris": 122678
+   },
+   "part": {
+    "stand": {
+     "d": 4,
+     "t": 8758
+    },
+    "act": {
+     "d": 22,
+     "t": 21495
+    },
+    "other": {
+     "d": 20,
+     "t": 20327
+    }
+   },
+   "trisAt": [
+    48.4,
+    "intro",
+    "",
+    false,
+    {
+     "cut": 8,
+     "lim": 97,
+     "mir": 266,
+     "c": 19,
+     "t": 43036
+    }
+   ],
+   "callsAt": [
+    88.5,
+    "staggered",
+    "sh",
+    false,
+    {
+     "cut": 10,
+     "lim": 86,
+     "mir": 382,
+     "c": 17,
+     "t": 36804
+    }
+   ],
+   "hH": 0.23,
+   "eH": 0.154,
+   "pres": 110,
+   "wP": 99,
+   "pN": 110,
+   "presFrac": 1,
+   "wPartFrac": 0.9
+  },
+  "3": {
+   "frames": 131,
+   "calls": 128,
+   "tris": 119609,
+   "uniq": 9,
+   "gpu": 84.2,
+   "actOut": 0,
+   "wOut": 65,
+   "wN": 98,
+   "fight": {
+    "n": 84,
+    "calls": 121,
+    "tris": 119609
+   },
+   "part": {
+    "act": {
+     "d": 22,
+     "t": 21495
+    },
+    "stand": {
+     "d": 4,
+     "t": 8758
+    }
+   },
+   "trisAt": [
+    73.4,
+    "retreat",
+    "",
+    false,
+    {
+     "cut": 23,
+     "lim": 31,
+     "mir": 147,
+     "c": 10,
+     "t": 30148
+    }
+   ],
+   "callsAt": [
+    68.4,
+    "intro",
+    "",
+    false,
+    {
+     "cut": 12,
+     "lim": 55,
+     "mir": 49,
+     "c": 15,
+     "t": 19858
+    }
+   ],
+   "hH": 0.241,
+   "eH": 0.162,
+   "pres": 84,
+   "wP": 82,
+   "pN": 84,
+   "presFrac": 1,
+   "wPartFrac": 0.976
+  }
+ },
+ "occ": {
+  "1": {
+   "n": 45,
+   "med": 0,
+   "p95": 0.018,
+   "max": 0.026
+  },
+  "2": {
+   "n": 41,
+   "med": 0,
+   "p95": 0.033,
+   "max": 0.047
+  },
+  "3": {
+   "n": 40,
+   "med": 0.001,
+   "p95": 0.033,
+   "max": 0.037
+  }
+ },
+ "shots": [
+  {
+   "f": "mob_s2_00_stalk_3.png",
+   "t": 40.4,
+   "mode": "stalk",
+   "cine": "",
+   "hS": [
+    0.245,
+    0.3,
+    0.72
+   ],
+   "eS": [
+    0.146,
+    0.65,
+    0.54
+   ],
+   "wPart": 1,
+   "ws": 2,
+   "sndAgo": 0,
+   "blk": 0,
+   "gY": 16.5
+  },
+  {
+   "f": "mob_s2_01_attack_3.png",
+   "t": 40.9,
+   "mode": "attack",
+   "cine": "",
+   "hS": [
+    0.242,
+    0.29,
+    0.72
+   ],
+   "eS": [
+    0.143,
+    0.68,
+    0.52
+   ],
+   "wPart": 1,
+   "ws": 2,
+   "sndAgo": 0.1,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_02_attack_3.png",
+   "t": 41.4,
+   "mode": "attack",
+   "cine": "",
+   "hS": [
+    0.241,
+    0.31,
+    0.73
+   ],
+   "eS": [
+    0.128,
+    0.68,
+    0.53
+   ],
+   "wPart": 1,
+   "ws": 2,
+   "sndAgo": 0.03,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_03_broken_3_sh.png",
+   "t": 41.9,
+   "mode": "broken",
+   "cine": "sh",
+   "hS": [
+    0.267,
+    0.27,
+    0.73
+   ],
+   "eS": [
+    0.139,
+    0.61,
+    0.58
+   ],
+   "wPart": 2,
+   "ws": 2,
+   "sndAgo": 0.3,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_04_broken_3_sh.png",
+   "t": 42.4,
+   "mode": "broken",
+   "cine": "sh",
+   "hS": [
+    0.284,
+    0.33,
+    0.71
+   ],
+   "eS": [
+    0.112,
+    0.66,
+    0.55
+   ],
+   "wPart": 2,
+   "ws": 2,
+   "sndAgo": 0.8,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_05_falling_3_cine.png",
+   "t": 42.9,
+   "mode": "falling",
+   "cine": "cine",
+   "hS": [
+    0.286,
+    0.32,
+    0.75
+   ],
+   "eS": [
+    0.233,
+    0.77,
+    0.88
+   ],
+   "wPart": 1,
+   "ws": 2,
+   "sndAgo": 0.03,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_06_falling_3_cine.png",
+   "t": 43.4,
+   "mode": "falling",
+   "cine": "cine",
+   "hS": [
+    0.292,
+    0.77,
+    0.9
+   ],
+   "eS": [
+    0.215,
+    0.55,
+    0.83
+   ],
+   "wPart": 1,
+   "ws": 2,
+   "sndAgo": 0.1,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_07_falling_3_cine.png",
+   "t": 43.9,
+   "mode": "falling",
+   "cine": "cine",
+   "hS": [
+    0.276,
+    0.81,
+    0.88
+   ],
+   "eS": [
+    0.181,
+    0.34,
+    0.73
+   ],
+   "wPart": 1,
+   "ws": 2,
+   "sndAgo": 0.1,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_08_arrive_2_cine.png",
+   "t": 44.4,
+   "mode": "arrive",
+   "cine": "cine",
+   "hS": [
+    0.236,
+    0.17,
+    0.7
+   ],
+   "eS": [
+    0.284,
+    -0.02,
+    0.72
+   ],
+   "wPart": 0,
+   "ws": 1,
+   "sndAgo": 0.6,
+   "blk": 0.239,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_09_arrive_2_cine.png",
+   "t": 44.9,
+   "mode": "arrive",
+   "cine": "cine",
+   "hS": [
+    0.378,
+    0.59,
+    0.74
+   ],
+   "eS": [
+    0.424,
+    1.65,
+    0.83
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.28,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_10_arrive_2_cine.png",
+   "t": 45.4,
+   "mode": "arrive",
+   "cine": "cine",
+   "hS": [
+    0.377,
+    0.65,
+    0.74
+   ],
+   "eS": [
+    0.431,
+    1.71,
+    0.84
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.37,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_11_arrive_2_cine.png",
+   "t": 45.9,
+   "mode": "arrive",
+   "cine": "cine",
+   "hS": [
+    0.254,
+    0.6,
+    0.7
+   ],
+   "eS": [
+    0.285,
+    1.27,
+    0.78
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.27,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_12_arrive_2_cine.png",
+   "t": 46.4,
+   "mode": "arrive",
+   "cine": "cine",
+   "hS": [
+    0.117,
+    0.49,
+    0.61
+   ],
+   "eS": [
+    0.13,
+    0.78,
+    0.65
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.77,
+   "blk": 0,
+   "gY": 9.8
+  },
+  {
+   "f": "mob_s2_13_arrive_2.png",
+   "t": 46.9,
+   "mode": "arrive",
+   "cine": "",
+   "hS": [
+    0.253,
+    0.65,
+    0.71
+   ],
+   "eS": [
+    0.19,
+    0.33,
+    0.58
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 1.27,
+   "blk": 0,
+   "gY": -6.9
+  },
+  {
+   "f": "mob_s2_14_arrive_2.png",
+   "t": 47.4,
+   "mode": "arrive",
+   "cine": "",
+   "hS": [
+    0.251,
+    0.65,
+    0.72
+   ],
+   "eS": [
+    0.173,
+    0.28,
+    0.53
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.05,
+   "blk": 0,
+   "gY": -11.2
+  },
+  {
+   "f": "mob_s2_15_intro_2.png",
+   "t": 47.9,
+   "mode": "intro",
+   "cine": "",
+   "hS": [
+    0.244,
+    0.68,
+    0.73
+   ],
+   "eS": [
+    0.179,
+    0.29,
+    0.52
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.25,
+   "blk": 0,
+   "gY": -11.2
+  },
+  {
+   "f": "mob_s2_16_intro_2.png",
+   "t": 48.4,
+   "mode": "intro",
+   "cine": "",
+   "hS": [
+    0.251,
+    0.7,
+    0.73
+   ],
+   "eS": [
+    0.169,
+    0.29,
+    0.52
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.75,
+   "blk": 0,
+   "gY": -11.2
+  },
+  {
+   "f": "mob_s2_17_approach_2.png",
+   "t": 48.9,
+   "mode": "approach",
+   "cine": "",
+   "hS": [
+    0.25,
+    0.68,
+    0.73
+   ],
+   "eS": [
+    0.151,
+    0.24,
+    0.53
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 1.25,
+   "blk": 0,
+   "gY": -16.9
+  },
+  {
+   "f": "mob_s2_18_approach_2.png",
+   "t": 49.4,
+   "mode": "approach",
+   "cine": "",
+   "hS": [
+    0.248,
+    0.72,
+    0.73
+   ],
+   "eS": [
+    0.151,
+    0.34,
+    0.53
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 1.75,
+   "blk": 0,
+   "gY": -14.9
+  },
+  {
+   "f": "mob_s2_19_approach_2.png",
+   "t": 49.9,
+   "mode": "approach",
+   "cine": "",
+   "hS": [
+    0.25,
+    0.7,
+    0.72
+   ],
+   "eS": [
+    0.167,
+    0.37,
+    0.53
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.33,
+   "blk": 0,
+   "gY": -7.5
+  },
+  {
+   "f": "mob_s2_20_approach_2.png",
+   "t": 50.4,
+   "mode": "approach",
+   "cine": "",
+   "hS": [
+    0.25,
+    0.67,
+    0.72
+   ],
+   "eS": [
+    0.172,
+    0.35,
+    0.54
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.37,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_21_attack_2.png",
+   "t": 50.9,
+   "mode": "attack",
+   "cine": "",
+   "hS": [
+    0.25,
+    0.66,
+    0.72
+   ],
+   "eS": [
+    0.201,
+    0.35,
+    0.54
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.38,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_22_staggered_2_sh.png",
+   "t": 51.4,
+   "mode": "staggered",
+   "cine": "sh",
+   "hS": [
+    0.223,
+    0.66,
+    0.72
+   ],
+   "eS": [
+    0.154,
+    0.4,
+    0.57
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.33,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_23_staggered_2_sh.png",
+   "t": 51.9,
+   "mode": "staggered",
+   "cine": "sh",
+   "hS": [
+    0.266,
+    0.56,
+    0.71
+   ],
+   "eS": [
+    0.203,
+    0.34,
+    0.56
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.83,
+   "blk": 0.053,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_24_staggered_2_sh.png",
+   "t": 52.4,
+   "mode": "staggered",
+   "cine": "sh",
+   "hS": [
+    0.252,
+    0.49,
+    0.65
+   ],
+   "eS": [
+    0.178,
+    0.35,
+    0.56
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.17,
+   "blk": 0.001,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_25_broken_2.png",
+   "t": 52.9,
+   "mode": "broken",
+   "cine": "",
+   "hS": [
+    0.154,
+    0.5,
+    0.69
+   ],
+   "eS": [
+    0.086,
+    0.29,
+    0.53
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.48,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_26_falling_2_cine.png",
+   "t": 53.4,
+   "mode": "falling",
+   "cine": "cine",
+   "hS": [
+    0.213,
+    0.44,
+    0.8
+   ],
+   "eS": [
+    0.237,
+    0.39,
+    0.82
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.98,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_27_falling_2_cine.png",
+   "t": 53.9,
+   "mode": "falling",
+   "cine": "cine",
+   "hS": [
+    0.272,
+    0.22,
+    0.86
+   ],
+   "eS": [
+    0.197,
+    0.64,
+    0.72
+   ],
+   "wPart": 0,
+   "ws": 1,
+   "sndAgo": 0.03,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_28_victory_2_cine.png",
+   "t": 54.4,
+   "mode": "victory",
+   "cine": "cine",
+   "hS": [
+    0.332,
+    0.63,
+    0.79
+   ],
+   "eS": [
+    0.285,
+    0.49,
+    0.57
+   ],
+   "wPart": 1,
+   "ws": 1,
+   "sndAgo": 0.3,
+   "blk": 0,
+   "gY": -8
+  },
+  {
+   "f": "mob_s2_29_arrive_1_cine.png",
+   "t": 54.9,
+   "mode": "arrive",
+   "cine": "cine",
+   "hS": [
+    0.356,
+    0.5,
+    0.73
+   ],
+   "eS": [
+    0.135,
+    -0.01,
+    0.36
+   ],
+   "wPart": 0,
+   "ws": 0,
+   "sndAgo": 0.8,
+   "blk": 0,
+   "gY": -8
+  }
+ ]
+}
