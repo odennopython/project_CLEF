@@ -21,11 +21,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.12,
    "info": [
-    127,
-    111837
+    128,
+    111505
    ],
    "sfx": "",
    "arms": {
@@ -37,11 +37,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.14,
    "info": [
-    127,
-    111837
+    128,
+    111505
    ],
    "sfx": "",
    "arms": {
@@ -53,11 +53,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.18,
    "info": [
-    127,
-    111837
+    128,
+    111505
    ],
    "sfx": "",
    "arms": {
@@ -69,11 +69,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.25,
    "info": [
-    127,
-    111837
+    128,
+    111505
    ],
    "sfx": "",
    "arms": {
@@ -85,11 +85,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.33,
    "info": [
-    127,
-    111837
+    128,
+    111505
    ],
    "sfx": "",
    "arms": {
@@ -101,11 +101,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.45,
    "info": [
-    127,
-    111837
+    128,
+    111505
    ],
    "sfx": "",
    "arms": {
@@ -117,11 +117,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.58,
    "info": [
-    126,
-    110044
+    127,
+    109712
    ],
    "sfx": "",
    "arms": {
@@ -133,11 +133,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.75,
    "info": [
-    123,
-    110038
+    124,
+    109706
    ],
    "sfx": "",
    "arms": {
@@ -149,11 +149,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_t",
+   "anim": "rv_mu2_iyoko_t",
    "edge": 0.93,
    "info": [
-    127,
-    110046
+    128,
+    109714
    ],
    "sfx": "",
    "arms": {
@@ -165,11 +165,11 @@
    "mode": "attack",
    "act": "iai",
    "res": "",
-   "anim": "rv_mu2_yoko_s",
+   "anim": "rv_mu2_iyoko_s",
    "edge": 1,
    "info": [
-    127,
-    110046
+    128,
+    109714
    ],
    "sfx": "",
    "arms": {
@@ -184,8 +184,8 @@
    "anim": "rv_mu_stag_r",
    "edge": 0,
    "info": [
-    125,
-    110262
+    126,
+    109974
    ],
    "sfx": "",
    "arms": {
@@ -200,8 +200,8 @@
    "anim": "rv_mu_stag_r",
    "edge": 0,
    "info": [
-    126,
-    109658
+    128,
+    110022
    ],
    "sfx": "",
    "arms": {
@@ -216,8 +216,8 @@
    "anim": "rv_mu_stag_r",
    "edge": 0,
    "info": [
-    126,
-    109686
+    128,
+    110050
    ],
    "sfx": "",
    "arms": {
@@ -232,8 +232,8 @@
    "anim": "rv_mu_stag_r",
    "edge": 0,
    "info": [
-    127,
-    110330
+    128,
+    110042
    ],
    "sfx": "",
    "arms": {
@@ -248,8 +248,8 @@
    "anim": "rv_mu_stag_r",
    "edge": 0,
    "info": [
-    128,
-    110813
+    129,
+    110505
    ],
    "sfx": "",
    "arms": {
@@ -264,8 +264,8 @@
    "anim": "rv_mu_stag_r",
    "edge": 0,
    "info": [
-    126,
-    112501
+    127,
+    112173
    ],
    "sfx": "",
    "arms": {

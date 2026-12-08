@@ -1,6 +1,7 @@
 // 得物の種類の予兆の撮り（docs/78 §62）：遊びの画（全画面 390×844）で、予兆の頭から刃（矢）が届くまでを 0.1 秒ごとに 16 コマ撮り、1 枚に並べる。人の判定ではない＝目で見る用。
 //   node tools/arms_tell.js <名前> <stage> <set> [foe=1] [技=（空＝その相手の何でも）] [held=any|1|0]
 //   開発者モードの途中開始（?stage=&set=&foe=）から human bot で進め、最初の該当の技（大太刀は held＝止めのある物を選べる）を撮る。撮る間は相手の体幹を 40 までに止める。
+//   環境変数 ZOOM=1：相手の周り（170×220 の画素、画素比 2）を切り出した 16 コマも t_<名前>_zoom.jpg に並べる（docs/78 §63）
 //   出力：shots/arms/t_<名前>.jpg と t_<名前>.json（コマごとの時刻・模擬の段・技・音の記録・描画・三角形・console error）。音は聞いていない（鳴らした記録だけ）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => {
@@ -23,8 +24,11 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
       return { gt: +S.gt.toFixed(3), mode: S.mode, act: a ? a.name : '', res: a && a.resolved ? a.res : '', anim: e && e.animRaw, edge: e && e.edgeT !== undefined ? +(+e.edgeT).toFixed(2) : null, info: L.info ? [L.info.calls, L.info.tris] : null,
         sfx: A && A.log ? A.log.slice(-4).map((x) => x.name).join(',') : '', arms: L.present && L.present.arms ? L.present.arms.stat.sfx : null }; });
     rows.push(r); const f = path.join(OUT, `_t_${name}_${k}.png`); await p.screenshot({ path: f }); files.push(f);
+    if (process.env.ZOOM) { const c = await p.evaluate(() => { const L = window.__slice, T = L.THREE, e = L.enemyNow ? L.enemyNow() : L.R.enemy; const q = e.root.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.9, 0)).project(L.camera); return [(q.x * 0.5 + 0.5) * innerWidth, (0.5 - q.y * 0.5) * innerHeight]; });
+      const W = 170, H = 220, x = Math.max(0, Math.min(390 - W, c[0] - W / 2)), y = Math.max(0, Math.min(844 - H, c[1] - H / 2)), fz = path.join(OUT, `_z_${name}_${k}.png`); await p.screenshot({ path: fz, clip: { x, y, width: W, height: H } }); (files.z = files.z || []).push(fz); }
   }
   execFileSync('python3', [path.join(__dirname, 'sheet.py'), path.join(OUT, `t_${name}.jpg`), ...files], { env: Object.assign({}, process.env, { COLS: '8', H: '560' }) });
+  if (files.z) { execFileSync('python3', [path.join(__dirname, 'sheet.py'), path.join(OUT, `t_${name}_zoom.jpg`), ...files.z], { env: Object.assign({}, process.env, { COLS: '8', H: '440' }) }); for (const f of files.z) fs.unlinkSync(f); }
   for (const f of files) fs.unlinkSync(f);
   const out = { name, stage: st, set, foe, t, rows, errs };
   fs.writeFileSync(path.join(OUT, `t_${name}.json`), JSON.stringify(out, null, 1));

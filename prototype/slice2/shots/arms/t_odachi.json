@@ -41,7 +41,7 @@
    "edge": 0,
    "info": [
     119,
-    110353
+    110357
    ],
    "sfx": "",
    "arms": {
@@ -181,7 +181,7 @@
    "mode": "attack",
    "act": "okesa",
    "res": "",
-   "anim": "rv_tei_kesaqb_s",
+   "anim": "rv_tei_odkesa_s",
    "edge": 0,
    "info": [
     115,
@@ -198,7 +198,7 @@
    "mode": "attack",
    "act": "okesa",
    "res": "",
-   "anim": "rv_tei_kesaqb_s",
+   "anim": "rv_tei_odkesa_s",
    "edge": 0,
    "info": [
     114,
@@ -215,7 +215,7 @@
    "mode": "attack",
    "act": "okesa",
    "res": "",
-   "anim": "rv_tei_kesaqb_s",
+   "anim": "rv_tei_odkesa_s",
    "edge": 0,
    "info": [
     118,
@@ -236,7 +236,7 @@
    "edge": 0,
    "info": [
     116,
-    106899
+    106923
    ],
    "sfx": "",
    "arms": {
@@ -252,8 +252,8 @@
    "anim": "rv_tei_stag_r",
    "edge": 0,
    "info": [
-    116,
-    106943
+    114,
+    105895
    ],
    "sfx": "",
    "arms": {
@@ -269,8 +269,8 @@
    "anim": "rv_tei_stag_r",
    "edge": 0,
    "info": [
-    116,
-    106955
+    114,
+    105907
    ],
    "sfx": "",
    "arms": {

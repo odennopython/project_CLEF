@@ -88,6 +88,7 @@ const MOVES = {
 };
 // 大太刀の止め（ohold）：none の確率で止めない、それ以外は hold 秒（一様）。0.5 秒より短い止めは無い＝溜めの無い時刻で構えると必ず窓（0.45 秒）が切れる（受けにもならない）。
 // 弓：矢の速さ v m/秒、飛ぶ時間の幅 S 秒、射る前の立ち位置（主人公の先 zr m）。regap：立て直しの間（弾かれた差が、体幹の崩れの深さで伸びる。docs/78 §62.5）
+// heft：得物の重さの値（docs/78 §63。手応えの担当が当たりの層＝止めの長さ・音・火花の量に使う。動作・判定は変えない）。ENEMY の各行。無い相手は 1（刀・杖）
 const ARMS = { none: 0.35, hold: [0.5, 1.15], v: 15, S: [0.34, 0.85], zr: [7, 11.5], regap: 0.4 };
 // 自分の技（旧作 PA の時間。秒）。dash＝中距離の跳び斬り（新）、back＝退き（新）
 const PA = {
@@ -172,11 +173,11 @@ const ENEMY = [
     near: [['kesa', 'gyakuF', 'over'], ['over'], ['pierce'], ['sweep', 'kesa'], ['quick', 'quick2', 'thrust']], mid: [['leap'], ['dash', 'gyakuF'], ['pierce'], ['approach']], far: [['rush'], ['leap'], ['approach']] },
   // 得物の種類（docs/100 §3.2、docs/78 §62）。体は定速会と同じ見本 A（見た目は stages.js の look）。問いは一つずつ：
   //   大太刀＝待てるか（連なりは無い。一太刀ずつ、担いだまま止める長さが毎回違う）／居合＝静止が予兆（遊びの型 iai を得物として持つ。stages.js に mod が無くても入る）／弓＝距離を飛ぶ時間で読む（高い所から射る）
-  { id: 'odachi', name: '大太刀', wpn: 'odachi', tempo: 1.0, pref: 3.3, lat: [0.4, 0.8], pause: [0.55, 0.85], read: 0.2, counter: 0.1, parry: 0.15, brk: 1.1, phases: 1, turn: 130, greed: false, delay: 0, dmg: 1.0, away: 0.3, hop: 1.6,
+  { id: 'odachi', name: '大太刀', wpn: 'odachi', heft: 1.8, tempo: 1.0, pref: 3.3, lat: [0.4, 0.8], pause: [0.55, 0.85], read: 0.2, counter: 0.1, parry: 0.15, brk: 1.1, phases: 1, turn: 130, greed: false, delay: 0, dmg: 1.0, away: 0.3, hop: 1.6,
     near: [['okesa'], ['onagi'], ['oover'], ['okesa']], mid: [['okesa'], ['approach']], far: [['approach']] },
-  { id: 'iai', name: '居合', wpn: 'iai', tempo: 1.0, pref: 3.4, lat: [0.5, 0.9], pause: [0.4, 0.7], read: 0.5, counter: 0.3, parry: 0.3, brk: 0.95, phases: 1, turn: 200, greed: false, delay: 0, dmg: 1.0, away: 0.2, hop: 1.8,
+  { id: 'iai', name: '居合', wpn: 'iai', heft: 0.8, tempo: 1.0, pref: 3.4, lat: [0.5, 0.9], pause: [0.4, 0.7], read: 0.5, counter: 0.3, parry: 0.3, brk: 0.95, phases: 1, turn: 200, greed: false, delay: 0, dmg: 1.0, away: 0.2, hop: 1.8,
     near: [['iai']], mid: [['approach']], far: [['approach']] },
-  { id: 'yumi', name: '弓', wpn: 'yumi', yumi: 1, tempo: 1.0, pref: 8, lat: [0, 0], pause: [0.7, 1.1], read: 0, counter: 0, parry: 0, brk: 1.3, phases: 1, turn: 200, greed: false, delay: 0.25, dmg: 0.9, away: 0, hop: 0, regen: 0.05,
+  { id: 'yumi', name: '弓', wpn: 'yumi', heft: 0.35, yumi: 1, tempo: 1.0, pref: 8, lat: [0, 0], pause: [0.7, 1.1], read: 0, counter: 0, parry: 0, brk: 1.3, phases: 1, turn: 200, greed: false, delay: 0.25, dmg: 0.9, away: 0, hop: 0, regen: 0.05,
     close: [['ya']], near: [['ya']], mid: [['ya']], far: [['ya']] },
 ];
 // 無風の被害 2.0 → 1.9（docs/78 §22）：受けが入って「弾かれ → 斬り返しを弾く → 差」の回り道が減り、模擬の human の負けなしが 77 → 56% に下がった（無風の勝ち 82 → 65%）。1.9 で 69%（目安 60〜70%）。1.95 では 57%＝段差がある（被弾 2 回で倒れるかの境）

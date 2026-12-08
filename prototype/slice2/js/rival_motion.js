@@ -636,20 +636,35 @@ function bigStrike(sname, tname) { const nm = sname.replace(/_s$/, 'qb_s'); if (
   const ks = s.src.map((q) => q.slice()); ks[0][1] = t.src[t.src.length - 1][1]; reg(nm, ks, { sec: 0.56, air: s.air }); return (VARS[nm] = nm); }
 export function tellVariant(name, a) { const mv = a.move || {}; if (mv.ohold || mv.arrow || a.name === 'iai') return name; let k = (a.big ? 'B' : '') + (a.held && !mv.leap ? 'H' : ''); if (!k || mv.rush) return name; return makeVar(name, k) || name; }   // 得物の種類（大太刀・弓・居合）は自分の形を持つ（溜め・大振りの差し替えをしない）
 // ════════════════ 得物の種類（docs/100 §3、docs/78 §62）════════════════
-// 大太刀：定速会の両手持ちの型（杖と同じ握り：右手の先 1.4m、後ろ 0.4m）を、大振りの輪郭（bigKeys＝構えからの開き 1.6 倍・ひねり 1.35 倍・体重を後ろへ）で担ぐ。
-//   予兆は「止め」を持つ（hold）：頂点に着いたら、打ちが始まるまで形を保って動かない（止めの長さは毎回違う。combat.js の ohold）。呼ぶ側は止めの無い長さで予兆を流す（driveRival）。
-//   打ちは大振りの頂点から（bigStrike）。読みの合図は「落ち」＝打ちの頭（S 0.30〜0.32 秒、刃が頭上から落ちてくるのが見える）と重い風の音
-const odTell = (src, dst) => { const d = RV_ANIMS['rv_tei_' + src + '_t']; if (!d || !d.src) return null; const ks = bigKeys(d.src).map((k, i, all) => (i === all.length - 1 ? [k[0], k[1], 'lin'] : k));
-  reg('rv_tei_od' + dst + '_t', ks.map((k) => [k[0] * 0.9, k[1], k[2], k[3]]).concat([[1, drift(ks[ks.length - 1][1], -0.01), 'lin']]), { sec: 1.0, hold: true }); bigStrike('rv_tei_' + src + '_s', 'rv_tei_od' + dst + '_t'); return 'od' + dst + '_t'; };
-odTell('kesa', 'kesa'); odTell('quick', 'nagi'); odTell('over', 'over');
+// 大太刀（docs/78 §62・§63）：輪郭で「でかい刀」と分かる形。構え・滑りは肩担ぎ（右肩に乗せ、切っ先が右上の後ろへ長く伸びる＝正面から刃が斜めの長い線に見える）。
+//   予兆は担ぎ（肩担ぎ → 頂点）で止まる（hold：止めの長さは毎回違う＝combat.js の ohold。呼ぶ側は止めの無い長さで流す＝driveRival）。頂点の輪郭は技ごとに違う：
+//     担ぎの袈裟＝右肩の上へ高く担ぎ、刃は右上の後ろへ斜め／大薙ぎ＝肩の高さで刃を右の真横へ寝かせて引く／大上段＝頭上へ立てて背へ倒す。
+//   打ちは頂点から（od*_s：定速会の打ちの頭だけを頂点へ差し替える。定速会の大振りの打ち qb_s とは別の名前）。読みの合図は「落ち」と重い風の音
+const OC = P(TG, { hp: [-0.1, -0.3, -0.12], hr: [-0.72, 0.22, 0.02], cr: [-0.34, 0.26, 0], rh: [-0.24, 1.1, 0.2], re: [-0.8, -0.2, -0.3], sw: [-0.45, 0.55, -0.7], gd: -0.3 });   // 肩担ぎ
+const OK = P(OC, { hp: [-0.14, -0.36, -0.16], hr: [-1.0, 0.25, 0.02], cr: [-0.6, 0.3, 0], hd: [0.2, 0, 0], rh: [-0.26, 1.3, 0.02], re: [-0.9, 0.1, -0.3], sw: [-0.5, 0.66, -0.56], gd: -0.32, kn: 0.2 });   // 担ぎの袈裟の頂点
+const ON = P(OC, { hp: [-0.12, -0.34, -0.14], hr: [-1.25, 0.2, 0.02], cr: [-0.8, 0.25, 0], hd: [0.35, 0, 0], rh: [-0.5, 1.06, -0.02], re: [-0.9, -0.1, -0.2], sw: [-0.93, 0.12, -0.35], gd: -0.32, kn: 0.18 });   // 大薙ぎの頂点
+const OO = P(OC, { hp: [-0.1, -0.3, -0.16], hr: [-0.7, 0.2, 0.02], cr: [-0.3, 0.2, 0], hd: [0.1, 0, 0], rh: [-0.08, 1.48, -0.02], re: [-0.7, 0.4, -0.2], sw: [0.18, 0.72, -0.67], gd: -0.32, kn: 0.16 });   // 大上段の頂点
+reg('rv_tei_od_ride', [[0, OC], [0.5, P(OC, { hp: [-0.1, -0.32, -0.12], rh: [-0.24, 1.08, 0.2] }), 'io'], [1, OC, 'io']], { dur: 2.6, loop: true });
+reg('rv_tei_od_win', [[0, OC, 'step'], [1, drift(OC, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+const odTell = (src, dst, apex) => { reg('rv_tei_od' + dst + '_t', [[0, OC, 'step'], [0.2, P(OC, { hp: [-0.12, -0.36, -0.14], kn: 0.2 }), 'out', LAG.body], [0.6, apex, 'io', LAG.raise], [0.9, drift(apex, -0.01), 'lin'], [1, drift(apex, -0.016), 'lin']], { sec: 1.0, hold: true });
+  const st = RV_ANIMS['rv_tei_' + src + '_s']; if (st && st.src) { const ks = st.src.map((q) => q.slice()); ks[0][1] = drift(apex, -0.016); reg('rv_tei_od' + dst + '_s', ks, { sec: 0.56, air: st.air }); } };
+odTell('kesa', 'kesa', OK); odTell('quick', 'nagi', ON); odTell('over', 'over', OO);
 ROLE.odachi = { pre: 'rv_tei_', label: '大太刀', moves: Object.assign({}, ROLE.teisoku.moves, {
-    okesa: [F('odkesa_t', 'kesaqb_s', 'kesa_r', 'r', '担ぎの袈裟', '大太刀を右肩の後ろへ大きく担ぎ切って止まる（止めの長さは毎回違う）→ 頭上から右上→左下へ落とす')],
-    onagi: [F('odnagi_t', 'quickqb_s', 'quick_r', 'r', '大薙ぎ', '刃を肩の高さで後ろへ大きく引いて止まる → 胸の高さを右→左へ広く薙ぐ')],
-    oover: [F('odover_t', 'overqb_s', 'over_r', 'r', '大上段の唐竹', '大太刀を頭上から背へ倒して止まる → 真っ直ぐ叩き付ける') ] }),
-  step: ROLE.teisoku.step, map: ROLE.teisoku.map };
-// 居合：無風の第二形（居合腰・抜き付け・血振り・納刀）の型を、右利きのまま（鏡に映さない）使う。静止の形は居合腰（ready＝2_ride）。合図（鯉口）と鞘の光は arms.js
-ROLE.iai = { pre: ROLE.mufu.p2.pre, label: '居合', moves: Object.assign({}, ROLE.mufu.p2.moves, { iai: [F('2_yoko_t', '2_yoko_s', '2_yoko_r', 'r', '抜き付け（横一文字）', '居合腰で静止 → 鯉口を切る → 腰を開いて水平に抜く')] }),
-  step: ROLE.mufu.p2.step, map: Object.assign({}, ROLE.mufu.p2.map, { ready: '2_ride' }) };
+    okesa: [F('odkesa_t', 'odkesa_s', 'kesa_r', 'r', '担ぎの袈裟', '大太刀を右肩の上へ高く担いで止まる（止めの長さは毎回違う）→ 頭上から右上→左下へ落とす')],
+    onagi: [F('odnagi_t', 'odnagi_s', 'quick_r', 'r', '大薙ぎ', '刃を肩の高さで右の真横へ寝かせて引いて止まる → 胸の高さを右→左へ広く薙ぐ')],
+    oover: [F('odover_t', 'odover_s', 'over_r', 'r', '大上段の唐竹', '大太刀を頭上へ立てて背へ倒して止まる → 真っ直ぐ叩き付ける') ] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'od_ride', ready: 'od_win' }) };
+// 居合：無風の第二形（居合腰・抜き付け・血振り・納刀）の型を、右利きのまま（鏡に映さない）使う。合図（鯉口）と鞘は arms.js
+//   docs/78 §63：納めた刀の向きを無風（SAY：ほぼ水平に後ろ）より下へ倒す（SAI：左腰から後ろ下へ 38°）＝腰に差した鞘に見える（水平だと手に持った棒に見えた）。
+//   静止（ride・ready）・予兆・納刀の終わりはこの向き。抜きの途中（IY1）から先は無風と同じ
+const SAI = [0.32, -0.6, -0.73], IA0 = P(I0, { rh: [0.17, 0.5, 0.24], sw: SAI }), IAY0 = P(IY0, { rh: [0.17, 0.48, 0.24], sw: SAI });
+reg('rv_mu2_iride', [[0, IA0], [0.5, P(IA0, { hp: [-0.1, -0.392, -0.08] }), 'io'], [1, IA0, 'io']], { dur: 3.2, loop: true });
+reg('rv_mu2_iyoko_t', [[0, IA0, 'step'], [0.1, drift(IA0, -0.004), 'lin'], [0.34, IAY0, 'out', LAG.body], [0.84, drift(IAY0, -0.012), 'lin'], [1, koi(drift(IAY0, -0.02)), 'snap']], { sec: 0.6 });
+strike('rv_mu2_iyoko_s', koi(drift(IAY0, -0.02)), IYH, IYF, { mid: IY1, ft: 0.14 });
+{ const fol = drift(IYF), NOI = P(NO1, { sw: [0.1, -0.5, -0.86] });
+  reg('rv_mu2_iyoko_r', [[0, fol, 'step'], [0.2, drift(fol, -0.006), 'lin'], [0.36, CHI, 'snap', { arm: 0, tip: 0, chest: 0.2, hip: 0.3, head: 0.3 }], [0.52, drift(CHI, -0.004), 'lin'], [0.7, NOI, 'io', LAG.settle], [1, IA0, 'io', { tip: 0, arm: 0.05, chest: 0.2, hip: 0.2, head: 0.3 }]], { sec: 0.8 }); }
+ROLE.iai = { pre: ROLE.mufu.p2.pre, label: '居合', moves: Object.assign({}, ROLE.mufu.p2.moves, { iai: [F('2_iyoko_t', '2_iyoko_s', '2_iyoko_r', 'r', '抜き付け（横一文字）', '居合腰で静止 → 鯉口を切る → 腰を開いて水平に抜く')] }),
+  step: ROLE.mufu.p2.step, map: Object.assign({}, ROLE.mufu.p2.map, { ride: '2_iride', ready: '2_iride' }) };
 // 弓：右手に弓を立てて持つ（右手の z＝弓の軸＝sw を上へ）。左手が弦を引く。予兆＝弓を上げて番える → 右腕を相手へ伸ばし、左手を顔の横まで引き絞る（頂点で止まる）→ 放つ（左手が後ろへ弾ける）。
 //   体は相手へ右肩を向ける半身。弦と番えた矢は arms.js が手の位置から描く。受け・よろけ・崩れ・倒れは定速会の形のまま（弓を杖のように持つ）
 const YG = P(TG, { rh: [-0.24, 0.98, 0.26], re: [-0.8, -0.5, -0.2], sw: [0.08, 0.98, 0.18], lh: [0.24, 0.92, 0.12], le: [0.7, -0.5, -0.4] });

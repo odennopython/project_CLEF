@@ -25,9 +25,9 @@ function recolorTiles(c, texs, parts, sel, fn) {   // 部品 sel の載ったテ
 }
 const mix3 = (D, i, a, b, k) => { for (let c = 0; c < 3; c++) D[i + c] = a[c] + (b[c] - a[c]) * k; };
 // 刃（loft の輪）：+y が刃先。L：刃の長さ、w：幅、cv：反り、y0：刃の根元
-function bladeRings(s, L, w0, cv, y0, n = 12, hook = 0) {
+function bladeRings(s, L, w0, cv, y0, n = 12, hook = 0, th = 0.0032) {   // th：棟の厚みの半分（大太刀は厚く＝刃を横から見ても線にならない）
   const rings = []; for (let i = 0; i <= n; i++) { const u = i / n, yy = y0 + u * L, c = -u * u * cv - hook * Math.pow(u, 3), w = (w0 - w0 * 0.25 * u) * (u > 0.9 ? (1 - u) / 0.1 * 0.9 + 0.1 : 1);
-    rings.push([V(c + w, yy, 0), V(c, yy, 0.0032 * s), V(c - w * 0.9, yy, 0), V(c, yy, -0.0032 * s)]); }
+    rings.push([V(c + w, yy, 0), V(c, yy, th * s), V(c - w * 0.9, yy, 0), V(c, yy, -th * s)]); }
   return rings;
 }
 
@@ -171,27 +171,24 @@ const TEISOKU = {
 // ─────────────── 得物の種類（docs/100 §3、docs/78 §62）：体は定速会と同じ見本 A・同じ塗り（見た目の差は chars.js の look）。得物だけを替える ───────────────
 // 得物は全部、崩れの割れ（kind 5 刃・7 棒）を持つ＝崩れの深さが得物の裂けで見える（native.js の weaponUV が形の主軸から決める）。描画回数は増えない（得物は一つの形にまとめられる）
 const asTeisoku = (label, gearFn, x) => Object.assign({}, TEISOKU, { label, opt: Object.assign({}, TEISOKU.opt, { gearFn }) }, x || {});
-const katanaAt = ({ add, place, loft, s, info, V, THREE }, hp, q, Lb, w0, cv, col, kind = 5) => {   // 刀（刃は +z。hp＝握り、q＝右手の向き）
-  add(place(loft(bladeRings(s, Lb, w0, cv, 0.13 * s, 30)), hp, q), col, 'rightHand', 1, kind); info.tip = hp.clone().add(V(0, 0, (0.13 + Lb / s) * s)); info.grip = hp.clone(); info.tipBack = hp.clone(); };
-const ODACHI = asTeisoku('大太刀', (G) => {   // 大太刀：刃 1.3m（ナギの 1.75 倍）、反り強め、柄 0.42m（両手で握る）。背に長い鞘（斜めに背負う）
+const katanaAt = ({ add, place, loft, s, info, V, THREE }, hp, q, Lb, w0, cv, col, kind = 5, th = 0.0032) => {   // 刀（刃は +z。hp＝握り、q＝右手の向き）
+  add(place(loft(bladeRings(s, Lb, w0, cv, 0.13 * s, 30, 0, th)), hp, q), col, 'rightHand', 1, kind); info.tip = hp.clone().add(V(0, 0, (0.13 + Lb / s) * s)); info.grip = hp.clone(); info.tipBack = hp.clone(); };
+const ODACHI = asTeisoku('大太刀', (G) => {   // 大太刀（docs/78 §63）：輪郭だけで「でかい刀」と分かる大きさ。刃 1.55m＋柄 0.5m＝身の丈（1.6m）を越える 2.1m。身幅 9cm・棟の厚み 2.4cm・反り 22cm。鍔は大きく金。背に長い鞘
   const { add, place, qTo, R, s, V, THREE } = G, hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1));
-  katanaAt(G, hp, q, 1.3 * s, 0.024 * s, 0.11 * s, 0xeef0f6);
-  const grip = new THREE.CylinderGeometry(0.019 * s, 0.021 * s, 0.42 * s, 8); grip.translate(0, -0.09 * s, 0); add(place(grip, hp, q), 0x2a2026, 'rightHand');
-  const ts = new THREE.CylinderGeometry(0.05 * s, 0.05 * s, 0.012 * s, 14); ts.translate(0, 0.125 * s, 0); add(place(ts, hp, q), 0x9a7a3a, 'rightHand');
-  const sp = R.spine ? R.spine.clone() : R.hips.clone().add(V(0, 0.12 * s, 0)), dir = V(0.55, 0.8, -0.1).normalize(), saya = new THREE.CylinderGeometry(0.028 * s, 0.03 * s, 1.36 * s, 8); saya.scale(1, 1, 0.6);
-  add(place(saya, sp.clone().add(V(0, 0.12 * s, -0.16 * s)), qTo(V(0, 1, 0), dir)), 0x3a2a30, 'spine'); });
-const IAI = asTeisoku('居合', (G) => {   // 居合：刀（刃 0.8m）と左腰の鞘。鞘も刃と同じ kind 5＝予兆（静止）の間、鞘と刃が光る（chars.js の edgeT を arms.js が上げる）。崩れでは鞘も裂ける
-  const { add, place, qTo, R, s, V, THREE, info } = G, hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1));
-  katanaAt(G, hp, q, 0.8 * s, 0.017 * s, 0.06 * s, 0xf2f2f8);
+  katanaAt(G, hp, q, 1.55 * s, 0.046 * s, 0.22 * s, 0xeef0f6, 5, 0.012);
+  const grip = new THREE.CylinderGeometry(0.024 * s, 0.027 * s, 0.5 * s, 8); grip.translate(0, -0.12 * s, 0); add(place(grip, hp, q), 0x2a2026, 'rightHand');
+  const ts = new THREE.CylinderGeometry(0.075 * s, 0.075 * s, 0.018 * s, 14); ts.translate(0, 0.125 * s, 0); add(place(ts, hp, q), 0xc89a3a, 'rightHand');
+  const sp = R.spine ? R.spine.clone() : R.hips.clone().add(V(0, 0.12 * s, 0)), dir = V(0.55, 0.8, -0.1).normalize(), saya = new THREE.CylinderGeometry(0.05 * s, 0.055 * s, 1.6 * s, 8); saya.scale(1, 1, 0.5);
+  add(place(saya, sp.clone().add(V(0, 0.12 * s, -0.17 * s)), qTo(V(0, 1, 0), dir)), 0x3a2a30, 'spine'); });
+const IAI = asTeisoku('居合', (G) => {   // 居合：刀（刃 0.8m、反りは浅く＝鞘に真っ直ぐ納まる）。鞘は arms.js が作る（納めた間は刃を包んで手に付き、抜く時に腰に残る＝鞘から刃が走る。docs/78 §63）
+  const { add, place, qTo, R, s, V, THREE } = G, hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1));
+  katanaAt(G, hp, q, 0.8 * s, 0.017 * s, 0.012 * s, 0xf2f2f8);
   const grip = new THREE.CylinderGeometry(0.016 * s, 0.017 * s, 0.28 * s, 8); grip.translate(0, -0.03 * s, 0); add(place(grip, hp, q), 0x1e1a2a, 'rightHand');
-  const ts = new THREE.CylinderGeometry(0.038 * s, 0.038 * s, 0.009 * s, 14); ts.translate(0, 0.125 * s, 0); add(place(ts, hp, q), 0xd9c27a, 'rightHand');
-  const hip = R.hips.clone().add(V(0.15 * s, -0.04 * s, 0.1 * s)), dir = V(0.12, -0.42, -0.9).normalize(), saya = new THREE.CylinderGeometry(0.022 * s, 0.019 * s, 0.84 * s, 8, 12); saya.scale(1, 1, 0.62); saya.translate(0, -0.42 * s, 0);
-  add(place(saya, hip, qTo(V(0, -1, 0), dir)), 0x24202e, 'hips', 1, 5);
-  const koi = new THREE.CylinderGeometry(0.026 * s, 0.026 * s, 0.03 * s, 12); add(place(koi, hip, qTo(V(0, -1, 0), dir)), 0xe8d090, 'hips', 1, 5); info.koi = hip.clone(); });
+  const ts = new THREE.CylinderGeometry(0.038 * s, 0.038 * s, 0.009 * s, 14); ts.translate(0, 0.125 * s, 0); add(place(ts, hp, q), 0xd9c27a, 'rightHand'); });
 const YUMI = asTeisoku('弓', (G) => {   // 弓：和弓のように握りが下寄りの長い弓（1.55m）を右手に立てて持つ（右手の z＝弓の軸）。背に箙（矢筒）と矢羽。弦と番えた矢は arms.js（動く線）
   const { add, place, qTo, loft, R, s, V, THREE, info } = G, hp = R.rightHand.clone().add(V(-0.05 * s, -0.02 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), L = 1.55 * s, g = 0.36;   // g＝握りの位置（下から）
   const n = 28, ring = [];
-  for (let i = 0; i <= n; i++) { const u = i / n, y = (u - g) * L, bow = Math.sin(Math.PI * u) * 0.11 * s + Math.pow(Math.abs(u - g) / (1 - g), 3) * -0.05 * s * (u > g ? 1 : 0.6), w = 0.014 * s * (1 - 0.5 * Math.abs(u - g));
+  for (let i = 0; i <= n; i++) { const u = i / n, y = (u - g) * L, bow = Math.sin(Math.PI * u) * 0.17 * s + Math.pow(Math.abs(u - g) / (1 - g), 3) * -0.06 * s * (u > g ? 1 : 0.6), w = 0.022 * s * (1 - 0.45 * Math.abs(u - g));   // 遊びの距離で弓の弧が読める太さと反り（docs/78 §63）
     ring.push([V(-bow + w, y, 0), V(-bow, y, w * 0.8), V(-bow - w, y, 0), V(-bow, y, -w * 0.8)]); }
   const limb = loft(ring); add(place(limb, hp, q), 0x3a2418, 'rightHand', 1, 7);
   const tw = new THREE.CylinderGeometry(0.02 * s, 0.02 * s, 0.11 * s, 8); add(place(tw, hp, q), 0xd8c9a0, 'rightHand');   // 握りの革

@@ -34,7 +34,7 @@ export function makePresent(o) {
     if (e && e.grip && e.tip) { e.root.updateMatrixWorld(true); e.grip(_eg); e.tip(_et); const d1 = _bt.clone().sub(_bg), d2 = _et.clone().sub(_eg), r = _bg.clone().sub(_eg), a = d1.dot(d1), ee = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * ee - b * b; if (den > 1e-6) u = (b * f - c * ee) / den; }
     u = clamp(u, 0.42, 0.7); const p = _bg.clone().lerp(_bt, u), dir = _bt.clone().sub(_bg).normalize(); PR.stat.contact = { u: +u.toFixed(2), y: +p.y.toFixed(2), 刃の仰角: +(Math.asin(dir.y) * 180 / Math.PI).toFixed(1), gap: e && e.grip ? +segDist(_bg, _bt, _eg, _et).toFixed(3) : null }; (PR.stat.contacts = PR.stat.contacts || []).push(PR.stat.contact); return { p, dir }; };   // gap＝刃と得物の線分の最短距離（m。受け・弾きの『当たっている』の測り、docs/78 §24）
   PR.after = [];
-  const ARM = PR.arms = makeArms({ R, hero, getEnemy, fx, ride });
+  const ARM = PR.arms = makeArms({ R, hero, getEnemy, fx, ride, camera });
 
   // ── 遊びの型（docs/92）：見せ方だけ。規則は combat.js の MOD ──
   //   dark＝闇：相手は稲光の一瞬（0.32 秒）・刃が出てから当たりまで・崩れの間・近い時だけ見える（光の設定が「切る」なら常に見える）

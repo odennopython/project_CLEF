@@ -25,7 +25,7 @@
    "edge": 0,
    "info": [
     116,
-    109797
+    109781
    ],
    "sfx": "",
    "arms": {
@@ -42,7 +42,7 @@
    "edge": 0,
    "info": [
     115,
-    109757
+    109753
    ],
    "sfx": "",
    "arms": {
@@ -59,7 +59,7 @@
    "edge": 0,
    "info": [
     115,
-    109729
+    109733
    ],
    "sfx": "",
    "arms": {
@@ -76,7 +76,7 @@
    "edge": 0,
    "info": [
     115,
-    109705
+    109701
    ],
    "sfx": "",
    "arms": {
@@ -286,142 +286,6 @@
    "arms": {
     "stamp": 3,
     "heave": 2
-   }
-  },
-  {
-   "gt": 9.693,
-   "mode": "attack",
-   "act": "oover",
-   "res": "",
-   "anim": "rv_tei_odover_t",
-   "edge": 0,
-   "info": [
-    114,
-    111221
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 2
-   }
-  },
-  {
-   "gt": 9.793,
-   "mode": "attack",
-   "act": "oover",
-   "res": "",
-   "anim": "rv_tei_odover_t",
-   "edge": 0,
-   "info": [
-    115,
-    111486
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 2
-   }
-  },
-  {
-   "gt": 9.893,
-   "mode": "attack",
-   "act": "oover",
-   "res": "",
-   "anim": "rv_tei_odover_t",
-   "edge": 0,
-   "info": [
-    115,
-    111486
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 2
-   }
-  },
-  {
-   "gt": 9.993,
-   "mode": "attack",
-   "act": "oover",
-   "res": "",
-   "anim": "rv_tei_overqb_s",
-   "edge": 0,
-   "info": [
-    115,
-    111486
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 3
-   }
-  },
-  {
-   "gt": 10.093,
-   "mode": "attack",
-   "act": "oover",
-   "res": "",
-   "anim": "rv_tei_overqb_s",
-   "edge": 0,
-   "info": [
-    118,
-    111492
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 3
-   }
-  },
-  {
-   "gt": 10.193,
-   "mode": "attack",
-   "act": "oover",
-   "res": "",
-   "anim": "rv_tei_overqb_s",
-   "edge": 0,
-   "info": [
-    119,
-    111494
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 3
-   }
-  },
-  {
-   "gt": 10.253,
-   "mode": "staggered",
-   "act": "",
-   "res": "",
-   "anim": "rv_tei_stag_r",
-   "edge": 0,
-   "info": [
-    119,
-    111491
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 3
-   }
-  },
-  {
-   "gt": 10.257,
-   "mode": "staggered",
-   "act": "",
-   "res": "",
-   "anim": "rv_tei_stag_r",
-   "edge": 0,
-   "info": [
-    118,
-    107355
-   ],
-   "sfx": "",
-   "arms": {
-    "stamp": 3,
-    "heave": 3
    }
   }
  ],

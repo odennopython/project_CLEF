@@ -547,6 +547,7 @@ async function makeVRMChar(o, gltf) {
   C.tip = (out) => hw(tipL, out); C.grip = (out) => hw(gripL, out); C.tail = (out) => hw(backL, out);
   C.chest = (out) => { const n = H.getRawBoneNode('upperChest') || H.getRawBoneNode('chest'); return n.getWorldPosition(out); };
   C.lhand = (out) => H.getRawBoneNode('leftHand').getWorldPosition(out);   // 弓の弦を引く手（arms.js）
+  C.bones = { hand: handRaw, hips: H.getRawBoneNode('hips'), gripL, tipL };   // 居合の鞘（arms.js）：手の骨の局所の握りと切っ先。鞘を手の骨や腰の骨に付け替える
   C.head = (out) => out.copy(own.uHeadPos.value);
   C.neck = (out) => H.getRawBoneNode('neck').getWorldPosition(out);
   C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
