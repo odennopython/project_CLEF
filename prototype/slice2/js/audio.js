@@ -76,7 +76,7 @@
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'perfect', 'ukeru', 'early', 'late', 'wind_ret', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'tell', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
   const CORE2 = ['guard', 'uke', 'blocked', 'hurt', 'finisher', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'thunk', 'roll', 'mawari', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter',
     'don', 'clear', 'tier_up', 'boss_bell'];
-  const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank'], 2: ['crow', 'furin_noki', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust'] };
+  const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank'], 2: ['crow', 'furin_noki', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust', 'koiguchi'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
   const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town', 's2_hayashi'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
     3: ['wind_soft', 'wind_strong', 's3_river', 's3_mushi'], 4: ['wind_strong', 'howl', 's4_rain', 's4_roof'], 5: ['wind_strong', 'howl', 's4_rain', 's5_sea', 's5_storm', 's5_dawn'] };

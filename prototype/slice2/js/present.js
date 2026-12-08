@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { COL } from './fx.js';
 import { U as MU } from './mat.js';
 import { driveRival } from './rival_motion.js';
-import { makeSigns } from './signs.js';   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
+import { makeSigns } from './signs.js';
+import { makeArms } from './arms.js';   // 得物の種類の見せ方（弓の弦・矢、居合の鞘の光。docs/78 §62）   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
@@ -33,6 +34,7 @@ export function makePresent(o) {
     if (e && e.grip && e.tip) { e.root.updateMatrixWorld(true); e.grip(_eg); e.tip(_et); const d1 = _bt.clone().sub(_bg), d2 = _et.clone().sub(_eg), r = _bg.clone().sub(_eg), a = d1.dot(d1), ee = d2.dot(d2), f = d2.dot(r), c = d1.dot(r), b = d1.dot(d2), den = a * ee - b * b; if (den > 1e-6) u = (b * f - c * ee) / den; }
     u = clamp(u, 0.42, 0.7); const p = _bg.clone().lerp(_bt, u), dir = _bt.clone().sub(_bg).normalize(); PR.stat.contact = { u: +u.toFixed(2), y: +p.y.toFixed(2), 刃の仰角: +(Math.asin(dir.y) * 180 / Math.PI).toFixed(1), gap: e && e.grip ? +segDist(_bg, _bt, _eg, _et).toFixed(3) : null }; (PR.stat.contacts = PR.stat.contacts || []).push(PR.stat.contact); return { p, dir }; };   // gap＝刃と得物の線分の最短距離（m。受け・弾きの『当たっている』の測り、docs/78 §24）
   PR.after = [];
+  const ARM = PR.arms = makeArms({ R, hero, getEnemy, fx, ride });
 
   // ── 遊びの型（docs/92）：見せ方だけ。規則は combat.js の MOD ──
   //   dark＝闇：相手は稲光の一瞬（0.32 秒）・刃が出てから当たりまで・崩れの間・近い時だけ見える（光の設定が「切る」なら常に見える）
@@ -70,7 +72,7 @@ export function makePresent(o) {
     st.hk += ((idle ? 1 : 0) - st.hk) * (1 - Math.exp(-rdt * (idle ? 6 : 16)));
     const tauT = st.hk * 0.5 * beta, byT = slide != null ? slide : clamp(beta - tauT, -1.3, 1.3);
     st.tau += (tauT - st.tau) * (1 - Math.exp(-rdt * 9)); st.by += (byT - st.by) * (1 - Math.exp(-rdt * (slide != null ? 22 : 10)));
-    who.root.position.set(x, 0, -z);
+    who.root.position.set(x, S && S.hOf ? S.hOf(x) : 0, -z);   // 高い所（弓の立つ壁の上。combat.js の S.hOf）
     who.root.rotation.y = (mirrored ? -Math.PI / 2 - yaw - st.tau : Math.PI / 2 - yaw + st.tau);
     const X = who.ext; X.by = st.by; X.headYaw = -st.tau; X.headK = st.hk;
     // 向かい風への前傾（docs/81 §4.2、docs/78 §24）：段で流れが速くなった分（流速 − 基準 7m/秒）を、進む向き（模擬の +z）の速さとして傾きへ足す（主人公だけ。0.4 倍＝段 4 で約 5°）
@@ -442,7 +444,7 @@ export function makePresent(o) {
   PR.mob = MOB;
   const charOf = (ei) => (R.char && R.char.charOf ? R.char.charOf(ei) : null);
   const mobView = () => { camera.updateMatrixWorld(); MOB.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); MOB.fr.setFromProjectionMatrix(MOB.m4); };
-  const inFrame = (x, z) => { if (cam.cine) return true; ride.updateMatrixWorld(); const c = MOB.v.set(x, 0.95, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
+  const inFrame = (x, z) => { if (cam.cine) return true; ride.updateMatrixWorld(); const Sm = Cm.sim(), c = MOB.v.set(x, 0.95 + (Sm && Sm.hOf ? Sm.hOf(x) : 0), -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
   PR.inFrame = inFrame;
   // 体の一部が画に入るか（縁から外へ m まで＝半身・得物が縁に掛かる）。囲みの測り（待ち手の気配）と音の左右に使う
   const inFrameM = (x, z, m) => { ride.updateMatrixWorld(); for (const y of [0.4, 1.0, 1.6]) { const c = MOB.v.set(x, y, -z); ride.localToWorld(c); let ok = true; for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < -m) { ok = false; break; } if (ok) return true; } return false; };
@@ -458,7 +460,7 @@ export function makePresent(o) {
   PR.mobSound = WSN;
   function mobTick(S, e, dtG, rdt) {
     const G = S && S.G, ws = G && S.waiters ? S.waiters() : [];
-    if (S && S.G) S.viewFn = inFrame; else if (S) S.viewFn = null;
+    if (S && (S.G || (S.E && S.E.yumi))) S.viewFn = inFrame; else if (S) S.viewFn = null;   // 弓は一対一でも画の外から射らない
     if (S && !S.camBusy) S.camBusy = () => !!cam.cine || !!(cam.sh && cam.sh.k);   // 寄せの画・決めの画の間は番を替えない（combat.js の trySwap）
     if (S && !S.camPose) S.camPose = camPose;
     const want = new Set();
@@ -512,7 +514,7 @@ export function makePresent(o) {
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     waiterTick(S, e, rdt); mobView(); mobTick(S, e, dtG, rdt);
-    projTick(S);
+    projTick(S); ARM.tick(S, e, rdt);
     if (e) lateWatch(S, e);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花

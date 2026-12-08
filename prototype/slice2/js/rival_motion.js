@@ -634,7 +634,35 @@ function makeVar(name, k) {   // k：'H'（溜め）・'B'（大振り）・'BH'
 // 打ちの最初の形を大振りの頂点へ（打ちの 'step' の頭だけを差し替える。当たり・振り抜きは元のまま）
 function bigStrike(sname, tname) { const nm = sname.replace(/_s$/, 'qb_s'); if (VARS[nm] !== undefined) return VARS[nm]; VARS[nm] = null; const s = RV_ANIMS[sname], t = RV_ANIMS[tname]; if (!s || !s.src || !t || !t.src) return null;
   const ks = s.src.map((q) => q.slice()); ks[0][1] = t.src[t.src.length - 1][1]; reg(nm, ks, { sec: 0.56, air: s.air }); return (VARS[nm] = nm); }
-export function tellVariant(name, a) { const mv = a.move || {}; let k = (a.big ? 'B' : '') + (a.held && !mv.leap ? 'H' : ''); if (!k || mv.rush) return name; return makeVar(name, k) || name; }
+export function tellVariant(name, a) { const mv = a.move || {}; if (mv.ohold || mv.arrow || a.name === 'iai') return name; let k = (a.big ? 'B' : '') + (a.held && !mv.leap ? 'H' : ''); if (!k || mv.rush) return name; return makeVar(name, k) || name; }   // 得物の種類（大太刀・弓・居合）は自分の形を持つ（溜め・大振りの差し替えをしない）
+// ════════════════ 得物の種類（docs/100 §3、docs/78 §62）════════════════
+// 大太刀：定速会の両手持ちの型（杖と同じ握り：右手の先 1.4m、後ろ 0.4m）を、大振りの輪郭（bigKeys＝構えからの開き 1.6 倍・ひねり 1.35 倍・体重を後ろへ）で担ぐ。
+//   予兆は「止め」を持つ（hold）：頂点に着いたら、打ちが始まるまで形を保って動かない（止めの長さは毎回違う。combat.js の ohold）。呼ぶ側は止めの無い長さで予兆を流す（driveRival）。
+//   打ちは大振りの頂点から（bigStrike）。読みの合図は「落ち」＝打ちの頭（S 0.30〜0.32 秒、刃が頭上から落ちてくるのが見える）と重い風の音
+const odTell = (src, dst) => { const d = RV_ANIMS['rv_tei_' + src + '_t']; if (!d || !d.src) return null; const ks = bigKeys(d.src).map((k, i, all) => (i === all.length - 1 ? [k[0], k[1], 'lin'] : k));
+  reg('rv_tei_od' + dst + '_t', ks.map((k) => [k[0] * 0.9, k[1], k[2], k[3]]).concat([[1, drift(ks[ks.length - 1][1], -0.01), 'lin']]), { sec: 1.0, hold: true }); bigStrike('rv_tei_' + src + '_s', 'rv_tei_od' + dst + '_t'); return 'od' + dst + '_t'; };
+odTell('kesa', 'kesa'); odTell('quick', 'nagi'); odTell('over', 'over');
+ROLE.odachi = { pre: 'rv_tei_', label: '大太刀', moves: Object.assign({}, ROLE.teisoku.moves, {
+    okesa: [F('odkesa_t', 'kesaqb_s', 'kesa_r', 'r', '担ぎの袈裟', '大太刀を右肩の後ろへ大きく担ぎ切って止まる（止めの長さは毎回違う）→ 頭上から右上→左下へ落とす')],
+    onagi: [F('odnagi_t', 'quickqb_s', 'quick_r', 'r', '大薙ぎ', '刃を肩の高さで後ろへ大きく引いて止まる → 胸の高さを右→左へ広く薙ぐ')],
+    oover: [F('odover_t', 'overqb_s', 'over_r', 'r', '大上段の唐竹', '大太刀を頭上から背へ倒して止まる → 真っ直ぐ叩き付ける') ] }),
+  step: ROLE.teisoku.step, map: ROLE.teisoku.map };
+// 居合：無風の第二形（居合腰・抜き付け・血振り・納刀）の型を、右利きのまま（鏡に映さない）使う。静止の形は居合腰（ready＝2_ride）。合図（鯉口）と鞘の光は arms.js
+ROLE.iai = { pre: ROLE.mufu.p2.pre, label: '居合', moves: Object.assign({}, ROLE.mufu.p2.moves, { iai: [F('2_yoko_t', '2_yoko_s', '2_yoko_r', 'r', '抜き付け（横一文字）', '居合腰で静止 → 鯉口を切る → 腰を開いて水平に抜く')] }),
+  step: ROLE.mufu.p2.step, map: Object.assign({}, ROLE.mufu.p2.map, { ready: '2_ride' }) };
+// 弓：右手に弓を立てて持つ（右手の z＝弓の軸＝sw を上へ）。左手が弦を引く。予兆＝弓を上げて番える → 右腕を相手へ伸ばし、左手を顔の横まで引き絞る（頂点で止まる）→ 放つ（左手が後ろへ弾ける）。
+//   体は相手へ右肩を向ける半身。弦と番えた矢は arms.js が手の位置から描く。受け・よろけ・崩れ・倒れは定速会の形のまま（弓を杖のように持つ）
+const YG = P(TG, { rh: [-0.24, 0.98, 0.26], re: [-0.8, -0.5, -0.2], sw: [0.08, 0.98, 0.18], lh: [0.24, 0.92, 0.12], le: [0.7, -0.5, -0.4] });
+const YA = P(YG, { hp: [-0.12, -0.28, -0.08], hr: [-0.9, 0.2, 0.02], cr: [-0.7, 0.2, 0], hd: [0.5, 0.02, 0], rh: [-0.22, 1.26, 0.46], re: [-0.9, -0.2, -0.3], sw: [0.02, 1, 0.12], lh: [-0.14, 1.26, 0.3], le: [0.5, -0.4, -0.6] });
+const YD = P(YA, { hp: [-0.14, -0.3, -0.12], hr: [-1.05, 0.2, 0.02], cr: [-0.95, 0.24, 0.0], hd: [0.75, 0.04, 0], rh: [-0.2, 1.4, 0.62], re: [-0.9, 0.1, -0.2], sw: [0.0, 1, -0.04], lh: [0.06, 1.46, 0.0], le: [0.5, 0.35, -0.6], kn: 0.16 });
+const YR = P(YD, { lh: [0.2, 1.42, -0.2], le: [0.6, 0.1, -0.6], cr: [-1.0, 0.26, 0.02], hd: [0.75, 0.06, 0] });
+reg('rv_tei_ya_ride', [[0, YG], [0.5, P(YG, { hp: [-0.09, -0.27, -0.09], rh: [-0.24, 1.0, 0.26] }), 'io'], [1, YG, 'io']], { dur: 2.6, loop: true });
+reg('rv_tei_ya_t', [[0, YG, 'step'], [0.3, YA, 'out', LAG.raise], [0.72, YD, 'io', LAG.body], [1, drift(YD, -0.01), 'lin']], { sec: 0.9 });
+reg('rv_tei_ya_s', [[0, YD, 'step'], [0.12, YR, 'snap', LAG.recoil], [1, drift(YR, -0.012), 'lin']], { sec: 0.5 });
+reg('rv_tei_ya_r', [[0, YR, 'step'], [0.4, drift(YR, -0.01), 'lin'], [1, YG, 'io', LAG.settle]], { sec: 0.7 });
+reg('rv_tei_ya_win', [[0, YG, 'step'], [1, drift(YG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+ROLE.yumi = { pre: 'rv_tei_', label: '弓', moves: Object.assign({}, ROLE.teisoku.moves, { ya: [F('ya_t', 'ya_s', 'ya_r', 'r', '射る', '弓を上げて番え、右腕を相手へ伸ばして顔の横まで引き絞る → 放つ')] }),
+  step: {}, map: Object.assign({}, ROLE.teisoku.map, { ride: 'ya_ride', ready: 'ya_win' }) };   // 壁の上の滑りは構えのまま（杖の押し・カービングの形は弓に合わない）
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
@@ -653,7 +681,7 @@ export function driveRival(S, e, Es, note, killing) {
   STATE.p2 = S.phase === 2 && !!R.p2;
   const play = (n, op) => { e.play(n, op); note('e:' + n); };
   if (m === 'attack' && a) {
-    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; play(Es.tn, { dur: Math.max(0.08, a.T - a.S - gt) }); }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
+    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; play(Es.tn, { dur: Math.max(0.08, (a.ohold ? a.T0 : a.T) - a.S - gt) });   /* 大太刀の止め：予兆は止めの無い長さで流れ、頂点で止まったまま落ちを待つ（docs/78 §62） */ }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
     const f = Es.form;
     if (a.lunged && !Es.lunged) { Es.lunged = true; Es.mir = f.side === 'l'; play(Es.sn || f.s, { dur: a.S + a.F }); }
     if (f.r && a.resolved && !Es.rec && gt >= a.T + a.F * 0.86 && !(S.queue && S.queue.length)) { Es.rec = true; play(f.r, { dur: Math.max(0.2, a.R) }); }

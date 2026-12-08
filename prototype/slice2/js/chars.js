@@ -24,7 +24,7 @@ export const VRM_URLS = {
   C: 'assets/vrm/AvatarSample_C.vrm',
 };
 // 役 → 見本（rivals.js の vrm）。combat.js の敵の種類（grunt／ranger／boss）→ 役
-export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu' };
+export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu', odachi: 'odachi', iai: 'iai', yumi: 'yumi' };   // 得物の種類（docs/78 §62）は役の名＝combat.js の KIND_OF
 export const VRM_OF = (role) => (role === 'hero' ? 'B' : (RIVALS[role] && RIVALS[role].vrm) || 'A');
 
 // ───────── 相手の見た目の差分（docs/78 §32）─────────
@@ -49,6 +49,9 @@ export const LOOKS = {
   nekoS: { key: 0.48, cloth: [-0.1, 0.72, 1.0], skin: [1.03, 0.97, 0.93], build: [0.95, 1.05, 0.94] },
   nekoB: { key: 0.48, cloth: [-0.41, 0.85, 0.86], skin: [0.97, 0.88, 0.8], build: [1.07, 0.98, 1.07] },
   kaki: { cloth: [0.038, 1.0, 0.55], dark: [1, 1, 1], hair: [[0.012, 0.012, 0.016], [0.14, 0.13, 0.15]], skin: [1.02, 0.92, 0.84], build: [0.97, 1.04, 0.95] },
+  // 弓（docs/78 §62）：海の上の高い所に立つ。藍と鈍色（壁のコンクリートと空の灰の上で、暖の縁が立つ暗さ）
+  yumi: { cloth: [0.58, 0.42, 0.42], dark: [1.2, 1.35, 1.8], hair: [[0.015, 0.015, 0.02], [0.16, 0.15, 0.2]], skin: [0.98, 0.9, 0.82], build: [0.95, 1.05, 0.94] },
+  yumiB: { cloth: [0.5, 0.25, 0.55], dark: [1.4, 1.4, 1.6], hair: [[0.2, 0.2, 0.22], [0.8, 0.8, 0.84]], skin: [0.95, 0.86, 0.78], build: [0.98, 1.02, 0.97] },
   sumi: { cloth: [0.0, 0.15, 0.4], dark: [1.5, 1.5, 1.6], hair: [[0.2, 0.2, 0.22], [0.85, 0.85, 0.88]], skin: [0.95, 0.86, 0.78], build: [1.08, 0.98, 1.1] },
   // 番太：白髪、色褪せた古い法被（朱が飛んで褐色寄り）、小柄でがっしり。眉・口髭・顎髭と拍子木は小物（props）
   banta: { cloth: [0.02, 0.95, 0.3], dark: [1.5, 1.35, 1.3], hair: [[0.5, 0.5, 0.52], [1.45, 1.45, 1.5]], skin: [0.94, 0.86, 0.76], build: [1.05, 0.93, 1.05], props: 'banta' },
@@ -536,13 +539,14 @@ async function makeVRMChar(o, gltf) {
     for (const a of anchors) { _p.copy(a.off).applyQuaternion(rig.wq[a.bone]).add(rig.wp[a.bone]).applyMatrix4(M); a.st.step(dt, _p.clone(), st.t + (a.st.phase || 0)); }
     if (vrm.expressionManager) { const bt = st.t % 3.7; vrm.expressionManager.setValue('blink', Math.max(bt < 0.12 ? 1 : 0, RV && RV.eyelid || 0)); }   // 無風は半眼
     // 手応えの色（実時間でなじませる。dt はスローで縮むので、ここでは 1/60 を基準に）
-    const k = 1 - Math.exp(-Math.max(dt, 1 / 240) * 14); C.edge += ((C.edgeT ? 1 : 0) - C.edge) * k; own.uEdge.value = C.edge;
+    const k = 1 - Math.exp(-Math.max(dt, 1 / 240) * 14); C.edge += ((+C.edgeT || 0) - C.edge) * k; own.uEdge.value = C.edge;
     own.uDesat.value += (C.desatT - own.uDesat.value) * k;
     C.rim += (C.rimT - C.rim) * k; own.uRimCol.value.copy(ENV.rimCol).multiplyScalar(1 + 1.5 * C.rim).lerp(RIM_HOT, Math.min(0.5, 0.3 * C.rim));   // よろけ：縁が白く強く光る（色を抜く代わりに「効いた」を示す）
   };
   const hw = (L, out) => out.copy(L).applyMatrix4(handRaw.matrixWorld);
   C.tip = (out) => hw(tipL, out); C.grip = (out) => hw(gripL, out); C.tail = (out) => hw(backL, out);
   C.chest = (out) => { const n = H.getRawBoneNode('upperChest') || H.getRawBoneNode('chest'); return n.getWorldPosition(out); };
+  C.lhand = (out) => H.getRawBoneNode('leftHand').getWorldPosition(out);   // 弓の弦を引く手（arms.js）
   C.head = (out) => out.copy(own.uHeadPos.value);
   C.neck = (out) => H.getRawBoneNode('neck').getWorldPosition(out);
   C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
@@ -623,11 +627,12 @@ function makeStandIn(o) {
     wpn.position.copy(tipL).lerp(tailL, 0.5); wpn.quaternion.setFromUnitVectors(up, ax);
     root.updateMatrixWorld(true);
     own.uHeadSize.value = 0.108 * s; own.uHeadPos.value.copy(headM.position).applyMatrix4(rr.matrixWorld);
-    const k = 1 - Math.exp(-Math.max(dt, 1 / 240) * 14); C.edge += ((C.edgeT ? 1 : 0) - C.edge) * k; own.uEdge.value = C.edge; own.uDesat.value += (C.desatT - own.uDesat.value) * k;
+    const k = 1 - Math.exp(-Math.max(dt, 1 / 240) * 14); C.edge += ((+C.edgeT || 0) - C.edge) * k; own.uEdge.value = C.edge; own.uDesat.value += (C.desatT - own.uDesat.value) * k;
     C.rim += (C.rimT - C.rim) * k; own.uRimCol.value.copy(ENV.rimCol).multiplyScalar(1 + 1.5 * C.rim).lerp(RIM_HOT, Math.min(0.5, 0.3 * C.rim)); };
   const W = (p, out) => out.copy(p).applyMatrix4(rr.matrixWorld);
   C.tip = (out) => W(tipL, out); C.grip = (out) => W(gripL, out); C.tail = (out) => W(tailL, out);
   C.chest = (out) => W(rig.wp.upperChest, out); C.head = (out) => out.copy(own.uHeadPos.value); C.neck = (out) => W(rig.wp.neck, out);
+  C.lhand = (out) => W(rig.wp.leftHand, out);
   C.trailAnchor = (out) => board.localToWorld(out.set(-0.42 * s, 0.03 * s, 0));
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
   C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
