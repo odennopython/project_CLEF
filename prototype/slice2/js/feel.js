@@ -1,0 +1,60 @@
+// feel.js（slice2、docs/101）：手応えの層を一枚ずつ外して比べる切り替え。**既定（?feel なし）では何も差し替えない**＝今の見た目と手応えのまま。
+//   ?feel=0〜3（オーナーの示した順）：0＝何も無し、1＝当たりの手応え＋受けた側の反応、2＝＋カメラの揺れ＋画面、3＝＋画角（＝今の既定と同じ）。
+//   ?feel=-shake,-fov のような引き算（3 から引く）、?feel=1,+fov のような足し算もできる。
+//   層の名：stop（止め：判定の時計の止め・火花と街の止め・街の流れの間）、hit（当たりの光と粒・当たりの音・体の閃き）、react（受けた側・打った側の芝居：相手ののけぞり・斬られ・受け、主人公の弾きの跳ね上げ・板の技・弾かれ・斬られ）、
+//   shake（カメラの一蹴り・揺れ・ロールの跳ね）、screen（露出の跳ね・白飛び・翳り・色抜け・光芒・衝撃波・とどめの静けさ）、fov（画角の一蹴り・弾きの寄せ）。別名：cam＝shake＋fov、time＝stop。
+//   外し方は「出来事（模擬の 'k'）の間に呼ばれた効果を捨てる」：present.js・cam.js・fx.js・audio.js の中身は変えず、外から包む（担当の物に手を入れない）。
+//   **外せない物**（feel=0 でも残る）：弾いた後のスロー（柱 鈍3＝規則）、弾かれ 0.14 秒・受けられ 0.07 秒・とどめ 0.08 秒の止め（combat.js の中の数）、
+//   予兆（刃の閃き・音 glint）・早すぎ／遅すぎの刃の影（読みやすさ）、とどめの寄せの画（cam.issen）、倒れて転がる体、相手を押す・自分が押される位置（規則）。
+const ALL = ['stop', 'hit', 'react', 'shake', 'screen', 'fov'];
+const LEVEL = [[], ['stop', 'hit', 'react'], ['stop', 'hit', 'react', 'shake', 'screen'], ALL];
+const ALIAS = { cam: ['shake', 'fov'], time: ['stop'], camera: ['shake', 'fov'], sound: ['hit'] };
+export function parseFeel(q) {
+  if (!q || !q.has('feel')) return null;
+  const on = new Set(ALL); let lv = 3;
+  for (const tk of String(q.get('feel') || '').split(',').map((s) => s.trim()).filter(Boolean)) {
+    if (/^\d$/.test(tk)) { lv = Math.max(0, Math.min(3, +tk)); on.clear(); for (const k of LEVEL[lv]) on.add(k); continue; }
+    const sg = tk[0] === '-' ? -1 : 1, nm = tk.replace(/^[-+]/, ''), ks = ALIAS[nm] || [nm];
+    for (const k of ks) if (ALL.includes(k)) { if (sg < 0) on.delete(k); else on.add(k); }
+  }
+  const o = {}; for (const k of ALL) o[k] = on.has(k); o.level = lv; o.label = String(q.get('feel'));
+  return o;
+}
+// 模擬の出来事で「当たり」に数える物（この間に呼ばれた光・カメラ・画面を外す）
+const IMPACT = new Set(['parry', 'perfect', 'block', 'cut', 'eblock', 'deflected', 'evaded', 'whiff', 'shallow', 'hit', 'break', 'issen', 'stomp', 'mikiri', 'mawari', 'kazenori', 'kill']);
+const SFX_HIT = new Set(['parry', 'perfect', 'hit', 'hurt', 'blocked', 'uke', 'guard', 'break', 'finisher', 'down', 'don']);
+const E_REACT = new Set(['stagger', 'stagger_l', 'stagger_cut', 'cut_a', 'cut_b', 'uke', 'block', 'k_struck', 'k_arch']);
+const H_REACT = new Set(['k_parry', 'k_tail', 'recoil', 'block']);
+export function installFeel(o) {
+  const F = parseFeel(o.R.query); if (!F) return null;
+  const { R, fx, cam, feFace, hero, chars, present } = o, K = R.combat && R.combat.CFG && R.combat.CFG.K;
+  const st = { ctx: '', n: {} }; F.st = st; R.feel = F;
+  const imp = () => IMPACT.has(st.ctx), cnt = (k) => { st.n[k] = (st.n[k] || 0) + 1; };
+  const gate = (obj, name, layer, always) => { const f = obj && obj[name]; if (typeof f !== 'function' || f._feel) return; const g = function (...a) { if (!F[layer] && (always || imp())) { cnt(layer + ':' + name); return name === 'flare' ? { m: { material: {} } } : undefined; } return f.apply(this, a); }; g._feel = true; obj[name] = g; };
+  // 止め（stop）：判定の時計の止め（弾き・一拍・斬り。弾いた後のスローは残す）、火花と街の止め（fx.js の HOLD）、街の流れの間（flowDip）
+  if (!F.stop) { if (K) { K.freeze = 0; K.cutStop = 0; K.bigStop = 0; } if (fx.HOLD) fx.HOLD.t = 0; gate(feFace, 'flowDip', 'stop'); }
+  // 当たり（hit）：present.js が出来事の間に呼ぶ光と粒（刃の影 ghostBlade は読みやすさなので残す）、当たりの音、体の閃き（rimT）
+  for (const k of Object.keys(fx)) if (typeof fx[k] === 'function' && !['update', 'held', 'clear', 'ghostBlade', 'setRes', 'trailTick', 'bladeGlint'].includes(k) && !/^(set|get|stat)/.test(k)) gate(fx, k, 'hit');
+  if (R.audio) { const s0 = R.audio.sfx; if (typeof s0 === 'function') R.audio.sfx = function (n, oo) { if (!F.hit && SFX_HIT.has(n)) { cnt('hit:sfx:' + n); return; } return s0.call(this, n, oo); }; gate(R.audio, 'duck', 'hit'); }
+  // 受けた側の芝居（react）
+  const wrapPlay = (c, set) => { if (!c || c._feelPlay || typeof c.play !== 'function') return; c._feelPlay = true; const p0 = c.play; c.play = function (n, oo) { if (!F.react && set.has(n) && (imp() || n === 'stagger_cut' || n === 'k_struck' || n === 'k_arch' || c === hero)) { cnt('react:' + n); return; } return p0.call(this, n, oo); }; };
+  wrapPlay(hero, H_REACT);
+  // カメラ（shake・fov）：一蹴り・揺れは出来事の外（着地など）でも手応えなので常に外す。前後の一蹴り（lurch）は早すぎ／遅すぎの読みなので残す
+  gate(cam, 'kick', 'shake', true); gate(cam, 'shakeBy', 'shake', true); gate(cam, 'fovPunch', 'fov', true);
+  { const s0 = cam.shot; if (typeof s0 === 'function') cam.shot = function (kind) { if (F.fov && F.shake) return s0.call(this, kind); s0.call(this, kind); const SH = cam.sh; if (!SH) return; if (!F.fov) { SH.k = null; cnt('fov:shot'); } if (!F.shake) { SH.rollV = 0; SH.roll = 0; cnt('shake:roll'); } }; }
+  // 画面（screen）：露出の跳ね・白飛び・翳り・色抜け・光芒・とどめの静けさ。衝撃波（post.shock）は fx.onShock を包む
+  for (const k of ['impact', 'kick', 'shade', 'rays', 'sat']) gate(feFace, k, 'screen');
+  { const q0 = feFace.quiet; if (typeof q0 === 'function') feFace.quiet = function (v) { if (!F.screen && v > 0) { cnt('screen:quiet'); return; } return q0.call(this, v); }; }
+  if (typeof fx.onShock === 'function') { const s0 = fx.onShock; fx.onShock = function (...a) { if (!F.screen) { cnt('screen:shock'); return; } return s0.apply(this, a); }; }
+  // 出来事の間（ctx）：模擬の 'k' を配る間だけ、その種類を覚える。体の閃き（rimT・desatT）は hit を外した時、配った後に元へ戻す
+  { const e0 = R.bus.emit; R.bus.emit = function (e, d) { if (e !== 'k' || !d) return e0.call(this, e, d);
+    const prev = st.ctx; st.ctx = d.type; const cs = chars(), rim = cs.map((c) => [c, c.rimT, c.desatT]); for (const c of cs) wrapPlay(c, E_REACT);
+    try { return e0.call(this, e, d); } finally { st.ctx = prev; if (!F.hit && IMPACT.has(d.type)) for (const [c, r, ds] of rim) { if (c.rimT !== r) { c.rimT = r; cnt('hit:rim'); } if (c.desatT !== ds && d.type !== 'fightStart') c.desatT = ds; } } }; }
+  // 接点の光は姿勢を解いた後に出す（present の PR.after）：積んだ時の ctx を持たせる
+  if (present && present.after) { const a = present.after, p0 = a.push; a.push = function (...fs) { const c = st.ctx; return p0.apply(a, fs.map((f) => () => { const pr = st.ctx; st.ctx = c; try { f(); } finally { st.ctx = pr; } })); }; }
+  // とどめ（刃が抜けた後の光・倒れの光）と、弾けた板の技：毎コマの present.update の中なので、その間を 'kill' と見なす／板の技を消す
+  if (present && present.update) { const u0 = present.update; present.update = function (rdt) { for (const c of chars()) wrapPlay(c, E_REACT);
+    const k = present.kill, pr = st.ctx; if (k) st.ctx = 'kill'; try { return u0.call(this, rdt); } finally { st.ctx = pr; if (!F.react && present.trick) { present.trick = null; cnt('react:trick'); } } }; }
+  console.info('[feel]', F.label, JSON.stringify({ stop: F.stop, hit: F.hit, react: F.react, shake: F.shake, screen: F.screen, fov: F.fov }));
+  return F;
+}

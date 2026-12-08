@@ -310,7 +310,7 @@ export function makeFx(o) {
   //   止め（HOLD.t 秒、実時間）：弾いた瞬間、開きかけた粒をその形のまま止める（バチッ）。その後、粒の時計は最初の 0.09 秒を実時間、以降は max(0.7, 時間の倍率)＝少しスロー。
   //   一拍：粒を倍、大きい粒 4〜7、落ちた粒は路面を転がりながらしばらく光る（0.6〜1.3 秒）。
   //   柱（docs/03 鈍4：効果が人物を覆わない）：大きい粒はカメラ側へ飛ばさず、上へも高く上げない（顔・接点を隠さない）。全ての粒はカメラへ向かう成分を折り返す。
-  const HOLD = { t: 0.05 }; F.holdT = 0; F.held = () => F.holdT > 0;
+  const HOLD = { t: 0.05 }; F.HOLD = HOLD; F.holdT = 0; F.held = () => F.holdT > 0;   // F.HOLD：手応えの層の切り替え（feel.js の stop）が 0 にする
   const CH = { exp: 1 / 40, slow: 0.7, st: [[7.5, 7.0, 6.0], [8.6, 6.4, 2.2], [6.4, 2.5, 0.5], [2.8, 0.42, 0.1], [0.7, 0.06, 0.02]], at: [0, 0.05, 0.3, 0.68, 1] };   // 白は寿命の初め 5%（第2回：白い玉が 3 コマ残った）
   const chips = (lp, fr, pf, K) => { const vd = fr.vd, m = fr.m, ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
     const n = ri(24, 40) * (pf ? 2 : 1), nBig = pf ? ri(5, 6) : ri(3, 4), nMid = Math.round(n * rnd(0.2, 0.3));

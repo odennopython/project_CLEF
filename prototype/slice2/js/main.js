@@ -15,6 +15,7 @@ import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
 import { makePresent } from './present.js';
+import { installFeel } from './feel.js';
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -250,7 +251,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (d && d.arrive) { FE.sunOut = 1; return; }   // 地続きの登場（docs/78 §25）：光と効果を消さない（画を切らない）。とどめの後の日差しは 3 秒かけて戻す
     clearFx(); FE.flowK = 1; FE.flowT = 9; FE.sun = 0; FE.sunT = 0; FE.sunOut = 0; });
   R.cfg.speed = R.combat.CFG.K.cruise;
-  const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } } });
+  const feFace = { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } };
+  const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: feFace });
+  L.feel = installFeel({ R, fx, cam, feFace, hero, present, chars: () => [...new Set([hero, enemy, ...Object.values(enemies)])].filter((c) => c && !c.disposed) });   // 手応えの層の切り替え（?feel=0〜3・?feel=-shake など。docs/101）。?feel が無ければ何もしない
   L.present = present;
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
