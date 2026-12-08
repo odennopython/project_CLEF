@@ -19,9 +19,9 @@
     3: { t: '河川敷と鉄橋', tm: '宵・一番星' },
     4: { t: '灯の消える街', tm: '雨の夜' },
     5: { t: '防波堤と灯台', tm: '嵐から夜明けへ' },
-    ring: { t: '環', tm: '果てのない風' },
+    ring: { t: 'エンドレス', tm: '終わりのない道' },
   };
-  const CPN = ['初めから', '半ばから', '主の前から'];   // 区切り（stages.js の restart＝[0, 5, 10]）の呼び名
+  const CPN = ['初めから', '途中から', 'ボスの手前から'];   // 区切り（stages.js の restart＝[0, 5, 10]）の呼び名
 
   // ───────────────────────── 設定（保存） ─────────────────────────
   const SKEY = 'kazekiri.settings.v1';
@@ -119,13 +119,13 @@
     const L = layer('home', 'kz-home'); L.appendChild($('div', 'scrim')); L.appendChild(logoClone());
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
-    const over = $('div', 'kz-over rise', `<span class="n">${n === 'ring' ? '環' : NUM[n]}</span><span class="s"></span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${sc.tm}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
+    const over = $('div', 'kz-over rise', `<span class="n">${n === 'ring' ? '' : NUM[n]}</span><span class="s"></span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
     if (n !== 'ring' && !cleared && resumeCp) { const tk = $('div', 'rise', ticksHtml(n, cpsOf(n), false)); tk.style.cssText = '--i:1;margin:10px 0 2px 55px'; m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 2); m.appendChild(pr);
     const subs = $('div', 'subs rise'); subs.style.setProperty('--i', 3); m.appendChild(subs);
-    subs.appendChild(btn('', '景を巡る', () => openSelect(), { snd: 'ui_move' }));
-    if (S && (S.ringOpen() || S.ring)) subs.appendChild(btn('', S.ring ? '道へ' : '環', () => { if (S.ring) leaveTo(homeUrl(), S.next()); else leaveTo(urlFor('ring'), 'ring'); }, { snd: 'ui_move' }));
+    subs.appendChild(btn('', 'ステージ選択', () => openSelect(), { snd: 'ui_move' }));
+    if (S && (S.ringOpen() || S.ring)) subs.appendChild(btn('', S.ring ? 'ステージへ戻る' : 'エンドレス', () => { if (S.ring) leaveTo(homeUrl(), S.next()); else leaveTo(urlFor('ring'), 'ring'); }, { snd: 'ui_move' }));
     subs.appendChild(btn('', '設定', () => openSettings('home'), { snd: 'ui_move' }));
     L._go = () => pr.click();
     R.speedMul = 0.55;   // ホームではゆっくり滑る（遊びが始まると combat.js が書き直す）
@@ -142,7 +142,7 @@
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1];
     const L = layer('card', 'kz-card'); L.appendChild($('div', 'scrim'));
     const t = $('div', 'ttl');
-    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : '第' + NUM[n] + '景'}</span><span class="t vt rise" style="--i:2">${sc.t}</span><span class="tm vt rise" style="--i:5">${sc.tm}</span>`;
+    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span><span class="tm vt rise" style="--i:5">${sc.tm}</span>`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
     const cp = +(Q.get('cp') || 0), ok = n === 'ring' || reachedCps(n).includes(cp) ? cp : 0;
     let gone = false; const go = () => { if (gone) return; gone = true; sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => startHere(ok), 160); };
@@ -158,7 +158,7 @@
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
     const list = $('div', 'list'); L.appendChild(list);
-    L.appendChild($('div', 'head vt rise', '景を巡る'));
+    L.appendChild($('div', 'head vt rise', 'ステージ選択'));
     const keys = [1, 2, 3, 4, 5].filter((n) => defOf(n)).concat(['ring']);
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
     const rows = {};
@@ -167,7 +167,7 @@
       const r = $('button', 'kz-row rise' + (lk ? ' lock' : '') + (cl ? ' clr' : '')); r.type = 'button'; r.style.setProperty('--i', i);
       const right = k === 'ring' ? `<span class="ringg">${(R.ui && R.ui.ringIcon) ? R.ui.ringIcon(S ? S.ringBest() : 0) : ''}</span>` : ticksHtml(k, cpsOf(k), cl);
       r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n">${k === 'ring' ? '' : NUM[k]}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span>${right}</span>`;
-      r.setAttribute('aria-label', (k === 'ring' ? '環' : '第' + NUM[k] + '景 ' + sc.t) + (lk ? '（まだ）' : cl ? '（済）' : ''));
+      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : '第' + NUM[k] + 'ステージ ' + sc.t) + (lk ? '（まだ）' : cl ? '（済）' : ''));
       if (lk) r.disabled = true;
       press(r, () => pick(k), { snd: 'ui_move' });
       list.appendChild(r); rows[k] = r;
@@ -177,13 +177,13 @@
     const det = $('div', 'detail rise'); det.style.setProperty('--i', 7); L.appendChild(det);
     const bar = $('div', 'kz-bar rise'); bar.style.setProperty('--i', 8); L.appendChild(bar);
     bar.appendChild(btn('back', '戻る', () => closeSelect(), { snd: 'ui_back' }));
-    const goB = btn('go', '<span>この景へ</span><i class="wind" aria-hidden="true"></i>', () => commit(), { h: 'heavy' }); bar.appendChild(goB);
+    const goB = btn('go', '<span>このステージへ</span><i class="wind" aria-hidden="true"></i>', () => commit(), { h: 'heavy' }); bar.appendChild(goB);
     let tFront = tA;
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(rows).forEach((x) => rows[x].classList.toggle('on', String(x) === String(k)));
       const back = tFront === tA ? tB : tA; back.style.background = tintCss(k); back.style.opacity = '1'; if (!first) tFront.style.opacity = '0'; else { tFront.style.background = tintCss(k); }
       tFront = first ? tFront : back; drawDetail(); };
     const drawDetail = () => { const k = sel, sc = SCENE[k], cl = k !== 'ring' && S && S.cleared(k);
-      det.innerHTML = `<div class="big">${k === 'ring' ? '環' : sc.t}</div><div class="sub">${k === 'ring' ? sc.tm + (S && S.ringBest() ? '　到達した層 ' + kanjiNum(S.ringBest()) : '') : '第' + NUM[k] + '景　' + sc.tm}</div>`;
+      det.innerHTML = `<div class="big">${sc.t}</div><div class="sub">${k === 'ring' ? sc.tm + (S && S.ringBest() ? '　到達した層 ' + kanjiNum(S.ringBest()) : '') : '第' + NUM[k] + 'ステージ　' + sc.tm}</div>`;
       if (k !== 'ring') { const cps = $('div', 'cps'), reach = reachedCps(k), all = cpsOf(k);
         if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
         all.forEach((c, i) => { const b = btn(c === selCp ? 'on' : '', CPN[Math.min(i, CPN.length - 1)], () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }); if (!reach.includes(c)) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } cps.appendChild(b); });
@@ -245,7 +245,7 @@
     const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; er.textContent = '消す'; }, 4000); er.textContent = 'もう一度押すと消えます'; haptic('heavy'); return; }
       clearTimeout(er._arm); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
     body.appendChild(grp('記録',
-      item('進行を消す', er, 'クリアした景、区切り、覚えた技、環の記録をすべて消します'),
+      item('進行を消す', er, 'クリアしたステージ、区切り、覚えた技、エンドレスの記録をすべて消します'),
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' }))));
     body.appendChild($('div', 'kz-ver', 'KAZEKIRI · PROTOTYPE SLICE 2 · 2026.12'));
   }
@@ -283,13 +283,13 @@
     const w = $('div', 'where');
     const set = rs.set | 0, F = R.combat && R.combat.FIGHTS; let cpSet = 0;
     if (n !== 'ring' && F) for (const c of cpsOf(n)) if (c <= set) cpSet = c;
-    w.innerHTML = `<span class="t vt rise" style="--i:0">${sc.t}</span><span class="n vt rise" style="--i:1">${n === 'ring' ? '' : '第' + NUM[n] + '景'}</span>` + (n !== 'ring' ? `<span class="rise" style="--i:2">${'<span class="ticks">' + Array.from({ length: 11 }, (_, i) => `<i class="${cpsOf(n).includes(i) ? 'cp' : ''}${i < set ? ' on' : ''}"></i>`).join('') + '</span>'}</span>` : '');
+    w.innerHTML = `<span class="t vt rise" style="--i:0">${sc.t}</span><span class="n vt rise" style="--i:1">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span>` + (n !== 'ring' ? `<span class="rise" style="--i:2">${'<span class="ticks">' + Array.from({ length: 11 }, (_, i) => `<i class="${cpsOf(n).includes(i) ? 'cp' : ''}${i < set ? ' on' : ''}"></i>`).join('') + '</span>'}</span>` : '');
     L.appendChild(w);
     const m = $('div', 'menu'); L.appendChild(m);
     const resume = () => { drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); cb && cb.onResume && cb.onResume(); };
     const pr = btn('primary rise', '<span>つづける</span><i class="wind" aria-hidden="true"></i>', resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
-    rows.appendChild(btn('', n === 'ring' ? '駅からやり直す' : CPN[Math.max(0, cpsOf(n).indexOf(cpSet))] + 'やり直す', () => {
+    rows.appendChild(btn('', n === 'ring' ? '最初からやり直す' : CPN[Math.max(0, cpsOf(n).indexOf(cpSet))] + 'やり直す', () => {
       drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim();
       const ei = Sm ? Sm.ei : 0, cps = (F && F.checkpoints) || [0]; let t = 0; for (const c of cps) if (c <= ei && c > t) t = c;
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
@@ -347,10 +347,10 @@
     const n = curN(), key = String(n), sc = SCENE[n] || SCENE[1];
     const cur0 = { w: RUN.w, m: Math.round(RUN.m), k: RUN.k }, all = bestAll(), b0 = all[key] && typeof all[key] === 'object' ? all[key] : {}, prev = { w: +b0.w || 0, m: +b0.m || 0, k: +b0.k || 0 };
     all[key] = { w: Math.max(prev.w, cur0.w), m: Math.max(prev.m, cur0.m), k: Math.max(prev.k, cur0.k) }; bestSave(all);
-    const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">散</span></div>';
+    const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">敗北</span></div>';
     const rec = $('div', 'rec'); const has = prev.w || prev.m || prev.k;
     const col = (lb, v, pv, unit, first) => `<div class="col${first ? ' w' : ''}${first && v > pv && has ? ' new' : ''}"><div class="main"><span class="lb vt">${lb}</span><span class="v vt">${kan(v)}${unit ? `<small>${unit}</small>` : ''}</span></div>${has ? `<span class="pv vt">最高　${kan(Math.max(pv, 0))}${unit || ''}</span>` : ''}</div>`;
-    rec.innerHTML = `<div class="where vt">${n === 'ring' ? '環' : '第' + NUM[n] + '景　' + sc.t}</div>` + col('切った風', cur0.w, prev.w, '', true) + col('滑った距離', cur0.m, prev.m, 'メートル') + col('倒した相手', cur0.k, prev.k, '人');
+    rec.innerHTML = `<div class="where vt">${n === 'ring' ? 'エンドレス' : '第' + NUM[n] + 'ステージ　' + sc.t}</div>` + col('弾きの点数', cur0.w, prev.w, '', true) + col('滑った距離', cur0.m, prev.m, 'メートル') + col('倒した相手', cur0.k, prev.k, '人');
     L.appendChild(rec); const tp = $('div', 'kz-tap', '<i></i><i></i>'); L.appendChild(tp);
     LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, tp, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev };
     L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); loseGo(); });
