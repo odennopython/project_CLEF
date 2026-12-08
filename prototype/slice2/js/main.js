@@ -378,7 +378,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       if (!gone && present.hideCorpse && !cam.cine && R.time.real - H.t0 > 0.05) { present.hideCorpse(); SEAM.early = (SEAM.early || 0) + 1; }   // docs/78 §31：落車の画（寄せ）が終わって前を向いたら、転がった体は隠す（重ね合わせの写しが隠す＝xfAfterDraw）。次の相手の絵を早く GPU へ
       if (!gone && R.time.real - H.t0 > SEAM.forceAfter && present.hideCorpse) { present.hideCorpse(); SEAM.forced = (SEAM.forced || 0) + 1; }
       if (gone || (pv && !pv.root.visible)) { H.waited = +(R.time.real - H.t0).toFixed(2); H.freed = freeGpu(pv); H.st = 'warm'; warmEnemy(H.e).then(() => Promise.all((H.extra || []).map(warmEnemy))).then(() => { H.st = 'done'; }); } return; }
-    if (H.st === 'done') { SEAM.hold = null; const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(); SEAM.log.push({ shown: H.e.role, waited: H.waited, freed: H.freed, readyMs: Math.round(performance.now() - H.tg), at: +R.time.real.toFixed(2) }); } };
+    if (H.st === 'done') { SEAM.hold = null; goArrive(undefined); SEAM.log.push({ shown: H.e.role, waited: H.waited, freed: H.freed, readyMs: Math.round(performance.now() - H.tg), at: +R.time.real.toFixed(2) }); } };
   L.held = (e) => !!(SEAM.hold && SEAM.hold.e === e);
   // ── 区画の切り替え（宵 → 雨の夜）を 1 コマで跳ばさない（docs/78 §28）──
   //   (1) 重ね合わせ：落車の画の最後のコマ（夕方〜宵の光）を半分の解像度で写し取り、画面の上に重ねて 0.9 秒で消す（その下で雨の夜を描き始める）。カメラを前へ切るのと同じ時に始まるので、
@@ -414,11 +414,16 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
   R.bus.on('k', (ev) => { if (!SEAM.on || !ev || ev.type !== 'issen' || !ev.final) return; const S = R.combat.sim(); if (S && S.waiters && S.waiters().length) return; const n = R.combat.debug().duel + 1; if (n < ROUNDS.length) prebuild(n); });   // 囲みの途中（待ち手が残る）なら次の人はもう居る   // とどめが決まった瞬間（残心の画の間）に次の相手を作り始める
   const STEPW = { on: false, t: 0, all: 0 };
+  // 見晴らす画（cam.js の C.vistaShot、docs/78 §59.4・§64）の間は次のセットの登場を始めない。画が明けたら始める（順番がぶつからない）
+  const VISW = { on: false, f: undefined };
+  function goArrive(f) { if (cam.vistaBusy && cam.vistaBusy()) { VISW.on = true; VISW.f = f; return; } const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(f); }
+  for (const ev of ['title', 'defeat']) R.bus.on(ev, () => { VISW.on = false; });
+  const visTick = () => { if (VISW.on && !(cam.vistaBusy && cam.vistaBusy())) { VISW.on = false; goArrive(VISW.f); } };
   const stepTick = (rdt) => { if (!STEPW.on) return; STEPW.all += rdt; if (!cam.cine) STEPW.t += rdt; if (STEPW.t >= 0.25 || STEPW.all > 2.6) { STEPW.on = false; const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); } };   // 登場の待ちの上限は 3 秒（combat の ARRIVE.holdMax）
   R.ui.wipe = (k, done) => { const n = nextN();
     if (inSetNext()) { L.corpse = enemy; L.corpseInSet = enemy; if (done) done(); STEPW.on = true; STEPW.t = 0; STEPW.all = 0; return; }   // 囲みの途中：待ち手がその場から前へ出る（暗転なし）。とどめの寄せの画（cam.cine）が明けてから 0.25 秒おいて出す（docs/01 2026-12-07 の 1：交代を寄せの中で起こさない）
     if (!SEAM.on) { wipeStart(() => prepare(n), done); return; }
-    L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => { if (done) done(); if (!SEAM.hold) { const S = R.combat.sim(); if (S && S.arriveGo) S.arriveGo(true); } }); };   // 絵の入れ替えが要らない（前と同じ体）時は、待たずに登場を始める（docs/78 §43）
+    L.corpse = enemy; seamPrepare(n).catch((e) => console.error('[slice] 次の相手の用意に失敗', e)).then(() => { if (done) done(); if (!SEAM.hold) goArrive(true); }); };   // 絵の入れ替えが要らない（前と同じ体）時は、待たずに登場を始める（docs/78 §43）
   { const res0 = R.ui.result; R.ui.result = (d, cb) => { res0(d, d && d.win && d.duel >= ROUNDS.length - 1 ? Object.assign({}, cb, { onRetry: () => wipeStart(() => prepare(0), () => cb.onRetry && cb.onRetry()) }) : cb); }; }   // 3戦を勝ち抜いた後の「もう一度」：夕方と定速会へ戻してから
   // ── ステージ（js/stages.js、docs/78 §31）：クリアの演出（文字なし）・負けて最初のセットへ戻る用意・次のステージへ ──
   //   クリア：ボスが倒れて風が 1 になった画のまま、暖かい光が 2.2 秒かけて画面に満ち、1.6 秒後から輪（触れる合図）が出る。触れたら暗転の中で最初の相手を用意し（前のステージの相手は捨てる）、次のステージ（無ければタイトル）へ。数も文字も出さない
@@ -499,14 +504,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const m of cmesh) if (m.visible && FR.intersectsObject(m)) { calls++;   /* 画の外の塊は本描きで描かれない（数えると、落とした分を多く見積もって落とし足りない） */ tris += triOf(m.geometry); const ch = m.userData.ch; vis.push([Math.max(cz - (ch.zHi + m.parent.position.z), (ch.zLo + m.parent.position.z) - cz), m]); }   // 前でも後ろでも遠い順（決めの画は後ろを向く）
     // 人物の出入り（囲みの登場で 3 人が一度に出る・倒れた体が残る）は前のコマの数に載っていない：今のコマの人物の見積り（本体 28 描画・21k、代役 4 描画・4.3k）と前のコマの差を足して、同じコマのうちに払う
     let pc = 0, pt = 0; for (const c of new Set([hero, enemy, L.corpse, ...Object.values(enemies)])) if (c && !c.disposed && c.root.visible) { if (c.standOn) { pc += 4; pt += 4300; } else { pc += 28; pt += 21000; } }
+    { const sp = L.present && L.present.waiterShadow; if (sp) for (const m of sp.pool) if (m && m.visible) { pc += 1; pt += 2; } }   // 待ち手の影（1 人 1 描画、docs/78 §64）
     const prev = L.info, D = CB.D, dPc = D ? pc - D.pc : 0, dPt = D ? pt - D.pt : 0; CB.pc = pc; CB.pt = pt;   // 差は「前に描いたコマ」（L.info を取ったコマ）と比べる（描かない刻みが挟まっても数え落とさない）
     const outC = prev && D ? prev.calls - D.calls + dPc : 0, outT = prev && D ? prev.tris - D.tris + dPt : 0, now = (R.time && R.time.real) || performance.now() / 1000, dt = Math.max(0, Math.min(0.1, now - (CB.t || now))); CB.t = now; CB.cut = 0;
     if (!BUDGET.on) { CB.calls = calls; CB.tris = tris; return; }
     // 雨の夜の映り込み（night.pre）も街の塊を描く（S4 の一対一で描画 18〜21・三角形 24〜26k＝上限越えの元。tools/budget_probe.js）：前のコマが上限の際なら、映す街の先を 1 コマに 6m（大きく越える時は 15m）詰め（最短 25m。詰め始めは MIRF＝65m から）、余裕があれば 1 秒に 20m 戻す
-    { const pc = prev ? prev.calls + dPc : 0, pt = prev ? prev.tris + dPt : 0; if (pc > BUDGET.calls - 2 || pt > BUDGET.tris - 1500) CB.mir = Math.max(25, Math.min(CB.mir, MIRF) - (pc > BUDGET.calls + 2 || pt > BUDGET.tris + 4000 ? 15 : 6)); else if (pc < BUDGET.calls - 6 && pt < BUDGET.tris - 6000) CB.mir = Math.min(999, CB.mir + 20 * dt); CB.mirMin = Math.min(CB.mirMin, CB.mir); }
+    { const pc = prev ? prev.calls + dPc : 0, pt = prev ? prev.tris + dPt : 0; if (pc > BUDGET.calls - 2 || pt > BUDGET.tris - 1500) CB.mir = Math.max(R.combat && R.combat.sim && R.combat.sim() && R.combat.sim().G ? 14 : 25,   /* 囲みの間は映り込みを 14m まで詰めてよい（S4 の 3 人の交代で、街の先が 25m の下限・映り込みも 25m の下限に着いて 131.8k。docs/78 §64） */ Math.min(CB.mir, MIRF) - (pc > BUDGET.calls + 2 || pt > BUDGET.tris + 4000 ? 15 : 6)); else if (pc < BUDGET.calls - 6 && pt < BUDGET.tris - 6000) CB.mir = Math.min(999, CB.mir + 20 * dt); CB.mirMin = Math.min(CB.mirMin, CB.mir); }
     CB.lim = Math.min(999, (CB.lim || 999) + 25 * dt);   // 戻す時はゆっくり（1 秒に 25m 先まで）＝塊が毎コマ出たり消えたりしない
     vis.sort((a, b) => b[0] - a[0]);
-    const Sg = R.combat && R.combat.sim && R.combat.sim(), nW = Sg && Sg.G && Sg.waiters ? Sg.waiters().length : 0, nearM = Sg && Sg.G ? BUDGET.nearMob : BUDGET.near, tT = BUDGET.tris - 3500 * nW;   // 囲みの間は街の先を 25m まで詰めてよい（docs/01 2026-12-07 の 3）。待ち手 1 人ごとに目安を 3.5k 下げる（群れの入りの数コマ、見積りが遅れて上限を越えた分の余白）
+    const Sg = R.combat && R.combat.sim && R.combat.sim(), nW = Sg && Sg.G && Sg.waiters ? Sg.waiters().length : 0, nearM = Sg && Sg.G ? BUDGET.nearMob : BUDGET.near, tT = BUDGET.tris - 4500 * nW - (nW >= 2 ? 1500 : 0) - (cam.cine && cam.cine.vista ? 3000 : 0);   // 囲みの間は街の先を 25m まで詰めてよい（docs/01 2026-12-07 の 3）。待ち手 1 人ごとに目安を 3.5k 下げる（群れの入りの数コマ、見積りが遅れて上限を越えた分の余白）
     for (const [ah, m] of vis) { if (ah < nearM) break; const over = prev && (outC + calls > BUDGET.calls || outT + tris > tT); if (ah <= CB.lim && !over) break; m.visible = false; calls--; tris -= triOf(m.geometry); CB.cut++; if (ah < CB.lim) CB.lim = ah; }
     CB.calls = calls; CB.tris = tris; CB.cutMax = Math.max(CB.cutMax, CB.cut); CB.limMin = Math.min(CB.limMin || 999, CB.lim); };
   L.cityLod = cityLod; L.CITY = CITY;
@@ -568,7 +574,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
     cityLod();
     R.ui.update(rdt);
-    wipeTick(rdt); stepTick(rdt); srTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
+    wipeTick(rdt); stepTick(rdt); visTick(); srTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
     if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); }
   };
   L.travel = () => travel;

@@ -440,6 +440,18 @@ export function makePresent(o) {
   // ── 囲み（多対一。docs/100 §2）：同じセットの相手は同時に描く。番の相手だけ本体（driveRival・線・顔）、待ち手は代役の形（native.js の stand：束ねた代役 1 描画＋得物、染めは本体と同じ）。
   //   番が移ると（combat.js の 'turn'）main.js の今の相手が替わる＝本体と代役が入れ替わる。待ち手は模擬の持ち場（S.waiters()）へ滑り、出る素振り（'wfeint'）で構えを見せる。
   //   画に入るか（S.viewFn）：今のカメラの錐台で、体の中ほど（腰の上 0.95m）が縁から 0.25m 内側にあるか。寄せの画（cine）の間は数えない（真＝持ち場を取り直さない）
+  // 待ち手の影（囲みの第3回、docs/78 §64）：足元から日の反対へ伸びる、ぼかした楕円の板（1 人 1 描画・2 三角形）。待ち手が画の外に居ても、影が画に入れば「居る」と読める。
+  //   長さは日の高さから（1.6m の背丈の影、0.9〜4.5m）。路面の上 2cm、深さは書かない。絵は起動時に 64×64 の放射の濃淡を 1 枚（文字なし）
+  const SHD = { pool: [], tex: null, d: new THREE.Vector3(), q: new THREE.Quaternion() };
+  const shdTex = () => { if (SHD.tex) return SHD.tex; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); SHD.tex = new THREE.CanvasTexture(cv); return SHD.tex; };
+  const shdGet = (i) => { if (SHD.pool[i]) return SHD.pool[i]; const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shdTex(), color: 0x140f26, transparent: true, opacity: 0.62, depthWrite: false, fog: false }));
+    m.renderOrder = 3; m.frustumCulled = false; m.name = 'waiterShadow'; m.visible = false; ride.add(m); SHD.pool[i] = m; return m; };
+  const shdSet = (list) => { const sd = MU.uSunDir && MU.uSunDir.value; ride.updateMatrixWorld(); SHD.q.copy(ride.quaternion).invert();
+    let dx = 0.35, dz = 0.6, el = 0.5; if (sd) { SHD.d.copy(sd).applyQuaternion(SHD.q); el = Math.max(0.12, Math.asin(Math.min(1, Math.max(-1, SHD.d.y)))); const hl = Math.hypot(SHD.d.x, SHD.d.z) || 1; dx = -SHD.d.x / hl; dz = -SHD.d.z / hl; }
+    const L = Math.min(4.5, Math.max(0.9, 1.6 / Math.tan(el))), yaw = Math.atan2(dx, dz);
+    for (let i = 0; i < Math.max(list.length, SHD.pool.length); i++) { const c = list[i]; if (!c) { if (SHD.pool[i]) SHD.pool[i].visible = false; continue; } const m = shdGet(i), rp = c.root.position;
+      m.visible = true; m.position.set(rp.x + dx * L * 0.45, rp.y + 0.02, rp.z + dz * L * 0.45); m.rotation.set(0, yaw, 0); m.scale.set(0.75, 1, L + 0.5); } };
+  PR.waiterShadow = SHD;
   const MOB = { st: {}, seen: new Set(), fr: new THREE.Frustum(), m4: new THREE.Matrix4(), v: new THREE.Vector3(), sph: new THREE.Sphere(new THREE.Vector3(), 0.25), lastE: null, stat: { shown: 0, frames: 0 } };
   PR.mob = MOB;
   const charOf = (ei) => (R.char && R.char.charOf ? R.char.charOf(ei) : null);
@@ -463,6 +475,7 @@ export function makePresent(o) {
     if (S && (S.G || (S.E && S.E.yumi))) S.viewFn = inFrame; else if (S) S.viewFn = null;   // 弓は一対一でも画の外から射らない
     if (S && !S.camBusy) S.camBusy = () => !!cam.cine || !!(cam.sh && cam.sh.k);   // 寄せの画・決めの画の間は番を替えない（combat.js の trySwap）
     if (S && !S.camPose) S.camPose = camPose;
+    if (S && !S.viewPart) S.viewPart = (x, z) => inFrameM(x, z, -0.1);   // 待ち手の置き場の判定（体の一部が画に入るか、combat.js の wPart）
     const want = new Set();
     for (const w of ws) { const c = charOf(w.ei); if (!c || c === e || c.disposed) continue; if (PR.kill && PR.kill.e === c) continue; want.add(c);
       if (c._warm === false || (o.held && o.held(c)) || S.mode === 'defeat') { c.root.visible = false; continue; }
@@ -476,13 +489,14 @@ export function makePresent(o) {
       { const k = WSN.out[w.ei] || (WSN.out[w.ei] = { t: 0, tw: false }); const vis = inFrameM(w.x, w.z, 0.3);
         if (k.tw && !w.tw) wsfx('land', w.x, w.z, { gain: 0.45, rate: 0.85, lp: 900 }); k.tw = !!w.tw;
         if (!vis) { k.t += rdt; if (k.t > 0.75 || (R.time.real || 0) - WSN.last > 0.8) { k.t = 0; wsfx('thunk', w.x, w.z, { gain: cam.cine ? 0.45 : 0.8, rate: 0.7, lp: 700 }); } } else k.t = 0.4; } }   // 画の外の待ち手が 0.8 秒鳴らなければすぐ鳴らす（決めの画の中は小さく）
+    shdSet(cam.cine ? [] : [...want].filter((c) => c.root.visible && !c.disposed && !(R.query && R.query.has('noshd'))));   // 寄せの画（cine）の間は影を出さない：寄りでは足元が画の外で、描画の数だけ上限に近づく（S4 3 人のとどめで 148）
     MOB.stat.frames++;
     // 待ち手でなくなった人（番になった・倒れた・セットが終わった）：番の人は本体へ戻す。他は隠す（倒れた人は killTick が扱う）
     // 囲みで一人斬った直後の決めの画（cam.cine）の間は、倒れた人がまだ本体。そこへ前へ出る次の番の相手まで本体にすると、本体 3 人（主人公・倒れた人・番）で描画 146〜152 になる（S4、docs/01 2026-12-07 の 3）。番の相手は決めの画が明けるまで代役のまま（画の奥で小さい）
     { const kd = PR.kill && PR.kill.e, Sm = Cm.sim(), keepS = !!(G && cam.cine && Sm && Sm.mode === 'arrive' && kd && kd !== e && !kd.disposed && kd.root.visible && !kd.standOn);
       if (e && e.stand) { if (keepS && !e.standOn) e.stand(true); else if (!keepS && e.standOn) e.stand(false); } }
     if (e !== MOB.lastE) { if (MOB.lastE && G) { PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; } MOB.lastE = e; }
-    for (const c of MOB.seen) { if (want.has(c) || c === e) continue; if (PR.kill && PR.kill.e === c) { if (c.stand && !cam.cine && !c.disposed) c.stand(true); continue; } if (!c.disposed) { c.root.visible = false; if (c.stand) c.stand(false); } MOB.seen.delete(c); }
+    for (const c of MOB.seen) { if (want.has(c) || c === e) continue; if (PR.kill && PR.kill.e === c) { if (c.stand && (!cam.cine || cam.cine.vista) && !c.disposed) c.stand(true); continue; }   /* 見晴らす画（cine.vista）の間も倒れた体は代役（S4 の見晴らしで 131k になった。docs/78 §64） */ if (!c.disposed) { c.root.visible = false; if (c.stand) c.stand(false); } MOB.seen.delete(c); }
     if (!G) { for (const k of Object.keys(MOB.st)) delete MOB.st[k]; }
   }
   R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ
