@@ -5,12 +5,11 @@
 //   tame＝迫力の溜め：とどめの入力から刃が抜けるまで、画を暗く・画角を狭く（寄る）していく。崩し切りは抜いた数コマだけ。大きい瞬間の前を静かにして落差を作る。
 //   boom＝迫力の解放：とどめの刃が抜けたコマから 3 コマは画を落とし、相手を通る一文字の光（画の幅）だけを立てる。4 コマ目に露出を跳ねさせ、画角は溜めの寄りのまま止めの間保ち、解けたら広げて戻す（とどめの画は主人公が端に居るので、当たりのコマでは寄せない）。
 //          斬った向きの両側へ路面の粒が走る。崩し切りは暗転なしで小さく。
-//   core＝音の芯：大きい斬り・崩し切り・とどめに低い帯域の一打、重い得物（heft ≥ 1.3）の弾きに低く長い金属の余韻。
 //   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
 import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SK_B = ['shove', 'tame', 'boom', 'core'];
+export const SK_B = ['shove', 'tame', 'boom'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
   if (R.skOff) return R.skOff;
@@ -27,7 +26,7 @@ export function makeHeavy(o) {
   const count = (k) => { H.stat.n[k] = (H.stat.n[k] || 0) + 1; };
   const heftOf = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S && S.E && isFinite(S.E.heft) ? S.E.heft : 1; };
   const dirOf = (e) => { const a = hero.root.getWorldPosition(V()), b = e.root.getWorldPosition(V()), d = b.sub(a).setY(0); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); return d.normalize(); };
-  const layer = (n, oo) => { if (off('core')) return; const A = R.audio; if (A && A.layer) try { A.layer(n, oo); count('core:' + n); } catch (er) { /* 無音でも進む */ } };
+  const layer = () => {};   // 音の層（低い帯域の一打・金属の余韻）は外した：音の鳴らし方は音の実装の担当の受け持ち（docs/122）。望む事は docs/121 B-1 §7 に書いた
   // 根の位置を世界の向きで足す・根を世界の軸で傾ける。次のコマの頭で引く（clash.js の shift と同じ考え）
   const shift = (obj, vW) => { const p = obj.parent; let lv; if (!p) lv = vW.clone(); else { p.updateWorldMatrix(true, false); M.copy(p.matrixWorld).invert(); const sc = Math.abs(p.getWorldScale(V()).x) || 1; lv = vW.clone().transformDirection(M).multiplyScalar(vW.length() / sc); }
     obj.position.add(lv); H.undo.push(() => obj.position.sub(lv)); };
@@ -102,7 +101,7 @@ export function makeHeavy(o) {
   const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
   R.bus.on('title', reset); R.bus.on('duel:start', (d) => { if (!(d && d.arrive)) reset(); });
   // 開発者モードの欄（dev.js が R.devExt を順に呼ぶ）：層ごとの入・切。その場で効く（読み直さない）
-  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放', core: '音の芯' };
+  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放' };
     for (const n of SK_B) { const b = el('button', 'b', '', () => { if (R.skCut.has(n)) R.skCut.delete(n); else R.skCut.add(n); show(); }); const show = () => { b.textContent = NAME[n] + (off(n) ? '：切' : '：入'); }; show(); r.appendChild(b); } };
   (R.devExt = R.devExt || []).push(devSec);
   { const root = typeof document !== 'undefined' && document.getElementById('devp');   // 操作盤が先に作られていた時（?dev の起動）：同じ形の部品で、その場に足す
