@@ -301,7 +301,7 @@ function buildGear(vrm, root, rig, opt, cm) {
   const WP = opt.wear ? wearPrep({ parts, R, s }) : null;
   if (WP) { const { body, tops, bots } = WP; body.idx = WP.keep; body.m.geometry = withIndex(body.m.geometry, WP.keep, body.m.material); tops.idx = WP.suit; tops.m.geometry = withIndex(tops.m.geometry, WP.suit, tops.m.material); tops.kind = 0;
     if (bots) { bots.m.removeFromParent(); bots.idx = []; parts.splice(parts.indexOf(bots), 1); const k = prims.indexOf(bots.m); if (k > 0) prims.splice(k, 1); }
-    const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true;
+    const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s, 512, opt.legG == null ? 255 : opt.legG), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true;
     for (const m of (Array.isArray(tops.m.material) ? tops.m.material : [tops.m.material])) { m.userData.nlWear = true; m.map = tx; m.shadeMultiplyTexture = tx; for (const k of ['normalMap', 'emissiveMap', 'matcapTexture', 'rimMultiplyTexture', 'shadingShiftTexture', 'uvAnimationMaskTexture']) if (m[k]) m[k] = null;
       const u = m.uniforms || {}; for (const k of ['litFactor', 'shadeColorFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(1, 1, 1); for (const k of ['emissive', 'parametricRimColorFactor', 'matcapFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(0, 0, 0); m.alphaTest = 0; m.needsUpdate = true; }
     info.wear = { m: WP.m, suitTris: WP.suit.length / 3, tex: tx, hair: parts.filter((p) => p.kind === 3).map((p) => p.mpos) }; }
@@ -337,7 +337,7 @@ function buildGear(vrm, root, rig, opt, cm) {
 export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
-  const gear = buildGear(vrm, rr, rig, hero ? { wear: WR } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
+  const gear = buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
   const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
   const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
   const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
