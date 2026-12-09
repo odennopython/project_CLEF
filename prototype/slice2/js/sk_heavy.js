@@ -108,9 +108,9 @@ export function makeHeavy(o) {
     const dir = dirOf(e); if (ride && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; fx.streak(lp, V().set(dir.x * 3, 0.5, dir.z * 3), null, 4 + 3 * d.n, 0.9, 0.35); if (last && fx.splash) fx.splash(lp, 20, 1.3); }
     if (last) shove('e', e, dir, 0.16, 0.25, 0, { hpY: -0.1, cr: PS * 0.3, hd: PS * 0.25 }); });   // 最後の 1 回の前：一度のけぞってから、深く崩れた構えへ
   // 罅：受けた数 n、要る数 of。1 回ごとに 1 段（n÷(of−1)×0.92）。最後の 1 回の前は「とどめが入る」の光（ready）
-  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; H.hibi = { e, c: clamp(d.n / (d.of - 1), 0, 1) * 0.92, ready: d.n >= d.of - 1 }; count('hibi'); });
+  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; { const q = clamp(d.n / (d.of - 1), 0, 1); H.hibi = { e, c: q * 0.92, g: 0.1 + 0.55 * q * q, ready: d.n >= d.of - 1 }; } count('hibi'); });   // g＝裂け目の光の段（1 回目から薄く光り、回を追って強く。最後の 1 回の前は「とどめが入る」の光）
   const hibiStep = () => { const G = R.signs && R.signs.st; if (!G) return; const B = H.hibi; if (!B || off('hibi') || B.e !== getEnemy() || B.e.disposed) { if (H.hibiOn) { G.force = null; H.hibiOn = false; } if (B && (B.e !== getEnemy() || B.e.disposed)) H.hibi = null; return; }
-    const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; G.force = [Math.max(po, B.c), B.ready || (en && en.st === 'broken')]; H.hibiOn = true; };
+    const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; G.force = [Math.max(po, B.c), B.ready || (en && en.st === 'broken')]; H.hibiOn = true; const rec = G.crack && G.crack.get(B.e); if (rec && !B.ready) rec.g = Math.max(rec.g || 0, B.g); };   // signs.js は光を毎コマ 0 へ寄せるので、段の値を毎コマ入れ直す
   const siegeEnd = () => { if (H.siege) H.siege.p = 0; };
   R.bus.on('mod:release', siegeEnd); R.bus.on('mod:off', siegeEnd); R.bus.on('mod:on', () => { H.siege = null; });
   // ── entry：ボスの登場 ──
@@ -139,18 +139,18 @@ export function makeHeavy(o) {
   // ── bosscam：ボスの最後のとどめのカメラ ──
   R.bus.on('k', (d) => { if (!d) return; if (d.type === 'issen' && d.final && isBoss() && !off('bosscam')) { const e = getEnemy(); if (!e || e.disposed) return;
       const f = dirOf(e), sd = V().set(-f.z, 0, f.x), cw = camera.getWorldPosition(V()), g = e.root.getWorldPosition(V()); { const a = ride ? ride.worldToLocal(g.clone().add(sd)) : null, b = ride ? ride.worldToLocal(g.clone().sub(sd)) : null; if (a && b ? Math.abs(b.x) < Math.abs(a.x) : sd.dot(cw.clone().sub(g)) < 0) sd.negate(); }   // 道の中央の側の横（今のカメラの側にすると、道端の相手で建物の中に入った＝撮って気付いた）
-      H.bc = { e, t: 0, f, sd, cutAt: -1 }; count('bosscam'); }
+      H.bc = { e, t: 0, f, sd, cutAt: -1 }; count('bosscam'); shove('e', e, f, 0.02, 2.5, 0, { swFlat: 1.6, rhY: -0.5 }); }   // とどめの入力で、杖が手から力が抜けて倒れる（統括の B-6 の判定：立てた杖が画を縦に二分した）
     else if (H.bc && (d.type === 'victory' || d.type === 'fightEnd' || d.type === 'arrive')) H.bc = null; });
   const bossCamStep = (rdt) => { const B = H.bc; if (!B) return; B.t += rdt; const e = B.e; if (!e || e.disposed || !e.root.visible) { H.bc = null; return; }
     if (B.cutAt < 0 && H.boom && H.boom.dark) B.cutAt = B.t;   // 刃が抜けたコマ
     const after = B.cutAt >= 0 ? B.t - B.cutAt : -1, falling = !!(e.ext && e.ext.tq); if (falling && !B.fallAt) B.fallAt = B.t;
-    if (B.t > 4 || (B.fallAt && B.t - B.fallAt > 0.5)) { H.bc = null; return; } if (B.ret === undefined && (after > 0.4 || B.fallAt)) B.ret = 0; if (B.ret !== undefined) { B.ret += rdt; if (B.ret >= 0.4) { H.bc = null; return; } }   // 返しは 0.4 秒かけて元のカメラへ寄せ戻す（切って戻すと、遠く小さい画へ飛んだ）   // 刃が抜けて 0.4 秒（膝が落ちきるまで）で元のカメラへ返す。その後の反りの光（既存）は、寄った画では体を 2 割覆った
+    if (B.t > 4 || (B.fallAt && B.t - B.fallAt > 0.5)) { H.bc = null; return; } if (B.ret === undefined && (after > 0.4 || B.fallAt)) B.ret = 0; if (B.ret !== undefined) { B.ret += rdt; if (B.ret >= 0.4) { H.bc = null; return; } }   // 返しは 0.4 秒かけて引いてから返す（切って戻すと、遠く小さい画へ飛んだ）   // 刃が抜けて 0.4 秒（膝が落ちきるまで）で元のカメラへ返す。その後の反りの光（既存）は、寄った画では体を 2 割覆った
     const g = e.root.getWorldPosition(V()), close = after >= 5 / 60;   // 暗転（5 コマ）が明けたら寄る
-    const pos = g.clone().addScaledVector(B.f, close ? -2.0 : -2.5).addScaledVector(B.sd, close ? 1.5 : 1.7).setY(g.y + (close ? 0.75 : 0.9)), look = g.clone().addScaledVector(B.sd, close ? 0 : -0.25).setY(g.y + (close ? 0.7 : 0.8));   // ボスは崩れて低い（頭 1 m 前後）ので、狙いも低く
+    const ru = B.ret !== undefined ? (() => { const x = Math.min(1, B.ret / 0.4); return x * x * (3 - 2 * x); })() : 0;   // 返しの 0.4 秒：同じ向きのまま後ろ上へ引き、奥の主人公を画に入れてから元のカメラへ返す（2 つのカメラの間を補間すると、壁と鉢の中を通った＝撮って気付いた）
+    const pos = g.clone().addScaledVector(B.f, (close ? -2.0 : -2.5) - 2.6 * ru).addScaledVector(B.sd, (close ? 1.5 : 1.7) + 1.2 * ru).setY(g.y + (close ? 0.75 : 0.9) + 0.9 * ru), look = g.clone().addScaledVector(B.sd, close ? 0 : -0.25).setY(g.y + (close ? 0.7 : 0.8));   // ボスは崩れて低い（頭 1 m 前後）ので、狙いも低く
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), par = camera.parent; let pl = pos; const qw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, UP));
     if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pos.clone()); qw.premultiply(par.getWorldQuaternion(new THREE.Quaternion()).invert()); }
-    const u = B.ret !== undefined ? (() => { const x = Math.min(1, B.ret / 0.4); return x * x * (3 - 2 * x); })() : 0;
-    camera.position.copy(u > 0 ? pl.clone().lerp(p0, u) : pl); camera.quaternion.copy(u > 0 ? qw.clone().slerp(q0, u) : qw); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.bc = close ? 2 : 1; };
+    camera.position.copy(pl); camera.quaternion.copy(qw); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.bc = close ? 2 : 1; };
   if (clash.issen) { const i0 = clash.issen; clash.issen = function (e, f) { const r = i0.call(this, e, f); try { const d = V().set(f.x, 0, -f.z); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize();
     const L = clash.stat && clash.stat.last, n = L && L.kind === 'issen' ? L.n : 10; boom('issen', e, d, n); { const bs = isBoss(); shove('e', e, d, 0.08, n / 60 + (bs ? 0.5 : 0.3), 0, { hpY: bs ? -0.34 : -0.28, cr: -PS * 0.3, hd: -PS * 0.4, rhY: bs ? -0.75 : -0.45, lhY: -0.3, swFlat: bs ? 1.6 : 0 }); }   /* ボス：得物（杖）が手から力が抜けて倒れる（立ったままだと寄った画を縦に二分した＝統括の B-6 の判定） */ /* 斬られた相手：刃が抜けたコマから膝が落ち、頭が下がり、得物が垂れる（背中側の画でも頭の高さで読める。反りは奥行きに潰れた）。既存の倒れ（板から離れる）が始まったら外れる */ } catch (er) { console.error('[sk_heavy] boom', er); } return r; }; }
   // ── 毎コマ：clash.js の pre（引く）・post（足す）に重ねる ──
