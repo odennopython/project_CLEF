@@ -21,14 +21,14 @@ const { open, launch } = require('./harness');
       const foes = draw ? HB.list.filter((x) => x.kind === 'foe' && x.a > 0.5) : [];
       if (draw && HB.list.length) o.barFrames++;
       if (foes.length) o.foeBarFrames++;
-      let red = false;
-      for (const f of foes) if (f.hot >= 0.9 && f.d > 0) { red = true; o.hotFrames++; const c = px(f); if (c && c[0] > 200 && c[1] < 140 && c[2] < 120) { o.redPx++; if (!o.sample) o.sample = { t: +o.t.toFixed(2), bar: f, px: c }; } else { o.redPxMiss++; if ((o.pxMiss = o.pxMiss || []).length < 8) o.pxMiss.push({ t: +o.t.toFixed(2), bar: f, px: c, n: HB.list.length, md }); } }
-      if (draw) hist.push({ t: o.t, red, d: foes.length ? foes[0].d : null });
+      let red = false;   // 紅の帯を読むのは、残りが 2px 以上で画面の内に収まる帯だけ（2px 未満は中央に紅が無いのが描き方どおり）
+      for (const f of foes) if (f.hot >= 0.9 && f.d > 0 && Math.round(Math.max(18, f.w) * f.d / 2) >= 2 && f.x - f.w / 2 >= 0 && f.x + f.w / 2 <= innerWidth) { red = true; o.hotFrames++; const c = px(f); if (c && c[0] > 200 && c[1] < 140 && c[2] < 120) { o.redPx++; if (!o.sample) o.sample = { t: +o.t.toFixed(2), bar: f, px: c }; } else { o.redPxMiss++; if ((o.pxMiss = o.pxMiss || []).length < 8) o.pxMiss.push({ t: +o.t.toFixed(2), bar: f, px: c, n: HB.list.length, md }); } }
       hist = hist.filter((h) => o.t - h.t <= 1.5);
-      if (md === 'broken' && prevMode !== 'broken') {
+      if (md === 'broken' && prevMode !== 'broken') {   // 崩れ切りのコマ自身（帯は空＝0）は前に入れない（入れると一撃の崩しを「飛び」と見分けられない）
         o.breaks++; const any = hist.some((h) => h.red), ds = hist.filter((h) => h.d != null).map((h) => h.d);
         if (any) o.redBefore++; else if (!ds.length) o.noBar++; else if (Math.min(...ds) > 0.2) o.jumped++; else if (o.misses.length < 10) o.misses.push({ t: +o.t.toFixed(2), ei: S.ei, ds: ds.slice(-8) });
       }
+      if (draw) hist.push({ t: o.t, red, d: foes.length ? foes[0].d : null });
       prevMode = md;
       if (ph === 'clear') { o.end = ph; break; }
       if (ph === 'over') { const el = document.querySelector('#ui .res'); if (el && el._go && R.time.real - R.ui._resAt > 1.0) { el._go(); o.restarts = (o.restarts || 0) + 1; } }
