@@ -574,8 +574,7 @@
         x.save(); x.globalCompositeOperation = 'lighter';
         for (let j = 0; j < 120; j++) { const life = 0.4 + 0.7 * hrand(j, 9); if (dtE > life) continue; const a = -Math.PI * (0.02 + 0.96 * hrand(j, 3)), sp = 300 + 700 * hrand(j, 5), vx = Math.cos(a) * sp, vy = Math.sin(a) * sp, px = ix + (hrand(j, 7) - 0.5) * len * 0.3 + vx * dtE, py = iy + vy * dtE + 550 * dtE * dtE, kk = 1 - dtE / life, ln = dtS < HS ? 0.008 : 0.024;
           x.strokeStyle = rgba(cmix(col, '#ffffff', 0.3), kk); x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px - vx * ln, py - (vy + 1100 * dtE) * ln); x.stroke(); }
-        const fk = dtS < HS ? 0.75 : 0.75 * Math.exp(-dtE * 7); if (fk > 0.01) { const g2 = x.createRadialGradient(ix, iy, 0, ix, iy, w * 0.62); g2.addColorStop(0, rgba('#ffffff', 0.85 * fk)); g2.addColorStop(0.25, rgba(col, 0.4 * fk)); g2.addColorStop(1, rgba(col, 0)); x.fillStyle = g2; x.fillRect(-40, -40, w + 80, h + 80); }
-        if (dtS < 1 / 60) { x.fillStyle = 'rgba(255,248,232,.32)'; x.fillRect(-40, -40, w + 80, h + 80); }   // 白い 1 コマ（止めの頭）
+        const fk = dtS < HS ? 1 : Math.exp(-dtE * 9); if (fk > 0.01) { const r0 = 74 * (dtS < HS ? 1 : 1 + 0.4 * dtE), g2 = x.createRadialGradient(ix, iy, 0, ix, iy, r0); g2.addColorStop(0, rgba('#ffffff', 0.95 * fk)); g2.addColorStop(0.3, rgba('#fff0d0', 0.55 * fk)); g2.addColorStop(1, rgba(col, 0)); x.fillStyle = g2; x.beginPath(); x.arc(ix, iy, r0, 0, 7); x.fill(); }   // K1b：白は当たった所の円の光だけ（画面全体を灰に明るめない）
         x.restore(); }
       // 鎚：右上の支点。振りかぶり（ゆっくり）→ 頂で止まる → 落ちる（加速）→ 跳ね返って消える
       const px = w * 1.1, py = iy - 42, R0 = px - ix, aHit = Math.PI, hA = sm(1.1, 1.35, t) * (1 - sm(ts + 0.3, ts + 0.6, t));
