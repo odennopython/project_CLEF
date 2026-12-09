@@ -75,7 +75,7 @@ export function makeSkSpeed(A, ride) {
     S.stat.emit++; };
   const acc = { h: 0, e: 0 };
   // 大きい瞬間（斬り・とどめ・崩し切り・居合切り）の後の 1.5 秒は、しぶきを 1/4 に、葉は舞い上げない（その間は刃の光が主役。隠れ率の上限を守る。docs/121 A-4）
-  if (R.bus) R.bus.on('k', (e) => { if (e && (e.type === 'cut' || e.type === 'issen' || e.type === 'kuzushi' || e.type === 'iaigiri')) S.quiet = 1.5; });
+  if (R.bus) R.bus.on('k', (e) => { if (e && (e.type === 'cut' || e.type === 'issen' || e.type === 'kuzushi' || e.type === 'iaigiri' || e.type === 'deflected' || e.type === 'hit' || e.type === 'parry' || e.type === 'perfect')) S.quiet = Math.max(S.quiet || 0, e.type === 'parry' || e.type === 'perfect' || e.type === 'hit' || e.type === 'deflected' ? 0.6 : 1.5); if (!/skq/.test(Q.get('off') || '')) S.qk = Math.min(S.qk === undefined ? 1 : S.qk, 0.3); });   /* 出来事のコマで、飛んでいる粒をすぐ 0.3 倍に（なじませると +1 コマ目にまだ 0.024 残った） */   /* 弾き・弾かれ・被弾の後も 0.6 秒（刃と刃の光が主役の間） */
   const emitFor = (c, key, v, rdt, wet, k) => {   // c＝人物（root＝乗り物の座標の位置、ext.jy＝跳びの高さ、ext.by＝板の向き）
     if (!c || !c.root || !c.root.visible || c.disposed) return; const X = c.ext || {}, air = (X.jy || 0) > 0.04 || !!X.flip; if (air || v < 1.5) return;
     const rate = (wet > 0.3 ? 30 + 58 * wet : 26) * Math.pow(v / 7, 1.6) * k * (1 + 0.12 * clamp(S.aRaw, 0, 9)) * (S.quiet > 0 ? 0.25 : 1);   // 加速の間は多く上がる（蹴り出し・段が上がった瞬間）   // 1 秒あたりの粒。速いほど多い
@@ -107,14 +107,14 @@ export function makeSkSpeed(A, ride) {
     const Ls = L(), gz = A.group.position.z; let n = 0;
     if (on && rdt > 0 && !(R.state && R.state.paused)) { const wet = wetOf(), S0 = R.combat && R.combat.sim && R.combat.sim(), md = S0 ? S0.mode : '';
       if (md !== 'title' && md !== 'defeat') { emitFor(R.hero || Ls.hero, 'h', v, rdt, wet, 1); const en = Ls.enemy; if (en && md !== 'victory' && md !== 'falling') emitFor(en, 'e', v, rdt, wet, 1); } }
-    bitsStep(rdt, v, gz);
+    bitsStep(rdt, v, gz); S.qk = S.qk === undefined ? 1 : S.qk + ((S.quiet > 0 && !/skq/.test(Q.get('off') || '') ? 0.3 : 1) - S.qk) * (1 - Math.exp(-rdt / 0.04)); const qk = S.qk;   // 大きい瞬間の後は、もう飛んでいる粒も 0.3 倍まで薄める（0.1 秒でなじむ。斬り以外のコマで舞い物が 0.022〜0.029 あった。docs/121 A-6）
     for (let i = NG; i < N; i++) { const p = P[i], k3 = i * 3, k4 = i * 4; if (!p.on) { dat[k4 + 1] = 0; continue; }
       p.age += rdt; if (p.age >= p.life) { p.on = false; dat[k4 + 1] = 0; continue; }
       const u = p.age / p.life; let a;
       if (p.kind === 0) { if (!p.gr) { p.vy -= 9.8 * rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; if (p.y <= 0.02) { p.y = 0.02; p.gr = true; p.life = Math.min(p.life, p.age + 0.16); } } else p.z += v * rdt;   // 落ちた粒は路面と一緒に後ろへ
         a = p.a * (1 - u * u); }
       else { const kd = 1 - Math.exp(-rdt * 5); p.vz += (v * 0.9 - p.vz) * kd; p.vx *= 1 - kd * 0.6; p.vy *= 1 - kd * 0.5; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; a = p.a * Math.min(1, u * 8) * (1 - u) * (1 - u); }
-      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.kind ? p.size * (1 + 1.6 * u) : p.size; dat[k4 + 1] = a; dat[k4 + 2] = p.kind; n++; }
+      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.kind ? p.size * (1 + 1.6 * u) : p.size; dat[k4 + 1] = a * qk; dat[k4 + 2] = p.kind; n++; }
     g.attributes.position.needsUpdate = g.attributes.aD.needsUpdate = true; pts.visible = n > 0 || S.stat.bits > 0; S.stat.wake = n; };
 
   // ── 加速・減速の画（accel）──
