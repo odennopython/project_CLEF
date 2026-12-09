@@ -338,7 +338,7 @@ export function makePresent(o) {
   const offScreen = (e) => { camera.updateMatrixWorld(true); let out = 0; for (const p of [e.head(_pj), e.root.getWorldPosition(V())]) { p.project(camera); if (p.z > 1 || p.x < -1.08 || p.x > 1.08 || p.y < -1.08 || p.y > 1.08) out++; } return out === 2; };
   function killTick(S, rdt) {
     const k = PR.kill; if (!k) return; const e = k.e, X = e.ext, pa = S.pa;
-    if (k.t < 0) { if (pa && pa.kind === 'issen' && S.gt - pa.t0 >= 0.24)   /* combat.js issen の擦れ違い 0.24 秒（docs/98 P） */ { k.t = 0; issenCut(S, k); if (k.final) { e.play('k_struck', { dur: 0.4 }); note('e:k_struck'); k.st = 1; } else { k.st = 0; PR.kill = null; } } return; }
+    if (k.t < 0) { if (pa && pa.kind === 'issen' && S.gt - pa.t0 >= 0.24)   /* combat.js issen の擦れ違い 0.24 秒（docs/98 P） */ { k.t = 0; issenCut(S, k); if (k.final) { e.play('k_struck', { dur: 0.4 }); note('e:k_struck'); k.st = 1; } else { k.st = 0; PR.kill = null; if (!e._wRim && e.rimT > 0) PR.rimOut = { e, r: e.rimT / 0.4 }; /* 倒れない一閃（ボスの形態替えなど）：縁の白（1.2）を 0.4 秒で 0 へ（docs/121 B-24。戻す所が無く、形態替えまで 2.3 秒ほど白いままだった） */ } } return; }
     k.t += rdt; const T = k.t, flow = roadV();
     if (k.st === 1 && T >= 0.30) { k.st = 2; e.play('k_arch', { dur: 0.3 }); note('e:k_arch'); const p = e.chest(V()); fx.flare(p, COL.gold, 0.5, 0.3, 1.1, 1.4); fx.lightAt(p, COL.gold, 0.5, 0.3); e.rimT = 1.6; cam.kick(0.5); FE.kick(0.2, 0.15); }
     if (k.st === 2 && T >= 0.50 && !k.loose) { k.loose = true; const bp = e.board.getWorldPosition(V()), f = k.f;
@@ -561,7 +561,7 @@ export function makePresent(o) {
   //   止めのコマ（CL.stopped）は、判定の時計（main.js）と一緒に、人物・倒れ・待ち手・合図の時間も止める（rdt＝0 で解く）
   PR.update = (rdt) => { const CL = PR.clash; if (CL) CL.pre(); const st = CL && CL.stopped(), r0 = R.time.rdt;
     if (st) R.time.rdt = 1e-9; try { PRupdate(st ? 0 : rdt); SIGNS.update(st ? 0 : rdt); } finally { if (st) R.time.rdt = r0; } if (CL) CL.post(rdt); };
-  const PRupdate = (rdt) => {
+  const PRupdate = (rdt) => { { const o = PR.rimOut; if (o) { if (o.e.disposed || o.e._wRim || PR.kill) PR.rimOut = null; else { o.e.rimT = Math.max(0, o.e.rimT - rdt * o.r); if (o.e.rimT <= 0) PR.rimOut = null; } } }   // B-24：倒れない一閃の縁の白を戻す（次の一閃が来たら止める）
     const S = Cm.sim(), e = getEnemy(), dtG = Cm.live.dtG;
     if (!S) {   // タイトル：主人公だけが滑る
       waiterTick(null, e, rdt);
