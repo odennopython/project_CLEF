@@ -106,7 +106,8 @@
   const OLDF = Q.get('forgev') === '0';   // ?forgev=0：前の決まり（研ぎ ＋5 まで・1 つ +2%。docs/120 §12）
   const TOGI_MAX = OLDF ? 5 : 100, TOGI_TOT = 0.025;   // 研ぎ（docs/120 §12、オーナーの決定 2026-12-09）：＋1 ずつ上限 ＋100。威力の足しは 2.5%×√(研ぎ/100)＝＋1 で 0.25%・＋25 で 1.25%・＋100 で 2.5%。
   //   ＋100 でも 1 段上の刀の基の威力に届かない（段の一番強い刀×1.025 ＜ 次の段の一番弱い刀）。強さの大半は刀の基の威力とアビリティ。アビリティは研ぎで変わらない（§8 S-7）
-  const togiK = (n) => (OLDF ? 0.02 * n : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));
+  const TOGI_LIN = Q.get('togic') === 'lin';   // ?togic=lin：直線（＋100 で同じ 2.5%。オーナーが比べる用、C-22b）
+  const togiK = (n) => (OLDF ? 0.02 * n : TOGI_LIN ? TOGI_TOT * Math.min(TOGI_MAX, n) / 100 : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));
   const abVal = (s) => (s.ab === 'tama' || s.ab === 'heal' ? s.v : Math.min(s.ab === 'win' ? CAP.win : CAP.pct, s.v));
   const powOf = (s, togi) => Math.min(CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0)) * 1e5) / 1e5)   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
   let MODS = null;

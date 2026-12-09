@@ -98,7 +98,7 @@
   const put = (x, s, cx, y, len, o = {}) => { const d = o.drawn == null ? 1 : o.drawn, left = len * W().sugata(s).len * (d < 1 ? d + 1.04 : 1), right = len * 0.335; W().drawSword(x, s, cx + (left - right) / 2, y, len, Object.assign({ glow: 0 }, o)); };
   const tint = (s) => { const c = hexRGB(s.look.saya), lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; return cmix(s.look.saya, s.tier === 4 ? '#e8f4ff' : '#fff3d2', lum < 0.14 ? 0.78 : 0.42); };   // 鞘の色の光（暗い鞘は白へ寄せる）
   const pwS = (s, togi) => '×' + W().powAt(s.id, togi || 0).toFixed(2);
-  const tgP = (n) => '＋' + W().togiPct(n).toFixed(2) + '%';   // 研ぎの威力の足し（docs/120 §12）：1 つの伸びは小さいので割合の 2 桁で見せる
+  const tgP = (n) => '＋' + W().togiPct(n).toFixed(1) + '%';   // 研ぎの威力の足し（docs/120 §12）：1 つの伸びは小さいので割合の 2 桁で見せる
   const DARK = '#07050b';
   // 漆の床への映り：draw(ctx) を床の線 fl で折り返して薄く描き、下へ沈める
   const lacquer = (x, w, fl, hgt, draw, col, a) => { x.save(); x.beginPath(); x.rect(0, fl, w, hgt); x.clip(); x.translate(0, 2 * fl); x.scale(1, -1); x.globalAlpha = a || 0.3; draw(x); x.restore();
@@ -200,7 +200,7 @@
   const stats = (s, eq, togi, short) => { const S = W(), d = S.powAt(s.id, togi || 0) - S.power(eq.id), ab = S.AB[s.ab];
     return `<div class="dst"><div class="k">威力</div><div class="v"><span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? '相手の構えを崩す量' : `使っている${eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d).toFixed(2)}`}</span></div>`
       + `<div class="k">${ab.name}</div><div class="v">${S.abShort(s.id).replace(ab.name, '').trim()}</div>${short ? '' : `<div class="s">${S.abText(s.id, togi).replace(/（.*?）/g, '')}</div>`}</div>`
-      + (short ? '' : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(togi)}${(togi || 0) < S.TOGI_MAX ? `（同じ刀が出ると ${tgP((togi || 0) + 1)}）` : '。研ぎは上限です。次からは玉鋼に戻します'}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
+      + (short ? '' : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(togi)}${(togi || 0) >= S.TOGI_MAX ? '。研ぎは上限です。次からは玉鋼に戻します' : S.togiPct((togi || 0) + 1) - S.togiPct(togi || 0) >= 0.1 ? `（同じ刀が出ると ${tgP((togi || 0) + 1)}）` : ''}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
   // 詳細：持っている刀だけ開く。段ごとに舞台が違う
   function openDetail(id) {
     const S = W(), s = S.get(id); if (!s || !S.has(id)) return null; const T = S.TIERS[s.tier], hi = s.tier >= 3;
