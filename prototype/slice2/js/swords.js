@@ -91,7 +91,7 @@
   const fresh = () => ({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 } }, eq: 'mumei', pulls: 0, cK: 0, cJ: 0, tK: 0, tJ: 0, seen: 0, log: [] });   // cK・cJ＝国宝刀・神器刀が鍛冶に入ってから打った回数（戻らない）、tK・tJ＝選び札の枚数
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x, hi) => (typeof x === 'number' && isFinite(x) && x > 0 ? Math.min(Math.floor(x), hi) : 0);
   const fill = (o) => { const r = fresh();
-    if (isObj(o.own)) for (const k of Object.keys(o.own)) if (BY[k] && isObj(o.own[k])) r.own[k] = { n: Math.max(1, num(o.own[k].n, 1e6)), togi: num(o.own[k].togi, 5), at: num(o.own[k].at, 1e7) };
+    if (isObj(o.own)) for (const k of Object.keys(o.own)) if (BY[k] && isObj(o.own[k])) r.own[k] = { n: Math.max(1, num(o.own[k].n, 1e6)), togi: num(o.own[k].togi, TOGI_MAX), at: num(o.own[k].at, 1e7) };
     r.own.mumei = r.own.mumei || { n: 1, togi: 0, at: 0 };
     r.eq = typeof o.eq === 'string' && r.own[o.eq] ? o.eq : 'mumei';
     r.pulls = num(o.pulls, 1e7); for (const k of ['cK', 'cJ']) r[k] = num(o[k], 1e7); for (const k of ['tK', 'tJ']) r[k] = num(o[k], 999); r.seen = num(o.seen, 1);
@@ -103,9 +103,12 @@
   const save = () => { if (Q.get('nosave') === '1') return true; try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { return false; } };
 
   // ───────────────────────── 威力とアビリティ（combat.js が毎回読む。装備を変えた時だけ作り直す） ─────────────────────────
-  const TOGI_POW = 0.02;   // 研ぎ 1 つにつき威力 +2%（＋5 で +10%）。アビリティは研ぎで変わらない（§8 S-7）
+  const OLDF = Q.get('forgev') === '0';   // ?forgev=0：前の決まり（研ぎ ＋5 まで・1 つ +2%。docs/120 §12）
+  const TOGI_MAX = OLDF ? 5 : 100, TOGI_TOT = 0.025;   // 研ぎ（docs/120 §12、オーナーの決定 2026-12-09）：＋1 ずつ上限 ＋100。威力の足しは 2.5%×√(研ぎ/100)＝＋1 で 0.25%・＋25 で 1.25%・＋100 で 2.5%。
+  //   ＋100 でも 1 段上の刀の基の威力に届かない（段の一番強い刀×1.025 ＜ 次の段の一番弱い刀）。強さの大半は刀の基の威力とアビリティ。アビリティは研ぎで変わらない（§8 S-7）
+  const togiK = (n) => (OLDF ? 0.02 * n : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));
   const abVal = (s) => (s.ab === 'tama' || s.ab === 'heal' ? s.v : Math.min(s.ab === 'win' ? CAP.win : CAP.pct, s.v));
-  const powOf = (s, togi) => Math.min(CAP.pow, Math.round(s.pow * (1 + TOGI_POW * (togi || 0)) * 1000) / 1000);
+  const powOf = (s, togi) => Math.min(CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0)) * 1e5) / 1e5)   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
   let MODS = null;
   const LAB = { cut: ['cut'], ctr: ['counter', 'counterMik', 'debana'], waza: ['back', 'kaze', 'kuzushi', 'iaigiri'] };
   const makeMods = () => { const s = BY[P.eq] || BY.mumei, togi = (P.own[s.id] || {}).togi || 0, v = abVal(s, togi), m = { id: s.id, tier: s.tier, pow: powOf(s, togi), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, ab: s.ab, v };
@@ -452,6 +455,7 @@
     tierOf: (id) => (BY[id] ? TIERS[BY[id].tier] : null),
     owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
     LOOK, zanOn: () => ZC.k > 0 || ZC.live > 0, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n, zan: ZC.n, zanK: +ZC.k.toFixed(2), zanW: +(ZC.w || 0).toFixed(1), zanY: +(ZC.y || 0).toFixed(2), zanPos: ZC.pos ? [ZC.pos.x, ZC.pos.y, ZC.pos.z] : null }), zanP: ZP, hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
+    TOGI_MAX, togiPct: (n) => togiK(n || 0) * 100,   // 研ぎの威力の足し（%）
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },
@@ -460,7 +464,7 @@
     // 鍛冶から：持ち物に足す。被り＝研ぎ +1（上限 +5）。上限を越えた分は玉鋼に戻す（量は forge.js の REFUND）
     add: (id, refund) => { const s = BY[id]; if (!s) return null; const o = P.own[id]; let r;
       if (!o) { P.own[id] = { n: 1, togi: 0, at: Date.now() / 1000 | 0 }; r = { id, isNew: true, togi: 0, refund: 0 }; }
-      else { o.n++; if (o.togi < 5) { o.togi++; r = { id, isNew: false, togi: o.togi, refund: 0 }; } else r = { id, isNew: false, togi: 5, refund: refund ? refund(s) : 0 }; }
+      else { o.n++; if (o.togi < TOGI_MAX) { o.togi++; r = { id, isNew: false, togi: o.togi, refund: 0 }; } else r = { id, isNew: false, togi: TOGI_MAX, refund: refund ? refund(s) : 0 }; }
       P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); return r; },
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },

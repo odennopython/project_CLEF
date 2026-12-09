@@ -72,9 +72,8 @@
 :is(.kz-swd,.kz-show) .dst .s{font-family:var(--f-got);font-size:12px;letter-spacing:.02em;color:var(--t2);white-space:normal;line-height:1.5}
 .kz-swd .dst>.s{margin-top:6px}
 .kz-swd .dtg{margin:20px 0 12px;display:flex;align-items:center;gap:12px;font-family:var(--f-got);font-size:12px;letter-spacing:.06em;color:var(--t2)}
-.kz-swd .pips{display:inline-flex;gap:6px}
-.kz-swd .pips i{width:7px;height:7px;border:1px solid var(--t2);transform:rotate(45deg)}
-.kz-swd .pips i.on{background:var(--gold);border-color:var(--gold)}
+.kz-swd .dtg>span:first-child{flex:none;white-space:nowrap}
+.kz-swd .tgn{flex:none;white-space:nowrap;font-size:20px;letter-spacing:0;color:var(--t1)}
 .kz-bar .go.now{color:var(--t2)}
 .kz-bar .go small,.kz-show .res .bar .go small{margin-left:12px;font-family:var(--f-got);font-size:13px;letter-spacing:.04em;color:var(--t2)}
 
