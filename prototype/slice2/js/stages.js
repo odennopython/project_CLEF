@@ -218,7 +218,7 @@
     basicTaught: () => !!(P.shown.cut || P.cleared[1]),   // 基本の教え（弾き・斬りの指の形）は一度きり。ステージごとに読み直すので、保存で覚える（docs/78 §38）
     taught: (kind) => { if (!P.shown[kind]) { P.shown[kind] = 1; write(); } },
     // 環：ステージ1をクリアしたら開く（?ring は確かめ用にいつでも）。到達した層（P.ring.best＝負けずに越えた層の数）
-    ringOpen: () => !!P.cleared[1],
+    ringNeed: 3, ringOpen: () => !!P.cleared[3],   // docs/110 §8 S-6：エンドレスはステージ 3 クリア（崩し切りを手に入れた時）で開く。ホーム・ステージ選択の「開け方」の文は ringNeed を読む
     ringBest: () => P.ring.best,
     // 保存の次に遊ぶステージ（クリア済みの次。無ければ最後のステージ）
     //   定義の無い番号は飛ばす（ステージ 4 が無い間も 5 へ進める）。全部クリア済みなら 1（周回。技は残る）

@@ -213,7 +213,7 @@
 
   // ───────────────────────── 景を巡る（ステージ選択） ─────────────────────────
   const SKY = { 1: ['#1c3f8f', '#2f62b0', '#4d86c7'], 2: ['#2b2a63', '#6e4673', '#b06a6a'], 3: ['#121542', '#3a3470', '#7a5f86'], 4: ['#0b0f22', '#18213e', '#2a3858'], 5: ['#1a2150', '#5e5288', '#b5859a'], ring: ['#0e0b22', '#211c45', '#3a2f5e'] };
-  const tintCss = (k) => { const c = SKY[k] || SKY[1]; return `linear-gradient(180deg,${c[0]}f2 0%,${c[1]}de 38%,${c[2]}b8 62%,rgba(24,17,46,.94) 84%)`; };
+  const tintCss = (k) => { const c = SKY[k] || SKY[1]; return `linear-gradient(180deg,${c[0]}f7 0%,${c[1]}f0 38%,${c[2]}e0 62%,rgba(24,17,46,.96) 84%)`; };
   const lockWhy = (k) => (k === 'ring' ? `ステージ ${(SG() && SG().ringNeed) || 3} をクリアすると開きます` : `ステージ ${k - 1} をクリアすると開きます`);
   function openSelect() {
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
@@ -307,10 +307,10 @@
       item('曲', slider(PREF.bgm, (v, end) => { PREF.bgm = v; applyVol(); if (end) savePref(); })),
       item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } }))));
     body.appendChild(grp('画面',
-      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次に起動したときに変わります。'),
+      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次の起動から変わります。'),
       item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '刀を弾いたときの光り方を変えます。'),
       item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => setMot('shake', v))),
-      item('頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }), '主人公と相手の頭の上に、命のバーを出します。')));
+      item('頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }), '頭の上に、命のバーを出します。')));
     body.appendChild(grp('操作',
       item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), '対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
     // 進行の消去：二度押し。一度目で下の行に確かめの文が出て（右の字の幅は変えない＝docs/113 A-10）、4 秒で戻る。消したら読み直す
@@ -318,34 +318,53 @@
     const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
       clearTimeout(er._arm); R.bus.emit('progress:erase'); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
     const erI = item('進行を消す', er, 'クリアの記録と覚えた技を、すべて消します。' + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
+    // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
+    //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
+    const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
+    const pp = $('a', 'act press', '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
     body.appendChild(grp('記録', erI,
-      item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' }))));
+      item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' })),
+      item('プライバシーポリシー', pp)));
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
 
   // ───────────────────────── クレジット ─────────────────────────
-  const MIT = 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const cred = (r, v, m, full) => `<div class="c"><div class="r">${r}</div><div class="v">${v}</div>${m ? `<div class="m">${m}</div>` : ''}${full ? `<details><summary>許諾の全文</summary><pre>${esc(full)}</pre></details>` : ''}</div>`;
+  // 許諾の全文：assets/legal/legal.json（tools/legal_build.py が元の文からまとめる）を読んで、アプリの中の一枚に出す。新しい窓（target=_blank）は開かない＝WKWebView でも読める（docs/114 §9.5）
+  let legalP = null;
+  const legal = () => (legalP = legalP || fetch('assets/legal/legal.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('legal ' + r.status)))).catch((e) => { legalP = null; throw e; }));
+  function openLegal(title, keys) {
+    const { body } = sheet('legal', 'kz-cred kz-legal', '許諾の全文', 'credits', { back: '戻る' });
+    body.innerHTML = `<div class="c"><div class="v">${esc(title)}</div></div><pre>読み込んでいます</pre>`; const pre = body.querySelector('pre');
+    legal().then((j) => { pre.textContent = keys.map((k) => j[k] || '').filter(Boolean).join('\n\n────────\n\n') || '許諾の文を読み込めませんでした。'; }).catch(() => { pre.textContent = '許諾の文を読み込めませんでした。通信のできる所で、もう一度開いてください。'; });
+  }
+  // 1 つの項：役割（小さな見出し）・名前・著作権と許諾の名前・「許諾の全文」（押すと上の一枚）
+  const cred = (r, v, m, keys) => `<div class="c"><div class="r">${r}</div><div class="v">${v}</div>${m ? `<div class="m">${m}</div>` : ''}${keys ? `<button type="button" class="lnk" data-legal="${keys}" data-title="${esc(v)}">許諾の全文</button>` : ''}</div>`;
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
-    const lnk = (href, t) => `<a class="lnk" href="${href}" target="_blank" rel="noopener">${t}</a>`;
+    const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     body.innerHTML = cred('タイトル', '風切　KAZEKIRI', '') +
       cred('制作', 'project clef', '') +
-      cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', null) +
-      cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。') +
-      `<div class="c">${lnk('assets/fonts/OFL-ShipporiMincho.txt', '許諾の全文（Shippori Mincho）')}${lnk('assets/fonts/OFL-ZenKakuGothicNew.txt', '許諾の全文（Zen Kaku Gothic New）')}</div>` +
-      cred('3D', 'three.js r187', 'Copyright © 2010–2025 three.js authors. MIT License。KTX2 の変換に Basis Universal（Apache License 2.0）を使用しています。', 'Copyright © 2010-2025 three.js authors\n\n' + MIT) +
-      cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2025 pixiv Inc. MIT License。', 'Copyright (c) 2019-2025 pixiv Inc.\n\n' + MIT) +
+      cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', 'ofl-shippori') +
+      cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
+      cred('3D', 'three.js r187', 'Copyright © 2010-2026 three.js authors. MIT License。', 'three') +
+      cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2026 pixiv Inc. MIT License。', 'three-vrm') +
+      cred('画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。KTX2 の画像を端末に合う形へ変換するのに使用しています。', 'basis') +
+      cred('画像の読み込み', 'zstddec', 'Copyright (c) 2020 Don McCurdy. MIT License。Zstandard の部分は Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License。', 'zstddec') +
+      cred('画像の読み込み', 'ktx-parse', 'Copyright (c) 2020 Don McCurdy. MIT License。', 'ktx-parse') +
+      (NATIVE || Q.has('credall') ? cred('アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
+        cred('App 内課金', 'capacitor-plugin-cdv-purchase 13.20', 'MIT License。配布元は j3k0/cordova-plugin-purchase です。', 'mit') : '') +
       cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。') +
       '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>';
+    body.querySelectorAll('[data-legal]').forEach((b) => press(b, () => openLegal(b.dataset.title, b.dataset.legal.split(',')), { snd: 'ui_move' }));
     // 音の出所（サウンド担当の assets/audio/licenses.json）。無い・読めない時は「コードで合成」
     const a = body.querySelector('[data-audio] .m');
     const A = R.audio || {}, src = A.licenses && typeof A.licenses === 'object' ? Promise.resolve(A.licenses) : fetch(typeof A.licenses === 'string' ? A.licenses : 'assets/audio/licenses.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null));   // サウンド担当が R.audio.licenses（中身か場所）を出していればそれを
     src.then((j) => {
       const list = Array.isArray(j) ? j : j && (j.items || j.assets || j.files || j.sounds) ? (j.items || j.assets || j.files || j.sounds) : j && typeof j === 'object' ? Object.entries(j).map(([k, v]) => Object.assign({ file: k }, typeof v === 'object' ? v : { license: v })) : null;
       if (!list || !list.length) { a.textContent = '曲と効果音は録音素材を使わず、すべてプログラムで鳴らしています。'; return; }
-      a.innerHTML = list.map((x) => esc([x.title || x.name || x.file, x.author || x.by || x.artist, x.license, x.url || x.source].filter(Boolean).join(' — '))).join('<br>');
+      a.innerHTML = '曲は、長さと音量を加工して使っています。<br><br>' + list.map((x) => esc([x.title || x.name || x.file, x.author || x.by || x.artist, x.license, x.url || x.source].filter(Boolean).join(' — '))).join('<br>');
     }).catch(() => { a.textContent = '曲と効果音は録音素材を使わず、すべてプログラムで鳴らしています。'; });
   }
 

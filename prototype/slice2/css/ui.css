@@ -110,7 +110,7 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 /* 入口の列：印と名前。左端は上の字と同じ線に乗る。上の細い線で「ここから下は行き先」を分ける */
 .kz-home .ents{display:flex;margin-top:4px;padding-top:6px;border-top:1px solid var(--hair)}
 .kz-home .ent{position:relative;flex:1 1 0;min-width:0;height:68px;display:flex;flex-direction:column;justify-content:center;gap:7px;color:var(--t1)}
-.kz-home .ent .ic{position:relative;width:26px;height:26px;filter:drop-shadow(0 1px 4px rgba(var(--ink-rgb),.7))}
+.kz-home .ent .ic{position:relative;width:28px;height:28px;filter:drop-shadow(0 1px 4px rgba(var(--ink-rgb),.7))}
 .kz-home .ent .nm{font-size:15px;line-height:1;letter-spacing:.12em;white-space:nowrap}
 .kz-home .ent .new{position:absolute;right:-7px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--beni)}
 .kz-home .ent.lock .ic,.kz-home .ent.lock .nm{opacity:.4}
@@ -218,6 +218,7 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-sl.zero .kn{background:var(--ink);border:1.5px solid var(--t2);box-sizing:border-box}
 .kz-item .act{position:relative;height:46px;min-width:56px;padding-left:28px;text-align:right;white-space:nowrap;font-size:16px;letter-spacing:.14em;color:var(--t1)}
 .kz-item .act::before{content:'';position:absolute;left:0;top:50%;width:18px;height:1px;background:linear-gradient(90deg,rgba(var(--paper-rgb),0),rgba(var(--paper-rgb),.7))}   /* 押せる印：風の線の短い物（docs/112 §4.4） */
+.kz-item a.act{display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .kz-item .act.warn{color:var(--beni)}
 .kz-item .act.warn::before{background:linear-gradient(90deg,rgba(var(--beni-rgb),0),rgba(var(--beni-rgb),.8))}
 .kz-ver{margin:8px 0 40px;font-family:var(--f-min);font-size:13px;letter-spacing:.2em;color:var(--t2)}
@@ -239,7 +240,8 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-cred summary,.kz-cred .lnk{position:relative;font-family:var(--f-min);font-size:14px;letter-spacing:.1em;color:var(--t1);list-style:none;height:44px;padding-left:28px;display:flex;align-items:center;cursor:pointer;text-decoration:none}
 .kz-cred summary::before,.kz-cred .lnk::before{content:'';position:absolute;left:0;top:50%;width:18px;height:1px;background:linear-gradient(90deg,rgba(var(--paper-rgb),0),rgba(var(--paper-rgb),.7))}
 .kz-cred summary::-webkit-details-marker{display:none}
-.kz-cred pre{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:var(--t2);white-space:pre-wrap;margin:6px 0 0}
+.kz-cred pre{font-family:var(--f-got);font-size:13px;line-height:1.6;color:var(--t2);white-space:pre-wrap;word-break:break-word;margin:6px 0 0;-webkit-user-select:text;user-select:text}
+.kz-cred button.lnk{width:auto}
 
 /* ── 章の札（選んだ景へ入った時・次の景へ進んだ時）：右上に縦組みの景の名、下に触れる合図の輪 ── */
 .kz-card .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ink-rgb),.38),rgba(var(--ink-rgb),0) 40%,rgba(var(--ink-rgb),0) 70%,rgba(var(--ink-rgb),.4))}
