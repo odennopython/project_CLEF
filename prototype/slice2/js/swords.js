@@ -295,12 +295,19 @@
     kunikuzushi: [1.0, 1.1, 1.3, 0.15, 0.9], yamadachi: [0.8, 1.04, 1.28, 0.16, 0.92], uminari: [1.7, 1.06, 0.95, 0.1, 1.15], kikoku: [0.45, 0.96, 1.05, 0.2, 0.92], hoshiotoshi: [1.3, 1.08, 0.9, 0.08, 0.8],
     arashiyobi: [1.5, 1.0, 1.1, 0.13, 0.78], tsukihami: [2.0, 0.98, 0.9, 0.09, 1.0], hyakkigiri: [1.0, 0.9, 1.2, 0.14, 0.92], jinarashi: [0.7, 1.1, 1.35, 0.12, 0.92], yashamaru: [1.25, 1.02, 1.0, 0.18, 1.1],
     murakumo: [0.12, 1.1, 1.05, 0.14, 0.92], yata: [1.4, 1.06, 1.0, 0.1, 1.2], yasakani: [2.2, 1.0, 0.92, 0.1, 1.0] };
-  const sugata = (s) => { const a = SG_ID[s.id] || SG_TIER[s.tier] || SG_TIER[1]; return { sori: a[0], len: a[1], w: a[2], kis: a[3], pos: a[4] }; };
+  // K1（docs/123 §11）：侍刀・名刀・宝刀の残りにも 1 振りずつ姿を持たせる（名から受ける感じで決めた値。実在の寸法ではない）。?k1=0 で前（段の値）
+  const K1 = Q.get('k1') !== '0';
+  if (K1) Object.assign(SG_ID, { mumei: [0.85, 0.94, 0.96, 0.09, 0.92], tetsugoshirae: [0.55, 0.97, 1.14, 0.1, 0.92], kurozaya: [1.0, 0.91, 0.9, 0.08, 0.95], shuzaya: [1.15, 0.98, 0.96, 0.1, 0.88], kogarashi: [1.3, 0.93, 0.88, 0.09, 1.12],
+    shigure: [1.1, 1.0, 0.95, 0.1, 0.85], kagerou: [0.85, 1.04, 1.0, 0.11, 1.0], yuudachi: [1.25, 0.97, 1.02, 0.1, 0.92], yukiore: [0.7, 1.02, 1.18, 0.11, 0.92], momiji: [1.35, 0.95, 0.94, 0.12, 1.08],
+    satsu: [0.9, 1.07, 0.92, 0.1, 0.85], oboro: [1.2, 1.0, 1.0, 0.1, 1.0], mio: [1.55, 1.04, 0.95, 0.1, 0.8], kasumi: [1.05, 0.98, 1.08, 0.13, 0.92] });
+  //   amp＝小さい絵（一覧の行・十振り）で姿の差を読めるよう、1 からのずれを広げる：{ k：反り・身幅のずれの倍, kl：長さのずれの倍, b：反りの底上げ }
+  const sugata = (s, amp) => { const a = SG_ID[s.id] || SG_TIER[s.tier] || SG_TIER[1], r = { sori: a[0], len: a[1], w: a[2], kis: a[3], pos: a[4] };
+    if (amp && K1) { r.sori = Math.max(0.08, (1 + (r.sori - 1) * amp.k) * (amp.b || 1)); r.len = 1 + (r.len - 1) * (amp.kl || amp.k); r.w = 1 + (r.w - 1) * amp.k; } return r; };
   // 金具の陰影（docs/123 §9）：上から光が当たる丸い金物。上の縁が照り、下が陰り、底に返りの光
   const metalG = (ctx, col, y0, y1) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, mix(col, '#ffffff', 0.6)); g.addColorStop(0.2, mix(col, '#ffffff', 0.18)); g.addColorStop(0.5, col); g.addColorStop(0.84, mix(col, '#000000', 0.55)); g.addColorStop(1, mix(col, '#000000', 0.3)); return g; };
   function drawSword(ctx, s, x, y, len, o) {
     o = o || {}; const T = TIERS[s.tier], Lk = s.look, sil = !!o.sil, drawn = o.drawn == null ? 1 : o.drawn, seed = (s.i || 0) * 1.37;
-    const sg = sugata(s), bl = len * sg.len, sori = len * 0.035 * sg.sori, w0 = len * 0.046 * sg.w * (o.thick || 1), N = 64, k0 = 1 - sg.kis;   // thick＝小さい行で鞘と柄巻が読める太さ（docs/123 §9）
+    const sg = sugata(s, o.amp), bl = len * sg.len, sori = len * 0.035 * sg.sori, w0 = len * 0.046 * sg.w * (o.thick || 1), N = 64, k0 = 1 - sg.kis;   // thick＝小さい行で鞘と柄巻が読める太さ（docs/123 §9）
     const P0 = (u) => { const xx = x - u * bl, yb = y - sori * Math.sin(Math.PI * Math.min(1, 0.92 * Math.pow(u, 0.92 / sg.pos))) - sori * 0.6 * u; return [xx, yb]; };
     const W = (u) => w0 * (1 - 0.32 * u) * (u > k0 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - k0) / sg.kis, 2))) * 0.85 + 0.15 * (1 - (u - k0) / sg.kis) : 1);
     ctx.save(); ctx.lineJoin = 'round';
