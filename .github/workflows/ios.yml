@@ -1,0 +1,269 @@
+# 風切 KAZEKIRI：iOS アプリを GitHub Actions の Mac で作り、TestFlight へ上げる（手順は docs/114）。
+#   動かし方：Actions の「iOS → TestFlight」で Run workflow（手で）、または v1.2.3 の形のタグを push する。
+#   版の番号（CFBundleShortVersionString）：タグなら v を外した物 → 手で入れた版 → 最後の v タグの末尾を 1 上げた物 → app/package.json の version の順に決める。
+#   ビルドの番号（CFBundleVersion）：<実行の通し番号>.<再実行の回数>（毎回上がる。App Store Connect は同じ版の中で同じ番号を受け付けない）。
+#   署名：App Store Connect API キーで、証明書の倉庫を持たずに行う。既定（export-signs）は、署名せずに archive し、書き出しの時に
+#     Apple の雲の配布証明書で署名する（開発用の証明書と登録した端末が要らない）。auto は archive から自動署名する（登録した端末が 1 台以上要る）。
+#   秘密（Settings → Secrets and variables → Actions）：ASC_KEY_ID、ASC_ISSUER_ID、ASC_KEY_P8（.p8 を base64 にした物）、APPLE_TEAM_ID、IOS_BUNDLE_ID。
+#   秘密の値はログに出さない（GitHub が伏せ字にする。ここでも echo しない）。鍵のファイルは最後に消す。
+name: iOS → TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 版の番号（例 1.0.0）。空なら自動（最後の v タグの次、タグが無ければ app/package.json）
+        required: false
+        default: ''
+      signing:
+        description: 署名の仕方（export-signs＝端末の登録が要らない・既定／auto＝archive から自動署名）
+        type: choice
+        options: [export-signs, auto]
+        default: export-signs
+      upload:
+        description: TestFlight へ上げる（外すと作るだけ）
+        type: boolean
+        default: true
+      xcode:
+        description: Xcode の版（例 26.6）。空ならランナーの既定
+        required: false
+        default: ''
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      SIGNING: ${{ inputs.signing || 'export-signs' }}
+      UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: 作業の置き場
+        run: |
+          echo "BUILD_DIR=$RUNNER_TEMP/kz-build" >> "$GITHUB_ENV"
+          echo "KEY_DIR=$RUNNER_TEMP/kz-keys" >> "$GITHUB_ENV"
+
+      - name: 秘密が揃っているか（値は出さない）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          set -euo pipefail
+          miss=()
+          for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID IOS_BUNDLE_ID; do [ -n "${!n:-}" ] || miss+=("$n"); done
+          if [ ${#miss[@]} -gt 0 ]; then echo "::error::GitHub の Secrets が足りない：${miss[*]}（docs/114 §5）"; exit 1; fi
+          [[ "$IOS_BUNDLE_ID" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "::error::IOS_BUNDLE_ID の形が違う（例 com.yourname.kazekiri）"; exit 1; }
+          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID は英大文字と数字の 10 文字"; exit 1; }
+          echo "揃っている"
+
+      - name: Xcode を選ぶ
+        env:
+          XCODE: ${{ inputs.xcode }}
+        run: |
+          set -euo pipefail
+          if [ -n "${XCODE:-}" ]; then
+            [[ "$XCODE" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "::error::xcode の形が違う"; exit 1; }
+            sudo xcode-select -s "/Applications/Xcode_${XCODE}.app"
+          fi
+          xcodebuild -version
+          ls -d /Applications/Xcode*.app
+
+      - name: 版とビルドの番号
+        id: ver
+        env:
+          IN_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF_NAME#v}"; from="タグ"
+          elif [ -n "${IN_VERSION:-}" ]; then V="$IN_VERSION"; from="手で入れた版"
+          else
+            last="$(git tag -l 'v[0-9]*' --sort=-v:refname | head -n 1)"
+            if [ -n "$last" ]; then
+              IFS=. read -r a b c <<< "${last#v}"; V="${a}.${b:-0}.$(( ${c:-0} + 1 ))"; from="最後のタグ ${last} の次"
+            else V="$(node -p "require('./app/package.json').version")"; from="app/package.json"; fi
+          fi
+          [[ "$V" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::版の番号の形が違う：$V（例 1.0.0）"; exit 1; }
+          B="${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"; echo "build=$B" >> "$GITHUB_OUTPUT"
+          echo "版 $V（${from}）、ビルド $B"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: npm install
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: web を写す（prototype/slice2 → app/www）と中身の確かめ
+        working-directory: app
+        run: node scripts/copy-web.mjs
+
+      - name: 設定の確かめ
+        working-directory: app
+        run: node scripts/check-config.mjs
+
+      - name: npx cap sync ios
+        working-directory: app
+        run: npx cap sync ios
+
+      - name: バンドル ID を差し替える（この実行の中だけ）
+        working-directory: app/ios/App
+        env:
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          set -euo pipefail
+          perl -pi -e 's/PRODUCT_BUNDLE_IDENTIFIER = com\.example\.kazekiri;/PRODUCT_BUNDLE_IDENTIFIER = $ENV{IOS_BUNDLE_ID};/g' App.xcodeproj/project.pbxproj
+          n="$(grep -c "PRODUCT_BUNDLE_IDENTIFIER = ${IOS_BUNDLE_ID};" App.xcodeproj/project.pbxproj || true)"
+          [ "$n" -ge 2 ] || { echo "::error::バンドル ID を差し替えられない"; exit 1; }
+          echo "差し替えた（$n 箇所）"
+
+      - name: API キーを置く
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$KEY_DIR" ~/.appstoreconnect/private_keys
+          f="$KEY_DIR/AuthKey_${ASC_KEY_ID}.p8"
+          if printf '%s' "$ASC_KEY_P8" | grep -q -- '-----BEGIN'; then printf '%s\n' "$ASC_KEY_P8" > "$f"   # base64 にせず中身をそのまま入れた時
+          else printf '%s' "$ASC_KEY_P8" | tr -d ' \r\n' | base64 --decode > "$f"; fi
+          grep -q -- '-----BEGIN PRIVATE KEY-----' "$f" || { echo "::error::ASC_KEY_P8 が .p8 の中身にならない（base64 にした .p8 を入れる。docs/114 §5）"; exit 1; }
+          cp "$f" ~/.appstoreconnect/private_keys/   # altool はここから読む
+          echo "KEY_PATH=$f" >> "$GITHUB_ENV"
+
+      - name: Swift のパッケージを解決
+        working-directory: app/ios/App
+        run: xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App
+
+      - name: archive
+        working-directory: app/ios/App
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          V: ${{ steps.ver.outputs.version }}
+          B: ${{ steps.ver.outputs.build }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$BUILD_DIR"
+          args=(-project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS'
+                -archivePath "$BUILD_DIR/App.xcarchive" archive
+                DEVELOPMENT_TEAM="$APPLE_TEAM_ID" MARKETING_VERSION="$V" CURRENT_PROJECT_VERSION="$B")
+          if [ "$SIGNING" = "auto" ]; then
+            args+=(CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates
+                   -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          else
+            args+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
+          fi
+          xcodebuild "${args[@]}"
+
+      - name: export（App Store Connect 向けに署名した ipa）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          cat > "$BUILD_DIR/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$BUILD_DIR/ExportOptions.plist" > /dev/null
+          xcodebuild -exportArchive -archivePath "$BUILD_DIR/App.xcarchive" -exportPath "$BUILD_DIR/export" \
+            -exportOptionsPlist "$BUILD_DIR/ExportOptions.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls -la "$BUILD_DIR/export"
+
+      - name: ipa の中身を確かめる
+        env:
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+          V: ${{ steps.ver.outputs.version }}
+          B: ${{ steps.ver.outputs.build }}
+        run: |
+          set -euo pipefail
+          ipa="$(find "$BUILD_DIR/export" -maxdepth 1 -name '*.ipa' | head -n 1)"
+          [ -n "$ipa" ] || { echo "::error::ipa が出来ていない"; exit 1; }
+          echo "IPA=$ipa" >> "$GITHUB_ENV"
+          x="$BUILD_DIR/ipa"; rm -rf "$x"; mkdir -p "$x"; unzip -q "$ipa" -d "$x"
+          app="$(find "$x/Payload" -maxdepth 1 -name '*.app' | head -n 1)"; pl="$app/Info.plist"
+          got() { /usr/libexec/PlistBuddy -c "Print :$1" "$pl"; }
+          [ "$(got CFBundleIdentifier)" = "$IOS_BUNDLE_ID" ] || { echo "::error::バンドル ID が違う"; exit 1; }
+          [ "$(got CFBundleShortVersionString)" = "$V" ] || { echo "::error::版の番号が違う"; exit 1; }
+          [ "$(got CFBundleVersion)" = "$B" ] || { echo "::error::ビルドの番号が違う"; exit 1; }
+          for f in public/index.html public/native/iap.json public/native/kz-save.js public/js/iap.js public/vendor/three@0.187.0/build/three.module.js public/slice/assets/lab_b.glb; do
+            [ -f "$app/$f" ] || { echo "::error::ipa に無い：$f"; exit 1; }
+          done
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements :- "$app" 2>/dev/null | grep -q application-identifier || { echo "::error::署名に application-identifier が無い"; exit 1; }
+          echo "版 $V、ビルド $B、大きさ $(du -h "$ipa" | cut -f1)"
+
+      - name: TestFlight へ上げる（altool）
+        id: altool
+        if: env.UPLOAD == 'true'
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" --output-format normal
+
+      - name: TestFlight へ上げる（altool が通らない時だけ：fastlane）
+        if: env.UPLOAD == 'true' && steps.altool.outcome == 'failure'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node -e 'const fs=require("fs");fs.writeFileSync(process.env.KEY_DIR+"/asc.json",JSON.stringify({key_id:process.env.ASC_KEY_ID,issuer_id:process.env.ASC_ISSUER_ID,key:fs.readFileSync(process.env.KEY_PATH,"utf8"),in_house:false}))'
+          fastlane run upload_to_testflight ipa:"$IPA" api_key_path:"$KEY_DIR/asc.json" skip_waiting_for_build_processing:true
+
+      - name: 結果
+        if: success()
+        env:
+          V: ${{ steps.ver.outputs.version }}
+          B: ${{ steps.ver.outputs.build }}
+        run: |
+          if [ "$UPLOAD" = "true" ]; then
+            echo "### TestFlight へ上げた：版 $V（ビルド $B）" >> "$GITHUB_STEP_SUMMARY"
+            echo "App Store Connect の処理（10〜30 分ほど）が済むと、TestFlight のアプリに出る（docs/114 §7）" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 作った（上げていない）：版 $V（ビルド $B）" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 鍵を消す
+        if: always()
+        run: rm -rf "$KEY_DIR" ~/.appstoreconnect/private_keys "$BUILD_DIR"

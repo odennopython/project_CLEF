@@ -61,7 +61,7 @@
 | 囲み 5 回目（予算の余裕・迎えの画） | 囲み | 作業中 |
 | UI・言葉・仕様の監査（作りながら。指針 docs/112、記録 docs/113） | 監査（Fable） | 作業中 |
 | 最適化（§8） | 未定 | 完成の段の後 |
-| iOS アプリ化（Capacitor・StoreKit・GitHub Actions、docs/114） | アプリ化 | 作業中 |
+| iOS アプリ化（Capacitor・StoreKit・GitHub Actions、docs/114） | アプリ化 | 書いた。Xcode のビルドと TestFlight は未確認（オーナーの登録と Secrets 待ち）。残り：meta.js の 1 行（成長）、アプリの版で開発者モードを閉じる（dev.js）、設定にプライバシーポリシーの入口（UI） |
 | 遊びの外の画面の作り直し（監査 A-1〜A-10・D-1〜D-3、ホームの形） | UI（Fable） | 作業中（83d0025 で addEntry の口とホームの左上・右上） |
 | 通し試験（別の機械のセッション、docs/115） | QA | 作業中（cf25eed・2849b3c で道具） |
 | オーナーの判断待ち：ボスのバーの出し方／敵のバーの中身 | オーナー | 待ち |

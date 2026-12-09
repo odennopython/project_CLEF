@@ -1,0 +1,20 @@
+{
+  "appId": "com.example.kazekiri",
+  "appName": "風切",
+  "webDir": "www",
+  "backgroundColor": "#0d0a1c",
+  "loggingBehavior": "debug",
+  "server": {
+    "iosScheme": "capacitor",
+    "hostname": "localhost"
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#0d0a1c",
+    "preferredContentMode": "mobile",
+    "allowsLinkPreview": false,
+    "limitsNavigationsToAppBoundDomains": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

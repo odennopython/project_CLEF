@@ -8,11 +8,13 @@
   'use strict';
   var Q = new URLSearchParams(location.search), d = document, root = d.documentElement;
   var NOSW = Q.has('nosw'), DEV = Q.has('dev');
+  var NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());   // iOS アプリ（Capacitor・docs/114）：全部を同梱。sw は使わない（WKWebView では効かない）
   var shown = null;
   // ── 1. 失敗の画面 ──
   var CSS = '#fail{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);background:#0d0a1c;color:rgba(232,226,242,.8);font:500 15px/1.7 "Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;letter-spacing:.08em;text-align:center;-webkit-user-select:none;user-select:none}'
     + '#fail p{margin:0;max-width:22em}#fail button{min-width:120px;min-height:44px;padding:0 22px;border:1px solid rgba(232,226,242,.32);border-radius:2px;background:transparent;color:inherit;font:inherit;letter-spacing:.2em;-webkit-tap-highlight-color:transparent}#fail button:active{background:rgba(232,226,242,.08)}';
   function fail(kind, detail) {
+    if (kind === 'offline' && NATIVE) kind = 'load';   // アプリは通信なしで動く＝「接続して」とは言わない
     if (shown === kind) return; if (window.__slice && window.__slice.ready && kind !== 'ctx') return;
     var msg = {
       gl: 'この端末では表示できません（WebGL 2 に対応していません）',
@@ -85,7 +87,7 @@
     promote: function () { return post({ t: 'promote' }, 5000); },
     clear: function (reload) { return clearAll().then(function () { if (reload !== false) location.reload(); }); },
   };
-  if (!SW) return;
+  if (!SW || NATIVE) return;
   if (NOSW) {   // ?nosw：登録を外し、キャッシュを消す。このページがまだ古い sw に付いていれば 1 回だけ読み直す（付いていない状態で読み直す）
     clearAll().then(function () { var k = 'kz.nosw'; try { if (navigator.serviceWorker.controller && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); location.reload(); } } catch (e) { /* */ } });
     return;
