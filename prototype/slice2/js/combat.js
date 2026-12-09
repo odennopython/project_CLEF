@@ -15,8 +15,8 @@ const R = window.RIDE, Cm = R.combat = R.combat || {}, Q = R.query;
 // ボスの値の組（docs/121 C-19、統括の方針：無傷から 1 回で倒れるのは欲張りへの返しだけ・novice の勝ちが S1→S5 で下がる並び）。既定では掛からない。?bossv=1＝長さで釣り合い、?bossv=2＝ボス戦の命の戻りを絞って長さを抑える。
 //   bd＝ボスの被害の倍（両方の形。唐竹・突進・跳びが 100 未満、返しは 100 以上になる 1.87 前後へ）、b1w／mixw＝第一形／第二形の崩れにくさ、brg＝ボス戦の命の戻りの倍、bph＝形の替わりで戻る量。query に同じ名があればそちらが勝つ
 const BOSSV = { 1: { 1: 'bd=0.95&b1w=0.5&mixw=0.5', 2: 'bd=0.742&b1w=0.35&mixw=0.65', 3: 'bd=0.954&mixw=0.65' },
-  2: { 1: 'bd=0.95&brg=0.25&bph=0&b1w=0.7&mixw=0.7', 2: 'bd=0.742&brg=0.25&bph=0&b1w=0.35&mixw=0.7', 3: 'bd=0.954&brg=0.25&bph=0&mixw=0.75' } };
-{ const bv = Q && Q.get && Q.get('bossv'), sn = R.stages && R.stages.current && R.stages.current.n, sv = bv && BOSSV[bv] && BOSSV[bv][sn]; if (sv) new URLSearchParams(sv).forEach((v, k) => { if (!Q.has(k)) Q.set(k, v); }); }
+  2: { 1: 'bd=0.95&brg=0.25&bph=0&b1w=0.85&mixw=0.85', 2: 'bd=0.742&brg=0.25&bph=0&b1w=0.35&mixw=0.7', 3: 'bd=0.954&brg=0.25&bph=0&mixw=0.75', 4: 'brg=0.25&bph=0&mixw=0.35', 5: 'b1d=0.75&b1w=0.18&brg=0.25&bph=0' } };   // 2（C-20、統括の決定）：novice の目安 S1 66・S2 57・S3 51・S4 45・S5 41%。S5 は返しだけが 1 回で倒れる（第一形の被害 0.75。居合の 1 拍は今のまま）
+{ const bq = Q && Q.get && Q.get('bossv'), sn = R.stages && R.stages.current && R.stages.current.n, bv = bq || (sn && sn <= 4 ? '2' : null), sv = bv && BOSSV[bv] && BOSSV[bv][sn]; if (sv && Q && Q.set) new URLSearchParams(sv).forEach((v, k) => { if (!Q.has(k)) Q.set(k, v); }); }   // 既定（C-20、統括の決定）：S1〜S4 は 2。?bossv=0 で前。S5 は ?bossv=2 の時だけ（既定にするのは B-27）
 // ───────────────────────── 調整値（?tune でスライダー） ─────────────────────────
 const DEF = {
   // 移動（スケート）
