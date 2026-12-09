@@ -20,12 +20,12 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
   // 2. 途中の保存：ホームの「つづきから」＝ステージ 3 の区切り（半ば＝組 6）から、読み直さずに始まる
   await step('resume_cp', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(900);
     const label = await p.evaluate(() => document.querySelector('.kz-home .primary span').textContent); const url0 = p.url();
-    await click(p, '.kz-home .primary'); await p.waitForTimeout(400); for (let i = 0; i < 12; i++) { await tick(p, 10); await p.waitForTimeout(60); } const c = await st(p);
+    await click(p, '.kz-home .primary'); let c; for (let i = 0; i < 40; i++) { await p.waitForTimeout(150); await tick(p, 10); c = await st(p); if (c.phase !== 'title') break; }   // ホームを閉じる動き（約 1.5 秒）を待つ。5 秒過ぎても title なら止まり
     log('resume_cp', { label, after: c, sameUrl: p.url() === url0, errs: errs.length ? errs : 0 }); await p.context().close(); });
   // 3. 景を巡る：未解放は押せない／同じ景の「主の前から」は読み直さずに始まる／別の景は ?stage=2&card=1 へ読み直す
   await step('select', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(800);
     await click(p, '.kz-home .subs button', ['ステージ選択', 'ステージ', '景を巡る']); await p.waitForTimeout(700);
-    const rows = await p.evaluate(() => [...document.querySelectorAll('.kz-row')].map((r) => (r.disabled ? 'x' : 'o') + (r.classList.contains('clr') ? '済' : '') + (r.classList.contains('on') ? '＊' : '')).join(' '));
+    const rows = await p.evaluate(() => [...document.querySelectorAll('.kz-row')].map((r) => (r.disabled || r.classList.contains('lock') ? 'x' : 'o') + (r.classList.contains('clr') ? '済' : '') + (r.classList.contains('on') ? '＊' : '')).join(' '));
     const cps = await p.evaluate(() => [...document.querySelectorAll('.kz-sel .cps button')].map((x) => x.textContent + (x.disabled ? '(x)' : '') + (x.classList.contains('on') ? '＊' : '')).join(' '));
     // 別の景（二）を選ぶ → 行き先
     await p.evaluate(() => document.querySelectorAll('.kz-row')[1].click()); await p.waitForTimeout(300);
@@ -61,7 +61,7 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
   // 6. 設定：音量の線を動かす → 保存・音の口が呼ばれる。画質「低」→ 保存、次の起動で ?q=low 相当
   await step('settings', async () => { const { p, errs } = await open(b, 390, 844, 1, 'seed=7', { init: init(MID) + "window.__vol=[];" }); await tick(p, 8); await p.waitForTimeout(800);
     await p.evaluate(() => { const A = window.RIDE.audio, f = A.setVolume; A.setVolume = function (...a) { window.__vol.push(a.map((x) => (typeof x === 'number' ? +x.toFixed(2) : x))); return f.apply(this, a); }; });
-    await click(p, '.kz-home .subs button', '設定'); await p.waitForTimeout(700);
+    await p.evaluate(() => { const b = document.querySelector('.kz-home button[aria-label="設定"]') || [...document.querySelectorAll('.kz-home .subs button')].find((x) => x.textContent.trim() === '設定'); if (!b) throw new Error('設定の入口が無い'); b.click(); }); await p.waitForTimeout(700);
     const box = await p.evaluate(() => { const r = document.querySelector('.kz-sl').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
     await p.mouse.move(box[0] + box[2] * 0.8, box[1] + box[3] / 2); await p.mouse.down(); await p.mouse.move(box[0] + box[2] * 0.25, box[1] + box[3] / 2, { steps: 5 }); await p.mouse.up();
     await click(p, '.kz-seg button', '低'); await p.waitForTimeout(200);
@@ -71,7 +71,7 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
     const q2 = await p.evaluate(() => ({ q: window.RIDE.query.get('q'), level: window.__slice.Q.name }));
     log('settings', { vol, saved, qLive: q, qNextBoot: q2, errs: errs.length ? errs : 0 }); await p.context().close(); });
     await step('home_entries', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(800);
-    const entries = await p.evaluate(() => [...document.querySelectorAll('.kz-home button')].map((x) => x.textContent.trim().slice(0, 20) + (x.disabled ? '(x)' : '')));
+    const entries = await p.evaluate(() => [...document.querySelectorAll('.kz-home button')].map((x) => (x.textContent.trim() || x.getAttribute('aria-label') || '').slice(0, 20) + (x.disabled || x.classList.contains('lock') ? '(x)' : '')));
     // タイトル（ホーム）のコマも予算の対象（描く回数 145・三角形 130k）：10 秒ぶん毎コマ描いて最大を取る
     const title = await p.evaluate(() => { const L = window.__slice; let calls = 0, tris = 0; for (let i = 0; i < 600; i++) { L.tick(1 / 60, true); if (L.info) { calls = Math.max(calls, L.info.calls); tris = Math.max(tris, L.info.tris); } } return { calls, tris, phase: window.RIDE.state.phase }; });
     log('home_entries', { entries, title, titleOver: title.calls > 145 || title.tris > 130000, errs: errs.length ? errs : 0 }); await p.context().close(); });
