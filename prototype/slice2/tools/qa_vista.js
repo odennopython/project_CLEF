@@ -5,17 +5,20 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
 (async () => { const b = await launch(); const stage = process.argv[2] || '2', seed = process.argv[3] || '7', EI = +(process.argv[4] || 13), WIN = +(process.env.WIN || 6), LIMIT = +(process.env.LIMIT || 900);
   const OUT = process.env.QA_OUT || path.join(SLICE2, 'shots'), base = path.join(OUT, `qa_vista_${stage}_${seed}_ei${EI}`);
   const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=${seed}&q=high&fresh&stage=${stage}`);
-  let t = 0, lastEv = 0, winAt = null, best = null, calls = 0, tris = 0;
+  let t = 0, lastEv = 0, winAt = null, best = null, scanBest = { tris: 0 }, calls = 0, tris = 0;
   while (t < LIMIT) {
-    const inWin = winAt !== null, n = inWin ? 1 : 8;
+    const SCAN = !!process.env.SCAN, AT = +(process.env.AT || 0), inWin = winAt !== null, n = SCAN ? 1 : (AT ? (t >= AT - 0.3 ? 1 : 8) : (inWin ? 1 : 8));
     const r = await p.evaluate(([lastEv, n, every]) => { const L = window.__slice, C = L.R.combat, out = [];
       for (let i = 0; i < n; i++) { L.tick(1 / 60, every || i === n - 1); const S = C.sim(); if (S) { if (S.events.length < lastEv) lastEv = 0; while (lastEv < S.events.length) { const e = S.events[lastEv++]; if (e.type === 'fightEnd' && e.won) out.push(e.ei); } } }
       const S = C.sim(), ui = L.R.state.phase, el = document.querySelector('#ui .res'); if (ui === 'over' && el && el._go && L.R.time.real - L.R.ui._resAt > 1.0) el._go();
-      return { out, lastEv, info: { calls: L.info.calls, tris: L.info.tris }, phase: ui, ei: S ? S.ei : -1, mode: S && S.mode, err: (document.getElementById('err') || {}).textContent || '' }; }, [lastEv, n, inWin]);
+      return { out, lastEv, info: { calls: L.info.calls, tris: L.info.tris }, phase: ui, ei: S ? S.ei : -1, mode: S && S.mode, err: (document.getElementById('err') || {}).textContent || '' }; }, [lastEv, n, SCAN || inWin || (AT && t >= AT - 0.3)]);
     lastEv = r.lastEv; t += n / 60;
     calls = Math.max(calls, r.info.calls); tris = Math.max(tris, r.info.tris);
     if (winAt === null && r.out.includes(EI)) winAt = t;
-    if (inWin) {
+    if (r.phase === 'clear' && (SCAN || AT)) break;
+    if (SCAN) { if (r.info.tris > scanBest.tris) scanBest = { t: +t.toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase }; }
+    else if (AT) { if (t >= AT - 0.3 && (!best || r.info.tris > best.tris) && t <= AT + 0.3) { best = { t: +t.toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase }; await p.evaluate(() => { const L = window.__slice; L.renderer.setRenderTarget(null); if (L.night && L.night.pre && !L.noMirror && L.mem().theme === 'night') L.night.pre(L.scene, L.camera); L.post.render(L.scene, L.camera); }); await p.screenshot({ path: base + '.png' }); } if (t > AT + 0.3) break; }
+    else if (inWin) {
       if (!best || r.info.tris > best.tris) { best = { t: +t.toFixed(2), since: +(t - winAt).toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase };
         await p.evaluate(() => { const L = window.__slice; L.renderer.setRenderTarget(null); if (L.night && L.night.pre && !L.noMirror && L.mem().theme === 'night') L.night.pre(L.scene, L.camera); L.post.render(L.scene, L.camera); });
         await p.screenshot({ path: base + '.png' }); }
@@ -23,5 +26,5 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
     if (r.err && !errs.includes('ERRBOX ' + r.err.slice(0, 200))) errs.push('ERRBOX ' + r.err.slice(0, 200));
     if (r.phase === 'clear' && !inWin) break;
   }
-  const out = { stage, seed, EI, t: +t.toFixed(1), won: winAt !== null, calls, tris, best, png: best ? base + '.png' : null, errs: errs.slice(0, 12) };
+  const out = { stage, seed, EI, t: +t.toFixed(1), won: winAt !== null, scanBest, calls, tris, best, png: best ? base + '.png' : null, errs: errs.slice(0, 12) };
   fs.writeFileSync(base + '.json', JSON.stringify(out, null, 1)); console.log(JSON.stringify(out)); await b.close(); })();
