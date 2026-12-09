@@ -90,7 +90,6 @@
 .mt-shop .use{margin:0 0 24px;padding-right:56px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
 .mt-shop .packs{padding-right:56px}
 .mt-shop .pk{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;border-bottom:1px solid rgba(var(--paper-rgb),.14)}
-.mt-shop .pk .bv{display:flex;align-items:center;gap:6px;color:var(--beni)}.mt-shop .pk .bv i{width:6px;height:6px;border-radius:50%;background:var(--beni)}   /* 1 円あたりの玉鋼がいちばん多い包み（点だけでは意味が伝わらない＝字を添える） */
 .mt-shop .pk .lb{min-width:0}
 .mt-shop .pk .n{font-size:15px;letter-spacing:.16em;color:var(--t2)}
 .mt-shop .pk .n b{font-family:var(--f-sys);font-weight:600;font-size:19px;letter-spacing:0;color:var(--t1);margin-left:4px}

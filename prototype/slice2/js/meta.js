@@ -27,7 +27,7 @@
   // 命・構えの倍（Lv 1→60 で 1.0→1.6）。前寄せの折れ線：Lv 1〜10 は 1 Lv で約 +3.3%、10〜30 は +1%、30〜60 は +0.33%（最初は上がりやすく、だんだん上がりにくく。docs/117 §4）
   const STAT = [[1, 1], [10, 1.3], [30, 1.5], [60, 1.6]];
   const statOf = (lv) => { lv = clamp(lv, 1, MAX); for (let i = 1; i < STAT.length; i++) { const [a, va] = STAT[i - 1], [b, vb] = STAT[i]; if (lv <= b) return va + (vb - va) * (lv - a) / (b - a); } return STAT[STAT.length - 1][1]; };
-  // 玉鋼（鍛冶：一振り 100・十振り 900（docs/110 §8） とのつり合い。docs/117 §3）。撃破・再クリア・層の量は docs/120 §0.1 の最終値（前の半分）
+  // 玉鋼（鍛冶：一振り・十振りの値段は R.forge.RULE から読む。今は 100・800。docs/117 §3）。撃破・再クリア・層の量は docs/120 §0.1 の最終値（前の半分）
   const TAMA = {
     kill: { zako: 1, ban: 2, boss: 12 },                        // 撃破ごと（少し）
     first: { 1: 220, 2: 300, 3: 360, 4: 420, 5: 500 },          // 初回クリア（大）
@@ -149,7 +149,7 @@
   const fracOf = (lv, xp) => (lv >= MAX ? 1 : xp / NEED[lv]);
 
   // 鍛冶の値段（刀と鍛冶の担当の R.forge があればそれを読む。無い間は docs/110 §3・§8 の値）
-  const cost = () => { const F = R.forge || {}, c = F.COST || F.RULE || F.cost || {}; return { one: +c.one || +F.costOne || 100, ten: +c.ten || +F.costTen || 900 }; };
+  const cost = () => { const F = R.forge || {}, c = F.COST || F.RULE || F.cost || {}; return { one: +c.one || +F.costOne || 100, ten: +c.ten || +F.costTen || 800 }; };   // 無い間の値も docs/120 §0.1 の十振り 800
   const forgeOpen = () => { const S = R.stages; return !!(S && S.cleared && S.cleared(1)) || !!P.first[1]; };
   // 次に欲しい物までの距離（docs/112 §4.1）：玉鋼で何が打てるか
   const tamaNext = (t) => { if (!forgeOpen()) return ''; const c = cost();
@@ -299,12 +299,11 @@
     const have = $('div', 'have', `<span class="k">持っている玉鋼</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
     body.appendChild($('p', 'use', `鍛冶場で刀を打つのに使います（一振り ${fmt(c.one)}、十振り ${fmt(c.ten)}）。`));
-    const best = store ? null : PACKS.reduce((a, p) => ((p.tama + p.bonus) / p.yen > (a.tama + a.bonus) / a.yen ? p : a), PACKS[0]);
     const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。いまは、ステージのクリアや Lv の節目で玉鋼が手に入ります。');
     const list = $('div', 'packs');
     for (const pk of PACKS) {
-      const tot = pk.tama + pk.bonus, r = $('div', 'pk' + (pk === best ? ' best' : ''));
-      const lb = $('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>${packsOf(tot)}${pk === best ? '<small class="bv"><i aria-hidden="true"></i>いちばんお得</small>' : ''}${pk.bonus ? `<small>おまけ +${fmt(pk.bonus)} を含む</small>` : ''}`);
+      const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
+      const lb = $('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>${packsOf(tot)}${pk.bonus ? `<small>おまけ +${fmt(pk.bonus)} を含む</small>` : ''}`);
       const b = $('button', 'buy', `<span>買う</span><b>${priceOf(pk)}</b>`); b.type = 'button';
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b.classList.add('down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => b.addEventListener(k, () => b.classList.remove('down')));
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
