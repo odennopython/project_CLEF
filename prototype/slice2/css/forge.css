@@ -71,6 +71,8 @@
 :is(.kz-swd,.kz-show) .dst .v .num{font-size:22px}
 :is(.kz-swd,.kz-show) .dst .s{font-family:var(--f-got);font-size:12px;letter-spacing:.02em;color:var(--t2);white-space:normal;line-height:1.5}
 .kz-swd .dst>.s{margin-top:6px}
+:is(.kz-swd,.kz-show) .dst.tgk{margin-top:0;padding-top:0;border-top:0}
+.kz-fg .strike .hit small b,.kz-show .res .bar .go small b,.kz-bar .go small b{margin-left:8px;font-weight:500;font-size:16px;letter-spacing:.02em;color:var(--t1)}
 .kz-swd .dtg{margin:20px 0 12px;display:flex;align-items:center;gap:12px;font-family:var(--f-got);font-size:12px;letter-spacing:.06em;color:var(--t2)}
 .kz-swd .dtg>span:first-child{flex:none;white-space:nowrap}
 .kz-swd .tgn{flex:none;white-space:nowrap;font-size:20px;letter-spacing:0;color:var(--t1)}
@@ -87,6 +89,9 @@
 .kz-fg .pity b{font-family:var(--f-got);font-weight:500;font-size:22px;color:var(--t1);font-variant-numeric:tabular-nums;margin:0 2px}
 .kz-fg .pity .j{font-family:var(--f-got);font-size:12px;letter-spacing:.04em;line-height:1.6;color:var(--t2)}
 .kz-fg .body{top:432px;padding-top:6px;bottom:calc(var(--bot) + 68px);overflow:hidden}
+.kz-fg .info.k1{position:absolute;left:var(--gut);right:var(--gutR);display:flex;flex-direction:column;gap:14px}
+.kz-fg .info.k1 .pity{position:static}
+.kz-fg .info.k1 .rates{text-shadow:0 1px 8px rgba(0,0,0,.9)}
 .kz-fg .fade{display:none}
 .kz-fg .rt5{display:grid;grid-template-columns:repeat(5,1fr);column-gap:4px}
 .kz-fg .rt5 div{display:flex;flex-direction:column;gap:5px}
