@@ -282,6 +282,10 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-lose .rec .prog .pn .num{font-size:16px;color:var(--t1);margin:0 1px}
 .kz-lose .rec .slot{margin-top:24px;pointer-events:auto}   /* 成長の担当の結果（経験値・Lv・玉鋼）が入る欄（R.home.onLose）。空なら何も出ない */
 .kz-lose .rec .slot:empty{display:none}
+.kz-lose .rec .slot:not(:empty)+.tbl{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;margin-top:16px}   /* 成長の結果が入った時は、内訳を 2 列に畳む（縦が足りない。最高の記録は出さない） */
+.kz-lose .rec .slot:not(:empty)+.tbl .r{grid-template-columns:1fr auto;height:34px;line-height:34px}
+.kz-lose .rec .slot:not(:empty)+.tbl .lb{font-size:13px;letter-spacing:.06em}
+.kz-lose .rec .slot:not(:empty)+.tbl .pv{display:none}
 .kz-lose .rec .tbl{margin-top:24px;border-top:1px solid var(--hair)}
 .kz-lose .rec .tbl .r{display:grid;grid-template-columns:1fr 96px 104px;align-items:baseline;height:40px;line-height:40px;border-bottom:1px solid rgba(var(--paper-rgb),.1);white-space:nowrap}
 .kz-lose .rec .tbl .lb{font-size:15px;letter-spacing:.12em;color:var(--ta)}

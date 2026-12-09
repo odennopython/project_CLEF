@@ -458,7 +458,7 @@
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}"><b>${at}</b><span class="u">${ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高 到達 <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}</span></div>`)
-      + '<div class="slot" data-slot="result"></div>'
+      + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`;
     L.appendChild(rec);
     const bar = $('div', 'acts');

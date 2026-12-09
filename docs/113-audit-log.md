@@ -129,10 +129,11 @@ bot で 25 秒遊ばせてから負けさせて撮った（第三ステージ）
 - `R.home.sheet(kind, cls, head, from, { back, onClose })`：ホームに重ねる一枚（設定と同じ幕・見出し・戻る）。`{ L, body, bar, close }` を返す。部品は `R.home.kit`。
 - 左上の Lv・経験値・玉鋼：`R.meta.lv()`・`R.meta.tama()`、経験値は `R.meta.xpRate()`（0〜1）か `xp()` と `need()`。`R.meta` が無ければ隠す。バスの `meta:lv`・`meta:tama` で描き直す。玉鋼を押すと `R.meta.openShop()` か `R.shop.open()`、無ければ仮の一枚。
 - 負けの結果：`R.home.onLose((slot, info) => …)`。`slot` は主役の数字の下の場所、`info = { stage, at, of, run: { parry, perfect, kills, meters } }`。バスの `lose:rec` でも同じ `info` が出る。
+  - その欄には `data-meta-slot` も付けた。`meta.js`（c9abdce）は、この印のある欄の中へ結果を置く。印が無いと画面の全体に重ねるので、内訳の表と字が重なった（撮って見つけた）。結果が入った時は、内訳の表を 2 列に畳み、「最高」の列を出さない（縦が足りないため）。
 
 #### 残っている事
 
-- `tools/qa_ui.js` は設定を `.kz-home .subs button` で探すので、今の形では落ちる（設定は `.kz-home .cfg`、鍵の行は `aria-disabled`）。直していない。
+- `tools/qa_ui.js` は、新しいホームの形（設定は `.kz-home .cfg`、鍵の行は `aria-disabled`）に 9ce0313 で合わせてある（別の担当の直し。私は回していない）。
 - 書体：`tools/font_subset.py` は `js/*.js` の全部と `index.html` から字を拾う（明朝・ゴシックとも同じ字）。字を足したら、やり直す。
 
 ---
