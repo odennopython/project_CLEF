@@ -512,6 +512,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     // 人物の出入り（囲みの登場で 3 人が一度に出る・倒れた体が残る）は前のコマの数に載っていない：今のコマの人物の見積り（本体 28 描画・21k、代役 4 描画・4.3k）と前のコマの差を足して、同じコマのうちに払う
     let pc = 0, pt = 0; for (const c of new Set([hero, enemy, L.corpse, ...Object.values(enemies)])) if (c && !c.disposed && c.root.visible) { if (c.standOn) { pc += 4; pt += 4300; } else { pc += 28; pt += 21000; } }
     { const sp = L.present && L.present.waiterShadow; if (sp) for (const m of sp.pool) if (m && m.visible) { pc += 1; pt += 2; } }   // 待ち手の影（1 人 1 描画、docs/78 §64）
+    { const fg = fx && fx.group; if (fg) for (const m of fg.children) if (m.visible && (m.isMesh || m.isPoints || m.isLine)) pc += 1; }   // 効果（fx.js）の網も同じコマのうちに払う：強い瞬間（崩し切り・一拍）は 1 コマで弧・光・軌跡が 4〜6 描画まとめて出る＝前のコマの数に載っておらず上限を越えた（S4 の囲みで 156、docs/118）。fx は present の後・街の前に更新済み
     const prev = L.info, D = CB.D, dPc = D ? pc - D.pc : 0, dPt = D ? pt - D.pt : 0; CB.pc = pc; CB.pt = pt;   // 差は「前に描いたコマ」（L.info を取ったコマ）と比べる（描かない刻みが挟まっても数え落とさない）
     const outC = prev && D ? prev.calls - D.calls + dPc : 0, outT = prev && D ? prev.tris - D.tris + dPt : 0, now = (R.time && R.time.real) || performance.now() / 1000, dt = Math.max(0, Math.min(0.1, now - (CB.t || now))); CB.t = now; CB.cut = 0;
     if (!BUDGET.on) { CB.calls = calls; CB.tris = tris; return; }

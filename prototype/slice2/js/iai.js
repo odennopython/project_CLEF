@@ -54,10 +54,10 @@ export function makeIai(o) {
           fx.ring(mid, 3.6, COL.warm); fx.trailTint(COL.white, 1.2, 0.2);
           { const el = local(E.x, 0.03, E.z), f = S.dirPE(); fx.streak(el, V(f.x * 4, 0.3, -f.z * 4), COL.warm, 14, 1.0, 0.35); fx.splash(el, 18, 1.2); }
           if (cam.kick) cam.kick(1.2); if (cam.fovPunch) cam.fovPunch(3.5); if (cam.shakeBy) cam.shakeBy(0.09); if (FE && FE.impact) FE.impact('invert', 2); if (FE && FE.flowDip) FE.flowDip(0.4, 0.4, 0.75);
-          if (S.mode === 'staggered') { e.play('stagger', { dur: 0.9 }); } break; }   // 崩れきらない相手（番・ボス）は大きくのけぞる。倒れる相手は break の形（present.js）
+          if (MK) MK.react('kuzushi'); if (S.mode === 'staggered') { e.play('stagger', { dur: 0.9 }); } break; }   // 崩れきらない相手（番・ボス）は大きくのけぞる。倒れる相手は break の形（present.js）
         case 'kuzushiMiss': { fx.trailTint(COL.ice, 0.4, 0.2); const hp = local(P.x, 0.03, P.z); fx.splash(hp, 8, 0.8); break; }
         case 'iaigiri': { if (!e) break; const p = blade(), ax = e.chest(V()).sub(hero.chest(V()));
-          e.play('uke'); fx.trailTint(COL.hot, 0.8, 0.2); fx.clang(p, { n: 80, power: 3.0, axis: ax, big: 6 }); fx.flare(p, COL.hot, 0.32, 0.15, 0.9 * kf(), 0.8); fx.lightAt(p, COL.sun, 0.35, 0.18);
+          if (MK) MK.react('iaigiri'); e.play('uke'); fx.trailTint(COL.hot, 0.8, 0.2); fx.clang(p, { n: 80, power: 3.0, axis: ax, big: 6 }); fx.flare(p, COL.hot, 0.32, 0.15, 0.9 * kf(), 0.8); fx.lightAt(p, COL.sun, 0.35, 0.18);
           { const el = local(E.x, 0.03, E.z), f = S.dirPE(); fx.streak(el, V(f.x * 2.4, 0.2, -f.z * 2.4), COL.warm, 8, 0.6, 0.3); fx.splash(el, 12, 0.9); }
           if (cam.kick) cam.kick(0.8); if (cam.shakeBy) cam.shakeBy(0.05); break; }   // 受けさせた：相手は刃で受けて足が滑る（隙が開く）
         case 'iaigiriMiss': fx.trailTint(COL.ice, 0.45, 0.2); break;
@@ -102,9 +102,11 @@ function makeMokujin(THREE) {
   parts.length = 0; add(new THREE.BoxGeometry(0.06, 0.06, 0.8), WOOD, T(0, 0, 0.4)); add(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 6), ROPE, new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(T(0, 0, 0.06)));
   const arm = new THREE.Group(); arm.position.set(-0.2, 1.32, 0); const am = new THREE.Mesh(bake(parts), mat); am.name = 'mokujin-arm'; arm.add(am); body.add(arm);   // 右の肩（相手の向き＝+z が前）
   G.userData.keep = true;
-  const MK = { G, body, arm, tilt: 0, swing: 0, e: null, stat: { tris: 0 } };
+  const MK = { G, body, arm, tilt: 0, tv: 0, roll: 0, rv: 0, swing: 0, yaw: 0, guard: 0, e: null, stat: { tris: 0 } };
+  // 技ごとの応え（監査：修練は技が何をするかを見せる場）。崩し切り＝体ごと大きく後ろへ傾き、ばねで揺れ戻る。居合切り＝腕（得物）が頭の前へ上がって受けの形で止まる
+  MK.react = (k) => { if (k === 'kuzushi') { MK.tv -= 9.5; MK.side = -(MK.side || -1); MK.rv += MK.side * 3.2; MK.guard = 0; } else if (k === 'iaigiri') { MK.guard = 0.85; MK.tv -= 2.2; } };
   MK.stat.tris = (bm.geometry.attributes.position.count + am.geometry.attributes.position.count) / 3;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), qR = new THREE.Quaternion(), eR = new THREE.Euler(), qG = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0.8, 0.62, 0.3).normalize());
   MK.tick = (S, e, rdt) => { if (!e || !e.root) return;
     if (G.parent !== e.root) { e.root.add(G); MK.e = e; }
     for (const c of e.root.children) if (c !== G && c.visible) c.visible = false;   // 人物の姿・板・影は隠す（毎コマ。chars.js が戻しても隠し直す）
@@ -112,8 +114,13 @@ function makeMokujin(THREE) {
     const a = S.action, gt = S.gt; let sw = -0.25;   // 腕の角度（x 回り。−＝上げる、＋＝前へ下ろす）
     if (a && !a.resolved) { const tw = Math.max(0.05, a.T - a.t0), u = clamp((gt - a.t0) / tw, 0, 1), dn = clamp((gt - (a.T - 0.1)) / 0.1, 0, 1); sw = -0.25 - 1.9 * Math.sin(Math.PI / 2 * u) + 2.9 * dn * dn; }
     else if (a && a.resolved && gt < a.T + 0.4) sw = a.res === 'parry' || a.res === 'perfect' || a.res === 'kuzushi' ? -1.6 : 0.9;   // 弾かれた腕は跳ね上がる
-    MK.swing += (sw - MK.swing) * (1 - Math.exp(-rdt * 22)); arm.rotation.x = MK.swing;
+    const dt = Math.min(rdt, 1 / 30);
+    if (MK.guard > 0) MK.guard -= dt;   // 居合切りを受けた形：腕（得物）を顔の前へ横一文字に構える（右肩から左上へ。後ろから見て横の棒＝受けと読める）
+    const kA = 1 - Math.exp(-rdt * 22); MK.swing += (sw - MK.swing) * kA; MK.yaw += ((MK.guard > 0 ? 1 : 0) - MK.yaw) * (1 - Math.exp(-rdt * (MK.guard > 0 ? 34 : 10)));
+    qR.setFromEuler(eR.set(MK.swing, 0, 0)); arm.quaternion.copy(qR).slerp(qG, MK.yaw);
     const tl = S.mode === 'broken' ? -0.5 : S.mode === 'staggered' ? -0.28 : S.mode === 'falling' ? -0.9 : 0;   // 崩れ＝後ろへ傾く（倒れない：落ちの間も傾くだけ。戻りは combat.js の修練の決まり）
-    MK.tilt += (tl - MK.tilt) * (1 - Math.exp(-rdt * 9)); body.rotation.x = MK.tilt; };
+    MK.tv += (70 * (tl - MK.tilt) - 6 * MK.tv) * dt; MK.tilt = clamp(MK.tilt + MK.tv * dt, -1.25, 0.6);   // ばね（揺れ戻る）：ω≈8.4、減衰 0.36
+    MK.rv += (70 * -MK.roll - 6 * MK.rv) * dt; MK.roll = clamp(MK.roll + MK.rv * dt, -0.6, 0.6);
+    body.rotation.x = MK.tilt; body.rotation.z = MK.roll; };
   return MK;
 }

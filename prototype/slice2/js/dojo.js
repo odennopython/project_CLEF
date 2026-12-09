@@ -28,22 +28,25 @@
 .kz-dojo .op-row{display:flex;gap:16px;align-items:baseline;padding:10px 0 12px;border-bottom:1px solid rgba(var(--paper-rgb),.1)}
 .kz-dojo .op-row .k{flex:0 0 72px;font-size:17px;letter-spacing:.12em;color:var(--t1)}
 .kz-dojo .op-row .d{flex:1 1 auto;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.02em;color:var(--t2)}
-.kz-dojo .tq{display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid rgba(var(--paper-rgb),.1)}
+.kz-dojo .tq{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:64px;border-bottom:1px solid rgba(var(--paper-rgb),.1)}
 .kz-dojo .tq .lb{flex:1 1 auto;min-width:0}
 .kz-dojo .tq .nm{display:block;font-size:17px;letter-spacing:.14em;color:var(--t1);line-height:1.3}
 .kz-dojo .tq .op{display:block;margin-top:4px;font-family:var(--f-got);font-size:13px;line-height:1.5;letter-spacing:0;color:var(--t2)}
 .kz-dojo .tq.lock .nm{color:var(--t3)}
+.kz-dojo .tq .lb{cursor:pointer}
+.kz-dojo .tq .how{display:none;flex:1 1 100%;margin:0 0 14px;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.02em;color:var(--t2)}
+.kz-dojo .tq.open .how{display:block}
 .kz-dojo .tq .acts{flex:0 0 auto;display:flex;gap:4px}
 .kz-dojo .tq .acts button{height:44px;min-width:52px;font-size:15px;letter-spacing:.14em;color:var(--t1)}
 .kz-dojo .tq .acts button.sub{color:var(--t2)}
 body.kz-dj .mt-hud{display:none}
 #kzDojo{position:absolute;inset:0;pointer-events:none;font-family:var(--f-min);color:var(--t1);font-feature-settings:'palt' 1;-webkit-font-smoothing:antialiased}
 #kzDojo .dj-top{position:absolute;left:0;right:0;top:0;padding:calc(var(--top) + 8px) 64px 20px var(--gut);background:linear-gradient(180deg,rgba(var(--ink-rgb),.78) 0,rgba(var(--ink-rgb),.62) 70%,rgba(var(--ink-rgb),0))}
+#kzDojo .dj-h{display:flex;align-items:baseline;gap:12px}
 #kzDojo .dj-tag{font-family:var(--f-got);font-size:12px;letter-spacing:.2em;color:var(--t2)}
-#kzDojo .dj-nm{margin-top:6px;font-size:24px;letter-spacing:.16em;line-height:1.2}
+#kzDojo .dj-nm{font-size:24px;letter-spacing:.16em;line-height:1.2}
 #kzDojo .dj-op{margin-top:6px;font-family:var(--f-got);font-size:15px;font-weight:500;letter-spacing:.04em;color:var(--t1)}
-#kzDojo .dj-how{margin-top:6px;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.02em;color:var(--t2)}
-#kzDojo .dj-marks{display:flex;align-items:center;gap:8px;margin-top:10px;height:18px}
+#kzDojo .dj-marks{display:flex;align-items:center;gap:8px;margin-left:auto;align-self:center;height:18px}
 #kzDojo .dj-marks i{width:10px;height:10px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--t2)}
 #kzDojo .dj-marks i.on{background:var(--paper);border-color:var(--paper)}
 #kzDojo .dj-marks span{margin-left:6px;font-family:var(--f-got);font-size:13px;color:var(--t1);opacity:0;transition:opacity .4s}
@@ -61,7 +64,8 @@ body.kz-dj .mt-hud{display:none}
 #kzDojo .dj-fg .dj-lbl{position:absolute;left:34px;top:-11px;font-family:var(--f-got);font-size:13px;font-weight:500;letter-spacing:.06em;white-space:nowrap;color:var(--t1);text-shadow:0 1px 6px rgba(var(--ink-rgb),.9);opacity:0}
 #kzDojo .dj-fg.held .dj-lbl{opacity:1}
 #kzDojo .dj-fg .dj-tr{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:3px;background:rgba(var(--paper-rgb),.6);transform-origin:3px 3px;opacity:0}
-.stclear .kz-learn{position:absolute;left:var(--gut);right:var(--gutR);top:calc(54% + 64px);font-family:var(--f-min);color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8)}
+.stclear .kz-learn{position:absolute;left:var(--gut);right:var(--gutR);top:calc(54% + 64px);font-family:var(--f-min);color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8);isolation:isolate}
+.stclear .kz-learn::before{content:'';position:absolute;left:-40px;right:-40px;top:-40px;bottom:-40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 64% 58% at 50% 50%,rgba(var(--ink-rgb),.62),rgba(var(--ink-rgb),.38) 60%,rgba(var(--ink-rgb),0) 100%)}
 .stclear .kz-learn .h{font-family:var(--f-got);font-size:12px;letter-spacing:.2em;color:var(--t2)}
 .stclear .kz-learn .nm{margin-top:6px;font-size:26px;letter-spacing:.16em;line-height:1.2}
 .stclear .kz-learn .op{margin-top:8px;font-family:var(--f-got);font-size:15px;font-weight:500;letter-spacing:.04em}
@@ -82,8 +86,9 @@ body.kz-dj .mt-hud{display:none}
     body.appendChild(g1);
     const g2 = $('section', 'grp'); g2.appendChild($('h3', '', '技')); body.appendChild(g2);
     TECH.forEach((t) => { const ok = owned(t), r = $('div', 'tq' + (ok ? '' : ' lock')); r.dataset.id = t.id;
-      r.appendChild($('div', 'lb', `<span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span>`));
+      const lb = $('div', 'lb', `<span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span>`); r.appendChild(lb);
       if (ok && !plain) { const a = $('div', 'acts'); a.appendChild(btn('sub', '見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); a.appendChild(btn('', '試す', () => go(t.id, 'try'), { snd: 'ui_ok' })); r.appendChild(a); }
+      if (ok) { const hw = $('p', 'how', t.how); r.appendChild(hw); lb.addEventListener('click', () => { r.classList.toggle('open'); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } }); }   // 名前に触れると、詳しい説明（修練の場の上には出さない＝監査）
       g2.appendChild(r); });
   }
   // 覚えたのに修練をまだ開いていない技があれば、入口に紅の点（docs/112 §3.3）。開いたら消す（保存の shown に dj＋技の名）
@@ -110,7 +115,7 @@ body.kz-dj .mt-hud{display:none}
   function build() { if (D.el) return; css(); const ui = document.getElementById('ui'); if (!ui) return;
     const el = D.el = $e('div', ''); el.id = 'kzDojo'; document.body.classList.add('kz-dj');   // 修練では Lv・玉鋼の HUD（meta.js）を出さない＝稼ぐ場ではない
     el.style.pointerEvents = 'none';
-    el.innerHTML = `<div class="dj-top"><div class="dj-tag"></div><div class="dj-nm">${T.name}</div><div class="dj-op">${T.op}</div><div class="dj-how">${T.how}</div><div class="dj-marks"><i></i><i></i><i></i><span>できました</span></div></div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">構え</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
+    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks"><i></i><i></i><i></i><span>できました</span></span></div><div class="dj-op">${T.op}</div></div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">構え</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
     ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L;
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
     const tap = (b, f) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); });
@@ -159,7 +164,9 @@ body.kz-dj .mt-hud{display:none}
   // ── 場の決まり（毎コマ）：主人公は斬られても倒れない。一閃の練習は、相手の構えを尽きる手前に置く ──
   function rules(S) { S.p.P = 0; if (S.dev) S.dev.god = true;
     if (T.id === 'issen' && !['broken', 'falling', 'victory', 'defeat', 'arrive', 'intro'].includes(S.mode) && S.e.B < 90) S.e.B = 90;
-    if (T.id === 'kazenori' && S.E) { S.E.away = 0.9; } }
+    if (T.id === 'kazenori' && S.E) { S.E.away = 0;   // 退かせない（退く→近づく→打つの間が長い。遠さは下で作る）。風乗りは「遠い相手」の技：弾いた後の返しの間に、木人を風乗りの間合い（回り斬りの外＝C.mawariR より遠く）まで滑らせる（QA：手本が一度も出さなかった）
+      if (S.counterUntil > S.gt && S.mode === 'staggered') { const f = S.dirPE(), need = 5.0 - f.d; if (need > 0) { const k = Math.min(need, 0.22); S.e.x += f.x * k; S.e.z += f.z * k; } S.counterUntil = Math.max(S.counterUntil, S.gt + 0.3); }   // のけぞっている間は返しの間を閉じない（滑る分だけ遠くなるので）
+      if (S.e.B > 50 && !['broken', 'falling'].includes(S.mode)) S.e.B = 20; } }   // 風乗りの稽古では木人を崩し切らない（崩れ → 起き上がりの待ちで回数が減る）
 
   // ── 手本の bot（見る）：その技だけを、教科書どおりの時刻で出す。指の絵を重ねる ──
   function makeDemo() { const B = { st: 'idle', t: 0, id: -1, cool: 0 }, P = () => { const r = D.el.getBoundingClientRect(); return [r.width * 0.5, r.height * 0.66]; };
@@ -172,7 +179,7 @@ body.kz-dj .mt-hud{display:none}
         case 'hajiki': case 'ippaku': if (live && a.id !== B.id && gt >= a.T - (T.id === 'ippaku' ? 0.02 : 0.11)) { B.id = a.id; tap(S, 'D'); } break;
         case 'kiri': case 'mawari': if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); B.cool = gt + 0.05; } else if (opened && !S.pa && B.st !== 'cut' && gt > B.t) { tap(S, T.id === 'kiri' ? 'U' : (B.alt = !B.alt) ? 'L' : 'R'); B.t = gt + 0.6; } break;
         case 'issen': if (m === 'broken' && gt > B.t) { tap(S, 'U'); B.t = gt + 1.5; } else if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); } else if (opened && !S.pa && gt > B.t) { tap(S, 'U'); B.t = gt + 0.6; } break;
-        case 'kazenori': if (!live && near > 2.9 && near < 6 && ['stalk', 'approach', 'retreat', 'open'].includes(m) && !S.pa && gt > B.t) { tap(S, 'U'); B.t = gt + 1.4; } else if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); } break;
+        case 'kazenori': if (!live && !S.pa && S.kazeOk && S.kazeOk() && gt > B.t) { tap(S, 'U'); B.t = gt + 1.0; } else if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); } break;   // 風乗りが出せる時（combat.js の kazeOk）だけ上へ
         case 'kuzushi':
           if (B.st === 'idle' && live && a.id !== B.id && gt >= a.T - 0.6) { const [x, y] = P(); fgDown(x, y, true); B.st = 'press'; B.t = performance.now(); B.id = a.id; }
           else if (B.st === 'press' && performance.now() - B.t >= iaiMs()) { if (S.iaiHold()) { fgHeld(); B.st = 'hold'; } else { fgOff(); B.st = 'idle'; } }
