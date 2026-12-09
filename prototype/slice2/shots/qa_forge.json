@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀使っている刀無銘むめい威力×1.00玉鋼の取り分 ＋1（倒すたび）持っている刀1/ 35鍛冶場で刀を打つと、ここに並びます。刀戻る鍛冶場へ"
+   "text": "刀無銘むめい威力×1.00倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
   },
   "back": true,
   "home": "home",
@@ -23,7 +23,7 @@
   "k": "list_fresh",
   "f": {
    "rows": 0,
-   "lead": "鍛冶場で刀を打つと、ここに並びます。",
+   "lead": "",
    "own": "持っている刀1/ 35",
    "hero": "無銘むめい",
    "unknown": 0,
@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀木枯こがらし新しく手に入れました威力×1.05使っている無銘より ＋0.05技の崩し＋6%戻るこの刀にするもう一振り打つ玉鋼50",
+   "text": "侍刀乱刃みだれば新しい刀威力×1.04今の刀より ＋0.04反撃の崩し＋6%戻るこの刀にするもう一振り打つ玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 9,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,46 +105,38 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hayate",
+   "id": "shigure",
    "tier": 1,
-   "name": "疾風",
+   "name": "時雨",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "hayate",
-  "heroSw": "hayate",
+  "eq": "shigure",
+  "heroSw": "shigure",
   "mods": {
-   "id": "hayate",
+   "id": "shigure",
    "tier": 1,
-   "pow": 1.11,
+   "pow": 1.09,
    "win": 1,
    "par": 1,
    "dmg": 1,
-   "lab": {
-    "back": 1.1,
-    "kaze": 1.1,
-    "kuzushi": 1.1,
-    "iaigiri": 1.1
-   },
-   "heal": 0,
+   "lab": {},
+   "heal": 3,
    "tama": 0,
-   "ab": "waza",
-   "v": 0.1
+   "ab": "heal",
+   "v": 3
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 90723,
+  "tris": 90715,
   "ok": true,
   "errs": 0
  },
  {
   "k": "unlock",
-  "before": {
-   "lock": true,
-   "text": "鍛冶場"
-  },
+  "before": null,
   "open0": false,
   "after": {
    "lock": false,
@@ -157,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kurozaya:0"
+   "tsukikage:1"
   ],
-  "showSec": 4.381,
+  "showSec": 4.802,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -168,16 +160,16 @@
   },
   "sureBtn": {
    "shown": true,
-   "text": "確定の一振りを打つ玉鋼は要りません"
+   "text": "確定で打つ国宝刀100%"
   },
   "struck2": true,
   "sureShow": {
    "sure": true,
    "tier": 3,
    "strikes": 1,
-   "text": "国宝刀確定120 振り 打った分が、この一振りになります"
+   "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定星落としほしおとし新しく手に入れました威力×1.27使っている無銘より ＋0.27技の崩し＋20%戻るこの刀にする",
+  "resText": "国宝刀確定星落としほしおとし新しい刀威力×1.27今の刀より ＋0.27技の崩し＋20%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
