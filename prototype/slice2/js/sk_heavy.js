@@ -18,7 +18,7 @@ import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KAESHI = (() => { try { return new URLSearchParams(location.search).get('kaeshi') !== '0'; } catch (er) { return true; } })();   // 守り付きの大きい返しを、ふつうの斬りの段に（present.js と同じ旗。?kaeshi=0 で前へ）
-const ASAI = (() => { try { return new URLSearchParams(location.search).get('asai') === '1'; } catch (er) { return false; } })();   // 浅い斬りの印（試作。docs/121 B-16）
+const UKE = (() => { try { return new URLSearchParams(location.search).get('uke') === '1'; } catch (er) { return false; } })();   // 浅い斬りを相手の受けの姿勢で見せる（試作。docs/121 B-17）
 export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low', 'siege', 'bosscam', 'hibi', 'kakera'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
@@ -51,7 +51,8 @@ export function makeHeavy(o) {
   //   足は板の上に置き直される（IK）ので、腰を下げれば膝が折れ、胸を反らせば上体が折れる＝輪郭の形が変わる。値は毎コマ作り直されるので積み上がらない
   const poseOf = (c, P) => { for (const A of H.act) { if (!A.pose || (A.who === 'h' ? hero : A.e) !== c) continue; const k = shoveK(A, A.t + 1 / 60), o = A.pose;
     if (o.hpY) P.hp[1] += o.hpY * k; if (o.hpX) P.hp[0] += o.hpX * k; if (o.cr) P.cr[1] += o.cr * k; if (o.hr) P.hr[1] += o.hr * k; if (o.hd) P.hd[1] += o.hd * k;
-    if (o.rhY) P.rh[1] = Math.max(0.12, P.rh[1] + o.rhY * k); if (o.lhY) P.lh[1] = Math.max(0.12, P.lh[1] + o.lhY * k); if (o.rhX) P.rh[0] += o.rhX * k; if (o.swFlat && P.sw) { const q = Math.min(1, o.swFlat * k); P.sw[1] += (-0.12 - P.sw[1]) * q; P.sw[0] += (0.9 - P.sw[0]) * q * 0.6; } } };   // swFlat：得物の向きを寝かせる（手から力が抜けて倒れる）
+    if (o.rhY) P.rh[1] = Math.max(0.12, P.rh[1] + o.rhY * k); if (o.lhY) P.lh[1] = Math.max(0.12, P.lh[1] + o.lhY * k); if (o.rhX) P.rh[0] += o.rhX * k; if (o.swFlat && P.sw) { const q = Math.min(1, o.swFlat * k); P.sw[1] += (-0.12 - P.sw[1]) * q; P.sw[0] += (0.9 - P.sw[0]) * q * 0.6; }
+    if (o.swUp && P.sw) { const q = Math.min(1, o.swUp * k); P.sw[1] += (0.8 - P.sw[1]) * q; P.sw[0] += (0.45 - P.sw[0]) * q; P.sw[2] += (0.3 - P.sw[2]) * q * 0.5; } } };   /* swUp：得物を斜めに立てる（受け。先が頭より上へ） */   // swFlat：得物の向きを寝かせる（手から力が抜けて倒れる）
   // 守りの区間の崩れ（siege）：p＝受けた数÷要る数。v は p へ 0.25 秒で寄る。pw＝予兆・打ちの間は 0 へ（合図の形を変えない）
   const PRED = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/;
   const siegePose = (c, P, dt) => { const G = H.siege; if (!G || G.e !== c) return; const bad = PRED.test(c.animRaw || c.anim || ''); G.pw += ((bad ? 0 : 1) - G.pw) * (1 - Math.exp(-Math.max(0, dt) * (bad ? 14 : 3)));
@@ -72,9 +73,9 @@ export function makeHeavy(o) {
     switch (d.type) {
       case 'cut': {   // 斬りが入る：相手が斬られた向きへ。大きい斬りは 30 cm・傾き 11°、普通 12 cm・5°、硬い構えに浅い太刀は 4 cm。重い相手ほど動かない
         const kae = !!(d.ward && d.big && KAESHI), big = !!d.big && !kae, shallow = !!d.ward && !d.big, amp = (big ? 0.5 : shallow ? 0.04 : 0.16) / s;   /* docs/121 B-15・B-16：守り付きの大きい返しの押されも、ふつうの斬りの段へ */
-        // 浅い斬りの印（docs/121 B-16、案 2）：浅い斬りは主人公の背中に隠れて「何も起きなかった」に見えた（B-13）。相手の頭の上（主人公に隠れない所）に、鈍い橙の短い横の筋を 1 つ。
-        //   白（弾きの閃き）でも金（とどめ）でもない＝受けの火花・受けられた軌跡と同じ鈍い橙。既存の横の筋の板を使う（描く回数は増えない）。旗 ?asai=1 の時だけ出る（既定は出さない：色付きの 1 倍では見えるが小さく、灰色・ぼかしでは「何も無い」から段が上がらなかった）
-        if (ASAI && shallow && fx.slash && e.head) { const hp = e.head(V()); hp.y += 0.28; fx.slash(hp, 0.7, 0.2, 0.22, 1, 0, [7.0, 3.4, 1.2], [4.0, 1.5, 0.4]); count('asai'); }
+        // 浅い斬りを相手の体で見せる（docs/121 B-17。旗 ?uke=1 の裏）：浅い斬りは主人公の背中に隠れて「何も起きなかった」に見えた（B-13）。頭の上の光（B-16）は天使の輪に見えて不合格。
+        //   光と色は足さない。present.js が出す受けの型（uke）に、姿勢の口で上乗せする：得物を斜めに立てて刃を受け（先が頭より上へ出る＝主人公に隠れない）、上体を半歩こちらへ押し返し、0.15 秒止めてから戻す
+        if (UKE && shallow) { shove('e', e, back, 0.16 / s, 0.15, 0, { swUp: 2.5, rhY: 0.62, lhY: 0.45, cr: -PS * 0.3, hd: -PS * 0.12, hpY: -0.07 }); break; }
         // 画面の上で読める向きへ（統括の B-3 の判定：背中側の高いカメラでは、後ろへの反りは奥行きに潰れる）：押す向きに画面の横を足す＝相手は板ごと斜め後ろへ 1 足ぶん滑る。得物の腕は上へ大きく跳ねる
         const rt = V().set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize(), sg = rt.dot(e.root.getWorldPosition(V()).sub(hero.root.getWorldPosition(V()))) >= 0 ? 1 : -1, dir2 = shallow ? dir : dir.clone().addScaledVector(rt, sg * 0.9).normalize();
         shove('e', e, dir2, amp, big ? 0.15 : 0.08, (big ? 0.07 : 0.03) / s, shallow ? null : { cr: PS * (big ? 0.5 : 0.24) / s, hr: PS * (big ? 0.16 : 0.08) / s, hd: PS * (big ? 0.3 : 0.15) / s, rhY: big ? 0.55 : 0.22, hpY: big ? -0.05 : -0.02 });   /* 上体が腰から後ろへ折れる（大きい斬り 29°＋腰 9°）。根の傾きは小さく */
