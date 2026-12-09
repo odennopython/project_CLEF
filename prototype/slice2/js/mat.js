@@ -767,7 +767,7 @@ void main(){
   //   予兆から打ちの間は、相手のまわりで半分に和らげる（uSkTell。帯と同じ）。?sk=shade で 0
   if (uSkCon > 0.0) { float sd = (1.0 - sh) * uSkCon * (1.0 - 0.5 * uSkTell.w * (1.0 - smoothstep(uSkTell.z * 0.7, uSkTell.z * 1.4, length(vW.xz - uSkTell.xy)))) * (1.0 - smoothstep(34.0, 52.0, length(vW - cameraPosition)));
     float l0 = dot(t.rgb, vec3(0.3, 0.6, 0.1)), l1 = dot(texture2D(map, uvT, 4.0).rgb, vec3(0.3, 0.6, 0.1));
-    col *= 1.0 + sd * 1.6 * clamp(l0 / max(l1, 0.03) - 1.0, -0.45, 0.9);
+    { float df = clamp(l0 / max(l1, 0.03) - 1.0, -0.45, 0.9); col *= df < 0.0 ? max(0.6, 1.0 + sd * 0.8 * df) : 1.0 + sd * 1.6 * df; }   // 暗い側（ひびなど細くて暗い物）は倍率を半分にし、元の 0.6 倍より暗くしない（効き 1.5 で黒い落書きのように見えた＝統括の判定。docs/121 A-5 §8）。明るい側はそのまま
     col *= (1.0 - 0.35 * sd * seamV.x) * (1.0 + 1.4 * sd * seamV.y); mirror *= 1.0 + 0.7 * sd; }
   { float sb = skBand(vW) * sh;   /* sh＝影の受け：建物の影の中には帯を出さない（影の中に日は差さない。docs/121 A-5 §6） */ if (uSkBand.x > 0.0) col *= 1.0 - uSkBand.x * sb; else col = col * (1.0 - uSkBand.x * sb) + uSunCol * (-uSkBand.x * sb * 0.05); }   // 路面を横切る帯（質感 A、?sk=band で無し）：濃さが正＝影の帯（昼）、負＝光の帯（夕。建物や欄干の間から差す低い日）
 #endif
