@@ -7,6 +7,7 @@ const ST_GRADE = STAGE2 ? { lift: [0.030, 0.014, 0.002], sh: [1.10, 0.95, 0.78],
   : STAGE3 ? { lift: [0.002, 0.008, 0.040], sh: [0.84, 0.93, 1.22], hi: [1.00, 0.98, 1.05] }
   : { lift: [0.004, 0.007, 0.030], sh: [0.92, 0.96, 1.10], hi: [1.07, 1.0, 0.90] };
 
+const PUD = (() => { let o = false; try { o = new URLSearchParams(location.search).get('pud') === '0'; } catch (e) { /* 既定 */ } return o ? { ny: '9.0', ay: '0.010', near: '3.0' } : { ny: '3.0', ay: '0.008', near: '1.0' }; })();   // 水たまりのさざ波（docs/121 A-11）
 const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const HF = THREE.HalfFloatType;
 
@@ -97,8 +98,8 @@ export function makePost(renderer, opt) {
       vec3 col = sc.rgb;
       if (sc.a < -0.002) {   // 水たまり：地平線を軸に折り返した画面を映す（遠くの街と空は正しく、近くの物はおおよそ）。さざ波で揺らす
         vec2 rp = vec2(vUv.x, 2.0 * hzY - vUv.y);
-        vec2 wob = (texture2D(uNoise, vUv * vec2(3.0, 9.0) + vec2(uTime * 0.01, 0.0)).rg - 0.5) * vec2(0.004, 0.010) * mix(1.0, 0.33, uDay);   // 昼＝逃げ水の揺らぎは 1/3（docs/89 R-4：波打つ汚れた帯に見えた）
-        rp += wob * (1.0 + (rp.y - hzY) * 3.0);
+        vec2 wob = (texture2D(uNoise, vUv * vec2(3.0, ${PUD.ny}) + vec2(uTime * 0.01, 0.0)).rg - 0.5) * vec2(0.004, ${PUD.ay}) * mix(1.0, 0.33, uDay);   // 昼＝逃げ水の揺らぎは 1/3（docs/89 R-4：波打つ汚れた帯に見えた）
+        rp += wob * (1.0 + (rp.y - hzY) * ${PUD.near});   // docs/121 A-11：縦の目を粗く（9→3：1 目 約 6→18 画素）、手前の増し（×3→×1）と揺れ幅（0.010→0.008）を抑える＝隣の行の読む位置の差が 1 目の幅を越えず、映りが段に裂けない。?pud=0 で前
         float ok = step(rp.y, 0.999) * step(0.001, rp.y);
         vec4 rs = texture2D(tScene, clamp(rp, 0.001, 0.999)); rs.rgb = san(rs.rgb);
         { float rl = dot(rs.rgb, vec3(0.2126, 0.7152, 0.0722)); rs.rgb *= 1.0 / (1.0 + max(rl - 0.9, 0.0) * 0.7); }   // 映る灯りの頭を丸める：灯る窓を映すと水たまりが面ごと真っ白に飛び、路面の穴に見えた（docs/98 L）
