@@ -223,10 +223,11 @@ export function makeFx(o) {
   // ── 斬れた時の金の閃き（旧作の swingArc／slashArc 'cut' を移した）：刃の通った点から振りの面と回る向きを求め、面をカメラへ起こして、数式で大きな三日月を描く ──
   //   背の肩越しのカメラでは振りの面が奥行きへ寝る（docs/78 §17.4-2）→ 旧作と同じく面の法線にカメラの向き×1.3 を足して起こす。刃の通り道より外へ大きく（半径×1.3〜1.5、少なくとも 2.6〜3.4 rad）。
   //   白い芯 → 金 → 橙・紅へ冷めながら外へ広がって消える。55ms 遅れて追う残像（明るさ半分、0.1m 外）。深さを 0.3m 奥へ押す＝主人公の体の手前には描かない
-  const AN = 48, mArc = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uU: { value: 0 }, uK: { value: 0 }, uRev: { value: 1 }, uHot: { value: new THREE.Color(1.0, 0.93, 0.78) }, uGold: { value: new THREE.Color(1.0, 0.56, 0.17) }, uEmb: { value: new THREE.Color(1.0, 0.2, 0.08) }, uPush: { value: 0.3 } },
-    vertexShader: `attribute vec2 aA; uniform float uPush; varying vec2 vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); float zv = gl_Position.w + uPush; gl_Position.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * gl_Position.w; }`,
-    fragmentShader: `uniform float uU, uK, uRev; uniform vec3 uHot, uGold, uEmb; varying vec2 vA; void main(){ float s = clamp(vA.x, 0.0, 1.0), v = clamp(vA.y, 0.0, 1.0);
-      float core = exp(-pow((v - 0.10) / 0.055, 2.0)), body = exp(-pow((v - 0.30) / 0.24, 2.0)) * 0.16 * (1.0 - v), edge = exp(-pow(v / 0.05, 2.0)) * 0.5;   /* 内の膜は淡く（人物に掛かる面を減らす。隠れ率） */   // 外の縁に鋭い芯、内へ柔らかく
+  const AN = 48, mArc = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uU: { value: 0 }, uK: { value: 0 }, uRev: { value: 1 }, uHot: { value: new THREE.Color(1.0, 0.93, 0.78) }, uGold: { value: new THREE.Color(1.0, 0.56, 0.17) }, uEmb: { value: new THREE.Color(1.0, 0.2, 0.08) }, uPush: { value: 0.3 }, uTg: { value: new THREE.Vector4(0, 0, 1, 1) }, uTgK: { value: 0 } },
+    vertexShader: `attribute vec2 aA; uniform float uPush; varying vec2 vA; varying vec2 vN; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vN = gl_Position.xy / max(gl_Position.w, 1e-4); float zv = gl_Position.w + uPush; gl_Position.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * gl_Position.w; }`,
+    fragmentShader: `uniform float uU, uK, uRev, uTgK; uniform vec4 uTg; uniform vec3 uHot, uGold, uEmb; varying vec2 vA; varying vec2 vN; void main(){ float s = clamp(vA.x, 0.0, 1.0), v = clamp(vA.y, 0.0, 1.0);
+      float tg = uTgK * (1.0 - smoothstep(0.75, 1.2, length((vN - uTg.xy) / uTg.zw)));   // 相手の画面の枠の中（docs/121 A-6）：弧を細い芯だけにする＝斬った線は体を通るが、顔と胴は読める
+      float core = exp(-pow((v - 0.10) / mix(0.055, 0.026, tg), 2.0)), body = exp(-pow((v - 0.30) / 0.24, 2.0)) * 0.16 * (1.0 - v) * (1.0 - 0.9 * tg), edge = exp(-pow(v / 0.05, 2.0)) * 0.5 * (1.0 - 0.85 * tg);   /* 内の膜は淡く（人物に掛かる面を減らす。隠れ率） */   // 外の縁に鋭い芯、内へ柔らかく
       float along = pow(sin(3.14159 * min(1.0, s * 1.04)), 0.5) * (0.3 + 0.7 * s) * step(s, uRev);
       float heat = clamp(uU * 5.0 + 0.15 - (1.0 - s) * 0.4, 0.0, 1.0), cool = clamp(uU * 1.8 - 0.55 + (1.0 - s) * 0.5, 0.0, 1.0);   // 頭（新しい所）ほど長く熱い。尾から先に冷める
       vec3 col = mix(mix(uHot, uGold, heat), uEmb, cool);
@@ -235,6 +236,14 @@ export function makeFx(o) {
     for (let i = 0; i < AN - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } for (let i = 0; i < AN; i++) A.set([i / (AN - 1), 0, i / (AN - 1), 1], i * 4);
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aA', new THREE.BufferAttribute(A, 2)); g.setIndex(I);
     const m = new THREE.Mesh(g, mArc.clone()); m.frustumCulled = false; m.visible = false; m.renderOrder = 21; group.add(m); return { m, P, pts: [], ctr: V(), age: 9, life: 0.34, big: 0, k: 1, delay: 0 }; });
+  // 斬りの弧を相手の画面上の大きさに合わせる（docs/121 A-6）：相手が奥にいて小さく映る時、同じ大きさの弧（金の弧・刃の弧・刃の先の線）が体の大半を覆った（S4 の cut+3 で隠れ率 0.149）。
+  //   相手の頭〜足元の画面での高さ（画の高さに対する割合）が TGT.ref より小さいほど、弧の太さを TGT.min 倍まで細める（上限は今の大きさ＝1）。金の弧は半径も少し縮める。色と意味は変えない。
+  //   ここだけを別の関数にしてある（後で「弧・軌跡・火花の出所を刀の長さに合わせる」作業を重ねやすいように）。?off=tgt で 1 に固定（比べる用）
+  const TGT = { ref: 0.11, min: 0.6, k: 1, h: 0, box: [0, 0, 1, 1], on: 0 }, _th = V(), _tf = V(); F.TGT = TGT;   /* ref 0.11：ふつうの間合い（相手の高さ 0.12〜0.14）では 1＝今の大きさのまま。それより小さく映る時だけ細める。box＝相手の画面の枠（中心 x・y、半径 x・y。画面の座標 −1〜1）：枠の中だけ金の弧を細い芯にする（下の mArc） */
+  const tgtScale = (enemy) => { if (F.off.tgt || !enemy || !enemy.root || !enemy.root.visible || !enemy.head) { TGT.k = 1; TGT.h = 0; TGT.on = 0; return 1; }
+    enemy.head(_th).project(camera); enemy.root.getWorldPosition(_tf).project(camera); if (_th.z > 1 || _tf.z > 1) { TGT.k = 1; return 1; }
+    { const hy = Math.abs(_th.y - _tf.y); TGT.box = [(_th.x + _tf.x) * 0.5, (_th.y + _tf.y) * 0.5, Math.max(0.02, hy * 0.42 / (camera.aspect || 0.46)), Math.max(0.02, hy * 0.62)]; TGT.on = 1; }   /* 画面の座標（−1〜1）。横は画の縦横比で割る＝画素で見て縦長の楕円 */
+    TGT.h = Math.abs(_th.y - _tf.y) / 2; TGT.k = Math.max(TGT.min, Math.min(1, TGT.h / TGT.ref)); return TGT.k; };
   const _n = V(), _r0 = V(), _r1 = V(), _cr = V(), _u = V(), _w = V();
   const fitArc = (pts, c, camL, scaleR, minSweep, extF, extB) => {   // pts：古い → 新しい（刃の先の道、乗り物の座標）。c：回る中心（主人公の胸）
     _n.set(0, 0, 0); for (let i = 0; i + 1 < pts.length; i++) { _r0.copy(pts[i]).sub(c); _r1.copy(pts[i + 1]).sub(c); _n.add(_cr.copy(_r0).cross(_r1)); }
@@ -248,8 +257,8 @@ export function makeFx(o) {
     return out; };
   // big：0＝ふつうの斬り／1＝大きな斬り（3 太刀目・崩し）／2＝とどめ。寿命と幅と明るさの段
   const ARCG = [{ life: 0.34, w: 0.26, k: 1.0, sR: 1.2, sw: 2.6 }, { life: 0.4, w: 0.3, k: 1.05, sR: 1.32, sw: 3.1 }, { life: 0.5, w: 0.44, k: 1.4, sR: 1.4, sw: 3.4 }];
-  const spawnArc = (pts, c, camL, big) => { if (F.off.trail || F.off.arc || pts.length < 3) return false; const g = ARCG[big], out = fitArc(pts, c, camL, g.sR, g.sw, 0.6, 0.35); if (!out) return false;
-    arcs.forEach((A, echo) => { A.pts = out.map((p) => p.clone().add(p.clone().sub(c).normalize().multiplyScalar(echo * 0.1))); A.ctr.copy(c); A.age = -echo * 0.055; A.life = g.life; A.w = g.w; A.k = g.k * (echo ? 0.5 : 1); A.m.visible = false; A.on = true; });
+  const spawnArc = (pts, c, camL, big) => { if (F.off.trail || F.off.arc || pts.length < 3) return false; const g = ARCG[big], tk = TGT.k, out = fitArc(pts, c, camL, g.sR * (0.8 + 0.2 * tk), g.sw, 0.6, 0.35); if (!out) return false;
+    arcs.forEach((A, echo) => { A.pts = out.map((p) => p.clone().add(p.clone().sub(c).normalize().multiplyScalar(echo * 0.1))); A.ctr.copy(c); A.age = -echo * 0.055; A.life = g.life; A.w = g.w * tk; A.k = g.k * (echo ? 0.5 : 1); A.m.visible = false; A.on = true; });
     F.state.arcN = (F.state.arcN || 0) + 1; return true; };
 
   // ── 予兆の印・刃の通り道・とどめの線：細い帯（世界の線分を画面で太さを持たせる）──
@@ -457,7 +466,7 @@ export function makeFx(o) {
           const path = pts.slice(0, 40).reverse().map((q) => q[1].clone().add(tOrg)), c = ride.worldToLocal(ctx.hero.chest(V())).add(V(0, 0.08, 0)); spawnArc(path, c, camT, fl.big); }
         if ((trail.clock > trail.dur || trail.real > 0.45) && pts.length < 2) { trail.on = false; pts.length = 0; } }
       const n = pts.length;
-      if (trail.on && n > 1) { const nearK = Math.max(0.62, Math.min(1, (camT.distanceTo(tOrg) - 2.6) / 5.4))   /* 戦いの画（§49.7b）で 4〜8.5m に寄ったので、8m より近い所から細める（旧 0.72〜1・5.4m。横からの画では、斬りの弧と先の線が相手を 0.116 覆った） */, age = (p) => cl(Math.min(1 - (trail.clock - p.t) / trail.life, 1 - (trail.real - p.r) / 0.4));
+      if (trail.on && n > 1) { const nearK = Math.max(0.62, Math.min(1, (camT.distanceTo(tOrg) - 2.6) / 5.4)) * (trail.hot ? tgtScale(ctx.enemy) : 1)   /* 斬れた弧は相手の画面上の大きさにも合わせる（docs/121 A-6） */   /* 戦いの画（§49.7b）で 4〜8.5m に寄ったので、8m より近い所から細める（旧 0.72〜1・5.4m。横からの画では、斬りの弧と先の線が相手を 0.116 覆った） */, age = (p) => cl(Math.min(1 - (trail.clock - p.t) / trail.life, 1 - (trail.real - p.r) / 0.4));
         for (let i = 0; i < TN; i++) { const ii = Math.min(i, n - 1), p = pts[ii], a = i < n ? age(p) : 0, w = trail.wide * nearK * Math.pow(Math.sin(Math.PI * a * 0.93), 0.7);   /* nearK：カメラが 5.4m より近い寄りの画では帯を最大 28% 細く（画面で人物を覆う量は距離に反比例して増える） */   // 三日月：両端が尖る（刃のいる所と、消えていく尾）
           // 帯をカメラへ起こす（docs/78 §20）：振りの面が奥行きへ寝る所（刃の幅が画面でつぶれる所）だけ、幅の向きを「道に直角で画面に向く向き」へ寄せる。面がこちらを向く所は刃の幅のまま
           _D.subVectors(p[0], p[1]); const L = _D.length(); tbsv = 0;   /* 起こした所は幅を 55% に（画に向けた帯は面より広く見え、奥の相手を覆う。隠れ率） */ if (L > 1e-4) { _T.subVectors(pts[Math.max(0, ii - 1)][1], pts[Math.min(n - 1, ii + 1)][1]); _Vw.set(camT.x - tOrg.x - p[1].x, camT.y - tOrg.y - p[1].y, camT.z - tOrg.z - p[1].z).normalize();
@@ -472,7 +481,8 @@ export function makeFx(o) {
     if (hstreak.m.visible) { hstreak.age += rdt; const u = hstreak.age / hstreak.life; if (u >= 1) hstreak.m.visible = false; else { const g = 1 - Math.pow(1 - Math.min(1, hstreak.age / 0.06), 3); hstreak.m.scale.set(hstreak.W * 0.5 * (0.45 + 0.55 * g), hstreak.H * 0.5 * (1 - 0.5 * u), 1); mHS.uniforms.uK.value = hstreak.k * G * Math.pow(1 - u, 1.6); } }
     for (const r of rings) { if (!r.on) continue; r.age += rdt; const u = r.age / r.life; if (r.age < 0) { r.m.visible = false; continue; } if (u >= 1) { r.on = false; r.m.visible = false; continue; }
       const e = 1 - Math.pow(1 - u, 2.6), U2 = r.m.material.uniforms; r.m.visible = true; r.m.scale.set(r.size * (r.ex || 1), r.size / (r.ex || 1), 1); U2.uR.value = 0.14 + 0.78 * e; U2.uTh.value = (0.012 + 0.03 * u) * Math.min(1, 1.3 / r.size) * (r.thin || 1);   /* 輪は大きくしても線の太さは世界で一定（面積で人物を覆わない。docs/78 §30） */ U2.uCol.value.copy(r.col); U2.uK.value = r.k * G * Math.pow(1 - u, 1.4); }
-    for (const A of arcs) { if (!A.on) continue; A.age += rdt; if (A.age < 0) { A.m.visible = false; continue; } const u = A.age / A.life; if (u >= 1) { A.on = false; A.m.visible = false; continue; }
+    if (arcs[0].on || arcs[1].on) tgtScale(ctx.enemy);
+    for (const A of arcs) { if (!A.on) continue; { const u = A.m.material.uniforms; u.uTg.value.set(TGT.box[0], TGT.box[1], TGT.box[2], TGT.box[3]); u.uTgK.value = TGT.on; } A.age += rdt; if (A.age < 0) { A.m.visible = false; continue; } const u = A.age / A.life; if (u >= 1) { A.on = false; A.m.visible = false; continue; }
       const P = A.P, np = A.pts.length; for (let i = 0; i < AN; i++) { const q = A.pts[Math.min(i, np - 1)], s2 = i / (AN - 1), taper = Math.pow(Math.sin(Math.PI * Math.min(1, s2 * 1.06)), 0.75), w = A.w * taper * (1 - u * 0.45) * (0.75 + Math.sqrt(u) * 0.6);
         tmp.copy(q).sub(A.ctr); const rr = tmp.length() || 1; tmp.multiplyScalar(1 + u * 0.35 / Math.max(0.6, rr)).add(A.ctr); tmp2.copy(A.ctr).sub(tmp).normalize().multiplyScalar(w).add(tmp);   // 外へ 0.35m 広がる。内の縁は中心へ幅 w
         P.set([tmp.x, tmp.y, tmp.z, tmp2.x, tmp2.y, tmp2.z], i * 6); }
