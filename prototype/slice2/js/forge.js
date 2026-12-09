@@ -71,7 +71,7 @@
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
   const host = () => document.getElementById('ui');
   const fmt = (n) => String(n | 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const pct = (p) => (p >= 10 ? String(p) : p.toFixed(1)).replace(/\.0$/, '') + '%';
+  const pct = (p) => (p >= 10 ? String(p) : p.toFixed(2).replace(/\.?0+$/, '')) + '%';   // 率は丸めずに出す（0.15 を 0.1 と出すと少なく見せる。審査ガイドライン 3.1.1）
   const DPR = () => Math.min(2, window.devicePixelRatio || 1);
   // 層：前の層（ホームなど）を隠して重ねる。閉じたら戻す
   const stack = [];
