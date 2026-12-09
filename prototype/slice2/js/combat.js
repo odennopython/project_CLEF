@@ -987,10 +987,21 @@ function makeSim(o) {
   // 攻めの山（番の攻め・よろけ・崩れ・寄せの画・揺れの画）：一対一の画が一番狭くなる間。待ち手は縁ではなく番の向こう（奥）の、画の内側に立つ＝小さくても体が読める（囲みの第4回、docs/78 §65）
   const M4OFF = (() => { try { return window.RIDE.query.get('mob4') === '0'; } catch (e) { return false; } })();   // ?mob4=0：第3回の置き場（比べの前の画）
   const climax = () => !M4OFF && (['attack', 'staggered', 'open'].includes(S.mode) || (!!(S.camShake && S.camShake()) && !['broken', 'falling', 'victory'].includes(S.mode)));   // 崩れ・とどめ・迎えの寄せの画は含めない：とどめの画は相手の向こうから撮るので、番の向こう（奥）の待ち手はカメラの後ろになった（落ちの寄せで読める待ち手 84/115 → 12〜30/115）。崩れ（broken）の間に縁へ戻す
+  // 読める置き場を使う間：攻めの山と、一人斬った後の迎え（待ち手が前へ出る 'step'。群れの登場で道を付いて来る間 G.arr は除く）。
+  //   迎えでは縁（画の端）に置くと、前へ出る番をカメラが追う画で端の外へ外れた（種 7・11 の前へ出る迎えで読める 43〜52%。第3回は 74〜75%）。迎えでは奥でなく、主人公・番の横の画の内側（spotNear）へ置く
+  const M5I = (() => { try { return window.RIDE.query.get('mob5i') !== '0'; } catch (e) { return true; } })();   // ?mob5i=0：迎えの後の構え（intro）は読める置き場にしない（第5回の途中の形。docs/78 §66）
+  const arrPh = () => !M4OFF && (S.mode === 'arrive' || (M5I && S.mode === 'intro')) && !!S.G && !S.G.arr;
+  const readPh = () => climax() || arrPh();
+  // ふだんの画のカメラの見積り（主人公の後ろ 5.4m、半画角 0.22）：攻めの山が明けた時の戻し先は、揺れ・崩れの寄りのカメラでなく、これから取る（寄りのカメラの縁・手前はカメラのすぐ前になる。docs/78 §65・§66）
+  const calmCam = () => { const cy = S.camYaw; return { x: P.x - Math.sin(cy) * MOBR.camBack, z: P.z - Math.cos(cy) * MOBR.camBack, yaw: cy, h: MOBR.halfFov }; };
   const pushOut = (x, z) => { { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1; if (d < MOBR.nearP + 0.3) { x = P.x + dx / d * (MOBR.nearP + 0.3); z = P.z + dz / d * (MOBR.nearP + 0.3); } }
     { const dx = x - En.x, dz = z - En.z, d = Math.hypot(dx, dz) || 1; if (d < MOBR.nearE + 0.4) { x = En.x + dx / d * (MOBR.nearE + 0.4); z = En.z + dz / d * (MOBR.nearE + 0.4); } } return [x, z]; };
-  const spotFar = (w, c) => { const dF = Math.max(3, Math.hypot(P.x - c.x, P.z - c.z), Math.hypot(En.x - c.x, En.z - c.z)), sd = w.side;   // 奥の置き場：番の向こう、横は画の 0.35〜0.75（画の内側）
+  const spotFar = (w, c) => { const rd = wRead, pt = wPart; const dF = Math.max(3, Math.hypot(P.x - c.x, P.z - c.z), Math.hypot(En.x - c.x, En.z - c.z)), sd = w.side;   // 奥の置き場：番の向こう、横は画の 0.35〜0.75（画の内側）
     let best = null; for (const [ka, kd] of [[0.55, 1.35], [0.7, 1.3], [0.45, 1.55], [0.65, 1.7], [0.35, 1.45], [0.75, 1.9], [-0.55, 1.35], [-0.7, 1.6]]) { const a = c.yaw + sd * c.h * ka * lerp(0.95, 1.05, r()), d = dF * kd * lerp(0.96, 1.04, r()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
+      let ok = true; for (const o of S.G.mem) if (o !== w && o.alive && o !== S.G.mem[S.G.cur] && Math.hypot(o.x - q[0], o.z - q[1]) < MOBR.apart) ok = false;
+      if (ok && rd(q[0], q[1])) return q; if (!best && ok && pt(q[0], q[1])) best = q; } return best || spot(w, 'edge', c); };
+  const spotNear = (w, c) => { const dh = Math.max(2.5, Math.hypot(P.x - c.x, P.z - c.z)), sd = Math.sign(wrap(Math.atan2(En.x - c.x, En.z - c.z) - c.yaw)) || w.side;   // 迎えの置き場：主人公の横、画の 0.25〜0.65（内側）、主人公までの 0.9〜1.45 倍。前へ出る番の側に置く（カメラは番を追ってその側へ振れる。反対側に置くと画の外へ外れた）
+    let best = null; for (const [ka, kd] of [[0.45, 1.05], [0.55, 1.25], [0.35, 0.92], [0.62, 1.45], [0.25, 1.15], [-0.35, 1.05], [-0.45, 1.3]]) { const a = c.yaw + sd * c.h * ka * lerp(0.95, 1.05, r()), d = dh * kd * lerp(0.96, 1.04, r()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
       let ok = true; for (const o of S.G.mem) if (o !== w && o.alive && o !== S.G.mem[S.G.cur] && Math.hypot(o.x - q[0], o.z - q[1]) < MOBR.apart) ok = false;
       if (ok && wRead(q[0], q[1])) return q; if (!best && ok && wPart(q[0], q[1])) best = q; } return best || spot(w, 'edge', c); };
   const spot = (w, ph, c) => { const dh = Math.max(2.5, Math.hypot(P.x - c.x, P.z - c.z));   // 置き場の候補を順に試す：押しの後でも画に入る最初の所
@@ -1001,19 +1012,21 @@ function makeSim(o) {
   function station(w, force, cc) {
     const G = S.G, c = cc || camP(), gt = S.gt;
     const others = G.mem.filter((o) => o !== w && o.alive && o !== G.mem[G.cur]), steady = others.some((o) => o.ph === 'edge' && !o.tw && o.nextSt > gt + 1.2 && wPart(o.x, o.z));
-    w.ph = force || (climax() ? 'far' : w.ph === 'edge' || w.ph === 'far' ? (steady && r() < 0.6 ? 'back' : 'fore') : 'edge');
+    w.ph = force || (readPh() ? 'far' : w.ph === 'edge' || w.ph === 'far' ? (steady && r() < 0.6 ? 'back' : 'fore') : 'edge');
     let tx, tz; if (w.ph === 'back') { const a = c.yaw + Math.PI - w.side * lerp(0.7, 1.1, r()), d = lerp(2.6, 3.4, r()); [tx, tz] = pushOut(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d); }
-    else [tx, tz] = w.ph === 'far' ? spotFar(w, c) : spot(w, w.ph, c);
+    else [tx, tz] = w.ph === 'far' ? (arrPh() && !climax() ? spotNear(w, c) : spotFar(w, c)) : spot(w, w.ph, c);
     const dist = Math.hypot(tx - w.x, tz - w.z), tvis = w.ph !== 'back' && (w.ph === 'far' ? wRead : wPart)(tx, tz); tween(w, tx, tz, force ? (w.ph === 'far' ? clamp(dist / 11, 0.22, 0.55) : clamp(dist / 8, 0.3, 0.7)) : clamp(dist / 5.5, 0.45, 1.1), smooth);   // 攻めの山の入れ直しは速く（11m/秒）
     w.nextSt = gt + w.tw.dur + (w.ph === 'edge' || w.ph === 'far' ? lerp(MOBR.re[0], MOBR.re[1], r()) : w.ph === 'fore' ? lerp(MOBR.reF[0], MOBR.reF[1], r()) : lerp(MOBR.reB[0], MOBR.reB[1], r())); w.vis = inView(tx, tz); w.tw.vis = tvis;
     emit('wstep', { ei: w.ei, ph: w.ph, dur: w.tw.dur });
   }
   // 画から待ち手が消えたら入れ直す（keeper）：番でない生きた待ち手が誰も画に入っていない時間が 0.25 秒を越えたら、画の縁に一番近い 1 人を今のカメラの縁へ。後ろへ抜ける途中の人は数えない
   function keeper(dt) { const G = S.G, gt = S.gt, cur = G.mem[G.cur], ws = G.mem.filter((w) => w !== cur && w.alive); if (!ws.length) return;
-    const cx = climax(), seen = cx ? wRead : wPart;   // 攻めの山では「読める」待ち手が要る（縁に掛かるだけでは数えない）
+    if ((S.camCutN || 0) !== (G.cutN || 0)) { G.cutN = S.camCutN || 0; G.cutT = gt; }
+    const cx = readPh(), seen = cx ? wRead : wPart;   // 攻めの山では「読める」待ち手が要る（縁に掛かるだけでは数えない）
     if (ws.some((w) => seen(w.x, w.z) || (w.tw && w.tw.vis && w.tw.dur - (gt - w.tw.t0) < 0.35))) { G.noVis = 0; return; }   // 着く先が画に入る人だけを「もうすぐ入る」と数える
     if (ws.some((w) => w.ph === 'back' && (w.tw || gt < w.nextSt)) && ws.length > 1 && ws.some((w) => w.ph !== 'back' && w.tw)) { G.noVis = 0; return; }
-    G.noVis = (G.noVis || 0) + dt; if (G.noVis < (cx ? 0.1 : 0.25) || gt - (G.keepAt || -9) < (cx ? 0.35 : 0.6)) return;
+    const cut = cx && gt - (G.cutT ?? -9) < 0.5 && gt - (G.keepAt || -9) > 0.12;   // 画が切り替わった（寄せが明けた）直後の 0.5 秒は待たずに入れ直す
+    G.noVis = (G.noVis || 0) + dt; if (!cut && (G.noVis < (cx ? 0.1 : 0.25) || gt - (G.keepAt || -9) < (cx ? 0.35 : 0.6))) return;
     const c = camP(); let bw = null, bd = 1e9; for (const w of ws) { if (w.back) continue; const a = c.yaw + w.side * c.h * 0.88, q = [c.x + Math.sin(a) * 4, c.z + Math.cos(a) * 4], d = Math.hypot(w.x - q[0], w.z - q[1]); if (d < bd) { bd = d; bw = w; } }
     if (!bw) return; { const sa = wrap(Math.atan2(bw.x - c.x, bw.z - c.z) - c.yaw); bw.side = Math.sign(sa) || bw.side; }
     station(bw, cx ? 'far' : 'edge'); G.keepAt = gt; G.noVis = 0; G.stat.keep = (G.stat.keep || 0) + 1; }
@@ -1030,7 +1043,7 @@ function makeSim(o) {
       { const dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz); if (d < MOBR.nearP && d > 1e-4) { const k = (MOBR.nearP - d) * Math.min(1, dt * 8); w.x += dx / d * k; w.z += dz / d * k; } }
       { const want = Math.atan2(P.x - w.x, P.z - w.z), dy = wrap(want - w.yaw), mx = 220 * DEG * dt; w.yaw += clamp(dy, -mx, mx); }
       if (!inView(w.x, w.z)) G.stat.offFrame++; }   // 画の外（後ろ斜め・縁の外）に居るコマの数
-    { const cx = climax(); if (G.cx && !cx) { const cy = S.camYaw, ce = { x: P.x - Math.sin(cy) * MOBR.camBack, z: P.z - Math.cos(cy) * MOBR.camBack, yaw: cy, h: MOBR.halfFov }; let k = 0; for (const w of G.mem) if (w !== cur && w.alive && w.ph === 'far') { if (k++ === 0) station(w, 'edge', ce); else w.nextSt = Math.min(w.nextSt, gt + 0.4); } } G.cx = cx; }   // 攻めの山が明けたら、奥の人は縁へ戻る（1 人はすぐ）。縁は崩れの寄りのカメラではなく、ふだんの画のカメラ（見積り）から取る：寄りのカメラの縁はカメラのすぐ前で、次の番がそこから前へ出ると、迎えの画で待ち手が画の外になった（迎えで読める待ち手 58%→41%、docs/78 §65）
+    { const cx = readPh(); if (G.cx && !cx) { const ce = calmCam(); let k = 0; for (const w of G.mem) if (w !== cur && w.alive && w.ph === 'far') { if (k++ === 0) station(w, G.cxA ? 'edge' : 'fore', ce); else w.nextSt = Math.min(w.nextSt, gt + 0.4); } } G.cx = cx; G.cxA = cx && !climax(); }   // 攻めの山が明けたら、奥の人は手前（カメラと主人公の間、画の下の角）へ戻る（1 人はすぐ）。戻し先はふだんの画のカメラの見積りから取る。縁へ戻すと、とどめの寄せ・迎えで画の外になった（第3回の置き場で迎えに読めたのは手前の人だった。種 11 の前へ出る迎えで読める 75%、縁へ戻すと 52〜66%。docs/78 §66）
     if (!G.arr) keeper(dt);
     if (over || G.arr || S.hold || S.teach) return;
     trySwap(); tryFeint();

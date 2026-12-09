@@ -463,6 +463,11 @@ export function makePresent(o) {
   //   長さは日の高さから（1.6m の背丈の影、0.9〜4.5m）。路面の上 2cm、深さは書かない。絵は起動時に 64×64 の放射の濃淡を 1 枚（文字なし）
   const SHD = { pool: [], tex: null, d: new THREE.Vector3(), q: new THREE.Quaternion(), cp: new THREE.Vector3(), nightLum: 1.2, forceNight: null, rimK: 1.0, lum: 1, night: false };
   const shdTex = () => { if (SHD.tex) return SHD.tex; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); SHD.tex = new THREE.CanvasTexture(cv); return SHD.tex; };
+  // 夜の照り返しの絵：縦に伸びた帯（足元の端が明るく、カメラの方へ尾を引いて消える。濡れた路面の照りと同じく、横に細かな途切れ）。囲みの第5回、docs/78 §66
+  const shdTexN = () => { if (SHD.texN) return SHD.texN; const W = 32, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H);
+    for (let y = 0; y < H; y++) { const v = y / (H - 1), along = Math.min(1, v / 0.06) * Math.exp(-2.6 * v) * (0.78 + 0.22 * Math.sin(y * 1.9) * Math.sin(y * 0.7 + 1.3));
+      for (let x = 0; x < W; x++) { const u = (x - (W - 1) / 2) / ((W - 1) / 2), wide = 0.55 + 0.45 * v, a = along * Math.exp(-(u * u) / (2 * 0.16 * wide * wide)); const k = (y * W + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = Math.round(255 * Math.min(1, a)); } }
+    g.putImageData(im, 0, 0); SHD.texN = new THREE.CanvasTexture(cv); SHD.texN.colorSpace = THREE.SRGBColorSpace; return SHD.texN; };
   const shdGet = (i) => { if (SHD.pool[i]) return SHD.pool[i]; const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shdTex(), color: 0x140f26, transparent: true, opacity: 0.62, depthWrite: false, fog: false }));
     m.renderOrder = 3; m.frustumCulled = false; m.name = 'waiterShadow'; m.visible = false; ride.add(m); SHD.pool[i] = m; return m; };
   const shdSet = (list) => { const sd = MU.uSunDir && MU.uSunDir.value; ride.updateMatrixWorld(); SHD.q.copy(ride.quaternion).invert();
@@ -472,13 +477,16 @@ export function makePresent(o) {
     const sc = MU.uSunCol && MU.uSunCol.value, lum = sc ? 0.3 * (sc.r ?? sc.x) + 0.59 * (sc.g ?? sc.y) + 0.11 * (sc.b ?? sc.z) : 1, night = SHD.forceNight != null ? SHD.forceNight : lum < SHD.nightLum && !(R.query && R.query.get('mob4') === '0'); SHD.lum = lum; SHD.night = night;
     if (night) { camera.getWorldPosition(SHD.cp); ride.worldToLocal(SHD.cp); }
     for (let i = 0; i < Math.max(list.length, SHD.pool.length); i++) { const c = list[i]; if (!c) { if (SHD.pool[i]) SHD.pool[i].visible = false; continue; } const m = shdGet(i), rp = c.root.position, mt = m.material;
-      if (mt.userData.night !== night) { mt.userData.night = night; mt.blending = night ? THREE.AdditiveBlending : THREE.NormalBlending; mt.color.setHex(night ? 0xd6ebff : 0x140f26); mt.opacity = night ? 0.8 : 0.62; mt.needsUpdate = true; }
+      if (mt.userData.night !== night) { mt.userData.night = night; mt.blending = night ? THREE.AdditiveBlending : THREE.NormalBlending; mt.map = night ? shdTexN() : shdTex(); mt.color.setHex(night ? 0xe6dcf2 : 0x140f26); mt.opacity = night ? 0.85 : 0.62; mt.needsUpdate = true; }
       m.visible = true;
-      if (night) { let ux = SHD.cp.x - rp.x, uz = SHD.cp.z - rp.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul; m.position.set(rp.x + ux * 1.0, rp.y + 0.02, rp.z + uz * 1.0); m.rotation.set(0, Math.atan2(ux, uz), 0); m.scale.set(0.5, 1, 2.6); }
+      if (night) { let ux = SHD.cp.x - rp.x, uz = SHD.cp.z - rp.z; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul; m.position.set(rp.x + ux * 1.55, rp.y + 0.02, rp.z + uz * 1.55); m.rotation.set(0, Math.atan2(ux, uz), 0); m.scale.set(0.5, 1, 3.4); }   // 足元（帯の明るい端）から、カメラの方へ 3.4m
       else { m.position.set(rp.x + dx * L * 0.45, rp.y + 0.02, rp.z + dz * L * 0.45); m.rotation.set(0, yaw, 0); m.scale.set(0.75, 1, L + 0.5); } } };
   PR.waiterShadow = SHD;
   const MOB = { st: {}, seen: new Set(), fr: new THREE.Frustum(), m4: new THREE.Matrix4(), v: new THREE.Vector3(), sph: new THREE.Sphere(new THREE.Vector3(), 0.25), lastE: null, stat: { shown: 0, frames: 0 } };
   PR.mob = MOB;
+  // 待ち手（代役で立つ人）の、細い物の輪郭の線（板・鉢巻・得物・揺れ物の _line）を描かない：遠く小さい待ち手では線が 1〜2px で読めず、1 人 3 描画になる（囲みの第5回、docs/78 §66）
+  const wLite = (c, on) => { on = !!on; if (!!c._lite === on) return; c._lite = on; if (!c._liteL) { c._liteL = []; const add = (o) => o.traverse((x) => { if (x.isMesh && x.material && !Array.isArray(x.material) && x.material.name && x.material.name.endsWith('_line')) c._liteL.push(x); }); add(c.root); for (const st of c.streamers || []) if (st && st.group) add(st.group); }
+    for (const m of c._liteL) m.visible = !on; };
   const charOf = (ei) => (R.char && R.char.charOf ? R.char.charOf(ei) : null);
   const mobView = () => { camera.updateMatrixWorld(); MOB.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); MOB.fr.setFromProjectionMatrix(MOB.m4); };
   const inFrame = (x, z) => { if (cam.cine) return true; ride.updateMatrixWorld(); const Sm = Cm.sim(), c = MOB.v.set(x, 0.95 + (Sm && Sm.hOf ? Sm.hOf(x) : 0), -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
@@ -502,19 +510,20 @@ export function makePresent(o) {
   function mobTick(S, e, dtG, rdt) {
     const G = S && S.G, ws = G && S.waiters ? S.waiters() : [];
     if (S && (S.G || (S.E && S.E.yumi))) S.viewFn = inFrame; else if (S) S.viewFn = null;   // 弓は一対一でも画の外から射らない
-    if (S && !S.camShake) S.camShake = () => !cam.cine && !!(cam.sh && cam.sh.k);   // 揺れ・決めの寄りの画（攻めの山。combat.js の climax）
+    if (S && !S.camShake) S.camShake = () => !cam.cine && !!(cam.sh && cam.sh.k);
     if (S && !S.camBusy) S.camBusy = () => !!cam.cine || !!(cam.sh && cam.sh.k);   // 寄せの画・決めの画の間は番を替えない（combat.js の trySwap）
     if (S && !S.camPose) S.camPose = camPose;
     if (S && !S.viewPart) S.viewPart = (x, z) => inFrameM(x, z, -0.1);   // 待ち手の置き場の判定（体の一部が画に入るか、combat.js の wPart）
     if (S && !S.viewRead) S.viewRead = viewRead;   // 待ち手が「読める」か（胸が画の縁から 0.3m 内・背丈が画の高さの 6% 以上。攻めの山の置き場、combat.js の wRead。docs/78 §65）
     const want = new Set();
     if (e && e._wRim) { e.rimT = 0; e._wRim = 0; }   // 番になった待ち手の夜の縁の光は戻す
+    if (e && e._lite) wLite(e, false);   // 番になった待ち手は輪郭の線を戻す
     for (const w of ws) { const c = charOf(w.ei); if (!c || c === e || c.disposed) continue; if (PR.kill && PR.kill.e === c) continue; want.add(c);
       if (SHD.night && !(R.query && R.query.has('norim'))) { c.rimT = Math.max(c.rimT || 0, SHD.rimK); c._wRim = 1; } else if (c._wRim) { c.rimT = 0; c._wRim = 0; }   // 夜の待ち手は縁の光を強める（描画は増えない。囲みの第4回）
       if (c._warm === false || (o.held && o.held(c)) || S.mode === 'defeat') { c.root.visible = false; continue; }
       const st = MOB.st[w.ei] || (MOB.st[w.ei] = { init: false, by: 0, tau: 0, hk: 1 });
       if (!MOB.seen.has(c)) { MOB.seen.add(c); st.init = false; const SG = R.stages, rw = Cm.CFG.rounds[w.ei], lk = SG && SG.lookOf ? SG.lookOf({ look: w.look || rw.look, set: rw.set, foe: rw.foe }) : null; if (c.wear) c.wear(lk); else if (c.setLook) c.setLook(lk || 'plain'); if (c.revive) c.revive(); c.play('ride', { loop: true, snap: true }); }
-      if (c.stand) c.stand(true);
+      if (c.stand) c.stand(true); wLite(c, !(R.query && (R.query.has('nolite') || R.query.get('b5') === '0')));
       c.root.visible = true; if (darkHide(S, c)) c.root.visible = false;
       if (st.feint && S.gt - st.feint > 0.55) { st.feint = 0; c.play('ride', { loop: true }); }
       place(c, st, w.x, w.z, w.yaw, true, dtG, !st.feint, null, S);
@@ -529,7 +538,7 @@ export function makePresent(o) {
     { const kd = PR.kill && PR.kill.e, Sm = Cm.sim(), keepS = !!(G && cam.cine && Sm && Sm.mode === 'arrive' && kd && kd !== e && !kd.disposed && kd.root.visible && !kd.standOn);
       if (e && e.stand) { if (keepS && !e.standOn) e.stand(true); else if (!keepS && e.standOn) e.stand(false); } }
     if (e !== MOB.lastE) { if (MOB.lastE && G) { PR.e.init = false; PR.e.mode = ''; PR.e.act = 0; } MOB.lastE = e; }
-    for (const c of MOB.seen) { if (want.has(c) || c === e) continue; if (PR.kill && PR.kill.e === c) { if (c.stand && (!cam.cine || cam.cine.vista) && !c.disposed) c.stand(true); continue; }   /* 見晴らす画（cine.vista）の間も倒れた体は代役（S4 の見晴らしで 131k になった。docs/78 §64） */ if (!c.disposed) { c.root.visible = false; if (c.stand) c.stand(false); } MOB.seen.delete(c); }
+    for (const c of MOB.seen) { if (want.has(c) || c === e) continue; if (c._lite) wLite(c, false); if (PR.kill && PR.kill.e === c) { if (c.stand && (!cam.cine || cam.cine.vista) && !c.disposed) c.stand(true); continue; }   /* 見晴らす画（cine.vista）の間も倒れた体は代役（S4 の見晴らしで 131k になった。docs/78 §64） */ if (!c.disposed) { c.root.visible = false; if (c.stand) c.stand(false); } MOB.seen.delete(c); }
     if (!G) { for (const k of Object.keys(MOB.st)) delete MOB.st[k]; }
   }
   R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ

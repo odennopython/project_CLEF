@@ -347,9 +347,9 @@ export async function buildNative(vrm, rr, rig, o) {
   lights(rr);
   let tris = 0, draws = 0; vrm.scene.traverse((x) => { if (!x.isSkinnedMesh || !x.visible) return; const n = x.geometry.index.count / 3, k = Array.isArray(x.material) ? x.material.length : 1; tris += n * k; draws += k; });
   const parts = []; vrm.scene.traverse((x) => { if (x.isSkinnedMesh) parts.push(x); });
-  let mirrored = false, lodFar = false, standing = false;
+  let mirrored = false, lodFar = false, standing = false, liteOn = false;   // liteOn：輪郭の線と目・眉を描かない（迎えの間の倒れた体。束ねた代役で描くと、横たわった袴が黒い布の塊に見えた。docs/78 §66）
   const gearLine = gear.meshes[1], gearMesh = gear.meshes[0];
-  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))); } };
+  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm && !liteOn; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !liteOn && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))) && !(liteOn && /EyeWhite|EyeIris|FaceEyeline|FaceBrow/.test(x.material.name || '')); } };
   const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, standTris: standM ? standM.geometry.index.count / 3 : 0, standMs: standM ? standM.userData.ms : 0, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
   // 代役（映り込み・囲みの待ち手）の合羽：組が替わるたびに、位置（裾の長さ・頭巾）と色を写し直す
   const wearLook = (pc) => { if (capeV0 < 0) return; const P = pc.proxyPos(false), A = mirM.geometry.attributes.position; A.array.set(P, capeV0 * 3); A.needsUpdate = true;
@@ -376,6 +376,7 @@ export async function buildNative(vrm, rr, rig, o) {
     tick: (C) => { NU.uNlRim.value = C.rim || 0; syncLights(); },
     mirror: (on) => { mirrored = on; setMode(); },   // 映り込み：代役の形だけ（線・目・眉などの細部は描かない）
     lod: (far) => { if (far === lodFar) return; lodFar = far; setMode(); },   // 遠い相手：体・髪を代役の形へ（線は簡略化した殻のまま）
+    lite: (on) => { on = !!on; if (on === liteOn) return; liteOn = on; setMode(); },
     stand: (on) => { on = !!on && !!mirM; if (on === standing) return; standing = on; setMode(); },   // 囲みの待ち手（docs/100 §2）：束ねた代役（1 描画、染めは本体と同じ）＋得物だけ。番になったら本体へ戻す
     standing: () => standing, mirrorMesh: mirM,
     dispose: () => { if (tx.release) tx.release(); else for (const t of tx.tex) t.dispose(); },

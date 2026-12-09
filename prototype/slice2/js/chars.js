@@ -547,7 +547,7 @@ async function makeVRMChar(o, gltf) {
       boardPlace(C, rig, dtA, s); }
     wind(st.t); apply(dt); root.updateMatrixWorld(true); if (nat) nat.tick(C); if (poncho) ponchoStep(dtIn > 0 ? dt : 0);
     if (lo) { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; let on = LODQ === '1' ? true : LODQ === '0' ? false : lodOn; if (cam && !LODQ) { _lp.setFromMatrixPosition(rr.matrixWorld); const d = _lp.distanceTo(cam.position); C.camDist = d; on = !hero && d > (lodOn ? LOD_D * 0.9 : LOD_D * 1.1); } if (on !== lodOn || lo.visible === meshes[0].visible) setBody(on); }
-    else { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; if (cam) { _lp.setFromMatrixPosition(rr.matrixWorld); C.camDist = _lp.distanceTo(cam.position); if (nat && !hero && LODQ !== '0') { C.nlFar = LODQ === '1' || C.camDist > (C.nlFar ? LOD_D * 0.9 : LOD_D * 1.1); nat.lod(C.nlFar); } } }   // 素の見た目の相手：遠い時は体・髪を代役の形へ（主人公は常に本体）   // 素の見た目（簡略版なし）でもカメラからの距離を出す（計測の道具が読む）   // 主人公は常に本体（docs/89 R-2：ふだんのカメラ 5m 超・寄り 4.6m でも簡略版になっていた）
+    else { const cam = window.RIDE.gfx && window.RIDE.gfx.camera; if (cam) { _lp.setFromMatrixPosition(rr.matrixWorld); C.camDist = _lp.distanceTo(cam.position); if (nat && !hero && LODQ !== '0') { C.nlFar = LODQ === '1' || !!C.forceFar || C.camDist > (C.nlFar ? LOD_D * 0.9 : LOD_D * 1.1); nat.lod(C.nlFar); } } }   // 素の見た目の相手：遠い時は体・髪を代役の形へ（主人公は常に本体）   // 素の見た目（簡略版なし）でもカメラからの距離を出す（計測の道具が読む）   // 主人公は常に本体（docs/89 R-2：ふだんのカメラ 5m 超・寄り 4.6m でも簡略版になっていた）
     // 頭の座標（顔の陰・髪の輪）
     _m.makeRotationFromQuaternion(rig.wq.head).premultiply(rr.matrixWorld); _m.extractBasis(own.uHeadR.value, own.uHeadU.value, own.uHeadF.value);   // 鏡に置いた相手でも頭の軸が正しい（四元数にしない）
     own.uHeadR.value.normalize(); own.uHeadU.value.normalize(); own.uHeadF.value.normalize();
@@ -581,6 +581,7 @@ async function makeVRMChar(o, gltf) {
   C.setExpression = (e) => { const em = vrm.expressionManager; if (!em) return; for (const n of ['happy', 'angry', 'sad', 'relaxed']) { try { em.setValue(n, 0); } catch (x) { /* */ } } try { if (e === 'hurt') em.setValue('sad', 0.6); else if (e === 'triumphant') em.setValue('happy', 0.5); else if (e === 'calm') em.setValue('relaxed', 0.5); } catch (x) { /* */ } };
   C.mirror = nat ? (on) => { nat.mirror(on); pMir = !!on; pVis(); } : (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
   // 囲みの待ち手（docs/100 §2）：代役の形（束ねた 1 描画＋得物）で描く。番になったら本体へ。前の作り替え（?look=old）は映り込みの代役を使う
+  C.lite = nat ? (on) => { nat.lite(on); } : () => {};
   C.stand = nat ? (on) => { nat.stand(on); C.standOn = nat.standing(); pVis(); } : (on) => { if (!!on === !!C.standOn) return; C.standOn = !!on; C.mirror(!!on); };
   C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; };   // 向き：主人公は相手の側（E.side）、相手は主人公の側（−E.side）。猫足は左から、無風は第二形で左右を入れ替える（combat.js の switchSide）
   C.syncTo = () => {};
