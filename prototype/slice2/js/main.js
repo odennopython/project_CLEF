@@ -17,6 +17,7 @@ import { makeAmbient } from './ambient.js';
 import { makePresent } from './present.js';
 import { installFeel } from './feel.js';
 import { makeClash } from './clash.js';
+import { makeIai } from './iai.js';
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -258,6 +259,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.present = present;
   // 手応えの第 2 段（docs/101 §9）：当たりのコマに重ねる層（止め・震えと押し・白・カメラの一蹴り・音・縁の白・乗りこなし）。?feel=0〜3 では入らない（比べ用）
   const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;
+  L.iai = makeIai({ R, hero, getEnemy: () => enemy, fx, cam, ride, FE: feFace, present, THREE });   // 居合の見せ方（docs/118）：present.update の後に毎コマ走る
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
 
@@ -442,7 +444,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       const ring = document.createElement('div'); ring.style.cssText = 'position:absolute;left:50%;bottom:calc(max(34px,env(safe-area-inset-bottom)) + 96px);width:44px;height:44px;margin-left:-22px;box-sizing:border-box;border:1.6px solid rgba(255,248,238,.85);border-radius:50%;box-shadow:0 0 10px rgba(24,17,46,.6);opacity:0;animation:stRing 2.2s ease-in-out infinite';
       el.appendChild(ring); ui.appendChild(el); SR.el = el; SR.ring = ring; SR.t = 0; SR.st = 'show'; SR.hold = 1.6; SR.unl = d.unlock || null; SR.unlDone = false;
       // 技の解放（docs/78 §34、docs/86 §3.4）：光と輪だけ（文字なし）。画面の中ほどに、技の形の印が灯り、輪が三度広がる。回り斬り＝回る弧（金）、風乗り＝巻く風の三本（氷）。触れるまでの間を 3.4 秒に延ばす
-      if (d.unlock) { SR.hold = 3.4; const k = d.unlock, col = k === 'mawari' ? '255,214,150' : '200,236,255', mark = k === 'mawari'
+      if (d.unlock) { SR.hold = 3.4; const k = d.unlock, col = k === 'mawari' ? '255,214,150' : k === 'kazenori' ? '200,236,255' : '255,240,224', mark = k !== 'mawari' && k !== 'kazenori' ? '' : k === 'mawari'
           ? '<path d="M67.3 25.0A30 30 0 1 0 74.0 63.0"/><path d="M74.0 76.0L74.0 63.0L62.7 69.5"/>' : '<path d="M14 40h46a10 10 0 1 0-10-10"/><path d="M14 58h62a10 10 0 1 1-10 10"/><path d="M30 76h28"/>';
         const u = document.createElement('div'); u.style.cssText = 'position:absolute;left:50%;top:54%;width:0;height:0;pointer-events:none';
         u.innerHTML = '<i class="ub"></i><i class="ur"></i><i class="ur" style="animation-delay:1.5s"></i><i class="ur" style="animation-delay:1.9s"></i>' + `<svg class="um" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="rgb(${col})" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">${mark}</svg>`;
@@ -459,7 +461,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       try { location.replace(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); }   /* replace：ステージの移りで履歴を積まない（Safari の左端の戻るで前のステージへ戻らない。docs/78 §47） */ catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
   }
   const srTick = (rdt) => { if (SR.st === 'off' || !SR.el) return; SR.t += rdt;
-    if (SR.unl && !SR.unlDone && SR.t > 1.3) { SR.unlDone = true; if (R.audio && R.audio.sfx) try { R.audio.sfx(SR.unl === 'mawari' ? 'mawari' : 'kaze', { gain: 1.4 }); } catch (e) { /* 無音でも遊べる */ } }   // 解放の音
+    if (SR.unl && !SR.unlDone && SR.t > 1.3) { SR.unlDone = true; if (R.audio && R.audio.sfx) try { R.audio.sfx(SR.unl === 'mawari' ? 'mawari' : SR.unl === 'kazenori' ? 'kaze' : 'koiguchi', { gain: 1.4 }); } catch (e) { /* 無音でも遊べる */ } }   // 解放の音
     SR.el.style.opacity = Math.min(1, Math.max(0, (SR.t - 0.9) / 2.2)).toFixed(3); SR.ring.style.opacity = SR.t > (SR.hold + 1.4) ? Math.min(1, (SR.t - SR.hold - 1.4) / 0.8).toFixed(3) : '0'; };
   // 2戦目の相手の見本を、1戦目の間に後ろで取っておく（IndexedDB に置く＝次は外へ行かない）。作り替えは暗転の中
   setTimeout(() => { vrmBuf('A'); vrmBuf('C'); }, 1500);

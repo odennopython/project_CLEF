@@ -391,6 +391,7 @@
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
     rows.appendChild(btn('', 'ホームへ', () => leaveTo(homeUrl(), S && S.next ? S.next() : 1), { snd: 'ui_back' }));
     rows.appendChild(btn('', '設定', () => openSettings('pause'), { snd: 'ui_move' }));
+    if (R.dojo && R.dojo.help) rows.appendChild(btn('', '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
     L._go = resume;
     return show(L, 'pause');
   }

@@ -186,19 +186,20 @@
     for (const st of def.sets.concat([{ foes: [def.boss] }])) for (const fo of st.foes) { const m = k[i++]; if (m && fo.ov) fo.ov = Object.assign({}, fo.ov, { dmg: (fo.ov.dmg || 1) * m }); } };
 
   // ───────────────────────── 技の解放（クリアしたステージ → 技） ─────────────────────────
-  const UNLOCKS = { 1: 'mawari', 2: 'kazenori' };   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く
-  const SKILLS = ['mawari', 'kazenori'], TEACH_KEY = { mawari: 'mawari', kazenori: 'kaze' };   // 教えの印の名（combat.js の hold の kind）
+  const UNLOCKS = { 1: 'mawari', 2: 'kazenori', 3: 'kuzushi', 4: 'iaigiri' };   // 3・4＝居合の二つの抜き（docs/110 §5、docs/118）   // ステージ2の定義は別の担当。noteClear(2) が呼ばれれば風乗りが開く
+  const SKILLS = ['mawari', 'kazenori', 'kuzushi', 'iaigiri'], TEACH_KEY = { mawari: 'mawari', kazenori: 'kaze' };   // 教えの印の名（combat.js の hold の kind）
+  for (const n in UNLOCKS) if (P.cleared[n] && !P.skills[UNLOCKS[n]]) P.skills[UNLOCKS[n]] = 1;   // 居合の前にステージ 3・4 をクリアしていた保存にも、崩し切り・居合切りを渡す（書くのは次の保存の時。docs/118）
   const skillOver = () => { const v = Q.get('skills'); if (v === null) return null; const o = {}; if (v === 'all') SKILLS.forEach((k) => { o[k] = true; }); else v.split(',').forEach((k) => { if (SKILLS.includes(k)) o[k] = true; }); return o; };
 
   // ───────────────────────── エンドレス「環」 ─────────────────────────
   // 1 層＝5 戦。戦いはステージ1の敵（STAGE1.sets の先頭の相手）を巡り、層の最後はボス（3 層ごと＝駅の前）か番太の右腕。層が上がるほど：予兆を少し短く（下限は 0.8 倍。弾きの窓と予兆の下限は変えない）、
   //   滑りの間を短く、被害を重く、相手の体幹の戻りを早く、退きを遠く、そして**技以外で削れる量（ward）を減らす**。ward は隠れた倍率（画面に出さない）。回り斬り・風乗りの太刀は ward を受けない。
-  const RING = { per: 5, station: 3, layers: 30, pool: [0, 1, 2, 3, 5, 7, 4, 6, 9], w0: +Q.get('ringw') || 0.06 };   // w0＝1 層目の守りの倍率（技以外で削れる量）。?ringw= は測る用
+  const RING = { per: 5, station: 3, layers: 30, pool: [0, 1, 2, 3, 5, 7, 4, 6, 9], w0: +Q.get('ringw') || 0.06, skL: Q.has('ringskl') ? +Q.get('ringskl') : 0.15, sk1: 0.2 };   // w0＝1 層目の守りの倍率（技以外で削れる量）。?ringw= は測る用
   const ringFoe = (k) => {
     const L = Math.floor(k / RING.per), pos = k % RING.per, last = pos === RING.per - 1, boss = last && L % RING.station === RING.station - 1;
     const base = boss ? STAGE1.boss : last ? STAGE1.sets[9].foes[0] : STAGE1.sets[RING.pool[(k - L) % RING.pool.length]].foes[0];
     const l = Math.min(L, 12), foe = Object.assign({}, base, { arrive: pos === 0 ? 'front' : base.arrive === 'pass' || pos % 2 === 1 ? 'pass' : 'front', path: null });
-    foe.ov = Object.assign({}, base.ov, { ward: Math.max(RING.w0 * 0.4, RING.w0 * (1 - 0.06 * l)), regen: 1 + 0.1 * l, stall: 18 });
+    foe.ov = Object.assign({}, base.ov, { ward: Math.max(RING.w0 * 0.4, RING.w0 * (1 - 0.06 * l)), regen: 1 + 0.1 * l, stall: 18, sk: Math.max(RING.sk1, 1 - RING.skL * L) });   // sk＝技（回り斬り・風乗り）の削りの倍率。層が進むと効きが落ち、崩し切り（待ち手は一撃で倒れる）が要る（docs/118）
     foe.sc = { tempo: Math.max(0.8, 1 - 0.02 * l), pause: Math.max(0.6, 1 - 0.04 * l), dmg: Math.min(1.5, 1 + 0.04 * l), away: 0.02 * l, hop: 0.1 * l };
     return foe;
   };
@@ -214,11 +215,11 @@
     cleared: (n) => !!P.cleared[n],
     // 技：解放済みか（?skills で上書き）／まだ教えていない技（combat.js の skillTeach）／教えた印
     skills: () => { const o = skillOver(); if (o) return o; const r = {}; SKILLS.forEach((k) => { r[k] = !!P.skills[k]; }); return r; },
-    toTeach: () => { const sk = S.skills(), r = {}; SKILLS.forEach((k) => { r[TEACH_KEY[k]] = sk[k] && !P.shown[TEACH_KEY[k]] ? 1 : 0; }); return r; },
+    toTeach: () => { const sk = S.skills(), r = {}; SKILLS.forEach((k) => { if (!TEACH_KEY[k]) return; r[TEACH_KEY[k]] = sk[k] && !P.shown[TEACH_KEY[k]] ? 1 : 0; }); return r; },
     basicTaught: () => !!(P.shown.cut || P.cleared[1]),   // 基本の教え（弾き・斬りの指の形）は一度きり。ステージごとに読み直すので、保存で覚える（docs/78 §38）
     taught: (kind) => { if (!P.shown[kind]) { P.shown[kind] = 1; write(); } },
     // 環：ステージ1をクリアしたら開く（?ring は確かめ用にいつでも）。到達した層（P.ring.best＝負けずに越えた層の数）
-    ringNeed: 3, ringOpen: () => !!P.cleared[3],   // docs/110 §8 S-6：エンドレスはステージ 3 クリア（崩し切りを手に入れた時）で開く。ホーム・ステージ選択の「開け方」の文は ringNeed を読む
+    ringNeed: 3, ringOpen: () => !!P.cleared[3],   // docs/110 §8 S-6：エンドレスはステージ 3 クリア（崩し切りを手に入れた時）で開く。ホーム・ステージ選択の「開け方」の文は ringNeed を読む（docs/118：環は崩し切りが要る数）
     ringBest: () => P.ring.best,
     // 保存の次に遊ぶステージ（クリア済みの次。無ければ最後のステージ）
     //   定義の無い番号は飛ばす（ステージ 4 が無い間も 5 へ進める）。全部クリア済みなら 1（周回。技は残る）
@@ -248,6 +249,10 @@
   S.n = DEFS[q] ? q : 0;
   S.ring = Q.has('ring') && S.n === 1;
   S.current = S.ring ? ringDef() : (DEFS[S.n] || null);
+  // 修練（docs/118）：?dojo=<技の id> で、ステージ1の世界に木人を一体（倒れない＝combat.js の o.dojo。見た目は iai.js、画面は dojo.js）。記録は残さない
+  if (Q.has('dojo') && S.n === 1 && !S.ring) { const b = STAGE1.sets[0].foes[0], F = () => Object.assign({}, b, { arrive: 'front', look: 'plain', ov: Object.assign({}, b.ov, { dmg: 0.4, read: 0, counter: 0, parry: 0, delay: 0.25, pause: [0.8, 1.3] }) });
+    S.dojo = Q.get('dojo') || 'hajiki'; S.current = { n: 1, id: 'dojo', title: '修練', dojo: true, wind: { start: 0, perSet: 0, boss: 0 }, windDir: [0, 0], restart: [0], sets: [{ foes: [F()] }], boss: F() };
+    for (const k of ['noteTry', 'noteReach', 'noteDeath']) S[k] = () => {}; S.noteClear = () => null; S.toTeach = () => ({}); S.basicTaught = () => true; }
   if (S.current && !S.ring) applyCurve(S.current);   // 環はステージ1の素の値のまま（環の調整は docs/78 §34）
   S.curveTarget = curveTarget; S.CURVE = CURVE;
 })();

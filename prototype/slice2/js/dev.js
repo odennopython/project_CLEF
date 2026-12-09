@@ -8,7 +8,7 @@
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
   const KEY = 'kazekiri.progress.v1', HOLD_MS = 1000, ZONE = 60, SLOP = 12;
   const CAP = window.Capacitor, LOCKED = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform()) && !(window.KZ_FLAGS && window.KZ_FLAGS.dev);   // iOS アプリの版では開けない（審査ガイドライン 2.5.19 隠れた機能、docs/114 §2）。開けるのは KZ_DEV=1 で作った確かめ用のビルドだけ（app/scripts/copy-web.mjs が native/flags.js に書く）
-  const D = R.dev = { open: false, god: Q.get('god') === '1', logs: [], skills: { mawari: 'auto', kazenori: 'auto' }, noteach: Q.has('noteach'), bypass: false, startIdx: 0, fps: 0, sim: null };
+  const D = R.dev = { open: false, god: Q.get('god') === '1', logs: [], skills: { mawari: 'auto', kazenori: 'auto', kuzushi: 'auto', iaigiri: 'auto' }, noteach: Q.has('noteach'), bypass: false, startIdx: 0, fps: 0, sim: null };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const now = () => { const d = new Date(), p = (n) => (n < 10 ? '0' : '') + n; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
 
@@ -37,8 +37,9 @@
   }
 
   // ───────────── 新しい模擬が始まる時（duel:start の最初）に、無敵・技・教えを当てる ─────────────
-  const inferSkills = () => { const n = SG && SG.n || 1, ring = SG && SG.ring; return { mawari: ring || n >= 2, kazenori: ring || n >= 3 }; };   // ステージ相当：1＝なし、2＝回り斬り、3 以降と環＝両方
-  const applySkills = (S) => { for (const k of ['mawari', 'kazenori']) { const m = D.skills[k]; if (m === 'on') S.skills[k] = true; else if (m === 'off') S.skills[k] = false; } };   // 自動のままなら、起動時の ?skills・保存に任せる
+  const inferSkills = () => { const n = SG && SG.n || 1, ring = SG && SG.ring; return { mawari: ring || n >= 2, kazenori: ring || n >= 3, kuzushi: ring || n >= 4, iaigiri: ring || n >= 5 }; };   // ステージ相当：1＝なし、2＝回り斬り、3 以降と環＝両方
+  const SK = ['mawari', 'kazenori', 'kuzushi', 'iaigiri'];   // 崩し切り・居合切り＝docs/118
+  const applySkills = (S) => { for (const k of SK) { const m = D.skills[k]; if (m === 'on') S.skills[k] = true; else if (m === 'off') S.skills[k] = false; } };   // 自動のままなら、起動時の ?skills・保存に任せる
   const attach = () => { const S = C && C.sim && C.sim(); if (!S || D.sim === S) return; D.sim = S; if (S.dev) S.dev.god = D.god; applySkills(S);
     if (D.noteach || D.startIdx > 0) { S.teach = null; S.skillTeach = null; } };   // 教えのスキップ。途中から始める時は、基本の教えも技の教えも済んでいる前提
   if (R.bus) R.bus.on('duel:start', attach);
@@ -77,8 +78,8 @@
   const windPre = () => { const d = def(st.stage === 'ring' ? 1 : st.stage); if (!d || !d.wind) return 0; if (st.stage === 'ring') return 1; const W = d.wind, k = Math.min(st.set - 1, d.sets.length); return k === 0 ? W.start : Math.min(W.boss, W.start + W.perSet * k); };
   const url = () => {
     const p = new URLSearchParams(); if (st.stage === 'ring') { p.set('ring', '1'); p.set('set', String((st.layer - 1) * 5 + 1)); } else { p.set('stage', String(st.stage)); p.set('set', st.set > (def(st.stage) ? def(st.stage).sets.length : 10) ? 'boss' : String(st.set)); if (nFoes() > 1) p.set('foe', String(st.foe)); }
-    const on = [], tmp = st.stage === 'ring' ? { mawari: true, kazenori: true } : { mawari: st.stage >= 2, kazenori: st.stage >= 3 };   // 自動＝選んだステージ相当
-    for (const k of ['mawari', 'kazenori']) { const m = D.skills[k], v = m === 'on' ? true : m === 'off' ? false : tmp[k]; if (v) on.push(k); }
+    const on = [], tmp = st.stage === 'ring' ? { mawari: true, kazenori: true, kuzushi: true, iaigiri: true } : { mawari: st.stage >= 2, kazenori: st.stage >= 3, kuzushi: st.stage >= 4, iaigiri: st.stage >= 5 };   // 自動＝選んだステージ相当
+    for (const k of SK) { const m = D.skills[k], v = m === 'on' ? true : m === 'off' ? false : tmp[k]; if (v) on.push(k); }
     p.set('skills', on.join(','));
     if (D.god) p.set('god', '1'); if (D.noteach) p.set('noteach', '1'); if (st.opt.nosave) p.set('nosave', '1'); if (!st.opt.cp) p.set('cpnorm', '1'); if (st.q) p.set('q', st.q); if (st.dpr) p.set('dpr', st.dpr);
     return location.pathname + '?' + p.toString();
@@ -113,8 +114,12 @@
     refs.url = el('pre'); root.appendChild(refs.url);
     // 2. 技・教え
     sec('2 技と教え');
-    for (const [k, label] of [['mawari', '回り斬り'], ['kazenori', '風乗り']]) { const r = line(); r.appendChild(el('span', 'lb', label)); seg(r, [['auto', '自動'], ['on', 'ON'], ['off', 'OFF']], () => D.skills[k], (v) => { D.skills[k] = v; const S = C.sim && C.sim(); if (S) { const inf = inferSkills(); S.skills[k] = v === 'on' ? true : v === 'off' ? false : !!inf[k]; } }); }
-    refs.skNote = el('div', 'info', '自動＝ステージ相当（1 なし／2 回り斬り／3〜5・環 両方）。今の戦いにもすぐ効く。'); root.appendChild(refs.skNote);
+    for (const [k, label] of [['mawari', '回り斬り'], ['kazenori', '風乗り'], ['kuzushi', '崩し切り'], ['iaigiri', '居合切り']]) { const r = line(); r.appendChild(el('span', 'lb', label)); seg(r, [['auto', '自動'], ['on', 'ON'], ['off', 'OFF']], () => D.skills[k], (v) => { D.skills[k] = v; const S = C.sim && C.sim(); if (S) { const inf = inferSkills(); S.skills[k] = v === 'on' ? true : v === 'off' ? false : !!inf[k]; } }); }
+    { const r = line(); const all = (v) => { for (const k of SK) D.skills[k] = v; const S = C.sim && C.sim(); if (S) for (const k of SK) S.skills[k] = v === 'on'; }; r.appendChild(el('button', 'b', '技を全部 ON', () => all('on'))); r.appendChild(el('button', 'b', '全部 OFF', () => all('off'))); }
+    refs.skNote = el('div', 'info', '自動＝ステージ相当（1 なし／2 回り斬り／3 ＋風乗り／4 ＋崩し切り／5・環 全部）。今の戦いにもすぐ効く。'); root.appendChild(refs.skNote);
+    // 居合の長押しの時間（combat.js の CFG.iaiMs。?tune にも出る）と、修練の技へ飛ぶ
+    { const r = line(); r.appendChild(el('span', 'lb', '長押し ms')); seg(r, [[200, '200'], [250, '250'], [280, '280'], [330, '330'], [400, '400']], () => (C.CFG ? C.CFG.iaiMs : 280), (v) => { if (C.CFG) C.CFG.iaiMs = v; }); }
+    { const r = line(); r.appendChild(el('span', 'lb', '修練へ')); const T = (R.dojo && R.dojo.TECH) || []; for (const t of T) r.appendChild(el('button', 'b', t.name, () => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('dojo', t.id); p.set('dm', 'try'); p.set('autostart', '1'); p.set('skills', 'all'); p.set('dev', '1'); location.replace(location.pathname + '?' + p.toString()); })); }
     const r2 = line(); const b2 = el('button', 'b' + (D.noteach ? ' on' : ''), '教えをスキップ', () => { D.noteach = !D.noteach; b2.classList.toggle('on', D.noteach); if (D.noteach) { const S = C.sim && C.sim(); if (S) { S.teach = null; S.skillTeach = null; } } }); r2.appendChild(b2);
     // 3. 検証
     sec('3 検証');
@@ -135,7 +140,7 @@
     refs.crumbH = sec('6 前回の異常終了'); refs.crumb = el('pre'); root.appendChild(refs.crumb);
     // 7. 進行
     sec('7 進行の保存'); refs.prog = el('pre'); root.appendChild(refs.prog);
-    const r7 = line(); r7.appendChild(el('button', 'b', '全ステージ解放＋技', () => { try { const P = SG.progress; for (const n of Object.keys(SG.defs)) P.cleared[n] = 1; P.skills.mawari = 1; P.skills.kazenori = 1; D.bypass = true; SG.save(); D.bypass = false; location.reload(); } catch (e) { D.bypass = false; pushLog('E', ['解放に失敗', e]); } }));
+    const r7 = line(); r7.appendChild(el('button', 'b', '全ステージ解放＋技', () => { try { const P = SG.progress; for (const n of Object.keys(SG.defs)) P.cleared[n] = 1; P.skills.mawari = 1; P.skills.kazenori = 1; P.skills.kuzushi = 1; P.skills.iaigiri = 1; D.bypass = true; SG.save(); D.bypass = false; location.reload(); } catch (e) { D.bypass = false; pushLog('E', ['解放に失敗', e]); } }));
     refs.reset = el('button', 'b warn', '進行を消す', () => { if (!refs.reset._arm) { refs.reset._arm = setTimeout(() => { refs.reset._arm = 0; refs.reset.textContent = '進行を消す'; }, 4000); refs.reset.textContent = 'もう一度で消す'; return; } clearTimeout(refs.reset._arm); try { localStorage.removeItem(KEY); } catch (e) { pushLog('E', ['消せない', e]); } location.reload(); }); r7.appendChild(refs.reset);
     // 8. ログ
     sec('8 ログ（直近 20 件）'); refs.log = el('pre'); refs.log.style.maxHeight = '170px'; refs.log.style.overflowY = 'auto'; root.appendChild(refs.log);

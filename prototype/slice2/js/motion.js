@@ -627,6 +627,7 @@ const H_NI4 = mk(ZAN, { rh: [-0.42, 0.78, 0.26], sw: [-0.66, -0.66, 0.3] });
 const issenKeys2 = (dur) => { const f = (t) => t / dur; return [[0, H_NI0, 'step'], [f(0.26), mk(H_NI0, { hp: [-0.11, -0.53, -0.07] }), 'lin'], [f(0.31), H_NI1, 'in'], [f(0.36), H_NI2, 'snap'], [f(0.46), H_NI3, 'settle'], [f(dur - 0.5), H_NI3H, 'lin'], [f(dur - 0.25), mk(H_NI4, { rh: [-0.5, 0.7, 0.36], sw: [-0.7, -0.6, 0.4] }), 'snap'], [1, ZAN, 'settle']]; };
 def('k_issen', 1.7, false, issenKeys2(1.7));
 def('k_issen_fin', 2.9, false, issenKeys2(2.9));
+export { H_NI0, H_NI1, H_NI2, H_NI3, H_NS1, H_NS2 };   // 居合の新しい形（iai.js、docs/118）が溜め・抜き・斬りの形を借りる（既存の動きは変えない）
 def('win', 1.6, false, [[0, H_NI4, 'step'], [0.4, ZAN1, 'settle'], [1, ZAN, 'lin']]);
 // 構え直し（戦いの始まり）・弾かれた（主人公）：最後は待機の形へ
 def('ready', 0.7, false, [[0, mk(BASE), 'step'], [0.25, mk(GUARD, { rh: [-0.3, 1.25, -0.1], sw: [-0.3, 0.9, -0.2] }), 'snap'], [0.55, mk(ZAN, { hp: [0.02, -0.18, 0.0] }), 'snap'], [1, ZAN, 'settle']]);

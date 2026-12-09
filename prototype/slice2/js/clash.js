@@ -23,6 +23,9 @@ const KIND = {
   deflected: { trh: 0.016, tre: 0.006, w: [1.8, 2, 1.3, 1], cam: 0.09, roll: 1.6, f: -1, side: 0.6 },
   hit: { trh: 0.012, tre: 0, w: [2.0, 1, 0, 0], cam: 0.08, roll: 1.4, f: -1, side: 0.7 },
   issen: { trh: 0, tre: 0.014, w: [0, 0, 2.8, 2], cam: 0.14, roll: 1.6, f: 1, side: 0.5, edge: 0.4 },
+  // 居合（docs/118）：崩し切り＝相手の打ちを上から叩き落とす。止めは一拍と同じ、カメラは下へ強く（f＝+1：主人公 → 相手）。居合切り＝受けさせる＝受けられの倍の噛み
+  kuzushi: { trh: 0.006, tre: 0.022, w: [1.2, 1, 3.0, 2], cam: 0.13, roll: 1.8, f: 1, side: 0.4, edge: 0.3 },
+  iaigiri: { trh: 0.008, tre: 0.014, w: [1.4, 1, 2.0, 1], cam: 0.08, roll: 1.2, f: 1, side: 0.6 },
 };
 // 主人公・相手の押しの段（§8.8）。h＝主人公、e＝相手
 function pushTier(kind, heft) {
@@ -33,6 +36,8 @@ function pushTier(kind, heft) {
     case 'eblock': return { h: 2, e: heavy ? 0 : 1 };
     case 'deflected': return { h: heavy ? 3 : 2, e: 0 };
     case 'hit': return { h: hT, e: 0 };
+    case 'kuzushi': return { h: 1, e: heavy ? 2 : 3 };
+    case 'iaigiri': return { h: 1, e: heavy ? 1 : 2 };
     default: return { h: 0, e: 0 };
   }
 }
