@@ -147,8 +147,8 @@ try { const q = window.RIDE && window.RIDE.query; if (q && q.has('nomash')) Obje
 const WIND = { gap: 0.25, reach: 0.2, base: 0.4, gustLv: 0.6, every: [2.5, 5.0], lead: 0.4 };   // 2 周目：along＝向き×(base＋(1−base)×強さ)＝弱い風の組でも向きは効く。間は ×(1＋gap·along)＝追い風（+）で相手の間が伸びる（docs/93 §4.3 の文。1 周目は符号が逆＝追い風で縮んでいた）
 // 拍の三段（docs/93 §4.2）：一拍（perfect）を同じ戦いで続けると凪が深くなる。深さ 2 の次の上の一太刀＝凪返し（崩し +bonus）。普通の弾き・被弾・受け・hold 秒の経過で解ける。外しても弾きに落ちるだけ
 const NAGI = { bonus: 50, hold: 5.0, pace: 0.45, cutK: 2.0, ext: 0.55, cutD: 1, extD: 1 };   // 2 周目（統括の判断 2）：凪返し +30 → +50。凪の中の斬りでは凪は解けない（深い凪は凪返しの後も続き、次の一拍の差でもう一度凪返し）。凪の差の中では相手は 3 太刀で構え直さない（続けて斬れる）。pace：凪の間は相手が風で息を継げず、構え合いの間が ×0.45（熟達者の遊びの密度が上がる。予兆の長さと窓は変えない）   // hold：docs/93 の案は 3 秒。予兆から次の予兆までが 2.5〜4.5 秒（測定）で、3 秒では続けての一拍がほぼ成り立たなかったので 5 秒
-// bossmix（docs/121 C-10）：ボスの第二形で交互に出すもう一方の型（alt）と、句の長さ（len＝1 つの句で出す予兆の数。ステージごとに 1 つの値。オーナーの実機の値が出たら合わせ直す）。main:'mod1'＝句の頭に第一形の型を使う
-const MIXG = 1.1, MIXCAP = 82, MIX = { 1: { len: 1, ward: 1, opt: true, main: 'mod1', alt: { type: 'siege', count: 2, release: 'gust' } }, 2: { len: 2, ward: 1, opt: true, alt: { type: 'kata', ov: { ward: 0.4 } } }, 3: { len: 2, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 4: { len: 1, ward: 1, reform: false, cap: false, alt: { type: 'siege', count: 1, release: 'gust' } }, 5: { len: 1, ward: 1, reform: false, cap: false, alt: null } };   // ward＝第二形の間の崩れにくさ（崩しの溜まりの倍）。今の第二形は 2〜3 回の予兆（3〜7 秒）で終わり、句が 1 つも終わらないので、2 つの型が 1 巡以上できる長さにする
+// bossmix（docs/121 C-10・C-11）：g＝構え直しの受けの秒（無ければ MIXG）。reform:false で構え直しなし。ボスの第二形で交互に出すもう一方の型（alt）と、句の長さ（len＝1 つの句で出す予兆の数。ステージごとに 1 つの値。オーナーの実機の値が出たら合わせ直す）。main:'mod1'＝句の頭に第一形の型を使う
+const MIXG = 1.1, MIX = { 1: { len: 1, ward: 1, opt: true, main: 'mod1', alt: { type: 'siege', count: 2, release: 'gust' } }, 2: { len: 1, ward: 0.6, alt: { type: 'kata', ov: { ward: 0.4 } } }, 3: { len: 1, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 4: { len: 1, ward: 1, alt: { type: 'siege', count: 1, release: 'gust' } }, 5: { len: 1, ward: 1, alt: null } };   // ward＝第二形の間の崩れにくさ（崩しの溜まりの倍）。今の第二形は 2〜3 回の予兆（3〜7 秒）で終わり、句が 1 つも終わらないので、2 つの型が 1 巡以上できる長さにする
 const MOD = { beatMin: 0.1, iaiPar: 42, joustK: 1.7, joustWhiff: 26, joustHold: 4, joustK2: 2.4, relB: 34, relGap: 2.4 };
 // 問い（docs/92 §9「2 周目」・統括の判断 4）：型の無い戦いにも小さな問いを一つ（stages.js の敵の q）。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍の癖・間合い・風との組み・入り方だけ。
 //   third  ：三拍目が遅い（その戦いの 3 つ目ごとの技は必ず溜める＝刃を掲げたまま一拍。他は溜めない）
@@ -384,7 +384,7 @@ function makeSim(o) {
     if (S.teach) { S.teach.cut++; S.teach.wait = false; S.teach.cutMiss = 0; }
     if (En.B >= 100) breakEnemy();
   }
-  function breakEnemy() { if (S.mix && S.phase === 2 && S.mix.cap && S.mix.i < 1) { En.B = Math.min(En.B, MIXCAP); return; }   /* bossmix：第二形のボスは、最初の句を受け切るまで崩れ切らない（崩しは MIXCAP で止まる）。2 つ目の型を必ず 1 度は見せるため */ S.queue = []; S.action = null; setMode('broken', 2.3); emit('break'); }
+  function breakEnemy() { S.queue = []; S.action = null; setMode('broken', 2.3); emit('break'); }
   function issen() {
     if (S.mode !== 'broken') return;
     // とどめ（最後の形）は長く：擦れ違い 0.36 秒 → 残心（振り向かない）→ 相手が遅れて崩れ、板が割れ、転がって光の粒になる（present.js）。倒れの間は 1.5 → 2.9 秒、主人公の残心は 1.7 → 2.9 秒（docs/78 §11）
@@ -425,7 +425,7 @@ function makeSim(o) {
       if (S.mode === 'broken') return;
       if (greedy) { S.queue = []; S.action = null; startAction('kaeshi'); S.action.greed = true; emit('greed'); return; }
       if (S.Q.hop && S.openHits >= ARC.hopN && !S.nagi && S.mode !== 'retreat') { const f2 = awayDir(dirPE()); S.guardUntil = S.gt + 0.3; tween(En, En.x + f2.x * ARC.hopD, En.z + f2.z * ARC.hopD, 0.42, easeOut); setMode('retreat', 0.7); emit('ehop'); return; }   // 退き癖（問い hop）：2 太刀で大きく退く
-      if (S.openHits >= C.openHits && !S.nagi && S.mix && S.phase === 2 && S.mix.reform) { S.guardUntil = S.gt + MIXG; S.openHits = 0; setMode('stalk', 0.35); }   // bossmix：第二形のボスは、一つの差に openHits 太刀を受けたら構え直す（MIXG 秒は斬りが受けられる＝今ある「受け」）。旧は退きながら斬られ続け、1 回の差から崩れ切るまで予兆が出なかった（第二形が 2〜3 回の予兆で終わる理由。docs/121 C-10）
+      if (S.openHits >= C.openHits && !S.nagi && S.bref && S.phase === 2) { S.guardUntil = S.gt + S.bref; S.openHits = 0; setMode('stalk', 0.35); }   // ボスの構え直し（docs/121 C-10・C-11、統括の決定）：第二形のボスは、一つの差に openHits 太刀を受けたら構え直す（S.bref 秒は斬りが受けられる＝今ある「受け」）。1 回の弾きで取れるのは最大 3 太刀＝やり取りの回数がボスの難しさの単位。ふつうの相手は前のまま。旧は退きながら斬られ続け、1 回の差から崩れ切るまで予兆が出なかった（第二形が 2〜3 回の予兆で終わる理由。docs/121 C-10）
       else if (S.openHits >= C.openHits && !S.nagi) { S.guardUntil = S.gt + 0.24; setMode('retreatStart', 0); }   // 凪の差の中は構え直さない＝続けて斬れる（2 周目）
       return;
     }
@@ -681,7 +681,8 @@ function makeSim(o) {
     if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw; }
     if (m === 'intro') { if (gt >= S.modeUntil) { setMode('stalk', o.seamless ? ARRIVE.stalk : 0.6); modBegin(); } return; }
     if (m === 'turn') { if (gt >= S.modeUntil && !En.tw) { setMode('stalk', ARRIVE.stalk); modBegin(); } return; }   // 番の交代（囲み）：前へ出て構え直す間は打たない
-    if (S.mix && S.phase === 2 && (m === 'stalk' || m === 'approach') && !S.action && !S.queue.length && !En.tw && !(S.M && S.M.guard)) { const X = S.mix; if (X.n >= X.len || (X.kind === 'siege' && !S.M)) { X.i++; X.n = 0; modEnd(); modBegin(); emit('mixPhrase', { i: X.i, kind: X.kind }); } }   // bossmix：句の終わり（予兆を len 回出した・守りを受け切った）で、構え合いの間に、もう一方の型へ
+    if (S.mix && S.phase === 2 && (m === 'stalk' || m === 'approach') && !S.action && !S.queue.length && !En.tw && !(S.M && S.M.guard)) { const X = S.mix; if (X.n >= X.len || (X.kind === 'siege' && !S.M)) { X.i++; X.n = 0; modEnd(); modBegin(); emit('mixPhrase', { i: X.i, kind: X.kind });
+      { const sd = (En.x - P.x) * f.z - (En.z - P.z) * f.x >= 0 ? 1 : -1, d2 = clamp(f.d, 3.0, 3.8), tx = clamp(P.x + f.x * d2 + f.z * 1.7 * sd, -(C.roadW / 2 - 0.5), C.roadW / 2 - 0.5), tz = P.z + f.z * d2 - f.x * 1.7 * sd; tween(En, tx, tz, 0.32, smooth); setMode('stalk', 0.78); return; } } }   // 継ぎ目：主人公と重ならない横の位置へ寄り（0.32 秒）、次の型の構えを 0.4 秒ほど見せてから動く（統括の判定 C-10）   // bossmix：句の終わり（予兆を len 回出した・守りを受け切った）で、構え合いの間に、もう一方の型へ
     if (S.M && modAI(gt, m, f)) return;   // 遊びの型が相手の動きを受け持つ間
     if (m === 'defeat' || m === 'victory') return;
     if (E.yumi && (m === 'stalk' || m === 'approach')) {   // 弓（docs/78 §62）：高い所（S.hOf）の上を前後へ滑って立ち位置（主人公の先 zr m）を変え、止まって射る。寄らない。画の外からは射らない（viewGate）
@@ -801,8 +802,9 @@ function makeSim(o) {
     modEnd();
     const fm = FT[actEi()]; let c = (fm && (S.phase === 2 && fm.mod2 ? fm.mod2 : fm.mod)) || (S.E.wpn === 'iai' ? { type: 'iai' } : null);
     // 体験の層 bossmix（docs/121 C-10、統括の決定）：ボスの第二形で、そのステージで覚えた型 2 つを「句」で交互に出す。型そのものは今ある物。句の頭は今の第二形の型（S1 は第一形の拍）、次の句は MIX の alt
-    const mx0 = SKM && S.phase === 2 && fm && fm.boss && MIX[fm.stg] ? MIX[fm.stg] : null, mx = mx0 && (!mx0.opt || (Q && Q.get('bossmix') === 'all')) ? mx0 : null;   // opt＝既定では掛けないステージ（?bossmix=all で掛ける。測る・比べる用）
-    if (mx) { if (!S.mix) S.mix = { i: 0, n: 0, len: mx.len, E0: S.E, kind: '', reform: mx.reform !== false, cap: mx.cap !== false }; const main = mx.main === 'mod1' && fm.mod ? Object.assign({}, fm.mod, { phase: 0 }) : (c && (!c.phase || c.phase === 2) ? c : null); c = S.mix.i % 2 === 0 ? main : mx.alt; S.E = S.mix.E0; S.mix.kind = c ? c.type : ''; }
+    const mxq = Q && (Q.get('mixw') || Q.get('mixl')) ? Object.assign({}, Q.get('mixw') ? { ward: +Q.get('mixw') } : null, Q.get('mixl') ? { len: +Q.get('mixl') } : null) : null, mx0 = SKM && S.phase === 2 && fm && fm.boss && MIX[fm.stg] ? (mxq ? Object.assign({}, MIX[fm.stg], mxq) : MIX[fm.stg]) : null,   /* ?mixw=＝第二形の崩れにくさを測る用に上書き */ mx = mx0 && (!mx0.opt || (Q && Q.get('bossmix') === 'all')) ? mx0 : null;   // opt＝句の入れ替えを既定では掛けないステージ（構え直しは掛かる。?bossmix=all で句も掛ける＝測る・比べる用）
+    if (mx0 && !S.brefE) { S.brefE = S.E; S.bref = mx0.reform === false ? 0 : (mx0.g || MIXG); if (!mx) S.E = Object.assign({}, S.E, { ward: (S.E.ward || 1) * (mx0.ward || 1) }); }
+    if (mx) { if (!S.mix) S.mix = { i: 0, n: 0, len: mx.len, E0: S.brefE || S.E, kind: '' }; const main = mx.main === 'mod1' && fm.mod ? Object.assign({}, fm.mod, { phase: 0 }) : (c && (!c.phase || c.phase === 2) ? c : null); c = S.mix.i % 2 === 0 ? main : mx.alt; S.E = S.mix.E0; S.mix.kind = c ? c.type : ''; }
     if (mx) S.E = Object.assign({}, S.E, c && c.ov ? c.ov : {}, { ward: ((c && c.ov && c.ov.ward) || S.mix.E0.ward || 1) * (mx.ward || 1) });   // 型の上書き（ov）の後に、第二形の崩れにくさを掛ける
     if (!c || (c.phase && c.phase !== S.phase)) return;   // 居合の得物は遊びの型 iai を持つ（docs/78 §62：型を得物へ広げた。stages.js の mod があればそれ）
     if (c.ov && !mx) S.E = Object.assign({}, S.E, c.ov);   // 型が相手の技の表を替える（ボスの第二形。docs/92 §3）
@@ -1107,7 +1109,7 @@ function makeSim(o) {
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
     // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
     const carry = won && S.G && FT[S.ei].foe > 0 && S.G.next >= 0 ? S.G.mem[S.G.cur = S.G.next] : null; if (S.G) S.G.next = -1; if (!carry) S.G = null;   // 囲み：一人斬った後は、決めた待ち手が番になる
-    S.E = FT[S.ei].E; S.phase = 1; S.mix = null; if (!(won && FT[S.ei].foe > 0)) P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
+    S.E = FT[S.ei].E; S.phase = 1; S.mix = null; S.bref = 0; S.brefE = null; if (!(won && FT[S.ei].foe > 0)) P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
     S.duoLook = null; if (won && S.duoCarry && FT[S.ei].foe > 0) { S.E = S.duoCarry.E; En.B = S.duoCarry.B; S.duoLook = S.duoCarry.look; } S.duoCarry = null;   // 交互の 2 人：残った方が 2 人目として続ける（体幹も持ち越す）
     if (carry) { S.E = carry.E; En.B = carry.B; S.duoLook = carry.look; if (o.seamless) startStep(carry); else { En.x = carry.x; En.z = carry.z; En.yaw = carry.yaw; } }
     else if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）
@@ -1120,7 +1122,7 @@ function makeSim(o) {
   function placeBack() { const pa = FT[S.ei] && FT[S.ei].path; if (pa && pa.zE !== undefined && pa.zE < 0) { En.z = pa.zE; En.yaw = 0; S.camYaw = Math.PI; } }   // 追走の戦いから始める（負けて戻る・途中から）：相手は後ろに付いた所から
   placeBack();
   S.dev = { god: false };
-  S.devKill = () => { if (S.mix) S.mix.i = Math.max(1, S.mix.i); if (S.fightOver || S.done || ['intro', 'arrive', 'falling', 'victory', 'defeat'].includes(S.mode)) return false; if (S.mode !== 'broken') { En.B = 100; breakEnemy(); } issen(); return true; };
+  S.devKill = () => { if (S.fightOver || S.done || ['intro', 'arrive', 'falling', 'victory', 'defeat'].includes(S.mode)) return false; if (S.mode !== 'broken') { En.B = 100; breakEnemy(); } issen(); return true; };
   S.arriving = () => S.mode === 'arrive' && En.path ? { kind: En.path.kind, u: En.path.t0 === null ? 0 : clamp((S.gt - En.path.t0) / En.path.dur, 0, 1), side: En.path.s, hold: En.path.t0 === null } : null;
   S.arriveGo = (noLead) => { const w = En.path; if (S.mode === 'arrive' && w && w.t0 === null) { const ld = noLead ? 0 : Math.min(w.lead || 0, w.dur * 0.5); w.t0 = S.gt - ld; S.modeUntil = S.gt + w.dur - ld; emit('arriveGo', { kind: w.kind }); } };   // 待っていた登場（pass）を始める（main.js：次の相手の絵が GPU に載った時）
   S.advance = (sec) => { const n = Math.round(sec / H); for (let i = 0; i < n; i++) S.step(); };
