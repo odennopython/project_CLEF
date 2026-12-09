@@ -287,17 +287,19 @@ export function makeFx(o) {
   //   合成は「色＋下の画×(1−覆い)」：芯は白、縁は下の画を暗くする。光は強めていない（弱めた）。画の α は触らない（後処理が使う）。
   //   縁の効きの限り：後処理のにじみ（bloom）が白い棒の長い辺の外を埋めるので、縁は端で濃く、辺では薄い灰色に留まる（?off=bloom では 3 px の黒い縁）。日向での読みやすさの伸びは、主に白の面積（3〜5 倍）から来る。
   const mGl = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    uniforms: { uRes: { value: new THREE.Vector2(1280, 720) }, uW: { value: 0.05 }, uCol: { value: new THREE.Color(1, 1, 1) }, uDark: { value: 1.0 }, uPart: { value: 0 }, tScene: { value: null }, uLum: { value: new THREE.Vector2(0.03, 0.26) } },   // uPart：0＝芯と縁を一緒に（旧）、1＝芯だけ（縁は後で描く）、2＝縁だけ
-    vertexShader: `attribute vec3 aB; attribute vec2 aS; uniform vec2 uRes; uniform float uW; varying vec2 vS; varying float vR; varying vec2 vOff;
+    uniforms: { uRes: { value: new THREE.Vector2(1280, 720) }, uW: { value: 0.05 }, uCol: { value: new THREE.Color(1, 1, 1) }, uDark: { value: 1.0 }, uPart: { value: 0 }, tScene: { value: null }, uLum: { value: new THREE.Vector2(0.03, 0.26) }, uTint: { value: new THREE.Color(0.1, 0.15, 0.42) } },   // uPart：0＝芯と縁を一緒に（旧）、1＝芯だけ（縁は後で描く）、2＝縁だけ
+    vertexShader: `attribute vec3 aB; attribute vec2 aS; uniform vec2 uRes; uniform float uW; varying vec2 vS; varying float vR, vLen; varying vec2 vOff;
       void main(){ vec4 ca = projectionMatrix * modelViewMatrix * vec4(position, 1.0), cb = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
         vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, d = sb - sa; float l = length(d); d = l > 1e-3 ? d / l : vec2(1.0, 0.0); vec2 n = vec2(-d.y, d.x);
-        vec4 c = mix(ca, cb, aS.y); float core = max(uW * uRes.y / max(c.w, 0.05), uRes.y * 0.006), edge = max(core * 1.8, uRes.y * 0.017), tot = core + edge;   // 太さは旧い線（mS）と同じ物差し（0.024 → 0.05）。その外に暗い縁の帯（芯の 1.8 倍。日向で芯÷すぐ外の帯が 2.5 に届く幅。1.3 倍では 2.2）。遠くても芯・縁とも細りすぎない
-        gl_Position = c; gl_Position.xy += (n * aS.x * tot + d * (aS.y * 2.0 - 1.0) * core * 0.3) / uRes * c.w; vS = aS; vR = core / tot; vOff = n * tot / uRes * 0.5; }`,   /* vOff：板の幅の向き（画面の uv）。縁の画素から、芯の軸の画素を引くのに使う */
-    fragmentShader: `uniform vec3 uCol; uniform float uDark, uPart; uniform vec2 uRes; uniform sampler2D tScene; uniform vec2 uLum; varying vec2 vS; varying float vR; varying vec2 vOff;
-      void main(){ float x = abs(vS.x), core = 1.0 - smoothstep(vR * 0.78, vR, x), edge = 1.0 - smoothstep(vR + (1.0 - vR) * 0.45, 1.0, x); if (uPart > 1.5) { vec3 ax = texture2D(tScene, gl_FragCoord.xy / uRes - vOff * vS.x).rgb, dv = abs(ax - uCol); float vis = 1.0 - smoothstep(0.08, 0.2, max(dv.r, max(dv.g, dv.b)));   /* 芯が実際に見えている所だけ（場面の画の、軸の画素が芯の白か）。奥行きを持たない後描きでも、体の後ろに隠れた得物の縁を体の上に出さない */
-        vec2 uv0 = gl_FragCoord.xy / uRes + vOff * sign(vS.x) * 1.2, pxl = 5.0 / uRes; vec3 sm = texture2D(tScene, uv0).rgb + texture2D(tScene, uv0 + vec2(pxl.x, pxl.y)).rgb + texture2D(tScene, uv0 + vec2(-pxl.x, pxl.y)).rgb + texture2D(tScene, uv0 + vec2(pxl.x, -pxl.y)).rgb + texture2D(tScene, uv0 - pxl).rgb;
-        float lum = dot(sm, vec3(0.2126, 0.7152, 0.0722)) * 0.2, need = smoothstep(uLum.x, uLum.y, lum);   /* 板の外側（芯から離れた側）の 5 点の平均＝路面の模様の粒で縁がぎざぎざにならない */   /* 下の画が明るい所ほど濃く（日向の白い路面）。暗い所（陰・夜）では縁を出さない＝光のにじみをそのまま残す */
-        gl_FragColor = vec4(0.0, 0.0, 0.0, edge * uDark * (1.0 - core) * vis * need); } else gl_FragColor = vec4(uCol * core, uPart > 0.5 ? core : max(core, edge * uDark)); }` });
+        vec4 c = mix(ca, cb, aS.y); float core = max(uW * uRes.y / max(c.w, 0.05), uRes.y * 0.006), edge = max(core * 1.0, uRes.y * 0.009), tot = core + edge;   // 太さは旧い線（mS）と同じ物差し（0.024 → 0.05）。その外に影の帯（板は芯と同じ幅だが、濃さは芯の縁から外へなだらかに落ちる＝濃く見えるのは芯の半分ほど。B-14：芯と同じ太さの真っ黒の帯は白黒の縞に見えた）
+        gl_Position = c; gl_Position.xy += (n * aS.x * tot + d * (aS.y * 2.0 - 1.0) * core * 0.3) / uRes * c.w; vS = aS; vR = core / tot; vOff = n * tot / uRes * 0.5; vLen = l + core * 0.6; }`,   /* vOff：板の幅の向き（画面の uv）。縁の画素から、芯の軸の画素を引くのに使う */
+    fragmentShader: `uniform vec3 uCol; uniform float uDark, uPart; uniform vec2 uRes; uniform sampler2D tScene; uniform vec2 uLum; uniform vec3 uTint; varying vec2 vS; varying float vR, vLen; varying vec2 vOff;
+      void main(){ float x = abs(vS.x), core = 1.0 - smoothstep(vR * 0.78, vR, x), edge = 1.0 - smoothstep(vR + (1.0 - vR) * 0.45, 1.0, x); if (uPart > 1.5) { vec2 uvA = gl_FragCoord.xy / uRes - vOff * vS.x; vec3 ax = texture2D(tScene, uvA).rgb, dv = abs(ax - uCol); float vis = 1.0 - smoothstep(0.08, 0.2, max(dv.r, max(dv.g, dv.b)));   /* 芯が実際に見えている所だけ（場面の画の、軸の画素が芯の白か）。奥行きを持たない後描きでも、体の後ろに隠れた得物の縁を体の上に出さない */
+        vec2 o1 = vOff * 2.2, pxl = 4.0 / uRes; vec3 sm = texture2D(tScene, uvA + o1).rgb + texture2D(tScene, uvA - o1).rgb + texture2D(tScene, uvA + o1 + pxl).rgb + texture2D(tScene, uvA - o1 - pxl).rgb + texture2D(tScene, uvA + o1 - pxl).rgb + texture2D(tScene, uvA - o1 + pxl).rgb;
+        float lum = dot(sm, vec3(0.2126, 0.7152, 0.0722)) / 6.0, need = smoothstep(uLum.x, uLum.y, lum);   /* 下の路面が明るいほど濃く。軸の両側の外を同じ数だけ読んで平均＝左右で同じ濃さ（B-12 は自分の側だけを読み、陰の境で片側に寄った） */
+        float soft = 1.0 - smoothstep(vR + (1.0 - vR) * 0.3, 1.0, x), cap = smoothstep(0.0, 6.0 / max(vLen, 1.0), vS.y) * smoothstep(0.0, 6.0 / max(vLen, 1.0), 1.0 - vS.y), a = soft * (1.0 - core) * vis * need * cap * uDark;   /* 外へなだらかに路面の色へ戻す。両端も 3 px で消す（硬い四角の端を作らない） */
+        gl_FragColor = vec4(mix(vec3(1.0), uTint, a), 1.0); }   /* 掛け算で重ねる＝黒ではなく、路面をその場面の陰の色（深い藍）へ沈める */
+        else gl_FragColor = vec4(uCol * core, uPart > 0.5 ? core : max(core, edge * uDark)); }` });
   const glintM = (() => { const g = new THREE.BufferGeometry(), n = 2; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3)); g.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3));
     g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 0, -1, 1, 1, 1, -1, 0, 1, 0, -1, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6]);
     const m = new THREE.Mesh(g, mGl); m.frustumCulled = false; m.renderOrder = 19; m.visible = false; group.add(m);
@@ -305,7 +307,7 @@ export function makeFx(o) {
     return m; })();
   // 暗い縁を、にじみの合成の後に描く（docs/121 B-12、統括の決定）：芯はこれまで通り場面の中（にじみに入る＝陰と夜の光り方は同じ）。縁だけ、post.js の合成の後の画へ、同じ形・同じ板で重ねる。
   //   にじみが芯のまわりを埋めた後で、その帯だけ暗くする＝白の外に黒い縁が残る。描く回数は、閃きの出ている約 10 コマの間だけ +1。奥行きは見ない（合成の後の画に奥行きは無い）。?off=late か F.off.glintedge で、縁も場面の中へ戻る（B-10 の形）
-  const mGlE = mGl.clone(); mGlE.uniforms.uRes = mGl.uniforms.uRes; mGlE.uniforms.uW = mGl.uniforms.uW; mGlE.uniforms.uPart.value = 2; mGlE.uniforms.uCol = mGl.uniforms.uCol; mGlE.depthTest = false; mGlE.blendSrc = THREE.ZeroFactor;
+  const mGlE = mGl.clone(); mGlE.uniforms.uRes = mGl.uniforms.uRes; mGlE.uniforms.uW = mGl.uniforms.uW; mGlE.uniforms.uPart.value = 2; mGlE.uniforms.uCol = mGl.uniforms.uCol; mGlE.depthTest = false; mGlE.blendSrc = THREE.ZeroFactor; mGlE.blendDst = THREE.SrcColorFactor;   /* 縁は掛け算（下の画×色） */
   const glintE = new THREE.Mesh(glintM.geometry, mGlE), lateScene = new THREE.Scene(); glintE.frustumCulled = false; glintE.matrixAutoUpdate = false; lateScene.add(glintE); lateScene.matrixWorldAutoUpdate = true;
   F.lateOn = false;   // post.late につながれたら true（sk_heavy.js がつなぐ）
   F.late = (renderer, cam, sceneTex) => { if (!glintM.visible || !F.lateOn || F.off.glintedge || F.off.late || !sceneTex) return; mGlE.uniforms.tScene.value = sceneTex; glintE.matrix.copy(glintM.matrixWorld); renderer.render(lateScene, cam); };
