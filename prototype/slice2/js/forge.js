@@ -131,7 +131,7 @@
   }
 
   // ───────────────────────── 鍛冶場：炉の火が主役。率・天井の残り・玉鋼を、打つボタンと同じ画面に ─────────────────────────
-  function openForge() { loadJu();
+  function openForge() {
     if (!forgeOpen()) return null;
     const { L, body } = sheet('kz-fg', '鍛冶場'); L.insertBefore($('div', 'glow'), L.firstChild.nextSibling);
     const top = $('div', 'tama'); L.appendChild(top);
@@ -217,7 +217,7 @@
     // 3D を止める（演出の間は描かない）
     const Lx = window.__slice; let tick0 = null; if (Lx && typeof Lx.tick === 'function' && !Q.has('forge3d')) { tick0 = Lx.tick; Lx.tick = () => {}; }
     const t0 = performance.now(); let raf = 0, done = false, jumped = false, played = {};
-    loadJu(); const st = { o, el, cv, ui, x, w, h, pl, t: 0, clock: null, resEl: null, gridEl: null, cells: [], skip };
+    const st = { o, el, cv, ui, x, w, h, pl, t: 0, clock: null, resEl: null, gridEl: null, cells: [], skip };
     const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); if (tick0 && Lx) Lx.tick = tick0; el.remove(); SH = null; if (!quiet && o.after) o.after(); };
     st.end = end; SH = st;
     const timeNow = () => (st.clock != null ? st.clock : (performance.now() - t0) / 1000 + (st.jumpBy || 0));
@@ -243,18 +243,11 @@
     return st;
   }
   // 音（docs/121 §4.1：音はコードで合成しない。素材の高さと長さだけを変える）
-  //   鎚＝弾きの音（blocked）を低く＋太鼓（don）。焼き入れの「ジュッ」＝川の音（amb/s3_river：水の泡立ちと擦れ）を 1.35 倍に上げ、頭の 1 秒だけを鳴らして消す。湯気の立ち上がり＝素振りの風（whoosh）を低く
+  //   鎚＝弾きの音（blocked）を低く＋太鼓（don）。焼き入れの「ジュッ」＝熱した鉄を水に入れる録音（audio.js の quench、freesound 395864。docs/122 §5 P0）。湯気の立ち上がり＝素振りの風（whoosh）を低く
   const A = () => R.audio;
   const hammer = (tier, last, i) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('blocked', { rate: 0.62 + 0.05 * tier + (last ? 0.04 : 0), gain: 1.1 + 0.15 * tier }); a.sfx('don', { rate: 0.7, gain: 0.6 + (last ? 0.5 : 0) + 0.1 * tier }); if (last && tier >= 3) a.sfx('perfect', { rate: 0.8, gain: 0.9 }); } catch (e) { /* */ } };
-  const JU = { src: 'assets/audio/amb/s3_river.mp3', buf: null, busy: false };
-  const loadJu = () => { const a = A(); if (JU.buf || JU.busy || !a || !a.ctx || typeof fetch !== 'function') return; JU.busy = true;
-    fetch(JU.src).then((r) => r.arrayBuffer()).then((ab) => a.ctx.decodeAudioData(ab)).then((b) => { JU.buf = b; }).catch(() => { /* 無くても演出は進む（湯気の風だけ） */ }).then(() => { JU.busy = false; }); };
-  const quench = (tier) => { const a = A(); if (!a) return; try {
-      if (JU.buf && a.ctx && a.sfxBus) { const c = a.ctx, t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), pk = 0.5 + 0.06 * tier, len = 0.9 + 0.08 * tier;
-        s.buffer = JU.buf; s.playbackRate.value = 1.35; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.012); g.gain.setTargetAtTime(0, t + 0.1, len / 4); s.connect(g); g.connect(a.sfxBus);
-        s.start(t, 2 + Math.random() * 20); s.stop(t + len + 0.4); s.onended = () => { try { g.disconnect(); } catch (e) { /* */ } }; }
-      else loadJu();
-      if (a.sfx) a.sfx('whoosh', { rate: 0.7, gain: 0.8 }); } catch (e) { /* */ } };
+  const quench = (tier) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('quench', { gain: 0.8 + 0.1 * tier });
+    a.sfx('whoosh', { rate: 0.7, gain: 0.8 }); } catch (e) { /* */ } };
   const revealSnd = (tier) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('koiguchi', { gain: 1.2 }); if (tier >= 2) a.sfx('glint', { gain: 1.3, rate: 0.9 }); if (tier >= 3) a.sfx('boss_bell', { gain: 0.9 }); if (tier >= 4) a.sfx('clear', { gain: 1.1 }); } catch (e) { /* */ } };
 
   // 鍛冶場の道具：奥の火床（炭の火）と、木の台に据えた金床（日本の鍛冶の金床は、角の無い四角の鉄の塊を、地面に埋めた木の台に据える）

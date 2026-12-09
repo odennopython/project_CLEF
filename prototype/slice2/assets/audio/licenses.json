@@ -46,6 +46,83 @@
    "source": "OpenGameArt"
   },
   {
+   "title": "impact-sounds / impactBell_heavy_000.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactBell_heavy_003.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactMetal_medium_000.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactMetal_medium_001.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactMetal_medium_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactMetal_medium_003.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactPunch_heavy_000.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactPunch_heavy_002.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactPunch_medium_003.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactSoft_heavy_001.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
+   "title": "impact-sounds / impactWood_heavy_000.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
    "title": "interface-sounds / back_002.ogg",
    "author": "Kenney (www.kenney.nl)",
    "license": "CC0 1.0",
@@ -214,24 +291,10 @@
    "source": "freesound"
   },
   {
-   "title": "Heavy Slam Impact by Qvantor",
-   "author": "Qvantor",
-   "license": "CC0 1.0",
-   "url": "https://freesound.org/s/879268/",
-   "source": "freesound"
-  },
-  {
    "title": "Swish Swipe Short by Qvantor",
    "author": "Qvantor",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/877976/",
-   "source": "freesound"
-  },
-  {
-   "title": "Whoosh Swirl Spinning by Qvantor",
-   "author": "Qvantor",
-   "license": "CC0 1.0",
-   "url": "https://freesound.org/s/877983/",
    "source": "freesound"
   },
   {
@@ -260,13 +323,6 @@
    "author": "SamsterBirdies",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/565140/",
-   "source": "freesound"
-  },
-  {
-   "title": "boom.wav by Snapper4298",
-   "author": "Snapper4298",
-   "license": "CC0 1.0",
-   "url": "https://freesound.org/s/157245/",
    "source": "freesound"
   },
   {
@@ -326,6 +382,13 @@
    "source": "freesound"
   },
   {
+   "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+   "author": "djericmark",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/724672/",
+   "source": "freesound"
+  },
+  {
    "title": "Anime style sword.wav by ethanchase7744",
    "author": "ethanchase7744",
    "license": "CC0 1.0",
@@ -351,6 +414,13 @@
    "author": "jasonLON",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/125404/",
+   "source": "freesound"
+  },
+  {
+   "title": "Hot metal in water.wav by jokallset",
+   "author": "jokallset",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/395864/",
    "source": "freesound"
   },
   {
@@ -699,7 +769,7 @@
    "file": "sfx/parry_a.mp3",
    "kind": "sfx",
    "bytes": 10389,
-   "processing": "刀の打ち合い＋刃の鳴り（高域通過 1.8k）＋打撃の低域（低域通過 260Hz）＋きらりの高域を薄く",
+   "processing": "刀の打ち合い（頭 75ms の擦れを切る）＋金属の打撃（中身）＋刃の鳴り（高域通過 1.8k）＋打撃（90〜500Hz）＋きらりの高域を薄く",
    "sources": [
     {
      "source": "効果音ラボ",
@@ -712,6 +782,17 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:katana-clash1"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_000"
     },
     {
      "source": "freesound",
@@ -755,8 +836,8 @@
   {
    "file": "sfx/parry_b.mp3",
    "kind": "sfx",
-   "bytes": 11956,
-   "processing": "同上（打ち合い 4・鳴り 760636）",
+   "bytes": 11643,
+   "processing": "同上（打ち合い 4 の頭 55ms を切る・中身 impactMetal_medium_003・鳴り 760636）",
    "sources": [
     {
      "source": "効果音ラボ",
@@ -769,6 +850,17 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:katana-clash4"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_003.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_003"
     },
     {
      "source": "freesound",
@@ -812,8 +904,8 @@
   {
    "file": "sfx/parry_c.mp3",
    "kind": "sfx",
-   "bytes": 9135,
-   "processing": "同上（打ち合い 3・鳴り 471095）",
+   "bytes": 8822,
+   "processing": "同上（打ち合い 3 の頭 50ms を切る・中身 impactMetal_medium_001・鳴り 471095）",
    "sources": [
     {
      "source": "効果音ラボ",
@@ -826,6 +918,17 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:katana-clash3"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_001.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_001"
     },
     {
      "source": "freesound",
@@ -869,8 +972,8 @@
   {
    "file": "sfx/perfect.mp3",
    "kind": "sfx",
-   "bytes": 18539,
-   "processing": "刀の打ち合い＋アニメ調の抜きの響き（529019）＋長い刃の鳴り（760636、高域通過）＋きらーん（高域通過 2.5k）＋ドーン（低域通過 320Hz）＋重低音（157245、低域通過 150Hz）",
+   "bytes": 14151,
+   "processing": "刀の打ち合い（頭 60ms を切る）＋金属の打撃（中身）＋鐘のような金属の鳴り（中身、Kenney）＋アニメ調の抜きの響き（529019）＋刃の鳴り（760636、高域通過）＋きらーん（高域通過 2.5k）＋ドーン（70〜700Hz）",
    "sources": [
     {
      "source": "効果音ラボ",
@@ -883,6 +986,28 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:katana-clash1"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_000"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactBell_heavy_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactBell_heavy_000"
     },
     {
      "source": "freesound",
@@ -931,18 +1056,6 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:doon1"
-    },
-    {
-     "source": "freesound",
-     "title": "boom.wav by Snapper4298",
-     "author": "Snapper4298",
-     "url": "https://freesound.org/s/157245/",
-     "license": "CC0 1.0",
-     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
-     "attribution_required": false,
-     "retrieved": "2026-12-07",
-     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
-     "key": "fs:157245"
     }
    ],
    "attribution_required": false
@@ -1061,9 +1174,32 @@
   {
    "file": "sfx/late.mp3",
    "kind": "sfx",
-   "bytes": 5374,
-   "processing": "重いパンチ（0.7 倍速・低域通過 300Hz）＋重い衝撃の低域＝低い鈍い音",
+   "bytes": 5060,
+   "processing": "打ち合い（0.7 倍速・200Hz〜1.2kHz）＋金属の打撃（0.75 倍速、Kenney）＋パンチの頭（250Hz〜1.2kHz）＋刃の擦れ（435789、300Hz〜1.5kHz）＝低く鈍い鉄の擦れ",
    "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash2"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_002"
+    },
     {
      "source": "効果音ラボ",
      "title": "重いパンチ2",
@@ -1078,15 +1214,15 @@
     },
     {
      "source": "freesound",
-     "title": "Heavy Slam Impact by Qvantor",
-     "author": "Qvantor",
-     "url": "https://freesound.org/s/879268/",
+     "title": "shing_1.wav by 1urker",
+     "author": "1urker",
+     "url": "https://freesound.org/s/435789/",
      "license": "CC0 1.0",
      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
      "attribution_required": false,
      "retrieved": "2026-12-07",
      "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
-     "key": "fs:879268"
+     "key": "fs:435789"
     }
    ],
    "attribution_required": false
@@ -1337,9 +1473,31 @@
   {
    "file": "sfx/hurt.mp3",
    "kind": "sfx",
-   "bytes": 7568,
-   "processing": "重いパンチ＋打撃（低域通過）＋重い衝撃（879268）",
+   "bytes": 6000,
+   "processing": "重い打撃と中くらいの打撃（Kenney、80Hz・120Hz 高域通過）＋重いパンチ（150Hz〜3.5k）＋打撃（120Hz〜1.5k）＋鈍い打撃（Kenney、100Hz 高域通過）",
    "sources": [
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactPunch_heavy_002.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactPunch_heavy_002"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactPunch_medium_003.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactPunch_medium_003"
+    },
     {
      "source": "効果音ラボ",
      "title": "重いパンチ2",
@@ -1365,16 +1523,15 @@
      "key": "sel:blow5"
     },
     {
-     "source": "freesound",
-     "title": "Heavy Slam Impact by Qvantor",
-     "author": "Qvantor",
-     "url": "https://freesound.org/s/879268/",
+     "source": "Kenney",
+     "title": "impact-sounds / impactSoft_heavy_001.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
      "license": "CC0 1.0",
      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
      "attribution_required": false,
      "retrieved": "2026-12-07",
-     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
-     "key": "fs:879268"
+     "key": "k:impact-sounds/impactSoft_heavy_001"
     }
    ],
    "attribution_required": false
@@ -1382,8 +1539,8 @@
   {
    "file": "sfx/finisher.mp3",
    "kind": "sfx",
-   "bytes": 22928,
-   "processing": "大剣で斬る＋刀で斬る＋ドーン（低域通過）＋重低音＋きらり（高域）",
+   "bytes": 19480,
+   "processing": "大剣で斬る＋刀で斬る＋ドーン（60〜800Hz）＋金属の鳴りと打撃（中身、Kenney）＋きらり（高域）",
    "sources": [
     {
      "source": "効果音ラボ",
@@ -1422,16 +1579,26 @@
      "key": "sel:doon1"
     },
     {
-     "source": "freesound",
-     "title": "boom.wav by Snapper4298",
-     "author": "Snapper4298",
-     "url": "https://freesound.org/s/157245/",
+     "source": "Kenney",
+     "title": "impact-sounds / impactBell_heavy_003.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
      "license": "CC0 1.0",
      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
      "attribution_required": false,
      "retrieved": "2026-12-07",
-     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
-     "key": "fs:157245"
+     "key": "k:impact-sounds/impactBell_heavy_003"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactPunch_medium_003.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactPunch_medium_003"
     },
     {
      "source": "効果音ラボ",
@@ -1531,6 +1698,37 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:katana-clash4"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/core.mp3",
+   "kind": "sfx",
+   "bytes": 2552,
+   "processing": "鈍い打撃（impactPunch_heavy_000、180Hz〜900Hz）＋木の重い打撃（impactWood_heavy_000、200Hz〜1.2kHz、−4dB）の頭 0.15 秒",
+   "sources": [
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactPunch_heavy_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactPunch_heavy_000"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactWood_heavy_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactWood_heavy_000"
     }
    ],
    "attribution_required": false
@@ -1716,23 +1914,11 @@
    "attribution_required": false
   },
   {
-   "file": "sfx/mawari.mp3",
+   "file": "sfx/mawari_a.mp3",
    "kind": "sfx",
-   "bytes": 14151,
-   "processing": "回る風切り（877983）＋連続の素振り＋きらり",
+   "bytes": 4747,
+   "processing": "刀の連続素振り（効果音ラボ）の 0.695 秒からの一振り 0.34 秒＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて −7dB",
    "sources": [
-    {
-     "source": "freesound",
-     "title": "Whoosh Swirl Spinning by Qvantor",
-     "author": "Qvantor",
-     "url": "https://freesound.org/s/877983/",
-     "license": "CC0 1.0",
-     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
-     "attribution_required": false,
-     "retrieved": "2026-12-07",
-     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
-     "key": "fs:877983"
-    },
     {
      "source": "効果音ラボ",
      "title": "刀の連続素振り",
@@ -1744,18 +1930,69 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:katana-continuity1"
-    },
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/mawari_b.mp3",
+   "kind": "sfx",
+   "bytes": 4747,
+   "processing": "刀の連続素振り（効果音ラボ）の 1.040 秒からの一振り 0.38 秒＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて −7dB",
+   "sources": [
     {
      "source": "効果音ラボ",
-     "title": "きらーん2",
+     "title": "刀の連続素振り",
      "author": "効果音ラボ",
-     "url": "https://soundeffect-lab.info/sound/anime/",
+     "url": "https://soundeffect-lab.info/sound/battle/",
      "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
      "license_url": "https://soundeffect-lab.info/agreement/",
      "attribution_required": false,
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
-     "key": "sel:eye-shine2"
+     "key": "sel:katana-continuity1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/mawari_c.mp3",
+   "kind": "sfx",
+   "bytes": 6000,
+   "processing": "刀の連続素振り（効果音ラボ）の 1.420 秒からの一振り 0.44 秒＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて −7dB",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀の連続素振り",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-continuity1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/mawari_d.mp3",
+   "kind": "sfx",
+   "bytes": 6000,
+   "processing": "刀の連続素振り（効果音ラボ）の 1.865 秒からの一振り 0.45 秒＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて −7dB",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀の連続素振り",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-continuity1"
     }
    ],
    "attribution_required": false
@@ -1967,6 +2204,27 @@
      "attribution_required": false,
      "retrieved": "2026-12-07",
      "key": "k:interface-sounds/tick_002"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/quench.mp3",
+   "kind": "sfx",
+   "bytes": 19793,
+   "processing": "熱した鉄を水に入れる（395864）の 29.42 秒から 1.6 秒、1.8kHz 高域通過（換気の唸りを落とす）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Hot metal in water.wav by jokallset",
+     "author": "jokallset",
+     "url": "https://freesound.org/s/395864/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:395864"
     }
    ],
    "attribution_required": false
@@ -2357,6 +2615,27 @@
      "retrieved": "2026-12-07",
      "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
      "key": "fs:849492"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "ir/ir_alley.mp3",
+   "kind": "ir",
+   "bytes": 26793,
+   "processing": "仮（試聴の MP3 から）：路地のインパルス応答（724672）の頭から 1.6 秒。直の音（頭 6ms）を 0→1 に上げて抜く、終わり 0.4 秒をフェード、ステレオ MP3 128kbps。元の WAV を取ったら差し替える",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
     }
    ],
    "attribution_required": false
@@ -2787,8 +3066,8 @@
   {
    "file": "bgm/home.m4a",
    "kind": "bgm",
-   "bytes": 727955,
-   "processing": "ホーム（タイトル）：先頭から 59.36 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "bytes": 727527,
+   "processing": "ホーム（タイトル）：先頭から 59.36 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、120Hz より下だけを圧縮（−20dBFS・6:1・立ち上がり 2ms・戻り 200ms）して低い一撃（15.1 秒）の山を均す、35Hz 高域通過、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、-1.0dB、16.5kHz 低域通過、AAC ステレオ 96kbps",
    "sources": [
     {
      "source": "OpenGameArt",
@@ -2829,8 +3108,8 @@
   {
    "file": "bgm/s2.m4a",
    "kind": "bgm",
-   "bytes": 969438,
-   "processing": "ステージ2：先頭から 78.58 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "bytes": 968925,
+   "processing": "ステージ2：先頭から 78.58 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、120Hz より下だけを圧縮（同上）して低い一撃（37.4 秒ほか小節ごと）の山を均す、35Hz 高域通過、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、-1.0dB、16.5kHz 低域通過、AAC ステレオ 96kbps",
    "sources": [
     {
      "source": "OpenGameArt",
@@ -2976,8 +3255,8 @@
   {
    "file": "bgm/ending.m4a",
    "kind": "bgm",
-   "bytes": 936527,
-   "processing": "終幕：先頭から 77.85 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "bytes": 936585,
+   "processing": "終幕：先頭から 77.85 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、loudnorm の後に −2.5dB（AAC にすると真のピークが +1.3dBTP になっていた）、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、-2.5dB、16.5kHz 低域通過、AAC ステレオ 96kbps",
    "sources": [
     {
      "source": "OpenGameArt",

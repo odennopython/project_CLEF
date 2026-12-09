@@ -16,42 +16,48 @@
   const BASE = (window.KZ_AUDIO_BASE || 'assets/audio/');
   A.licenses = BASE + 'licenses.json';
   let ctx = null, master = null, outNode = null, musicBus = null, musicLP = null, musicHP = null, duckG = null, sfxBus = null, sfxIn = null, ambBus = null, ambLP = null, verbIn = null, verbOut = null, cerG = null;
-  let nagiA = null, nagiM = null, ambIn = null, windG = null, windLP = null, windPk = null;
+  let nagiA = null, nagiM = null, ambIn = null, windG = null, windLP = null, windPk = null, tellM = null, conv = null;
+  // 効果音の群れ（docs/122 §2.4・§9）：strip → LG[群れ]（群れの音量）→ LD[群れ]（ダッキング）→ sfxIn。combat＝弾き・一拍・斬れた・被弾・予兆・崩し・とどめ、move＝自分の振り・動き（素振り・回り・跳び・着地・車輪の継ぎ目・風切り）、world＝床の上でない小さな出来事、ui＝画面の音
+  const LAYERS = ['combat', 'move', 'world', 'ui'], LG = {}, LD = {};
   let vol = { music: 0.7, sfx: 0.9 }, muted = false, hidden = false, unlocked = false, timer = null, paused = false;
   const live = () => !!ctx && (ctx.state === 'running' || !!A._offline);
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const windL = () => (typeof R.windLevel === 'number' ? R.windLevel : 0);
 
   // ───────────────────────── 素材の表 ─────────────────────────
-  // 効果音：名前 → ファイル（同じ役の変種は配列＝毎回どれかを選ぶ）。lv＝音量（重要度：とどめ＞一拍＞斬られた・命中＞弾き＞予兆＞回避＞振り＞跳び・着地＞床）、jit＝速さの揺れ（±）
+  // 効果音：名前 → ファイル（同じ役の変種は配列＝毎回どれかを選ぶ）。lv＝音量（大事さの順。docs/122 §2.2：とどめ＞一拍＞弾き・被弾＞斬れた＞予兆＞受け＞早い・遅い＞技の振り＞素振り＞避け・跳び・着地＞床）、jit＝速さ（高さ）の揺れ（±）
+  //   docs/122 §0・§9 の鳴らし方：gj＝音量の揺れ（±dB）、nr＝直前に鳴らした替えを選ばない、cap＝同じ名前の同時の数（既定 2。超えたら古い方を 20ms で消す）、L＝群れ（combat・move・world・ui。既定 combat。ダッキングと群れの音量の単位）
+  //   意味を運ぶ音（予兆・早い／遅い・受け・UI）は一つの顔を保つ（揺れは高さ ±1% まで）。1 分に 6 回より多く鳴る音は替え 3 種以上・nr・高さ ±4%・音量 ±1.5dB
   const SFX = {
-    parry: { f: ['parry_a', 'parry_b', 'parry_c'], lv: 0.95, jit: 0.02, pri: 3, verb: 0.35 },
-    perfect: { f: ['perfect'], lv: 1.05, jit: 0, pri: 3, verb: 0.5 },
+    parry: { f: ['parry_a', 'parry_b', 'parry_c'], lv: 1.09, jit: 0.02, gj: 1.5, nr: 1, pri: 3, verb: 0.35 },   // 高さの揺れは ±2% のまま（連鎖で 3% ずつ上がる段を濁さない）
+    perfect: { f: ['perfect'], lv: 1.04, jit: 0, pri: 3, verb: 0.5 },
     guard: { f: ['guard'], lv: 0.8, jit: 0.03, pri: 3 },
     uke: { f: ['uke'], lv: 0.8, jit: 0.03, pri: 3, verb: 0.2 },
     blocked: { f: ['blocked'], lv: 0.85, jit: 0.02, pri: 3, verb: 0.2 },
-    hit: { f: ['hit_a', 'hit_b', 'hit_c'], lv: 0.85, jit: 0.05, pri: 3 },
-    hurt: { f: ['hurt'], lv: 0.9, jit: 0.03, pri: 3 },
-    finisher: { f: ['finisher'], lv: 1.7, jit: 0, pri: 4, verb: 0.35 },
+    hit: { f: ['hit_a', 'hit_b', 'hit_c'], lv: 0.85, jit: 0.04, gj: 1.5, nr: 1, pri: 3 },
+    hurt: { f: ['hurt'], lv: 1.54, jit: 0.03, pri: 3 },
+    finisher: { f: ['finisher'], lv: 1.34, jit: 0, pri: 4, verb: 0.35 },
     ret_swell: { f: ['ret_swell'], lv: 0.5, jit: 0, pri: 2 },
     down: { f: ['down'], lv: 0.6, jit: 0.04, pri: 2 },
     break: { f: ['break'], lv: 0.9, jit: 0.02, pri: 3, verb: 0.25 },
-    slash: { f: ['slash_a', 'slash_b', 'slash_c'], lv: 0.5, jit: 0.06, pri: 1 },
-    whoosh: { f: ['whoosh'], lv: 0.5, jit: 0.05, pri: 1 },
-    dodge: { f: ['dodge'], lv: 0.5, jit: 0.05, pri: 1 },
-    ollie: { f: ['ollie'], lv: 0.55, jit: 0.04, pri: 1 },
-    land: { f: ['land'], lv: 0.5, jit: 0.04, pri: 1 },
-    thunk: { f: ['thunk'], lv: 0.35, jit: 0.08, pri: 0 },
-    mawari: { f: ['mawari'], lv: 0.85, jit: 0, pri: 3, verb: 0.3 },
-    kaze: { f: ['kaze'], lv: 0.7, jit: 0, pri: 3 },
-    tell: { f: ['tell'], lv: 0.55, jit: 0, pri: 2, verb: 0.35 },
+    // 芯（docs/121 B-1 §7 を決まり 2 で読み替え。docs/122 §9.4）：鈍い打撃の 180Hz〜900Hz、0.15 秒。大きい斬り＝×1（200Hz〜800Hz が +5dB）、普通の斬り＝×1/3、崩し切り＝0.7 倍の速さで ×0.38（120Hz〜400Hz が +6dB）
+    core: { f: ['core'], lv: 1.3, jit: 0.03, gj: 1, pri: 2 },
+    slash: { f: ['slash_a', 'slash_b', 'slash_c'], lv: 0.5, jit: 0.04, gj: 1.5, nr: 1, pri: 1, L: 'move' },
+    whoosh: { f: ['whoosh'], lv: 0.5, jit: 0.05, pri: 1, L: 'move' },
+    dodge: { f: ['dodge'], lv: 0.5, jit: 0.05, pri: 1, L: 'move' },
+    ollie: { f: ['ollie'], lv: 0.55, jit: 0.04, pri: 1, L: 'move' },
+    land: { f: ['land'], lv: 0.5, jit: 0.04, pri: 1, L: 'move' },
+    thunk: { f: ['thunk'], lv: 0.35, jit: 0.08, pri: 0, L: 'move' },
+    mawari: { f: ['mawari_a', 'mawari_b', 'mawari_c', 'mawari_d'], lv: 0.69, jit: 0.04, gj: 1.5, nr: 1, cap: 2, pri: 3, verb: 0.3, L: 'move' },   // 回り斬り：S3 で 1 分に約 20 回（docs/122 §2.3）
+    kaze: { f: ['kaze'], lv: 0.34, jit: 0, pri: 3, L: 'move' },
+    tell: { f: ['tell'], lv: 0.67, jit: 0, pri: 2, verb: 0.35 },
     glint: { f: ['glint'], lv: 0.45, jit: 0, pri: 2 },
     clap: { f: ['clap'], lv: 0.75, jit: 0.02, pri: 3, verb: 0.3 },
-    nearmiss: { f: ['nearmiss'], lv: 0.45, jit: 0.05, pri: 1 },
+    nearmiss: { f: ['nearmiss'], lv: 0.45, jit: 0.05, pri: 1, L: 'move' },
     gapopen: { f: ['gapopen'], lv: 0.3, jit: 0, pri: 1 },
-    tap: { f: ['tap'], lv: 0.3, jit: 0.05, pri: 0 },
+    tap: { f: ['tap'], lv: 0.3, jit: 0.05, pri: 0, L: 'ui' },
     rally: { f: ['rally'], lv: 0.6, jit: 0, pri: 3 },
-    counter: { f: ['counter'], lv: 0.8, jit: 0, pri: 3 },
+    counter: { f: ['counter'], lv: 0.38, jit: 0, pri: 3, L: 'move' },
     don: { f: ['don'], lv: 0.7, jit: 0, pri: 3, verb: 0.25 },
     clear: { f: ['clear'], lv: 0.8, jit: 0, pri: 3, verb: 0.3 },
     tier_up: { f: ['tier_up'], lv: 0.45, jit: 0, pri: 2 },
@@ -60,11 +66,14 @@
     // 問いの見分け（docs/98 I、docs/92 §10）：溜め＝息を吸う（風切り whoosh の頭 0.55 秒を逆に読んだ物＝吸い込む擦れ。素材の加工で、合成ではない）、大振り＝踏み込み（land を低く）と、大きく振りかぶる刃の低い風（whoosh を遅く）
     inhale: { f: ['whoosh_rev'], lv: 0.55, jit: 0.03, pri: 2, lp: 1700 }, stamp: { f: ['land'], lv: 0.75, jit: 0.02, pri: 2, lp: 650 }, heave: { f: ['whoosh'], lv: 0.6, jit: 0.02, pri: 2, lp: 1100 },
     // 拍の三段（docs/93 §7.4 P0-1）：受け＝鈍い木と鉄。F-1（P0-2）：早すぎ＝高く短い擦れ、遅れ＝低い鈍い音（文字なしで早い・遅いを伝える）
-    ukeru: { f: ['ukeru'], lv: 0.8, jit: 0.03, pri: 3 }, early: { f: ['early'], lv: 0.5, jit: 0.03, pri: 3 }, late: { f: ['late'], lv: 0.75, jit: 0.02, pri: 3 },
+    //   遅れ（late）は 2026-12-09 に作り直した（旧は 60Hz 未満が 66%＝本体のスピーカーで聞こえない見込み。今は 250Hz〜2kHz が 97%。docs/122 §9）
+    ukeru: { f: ['ukeru'], lv: 0.8, jit: 0.01, pri: 3 }, early: { f: ['early'], lv: 0.8, jit: 0.01, pri: 3 }, late: { f: ['late'], lv: 1.17, jit: 0.01, pri: 3 },
     // 風（P0-3）：突風の接近、凪の解け（斬った瞬間に風が一気に戻る）
     gust: { f: ['gust'], lv: 0.55, jit: 0.04, pri: 2, amb: 1 }, wind_ret: { f: ['wind_ret'], lv: 0.8, jit: 0, pri: 3 },
     // UI（ui.js・home.js が sfx('ui_*') で呼ぶ。3 つだけ＝docs/91 §8 の依頼。docs/90 §2.6）
-    ui_move: { f: ['ui_move'], lv: 0.35, jit: 0.02, pri: 1 }, ui_ok: { f: ['ui_ok'], lv: 0.45, jit: 0, pri: 2 }, ui_back: { f: ['ui_back'], lv: 0.4, jit: 0, pri: 2 },
+    ui_move: { f: ['ui_move'], lv: 0.35, jit: 0.01, pri: 1, L: 'ui' }, ui_ok: { f: ['ui_ok'], lv: 0.45, jit: 0, pri: 2, L: 'ui' }, ui_back: { f: ['ui_back'], lv: 0.4, jit: 0, pri: 2, L: 'ui' },
+    // 鍛冶の焼き入れ（forge.js。2026-12-09、旧は forge.js が白色雑音を合成していた＝docs/122 §4.1 の 1）：熱した鉄を水に入れる録音（freesound 395864、CC0）
+    quench: { f: ['quench'], lv: 0.8, jit: 0.02, pri: 2, verb: 0.2, L: 'world' },
     // ステージの小さな出来事（床の上。ambBus へ）
     crow: { f: ['crow'], lv: 0.25, jit: 0.06, pri: 0, amb: 1, verb: 0.5 }, furin: { f: ['furin'], lv: 0.3, jit: 0.03, pri: 0, amb: 1, verb: 0.3 },   // furin＝終幕の一度だけの風鈴（S5）。軒の風鈴（S1・S2）は別の素材 furin_noki（docs/78 §51）
     furin_noki: { f: ['furin_noki'], lv: 0.28, jit: 0.03, pri: 0, amb: 1, verb: 0.3 },
@@ -74,8 +83,8 @@
   };
   // 読む組：全ステージ共通（最初の触れの直後に、戦いの音から先に）＋ステージごと
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'perfect', 'ukeru', 'early', 'late', 'wind_ret', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'tell', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
-  const CORE2 = ['guard', 'uke', 'blocked', 'hurt', 'finisher', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'thunk', 'roll', 'mawari', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter',
-    'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす
+  const CORE2 = ['guard', 'uke', 'blocked', 'hurt', 'finisher', 'ret_swell', 'down', 'break', 'core', 'whoosh', 'dodge', 'ollie', 'land', 'thunk', 'roll', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter',
+    'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'quench'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす。quench：鍛冶場（どのページからも開く）
   const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank'], 2: ['crow', 'furin_noki', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust', 'koiguchi'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
   const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town', 's2_hayashi'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
@@ -107,12 +116,18 @@
   // ───────────────────────── 文脈と出口 ─────────────────────────
   function gainNode(v, dest) { const g = ctx.createGain(); g.gain.value = v; if (dest) g.connect(dest); return g; }
   function filt(type, f, q, dest) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q == null ? 0.7 : q; if (dest) b.connect(dest); return b; }
-  // 残響の応答（短い板の残響。雑音×指数の減衰、高域が先に消える）。素材ではなく処理の道具（畳み込みの係数）
-  function mkIR(sec, seed) {
-    const sr = ctx.sampleRate, n = Math.round(sr * sec), b = ctx.createBuffer(2, n, sr); let s = seed || 7;
-    const rr = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
-    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const u = i / n, fc = 7000 * Math.pow(900 / 7000, u), a = 1 - Math.exp(-2 * Math.PI * fc / sr); y += a * (rr() - y); d[i] = i < sr * 0.008 ? 0 : y * Math.pow(1 - u, 2) * Math.exp(-u * 3); } }
-    return b;
+  // 残響の応答（畳み込みの係数）：録音した路地のインパルス応答（assets/audio/ir/ir_alley.mp3、freesound 724672、CC0。docs/122 §5 P1・§9）。
+  //   旧は雑音から作った 2.2 秒の応答（コードの合成。docs/122 §4.1 の 2）。仮：試聴の MP3（有損失）から作った。元の WAV を取ったら同じ名前で差し替える。読めるまで（と読めない時）は残響なし（合成へ戻らない）
+  function loadIR(cv) {
+    fetch(BASE + 'ir/ir_alley.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+      .then((ab) => new Promise((res) => { if (!ab || !ctx) { res(null); return; } try { const p = ctx.decodeAudioData(ab, res, () => res(null)); if (p && p.catch) p.catch(() => res(null)); } catch (e) { res(null); } }))
+      .then((b) => {
+        if (!b || !ctx) { MISSING.push('ir_alley'); return; }
+        const d = b.getChannelData(0), n = Math.min(d.length, 8192); let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));   // 頭の無音（MP3 の符号化の遅れ）を除く＝送りの残響が遅れない
+        let i0 = 0; const th = Math.max(1e-4, pk * 0.01); while (i0 < n && Math.abs(d[i0]) < th) i0++; i0 = Math.max(0, i0 - 32);
+        const t = ctx.createBuffer(b.numberOfChannels, b.length - i0, b.sampleRate); for (let c = 0; c < b.numberOfChannels; c++) t.getChannelData(c).set(b.getChannelData(c).subarray(i0));
+        cv.buffer = t; A.irSec = +(t.duration).toFixed(3);
+      });
   }
   function build() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
@@ -125,11 +140,13 @@
     master = gainNode(0, gainNode(0.9, shaper));
     // 曲：デッキ → musicLP → musicHP → duckG → musicBus（音量）→ 圧縮 → master
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.01; comp.release.value = 0.25; comp.connect(master);
-    musicBus = gainNode(0, comp); nagiM = gainNode(1, musicBus); duckG = gainNode(1, nagiM); musicHP = filt('highpass', 20, 0.5, duckG); musicLP = filt('lowpass', 18000, 0.5, musicHP);
+    musicBus = gainNode(0, comp); nagiM = gainNode(1, musicBus); tellM = gainNode(1, nagiM); duckG = gainNode(1, tellM); musicHP = filt('highpass', 20, 0.5, duckG); musicLP = filt('lowpass', 18000, 0.5, musicHP);   // tellM＝予兆のダッキング（duckG とは別。docs/122 §2.4）
     // 効果音：strip → sfxIn → sfxBus（音量）→ master（圧縮は通さない＝入力から音まで遅れない）。cerG＝昇段などの儀式の音（とどめで黙らせる）
     sfxBus = gainNode(1, master); sfxIn = gainNode(1, sfxBus); cerG = gainNode(1, sfxIn);
+    for (const k of LAYERS) { LD[k] = gainNode(1, sfxIn); LG[k] = gainNode(1, LD[k]); }
     // 残響：送り（verbIn）→ 畳み込み → sfxBus。スローの間は送りを増やす（弾きの残響が伸びる）
-    verbIn = gainNode(1, null); const cv = ctx.createConvolver(); cv.buffer = mkIR(2.2, 23); verbIn.connect(cv); verbOut = gainNode(0.55, sfxBus); cv.connect(verbOut);
+    //   濡れた音の大きさ：旧の応答と同じ送りで M が平均 +0.9dB（docs/122 §9）なので、verbOut を 0.55 → 0.5（スローの間 0.9 → 0.82）
+    verbIn = gainNode(1, null); conv = ctx.createConvolver(); verbIn.connect(conv); verbOut = gainNode(VERB_OUT, sfxBus); conv.connect(verbOut); loadIR(conv);
     // 床：bed → ambBus → ambLP（スローで遠のく）→ sfxBus（効果音の音量と消音に従う）
     // 凪（一拍）：nagiA（周りの音）・nagiM（曲）を −18dB、windG（風）を 0。斬りで一気に戻す
     // 風の向き：windLP（追い風＝背から、こもった低い風）・windPk（向かい風＝前から、明るく直接）。縦持ちでは左右の定位が弱い（推測）ので音色で分ける
@@ -164,7 +181,8 @@
   async function loadSet(list) { for (const n of list) { if (!ctx) return; await decode(n); } }
   // ステージの組に無い物は手放す（同じページでステージが変わった時。普段はページの読み直しで全部消える）
   function releaseExcept(keep) { const k = new Set(keep); for (const n in buf) if (!k.has(n)) { delete buf[n]; delete lead[n]; delete loading[n]; } }
-  A.loadStage = (n) => { const keep = CORE1.concat(CORE2, STAGE_SFX[n] || []); releaseExcept(keep); return loadSet(STAGE_SFX[n] || []); };
+  const EXTRA = [];   // 部隊が A.def で足した素材（全ステージで持つ）
+  A.loadStage = (n) => { const keep = CORE1.concat(CORE2, STAGE_SFX[n] || [], EXTRA); releaseExcept(keep); return loadSet(STAGE_SFX[n] || []); };
 
   // ───────────────────────── <audio> の束（曲と床を流す） ─────────────────────────
   const POOL = [], POOLN = 9;
@@ -258,7 +276,7 @@
   }
 
   // ───────────────────────── 効果音（同時発音の上限・行き先の束） ─────────────────────────
-  const MAXV = 14, STRIPS = [], VOICES = [];
+  const MAXV = 14, STRIPS = [], VOICES = [], VERB_OUT = 0.5, VERB_SLOW = 0.82;
   function strip() {   // 行き先の束：gain → panner → sfxIn（＋残響の送り）。使い回す
     let s = STRIPS.find((x) => !x.busy); if (s) { s.busy = true; return s; }
     if (STRIPS.length >= MAXV + 4) return null;
@@ -281,6 +299,10 @@
     const src = ctx.createBufferSource(); src.buffer = b; const rate = (o.rate || 1); src.playbackRate.value = rate;
     if (o.loop) { src.loop = true; src.loopStart = o.loopStart || 0; src.loopEnd = o.loopEnd || b.duration; }
     const t = Math.max(now, o.at || now);
+    if (o.nm) {   // 同じ名前の同時の数（docs/122 §0 の 5）：鳴っている・鳴る予定の同名が cap 以上なら、古い方をこの音の頭で 20ms で消す
+      const same = VOICES.filter((x) => x.nm === o.nm && x.end > t).sort((a, b) => a.t - b.t);
+      while (same.length >= (o.cap || 2)) { const w = same.shift(); w.s.g.gain.setTargetAtTime(0, Math.max(now, t), 0.007); try { w.src.stop(Math.max(now, t) + 0.03); } catch (e) { /* */ } w.end = Math.max(now, t) + 0.03; A.capped = (A.capped || 0) + 1; }
+    }
     s.g.gain.cancelScheduledValues(now); s.g.gain.setValueAtTime(o.gain == null ? 1 : o.gain, now);
     if (s.pn) s.pn.pan.value = clamp(o.pan || 0, -1, 1);
     s.lp.frequency.value = o.lp || 18000; s.send.gain.value = o.verb || 0;
@@ -288,20 +310,29 @@
     const off = o.offset != null ? o.offset : (lead[n] || 0);
     src.start(t, off);
     const end = o.loop ? 1e9 : t + (b.duration - off) / rate + 0.05;
-    const v = { src, s, end, pri, t0: now, n }; VOICES.push(v);
+    const v = { src, s, end, pri, t0: now, t, n, nm: o.nm || '' }; VOICES.push(v);
     src.onended = () => { const i = VOICES.indexOf(v); if (i >= 0) VOICES.splice(i, 1); s.busy = false; try { src.disconnect(); } catch (e) { /* */ } };
     A.maxVoices = Math.max(A.maxVoices || 0, VOICES.length);
     return v;
   }
   A.maxVoices = 0;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  // 直前に鳴らした替えを選ばない（Wwise の Random Container の「Avoid repeating last」、FMOD の shuffle。docs/122 §1.2）
+  const lastF = {};
+  const pickNR = (name, arr, nr) => { if (arr.length < 2) return arr[0]; const ok = arr.filter((x) => buf[x]), a = ok.length ? ok : arr;   // 読めた替えから選ぶ（読み込み中の替えを引いて黙らない）
+    if (!nr || a.length < 2) return pick(a); const c = a.filter((x) => x !== lastF[name]); return pick(c.length ? c : a); };
   // 同じ名の替え音どうしの音量の揃え（最大の瞬間の音量 M を測って、一番大きい替えに合わせる。2026-12-07 統括：hit_b が 3.5dB、parry_c が 1.8dB 小さく、当たりの強さがくじ引きで揺れていた。docs/98 J）
-  const TRIM = { hit_b: 1.45, parry_c: 1.2, slash_b: 1.2, slash_c: 1.08 };
-  // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at を足せる
+  //   2026-12-09：弾きは作り直した（parry_b −0.4dB・parry_c −1.0dB）、回り斬り mawari_d −0.5dB（docs/122 §9）
+  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06 };
+  const layerIn = (k) => (k && LD[k] ? LG[k] : LG.combat);
+  // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at・o.layer（群れを替える）・o.vary（揺れの量。false＝揺らさない、既定 1）を足せる
   function fire(name, o) {
     const D = SFX[name]; if (!D || !ctx) return null; o = o || {};
-    const n = pick(D.f), jit = D.jit ? 1 + rnd(-D.jit, D.jit) : 1;
-    const v = play(n, { gain: D.lv * (TRIM[n] || 1) * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp, dest: o.dest || (D.amb ? ambIn : sfxIn) });
+    const vr = o.vary === false ? 0 : o.vary == null ? 1 : clamp(+o.vary || 0, 0, 2);
+    const n = pickNR(name, D.f, D.nr), jit = D.jit && vr ? 1 + rnd(-D.jit, D.jit) * vr : 1, gj = D.gj && vr ? Math.pow(10, rnd(-D.gj, D.gj) * vr / 20) : 1;
+    const v = play(n, { gain: D.lv * (TRIM[n] || 1) * gj * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp,
+      nm: name, cap: D.cap || 2, dest: o.dest || (D.amb ? ambIn : layerIn(o.layer || D.L)) });
+    if (v) lastF[name] = n;
     if (v) { LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: n }); if (LOG.length > 400) LOG.shift(); COUNT[name] = (COUNT[name] || 0) + 1; }
     return v;
   }
@@ -312,15 +343,32 @@
     o = o || {};
     try { (SPECIAL[name] || ((oo) => fire(name, oo)))(o); } catch (e) { console.error('[sfx ' + name + ']', e); }
   };
+  // ── 部隊の口（docs/122 §9.3）：音の名前を足す・鳴らす・群れを下げる。鳴らし方の作法（替え・直前を避ける・揺れ・同時の数・群れ）はここが持つ ──
+  //   A.def(name, {f:[ファイル名…], lv, jit, gj, nr, cap, L, verb, pri, lp, amb})：assets/audio/sfx/<ファイル名>.mp3 を名前に結ぶ（既にある名前は上書きしない＝表の持ち主はここ。上書きは over:true）
+  //   A.play(name, {gain, pan, rate, at, layer, vary, lp, verbK})：鳴らす（A.sfx と同じ。layer＝群れを替える、vary＝揺れの量 0〜2・false）
+  //   A.duckLayer(k, db, hold, att, rel)：群れ k（'music'・'combat'・'move'・'world'・'ui'）を db 下げる。A.setLayer(k, v, tc)：群れの音量（0〜1）
+  A.layers = LAYERS.slice();
+  A.def = (name, spec) => {
+    if (!name || !spec || !spec.f || (SFX[name] && !spec.over)) return false;
+    const f = [].concat(spec.f).filter((x) => typeof x === 'string' && /^[\w-]+$/.test(x)); if (!f.length) return false;
+    SFX[name] = Object.assign({ lv: 0.5, jit: 0, pri: 1, L: 'combat' }, spec, { f }); delete SFX[name].over;
+    for (const n of f) if (!EXTRA.includes(n)) { EXTRA.push(n); if (ctx && A._loadStarted) decode(n); }
+    return true;
+  };
+  A.play = (name, o) => A.sfx(name, o);
+  A.duckLayer = (k, db, hold, att, rel) => { if (live()) duckTo(k, db == null ? -6 : db, att == null ? 0.01 : att, hold == null ? 0.15 : hold, rel == null ? 0.2 : rel); };
+  A.setLayer = (k, v, tc) => { if (ctx && LG[k]) LG[k].gain.setTargetAtTime(clamp(+v || 0, 0, 2), ctx.currentTime, tc || 0.05); };
+  A.now = () => (ctx ? ctx.currentTime : 0);
   // 名前ごとの付け足し（音程の上り・曲の引き・とどめの時間割）
   const SPECIAL = {
     parry: (o) => { const c = (R.state && R.state.combo) || 0; fire('parry', Object.assign({}, o, { rate: [1, 1.03, 1.06, 1.09, 1.12][c % 5] })); duck(0.75, 0.12, 0.1); },
     perfect: (o) => { const k = Math.min(pfStreak, 4); pfStreak++; fire('perfect', Object.assign({}, o, { rate: [1, 1.06, 1.12, 1.19, 1.26][k] })); duck(0.35, 60 / A.bpm * 0.9, 0.15); },
     hit: (o) => { const pn = ctx.currentTime; if (pn >= fin.t0 - 0.01 && pn < Math.max(fin.cut, fin.strikeTo || 0) + 0.1) return;   // とどめの斬りは finisherSeq が鳴らす
-      chainN = (pn - chainT < 1.5) ? Math.min(chainN + 1, 6) : 1; chainT = pn; fire('hit', Object.assign({}, o, { rate: 1 + 0.025 * (chainN - 1) })); if (chainN >= 3) fire('don', { gain: 0.45, at: pn + 0.01 }); },
-    hurt: (o) => { fire('hurt', o); if (o.why === 'late') fire('late', { gain: 1 }); else if (o.why === 'early') fire('early', { gain: 0.9 }); lpDip(380, 0.45, 0.22); duck(0.6, 0.3, 0.2); },   // F-1：遅れ＝低い鈍い音、早すぎ（窓が切れた）＝高い擦れ
+      chainN = (pn - chainT < 1.5) ? Math.min(chainN + 1, 6) : 1; chainT = pn; fire('hit', Object.assign({}, o, { rate: 1 + 0.025 * (chainN - 1) })); fire('core', { gain: o.big ? 1 : 1 / 3, pan: o.pan }); if (chainN >= 3) fire('don', { gain: 0.45, at: pn + 0.01 }); },
+    hurt: (o) => { fire('hurt', o); if (o.why === 'late') fire('late', { gain: 1 }); else if (o.why === 'early') fire('early', { gain: 0.9 }); lpDip(380, 0.45, 0.22); duck(0.6, 0.3, 0.2); duckTo('move', -6, 0.005, 0.2, 0.25); },   // F-1：遅れ＝低い鈍い音、早すぎ（窓が切れた）＝高い擦れ。被弾の音を通す＝自分の振り・動きを −6dB（docs/122 §2.4）
     guard: (o) => { fire('ukeru', o); fire('early', { gain: 0.8, pan: o.pan }); },   // 受け（早すぎた弾き）＝鈍い木と鉄＋高く短い擦れ（F-1）。combat.js は 'block' で sfx('guard') を呼ぶ
-    tell: (o) => { tellT = ctx.currentTime; const r = o.attack === 'thrust' ? 1.26 : o.attack === 'sweep' ? 0.84 : 1; fire('tell', Object.assign({}, o, { rate: r })); },
+    tell: (o) => { tellT = ctx.currentTime; const r = o.attack === 'thrust' ? 1.26 : o.attack === 'sweep' ? 0.84 : 1; fire('tell', Object.assign({}, o, { rate: r }));
+      duckTo('music', -3, 0.01, 0.15, 0.2); duckTo('move', -6, 0.01, 0.15, 0.2); },   // 予兆のダッキング（docs/122 §0 の 7・§2.4）：150ms、曲 −3dB・自分の振りと動き −6dB
     finisher: (o) => { if (R.state && R.state.phase === 'duel') { finisherSeq(o.data); return; } fire('finisher', o); },
     clear: (o) => { fire('clear', o); },
   };
@@ -332,11 +380,11 @@
   A.clash = (kind, o) => {
     if (!live() || hidden) return; o = o || {}; const h = isFinite(o.heft) ? o.heft : 1, g = clamp((h - 0.6) / 1.2, 0, 1), r = clamp(1 / Math.sqrt(h), 0.75, 1.3), pan = o.pan || 0;
     const low = (k) => { if (g > 0.02) fire('stamp', { gain: k * g, rate: 0.85 * r, pan, lp: 480 }); };
-    if (kind === 'parry') { low(0.9); if (h < 0.5) fire('thunk', { gain: 1.6, rate: 1.7, pan }); }
+    if (kind === 'parry') { low(0.9); if (h < 0.5) fire('thunk', { gain: 1.6, rate: 1.7, pan }); if (h >= 1.3) fire('parry', { gain: 0.3, rate: 0.6, pan, verbK: 2 }); }   // 大太刀の弾き（B-1 §7）：弾きの音を 0.6 倍（1 オクターブ弱下）・残響 2 倍・主の 30%
     else if (kind === 'perfect') { low(1.1); fire('parry', { gain: 0.42, rate: 1.45 * Math.min(1.15, r), pan, verbK: 1.6 }); if (h < 0.5) fire('thunk', { gain: 1.8, rate: 1.6, pan }); }
     else if (kind === 'eblock' || kind === 'deflected') { low(kind === 'deflected' ? 0.8 : 0.5); fire('blocked', { gain: kind === 'deflected' ? 0.55 : 0.4, rate: 1.3, pan }); }
     else if (kind === 'hit') low(1.0);
-    else if (kind === 'issen') { if (fin.strike) { fin.strike = false; clearTimeout(fin.strikeTm); fire('finisher', { verbK: 1.4 }); } fire('don', { gain: 0.55 + 0.35 * g, rate: 0.85 * r }); low(0.8); }
+    else if (kind === 'issen') { unhush(); if (fin.strike) { fin.strike = false; clearTimeout(fin.strikeTm); fire('finisher', { verbK: 1.4 }); } fire('don', { gain: 0.55 + 0.35 * g, rate: 0.85 * r }); low(0.8); }
     else if (kind === 'land') { fire('land', { gain: o.big ? 1.1 : 0.75, rate: o.big ? 0.85 : 1.0, pan, lp: o.big ? 1500 : 5000 }); if (o.big) fire('stamp', { gain: 0.7, rate: 0.8, pan }); }
     else if (kind === 'turn') fire('dodge', { gain: 0.3 + 0.25 * clamp(o.k || 0, 0, 1), rate: 1.2, pan, lp: 2600 });
     COUNT['clash:' + kind] = (COUNT['clash:' + kind] || 0) + 1;
@@ -347,6 +395,17 @@
     p.cancelScheduledValues(t); p.setTargetAtTime(level, t, 0.006); p.setTargetAtTime(1, t + hold, rel || 0.05); if (pri) duckLock = t + hold;
   }
   A.duck = (dur, level) => { if (live()) duck(level == null ? 0.3 : level, dur || 0.2, 0.05); };
+  // 群れのダッキング（docs/122 §2.4）：k＝'music'・'combat'・'move'・'world'・'ui'。db（下げる量）、att／hold／rel（秒）。重なった時は深い方と長い方を取る
+  const DK = {};
+  // 予約の消し方：t より後を消し、t の値で止める（cancelAndHoldAtTime）。無い所（古い Firefox）は消して今の値を置く。cancelScheduledValues だけだと、前の setTargetAtTime の続きで次の予約が効かない事があった（2026-12-09、bot の戦いの中で 2 回目のダッキングが掛からない・戻らない）
+  function holdAt(p, t) { if (p.cancelAndHoldAtTime) { try { p.cancelAndHoldAtTime(t); return; } catch (e) { /* 下へ */ } } p.cancelScheduledValues(t); if (t <= ctx.currentTime + 0.003) p.setValueAtTime(p.value, t); }
+  function duckTo(k, db, att, hold, rel, at) {
+    if (!ctx) return; const p = k === 'music' ? tellM && tellM.gain : LD[k] && LD[k].gain; if (!p) return;
+    const now = ctx.currentTime, t = Math.max(now, at || now), lv = Math.pow(10, -Math.abs(db) / 20), st = DK[k] || (DK[k] = { lv: 1, until: -9 }), on = t < st.until;
+    const L = on ? Math.min(lv, st.lv) : lv, until = Math.max(t + hold, on ? st.until : 0);
+    holdAt(p, t); p.setTargetAtTime(L, t, Math.max(0.001, att / 3)); p.setTargetAtTime(1, until, Math.max(0.005, rel / 3)); st.lv = L; st.until = until;
+    COUNT['duck:' + k] = (COUNT['duck:' + k] || 0) + 1;
+  }
   function lpDip(f, dur, back) { const now = ctx.currentTime; if (now < fin.ret) return; const p = musicLP.frequency; p.cancelScheduledValues(now); p.setTargetAtTime(f, now, 0.012); lpLock = now + dur; setTimeout(() => applyLevels(), dur * 1000); void back; }
 
   // ── とどめ：0ms 曲を絞る → 120ms 斬り（音源）と同時に曲が抜け、床と残響だけ → 次の小節頭の手前で逆シンバルが吸い込み → 頭で曲が戻る ──
@@ -366,10 +425,25 @@
     ambBus.gain.cancelScheduledValues(now); ambBus.gain.setTargetAtTime(0.55, cut, 0.05); ambBus.gain.setTargetAtTime(1, ret, 0.3);
     // 手応えの第 2 段（docs/101 §9、clash.js）：斬りの一撃は、刃が相手を抜けたコマ（A.clash('issen')）に鳴らす。旧は入力の 0.12 秒後＝刃が抜ける 0.35 秒前に鳴っていた（§1.5 とどめの表）。
     //   曲の引き（cut）と戻り（ret）はそのまま。抜けが来なければ（戦いが途中で切れた時など）2 秒で鳴らす（遅い端末でコマが落ちても、抜けより先に鳴らない長さ）
-    if (A.clashOn) { fin.strike = true; fin.strikeTo = now + 2; clearTimeout(fin.strikeTm); fin.strikeTm = setTimeout(() => { if (fin.strike) { fin.strike = false; fire('finisher', { verbK: 1.4 }); } }, 2000); }
+    if (A.clashOn) { hush(now + PASS - HUSH); fin.strike = true; fin.strikeTo = now + 2; clearTimeout(fin.strikeTm); fin.strikeTm = setTimeout(() => { if (fin.strike) { fin.strike = false; fire('finisher', { verbK: 1.4 }); } }, 2000); }
     else fire('finisher', { at: cut, verbK: 1.4 });
     const sw = buf.ret_swell ? buf.ret_swell.duration - (lead.ret_swell || 0) : 0.95, st = ret - sw;
     if (st > cut + 0.15) fire('ret_swell', { at: st }); else if (ret - cut > 0.3) fire('ret_swell', { at: cut + 0.15, rate: sw / (ret - cut - 0.15) });
+  }
+  // とどめの前の間（docs/121 B-1 §7 の「刃が抜ける直前に 3 コマの無音」。docs/122 §9.4）：抜けの見込み（PASS）の 0.05 秒前から、効果音の群れ（combat・move・world）を −30dB、床を 0.03 に。
+  //   曲は finisherSeq の cut で既に 0。抜けのコマ（A.clash('issen')）で戻して一撃を鳴らす。抜けが見込みより早ければ予約ごと消し、遅ければ最長 0.15 秒で自分で戻る。
+  //   PASS＝combat.js の issen：止め 0.08 秒＋擦れ違い 0.24 秒を 0.5 倍＝実 0.56 秒（docs/98 P）。止め（10 コマ）の前なので予兆は来ない（とどめの間、相手は打たない）
+  const HUSH = 0.05, PASS = 0.56, HUSH_MAX = 0.15, HUSH_K = ['combat', 'move', 'world'];
+  function hush(at) {
+    if (!ctx || !ambBus) return; fin.hush = at;
+    for (const k of HUSH_K) duckTo(k, -30, 0.004, HUSH_MAX, 0.02, at);
+    const p = ambBus.gain; holdAt(p, at); p.setTargetAtTime(0.03, at, 0.004); p.setTargetAtTime(0.55, at + HUSH_MAX, 0.02); if (fin.ret > at + HUSH_MAX) p.setTargetAtTime(1, fin.ret, 0.3);
+    COUNT.hush = (COUNT.hush || 0) + 1;
+  }
+  function unhush() {
+    if (!ctx || !(fin.hush > 0)) return; const now = ctx.currentTime; A.hushGap = +(now - fin.hush).toFixed(3); fin.hush = 0;
+    for (const k of HUSH_K) { const p = LD[k].gain; holdAt(p, now); p.setTargetAtTime(1, now, 0.002); if (DK[k]) DK[k].until = now; }
+    const a = ambBus.gain; holdAt(a, now); a.setTargetAtTime(0.55, now, 0.02); if (fin.ret > now) a.setTargetAtTime(1, fin.ret, 0.3);
   }
   A.finisherPlan = () => (ctx && fin.ret > ctx.currentTime ? { cutIn: fin.cut - ctx.currentTime, returnIn: fin.ret - ctx.currentTime + outLat(), forced: fin.forced } : null);
   // 無風の登場：曲と風が止まり、遠い踏切の鐘と低い圧だけ（2 拍）
@@ -460,7 +534,7 @@
     const base = !floor ? 0 : paused ? 0.35 : now < ambMute ? 0.55 : 1;
     if (now >= fin.ret) ambBus.gain.setTargetAtTime(base, now, 0.15);
     // スロー（弾き・屈み・跳びの後の二人だけの時間）：世界の音が遠のく（低域通過・少し下げる）
-    const so = !!(R.state && R.state.slowOn); if (so !== slowOn) { slowOn = so; ambLP.frequency.setTargetAtTime(so ? 650 : 18000, now, so ? 0.04 : 0.25); verbOut.gain.setTargetAtTime(so ? 0.9 : 0.55, now, 0.1); applyLevels(now, so ? 0.05 : 0.25); }
+    const so = !!(R.state && R.state.slowOn); if (so !== slowOn) { slowOn = so; ambLP.frequency.setTargetAtTime(so ? 650 : 18000, now, so ? 0.04 : 0.25); verbOut.gain.setTargetAtTime(so ? VERB_SLOW : VERB_OUT, now, 0.1); applyLevels(now, so ? 0.05 : 0.25); }
     const g = bedLevels(fight), k = Object.keys(g).map((n) => n + (g[n] || 0).toFixed(3)).join();
     for (const n in beds) {
       const s = beds[n], v = clamp(g[n] || 0, 0, 1);
@@ -596,7 +670,7 @@
     poolInit();
     if (!hidden) master.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
     if (!A._loadStarted) { A._loadStarted = true; const t0 = performance.now();
-      loadSet(CORE1).then(() => { A.loadMs1 = Math.round(performance.now() - t0); return loadSet(STAGE_SFX[SN] || []); }).then(() => loadSet(CORE2)).then(() => { A.loadMs = Math.round(performance.now() - t0); }); }
+      loadSet(CORE1).then(() => { A.loadMs1 = Math.round(performance.now() - t0); return loadSet(STAGE_SFX[SN] || []); }).then(() => loadSet(CORE2)).then(() => loadSet(EXTRA.slice())).then(() => { A.loadMs = Math.round(performance.now() - t0); }); }
     bedsStart();
     const want = pendingTrack || trackOf(mood); pendingTrack = null; if (want && deckName !== want) playTrack(want, 0.8);
     applyLevels();
@@ -629,7 +703,7 @@
     B.on('parry', (d) => { if (!(d && d.perfect)) pfStreak = 0; A.sfx(d && d.perfect ? 'perfect' : 'parry', { pan: sidePan() * 0.5 }); if (d && d.perfect) nagiStart(); });   // 一拍＝凪（同じコマで）
     B.on('dodge', () => A.sfx('dodge'));
     B.on('banta:clap', () => A.sfx('clap', { pan: sidePan() * 0.6 }));
-    B.on('slash', (d) => { if (d && d.hit) A.sfx('hit', { pan: sidePan() * 0.5 }); });
+    B.on('slash', (d) => { if (d && d.hit) A.sfx('hit', { pan: sidePan() * 0.5, big: !!d.charged }); });
     B.on('playerHit', (d) => { pfStreak = 0; chainN = 0; nagiEnd(false); A.sfx('hurt', { why: d && d.why }); });
     B.on('break', () => A.sfx('break'));
     B.on('finisher', (d) => { if (R.state && R.state.phase === 'duel') finisherSeq(d); else A.sfx('finisher'); });
@@ -651,6 +725,7 @@
     B.on('wind:dir', (d) => { if (d && typeof d.dir === 'number') windDirT = clamp(d.dir, -1, 1); });
     B.on('wind:gust', (d) => gust(d));
     B.on('sk:flush', (d) => skFlush(d));   // 鳥が飛び立つ羽音（docs/121）
+    B.on('k', (ev) => { if (ev && ev.type === 'kuzushi' && live() && !hidden) fire('core', { gain: 0.38, rate: 0.7 }); });   // 崩し切りの鈍い胴（B-1 §7）：break（割れ・高域が主）に芯を 0.7 倍の速さで（120Hz〜400Hz が +6dB）
     B.on('k', (ev) => { if (!ev || !ctx) return; if (ev.type === 'defeat') { lostOn = true; musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); } else if (ev.type === 'fightStart' && lostOn) { lostOn = false; applyLevels(); } });   // 負け：曲が切れる（0.04 秒の時定数）
     B.on('gameover', () => { lostOn = false; A.setMood('lose'); });
     B.on('title', () => { if (lostOn) { lostOn = false; applyLevels(); } });
@@ -662,5 +737,6 @@
   const sidePan = () => { const e = R.enemy; try { return e && e.root ? clamp(e.root.position.x * 0.25, -0.6, 0.6) : 0; } catch (err) { return 0; } };
   A._debug = () => ({ mood, track: deckName, paused, masterGain: master ? +master.gain.value.toFixed(3) : null, needBack, hidden, voices: VOICES.length, maxVoices: A.maxVoices, state: ctx && ctx.state, tier, bpm: A.bpm, pfStreak, chainN, slowOn, mem: A.mem(), beds: Object.keys(beds).filter((n) => beds[n].cur).map((n) => n + ':' + beds[n].vol.toFixed(2)),
     fin: ctx ? { cut: +(fin.cut - ctx.currentTime).toFixed(3), ret: +(fin.ret - ctx.currentTime).toFixed(3), forced: fin.forced } : null, now: ctx && ctx.currentTime, loadMs1: A.loadMs1, loadMs: A.loadMs });
-  A._test = { pump, tierChange, finisherSeq, bossEntry, amb: (t) => amb(t == null ? ctx.currentTime : t), marks: () => ({ cut: fin.cut, ret: fin.ret, forced: fin.forced, bossT, duckLock }), decode, buf, beds: () => beds, fire };
+  A._test = { pump, tierChange, finisherSeq, bossEntry, amb: (t) => amb(t == null ? ctx.currentTime : t), marks: () => ({ cut: fin.cut, ret: fin.ret, forced: fin.forced, bossT, duckLock }), decode, buf, beds: () => beds, fire,
+    dk: () => JSON.parse(JSON.stringify(DK)), gains: () => { const o = { music: tellM ? +tellM.gain.value.toFixed(3) : null }; for (const k of LAYERS) o[k] = LD[k] ? +LD[k].gain.value.toFixed(3) : null; o.amb = ambBus ? +ambBus.gain.value.toFixed(3) : null; return o; }, voices: (nm) => VOICES.filter((v) => !nm || v.nm === nm).map((v) => ({ nm: v.nm, n: v.n, t: +v.t.toFixed(3), end: +v.end.toFixed(3) })), ir: () => (conv && conv.buffer ? { sec: +conv.buffer.duration.toFixed(3), ch: conv.buffer.numberOfChannels } : null) };
 })();

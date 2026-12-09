@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'f61c2fb01e00';
+const BUILD = '3d6cc3b24ae1';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -142,12 +142,14 @@ const ASSETS = [
   'assets/audio/bgm/s4.m4a',
   'assets/audio/bgm/s5.m4a',
   'assets/audio/bgm/win.m4a',
+  'assets/audio/ir/ir_alley.mp3',
   'assets/audio/sfx/blocked.mp3',
   'assets/audio/sfx/boss_bell.mp3',
   'assets/audio/sfx/break.mp3',
   'assets/audio/sfx/clank.mp3',
   'assets/audio/sfx/clap.mp3',
   'assets/audio/sfx/clear.mp3',
+  'assets/audio/sfx/core.mp3',
   'assets/audio/sfx/counter.mp3',
   'assets/audio/sfx/creak.mp3',
   'assets/audio/sfx/crow.mp3',
@@ -173,13 +175,17 @@ const ASSETS = [
   'assets/audio/sfx/land.mp3',
   'assets/audio/sfx/late.mp3',
   'assets/audio/sfx/maneki.mp3',
-  'assets/audio/sfx/mawari.mp3',
+  'assets/audio/sfx/mawari_a.mp3',
+  'assets/audio/sfx/mawari_b.mp3',
+  'assets/audio/sfx/mawari_c.mp3',
+  'assets/audio/sfx/mawari_d.mp3',
   'assets/audio/sfx/nearmiss.mp3',
   'assets/audio/sfx/ollie.mp3',
   'assets/audio/sfx/parry_a.mp3',
   'assets/audio/sfx/parry_b.mp3',
   'assets/audio/sfx/parry_c.mp3',
   'assets/audio/sfx/perfect.mp3',
+  'assets/audio/sfx/quench.mp3',
   'assets/audio/sfx/rally.mp3',
   'assets/audio/sfx/ret_swell.mp3',
   'assets/audio/sfx/roll.mp3',

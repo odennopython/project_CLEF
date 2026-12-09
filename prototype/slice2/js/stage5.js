@@ -283,75 +283,16 @@ export function stage5Tick(rdt) {
   if (SEA.lh) { SEA.lh.position.set(lhx, -1.2, -(S5.dist - 12)); SEA.mats[1].uniforms.uLampI.value = 1.0 + 0.4 * S5.beamK; SEA.lh.visible = true; }
   if (SEA.spray) { const m = SEA.mats[2]; m.uniforms.uSprayK.value = clamp(0.2 + 0.9 * wl, 0, 1) * (0.25 + 0.75 * S5.wave) * (f === 'dawn' ? 0.5 : 1); m.uniforms.uBeamK.value = S5.beamK; m.uniforms.uSeaFlash.value = S5.flash; m.uniforms.uWindDir.value.set(-0.95, -0.3); }
   if (SEA.rain) { const m = SEA.mats[3]; m.uniforms.uRainK.value = S5.rain * 0.95; m.uniforms.uBeamK.value = S5.beamK; m.uniforms.uSeaFlash.value = S5.flash; m.uniforms.uSlant.value = slant; SEA.rain.visible = S5.rain > 0.02; }
-  s5Audio(rdt, f, wl);
+  s5Audio();
 }
 
-// ───────────────────────── 音（自前の枝を A.sfxBus へ）─────────────────────────
-const AU = { ok: false, t0: 0, gain: {}, next: { crash: 2, bird: 4, furin: 3, thunder: -1 } };
-function s5Audio(rdt, f, wl) {
+// ───────────────────────── 音 ─────────────────────────
+// 音は audio.js が鳴らす（床・雷・鯉口・結末の風鈴。docs/90）。ここは雷の時刻だけを知らせる。
+//   旧の合成の床（海の唸り・風・風笛・雨・朝の微風・砕ける波・雷・鳥・風鈴・鯉口・終幕の風鈴）は 2026-12-09 に消した：audio.js の handlesS5 で一度も鳴っていなかった（docs/122 §4.1 の 3〜9、決まり 1）
+function s5Audio() {
   const A = R.audio; if (!A || !A.ctx || !A.sfxBus) return; const ctx = A.ctx; if (ctx.state !== 'running' && !A._offline) return;
-  if (A.handlesS5) { if (thunderAt > 0 && performance.now() / 1000 >= thunderAt) { thunderAt = -1; S5.thunder++; R.bus.emit('s5:thunder', {}); } return; }   // 音源の audio.js（docs/90）が床・雷・鯉口・結末の風鈴を鳴らす。ここは雷の時刻だけを知らせる
-  if (!AU.ok) { AU.ok = true; AU.t0 = ctx.currentTime;
-    const sr = ctx.sampleRate, mk = (sec, fn) => { const b = ctx.createBuffer(1, sr * sec, sr), d = b.getChannelData(0); fn(d); return b; };
-    let y = 0; AU.white = mk(2, (d) => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }); AU.brown = mk(6, (d) => { for (let i = 0; i < d.length; i++) { y = (y + 0.02 * (Math.random() * 2 - 1)) * 0.998; d[i] = y * 3.2; } });
-    const out = ctx.createGain(); out.gain.value = 0; out.connect(A.sfxBus); AU.out = out;
-    const loop = (buf, node) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(node); s.start(0, Math.random() * 1.5); return s; };
-    const g = (v, dst) => { const n = ctx.createGain(); n.gain.value = v; n.connect(dst); return n; }, flt = (type, f0, q, dst) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f0; n.Q.value = q; n.connect(dst); return n; };
-    const lfo = (hz, depth, param) => { const o = ctx.createOscillator(), gg = ctx.createGain(); o.frequency.value = hz; gg.gain.value = depth; o.connect(gg); gg.connect(param); o.start(); return o; };
-    // 海の唸り（茶色雑音の低域＋ゆっくりの寄せ返し）
-    AU.seaG = g(0, out); loop(AU.brown, flt('lowpass', 260, 0.6, AU.seaG)); lfo(0.13, 0.06, AU.seaG.gain); lfo(0.07, 0.04, AU.seaG.gain);
-    // 風（帯域雑音。突風で揺れる）と風笛（電線を鳴らす音＝細い二つの正弦が滑る）
-    AU.windG = g(0, out); AU.windF = flt('bandpass', 700, 0.8, AU.windG); loop(AU.white, AU.windF); lfo(0.11, 0.07, AU.windG.gain); lfo(0.33, 0.04, AU.windG.gain);
-    AU.hwG = g(0, out); [[430, 0.07], [655, 0.05]].forEach(([fr, lf]) => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = fr; lfo(lf, fr * 0.06, o.frequency); const gg = g(0.5, AU.hwG); o.connect(gg); o.start(); }); lfo(0.17, 0.5, AU.hwG.gain);
-    // 雨（高い帯の雑音）
-    AU.rainG = g(0, out); loop(AU.white, flt('highpass', 3800, 0.5, flt('lowpass', 9000, 0.5, AU.rainG)));
-    // 朝：微風（低い帯）
-    AU.airG = g(0, out); loop(AU.brown, flt('bandpass', 380, 0.7, AU.airG)); }
-  const now = ctx.currentTime, set = (g, v, tc = 0.4) => g.gain.setTargetAtTime(v, now, tc);
-  const phase = R.state && R.state.phase, on = phase === 'intro' || phase === 'duel' || phase === 'clear' || phase === 'over' || phase === 'play', k = on && !AU.mute ? 1 : 0;
-  if (AU.out.gain.value !== k) AU.out.gain.setTargetAtTime(k, now, 0.5);
-  const st = S5.storm, ey = S5.eye, calm = 1 - st * (1 - 0.0), dw = f === 'dawn';
-  set(AU.seaG, (0.10 + 0.18 * S5.wave) * (1 - 0.35 * ey), 0.8);
-  set(AU.windG, (0.012 + 0.07 * clamp(wl, 0, 1)) * st * (1 - ey) * (S5.rain > 0.3 || wl > 0.3 ? 1 : 0.6), 0.5); AU.windF.frequency.setTargetAtTime(500 + 700 * clamp(wl, 0, 1), now, 0.3);
-  set(AU.hwG, 0.012 * clamp(wl, 0, 1) * st * (1 - ey), 0.5);
-  set(AU.rainG, 0.050 * S5.rain * (0.5 + 0.5 * clamp(wl, 0, 1)), 0.6);
-  set(AU.airG, dw ? 0.03 * clamp(wl * 2.2, 0, 1) : 0, 1.2);
-  if (!on) return;
-  // 高波が壁で砕ける音（嵐では 2〜5 秒ごと、眼では遠く小さく、朝は穏やか）
-  if (now >= AU.next.crash) { AU.next.crash = now + (dw ? 6 + Math.random() * 6 : 2.2 + Math.random() * 3.5) / (0.4 + 0.8 * S5.wave); const lv = (0.12 + 0.22 * S5.wave) * (1 - 0.4 * ey) * (dw ? 0.6 : 1); S5.nCrash++; crash(ctx, now + 0.02, lv, (Math.random() - 0.5) * 1.6); }
-  // 雷（稲光の少し後。遠く、低い）
-  if (thunderAt > 0 && performance.now() / 1000 >= thunderAt) { thunderAt = -1; S5.thunder++; thunder(ctx, now + 0.02, 1); }
-  // 朝：鳥のさえずりと風鈴（風が戻るほど増える）
-  if (dw && S5.dawn > 7) { const wk = clamp((S5.dawn - 7) / 12, 0, 1);
-    if (now >= AU.next.bird) { AU.next.bird = now + 0.6 + Math.random() * (2.4 - 1.6 * wk); S5.nBird++; birdSong(ctx, now + 0.03, wk, (Math.random() - 0.5) * 1.6); }
-    if (now >= AU.next.furin && wl > 0.2) { AU.next.furin = now + 1.8 + Math.random() * (5 - 3 * wk); S5.nFurin++; const n = 1 + (Math.random() < 0.4 ? 2 : 0), f0 = 2850 + Math.random() * 500, p = (Math.random() - 0.5) * 1.4; for (let j = 0; j < n; j++) furinTone(ctx, now + 0.03 + j * (0.08 + Math.random() * 0.08), f0 * (1 + 0.004 * j), 0.5 * wk * (j ? 0.7 : 1), p); } }
+  if (thunderAt > 0 && performance.now() / 1000 >= thunderAt) { thunderAt = -1; S5.thunder++; R.bus.emit('s5:thunder', {}); }
 }
-function noiseSrc(ctx, sec = 1) { const s = ctx.createBufferSource(); s.buffer = AU.white; s.start(0, Math.random() * 0.8); s.stop(ctx.currentTime + sec); return s; }
-function crash(ctx, t, lv, pan) {   // 砕ける波：帯域を絞った雑音が 0.1 秒で立ち上がり、1.4 秒で消える。低い「どん」を伴う
-  const A = R.audio, g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null, f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(240, t + 1.2); f.Q.value = 0.6;
-  const n = noiseSrc(ctx, 1.8); n.connect(f); f.connect(g); if (p) { p.pan.value = pan; g.connect(p); p.connect(AU.out); } else g.connect(AU.out);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lv, t + 0.1); g.gain.setTargetAtTime(0, t + 0.14, 0.4);
-  const o = ctx.createOscillator(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.5); const og = ctx.createGain(); og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(lv * 0.8, t + 0.05); og.gain.setTargetAtTime(0, t + 0.08, 0.25); o.connect(og); og.connect(AU.out); o.start(t); o.stop(t + 1.2);
-}
-function thunder(ctx, t, lv) {   // 雷：低い雑音のうねり（遠雷）＋ごく低い正弦
-  const g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(70, t + 3); f.Q.value = 0.7;
-  const n = noiseSrc(ctx, 4.2); n.connect(f); f.connect(g); g.connect(AU.out); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.22 * lv, t + 0.25); g.gain.setTargetAtTime(0.1 * lv, t + 0.3, 0.6); g.gain.setTargetAtTime(0, t + 1.4, 0.8);
-}
-function birdSong(ctx, t, k, pan) {   // 朝の鳥：高い短い音の連なり（上がって下がる。2〜5 音）。音色は作った音
-  const n = 2 + (Math.random() * 4 | 0), base = 2600 + Math.random() * 1800, g0 = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; g0.gain.value = 0.014 * k; if (p) { p.pan.value = pan; g0.connect(p); p.connect(AU.out); } else g0.connect(AU.out);
-  for (let i = 0; i < n; i++) { const tt = t + i * (0.09 + Math.random() * 0.05), o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; const f0 = base * (1 + 0.12 * Math.sin(i * 1.7 + base)), fa = f0 * (0.9 + Math.random() * 0.2);
-    o.frequency.setValueAtTime(fa, tt); o.frequency.exponentialRampToValueAtTime(fa * (1.12 + Math.random() * 0.18), tt + 0.045); o.frequency.exponentialRampToValueAtTime(fa * 0.92, tt + 0.1); o.connect(g); g.connect(g0);
-    g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(1, tt + 0.012); g.gain.setTargetAtTime(0, tt + 0.04, 0.025); o.start(tt); o.stop(tt + 0.22); }
-}
-function furinTone(ctx, t, f0, lv, pan) {   // 風鈴（audio.js の風鈴と同じ帯：基音 2.9〜3.4kHz、倍音 1・2.71・5.13）
-  const g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) { p.pan.value = pan; g.connect(p); p.connect(AU.out); } else g.connect(AU.out);
-  [[1, 1], [2.71, 0.4], [5.13, 0.16]].forEach(([r, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = f0 * r; og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 1.8); });
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * lv, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.34);
-}
-// 眼の中の居合の予兆：鯉口を切る小さな音（金属の短い「チャッ」）。第二形の予兆の始めに一度
-if (STAGE5 && R.bus) R.bus.on('enemy:tell', () => { if (S5.bossForm !== 2 || !R.audio || !R.audio.ctx || !AU.ok || R.audio.ctx.state !== 'running') return; const ctx = R.audio.ctx, t = ctx.currentTime + 0.01, g = ctx.createGain();
-  g.connect(AU.out); [[3300, 1], [5200, 0.5], [7700, 0.25]].forEach(([fr, a]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'square'; o.frequency.value = fr; og.gain.value = a * 0.35; o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.05); });
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.001); g.gain.setTargetAtTime(0, t + 0.004, 0.012); });
 
 // ───────────────────────── 終幕（文字なし）─────────────────────────
 // 朝の坂を駆け下りる：低い朝日、遠い海、坂の道。マフラーの黄色が**前へ**流れる（追い風。ずっと後ろへ流れていた向かい風の答え、docs/87 §1.4）。風が戻る（草と洗濯物と風鈴が揺れる）。
@@ -422,8 +363,6 @@ function playEnding(done) {
     if (!fin) raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
-  // 終幕の音：風が戻る（微風が強まる）→ 風鈴が鳴る。A.ctx があれば
-  const A = R.audio; if (A && A.ctx && AU.ok) { const ctx = A.ctx, now = ctx.currentTime; AU.airG.gain.cancelScheduledValues(now); AU.airG.gain.setTargetAtTime(0.09, now, 3.0); AU.out.gain.setTargetAtTime(1, now, 0.4);
-    for (let j = 0; j < 4; j++) furinTone(ctx, now + 1.4 + j * 0.9 + Math.random() * 0.2, 2900 + Math.random() * 400, 0.9 - j * 0.1, (Math.random() - 0.5) * 0.8); furinTone(ctx, now + 6.4, 3100, 1.0, 0); furinTone(ctx, now + 6.5, 3100 * 1.004, 0.8, 0.1); }
+  // 終幕の音は audio.js（R.bus の ending で、吹き返しの風と一度だけの風鈴）
 }
 S5.playEnding = playEnding;   // 確かめ用（tools/stage5.js）

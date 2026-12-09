@@ -123,20 +123,26 @@ def build_sfx():
     L = layer
     # ── 弾き（作品の顔）：刀の打ち合い（効果音ラボ）＋鳴り（刃の残響）＋高い鈴の粒＋低い胴（打撃の低域だけ）
     ring = lambda k, db, d=0.9: L(k, dur=d, db=db, hp=1800, fo=0.35)
-    low = lambda k, db, d=0.22: L(k, dur=d, db=db, lp=260, fo=0.08)
-    sfx('parry_a', [L('sel:katana-clash1', dur=0.7, fo=0.25), ring('fs:440576', -9), low('sel:punch-heavy2', -9), L('sel:eye-shine2', dur=0.5, db=-24, hp=5000, at=0.01, fo=0.3)], how='刀の打ち合い＋刃の鳴り（高域通過 1.8k）＋打撃の低域（低域通過 260Hz）＋きらりの高域を薄く')
-    sfx('parry_b', [L('sel:katana-clash4', dur=0.7, fo=0.25), ring('fs:760636', -11, 1.0), low('sel:punch-heavy2', -9), L('sel:eye-shine2', dur=0.5, db=-24, hp=5000, at=0.01, fo=0.3)], how='同上（打ち合い 4・鳴り 760636）')
-    sfx('parry_c', [L('sel:katana-clash3', dur=0.6, fo=0.25), ring('fs:471095', -8), low('sel:blow1', -8), L('sel:eye-shine2', dur=0.5, db=-24, hp=5000, at=0.01, fo=0.3)], how='同上（打ち合い 3・鳴り 471095）')
+    # 2026-12-09（docs/122 §0 の 2・6、§9）：芯（打ち合い）の頭の擦れを切って山を止め（3 コマ＝50ms）の内へ。中身（250Hz〜2kHz）に金属の打撃（Kenney Impact Sounds の impactMetal_medium）を足す。
+    #   低域の層は 90Hz の高域通過で 60Hz より下を落とす（本体のスピーカーで出ない帯域に頼らない）
+    body = lambda k, db, lp=2500, rate=1.0: L('k:impact-sounds/' + k, db=db, hp=150, lp=lp, rate=rate, fo=0.08)
+    low2 = lambda k, db, d=0.2: L(k, dur=d, db=db, hp=90, lp=500, fo=0.08)
+    sfx('parry_a', [L('sel:katana-clash1', t0=0.075, dur=0.6, fi=0.004, fo=0.25), body('impactMetal_medium_000', 1), ring('fs:440576', -9), low2('sel:punch-heavy2', -14), L('sel:eye-shine2', dur=0.5, db=-24, hp=5000, at=0.01, fo=0.3)], how='刀の打ち合い（頭 75ms の擦れを切る）＋金属の打撃（中身）＋刃の鳴り（高域通過 1.8k）＋打撃（90〜500Hz）＋きらりの高域を薄く')
+    sfx('parry_b', [L('sel:katana-clash4', t0=0.055, dur=0.6, fi=0.004, fo=0.25), body('impactMetal_medium_003', 1), ring('fs:760636', -11, 1.0), low2('sel:punch-heavy2', -14), L('sel:eye-shine2', dur=0.5, db=-24, hp=5000, at=0.01, fo=0.3)], how='同上（打ち合い 4 の頭 55ms を切る・中身 impactMetal_medium_003・鳴り 760636）')
+    sfx('parry_c', [L('sel:katana-clash3', t0=0.05, dur=0.55, fi=0.004, fo=0.25), body('impactMetal_medium_001', 1), ring('fs:471095', -8), low2('sel:blow1', -14), L('sel:eye-shine2', dur=0.5, db=-24, hp=5000, at=0.01, fo=0.3)], how='同上（打ち合い 3 の頭 50ms を切る・中身 impactMetal_medium_001・鳴り 471095）')
     # ── 一拍（完璧）：打ち合い＋抜きの「シャキーン」＋長い鳴り＋きらーん＋低い「ドーン」＋重低音
-    sfx('perfect', [L('sel:katana-clash1', dur=0.8, fo=0.3), L('fs:529019', dur=1.3, db=-4, fo=0.5), L('fs:760636', dur=1.8, db=-8, hp=1500, fo=0.8),
-                    L('sel:eye-shine1', dur=1.6, db=-11, hp=2500, at=0.04, fo=0.7), L('sel:doon1', dur=1.6, db=-4, lp=320, fo=0.7), L('fs:157245', dur=1.2, db=-9, lp=150, fo=0.5)],
-        how='刀の打ち合い＋アニメ調の抜きの響き（529019）＋長い刃の鳴り（760636、高域通過）＋きらーん（高域通過 2.5k）＋ドーン（低域通過 320Hz）＋重低音（157245、低域通過 150Hz）', fo=0.6)
+    #   一拍（止め 6 コマ＝100ms）：重低音（157245）を外し、ドーンは 70Hz〜700Hz に。中身に鐘のような金属の鳴り（impactBell_heavy_000）と金属の打撃。鳴りの尾は 1.2 秒まで（残りは残響の送り）
+    sfx('perfect', [L('sel:katana-clash1', t0=0.06, dur=0.8, fi=0.004, fo=0.3), body('impactMetal_medium_000', 1), L('k:impact-sounds/impactBell_heavy_000', dur=1.2, db=-1, hp=200, fo=0.6), L('fs:529019', dur=1.2, db=-4, fo=0.5), L('fs:760636', dur=1.2, db=-8, hp=1500, fo=0.6),
+                    L('sel:eye-shine1', dur=1.2, db=-11, hp=2500, at=0.04, fo=0.6), L('sel:doon1', dur=1.0, db=-6, hp=70, lp=700, fo=0.5)],
+        how='刀の打ち合い（頭 60ms を切る）＋金属の打撃（中身）＋鐘のような金属の鳴り（中身、Kenney）＋アニメ調の抜きの響き（529019）＋刃の鳴り（760636、高域通過）＋きらーん（高域通過 2.5k）＋ドーン（70〜700Hz）', fo=0.5)
     # ── 受け（早すぎた弾き）：こもった鉄
     sfx('guard', [L('sel:katana-clash2', dur=0.45, lp=2200, fo=0.2), L('sel:punch-heavy1', dur=0.3, db=-5, lp=900, fo=0.1)], how='打ち合い（低域通過 2.2k＝こもり）＋打撃')
     # ── 拍の三段（docs/93 §7.4 P0-1）：受け＝鈍い木と鉄。F-1（P0-2）：早すぎ＝高く短い擦れ、遅れ＝低い鈍い音
     sfx('ukeru', [L('sel:katana-clash2', dur=0.3, lp=1600, fo=0.15), L('sel:hyoushigi2', dur=0.25, db=-6, lp=2500, rate=0.8, fo=0.1), L('sel:punch-heavy1', dur=0.25, db=-6, lp=600, fo=0.1)], how='打ち合い（低域通過 1.6k）＋拍子木（0.8 倍速・低域通過＝鈍い木）＋打撃の低域')
     sfx('early', [L('sel:katana-gesture1', dur=0.14, hp=3500, rate=1.5, fo=0.06), L('sel:katana-clash3', dur=0.1, db=-10, hp=4000, rate=1.3, fo=0.05)], how='素振りの頭（1.5 倍速・高域通過 3.5k）＋打ち合いの頭を薄く＝高く短い擦れ', rms=-16)
-    sfx('late', [L('sel:punch-heavy2', dur=0.35, lp=300, rate=0.7, fo=0.15), L('fs:879268', dur=0.4, db=-6, lp=200, fo=0.2)], how='重いパンチ（0.7 倍速・低域通過 300Hz）＋重い衝撃の低域＝低い鈍い音')
+    #   遅れ（2026-12-09 作り直し、docs/122 §2.2）：旧は 60Hz 未満が 66%＝本体のスピーカーで聞こえない見込み。鈍い鉄の擦れ（打ち合いを 0.7 倍速・1.2kHz 低域通過）＋金属の打撃を低く＋打撃の中域で、250Hz〜2kHz に置く
+    sfx('late', [L('sel:katana-clash2', dur=0.35, rate=0.7, hp=200, lp=1200, fo=0.2), body('impactMetal_medium_002', -3, lp=1500, rate=0.75), L('sel:punch-heavy2', dur=0.12, db=-8, hp=250, lp=1200, fo=0.06), L('fs:435789', dur=0.3, db=-6, hp=300, lp=1500, fo=0.15)],
+        how='打ち合い（0.7 倍速・200Hz〜1.2kHz）＋金属の打撃（0.75 倍速、Kenney）＋パンチの頭（250Hz〜1.2kHz）＋刃の擦れ（435789、300Hz〜1.5kHz）＝低く鈍い鉄の擦れ')
     # ── 風（P0-3）：突風の接近（0.4 秒前から近づく）、凪の解け（斬った瞬間に風が一気に戻る）
     sfx('gust', [L('sel:gust-wind1', t0=0.2, dur=1.4, fi=0.35, fo=0.7)], how='突風（効果音ラボ）の 0.2 秒から 1.4 秒（頭 0.35 秒で近づく）', rms=-14)
     sfx('wind_ret', [L('sel:gust-wind1', t0=0.6, dur=1.6, fi=0.02, fo=1.0), L('fs:449996', dur=0.6, db=-6, fo=0.3)], how='突風（立ち上がりを切って一気に）＋風切り', rms=-14)
@@ -148,13 +154,22 @@ def build_sfx():
     for n, k in (('hit_a', 'katana-slash1'), ('hit_b', 'katana-slash2'), ('hit_c', 'katana-slash5')):
         sfx(n, [L('sel:' + k, dur=0.7, fo=0.25), L('sel:punch-heavy1', dur=0.25, db=-9, lp=500, fo=0.1)], how='刀で斬る（効果音ラボ）＋打撃の低域')
     # ── 食らった：重い打撃（叫ばない・高域を抑える）
-    sfx('hurt', [L('sel:punch-heavy2', dur=0.5, lp=3500, fo=0.2), L('sel:blow5', dur=0.5, db=-4, lp=1500, fo=0.2), L('fs:879268', dur=0.6, db=-7, lp=700, fo=0.25)], how='重いパンチ＋打撃（低域通過）＋重い衝撃（879268）')
+    #   被弾（止め 2 コマ＝33ms）：山が 109ms で止めの後だった。立ち上がりの早い打撃（Kenney impactPunch、山 22〜35ms）を芯と中身に、パンチの頭 0.15 秒を重ねる。60Hz より下は 80Hz の高域通過で落とす
+    sfx('hurt', [L('k:impact-sounds/impactPunch_heavy_002', db=-2, hp=80, fo=0.12), L('k:impact-sounds/impactPunch_medium_003', db=-3, hp=120, fo=0.12), L('sel:punch-heavy2', dur=0.3, db=0, hp=150, lp=3500, fo=0.15),
+                 L('sel:blow5', t0=0.03, dur=0.35, db=-2, hp=120, lp=1500, fo=0.2), L('k:impact-sounds/impactSoft_heavy_001', db=-2, hp=100, fo=0.2)],
+        how='重い打撃と中くらいの打撃（Kenney、80Hz・120Hz 高域通過）＋重いパンチ（150Hz〜3.5k）＋打撃（120Hz〜1.5k）＋鈍い打撃（Kenney、100Hz 高域通過）', rms=-11)
     # ── とどめ：大剣の斬り＋斬撃＋ドーン＋きらり。finisherSeq で 0.12 秒後に鳴る
-    sfx('finisher', [L('sel:large-sword-slash1', dur=1.6, fo=0.5), L('sel:katana-slash2', dur=0.6, db=-4, at=0.015, fo=0.2), L('sel:doon1', dur=2.2, db=-3, lp=400, fo=0.9),
-                     L('fs:157245', dur=1.5, db=-6, lp=140, fo=0.6), L('sel:eye-shine2', dur=1.0, db=-16, hp=4000, at=0.12, fo=0.6)], how='大剣で斬る＋刀で斬る＋ドーン（低域通過）＋重低音＋きらり（高域）', fo=0.8)
+    #   とどめ（止め 10 コマ＝167ms）：重さの 59% が 60Hz より下だった。重低音（157245）を外し、ドーンを 60Hz〜800Hz に。中身に金属の鳴り（impactBell_heavy_003）と打撃（impactPunch_medium_003）
+    sfx('finisher', [L('sel:large-sword-slash1', dur=1.6, fo=0.5), L('sel:katana-slash2', dur=0.6, db=-4, at=0.015, fo=0.2), L('sel:doon1', dur=1.6, db=-3, hp=60, lp=800, fo=0.7),
+                     L('k:impact-sounds/impactBell_heavy_003', db=-6, at=0.015, hp=150, fo=0.3), L('k:impact-sounds/impactPunch_medium_003', db=-5, at=0.015, hp=120, fo=0.12), L('sel:eye-shine2', dur=1.0, db=-16, hp=4000, at=0.12, fo=0.6)],
+        how='大剣で斬る＋刀で斬る＋ドーン（60〜800Hz）＋金属の鳴りと打撃（中身、Kenney）＋きらり（高域）', fo=0.7)
     sfx('ret_swell', [L('fs:774635', t0=1.95, dur=0.95, hp=1200, fi=0.2, fo=0.005)], how='逆再生のシンバル（774635）の終わり 0.95 秒（戻りの小節頭へ吸い込む）', fo=0.005)
     sfx('down', [L('fs:417994', dur=1.2, lp=5000, fo=0.3)], how='倒れる音（417994、低域通過 5k）')
     sfx('break', [L('fs:686849', dur=0.8, fo=0.3), L('sel:doon1', dur=1.2, db=-5, lp=300, fo=0.5), L('sel:katana-clash4', dur=0.5, db=-7, fo=0.2)], how='ガラスの割れ＋ドーン（低域）＋打ち合い')
+    # ── 芯（docs/121 B-1 §7 を決まり 2 で読み替え。docs/122 §9.4）：斬りの重さの層。B の「120Hz より下の芯」は本体のスピーカーで消えるので、
+    #   鈍い打撃（Kenney impactPunch_heavy・impactWood_heavy）の 180Hz〜900Hz の 0.15 秒（止め 0.11〜0.15 秒の内に山）。大きい斬り・崩し切りに audio.js が重ねる
+    sfx('core', [L('k:impact-sounds/impactPunch_heavy_000', dur=0.15, hp=180, lp=900, fo=0.06), L('k:impact-sounds/impactWood_heavy_000', dur=0.15, db=-4, hp=200, lp=1200, fo=0.06)],
+        how='鈍い打撃（impactPunch_heavy_000、180Hz〜900Hz）＋木の重い打撃（impactWood_heavy_000、200Hz〜1.2kHz、−4dB）の頭 0.15 秒')
     # ── 振り・風切り
     sfx('slash_a', [L('sel:katana-gesture1', dur=0.5, fo=0.15)], how='刀の素振り 1')
     sfx('slash_b', [L('sel:katana-gesture2', dur=0.5, fo=0.15)], how='刀の素振り 2')
@@ -166,7 +181,12 @@ def build_sfx():
     sfx('land', [L('fs:740121', dur=0.6, fo=0.25)], how='板の着地（740121）')
     sfx('thunk', [L('fs:740121', dur=0.12, lp=1800, fo=0.05)], how='着地の頭 0.12 秒（低域通過）＝路面の継ぎ目の「コトン」', rms=-18)
     # ── 技・解放
-    sfx('mawari', [L('fs:877983', t0=0.3, dur=1.1, fi=0.05, fo=0.4), L('sel:katana-continuity1', dur=0.7, db=-6, fo=0.2), L('sel:eye-shine2', dur=0.7, db=-12, at=0.45, hp=2000, fo=0.3)], how='回る風切り（877983）＋連続の素振り＋きらり')
+    # 回り斬り（2026-12-09、docs/122 §2.3・§9）：1 種・1.1 秒・揺れ 0 を、4 種・0.45 秒に。効果音ラボ「刀の連続素振り」の別々の一振り（頭の位置違い）＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて重ねる（回る刃の胴、250Hz〜2kHz）。
+    #   旧の 877983（Qvantor）は作者が合成器（Chisper）で作った音なので外した（docs/122 §0 の 1 の趣旨）。尾は残響の送りで足す（audio.js の verb）
+    #   一振りの頭（素材の中の秒）と長さ（次の一振りの頭の 10ms 前まで、最大 0.45 秒）
+    for n, t0, d in (('mawari_a', 0.695, 0.34), ('mawari_b', 1.04, 0.375), ('mawari_c', 1.42, 0.44), ('mawari_d', 1.865, 0.45)):
+        sfx(n, [L('sel:katana-continuity1', t0=t0, dur=d, fi=0.004, fo=0.12), L('sel:katana-continuity1', t0=t0, dur=d, rate=0.85, lp=1800, db=-7, at=0.015, fi=0.004, fo=0.12)],
+            how='刀の連続素振り（効果音ラボ）の %.3f 秒からの一振り %.2f 秒＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて −7dB' % (t0, d))
     sfx('kaze', [L('sel:gust-wind1', t0=0.6, dur=1.3, fi=0.1, fo=0.5), L('fs:449996', dur=0.8, db=-3, fo=0.3), L('sel:katana-hold1', dur=0.5, db=-8, at=0.05, fo=0.2)], how='突風（効果音ラボ）＋風切り＋刀を構える音')
     # ── 予兆・合図
     sfx('tell', [L('fs:549898', dur=1.0, hp=1500, fo=0.5)], how='澄んだ鐘（549898、高域通過）。技ごとの音程は再生の速さで')
@@ -177,6 +197,9 @@ def build_sfx():
     sfx('nearmiss', [L('fs:761414', dur=0.22, hp=2000, fo=0.1)], how='短い風切り（761414）')
     sfx('gapopen', [L('k:interface-sounds/glass_002', fo=0.2)], how='Kenney Interface Sounds glass_002')
     sfx('tap', [L('k:interface-sounds/tick_002', fo=0.05)], how='Kenney tick_002', rms=-20)
+    # 鍛冶の焼き入れ（2026-12-09、docs/122 §5 P0。旧は forge.js が白色雑音を合成していた）：熱した鉄を水に入れる録音（395864、CC0）の 29.42 秒から 1.6 秒（水に入る瞬間から「ジュッ」が続く所）。
+    #   録音は換気の唸りが大きく（作者の説明どおり）、2kHz より下は唸りと同じ大きさなので、1.8kHz で高域通過して湯気の擦れだけを残す
+    sfx('quench', [L('fs:395864', t0=29.42, dur=1.6, hp=1800, fi=0.03, fo=0.6)], how='熱した鉄を水に入れる（395864）の 29.42 秒から 1.6 秒、1.8kHz 高域通過（換気の唸りを落とす）', rms=-16)
     sfx('rally', [L('fs:435789', dur=1.0, hp=900, fo=0.4)], how='刃が擦れて鳴る（435789）')
     sfx('counter', [L('sel:iainuki1', dur=0.9, fo=0.3)], how='居合抜き（効果音ラボ）')
     sfx('don', [L('sel:drum-japanese1', dur=1.4, fo=0.5)], how='和太鼓でドン（効果音ラボ）')
@@ -217,6 +240,22 @@ def roll():
     y = np.concatenate([lp[-G:], lp, lp[:G]])
     y = y * 10 ** ((-16 - 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12)) / 20); y = limit(y, -1)
     enc(y, os.path.join(OUT, 'sfx', 'roll.mp3'), '96k')
+
+# ───────── 残響の形（畳み込みの応答。audio.js の送りの残響。docs/122 §5 P1・§9） ─────────
+#   仮：freesound 724672「1.87s McDonald Alley (Impulse Response)」（djericmark、CC0）の試聴の MP3（有損失、約 174kbps）から作った。オーナーが元の WAV を取ったら、同じ加工で差し替える。
+#   加工：頭（直の音）を 0→1 で 6ms かけて上げる（送りの残響は濡れた音だけにする。乾いた音と重なって櫛形の色が付くのを避ける）→ 1.6 秒で切る（−90dB より下）→ 終わり 0.4 秒をフェード → 山を −1dBFS → ステレオ MP3 128kbps
+def ir():
+    key = 'fs:724672'
+    rec('ir/ir_alley.mp3', 'ir', [key], '仮（試聴の MP3 から）：路地のインパルス応答（724672）の頭から 1.6 秒。直の音（頭 6ms）を 0→1 に上げて抜く、終わり 0.4 秒をフェード、ステレオ MP3 128kbps。元の WAV を取ったら差し替える')
+    if ONLY and 'ir_alley' not in ONLY: return
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(RAW, 'fs', '724672.mp3'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True)
+    x = np.frombuffer(r.stdout, dtype=np.float32).astype(np.float64).reshape(-1, 2)
+    a = np.abs(x).max(1); i0 = int(np.argmax(a > a.max() * 0.05)); x = x[i0:i0 + int(1.6 * SR)].copy()
+    n1 = int(0.006 * SR); x[:n1] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n1)))[:, None]
+    n2 = int(0.4 * SR); x[-n2:] *= (np.cos(np.linspace(0, np.pi / 2, n2)) ** 2)[:, None]
+    x = x * 10 ** (-1 / 20) / np.abs(x).max()
+    path = os.path.join(OUT, 'ir', 'ir_alley.mp3'); os.makedirs(os.path.dirname(path), exist_ok=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', path], input=x.astype(np.float32).tobytes(), check=True)
 
 def build_amb():
     bed('wind_soft', 'sel:wind1', 20, 30, how='風が吹く 1（効果音ラボ）の 30 秒をループに')
@@ -265,6 +304,13 @@ MUSIC = [  # (出力, 元, 目安の長さ(秒、None=全部), bpm, 最初の拍
     ('win', 'victory-theme-for-rpg.mp3', 13, 110, 0.01, False, 'ステージクリアのジングル'),
     ('lose', 'death-of-a-ninja-game-over.mp3', None, 97.6, 0.4, False, '負けのジングル'),
 ]
+# 曲ごとの足しの加工（2026-12-09、docs/122 §4.3 の 7・8、§9）。lo＝低い一撃の山を均す（120Hz で 2 つの帯域に分け、低い方だけを圧縮して戻す）＋35Hz の高域通過。post＝loudnorm の後の音量（AAC で真のピークが −1dBTP を超えないように）
+MUSIC_FX = {
+    'home': {'lo': True, 'post': -1.0, 'how': '120Hz より下だけを圧縮（−20dBFS・6:1・立ち上がり 2ms・戻り 200ms）して低い一撃（15.1 秒）の山を均す、35Hz 高域通過'},
+    's2': {'lo': True, 'post': -1.0, 'how': '120Hz より下だけを圧縮（同上）して低い一撃（37.4 秒ほか小節ごと）の山を均す、35Hz 高域通過'},
+    'ending': {'post': -2.5, 'how': 'loudnorm の後に −2.5dB（AAC にすると真のピークが +1.3dBTP になっていた）'},
+}
+LO_FX = 'acrossover=split=120[lo][hi];[lo]acompressor=threshold=0.1:ratio=6:attack=2:release=200:makeup=1[loc];[loc][hi]amix=inputs=2:normalize=0,highpass=f=35:poles=2,highpass=f=35:poles=2'
 def build_music():
     for name, f, dur, bpm, off, loop, h, *st in MUSIC:
         S = st[0] if st else 0.0   # 切り出しの頭。0 でなければ小節の頭に置く（書き出した曲の最初の拍は 0 秒）
@@ -274,11 +320,14 @@ def build_music():
         if loop:   # 4 小節の倍数（最初の拍から）で切る
             blk = 4 * 4 * 60.0 / bpm; L = (off if not S else 0) + max(1, int((L - (off if not S else 0)) / blk)) * blk
         fo = 0.03 if loop else min(3.0, L * 0.2)
-        rec('bgm/' + name + '.m4a', 'bgm', ['oga:' + f], h + ('：%.2f 秒（小節の頭）から %.2f 秒' % (S, L) if S else '：先頭から %.2f 秒' % L) + ('（4 小節の倍数＝ループの継ぎ目を小節の頭に）' if loop else '') + '、終わり %.2f 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps' % fo)
+        FX = MUSIC_FX.get(name, {})
+        rec('bgm/' + name + '.m4a', 'bgm', ['oga:' + f], h + ('：%.2f 秒（小節の頭）から %.2f 秒' % (S, L) if S else '：先頭から %.2f 秒' % L) + ('（4 小節の倍数＝ループの継ぎ目を小節の頭に）' if loop else '') + '、終わり %.2f 秒をフェード、' % fo + (FX['how'] + '、' if FX else '') + 'ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）' + ('、%+.1fdB' % FX['post'] if FX.get('post') else '') + '、16.5kHz 低域通過、AAC ステレオ 96kbps')
         if ONLY and name not in ONLY: continue
-        af = 'atrim=%.4f:%.4f,asetpts=N/SR/TB,afade=t=in:d=0.005,afade=t=out:st=%.4f:d=%.4f,loudnorm=I=-16:TP=-1.5:LRA=11,lowpass=f=16500,aresample=44100' % (S, S + L, max(0, L - fo), fo)
+        head = 'atrim=%.4f:%.4f,asetpts=N/SR/TB,afade=t=in:d=0.005,afade=t=out:st=%.4f:d=%.4f' % (S, S + L, max(0, L - fo), fo)
+        tail = 'loudnorm=I=-16:TP=-1.5:LRA=11' + (',volume=%.1fdB' % FX['post'] if FX.get('post') else '') + ',lowpass=f=16500,aresample=44100'
+        fc = '[0:a]' + head + (',' + LO_FX if FX.get('lo') else '') + ',' + tail + '[out]'
         os.makedirs(os.path.join(OUT, 'bgm'), exist_ok=True)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-af', af, '-ac', '2', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', os.path.join(OUT, 'bgm', name + '.m4a')], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-filter_complex', fc, '-map', '[out]', '-ac', '2', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', os.path.join(OUT, 'bgm', name + '.m4a')], check=True)
 
 # ───────── 出典の表（licenses.json） ─────────
 def meta_of(key):
@@ -286,7 +335,7 @@ def meta_of(key):
     if kind == 'fs':
         m = json.load(open(os.path.join(RAW, 'fs', name + '.json')))
         lic = m['license'][0] if m['license'] else ''
-        return {'source': 'freesound', 'title': m['title'].replace('Freesound - ', ''), 'author': m['user'].replace('%20', ' '), 'url': m['url'], 'license': 'CC0 1.0' if 'zero' in lic else lic, 'license_url': lic, 'attribution_required': 'zero' not in lic, 'retrieved': m['got'], 'note': 'freesound の試聴用 MP3（高音質版、約 128kbps）から作った'}
+        return {'source': 'freesound', 'title': m['title'].replace('Freesound - ', ''), 'author': m['user'].replace('%20', ' '), 'url': m['url'], 'license': 'CC0 1.0' if 'zero' in lic else lic, 'license_url': lic, 'attribution_required': 'zero' not in lic, 'retrieved': m['got'], 'note': 'freesound の試聴用 MP3（高音質版、約 128kbps）から作った' + ('。' + m['note'] if m.get('note') else '')}
     if kind == 'sel':
         m = json.load(open(os.path.join(RAW, 'sel', 'meta.json')))[name]
         return {'source': '効果音ラボ', 'title': m['title'], 'author': '効果音ラボ', 'url': m['page'], 'license': '効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）', 'license_url': 'https://soundeffect-lab.info/agreement/', 'attribution_required': False, 'retrieved': m['got'], 'note': '規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方'}
@@ -335,6 +384,6 @@ def write_licenses():
     open(os.path.join(OUT, 'CREDITS.md'), 'w').write('\n'.join(md))
 
 if __name__ == '__main__':
-    build_sfx(); roll(); build_amb(); build_music(); write_licenses()
+    build_sfx(); roll(); ir(); build_amb(); build_music(); write_licenses()
     tot = sum(os.path.getsize(os.path.join(OUT, r['file'])) for r in MAN if os.path.exists(os.path.join(OUT, r['file'])))
     print('files', len(MAN), 'bytes', tot)
