@@ -666,7 +666,7 @@ function makeSim(o) {
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
     if (o.dojo && m === 'falling' && gt >= S.modeUntil) { En.B = 0; S.phase = 1; setMode('stalk', 0.9); emit('dojoReset'); return; }   // 修練の木人（docs/118）：一閃を受けても倒れない＝起き直って続ける
-    if (m === 'arrive') { if (gt >= S.modeUntil && !En.path) { En.yaw = Math.atan2(P.x - En.x, P.z - En.z); setMode('intro', ARRIVE.intro); emit('arrived'); } return; }   // 着いたら主人公の方を向く（前に居れば π。追走は後ろから＝0）   // 着いたら構え（intro）。予兆の長さ・最初の技までの時間は変えない
+    if (m === 'arrive') { if (gt >= S.modeUntil && !En.path) { En.yaw = Math.atan2(P.x - En.x, P.z - En.z); setMode('intro', ARRIVE.intro * (FT[S.ei] && FT[S.ei].press || 1)); emit('arrived'); } return; }   // 着いたら主人公の方を向く（前に居れば π。追走は後ろから＝0）   // 着いたら構え（intro）。予兆の長さ・最初の技までの時間は変えない
     // 向き直り：打ちの間・よろけ・崩れの間は向きを変えられない
     const a = S.action, locked = (m === 'attack' && a && gt >= a.T - a.S && gt < a.T + a.F) || m === 'staggered' || m === 'broken' || m === 'falling';
     if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw; }
@@ -1219,6 +1219,8 @@ function classicFights() { const F = ENEMY.slice(0, 3).map((E, i) => ({ id: E.id
 //   型（mod）が相手の動きを受け持つ戦い（拍・居合・擦れ違い・投げ刃・守りの区間・連斬）は表の人数のまま（型は 1 人を前に作ってある）。交互（duo）は囲みに置き換える（2 人以上）。
 //   表より多い時の 3 人目・2 人目は、そのセットの最後の相手の写し（被害の倍率＝CURVE も同じ）に、同じステージの同じ土台の別の見た目を着せる。少ない時は表の先頭から。
 //   ?mob=0 で旧（表の人数・順番に 1 人ずつ描く）、?mob=1|2|3 で人数を固定（測る用）
+const SKOFF = (n) => { let sv = null; try { sv = JSON.parse(localStorage.getItem('kazekiri.sk.flow') || 'null'); } catch (e) { /* 模擬（node）・保存なし */ } return new RegExp('(^|[,\\s])(' + n + '|flow)([,\\s]|$)').test((Q && Q.get('sk')) || '') || !!(sv && sv[n] === 0); };
+const SKP = !SKOFF('press'), SKT = !SKOFF('tempo');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
 const MOB = { p: [0.55, 0.85], fixed: 2, hp: 1.0, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
 MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mobhp=0 で体力を割らない（前の形）。
 //   MOB.hp（セット全体の崩しの量＝一対一の何倍）：統括の決定は 1.5（docs/01 2026-12-07 の 5）。模擬（tools/mob_bot.js、各 400 回、同じセットを人数ごとに比べる）で 1.5 は「セットの負け」が一対一の 1.16〜1.56 倍（S1・S2・S4・S5 で 1.3 を越える）、
@@ -1232,8 +1234,9 @@ function composeSets(def, seed, mode) {
   for (const st of def.sets) for (const fo of st.foes) if (fo.look && !MOB.rare.test(fo.look)) (pool[fo.b] = pool[fo.b] || []).includes(fo.look) || pool[fo.b].push(fo.look);
   sets.forEach((st, si) => { const u = r(), f0 = st.foes[0], mt = f0 && f0.mod && f0.mod.type;
     if ((mt && MOB.solo[mt]) || (f0 && f0.b === 'iai')) return; if (f0 && f0.path && f0.path.zE !== undefined && f0.path.zE < 0) return;   // 追走（後ろに付く）も 1 人の型
-    let k = mode === '1' || mode === '2' || mode === '3' ? +mode : u < MOB.p[0] ? 1 : u < MOB.p[1] ? 2 : 3;
-    if (si < MOB.fixed) k = 1; if (mt === 'duo') k = Math.max(2, k); if (st.min) k = Math.max(st.min, k);   // min：組で意味を持つセット（弓と斬り手。docs/78 §62）
+    const pv = SKP && sets.length > MOB.fixed + 1 ? Math.min(1, Math.max(0, (si - MOB.fixed) / (sets.length - 1 - MOB.fixed))) : -1, p1 = pv < 0 ? MOB.p[0] : 0.8 - 0.5 * pv, p2 = pv < 0 ? MOB.p[1] : 0.95 - 0.25 * pv;   // 体験の層（press、docs/121 C-2）：囲みの人数を後半へ寄せる。1 人の割合 0.8 → 0.3、3 人 0.05 → 0.3（前は一律 55／30／15%）。乱数は 1 組に 1 回のまま
+    let k = mode === '1' || mode === '2' || mode === '3' ? +mode : u < p1 ? 1 : u < p2 ? 2 : 3;
+    if (si < MOB.fixed) k = 1; if (pv >= 0 && si === sets.length - 1 && mode !== '1') k = Math.max(2, k);   /* 最後の組は 2 人以上（山を前の組より高く） */ if (mt === 'duo') k = Math.max(2, k); if (st.min) k = Math.max(st.min, k);   // min：組で意味を持つセット（弓と斬り手。docs/78 §62）
     const src = st.foes.map((fo) => (fo.mod && fo.mod.type === 'duo' ? Object.assign({}, fo, { mod: null }) : fo)), out = src.slice(0, k), melee = src.filter((fo) => fo.b !== 'yumi');
     for (let j = out.length; j < k; j++) { const b = melee.length ? melee[melee.length - 1] : src[src.length - 1], used = out.map((x) => x.look), cand = (pool[b.b] || []).filter((l) => !used.includes(l)), look = cand.length ? cand[Math.floor(r() * cand.length)] : b.look;
       out.push(Object.assign({}, b, { ov: Object.assign({}, b.ov), look, arrive: 'front', path: b.path || null, side: -(out[out.length - 1].side || 1), mob: 1 })); }
@@ -1248,7 +1251,7 @@ function stageFights(def, opt) {
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
       const last = fi === st.foes.length - 1; if (st.mob && mode !== '0' && st.foes.length > 1 && MOB.hp > 0) E.mobK = st.foes.length / MOB.hp;   // 囲みの体力（docs/01 2026-12-07 の 5）：セット全体で一対一の MOB.hp 倍
       out.push({ id: base.id, E, kind, key: kind + (i % 6), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
-        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, press: def.ring || def.dojo || st.boss ? 1 : (SKP && si === sets.length - 2 && sets.length > 3 ? (fi > 0 && SKT ? 0.5 : 0.6) : SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6、最後の組 0.6・その 2 人目から 0.5。docs/121 C-2 */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
   out.checkpoints = cps.length ? cps : [0]; return out;
 }

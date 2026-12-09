@@ -222,7 +222,8 @@ export function makePresent(o) {
         if (ev.final && cam.cine && cam.cine.shots[1]) { const sh = cam.cine.shots[cam.cine.shots.length - 1], fk = { x: f.x, z: f.z }, dest = { x: E.x + f.x * 2.3, z: E.z + f.z * 2.3 }, E0 = { x: E.x, z: E.z }; let c = { r: 0, sg: 1, dh: 0, dk: 1 };
           if (cam.pick) { const bodyAt = (tau) => kcBody(E0, fk, tau), b = cam.pick(cam.cands({ hs: [0, 0.5, 1.0], ds: [1, 0.82, 0.66] }), (cc, tau) => { const q = bodyAt(tau); return kcFrame(cc, fk, dest.x, dest.z, q.x, q.z, tau < 0.3 ? 0.9 : 0.35, dest.x, dest.z); },
             (tau) => { const q = bodyAt(tau); return [{ x: dest.x, z: dest.z, w: 1.2 }, { x: q.x, z: q.z, w: 0.8, h: tau < 0.3 ? 1.5 : 0.6 }]; }, [0.1, 0.8, 1.5]); if (b) c = b.c; PR.stat.kcPick = cam.stat.kc; }
-          sh.dur = KCAM.dur; sh.fov = KCAM.fov; sh.track = killShot(e, fk, dest, c); sh.track(0, 0, sh); }
+          sh.dur = KCAM.dur; sh.fov = KCAM.fov; sh.track = killShot(e, fk, dest, c); sh.track(0, 0, sh);
+          if (R.skFlow && R.skFlow.quickKill && R.skFlow.quickKill(S)) sh.dur = 0.3; }   // 体験の層（sk_flow.js の tempo、docs/121 C-2）：組の途中のとどめは落車の画を 0.3 秒で切る（長い画は組の終わりだけ）
         if (ev.final && cam.closing && S.ei >= Cm.CFG.rounds.length - 1 && !(R.stages && R.stages.ring)) cam.closing(S);   // ステージの最後の相手：落車の画の後に締めの画（§49、docs/89 F-3）   // 残心 → 落車の画（docs/78 §28）。置き場は §49 の選び方
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;

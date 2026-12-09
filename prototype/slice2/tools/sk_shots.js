@@ -9,7 +9,7 @@ const OUT = path.join(SLICE2, 'shots', 'sk'); fs.mkdirSync(OUT, { recursive: tru
   const N = { 1: 13, 2: 0, 3: 0, 4: 0, 5: 0 }; void N;
   // 戦いの数を先に読む（ステージごとに違う）
   const probe = await open(b, 390, 844, 1, `autostart&seed=7&q=low&noteach&fresh&stage=${stage}`); const nF = await probe.p.evaluate(() => window.__slice.R.combat.FIGHTS.length); await probe.p.close();
-  const duel = scene === 'bossin' ? nF - 1 : scene === 'clear' ? nF : Math.max(1, nF - 3), SEC = scene === 'clear' ? 11 : scene === 'lose' ? 8 : 9;
+  const duel = process.env.DUEL ? +process.env.DUEL : scene === 'bossin' ? nF - 1 : scene === 'clear' ? nF : Math.max(1, nF - 3), SEC = scene === 'clear' ? 11 : scene === 'lose' ? 8 : scene === 'inset' ? 7 : 9;   // inset＝組の途中のとどめ（DUEL＝何戦目かを環境変数で）
   const { p, errs } = await open(b, 390, 844, 1, `autostart&seed=7&q=high&noteach&fresh&stage=${stage}&duel=${duel}${extra ? '&' + extra : ''}`);
   await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 1500; i++) { L.tick(1 / 60, false); const S = L.R.combat.sim(); if (S && S.mode === 'stalk') break; } for (let i = 0; i < 20; i++) L.tick(1 / 60, false); });
   if (scene === 'lose') await p.evaluate(() => { const L = window.__slice, S = L.R.combat.sim(); S.p.P = 99.9; for (let i = 0; i < 1200 && S.mode !== 'defeat'; i++) L.tick(1 / 60, false); });   // 触れずに斬られる

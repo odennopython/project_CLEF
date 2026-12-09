@@ -5,7 +5,7 @@
 //         救済なしの「負けたらステージの最初から」で通すまでの挑戦の回数と時間（模擬の秒）、1 セットの長さ。
 //   環境変数 TEACH=0 で教えの止め（弾き・斬りの指の形。初回だけ）を切る＝2 つ目以降のステージの実際の遊び（docs/78 §38）。
 //   bot の腕は仮定（人を測った値ではない）。teach＝教えの止めあり（初回の遊び）。
-global.window = { RIDE: { query: new URLSearchParams('stage=' + (process.argv[5] || '1') + '&fresh'), bus: { emit() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
+global.window = { RIDE: { query: new URLSearchParams('stage=' + (process.argv[5] || '1') + '&fresh' + (process.env.Q ? '&' + process.env.Q : '')), bus: { emit() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
 require('../js/stages.js'); require('../js/combat.js');
 const C = window.RIDE.combat, F = C.FIGHTS, N = +(process.argv[2] || 300), BOTS = (process.argv[3] || 'human,novice,expert,eager').split(','), SEED = +(process.argv[4] || 7);
 const label = (f, i) => `${String(i + 1).padStart(2)} 組${f.set + 1}${f.foes > 1 ? '-' + (f.foe + 1) : ''} ${f.id}${f.boss ? '(ボス)' : ''}`;
