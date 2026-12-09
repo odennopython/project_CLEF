@@ -13,6 +13,8 @@ import { stage2Tick } from './stage2.js';
 import { stage3Tick } from './stage3.js';
 import { stage4Tick } from './stage4.js';
 import { stage5Tick } from './stage5.js';
+import { makeSkSpeed } from './sk_speed.js';        // 質感：速さ（docs/121）
+import { makeSkPresence } from './sk_presence.js';  // 質感：臨場（docs/121）
 
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
 const OVER = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -69,7 +71,10 @@ export function makeAmbient(ride) {
       pp.set([s.p.x, s.p.y, s.p.z], k); pt.set([i < NP ? 0 : 1, s.ph, s.size, s.on ? Math.min(1, s.t * 2) : 0], i * 4); }
     gP.attributes.position.needsUpdate = gP.attributes.aT.needsUpdate = true;
   };
-  A.setRes = (w, h) => uRes.value.set(w, h);
+  // 質感の層（docs/121）：速さ（車輪の跡・加速の画）と臨場（鳥が飛び立つ）。?sk=層の名前 で切る。1 か所の例外で他の動きを止めない
+  let skS = null, skP = null; try { skS = makeSkSpeed(A, ride); skP = makeSkPresence(A, ride); } catch (e) { console.error('[sk]', e); }
+  { const u0 = A.update; A.update = (rdt) => { u0(rdt); try { if (skS) skS.update(rdt); if (skP) skP.update(rdt); } catch (e) { if (!A._skErr) { A._skErr = 1; console.error('[sk]', e); } } }; }
+  A.setRes = (w, h) => { uRes.value.set(w, h); if (skS) skS.setRes(w, h); if (skP) skP.setRes(w, h); };
   A.count = () => ({ motes: NM, petals: pv.slice(0, NP).filter((x) => x.on).length, birds: pv.slice(NP).filter((x) => x.on).length });
   return A;
 }

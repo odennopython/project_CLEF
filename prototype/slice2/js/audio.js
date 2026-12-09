@@ -476,6 +476,7 @@
     windTone(now);
     if (nagi.on && now - nagi.t0 > 5) nagiEnd(false);   // 安全：凪が解けなかった時
     roll(now, fight);
+    earWind(now);   // 自分が切る風（docs/121）
     if (floor && !paused) events(now, fight);
   }
   // 車輪：転がりのループ（速さで再生の速さと音量）と、継ぎ目の「コトン」（前輪→後輪、軸間 0.54m÷流速）。継ぎ目は路面の絵と同じ式（R.roadSeams）
@@ -488,6 +489,40 @@
     const z0 = ro.z, z1 = ro.z - v * 0.25; if (z0 > seamLast + 0.5) seamLast = 1e9;
     for (const sm of R.roadSeams(z1, z0)) { if (sm.z >= seamLast - 1e-3 || ro.x < sm.x0 || ro.x > sm.x1) continue; seamLast = sm.z; const t = now + Math.max(0, (z0 - sm.z) / v), lv = Math.min(1.3, Math.pow(k, 0.6));
       fire('thunk', { at: t, gain: lv, dest: ambIn }); fire('thunk', { at: t + 0.54 / v, gain: lv * 0.75, dest: ambIn }); }
+  }
+  // 自分が切る風（docs/121、質感 A の層 wind。?sk=wind で切る）：天気の風（wind_soft・wind_strong＝R.windLevel）とは別に、滑る速さそのものが耳元で鳴らす風。
+  //   旧は風の強さ 0（ステージの始め）だと、時速 25〜44km で滑っていても風の音がほぼ無かった（床の風は 0.08 倍）。流速で音量（7→12.25 m/秒 で約 +8dB）と帯域（中心 520→840Hz、上の切り 3.4→5.2kHz）が上がり、
+  //   加速の間は少し先に膨らむ（R.sk.a）。止まり・勝った後・負けでは引く。追い風の時は見かけの風の分だけ弱める。iPhone のスピーカーは 300Hz より下が出ないので、中域に置く。
+  //   雑音は作る（素材を足さない）。風の束（windG）に乗る＝凪（一拍）で消え、スローで遠のき、効果音の音量と消音スイッチに従う。
+  let skNz = null, ear = null;
+  const skNoise = () => { if (skNz || !ctx) return skNz; const sr = ctx.sampleRate, n = Math.round(sr * 4), b = ctx.createBuffer(2, n, sr); let sd = 20261209;
+    const rr = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0, y2 = 0, e = 0; for (let i = 0; i < n; i++) { const w = rr(); y += 0.06 * (w - y); y2 += 0.3 * (w - y2); d[i] = y * 2.2 + y2 * 0.5 + w * 0.08; e += d[i] * d[i]; }
+      const k = 0.1 / Math.sqrt(e / n); for (let i = 0; i < n; i++) d[i] *= k; const xf = Math.round(sr * 0.05); for (let i = 0; i < xf; i++) { const u = i / xf; d[i] = d[i] * u + d[n - xf + i] * (1 - u); } }   // RMS −20dBFS、継ぎ目をなじませる
+    skNz = b; return b; };
+  function earWind(now) {
+    const on = !(R.sk && R.sk.on) || R.sk.on('wind'), ro = R.roll, ph = R.state && R.state.phase, live = on && !!ro && (ph === 'duel' || ph === 'intro') && !paused && now >= ambMute, v = live && isFinite(ro.v) ? ro.v : 0;
+    if (!ear) { if (!live || !skNoise()) return; const src = ctx.createBufferSource(); src.buffer = skNz; src.loop = true;
+      const g = gainNode(0, windG), fl = gainNode(1, g), lp = filt('lowpass', 3400, 0.5, fl), bp = filt('bandpass', 520, 0.45, lp); src.connect(bp);
+      const l1 = ctx.createOscillator(), l2 = ctx.createOscillator(), d1 = ctx.createGain(), d2 = ctx.createGain(); l1.frequency.value = 2.3; l2.frequency.value = 5.9; d1.gain.value = 0.2; d2.gain.value = 0.11; l1.connect(d1); l2.connect(d2); d1.connect(fl.gain); d2.connect(fl.gain);   // 耳元でばたつく揺らぎ（一定の「サー」にしない）
+      src.start(now, Math.random() * 3); l1.start(now); l2.start(now); ear = { g, bp, lp, l1, l2, v: 0, gv: 0, fc: 520 }; }
+    const k = v / 7, a = clamp((R.sk && R.sk.a) || 0, -6, 10), back = Math.max(0, windDir) * windL();
+    const gv = v < 0.3 ? 0 : Math.min(2.4, 0.85 * Math.pow(k, 1.7) * (1 - 0.35 * back) * (1 + 0.05 * Math.max(0, a))), fc = clamp(520 * Math.pow(Math.max(0.2, k), 0.85) * (1 + 0.03 * Math.max(0, a)), 220, 1500);
+    ear.g.gain.setTargetAtTime(gv, now, gv > ear.gv ? 0.07 : 0.22); ear.bp.frequency.setTargetAtTime(fc, now, 0.1); ear.lp.frequency.setTargetAtTime(2100 + 1300 * Math.min(2.4, k), now, 0.12);
+    ear.l1.frequency.setTargetAtTime(1.6 + 0.9 * k, now, 0.3); ear.l2.frequency.setTargetAtTime(4.2 + 2.2 * k, now, 0.3);
+    ear.v = v; ear.gv = gv; ear.fc = fc;
+  }
+  if (R.sk || (R.sk = {})) R.sk.windStat = () => (ear ? { g: +ear.gv.toFixed(3), fc: Math.round(ear.fc) } : null);
+  // 鳥が飛び立つ羽音（sk_presence.js の 'sk:flush'）：短い雑音の打ちを 6〜10 回、間を少しずつ広げて（鳩の飛び立ち）。雀は高く軽く
+  function skFlush(d) {
+    if (!ctx || !bedsOn || paused || !skNoise()) return; const now = ctx.currentTime; if (now < ambMute || now - tellT < 0.3) return;
+    const small = d && d.kind === 'suzume', n = 5 + Math.min(5, (d && d.n) || 4), f0 = small ? 4200 : d && d.kind === 'kamome' ? 1500 : 2300, lv = small ? 0.5 : 0.8;
+    let pn = null; try { if (ctx.createStereoPanner) { pn = ctx.createStereoPanner(); pn.pan.value = clamp(((d && d.side) || 0) * 0.6, -1, 1); pn.connect(ambIn); } } catch (e) { pn = null; }
+    let t = now + 0.04;
+    for (let j = 0; j < n; j++) { const src = ctx.createBufferSource(); src.buffer = skNz; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f0 * rnd(0.85, 1.2); bp.Q.value = 1.1; const g = ctx.createGain(), pk = lv * Math.pow(0.86, j) * rnd(0.7, 1);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045); src.connect(bp); bp.connect(g); g.connect(pn || ambIn); src.start(t, Math.random() * 3.5, 0.06);
+      t += (small ? 0.04 : 0.062) * (1 + 0.07 * j) * rnd(0.85, 1.15); }
+    COUNT.sk_flush = (COUNT.sk_flush || 0) + 1;
   }
   // ステージの出来事（ときどき鳴る小さな音。予兆の前後 0.6 秒は鳴らさない＝予兆と取り違えない）
   const EV = { crow: 0, furin: 0, clank: 0, taiko: 0, creak: 0, flap: 0, gull: 0, init: false };
@@ -615,6 +650,7 @@
     B.on('k', (ev) => { const t = ev && ev.type; if (!t || !nagi.on) return; if (t === 'cut' || t === 'issen') nagiEnd(true); else if (t === 'hit' || t === 'whiff' || t === 'evaded' || t === 'eblock' || t === 'deflected' || t === 'fightEnd' || t === 'defeat' || t === 'block') nagiEnd(false); });
     B.on('wind:dir', (d) => { if (d && typeof d.dir === 'number') windDirT = clamp(d.dir, -1, 1); });
     B.on('wind:gust', (d) => gust(d));
+    B.on('sk:flush', (d) => skFlush(d));   // 鳥が飛び立つ羽音（docs/121）
     B.on('k', (ev) => { if (!ev || !ctx) return; if (ev.type === 'defeat') { lostOn = true; musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); } else if (ev.type === 'fightStart' && lostOn) { lostOn = false; applyLevels(); } });   // 負け：曲が切れる（0.04 秒の時定数）
     B.on('gameover', () => { lostOn = false; A.setMood('lose'); });
     B.on('title', () => { if (lostOn) { lostOn = false; applyLevels(); } });

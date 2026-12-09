@@ -1,0 +1,114 @@
+// sk_speed.js：速さの質感（docs/121。質感 A の持ち分）。ambient.js から呼ばれる（毎コマ）。共有のファイルへは R.sk の値と R.bus の出来事だけでつなぐ。
+//   切り替え：URL の ?sk= に層の名前を並べると、その層を切る（例 ?sk=accel,wind。?sk=all で全部）。開発者モード（js/dev.js の欄）にも同じ切り替えを出す。
+//   層（この回）：
+//     accel  加速・減速の画：流速の変わり目（次の相手へ滑り出す・段が上がる・止めで落ちる）で、画角が広がり／狭まり、カメラがわずかに遅れる。一定の速さでは 0 に戻る＝「差」だけに付く。
+//            画角の足しは cam.js が R.sk.fovAdd を読む 1 行。カメラの遅れはここで、cam.js が置いた後に視線の向きへ少し引く。画面の揺れの設定（標準／弱め／なし）に従う。
+//     wake   車輪の跡：板の後ろの車輪から、濡れた路面では水のしぶき、乾いた路面では薄い土ぼこりが上がり、路面に落ちて後ろへ流れる。流速が速いほど量が増え、跡が長くなる。
+//            主人公と相手の両方。跳んでいる間は出ない。点の描画 1 回・三角形 0。風の線ではなく粒（オーナーの禁止：風の線を残す演出）。
+//     wind   自分が切る風の音：audio.js の earWind（流速で音量と帯域が上がる）。ここは切り替えと加速度（R.sk.a）を渡すだけ。
+//   臨場の層（flush）は sk_presence.js。
+//   公開の口：R.sk.on(名前)・R.sk.set(名前, 入り切り)・R.sk.fovAdd（度）・R.sk.a（流速の変わり m/秒²、なました値）・R.sk.row()（測り用）
+import * as THREE from 'three';
+import { NOON, STAGE2, STAGE3, STAGE4, STAGE5 } from './mat.js';
+
+const R = window.RIDE = window.RIDE || {};
+const SK = R.sk = R.sk || {};
+const Q = R.query || new URLSearchParams(location.search);
+SK.LAYERS = SK.LAYERS || [];
+// 切る層の名の集まりは、他の部隊（質感 B・C）と同じ口を使う：R.skCut（Set）・R.skOff(名)＝切ってあるか（sk_heavy.js の skInit と同じ形。先に読まれた方が作る）
+SK.offs = R.skCut || (R.skCut = new Set(String(Q.get('sk') || '').split(',').map((s) => s.trim()).filter(Boolean)));
+if (!R.skOff) R.skOff = (n) => SK.offs.has('all') || SK.offs.has(n);
+SK.on = (n) => !SK.offs.has(n) && !SK.offs.has('all');
+SK.set = (n, on) => { if (on) { SK.offs.delete(n); SK.offs.delete('all'); } else SK.offs.add(n); if (R.bus) R.bus.emit('sk:set', { name: n, on: !!on }); };
+SK.reg = (name, label, kind) => { if (!SK.LAYERS.some((l) => l.name === name)) SK.LAYERS.push({ name, label, kind }); };
+SK.reg('accel', '加速・減速で画角とカメラが動く', '速さ');
+SK.reg('wake', '車輪のしぶき・土ぼこり', '速さ');
+SK.reg('wind', '自分が切る風の音', '速さ');
+SK.fovAdd = 0; SK.a = 0; SK.lag = 0;
+
+// 開発者モードの欄（dev.js が操作盤を作る時に R.devExt を順に呼ぶ）
+(R.devExt = R.devExt || []).push(({ sec, line, el, root }) => {
+  sec('質感の層（速さ・臨場。?sk= と同じ）');
+  const r = line(), bs = {};
+  const draw = () => { for (const l of SK.LAYERS) bs[l.name].textContent = (SK.on(l.name) ? '入 ' : '切 ') + l.name; };
+  for (const l of SK.LAYERS) { const b = el('button', 'b', l.name, () => { SK.set(l.name, !SK.on(l.name)); draw(); }); b.title = l.kind + '：' + l.label; bs[l.name] = b; r.appendChild(b); }
+  const info = el('pre'); info.textContent = SK.LAYERS.map((l) => `${l.name}（${l.kind}）：${l.label}`).join('\n'); root.appendChild(info); draw();
+});
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// 点の合成：色は足し（濡れたしぶき）と重ね（土ぼこり）を同じ描画で。画面の alpha は書かない（後処理の空の抜けを壊さない。ambient.js と同じ）
+const MIX = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
+
+export function makeSkSpeed(A, ride) {
+  const L = () => window.__slice || {};
+  const S = { t: 0, vPrev: null, aRaw: 0, fov: 0, lag: 0, stat: { wake: 0, emit: 0 } };
+  // ── 車輪の跡（wake）──
+  // 路面の濡れ（0＝乾き、1＝雨）。S2 は打ち水と水たまりの通り、S3 は河川敷の土
+  const wetOf = () => (STAGE4 ? 1 : STAGE5 ? clamp((R.s5 && isFinite(R.s5.rain) ? R.s5.rain : 1) * 0.8 + 0.2, 0.2, 1) : STAGE2 ? 0.45 : 0);
+  const COLW = STAGE4 ? [0.50, 0.62, 0.80] : STAGE5 ? [0.46, 0.55, 0.68] : STAGE2 ? [0.95, 0.62, 0.42] : [0.7, 0.7, 0.7];   // しぶき（足し）：その場の灯りの色
+  const COLD = NOON ? [0.80, 0.78, 0.72] : STAGE4 ? [0.60, 0.66, 0.80] : STAGE5 ? [0.52, 0.60, 0.72] : STAGE3 ? [0.52, 0.44, 0.46] : STAGE2 ? [0.62, 0.44, 0.38] : [0.55, 0.52, 0.55];   // 土ぼこり（重ね）
+  const BRW = STAGE4 ? 1 : STAGE5 ? 0.7 : 0.4;   // しぶきの明るさ：灯りの多い夜の街で 1、暗い防波堤・夕の打ち水は控える
+  const N = 208, pos = new Float32Array(N * 3), dat = new Float32Array(N * 4), P = [];   // dat：x 大きさ（m）、y 濃さ、z 種（0 しぶき 1 土ぼこり）、w 予備
+  for (let i = 0; i < N; i++) P.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1, size: 0.03, kind: 0, gr: false });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dat, 4));
+  const uRes = { value: new THREE.Vector2(390, 844) };
+  const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uW: { value: new THREE.Color(...COLW) }, uD: { value: new THREE.Color(...COLD) } },
+    vertexShader: `attribute vec4 aD; uniform vec2 uRes; varying vec4 vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aD.x * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5; gl_PointSize = aD.y < 0.004 ? 0.0 : clamp(px, 1.5, aD.z > 0.5 ? 34.0 : 4.5); vD = aD; }`,
+    fragmentShader: `uniform vec3 uW, uD; varying vec4 vD; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard;
+      if (vD.z < 0.5) { float a = exp(-r2 * 2.6) * vD.y; gl_FragColor = vec4(uW * a, 0.0); }                     // しぶき：小さな明るい粒（足し）
+      else { float a = exp(-r2 * 3.2) * (1.0 - r2) * vD.y; gl_FragColor = vec4(uD * a, a); } }`,                       // 土ぼこり：柔らかい薄い塊（重ね。色は掛けてある）
+  }, MIX));
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 14; pts.name = 'sk_wake'; A.group.add(pts);
+  let cur = 0, sd = 12091; const rnd = (a, b) => a + ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * (b - a);   // 自前の乱数（撮り直しで同じ画になる。模擬の乱数は触らない）
+  const spawn = (x, z, v, wet, k) => { const p = P[cur]; cur = (cur + 1) % N; p.on = true; p.age = 0; p.gr = false; p.x = x + rnd(-0.07, 0.07); p.y = 0.04; p.z = z + rnd(-0.05, 0.1);
+    if (rnd(0, 1) < wet * 0.7) { p.kind = 0; p.vx = rnd(-1.1, 1.1); p.vy = rnd(0.6, 2.3) + 0.1 * v; p.vz = v * rnd(0.2, 0.85); p.life = rnd(0.3, 0.6); p.size = rnd(0.022, 0.045) * k; p.a = rnd(0.5, 1.1) * BRW; }   // しぶきの粒（小さく多く。大きいと玉に見えた＝撮って確認）
+    else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.3 : 1) : rnd(0.09, 0.15); }   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
+    S.stat.emit++; };
+  const acc = { h: 0, e: 0 };
+  const emitFor = (c, key, v, rdt, wet, k) => {   // c＝人物（root＝乗り物の座標の位置、ext.jy＝跳びの高さ、ext.by＝板の向き）
+    if (!c || !c.root || !c.root.visible || c.disposed) return; const X = c.ext || {}, air = (X.jy || 0) > 0.04 || !!X.flip; if (air || v < 1.5) return;
+    const rate = (wet > 0.3 ? 30 + 58 * wet : 26) * Math.pow(v / 7, 1.6) * k * (1 + 0.12 * clamp(S.aRaw, 0, 9));   // 加速の間は多く上がる（蹴り出し・段が上がった瞬間）   // 1 秒あたりの粒。速いほど多い
+    acc[key] += rate * rdt;   // 出る所は板の下（車輪のあたり）。飛ぶ向きは板の向きに依らず、路面の流れる向き（後ろ）
+    while (acc[key] >= 1) { acc[key] -= 1; spawn(c.root.position.x + rnd(-0.12, 0.12), c.root.position.z + rnd(0, 0.3), v, wet, key === 'h' ? 1 : 0.9); } };
+  const wakeStep = (rdt, v, on) => {
+    const Ls = L(), gz = A.group.position.z; let n = 0;
+    if (on && rdt > 0 && !(R.state && R.state.paused)) { const wet = wetOf(), S0 = R.combat && R.combat.sim && R.combat.sim(), md = S0 ? S0.mode : '';
+      if (md !== 'title' && md !== 'defeat') { emitFor(R.hero || Ls.hero, 'h', v, rdt, wet, 1); const en = Ls.enemy; if (en && md !== 'victory' && md !== 'falling') emitFor(en, 'e', v, rdt, wet, 1); } }
+    for (let i = 0; i < N; i++) { const p = P[i], k3 = i * 3, k4 = i * 4; if (!p.on) { dat[k4 + 1] = 0; continue; }
+      p.age += rdt; if (p.age >= p.life) { p.on = false; dat[k4 + 1] = 0; continue; }
+      const u = p.age / p.life; let a;
+      if (p.kind === 0) { if (!p.gr) { p.vy -= 9.8 * rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; if (p.y <= 0.02) { p.y = 0.02; p.gr = true; p.life = Math.min(p.life, p.age + 0.16); } } else p.z += v * rdt;   // 落ちた粒は路面と一緒に後ろへ
+        a = p.a * (1 - u * u); }
+      else { const kd = 1 - Math.exp(-rdt * 5); p.vz += (v * 0.9 - p.vz) * kd; p.vx *= 1 - kd * 0.6; p.vy *= 1 - kd * 0.5; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; a = p.a * Math.min(1, u * 8) * (1 - u) * (1 - u); }
+      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.kind ? p.size * (1 + 1.6 * u) : p.size; dat[k4 + 1] = a; dat[k4 + 2] = p.kind; n++; }
+    g.attributes.position.needsUpdate = g.attributes.aD.needsUpdate = true; pts.visible = n > 0; S.stat.wake = n; };
+
+  // ── 加速・減速の画（accel）──
+  const _d = new THREE.Vector3();
+  const accelStep = (rdt, v) => {
+    const Ls = L(), cam = Ls.cam, camera = Ls.camera, S0 = R.combat && R.combat.sim && R.combat.sim(), md = S0 ? S0.mode : 'title';
+    if (S.vPrev === null) S.vPrev = v; const aRaw = rdt > 0 ? (v - S.vPrev) / rdt : 0; S.vPrev = v;
+    S.aRaw += (clamp(aRaw, -30, 30) - S.aRaw) * (1 - Math.exp(-rdt / 0.14)); SK.a = S.aRaw;
+    const mot = cam && cam.motK ? cam.motK('shake') : 1, red = R.cfg && R.cfg.motion && R.cfg.motion.reduce ? 0 : 1;
+    // どの画で効かせるか：次の相手へ滑り出す画（主人公の後ろから。相手の望遠＝cam.arr の間は触らない）は強く、戦いの間は弱く。決めの画（cine）・寄せの画・タイトル・負けでは 0
+    const chase = md === 'arrive' && cam && !cam.arr,   /* 勝った後の画（cine）のまま滑り出す間も含む */ fight = !!S0 && !['title', 'intro', 'arrive', 'victory', 'falling', 'defeat'].includes(md) && cam && !cam.cine;
+    const w = !SK.on('accel') || !cam ? 0 : (chase ? 1 : fight ? 0.75 : 0) * (0.4 + 0.6 * mot) * red;
+    const a = clamp(S.aRaw, -5, 9), tf = w * (a > 0 ? 1.25 * a : 0.7 * a), tl = w > 0 ? clamp(a, 0, 9) * (chase ? 0.075 : 0.04) * w : 0;   // 加速 +9 で画角 +11°（追う画）／+8°（戦い。段が上がった 0.3 秒だけ）。減速は −3.5° まで
+    // 画が切り替わったコマ（元の画角が 1 コマで 5° より大きく跳んだ＝カット）は、その場で 0 に落として新しい画に足しを残さない（cam.js はこのコマを前の足しのまま置いているので、ここで引く）
+    if (camera) { const base = camera.fov - S.fov; if (S.baseFov !== undefined && Math.abs(base - S.baseFov) > 5 && S.fov !== 0) { camera.fov = base; camera.updateProjectionMatrix(); S.fov = 0; S.lag = 0; } S.baseFov = base; }
+    if (S.wasChase && !chase && cam && (cam.arr || cam.cine)) { S.fov = 0; S.lag = 0; } S.wasChase = chase;   // 相手の望遠の画・決めの画へ切り替わったコマで 0 に（他の担当の画に足しを残さない）
+    S.fov += (tf - S.fov) * (1 - Math.exp(-rdt / (Math.abs(tf) > Math.abs(S.fov) ? 0.09 : 0.42)));   // 開く時は速く、戻る時はゆっくり＝追い付く感じ
+    S.lag += (tl - S.lag) * (1 - Math.exp(-rdt / (tl > S.lag ? 0.12 : 0.5)));
+    if (Math.abs(S.fov) < 1e-3) S.fov = 0; if (S.lag < 1e-4) S.lag = 0;
+    SK.fovAdd = S.fov; SK.lag = S.lag;
+    if (S.lag > 0 && camera) { camera.getWorldDirection(_d); camera.position.addScaledVector(_d, -S.lag); camera.updateMatrixWorld(true); }   // cam.js が置いた後に、視線の向きへ少し引く（主人公が一瞬前へ出る）
+  };
+
+  const api = {
+    update(rdt) { S.t += rdt; const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0; accelStep(rdt, v); wakeStep(rdt, v, SK.on('wake')); },
+    setRes(w, h) { uRes.value.set(w, h); },
+  };
+  SK.row = () => ({ a: +S.aRaw.toFixed(2), fovAdd: +S.fov.toFixed(2), lag: +S.lag.toFixed(3), wake: S.stat.wake, wind: SK.windStat ? SK.windStat() : null, birds: SK.birdStat ? SK.birdStat() : null });
+  SK.speed = S;
+  return api;
+}
