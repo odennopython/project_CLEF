@@ -8,11 +8,13 @@
 //   entry＝ボスの登場（目の拍。曲と音は質感 C の sk_flow.js と音の担当）：現れたコマ（juice の bossentry）から画を少し沈めて画角をゆっくり寄せ、構えたコマ（sk:beat の bossin）に 2 コマ落として、
 //          露出を小さく跳ねさせ、画角を広げて戻す。ボスの足元から両側へ路面の粒が走る。
 //   low＝ボスが構えた時の見上げる低い置き場（0.8 秒。相手が動き出したらすぐ戻す。entry が入っている時だけ）。?sk=low で切る。
+//   siege＝守りの区間（受け切るまで斬れない型）：受けるたびに相手の構えが段々崩れる（肩と頭が落ち、得物の先が下がり、腰が沈む）。字は出さない。最後の 1 回の前は大きくよろける。
+//          予兆と打ちの間は崩れを引く（相手の打ちの形＝合図を変えない。signs.js の崩れの姿勢と同じ引き方）。
 //   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
 import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low'];
+export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low', 'siege'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
   if (R.skOff) return R.skOff;
@@ -45,7 +47,12 @@ export function makeHeavy(o) {
   const poseOf = (c, P) => { for (const A of H.act) { if (!A.pose || (A.who === 'h' ? hero : A.e) !== c) continue; const k = shoveK(A, A.t + 1 / 60), o = A.pose;
     if (o.hpY) P.hp[1] += o.hpY * k; if (o.hpX) P.hp[0] += o.hpX * k; if (o.cr) P.cr[1] += o.cr * k; if (o.hr) P.hr[1] += o.hr * k; if (o.hd) P.hd[1] += o.hd * k;
     if (o.rhY) P.rh[1] = Math.max(0.12, P.rh[1] + o.rhY * k); if (o.lhY) P.lh[1] = Math.max(0.12, P.lh[1] + o.lhY * k); if (o.rhX) P.rh[0] += o.rhX * k; } };
-  const hook = (c) => { if (!c || c.poseMod === c._skPose) return; const inner = c.poseMod; c._skPose = (P, dt) => { if (inner) inner(P, dt); try { poseOf(c, P); } catch (er) { /* 姿勢の足しが無くても進む */ } }; c.poseMod = c._skPose; };
+  // 守りの区間の崩れ（siege）：p＝受けた数÷要る数。v は p へ 0.25 秒で寄る。pw＝予兆・打ちの間は 0 へ（合図の形を変えない）
+  const PRED = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/;
+  const siegePose = (c, P, dt) => { const G = H.siege; if (!G || G.e !== c) return; const bad = PRED.test(c.animRaw || c.anim || ''); G.pw += ((bad ? 0 : 1) - G.pw) * (1 - Math.exp(-Math.max(0, dt) * (bad ? 14 : 3)));
+    G.v += (G.p - G.v) * (1 - Math.exp(-Math.max(0, dt) / 0.25)); const k = G.v * G.pw; if (k < 0.01) return; G.ph += Math.max(0, dt) * Math.PI * 2 * (0.6 + 0.9 * G.v); const br = Math.sin(G.ph) * k;
+    P.hp[1] -= 0.16 * k + 0.015 * br; P.cr[1] -= PS * (0.34 * k + 0.04 * br); P.hd[1] -= PS * 0.3 * k; P.rh[1] = Math.max(0.15, P.rh[1] - 0.42 * k); P.lh[1] = Math.max(0.15, P.lh[1] - 0.3 * k); };
+  const hook = (c) => { if (!c || c.poseMod === c._skPose) return; const inner = c.poseMod; c._skPose = (P, dt) => { if (inner) inner(P, dt); try { poseOf(c, P); siegePose(c, P, dt); } catch (er) { /* 姿勢の足しが無くても進む */ } }; c.poseMod = c._skPose; };
   // 路面の擦れ：押された足元から、押された向きの逆へ短い線（既存の粒の置き場）
   const skid = (c, dir, n, k) => { if (!fx.streak || !ride) return; const lp = ride.worldToLocal(c.root.getWorldPosition(V())); lp.y = 0.03; const d = dir.clone().multiplyScalar(-k); fx.streak(lp, V().set(d.x, 0.35, d.z), null, n, 0.5, 0.3); };
   R.bus.on('k', (d) => { if (!d || !d.type) return; const e = getEnemy(); if (!e || e.disposed || !e.root.visible) return;
@@ -85,6 +92,13 @@ export function makeHeavy(o) {
     if (ride && e && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; const sd = V().set(-dir.z, 0, dir.x), n = big ? 22 : 10, v = big ? 8 : 5;   // 斬った向きの両側へ、路面の粒が走る
       fx.streak(lp, V().set(sd.x * v, 0.5, sd.z * v), null, n, 0.6, 0.45); fx.streak(lp, V().set(-sd.x * v, 0.5, -sd.z * v), null, n, 0.6, 0.45);
       if (big && fx.splash) fx.splash(lp, 30, 1.5); if (big && fx.motes) fx.motes(lp.clone().add(V().set(0, 0.8, 0)), 14, null, 0.7); } };
+  // ── siege：守りの区間。mod:count（n＝受けた数、of＝要る数）ごとに崩れを 1 段進める。最後の 1 回の前（n＝of−1）は大きくよろけ、足元の粒を増やす ──
+  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('siege')) return; const e = getEnemy(); if (!e || e.disposed) return;
+    if (!H.siege || H.siege.e !== e) H.siege = { e, p: 0, v: 0, pw: 1, ph: 0 }; const G = H.siege, last = d.n === d.of - 1; G.p = clamp(d.n / d.of, 0, 1) * (last ? 1 : 0.85); hook(e); count('siege');
+    const dir = dirOf(e); if (ride && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; fx.streak(lp, V().set(dir.x * 3, 0.5, dir.z * 3), null, 4 + 3 * d.n, 0.9, 0.35); if (last && fx.splash) fx.splash(lp, 20, 1.3); }
+    if (last) shove('e', e, dir, 0.16, 0.25, 0, { hpY: -0.1, cr: PS * 0.3, hd: PS * 0.25 }); });   // 最後の 1 回の前：一度のけぞってから、深く崩れた構えへ
+  const siegeEnd = () => { if (H.siege) H.siege.p = 0; };
+  R.bus.on('mod:release', siegeEnd); R.bus.on('mod:off', siegeEnd); R.bus.on('mod:on', () => { H.siege = null; });
   // ── entry：ボスの登場 ──
   R.bus.on('juice', (d) => { if (d && d.kind === 'bossentry' && !off('entry')) { const T = H.tame; T.to = 0.2; T.zTo = -4; T.until = 9; T.tau = 0.5; T.zTau = 1.6; count('entry:in'); } });
   R.bus.on('sk:beat', (d) => { if (!d || d.kind !== 'bossin') return; const T = H.tame, z0 = T.z, was = T.to > 0 || T.a > 0.01; T.to = 0; T.zTo = 0; T.until = 0; T.a = 0; T.z = 0; T.zTau = 0;
@@ -135,10 +149,10 @@ export function makeHeavy(o) {
     z *= shK(); if (Math.abs(z) > 0.01) { H.fovD = z; camera.fov += z; camera.updateProjectionMatrix(); }
     H.stat.z = z; H.stat.a = H.tame.a; H.stat.low = 0; lowStep(rdt);
   };
-  const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.low = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
+  const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.low = null; H.siege = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
   R.bus.on('title', reset); R.bus.on('duel:start', (d) => { if (!(d && d.arrive)) reset(); });
   // 開発者モードの欄（dev.js が R.devExt を順に呼ぶ）：層ごとの入・切。その場で効く（読み直さない）
-  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放', entry: 'ボスの登場', low: '見上げ' };
+  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放', entry: 'ボスの登場', low: '見上げ', siege: '守りの崩れ' };
     for (const n of SK_B) { const isOff = () => off(n) || (n === 'low' && !lowOn()); const b = el('button', 'b', '', () => { if (n === 'low') { H.lowOn = !lowOn(); R.skCut.delete('low'); } else if (R.skCut.has(n)) R.skCut.delete(n); else R.skCut.add(n); show(); }); const show = () => { b.textContent = NAME[n] + (isOff() ? '：切' : '：入'); }; show(); r.appendChild(b); } };
   (R.devExt = R.devExt || []).push(devSec);
   { const root = typeof document !== 'undefined' && document.getElementById('devp');   // 操作盤が先に作られていた時（?dev の起動）：同じ形の部品で、その場に足す
