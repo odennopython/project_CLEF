@@ -444,7 +444,7 @@ export function makeFx(o) {
     { const dtT = rdt * Math.max(0.5, ctx.scale), pts = trail.pts, cl = (v) => Math.max(0, Math.min(1, v));
       F.state.trailLive = false; if (ctx.hero) ride.worldToLocal(ctx.hero.root.getWorldPosition(tOrg));
       if (trail.on) { trail.clock += dtT; trail.real += rdt;   // 実時間の上限：点を足すのは始め（か当たり）から 0.45 秒まで、点は生まれて 0.4 秒まで＝深いスロー（とどめ 0.3 倍）の中でも残らない
-        if (ctx.hero && trail.clock <= trail.dur && trail.real <= 0.45) { F.state.trailLive = true; const h = ctx.hero; h.tip(tmp); h.grip(tmp2); const out = tmp.clone().addScaledVector(tmp.clone().sub(tmp2), trail.ext);   // 内＝握り、外＝刃の先の少し外。描く幅は下で決める
+        if (ctx.hero && trail.clock <= trail.dur && trail.real <= 0.45) { F.state.trailLive = true; const h = ctx.hero; (h.tipArc || h.tip)(tmp); h.grip(tmp2); const out = tmp.clone().addScaledVector(tmp.clone().sub(tmp2), trail.ext);   // 内＝握り、外＝刃の先の少し外。描く幅は下で決める
           const ni = ride.worldToLocal(tmp2.clone()).sub(tOrg), no = ride.worldToLocal(out).sub(tOrg), pv = pts[0];
           if (pv) { const g0 = pv[0], d0 = pv[1].clone().sub(g0), d1 = no.clone().sub(ni), ang = d0.angleTo(d1), steps = Math.min(14, Math.floor(ang / 0.06));   // 速い振りは 1 コマで大きく飛ぶ：刃の向きを回して 3.4° 刻みの弧で埋める（旧 5°。密度を上げて尾を滑らかに。docs/78 §20）
             if (steps > 0) { const u0 = d0.clone().normalize(), qa = new THREE.Quaternion().setFromUnitVectors(u0, d1.clone().normalize()), l0 = d0.length(), l1 = d1.length(), add = [];
