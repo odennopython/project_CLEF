@@ -11,6 +11,7 @@ export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（�
 export const STAGE5 = STAGE === '5';   // ステージ5「防波堤と灯台」（海沿いの防波堤・深夜の嵐→台風の眼→朝焼け。世界は防波堤に置き換え、時の進みは stage5.js が EVE と空で動かす。docs/78 §37）
 export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE4 || STAGE5;   // 風で揺れる物（aSw）を描く
 export const DEC0 = (() => { try { return window.RIDE.query.get('dec') === '0'; } catch (e) { return false; } })();   // docs/121 A-13：?dec=0 で前（路面の貼り絵を葉の切り抜きで描く）
+export const KAS0 = (() => { try { return window.RIDE.query.get('kasure') === '0'; } catch (e) { return false; } })();   // docs/121 B-28：?kasure=0 で前（白線・貼り絵のかすれを四角で描く／水たまりの縁を画素の段のまま切る）
 export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'; } catch (e) { return false; } })();   // docs/121 A-12：?refl=0 で前（夜の路面の貼り絵が乾いたまま）
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
@@ -635,7 +636,7 @@ void main(){
   float nbM = texture2D(uNoise, vW.xz * vec2(2.3, 1.1) + 0.17).b * 0.6 + texture2D(uNoise, vW.xz * vec2(0.9, 0.4) + 0.61).r * 0.4;
   float pud0 = max(t.a + (nb - 0.5) * 0.55, smoothstep(0.48, 0.80, nbS * 0.62 + nb * 0.38) * (0.34 + 0.66 * rut) * 0.76) + 0.04, eb = smoothstep(0.18, 0.40, pud0) * (1.0 - smoothstep(0.52, 0.80, pud0));
   float pud = pud0 + (nbM - 0.5) * 1.6 * eb + (nb2 - 0.5) * 0.16;
-  float wet = smoothstep(0.42, 0.50, pud);
+  float wet = ${KAS0 ? 'smoothstep(0.42, 0.50, pud)' : 'smoothstep(0.46 - max(0.04, fwidth(pud) * 1.5), 0.46 + max(0.04, fwidth(pud) * 1.5), pud)'};   /* B-28：縁の幅を画素の幅に合わせる（遠く・斜めで pud が 1 画素に大きく動く所は、段の立つ切れ目にせず、1 画素ぶんぼかす） */
   float line = smoothstep(0.42, 0.60, dot(t.rgb, vec3(0.333)));
   float wear = smoothstep(0.35, 0.65, texture2D(uNoise, vW.xz * vec2(3.2, 0.7)).b * 0.6 + texture2D(uNoise, vW.xz * 7.0).g * 0.4 + (nb3 - 0.5) * 0.5);
   alb = mix(alb, alb * 0.42 + vec3(0.03, 0.03, 0.04), line * wear * 0.85);
@@ -689,7 +690,7 @@ void main(){
   float clu = smoothstep(0.30, 0.64, texture2D(uNoise, vW.xz * vec2(0.031, 0.0071) + 0.53).g);   // 群れ：路面の絵の水たまりの型は繰り返し並び、遠景で道いっぱいの水玉に見えた → ごく低い周波数で乾いた区画と溜まる区画に分ける
   float pud0 = max(t.a * mix(0.3, 1.06, clu) + (nb - 0.5) * 0.55, dip * mix(0.45, 1.08, clu)), eb = smoothstep(0.18, 0.40, pud0) * (1.0 - smoothstep(0.52, 0.80, pud0));   // eb＝縁の帯だけ（帯の外を揺らすと迷彩の斑になった）
   float pud = pud0 + (nbM - 0.5) * 1.6 * eb + (nb2 - 0.5) * 0.16;   // 縁石ぎわ＋轍の窪み
-  float wet = smoothstep(0.42, 0.50, pud);                                  // 水たまり（縁ははっきり）
+  float wet = ${KAS0 ? 'smoothstep(0.42, 0.50, pud)' : 'smoothstep(0.46 - max(0.04, fwidth(pud) * 1.5), 0.46 + max(0.04, fwidth(pud) * 1.5), pud)'};   /* B-28：縁の幅を画素の幅に合わせる（遠く・斜めで pud が 1 画素に大きく動く所は、段の立つ切れ目にせず、1 画素ぶんぼかす） */                                  // 水たまり（縁ははっきり）
   float damp = max(smoothstep(0.12, 0.42, pud) * 0.55, smoothstep(0.52, 0.78, nb3) * 0.45);   // 湿った所（暗く、鈍く光る）
   // 白線のかすれ：明るい所（線）を粒と擦れで欠けさせる
   float line = smoothstep(0.42, 0.60, dot(t.rgb, vec3(0.333)));

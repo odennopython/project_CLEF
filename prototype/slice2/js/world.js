@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { paintMat, wireMat, depthMat, U, sunDir, DEC0 } from './mat.js';
 import { mulberry } from './paint.js';
-import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, makeStageSigns, BOARD_ROWS, CELL, FCELL } from './paint2.js';
+import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, makeStageSigns, BOARD_ROWS, CELL, FCELL, KAS } from './paint2.js';
 import { boardMat } from './sky.js';
 import { makeNeon, NEON } from './night.js';
 import { NOON, SWAYON, STAGE2, STAGE3, STAGE4 } from './mat.js';
@@ -104,6 +104,7 @@ export function buildWorld(opt, glb) {
     AT = { tex: [0, 1, 2].map((i) => set(T['front' + i], Object.assign({ anisotropy: 8 }, MIP))), fronts: BK.meta.fronts, sides: BK.meta.sides };
     road = { tex: set(T.road, Object.assign({ wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 16 }, MIP)), wm: BK.meta.road.wm, hm: BK.meta.road.hm };
     fol = set(T.foliage, Object.assign({ anisotropy: 4 }, MIP));
+    if (!KAS) { road = makeRoad(); fol = makeFoliage(); }   // docs/121 B-28：?kasure=0 は、路面と葉の絵（止まれ・横断の縞）を起動時に前の描き方（四角のかすれ）で描く。焼いた絵は直した描き方で焼き直した（区画の並び FCELL は同じ）
     stat.baked = true;
   } else { AT = makeAtlases(); road = makeRoad(); fol = makeFoliage(); }
   U.uDetail.value = makeDetail();
