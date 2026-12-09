@@ -62,7 +62,7 @@ export function makeHeavy(o) {
   // 息の粒：崩れが進むほど間を詰めて、頭の前へ白い粒（既存の粒の置き場）
   const siegeTick = (rdt) => { const G = H.siege; if (!G || G.v < 0.25 || !fx.motes || !ride || !G.e || G.e.disposed || !G.e.root.visible) return; G.bt = (G.bt || 0) - rdt; if (G.bt > 0) return; G.bt = 0.9 - 0.55 * G.v;
     const hp = G.e.head ? G.e.head(V()) : null; if (!hp) return; const lp = ride.worldToLocal(hp); fx.motes(lp, Math.round(3 + 5 * G.v), null, 0.08); };
-  const hook = (c) => { if (!c || c.poseMod === c._skPose) return; const inner = c.poseMod; c._skPose = (P, dt) => { if (inner) inner(P, dt); try { poseOf(c, P); siegePose(c, P, dt); } catch (er) { /* 姿勢の足しが無くても進む */ } }; c.poseMod = c._skPose; };
+  const hook = (c) => { if (!c || (c._skPose && c.poseMod === c._skPose)) return;   /* _skPose が無い時は必ず付ける（主人公は他の姿勢の口を持たない＝未定義どうしが等しくなり、付かなかった。B-13 で発見） */ const inner = c.poseMod; c._skPose = (P, dt) => { if (inner) inner(P, dt); try { poseOf(c, P); siegePose(c, P, dt); } catch (er) { /* 姿勢の足しが無くても進む */ } }; c.poseMod = c._skPose; };
   // 路面の擦れ：押された足元から、押された向きの逆へ短い線（既存の粒の置き場）
   const skid = (c, dir, n, k) => { if (!fx.streak || !ride) return; const lp = ride.worldToLocal(c.root.getWorldPosition(V())); lp.y = 0.03; const d = dir.clone().multiplyScalar(-k); fx.streak(lp, V().set(d.x, 0.35, d.z), null, n, 0.5, 0.3); };
   R.bus.on('k', (d) => { if (!d || !d.type) return; const e = getEnemy(); if (!e || e.disposed || !e.root.visible) return;
