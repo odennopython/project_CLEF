@@ -22,7 +22,7 @@ const { open, launch } = require('./harness');
       if (draw && HB.list.length) o.barFrames++;
       if (foes.length) o.foeBarFrames++;
       let red = false;
-      for (const f of foes) if (f.hot >= 0.9 && f.d > 0) { red = true; o.hotFrames++; const c = px(f); if (c && c[0] > 200 && c[1] < 140 && c[2] < 120) { o.redPx++; if (!o.sample) o.sample = { t: +o.t.toFixed(2), bar: f, px: c }; } else o.redPxMiss++; }
+      for (const f of foes) if (f.hot >= 0.9 && f.d > 0) { red = true; o.hotFrames++; const c = px(f); if (c && c[0] > 200 && c[1] < 140 && c[2] < 120) { o.redPx++; if (!o.sample) o.sample = { t: +o.t.toFixed(2), bar: f, px: c }; } else { o.redPxMiss++; if ((o.pxMiss = o.pxMiss || []).length < 8) o.pxMiss.push({ t: +o.t.toFixed(2), bar: f, px: c, n: HB.list.length, md }); } }
       if (draw) hist.push({ t: o.t, red, d: foes.length ? foes[0].d : null });
       hist = hist.filter((h) => o.t - h.t <= 1.5);
       if (md === 'broken' && prevMode !== 'broken') {
