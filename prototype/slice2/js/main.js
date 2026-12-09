@@ -69,7 +69,7 @@ L.prevCrumb = PREV; L.abnormalStart = ABN;
       if (rn) { const a = Array.from(ring.subarray(0, Math.min(rn, 120))).sort((x, y) => x - y); CR.fps = +(1000 / a[a.length >> 1]).toFixed(1); }
       CR.calls = I.calls || 0; CR.tris = I.tris || 0; CR.tex = I.textures || 0; CR.geo = I.geometries || 0; try { CR.progs = renderer.info.programs ? renderer.info.programs.length : 0; } catch (e) { /* */ }
       const pm = performance.memory; if (pm) { CR.heapMB = +(pm.usedJSHeapSize / 1048576).toFixed(1); CR.heapLim = +(pm.jsHeapSizeLimit / 1048576).toFixed(0); }
-      CR.ctxLost = L.ctxLost || 0; CR.ctxRestored = L.ctxRestored || 0; CR.tickErr = L.tickErr || 0; CR.size = L.size || null; } catch (e) { /* 記録の失敗で遊びを止めない */ } };
+      CR.ctxLost = L.ctxLost || 0; CR.ctxRestored = L.ctxRestored || 0; CR.tickErr = L.tickErr || 0; CR.subErr = L.subErr || 0; CR.size = L.size || null; } catch (e) { /* 記録の失敗で遊びを止めない */ } };
   const put = () => { try { localStorage.setItem('slice.crumb', JSON.stringify(CR)); } catch (e) { /* 書けなくても遊べる */ } };
   L.crumb = () => { fill(); return CR; };   // 今の値（呼ぶたびに最新へ）。dev.js から window.__slice.crumb()
   L.crumbMark = (ph) => { CR.ph = ph; fill(); put(); };   // 読み込みの節目（落ちた時にどこまで進んでいたか）
@@ -526,6 +526,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   let travel = 0;
   const tmp = new THREE.Vector3();
   R.speedMul = 1; R.roadSeams = OFF.seam ? null : roadSeams;
+  // 1 か所の例外で画が固まらないように（docs/102）：コマの中の持ち場ごとに受け止め、残りの持ち場と描画は続ける（旧：combat・present・fx のどれかが投げると、その後の全部＝描画も飛び、毎コマ投げれば画が凍った。
+  //   入口の try/catch は最後の砦として残す）。持ち場ごとに最初の 3 回と 600 回ごとだけ記録し、数は L.subErr（持ち場別は L.subErrBy）・落ちる直前の記録（crumb の errs）へ
+  const SUBE = L.subErrBy = {}; const G = (k, f) => { try { f(); } catch (e) { L.subErr = (L.subErr || 0) + 1; const c = SUBE[k] = (SUBE[k] || 0) + 1; if (c <= 3 || c % 600 === 0) { console.error('[slice] コマの「' + k + '」で例外（' + c + ' 回目）', e); if (L.crumbErr) L.crumbErr(k + ' ' + (e && e.message)); } } };
   L.tick = (rdt, draw = true) => {
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
     const stopF = clash.frame();   // 止めのコマ（clash.js）：判定の時計を進めない。街・火花・カメラの寄せは fx.held() で止まる
@@ -540,7 +543,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     // 車輪と継ぎ目（docs/78 §24）：乗り手の世界の z・流速を音へ（R.roll）。板が継ぎ目を越えたコマで、板の小さな突き上げ（chars.js の boardVibe）を起こす＝絵と音と板が同じ継ぎ目で揃う
     { const hx = hero.root.position.x, air = (hero.ext.jy || 0) > 0.03 || !!hero.ext.flip; R.roll = { z: cz, x: hx, v: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), air };
       if (L.rollZ !== undefined && !air) for (const sm of roadSeams(cz, L.rollZ)) if (sm.z < L.rollZ && sm.z >= cz && hx >= sm.x0 && hx <= sm.x1) hero.seamHit = true; L.rollZ = cz; }
-    R.combat.update(stopF ? 0 : dt, stopF ? 0 : rdt);
+    G('combat', () => R.combat.update(stopF ? 0 : dt, stopF ? 0 : rdt));
     if (R.combat.debug().mode === 'off' && !hero._t) { /* タイトル：主人公だけ走る（combat が update する） */ }
     // 手応えの量
     FE.kickT += rdt; FE.whiteT += rdt; FE.shadeT += rdt; FE.tintT += rdt; FE.satT += rdt;
@@ -573,13 +576,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= 1 + 0.12 * e;
     }
     U.uTime.value = R.time.real;
-    present.update(rdt);
-    fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, road: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), sim: R.combat.sim() });
-    if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); }
-    cityLod();
-    R.ui.update(rdt);
-    wipeTick(rdt); stepTick(rdt); visTick(); srTick(rdt); holdTick(); seamTick(); xfTick(rdt); xfBeforeDraw(); rampTick(rdt);
-    if (draw) { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); }
+    G('present', () => present.update(rdt));
+    G('fx', () => fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, road: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), sim: R.combat.sim() }));
+    G('amb', () => { if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); } });
+    G('city', cityLod);
+    G('ui', () => R.ui.update(rdt));
+    G('wipe', () => wipeTick(rdt)); G('step', () => stepTick(rdt)); G('vis', visTick); G('sr', () => srTick(rdt)); G('hold', holdTick); G('seam', seamTick); G('xf', () => xfTick(rdt)); G('xfb', xfBeforeDraw); G('ramp', () => rampTick(rdt));
+    if (draw) G('draw', () => { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); });
   };
   L.travel = () => travel;
   L.clearFx = clearFx; L.OFF = OFF; L.FE = FE; L.post = post; L.fx = fx; L.cam = cam; L.amb = amb; L.hero = hero; L.enemy = enemy; L.ride = ride; L.inst = inst; L.world = world; L.renderer = renderer; L.camera = camera; L.scene = scene; L.THREE = THREE;

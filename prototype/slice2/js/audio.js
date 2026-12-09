@@ -525,11 +525,15 @@
   };
 
   // ───────────────────────── 刻み ─────────────────────────
-  let wakeN = 0;
+  let wakeN = 0, needBack = false;
+  // 裏から戻った時の音の戻し（docs/102）：主音量を上げ、止めた曲と床を流し直す。ctx.resume() の約束が拒まれた・戻らないまま（iOS の 'interrupted'）でも、
+  //   後で文脈が動き出したコマ（pump）でここを呼ぶ。旧：resume の then の中だけで戻していた＝拒まれると主音量 0・曲が止まったまま、以後ずっと無音
+  const back = () => { needBack = false; if (!ctx || hidden) return; master.gain.setTargetAtTime(1, ctx.currentTime, 0.08); if (deck) deck.resume(); for (const n in beds) beds[n].resume(); };
   function pump() {
     if (!ctx || hidden) return;
     if (!live()) { if (unlocked && performance.now() - wakeN > 1200) { wakeN = performance.now(); try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ } } return; }   // iOS：電話・Siri の後は 'interrupted' のまま戻らないことがある
     unlocked = true;
+    if (needBack) back();
     autoMood();
     const st = R.state && R.state.tier; if (typeof st === 'number' && st !== tier && performance.now() - tierEvT > 250) { tier = clamp(st | 0, 0, 4); A.tier = tier; applyLevels(ctx.currentTime, 0.15); }
     if (deck) { deck.tick(); if (deck.gone && !deck.meta.loop) { deck = null; deckName = ''; } }
@@ -571,8 +575,8 @@
     ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach((e) => window.addEventListener(e, first, { capture: true, passive: true }));
     const onVis = () => {
       hidden = document.hidden; if (!ctx) return;
-      if (hidden) { master.gain.setTargetAtTime(0, ctx.currentTime, 0.015); if (deck) deck.pause(); for (const n in beds) beds[n].pause(); if (event) event.pause(); setTimeout(() => { if (hidden && ctx.state === 'running') ctx.suspend(); }, 120); }
-      else { const p = ctx.resume(); const go = () => { master.gain.setTargetAtTime(1, ctx.currentTime, 0.08); if (deck) deck.resume(); for (const n in beds) beds[n].resume(); }; if (p && p.then) p.then(go, () => {}); else go(); }
+      if (hidden) { needBack = false; master.gain.setTargetAtTime(0, ctx.currentTime, 0.015); if (deck) deck.pause(); for (const n in beds) beds[n].pause(); if (event) event.pause(); setTimeout(() => { if (hidden && ctx.state === 'running') ctx.suspend(); }, 120); }
+      else { needBack = true; let p = null; try { p = ctx.resume(); } catch (e) { /* 次の pump で起こす */ } if (p && p.then) p.then(() => { if (needBack) back(); }, () => {}); else if (live()) back(); }
     };
     document.addEventListener('visibilitychange', onVis); window.addEventListener('pageshow', onVis);
     const B = R.bus;
@@ -618,7 +622,7 @@
   };
   A.handlesS5 = true;   // stage5.js の合成の床を止める印（ステージ5の床・雷・鯉口はここが鳴らす）
   const sidePan = () => { const e = R.enemy; try { return e && e.root ? clamp(e.root.position.x * 0.25, -0.6, 0.6) : 0; } catch (err) { return 0; } };
-  A._debug = () => ({ mood, track: deckName, paused, voices: VOICES.length, maxVoices: A.maxVoices, state: ctx && ctx.state, tier, bpm: A.bpm, pfStreak, chainN, slowOn, mem: A.mem(), beds: Object.keys(beds).filter((n) => beds[n].cur).map((n) => n + ':' + beds[n].vol.toFixed(2)),
+  A._debug = () => ({ mood, track: deckName, paused, masterGain: master ? +master.gain.value.toFixed(3) : null, needBack, hidden, voices: VOICES.length, maxVoices: A.maxVoices, state: ctx && ctx.state, tier, bpm: A.bpm, pfStreak, chainN, slowOn, mem: A.mem(), beds: Object.keys(beds).filter((n) => beds[n].cur).map((n) => n + ':' + beds[n].vol.toFixed(2)),
     fin: ctx ? { cut: +(fin.cut - ctx.currentTime).toFixed(3), ret: +(fin.ret - ctx.currentTime).toFixed(3), forced: fin.forced } : null, now: ctx && ctx.currentTime, loadMs1: A.loadMs1, loadMs: A.loadMs });
   A._test = { pump, tierChange, finisherSeq, bossEntry, amb: (t) => amb(t == null ? ctx.currentTime : t), marks: () => ({ cut: fin.cut, ret: fin.ret, forced: fin.forced, bossT, duckLock }), decode, buf, beds: () => beds, fire };
 })();

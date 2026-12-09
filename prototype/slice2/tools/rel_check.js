@@ -1,5 +1,5 @@
 // リリース基盤の検査（docs/78 §47）：本物の HTTP（localhost＝安全な文脈なので service worker が動く）で、GitHub Pages と同じ道（/project_CLEF/…）に置いて開く。
-//   node tools/rel_check.js [項目…]   項目：ext（外への要求 0・全ステージ error 0）offline（2 回目の起動を通信なしで）update（版の差し替えの流れ）nosw fail（失敗の画面）all（既定）
+//   node tools/rel_check.js [項目…]   項目：ext（外への要求 0・全ステージ error 0）offline（2 回目の起動を通信なしで）update（版の差し替えの流れ）asset（本体と資産が同時に替わる・混ざらない。docs/102）nosw fail（失敗の画面）all（既定）
 //   環境変数 STAGES=1,2 で ext の対象を絞る。結果は shots/rel_check.json に足す。
 // 配信器は tools/relserve.js（Pages と同じ道・ETag・304・404）。
 const fs = require('fs'), path = require('path');
@@ -66,6 +66,18 @@ const nAssets = () => (fs.readFileSync(path.join(SLICE2, 'sw.js'), 'utf8').match
       await o.p.close(); o = await open(c, 'stage=1'); const v2 = await mark(); const s2 = await swState(o.p);
       out.update = { before: s0 && s0.cur, check: ck, afterCheck: v1b, sameSessionReload: v1c, firstLaunch: v1a, nextLaunch: v2, after: s2 && s2.cur, errs: o.errs };
       console.log('update', JSON.stringify(out.update)); delete OVERRIDE['prototype/slice2/js/boot.js']; await c.close();
+    }
+    if (want.has('asset')) {   // 3b. 資産の差し替え（docs/102）：本体と資産が同時に変わる → 確かめても、同じ窓の読み直しでは本体も資産も古いまま → 次の起動で両方が新しい（混ざらない）
+      const { c } = await ctxOf(b); const n = nAssets(), AU = 'prototype/slice2/assets/audio/sfx/blocked.mp3';
+      const mark = () => o.p.evaluate(() => Promise.all([fetch('js/boot.js').then((r) => r.text()).then((t) => (t.includes('// v2-test') ? 'v2' : 'v1')), fetch('assets/audio/sfx/blocked.mp3').then((r) => r.arrayBuffer()).then((a) => (a.byteLength > 7881 ? 'v2' : 'v1'))]).then((x) => x.join('/')));
+      const st = (m) => console.log('  asset:', m, new Date().toISOString().slice(11, 19));
+      let o = await open(c, 'stage=1&fresh'); st('1st ready ' + o.ready); await waitSW(o.p, n); await o.p.close();
+      OVERRIDE['prototype/slice2/js/boot.js'] = '\n// v2-test\n'; OVERRIDE[AU] = 'ZZZZZZZZZZZZZZZZ';
+      o = await open(c, 'stage=1'); const a1 = await mark(); await o.p.waitForFunction('window.__kzsw && window.__kzsw.on', null, { timeout: 60000 }); const ck = await o.p.evaluate(() => window.__kzsw.check()); const a2 = await mark(); const s1 = await swState(o.p); st('check ' + JSON.stringify(ck) + ' ' + a2 + ' ' + JSON.stringify(s1 && s1.caches));
+      await o.p.reload({ waitUntil: 'domcontentloaded' }); await o.p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 300000 }); const a3 = await mark(); st('reload ' + a3);
+      await o.p.close(); o = await open(c, 'stage=1'); const a4 = await mark(); const s2 = await swState(o.p);
+      out.asset = { launch: a1, afterCheck: a2, sameSessionReload: a3, nextLaunch: a4, ok: a1 === 'v1/v1' && a2 === 'v1/v1' && a3 === 'v1/v1' && a4 === 'v2/v2', caches: s2 && s2.caches, errs: o.errs };
+      console.log('asset', JSON.stringify(out.asset)); delete OVERRIDE['prototype/slice2/js/boot.js']; delete OVERRIDE[AU]; await c.close();
     }
     if (want.has('nosw')) {   // 4. ?nosw：登録を外し、kz- のキャッシュを消す
       const { c } = await ctxOf(b); let o = await open(c, 'stage=1&fresh'); await waitSW(o.p, 1, 120000); const before = await o.p.evaluate(async () => ({ regs: (await navigator.serviceWorker.getRegistrations()).length, caches: (await caches.keys()).length })); await o.p.close();
