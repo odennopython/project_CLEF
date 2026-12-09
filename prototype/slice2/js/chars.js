@@ -419,7 +419,7 @@ function attachLook(C, ctx) {
     const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, K = Object.assign({}, LOOK0, L || {});
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
-    if (C.nat) { const sp = C.poncho ? wearSpec(C.role, name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) C.poncho.setSpec(sp, ic); }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
+    if (C.nat) { const sp = C.poncho ? wearSpec(C.role, name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { C.poncho.setSpec(sp, ic); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
       if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
@@ -510,7 +510,10 @@ async function makeVRMChar(o, gltf) {
   // 合羽（wear.js）：mir の下に置く＝左右の反転は three が面の向きごと扱う。粒は mir の局所の座標で動かす（足元の動きは慣性として渡す）
   let poncho = null; const pF = { inv: new THREE.Matrix4(), wind: [0, 0, 0], down: [0, -1, 0], shift: [0, 0, 0], k: 1, low: false }, pLast = V(), _pv = V();
   if (nat && nat.wear) { poncho = new Poncho({ s, R: rest, m: nat.wear.m, restM, bones: rawB, cm, hair: nat.wear.hair, spec: nat.wearSpec, still: !!(RV && RV.still), floor: 0.035 * s }); mir.add(poncho.group); pLast.copy(root.position); }
-  const ponchoStep = (dt) => { pF.inv.copy(mir.matrixWorld).invert();
+  const pBaked = poncho ? nat.wearProxy(poncho) : false; let pMir = false, pOff = false;   // 代役（映り込み・囲みの待ち手）には合羽を焼き込む：その間は布を描かない・計算しない（描画を足さない。docs/116 §4.3）
+  const pVis = () => { if (!poncho) return; const off = pBaked && (pMir || !!C.standOn); poncho.group.visible = !off; poncho.line.visible = !pMir && !C.standOn; if (off && !pMir) pOff = true; };
+  const ponchoStep = (dt) => { if (pBaked && C.standOn) return; if (pOff) { pOff = false; poncho.reset(); pLast.copy(root.position); }
+    pF.inv.copy(mir.matrixWorld).invert();
     _pv.set(0, -1, 0).transformDirection(pF.inv); pF.down[0] = _pv.x; pF.down[1] = _pv.y; pF.down[2] = _pv.z;
     _pv.set(_wf.x * 10, 0, PONCHO_WIND + _wf.z * 10); let l = _pv.length(); _pv.transformDirection(parent.matrixWorld).transformDirection(pF.inv); pF.wind[0] = _pv.x * l; pF.wind[1] = _pv.y * l; pF.wind[2] = _pv.z * l;
     _pv.subVectors(root.position, pLast); pLast.copy(root.position); l = _pv.length(); if (l > 1e-6) _pv.transformDirection(parent.matrixWorld).transformDirection(pF.inv); pF.shift[0] = _pv.x * l; pF.shift[1] = _pv.y * l; pF.shift[2] = _pv.z * l;
@@ -572,9 +575,9 @@ async function makeVRMChar(o, gltf) {
   C.setEdge = (on) => { C.edgeT = on ? 1 : 0; };
   C.flash = (on) => { if (on) own.uFlash.value.setRGB(hero ? 0.03 : 0.04, hero ? 0.035 : 0.018, hero ? 0.12 : 0.008); else own.uFlash.value.setRGB(0, 0, 0); };   // 当たりの瞬きの足し色。相手は旧 (0.10, 0.06, 0.03) だと珊瑚赤が肌色〜カーキに見えた（docs/75 §10.3）ので弱く赤寄りに
   C.setExpression = (e) => { const em = vrm.expressionManager; if (!em) return; for (const n of ['happy', 'angry', 'sad', 'relaxed']) { try { em.setValue(n, 0); } catch (x) { /* */ } } try { if (e === 'hurt') em.setValue('sad', 0.6); else if (e === 'triumphant') em.setValue('happy', 0.5); else if (e === 'calm') em.setValue('relaxed', 0.5); } catch (x) { /* */ } };
-  C.mirror = nat ? (on) => { nat.mirror(on); if (poncho) poncho.line.visible = !on && !C.standOn; } : (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
+  C.mirror = nat ? (on) => { nat.mirror(on); pMir = !!on; pVis(); } : (on) => { for (const m of meshes) m.visible = !on; for (const p of proxies) p.visible = on; mirrored = on; if (lo) { lo.visible = false; if (!on) setBody(lodOn); } };   // 映り込みの間は線の代役だけ。戻したら、距離で選んだ本体の形へ
   // 囲みの待ち手（docs/100 §2）：代役の形（束ねた 1 描画＋得物）で描く。番になったら本体へ。前の作り替え（?look=old）は映り込みの代役を使う
-  C.stand = nat ? (on) => { nat.stand(on); C.standOn = nat.standing(); if (poncho) poncho.line.visible = !C.standOn; } : (on) => { if (!!on === !!C.standOn) return; C.standOn = !!on; C.mirror(!!on); };
+  C.stand = nat ? (on) => { nat.stand(on); C.standOn = nat.standing(); pVis(); } : (on) => { if (!!on === !!C.standOn) return; C.standOn = !!on; C.mirror(!!on); };
   C.setFacing = (f) => { mir.scale.x = f < 0 ? -1 : 1; };   // 向き：主人公は相手の側（E.side）、相手は主人公の側（−E.side）。猫足は左から、無風は第二形で左右を入れ替える（combat.js の switchSide）
   C.syncTo = () => {};
   C.glint = (dur) => { C.glintUntil = performance.now() / 1000 + (dur || 0.1); };
@@ -591,7 +594,7 @@ async function makeVRMChar(o, gltf) {
     if (nat) return { meshes: meshes.length, tris: tris + nat.info.vrmTris + (poncho ? poncho.tris * 2 : 0), poncho: poncho ? poncho.tris : 0, native: true, vrmDraws: nat.info.vrmDraws, atlasPx: 0, atlasMB: nat.info.texMB, springJoints: joints.length };
     return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (poncho) poncho.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
-  C.poncho = poncho; C.setTrim = (lv) => { const t = trimOf(lv); C.trimLv = t[0]; if (poncho && hero) poncho.setTrim(t[1], t[2]); return t; };   // 主人公の合羽の縁の色（Lv の節目。成長の担当が呼ぶ。docs/110 §4・docs/116）
+  C.poncho = poncho; C.setTrim = (lv) => { const t = trimOf(lv); C.trimLv = t[0]; if (poncho && hero) { poncho.setTrim(t[1], t[2]); nat.wearLook(poncho); } return t; };   // 主人公の合羽の縁の色（Lv の節目。成長の担当が呼ぶ。docs/110 §4・docs/116）
   C.nat = nat; C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
   else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d)); }); } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）

@@ -192,11 +192,11 @@ function mirrorProxy(vrm, cm) {
 //   遊ぶ距離（画の高さの 1/5 以下）で本体との違いが目立たないこと：服の色（頂点の色＝染めは本体と同じ）と輪郭と得物を残す。骨の重みは元の頂点のまま（スキンが効く）。
 //   元の頂点の番号を aSrc に残し、染め直し（dyeMirror）は映り込みの代役の色をそのまま写す。
 const STAND_TRIS = 3200;
-function standProxy(mirM, s) {
+function standProxy(mirM, s, target = STAND_TRIS) {
   if (!mirM) return null; const t0 = performance.now(), g0 = mirM.geometry, n = g0.attributes.position.count, nf = g0.index.count / 3;
   const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'uv', 'color']) g.setAttribute(k, g0.attributes[k]);
   const src = new Float32Array(n); for (let i = 0; i < n; i++) src[i] = i; g.setAttribute('aSrc', new THREE.BufferAttribute(src, 1)); g.setIndex(g0.index);
-  const hg = lineHull(g, { body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep: Math.min(1, STAND_TRIS / nf), maxErr: 0.05 * s, pad: 0, flip: 0.5, wPen: 2e-5 * s * s, cPen: 4e-5 * s * s, uvPen: 0 });
+  const hg = lineHull(g, { body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep: Math.min(1, target / nf), maxErr: 0.05 * s, pad: 0, flip: 0.5, wPen: 2e-5 * s * s, cPen: 4e-5 * s * s, uvPen: 0 });
   const me = new THREE.SkinnedMesh(hg, mirM.material); me.bind(mirM.skeleton, mirM.bindMatrix); me.frustumCulled = false; me.visible = false; me.userData.nlStand = true; mirM.parent.add(me);
   mirM.userData.standM = me; me.userData.ms = Math.round(performance.now() - t0); return me;
 }
@@ -207,7 +207,8 @@ function dyeMirror(me, NU) {
   const dye = (i, c, w, lift) => { const r = a[i], g = a[i + 1], b = a[i + 2], l = Math.max(0, L(r, g, b)), k = (1 - lift) * Math.pow(l, 0.8) * 1.12 + lift * (0.45 + 0.62 * Math.pow(l, 0.6)); a[i] = r + (c.r * k - r) * w; a[i + 1] = g + (c.g * k - g) * w; a[i + 2] = b + (c.b * k - b) * w; };
   const W = NU.uNlDyeW.value, Lf = NU.uNlDyeL.value, H = NU.uNlHair.value, hw = NU.uNlHairW.value, sw = NU.uNlSkinW.value, sk = NU.uNlSkin.value;
   for (let v = 0, i = 0; v < kd.length; v++, i += 3) { a[i] = raw[i]; a[i + 1] = raw[i + 1]; a[i + 2] = raw[i + 2]; const k = kd[v];
-    if (k === 9) { const T = NU.uNlDyeT.value, B = NU.uNlDyeB.value, W3 = NU.uNlWear3.value, r = a[i] * 1.28, g = a[i + 1], b = a[i + 2]; a[i] = ((T.r + (B.r - T.r) * g) * (1 - b) + W3.r * b) * r; a[i + 1] = ((T.g + (B.g - T.g) * g) * (1 - b) + W3.g * b) * r; a[i + 2] = ((T.b + (B.b - T.b) * g) * (1 - b) + W3.b * b) * r; }   // 下の服（nlTint の NL_WEAR の写し）
+    if (k === 10) { const wc = me.userData.wearCol; if (wc) { const r = a[i], g = a[i + 1], b = a[i + 2]; a[i] = wc[0].r * r + wc[1].r * g + wc[2].r * b; a[i + 1] = wc[0].g * r + wc[1].g * g + wc[2].g * b; a[i + 2] = wc[0].b * r + wc[1].b * g + wc[2].b * b; } }   // 焼き込んだ合羽（重み＝布・縁・裏。wearProxy）
+    else if (k === 9) { const T = NU.uNlDyeT.value, B = NU.uNlDyeB.value, W3 = NU.uNlWear3.value, r = a[i] * 1.28, g = a[i + 1], b = a[i + 2]; a[i] = ((T.r + (B.r - T.r) * g) * (1 - b) + W3.r * b) * r; a[i + 1] = ((T.g + (B.g - T.g) * g) * (1 - b) + W3.g * b) * r; a[i + 2] = ((T.b + (B.b - T.b) * g) * (1 - b) + W3.b * b) * r; }   // 下の服（nlTint の NL_WEAR の写し）
     else if (k === 1) dye(i, NU.uNlDyeT.value, W.x, Lf.x); else if (k === 2) dye(i, NU.uNlDyeB.value, W.y, Lf.y); else if (k === 3) dye(i, NU.uNlDyeS.value, W.z, Lf.z);
     else if (k === 4 && hw > 0) { _c3.setRGB(a[i], a[i + 1], a[i + 2]); const [h, s0, v0] = _hsv(_c3); _rgb(((h + H.x) % 1 + 1) % 1, Math.min(1, Math.max(0, s0 * H.y)), v0 * H.z, _c3); a[i] += (_c3.r - a[i]) * hw; a[i + 1] += (_c3.g - a[i + 1]) * hw; a[i + 2] += (_c3.b - a[i + 2]) * hw; }
     else if (k === 5) { const gg = L(a[i], a[i + 1], a[i + 2]); a[i] = (a[i] + (gg * 1.02 + 0.02 - a[i]) * sw) * sk.x; a[i + 1] = (a[i + 1] + (gg + 0.02 - a[i + 1]) * sw) * sk.y; a[i + 2] = (a[i + 2] + (gg + 0.02 - a[i + 2]) * sw) * sk.z; } }
@@ -338,7 +339,7 @@ export async function buildNative(vrm, rr, rig, o) {
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
   const gear = buildGear(vrm, rr, rig, hero ? { wear: WR } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
   const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
-  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null, standM = mirM ? standProxy(mirM, rig.s) : null;   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
+  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
   const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
@@ -350,8 +351,26 @@ export async function buildNative(vrm, rr, rig, o) {
   const gearLine = gear.meshes[1], gearMesh = gear.meshes[0];
   const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))); } };
   const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, standTris: standM ? standM.geometry.index.count / 3 : 0, standMs: standM ? standM.userData.ms : 0, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
+  // 代役（映り込み・囲みの待ち手）の合羽：組が替わるたびに、位置（裾の長さ・頭巾）と色を写し直す
+  const wearLook = (pc) => { if (capeV0 < 0) return; const P = pc.proxyPos(false), A = mirM.geometry.attributes.position; A.array.set(P, capeV0 * 3); A.needsUpdate = true;
+    if (standM) { const sa = standM.geometry.attributes.aSrc.array, SP = standM.geometry.attributes.position; for (let i = 0; i < sa.length; i++) { const j = (sa[i] - capeV0) * 3; if (j >= 0) SP.setXYZ(i, P[j], P[j + 1], P[j + 2]); } SP.needsUpdate = true; }
+    const c = pc.col; mirM.userData.wearCol = [c.cloth, pc.spec.band === 'none' ? c.cloth : c.trim, c.lining]; dyeMirror(mirM, NU); };
+  // 合羽（wear.js の Poncho）を、代役の形へ焼き込む：骨に付けた円錐と頭巾を束ねる（描画を足さない）。待ち手の代役（3200 三角形）はそのあとで作る。戻り値：焼き込めたか
+  const wearProxy = (pc) => { if (!mirM || !WOK) return false; if (capeV0 >= 0) return true; const sh = pc.proxyShape(), P = pc.proxyPos(true), g0 = mirM.geometry, n = sh.n, n0 = g0.attributes.position.count, sk = mirM.skeleton, bi = (nm) => sk.bones.indexOf(pc.o.bones[nm]);
+    const ok = sh.b1.every((nm) => bi(nm) >= 0) && bi('hips') >= 0;
+    const mk = (ref) => { const g2 = new THREE.BufferGeometry(); for (const k in ref.attributes) { const a0 = ref.attributes[k], q = a0.itemSize, arr = new a0.array.constructor(n * q), sc = a0.normalized && !(arr instanceof Float32Array) ? Math.pow(2, 8 * arr.BYTES_PER_ELEMENT) - 1 : 1;
+        for (let i = 0; i < n; i++) { const o = i * q; if (k === 'position') { arr[o] = P[i * 3]; arr[o + 1] = P[i * 3 + 1]; arr[o + 2] = P[i * 3 + 2]; } else if (k === 'normal') { arr[o] = sh.nrm[i * 3]; arr[o + 1] = sh.nrm[i * 3 + 1]; arr[o + 2] = sh.nrm[i * 3 + 2]; } else if (k === 'color') { arr[o] = sh.col[i * 3]; arr[o + 1] = sh.col[i * 3 + 1]; arr[o + 2] = sh.col[i * 3 + 2]; }
+          else if (k === 'skinIndex') { arr[o] = bi(sh.b1[i]); arr[o + 1] = bi(sh.b2[i]); } else if (k === 'skinWeight') { arr[o] = (1 - sh.w2[i]) * sc; arr[o + 1] = sh.w2[i] * sc; } else if (k === 'aSrc') arr[o] = n0 + i; }
+        g2.setAttribute(k, new THREE.BufferAttribute(arr, q, a0.normalized)); } g2.setIndex(sh.idx); return g2; };
+    // 待ち手の代役：体だけを潰してから（合羽の三角形ぶん少なく）、合羽を潰さずに束ねる（頭巾の顔の窓・裾の縁の色の境を残す）
+    if (!standM) { standM = standProxy(mirM, rig.s, ok ? Math.max(1600, STAND_TRIS - sh.idx.length / 3) : STAND_TRIS);
+      if (standM && ok) { const a = standM.geometry, b = mk(a), g = mergeGeometries([a, b], false); b.dispose(); if (g) { standM.geometry = g; a.dispose(); } }
+      if (standM) { parts.push(standM); info.standTris = standM.geometry.index.count / 3; info.standMs = standM.userData.ms; } }
+    if (ok) { const b = mk(g0), g = mergeGeometries([g0, b], false); b.dispose();
+      if (g) { const raw = new Float32Array((n0 + n) * 3), kd = new Uint8Array(n0 + n); raw.set(mirM.userData.raw); raw.set(sh.col, n0 * 3); kd.set(mirM.userData.kind); kd.fill(10, n0); mirM.userData.raw = raw; mirM.userData.kind = kd; mirM.geometry = g; g0.dispose(); capeV0 = n0; } }
+    if (capeV0 >= 0) wearLook(pc); else dyeMirror(mirM, NU); setMode(); return capeV0 >= 0; };
   return {
-    info, meshes: gear.meshes, NU, mats, tex: tx.tex,
+    info, meshes: gear.meshes, NU, mats, tex: tx.tex, wearProxy, wearLook,
     setLook: (K, spec) => { const c = applyDye(NU, role, K, WOK ? spec || sp : null); dyeMirror(mirM, NU); return c; },   // 返り値：その人の色（合羽の差し色）
     wear: WOK ? gear.info.wear : null, wearSpec: sp,
     tick: (C) => { NU.uNlRim.value = C.rim || 0; syncLights(); },
