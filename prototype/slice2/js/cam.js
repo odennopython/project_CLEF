@@ -430,7 +430,7 @@ export function makeCam(camera, ride, o = {}) {
       const mx = (C.px + tp[0]) / 2 - P.x, mz = (C.pz + tp[2]) / 2 - P.z; if (Math.abs(d) > 65 * DEG && Math.hypot(mx, mz) < 2.2) { cut = true; C.cutAt = C.t; C.stat.swingCut = (C.stat.swingCut || 0) + 1; } }
     const snap = !C.init || cut;
     // 継ぎ目なく（P2、docs/128）：切る所で、前のコマの画（滑っている途中ならその画）から新しい画へ、カメラを動かしてつなぐ。orbit は主人公の周りを回る（視線は主人公を通す＝塀や壁を映さない）
-    if (C.glideReq) { if (snap && C.bo) C.gl = { a: C.gl ? C.bo.slice() : [C.px, C.py, C.pz, C.lx, C.ly, C.lz, C.fov], t: 0, dur: C.glideReq.dur, orbit: !!C.glideReq.orbit }; C.glideReq = null; } else if (snap) C.gl = null;
+    if (C.glideReq) { if (snap && C.bo) C.gl = { a: C.gl ? C.bo.slice() : [C.px, C.py, C.pz, C.lx, C.ly, C.lz, C.fov], t: 0, dur: C.glideReq.dur, orbit: !!C.glideReq.orbit }; if (C.gl && C.gl.orbit && R.audio && R.audio.sfx) try { R.audio.sfx('whoosh'); } catch (er) { /* 無音でも進む */ } C.glideReq = null; }   /* 「次へ」の区切りは音で付ける（画は切らない。統括 2026-12-09） */ else if (snap) C.gl = null;
     if (snap) { C.px = tp[0]; C.py = tp[1]; C.pz = tp[2]; C.lx = tl[0]; C.ly = tl[1]; C.lz = tl[2]; C.fov = tfov; C.init = true; }
     const k = 1 - Math.exp(-dt * (C.cine ? 9 : K.camPosK));
     C.px += (tp[0] - C.px) * k; C.py += (tp[1] - C.py) * k; C.pz += (tp[2] - C.pz) * k; C.lx += (tl[0] - C.lx) * k; C.ly += (tl[1] - C.ly) * k; C.lz += (tl[2] - C.lz) * k;
