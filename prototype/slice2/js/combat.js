@@ -227,6 +227,8 @@ function makeSim(o) {
   S.skills = o.skills || {}; S.skillTeach = o.skillTeach || null;   // 解放された技（stages.js）：{ mawari, kazenori }。skillTeach＝まだ教えていない技（初めて使える瞬間に時間を止めて指の形を出す）
   const P = S.p, En = S.e;
   S.E = FT[S.ei].E;
+  const p1E = () => { const fm = FT[S.ei], b1 = fm && fm.boss && Q && (Q.get('b1w') || Q.get('b1d')); if (b1) S.E = Object.assign({}, fm.E, { ward: (fm.E.ward || 1) * (+Q.get('b1w') || 1), dmg: fm.E.dmg * (+Q.get('b1d') || 1) }); };   // 測りの口（docs/121 C-17）：ボスの第一形だけの崩れにくさ ?b1w= と被害 ?b1d=（第二形では元の値に戻す）。既定では掛からない
+  p1E();
   // 高い所（docs/78 §62：弓の立つ所。stages.js の perch＝{ x：立つ横の位置, x0：壁の内の面, y：上の高さ }）。横の位置 → 足元の高さ（道の端から壁の面までは跳びの弧）
   const PCH = (FT.find((f) => f.perch) || {}).perch || null;
   S.perch = PCH; S.vg = { viewT: 0, stat: { viewHeld: 0, viewForce: 0 } };
@@ -725,7 +727,7 @@ function makeSim(o) {
     if (m === 'staggered' && gt >= S.modeUntil) { S.pendingGap = 0; if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap * 0.6) startSwap(); else if (r() < E.away && !(S.M && S.M.type === 'iai')) setMode('retreatStart', 0); else setMode('stalk', 0.3 + r() * 0.3); }
     if (m === 'broken' && gt >= S.modeUntil) { En.B = 62; setMode('retreatStart', 0); emit('recovered'); }
     if (m === 'falling' && gt >= S.modeUntil) {
-      if (S.phase < E.phases) { S.phase++; En.B = 0; P.P = Math.max(0, P.P - 40); S.bigDone = false; S.arcK = Math.max(S.arcK, ARC.ki);   /* 第二形は転から（素直な 2 手は第一形だけ）。結の大技はもう一度 */ setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
+      if (S.phase < E.phases) { if (S.E !== FT[S.ei].E && Q && (Q.get('b1w') || Q.get('b1d'))) S.E = FT[S.ei].E; S.phase++; En.B = 0; P.P = Math.max(0, P.P - 40); S.bigDone = false; S.arcK = Math.max(S.arcK, ARC.ki);   /* 第二形は転から（素直な 2 手は第一形だけ）。結の大技はもう一度 */ setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
       else { if (S.M && S.M.type === 'duo') { const o2 = S.M.mem[1 - S.M.cur]; S.duoCarry = o2.alive ? { E: o2.E, B: o2.B, look: o2.look } : null; } modEnd(); groupDown(); setMode('victory', 9); emit('victory'); S.fightOver = { won: true, at: S.rt };
         const nx = FT[S.ei + 1]; if (nx && nx.rest && o.seamless && !o.single) emit('modRest', { dur: nx.rest, set: nx.set }); }   // 谷（docs/92）：次のセットの前に、景色を見せる滑走
     }
@@ -1111,7 +1113,7 @@ function makeSim(o) {
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
     // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
     const carry = won && S.G && FT[S.ei].foe > 0 && S.G.next >= 0 ? S.G.mem[S.G.cur = S.G.next] : null; if (S.G) S.G.next = -1; if (!carry) S.G = null;   // 囲み：一人斬った後は、決めた待ち手が番になる
-    S.E = FT[S.ei].E; S.phase = 1; S.mix = null; S.bref = 0; S.brun = 0; S.brefE = null; if (!(won && FT[S.ei].foe > 0)) P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
+    S.E = FT[S.ei].E; p1E(); S.phase = 1; S.mix = null; S.bref = 0; S.brun = 0; S.brefE = null; if (!(won && FT[S.ei].foe > 0)) P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
     S.duoLook = null; if (won && S.duoCarry && FT[S.ei].foe > 0) { S.E = S.duoCarry.E; En.B = S.duoCarry.B; S.duoLook = S.duoCarry.look; } S.duoCarry = null;   // 交互の 2 人：残った方が 2 人目として続ける（体幹も持ち越す）
     if (carry) { S.E = carry.E; En.B = carry.B; S.duoLook = carry.look; if (o.seamless) startStep(carry); else { En.x = carry.x; En.z = carry.z; En.yaw = carry.yaw; } }
     else if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）
