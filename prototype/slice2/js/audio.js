@@ -84,9 +84,11 @@
     maneki: { f: ['maneki'], lv: 0.45, jit: 0.02, pri: 2, verb: 0.3 }, taiko: { f: ['don'], lv: 0.3, jit: 0.04, pri: 0, amb: 1, verb: 0.8, lp: 700 },
   };
   // 読む組：全ステージ共通（最初の触れの直後に、戦いの音から先に）＋ステージごと
-  const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'perfect', 'ukeru', 'early', 'late', 'wind_ret', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'tell', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
-  const CORE2 = ['guard', 'uke', 'blocked', 'hurt', 'finisher', 'ret_swell', 'down', 'break', 'core', 'whoosh', 'dodge', 'ollie', 'land', 'thunk', 'thunk_b', 'thunk_c', 'roll', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter', 'counter_b', 'counter_c',
-    'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'quench', 'ear_lo', 'ear_mid', 'ear_hi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす。quench：鍛冶場（どのページからも開く）
+  //   CORE1＝最初の戦いに要る音（弾き・予兆・被弾・とどめ・素振り・斬れた・遅れ早すぎ・UI）。これが読めたら曲と床を流し始める（docs/122 §9.12）。LATE＝鍛冶場の音（最後）
+  const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'tell', 'hurt', 'finisher', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'perfect', 'late', 'early', 'ukeru', 'core', 'wind_ret', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
+  const CORE2 = ['roll', 'thunk', 'thunk_b', 'thunk_c', 'guard', 'uke', 'blocked', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter', 'counter_b', 'counter_c',
+    'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'ear_lo', 'ear_mid', 'ear_hi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす
+  const LATE = ['quench'];   // 鍛冶場（どのページからも開く）。戦いの音の後
   const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'], 2: ['crow', 'furin_noki', 'maneki', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 3: ['crow', 'clank', 'gust', 'koiguchi', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 4: ['creak', 'flap', 'clank', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
   const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town', 's2_hayashi'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
@@ -184,11 +186,13 @@
   }
   const memBytes = () => { let s = 0; for (const k in buf) s += buf[k].length * buf[k].numberOfChannels * 4; return s; };
   A.mem = () => ({ decodedBytes: memBytes(), decodedMB: +(memBytes() / 1048576).toFixed(2), sounds: Object.keys(buf).length, missing: MISSING.slice(), sampleRate: ctx ? ctx.sampleRate : 0, streams: POOL.filter((p) => p.busy).length });
-  async function loadSet(list) { for (const n of list) { if (!ctx) return; await decode(n); } }
+  //   並べて読む（同時に 6 本）。前は 1 本ずつ取って展開を待っていたので、通信の遅れ（1 本ごと）と主の糸の混み（展開の知らせを待つ順番）が足し算になっていた（docs/122 §9.12）
+  async function loadSet(list) { const q = list.slice(); const w = async () => { while (q.length && ctx) await decode(q.shift()); }; await Promise.all(Array.from({ length: Math.min(6, q.length) }, w)); }
   // ステージの組に無い物は手放す（同じページでステージが変わった時。普段はページの読み直しで全部消える）
   function releaseExcept(keep) { const k = new Set(keep); for (const n in buf) if (!k.has(n)) { delete buf[n]; delete lead[n]; delete loading[n]; } }
+  const NOTREADY = {}; A.notReady = NOTREADY;
   const EXTRA = [];   // 部隊が A.def で足した素材（全ステージで持つ）
-  A.loadStage = (n) => { const keep = CORE1.concat(CORE2, STAGE_SFX[n] || [], EXTRA); releaseExcept(keep); return loadSet(STAGE_SFX[n] || []); };
+  A.loadStage = (n) => { const keep = CORE1.concat(CORE2, STAGE_SFX[n] || [], EXTRA, LATE); releaseExcept(keep); return loadSet(STAGE_SFX[n] || []); };
 
   // ───────────────────────── <audio> の束（曲と床を流す） ─────────────────────────
   const POOL = [], POOLN = 9;
@@ -240,10 +244,10 @@
   }
 
   // ───────────────────────── 曲 ─────────────────────────
-  let deck = null, deckName = '', pendingTrack = null;
+  let deck = null, deckName = '', pendingTrack = null, firstReady = false;
   const trackOf = (m) => { const t = MOOD_TRACK[m]; return typeof t === 'function' ? t() : t; };
   function playTrack(name, fadeIn, fadeOut) {
-    if (!ctx || !POOL.length) { pendingTrack = name; return; }
+    if (!ctx || !POOL.length || !firstReady) { pendingTrack = name; return; }   // 最初の戦いの音が読めるまで曲は待つ（通信と展開を先に効果音へ）
     if (deckName === name && deck && !deck.gone) return;
     if (deck) deck.stop(fadeOut || 0.6);
     deckName = name; const M = MUSIC[name]; if (!M) { deck = null; return; }
@@ -293,7 +297,7 @@
   function route(s, dest) { if (s.dest === dest) return; try { s.out.disconnect(); } catch (e) { /* */ } s.out.connect(dest); s.out.connect(s.send); s.dest = dest; }
   function stopVoice(v) { try { v.src.stop(); } catch (e) { /* */ } }
   function play(n, o) {
-    const b = buf[n]; if (!b) { if (!loading[n] && ctx) decode(n); return null; }
+    const b = buf[n]; if (!b) { if (ctx) NOTREADY[n] = (NOTREADY[n] || 0) + 1; if (!loading[n] && ctx) decode(n); return null; }   // 読めていない：黙って飛ばす（数だけ数える＝A.notReady）
     o = o || {}; const now = ctx.currentTime;
     for (let k = VOICES.length - 1; k >= 0; k--) if (VOICES[k].end <= now) { VOICES[k].s.busy = false; VOICES.splice(k, 1); }
     const pri = o.pri || 0;
@@ -504,7 +508,7 @@
   // ───────────────────────── 床（環境音）と車輪 ─────────────────────────
   const beds = {}; let bedsOn = false, festLP = null; const WIND = { wind_soft: 1, wind_strong: 1, howl: 1 };
   function bedsStart() {
-    if (bedsOn || !ctx || !POOL.length) return; bedsOn = true;
+    if (bedsOn || !ctx || !POOL.length || !firstReady) return; bedsOn = true;
     if (S1 && !RING) festLP = filt('lowpass', 500, 0.6, ambBus);   // ステージ1：坂の下の祭り囃子（docs/100 §6、signs.js）。遠いうちは低い音だけ（太鼓）が届き、近づくほど笛と鉦が開く
     for (const n of BEDS[SN] || BEDS[0]) { const s = Stream(n, 'amb', gainNode(1, WIND[n] ? windLP : n === 's2_hayashi' && festLP ? festLP : ambBus), { loop: true, xf: 0.3 }); s.vol = 0; beds[n] = s; }
   }
@@ -672,7 +676,8 @@
     poolInit();
     if (!hidden) master.gain.setTargetAtTime(1, ctx.currentTime, 0.05);
     if (!A._loadStarted) { A._loadStarted = true; const t0 = performance.now();
-      loadSet(CORE1).then(() => { A.loadMs1 = Math.round(performance.now() - t0); return loadSet(STAGE_SFX[SN] || []); }).then(() => loadSet(CORE2)).then(() => loadSet(EXTRA.slice())).then(() => { A.loadMs = Math.round(performance.now() - t0); }); }
+      loadSet(CORE1).then(() => { A.loadMs1 = Math.round(performance.now() - t0); firstReady = true; if (ctx && !hidden) { bedsStart(); const want = pendingTrack || trackOf(mood); pendingTrack = null; if (want && deckName !== want) playTrack(want, 0.8); applyLevels(); } return loadSet(CORE2.slice(0, 4).concat(STAGE_SFX[SN] || [], CORE2.slice(4))); })   // 2 番目：車輪と継ぎ目（走り出しから鳴る）→ そのステージの音 → 残り
+        .then(() => loadSet(EXTRA.slice())).then(() => loadSet(LATE)).then(() => { A.loadMs = Math.round(performance.now() - t0); }); }
     bedsStart();
     const want = pendingTrack || trackOf(mood); pendingTrack = null; if (want && deckName !== want) playTrack(want, 0.8);
     applyLevels();
