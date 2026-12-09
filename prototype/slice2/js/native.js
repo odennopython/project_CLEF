@@ -5,6 +5,7 @@
 //   (3) 絵：assets/vrm/tex/<A|B|C>/ の KTX2（tools/vrm_tex.py・vrm_tex.mjs）へ差し替える。法線の絵（16 画素へ縮めた物）は外す。低い画質ではミップの先頭を捨てる（顔の肌と瞳は残す）。
 //   (4) 後処理の約束（post.js・grade.js）：不透明・切り抜きの材質は α＝−0.0006（人物の印。shade.js と同じ）。半透明は α を書かない（CustomBlending で α の係数を 0・1）。
 //   (5) 光：MToon は three の光を受ける。場面の ENV（shade.js：太陽の向き・色、陰の色）から平行光と環境光を毎コマ作る。陰の色（shadeColor）と硬さ（toony）は見本のまま。
+import { ktx2 } from './ktx2.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ENV, outlineOf, SHARED } from './shade.js';
@@ -242,16 +243,14 @@ function applyTex(vrm, man, tex) {
 async function loadTex(key, vrm, opt) {
   const base = 'assets/vrm/tex/' + key + '/', t0 = performance.now();
   let man; try { man = await (await fetch(base + 'tex.json')).json(); } catch (e) { console.warn('[native] 絵の一覧を読めない（見本の絵のまま）', e && e.message); return opt.keep ? { all: [], bytes: 0, man: { materials: {} }, texById: {}, ms: 0 } : { tex: [], bytes: 0 }; }
-  const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
-  const kl = new KTX2Loader().setTranscoderPath('vendor/three@0.187.0/examples/jsm/libs/basis/'); kl.setWorkerLimit(2); kl.detectSupport(RENDERER);
-  const Q = window.RIDE && window.RIDE.query; if (Q && Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = RENDERER.extensions.has('WEBGL_compressed_texture_astc');
+  const kl = await ktx2(RENDERER);   // 読み手は街の絵と共有（js/ktx2.js、docs/121 A-15。前は人物ごとに作り、変換器を別に読んでいた）
   const tex = {}, need = new Set(); for (const [mn, e] of Object.entries(man.materials)) { if (opt.skip && opt.skip.test(mn)) continue; for (const i of Object.values(e)) need.add(String(i)); }   // 装い：見本の上衣・下衣の絵は読まない
   await Promise.all([...need].filter((i) => man.images[i]).map(async (i) => { const t = await kl.loadAsync(base + i + '.ktx2'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
     if (man.images[i].role === 'matcap') t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     if (opt.drop && !FINE.test(man.images[i].name) && t.mipmaps && t.mipmaps.length > opt.drop + 3) { t.mipmaps = t.mipmaps.slice(opt.drop); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
     if (opt.lean) t.onUpdate = () => { t.mipmaps = []; t.onUpdate = null; };   // GPU へ送った後、CPU 側の画素を捨てる（main.js の街の絵と同じ）
     tex[i] = t; }));
-  kl.dispose();
+  // 読み手は共有なので捨てない（docs/121 A-15）
   for (const t of Object.values(tex)) { let b = 0, w = t.image.width, h = t.image.height; for (let l = 0; l < (t.mipmaps ? t.mipmaps.length : 1); l++) { b += Math.max(4, w >> l) * Math.max(4, h >> l); } t.userData.bytes = b; }
   if (opt.keep) { let bytes = 0; for (const t of Object.values(tex)) bytes += t.userData.bytes; return { all: Object.values(tex), bytes, man, texById: tex, ms: Math.round(performance.now() - t0) }; }
   const out = []; let bytes = 0;
