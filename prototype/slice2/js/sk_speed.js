@@ -50,8 +50,9 @@ export function makeSkSpeed(A, ride) {
   const BRW = STAGE4 ? 2.2 : STAGE5 ? 0.9 : 0.4, SZW = STAGE4 ? 1.6 : STAGE5 ? 1.2 : 1;   // しぶきの明るさ：灯りの多い夜の街で 1、暗い防波堤・夕の打ち水は控える
   // 路面の細かい物（bits、docs/121 A-2）：落ち葉・紙・貝のかけらが路面に散っていて、路面と同じ速さで流れる＝見下ろしの画でも、画を横切る物の数（縁の頻度）が増える。
   //   乗り手の板が 0.55m より近くを通ると、舞い上がって横へ散る（自分の行為に世界が応える）。しぶきと同じ点の描画に入れる＝描く回数は増えない
-  const NG = STAGE4 || STAGE5 ? 60 : 110, GWIN = 50, GBACK = 9;
-  const COLG = NOON ? [[0.30, 0.46, 0.12], [0.66, 0.58, 0.22]] : STAGE2 ? [[0.62, 0.58, 0.52], [0.62, 0.20, 0.16]] : STAGE3 ? [[0.22, 0.18, 0.10], [0.36, 0.28, 0.13]] : STAGE4 ? [[0.42, 0.46, 0.54], [0.50, 0.42, 0.24]] : STAGE5 ? [[0.50, 0.55, 0.60], [0.30, 0.33, 0.38]] : [[0.30, 0.22, 0.12], [0.45, 0.36, 0.16]];
+  const NG = STAGE4 || STAGE5 ? 26 : 48, GWIN = 50, GBACK = 9;
+  // 色はその場の路面と光に沈む色（枯れ葉の茶・濡れた暗い緑）。明るさは路面より少し上まで（A-2 の黄緑は紙吹雪・ゴミに見えた＝統括の判定。docs/121 A-3）
+  const COLG = NOON ? [[0.36, 0.26, 0.13], [0.18, 0.26, 0.11]] : STAGE2 ? [[0.38, 0.26, 0.17], [0.30, 0.16, 0.11]] : STAGE3 ? [[0.26, 0.20, 0.11], [0.16, 0.18, 0.10]] : STAGE4 ? [[0.24, 0.26, 0.31], [0.28, 0.23, 0.13]] : STAGE5 ? [[0.28, 0.31, 0.35], [0.19, 0.21, 0.25]] : [[0.24, 0.18, 0.10], [0.14, 0.15, 0.08]];
   const N = 208 + NG, pos = new Float32Array(N * 3), dat = new Float32Array(N * 4), P = [];   // dat：x 大きさ（m）、y 濃さ、z 種（0 しぶき 1 土ぼこり）、w 予備
   for (let i = 0; i < N; i++) P.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1, size: 0.03, kind: 0, gr: false });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dat, 4));
@@ -59,7 +60,7 @@ export function makeSkSpeed(A, ride) {
   const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uW: { value: new THREE.Color(...COLW) }, uD: { value: new THREE.Color(...COLD) }, uG1: { value: new THREE.Color(...COLG[0]) }, uG2: { value: new THREE.Color(...COLG[1]) } },
     vertexShader: "attribute vec4 aD; uniform vec2 uRes; varying vec4 vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aD.x * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5; gl_PointSize = aD.y < 0.004 ? 0.0 : clamp(px, 1.5, aD.z > 1.5 ? 20.0 : aD.z > 0.5 ? 34.0 : (4.5 * " + (STAGE4 ? '1.5' : '1.0') + ")); vD = aD; }",
     fragmentShader: `uniform vec3 uW, uD, uG1, uG2; varying vec4 vD; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard;
-      if (vD.z > 1.5) { float c = cos(vD.w * 37.0), sn = sin(vD.w * 37.0); vec2 r = vec2(c * q.x - sn * q.y, (sn * q.x + c * q.y) * 2.3); float a = smoothstep(1.0, 0.7, length(r * vec2(1.0, 1.0))) * vD.y; if (a < 0.02) discard; vec3 col = mix(uG1, uG2, step(0.5, fract(vD.w * 7.0))) * (0.8 + 0.4 * fract(vD.w * 13.0)); gl_FragColor = vec4(col * a, a); return; }   // 路面の細かい物：平たい小さな片
+      if (vD.z > 1.5) { float c = cos(fract(vD.w) * 37.0), sn = sin(fract(vD.w) * 37.0); vec2 r = vec2(c * q.x - sn * q.y, (sn * q.x + c * q.y) * 2.3); float a = smoothstep(1.0, 0.7, length(r * vec2(1.0, 1.0))) * vD.y; if (a < 0.02) discard; vec3 col = mix(uG1, uG2, step(0.5, fract(floor(vD.w) * 0.37 + 0.2))) * (0.8 + 0.4 * fract(floor(vD.w) * 0.61)) * (vD.x > 0.16 ? 1.35 : 1.0);   /* 舞っている間（大きさで見分ける）は光を拾って明るい */ gl_FragColor = vec4(col * a, a); return; }   // 路面の細かい物：平たい小さな片
       if (vD.z < 0.5) { float a = exp(-r2 * 2.6) * vD.y; gl_FragColor = vec4(uW * a, 0.0); }                     // しぶき：小さな明るい粒（足し）
       else { float a = exp(-r2 * 3.2) * (1.0 - r2) * vD.y; gl_FragColor = vec4(uD * a, a); } }`,                       // 土ぼこり：柔らかい薄い塊（重ね。色は掛けてある）
   }, MIX));
@@ -77,18 +78,26 @@ export function makeSkSpeed(A, ride) {
     while (acc[key] >= 1) { acc[key] -= 1; spawn(c.root.position.x + rnd(-0.12, 0.12), c.root.position.z + rnd(0, 0.3), v, wet, key === 'h' ? 1 : 0.9); } };
   // 路面の細かい物の毎コマ：路面と一緒に後ろへ流し、後ろへ抜けたら先へ置き直す。乗り手の板の近くでは舞い上げる
   let bitsInit = false;
+  // 置き場：風で溜まる所＝道の端（中央から 3.6〜5.3m）に 55%、路面の継ぎ目の上に 45%（継ぎ目は路面の絵と同じ式 R.roadSeams。世界の z ＝乗り物の z ＋ ride.position.z）
+  const PILE = [];   // 4 枚ずつの溜まり：同じ所に寄せて置く＝板が通ると、まとまって舞い上がる
+  const place = (p, z, i) => {   /* z＝null なら今の溜まりの所へ、数なら新しい溜まりを z に作る */ const pi = i >> 2; p.y = 0.015; p.air = false; p.size = rnd(0.09, 0.15); p.w = Math.floor(rnd(0, 100)) + rnd(0, 1); p.vx = p.vy = p.vz = 0;
+    if (z !== null) { let cx = (rnd(0, 1) < 0.5 ? -1 : 1) * rnd(3.6, 5.3), cz = z;
+      if (rnd(0, 1) < 0.5 && R.roadSeams) { const rz = ride.position.z, sm = R.roadSeams(z + rz - 1.2, z + rz + 1.2); if (sm.length) { const q = sm[0]; cz = q.z - rz; cx = rnd(Math.max(-4.8, q.x0), Math.min(4.8, q.x1)); PILE[pi] = { x: cx, z: cz, seam: true }; } }
+      if (!PILE[pi] || PILE[pi].z !== cz) PILE[pi] = { x: cx, z: cz, seam: false }; }
+    const c = PILE[pi]; p.x = c.x + rnd(-0.45, 0.45); p.z = c.z + (c.seam ? rnd(-0.07, 0.07) : rnd(-0.4, 0.4)); };
   const riders = () => { const Ls = L(), out = [], h = R.hero || Ls.hero, e = Ls.enemy; for (const c of [h, e]) if (c && c.root && c.root.visible && !c.disposed && !((c.ext && c.ext.jy) > 0.04)) out.push(c.root.position); return out; };
   const bitsStep = (rdt, v, gz) => {
     const on = SK.on('bits'), Ls = L(), hero = R.hero || Ls.hero; S.stat.bits = 0; S.stat.kick = S.stat.kick || 0;
     if (!on || !hero) { for (let i = 0; i < NG; i++) dat[i * 4 + 1] = 0; return; }
     const hz = hero.root.position.z, paused = R.state && R.state.paused, rs = paused ? [] : riders();
-    if (!bitsInit) { bitsInit = true; for (let i = 0; i < NG; i++) { const p = P[i]; p.on = true; p.kind = 2; p.x = rnd(-5.2, 5.2); p.z = hz + GBACK - rnd(0, GWIN); p.y = 0.015; p.air = false; p.size = rnd(0.12, 0.22); p.w = rnd(0, 1); p.vx = p.vy = p.vz = 0; } }
+    if (!bitsInit) { bitsInit = true; for (let i = 0; i < NG; i++) { const p = P[i]; p.on = true; p.kind = 2; place(p, (i & 3) === 0 ? hz + GBACK - rnd(0, GWIN) : null, i); } }
+    if (!paused) for (const c of PILE) if (c) c.z += v * rdt;   // 溜まりの中心も路面と一緒に流れる
     for (let i = 0; i < NG; i++) { const p = P[i], k3 = i * 3, k4 = i * 4;
       if (!paused) {
-        if (p.air) { p.vy -= 6 * rdt; p.vx *= 1 - Math.min(1, rdt * 1.5); p.vz += (v - p.vz) * Math.min(1, rdt * 2.5); p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; p.w += rdt * 0.35; if (p.y <= 0.015) { p.y = 0.015; p.air = false; } }
-        else { p.z += v * rdt; for (const r of rs) { const dx = p.x - r.x, dz = p.z - r.z; if (dz > -0.25 && dz < 0.55 && Math.abs(dx) < 0.55) { p.air = true; p.vx = (dx >= 0 ? 1 : -1) * rnd(0.9, 2.4); p.vy = rnd(1.3, 2.7); p.vz = v * rnd(0.35, 0.65); S.stat.kick++; break; } } }
-        if (p.z > hz + GBACK) { p.z -= GWIN; p.x = rnd(-5.2, 5.2); p.y = 0.015; p.air = false; p.size = rnd(0.12, 0.22); p.w = rnd(0, 1); } }
-      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.size * (p.air ? 1.25 : 1); dat[k4 + 1] = 0.9 * clamp((p.z - (hz + GBACK - GWIN)) / 6, 0, 1); dat[k4 + 2] = 2; dat[k4 + 3] = p.w; S.stat.bits++; } };
+        if (p.air) { p.vy -= 4.2 * rdt; p.vx *= 1 - Math.min(1, rdt * 1.2); p.vz += (v - p.vz) * Math.min(1, rdt * 1.8); p.x += (p.vx + Math.sin(p.w * 40) * 0.6) * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; p.w = Math.floor(p.w) + ((p.w % 1) + rdt * 0.9) % 1;   /* 軽い物：ゆっくり落ち、回りながら横へ揺れる */ if (p.y <= 0.015) { p.y = 0.015; p.air = false; } }
+        else { p.z += v * rdt; for (const r of rs) { const dx = p.x - r.x, dz = p.z - r.z; if (dz > -0.35 && dz < 0.8 && Math.abs(dx) < 0.95) { p.air = true; p.vx = (dx >= 0 ? 1 : -1) * rnd(1.4, 3.4); p.vy = rnd(2.2, 4.2); p.vz = v * rnd(0.2, 0.55); S.stat.kick++; break; }   /* 板の 0.95m より近くで舞い上がる（A-3：こちらを主役に。高さ 0.6〜2m） */ } }
+        if (p.z > hz + GBACK) place(p, !PILE[i >> 2] || PILE[i >> 2].z > hz - 20 ? hz + GBACK - GWIN + rnd(0, 3) : null, i); }   /* 溜まりの 1 枚目が後ろへ抜けたら溜まりごと先へ。残りは同じ溜まりへ */
+      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.size * (p.air ? 1.9 : 1); dat[k4 + 1] = 0.9 * clamp((p.z - (hz + GBACK - GWIN)) / 6, 0, 1); dat[k4 + 2] = 2; dat[k4 + 3] = p.w; S.stat.bits++; } };
   const wakeStep = (rdt, v, on) => {
     const Ls = L(), gz = A.group.position.z; let n = 0;
     if (on && rdt > 0 && !(R.state && R.state.paused)) { const wet = wetOf(), S0 = R.combat && R.combat.sim && R.combat.sim(), md = S0 ? S0.mode : '';

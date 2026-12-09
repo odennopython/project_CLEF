@@ -32,7 +32,7 @@ export function makeSkPresence(A, ride) {
         a = max(max(smoothstep(1.0, 0.75, length(b)), smoothstep(1.0, 0.7, length(h))), smoothstep(1.0, 0.7, length(t))); }
       else { float w = sin(uTime * uFlap + vT.y) * 0.75; float x = abs(q.x); float wing = abs(q.y - (x * w - 0.02 - 0.25 * w * x * x)); float th = mix(0.17, 0.05, x);   // 飛ぶ：胴と、上下に打つ翼
         a = smoothstep(th, th * 0.45, wing) * step(x, 0.96) + smoothstep(0.26, 0.12, length(q / vec2(1.0, 1.25))); a = clamp(a, 0.0, 1.0); }
-      if (a < 0.02) discard; float wingTip = vT.x > 0.5 ? smoothstep(0.45, 0.9, abs(q.x)) : 0.0; gl_FragColor = vec4(uCol * (0.85 + 0.3 * q.y) + vec3(0.30, 0.31, 0.34) * wingTip, a * vT.w); }`,
+      if (a < 0.02) discard; float wingTip = vT.x > 0.5 ? smoothstep(0.18, 0.85, abs(q.x)) : 0.0; gl_FragColor = vec4(uCol * (0.85 + 0.3 * q.y) + vec3(0.46, 0.47, 0.52) * wingTip,   /* 翼を明るく（灰色の壁の前で沈んだ。docs/121 A-3） */ a * vT.w); }`,
   }, OVER));
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 15; pts.name = 'sk_birds'; pts.visible = false; A.group.add(pts);
   const F = { st: 'idle', next: rnd(2.5, 5), z: 0, side: 1, n: 0, t: 0, count: 0, spawned: 0 };
