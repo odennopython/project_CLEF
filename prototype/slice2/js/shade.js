@@ -65,7 +65,7 @@ void main(){
   vCrkT = max(abs(aCrk.w) - .001, 0.); vCrkL = length(aCrk.xyz);
   if (uCrack.x > .001 && vCrkL > .01) {
     // 裂け：先から握りへ走る。裂けの根（s0）は崩れるほど握りへ下がり、根から先へ向けて二つに開く（開きは得物の長さに比例＋細い得物でも開いて見える下限）。とどめが入る間は大きく開く＝割れて開いた V の形
-    float k = uCrack.x, g = uCrack.y, t = vCrkT, s0 = 1. - (.14 + .72*k), o = clamp((t - s0)/max(1. - s0, .05), 0., 1.);
+    float k = uCrack.x, g = max(uCrack.y, 0.), t = vCrkT, s0 = 1. - (.14 + .72*k), o = clamp((t - s0)/max(1. - s0, .05), 0., 1.);
     vec3 dir = aCrk.xyz/vCrkL, ax = dir*sign(aCrk.w);   // dir＝この三角形の側へ開く向き、ax＝符号の無い幅の軸（native.js が w の符号に側を入れた）
     float amp = ((.02 + .05*k)*vCrkL + .045*k)*(1. + 1.3*g);
     transformed += dir*amp*o*sqrt(o);
@@ -196,7 +196,7 @@ void main(){
   float crkA = 0.;
   #ifdef USE_CRK
   if (uCrack.x > .001 && vCrkL > .01) {   // 得物の崩れ：裂け目の光（縁が欠けたぎざぎざの縦の割れ）、裂けて覗く内側、根から握りへ先走る細い罅。とどめが入る間は白熱して脈打つ
-    float k = uCrack.x, g = uCrack.y, t = vCrkT, s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(abs(uCrack.z)*10.);
+    float k = uCrack.x, gd = step(uCrack.y, -.05), g = max(uCrack.y, 0.), t = vCrkT, s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(abs(uCrack.z)*10.);
     float fw = fwidth(vUv.y) + fwidth(vUv.x)*.3 + 1e-5;
     float cl = .045 + .02*vCrkL, ci = floor(vUv.x/cl), fr = fract(vUv.x/cl);
     float jag = (hash(ci*2.3) - .5)*.006 + (fr - .5)*(hash(ci*5.9) - .5)*.012;                      // 区切りごとに折れ曲がる裂け目（ぎざぎざ）
@@ -209,6 +209,7 @@ void main(){
     if (t > s0 && hash(bi*4.7) < .3 + .5*k) m = max(m, (1. - smoothstep(w*.4, w*1.1, abs(vUv.x - bc - abs(vUv.y)*(hash(bi*8.1) - .5)*2.)))*(1. - smoothstep(.006, .02 + .01*k, abs(vUv.y))));
     float inner = gl_FrontFacing ? 0. : step(s0 - .02, t);                                            // 裂けて覗く内側（閉じた形の裏の面は、裂けの中でしか見えない）
     vec3 hot = mix(vec3(2.6, 2.3, 1.8), vec3(3.4, 2.1, .9), .3 + .7*g)*(.9 + 1.1*k + g*(1.6 + 1.8*pl));
+    hot *= mix(1., .1, gd);   // uCrack.y が負＝守りの区間の「光らない割れ」（質感 B、docs/121 B-8：裂け目の内側の白熱は、割れ 0.85・光 0 でも橙〜白に強く光り、まだ斬れない相手で「とどめが入る」と紛れた）
     float mpp = length(fwidth(vWp)); hot *= clamp(mpp/.0045, 1., mix(1.5 + 1.4*sh, 2.6 + .9*sh, g));                              // 画面で小さい得物ほど強く光らせる（ブルームのにじみで、細い刃でも遠目に読める。寄りの画では増やさない）
     // 表の面の割れ線は焦げた暗い線（芯だけ熾火の色）＝光るのは裂け目の内側だけ。とどめでも得物の表は光らない（光の棒に見せない。割れて開いた形が光の縁取りで読める）
     float core = m*(1. - smoothstep(w*.12, w*.5, abs(vUv.y - jag)));
