@@ -3,7 +3,7 @@
 const { open, launch } = require('./harness');
 const STS = (process.argv[2] || '1,2,3,4,5').split(','), XQ = process.argv[3] ? '&' + process.argv[3] : '';
 (async () => { const b = await launch();
-  for (const st of STS) for (const zq of ['', '&swzan=0']) { const { p, errs } = await open(b, 390, 844, 1, `stage=${st}&set=boss&autostart&seed=7&q=high&noteach&fresh&nosave=1${zq}${XQ}`);
+  for (const st of STS) for (const zq of (process.env.ZQ !== undefined ? [process.env.ZQ] : ['', '&swzan=0'])) { const { p, errs } = await open(b, 390, 844, 1, `stage=${st}&set=boss&autostart&seed=7&q=high&noteach&fresh&nosave=1${zq}${XQ}`);
     await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 1500; i++) { L.tick(1 / 60, i % 8 === 0); const S = L.R.combat.sim(); if (S && S.mode === 'stalk') break; } for (let i = 0; i < 20; i++) L.tick(1 / 60, true); const S = L.R.combat.sim(); if (S.E && S.E.phases) S.phase = S.E.phases; S.devKill(); });
     const r = await p.evaluate(() => { const L = window.__slice, o = { calls: 0, tris: 0, atC: 0, atT: 0, zCalls: 0, zTris: 0, zAt: 0, zN: 0, sim: 0, cut: 0 };
       for (let f = 1; f <= 180; f++) { L.tick(1 / 60, true); const i = L.info, z = window.RIDE.swords.sujiState(), cb = L.cityLod && L.cityLod.CB;
