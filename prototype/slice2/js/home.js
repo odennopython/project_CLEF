@@ -101,7 +101,8 @@
   // 行き先の URL（ステージは世界ごと読み直す。画質など手で付けた値は残す）
   const urlFor = (n, cp) => { const p = new URLSearchParams(); if (n === 'ring') p.set('ring', '1'); else p.set('stage', String(n)); if (cp) p.set('cp', String(cp)); p.set('card', '1');
     for (const k of ['q', 'dpr', 'stats']) if (Q.has(k) && !(k === 'q' && PREF.q !== 'auto')) p.set(k, Q.get(k)); return location.pathname + '?' + p.toString(); };
-  const homeUrl = () => { const p = new URLSearchParams(); for (const k of ['dpr', 'stats']) if (Q.has(k)) p.set(k, Q.get(k)); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
+  const HKEY = 'kazekiri.home.v1';   // ホームを開いた印（docs/125 §15 案 B：初めての人は章の札から。ホームは「ホームへ」を押した時か、ステージ 1 クリアの後）
+  const homeUrl = () => { try { localStorage.setItem(HKEY, '1'); } catch (e) { /* */ } const p = new URLSearchParams(); for (const k of ['dpr', 'stats']) if (Q.has(k)) p.set(k, Q.get(k)); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
   // 読み直しの前に空の色で覆う（次のページの一枚目と同じ色＝切れ目が見えない）
   const leaveTo = (url, sky) => { const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
     v.style.cssText = 'position:fixed;inset:0;z-index:60;opacity:0;transition:opacity 420ms cubic-bezier(.5,0,.75,0);background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 52%,var(--sky-c) 64%,var(--sky-d) 100%)';
@@ -140,6 +141,25 @@
     ENT.sort((x, y) => (x.order - y.order) || (x.id < y.id ? -1 : 1)); if (homeEl && homeEl._refresh) homeEl._refresh(); return o; };
   H.removeEntry = (id) => { const i = ENT.findIndex((x) => x.id === id); if (i >= 0) ENT.splice(i, 1); if (homeEl && homeEl._refresh) homeEl._refresh(); };
   H.entries = () => ENT.slice();
+  // ── 段階で開く（docs/125 §15）：入口は、開いた時に初めて現れる（持っていない物・選べない物を並べない）。現れた時は一度だけ風で吹き込み、開くまで紅の点 ──
+  //   刀＝最初に打った後、鍛冶場＝入口の locked が解けた時（ステージ 1 クリア）、修練＝最初の負けかステージ 1 クリア、ステージ＝ステージ 1 クリア。他の担当の入口（id が下に無い物）は今まで通り
+  const GATE = {
+    swords: () => { const W = R.swords; try { return !W || W.owned().length > 1 || !!(W.state && W.state().pulls > 0); } catch (e) { return true; } },
+    forge: (e) => !val(e.locked),
+    dojo: () => { const S = SG(); if (!S) return true; return S.cleared(1) || Object.values(S.progress.st).some((x) => x && x.deaths > 0); },
+    stage: () => { const S = SG(); return !S || Object.keys(S.progress.cleared).length > 0; },
+  };
+  if (Q.has('allent')) for (const k of Object.keys(GATE)) GATE[k] = () => true;   // 確かめ用：段階を外す
+  const EKEY = 'kazekiri.ent.v1';   // { id: 1＝現れた（まだ開いていない）・2＝開いた }
+  const entSeen = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(EKEY) || 'null'); } catch (e) { /* */ } return o && typeof o === 'object' ? o : null; })() || {};
+  const entSave = () => { try { localStorage.setItem(EKEY, JSON.stringify(entSeen)); } catch (e) { /* 覚えられなくても進む */ } };
+  { let have = true; try { have = localStorage.getItem(EKEY) != null; } catch (e) { /* */ } if (!have && !progressAny()) entSave(); }   // 新しい保存：ここで印を作る（下の「前からの保存」の扱いと分ける）
+  const gateOk = (e) => { const g = GATE[e.id]; try { return !g || !!g(e); } catch (er) { return true; } };
+  let entInit = false;
+  const entShown = () => { const v = ENT.filter((e) => !val(e.hidden) && gateOk(e));
+    if (!entInit) { entInit = true; let have = false; try { have = localStorage.getItem(EKEY) != null; } catch (e) { have = true; }
+      if (!have && progressAny()) { v.forEach((e) => { entSeen[e.id] = 2; }); entSave(); } }   // 前からの保存（この仕組みより前に遊んだ人）：今見えている物は、吹き込みも点も出さない
+    return v; };
   H.refresh = () => { if (homeEl && homeEl._refresh) homeEl._refresh(); };
 
   // ── 成長の値（R.meta、docs/110 §7）：あれば読む。無ければ隠す。経験値の線は R.meta.xpRate()（0〜1）か、xp() と need()／xpNeed()／next() の比 ──
@@ -166,7 +186,7 @@
     const top = $('div', 'top rise'); top.style.setProperty('--i', 0); L.appendChild(top);
     const stat = $('div', 'stat'); top.appendChild(stat);
     const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); top.appendChild(cfg);
-    const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m; if (!m) return;
+    const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m || (m.lv <= 1 && !m.tama && !m.rate); if (stat.hidden) return;   // Lv・玉鋼は、最初に増えた時から（docs/125 §15）
       stat.appendChild($('div', 'lv', `<span class="l">Lv</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`));
       if (m.tama != null) { const tb = btn('tama', `<span class="ic">${ICON.tama}</span><b class="num">${fmt(m.tama)}</b><i class="plus" aria-hidden="true"></i>`, () => H.openShop('home'), { snd: 'ui_move' }); tb.setAttribute('aria-label', '玉鋼 ' + fmt(m.tama) + '。玉鋼を買う'); stat.appendChild(tb); } };
     const m = $('div', 'menu'); L.appendChild(m);
@@ -179,12 +199,15 @@
     const ents = $('div', 'ents subs rise'); ents.style.setProperty('--i', 4); m.appendChild(ents);   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名
     const hint = $('p', 'lockhint rise'); hint.style.setProperty('--i', 5); m.appendChild(hint);
     let hintId = null;
-    const drawHint = (flash) => { const e = ENT.find((x) => x.id === hintId && val(x.locked)) || ENT.find((x) => !val(x.hidden) && val(x.locked)); hint.hidden = !e; if (!e) return;
+    const drawHint = (flash) => { const vis = entShown(), e = vis.find((x) => x.id === hintId && val(x.locked)) || vis.find((x) => val(x.locked)); hint.hidden = !e; if (!e) return;
       hint.innerHTML = `<b>${val(e.label)}</b>${val(e.lockHint) || 'まだ開いていません'}`; if (flash) { hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash'); } };
     const drawEnts = () => { ents.innerHTML = '';
-      ENT.filter((e) => !val(e.hidden)).forEach((e) => { const lk = !!val(e.locked);
-        const b = btn('ent' + (lk ? ' lock' : ''), `<span class="ic">${e.icon || ICON[e.id] || ICON.dot}${!lk && val(e.badge) ? '<i class="new"></i>' : ''}</span><span class="nm">${val(e.label)}</span>`, () => { if (lk) { hintId = e.id; drawHint(true); return; } if (typeof e.onOpen === 'function') e.onOpen({ from: 'home' }); }, { snd: lk ? 'ui_back' : 'ui_move' });
+      let fresh = 0; entShown().forEach((e) => { const lk = !!val(e.locked), arrive = !lk && !entSeen[e.id]; if (arrive) { entSeen[e.id] = 1; fresh++; }
+        const dot = !lk && (val(e.badge) || entSeen[e.id] === 1);
+        const b = btn('ent' + (lk ? ' lock' : '') + (arrive ? ' arrive' : ''), `<span class="ic">${e.icon || ICON[e.id] || ICON.dot}${dot ? '<i class="new"></i>' : ''}</span><span class="nm">${val(e.label)}</span>`, () => { if (lk) { hintId = e.id; drawHint(true); return; } if (entSeen[e.id] !== 2) { entSeen[e.id] = 2; entSave(); } if (typeof e.onOpen === 'function') e.onOpen({ from: 'home' }); }, { snd: lk ? 'ui_back' : 'ui_move' });
+        if (arrive) b.style.setProperty('--d', (0.9 + 0.22 * (fresh - 1)).toFixed(2) + 's');   // 吹き込みは、ホームの文字が入った後に 1 つずつ
         if (lk) b.setAttribute('aria-disabled', 'true'); b.dataset.id = e.id; ents.appendChild(b); });
+      if (fresh) entSave(); ents.hidden = !ents.children.length;
       drawHint(false); };
     L._refresh = () => { try { drawStat(); drawEnts(); } catch (e) { console.error('[home]', e); } }; L._refresh();
     L._go = () => pr.click();
@@ -207,6 +230,9 @@
     t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span><span class="tm vt rise" style="--i:5">${sc.tm}</span>`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
     { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } if (!seen) L.appendChild($('p', 'kz-taplb rise', '触れて始める')); }
+    // 音が鳴る事の知らせ（初めての起動で一度だけ。印だけ、文字なし）：iOS は消音スイッチに従う（docs/01 2026-12-01）ので、無音のまま始まる人に「この遊びは音がある」を先に見せる
+    { let seen = true; try { seen = localStorage.getItem('kazekiri.seen.snd') === '1'; localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) { /* */ }
+      if (!seen && H.firstRun) { const m = $('div', 'kz-snd', '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19h7l10-8v26l-10-8H9z"/><path d="M32 18c2.4 3.4 2.4 8.6 0 12"/><path d="M37 13.5c4.6 6 4.6 15 0 21"/></svg>'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', '音が鳴ります'); L.appendChild(m); } }
     const cp = +(Q.get('cp') || 0), ok = n === 'ring' || reachedCps(n).includes(cp) ? cp : 0;
     let gone = false; const go = () => { if (gone) return; gone = true; sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => startHere(ok), 160); };
     L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (er) { /* */ } go(); });
@@ -416,7 +442,7 @@
   const exitShow = (delay) => { if (!host) return; if (!exitEl) { exitEl = btn('kz-exit', 'ホームへ', () => { const S = SG(); leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }); exitEl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     host.appendChild(exitEl); exitEl.classList.remove('on'); exitAt = now() + delay; exitOn = true; };
   const exitHide = () => { exitOn = false; if (exitEl) { exitEl.classList.remove('on'); setTimeout(() => { if (!exitOn && exitEl) exitEl.remove(); }, 700); } };
-  R.bus.on('stage:clear', () => { exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !S.defs[(S.n | 0) + 1]) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
+  R.bus.on('stage:clear', () => { try { localStorage.removeItem('kazekiri.lose.v1'); } catch (e) { /* */ } exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !S.defs[(S.n | 0) + 1]) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
   R.bus.on('duel:start', exitHide); R.bus.on('title', exitHide);
   H.defeatShown = () => exitShow(1600);
 
@@ -469,7 +495,12 @@
     L.appendChild(rec);
     const bar = $('div', 'acts');
     const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (((backSet / 5) | 0) + 1) + ' 層目から' : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
-    bar.appendChild(again); bar.appendChild(btn('home', 'ホームへ', () => { leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }));
+    bar.appendChild(again);
+    // 導き（docs/125 §15）：同じ所（ステージと組）で 2 回続けて負けたら、副に「修練」を出す（弾けていなければ弾きの、弾けていれば斬りの手本へ直に）。主は「もう一度」のまま
+    { let lc = null; try { lc = JSON.parse(localStorage.getItem('kazekiri.lose.v1') || 'null'); } catch (e) { lc = null; } const here = key + ':' + at; lc = lc && lc.k === here ? { k: here, c: (lc.c | 0) + 1 } : { k: here, c: 1 }; try { localStorage.setItem('kazekiri.lose.v1', JSON.stringify(lc)); } catch (e) { /* */ }
+      if (lc.c >= 2 && !ring && R.dojo) { const id = cur0.p ? 'kiri' : 'hajiki', u = new URLSearchParams(); u.set('stage', '1'); u.set('dojo', id); u.set('dm', 'watch'); u.set('autostart', '1'); for (const k2 of ['q', 'dpr', 'stats']) if (Q.has(k2)) u.set(k2, Q.get(k2));
+        bar.appendChild(btn('home dojo', '修練', () => leaveTo(location.pathname + '?' + u.toString(), 1), { snd: 'ui_move' })); } }
+    bar.appendChild(btn('home', 'ホームへ', () => { leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }));
     L.appendChild(bar);
     LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, bar, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev, skip: loseCount > 1 ? LOSE.skip2 : LOSE.skip };
     const info = { stage: n, at, of, run: { parry: cur0.p, perfect: cur0.pf, kills: cur0.k, meters: cur0.m } }, slot = rec.querySelector('.slot');
@@ -538,6 +569,9 @@
   H.init = (h) => { host = h; rotInit(); };
   let cardDone = false;
   { let f = false; try { f = sessionStorage.getItem('kz.card') === '1'; sessionStorage.removeItem('kz.card'); } catch (e) { /* */ } if (f && Q.has('stage') && !Q.has('card')) Q.set('card', '1'); }
+  // 初めての人（docs/125 §15 案 B）：ホームを開いた印が無く、どのステージもクリアしていなければ、起動の一枚目の後はホームではなく章の札から（起動から戦いまで、選ぶ物が 0）
+  const homeOk = () => { if (Q.has('dojolist') || Q.has('dojo') || Q.has('ring') || Q.has('allent')) return true; try { if (localStorage.getItem(HKEY) === '1') return true; } catch (e) { return true; } const S = SG(); return !S || Object.keys(S.progress.cleared).length > 0; };
+  if (!homeOk() && SG() && SG().n === 1 && !Q.has('card')) { Q.set('card', '1'); H.firstRun = true; }
   H.title = (cb) => {
     if (Q.has('ending') && Q.get('stage') === '5') {   // 設定の「終幕を見る」の読み直し先（docs/125 §16）：ホームも章の札も出さず、起動の一枚目が退く時に終幕（3D）を流し、終えたらホームへ。戦いは始めない＝進み・玉鋼・経験値・記録は変わらない
       const go = () => { const s5 = R.s5; if (s5 && s5.playEnding) s5.playEnding(() => leaveTo(homeUrl()), { skip: true, replay: true }); else leaveTo(homeUrl()); };

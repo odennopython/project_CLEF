@@ -14,9 +14,10 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
   const init = (store) => `(() => { if (window.name === 'kz-flow') return; window.name = 'kz-flow'; try { localStorage.clear(); sessionStorage.clear(); ${store ? `localStorage.setItem('${KEY}', ${JSON.stringify(store)});` : ''} } catch (e) {} window.__nav = []; })();`;
   // 1. 保存なし：ホーム → 「はじめる」→ 遊びが始まる
   await step('fresh_start', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(null) }); await tick(p, 8); await p.waitForTimeout(900);
-    const a = await st(p); const label = await p.evaluate(() => document.querySelector('.kz-home .primary span').textContent);
-    await click(p, '.kz-home .primary'); await p.waitForTimeout(400); await tick(p, 30); const c = await st(p);
-    log('fresh_start', { home: a, label, after: c, errs: errs.length ? errs : 0 }); await p.context().close(); });
+    // docs/125 §15 案 B：新しい保存はホームでなく章の札から。札に触れると 1 戦目へ（選ぶ物 0）
+    const a = await st(p); const label = await p.evaluate(() => { const t = document.querySelector('.kz-card .ttl'); return t ? t.textContent : null; });
+    await p.evaluate(() => { const c = document.querySelector('.kz-card'); if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); let c; for (let i = 0; i < 40; i++) { await p.waitForTimeout(150); await tick(p, 10); c = await st(p); if (c.phase !== 'title') break; }   // 札が退いて遊びが始まるまで（5 秒まで）
+    log('fresh_start', { card: a, label, after: c, ok: a.kind === 'card' && c.phase !== 'title' && !errs.length, errs: errs.length ? errs : 0 }); await p.context().close(); });
   // 2. 途中の保存：ホームの「つづきから」＝ステージ 3 の区切り（半ば＝組 6）から、読み直さずに始まる
   await step('resume_cp', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(900);
     const label = await p.evaluate(() => document.querySelector('.kz-home .primary span').textContent); const url0 = p.url();
@@ -35,8 +36,8 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
     await p.context().close(); });
   // 4. 章の札（?stage=3&cp=5&card=1）：触れると「半ば」（組 6）から
   await step('card', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=3&cp=5&card=1', { init: init(MID), touch: true }); await tick(p, 8); await p.waitForTimeout(900);
-    const a = await st(p); await p.touchscreen.tap(195, 500); await p.waitForTimeout(300); for (let i = 0; i < 12; i++) { await tick(p, 10); await p.waitForTimeout(60); }
-    log('card', { before: a, after: await st(p), errs: errs.length ? errs : 0 }); await p.context().close(); });
+    const a = await st(p); await p.touchscreen.tap(195, 500); await p.waitForTimeout(300); let c; for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(150); c = await st(p); if (c.phase !== 'title') break; }   // 暗転の中の用意を待つ（5 秒まで。短い待ちでは機械の遅さで揺れた＝docs/125 §15）
+    log('card', { before: a, after: c, errs: errs.length ? errs : 0 }); await p.context().close(); });
   // 5. 一時停止：二本の指で軽く触れる（CDP のタッチ）→ 幕 → つづける。一本指のはじきでは出ない。区切りからやり直す
   await step('pause', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=3&autostart', { init: init(MID), touch: true }); await tick(p, 8); await tick(p, 240);
     const cdp = await p.context().newCDPSession(p);
