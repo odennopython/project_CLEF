@@ -68,17 +68,23 @@ export function makeIai(o) {
   const MK = R.stages && R.stages.dojo ? makeMokujin(THREE) : null;   // 修練：相手の姿の代わりに木人（倒れない）
   IA.mk = MK;
   const pu = present.update.bind(present);
-  present.update = (rdt) => { pu(rdt); const S = Cm.sim(); if (!S) { IA.q.length = 0; IA.pa = null; return; } try { heroTick(S); evTick(S); if (MK) MK.tick(S, getEnemy(), rdt); } catch (er) { console.error('[iai]', er); } };
+  present.update = (rdt) => { pu(rdt); const S = Cm.sim(); if (!S) { IA.q.length = 0; IA.pa = null; return; } try { heroTick(S); evTick(S); if (MK) MK.tick(S, getEnemy(), rdt, hero); } catch (er) { console.error('[iai]', er); } };
   R.iaiFx = IA;
   return IA;
 }
 
-// ── 木人（修練の相手。docs/118）：板に乗った藁と木の人形。2 描画・約 300 三角形。相手の根（enemy.root）の子にして、人物の姿は隠す ──
+// ── 木人（修練の相手。docs/118）：防具を着けた打ち込み台（K5。?mk=0 で前の藁と木の人形）。2 描画・約 1,000 三角形。相手の根（enemy.root）の子にして、人物の姿は隠す ──
 //   腕（木の棒）は相手の打ちに合わせて振る：振りかぶり（予兆の間に上げる）→ 打ち（当たりの時刻に前へ振り下ろす）。崩れた・のけぞりでは体ごと後ろへ傾く
 function makeMokujin(THREE) {
   const parts = [], add = (g, col, m) => { g.applyMatrix4(m || new THREE.Matrix4()); parts.push([g.index ? g.toNonIndexed() : g, new THREE.Color(col)]); };
   const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
   const WOOD = 0x8a5a34, WOOD2 = 0x5e3b22, STRAW = 0xd8b46a, STRAW2 = 0xb48a44, ROPE = 0x6b4a2a, BOARD = 0x2a2236;
+  // 形（K5、docs/118 §7）：剣道の防具（面・胴・垂れ・名札）を着けた打ち込み台。脚の代わりに柱、竹刀を持つ。?mk=0 で前の藁の人形
+  const MK1 = !/[?&]mk=0\b/.test(location.search);
+  const Rz = (a) => new THREE.Matrix4().makeRotationZ(a), Rx = (a) => new THREE.Matrix4().makeRotationX(a), S3 = (x, y, z) => new THREE.Matrix4().makeScale(x, y, z);
+  const M = (...ms) => ms.reduce((acc, m) => acc.premultiply(m), new THREE.Matrix4());   // 左から順に掛ける（拡大 → 回す → 動かす）
+  const AI = 0x1f2a4a, AI2 = 0x161d33, DO = 0x3a1c16, DO2 = 0x241210, GRILL = 0xb9bec8, GRILLD = 0x10131c, CANVAS = 0xe9e4d6, BAMBOO = 0xd9c58e, LEATHER = 0xe8e2d2;
+  if (!MK1) {
   add(new THREE.BoxGeometry(0.24, 0.035, 0.84), BOARD, T(0, 0.075, 0));                       // 板
   add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), WOOD2, new THREE.Matrix4().makeRotationZ(Math.PI / 2).premultiply(T(0, 0.035, 0.27)));   // 車輪の軸（前）
   add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), WOOD2, new THREE.Matrix4().makeRotationZ(Math.PI / 2).premultiply(T(0, 0.035, -0.27)));
@@ -90,6 +96,29 @@ function makeMokujin(THREE) {
   add(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 7), WOOD, T(0, 1.55, 0));                    // 首
   add(new THREE.CylinderGeometry(0.1, 0.12, 0.22, 8), STRAW2, T(0, 1.69, 0));                   // 頭（藁を束ねた形）
   add(new THREE.ConeGeometry(0.11, 0.08, 8), STRAW2, T(0, 1.84, 0));
+  } else {
+    add(new THREE.BoxGeometry(0.24, 0.035, 0.84), BOARD, T(0, 0.075, 0));                       // 板（相手と同じく板に乗る）
+    for (const z of [0.27, -0.27]) add(new THREE.CylinderGeometry(0.03, 0.03, 0.2, 6), WOOD2, M(Rz(Math.PI / 2), T(0, 0.035, z)));   // 車輪の軸
+    add(new THREE.CylinderGeometry(0.15, 0.17, 0.1, 8), WOOD2, T(0, 0.14, 0));                  // 重しの台
+    add(new THREE.CylinderGeometry(0.04, 0.05, 0.7, 7), WOOD, T(0, 0.52, 0));                   // 柱（脚の代わり）
+    add(new THREE.CylinderGeometry(0.2, 0.24, 0.3, 10), AI, M(S3(1, 1, 0.8), T(0, 0.86, 0)));   // 垂れ（腰から下がる藍の袴の形）
+    add(new THREE.BoxGeometry(0.15, 0.25, 0.04), AI2, T(0, 0.85, 0.19));                        // 垂れの前の一枚
+    add(new THREE.BoxGeometry(0.11, 0.13, 0.012), CANVAS, T(0, 0.86, 0.215));                   // 名札（白い布＝稽古の相手と分かる印）
+    add(new THREE.BoxGeometry(0.035, 0.08, 0.004), AI2, T(0, 0.865, 0.222));                    //   名札の字（一画）
+    add(new THREE.CylinderGeometry(0.205, 0.205, 0.05, 10), AI2, M(S3(1, 1, 0.8), T(0, 1.03, 0)));   // 腰の紐
+    add(new THREE.CylinderGeometry(0.17, 0.19, 0.48, 10), AI, M(S3(1, 1, 0.75), T(0, 1.27, 0)));    // 胴の下の稽古着
+    add(new THREE.CylinderGeometry(0.205, 0.195, 0.36, 12, 1, false, -Math.PI * 0.62, Math.PI * 1.24), DO, M(S3(1, 1, 0.82), T(0, 1.24, 0.006)));   // 胴（前の漆の板）
+    add(new THREE.BoxGeometry(0.3, 0.025, 0.04), DO2, T(0, 1.42, 0.155));                       //   胴の縁
+    add(new THREE.BoxGeometry(0.28, 0.12, 0.06), AI2, T(0, 1.48, 0.12));                        // 胸（革の胸当て）
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.15, 0.17, 0.2), AI, M(Rz(sx * 0.35), T(sx * 0.17, 1.47, 0)));   // 面の垂れ（肩を覆う）
+    add(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 7), WOOD, T(0, 1.58, 0));                  // 首
+    add(new THREE.CylinderGeometry(0.1, 0.125, 0.25, 10), AI, M(S3(1, 1, 0.95), T(0, 1.72, -0.01)));   // 面（布の部分）
+    add(new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), AI2, M(S3(1, 0.75, 0.95), T(0, 1.845, -0.01)));   // 面の頂
+    add(new THREE.BoxGeometry(0.17, 0.2, 0.05), GRILLD, M(Rx(-0.12), T(0, 1.73, 0.1)));         // 面金の奥（暗い）
+    for (let k = 0; k < 6; k++) add(new THREE.BoxGeometry(0.18, 0.012, 0.02), GRILL, M(Rx(-0.12), T(0, 1.645 + k * 0.034, 0.128 - k * 0.004)));   // 面金の横の格子
+    add(new THREE.BoxGeometry(0.014, 0.2, 0.02), GRILL, M(Rx(-0.12), T(0, 1.73, 0.13)));       //   縦の一本
+    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.012, 0.26, 0.012), CANVAS, M(Rz(sx * 0.12), T(sx * 0.07, 1.6, -0.11)));   // 面紐（後ろへ垂れる）
+  }
   const bake = (list) => { let n = 0; for (const [g] of list) n += g.attributes.position.count;
     const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), L = new THREE.Vector3(0.4, 0.85, 0.35).normalize(), nv = new THREE.Vector3(); let o = 0;
     for (const [g, c] of list) { const p = g.attributes.position, nn = g.attributes.normal;
@@ -99,15 +128,25 @@ function makeMokujin(THREE) {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
   const G = new THREE.Group(); G.name = 'mokujin'; const body = new THREE.Group(); G.add(body);
   const bm = new THREE.Mesh(bake(parts), mat); bm.name = 'mokujin-body'; body.add(bm);
-  parts.length = 0; add(new THREE.BoxGeometry(0.06, 0.06, 0.8), WOOD, T(0, 0, 0.4)); add(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 6), ROPE, new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(T(0, 0, 0.06)));
-  const arm = new THREE.Group(); arm.position.set(-0.2, 1.32, 0); const am = new THREE.Mesh(bake(parts), mat); am.name = 'mokujin-arm'; arm.add(am); body.add(arm);   // 右の肩（相手の向き＝+z が前）
+  parts.length = 0;
+  if (!MK1) { add(new THREE.BoxGeometry(0.06, 0.06, 0.8), WOOD, T(0, 0, 0.4)); add(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 6), ROPE, new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(T(0, 0, 0.06))); }
+  else {   // 腕＝小手と竹刀（肩の回りに振る。+z が前）
+    add(new THREE.BoxGeometry(0.11, 0.11, 0.17), AI, T(0, 0, 0.06)); add(new THREE.BoxGeometry(0.115, 0.115, 0.05), DO, T(0, 0, 0.16));   // 小手（藍の拳と革の手首）
+    add(new THREE.BoxGeometry(0.036, 0.036, 0.24), LEATHER, T(0, 0, 0.2));                     // 柄（白い革）
+    add(new THREE.CylinderGeometry(0.06, 0.06, 0.012, 10), DO2, M(Rx(Math.PI / 2), T(0, 0, 0.33)));   // 鍔
+    add(new THREE.BoxGeometry(0.03, 0.03, 0.82), BAMBOO, T(0, 0, 0.75));                       // 竹
+    add(new THREE.BoxGeometry(0.004, 0.006, 0.8), DO2, T(0, 0.017, 0.74));                     //   弦（背の黒い線）
+    add(new THREE.BoxGeometry(0.034, 0.034, 0.06), LEATHER, T(0, 0, 1.18));                    // 先革
+  }
+  const arm = new THREE.Group(); if (MK1) arm.position.set(-0.24, 1.44, 0.06); else arm.position.set(-0.2, 1.32, 0); const am = new THREE.Mesh(bake(parts), mat); am.name = 'mokujin-arm'; arm.add(am); body.add(arm);   // 右の肩（相手の向き＝+z が前）
   G.userData.keep = true;
   const MK = { G, body, arm, tilt: 0, tv: 0, roll: 0, rv: 0, swing: 0, yaw: 0, guard: 0, e: null, stat: { tris: 0 } };
   // 技ごとの応え（監査：修練は技が何をするかを見せる場）。崩し切り＝体ごと大きく後ろへ傾き、ばねで揺れ戻る。居合切り＝腕（得物）が頭の前へ上がって受けの形で止まる
   MK.react = (k) => { if (k === 'kuzushi') { MK.tv -= 9.5; MK.side = -(MK.side || -1); MK.rv += MK.side * 3.2; MK.guard = 0; } else if (k === 'iaigiri') { MK.guard = 0.85; MK.tv -= 2.2; } };
   MK.stat.tris = (bm.geometry.attributes.position.count + am.geometry.attributes.position.count) / 3;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), qR = new THREE.Quaternion(), eR = new THREE.Euler(), qG = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0.8, 0.62, 0.3).normalize());
-  MK.tick = (S, e, rdt) => { if (!e || !e.root) return;
+  const hW = new THREE.Vector3();
+  MK.tick = (S, e, rdt, hero) => { if (!e || !e.root) return;
     if (G.parent !== e.root) { e.root.add(G); MK.e = e; }
     for (const c of e.root.children) if (c !== G && c.visible) c.visible = false;   // 人物の姿・板・影は隠す（毎コマ。chars.js が戻しても隠し直す）
     if (e.cloth && e.cloth.group) e.cloth.group.visible = false; if (e.streamers) for (const st of e.streamers) if (st.group) st.group.visible = false;
@@ -121,6 +160,9 @@ function makeMokujin(THREE) {
     const tl = S.mode === 'broken' ? -0.5 : S.mode === 'staggered' ? -0.28 : S.mode === 'falling' ? -0.9 : 0;   // 崩れ＝後ろへ傾く（倒れない：落ちの間も傾くだけ。戻りは combat.js の修練の決まり）
     MK.tv += (70 * (tl - MK.tilt) - 6 * MK.tv) * dt; MK.tilt = clamp(MK.tilt + MK.tv * dt, -1.25, 0.6);   // ばね（揺れ戻る）：ω≈8.4、減衰 0.36
     MK.rv += (70 * -MK.roll - 6 * MK.rv) * dt; MK.roll = clamp(MK.roll + MK.rv * dt, -0.6, 0.6);
-    body.rotation.x = MK.tilt; body.rotation.z = MK.roll; };
+    body.rotation.x = MK.tilt; body.rotation.z = MK.roll;
+    if (MK1 && hero && hero.root) {   // 面を主人公へ向ける（K5）：相手の根は道に沿った向きのままなので、木人だけ y 回りに回す（傾き・腕の振りは木人の前後のまま）
+      hero.root.getWorldPosition(hW); e.root.updateMatrixWorld(); e.root.worldToLocal(hW); const want = Math.atan2(hW.x, hW.z); let d = want - G.rotation.y; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+      G.rotation.y += d * (1 - Math.exp(-rdt * 10)); } };
   return MK;
 }

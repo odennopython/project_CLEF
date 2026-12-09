@@ -12,6 +12,7 @@ import { buildStage3 } from './stage3.js';
 import { buildStage4 } from './stage4.js';
 import { STAGE5 } from './mat.js';
 import { buildStage5 } from './stage5.js';   // ステージ5（防波堤と灯台。docs/78 §37）
+import { DOJOBG, buildDojoBg } from './dojo_bg.js';   // 修練の場：高架の下の空き地（docs/118 §7。?dojobg=0 で前の街）
 import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
 export const WIDE = { band: 2.8, add: 2.4 };
@@ -139,6 +140,9 @@ export function buildWorld(opt, glb) {
   // ステージ5：街の部品（家・電柱・踏切など）は作っても捨てる（作る順や乱数を変えず、道だけを残す）。ここから下の街の部品は使い捨ての入れ物へ、stage5.js を呼ぶ前に空の入れ物へ戻す
   const KEEP5 = STAGE5 ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, gnd: B.gnd, wire: B.wire } : null;
   if (STAGE5) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.dec = new Batch(); B.gnd = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; }
+  // 修練の場（docs/118 §7）：ステージ5と同じく街の部品を作って捨てる（乱数・作る順は変えない）。地面と道は残す
+  const KEEPD = DOJOBG ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, wire: B.wire, sg: B.sg } : null;
+  if (DOJOBG) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.dec = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; if (B.sg) B.sg = new Batch(); }
   // ---- 地面と道 ----
   const DK = [0.34, 0.33, 0.36];
   { const gx0 = STAGE3 ? -5.6 : -400;   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
@@ -326,7 +330,10 @@ export function buildWorld(opt, glb) {
   let s5 = null;
   if (STAGE5) { B.p = KEEP5.p; B.f0 = KEEP5.f0; B.f1 = KEEP5.f1; B.fol = KEEP5.fol; B.dec = KEEP5.dec; B.gnd = KEEP5.gnd; B.wire = KEEP5.wire; B.neon = new Batch();   // 街の部品を捨てる（上の入れ物は空のまま）。防波堤と灯台を作る
     poles.length = 0; lights.length = 0; lots.length = 0; yards.length = 0; s5 = buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period: PERIOD }); }
-  let s1 = null; if (NOON) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
+  let sD = null;
+  if (DOJOBG) { Object.assign(B, KEEPD); if (!KEEPD.sg) delete B.sg; if (B.neon) B.neon = new Batch(); poles.length = 0; lights.length = 0; lots.length = 0; yards.length = 0;
+    sD = buildDojoBg({ B, WH, GL, WIDE, card: (...a) => card(...a), lights, period: PERIOD }); }
+  let s1 = null; if (NOON && !DOJOBG) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
   let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
   let s4 = null; if (STAGE4) s4 = buildStage4({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ4（docs/78 §36）
@@ -354,6 +361,7 @@ export function buildWorld(opt, glb) {
   for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex, SGT && SGT.tex]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
   if (s1) stat.stage1 = s1.stat;
+  if (sD) stat.dojo = sD.stat;
   if (s2) stat.stage2 = s2.stat;
   if (s5) { stat.stage5 = s5.stat; s5.attach(root, mats); }   // 海・灯台・飛沫・雨（stage5.js）
   if (s4) stat.stage4 = s4.stat;
