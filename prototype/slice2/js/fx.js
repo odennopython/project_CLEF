@@ -277,7 +277,32 @@ export function makeFx(o) {
     ...MUL });   // 火花の翳り（mSd）と同じ乗算・α（後処理が α で沈みを読む）
   const lineGhostG = mkLine(21); lineGhostG.material.side = THREE.DoubleSide;   // 路面の帯の芯（加算の藍）：影の落ちた暗い路面では乗算の沈みが効かなかった（shots/kc/f1g）。暗い地では芯が光り、明るい地では沈みが立つ
   F.ghostBlade = (a, b, o = {}) => { if (F.off.blade) return; F.state.ghost = { a: ride.worldToLocal(a.clone()), b: ride.worldToLocal(b.clone()), mv: o.move || V(), delay: o.delay || 0, life: o.life || 0.32, age: 0, k: o.k || 1, ga: o.ground ? ride.worldToLocal(o.ground[0].clone()) : null, gb: o.ground ? ride.worldToLocal(o.ground[1].clone()) : null, gmv: o.gmove || V() }; };   // ground：路面に落とす構えの影（横一文字。乗算の藍）
-  lineEBlade.material.side = THREE.DoubleSide;   // 帯の板は画面での向き（a→b）によって裏向きになり、片面だと消える（撮って確認）。得物の光は向きに依らず出す
+  lineEBlade.material.side = THREE.DoubleSide;
+  // 予兆の閃き（着弾の 175 ms 前。docs/121 B-10）：白い芯の外側に暗い縁を敷いた折れ線（握り → 折れの根 → 先の 2 区間）を、1 回の描画で描く。
+  //   旧は lineEBlade（足し算の 1 本の線、太さ 0.024、握りと先を結ぶ真っ直ぐな線）：遊ぶ距離で白い画素 30〜40 個、日向では路面との比 1.7、折れた得物では線が得物から外れて浮いた（B-9 の診断）。
+  //   合成は「色＋下の画×(1−覆い)」：芯は白、縁は下の画を暗くする。光は強めていない（弱めた）。画の α は触らない（後処理が使う）。
+  //   縁の効きの限り：後処理のにじみ（bloom）が白い棒の長い辺の外を埋めるので、縁は端で濃く、辺では薄い灰色に留まる（?off=bloom では 3 px の黒い縁）。日向での読みやすさの伸びは、主に白の面積（3〜5 倍）から来る。
+  const mGl = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    uniforms: { uRes: { value: new THREE.Vector2(1280, 720) }, uW: { value: 0.05 }, uCol: { value: new THREE.Color(1, 1, 1) }, uDark: { value: 1.0 } },
+    vertexShader: `attribute vec3 aB; attribute vec2 aS; uniform vec2 uRes; uniform float uW; varying vec2 vS; varying float vR;
+      void main(){ vec4 ca = projectionMatrix * modelViewMatrix * vec4(position, 1.0), cb = projectionMatrix * modelViewMatrix * vec4(aB, 1.0);
+        vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, d = sb - sa; float l = length(d); d = l > 1e-3 ? d / l : vec2(1.0, 0.0); vec2 n = vec2(-d.y, d.x);
+        vec4 c = mix(ca, cb, aS.y); float core = max(uW * uRes.y / max(c.w, 0.05), uRes.y * 0.006), edge = max(core * 2.0, uRes.y * 0.018), tot = core + edge;   // 太さは旧い線（mS）と同じ物差し（0.024 → 0.05）。その外に暗い縁の帯。遠くても芯・縁とも細りすぎない
+        gl_Position = c; gl_Position.xy += (n * aS.x * tot + d * (aS.y * 2.0 - 1.0) * core * 0.3) / uRes * c.w; vS = aS; vR = core / tot; }`,
+    fragmentShader: `uniform vec3 uCol; uniform float uDark; varying vec2 vS; varying float vR;
+      void main(){ float x = abs(vS.x), core = 1.0 - smoothstep(vR * 0.78, vR, x), edge = 1.0 - smoothstep(vR + (1.0 - vR) * 0.35, 1.0, x); gl_FragColor = vec4(uCol * core, max(core, edge * uDark)); }` });
+  const glintM = (() => { const g = new THREE.BufferGeometry(), n = 2; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3)); g.setAttribute('aB', new THREE.BufferAttribute(new Float32Array(n * 4 * 3), 3));
+    g.setAttribute('aS', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 0, -1, 1, 1, 1, -1, 0, 1, 0, -1, 1, 1, 1]), 2)); g.setIndex([0, 1, 2, 1, 3, 2, 4, 5, 6, 5, 7, 6]);
+    const m = new THREE.Mesh(g, mGl); m.frustumCulled = false; m.renderOrder = 19; m.visible = false; group.add(m);
+    m.set2 = (a0, b0, a1, b1) => { const P = g.attributes.position.array, B = g.attributes.aB.array; for (let k = 0; k < 4; k++) { P.set([a0.x, a0.y, a0.z], k * 3); B.set([b0.x, b0.y, b0.z], k * 3); P.set([a1.x, a1.y, a1.z], 12 + k * 3); B.set([b1.x, b1.y, b1.z], 12 + k * 3); } g.attributes.position.needsUpdate = g.attributes.aB.needsUpdate = true; m.visible = true; };
+    return m; })();
+  // 折れた得物の先（shade.js の割れの折れと同じ式）：得物のメッシュの先の頂点を、折れの分だけずらしてから骨で動かす。得物が無い・読めない相手は、真っ直ぐな先（e.tip）のまま
+  const _bt = new WeakMap(), _bp = new THREE.Vector3(), _sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const bentTip = (e, out) => { const uc = e.own && e.own.uCrack && e.own.uCrack.value, k = uc ? uc.x : 0, gq = uc ? Math.max(uc.y, 0) : 0, s0 = 1 - (0.14 + 0.72 * k), bend = 0.58 * _sm(0.22, 0.55, k) + 0.28 * gq + 0.55 * _sm(0.55, 0.85, k) * (1 - gq);
+    if (!(k > 0.001) || bend < 0.02) return null; let I = _bt.get(e);
+    if (I === undefined) { I = null; for (const m of (e.meshes || [])) { const at = m.geometry && m.geometry.attributes, ck = at && at.aCrk; if (!ck) continue; let bi = -1, bw = 0; for (let i = 0; i < ck.count; i++) { const w = Math.abs(ck.getW(i)), l = Math.hypot(ck.getX(i), ck.getY(i), ck.getZ(i)); if (l > 0.01 && w > bw) { bw = w; bi = i; } }
+        if (bi >= 0) { const sg = Math.sign(ck.getW(bi)) || 1, ax = new THREE.Vector3(ck.getX(bi), ck.getY(bi), ck.getZ(bi)), L = ax.length(); I = { m, i: bi, ax: ax.multiplyScalar(sg / L), L, p: new THREE.Vector3().fromBufferAttribute(at.position, bi) }; break; } } _bt.set(e, I); }
+    if (!I) return null; _bp.copy(I.p).addScaledVector(I.ax, (1 - s0) * I.L * bend); if (I.m.isSkinnedMesh && I.m.applyBoneTransform) I.m.applyBoneTransform(I.i, _bp); out.copy(_bp).applyMatrix4(I.m.matrixWorld); return s0; };   // 帯の板は画面での向き（a→b）によって裏向きになり、片面だと消える（撮って確認）。得物の光は向きに依らず出す
   F.bladeGlint = (k) => { F.state.blade = Math.max(F.state.blade || 0, k); F.state.bladeHold = 2; };   // とどめ：芯の線と、その外の淡い光の帯
   const star = { m: new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFl.clone()) }; star.m.frustumCulled = false; star.m.visible = false; star.m.renderOrder = 22; group.add(star.m); mkDark(star.m);   // 横斬りの予兆：棒の先のきらめき（フレアの1枚を使う）
 
@@ -491,15 +516,19 @@ export function makeFx(o) {
     if (bglow.m.visible) { bglow.age += rdt; const u = bglow.age / bglow.life; if (u >= 1) bglow.m.visible = false; else { const e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3); bglow.m.scale.set(bglow.size * (0.6 + 0.4 * e), bglow.size * (0.6 + 0.4 * e), 1); mBG.uniforms.uOpen.value = e; mBG.uniforms.uK.value = bglow.k * G * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.6)); } }
     // 予兆の印
     const st = ctx.st, tl = st && st.tell, e = ctx.enemy, h = ctx.hero, glint = st && st.tellGlint ? 1 : 0;
-    star.m.visible = false; lineEBlade.visible = false;
+    star.m.visible = false; lineEBlade.visible = false; glintM.visible = false;
     const S = ctx.sim, now = performance.now() / 1000;
     const camL = ride.worldToLocal(camera.getWorldPosition(V())), toCam = (q) => q.add(camL.clone().sub(q).normalize().multiplyScalar(0.07));   // 得物の光は得物の芯を通るので、そのままでは得物の面に隠れる＝カメラの側へ 7cm 寄せる（深さは見たまま＝手前の主人公には隠れる）
     if (tl && e && !F.off.tell) {
       e.tip(tmp2); const tb = toCam(ride.worldToLocal(tmp2.clone()));
       if (glint) {   // 着弾の 175ms 前：ジャストの合図（読みの合図。音 glint と同じ時刻）。第3回：光条 4 本の星形をやめ、刃の上を根元から切っ先へ走る閃き（刃文に沿う）＋切っ先の小さな丸い光へ
         const a = S && S.action, g = a ? Math.min(1, Math.max(0, 1 - (a.T - S.gt) / 0.175)) : 1, run = Math.min(1, g / 0.7);
-        e.grip(tmp); const gb = toCam(ride.worldToLocal(tmp.clone())), hd = gb.clone().lerp(tb, 0.15 + 0.85 * run), tlq = gb.clone().lerp(tb, Math.max(0, 0.15 + 0.85 * run - 0.32));
-        lineEBlade.set(tlq, hd, COL.white.clone().multiplyScalar(3.2 * G), 0.024);
+        e.grip(tmp); const gb = toCam(ride.worldToLocal(tmp.clone()));
+        // 折れ線：握り gb → 折れの根 rt（握り〜真っ直ぐな先の s0）→ 折れた先 tb2。折れていなければ 1 区間。頭 u1 は 0.15 → 1 へ走り、尾 u0 は頭の 0.45 後ろ（旧 0.32）
+        const bs = bentTip(e, tmp3), tb2 = bs != null ? toCam(ride.worldToLocal(tmp3.clone())) : tb, s0b = bs != null ? Math.max(0.05, Math.min(0.95, bs)) : 1, rt = bs != null ? gb.clone().lerp(tb, s0b) : tb;
+        const at = (u) => (u <= s0b ? gb.clone().lerp(rt, s0b > 0 ? u / s0b : 0) : rt.clone().lerp(tb2, (u - s0b) / Math.max(1e-3, 1 - s0b))), u1 = 0.15 + 0.85 * run, u0 = Math.max(0, u1 - 0.45), hd = at(u1);
+        if (u0 < s0b && u1 > s0b) glintM.set2(at(u0), rt, rt, hd); else glintM.set2(at(u0), hd, hd, hd);
+        mGl.uniforms.uCol.value.copy(COL.white).multiplyScalar(0.9 * G);   // 旧 3.2。芯が太い分、強い白はにじみ（bloom）が暗い縁を埋める（2.4・1.3 では日向で縁が見えなかった）＝白に写る下限まで下げた
         const U = star.m.material.uniforms; star.m.position.copy(hd); const sc = 0.06 + 0.07 * run; star.m.scale.set(sc, sc, 1); U.uCol.value.copy(COL.white); U.uK.value = 1.1 * G; U.uRay.value = 0; if (U.uHs) U.uHs.value = 0; if (U.uSh) U.uSh.value.set(0, 1, 0, 0); star.m.visible = true; }   // 着弾の 175ms 前：刃の先のきらり（小さく、白。人物を覆わない）。どの技も同じ＝全て弾ける
     }
     // 立ち直りの予兆（欲張りの危険）：差の終わり際、相手の得物が琥珀色に明滅する（旧は珊瑚色＝赤に近かった。赤は使わない）（色が戻る＝present.js が彩度を戻す）。路面には出さない
@@ -540,11 +569,11 @@ export function makeFx(o) {
   F.clear = () => { for (const s of sp) s.on = false; F.holdT = 0; _q.length = 0; trail.clock = 9; trail.hot = 0; bTrail.age = 9; gS.setDrawRange(0, 0); mSp.visible = mSpD.visible = false; F.stat.sparks = 0;
     for (const f of flares) { f.m.visible = false; f.m.dark.visible = false; f.age = 9; } star.m.visible = false; star.m.dark.visible = false;
     trail.on = false; trail.pts.length = 0; trail.mesh.visible = false; ribbon.visible = false; bTrail.who = null; bTrail.pts.length = 0; bTrail.mesh.visible = false;
-    bglow.m.visible = false; bglow.age = 9; hstreak.m.visible = false; for (const r of rings) { r.on = false; r.m.visible = false; } for (const a of arcs) { a.on = false; a.m.visible = false; } trail.flash = null; F.state.finLine = 0; lineFin.visible = lineFinG.visible = lineEBlade.visible = lineBlade.visible = lineGhost.visible = lineGhostD.visible = lineGhostG.visible = false; F.state.ghost = null; F.state.blade = F.state.bladeK = F.state.bladeHold = 0;
+    bglow.m.visible = false; bglow.age = 9; hstreak.m.visible = false; for (const r of rings) { r.on = false; r.m.visible = false; } for (const a of arcs) { a.on = false; a.m.visible = false; } trail.flash = null; F.state.finLine = 0; glintM.visible = lineFin.visible = lineFinG.visible = lineEBlade.visible = lineBlade.visible = lineGhost.visible = lineGhostD.visible = lineGhostG.visible = false; F.state.ghost = null; F.state.blade = F.state.bladeK = F.state.bladeHold = 0;
     for (const L of F.light) L.t = 0; MU.uFxCol.value.setRGB(0, 0, 0); MU.uFxCol2.value.setRGB(0, 0, 0); F.cleared = (F.cleared || 0) + 1; };
   // 計器（tools/white.js）：種類ごとの板。1 種類ずつ描いて「白い画素の面積と残る時間」を測る（docs/78 §17）
-  F.parts = () => ({ 火花と粒: mSp, 刃の弧: trail.mesh, 刃の先の線: ribbon, 板の軌跡: bTrail.mesh, 背の光: bglow.m, とどめの一線: lineFin, とどめの帯: lineFinG, 構えの刃の光: lineBlade, 刃の影: lineGhost, 刃の影の沈み: lineGhostD, 刃の影の帯: lineGhostG, 得物の光: lineEBlade, きらり: star.m, フレア0: flares[0].m, フレア1: flares[1].m, フレア2: flares[2].m, フレア3: flares[3].m, 横の筋: hstreak.m, 光輪0: rings[0].m, 光輪1: rings[1].m, 金の弧0: arcs[0].m, 金の弧1: arcs[1].m });
+  F.parts = () => ({ 火花と粒: mSp, 刃の弧: trail.mesh, 刃の先の線: ribbon, 板の軌跡: bTrail.mesh, 背の光: bglow.m, とどめの一線: lineFin, とどめの帯: lineFinG, 構えの刃の光: lineBlade, 刃の影: lineGhost, 刃の影の沈み: lineGhostD, 刃の影の帯: lineGhostG, 得物の光: lineEBlade, 予兆の閃き: glintM, きらり: star.m, フレア0: flares[0].m, フレア1: flares[1].m, フレア2: flares[2].m, フレア3: flares[3].m, 横の筋: hstreak.m, 光輪0: rings[0].m, 光輪1: rings[1].m, 金の弧0: arcs[0].m, 金の弧1: arcs[1].m });
   mS.uniforms.uTaper.value = 1; mS.uniforms.uCore.value = 1;   // 火花だけ：尾を細らせ、頭の芯を白熱に（線の材質は mS の写し＝写した時の 0 のまま）
-  F.setRes = (w, h, dpr) => { mS.uniforms.uRes.value.set(w, h); if (dpr) mS.uniforms.uDpr.value = dpr; lineEBlade.material.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); lineBlade.material.uniforms.uRes.value.set(w, h); lineGhost.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); };
+  F.setRes = (w, h, dpr) => { mS.uniforms.uRes.value.set(w, h); if (dpr) mS.uniforms.uDpr.value = dpr; lineEBlade.material.uniforms.uRes.value.set(w, h); mGl.uniforms.uRes.value.set(w, h); lineFin.material.uniforms.uRes.value.set(w, h); lineFinG.material.uniforms.uRes.value.set(w, h); lineBlade.material.uniforms.uRes.value.set(w, h); lineGhost.material.uniforms.uRes.value.set(w, h); ribbon.material.uniforms.uRes.value.set(w, h); bTrail.mesh.material.uniforms.uRes.value.set(w, h); };
   return F;
 }
