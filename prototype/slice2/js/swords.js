@@ -209,13 +209,21 @@
     }
   };
   const fitOf = (s) => (s.tier >= 2 ? (s.look.bright ? '#f2d27a' : '#d8b45e') : s.tier === 1 ? mix(s.look.tsuba, '#c09a52', 0.55) : mix(s.look.tsuba, '#000000', 0.1));   // 縁・頭・鯉口・鐺の金具
+  // 姿（docs/123 §10）：刀ごとの反り・刃の長さ・身幅・切先の長さ・反りの中心。[反り, 長さ, 身幅, 切先, 反りの位置（大きいほど腰反り＝手元で反る）]。1 が基準
+  //   段の基準：侍刀＝浅い反り・やや短い・細い／名刀＝基準／宝刀＝やや深く長い。国宝刀・神器刀は 1 振りずつ違う（下の表）。画面の絵（2D）だけに効く。手に持つ 3D の刀には効かせていない
+  const SG_TIER = [[0.85, 0.95, 0.95, 0.09, 0.92], [1.0, 1.0, 1.0, 0.1, 0.92], [1.15, 1.03, 1.02, 0.11, 1.0], [1.2, 1.04, 1.05, 0.12, 0.92], [1.3, 1.06, 1.0, 0.12, 1.0]];
+  const SG_ID = { suguha: [0.55, 0.95, 0.95, 0.09, 0.92], midareba: [1.1, 0.95, 1.0, 0.1, 0.85], nowaki: [0.9, 1.0, 0.9, 0.08, 0.92], hayate: [0.8, 1.04, 0.9, 0.08, 0.85], tsukikage: [1.35, 1.0, 0.95, 0.1, 1.1], karasuba: [0.7, 1.0, 1.08, 0.13, 0.92], nagi: [0.7, 1.03, 1.0, 0.1, 0.92], kagari: [1.4, 1.0, 1.08, 0.12, 0.85],
+    kunikuzushi: [1.0, 1.1, 1.3, 0.15, 0.9], yamadachi: [0.8, 1.04, 1.28, 0.16, 0.92], uminari: [1.7, 1.06, 0.95, 0.1, 1.15], kikoku: [0.45, 0.96, 1.05, 0.2, 0.92], hoshiotoshi: [1.3, 1.08, 0.9, 0.08, 0.8],
+    arashiyobi: [1.5, 1.0, 1.1, 0.13, 0.78], tsukihami: [2.0, 0.98, 0.9, 0.09, 1.0], hyakkigiri: [1.0, 0.9, 1.2, 0.14, 0.92], jinarashi: [0.7, 1.1, 1.35, 0.12, 0.92], yashamaru: [1.25, 1.02, 1.0, 0.18, 1.1],
+    murakumo: [0.12, 1.1, 1.05, 0.14, 0.92], yata: [1.4, 1.06, 1.0, 0.1, 1.2], yasakani: [2.2, 1.0, 0.92, 0.1, 1.0] };
+  const sugata = (s) => { const a = SG_ID[s.id] || SG_TIER[s.tier] || SG_TIER[1]; return { sori: a[0], len: a[1], w: a[2], kis: a[3], pos: a[4] }; };
   // 金具の陰影（docs/123 §9）：上から光が当たる丸い金物。上の縁が照り、下が陰り、底に返りの光
   const metalG = (ctx, col, y0, y1) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, mix(col, '#ffffff', 0.6)); g.addColorStop(0.2, mix(col, '#ffffff', 0.18)); g.addColorStop(0.5, col); g.addColorStop(0.84, mix(col, '#000000', 0.55)); g.addColorStop(1, mix(col, '#000000', 0.3)); return g; };
   function drawSword(ctx, s, x, y, len, o) {
     o = o || {}; const T = TIERS[s.tier], Lk = s.look, sil = !!o.sil, drawn = o.drawn == null ? 1 : o.drawn, seed = (s.i || 0) * 1.37;
-    const sori = len * 0.035, w0 = len * 0.046 * (s.id === 'yamadachi' ? 1.25 : 1) * (o.thick || 1), N = 64;   // thick＝小さい行で鞘と柄巻が読める太さ（docs/123 §9）
-    const P0 = (u) => { const xx = x - u * len, yb = y - sori * Math.sin(Math.PI * Math.min(1, u * 0.92)) - sori * 0.6 * u; return [xx, yb]; };
-    const W = (u) => w0 * (1 - 0.32 * u) * (u > 0.9 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.9) / 0.1, 2))) * 0.85 + 0.15 * (1 - (u - 0.9) / 0.1) : 1);
+    const sg = sugata(s), bl = len * sg.len, sori = len * 0.035 * sg.sori, w0 = len * 0.046 * sg.w * (o.thick || 1), N = 64, k0 = 1 - sg.kis;   // thick＝小さい行で鞘と柄巻が読める太さ（docs/123 §9）
+    const P0 = (u) => { const xx = x - u * bl, yb = y - sori * Math.sin(Math.PI * Math.min(1, 0.92 * Math.pow(u, 0.92 / sg.pos))) - sori * 0.6 * u; return [xx, yb]; };
+    const W = (u) => w0 * (1 - 0.32 * u) * (u > k0 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - k0) / sg.kis, 2))) * 0.85 + 0.15 * (1 - (u - k0) / sg.kis) : 1);
     ctx.save(); ctx.lineJoin = 'round';
     // 光（段）
     if (!sil && (o.glow || T.glow) > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gk = o.glow != null ? o.glow : T.glow; const mid = P0(0.5), gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], len * 0.62);
@@ -224,7 +232,7 @@
     const back = [], edge = [], ham = [], shin = []; for (let i = 0; i <= N; i++) { const u = i / N, p = P0(u), w = W(u); back.push(p); edge.push([p[0], p[1] + w]); shin.push([p[0], p[1] + w * 0.34]); ham.push([p[0], p[1] + w * (1 - clamp(hamonF(Lk.hamon, u, seed) * (u > 0.88 ? 0.75 : 1), 0.12, 0.7))]); }
     const path = (A, B) => { ctx.beginPath(); ctx.moveTo(A[0][0], A[0][1]); for (const p of A) ctx.lineTo(p[0], p[1]); for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i][0], B[i][1]); ctx.closePath(); };
     const vis = clamp(drawn, 0, 1);   // 抜けている所：鎺から vis まで
-    ctx.save(); if (vis < 1) { ctx.beginPath(); ctx.rect(x - len * vis - 2, y - len, len * vis + len * 2, len * 2); ctx.clip(); }
+    ctx.save(); if (vis < 1) { ctx.beginPath(); ctx.rect(x - bl * vis - 2, y - len, bl * vis + len * 2, len * 2); ctx.clip(); }
     if (sil) { path(back, edge); ctx.fillStyle = 'rgba(255,248,238,.10)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,248,238,.16)'; ctx.lineWidth = 1; ctx.stroke(); }
     else {
       const heat = clamp(o.heat || 0, 0, 1);
@@ -271,14 +279,14 @@
       if (tier >= 3) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(tx + tl - len * 0.022, ty, 1, tH); } }
     }
     // 鞘：抜いている途中（drawn < 1）は、鯉口が鎺から切先の方へ滑って離れていく
-    if (vis < 1) { ctx.globalAlpha *= vis > 0.9 ? (1 - vis) / 0.1 : 1; drawSaya(ctx, s, x - len * vis, y, len, sil, P0, W, w0, x); }
+    if (vis < 1) { ctx.globalAlpha *= vis > 0.9 ? (1 - vis) / 0.1 : 1; drawSaya(ctx, s, x - bl * vis, y, bl, sil, P0, W, w0, x, true); }
     ctx.restore();
   }
   // 鞘（koi＝鯉口の x。そこから左へ刃の長さ＋少し）。P0・W は刀の線（無ければ同じ式で作る）
-  function drawSaya(ctx, s, koi, y, len, sil, P0, W, w0, x0) {
+  function drawSaya(ctx, s, koi, y, len, sil, P0, W, w0, x0, own) {
     const Lk = s.look; x0 = x0 == null ? koi : x0; w0 = w0 || len * 0.046;
-    if (!P0) { const sori = len * 0.035; P0 = (u) => [x0 - u * len, y - sori * Math.sin(Math.PI * Math.min(1, u * 0.92)) - sori * 0.6 * u]; W = (u) => w0 * (1 - 0.32 * u); }
-    const sp = [], sp2 = [], L1 = len * 1.04; for (let i = 0; i <= 40; i++) { const xx = koi - L1 * i / 40, uu = clamp((x0 - xx) / len, 0, 1.06), p = P0(Math.min(uu, 1)), w = W(Math.min(uu, 0.85)) + w0 * 0.26; sp.push([xx, p[1] - w0 * 0.16]); sp2.push([xx, p[1] + w]); }
+    if (!P0) { const sg = sugata(s), sori = len * 0.035 * sg.sori; w0 *= sg.w; len *= sg.len; P0 = (u) => [x0 - u * len, y - sori * Math.sin(Math.PI * Math.min(1, 0.92 * Math.pow(u, 0.92 / sg.pos))) - sori * 0.6 * u]; W = (u) => w0 * (1 - 0.32 * u); } void own;
+    const sh = clamp((x0 - koi) / len, 0, 1), dy = P0(sh)[1] - P0(0)[1], sp = [], sp2 = [], L1 = len * 1.04; for (let i = 0; i <= 40; i++) { const xx = koi - L1 * i / 40, us = clamp((koi - xx) / len, 0, 1), p = P0(us), w = W(Math.min(us, 0.85)) + w0 * 0.26; sp.push([xx, p[1] + dy - w0 * 0.16]); sp2.push([xx, p[1] + dy + w]); }   // 鞘は自分の反りを保ったまま滑る（抜けた分だけ刃の線に沿って下がる）
     ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (const p of sp) ctx.lineTo(p[0], p[1]); const e = sp2[40], b = sp[40]; ctx.quadraticCurveTo(b[0] - w0 * 0.9, (b[1] + e[1]) / 2, e[0], e[1]); for (let i = 40; i >= 0; i--) ctx.lineTo(sp2[i][0], sp2[i][1]); ctx.closePath();
     ctx.fillStyle = sil ? 'rgba(255,248,238,.1)' : Lk.saya; ctx.fill();
     if (!sil) { const tier = s.tier, fit = fitOf(s);
@@ -380,7 +388,7 @@
       P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); return r; },
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },
-    paint, drawSword, drawSaya, drawTsuba, mix, rgba,
+    paint, drawSword, drawSaya, drawTsuba, sugata, mix, rgba,
     eTrail: () => E_TR,
     stat: () => ({ eq: P.eq, own: Object.keys(P.own).length, hero: sliceL() && sliceL().hero ? sliceL().hero._sw : null, enemies: sliceL() && sliceL().enemies ? Object.fromEntries(Object.entries(sliceL().enemies).map(([k, c]) => [k, c && c._sw])) : null, mods: W.mods() }),
   };

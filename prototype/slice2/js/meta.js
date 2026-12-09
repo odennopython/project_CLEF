@@ -99,8 +99,6 @@
   function noteSpend(yen) { yen = Math.max(0, Math.round(+yen || 0)); if (!yen) return; const m = monthKey(); if (!P.spent || P.spent.m !== m) P.spent = { m, yen: 0 }; P.spent.yen += yen; write(); emit('meta:spent', { yen: P.spent.yen, d: yen }); }
   const yenOf = (packId) => { let s = null; try { s = R.iap && R.iap.price ? R.iap.price(packId) : null; } catch (e) { s = null; } const n = s ? +String(s).replace(/[^0-9.]/g, '') : 0; if (n > 0) return n; const pk = PACKS.find((p) => p.id === packId); return pk ? pk.yen : 0; };
   if (R.bus) R.bus.on('iap:granted', (d) => { if (!d || !d.packId) return; syncPacks(); const pk = PACKS.find((p) => p.id === d.packId), q = pk && pk.tama > 0 && d.tama > 0 ? Math.max(1, Math.round(d.tama / (pk.tama + pk.bonus))) : 1; noteSpend(yenOf(d.packId) * q); });
-  // 1 玉鋼あたりのいちばん高い値段（円）。鍛冶場の「選び札まで最大何回（約何円）」の円は、これで上の側に丸めて出す（少なく見せない。docs/120 §10.3）
-  M.worstYenPerTama = () => { syncPacks(); return PACKS.reduce((a, p) => Math.max(a, yenOf(p.id) / Math.max(1, p.tama + p.bonus)), 0); };
   // 開発者モードの道具
   M.dev = {
     setLv: (lv) => { P.lv = clamp(lv | 0, 1, MAX); P.xp = 0; write(); emit('meta:lv', { lv: P.lv, from: P.lv, reward: 0, dev: true }); },

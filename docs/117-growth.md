@@ -146,7 +146,7 @@ bot novice、20 回ずつ。勝率は「勝った戦い ÷（勝った戦い＋�
 | 口 | 使う人 |
 |---|---|
 | `lv()`・`xp()`・`need()`・`xpRate()`・`tama()`・`stats()`、出来事 `meta:lv`・`meta:tama` | ホーム（UI） |
-| `spend(n, why)→bool`・`tama()`・`openShop(from)`・`worstYenPerTama()` | 鍛冶場（刀）。費用は `R.forge.RULE` か `R.forge.COST` から読む。`worstYenPerTama()` は、今の包みでいちばん高い 1 玉鋼あたりの円（アプリでは App Store の値段、Web では仮の値段。今は 160÷120＝1.33 円）。「選び札まで最大何回（約何円）」の円に使う |
+| `spend(n, why)→bool`・`tama()`・`openShop(from)` | 鍛冶場（刀）。費用は `R.forge.RULE` か `R.forge.COST` から読む。`worstYenPerTama()`（いちばん高い 1 玉鋼あたりの円）は 2026-12-09 に消した：出る割合の画面で円の額を出すのをやめたため（オーナーの指示、docs/119 §13.3・docs/123 §10） |
 | `add('tama', n, 'iap')`・`purchase(packId)` | iap.js |
 | `R.devExt.push(f)` | dev.js（欄を足す口） |
 | `M.homeInto(L)`・`[data-meta-slot]`・`M.statusEl()` | 予備。今は使っていない（`M.autoHome = false`） |
