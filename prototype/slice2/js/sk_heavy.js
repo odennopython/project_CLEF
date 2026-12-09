@@ -7,11 +7,12 @@
 //          斬った向きの両側へ路面の粒が走る。崩し切りは暗転なしで小さく。
 //   entry＝ボスの登場（目の拍。曲と音は質感 C の sk_flow.js と音の担当）：現れたコマ（juice の bossentry）から画を少し沈めて画角をゆっくり寄せ、構えたコマ（sk:beat の bossin）に 2 コマ落として、
 //          露出を小さく跳ねさせ、画角を広げて戻す。ボスの足元から両側へ路面の粒が走る。
+//   low＝ボスが構えた時の見上げる低い置き場（0.8 秒。相手が動き出したらすぐ戻す。entry が入っている時だけ）。
 //   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
 import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SK_B = ['shove', 'tame', 'boom', 'entry'];
+export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
   if (R.skOff) return R.skOff;
@@ -85,9 +86,21 @@ export function makeHeavy(o) {
   R.bus.on('juice', (d) => { if (d && d.kind === 'bossentry' && !off('entry')) { const T = H.tame; T.to = 0.2; T.zTo = -4; T.until = 9; T.tau = 0.5; T.zTau = 1.6; count('entry:in'); } });
   R.bus.on('sk:beat', (d) => { if (!d || d.kind !== 'bossin') return; const T = H.tame, z0 = T.z, was = T.to > 0 || T.a > 0.01; T.to = 0; T.zTo = 0; T.until = 0; T.a = 0; T.z = 0; T.zTau = 0;
     if (off('entry') || !was) return; count('entry:beat'); const fk = flashK(), e = getEnemy();
+    if (e && !e.disposed && !off('low')) { H.low = { t: 0, e, out: 0 }; count('entry:low'); }
     H.boom = { t: 0, f: 0, hold: 2 / 60, z: z0, out: 4, dark: 2, dk: 0.35 + 0.25 * fk, k1: 0.24 * fk, kd: 0.2 };   // 露出の跳ねは +24% まで（main.js の安全弁の閾値 +25% の下）
     if (ride && e && !e.disposed && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; const d2 = dirOf(e), sd = V().set(-d2.z, 0, d2.x);
       fx.streak(lp, V().set(sd.x * 7, 0.4, sd.z * 7), null, 18, 0.7, 0.5); fx.streak(lp, V().set(-sd.x * 7, 0.4, -sd.z * 7), null, 18, 0.7, 0.5); if (fx.splash) fx.splash(lp, 22, 1.4); } });
+  // 見上げる低い置き場（統括の条件：ボスが構えたコマから、最初の予兆の 0.3 秒前までに戻り終える）。0.1 秒で入り、0.4 秒保ち、0.3 秒で戻る（計 0.8 秒）。
+  //   相手が動き出した・予兆・打ち・こちらの入力の出来事が来たら、その場で 0.08 秒で戻す。cam.js は触らない（clash.js と同じく、解いた後のカメラへ足して次のコマの頭で引く）
+  R.bus.on('k', (d) => { if (H.low && d && /^(estep|tell|strike|touch|swing|eflow|eleap|iai|hit)$/.test(d.type)) H.low.out = 1; });
+  const lowK = (L) => { const t = L.t; return t < 0.1 ? Math.sin(Math.PI / 2 * t / 0.1) : t < 0.5 ? 1 : t < 0.8 ? 0.5 * (1 + Math.cos(Math.PI * (t - 0.5) / 0.3)) : 0; };
+  const lowStep = (rdt) => { const L = H.low; if (!L) return; L.t += rdt; if (L.out) { L.ko = (L.ko === undefined ? lowK(L) : L.ko) * Math.exp(-rdt / 0.08); } const k = (L.out ? L.ko : lowK(L)) * Math.min(1, shK() + 0.5);
+    if (L.t > 0.82 || (L.out && k < 0.01) || !L.e || L.e.disposed || !L.e.root.visible) { H.low = null; return; }
+    const g = L.e.root.getWorldPosition(V()), cw = camera.getWorldPosition(V()), d = cw.clone().sub(g).setY(0); if (d.lengthSq() < 1e-6) return; d.normalize();
+    const sc = (L.e.s || 1), tgt = g.clone().addScaledVector(d, 3.0 * sc).setY(g.y + 0.38), look = g.clone().setY(g.y + 1.25 * sc);
+    const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), par = camera.parent; let pl = cw.clone().lerp(tgt, k); const m = new THREE.Matrix4().lookAt(pl, look, UP), qw = new THREE.Quaternion().setFromRotationMatrix(m);
+    if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pl); qw.premultiply(par.getWorldQuaternion(new THREE.Quaternion()).invert()); }
+    camera.position.copy(pl); camera.quaternion.slerp(qw, k); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.low = +k.toFixed(3); };
   if (clash.issen) { const i0 = clash.issen; clash.issen = function (e, f) { const r = i0.call(this, e, f); try { const d = V().set(f.x, 0, -f.z); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize();
     const L = clash.stat && clash.stat.last, n = L && L.kind === 'issen' ? L.n : 10; boom('issen', e, d, n); shove('e', e, d, 0.06, n / 60, 0, { cr: PS * 0.42, hr: PS * 0.12, hd: PS * 0.35, hpY: -0.06, rhY: 0.1 }); /* 斬られた相手：刃が抜けたコマから、止めの間、上体が斬られた向きへ反る（直立のままにしない） */ } catch (er) { console.error('[sk_heavy] boom', er); } return r; }; }
   // ── 毎コマ：clash.js の pre（引く）・post（足す）に重ねる ──
@@ -113,12 +126,12 @@ export function makeHeavy(o) {
       z += u < 0 ? B.z * (1 - Math.exp(-(B.t + rdt) / 0.012)) : B.z * Math.exp(-u / 0.05) + B.out * (Math.exp(-u / 0.2) - Math.exp(-u / 0.05));
       if (u > 0.9) H.boom = null; }
     z *= shK(); if (Math.abs(z) > 0.01) { H.fovD = z; camera.fov += z; camera.updateProjectionMatrix(); }
-    H.stat.z = z; H.stat.a = H.tame.a;
+    H.stat.z = z; H.stat.a = H.tame.a; H.stat.low = 0; lowStep(rdt);
   };
-  const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
+  const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.low = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
   R.bus.on('title', reset); R.bus.on('duel:start', (d) => { if (!(d && d.arrive)) reset(); });
   // 開発者モードの欄（dev.js が R.devExt を順に呼ぶ）：層ごとの入・切。その場で効く（読み直さない）
-  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放', entry: 'ボスの登場' };
+  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放', entry: 'ボスの登場', low: '見上げ' };
     for (const n of SK_B) { const b = el('button', 'b', '', () => { if (R.skCut.has(n)) R.skCut.delete(n); else R.skCut.add(n); show(); }); const show = () => { b.textContent = NAME[n] + (off(n) ? '：切' : '：入'); }; show(); r.appendChild(b); } };
   (R.devExt = R.devExt || []).push(devSec);
   { const root = typeof document !== 'undefined' && document.getElementById('devp');   // 操作盤が先に作られていた時（?dev の起動）：同じ形の部品で、その場に足す
