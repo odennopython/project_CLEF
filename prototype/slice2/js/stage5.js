@@ -26,6 +26,8 @@ const DIST = [260, 240, 220, 200, 180, 160, 135, 110, 90, 72, 56, 52];
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const flashK = () => { const m = R.cfg && R.cfg.motion, v = m && m.flash; return v === 'off' ? 0 : v === 'low' ? 0.5 : 1; };
 const q5 = new URLSearchParams(location.search), FORCE = q5.get('s5') || '';   // ?s5=storm|lull|eye|dawn：その状態に固定（確かめ用）
+const END2D = q5.has('end2d'), REPLAY = STAGE5 && q5.has('ending');   // ?end2d=1：前の 2D の終幕へ戻す。?stage=5&ending：設定の「終幕を見る」の読み直し先（docs/125 §16）
+if (REPLAY) Object.assign(S5, { phase: 'dawn', dawn: 30, storm: 0, eye: 0, rain: 0, eve: 0, wave: 0.2, dist: DIST[11], breeze: 2 });   // 読み込みの間に嵐を作らない（夜明けの状態から始める）
 
 if (STAGE5 && R.bus) {
   const to = (ph) => { S5.phase = ph; };
@@ -44,7 +46,7 @@ if (STAGE5 && R.bus) {
     if (R.wind) R.wind.set(0);   // 凪へ。朝の微風は stage5Tick が足す
     const prev = R.stages.advance; if (!S5.wrapped) { S5.wrapped = true; R.stages.advance = (dd) => { if (R.stages.n === 5 && !R.stages.ring) playEnding(prev ? () => prev(dd) : () => R.combat.toTitle()); else if (prev) prev(dd); }; }
   });
-  R.bus.on('title', () => { if (!FORCE) { S5.phase = 'storm'; S5.dawn = 0; S5.set = 0; } });
+  R.bus.on('title', () => { if (!FORCE && !REPLAY && !S5.end3d) { S5.phase = 'storm'; S5.dawn = 0; S5.set = 0; } });
 }
 
 // ───────────────────────── 舞台の小物 ─────────────────────────
@@ -258,6 +260,7 @@ export function stage5Tick(rdt) {
   if (f === 'dawn') { S5.dawn += rdt; const d = S5.dawn, p = sm(0, 16, d); S5.storm = 1 - sm(1, 11, d); S5.eye = (1 - sm(0, 3, d)) * S5.eye; S5.rain = Math.max(0, S5.rain - rdt * 0.5); S5.eve = 0.9 * (1 - sm(3, 18, d)); S5.wave += (tg.wave - S5.wave) * (1 - Math.exp(-rdt * 0.25));
     if (d > 6 && !S5.breeze) { S5.breeze = 1; if (R.wind) R.wind.set(0.3); } if (d > 14 && S5.breeze === 1) { S5.breeze = 2; if (R.wind) R.wind.set(0.42); } }
   else { const k = 1 - Math.exp(-rdt / (f === 'lull' ? 2.4 : f === 'eye' ? 1.6 : 1.2)); S5.storm += (tg.storm - S5.storm) * k; S5.eye += (tg.eye - S5.eye) * (1 - Math.exp(-rdt / 2.2)); S5.rain += (tg.rain - S5.rain) * (1 - Math.exp(-rdt / 1.8)); S5.eve += (tg.eve - S5.eve) * k; S5.wave += (tg.wave - S5.wave) * (1 - Math.exp(-rdt / 2.0)); S5.breeze = 0; }
+  if (S5.end3d) endTick();   // 終幕（3D）：夜明け前から夜明けへ・倒れた体を隠す・カメラを終幕の画に保つ
   // 灯台の距離（セットの進みで近づく）。朝はやや近く
   const di = f === 'dawn' ? 11 : clamp(S5.set, 0, 10), dTo = DIST[di]; S5.dist += (dTo - S5.dist) * (1 - Math.exp(-rdt * 0.35));
   // 灯台の光：二本の帯が回る（周期 8.4 秒）。カメラへ向く度合い beamK（海・雨・飛沫が一瞬明るくなる）
@@ -299,7 +302,7 @@ function s5Audio() {
 //   Canvas 2D の短い画（約 13 秒）。終わったらタイトルへ。クリア画面に触れた後（advance）から始まる。
 //   docs/125 §14（案 A）：終わりは白へなじみ、題字「風切」だけを 2 秒置いてから done（ホームへ）。スタッフロールは無い（クレジットは設定の中）。
 //   o.skip＝触れたら飛ばせる（設定の「終幕を見る」から）。初回（S5 のクリアの後）は飛ばさない。裏へ回って描けなかった間も、戻れば必ず done まで進む（rAF が止まっても時計で進む＋見張りの時計）
-function playEnding(done, o) {
+function playEnding2d(done, o) {
   o = o || {};
   if (S5.ending) return; S5.ending = true; if (R.bus) R.bus.emit('ending', {});   // 音：終幕の曲・吹き返しの風・一度だけの風鈴（audio.js）
   const host = document.body, cv = document.createElement('canvas'), W = Math.max(2, host.clientWidth || innerWidth), H = Math.max(2, innerHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -383,4 +386,81 @@ function playEnding(done, o) {
   raf = requestAnimationFrame(frame);
   // 終幕の音は audio.js（R.bus の ending で、吹き返しの風と一度だけの風鈴）
 }
-S5.playEnding = playEnding;   // 確かめ用（tools/stage5.js）
+// ───────────────────────── 終幕（3D。docs/125 §16、K8）─────────────────────────
+// 遊びの場面のまま、カメラを演出として動かす（cam.js の cine に 1 本の画を置き、実時間で 4 つの画を切り替える）。主人公・装い・刀・板・景は遊びと同じ物。
+//   筋は前の 2D と同じ「夜明けの道を、日の出へ向かって滑っていく。風が戻る」。夜明け前（藍）→ 夜明け（金）。文字なし、約 13.5 秒。
+//   ① 0〜3.8 秒：背から追う。先に灯台と日の出（夜明け前の藍）。② 3.8〜7.2 秒：低い斜め後ろ、防波堤と海。③ 7.2〜10.4 秒：前から顔と髪（風が戻る）。
+//   ④ 10.4〜13.5 秒：引きながら上がり、長い道の先の日の出へ小さく → 白へなじむ → 題字「風切」2 秒 → done。
+//   入口と出口は 2D と同じ：playEnding(done, o)、o.skip＝触れて飛ばす、裏へ回っても見張りの時計と visibilitychange で必ず done まで進む。
+//   S5 の場面が無い所（ホームの設定から）では ?stage=5&ending へ読み直してから流す（進み・玉鋼・経験値・記録は触らない＝戦いを始めない）。
+const END = { DUR: 13.5, CUT: [3.8, 7.2, 10.4] };
+const endUrl = () => { const p = new URLSearchParams(); p.set('stage', '5'); p.set('ending', '1'); for (const k of ['q', 'dpr', 'stats']) if (q5.has(k)) p.set(k, q5.get(k)); return location.pathname + '?' + p.toString(); };
+function playEnding(done, o) {
+  o = o || {};
+  if (END2D) return playEnding2d(done, o);
+  const L = window.__slice;
+  if (!STAGE5 || !L || !L.cam || !L.hero) { const H = R.home, u = endUrl(); if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); return; }   // S5 の場面が無い：S5 を読み直して流す
+  return playEnding3d(done, o);
+}
+const eio = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+// 画（模擬の座標：x、高さ、前＝+z）。h＝主人公の位置、u＝その画の中の割合 0〜1、t＝終幕の時刻
+const SHOTS = [
+  (h, u) => ({ pos: [h.x - 0.5 + 0.3 * u, 1.05 + 1.1 * eio(u), h.z - 4.4 - 0.9 * u], look: [h.x + 1.2, 2.3 + 0.9 * eio(u), h.z + 40], fov: 50 }),
+  (h, u) => ({ pos: [h.x - 1.0 - 0.45 * u, 0.4 + 0.1 * u, h.z - 2.6 + 0.4 * u], look: [h.x + 0.15, 1.25, h.z + 1.0], fov: 50 - 3 * u }),   // 縦の画は横の画角が狭い（約 24°）：主人公と灯台の両方が入る向き
+  (h, u) => ({ pos: [h.x + 0.35 - 0.2 * u, 1.46, h.z + 3.1 - 0.9 * eio(u)], look: [h.x, 1.4, h.z], fov: 33 - 4 * u }),   // 風が戻る中、顔へ少し寄る
+  (h, u) => { const e = eio(u * 1.15); return { pos: [h.x - 0.2 + 0.4 * e, 2.4 + 5.0 * e, h.z - 4.6 - 6.0 * e], look: [h.x + 0.6, 1.2 - 0.2 * e, h.z + 50 - 30 * e], fov: 50 + 4 * e }; },   // 上がっても主人公が画の下 1/3 に残る（注視を近くへ）
+];
+function endShot(t) { const C = END.CUT; return t < C[0] ? [0, t / C[0]] : t < C[1] ? [1, (t - C[0]) / (C[1] - C[0])] : t < C[2] ? [2, (t - C[1]) / (C[2] - C[1])] : [3, Math.min(1, (t - C[2]) / (END.DUR - C[2]))]; }
+// 毎コマ（stage5Tick から＝描く前）：空と海を夜明け前 → 夜明けへ、主人公の外の人物と効果を隠す、カメラを終幕の画に保つ
+function endTick() {
+  const E = S5.end3d, L = window.__slice; if (!E || !L) return;
+  const t = E.t0 ? (performance.now() - E.t0) / 1000 : 0; S5.endT = t;
+  S5.phase = 'dawn'; S5.storm = 0; S5.eye = 0; S5.rain = 0; S5.dawn = Math.max(S5.dawn, 20); S5.eve = 0.62 * (1 - sm(0.3, 10.5, t));   // 夜明け前（藍が 6 割）→ 夜明け
+  if (!E.gust && t > END.CUT[1] - 0.2) { E.gust = true; if (R.wind) R.wind.set(0.85); }   // 顔の画の手前で風が戻る（髪・合羽・襷が前へ）
+  if (E.gust && t > END.CUT[2] + 1 && E.gust !== 2) { E.gust = 2; if (R.wind) R.wind.set(0.5); }
+  for (const c of endOthers(L)) { if (c.root.visible) c.root.visible = false; if (c.cloth && c.cloth.group) c.cloth.group.visible = false; if (c.streamers) c.streamers.forEach((x) => { x.group.visible = false; }); }
+  if (L.cam.cine !== E.cine) { L.cam.cine = E.cine; L.cam.init = false; }
+}
+const endOthers = (L) => { const out = new Set([L.enemy, L.corpse, R.enemy, ...Object.values(L.enemies || {})]); out.delete(L.hero); out.delete(undefined); out.delete(null); return [...out].filter((c) => c && c.root && !c.disposed); };
+function playEnding3d(done, o) {
+  if (S5.ending) return; S5.ending = true;
+  const L = window.__slice, ui = document.getElementById('ui');
+  const veil = document.createElement('div'); veil.className = 'kz-end3d';
+  veil.style.cssText = 'position:fixed;inset:0;z-index:30;background:#16132a;opacity:' + (o.replay ? '0' : '0') + ';transition:opacity .6s ease;touch-action:none';
+  document.body.appendChild(veil); veil.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); });   // 下の画面へ触れを通さない
+  const E = S5.end3d = { t0: 0, gust: false, cine: null, uiVis: ui ? ui.style.visibility : '' };
+  let fin = false, raf = 0, logo = null, titled = false, gone = false, shotI = -1;
+  const heroAt = () => { const p = L.hero.root.position; return { x: p.x, z: -p.z }; };
+  const cine = E.cine = { t: 0, idx: -1, end3d: true, shots: [{ dur: 9999, pos: [0, 2, -5], look: [0, 2, 40], fov: 50, still: true, track: (u, tt, sh) => {
+    const t = S5.endT || 0, [i, v] = endShot(t), s = SHOTS[i](heroAt(), v, t); sh.pos = s.pos; sh.look = s.look; sh.fov = s.fov;
+    if (i !== shotI) { shotI = i; L.cam.init = false; } } }] };   // 画の切り替えはなじませずに切る
+  const start = () => {   // 覆いが下りた所で：結果の文字・HUD を隠し、倒れた体を隠し、効果を消し、最初の画へ切る
+    if (ui) ui.style.visibility = 'hidden';
+    try { if (L.clearFx) L.clearFx(); } catch (e) { /* 消せなくても進む */ }
+    to3dDawn(); E.t0 = performance.now(); S5.endT = 0; endTick(); if (R.wind) R.wind.set(0.12);
+    if (R.bus) R.bus.emit('ending', {});   // 音：終幕の曲・吹き返しの風・一度だけの風鈴（audio.js）
+    requestAnimationFrame(() => { veil.style.transition = 'opacity 1.4s ease'; veil.style.opacity = '0'; });
+    raf = requestAnimationFrame(frame); };
+  const end = () => { if (gone) return; gone = true; clearTimeout(watch); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); if (logo) { logo.style.transition = 'opacity .9s ease'; logo.style.opacity = '0'; }   // 白は残したまま題字だけ引く（次は読み直し）
+    setTimeout(() => { if (logo) logo.remove(); S5.ending = false; let ok = true; try { done && done(); } catch (e) { ok = false; console.error('[stage5] 終幕の後', e); }
+      setTimeout(() => { S5.end3d = null; if (L.cam.cine === cine) { L.cam.cine = null; L.cam.init = false; } if (ui) ui.style.visibility = E.uiVis; veil.style.transition = 'opacity 1.2s ease'; veil.style.opacity = '0'; setTimeout(() => veil.remove(), 1300); }, ok ? 2500 : 0); }, 1000); };   // 読み直しに入らなかった時だけ覆いが引く
+  const finish = () => { if (fin) return; fin = true; cancelAnimationFrame(raf);
+    veil.style.transition = 'none'; veil.style.background = 'rgb(255,244,222)'; veil.style.opacity = '1';   // 白へなじみ切った画のまま止める
+    if (titled || o.skip) return end(); titled = true;
+    const src = document.querySelector('#splash .logo'); if (src) { logo = src.cloneNode(true); logo.removeAttribute('id');
+      logo.style.cssText = 'position:fixed;left:50%;top:50%;height:min(30vh,240px);width:auto;transform:translate(-50%,-50%);z-index:31;fill:#2b2540;filter:none;opacity:0;transition:opacity 1.1s ease;animation:none;pointer-events:none'; document.body.appendChild(logo);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (logo) logo.style.opacity = '1'; })); }
+    setTimeout(end, 3100); };   // 1.1 秒で現れて 2 秒置く
+  const T0 = performance.now(), lead = o.replay ? 0 : 650;   // 結果の画からは 0.65 秒で覆いを下ろしてから始める（読み直しの時は起動の一枚目が覆いの代わり）
+  const watch = setTimeout(() => { if (!fin) finish(); }, (END.DUR + 8) * 1000 + lead);   // rAF が来ない（裏・描けない）時の見張り
+  const onVis = () => { if (document.visibilityState === 'visible' && !fin && (performance.now() - T0) / 1000 >= END.DUR + lead / 1000) { if (!E.t0) start(); finish(); } };   // 裏から戻った：終わりの時刻を過ぎていれば先へ
+  document.addEventListener('visibilitychange', onVis);
+  if (o.skip) veil.addEventListener('pointerdown', () => { if (!fin) finish(); else end(); });
+  const frame = () => { try { const t = (performance.now() - E.t0) / 1000, p = t / END.DUR;
+      if (p > 0.89) { veil.style.transition = 'none'; veil.style.background = 'rgb(255,244,222)'; veil.style.opacity = String(sm(0.89, 1, p)); }   // 最後の白へのなじみ
+      if (t >= END.DUR + 0.2) finish(); } catch (e) { console.error('[stage5] 終幕で例外（次へ進む）', e); finish(); }
+    if (!fin) raf = requestAnimationFrame(frame); };
+  if (lead) { requestAnimationFrame(() => { veil.style.opacity = '1'; }); setTimeout(() => { if (!fin) start(); }, lead); } else start();
+}
+function to3dDawn() { S5.phase = 'dawn'; S5.dawn = Math.max(S5.dawn, 20); S5.storm = 0; S5.eye = 0; S5.rain = 0; S5.wave = Math.min(S5.wave, 0.3); if (SEA.rain) SEA.rain.visible = false; }
+S5.playEnding = playEnding;   // 確かめ用（tools/stage5.js）・設定の「終幕を見る」（home.js）
