@@ -1264,7 +1264,8 @@ MOB.dflt = 'rand';   // 既定は入（docs/01 2026-12-07 の 6、docs/78 §58�
 const mobMode = () => { const v = Q && Q.get('mob'); return v === null || v === undefined || v === '' ? MOB.dflt : v; };
 function composeSets(def, seed, mode) {
   const sets = def.sets.map((st) => Object.assign({}, st, { foes: st.foes.slice() }));
-  if (mode === '0' || def.ring) return sets;
+  const lite = (st) => { if (st.lite && !SKOFF('katalen')) { st.foes.length = Math.min(st.foes.length, st.lite.max || st.foes.length); if (st.lite.ward) st.foes[0] = Object.assign({}, st.foes[0], { ov: Object.assign({}, st.foes[0].ov, { ward: st.lite.ward }) }); st.mob = st.foes.length > 1 ? 1 : 0; } };   // 体験の層 katalen（docs/121 C-14）：型の組を 1 人に・守りを軽く。乱数は前と同じだけ引いてから切る（後の組の人数の並びを変えない）
+  if (mode === '0' || def.ring) { sets.forEach(lite); return sets; }
   const r = rng(((seed >>> 0) || 1) * 2654435761 + (def.n || 1) * 97), pool = {};
   for (const st of def.sets) for (const fo of st.foes) if (fo.look && !MOB.rare.test(fo.look)) (pool[fo.b] = pool[fo.b] || []).includes(fo.look) || pool[fo.b].push(fo.look);
   sets.forEach((st, si) => { const u = r(), f0 = st.foes[0], mt = f0 && f0.mod && f0.mod.type;
@@ -1274,7 +1275,7 @@ function composeSets(def, seed, mode) {
     const src = st.foes.map((fo) => (fo.mod && fo.mod.type === 'duo' ? Object.assign({}, fo, { mod: null }) : fo)), out = src.slice(0, k), melee = src.filter((fo) => fo.b !== 'yumi');
     for (let j = out.length; j < k; j++) { const b = melee.length ? melee[melee.length - 1] : src[src.length - 1], used = out.map((x) => x.look), cand = (pool[b.b] || []).filter((l) => !used.includes(l)), look = cand.length ? cand[Math.floor(r() * cand.length)] : b.look;
       out.push(Object.assign({}, b, { ov: Object.assign({}, b.ov), look, arrive: 'front', path: b.path || null, side: -(out[out.length - 1].side || 1), mob: 1 })); }
-    st.foes = out; st.mob = out.length > 1 ? 1 : 0; });
+    st.foes = out; st.mob = out.length > 1 ? 1 : 0; lite(st); });
   return sets;
 }
 function stageFights(def, opt) {
