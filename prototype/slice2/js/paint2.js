@@ -211,7 +211,14 @@ export function makeRoad() {
   for (let i = 0; i < 9; i++) { const x = 0.6 + r() * 4.6, y = r() * hm, w = 0.6 + r() * 2.2, h = 0.8 + r() * 3; const d = r() < 0.5; wrapY(() => { g.fillStyle = d ? 'rgba(30,30,44,0.35)' : 'rgba(120,118,128,0.22)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(20,20,30,0.4)'; g.lineWidth = 0.02; g.strokeRect(x, y, w, h); }); }   // 補修の継ぎ
   for (let i = 0; i < 26000; i++) { const v = r(); g.fillStyle = v < 0.5 ? `rgba(200,195,205,${0.05 + r() * 0.16})` : `rgba(14,14,26,${0.08 + r() * 0.2})`; const sz = 0.008 + r() * 0.03; g.fillRect(r() * wm, r() * hm, sz, sz); }   // 骨材の粒
   for (let i = 0; i < 60; i++) { const cx = r() * wm, cy = r() * hm, rad = 0.4 + r() * 1.6, d = r() < 0.6; wrapY(() => { const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad); const col = d ? '20,20,40' : '150,140,150'; gr.addColorStop(0, `rgba(${col},${0.08 + r() * 0.1})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); }); }
-  for (let i = 0; i < 14; i++) { let x = r() * wm, y = r() * hm; g.strokeStyle = 'rgba(12,12,22,0.55)'; g.lineWidth = 0.012; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { x += (r() - 0.5) * 0.35; y += (r() - 0.3) * 0.3; g.lineTo(x, y); } g.stroke(); }   // ひび
+  // ひび（docs/121 A-5 §9）：旧は同じ太さの折れ線が規則正しく折れて、拡大すると「稲妻の記号」に見えた。向きを少しずつ変えながら進み、太さが途中で変わって先へ細り、
+  //   ときどき鋭く折れ、枝が 1〜2 本出る形にした。場所（始点）と本数は前のまま。後に続く絵が変わらないよう、元の乱数は前と同じ回数だけ進め、形は別の乱数で決める
+  for (let i = 0; i < 14; i++) { const x0 = r() * wm, y0 = r() * hm; for (let k = 0; k < 28; k++) r();
+    const q = mulberry(4241 + i * 131); g.strokeStyle = 'rgba(12,12,22,0.55)'; g.lineCap = 'round';
+    const run = (x, y, a, n, w0) => { const br = []; for (let k = 0; k < n; k++) { const t = k / n; a += (q() - 0.5) * 0.7 + (q() < 0.16 ? (q() - 0.5) * 1.9 : 0); const len = 0.05 + q() * 0.17, nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len;
+        g.lineWidth = w0 * (1 - 0.75 * t) * (0.55 + 0.9 * q()); g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke(); if (q() < 0.13 && k > 1 && k < n - 2) br.push([nx, ny, a + (q() < 0.5 ? -1 : 1) * (0.5 + q() * 0.7)]); x = nx; y = ny; } return br; };
+    const brs = run(x0, y0, Math.PI * (0.2 + 0.6 * q()), 11 + Math.floor(q() * 8), 0.017); for (const [bx, by, ba] of brs.slice(0, 2)) run(bx, by, ba, 3 + Math.floor(q() * 4), 0.009); }
+  g.lineCap = 'butt';
   // タイヤの跡（縦の帯）
   for (const x of [1.9, 2.5, 3.9, 4.5]) { const gr = g.createLinearGradient(x - 0.3, 0, x + 0.3, 0); gr.addColorStop(0, 'rgba(20,20,34,0)'); gr.addColorStop(0.5, 'rgba(20,20,34,0.16)'); gr.addColorStop(1, 'rgba(20,20,34,0)'); g.fillStyle = gr; g.fillRect(x - 0.3, 0, 0.6, hm); }
   // 路側の白線（かすれ）
