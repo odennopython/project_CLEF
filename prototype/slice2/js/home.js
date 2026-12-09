@@ -42,8 +42,11 @@
 
   // ── 触覚（docs/91 §4.5）：navigator.vibrate は iOS Safari に無い。iOS 18 の Safari は <input type=checkbox switch> の切り替えで端末が軽く震える
   //    （Safari 18 の更新内容）ので、見えない switch の label を押して代わりにする。指の操作（pointer の処理の中）からだけ呼ぶ。効かない端末では何も起きない ──
+  //    iOS アプリ（Capacitor）では WKWebView が switch の震えを保証しないので、@capacitor/haptics の impact を使う（docs/114 §7）。ここが振動の唯一の口で、設定の「振動」切りを先に見る
   let hsw = null;
   const haptic = (kind) => { if (!PREF.haptic) return; try {
+    const C = window.Capacitor, HP = C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && C.Plugins && C.Plugins.Haptics;
+    if (HP && typeof HP.impact === 'function') { const r = HP.impact({ style: kind === 'heavy' ? 'MEDIUM' : 'LIGHT' }); if (r && typeof r.catch === 'function') r.catch(() => { /* 触覚が無くても進む */ }); return; }
     if (navigator.vibrate) { navigator.vibrate(kind === 'heavy' ? 14 : 7); return; }
     if (!hsw) { hsw = $('label', '', '<input type="checkbox" switch>'); hsw.setAttribute('aria-hidden', 'true'); hsw.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden'; document.body.appendChild(hsw); }
     hsw.click(); } catch (e) { /* 触覚が無くても進む */ } };
@@ -353,7 +356,7 @@
       cred('画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。KTX2 の画像を端末に合う形へ変換するのに使用しています。', 'basis') +
       cred('画像の読み込み', 'zstddec', 'Copyright (c) 2020 Don McCurdy. MIT License。Zstandard の部分は Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License。', 'zstddec') +
       cred('画像の読み込み', 'ktx-parse', 'Copyright (c) 2020 Don McCurdy. MIT License。', 'ktx-parse') +
-      (NATIVE || Q.has('credall') ? cred('アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
+      (NATIVE || Q.has('credall') ? cred('アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）と触覚の部品（@capacitor/haptics。許諾の文は preferences と同じ）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
         cred('App 内課金', 'capacitor-plugin-cdv-purchase 13.20', 'MIT License。配布元は j3k0/cordova-plugin-purchase です。', 'mit') : '') +
       cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。') +
       '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>';
