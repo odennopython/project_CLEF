@@ -10,6 +10,7 @@ export const STAGE4 = STAGE === '4';   // ステージ4「灯の消える街」�
 export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（河川敷と鉄橋・宵〜一番星。区画は夕方のまま、宵への進みは stage3.js が EVE で動かす。docs/78 §35）
 export const STAGE5 = STAGE === '5';   // ステージ5「防波堤と灯台」（海沿いの防波堤・深夜の嵐→台風の眼→朝焼け。世界は防波堤に置き換え、時の進みは stage5.js が EVE と空で動かす。docs/78 §37）
 export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE4 || STAGE5;   // 風で揺れる物（aSw）を描く
+export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'; } catch (e) { return false; } })();   // docs/121 A-12：?refl=0 で前（夜の路面の貼り絵が乾いたまま）
 // 太陽：前方やや右の低い位置（かたわれ時。逆光）。道は -Z へ伸びる
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
@@ -771,7 +772,12 @@ void main(){
     col *= (1.0 - 0.35 * sd * seamV.x) * (1.0 + 1.4 * sd * seamV.y); mirror *= 1.0 + 0.7 * sd; }
   { float sb = skBand(vW) * sh;   /* sh＝影の受け：建物の影の中には帯を出さない（影の中に日は差さない。docs/121 A-5 §6） */ if (uSkBand.x > 0.0) col *= 1.0 - uSkBand.x * sb; else col = col * (1.0 - uSkBand.x * sb) + uSunCol * (-uSkBand.x * sb * 0.05); }   // 路面を横切る帯（質感 A、?sk=band で無し）：濃さが正＝影の帯（昼）、負＝光の帯（夕。建物や欄干の間から差す低い日）
 #endif
-  gl_FragColor = vec4(col, -mirror);   // alpha=0：空ではない（光芒とフレアの遮蔽に使う）。負＝水たまりの映り込みの量
+${REFL0 ? '' : `#if defined(FOLIAGE) && defined(NIGHT)
+  if (vW.y < 0.05 && n.y > 0.7) {   // docs/121 A-12：路面の貼り絵（止まれ・横断の縞・蓋）を夜の濡れた路面になじませる。灯りで茶色く照らされた乾いた塗料が、濡れて光る路面の上に横の段に見えていた。暗くして、路面と同じ鏡映しを混ぜる
+    vec4 pcD = uReflMat * vec4(vW.x, 0.0, vW.z, 1.0); vec2 ruvD = pcD.xy / pcD.w * 0.5 + 0.5; vec3 rfD = texture2D(uRefl, clamp(ruvD, 0.001, 0.999), 1.2).rgb; rfD = (any(isnan(rfD)) || any(isinf(rfD))) ? vec3(0.0) : clamp(rfD, 0.0, 12.0);
+    col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.80, 0.85, 1.0) * 0.6, rfD, 0.75); }
+#endif
+`}  gl_FragColor = vec4(col, -mirror);   // alpha=0：空ではない（光芒とフレアの遮蔽に使う）。負＝水たまりの映り込みの量
 }`;
 
 export function paintMat(map, opt = {}) {
