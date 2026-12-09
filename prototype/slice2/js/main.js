@@ -2,6 +2,7 @@
 // 以下は元の説明：夕方の一本道（prototype/lab の街・空・水たまり・後処理）の上で、ride の戦闘（combat.js）をナギと定速会で遊ぶ。docs/75。
 // 世界：街の区間（約 185m）を3つ並べ、カメラが通り過ぎた区間を先へ送る（影の地図は元の区間だけを描き、材質が z を折り返して読む）。地面と道は長く一枚で敷く（水たまりは世界座標のノイズなので継ぎ目が無い）。遠景の板は二人と一緒に進む。
 // 人物と効果とカメラは「乗り物の座標」（ride＝主人公が原点、相手は +x）に置き、ride を街の中で -z へ進める。combat.js の座標（主人公＝原点）はそのまま使える。
+import { ktx2 } from './ktx2.js';
 import * as THREE from 'three';
 import { U, sunDir, THEME, setNightDefines, NOON } from './mat.js';
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
@@ -139,13 +140,10 @@ async function loadBaked() {
   const t0 = performance.now();
   try {
     const meta = await (await fetch(ASSETS + 'tex/meta.json')).json();
-    const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
-    const kl = new KTX2Loader().setTranscoderPath('vendor/three@0.187.0/examples/jsm/libs/basis/').detectSupport(renderer); if (LEAN) kl.setWorkerLimit(2);   // 変換の作業者（wasm 付き）は既定 4 本。2 本で足りる（起動の山を下げる）
+    const kl = await ktx2(renderer, LEAN ? 2 : 4);   // 変換の作業者（wasm 付き）。低い画質は 2 本（起動の山を下げる）。読み手は人物の絵と共有（js/ktx2.js、docs/121 A-15）
 
-    if (Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = renderer.extensions.has('WEBGL_compressed_texture_astc');   // 検証用：Linux では three が ASTC を切る（Mesa の擬似対応のため）。iPhone と同じ ASTC の道を headless で通す
     const names = ['front0', 'front1', 'front2', 'road', 'foliage', 'boards', 'sky0', 'sky1'], tex = {};
-    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + '.ktx2'); }));
-    kl.dispose();
+    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + '.ktx2'); }));   // 読み手は捨てない（人物の絵と共有。docs/121 A-15）
     // 画質が低い時は、いちばん大きい段（ミップの先頭）を捨てる：facade 3 枚（2048²）と看板（4096×1024）が GPU の大半（ミップ込みで約 80MB）。UV は 0〜1 のままなので、解像度だけが下がる
     if (LOADQ.texDrop) for (const n of ['front0', 'front1', 'front2', 'boards', 'road']) { const t = tex[n], kk = n === 'road' ? (LOADQ.texDrop > 1 ? 1 : 0) : LOADQ.texDrop; if (!kk || !t.mipmaps || t.mipmaps.length < kk + 4) continue; t.mipmaps = t.mipmaps.slice(kk); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
     const fmt = tex.front0.format, F = { 37808: 'ASTC_4x4', 37492: 'ETC2_RGBA8', 36492: 'BC7', 33779: 'DXT5', 1023: 'RGBA8' };
