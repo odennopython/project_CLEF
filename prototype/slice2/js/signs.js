@@ -209,7 +209,7 @@ export function makeSigns(o) {
       P.hp[1] -= 0.13 * k + 0.06 * d; P.kn += 0.25 * k + 0.1 * d; P.cr[1] += 0.3 * k + 0.12 * d; P.hd[1] += 0.45 * k + 0.15 * d; P.hr[2] += 0.1 * d; P.cr[2] += 0.12 * d; } };
   const crack = (C, posture, ready) => { if (!C || !C.own || !C.own.uCrack) return; let c = st.crack.get(C); if (!c) { c = { v: 0, g: 0, pw: 1, ph: 0, vmax: 0, snap: false }; st.crack.set(C, c); if (!C.isHero) C.poseMod = poseMod(C, c); } c.want = clamp(posture, 0, 1); c.ready = !!ready; c.seen = R.time.real; const an = C.animRaw || ''; if (/^rv_/.test(an)) c.neko = /^rv_nek_/.test(an); };
   // 破片：崩しが入った瞬間（崩れが一度に 0.025 以上増えた）に、裂けた所から。崩れ切った間は少しずつこぼれ続ける
-  const shards = (C, c, n) => { if (!fx || !fx.shards || !C.grip || !C.tip || !C.root || !C.root.visible) return; C.grip(_a); C.tip(_b); fx.shards(_a, _b, clamp(1 - (0.14 + 0.72 * c.v), 0.1, 0.95), n, 1); st.stat.shards = (st.stat.shards || 0) + n; };
+  const shards = (C, c, n) => { if (!fx || !fx.shards || !C.grip || !C.tip || !C.root || !C.root.visible) return; C.grip(_a); C.tip(_b); fx.shards(_a, _b, clamp(1 - (0.14 + 0.72 * c.v), 0.1, 0.95), n, 1, C);   /* C＝欠片の色を得物の地の色から取る（docs/121 B-11） */ st.stat.shards = (st.stat.shards || 0) + n; };
   const tickCrack = (rdt) => { for (const [C, c] of st.crack) { if (C.disposed) { st.crack.delete(C); continue; }
     if (c.want === undefined) continue;
     const jump = c.want - (c.last === undefined ? c.want : c.last); c.last = c.want;
