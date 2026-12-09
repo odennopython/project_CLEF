@@ -176,7 +176,7 @@
       if (!UI3) hero.appendChild($('span', 'lab', '使っている刀')); hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
       hero.appendChild($('span', 'st', `威力<span class="num">${pwS(eq, S.togi(eq.id))}</span>${S.abShort(eq.id)}`)); body.appendChild(hero);
       body.appendChild($('div', 'own', `<span>持っている刀</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
-      if (n <= 1 && !UI3) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。'));
+      if (n <= 1) { if (!UI3) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。')); }
       else { const zero = [];
         for (let t = 4; t >= 0; t--) { const all = S.TABLE.filter((s) => s.tier === t), have = all.filter((s) => S.has(s.id)); if (!have.length) { if (tierOpen(t)) zero.push(S.TIERS[t].name); continue; }
           body.appendChild($('h3', 'sh' + (t >= 3 ? ' hi' : ''), `${S.TIERS[t].name}<span class="num">${have.length} / ${all.length}</span>`));

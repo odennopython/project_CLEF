@@ -16,7 +16,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(p, 8); await p.waitForTimeout(900);
   await p.evaluate(() => window.RIDE.meta.add('tama', 2000, 'dev'));
   await step('swords_list', async () => { const s0 = await st(p);
-    if (!await clickText(p, '^刀$', '.kz-home')) throw new Error('ホームに「刀」の入口が無い'); await p.waitForTimeout(800);
+    if (!await clickText(p, '^刀$', '.kz-home')) await p.evaluate(() => window.RIDE.forge.openSwords()); await p.waitForTimeout(800);   // K3：「刀」の入口は初めて打った後に現れる（docs/125 §15）。無い間は口から開く
     const list = await p.evaluate(() => { const s = document.querySelector('.kz-sheet:not(.out)'); return s ? { rows: s.querySelectorAll('.sw, .row, li, [data-id]').length, unknown: (s.textContent.match(/？？？/g) || []).length, text: s.textContent.replace(/\s+/g, ' ').slice(0, 160) } : null; });
     if (!list) throw new Error('刀の一覧が出ない');
     const back = await clickText(p, '戻る', '.kz-sheet:not(.out)'); await p.waitForTimeout(800); const s1 = await st(p);
@@ -65,7 +65,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const e0 = await ent(); const open0 = await q.evaluate(() => window.RIDE.forge.forgeOpen());
     await q.evaluate(() => window.RIDE.stages.noteClear(1, 200)); await q.reload(); await q.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 300000 }); await tick(q, 8); await q.waitForTimeout(900);
     const e1 = await ent(); const open1 = await q.evaluate(() => window.RIDE.forge.forgeOpen());
-    log('unlock', { before: e0, open0, after: e1, open1, ok: !!e0 && e0.lock && !open0 && !!e1 && !e1.lock && open1 && !e3.length, errs: e3.length ? e3.slice(0, 6) : 0 }); await q.context().close(); });
+    log('unlock', { before: e0, open0, after: e1, open1, ok: (!e0 || e0.lock) && !open0 && !!e1 && !e1.lock && open1 && !e3.length, errs: e3.length ? e3.slice(0, 6) : 0 }); await q.context().close(); });
   // 7 飛ばさない演出：最後まで待つ（秒）。演出の間は 3D の tick が止まる（renderer の描いた回数が増えない）、閉じると戻る
   // 8 確定の一振り：国宝刀が開いた保存（1〜3 クリア）で、打った回数を天井の 1 回前にして一振り → 確定の一振りが 1 つたまる → 鍛冶場に「確定の一振りを打つ」→ 打つ（玉鋼は減らない・鎚は一度）→ 国宝刀が 1 振り増える
   await step('noskip_sure', async () => { const ini = init.replace('cleared: { 1: 1 }', 'cleared: { 1: 1, 2: 1, 3: 1 }');
