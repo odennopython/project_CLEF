@@ -225,7 +225,7 @@
   const resSkip = () => { const X = RES; if (!X || X.done) return false; X.t0 = real() - 99; resTick(); return true; };
   M.result = result; M.resultSkip = resSkip; M.resState = () => (RES ? { kind: RES.kind, done: RES.done, s: RES.s } : null);
   // クリア：combat.js の 'stage:clear' の後に main.js が #ui に .stclear を作る。ここではその上に結果を重ねる（遊びの画面の HUD は消える）
-  if (R.bus) R.bus.on('stage:clear', (d) => { const unlock = !!(d && d.unlock); setTimeout(() => { const host = document.getElementById('ui'); if (host) result('clear', host, { unlock }); }, 0); });   // 技の解放がある時は、命と構えの説明を次へ回す（印と重なる）
+  if (R.bus) R.bus.on('stage:clear', (d) => { setTimeout(() => { const host = document.getElementById('ui'); if (host) result('clear', host, { unlock: !!(d && d.unlock) }); }, 0); });   // d.unlock は出来事の後に combat.js が書き足す＝次の番で読む   // 技の解放がある時は、命と構えの説明を次へ回す（印と重なる）
   // 演出の途中の触れ（クリアだけ）：最後の形へ飛ばし、次へは進めない（もう一度の触れで main.js の _go）
   window.addEventListener('pointerdown', (e) => { if (RES && RES.kind === 'clear' && !RES.done && real() >= RES.t0 && RES.el.isConnected) { e.stopPropagation(); e.preventDefault(); resSkip(); } }, true);
   if (R.bus) { R.bus.on('duel:start', () => { if (RES && RES.el.isConnected) { RES.el.classList.add('out'); const el = RES.el; setTimeout(() => el.remove(), 400); } RES = null; });
@@ -263,7 +263,7 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
         b.disabled = true; const h0 = b.innerHTML; b.innerHTML = '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）を受け取りました。`; sfx('tier_up', { gain: 1.2 }); setTimeout(() => sfx('glint', { gain: 1.3 }), 200); hap('heavy');
+          if (res && res.ok) { b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;   // 「受け取りました」はボタンに出す sfx('tier_up', { gain: 1.2 }); setTimeout(() => sfx('glint', { gain: 1.3 }), 200); hap('heavy');
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
           else { const web = !res || res.reason === 'web'; b.innerHTML = web ? '<span>準備中</span>' : h0; msg.className = 'msg warn';
             msg.textContent = web ? '購入は準備中です。まだ買えません。' : (R.iap && R.iap.message ? R.iap.message(res.reason) : '購入できませんでした。'); if (res && res.reason !== 'cancelled') sfx('ui_back'); }
