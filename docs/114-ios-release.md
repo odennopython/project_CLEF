@@ -33,7 +33,7 @@ prototype/slice2（遊びの本体、Web 版と同じ物）
 ## 2. アプリの包み（app/）
 | 物 | 中身 |
 |---|---|
-| `app/package.json` | Capacitor 8.6.3（core・ios・cli）、`capacitor-plugin-cdv-purchase` 13.20.0、`@capacitor/preferences` 8.0.1。版はすべて固定 |
+| `app/package.json` | Capacitor 8.6.3（core・ios・cli）、`capacitor-plugin-cdv-purchase` 13.20.0、`@capacitor/preferences` 8.0.1、`@capacitor/haptics` 8.0.2（振動。§7）。版はすべて固定 |
 | `app/capacitor.config.json` | appId は仮の `com.example.kazekiri`（本物は Secrets の `IOS_BUNDLE_ID` で、CI の中だけ差し替える）。表示名「風切」。webDir `www`。起点 `capacitor://localhost`（**変えない**：保存はこの起点に結び付く）。安全域は web の側で受ける（`contentInset: never`） |
 | `app/scripts/copy-web.mjs` | slice2 → `www/` へ写す。道具・撮った画・`sw.js`・設計の絵・`?orig` 用の VRM は写さない。`prototype/slice/assets` → `www/slice/assets`（main.js の `'../slice/assets/'` は根より上に出ないので `capacitor://localhost/slice/assets/` になる＝本体のコードを変えずに読める）。`www/index.html` の boot.js の前に `native/flags.js`（開発者モードを開けるか。環境変数 `KZ_DEV=1` の時だけ `dev: true`、既定は閉じる）と `native/kz-save.js` を差し込む。許諾の全文（`assets/fonts/OFL-*.txt`）は `.txt` でも写す（§9）。写した後、sw.js の一覧（オフラインで遊ぶのに要る物の全部、232 個）が揃っているか、外へ読みに行く URL が無いかを確かめる |
 | `app/ios/App` | `npx cap add ios` で作った Xcode の計画を直した物（下の表）。コミットする（Capacitor の普通の扱い）。`public/`・生成される設定はコミットしない（`app/.gitignore`、`app/ios/.gitignore`） |
@@ -195,12 +195,18 @@ const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;   
   - App のプライバシーの申告は「**データを収集していません**」。このゲームは外へ何も送らない（§6 の確かめ：外への要求 0）。「収集」は端末の外へ送って残すことで、端末の中だけの処理は申告しない。支払いの情報は Apple が扱い、開発者は受け取らないので申告しない（出典：[App privacy details](https://developer.apple.com/app-store/app-privacy-details/)）。
 - **年齢のレーティング**（案。答えるのはオーナー）：剣で斬り合う（人の形の相手、血は出ない、アニメ調）＝「アニメまたはファンタジーの暴力：頻繁」→ 13+。「リアルな暴力」は無し。ガチャ＝「ルートボックス（Loot Boxes）：あり」→ 9+（オーストラリアは 16+）。App 内課金：あり。合わせて **13+** になる見込み（出典：[Age ratings values and definitions](https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-and-definitions)）。
 - **スクリーンショットの寸法**（縦、PNG か JPEG、アルファなし、1 つの大きさに 1〜10 枚）：6.9 インチ相当の **1320×2868**（1290×2796・1260×2736 も可）を出す。「Dynamic Island（中）」の **1206×2622**（1179×2556 も可）が必須と書かれているので、こちらも出す。iPhone だけのアプリなので iPad の写しは要らない（出典：[Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications)）。撮り方は slice2 の道具（Playwright、縦 440×956・画素比 3 など）で作れる。
+- **プライバシーマニフェスト（必須理由 API の申告。K4、2026-12-09）**：`app/ios/App/App/PrivacyInfo.xcprivacy` を足し、Xcode の Resources に入れた。中身は「追跡しない・追跡のドメイン無し・集めるデータ無し」と、**UserDefaults の理由 `CA92.1`（アプリ自身だけが読み書きする設定）** の 1 件。
+  - 根拠：npm の tarball を取って中を見た（`npm pack`）。`@capacitor/ios` 8.6.3 の Capacitor と CapacitorCordova は、自分の `PrivacyInfo.xcprivacy`（中身は申告なしの空）を持つ。`capacitor-plugin-cdv-purchase` 13.20.0 と `@capacitor/haptics` 8.0.2 は、必須理由 API を使う記述が Swift のソースに無く、マニフェストも無い。**`@capacitor/preferences` 8.0.1 は `UserDefaults`（`PreferencesPlugin.swift`・`Preferences.swift`）を使うのに自分のマニフェストを持たない**。このアプリの `kz-save.js` が通して使う（§2）ので、アプリ側で申告する。App の Swift（AppDelegate・SceneDelegate）には対象の API が無い。ファイルの時刻・起動からの時間・ディスクの空きは、Swift・plugin のソースを grep して使用なし。web 側の localStorage は Apple の対象 API ではない。
+  - 出典：[Describing use of required reason API](https://developer.apple.com/documentation/bundleresources/privacy_manifest_files/describing_use_of_required_reason_api)。**未確認**：この環境では頁の本文（`CA92.1` の説明の原文）を取れなかった（題しか返らなかった）。`CA92.1` が「アプリ自身だけがアクセスする情報」の理由、という点は記憶による。Xcode で開く時、または提出の時に、Apple の頁で照らすこと。
+  - 確かめ：`check-config.mjs` に 3 件（中身・Resources への登録）を足した。pbxproj は手で足したので、**Xcode で開けること・ビルドの後に .app に PrivacyInfo.xcprivacy が入ることは未確認**（Mac が要る）。
+- **振動（K4）**：`@capacitor/haptics` 8.0.2（`peerDependencies` は core >=8.0.0。latest の 9.0.0 は core >=9 なので使えない。`npm view` で見た）を足し、`CapApp-SPM/Package.swift` にも入れた（`cap sync` が書く形）。`js/home.js` の `haptic()`（振動の唯一の口。設定の「振動」切りを最初に見る）は、アプリの版（`Capacitor.isNativePlatform()`）では `Haptics.impact`（通常は LIGHT、`heavy` は MEDIUM）、Web は今まで通り（`navigator.vibrate`、無ければ switch の label）。**実機で震えることは未確認**。
 - **輸出コンプライアンス**：`ITSAppUsesNonExemptEncryption = false` を入れた（§2）。
 - **5.2 知的財産**：「Make sure your app only includes content that you created or that you have a license to use.」（出典：[Guidelines 5.2](https://developer.apple.com/app-store/review/guidelines/)）。素材ごとの判定は §9。**VRoid の見本は未解決**。
 
 ## 8. 付録
 ### 8.1 ファイルの一覧
 - `.github/workflows/ios.yml`：ワークフロー
+- `app/ios/App/App/PrivacyInfo.xcprivacy`（§7）
 - `app/`：package.json・package-lock.json・capacitor.config.json・iap.config.json・.gitignore・scripts/（copy-web・check-config・iap-check・offline-check・native-assets・lib/serve・lib/mock-native）・web-native/kz-save.js・ios/（Xcode の計画）
 - `prototype/slice2/js/iap.js`、`js/boot.js`（2 行）、`index.html`（1 行）、`js/dev.js`（入口の判定の数行）、`sw.js`（一覧の更新）
 - `privacy/index.html`：プライバシーポリシーの案
@@ -321,7 +327,7 @@ npx cap sync ios                 # www → ios/App/App/public、Package.swift
   - `zstddec.module.js`：npm の `zstddec` の申告は `MIT AND BSD-3-Clause`。
   - `ktx-parse.module.js`：npm の `ktx-parse` の申告は `MIT`。
   - やること：この 3 つの著作権の表示と許諾の全文を、クレジットに足す（UI の担当へ）。足すまでは「条件付き」。
-- アプリの包み（native の側に入る物）：`@capacitor/core`・`@capacitor/ios`・`@capacitor/preferences`・`capacitor-plugin-cdv-purchase` は、npm の申告がどれも MIT（`npm view <名> license` で見た）。同じく表示が要る。クレジットに足す（アプリの版だけでよい）。
+- アプリの包み（native の側に入る物）：`@capacitor/core`・`@capacitor/ios`・`@capacitor/preferences`・`@capacitor/haptics`・`capacitor-plugin-cdv-purchase` は、npm の申告がどれも MIT（`npm view <名> license` で見た）。同じく表示が要る。クレジットに足す（アプリの版だけでよい）。
 - GPL などの「同じ条件で公開せよ」という許諾の物は、見た範囲には無い。
 
 ### 9.7 クレジットと設定に足した事（UI の担当、2026-12-09）

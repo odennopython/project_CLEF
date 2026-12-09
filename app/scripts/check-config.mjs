@@ -52,10 +52,16 @@ ok('画面：Main.storyboard は GameViewController（App）', /customClass="Gam
 ok('画面：GameViewController は CAPBridgeViewController の子', /class GameViewController: CAPBridgeViewController/.test(appd));
 ok('起動画面：地の色は #0d0a1c', /red="0\.05098" green="0\.03922" blue="0\.10980"/.test(rd('ios/App/App/Base.lproj/LaunchScreen.storyboard')));
 
+// プライバシーの申告（PrivacyInfo.xcprivacy・docs/114 §7）：追跡しない・集めない・UserDefaults（Preferences が使う）の理由 CA92.1。Xcode の resources に入っていること
+const pm = plist.parse(rd('ios/App/App/PrivacyInfo.xcprivacy'));
+ok('PrivacyInfo：追跡しない・集めるデータ無し', pm.NSPrivacyTracking === false && pm.NSPrivacyCollectedDataTypes.length === 0 && pm.NSPrivacyTrackingDomains.length === 0);
+ok('PrivacyInfo：UserDefaults の理由 CA92.1 だけ', JSON.stringify(pm.NSPrivacyAccessedAPITypes) === JSON.stringify([{ NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] }]));
+ok('PrivacyInfo：Xcode の Resources に入っている', /PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile/.test(pbx) && /PrivacyInfo\.xcprivacy in Resources \*\/,/.test(pbx));
+
 // Swift のパッケージ
 const spm = rd('ios/App/CapApp-SPM/Package.swift');
 ok('Package.swift：capacitor-swift-pm は @capacitor/ios と同じ版', spm.includes(`capacitor-swift-pm.git", exact: "${capIos}"`));
-for (const n of ['CapacitorPreferences', 'CapacitorPluginCdvPurchase']) ok('Package.swift：' + n, spm.includes(`.product(name: "${n}"`));
+for (const n of ['CapacitorPreferences', 'CapacitorHaptics', 'CapacitorPluginCdvPurchase']) ok('Package.swift：' + n, spm.includes(`.product(name: "${n}"`));
 
 // アイコン（1024×1024、アルファなし）
 const png = fs.readFileSync(path.join(APP, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'));
