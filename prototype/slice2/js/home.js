@@ -105,7 +105,11 @@
   const HKEY = 'kazekiri.home.v1';   // ホームを開いた印（docs/125 §15 案 B：初めての人は章の札から。ホームは「ホームへ」を押した時か、ステージ 1 クリアの後）
   const homeUrl = () => { try { localStorage.setItem(HKEY, '1'); } catch (e) { /* */ } const p = new URLSearchParams(); for (const k of ['dpr', 'stats']) if (Q.has(k)) p.set(k, Q.get(k)); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
   // 読み直しの前に空の色で覆う（次のページの一枚目と同じ色＝切れ目が見えない）
-  const leaveTo = (url, sky) => { const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
+  //   継ぎ目なく（P2、docs/128。?seam=0 で前の空色の板）：板で覆わず、今の最後の画を写して読み直した先へ渡す（起動の一枚目がその画から始まり、新しい景へ溶ける）
+  let leaving = false;
+  const leaveTo = (url, sky) => { if (leaving) return; if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
+      R.snapFrame((d) => { try { if (d) sessionStorage.setItem('kz.hand', d); else sessionStorage.removeItem('kz.hand'); } catch (e) { /* 渡せなければ空の一枚絵 */ } try { location.replace(url); } catch (e) { location.reload(); } }); return; }
+    const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
     v.style.cssText = 'position:fixed;inset:0;z-index:60;opacity:0;transition:opacity 420ms cubic-bezier(.5,0,.75,0);background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 52%,var(--sky-c) 64%,var(--sky-d) 100%)';
     document.body.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; }); setTimeout(() => { try { location.replace(url); } catch (e) { location.reload(); } }, 460); };
   H.leaveTo = leaveTo; H.homeUrl = homeUrl;

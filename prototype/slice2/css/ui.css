@@ -71,6 +71,12 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 #splash.err .sp-line i{background:rgba(var(--paper-rgb),.3)}
 #splash.err .sp-msg{opacity:0}
 #splash.done{opacity:0;transition:opacity 1100ms var(--e-io)}
+/* 継ぎ目なく（P2、docs/128）：読み直しの前の最後の画から始める（空の一枚絵・題名は出さない）。画はゆっくり前へ寄る＝走りが続いている向き */
+#splash .sp-hand{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 58%;animation:spHand 9s cubic-bezier(.25,.6,.4,1) forwards}
+#splash.hand .sp-sky,#splash.hand .sp-glow,#splash.hand .sp-ground,#splash.hand .sp-town,#splash.hand .logo{display:none}
+#splash.hand .sp-line::before{background:rgba(255,248,238,.22)}
+#splash.hand .sp-line i{background:rgba(255,248,238,.9)}
+@keyframes spHand{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.08);filter:brightness(.86)}}
 #splash.done .sp-sky,#splash.done .sp-glow,#splash.done .sp-town{transform:translateY(-6%);transition:transform 1400ms var(--e-out)}
 /* 題名（起動の一枚目・ホーム・章の札で同じ位置）：右上に縦組み。輪郭（tools/brand_build.py）なので書体を待たない */
 .logo{position:absolute;top:calc(var(--top) + 60px);right:calc(var(--gutR) - 4px);height:clamp(128px,19.5vh,184px);width:auto;fill:var(--paper);filter:drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38));overflow:visible}
