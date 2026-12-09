@@ -762,7 +762,7 @@ void main(){
     gl_FragColor = vec4(lit, clamp(length(vW - cameraPosition) / 400.0, 0.0, 1.0), clamp(em, 0.0, 1.0), 0.0); return;
   }
 #ifdef ROAD
-  { float sb = skBand(vW); if (uSkBand.x > 0.0) col *= 1.0 - uSkBand.x * sb; else col = col * (1.0 - uSkBand.x * sb) + uSunCol * (-uSkBand.x * sb * 0.05); }   // 路面を横切る帯（質感 A、?sk=band で無し）：濃さが正＝影の帯（昼）、負＝光の帯（夕。建物や欄干の間から差す低い日）
+  { float sb = skBand(vW) * sh;   /* sh＝影の受け：建物の影の中には帯を出さない（影の中に日は差さない。docs/121 A-5 §6） */ if (uSkBand.x > 0.0) col *= 1.0 - uSkBand.x * sb; else col = col * (1.0 - uSkBand.x * sb) + uSunCol * (-uSkBand.x * sb * 0.05); }   // 路面を横切る帯（質感 A、?sk=band で無し）：濃さが正＝影の帯（昼）、負＝光の帯（夕。建物や欄干の間から差す低い日）
 #endif
   gl_FragColor = vec4(col, -mirror);   // alpha=0：空ではない（光芒とフレアの遮蔽に使う）。負＝水たまりの映り込みの量
 }`;
