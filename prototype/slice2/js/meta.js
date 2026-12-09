@@ -302,7 +302,7 @@
     const { body } = H.sheet('shop', 'mt-shop', '玉鋼を買う', from, { back: '戻る' });
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), sell = store || dev;
-    const have = $('div', 'have', `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
+    const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
     const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];

@@ -176,3 +176,7 @@ body:has(.mt-res.has-acts) .kz-exit,body:has(.mt-res.finale) .kz-exit{display:no
 .kz-lose .rec .slot:not(:empty)+.tbl .v .num{font-size:16px}
 .mt-res.lose .tip{margin-top:10px}
 body:has(.kz-pause) .mt-hud,body:has(.kz-sheet) .mt-hud{opacity:0!important}   /* 一時停止・一枚の画面の間は、遊びの HUD（Lv）を出さない（左上に透けて残っていた） */
+/* P3（docs/129）：「持っている玉鋼」の字を、ホームと同じ玉鋼の印に（?ui3=0 で前の字） */
+.mt-shop .have.u3{flex-direction:row;align-items:center;gap:14px}
+.mt-shop .have .k .ic{display:block;width:28px;height:28px;color:var(--gold);filter:drop-shadow(0 1px 4px rgba(var(--ink-rgb),.7))}
+.mt-shop .have .k .ic svg{display:block;width:100%;height:100%}
