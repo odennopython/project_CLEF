@@ -17,6 +17,7 @@ import { makeAmbient } from './ambient.js';
 import { makePresent } from './present.js';
 import { installFeel } from './feel.js';
 import { makeClash } from './clash.js';
+import { makeHeavy } from './sk_heavy.js';
 import { makeIai } from './iai.js';
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
@@ -259,6 +260,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.present = present;
   // 手応えの第 2 段（docs/101 §9）：当たりのコマに重ねる層（止め・震えと押し・白・カメラの一蹴り・音・縁の白・乗りこなし）。?feel=0〜3 では入らない（比べ用）
   const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;
+  L.heavy = makeHeavy({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, clash, post, FE, ride });   // 質感 B（docs/121）：重さ・迫力の層。clash.js の pre／post／issen に重ねる。?sk=shove,tame,boom,core で切る
   L.iai = makeIai({ R, hero, getEnemy: () => enemy, fx, cam, ride, FE: feFace, present, THREE });   // 居合の見せ方（docs/118）：present.update の後に毎コマ走る
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });

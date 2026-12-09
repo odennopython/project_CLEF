@@ -1,0 +1,19 @@
+// 質感の層の予算の確かめ（docs/121 §4）。run3.js は 8 コマに 1 回しか描かないので、短い光（とどめの一文字など）を取りこぼす。
+// ここでは、大きい瞬間（とどめ・斬り・崩し切り・弾き・一拍・被弾）の後の毎コマを描いて、描く回数・三角形・隠れ率を数える。
+//   node tools/sk_budget.js [足す引数（例 'stage=4&skills=all'）] [最大コマ=4200] [bot=human] [seed=7]
+const { open, launch } = require('./harness');
+(async () => { const b = await launch(), q0 = process.argv[2] || '', MAX = +(process.argv[3] || 4200), bot = process.argv[4] || 'human', seed = process.argv[5] || '7';
+  const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=${bot}&seed=${seed}&fresh&q=high&noteach${q0 ? '&' + q0 : ''}`);
+  await p.evaluate(() => { const L = window.__slice; L._ev = []; L.R.bus.on('k', (e) => { if (e && e.type) L._ev.push(e.type); }); });
+  const agg = { frames: 0, drawn: 0, calls: 0, tris: 0, occ: [], occMax: 0, at: {}, n: {} }; let f = 0, left = 0, last = '', since = 0; agg.over = [];
+  const BIG = { issen: 100, cut: 30, kuzushi: 40, parry: 24, perfect: 40, hit: 24, iaigiri: 30, deflected: 24 };
+  while (f < MAX) {
+    while (await p.evaluate(() => Object.keys(window.__slice.building || {}).length > 0)) await new Promise((ok) => setTimeout(ok, 250));
+    const r = await p.evaluate(([n, draw]) => { const L = window.__slice, out = []; for (let i = 0; i < n; i++) { if (Object.keys(L.building || {}).length > 0) break; L.tick(1 / 60, draw); const ev = L._ev.splice(0); let occ = null; if (draw) { try { occ = L.occ(); } catch (e) { /* */ } } out.push({ ev, info: draw ? L.info : null, occ: occ && occ.charPx > 300 ? occ.ratioD : null, by: occ && occ.ratioD > 0.1 ? occ.by : null, heavy: L.heavy && L.heavy.stat ? L.heavy.stat.n : null }); if (!draw && ev.length) break; } return { out, phase: L.R.state.phase, clash: L.clash.stat ? { stopF: L.clash.stat.fightStopF, fightF: L.clash.stat.fightF } : null, sub: L.subErr || 0 }; }, [left > 0 ? Math.min(left, 20) : 120, left > 0]);
+    for (const o of r.out) { f++; agg.frames++; if (left > 0) left--; since++; for (const e of o.ev) { agg.n[e] = (agg.n[e] || 0) + 1; if (BIG[e]) { left = Math.max(left, BIG[e]); last = e; since = 0; } }
+      if (o.info) { agg.drawn++; if (o.info.calls > agg.calls) { agg.calls = o.info.calls; agg.at.calls = f; agg.at.callsEv = last + '+' + since; } if (o.info.tris > agg.tris) { agg.tris = o.info.tris; agg.at.tris = f; } }
+      if (o.occ != null) { agg.occ.push(o.occ); if (o.occ > 0.1) agg.over.push([last + '+' + since, o.occ, o.by]); if (o.occ > agg.occMax) { agg.occMax = o.occ; agg.at.occ = f; agg.at.occEv = last + '+' + since; } } agg.heavy = o.heavy || agg.heavy; }
+    agg.clash = r.clash; agg.subErr = r.sub; if (r.phase === 'clear' || r.phase === 'over') break; }
+  const s = agg.occ.slice().sort((x, y) => x - y);
+  console.log(JSON.stringify({ q: q0, bot, frames: agg.frames, drawn: agg.drawn, calls: agg.calls, tris: agg.tris, occN: s.length, occP95: s[Math.floor(s.length * 0.95)], occMax: agg.occMax, at: agg.at, stopPct: agg.clash && agg.clash.fightF ? +(100 * agg.clash.stopF / agg.clash.fightF).toFixed(2) : null, over: agg.over.slice(0, 12), ev: agg.n, heavy: agg.heavy, subErr: agg.subErr, errs: errs.slice(0, 5) }));
+  await b.close(); })();

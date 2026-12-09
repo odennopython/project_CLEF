@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'aef05610f91e';
+const BUILD = '1720ae4f2617';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -53,6 +53,7 @@ const SHELL = [
   'js/shade.js',
   'js/signs.js',
   'js/sk_flow.js',
+  'js/sk_heavy.js',
   'js/sky.js',
   'js/stage1.js',
   'js/stage2.js',

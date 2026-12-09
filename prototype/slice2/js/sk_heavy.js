@@ -1,0 +1,112 @@
+// sk_heavy.js（slice2、docs/121 の質感 B：重さ・迫力）。clash.js（当たりのコマの層の束、docs/101）の上に重ねる層。判定・規則の位置・時刻は変えない（見た目の根のずれは次のコマの頭で引く）。
+//   層の名（URL の ?sk= に並べると、その層を切る。例 ?sk=shove,boom。?sk=all で全部切る。開発者モードの「質感 B」でも切り替えられる）：
+//   shove＝重さ：受けた側が、当たったコマから押される。量は「打った側の強さ ÷ 受けた側の重さ」。斬り（相手が押される）・弾き（重い得物ほど主人公が押され、足元に擦れの線）・一拍と崩し切り（相手が押される）・被弾。
+//          当たったコマで 4 割、3 コマで 8 割まで出て、止めの間は実時間で伸び、解けてから 0.2 秒でほどける。押された向きへ体が少し傾く。
+//   tame＝迫力の溜め：とどめの入力から刃が抜けるまで、画を暗く・画角を狭く（寄る）していく。崩し切りは抜いた数コマだけ。大きい瞬間の前を静かにして落差を作る。
+//   boom＝迫力の解放：とどめの刃が抜けたコマから 3 コマは画を落とし、相手を通る一文字の光（画の幅）だけを立てる。4 コマ目に露出を跳ねさせ、画角は溜めの寄りのまま止めの間保ち、解けたら広げて戻す（とどめの画は主人公が端に居るので、当たりのコマでは寄せない）。
+//          斬った向きの両側へ路面の粒が走る。崩し切りは暗転なしで小さく。
+//   core＝音の芯：大きい斬り・崩し切り・とどめに低い帯域の一打、重い得物（heft ≥ 1.3）の弾きに低く長い金属の余韻。
+//   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
+import { heftS } from './fx.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const SK_B = ['shove', 'tame', 'boom', 'core'];
+// ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
+export function skInit(R) {
+  if (R.skOff) return R.skOff;
+  const s = new Set(String((R.query && R.query.get('sk')) || '').split(',').map((x) => x.trim()).filter(Boolean)); R.skCut = s;
+  R.skOff = (n) => s.has('all') || s.has(n); return R.skOff;
+}
+export function makeHeavy(o) {
+  const { R, fx, cam, camera, hero, getEnemy, THREE, clash, post, FE, ride } = o;
+  const off = skInit(R), H = { on: !!(clash && clash.on), act: [], undo: [], tame: { a: 0, to: 0, z: 0, until: 0 }, boom: null, stat: { n: {}, last: null, peak: {} } };
+  if (!H.on) return H;
+  const V = () => new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  const flashK = () => { const m = R.cfg && R.cfg.motion, v = m && m.flash; return v === 'off' ? 0 : v === 'low' ? 0.5 : 1; };   // 設定「光」（main.js と同じ）
+  const shK = () => clamp(cam.shK ? cam.shK() : 1, 0, 1.5);
+  const count = (k) => { H.stat.n[k] = (H.stat.n[k] || 0) + 1; };
+  const heftOf = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S && S.E && isFinite(S.E.heft) ? S.E.heft : 1; };
+  const dirOf = (e) => { const a = hero.root.getWorldPosition(V()), b = e.root.getWorldPosition(V()), d = b.sub(a).setY(0); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); return d.normalize(); };
+  const layer = (n, oo) => { if (off('core')) return; const A = R.audio; if (A && A.layer) try { A.layer(n, oo); count('core:' + n); } catch (er) { /* 無音でも進む */ } };
+  // 根の位置を世界の向きで足す・根を世界の軸で傾ける。次のコマの頭で引く（clash.js の shift と同じ考え）
+  const shift = (obj, vW) => { const p = obj.parent; let lv; if (!p) lv = vW.clone(); else { p.updateWorldMatrix(true, false); M.copy(p.matrixWorld).invert(); const sc = Math.abs(p.getWorldScale(V()).x) || 1; lv = vW.clone().transformDirection(M).multiplyScalar(vW.length() / sc); }
+    obj.position.add(lv); H.undo.push(() => obj.position.sub(lv)); };
+  const tilt = (obj, axisW, ang) => { const p = obj.parent, ax = axisW.clone(); if (p) { p.updateWorldMatrix(true, false); M.copy(p.matrixWorld).invert(); ax.transformDirection(M); }
+    const q = new THREE.Quaternion().setFromAxisAngle(ax, ang), q0 = obj.quaternion.clone(); obj.quaternion.premultiply(q); H.undo.push(() => obj.quaternion.copy(q0)); };
+  // ── shove：押され ──
+  //   who＝'e'（相手が押される）／'h'（主人公が押される）、amp＝山（m）、hold＝山のまま保つ秒（止めの長さの見積もり）、lean＝傾き（rad）
+  const shove = (who, e, dir, amp, hold, lean) => { if (off('shove') || !(amp > 0.004)) return; H.act.push({ who, e, dir: dir.clone(), amp, hold, lean: lean || 0, t: 0 }); count('shove:' + who); H.stat.last = { who, amp: +amp.toFixed(3), hold: +hold.toFixed(3) }; };
+  const shoveK = (A, t) => { const up = 1 - Math.exp(-t / 0.03), T1 = A.hold + 0.05; return t < T1 ? up : up * Math.exp(-(t - T1) / 0.2); };
+  // 路面の擦れ：押された足元から、押された向きの逆へ短い線（既存の粒の置き場）
+  const skid = (c, dir, n, k) => { if (!fx.streak || !ride) return; const lp = ride.worldToLocal(c.root.getWorldPosition(V())); lp.y = 0.03; const d = dir.clone().multiplyScalar(-k); fx.streak(lp, V().set(d.x, 0.35, d.z), null, n, 0.5, 0.3); };
+  R.bus.on('k', (d) => { if (!d || !d.type) return; const e = getEnemy(); if (!e || e.disposed || !e.root.visible) return;
+    const heft = heftOf(), s = heftS(heft), dir = dirOf(e), back = dir.clone().negate();
+    switch (d.type) {
+      case 'cut': {   // 斬りが入る：相手が斬られた向きへ。大きい斬りは 30 cm・傾き 11°、普通 12 cm・5°、硬い構えに浅い太刀は 4 cm。重い相手ほど動かない
+        const big = !!d.big, shallow = !!d.ward && !big, amp = (big ? 0.30 : shallow ? 0.04 : 0.12) / s;
+        shove('e', e, dir, amp, big ? 0.15 : 0.08, (big ? 0.2 : 0.09) / s); if (big) skid(e, dir, 10, 3.5);
+        if (big) layer('stamp', { gain: 0.85, rate: 0.6, lp: 320 }); else if (!shallow) layer('stamp', { gain: 0.3, rate: 0.78, lp: 420 });
+        break; }
+      case 'parry': case 'perfect': { if (heft < 0.5) break;   // 弓（矢を弾く）は押されない
+        const pf = d.type === 'perfect';   // 弾き：主人公が相手の得物の重さの 2 乗で押される（刀 3 cm・大太刀 23 cm・傾き 6° を clash.js の段に足す）。一拍は半分、代わりに相手が押し返される
+        const ah = Math.max(0, 0.09 * heft * heft - 0.06) * (pf ? 0.5 : 1); shove('h', e, back, ah, s * (pf ? 6 : 3) / 60, 0.45 * ah); if (ah > 0.05) skid(hero, back, 8, 3);
+        if (pf) shove('e', e, dir, 0.07 / s, s * 6 / 60, 0.06 / s);
+        if (heft >= 1.3) layer('parry', { gain: 0.3, rate: 0.6, verbK: 2.2, lp: 2400 });   // 重い得物：低く長い金属の余韻
+        break; }
+      case 'hit': shove('h', e, back, 0.05 * heft, 2 / 60, 0.04 * heft); break;   // 被弾：重い得物ほど大きく
+      case 'kuzushi': { shove('e', e, dir, 0.10 / s, 0.1, 0.12 / s); skid(e, dir, 12, 3); layer('stamp', { gain: 0.95, rate: 0.55, lp: 300 }); layer('don', { gain: 0.45, rate: 0.8 }); boom('kuzushi', e, dir, 6); break; }
+      case 'iaiDraw': if (d.kind === 'kuzushi') tame(0.34, 0, 0.25, 0.05); break;   // 崩し切り：抜いてから叩き落とすまでの数コマだけ暗く（外れても 0.25 秒でほどける）
+      case 'issen': tame(d.final ? 0.5 : 0.3, d.final ? -2 : -1, 2.0); break;   // とどめ：入力から刃が抜けるまで暗く・寄る
+      default: break;
+    } });
+  // ── tame：溜め（暗さ a、画角の寄り z 度。until 秒を過ぎたらほどける）──
+  const tame = (to, z, dur, tau) => { if (off('tame')) return; const T = H.tame; T.to = to; T.zTo = z; T.until = dur; T.tau = tau || 0.14; count('tame'); };
+  // ── boom：解放（刃が抜けたコマ）──
+  const boom = (kind, e, dir, stopN) => { const T = H.tame, z0 = T.z; T.to = 0; T.zTo = 0; T.until = 0; T.a = 0; T.z = 0;   // 溜めは同じコマで 0 へ（切ってあっても戻す）
+    if (off('boom')) return; count('boom:' + kind); const big = kind === 'issen';   // 溜めの寄り z0 は止めの間そのまま保ち、解けてから広げる
+    const fk = flashK(), ok = !!(FE && FE.kick >= 0.2 && FE.kickT < 0.05), k1 = ok ? Math.min(0.62, FE.kick * (big ? 1.9 : 1.5)) : 0;   // 露出の跳ね：安全弁（main.js）を通った物だけ強める
+    // とどめ：刃が抜けたコマから 3 コマは画を落とし（暗い中に一文字の光だけ）、4 コマ目に明るさを跳ねさせる＝静けさから解放への落差。設定「光」が弱い・なしの時は落とす量を減らす・無くす
+    H.boom = { t: 0, f: 0, hold: (stopN || 0) / 60, z: (off('boom') ? 0 : z0) + (big ? 0 : -2.5), out: big ? 3.5 : 2, dark: big ? 3 : 0, dk: big ? 0.5 + 0.3 * fk : 0, k1, kd: big ? 0.24 : 0.16 };
+    if (big && ok) FE.kick = 0; else if (ok) { FE.kick = k1; FE.kickD = Math.max(FE.kickD, 0.16); }
+    if (big && fx.slash && e.chest) fx.slash(e.chest(V()), 12, 0.3, 0.36, 2.2, 0.45);   // 相手の体の奥（0.45 m）に置く＝体は光に被られず、影の形で線を切る（隠れ率を上げない）
+    if (ride && e && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; const sd = V().set(-dir.z, 0, dir.x), n = big ? 22 : 10, v = big ? 8 : 5;   // 斬った向きの両側へ、路面の粒が走る
+      fx.streak(lp, V().set(sd.x * v, 0.5, sd.z * v), null, n, 0.6, 0.45); fx.streak(lp, V().set(-sd.x * v, 0.5, -sd.z * v), null, n, 0.6, 0.45);
+      if (big && fx.splash) fx.splash(lp, 30, 1.5); if (big && fx.motes) fx.motes(lp.clone().add(V().set(0, 0.8, 0)), 14, null, 0.7); } };
+  if (clash.issen) { const i0 = clash.issen; clash.issen = function (e, f) { const r = i0.call(this, e, f); try { const d = V().set(f.x, 0, -f.z); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize();
+    const L = clash.stat && clash.stat.last, n = L && L.kind === 'issen' ? L.n : 10; boom('issen', e, d, n); layer('stamp', { gain: 1.0, rate: 0.5, lp: 260 }); } catch (er) { console.error('[sk_heavy] boom', er); } return r; }; }
+  // ── 毎コマ：clash.js の pre（引く）・post（足す）に重ねる ──
+  const pre0 = clash.pre, post0 = clash.post;
+  clash.pre = function () { while (H.undo.length) H.undo.pop()(); if (H.fovD) { camera.fov -= H.fovD; H.fovD = 0; camera.updateProjectionMatrix(); } return pre0.call(this); };
+  clash.post = function (rdt) { post0.call(this, rdt); try { step(rdt); } catch (er) { if (!H.err) { H.err = 1; console.error('[sk_heavy]', er); } } };
+  const step = (rdt) => {
+    // shove
+    for (let i = H.act.length - 1; i >= 0; i--) { const A = H.act[i]; A.t += rdt; const c = A.who === 'h' ? hero : A.e;
+      if (A.t > A.hold + 0.6 || !c || c.disposed || (c.ext && c.ext.tq)) { H.act.splice(i, 1); continue; }
+      const k = shoveK(A, A.t), x = A.amp * k; if (x < 1e-4) continue;
+      shift(c.root, A.dir.clone().multiplyScalar(x)); if (A.lean) tilt(c.root, V().crossVectors(UP, A.dir).normalize(), A.lean * k);
+      H.stat.peak[A.who] = Math.max(H.stat.peak[A.who] || 0, x); }
+    // tame
+    { const T = H.tame; if (T.until > 0) { T.until -= rdt; if (T.until <= 0) { T.to = 0; T.zTo = 0; } }
+      const g = 1 - Math.exp(-rdt / (T.to > T.a ? (T.tau || 0.14) : 0.1)); T.a += (T.to - T.a) * g; T.z += ((T.zTo || 0) - T.z) * (1 - Math.exp(-rdt / 0.3));
+      if (T.a > 0.004 && post && post.comp && post.comp.uShade) post.comp.uShade.value = Math.max(post.comp.uShade.value, T.a); }
+    // boom：画角（寄って保ち、解けたら広げて戻す）
+    let z = H.tame.z;
+    if (H.boom) { const B = H.boom, u = B.t - B.hold; B.t += rdt; B.f++;
+      if (B.f <= B.dark) { if (post && post.comp && post.comp.uShade) post.comp.uShade.value = Math.max(post.comp.uShade.value, B.dk); }
+      if (B.f >= B.dark && B.k1 && B.dark && !B.fired) { B.fired = 1; FE.kick = B.k1; FE.kickD = B.kd; FE.kickT = 0; }   // 露出の値は次のコマの頭で画に出る＝落とした最後のコマに仕込む
+      z += u < 0 ? B.z * (1 - Math.exp(-(B.t + rdt) / 0.012)) : B.z * Math.exp(-u / 0.05) + B.out * (Math.exp(-u / 0.2) - Math.exp(-u / 0.05));
+      if (u > 0.9) H.boom = null; }
+    z *= shK(); if (Math.abs(z) > 0.01) { H.fovD = z; camera.fov += z; camera.updateProjectionMatrix(); }
+    H.stat.z = z; H.stat.a = H.tame.a;
+  };
+  const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
+  R.bus.on('title', reset); R.bus.on('duel:start', (d) => { if (!(d && d.arrive)) reset(); });
+  // 開発者モードの欄（dev.js が R.devExt を順に呼ぶ）：層ごとの入・切。その場で効く（読み直さない）
+  const devSec = ({ sec, line, el }) => { sec('質感 B：重さ・迫力（sk_heavy.js、?sk=）'); const r = line(), NAME = { shove: '押され', tame: '溜め', boom: '解放', core: '音の芯' };
+    for (const n of SK_B) { const b = el('button', 'b', '', () => { if (R.skCut.has(n)) R.skCut.delete(n); else R.skCut.add(n); show(); }); const show = () => { b.textContent = NAME[n] + (off(n) ? '：切' : '：入'); }; show(); r.appendChild(b); } };
+  (R.devExt = R.devExt || []).push(devSec);
+  { const root = typeof document !== 'undefined' && document.getElementById('devp');   // 操作盤が先に作られていた時（?dev の起動）：同じ形の部品で、その場に足す
+    if (root) { const el = (tag, cls, txt, on) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (on) e.addEventListener('click', on); return e; };
+      try { devSec({ el, sec: (t) => root.appendChild(el('h3', '', t)), line: (cls) => root.appendChild(el('div', cls || 'row')) }); } catch (er) { /* 欄が無くても遊びは進む */ } } }
+  return H;
+}

@@ -341,6 +341,7 @@
     else if (kind === 'turn') fire('dodge', { gain: 0.3 + 0.25 * clamp(o.k || 0, 0, 1), rate: 1.2, pan, lp: 2600 });
     COUNT['clash:' + kind] = (COUNT['clash:' + kind] || 0) + 1;
   };
+  A.layer = (name, o) => { if (!live() || hidden || !SFX[name]) return; fire(name, o || {}); COUNT['layer:' + name] = (COUNT['layer:' + name] || 0) + 1; };   // 質感 B（sk_heavy.js、docs/121）：当たりのコマに足す音の層（二重呼び出しの抑止と名前ごとの付け足しを通さない）
   // ── 曲の一時的な引き・こもり ──
   function duck(level, hold, rel, pri, at) {
     if (!ctx) return; const now = ctx.currentTime, t = at || now; if (now < duckLock && !pri) return; const p = duckG.gain;
