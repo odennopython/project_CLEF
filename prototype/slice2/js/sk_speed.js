@@ -58,7 +58,7 @@ export function makeSkSpeed(A, ride) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dat, 4));
   const uRes = { value: new THREE.Vector2(390, 844) };
   const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uW: { value: new THREE.Color(...COLW) }, uD: { value: new THREE.Color(...COLD) }, uG1: { value: new THREE.Color(...COLG[0]) }, uG2: { value: new THREE.Color(...COLG[1]) }, uLeaf: { value: STAGE2 || STAGE5 ? 0 : 1 } },
-    vertexShader: "attribute vec4 aD; uniform vec2 uRes; varying vec4 vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aD.x * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5; gl_PointSize = aD.y < 0.004 ? 0.0 : clamp(px, 1.5, aD.z > 1.5 ? 20.0 : aD.z > 0.5 ? 34.0 : (4.5 * " + (STAGE4 ? '1.5' : '1.0') + ")); vD = aD; }",
+    vertexShader: "attribute vec4 aD; uniform vec2 uRes; varying vec4 vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aD.x * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5; gl_PointSize = aD.y < 0.004 ? 0.0 : clamp(px, 1.5, aD.z > 1.5 ? 20.0 : aD.z > 0.5 ? 34.0 : (4.5 * " + (STAGE4 ? '1.5' : '1.0') + ")); vD = aD; vD.y *= smoothstep(3.0, 5.5, -mv.z); }",   // カメラから 3〜5.5m より近い粒は消す（寄った画で人物の前に大きく写り、隠れ率を上げた。docs/121 A-4）
     fragmentShader: `uniform vec3 uW, uD, uG1, uG2; uniform float uLeaf; varying vec4 vD; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard;
       if (vD.z > 1.5) { float c = cos(fract(vD.w) * 37.0), sn = sin(fract(vD.w) * 37.0); vec2 r = vec2(c * q.x - sn * q.y, (sn * q.x + c * q.y) * 2.3); float w = 0.95 * pow(max(0.0, 1.0 - abs(r.x)), 0.75); float a = (uLeaf > 0.5 ? smoothstep(w, w * 0.6, abs(r.y)) * step(abs(r.x), 0.98) : smoothstep(1.0, 0.7, max(abs(r.x), abs(r.y) * 0.8))) * vD.y; if (a < 0.02) discard;   /* 葉：両端の尖った形と中の筋。紙・貝：角のある片（A-3 の後の直し。点の描画のまま形だけ変えた） */
         float rib = uLeaf > 0.5 ? 1.0 - 0.3 * smoothstep(0.12, 0.03, abs(r.y)) : 1.0; vec3 col = rib * mix(uG1, uG2, step(0.5, fract(floor(vD.w) * 0.37 + 0.2))) * (0.8 + 0.4 * fract(floor(vD.w) * 0.61)) * (vD.x > 0.16 ? 1.35 : 1.0);   /* 舞っている間（大きさで見分ける）は光を拾って明るい */ gl_FragColor = vec4(col * a, a); return; }   // 路面の細かい物：平たい小さな片
@@ -69,12 +69,14 @@ export function makeSkSpeed(A, ride) {
   let cur = NG, sd = 12091; const rnd = (a, b) => a + ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * (b - a);   // 自前の乱数（撮り直しで同じ画になる。模擬の乱数は触らない）
   const spawn = (x, z, v, wet, k) => { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; p.on = true; p.age = 0; p.gr = false; p.x = x + rnd(-0.07, 0.07); p.y = 0.04; p.z = z + rnd(-0.05, 0.1);
     if (rnd(0, 1) < wet * 0.7) { p.kind = 0; p.vx = rnd(-1.1, 1.1); p.vy = rnd(0.6, 2.3) + 0.1 * v; p.vz = v * rnd(0.2, 0.85); p.life = rnd(0.3, 0.6); p.size = rnd(0.022, 0.045) * k * SZW; p.a = rnd(0.5, 1.1) * BRW; }   // しぶきの粒（小さく多く。大きいと玉に見えた＝撮って確認）
-    else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = mist ? rnd(0.08, 0.14) * (STAGE4 ? 2.2 : 1) : rnd(0.09, 0.15); }   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
+    else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.2 : 1) : rnd(0.09, 0.15); }   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
     S.stat.emit++; };
   const acc = { h: 0, e: 0 };
+  // 大きい瞬間（斬り・とどめ・崩し切り・居合切り）の後の 1.5 秒は、しぶきを 1/4 に、葉は舞い上げない（その間は刃の光が主役。隠れ率の上限を守る。docs/121 A-4）
+  if (R.bus) R.bus.on('k', (e) => { if (e && (e.type === 'cut' || e.type === 'issen' || e.type === 'kuzushi' || e.type === 'iaigiri')) S.quiet = 1.5; });
   const emitFor = (c, key, v, rdt, wet, k) => {   // c＝人物（root＝乗り物の座標の位置、ext.jy＝跳びの高さ、ext.by＝板の向き）
     if (!c || !c.root || !c.root.visible || c.disposed) return; const X = c.ext || {}, air = (X.jy || 0) > 0.04 || !!X.flip; if (air || v < 1.5) return;
-    const rate = (wet > 0.3 ? 30 + 58 * wet : 26) * Math.pow(v / 7, 1.6) * k * (1 + 0.12 * clamp(S.aRaw, 0, 9));   // 加速の間は多く上がる（蹴り出し・段が上がった瞬間）   // 1 秒あたりの粒。速いほど多い
+    const rate = (wet > 0.3 ? 30 + 58 * wet : 26) * Math.pow(v / 7, 1.6) * k * (1 + 0.12 * clamp(S.aRaw, 0, 9)) * (S.quiet > 0 ? 0.25 : 1);   // 加速の間は多く上がる（蹴り出し・段が上がった瞬間）   // 1 秒あたりの粒。速いほど多い
     acc[key] += rate * rdt;   // 出る所は板の下（車輪のあたり）。飛ぶ向きは板の向きに依らず、路面の流れる向き（後ろ）
     while (acc[key] >= 1) { acc[key] -= 1; spawn(c.root.position.x + rnd(-0.12, 0.12), c.root.position.z + rnd(0, 0.3), v, wet, key === 'h' ? 1 : 0.9); } };
   // 路面の細かい物の毎コマ：路面と一緒に後ろへ流し、後ろへ抜けたら先へ置き直す。乗り手の板の近くでは舞い上げる
@@ -96,7 +98,7 @@ export function makeSkSpeed(A, ride) {
     for (let i = 0; i < NG; i++) { const p = P[i], k3 = i * 3, k4 = i * 4;
       if (!paused) {
         if (p.air) { p.vy -= 4.2 * rdt; p.vx *= 1 - Math.min(1, rdt * 1.2); p.vz += (v - p.vz) * Math.min(1, rdt * 1.8); p.x += (p.vx + Math.sin(p.w * 40) * 0.6) * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; p.w = Math.floor(p.w) + ((p.w % 1) + rdt * 0.9) % 1;   /* 軽い物：ゆっくり落ち、回りながら横へ揺れる */ if (p.y <= 0.015) { p.y = 0.015; p.air = false; } }
-        else { p.z += v * rdt; for (const r of rs) { const dx = p.x - r.x, dz = p.z - r.z; if (dz > -0.35 && dz < 0.8 && Math.abs(dx) < 0.95) { p.air = true; p.vx = (dx >= 0 ? 1 : -1) * rnd(1.4, 3.4); p.vy = rnd(2.2, 4.2); p.vz = v * rnd(0.2, 0.55); S.stat.kick++; break; }   /* 板の 0.95m より近くで舞い上がる（A-3：こちらを主役に。高さ 0.6〜2m） */ } }
+        else { p.z += v * rdt; for (const r of rs) { const dx = p.x - r.x, dz = p.z - r.z; if (!(S.quiet > 0) && dz > -0.35 && dz < 0.8 && Math.abs(dx) < 0.95) { p.air = true; p.vx = (dx >= 0 ? 1 : -1) * rnd(1.4, 3.4); p.vy = rnd(2.2, 4.2); p.vz = v * rnd(0.2, 0.55); S.stat.kick++; break; }   /* 板の 0.95m より近くで舞い上がる（A-3：こちらを主役に。高さ 0.6〜2m） */ } }
         if (p.z > hz + GBACK) place(p, !PILE[i >> 2] || PILE[i >> 2].z > hz - 20 ? hz + GBACK - GWIN + rnd(0, 3) : null, i); }   /* 溜まりの 1 枚目が後ろへ抜けたら溜まりごと先へ。残りは同じ溜まりへ */
       pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.size * (p.air ? 1.9 : 1); dat[k4 + 1] = 0.9 * clamp((p.z - (hz + GBACK - GWIN)) / 6, 0, 1); dat[k4 + 2] = 2; dat[k4 + 3] = p.w; S.stat.bits++; } };
   const wakeStep = (rdt, v, on) => {
@@ -135,7 +137,7 @@ export function makeSkSpeed(A, ride) {
   };
 
   const api = {
-    update(rdt) { S.t += rdt; const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0; accelStep(rdt, v); wakeStep(rdt, v, SK.on('wake')); },
+    update(rdt) { S.t += rdt; if (S.quiet > 0) S.quiet -= rdt; const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0; accelStep(rdt, v); wakeStep(rdt, v, SK.on('wake')); },
     setRes(w, h) { uRes.value.set(w, h); },
   };
   SK.row = () => ({ a: +S.aRaw.toFixed(2), fovAdd: +S.fov.toFixed(2), lag: +S.lag.toFixed(3), wake: S.stat.wake, bits: S.stat.bits, kick: S.stat.kick, birds: SK.birdStat ? SK.birdStat() : null });

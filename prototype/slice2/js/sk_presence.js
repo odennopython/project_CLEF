@@ -25,7 +25,7 @@ export function makeSkPresence(A, ride) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.BufferAttribute(dat, 4));
   const uRes = { value: new THREE.Vector2(390, 844) };
   const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uTime: { value: 0 }, uCol: { value: new THREE.Color(...KIND.col) }, uFlap: { value: KIND.flap } },
-    vertexShader: `attribute vec4 aT; uniform vec2 uRes; varying vec4 vT; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aT.w < 0.01 ? 0.0 : clamp(aT.z * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5, 2.0, 120.0); vT = aT; }`,
+    vertexShader: `attribute vec4 aT; uniform vec2 uRes; varying vec4 vT; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aT.w < 0.01 ? 0.0 : clamp(aT.z * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5, 2.0, 120.0); vT = aT; vT.w *= smoothstep(3.0, 5.5, -mv.z); }`,   // カメラの近くの帯では消す（docs/121 A-4）
     fragmentShader: `uniform vec3 uCol; uniform float uTime, uFlap; varying vec4 vT; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = -q.y; float a;
       if (vT.x > 1.5) { float sa = smoothstep(1.0, 0.35, length(q * vec2(1.0, 2.4))) * 0.42 * vT.w; if (sa < 0.01) discard; gl_FragColor = vec4(0.0, 0.0, 0.02, sa); return; }   // 路面に落ちる影
       if (vT.x < 0.5) { vec2 b = (q - vec2(0.0, -0.15)) / vec2(0.62, 0.5); vec2 h = (q - vec2(0.42, 0.42)) / vec2(0.3, 0.3); vec2 t = (q - vec2(-0.6, -0.05)) / vec2(0.42, 0.18);   // 降りている：胴・頭・尾
