@@ -349,6 +349,7 @@ export function makePresent(o) {
       k.dx = sx; k.dz = -sz; k.px = e.root.position.x; k.pz = e.root.position.z; k.road = 0; k.yaw = e.root.rotation.y; k.hits = 0; k.ang = 0;
       { let mx = k.dx, mz = k.dz - 0.8; const ml = Math.hypot(mx, mz) || 1; k.mx = mx / ml; k.mz = mz / ml; }   // 路面に対する体の動き＝投げ出された横＋流れの向き（前。路面は乗り物に対して +z へ流れるので、路面から見た体は −z へ進む）
       k.plan = tumblePlan(e, k.mx, k.mz, f.x, -f.z); X.leanX = X.leanZ = 0; }
+    if (k.st >= 3 && !e._wRim && e.rimT > 0) e.rimT = Math.max(0, e.rimT - rdt * 1.6 / 0.3);   // 倒れ始めたら、反り返りの縁の白（1.6）を 0.3 秒で 0 へ戻す（docs/121 B-23・docs/126 §12.8：戻す所が無く、倒れている間も勝ちの画面でも X 線写真のように白く縁取られていた）。夜の待ち手の縁（_wRim）は触らない
     if (k.st >= 3) { const s = e.rig.s, pc = 0.95 * s, t = T - FALL.at, u = clamp(t / FALL.dur, 0, 1), ee = 1 - Math.pow(1 - u, 2.3);
       // 高さ：投げ出されて一度大きく跳ね、もう一度小さく跳ねて、路面を転がる（主人公の downTick と同じ式、跳びを強く）
       const tl = (FALL.vy + Math.sqrt(FALL.vy * FALL.vy + 30 * (pc - 0.28 * s))) / 15, settle = smooth((u - 0.82) / 0.18), tb = tumbleApply(e, k.plan, t, tl, FALL.dur, settle);
