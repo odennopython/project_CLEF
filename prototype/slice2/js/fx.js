@@ -160,7 +160,7 @@ export function makeFx(o) {
   F.trailStart = (color, dur = 0.3, k = 1, ext = 0.12, max = 26, o = {}) => { if (F.off.trail) return; trail.on = true; trail.dur = Math.min(dur, 0.6); trail.clock = 0; trail.real = 0; trail.pts.length = 0; trail.col.copy(colOf(color)); trail.k = k; trail.ext = Math.min(ext, 0.4); trail.hot = o.hot || 0; trail.life = o.life || (max <= 12 ? 0.16 : 0.24); trail.wide = o.wide || 0.3; trail.flash = (o.hot || 0) >= 1 ? { big: 2, wait: 0.1 } : null; mT.uniforms.uTail.value.copy(trail.col.b > trail.col.r ? TAIL_ICE : TAIL_WARM); };
   // 結果で染め直す：斬れた（k ≧ 1）＝残っている軌跡ごと金へ、縁が白く閃き、帯が太る（当たった時だけ強い）。空振り・弾かれ（k < 1）＝色を変えて、そこで軌跡を止める
   F.trailTint = (color, k = 1, dur, ext) => { if (F.off.trail) return; if (!trail.on) F.trailStart(color, dur || 0.2, k, ext || 0.15); trail.col.copy(colOf(color)); trail.k = k; if (ext) trail.ext = Math.min(ext, 0.4);
-    if (k >= 1) { trail.flash = { big: k < 1.1 ? 1 : 0, wait: 0 }; mT.uniforms.uTail.value.copy(TAIL_WARM); trail.hot = 1; trail.wide = trail.flash.big ? 0.31 : 0.37;   /* 普通の斬り 0.42→0.37：寄りの画で弧と刃の先の線が人物の 12% を覆った（run3 human 7 の 150.4 秒、隠れ率 0.122。§49） */   /* 大きな斬り（3 太刀目・崩し）は帯を細く（寄りの画で人物の 1 割を覆った。docs/78 §30）*/   /* 斬れた：金の閃き（大きな斬りは k=1.0 で呼ばれる＝present.js の cut の big） */ trail.life = 0.28; trail.dur = Math.min(0.6, Math.max(trail.dur, trail.clock + 0.1)); trail.real = Math.min(trail.real, 0.25); for (const p of trail.pts) { p.t = Math.max(p.t, trail.clock - 0.1); p.r = Math.max(p.r, trail.real - 0.12); } }
+    if (k >= 1) { trail.flash = { big: k < 1.1 ? 1 : 0, wait: 0 }; mT.uniforms.uTail.value.copy(ARCV ? TTAIL[ARCV] : TAIL_WARM); if (ARCV && trail.col.equals(COL.gold)) trail.col.copy(TCOL[ARCV]);   /* ?arc=a|b：ふつうの斬りの軌跡は金にしない（docs/121 A-7） */ trail.hot = 1; trail.wide = trail.flash.big ? 0.31 : 0.37;   /* 普通の斬り 0.42→0.37：寄りの画で弧と刃の先の線が人物の 12% を覆った（run3 human 7 の 150.4 秒、隠れ率 0.122。§49） */   /* 大きな斬り（3 太刀目・崩し）は帯を細く（寄りの画で人物の 1 割を覆った。docs/78 §30）*/   /* 斬れた：金の閃き（大きな斬りは k=1.0 で呼ばれる＝present.js の cut の big） */ trail.life = 0.28; trail.dur = Math.min(0.6, Math.max(trail.dur, trail.clock + 0.1)); trail.real = Math.min(trail.real, 0.25); for (const p of trail.pts) { p.t = Math.max(p.t, trail.clock - 0.1); p.r = Math.max(p.r, trail.real - 0.12); } }
     else { trail.flash = null; mT.uniforms.uTail.value.copy(trail.col.b > trail.col.r ? TAIL_ICE : TAIL_WARM); trail.hot = 0; trail.dur = Math.min(trail.dur, trail.clock + 0.04); } };
   // 点は「主人公の足元からの相対位置」で持つ（体の移動を軌跡に入れない）：踏み込み・跳び込みで体ごと数 m 進むと、刃の先の道が奥行きへ伸びて画面では一点に重なり、加算で白い玉の列になった（撮って確認）。弧は体のまわりの刃の振りだけを描く
   const tOrg = V();
@@ -261,7 +261,14 @@ export function makeFx(o) {
     return out; };
   // big：0＝ふつうの斬り／1＝大きな斬り（3 太刀目・崩し）／2＝とどめ。寿命と幅と明るさの段
   const ARCG = [{ life: 0.34, w: 0.26, k: 1.0, sR: 1.2, sw: 2.6 }, { life: 0.4, w: 0.3, k: 1.05, sR: 1.32, sw: 3.1 }, { life: 0.5, w: 0.44, k: 1.4, sR: 1.4, sw: 3.4 }];
-  const spawnArc = (pts, c, camL, big) => { if (F.off.trail || F.off.arc || pts.length < 3) return false; const g = ARCG[big], tk = TGT.k, out = fitArc(pts, c, camL, g.sR * (0.8 + 0.2 * tk), g.sw, 0.6, 0.35); if (!out) return false;
+  // 弧の色の 3 案（docs/121 A-7。比べるための旗 ?arc=a|b。既定＝今のまま＝c）：色の言葉は「金＝とどめが入る」。今は斬れるたびに金と紅が出て、敵側の金・紅が埋もれる。
+  //   a 白鋼：ふつう・大きい斬りの三日月は白熱 → 淡い鋼へ冷める（紅の尾なし）。軌跡も白寄りの暖色。b 淡い琥珀：白熱 → 彩りを抑えた琥珀で止まり、尾は暗い灰へ。
+  //   a・b でも、とどめの金の線（一閃）は今のまま。三日月は斬り（cut）でしか出ない（とどめ・崩し切りでは出ない。撮って確認）。旗が無ければ何も変わらない
+  const ARCV = (() => { try { const v = window.RIDE.query.get('arc'); return v === 'a' || v === 'b' ? v : ''; } catch (e) { return ''; } })(); F.ARCV = ARCV;
+  const APAL = { gold: [[1.0, 0.93, 0.78], [1.0, 0.56, 0.17], [1.0, 0.2, 0.08]], a: [[1.0, 0.97, 0.90], [0.72, 0.80, 0.92], [0.30, 0.38, 0.52]], b: [[1.0, 0.95, 0.84], [0.86, 0.68, 0.46], [0.24, 0.22, 0.21]] };
+  const TCOL = { a: new THREE.Color(8.4, 7.6, 6.4), b: new THREE.Color(7.4, 5.6, 3.4) }, TTAIL = { a: new THREE.Color(0.5, 0.6, 0.82), b: new THREE.Color(0.38, 0.36, 0.34) };
+  const arcPal = (big) => { const p = APAL[ARCV && big < 2 ? ARCV : 'gold']; for (const A of arcs) { const u = A.m.material.uniforms; u.uHot.value.setRGB(p[0][0], p[0][1], p[0][2]); u.uGold.value.setRGB(p[1][0], p[1][1], p[1][2]); u.uEmb.value.setRGB(p[2][0], p[2][1], p[2][2]); } };
+  const spawnArc = (pts, c, camL, big) => { arcPal(big); if (F.off.trail || F.off.arc || pts.length < 3) return false; const g = ARCG[big], tk = TGT.k, out = fitArc(pts, c, camL, g.sR * (0.8 + 0.2 * tk), g.sw, 0.6, 0.35); if (!out) return false;
     arcs.forEach((A, echo) => { A.pts = out.map((p) => p.clone().add(p.clone().sub(c).normalize().multiplyScalar(echo * 0.1))); A.ctr.copy(c); A.age = -echo * 0.055; A.life = g.life; A.w = g.w * tk; A.k = g.k * (echo ? 0.5 : 1); A.m.visible = false; A.on = true; });
     F.state.arcN = (F.state.arcN || 0) + 1; return true; };
 

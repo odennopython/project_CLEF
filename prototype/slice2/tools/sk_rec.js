@@ -15,7 +15,7 @@ const EVALAT = (process.env.EVALAT || '').split(';;').filter(Boolean).map((s) =>
   const dir = path.join(OUT, NAME); fs.mkdirSync(dir, { recursive: true });
   const b = await launch(); const { p, errs } = await open(b, +(process.env.W || 390), +(process.env.H || 844), +(process.env.DPR || 1), QUERY);
   await p.evaluate(([TIER, KEEP, EVALAT]) => { const L = window.__slice, R = L.R; L._fr = 0; L._ev = []; L._sfx = [];
-    R.bus.on('k', (e) => { if (e && e.type) L._ev.push(e.type); });
+    R.bus.on('k', (e) => { if (e && e.type) L._ev.push(e.type + (e.type === 'cut' && e.big ? ':big' : '')); });
     for (const n of ['sk:pass', 'sk:splash', 'sk:flush', 'sk:seam']) R.bus.on(n, (d) => L._ev.push(n + (d && d.kind ? ':' + d.kind : '')));
     if (R.audio && R.audio.sfx) { const s0 = R.audio.sfx; R.audio.sfx = function (n, o) { L._sfx.push(n); return s0.call(this, n, o); }; }
     L._busy = () => Object.keys(L.building || {}).length > 0;
@@ -26,7 +26,7 @@ const EVALAT = (process.env.EVALAT || '').split(';;').filter(Boolean).map((s) =>
       L.tick(1 / 60, !!draw); L._fr++;
       const S = C.sim(), cam = L.camera, sk = R.sk || null, T = L.THREE, cp = cam.getWorldPosition(new T.Vector3());
       return { f: L._fr, v: R.roll ? +(R.roll.v || 0).toFixed(3) : 0, fov: +cam.fov.toFixed(2), camY: +cp.y.toFixed(3), tier: R.state.tier || 0, tierSpd: +(R.state.tierSpd || 1).toFixed(3), mode: S ? S.mode : '', sc: +R.time.scale.toFixed(2),
-        ev: L._ev.splice(0), sfx: L._sfx.splice(0), info: draw && L.info ? { calls: L.info.calls, tris: L.info.tris } : null, sk: sk && sk.row ? sk.row() : null }; };
+        ev: L._ev.splice(0), sfx: L._sfx.splice(0), info: draw && L.info ? { calls: L.info.calls, tris: L.info.tris } : null, sk: sk && sk.row ? sk.row() : null, arcN: L.fx && L.fx.state ? (L.fx.state.arcN || 0) : 0 }; };
   }, [TIER, !!process.env.KEEP, EVALAT]);
   if (process.env.EVAL) await p.evaluate(process.env.EVAL);
   const wait = async () => { while (await p.evaluate(() => window.__slice._busy())) await new Promise((ok) => setTimeout(ok, 250)); };
