@@ -7,7 +7,7 @@
 //          斬った向きの両側へ路面の粒が走る。崩し切りは暗転なしで小さく。
 //   entry＝ボスの登場（目の拍。曲と音は質感 C の sk_flow.js と音の担当）：現れたコマ（juice の bossentry）から画を少し沈めて画角をゆっくり寄せ、構えたコマ（sk:beat の bossin）に 2 コマ落として、
 //          露出を小さく跳ねさせ、画角を広げて戻す。ボスの足元から両側へ路面の粒が走る。
-//   low＝ボスが構えた時の見上げる低い置き場（0.8 秒。相手が動き出したらすぐ戻す。entry が入っている時だけ）。**既定では切ってある**（?skon=low で入れる。囲みの担当の答えを待つ）。
+//   low＝ボスが構えた時の見上げる低い置き場（0.8 秒。相手が動き出したらすぐ戻す。entry が入っている時だけ）。?sk=low で切る。
 //   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
 import { heftS } from './fx.js';
 
@@ -95,7 +95,7 @@ export function makeHeavy(o) {
   // 見上げる低い置き場（統括の条件：ボスが構えたコマから、最初の予兆の 0.3 秒前までに戻り終える）。0.1 秒で入り、0.4 秒保ち、0.3 秒で戻る（計 0.8 秒）。
   //   相手が動き出した・予兆・打ち・こちらの入力の出来事が来たら、その場で 0.08 秒で戻す。cam.js は触らない（clash.js と同じく、解いた後のカメラへ足して次のコマの頭で引く）
   R.bus.on('k', (d) => { if (H.low && d && /^(estep|tell|strike|touch|swing|eflow|eleap|iai|hit)$/.test(d.type)) H.low.out = 1; });
-  const lowOn = () => /(^|,)low(,|$)/.test(String((R.query && R.query.get('skon')) || '')) || !!H.lowOn;   // 既定では入れない（統括：囲みの担当の答えを待つ）。?skon=low か開発者モードで入れて比べる
+  const lowOn = () => H.lowOn !== false;   // 既定で入る（統括の了解 2026-12-09）。開発者モードの「見上げ」で切れる。?sk=low でも切れる
   const lowK = (L) => { const t = L.t; return t < 0.1 ? Math.sin(Math.PI / 2 * t / 0.1) : t < 0.5 ? 1 : t < 0.8 ? 0.5 * (1 + Math.cos(Math.PI * (t - 0.5) / 0.3)) : 0; };
   const lowStep = (rdt) => { const L = H.low; if (!L) return; L.t += rdt; if (L.out) { L.ko = (L.ko === undefined ? lowK(L) : L.ko) * Math.exp(-rdt / 0.08); } const k = (L.out ? L.ko : lowK(L)) * Math.min(1, shK() + 0.5);
     if (L.t > 0.82 || (L.out && k < 0.01) || !L.e || L.e.disposed || !L.e.root.visible) { H.low = null; return; }
