@@ -11,7 +11,7 @@
 //   siege＝守りの区間（受け切るまで斬れない型）：受けるたびに相手の構えが段々崩れる（肩と頭が落ち、得物の先が下がり、腰が沈む）。字は出さない。最後の 1 回の前は大きくよろける。
 //          予兆と打ちの間は崩れを引く（相手の打ちの形＝合図を変えない。signs.js の崩れの姿勢と同じ引き方）。
 //   bosscam＝ボスの最後のとどめの間だけ、カメラを自分で置く（統括の B-5 の判定）：ボスの斜め前（主人公が来る側の横）から、ボスの体が画の 1/3 以上。刃が抜けて暗転が明けたら、同じ向きのまま寄る（切り返し）。
-//          膝から落ちるまで画に残し、倒れ始めたら（または 1.1 秒で）元のカメラへ返す。cam.js は触らない。
+//          膝から落ちるまで画に残し、刃が抜けて 0.4 秒で元のカメラへ返す。cam.js は触らない。
 //   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
 import { heftS } from './fx.js';
 
@@ -133,15 +133,15 @@ export function makeHeavy(o) {
     camera.position.copy(pl); camera.quaternion.slerp(qw, k); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.low = +k.toFixed(3); };
   // ── bosscam：ボスの最後のとどめのカメラ ──
   R.bus.on('k', (d) => { if (!d) return; if (d.type === 'issen' && d.final && isBoss() && !off('bosscam')) { const e = getEnemy(); if (!e || e.disposed) return;
-      const f = dirOf(e), sd = V().set(-f.z, 0, f.x), cw = camera.getWorldPosition(V()), g = e.root.getWorldPosition(V()); if (sd.dot(cw.clone().sub(g)) < 0) sd.negate();   // 今のカメラが居る側の横
+      const f = dirOf(e), sd = V().set(-f.z, 0, f.x), cw = camera.getWorldPosition(V()), g = e.root.getWorldPosition(V()); { const a = ride ? ride.worldToLocal(g.clone().add(sd)) : null, b = ride ? ride.worldToLocal(g.clone().sub(sd)) : null; if (a && b ? Math.abs(b.x) < Math.abs(a.x) : sd.dot(cw.clone().sub(g)) < 0) sd.negate(); }   // 道の中央の側の横（今のカメラの側にすると、道端の相手で建物の中に入った＝撮って気付いた）
       H.bc = { e, t: 0, f, sd, cutAt: -1 }; count('bosscam'); }
     else if (H.bc && (d.type === 'victory' || d.type === 'fightEnd' || d.type === 'arrive')) H.bc = null; });
   const bossCamStep = (rdt) => { const B = H.bc; if (!B) return; B.t += rdt; const e = B.e; if (!e || e.disposed || !e.root.visible) { H.bc = null; return; }
     if (B.cutAt < 0 && H.boom && H.boom.dark) B.cutAt = B.t;   // 刃が抜けたコマ
     const after = B.cutAt >= 0 ? B.t - B.cutAt : -1, falling = !!(e.ext && e.ext.tq); if (falling && !B.fallAt) B.fallAt = B.t;
-    if (B.t > 3.2 || (after > 1.1 + (H.boom ? H.boom.hold : 0)) || (B.fallAt && B.t - B.fallAt > 0.25)) { H.bc = null; return; }
+    if (B.t > 3.2 || after > 0.4 || B.fallAt) { H.bc = null; return; }   // 刃が抜けて 0.4 秒（膝が落ちきるまで）で元のカメラへ返す。その後の反りの光（既存）は、寄った画では体を 2 割覆った
     const g = e.root.getWorldPosition(V()), close = after >= 5 / 60;   // 暗転（5 コマ）が明けたら寄る
-    const pos = g.clone().addScaledVector(B.f, close ? -1.9 : -2.7).addScaledVector(B.sd, close ? 1.7 : 2.5).setY(g.y + (close ? 0.75 : 1.05)), look = g.clone().addScaledVector(B.f, close ? 0 : 0.4).setY(g.y + (close ? 0.8 : 1.0));
+    const pos = g.clone().addScaledVector(B.f, close ? -2.0 : -2.5).addScaledVector(B.sd, close ? 1.5 : 1.7).setY(g.y + (close ? 0.75 : 0.9)), look = g.clone().addScaledVector(B.f, close ? 0 : 0.2).setY(g.y + (close ? 0.7 : 0.8));   // ボスは崩れて低い（頭 1 m 前後）ので、狙いも低く
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), par = camera.parent; let pl = pos; const qw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, UP));
     if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pos.clone()); qw.premultiply(par.getWorldQuaternion(new THREE.Quaternion()).invert()); }
     camera.position.copy(pl); camera.quaternion.copy(qw); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.bc = close ? 2 : 1; };
