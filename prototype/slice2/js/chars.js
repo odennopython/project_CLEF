@@ -515,7 +515,7 @@ async function makeVRMChar(o, gltf) {
   const ponchoStep = (dt) => { if (pBaked && C.standOn) return; if (pOff) { pOff = false; poncho.reset(); pLast.copy(root.position); }
     pF.inv.copy(mir.matrixWorld).invert();
     _pv.set(0, -1, 0).transformDirection(pF.inv); pF.down[0] = _pv.x; pF.down[1] = _pv.y; pF.down[2] = _pv.z;
-    _pv.set(_wf.x * 10, 0, PONCHO_WIND + _wf.z * 10); let l = _pv.length(); _pv.transformDirection(parent.matrixWorld).transformDirection(pF.inv); pF.wind[0] = _pv.x * l; pF.wind[1] = _pv.y * l; pF.wind[2] = _pv.z * l;
+    { const R = window.RIDE, sm = Math.min(2.2, Math.max(0.3, R && R.speedMul != null ? R.speedMul : 1)); _pv.set(_wf.x * 10, 0, PONCHO_WIND * (0.4 + 0.75 * sm) + _wf.z * 10); }   /* 向かい風は滑る速さ（R.speedMul）に比例：速いほど裾が後ろへ流れる */ let l = _pv.length(); _pv.transformDirection(parent.matrixWorld).transformDirection(pF.inv); pF.wind[0] = _pv.x * l; pF.wind[1] = _pv.y * l; pF.wind[2] = _pv.z * l;
     _pv.subVectors(root.position, pLast); pLast.copy(root.position); l = _pv.length(); if (l > 1e-6) _pv.transformDirection(parent.matrixWorld).transformDirection(pF.inv); pF.shift[0] = _pv.x * l; pF.shift[1] = _pv.y * l; pF.shift[2] = _pv.z * l;
     pF.k = mv.scale.x; pF.low = !!C.standOn; poncho.step(dt, pF); };
   if (!hero) mir.scale.x = -1;   // 相手は鏡に置いて主人公の方を向かせる（板の前＝進行方向は同じ）
