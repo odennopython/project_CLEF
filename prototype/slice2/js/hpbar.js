@@ -19,10 +19,21 @@
 //   地を藍墨にしていた最初の形は、夜の路面に溶けて空いた長さが見えなかった（統括の判定、docs/102 §5）。
 (() => {
   const R = window.RIDE; if (!R) return;
-  const Q = R.query, OFFQ = !!(Q && Q.get('hpbar') === '0');
+  const Q = R.query, OFFQ = !!(Q && Q.get('hpbar') === '0'), LOWQ = !(Q && Q.get('lowhp') === '0');   // ?lowhp=0：崖っぷちの合図（珊瑚の脈・曲の絞り）を全部切る（docs/121 C-17）
   const pref = () => { if (OFFQ) return false; try { const p = R.home && R.home.pref; if (p && typeof p.hpbar === 'boolean') return p.hpbar; const o = JSON.parse(localStorage.getItem('kazekiri.settings.v1') || 'null'); if (o && typeof o.hpbar === 'boolean') return o.hpbar; } catch (e) { /* 読めなければ既定 */ } return true; };
   const HB = R.hpbar = { off: OFFQ, on: pref, list: [], stat: { frames: 0, drawn: 0, maxBars: 0 } };
-  const K = { hold: 0.22, tau: 0.09, rate: 0.7, fade: 0.18, smooth: 0.05, up: 0.40, wide: 0.44, minW: 18, maxW: 60, heroK: 1.15, ink: '24,17,46', paper: '255,248,238', beni: '236,91,69', gold: '255,217,160', edge: 1, inkA: 0.82, trackA: 0.30,
+  // 崖っぷち（主人公の命が 25% を切っている間）：残りが珊瑚色でゆっくり脈打つ（約 1Hz・明るさ ±25%）＋曲の高い方を絞る（audio.js の A.lowHp）。
+  //   抜けた時（25% を上へ越えた時）は、色が戻るのと曲が開くのが合図（新しい音は足さない）。珊瑚＝失敗の理由（docs/01）。紅は相手の崩れる直前・金はとどめ専用なので使わない。
+  const LOW = HB.low = { enabled: LOWQ, on: false, enter: 0.25, exit: 0.25, t0: 0, log: [] };
+  const lowStep = (S, st, v) => {   // 命の割合 v が enter を切ったら入り、exit 以上へ戻ったら出る。戦いの外（寄せ・一時停止・ホーム・負け）では切る
+    const act = LOWQ && !!S && S.mode !== 'defeat' && S.mode !== 'falling' && S.mode !== 'victory' && st.phase === 'duel' && !st.paused;
+    const on = act && (LOW.on ? v < LOW.exit : v < LOW.enter);
+    if (on === LOW.on) return; LOW.on = on;
+    const rec = { ev: on ? 'enter' : 'exit', rt: +(S && S.rt != null ? S.rt : 0).toFixed(3), gt: +(S && S.gt != null ? S.gt : 0).toFixed(3), v: +v.toFixed(3), P: S ? +(+S.p.P).toFixed(2) : null, wall: +(performance.now() / 1000).toFixed(3) };
+    const A = R.audio; if (A && A.lowHp) { A.lowHp(on); rec.ctx = A.low ? A.low.last : null; }
+    if (LOW.log.length < 200) LOW.log.push(rec);
+  };
+  const K = { lowCoral: '255,90,78', lowK: 0.9, lowAmp: 0.25, lowHz: 1, lowIn: 0.12, lowOut: 0.25, hold: 0.22, tau: 0.09, rate: 0.7, fade: 0.18, smooth: 0.05, up: 0.40, wide: 0.44, minW: 18, maxW: 60, heroK: 1.15, ink: '24,17,46', paper: '255,248,238', beni: '236,91,69', gold: '255,217,160', edge: 1, inkA: 0.82, trackA: 0.30,
     near: 0.20, nearT: 0.08, rise: 0.12 };   // near：構えの寸前（余り ≤ 20%＝弾き 1〜2 回で崩れ切る。BRK.parry 11×brk・perfect 18×brk）。nearT：紅へ移る時定数。rise：構えの張り直しの時定数
   HB.K = K; const PAPER = [255, 248, 238], BENI = [236, 91, 69];
   let cv = null, g = null, cw = 0, ch = 0, dpr = 1, dirty = false;
@@ -55,15 +66,17 @@
     const C = R.combat, S = C && C.sim ? C.sim() : null, st = R.state || {}, cam = L.cam, camera = L.camera;
     const live = HB.on() && !!S && C.debug().mode === 'fight' && (st.phase === 'duel' || st.phase === 'intro') && !st.paused && !(cam && cam.cine) && !((L.FE && L.FE.quietL) > 0.2);
     const list = live ? gather(S) : [], seen = new Set();
+    lowStep(S, st, S ? 1 - (S.p.P || 0) / 100 : 1);
     // 移ろい（描かないコマも進める）
     for (const [c, v0, kind, marks] of list) {
-      const v = Math.max(0, Math.min(1, v0)); let E = ent.get(c); if (!E) { E = { v, d: v, lag: v, holdT: 0, a: 0, hot: 0, sl: new T.Vector3(), init: false }; ent.set(c, E); }
+      const v = Math.max(0, Math.min(1, v0)); let E = ent.get(c); if (!E) { E = { v, d: v, lag: v, holdT: 0, a: 0, hot: 0, lowA: 0, pt: 0, sl: new T.Vector3(), init: false }; ent.set(c, E); }
       E.kind = kind; E.marks = marks || 0; const kam = kind !== 'hero';
       if (v < E.v - 1e-4) E.holdT = K.hold;   // 減った瞬間：帯を残す
       E.v = v;
       if (v <= E.d || !kam) E.d = v; else E.d = Math.min(v, E.d + (v - E.d) * (1 - Math.exp(-rdt / K.rise)) + 0.02 * rdt);   // 構えの張り直し（崩れの終わり B 100→62・時間での戻り）は中から張り直すのが見える。減る時と命はその場
       if (E.lag < E.d) E.lag = E.d; else if (E.holdT > 0) E.holdT -= rdt; else E.lag = Math.max(E.d, E.lag - Math.max((E.lag - E.d) * (1 - Math.exp(-rdt / K.tau)), K.rate * rdt * 0.15));
       const hot = kam && E.d > 0 && E.d <= K.near && E.d >= E.v - 1e-3 ? 1 : 0; E.hot += (hot - E.hot) * (1 - Math.exp(-rdt / K.nearT));   // 寸前の紅：一度移るだけ（点滅しない）
+      if (kind === 'hero') { E.lowA += ((LOW.on ? 1 : 0) - E.lowA) * (1 - Math.exp(-rdt / (LOW.on ? K.lowIn : K.lowOut))); if (LOW.on) E.pt = (E.pt || 0) + rdt; else if (E.lowA < 0.01) E.pt = 0; }
       seen.add(c); E.want = 1;
     }
     for (const [c, E] of ent) { E.acc = (E.acc || 0) + rdt; if (!seen.has(c)) E.want = 0; if (!live) E.a = 0;   // 寄せの画・一時停止・ホームへ移る時は、その場で消す（寄せの 1 コマ目に残さない）。薄れるのは人物ごとの出入りだけ
@@ -100,9 +113,11 @@
       } else {   // 命：左に寄せて右から減る
         const xv = E.d > 0.001 ? Math.max(2, Math.round(Wd * E.d)) : 0, xl = Math.max(xv, Math.round(Wd * E.lag));   // 同上
         if (xl > xv) { g.fillStyle = `rgba(${K.beni},${(0.95 * a).toFixed(3)})`; g.fillRect(X + xv, Y, xl - xv, Hd); }   // 遅れの帯（紅）
-        if (xv > 0) { g.fillStyle = `rgba(${K.paper},${(0.96 * a).toFixed(3)})`; g.fillRect(X, Y, xv, Hd); }   // 残り（生成り）
+        if (xv > 0) { let rgb = K.paper;   // 残り（生成り。崖っぷちは珊瑚色で脈打つ：位相は入った時から、sin で 1Hz、明るさ 1±0.25）
+          if (E.lowA > 0.004) { const pul = 1 + K.lowAmp * Math.sin(2 * Math.PI * K.lowHz * E.pt) * E.lowA, cr = K.lowCoral.split(',').map(Number); rgb = PAPER.map((p0, i) => Math.min(255, Math.round((p0 + (cr[i] * K.lowK - p0) * E.lowA) * pul))).join(','); E.pulse = pul; } else E.pulse = 1;
+          g.fillStyle = `rgba(${rgb},${(0.96 * a).toFixed(3)})`; g.fillRect(X, Y, xv, Hd); }
       }
-      n++; HB.list.push({ role: hero ? 'hero' : 'foe', kind: E.kind, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), v: +E.v.toFixed(3), d: +E.d.toFixed(3), lag: +E.lag.toFixed(3), hot: +E.hot.toFixed(2), marks: E.marks, a: +a.toFixed(2) });
+      n++; HB.list.push({ role: hero ? 'hero' : 'foe', kind: E.kind, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), v: +E.v.toFixed(3), d: +E.d.toFixed(3), lag: +E.lag.toFixed(3), hot: +E.hot.toFixed(2), low: +E.lowA.toFixed(2), pulse: +(E.pulse || 1).toFixed(3), marks: E.marks, a: +a.toFixed(2) });
     }
     HB.stat.drawn += n ? 1 : 0; HB.stat.maxBars = Math.max(HB.stat.maxBars, n); dirty = true;
   }

@@ -284,10 +284,17 @@
     musicBus.gain.setTargetAtTime(musicGain(), now, t || 0.01);
     sfxBus.gain.setTargetAtTime(muted ? 0 : vol.sfx * vol.sfx * 1.05, now, t || 0.01);
   }
+  // 崖っぷち（主人公の命が 25% 未満の間）：曲の高い方だけ絞る（低域通過 1.8kHz）。入りは 0.4 秒でなじませ、抜けたら 0.6 秒で戻す。音は足さない（docs/121 C-17、hpbar.js が呼ぶ）
+  let lowOn = false; A.low = { on: false, n: 0, last: null, cut: 1800, tIn: 0.4, tOut: 0.6 };
+  const lpCut = () => { const cut = paused ? 900 : tiered() ? TCUT[tier] : 18000, c2 = slowOn ? Math.min(cut, 1600) : cut; return lowOn ? Math.min(c2, A.low.cut) : c2; };
+  A.lowHp = (on) => { on = !!on; if (on === lowOn) return; lowOn = on; A.low.on = on; A.low.n++;
+    if (!ctx || !musicLP) { A.low.last = null; return; } const now = ctx.currentTime, tc = on ? A.low.tIn : A.low.tOut, held = now < lpLock;
+    if (!held) musicLP.frequency.setTargetAtTime(lpCut(), now, tc);   // 被弾の凹み・とどめの間（lpLock）の中なら触らない：その後の applyLevels が lowOn を見て戻す
+    A.low.last = { ctxT: +now.toFixed(3), on, tc, target: lpCut(), held }; };
   function applyLevels(t, tc) {
     if (!ctx) return; t = t || ctx.currentTime;
-    const cut = paused ? 900 : tiered() ? TCUT[tier] : 18000;
-    if (t >= lpLock) musicLP.frequency.setTargetAtTime(slowOn ? Math.min(cut, 1600) : cut, t, tc || 0.15);
+    const cut = lpCut();
+    if (t >= lpLock) musicLP.frequency.setTargetAtTime(cut, t, tc || 0.15);
     musicHP.frequency.setTargetAtTime(tiered() && tier === 4 ? 200 : 20, t, tc || 0.15);   // 凪：低域を抜いた静かな頂点
     musicBus.gain.setTargetAtTime(musicGain(), t, tc || 0.12);
     if (deck && tempoOn()) { const r = tiered() ? TRATE[tier] : 1; if (Math.abs(r - (deck.rate || 1)) > 1e-3) { deck.setRate(r); A.bpm = deck.meta.bpm * r; } }
@@ -755,7 +762,7 @@
   };
   A.handlesS5 = true;   // stage5.js の合成の床を止める印（ステージ5の床・雷・鯉口はここが鳴らす）
   const sidePan = () => { const e = R.enemy; try { return e && e.root ? clamp(e.root.position.x * 0.25, -0.6, 0.6) : 0; } catch (err) { return 0; } };
-  A._debug = () => ({ mood, track: deckName, paused, masterGain: master ? +master.gain.value.toFixed(3) : null, needBack, hidden, voices: VOICES.length, maxVoices: A.maxVoices, state: ctx && ctx.state, tier, bpm: A.bpm, pfStreak, chainN, slowOn, mem: A.mem(), beds: Object.keys(beds).filter((n) => beds[n].cur).map((n) => n + ':' + beds[n].vol.toFixed(2)),
+  A._debug = () => ({ lp: musicLP ? +musicLP.frequency.value.toFixed(0) : null, low: lowOn, mood, track: deckName, paused, masterGain: master ? +master.gain.value.toFixed(3) : null, needBack, hidden, voices: VOICES.length, maxVoices: A.maxVoices, state: ctx && ctx.state, tier, bpm: A.bpm, pfStreak, chainN, slowOn, mem: A.mem(), beds: Object.keys(beds).filter((n) => beds[n].cur).map((n) => n + ':' + beds[n].vol.toFixed(2)),
     fin: ctx ? { cut: +(fin.cut - ctx.currentTime).toFixed(3), ret: +(fin.ret - ctx.currentTime).toFixed(3), forced: fin.forced } : null, now: ctx && ctx.currentTime, loadMs1: A.loadMs1, loadMs: A.loadMs });
   A._test = { pump, tierChange, finisherSeq, bossEntry, amb: (t) => amb(t == null ? ctx.currentTime : t), marks: () => ({ cut: fin.cut, ret: fin.ret, forced: fin.forced, bossT, duckLock }), decode, buf, beds: () => beds, fire,
     dk: () => JSON.parse(JSON.stringify(DK)), gains: () => { const o = { music: tellM ? +tellM.gain.value.toFixed(3) : null }; for (const k of LAYERS) o[k] = LD[k] ? +LD[k].gain.value.toFixed(3) : null; o.amb = ambBus ? +ambBus.gain.value.toFixed(3) : null; return o; }, voices: (nm) => VOICES.filter((v) => !nm || v.nm === nm).map((v) => ({ nm: v.nm, n: v.n, t: +v.t.toFixed(3), end: +v.end.toFixed(3) })), ir: () => (conv && conv.buffer ? { sec: +conv.buffer.duration.toFixed(3), ch: conv.buffer.numberOfChannels } : null) };
