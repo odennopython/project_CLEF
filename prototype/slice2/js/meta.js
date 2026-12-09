@@ -153,7 +153,7 @@
   // 次に欲しい物までの距離（docs/112 §4.1）：玉鋼で何が打てるか
   const tamaNext = (t) => { if (!forgeOpen()) return ''; const c = cost();
     return t < c.one ? `あと ${fmt(c.one - t)} で一振り打てます` : t < c.ten ? `一振り打てます。あと ${fmt(c.ten - t)} で十振り打てます` : '十振り打てます'; };
-  const statTxt = (a, b) => (pct(a) === pct(b) ? '' : `命と構え ${pct(a)} → ${pct(b)}`);   // 終盤の 1 Lv は 1 に満たない＝変わらない時は出さない
+  const statTxt = (a, b) => (UI3 || pct(a) === pct(b) ? '' : `命と構え ${pct(a)} → ${pct(b)}`);   // 終盤の 1 Lv は 1 に満たない＝変わらない時は出さない
 
   // ── 状態表示（Lv・経験値のゲージ・玉鋼。玉鋼を押すと「玉鋼を買う」）──
   //   ホームの配置は UI の担当が決める（docs/110 §8）。R.meta.statusEl() を好きな所に置けばよい（自分で書き換わる）。
@@ -202,7 +202,7 @@
     const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : ''));
     let h = '';
     // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
-    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first ? '<i class="first">初回</i>' : ''}</span></div>` : '';
+    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first ? '<i class="first">初回</i>' : ''}</span></div>` : '';
     h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';

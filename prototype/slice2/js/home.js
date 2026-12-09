@@ -226,9 +226,9 @@
   // ───────────────────────── 章の札（?card：選んだ景へ入った時・次の景へ進んだ時） ─────────────────────────
   function card(cb) {
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1];
-    const L = layer('card', 'kz-card');   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
+    const L = layer('card', 'kz-card' + (UI3 && n !== 'ring' ? ' u3' : ''));   // u3：呼び名は「ステージ 3」を主に、地名を小さく（統括の判断、docs/129）   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
     const t = $('div', 'ttl');
-    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span><span class="tm vt rise" style="--i:5">${sc.tm}</span>`;
+    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span>${UI3 && n !== 'ring' ? '' : `<span class="tm vt rise" style="--i:5">${sc.tm}</span>`}`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
     { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } /* 「触れて始める」の字は出さない：輪で分かる（UI の柱＝印・形で分かる事は書かない） */ }
     // 音が鳴る事の知らせ（初めての起動で一度だけ。印だけ、文字なし）：iOS は消音スイッチに従う（docs/01 2026-12-01）ので、無音のまま始まる人に「この遊びは音がある」を先に見せる
@@ -348,14 +348,14 @@
     const warn = $('p', 'ds arm', UI3 ? 'もう一度押すと消えます。' : 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
     const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
       clearTimeout(er._arm); R.bus.emit('progress:erase'); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
-    const erI = item('進行を消す', er, (UI3 ? 'クリアと技を消します。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
+    const erI = item(UI3 ? 'クリアの記録を消す' : '進行を消す', er, (UI3 ? '覚えた技も消えます。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
     const pp = $('a', 'act press', '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
-    body.appendChild(grp('記録', erI,
+    body.appendChild(grp(UI3 ? 'その他' : '記録', erI,
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' })),
-      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item('終幕', btn('act', '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
+      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
       item('プライバシーポリシー', pp)));
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
@@ -492,7 +492,7 @@
       + (ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
-      + `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`;
+      + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
     L.appendChild(rec);
     const bar = $('div', 'acts');
     const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (((backSet / 5) | 0) + 1) + ' 層目から' : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
