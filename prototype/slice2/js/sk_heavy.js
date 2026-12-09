@@ -18,7 +18,8 @@ import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KAESHI = (() => { try { return new URLSearchParams(location.search).get('kaeshi') !== '0'; } catch (er) { return true; } })();   // 守り付きの大きい返しを、ふつうの斬りの段に（present.js と同じ旗。?kaeshi=0 で前へ）
-const UKE = (() => { try { return new URLSearchParams(location.search).get('uke') === '1'; } catch (er) { return false; } })();   // 浅い斬りを相手の受けの姿勢で見せる（docs/121 B-17〜B-19。旗 ?uke=1 の時だけ。形の判定が通るまで既定に入れない）
+const KF = (() => { let y = 1.1, t = -0.12; try { const q = new URLSearchParams(location.search); if (q.has('ukey')) y = +q.get('ukey'); if (q.has('uket')) t = +q.get('uket'); } catch (er) { /* 既定のまま */ } return { y, t }; })();   // 刀の受けの手の高さ・刃の傾き（B-20。撮って決める間の口）
+const UKQ = (() => { try { return new URLSearchParams(location.search).get('uke'); } catch (er) { return null; } })(), UKE = UKQ !== '0', UKE_KATANA = UKQ === '1';   // 浅い斬りを相手の受けの姿勢で見せる（docs/121 B-17〜B-20）。棒・大太刀・短い刃は既定（?uke=0 で前へ）。刀は B-20 で直した形の判定が通るまで ?uke=1 の時だけ
 export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low', 'siege', 'bosscam', 'hibi', 'kakera'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
@@ -56,7 +57,7 @@ export function makeHeavy(o) {
     if (o.rhY) P.rh[1] = Math.max(0.12, P.rh[1] + o.rhY * k); if (o.lhY) P.lh[1] = Math.max(0.12, P.lh[1] + o.lhY * k); if (o.rhX) P.rh[0] += o.rhX * k; if (o.swFlat && P.sw) { const q = Math.min(1, o.swFlat * k); P.sw[1] += (-0.12 - P.sw[1]) * q; P.sw[0] += (0.9 - P.sw[0]) * q * 0.6; }
     if (o.swUp && P.sw) { const q = Math.min(1, o.swUp * k); P.sw[1] += (0.38 - P.sw[1]) * q; P.sw[0] += (-0.9 - P.sw[0]) * q; P.sw[2] += (0.1 - P.sw[2]) * q; }   /* swUp：得物を、こちらの刃の通り道を横切る向き（斜め〜水平に近い）に立てる。B-18：真上に立てて両手を上げた形は万歳に見えた */
     if (o.lhTo) P.lh[1] += (o.lhTo - P.lh[1]) * Math.min(1, k);
-    if (o.rhTo) { const q = Math.min(1, k); for (let i = 0; i < 3; i++) P.rh[i] += (o.rhTo[i] - P.rh[i]) * q; }   /* rhTo：得物の手を決めた所へ（額の上・体の前＝肘が曲がる） */
+    if (o.rhTo) { const q = Math.min(1, k), dy = o.rel ? P.hp[1] - (A.hp0 === undefined ? (A.hp0 = P.hp[1]) : A.hp0) : 0; for (let i = 0; i < 3; i++) P.rh[i] += (o.rhTo[i] + (i === 1 ? dy : 0) - P.rh[i]) * q; }   /* rel：受けが始まった後の腰の沈みの分だけ手も下げる（B-20。受けの型で体が沈む間、手が決めた高さに残ると、頭の上へ出た。腰の値そのものに付けると胸まで下がった） */   /* rhTo：得物の手を決めた所へ（額の上・体の前＝肘が曲がる） */
     if (o.swTo && P.sw) { const q = Math.min(1, k); for (let i = 0; i < 3; i++) P.sw[i] += (o.swTo[i] - P.sw[i]) * q; }
     if (o.gp && P.sw) { const q = Math.min(1, k), l = Math.hypot(P.sw[0], P.sw[1], P.sw[2]) || 1; for (let i = 0; i < 3; i++) P.lh[i] += (P.rh[i] + P.sw[i] / l * o.gp - P.lh[i]) * q; } } };   /* gp：もう片方の手を得物に添える（握りから得物の向きへ m。motion.js の添えと同じ式。姿勢の口は添えの計算の後に呼ばれるので、ここで置き直す） */   /* lhTo：もう片方の手を胸の高さへ（峰に添える高さ） */   // swFlat：得物の向きを寝かせる（手から力が抜けて倒れる）
   // 守りの区間の崩れ（siege）：p＝受けた数÷要る数。v は p へ 0.25 秒で寄る。pw＝予兆・打ちの間は 0 へ（合図の形を変えない）
@@ -81,13 +82,15 @@ export function makeHeavy(o) {
         const kae = !!(d.ward && d.big && KAESHI), big = !!d.big && !kae, shallow = !!d.ward && !d.big, amp = (big ? 0.5 : shallow ? 0.04 : 0.16) / s;   /* docs/121 B-15・B-16：守り付きの大きい返しの押されも、ふつうの斬りの段へ */
         // 浅い斬りを相手の体で見せる（docs/121 B-17〜B-19。旗 ?uke=1 の裏）：浅い斬りは主人公の背中に隠れて「何も起きなかった」に見えた（B-13）。頭の上の光（B-16）は天使の輪に見えて不合格。
         //   光と色は足さない。present.js が出す受けの型（uke）に、姿勢の口で上乗せする：得物を持つ手だけを上げ、得物をこちらの刃の通り道を横切る向きに頭の上で構え（主人公に隠れない）、もう片方の手は胸の高さ、上体を半歩こちらへ押し返し、0.15 秒止めてから戻す
-        if (UKE && shallow) { const Sm = R.combat && R.combat.sim && R.combat.sim(), busy = (Sm && Sm.action && !Sm.action.resolved) || (R.state && R.state.tell) || PRED.test(e.animRaw || e.anim || '');   /* 予兆と打ちの間に当たった時は出さない（予兆の形を崩さない事が最優先） */
+        const Sm = R.combat && R.combat.sim && R.combat.sim(), E0 = (Sm && Sm.E) || {}, wp = E0.wpn || E0.id || '', fb = /^tei/.test(wp) || /^rv_tei_/.test(e.animRaw || '') ? 'teisoku' : /^nek/.test(wp) || /^rv_nek_/.test(e.animRaw || '') ? 'neko' : /odachi/.test(wp) ? 'odachi' : 'katana';   /* 相手の得物（戦いの表には名前が無いので、相手の値と型の名前の頭から） */
+        if (UKE && shallow && (fb !== 'katana' || UKE_KATANA)) { const busy = (Sm && Sm.action && !Sm.action.resolved) || (R.state && R.state.tell) || PRED.test(e.animRaw || e.anim || '');   /* 予兆と打ちの間に当たった時は出さない（予兆の形を崩さない事が最優先） */
           count(busy ? 'uke:skip' : 'uke');
-          if (!busy) { const E0 = (Sm && Sm.E) || {}, wp = E0.wpn || E0.id || '', fb = /^tei/.test(wp) || /^rv_tei_/.test(e.animRaw || '') ? 'teisoku' : /^nek/.test(wp) || /^rv_nek_/.test(e.animRaw || '') ? 'neko' : /odachi/.test(wp) ? 'odachi' : 'katana', hh = 1.5;   // hh＝額の上の高さ（姿勢の値の物差し。姿勢の値は骨組みに合わせて当てられるので、背丈の違う相手でも体に対する割合は同じになる。その場の頭の位置から取る案は、受けの型で体が沈む間の値が合わず採らなかった）
+          if (!busy) { const hh = 1.5;   // hh＝額の上の高さ（姿勢の値の物差し。姿勢の値は骨組みに合わせて当てられるので、背丈の違う相手でも体に対する割合は同じになる。その場の頭の位置から取る案は、受けの型で体が沈む間の値が合わず採らなかった）
             // 受けの型（B-19）：肘を曲げ、手は額の上・体の前。棒＝両手を肩幅に開いて頭の上に水平。刀・大太刀＝柄の手は額の上、もう片方の手は刃の中ほどの峰に添える（受け太刀）。短い刃＝B-18 の形のまま
             const pose = fb === 'neko' ? { swUp: 2.5, rhY: 0.6, lhTo: 1.12, cr: -PS * 0.3, hd: -PS * 0.12, hpY: -0.07, guard: 1 }
               : fb === 'teisoku' ? { rhTo: [-0.3, hh + 0.06, 0.3], swTo: [1, 0.04, 0.02], gp: 0.46, cr: -PS * 0.22, hd: -PS * 0.1, hpY: -0.06, guard: 1 }
-              : { rhTo: [-0.24, hh + 0.04, 0.3], swTo: [0.86, 0.42, 0.06], gp: fb === 'odachi' ? 0.46 : 0.34, cr: -PS * 0.22, hd: -PS * 0.1, hpY: -0.06, guard: 1 };
+              : fb === 'odachi' ? { rhTo: [-0.24, hh + 0.04, 0.3], swTo: [0.86, 0.42, 0.06], gp: 0.46, cr: -PS * 0.22, hd: -PS * 0.1, hpY: -0.06, guard: 1 }
+              : { rhTo: [-0.26, KF.y, 0.34], swTo: [1, KF.t, 0.06], gp: 0.34, rel: 1, cr: -PS * 0.22, hd: -PS * 0.1, hpY: -0.06, guard: 1 };   /* 刀（B-20）：頭の上に斜めに掲げる形は上段の振りかぶり（＝予兆）と同じ形に読めた。手は顔の高さ、刃は水平に近く切先をやや下げて、顔の前で横に受ける（十文字受け）。頭より上に上げない */
             shove('e', e, back, 0.1 / s, 0.15, 0, pose); } break; }
         // 画面の上で読める向きへ（統括の B-3 の判定：背中側の高いカメラでは、後ろへの反りは奥行きに潰れる）：押す向きに画面の横を足す＝相手は板ごと斜め後ろへ 1 足ぶん滑る。得物の腕は上へ大きく跳ねる
         const rt = V().set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize(), sg = rt.dot(e.root.getWorldPosition(V()).sub(hero.root.getWorldPosition(V()))) >= 0 ? 1 : -1, dir2 = shallow ? dir : dir.clone().addScaledVector(rt, sg * 0.9).normalize();
