@@ -129,3 +129,44 @@ body:has(.mt-res.has-acts) .kz-exit{display:none}   /* home.js の左下の「�
 .mt-res .acts small{flex:none;margin-left:12px;font-family:var(--f-got);font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--t2)}
 .mt-res .acts .go.down{opacity:.6}
 @media (max-height:700px){.mt-res .acts .main{height:54px;font-size:24px}}
+
+/* ── 結果の画面の作り直し（docs/125 §2）：見出しは右上に縦（ホームの題・一枚の見出しと同じ場所）。得た物は Lv と玉鋼の 2 行。景色と主人公を隠さない ── */
+.mt-res.clear{background:linear-gradient(180deg,rgba(var(--ink-rgb),.62) 0%,rgba(var(--ink-rgb),.4) 26%,rgba(var(--ink-rgb),0) 46%)}
+.mt-res .ttl{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);display:flex;flex-direction:row-reverse;align-items:flex-start;gap:12px;margin:0;font-size:inherit;letter-spacing:0;line-height:1;text-shadow:0 1px 18px rgba(var(--ink-rgb),.6)}
+.mt-res .ttl .t{font-size:54px;font-weight:500;letter-spacing:.2em}
+.mt-res .ttl .w{padding-top:6px;font-size:13px;letter-spacing:.34em;color:var(--t2)}
+.mt-res .ttl .first{display:inline-block;margin-top:14px;padding:0;border:0;font-size:13px;font-style:normal;color:var(--gold);letter-spacing:.3em}
+.mt-res.clear .box{top:calc(var(--top) + 44px);right:calc(var(--gutR) + 96px)}
+.mt-res.clear .box::before{display:none}
+.mt-res .lvrow{margin-top:0;min-height:46px;align-items:baseline}
+.mt-res .lvn{font-size:44px}
+.mt-res .lvrow .row.xp{display:inline-flex;margin:0 0 0 auto;min-height:0;gap:8px}
+.mt-res .lvrow .row.xp .k,.mt-res .row.tm .ft{font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--t2)}
+.mt-res .lvrow .row.xp .v{margin:0;font-size:17px;font-weight:600;color:var(--t1)}
+.mt-res .mt-g{margin:6px 0 8px}
+.mt-res .sub{display:flex;align-items:baseline;gap:12px;min-height:20px}
+.mt-res .sub .stat{min-height:0;flex:1 1 auto}
+.mt-res .sub .nx{flex:0 0 auto;margin-left:auto;white-space:nowrap}
+.mt-res .row.tm{margin-top:18px;min-height:46px}
+.mt-res .row.tm .k{font-family:var(--f-got);font-size:13px;letter-spacing:.12em}
+.mt-res .row.tm .v{margin:0;font-size:34px;color:var(--gold)}
+.mt-res .row.tm .ft{margin-left:auto;font-size:17px;font-weight:600;color:var(--t1);opacity:0;transition:opacity 400ms var(--e-out)}
+.mt-res .row.tm.on .ft{opacity:1}
+.mt-res .by{text-align:left;margin-top:2px}
+.mt-res .want{margin-top:6px;color:var(--t2)}
+.mt-res .row.zero{opacity:.5}
+/* 技を覚えた知らせ（dojo.js の .kz-learn）：初めてのクリアでは、これが主役。名を大きく、操作を 1 行。長い説明は修練に任せる */
+#ui:has(.mt-res.has-acts) .stclear .kz-learn{top:calc(var(--top) + 318px);bottom:auto}
+#ui:has(.mt-res) .stclear .kz-learn::before{display:none}
+#ui:has(.mt-res) .stclear .kz-learn .h{font-size:13px;letter-spacing:.24em;color:var(--gold)}
+#ui:has(.mt-res) .stclear .kz-learn .nm{margin-top:10px;font-size:40px;letter-spacing:.18em}
+#ui:has(.mt-res) .stclear .kz-learn .op{margin-top:12px;font-size:15px}
+#ui:has(.mt-res) .stclear .kz-learn .how{display:none}
+#ui:has(.mt-res) .stclear .kz-learn .more{margin-top:6px}
+/* 負け：内訳の 4 つは線を引かず、静かに */
+.kz-lose .rec .slot:not(:empty)+.tbl{border-top:0;margin-top:22px}
+.kz-lose .rec .slot:not(:empty)+.tbl .r{border-bottom:0;height:28px;line-height:28px}
+.kz-lose .rec .slot:not(:empty)+.tbl .lb{color:var(--t2)}
+.kz-lose .rec .slot:not(:empty)+.tbl .v .num{font-size:16px}
+.mt-res.lose .tip{margin-top:10px}
+body:has(.kz-pause) .mt-hud,body:has(.kz-sheet) .mt-hud{opacity:0!important}   /* 一時停止・一枚の画面の間は、遊びの HUD（Lv）を出さない（左上に透けて残っていた） */

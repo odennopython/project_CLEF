@@ -25,20 +25,35 @@
   const lockText = (t) => `ステージ ${t.at} をクリアすると覚えます`;
   const kit = () => (R.home && R.home.kit) || null;
   const css = () => { if (document.getElementById('kzDojoCss')) return; const st = document.createElement('style'); st.id = 'kzDojoCss'; st.textContent = `
-.kz-dojo .op-row{display:flex;gap:16px;align-items:baseline;padding:10px 0 12px;border-bottom:1px solid rgba(var(--paper-rgb),.1)}
-.kz-dojo .op-row .k{flex:0 0 72px;font-size:17px;letter-spacing:.12em;color:var(--t1)}
-.kz-dojo .op-row .d{flex:1 1 auto;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.02em;color:var(--t2)}
-.kz-dojo .tq{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:64px;border-bottom:1px solid rgba(var(--paper-rgb),.1)}
-.kz-dojo .tq .lb{flex:1 1 auto;min-width:0}
-.kz-dojo .tq .nm{display:block;font-size:17px;letter-spacing:.14em;color:var(--t1);line-height:1.3}
-.kz-dojo .tq .op{display:block;margin-top:4px;font-family:var(--f-got);font-size:13px;line-height:1.5;letter-spacing:0;color:var(--t2)}
-.kz-dojo .tq.lock .nm{color:var(--t3)}
-.kz-dojo .tq .lb{cursor:pointer}
-.kz-dojo .tq .how{display:none;flex:1 1 100%;margin:0 0 14px;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.02em;color:var(--t2)}
-.kz-dojo .tq.open .how{display:block}
-.kz-dojo .tq .acts{flex:0 0 auto;display:flex;gap:4px}
-.kz-dojo .tq .acts button{height:44px;min-width:52px;font-size:15px;letter-spacing:.14em;color:var(--t1)}
-.kz-dojo .tq .acts button.sub{color:var(--t2)}
+.kz-dojo .grp{padding-right:0}
+.kz-dojo .grp.tech{padding-right:44px}
+.kz-dojo .tq{position:relative}
+.kz-dojo .tq .lb{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:0;display:flex;align-items:center;gap:14px;width:100%;min-height:72px;text-align:left;font-family:var(--f-min);color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kz-dojo .tq .gl{flex:0 0 44px;width:44px;height:44px;color:var(--t1);opacity:.9}
+.kz-dojo .tq .gl svg{display:block;width:44px;height:44px}
+.kz-dojo .tq .tx{flex:1 1 auto;min-width:0}
+.kz-dojo .tq .nm{display:block;font-size:21px;letter-spacing:.16em;line-height:1.25}
+.kz-dojo .tq .op{display:block;margin-top:5px;font-family:var(--f-got);font-size:13px;line-height:1.4;letter-spacing:.02em;color:var(--t2)}
+.kz-dojo .tq .cv{flex:0 0 16px;width:16px;height:16px;color:var(--t3);transition:transform 260ms var(--e-out)}
+.kz-dojo .tq.open .cv{transform:rotate(180deg);color:var(--t2)}
+.kz-dojo .tq.lock .lb{cursor:default;min-height:56px}
+.kz-dojo .tq.lock .nm{font-size:17px;color:var(--t3)}
+.kz-dojo .tq.lock .op{color:var(--t3)}
+.kz-dojo .tq.lock .gl{opacity:.22}
+.kz-dojo .tq .more{display:none;padding:0 0 22px 58px}
+.kz-dojo .tq.open .more{display:block}
+.kz-dojo .tq.open .nm{font-size:26px}
+.kz-dojo .tq.open .lb{min-height:84px}
+.kz-dojo .tq .how{margin:0;font-family:var(--f-got);font-size:14px;line-height:1.75;letter-spacing:.02em;color:var(--t1)}
+.kz-dojo .tq .acts{display:flex;align-items:center;gap:8px;margin-top:10px}
+.kz-dojo .tq .acts .try{display:flex;align-items:center;flex:1 1 auto;height:52px;font-size:22px;font-weight:600;letter-spacing:.18em;color:var(--t1);white-space:nowrap}
+.kz-dojo .tq .acts .try .wind{margin-right:14px}
+.kz-dojo .tq .acts .watch{flex:0 0 auto;height:48px;padding:0 2px;font-size:15px;letter-spacing:.14em;color:var(--t2);white-space:nowrap}
+.kz-dojo .grp.ops{margin-top:34px}
+.kz-dojo .op-row{display:flex;gap:14px;align-items:flex-start;padding:8px 0 10px}
+.kz-dojo .op-row .gl{flex:0 0 44px;width:44px;height:44px;color:var(--t2)}
+.kz-dojo .op-row .k{font-size:16px;letter-spacing:.12em;color:var(--t1);line-height:1.5}
+.kz-dojo .op-row .d{margin-top:2px;font-family:var(--f-got);font-size:13px;line-height:1.65;letter-spacing:.02em;color:var(--t2)}
 body.kz-dj .mt-hud{display:none}
 #kzDojo{position:absolute;inset:0;pointer-events:none;font-family:var(--f-min);color:var(--t1);font-feature-settings:'palt' 1;-webkit-font-smoothing:antialiased}
 #kzDojo .dj-top{position:absolute;left:0;right:0;top:0;padding:calc(var(--top) + 8px) 64px 20px var(--gut);background:linear-gradient(180deg,rgba(var(--ink-rgb),.78) 0,rgba(var(--ink-rgb),.62) 70%,rgba(var(--ink-rgb),0))}
@@ -73,23 +88,48 @@ body.kz-dj .mt-hud{display:none}
 .stclear .kz-learn .more{margin-top:12px;font-family:var(--f-got);font-size:13px;letter-spacing:.04em;color:var(--t2)}
 `; document.head.appendChild(st); };
 
+  // ───────────────────────── 指の跡（docs/125 §4）：操作を、字でなく指の動きの絵で見せる ─────────────────────────
+  //   点＝指を置く所。筆の払い＝はじく向き（根が太く、先へ細る）。薄い払い＝先に済ませる弾き。輪＝長押し。先の横の短い線＝当たる瞬間
+  //   m：[ 'D' | 'U' | 'LR' ]、pre：先に弾く、hold：長押し、beat：当たる瞬間
+  const GL = { hajiki: { m: 'D' }, ippaku: { m: 'D', beat: 1 }, kiri: { m: 'U', pre: 1 }, issen: { m: 'U' }, mawari: { m: 'LR', pre: 1 }, kazenori: { m: 'U' }, kuzushi: { m: 'D', hold: 1 }, iaigiri: { m: 'U', hold: 1 }, _flick: { m: 'D' }, _hold: { hold: 1 } };
+  const glyph = (id) => { const g = GL[id] || {}, o = [];
+    const sw = (x, y, dx, dy, len, op) => { const nx = -dy, ny = dx, w = 2.9, ex = x + dx * len, ey = y + dy * len; return `<path d="M${(x + nx * w).toFixed(1)} ${(y + ny * w).toFixed(1)}Q${(x + dx * len * 0.5 + nx * w * 0.8).toFixed(1)} ${(y + dy * len * 0.5 + ny * w * 0.8).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}Q${(x + dx * len * 0.5 - nx * w * 0.5).toFixed(1)} ${(y + dy * len * 0.5 - ny * w * 0.5).toFixed(1)} ${(x - nx * w).toFixed(1)} ${(y - ny * w).toFixed(1)}Z" fill="currentColor" opacity="${op}"/>`; };
+    const cx = g.pre ? 27 : 22, cy = g.m === 'U' ? 31 : g.m === 'D' ? 13 : 22;
+    if (g.pre) o.push(sw(11, 12, 0, 1, 20, 0.3), '<circle cx="11" cy="12" r="2.2" fill="currentColor" opacity=".3"/>');
+    if (g.hold) o.push(`<circle cx="${cx}" cy="${cy}" r="8.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".75"/>`);
+    if (g.m === 'D') o.push(sw(cx, cy, 0, 1, 24, 1)); else if (g.m === 'U') o.push(sw(cx, cy, 0, -1, 24, 1)); else if (g.m === 'LR') o.push(sw(cx, cy, 1, 0, 14, 1), sw(cx, cy, -1, 0, 12, 1));
+    if (g.beat) o.push(`<path d="M${cx - 7} ${cy + 26.5}h14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`);
+    o.push(`<circle cx="${cx}" cy="${cy}" r="3.4" fill="currentColor"/>`);
+    return `<svg viewBox="0 0 44 44" aria-hidden="true">${o.join('')}</svg>`; };
+  const CV = '<svg class="cv" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
+
   // ───────────────────────── 一覧（ホームの入口） ─────────────────────────
   const urlDojo = (id, dm) => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('dojo', id); p.set('dm', dm); p.set('autostart', '1'); for (const k of ['q', 'dpr', 'stats', 'dev']) if (Q.has(k)) p.set(k, Q.get(k)); return location.pathname + '?' + p.toString(); };
   const go = (id, dm) => { const H = R.home; if (H && H.leaveTo) H.leaveTo(urlDojo(id, dm), 1); else location.replace(urlDojo(id, dm)); };
   function openList(from, plain) {   // plain＝一時停止の「操作の説明」：見る・試すを出さない（遊びの途中で場を離れない）
     const H = R.home; if (!H || !H.sheet) return; css(); const K = H.kit, $ = K.$, btn = K.btn;
     const { body } = H.sheet('dojo', 'kz-dojo', plain ? '操作' : '修練', from || 'home', { back: '戻る' });
-    const g1 = $('section', 'grp'); g1.appendChild($('h3', '', '操作'));
-    const opRow = (k, d) => { const r = $('div', 'op-row'); r.appendChild($('div', 'k', k)); r.appendChild($('div', 'd', d)); return r; };
-    g1.appendChild(opRow('はじく', '指を置いて、すぐに動かします。上・下・左・右の向きで、出る技が変わります。'));
-    g1.appendChild(opRow('長押し', `指を動かさずに ${sec()} 秒置くと、居合の構えになります。刀の鳴る音が合図です。そこから下か上へはじきます。何もせずに離すと、構えを解きます。` + (owned(byId('kuzushi')) ? '' : '（崩し切りを覚えると使えます）')));
-    body.appendChild(g1);
-    const g2 = $('section', 'grp'); g2.appendChild($('h3', '', '技')); body.appendChild(g2);
+    // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。
+    //   入った時は、いちばん新しく覚えた技が開いている（開いた形が、ほかの行も開ける事の手掛かりになる）。
+    const g2 = $('section', 'grp tech'); body.appendChild(g2); const rows = [];
+    const openRow = (r, on) => { rows.forEach((x) => { const o = x === r && on; x.classList.toggle('open', o); x.querySelector('.lb').setAttribute('aria-expanded', o ? 'true' : 'false'); }); };
+    const last = TECH.filter((t) => owned(t)).pop();
     TECH.forEach((t) => { const ok = owned(t), r = $('div', 'tq' + (ok ? '' : ' lock')); r.dataset.id = t.id;
-      const lb = $('div', 'lb', `<span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span>`); r.appendChild(lb);
-      if (ok && !plain) { const a = $('div', 'acts'); a.appendChild(btn('sub', '見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); a.appendChild(btn('', '試す', () => go(t.id, 'try'), { snd: 'ui_ok' })); r.appendChild(a); }
-      if (ok) { const hw = $('p', 'how', t.how); r.appendChild(hw); lb.addEventListener('click', () => { r.classList.toggle('open'); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } }); }   // 名前に触れると、詳しい説明（修練の場の上には出さない＝監査）
+      const lb = $('button', 'lb', `<span class="gl">${glyph(t.id)}</span><span class="tx"><span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span></span>${ok ? CV : ''}`); lb.type = 'button'; r.appendChild(lb);
+      if (ok) { const m = $('div', 'more'); m.appendChild($('p', 'how', t.how));
+        if (!plain) { const a = $('div', 'acts'); a.appendChild(btn('try', '<span>試す</span><i class="wind" aria-hidden="true"></i>', () => go(t.id, 'try'), { snd: 'ui_ok', h: 'heavy' })); a.appendChild(btn('watch', '手本を見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); m.appendChild(a); }
+        r.appendChild(m); rows.push(r);
+        lb.addEventListener('pointerdown', (e) => e.stopPropagation());
+        lb.addEventListener('click', () => { openRow(r, !r.classList.contains('open')); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } }); }
+      else lb.setAttribute('aria-disabled', 'true');
       g2.appendChild(r); });
+    if (last && !plain) openRow(rows.find((x) => x.dataset.id === last.id), true);
+    // 操作の基本（2 つ）は技の後ろ。同じ指の跡で
+    const g1 = $('section', 'grp ops'); g1.appendChild($('h3', '', '操作'));
+    const opRow = (id, k, d) => { const r = $('div', 'op-row'); r.appendChild($('span', 'gl', glyph(id))); const x = $('div', ''); x.appendChild($('div', 'k', k)); x.appendChild($('div', 'd', d)); r.appendChild(x); return r; };
+    g1.appendChild(opRow('_flick', 'はじく', '指を置いて、すぐに動かします。向きで、出る技が変わります。'));
+    g1.appendChild(opRow('_hold', '長押し', `指を動かさずに ${sec()} 秒置くと、居合の構えになります。刀の鳴る音が合図です。何もせずに離すと、構えを解きます。` + (owned(byId('kuzushi')) ? '' : '崩し切りを覚えると使えます。')));
+    body.appendChild(g1);
   }
   // 覚えたのに修練をまだ開いていない技があれば、入口に紅の点（docs/112 §3.3）。開いたら消す（保存の shown に dj＋技の名）
   const flag = (t) => 'dj' + t.need;

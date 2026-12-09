@@ -199,13 +199,13 @@
     const s = snap(), S = R.stages, n = S && S.n, ring = !!(S && S.ring);
     const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : ''));
     let h = '';
-    if (kind === 'clear') h += `<div class="where">${ring ? 'エンドレス' : '第' + (NUMK[n] || n) + 'ステージ'}</div><div class="ttl">クリア${s.first ? '<span class="first">初回</span>' : ''}</div>`;
-    h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="nx"></span></div>${gaugeHtml()}<div class="stat"></div>`;
-    h += `<div class="row xp"><span class="k">経験値</span><b class="v">+0</b></div>`;
-    h += `<div class="row tm"><span class="k">玉鋼</span><span class="ft">${fmt(s.tama1 - s.tama)} →</span><b class="v">${fmt(s.tama1 - s.tama)}</b></div><div class="by"></div>`;
-    h += '<div class="ups"></div><div class="want"></div>';
+    // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
+    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first ? '<i class="first">初回</i>' : ''}</span></div>` : '';
+    h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
+    h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
+    h += '<div class="want"></div>';
     if (!P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
-    el.innerHTML = '<div class="box">' + h + '</div>'; host.appendChild(el);
+    el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el);
     if (kind === 'clear') acts(el, s, n, ring);
     const q = (c) => el.querySelector(c);
     const by = Object.keys(s.by).filter((k) => s.by[k] > 0).sort((a, b) => s.by[b] - s.by[a]).map((k) => (WHY[k] || k) + ' +' + fmt(s.by[k]));   // 内訳は玉鋼の量（数えた人数ではない）。出どころが 1 つだけなら出さない
@@ -214,14 +214,13 @@
     const u0 = s.lv0 + fracOf(s.lv0, s.xp0), u1 = s.lv1 + fracOf(s.lv1, s.xp1), nUp = s.lv1 - s.lv0;
     const dur = s.xp <= 0 ? 0.3 : Math.min(2.6, 0.9 + 0.45 * nUp);
     RES = { el, s, kind, t0: real() + (kind === 'clear' ? 1.4 : 0.2), dur, u0, u1, lvShown: s.lv0, tickAt: 0, done: false, q, tmShown: false, acts: el.querySelector('.acts') };
-    setGauge(q('.mt-g'), fracOf(s.lv0, s.xp0)); q('.nx').textContent = s.lv0 >= MAX ? '' : '次の Lv まで 経験値 ' + fmt(NEED[s.lv0] - s.xp0);
+    setGauge(q('.mt-g'), fracOf(s.lv0, s.xp0)); q('.nx').textContent = s.lv0 >= MAX ? '' : '次の Lv まで ' + fmt(NEED[s.lv0] - s.xp0);
     if (reduce()) RES.t0 = real();
     return RES;
   }
   const lvUpShow = (X, lv) => { const mile = TAMA.mile[lv] && X.s.ms.includes(lv);
     X.el.classList.add('leveled'); X.q('.lvn').textContent = String(lv); X.q('.stat').textContent = statTxt(X.s.lv0, lv);
     const n = X.q('.lvn'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
-    if (mile) { const li = $('div', 'up', `<span class="a">節目の報酬</span><span class="c">Lv ${lv}　玉鋼 +${fmt(TAMA.mile[lv])}</span>`); X.q('.ups').appendChild(li); requestAnimationFrame(() => li.classList.add('in')); }
     sfx('tier_up', { gain: 1.3 }); if (mile) setTimeout(() => sfx('glint', { gain: 1.4 }), 260); hap('heavy'); };
   const resTick = () => { const X = RES; if (!X || X.done) return; if (!X.el.isConnected) { RES = null; return; }
     const t = real() - X.t0; if (t < 0) return;
@@ -230,12 +229,12 @@
     while (X.lvShown < lv) { X.lvShown++; lvUpShow(X, X.lvShown); }
     setGauge(X.q('.mt-g'), X.lvShown >= MAX ? 1 : u - X.lvShown);
     X.q('.xp .v').textContent = '+' + fmt(X.s.xp * k);
-    X.q('.nx').textContent = X.lvShown >= MAX ? 'Lv は最大です' : '次の Lv まで 経験値 ' + fmt(Math.max(0, NEED[X.lvShown] * (1 - (u - X.lvShown))));
+    X.q('.nx').textContent = X.lvShown >= MAX ? 'Lv は最大です' : '次の Lv まで ' + fmt(Math.max(0, NEED[X.lvShown] * (1 - (u - X.lvShown))));
     if (k < 1 && X.s.xp > 0 && real() - X.tickAt > 0.075) { X.tickAt = real(); sfx('tap', { gain: 0.8, rate: 1 + 0.5 * k }); }
     // 玉鋼：経験値の線が伸び切ってから、前 → 後を 0.5 秒で（増えた分だけ）
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
     if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
-    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで 経験値 ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = tamaNext(P.tama);
+    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = X.el.querySelector('.acts .forge') ? '' : tamaNext(P.tama);
     } };
   // クリアの次の一手（統括の判定 2 回目）：負けの「もう一度」と同じ型（大きい明朝の動詞と風の線）。
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
@@ -255,7 +254,7 @@
     if (L[L.length - 1][0] !== 'ホームへ') L.push(['ホームへ', '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
     const box = $('div', 'acts');
     L.forEach(([label, sub, fn], i) => { const html = `<span>${label}</span>${i === 0 ? '<i class="wind" aria-hidden="true"></i>' : ''}${sub ? `<small>${sub}</small>` : ''}`;
-      const cls = i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub';
+      const cls = (i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub') + (label === '鍛冶場で打つ' ? ' forge' : '');
       const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === 'ホームへ' ? 'ui_back' : undefined }) : $('button', cls, html);
       if (!(K && K.btn)) b.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_ok'); fn(); });
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); box.appendChild(b); });

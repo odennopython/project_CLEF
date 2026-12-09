@@ -178,12 +178,17 @@
     let hintId = null;
     const drawHint = (flash) => { const e = ENT.find((x) => x.id === hintId && val(x.locked)) || ENT.find((x) => !val(x.hidden) && val(x.locked)); hint.hidden = !e; if (!e) return;
       hint.innerHTML = `<b>${val(e.label)}</b>${val(e.lockHint) || 'まだ開いていません'}`; if (flash) { hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash'); } };
+    // 入口の上の区切りは、線でなく「今使っている刀」（鞘に納めた姿。docs/125 §7）。刀の絵の部品（forge.js・swords.js）が無い間は、前の細い線のまま
+    const drawBlade = () => { const o = m.querySelector('.blade'); if (o) o.remove(); ents.classList.remove('bl');
+      try { const F = R.forge, W = R.swords, s = W && W.equipped && W.equipped(); if (!F || !F.art || !F.art.cvs || !s || !W.drawSword) return;
+        const w = Math.round(ents.getBoundingClientRect().width) || 334, c = F.art.cvs(w, 22, (x, cw, ch) => { const len = cw / 1.42; W.drawSword(x, s, cw - len * 0.355, ch * 0.5, len, { drawn: 0.001, glow: 0, thick: 1.1 }); }, 'blade rise');
+        c.style.setProperty('--i', 4); c.setAttribute('aria-hidden', 'true'); m.insertBefore(c, ents); ents.classList.add('bl'); } catch (e) { /* 線のまま */ } };
     const drawEnts = () => { ents.innerHTML = '';
       ENT.filter((e) => !val(e.hidden)).forEach((e) => { const lk = !!val(e.locked);
         const b = btn('ent' + (lk ? ' lock' : ''), `<span class="ic">${e.icon || ICON[e.id] || ICON.dot}${!lk && val(e.badge) ? '<i class="new"></i>' : ''}</span><span class="nm">${val(e.label)}</span>`, () => { if (lk) { hintId = e.id; drawHint(true); return; } if (typeof e.onOpen === 'function') e.onOpen({ from: 'home' }); }, { snd: lk ? 'ui_back' : 'ui_move' });
         if (lk) b.setAttribute('aria-disabled', 'true'); b.dataset.id = e.id; ents.appendChild(b); });
       drawHint(false); };
-    L._refresh = () => { try { drawStat(); drawEnts(); } catch (e) { console.error('[home]', e); } }; L._refresh();
+    L._refresh = () => { try { drawStat(); drawEnts(); drawBlade(); } catch (e) { console.error('[home]', e); } }; L._refresh(); requestAnimationFrame(() => { try { drawBlade(); } catch (e) { /* */ } });
     L._go = () => pr.click();
     R.speedMul = 0.55;   // ホームではゆっくり滑る（遊びが始まると combat.js が書き直す）
     return show(L, 'home');
@@ -340,7 +345,7 @@
     legal().then((j) => { pre.textContent = keys.map((k) => j[k] || '').filter(Boolean).join('\n\n────────\n\n') || '許諾の文を読み込めませんでした。'; }).catch(() => { pre.textContent = '許諾の文を読み込めませんでした。通信のできる所で、もう一度開いてください。'; });
   }
   // 1 つの項：役割（小さな見出し）・名前・著作権と許諾の名前・「許諾の全文」（押すと上の一枚）
-  const cred = (r, v, m, keys) => `<div class="c"><div class="r">${r}</div><div class="v">${v}</div>${m ? `<div class="m">${m}</div>` : ''}${keys ? `<button type="button" class="lnk" data-legal="${keys}" data-title="${esc(v)}">許諾の全文</button>` : ''}</div>`;
+  const cred = (r, v, m, keys) => `<div class="c"><div class="r">${r}</div><div class="v">${v}</div>${m ? `<div class="m">${m}</div>` : ''}${keys ? `<button type="button" class="lnk" data-legal="${keys}" data-title="${esc(v)}" aria-label="${esc(v)} の許諾の全文">全文</button>` : ''}</div>`;
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
     const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -357,6 +362,7 @@
         cred('App 内課金', 'capacitor-plugin-cdv-purchase 13.20', 'MIT License。配布元は j3k0/cordova-plugin-purchase です。', 'mit') : '') +
       cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。') +
       '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>';
+    { let pr = ''; body.querySelectorAll('.c').forEach((c) => { const r = c.querySelector('.r'), t = r ? r.textContent : ''; if (t && t === pr) c.classList.add('same'); pr = t; }); }   // 同じ役割が続く時は、見出しを 1 度だけ（docs/125 §6）
     body.querySelectorAll('[data-legal]').forEach((b) => press(b, () => openLegal(b.dataset.title, b.dataset.legal.split(',')), { snd: 'ui_move' }));
     // 音の出所（サウンド担当の assets/audio/licenses.json）。無い・読めない時は「コードで合成」
     const a = body.querySelector('[data-audio] .m');
