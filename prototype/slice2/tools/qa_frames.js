@@ -7,10 +7,11 @@ const { open, launch } = require('./harness');
   const stage = process.argv[2] || '4', seed = process.argv[3] || '7', LIMIT = +(process.argv[4] || 600), extra = process.argv[5] || '', OUT = process.env.QA_OUT || path.join(__dirname, '..', 'shots');
   const b = await launch();
   const { p, errs } = await open(b, 390, 844, 1, `stage=${stage}&autostart&bot=human&seed=${seed}&fresh&q=high&noteach${extra ? '&' + extra : ''}`);
+  p.on('console', (m) => { if (m.text().startsWith('[qa_frames]')) console.error(m.text()); });   // 途中経過
   await p.evaluate(() => { const L = window.__slice; L._qev = []; L.R.bus.on('k', (e) => { if (e && e.type) L._qev.push(e.type); }); });
-  const res = await p.evaluate(async (LIMIT) => {
+  const res = await p.evaluate(async ([LIMIT, ALL]) => {
     const L = window.__slice, R = L.R, CALLS = 145, TRIS = 130000;
-    const BIG = { arrive: 40, arrived: 40, arriveGo: 40, fightStart: 40, group: 60, kuzushi: 40, issen: 100, finish: 60, victory: 60, iaigiri: 30, cut: 20, parry: 20, perfect: 30 };
+    const BIG = ALL ? { arrive: 40, arrived: 40, arriveGo: 40, fightStart: 40, group: 60, kuzushi: 40, issen: 100, finish: 60, victory: 60, iaigiri: 30, cut: 20, parry: 20, perfect: 30 } : { arrive: 40, arrived: 40, arriveGo: 40, fightStart: 40, group: 60 };   // 既定は登場と組の入りだけ毎コマ（ALL=1 で大きい瞬間も。重い）
     const o = { t: 0, frames: 0, drawn: 0, calls: 0, tris: 0, top: { calls: null, tris: null }, over: [], restarts: 0, end: null };
     let left = 0, last = '', since = 0, prevVis = -1, i = 0;
     const visChars = () => [L.hero, R.enemy, L.corpse, ...Object.values(L.enemies || {})].filter((c, k, a) => c && a.indexOf(c) === k && !c.disposed && c.root && c.root.visible);
@@ -38,10 +39,11 @@ const { open, launch } = require('./harness');
       if (ph === 'clear') { o.end = ph; break; }
       if (ph === 'over') { const el = document.querySelector('#ui .res'); if (el && el._go && R.time.real - R.ui._resAt > 1.0) { el._go(); o.restarts++; } }
       if (i % 8 === 0) await new Promise((ok) => setTimeout(ok, 0));
+      if (i % 3600 === 0) console.log('[qa_frames] t=' + o.t.toFixed(0) + ' drawn=' + o.drawn + ' calls=' + o.calls + ' tris=' + o.tris);
       while (Object.keys(L.building || {}).length > 0) await new Promise((ok) => setTimeout(ok, 50));
     }
     o.t = +o.t.toFixed(1); return o;
-  }, LIMIT);
+  }, [LIMIT, !!process.env.ALL]);
   const out = { stage, seed, extra, ...res, errs: errs.slice(0, 5), pass: !errs.length && !res.overN && !!res.end };
   fs.writeFileSync(path.join(OUT, `qa_frames_${stage}_${seed}${extra ? '_' + extra.replace(/[^a-z0-9]+/gi, '') : ''}.json`), JSON.stringify(out, null, 1));
   console.log(JSON.stringify(out).slice(0, 3000)); await b.close();
