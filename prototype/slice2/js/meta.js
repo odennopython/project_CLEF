@@ -184,8 +184,9 @@
     host.appendChild(hud); hudDraw(); return hud; };
   if (R.bus) { R.bus.on('meta:tama', (d) => { if (d && d.d > 0 && d.why !== 'dev' && hudOn) { hudTmN = real() - hudTmAt < 1.5 ? hudTmN + d.d : d.d; hudTmAt = real(); } hudDraw(); });
     R.bus.on('meta:lv', (d) => { hudDraw(); if (d && !d.dev) hudLvAt = real(); }); }
+  const teachOn = () => { try { const S = R.combat && R.combat.sim && R.combat.sim(); return !!(S && S.teach); } catch (e) { return false; } };
   const hudTick = () => { const st = R.state || {}, hk = R.home && R.home.kind ? R.home.kind() : '';
-    const want = !Q.has('nohud') && (st.phase === 'duel' || st.phase === 'intro') && !st.paused && !hk && !(R.dev && R.dev.open);
+    const want = !Q.has('nohud') && (st.phase === 'duel' || st.phase === 'intro') && !st.paused && !hk && !(R.dev && R.dev.open) && !teachOn();   // 教えの台本の 1 戦目は、指の形のほかに何も出さない（docs/125 §15）
     if (want && !hud) hudEnsure(); if (!hud) return;
     if (want !== hudOn) { hudOn = want; hud.classList.toggle('on', want); }
     hud.classList.toggle('up', real() - hudLvAt < 1.6); hud.classList.toggle('tm', real() - hudTmAt < 1.5); };   // Lv が上がった時だけ、数字が西日に光る（状態の変化の知らせ）

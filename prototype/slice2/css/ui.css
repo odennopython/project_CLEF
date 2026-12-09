@@ -112,6 +112,16 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-home .ent{position:relative;flex:1 1 0;min-width:0;height:68px;display:flex;flex-direction:column;justify-content:center;gap:7px;color:var(--t1)}
 .kz-home .ent .ic{position:relative;width:28px;height:28px;filter:drop-shadow(0 1px 4px rgba(var(--ink-rgb),.7))}
 .kz-home .ent .nm{font-size:15px;line-height:1;letter-spacing:.12em;white-space:nowrap}
+/* 音が鳴る事の知らせ（初めての起動で一度だけ。docs/125 §15）：札の題より先に、画の中ほどに 2.4 秒 */
+.kz-snd{position:absolute;left:50%;top:44%;width:56px;height:56px;margin:-28px 0 0 -28px;color:var(--paper);filter:drop-shadow(0 1px 10px rgba(var(--ink-rgb),.6));opacity:0;pointer-events:none}
+.kz-card.in .kz-snd{animation:kzSnd 2.8s var(--e-out) .4s both}   /* 起動の一枚目が退いて札が入ってから */
+.kz-snd svg{width:100%;height:100%}
+@keyframes kzSnd{0%{opacity:0;transform:scale(.92)}18%{opacity:.95;transform:none}72%{opacity:.95}100%{opacity:0}}
+/* 段階で開く：新しく現れた入口は、一度だけ風に乗って左から吹き込む（docs/125 §15） */
+.kz-home .ent.arrive{opacity:0}
+.kz-home.in .ent.arrive{animation:kzEntIn 1.1s var(--e-out) var(--d,.9s) both}
+@keyframes kzEntIn{0%{opacity:0;transform:translateX(-26px);filter:blur(3px)}55%{opacity:1;filter:none}100%{opacity:1;transform:none}}
+.kz-home .ents[hidden]{display:none}
 .kz-home .ent .new{position:absolute;right:-7px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--beni)}
 .kz-home .ent.lock .ic,.kz-home .ent.lock .nm{opacity:.4}
 .kz-home .lockhint{margin:2px 0 0;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.04em;color:var(--t2)}
@@ -321,6 +331,7 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 @media (orientation:landscape) and (max-height:500px){.kz-rot{display:flex}}
 
 @media (prefers-reduced-motion:reduce){
+  .kz-home .ent.arrive{animation:none!important;opacity:1!important}
   .wind,.kz-row.clr::after,.kz-tap i,.kz-rot svg{animation:none!important}
   .kz.in .rise{transition-duration:1ms!important;transition-delay:0ms!important}
 }

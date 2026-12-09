@@ -7,6 +7,7 @@ const want = (process.argv[2] || 'ABC').toUpperCase(), out = []; const log = (k,
 const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
 const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
 const metaOf = (p) => p.evaluate(() => { const M = window.RIDE.meta; return M ? { lv: M.lv(), xp: M.xp(), tama: M.tama(), res: M.resState ? (M.resState() ? { kind: M.resState().kind, done: M.resState().done } : null) : 'no-resState' } : null; });
+const initC = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); localStorage.setItem('kazekiri.meta.v1', JSON.stringify({ v: 1, lv: 2, xp: 10, total: 60, tama: 40, first: { 1: 1 }, ms: {}, ringBest: 0, bought: 0 })); } catch (e) {} })();`;   // 買う画面：Lv・玉鋼はホームに最初に増えた時から出る（docs/125 §15）ので、少し持っている人で始める
 const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); } catch (e) {} })();`;
 (async () => { const b = await launch();
   if (want.includes('A')) await step('clear_result', async () => {
@@ -37,7 +38,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     log('lose_result', { gameSec: +t.toFixed(1), shown, meta: r, again, after: st, ok: shown && !!again && (st.phase === 'duel' || st.phase === 'intro') && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   if (want.includes('C')) for (const dev of [false, true]) await step('shop' + (dev ? '_dev' : ''), async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7' + (dev ? '&dev' : ''), { init }); await tick(p, 8); await p.waitForTimeout(900);
+    const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7' + (dev ? '&dev' : ''), { init: initC }); await tick(p, 8); await p.waitForTimeout(900);
     const m0 = await metaOf(p);
     const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home [aria-label$="玉鋼を買う"]') || document.querySelector('[aria-label$="玉鋼を買う"]'); if (!b) return false; b.click(); return true; });
     if (!opened) throw new Error('ホームに玉鋼の入口（aria-label=玉鋼を買う）が無い'); await p.waitForTimeout(700);

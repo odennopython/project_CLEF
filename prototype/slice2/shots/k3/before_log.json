@@ -1,0 +1,248 @@
+{
+ "log": [
+  {
+   "t": 0.1,
+   "phase": "title",
+   "kind": "home",
+   "hold": "",
+   "set": 0,
+   "ei": -1,
+   "hp": 1,
+   "txt": "Lv／1／0／ステージ 1／凪の坂／夏の昼／はじめる／刀／鍛冶場／修練／ステージ／鍛冶場／ステージ 1 をクリアすると開きます",
+   "why": "起動の後"
+  },
+  {
+   "t": 2.1,
+   "phase": "title",
+   "kind": "home",
+   "hold": "",
+   "set": 0,
+   "ei": -1,
+   "hp": 1,
+   "txt": "Lv／1／0／ステージ 1／凪の坂／夏の昼／はじめる／刀／鍛冶場／修練／ステージ／鍛冶場／ステージ 1 をクリアすると開きます",
+   "why": "ホーム 2 秒"
+  },
+  {
+   "t": 2.2,
+   "phase": "intro",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "",
+   "why": "+0秒"
+  },
+  {
+   "t": 4.8,
+   "phase": "duel",
+   "kind": "",
+   "hold": "parry",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "Lv／1",
+   "why": "教えの止め：parry"
+  },
+  {
+   "t": 6,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "Lv／1",
+   "why": "答えた後"
+  },
+  {
+   "t": 6.3,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "Lv／1",
+   "why": "+4秒"
+  },
+  {
+   "t": 7.1,
+   "phase": "duel",
+   "kind": "",
+   "hold": "cut",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "Lv／1",
+   "why": "教えの止め：cut"
+  },
+  {
+   "t": 8.3,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "Lv／1",
+   "why": "答えた後"
+  },
+  {
+   "t": 10.4,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 1,
+   "txt": "Lv／1",
+   "why": "+8秒"
+  },
+  {
+   "t": 14.4,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 0.58,
+   "txt": "Lv／1",
+   "why": "+12秒"
+  },
+  {
+   "t": 18.5,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 0.23,
+   "txt": "Lv／1",
+   "why": "+16秒"
+  },
+  {
+   "t": 22.5,
+   "phase": "duel",
+   "kind": "",
+   "hold": "parry",
+   "set": 0,
+   "ei": 0,
+   "hp": 0.37,
+   "txt": "Lv／1",
+   "why": "教えの止め：parry"
+  },
+  {
+   "t": 22.6,
+   "phase": "duel",
+   "kind": "",
+   "hold": "parry",
+   "set": 0,
+   "ei": 0,
+   "hp": 0.37,
+   "txt": "Lv／1",
+   "why": "+20秒"
+  },
+  {
+   "t": 23.6,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 0.37,
+   "txt": "Lv／1",
+   "why": "答えた後"
+  },
+  {
+   "t": 26.6,
+   "phase": "duel",
+   "kind": "",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 0.03,
+   "txt": "Lv／1",
+   "why": "+24秒"
+  },
+  {
+   "t": 29,
+   "phase": "duel",
+   "kind": "lose",
+   "hold": "",
+   "set": 0,
+   "ei": 0,
+   "hp": 0,
+   "txt": "Lv／1",
+   "why": "負け"
+  }
+ ],
+ "ev": [
+  [
+   2.25,
+   "k",
+   "fightStart"
+  ],
+  [
+   2.25,
+   "duel:start",
+   "grunt"
+  ],
+  [
+   4.55,
+   "teach",
+   "parry"
+  ],
+  [
+   6.2,
+   "k",
+   "parry"
+  ],
+  [
+   6.77,
+   "teach",
+   "cut"
+  ],
+  [
+   8.45,
+   "k",
+   "cut"
+  ],
+  [
+   12.88,
+   "k",
+   "hit"
+  ],
+  [
+   18.18,
+   "k",
+   "hit"
+  ],
+  [
+   22.15,
+   "teach",
+   "parry"
+  ],
+  [
+   23.8,
+   "k",
+   "parry"
+  ],
+  [
+   25.3,
+   "k",
+   "hit"
+  ],
+  [
+   29.05,
+   "k",
+   "hit"
+  ],
+  [
+   29.05,
+   "k",
+   "defeat"
+  ]
+ ],
+ "errs": []
+}
