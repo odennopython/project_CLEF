@@ -167,9 +167,9 @@ def build_sfx():
     sfx('down', [L('fs:417994', dur=1.2, lp=5000, fo=0.3)], how='倒れる音（417994、低域通過 5k）')
     sfx('break', [L('fs:686849', dur=0.8, fo=0.3), L('sel:doon1', dur=1.2, db=-5, lp=300, fo=0.5), L('sel:katana-clash4', dur=0.5, db=-7, fo=0.2)], how='ガラスの割れ＋ドーン（低域）＋打ち合い')
     # ── 芯（docs/121 B-1 §7 を決まり 2 で読み替え。docs/122 §9.4）：斬りの重さの層。B の「120Hz より下の芯」は本体のスピーカーで消えるので、
-    #   鈍い打撃（Kenney impactPunch_heavy・impactWood_heavy）の 180Hz〜900Hz の 0.15 秒（止め 0.11〜0.15 秒の内に山）。大きい斬り・崩し切りに audio.js が重ねる
-    sfx('core', [L('k:impact-sounds/impactPunch_heavy_000', dur=0.15, hp=180, lp=900, fo=0.06), L('k:impact-sounds/impactWood_heavy_000', dur=0.15, db=-4, hp=200, lp=1200, fo=0.06)],
-        how='鈍い打撃（impactPunch_heavy_000、180Hz〜900Hz）＋木の重い打撃（impactWood_heavy_000、200Hz〜1.2kHz、−4dB）の頭 0.15 秒')
+    #   鈍い打撃（Kenney impactPunch_heavy・impactWood_heavy）の 250Hz〜1kHz の 0.15 秒（止め 0.11〜0.15 秒の内に山）。大きい斬り・崩し切りに audio.js が重ねる
+    sfx('core', [L('k:impact-sounds/impactPunch_heavy_000', dur=0.15, hp=250, lp=1000, fo=0.06), L('k:impact-sounds/impactWood_heavy_000', dur=0.15, db=-4, hp=250, lp=1000, fo=0.06)],
+        how='鈍い打撃（impactPunch_heavy_000）＋木の重い打撃（impactWood_heavy_000、−4dB）の頭 0.15 秒を、どちらも 250Hz〜1kHz に（統括の読み替え、docs/121 B-1 §7）')
     # ── 鳥の飛び立ちの羽音（docs/121 A-1 の望み、docs/122 §9.8。'sk:flush' で audio.js が n 回ずらして重ねる）。質感 A の 1 回目の雑音の打ちを置き換える
     #   鳩（S1）＝1 羽が近くで飛び立つ録音 2 つ（689998・207387）と群れ（616623）。雀（S2・S3）＝茂みの中の雀の羽ばたき（543773）と餌台の小鳥（574659）。鴎（S5）は鳩を 0.8 倍で鳴らす（素材待ち）
     sfx('flap_hato_a', [L('fs:689998', t0=0.82, dur=0.75, hp=250, fi=0.01, fo=0.25)], how='鳩が近くで飛び立つ（689998）の 0.82 秒から 0.75 秒（250Hz 高域通過）', rms=-14)

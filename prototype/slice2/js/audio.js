@@ -40,8 +40,8 @@
     ret_swell: { f: ['ret_swell'], lv: 0.5, jit: 0, pri: 2 },
     down: { f: ['down'], lv: 0.6, jit: 0.04, pri: 2 },
     break: { f: ['break'], lv: 0.9, jit: 0.02, pri: 3, verb: 0.25 },
-    // 芯（docs/121 B-1 §7 を決まり 2 で読み替え。docs/122 §9.4）：鈍い打撃の 180Hz〜900Hz、0.15 秒。大きい斬り＝×1（200Hz〜800Hz が +5dB）、普通の斬り＝×1/3、崩し切り＝0.7 倍の速さで ×0.38（120Hz〜400Hz が +6dB）
-    core: { f: ['core'], lv: 1.3, jit: 0.03, gj: 1, pri: 2 },
+    // 芯（docs/121 B-1 §7 を決まり 2 で読み替え。docs/122 §9.4）：鈍い打撃の 250Hz〜1kHz、0.15 秒。当たりのコマに重ねる。大きい斬り＝×1（250Hz〜1kHz が平均 +5dB）、普通の斬り＝×1/3、崩し切り＝0.85 倍の速さで ×0.21（同 +6dB）
+    core: { f: ['core'], lv: 1.5, jit: 0.03, gj: 1, pri: 2 },
     slash: { f: ['slash_a', 'slash_b', 'slash_c'], lv: 0.5, jit: 0.04, gj: 1.5, nr: 1, pri: 1, L: 'move' },
     whoosh: { f: ['whoosh'], lv: 0.5, jit: 0.05, pri: 1, L: 'move' },
     dodge: { f: ['dodge'], lv: 0.5, jit: 0.05, pri: 1, L: 'move' },
@@ -723,7 +723,7 @@
     B.on('wind:dir', (d) => { if (d && typeof d.dir === 'number') windDirT = clamp(d.dir, -1, 1); });
     B.on('wind:gust', (d) => gust(d));
     B.on('sk:flush', (d) => skFlush(d));   // 鳥の飛び立ちの羽音（docs/121 §6.0 の 2、docs/122 §9.8）
-    B.on('k', (ev) => { if (ev && ev.type === 'kuzushi' && live() && !hidden) fire('core', { gain: 0.38, rate: 0.7 }); });   // 崩し切りの鈍い胴（B-1 §7）：break（割れ・高域が主）に芯を 0.7 倍の速さで（120Hz〜400Hz が +6dB）
+    B.on('k', (ev) => { if (ev && ev.type === 'kuzushi' && live() && !hidden) fire('core', { gain: 0.21, rate: 0.85 }); });   // 崩し切りの鈍い中身（B-1 §7）：break（割れ・高域が主）に芯を 0.85 倍の速さで（250Hz〜1kHz が +6dB）
     B.on('k', (ev) => { if (!ev || !ctx) return; if (ev.type === 'defeat') { lostOn = true; musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); } else if (ev.type === 'fightStart' && lostOn) { lostOn = false; applyLevels(); } });   // 負け：曲が切れる（0.04 秒の時定数）
     B.on('gameover', () => { lostOn = false; A.setMood('lose'); });
     B.on('title', () => { if (lostOn) { lostOn = false; applyLevels(); } });

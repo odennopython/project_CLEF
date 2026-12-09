@@ -1755,7 +1755,7 @@
    "file": "sfx/core.mp3",
    "kind": "sfx",
    "bytes": 2552,
-   "processing": "鈍い打撃（impactPunch_heavy_000、180Hz〜900Hz）＋木の重い打撃（impactWood_heavy_000、200Hz〜1.2kHz、−4dB）の頭 0.15 秒",
+   "processing": "鈍い打撃（impactPunch_heavy_000）＋木の重い打撃（impactWood_heavy_000、−4dB）の頭 0.15 秒を、どちらも 250Hz〜1kHz に（統括の読み替え、docs/121 B-1 §7）",
    "sources": [
     {
      "source": "Kenney",
