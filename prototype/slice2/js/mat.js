@@ -56,7 +56,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uTanz: { value: 0 },   // 電柱の短冊（ステージ1、docs/100 §6.3）：倒したセットの数（なめらかに増える）。番号がこれより小さい短冊だけが色を持ち、風に揺れる（signs.js が書く）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },
-  uSkBand: { value: new THREE.Vector4(0, 4, 0.5, 0.3) },   // 質感 A の層 band（docs/121 A-5）：路面を横切る影の帯。x 濃さ（0＝無し＝元の見え方。正＝影の帯、負＝光の帯）、y 間隔 m、z 幅 m、w 斜めの度合い。sk_speed.js が毎コマ書く
+  uSkBand: { value: new THREE.Vector4(0, 4, 0.5, 0.3) }, uSkTell: { value: new THREE.Vector4(0, 0, 1.5, 0) },   // uSkTell：予兆から打ちの間、相手の位置（x・z）を中心に半径 z で帯を和らげる（w＝効き 0〜1）   // 質感 A の層 band（docs/121 A-5）：路面を横切る影の帯。x 濃さ（0＝無し＝元の見え方。正＝影の帯、負＝光の帯）、y 間隔 m、z 幅 m、w 斜めの度合い。sk_speed.js が毎コマ書く
   uTex: { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 },   // 質感（docs/88・docs/78 §46）：路面・壁の粒度、樹冠の塊の明暗、輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（比べる用）
   uTexLite: { value: 0 },   // 1：低画質。質感の式を軽くする（路面の細粒・補修跡・葉の塊の乱れを省く。main.js が画質の段で書く）
    // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
@@ -474,13 +474,13 @@ vec2 roadSeam(vec3 w){
 }
 // 路面を横切る影の帯（質感 A の層 band、docs/121 A-5）：電柱・欄干・提灯の列が路面に落とす柔らかい影。世界に固定＝流速に合った拍で画を横切り、止まれば止まる。
 //   間隔 uSkBand.y ごとに 1 本、位置と幅は区切りごとに揺らす。5 本に 1 本は太い（電柱）。縁は幅の半分をかけてなじませる（刃の影より柔らかく、明暗の差も小さく）。?sk=band で 0＝元の見え方
-uniform vec4 uSkBand;
+uniform vec4 uSkBand, uSkTell;
 float skBand(vec3 w){
   if (uSkBand.x == 0.0 || abs(w.x) > 5.9) return 0.0;
   float P = uSkBand.y, z = w.z + w.x * uSkBand.w, c = floor(z / P), h = hash12(vec2(c, 9.0)), h2 = hash12(vec2(c, 11.0));
   float big = step(0.8, h2), hw = uSkBand.z * (0.75 + 0.5 * h) * (1.0 + 0.9 * big), zc = (c + 0.35 + 0.3 * h2) * P, d = abs(z - zc);
   float b = 1.0 - smoothstep(hw * 0.45, hw, d);
-  return b * (1.0 + 0.3 * big) * (1.0 - smoothstep(38.0, 60.0, length(w - cameraPosition)));
+  return b * (1.0 + 0.3 * big) * (1.0 - smoothstep(38.0, 60.0, length(w - cameraPosition))) * (1.0 - 0.5 * uSkTell.w * (1.0 - smoothstep(uSkTell.z * 0.7, uSkTell.z * 1.4, length(w.xz - uSkTell.xy))));   // 予兆の間は相手のまわりで 50% まで和らげる（予兆の読みを落とさない。docs/121 A-5 §5）
 }
 #endif
 ${GLSL_CUT}
