@@ -1,0 +1,54 @@
+// 通し試験（docs/115）：成長と通貨の画面（docs/117）の流れ。node tools/qa_meta.js [A|B|C]（省略＝全部）   環境変数 QA_OUT（結果の置き場）・DUEL（A の始める戦い、既定 11＝ボス）
+//   A クリア → 結果の画面：?stage=1&duel=N から bot で勝ち切り、.mt-res.clear が出る・経験値と玉鋼が増える・触れると飛ばせる・もう一度で先へ進む（例外 0）
+//   B 負け → 結果の画面：撃破の経験値を 1 回足してから、受ける傷を大きくして負ける → 負けの記録の下に .mt-res.lose が出る → 「もう一度」で戦いが始め直る
+//   C 玉鋼を買う：ホームの玉鋼（aria-label=玉鋼を買う）→ 包み 4 つ → 通常は「準備中」で玉鋼が増えない → 戻るでホーム。?dev では買えて玉鋼が増える
+const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
+const want = (process.argv[2] || 'ABC').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
+const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
+const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
+const metaOf = (p) => p.evaluate(() => { const M = window.RIDE.meta; return M ? { lv: M.lv(), xp: M.xp(), tama: M.tama(), res: M.resState ? (M.resState() ? { kind: M.resState().kind, done: M.resState().done } : null) : 'no-resState' } : null; });
+const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); } catch (e) {} })();`;
+(async () => { const b = await launch();
+  if (want.includes('A')) await step('clear_result', async () => {
+    const { p, errs } = await open(b, 390, 844, 1, `stage=1&duel=${process.env.DUEL || 11}&autostart&bot=human&seed=7&q=low&noteach`, { init });
+    const m0 = await metaOf(p); let t = 0, ph = '';
+    while (t < 400) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'clear') break;
+      await p.evaluate(() => { const L = window.__slice, el = document.querySelector('#ui .res'); if (L.R.state.phase === 'over' && el && el._go && L.R.time.real - L.R.ui._resAt > 1.0) el._go(); }); }
+    if (ph !== 'clear') throw new Error('クリアに届かない（' + t.toFixed(0) + ' 秒、phase ' + ph + '）');
+    for (let i = 0; i < 10; i++) { await tick(p, 12); await p.waitForTimeout(40); }   // 2 秒：結果の画面は 1.4 秒たってから触れを受ける
+    const shown = await p.evaluate(() => !!document.querySelector('.mt-res.clear')); const r1 = await metaOf(p);
+    await p.mouse.click(195, 600); await p.waitForTimeout(100); await tick(p, 4); const afterSkip = await metaOf(p);
+    for (let i = 0; i < 30; i++) { await tick(p, 10); await p.waitForTimeout(30); }
+    const nav = p.waitForEvent('framenavigated', { timeout: 15000 }).then((f) => f.url().replace(/^.*\?/, '?')).catch(() => null);
+    const went = await p.evaluate(() => { const el = document.querySelector('#ui .res') || document.querySelector('#ui .stclear'); if (el && el._go) { el._go(); return 'go'; } return 'no-go'; });
+    for (let i = 0; i < 40; i++) { await tick(p, 10).catch(() => {}); await p.waitForTimeout(60); }
+    const url = await nav; const after = await p.evaluate(() => ({ phase: window.RIDE.state.phase, kind: window.RIDE.home && window.RIDE.home.kind && window.RIDE.home.kind() })).catch((e) => 'nav ' + e.message.slice(0, 60));
+    log('clear_result', { gameSec: +t.toFixed(1), m0, atClear: r1, shown, afterSkip, went, navTo: url, after, ok: shown && r1.xp + r1.lv * 1e6 > m0.xp + m0.lv * 1e6 && r1.tama > m0.tama && afterSkip.res && afterSkip.res.done && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  if (want.includes('B')) await step('lose_result', async () => {
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach', { init });
+    await p.evaluate(() => { const M = window.RIDE.meta; M.add('xp', 30, 'kill'); M.add('tama', 10, 'kill'); window.RIDE.combat.CFG.K.dmg = 60; });
+    let t = 0, ph = ''; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'over') break; }
+    if (ph !== 'over') throw new Error('負けに届かない（phase ' + ph + '）');
+    for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); }
+    const shown = await p.evaluate(() => !!document.querySelector('.mt-res.lose')); const r = await metaOf(p);
+    const again = await p.evaluate(() => { const b = [...document.querySelectorAll('#ui button, .kz-lose button, [data-kind] button')].find((x) => /もう一度/.test(x.textContent)); if (b) { b.click(); return 'button'; } const el = document.querySelector('#ui .res'); if (el && el._go) { el._go(); return '_go'; } return null; });
+    let st = null; for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { phase: window.RIDE.state.phase, ei: S ? S.ei : -1, restarts: S ? S.restarts || 0 : 0 }; }); if (st.phase === 'duel' || st.phase === 'intro') break; }
+    log('lose_result', { gameSec: +t.toFixed(1), shown, meta: r, again, after: st, ok: shown && !!again && (st.phase === 'duel' || st.phase === 'intro') && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  if (want.includes('C')) for (const dev of [false, true]) await step('shop' + (dev ? '_dev' : ''), async () => {
+    const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7' + (dev ? '&dev' : ''), { init }); await tick(p, 8); await p.waitForTimeout(900);
+    const m0 = await metaOf(p);
+    const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home [aria-label$="玉鋼を買う"]') || document.querySelector('[aria-label$="玉鋼を買う"]'); if (!b) return false; b.click(); return true; });
+    if (!opened) throw new Error('ホームに玉鋼の入口（aria-label=玉鋼を買う）が無い'); await p.waitForTimeout(700);
+    const sheet = await p.evaluate(() => { const s = document.querySelector('.mt-shop'); return s ? { packs: s.querySelectorAll('.pk').length, prices: [...s.querySelectorAll('.buy b')].map((x) => x.textContent), msg: (s.querySelector('.msg') || {}).textContent } : null; });
+    if (!sheet) throw new Error('買う画面（.mt-shop）が出ない');
+    await p.evaluate(() => document.querySelector('.mt-shop .buy').click()); await p.waitForTimeout(800); await tick(p, 4);
+    const res = await p.evaluate(() => ({ btn: document.querySelector('.mt-shop .buy').textContent, msg: document.querySelector('.mt-shop .msg').textContent })); const m1 = await metaOf(p);
+    const back = await p.evaluate(() => { const b = [...document.querySelectorAll('.mt-shop button')].find((x) => /戻る/.test(x.textContent) || x.getAttribute('aria-label') === '戻る'); if (!b) return false; b.click(); return true; });
+    await p.waitForTimeout(800); await tick(p, 4); const home = await p.evaluate(() => ({ kind: window.RIDE.home.kind(), shop: !!document.querySelector('.mt-shop:not(.out)') }));
+    const gained = m1.tama - m0.tama;
+    log('shop' + (dev ? '_dev' : ''), { sheet, res, gained, back, home, ok: sheet.packs === 4 && (dev ? gained > 0 : gained === 0) && back && home.kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_meta.json'), JSON.stringify(out, null, 1)); await b.close();
+})();
