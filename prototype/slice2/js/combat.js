@@ -148,7 +148,7 @@ const WIND = { gap: 0.25, reach: 0.2, base: 0.4, gustLv: 0.6, every: [2.5, 5.0],
 // 拍の三段（docs/93 §4.2）：一拍（perfect）を同じ戦いで続けると凪が深くなる。深さ 2 の次の上の一太刀＝凪返し（崩し +bonus）。普通の弾き・被弾・受け・hold 秒の経過で解ける。外しても弾きに落ちるだけ
 const NAGI = { bonus: 50, hold: 5.0, pace: 0.45, cutK: 2.0, ext: 0.55, cutD: 1, extD: 1 };   // 2 周目（統括の判断 2）：凪返し +30 → +50。凪の中の斬りでは凪は解けない（深い凪は凪返しの後も続き、次の一拍の差でもう一度凪返し）。凪の差の中では相手は 3 太刀で構え直さない（続けて斬れる）。pace：凪の間は相手が風で息を継げず、構え合いの間が ×0.45（熟達者の遊びの密度が上がる。予兆の長さと窓は変えない）   // hold：docs/93 の案は 3 秒。予兆から次の予兆までが 2.5〜4.5 秒（測定）で、3 秒では続けての一拍がほぼ成り立たなかったので 5 秒
 // bossmix（docs/121 C-10・C-11）：g＝構え直しの受けの秒（無ければ MIXG）。reform:false で構え直しなし。ボスの第二形で交互に出すもう一方の型（alt）と、句の長さ（len＝1 つの句で出す予兆の数。ステージごとに 1 つの値。オーナーの実機の値が出たら合わせ直す）。main:'mod1'＝句の頭に第一形の型を使う
-const MIXG = 1.1, MIX = { 1: { len: 1, ward: 1, opt: true, main: 'mod1', alt: { type: 'siege', count: 2, release: 'gust' } }, 2: { len: 1, ward: 0.6, alt: { type: 'kata', ov: { ward: 0.4 } } }, 3: { len: 1, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 4: { len: 1, ward: 1, alt: { type: 'siege', count: 1, release: 'gust' } }, 5: { len: 1, ward: 1, alt: null } };   // ward＝第二形の間の崩れにくさ（崩しの溜まりの倍）。今の第二形は 2〜3 回の予兆（3〜7 秒）で終わり、句が 1 つも終わらないので、2 つの型が 1 巡以上できる長さにする
+const MIXG = 1.1, MIX = { 1: { len: 1, ward: 1, opt: true, reform: false, main: 'mod1', alt: { type: 'siege', count: 2, release: 'gust' } }, 2: { len: 1, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 3: { len: 1, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 4: { len: 1, ward: 1, alt: { type: 'siege', count: 1, release: 'gust' } }, 5: { len: 1, ward: 1, alt: null } };   // ward＝第二形の間の崩れにくさ（崩しの溜まりの倍）。今の第二形は 2〜3 回の予兆（3〜7 秒）で終わり、句が 1 つも終わらないので、2 つの型が 1 巡以上できる長さにする
 const MOD = { beatMin: 0.1, iaiPar: 42, joustK: 1.7, joustWhiff: 26, joustHold: 4, joustK2: 2.4, relB: 34, relGap: 2.4 };
 // 問い（docs/92 §9「2 周目」・統括の判断 4）：型の無い戦いにも小さな問いを一つ（stages.js の敵の q）。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍の癖・間合い・風との組み・入り方だけ。
 //   third  ：三拍目が遅い（その戦いの 3 つ目ごとの技は必ず溜める＝刃を掲げたまま一拍。他は溜めない）
@@ -593,7 +593,7 @@ function makeSim(o) {
   // 体験の層（docs/121 C-4、統括の決定）：型の戦いの「同じ間の繰り返し」を、回を追うごとに詰める。予兆の長さ・弾きの窓・被害は変えない
   //   siege（守りの区間）：受けた数 n で、次の様子見を 0.6 → 0.2 秒、弾きのスローを 1 → 0.3 倍へ。回数は 5 回まで（C-5。押し返しは変えない）
   const modU = () => { const M = S.M; return M && M.guard ? clamp((M.n - 1) / Math.max(1, M.count - 1), 0, 1) : 0; };
-  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight) return lerp(0.6, 0.2, modU()); return t; };
+  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight && !SGX('gap')) return lerp(0.6, 0.2, modU()); return t; };
   function applyImpact(a, res) {
     a.resolved = true; a.res = res; S.lastResult = res;
     if (res === 'kuzushi') { kuzushiLand(a); return; }
@@ -606,7 +606,7 @@ function makeSim(o) {
       if (pf) { S.fs.perfects++; S.nagi = Math.min(2, (S.nagi || 0) + 1); S.nagiAt = S.gt; S.nagiUsed = false; emit('nagi', { depth: S.nagi }); } else nagiEnd('parry');   // 拍の三段：一拍＝凪（続けると深い凪）。普通の弾きで解ける
       { const b0 = En.B; En.B = clamp(En.B + (mv.evade ? BRK.block * 2 : (pf ? BRK.perfect : BRK.parry) * mv.w) * S.E.brk * wardK() * SWm().pow * SWm().par, 0, 100); S.fs.totB += En.B - b0; if (pf) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.chain++;   // 突進（evade）を弾いても体幹はほとんど削れない
       if (a.name === 'iai') En.B = clamp(En.B + (pf ? 100 : MOD.iaiPar), 0, 100);   // 居合を弾いた：一拍ならその場で崩れる
-      { const sk = MG && MG.tight ? lerp(1, 0.3, modU()) : 1; if (pf) slow(C.freeze, C.perfSlowT * sk, C.perfSlowK); else slow(C.freeze, C.slowT * sk, C.slowK); }
+      { const sk = MG && MG.tight && !SGX('slow') ? lerp(1, 0.3, modU()) : 1; if (pf) slow(C.freeze, C.perfSlowT * sk, C.perfSlowK); else slow(C.freeze, C.slowT * sk, C.slowK); }
       S.counterUntil = MG ? 0 : S.gt + C.counterWin; S.counterKind = 'parry';
       if (S.pa && S.pa.kind === 'deflect') S.pa.snap = S.gt;
       tween(En, En.x + f.x * (pf ? 0.9 : 0.35), En.z + f.z * (pf ? 0.9 : 0.35), 0.22);
@@ -811,7 +811,7 @@ function makeSim(o) {
     const M = S.M = Object.assign({ n: 0, t0: S.gt }, c);
     if (M.type === 'beat') { M.bt = 60 / M.bpm; M.next = S.gt + M.bt; M.k = 0; M.slots = []; M.strikes = []; }
     if (M.type === 'kata' && SKK && S.skillTeach && S.skills.mawari && !KATA.shown && !S.mwEarly && fm.stg === 2 && fm.firstOfSet && !(SG && SG.cleared && SG.cleared(2))) { KATA.shown = true; S.skillTeach.mawari = 1; }   // 体験の層 katateach（docs/121 C-8・C-9）：S2 で最初に当たる「技で崩す」相手（4 組目の頭）で、回り斬りの教えの止め（今ある skillHold）をもう一度使えるようにする。条件：1〜3 組目で回り斬りを 1 回も使っていない時だけ。一度出したら、負けてやり直してもこのページ（＝このステージ）では出さない
-    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; if (M.tight) M.count = Math.min(M.count, 5); }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
+    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; if (M.tight && !SGX('cap')) M.count = Math.min(M.count, 5); }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
     if (M.type === 'duo') { const nx = FT[S.ei + 1], cu = FT[S.ei]; if (!nx || nx.set !== cu.set) { S.M = null; return; } M.swap = M.swap || 0.8; M.mem = [{ E: S.E, B: 0, look: cu.look, alive: true }, { E: nx.E, B: 0, look: nx.look, alive: true }]; M.cur = 0; M.side = nx.side || 1; }
     if (M.type === 'iai') { M.wait = M.wait || [1.3, 3.0]; M.until = 0; windBegin(true); }   // 居合＝台風の眼：風が消える（docs/93 §4.6）
     if (M.type === 'dark') M.lead = M.lead || 0.62;
@@ -1252,6 +1252,7 @@ function classicFights() { const F = ENEMY.slice(0, 3).map((E, i) => ({ id: E.id
 //   ?mob=0 で旧（表の人数・順番に 1 人ずつ描く）、?mob=1|2|3 で人数を固定（測る用）
 const KATA = { shown: false };   // katateach：このページで教えの出し直しを済ませたか
 const SKOFF = (n) => { let sv = null; try { sv = JSON.parse(localStorage.getItem('kazekiri.sk.flow') || 'null'); } catch (e) { /* 模擬（node）・保存なし */ } return new RegExp('(^|[,\\s])(' + n + '|flow)([,\\s]|$)').test((Q && Q.get('sk')) || '') || !!(sv && sv[n] === 0); };
+const SGX = (n) => !!(Q && Q.get('siegex') && Q.get('siegex').split(',').indexOf(n) >= 0);   // ?siegex=cap,gap,slow＝siegepace の中身を 1 つずつ切って測る用（docs/121 C-12）
 const SKT = !SKOFF('tempo'), SKS = !SKOFF('siegepace'), SKJ = !SKOFF('joustwhiff'), SKK = !SKOFF('katateach'), SKM = !SKOFF('bossmix');   // 体験の層（docs/121 C-2）：tempo＝組の途中の切れ目（?sk=tempo で切る）。読み込みの時に決まる
 const MOB = { p: [0.55, 0.85], fixed: 2, hp: 1.0, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
 MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mobhp=0 で体力を割らない（前の形）。
