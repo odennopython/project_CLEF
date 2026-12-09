@@ -308,7 +308,9 @@ function buildGear(vrm, root, rig, opt, cm) {
   if (opt.prep) opt.prep({ parts, R, s, info });
   if (!opt.noKatana) { // 刀：右手（nagi.js と同じ形・位置）
     const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), rings = [], N = 14, Lb = 0.74 * s;
-    for (let i = 0; i <= N; i++) { const u = i / N, yy = 0.11 * s + u * Lb, cvv = -u * u * 0.05 * s, w = (0.016 - 0.004 * u) * s * (u > 0.93 ? (1 - u) / 0.07 * 0.9 + 0.1 : 1); rings.push([V(cvv + w, yy, 0), V(cvv, yy, 0.0035 * s), V(cvv - w * 0.9, yy, 0), V(cvv, yy, -0.0035 * s)]); }
+    // 切先：最後の 1 段（刃の長さの 1/14）だけを 3 段に割る（docs/126 §12。寄りで見える段をなくす）。棟はほぼまっすぐ切先まで通し、刃の側だけが丸く上がる（ふくら）
+    const us = []; for (let i = 0; i < N; i++) us.push(i / N); for (let j = 1; j <= 3; j++) us.push((N - 1 + j / 3) / N);
+    for (const u of us) { const yy = 0.11 * s + u * Lb, cvv = -u * u * 0.05 * s, w = (0.016 - 0.004 * u) * s, t = Math.max(0, (u * N - (N - 1))), e = w * (1 - 1.65 * Math.pow(t, 1.7)), bk = w * 0.9 * (1 - 0.25 * t * t), th = 0.0035 * s * (1 - 0.6 * t), c = t > 0 ? cvv + (e - bk) / 2 : cvv; rings.push([V(cvv + e, yy, 0), V(c, yy, th), V(cvv - bk, yy, 0), V(c, yy, -th)]); }
     add(place(loft(rings), hp, q), 0xe8eef8, 'rightHand', 1, 5);
     info.tip = hp.clone().add(V(0, 0, 0.11 * s + Lb)); info.grip = hp.clone(); info.tipBack = hp.clone();
     const grip = new THREE.CylinderGeometry(0.015 * s, 0.016 * s, 0.24 * s, 8); grip.translate(0, -0.02 * s, 0); add(place(grip, hp, q), 0x2a2440, 'rightHand');

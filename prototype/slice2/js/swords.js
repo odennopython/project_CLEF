@@ -156,7 +156,7 @@
       for (let j = 0; j < 3; j++) pos.array[i * 3 + j] = b[j] + ax[j] * r[0] * lenK + r[1 + j] + w[j] * add; }
     // U＝鍔元 0 → 切先 1、PW＝棟 −1 → 刃 +1（反りの外側が刃。輪切りごとに、幅の中心と半分の幅で割る）。uv に書く＝shade.js の残心の刃文が読む（元の uv は取っておく）
     const uvA = A.uv; if (uvA && !g.userData.swUv) g.userData.swUv = Float32Array.from(uvA.array);
-    { const ord = []; for (let i = 0; i < n; i++) if (isBlade(i)) ord.push(i); ord.sort((x, y) => U[x] - U[y]); let k = 0, last = -9; for (const i of ord) { if (U[i] - last > 0.02) k++; last = U[i]; const q = ring[k] || (ring[k] = [1e9, -1e9]); if (PW[i] < q[0]) q[0] = PW[i]; if (PW[i] > q[1]) q[1] = PW[i]; ring['i' + i] = q; } }   // 輪切り＝軸に沿った位置が近い頂点の組
+    { const ord = []; for (let i = 0; i < n; i++) if (isBlade(i)) ord.push(i); ord.sort((x, y) => U[x] - U[y]); let k = 0, last = -9; for (const i of ord) { if (U[i] - last > 0.012) k++; last = U[i]; const q = ring[k] || (ring[k] = [1e9, -1e9]); if (PW[i] < q[0]) q[0] = PW[i]; if (PW[i] > q[1]) q[1] = PW[i]; ring['i' + i] = q; } }   // 輪切り＝軸に沿った位置が近い頂点の組
     for (let i = 0; i < n; i++) { if (isBlade(i)) { const q = ring['i' + i], h = Math.max(1e-9, (q[1] - q[0]) / 2); PW[i] = Math.max(-1, Math.min(1, sgn * (PW[i] - (q[0] + q[1]) / 2) / h)); U[i] = Math.max(0, Math.min(1, U[i])); if (uvA) uvA.setXY(i, U[i], PW[i]); } else { U[i] = -1; PW[i] = 0; } }
     if (uvA) uvA.needsUpdate = true;
     pos.needsUpdate = true; };
@@ -197,21 +197,28 @@
   const sujiTick = (hero, dt) => { if (SUJI.hold) { hamSet(hero, SUJI.hold, SUJI.holdU); return; } if (!SUJI.on) return; if (SUJI.wait > 0) { SUJI.wait -= dt; return; } SUJI.t += dt;
     const t = SUJI.t, D = SUJI.dur, amt = LOOK.suji * Math.min(1, t / 0.14, Math.max(0, (D - t) / 0.25)), u0 = -0.2 + 1.4 * Math.min(1, Math.max(0, (t - 0.18) / 0.6));
     if (t >= D) { SUJI.on = false; hamSet(hero, 0); } else hamSet(hero, amt * amt * (3 - 2 * amt), u0); };
-  // 残心の寄り（docs/126 §11）：ボスへのとどめの後だけ、刃文が出ている間に、カメラを刃の平（ひら）の正面へ寄せる＝刃の幅が 20 画素を越え、境の光が鍔元から切先へ走るのが見える。
+  // 残心の寄り（docs/126 §11 → §12 で構図を作り直し）：ボスへのとどめの後だけ、刃文が出ている間に、「手前に刃、奥に倒れるボス」の画にする。
+  //   カメラは、ボス → 刃 の延長の手前・刃の少し上（ZP.phi 度の見下ろし。刃の平は上を向いているので、真横からでは平が見えない）。刃は画の下 3 分の 1 を横切り、ボスは画の中ほどに落ちる。刃の幅は等倍で 20 画素を越える。
   //   sk_heavy.js の bosscam と同じやり方（clash.js の post でカメラを置き、次のコマの pre で戻す）。bosscam は刃が抜けて 0.44 秒で返し終えるので、その後（+1.3 秒から）に継ぐ。bosscam が動いている間は置かない
   const ZC = { undo: null, n: 0, k: 0, e: -1, b: -1, geo: null };
-  const zanCam = () => { const Lx = sliceL(), hero = Lx && Lx.hero, cam = Lx && Lx.camera; ZC.k = 0; if (!LOOK.zan || !SUJI.on || !SUJI.boss || SUJI.wait > 0 || !hero || !cam) return; if (Lx.heavy && Lx.heavy.bc) return;
+  const ZP = { u: 0.66, span: 0.75, max: 0.66, phi: 26, ndc: 0.55, skew: 0.55 };   // 刃のどこを画の中央に・画の幅に入れる刃の長さ（刀の長さ比／上限 m）・見下ろす角・刃の高さ（画の中心から下へ）・刃を斜めに見る限り
+  const zanCam = () => { const Lx = sliceL(), hero = Lx && Lx.hero, cam = Lx && Lx.camera; ZC.k = 0; if (ZC.live) ZC.live--; if (!LOOK.zan || !SUJI.on || !SUJI.boss || SUJI.wait > 0 || !hero || !cam) return; if (Lx.heavy && Lx.heavy.bc) return;
     const t = SUJI.t, x = Math.max(0, Math.min(1, (t - 0.05) / 0.18, (0.92 - t) / 0.22)), k = x * x * (3 - 2 * x); if (k <= 0) return;
     const me = gearOf(hero), g = me && me.geometry, ud = g && g.userData; if (!ud || !ud.swU || !me.getVertexPosition) return;
     if (ZC.geo !== g) { ZC.geo = g; let be = 9, bb = 9; for (let i = 0; i < ud.swU.length; i++) { if (ud.swU[i] < 0) continue; const d = Math.abs(ud.swU[i] - 0.5) * 3, de = d + Math.abs(ud.swPw[i] - 1), db = d + Math.abs(ud.swPw[i] + 1); if (de < be) { be = de; ZC.e = i; } if (db < bb) { bb = db; ZC.b = i; } } }
     const V3 = hero.root.position.constructor, Q = cam.quaternion.constructor, M4 = cam.matrixWorld.constructor; hero.root.updateMatrixWorld(true);
     const eg = me.getVertexPosition(ZC.e, new V3()).applyMatrix4(me.matrixWorld), bk = me.getVertexPosition(ZC.b, new V3()).applyMatrix4(me.matrixWorld), gp = hero.grip(new V3()), tp = hero.tip(new V3());
-    const D = tp.clone().sub(gp), len = D.length(); if (len < 0.2) return; D.normalize(); const up = bk.clone().sub(eg); up.addScaledVector(D, -up.dot(D)); if (up.lengthSq() < 1e-8) return; up.normalize();   // 画の上＝棟の側（一覧の絵と同じ：刃が下）
-    const cw = cam.getWorldPosition(new V3()), mid = gp.clone().lerp(tp, 0.56), N = D.clone().cross(up).normalize(); if (N.dot(cw.clone().sub(mid)) < 0) N.negate();   // 今のカメラの側の平
-    const fh = 2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) * cam.aspect), dist = (len / 0.74) / (2 * Math.tan(fh / 2)), pos = mid.clone().addScaledVector(N, dist);   // 握り〜切先が画の幅の 74%
-    const qw = new Q().setFromRotationMatrix(new M4().lookAt(pos, mid, up)), p0 = cam.position.clone(), q0 = cam.quaternion.clone(), par = cam.parent; let pl = pos;
+    const D = tp.clone().sub(gp), len = D.length(); if (len < 0.2) return; D.normalize(); const B = gp.clone().lerp(tp, ZP.u), Y = new V3(0, 1, 0);
+    const Dh = new V3(D.x, 0, D.z); if (Dh.lengthSq() < 1e-6) return; Dh.normalize(); const P = new V3(-Dh.z, 0, Dh.x), cw = cam.getWorldPosition(new V3()), en = Lx.enemy, ch = new V3();
+    if (en && en.root && en.root.visible !== false) { en.root.getWorldPosition(ch); if (en.head) ch.lerp(en.head(new V3()), 0.6); ch.subVectors(B, ch); } else ch.subVectors(cw, B);   // 奥に倒れるボス＝ボス → 刃 の延長にカメラ（ボスが居なければ今のカメラの側）
+    ch.y = 0; if (ch.lengthSq() < 1e-6) ch.copy(P); ch.normalize(); if (P.dot(ch) < 0) P.negate(); { const sd = ch.dot(Dh); if (Math.abs(sd) > ZP.skew) ch.copy(P).multiplyScalar(Math.sqrt(1 - ZP.skew * ZP.skew)).addScaledVector(Dh, Math.sign(sd) * ZP.skew); }   // 刃を縦に見ない（刃は画を横切る）
+    if (ZC.ch && ZC.live) ch.lerp(ZC.ch, 0.8).normalize(); ZC.ch = ch.clone(); ZC.live = 2;   // ボスが倒れながら流れるので、向きはなめらかに追う
+    const th = Math.tan((cam.fov * Math.PI) / 360), dist = Math.min(len * ZP.span, ZP.max) / (2 * th * cam.aspect), ph = ZP.phi * Math.PI / 180, pt = ph - Math.atan(ZP.ndc * th);   // 刃は画の中心から ZP.ndc だけ下（＝下 3 分の 1 の中）
+    const pos = B.clone().addScaledVector(ch, dist * Math.cos(ph)).addScaledVector(Y, dist * Math.sin(ph)), aim = pos.clone().addScaledVector(ch, -Math.cos(pt)).addScaledVector(Y, -Math.sin(pt));
+    const qw = new Q().setFromRotationMatrix(new M4().lookAt(pos, aim, Y)), p0 = cam.position.clone(), q0 = cam.quaternion.clone(), par = cam.parent; let pl = pos;
     if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pos.clone()); qw.premultiply(par.getWorldQuaternion(new Q()).invert()); }
-    cam.position.lerp(pl, k); cam.quaternion.slerp(qw, k); cam.updateMatrixWorld(true); ZC.undo = () => { cam.position.copy(p0); cam.quaternion.copy(q0); }; ZC.k = k; if (k >= 1 && !ZC.full) ZC.n++; ZC.full = k >= 1; };
+    cam.position.lerp(pl, k); cam.quaternion.slerp(qw, k); cam.updateMatrixWorld(true); ZC.undo = () => { cam.position.copy(p0); cam.quaternion.copy(q0); }; ZC.k = k; if (k >= 1 && !ZC.full) ZC.n++; ZC.full = k >= 1;
+    { const a = eg.project(cam), c = bk.project(cam), hw = (typeof innerWidth === 'number' ? innerWidth : 390) / 2, hh = (typeof innerHeight === 'number' ? innerHeight : 844) / 2; ZC.w = Math.hypot((a.x - c.x) * hw, (a.y - c.y) * hh); ZC.y = (a.y + c.y) / 2; ZC.pos = cam.getWorldPosition(new V3()); } };
   const zanHook = () => { const Lx = sliceL(), cl = Lx && Lx.clash; if (!cl || cl._swZan || !cl.pre || !cl.post) return; cl._swZan = 1; const pre0 = cl.pre, post0 = cl.post;
     cl.pre = function () { if (ZC.undo) { ZC.undo(); ZC.undo = null; } return pre0.apply(this, arguments); };
     cl.post = function () { const r = post0.apply(this, arguments); try { zanCam(); } catch (e) { if (!zanCam.err) { zanCam.err = 1; console.error('[swords] 寄り', e); } } return r; }; };
@@ -444,7 +451,7 @@
     get: (id) => BY[id] || null,
     tierOf: (id) => (BY[id] ? TIERS[BY[id].tier] : null),
     owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
-    LOOK, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n, zan: ZC.n, zanK: +ZC.k.toFixed(2) }), hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
+    LOOK, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n, zan: ZC.n, zanK: +ZC.k.toFixed(2), zanW: +(ZC.w || 0).toFixed(1), zanY: +(ZC.y || 0).toFixed(2), zanPos: ZC.pos ? [ZC.pos.x, ZC.pos.y, ZC.pos.z] : null }), zanP: ZP, hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },

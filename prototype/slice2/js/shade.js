@@ -121,7 +121,7 @@ float hamonH(float k, float u, float sd){
   if (k < 1.5) return .32 + .08*sin(u*9. + sd);
   if (k < 2.5) { float p = fract(u*16. + sd); return .26 + .14*pow(sin(3.14159*p), .6); }
   if (k < 3.5) { float p = fract(u*13. + sd); return .24 + .16*pow(sin(3.14159*p), 2.) + .06*pow(sin(3.14159*fract(p*2.)), 3.); }
-  if (k < 4.5) return .3 + .1*sin(u*11. + sd) + .07*sin(u*27. + sd*3.) + .05*(fract(sin(floor(u*18.)*127.1 + sd*311.7)*43758.5453) - .5);
+  if (k < 4.5) { float c = floor(u*18.), f = fract(u*18.); f = f*f*(3. - 2.*f); return .3 + .1*sin(u*11. + sd) + .07*sin(u*27. + sd*3.) + .05*(mix(fract(sin(c*127.1 + sd*311.7)*43758.5453), fract(sin((c + 1.)*127.1 + sd*311.7)*43758.5453), f) - .5); }   // 乱れの小さな上下は、段にせず なめらかにつなぐ（寄りで段に見えた。docs/126 §12）
   if (k < 5.5) return .34 + .1*sin(u*14. + sd) + .06*sin(u*31.);
   float p = fract(u*7. + sd); return .24 + .2*max(0., 1. - abs(p - .5)*3.2);
 }
@@ -235,7 +235,7 @@ void main(){
   #endif
   if (uKind > 7.5 && uKind < 8.5) { col *= 1. - .75*uBoard.y; col += base*uBoard.x*1.7; }   // 板の裏の帯：自分の傷で暗くなり、深手では拍で明滅（signs.js）
   if (uKind > 4.5 && uKind < 5.5 && uHam.x > .001) {   // 残心の刃文：白く飛んだ刃を、地（鋼の灰）と刃（明るい）に分け、境（刃文）を見せる。境の光が鍔元から切先へ 1 度浮かぶ（白い閃きは足さない＝値は 1 を越えない）
-    float hu = vUv.x, hv = vUv.y*.5 + .5, hh = clamp((.32 + (hamonH(uHam.y, hu, uHam.z) - .3)*uHam.w)*(hu > .88 ? .75 : 1.), .12, .78), bd = 1. - hh, aa = fwidth(hv)*1.1 + .015;
+    float hu = vUv.x, hv = vUv.y*.5 + .5, hh = clamp((.32 + (hamonH(uHam.y, hu, uHam.z) - .3)*uHam.w)*mix(1., .75, smoothstep(.8, .95, hu)), .12, .78), bd = 1. - hh, aa = fwidth(hv)*1.1 + .015;
     float ha = smoothstep(bd - aa, bd + aa, hv), shin = smoothstep(.34 - aa, .34 + aa, hv), sw = exp(-pow((hu - uHam2.x)/uHam2.y, 2.));
     float nioi = exp(-pow((hv - bd)/(aa*1.6 + .04), 2.));
     // 色（docs/126 §11）：場面の光の暖かさは混ぜない。地＝青みの鋼の灰、鎬地＝青墨、刃＝白に近い冷たい明るさ（一覧の絵と同じ温度）。地鉄の色は 2 割だけ残す。

@@ -18,7 +18,8 @@ const DEF = { start: [0.2, 3.2, 18], fin: [0.3, 1.7, 6] };
       if (sc === 'fin' || sc === 'fin2') { await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 1500; i++) { L.tick(1 / 60, false); const S = L.R.combat.sim(); if (S && S.mode === 'stalk') break; } for (let i = 0; i < 20; i++) L.tick(1 / 60, false); const S = L.R.combat.sim(); if (S.E && S.E.phases) S.phase = S.E.phases; S.devKill(); }); }
       for (let n = Math.round(T0 * 60); n > 0; n -= 30) await tick(Math.min(30, n));
       cols = 0; for (let f = Math.round(T0 * 60); f <= T1 * 60; f += STEP) { await tick(f === Math.round(T0 * 60) ? 1 : STEP); const fp = path.join(OUT, `_${name}_${sc}_${id}_${String(cols).padStart(2, '0')}.png`); await p.screenshot({ path: fp }); fl.push(fp); cols++;
-        const info = await p.evaluate(() => window.__slice.info); calls = Math.max(calls, info.calls); tris = Math.max(tris, info.tris); }
+        const info = await p.evaluate(() => window.__slice.info); calls = Math.max(calls, info.calls); tris = Math.max(tris, info.tris);
+        if (process.env.ZW) { const z = await p.evaluate(() => window.RIDE.swords.sujiState()); console.log(id, (f / 60).toFixed(2), 'k', z.zanK, '刃の幅(等倍の画素)', (z.zanW * 2).toFixed(1), 'y', z.zanY); } }
       nerr += errs.length; if (errs.length) console.log(id, errs.slice(0, 2).join(' / ').slice(0, 300)); await p.context().close(); }
     const py = `import sys
 from PIL import Image
