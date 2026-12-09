@@ -8,21 +8,26 @@
 //     press      後半の追い込み：囲みの人数を後半へ寄せ、最後の組は 2 人以上・構えの間 0.6 倍（combat.js の SKP。読み込みの時に決まる）。
 //     siegepace  守りの区間（型 siege）を、受けるたびに詰める・回数 5 回まで（combat.js の SKS。docs/121 C-4・C-5。質感 B の層 siege＝見た目、とは別）
 //     joustwhiff 擦れ違い（型 joust）：突進を避けて空を切らせた時の崩しを大きく（combat.js の SKJ・MOD.joustWhiff。C-6）
+//     ring       エンドレス（環）にも tempo と valley を掛ける：層の中の 4 戦は落車の画を短く・見晴らす画なし、層の終わり（5 戦ごと）は長い画のまま＋曲が引く（C-8）
+//     bossphase  ボスの形態の切り替わり：第一形を斬ると曲が引いて鐘、第二形が立ったコマで曲が戻る（C-8）
+//     katateach  S2 の 4 組目の最初の「技で崩す」相手で、回り斬りの教えの止めをもう一度（combat.js の SKK。C-8）
 //   曲の音量の倍は audio.js の A.flow(v, tc)（musicGain に掛かる 1 つの倍）。曲の切り替えを待たせる口は R.skFlow.holdBoss・holdWin（audio.js が聞く）。
 //   時計は R.time.real（ui.js の毎コマの更新に乗る。setTimeout を使わない＝コマ送りの撮影でも同じに進む）。
 (() => {
   const R = window.RIDE; if (!R || !R.bus) return;
   const Q = R.query, B = R.bus, LKEY = 'kazekiri.sk.flow';
-  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', press: '後半の追い込み（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustwhiff: '擦れ違い：避けると相手の構えが崩れる（読み直しで効く）' };
+  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', press: '後半の追い込み（読み直しで効く）', ring: 'エンドレスにも切れ目の詰めと曲の引きを掛ける', bossphase: 'ボスの形態の切り替わりの一拍', katateach: 'S2 の 4 組目で回り斬りの教えをもう一度（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustwhiff: '擦れ違い：避けると相手の構えが崩れる（読み直しで効く）' };
   const urlOff = new Set(String((Q && Q.get('sk')) || '').split(/[,\s]+/).filter(Boolean));
   let saved = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && typeof o === 'object') saved = o; } catch (e) { /* 読めなくても既定で動く */ }
   const on = (n) => !(urlOff.has(n) || urlOff.has('flow') || saved[n] === 0);
   const now = () => (R.time ? R.time.real : 0);
-  const F = { st: '', t: 0, k: 1, win: -1, noVista: -1, qk: -1, n: { bossin: 0, afterglow: 0, valley: 0, flowcut: 0, tempo: 0 } };
+  const F = { st: '', t: 0, k: 1, win: -1, noVista: -1, qk: -1, n: { bossin: 0, afterglow: 0, valley: 0, flowcut: 0, tempo: 0, bossphase: 0 } };
   const flow = (v, tc) => { F.k = v; const a = R.audio; if (a && typeof a.flow === 'function') try { a.flow(v, tc); } catch (e) { /* 無音でも遊べる */ } };
   const mood = (m) => { const a = R.audio; if (a && typeof a.setMood === 'function') try { a.setMood(m); } catch (e) { /* */ } };
   const fights = () => (R.combat && R.combat.FIGHTS) || [], sim = () => (R.combat && R.combat.sim ? R.combat.sim() : null);
   const plain = () => { const S = R.stages; return !!(S && S.current && !S.ring && !S.dojo); };   // ふつうのステージだけ（環・修練は対象外）
+  //   エンドレス（環。C-8）：tempo と「層の終わりで曲が引く」だけ掛ける。相手 1 人が 1 組なので、層（5 戦）の終わりだけを息をつく所にする
+  const ringOn = () => { const S = R.stages; return !!(S && S.current && S.ring) && on('ring'); }, RPER = () => (R.stages && R.stages.RING && R.stages.RING.per) || 5, layerEnd = (set) => (set + 1) % RPER() === 0;
   const reset = (tc) => { F.st = ''; F.win = -1; if (F.k !== 1) flow(1, tc == null ? 0.2 : tc); };
   // 一拍の沈み（街の流れと色）。main.js の FE（window.__slice.FE）の値を書くだけ＝描く物は増えない
   const dip = () => { const L = window.__slice, FE = L && L.FE; if (!FE) return; FE.flowK = Math.min(0.4, FE.flow); FE.flowT = 0; FE.flowH = 0.35; FE.flowB = 0.9; FE.satK = 0.3; FE.satT = 0; FE.satD = 0.6; FE.satR = 0.5; };
@@ -32,11 +37,15 @@
     if (nx.boss) { if (on('bossin')) { F.st = 'bossWait'; F.t = now(); flow(0.22, 0.45); } }
     else if (nx.rest > 0 && on('valley')) { F.st = 'valley'; F.t = now(); F.n.valley++; flow(0.42, 0.5); } });
   B.on('duel:start', (d) => { if (!d) return;
-    if (d.restart || d.retry || !plain()) { reset(); return; }
+    if (d.restart || d.retry || (!plain() && !ringOn())) { reset(); return; }
     if (d.kind === 'boss' && F.st === 'bossWait') { F.st = 'bossIn'; F.t = now(); flow(0, 0.06); B.emit('juice', { kind: 'bossentry' }); } });   // audio.js の bossEntry：曲と風が止まり、遠い鐘（前からある音。出す所が無かった）
   B.on('k', (ev) => { if (!ev) return; const t = ev.type;
     if (t === 'arrived') { if (F.st === 'bossIn') bossHit(); else if (F.st === 'valley') { F.st = ''; flow(1, 0.3); } return; }
     if (t === 'defeat') { reset(0.05); return; }
+    // bossphase（C-8）：ボスの形態の切り替わりに一拍。第一形を斬ったコマで曲が引き、鐘（audio.js の bossEntry）と質感 B の「ボスの登場」の沈み（juice の bossentry を拾う）→ 第二形が立ったコマ（k の phase）で曲が戻り、流れと色の一拍・B の拍（sk:beat）。
+    //   今ある物を呼ぶだけ（新しいカメラ・音は作らない）。S5 は stage5.js が同じ瞬間に自分の演出（眼に入る・風が止む）を持つので掛けない
+    if (t === 'issen' && !ev.final && plain() && on('bossphase') && R.stages.n !== 5) { const S = sim(), fs = fights(); if (S && S.ei === fs.length - 1 && fs[S.ei] && fs[S.ei].boss && F.st === '') { F.st = 'phase'; F.t = now(); F.n.bossphase++; flow(0.15, 0.2); B.emit('juice', { kind: 'bossentry' }); } return; }
+    if (t === 'phase') { if (F.st === 'phase') { F.st = ''; flow(1, 0.02); dip(); B.emit('sk:beat', { kind: 'bossin', phase: 2 }); } return; }
     if (t === 'issen' && ev.final && plain() && on('afterglow')) { const S = sim(), fs = fights(); if (S && S.ei === fs.length - 1 && fs[S.ei] && fs[S.ei].boss) { F.st = 'after'; F.t = now(); F.n.afterglow++; flow(0, 0.12); } } });
   B.on('stage:clear', () => { if (F.st === 'after') F.win = now() + 1.25; });   // 結果（meta.js）は 1.4 秒後から出る。勝ちの曲はその直前に入れる
   B.on('title', () => reset(0));
@@ -47,6 +56,7 @@
     if (F.win > 0 && t >= F.win) { F.win = -1; F.st = ''; flow(1, 0.01); mood('win'); B.emit('sk:beat', { kind: 'win' }); }
     if (F.st === 'bossIn' && t - F.t > 4) bossHit();                       // 安全：構えの出来事が来なかった
     if ((F.st === 'bossWait' || F.st === 'valley') && t - F.t > 14) reset();   // 安全：谷が明けなかった
+    if (F.st === 'phase' && t - F.t > 6) reset();                              // 安全：第二形の出来事が来なかった
     if (F.st === 'after' && F.win < 0 && t - F.t > 9) { F.st = ''; flow(1, 0.3); mood('win'); } };
   if (R.ui && typeof R.ui.update === 'function') { const u0 = R.ui.update; R.ui.update = (rdt) => { u0(rdt); try { tick(); } catch (e) { console.error('[sk_flow]', e); } }; }
 
@@ -54,12 +64,13 @@
   //   C-3：組の終わりの切れ目も詰める。長い落車の画と見晴らす画を残すのは「息をつく所」だけ＝次の組の前に谷がある・次がやり直しの区切り・次がボス。他の組の終わりは短く
   const longEnd = (set) => { const fs = fights(), i = fs.findIndex((f) => f.set === set + 1); if (i < 0) return true; const nx = fs[i]; return !!nx.boss || nx.rest > 0 || (fs.checkpoints || []).includes(i); };
   B.on('set:clear', (d) => { if (d && !d.boss && plain() && on('tempo') && !longEnd(d.set)) F.noVista = now() + 1.5; });
+  B.on('set:clear', (d) => { if (!d || d.boss || !ringOn()) return; if (!layerEnd(d.set)) { if (on('tempo')) F.noVista = now() + 1.5; } else if (on('valley')) { F.st = 'valley'; F.t = now(); F.n.valley++; flow(0.42, 0.5); } });
   const K = R.skFlow = { on, names: NAMES, state: () => ({ st: F.st, k: F.k, n: Object.assign({}, F.n) }) };
   // audio.js が聞く口：ボスの曲・勝ちの曲への切り替えを、ここが入れるまで待たせる
   K.holdBoss = (d) => !!d && d.kind === 'boss' && !d.retry && !d.restart && (F.st === 'bossWait' || F.st === 'bossIn');
   K.holdWin = () => F.st === 'after';
   // present.js のとどめの画が聞く口：このとどめは落車の画を短く切るか。組の途中（次の相手が同じ組）と、最後の組へ入る切れ目
-  K.quickKill = (S) => { if (!S || !plain() || !on('tempo')) return false; const rd = fights()[S.ei]; if (!rd || rd.boss) return false; const q = !rd.lastOfSet || !longEnd(rd.set); if (q) { F.n.tempo++; F.qk = now() + 4; } return q; };
+  K.quickKill = (S) => { if (S && ringOn() && on('tempo')) { const rr = fights()[S.ei], qr = !!rr && !rr.boss && !layerEnd(rr.set); if (qr) { F.n.tempo++; F.qk = now() + 4; } return qr; } if (!S || !plain() || !on('tempo')) return false; const rd = fights()[S.ei]; if (!rd || rd.boss) return false; const q = !rd.lastOfSet || !longEnd(rd.set); if (q) { F.n.tempo++; F.qk = now() + 4; } return q; };
   // main.js のクリアの幕が聞く口：読み直す先がある時は、暗転と用意を挟まずに次の空の色へ（home.js の leaveTo＝ホームへ戻る時と同じ溶かし方）。受けたら true
   K.next = (d) => { const S = R.stages, H = R.home; if (!on('flowcut') || !plain() || !H || typeof H.leaveTo !== 'function') return false;
     let n = ((d && d.stage) || S.n) + 1; while (n <= S.max && !S.defs[n]) n++;
