@@ -18,6 +18,10 @@ const trap = (u, r) => { u = clamp(u, 0, 1); const vp = 1 / (1 - r); return u < 
 const DULL = new THREE.Color(2.2, 1.1, 0.45), SHALLOW = new THREE.Color(3.2, 2.2, 0.9);   // 受けられた軌跡の鈍い橙／浅い斬りの暗い金（k＜1＝金の弧は出ない）
 const wrapPi = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
+// 守り付きの大きい返しの画の段（docs/121 B-15、統括の原則：画の大きさは効いた量の順に揃える）。旗 ?kaeshi=a｜b の裏。既定（旗なし）は前のまま
+//   型の相手（ward）の上では、崩しの量は 浅い斬り 1.4 ＜ 大きい返し 5.95 ＜ 回り斬り 12 なのに、大きい返しの画は回り斬りと同じ大きさだった（B-13 の診断）。
+//   a＝浅い斬りの段へ（暗い金の軌跡。金の弧・胸の閃光・金の筋・画角の動き・輪・花びらなし、揺れ 0.6）／b＝ふつうの斬りの段（金の弧は残す。胸の閃光・画角の動き・輪・花びらなし、明るさの蹴りはふつうの斬り並み、揺れ 0.6）
+const KAESHI = (() => { try { const v = new URLSearchParams(location.search).get('kaeshi'); return v === 'a' || v === 'b' ? v : ''; } catch (er) { return ''; } })();
 export function makePresent(o) {
   const { R, hero, getEnemy, fx, cam, camera, ride, FE } = o, Cm = R.combat, K = Cm.CFG.K, PRE = 0.07;   // PRE：跳び斬り・反撃の振り下ろしを当たりの何秒前に始めるか
   const PR = { h: { pa: null, snap: false, recoil: false, phaseB: false, x: 0, z: 0, vx: 0, vz: 0, by: 0, tau: 0, hk: 1, air: false, init: false }, e: { act: 0, lunged: false, mode: '', x: 0, z: 0, vx: 0, vz: 0, by: 0, tau: 0, hk: 1, init: false, who: null }, grindT: 0, slideT: 0, lastS: null, stat: { anims: {} } };
@@ -191,6 +195,12 @@ export function makePresent(o) {
       case 'mawari': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-(ev.side || 1) * 3, 0.4, 1.5), COL.warm, 10, 1.2, 0.35); cam.fovPunch(4); FE.rays(0.35, 0); break; }
       case 'kazenori': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 0.6, 5), COL.ice, 16, 1.0, 0.4); cam.fovPunch(7); FE.rays(0.45, 0); break; }
       case 'cut': if (ev.ward && !ev.big) { e.play('uke'); note('e:uke'); fx.trailTint(DULL, 0.5, 0.15); PR.after.push(() => { const c = bladeContact(); fx.clang(c.p, { n: 36, power: 1.8, axis: e.chest(V()).sub(hero.chest(V())), big: 3 }); }); cam.kick(0.4); break; }   // 構えの硬い相手（ward）への技でない太刀＝浅い：金の弧を出さず、受けと同じ鈍い色（docs/89 M-5。削れていないことを画で）
+      if (KAESHI && ev.ward && ev.big) { const ep = e.chest(V()), el = ride.worldToLocal(ep.clone()), f = S.dirPE();
+        if (KAESHI === 'a') { fx.trailTint(SHALLOW, 0.6, 0.15); fx.splash(el, 8, 0.9); e.rimT = Math.max(e.rimT, 0.35); cam.kick(0.6); }
+        else { fx.trailTint(COL.gold, 1.2, 0.3, 0.4); fx.splash(el, 12, 1); e.rimT = Math.max(e.rimT, 0.8); fx.streak(el, V(f.x * 3.2, 0.5, -f.z * 3.2), COL.gold, 8, 0.5, 0.3, 'gold'); cam.kick(0.6); cam.shakeBy(0.03); FE.kick(0.2, 0.12); }
+        PR.h.cutN = (PR.h.cutN || 0) + 1; PR.e.cutAt = S.rt;
+        if (S.mode !== 'broken' && S.mode !== 'falling' && PR.e.mode === S.mode) { PR.e.cutAlt = !PR.e.cutAlt; const nm = PR.e.cutAlt ? 'cut_a' : 'cut_b'; e.play(nm); note('e:' + nm); }
+        break; }
       { const big = !!ev.big, ep = e.chest(V()), el = ride.worldToLocal(ep.clone());
         // 法則「火花＝刃と刃。光の弧と三日月＝斬れた」：斬れた時は火花を出さない。弧を金へ染め、相手の足元の水しぶきと舞う光の粒で世界が応える
         fx.trailTint(COL.gold, big ? 1.0 : 1.2, 0.3, big ? 0.25 : 0.4);

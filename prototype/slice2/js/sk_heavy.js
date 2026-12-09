@@ -17,6 +17,7 @@
 import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const KAESHI = (() => { try { const v = new URLSearchParams(location.search).get('kaeshi'); return v === 'a' || v === 'b' ? v : ''; } catch (er) { return ''; } })();
 export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low', 'siege', 'bosscam', 'hibi', 'kakera'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
@@ -69,10 +70,11 @@ export function makeHeavy(o) {
     const heft = heftOf(), s = heftS(heft), dir = dirOf(e), back = dir.clone().negate();
     switch (d.type) {
       case 'cut': {   // 斬りが入る：相手が斬られた向きへ。大きい斬りは 30 cm・傾き 11°、普通 12 cm・5°、硬い構えに浅い太刀は 4 cm。重い相手ほど動かない
-        const big = !!d.big, shallow = !!d.ward && !big, amp = (big ? 0.5 : shallow ? 0.04 : 0.16) / s;
+        const kae = d.ward && d.big ? KAESHI : '', big = !!d.big && !kae, shallow = (!!d.ward && !d.big) || kae === 'a', amp = (big ? 0.5 : shallow ? 0.04 : 0.16) / s;   /* 旗 ?kaeshi=a｜b（docs/121 B-15）：守り付きの大きい返しの押されも、浅い斬り／ふつうの斬りの段へ */
         // 画面の上で読める向きへ（統括の B-3 の判定：背中側の高いカメラでは、後ろへの反りは奥行きに潰れる）：押す向きに画面の横を足す＝相手は板ごと斜め後ろへ 1 足ぶん滑る。得物の腕は上へ大きく跳ねる
         const rt = V().set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize(), sg = rt.dot(e.root.getWorldPosition(V()).sub(hero.root.getWorldPosition(V()))) >= 0 ? 1 : -1, dir2 = shallow ? dir : dir.clone().addScaledVector(rt, sg * 0.9).normalize();
-        shove('e', e, dir2, amp, big ? 0.15 : 0.08, (big ? 0.07 : 0.03) / s, shallow ? null : { cr: PS * (big ? 0.5 : 0.24) / s, hr: PS * (big ? 0.16 : 0.08) / s, hd: PS * (big ? 0.3 : 0.15) / s, rhY: big ? 0.55 : 0.22, hpY: big ? -0.05 : -0.02 });   // 上体が腰から後ろへ折れる（大きい斬り 29°＋腰 9°）。根の傾きは小さく if (big) skid(e, dir, 10, 3.5);
+        shove('e', e, dir2, amp, big ? 0.15 : 0.08, (big ? 0.07 : 0.03) / s, shallow ? null : { cr: PS * (big ? 0.5 : 0.24) / s, hr: PS * (big ? 0.16 : 0.08) / s, hd: PS * (big ? 0.3 : 0.15) / s, rhY: big ? 0.55 : 0.22, hpY: big ? -0.05 : -0.02 });   /* 上体が腰から後ろへ折れる（大きい斬り 29°＋腰 9°）。根の傾きは小さく */
+        if (big) skid(e, dir2, 10, 3.5);   // 足元の擦れの線（B-3 から、行末の注釈に飲み込まれて一度も出ていなかった。B-15 で直した。向きは実際に滑る向き dir2）
         if (big) layer('stamp', { gain: 0.85, rate: 0.6, lp: 320 }); else if (!shallow) layer('stamp', { gain: 0.3, rate: 0.78, lp: 420 });
         break; }
       case 'parry': case 'perfect': { if (heft < 0.5) break;   // 弓（矢を弾く）は押されない
