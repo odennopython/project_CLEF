@@ -206,15 +206,15 @@ export class Poncho {
     // 被った頭巾（頭の骨に付く殻。髪の外側＋余白。顔の窓は開ける。耳は猫足だけ）
     if (R.head) { const HC = R.head.clone().add(V(0, 0.075 * s, 0.012 * s)), HS = 0.108 * s; let hr = 1.18;
       if (o.hair) for (const hp of o.hair) for (let i = 0; i < hp.length; i += 3 * 7) { const x = (hp[i] - HC.x) / HS, y = (hp[i + 1] - HC.y) / HS, z = (hp[i + 2] - HC.z) / HS, r = Math.hypot(x, y, z); if (y > -0.2 && r < 1.7 && r > hr) hr = r; }
-      const rad0 = Math.min(1.5, hr + 0.07), NA = 22, NE = 11, pos = [], idx = [], uv = [], ok = [];
+      const rad0 = Math.min(1.5, hr + 0.07), NA = 22, NE = 11, pos = [], idx = [], uv = [], ok = [], win = [];
       const lowEl = (az) => -0.7 - 0.55 * sm(1.0, 2.6, Math.abs(az)), open = (az, el) => Math.pow(az / 0.9, 2) + Math.pow((el + 0.25) / 0.62, 2);
       for (let j = 0; j <= NE; j++) for (let i = 0; i <= NA; i++) { let az = -Math.PI + i / NA * 2 * Math.PI, el = Math.PI / 2 - 0.03 - j / NE * (Math.PI / 2 + 1.25); const back = sm(1.2, 2.8, Math.abs(az)), o1 = open(az, el), lo = lowEl(az);
         let good = o1 >= 1 && el >= lo; if (!good) { if (o1 < 1 && o1 > 0.45) { const k = 1 / Math.sqrt(o1); az *= k; el = (el + 0.25) * k - 0.25; good = 2; } else if (el < lo && el > lo - 0.2) { el = lo; good = 2; } }
         ok.push(good ? 1 : 0);
         const r = rad0 * (1 + 0.1 * back * sm(-0.2, -1.0, el) + 0.07 * back * sm(0.2, 1.0, el)) * (good === 2 && o1 < 1.01 ? 1.05 : 1) * HS;
         pos.push(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r); uv.push(...(open(az, el) < 1.25 ? UVl(i, NA) : [i / NA, cu])); }
-      for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, c, b, b, c, d); }
-      mk('hoodUp', 'head', pos, idx, uv, 'up');
+      for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, c, b, b, c, d); else if (Math.abs(-Math.PI + (i + 0.5) / NA * 2 * Math.PI) < 1.2) win.push(a, c, b, b, c, d); }
+      { const st = mk('hoodUp', 'head', pos, idx, uv, 'up'); st.win = win; st.okv = ok; }   // win：顔の窓（代役だけが塞ぐ。代役には顔の形が無い → 頭巾の陰の色で埋める）
       // 耳（猫足）：頭巾の上の左右に、厚みのある三角
       { const pos2 = [], idx2 = [], uv2 = []; for (const sx of [-1, 1]) { const az = sx * 0.78, el = 0.8, r = rad0 * HS * 0.99, base = V(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r), up = base.clone().sub(HC).normalize().add(V(sx * 0.25, 0.3, -0.05)).normalize(), sd = V(up.y, -up.x, 0).normalize().multiplyScalar(sx), fw = V(0, 0, 1), w = 0.046 * s, h = 0.085 * s, t = 0.012 * s, k0 = pos2.length / 3;
           const P3 = [[-1, 0, 1], [1, 0, 1], [0, 1, 1], [-1, 0, -1], [1, 0, -1], [0, 1, -1]]; for (const [a, b, c] of P3) { const q = base.clone().addScaledVector(sd, a * w).addScaledVector(up, b * h).addScaledVector(fw, c * t); pos2.push(q.x, q.y, q.z); uv2.push(...(c > 0 && b < 1 ? [0.5, V_LIN] : [0.5, cu])); }
@@ -244,8 +244,8 @@ export class Poncho {
     for (let r = 0; r < NR - 1; r++) for (let c = 0; c < NC; c++) { const a = r * NC + c, b = r * NC + (c + 1) % NC, e = a + NC, d = b + NC; idx.push(a, e, b, b, e, d); }
     let n = NR * NC;
     for (const st of this.stat) { if (st.tag === 'all') continue; parts.push({ tag: st.tag, v0: n, n: st.n, st });
-      for (let k = 0; k < st.n; k++) { nrm.push(st.nrm0[k * 3], st.nrm0[k * 3 + 1], st.nrm0[k * 3 + 2]); const lin = Math.abs(st.uv[k * 2 + 1] - V_LIN) < 1e-3; col.push(lin ? 0 : 1, 0, lin ? 1 : 0); b1.push(st.bone); b2.push(st.bone); w2.push(0); }
-      for (const k of st.idx) idx.push(n + k); n += st.n; }
+      for (let k = 0; k < st.n; k++) { nrm.push(st.nrm0[k * 3], st.nrm0[k * 3 + 1], st.nrm0[k * 3 + 2]); const lin = Math.abs(st.uv[k * 2 + 1] - V_LIN) < 1e-3 || (st.okv && !st.okv[k]); col.push(lin ? 0 : 1, 0, lin ? 1 : 0); b1.push(st.bone); b2.push(st.bone); w2.push(0); }
+      for (const k of st.idx) idx.push(n + k); if (st.win) for (const k of st.win) idx.push(n + k); n += st.n; }
     return (this.px = { n, NC, NR, stp, idx, nrm, col, b1, b2, w2, parts, pos: new Float32Array(n * 3) });
   }
   // 代役の合羽の位置（模型の座標・静止）。all：頭巾を両方とも広げたまま（簡略化の前）。そうでなければ、使わない頭巾は襟の後ろの 1 点へ畳む
@@ -288,7 +288,7 @@ export class Poncho {
     const sub = F.low ? 1 : 3, h = dt / sub, wk = this.still ? 0 : (sp.wind == null ? 1 : sp.wind), Wn = F.wind || [0, 0, 0], g = 9.5, N = this.nrm;
     for (let it = 0; it < sub; it++) { const damp = Math.pow(0.06, h), hh = h * h;
       for (let r = 2; r < RW; r++) { const v = (r - 1) / (RW - 2), v2 = v * v; for (let i = 0; i < C; i++) { const kk = (r * C + i) * 3, nx = N[kk], ny = N[kk + 1], nz = N[kk + 2], th = this.th[i];
-          const ph = t * 9.5 - v * 4.4 + th * 2.0, fl = (Math.sin(ph) * 9 + Math.sin(ph * 0.47 + th * 3.1 + 1.3) * 5) * v2 * wk;
+          const ph = t * 9.5 - v * 4.4 + th * 2.0, fl = (Math.sin(ph) * 21 + Math.sin(ph * 0.47 + th * 3.1 + 1.3) * 13) * v2 * wk;
           const wn = (Wn[0] * nx + Wn[1] * ny + Wn[2] * nz) * wk; let ax = dn[0] * g + nx * (wn * 0.8 + fl) + Wn[0] * wk * 0.22, ay = dn[1] * g + ny * (wn * 0.8 + fl) + Wn[1] * wk * 0.22, az = dn[2] * g + nz * (wn * 0.8 + fl) + Wn[2] * wk * 0.22;
           const x = p[kk], y = p[kk + 1], z = p[kk + 2]; p[kk] += (x - q[kk]) * damp + ax * hh; p[kk + 1] += (y - q[kk + 1]) * damp + ay * hh; p[kk + 2] += (z - q[kk + 2]) * damp + az * hh; q[kk] = x; q[kk + 1] = y; q[kk + 2] = z; } }
       this.relax(F.low ? 2 : 3, k); }
@@ -306,7 +306,7 @@ export class Poncho {
       for (let c = 0; c < caps.length; c++) { const cp = caps[c], a = cp.a * 3, b = cp.b * 3, ax = rp[a], ay = rp[a + 1], az = rp[a + 2], bx = rp[b] - ax, by = rp[b + 1] - ay, bz = rp[b + 2] - az, bb = bx * bx + by * by + bz * bz || 1e-9, rr = cp.r * k;
         for (let kk = 2 * C * 3; kk < C * RW * 3; kk += 3) { const px = p[kk] - ax, py = p[kk + 1] - ay, pz = p[kk + 2] - az; let u = (px * bx + py * by + pz * bz) / bb; u = u < 0 ? 0 : u > 1 ? 1 : u; const dx = px - bx * u, dy = py - by * u, dz = pz - bz * u, d2 = dx * dx + dy * dy + dz * dz;
           if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1e-6, f = (rr - d) / d; p[kk] += dx * f; p[kk + 1] += dy * f; p[kk + 2] += dz * f; } } }
-      { const tg = this.tg, ks = this.ks || 0.05; for (let r = 2; r < RW; r++) { const w = ks * (1 - 0.55 * (r - 2) / (RW - 2)); for (let i = 0; i < C; i++) { const kk = (r * C + i) * 3; p[kk] += (tg[kk] - p[kk]) * w; p[kk + 1] += (tg[kk + 1] - p[kk + 1]) * w; p[kk + 2] += (tg[kk + 2] - p[kk + 2]) * w; } } }
+      { const tg = this.tg, ks = this.ks || 0.05;   /* 形のばね：裾ほど弱く（裾は風で動く。肩の近くは形を保つ） */ for (let r = 2; r < RW; r++) { const v = (r - 2) / (RW - 2), w = ks * (0.06 + 0.94 * Math.pow(1 - v, 1.5)); for (let i = 0; i < C; i++) { const kk = (r * C + i) * 3; p[kk] += (tg[kk] - p[kk]) * w; p[kk + 1] += (tg[kk + 1] - p[kk + 1]) * w; p[kk + 2] += (tg[kk + 2] - p[kk + 2]) * w; } } }
       if (fl > -1e8) for (let kk = 2 * C * 3 + 1; kk < C * RW * 3; kk += 3) if (p[kk] < fl) p[kk] = fl;
     }
   }

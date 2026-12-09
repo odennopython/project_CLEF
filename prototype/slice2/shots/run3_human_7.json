@@ -1,47 +1,47 @@
 {
  "bot": "human",
  "seed": "7",
- "loadMs": 6804,
+ "loadMs": 11116,
  "end": {
-  "t": 193.5,
+  "t": 201.5,
   "losses": 0,
-  "rt": 187.6
+  "rt": 195.5
  },
- "calls": 128,
- "tris": 121383,
- "texMB": 70,
+ "calls": 133,
+ "tris": 116493,
+ "texMB": 62.8,
  "themes": {
   "dusk": {
-   "texMB": 70,
+   "texMB": 62.8,
    "rtMB": 22.1,
-   "calls": 128,
-   "tris": 121383
+   "calls": 133,
+   "tris": 116493
   }
  },
- "occN": 149,
- "occMed": 0.0048,
- "occP95": 0.0432,
- "occMax": 0.0666,
+ "occN": 159,
+ "occMed": 0.0065,
+ "occP95": 0.0395,
+ "occMax": 0.0567,
  "occAt": {
-  "t": 158.8,
+  "t": 92.9,
   "o": {
    "by": null,
-   "charPx": 8339,
-   "covered": 588,
-   "ratio": 0.0705,
-   "ratioD": 0.0666,
+   "charPx": 6574,
+   "covered": 404,
+   "ratio": 0.0615,
+   "ratioD": 0.0567,
    "darkRatio": 0,
    "white": 0,
    "tell": false,
    "mode": "fight",
-   "st": "broken",
-   "pa": "slash3",
-   "ev": "cut,break"
+   "st": "attack",
+   "pa": "hit",
+   "ev": "modCount,hit"
   },
-  "ev": "cut,break"
+  "ev": "modCount,hit"
  },
- "tierMax": 3,
- "speedMulMax": 1.74,
+ "tierMax": 4,
+ "speedMulMax": 2.03,
  "kills": {
   "1": {
    "T": 1.92,
@@ -147,119 +147,119 @@
    "gone": true,
    "doneAt": 1.52,
    "offAt": 3.48,
-   "road": 13.7,
+   "road": 15.7,
    "loose": true,
    "dissolve": false
   },
   "10": {
    "T": 1.92,
    "st": 4,
-   "rolls": 1.7,
+   "rolls": 1.64,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
    "offAt": 1.92,
-   "road": 1.6,
+   "road": 1.8,
    "loose": true,
    "dissolve": false
   },
   "11": {
-   "T": 4.88,
+   "T": 4.85,
    "st": 4,
-   "rolls": 1.67,
+   "rolls": 1.64,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
    "offAt": 1.92,
-   "road": 28.6,
+   "road": 32.6,
    "loose": true,
    "dissolve": false
   },
   "12": {
-   "T": 3.17,
+   "T": 3.2,
    "st": 4,
-   "rolls": 1.7,
+   "rolls": 1.61,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
    "offAt": 2.68,
-   "road": 14.3,
+   "road": 16.6,
    "loose": true,
    "dissolve": false
   }
  },
  "two": {
-  "n": 272,
-  "calls": 124,
-  "tris": 118798,
-  "tex": 70
+  "n": 329,
+  "calls": 133,
+  "tris": 116493,
+  "tex": 62.8
  },
- "arrFrames": 1976,
+ "arrFrames": 1968,
  "tickMs": {
-  "med": 6.3,
-  "p99": 35.7,
-  "max": 184.3
+  "med": 20.6,
+  "p99": 87.6,
+  "max": 378.4
  },
  "fin": {
   "clash": {
-   "frames": 11608,
-   "stopF": 352,
-   "fightF": 8863,
-   "fightStopF": 352,
+   "frames": 12088,
+   "stopF": 357,
+   "fightF": 9351,
+   "fightStopF": 357,
    "n": {
-    "turn": 61,
+    "turn": 70,
     "parry": 22,
-    "landBig": 24,
+    "landBig": 26,
     "eblock": 9,
-    "land": 16,
+    "land": 15,
     "issen": 14,
     "perfect": 5,
     "hit": 1
    }
   },
   "cam": {
-   "frames": 6995,
+   "frames": 7481,
    "pH": [
-    0.168,
+    0.173,
     0.238,
-    0.324
+    0.328
    ],
    "eH": [
-    0.106,
-    0.16,
-    0.211
+    0.1,
+    0.158,
+    0.208
    ],
    "pFeetY": [
     0.62,
     0.708,
-    0.752
+    0.76
    ],
    "eFeetY": [
-    0.475,
-    0.56,
-    0.623
+    0.462,
+    0.557,
+    0.621
    ],
-   "outFrac": 0.0307,
+   "outFrac": 0.0365,
    "maxDegS": 145,
    "cuts": 55,
-   "clampFrac": 0.006
+   "clampFrac": 0.014
   },
   "anims": {
    "e:intro": 13,
    "e:rv_tei_push": 8,
    "e:rv_tei_kesa_t": 5,
    "k_guard": 27,
-   "e:rv_tei_kesa_s": 7,
+   "e:rv_tei_kesa_s": 6,
    "k_parry": 22,
-   "e:stagger": 19,
-   "k_flip_a": 23,
-   "k_air_b": 24,
-   "e:cut_a": 14,
-   "k_slash": 16,
-   "e:cut_b": 13,
-   "k_slash2": 15,
-   "e:ride": 13,
-   "e:rv_tei_retreat": 28,
+   "e:stagger": 18,
+   "k_flip_a": 25,
+   "k_air_b": 26,
+   "e:cut_a": 15,
+   "k_slash": 20,
+   "e:cut_b": 15,
+   "k_slash2": 17,
+   "e:ride": 14,
+   "e:rv_tei_retreat": 26,
    "k_spin": 11,
    "e:uke": 9,
    "e:break": 14,
@@ -281,111 +281,108 @@
    "e:rv_tei_odnagi_s": 1,
    "k_tail": 5,
    "e:rv_nek_ollie": 3,
-   "e:rv_nek_dash_t": 1,
-   "e:rv_nek_dash_s": 1,
+   "e:rv_nek_dash_t": 2,
+   "e:rv_nek_dash_s": 2,
    "e:rv_nek_grab": 2,
-   "e:rv_nek_kesa_t": 2,
-   "e:rv_nek_kesa_s": 2,
-   "e:rv_nek_retreat": 6,
-   "e:rv_tei_kaeshi_t": 3,
-   "e:rv_tei_gyaku_s": 1,
-   "e:stagger_l": 1,
-   "e:rv_tei_carve_f": 2,
+   "e:rv_nek_kesa_t": 3,
+   "e:rv_nek_kesa_s": 3,
+   "e:rv_nek_retreat": 13,
+   "e:rv_tei_kaeshi_t": 4,
+   "e:rv_tei_gyaku_s": 2,
+   "e:stagger_l": 2,
+   "e:rv_tei_carve_f": 1,
    "k_hit_tsuki": 1,
    "e:rv_tei_thrust_r": 1,
    "e:rv_nek_carve_f": 2,
-   "e:rv_nek_leap_t": 1,
-   "e:rv_nek_leap_s": 1,
+   "e:rv_nek_rush_t": 1,
+   "e:rv_nek_rush_s": 1,
+   "k_pslide_r": 1,
+   "k_backflip": 1,
+   "e:rv_nek_rush_r": 1,
+   "e:stagger_cut": 5,
    "e:rv_nek_carve_b": 1,
-   "e:rv_nek_quick_t": 2,
-   "e:rv_nek_quick_s": 2,
-   "e:rv_nek_pump": 1,
-   "e:rv_nek_thrust_t": 1,
-   "e:rv_nek_thrust_s": 1,
-   "e:rv_tei_leap_t": 1,
-   "e:rv_tei_leap_s": 1,
-   "e:rv_tei_bkesa_t": 2,
-   "e:rv_tei_bover_t": 1,
-   "e:stagger_cut": 2,
+   "e:rv_nek_quick_t": 1,
+   "e:rv_nek_quick_s": 1,
+   "e:rv_nek_quickqb_t": 1,
+   "e:rv_nek_quickqb_s": 1,
+   "e:rv_nek_quick2_t": 1,
+   "e:rv_tei_carve_b": 2,
+   "e:rv_tei_over_t": 1,
+   "e:rv_tei_over_s": 2,
+   "e:rv_tei_bkesa_t": 1,
+   "e:rv_tei_bover_t": 2,
    "k_issen": 1,
-   "e:rv_tei_overqh_t": 1,
-   "e:rv_tei_over_s": 1,
    "e:rv_tei_kesaqb_t": 1,
    "e:rv_tei_kesaqb_s": 1
   },
   "reach": {
-   "n": 52,
-   "miss": 23,
-   "max": 0.46,
-   "sum": 17.338868431631884,
+   "n": 59,
+   "miss": 19,
+   "max": 0.487,
+   "sum": 17.834024662681177,
    "byKind": {
     "counter": {
-     "n": 23,
-     "miss": 13,
-     "max": 0.443
+     "n": 25,
+     "miss": 11,
+     "max": 0.487
     },
     "slash1": {
-     "n": 16,
-     "miss": 3,
+     "n": 20,
+     "miss": 2,
      "max": 0.46
     },
     "slash2": {
-     "n": 12,
-     "miss": 7,
-     "max": 0.419
-    },
-    "slash3": {
-     "n": 1,
-     "miss": 0,
-     "max": 0.33
+     "n": 14,
+     "miss": 6,
+     "max": 0.418
     }
    },
    "worst": {
-    "kind": "slash1",
-    "d": 1.42,
-    "min": 0.46
+    "kind": "counter",
+    "d": 1.4,
+    "min": 0.487
    },
    "lim": 0.35
   },
   "kill": {
-   "T": 3.17,
+   "T": 3.2,
    "st": 4,
-   "rolls": 1.7,
+   "rolls": 1.61,
    "hits": 2,
    "gone": true,
    "doneAt": 1.52,
    "offAt": 2.68,
-   "road": 14.3,
+   "road": 16.6,
    "loose": true,
    "dissolve": false
   },
   "mom": {
-   "tier": 3,
+   "tier": 4,
    "ms": {
     "tierT": [
      12.400000000000196,
-     122.9499999999943,
-     25.616666666666493,
-     3.566666666666659,
-     0
+     90.03333333332951,
+     49.51666666666514,
+     16.900000000000322,
+     3.566666666666659
     ],
-    "ups": 15,
+    "ups": 16,
     "downs": 1,
-    "top": 3
+    "top": 4
    },
-   "speedMul": 1.519999998782065
+   "speedMul": 1.7499999988143973
   },
   "stats": {
    "fightStart": 13,
    "windDir": 13,
-   "estep": 36,
-   "tell": 31,
+   "estep": 37,
+   "tell": 33,
    "touch": 27,
-   "strike": 28,
+   "strike": 29,
    "parry": 22,
    "teach": 1,
-   "swing": 66,
-   "cut": 52,
+   "swing": 74,
+   "cut": 59,
    "eblock": 9,
    "break": 14,
    "finish": 13,
@@ -400,16 +397,19 @@
    "perfect": 5,
    "nagiEnd": 5,
    "group": 2,
-   "wstep": 19,
-   "turn": 2,
+   "wstep": 27,
+   "turn": 3,
    "eflow": 3,
    "modRest": 2,
-   "greed": 1,
+   "greed": 2,
    "mod": 4,
    "modCount": 5,
    "hit": 1,
    "modRelease": 1,
-   "eleap": 2,
+   "wfeint": 1,
+   "dodgeStart": 1,
+   "mikiri": 1,
+   "flank": 1,
    "modBeat": 11,
    "phase": 1
   },
@@ -465,25 +465,25 @@
    {
     "won": true,
     "ei": 8,
-    "dur": 14.025000000011161,
+    "dur": 21.35000000001699,
     "set": 7
    },
    {
     "won": true,
     "ei": 9,
-    "dur": 13.541666666667425,
+    "dur": 13.849999999987986,
     "set": 7
    },
    {
     "won": true,
     "ei": 10,
-    "dur": 12.099999999988995,
+    "dur": 9.533333333324663,
     "set": 8
    },
    {
     "won": true,
     "ei": 11,
-    "dur": 13.933333333320661,
+    "dur": 16.03333333331875,
     "set": 9
    }
   ],
@@ -493,7 +493,7 @@
    {
     "n": 1,
     "kind": "grunt",
-    "buildMs": 9,
+    "buildMs": 52,
     "at": 11.33
    },
    {
@@ -502,23 +502,25 @@
    },
    {
     "role": "teisoku",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
+     3.6,
      0.1,
-     0.2,
-     0.1,
-     0,
-     0.1,
-     0,
      0,
      0.1,
      0,
      0,
      0,
      0,
+     0.1,
      0,
      0,
-     3.2,
+     0,
+     0.1,
+     0,
+     0,
+     1.2,
+     0,
      0.1,
      0,
      0,
@@ -526,26 +528,22 @@
      0,
      0,
      0,
-     0,
-     0,
-     0,
-     0,
-     5.8
+     0.4
     ],
-    "compileMs": 6.9,
-    "totalMs": 1721
+    "compileMs": 12,
+    "totalMs": 3091
    },
    {
     "shown": "teisoku",
     "waited": 1.12,
     "freed": false,
-    "readyMs": 7289,
+    "readyMs": 12776,
     "at": 12.95
    },
    {
     "n": 2,
     "kind": "odachi",
-    "buildMs": 20,
+    "buildMs": 26,
     "at": 25.2
    },
    {
@@ -554,50 +552,48 @@
    },
    {
     "role": "odachi",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
      0,
      0.1,
      0,
      0,
+     0.1,
+     0,
+     4.1,
      0,
      0,
      0.1,
      0,
-     0,
+     0.1,
      0.1,
      0,
      0,
-     2.4,
-     0,
-     0,
-     0,
+     1.2,
+     0.1,
+     0.1,
      0.1,
      0,
      0,
      0,
      0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
+     0.1,
+     5.2
     ],
-    "compileMs": 3.9,
-    "totalMs": 2101
+    "compileMs": 17.7,
+    "totalMs": 5628
    },
    {
     "shown": "odachi",
     "waited": 1.07,
     "freed": false,
-    "readyMs": 6324,
+    "readyMs": 16418,
     "at": 26.82
    },
    {
     "n": 3,
     "kind": "ranger",
-    "buildMs": 15,
+    "buildMs": 54,
     "at": 39.07
    },
    {
@@ -606,7 +602,7 @@
    },
    {
     "role": "neko",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
      0.1,
      0.1,
@@ -614,48 +610,36 @@
      0,
      0,
      0,
+     0.6,
      0,
      0,
      0,
+     0,
+     3,
      0.1,
      0,
-     0,
      0.1,
+     7,
      0,
      0,
      0,
      0,
      0,
-     0.1,
-     0,
-     0,
-     0.1,
      0,
      0,
      0,
-     0,
-     0
+     5.7
     ],
-    "compileMs": 2.5,
-    "totalMs": 1452
+    "compileMs": 4.2,
+    "totalMs": 2543
    },
    {
     "role": "neko",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
      0,
      0.1,
-     0,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0.1,
-     0,
-     0.1,
-     0.1,
+     4.1,
      0,
      0,
      0.1,
@@ -665,20 +649,28 @@
      0,
      0.1,
      0.1,
+     0.5,
      0,
-     1.4,
+     0.1,
+     1,
      0,
      0,
-     0
+     0,
+     0,
+     0,
+     0,
+     0,
+     0.1,
+     0.5
     ],
-    "compileMs": 3,
-    "totalMs": 1809
+    "compileMs": 2.2,
+    "totalMs": 3137
    },
    {
     "shown": "neko",
     "waited": 1.08,
     "freed": false,
-    "readyMs": 8341,
+    "readyMs": 16163,
     "at": 41.22
    },
    {
@@ -688,7 +680,7 @@
    {
     "n": 5,
     "kind": "grunt",
-    "buildMs": 32,
+    "buildMs": 59,
     "at": 68.4
    },
    {
@@ -697,18 +689,10 @@
    },
    {
     "role": "teisoku",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
      0,
-     0.1,
-     0.1,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0,
+     0.2,
      0,
      0,
      0,
@@ -716,31 +700,37 @@
      0.1,
      0,
      0,
+     0.1,
      0,
+     0,
+     0.2,
+     0,
+     5.3,
+     1,
+     0,
+     0.1,
      0,
      0,
      0,
      0,
      0.1,
      0,
-     0.1,
-     0,
-     0.1
+     0.5
     ],
-    "compileMs": 3.2,
-    "totalMs": 1767
+    "compileMs": 3.8,
+    "totalMs": 2691
    },
    {
     "shown": "teisoku",
     "waited": 0.02,
     "freed": false,
-    "readyMs": 1807,
+    "readyMs": 2806,
     "at": 68.95
    },
    {
     "n": 6,
     "kind": "grunt",
-    "buildMs": 26,
+    "buildMs": 97,
     "at": 78.8
    },
    {
@@ -749,23 +739,12 @@
    },
    {
     "role": "teisoku",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
-     0.1,
-     0.2,
      0,
-     0,
-     0.1,
+     0.3,
      0.1,
      0,
-     0.1,
-     0,
-     0,
-     0.1,
-     0,
-     0.1,
-     0,
-     0.1,
      0,
      0,
      0,
@@ -774,25 +753,34 @@
      0,
      0,
      0,
+     0.1,
+     0,
+     0.1,
+     5.3,
      0,
      0,
      0,
-     0
+     0,
+     0,
+     0,
+     0.1,
+     0,
+     0.6
     ],
-    "compileMs": 3.5,
-    "totalMs": 2153
+    "compileMs": 8.6,
+    "totalMs": 3086
    },
    {
     "shown": "teisoku",
     "waited": 1.07,
     "freed": false,
-    "readyMs": 6903,
+    "readyMs": 10132,
     "at": 80.42
    },
    {
     "n": 7,
     "kind": "grunt",
-    "buildMs": 29,
+    "buildMs": 105,
     "at": 99.73
    },
    {
@@ -801,10 +789,10 @@
    },
    {
     "role": "teisoku",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
-     0,
-     0.2,
+     0.1,
+     0.1,
      0,
      0,
      0.1,
@@ -812,39 +800,37 @@
      0,
      0,
      0,
-     0.2,
      0,
      0,
-     0.2,
+     0,
+     0,
+     0,
+     0,
+     3.8,
+     0,
+     0,
+     0,
      0,
      0.1,
      0,
-     0.1,
      0,
      0,
-     0,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0
+     0.4
     ],
-    "compileMs": 5.5,
-    "totalMs": 2000
+    "compileMs": 10.2,
+    "totalMs": 2262
    },
    {
     "shown": "teisoku",
     "waited": 1.03,
     "freed": false,
-    "readyMs": 6603,
-    "at": 101.35
+    "readyMs": 11193,
+    "at": 101.22
    },
    {
     "n": 8,
     "kind": "ranger",
-    "buildMs": 32,
+    "buildMs": 170,
     "at": 109.73
    },
    {
@@ -853,20 +839,25 @@
    },
    {
     "role": "neko",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
      0,
      0.1,
      0,
      0,
-     0.1,
      0,
      0,
      0,
      0.1,
      0,
      0,
+     0,
+     0.1,
      0.2,
+     0,
+     0.1,
+     1.5,
+     0,
      0.1,
      0,
      0,
@@ -874,33 +865,15 @@
      0,
      0,
      0,
-     0.1,
-     0.1,
-     0,
-     0,
-     0,
-     0.1,
-     0,
-     0
+     0.6
     ],
-    "compileMs": 2.5,
-    "totalMs": 1725
+    "compileMs": 10.2,
+    "totalMs": 3137
    },
    {
     "role": "neko",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
-     0.1,
-     0,
-     0,
-     0.1,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
      0,
      0.1,
      0,
@@ -914,39 +887,148 @@
      0,
      0,
      0,
+     1.8,
+     0,
+     1,
      0,
      0,
-     0
+     0,
+     0,
+     0.1,
+     0,
+     0,
+     0,
+     0.5
     ],
-    "compileMs": 2.2,
-    "totalMs": 1756
+    "compileMs": 2.8,
+    "totalMs": 3284
    },
    {
     "shown": "neko",
     "waited": 1.05,
     "freed": false,
-    "readyMs": 8763,
-    "at": 111.88
+    "readyMs": 13316,
+    "at": 111.75
    },
    {
     "gone": "neko",
-    "at": 126.9
+    "at": 134.32
    },
    {
     "n": 10,
     "kind": "grunt",
-    "buildMs": 41,
-    "at": 138.13
+    "buildMs": 81,
+    "at": 145.87
    },
    {
     "gone": "neko",
-    "at": 139.2
+    "at": 146.92
    },
    {
     "role": "teisoku",
-    "tex": 27,
+    "tex": 25,
     "texMs": [
      0,
+     0.2,
+     0,
+     0,
+     0.1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0.1,
+     0.5,
+     0,
+     0,
+     1.3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0.7
+    ],
+    "compileMs": 12.1,
+    "totalMs": 2218
+   },
+   {
+    "shown": "teisoku",
+    "waited": 1.05,
+    "freed": false,
+    "readyMs": 9962,
+    "at": 147.35
+   },
+   {
+    "n": 11,
+    "kind": "grunt",
+    "buildMs": 78,
+    "at": 155.73
+   },
+   {
+    "gone": "teisoku",
+    "at": 156.78
+   },
+   {
+    "role": "teisoku",
+    "tex": 25,
+    "texMs": [
+     0,
+     0.7,
+     0.1,
+     0,
+     0,
+     0,
+     0.1,
+     0,
+     0,
+     0.1,
+     0,
+     0,
+     0,
+     0,
+     0.1,
+     1.3,
+     0.1,
+     0.1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0.1,
+     0.5
+    ],
+    "compileMs": 2.4,
+    "totalMs": 2474
+   },
+   {
+    "shown": "teisoku",
+    "waited": 1.05,
+    "freed": false,
+    "readyMs": 10961,
+    "at": 157.22
+   },
+   {
+    "n": 12,
+    "kind": "grunt",
+    "buildMs": 89,
+    "at": 172.13
+   },
+   {
+    "gone": "teisoku",
+    "at": 172.15
+   },
+   {
+    "role": "teisoku",
+    "tex": 25,
+    "texMs": [
+     0.1,
      0.2,
      0,
      0,
@@ -955,15 +1037,13 @@
      0,
      0,
      0,
-     0.1,
-     0.1,
-     0.1,
      0,
      0,
      0,
+     4.7,
      0,
      0,
-     0,
+     1.8,
      0.1,
      0,
      0,
@@ -971,122 +1051,18 @@
      0,
      0,
      0,
-     0.1,
-     0
+     0,
+     0.6
     ],
-    "compileMs": 5.1,
-    "totalMs": 2183
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.07,
-    "freed": false,
-    "readyMs": 6742,
-    "at": 139.75
-   },
-   {
-    "n": 11,
-    "kind": "grunt",
-    "buildMs": 50,
-    "at": 150.67
-   },
-   {
-    "gone": "teisoku",
-    "at": 151.73
-   },
-   {
-    "role": "teisoku",
-    "tex": 27,
-    "texMs": [
-     0.1,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "compileMs": 2.2,
-    "totalMs": 1824
-   },
-   {
-    "shown": "teisoku",
-    "waited": 1.07,
-    "freed": false,
-    "readyMs": 6526,
-    "at": 152.28
-   },
-   {
-    "n": 12,
-    "kind": "grunt",
-    "buildMs": 47,
-    "at": 164.93
-   },
-   {
-    "gone": "teisoku",
-    "at": 164.95
-   },
-   {
-    "role": "teisoku",
-    "tex": 27,
-    "texMs": [
-     0,
-     0.1,
-     0.1,
-     0,
-     0.1,
-     0,
-     0,
-     0.1,
-     0,
-     0.1,
-     0,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0,
-     0,
-     0.1,
-     0,
-     0,
-     0,
-     0
-    ],
-    "compileMs": 3.9,
-    "totalMs": 1443
+    "compileMs": 18.5,
+    "totalMs": 2496
    },
    {
     "shown": "teisoku",
     "waited": 0.02,
     "freed": false,
-    "readyMs": 2565,
-    "at": 165.48
+    "readyMs": 4321,
+    "at": 172.68
    }
   ],
   "err": "",
