@@ -18,14 +18,14 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // cut：裾の長さ（肩の輪からの長さ。身長比）f 前・s 横・b 後ろ、style：round 丸／point 前後が尖る／box 四角／swallow 燕尾／long 長い外套
 // hood：down 下ろす／up 被る。band：裾の柄。crest：紋。wind：風の受け方（0＝無風）。indiv：その人の色（chars.js の LOOKS の服の色）を差す所
 export const KUMI = {
-  kaze: { name: '風切り', cloth: 0x27325f, lining: 0xb8a070, trim: 0xece4d0, mark: 0xf2ecdc, suit: [0x1a1b2b, 0x262a45, 0xb8a070], shoe: 0x1a1b2b, cut: { f: 0.27, b: 0.8, at: 2.45, pw: 1.25, style: 'slant', pleat: 0.046 }, hood: 'down', band: 'obi', crest: 'hane', wind: 1 },
-  teisoku: { name: '定速会', cloth: 0xa5352b, lining: 0x2a2433, trim: 0xf0e6d2, mark: 0xf3ead8, suit: [0x231f2c, 0x35232c, 0xc9bfaa], shoe: 0x231f2c, cut: { f: 0.28, s: 0.28, b: 0.47, style: 'box' }, hood: 'down', band: 'dash', crest: 'ichi', wind: 0.9, indiv: 'collar' },
+  kaze: { name: '風切り', cowl: true, cloth: 0x2f3f7e, lining: 0xd2c290, trim: 0xece4d0, mark: 0xf2ecdc, suit: [0x1a1b2b, 0xcfc4a4, 0xb8a070], shoe: 0x1a1b2b, cut: { f: 0.27, b: 0.8, at: 2.45, pw: 1.25, style: 'slant', pleat: 0.046 }, hood: 'down', band: 'obi', crest: 'hane', wind: 1 },
+  teisoku: { name: '定速会', cloth: 0xa5352b, lining: 0x2a2433, trim: 0xf0e6d2, mark: 0xf3ead8, suit: [0x231f2c, 0x35232c, 0xc9bfaa], shoe: 0x231f2c, cut: { f: 0.27, s: 0.2, b: 0.47, style: 'box' }, hood: 'down', band: 'dash', crest: 'ichi', wind: 0.9, indiv: 'collar' },
   banta: { name: '番太', cloth: 0x7a3a2a, lining: 0x2a2226, trim: 0xd8ccb4, mark: 0xdcd0b8, suit: [0x221c22, 0x3d2c28, 0xcfc4ae], shoe: 0x221c22, cut: { f: 0.3, s: 0.32, b: 0.66, style: 'long', vent: 0 }, hood: 'down', band: 'solid', crest: 'ban', wind: 0.8 },
   neko: { name: '猫足', cloth: 0x16b3a2, lining: 0x0d3a40, trim: 0x7ff0dc, mark: 0xbff8ec, suit: [0x10262c, 0x12333a, 0x7ff0dc], shoe: 0x12333a, cut: { f: 0.24, s: 0.27, b: 0.56, style: 'point' }, hood: 'up', band: 'none', crest: 'suzu', wind: 1.1, indiv: 'collar' },
-  maneki: { name: '招き', cloth: 0xc2bbae, lining: 0xc4261c, trim: 0xc4261c, mark: 0xc4261c, suit: [0x7c1a16, 0xa02a20, 0xf1ece2], shoe: 0x2a1a1c, cut: { f: 0.25, s: 0.3, b: 0.5, style: 'point' }, hood: 'up', band: 'hem', crest: 'maneki', wind: 1.0 },
-  muku: { name: '椋の群れ', cloth: 0x6e6258, lining: 0x2c2622, trim: 0xe8e2d4, mark: 0xece6d8, suit: [0x231f1e, 0x3a322c, 0xd8d0c0], shoe: 0x231f1e, cut: { f: 0.24, s: 0.24, b: 0.62, style: 'swallow' }, hood: 'up', band: 'speckle', crest: 'tori', wind: 1.2, indiv: 'cloth' },
-  tobi: { name: '鳶', cloth: 0x4a3a9a, lining: 0x1c1a30, trim: 0xece8de, mark: 0xece8de, suit: [0x1a1a2c, 0x2c2c50, 0xece8de], shoe: 0x1a1a2c, cut: { f: 0.3, s: 0.3, b: 0.42, style: 'box' }, hood: 'down', band: 'double', crest: 'niji', wind: 0.9, indiv: 'cloth' },
-  matoi: { name: '纏持ち', cloth: 0x27306e, lining: 0x14142a, trim: 0xece8de, mark: 0xece8de, suit: [0x16162a, 0x262a52, 0xece8de], shoe: 0x16162a, cut: { f: 0.32, s: 0.32, b: 0.6, style: 'long', vent: 0 }, hood: 'down', band: 'sashiko', crest: 'niji', wind: 0.85 },
+  maneki: { name: '招き', cloth: 0xc2bbae, lining: 0xc4261c, trim: 0xc4261c, mark: 0xc4261c, suit: [0x7c1a16, 0xa02a20, 0xf1ece2], shoe: 0x2a1a1c, cut: { f: 0.2, s: 0.2, b: 0.24, style: 'box' }, hood: 'up', band: 'hem', crest: 'maneki', wind: 1.0 },
+  muku: { name: '椋の群れ', cloth: 0x6e6258, lining: 0x2c2622, trim: 0xe8e2d4, mark: 0xece6d8, suit: [0x231f1e, 0x3a322c, 0xd8d0c0], shoe: 0x231f1e, cut: { f: 0.24, s: 0.24, b: 0.62, style: 'swallow' }, hood: 'up', band: 'wing', crest: 'none', wind: 1.2, indiv: 'cloth' },
+  tobi: { name: '鳶', cloth: 0x4a3a9a, lining: 0x1c1a30, trim: 0xece8de, mark: 0xece8de, suit: [0x1a1a2c, 0x2c2c50, 0xece8de], shoe: 0x1a1a2c, cut: { f: 0.4, s: 0.4, b: 0.42, style: 'box' }, hood: 'down', band: 'double', crest: 'niji', wind: 0.9, indiv: 'cloth' },
+  matoi: { name: '纏持ち', cloth: 0x27306e, lining: 0x14142a, trim: 0xece8de, mark: 0xece8de, suit: [0x16162a, 0x262a52, 0xece8de], shoe: 0x16162a, cut: { f: 0.5, s: 0.5, b: 0.56, style: 'box' }, hood: 'down', band: 'sashiko', crest: 'niji', wind: 0.85 },
   kage: { name: '影', cloth: 0x3c4052, lining: 0x16171f, trim: 0x3c4052, mark: 0x8a8ea4, suit: [0x16171f, 0x24262f, 0x5a5e70], shoe: 0x16171f, cut: { f: 0.36, s: 0.3, b: 0.68, style: 'long', vent: 0.36 }, hood: 'up', band: 'none', crest: 'none', wind: 0.25 },
   mufu: { name: '無風', cloth: 0x9a9eb2, lining: 0x55586e, trim: 0x9a9eb2, mark: 0x5a5e78, suit: [0x2a2a30, 0x3c3c44, 0xb4b4bc], shoe: 0x2a2a30, cut: { f: 0.5, s: 0.2, b: 0.72, style: 'point' }, hood: 'down', band: 'none', crest: 'enso', wind: 0 },
   mufu5: { name: '無風（師の襷）', cloth: 0xaeb1c2, lining: 0x55586e, trim: 0xffffff, mark: 0xffffff, suit: [0x2a2a30, 0x3c3c44, 0xffffff], shoe: 0x2a2a30, cut: { f: 0.5, s: 0.2, b: 0.72, style: 'point' }, hood: 'down', band: 'tasuki', crest: 'none', wind: 0 },
@@ -120,6 +120,7 @@ function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一�
       for (const xo of [0, TW, -TW]) { c.fillStyle = dark ? sh(0.7) : sh(1.13); c.beginPath(); c.moveTo(x + xo + w * 0.08, y0); c.lineTo(x + xo + w * (dark ? 0.1 + 0.5 * k : 0.22), yh + 10); c.lineTo(x + xo - w * (dark ? 0.22 * k : 0.04), yh + 10); c.closePath(); c.fill(); } } }
   if (band === 'sashiko') { c.strokeStyle = mk; c.globalAlpha = 0.4; c.lineWidth = 1.6; for (let x = -TH; x < TW + TH; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + H0, H0); c.stroke(); c.beginPath(); c.moveTo(x + H0, 0); c.lineTo(x, H0); c.stroke(); } c.globalAlpha = 1; }
   if (band === 'speckle') { c.fillStyle = mk; let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (let i = 0; i < 170; i++) { const x = rnd() * TW, y = (geo.yoke + 0.06 * s) * py + rnd() * (hemY(x) - (geo.yoke + 0.1 * s) * py), r = (1.2 + rnd() * 1.8) * TK; c.beginPath(); c.ellipse(x, y, r * 0.8, r * 1.6, 0, 0, 7); c.fill(); } }
+  if (band === 'wing') { c.strokeStyle = mk; c.lineCap = 'butt'; const yb = (geo.yoke + geo.Lb[cols >> 1] * 0.8) * py; for (const [k, lw] of [[0.2, 0.03], [0.13, 0.016]]) { c.lineWidth = lw * s * py; c.beginPath(); c.moveTo(TW * (0.5 - k), geo.yoke * py); c.lineTo(TW * 0.5, yb - (0.2 - k) * 2.2 * s * py); c.lineTo(TW * (0.5 + k), geo.yoke * py); c.stroke(); } }   // 椋・燕：翼の二本線（背で V に交わる）。これだけ
   if (band === 'dash') along(0.07, 0.092, mk, 64);   // 車線の破線（定速会）
   if (band === 'double' || band === 'sashiko') { along(0.055, 0.073, mk); along(0.09, 0.108, mk); }
   if (band === 'solid') along(0.06, 0.09, mk);
@@ -128,7 +129,7 @@ function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一�
   const tn = col.trimN || 2, tw = band === 'none' || band === 'tasuki' ? 0.01 : tn === 1 ? 0.014 : 0.026; along(tw, tw + 0.006, sh(0.55), 0, hemY); along(0, tw, tr, 0, hemY);   // 縁（裾の折り返し）と、その上の陰（布の厚み）
   if (tn >= 3) along(0.036, 0.046, tn === 4 ? '#ffc878' : tr, 0, hemY);   // 二本目（主人公の Lv の節目）
   const fn = CREST[sp.crest] || CREST.none, d = 0.22 * s, Lb = geo.Lb[geo.Lb.length >> 1], yb = geo.yoke + Math.min(0.27 * s, Lb * 0.46), rx = 0.5 * d / (geo.circ * (1 + 0.5 * (yb - geo.yoke) / Math.max(Lb, 1e-3))) * TW;
-  c.fillStyle = mk; c.strokeStyle = mk; c.save(); c.translate(TW / 2, yb * py); c.scale(rx, 0.5 * d * py); fn(c); c.restore();   // 背の紋
+  c.fillStyle = mk; c.strokeStyle = mk; c.save(); c.translate(TW / 2, yb * py); c.scale(rx * (sp.cut.style === 'point' ? 0.72 : 1), 0.5 * d * py); fn(c); c.restore();   // 背の紋
   if (sp.key !== 'kaze') { c.save(); c.translate(TW * 0.09, (geo.yoke + 0.1 * s) * py); c.scale(0.045 * s / geo.circ * TW, 0.045 * s * py); fn(c); c.restore(); }   // 胸の小さな紋（相手は正面から見る）
 }
 
@@ -148,7 +149,7 @@ function hemLen(cut, th) {
 export class Poncho {
   // o：{ s, R（静止の骨の位置・模型の座標）, m（wearPrep の寸法）, restM（骨の名 → 模型 → 骨の局所の行列）, bones（骨の名 → 生の骨）, cm（材質）, hair（髪の頂点の列：頭巾の大きさ）, spec, still }
   constructor(o) {
-    const s = this.s = o.s, R = o.R, m = o.m, C = this.C = o.cols || 32, RW = this.R = o.rows || 11; this.o = o; this.still = !!o.still; this.t = 0; this.init = false; this.k = 1; this.lodLow = false;
+    const s = this.s = o.s, R = o.R, m = o.m, C = this.C = o.cols || 28, RW = this.R = o.rows || 9; this.o = o; this.still = !!o.still; this.t = 0; this.init = false; this.k = 1; this.lodLow = false;
     const top = R.upperChest ? 'upperChest' : 'chest'; this.names = []; const bi = (n) => { let i = this.names.indexOf(n); if (i < 0) { i = this.names.length; this.names.push(n); } return i; };
     this.Mb = []; const loc = (n, p) => p.clone().applyMatrix4(o.restM[n]);
     // 固定の点（骨に付く）：輪 0（襟）・輪 1（肩）・当たりの筒の端
@@ -194,11 +195,11 @@ export class Poncho {
     const s = this.s, R = o.R, m = o.m, C = this.C, top = R.upperChest ? 'upperChest' : 'chest', r0 = this.rest0, r1 = this.rest1;
     const mk = (name, bone, pos, idx, uv, tag) => { const n = pos.length / 3, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const pos0 = g.attributes.position.array.slice(), nrm0 = g.attributes.normal.array.slice(), M = o.restM[bone]; g.applyMatrix4(M);
       const st = { name, bone, pos0, nrm0, bi: this.names.indexOf(bone) < 0 ? (this.names.push(bone) - 1) : this.names.indexOf(bone), n, pos: g.attributes.position.array, nrm: g.attributes.normal.array, idx, uv, tag }; this.stat.push(st); return st; };
-    const cu = 0.004 + 0.02, UVc = (i, n) => [i / n, cu], UVl = (i, n) => [i / n, V_LIN];
+    const cowl = !!(o.spec && o.spec.cowl), cu = 0.004 + 0.02, UVc = (i, n) => [i / n, cu], UVl = (i, n) => [i / n, V_LIN];
     // 襟の巻き（輪 0 に沿った筒。後ろほど太い＝頭巾の付け根）
     { const NS = 7, pos = [], idx = [], uv = [], cen = V(0, 0, 0); r0.forEach((p) => cen.add(p)); cen.multiplyScalar(1 / C);
       for (let i = 0; i <= C; i++) { const p = r0[i % C], cs = Math.cos(this.th[i % C]), rad = (0.038 + 0.03 * Math.max(0, -cs)) * s, outw = _a.subVectors(p, cen).setY(0).normalize().clone();
-        for (let j = 0; j < NS; j++) { const a = j / NS * Math.PI * 2; pos.push(p.x + outw.x * (Math.cos(a) * rad + 0.012 * s), p.y + 0.004 * s + Math.sin(a) * rad * 0.9, p.z + outw.z * (Math.cos(a) * rad + 0.012 * s)); uv.push(...(Math.sin(a) > 0.5 && Math.cos(a) < 0.3 ? UVl(i, C) : UVc(i, C))); } }
+        for (let j = 0; j < NS; j++) { const a = j / NS * Math.PI * 2; pos.push(p.x + outw.x * (Math.cos(a) * rad + 0.012 * s), p.y + 0.004 * s + Math.sin(a) * rad * 0.9, p.z + outw.z * (Math.cos(a) * rad + 0.012 * s)); uv.push(...(cowl || (Math.sin(a) > 0.5 && Math.cos(a) < 0.3) ? UVl(i, C) : UVc(i, C))); } }
       for (let i = 0; i < C; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, d = b + NS; idx.push(a, c, b, b, c, d); }
       mk('collar', top, pos, idx, uv, 'all'); }
     // 下ろした頭巾（背に垂れる袋。上の口は裏の色が覗く）
@@ -206,7 +207,7 @@ export class Poncho {
       const zAt = (y) => { const t = Math.min(1, Math.max(0, (r0[bk].y - y) / Math.max(1e-4, r0[bk].y - r1[bk].y))); return r0[bk].z + (r1[bk].z - r0[bk].z) * t - 0.012 * s; };
       for (let b = 0; b <= NB; b++) { const v = b / NB, w = (0.155 - 0.08 * Math.pow(v, 1.6)) * s * (b === NB ? 0.6 : 1), y = yT - v * H;
         for (let a = 0; a <= NA; a++) { const u = a / NA * 2 - 1, x = u * w, bul = (0.022 + 0.056 * Math.sqrt(Math.max(0, 1 - u * u)) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + v * 0.95)), 0.8)) * s;
-          pos.push(x, y - 0.012 * s * u * u, zAt(y) - bul + 0.02 * s * u * u); uv.push(...(b === 0 ? UVl(a, NA) : [0.3 + 0.4 * a / NA, cu])); } }
+          pos.push(x, y - 0.012 * s * u * u, zAt(y) - bul + 0.02 * s * u * u); uv.push(...(b === 0 || cowl ? UVl(a, NA) : [0.3 + 0.4 * a / NA, cu])); } }
       for (let b = 0; b < NB; b++) for (let a = 0; a < NA; a++) { const i0 = b * (NA + 1) + a, i1 = i0 + 1, i2 = i0 + NA + 1, i3 = i2 + 1; idx.push(i0, i1, i2, i1, i3, i2); }
       // 口の内側（裏の色の半月）
       const c0 = pos.length / 3; pos.push(0, yT - 0.035 * s, zAt(yT) - 0.02 * s); uv.push(0.5, V_LIN); for (let a = 0; a < NA; a++) idx.push(c0, a + 1, a);
@@ -219,7 +220,7 @@ export class Poncho {
       for (let j = 0; j <= NE; j++) for (let i = 0; i <= NA; i++) { let az = -Math.PI + i / NA * 2 * Math.PI, el = Math.PI / 2 - 0.03 - j / NE * (Math.PI / 2 + 1.25); const back = sm(1.2, 2.8, Math.abs(az)), o1 = open(az, el), lo = lowEl(az);
         let good = o1 >= 1 && el >= lo; if (!good) { if (o1 < 1 && o1 > 0.45) { const k = 1 / Math.sqrt(o1); az *= k; el = (el + 0.25) * k - 0.25; good = 2; } else if (el < lo && el > lo - 0.2) { el = lo; good = 2; } }
         ok.push(good ? 1 : 0);
-        const r = rad0 * (1 + 0.1 * back * sm(-0.2, -1.0, el) + 0.07 * back * sm(0.2, 1.0, el)) * (good === 2 && o1 < 1.01 ? 1.05 : 1) * HS;
+        const r = rad0 * (1 + 0.1 * back * sm(-0.2, -1.0, el) + 0.07 * back * sm(0.2, 1.0, el) + 0.36 * back * back * Math.exp(-Math.pow((el - 0.45) / 0.3, 2)) + 0.14 * back * sm(-0.9, -1.25, el)) * (good === 2 && o1 < 1.01 ? 1.05 : 1) * HS;
         pos.push(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r); uv.push(...(open(az, el) < 1.25 ? UVl(i, NA) : [i / NA, cu])); }
       for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, c, b, b, c, d); else if (Math.abs(-Math.PI + (i + 0.5) / NA * 2 * Math.PI) < 1.2) win.push(a, c, b, b, c, d); }
       { const st = mk('hoodUp', 'head', pos, idx, uv, 'up'); st.win = win; st.okv = ok; }   // win：顔の窓（代役だけが塞ぐ。代役には顔の形が無い → 頭巾の陰の色で埋める）
@@ -247,7 +248,7 @@ export class Poncho {
   // 代役（映り込み・囲みの待ち手）へ焼き込む合羽（native.js の wearProxy）：布の計算をしない、骨に付けた円錐と頭巾。描画を足さない（docs/116 §4.3）。
   //   形の決まり（頂点の数・索引・骨・色の重み＝布・縁・裏）は 1 度だけ作る。位置は組（裾の長さ・頭巾）で変わる → proxyPos
   proxyShape() {
-    if (this.px) return this.px; const C = this.C, NC = 16, stp = C / NC, NR = 6, top = this.o.R.upperChest ? 'upperChest' : 'chest', hipW = [0, 0, 0.2, 0.4, 0.4, 0.45], nrm = [], col = [], b1 = [], b2 = [], w2 = [], idx = [], parts = [];
+    if (this.px) return this.px; const C = this.C, NC = C / 2, stp = 2, NR = 6, top = this.o.R.upperChest ? 'upperChest' : 'chest', hipW = [0, 0, 0.2, 0.4, 0.4, 0.45], nrm = [], col = [], b1 = [], b2 = [], w2 = [], idx = [], parts = [];
     for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const th = this.th[c * stp]; nrm.push(Math.sin(th) * 0.95, 0.3, Math.cos(th) * 0.95); col.push(r >= 4 ? 0 : 1, r >= 4 ? 1 : 0, 0); b1.push(top); b2.push('hips'); w2.push(hipW[r]); }
     for (let r = 0; r < NR - 1; r++) for (let c = 0; c < NC; c++) { const a = r * NC + c, b = r * NC + (c + 1) % NC, e = a + NC, d = b + NC; idx.push(a, e, b, b, e, d); }
     let n = NR * NC;
@@ -287,9 +288,11 @@ export class Poncho {
     // 下向き（合羽の座標）：mir の局所の −y を、足元の回転ぶん戻す（F.down）
     const dn = F.down || [0, -1, 0];
     // 形の目当て（裾へ開いた円錐）：肩の輪から、下へ・外へ。粒は弱いばねでここへ寄る（合羽の輪郭が崩れない。風と体の当たりはその上で動かす）
-    { const tg = this.tg, fa = sp.cut.flare == null ? 0.3 : sp.cut.flare, ca = Math.cos(fa), sa = Math.sin(fa); let cx = 0, cy = 0, cz = 0; for (let i = 0; i < C; i++) { cx += p[(C + i) * 3]; cy += p[(C + i) * 3 + 1]; cz += p[(C + i) * 3 + 2]; } cx /= C; cy /= C; cz /= C;
+    { const tg = this.tg, fa = sp.cut.flare == null ? 0.3 : sp.cut.flare, ca = Math.cos(fa), sa = Math.sin(fa), W0 = F.wind || [0, 0, 0], wl = Math.hypot(W0[0], W0[1], W0[2]) || 1, wd = [W0[0] / wl, W0[1] / wl, W0[2] / wl], ln = (F.lean || 0) * (this.still ? 0 : (sp.wind == null ? 1 : sp.wind));   /* ln：速さで裾が風下へ流れる量（長さ比） */ let cx = 0, cy = 0, cz = 0; for (let i = 0; i < C; i++) { cx += p[(C + i) * 3]; cy += p[(C + i) * 3 + 1]; cz += p[(C + i) * 3 + 2]; } cx /= C; cy /= C; cz /= C;
       for (let i = 0; i < C; i++) { const k1 = (C + i) * 3; let ox = p[k1] - cx, oy = p[k1 + 1] - cy, oz = p[k1 + 2] - cz; const d = ox * dn[0] + oy * dn[1] + oz * dn[2]; ox -= d * dn[0]; oy -= d * dn[1]; oz -= d * dn[2]; const l = Math.hypot(ox, oy, oz) || 1; ox /= l; oy /= l; oz /= l;
-        for (let r = 2; r < RW; r++) { const kk = (r * C + i) * 3, t = (r - 1) * this.dl[i] * k; tg[kk] = p[k1] + dn[0] * t * ca + ox * t * sa; tg[kk + 1] = p[k1 + 1] + dn[1] * t * ca + oy * t * sa; tg[kk + 2] = p[k1 + 2] + dn[2] * t * ca + oz * t * sa; } } }
+        for (let r = 2; r < RW; r++) { const kk = (r * C + i) * 3, t = (r - 1) * this.dl[i] * k, lv = ln * (r - 1) / (RW - 2); let dx = dn[0] * ca + ox * sa + wd[0] * lv, dy = dn[1] * ca + oy * sa + wd[1] * lv, dz = dn[2] * ca + oz * sa + wd[2] * lv; const dl2 = Math.hypot(dx, dy, dz) || 1; dx /= dl2; dy /= dl2; dz /= dl2;   /* 風下へ倒す（長さは変えない＝裾が後ろへ持ち上がる） */
+          tg[kk] = p[k1] + dx * t; tg[kk + 1] = p[k1 + 1] + dy * t; tg[kk + 2] = p[k1 + 2] + dz * t;
+          if (r === RW - 1 && i === (C / 2 | 0)) this.hemDbg = { kk, lean: [(dx - dn[0] * ca - ox * sa) * t, (dy - dn[1] * ca - oy * sa) * t, (dz - dn[2] * ca - oz * sa) * t], wd }; } } }
     if (!this.init) { this.init = true; for (let i = 2 * C * 3; i < C * RW * 3; i++) p[i] = this.tg[i]; q.set(p); dt = 0; this.relax(4, k); }
     if (!(dt > 0)) { this.relax(2, k); this.build(); return; }
     dt = Math.min(dt, 1 / 30); this.t += dt; const t = this.t;
@@ -298,7 +301,7 @@ export class Poncho {
     const sub = F.low ? 1 : 3, h = dt / sub, wk = this.still ? 0 : (sp.wind == null ? 1 : sp.wind), Wn = F.wind || [0, 0, 0], g = 9.5, N = this.nrm;
     for (let it = 0; it < sub; it++) { const damp = Math.pow(0.06, h), hh = h * h;
       for (let r = 2; r < RW; r++) { const v = (r - 1) / (RW - 2), v2 = v * v; for (let i = 0; i < C; i++) { const kk = (r * C + i) * 3, nx = N[kk], ny = N[kk + 1], nz = N[kk + 2], th = this.th[i];
-          const ph = t * 9.5 - v * 4.4 + th * 2.0, fl = (Math.sin(ph) * 21 + Math.sin(ph * 0.47 + th * 3.1 + 1.3) * 13) * v2 * wk;
+          const ph = t * 9.5 - v * 4.4 + th * 2.0, fl = (Math.sin(ph) * 21 + Math.sin(ph * 0.47 + th * 3.1 + 1.3) * 13) * v2 * wk * (0.5 + 0.5 * (F.gust || 1));
           const wn = (Wn[0] * nx + Wn[1] * ny + Wn[2] * nz) * wk; let ax = dn[0] * g + nx * (wn * 0.8 + fl) + Wn[0] * wk * 0.4, ay = dn[1] * g + ny * (wn * 0.8 + fl) + Wn[1] * wk * 0.4, az = dn[2] * g + nz * (wn * 0.8 + fl) + Wn[2] * wk * 0.4;
           const x = p[kk], y = p[kk + 1], z = p[kk + 2]; p[kk] += (x - q[kk]) * damp + ax * hh; p[kk + 1] += (y - q[kk + 1]) * damp + ay * hh; p[kk + 2] += (z - q[kk + 2]) * damp + az * hh; q[kk] = x; q[kk + 1] = y; q[kk + 2] = z; } }
       this.relax(F.low ? 2 : 3, k); }

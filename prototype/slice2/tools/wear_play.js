@@ -1,4 +1,4 @@
-// 装い（docs/116）：遊ぶ距離の画。node tools/wear_play.js <出力の頭> [stage=1] [mob=0] [秒,秒,…=6,12]   環境変数 X（足す問い。例 &wear=0 で前の服）、MOB（秒の上限：待ち手が 2 人、画に入るまで進めてから撮る）、SEQ（各秒から 4/60 秒ずつ進めたコマ数＝はためきの連続）
+// 装い（docs/116）：遊ぶ距離の画。node tools/wear_play.js <出力の頭> [stage=1] [mob=0] [秒,秒,…=6,12]   環境変数 X（足す問い。例 &wear=0 で前の服）、HEM（主人公の裾の流れを 2 秒測る）、MOB（秒の上限：待ち手が 2 人、画に入るまで進めてから撮る）、SEQ（各秒から 4/60 秒ずつ進めたコマ数＝はためきの連続）
 //   390×844・deviceScaleFactor 2。bot=human が遊ぶ。各秒で 1 枚（<頭>_<秒>.png）。見えている相手と待ち手の人数、描画回数も出す
 const { open, launch } = require('./harness');
 (async () => { const [out, stage = '1', mob = '0', ts = '6,12'] = process.argv.slice(2), SEQ = +(process.env.SEQ || 1); const b = await launch();
@@ -8,6 +8,9 @@ const { open, launch } = require('./harness');
   const t0 = t;
   for (const T of ts.split(',').map(Number)) for (let k = 0; k < SEQ; k++) { const n = k ? 4 : Math.max(1, Math.round((t0 + T - t) * 60)); t = k ? t + 4 / 60 : t0 + T;
     const r = await p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); const I = L.info || {}, S = L.R.combat.sim(); let stand = 0, vis = 0; for (const c of [L.R.enemy, ...Object.values(L.enemies || {})].filter((c, i, a) => c && a.indexOf(c) === i && !c.disposed && c.root.visible)) { vis++; if (c.standOn) stand++; }
-      return { calls: (I.render || I).calls, tris: (I.render || I).triangles || I.tris, mode: S && S.mode, vis, stand }; }, n);
+      const T3 = L.THREE, pr = (v) => { const q = v.clone().project(L.camera); return [Math.round((q.x * 0.5 + 0.5) * innerWidth), Math.round((0.5 - q.y * 0.5) * innerHeight)]; }, hb = [pr(L.hero.head(new T3.Vector3()).add(new T3.Vector3(0, 0.15, 0))), pr(L.hero.root.getWorldPosition(new T3.Vector3()))];
+      return { sm: +(window.RIDE.speedMul || 0).toFixed(2), hero: hb, calls: (I.render || I).calls, tris: (I.render || I).triangles || I.tris, mode: S && S.mode, vis, stand }; }, n);
+    if (process.env.HEM && !k) { const h = await p.evaluate(() => { const L = window.__slice, pc = L.hero.poncho, a = [], pos = []; let sm = 0; for (let i = 0; i < 120; i++) { L.tick(1 / 60, false); const d = pc.hemDbg; if (!d) continue; const k = pc.k || 1, o = [0, 1, 2].map((j) => (pc.p[d.kk + j] - pc.tg[d.kk + j] + d.lean[j]) / k); a.push(o[0] * d.wd[0] + o[1] * d.wd[1] + o[2] * d.wd[2]); pos.push([0, 1, 2].map((j) => pc.p[d.kk + j] / k)); sm = Math.max(sm, window.RIDE.speedMul || 0); }
+        const mean = a.reduce((x, y) => x + y, 0) / a.length, rng = [0, 1, 2].map((j) => Math.max(...pos.map((q) => q[j])) - Math.min(...pos.map((q) => q[j]))); return { smMax: +sm.toFixed(2), backMeanCm: +(mean * 100).toFixed(1), backMinCm: +(Math.min(...a) * 100).toFixed(1), backMaxCm: +(Math.max(...a) * 100).toFixed(1), moveRangeCm: rng.map((v) => +(v * 100).toFixed(1)) }; }); t += 2; log.push({ hem: h, at: +t.toFixed(2) }); }   // HEM：2 秒のあいだ、主人公の裾の背の真ん中の点が、風の無い時の位置から風下へ何 cm 流れているか（体の座標）と、動いた幅
     const f = `${out}_${T}${SEQ > 1 ? '_' + k : ''}.png`; await p.screenshot({ path: f }); log.push(Object.assign({ t: +t.toFixed(2), f }, r)); }
   console.log(JSON.stringify({ log, errs }, null, 1)); await b.close(); })();

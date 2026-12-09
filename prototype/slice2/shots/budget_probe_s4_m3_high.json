@@ -3,66 +3,66 @@
  "mob": "3",
  "q": "high",
  "Q": "",
- "frames": 461,
+ "frames": 520,
  "errs": 0,
  "errList": [],
  "top": {
   "calls": {
-   "t": 35.3,
+   "t": 29.5,
    "fight": true,
    "info": {
-    "calls": 144,
-    "tris": 122336,
-    "textures": 111,
-    "geometries": 158
+    "calls": 146,
+    "tris": 113129,
+    "textures": 100,
+    "geometries": 143
    },
    "mir": {
-    "calls": 21,
-    "tris": 17144
+    "calls": 23,
+    "tris": 15698
    },
    "main": {
     "calls": 109,
-    "tris": 105164
+    "tris": 97403
    },
    "city": {
-    "calls": 11,
-    "tris": 18026,
-    "cut": 16
+    "calls": 15,
+    "tris": 12025,
+    "cut": 7
    },
    "chars": {
     "calls": 70,
-    "tris": 71920
+    "tris": 71422
    },
-   "mode": "attack",
+   "mode": "staggered",
    "phase": "duel"
   },
   "tris": {
-   "t": 32.9,
+   "t": 38,
    "fight": true,
    "info": {
-    "calls": 140,
-    "tris": 122938,
-    "textures": 111,
-    "geometries": 158
+    "calls": 137,
+    "tris": 118109,
+    "textures": 96,
+    "geometries": 139
    },
    "mir": {
-    "calls": 21,
-    "tris": 17449
+    "calls": 20,
+    "tris": 14212
    },
    "main": {
-    "calls": 105,
-    "tris": 105461
+    "calls": 103,
+    "tris": 103869
    },
    "city": {
-    "calls": 12,
-    "tris": 18685,
-    "cut": 10
+    "calls": 22,
+    "tris": 25745,
+    "cut": 5
    },
    "chars": {
-    "calls": 70,
-    "tris": 71920
+    "calls": 62,
+    "tris": 64420
    },
-   "mode": "staggered",
+   "mode": "attack",
    "phase": "duel"
   }
  }
