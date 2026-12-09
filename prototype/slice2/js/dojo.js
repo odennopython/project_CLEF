@@ -12,7 +12,7 @@
   // ── 技の表（順は覚える順。need＝要る技、at＝それを覚えるステージ）──
   const TECH = [
     { id: 'hajiki', name: '弾き', op: '下にはじく', how: '相手の刀が当たる直前に、指を下へはじきます。刀が光ったら合図です。' },
-    { id: 'ippaku', name: '一拍', op: '下にはじく（当たるちょうどの時に）', how: '刀が当たるちょうどその時に弾くと、一拍になります。相手が大きく崩れます。' },
+    { id: 'ippaku', name: '一拍', op: '当たる瞬間に下にはじく', how: '刀が当たるちょうどその時に弾くと、一拍になります。相手が大きく崩れます。' },
     { id: 'kiri', name: '斬り', op: '弾いた後に上にはじく', how: '弾いた後、相手がのけぞっている間に上へはじくと斬れます。' },
     { id: 'issen', name: '一閃', op: '相手が崩れたら上にはじく', how: '相手の構えが尽きると、動きが止まります。その間に上へはじくと、とどめを刺します。' },
     { id: 'mawari', name: '回り斬り', op: '弾いた後に左右にはじく', how: '弾いた後、相手がのけぞっている間に左右へはじくと、脇へ回り込んで斬ります。正面より大きく削れます。', need: 'mawari', at: 1 },
@@ -31,11 +31,12 @@
 .kz-dojo .tq{display:flex;align-items:center;gap:12px;min-height:64px;border-bottom:1px solid rgba(var(--paper-rgb),.1)}
 .kz-dojo .tq .lb{flex:1 1 auto;min-width:0}
 .kz-dojo .tq .nm{display:block;font-size:17px;letter-spacing:.14em;color:var(--t1);line-height:1.3}
-.kz-dojo .tq .op{display:block;margin-top:4px;font-family:var(--f-got);font-size:13px;line-height:1.5;letter-spacing:.02em;color:var(--t2)}
+.kz-dojo .tq .op{display:block;margin-top:4px;font-family:var(--f-got);font-size:13px;line-height:1.5;letter-spacing:0;color:var(--t2)}
 .kz-dojo .tq.lock .nm{color:var(--t3)}
 .kz-dojo .tq .acts{flex:0 0 auto;display:flex;gap:4px}
 .kz-dojo .tq .acts button{height:44px;min-width:52px;font-size:15px;letter-spacing:.14em;color:var(--t1)}
 .kz-dojo .tq .acts button.sub{color:var(--t2)}
+body.kz-dj .mt-hud{display:none}
 #kzDojo{position:absolute;inset:0;pointer-events:none;font-family:var(--f-min);color:var(--t1);font-feature-settings:'palt' 1;-webkit-font-smoothing:antialiased}
 #kzDojo .dj-top{position:absolute;left:0;right:0;top:0;padding:calc(var(--top) + 8px) 64px 20px var(--gut);background:linear-gradient(180deg,rgba(var(--ink-rgb),.78) 0,rgba(var(--ink-rgb),.62) 70%,rgba(var(--ink-rgb),0))}
 #kzDojo .dj-tag{font-family:var(--f-got);font-size:12px;letter-spacing:.2em;color:var(--t2)}
@@ -107,7 +108,8 @@
   const D = { el: null, marks: 0, done: false, sayT: 0, fg: null, bot: null };
   const $e = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   function build() { if (D.el) return; css(); const ui = document.getElementById('ui'); if (!ui) return;
-    const el = D.el = $e('div', ''); el.id = 'kzDojo'; el.style.pointerEvents = 'none';
+    const el = D.el = $e('div', ''); el.id = 'kzDojo'; document.body.classList.add('kz-dj');   // 修練では Lv・玉鋼の HUD（meta.js）を出さない＝稼ぐ場ではない
+    el.style.pointerEvents = 'none';
     el.innerHTML = `<div class="dj-top"><div class="dj-tag"></div><div class="dj-nm">${T.name}</div><div class="dj-op">${T.op}</div><div class="dj-how">${T.how}</div><div class="dj-marks"><i></i><i></i><i></i><span>できました</span></div></div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">構え</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
     ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L;
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
