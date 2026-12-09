@@ -270,7 +270,10 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 
 /* ── 章の札（選んだ景へ入った時・次の景へ進んだ時）：右上に縦組みの景の名、下に触れる合図の輪 ── */
 .kz-card .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ink-rgb),.38),rgba(var(--ink-rgb),0) 40%,rgba(var(--ink-rgb),0) 70%,rgba(var(--ink-rgb),.4))}
-.kz-card .ttl{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);display:flex;flex-direction:row-reverse;gap:16px;align-items:flex-start;text-shadow:0 1px 14px rgba(var(--ink-rgb),.5)}
+.kz-card .ttl{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);display:flex;flex-direction:row-reverse;gap:16px;align-items:flex-start;isolation:isolate;text-shadow:0 0 2px rgba(var(--ink-rgb),.55),0 1px 12px rgba(var(--ink-rgb),.6)}
+.kz-card .ttl::before{content:'';position:absolute;z-index:-1;inset:-34px -30px -40px -34px;border-radius:50%;background:radial-gradient(ellipse 50% 50% at 50% 48%,rgba(var(--ink-rgb),.56) 0%,rgba(var(--ink-rgb),.34) 48%,rgba(var(--ink-rgb),0) 100%);pointer-events:none;opacity:0;transition:opacity 600ms var(--e-out)}   /* 題の後ろだけの柔らかい暗がり（P2、docs/128 §5）：画面は覆わず、昼の白い雲の上でも字が読める */
+.kz-card.in .ttl::before{opacity:1}
+.kz-card .ttl .n,.kz-card .ttl .tm{color:rgba(255,248,238,.9);text-shadow:0 0 1px rgba(var(--ink-rgb),.9),0 0 6px rgba(var(--ink-rgb),.75),0 1px 12px rgba(var(--ink-rgb),.6)}   /* 小さい字は縁の影を強く（雲・夕焼けの上） */
 .kz-card .ttl .n{font-size:16px;letter-spacing:.3em;color:var(--t2);line-height:1}
 .kz-card .ttl .t{font-size:34px;letter-spacing:.34em;line-height:1}
 .kz-card .ttl .tm{font-size:14px;letter-spacing:.34em;color:var(--t2);line-height:1;margin-top:46px}
@@ -380,7 +383,5 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-pause .rows button:nth-child(-n+2){flex:1 0 100%;text-align:left}
 .kz-pause .rows button:nth-child(n+3){margin-top:6px;font-family:var(--f-got);font-size:14px;letter-spacing:.1em;color:var(--t2)}
 body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;pointer-events:none}   /* 一時停止の間は、右上の休止の印を消す（見出し「一時停止」の 1 字目の下に透けていた） */
-/* P3（docs/129）：縦組の中の数字は 1 字幅に立てる。章の札は「ステージ 3」を主に、地名を小さく（?ui3=0 で前） */
+/* P3（docs/129）：縦組の中の数字は 1 字幅に立てる。章の札は地名が主、「ステージ 3」は前の「第三ステージ」の場所に小さく（統括、?ui3=0 で前） */
 .vt .tcy{text-combine-upright:all;-webkit-text-combine:horizontal;letter-spacing:0}
-.kz-card.u3 .ttl .n{font-size:34px;letter-spacing:.3em;color:var(--t1)}
-.kz-card.u3 .ttl .t{font-size:16px;letter-spacing:.3em;color:var(--t2)}

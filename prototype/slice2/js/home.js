@@ -81,7 +81,7 @@
   H.frame = () => { if (exitOn && exitEl && !exitEl.classList.contains('on') && now() >= exitAt) exitEl.classList.add('on');
     if (!SP.el || SP.done || !SP.ready) return; if (++SP.frames < 4) return; SP.done = true; cancelAnimationFrame(SP.raf); SP.line.style.transform = 'scaleX(1)';
     const el = SP.el; const logo = el.querySelector('.logo'); if (logo) H.logo = logo;
-    el.classList.add('done'); setTimeout(() => { if (logo && logo.parentNode === el) { /* 題名は消さずにホームへ渡す（同じ位置） */ } el.style.display = 'none'; }, 1500);
+    el.classList.add('done'); setTimeout(() => { if (logo && logo.parentNode === el) { /* 題名は消さずにホームへ渡す（同じ位置） */ } el.style.display = 'none'; const hd = el.querySelector('.sp-hand'); if (hd) { hd.removeAttribute('src'); hd.remove(); } }, 1500);   /* 渡された最後の画（P2）は溶け終えたら捨てる（メモリ） */
     if (H._afterSplash) { const f = H._afterSplash; H._afterSplash = null; f(); } };
   // 題名の写し（ホーム・章の札で同じ位置に置く）。起動の一枚目の物を写す＝輪郭は 1 つの出所
   const logoClone = () => { const s = document.querySelector('#splash .logo'); return s ? s.cloneNode(true) : $('div', 'logo'); };
@@ -231,7 +231,7 @@
   // ───────────────────────── 章の札（?card：選んだ景へ入った時・次の景へ進んだ時） ─────────────────────────
   function card(cb) {
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1];
-    const L = layer('card', 'kz-card' + (UI3 && n !== 'ring' ? ' u3' : ''));   // u3：呼び名は「ステージ 3」を主に、地名を小さく（統括の判断、docs/129）   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
+    const L = layer('card', 'kz-card' + (UI3 && n !== 'ring' ? ' u3' : ''));   // u3：呼び名は「ステージ 3」（前の「第三ステージ」の場所に小さく）。主は地名（統括の判断、docs/129）   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
     const t = $('div', 'ttl');
     t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span>${UI3 && n !== 'ring' ? '' : `<span class="tm vt rise" style="--i:5">${sc.tm}</span>`}`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
