@@ -68,8 +68,8 @@ const NEKO = {
         add(g, 0x12333a, p.face ? 'head' : 'neck', 1, 0); }
     },
     gearFn({ add, place, qTo, loft, R, s, info, V, THREE }) {
-      const hood = NEKO._hood; add(hood.geo([0x0e6a66, 0x15a99a]), 0x15a99a, 'head', 1, 0);   // 本体と、窓の縁の折り返し（一段濃い）
-      for (const sx of [-1, 1]) { const base = hood.at(sx * 0.78, 0.78, 0.97), up = base.clone().sub(NEKO._hc).normalize();   // 猫の耳：根元の広い薄い三角（角に見えないよう低く・外へ寝かせる）＋内側の明るい三角
+      const hood = NEKO._hood; if (!info.wear) add(hood.geo([0x0e6a66, 0x15a99a]), 0x15a99a, 'head', 1, 0);   // 本体と、窓の縁の折り返し（一段濃い）。装い（wear.js）がある時は、頭巾と耳は合羽の側で作る
+      for (const sx of info.wear ? [] : [-1, 1]) { const base = hood.at(sx * 0.78, 0.78, 0.97), up = base.clone().sub(NEKO._hc).normalize();   // 猫の耳：根元の広い薄い三角（角に見えないよう低く・外へ寝かせる）＋内側の明るい三角
         const earTri = (w, h, t, z) => { const g = new THREE.BufferGeometry(), P = [-w, 0, z, w, 0, z, 0, h, z, -w, 0, z - t, w, 0, z - t, 0, h, z - t]; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex([0, 1, 2, 4, 3, 5, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 3, 2, 3, 0]); g.computeVertexNormals(); return g; };
         const q = qTo(V(0, 1, 0), up.clone().add(V(sx * 0.35, 0.25, -0.05))).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -sx * 0.35));
         add(place(earTri(0.042 * s, 0.07 * s, 0.014 * s, 0.007 * s), base, q), 0x17bba9, 'head', 1, 0);

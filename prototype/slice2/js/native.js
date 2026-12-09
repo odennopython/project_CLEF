@@ -10,6 +10,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ENV, outlineOf, SHARED } from './shade.js';
 import { loft } from './nagi.js';
 import { lineHull } from './lod.js';
+import { WEAR_ON, wearPrep, paintSuit, wearSpec } from './wear.js';   // 装い（docs/116）：下の服（体の肌を上衣の材質で描く）と合羽
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -36,13 +37,17 @@ export function syncLights() {
 
 // ───────── 材質のシェーダーへ差し込む（MToon の onBeforeCompile の後に）─────────
 const NL_GLSL = `
-uniform vec3 uNlDyeT, uNlDyeB, uNlDyeS, uNlDyeW, uNlDyeL, uNlHair, uNlSkin, uFlash, uNlRimCol; uniform float uNlHairW, uNlSkinW, uDesat, uNlRim; uniform vec4 uHit; uniform vec3 uHitCol; uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad;
+uniform vec3 uNlDyeT, uNlDyeB, uNlDyeS, uNlDyeW, uNlDyeL, uNlHair, uNlSkin, uFlash, uNlRimCol, uNlWear3, uNlWearSh; uniform float uNlHairW, uNlSkinW, uDesat, uNlRim; uniform vec4 uHit; uniform vec3 uHitCol; uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad;
 vec3 nlHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
 vec3 nlRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 vec3 nlDye(vec3 c, vec3 dye, float w, float lift){ float l = dot(c, vec3(.2126,.7152,.0722)); return mix(c, dye*mix(pow(l, .8)*1.12, .45 + .62*pow(l, .6), lift), w); }   // 絵の明るさ（しわ・縫い目・柄）を残して色だけ替える。lift：暗い布を明るい色へ（無風の灰白）
 vec3 nlTint(vec3 c){
 #if NL_KIND == 1
+  #ifdef NL_WEAR
+  return mix(mix(uNlDyeT, uNlDyeB, c.g), uNlWear3, c.b)*(c.r*1.28);   // 下の服（wear.js の paintSuit）：R＝明るさ、G＝手甲と脚絆、B＝帯と紐
+  #else
   return nlDye(c, uNlDyeT, uNlDyeW.x, uNlDyeL.x);
+  #endif
 #elif NL_KIND == 2
   return nlDye(c, uNlDyeB, uNlDyeW.y, uNlDyeL.y);
 #elif NL_KIND == 3
@@ -69,28 +74,28 @@ vec3 nlPost(vec3 col, vec3 n, vec3 v, vec3 base, vec3 vp){
 const kindDefine = (name, role) => /Tops/i.test(name) ? 1 : /Bottoms/i.test(name) ? 2 : /Shoes/i.test(name) ? 3 : /HAIR/i.test(name) ? 4 : /SKIN/i.test(name) ? 5 : 0;
 function patchMat(m, NU) {
   if (!m || !m.isMToonMaterial || m.userData.nlPatched) return; m.userData.nlPatched = true;
-  const K = kindDefine(m.name), trans = !!m.transparent;
+  const K = kindDefine(m.name), trans = !!m.transparent, WR = m.userData.nlWear ? 1 : 0;
   if (trans) { m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendEquationAlpha = THREE.AddEquation; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }   // 半透明は α の通り道を残す（下の α＝人物・空・水たまりの印をそのまま）
   const ob = m.onBeforeCompile, ok = m.customProgramCacheKey;
   m.onBeforeCompile = (sh, r) => {
     if (ob) ob.call(m, sh, r);
     Object.assign(sh.uniforms, NU);
     let f = sh.fragmentShader;
-    f = '#define NL_KIND ' + K + '\n' + f.replace('#include <lights_pars_begin>', NL_GLSL + '\n#include <lights_pars_begin>');
+    f = '#define NL_KIND ' + K + '\n' + (WR ? '#define NL_WEAR 1\n' : '') + f.replace('#include <lights_pars_begin>', NL_GLSL + '\n#include <lights_pars_begin>');
     f = f.replace('diffuseColor *= sampledDiffuseColor;', 'diffuseColor *= sampledDiffuseColor;\n    diffuseColor.rgb = nlTint(diffuseColor.rgb);');
-    f = f.replace('material.shadeColor *= texture2D( shadeMultiplyTexture, shadeMultiplyTextureUv ).rgb;', 'material.shadeColor *= texture2D( shadeMultiplyTexture, shadeMultiplyTextureUv ).rgb;\n    material.shadeColor = nlTint(material.shadeColor);');
+    f = f.replace('material.shadeColor *= texture2D( shadeMultiplyTexture, shadeMultiplyTextureUv ).rgb;', 'material.shadeColor *= texture2D( shadeMultiplyTexture, shadeMultiplyTextureUv ).rgb;\n    material.shadeColor = nlTint(material.shadeColor);\n    #ifdef NL_WEAR\n    material.shadeColor *= uNlWearSh;\n    #endif');
     const tail = 'gl_FragColor = vec4( col, diffuseColor.a );', i = f.lastIndexOf(tail);
     if (i >= 0) { const j = f.indexOf('postCorrection();', i) + 'postCorrection();'.length; f = f.slice(0, i) + 'col = nlPost(col, normal, viewDir, diffuseColor.rgb, vViewPosition);\n  ' + f.slice(i, j) + (trans ? '' : '\n  gl_FragColor.a = -0.0006;') + f.slice(j); }   // α＝−0.0006：人物の印（post.js の bloom の入口で人物のにじみを弱める。shade.js と同じ）
     else console.warn('[native] MToon の終わりの行が見つからない：' + m.name);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => (ok ? ok.call(m) : '') + '|nl' + K + (trans ? 't' : 'o');
+  m.customProgramCacheKey = () => (ok ? ok.call(m) : '') + '|nl' + K + (trans ? 't' : 'o') + (WR ? 'w' : '');
   m.needsUpdate = true;
 }
 export function nativeUniforms(own) {
   return { uNlDyeT: { value: new THREE.Color(1, 1, 1) }, uNlDyeB: { value: new THREE.Color(1, 1, 1) }, uNlDyeS: { value: new THREE.Color(1, 1, 1) }, uNlDyeW: { value: new THREE.Vector3(0, 0, 0) }, uNlDyeL: { value: new THREE.Vector3(0, 0, 0) },
     uNlHair: { value: new THREE.Vector3(0, 1, 1) }, uNlHairW: { value: 0 }, uNlSkin: { value: new THREE.Vector3(1, 1, 1) }, uNlSkinW: { value: 0 },
-    uDesat: own.uDesat, uFlash: own.uFlash, uHit: own.uHit || { value: new THREE.Vector4(0, 1, 0, 0) }, uHitCol: own.uHitCol || { value: new THREE.Color(2.2, 1.9, 1.5) }, uFxPos: SHARED.uFxPos, uFxCol: SHARED.uFxCol, uFxPos2: SHARED.uFxPos2, uFxCol2: SHARED.uFxCol2, uFxRad: SHARED.uFxRad, uNlRim: { value: 0 }, uNlRimCol: { value: new THREE.Color(1.6, 1.4, 1.15) } };
+    uDesat: own.uDesat, uFlash: own.uFlash, uHit: own.uHit || { value: new THREE.Vector4(0, 1, 0, 0) }, uHitCol: own.uHitCol || { value: new THREE.Color(2.2, 1.9, 1.5) }, uFxPos: SHARED.uFxPos, uFxCol: SHARED.uFxCol, uFxPos2: SHARED.uFxPos2, uFxCol2: SHARED.uFxCol2, uFxRad: SHARED.uFxRad, uNlRim: { value: 0 }, uNlRimCol: { value: new THREE.Color(1.6, 1.4, 1.15) }, uNlWear3: { value: new THREE.Color(1, 1, 1) }, uNlWearSh: { value: new THREE.Color(0.6, 0.58, 0.76) } };
 }
 
 // ───────── 服の色（人物ごと。rivals.js の色の主題を、素の絵の上で染める）─────────
@@ -105,15 +110,17 @@ export const DYES = {
 const _hsv = (c) => { const mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b), d = mx - mn; let h = 0; if (d > 1e-6) h = mx === c.r ? ((c.g - c.b) / d) % 6 : mx === c.g ? (c.b - c.r) / d + 2 : (c.r - c.g) / d + 4; return [((h / 6) + 1) % 1, mx > 0 ? d / mx : 0, mx]; };
 const _rgb = (h, s, v, out) => { const f = (n) => { const k = (n + h * 6) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return out.setRGB(f(5), f(3), f(1)); };
 // 見た目（chars.js の LOOKS）を、役の染めに重ねる：cloth＝[色相の回転, 彩度×, 明度×]（基準の色相は役の上着の色）、dark＝下衣の色×、hair＝[暗い色, 明るい色]、skin＝肌×
-export function applyDye(NU, role, K) {
-  const D = DYES[role]; if (!D) return;
+export function applyDye(NU, role, K, sp) {   // sp：装いの組（wear.js）。あれば上衣・下衣・靴の染めは組の下の服の色。返り値：その人の色（見た目の差分の服の色。合羽の差し色に使う）
+  if (sp) { NU.uNlDyeT.value.set(sp.suit[0]); NU.uNlDyeB.value.set(sp.suit[1]); NU.uNlWear3.value.set(sp.suit[2]); NU.uNlDyeS.value.set(sp.shoe); NU.uNlDyeW.value.set(1, 1, 0.92); NU.uNlDyeL.value.set(0, 0, 0); }
+  const D = DYES[role]; if (!D) return null;
   const top = D.top.clone(), w = D.w.slice();
   if (K && K.cloth && (K.cloth[0] || K.cloth[1] !== 1 || K.cloth[2] !== 1)) { const [h, s, v] = _hsv(D.top); _rgb((h + K.cloth[0] + (K.key && role !== 'neko' ? K.key : 0) + 1) % 1, Math.min(1, s * K.cloth[1]), Math.min(1.2, v * K.cloth[2]), top); }
-  NU.uNlDyeT.value.copy(top); NU.uNlDyeB.value.copy(D.bot); if (K && K.dark) NU.uNlDyeB.value.multiply(new THREE.Color(...K.dark.map((x) => Math.min(x, 3))));
-  NU.uNlDyeS.value.copy(D.shoe || D.bot); NU.uNlDyeW.value.set(w[0], w[1], w[2]); NU.uNlDyeL.value.set(...(D.lift || [0, 0, 0]));
+  if (!sp) { NU.uNlDyeT.value.copy(top); NU.uNlDyeB.value.copy(D.bot); if (K && K.dark) NU.uNlDyeB.value.multiply(new THREE.Color(...K.dark.map((x) => Math.min(x, 3))));
+    NU.uNlDyeS.value.copy(D.shoe || D.bot); NU.uNlDyeW.value.set(w[0], w[1], w[2]); NU.uNlDyeL.value.set(...(D.lift || [0, 0, 0])); }
   let hr = D.hair; if (K && K.hair) { const [h, s, v] = _hsv(new THREE.Color(...K.hair[1])); hr = [h - 0.05, Math.max(0.05, s / 0.55), Math.max(0.3, v / 0.35), 1]; }
   NU.uNlHair.value.set(hr[0], hr[1], hr[2]); NU.uNlHairW.value = hr[3];
   NU.uNlSkinW.value = D.skin || 0; NU.uNlSkin.value.set(...(K && K.skin ? K.skin : [1, 1, 1]));
+  return K && K.cloth && (K.cloth[0] || K.cloth[1] !== 1 || K.cloth[2] !== 1) ? top : null;
 }
 
 // ───────── 部品の束ね・隠れた肌・絵 ─────────
@@ -173,8 +180,8 @@ function mirrorProxy(vrm, cm) {
   const imgs = new Map(), pix = (im) => { let d = imgs.get(im); if (!d) { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); d = { w: im.width, h: im.height, D: cx.getImageData(0, 0, im.width, im.height).data }; cv.width = cv.height = 0; imgs.set(im, d); } return d; };
   const s2l = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const kinds = [];
-  const geos = px.map((o) => { const g = o.geometry, n = g.attributes.position.count, UV = g.attributes.uv, m = o.material, im = m.map && m.map.image, d = im ? pix(im) : null, col = new Float32Array(n * 3), f = m.uniforms && m.uniforms.litFactor ? m.uniforms.litFactor.value : { r: 1, g: 1, b: 1 }; kinds.push([n, kindDefine(m.name || '')]);
-    for (let i = 0; i < n; i++) { let r = 1, gg = 1, b = 1; if (d) { const x = Math.min(d.w - 1, Math.max(0, Math.floor((UV.getX(i) % 1 + 1) % 1 * d.w))), y = Math.min(d.h - 1, Math.max(0, Math.floor((UV.getY(i) % 1 + 1) % 1 * d.h))), k = (y * d.w + x) * 4; r = s2l(d.D[k]); gg = s2l(d.D[k + 1]); b = s2l(d.D[k + 2]); } col[i * 3] = r * f.r; col[i * 3 + 1] = gg * f.g; col[i * 3 + 2] = b * f.b; }
+  const geos = px.map((o) => { const g = o.geometry, n = g.attributes.position.count, UV = g.attributes.uv, m = o.material, im = m.map && m.map.image, d = im ? pix(im) : null, col = new Float32Array(n * 3), f = m.uniforms && m.uniforms.litFactor ? m.uniforms.litFactor.value : { r: 1, g: 1, b: 1 }; const wr = !!m.userData.nlWear; kinds.push([n, wr ? 9 : kindDefine(m.name || '')]);
+    for (let i = 0; i < n; i++) { let r = 1, gg = 1, b = 1; if (d) { const x = Math.min(d.w - 1, Math.max(0, Math.floor((UV.getX(i) % 1 + 1) % 1 * d.w))), y = Math.min(d.h - 1, Math.max(0, Math.floor((UV.getY(i) % 1 + 1) % 1 * d.h))), k = (y * d.w + x) * 4; if (wr) { r = d.D[k] / 255; gg = d.D[k + 1] / 255; b = d.D[k + 2] / 255; } else { r = s2l(d.D[k]); gg = s2l(d.D[k + 1]); b = s2l(d.D[k + 2]); } } col[i * 3] = r * f.r; col[i * 3 + 1] = gg * f.g; col[i * 3 + 2] = b * f.b; }
     const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) out.setAttribute(k, g.attributes[k]); out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setIndex(g.index); return out; });
   const g = mergeGeometries(geos, false); if (!g) return null;
   const me = new THREE.SkinnedMesh(g, cm({ vertexColors: true, name: 'native_mirror' })); me.bind(px[0].skeleton, b0); me.frustumCulled = false; me.visible = false; me.userData.nlMirror = true; px[0].parent.add(me);
@@ -200,7 +207,8 @@ function dyeMirror(me, NU) {
   const dye = (i, c, w, lift) => { const r = a[i], g = a[i + 1], b = a[i + 2], l = Math.max(0, L(r, g, b)), k = (1 - lift) * Math.pow(l, 0.8) * 1.12 + lift * (0.45 + 0.62 * Math.pow(l, 0.6)); a[i] = r + (c.r * k - r) * w; a[i + 1] = g + (c.g * k - g) * w; a[i + 2] = b + (c.b * k - b) * w; };
   const W = NU.uNlDyeW.value, Lf = NU.uNlDyeL.value, H = NU.uNlHair.value, hw = NU.uNlHairW.value, sw = NU.uNlSkinW.value, sk = NU.uNlSkin.value;
   for (let v = 0, i = 0; v < kd.length; v++, i += 3) { a[i] = raw[i]; a[i + 1] = raw[i + 1]; a[i + 2] = raw[i + 2]; const k = kd[v];
-    if (k === 1) dye(i, NU.uNlDyeT.value, W.x, Lf.x); else if (k === 2) dye(i, NU.uNlDyeB.value, W.y, Lf.y); else if (k === 3) dye(i, NU.uNlDyeS.value, W.z, Lf.z);
+    if (k === 9) { const T = NU.uNlDyeT.value, B = NU.uNlDyeB.value, W3 = NU.uNlWear3.value, r = a[i] * 1.28, g = a[i + 1], b = a[i + 2]; a[i] = ((T.r + (B.r - T.r) * g) * (1 - b) + W3.r * b) * r; a[i + 1] = ((T.g + (B.g - T.g) * g) * (1 - b) + W3.g * b) * r; a[i + 2] = ((T.b + (B.b - T.b) * g) * (1 - b) + W3.b * b) * r; }   // 下の服（nlTint の NL_WEAR の写し）
+    else if (k === 1) dye(i, NU.uNlDyeT.value, W.x, Lf.x); else if (k === 2) dye(i, NU.uNlDyeB.value, W.y, Lf.y); else if (k === 3) dye(i, NU.uNlDyeS.value, W.z, Lf.z);
     else if (k === 4 && hw > 0) { _c3.setRGB(a[i], a[i + 1], a[i + 2]); const [h, s0, v0] = _hsv(_c3); _rgb(((h + H.x) % 1 + 1) % 1, Math.min(1, Math.max(0, s0 * H.y)), v0 * H.z, _c3); a[i] += (_c3.r - a[i]) * hw; a[i + 1] += (_c3.g - a[i + 1]) * hw; a[i + 2] += (_c3.b - a[i + 2]) * hw; }
     else if (k === 5) { const gg = L(a[i], a[i + 1], a[i + 2]); a[i] = (a[i] + (gg * 1.02 + 0.02 - a[i]) * sw) * sk.x; a[i + 1] = (a[i + 1] + (gg + 0.02 - a[i + 1]) * sw) * sk.y; a[i + 2] = (a[i + 2] + (gg + 0.02 - a[i + 2]) * sw) * sk.z; } }
   out.needsUpdate = true;
@@ -213,7 +221,7 @@ const FAR_HIDE = /EyeHighlight|EyeExtra|FaceEyelash|FaceMouth|Face_00_SKIN/, FAR
 const TEXC = new Map();
 export const texShared = (t) => !!(t && t.userData && t.userData.refs > 1);
 async function loadTexShared(key, vrm, opt) {
-  const ck = key + '|' + (opt.drop || 0); let e = TEXC.get(ck);
+  const ck = key + '|' + (opt.drop || 0) + (opt.skip ? '|w' : ''); let e = TEXC.get(ck);
   if (!e || e.dead) { e = { p: loadTex(key, vrm, Object.assign({}, opt, { keep: true })), refs: 0, dead: false }; TEXC.set(ck, e); }
   e.refs++; const r = await e.p; for (const t of r.all) t.userData.refs = e.refs;
   const out = applyTex(vrm, r.man, r.texById);
@@ -223,7 +231,7 @@ async function loadTexShared(key, vrm, opt) {
 }
 function applyTex(vrm, man, tex) {
   const out = [];
-  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { const e = man.materials[m.name.replace(/ \(Outline\)$/, '')]; if (!e || !m.isMToonMaterial) continue;
+  vrm.scene.traverse((o) => { if (!o.isSkinnedMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { const e = man.materials[m.name.replace(/ \(Outline\)$/, '')]; if (!e || !m.isMToonMaterial || m.userData.nlWear) continue;
     const swap = (prop, k) => { const t = e[k] !== undefined && tex[String(e[k])]; if (!t) return; const old = m[prop]; m[prop] = t; if (old && old !== t && !out.includes(old)) out.push(old); };
     swap('map', '_MainTex'); swap('shadeMultiplyTexture', '_ShadeTexture'); swap('emissiveMap', '_EmissionMap'); swap('matcapTexture', '_SphereAdd');
     if (m.normalMap) { if (!out.includes(m.normalMap)) out.push(m.normalMap); m.normalMap = null; }
@@ -236,7 +244,7 @@ async function loadTex(key, vrm, opt) {
   const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
   const kl = new KTX2Loader().setTranscoderPath('vendor/three@0.187.0/examples/jsm/libs/basis/'); kl.setWorkerLimit(2); kl.detectSupport(RENDERER);
   const Q = window.RIDE && window.RIDE.query; if (Q && Q.get('ktx') === 'astc') kl.workerConfig.astcSupported = RENDERER.extensions.has('WEBGL_compressed_texture_astc');
-  const tex = {}, need = new Set(); for (const e of Object.values(man.materials)) for (const i of Object.values(e)) need.add(String(i));
+  const tex = {}, need = new Set(); for (const [mn, e] of Object.entries(man.materials)) { if (opt.skip && opt.skip.test(mn)) continue; for (const i of Object.values(e)) need.add(String(i)); }   // 装い：見本の上衣・下衣の絵は読まない
   await Promise.all([...need].filter((i) => man.images[i]).map(async (i) => { const t = await kl.loadAsync(base + i + '.ktx2'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
     if (man.images[i].role === 'matcap') t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     if (opt.drop && !FINE.test(man.images[i].name) && t.mipmaps && t.mipmaps.length > opt.drop + 3) { t.mipmaps = t.mipmaps.slice(opt.drop); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
@@ -288,6 +296,14 @@ function buildGear(vrm, root, rig, opt, cm) {
   const gear = [], add = (geo, color, bone, line = 1, kind = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; if (kind === 5 || kind === 7) { const w = weaponUV(g, R[bone]); g.setAttribute('uv', w.uv); g.setAttribute('aCrk', w.crk); } gear.push({ geo: g, color: lin(color), bone, line, kind }); };   // 得物（5 刃・7 棒）は崩れの割れ方の座標を焼く（shade.js の USE_CRK）
   const place = (geo, pos, q) => { geo.applyMatrix4(new THREE.Matrix4().compose(pos, q || new THREE.Quaternion(), V(1, 1, 1))); return geo; };
   const qTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize());
+  // 装い（wear.js）：服の下の肌を「下の服」として上衣の材質で描く。見本の下衣は外す。体に残すのは手・首・足先だけ
+  const WP = opt.wear ? wearPrep({ parts, R, s }) : null;
+  if (WP) { const { body, tops, bots } = WP; body.idx = WP.keep; body.m.geometry = withIndex(body.m.geometry, WP.keep, body.m.material); tops.idx = WP.suit; tops.m.geometry = withIndex(tops.m.geometry, WP.suit, tops.m.material); tops.kind = 0;
+    if (bots) { bots.m.removeFromParent(); bots.idx = []; parts.splice(parts.indexOf(bots), 1); const k = prims.indexOf(bots.m); if (k > 0) prims.splice(k, 1); }
+    const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true;
+    for (const m of (Array.isArray(tops.m.material) ? tops.m.material : [tops.m.material])) { m.userData.nlWear = true; m.map = tx; m.shadeMultiplyTexture = tx; for (const k of ['normalMap', 'emissiveMap', 'matcapTexture', 'rimMultiplyTexture', 'shadingShiftTexture', 'uvAnimationMaskTexture']) if (m[k]) m[k] = null;
+      const u = m.uniforms || {}; for (const k of ['litFactor', 'shadeColorFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(1, 1, 1); for (const k of ['emissive', 'parametricRimColorFactor', 'matcapFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(0, 0, 0); m.alphaTest = 0; m.needsUpdate = true; }
+    info.wear = { m: WP.m, suitTris: WP.suit.length / 3, tex: tx, hair: parts.filter((p) => p.kind === 3).map((p) => p.mpos) }; }
   if (opt.prep) opt.prep({ parts, R, s, info });
   if (!opt.noKatana) { // 刀：右手（nagi.js と同じ形・位置）
     const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), rings = [], N = 14, Lb = 0.74 * s;
@@ -319,12 +335,14 @@ function buildGear(vrm, root, rig, opt, cm) {
 // ───────── 組み立て（chars.js の makeVRMChar から）─────────
 export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
-  const gear = buildGear(vrm, rr, rig, hero ? {} : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null }), cm);
+  const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
+  const gear = buildGear(vrm, rr, rig, hero ? { wear: WR } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
+  const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
   const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null, standM = mirM ? standProxy(mirM, rig.s) : null;   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
-  const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean }) : { tex: [], bytes: 0 };
+  const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
-  applyDye(NU, hero ? 'hero' : role, null); dyeMirror(mirM, NU);
+  applyDye(NU, hero ? 'hero' : role, null, sp); dyeMirror(mirM, NU);
   lights(rr);
   let tris = 0, draws = 0; vrm.scene.traverse((x) => { if (!x.isSkinnedMesh || !x.visible) return; const n = x.geometry.index.count / 3, k = Array.isArray(x.material) ? x.material.length : 1; tris += n * k; draws += k; });
   const parts = []; vrm.scene.traverse((x) => { if (x.isSkinnedMesh) parts.push(x); });
@@ -334,7 +352,8 @@ export async function buildNative(vrm, rr, rig, o) {
   const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, standTris: standM ? standM.geometry.index.count / 3 : 0, standMs: standM ? standM.userData.ms : 0, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
   return {
     info, meshes: gear.meshes, NU, mats, tex: tx.tex,
-    setLook: (K) => { applyDye(NU, role, K); dyeMirror(mirM, NU); },
+    setLook: (K, spec) => { const c = applyDye(NU, role, K, WOK ? spec || sp : null); dyeMirror(mirM, NU); return c; },   // 返り値：その人の色（合羽の差し色）
+    wear: WOK ? gear.info.wear : null, wearSpec: sp,
     tick: (C) => { NU.uNlRim.value = C.rim || 0; syncLights(); },
     mirror: (on) => { mirrored = on; setMode(); },   // 映り込み：代役の形だけ（線・目・眉などの細部は描かない）
     lod: (far) => { if (far === lodFar) return; lodFar = far; setMode(); },   // 遠い相手：体・髪を代役の形へ（線は簡略化した殻のまま）
