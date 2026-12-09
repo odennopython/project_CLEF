@@ -209,7 +209,7 @@
     if (kind === 'clear') acts(el, s, n, ring);
     const q = (c) => el.querySelector(c);
     const by = Object.keys(s.by).filter((k) => s.by[k] > 0).sort((a, b) => s.by[b] - s.by[a]).map((k) => (WHY[k] || k) + ' +' + fmt(s.by[k]));   // 内訳は玉鋼の量（数えた人数ではない）。出どころが 1 つだけなら出さない
-    q('.by').textContent = s.tama > 0 && by.length > 1 ? by.join('・') : '';
+    q('.by').textContent = ''; void by;   // 内訳は出さない（統括の判定 2026-12-09：増えた分は右の数で足りる。docs/125 §13）
     if (!s.tama) q('.row.tm').classList.add('zero'); if (!s.xp) q('.row.xp').classList.add('zero');
     const u0 = s.lv0 + fracOf(s.lv0, s.xp0), u1 = s.lv1 + fracOf(s.lv1, s.xp1), nUp = s.lv1 - s.lv0;
     const dur = s.xp <= 0 ? 0.3 : Math.min(2.6, 0.9 + 0.45 * nUp);
@@ -234,7 +234,7 @@
     // 玉鋼：経験値の線が伸び切ってから、前 → 後を 0.5 秒で（増えた分だけ）
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
     if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
-    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = X.el.querySelector('.acts .forge') ? '' : tamaNext(P.tama);
+    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = '';   // 打てる回数は出さない（docs/125 §13）
     } };
   // クリアの次の一手（統括の判定 2 回目）：負けの「もう一度」と同じ型（大きい明朝の動詞と風の線）。
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
@@ -246,7 +246,7 @@
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
     const L = [];
     const forge = s.first && n === 1 && !ring;
-    if (forge) L.push(['鍛冶場で打つ', '玉鋼 ' + fmt(P.tama), () => goHome('forge')]);
+    if (forge) L.push(['鍛冶場で打つ', '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
     if (ring) L.push(['ホームへ', '', () => goHome()]);
     else if (!last) L.push(['次のステージへ', '', goNext]);
     else if (S && S.ringOpen && S.ringOpen()) L.push(['エンドレスへ', '', goRing]);

@@ -3,6 +3,7 @@
 //   場面：home・home_fresh・select・clear（初クリア＝成長の欄と技を覚えた知らせ）・clear_again・lose・dojo_list・dojo_open・dojo_watch・dojo_try・settings・settings2（下の方）・credits・pause・help（一時停止の「操作」）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 const TAG = process.argv[2] || 'after', ONLY = process.argv[3] ? process.argv[3].split(',') : null;
+const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number);   // SIZE=375x667 などで幅を変えて撮る（名の終わりに大きさを付ける）
 const OUT = path.join(SLICE2, 'shots', 'off125');
 // 採らなかった案（docs/125 §2・§4）：同じ場面に css を差し込んで撮る。node tools/off125_shots.js alt（clear_B・clear_C・dojo_B・dojo_C だけを撮る）
 const ALT = {
@@ -27,6 +28,8 @@ const SCREENS = {
   select: { q: 'q=low', store: ST(), run: async (p) => { await home(p); await sub(p, 'ステージ'); await wait(p, 1400); await tick(p, 1); } },
   clear: { q: 'q=low&stage=1&set=boss&autostart&seed=7&noteach', store: { 'kazekiri.progress.v1': PROG({ st: { 1: { tries: 1, clears: 0, deaths: 0, maxSet: 11, bestSec: 0 } } }), 'kazekiri.meta.v1': META({ lv: 4, xp: 20, total: 120, tama: 160, first: {}, ms: {} }) }, run: toClear },
   clear_again: { q: 'q=low&stage=1&set=boss&autostart&seed=7&noteach', store: { 'kazekiri.progress.v1': PROG({ cleared: { 1: 1 }, skills: { mawari: 1 }, st: { 1: { tries: 3, clears: 1, deaths: 1, maxSet: 11, bestSec: 220 } } }), 'kazekiri.meta.v1': META({ lv: 10, xp: 40, total: 800, tama: 640, first: { 1: 1 }, ms: { 5: 1, 10: 1 }, tipStat: 1 }) }, run: toClear },
+  clear_s3: { q: 'q=low&stage=3&set=boss&autostart&seed=7&noteach', store: { 'kazekiri.progress.v1': PROG({ cleared: { 1: 1, 2: 1 }, skills: { mawari: 1, kazenori: 1 }, st: {} }), 'kazekiri.meta.v1': META({ lv: 14, xp: 20, total: 3000, tama: 300, first: { 1: 1, 2: 1 }, ms: { 5: 1, 10: 1 }, tipStat: 1 }) }, run: toClear },   // 夕方の空の上で、上の 2 行が読めるか
+  clear_s4: { q: 'q=low&stage=4&set=boss&autostart&seed=7&noteach', store: { 'kazekiri.progress.v1': PROG({ cleared: { 1: 1, 2: 1, 3: 1 }, skills: { mawari: 1, kazenori: 1, kuzushi: 1 }, st: {} }), 'kazekiri.meta.v1': META({ lv: 20, xp: 20, total: 6000, tama: 300, first: { 1: 1, 2: 1, 3: 1 }, ms: { 5: 1, 10: 1 }, tipStat: 1 }) }, run: toClear },   // 夜
   lose: { q: 'q=low&stage=1&autostart&seed=7&noteach', store: ST({ lv: 7, xp: 30, total: 300, tama: 420, ms: { 5: 1 } }),
     run: async (p) => { await tick(p, 8); await tick(p, 200); await killNext(p, 2); await p.evaluate(() => { window.RIDE.combat.setPaused(true); window.RIDE.ui.defeat({ onRetry() {} }); }); for (let i = 0; i < 30; i++) { await tick(p, 20); await wait(p, 250); } await wait(p, 900); await tick(p, 1); } },
   dojo_list: { q: 'q=low', store: ST(), run: async (p) => { await home(p); await sub(p, '修練'); await wait(p, 1400); await tick(p, 1); } },
@@ -45,9 +48,9 @@ const SCREENS = {
   const LIST = TAG === 'alt' ? Object.keys(ALT).map((k) => [k, SCREENS[ALT[k][0]], ALT[k][1]]) : Object.entries(SCREENS);
   for (const [name, sc, altCss] of LIST) { if (ONLY && !ONLY.includes(name)) continue;
     const init = `(() => { try { if (!sessionStorage.getItem('__k')) { localStorage.clear(); const o = ${JSON.stringify(sc.store)}; for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('__k', '1'); } } catch (e) {} })()`;
-    const { p, errs } = await open(b, 390, 844, 2, sc.q, { init });
+    const { p, errs } = await open(b, VW, VH, 2, sc.q, { init });
     try { await sc.run(p); if (altCss) { await p.evaluate((c) => { const st = document.createElement('style'); st.textContent = c; document.head.appendChild(st); }, altCss); await wait(p, 400); } } catch (e) { errs.push('RUN ' + e.message); }
-    await p.screenshot({ path: path.join(OUT, `${TAG}_${name}.jpg`), type: 'jpeg', quality: 84 });
+    await p.screenshot({ path: path.join(OUT, `${TAG}_${name}${process.env.SIZE ? '_' + process.env.SIZE : ''}.jpg`), type: 'jpeg', quality: 84 });
     rep[name] = errs.length; console.log(name, 'errs=' + errs.length, errs.slice(0, 2).join(' / ').slice(0, 300));
     await p.context().close(); }
   await b.close();

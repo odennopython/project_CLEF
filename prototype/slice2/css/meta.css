@@ -144,8 +144,8 @@ body:has(.mt-res.has-acts) .kz-exit{display:none}   /* home.js の左下の「�
 .mt-res .lvrow .row.xp .k,.mt-res .row.tm .ft{font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--t2)}
 .mt-res .lvrow .row.xp .v{margin:0;font-size:17px;font-weight:600;color:var(--t1)}
 .mt-res .mt-g{margin:6px 0 8px}
-.mt-res .sub{display:flex;align-items:baseline;gap:12px;min-height:20px}
-.mt-res .sub .stat{min-height:0;flex:1 1 auto}
+.mt-res .sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-height:20px}
+.mt-res .sub .stat{min-height:0;flex:1 1 auto;white-space:nowrap}
 .mt-res .sub .nx{flex:0 0 auto;margin-left:auto;white-space:nowrap}
 .mt-res .row.tm{margin-top:18px;min-height:46px}
 .mt-res .row.tm .k{font-family:var(--f-got);font-size:13px;letter-spacing:.12em}
@@ -156,8 +156,7 @@ body:has(.mt-res.has-acts) .kz-exit{display:none}   /* home.js の左下の「�
 .mt-res .want{margin-top:6px;color:var(--t2)}
 .mt-res .row.zero{opacity:.5}
 /* 技を覚えた知らせ（dojo.js の .kz-learn）：初めてのクリアでは、これが主役。名を大きく、操作を 1 行。長い説明は修練に任せる */
-#ui:has(.mt-res.has-acts) .stclear .kz-learn{top:calc(var(--top) + 318px);bottom:auto}
-#ui:has(.mt-res) .stclear .kz-learn::before{display:none}
+#ui:has(.mt-res.has-acts) .stclear .kz-learn{top:calc(var(--top) + 250px);bottom:auto}
 #ui:has(.mt-res) .stclear .kz-learn .h{font-size:13px;letter-spacing:.24em;color:var(--gold)}
 #ui:has(.mt-res) .stclear .kz-learn .nm{margin-top:10px;font-size:40px;letter-spacing:.18em}
 #ui:has(.mt-res) .stclear .kz-learn .op{margin-top:12px;font-size:15px}
