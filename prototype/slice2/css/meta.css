@@ -1,0 +1,110 @@
+/* meta.css（docs/110 §4、js/meta.js、docs/114）：成長と通貨の画面。状態表示（Lv・経験値・玉鋼）・遊びの画面の HUD・結果の画面・「玉鋼を買う」。
+   色と書体は ui.css のトークン（藍墨・生成り・西日・紅、明朝）。経験値と玉鋼の「得た」は西日（済んだ物・通った風の色）。紅は「一番得な包み」の点 1 つだけ。
+   docs/112：名前と操作は明朝、読むだけの文と数字の表はゴシック 13px 以上・--t2 以上。数字は tabular-nums。余白は 4・8・12・16・24・32・48・64。
+   箱・角丸カード・光沢・ぼかしは使わない。動かすのは opacity と transform だけ。 */
+
+/* ── ゲージ（経験値）：細い一本。地は生成りの細線、満ちた分は西日、先に小さな光 ── */
+.mt-g{position:relative;height:2px;background:rgba(var(--paper-rgb),.22);overflow:visible}
+.mt-g .f{position:absolute;inset:0;background:linear-gradient(90deg,rgba(var(--gold-rgb),.75),var(--gold));transform-origin:0 50%;transform:scaleX(0)}
+.mt-g .h{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:radial-gradient(circle,rgba(var(--gold-rgb),.95) 0,rgba(var(--gold-rgb),.35) 35%,rgba(var(--gold-rgb),0) 70%);pointer-events:none}
+.mt-st,.mt-hud,.mt-res,.mt-shop{font-variant-numeric:tabular-nums}
+
+/* ── 状態表示（Lv・経験値・玉鋼）。置き場は UI の担当が決める（R.meta.statusEl()）。.mt-home は置き場が無い間の左上 ── */
+.mt-st{position:relative;z-index:0;width:184px;text-shadow:0 1px 14px rgba(var(--ink-rgb),.55)}
+.mt-home{position:absolute;top:calc(var(--top) + 32px);left:var(--gut)}
+.mt-home::before{content:'';position:absolute;left:-64px;top:-48px;width:336px;height:248px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 50% 50% at 42% 48%,rgba(var(--ink-rgb),.42),rgba(var(--ink-rgb),0) 100%)}   /* 明るい空の上でも読めるよう、字の後ろだけ藍墨を淡く */
+.mt-st .lv{display:flex;align-items:baseline;gap:8px;line-height:1}
+.mt-st .lv .k,.mt-hud .l .k,.mt-res .lvrow .k{font-family:var(--f-got);font-size:13px;letter-spacing:.12em;color:var(--t2)}
+.mt-st .lvn{font-size:34px;font-weight:500;letter-spacing:.02em;color:var(--t1)}
+.mt-st .mt-g{margin:12px 0 8px}
+.mt-st .nx{font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--t2)}
+.mt-st .tm{display:flex;align-items:center;gap:8px;height:44px;margin-top:8px;min-width:132px;transition:opacity var(--d1) var(--e-out),transform var(--d2) var(--e-out)}
+.mt-st .tm.down{opacity:.5;transform:translateX(2px)}
+.mt-st .tm .k{font-size:15px;letter-spacing:.2em;color:var(--t2)}
+.mt-st .tm b{font-family:var(--f-sys);font-weight:600;font-size:19px;letter-spacing:.02em;color:var(--gold)}
+.mt-st .tm .add{position:relative;width:20px;height:20px;margin-left:4px;border:1px solid rgba(var(--paper-rgb),.55);border-radius:50%;flex:none}
+.mt-st .tm .add::before,.mt-st .tm .add::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:1px;margin:-.5px 0 0 -4px;background:var(--t1)}
+.mt-st .tm .add::after{transform:rotate(90deg)}
+
+/* ── 遊びの画面の HUD（左上に小さく。Lv と玉鋼。撃破ごとの数字は出さない） ── */
+.mt-hud{position:absolute;left:max(16px,calc(env(safe-area-inset-left) + 12px));top:calc(var(--top) + 4px);font-family:var(--f-min);color:var(--t1);pointer-events:none;opacity:0;transition:opacity 500ms var(--e-out);text-shadow:0 1px 3px rgba(var(--ink-rgb),.85),0 0 12px rgba(var(--ink-rgb),.5);line-height:1;z-index:3}
+.mt-hud.on{opacity:.88}
+.mt-hud .l,.mt-hud .t{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
+.mt-hud .t{margin-top:8px}
+.mt-hud .l .k{font-size:12px}
+.mt-hud .t .k{font-size:12px;letter-spacing:.12em;color:var(--t2)}
+.mt-hud b{font-family:var(--f-sys);font-weight:600;font-size:15px}
+.mt-hud .t b{font-size:13px;color:var(--gold)}
+.mt-hud.up .lvn{color:var(--gold);display:inline-block;animation:mtPop 900ms var(--e-out)}
+
+/* ── 結果の画面（クリア・負け）：縦に 1 列。項目は左、数字は右端 ── */
+.mt-res{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 600ms var(--e-out);font-family:var(--f-min);color:var(--t1);z-index:6}
+.mt-res.in{opacity:1}.mt-res.out{opacity:0;transition:opacity 260ms var(--e-in)}
+.mt-res.clear{background:linear-gradient(180deg,rgba(var(--ink-rgb),.66) 0%,rgba(var(--ink-rgb),.48) 40%,rgba(var(--ink-rgb),0) 64%)}   /* クリアの光（main.js の暖かい光）の上でも読めるよう、上だけ藍墨を敷く（景色は下に残す） */
+.mt-res .box{position:absolute;left:var(--gut);right:var(--gutR);text-shadow:0 1px 14px rgba(var(--ink-rgb),.6);transform:translateY(8px);transition:transform 900ms var(--e-out)}
+.mt-res.in .box{transform:none}
+.mt-res.clear .box{top:calc(var(--top) + 32px)}
+.mt-res.lose .box{bottom:calc(var(--bot) + 156px)}
+.mt-res.inline{position:relative;inset:auto}.mt-res.inline .box{position:relative;left:auto;right:auto;top:auto;bottom:auto}
+.mt-res .where{font-size:13px;letter-spacing:.3em;color:var(--t2)}
+.mt-res .ttl{display:flex;align-items:baseline;gap:16px;margin-top:12px;font-size:40px;font-weight:500;letter-spacing:.24em;line-height:1}
+.mt-res .ttl .first{font-size:15px;letter-spacing:.24em;color:var(--gold);padding-bottom:4px;border-bottom:1px solid rgba(var(--gold-rgb),.7)}
+.mt-res .lvrow{display:flex;align-items:baseline;gap:8px;margin-top:32px;line-height:1}
+.mt-res.lose .lvrow{margin-top:0}
+.mt-res .lv0{font-family:var(--f-sys);font-size:19px;color:var(--t2);display:none}
+.mt-res .arw{font-family:var(--f-sys);font-size:15px;color:var(--t2);display:none}
+.mt-res.leveled .lv0,.mt-res.leveled .arw{display:inline}
+.mt-res .lvn{display:inline-block;font-family:var(--f-sys);font-weight:600;font-size:34px;letter-spacing:0;transform-origin:0 80%}
+.mt-res.leveled .lvn{font-size:44px;color:var(--gold)}
+.mt-res .lvn.pop{animation:mtPop 900ms var(--e-out)}
+.mt-res .nx{margin-left:auto;font-family:var(--f-sys);font-size:13px;color:var(--t2)}
+.mt-res .mt-g{height:3px;margin:12px 0 8px}
+.mt-res .stat{min-height:20px;font-family:var(--f-sys);font-size:13px;color:var(--t1);opacity:0;transition:opacity 400ms var(--e-out)}
+.mt-res.leveled .stat{opacity:1}
+.mt-res .row{display:flex;align-items:baseline;gap:12px;min-height:32px;margin-top:8px;line-height:1}
+.mt-res .row .k{font-size:15px;letter-spacing:.2em;color:var(--t2)}
+.mt-res .row .v{margin-left:auto;font-family:var(--f-sys);font-weight:600;font-size:22px}
+.mt-res .row .ft{margin-left:auto;font-family:var(--f-sys);font-size:15px;color:var(--t2)}
+.mt-res .row .ft+.v{margin-left:0}
+.mt-res .row.tm .v{color:var(--gold)}
+.mt-res .row.tm .ft,.mt-res .by{opacity:0;transition:opacity 400ms var(--e-out)}
+.mt-res .row.tm.on .ft,.mt-res.done .by{opacity:1}
+.mt-res .row.zero{opacity:.55}
+.mt-res .by{text-align:right;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
+.mt-res .ups{margin-top:8px}
+.mt-res .up{display:flex;align-items:baseline;gap:12px;min-height:28px;opacity:0;transform:translateX(-8px);transition:opacity 500ms var(--e-out),transform 700ms var(--e-out)}
+.mt-res .up.in{opacity:1;transform:none}
+.mt-res .up .a{font-size:15px;letter-spacing:.16em;color:var(--gold)}
+.mt-res .up .c{margin-left:auto;font-family:var(--f-sys);font-size:15px;color:var(--t1)}
+.mt-res .want{margin-top:8px;min-height:20px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t1)}
+.mt-res .tip{margin-top:12px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2);opacity:0;transition:opacity 500ms var(--e-out)}
+.mt-res.leveled .tip{opacity:1}
+@keyframes mtPop{0%{transform:scale(1.4);color:var(--gold);text-shadow:0 0 18px rgba(var(--gold-rgb),.9)}60%{color:var(--gold)}100%{transform:scale(1)}}
+
+/* ── 玉鋼を買う（home.js の一枚＝設定と同じ型）：縦の列。1 行＝個数・鍛冶の回数・値段（右端）。一番得な 1 つにだけ紅の点 ── */
+.mt-shop .have{display:flex;flex-direction:column;gap:12px;margin:0 0 12px}
+.mt-shop .have .k{font-size:13px;letter-spacing:.3em;color:var(--t2)}
+.mt-shop .have .v{font-family:var(--f-sys);font-weight:600;font-size:40px;line-height:1;color:var(--gold);display:inline-block;transform-origin:0 80%}
+.mt-shop .have .v.pop{animation:mtPop 900ms var(--e-out)}
+.mt-shop .use{margin:0 0 24px;padding-right:56px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
+.mt-shop .packs{padding-right:56px}
+.mt-shop .pk{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;border-bottom:1px solid rgba(var(--paper-rgb),.14)}
+.mt-shop .pk.best::before{content:'';position:absolute;left:-14px;top:24px;width:6px;height:6px;border-radius:50%;background:var(--beni)}
+.mt-shop .pk .lb{min-width:0}
+.mt-shop .pk .n{font-size:15px;letter-spacing:.16em;color:var(--t2)}
+.mt-shop .pk .n b{font-family:var(--f-sys);font-weight:600;font-size:19px;letter-spacing:0;color:var(--t1);margin-left:4px}
+.mt-shop .pk small{display:block;margin-top:4px;font-family:var(--f-sys);font-size:13px;line-height:1.5;color:var(--t2)}
+.mt-shop .buy{-webkit-appearance:none;appearance:none;background:none;border:0;border-bottom:1px solid rgba(var(--paper-rgb),.5);border-radius:0;margin:0;padding:0 2px;height:44px;min-width:96px;display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap;font-family:var(--f-min);color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity var(--d1) var(--e-out),transform var(--d2) var(--e-out)}
+.mt-shop .buy span{font-size:15px;letter-spacing:.12em;color:var(--t2)}
+.mt-shop .buy b{font-family:var(--f-sys);font-weight:600;font-size:16px;color:var(--t1)}
+.mt-shop .buy.down{opacity:.5;transform:translateX(2px)}
+.mt-shop .buy:disabled span{color:var(--t1)}
+.mt-shop .buy.ok{border-color:rgba(var(--gold-rgb),.7)}.mt-shop .buy.ok span{color:var(--gold)}
+.mt-shop .msg{margin:24px 0 0;padding-right:56px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
+.mt-shop .msg.dev,.mt-shop .msg.got{color:var(--gold)}.mt-shop .msg.warn{color:var(--t1)}
+.mt-shop .note{margin:8px 0 0;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
+@media (prefers-reduced-motion:reduce){.mt-res .lvn.pop,.mt-hud.up .lvn,.mt-shop .have .v.pop{animation:none}}
+
+.mt-res.lose .box{text-shadow:none}   /* 敗北の面は無地の藍墨なので、字の影がにじみの塊に見える */
+.mt-res p,.mt-res .by,.mt-shop small,.mt-shop p{text-wrap:pretty}
+.mt-shop .lb small{display:block}

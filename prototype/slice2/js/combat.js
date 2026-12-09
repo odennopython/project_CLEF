@@ -48,6 +48,7 @@ const DEF = {
 const CFG = {}; for (const k in DEF) CFG[k] = DEF[k][0];
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const metaK = (k) => { const m = R.meta && R.meta.stats ? R.meta.stats() : null; return m && m[k] > 0 ? m[k] : 1; };   // 成長（js/meta.js、docs/110 §4）：命（life）・構え（guard）の倍。受ける傷を割る＝上限を伸ばすのと同じ（P は 0〜100 の割合のまま＝HP バー・視界の端は正しく出る）
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
@@ -443,7 +444,7 @@ function makeSim(o) {
   function enemyDeflect(why) {   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
     slow(0.14, 0.72, 0.22); S.guardUntil = S.gt + 0.26;
     const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) { S.pa.recoil = S.gt; S.pa.deflected = true; }   // deflected：見せ方だけの印（present.js が「弾かれた」の形を出す。かわされた時は出さない）
-    En.B = clamp(En.B + BRK.deflected * wardK(), 0, 100); P.P = clamp(P.P + 3 * C.dmg, 0, 100); P.lastHit = S.gt; S.deflects++; S.lastBlock = -9;
+    En.B = clamp(En.B + BRK.deflected * wardK(), 0, 100); P.P = clamp(P.P + 3 * C.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; S.deflects++; S.lastBlock = -9;
     emit('deflected', { why: why || '', step: S.pa ? S.pa.kind : '' });
     // 弾いた相手は、必ずすかさず斬り返す（docs/01 2026-12-04。旧は読み 0 の定速会は斬り返さず、他は確率＝弾かれても何も来ない時があった）。左右は五分。斬り返しは弾ける
     if (!['broken', 'falling', 'victory', 'defeat'].includes(S.mode)) { S.deflects = 0; S.queue = []; startAction(r() < 0.5 ? 'hangeki' : 'hangekiL'); }
@@ -511,7 +512,7 @@ function makeSim(o) {
       if (MG) En.B = Math.min(En.B, 92);   // 守りの区間では崩れない（崩しは解放の追い抜き・突風が受け持つ。旧は弾きの積み重ねで先に崩れ、解放が 0.15 回／戦しか起きなかった）
       if (En.B >= 100) breakEnemy();
     } else if (res === 'block') {   // 早すぎた：受け（旧作：鈍い火花、0.35m 押される、被害 7×重さ）
-      P.P = clamp(P.P + 7 * mv.w * C.dmg * S.E.dmg, 0, 100); P.lastHit = S.gt; En.B = clamp(En.B + BRK.block * wardK(), 0, 100);
+      P.P = clamp(P.P + 7 * mv.w * C.dmg * S.E.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; En.B = clamp(En.B + BRK.block * wardK(), 0, 100);
       nagiEnd('block'); tween(P, P.x - f.x * 0.35, P.z - f.z * 0.35, 0.18); emit('block', { off: S.guardStart - a.T, why: 'early' });   /* F-1：why は present の 'k' で読める（hit＝early|late|none、block＝early、deflected＝set|read|greed、mash＝連打の躱し） */
       if (P.P >= 100) defeat();
     } else if (res === 'mikiri') {
@@ -521,7 +522,7 @@ function makeSim(o) {
     } else if (res === 'dodge') { a.missed = true; emit('dodge'); if (S.gt < S.readUntil) { S.queue = ['kaeshi']; emit('readDodge'); } }
     else if (res === 'miss') { a.missed = true; En.B = clamp(En.B + BRK.whiff * S.E.brk * wardK(), 0, 100); En.lastPressure = S.gt; emit('miss', { name: a.name, d: f.d }); }   // 空を切らせる＝相手の体幹が少し乱れ、息を継げない
     else {
-      P.P = clamp(P.P + (22 + 13 * mv.w) * (a.greed ? 1.5 : 1) * C.dmg * S.E.dmg * (1 - EASE.dmg * S.ease), 0, 100); P.lastHit = S.gt; S.chain = 0;
+      P.P = clamp(P.P + (22 + 13 * mv.w) * (a.greed ? 1.5 : 1) * C.dmg * S.E.dmg * (1 - EASE.dmg * S.ease) / metaK('life'), 0, 100); P.lastHit = S.gt; S.chain = 0;
       S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true };
       tween(P, P.x - f.x * 0.6, P.z - f.z * 0.6, 0.2);
       const g = a.T - S.guardStart, why = (g > C.guardWin && g < 1 ? 'early' : (g < -(C.late + 0.06) && g > -0.5 ? 'late' : 'none'));

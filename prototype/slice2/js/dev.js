@@ -147,6 +147,7 @@
     r9.appendChild(el('button', 'b', '版を見る', () => { const K = window.__kzsw; if (!K) return swShow(null); K.state().then(swShow); }));
     r9.appendChild(el('button', 'b', '新しい版を探す', () => { const K = window.__kzsw; if (!K) return swShow(null); refs.sw.textContent = '探しています…'; K.check().then((r) => { swShow(r); if (r && r.next) K.promote().then((q) => { if (q && q.promoted) location.reload(); }); }); }));   // 見つけたら差し替えて読み直す
     r9.appendChild(el('button', 'b warn', 'キャッシュを消して読み直す', () => { const K = window.__kzsw; if (K) K.clear(); else location.reload(); }));
+    for (const f of (R.devExt || [])) { try { f({ sec, line, el, root }); } catch (e) { pushLog('E', ['欄の追加に失敗', e]); } }   // 他の担当の欄（成長と通貨＝meta.js など）：R.devExt に関数を足す
     // 開く前の既定の選択：今のステージ・組
     const S0 = R.stages; st.stage = S0 && S0.ring ? 'ring' : (S0 && S0.n) || 1; const rs = R.state || {}; st.set = clamp((rs.set | 0) + 1, 1, 11); st.foe = clamp((rs.foe | 0) + 1, 1, 2);
   }
