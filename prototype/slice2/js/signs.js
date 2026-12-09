@@ -182,7 +182,8 @@ export function makeSigns(o) {
   }
   // (1) 向かう先と道の灯（1 つの形・描画 1 回）
   let fest = null;
-  if (DEF && !OFF && !Q.has('nofest')) { const G = builder(); DEF.build(G); if (DEF.sc) G.scale(DEF.sc); const D0 = G.done(), t0 = D0.tris, v0 = D0.g.attributes.position.count, PA = DEF.pathA, K = Math.ceil((DEF.D0 + 12 - PA) / DEF.SP) + 2;   // 道の灯は向かう先の足元（PA）からカメラの少し先までに要る数だけ
+  const DJ = Q.has('dojo') && !(Q.get('dojobg') === '0');   // 修練の場（docs/118 §7）：向かう先は無い（高架の下の稽古場。?dojobg=0 で前の街と祭り）
+  if (DEF && !OFF && !Q.has('nofest') && !DJ) { const G = builder(); DEF.build(G); if (DEF.sc) G.scale(DEF.sc); const D0 = G.done(), t0 = D0.tris, v0 = D0.g.attributes.position.count, PA = DEF.pathA, K = Math.ceil((DEF.D0 + 12 - PA) / DEF.SP) + 2;   // 道の灯は向かう先の足元（PA）からカメラの少し先までに要る数だけ
     for (let k = 0; k < K; k++) DEF.path(G, PA + k * DEF.SP); const t1 = G.done().tris; if (FLOW[SN] && !Q.has("noflow")) FLOW[SN](G);   // ?noflow で流れ物だけ切る
     const F = G.done();
     if (DEF.x) { const P = F.g.attributes.position, B = F.g.attributes.aB, K4 = F.g.attributes.aK; for (let i = v0; i < P.count; i++) { if (K4.getX(i) > 3.5) B.setX(i, B.getX(i) - DEF.x); else P.setX(i, P.getX(i) - DEF.x); } }   // 道の灯と流れ物は道（x＝0）に対して置く。向かう先だけが横（DEF.x）にずれる（S3〜S5 で道の灯が路面の上に立ち、流れ物が人物に掛かっていた：docs/78 §61）
