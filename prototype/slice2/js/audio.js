@@ -54,6 +54,8 @@
     glint: { f: ['glint'], lv: 0.45, jit: 0, pri: 2 },
     clap: { f: ['clap'], lv: 0.75, jit: 0.02, pri: 3, verb: 0.3 },
     nearmiss: { f: ['nearmiss'], lv: 0.45, jit: 0.05, pri: 1, L: 'move' },
+    // 鳥の飛び立ちの羽音（'sk:flush'、docs/122 §9.8）：n 羽を重ねるので同時の数は 6 まで
+    flap_hato: { f: ['flap_hato_a', 'flap_hato_b', 'flap_hato_c'], lv: 0.25, jit: 0.06, gj: 2, nr: 1, cap: 6, pri: 0, amb: 1 }, flap_suzume: { f: ['flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], lv: 0.22, jit: 0.06, gj: 2, nr: 1, cap: 6, pri: 0, amb: 1 },
     gapopen: { f: ['gapopen'], lv: 0.3, jit: 0, pri: 1 },
     tap: { f: ['tap'], lv: 0.3, jit: 0.05, pri: 0, L: 'ui' },
     rally: { f: ['rally'], lv: 0.6, jit: 0, pri: 3 },
@@ -84,8 +86,8 @@
   // 読む組：全ステージ共通（最初の触れの直後に、戦いの音から先に）＋ステージごと
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'perfect', 'ukeru', 'early', 'late', 'wind_ret', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'tell', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
   const CORE2 = ['guard', 'uke', 'blocked', 'hurt', 'finisher', 'ret_swell', 'down', 'break', 'core', 'whoosh', 'dodge', 'ollie', 'land', 'thunk', 'roll', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter',
-    'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'quench'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす。quench：鍛冶場（どのページからも開く）
-  const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank'], 2: ['crow', 'furin_noki', 'maneki', 'gust'], 3: ['crow', 'clank', 'gust', 'koiguchi'], 4: ['creak', 'flap', 'clank', 'gust'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
+    'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'quench', 'ear_lo', 'ear_mid', 'ear_hi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす。quench：鍛冶場（どのページからも開く）
+  const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'], 2: ['crow', 'furin_noki', 'maneki', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 3: ['crow', 'clank', 'gust', 'koiguchi', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 4: ['creak', 'flap', 'clank', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
   const BEDS = { 0: ['wind_soft', 'wind_strong', 'town'], 1: ['wind_soft', 'wind_strong', 's1_cicada', 'town', 's2_hayashi'], 2: ['wind_soft', 'wind_strong', 's2_abura', 's2_higu', 's2_crowd', 's2_hayashi'],
     3: ['wind_soft', 'wind_strong', 's3_river', 's3_mushi'], 4: ['wind_strong', 'howl', 's4_rain', 's4_roof'], 5: ['wind_strong', 'howl', 's4_rain', 's5_sea', 's5_storm', 's5_dawn'] };
@@ -323,7 +325,7 @@
     if (!nr || a.length < 2) return pick(a); const c = a.filter((x) => x !== lastF[name]); return pick(c.length ? c : a); };
   // 同じ名の替え音どうしの音量の揃え（最大の瞬間の音量 M を測って、一番大きい替えに合わせる。2026-12-07 統括：hit_b が 3.5dB、parry_c が 1.8dB 小さく、当たりの強さがくじ引きで揺れていた。docs/98 J）
   //   2026-12-09：弾きは作り直した（parry_b −0.4dB・parry_c −1.0dB）、回り斬り mawari_d −0.5dB（docs/122 §9）
-  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06 };
+  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06, flap_hato_b: 2.6 };
   const layerIn = (k) => (k && LD[k] ? LG[k] : LG.combat);
   // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at・o.layer（群れを替える）・o.vary（揺れの量。false＝揺らさない、既定 1）を足せる
   function fire(name, o) {
@@ -550,6 +552,7 @@
     windTone(now);
     if (nagi.on && now - nagi.t0 > 5) nagiEnd(false);   // 安全：凪が解けなかった時
     roll(now, fight);
+    earWind(now);   // 耳元の風（docs/121 §6.0 の 1、docs/122 §9.8）
     if (floor && !paused) events(now, fight);
   }
   // 車輪：転がりのループ（速さで再生の速さと音量）と、継ぎ目の「コトン」（前輪→後輪、軸間 0.54m÷流速）。継ぎ目は路面の絵と同じ式（R.roadSeams）
@@ -562,6 +565,36 @@
     const z0 = ro.z, z1 = ro.z - v * 0.25; if (z0 > seamLast + 0.5) seamLast = 1e9;
     for (const sm of R.roadSeams(z1, z0)) { if (sm.z >= seamLast - 1e-3 || ro.x < sm.x0 || ro.x > sm.x1) continue; seamLast = sm.z; const t = now + Math.max(0, (z0 - sm.z) / v), lv = Math.min(1.3, Math.pow(k, 0.6));
       fire('thunk', { at: t, gain: lv, dest: ambIn }); fire('thunk', { at: t + 0.54 / v, gain: lv * 0.75, dest: ambIn }); }
+  }
+  // 自分が切る風（docs/121 §6.0 の 1。質感 A の 1 回目の雑音の合成を差し戻した後、録音で。R.sk.on('wind') が偽なら鳴らさない）：天気の風（wind_soft・wind_strong＝R.windLevel）とは別に、滑る速さそのものが耳元で鳴らす風。
+  //   流速で音量（7→12.25 m/秒 で約 +8dB）と帯域（中心 520→840Hz、上の切り 3.4→5.2kHz）が上がり、加速の間は少し先に膨らむ（R.sk.a）。止まり・勝った後・負けでは引く。追い風の時は見かけの風の分だけ弱める。
+  //   2026-12-09（音の担当、docs/122 §9.8）：作った雑音と揺れの発振器をやめ、録った風 3 本（ear_lo＝風が吹く 1、ear_mid＝自転車で坂を下る空気 20108、ear_hi＝風が吹く 2＋20108 を高く）を
+  //   流速で重ねて切り替える（等電力。遅い 4m/秒＝lo、8m/秒＝mid、12.5m/秒＝hi）。再生の速さも流速で 0.92→1.1 倍（風の擦れが上がる）。一定の「サー」にしないのは素材の揺れと、3 本の入れ替わり。
+  //   風の束（windG）に乗る＝凪（一拍）で消え、スローで遠のき、効果音の音量と消音スイッチに従う。ループは roll と同じ前後 0.1 秒ののりしろ
+  const EAR = ['ear_lo', 'ear_mid', 'ear_hi'], EAR_N = { ear_lo: 6, ear_mid: 6, ear_hi: 5 };
+  let ear = null;
+  function earWind(now) {
+    const on = !(R.sk && R.sk.on) || R.sk.on('wind'), ro = R.roll, ph = R.state && R.state.phase, live = on && !!ro && (ph === 'duel' || ph === 'intro') && !paused && now >= ambMute, v = live && isFinite(ro.v) ? ro.v : 0;
+    if (!ear) { if (!live || !EAR.every((n) => buf[n])) { if (live) for (const n of EAR) if (!buf[n] && !loading[n]) decode(n); return; }
+      const g = gainNode(0, windG), lp = filt('lowpass', 3400, 0.5, g), bp = filt('bandpass', 520, 0.45, lp), L = {};
+      for (const n of EAR) { const src = ctx.createBufferSource(), lg = gainNode(0, bp); src.buffer = buf[n]; src.loop = true; src.loopStart = 0.1; src.loopEnd = 0.1 + EAR_N[n]; src.connect(lg); src.start(now, 0.1 + Math.random() * (EAR_N[n] - 0.2)); L[n] = { src, g: lg }; }
+      ear = { g, bp, lp, L, v: 0, gv: 0, fc: 520, w: [0, 0, 0] }; }
+    const k = v / 7, a = clamp((R.sk && R.sk.a) || 0, -6, 10), back = Math.max(0, windDir) * windL();
+    const gv = v < 0.3 ? 0 : Math.min(2.4, 0.85 * Math.pow(k, 1.7) * (1 - 0.35 * back) * (1 + 0.05 * Math.max(0, a))), fc = clamp(520 * Math.pow(Math.max(0.2, k), 0.85) * (1 + 0.03 * Math.max(0, a)), 220, 1500);
+    const s = clamp((v + 0.3 * Math.max(0, a) - 4) / 8.5, 0, 1) * 2, w = [Math.cos(Math.min(1, s) * Math.PI / 2), s <= 1 ? Math.sin(s * Math.PI / 2) : Math.cos((s - 1) * Math.PI / 2), s <= 1 ? 0 : Math.sin((s - 1) * Math.PI / 2)], rt = 0.92 + 0.18 * s / 2;
+    ear.g.gain.setTargetAtTime(gv, now, gv > ear.gv ? 0.07 : 0.22); ear.bp.frequency.setTargetAtTime(fc, now, 0.1); ear.lp.frequency.setTargetAtTime(2100 + 1300 * Math.min(2.4, k), now, 0.12);
+    EAR.forEach((n, i) => { const l = ear.L[n]; l.g.gain.setTargetAtTime(w[i], now, 0.25); l.src.playbackRate.setTargetAtTime(rt, now, 0.3); });
+    ear.v = v; ear.gv = gv; ear.fc = fc; ear.w = w;
+  }
+  if (R.sk || (R.sk = {})) R.sk.windStat = () => (ear ? { g: +ear.gv.toFixed(3), fc: Math.round(ear.fc), w: ear.w.map((x) => +x.toFixed(2)) } : null);
+  // 鳥が飛び立つ羽音（sk_presence.js の 'sk:flush' {kind, x, z, n, side}）：録った羽ばたき（鳩 3 種・雀 3 種。鴎は鳩を 0.8 倍＝素材待ち）を、n 羽の分だけ少しずつずらして重ねる。
+  //   1 羽目が一番大きく、後ろほど小さく遅れる（間 40〜90ms、雀は短く）。直前と同じ替えを選ばない・高さ ±6%・音量 ±2dB。床（ambIn）へ。予兆の 0.3 秒の内と、曲の抜けの間は鳴らさない
+  function skFlush(d) {
+    if (!ctx || !bedsOn || paused) return; const now = ctx.currentTime; if (now < ambMute || now - tellT < 0.3) return;
+    const kind = d && d.kind, nm = kind === 'suzume' ? 'flap_suzume' : 'flap_hato', small = kind === 'suzume', n = clamp((d && d.n) | 0 || 4, 1, 6), base = kind === 'kamome' ? 0.8 : 1;
+    const pan = clamp(((d && d.side) || 0) * 0.6, -1, 1); let t = now + 0.02;
+    for (let j = 0; j < n; j++) { fire(nm, { at: t, gain: Math.pow(0.8, j), rate: base, pan: clamp(pan + rnd(-0.15, 0.15), -1, 1) }); t += (small ? 0.04 : 0.06) * rnd(0.8, 1.5); }
+    COUNT.sk_flush = (COUNT.sk_flush || 0) + 1;
   }
   // ステージの出来事（ときどき鳴る小さな音。予兆の前後 0.6 秒は鳴らさない＝予兆と取り違えない）
   const EV = { crow: 0, furin: 0, clank: 0, taiko: 0, creak: 0, flap: 0, gull: 0, init: false };
@@ -689,6 +722,7 @@
     B.on('k', (ev) => { const t = ev && ev.type; if (!t || !nagi.on) return; if (t === 'cut' || t === 'issen') nagiEnd(true); else if (t === 'hit' || t === 'whiff' || t === 'evaded' || t === 'eblock' || t === 'deflected' || t === 'fightEnd' || t === 'defeat' || t === 'block') nagiEnd(false); });
     B.on('wind:dir', (d) => { if (d && typeof d.dir === 'number') windDirT = clamp(d.dir, -1, 1); });
     B.on('wind:gust', (d) => gust(d));
+    B.on('sk:flush', (d) => skFlush(d));   // 鳥の飛び立ちの羽音（docs/121 §6.0 の 2、docs/122 §9.8）
     B.on('k', (ev) => { if (ev && ev.type === 'kuzushi' && live() && !hidden) fire('core', { gain: 0.38, rate: 0.7 }); });   // 崩し切りの鈍い胴（B-1 §7）：break（割れ・高域が主）に芯を 0.7 倍の速さで（120Hz〜400Hz が +6dB）
     B.on('k', (ev) => { if (!ev || !ctx) return; if (ev.type === 'defeat') { lostOn = true; musicBus.gain.cancelScheduledValues(ctx.currentTime); musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.04); } else if (ev.type === 'fightStart' && lostOn) { lostOn = false; applyLevels(); } });   // 負け：曲が切れる（0.04 秒の時定数）
     B.on('gameover', () => { lostOn = false; A.setMood('lose'); });

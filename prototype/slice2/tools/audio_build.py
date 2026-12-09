@@ -170,6 +170,14 @@ def build_sfx():
     #   鈍い打撃（Kenney impactPunch_heavy・impactWood_heavy）の 180Hz〜900Hz の 0.15 秒（止め 0.11〜0.15 秒の内に山）。大きい斬り・崩し切りに audio.js が重ねる
     sfx('core', [L('k:impact-sounds/impactPunch_heavy_000', dur=0.15, hp=180, lp=900, fo=0.06), L('k:impact-sounds/impactWood_heavy_000', dur=0.15, db=-4, hp=200, lp=1200, fo=0.06)],
         how='鈍い打撃（impactPunch_heavy_000、180Hz〜900Hz）＋木の重い打撃（impactWood_heavy_000、200Hz〜1.2kHz、−4dB）の頭 0.15 秒')
+    # ── 鳥の飛び立ちの羽音（docs/121 A-1 の望み、docs/122 §9.8。'sk:flush' で audio.js が n 回ずらして重ねる）。質感 A の 1 回目の雑音の打ちを置き換える
+    #   鳩（S1）＝1 羽が近くで飛び立つ録音 2 つ（689998・207387）と群れ（616623）。雀（S2・S3）＝茂みの中の雀の羽ばたき（543773）と餌台の小鳥（574659）。鴎（S5）は鳩を 0.8 倍で鳴らす（素材待ち）
+    sfx('flap_hato_a', [L('fs:689998', t0=0.82, dur=0.75, hp=250, fi=0.01, fo=0.25)], how='鳩が近くで飛び立つ（689998）の 0.82 秒から 0.75 秒（250Hz 高域通過）', rms=-14)
+    sfx('flap_hato_b', [L('fs:207387', t0=0.3, dur=0.6, hp=250, fi=0.005, fo=0.25)], how='鳩の飛び立ち（207387）の 0.3 秒から 0.6 秒', rms=-14)
+    sfx('flap_hato_c', [L('fs:616623', t0=1.15, dur=1.0, hp=250, fi=0.02, fo=0.4)], how='鳩の群れの飛び立ち（616623）の 1.15 秒から 1 秒', rms=-14)
+    sfx('flap_suzume_a', [L('fs:543773', t0=0.42, dur=0.45, hp=400, fi=0.01, fo=0.15)], how='茂みの中の雀の羽ばたき（543773）の 0.42 秒から 0.45 秒（400Hz 高域通過）', rms=-14)
+    sfx('flap_suzume_b', [L('fs:543773', t0=2.1, dur=0.45, hp=400, fi=0.01, fo=0.15)], how='同（543773）の 2.1 秒から 0.45 秒', rms=-14)
+    sfx('flap_suzume_c', [L('fs:574659', t0=30.15, dur=0.7, hp=400, fi=0.01, fo=0.2)], how='餌台の小鳥の羽ばたき（574659）の 30.15 秒から 0.7 秒', rms=-14)
     # ── 振り・風切り
     sfx('slash_a', [L('sel:katana-gesture1', dur=0.5, fo=0.15)], how='刀の素振り 1')
     sfx('slash_b', [L('sel:katana-gesture2', dur=0.5, fo=0.15)], how='刀の素振り 2')
@@ -240,6 +248,25 @@ def roll():
     y = np.concatenate([lp[-G:], lp, lp[:G]])
     y = y * 10 ** ((-16 - 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12)) / 20); y = limit(y, -1)
     enc(y, os.path.join(OUT, 'sfx', 'roll.mp3'), '96k')
+
+# ───────── 耳元の風（docs/121 A-1 の望み、docs/122 §9.8）：流速で重ねて切り替える 3 本のループ。audio.js の earWind が鳴らす ─────────
+#   質感 A の 1 回目は雑音を作って鳴らしていた（決まり 1 に反する）。録った風に置き換える：遅い＝効果音ラボ「風が吹く 1」（250Hz〜2kHz が 95%）、
+#   中＝自転車で坂を下る時のマイクの上を過ぎる空気（freesound 20108、CC0）、速い＝「風が吹く 2」（2〜8kHz が 21%）に 20108 を 1.25 倍で重ねる。
+#   ループは roll と同じ形：n 秒を等電力 xf 秒で輪にし、前後 0.1 秒ののりしろ（loopStart=0.1、loopEnd=0.1+n）。RMS −20dBFS（作っていた雑音と同じ）
+def eloop(name, layers, n, xf, hp, lp, how):
+    rec('sfx/' + name + '.mp3', 'sfx', layers, how)
+    if ONLY and name not in ONLY: return
+    x = filt(mix(layers), lp, hp); N = int(n * SR); lp_ = loop_xf(x[:N + int(xf * SR)], N, xf); G = int(0.1 * SR)
+    y = np.concatenate([lp_[-G:], lp_, lp_[:G]])
+    y = y * 10 ** ((-20 - 20 * np.log10(np.sqrt((y ** 2).mean()) + 1e-12)) / 20); y = limit(y, -2.5)
+    enc(y, os.path.join(OUT, 'sfx', name + '.mp3'), '64k')
+
+def ear():
+    L = layer
+    eloop('ear_lo', [L('sel:wind1', t0=30.0, dur=7.5, fi=0.01, fo=0.01)], 6.0, 1.2, 200, 4000, '耳元の風・遅い：効果音ラボ「風が吹く 1」の 30 秒から 6 秒をループに（200Hz〜4kHz）')
+    eloop('ear_mid', [L('fs:20108', t0=2.0, dur=7.5, fi=0.01, fo=0.01)], 6.0, 1.2, 200, 6000, '耳元の風・中：自転車で坂を下る時、マイクの上を過ぎる空気（20108）の 2 秒から 6 秒をループに（200Hz 高域通過）')
+    eloop('ear_hi', [L('sel:wind2', t0=20.0, dur=6.5, fi=0.01, fo=0.01), L('fs:20108', t0=11.0, dur=6.5, db=-4, rate=1.25, fi=0.01, fo=0.01)], 5.0, 1.2, 300, 7000,
+          '耳元の風・速い：効果音ラボ「風が吹く 2」の 20 秒から＋20108 を 1.25 倍・−4dB で重ね、5 秒をループに（300Hz〜7kHz）')
 
 # ───────── 残響の形（畳み込みの応答。audio.js の送りの残響。docs/122 §5 P1・§9） ─────────
 #   仮：freesound 724672「1.87s McDonald Alley (Impulse Response)」（djericmark、CC0）の試聴の MP3（有損失、約 174kbps）から作った。オーナーが元の WAV を取ったら、同じ加工で差し替える。
@@ -384,6 +411,6 @@ def write_licenses():
     open(os.path.join(OUT, 'CREDITS.md'), 'w').write('\n'.join(md))
 
 if __name__ == '__main__':
-    build_sfx(); roll(); ir(); build_amb(); build_music(); write_licenses()
+    build_sfx(); roll(); ear(); ir(); build_amb(); build_music(); write_licenses()
     tot = sum(os.path.getsize(os.path.join(OUT, r['file'])) for r in MAN if os.path.exists(os.path.join(OUT, r['file'])))
     print('files', len(MAN), 'bytes', tot)

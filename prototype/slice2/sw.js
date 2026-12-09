@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'ac7d947c92f9';
+const BUILD = '086c90472fd5';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -156,9 +156,18 @@ const ASSETS = [
   'assets/audio/sfx/dodge.mp3',
   'assets/audio/sfx/don.mp3',
   'assets/audio/sfx/down.mp3',
+  'assets/audio/sfx/ear_hi.mp3',
+  'assets/audio/sfx/ear_lo.mp3',
+  'assets/audio/sfx/ear_mid.mp3',
   'assets/audio/sfx/early.mp3',
   'assets/audio/sfx/finisher.mp3',
   'assets/audio/sfx/flap.mp3',
+  'assets/audio/sfx/flap_hato_a.mp3',
+  'assets/audio/sfx/flap_hato_b.mp3',
+  'assets/audio/sfx/flap_hato_c.mp3',
+  'assets/audio/sfx/flap_suzume_a.mp3',
+  'assets/audio/sfx/flap_suzume_b.mp3',
+  'assets/audio/sfx/flap_suzume_c.mp3',
   'assets/audio/sfx/furin.mp3',
   'assets/audio/sfx/furin_noki.mp3',
   'assets/audio/sfx/gapopen.mp3',
