@@ -196,27 +196,28 @@ void main(){
   float crkA = 0.;
   #ifdef USE_CRK
   if (uCrack.x > .001 && vCrkL > .01) {   // 得物の崩れ：裂け目の光（縁が欠けたぎざぎざの縦の割れ）、裂けて覗く内側、根から握りへ先走る細い罅。とどめが入る間は白熱して脈打つ
-    float k = uCrack.x, gd = step(uCrack.y, -.05), g = max(uCrack.y, 0.), t = vCrkT, s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(abs(uCrack.z)*10.);
+    float k = uCrack.x, g = max(uCrack.y, 0.), gg = smoothstep(.5, .9, g), cr = smoothstep(.15, .35, g)*(1. - gg), t = vCrkT,   /* gg＝金（とどめが入る：光の値が 1 へ）、cr＝暗い紅（崩れる直前：signs.js が光の値を 0.35 にする段） */ s0 = 1. - (.14 + .72*k), hair = s0 - .1 - .12*k, pl = .5 + .5*sin(abs(uCrack.z)*10.);
     float fw = fwidth(vUv.y) + fwidth(vUv.x)*.3 + 1e-5;
     float cl = .045 + .02*vCrkL, ci = floor(vUv.x/cl), fr = fract(vUv.x/cl);
     float jag = (hash(ci*2.3) - .5)*.006 + (fr - .5)*(hash(ci*5.9) - .5)*.012;                      // 区切りごとに折れ曲がる裂け目（ぎざぎざ）
     float bite = step(hash(ci*3.17 + 1.3), .25 + .5*k)*smoothstep(.05, .35, fr)*(1. - smoothstep(.65, .95, fr));   // 欠けた所は裂け目が太い（縁が欠けて光が覗く）
     float sh = clamp((.9 - vCrkL)/.5, 0., 1.);                                                       // 短い得物（猫足の刃 0.36m）ほど：割れを太く・途切れを減らし・強く光らせる（形には依らず長さだけで決まる）
-    float w = max((.003 + .005*k + .005*bite)*(1. + 1.4*sh), fw*(2.2 + 1.6*sh));
+    float w = max((.003 + .005*k + .005*bite)*(1. + 1.4*sh), fw*(2.2 + 1.6*sh)*(1. + .6*(1. - gg)));   // 光らない間は、小さく映る得物ほど線を太くして読ませる（強めて光らせない）
     float m = (1. - smoothstep(w*.55, w*1.25, abs(vUv.y - jag)))*step(hair, t)*mix(.55, 1., smoothstep(hair, s0, t));
     m *= max(step(hash(ci*1.71 + .4), .45 + .4*k + .35*sh)*(.45 + .55*hash(ci*6.3)), bite);                  // 割れの線は区切りごとに途切れ、明るさも揃わない（一本の光の棒に見せない）
     float bi = floor(vUv.x/(cl*1.7)), bc = (bi + .5)*cl*1.7;                                          // 枝の罅：裂けの所々から横へ
     if (t > s0 && hash(bi*4.7) < .3 + .5*k) m = max(m, (1. - smoothstep(w*.4, w*1.1, abs(vUv.x - bc - abs(vUv.y)*(hash(bi*8.1) - .5)*2.)))*(1. - smoothstep(.006, .02 + .01*k, abs(vUv.y))));
     float inner = gl_FrontFacing ? 0. : step(s0 - .02, t);                                            // 裂けて覗く内側（閉じた形の裏の面は、裂けの中でしか見えない）
     vec3 hot = mix(vec3(2.6, 2.3, 1.8), vec3(3.4, 2.1, .9), .3 + .7*g)*(.9 + 1.1*k + g*(1.6 + 1.8*pl));
-    hot *= mix(1., .1, gd);   // uCrack.y が負＝守りの区間の「光らない割れ」（質感 B、docs/121 B-8：裂け目の内側の白熱は、割れ 0.85・光 0 でも橙〜白に強く光り、まだ斬れない相手で「とどめが入る」と紛れた）
     float mpp = length(fwidth(vWp)); hot *= clamp(mpp/.0045, 1., mix(1.5 + 1.4*sh, 2.6 + .9*sh, g));                              // 画面で小さい得物ほど強く光らせる（ブルームのにじみで、細い刃でも遠目に読める。寄りの画では増やさない）
     // 表の面の割れ線は焦げた暗い線（芯だけ熾火の色）＝光るのは裂け目の内側だけ。とどめでも得物の表は光らない（光の棒に見せない。割れて開いた形が光の縁取りで読める）
     float core = m*(1. - smoothstep(w*.12, w*.5, abs(vUv.y - jag)));
     col *= 1. - .82*m;
-    col += vec3(1.6, .55, .18)*core*(.35 + .5*k)*(1. - inner);
+    // 色の言葉（docs/01、統括 2026-12-09）：白＝弾きの閃き、金＝とどめが入る時だけ。割れの内側は、光の値が 0 の間は光らない（地より暗い割れ目）。崩れる直前は暗い紅（HDR にしない）。とどめが入る時だけ金の白熱。
+    //   旧：内側は光の値が 0 でも割れの値に比例して白熱した（割れ 0.85 で約 1.8 倍の HDR）＝まだ斬れない相手の得物が橙〜白に光り、金の合図と紛れた（docs/121 B-8）
+    col += vec3(1.6, .55, .18)*core*(.35 + .5*k)*(1. - inner)*gg + vec3(.38, .05, .04)*core*cr*(1. - inner);
     crkA = inner*.95;
-    col = mix(col, hot, crkA);
+    col = mix(col, mix(mix(col*.16, vec3(.34, .045, .04), cr), hot, gg), crkA);
   }
   #endif
   if (uKind > 7.5 && uKind < 8.5) { col *= 1. - .75*uBoard.y; col += base*uBoard.x*1.7; }   // 板の裏の帯：自分の傷で暗くなり、深手では拍で明滅（signs.js）

@@ -110,7 +110,7 @@ export function makeHeavy(o) {
   // 罅：受けた数 n、要る数 of。1 回ごとに 1 段（0.2＋0.65×n÷(of−1)）。欠片は signs.js が値の跳びで飛ばす（既存）
   R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; { const q = clamp(d.n / (d.of - 1), 0, 1); H.hibi = { e, c: 0.2 + 0.65 * q }; } count('hibi'); });   // 割れの値：1 回目 0.36 → 最後の 1 回の前 0.85。光らせない（金の光は「とどめが入る」の合図。守りの区間で出すと意味が壊れ、予兆の閃きも埋めた＝統括の B-7 の判定）   // g＝裂け目の光の段（1 回目から薄く光り、回を追って強く。最後の 1 回の前は「とどめが入る」の光）
   const hibiStep = () => { const G = R.signs && R.signs.st; if (!G) return; const B = H.hibi; if (!B || off('hibi') || B.e !== getEnemy() || B.e.disposed) { if (H.hibiOn) { G.force = null; H.hibiOn = false; } if (B && (B.e !== getEnemy() || B.e.disposed)) H.hibi = null; return; }
-    const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; const br = !!(en && en.st === 'broken'); G.force = [br ? Math.max(po, B.c) : Math.min(0.85, Math.max(po, B.c)), br]; H.hibiOn = true; const rec = G.crack && G.crack.get(B.e); if (rec && !br) rec.g = -0.5; };   // 光の値を負に＝shade.js の「光らない割れ」の印（signs.js が毎コマ 0 へ寄せるので入れ直す）   // 守りの区間の間は 0.85 まで（0.86 を越えると signs.js が薄い光を付ける）。崩れきった時だけ既存の光   // signs.js は光を毎コマ 0 へ寄せるので、段の値を毎コマ入れ直す
+    const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; const br = !!(en && en.st === 'broken'); G.force = [br ? Math.max(po, B.c) : Math.min(0.85, Math.max(po, B.c)), br]; H.hibiOn = true; };   // 守りの区間の間は 0.85 まで（0.86 を越えると signs.js が薄い光を付ける）。崩れきった時だけ既存の光   // signs.js は光を毎コマ 0 へ寄せるので、段の値を毎コマ入れ直す
   const siegeEnd = () => { if (H.siege) H.siege.p = 0; };
   R.bus.on('mod:release', siegeEnd); R.bus.on('mod:off', siegeEnd); R.bus.on('mod:on', () => { H.siege = null; });
   // ── entry：ボスの登場 ──
