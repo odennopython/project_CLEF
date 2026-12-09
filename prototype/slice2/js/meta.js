@@ -10,6 +10,7 @@
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
   const KEY = 'kazekiri.meta.v1', MAX = 60;
+  const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
 
@@ -205,7 +206,7 @@
     h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';
-    if (!P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
+    if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el);
     // 一か所の驚き（docs/125 §14）：五つの景は一日の時刻の順（昼→西日→宵→雨の夜→夜明け前）。クリアすると、次の景の空が画の上から差してくる＝日が進む。字は足さない。最後の景（終幕がある）とエンドレスには出さない
     if (kind === 'clear' && !ring && S && S.defs && S.defs[(n | 0) + 1] && R.home && R.home.sky && R.home.sky[(n | 0) + 1]) { const c = R.home.sky[(n | 0) + 1], sk = $('div', 'nx-sky');
@@ -293,6 +294,7 @@
   // ── 「玉鋼を買う」：包み 4 つ（値段は仮）。入口はホームの玉鋼と、玉鋼が足りない所（R.meta.openShop()）だけ（docs/110 §8）。戻ると来た画面へ（home.js の一枚の型）。
   //   本物の支払いはまだ無い＝通常は「準備中」、開発者モードでは買えた時の流れを試せる。急かす物（期限・残り時間・限定）は置かない
   const packsOf = (n) => { const c = cost(), tens = Math.floor(n / c.ten), ones = Math.floor((n - tens * c.ten) / c.one);   // 鍛冶の回数に直す（1 行。行の幅いっぱいに置く）
+    if (UI3) return `一振り ${fmt(Math.floor(n / c.one))} 回分`;   // 一つの単位で（docs/129）
     return tens ? `十振り ${tens} 回${ones ? `と一振り ${ones} 回` : ''}ぶん` : `一振り ${ones} 回ぶん`; };
   const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
   // docs/125 §14：Web は買えないので、買う列を出さない（押すと「準備中」になるボタンを 4 つ並べない）。「準備中」は 1 行だけ。アプリは StoreKit の値段。開発者モードは仮の値段で試せる
@@ -300,8 +302,8 @@
     const { body } = H.sheet('shop', 'mt-shop', '玉鋼を買う', from, { back: '戻る' });
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), sell = store || dev;
-    const have = $('div', 'have', `<span class="k">持っている玉鋼</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
-    const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
+    const have = $('div', 'have', `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
+    const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
     const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
     for (const pk of PACKS) {
@@ -324,7 +326,7 @@
     const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>買う</span><b>${pr}</b>` : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     body.appendChild(list); body.appendChild(msg);
-    if (store) { body.appendChild(spent); body.appendChild($('p', 'note', '買った玉鋼に期限はありません。')); }
+    if (store) { body.appendChild(spent); if (!UI3) body.appendChild($('p', 'note', '買った玉鋼に期限はありません。')); }
     else if (dev) body.appendChild($('p', 'note', '値段は仮です。'));
     return true; };
 
