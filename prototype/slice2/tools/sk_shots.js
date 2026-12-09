@@ -9,10 +9,11 @@ const OUT = path.join(SLICE2, 'shots', 'sk'); fs.mkdirSync(OUT, { recursive: tru
   const N = { 1: 13, 2: 0, 3: 0, 4: 0, 5: 0 }; void N;
   // 戦いの数を先に読む（ステージごとに違う）
   const probe = await open(b, 390, 844, 1, `autostart&seed=7&q=low&noteach&fresh&stage=${stage}`); const nF = await probe.p.evaluate(() => window.__slice.R.combat.FIGHTS.length); await probe.p.close();
-  const duel = process.env.DUEL ? +process.env.DUEL : scene === 'bossin' ? nF - 1 : scene === 'clear' ? nF : Math.max(1, nF - 3), SEC = scene === 'clear' ? 11 : scene === 'lose' ? 8 : scene === 'inset' ? 7 : 9;   // inset＝組の途中のとどめ（DUEL＝何戦目かを環境変数で）
+  const duel = process.env.DUEL ? +process.env.DUEL : scene === 'bossin' ? nF - 1 : scene === 'clear' ? nF : Math.max(1, nF - 3), SEC = (scene === 'clear' ? 11 : scene === 'lose' ? 8 : scene === 'inset' ? 7 : 9) && (+process.env.SEC || (scene === 'clear' ? 11 : scene === 'lose' ? 8 : scene === 'inset' ? 7 : 9));   // inset＝組の途中のとどめ（DUEL＝何戦目かを環境変数で）
   const { p, errs } = await open(b, 390, 844, 1, `autostart&seed=7&q=high&noteach&fresh&stage=${stage}&duel=${duel}${extra ? '&' + extra : ''}`);
   await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 1500; i++) { L.tick(1 / 60, false); const S = L.R.combat.sim(); if (S && S.mode === 'stalk') break; } for (let i = 0; i < 20; i++) L.tick(1 / 60, false); });
   if (scene === 'lose') await p.evaluate(() => { const L = window.__slice, S = L.R.combat.sim(); S.p.P = 99.9; for (let i = 0; i < 1200 && S.mode !== 'defeat'; i++) L.tick(1 / 60, false); });   // 触れずに斬られる
+  else if (scene === 'watch') { /* 倒さずに見る（bot を query で付ける：bot=human）。DUEL と SEC を環境変数で */ }
   else await p.evaluate(() => { const L = window.__slice, S = L.R.combat.sim(); if (S.E && S.E.phases) S.phase = S.E.phases; S.devKill(); });   // 形態のある相手（ボス）は最後の形態へ
   const tmp = path.join(OUT, `_sk_${process.pid}`); fs.mkdirSync(tmp, { recursive: true }); const rows = []; let calls = 0, tris = 0, k = 0;
   const STEP = +(process.env.STEP || 30), T0 = +(process.env.T0 || 0), T1 = +(process.env.T1 || SEC);   // 細かく見る時：T0〜T1 秒を STEP コマごとに（既定は 0.5 秒ごとに全部）

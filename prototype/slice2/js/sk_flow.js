@@ -4,8 +4,8 @@
 //     afterglow  勝った後の静けさ：ボスのとどめで曲が抜けたまま戻らない（風と街の音だけ）→ クリアの光と結果が出る所で勝ちの曲
 //     valley     谷（組の前の長い滑走）：曲が遠のき、次の相手が構えた所で戻る
 //     flowcut    次のステージへ：暗転と「使わない相手の用意」を挟まず、次のステージの空の色へ溶かして読み直す
-//     tempo      組の途中のとどめ：落車の画を 0.3 秒で切る（present.js が quickKill を聞く）。囲みの 2 人目からの構えの間は 0.6 倍（combat.js の SKT）。長い落車の画と見晴らす画は組の終わりだけに残す（docs/121 C-2）
-//     press      後半の追い込み：囲みの人数を後半へ寄せ、最後の組は 2 人以上・構えの間 0.6 倍（combat.js の SKP。読み込みの時に決まる）。最後の組へ入る切れ目は見晴らす画を出さず、落車の画も短く
+//     tempo      組の途中のとどめと、息をつく所でない組の終わり（C-3）：落車の画を 0.3 秒で切る（present.js が quickKill を聞く）。囲みの 2 人目からの構えの間は 0.6 倍（combat.js の SKT）。長い落車の画と見晴らす画は組の終わりだけに残す（docs/121 C-2）
+//     press      後半の追い込み：囲みの人数を後半へ寄せ、最後の組は 2 人以上・構えの間 0.6 倍（combat.js の SKP。読み込みの時に決まる）。
 //   曲の音量の倍は audio.js の A.flow(v, tc)（musicGain に掛かる 1 つの倍）。曲の切り替えを待たせる口は R.skFlow.holdBoss・holdWin（audio.js が聞く）。
 //   時計は R.time.real（ui.js の毎コマの更新に乗る。setTimeout を使わない＝コマ送りの撮影でも同じに進む）。
 (() => {
@@ -16,7 +16,7 @@
   let saved = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && typeof o === 'object') saved = o; } catch (e) { /* 読めなくても既定で動く */ }
   const on = (n) => !(urlOff.has(n) || urlOff.has('flow') || saved[n] === 0);
   const now = () => (R.time ? R.time.real : 0);
-  const F = { st: '', t: 0, k: 1, win: -1, noVista: -1, n: { bossin: 0, afterglow: 0, valley: 0, flowcut: 0, tempo: 0 } };
+  const F = { st: '', t: 0, k: 1, win: -1, noVista: -1, qk: -1, n: { bossin: 0, afterglow: 0, valley: 0, flowcut: 0, tempo: 0 } };
   const flow = (v, tc) => { F.k = v; const a = R.audio; if (a && typeof a.flow === 'function') try { a.flow(v, tc); } catch (e) { /* 無音でも遊べる */ } };
   const mood = (m) => { const a = R.audio; if (a && typeof a.setMood === 'function') try { a.setMood(m); } catch (e) { /* */ } };
   const fights = () => (R.combat && R.combat.FIGHTS) || [], sim = () => (R.combat && R.combat.sim ? R.combat.sim() : null);
@@ -39,6 +39,8 @@
   B.on('stage:clear', () => { if (F.st === 'after') F.win = now() + 1.25; });   // 結果（meta.js）は 1.4 秒後から出る。勝ちの曲はその直前に入れる
   B.on('title', () => reset(0));
   const tick = () => { const t = now();
+    // 落車の画を短く切った後：倒れた体を軽い代役（chars.js の stand。4 回の描画）へ替える。長い画の間は次の相手が代役だった（present.js）が、画が明けると両方が本体になり、描く回数が 145 を越える（qa_stage S4 で 147〜148）
+    if (F.qk > 0) { const L = window.__slice, c = L && L.corpse, cam = L && L.cam; if (t > F.qk) F.qk = -1; else if (c && cam && !cam.cine && !c.disposed && c !== R.enemy && c.stand && !c.standOn && c.root && c.root.visible) { c.stand(true); F.qk = -1; } }
     if (F.noVista > 0) { const L = window.__slice, cam = L && L.cam; if (cam && cam.vistaQ) cam.vistaQ = null; if (t > F.noVista) F.noVista = -1; }
     if (F.win > 0 && t >= F.win) { F.win = -1; F.st = ''; flow(1, 0.01); mood('win'); B.emit('sk:beat', { kind: 'win' }); }
     if (F.st === 'bossIn' && t - F.t > 4) bossHit();                       // 安全：構えの出来事が来なかった
@@ -46,14 +48,16 @@
     if (F.st === 'after' && F.win < 0 && t - F.t > 9) { F.st = ''; flow(1, 0.3); mood('win'); } };
   if (R.ui && typeof R.ui.update === 'function') { const u0 = R.ui.update; R.ui.update = (rdt) => { u0(rdt); try { tick(); } catch (e) { console.error('[sk_flow]', e); } }; }
 
-  // 最後の組（ボスの 1 つ前）へ入る切れ目：見晴らす画（cam.js が set:clear で予約する）を出さない。cam.js より先に出来事を受けるので、次のコマから 1.5 秒のあいだ予約を消す
-  B.on('set:clear', (d) => { if (d && !d.boss && plain() && on('press') && d.set === d.of - 3) F.noVista = now() + 1.5; });
+  // 見晴らす画（cam.js が set:clear で予約する）を出さない組の終わり：cam.js より先に出来事を受けるので、次のコマから 1.5 秒のあいだ予約を消す
+  //   C-3：組の終わりの切れ目も詰める。長い落車の画と見晴らす画を残すのは「息をつく所」だけ＝次の組の前に谷がある・次がやり直しの区切り・次がボス。他の組の終わりは短く
+  const longEnd = (set) => { const fs = fights(), i = fs.findIndex((f) => f.set === set + 1); if (i < 0) return true; const nx = fs[i]; return !!nx.boss || nx.rest > 0 || (fs.checkpoints || []).includes(i); };
+  B.on('set:clear', (d) => { if (d && !d.boss && plain() && on('tempo') && !longEnd(d.set)) F.noVista = now() + 1.5; });
   const K = R.skFlow = { on, names: NAMES, state: () => ({ st: F.st, k: F.k, n: Object.assign({}, F.n) }) };
   // audio.js が聞く口：ボスの曲・勝ちの曲への切り替えを、ここが入れるまで待たせる
   K.holdBoss = (d) => !!d && d.kind === 'boss' && !d.retry && !d.restart && (F.st === 'bossWait' || F.st === 'bossIn');
   K.holdWin = () => F.st === 'after';
   // present.js のとどめの画が聞く口：このとどめは落車の画を短く切るか。組の途中（次の相手が同じ組）と、最後の組へ入る切れ目
-  K.quickKill = (S) => { if (!S || !plain() || !on('tempo')) return false; const rd = fights()[S.ei]; if (!rd || rd.boss) return false; const q = !rd.lastOfSet || (on('press') && rd.set === rd.setN - 3); if (q) F.n.tempo++; return q; };
+  K.quickKill = (S) => { if (!S || !plain() || !on('tempo')) return false; const rd = fights()[S.ei]; if (!rd || rd.boss) return false; const q = !rd.lastOfSet || !longEnd(rd.set); if (q) { F.n.tempo++; F.qk = now() + 4; } return q; };
   // main.js のクリアの幕が聞く口：読み直す先がある時は、暗転と用意を挟まずに次の空の色へ（home.js の leaveTo＝ホームへ戻る時と同じ溶かし方）。受けたら true
   K.next = (d) => { const S = R.stages, H = R.home; if (!on('flowcut') || !plain() || !H || typeof H.leaveTo !== 'function') return false;
     let n = ((d && d.stage) || S.n) + 1; while (n <= S.max && !S.defs[n]) n++;
