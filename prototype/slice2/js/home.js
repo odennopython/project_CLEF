@@ -216,9 +216,9 @@
 
   // ───────────────────────── 景を巡る（ステージ選択） ─────────────────────────
   const SKY = { 1: ['#1c3f8f', '#2f62b0', '#4d86c7'], 2: ['#2b2a63', '#6e4673', '#b06a6a'], 3: ['#121542', '#3a3470', '#7a5f86'], 4: ['#0b0f22', '#18213e', '#2a3858'], 5: ['#1a2150', '#5e5288', '#b5859a'], ring: ['#0e0b22', '#211c45', '#3a2f5e'] };
+  H.sky = SKY;   // クリアの画で、次の景の空を上から差す（meta.js、docs/125 §14）
   const tintCss = (k) => { const c = SKY[k] || SKY[1]; return `linear-gradient(180deg,${c[0]}f7 0%,${c[1]}f0 38%,${c[2]}e0 62%,rgba(24,17,46,.96) 84%)`; };
-  const lockWhy = (k) => (k === 'ring' ? `ステージ ${(SG() && SG().ringNeed) || 3} をクリアすると開きます` : `ステージ ${k - 1} をクリアすると開きます`);
-  function openSelect() {
+    function openSelect() {
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
     const list = $('div', 'list'); L.appendChild(list);
@@ -226,21 +226,22 @@
     const keys = [1, 2, 3, 4, 5].filter((n) => defOf(n)).concat(['ring']);
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
     const rows = {};
+    // 開いていない景は、名を出さず道の節だけを置く（持っていない物を並べない＝docs/01 2026-12-09、docs/125 §14）。エンドレスは開くまで出さない
     keys.forEach((k, i) => {
-      const lk = !unlocked(k), cl = k !== 'ring' && S && S.cleared(k), sc = SCENE[k], st = S && S.progress.st[k], m = st ? st.maxSet | 0 : 0;
-      const r = $('button', 'kz-row rise' + (lk ? ' lock' : '') + (cl ? ' clr' : '')); r.type = 'button'; r.style.setProperty('--i', i);
-      // 名前の下の 1 行：鍵＝開け方、エンドレス＝到達した層、ステージ＝刻みと「何戦目まで」／クリアの記録
-      const info = lk ? `<span class="why">${lockWhy(k)}</span>`
-        : k === 'ring' ? `<span class="st">${S && S.ringBest() ? `到達 <b class="num">${S.ringBest()}</b> 層` : '5 戦ごとに 1 層進みます'}</span>`
+      const lk = !unlocked(k); if (lk && k === 'ring') return;
+      if (lk) { const r = $('div', 'kz-row lock rise', '<span class="node"></span>'); r.setAttribute('aria-hidden', 'true'); r.style.setProperty('--i', i); list.appendChild(r); rows[k] = r; return; }
+      const cl = k !== 'ring' && S && S.cleared(k), sc = SCENE[k], st = S && S.progress.st[k], m = st ? st.maxSet | 0 : 0;
+      const r = $('button', 'kz-row rise' + (cl ? ' clr' : '')); r.type = 'button'; r.style.setProperty('--i', i);
+      // 名前の下の 1 行：エンドレス＝到達した層、ステージ＝刻みと「何戦目まで」／クリアの記録
+      const info = k === 'ring' ? `<span class="st">${S && S.ringBest() ? `到達 <b class="num">${S.ringBest()}</b> 層` : '5 戦ごとに 1 層進みます'}</span>`
         : ticksHtml(k, cpsOf(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
       r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n num">${k === 'ring' ? '' : k}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span><span class="inf">${info}</span></span>`;
-      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + sc.t) + (lk ? '（' + lockWhy(k) + '）' : cl ? '（クリア）' : ''));
-      if (lk) r.setAttribute('aria-disabled', 'true');
-      press(r, () => { if (lk) { const w = r.querySelector('.why'); w.classList.remove('flash'); void w.offsetWidth; w.classList.add('flash'); return; } pick(k); }, { snd: lk ? 'ui_back' : 'ui_move' });
+      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + sc.t) + (cl ? '（クリア）' : ''));
+      press(r, () => pick(k), { snd: 'ui_move' });
       list.appendChild(r); rows[k] = r;
     });
     // 道の区間の長さ（流れる光が次の節まで届くように）
-    requestAnimationFrame(() => { keys.forEach((k) => { const r = rows[k]; r.style.setProperty('--seg', r.offsetHeight + 'px'); }); });
+    requestAnimationFrame(() => { keys.forEach((k) => { const r = rows[k]; if (r) r.style.setProperty('--seg', r.offsetHeight + 'px'); }); });
     const det = $('div', 'detail rise'); det.style.setProperty('--i', 7); L.appendChild(det);
     const bar = $('div', 'kz-bar rise'); bar.style.setProperty('--i', 8); L.appendChild(bar);
     bar.appendChild(btn('back', '戻る', () => closeSelect(), { snd: 'ui_back' }));
@@ -249,18 +250,13 @@
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(rows).forEach((x) => rows[x].classList.toggle('on', String(x) === String(k)));
       const back = tFront === tA ? tB : tA; back.style.background = tintCss(k); back.style.opacity = '1'; if (!first) tFront.style.opacity = '0'; else { tFront.style.background = tintCss(k); }
       tFront = first ? tFront : back; drawDetail(); };
-    // 下の欄：選んだステージの記録と、どこから始めるか。名前は上の列にあるので、ここでは繰り返さない（docs/113 A-6）
-    const drawDetail = () => { const k = sel, cl = k !== 'ring' && S && S.cleared(k), st = S && S.progress.st[k], m = st ? st.maxSet | 0 : 0;
+    // 下の欄：どこから始めるか（着いた区切りが 2 つ以上ある時だけ）。記録は上の行にあるので、ここでは繰り返さない（docs/113 A-6、docs/125 §14）。着いていない区切りは並べない
+    const drawDetail = () => { const k = sel, cl = k !== 'ring' && S && S.cleared(k);
       goB.querySelector('span').textContent = k === 'ring' ? 'エンドレスへ' : 'このステージへ';
-      if (k === 'ring') { const rg = (S && S.progress.ring) || {};
-        det.innerHTML = `<div class="rec">${rg.best ? `<span>到達 <b class="num">${rg.best}</b> 層</span>` : ''}${rg.tries ? `<span>挑戦 <b class="num">${fmt(rg.tries)}</b> 回</span>` : ''}</div><p class="note">相手が途切れずに現れます。5 戦ごとに 1 層進み、負けるまで続きます。</p>`; }
-      else { det.innerHTML = `<div class="rec">${cl ? `<span>クリア <b class="num">${fmt(st && st.clears)}</b> 回</span>${st && st.bestSec ? `<span>最速 <b class="num">${mmss(st.bestSec)}</b></span>` : ''}` : m > 1 ? `<span><b class="num">${m}</b> / 11 戦目まで進みました</span>` : '<span>11 戦目のボスを倒すとクリアです</span>'}</div>`;
-        const cps = $('div', 'cps'), reach = reachedCps(k), all = cpsOf(k);
-        if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
-        let shut = null;
-        all.forEach((c) => { const ok = reach.includes(c), b = btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }); if (!ok) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); if (shut === null) shut = c; } cps.appendChild(b); });
-        det.appendChild(cps);
-        if (shut !== null) det.appendChild($('p', 'note', (shut >= 10 ? 'ボス戦' : (shut + 1) + ' 戦目') + 'まで進むと、そこから始められます。')); }
+      det.innerHTML = ''; const reach = k === 'ring' ? [0] : reachedCps(k);
+      if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
+      if (reach.length > 1) { const cps = $('div', 'cps'); reach.forEach((c) => cps.appendChild(btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }))); det.appendChild(cps); }
+      det.hidden = reach.length < 2;
       Object.keys(rows).forEach((x) => rows[x].querySelectorAll('.ticks i').forEach((t, i) => t.classList.toggle('pick', String(x) === String(k) && k !== 'ring' && i === selCp))); };
     const commit = () => { const k = sel; if (!unlocked(k)) return;
       if (k === curN() && k !== 'ring' && !(S && S.ring)) { const cp = selCp || 0; drop(L); if (prev) prev.remove(); homeEl = null; setTimeout(() => startHere(cp), 160); return; }   // 同じ景：読み直さずに始める
@@ -305,17 +301,22 @@
   function openSettings(from) {
     const { body } = sheet('settings', 'kz-set', '設定', from);
     const MOT = (R.cfg && R.cfg.motion) || {};
+    const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     const setMot = (k, v) => { MOT[k] = v; if (R.ui && R.ui.saveMotion) R.ui.saveMotion(); };
+    // 選んだ強さを、その場で一度だけ見せる（docs/125 §14）：光＝弾きの閃き（金）が画面に差す／揺れ＝この一枚が揺れる。「なし」は何も起きない。説明の文の代わり
+    const L0 = body.parentNode, REDUCE = !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
+    const tryFlash = (v) => { if (v === 'off') return; const f = $('div', 'kz-tryflash'); f.style.setProperty('--a', v === 'low' ? '.28' : '.62'); L0.appendChild(f); setTimeout(() => f.remove(), 700); };
+    const tryShake = (v) => { if (v === 'off' || REDUCE) return; L0.classList.remove('shk', 'shk-low'); void L0.offsetWidth; L0.classList.add(v === 'low' ? 'shk-low' : 'shk'); setTimeout(() => L0.classList.remove('shk', 'shk-low'), 460); };
     body.appendChild(grp('音',
       item('曲', slider(PREF.bgm, (v, end) => { PREF.bgm = v; applyVol(); if (end) savePref(); })),
       item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } }))));
     body.appendChild(grp('画面',
       item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次の起動から変わります。'),
-      item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '刀を弾いたときの光り方を変えます。'),
-      item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => setMot('shake', v))),
-      item('頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }), '頭の上に、自分の命と、相手の構えのバーを出します。')));
+      item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => { setMot('flash', v); tryFlash(v); })),
+      item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => { setMot('shake', v); tryShake(v); })),
+      item('頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }))));
     body.appendChild(grp('操作',
-      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), '対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
+      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), NATIVE ? '' : 'ブラウザでは、対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
     // 進行の消去：二度押し。一度目で下の行に確かめの文が出て（右の字の幅は変えない＝docs/113 A-10）、4 秒で戻る。消したら読み直す
     const warn = $('p', 'ds arm', 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
     const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
@@ -323,11 +324,11 @@
     const erI = item('進行を消す', er, 'クリアの記録と覚えた技を、すべて消します。' + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
-    const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
     const pp = $('a', 'act press', '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
     body.appendChild(grp('記録', erI,
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' })),
+      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item('終幕', btn('act', '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホームを読み直す（曲を戻す）
       item('プライバシーポリシー', pp)));
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
@@ -347,10 +348,10 @@
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
     const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    body.innerHTML = cred('タイトル', '風切　KAZEKIRI', '') +
+    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZEKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
       cred('制作', 'CLEFLING', '') +
-      cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', 'ofl-shippori') +
-      cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
+      cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。', 'ofl-shippori') +
+      cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。<br>二つの書体とも、使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
       cred('3D', 'three.js r187', 'Copyright © 2010-2026 three.js authors. MIT License。', 'three') +
       cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2026 pixiv Inc. MIT License。', 'three-vrm') +
       cred('画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。KTX2 の画像を端末に合う形へ変換するのに使用しています。', 'basis') +
@@ -415,7 +416,7 @@
   const exitShow = (delay) => { if (!host) return; if (!exitEl) { exitEl = btn('kz-exit', 'ホームへ', () => { const S = SG(); leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }); exitEl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     host.appendChild(exitEl); exitEl.classList.remove('on'); exitAt = now() + delay; exitOn = true; };
   const exitHide = () => { exitOn = false; if (exitEl) { exitEl.classList.remove('on'); setTimeout(() => { if (!exitOn && exitEl) exitEl.remove(); }, 700); } };
-  R.bus.on('stage:clear', () => { exitShow(3600); try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
+  R.bus.on('stage:clear', () => { exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !S.defs[(S.n | 0) + 1]) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
   R.bus.on('duel:start', exitHide); R.bus.on('title', exitHide);
   H.defeatShown = () => exitShow(1600);
 

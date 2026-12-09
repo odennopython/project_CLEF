@@ -297,18 +297,36 @@ function s5Audio() {
 // ───────────────────────── 終幕（文字なし）─────────────────────────
 // 朝の坂を駆け下りる：低い朝日、遠い海、坂の道。マフラーの黄色が**前へ**流れる（追い風。ずっと後ろへ流れていた向かい風の答え、docs/87 §1.4）。風が戻る（草と洗濯物と風鈴が揺れる）。
 //   Canvas 2D の短い画（約 13 秒）。終わったらタイトルへ。クリア画面に触れた後（advance）から始まる。
-function playEnding(done) {
+//   docs/125 §14（案 A）：終わりは白へなじみ、題字「風切」だけを 2 秒置いてから done（ホームへ）。スタッフロールは無い（クレジットは設定の中）。
+//   o.skip＝触れたら飛ばせる（設定の「終幕を見る」から）。初回（S5 のクリアの後）は飛ばさない。裏へ回って描けなかった間も、戻れば必ず done まで進む（rAF が止まっても時計で進む＋見張りの時計）
+function playEnding(done, o) {
+  o = o || {};
   if (S5.ending) return; S5.ending = true; if (R.bus) R.bus.emit('ending', {});   // 音：終幕の曲・吹き返しの風・一度だけの風鈴（audio.js）
   const host = document.body, cv = document.createElement('canvas'), W = Math.max(2, host.clientWidth || innerWidth), H = Math.max(2, innerHeight), dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:30;background:#000;opacity:0;transition:opacity 1.6s ease;touch-action:none';
-  host.appendChild(cv); requestAnimationFrame(() => { cv.style.opacity = '1'; });
+  host.appendChild(cv); requestAnimationFrame(() => { cv.style.opacity = '1'; }); cv.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); });   // 下の画面へ触れを通さない
   const c = cv.getContext('2d'); c.scale(dpr, dpr); let t0 = performance.now(), fin = false, raf = 0;
   const rnd = (() => { let a = 7; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
   const leaves = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), z: 0.3 + rnd() * 0.9, ph: rnd() * 6.28, c: rnd() < 0.5 ? 0 : 1 }));
   const birds = Array.from({ length: 6 }, (_, i) => ({ x: -0.2 - i * 0.07, y: 0.18 + rnd() * 0.14, v: 0.05 + rnd() * 0.02, ph: rnd() * 6 }));
   const DUR = 13.5, vx = W * 0.5, hy = H * 0.46;   // 消失点
   const road = (u) => { const w0 = W * 0.9, w1 = W * 0.04; return { y: hy + (H - hy) * u, w: w1 + (w0 - w1) * u * u }; };
-  const finish = () => { if (fin) return; fin = true; cv.style.transition = 'opacity 1.2s ease'; cv.style.opacity = '0'; setTimeout(() => { cancelAnimationFrame(raf); cv.remove(); S5.ending = false; try { done && done(); } catch (e) { console.error('[stage5] 終幕の後', e); } }, 1250); };
+  // 題字：起動の一枚目の題字を写し、白の上に墨で置く
+  let logo = null, titled = false, gone = false;
+  const end = () => { if (gone) return; gone = true; clearTimeout(watch); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); if (logo) { logo.style.transition = 'opacity .9s ease'; logo.style.opacity = '0'; }   // 白は残したまま題字だけ引く（下の画面を透かして戻さない。次は読み直し）
+    setTimeout(() => { if (logo) logo.remove(); S5.ending = false; let ok = true; try { done && done(); } catch (e) { ok = false; console.error('[stage5] 終幕の後', e); }
+      setTimeout(() => { cv.style.transition = 'opacity 1.2s ease'; cv.style.opacity = '0'; setTimeout(() => cv.remove(), 1300); }, ok ? 2500 : 0); }, 1000); };   // 読み直しに入らなかった時だけ白が引く
+  const finish = () => { if (fin) return; fin = true; cancelAnimationFrame(raf);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = 'rgb(255,244,222)'; c.fillRect(0, 0, cv.width, cv.height);   // 白へなじみ切った画のまま止める
+    if (titled || o.skip) return end(); titled = true;
+    const src = document.querySelector('#splash .logo'); if (src) { logo = src.cloneNode(true); logo.removeAttribute('id');
+      logo.style.cssText = 'position:fixed;left:50%;top:50%;height:min(30vh,240px);width:auto;transform:translate(-50%,-50%);z-index:31;fill:#2b2540;filter:none;opacity:0;transition:opacity 1.1s ease;animation:none;pointer-events:none'; document.body.appendChild(logo);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (logo) logo.style.opacity = '1'; })); }
+    setTimeout(end, 3100); };   // 1.1 秒で現れて 2 秒置く
+  const watch = setTimeout(() => { if (!fin) finish(); }, (DUR + 8) * 1000);   // rAF が来ない（裏・描けない）時の見張り
+  const onVis = () => { if (document.visibilityState === 'visible' && !fin && (performance.now() - t0) / 1000 >= DUR) finish(); };   // 裏から戻った：終わりの時刻を過ぎていれば先へ
+  document.addEventListener('visibilitychange', onVis);
+  if (o.skip) cv.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (!fin) finish(); else end(); });
   const frame = (now) => { try { draw(now); } catch (e) { console.error('[stage5] 終幕の描画で例外（描けない端末でも次へ進む）', e); finish(); } };   // 描けなくても、終幕で止まらない（旧：例外で次の rAF が無く、黒い画のまま動かなかった）
   const draw = (now) => {
     const t = (now - t0) / 1000, p = Math.min(1, t / DUR), wind = Math.min(1, t / 6);   // 風は 6 秒かけて戻る

@@ -74,7 +74,8 @@
   // main.js のクリアの幕が聞く口：読み直す先がある時は、暗転と用意を挟まずに次の空の色へ（home.js の leaveTo＝ホームへ戻る時と同じ溶かし方）。受けたら true
   K.next = (d) => { const S = R.stages, H = R.home; if (!on('flowcut') || !plain() || !H || typeof H.leaveTo !== 'function') return false;
     let n = ((d && d.stage) || S.n) + 1; while (n <= S.max && !S.defs[n]) n++;
-    const has = !!S.defs[n]; F.n.flowcut++; H.leaveTo(location.pathname + (has ? '?stage=' + n : ''), has ? n : (S.next ? S.next() : 1)); return true; };
+    const has = !!S.defs[n]; if (!has) return false;   // 最後のステージの後は溶かさない：stages.advance（stage5.js の終幕）へ任せる（docs/125 §14）
+    F.n.flowcut++; H.leaveTo(location.pathname + (has ? '?stage=' + n : ''), has ? n : (S.next ? S.next() : 1)); return true; };
   // 開発者モードの欄（dev.js が操作盤を作る時に R.devExt を順に呼ぶ）
   (R.devExt = R.devExt || []).push(({ sec, line, el, root }) => { sec('体験の質感（sk_flow.js）');
     const info = el('pre'); const show = () => { info.textContent = `状態 ${F.st || '-'}　曲の倍 ${F.k}　出た回数 ${Object.keys(F.n).map((k) => k + ' ' + F.n[k]).join('・')}${urlOff.size ? '\nURL で切っている：' + [...urlOff].join(',') : ''}`; };

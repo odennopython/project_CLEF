@@ -158,8 +158,8 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-row .inf{display:flex;align-items:center;gap:12px;height:16px;margin-left:24px;white-space:nowrap}
 .kz-row .inf .st,.kz-row .inf .why{font-family:var(--f-got);font-size:13px;line-height:16px;letter-spacing:.04em;color:var(--t2)}
 .kz-row .inf .st .num{color:var(--t1);font-size:14px}
-.kz-row.lock .nm{opacity:.4}
-.kz-row.lock .inf .why.flash{animation:kzHint 900ms var(--e-out)}
+.kz-row.lock{opacity:.55;pointer-events:none}   /* 開いていない景：名を出さず、道の節だけ（docs/125 §14） */
+.kz-row.lock::before{background:repeating-linear-gradient(180deg,var(--hair) 0 3px,transparent 3px 7px)}
 /* 選んだステージ：記録と、どこから始めるか */
 .kz-sel .detail{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 66px);height:112px;border-top:1px solid var(--hair);padding-top:10px;box-sizing:border-box}
 .kz-sel .detail .rec{display:flex;gap:22px;height:24px;align-items:baseline;font-family:var(--f-got);font-size:14px;letter-spacing:.04em;color:var(--t2);white-space:nowrap}
@@ -235,6 +235,15 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-cred .c{margin:0 0 26px}
 .kz-cred .c .r{font-size:13px;letter-spacing:.3em;color:var(--t2);margin-bottom:6px}
 .kz-cred .c .v{font-size:17px;letter-spacing:.08em;line-height:1.55;color:var(--t1)}
+.kz-cred .c.ttl{margin:4px 0 34px}
+.kz-cred .c.ttl .v{font-size:30px;letter-spacing:.32em;line-height:1.2}
+.kz-cred .c.ttl .v span{display:block;margin-top:8px;font-size:11px;letter-spacing:.62em;color:var(--t2)}
+/* 設定：光と揺れの試し（docs/125 §14）。選んだ強さを一度だけ見せる */
+.kz-tryflash{position:absolute;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse 80% 55% at 50% 46%,rgba(255,244,222,1),rgba(var(--gold-rgb),.55) 38%,rgba(var(--gold-rgb),0) 72%);opacity:0;animation:kzTryF 620ms var(--e-out)}
+@keyframes kzTryF{0%{opacity:0}12%{opacity:var(--a)}100%{opacity:0}}
+.kz-sheet.shk .body{animation:kzShk 420ms linear}.kz-sheet.shk-low .body{animation:kzShkL 420ms linear}
+@keyframes kzShk{0%,100%{transform:none}15%{transform:translate(-7px,3px)}30%{transform:translate(6px,-4px)}45%{transform:translate(-5px,2px)}60%{transform:translate(3px,-2px)}80%{transform:translate(-1px,1px)}}
+@keyframes kzShkL{0%,100%{transform:none}15%{transform:translate(-3px,1px)}35%{transform:translate(3px,-2px)}60%{transform:translate(-1px,1px)}}
 .kz-cred .c .m{font-family:var(--f-got);font-size:13px;line-height:1.7;color:var(--t2);margin-top:4px;word-break:break-word}
 .kz-cred details{margin-top:6px}
 .kz-cred summary,.kz-cred .lnk{position:relative;font-family:var(--f-min);font-size:14px;letter-spacing:.1em;color:var(--t1);list-style:none;height:44px;padding-left:28px;display:flex;align-items:center;cursor:pointer;text-decoration:none}
