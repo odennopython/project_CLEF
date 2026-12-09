@@ -1,6 +1,6 @@
 // 場面：夕方の住宅街〜商店街の一本道（-Z へ）。電柱と電線、踏切、遠景。静的な形は材質ごとに1つへまとめる（描画回数を抑える）
 import * as THREE from 'three';
-import { paintMat, wireMat, depthMat, U, sunDir } from './mat.js';
+import { paintMat, wireMat, depthMat, U, sunDir, DEC0 } from './mat.js';
 import { mulberry } from './paint.js';
 import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, makeStageSigns, BOARD_ROWS, CELL, FCELL } from './paint2.js';
 import { boardMat } from './sky.js';
@@ -107,7 +107,7 @@ export function buildWorld(opt, glb) {
     stat.baked = true;
   } else { AT = makeAtlases(); road = makeRoad(); fol = makeFoliage(); }
   U.uDetail.value = makeDetail();
-  const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], k: [], i: [] } };
+  const B = { f0: new Batch(), f1: new Batch(), p: new Batch(), fol: new Batch(), dec: new Batch(), road: new Batch(), gnd: new Batch(), wire: { p: [], n: [], s: [], w: [], k: [], i: [] } };
   // ステージごとの通り（docs/89 S-1）：乱数の種・正面の選び方（PREF に寄せる）・壁の色味を替える。ステージ1 は元のまま（磨いた画を崩さない）
   //   2 西日の通り＝商店街（青果・金物・酒処・木造）、3 ねぐらの川＝住宅（右側だけ）、4 灯の消える街＝閉じたシャッターと酒場と木造（高架下）
   const ST = (typeof location !== 'undefined' && /[?&]street=0/.test(location.search)) ? { off: 0, pref: null, tint: [1, 1, 1] } : STAGE2 ? { off: 17, pref: [3, 4, 5, 6], tint: [1.05, 0.97, 0.87] } : STAGE3 ? { off: 29, pref: [0, 1, 2, 6], tint: [0.93, 0.97, 1.04] } : STAGE4 ? { off: 0, pref: null, tint: [0.9, 0.9, 0.95] }   /* 4：種も正面の選びも替えない（+43 の種では 130.2k、正面を重い型 4・5・6 へ寄せると一閃の画で +5.5k。三角形の上限を守るため、看板と色味だけ替える。docs/78 §50） */ : { off: 0, pref: null, tint: [1, 1, 1] };
@@ -122,7 +122,7 @@ export function buildWorld(opt, glb) {
   const ROOT = { hedge: 0.78, weeds: 0.82 };   // 草・生け垣の塊：根もとを暗く、先を明るく（頂点の色。docs/78 §46）
   const card = (name, x, y, z, w, h, ax, col0 = [1, 1, 1], sub) => { const col = ROOT[name] ? [col0.map((v) => v * ROOT[name]), col0.map((v) => v * ROOT[name]), col0, col0] : col0; const uv = fuv(name, sub), K = SWAYK[name], ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, top = K ? [K[1], K[0] * 10 + ph, 0, 0] : null, bot = K ? [0, K[0] * 10 + ph, 0, 0] : null, sw = K ? [bot, bot, top, top] : undefined;   // 下の 2 頂点も種類の番号を持つ（補間で 10〜20＝幟の紋の範囲を通らないように）
     if (ax === 'z') B.fol.quad([x, y, z + w / 2], [x, y, z - w / 2], [x, y + h, z - w / 2], [x, y + h, z + w / 2], uv, col, 0, undefined, sw); else B.fol.quad([x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], uv, col, 0, undefined, sw); };
-  const decal = (name, x, z, w, l, col = [1, 1, 1]) => B.fol.quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
+  const decal = (name, x, z, w, l, col = [1, 1, 1]) => (DEC0 ? B.fol : B.dec).quad([x - w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z + l / 2], [x + w / 2, 0.012, z - l / 2], [x - w / 2, 0.012, z - l / 2], fuv(name), col);
   // 木：十字の二枚。樹冠の丸みを頂点の法線で持たせる（二枚の面の向きの違いが明暗の直線の割れ目になっていた＝docs/78 §46）。4×4 に割り、各頂点は「樹冠の楕円体の中心から」の向き（面内の成分＋上向きの偏り）。二枚は交線で同じ法線になる。vE＝1 が樹冠の印（mat.js）
   const tree = (x, z, s = 1, col = [1, 1, 1]) => { const NG = TREE_NG, Wd = 5 * s, uv = fuv('tree'), K = SWAYK.tree, ph = ((x * 12.9898 + z * 78.233) % 6.28 + 6.28) % 6.28, cy = 3.1 * s, Rh = 1.9 * s, Rv = 1.5 * s;
     for (const ax of ['z', 'x']) {
@@ -136,8 +136,8 @@ export function buildWorld(opt, glb) {
       if (prev) { const k = W.p.length / 3, nx = [p[0] * 2 - prev[0], p[1] * 2 - prev[1], p[2] * 2 - prev[2]]; W.p.push(...prev, ...prev, ...p, ...p); W.n.push(...p, ...p, ...nx, ...nx); W.s.push(-1, 1, -1, 1); W.w.push(w, w, w, w); W.k.push(kp, kk, ph, kp, kk, ph, kk, kk, ph, kk, kk, ph); W.i.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } prev = p; kp = kk; } };
 
   // ステージ5：街の部品（家・電柱・踏切など）は作っても捨てる（作る順や乱数を変えず、道だけを残す）。ここから下の街の部品は使い捨ての入れ物へ、stage5.js を呼ぶ前に空の入れ物へ戻す
-  const KEEP5 = STAGE5 ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, gnd: B.gnd, wire: B.wire } : null;
-  if (STAGE5) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.gnd = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; }
+  const KEEP5 = STAGE5 ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, gnd: B.gnd, wire: B.wire } : null;
+  if (STAGE5) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.dec = new Batch(); B.gnd = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; }
   // ---- 地面と道 ----
   const DK = [0.34, 0.33, 0.36];
   { const gx0 = STAGE3 ? -5.6 : -400;   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
@@ -323,18 +323,19 @@ export function buildWorld(opt, glb) {
   // ---- 材質とメッシュ ----
   // ---- ステージ1（docs/87 §5.1・§9、docs/78 §26）：祭りの幟・洗濯物・風鈴（揺れる物）。?stage=1 の時だけ。乱数は別の種＝街の形は変えない ----
   let s5 = null;
-  if (STAGE5) { B.p = KEEP5.p; B.f0 = KEEP5.f0; B.f1 = KEEP5.f1; B.fol = KEEP5.fol; B.gnd = KEEP5.gnd; B.wire = KEEP5.wire; B.neon = new Batch();   // 街の部品を捨てる（上の入れ物は空のまま）。防波堤と灯台を作る
+  if (STAGE5) { B.p = KEEP5.p; B.f0 = KEEP5.f0; B.f1 = KEEP5.f1; B.fol = KEEP5.fol; B.dec = KEEP5.dec; B.gnd = KEEP5.gnd; B.wire = KEEP5.wire; B.neon = new Batch();   // 街の部品を捨てる（上の入れ物は空のまま）。防波堤と灯台を作る
     poles.length = 0; lights.length = 0; lots.length = 0; yards.length = 0; s5 = buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period: PERIOD }); }
   let s1 = null; if (NOON) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
   let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
   let s4 = null; if (STAGE4) s4 = buildStage4({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ4（docs/78 §36）
-  const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }) };
+  const mats = { f0: paintMat(AT.tex[0]), f1: paintMat(AT.tex[1]), p: paintMat(AT.tex[2], { sway: B.p.useSw }), road: paintMat(road.tex, { road: true }), fol: paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.fol.useSw }), dec: paintMat(fol, { decal: true, detail: false }) };
+  if (!DEC0 && fol) fol.anisotropy = 16;   // docs/121 A-13：浅い角度の貼り絵の文字が潰れないように（葉の絵と同じ物。4→16）
   if (neonTex) mats.neon = paintMat(neonTex, { detail: false });
   if (SGT) mats.sg = paintMat(SGT.tex);
   const meshes = {};
   mats.gnd = mats.p;
-  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'neon', 'sg']) { if (!B[k] || !B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd' && k !== 'sg'; root.add(m); meshes[k] = m; }
+  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'sg']) { if (!B[k] || !B[k].p.length) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd' && k !== 'sg' && k !== 'dec'; root.add(m); meshes[k] = m; }
   { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); if (NOON) g.setAttribute('aK', new THREE.Float32BufferAttribute(W.k, 3)); g.setIndex(W.i);
     const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
 
@@ -347,7 +348,7 @@ export function buildWorld(opt, glb) {
   // 縦画面の版（slice2、docs/78）：路地（道幅 6.4m）を「幅のある通り」へ広げる。中央の帯（|x|<=2.8m）を横に伸ばし、その外（電柱・塀・家）はそのまま外へ 2.4m ずらす＝道幅 11.2m。
   //  道を横切る物（踏切・電線・路面の絵）は伸び、道の脇の物は形を保つ。既存の街の部品をそのまま使う（作り直さない）。
   { const WB = WIDE.band, WA = WIDE.add, f = wideX;
-    for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'neon', 'wire', 'sg']) { const m = meshes[k]; if (!m) continue; for (const an of ['position', 'aNext']) { const a = m.geometry.attributes[an]; if (!a) continue; for (let i = 0; i < a.count; i++) a.setX(i, f(a.getX(i))); a.needsUpdate = true; } m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
+    for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'wire', 'sg']) { const m = meshes[k]; if (!m) continue; for (const an of ['position', 'aNext']) { const a = m.geometry.attributes[an]; if (!a) continue; for (let i = 0; i < a.count; i++) a.setX(i, f(a.getX(i))); a.needsUpdate = true; } m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
     for (const L of lots) L.xs = f(L.xs); for (const pl of poles) pl.x = f(pl.x); for (const li of lights) li.p[0] = f(li.p[0]); }
   for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex, SGT && SGT.tex]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
