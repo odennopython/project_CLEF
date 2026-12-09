@@ -261,10 +261,10 @@ export function makeFx(o) {
     return out; };
   // big：0＝ふつうの斬り／1＝大きな斬り（3 太刀目・崩し）／2＝とどめ。寿命と幅と明るさの段
   const ARCG = [{ life: 0.34, w: 0.26, k: 1.0, sR: 1.2, sw: 2.6 }, { life: 0.4, w: 0.3, k: 1.05, sR: 1.32, sw: 3.1 }, { life: 0.5, w: 0.44, k: 1.4, sR: 1.4, sw: 3.4 }];
-  // 弧の色の 3 案（docs/121 A-7。比べるための旗 ?arc=a|b。既定＝今のまま＝c）：色の言葉は「金＝とどめが入る」。今は斬れるたびに金と紅が出て、敵側の金・紅が埋もれる。
+  // 弧の色の 3 案（docs/121 A-7・A-8。既定＝b。旗 ?arc=a|c で比べられる）：色の言葉は「金＝とどめが入る」。今は斬れるたびに金と紅が出て、敵側の金・紅が埋もれる。
   //   a 白鋼：ふつう・大きい斬りの三日月は白熱 → 淡い鋼へ冷める（紅の尾なし）。軌跡も白寄りの暖色。b 淡い琥珀：白熱 → 彩りを抑えた琥珀で止まり、尾は暗い灰へ。
-  //   a・b でも、とどめの金の線（一閃）は今のまま。三日月は斬り（cut）でしか出ない（とどめ・崩し切りでは出ない。撮って確認）。旗が無ければ何も変わらない
-  const ARCV = (() => { try { const v = window.RIDE.query.get('arc'); return v === 'a' || v === 'b' ? v : ''; } catch (e) { return ''; } })(); F.ARCV = ARCV;
+  //   a・b でも、とどめの金の線（一閃）は今のまま。三日月は斬り（cut）でしか出ない（とどめ・崩し切りでは出ない。撮って確認）。
+  const ARCV = (() => { try { const v = window.RIDE.query.get('arc'); return v === 'c' ? '' : v === 'a' ? 'a' : 'b'; } catch (e) { return 'b'; } })();   /* 既定＝b（淡い琥珀。統括の判定 2026-12-09、docs/121 A-8）。?arc=c＝前の金〜紅、?arc=a＝白鋼 */ F.ARCV = ARCV;
   const APAL = { gold: [[1.0, 0.93, 0.78], [1.0, 0.56, 0.17], [1.0, 0.2, 0.08]], a: [[1.0, 0.97, 0.90], [0.72, 0.80, 0.92], [0.30, 0.38, 0.52]], b: [[1.0, 0.95, 0.84], [0.86, 0.68, 0.46], [0.24, 0.22, 0.21]] };
   const TCOL = { a: new THREE.Color(8.4, 7.6, 6.4), b: new THREE.Color(7.4, 5.6, 3.4) }, TTAIL = { a: new THREE.Color(0.5, 0.6, 0.82), b: new THREE.Color(0.38, 0.36, 0.34) };
   const arcPal = (big) => { const p = APAL[ARCV && big < 2 ? ARCV : 'gold']; for (const A of arcs) { const u = A.m.material.uniforms; u.uHot.value.setRGB(p[0][0], p[0][1], p[0][2]); u.uGold.value.setRGB(p[1][0], p[1][1], p[1][2]); u.uEmb.value.setRGB(p[2][0], p[2][1], p[2][2]); } };
