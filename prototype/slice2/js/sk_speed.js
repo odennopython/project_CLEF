@@ -9,7 +9,7 @@
 //   臨場の層（flush）は sk_presence.js。
 //   公開の口：R.sk.on(名前)・R.sk.set(名前, 入り切り)・R.sk.fovAdd（度）・R.sk.a（流速の変わり m/秒²、なました値）・R.sk.row()（測り用）
 import * as THREE from 'three';
-import { NOON, STAGE2, STAGE3, STAGE4, STAGE5 } from './mat.js';
+import { NOON, STAGE2, STAGE3, STAGE4, STAGE5, U } from './mat.js';
 
 const R = window.RIDE = window.RIDE || {};
 const SK = R.sk = R.sk || {};
@@ -23,6 +23,7 @@ SK.set = (n, on) => { if (on) { SK.offs.delete(n); SK.offs.delete('all'); } else
 SK.reg = (name, label, kind) => { if (!SK.LAYERS.some((l) => l.name === name)) SK.LAYERS.push({ name, label, kind }); };
 SK.reg('accel', '加速・減速で画角とカメラが動く', '速さ');
 SK.reg('wake', '車輪のしぶき・土ぼこり', '速さ');
+SK.reg('band', '路面を横切る影の帯（電柱・欄干・提灯の列の影）', '速さ');
 SK.reg('bits', '路面の落ち葉・紙が流れ、板の近くで舞い上がる', '速さ');
 SK.fovAdd = 0; SK.a = 0; SK.lag = 0;
 
@@ -136,8 +137,11 @@ export function makeSkSpeed(A, ride) {
     if (S.lag > 0 && camera) { camera.getWorldDirection(_d); camera.position.addScaledVector(_d, -S.lag); camera.updateMatrixWorld(true); }   // cam.js が置いた後に、視線の向きへ少し引く（主人公が一瞬前へ出る）
   };
 
+  // 影の帯（band）：昼のステージだけ。[濃さ, 間隔 m, 幅 m, 斜め]。S3＝欄干の柱と電柱、S2＝幟と提灯、S1＝提灯の列。夜（S4・S5）は日の影が無いので 0
+  const BAND = STAGE3 ? [-0.62, 2.8, 0.62, 0.45] : STAGE2 ? [-0.42, 4.2, 0.65, -0.3] : NOON ? [0.14, 5.0, 0.5, 0.25] : [0, 4, 0.5, 0];   // 夕（S2・S3）は陰った路面に差す光の帯、昼（S1）は日向に落ちる影の帯
   const api = {
-    update(rdt) { S.t += rdt; if (S.quiet > 0) S.quiet -= rdt; const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0; accelStep(rdt, v); wakeStep(rdt, v, SK.on('wake')); },
+    update(rdt) { if (U.uSkBand) U.uSkBand.value.set(SK.on('band') ? BAND[0] : 0, BAND[1], BAND[2], BAND[3]);
+      S.t += rdt; if (S.quiet > 0) S.quiet -= rdt; const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0; accelStep(rdt, v); wakeStep(rdt, v, SK.on('wake')); },
     setRes(w, h) { uRes.value.set(w, h); },
   };
   SK.row = () => ({ a: +S.aRaw.toFixed(2), fovAdd: +S.fov.toFixed(2), lag: +S.lag.toFixed(3), wake: S.stat.wake, bits: S.stat.bits, kick: S.stat.kick, birds: SK.birdStat ? SK.birdStat() : null });
