@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# legal_build.py（docs/114 §9）：クレジットの画面が「許諾の全文」として見せる文を、1 つの JSON（assets/legal/legal.json）にまとめる。
+# legal_build.py（docs/114 §9）：クレジットの画面が「許諾の全文」として見せる文を、1 つの JSON（assets/legal/licenses.json）にまとめる。
 #   画面は target=_blank で txt を開かず、この JSON を読んでアプリの中の一枚に出す（WKWebView は新しい窓を開けないことがある）。
 #   JSON にする理由：アプリの写し（app/scripts/copy-web.mjs）は .txt を写さない。sw.js の一覧（tools/swlist.js）は assets の .json を拾う。
 #   元の文：書体＝assets/fonts/OFL-*.txt、three・three-vrm＝vendor/*/LICENSE、ほか＝assets/legal/src/*.txt（出所は下の表と docs/114 §9.6）。
@@ -19,6 +19,6 @@ SRC = {
     'mit': 'assets/legal/src/MIT.txt',                             # MIT License の定型の文（著作権の行なし。包みに LICENSE が入っていない部品に使う）
 }
 out = {k: open(os.path.join(ROOT, f), encoding='utf-8').read().replace('\r\n', '\n').strip() for k, f in SRC.items()}
-dst = os.path.join(ROOT, 'assets/legal/legal.json')
+dst = os.path.join(ROOT, 'assets/legal/licenses.json')
 json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 print(dst, os.path.getsize(dst), 'bytes', len(out), 'texts')

@@ -331,9 +331,9 @@
 
   // ───────────────────────── クレジット ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // 許諾の全文：assets/legal/legal.json（tools/legal_build.py が元の文からまとめる）を読んで、アプリの中の一枚に出す。新しい窓（target=_blank）は開かない＝WKWebView でも読める（docs/114 §9.5）
+  // 許諾の全文：assets/legal/licenses.json（tools/legal_build.py が元の文からまとめる）を読んで、アプリの中の一枚に出す。新しい窓（target=_blank）は開かない＝WKWebView でも読める（docs/114 §9.5）
   let legalP = null;
-  const legal = () => (legalP = legalP || fetch('assets/legal/legal.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('legal ' + r.status)))).catch((e) => { legalP = null; throw e; }));
+  const legal = () => (legalP = legalP || fetch('assets/legal/licenses.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('legal ' + r.status)))).catch((e) => { legalP = null; throw e; }));
   function openLegal(title, keys) {
     const { body } = sheet('legal', 'kz-cred kz-legal', '許諾の全文', 'credits', { back: '戻る' });
     body.innerHTML = `<div class="c"><div class="v">${esc(title)}</div></div><pre>読み込んでいます</pre>`; const pre = body.querySelector('pre');

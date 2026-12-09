@@ -323,3 +323,13 @@ npx cap sync ios                 # www → ios/App/App/public、Package.swift
   - やること：この 3 つの著作権の表示と許諾の全文を、クレジットに足す（UI の担当へ）。足すまでは「条件付き」。
 - アプリの包み（native の側に入る物）：`@capacitor/core`・`@capacitor/ios`・`@capacitor/preferences`・`capacitor-plugin-cdv-purchase` は、npm の申告がどれも MIT（`npm view <名> license` で見た）。同じく表示が要る。クレジットに足す（アプリの版だけでよい）。
 - GPL などの「同じ条件で公開せよ」という許諾の物は、見た範囲には無い。
+
+### 9.7 クレジットと設定に足した事（UI の担当、2026-12-09）
+- 許諾の全文は、アプリの中の一枚で出す（`target="_blank"` をやめた）。全文は `assets/legal/licenses.json` に 1 つにまとめた（元は `assets/legal/src/*.txt` と `assets/fonts/OFL-*.txt`・`vendor` の `LICENSE`。作るのは `python3 prototype/slice2/tools/legal_build.py`）。
+  - 名前を `licenses.json` にした理由：`app/scripts/copy-web.mjs` は `.txt` を写さず、写す物の中の「外への URL」を調べる。許諾の文には URL が入るので、調べから外れる名前にした。`copy-web` が通る事は確かめた。
+- クレジットの年は 2026 に揃えた。
+- 足した表示：Basis Universal（Apache 2.0）・zstddec（MIT AND BSD-3-Clause）・ktx-parse（MIT）。アプリの版だけ：Capacitor 8（MIT）・capacitor-plugin-cdv-purchase（MIT）。「曲は、長さと音量を加工して使っています。」の 1 行。
+- **Basis Universal の確かめ方**：`vendor/three@0.187.0/examples/jsm/libs/basis/` に LICENSE の実物は無い。GitHub の BinomialLLC/basis_universal（master）の `LICENSE` と、`transcoder/basisu_transcoder.h` の著作権の行で Apache 2.0 を見た。**vendor に入っている版そのものの許諾ではない**（three.js がどの版から作ったかは、私は確かめていない）。
+- **未確認**：`capacitor-plugin-cdv-purchase` の LICENSE の原文。npm の包みに LICENSE のファイルが無く、GitHub の raw は 404 だった。`package.json` の申告（MIT）だけを根拠に、MIT の定型の文と著作権の行を出している。著作権者の名前は原文で確かめていない。
+- プライバシーポリシー（審査 5.1.1(i)）：設定の一番下に行を足した。`../../privacy/index.html` は、アプリの `www` に写すと行き先が無い（`www` の外になる）。アプリの版と、`/prototype/slice2/` 以外の場所では、絶対の URL `https://odennopython.github.io/project_CLEF/privacy/` を開く。`window.KZ_LINKS.privacy` があれば、それを先に使う。
+  - **未確認**：アプリの中（WKWebView）で、https の `target="_blank"` が Safari で開くか。実機で見る事。
