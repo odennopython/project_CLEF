@@ -504,7 +504,7 @@ function makeSim(o) {
     S.queue = []; S.action = null; const f = dirPE(), z = zako();
     const b0 = En.B; let amount = 0;
     if (z) { En.B = 100; amount = 100 - b0; }
-    else { amount = IAI.kzBrk * S.E.brk * (S.E.kz || 1); En.B = clamp(En.B + amount, 0, 100); }
+    else { amount = IAI.kzBrk * S.E.brk * (S.E.kz || 1) * SWm().pow * (SWm().lab.kuzushi || 1); En.B = clamp(En.B + amount, 0, 100); }   // 刀の威力・能力（docs/119）は番・ボスにだけ効く（雑魚は上の行で刀に依らず一撃＝無銘でも崩れる）
     S.fs.totB += En.B - b0; En.lastPressure = S.gt; S.deflects = 0;
     slow(C.freeze, 0.5, 0.2);   // 一拍（0.9 秒 × 0.14）より短く：叩き落とした形が見える長さ
     tween(P, P.x + f.x * Math.max(0, Math.min(0.9, f.d - C.minGap - 0.1)), P.z + f.z * Math.max(0, Math.min(0.9, f.d - C.minGap - 0.1)), 0.16, easeOut);
@@ -531,7 +531,7 @@ function makeSim(o) {
     if (MG) { enemyGuard(pa); return; }   // 守りの区間（受け切るまで斬れない）：居合切りもただの受けられ（技は断てない＝数は弾いて数える）
     if (cut) { a.resolved = true; a.res = 'forced'; }
     S.queue = []; S.action = null; S.lastBlock = -9;
-    En.B = clamp(En.B + IAI.igBrk * S.E.brk * (S.E.mobK || 1), 0, 100); En.lastPressure = S.gt;
+    En.B = clamp(En.B + IAI.igBrk * S.E.brk * (S.E.mobK || 1) * SWm().pow * (SWm().lab.iaigiri || 1), 0, 100); En.lastPressure = S.gt;   // 刀の威力・能力（docs/119）
     slow(0.1, 0.42, 0.3);
     tween(En, En.x + f.x * IAI.igPush, En.z + f.z * IAI.igPush, 0.2, easeOut);
     emit('iaigiri', { cut });
