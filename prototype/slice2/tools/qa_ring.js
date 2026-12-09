@@ -19,4 +19,4 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   }
   stallMax = Math.max(stallMax, t - lastProg);
   const out = { want, seed, dmg: DMG, loadMs, t: +t.toFixed(1), wins, layers, pass: layers >= want && !errs.length, over, stallSec: +stallMax.toFixed(1), calls, tris, errs: errs.slice(0, 12), tail: log.slice(-8) };
-  fs.writeFileSync(path.join(SLICE2, 'shots', `qa_ring_${seed}.json`), JSON.stringify(out, null, 1)); console.log(JSON.stringify(out)); await b.close(); })();
+  fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), `qa_ring_${seed}.json`), JSON.stringify(out, null, 1)); console.log(JSON.stringify(out)); await b.close(); })();

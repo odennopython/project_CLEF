@@ -73,5 +73,5 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
     await step('home_entries', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(800);
     const entries = await p.evaluate(() => [...document.querySelectorAll('.kz-home button')].map((x) => x.textContent.trim().slice(0, 20) + (x.disabled ? '(x)' : '')));
     log('home_entries', { entries, errs: errs.length ? errs : 0 }); await p.context().close(); });
-  fs.writeFileSync(path.join(SLICE2, 'shots/ui', 'qa_ui.json'), JSON.stringify(out, null, 1)); await b.close();
+  fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots/ui'), 'qa_ui.json'), JSON.stringify(out, null, 1)); await b.close();
 })();
