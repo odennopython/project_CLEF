@@ -30,6 +30,16 @@ export const KUMI = {
   mufu: { name: '無風', cloth: 0x9a9eb2, lining: 0x55586e, trim: 0x9a9eb2, mark: 0x5a5e78, suit: [0x2a2a30, 0x3c3c44, 0xb4b4bc], shoe: 0x2a2a30, cut: { f: 0.5, s: 0.2, b: 0.72, style: 'point' }, hood: 'down', band: 'none', crest: 'enso', wind: 0 },
   mufu5: { name: '無風（師の襷）', cloth: 0xaeb1c2, lining: 0x55586e, trim: 0xffffff, mark: 0xffffff, suit: [0x2a2a30, 0x3c3c44, 0xffffff], shoe: 0x2a2a30, cut: { f: 0.5, s: 0.2, b: 0.72, style: 'point' }, hood: 'down', band: 'tasuki', crest: 'none', wind: 0 },
 };
+// 主人公の配色の 3 案（docs/116 §8）。?wear=a|b|c で切り替え。既定は HERO_DEF
+//   a 白：生成りの合羽に藍の頭巾・藍の帯（夜は大きい明るい面で立つ）／b 墨：墨の合羽に桃の一色／c 藍：藍の合羽に白藍の襟と脚絆（同じ色相で明るさの段）
+const HERO = {
+  a: { cowl: true, cloth: 0xe2dccd, lining: 0x252c55, mark: 0x252c55, suit: [0x1a1b2b, 0xdcdde0, 0x252c55], obi: [0.03, 0.088] },
+  b: { cowl: false, cloth: 0x26262e, lining: 0xe58aa0, mark: 0xe58aa0, suit: [0x17171d, 0x3d3d4b, 0xe58aa0] },
+  c: { cowl: true, cloth: 0x2f3f7e, lining: 0xa9bfe0, mark: 0xdfe6f0, suit: [0x181a2c, 0xb9c8e2, 0x1d2850] },
+};
+const HERO_DEF = 'a';
+export const HERO_WEAR = QS && HERO[QS.get('wear')] ? QS.get('wear') : HERO_DEF;
+Object.assign(KUMI.kaze, HERO[HERO_WEAR]);
 // 見た目の名 → 組。無い名は役の組（定速会・大太刀・居合・弓＝定速会、猫足＝猫足、無風＝無風）
 export const LOOK_KUMI = { banta: 'banta', maneki: 'maneki', deshi: 'maneki', muku: 'muku', tsubame: 'muku', tobi: 'tobi', tobiB: 'tobi', tobiC: 'tobi', wakashu: 'tobi', matoi: 'matoi', kage: 'kage', kageB: 'kage', mufu5: 'mufu5' };
 const ROLE_KUMI = { hero: 'kaze', teisoku: 'teisoku', odachi: 'teisoku', iai: 'teisoku', yumi: 'teisoku', neko: 'neko', mufu: 'mufu' };
@@ -57,13 +67,13 @@ export function wearPrep({ parts, R, s }) {
 export function paintSuit(uv, idx, P, R, s, N = 512) {
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d', { willReadFrequently: true }), im = cx.createImageData(N, N), D = im.data, done = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) { D[i * 4] = 200; D[i * 4 + 3] = 255; }
-  const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y;
+  const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y, armZ = R.leftLowerArm.z, legX = Math.abs(R.leftLowerLeg.x), legZ = R.leftLowerLeg.z;
   const obi0 = hipY + 0.07 * s, obi1 = hipY + 0.165 * s, out = [0, 0, 0];
   const zone = (x, y, z) => { const ax = Math.abs(x); let L = 200, g = 0, b = 0;
     if (ax > shX + 0.03 * s && y > armY - 0.14 * s) {   // 腕：手甲（肘の先から手首）。紐は肘の下と手首
-      const u = (ax - elX) / (wrX - elX); if (u > 0.1) { g = 255; if (u > 0.9 && u < 0.95) { b = 255; g = 0; } L = 196; } else if (u > 0.07) L = 150; }
+      const u = (ax - elX) / (wrX - elX); if (u > 0.1) { g = 255; L = 196; if ((u > 0.9 && u < 0.94) || (u > 0.13 && u < 0.165)) { b = 255; g = 0; L = 215; } else if (y > armY && Math.abs(z - armZ) < 0.005 * s && Math.floor(u * 22) % 2) L = 110; } else if (u > 0.07) L = 150; }   /* 紐は肘の下と手首（帯の色）。甲の側に縫い目の点線 */
     else if (y < hipY - 0.06 * s) {   // 脚：脚絆（膝の下から足首）。紐は上と下
-      const t = (y - ankY) / (kY - ankY); if (t < 0.9) { g = 255; L = (t > 0.8 && t < 0.84) || (t > 0.07 && t < 0.11) ? 120 : 196; } else if (t < 0.93) L = 150; }
+      const t = (y - ankY) / (kY - ankY); if (t < 0.9) { g = 255; L = 196; if ((t > 0.81 && t < 0.84) || (t > 0.745 && t < 0.775) || (t > 0.07 && t < 0.1)) { b = 255; g = 0; L = 215; } else if (z > legZ && Math.abs(ax - legX) < 0.005 * s && Math.floor(t * 26) % 2) L = 110; } else if (t < 0.93) L = 150; }   /* 巻いた紐（上に二巻き、足首に一巻き。帯の色）。脛の前に縫い目の点線 */
     else {   // 胴：帯と衿（左の身頃が上＝右前）
       if (y > obi0 && y < obi1) { b = 255; L = Math.abs(y - (obi0 + obi1) / 2) < 0.006 * s ? 150 : 215; }
       else if (z > 0 && y >= obi1 && ax < shX) { const t = (neckY + 0.02 * s - y) / (neckY + 0.02 * s - obi1), xa = 0.05 * s - t * 0.17 * s, xb = -0.05 * s + t * 0.17 * s, w = 0.016 * s;
@@ -118,13 +128,14 @@ function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一�
   { const n = geo.pl.length, w = TW / n, y1 = geo.yoke * py;
     for (let i = 0; i < n; i++) { const k = Math.min(1, Math.abs(geo.pl[i]) * 1.3); if (k < 0.2) continue; const x = i * w, yh = hemY(x), y0 = y1 + (yh - y1) * (0.42 - 0.3 * k), dark = geo.pl[i] < 0;
       for (const xo of [0, TW, -TW]) { c.fillStyle = dark ? sh(0.7) : sh(1.13); c.beginPath(); c.moveTo(x + xo + w * 0.08, y0); c.lineTo(x + xo + w * (dark ? 0.1 + 0.5 * k : 0.22), yh + 10); c.lineTo(x + xo - w * (dark ? 0.22 * k : 0.04), yh + 10); c.closePath(); c.fill(); } } }
+  { c.fillStyle = sh(0.5); c.fillRect(TW / 2 - 5, 0, 10, 24); c.fillStyle = sh(1.18); c.fillRect(TW / 2 - 9, 0, 4, 24); c.fillRect(TW / 2 + 5, 0, 4, 24); }   // 背の縫い目（頭巾の後ろの中心の線。頭巾は上の端の行を引く）
   if (band === 'sashiko') { c.strokeStyle = mk; c.globalAlpha = 0.4; c.lineWidth = 1.6; for (let x = -TH; x < TW + TH; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + H0, H0); c.stroke(); c.beginPath(); c.moveTo(x + H0, 0); c.lineTo(x, H0); c.stroke(); } c.globalAlpha = 1; }
   if (band === 'speckle') { c.fillStyle = mk; let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }; for (let i = 0; i < 170; i++) { const x = rnd() * TW, y = (geo.yoke + 0.06 * s) * py + rnd() * (hemY(x) - (geo.yoke + 0.1 * s) * py), r = (1.2 + rnd() * 1.8) * TK; c.beginPath(); c.ellipse(x, y, r * 0.8, r * 1.6, 0, 0, 7); c.fill(); } }
   if (band === 'wing') { c.strokeStyle = mk; c.lineCap = 'butt'; const yb = (geo.yoke + geo.Lb[cols >> 1] * 0.8) * py; for (const [k, lw] of [[0.2, 0.03], [0.13, 0.016]]) { c.lineWidth = lw * s * py; c.beginPath(); c.moveTo(TW * (0.5 - k), geo.yoke * py); c.lineTo(TW * 0.5, yb - (0.2 - k) * 2.2 * s * py); c.lineTo(TW * (0.5 + k), geo.yoke * py); c.stroke(); } }   // 椋・燕：翼の二本線（背で V に交わる）。これだけ
   if (band === 'dash') along(0.07, 0.092, mk, 64);   // 車線の破線（定速会）
   if (band === 'double' || band === 'sashiko') { along(0.055, 0.073, mk); along(0.09, 0.108, mk); }
   if (band === 'solid') along(0.06, 0.09, mk);
-  if (band === 'obi') along(0.062, 0.088, mk);   // 主人公：裾の上の生成りの一本（夜の後ろ姿でも読める）。縁（Lv の印）はその下
+  if (band === 'obi') { const ob = sp.obi || [0.062, 0.088]; along(ob[0], ob[1], mk); }   // 主人公：裾の上の生成りの一本（夜の後ろ姿でも読める）。縁（Lv の印）はその下
   if (band === 'tasuki') { c.strokeStyle = mk; c.lineWidth = 0.05 * s * py; c.beginPath(); c.moveTo(TW * 0.1, 0); c.lineTo(TW * 0.5, (geo.yoke + 0.34 * s) * py); c.lineTo(TW * 0.9, 0); c.stroke(); }   // 襷（背で交わる白い帯）
   const tn = col.trimN || 2, tw = band === 'none' || band === 'tasuki' ? 0.01 : tn === 1 ? 0.014 : 0.026; along(tw, tw + 0.006, sh(0.55), 0, hemY); along(0, tw, tr, 0, hemY);   // 縁（裾の折り返し）と、その上の陰（布の厚み）
   if (tn >= 3) along(0.036, 0.046, tn === 4 ? '#ffc878' : tr, 0, hemY);   // 二本目（主人公の Lv の節目）
@@ -220,8 +231,8 @@ export class Poncho {
       for (let j = 0; j <= NE; j++) for (let i = 0; i <= NA; i++) { let az = -Math.PI + i / NA * 2 * Math.PI, el = Math.PI / 2 - 0.03 - j / NE * (Math.PI / 2 + 1.25); const back = sm(1.2, 2.8, Math.abs(az)), o1 = open(az, el), lo = lowEl(az);
         let good = o1 >= 1 && el >= lo; if (!good) { if (o1 < 1 && o1 > 0.45) { const k = 1 / Math.sqrt(o1); az *= k; el = (el + 0.25) * k - 0.25; good = 2; } else if (el < lo && el > lo - 0.2) { el = lo; good = 2; } }
         ok.push(good ? 1 : 0);
-        const r = rad0 * (1 + 0.1 * back * sm(-0.2, -1.0, el) + 0.07 * back * sm(0.2, 1.0, el) + 0.36 * back * back * Math.exp(-Math.pow((el - 0.45) / 0.3, 2)) + 0.14 * back * sm(-0.9, -1.25, el)) * (good === 2 && o1 < 1.01 ? 1.05 : 1) * HS;
-        pos.push(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r); uv.push(...(open(az, el) < 1.25 ? UVl(i, NA) : [i / NA, cu])); }
+        const r = rad0 * (1 + 0.1 * back * sm(-0.2, -1.0, el) + 0.07 * back * sm(0.2, 1.0, el) + 0.36 * back * back * Math.exp(-Math.pow((el - 0.45) / 0.3, 2)) + 0.14 * back * sm(-0.9, -1.25, el) + 0.3 * Math.exp(-Math.pow((Math.PI - Math.abs(az)) / 0.55, 2)) * Math.exp(-Math.pow((el - 1.12) / 0.26, 2)) + 0.035 * Math.exp(-Math.pow((Math.PI - Math.abs(az)) / 0.13, 2)) * sm(1.3, 0.9, el)) * (good === 2 && o1 < 1.01 ? 1.05 : 1) * HS;
+        pos.push(HC.x + Math.cos(el) * Math.sin(az) * r, HC.y + Math.sin(el) * r, HC.z + Math.cos(el) * Math.cos(az) * r); uv.push(...(open(az, el) < 1.25 ? UVl(i, NA) : [i / NA + 0.5, cu])); }
       for (let j = 0; j < NE; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, c = a + NA + 1, d = c + 1; if (ok[a] && ok[b] && ok[c] && ok[d]) idx.push(a, c, b, b, c, d); else if (Math.abs(-Math.PI + (i + 0.5) / NA * 2 * Math.PI) < 1.2) win.push(a, c, b, b, c, d); }
       { const st = mk('hoodUp', 'head', pos, idx, uv, 'up'); st.win = win; st.okv = ok; }   // win：顔の窓（代役だけが塞ぐ。代役には顔の形が無い → 頭巾の陰の色で埋める）
       // 耳（猫足）：頭巾の上の左右に、厚みのある三角

@@ -3,7 +3,7 @@
  "mob": "3",
  "q": "high",
  "Q": "",
- "frames": 520,
+ "frames": 481,
  "errs": 0,
  "errList": [],
  "top": {
@@ -12,7 +12,7 @@
    "fight": true,
    "info": {
     "calls": 146,
-    "tris": 113129,
+    "tris": 113105,
     "textures": 100,
     "geometries": 143
    },
@@ -22,7 +22,7 @@
    },
    "main": {
     "calls": 109,
-    "tris": 97403
+    "tris": 97379
    },
    "city": {
     "calls": 15,
@@ -41,7 +41,7 @@
    "fight": true,
    "info": {
     "calls": 137,
-    "tris": 118109,
+    "tris": 118113,
     "textures": 96,
     "geometries": 139
    },
@@ -51,7 +51,7 @@
    },
    "main": {
     "calls": 103,
-    "tris": 103869
+    "tris": 103873
    },
    "city": {
     "calls": 22,
