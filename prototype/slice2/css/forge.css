@@ -1,0 +1,110 @@
+/* forge.css（docs/119）：刀の一覧・詳細・鍛冶場・鍛冶の演出。画面の文法は ui.css（docs/91）の kz-sheet をそのまま使い、足りない所だけをここに書く。
+   字の決まりは docs/112 §3.6：説明の文はゴシック（--f-sys）13px 以上・--t2 以上。--t3 は押せない物・持っていない物・飾りの線だけ。数字は tabular-nums。
+   段の色（炉の鋼の温度：赤→橙→黄→白→青白）は、段の印（短い横線 1〜5 本）と細い線だけに使う。演出（.kz-show）だけは派手にしてよい。 */
+
+/* 段の印：短い横線を縦に 1〜5 本（色でなく本数で分かる） */
+.mk{display:inline-flex;flex-direction:column;justify-content:center;gap:2px;width:12px;height:16px;margin-right:10px;vertical-align:-2px;flex:none}
+.mk i{display:block;height:1.5px;width:12px;background:var(--tc,var(--t2));border-radius:1px}
+.num,.kz-fg .rt .p,.kz-rates .p,.kz-fg .tama b,.kz-sw .top .n{font-variant-numeric:tabular-nums}
+
+/* ── 刀の一覧：1 行に 1 振り、左揃え ── */
+.kz-sw .top{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:2px;margin:0 0 20px;padding-right:56px;font-family:var(--f-sys);font-size:13px;letter-spacing:.08em;color:var(--t2)}
+.kz-sw .top b{font-family:var(--f-min);font-weight:500;color:var(--t1);font-size:19px;letter-spacing:.14em}
+.kz-sw .top .n{flex-basis:100%;margin-top:4px}
+.kz-sw .lead,.kz-pick .note,.kz-rates .note{font-family:var(--f-sys);font-size:13px;line-height:1.7;letter-spacing:.04em;color:var(--t2);margin:0 0 20px;padding-right:56px}
+.kz-sw .tier,.kz-rates .tier{margin:0 0 22px;padding-right:44px}
+.kz-sw .tier h3,.kz-rates .tier h3{display:flex;align-items:center;margin:0 0 4px;font-weight:500;font-size:13px;letter-spacing:.3em;color:var(--t1)}
+.kz-sw .tier h3 small{margin-left:auto;font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--t2);font-variant-numeric:tabular-nums}
+.kz-sw .row,.kz-pick .row{display:flex;align-items:center;width:100%;min-height:48px;gap:12px;text-align:left;border-bottom:1px solid rgba(var(--paper-rgb),.08)}
+.kz-sw .row canvas,.kz-pick .row canvas{flex:0 0 auto;width:120px;height:24px}
+.kz-sw .row .nm,.kz-pick .row .nm{flex:1;min-width:0;font-size:17px;letter-spacing:.16em;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kz-sw .row.no .nm{color:var(--t3);letter-spacing:.3em}
+.kz-sw .row .tg,.kz-pick .row .tg{font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
+.kz-sw .row.on .nm::after{content:'';display:inline-block;width:6px;height:6px;margin-left:10px;border-radius:50%;background:var(--beni);vertical-align:3px}   /* 使っている刀（紅の一点） */
+
+/* ── 刀の詳細：上の半分は刀の姿 ── */
+.kz-swd .body{padding-top:calc(var(--top) + 8px)}
+.kz-swd .pv{display:block;width:100%;height:300px;margin:0 0 4px}
+.kz-swd .nmrow{display:flex;align-items:baseline;gap:14px;margin:0 0 6px;padding-right:8px}
+.kz-swd .nm{font-size:34px;letter-spacing:.16em;line-height:1.1;color:var(--t1)}
+.kz-swd .yomi{font-family:var(--f-sys);font-size:13px;letter-spacing:.2em;color:var(--t2)}
+.kz-swd .tierl{display:flex;align-items:center;font-size:15px;letter-spacing:.3em;color:var(--t1);margin:0 0 14px}
+.kz-swd .desc{font-size:14px;line-height:1.75;letter-spacing:.04em;color:var(--t2);margin:0 0 16px;font-family:var(--f-sys)}
+.kz-swd dl{margin:0 0 8px;display:grid;grid-template-columns:auto 1fr;column-gap:18px;row-gap:14px;align-items:baseline;border-top:1px solid rgba(var(--paper-rgb),.1);padding-top:14px}
+.kz-swd dt{font-size:13px;letter-spacing:.2em;color:var(--t2);white-space:nowrap}
+.kz-swd dd{margin:0;font-size:14px;line-height:1.6;letter-spacing:.04em;color:var(--t1);font-family:var(--f-sys)}
+.kz-swd dd b{font-family:var(--f-min);font-weight:500;font-size:19px;letter-spacing:.1em;font-variant-numeric:tabular-nums}
+.kz-swd dd .sub,.kz-show .res .sub{font-size:13px;color:var(--t2)}
+.kz-swd .pips{display:inline-flex;gap:5px;vertical-align:1px;margin-right:10px}
+.kz-swd .pips i{width:7px;height:7px;border:1px solid var(--t2);border-radius:50%}
+.kz-swd .pips i.on{background:var(--gold);border-color:var(--gold)}
+.kz-bar .go.now{color:var(--t2)}
+.kz-bar .go small,.kz-show .res .bar .go small{margin-left:12px;font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--t2)}
+
+/* ── 鍛冶場：主は打つボタン 2 つと玉鋼。率と天井の残りは同じ画面に ── */
+.kz-fg .glow{position:absolute;left:-20%;right:-20%;bottom:-8%;height:62%;background:radial-gradient(ellipse 50% 48% at 50% 100%,rgba(255,120,50,.42),rgba(255,90,40,.13) 52%,rgba(255,80,40,0) 72%);pointer-events:none}
+.kz-fg .tama{position:absolute;left:var(--gut);top:calc(var(--top) + 34px);display:flex;align-items:baseline;gap:10px;font-size:15px;letter-spacing:.2em;color:var(--t2)}
+.kz-fg .tama b{font-family:var(--f-got);font-weight:500;font-size:22px;letter-spacing:.04em;color:var(--t1)}
+.kz-fg .body{padding-top:calc(var(--top) + 84px);bottom:calc(var(--bot) + 296px)}
+
+.kz-fg .rates{padding-right:44px}
+.kz-fg .fade{display:none}
+.kz-fg .rates h3{margin:0 0 4px;font-weight:500;font-size:13px;letter-spacing:.24em;color:var(--t2)}
+.kz-fg .rt{display:flex;align-items:center;height:32px;gap:0;border-bottom:1px solid rgba(var(--paper-rgb),.08)}
+.kz-fg .rt .t{width:82px;font-size:15px;letter-spacing:.2em;color:var(--t1)}
+.kz-fg .rt .n{flex:1;text-align:right;font-size:13px;letter-spacing:.02em;color:var(--t2);font-family:var(--f-sys);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kz-fg .rt .p{width:58px;text-align:right;font-family:var(--f-got);font-size:15px;color:var(--t1)}
+.kz-fg .rt.lk .t,.kz-fg .rt.lk .p{color:var(--t3)}
+.kz-fg .note{font-size:13px;line-height:1.7;letter-spacing:.04em;color:var(--t2);margin:10px 0 2px;font-family:var(--f-sys)}
+.kz-fg .more{height:44px;font-size:15px;letter-spacing:.2em;color:var(--t2);border-bottom:1px solid rgba(var(--paper-rgb),.24);height:36px;margin-top:6px}
+.kz-fg .strike{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 76px);display:flex;flex-direction:column}
+.kz-fg .pity{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;font-family:var(--f-sys);font-size:14px;letter-spacing:.04em;color:var(--t1)}
+.kz-fg .pity b{font-family:var(--f-got);font-weight:500;font-size:19px;color:var(--gold);font-variant-numeric:tabular-nums}
+.kz-fg .pity .gauge{display:block;height:1px;background:rgba(var(--paper-rgb),.18);position:relative}
+.kz-fg .pity .gauge i{position:absolute;left:0;top:-1px;height:3px;background:var(--gold)}
+.kz-fg .pity .j{font-size:13px;color:var(--t2)}
+.kz-fg .strike .hit{display:flex;align-items:baseline;height:54px;font-size:26px;letter-spacing:.2em;color:var(--t1);text-align:left}
+.kz-fg .strike .hit small{margin-left:16px;font-family:var(--f-got);font-size:15px;letter-spacing:.04em;color:var(--t2);font-variant-numeric:tabular-nums}
+.kz-fg .strike .hit:disabled{opacity:.34}
+.kz-fg .need{min-height:20px;margin:-4px 0 6px;display:flex;align-items:center;gap:16px;font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--t2)}
+.kz-fg .need .buy{height:36px;font-family:var(--f-min);font-size:15px;letter-spacing:.2em;color:var(--t1);border-bottom:1px solid rgba(var(--paper-rgb),.4)}
+
+/* ── 出る割合（全部） ── */
+.kz-rates .tier h3 .p{margin-left:auto;font-family:var(--f-got);font-size:15px;letter-spacing:.02em}
+.kz-rates .rr{display:flex;align-items:center;height:32px;font-size:15px;letter-spacing:.14em;color:var(--t1);border-bottom:1px solid rgba(var(--paper-rgb),.07)}
+.kz-rates .rr .p{margin-left:auto;font-family:var(--f-got);font-size:14px;letter-spacing:.02em;color:var(--t2)}
+
+/* ── 選び札 ── */
+.kz-pick .row{padding-right:56px;box-sizing:border-box}
+.kz-pick .row.on .nm{color:var(--t1)}
+.kz-pick .row.on::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--beni);flex:none;margin-right:-4px}
+
+/* ── 演出（派手にしてよい所） ── */
+.kz-show{position:fixed;top:0;bottom:0;left:50%;width:var(--gw,100vw);transform:translateX(-50%);z-index:70;background:#07050e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+.kz-show>canvas{position:absolute;inset:0;width:100%;height:100%}
+.kz-show .ui{position:absolute;inset:0;pointer-events:none;color:var(--t1);font-family:var(--f-min);font-feature-settings:'palt' 1}
+.kz-show .skip{position:absolute;left:var(--gut);bottom:calc(var(--bot) + 18px);font-size:15px;letter-spacing:.3em;color:var(--t2);opacity:0;transition:opacity var(--d3) var(--e-out);text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.kz-show .skip.on{opacity:1}
+.kz-show .res.on~.skip,.kz-show .ui:has(.res.on) .skip{opacity:0}
+.kz-show .res{position:absolute;inset:0;opacity:0;transition:opacity 600ms var(--e-out)}
+.kz-show .res.on{opacity:1;pointer-events:auto}
+.kz-show .res .nm{position:absolute;right:calc(var(--gutR) + 2px);top:calc(var(--top) + 60px);writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;font-feature-settings:'vpal' 1;font-size:54px;letter-spacing:.14em;line-height:1;text-shadow:0 0 24px rgba(var(--ink-rgb),.6)}
+.kz-show .res .yomi{position:absolute;right:calc(var(--gutR) + 70px);top:calc(var(--top) + 64px);writing-mode:vertical-rl;-webkit-writing-mode:vertical-rl;font-size:13px;letter-spacing:.4em;color:var(--t2)}
+.kz-show .res .tier{position:absolute;left:var(--gut);top:calc(var(--top) + 24px);display:flex;align-items:center;font-size:16px;letter-spacing:.4em;color:var(--t1);text-shadow:0 1px 10px rgba(0,0,0,.5)}
+.kz-show .res .info{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 84px);font-family:var(--f-sys);font-size:14px;line-height:1.75;letter-spacing:.04em;color:var(--t2);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.kz-show .res .info .st{display:block;font-size:15px;color:var(--gold);margin-bottom:4px}
+.kz-show .res .bar{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 10px);height:56px;display:flex;align-items:center;gap:20px}
+.kz-show .res .bar button{-webkit-appearance:none;appearance:none;background:none;border:0;color:var(--t2);font:inherit;font-size:15px;letter-spacing:.2em;height:48px;min-width:64px;padding:0;margin-right:auto}
+.kz-show .res .bar button.go{display:flex;align-items:center;color:var(--t1);font-size:17px;letter-spacing:.16em;margin:0;justify-content:flex-end;white-space:nowrap}
+.kz-show .res .bar button.go:disabled{color:var(--t2)}
+.kz-show .res .bar button.go .wind{flex:0 0 28px;margin-left:12px}
+.kz-show .res .bar button.go+button.go{margin-left:0}
+.kz-show .grid{position:absolute;left:var(--gut);right:var(--gutR);top:calc(var(--top) + 60px);display:flex;flex-direction:column}
+.kz-show .cell{height:52px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(var(--paper-rgb),.08);opacity:0;transform:translateX(-8px);transition:opacity 260ms var(--e-out),transform 380ms var(--e-out)}
+.kz-show .cell.on{opacity:1;transform:none}
+.kz-show .cell canvas{flex:0 0 auto;width:120px;height:32px}
+.kz-show .cell .nm{flex:1;min-width:0;display:flex;align-items:center;gap:0;font-size:17px;letter-spacing:.14em;white-space:nowrap}
+.kz-show .cell .nm small{order:-1;display:none}
+.kz-show .cell .nm em{font-style:normal;margin-left:auto;font-size:13px;letter-spacing:.02em;color:var(--gold);font-family:var(--f-sys)}
+.kz-show .cell .ln{display:none}
+.kz-show .gt{position:absolute;left:var(--gut);top:calc(var(--top) + 22px);font-size:15px;letter-spacing:.4em;color:var(--t2)}
