@@ -19,7 +19,7 @@ import { heftS } from './fx.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KAESHI = (() => { try { return new URLSearchParams(location.search).get('kaeshi') !== '0'; } catch (er) { return true; } })();   // 守り付きの大きい返しを、ふつうの斬りの段に（present.js と同じ旗。?kaeshi=0 で前へ）
 const KF = (() => { let y = 1.1, t = -0.12; try { const q = new URLSearchParams(location.search); if (q.has('ukey')) y = +q.get('ukey'); if (q.has('uket')) t = +q.get('uket'); } catch (er) { /* 既定のまま */ } return { y, t }; })();   // 刀の受けの手の高さ・刃の傾き（B-20。撮って決める間の口）
-const UKQ = (() => { try { return new URLSearchParams(location.search).get('uke'); } catch (er) { return null; } })(), UKE = UKQ !== '0', UKE_KATANA = UKQ === '1';   // 浅い斬りを相手の受けの姿勢で見せる（docs/121 B-17〜B-20）。棒・大太刀・短い刃は既定（?uke=0 で前へ）。刀は B-20 で直した形の判定が通るまで ?uke=1 の時だけ
+const UKQ = (() => { try { return new URLSearchParams(location.search).get('uke'); } catch (er) { return null; } })(), UKE = UKQ !== '0';   // 浅い斬りを相手の受けの姿勢で見せる（docs/121 B-17〜B-20）。4 種とも既定（?uke=0 で前へ。刀は B-20 で合格）。S3 のボス（むく）には出さない（得物が縦に立ち、旗を掲げる形にも振りかぶりにも見えた。B-21）
 export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low', 'siege', 'bosscam', 'hibi', 'kakera'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
@@ -83,7 +83,7 @@ export function makeHeavy(o) {
         // 浅い斬りを相手の体で見せる（docs/121 B-17〜B-19。旗 ?uke=1 の裏）：浅い斬りは主人公の背中に隠れて「何も起きなかった」に見えた（B-13）。頭の上の光（B-16）は天使の輪に見えて不合格。
         //   光と色は足さない。present.js が出す受けの型（uke）に、姿勢の口で上乗せする：得物を持つ手だけを上げ、得物をこちらの刃の通り道を横切る向きに頭の上で構え（主人公に隠れない）、もう片方の手は胸の高さ、上体を半歩こちらへ押し返し、0.15 秒止めてから戻す
         const Sm = R.combat && R.combat.sim && R.combat.sim(), E0 = (Sm && Sm.E) || {}, wp = E0.wpn || E0.id || '', fb = /^tei/.test(wp) || /^rv_tei_/.test(e.animRaw || '') ? 'teisoku' : /^nek/.test(wp) || /^rv_nek_/.test(e.animRaw || '') ? 'neko' : /odachi/.test(wp) ? 'odachi' : 'katana';   /* 相手の得物（戦いの表には名前が無いので、相手の値と型の名前の頭から） */
-        if (UKE && shallow && (fb !== 'katana' || UKE_KATANA)) { const busy = (Sm && Sm.action && !Sm.action.resolved) || (R.state && R.state.tell) || PRED.test(e.animRaw || e.anim || '');   /* 予兆と打ちの間に当たった時は出さない（予兆の形を崩さない事が最優先） */
+        if (UKE && shallow && !(e.mrole === 'muku' && isBoss())) { const busy = (Sm && Sm.action && !Sm.action.resolved) || (R.state && R.state.tell) || PRED.test(e.animRaw || e.anim || '');   /* 予兆と打ちの間に当たった時は出さない（予兆の形を崩さない事が最優先） */
           count(busy ? 'uke:skip' : 'uke');
           if (!busy) { const hh = 1.5;   // hh＝額の上の高さ（姿勢の値の物差し。姿勢の値は骨組みに合わせて当てられるので、背丈の違う相手でも体に対する割合は同じになる。その場の頭の位置から取る案は、受けの型で体が沈む間の値が合わず採らなかった）
             // 受けの型（B-19）：肘を曲げ、手は額の上・体の前。棒＝両手を肩幅に開いて頭の上に水平。刀・大太刀＝柄の手は額の上、もう片方の手は刃の中ほどの峰に添える（受け太刀）。短い刃＝B-18 の形のまま
