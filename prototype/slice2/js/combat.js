@@ -147,7 +147,7 @@ try { const q = window.RIDE && window.RIDE.query; if (q && q.has('nomash')) Obje
 const WIND = { gap: 0.25, reach: 0.2, base: 0.4, gustLv: 0.6, every: [2.5, 5.0], lead: 0.4 };   // 2 周目：along＝向き×(base＋(1−base)×強さ)＝弱い風の組でも向きは効く。間は ×(1＋gap·along)＝追い風（+）で相手の間が伸びる（docs/93 §4.3 の文。1 周目は符号が逆＝追い風で縮んでいた）
 // 拍の三段（docs/93 §4.2）：一拍（perfect）を同じ戦いで続けると凪が深くなる。深さ 2 の次の上の一太刀＝凪返し（崩し +bonus）。普通の弾き・被弾・受け・hold 秒の経過で解ける。外しても弾きに落ちるだけ
 const NAGI = { bonus: 50, hold: 5.0, pace: 0.45, cutK: 2.0, ext: 0.55, cutD: 1, extD: 1 };   // 2 周目（統括の判断 2）：凪返し +30 → +50。凪の中の斬りでは凪は解けない（深い凪は凪返しの後も続き、次の一拍の差でもう一度凪返し）。凪の差の中では相手は 3 太刀で構え直さない（続けて斬れる）。pace：凪の間は相手が風で息を継げず、構え合いの間が ×0.45（熟達者の遊びの密度が上がる。予兆の長さと窓は変えない）   // hold：docs/93 の案は 3 秒。予兆から次の予兆までが 2.5〜4.5 秒（測定）で、3 秒では続けての一拍がほぼ成り立たなかったので 5 秒
-const MOD = { beatMin: 0.1, iaiPar: 42, joustK: 1.7, relB: 34, relGap: 2.4 };
+const MOD = { beatMin: 0.1, iaiPar: 42, joustK: 1.7, joustWhiff: 26, joustHold: 4, joustK2: 2.4, relB: 34, relGap: 2.4 };
 // 問い（docs/92 §9「2 周目」・統括の判断 4）：型の無い戦いにも小さな問いを一つ（stages.js の敵の q）。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍の癖・間合い・風との組み・入り方だけ。
 //   third  ：三拍目が遅い（その戦いの 3 つ目ごとの技は必ず溜める＝刃を掲げたまま一拍。他は溜めない）
 //   nidan  ：溜めが二段（重い技＝振り下ろし・突き・溜め突き・足払い・跳びは必ず溜める。軽い技は溜めない）
@@ -406,7 +406,7 @@ function makeSim(o) {
       if (['stalk', 'approach', 'open'].includes(m) && f.d < 4.4 && r() < 0.7 * (S.E.read > 0 ? 1 : 0.4)) { S.queue = []; startAction(f.d > 3.2 ? 'dash' : 'thrust'); emit('punish'); }
       return;
     }
-    if (pa.kind === 'counter') { S.queue = []; S.action = null; const jk = S.counterUsed === 'mikiri' && ((S.M && S.M.type === 'joust') || S.evadeMik) ? MOD.joustK : 1; landHit((S.counterUsed === 'mikiri' ? BRK.counterMik : BRK.counter) * jk, jk > 1 ? 'back' : S.counterUsed === 'mikiri' ? 'counterMik' : 'counter', true);   /* 擦れ違い（docs/92）：見切りの反撃は抜けた背へ＝深い */ if (S.mode !== 'broken') setMode('staggered', Math.max(C.counterWin, S.pendingGap || 0)); S.pendingGap = 0; S.openHits = 1; return; }
+    if (pa.kind === 'counter') { S.queue = []; S.action = null; const jk = S.counterUsed === 'mikiri' && ((S.M && S.M.type === 'joust') || S.evadeMik) ? (SKJ && S.M && S.M.type === 'joust' ? MOD.joustK2 : MOD.joustK) : 1; if (jk > 1 && SKJ && S.M && S.M.type === 'joust') S.jHold = S.gt + MOD.joustHold; landHit((S.counterUsed === 'mikiri' ? BRK.counterMik : BRK.counter) * jk, jk > 1 ? 'back' : S.counterUsed === 'mikiri' ? 'counterMik' : 'counter', true);   /* 擦れ違い（docs/92）：見切りの反撃は抜けた背へ＝深い */ if (S.mode !== 'broken') setMode('staggered', Math.max(C.counterWin, S.pendingGap || 0)); S.pendingGap = 0; S.openHits = 1; return; }
     if (pa.debana && a && !a.resolved) { a.resolved = true; S.action = null; S.queue = []; landHit(BRK.debana, 'debana', true); if (S.mode !== 'broken') setMode('staggered', 0.85); return; }
     if (pa.kind === 'mawari' && !cuttable()) {   // 回り斬りが隙の外へ落ちた（2 周目）：予兆に重なれば相手が返す、構えていれば普通に受け・弾き（横取りの倍にはならない）
       if (m === 'attack' && a && !a.resolved) { emit('mawariRead'); enemyDeflect('read'); S.lockUntil = Math.max(S.lockUntil, S.gt + MAW.recoil); return; }
@@ -586,9 +586,9 @@ function makeSim(o) {
     return 'hit';
   }
   // 体験の層（docs/121 C-4、統括の決定）：型の戦いの「同じ間の繰り返し」を、回を追うごとに詰める。予兆の長さ・弾きの窓・被害は変えない
-  //   siege（守りの区間）：受けた数 n で、次の様子見を 0.6 → 0.2 秒、弾きのスローを 1 → 0.3 倍へ。回数は 5 回まで（C-5。押し返しは変えない）。joust（擦れ違い）：避けて外れた突進（見切りにならなかった）の後だけ、戻りの硬直・隙・様子見を短く＝次の突進がすぐ来る
+  //   siege（守りの区間）：受けた数 n で、次の様子見を 0.6 → 0.2 秒、弾きのスローを 1 → 0.3 倍へ。回数は 5 回まで（C-5。押し返しは変えない）
   const modU = () => { const M = S.M; return M && M.guard ? clamp((M.n - 1) / Math.max(1, M.count - 1), 0, 1) : 0; };
-  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight) return lerp(0.6, 0.2, modU()); if (M && M.type === 'joust' && M.quick) { M.quick = false; return t * 0.4; } return t; };
+  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight) return lerp(0.6, 0.2, modU()); return t; };
   function applyImpact(a, res) {
     a.resolved = true; a.res = res; S.lastResult = res;
     if (res === 'kuzushi') { kuzushiLand(a); return; }
@@ -620,7 +620,7 @@ function makeSim(o) {
       if (S.gt < S.readUntil) { S.queue = ['kaeshi']; S.counterUntil = 0; emit('readDodge'); }
       else { S.queue = []; S.counterUntil = S.gt + C.counterMik;   /* 見切りのスロー（旧作 0.95 秒を 0.3 倍）はやめた：スローは弾きが成功した瞬間だけ（docs/01 2026-12-04）。反撃の窓（ゲーム内 1.3 秒）は同じ */ S.counterKind = 'mikiri'; S.evadeMik = !!mv.evade; emit('mikiri', { off: S.dodgeStart - a.T, evade: !!mv.evade }); }
     } else if (res === 'dodge') { a.missed = true; emit('dodge'); if (S.gt < S.readUntil) { S.queue = ['kaeshi']; emit('readDodge'); } }
-    else if (res === 'miss') { a.missed = true; En.B = clamp(En.B + BRK.whiff * S.E.brk * wardK(), 0, 100); En.lastPressure = S.gt; emit('miss', { name: a.name, d: f.d }); }   // 空を切らせる＝相手の体幹が少し乱れ、息を継げない
+    else if (res === 'miss') { a.missed = true; En.B = clamp(En.B + (SKJ && mv.rush && S.M && S.M.type === 'joust' ? MOD.joustWhiff : BRK.whiff) * S.E.brk * wardK(), 0, 100);   if (SKJ && mv.rush && S.M && S.M.type === 'joust') { S.jHold = S.gt + MOD.joustHold; if (En.B >= 100) { emit('miss', { name: a.name, d: f.d }); breakEnemy(); return; } }   /* 擦れ違い（docs/121 C-6、統括の決定）：突進を避けて空を切らせた時の崩しを大きく（4 → joustWhiff）し、離れても joustHold 秒は戻らない（旧は離れて 0.8 秒で毎秒 9 ずつ戻り、次の突進までに消えていた）。溜まり切ったら、空を切った勢いのまま崩れる */ En.lastPressure = S.gt; emit('miss', { name: a.name, d: f.d }); }   // 空を切らせる＝相手の体幹が少し乱れ、息を継げない
     else {
       P.P = clamp(P.P + (22 + 13 * mv.w) * (a.greed ? 1.5 : 1) * C.dmg * S.E.dmg * (1 - EASE.dmg * S.ease) / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0;
       S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true };
@@ -736,10 +736,9 @@ function makeSim(o) {
         else if (!En.tw) applyImpact(a2, 'miss');
       } else if (!a2.resolved && gt >= a2.T) { const res = judge(a2); if (res) applyImpact(a2, res); }
       if (S.mode === 'attack' && S.action === a2 && a2.resolved) {
-        const jq = SKJ && a2.missed && mv.rush && S.M && S.M.type === 'joust' && !S.queue.length;   // 擦れ違いで、避けて外れた突進（docs/121 C-5）
-        const end = a2.T + a2.F + a2.R * (jq ? 0.6 : a2.missed && !S.queue.length ? 1.25 : 1);
+        const end = a2.T + a2.F + a2.R * (a2.missed && !S.queue.length ? 1.25 : 1);
         if (S.queue.length && gt >= a2.T + a2.F * 0.9 * (S.wGap || 1)) nextToken();   // 連なりの継ぎ目（風）
-        else if (gt >= end) { S.action = null; if (jq) S.M.quick = true; setMode('open', jq ? 0.2 : a2.missed ? 0.5 : 0.28 + r() * 0.15); }
+        else if (gt >= end) { S.action = null; setMode('open', a2.missed ? 0.5 : 0.28 + r() * 0.15); }
       }
     }
   }
@@ -880,7 +879,7 @@ function makeSim(o) {
     if (S.pa && S.pa.kind === 'back' && S.gt - S.pa.t0 < H) S.habit.back += 0.5;
     // 回復（旧作：自分 1.7 秒後から 6/s、相手 2.1 秒後から 9/s。離れていると相手は早く息を継ぐ）
     if (S.gt - P.lastHit > C.regenDelay) P.P = Math.max(0, P.P - C.regenRate * dt);
-    if (S.mode !== 'broken' && S.mode !== 'falling' && S.gt - En.lastPressure > (f.d > C.farR ? C.farRecover : 2.1)) En.B = Math.max(0, En.B - 9 * (S.E.regen || 1) * (S.E.mobK || 1) * dt);
+    if (S.mode !== 'broken' && S.mode !== 'falling' && S.gt > (S.jHold || 0) && S.gt - En.lastPressure > (f.d > C.farR ? C.farRecover : 2.1)) En.B = Math.max(0, En.B - 9 * (S.E.regen || 1) * (S.E.mobK || 1) * dt);
     // カメラの向き（操作の基準）。回り込みの速さに上限
     { const want = (S.mode === 'arrive' && !(En.path && En.path.kind === 'step') && En.z - P.z < 2.5) || (o.seamless && S.mode === 'victory' && !(S.G && S.G.next >= 0)) ? 0 : Math.atan2(f.x, f.z), dy = wrap(want - S.camYaw);   /* 登場の間、相手が後ろ・脇に居る時は流れの先（前）を向いたまま（追い抜かれる時にカメラが後ろへ回らない） */ const stepv = clamp(dy * (1 - Math.exp(-C.camK * H)), -C.camYawMax * DEG * H, C.camYawMax * DEG * H);
       if (S.passEnd) { S.passEnd = false; if (Math.abs(dy) > 2.1 && S.mode !== 'falling') { S.camCut = true; emit('camcut'); } }
@@ -1225,7 +1224,7 @@ function classicFights() { const F = ENEMY.slice(0, 3).map((E, i) => ({ id: E.id
 //   表より多い時の 3 人目・2 人目は、そのセットの最後の相手の写し（被害の倍率＝CURVE も同じ）に、同じステージの同じ土台の別の見た目を着せる。少ない時は表の先頭から。
 //   ?mob=0 で旧（表の人数・順番に 1 人ずつ描く）、?mob=1|2|3 で人数を固定（測る用）
 const SKOFF = (n) => { let sv = null; try { sv = JSON.parse(localStorage.getItem('kazekiri.sk.flow') || 'null'); } catch (e) { /* 模擬（node）・保存なし */ } return new RegExp('(^|[,\\s])(' + n + '|flow)([,\\s]|$)').test((Q && Q.get('sk')) || '') || !!(sv && sv[n] === 0); };
-const SKP = !SKOFF('press'), SKT = !SKOFF('tempo'), SKS = !SKOFF('siegepace'), SKJ = !SKOFF('joustpace');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
+const SKP = !SKOFF('press'), SKT = !SKOFF('tempo'), SKS = !SKOFF('siegepace'), SKJ = !SKOFF('joustwhiff');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
 const MOB = { p: [0.55, 0.85], fixed: 2, hp: 1.0, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
 MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mobhp=0 で体力を割らない（前の形）。
 //   MOB.hp（セット全体の崩しの量＝一対一の何倍）：統括の決定は 1.5（docs/01 2026-12-07 の 5）。模擬（tools/mob_bot.js、各 400 回、同じセットを人数ごとに比べる）で 1.5 は「セットの負け」が一対一の 1.16〜1.56 倍（S1・S2・S4・S5 で 1.3 を越える）、
