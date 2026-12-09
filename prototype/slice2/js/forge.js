@@ -173,7 +173,7 @@
     const draw = () => { const own = S.owned(), eq = S.equipped(), n = own.length, w = BW(); body.innerHTML = '';
       const hero = btn('hero', '', () => openDetail(eq.id), { snd: 'ui_move' });
       hero.appendChild(cvs(w, 214, (x) => { put(x, eq, w * 0.5 - 20, 112, 150, { drawn: 0.42 }); })); hero.appendChild($('span', 'ttl', '刀'));
-      if (!UI3) hero.appendChild($('span', 'lab', '使っている刀'));   // 大きく置いた一振りが使っている刀（docs/129） hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
+      if (!UI3) hero.appendChild($('span', 'lab', '使っている刀')); hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
       hero.appendChild($('span', 'st', `威力<span class="num">${pwS(eq, S.togi(eq.id))}</span>${S.abShort(eq.id)}`)); body.appendChild(hero);
       body.appendChild($('div', 'own', `<span>持っている刀</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
       if (n <= 1 && !UI3) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。'));
@@ -323,7 +323,7 @@
       rt.innerHTML = `<div class="rt5">` + S.TIERS.map((T, t) => (UI3 && !tierOpen(t) ? '' : `<div class="${tierOpen(t) ? '' : 'lk'}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : '—'}</b></div>`)).join('') + `</div>`
         + (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t)) ? '<p class="note">「—」の段は、まだ出ません。その割合は侍刀に足してあります。</p>' : '');
       rt.appendChild(btn('more', '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
-      bS.style.display = rd ? '' : 'none'; bS.innerHTML = UI3 ? `<span>${S.TIERS[jg ? 4 : 3].name}を打つ</span>${tk > 1 ? `<small>あと <b>${tk}</b></small>` : ''}` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;
+      bS.style.display = rd ? '' : 'none'; bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? `　あと ${tk} 回` : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? `玉鋼があと ${fmt(RULE.one - t)} 足りません` : '';
       n10.textContent = t < RULE.ten ? `玉鋼があと ${fmt(RULE.ten - t)} 足りません` : UI3 ? `${S.TIERS[guardTier()].name}以上が必ず 1 振り` : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
