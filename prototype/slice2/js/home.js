@@ -26,8 +26,8 @@
   // ───────────────────────── 設定（保存） ─────────────────────────
   const SKEY = 'kazekiri.settings.v1';
   const PREF = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(SKEY) || 'null'); } catch (e) { /* 読めなくても動く */ }
-    const d = { bgm: 0.8, sfx: 0.9, q: 'auto', haptic: true };
-    if (o && typeof o === 'object') { for (const k of ['bgm', 'sfx']) if (typeof o[k] === 'number' && isFinite(o[k])) d[k] = clamp(o[k], 0, 1); if (['auto', 'low', 'mid', 'high'].includes(o.q)) d.q = o.q; if (typeof o.haptic === 'boolean') d.haptic = o.haptic; }
+    const d = { bgm: 0.8, sfx: 0.9, q: 'auto', haptic: true, hpbar: true };   // hpbar：頭上の HP バー（js/hpbar.js が読む）
+    if (o && typeof o === 'object') { for (const k of ['bgm', 'sfx']) if (typeof o[k] === 'number' && isFinite(o[k])) d[k] = clamp(o[k], 0, 1); if (['auto', 'low', 'mid', 'high'].includes(o.q)) d.q = o.q; if (typeof o.haptic === 'boolean') d.haptic = o.haptic; if (typeof o.hpbar === 'boolean') d.hpbar = o.hpbar; }
     return d; })();
   const savePref = () => { try { localStorage.setItem(SKEY, JSON.stringify(PREF)); } catch (e) { /* 覚えられなくても今回は効く */ } };
   H.pref = PREF;
@@ -238,7 +238,8 @@
     body.appendChild(grp('画面',
       item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次に起動したときに変わります'),
       item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '刀を弾いたときに光る演出'),
-      item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => setMot('shake', v)))));
+      item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => setMot('shake', v))),
+      item('HP バー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }), '主人公と敵の頭の上に出る体力の線')));
     body.appendChild(grp('操作',
       item('振動', toggle(() => PREF.haptic, (v) => { PREF.haptic = v; savePref(); if (v) haptic('heavy'); }), '対応している端末のみ（iPhone は iOS 18 以降）')));
     // 進行の消去：二度押し（一度目で紅に変わり、4 秒で戻る）。消したら読み直す
