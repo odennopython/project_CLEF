@@ -19,18 +19,21 @@
   const ringK = (layer) => 3 + 0.35 * layer;   // エンドレス：層が深いほど（ステージ 3〜5 並みから始まる）
   // 次の Lv までに要る経験値（Lv L → L+1）。序盤は 1 戦（約 1 ステージの 1/15）で 1 Lv、中盤はステージ 1 本で 2〜3 Lv、終盤は数十戦で 1 Lv
   const EARLY = [0, 20, 24, 28, 34, 42, 54, 72, 100, 150, 210, 280, 360, 440];   // Lv 1〜13：序盤（ステージ 1 の番 1 人＝約 25）から、ステージ 2〜3 の伸びへつなぐ
-  const needOf = (L) => (L < EARLY.length ? EARLY[L] : Math.round((40 * L + (L > 19 ? 3.5 * (L - 19) * (L - 19) : 0)) / 10) * 10);
+  //   Lv 14 からは docs/120 §0.3 の式（前の式に、Lv 13 から 8 Lv かけて 0.8√(L/13) 倍へ寄せる係数を掛ける。Lv 60 まで計 216,984）
+  const needOf = (L) => { if (L < EARLY.length) return EARLY[L];
+    const b = 40 * L + (L > 19 ? 3.5 * (L - 19) * (L - 19) : 0);
+    return Math.round(b * (1 + (0.8 * Math.sqrt(L / 13) - 1) * Math.min(1, (L - 12) / 8)) / 10) * 10; };
   const NEED = [0]; for (let L = 1; L < MAX; L++) NEED[L] = needOf(L);
   // 命・構えの倍（Lv 1→60 で 1.0→1.6）。前寄せの折れ線：Lv 1〜10 は 1 Lv で約 +3.3%、10〜30 は +1%、30〜60 は +0.33%（最初は上がりやすく、だんだん上がりにくく。docs/117 §4）
   const STAT = [[1, 1], [10, 1.3], [30, 1.5], [60, 1.6]];
   const statOf = (lv) => { lv = clamp(lv, 1, MAX); for (let i = 1; i < STAT.length; i++) { const [a, va] = STAT[i - 1], [b, vb] = STAT[i]; if (lv <= b) return va + (vb - va) * (lv - a) / (b - a); } return STAT[STAT.length - 1][1]; };
-  // 玉鋼（鍛冶：一振り 100・十振り 900（docs/110 §8） とのつり合い。docs/117 §3）
+  // 玉鋼（鍛冶：一振り 100・十振り 900（docs/110 §8） とのつり合い。docs/117 §3）。撃破・再クリア・層の量は docs/120 §0.1 の最終値（前の半分）
   const TAMA = {
-    kill: { zako: 2, ban: 4, boss: 25 },                        // 撃破ごと（少し）
+    kill: { zako: 1, ban: 2, boss: 12 },                        // 撃破ごと（少し）
     first: { 1: 220, 2: 300, 3: 360, 4: 420, 5: 500 },          // 初回クリア（大）
-    again: { 1: 90, 2: 110, 3: 130, 4: 150, 5: 170 },           // 2 回目以降のクリア（小）
+    again: { 1: 45, 2: 55, 3: 65, 4: 75, 5: 85 },           // 2 回目以降のクリア（小）
     mile: { 5: 100, 10: 200, 20: 300, 30: 400, 40: 500, 50: 700, 60: 1500 },   // 節目の Lv
-    layer: (L) => 20 + 6 * L, layerBest: 60, ringAll: 1500,     // エンドレス：層を越える（毎回）、自己最高の層を越えた時の上乗せ、30 層を通した
+    layer: (L) => 10 + 3 * L, layerBest: 30, ringAll: 1500,     // エンドレス：層を越える（毎回）、自己最高の層を越えた時の上乗せ、30 層を通した
   };
   // 「玉鋼を買う」の包み（値段は仮。iOS アプリでは App Store の値段を iap.js から読む。Web では purchase() は開発者モードでだけ成功）
   //   量と値段の案は docs/114 §3（app/iap.config.json）に揃える。アプリでは量を R.iap.packs から読む（付与する量と画面の量を一つの表に）。画面では鍛冶の回数に直して見せる
@@ -43,11 +46,12 @@
   const syncPacks = () => { const ip = R.iap && R.iap.packs; if (!ip || !ip.length) return; for (const pk of PACKS) { const q = ip.find((x) => x && x.packId === pk.id); if (q && q.tama > 0) { pk.tama = q.tama | 0; pk.bonus = 0; } } };
 
   // ───────────────────────── 保存 ─────────────────────────
-  const fresh = () => ({ v: 1, lv: 1, xp: 0, total: 0, tama: 0, first: {}, ms: {}, ringBest: 0, bought: 0, tipStat: 0 });
+  const fresh = () => ({ v: 1, lv: 1, xp: 0, total: 0, tama: 0, first: {}, ms: {}, ringBest: 0, bought: 0, tipStat: 0, spent: { m: '', yen: 0 } });   // spent：今月この端末で使った額（端末の中だけ。送らない。docs/120 §10.3）
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const int = (x, a, b) => (typeof x === 'number' && isFinite(x) ? clamp(Math.floor(x), a, b) : a);
   const fill = (o) => { const r = fresh();   // 型を確かめて作り直す（版 1 の欄だけを読む。知らない欄は捨てる）
     r.lv = int(o.lv, 1, MAX); r.xp = r.lv >= MAX ? 0 : int(o.xp, 0, NEED[r.lv] - 1); r.total = int(o.total, 0, 1e9); r.tama = int(o.tama, 0, 1e8); r.ringBest = int(o.ringBest, 0, 30); r.bought = int(o.bought, 0, 1e6); r.tipStat = o.tipStat ? 1 : 0;
+    r.spent = o.spent && typeof o.spent === 'object' && typeof o.spent.m === 'string' ? { m: o.spent.m.slice(0, 7), yen: int(o.spent.yen, 0, 1e9) } : { m: '', yen: 0 };
     for (const f of ['first', 'ms']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (/^[0-9]{1,3}$/.test(k) && o[f][k]) r[f][k] = 1;
     return r; };
   const read = () => { if (Q.has('fresh')) return fresh(); let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
@@ -85,9 +89,18 @@
   M.purchase = (packId) => { const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;
     const pk = PACKS.find((p) => p.id === packId);
     if (!pk) return Promise.resolve({ ok: false, reason: 'unknown_pack' });
-    const grant = () => { P.bought++; M.add('tama', pk.tama + pk.bonus, 'buy'); return { ok: true, packId: pk.id, tama: pk.tama + pk.bonus }; };
+    const grant = () => { P.bought++; noteSpend(pk.yen); M.add('tama', pk.tama + pk.bonus, 'buy'); return { ok: true, packId: pk.id, tama: pk.tama + pk.bonus }; };
     if (!M.devMode()) return Promise.resolve({ ok: false, packId, reason: 'web' });
     return new Promise((res) => setTimeout(() => res(grant()), 450)); };   // 開発者モード：買えた時の流れを試す（0.45 秒の待ち＝本物の確認の代わり）
+  // 今月使った額（端末の中だけで数える。外へは送らない。月が変わったら 0 から。docs/120 §10.3）。
+  //   アプリ：iap.js の 'iap:granted'（後から届いた購入も含む）で、App Store の値段（無ければ仮の値段）を足す。Web の開発者モードの試しの購入も、流れを見るために数える
+  const monthKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  M.spentThisMonth = () => (P.spent && P.spent.m === monthKey() ? P.spent.yen : 0);
+  function noteSpend(yen) { yen = Math.max(0, Math.round(+yen || 0)); if (!yen) return; const m = monthKey(); if (!P.spent || P.spent.m !== m) P.spent = { m, yen: 0 }; P.spent.yen += yen; write(); emit('meta:spent', { yen: P.spent.yen, d: yen }); }
+  const yenOf = (packId) => { let s = null; try { s = R.iap && R.iap.price ? R.iap.price(packId) : null; } catch (e) { s = null; } const n = s ? +String(s).replace(/[^0-9.]/g, '') : 0; if (n > 0) return n; const pk = PACKS.find((p) => p.id === packId); return pk ? pk.yen : 0; };
+  if (R.bus) R.bus.on('iap:granted', (d) => { if (!d || !d.packId) return; syncPacks(); const pk = PACKS.find((p) => p.id === d.packId), q = pk && pk.tama > 0 && d.tama > 0 ? Math.max(1, Math.round(d.tama / (pk.tama + pk.bonus))) : 1; noteSpend(yenOf(d.packId) * q); });
+  // 1 玉鋼あたりのいちばん高い値段（円）。鍛冶場の「選び札まで最大何回（約何円）」の円は、これで上の側に丸めて出す（少なく見せない。docs/120 §10.3）
+  M.worstYenPerTama = () => { syncPacks(); return PACKS.reduce((a, p) => Math.max(a, yenOf(p.id) / Math.max(1, p.tama + p.bonus)), 0); };
   // 開発者モードの道具
   M.dev = {
     setLv: (lv) => { P.lv = clamp(lv | 0, 1, MAX); P.xp = 0; write(); emit('meta:lv', { lv: P.lv, from: P.lv, reward: 0, dev: true }); },
@@ -284,6 +297,7 @@
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), c = cost();
     const have = $('div', 'have', `<span class="k">持っている玉鋼</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
+    const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
     body.appendChild($('p', 'use', `鍛冶場で刀を打つのに使います（一振り ${fmt(c.one)}、十振り ${fmt(c.ten)}）。`));
     const best = store ? null : PACKS.reduce((a, p) => ((p.tama + p.bonus) / p.yen > (a.tama + a.bonus) / a.yen ? p : a), PACKS[0]);
     const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。いまは、ステージのクリアや Lv の節目で玉鋼が手に入ります。');
@@ -296,13 +310,13 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
         b.disabled = true; const h0 = b.innerHTML; b.innerHTML = '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;   // 「受け取りました」はボタンに出す sfx('tier_up', { gain: 1.2 }); setTimeout(() => sfx('glint', { gain: 1.3 }), 200); hap('heavy');
+          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;   // 「受け取りました」はボタンに出す sfx('tier_up', { gain: 1.2 }); setTimeout(() => sfx('glint', { gain: 1.3 }), 200); hap('heavy');
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
           else { const web = !res || res.reason === 'web'; b.innerHTML = web ? '<span>準備中</span>' : h0; msg.className = 'msg warn';
             msg.textContent = web ? '購入は準備中です。まだ買えません。' : (R.iap && R.iap.message ? R.iap.message(res.reason) : '購入できませんでした。'); if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); });
       r.appendChild(lb); r.appendChild(b); list.appendChild(r); }
-    body.appendChild(list); body.appendChild(msg);
+    body.appendChild(list); body.appendChild(msg); body.appendChild(spent);
     body.appendChild($('p', 'note', (store ? '' : '値段は仮です。') + '買った玉鋼に期限はありません。'));
     return true; };
 

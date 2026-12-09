@@ -104,6 +104,7 @@
 .mt-shop .msg{margin:24px 0 0;padding-right:56px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
 .mt-shop .msg.dev,.mt-shop .msg.got{color:var(--gold)}.mt-shop .msg.warn{color:var(--t1)}
 .mt-shop .note{margin:8px 0 0;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
+.mt-shop .spent{margin:16px 0 0;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2);font-variant-numeric:tabular-nums}   /* 今月この端末で使った額：小さく、色も上げない（煽らない）
 @media (prefers-reduced-motion:reduce){.mt-res .lvn.pop,.mt-hud.up .lvn,.mt-shop .have .v.pop{animation:none}}
 
 .mt-res.lose .box{text-shadow:none}   /* 敗北の面は無地の藍墨なので、字の影がにじみの塊に見える */
