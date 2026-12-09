@@ -29,7 +29,7 @@ for (const bot of BOTS) {
   }
   // (2) 救済なし：負けたらステージの最初から、通すまで
   const att = [], tot = []; let capped = 0;
-  for (let i = 0; i < Math.min(N, 120); i++) {
+  for (let i = 0; i < (process.env.ONCE ? 0 : Math.min(N, 120)); i++) {   // ONCE=1：救済なしの測りを飛ばす（1 回の挑戦の通しだけ）
     const S = run(bot, SEED * 7000 + i, { restart: true, maxLoss: 60 });
     if (S.done && S.done.won) { att.push(S.losses + 1); tot.push(S.rt); } else capped++;
   }
