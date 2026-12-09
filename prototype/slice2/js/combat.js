@@ -214,7 +214,8 @@ function makeMom(onTier) {
 // ───────────────────────── ロジック ─────────────────────────
 function makeSim(o) {
   o = o || {};
-  const C0 = o.cfg || CFG, C = Object.create(C0), r = rng(o.seed || 1), H = 1 / 120, FT = o.fights || FIGHTS;   // C：調整値（読みは C0 を透かす＝調整盤の変更は生きる）。風が届き（reach・lunge）だけを上書きする（docs/93 §4.3）   // FT：戦いの並び（ステージ＝stages.js から作る。無ければ旧の 3 戦）
+  const C0 = o.cfg || CFG, C = Object.create(C0), r = rng(o.seed || 1), rw = rng(((o.seed || 1) * 2246822519 + 31) >>> 0), H = 1 / 120, FT = o.fights || FIGHTS;   // C：調整値（読みは C0 を透かす＝調整盤の変更は生きる）。風が届き（reach・lunge）だけを上書きする（docs/93 §4.3）   // FT：戦いの並び（ステージ＝stages.js から作る。無ければ旧の 3 戦）
+  // rw：待ち手の置き場・番の選び・待ち手のつられ（feint）だけの乱数。戦いの乱数 r とは別の流れ（待ち手の置き場は画の錐台＝S.viewFn で呼ぶ回数が変わる。同じ r を引くと、見た目の手を変えただけで後の戦いの並びが全部ずれた。docs/121 C-13 §2、docs/78 §66.6）
   const S = { C, rt: 0, gt: 0, scale: 1, freezeUntil: 0, slowUntil: 0, slowScale: 1, hold: null,
     p: { x: 0, z: 0, vx: 0, vz: 0, tw: null, P: 0, lastHit: -9 }, e: { x: 0, z: 4.5, yaw: Math.PI, tw: null, B: 0, lastPressure: -9 },
     stick: { x: 0, y: 0 }, camYaw: 0, pa: null, lockUntil: 0, guardStart: -9, lastGuard: -9, guardWin: 0, dodgeStart: -9, dodgeSide: 1, backStart: -9,
@@ -964,9 +965,9 @@ function makeSim(o) {
     const mem = []; for (let i = S.ei; i < FT.length && FT[i].set === F0.set; i++) mem.push(member(i));
     if (mem.length < 2) return;
     const G = S.G = { set: F0.set, mem, cur: 0, next: -1, t0: S.gt, nextSwap: S.gt + MOBR.first, feintAt: S.gt + MOBR.first + 1.2, lastTurn: -9, arr: S.mode === 'arrive' && !!En.path, viewT: 0, stat: { swaps: 0, feints: 0, viewHeld: 0, viewForce: 0, offFrame: 0, frames: 0 } };
-    const s0 = F0.side || (r() < 0.5 ? -1 : 1);
+    const s0 = F0.side || (rw() < 0.5 ? -1 : 1);
     mem.slice(1).forEach((w, k) => { w.k = k + 1; w.side = k === 0 ? -s0 : -mem[1].side; w.nextSt = S.gt + 0.2 * k; w.ph = k === 0 ? 'back' : 'edge';   /* 最初の取り直しで 1 人目は縁へ、2 人目は後ろ斜めへ（互い違い） */
-      if (!G.arr) { const ax = Math.atan2(En.x - P.x, En.z - P.z), a = ax + w.side * MOBR.angMax, d = lerp(MOBR.d[0], MOBR.d[1], r()); w.x = P.x + Math.sin(a) * d; w.z = P.z + Math.cos(a) * d; w.yaw = Math.atan2(P.x - w.x, P.z - w.z); } });
+      if (!G.arr) { const ax = Math.atan2(En.x - P.x, En.z - P.z), a = ax + w.side * MOBR.angMax, d = lerp(MOBR.d[0], MOBR.d[1], rw()); w.x = P.x + Math.sin(a) * d; w.z = P.z + Math.cos(a) * d; w.yaw = Math.atan2(P.x - w.x, P.z - w.z); } });
     emit('group', { set: F0.set, n: mem.length, who: mem.map((w) => w.ei) });
   }
   const restoreKeep = (w) => { if (w.keep) { const k = w.keep; S.Q = k.Q; S.arcK = k.arcK; S.fk = k.fk; S.bigDone = k.bigDone; S.bigNext = k.bigNext; S.ambushNext = k.amb; }
@@ -1000,26 +1001,26 @@ function makeSim(o) {
   const pushOut = (x, z) => { { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz) || 1; if (d < MOBR.nearP + 0.3) { x = P.x + dx / d * (MOBR.nearP + 0.3); z = P.z + dz / d * (MOBR.nearP + 0.3); } }
     { const dx = x - En.x, dz = z - En.z, d = Math.hypot(dx, dz) || 1; if (d < MOBR.nearE + 0.4) { x = En.x + dx / d * (MOBR.nearE + 0.4); z = En.z + dz / d * (MOBR.nearE + 0.4); } } return [x, z]; };
   const spotFar = (w, c) => { const rd = wRead, pt = wPart; const dF = Math.max(3, Math.hypot(P.x - c.x, P.z - c.z), Math.hypot(En.x - c.x, En.z - c.z)), sd = w.side;   // 奥の置き場：番の向こう、横は画の 0.35〜0.75（画の内側）
-    let best = null; for (const [ka, kd] of [[0.55, 1.35], [0.7, 1.3], [0.45, 1.55], [0.65, 1.7], [0.35, 1.45], [0.75, 1.9], [-0.55, 1.35], [-0.7, 1.6]]) { const a = c.yaw + sd * c.h * ka * lerp(0.95, 1.05, r()), d = dF * kd * lerp(0.96, 1.04, r()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
+    let best = null; for (const [ka, kd] of [[0.55, 1.35], [0.7, 1.3], [0.45, 1.55], [0.65, 1.7], [0.35, 1.45], [0.75, 1.9], [-0.55, 1.35], [-0.7, 1.6]]) { const a = c.yaw + sd * c.h * ka * lerp(0.95, 1.05, rw()), d = dF * kd * lerp(0.96, 1.04, rw()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
       let ok = true; for (const o of S.G.mem) if (o !== w && o.alive && o !== S.G.mem[S.G.cur] && Math.hypot(o.x - q[0], o.z - q[1]) < MOBR.apart) ok = false;
       if (ok && rd(q[0], q[1])) return q; if (!best && ok && pt(q[0], q[1])) best = q; } return best || spot(w, 'edge', c); };
   const spotNear = (w, c) => { const dh = Math.max(2.5, Math.hypot(P.x - c.x, P.z - c.z)), sd = Math.sign(wrap(Math.atan2(En.x - c.x, En.z - c.z) - c.yaw)) || w.side;   // 迎えの置き場：主人公の横、画の 0.25〜0.65（内側）、主人公までの 0.9〜1.45 倍。前へ出る番の側に置く（カメラは番を追ってその側へ振れる。反対側に置くと画の外へ外れた）
-    let best = null; for (const [ka, kd] of [[0.45, 1.05], [0.55, 1.25], [0.35, 0.92], [0.62, 1.45], [0.25, 1.15], [-0.35, 1.05], [-0.45, 1.3]]) { const a = c.yaw + sd * c.h * ka * lerp(0.95, 1.05, r()), d = dh * kd * lerp(0.96, 1.04, r()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
+    let best = null; for (const [ka, kd] of [[0.45, 1.05], [0.55, 1.25], [0.35, 0.92], [0.62, 1.45], [0.25, 1.15], [-0.35, 1.05], [-0.45, 1.3]]) { const a = c.yaw + sd * c.h * ka * lerp(0.95, 1.05, rw()), d = dh * kd * lerp(0.96, 1.04, rw()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
       let ok = true; for (const o of S.G.mem) if (o !== w && o.alive && o !== S.G.mem[S.G.cur] && Math.hypot(o.x - q[0], o.z - q[1]) < MOBR.apart) ok = false;
       if (ok && wRead(q[0], q[1])) return q; if (!best && ok && wPart(q[0], q[1])) best = q; } return best || spot(w, 'edge', c); };
   const spot = (w, ph, c) => { const dh = Math.max(2.5, Math.hypot(P.x - c.x, P.z - c.z));   // 置き場の候補を順に試す：押しの後でも画に入る最初の所
     const ks = (ph === 'fore' ? [[0.8, 0.55], [0.72, 0.45], [0.9, 0.65], [0.8, 0.8], [0.85, 1.1]] : [[0.88, 1.15], [0.8, 0.95], [0.93, 1.35], [0.8, 1.6], [0.75, 1.0 + 2.6 / dh], [0.85, 0.7]]).concat([[0.85, 0.38], [0.92, 0.3], [0.75, 0.3]]);   /* 寄りの画（揺れ・とどめ）では奥に置き場が無い：カメラのすぐ前の縁（主人公までの 0.3〜0.4 倍）を最後に試す＝手前の端に体が大きく入る */
-    let best = null; for (const [ka, kd] of ks) { const a = c.yaw + w.side * c.h * ka * lerp(0.96, 1.04, r()), d = dh * kd * lerp(0.95, 1.05, r()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
+    let best = null; for (const [ka, kd] of ks) { const a = c.yaw + w.side * c.h * ka * lerp(0.96, 1.04, rw()), d = dh * kd * lerp(0.95, 1.05, rw()); const q = pushOut(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d);
       let ok = true; for (const o of S.G.mem) if (o !== w && o.alive && o !== S.G.mem[S.G.cur] && Math.hypot(o.x - q[0], o.z - q[1]) < MOBR.apart) ok = false;
       if (wPart(q[0], q[1]) && ok) return q; if (!best) best = q; } return best; };
   function station(w, force, cc) {
     const G = S.G, c = cc || camP(), gt = S.gt;
     const others = G.mem.filter((o) => o !== w && o.alive && o !== G.mem[G.cur]), steady = others.some((o) => o.ph === 'edge' && !o.tw && o.nextSt > gt + 1.2 && wPart(o.x, o.z));
-    w.ph = force || (readPh() ? 'far' : w.ph === 'edge' || w.ph === 'far' ? (steady && r() < 0.6 ? 'back' : 'fore') : 'edge');
-    let tx, tz; if (w.ph === 'back') { const a = c.yaw + Math.PI - w.side * lerp(0.7, 1.1, r()), d = lerp(2.6, 3.4, r()); [tx, tz] = pushOut(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d); }
+    w.ph = force || (readPh() ? 'far' : w.ph === 'edge' || w.ph === 'far' ? (steady && rw() < 0.6 ? 'back' : 'fore') : 'edge');
+    let tx, tz; if (w.ph === 'back') { const a = c.yaw + Math.PI - w.side * lerp(0.7, 1.1, rw()), d = lerp(2.6, 3.4, rw()); [tx, tz] = pushOut(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d); }
     else [tx, tz] = w.ph === 'far' ? (arrPh() && !climax() ? spotNear(w, c) : spotFar(w, c)) : spot(w, w.ph, c);
     const dist = Math.hypot(tx - w.x, tz - w.z), tvis = w.ph !== 'back' && (w.ph === 'far' ? wRead : wPart)(tx, tz); tween(w, tx, tz, force ? (w.ph === 'far' ? clamp(dist / 11, 0.22, 0.55) : clamp(dist / 8, 0.3, 0.7)) : clamp(dist / 5.5, 0.45, 1.1), smooth);   // 攻めの山の入れ直しは速く（11m/秒）
-    w.nextSt = gt + w.tw.dur + (w.ph === 'edge' || w.ph === 'far' ? lerp(MOBR.re[0], MOBR.re[1], r()) : w.ph === 'fore' ? lerp(MOBR.reF[0], MOBR.reF[1], r()) : lerp(MOBR.reB[0], MOBR.reB[1], r())); w.vis = inView(tx, tz); w.tw.vis = tvis;
+    w.nextSt = gt + w.tw.dur + (w.ph === 'edge' || w.ph === 'far' ? lerp(MOBR.re[0], MOBR.re[1], rw()) : w.ph === 'fore' ? lerp(MOBR.reF[0], MOBR.reF[1], rw()) : lerp(MOBR.reB[0], MOBR.reB[1], rw())); w.vis = inView(tx, tz); w.tw.vis = tvis;
     emit('wstep', { ei: w.ei, ph: w.ph, dur: w.tw.dur });
   }
   // 画から待ち手が消えたら入れ直す（keeper）：番でない生きた待ち手が誰も画に入っていない時間が 0.25 秒を越えたら、画の縁に一番近い 1 人を今のカメラの縁へ。後ろへ抜ける途中の人は数えない
@@ -1057,7 +1058,7 @@ function makeSim(o) {
     const m = S.mode; if (!(m === 'stalk' || m === 'retreat') || S.queue.length || En.tw || S.action) return;
     if (S.camBusy && S.camBusy()) return;   // 寄せの画・決めの画の間は替えない（交代を見せる。docs/01 2026-12-07 の 1。present.js が渡す）
     if (gt < S.counterUntil || (S.pa && S.pa.def.hitAt !== undefined && !S.pa.hitDone) || (S.M && (S.M.guard || MOB.solo[S.M.type]))) return;
-    const old = G.mem[G.cur], vis = alive.filter((w) => inView(w.x, w.z)), edge = alive.filter((w) => w.ph === 'edge' && !w.tw), pool = edge.length ? edge : alive, nw = pool[Math.floor(r() * pool.length)];   // 新しい番は縁に居る待ち手（画の縁から入って来るのが見える）。画に入るまでは打たない（viewGate）
+    const old = G.mem[G.cur], vis = alive.filter((w) => inView(w.x, w.z)), edge = alive.filter((w) => w.ph === 'edge' && !w.tw), pool = edge.length ? edge : alive, nw = pool[Math.floor(rw() * pool.length)];   // 新しい番は縁に居る待ち手（画の縁から入って来るのが見える）。画に入るまでは打たない（viewGate）
     saveM(old); modEnd(); G.cur = G.mem.indexOf(nw); loadM(nw);
     old.nextSt = gt + 0.15; old.ph = 'edge'; old.side = -(Math.sign(wrap(Math.atan2(nw.x - P.x, nw.z - P.z) - Math.atan2(old.x - P.x, old.z - P.z))) || 1);
     for (const w of G.mem) if (w !== nw && w !== old && w.alive) w.side = -old.side;   // 3 人：残りの待ち手は前の番の反対の側へ
@@ -1071,8 +1072,8 @@ function makeSim(o) {
   function tryFeint() {
     const G = S.G, gt = S.gt; if (gt < G.feintAt) return; const m = S.mode;
     if (!(m === 'open' || m === 'retreat' || (m === 'stalk' && S.modeUntil - gt > 0.6)) || gt - G.lastTurn < 1.2) return;
-    const c = G.mem.filter((w, i) => i !== G.cur && w.alive && !w.tw && !w.back && inView(w.x, w.z)); G.feintAt = gt + lerp(MOBR.feint[0], MOBR.feint[1], r()); if (!c.length) return;
-    const w = c[Math.floor(r() * c.length)], dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 1, go = Math.min(0.9, d - MOBR.nearP - 0.2);
+    const c = G.mem.filter((w, i) => i !== G.cur && w.alive && !w.tw && !w.back && inView(w.x, w.z)); G.feintAt = gt + lerp(MOBR.feint[0], MOBR.feint[1], rw()); if (!c.length) return;
+    const w = c[Math.floor(rw() * c.length)], dx = P.x - w.x, dz = P.z - w.z, d = Math.hypot(dx, dz) || 1, go = Math.min(0.9, d - MOBR.nearP - 0.2);
     if (go < 0.3) return; w.back = { x: w.x, z: w.z, at: gt + 0.34 }; tween(w, w.x + dx / d * go, w.z + dz / d * go, 0.2, easeOut); G.stat.feints++;
     emit('wfeint', { ei: w.ei });
   }
