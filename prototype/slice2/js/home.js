@@ -6,6 +6,7 @@
 (() => {
   'use strict';
   const R = window.RIDE, Q = R.query, H = R.home = {};
+  const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const SG = () => R.stages;
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -192,7 +193,7 @@
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
-    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? '到達 ' + S.ringBest() + ' 層' : '') : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
+    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn"><b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
@@ -248,7 +249,7 @@
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
     const list = $('div', 'list'); L.appendChild(list);
-    L.appendChild($('div', 'head vt rise', 'ステージ選択'));
+    L.appendChild($('div', 'head vt rise', UI3 ? 'ステージ' : 'ステージ選択'));
     const keys = [1, 2, 3, 4, 5].filter((n) => defOf(n)).concat(['ring']);
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
     const rows = {};
@@ -259,7 +260,7 @@
       const cl = k !== 'ring' && S && S.cleared(k), sc = SCENE[k], st = S && S.progress.st[k], m = st ? st.maxSet | 0 : 0;
       const r = $('button', 'kz-row rise' + (cl ? ' clr' : '')); r.type = 'button'; r.style.setProperty('--i', i);
       // 名前の下の 1 行：エンドレス＝到達した層、ステージ＝刻みと「何戦目まで」／クリアの記録
-      const info = k === 'ring' ? `<span class="st">${S && S.ringBest() ? `到達 <b class="num">${S.ringBest()}</b> 層` : '5 戦ごとに 1 層進みます'}</span>`
+      const info = k === 'ring' ? `<span class="st">${S && S.ringBest() ? `${UI3 ? '最高' : '到達'} <b class="num">${S.ringBest()}</b> 層` : UI3 ? '' : '5 戦ごとに 1 層進みます'}</span>`
         : ticksHtml(k, cpsOf(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
       r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n num">${k === 'ring' ? '' : k}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span><span class="inf">${info}</span></span>`;
       r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + sc.t) + (cl ? '（クリア）' : ''));
@@ -271,14 +272,14 @@
     const det = $('div', 'detail rise'); det.style.setProperty('--i', 7); L.appendChild(det);
     const bar = $('div', 'kz-bar rise'); bar.style.setProperty('--i', 8); L.appendChild(bar);
     bar.appendChild(btn('back', '戻る', () => closeSelect(), { snd: 'ui_back' }));
-    const goB = btn('go', '<i class="wind" aria-hidden="true"></i><span>このステージへ</span>', () => commit(), { h: 'heavy' }); bar.appendChild(goB);
+    const goB = btn('go', `<i class="wind" aria-hidden="true"></i><span>${UI3 ? 'はじめる' : 'このステージへ'}</span>`, () => commit(), { h: 'heavy' }); bar.appendChild(goB);
     let tFront = tA;
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(rows).forEach((x) => rows[x].classList.toggle('on', String(x) === String(k)));
       const back = tFront === tA ? tB : tA; back.style.background = tintCss(k); back.style.opacity = '1'; if (!first) tFront.style.opacity = '0'; else { tFront.style.background = tintCss(k); }
       tFront = first ? tFront : back; drawDetail(); };
     // 下の欄：どこから始めるか（着いた区切りが 2 つ以上ある時だけ）。記録は上の行にあるので、ここでは繰り返さない（docs/113 A-6、docs/125 §14）。着いていない区切りは並べない
     const drawDetail = () => { const k = sel, cl = k !== 'ring' && S && S.cleared(k);
-      goB.querySelector('span').textContent = k === 'ring' ? 'エンドレスへ' : 'このステージへ';
+      goB.querySelector('span').textContent = UI3 ? 'はじめる' : k === 'ring' ? 'エンドレスへ' : 'このステージへ';
       det.innerHTML = ''; const reach = k === 'ring' ? [0] : reachedCps(k);
       if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
       if (reach.length > 1) { const cps = $('div', 'cps'); reach.forEach((c) => cps.appendChild(btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }))); det.appendChild(cps); }
@@ -337,17 +338,17 @@
       item('曲', slider(PREF.bgm, (v, end) => { PREF.bgm = v; applyVol(); if (end) savePref(); })),
       item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } }))));
     body.appendChild(grp('画面',
-      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次の起動から変わります。'),
+      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), UI3 ? '次の起動から変わります。' : '人物と街の細かさは、次の起動から変わります。'),
       item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => { setMot('flash', v); tryFlash(v); })),
       item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => { setMot('shake', v); tryShake(v); })),
-      item('頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }))));
+      item(UI3 ? '体力のバー' : '頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }))));
     body.appendChild(grp('操作',
-      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), NATIVE ? '' : 'ブラウザでは、対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
+      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), NATIVE ? '' : UI3 ? '端末によっては震えません。' : 'ブラウザでは、対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
     // 進行の消去：二度押し。一度目で下の行に確かめの文が出て（右の字の幅は変えない＝docs/113 A-10）、4 秒で戻る。消したら読み直す
-    const warn = $('p', 'ds arm', 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
+    const warn = $('p', 'ds arm', UI3 ? 'もう一度押すと消えます。' : 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
     const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
       clearTimeout(er._arm); R.bus.emit('progress:erase'); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
-    const erI = item('進行を消す', er, 'クリアの記録と覚えた技を、すべて消します。' + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
+    const erI = item('進行を消す', er, (UI3 ? 'クリアと技を消します。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
@@ -380,7 +381,7 @@
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。<br>二つの書体とも、使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
       cred('3D', 'three.js r187', 'Copyright © 2010-2026 three.js authors. MIT License。', 'three') +
       cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2026 pixiv Inc. MIT License。', 'three-vrm') +
-      cred('画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。KTX2 の画像を端末に合う形へ変換するのに使用しています。', 'basis') +
+      cred('画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。' + (UI3 ? '' : 'KTX2 の画像を端末に合う形へ変換するのに使用しています。'), 'basis') +
       cred('画像の読み込み', 'zstddec', 'Copyright (c) 2020 Don McCurdy. MIT License。Zstandard の部分は Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License。', 'zstddec') +
       cred('画像の読み込み', 'ktx-parse', 'Copyright (c) 2020 Don McCurdy. MIT License。', 'ktx-parse') +
       (NATIVE || Q.has('credall') ? cred('アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）と触覚の部品（@capacitor/haptics。許諾の文は preferences と同じ）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
@@ -411,18 +412,18 @@
     // どこにいるか：ステージの名前と、11 戦のうち何戦目か（刻みには数字を添える＝docs/113 A-4）
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
     const pg = $('div', 'prog rise', n === 'ring' ? `<span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目　<b class="num">${set + 1}</b> 戦目</span>`
-      : ticks(set + 1, cpsOf(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
+      : ticks(set + 1, cpsOf(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : UI3 ? '' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
     const resume = () => { drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); cb && cb.onResume && cb.onResume(); };
     const pr = btn('primary rise', '<span>つづける</span><i class="wind" aria-hidden="true"></i>', resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
-    const again = n === 'ring' ? (cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : 'ステージの初めからやり直す';
+    const again = n === 'ring' ? (cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : UI3 ? '1 戦目からやり直す' : 'ステージの初めからやり直す';
     rows.appendChild(btn('', again, () => {
       drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim();
       const ei = Sm ? Sm.ei : 0, cps = (F && F.checkpoints) || [0]; let t = 0; for (const c of cps) if (c <= ei && c > t) t = c;
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
     rows.appendChild(btn('', 'ホームへ', () => leaveTo(homeUrl(), S && S.next ? S.next() : 1), { snd: 'ui_back' }));
     rows.appendChild(btn('', '設定', () => openSettings('pause'), { snd: 'ui_move' }));
-    if (R.dojo && R.dojo.help) rows.appendChild(btn('', '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
+    if (R.dojo && R.dojo.help) rows.appendChild(btn('', UI3 ? '操作' : '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
     L._go = resume;
     return show(L, 'pause');
   }
@@ -488,8 +489,8 @@
     const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
     rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}"><b>${at}</b><span class="u">${ring ? '戦目' : '/ 11 戦目'}</span></div>`
-      + (ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高 到達 <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
-        : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}</span></div>`)
+      + (ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
+        : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`;
     L.appendChild(rec);

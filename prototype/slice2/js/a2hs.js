@@ -44,7 +44,9 @@
     if (el) return;
     if (!document.getElementById('kz-a2hs-css')) { const s = document.createElement('style'); s.id = 'kz-a2hs-css'; s.textContent = css; document.head.appendChild(s); }
     el = document.createElement('div'); el.className = 'kz-a2hs'; el.setAttribute('role', 'note');
-    el.innerHTML = '<h3>ホーム画面に追加</h3><p>全画面で遊べて、記録も消えにくくなります。オフラインでも遊べます。</p><p>' + SHARE + 'から「ホーム画面に追加」を選んでください。</p><button type="button">閉じる</button>';
+    el.innerHTML = new URLSearchParams(location.search).get('ui3') !== '0'   // P3（docs/129）：手順は印と矢で。?ui3=0 で前
+      ? '<h3>ホーム画面に追加</h3><p>全画面で遊べて、記録も消えにくくなります。</p><p>' + SHARE + '　→　ホーム画面に追加</p><button type="button">閉じる</button>'
+      : '<h3>ホーム画面に追加</h3><p>全画面で遊べて、記録も消えにくくなります。オフラインでも遊べます。</p><p>' + SHARE + 'から「ホーム画面に追加」を選んでください。</p><button type="button">閉じる</button>';
     const stop = (e) => e.stopPropagation();
     for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click']) el.addEventListener(t, stop);   // 下の画面（遊び・ホームの操作）へ触れを渡さない
     el.querySelector('button').addEventListener('click', () => { if (R && R.audio && R.audio.sfx) try { R.audio.sfx('ui_back'); } catch (e) { /* */ } hide(); });
