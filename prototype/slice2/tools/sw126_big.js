@@ -11,7 +11,7 @@ const DEF = { start: [0.2, 3.2, 18], fin: [0.3, 1.7, 6] };
     for (const id of IDS) {
       const lq = look.split(',').filter((x) => x && !/^line=/.test(x)).map((kv) => '&sw' + kv).join('');
       let duelQ = '&set=boss'; if (sc === 'fin2') { const pr = await open(b, 390, 844, 1, 'autostart&seed=7&q=low&noteach&fresh&stage=1'); const nF = await pr.p.evaluate(() => window.__slice.R.combat.FIGHTS.length); await pr.p.context().close(); duelQ = '&duel=' + (nF - 1); }   // fin2＝ボスでない組の最後のとどめ（ボスの 1 つ前の相手）
-      const q = sc === 'start' ? `stage=1&autostart&seed=7&q=high&noteach&fresh&nosave=1&swtry=${id}${lq}` : `stage=1${duelQ}&autostart&seed=7&q=high&noteach&fresh&nosave=1&swtry=${id}${lq}`;
+      const q = sc === 'start' ? `stage=1&autostart&seed=7&q=high&noteach&fresh&nosave=1&swtry=${id}${lq}` : `stage=${process.env.STAGE || 1}${duelQ}&autostart&seed=7&q=high&noteach&fresh&nosave=1&swtry=${id}${lq}`;
       const { p, errs } = await open(b, 390, 844, 2, q);
       const tick = (n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
       if (/line=1/.test(look)) await p.evaluate(() => { const L = window.__slice, f0 = L.fx.slash, S = window.RIDE.swords; L.fx.slash = (pos, W, H, life, k, push) => { const t = S.equipped().tier, m = [[0.35, 0.6, 0.8], [0.55, 0.8, 0.9], [0.8, 1, 1], [1, 1.25, 1], [1, 1.6, 1]][t]; return f0(pos, W, H * m[0], life * m[1], k * m[2], push); }; });   // 比べた案 C：一文字の線の質を格で（太さ・残る長さ。面積は今より増やさない）

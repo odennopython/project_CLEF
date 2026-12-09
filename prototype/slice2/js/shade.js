@@ -238,7 +238,11 @@ void main(){
     float hu = vUv.x, hv = vUv.y*.5 + .5, hh = clamp((.32 + (hamonH(uHam.y, hu, uHam.z) - .3)*uHam.w)*(hu > .88 ? .75 : 1.), .12, .78), bd = 1. - hh, aa = fwidth(hv)*1.1 + .015;
     float ha = smoothstep(bd - aa, bd + aa, hv), shin = smoothstep(.34 - aa, .34 + aa, hv), sw = exp(-pow((hu - uHam2.x)/uHam2.y, 2.));
     float nioi = exp(-pow((hv - bd)/(aa*1.6 + .04), 2.));
-    vec3 hc = mix(uHamCol*uHam2.z*mix(.6, 1., shin), uHamCol*.86, ha) + uHamCol*nioi*(.05 + uHam2.w*sw);
+    // 色（docs/126 §11）：場面の光の暖かさは混ぜない。地＝青みの鋼の灰、鎬地＝青墨、刃＝白に近い冷たい明るさ（一覧の絵と同じ温度）。地鉄の色は 2 割だけ残す。
+    //   暗い場面（夜）では、地と鎬地だけを場面の明るさに合わせて沈める（刃の白は残す）＝刃だけが浮かない
+    float sceneK = clamp(dot(col, vec3(.3, .55, .15))*.75, .38, 1.);
+    vec3 jiC = mix(vec3(.50, .60, .78), uHamCol, .2)*uHam2.z*1.25*sceneK, shC = jiC*vec3(.42, .46, .58), haC = mix(vec3(.74, .85, 1.), uHamCol, .1);
+    vec3 hc = mix(mix(shC, jiC, shin), haC, ha) + vec3(.82, .9, 1.)*nioi*(.04 + uHam2.w*sw*.9);
     col = mix(col, min(hc, vec3(1.)), uHam.x);
   }
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
