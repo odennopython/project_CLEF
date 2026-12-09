@@ -2,9 +2,7 @@
 // キャッシュは 4 つ（名前は kz- で始まる。他は触らない）：
 //   kz-shell-<世代>：アプリ本体（index.html・js・manifest・アイコン・meta.json）。世代ごとに丸ごと持つ。遊んでいる間は同じ世代だけを返す（途中で切り替えない）。
 //   kz-lib-<版>   ：three・three-vrm・basis（道に版が入る＝中身は変わらない）。入れたら確かめない。
-//   kz-assets     ：大きい資産（VRM・KTX2・glb・音）。キャッシュ優先。1 日 1 回、条件付きの要求（ETag）で変わったかだけ確かめ、変わった物だけ入れ替える（入れ替えは下の kz-assets-next を経て、本体の世代と同時）。
-//   kz-assets-next：大きい資産の新しい版の置き場（docs/102）。変わった資産は kz-assets を直接書き換えず、ここに置いて、本体の次の世代と同じ時（次の起動の promote）に入れ替える＝
-//                   遊んでいる本体（古い世代）が新しい資産を読む・新しい本体が古い資産を読む、の混ざりを作らない。
+//   kz-assets     ：大きい資産（VRM・KTX2・glb・音）。キャッシュ優先。1 日 1 回、条件付きの要求（ETag）で変わったかだけ確かめ、変わった物だけ入れ替える。
 //   kz-meta       ：今の世代（cur）と、次の世代（next）の名前。
 // 新しい版：起動ごとにページが「check」を頼む → 本体の全部を条件付きで取り直し、1 つでも変わっていれば次の世代を丸ごと作る（next）。
 //   次の起動（＝窓が 1 つも無い状態での読み込み）で next を cur に上げる。ステージの読み直し（窓が残ったままの読み込み）では上げない。
@@ -12,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'e7de69d32197';
+const BUILD = 'b18ed2b3d1b6';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -256,7 +254,7 @@ const ASSETS = [
 const LIB_ID = 'three-vrm@3.6.1+three@0.187.0';
 // </gen>
 const SW_VER = 1;   // この sw.js の作りの版（キャッシュの置き方を変えたら上げる）
-const P = 'kz-', META = P + 'meta', ASSET_C = P + 'assets', ASSET_N = P + 'assets-next', LIB_C = P + 'lib-' + LIB_ID;
+const P = 'kz-', META = P + 'meta', ASSET_C = P + 'assets', LIB_C = P + 'lib-' + LIB_ID;
 const DAY = 864e5;
 const abs = (u) => new URL(u, self.registration.scope).href;
 const SHELL_ABS = new Set(SHELL.map(abs)), LIB_ABS = new Set(LIB.map(abs));
@@ -294,7 +292,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    const m = await readMeta(), keep = new Set([META, ASSET_C, ASSET_N, LIB_C, m.cur, m.next].filter(Boolean));
+    const m = await readMeta(), keep = new Set([META, ASSET_C, LIB_C, m.cur, m.next].filter(Boolean));
     for (const k of await caches.keys()) if (k.startsWith(P) && !keep.has(k)) await caches.delete(k);
     await self.clients.claim();
   })());
@@ -303,14 +301,7 @@ self.addEventListener('activate', (e) => {
 // 次の世代へ上げる（窓が 1 つも無い起動の時だけ。?dev は boot.js が頼む）
 async function promote() {
   const m = await readMeta(); if (!m.next || !(await caches.has(m.next))) return false;
-  const old = m.cur; m.cur = m.next; m.next = null; m.promotedAt = Date.now(); await writeMeta(m); if (old) await caches.delete(old);
-  await applyStaged(); return true;
-}
-// 置いておいた資産の新しい版を、本体の世代と同じ時に入れ替える（docs/102）。入れられない物は古い版のまま（次の確かめで置き直す）
-async function applyStaged() {
-  try { if (!(await caches.has(ASSET_N))) return; const n = await caches.open(ASSET_N), ac = await caches.open(ASSET_C);
-    for (const k of await n.keys()) { const r = await n.match(k); if (r) await put(ac, k.url, r); }
-    await caches.delete(ASSET_N); } catch (e) { /* 入れ替えられなくても今の資産で動く */ }
+  const old = m.cur; m.cur = m.next; m.next = null; m.promotedAt = Date.now(); await writeMeta(m); if (old) await caches.delete(old); return true;
 }
 async function coldLaunch(e) {
   try { const ws = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter((c) => c.id !== e.resultingClientId); if (!ws.length) await promote(); } catch (er) { /* 上げられなくても今の世代で動く */ }
@@ -368,18 +359,12 @@ async function check() {
   const rs = await Promise.all([...urls].map(async (u) => { const old = await c.match(u); try { return { u, ch: !!(await changed(u, old)) }; } catch (er) { if (/^404 /.test(er.message)) return { u, ch: !!old, gone: true }; throw er; } }));
   const diff = rs.filter((x) => x.ch).length;
   if (diff) { const name = await buildGen(rs.filter((x) => !x.gone).map((x) => x.u)); const m2 = await readMeta(); if (m2.next && m2.next !== name) await caches.delete(m2.next); m2.next = name; m2.foundAt = Date.now(); await writeMeta(m2); }
-  // 大きい資産：1 日 1 回と、本体の次の世代ができた時に確かめる。変わった物は kz-assets-next に置くだけ（入れ替えは次の起動の promote＝本体と同時。docs/102）
-  //   旧：その場で kz-assets を書き換えていた＝遊んでいる古い本体が、次のステージの読み直しから新しい資産を読んだ（VRM の形キーの数・絵の形が変わった版で混ざる）
+  // 大きい資産は 1 日 1 回だけ（入っている物を、変わっていれば入れ替える）
   const m3 = await readMeta();
-  if (!m3.assetAt || Date.now() - m3.assetAt > DAY || (m3.next && m3.assetFor !== m3.next)) {
-    const ac = await caches.open(ASSET_C), nc = await caches.open(ASSET_N); let staged = 0, bad = false;
-    for (const k of await ac.keys()) { try { const old = (await nc.match(k)) || (await ac.match(k)), r = await changed(k.url, old); if (r) { if (await put(nc, k.url, r)) staged++; else { bad = true; break; } } } catch (er) { /* 取れなければ今のまま */ } }
-    if (bad) await caches.delete(ASSET_N);   // 容量：半端に置かない（今の資産のまま）
-    const m4 = await readMeta();
-    if (staged && !bad && !m4.next) {   // 資産だけが変わった：今の本体と同じ中身の次の世代を作り、次の起動で一緒に上げる
-      try { const name = await buildGen([...urls]); const m5 = await readMeta(); if (m5.next && m5.next !== name) await caches.delete(m5.next); m5.next = name; m5.foundAt = Date.now(); await writeMeta(m5); } catch (er) { /* 次の確かめで */ }
-    }
-    const m6 = await readMeta(); m6.assetAt = Date.now(); m6.assetFor = m6.next || null; if (staged) m6.assetStaged = staged; await writeMeta(m6);
+  if (!m3.assetAt || Date.now() - m3.assetAt > DAY) {
+    const ac = await caches.open(ASSET_C);
+    for (const k of await ac.keys()) { try { const r = await changed(k.url, await ac.match(k)); if (r) await put(ac, k.url, r); } catch (er) { /* 取れなければ今のまま */ } }
+    m3.assetAt = Date.now(); await writeMeta(m3);
   }
   return { next: (await readMeta()).next || null, changed: diff, urls: rs.filter((x) => x.ch).slice(0, 8).map((x) => x.u.replace(self.registration.scope, '')) };
 }

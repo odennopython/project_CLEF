@@ -71,9 +71,9 @@
   #ui .mot button{background:none;border:0;padding:10px 12px;display:flex;flex-direction:column;align-items:center;gap:7px;opacity:.9;-webkit-tap-highlight-color:transparent}
   #ui .mot .pip{display:flex;gap:5px}#ui .mot .pip i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(255,248,238,.8);box-sizing:border-box}#ui .mot .pip i.on{background:#ffd9a0;border-color:#ffd9a0}
   #ui .mot button.off svg{opacity:.4}
-  #ui .pzb{position:absolute;right:8px;top:calc(${ST} - 6px);width:40px;height:40px;display:flex;align-items:center;justify-content:center;gap:5px;opacity:0;transition:opacity .6s;pointer-events:none}
-  #ui .pzb i{display:block;width:2px;height:12px;background:#fff8ee;border-radius:1px;box-shadow:0 0 4px rgba(${INK},.9)}
-  #ui .pzb.on{opacity:.32;pointer-events:auto}
+  #ui .pzb{position:absolute;right:10px;top:calc(${ST} - 8px);width:48px;height:48px;display:flex;align-items:center;justify-content:center;gap:6px;opacity:0;transition:opacity .6s;pointer-events:none;background:radial-gradient(circle,rgba(${INK},.5) 0 38%,rgba(${INK},.22) 56%,rgba(${INK},0) 72%)}
+  #ui .pzb i{display:block;width:3px;height:15px;background:#fff8ee;border-radius:1px;box-shadow:0 0 3px rgba(${INK},.9)}
+  #ui .pzb.on{opacity:.92;pointer-events:auto}
   #ui .rot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(${INK},.94);pointer-events:auto;z-index:30}
   @media (orientation:landscape) and (max-height:500px){#ui .rot{display:flex}}
   @keyframes uiBreath{0%,100%{opacity:.5}50%{opacity:.95}}
@@ -99,7 +99,7 @@
     if (Q && Q.has('bar')) { bar = el('bar', '<i></i>'); barL = bar.querySelector('i'); }   // 比べる用：相手の体幹の細い 1 本（既定は出さない）
     hint = el('hint', ICON.finger); tap = el('tap', '<i></i><i></i>');
     dark = el('dark'); dark.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); UI.go(); });
-    pzb = el('pzb', '<i></i><i></i>'); pzb.setAttribute('aria-label', 'pause'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doPause(); });
+    pzb = el('pzb', '<i></i><i></i>'); pzb.setAttribute('aria-label', '一時停止'); pzb.setAttribute('role', 'button'); pzb.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); doPause(); });
     if (R.home && R.home.init) { R.home.init(root); R.home.boot(); } else el('rot', ICON.rot);
     R.bus.on('playerHit', () => { V.kick = 1; });
     R.bus.on('ring:layer', () => { const d = document.createElement('div'); d.className = 'rpulse'; root.appendChild(d); setTimeout(() => d.remove(), 1500); });   // 環：一つの層（5 戦）を越えた時、輪が広がって消える（言葉も数も無い）

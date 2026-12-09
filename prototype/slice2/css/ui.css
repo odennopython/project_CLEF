@@ -10,11 +10,11 @@
 :root{
   --ink:#18112e; --ink-rgb:24,17,46;                 /* 藍墨：影・幕。黒は使わない（docs/68） */
   --paper:#fff8ee; --paper-rgb:255,248,238;           /* 生成り：文字と線 */
-  --t1:rgba(255,248,238,.96); --t2:rgba(255,248,238,.68); --t3:rgba(255,248,238,.40); --hair:rgba(255,248,238,.24);
+  --t1:rgba(255,248,238,.96); --ta:rgba(255,248,238,.86); --t2:rgba(255,248,238,.68); --t3:rgba(255,248,238,.40); --hair:rgba(255,248,238,.24);
   --gold:#ffd9a0; --gold-rgb:255,217,160;              /* 西日：通った風・済んだ物 */
   --beni:#ec5b45; --beni-rgb:236,91,69;                /* 紅：いま選んでいる物の印だけ（一画面に一つ） */
   --f-min:'KZ Mincho','Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif;
-  --f-got:'KZ Gothic','Zen Kaku Gothic New','Hiragino Sans','Yu Gothic',sans-serif;
+  --f-got:'KZ Gothic','Zen Kaku Gothic New','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;   /* 説明の文・数える数字（和文も自前で配る。docs/112 §3.6） */
   --f-sys:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;
   --top:max(20px,env(safe-area-inset-top)); --bot:max(14px,env(safe-area-inset-bottom));
   --gut:max(28px,calc(env(safe-area-inset-left) + 16px)); --gutR:max(28px,calc(env(safe-area-inset-right) + 16px));
@@ -54,19 +54,28 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 #splash .sp-glow{position:absolute;left:-30%;right:-30%;top:46%;height:36%;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--sky-glow),.55),rgba(var(--sky-glow),0) 70%);opacity:.8}
 #splash .sp-ground{position:absolute;left:0;right:0;top:64%;bottom:0;background:linear-gradient(180deg,var(--sky-d) 0%,var(--ink) 100%);opacity:.92}
 #splash .sp-ground::before{content:'';position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(180deg,rgba(var(--sky-glow),.16),rgba(var(--sky-glow),0))}
-#splash .sp-line{position:absolute;left:var(--gut);right:var(--gutR);top:64%;height:1px;transform:translateY(-.5px)}
-#splash .sp-line i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(var(--sky-glow),0),rgba(var(--sky-glow),.95) 50%,rgba(var(--sky-glow),0));transform:scaleX(.02);transition:transform 600ms var(--e-out)}
-#splash .sp-line b{position:absolute;left:50%;top:-14px;width:120px;height:29px;margin-left:-60px;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--sky-glow),.5),rgba(var(--sky-glow),0) 70%);opacity:.0;transition:opacity 600ms var(--e-out)}
+#splash .sp-town{position:absolute;left:0;top:0;width:100%;height:100%;fill:var(--sky-d);stroke:var(--sky-d)}   /* 街の影絵（屋根・電柱・電線）と道：空と地面の帯を「夏の昼の街」にする（docs/113 A-8） */
+#splash .sp-town .far{opacity:.62}
+#splash .sp-town .wire{fill:none;stroke-width:1;opacity:.7}
+#splash .sp-town .pole{fill:none;stroke-width:3.2;stroke-linecap:square}
+#splash .sp-town .road{fill:none;stroke:rgba(var(--sky-glow),.2);stroke-width:1.2}
+#splash .sp-line{position:absolute;left:var(--gut);right:var(--gutR);top:calc(64% + 44px);height:2px}
+#splash .sp-line::before{content:'';position:absolute;inset:0;background:rgba(var(--sky-glow),.2);border-radius:1px}
+#splash .sp-line i{position:absolute;inset:0;border-radius:1px;background:rgba(var(--sky-glow),.95);transform-origin:0 50%;transform:scaleX(.02);transition:transform 600ms var(--e-out)}
+#splash .sp-line b{display:none}
+#splash .sp-msg{position:absolute;left:var(--gut);top:calc(64% + 56px);margin:0;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.08em;color:rgba(255,248,238,.8);opacity:0;transition:opacity 600ms var(--e-out)}
+#splash.slow .sp-msg{opacity:1}
 #splash.go .sp-line b{opacity:1}
-#splash .sp-retry{position:absolute;left:50%;top:calc(64% + 28px);width:44px;height:44px;margin-left:-22px;display:none;pointer-events:auto;color:var(--paper)}
+#splash .sp-retry{position:absolute;left:50%;top:calc(64% + 84px);width:44px;height:44px;margin-left:-22px;display:none;pointer-events:auto;color:var(--paper)}
 #splash.err .sp-retry{display:block}
 #splash.err .sp-line i{background:rgba(var(--paper-rgb),.3)}
+#splash.err .sp-msg{opacity:0}
 #splash.done{opacity:0;transition:opacity 1100ms var(--e-io)}
-#splash.done .sp-sky,#splash.done .sp-glow{transform:translateY(-6%);transition:transform 1400ms var(--e-out)}
+#splash.done .sp-sky,#splash.done .sp-glow,#splash.done .sp-town{transform:translateY(-6%);transition:transform 1400ms var(--e-out)}
 /* 題名（起動の一枚目・ホーム・章の札で同じ位置）：右上に縦組み。輪郭（tools/brand_build.py）なので書体を待たない */
-.logo{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 4px);height:clamp(128px,19.5vh,184px);width:auto;fill:var(--paper);filter:drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38));overflow:visible}
+.logo{position:absolute;top:calc(var(--top) + 60px);right:calc(var(--gutR) - 4px);height:clamp(128px,19.5vh,184px);width:auto;fill:var(--paper);filter:drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38));overflow:visible}
 .logo .lg-l{opacity:.78}
-#splash .logo{top:calc(var(--top) + 60px);opacity:0;animation:kzLogoIn 1200ms var(--e-out) 80ms forwards}
+#splash .logo{opacity:0;animation:kzLogoIn 1200ms var(--e-out) 80ms forwards}
 @keyframes kzLogoIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .kz .logo{position:absolute}
 
@@ -88,7 +97,6 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-home .stat .tama .plus::before,.kz-home .stat .tama .plus::after{content:'';position:absolute;left:4px;right:4px;top:50%;height:1px;margin-top:-.5px;background:var(--t1)}
 .kz-home .stat .tama .plus::after{transform:rotate(90deg)}
 .kz-home .cfg{width:48px;height:48px;padding:12px;box-sizing:border-box;color:var(--t1);filter:drop-shadow(0 1px 5px rgba(var(--ink-rgb),.8))}
-.kz-home .logo{top:calc(var(--top) + 60px)}
 .kz-home .menu{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 8px);text-shadow:0 1px 10px rgba(var(--ink-rgb),.6)}
 .kz-over{display:flex;align-items:baseline;gap:12px;height:24px;line-height:24px;white-space:nowrap;color:var(--t2)}
 .kz-over .n{font-size:14px;letter-spacing:.08em;color:var(--t1)}
@@ -116,23 +124,23 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-home.go .logo{transition:transform 820ms cubic-bezier(.4,0,.7,.4),opacity 700ms cubic-bezier(.5,0,.75,.3) 60ms,filter 820ms;transform:translate(18px,-22px);opacity:0;filter:blur(5px) drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38))}
 .kz-home.go .scrim{transition:opacity 700ms;opacity:0}
 
-/* 進み（10 組＋主＝11 の刻み）。済んだ刻みは西日、区切り（戻れる所）は少し長い */
-.ticks{display:flex;align-items:flex-end;gap:4px;height:10px}
-.ticks i{width:2px;height:5px;background:var(--hair);border-radius:1px}
-.ticks i.cp{height:10px}
+/* 進み（11 戦＝10 戦＋ボス）。済んだ刻みは西日。長い刻み＝そこから始められる区切り（1 戦目・6 戦目・ボス戦）。紅＝今選んでいる始まり。横に必ず数字を添える（docs/113 A-4） */
+.ticks{display:inline-flex;align-items:flex-end;gap:4px;height:14px;flex:none}
+.ticks i{width:3px;height:7px;background:rgba(var(--paper-rgb),.34);border-radius:1px;box-shadow:0 0 0 .5px rgba(var(--ink-rgb),.3)}
+.ticks i.cp{height:14px}
+.ticks i.boss{width:5px}
 .ticks i.on{background:var(--gold)}
-.ticks i.cp.on{background:var(--gold);box-shadow:0 0 6px rgba(var(--gold-rgb),.6)}
+.ticks i.pick{background:var(--beni)}
 
 /* ── 景を巡る（ステージの選択）：一日の空の流れ（昼 → 夕 → 宵 → 夜 → 夜明け → 環）を一本の風の道に ── */
 .kz-sel .tint{position:absolute;inset:0;pointer-events:none;transition:opacity 700ms var(--e-io)}
 .kz-sel .tint.b{opacity:0}
 .kz-sel .head{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);font-size:22px;letter-spacing:.42em;color:var(--t1);line-height:1}
-.kz-sel .head small{display:block;margin-right:14px;font-size:11px;letter-spacing:.3em;color:var(--t3)}
-.kz-sel .list{position:absolute;left:var(--gut);right:calc(var(--gutR) + 56px);top:calc(var(--top) + 32px);bottom:calc(var(--bot) + 196px);display:flex;flex-direction:column;justify-content:space-between}
+.kz-sel .list{position:absolute;left:var(--gut);right:calc(var(--gutR) + 56px);top:calc(var(--top) + 32px);bottom:calc(var(--bot) + 190px);display:flex;flex-direction:column;justify-content:space-between}
 .kz-row{position:relative;display:grid;grid-template-columns:30px 1fr;align-items:center;flex:1;max-height:92px;min-height:48px;padding:0;text-align:left;width:100%}
 .kz-row .node{position:relative;width:9px;height:9px;margin-left:3px;border-radius:50%;box-sizing:border-box;border:1px solid var(--t2);background:transparent;transition:background var(--d3) var(--e-out),border-color var(--d3) var(--e-out),transform var(--d3) var(--e-out)}
 .kz-row.clr .node{background:var(--gold);border-color:var(--gold)}
-.kz-row.lock .node{border-style:dashed;border-color:var(--t3)}
+.kz-row.lock .node{border-style:dashed;border-color:var(--t2)}
 .kz-row.on .node{background:var(--beni);border-color:var(--beni);transform:scale(1.35);box-shadow:0 0 0 5px rgba(var(--beni-rgb),.18)}
 /* 道（節と節の間の線）：通った区間（クリア済み）は西日色で、細い光が流れる */
 .kz-row::before{content:'';position:absolute;left:7px;top:calc(50% + 9px);height:calc(100% - 18px);width:1px;background:var(--hair)}
@@ -141,44 +149,44 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-row.clr::after{content:'';position:absolute;left:6px;top:calc(50% + 9px);width:3px;height:18px;border-radius:2px;background:linear-gradient(180deg,rgba(var(--gold-rgb),0),rgba(var(--gold-rgb),1),rgba(var(--gold-rgb),0));animation:kzFlow 3.2s var(--e-io) infinite;animation-delay:calc(var(--i,0) * 400ms)}
 .kz-row:last-child::after{display:none}
 @keyframes kzFlow{0%{transform:translateY(0);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(calc(var(--seg,60px) - 18px));opacity:0}}
-.kz-row .tx{display:flex;flex-direction:column;justify-content:center;gap:7px;min-width:0}
-.kz-row .nm{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
-.kz-row .nm .n{font-size:13px;color:var(--t3);width:14px}
-.kz-row .nm .t{font-size:19px;letter-spacing:.12em;color:var(--t2);transition:color var(--d3) var(--e-out)}
-.kz-row .nm .tm{font-size:11px;letter-spacing:.2em;color:var(--t3);margin-left:auto;padding-left:8px}
-.kz-row.on .nm .t{color:var(--t1)}
-.kz-row .ticks{margin-left:26px}
-.kz-row.lock .tx{opacity:.34}
-.kz-row.lock .nm .t{letter-spacing:.2em}
-.kz-row .ringg{margin-left:24px;height:20px;display:flex;align-items:center}
-.kz-row .ringg svg{width:20px;height:20px}
-/* 選んだ景：名前を大きく、どこから始めるか（区切り）を選ぶ */
-.kz-sel .detail{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 70px);height:118px}
-.kz-sel .detail .big{font-size:26px;letter-spacing:.16em;line-height:1.2;white-space:nowrap}
-.kz-sel .detail .sub{margin-top:8px;font-size:12px;letter-spacing:.24em;color:var(--t2)}
-.kz-sel .cps{display:flex;gap:26px;margin-top:12px}
-.kz-sel .cps button{position:relative;height:44px;font-size:15px;letter-spacing:.14em;color:var(--t3);transition:color var(--d2) var(--e-out)}
+.kz-row .tx{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0}
+.kz-row .nm{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.kz-row .nm .n{font-size:15px;color:var(--t2);width:14px}
+.kz-row .nm .t{font-size:19px;letter-spacing:.12em;color:var(--ta);transition:color var(--d3) var(--e-out)}
+.kz-row .nm .tm{font-size:13px;letter-spacing:.14em;color:var(--t2);margin-left:auto;padding-left:8px}
+.kz-row.on .nm .t{color:var(--t1);font-weight:600}
+.kz-row .inf{display:flex;align-items:center;gap:12px;height:16px;margin-left:24px;white-space:nowrap}
+.kz-row .inf .st,.kz-row .inf .why{font-family:var(--f-got);font-size:13px;line-height:16px;letter-spacing:.04em;color:var(--t2)}
+.kz-row .inf .st .num{color:var(--t1);font-size:14px}
+.kz-row.lock .nm{opacity:.4}
+.kz-row.lock .inf .why.flash{animation:kzHint 900ms var(--e-out)}
+/* 選んだステージ：記録と、どこから始めるか */
+.kz-sel .detail{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 66px);height:112px;border-top:1px solid var(--hair);padding-top:10px;box-sizing:border-box}
+.kz-sel .detail .rec{display:flex;gap:22px;height:24px;align-items:baseline;font-family:var(--f-got);font-size:14px;letter-spacing:.04em;color:var(--t2);white-space:nowrap}
+.kz-sel .detail .rec .num{font-size:19px;color:var(--t1);margin:0 2px}
+.kz-sel .detail .note{margin:4px 0 0;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.04em;color:var(--t2)}
+.kz-sel .cps{display:flex;gap:24px;margin-top:2px}
+.kz-sel .cps button{position:relative;height:44px;font-size:16px;letter-spacing:.1em;color:var(--t2);transition:color var(--d2) var(--e-out)}
 .kz-sel .cps button.on{color:var(--t1)}
-.kz-sel .cps button.on::after{content:'';position:absolute;left:0;bottom:8px;width:14px;height:2px;border-radius:1px;background:var(--beni)}
-.kz-sel .cps button:disabled{opacity:.42;cursor:default}
+.kz-sel .cps button.on::after{content:'';position:absolute;left:0;bottom:7px;width:14px;height:2px;border-radius:1px;background:var(--beni)}
+.kz-sel .cps button:disabled{opacity:.32;cursor:default}
+.kz-sel .cps+.note{margin-top:-6px}
 .kz-bar{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 6px);height:56px;display:flex;align-items:center;justify-content:space-between}
-.kz-bar .back{height:48px;min-width:64px;font-size:15px;letter-spacing:.2em;color:var(--t2)}
-.kz-bar .go{display:flex;align-items:center;height:48px;min-width:150px;justify-content:flex-end;font-size:18px;letter-spacing:.18em;color:var(--t1)}
-.kz-bar .go .wind{flex:0 0 36px;margin-left:14px;animation-duration:3.6s}
+.kz-bar .back{height:48px;min-width:64px;font-size:16px;letter-spacing:.2em;color:var(--ta)}
+.kz-bar .go{display:flex;align-items:center;flex:1;margin-left:24px;height:48px;justify-content:flex-end;font-size:21px;font-weight:600;letter-spacing:.16em;color:var(--t1)}
+.kz-bar .go .wind{flex:1;margin:0 16px 0 0;transform-origin:100% 50%;background:linear-gradient(270deg,rgba(var(--paper-rgb),.7),rgba(var(--paper-rgb),0));animation-duration:3.6s}   /* 風の線は字の前（左）へ伸びる＝短く切れて「ー」に見えない（docs/113 B-12） */
 .kz-bar .go:disabled{opacity:.35}
 
 /* ── 幕（一時停止・設定・クレジット）：3D の上に藍を重ねる。ぼかしは使わない ── */
 .kz-veil{position:absolute;inset:0;background:rgba(var(--ink-rgb),.72)}
+.kz-sheet .kz-veil{background:rgba(var(--ink-rgb),.9)}   /* 字を読む画面は濃く（後ろの景色と字が重ならない＝docs/113 A-1） */
 .kz-pause .veil2{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ink-rgb),0) 40%,rgba(var(--ink-rgb),.5))}
-.kz-pause .where{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);display:flex;flex-direction:row-reverse;gap:14px;align-items:flex-start}
-.kz-pause .where .t{font-size:22px;letter-spacing:.3em;line-height:1}
-.kz-pause .where .n{font-size:13px;letter-spacing:.3em;color:var(--t2);line-height:1}
-.kz-pause .where .ticks{writing-mode:horizontal-tb;margin-top:2px;flex-direction:column;align-items:flex-start;height:auto;gap:4px}
-.kz-pause .where .ticks i{width:5px;height:2px}
-.kz-pause .where .ticks i.cp{width:10px;height:2px}
+.kz-pause .head{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);font-size:22px;letter-spacing:.42em;line-height:1}
+.kz-pause .prog{display:flex;align-items:center;gap:12px;height:26px;margin-bottom:6px}
 .kz-pause .menu{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 18px)}
-.kz-pause .primary{display:flex;align-items:center;width:100%;height:68px;font-size:27px;letter-spacing:.16em}
-.kz-pause .rows button{display:block;height:48px;min-width:44px;font-size:16px;letter-spacing:.2em;color:var(--t2)}
+.kz-pause .primary{display:flex;align-items:center;width:100%;height:68px;font-size:28px;font-weight:600;letter-spacing:.16em}
+.kz-pause .rows{border-top:1px solid var(--hair);padding-top:6px}
+.kz-pause .rows button{display:block;height:48px;min-width:44px;font-size:17px;letter-spacing:.16em;color:var(--ta)}
 
 /* 設定・クレジット：左に揃えた一列。区切りは細い線だけ */
 .kz-sheet .body{position:absolute;left:0;right:0;top:0;bottom:calc(var(--bot) + 68px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:calc(var(--top) + 36px) var(--gutR) 24px var(--gut)}
@@ -187,78 +195,101 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-sheet .grp{margin:0 0 26px;padding-right:56px}
 .kz-sheet .fade{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 68px);height:48px;pointer-events:none;background:linear-gradient(180deg,rgba(var(--ink-rgb),0),rgba(var(--ink-rgb),.78))}
 .kz-sheet .kz-bar{background:linear-gradient(180deg,rgba(var(--ink-rgb),.78),rgba(var(--ink-rgb),.6));left:0;right:0;padding:0 var(--gutR) 0 var(--gut);bottom:0;height:calc(var(--bot) + 68px);align-items:flex-start;padding-top:10px;box-sizing:border-box}
-.kz-sheet .grp h3{margin:0 0 4px;font-weight:500;font-size:12px;letter-spacing:.34em;color:var(--t3)}
-.kz-item{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid rgba(var(--paper-rgb),.1);gap:16px}
-.kz-item .lb{flex:1 1 auto;min-width:0;font-size:15px;letter-spacing:.14em;color:var(--t1)}
-.kz-item .lb small{display:block;margin-top:5px;font-size:11px;line-height:1.5;letter-spacing:.08em;color:var(--t3)}
-.kz-item>:not(.lb){flex:0 0 auto}
-.kz-item.stack{flex-direction:column;align-items:flex-start;gap:2px;padding:12px 0 2px}
-.kz-item.stack .kz-seg{margin-left:-6px}
-.kz-seg{display:flex;gap:2px}
-.kz-seg button{position:relative;min-width:44px;height:44px;padding:0 8px;white-space:nowrap;font-size:14px;letter-spacing:.08em;color:var(--t3);text-align:center;transition:color var(--d2) var(--e-out)}
-.kz-seg button.on{color:var(--t1)}
-.kz-seg button.on::after{content:'';position:absolute;left:50%;bottom:7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--beni)}
-/* 音量の線：細い線と小さな玉。触れる幅は 44pt */
-.kz-sl{position:relative;width:148px;height:44px;touch-action:none;cursor:pointer}
-.kz-sl .tr{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--hair)}
-.kz-sl .fl{position:absolute;left:0;top:50%;height:1px;background:var(--paper)}
-.kz-sl .kn{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:var(--paper);box-shadow:0 1px 6px rgba(var(--ink-rgb),.5);transition:transform var(--d2) var(--e-out)}
-.kz-sl.drag .kn{transform:scale(1.35)}
-.kz-sl.zero .kn{background:transparent;border:1px solid var(--t2);box-sizing:border-box}
-.kz-tg{position:relative;width:48px;height:44px}
-.kz-tg i{position:absolute;left:6px;right:6px;top:50%;height:1px;background:var(--hair)}
-.kz-tg b{position:absolute;top:50%;left:6px;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;border:1px solid var(--t2);box-sizing:border-box;transition:transform var(--d3) var(--e-out),background var(--d3) var(--e-out),border-color var(--d3) var(--e-out)}
-.kz-tg.on i{background:rgba(var(--paper-rgb),.7)}
-.kz-tg.on b{transform:translateX(23px);background:var(--paper);border-color:var(--paper)}
-.kz-item .act{height:44px;min-width:44px;text-align:right;white-space:nowrap;font-size:14px;letter-spacing:.14em;color:var(--t2)}
+.kz-sheet .grp h3{margin:0 0 4px;font-weight:500;font-size:13px;letter-spacing:.3em;color:var(--t2)}
+.kz-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:56px;border-bottom:1px solid rgba(var(--paper-rgb),.14);column-gap:16px}
+.kz-item .lb{flex:1 1 0;min-width:0;font-size:17px;letter-spacing:.12em;color:var(--t1)}
+.kz-item .ds{flex:1 0 100%;margin:0 0 12px;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.03em;color:var(--t2)}
+.kz-item .ds.arm{color:var(--beni)}
+.kz-item>:not(.lb):not(.ds){flex:0 0 auto}
+.kz-item.stack{padding-top:14px}
+.kz-item.stack .lb{flex:1 0 100%}
+.kz-item.stack .kz-seg{margin:2px 0 2px -10px}
+/* 選ぶ項目：選んでいない物も押せると分かる濃さ（--t2）。選んでいる物は濃い字＋紅の下線（ステージ選択の「どこから」と同じ印。docs/113 A-2） */
+.kz-seg{display:flex;gap:6px}
+.kz-seg button{position:relative;min-width:48px;height:46px;padding:0 10px;white-space:nowrap;font-size:16px;letter-spacing:.08em;color:var(--t2);text-align:left;transition:color var(--d2) var(--e-out)}
+.kz-seg button.on{color:var(--t1);font-weight:600}
+.kz-seg button.on::after{content:'';position:absolute;left:10px;bottom:6px;width:14px;height:2px;border-radius:1px;background:var(--beni)}
+/* 音量の線：線と玉。触れる幅は 44pt */
+.kz-sl{position:relative;width:156px;height:44px;touch-action:none;cursor:pointer}
+.kz-sl .tr{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:rgba(var(--paper-rgb),.3)}
+.kz-sl .fl{position:absolute;left:0;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:var(--paper)}
+.kz-sl .kn{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--paper);box-shadow:0 1px 6px rgba(var(--ink-rgb),.5);transition:transform var(--d2) var(--e-out)}
+.kz-sl.drag .kn{transform:scale(1.3)}
+.kz-sl.zero .kn{background:var(--ink);border:1.5px solid var(--t2);box-sizing:border-box}
+.kz-item .act{position:relative;height:46px;min-width:56px;padding-left:28px;text-align:right;white-space:nowrap;font-size:16px;letter-spacing:.14em;color:var(--t1)}
+.kz-item .act::before{content:'';position:absolute;left:0;top:50%;width:18px;height:1px;background:linear-gradient(90deg,rgba(var(--paper-rgb),0),rgba(var(--paper-rgb),.7))}   /* 押せる印：風の線の短い物（docs/112 §4.4） */
 .kz-item .act.warn{color:var(--beni)}
-.kz-ver{margin-top:8px;font-family:var(--f-got);font-size:11px;letter-spacing:.24em;color:var(--t3)}
-/* クレジット：映画の終わりの字幕のように。長い本文は端末の書体 */
+.kz-item .act.warn::before{background:linear-gradient(90deg,rgba(var(--beni-rgb),0),rgba(var(--beni-rgb),.8))}
+.kz-ver{margin:8px 0 40px;font-family:var(--f-min);font-size:13px;letter-spacing:.2em;color:var(--t2)}
+.kz-ver .num{letter-spacing:.08em}
+/* 仮の一枚（玉鋼を買う画面がまだ無い間） */
+.kz-note{padding-right:56px}
+.kz-note p{margin:0 0 8px;font-family:var(--f-got);font-size:14px;line-height:1.7;color:var(--t2)}
+.kz-note .big{display:flex;align-items:center;gap:10px;margin-bottom:20px;color:var(--t1)}
+.kz-note .big .tama{width:30px;height:30px;color:var(--gold)}
+.kz-note .big .tama svg{display:block;width:100%;height:100%}
+.kz-note .big .num{font-size:30px}
+/* クレジット：映画の終わりの字幕のように。長い本文はゴシック */
 .kz-cred .body{padding-right:calc(var(--gutR) + 56px)}
 .kz-cred .c{margin:0 0 26px}
-.kz-cred .c .r{font-size:11px;letter-spacing:.3em;color:var(--t3);margin-bottom:6px}
-.kz-cred .c .v{font-size:16px;letter-spacing:.08em;line-height:1.55;color:var(--t1)}
-.kz-cred .c .m{font-family:var(--f-sys);font-size:12px;line-height:1.6;color:var(--t2);margin-top:4px;word-break:break-word}
+.kz-cred .c .r{font-size:13px;letter-spacing:.3em;color:var(--t2);margin-bottom:6px}
+.kz-cred .c .v{font-size:17px;letter-spacing:.08em;line-height:1.55;color:var(--t1)}
+.kz-cred .c .m{font-family:var(--f-got);font-size:13px;line-height:1.7;color:var(--t2);margin-top:4px;word-break:break-word}
 .kz-cred details{margin-top:6px}
-.kz-cred summary{font-family:var(--f-sys);font-size:12px;color:var(--t2);list-style:none;height:36px;display:flex;align-items:center;cursor:pointer}
+.kz-cred summary,.kz-cred .lnk{position:relative;font-family:var(--f-min);font-size:14px;letter-spacing:.1em;color:var(--t1);list-style:none;height:44px;padding-left:28px;display:flex;align-items:center;cursor:pointer;text-decoration:none}
+.kz-cred summary::before,.kz-cred .lnk::before{content:'';position:absolute;left:0;top:50%;width:18px;height:1px;background:linear-gradient(90deg,rgba(var(--paper-rgb),0),rgba(var(--paper-rgb),.7))}
 .kz-cred summary::-webkit-details-marker{display:none}
-.kz-cred pre{font-family:ui-monospace,Menlo,monospace;font-size:10px;line-height:1.5;color:var(--t2);white-space:pre-wrap;margin:6px 0 0}
+.kz-cred pre{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5;color:var(--t2);white-space:pre-wrap;margin:6px 0 0}
 
 /* ── 章の札（選んだ景へ入った時・次の景へ進んだ時）：右上に縦組みの景の名、下に触れる合図の輪 ── */
 .kz-card .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--ink-rgb),.38),rgba(var(--ink-rgb),0) 40%,rgba(var(--ink-rgb),0) 70%,rgba(var(--ink-rgb),.4))}
 .kz-card .ttl{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);display:flex;flex-direction:row-reverse;gap:16px;align-items:flex-start;text-shadow:0 1px 14px rgba(var(--ink-rgb),.5)}
-.kz-card .ttl .n{font-size:15px;letter-spacing:.3em;color:var(--t2);line-height:1}
+.kz-card .ttl .n{font-size:16px;letter-spacing:.3em;color:var(--t2);line-height:1}
 .kz-card .ttl .t{font-size:34px;letter-spacing:.34em;line-height:1}
-.kz-card .ttl .tm{font-size:12px;letter-spacing:.34em;color:var(--t2);line-height:1;margin-top:46px}
+.kz-card .ttl .tm{font-size:14px;letter-spacing:.34em;color:var(--t2);line-height:1;margin-top:46px}
 .kz-card .rise{transform:translateY(-10px)}
 .kz-card.in .rise{transform:none}
 .kz-tap{position:absolute;left:50%;bottom:calc(var(--bot) + 108px);width:0;height:0;pointer-events:none}
 .kz-tap i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;box-sizing:border-box;border:1.4px solid rgba(var(--paper-rgb),.85);border-radius:50%}
 .kz-tap i:first-child{animation:kzBreath 2.4s ease-in-out infinite}
 .kz-tap i+i{animation:kzRipple 2.4s var(--e-out) infinite}
+.kz-taplb{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 52px);margin:0;text-align:center;font-family:var(--f-got);font-size:13px;letter-spacing:.2em;color:var(--t1);text-shadow:0 1px 8px rgba(var(--ink-rgb),.8);pointer-events:none}
 @keyframes kzBreath{0%,100%{opacity:.45}50%{opacity:.95}}
 @keyframes kzRipple{0%{transform:scale(1);opacity:.7}75%,100%{transform:scale(2.2);opacity:0}}
 
 /* ── 負け・クリアの後の小さな出口（遊びの外。主の動き＝触れて続けるは変えない） ── */
-.kz-exit{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:0 2px;font-family:var(--f-min);-webkit-tap-highlight-color:transparent;min-width:64px;text-align:left;position:absolute;left:var(--gut);bottom:calc(var(--bot) + 14px);height:44px;font-size:14px;letter-spacing:.24em;color:var(--t2);opacity:0;transition:opacity 700ms var(--e-out);pointer-events:none;z-index:7}
+.kz-exit{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:0 2px;font-family:var(--f-min);-webkit-tap-highlight-color:transparent;min-width:64px;text-align:left;position:absolute;left:var(--gut);bottom:calc(var(--bot) + 14px);height:44px;font-size:16px;letter-spacing:.2em;color:var(--t1);text-shadow:0 1px 8px rgba(var(--ink-rgb),.8);opacity:0;transition:opacity 700ms var(--e-out);pointer-events:none;z-index:7}
 .kz-exit.on{opacity:1;pointer-events:auto}
 
 /* ── 負けの流れ（docs/100 §5）：藍墨の地に一字「散」→ 記録の一枚（縦組）。濃さは home.js が時計で決める（CSS の移りを使わない＝コマ送りでも同じ） ── */
-.kz-lose{z-index:6;cursor:pointer}
+.kz-lose{z-index:6}
 .kz-lose .ink{position:absolute;inset:0;background:var(--ink);opacity:0}
 .kz-lose .chi{position:absolute;left:0;right:0;top:38%;display:flex;justify-content:center;opacity:0;pointer-events:none}
 .kz-lose .chi span{font-size:112px;line-height:1;font-weight:500;letter-spacing:0;color:var(--t1);text-shadow:0 0 28px rgba(var(--paper-rgb),.10)}
-.kz-lose .rec{position:absolute;top:calc(var(--top) + 56px);right:calc(var(--gutR) + 4px);display:flex;flex-direction:row-reverse;gap:34px;align-items:flex-start;opacity:0;pointer-events:none;white-space:nowrap}
-.kz-lose .rec .vt{white-space:nowrap;line-height:1}
-.kz-lose .rec .where{font-size:13px;letter-spacing:.34em;color:var(--t3)}
-.kz-lose .rec .col{display:flex;flex-direction:row-reverse;gap:10px;align-items:flex-start;position:relative}
-.kz-lose .rec .main{display:flex;flex-direction:column;align-items:center;gap:22px}
-.kz-lose .rec .lb{font-size:15px;letter-spacing:.3em;color:var(--t2)}
-.kz-lose .rec .v{font-size:24px;letter-spacing:.08em;color:var(--t2)}
-.kz-lose .rec .w .v{font-size:60px;color:var(--t1)}   /* 主の記録（切った風）だけ大きく。距離は字数が多く、同じ大きさでは主より目立った（docs/98） */
-.kz-lose .rec .v small{font-size:15px;letter-spacing:0;color:var(--t2);margin-top:.5em}
-.kz-lose .rec .pv{font-size:12px;letter-spacing:.3em;color:var(--t3);margin-top:37px}
-.kz-lose .rec .col.new::before{content:'';position:absolute;right:4px;top:-16px;width:6px;height:6px;border-radius:50%;background:var(--beni)}   /* 紅の一点：主の記録（切った風）が最高を越えた時だけ */
+.kz-lose .rec{position:absolute;left:var(--gut);right:var(--gutR);top:calc(var(--top) + 44px);opacity:0;pointer-events:none}
+.kz-lose .rec .where{display:flex;align-items:baseline;gap:12px;height:24px;white-space:nowrap}
+.kz-lose .rec .where .n{font-size:14px;letter-spacing:.08em;color:var(--ta)}
+.kz-lose .rec .where .t{font-size:16px;letter-spacing:.14em;color:var(--ta)}
+/* 主役：どこまで行ったか（何戦目）。この画面で一番大きい物はこれ 1 つ */
+.kz-lose .rec .hero{position:relative;display:flex;align-items:baseline;gap:14px;margin-top:20px;height:104px;white-space:nowrap}
+.kz-lose .rec .hero b{font-family:var(--f-min);font-weight:500;font-size:112px;line-height:104px;letter-spacing:-.02em;color:var(--t1);font-feature-settings:'palt' 0,'lnum' 1}
+.kz-lose .rec .hero .u{font-size:24px;letter-spacing:.12em;color:var(--ta)}
+.kz-lose .rec .hero.new::before{content:'';position:absolute;left:-14px;top:14px;width:7px;height:7px;border-radius:50%;background:var(--beni)}   /* 紅の一点：今までで一番先まで進んだ時だけ */
+.kz-lose .rec .prog{display:flex;align-items:center;gap:12px;height:24px;margin-top:10px}
+.kz-lose .rec .prog .pn{font-family:var(--f-got);font-size:14px;letter-spacing:.04em;color:var(--t2);white-space:nowrap}
+.kz-lose .rec .prog .pn .num{font-size:16px;color:var(--t1);margin:0 1px}
+.kz-lose .rec .slot{margin-top:24px;pointer-events:auto}   /* 成長の担当の結果（経験値・Lv・玉鋼）が入る欄（R.home.onLose）。空なら何も出ない */
+.kz-lose .rec .slot:empty{display:none}
+.kz-lose .rec .tbl{margin-top:24px;border-top:1px solid var(--hair)}
+.kz-lose .rec .tbl .r{display:grid;grid-template-columns:1fr 96px 104px;align-items:baseline;height:40px;line-height:40px;border-bottom:1px solid rgba(var(--paper-rgb),.1);white-space:nowrap}
+.kz-lose .rec .tbl .lb{font-size:15px;letter-spacing:.12em;color:var(--ta)}
+.kz-lose .rec .tbl .v{text-align:right;font-family:var(--f-got);font-size:13px;color:var(--t2)}
+.kz-lose .rec .tbl .v .num{font-size:19px;color:var(--t1);margin-right:1px}
+.kz-lose .rec .tbl .pv{text-align:right;font-family:var(--f-got);font-size:13px;color:var(--t2)}
+.kz-lose .rec .tbl .pv .num{font-size:14px;color:var(--ta)}
+.kz-lose .acts{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 10px);opacity:0;pointer-events:none}
+.kz-lose .again{display:flex;align-items:center;width:100%;height:68px;font-size:28px;font-weight:600;letter-spacing:.16em;color:var(--t1)}
+.kz-lose .acts .home{display:block;height:48px;min-width:64px;font-size:16px;letter-spacing:.2em;color:var(--ta)}
 
 /* ── 墨の点（docs/100 §6.3）：セットの切れ目だけ 2 秒。画の上端の中ほど。済んだ組＝濃い墨（縁がにじむ）、まだ＝薄い墨の輪、今の組＝紅の一点、主＝大きめ ── */
 .kz-dots{position:absolute;left:50%;top:calc(var(--top) + 14px);display:flex;align-items:center;gap:9px;margin-left:-104px;width:208px;justify-content:center;pointer-events:none;opacity:0;z-index:4}
@@ -280,10 +311,15 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 }
 /* 背の低い画面（iPhone SE＝375×667）：詰める */
 @media (max-height:700px){
-  .logo{top:calc(var(--top) + 24px);height:118px}
-  .kz-home .primary,.kz-pause .primary{height:58px;font-size:24px}
+  .logo{top:calc(var(--top) + 48px);height:112px}
+  .kz-home .primary,.kz-pause .primary,.kz-lose .again{height:54px;font-size:24px}
+  .kz-home .ent{height:60px}
+  .kz-lose .rec{top:calc(var(--top) + 20px)}
+  .kz-lose .rec .hero{margin-top:8px;height:80px}
+  .kz-lose .rec .hero b{font-size:84px;line-height:80px}
+  .kz-lose .rec .tbl,.kz-lose .rec .slot{margin-top:12px}
+  .kz-lose .rec .tbl .r{height:34px;line-height:34px}
   .kz-sel .list{top:calc(var(--top) + 16px);bottom:calc(var(--bot) + 180px)}
-  .kz-sel .detail{height:106px;bottom:calc(var(--bot) + 64px)}
-  .kz-sel .detail .big{font-size:23px}
-  .kz-sel .head,.kz-sheet .head,.kz-pause .where,.kz-card .ttl{top:calc(var(--top) + 24px)}
+  .kz-sel .detail{bottom:calc(var(--bot) + 60px)}
+  .kz-sel .head,.kz-sheet .head,.kz-pause .head,.kz-card .ttl{top:calc(var(--top) + 24px)}
 }

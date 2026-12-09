@@ -16,12 +16,11 @@
   const SCENE = {
     1: { t: '凪の坂', tm: '夏の昼' },
     2: { t: '西日の通り', tm: '夕暮れ' },
-    3: { t: '河川敷と鉄橋', tm: '宵・一番星' },
+    3: { t: '河川敷と鉄橋', tm: '宵の口' },
     4: { t: '灯の消える街', tm: '雨の夜' },
-    5: { t: '防波堤と灯台', tm: '嵐から夜明けへ' },
-    ring: { t: 'エンドレス', tm: '終わりのない道' },
+    5: { t: '防波堤と灯台', tm: '夜明け前' },
+    ring: { t: 'エンドレス', tm: '' },
   };
-  const CPN = ['初めから', '途中から', 'ボスの手前から'];   // 区切り（stages.js の restart＝[0, 5, 10]）の呼び名
 
   // ───────────────────────── 設定（保存） ─────────────────────────
   const SKEY = 'kazekiri.settings.v1';
@@ -67,6 +66,7 @@
     SP.raf = requestAnimationFrame(spTick); };
   const spInit = () => { SP.el = document.getElementById('splash'); if (!SP.el) return; SP.line = SP.el.querySelector('.sp-line i'); SP.el.classList.add('go');
     const rb = SP.el.querySelector('.sp-retry'); if (rb) rb.addEventListener('click', () => location.reload());
+    setTimeout(() => { if (SP.el && !SP.done) SP.el.classList.add('slow'); }, 3000);
     SP.raf = requestAnimationFrame(spTick); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', spInit); else spInit();
   R.bus.on('load', (d) => { if (!d) return; if (d.who && d.p != null) SP.vrm[d.who] = d.state === 'retry' || d.state === 'mirror' ? 0 : clamp(d.p, 0, 1); if (d.error && SP.el) SP.el.classList.add('err'); });
@@ -87,8 +87,9 @@
   const show = (L, kind) => { if (cur && cur !== L) drop(cur); cur = L; curKind = kind; host.appendChild(L); void L.offsetWidth; requestAnimationFrame(() => L.classList.add('in')); return L; };
   const drop = (L, quick) => { if (!L) return; if (cur === L) { cur = null; curKind = ''; } if (quick) { L.remove(); return; } L.classList.add('out'); L.style.pointerEvents = 'none'; setTimeout(() => L.remove(), 300); };
   H.kind = () => curKind;
-  const ticksHtml = (n, cps, cleared) => { const p = SG() && SG().progress, st = p && p.st[n], m = cleared ? 11 : (st ? st.maxSet | 0 : 0);
-    return '<span class="ticks" aria-hidden="true">' + Array.from({ length: 11 }, (_, i) => `<i class="${cps.includes(i) ? 'cp' : ''}${i < m ? ' on' : ''}"></i>`).join('') + '</span>'; };
+  const ticks = (m, cps, pick) => '<span class="ticks" aria-hidden="true">' + Array.from({ length: 11 }, (_, i) => `<i class="${cps.includes(i) ? 'cp' : ''}${i === 10 ? ' boss' : ''}${i < m ? ' on' : ''}${i === pick ? ' pick' : ''}"></i>`).join('') + '</span>';
+  const ticksHtml = (n, cps, cleared, pick) => { const p = SG() && SG().progress, st = p && p.st[n]; return ticks(cleared ? 11 : (st ? st.maxSet | 0 : 0), cps, pick); };
+  const mmss = (sec) => { sec = Math.max(0, Math.round(sec)); return ((sec / 60) | 0) + ':' + String(sec % 60).padStart(2, '0'); };
   const defOf = (n) => SG() && SG().defs && SG().defs[n];
   const cpsOf = (n) => { const d = defOf(n); return (d && d.restart) || [0]; };
   const reachedCps = (n) => { const S = SG(); if (!S) return [0]; const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
@@ -172,7 +173,7 @@
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn"><b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
-    const ents = $('div', 'ents subs rise');   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名 ents.style.setProperty('--i', 4); m.appendChild(ents);
+    const ents = $('div', 'ents subs rise'); ents.style.setProperty('--i', 4); m.appendChild(ents);   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名
     const hint = $('p', 'lockhint rise'); hint.style.setProperty('--i', 5); m.appendChild(hint);
     let hintId = null;
     const drawHint = (flash) => { const e = ENT.find((x) => x.id === hintId && val(x.locked)) || ENT.find((x) => !val(x.hidden) && val(x.locked)); hint.hidden = !e; if (!e) return;
@@ -202,6 +203,7 @@
     const t = $('div', 'ttl');
     t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span><span class="tm vt rise" style="--i:5">${sc.tm}</span>`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
+    { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } if (!seen) L.appendChild($('p', 'kz-taplb rise', '触れて始める')); }
     const cp = +(Q.get('cp') || 0), ok = n === 'ring' || reachedCps(n).includes(cp) ? cp : 0;
     let gone = false; const go = () => { if (gone) return; gone = true; sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => startHere(ok), 160); };
     L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (er) { /* */ } go(); });
@@ -212,6 +214,7 @@
   // ───────────────────────── 景を巡る（ステージ選択） ─────────────────────────
   const SKY = { 1: ['#1c3f8f', '#2f62b0', '#4d86c7'], 2: ['#2b2a63', '#6e4673', '#b06a6a'], 3: ['#121542', '#3a3470', '#7a5f86'], 4: ['#0b0f22', '#18213e', '#2a3858'], 5: ['#1a2150', '#5e5288', '#b5859a'], ring: ['#0e0b22', '#211c45', '#3a2f5e'] };
   const tintCss = (k) => { const c = SKY[k] || SKY[1]; return `linear-gradient(180deg,${c[0]}f2 0%,${c[1]}de 38%,${c[2]}b8 62%,rgba(24,17,46,.94) 84%)`; };
+  const lockWhy = (k) => (k === 'ring' ? `ステージ ${(SG() && SG().ringNeed) || 3} をクリアすると開きます` : `ステージ ${k - 1} をクリアすると開きます`);
   function openSelect() {
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
@@ -221,13 +224,16 @@
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
     const rows = {};
     keys.forEach((k, i) => {
-      const lk = !unlocked(k), cl = k !== 'ring' && S && S.cleared(k), sc = SCENE[k];
+      const lk = !unlocked(k), cl = k !== 'ring' && S && S.cleared(k), sc = SCENE[k], st = S && S.progress.st[k], m = st ? st.maxSet | 0 : 0;
       const r = $('button', 'kz-row rise' + (lk ? ' lock' : '') + (cl ? ' clr' : '')); r.type = 'button'; r.style.setProperty('--i', i);
-      const right = k === 'ring' ? `<span class="ringg">${(R.ui && R.ui.ringIcon) ? R.ui.ringIcon(S ? S.ringBest() : 0) : ''}</span>` : ticksHtml(k, cpsOf(k), cl);
-      r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n">${k === 'ring' ? '' : NUM[k]}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span>${right}</span>`;
-      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : '第' + NUM[k] + 'ステージ ' + sc.t) + (lk ? '（まだ）' : cl ? '（済）' : ''));
-      if (lk) r.disabled = true;
-      press(r, () => pick(k), { snd: 'ui_move' });
+      // 名前の下の 1 行：鍵＝開け方、エンドレス＝到達した層、ステージ＝刻みと「何戦目まで」／クリアの記録
+      const info = lk ? `<span class="why">${lockWhy(k)}</span>`
+        : k === 'ring' ? `<span class="st">${S && S.ringBest() ? `到達 <b class="num">${S.ringBest()}</b> 層` : '5 戦ごとに 1 層進みます'}</span>`
+        : ticksHtml(k, cpsOf(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
+      r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n num">${k === 'ring' ? '' : k}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span><span class="inf">${info}</span></span>`;
+      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + sc.t) + (lk ? '（' + lockWhy(k) + '）' : cl ? '（クリア）' : ''));
+      if (lk) r.setAttribute('aria-disabled', 'true');
+      press(r, () => { if (lk) { const w = r.querySelector('.why'); w.classList.remove('flash'); void w.offsetWidth; w.classList.add('flash'); return; } pick(k); }, { snd: lk ? 'ui_back' : 'ui_move' });
       list.appendChild(r); rows[k] = r;
     });
     // 道の区間の長さ（流れる光が次の節まで届くように）
@@ -235,27 +241,33 @@
     const det = $('div', 'detail rise'); det.style.setProperty('--i', 7); L.appendChild(det);
     const bar = $('div', 'kz-bar rise'); bar.style.setProperty('--i', 8); L.appendChild(bar);
     bar.appendChild(btn('back', '戻る', () => closeSelect(), { snd: 'ui_back' }));
-    const goB = btn('go', '<span>このステージへ</span><i class="wind" aria-hidden="true"></i>', () => commit(), { h: 'heavy' }); bar.appendChild(goB);
+    const goB = btn('go', '<i class="wind" aria-hidden="true"></i><span>このステージへ</span>', () => commit(), { h: 'heavy' }); bar.appendChild(goB);
     let tFront = tA;
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(rows).forEach((x) => rows[x].classList.toggle('on', String(x) === String(k)));
       const back = tFront === tA ? tB : tA; back.style.background = tintCss(k); back.style.opacity = '1'; if (!first) tFront.style.opacity = '0'; else { tFront.style.background = tintCss(k); }
       tFront = first ? tFront : back; drawDetail(); };
-    const drawDetail = () => { const k = sel, sc = SCENE[k], cl = k !== 'ring' && S && S.cleared(k);
-      det.innerHTML = `<div class="big">${sc.t}</div><div class="sub">${k === 'ring' ? sc.tm + (S && S.ringBest() ? '　到達した層 ' + kanjiNum(S.ringBest()) : '') : '第' + NUM[k] + 'ステージ　' + sc.tm}</div>`;
-      if (k !== 'ring') { const cps = $('div', 'cps'), reach = reachedCps(k), all = cpsOf(k);
+    // 下の欄：選んだステージの記録と、どこから始めるか。名前は上の列にあるので、ここでは繰り返さない（docs/113 A-6）
+    const drawDetail = () => { const k = sel, cl = k !== 'ring' && S && S.cleared(k), st = S && S.progress.st[k], m = st ? st.maxSet | 0 : 0;
+      goB.querySelector('span').textContent = k === 'ring' ? 'エンドレスへ' : 'このステージへ';
+      if (k === 'ring') { const rg = (S && S.progress.ring) || {};
+        det.innerHTML = `<div class="rec">${rg.best ? `<span>到達 <b class="num">${rg.best}</b> 層</span>` : ''}${rg.tries ? `<span>挑戦 <b class="num">${fmt(rg.tries)}</b> 回</span>` : ''}</div><p class="note">相手が途切れずに現れます。5 戦ごとに 1 層進み、負けるまで続きます。</p>`; }
+      else { det.innerHTML = `<div class="rec">${cl ? `<span>クリア <b class="num">${fmt(st && st.clears)}</b> 回</span>${st && st.bestSec ? `<span>最速 <b class="num">${mmss(st.bestSec)}</b></span>` : ''}` : m > 1 ? `<span><b class="num">${m}</b> / 11 戦目まで進みました</span>` : '<span>11 戦目のボスを倒すとクリアです</span>'}</div>`;
+        const cps = $('div', 'cps'), reach = reachedCps(k), all = cpsOf(k);
         if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
-        all.forEach((c, i) => { const b = btn(c === selCp ? 'on' : '', CPN[Math.min(i, CPN.length - 1)], () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }); if (!reach.includes(c)) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } cps.appendChild(b); });
-        det.appendChild(cps); } };
+        let shut = null;
+        all.forEach((c) => { const ok = reach.includes(c), b = btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }); if (!ok) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); if (shut === null) shut = c; } cps.appendChild(b); });
+        det.appendChild(cps);
+        if (shut !== null) det.appendChild($('p', 'note', (shut >= 10 ? 'ボス戦' : (shut + 1) + ' 戦目') + 'まで進むと、そこから始められます。')); }
+      Object.keys(rows).forEach((x) => rows[x].querySelectorAll('.ticks i').forEach((t, i) => t.classList.toggle('pick', String(x) === String(k) && k !== 'ring' && i === selCp))); };
     const commit = () => { const k = sel; if (!unlocked(k)) return;
       if (k === curN() && k !== 'ring' && !(S && S.ring)) { const cp = selCp || 0; drop(L); if (prev) prev.remove(); homeEl = null; setTimeout(() => startHere(cp), 160); return; }   // 同じ景：読み直さずに始める
       leaveTo(urlFor(k, k === 'ring' ? 0 : selCp || 0), k); };
-    const closeSelect = () => { drop(L); if (prev && prev.parentNode) { prev.style.visibility = ''; cur = prev; curKind = prev.dataset.kind; requestAnimationFrame(() => prev.classList.add('in')); } };
+    const closeSelect = () => { drop(L); if (prev && prev.parentNode) { prev.style.visibility = ''; cur = prev; curKind = prev.dataset.kind; if (prev._refresh) prev._refresh(); requestAnimationFrame(() => prev.classList.add('in')); } };
     L._go = commit; L._back = closeSelect;
     pick(sel, true);
     host.appendChild(L); cur = L; curKind = 'select'; void L.offsetWidth; requestAnimationFrame(() => L.classList.add('in'));
     return L;
   }
-  const kanjiNum = (v) => { v = v | 0; const d = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九']; if (v < 10) return d[v]; if (v < 20) return '十' + (v % 10 ? d[v % 10] : ''); return d[(v / 10) | 0] + '十' + (v % 10 ? d[v % 10] : ''); };
 
   // ───────────────────────── 設定 ─────────────────────────
   function slider(val, onChange) {
@@ -271,8 +283,8 @@
     draw(); return s;
   }
   function seg(items, get, set) { const d = $('div', 'kz-seg'); const draw = () => { d.innerHTML = ''; items.forEach(([v, lb]) => d.appendChild(btn(get() === v ? 'on' : '', lb, () => { set(v); draw(); }, { snd: 'ui_move' }))); }; draw(); return d; }
-  function toggle(get, set) { const b = btn('kz-tg' + (get() ? ' on' : ''), '<i></i><b></b>', () => { set(!get()); b.classList.toggle('on', get()); b.setAttribute('aria-checked', String(get())); }, { snd: 'ui_move' }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(get())); return b; }
-  const item = (lb, ctl, small) => { const r = $('div', 'kz-item' + (ctl && ctl.classList.contains('kz-seg') ? ' stack' : '')); r.appendChild($('div', 'lb', lb + (small ? `<small>${small}</small>` : ''))); if (ctl) r.appendChild(ctl); return r; };
+  // 項目：名前 → 選ぶ物 → 説明（説明は選ぶ物の下。ゴシック 13px・--t2＝docs/112 §3.6）
+  const item = (lb, ctl, small) => { const r = $('div', 'kz-item' + (ctl && ctl.classList.contains('kz-seg') ? ' stack' : '')); r.appendChild($('div', 'lb', lb)); if (ctl) r.appendChild(ctl); if (small) r.appendChild($('p', 'ds', small)); return r; };
   const grp = (title, ...items) => { const g = $('section', 'grp'); g.appendChild($('h3', '', title)); items.forEach((x) => x && g.appendChild(x)); return g; };
   function sheet(kind, cls, head, from, o) {
     const prev = cur; if (prev) { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
@@ -294,21 +306,21 @@
     body.appendChild(grp('音',
       item('曲', slider(PREF.bgm, (v, end) => { PREF.bgm = v; applyVol(); if (end) savePref(); })),
       item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } }))));
-    const qNow = PREF.q;
     body.appendChild(grp('画面',
-      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次に起動したときに変わります'),
-      item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '刀を弾いたときに光る演出'),
+      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), '人物と街の細かさは、次に起動したときに変わります。'),
+      item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => setMot('flash', v)), '刀を弾いたときの光り方を変えます。'),
       item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => setMot('shake', v))),
-      item('HP バー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }), '主人公と敵の頭の上に出る体力の線')));
+      item('頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }), '主人公と相手の頭の上に、命のバーを出します。')));
     body.appendChild(grp('操作',
-      item('振動', toggle(() => PREF.haptic, (v) => { PREF.haptic = v; savePref(); if (v) haptic('heavy'); }), '対応している端末のみ（iPhone は iOS 18 以降）')));
-    // 進行の消去：二度押し（一度目で紅に変わり、4 秒で戻る）。消したら読み直す
-    const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; er.textContent = '消す'; }, 4000); er.textContent = 'もう一度押すと消えます'; haptic('heavy'); return; }
-      clearTimeout(er._arm); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
-    body.appendChild(grp('記録',
-      item('進行を消す', er, 'クリアしたステージ、区切り、覚えた技、エンドレスの記録をすべて消します'),
+      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), '対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
+    // 進行の消去：二度押し。一度目で下の行に確かめの文が出て（右の字の幅は変えない＝docs/113 A-10）、4 秒で戻る。消したら読み直す
+    const warn = $('p', 'ds arm', 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
+    const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
+      clearTimeout(er._arm); R.bus.emit('progress:erase'); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
+    const erI = item('進行を消す', er, 'クリアの記録と覚えた技を、すべて消します。' + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
+    body.appendChild(grp('記録', erI,
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' }))));
-    body.appendChild($('div', 'kz-ver', 'KAZEKIRI · PROTOTYPE SLICE 2 · 2026.12'));
+    body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
 
   // ───────────────────────── クレジット ─────────────────────────
@@ -317,15 +329,16 @@
   const cred = (r, v, m, full) => `<div class="c"><div class="r">${r}</div><div class="v">${v}</div>${m ? `<div class="m">${m}</div>` : ''}${full ? `<details><summary>許諾の全文</summary><pre>${esc(full)}</pre></details>` : ''}</div>`;
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
-    body.innerHTML = cred('タイトル', '風切　KAZEKIRI', '試作版 2') +
+    const lnk = (href, t) => `<a class="lnk" href="${href}" target="_blank" rel="noopener">${t}</a>`;
+    body.innerHTML = cred('タイトル', '風切　KAZEKIRI', '') +
+      cred('制作', 'project clef', '') +
       cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', null) +
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。') +
-      '<div class="c"><div class="m"><a href="assets/fonts/OFL-ShipporiMincho.txt" target="_blank" rel="noopener" style="color:inherit">OFL 全文（Shippori Mincho）</a>　<a href="assets/fonts/OFL-ZenKakuGothicNew.txt" target="_blank" rel="noopener" style="color:inherit">OFL 全文（Zen Kaku Gothic New）</a></div></div>' +
+      `<div class="c">${lnk('assets/fonts/OFL-ShipporiMincho.txt', '許諾の全文（Shippori Mincho）')}${lnk('assets/fonts/OFL-ZenKakuGothicNew.txt', '許諾の全文（Zen Kaku Gothic New）')}</div>` +
       cred('3D', 'three.js r187', 'Copyright © 2010–2025 three.js authors. MIT License。KTX2 の変換に Basis Universal（Apache License 2.0）を使用しています。', 'Copyright © 2010-2025 three.js authors\n\n' + MIT) +
       cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2025 pixiv Inc. MIT License。', 'Copyright (c) 2019-2025 pixiv Inc.\n\n' + MIT) +
       cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。') +
-      '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>' +
-      cred('制作', 'project clef', '');
+      '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>';
     // 音の出所（サウンド担当の assets/audio/licenses.json）。無い・読めない時は「コードで合成」
     const a = body.querySelector('[data-audio] .m');
     const A = R.audio || {}, src = A.licenses && typeof A.licenses === 'object' ? Promise.resolve(A.licenses) : fetch(typeof A.licenses === 'string' ? A.licenses : 'assets/audio/licenses.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null));   // サウンド担当が R.audio.licenses（中身か場所）を出していればそれを
@@ -341,16 +354,19 @@
     if (cur && cur.dataset.kind === 'pause') return cur;
     const S = SG(), n = curN(), sc = SCENE[n] || SCENE[1], rs = R.state || {};
     const L = layer('pause', 'kz-pause'); L.appendChild($('div', 'kz-veil')); L.appendChild($('div', 'veil2'));
-    const w = $('div', 'where');
-    const set = rs.set | 0, F = R.combat && R.combat.FIGHTS; let cpSet = 0;
-    if (n !== 'ring' && F) for (const c of cpsOf(n)) if (c <= set) cpSet = c;
-    w.innerHTML = `<span class="t vt rise" style="--i:0">${sc.t}</span><span class="n vt rise" style="--i:1">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span>` + (n !== 'ring' ? `<span class="rise" style="--i:2">${'<span class="ticks">' + Array.from({ length: 11 }, (_, i) => `<i class="${cpsOf(n).includes(i) ? 'cp' : ''}${i < set ? ' on' : ''}"></i>`).join('') + '</span>'}</span>` : '');
-    L.appendChild(w);
+    L.appendChild($('div', 'head vt rise', '一時停止'));
+    const set = rs.set | 0, C0 = R.combat, F = C0 && C0.FIGHTS, Sm0 = C0 && C0.sim && C0.sim(), ei0 = Sm0 ? Sm0.ei : 0;
+    let t0 = 0; for (const c of (F && F.checkpoints) || [0]) if (c <= ei0 && c > t0) t0 = c; const cpSet = F && F[t0] ? F[t0].set | 0 : 0;   // やり直すと戻る組（combat.js の restartTarget と同じ決め方）
     const m = $('div', 'menu'); L.appendChild(m);
+    // どこにいるか：ステージの名前と、11 戦のうち何戦目か（刻みには数字を添える＝docs/113 A-4）
+    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
+    const pg = $('div', 'prog rise', n === 'ring' ? `<span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目　<b class="num">${set + 1}</b> 戦目</span>`
+      : ticks(set + 1, cpsOf(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
     const resume = () => { drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); cb && cb.onResume && cb.onResume(); };
     const pr = btn('primary rise', '<span>つづける</span><i class="wind" aria-hidden="true"></i>', resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
-    rows.appendChild(btn('', n === 'ring' ? '最初からやり直す' : CPN[Math.max(0, cpsOf(n).indexOf(cpSet))] + 'やり直す', () => {
+    const again = n === 'ring' ? (cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : 'ステージの初めからやり直す';
+    rows.appendChild(btn('', again, () => {
       drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim();
       const ei = Sm ? Sm.ei : 0, cps = (F && F.checkpoints) || [0]; let t = 0; for (const c of cps) if (c <= ei && c > t) t = c;
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
@@ -379,64 +395,86 @@
   R.bus.on('duel:start', exitHide); R.bus.on('title', exitHide);
   H.defeatShown = () => exitShow(1600);
 
-  // ───────────────────────── 負けの流れ（docs/100 §5）：0.2 倍の落車 → 暗転 0.6 秒 → 一字「散」→ 記録の一枚 → 触れて最初のセットへ ─────────────────────────
-  //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数え（切った風・下った坂・斬った相手）は R.bus の 'k' から。文字はこの画面だけ（docs/01 2026-12-07 の例外）
-  //   切った風＝弾き 1・一拍 3、下った坂＝路面の流れ（R.roll.v）を足した米、斬った相手＝とどめ（'finish'）の数。最高は localStorage に数だけ（景ごと）
-  const LOSE = { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0 };   // 秒（負けた瞬間から）。2 秒目から触れれば記録の一枚へ飛ぶ
-  const RUN = { w: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
+  // ───────────────────────── 負けの流れ（docs/100 §5、docs/110 §8 D-1〜D-3）：0.2 倍の落車 → 暗転 0.6 秒 →「敗北」→ 記録の一枚 →「もう一度」 ─────────────────────────
+  //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数えは R.bus の 'k' から：弾いた回数（一拍を含む）・一拍の回数・倒した相手（とどめ）・滑った距離（路面の流れ R.roll.v を足した m）。
+  //   記録の主役は「どこまで行ったか」（11 戦のうち何戦目）。数は算用数字・横組み・左揃え（Lv・玉鋼と同じ文法）。最高は localStorage に数だけ（ステージごと）
+  const LOSE = { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
+  const RUN = { w: 0, p: 0, pf: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
   const BKEY = 'kazekiri.best.v1';
   const bestAll = () => { try { const o = JSON.parse(localStorage.getItem(BKEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const bestSave = (o) => { try { localStorage.setItem(BKEY, JSON.stringify(o)); } catch (e) { /* 覚えられなくても今回は見える */ } };
-  const runReset = () => { RUN.w = 0; RUN.m = 0; RUN.k = 0; RUN.live = true; RUN.fresh = false; RUN.last = R.time ? R.time.real : 0; };
+  const runReset = () => { RUN.w = 0; RUN.p = 0; RUN.pf = 0; RUN.m = 0; RUN.k = 0; RUN.live = true; RUN.fresh = false; RUN.last = R.time ? R.time.real : 0; };
   R.bus.on('k', (ev) => { if (!ev) return; const t = ev.type;
     if (t === 'fightStart') { if (RUN.fresh || ev.retry || ev.restart || !RUN.live) runReset(); return; }
     if (!RUN.live) return;
-    if (t === 'parry') RUN.w += 1; else if (t === 'perfect') RUN.w += 3; else if (t === 'finish') RUN.k += 1; else if (t === 'defeat') RUN.live = false; });
+    if (t === 'parry') { RUN.w += 1; RUN.p += 1; } else if (t === 'perfect') { RUN.w += 3; RUN.p += 1; RUN.pf += 1; } else if (t === 'finish') RUN.k += 1; else if (t === 'defeat') RUN.live = false; });
   R.bus.on('title', () => { RUN.fresh = true; RUN.live = false; });
   const runTick = () => { const t = R.time ? R.time.real : 0, dt = clamp(t - RUN.last, 0, 0.1); RUN.last = t; const ph = R.state && R.state.phase;
     if (RUN.live && (ph === 'duel' || ph === 'intro') && !(R.state && R.state.paused) && R.roll && isFinite(R.roll.v)) RUN.m += Math.max(0, R.roll.v) * dt; };
   H.run = RUN;
-  // 漢数字（十・百・千・万の位の字を入れる）：縦組の明朝の文法（題・景の番号・環の層と同じ字）
+  // 漢数字（十・百・千・万の位の字を入れる）：縦組の題に使う字。数える量には使わない（docs/112 §2.7）
   const kan = (v) => { v = Math.max(0, Math.round(v)); if (!v) return '〇'; const d = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
     const four = (n) => { let s = ''; for (const [u, c] of [[1000, '千'], [100, '百'], [10, '十']]) { const q = (n / u) | 0; if (q) s += (q === 1 ? '' : d[q]) + c; n %= u; } return s + d[n]; };
     return v >= 10000 ? four((v / 10000) | 0) + '万' + four(v % 10000) : four(v); };
   H.kan = kan;
-  let LS = null;   // 今の負けの流れ { L, t0, st, cb, rec, gone }
+  // 成長の担当の結果（経験値・Lv・玉鋼）をつなぐ場所：R.home.onLose((slot, info) => { … })。記録の一枚を作る時に、主役の数字と内訳の間の空の欄（slot）を渡す。
+  //   info＝{ stage, at（何戦目）, of（全部で何戦）, run: { parry, perfect, kills, meters } }。欄に何も入れなければ、何も出ない
+  const loseHooks = []; H.onLose = (f) => { if (typeof f === 'function') loseHooks.push(f); };
+  let LS = null, loseCount = 0;   // 今の負けの流れ { L, t0, st, cb, rec, gone }
   const loseNow = () => (R.time ? R.time.real : 0) - (LS ? LS.t0 : 0);
   function lose(cb) {
     if (LS && LS.L.parentNode) LS.L.remove();
-    const n = curN(), key = String(n), sc = SCENE[n] || SCENE[1];
-    const cur0 = { w: RUN.w, m: Math.round(RUN.m), k: RUN.k }, all = bestAll(), b0 = all[key] && typeof all[key] === 'object' ? all[key] : {}, prev = { w: +b0.w || 0, m: +b0.m || 0, k: +b0.k || 0 };
-    all[key] = { w: Math.max(prev.w, cur0.w), m: Math.max(prev.m, cur0.m), k: Math.max(prev.k, cur0.k) }; bestSave(all);
+    loseCount++;
+    const n = curN(), key = String(n), sc = SCENE[n] || SCENE[1], rs = R.state || {}, S = SG();
+    const set = rs.set | 0, at = set + 1, ring = n === 'ring', of = ring ? 0 : 11;
+    const C = R.combat, F = C && C.FIGHTS, Sm = C && C.sim && C.sim(), ei = Sm ? Sm.ei : 0; let t = 0; for (const c of (F && F.checkpoints) || [0]) if (c <= ei && c > t) t = c;
+    const backSet = F && F[t] ? F[t].set | 0 : 0;   // 「もう一度」で戻る組（combat.js の restartTarget と同じ決め方）
+    const cur0 = { at, w: RUN.w, p: RUN.p, pf: RUN.pf, m: Math.round(RUN.m), k: RUN.k }, all = bestAll(), b0 = all[key] && typeof all[key] === 'object' ? all[key] : {};
+    const prev = { at: +b0.at || 0, w: +b0.w || 0, p: +b0.p || 0, pf: +b0.pf || 0, m: +b0.m || 0, k: +b0.k || 0 }, has = !!(prev.w || prev.m || prev.k || prev.at);
+    all[key] = {}; for (const k of Object.keys(prev)) all[key][k] = Math.max(prev[k], cur0[k]); bestSave(all);
     const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">敗北</span></div>';
-    const rec = $('div', 'rec'); const has = prev.w || prev.m || prev.k;
-    const col = (lb, v, pv, unit, first) => `<div class="col${first ? ' w' : ''}${first && v > pv && has ? ' new' : ''}"><div class="main"><span class="lb vt">${lb}</span><span class="v vt">${kan(v)}${unit ? `<small>${unit}</small>` : ''}</span></div>${has ? `<span class="pv vt">最高　${kan(Math.max(pv, 0))}${unit || ''}</span>` : ''}</div>`;
-    rec.innerHTML = `<div class="where vt">${n === 'ring' ? 'エンドレス' : '第' + NUM[n] + 'ステージ　' + sc.t}</div>` + col('弾きの点数', cur0.w, prev.w, '', true) + col('滑った距離', cur0.m, prev.m, 'メートル') + col('倒した相手', cur0.k, prev.k, '人');
-    L.appendChild(rec); const tp = $('div', 'kz-tap', '<i></i><i></i>'); L.appendChild(tp);
-    LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, tp, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev };
-    L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); loseGo(); });
+    const rec = $('div', 'rec');
+    const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
+    rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
+      + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}"><b>${at}</b><span class="u">${ring ? '戦目' : '/ 11 戦目'}</span></div>`
+      + (ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高 到達 <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
+        : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}</span></div>`)
+      + '<div class="slot" data-slot="result"></div>'
+      + `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`;
+    L.appendChild(rec);
+    const bar = $('div', 'acts');
+    const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (((backSet / 5) | 0) + 1) + ' 層目から' : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
+    bar.appendChild(again); bar.appendChild(btn('home', 'ホームへ', () => { leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }));
+    L.appendChild(bar);
+    LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, bar, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev, skip: loseCount > 1 ? LOSE.skip2 : LOSE.skip };
+    const info = { stage: n, at, of, run: { parry: cur0.p, perfect: cur0.pf, kills: cur0.k, meters: cur0.m } }, slot = rec.querySelector('.slot');
+    for (const f of loseHooks) { try { f(slot, info); } catch (e) { console.error('[home.onLose]', e); } }
+    R.bus.emit('lose:rec', info);
+    L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (loseNow() < loseRecT()) loseGo(); });   // 記録の前：触れたら記録へ飛ぶ。記録が出たら「もう一度」を押す（画面のどこでも、ではない＝読んでいる間に始まらない）
     L._go = loseGo;
     host.appendChild(L); cur = L; curKind = 'lose';   // 一時停止などの層は今は無い（負けの間は休止の印を出さない＝ui.js）
     loseDraw();
     return L;
   }
-  // 触れた：2 秒より前は何もしない。記録の前なら記録へ飛ぶ。記録が見えて 0.4 秒からは、最初のセットへ（combat.js の retry、救済なし）
+  const loseRecT = () => (LS && LS.skipAt >= 0 ? Math.min(LS.skipAt, LOSE.rec) : LOSE.rec);
+  // 「もう一度」：区切りの戦いへ（combat.js の retry、救済なし）
+  function loseRetry() { if (!LS || LS.gone) return false; LS.gone = true; sfx('ui_ok'); haptic('heavy'); const cb = LS.cb; LS.cb = null; if (cb && cb.onRetry) cb.onRetry(); return true; }
+  // 進める（キー・検査の道具・自動で遊ぶ道具が使う口）：記録の前なら記録へ飛ぶ。記録が見えて 0.4 秒からは「もう一度」と同じ
   function loseGo() { if (!LS || LS.gone) return false; const t = loseNow();
-    if (t < LOSE.skip) return false;
-    const recT = LS.skipAt >= 0 ? Math.min(LS.skipAt, LOSE.rec) : LOSE.rec;
+    if (t < LS.skip) return false;
+    const recT = loseRecT();
     if (t < recT) { LS.skipAt = t; sfx('ui_move'); haptic(); loseDraw(); return true; }
     if (t < recT + 0.4) return false;
-    LS.gone = true; sfx('ui_ok'); haptic('heavy'); exitHide(); const cb = LS.cb; LS.cb = null; if (cb && cb.onRetry) cb.onRetry(); return true; }
-  // 毎コマ（UI.update → H.frame）：暗転・一字・記録の濃さを時計で決める
+    return loseRetry(); }
+  // 毎コマ（UI.update → H.frame）：暗転・「敗北」・記録の濃さを時計で決める
   function loseDraw() { if (!LS) return; const t = loseNow(), sm = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
     if (LS.out != null) { const k = 1 - clamp(((R.time ? R.time.real : 0) - LS.out) / 0.35, 0, 1); LS.L.style.opacity = k.toFixed(3); if (k <= 0) { LS.L.remove(); if (cur === LS.L) { cur = null; curKind = ''; } LS = null; } return; }
-    const recT = LS.skipAt >= 0 ? Math.min(LS.skipAt, LOSE.rec) : LOSE.rec, fast = LS.skipAt >= 0 && LS.skipAt < LOSE.rec;
-    const dk = sm((t - LOSE.dark) / LOSE.darkDur), chiIn = sm((t - LOSE.chi) / 0.45), recIn = sm((t - recT) / (fast ? 0.25 : 0.45)), chiOut = sm((t - recT) / (fast ? 0.15 : 0.35));
-    LS.ink.style.opacity = dk.toFixed(3);
+    const recT = loseRecT(), fast = LS.skipAt >= 0 && LS.skipAt < LOSE.rec;
+    const dk = Math.max(sm((t - LOSE.dark) / LOSE.darkDur), fast ? sm((t - recT + 0.05) / 0.25) : 0), chiIn = sm((t - LOSE.chi) / 0.45), recIn = sm((t - recT) / (fast ? 0.25 : 0.45)), chiOut = sm((t - recT) / (fast ? 0.15 : 0.35));
+    LS.ink.style.opacity = (dk * (1 - 0.1 * recIn)).toFixed(3);   // 記録の一枚では、負けた場所の景色をわずかに透かす（docs/112 §3.8：幕で全部隠さない）
     LS.chi.style.opacity = (chiIn * (1 - chiOut)).toFixed(3); LS.chi.style.transform = `translateY(${(1 - chiIn) * -6 + chiOut * -10}px)`;
     LS.rec.style.opacity = recIn.toFixed(3); LS.rec.style.transform = `translateX(${(1 - recIn) * -8}px)`;
-    LS.tp.style.opacity = sm((t - recT - 0.6) / 0.5).toFixed(3);
-    if (t >= recT && !LS.exit) { LS.exit = true; exitShow(500); } }
+    const bIn = sm((t - recT - 0.25) / 0.4); LS.bar.style.opacity = bIn.toFixed(3); LS.bar.style.pointerEvents = bIn > 0.5 ? 'auto' : 'none'; }
   const loseOut = () => { if (LS && LS.out == null) { LS.out = R.time ? R.time.real : 0; exitHide(); } };
   R.bus.on('duel:start', loseOut); R.bus.on('title', () => { if (LS) { LS.L.remove(); if (cur === LS.L) { cur = null; curKind = ''; } LS = null; } });
   H.lose = lose; H.loseState = () => (LS ? { t: +loseNow().toFixed(2), skip: LS.skipAt, gone: LS.gone, cur: LS.cur, prev: LS.prev } : null);
