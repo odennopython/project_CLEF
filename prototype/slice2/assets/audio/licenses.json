@@ -88,6 +88,13 @@
    "source": "Kenney"
   },
   {
+   "title": "impact-sounds / impactMetal_medium_004.ogg",
+   "author": "Kenney (www.kenney.nl)",
+   "license": "CC0 1.0",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "source": "Kenney"
+  },
+  {
    "title": "impact-sounds / impactPunch_heavy_000.ogg",
    "author": "Kenney (www.kenney.nl)",
    "license": "CC0 1.0",
@@ -340,6 +347,13 @@
    "source": "freesound"
   },
   {
+   "title": "Bamboo crack 2 by Sadiquecat",
+   "author": "Sadiquecat",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/861098/",
+   "source": "freesound"
+  },
+  {
    "title": "Heavy gusts of wind by SamsterBirdies",
    "author": "SamsterBirdies",
    "license": "CC0 1.0",
@@ -379,6 +393,27 @@
    "author": "Tasshi",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/244645/",
+   "source": "freesound"
+  },
+  {
+   "title": "Little Metal Piece Drop 2 by Timmeh515",
+   "author": "Timmeh515",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/413296/",
+   "source": "freesound"
+  },
+  {
+   "title": "Little Metal Piece Drop 3 by Timmeh515",
+   "author": "Timmeh515",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/413301/",
+   "source": "freesound"
+  },
+  {
+   "title": "Little Metal Piece Drop by Timmeh515",
+   "author": "Timmeh515",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/413300/",
    "source": "freesound"
   },
   {
@@ -438,6 +473,13 @@
    "source": "freesound"
   },
   {
+   "title": "Knife scrape and hit by draftcraft",
+   "author": "draftcraft",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/434338/",
+   "source": "freesound"
+  },
+  {
    "title": "Anime style sword.wav by ethanchase7744",
    "author": "ethanchase7744",
    "license": "CC0 1.0",
@@ -470,6 +512,13 @@
    "author": "jokallset",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/395864/",
+   "source": "freesound"
+  },
+  {
+   "title": "BambooCracking.aif by klakmart",
+   "author": "klakmart",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/108263/",
    "source": "freesound"
   },
   {
@@ -1399,6 +1448,228 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:blow3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/asai_a.mp3",
+   "kind": "sfx",
+   "bytes": 2866,
+   "processing": "包丁で金床を打って擦る（434338）の 33.03 秒から、0.62 倍速・300Hz〜3.2kHz・0.17 秒で切る＋金属の打撃（Kenney、250Hz〜2kHz、−6dB）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Knife scrape and hit by draftcraft",
+     "author": "draftcraft",
+     "url": "https://freesound.org/s/434338/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:434338"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_004.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_004"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/asai_b.mp3",
+   "kind": "sfx",
+   "bytes": 2866,
+   "processing": "包丁で金床を打って擦る（434338）の 20.34 秒から、0.62 倍速・300Hz〜3.2kHz・0.17 秒で切る＋金属の打撃（Kenney、250Hz〜2kHz、−6dB）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Knife scrape and hit by draftcraft",
+     "author": "draftcraft",
+     "url": "https://freesound.org/s/434338/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:434338"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_004.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_004"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/asai_c.mp3",
+   "kind": "sfx",
+   "bytes": 2866,
+   "processing": "包丁で金床を打って擦る（434338）の 26.76 秒から、0.62 倍速・300Hz〜3.2kHz・0.17 秒で切る＋金属の打撃（Kenney、250Hz〜2kHz、−6dB）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Knife scrape and hit by draftcraft",
+     "author": "draftcraft",
+     "url": "https://freesound.org/s/434338/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:434338"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_004.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_004"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kakera_ki_a.mp3",
+   "kind": "sfx",
+   "bytes": 3179,
+   "processing": "竹が割れる音（861098）の 2.87 秒から 0.2 秒（400Hz 高域通過）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Bamboo crack 2 by Sadiquecat",
+     "author": "Sadiquecat",
+     "url": "https://freesound.org/s/861098/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:861098"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kakera_ki_b.mp3",
+   "kind": "sfx",
+   "bytes": 2866,
+   "processing": "折れた竹の割れ（108263）の 11.14 秒から、0.8 倍速・400Hz〜6kHz",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "BambooCracking.aif by klakmart",
+     "author": "klakmart",
+     "url": "https://freesound.org/s/108263/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:108263"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kakera_ki_c.mp3",
+   "kind": "sfx",
+   "bytes": 2866,
+   "processing": "折れた竹の割れ（108263）の 0.455 秒から、0.8 倍速・400Hz〜6kHz",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "BambooCracking.aif by klakmart",
+     "author": "klakmart",
+     "url": "https://freesound.org/s/108263/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:108263"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kakera_te_a.mp3",
+   "kind": "sfx",
+   "bytes": 2552,
+   "processing": "小さな金属片が落ちる（413296）の 0.6 秒から 0.14 秒（600Hz 高域通過）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop 2 by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413296/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413296"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kakera_te_b.mp3",
+   "kind": "sfx",
+   "bytes": 2239,
+   "processing": "小さな金属片が落ちる（413301）の 0.07 秒から 0.12 秒（600Hz 高域通過）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop 3 by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413301/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413301"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/kakera_te_c.mp3",
+   "kind": "sfx",
+   "bytes": 3179,
+   "processing": "小さな金属片が落ちる（413300）の 0.58 秒から 0.2 秒（600Hz 高域通過）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413300/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413300"
     }
    ],
    "attribution_required": false

@@ -210,14 +210,16 @@ export function makeSigns(o) {
   const crack = (C, posture, ready) => { if (!C || !C.own || !C.own.uCrack) return; let c = st.crack.get(C); if (!c) { c = { v: 0, g: 0, pw: 1, ph: 0, vmax: 0, snap: false }; st.crack.set(C, c); if (!C.isHero) C.poseMod = poseMod(C, c); } c.want = clamp(posture, 0, 1); c.ready = !!ready; c.seen = R.time.real; const an = C.animRaw || ''; if (/^rv_/.test(an)) c.neko = /^rv_nek_/.test(an); };
   // 破片：崩しが入った瞬間（崩れが一度に 0.025 以上増えた）に、裂けた所から。崩れ切った間は少しずつこぼれ続ける
   const shards = (C, c, n) => { if (!fx || !fx.shards || !C.grip || !C.tip || !C.root || !C.root.visible) return; C.grip(_a); C.tip(_b); fx.shards(_a, _b, clamp(1 - (0.14 + 0.72 * c.v), 0.1, 0.95), n, 1, C);   /* C＝欠片の色を得物の地の色から取る（docs/121 B-11） */ st.stat.shards = (st.stat.shards || 0) + n; };
+  // 欠片の音（docs/122 §9.13）：崩しが入った瞬間と猫足の刃先の折れだけ（こぼれ続ける間・とどめで砕ける時は鳴らさない＝とどめの音を食わない）。光らない欠片の時だけ（?sk=kakera の白熱の粒には付けない）
+  const kakeraSnd = (C, n) => { if (!R.bus || !fx || fx.kakera === false || !C.root || !C.root.visible) return; try { R.bus.emit('kakera', { C, n }); } catch (er) { /* 無音でも進む */ } };
   const tickCrack = (rdt) => { for (const [C, c] of st.crack) { if (C.disposed) { st.crack.delete(C); continue; }
     if (c.want === undefined) continue;
     const jump = c.want - (c.last === undefined ? c.want : c.last); c.last = c.want;
-    if (jump > 0.025 && c.want > 0.12) shards(C, c, Math.round(clamp(6 + jump * 70, 6, 16)));
+    if (jump > 0.025 && c.want > 0.12) { const n = Math.round(clamp(6 + jump * 70, 6, 16)); shards(C, c, n); kakeraSnd(C, n); }
     c.v += (c.want - c.v) * (c.want > c.v ? 1 - Math.exp(-rdt * 14) : 1 - Math.exp(-rdt * (c.fade ? 7 : 1.5)));   // 入る時は速く（弾きの瞬間に裂けが走る）、戻る時（息を継ぐ）はゆっくり閉じる
     c.g += ((c.ready ? 1 : c.want > 0.86 ? 0.35 : 0) - c.g) * (1 - Math.exp(-rdt * 10));
     if (!c.fade) c.vmax = Math.max(c.vmax || 0, c.v);
-    if (c.neko && !c.snap && c.v / 0.95 > 0.44) { c.snap = true; shards(C, c, 16); }   // 猫足：短い刃の先が折れて飛ぶ（shade.js の折れ。一度折れたら戻らない）
+    if (c.neko && !c.snap && c.v / 0.95 > 0.44) { c.snap = true; shards(C, c, 16); kakeraSnd(C, 16); }   // 猫足：短い刃の先が折れて飛ぶ（shade.js の折れ。一度折れたら戻らない）
     if (c.ready) { c.drip = (c.drip || 0) + rdt * 2.2; if (c.drip >= 1) { c.drip -= 1; shards(C, c, 1); } } else c.drip = 0;
     C.own.uCrack.value.set(clamp(c.v / 0.95, 0, 1) * (c.v > 0.015 ? 1 : 0), c.g, (c.snap ? -1 : 1) * (R.time.real + 1)); } };   // z の符号＝先が折れた（shade.js）
   const S0 = { done: -1, e: null, reset: false };

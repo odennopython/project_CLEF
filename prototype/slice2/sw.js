@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '91a361293aee';
+const BUILD = 'ccc44c057cfe';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -143,6 +143,9 @@ const ASSETS = [
   'assets/audio/bgm/s5.m4a',
   'assets/audio/bgm/win.m4a',
   'assets/audio/ir/ir_alley.mp3',
+  'assets/audio/sfx/asai_a.mp3',
+  'assets/audio/sfx/asai_b.mp3',
+  'assets/audio/sfx/asai_c.mp3',
   'assets/audio/sfx/blocked.mp3',
   'assets/audio/sfx/boss_bell.mp3',
   'assets/audio/sfx/break.mp3',
@@ -181,6 +184,12 @@ const ASSETS = [
   'assets/audio/sfx/hit_b.mp3',
   'assets/audio/sfx/hit_c.mp3',
   'assets/audio/sfx/hurt.mp3',
+  'assets/audio/sfx/kakera_ki_a.mp3',
+  'assets/audio/sfx/kakera_ki_b.mp3',
+  'assets/audio/sfx/kakera_ki_c.mp3',
+  'assets/audio/sfx/kakera_te_a.mp3',
+  'assets/audio/sfx/kakera_te_b.mp3',
+  'assets/audio/sfx/kakera_te_c.mp3',
   'assets/audio/sfx/kaze.mp3',
   'assets/audio/sfx/koiguchi.mp3',
   'assets/audio/sfx/land.mp3',

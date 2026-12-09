@@ -1343,7 +1343,7 @@ function onEv(ev) {
     case 'mikiri': bus('dodge', { perfect: true }); break;
     case 'dodgeStart': bus('dodge', {}); break;
     case 'swing': sfx(ev.kind === 'counter' ? 'counter' : ev.kind === 'dash' || ev.kind === 'slash3' ? 'ollie' : ev.kind === 'mawari' ? 'mawari' : ev.kind === 'kaze' ? 'kaze' : 'slash'); break;
-    case 'cut': bus('slash', { hit: true, charged: !!ev.big, label: ev.label }); break;
+    case 'cut': bus('slash', { hit: true, charged: !!ev.big, label: ev.label, shallow: !!ev.ward && !ev.big }); break;   // shallow＝型の相手への技でない太刀（浅い。present.js の受けの型と同じ条件）：音は斬れたでなく鋼の擦れ（audio.js、docs/122 §9.13）
     case 'deflected': bus('slash', { hit: false, deflected: true }); sfx('blocked'); break;
     case 'eblock': bus('slash', { hit: false, blocked: true }); sfx('uke'); break;   // 受けられた：こもった打撃（弾かれた＝詰まった鉄＋スロー、と別の音）
     case 'evaded': bus('slash', { hit: false }); sfx('whoosh'); break;

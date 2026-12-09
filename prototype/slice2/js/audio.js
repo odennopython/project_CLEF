@@ -33,6 +33,13 @@
     perfect: { f: ['perfect'], lv: 1.04, jit: 0, pri: 3, verb: 0.5 },
     guard: { f: ['guard'], lv: 0.8, jit: 0.03, pri: 3 },
     uke: { f: ['uke'], lv: 0.8, jit: 0.03, pri: 3, verb: 0.2 },
+    // 浅い斬り（docs/122 §5 P2・§9.13）：型の相手（守り付き）に技でない太刀。刃が硬い物に滑って止まる短い鋼の擦れ。受け（uke）より低く（中心 2.1〜2.4kHz／uke 4.1kHz）・短く（0.15 秒／0.3 秒）・立ち上がりが速い（5〜15ms／70ms）。
+    //   斬れた音（hit・芯）の代わりに鳴る。S2 の型の相手で 1 分に約 28 回（docs/121 B-13 §2）＝替え 3 種・直前を避ける・高さ ±3%・音量 ±1.5dB。大きさは受けより 2dB 下（M 最大×lv、docs/122 §2.2）
+    asai: { f: ['asai_a', 'asai_b', 'asai_c'], lv: 0.85, jit: 0.03, gj: 1.5, nr: 1, pri: 3, verb: 0.15 },
+    // 得物の欠片（docs/121 B-11、docs/122 §5 P3・§9.13）：崩しが入って相手の得物から欠片が飛ぶ時（signs.js が 'kakera' を出す）。木（棒・弓）＝竹の乾いた割れ、鉄（刃）＝細い金属の欠け。
+    //   弾き・斬れたと同じコマに来るので、弾きより 13dB 小さく、35ms 遅らせて鳴らす（弾きの立ち上がり 5〜9ms を先に通す）。小さな出来事の群れ（world）。1 分に 30 回前後（bot）＝替え 3 種・直前を避ける・±4%・±1.5dB
+    kakera_ki: { f: ['kakera_ki_a', 'kakera_ki_b', 'kakera_ki_c'], lv: 0.42, jit: 0.04, gj: 1.5, nr: 1, pri: 1, verb: 0.2, L: 'world' },
+    kakera_te: { f: ['kakera_te_a', 'kakera_te_b', 'kakera_te_c'], lv: 0.86, jit: 0.04, gj: 1.5, nr: 1, pri: 1, verb: 0.2, L: 'world' },
     blocked: { f: ['blocked'], lv: 0.85, jit: 0.02, pri: 3, verb: 0.2 },
     hit: { f: ['hit_a', 'hit_b', 'hit_c'], lv: 0.85, jit: 0.04, gj: 1.5, nr: 1, pri: 3 },
     hurt: { f: ['hurt'], lv: 1.54, jit: 0.03, pri: 3 },
@@ -87,6 +94,7 @@
   //   CORE1＝最初の戦いに要る音（弾き・予兆・被弾・とどめ・素振り・斬れた・遅れ早すぎ・UI）。これが読めたら曲と床を流し始める（docs/122 §9.12）。LATE＝鍛冶場の音（最後）
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'tell', 'hurt', 'finisher', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'perfect', 'late', 'early', 'ukeru', 'core', 'wind_ret', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
   const CORE2 = ['roll', 'thunk', 'thunk_b', 'thunk_c', 'guard', 'uke', 'blocked', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter', 'counter_b', 'counter_c',
+    'asai_a', 'asai_b', 'asai_c', 'kakera_ki_a', 'kakera_ki_b', 'kakera_ki_c', 'kakera_te_a', 'kakera_te_b', 'kakera_te_c',   // 浅い斬り・得物の欠片（docs/122 §9.13）
     'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'ear_lo', 'ear_mid', 'ear_hi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす
   const LATE = ['quench'];   // 鍛冶場（どのページからも開く）。戦いの音の後
   const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'], 2: ['crow', 'furin_noki', 'maneki', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 3: ['crow', 'clank', 'gust', 'koiguchi', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 4: ['creak', 'flap', 'clank', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
@@ -333,7 +341,7 @@
     if (!nr || a.length < 2) return pick(a); const c = a.filter((x) => x !== lastF[name]); return pick(c.length ? c : a); };
   // 同じ名の替え音どうしの音量の揃え（最大の瞬間の音量 M を測って、一番大きい替えに合わせる。2026-12-07 統括：hit_b が 3.5dB、parry_c が 1.8dB 小さく、当たりの強さがくじ引きで揺れていた。docs/98 J）
   //   2026-12-09：弾きは作り直した（parry_b −0.4dB・parry_c −1.0dB）、回り斬り mawari_d −0.5dB（docs/122 §9）
-  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06, flap_hato_b: 2.6, counter_b: 1.3, counter_c: 1.45, thunk_c: 1.1 };   // counter_b・c、thunk_c：M 最大を a に揃える（docs/122 §9.11）
+  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06, flap_hato_b: 2.6, counter_b: 1.3, counter_c: 1.45, thunk_c: 1.1, asai_b: 1.19, asai_c: 1.15, kakera_ki_b: 1.74, kakera_ki_c: 1.43, kakera_te_b: 1.1, kakera_te_c: 0.45 };   // counter_b・c、thunk_c：M 最大を a に揃える（docs/122 §9.11）
   const layerIn = (k) => (k && LD[k] ? LG[k] : LG.combat);
   // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at・o.layer（群れを替える）・o.vary（揺れの量。false＝揺らさない、既定 1）を足せる
   function fire(name, o) {
@@ -710,7 +718,12 @@
     B.on('parry', (d) => { if (!(d && d.perfect)) pfStreak = 0; A.sfx(d && d.perfect ? 'perfect' : 'parry', { pan: sidePan() * 0.5 }); if (d && d.perfect) nagiStart(); });   // 一拍＝凪（同じコマで）
     B.on('dodge', () => A.sfx('dodge'));
     B.on('banta:clap', () => A.sfx('clap', { pan: sidePan() * 0.6 }));
-    B.on('slash', (d) => { if (d && d.hit) A.sfx('hit', { pan: sidePan() * 0.5, big: !!d.charged }); });
+    B.on('slash', (d) => { if (d && d.hit) A.sfx(d.shallow ? 'asai' : 'hit', { pan: sidePan() * 0.5, big: !!d.charged }); });   // 浅い斬り（shallow＝型の相手に技でない太刀、combat.js）は斬れた音・芯の代わりに鋼の擦れ（docs/122 §9.13）
+    // 得物の欠片（signs.js の 'kakera'：崩しが入った瞬間・猫足の刃先が折れた時）。得物の形の印 aKind（native.js：5＝刃、7＝棒・弓）で木と鉄を分ける
+    const MAT = new WeakMap(), matOf = (C) => { if (!C) return 'ki'; let m = MAT.get(C); if (m) return m; m = 'ki';
+      try { for (const me of (C.meshes || [])) { const a = me.geometry && me.geometry.attributes && me.geometry.attributes.aKind; if (!a) continue; let k5 = false, k7 = false; for (let i = 0; i < a.count; i++) { const v = a.getX(i); if (v === 7) k7 = true; else if (v === 5) k5 = true; } if (k7 || k5) { m = k7 ? 'ki' : 'te'; break; } } } catch (e) { /* 木のまま */ }
+      MAT.set(C, m); return m; };
+    B.on('kakera', (d) => { if (!live() || hidden) return; A.sfx(matOf(d && d.C) === 'te' ? 'kakera_te' : 'kakera_ki', { pan: sidePan() * 0.5, at: ctx.currentTime + 0.035 }); });
     B.on('playerHit', (d) => { pfStreak = 0; chainN = 0; nagiEnd(false); A.sfx('hurt', { why: d && d.why }); });
     B.on('break', () => A.sfx('break'));
     B.on('finisher', (d) => { if (R.state && R.state.phase === 'duel') finisherSeq(d); else A.sfx('finisher'); });

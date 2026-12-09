@@ -2,7 +2,7 @@
 
 `tools/audio_build.py` が `licenses.json` と一緒に書き出す（手で直さない）。ファイルごとの加工と元の素材は `licenses.json` の `files`。設計と規約の確かめは `docs/90-sound.md`。
 
-合計 105 ファイル、13.8 MB。生成日 2026-12-07。
+合計 114 ファイル、13.8 MB。生成日 2026-12-07。
 
 ## OGA-BY 3.0（表示が必要）
 
@@ -61,6 +61,7 @@
 - impact-sounds / impactMetal_medium_001.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
 - impact-sounds / impactMetal_medium_002.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
 - impact-sounds / impactMetal_medium_003.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
+- impact-sounds / impactMetal_medium_004.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
 - impact-sounds / impactPunch_heavy_000.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
 - impact-sounds / impactPunch_heavy_002.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
 - impact-sounds / impactPunch_medium_003.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/impact-sounds>
@@ -97,12 +98,16 @@
 - Wind Howling, Synthesized by Qvantor — Qvantor（freesound）<https://freesound.org/s/877970/>
 - flag_flap_2.wav by RichieMcMullen — RichieMcMullen（freesound）<https://freesound.org/s/386797/>
 - Southern Summer Evening Ambience with Crickets 5 by RyanKingArt — RyanKingArt（freesound）<https://freesound.org/s/746366/>
+- Bamboo crack 2 by Sadiquecat — Sadiquecat（freesound）<https://freesound.org/s/861098/>
 - Heavy gusts of wind by SamsterBirdies — SamsterBirdies（freesound）<https://freesound.org/s/565140/>
 - Sword draw unsheathe by SamsterBirdies — SamsterBirdies（freesound）<https://freesound.org/s/581594/>
 - 121003 Pigeon flock fly away, wing flaps, Toronto.wav by TRP — TRP（freesound）<https://freesound.org/s/616623/>
 - Wing flaps flying many bird feeder sparrows blue jays NOTL 181224.flac by TRP — TRP（freesound）<https://freesound.org/s/574659/>
 - bell1.wav by Tairblenn — Tairblenn（freesound）<https://freesound.org/s/549898/>
 - 20140813hachimanyama_residential.mp3 by Tasshi — Tasshi（freesound）<https://freesound.org/s/244645/>
+- Little Metal Piece Drop 2 by Timmeh515 — Timmeh515（freesound）<https://freesound.org/s/413296/>
+- Little Metal Piece Drop 3 by Timmeh515 — Timmeh515（freesound）<https://freesound.org/s/413301/>
+- Little Metal Piece Drop by Timmeh515 — Timmeh515（freesound）<https://freesound.org/s/413300/>
 - Swoosh by Valerie-Vivegnis — Valerie-Vivegnis（freesound）<https://freesound.org/s/761414/>
 - Rolling Wheels by WolfpackBrickfilms — WolfpackBrickfilms（freesound）<https://freesound.org/s/849492/>
 - Furin japanese wind chime.wav by ayustat2001 — ayustat2001（freesound）<https://freesound.org/s/501168/>
@@ -111,11 +116,13 @@
 - Metal_Sword_Parry_Impact_Hit_4 by chungkury — chungkury（freesound）<https://freesound.org/s/760636/>
 - air over mic.wav by cognito perceptu — cognito perceptu（freesound）<https://freesound.org/s/20108/>
 - 1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark — djericmark（freesound）<https://freesound.org/s/724672/>
+- Knife scrape and hit by draftcraft — draftcraft（freesound）<https://freesound.org/s/434338/>
 - Anime style sword.wav by ethanchase7744 — ethanchase7744（freesound）<https://freesound.org/s/440576/>
 - DSGNStngr_basic trailer boom impact by harrisonlace — harrisonlace（freesound）<https://freesound.org/s/816376/>
 - Metal Creak 4.wav by ingudios — ingudios（freesound）<https://freesound.org/s/119468/>
 - Metallic Clang.aif by jasonLON — jasonLON（freesound）<https://freesound.org/s/125404/>
 - Hot metal in water.wav by jokallset — jokallset（freesound）<https://freesound.org/s/395864/>
+- BambooCracking.aif by klakmart — klakmart（freesound）<https://freesound.org/s/108263/>
 - Reverse Cymbal Shiny by loganzsound — loganzsound（freesound）<https://freesound.org/s/774635/>
 - Japanese obon festival. by macdaddyno1 — macdaddyno1（freesound）<https://freesound.org/s/320069/>
 - Tokyo - Festival Drums and Flute. by manuke — manuke（freesound）<https://freesound.org/s/315888/>
