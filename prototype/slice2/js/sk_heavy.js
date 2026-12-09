@@ -52,7 +52,7 @@ export function makeHeavy(o) {
   // 守りの区間の崩れ（siege）：p＝受けた数÷要る数。v は p へ 0.25 秒で寄る。pw＝予兆・打ちの間は 0 へ（合図の形を変えない）
   const PRED = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/;
   const siegePose = (c, P, dt) => { const G = H.siege; if (!G || G.e !== c) return; const bad = PRED.test(c.animRaw || c.anim || ''); G.pw += ((bad ? 0 : 1) - G.pw) * (1 - Math.exp(-Math.max(0, dt) * (bad ? 14 : 3)));
-    G.v += (G.p - G.v) * (1 - Math.exp(-Math.max(0, dt) / 0.25)); const v = G.v, k = v * G.pw; if (v < 0.01) return; G.ph += Math.max(0, dt) * Math.PI * 2 * (0.6 + 0.9 * v); const br = Math.sin(G.ph) * v;
+    G.v += (G.p - G.v) * (1 - Math.exp(-Math.max(0, dt) / 0.25)); const v = G.v * (0.35 + 0.65 * G.pw), k = G.v * G.pw; if (G.v < 0.01) return;   // 予兆と打ちの間：腰と上体の崩れは 35% まで引く（全部残すと、沈んだ体で得物の振り上げの形が変わった＝撮って確かめた）。得物と手は全部引く G.ph += Math.max(0, dt) * Math.PI * 2 * (0.6 + 0.9 * G.v); const br = Math.sin(G.ph) * v;
     // 腰の沈み・上体と頭の落ちは、打ちの間も残す（相手は守りの区間の間ほぼ打ち続けるので、引くと何も見えなかった）。得物と手の下がりだけ、予兆と打ちの間は引く（合図＝得物の動きは変えない）
     // 通り道は 5 つ（docs/124 §3 の 5）：(1) 腰の沈み (2) 上体と頭の落ち・肩の上下 (3) 得物の先（予兆の外では下がったまま） (4) 板の揺れと体の横ぶれ (5) 息の粒（下の siegeTick）
     const sw = Math.sin(G.ph * 0.53 + 1.1) * v;
@@ -141,7 +141,7 @@ export function makeHeavy(o) {
     const after = B.cutAt >= 0 ? B.t - B.cutAt : -1, falling = !!(e.ext && e.ext.tq); if (falling && !B.fallAt) B.fallAt = B.t;
     if (B.t > 3.2 || after > 0.4 || B.fallAt) { H.bc = null; return; }   // 刃が抜けて 0.4 秒（膝が落ちきるまで）で元のカメラへ返す。その後の反りの光（既存）は、寄った画では体を 2 割覆った
     const g = e.root.getWorldPosition(V()), close = after >= 5 / 60;   // 暗転（5 コマ）が明けたら寄る
-    const pos = g.clone().addScaledVector(B.f, close ? -2.0 : -2.5).addScaledVector(B.sd, close ? 1.5 : 1.7).setY(g.y + (close ? 0.75 : 0.9)), look = g.clone().addScaledVector(B.f, close ? 0 : 0.2).setY(g.y + (close ? 0.7 : 0.8));   // ボスは崩れて低い（頭 1 m 前後）ので、狙いも低く
+    const pos = g.clone().addScaledVector(B.f, close ? -2.0 : -2.5).addScaledVector(B.sd, close ? 1.5 : 1.7).setY(g.y + (close ? 0.75 : 0.9)), look = g.clone().addScaledVector(B.sd, close ? 0 : -0.25).setY(g.y + (close ? 0.7 : 0.8));   // ボスは崩れて低い（頭 1 m 前後）ので、狙いも低く
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), par = camera.parent; let pl = pos; const qw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, UP));
     if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pos.clone()); qw.premultiply(par.getWorldQuaternion(new THREE.Quaternion()).invert()); }
     camera.position.copy(pl); camera.quaternion.copy(qw); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.bc = close ? 2 : 1; };
