@@ -125,7 +125,7 @@ body.kz-dj .mt-hud{display:none}
     TECH.forEach((t) => { const ok = owned(t); if (UI3 && !ok) return; const r = $('div', 'tq' + (ok ? '' : ' lock')); r.dataset.id = t.id;   // 持っていない技は並べない（docs/129）
       const lb = $('button', 'lb', `<span class="gl">${glyph(t.id)}</span><span class="tx"><span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span></span>${ok ? CV : ''}`); lb.type = 'button'; r.appendChild(lb);
       if (ok) { const m = $('div', 'more'); if (t.how) m.appendChild($('p', 'how', t.how));
-        if (!plain) { const a = $('div', 'acts'); a.appendChild(btn('try', '<span>試す</span><i class="wind" aria-hidden="true"></i>', () => go(t.id, 'try'), { snd: 'ui_ok', h: 'heavy' })); a.appendChild(btn('watch', UI3 ? '手本' : '手本を見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); m.appendChild(a); }
+        if (!plain) { const a = $('div', 'acts'); a.appendChild(btn('try', '<span>試す</span><i class="wind" aria-hidden="true"></i>', () => go(t.id, 'try'), { snd: 'ui_ok', h: 'heavy' })); a.appendChild(btn('watch', UI3 ? '動きを見る' : '手本を見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); m.appendChild(a); }
         r.appendChild(m); rows.push(r);
         lb.addEventListener('pointerdown', (e) => e.stopPropagation());
         lb.addEventListener('click', () => { openRow(r, !r.classList.contains('open')); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } reveal(r); }); }
@@ -171,8 +171,8 @@ body.kz-dj .mt-hud{display:none}
     tap(gob, () => setMode(mode === 'watch' ? 'try' : 'watch'));
     setMode(mode); }
   function setMode(m) { mode = m; const el = D.el; if (!el) return;
-    el.querySelector('.dj-tag').textContent = m === 'watch' ? '手本' : '修練';
-    el.querySelector('.dj-go').textContent = m === 'watch' ? '試す' : '見る';
+    el.querySelector('.dj-tag').textContent = m === 'watch' ? (UI3 ? '見本' : '手本') : '修練';
+    el.querySelector('.dj-go').textContent = m === 'watch' ? '試す' : UI3 ? '動きを見る' : '見る';
     el.querySelector('.dj-marks').style.visibility = m === 'try' ? '' : 'hidden';
     D.marks = 0; D.done = false; drawMarks(); fgOff();
     const Lv = C() && C().live; if (Lv) Lv.bot = m === 'watch' ? makeDemo() : null; }

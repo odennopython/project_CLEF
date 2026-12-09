@@ -1,0 +1,67 @@
+/* P3 の 2 周目（docs/129 §8）：構造と読みやすさ。html.u3 の時だけ効く（?ui3=0 で前）。
+   字の段（3 つ）：主＝押す物と物の名 22px／本文＝行の名・読む文 16px／補足＝数の注・小さな見出し 13px（375pt 幅で 12pt 以上＝Apple HIG の最小 11pt より上）。
+   題・縦の見出し・大きな数は「見出し」で、この 3 段の外。
+   字の明るさ：藍の地（#18112e）の上で、補足の --t2 は 0.82（比 約 10:1）、薄い --t3 は 0.62（約 6:1）。WCAG 2.x AA の 4.5:1 を越える。
+   押す物：1 画面に主は 1 つ。主＝西日の金で塗った角丸（高さ 56）、副＝線の角丸（高さ 48）、戻る＝字だけ（触れる高さ 48）。どれも 44pt 以上（Apple HIG）。 */
+html.u3{--fs-main:22px;--fs-body:16px;--fs-sub:13px;--t2:rgba(255,248,238,.82);--t3:rgba(255,248,238,.62);--ta:rgba(255,248,238,.92);--btn-r:10px}
+
+/* ── 主の操作：塗った角丸 ── */
+html.u3 .kz-home .primary,html.u3 .kz-pause .primary,html.u3 .kz-lose .again,html.u3 .mt-res .acts .main,html.u3 .kz-bar .go:not(.now),
+html.u3 .kz-fg .strike .hit.main,html.u3 .kz-dojo .tq .acts .try,html.u3 .kz-show .res .bar .go{
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:56px;height:56px;padding:0 20px;border-radius:var(--btn-r);
+  background:var(--gold);color:var(--ink);text-shadow:none;font-size:var(--fs-main);font-weight:600;letter-spacing:.14em;box-shadow:0 6px 22px rgba(var(--ink-rgb),.45)}
+html.u3 .kz-home .primary .wind,html.u3 .kz-pause .primary .wind,html.u3 .kz-lose .again .wind,html.u3 .mt-res .acts .main .wind,html.u3 .kz-bar .go .wind,
+html.u3 .kz-dojo .tq .acts .try .wind,html.u3 .kz-show .res .bar .go .wind{display:none}
+html.u3 .kz-home .primary small,html.u3 .kz-pause .primary small,html.u3 .kz-lose .again small,html.u3 .mt-res .acts .main small,html.u3 .kz-bar .go small,
+html.u3 .kz-fg .strike .hit.main small,html.u3 .kz-show .res .bar .go small{color:rgba(var(--ink-rgb),.72);font-size:var(--fs-sub)}
+html.u3 .kz-fg .strike .hit.main small b,html.u3 .kz-bar .go small b,html.u3 .kz-show .res .bar .go small b{color:var(--ink)}
+html.u3 .kz-bar .go:not(.now){flex:1;margin-left:20px}
+html.u3 .kz-bar .go.now{font-size:var(--fs-body);color:var(--t2)}
+html.u3 .kz-home .primary.down,html.u3 .kz-pause .primary.down,html.u3 .kz-lose .again.down,html.u3 .mt-res .acts .main.down,html.u3 .kz-bar .go.down,html.u3 .kz-fg .strike .hit.main.down,html.u3 .kz-dojo .tq .acts .try.down{filter:brightness(.86);transform:translateY(1px)}
+
+/* ── 副の操作：線の角丸 ── */
+html.u3 .kz-fg .strike .hit:not(.main),html.u3 .mt-res .acts .sub,html.u3 .kz-dojo .tq .acts .watch,html.u3 .kz-pause .rows>button:first-child{
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:48px;padding:0 16px;border-radius:var(--btn-r);
+  border:1px solid rgba(var(--paper-rgb),.56);background:rgba(var(--ink-rgb),.35);color:var(--t1);font-size:var(--fs-body);letter-spacing:.12em}
+html.u3 .kz-fg .strike .hit:not(.main) small{font-size:var(--fs-sub);color:var(--t2)}
+html.u3 .kz-fg .strike{gap:10px}
+html.u3 .kz-fg .strike .hit:disabled{opacity:.4}
+html.u3 .kz-fg .strike .need{font-size:var(--fs-sub);color:var(--t2);margin:-4px 0 2px}
+html.u3 .mt-res .acts{display:flex;flex-direction:column;gap:10px}
+html.u3 .mt-res .acts .home,html.u3 .kz-lose .acts .home,html.u3 .kz-pause .rows>button{min-height:48px}
+html.u3 .kz-dojo .tq .acts{gap:12px;align-items:center}
+html.u3 .kz-dojo .tq .acts .try{flex:1 1 auto}
+
+/* ── 補足の字（12px 以下だった物を 13px に、色は --t2） ── */
+html.u3 .dst .k,html.u3 .kz-fg .pity .j,html.u3 .kz-sw .own,html.u3 .kz-sw .own .num,html.u3 .kz-sw .own em,html.u3 .kz-sw .hero .nm small,html.u3 .kz-sw .tg,html.u3 .kz-sw .use,
+html.u3 .kz-swd .dnm small,html.u3 .kz-swd .vyo,html.u3 .dst .s,html.u3 .kz-rates summary .n,html.u3 .kz-show .sum,html.u3 .kz-show .yomi,html.u3 .kz-show .tier,html.u3 .kz-show .sv,
+html.u3 #kzDojo .dj-tag,html.u3 .kz-cred .ttl .v span{font-size:var(--fs-sub)!important}
+html.u3 .dst .k,html.u3 .kz-sw .own,html.u3 .kz-rates summary .n{color:var(--t2)}
+/* 読む文（説明・注）は本文の下限 15px まで上げない＝補足 13px のまま、色だけ明るく */
+html.u3 .kz-set .ds,html.u3 .kz-dojo .how,html.u3 .kz-rates .note,html.u3 .kz-swd .ddesc{color:var(--t2)}
+/* 修練の行：名は主、操作の 1 行は本文 */
+html.u3 .kz-dojo .tq .nm{font-size:var(--fs-main)!important}
+html.u3 .kz-dojo .tq .op{font-size:15px!important;color:var(--ta)!important;letter-spacing:.04em}
+/* ステージ選択：どこから始めるかは押す物なので、線の角丸 */
+html.u3 .kz-sel .detail .cps{display:flex;gap:10px}
+html.u3 .kz-sel .detail .cps button{height:44px;padding:0 14px;border-radius:var(--btn-r);border:1px solid rgba(var(--paper-rgb),.4);font-size:var(--fs-body);color:var(--t1)}
+html.u3 .kz-sel .detail .cps button.on{border-color:var(--gold);color:var(--gold)}
+html.u3 .kz-sel .detail .cps button::after{display:none}
+
+/* ── 3D の景の上の字：影を濃く（クリア・ホーム） ── */
+html.u3 .mt-res .ttl .w,html.u3 .stclear .kz-learn .h{color:var(--t1);text-shadow:0 1px 3px rgba(var(--ink-rgb),.9),0 0 14px rgba(var(--ink-rgb),.8)}
+html.u3 .mt-res .acts .home,html.u3 .kz-home .stat .l{color:var(--t1);text-shadow:0 1px 3px rgba(var(--ink-rgb),.9),0 0 12px rgba(var(--ink-rgb),.7)}
+
+/* ── 結果（クリア・負け）：大きい物は 1 つ。残りは補足の 1 行 ── */
+html.u3 .mt-res .hero3{display:flex;align-items:baseline;gap:12px;line-height:1;min-height:70px}
+html.u3 .mt-res .hero3 .k{font-family:var(--f-got);font-size:var(--fs-body);letter-spacing:.12em;color:var(--t1)}
+html.u3 .mt-res .hero3 .lvn,html.u3 .mt-res .hero3 .gain{font-family:var(--f-sys);font-weight:600;font-size:64px;letter-spacing:0;color:var(--gold)}
+html.u3 .mt-res .line3{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-top:10px;font-family:var(--f-got);font-size:var(--fs-sub);color:var(--t1);line-height:1.2}
+html.u3 .mt-res .line3 .row,html.u3 .mt-res .line3 .lvc{display:inline-flex;align-items:baseline;gap:6px;min-height:0;margin:0}
+html.u3 .mt-res .line3 .k{font-family:var(--f-got);font-size:var(--fs-sub);letter-spacing:.06em;color:var(--t2)}
+html.u3 .mt-res .line3 .v,html.u3 .mt-res .line3 .lvn{margin:0;font-family:var(--f-sys);font-weight:600;font-size:var(--fs-body);color:var(--t1)}
+html.u3 .mt-res .line3 .row.tm .v{font-size:var(--fs-body);color:var(--gold)}
+html.u3 .mt-res .line3 .row.tm .ft{margin:0;font-size:var(--fs-sub);font-weight:500;color:var(--t2);opacity:1}
+html.u3 .mt-res .line3 .nx{color:var(--t2)}
+html.u3 .mt-res .box>.mt-g,html.u3 .mt-res .box>.sub{display:none}
+html.u3 .mt-res .box{text-shadow:0 1px 3px rgba(var(--ink-rgb),.9),0 0 16px rgba(var(--ink-rgb),.7)}

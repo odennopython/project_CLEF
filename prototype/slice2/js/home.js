@@ -7,6 +7,7 @@
   'use strict';
   const R = window.RIDE, Q = R.query, H = R.home = {};
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
+  if (UI3) document.documentElement.classList.add('u3');   // 2 周目：字の段・主の操作の形（css/ui3.css）
   const SG = () => R.stages;
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -357,10 +358,10 @@
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
     const pp = $('a', 'act press', '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
-    body.appendChild(grp(UI3 ? 'その他' : '記録', erI,
+    body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
-      item('プライバシーポリシー', pp)));
+      item('プライバシーポリシー', pp), UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
 
