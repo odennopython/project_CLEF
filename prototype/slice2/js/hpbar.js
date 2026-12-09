@@ -22,7 +22,7 @@
   const Q = R.query, OFFQ = !!(Q && Q.get('hpbar') === '0'), LOWQ = !(Q && Q.get('lowhp') === '0');   // ?lowhp=0：崖っぷちの合図（珊瑚の脈・曲の絞り）を全部切る（docs/121 C-17）
   const pref = () => { if (OFFQ) return false; try { const p = R.home && R.home.pref; if (p && typeof p.hpbar === 'boolean') return p.hpbar; const o = JSON.parse(localStorage.getItem('kazekiri.settings.v1') || 'null'); if (o && typeof o.hpbar === 'boolean') return o.hpbar; } catch (e) { /* 読めなければ既定 */ } return true; };
   const HB = R.hpbar = { off: OFFQ, on: pref, list: [], stat: { frames: 0, drawn: 0, maxBars: 0 } };
-  // 崖っぷち（主人公の命が 25% を切っている間）：残りが珊瑚色でゆっくり脈打つ（約 1Hz・明るさ ±25%）＋曲の高い方を絞る（audio.js の A.lowHp）。
+  // 崖っぷち（主人公の命が 25% を切っている間）：残りが桃寄りの珊瑚（#ff7f9e）でゆっくり脈打つ（約 1Hz・明るさ ±15%。紅・橙・金と色相で離す。統括の指示）＋曲の高い方を絞る（audio.js の A.lowHp）。
   //   抜けた時（25% を上へ越えた時）は、色が戻るのと曲が開くのが合図（新しい音は足さない）。珊瑚＝失敗の理由（docs/01）。紅は相手の崩れる直前・金はとどめ専用なので使わない。
   const LOW = HB.low = { enabled: LOWQ, on: false, enter: 0.25, exit: 0.25, t0: 0, log: [] };
   const lowStep = (S, st, v) => {   // 命の割合 v が enter を切ったら入り、exit 以上へ戻ったら出る。戦いの外（寄せ・一時停止・ホーム・負け）では切る
@@ -33,7 +33,7 @@
     const A = R.audio; if (A && A.lowHp) { A.lowHp(on); rec.ctx = A.low ? A.low.last : null; }
     if (LOW.log.length < 200) LOW.log.push(rec);
   };
-  const K = { lowCoral: '255,90,78', lowK: 0.9, lowAmp: 0.25, lowHz: 1, lowIn: 0.12, lowOut: 0.25, hold: 0.22, tau: 0.09, rate: 0.7, fade: 0.18, smooth: 0.05, up: 0.40, wide: 0.44, minW: 18, maxW: 60, heroK: 1.15, ink: '24,17,46', paper: '255,248,238', beni: '236,91,69', gold: '255,217,160', edge: 1, inkA: 0.82, trackA: 0.30,
+  const K = { lowCoral: '255,127,158', lowK: 0.92, lowAmp: 0.15, lowHz: 1, lowIn: 0.12, lowOut: 0.25, hold: 0.22, tau: 0.09, rate: 0.7, fade: 0.18, smooth: 0.05, up: 0.40, wide: 0.44, minW: 18, maxW: 60, heroK: 1.15, ink: '24,17,46', paper: '255,248,238', beni: '236,91,69', gold: '255,217,160', edge: 1, inkA: 0.82, trackA: 0.30,
     near: 0.20, nearT: 0.08, rise: 0.12 };   // near：構えの寸前（余り ≤ 20%＝弾き 1〜2 回で崩れ切る。BRK.parry 11×brk・perfect 18×brk）。nearT：紅へ移る時定数。rise：構えの張り直しの時定数
   HB.K = K; const PAPER = [255, 248, 238], BENI = [236, 91, 69];
   let cv = null, g = null, cw = 0, ch = 0, dpr = 1, dirty = false;

@@ -11,6 +11,10 @@ const seed = process.argv[2] || '1', extra = process.argv[3] || '', OUT = path.j
   let st = null; for (let k = 0; k < 40; k++) { st = await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 30; i++) L.tick(1 / 60, i === 29); const S = L.R.combat.sim(); return { phase: S.phase, mode: S.mode, rt: S.rt, ph: L.R.state.phase }; }); if (st.phase === 2 && st.mode === 'stalk' || st.phase === 2 && st.mode === 'fight') break; }
   await p.evaluate(() => { const R = window.__slice.R; try { R.audio.unlock && R.audio.unlock(); } catch (e) { /* 無くてもよい */ } });
   if (process.env.PLAIN) { await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 40; i++) L.tick(1 / 60, i === 39); }); await p.screenshot({ path: path.join(OUT, '_plain.png') }); console.log('plain shot'); await b.close(); return; }   // PLAIN=1：ふつうの 1 コマだけ撮る
+  if (process.env.PAIR) { const o = await p.evaluate(async () => { const L = window.__slice, R = L.R, S = R.combat.sim(); S.p.P = 80; S.p.lastHit = S.gt; for (let i = 0; i < 40; i++) L.tick(1 / 60, i === 39); S.p.P = 96; S.p.lastHit = S.gt; let h = null; for (let i = 0; i < 6; i++) { L.tick(1 / 60, true); h = R.hpbar.list.find((x) => x.role === 'hero'); if (h && h.lag - h.d > 0.03) break; } return h; });   // 20% → 4%：紅の遅れの帯＋珊瑚の残り
+    await p.screenshot({ path: path.join(OUT, '_lag.png'), timeout: 100000 }); let best = null; const ps = [];
+    for (let k = 0; k < 40 && !best; k++) { const r = await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 3; i++) L.tick(1 / 60, i === 2); return window.__slice.R.hpbar.list.find((x) => x.role === 'hero'); }); if (r) { ps.push(r.pulse); if (k > 4 && r.pulse < 0.87 && r.low > 0.99) { await p.screenshot({ path: path.join(OUT, '_cliff.png') }); best = r; } } }
+    console.log(JSON.stringify({ lag: o || 'none', trough: best, pulseRange: [Math.min(...ps), Math.max(...ps)] })); await b.close(); return; }
   // 一度ぜんぶ進めてから、第二形のうちに 1 回だけ P を 90.5 にする（耐えた被弾の後）
   await p.evaluate(() => { const S = window.__slice.R.combat.sim(); S.p.P = 90.5; S.p.lastHit = S.gt; window.__t0 = S.rt; });
   const rows = []; let shot1 = false, shot2 = false, exitSeen = null;
