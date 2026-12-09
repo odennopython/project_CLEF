@@ -16,7 +16,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
     calls = Math.max(calls, r.info.calls); tris = Math.max(tris, r.info.tris);
     if (winAt === null && r.out.includes(EI)) winAt = t;
     if (r.phase === 'clear' && (SCAN || AT)) break;
-    if (SCAN) { if (r.info.tris > scanBest.tris) scanBest = { t: +t.toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase }; }
+    if (SCAN) { if (r.info.tris > scanBest.tris) scanBest = { t: +t.toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase }; if (scanBest.tris > 100000 && process.env.SNAP) { await p.evaluate(() => { const L = window.__slice; L.renderer.setRenderTarget(null); if (L.night && L.night.pre && !L.noMirror && L.mem().theme === 'night') L.night.pre(L.scene, L.camera); L.post.render(L.scene, L.camera); }); await p.screenshot({ path: base + '_scan.png' }); } }   // SNAP=1：全コマ描く走りの中で、三角形が最大を更新したコマ（10 万超）の画を残す（描く間隔で走りが変わるので、後から AT で撮り直せない）
     else if (AT) { if (t >= AT - 0.3 && (!best || r.info.tris > best.tris) && t <= AT + 0.3) { best = { t: +t.toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase }; await p.evaluate(() => { const L = window.__slice; L.renderer.setRenderTarget(null); if (L.night && L.night.pre && !L.noMirror && L.mem().theme === 'night') L.night.pre(L.scene, L.camera); L.post.render(L.scene, L.camera); }); await p.screenshot({ path: base + '.png' }); } if (t > AT + 0.3) break; }
     else if (inWin) {
       if (!best || r.info.tris > best.tris) { best = { t: +t.toFixed(2), since: +(t - winAt).toFixed(2), calls: r.info.calls, tris: r.info.tris, ei: r.ei, mode: r.mode, phase: r.phase };
