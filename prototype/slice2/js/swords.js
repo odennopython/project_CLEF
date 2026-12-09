@@ -28,7 +28,7 @@
     par: { name: '弾きの崩し', text: (v) => `弾いた時に、相手の構えを ${pc(v)}% 多く崩します` },
     cut: { name: '斬りの崩し', text: (v) => `ふつうの斬りで、相手の構えを ${pc(v)}% 多く崩します` },
     ctr: { name: '反撃の崩し', text: (v) => `弾いた後の反撃で、相手の構えを ${pc(v)}% 多く崩します` },
-    waza: { name: '技の崩し', text: (v) => `技（回り斬り・風乗り）で、相手の構えを ${pc(v)}% 多く崩します` },
+    waza: { name: '技の崩し', text: (v) => `技（回り斬り・風乗り・崩し切り・居合切り）で、相手の構えを ${pc(v)}% 多く崩します` },
     heal: { name: '弾くと命が戻る', text: (v) => `弾くたびに命が ${v} 戻ります（一拍なら ${Math.round(v * 1.6)}）` },
   };
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
@@ -38,7 +38,8 @@
     cut: (v) => `斬りの崩し ＋${pc(v)}%`, ctr: (v) => `反撃の崩し ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => `弾くと命が戻る ＋${v}` };
   // ───────────────────────── 刀の表（35 振り）。pow＝威力（崩し量への倍率＝とどめまでの速さ）。見た目：steel 地鉄、hamon 刃文、tsuba 鍔の色と形、saya 鞘、ito 柄巻 ─────────────────────────
   //   hamon：sugu 直刃／notare のたれ／gunome 互の目／choji 丁子／midare 乱れ／hitatsura 皆焼／fuji 富士見西行（山の形が並ぶ）
-  //   tsubaS：maru 丸／mokko 木瓜／kaku 角／aoi 葵／kiku 菊。sukashi＝透かしの数
+  //   tsubaS：maru 丸／mokko 木瓜／kaku 角／aoi 葵／kiku 菊（国宝刀だけ：ware 割れ角／hakkaku 八角／nami 波／hoshi 星／tate 竪丸／tsuki 欠け月）。sukashi＝透かしの数
+  //   国宝刀だけ：mon＝鞘の蒔絵の型（名の意味に寄せる）、sageo＝下緒の色。並べて 10 振りが一目で別物に見える（docs/119）
   const S = (id, tier, name, yomi, pow, ab, v, look, desc) => ({ id, tier, name, yomi, pow, ab, v, look, desc });
   const L = (steel, hamon, tsuba, tsubaS, saya, ito, extra) => Object.assign({ steel, hamon, tsuba, tsubaS, saya, ito, sukashi: 0 }, extra || {});
   const TABLE = [
@@ -68,16 +69,16 @@
     S('mio', 2, '澪', 'みお', 1.18, 'ctr', 0.14, L('#dceaf4', 'notare', '#3a7aa8', 'maru', '#123050', '#7ab8e0', { sukashi: 3 }), '刃文が水の流れのように長くうねっています。'),
     S('kasumi', 2, '霞', 'かすみ', 1.16, 'guard', 0.12, L('#eceef2', 'hitatsura', '#b8b0c8', 'mokko', '#6a6478', '#e8e4f0', { sukashi: 4 }), '地鉄のあちこちに白い焼きが散る、皆焼（ひたつら）の刀です。'),
     // 国宝刀
-    S('kunikuzushi', 3, '國崩し', 'くにくずし', 1.30, 'par', 0.20, L('#f4f0e6', 'midare', '#e0b040', 'kaku', '#2a1414', '#a02a20', { sukashi: 4, bright: 1 }), 'ある国の城門を一太刀で割ったと伝わっています。朱の柄巻に金の鍔です。'),
-    S('yamadachi', 3, '山断ち', 'やまだち', 1.31, 'cut', 0.18, L('#eef0f2', 'fuji', '#8a8e98', 'kaku', '#30343c', '#6a707a', { sukashi: 2 }), '身幅が広く、刃文が山の連なりのような形をしています。'),
-    S('uminari', 3, '海鳴り', 'うみなり', 1.27, 'heal', 7, L('#e4f0f4', 'notare', '#2a8aa0', 'maru', '#0e2e3e', '#5ac0d0', { sukashi: 5 }), '嵐の前の夜に打ち上がりました。弾くと、波に似た低い鳴りが残ります。'),
-    S('kikoku', 3, '鬼哭', 'きこく', 1.28, 'ctr', 0.20, L('#e6e2ea', 'choji', '#5a1e2a', 'aoi', '#1a0a10', '#7a1a2a', { sukashi: 3 }), '振ると、すすり泣くような風の音がします。'),
-    S('hoshiotoshi', 3, '星落とし', 'ほしおとし', 1.27, 'waza', 0.20, L('#eef0fa', 'hitatsura', '#c8c0ff', 'kiku', '#16163a', '#e8e4ff', { sukashi: 8 }), '地鉄に星のような白い粒が散っています。'),
-    S('arashiyobi', 3, '嵐呼び', 'あらしよび', 1.26, 'win', 0.14, L('#e2e8f0', 'gunome', '#4a5a7a', 'aoi', '#1a2236', '#8aa0c8', { sukashi: 3 }), '抜くたびに空が荒れたので、長いあいだ蔵に納められていました。'),
-    S('tsukihami', 3, '月喰み', 'つきはみ', 1.28, 'guard', 0.16, L('#dcdcea', 'notare', '#2a2a3a', 'maru', '#0a0a14', '#c8b880', { sukashi: 6 }), '拵えがすべて黒く、柄巻だけが月の色です。'),
-    S('hyakkigiri', 3, '百鬼斬り', 'ひゃっきぎり', 1.29, 'tama', 10, L('#f2ece4', 'midare', '#b8862a', 'kiku', '#3a1a0e', '#e0c070', { sukashi: 6 }), '一夜で百の鬼を斬ったという話が残っています。'),
-    S('jinarashi', 3, '地鳴らし', 'じならし', 1.32, 'cut', 0.14, L('#ebe6de', 'gunome', '#6a5038', 'kaku', '#2e2016', '#8a6a48', { sukashi: 2 }), '刀身が長く重い刀です。振り下ろすと、足もとの地面まで鳴ります。'),
-    S('yashamaru', 3, '夜叉丸', 'やしゃまる', 1.29, 'ctr', 0.18, L('#ece4ea', 'choji', '#a82a4a', 'mokko', '#2a0a1a', '#e04a6a', { sukashi: 4 }), '反りが深く、刃文が丁子の花のように重なっています。'),
+    S('kunikuzushi', 3, '國崩し', 'くにくずし', 1.30, 'par', 0.20, L('#f4f0e6', 'midare', '#e0b040', 'ware', '#a8823a', '#a02a20', { sukashi: 4, bright: 1, mon: 'ware', sageo: '#b8302a' }), 'ある国の城門を一太刀で割ったと伝わっています。金の鞘に、黒い割れの筋が走っています。'),
+    S('yamadachi', 3, '山断ち', 'やまだち', 1.31, 'cut', 0.18, L('#eef0f2', 'fuji', '#8a8e98', 'hakkaku', '#2c4a34', '#6a707a', { sukashi: 2, mon: 'yama', sageo: '#e8e4da' }), '身幅が広く、刃文が山の連なりのような形をしています。緑の鞘に、銀の山並みを描いています。'),
+    S('uminari', 3, '海鳴り', 'うみなり', 1.27, 'heal', 7, L('#e4f0f4', 'notare', '#2a8aa0', 'nami', '#0f4664', '#5ac0d0', { sukashi: 5, mon: 'nami', sageo: '#f0f4f4' }), '弾くと、波に似た低い鳴りが残ります。海の色の鞘に、白い波を描いています。'),
+    S('kikoku', 3, '鬼哭', 'きこく', 1.28, 'ctr', 0.20, L('#e6e2ea', 'choji', '#5a1e2a', 'aoi', '#a29a8e', '#7a1a2a', { sukashi: 3, mon: 'oni', sageo: '#e04a2a' }), '振ると、すすり泣くような風の音がします。灰の鞘に、朱の鬼の目が描かれています。'),
+    S('hoshiotoshi', 3, '星落とし', 'ほしおとし', 1.27, 'waza', 0.20, L('#eef0fa', 'hitatsura', '#c8c0ff', 'hoshi', '#1a1c52', '#e8e4ff', { sukashi: 8, mon: 'hoshi', sageo: '#c8cce0' }), '地鉄に星のような白い粒が散っています。紺の鞘に、銀の星と流れ星を描いています。'),
+    S('arashiyobi', 3, '嵐呼び', 'あらしよび', 1.26, 'win', 0.14, L('#e2e8f0', 'gunome', '#4a5a7a', 'tate', '#40305e', '#8aa0c8', { sukashi: 3, mon: 'arashi', sageo: '#a07ad8' }), '抜くたびに空が荒れたので、長く蔵に納められていました。鞘に金の稲妻が走ります。'),
+    S('tsukihami', 3, '月喰み', 'つきはみ', 1.28, 'guard', 0.16, L('#dcdcea', 'notare', '#2a2a3a', 'tsuki', '#0a0a12', '#c8b880', { sukashi: 6, mon: 'tsuki', sageo: '#2a2a36' }), '拵えは黒で、鞘に欠けた月が一つだけ描かれています。柄巻は月の色です。'),
+    S('hyakkigiri', 3, '百鬼斬り', 'ひゃっきぎり', 1.29, 'tama', 10, L('#f2ece4', 'midare', '#b8862a', 'kiku', '#2a140a', '#e0c070', { sukashi: 6, mon: 'hyakki', sageo: '#d0a040' }), '一夜で百の鬼を斬ったという話が残っています。鞘は金の粒で埋め尽くされています。'),
+    S('jinarashi', 3, '地鳴らし', 'じならし', 1.32, 'cut', 0.14, L('#ebe6de', 'gunome', '#6a5038', 'kaku', '#8a4a22', '#8a6a48', { sukashi: 2, mon: 'jinari', sageo: '#6a7a3a' }), '刀身が長く重い刀です。振り下ろすと地面まで鳴ります。赤土の色の鞘に、地割れの筋があります。'),
+    S('yashamaru', 3, '夜叉丸', 'やしゃまる', 1.29, 'ctr', 0.18, L('#ece4ea', 'choji', '#a82a4a', 'mokko', '#6a0c2a', '#e04a6a', { sukashi: 4, mon: 'yasha', sageo: '#f08aa8' }), '反りが深く、刃文が丁子の花のように重なっています。臙脂の鞘に、金の炎を描いています。'),
     // 神器刀（三種の神器になぞらえた三振り。敵は持たない）
     S('murakumo', 4, '叢雲', 'むらくも', 1.40, 'waza', 0.20, L('#f2f6ff', 'midare', '#dfe8ff', 'kiku', '#202a4a', '#f0f4ff', { sukashi: 8, bright: 1, mark: 'cloud' }), '三種の神器の剣になぞらえた一振りです。抜くと雲が集まると言われています。'),
     S('yata', 4, '八咫', 'やた', 1.38, 'win', 0.15, L('#fffaf0', 'sugu', '#f4d070', 'maru', '#3a2a10', '#fff0c0', { sukashi: 8, bright: 1, mark: 'sun' }), '三種の神器の鏡になぞらえた一振りです。地鉄が鏡のように光を返します。'),
@@ -159,11 +160,21 @@
   const tick = () => {
     const Lx = sliceL(); if (!Lx || !Lx.hero) return; fr++;
     const hero = Lx.hero; R.swords._hero = hero;
+    if (!Vc) { Vc = hero.root.position.constructor; Cc = hero.own && hero.own.uRimCol ? hero.own.uRimCol.value.constructor : null; }
     if (hero._sw !== P.eq) paint(hero, BY[P.eq]);
     if (fr % 20 === 0 && Lx.enemies) { const fi = fightInfo(); for (const key of Object.keys(Lx.enemies)) { const c = Lx.enemies[key]; if (!c || c.disposed || c === hero) continue; const w = wantFor(key, fi); if (w && c._sw !== w.id) { paint(c, w); c._swWant = w.id; } } }
+    // 相手の振りの残像（段の色）：振り（a.T − a.S から当たりまで）の間、刃の先と刃の中ほどの通り道を細い線で残す。
+    //   新しい物は作らず、fx の「板の軌跡」（既存の 1 枚の mesh、頂点の色）を借りる＝描く回数・三角形は増えない。主人公が板の軌跡を使っている間は借りない
+    //   色：侍刀＝鈍い鋼、名刀＝翠、宝刀＝金、国宝刀＝紫。白（弾きの合図の閃き）・琥珀（立ち直りの予兆）・紅（使わない）・藍（斬られた）を避ける。宝刀からは長く残す
+    if (Lx.fx && Lx.fx.boardTrail && Q.get('swtrail') !== '0') { const e = Lx.enemy, Cm = R.combat, Sm = Cm && Cm.sim && Cm.sim(), a = Sm && Sm.action;
+      if (e && !e.disposed && e.tip && e.grip && e._sw && BY[e._sw] && a && a !== eAct && Sm.mode === 'attack' && !(Sm.E && Sm.E.yumi) && Sm.gt >= a.T - (a.S || 0.25) - 0.02 && Sm.gt < a.T) {
+        eAct = a; const tier = BY[e._sw].tier, cnt = Lx.fx.count ? Lx.fx.count() : null;
+        if (!(cnt && cnt.board > 0) && Vc && Cc) { const c = ETR[Math.min(tier, 3)];
+          eWho.board = { localToWorld: (v) => { const g = e.grip(new Vc()), t = e.tip(new Vc()); return v.x > 0 ? v.copy(g.lerp(t, 0.5)) : v.copy(t); } };
+          Lx.fx.boardTrail(eWho, new Cc(c[0], c[1], c[2]), Math.max(0, a.T - Sm.gt) + (tier >= 2 ? 0.24 : 0.06), [0.5, 0.85, 1.05, 1.2][Math.min(tier, 3)]); E_TR.n++; E_TR.last = { id: e._sw, tier, t: +Sm.gt.toFixed(2) }; } } }
     // 粒：宝刀より上。fx の粒の池（既存の描画）へ、刃の上の点から昇る光の粒を少しずつ
     const fx = Lx.fx, ride = Lx.ride; if (!fx || !fx.motes || !ride || Q.get('swmotes') === '0') return;
-    if (!Vc) { Vc = hero.root.position.constructor; Cc = hero.own && hero.own.uRimCol ? hero.own.uRimCol.value.constructor : null; } if (!Cc) return;
+    if (!Cc) return;
     const dt = Math.min(0.05, (R.time && R.time.rdt) || 1 / 60);
     const emit = (c, tier, slot) => { const T = TIERS[tier]; if (!T || !T.motes || !c || c.disposed || !c.root.visible || !c.tip) return; motes[slot] += dt * T.motes * 2.2; if (motes[slot] < 1) return; motes[slot] -= 1;
       const a = c.grip(new Vc()), b = c.tip(new Vc()), u = 0.25 + Math.random() * 0.75, p = a.lerp(b, u); const rgb = linRGB(T.heat), k = tier >= 4 ? 7 : 5;
@@ -171,6 +182,7 @@
     emit(hero, (BY[P.eq] || BY.mumei).tier, 'hero');
     const e = Lx.enemy; if (e && e._sw && BY[e._sw]) emit(e, BY[e._sw].tier, 'foe');
   };
+  const ETR = [[1.3, 1.4, 1.7], [1.6, 6.4, 3.0], [9.0, 6.0, 1.2], [6.4, 2.2, 9.0]], eWho = { s: 1, board: null }, E_TR = { n: 0, last: null }; let eAct = null;
   const hook = () => { const H = R.home; if (!H || H._swHooked) return; H._swHooked = true; const f0 = H.frame; H.frame = () => { if (f0) f0(); try { tick(); } catch (e) { if (!tick.err) { tick.err = 1; console.error('[swords]', e); } } }; };
   hook();
 
@@ -267,19 +279,63 @@
       ctx.globalAlpha = 0.22; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.beginPath(); sp.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1] + w0 * 0.3) : ctx.moveTo(p[0], p[1] + w0 * 0.3))); ctx.stroke(); ctx.globalAlpha = 1;   // 漆の照り
       const band = (i0, wd) => { const a = sp[i0], b = sp2[i0]; ctx.fillRect(a[0] - wd, a[1] - 1, wd, b[1] - a[1] + 2); };
       if (tier >= 2) { ctx.fillStyle = fit; band(14, 2); band(26, 2); }   // 金の帯
-      if (tier >= 3) { ctx.fillStyle = fit; for (let k = 0; k < 18 + 10 * (tier - 3); k++) { const i0 = 3 + Math.floor(((k * 0.618) % 1) * 34), a = sp[i0], b = sp2[i0], yy = a[1] + (b[1] - a[1]) * (0.25 + 0.5 * ((k * 0.37) % 1)); ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(a[0] - ((k * 3.1) % 5), yy, 0.7 + (k % 3) * 0.35, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }   // 蒔絵の金の粒
+      if (Lk.mon) drawMon(ctx, Lk, sp, sp2, w0, len, fit);
+      else if (tier >= 3) { ctx.fillStyle = fit; for (let k = 0; k < 18 + 10 * (tier - 3); k++) { const i0 = 3 + Math.floor(((k * 0.618) % 1) * 34), a = sp[i0], b = sp2[i0], yy = a[1] + (b[1] - a[1]) * (0.25 + 0.5 * ((k * 0.37) % 1)); ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(a[0] - ((k * 3.1) % 5), yy, 0.7 + (k % 3) * 0.35, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }   // 蒔絵の金の粒
       ctx.restore();
       ctx.fillStyle = fit; const k0 = sp[0], k1 = sp2[0]; ctx.fillRect(k0[0] - 4, k0[1], 4, k1[1] - k0[1]);   // 鯉口
       if (tier >= 1) { const e0 = sp[40], e1 = sp2[40], c0 = sp[36]; ctx.save(); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(e0[0], e0[1]); ctx.quadraticCurveTo(e0[0] - w0 * 0.9, (e0[1] + e1[1]) / 2, e1[0], e1[1]); ctx.lineTo(sp2[36][0], sp2[36][1]); ctx.closePath(); ctx.fillStyle = fit; ctx.fill(); ctx.restore(); }   // 鐺
       const kr = sp[8], kr2 = sp2[8]; ctx.fillStyle = mix(Lk.ito, '#000000', 0.1); ctx.fillRect(kr[0] - 6, kr2[1] - 1, 6, 3);   // 栗形
-      ctx.strokeStyle = Lk.ito; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(kr[0] - 3, kr2[1] + 1); ctx.bezierCurveTo(kr[0] - len * 0.04, kr2[1] + w0 * 1.6, kr[0] - len * 0.1, kr2[1] + w0 * 1.2, kr[0] - len * 0.16, kr2[1] + w0 * 0.5); ctx.stroke();   // 下緒
-      if (tier >= 3) { ctx.fillStyle = Lk.ito; ctx.beginPath(); ctx.ellipse(kr[0] - len * 0.16, kr2[1] + w0 * 0.5, 1.6, 2.6, 0.6, 0, Math.PI * 2); ctx.fill(); } }
+      const so = Lk.sageo || Lk.ito; ctx.strokeStyle = so; ctx.lineWidth = Lk.sageo ? 1.7 : 1.3; ctx.beginPath(); ctx.moveTo(kr[0] - 3, kr2[1] + 1); ctx.bezierCurveTo(kr[0] - len * 0.04, kr2[1] + w0 * 1.6, kr[0] - len * 0.1, kr2[1] + w0 * 1.2, kr[0] - len * 0.16, kr2[1] + w0 * 0.5); ctx.stroke();   // 下緒
+      if (tier >= 3) { ctx.fillStyle = so; ctx.beginPath(); ctx.ellipse(kr[0] - len * 0.16, kr2[1] + w0 * 0.5, Lk.sageo ? 2 : 1.6, Lk.sageo ? 3.2 : 2.6, 0.6, 0, Math.PI * 2); ctx.fill(); } }
+  }
+  // 国宝刀の蒔絵（鞘の上。sp＝上の縁、sp2＝下の縁。i＝0 が鯉口、40 が鐺）。小さな絵（高さ 6px ほど）でも読めるよう、太く大きく
+  function drawMon(ctx, Lk, sp, sp2, w0, len, fit) {
+    const at = (t, v) => { const f = t * 40, i = Math.max(0, Math.min(39, Math.floor(f))), r = f - i, a = sp[i], b = sp[i + 1], c = sp2[i], d = sp2[i + 1]; const tx = a[0] + (b[0] - a[0]) * r, ty = a[1] + (b[1] - a[1]) * r, bx = c[0] + (d[0] - c[0]) * r, by = c[1] + (d[1] - c[1]) * r; return [tx + (bx - tx) * v, ty + (by - ty) * v]; };
+    const H = Math.max(2, sp2[20][1] - sp[20][1]), U = Math.abs(sp[0][0] - sp[40][0]) / 40;   // 鞘の高さ、1 刻みの幅
+    const line = (pts, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); };
+    const star = (c, r, col) => { ctx.fillStyle = col; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.42 : r; k ? ctx.lineTo(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr) : ctx.moveTo(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); };
+    ctx.save();
+    switch (Lk.mon) {
+      case 'ware': {   // 國崩し：金の地に黒い割れ（城門の割れ）。太い幹と枝
+        const P = []; for (let k = 0; k <= 9; k++) P.push(at(0.1 + k * 0.088, k % 2 ? 0.22 : 0.8)); line(P, '#1a1008', Math.max(1.1, H * 0.16));
+        line([at(0.28, 0.5), at(0.33, 0.05)], '#1a1008', Math.max(0.8, H * 0.1)); line([at(0.55, 0.5), at(0.6, 0.98)], '#1a1008', Math.max(0.8, H * 0.1)); line([at(0.78, 0.4), at(0.84, 0.02)], '#1a1008', Math.max(0.8, H * 0.1)); break; }
+      case 'yama': {   // 山断ち：銀の山並み（大小の三角が重なる）
+        ctx.fillStyle = '#d4d8de'; ctx.beginPath(); const b0 = at(0.12, 1.02); ctx.moveTo(b0[0], b0[1]); for (let k = 0; k < 7; k++) { const t0 = 0.12 + k * 0.12, pk = at(t0 + 0.06, k % 2 ? 0.4 : 0.08), bt = at(t0 + 0.12, 1.02); ctx.lineTo(pk[0], pk[1]); ctx.lineTo(bt[0], bt[1]); } ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ffffff'; for (let k = 0; k < 7; k += 2) { const t0 = 0.12 + k * 0.12, pk = at(t0 + 0.06, 0.08), l = at(t0 + 0.035, 0.32), r = at(t0 + 0.085, 0.32); ctx.beginPath(); ctx.moveTo(pk[0], pk[1]); ctx.lineTo(l[0], l[1]); ctx.lineTo(r[0], r[1]); ctx.closePath(); ctx.fill(); } break; }
+      case 'nami': {   // 海鳴り：白い波が 2 本うねる
+        for (const [v, ph, al] of [[0.36, 0, 0.95], [0.7, 1.6, 0.6]]) { const P = []; for (let k = 0; k <= 60; k++) { const t = 0.08 + k / 60 * 0.86; const q = at(t, v); P.push([q[0], q[1] + Math.sin(t * 40 + ph) * H * 0.17]); } ctx.globalAlpha = al; line(P, '#f2f8fa', Math.max(1, H * 0.13)); } ctx.globalAlpha = 1; break; }
+      case 'oni': {   // 鬼哭：灰の地に朱の鬼の目（つり上がった二つ）と、黒い涙の筋
+        for (const t of [0.2, 0.62]) { for (const dv of [-1, 1]) { const c = at(t + dv * 0.04, 0.45), rx = Math.max(2.2, H * 0.36), ry = Math.max(1.1, H * 0.17); ctx.fillStyle = '#1a0c0c'; ctx.beginPath(); ctx.ellipse(c[0], c[1], rx * 1.2, ry * 1.45, dv * 0.42, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ff4a1e'; ctx.beginPath(); ctx.ellipse(c[0], c[1], rx, ry, dv * 0.42, 0, Math.PI * 2); ctx.fill(); }
+          line([at(t + 0.05, 0.62), at(t + 0.09, 0.95)], 'rgba(26,12,12,.85)', Math.max(0.7, H * 0.08)); } break; }
+      case 'hoshi': {   // 星落とし：銀の星と流れ星
+        for (const [t, v, r] of [[0.16, 0.35, 0.36], [0.3, 0.7, 0.26], [0.44, 0.3, 0.3], [0.7, 0.62, 0.34], [0.86, 0.32, 0.24]]) star(at(t, v), Math.max(1.6, H * r), '#e8ecff');
+        const g0 = at(0.5, 0.25), g1 = at(0.64, 0.85); const gr = ctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]); gr.addColorStop(0, 'rgba(232,236,255,0)'); gr.addColorStop(1, 'rgba(232,236,255,1)'); line([g0, g1], gr, Math.max(0.9, H * 0.1)); star(g1, Math.max(1.4, H * 0.22), '#ffffff'); break; }
+      case 'arashi': {   // 嵐呼び：金の稲妻が 3 本
+        for (const t of [0.2, 0.48, 0.76]) line([at(t, 0.02), at(t + 0.05, 0.4), at(t - 0.01, 0.5), at(t + 0.06, 0.98)], fit, Math.max(1, H * 0.15)); break; }
+      case 'tsuki': {   // 月喰み：黒の地に、大きな欠けた月を一つ
+        const c = at(0.5, 0.5), r = H * 0.5; ctx.fillStyle = '#ece0a4'; ctx.beginPath(); ctx.arc(c[0], c[1], r, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = Lk.saya; ctx.beginPath(); ctx.arc(c[0] - r * 0.5, c[1] - r * 0.18, r * 0.86, 0, Math.PI * 2); ctx.fill(); break; }
+      case 'hyakki': {   // 百鬼斬り：金の粒で埋め尽くす（百）
+        ctx.fillStyle = fit; for (let k = 0; k < 100; k++) { const q = at(0.05 + ((k * 0.618) % 1) * 0.9, 0.12 + ((k * 0.377) % 1) * 0.76); ctx.globalAlpha = 0.6 + 0.4 * ((k * 0.29) % 1); ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(0.5, H * (0.06 + 0.06 * ((k * 0.53) % 1))), 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; break; }
+      case 'jinari': {   // 地鳴らし：赤土の地に、明るい地層の横線 2 本と、縦に走る黒い地割れ（國崩しのジグザグと形を分ける）
+        ctx.globalAlpha = 0.75; for (const v of [0.3, 0.7]) line(Array.from({ length: 30 }, (_, k) => at(0.06 + k * 0.03, v + 0.03 * Math.sin(k * 1.1 + v * 9))), '#e0a070', Math.max(0.7, H * 0.08)); ctx.globalAlpha = 1;
+        for (const t of [0.16, 0.3, 0.46, 0.6, 0.76, 0.9]) line([at(t, -0.02), at(t + 0.012, 0.35), at(t - 0.01, 0.62), at(t + 0.008, 1.02)], '#1e0e06', Math.max(1, H * 0.15)); break; }
+      case 'yasha': {   // 夜叉丸：臙脂の地に金の炎（下から立ち上がる）
+        ctx.fillStyle = fit; for (let k = 0; k < 6; k++) { const t = 0.14 + k * 0.14, b0 = at(t - 0.035, 1.02), b1 = at(t + 0.035, 1.02), tip = at(t + 0.03, 0.04 + 0.1 * (k % 2)), m0 = at(t - 0.04, 0.5), m1 = at(t + 0.05, 0.45);
+          ctx.beginPath(); ctx.moveTo(b0[0], b0[1]); ctx.quadraticCurveTo(m0[0], m0[1], tip[0], tip[1]); ctx.quadraticCurveTo(m1[0], m1[1], b1[0], b1[1]); ctx.closePath(); ctx.fill(); } break; }
+    }
+    ctx.restore(); void U;
   }
   // 鍔の正面（詳細の小窓）
   function drawTsuba(ctx, s, cx, cy, r, o) {
     o = o || {}; const Lk = s.look, sh = Lk.tsubaS; ctx.save(); ctx.translate(cx, cy);
     const shape = () => { ctx.beginPath(); if (sh === 'kaku') { const k = r * 0.86; ctx.moveTo(-k, -k + 6); ctx.quadraticCurveTo(-k, -k, -k + 6, -k); ctx.lineTo(k - 6, -k); ctx.quadraticCurveTo(k, -k, k, -k + 6); ctx.lineTo(k, k - 6); ctx.quadraticCurveTo(k, k, k - 6, k); ctx.lineTo(-k + 6, k); ctx.quadraticCurveTo(-k, k, -k, k - 6); ctx.closePath(); }
       else if (sh === 'mokko' || sh === 'aoi') { const n = 4; for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, rr = r * (sh === 'aoi' ? 0.84 + 0.16 * Math.abs(Math.cos(a * n / 2)) : 0.86 + 0.14 * Math.pow(Math.abs(Math.cos(a * n / 2)), 0.5)); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.92) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr * 0.92); } ctx.closePath(); }
+      else if (sh === 'hakkaku') { for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); }
+      else if (sh === 'nami') { for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2, rr = r * (0.9 + 0.08 * Math.sin(a * 9 + 0.6 * Math.sin(a * 9))); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); }
+      else if (sh === 'hoshi') { for (let i = 0; i <= 100; i++) { const a = i / 100 * Math.PI * 2 - Math.PI / 2, rr = r * (0.78 + 0.22 * Math.pow(Math.abs(Math.cos(a * 2.5)), 3)); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); }
+      else if (sh === 'tate') ctx.ellipse(0, 0, r * 0.78, r, 0, 0, Math.PI * 2);
+      else if (sh === 'tsuki') { ctx.arc(0, 0, r, 0.9, Math.PI * 2 - 0.9); ctx.arc(r * 0.95, 0, r * 0.62, Math.PI + 1.2, Math.PI - 1.2, true); ctx.closePath(); }
+      else if (sh === 'ware') { const k = r * 0.86; ctx.moveTo(-k, -k + 6); ctx.quadraticCurveTo(-k, -k, -k + 6, -k); ctx.lineTo(k * 0.1, -k); ctx.lineTo(k * 0.3, -k * 0.55); ctx.lineTo(k * 0.05, -k * 0.3); ctx.lineTo(k * 0.35, -k); ctx.lineTo(k - 6, -k); ctx.quadraticCurveTo(k, -k, k, -k + 6); ctx.lineTo(k, k - 6); ctx.quadraticCurveTo(k, k, k - 6, k); ctx.lineTo(-k + 6, k); ctx.quadraticCurveTo(-k, k, -k, k - 6); ctx.closePath(); }
       else if (sh === 'kiku') { for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, rr = r * (0.9 + 0.1 * Math.abs(Math.sin(a * 8))); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); }
       else ctx.arc(0, 0, r, 0, Math.PI * 2); };
     shape(); const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r * 1.1); g.addColorStop(0, mix(Lk.tsuba, '#ffffff', 0.35)); g.addColorStop(1, mix(Lk.tsuba, '#000000', 0.35)); ctx.fillStyle = o.sil ? 'rgba(255,248,238,.1)' : g; ctx.fill();
@@ -307,6 +363,7 @@
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },
     paint, drawSword, drawSaya, drawTsuba, mix, rgba,
+    eTrail: () => E_TR,
     stat: () => ({ eq: P.eq, own: Object.keys(P.own).length, hero: sliceL() && sliceL().hero ? sliceL().hero._sw : null, enemies: sliceL() && sliceL().enemies ? Object.fromEntries(Object.entries(sliceL().enemies).map(([k, c]) => [k, c && c._sw])) : null, mods: W.mods() }),
   };
   makeMods();

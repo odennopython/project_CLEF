@@ -18,8 +18,9 @@
 .kz-sw .row,.kz-pick .row{display:flex;align-items:center;width:100%;min-height:48px;gap:12px;text-align:left;border-bottom:1px solid rgba(var(--paper-rgb),.08)}
 .kz-sw .row,.kz-pick .row{min-height:54px}
 .kz-sw .row canvas,.kz-pick .row canvas{flex:0 0 auto;width:150px;height:36px}
-.kz-sw .row .eqt{display:inline-block;margin-right:10px;padding:0 0 1px;font-size:13px;letter-spacing:.06em;color:var(--t1);border-bottom:1px solid var(--beni)}   /* 使っている刀（字で） */
-.kz-sw .row .nm,.kz-pick .row .nm{flex:1;min-width:0;font-size:17px;letter-spacing:.16em;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kz-sw .row .eqt{flex:none;display:inline-block;margin-left:auto;padding:0 0 1px;font-size:13px;letter-spacing:.06em;color:var(--t1);border-bottom:1px solid var(--beni)}   /* 使っている刀（字で） */
+.kz-sw .row .tx,.kz-pick .row .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kz-sw .row .nm,.kz-pick .row .nm{font-size:17px;letter-spacing:.16em;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kz-sw .row.no .nm{color:var(--t3);letter-spacing:.3em}
 .kz-sw .row .tg,.kz-pick .row .tg{font-family:var(--f-sys);font-size:13px;letter-spacing:.04em;color:var(--gold);white-space:nowrap}
 
@@ -76,9 +77,10 @@
 .kz-rates .rr .p{margin-left:auto;font-family:var(--f-got);font-size:14px;letter-spacing:.02em;color:var(--t2)}
 
 /* ── 選び札 ── */
-.kz-pick .row{padding-right:56px;box-sizing:border-box}
+.kz-pick .row{box-sizing:border-box;padding-left:6px}
 .kz-pick .row.on .nm{color:var(--t1)}
-.kz-pick .row.on::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--beni);flex:none;margin-right:-4px}
+.kz-pick .row.on{background:rgba(var(--paper-rgb),.07);box-shadow:inset 2px 0 0 var(--tc,var(--gold))}   /* 選んでいる行：地を明るく、左に段の色の線（点は使わない） */
+.kz-pick .row:not(.on) .tg{color:var(--t2)}
 
 /* ── 演出（派手にしてよい所） ── */
 .kz-show{position:fixed;top:0;bottom:0;left:50%;width:var(--gw,100vw);transform:translateX(-50%);z-index:70;background:#07050e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -112,3 +114,6 @@
 .kz-show .cell .nm em{font-style:normal;margin-left:auto;font-size:13px;letter-spacing:.02em;color:var(--gold);font-family:var(--f-sys)}
 .kz-show .cell .ln{display:none}
 .kz-show .gt{position:absolute;left:var(--gut);top:calc(var(--top) + 22px);font-size:15px;letter-spacing:.4em;color:var(--t2)}
+/* 触れる所：字だけの小さなボタン（見た目 36px）は、透明な広がりで 48px 以上にする（見た目は変えない。docs/112） */
+.kz-fg .more,.kz-fg .need .buy{position:relative}
+.kz-fg .more::after,.kz-fg .need .buy::after{content:'';position:absolute;left:-10px;right:-10px;top:-6px;bottom:-6px}

@@ -100,7 +100,7 @@
       S.TIERS.forEach((T, ti) => { const list = S.TABLE.filter((s) => s.tier === ti), have = list.filter((s) => S.has(s.id)).length;
         const g = $('div', 'tier'); g.style.setProperty('--tc', T.ui); g.appendChild($('h3', '', `${mark(ti)}${T.name}<small>${have} / ${list.length}</small>`));
         for (const s of list) { const h = S.has(s.id), on = S.equipped().id === s.id, r = btn('row' + (h ? '' : ' no') + (on ? ' on' : ''), '', () => openDetail(s.id), { snd: 'ui_move' });
-          r.appendChild(thumb(s, 150, 36, { sil: !h })); r.appendChild($('span', 'nm', h ? s.name : '？？？')); r.appendChild($('span', 'tg', (on ? '<span class="eqt">使用中</span>' : '') + (h && S.togi(s.id) ? '研ぎ ＋' + S.togi(s.id) : '')));
+          r.appendChild(thumb(s, 150, 36, { sil: !h })); { const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', h ? s.name : '？？？')); const sub = (h && S.togi(s.id) ? '研ぎ ＋' + S.togi(s.id) : ''); if (sub) tx.appendChild($('span', 'tg', sub)); r.appendChild(tx); } if (on) r.appendChild($('span', 'eqt', '使用中'));
           r.setAttribute('aria-label', h ? s.name : 'まだ持っていない' + T.name); g.appendChild(r); }
         body.appendChild(g); }); };
     draw(); L._redraw = draw; return L;
@@ -131,7 +131,7 @@
   }
 
   // ───────────────────────── 鍛冶場：炉の火が主役。率・天井の残り・玉鋼を、打つボタンと同じ画面に ─────────────────────────
-  function openForge() {
+  function openForge() { loadJu();
     if (!forgeOpen()) return null;
     const { L, body } = sheet('kz-fg', '鍛冶場'); L.insertBefore($('div', 'glow'), L.firstChild.nextSibling);
     const top = $('div', 'tama'); L.appendChild(top);
@@ -172,7 +172,7 @@
     const S = W(), P = S.state(); if (P.tK + P.tJ <= 0) return; const tier = P.tJ > 0 ? 4 : 3;
     const { body, bar, close } = sheet('kz-pick', '選び札', '後で選ぶ'); let sel = null; const rows = [];
     body.appendChild($('p', 'note', `打った回数が ${tier === 4 ? RULE.cardJ : RULE.cardK} 回に届きました。${S.TIERS[tier].name}を 1 振り選べます。（残りの札：国宝刀 ${P.tK} 枚・神器刀 ${P.tJ} 枚）`));
-    for (const s of S.TABLE.filter((x) => x.tier === tier)) { const r = btn('row', '', () => { sel = s.id; rows.forEach((x) => x.classList.toggle('on', x._id === sel)); ok.disabled = false; }, { snd: 'ui_move' }); r._id = s.id; r.appendChild(thumb(s, 150, 36)); r.appendChild($('span', 'nm', s.name)); r.appendChild($('span', 'tg', S.has(s.id) ? (S.togi(s.id) < 5 ? `＋${S.togi(s.id)} → ＋${S.togi(s.id) + 1}` : '研ぎは上限') : '')); rows.push(r); body.appendChild(r); }
+    for (const s of S.TABLE.filter((x) => x.tier === tier)) { const r = btn('row', '', () => { sel = s.id; rows.forEach((x) => x.classList.toggle('on', x._id === sel)); ok.disabled = false; }, { snd: 'ui_move' }); r._id = s.id; r.appendChild(thumb(s, 150, 36)); { const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', s.name)); tx.appendChild($('span', 'tg', S.has(s.id) ? (S.togi(s.id) < 5 ? `研ぎ ＋${S.togi(s.id)} → ＋${S.togi(s.id) + 1}` : '研ぎは上限') : 'まだ持っていない')); r.appendChild(tx); } rows.push(r); body.appendChild(r); }
     const ok = btn('go', '<span>この刀を受け取る</span><i class="wind" aria-hidden="true"></i>', () => { if (!sel) return; if (tier === 4) { if (P.tJ <= 0) return; P.tJ--; } else { if (P.tK <= 0) return; P.tK--; } const prev = S.has(sel) ? S.togi(sel) : -1, rr = S.add(sel, (s) => RULE.refund[s.tier]); if (rr.refund) M().add('tama', rr.refund, 'forge:refund'); S.save(); close(); show([Object.assign({ tier, prev }, rr)], { reveal: true, eq0: S.equipped().id }); }, { h: 'heavy' });
     ok.disabled = true; bar.appendChild(ok);
   }
@@ -208,32 +208,44 @@
     // 3D を止める（演出の間は描かない）
     const Lx = window.__slice; let tick0 = null; if (Lx && typeof Lx.tick === 'function' && !Q.has('forge3d')) { tick0 = Lx.tick; Lx.tick = () => {}; }
     const t0 = performance.now(); let raf = 0, done = false, jumped = false, played = {};
-    const st = { o, el, cv, ui, x, w, h, pl, t: 0, clock: null, resEl: null, gridEl: null, cells: [], skip };
+    loadJu(); const st = { o, el, cv, ui, x, w, h, pl, t: 0, clock: null, resEl: null, gridEl: null, cells: [], skip };
     const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); if (tick0 && Lx) Lx.tick = tick0; el.remove(); SH = null; if (!quiet && o.after) o.after(); };
     st.end = end; SH = st;
     const timeNow = () => (st.clock != null ? st.clock : (performance.now() - t0) / 1000 + (st.jumpBy || 0));
     // 触れる：結果へ飛ぶ（初回から）。結果が出ていれば閉じる（ボタンで）
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); const t = timeNow(); if (t >= pl.tEnd - 0.05) return; st.jumpBy = (st.jumpBy || 0) + (pl.tEnd - t); jumped = true; });
     const sfxAt = (key, t, fn) => { if (played[key] || st.clock != null) return; if (timeNow() >= t) { played[key] = 1; if (!jumped || key === 'end') fn(); } };
-    const frame = () => { if (done) return; const t = timeNow(); st.t = t; draw(st, t);
+    const frame = () => { if (done) return; const t = timeNow(); st.t = t;
+      try { if (!st.broken) draw(st, t);
       // 音（撮影の時は鳴らさない）
       pl.strikes.forEach((s, i) => sfxAt('s' + i, s.t, () => { hammer(s.shown, s.last, i); }));
       if (pl.promo) sfxAt('promo', pl.strikes.length ? pl.strikes[pl.strikes.length - 1].t : 0, () => { try { R.audio.sfx('tier_up', { gain: 1.4 }); } catch (e) { /* */ } });
       sfxAt('q', pl.tq, () => quench(pl.best)); sfxAt('r', pl.tr, () => revealSnd(pl.best));
       pl.tBest.forEach((tb, i) => sfxAt('b' + i, tb, () => revealSnd(pl.best)));
       pl.cellAt.forEach((tc, i) => sfxAt('c' + i, tc, () => { try { R.audio.sfx('tap', { rate: 1 + 0.06 * i, gain: 1.2 }); } catch (e) { /* */ } }));
-      overlay(st, t);
+      overlay(st, t); }
+      catch (e) { console.error('[forge 演出]', e);
+        if (st.broken) { end(); return; }   // 結果の画面でも失敗：閉じる（3D は end が戻す）
+        st.broken = true; if (tick0 && Lx) { Lx.tick = tick0; tick0 = null; }   // 3D を先に戻す
+        st.jumpBy = (st.jumpBy || 0) + Math.max(0, pl.tEnd - t); jumped = true; }   // 次のコマで結果の画面（ボタン付き）へ
       raf = requestAnimationFrame(frame); };
     raf = requestAnimationFrame(frame);
     if (!P.seen) { P.seen = 1; S.save(); }
     return st;
   }
-  // 音：鎚＝鋼を打つ金属（弾きの音を低く）＋低いドン。予兆の段で高く・大きく。焼き入れ＝湯気の擦れ（雑音を合成）
+  // 音（docs/121 §4.1：音はコードで合成しない。素材の高さと長さだけを変える）
+  //   鎚＝弾きの音（blocked）を低く＋太鼓（don）。焼き入れの「ジュッ」＝川の音（amb/s3_river：水の泡立ちと擦れ）を 1.35 倍に上げ、頭の 1 秒だけを鳴らして消す。湯気の立ち上がり＝素振りの風（whoosh）を低く
   const A = () => R.audio;
   const hammer = (tier, last, i) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('blocked', { rate: 0.62 + 0.05 * tier + (last ? 0.04 : 0), gain: 1.1 + 0.15 * tier }); a.sfx('don', { rate: 0.7, gain: 0.6 + (last ? 0.5 : 0) + 0.1 * tier }); if (last && tier >= 3) a.sfx('perfect', { rate: 0.8, gain: 0.9 }); } catch (e) { /* */ } };
-  const quench = (tier) => { const a = A(); if (!a) return; try { if (a.ctx && a.sfxBus) { const c = a.ctx, n = c.sampleRate * 1.6, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6);
-      const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2400; const g = c.createGain(); g.gain.value = 0.16 + 0.03 * tier; s.connect(f); f.connect(g); g.connect(a.sfxBus); s.start(); }
-    a.sfx('whoosh', { rate: 0.7, gain: 0.8 }); } catch (e) { /* */ } };
+  const JU = { src: 'assets/audio/amb/s3_river.mp3', buf: null, busy: false };
+  const loadJu = () => { const a = A(); if (JU.buf || JU.busy || !a || !a.ctx || typeof fetch !== 'function') return; JU.busy = true;
+    fetch(JU.src).then((r) => r.arrayBuffer()).then((ab) => a.ctx.decodeAudioData(ab)).then((b) => { JU.buf = b; }).catch(() => { /* 無くても演出は進む（湯気の風だけ） */ }).then(() => { JU.busy = false; }); };
+  const quench = (tier) => { const a = A(); if (!a) return; try {
+      if (JU.buf && a.ctx && a.sfxBus) { const c = a.ctx, t = c.currentTime, s = c.createBufferSource(), g = c.createGain(), pk = 0.5 + 0.06 * tier, len = 0.9 + 0.08 * tier;
+        s.buffer = JU.buf; s.playbackRate.value = 1.35; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.012); g.gain.setTargetAtTime(0, t + 0.1, len / 4); s.connect(g); g.connect(a.sfxBus);
+        s.start(t, 2 + Math.random() * 20); s.stop(t + len + 0.4); s.onended = () => { try { g.disconnect(); } catch (e) { /* */ } }; }
+      else loadJu();
+      if (a.sfx) a.sfx('whoosh', { rate: 0.7, gain: 0.8 }); } catch (e) { /* */ } };
   const revealSnd = (tier) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('koiguchi', { gain: 1.2 }); if (tier >= 2) a.sfx('glint', { gain: 1.3, rate: 0.9 }); if (tier >= 3) a.sfx('boss_bell', { gain: 0.9 }); if (tier >= 4) a.sfx('clear', { gain: 1.1 }); } catch (e) { /* */ } };
 
   // 鍛冶場の道具：奥の火床（炭の火）と、木の台に据えた金床（日本の鍛冶の金床は、角の無い四角の鉄の塊を、地面に埋めた木の台に据える）
@@ -269,7 +281,7 @@
   function draw(st, t) {
     const { x, w, h, pl } = st, S = W(), TI = S.TIERS, best = pl.best, bestRes = pl.res[pl.bi], bs = S.get(bestRes.id);
     const sk = pl.strikes, nS = sk.length; let cur = -1; for (let i = 0; i < nS; i++) if (t >= sk[i].t) cur = i;
-    const shown = cur >= 0 ? sk[cur].shown : 0, omen = cur >= 1 ? TI[shown].heat : HEAT0, finalHit = cur === nS - 1 ? sk[cur].t : -9;
+    const shown = cur >= 0 ? sk[cur].shown : 0, omen = cur >= 1 ? TI[shown].heat : HEAT0, finalHit = nS > 0 && cur === nS - 1 ? sk[cur].t : -9;
     // 揺れ
     let sx = 0, sy = 0; if (cur >= 0) { const dt = t - sk[cur].t, A0 = sk[cur].last ? 4 + 3 * best : 2 + shown; sx = A0 * Math.exp(-dt * 16) * Math.sin(dt * 95); sy = A0 * 0.6 * Math.exp(-dt * 16) * Math.cos(dt * 80); }
     if (t > pl.tq && t < pl.tq + 0.5) { const dt = t - pl.tq; sx += 6 * Math.exp(-dt * 10) * Math.sin(dt * 70); }
