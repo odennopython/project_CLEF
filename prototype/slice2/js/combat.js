@@ -12,6 +12,11 @@
 (() => {
 'use strict';
 const R = window.RIDE, Cm = R.combat = R.combat || {}, Q = R.query;
+// ボスの値の組（docs/121 C-19、統括の方針：無傷から 1 回で倒れるのは欲張りへの返しだけ・novice の勝ちが S1→S5 で下がる並び）。既定では掛からない。?bossv=1＝長さで釣り合い、?bossv=2＝ボス戦の命の戻りを絞って長さを抑える。
+//   bd＝ボスの被害の倍（両方の形。唐竹・突進・跳びが 100 未満、返しは 100 以上になる 1.87 前後へ）、b1w／mixw＝第一形／第二形の崩れにくさ、brg＝ボス戦の命の戻りの倍、bph＝形の替わりで戻る量。query に同じ名があればそちらが勝つ
+const BOSSV = { 1: { 1: 'bd=0.95&b1w=0.5&mixw=0.5', 2: 'bd=0.742&b1w=0.35&mixw=0.65', 3: 'bd=0.954&mixw=0.65' },
+  2: { 1: 'bd=0.95&brg=0.25&bph=0&b1w=0.7&mixw=0.7', 2: 'bd=0.742&brg=0.25&bph=0&b1w=0.35&mixw=0.7', 3: 'bd=0.954&brg=0.25&bph=0&mixw=0.75' } };
+{ const bv = Q && Q.get && Q.get('bossv'), sn = R.stages && R.stages.current && R.stages.current.n, sv = bv && BOSSV[bv] && BOSSV[bv][sn]; if (sv) new URLSearchParams(sv).forEach((v, k) => { if (!Q.has(k)) Q.set(k, v); }); }
 // ───────────────────────── 調整値（?tune でスライダー） ─────────────────────────
 const DEF = {
   // 移動（スケート）
@@ -227,7 +232,8 @@ function makeSim(o) {
   S.skills = o.skills || {}; S.skillTeach = o.skillTeach || null;   // 解放された技（stages.js）：{ mawari, kazenori }。skillTeach＝まだ教えていない技（初めて使える瞬間に時間を止めて指の形を出す）
   const P = S.p, En = S.e;
   S.E = FT[S.ei].E;
-  const p1E = () => { const fm = FT[S.ei], b1 = fm && fm.boss && Q && (Q.get('b1w') || Q.get('b1d')); if (b1) S.E = Object.assign({}, fm.E, { ward: (fm.E.ward || 1) * (+Q.get('b1w') || 1), dmg: fm.E.dmg * (+Q.get('b1d') || 1) }); };   // 測りの口（docs/121 C-17）：ボスの第一形だけの崩れにくさ ?b1w= と被害 ?b1d=（第二形では元の値に戻す）。既定では掛からない
+  const BQ = (k) => (Q && +Q.get(k)) || 1, bqOn = () => !!(Q && (Q.get('b1w') || Q.get('b1d') || Q.get('bd')));
+  const p1E = () => { const fm = FT[S.ei]; if (fm && fm.boss && bqOn()) S.E = Object.assign({}, fm.E, { ward: (fm.E.ward || 1) * BQ('b1w'), dmg: fm.E.dmg * BQ('b1d') * BQ('bd') }); };   // ?bd=＝ボスの被害の倍（両方の形。docs/121 C-19）   // 測りの口（docs/121 C-17）：ボスの第一形だけの崩れにくさ ?b1w= と被害 ?b1d=（第二形では元の値に戻す）。既定では掛からない
   p1E();
   // 高い所（docs/78 §62：弓の立つ所。stages.js の perch＝{ x：立つ横の位置, x0：壁の内の面, y：上の高さ }）。横の位置 → 足元の高さ（道の端から壁の面までは跳びの弧）
   const PCH = (FT.find((f) => f.perch) || {}).perch || null;
@@ -727,7 +733,7 @@ function makeSim(o) {
     if (m === 'staggered' && gt >= S.modeUntil) { S.pendingGap = 0; if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap * 0.6) startSwap(); else if (r() < E.away && !(S.M && S.M.type === 'iai')) setMode('retreatStart', 0); else setMode('stalk', 0.3 + r() * 0.3); }
     if (m === 'broken' && gt >= S.modeUntil) { En.B = 62; setMode('retreatStart', 0); emit('recovered'); }
     if (m === 'falling' && gt >= S.modeUntil) {
-      if (S.phase < E.phases) { if (S.E !== FT[S.ei].E && Q && (Q.get('b1w') || Q.get('b1d'))) S.E = FT[S.ei].E; S.phase++; En.B = 0; P.P = Math.max(0, P.P - 40); S.bigDone = false; S.arcK = Math.max(S.arcK, ARC.ki);   /* 第二形は転から（素直な 2 手は第一形だけ）。結の大技はもう一度 */ setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
+      if (S.phase < E.phases) { if (S.E !== FT[S.ei].E && bqOn()) S.E = BQ('bd') !== 1 ? Object.assign({}, FT[S.ei].E, { dmg: FT[S.ei].E.dmg * BQ('bd') }) : FT[S.ei].E; S.phase++; En.B = 0; P.P = Math.max(0, P.P - (Q && Q.get('bph') ? +Q.get('bph') : 40));   /* ?bph=＝形の替わりの戻り（測りの口、C-19） */ S.bigDone = false; S.arcK = Math.max(S.arcK, ARC.ki);   /* 第二形は転から（素直な 2 手は第一形だけ）。結の大技はもう一度 */ setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
       else { if (S.M && S.M.type === 'duo') { const o2 = S.M.mem[1 - S.M.cur]; S.duoCarry = o2.alive ? { E: o2.E, B: o2.B, look: o2.look } : null; } modEnd(); groupDown(); setMode('victory', 9); emit('victory'); S.fightOver = { won: true, at: S.rt };
         const nx = FT[S.ei + 1]; if (nx && nx.rest && o.seamless && !o.single) emit('modRest', { dur: nx.rest, set: nx.set }); }   // 谷（docs/92）：次のセットの前に、景色を見せる滑走
     }
@@ -896,7 +902,7 @@ function makeSim(o) {
     if (S.mode === 'attack' && S.action && !S.action.resolved) { const vr = -(P.vx * f.x + P.vz * f.z), vt = Math.abs(-P.vx * f.z + P.vz * f.x); if (vr > 2) S.habit.back += dt * 1.5; if (vt > 2.5) S.habit.strafe += dt * 1.5; }
     if (S.pa && S.pa.kind === 'back' && S.gt - S.pa.t0 < H) S.habit.back += 0.5;
     // 回復（旧作：自分 1.7 秒後から 6/s、相手 2.1 秒後から 9/s。離れていると相手は早く息を継ぐ）
-    if (S.gt - P.lastHit > C.regenDelay) P.P = Math.max(0, P.P - C.regenRate * dt);
+    if (S.gt - P.lastHit > C.regenDelay) P.P = Math.max(0, P.P - C.regenRate * dt * (FT[S.ei] && FT[S.ei].boss && Q && Q.get('brg') !== null && Q.get('brg') !== undefined && Q.get('brg') !== '' ? +Q.get('brg') : 1));   // ?brg=＝ボス戦の命の戻りの倍（測りの口、docs/121 C-19）
     if (S.mode !== 'broken' && S.mode !== 'falling' && S.gt > (S.jHold || 0) && S.gt - En.lastPressure > (f.d > C.farR ? C.farRecover : 2.1)) En.B = Math.max(0, En.B - 9 * (S.E.regen || 1) * (S.E.mobK || 1) * dt);
     // カメラの向き（操作の基準）。回り込みの速さに上限
     { const want = (S.mode === 'arrive' && !(En.path && En.path.kind === 'step') && En.z - P.z < 2.5) || (o.seamless && S.mode === 'victory' && !(S.G && S.G.next >= 0)) ? 0 : Math.atan2(f.x, f.z), dy = wrap(want - S.camYaw);   /* 登場の間、相手が後ろ・脇に居る時は流れの先（前）を向いたまま（追い抜かれる時にカメラが後ろへ回らない） */ const stepv = clamp(dy * (1 - Math.exp(-C.camK * H)), -C.camYawMax * DEG * H, C.camYawMax * DEG * H);
