@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '2d430ad38f8a';
+const BUILD = '569bce07ac04';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -151,6 +151,8 @@ const ASSETS = [
   'assets/audio/sfx/clear.mp3',
   'assets/audio/sfx/core.mp3',
   'assets/audio/sfx/counter.mp3',
+  'assets/audio/sfx/counter_b.mp3',
+  'assets/audio/sfx/counter_c.mp3',
   'assets/audio/sfx/creak.mp3',
   'assets/audio/sfx/crow.mp3',
   'assets/audio/sfx/dodge.mp3',
@@ -204,6 +206,8 @@ const ASSETS = [
   'assets/audio/sfx/tap.mp3',
   'assets/audio/sfx/tell.mp3',
   'assets/audio/sfx/thunk.mp3',
+  'assets/audio/sfx/thunk_b.mp3',
+  'assets/audio/sfx/thunk_c.mp3',
   'assets/audio/sfx/tier_up.mp3',
   'assets/audio/sfx/ui_back.mp3',
   'assets/audio/sfx/ui_move.mp3',

@@ -151,8 +151,9 @@ def build_sfx():
     # ── 弾かれた：詰まった鉄（低く下がる）
     sfx('blocked', [L('fs:125404', dur=0.7, rate=0.85, fo=0.3), L('fs:842171', dur=0.5, db=-5, rate=0.9, fo=0.2), L('sel:punch-heavy2', dur=0.3, db=-6, lp=600, fo=0.1)], how='鈍い金属（125404 を 0.85 倍速＝低く）＋金属音（842171）＋打撃')
     # ── 斬れた：斬撃＋打撃の胴
-    for n, k in (('hit_a', 'katana-slash1'), ('hit_b', 'katana-slash2'), ('hit_c', 'katana-slash5')):
-        sfx(n, [L('sel:' + k, dur=0.7, fo=0.25), L('sel:punch-heavy1', dur=0.25, db=-9, lp=500, fo=0.1)], how='刀で斬る（効果音ラボ）＋打撃の低域')
+    #   hit_a（刀で斬る 1）は頭 0.2 秒が風切りの平らな続きで、山が 225ms と止め（110ms）の後だった。頭 0.13 秒を切り落とす（docs/122 §9.11）
+    for n, k, t0 in (('hit_a', 'katana-slash1', 0.13), ('hit_b', 'katana-slash2', None), ('hit_c', 'katana-slash5', None)):
+        sfx(n, [L('sel:' + k, t0=t0, dur=0.7 - (t0 or 0), fi=0.003, fo=0.25), L('sel:punch-heavy1', dur=0.25, db=-9, lp=500, fo=0.1)], how='刀で斬る（効果音ラボ）＋打撃の低域' + ('（頭 %.2f 秒を切る）' % t0 if t0 else ''))
     # ── 食らった：重い打撃（叫ばない・高域を抑える）
     #   被弾（止め 2 コマ＝33ms）：山が 109ms で止めの後だった。立ち上がりの早い打撃（Kenney impactPunch、山 22〜35ms）を芯と中身に、パンチの頭 0.15 秒を重ねる。60Hz より下は 80Hz の高域通過で落とす
     sfx('hurt', [L('k:impact-sounds/impactPunch_heavy_002', db=-2, hp=80, fo=0.12), L('k:impact-sounds/impactPunch_medium_003', db=-3, hp=120, fo=0.12), L('sel:punch-heavy2', dur=0.3, db=0, hp=150, lp=3500, fo=0.15),
@@ -188,6 +189,9 @@ def build_sfx():
     sfx('ollie', [L('fs:105076', dur=0.6, fo=0.2)], how='オーリーの弾き（105076）')
     sfx('land', [L('fs:740121', dur=0.6, fo=0.25)], how='板の着地（740121）')
     sfx('thunk', [L('fs:740121', dur=0.12, lp=1800, fo=0.05)], how='着地の頭 0.12 秒（低域通過）＝路面の継ぎ目の「コトン」', rms=-18)
+    #   替え（docs/122 §9.11）：同じ「板が硬い面を叩く頭 0.12 秒・1.8k の低域通過」で、元の録音を替える。オーリーの尾の叩き（515229）と木の打撃（547414、60Hz より下を 100Hz の高域通過で落とす）
+    sfx('thunk_b', [L('fs:515229', dur=0.12, lp=1800, fo=0.05)], how='スケートボードのオーリーの頭 0.12 秒（低域通過）', rms=-18)
+    sfx('thunk_c', [L('fs:547414', dur=0.12, hp=100, lp=1800, fo=0.05)], how='木の打撃の頭 0.12 秒（100Hz〜1.8k）', rms=-18)
     # ── 技・解放
     # 回り斬り（2026-12-09、docs/122 §2.3・§9）：1 種・1.1 秒・揺れ 0 を、4 種・0.45 秒に。効果音ラボ「刀の連続素振り」の別々の一振り（頭の位置違い）＋同じ一振りを 0.85 倍速・1.8kHz 低域通過で 15ms 遅らせて重ねる（回る刃の胴、250Hz〜2kHz）。
     #   旧の 877983（Qvantor）は作者が合成器（Chisper）で作った音なので外した（docs/122 §0 の 1 の趣旨）。尾は残響の送りで足す（audio.js の verb）
@@ -210,6 +214,9 @@ def build_sfx():
     sfx('quench', [L('fs:395864', t0=29.42, dur=1.6, hp=1800, fi=0.03, fo=0.6)], how='熱した鉄を水に入れる（395864）の 29.42 秒から 1.6 秒、1.8kHz 高域通過（換気の唸りを落とす）', rms=-16)
     sfx('rally', [L('fs:435789', dur=1.0, hp=900, fo=0.4)], how='刃が擦れて鳴る（435789）')
     sfx('counter', [L('sel:iainuki1', dur=0.9, fo=0.3)], how='居合抜き（効果音ラボ）')
+    #   替え（docs/122 §9.11）：同じ「鞘走り＋振り」の形で、抜く録音を替える（どれも CC0）。振りは刀の連続素振りの 1 振り（0.30 秒〜）を 80ms 後に薄く
+    sfx('counter_b', [L('fs:107589', t0=0.1, dur=0.75, fi=0.004, fo=0.3), L('sel:katana-continuity1', t0=0.28, dur=0.3, db=-8, at=0.08, fo=0.12)], how='刀を抜く（107589、頭 0.1 秒を切る）＋刀の素振り（効果音ラボ）を薄く')
+    sfx('counter_c', [L('fs:581594', t0=0.3, dur=0.85, fi=0.004, fo=0.35), L('sel:katana-continuity1', t0=0.68, dur=0.3, db=-8, at=0.08, fo=0.12)], how='刀を抜く（581594、頭 0.3 秒を切る）＋刀の素振り（効果音ラボ）を薄く')
     sfx('don', [L('sel:drum-japanese1', dur=1.4, fo=0.5)], how='和太鼓でドン（効果音ラボ）')
     sfx('clear', [L('sel:drum-japanese2', dur=1.5, fo=0.5), L('sel:eye-shine1', dur=1.6, db=-7, at=0.35, fo=0.6)], how='和太鼓でドドン＋きらーん')
     sfx('tier_up', [L('fs:774635', t0=2.25, dur=0.65, hp=2500, fi=0.1, fo=0.005), L('sel:eye-shine2', dur=0.6, db=-8, at=0.64, hp=2500, fo=0.3)], how='逆再生シンバルの終わり 0.65 秒＋拍の頭でのきらーん', fo=0.3)

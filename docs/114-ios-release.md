@@ -233,7 +233,7 @@ npx cap sync ios                 # www → ios/App/App/public、Package.swift
 | 曲：OpenGameArt の CC0（yoiyami・HydroGene ×2・cynicmusic・Joth、5 つ。HydroGene の 1 つは環と s4 の 2 か所で使う） | 使ってよい | 無し（表示は要らない。クレジットには出している） |
 | 曲：OpenGameArt の OGA-BY 3.0（ISAo、6 つ） | 使ってよい。**表示が条件** | 表示はクレジットの画面に出ている（下の 9.3）。加工した旨も出すと丁寧 |
 | 曲：OpenGameArt の CC-BY 3.0（Matthew Pablo「blackmoor-ninjas-battle-theme」、元の `bgm/s4.m4a`） | **外した（2026-12-09）** | 統括の判断で確実な側に倒した。s4 は CC0 の曲（HydroGene「JRPG Epic Rock Battle Theme #1」の後半）に差し替え、クレジットからも外れた（§9.3） |
-| 効果音：freesound の CC0（46）・Kenney の CC0（16） | 使ってよい | 無し。ただし、各頁を読み直したのは私ではない。docs/90 §5 の記録（2026-12-07）による。2026-12-09 に音の担当が足した物（freesound 395864・724672・20108・689998・207387・616623・543773・574659、Kenney Impact Sounds の 11）は、各頁の許諾のリンクが CC0 1.0 である事を取る時に確かめた（[122](122-sound-direction.md) §9） |
+| 効果音：freesound の CC0（50）・Kenney の CC0（16） | 使ってよい | 無し。ただし、各頁を読み直したのは私ではない。docs/90 §5 の記録（2026-12-07）による。2026-12-09 に音の担当が足した物（freesound 395864・724672・20108・689998・207387・616623・543773・574659、Kenney Impact Sounds の 11。同日の 2 回目に 107589・581594・515229・547414）は、各頁の許諾のリンクが CC0 1.0 である事を取る時に確かめた（[122](122-sound-direction.md) §9） |
 | 効果音：効果音ラボ（37） | 使ってよい（原文を読んだ） | 音を自由に鳴らす画面（サウンドテスト等）を作らない。§9.4 |
 | 書体：Shippori Mincho・Zen Kaku Gothic New（SIL OFL 1.1） | 使ってよい。**許諾の全文を同梱することが条件** | アプリの写しから全文が漏れていたので直した（§9.5） |
 | three.js r187（MIT） | 使ってよい。**著作権の表示と許諾文を含めることが条件** | `LICENSE` を同梱、クレジットに全文がある。クレジットの年（2010–2025）を LICENSE の 2010-2026 に揃える（UI の担当へ） |

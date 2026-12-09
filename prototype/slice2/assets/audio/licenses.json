@@ -263,6 +263,13 @@
    "source": "freesound"
   },
   {
+   "title": "wood hit by Ian_G",
+   "author": "Ian_G",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/547414/",
+   "source": "freesound"
+  },
+  {
    "title": "Pigeon, Flies Away, Flapping Wings by Kinoton",
    "author": "Kinoton",
    "license": "CC0 1.0",
@@ -298,6 +305,13 @@
    "source": "freesound"
   },
   {
+   "title": "unsheath_sword.wav by Qat",
+   "author": "Qat",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/107589/",
+   "source": "freesound"
+  },
+  {
    "title": "Swish Swipe Short by Qvantor",
    "author": "Qvantor",
    "license": "CC0 1.0",
@@ -330,6 +344,13 @@
    "author": "SamsterBirdies",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/565140/",
+   "source": "freesound"
+  },
+  {
+   "title": "Sword draw unsheathe by SamsterBirdies",
+   "author": "SamsterBirdies",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/581594/",
    "source": "freesound"
   },
   {
@@ -484,6 +505,13 @@
    "author": "michorvath",
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/270589/",
+   "source": "freesound"
+  },
+  {
+   "title": "skateboard ollie by nolimitkid",
+   "author": "nolimitkid",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/515229/",
    "source": "freesound"
   },
   {
@@ -1423,8 +1451,8 @@
   {
    "file": "sfx/hit_a.mp3",
    "kind": "sfx",
-   "bytes": 9135,
-   "processing": "刀で斬る（効果音ラボ）＋打撃の低域",
+   "bytes": 7568,
+   "processing": "刀で斬る（効果音ラボ）＋打撃の低域（頭 0.13 秒を切る）",
    "sources": [
     {
      "source": "効果音ラボ",
@@ -2089,6 +2117,48 @@
    "attribution_required": false
   },
   {
+   "file": "sfx/thunk_b.mp3",
+   "kind": "sfx",
+   "bytes": 2239,
+   "processing": "スケートボードのオーリーの頭 0.12 秒（低域通過）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "skateboard ollie by nolimitkid",
+     "author": "nolimitkid",
+     "url": "https://freesound.org/s/515229/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:515229"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/thunk_c.mp3",
+   "kind": "sfx",
+   "bytes": 2239,
+   "processing": "木の打撃の頭 0.12 秒（100Hz〜1.8k）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "wood hit by Ian_G",
+     "author": "Ian_G",
+     "url": "https://freesound.org/s/547414/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:547414"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
    "file": "sfx/mawari_a.mp3",
    "kind": "sfx",
    "bytes": 4747,
@@ -2442,6 +2512,72 @@
      "retrieved": "2026-12-07",
      "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
      "key": "sel:iainuki1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/counter_b.mp3",
+   "kind": "sfx",
+   "bytes": 8822,
+   "processing": "刀を抜く（107589、頭 0.1 秒を切る）＋刀の素振り（効果音ラボ）を薄く",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "unsheath_sword.wav by Qat",
+     "author": "Qat",
+     "url": "https://freesound.org/s/107589/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:107589"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀の連続素振り",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-continuity1"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/counter_c.mp3",
+   "kind": "sfx",
+   "bytes": 10703,
+   "processing": "刀を抜く（581594、頭 0.3 秒を切る）＋刀の素振り（効果音ラボ）を薄く",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Sword draw unsheathe by SamsterBirdies",
+     "author": "SamsterBirdies",
+     "url": "https://freesound.org/s/581594/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:581594"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "刀の連続素振り",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-continuity1"
     }
    ],
    "attribution_required": false

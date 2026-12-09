@@ -2,7 +2,7 @@
 
 `tools/audio_build.py` が `licenses.json` と一緒に書き出す（手で直さない）。ファイルごとの加工と元の素材は `licenses.json` の `files`。設計と規約の確かめは `docs/90-sound.md`。
 
-合計 101 ファイル、13.7 MB。生成日 2026-12-07。
+合計 105 ファイル、13.8 MB。生成日 2026-12-07。
 
 ## OGA-BY 3.0（表示が必要）
 
@@ -86,16 +86,19 @@
 - Train passing Over Bridge 1 by Filmscore — Filmscore（freesound）<https://freesound.org/s/825412/>
 - city_street.aif by Heigh-hoo — Heigh-hoo（freesound）<https://freesound.org/s/67112/>
 - Fabric Flapping by IENBA — IENBA（freesound）<https://freesound.org/s/701647/>
+- wood hit by Ian_G — Ian_G（freesound）<https://freesound.org/s/547414/>
 - Pigeon, Flies Away, Flapping Wings by Kinoton — Kinoton（freesound）<https://freesound.org/s/689998/>
 - Japanese Railroad Crossing - Gate Closing, Train Passing and Opening by KoimeMatsuchiya — KoimeMatsuchiya（freesound）<https://freesound.org/s/872621/>
 - Ocean Waves 04.wav by Lucas_Schacht — Lucas_Schacht（freesound）<https://freesound.org/s/534909/>
 - Outdoors_Night_RainOnRoofing.wav by MrFossy — MrFossy（freesound）<https://freesound.org/s/521841/>
 - Sword Swing 1 by Nomagician — Nomagician（freesound）<https://freesound.org/s/840716/>
+- unsheath_sword.wav by Qat — Qat（freesound）<https://freesound.org/s/107589/>
 - Swish Swipe Short by Qvantor — Qvantor（freesound）<https://freesound.org/s/877976/>
 - Wind Howling, Synthesized by Qvantor — Qvantor（freesound）<https://freesound.org/s/877970/>
 - flag_flap_2.wav by RichieMcMullen — RichieMcMullen（freesound）<https://freesound.org/s/386797/>
 - Southern Summer Evening Ambience with Crickets 5 by RyanKingArt — RyanKingArt（freesound）<https://freesound.org/s/746366/>
 - Heavy gusts of wind by SamsterBirdies — SamsterBirdies（freesound）<https://freesound.org/s/565140/>
+- Sword draw unsheathe by SamsterBirdies — SamsterBirdies（freesound）<https://freesound.org/s/581594/>
 - 121003 Pigeon flock fly away, wing flaps, Toronto.wav by TRP — TRP（freesound）<https://freesound.org/s/616623/>
 - Wing flaps flying many bird feeder sparrows blue jays NOTL 181224.flac by TRP — TRP（freesound）<https://freesound.org/s/574659/>
 - bell1.wav by Tairblenn — Tairblenn（freesound）<https://freesound.org/s/549898/>
@@ -118,6 +121,7 @@
 - Tokyo - Festival Drums and Flute. by manuke — manuke（freesound）<https://freesound.org/s/315888/>
 - Skateboard_Ollie_Pop_Shove-It.wav by mbezzola — mbezzola（freesound）<https://freesound.org/s/105076/>
 - Anvil Hit 1 by michorvath — michorvath（freesound）<https://freesound.org/s/270589/>
+- skateboard ollie by nolimitkid — nolimitkid（freesound）<https://freesound.org/s/515229/>
 - pigeon_take_off by sinewave1kHz — sinewave1kHz（freesound）<https://freesound.org/s/207387/>
 - Sword clash 1.wav by spycrah — spycrah（freesound）<https://freesound.org/s/471095/>
 - Seagull single call by steaq — steaq（freesound）<https://freesound.org/s/263786/>
