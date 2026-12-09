@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '6f01aeb8b592';
+const BUILD = '97597862a31b';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -229,6 +229,9 @@ const ASSETS = [
   'assets/vrm/AvatarSample_A.vrm',
   'assets/vrm/AvatarSample_B.vrm',
   'assets/vrm/AvatarSample_C.vrm',
+  'assets/vrm/hull/A.bin',
+  'assets/vrm/hull/B.bin',
+  'assets/vrm/hull/C.bin',
   'assets/vrm/tex/A/0.ktx2',
   'assets/vrm/tex/A/10.ktx2',
   'assets/vrm/tex/A/11.ktx2',

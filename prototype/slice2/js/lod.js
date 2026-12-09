@@ -10,7 +10,49 @@ const s2l = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0
 
 // geo：索引つきの BufferGeometry（position・normal・uv・color・skinIndex・skinWeight・aKind・aLine、モーフ可）
 // o：{ sample(u, v) → [r, g, b, a]（0〜255、sRGB）, white: [u, v], keep: 残す三角形の割合, maxErr: 潰す誤差の上限（形の単位＝m の RMS）, pad: 押し出しの上限 }
+// ── 焼いた殻（docs/121 A-17）：lineHull の結果は、入力（全部の属性・索引・設定の数）が同じなら毎回同じ。素材を作る時に焼いて（tools/hull_bake.js）同梱し、起動では作らずに組み立て直す。
+//   焼いた物は「残した元の頂点の番号（src）・位置・法線（・線の色・UV）・三角形の索引・統計」。ほかの属性（骨の重み・UV・色・モーフ）は入力から src で取り直す＝作った物と同じ配列になる。
+//   入力の指紋（FNV-1a、2 本）が合わなければ今までどおり作る（服や見た目が変わっても正しい）。?nohullbake で焼いた物を使わない
+export const HULL = { map: new Map(), rec: (typeof window !== 'undefined' && window.__hullRec) ? [] : null, hit: 0, miss: 0, ms: 0 };   // rec：焼きの道具（tools/hull_bake.js）が起動の前に window.__hullRec を立てると、作った殻を全部ためる
+const fnv = (h1, h2, u8) => { for (let i = 0; i < u8.length; i++) { const c = u8[i]; h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); } return [h1 >>> 0, h2 >>> 0]; };
+function hullKey(geo, o) {
+  let h = [2166136261, 3735928559]; const te = new TextEncoder(), bytes = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  const opt = {}; for (const k of Object.keys(o).sort()) if (typeof o[k] !== 'function' && k !== 'bake') opt[k] = o[k];
+  h = fnv(h[0], h[1], te.encode(JSON.stringify(opt)));
+  for (const name of Object.keys(geo.attributes).sort()) { const a = geo.attributes[name]; h = fnv(h[0], h[1], te.encode(name + ':' + a.itemSize + ':' + a.count + ':' + a.array.constructor.name)); h = fnv(h[0], h[1], bytes(a.array)); }
+  h = fnv(h[0], h[1], bytes(geo.index.array));
+  return h[0].toString(16).padStart(8, '0') + h[1].toString(16).padStart(8, '0');
+}
+// 焼いた束（assets/vrm/hull/<A|B|C>.bin）を読む：[u32 JSON の長さ][JSON][4 の倍数へ詰め][中身]。JSON＝[{ k, m, n, body, st, o: { src, pos, nor, col?, uv?, idx } }]（o は中身の先頭からのバイト位置）
+const HULLP = {};
+export function loadHullBake(key, base = 'assets/vrm/hull/') {
+  if (HULLP[key]) return HULLP[key];
+  if (typeof location !== 'undefined' && /[?&]nohullbake\b/.test(location.search)) return (HULLP[key] = Promise.resolve(0));
+  return (HULLP[key] = fetch(base + key + '.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).then((ab) => { if (!ab) return 0;
+    const jl = new DataView(ab).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, jl))), d0 = (4 + jl + 3) & ~3;
+    for (const e of J) { const v = (T, off, len) => new T(ab, d0 + off, len); HULL.map.set(e.k, { m: e.m, n: e.n, st: e.st, src: v(Int32Array, e.o.src, e.m), pos: v(Float32Array, e.o.pos, e.m * 3), nor: v(Float32Array, e.o.nor, e.m * 3),
+      col: e.o.col != null ? v(Float32Array, e.o.col, e.m * 3) : null, uv: e.o.uv != null ? v(Float32Array, e.o.uv, e.m * 2) : null, idx: e.big ? v(Uint32Array, e.o.idx, e.n) : v(Uint16Array, e.o.idx, e.n) }); }
+    return J.length; }).catch(() => 0));
+}
+function fromBake(geo, B) {
+  const out = new THREE.BufferGeometry(), m = B.m, src = B.src;
+  for (const name in geo.attributes) { const a = geo.attributes[name], sz = a.itemSize, arr = new a.array.constructor(m * sz); for (let i = 0; i < m; i++) for (let k = 0; k < sz; k++) arr[i * sz + k] = a.getComponent(src[i], k); out.setAttribute(name, new THREE.BufferAttribute(arr, sz, a.normalized)); }
+  out.attributes.position.array.set(B.pos); out.attributes.normal.array.set(B.nor); if (B.col && out.attributes.color) out.attributes.color.array.set(B.col); if (B.uv && out.attributes.uv) out.attributes.uv.array.set(B.uv);
+  if (geo.morphAttributes.position) { for (const name in geo.morphAttributes) out.morphAttributes[name] = geo.morphAttributes[name].map((a) => { const arr = new Float32Array(m * 3); for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.getComponent(src[i], k); return new THREE.BufferAttribute(arr, 3); }); out.morphTargetsRelative = geo.morphTargetsRelative; }
+  out.setIndex(new THREE.BufferAttribute(B.idx.slice(), 1)); out.userData.lod = Object.assign({}, B.st, { baked: true }); return out;
+}
 export function lineHull(geo, o) {
+  const t0 = performance.now(), hk = (HULL.map.size || HULL.rec) ? hullKey(geo, o) : null, B = hk && !HULL.rec ? HULL.map.get(hk) : null;
+  if (B) { HULL.hit++; const r = fromBake(geo, B); HULL.ms += performance.now() - t0;
+    if (typeof window !== 'undefined' && window.__hullCheck) { const c = lineHullMake(geo, o), d = { k: hk, attr: {}, idx: 0, verts: r.attributes.position.count, tris: r.index.count / 3 };   // 確かめ：作った物と焼いた物の、全部の属性の最大の差と、索引の違う数
+      for (const nm in c.attributes) { const a = c.attributes[nm].array, b2 = r.attributes[nm] ? r.attributes[nm].array : null; let mx = b2 && b2.length === a.length ? 0 : Infinity; if (b2 && b2.length === a.length) for (let i = 0; i < a.length; i++) mx = Math.max(mx, Math.abs(a[i] - b2[i])); d.attr[nm] = mx; }
+      const ia = c.index.array, ib = r.index.array; d.idx = ia.length === ib.length ? ia.reduce((s, v, i) => s + (v !== ib[i] ? 1 : 0), 0) : -1; d.idxType = ia.constructor.name === ib.constructor.name; (HULL.check = HULL.check || []).push(d); }
+    return r; }
+  HULL.miss++; const r = lineHullMake(geo, o); HULL.ms += performance.now() - t0;
+  if (HULL.rec && hk) HULL.rec.push({ k: hk, key: o.bake || '?', body: !!o.body, out: r });
+  return r;
+}
+function lineHullMake(geo, o) {
   const P = geo.attributes.position, N = geo.attributes.normal, UV = geo.attributes.uv, COL = geo.attributes.color, SI = geo.attributes.skinIndex, SW = geo.attributes.skinWeight, KD = geo.attributes.aKind;
   const I0 = geo.index.array, n0 = P.count;
   // ── 頂点ごとの線の色（テクスチャ×頂点色、リニア）と、三角形ごとの透明の判定（元の線は alphaTest で抜けていた所） ──
@@ -89,6 +131,6 @@ export function lineHull(geo, o) {
   const OP = out.attributes.position, ON = out.attributes.normal, OC = out.attributes.color, OU = out.attributes.uv;
   for (let i = 0; i < m; i++) { const w = used[i], pd = o.body ? 0 : Math.min(o.pad, err[w] * 0.5); OP.setXYZ(i, pos[w * 3] + nor[w * 3] * pd, pos[w * 3 + 1] + nor[w * 3 + 1] * pd, pos[w * 3 + 2] + nor[w * 3 + 2] * pd); ON.setXYZ(i, nor[w * 3], nor[w * 3 + 1], nor[w * 3 + 2]); if (o.body) continue; OC.setXYZ(i, wc[w * 3], wc[w * 3 + 1], wc[w * 3 + 2]); OU.setXY(i, o.white[0], o.white[1]); }
   if (geo.morphAttributes.position) { for (const name in geo.morphAttributes) out.morphAttributes[name] = geo.morphAttributes[name].map((a) => { const arr = new Float32Array(m * 3); for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.getComponent(rep[used[i]], k); return new THREE.BufferAttribute(arr, 3); }); out.morphTargetsRelative = geo.morphTargetsRelative; }
-  out.setIndex(idx); st.out = idx.length / 3; out.userData.lod = st;
+  out.setIndex(idx); st.out = idx.length / 3; out.userData.lod = st; out.userData.src = Int32Array.from(used, (w) => rep[w]);   // 焼き（docs/121 A-17）：残した元の頂点の番号
   return out;
 }

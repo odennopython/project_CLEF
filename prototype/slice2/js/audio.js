@@ -146,6 +146,7 @@
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     try { if (!A._mkctx && navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* 古い Safari には無い */ }   // 消音スイッチに従う（docs/01 2026-12-01）
     ctx = A._mkctx ? A._mkctx() : new AC({ latencyHint: 'interactive' });
+    try { localStorage.setItem('kz.audio.rate', String(ctx.sampleRate)); } catch (e) { /* 覚えられなくても動く */ }   // 次の起動の触れる前の展開（docs/121 A-17）
     // 出口（docs/122 §9.9）：master → リミッタ（DynamicsCompressor：−4dBFS から 20:1、立ち上がり 1ms、戻り 100ms。先読み 6ms は実装の内）→ 自動の持ち上げを打ち消す → 軟らかい天井（tanh、±1 で 0.87＝−1.2dBFS）→ 出力。
     //   旧は tanh の天井（0.97）だけで、被弾・とどめ・予兆が同じコマに重なると天井に当たって歪んだ（§4.3 の 12）。小さい音の通り（約 1.2 倍）は旧と同じ
     const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);
@@ -177,12 +178,23 @@
   const url = (n, dir) => BASE + (dir || 'sfx') + '/' + n + (dir === 'bgm' ? '.m4a' : '.mp3');   // 曲は AAC（iOS の本来の形。継ぎ目は小節の頭）、効果音・床は MP3
   const fetched = {};   // 圧縮のまま先に取っておく（展開は文脈ができてから）。小さい（1 個 3〜30KB）
   function prefetch(n) { if (fetched[n] || buf[n]) return fetched[n]; fetched[n] = fetch(url(n)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); return fetched[n]; }
+  // 触れる前の展開（docs/121 A-17）：最初の戦いの音（CORE1）は、タイトルの間に OfflineAudioContext で PCM に展開しておく。文脈（ctx）は触れた時にしか作れない（iOS・Chrome の自動再生の決まり）。
+  //   標本化周波数は、前に触れて作った文脈の周波数（端末に覚える。初めての起動は 48000Hz＝iPhone の出力）で展開し、触れて作った文脈が同じ周波数ならそのまま使う。
+  //   違えば捨てて、今までどおり ctx で展開し直す（音は一切変わらない）。?nopredec で切る
+  const PRE_RATE = (() => { try { return +localStorage.getItem('kz.audio.rate') || 48000; } catch (e) { return 48000; } })(), pre = {}; let preCtx = null;
+  function predecode(n) {
+    if (pre[n] || buf[n] || ctx || /[?&]nopredec\b/.test(location.search)) return; const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return;
+    pre[n] = prefetch(n).then((ab) => { if (!ab || ctx) return null; try { preCtx = preCtx || new OAC(1, 1, PRE_RATE); } catch (e) { return null; }
+      return new Promise((res) => { try { const p = preCtx.decodeAudioData(ab.slice(0), res, () => res(null)); if (p && p.catch) p.catch(() => res(null)); } catch (e) { res(null); } }); });   // slice：展開は元の ArrayBuffer を手放すので、写しを渡す（周波数が違った時に ctx で展開し直す元を残す）
+  }
+  A.preStat = () => ({ n: Object.keys(pre).length, rate: PRE_RATE, used: A._preUsed || 0 });
   function decode(n) {
     if (buf[n] || loading[n]) return loading[n] || Promise.resolve(buf[n]);
     loading[n] = (async () => {
-      const ab = await prefetch(n); delete fetched[n];
-      if (!ab || !ctx) { MISSING.push(n); return null; }
-      const b = await new Promise((res) => { try { const p = ctx.decodeAudioData(ab, res, () => res(null)); if (p && p.catch) p.catch(() => res(null)); } catch (e) { res(null); } });
+      let b = null; if (pre[n] && ctx && ctx.sampleRate === PRE_RATE) { b = await pre[n]; if (b) A._preUsed = (A._preUsed || 0) + 1; } delete pre[n];
+      const ab = b ? null : await prefetch(n); delete fetched[n];
+      if (!b && (!ab || !ctx)) { MISSING.push(n); return null; }
+      if (!b) b = await new Promise((res) => { try { const p = ctx.decodeAudioData(ab, res, () => res(null)); if (p && p.catch) p.catch(() => res(null)); } catch (e) { res(null); } });
       if (!b) { MISSING.push(n); return null; }
       // 頭の無音（MP3 の符号化の遅れ。Safari は飛ばさないことがある）を測って、鳴らす時に飛ばす＝入力から音までを遅らせない
       const d = b.getChannelData(0); let pk = 0; for (let i = 0; i < Math.min(d.length, 8192); i++) pk = Math.max(pk, Math.abs(d[i]));
@@ -703,7 +715,7 @@
       else { const p = JSON.parse(localStorage.getItem('ride.opts') || '{}'); if (p.music != null) vol.music = +p.music; if (p.sfx != null) vol.sfx = +p.sfx; } } catch (e) { /* */ }
     // 起動を遅らせない：最初の触れまでに要る小さな音（戦いの芯）だけを、読み込みが落ち着いてから圧縮のまま取っておく（展開は触れた後）
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
-    setTimeout(() => idle(() => CORE1.forEach(prefetch)), 2500);
+    setTimeout(() => CORE1.forEach((n) => { prefetch(n); predecode(n); }), 2500);   // docs/121 A-17：取るだけでなく、触れる前に展開もしておく（展開は主の糸の外。暇を待つと、タイトルの描画が続く間は呼ばれなかった）
     const first = () => A.unlock();
     ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach((e) => window.addEventListener(e, first, { capture: true, passive: true }));
     const onVis = () => {
