@@ -52,6 +52,7 @@ const SCREENS = {
     const { p, errs } = await open(b, VW, VH, 2, sc.q, { init });
     try { await sc.run(p); if (altCss) { await p.evaluate((c) => { const st = document.createElement('style'); st.textContent = c; document.head.appendChild(st); }, altCss); await wait(p, 400); } } catch (e) { errs.push('RUN ' + e.message); }
     await p.screenshot({ path: path.join(OUT, `${TAG}_${name}${process.env.SIZE ? '_' + process.env.SIZE : ''}.jpg`), type: 'jpeg', quality: 84 });
+    await require('./p3_dump').save(p, path.join(OUT, `${TAG}_${name}.jpg`));   // TXT=1：見えている文字を .txt.json に（docs/129）
     rep[name] = errs.length; console.log(name, 'errs=' + errs.length, errs.slice(0, 2).join(' / ').slice(0, 300));
     await p.context().close(); }
   await b.close();

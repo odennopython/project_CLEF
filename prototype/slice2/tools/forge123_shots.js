@@ -65,7 +65,7 @@ const GROUPS = [
       const r = await G.shots[n](p, { TEN }).catch((e) => 'ERR ' + e.message.split('\n')[0]);
       if (r === 'skip') { rep.push(n + ' （口が無いので飛ばした）'); continue; }
       await p.waitForTimeout(1300);
-      await p.screenshot({ path: path.join(OUT, TAG + '_' + n + '.png') });
+      await p.screenshot({ path: path.join(OUT, TAG + '_' + n + '.png') }); await require('./p3_dump').save(p, path.join(OUT, TAG + '_' + n + '.png'));   // TXT=1：見えている文字（docs/129）
       rep.push(n + (r ? ' ' + r : '') + ' errs=' + (errs.length - e0) + (errs.length > e0 ? ' ' + errs.slice(e0, e0 + 2).join(' / ') : ''));
       await closeAll(p); await p.waitForTimeout(400);
     }
