@@ -66,7 +66,9 @@ CURRENT = dict(
     cardK=100, cardJ=300,               # 選び札（戻らない天井）
     packs=((120, 160), (650, 800), (1400, 1600), (4200, 4500)),
     starter=0,                          # 初めての購入の包み（1 回だけ・期限なし）：0＝無し
+    st_pts=((1, 1.0), (10, 1.3), (30, 1.5), (60, 1.6)),   # 命と構えの折れ線（main の js/meta.js STAT、0a3f384 で前寄せに）
 )
+CURRENT_LINEAR = dict(CURRENT, st_pts=None)   # docs/120 §0〜§5 の比べで「今の値」としていた直線の版
 
 # 日本の App Store で選べる値段（Apple「App Store の価格設定に関する最大のアップグレード」2022-12：最低 50 円、2,000 円までは 10 円刻み、
 #   2,000〜15,000 円は 100 円刻み。下 2 桁が 80・90 の値段も選べる、とあるが、2,000 円より上で x,980 があるかは表が画像で読めず未確認）
@@ -84,13 +86,16 @@ def make_packs(yen1, bulk):
         out.append((n * 100, snap_yen(yen1 * n * (1 - d))))
     return tuple(out)
 
-# 推す案（docs/120 §0）。模型の上位の方向に沿い、オーナーの仕様（終盤の Lv の重さ）と倫理の枠（包みの最大）で丸めた
-REC_G = dict(xp_k=1.25, xp_q=0.5, st_A=0.6, st_r=0.6, tm_first=2.0, tm_again=0.5, tm_mile=1.0, ten=800,
+# 推す案（docs/120 §10 で改めた最終）。模型の上位の方向に沿い、統括の判断（終盤は「数十戦で 1 Lv」＝xp_k 0.8）と倫理の枠（包みの最大）で丸めた。
+# 初回クリアは今のまま（命と構えの折れ線が序盤を既に厚くしたので、2 倍は「満足に敏い継続」の場面で今の main を下回った）
+REC_G = dict(xp_k=0.8, xp_q=0.5, st_A=0.6, st_r=0.6, tm_first=1.0, tm_again=0.5, tm_mile=1.0, ten=800,
              r3=8.0, r4=1.8, r5=0.2, cardK=80, cardJ=300, yen1=120, bulk=0.0, starter=0)
 REC_PACKS = ((100, 120), (800, 980), (1600, 1900), (4000, 4500))   # 一振り・十振り・十振り 2 回・十振り 5 回（ten=800 に揃える）
 
+REC_STAT = ((1, 1.0), (10, 1.3), (30, 1.5), (60, 1.6))   # 命と構え：main の折れ線のまま（docs/120 §10。冪の式より上だった）
+
 def rec_theta():
-    th = theta_from(REC_G); th['packs'] = REC_PACKS; return th
+    th = theta_from(REC_G); th['packs'] = REC_PACKS; th['st_pts'] = REC_STAT; return th
 
 GRID = dict(
     xp_k=[0.6, 0.8, 1.0, 1.25, 1.5],
@@ -112,9 +117,9 @@ GRID = dict(
 )
 
 def theta_from(g):
-    """格子の点 → 模擬の変数"""
+    """格子の点 → 模擬の変数（命と構えは冪の式。折れ線は th['st_pts'] を後から置く）"""
     r3, r4, r5 = g['r3'], g['r4'], g['r5']
-    th = dict(CURRENT)
+    th = dict(CURRENT, st_pts=None)
     th.update({k: g[k] for k in ('xp_k', 'xp_q', 'st_A', 'st_r', 'tm_first', 'tm_again', 'tm_mile', 'ten', 'cardK', 'cardJ', 'starter')})
     th['r'] = (100.0 - 30.0 - r3 - r4 - r5, 30.0, r3, r4, r5)
     th['packs'] = make_packs(g['yen1'], g['bulk'])
@@ -130,6 +135,7 @@ POP = dict(
     pi_pay=0.10,                        # 払いうる人の割合（買う画面で選ぶかは下の効用で決まる）。90 日の課金率が 2〜4% になるように置いた
     budget_med=1500.0, budget_sig=1.2,  # 払いうる人の 30 日の予算（円）：対数正規。平均 約 3,100 円、上位 1% 約 2.4 万円
     vuln=0.05,                          # 払いうる人のうち、使いすぎやすい人（予算 ×4・値段に鈍い ×0.4）。害の項で重く数える
+    vuln_budget=4.0, vuln_ap=0.4,
     planner=0.5,                        # 十振りまで貯める人の割合（残りは一振りずつ打つ）
     skill_mu=0.0, skill_sd=1.0,
 )
@@ -174,7 +180,12 @@ def need_table(th):
     return need
 
 def stat_of(th, lv):
-    return 1.0 + th['st_A'] * ((np.clip(lv, 1, MAXLV) - 1) / (MAXLV - 1)) ** th['st_r']
+    """命と構えの倍。th['st_pts'] があれば折れ線（js/meta.js の STAT と同じ形：[[Lv, 倍], …]）、無ければ 1 + A×((L−1)/59)^r"""
+    lv = np.clip(lv, 1, MAXLV)
+    if th.get('st_pts'):
+        xs, ys = zip(*th['st_pts'])
+        return np.interp(lv, xs, ys)
+    return 1.0 + th['st_A'] * ((lv - 1) / (MAXLV - 1)) ** th['st_r']
 
 # ═════════════════════════ 5. 模擬 ═════════════════════════
 def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
@@ -191,8 +202,8 @@ def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
     planner = rng0.random(N) < P['planner']
     budget = np.exp(rng0.normal(math.log(P['budget_med']), P['budget_sig'], N))
     vuln = payer & (rng0.random(N) < P['vuln'])
-    budget = np.where(vuln, budget * 4, budget)
-    a_p = np.where(vuln, B['a_p'] * 0.4, B['a_p'])
+    budget = np.where(vuln, budget * P['vuln_budget'], budget)
+    a_p = np.where(vuln, B['a_p'] * P['vuln_ap'], B['a_p'])
     frail = rng0.gamma(0.6, 1 / 0.6, N)                         # 人ごとの離れやすさ（ジャンルが合わない人は経済と無関係に早く離れる）。平均 1
     gm = 1.0 + 0.5 * sig(skill - 0.5)                           # 決めの格の平均の倍（bot は 1.3〜1.4、人はそれより低い、docs/117 §2.2）
     p_day = np.array(P['p_day'])[ftype]; m_sess = np.array(P['sess'])[ftype]; m_runs = np.array(P['runs'])[ftype]
