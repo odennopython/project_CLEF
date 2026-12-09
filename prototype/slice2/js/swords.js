@@ -33,6 +33,9 @@
   };
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
   const CAP = { win: 0.15, pct: 0.20, pow: 1.5 };
+  // 1 行の短い形（鍛冶の結果に大きく出す）
+  const SHORT = { tama: (v) => `玉鋼の取り分 ＋${v}（倒すたび）`, guard: (v) => `傷が浅い −${pc(v)}%`, win: (v) => `弾きやすい（受け付ける時間 ＋${pc(v)}%）`, par: (v) => `弾きの崩し ＋${pc(v)}%`,
+    cut: (v) => `斬りの崩し ＋${pc(v)}%`, ctr: (v) => `反撃の崩し ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => `弾くと命が戻る ＋${v}` };
   // ───────────────────────── 刀の表（35 振り）。pow＝威力（崩し量への倍率＝とどめまでの速さ）。見た目：steel 地鉄、hamon 刃文、tsuba 鍔の色と形、saya 鞘、ito 柄巻 ─────────────────────────
   //   hamon：sugu 直刃／notare のたれ／gunome 互の目／choji 丁子／midare 乱れ／hitatsura 皆焼／fuji 富士見西行（山の形が並ぶ）
   //   tsubaS：maru 丸／mokko 木瓜／kaku 角／aoi 葵／kiku 菊。sukashi＝透かしの数
@@ -193,6 +196,7 @@
       default: return 0.3;
     }
   };
+  const fitOf = (s) => (s.tier >= 2 ? (s.look.bright ? '#f2d27a' : '#d8b45e') : s.tier === 1 ? mix(s.look.tsuba, '#c09a52', 0.55) : mix(s.look.tsuba, '#000000', 0.1));   // 縁・頭・鯉口・鐺の金具
   function drawSword(ctx, s, x, y, len, o) {
     o = o || {}; const T = TIERS[s.tier], Lk = s.look, sil = !!o.sil, drawn = o.drawn == null ? 1 : o.drawn, seed = (s.i || 0) * 1.37;
     const sori = len * 0.035, w0 = len * 0.046 * (s.id === 'yamadachi' ? 1.25 : 1), N = 64;
@@ -227,18 +231,25 @@
       if (o.glint != null && o.glint > 0 && o.glint < 1) { ctx.save(); path(back, edge); ctx.clip(); ctx.globalCompositeOperation = 'lighter'; const gx = x - len * (1.1 * o.glint - 0.05), gg = ctx.createLinearGradient(gx - 40, 0, gx + 40, 0); gg.addColorStop(0, 'rgba(255,255,255,0)'); gg.addColorStop(0.5, 'rgba(255,255,255,.95)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gg; ctx.fillRect(gx - 40, y - len * 0.2, 80, len * 0.4); ctx.restore(); }
     }
     ctx.restore();
-    // 鎺・鍔・柄（bare＝鍛冶の途中の刀身だけ）
+    // 鎺・鍔・柄（bare＝鍛冶の途中の刀身だけ）。段が上がるほど拵えが凝る：侍刀＝鉄の金具、名刀＝真鍮、宝刀より上＝金の金具と目貫、国宝刀より上＝大きな鍔と金の縁取り
     if (!o.bare) {
-    const tw = Math.max(5, len * 0.013), th = w0 * 2.4, hx = x;
-    if (!sil) { ctx.fillStyle = '#d9b25c'; ctx.fillRect(hx - len * 0.03, y - 1, len * 0.03, w0 * 1.02 + 1); }
+    const tier = s.tier, fit = fitOf(s), tw = Math.max(4, len * (0.012 + 0.003 * tier)), th = w0 * (2.2 + 0.18 * tier), hx = x;
+    if (!sil) { ctx.fillStyle = tier >= 2 ? '#e6c36a' : '#c9a75a'; ctx.fillRect(hx - len * 0.03, y - 1, len * 0.03, w0 * 1.02 + 1); }
     ctx.fillStyle = sil ? 'rgba(255,248,238,.12)' : Lk.tsuba; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(hx, y + w0 / 2 - th / 2, tw, th, 2); else ctx.rect(hx, y + w0 / 2 - th / 2, tw, th); ctx.fill();
-    if (!sil) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(hx + 1, y + w0 / 2 - th / 2 + 2, 1.2, th - 4); }
-    const tl = len * 0.3, ty = y + w0 * 0.08, tH = w0 * 0.92, tx = hx + tw;
+    if (!sil) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(hx + 1, y + w0 / 2 - th / 2 + 2, 1.2, th - 4); if (tier >= 3) { ctx.strokeStyle = fit; ctx.lineWidth = 1; ctx.strokeRect(hx + 0.5, y + w0 / 2 - th / 2 + 0.5, tw - 1, th - 1); } }
+    const tl = len * 0.3, ty = y + w0 * 0.04, tH = w0 * 1.0, tx = hx + tw;
     if (sil) { ctx.fillStyle = 'rgba(255,248,238,.10)'; ctx.fillRect(tx, ty, tl, tH); }
-    else { ctx.fillStyle = '#efe9dc'; ctx.fillRect(tx, ty, tl, tH);   // 鮫皮
-      ctx.save(); ctx.beginPath(); ctx.rect(tx, ty, tl, tH); ctx.clip(); ctx.fillStyle = Lk.ito; const step = tH * 1.05;   // 柄巻の菱
-      for (let k = 0; k < tl / step + 1; k++) { const cx = tx + k * step; ctx.beginPath(); ctx.moveTo(cx - step * 0.1, ty); ctx.lineTo(cx + step * 0.5, ty + tH * 0.5); ctx.lineTo(cx - step * 0.1, ty + tH); ctx.lineTo(cx + step * 0.25, ty + tH); ctx.lineTo(cx + step * 0.85, ty + tH * 0.5); ctx.lineTo(cx + step * 0.25, ty); ctx.closePath(); ctx.fill(); }
-      ctx.restore(); ctx.fillStyle = mix(Lk.tsuba, '#000000', 0.2); ctx.fillRect(tx, ty - 1, len * 0.02, tH + 2); ctx.fillRect(tx + tl - len * 0.022, ty - 1.5, len * 0.022, tH + 3); }
+    else {
+      ctx.save(); ctx.beginPath(); ctx.rect(tx, ty, tl, tH); ctx.clip();
+      ctx.fillStyle = Lk.ito; ctx.fillRect(tx, ty, tl, tH);   // 柄巻（地の色）
+      const step = tH * 1.1; ctx.fillStyle = '#efe9dc';   // 巻きの間から見える鮫皮（小さな菱）
+      for (let k = 0; k < tl / step + 1; k++) { const cx = tx + k * step + step * 0.5, cy = ty + tH * 0.5, a = step * 0.2, b = tH * 0.22; ctx.beginPath(); ctx.moveTo(cx - a, cy); ctx.lineTo(cx, cy - b); ctx.lineTo(cx + a, cy); ctx.lineTo(cx, cy + b); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = mix(Lk.ito, '#ffffff', 0.35); ctx.lineWidth = 0.7; for (let k = 0; k < tl / step + 1; k++) { const cx = tx + k * step; ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + step, ty + tH); ctx.moveTo(cx, ty + tH); ctx.lineTo(cx + step, ty); ctx.stroke(); }
+      if (tier >= 2) { ctx.fillStyle = fit; ctx.beginPath(); ctx.ellipse(tx + tl * 0.46, ty + tH * 0.5, tH * 0.55, tH * 0.28, 0, 0, Math.PI * 2); ctx.fill(); }   // 目貫
+      ctx.restore();
+      ctx.fillStyle = fit; ctx.fillRect(tx, ty - 1, len * 0.022, tH + 2);   // 縁
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx + tl - len * 0.026, ty - 1.5, len * 0.03, tH + 3, 2); else ctx.rect(tx + tl - len * 0.026, ty - 1.5, len * 0.03, tH + 3); ctx.fill();   // 頭
+      if (tier >= 3) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(tx + tl - len * 0.022, ty, 1, tH); } }
     }
     // 鞘：抜いている途中（drawn < 1）は、鯉口が鎺から切先の方へ滑って離れていく
     if (vis < 1) { ctx.globalAlpha *= vis > 0.9 ? (1 - vis) / 0.1 : 1; drawSaya(ctx, s, x - len * vis, y, len, sil, P0, W, w0, x); }
@@ -251,10 +262,18 @@
     const sp = [], sp2 = [], L1 = len * 1.04; for (let i = 0; i <= 40; i++) { const xx = koi - L1 * i / 40, uu = clamp((x0 - xx) / len, 0, 1.06), p = P0(Math.min(uu, 1)), w = W(Math.min(uu, 0.85)) + w0 * 0.26; sp.push([xx, p[1] - w0 * 0.16]); sp2.push([xx, p[1] + w]); }
     ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (const p of sp) ctx.lineTo(p[0], p[1]); const e = sp2[40], b = sp[40]; ctx.quadraticCurveTo(b[0] - w0 * 0.9, (b[1] + e[1]) / 2, e[0], e[1]); for (let i = 40; i >= 0; i--) ctx.lineTo(sp2[i][0], sp2[i][1]); ctx.closePath();
     const sg = ctx.createLinearGradient(0, y - len * 0.06, 0, y + w0 * 1.4); sg.addColorStop(0, sil ? 'rgba(255,248,238,.12)' : mix(Lk.saya, '#ffffff', 0.28)); sg.addColorStop(0.32, sil ? 'rgba(255,248,238,.1)' : Lk.saya); sg.addColorStop(1, sil ? 'rgba(255,248,238,.08)' : mix(Lk.saya, '#000000', 0.5)); ctx.fillStyle = sg; ctx.fill();
-    if (!sil) { ctx.save(); ctx.clip(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.beginPath(); sp.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1] + w0 * 0.3) : ctx.moveTo(p[0], p[1] + w0 * 0.3))); ctx.stroke(); ctx.restore();   // 漆の照り
-      ctx.fillStyle = '#c8a050'; const k0 = sp[0], k1 = sp2[0]; ctx.fillRect(k0[0] - 4, k0[1], 4, k1[1] - k0[1]);   // 鯉口の金具
-      const kg = sp[34], kg2 = sp2[34]; ctx.fillStyle = mix(Lk.saya, '#c8a050', 0.6); ctx.fillRect(kg[0] - 2, kg[1], 3, kg2[1] - kg[1]);
-      ctx.fillStyle = mix(Lk.ito, '#000000', 0.1); const kr = sp[8], kr2 = sp2[8]; ctx.fillRect(kr[0] - 7, kr[1] - 1, 7, kr2[1] - kr[1] + 2); }   // 栗形の下緒
+    if (!sil) { const tier = s.tier, fit = fitOf(s);
+      ctx.save(); ctx.strokeStyle = 'rgba(255,248,238,.28)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.clip();
+      ctx.globalAlpha = 0.22; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.beginPath(); sp.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1] + w0 * 0.3) : ctx.moveTo(p[0], p[1] + w0 * 0.3))); ctx.stroke(); ctx.globalAlpha = 1;   // 漆の照り
+      const band = (i0, wd) => { const a = sp[i0], b = sp2[i0]; ctx.fillRect(a[0] - wd, a[1] - 1, wd, b[1] - a[1] + 2); };
+      if (tier >= 2) { ctx.fillStyle = fit; band(14, 2); band(26, 2); }   // 金の帯
+      if (tier >= 3) { ctx.fillStyle = fit; for (let k = 0; k < 18 + 10 * (tier - 3); k++) { const i0 = 3 + Math.floor(((k * 0.618) % 1) * 34), a = sp[i0], b = sp2[i0], yy = a[1] + (b[1] - a[1]) * (0.25 + 0.5 * ((k * 0.37) % 1)); ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(a[0] - ((k * 3.1) % 5), yy, 0.7 + (k % 3) * 0.35, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }   // 蒔絵の金の粒
+      ctx.restore();
+      ctx.fillStyle = fit; const k0 = sp[0], k1 = sp2[0]; ctx.fillRect(k0[0] - 4, k0[1], 4, k1[1] - k0[1]);   // 鯉口
+      if (tier >= 1) { const e0 = sp[40], e1 = sp2[40], c0 = sp[36]; ctx.save(); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(e0[0], e0[1]); ctx.quadraticCurveTo(e0[0] - w0 * 0.9, (e0[1] + e1[1]) / 2, e1[0], e1[1]); ctx.lineTo(sp2[36][0], sp2[36][1]); ctx.closePath(); ctx.fillStyle = fit; ctx.fill(); ctx.restore(); }   // 鐺
+      const kr = sp[8], kr2 = sp2[8]; ctx.fillStyle = mix(Lk.ito, '#000000', 0.1); ctx.fillRect(kr[0] - 6, kr2[1] - 1, 6, 3);   // 栗形
+      ctx.strokeStyle = Lk.ito; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(kr[0] - 3, kr2[1] + 1); ctx.bezierCurveTo(kr[0] - len * 0.04, kr2[1] + w0 * 1.6, kr[0] - len * 0.1, kr2[1] + w0 * 1.2, kr[0] - len * 0.16, kr2[1] + w0 * 0.5); ctx.stroke();   // 下緒
+      if (tier >= 3) { ctx.fillStyle = Lk.ito; ctx.beginPath(); ctx.ellipse(kr[0] - len * 0.16, kr2[1] + w0 * 0.5, 1.6, 2.6, 0.6, 0, Math.PI * 2); ctx.fill(); } }
   }
   // 鍔の正面（詳細の小窓）
   function drawTsuba(ctx, s, cx, cy, r, o) {
@@ -279,7 +298,7 @@
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },
     forEnemy, mods: () => MODS || makeMods(),
-    power: (id) => (BY[id] ? powOf(BY[id], W.togi(id)) : 1), powAt: (id, togi) => (BY[id] ? powOf(BY[id], togi || 0) : 1), abValue: (id) => (BY[id] ? abVal(BY[id], W.togi(id)) : 0), abText: (id, togi) => { const s = BY[id]; if (!s) return ''; return AB[s.ab].text(abVal(s, togi == null ? W.togi(id) : togi)); },
+    power: (id) => (BY[id] ? powOf(BY[id], W.togi(id)) : 1), powAt: (id, togi) => (BY[id] ? powOf(BY[id], togi || 0) : 1), abValue: (id) => (BY[id] ? abVal(BY[id], W.togi(id)) : 0), abShort: (id) => { const s = BY[id]; return s ? SHORT[s.ab](abVal(s)) : ''; }, abText: (id, togi) => { const s = BY[id]; if (!s) return ''; return AB[s.ab].text(abVal(s, togi == null ? W.togi(id) : togi)); },
     // 鍛冶から：持ち物に足す。被り＝研ぎ +1（上限 +5）。上限を越えた分は玉鋼に戻す（量は forge.js の REFUND）
     add: (id, refund) => { const s = BY[id]; if (!s) return null; const o = P.own[id]; let r;
       if (!o) { P.own[id] = { n: 1, togi: 0, at: Date.now() / 1000 | 0 }; r = { id, isNew: true, togi: 0, refund: 0 }; }

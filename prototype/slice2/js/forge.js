@@ -72,7 +72,7 @@
   const mark = (t) => `<span class="mk" aria-hidden="true">${'<i></i>'.repeat(t + 1)}</span>`;   // 段の印：短い横線 1〜5 本（色でなく形で分かる。docs/112 §3.3）
   const DPR = () => Math.min(2, window.devicePixelRatio || 1);
   const thumb = (s, w, h, o = {}) => { const c = document.createElement('canvas'), k = DPR(); c.width = Math.round(w * k); c.height = Math.round(h * k); c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'); x.scale(k, k);
-    const len = w * 0.7; W().drawSword(x, s, w * 0.74, h * 0.36, len, Object.assign({ glow: o.sil ? 0 : W().TIERS[s.tier].glow * 0.6 }, o)); return c; };
+    const len = w * 0.7; W().drawSword(x, s, w * 0.74, h * 0.3, len, Object.assign({ drawn: 0.42, glow: o.sil ? 0 : W().TIERS[s.tier].glow * 0.3 }, o)); return c; };   // 鞘から 4 割だけ抜いた姿：刃文・鞘・鍔・柄巻が 1 枚に入る
   // 層：前の層（ホームなど）を隠して重ねる。閉じたら戻す
   const stack = [];
   function sheet(cls, head, backLabel) {
@@ -100,7 +100,7 @@
       S.TIERS.forEach((T, ti) => { const list = S.TABLE.filter((s) => s.tier === ti), have = list.filter((s) => S.has(s.id)).length;
         const g = $('div', 'tier'); g.style.setProperty('--tc', T.ui); g.appendChild($('h3', '', `${mark(ti)}${T.name}<small>${have} / ${list.length}</small>`));
         for (const s of list) { const h = S.has(s.id), on = S.equipped().id === s.id, r = btn('row' + (h ? '' : ' no') + (on ? ' on' : ''), '', () => openDetail(s.id), { snd: 'ui_move' });
-          r.appendChild(thumb(s, 120, 24, { sil: !h })); r.appendChild($('span', 'nm', h ? s.name : '？？？')); r.appendChild($('span', 'tg', h && S.togi(s.id) ? '研ぎ ＋' + S.togi(s.id) : ''));
+          r.appendChild(thumb(s, 150, 36, { sil: !h })); r.appendChild($('span', 'nm', h ? s.name : '？？？')); r.appendChild($('span', 'tg', (on ? '<span class="eqt">使用中</span>' : '') + (h && S.togi(s.id) ? '研ぎ ＋' + S.togi(s.id) : '')));
           r.setAttribute('aria-label', h ? s.name : 'まだ持っていない' + T.name); g.appendChild(r); }
         body.appendChild(g); }); };
     draw(); L._redraw = draw; return L;
@@ -112,7 +112,7 @@
     const pv = document.createElement('canvas'); pv.className = 'pv'; body.appendChild(pv);
     const paintPv = () => { const k = DPR(), w = pv.clientWidth || 390, hh = pv.clientHeight || 360; pv.width = w * k; pv.height = hh * k; const x = pv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, hh);
       if (h) { const g = x.createRadialGradient(w * 0.5, hh * 0.46, 0, w * 0.5, hh * 0.46, hh * 0.5); g.addColorStop(0, S.rgba(T.heat, 0.1 + 0.05 * s.tier)); g.addColorStop(1, S.rgba(T.heat, 0)); x.fillStyle = g; x.fillRect(0, 0, w, hh); }
-      const len = Math.min(w * 0.84, hh * 1.1); x.save(); x.translate(w * 0.5, hh * 0.46); x.rotate(-0.42); S.drawSword(x, s, len * 0.375, -len * 0.05, len, { sil: !h, glow: h ? T.glow * 0.45 : 0 }); S.drawSaya(x, s, len * 0.34, len * 0.1, len * 0.98, !h); x.restore();
+      const len = Math.min(w * 0.76, hh * 0.95); x.save(); x.translate(w * 0.5, hh * 0.47); x.rotate(-0.36); S.drawSword(x, s, len * 0.375, -len * 0.05, len, { sil: !h, glow: h ? T.glow * 0.45 : 0 }); S.drawSaya(x, s, len * 0.34, len * 0.1, len * 0.98, !h); x.restore();
       S.drawTsuba(x, s, w - 48, hh - 44, 26, { sil: !h }); };
     requestAnimationFrame(paintPv);
     const nr = $('div', 'nmrow'); nr.appendChild($('div', 'nm', h ? s.name : '？？？')); if (h) nr.appendChild($('div', 'yomi', s.yomi)); body.appendChild(nr);
@@ -172,7 +172,7 @@
     const S = W(), P = S.state(); if (P.tK + P.tJ <= 0) return; const tier = P.tJ > 0 ? 4 : 3;
     const { body, bar, close } = sheet('kz-pick', '選び札', '後で選ぶ'); let sel = null; const rows = [];
     body.appendChild($('p', 'note', `打った回数が ${tier === 4 ? RULE.cardJ : RULE.cardK} 回に届きました。${S.TIERS[tier].name}を 1 振り選べます。（残りの札：国宝刀 ${P.tK} 枚・神器刀 ${P.tJ} 枚）`));
-    for (const s of S.TABLE.filter((x) => x.tier === tier)) { const r = btn('row', '', () => { sel = s.id; rows.forEach((x) => x.classList.toggle('on', x._id === sel)); ok.disabled = false; }, { snd: 'ui_move' }); r._id = s.id; r.appendChild(thumb(s, 120, 24)); r.appendChild($('span', 'nm', s.name)); r.appendChild($('span', 'tg', S.has(s.id) ? (S.togi(s.id) < 5 ? `研ぎ ＋${S.togi(s.id)} → ＋${S.togi(s.id) + 1}` : '研ぎは上限') : '')); rows.push(r); body.appendChild(r); }
+    for (const s of S.TABLE.filter((x) => x.tier === tier)) { const r = btn('row', '', () => { sel = s.id; rows.forEach((x) => x.classList.toggle('on', x._id === sel)); ok.disabled = false; }, { snd: 'ui_move' }); r._id = s.id; r.appendChild(thumb(s, 150, 36)); r.appendChild($('span', 'nm', s.name)); r.appendChild($('span', 'tg', S.has(s.id) ? (S.togi(s.id) < 5 ? `＋${S.togi(s.id)} → ＋${S.togi(s.id) + 1}` : '研ぎは上限') : '')); rows.push(r); body.appendChild(r); }
     const ok = btn('go', '<span>この刀を受け取る</span><i class="wind" aria-hidden="true"></i>', () => { if (!sel) return; if (tier === 4) { if (P.tJ <= 0) return; P.tJ--; } else { if (P.tK <= 0) return; P.tK--; } const prev = S.has(sel) ? S.togi(sel) : -1, rr = S.add(sel, (s) => RULE.refund[s.tier]); if (rr.refund) M().add('tama', rr.refund, 'forge:refund'); S.save(); close(); show([Object.assign({ tier, prev }, rr)], { reveal: true, eq0: S.equipped().id }); }, { h: 'heavy' });
     ok.disabled = true; bar.appendChild(ok);
   }
@@ -274,7 +274,7 @@
     let sx = 0, sy = 0; if (cur >= 0) { const dt = t - sk[cur].t, A0 = sk[cur].last ? 4 + 3 * best : 2 + shown; sx = A0 * Math.exp(-dt * 16) * Math.sin(dt * 95); sy = A0 * 0.6 * Math.exp(-dt * 16) * Math.cos(dt * 80); }
     if (t > pl.tq && t < pl.tq + 0.5) { const dt = t - pl.tq; sx += 6 * Math.exp(-dt * 10) * Math.sin(dt * 70); }
     x.save(); x.clearRect(0, 0, w, h); x.translate(sx, sy);
-    const inForge = !pl.reveal && t < pl.tr + 0.4, fireK = inForge ? sm(0, 0.6, t) * (0.65 + 0.35 * sm(0, Math.max(1, nS), cur + 1)) : 0;
+    const inForge = !pl.reveal && t < pl.tr + 0.4, fireK = inForge ? (0.7 + 0.3 * sm(0, 0.6, t)) * (0.65 + 0.35 * sm(0, Math.max(1, nS), cur + 1)) : 0;
     // 背景：炉の暗がり
     const bg = x.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#06040c'); bg.addColorStop(0.6, '#0f0816'); bg.addColorStop(1, '#1a0c10'); x.fillStyle = bg; x.fillRect(-20, -20, w + 40, h + 40);
     const fire = cmix(HEAT0, omen, cur >= 1 ? 0.85 : 0), flick = 0.82 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.1 + 1);
@@ -320,7 +320,7 @@
     // 十振り：最高の段の所で閃く
     pl.tBest.forEach((tb) => { const dt = t - tb; if (dt > 0 && dt < 0.8) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = rgba(TI[best].heat, 0.5 * Math.exp(-dt * 5)); x.fillRect(-20, -20, w + 40, h + 40); x.restore(); } });
     // 入り（黒から）
-    if (t < 0.5 && !pl.reveal) { x.fillStyle = `rgba(7,5,14,${(1 - t / 0.5).toFixed(3)})`; x.fillRect(-20, -20, w + 40, h + 40); }
+    if (t < 0.12 && !pl.reveal) { x.fillStyle = `rgba(7,5,14,${(0.5 * (1 - t / 0.12)).toFixed(3)})`; x.fillRect(-20, -20, w + 40, h + 40); }
     x.restore();
   }
   // 開封の画
@@ -368,11 +368,11 @@
       const at = (pl.jingi ? pl.tjEnd : pl.tr) + 0.7;
       if (t >= at && !st.resEl) { const r = pl.res[0], s = S.get(r.id), T = TI[s.tier], el = $('div', 'res'); el.style.setProperty('--tc', T.ui);
         const e0 = S.get(st.o.eq0 || S.equipped().id), pw = S.power(s.id);
-        const cmp = r.isNew && e0.id !== s.id ? `（使っている${e0.name}は ×${S.power(e0.id).toFixed(2)}）` : '';
+        const cmp = r.isNew && e0.id !== s.id ? `<span class="sub">使っている${e0.name}は ×${S.power(e0.id).toFixed(2)}</span>` : '';
         const state = r.isNew ? '新しく手に入れました'
           : r.refund ? `研ぎは上限です。玉鋼 ${r.refund} に戻しました`
-          : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}　威力 ×${S.powAt(s.id, Math.max(0, r.prev)).toFixed(2)} → ×${pw.toFixed(2)}`;
-        el.innerHTML = `<div class="tier">${mark(s.tier)}${T.name}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div><div class="info"><span class="st">${state}</span>威力 ×${pw.toFixed(2)}${cmp}<br>${S.AB[s.ab].name}：${S.abText(s.id)}</div>`;
+          : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ×${S.powAt(s.id, Math.max(0, r.prev)).toFixed(2)} → ×${pw.toFixed(2)}）`;
+        el.innerHTML = `<div class="tier">${mark(s.tier)}${T.name}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div><div class="info"><span class="st">${state}</span><span class="pw">威力 ×${pw.toFixed(2)}</span>${cmp}<span class="ab">${S.abShort(s.id)}</span></div>`;
         const bar = $('div', 'bar'); el.appendChild(bar);
         bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' }));
         if (S.equipped().id !== s.id) { const g = press($('button', 'go', '<span>この刀にする</span><i class="wind" aria-hidden="true"></i>'), () => { S.equip(s.id); g.innerHTML = '<span>使っている刀</span>'; g.disabled = true; }, { h: 'heavy' }); bar.appendChild(g); }
@@ -381,7 +381,7 @@
       return;
     }
     if (t >= pl.tGrid && !st.gridEl) { const g = $('div', 'grid'); ui.appendChild($('div', 'gt', '十振り')); pl.res.forEach((r) => { const s = S.get(r.id), T = TI[s.tier], c = $('div', 'cell'); c.style.setProperty('--tc', T.ui);
-      const cv = thumb(s, 120, 32, { glow: T.glow }); c.appendChild(cv); c.appendChild($('div', 'nm', `${mark(s.tier)}${s.name}<em>${r.isNew ? '新しい刀' : r.refund ? '玉鋼 +' + r.refund : '研ぎ ＋' + r.togi}</em>`)); c.appendChild($('div', 'ln')); g.appendChild(c); st.cells.push(c); });
+      const cv = thumb(s, 120, 34, { glow: T.glow }); c.appendChild(cv); c.appendChild($('div', 'nm', `${mark(s.tier)}${s.name}<em>${r.isNew ? '新しい刀' : r.refund ? '玉鋼 +' + r.refund : '研ぎ ＋' + r.togi}</em>`)); c.appendChild($('div', 'ln')); g.appendChild(c); st.cells.push(c); });
       ui.appendChild(g); st.gridEl = g; }
     st.cells.forEach((c, i) => { if (t >= pl.cellAt[i] && !c.classList.contains('on')) c.classList.add('on'); });
     if (t >= pl.tEnd && !st.resEl) { const el = $('div', 'res'); const bar = $('div', 'bar'); el.appendChild(bar); bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' })); again(st, bar); ui.appendChild(el); st.resEl = el; st.skip.classList.remove('on'); requestAnimationFrame(() => el.classList.add('on')); }
