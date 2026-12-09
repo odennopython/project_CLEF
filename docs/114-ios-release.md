@@ -15,6 +15,7 @@
 5. GitHub の Secrets に 5 つ入れる（§5.5）
 6. Actions で「iOS → TestFlight」を動かす（§5.6）
 7. iPhone の TestFlight で受け取って遊ぶ（§5.7）
+8. 審査に出す前に、素材の権利を決める（§9）。特に VRoid の見本（A・B・C）は、利用条件の原文を読み、ピクシブに確かめる。CC-BY の 1 曲（`bgm/s4.m4a`）は、差し替えるかどうかを決める
 
 ---
 
@@ -34,7 +35,7 @@ prototype/slice2（遊びの本体、Web 版と同じ物）
 |---|---|
 | `app/package.json` | Capacitor 8.6.3（core・ios・cli）、`capacitor-plugin-cdv-purchase` 13.20.0、`@capacitor/preferences` 8.0.1。版はすべて固定 |
 | `app/capacitor.config.json` | appId は仮の `com.example.kazekiri`（本物は Secrets の `IOS_BUNDLE_ID` で、CI の中だけ差し替える）。表示名「風切」。webDir `www`。起点 `capacitor://localhost`（**変えない**：保存はこの起点に結び付く）。安全域は web の側で受ける（`contentInset: never`） |
-| `app/scripts/copy-web.mjs` | slice2 → `www/` へ写す。道具・撮った画・`sw.js`・設計の絵・`?orig` 用の VRM は写さない。`prototype/slice/assets` → `www/slice/assets`（main.js の `'../slice/assets/'` は根より上に出ないので `capacitor://localhost/slice/assets/` になる＝本体のコードを変えずに読める）。`www/index.html` の boot.js の前に `native/kz-save.js` を差し込む。写した後、sw.js の一覧（オフラインで遊ぶのに要る物の全部、232 個）が揃っているか、外へ読みに行く URL が無いかを確かめる |
+| `app/scripts/copy-web.mjs` | slice2 → `www/` へ写す。道具・撮った画・`sw.js`・設計の絵・`?orig` 用の VRM は写さない。`prototype/slice/assets` → `www/slice/assets`（main.js の `'../slice/assets/'` は根より上に出ないので `capacitor://localhost/slice/assets/` になる＝本体のコードを変えずに読める）。`www/index.html` の boot.js の前に `native/flags.js`（開発者モードを開けるか。環境変数 `KZ_DEV=1` の時だけ `dev: true`、既定は閉じる）と `native/kz-save.js` を差し込む。許諾の全文（`assets/fonts/OFL-*.txt`）は `.txt` でも写す（§9）。写した後、sw.js の一覧（オフラインで遊ぶのに要る物の全部、232 個）が揃っているか、外へ読みに行く URL が無いかを確かめる |
 | `app/ios/App` | `npx cap add ios` で作った Xcode の計画を直した物（下の表）。コミットする（Capacitor の普通の扱い）。`public/`・生成される設定はコミットしない（`app/.gitignore`、`app/ios/.gitignore`） |
 | `app/web-native/kz-save.js` | 保存の控え（下の「保存」） |
 | `app/iap.config.json` | 玉鋼の品の表（§3） |
@@ -49,10 +50,11 @@ Xcode の計画で直した所：
 - **暗号の申告**：`ITSAppUsesNonExemptEncryption = false`（独自の暗号を使わない。毎回の「輸出コンプライアンス」の問いを省く。出典：[ITSAppUsesNonExemptEncryption](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)）。
 - 表示は日本語（`CFBundleDevelopmentRegion = ja`）、画面は暗い色（`UIUserInterfaceStyle = Dark`）。
 
-遊びの本体（prototype/slice2）への変更は 3 つだけ：
+遊びの本体（prototype/slice2）への変更は 4 つだけ：
 - `js/boot.js`：Capacitor の中（`Capacitor.isNativePlatform()`）では service worker を登録しない（WKWebView では効かない。全部を同梱しているので要らない）。失敗の画面で「インターネットに接続して」と言わない。
 - `js/iap.js`（新）：購入の口（§4）。Web では何もしない。
 - `index.html`：`<script src="js/iap.js">` の 1 行。
+- `js/dev.js`：入口の判定の数行（2026-12-09）。Capacitor の中では、左上の隅の長押し・`?dev`・`R.dev.openPanel()` のどれでも開かない（`LOCKED`）。開けるのは `native/flags.js` が `dev: true` のビルドだけ（§5.6 の `dev`）。Web 版は今までどおり開く。各担当が足した欄には触れていない。
 
 **保存（localStorage）が消えないか**：
 - Capacitor の WKWebView は既定の置き場（`WKWebsiteDataStore.default()`＝端末に残る置き場）を使う（`@capacitor/ios` 8.6.3 の `CAPBridgeViewController.swift` を読んで確かめた。消える置き場 `nonPersistent()` は使っていない）。置き場はアプリの中にあり、アプリを消すと一緒に消える。
@@ -152,7 +154,8 @@ const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;   
 - 入れた後、.p8 は安全な所に保管するか消す（GitHub からは読み出せない）。
 
 ### 5.6 ワークフローを回す
-- 手で：GitHub →「Actions」→「iOS → TestFlight」→「Run workflow」。版（空なら自動）、署名の仕方（既定 `export-signs`）、TestFlight へ上げる（既定で入）、Xcode の版（空なら既定）。
+- 手で：GitHub →「Actions」→「iOS → TestFlight」→「Run workflow」。版（空なら自動）、署名の仕方（既定 `export-signs`）、TestFlight へ上げる（既定で入）、Xcode の版（空なら既定）、開発者モードを開ける（`dev`、既定で切）。
+- **`dev` を入れたビルドは、TestFlight で確かめる時だけに使い、審査には出さない**（左上の隅の長押しで開く。ガイドライン 2.5.19、§7）。結果の要約に太字で出る。ipa の中の `public/native/flags.js` が入力どおりかをワークフローが確かめる。タグのビルドは必ず閉じる。
 - タグで：`v1.0.0` の形のタグを push すると、その版で上げる。
 - 版の番号：タグ → 手で入れた版 → 最後の v タグの末尾を 1 上げた物 → `app/package.json` の version（今は 1.0.0）。ビルドの番号：`<実行の通し番号>.<再実行の回数>`（毎回上がる）。
 - 時間は 20〜40 分の見込み（未確認）。
@@ -169,9 +172,9 @@ const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;   
 
 ## 6. この入れ物で確かめた事、確かめていない事
 確かめた（2026-12-09、Linux・headless Chromium）：
-- `node scripts/check-config.mjs`：Capacitor の設定、Info.plist（縦だけ・暗号の申告・状態表示・版の番号の出所・使用の申告が無い）、Xcode の設定（iPhone だけ・iOS 16.4・仮のバンドル ID 2 か所・自動署名）、画面の class、Package.swift のプラグイン、アイコン 1024×1024 RGB、品の表、写した web。36 件すべて通った。
+- `node scripts/check-config.mjs`：Capacitor の設定、Info.plist（縦だけ・暗号の申告・状態表示・版の番号の出所・使用の申告が無い）、Xcode の設定（iPhone だけ・iOS 16.4・仮のバンドル ID 2 か所・自動署名）、画面の class、Package.swift のプラグイン、アイコン 1024×1024 RGB、品の表、写した web。39 件すべて通った（開発者モードが閉じていること・dev.js の判定・許諾の全文の同梱を含む）。
 - `node scripts/copy-web.mjs`：253 個・44MB。sw.js の一覧 232 個が全部ある。外へ読みに行く URL 0（共有のカードの meta と、外の案内のリンクと、音の出典の記録は除く）。
-- `node scripts/offline-check.mjs`：写した web を 127.0.0.1 から出し、外への要求を全部止め、アプリの中を真似て（Capacitor の口・WKWebView の名乗り）開いた。本編が立ち上がる（約 30 秒、ソフトウェアの WebGL）、外への要求 0、404 0、service worker の登録 0、失敗の画面なし、ホーム画面への追加の案内なし、購入の口がアプリの形で立ち上がる、例外 0。
+- `node scripts/offline-check.mjs`：写した web を 127.0.0.1 から出し、外への要求を全部止め、アプリの中を真似て（Capacitor の口・WKWebView の名乗り）開いた。本編が立ち上がる（約 30 秒、ソフトウェアの WebGL）、外への要求 0、404 0、service worker の登録 0、失敗の画面なし、ホーム画面への追加の案内なし、購入の口がアプリの形で立ち上がる、例外 0。開発者モード：既定のビルドでは隅を 1.3 秒押しても `R.dev.openPanel()` でも開かない、`KZ_DEV=1` のビルドでは両方で開く（両方の写しで確かめた）。
 - `node scripts/iap-check.mjs`：真似た StoreKit で 27 件。Web では何もしない／成功で付与 1 回・finish は付与の後・台帳と控え／二度押し／取り消し・失敗・通信切れ／承認待ちの後に届く／付与の後に落ちて finish が届かない → 次の起動で二重に付与しない／成長の口が無い間は finish しない／保存が消えた時に控えから戻る。
 - ワークフローの YAML：`actionlint` 1.7.7 ＋ shellcheck で 0 件（`macos-26` の名は actionlint が古くて知らないだけ。runner-images に載っている）。API キーの置き方（base64・中身そのまま）は使い捨ての鍵で確かめた。
 - `npx cap add ios`・`npx cap sync ios` は Linux でも通り、Package.swift に 2 つのプラグインが入る。
@@ -184,7 +187,7 @@ const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;   
 
 ## 7. 審査で落ちやすい所
 - **4.2 最低限の機能**：「Web サイトを包み直しただけ」は落ちる（出典：[Guidelines 4.2](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality)）。このアプリは全部を同梱して通信なしで動く 3D のゲームで、Web のページを読みに行かない。審査のメモに「オフラインで遊べるゲーム。web の部品は全部アプリに入っている」と書く。
-- **2.3.1 隠れた機能（要対応）**：開発者モード（dev.js）は、左上の隅を 1 秒長押しで開く（docs/78 §45）。App Store の版で開けると「隠れた機能」と見られ、玉鋼や刀を只で得られる道にもなる。**アプリの版では開けないようにする**（dev.js の担当へ。例：`Capacitor.isNativePlatform()` の時は隅の長押しを見ない）。
+- **2.5.19 隠れた機能（対応済み、2026-12-09）**：ガイドラインの原文は「Don't include any hidden, dormant, or undocumented features in your app; your app's functionality should be clear to end users and App Review.」（出典：[Guidelines 2.5.19](https://developer.apple.com/app-store/review/guidelines/)。以前の版で 2.3.1 にあった文で、今は 2.5.19。2.3.1 は今「新しい機能を審査のメモに具体的に書く」「誤解させる宣伝をしない」）。開発者モード（dev.js、左上の隅を 1 秒長押し、docs/78 §45）は玉鋼や刀を只で得る道にもなるので、**アプリの版では開かないようにした**（§2）。TestFlight の確かめ用だけ `dev` で開ける（§5.6）。
 - **3.1.1 課金**：玉鋼（ゲーム内の通貨）は App 内課金で売る。外の支払いへの案内は置かない。**ガチャ（鍛冶）の率は、打つ前の画面に全部出す**（「ランダムな品を買わせる仕組みは、購入の前に各品の率を示す」。出典：[Guidelines 3.1.1](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase)。docs/110 §3）。買った通貨は期限で消さない。復元は §4.4。
 - **2.1 完全さ**：審査の人が買う画面まで行けるようにする。docs/110 §8 で「買う入口は玉鋼が足りない所」と「左上の玉鋼を押す」に決めた。審査のメモに道順（例：ホーム左上の玉鋼を押す → 買う画面）を書く。有料 App 契約が有効でないと、審査で課金が動かず落ちる（§5.3）。
 - **5.1 プライバシー**：
@@ -193,20 +196,20 @@ const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;   
 - **年齢のレーティング**（案。答えるのはオーナー）：剣で斬り合う（人の形の相手、血は出ない、アニメ調）＝「アニメまたはファンタジーの暴力：頻繁」→ 13+。「リアルな暴力」は無し。ガチャ＝「ルートボックス（Loot Boxes）：あり」→ 9+（オーストラリアは 16+）。App 内課金：あり。合わせて **13+** になる見込み（出典：[Age ratings values and definitions](https://developer.apple.com/help/app-store-connect/reference/age-ratings-values-and-definitions)）。
 - **スクリーンショットの寸法**（縦、PNG か JPEG、アルファなし、1 つの大きさに 1〜10 枚）：6.9 インチ相当の **1320×2868**（1290×2796・1260×2736 も可）を出す。「Dynamic Island（中）」の **1206×2622**（1179×2556 も可）が必須と書かれているので、こちらも出す。iPhone だけのアプリなので iPad の写しは要らない（出典：[Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications)）。撮り方は slice2 の道具（Playwright、縦 440×956・画素比 3 など）で作れる。
 - **輸出コンプライアンス**：`ITSAppUsesNonExemptEncryption = false` を入れた（§2）。
-- **素材の権利（統括へ）**：人物の VRM（VRoid の見本 A・B・C）と音（OpenGameArt）の、App Store での販売に使ってよいかと出典の表示（docs/78 §47.3）を、出す前にもう一度確かめる。
+- **5.2 知的財産**：「Make sure your app only includes content that you created or that you have a license to use.」（出典：[Guidelines 5.2](https://developer.apple.com/app-store/review/guidelines/)）。素材ごとの判定は §9。**VRoid の見本は未解決**。
 
 ## 8. 付録
 ### 8.1 ファイルの一覧
 - `.github/workflows/ios.yml`：ワークフロー
 - `app/`：package.json・package-lock.json・capacitor.config.json・iap.config.json・.gitignore・scripts/（copy-web・check-config・iap-check・offline-check・native-assets・lib/serve・lib/mock-native）・web-native/kz-save.js・ios/（Xcode の計画）
-- `prototype/slice2/js/iap.js`、`js/boot.js`（2 行）、`index.html`（1 行）、`sw.js`（一覧の更新）
+- `prototype/slice2/js/iap.js`、`js/boot.js`（2 行）、`index.html`（1 行）、`js/dev.js`（入口の判定の数行）、`sw.js`（一覧の更新）
 - `privacy/index.html`：プライバシーポリシーの案
 
 ### 8.2 手元での使い方
 ```sh
 cd app
 npm ci
-node scripts/copy-web.mjs        # slice2 → www（確かめ付き）
+node scripts/copy-web.mjs        # slice2 → www（確かめ付き）。KZ_DEV=1 を付けると開発者モードを開ける写し
 node scripts/check-config.mjs    # 設定
 node scripts/iap-check.mjs       # 課金の順序（真似た StoreKit）
 node scripts/offline-check.mjs   # 通信なしで立ち上がるか（画は app/build/）
@@ -214,3 +217,103 @@ npx cap sync ios                 # www → ios/App/App/public、Package.swift
 ```
 - slice2 を変えても、アプリの側で直す物は無い（CI が毎回写す）。外の URL を読む作りを足すと copy-web が止める。
 - 版を上げる：Capacitor は 3 つ（core・ios・cli）を同じ版に。課金のプラグインの版を上げる時は、Swift のソースの口と `scripts/lib/mock-native.js` を見比べる。
+
+## 9. 権利：App Store で売るアプリに使ってよいか（2026-12-09 に調べた）
+- 私は法律家ではない。**原文を読めた物**と**読めなかった物**を分けて書く。読めなかった物は「未確認」とする。
+- この環境から読めなかった所：
+  - `vroid.pixiv.help`：403 が返る。12-0x にも 403 だった（docs/78 §47.3）。
+  - `hub.vroid.com`、`creativecommons.org`、`static.opengameart.org`：この環境の通信の許可に無い。
+  - `opengameart.org` の FAQ 頁：403 が返る。
+- Apple の決まり（原文、[App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) 5.2.1）：「Don't use protected third-party material such as trademarks, copyrighted works, or patented ideas in your app without permission」。審査では、許しを示せるようにしておく（5.2.2「Authorization must be provided upon request.」は外のサービスについての文）。
+
+### 9.1 判定の一覧
+| 物 | 判定 | やること |
+|---|---|---|
+| VRoid の見本 AvatarSample A・B・C（`assets/vrm/`） | **条件付き。利用条件の原文は今回読めていない（未確認）** | §9.2。出す前に、オーナーが原文を読む。有償の再配布に当たるかをピクシブに確かめる。公式の配布から取り直す |
+| 曲：OpenGameArt の CC0（yoiyami・HydroGene ×2・cynicmusic・Joth、5 つ） | 使ってよい | 無し（表示は要らない。クレジットには出している） |
+| 曲：OpenGameArt の OGA-BY 3.0（ISAo、6 つ） | 使ってよい。**表示が条件** | 表示はクレジットの画面に出ている（下の 9.3）。加工した旨も出すと丁寧 |
+| 曲：OpenGameArt の CC-BY 3.0（Matthew Pablo「blackmoor-ninjas-battle-theme」→ `bgm/s4.m4a`、1 つ） | **条件付き（未確定）** | §9.3。いちばん簡単なのは、CC0 か OGA-BY の曲に差し替えること |
+| 効果音：freesound の CC0（41）・Kenney の CC0（5） | 使ってよい | 無し。ただし、各頁を読み直したのは私ではない。docs/90 §5 の記録（2026-12-07）による |
+| 効果音：効果音ラボ（36） | 使ってよい（原文を読んだ） | 音を自由に鳴らす画面（サウンドテスト等）を作らない。§9.4 |
+| 書体：Shippori Mincho・Zen Kaku Gothic New（SIL OFL 1.1） | 使ってよい。**許諾の全文を同梱することが条件** | アプリの写しから全文が漏れていたので直した（§9.5） |
+| three.js r187（MIT） | 使ってよい。**著作権の表示と許諾文を含めることが条件** | `LICENSE` を同梱、クレジットに全文がある。クレジットの年（2010–2025）を LICENSE の 2010-2026 に揃える（UI の担当へ） |
+| @pixiv/three-vrm 3.6.1（MIT） | 使ってよい。条件は three.js と同じ | 同上（2019-2025 → 2019-2026） |
+| three に付く部品（KTX2 の読み込みに使う）：Basis Universal の変換器、zstddec、ktx-parse | 条件付き | §9.6。表示と許諾の全文をクレジットに足す |
+
+### 9.2 VRoid の見本 A・B・C
+**読めた物（原文）**
+- VRoid Studio のガイドライン（[vroid.com/studio/guidelines](https://vroid.com/studio/guidelines)、2023年12月21日改定）は、見本を別の条件に回している：「サンプルモデルやそこに含まれるテクスチャ等を利用する場合も、サンプルモデルの利用条件をご確認ください。」
+  - リンク先は `https://vroid.pixiv.help/hc/ja/articles/4402394424089-AvatarSample-A-B-C`。
+  - つまり、A・B・C の条件はこのヘルプ記事にあり、ガイドライン本体には無い。
+- ファイルの中の VRM メタ（3 体とも同じ。docs/78 §47.3）：
+  - `author: VRoid`、`allowedUserName: Everyone`
+  - `commercialUssageName: Allow`、`violentUssageName: Allow`
+  - `licenseName: Other`、`otherLicenseUrl` は空
+  - メタは商用を「Allow」とするが、条件の本文は指していない。
+- 参考：OpenGameArt の第三者の頁は、VRoid の古い見本の CC0 の組から A〜C を外していて、理由を「more restrictive terms」で出たためと書く（Web 検索の要約で見た。原文は読んでいない）。**A〜C は CC0 ではない**と見るのが安全。
+
+**読めなかった物（未確認）**
+- ヘルプ記事の本文（上のリンク）。今回は 403 で読めなかった。
+- 以前の記録（docs/72 §4.2）は、2026-12-01 に読んだ時の**要約**で、原文の引き写しではない。その時の版は 2024/12/26 の更新。内容は次のとおり：
+  - 営利・非営利を問わず無料、クレジットは要らない。
+  - 例として「アバターや登場キャラクターとして利用」「テクスチャを編集してオリジナルを作成」「作成したモデルを配布・販売」。
+  - 禁止は、CC0 への設定、キャラクター作成サービスへの転用、**正当な理由のない有償の再配布**など。
+- その後に変わったかどうかも未確認。
+
+**懸念（判定を「条件付き」にした理由）**
+1. **アプリに入るのは、見本の VRM ファイルそのもの**。軽くしただけで、形と塗りは遊びの中でコードで作り替えている。ipa を開けばファイルは取り出せる。有料のアプリ、または App 内課金で売り上げるアプリに同梱することが「正当な理由のない有償の再配布」に当たるかは、要約からは読み切れない。docs/72 の時から未解決。
+2. 置いてある物は**第三者の写し**（`github.com/madjin/vrm-samples`、vendor/VERSIONS.json）。公式の配布と同じ物かは確かめていない。
+3. 見本の体は、分かる人には「VRoid の見本だ」と分かる。権利の問題ではなく、作品の顔の問題（docs/78 §47.3）。
+
+**やること（オーナー）**
+1. ブラウザで上のヘルプ記事を開き、本文を写して `docs/` に残す。またはこの環境の通信に `vroid.pixiv.help` と `hub.vroid.com` を許せば、こちらで読む。
+2. 「有料アプリ／App 内課金のあるアプリに、見本の VRM を同梱して登場人物に使ってよいか」を、ピクシブの VRoid のお問い合わせで、**書面（メール）の返事**として取る。5.2 で審査に聞かれた時の許しの証になる。
+3. VRoid Hub の公式の頁から A・B・C を取り直し、同じ名前で `assets/vrm/` に置く（ログインと規約への同意が要る）。
+4. だめ、または返事が来ない時の代わり：
+   - VRoid Studio で自作して書き出す。ガイドラインの原文：「VRoid Studioから出力したモデルデータを販売することができます」。ただし、作り替えの道具（tools/vrm_slim.py 等）は B の部品の並びに合わせてある（docs/72 §9）。
+   - または CC0 の VRM（docs/72 で調べた物）。
+
+### 9.3 OpenGameArt の曲
+- 判定は `assets/audio/licenses.json`（サウンドの担当が 2026-12-07 に各頁で確かめた記録、docs/90 §5）による。**各頁を私は読み直していない**（`opengameart.org` は 403）。
+- **表示**：OGA-BY と CC-BY は、作者名・題・ライセンス・URL の表示が要る。
+  - クレジットの画面（home.js `openCredits`）は `licenses.json` の `items` を「題 — 作者 — ライセンス — URL」の形で全部出す。手元で同じ式を回して、ISAo の 6 曲と Matthew Pablo の 1 曲が出ることを確かめた。
+  - 加工（切り出し・フェード・音量）をした旨は、`processing` に書いてあるが、画面には出ていない。CC-BY 3.0 は翻案に「変えた旨」の表示を求める（OGA の FAQ の要約からの理解。法文の原文は読めていない）。クレジットに「曲は長さと音量を加工して使用」の 1 行を足すのが安全（UI の担当へ）。
+- **CC-BY 3.0 と DRM（未確定）**
+  - OGA-BY 3.0 は、CC-BY 3.0 から「技術的な手段で受け手の権利を妨げてはならない」の条項（4a）を除いた物。OpenGameArt の FAQ がそう書いている（Web 検索の要約で見た。頁の原文は 403）。わざわざ除いた版があるのは、この条項が DRM のある売り場と食い違いうると見られているから。
+  - App Store の配布（FairPlay）がこの条項に当たるかは、**確かめられていない**。FairPlay が中の音のファイルまで暗号化するかも、私の知る範囲では未確認。
+  - やること（オーナーの判断）。どれかを選ぶ：
+    - (a) `bgm/s4.m4a` を CC0 か OGA-BY の曲に差し替える（サウンドの担当へ。いちばん確実）
+    - (b) 作者に App Store での使用の許しを取る
+    - (c) 危険を承知でそのまま出す
+- ISAo の曲は OGA に置かれた短い版（docs/90 §5）。OGA-BY の範囲で使う分には問題ない。
+
+### 9.4 効果音ラボ（原文：[利用規約](https://soundeffect-lab.info/agreement/)。更新日の記載は無い）
+- 「個人、法人、公的機関問わず無料で使用可能（商用利用無料）」
+- 「使用にあたっての報告、リンク、クレジット表記不要（禁止ではなく任意）」
+- 再配布にならない例：「アプリに操作音として効果音を組み込む（音源ファイルむき出しでも可）」
+- 再配布に当たる例：「効果音を自由に鳴らせるアプリを作る」「音を聴かせることを主目的とした商品やアプリ」
+- 禁止：「再配布禁止」「改変したものを再配布することは禁止」「効果音ファイルへの直リンク禁止」
+- このゲームは、効果音を遊びの中の出来事で鳴らす。音だけを選んで鳴らす画面は無い（`js/` を探して確かめた）。→ **使ってよい**。
+- 今後の条件：サウンドテストのような画面を作らない。開発者モードに音を鳴らす欄を足しても、アプリの版では開かない（§2）。
+
+### 9.5 書体（SIL OFL 1.1。原文は `assets/fonts/OFL-*.txt`）
+- 条件 1：「Neither the Font Software nor any of its individual components, in Original or Modified Versions, may be sold by itself.」→ 書体だけを売ってはいけない。ゲームに入れるのはよい。
+- 条件 2：「Original or Modified Versions of the Font Software may be bundled, redistributed and/or sold with any software, provided that each copy contains the above copyright notice and this license.」→ 有料のソフトに同梱してよい。**各写しに著作権の表示とこの許諾を含めること**。
+- 条件 3：改変版（字を抜き出した物）は「Reserved Font Name」を使えない。2 つとも著作権の行に Reserved Font Name の指定は無い（ファイルの 1 行目を読んだ）。→ 名前の問題は無い。
+- **直した事**：`app/scripts/copy-web.mjs` は `.txt` を写さないため、アプリの中に OFL の全文が入っていなかった。
+  - 字の部分の書体ファイルの name 表には、著作権と「licensed under the SIL Open Font License」の要約が入っている。ただし許諾の全文は入っていない。
+  - クレジットの画面の「OFL 全文」のリンクも、アプリの中では行き先が無かった。
+  - `assets/fonts/OFL-*.txt` を写すように直し、`check-config.mjs` で確かめるようにした。
+- 未確認：クレジットのリンク（`target="_blank"`）が、アプリの中（WKWebView）で txt を開けるか。開けない時は、画面の中に全文を出す形にする（UI の担当へ）。
+
+### 9.6 プログラムの部品（MIT など）
+- MIT の条件（原文、`vendor/three@0.187.0/LICENSE`）：「The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.」
+  - three.js と three-vrm は、`LICENSE` を同梱し、クレジットの画面に全文がある → **使ってよい**。
+  - クレジットの年は LICENSE と揃える。
+- KTX2 の読み込みで使う部品（`vendor/three@0.187.0/examples/jsm/libs/`）。圧縮された JS で、頭に許諾の注記が無い：
+  - `basis/basis_transcoder.js`・`.wasm`：クレジットは「Basis Universal（Apache License 2.0）」と書く。**この版の出所の許諾を私は原文で見ていない（未確認）**。Apache 2.0 なら、許諾の写しを受け手に渡すことが条件。
+  - `zstddec.module.js`：npm の `zstddec` の申告は `MIT AND BSD-3-Clause`。
+  - `ktx-parse.module.js`：npm の `ktx-parse` の申告は `MIT`。
+  - やること：この 3 つの著作権の表示と許諾の全文を、クレジットに足す（UI の担当へ）。足すまでは「条件付き」。
+- アプリの包み（native の側に入る物）：`@capacitor/core`・`@capacitor/ios`・`@capacitor/preferences`・`capacitor-plugin-cdv-purchase` は、npm の申告がどれも MIT（`npm view <名> license` で見た）。同じく表示が要る。クレジットに足す（アプリの版だけでよい）。
+- GPL などの「同じ条件で公開せよ」という許諾の物は、見た範囲には無い。

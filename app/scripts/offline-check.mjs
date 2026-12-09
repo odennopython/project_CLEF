@@ -47,6 +47,13 @@ const st = await p.evaluate(async () => ({
   safe: getComputedStyle(document.documentElement).getPropertyValue('--gw'),
 }));
 await p.screenshot({ path: path.join(OUT, 'offline-boot.png') });
+// 開発者モード：左上の隅を 1.3 秒押す → 開くのは KZ_DEV=1 で写した時だけ（審査ガイドライン 2.5.19）
+const DEVB = fs.readFileSync(path.join(WWW, 'native', 'flags.js'), 'utf8').includes('dev: true');
+await p.mouse.move(10, 10); await p.mouse.down(); await p.waitForTimeout(1300);
+const dev1 = await p.evaluate(() => !!(window.RIDE.dev && window.RIDE.dev.open));   // 押している間に開く（HOLD_MS の後）
+await p.mouse.up(); await p.waitForTimeout(300);
+await p.evaluate(() => { const D = window.RIDE.dev; if (D && D.open && D.closePanel) D.closePanel(); if (D && D.openPanel) D.openPanel(); });
+const dev2 = await p.evaluate(() => !!(window.RIDE.dev && window.RIDE.dev.open));
 await browser.close(); await srv.close();
 
 const checks = [
@@ -58,6 +65,7 @@ const checks = [
   ['ホーム画面への追加の案内が出ない（アプリの中）', !st.a2hs, ''],
   ['購入の口がアプリの形で立ち上がる', !!st.iap && st.iap.native === true && st.iap.state === 'ready', JSON.stringify(st.iap)],
   ['保存の控え（kz-save）が動く', st.save === 'object', ''],
+  ['開発者モード：' + (DEVB ? '開ける（KZ_DEV=1）' : '開けない（隅の長押し・openPanel）'), dev1 === DEVB && dev2 === DEVB, 'long-press=' + dev1 + ' openPanel=' + dev2],
   ['例外 0', errs.length === 0, errs.slice(0, 6).join(' | ')],
 ];
 let ng = 0; for (const [n, ok, info] of checks) { if (!ok) ng++; console.log((ok ? 'OK   ' : 'NG   ') + n + (info ? '  ' + info : '')); }

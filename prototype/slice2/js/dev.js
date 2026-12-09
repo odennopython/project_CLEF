@@ -7,6 +7,7 @@
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
   const KEY = 'kazekiri.progress.v1', HOLD_MS = 1000, ZONE = 60, SLOP = 12;
+  const CAP = window.Capacitor, LOCKED = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform()) && !(window.KZ_FLAGS && window.KZ_FLAGS.dev);   // iOS アプリの版では開けない（審査ガイドライン 2.5.19 隠れた機能、docs/114 §2）。開けるのは KZ_DEV=1 で作った確かめ用のビルドだけ（app/scripts/copy-web.mjs が native/flags.js に書く）
   const D = R.dev = { open: false, god: Q.get('god') === '1', logs: [], skills: { mawari: 'auto', kazenori: 'auto' }, noteach: Q.has('noteach'), bypass: false, startIdx: 0, fps: 0, sim: null };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const now = () => { const d = new Date(), p = (n) => (n < 10 ? '0' : '') + n; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); };
@@ -46,7 +47,7 @@
   let hold = null;
   const inZone = (e) => e.clientX >= 0 && e.clientX < ZONE && e.clientY >= 0 && e.clientY < ZONE;
   window.addEventListener('pointerdown', (e) => {
-    if (hold || !e.isPrimary || !inZone(e)) return;
+    if (LOCKED || hold || !e.isPrimary || !inZone(e)) return;
     const w = R.ui && R.ui.waiting ? R.ui.waiting() : '';
     if (w) { e.stopImmediatePropagation(); e.preventDefault(); }   // 題名・倒れ・クリアの「触れたら進む」画面では、隅の触れを渡さない（長押しの途中で進んでしまわない）。戦いの最中は渡す（動かさない限り、戦いは何も受けない）
     hold = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false, tm: setTimeout(() => { if (!hold) return; hold.fired = true; toggle(); }, HOLD_MS) };
@@ -60,13 +61,13 @@
   let root = null, paused = false, tmStats = null, raf = 0, frames = 0, tF = 0, refs = {};
   function toggle() { D.open ? close() : open(); }
   function open() {
-    if (D.open) return; if (!root) build(); D.open = true; root.style.display = 'block'; syncSel(); refresh();
+    if (D.open || LOCKED) return; if (!root) build(); D.open = true; root.style.display = 'block'; syncSel(); refresh();
     const L = C && C.live, S = C && C.sim && C.sim(); if (S && L && L.mode === 'fight' && !R.state.paused && C.setPaused) { C.setPaused(true); paused = true; }   // 開いている間は戦いを止める（隅を押した指が動いても、戦いは何も受けない）
     tF = performance.now(); frames = 0; const loop = (t) => { if (!D.open) return; frames++; if (t - tF >= 1000) { D.fps = frames * 1000 / (t - tF); frames = 0; tF = t; stats(); } raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
     D.onLog = logs; stats();
   }
   function close() { if (!D.open) return; D.open = false; D.onLog = null; if (root) root.style.display = 'none'; cancelAnimationFrame(raf); if (paused && C && C.setPaused) { C.setPaused(false); } paused = false; }
-  D.toggle = toggle; D.openPanel = open; D.closePanel = close;
+  D.toggle = toggle; D.openPanel = open; D.closePanel = close; D.locked = LOCKED;
 
   // ───────────── 操作盤の中身（初めて開く時に作る）─────────────
   const st = { stage: 1, set: 1, foe: 1, layer: 1, opt: { nosave: true, cp: true }, q: '', dpr: '' };

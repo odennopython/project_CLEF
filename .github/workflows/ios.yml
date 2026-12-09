@@ -28,6 +28,10 @@ on:
         description: Xcode の版（例 26.6）。空ならランナーの既定
         required: false
         default: ''
+      dev:
+        description: 開発者モードを開けるビルドにする（KZ_DEV=1。TestFlight の確かめ用だけ。このビルドは審査に出さない）
+        type: boolean
+        default: false
   push:
     tags: ['v[0-9]*']
 
@@ -45,6 +49,7 @@ jobs:
     env:
       SIGNING: ${{ inputs.signing || 'export-signs' }}
       UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
+      KZ_DEV: ${{ github.event_name == 'workflow_dispatch' && inputs.dev && '1' || '0' }}   # タグのビルドは必ず閉じる（審査ガイドライン 2.5.19）
     defaults:
       run:
         shell: bash
@@ -225,6 +230,8 @@ jobs:
           for f in public/index.html public/native/iap.json public/native/kz-save.js public/js/iap.js public/vendor/three@0.187.0/build/three.module.js public/slice/assets/lab_b.glb; do
             [ -f "$app/$f" ] || { echo "::error::ipa に無い：$f"; exit 1; }
           done
+          want="false"; [ "$KZ_DEV" = "1" ] && want="true"
+          grep -q "dev: ${want}" "$app/public/native/flags.js" || { echo "::error::開発者モードの設定が違う（KZ_DEV=$KZ_DEV）"; exit 1; }
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements :- "$app" 2>/dev/null | grep -q application-identifier || { echo "::error::署名に application-identifier が無い"; exit 1; }
           echo "版 $V、ビルド $B、大きさ $(du -h "$ipa" | cut -f1)"
@@ -259,9 +266,12 @@ jobs:
         run: |
           if [ "$UPLOAD" = "true" ]; then
             echo "### TestFlight へ上げた：版 $V（ビルド $B）" >> "$GITHUB_STEP_SUMMARY"
-            echo "App Store Connect の処理（10〜30 分ほど）が済むと、TestFlight のアプリに出る（docs/114 §7）" >> "$GITHUB_STEP_SUMMARY"
+            echo "App Store Connect の処理（10〜30 分ほど）が済むと、TestFlight のアプリに出る（docs/114 §5.7）" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### 作った（上げていない）：版 $V（ビルド $B）" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$KZ_DEV" = "1" ]; then
+            echo "**開発者モードを開けるビルド（KZ_DEV=1）。確かめ用。審査には出さない**" >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: 鍵を消す

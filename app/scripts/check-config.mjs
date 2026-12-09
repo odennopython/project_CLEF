@@ -74,11 +74,17 @@ ok('課金：玉鋼の量は正の整数', iap.packs.every((p) => Number.isInteg
 const www = path.join(APP, 'www');
 if (fs.existsSync(path.join(www, 'index.html'))) {
   const ix = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
-  ok('www：kz-save.js を boot.js の前に差し込み済み', ix.includes('<script src="native/kz-save.js"></script><script src="js/boot.js"></script>'));
+  ok('www：flags.js と kz-save.js を boot.js の前に差し込み済み', ix.includes('<script src="native/flags.js"></script><script src="native/kz-save.js"></script><script src="js/boot.js"></script>'));
+  const flags = fs.existsSync(path.join(www, 'native', 'flags.js')) ? fs.readFileSync(path.join(www, 'native', 'flags.js'), 'utf8') : '';
+  const devOn = /dev: true/.test(flags);
+  ok('www：開発者モードは ' + (process.env.KZ_DEV === '1' ? '開ける（KZ_DEV=1）' : '閉じる'), /dev: (true|false)/.test(flags) && devOn === (process.env.KZ_DEV === '1'));
+  ok('dev.js：アプリの版では開けない作り（LOCKED）', /LOCKED = .*isNativePlatform\(\)\) && !\(window\.KZ_FLAGS && window\.KZ_FLAGS\.dev\)/.test(fs.readFileSync(path.join(www, 'js', 'dev.js'), 'utf8')));
   ok('www：iap.js を読む', ix.includes('<script src="js/iap.js"></script>'));
   ok('www：viewport-fit=cover（ノッチ・安全域）', /viewport-fit=cover/.test(ix));
   ok('www：品の表 native/iap.json', fs.existsSync(path.join(www, 'native', 'iap.json')));
   ok('www：sw.js は写さない', !fs.existsSync(path.join(www, 'sw.js')));
+  // 許諾の全文を同梱（docs/114 §9：OFL 1.1 の条件 2、MIT の「この許諾の表示を含める」）
+  ok('www：許諾の全文（書体 OFL 2 つ・three.js と three-vrm の LICENSE）', ['assets/fonts/OFL-ShipporiMincho.txt', 'assets/fonts/OFL-ZenKakuGothicNew.txt', 'vendor/three@0.187.0/LICENSE', 'vendor/three-vrm@3.6.1/LICENSE'].every((f) => fs.existsSync(path.join(www, f))));
 } else out.push('--   www/ が無い（node scripts/copy-web.mjs の後に見る）');
 
 console.log(out.join('\n'));
