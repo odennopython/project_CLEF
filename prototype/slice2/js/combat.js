@@ -370,7 +370,7 @@ function makeSim(o) {
   }
   // 守りの倍率（環。docs/78 §34）：相手ごとの隠れた値 E.ward（既定 1）。技（回り斬り・風乗り）以外で削れる量にだけ掛かる。画面には出さない
   const SW0 = { pow: 1, par: 1, win: 1, dmg: 1, lab: {} }, SWm = () => (R.swords && R.swords.mods && R.swords.mods()) || SW0;   // 刀（swords.js、docs/119）：威力・弾きの窓・弾きの崩し・傷・太刀の種類ごとの崩し
-  const wardK = () => (S.E.ward || 1) * (S.E.mobK || 1);   // 囲み（docs/01 2026-12-07 の 5）：人数 N のセットでは一人の崩しに要る量を一対一の MOB.hp/N 倍に（削れる量を N/MOB.hp 倍）。ward の判定（<0.7）には効かない（mobK≥1）
+  const wardK = () => (S.E.ward || 1) * (S.E.mobK || 1);   // 囲み（docs/01 2026-12-07 の 5）：人数 N のセットでは一人の崩しに要る量を一対一の MOB.hp/N 倍に（削れる量を N/MOB.hp 倍）。ward の判定（<0.7）は S.E.ward だけで見る（B-25。wardK で見ると人数の倍で 0.7 を超えた）
   function landHit(amount, label, big, skill) {
     amount *= S.E.brk * (skill ? (S.E.sk || 1) * (S.E.mobK || 1) : wardK()); amount *= SWm().pow * (SWm().lab[label] || 1);
     if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
@@ -379,7 +379,7 @@ function makeSim(o) {
     { const b0 = En.B; En.B = clamp(En.B + amount, 0, 100); S.fs.totB += En.B - b0; if (inNagi) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.deflects = 0; S.chain++;
     slow(big ? C.bigStop : C.cutStop, 0, 1);
     const f = dirPE(); tween(En, En.x + f.x * (big ? 1.2 : 0.55), En.z + f.z * (big ? 1.2 : 0.55), big ? 0.32 : 0.22);
-    emit('cut', { label, big, amount, ward: !skill && wardK() < 0.7 && !ng, nagi: ng });
+    emit('cut', { label, big, amount, ward: !skill && (S.E.ward || 1) < 0.7 && !ng /* 浅い斬りの判定は相手の構えの硬さ（S.E.ward）だけで見る。wardK() は囲みの人数の倍（mobK）を掛けるので、2 人以上で 0.7 を超えて見せ方が消えていた（docs/121 C-14 §3・B-25） */, nagi: ng });
     if (En.B >= 100) { const nb = ng || S.nagi >= 2; S.fs.nagiBreak = nb; S.fs.by = nb ? 'nagi' : label; }   // 2 周目：凪の格＝凪返しか深い凪の中で崩した、または崩しの 7 割以上が一拍と凪の差の中の太刀   // ward＝構えの硬い相手に技でない太刀＝浅い（docs/89 M-5・D4。見せ方は present.js）
     if (S.nagi >= NAGI.extD && S.mode === 'staggered') S.modeUntil = Math.min(Math.max(S.modeUntil, S.gt + NAGI.ext), S.nagiAt + NAGI.hold);   // 凪の中は続けて斬れる：斬るたびに差が ext 秒伸びる（凪の持ちまで。手を止めると閉じる）
     if (S.teach) { S.teach.cut++; S.teach.wait = false; S.teach.cutMiss = 0; }
