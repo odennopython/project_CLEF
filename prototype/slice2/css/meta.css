@@ -30,7 +30,8 @@
 .mt-hud{position:absolute;left:max(16px,calc(env(safe-area-inset-left) + 12px));top:calc(var(--top) + 4px);font-family:var(--f-min);color:var(--t1);pointer-events:none;opacity:0;transition:opacity 500ms var(--e-out);text-shadow:0 1px 3px rgba(var(--ink-rgb),.85),0 0 12px rgba(var(--ink-rgb),.5);line-height:1;z-index:3}
 .mt-hud.on{opacity:.88}
 .mt-hud .l,.mt-hud .t{display:flex;align-items:baseline;gap:4px;white-space:nowrap}
-.mt-hud .t{margin-top:8px}
+.mt-hud .t{margin-top:8px;opacity:0;transform:translateY(-2px);transition:opacity 260ms var(--e-out),transform 260ms var(--e-out)}
+.mt-hud.tm .t{opacity:1;transform:none}   /* 玉鋼は増えた時だけ 1.5 秒 */
 .mt-hud .l .k{font-size:12px}
 .mt-hud .t .k{font-size:12px;letter-spacing:.12em;color:var(--t2)}
 .mt-hud b{font-family:var(--f-sys);font-weight:600;font-size:15px}
@@ -89,7 +90,7 @@
 .mt-shop .use{margin:0 0 24px;padding-right:56px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
 .mt-shop .packs{padding-right:56px}
 .mt-shop .pk{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;border-bottom:1px solid rgba(var(--paper-rgb),.14)}
-.mt-shop .pk.best::before{content:'';position:absolute;left:-14px;top:24px;width:6px;height:6px;border-radius:50%;background:var(--beni)}
+.mt-shop .pk .bv{display:flex;align-items:center;gap:6px;color:var(--beni)}.mt-shop .pk .bv i{width:6px;height:6px;border-radius:50%;background:var(--beni)}   /* 1 円あたりの玉鋼がいちばん多い包み（点だけでは意味が伝わらない＝字を添える） */
 .mt-shop .pk .lb{min-width:0}
 .mt-shop .pk .n{font-size:15px;letter-spacing:.16em;color:var(--t2)}
 .mt-shop .pk .n b{font-family:var(--f-sys);font-weight:600;font-size:19px;letter-spacing:0;color:var(--t1);margin-left:4px}
@@ -110,3 +111,20 @@
 .mt-shop .lb small{display:block}
 .mt-res.inline::before{content:'';position:absolute;left:-32px;right:-32px;top:-32px;bottom:-32px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 62% 58% at 50% 50%,rgba(var(--ink-rgb),.6),rgba(var(--ink-rgb),.35) 60%,rgba(var(--ink-rgb),0) 100%)}   /* 負けの画面の欄：透けた景色の線が字の下に来ないよう、後ろに淡い下敷き（角も枠も無し） */
 .mt-res.inline{isolation:isolate}
+
+/* ── クリアの画面：明るい景色の上でも読めるよう、負けの画面と同じ淡い下敷き。次の一手のボタン（負けの「もう一度」と同じ型） ── */
+.mt-res.clear .box::before{content:'';position:absolute;left:-40px;right:-40px;top:-40px;bottom:-40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 64% 58% at 50% 50%,rgba(var(--ink-rgb),.62),rgba(var(--ink-rgb),.38) 60%,rgba(var(--ink-rgb),0) 100%)}
+.mt-res.clear .box{isolation:isolate}
+#ui:has(.mt-res.clear) .stclear .um,#ui:has(.mt-res.clear) .stclear .ub,#ui:has(.mt-res.clear) .stclear .ur{display:none}   /* main.js の技の解放の印（字の無い弧）は出さない。覚えた技は dojo.js の「技を覚えました」の字で知らせる */
+#ui:has(.mt-res.has-acts) .stclear .kz-learn{top:auto;bottom:calc(var(--bot) + 176px)}   /* dojo.js の「技を覚えました」を、結果とボタンの間へ */
+body:has(.mt-res.has-acts) .kz-exit{display:none}   /* home.js の左下の「ホームへ」は、ボタンの列の最後に置く */
+#ui:has(.mt-res.has-acts) .stclear>div[style*="stRing"]{display:none}   /* 「どこでも触れて次へ」の輪は、ボタンがある時は出さない */
+.mt-res .acts{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 8px);opacity:0;transform:translateY(8px);transition:opacity 500ms var(--e-out),transform 500ms var(--e-out);pointer-events:none}
+.mt-res .acts.on{opacity:1;transform:none;pointer-events:auto}
+.mt-res .acts .go{-webkit-appearance:none;appearance:none;background:none;border:0;padding:0;margin:0;font-family:var(--f-min);color:var(--t1);cursor:pointer;-webkit-tap-highlight-color:transparent;text-shadow:0 1px 16px rgba(var(--ink-rgb),.6)}
+.mt-res .acts .main{display:flex;align-items:center;width:100%;height:60px;font-size:28px;font-weight:600;letter-spacing:.16em;white-space:nowrap}
+.mt-res .acts .sub{display:flex;align-items:center;height:48px;font-size:18px;letter-spacing:.16em;color:var(--t1);white-space:nowrap}
+.mt-res .acts .home{display:block;height:48px;font-size:16px;letter-spacing:.2em;color:var(--ta)}
+.mt-res .acts small{flex:none;margin-left:12px;font-family:var(--f-got);font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--t2)}
+.mt-res .acts .go.down{opacity:.6}
+@media (max-height:700px){.mt-res .acts .main{height:54px;font-size:24px}}

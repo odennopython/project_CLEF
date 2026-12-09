@@ -2,6 +2,8 @@
 //   js/meta.js をそのまま読み、撃破（combat.js の 'finish'）・ステージクリア・エンドレスの層を R.bus へ流して、経験値・Lv・玉鋼を本物の口で数える。
 //   (1) 1 ステージを何回も：node tools/meta_curve.js stage <1..5|ring> [runs=40] [bot=human] [seed=11]
 //        撃破の数（雑魚・番・ボス）、決めの格、負け、模擬の分、1 回あたりの経験値・玉鋼。
+//   (3) 勝ちやすさ：node tools/meta_curve.js win <ステージ> <Lv> [runs=20] [bot=novice] [seed=11]（STAT=lin で前の直線の倍と比べる）
+//        1 戦あたりの勝率＝勝った戦い ÷（勝った戦い＋負け）。
 //   (2) 遊び手の道筋：node tools/meta_curve.js path [bot=novice] [seed=11] [extra=60]
 //        新しい保存から ステージ 1→2→3→4→5 を初回クリアし、その後は「ステージ 5 の再クリアとエンドレス」を交互に extra 回。
 //        各ステージの後の Lv、Lv ごとの「上がるまでに要った戦い（撃破）の数」、玉鋼の入りを出す。bot の腕は仮定（人を測った値ではない）。
@@ -14,6 +16,7 @@ function load(q) {   // そのステージの世界を読み直す（stages.js�
   const subs = {}; const bus = { on: (e, f) => (subs[e] = subs[e] || []).push(f), off() {}, emit: (e, d) => (subs[e] || []).forEach((f) => f(d)) };
   global.window = { RIDE: { query: new URLSearchParams(q), bus, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '?' + q };
   for (const f of JS) require(f);
+  if (process.env.STAT === 'lin') { const M = window.RIDE.meta; M.stats = () => { const k = 1 + 0.6 * (M.lv() - 1) / 59; return { life: k, guard: k }; }; }   // 比べる用：前の直線の倍
   return window.RIDE;
 }
 // 1 回の挑戦（クリアするか、負けの上限まで）。撃破ごとに R.bus の 'k' を流す（meta.js が拾う）
@@ -53,4 +56,11 @@ if (MODE === 'stage') {
   for (let i = 0; i < EXTRA; i++) step(i % 2 ? 'ring&stage=1' : 'stage=' + (5 - (i >> 1) % 3), i % 2 ? 'エンドレス' : 'ステージ ' + (5 - (i >> 1) % 3) + ' 再', false);
   const R = window.RIDE;
   console.log(JSON.stringify({ bot: BOT, rows, perLv, final: { lv: R.meta.lv(), total: R.meta.total(), tama: R.meta.tama(), fights } }));
+}
+if (MODE === 'win') {
+  const st = process.argv[3] || '1', LV = +(process.argv[4] || 1), N = +(process.argv[5] || 20), BOT = process.argv[6] || 'novice', SEED = +(process.argv[7] || 11);
+  let won = 0, lost = 0, cleared = 0;
+  for (let i = 0; i < N; i++) { store.clear(); const R = load('stage=' + st); R.meta.dev.setLv(LV); const kFix = R.meta.stats().life; R.meta.stats = () => ({ life: kFix, guard: kFix }); const r = play(R, { seed: SEED * 1000 + i, bot: BOT, teach: false });
+    won += r.won ? R.combat.FIGHTS.length : 0; lost += r.losses; cleared += r.won ? 1 : 0; }
+  console.log(JSON.stringify({ stage: st, lv: LV, stat: process.env.STAT || 'front', k: +(window.RIDE.meta.stats().life).toFixed(3), N, bot: BOT, winRate: +(won / Math.max(1, won + lost)).toFixed(3), lossesPerRun: +(lost / N).toFixed(2), cleared }));
 }

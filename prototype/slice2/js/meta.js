@@ -21,8 +21,9 @@
   const EARLY = [0, 20, 24, 28, 34, 42, 54, 72, 100, 150, 210, 280, 360, 440];   // Lv 1〜13：序盤（ステージ 1 の番 1 人＝約 25）から、ステージ 2〜3 の伸びへつなぐ
   const needOf = (L) => (L < EARLY.length ? EARLY[L] : Math.round((40 * L + (L > 19 ? 3.5 * (L - 19) * (L - 19) : 0)) / 10) * 10);
   const NEED = [0]; for (let L = 1; L < MAX; L++) NEED[L] = needOf(L);
-  // 命・構えの倍（Lv 1→60 で 1.0→1.6。直線＝1 Lv ごとに約 1%）
-  const statOf = (lv) => 1 + 0.6 * (clamp(lv, 1, MAX) - 1) / (MAX - 1);
+  // 命・構えの倍（Lv 1→60 で 1.0→1.6）。前寄せの折れ線：Lv 1〜10 は 1 Lv で約 +3.3%、10〜30 は +1%、30〜60 は +0.33%（最初は上がりやすく、だんだん上がりにくく。docs/117 §4）
+  const STAT = [[1, 1], [10, 1.3], [30, 1.5], [60, 1.6]];
+  const statOf = (lv) => { lv = clamp(lv, 1, MAX); for (let i = 1; i < STAT.length; i++) { const [a, va] = STAT[i - 1], [b, vb] = STAT[i]; if (lv <= b) return va + (vb - va) * (lv - a) / (b - a); } return STAT[STAT.length - 1][1]; };
   // 玉鋼（鍛冶：一振り 100・十振り 900（docs/110 §8） とのつり合い。docs/117 §3）
   const TAMA = {
     kill: { zako: 2, ban: 4, boss: 25 },                        // 撃破ごと（少し）
@@ -104,7 +105,7 @@
   const RUN = M.run = { xp: 0, tama: 0, kills: 0, bonus: 0, by: {}, lv0: P.lv, xp0: P.xp, ms: [] };
   const runReset = () => { RUN.xp = 0; RUN.tama = 0; RUN.kills = 0; RUN.bonus = 0; RUN.by = {}; RUN.lv0 = P.lv; RUN.xp0 = P.xp; RUN.ms = []; };
   M.runReset = runReset;
-  function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { RUN.tama += n; RUN.by[why] = (RUN.by[why] || 0) + n; } }
+  function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
   if (R.bus && R.bus.on) {
     R.bus.on('k', (ev) => { if (!ev || ev.type !== 'finish') return; const C = R.combat, S = C && C.sim && C.sim(), F = C && C.FIGHTS; if (!S || !F) return;
       const f = F[S.ei]; RUN.kills++; if (ev.grade) RUN.bonus++;
@@ -129,18 +130,18 @@
   const reduce = () => !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
   const pct = (lv) => Math.round(statOf(lv) * 100);
   const NUMK = ['', '一', '二', '三', '四', '五'];
-  const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
+  const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', sword: '刀の力', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
   const gaugeHtml = () => '<div class="mt-g" aria-hidden="true"><i class="f"></i><i class="h"></i></div>';
   const setGauge = (g, u) => { const f = g.querySelector('.f'), h = g.querySelector('.h'), k = clamp(u, 0, 1); f.style.transform = 'scaleX(' + k.toFixed(4) + ')'; h.style.left = (k * 100).toFixed(2) + '%'; };
   const fracOf = (lv, xp) => (lv >= MAX ? 1 : xp / NEED[lv]);
 
   // 鍛冶の値段（刀と鍛冶の担当の R.forge があればそれを読む。無い間は docs/110 §3・§8 の値）
-  const cost = () => { const F = R.forge || {}, c = F.COST || F.cost || {}; return { one: +c.one || +F.costOne || 100, ten: +c.ten || +F.costTen || 900 }; };
+  const cost = () => { const F = R.forge || {}, c = F.COST || F.RULE || F.cost || {}; return { one: +c.one || +F.costOne || 100, ten: +c.ten || +F.costTen || 900 }; };
   const forgeOpen = () => { const S = R.stages; return !!(S && S.cleared && S.cleared(1)) || !!P.first[1]; };
   // 次に欲しい物までの距離（docs/112 §4.1）：玉鋼で何が打てるか
   const tamaNext = (t) => { if (!forgeOpen()) return ''; const c = cost();
     return t < c.one ? `あと ${fmt(c.one - t)} で一振り打てます` : t < c.ten ? `一振り打てます。あと ${fmt(c.ten - t)} で十振り打てます` : '十振り打てます'; };
-  const statTxt = (a, b) => `命と構え ${pct(a)} → ${pct(b)}`;
+  const statTxt = (a, b) => (pct(a) === pct(b) ? '' : `命と構え ${pct(a)} → ${pct(b)}`);   // 終盤の 1 Lv は 1 に満たない＝変わらない時は出さない
 
   // ── 状態表示（Lv・経験値のゲージ・玉鋼。玉鋼を押すと「玉鋼を買う」）──
   //   ホームの配置は UI の担当が決める（docs/110 §8）。R.meta.statusEl() を好きな所に置けばよい（自分で書き換わる）。
@@ -164,17 +165,19 @@
     return st; };
 
   // ── 遊びの画面の HUD（左上に控えめに。Lv と玉鋼。戦いの最中・登場の間だけ。撃破ごとの数字はばらまかない＝結果の画面でまとめて見せる）──
-  let hud = null, hudOn = false, hudLvAt = -9;
-  const hudDraw = () => { if (!hud) return; hud.querySelector('.lvn').textContent = String(P.lv); hud.querySelector('.tmn').textContent = fmt(P.tama); };
+  //   常に出すのは Lv だけ。玉鋼は増えた時に「玉鋼 +25」を 1.5 秒出して消す（続けて増えたら足して出し直す。統括の判定 2 回目）
+  let hud = null, hudOn = false, hudLvAt = -9, hudTmAt = -9, hudTmN = 0;
+  const hudDraw = () => { if (!hud) return; hud.querySelector('.lvn').textContent = String(P.lv); hud.querySelector('.tmn').textContent = '+' + fmt(hudTmN); };
   const hudEnsure = () => { if (hud) return hud; const host = document.getElementById('ui'); if (!host) return null;
     hud = $('div', 'mt-hud', '<div class="l"><span class="k">Lv</span><b class="lvn"></b></div><div class="t"><span class="k">玉鋼</span><b class="tmn"></b></div>'); hud.setAttribute('aria-hidden', 'true');
     host.appendChild(hud); hudDraw(); return hud; };
-  if (R.bus) { R.bus.on('meta:tama', () => hudDraw()); R.bus.on('meta:lv', (d) => { hudDraw(); if (d && !d.dev) hudLvAt = real(); }); }
+  if (R.bus) { R.bus.on('meta:tama', (d) => { if (d && d.d > 0 && d.why !== 'dev' && hudOn) { hudTmN = real() - hudTmAt < 1.5 ? hudTmN + d.d : d.d; hudTmAt = real(); } hudDraw(); });
+    R.bus.on('meta:lv', (d) => { hudDraw(); if (d && !d.dev) hudLvAt = real(); }); }
   const hudTick = () => { const st = R.state || {}, hk = R.home && R.home.kind ? R.home.kind() : '';
     const want = !Q.has('nohud') && (st.phase === 'duel' || st.phase === 'intro') && !st.paused && !hk && !(R.dev && R.dev.open);
     if (want && !hud) hudEnsure(); if (!hud) return;
     if (want !== hudOn) { hudOn = want; hud.classList.toggle('on', want); }
-    hud.classList.toggle('up', real() - hudLvAt < 1.6); };   // Lv が上がった時だけ、数字が西日に光る（状態の変化の知らせ）
+    hud.classList.toggle('up', real() - hudLvAt < 1.6); hud.classList.toggle('tm', real() - hudTmAt < 1.5); };   // Lv が上がった時だけ、数字が西日に光る（状態の変化の知らせ）
 
   // ── 結果の画面（ステージクリアの後・負けの後）：経験値の線が伸びる → Lv が上がる（命と構え・節目の報酬）→ 玉鋼（前 → 後）→ 次に打てる物 ──
   //   docs/112 §4.1：1 つずつ順に出す。触れたら全部すぐ出す（クリア）。負けは触れればすぐやり直せる（演出は止めない＝柱4）。時計は R.time.real（コマ送りの撮影でも同じに写る）
@@ -192,13 +195,14 @@
     h += '<div class="ups"></div><div class="want"></div>';
     if (!P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = '<div class="box">' + h + '</div>'; host.appendChild(el);
+    if (kind === 'clear') acts(el, s, n, ring);
     const q = (c) => el.querySelector(c);
     const by = Object.keys(s.by).filter((k) => s.by[k] > 0).sort((a, b) => s.by[b] - s.by[a]).map((k) => (WHY[k] || k) + ' +' + fmt(s.by[k]));   // 内訳は玉鋼の量（数えた人数ではない）。出どころが 1 つだけなら出さない
     q('.by').textContent = s.tama > 0 && by.length > 1 ? by.join('・') : '';
     if (!s.tama) q('.row.tm').classList.add('zero'); if (!s.xp) q('.row.xp').classList.add('zero');
     const u0 = s.lv0 + fracOf(s.lv0, s.xp0), u1 = s.lv1 + fracOf(s.lv1, s.xp1), nUp = s.lv1 - s.lv0;
     const dur = s.xp <= 0 ? 0.3 : Math.min(2.6, 0.9 + 0.45 * nUp);
-    RES = { el, s, kind, t0: real() + (kind === 'clear' ? 1.4 : 0.2), dur, u0, u1, lvShown: s.lv0, tickAt: 0, done: false, q, tmShown: false };
+    RES = { el, s, kind, t0: real() + (kind === 'clear' ? 1.4 : 0.2), dur, u0, u1, lvShown: s.lv0, tickAt: 0, done: false, q, tmShown: false, acts: el.querySelector('.acts') };
     setGauge(q('.mt-g'), fracOf(s.lv0, s.xp0)); q('.nx').textContent = s.lv0 >= MAX ? '' : '次の Lv まで 経験値 ' + fmt(NEED[s.lv0] - s.xp0);
     if (reduce()) RES.t0 = real();
     return RES;
@@ -220,22 +224,51 @@
     // 玉鋼：経験値の線が伸び切ってから、前 → 後を 0.5 秒で（増えた分だけ）
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
     if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
-    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで 経験値 ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = tamaNext(P.tama);
+    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで 経験値 ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = tamaNext(P.tama);
     } };
+  // クリアの次の一手（統括の判定 2 回目）：負けの「もう一度」と同じ型（大きい明朝の動詞と風の線）。
+  //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
+  const AFTER = 'kazekiri.meta.after';
+  function acts(el, s, n, ring) {
+    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && S.defs[(n | 0) + 1]);
+    const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
+    const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
+    const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
+    const L = [];
+    const forge = s.first && n === 1 && !ring;
+    if (forge) L.push(['鍛冶場で打つ', '玉鋼 ' + fmt(P.tama), () => goHome('forge')]);
+    if (ring) L.push(['ホームへ', '', () => goHome()]);
+    else if (!last) L.push(['次のステージへ', '', goNext]);
+    else if (S && S.ringOpen && S.ringOpen()) L.push(['エンドレスへ', '', goRing]);
+    else L.push(['ホームへ', '', () => goHome()]);
+    if (L[L.length - 1][0] !== 'ホームへ') L.push(['ホームへ', '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
+    const box = $('div', 'acts');
+    L.forEach(([label, sub, fn], i) => { const html = `<span>${label}</span>${i === 0 ? '<i class="wind" aria-hidden="true"></i>' : ''}${sub ? `<small>${sub}</small>` : ''}`;
+      const cls = i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub';
+      const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === 'ホームへ' ? 'ui_back' : undefined }) : $('button', cls, html);
+      if (!(K && K.btn)) b.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_ok'); fn(); });
+      b.addEventListener('pointerdown', (e) => e.stopPropagation()); box.appendChild(b); });
+    el.appendChild(box); el.classList.add('has-acts'); return box; }
   const resSkip = () => { const X = RES; if (!X || X.done) return false; X.t0 = real() - 99; resTick(); return true; };
   M.result = result; M.resultSkip = resSkip; M.resState = () => (RES ? { kind: RES.kind, done: RES.done, s: RES.s } : null);
   // クリア：combat.js の 'stage:clear' の後に main.js が #ui に .stclear を作る。ここではその上に結果を重ねる（遊びの画面の HUD は消える）
   if (R.bus) R.bus.on('stage:clear', (d) => { setTimeout(() => { const host = document.getElementById('ui'); if (host) result('clear', host, { unlock: !!(d && d.unlock) }); }, 0); });   // d.unlock は出来事の後に combat.js が書き足す＝次の番で読む   // 技の解放がある時は、命と構えの説明を次へ回す（印と重なる）
   // 演出の途中の触れ（クリアだけ）：最後の形へ飛ばし、次へは進めない（もう一度の触れで main.js の _go）
-  window.addEventListener('pointerdown', (e) => { if (RES && RES.kind === 'clear' && !RES.done && real() >= RES.t0 && RES.el.isConnected) { e.stopPropagation(); e.preventDefault(); resSkip(); } }, true);
+  window.addEventListener('pointerdown', (e) => { if (!RES || RES.kind !== 'clear' || !RES.el.isConnected) return;
+    if (!RES.done && real() >= RES.t0) { e.stopPropagation(); e.preventDefault(); resSkip(); return; }
+    if (RES.done && RES.acts && e.target && e.target.closest && e.target.closest('.stclear')) { e.stopPropagation(); e.preventDefault(); } }, true);   // ボタンが出た後は、背景の触れで次へ進めない（主のボタンが鍛冶場の時に食い違う）
   if (R.bus) { R.bus.on('duel:start', () => { if (RES && RES.el.isConnected) { RES.el.classList.add('out'); const el = RES.el; setTimeout(() => el.remove(), 400); } RES = null; });
     R.bus.on('title', () => { if (RES) RES.el.remove(); RES = null; }); }
   // 負け：home.js の負けの層に重ねる。層に [data-meta-slot] があればその中へ（UI の担当の作り直しに合わせる。docs/110 §8）、無ければ下寄せで重ねる。
   //   得た物が無い時（最初の相手で負けた）は出さない。記録の一枚が出る時に始める
   const hookHome = () => { const H = R.home; if (!H || H._metaHooked) return; H._metaHooked = true;
     const lose0 = H.lose; if (typeof lose0 === 'function') H.lose = (cb) => { const L = lose0(cb); try { if (RUN.xp > 0 || RUN.tama > 0) { const slot = L && L.querySelector('[data-meta-slot]'); const X = result('lose', slot || L, { inline: !!slot }); X.t0 = 1e9; X.loseWait = true; } } catch (e) { console.error('[meta] 負けの結果', e); } return L; };
-    const title0 = H.title; if (typeof title0 === 'function') H.title = (cb) => { const L = title0(cb); try { if (L && L.dataset && L.dataset.kind === 'home') M.homeInto(L); } catch (e) { console.error('[meta] ホームの状態表示', e); } return L; };
+    const title0 = H.title; if (typeof title0 === 'function') H.title = (cb) => { const L = title0(cb); try { if (L && L.dataset && L.dataset.kind === 'home') { M.homeInto(L); afterHome(); } } catch (e) { console.error('[meta] ホームの状態表示', e); } return L; };
     const frame0 = H.frame; H.frame = () => { if (frame0) frame0(); try { metaFrame(); } catch (e) { console.error('[meta] 毎コマ', e); } }; };
+  // クリアの「鍛冶場で打つ」：ホームへ読み直した後に鍛冶場を開く（R.forge.openForge。無ければホームの入口「鍛冶場」を押す）
+  const afterHome = () => { let a = null; try { a = sessionStorage.getItem(AFTER); sessionStorage.removeItem(AFTER); } catch (e) { a = null; } if (a !== 'forge') return;
+    setTimeout(() => { const F = R.forge; if (F && typeof F.openForge === 'function' && F.openForge()) return;
+      const b = [...document.querySelectorAll('.kz-home button')].find((x) => x.textContent.trim().startsWith('鍛冶場')); if (b) b.click(); }, 500); };
   const metaFrame = () => { hudTick();
     if (RES && RES.loseWait) { const ls = R.home && R.home.loseState ? R.home.loseState() : null; if (!ls || ls.t >= 3.1 || (ls.skip >= 0 && ls.t >= ls.skip)) { RES.loseWait = false; RES.t0 = real() + 0.3; } }
     resTick(); };
@@ -252,12 +285,12 @@
     const dev = M.devMode(), c = cost();
     const have = $('div', 'have', `<span class="k">持っている玉鋼</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     body.appendChild($('p', 'use', `鍛冶場で刀を打つのに使います（一振り ${fmt(c.one)}、十振り ${fmt(c.ten)}）。`));
-    const best = PACKS.reduce((a, p) => ((p.tama + p.bonus) / p.yen > (a.tama + a.bonus) / a.yen ? p : a), PACKS[0]);
+    const best = store ? null : PACKS.reduce((a, p) => ((p.tama + p.bonus) / p.yen > (a.tama + a.bonus) / a.yen ? p : a), PACKS[0]);
     const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。いまは、ステージのクリアや Lv の節目で玉鋼が手に入ります。');
     const list = $('div', 'packs');
     for (const pk of PACKS) {
       const tot = pk.tama + pk.bonus, r = $('div', 'pk' + (pk === best ? ' best' : ''));
-      const lb = $('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>${packsOf(tot)}${pk.bonus ? `<small>おまけ +${fmt(pk.bonus)} を含む</small>` : ''}`);
+      const lb = $('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>${packsOf(tot)}${pk === best ? '<small class="bv"><i aria-hidden="true"></i>いちばんお得</small>' : ''}${pk.bonus ? `<small>おまけ +${fmt(pk.bonus)} を含む</small>` : ''}`);
       const b = $('button', 'buy', `<span>買う</span><b>${priceOf(pk)}</b>`); b.type = 'button';
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b.classList.add('down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => b.addEventListener(k, () => b.classList.remove('down')));
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
