@@ -211,6 +211,10 @@ def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
     need = need_table(th)
     r = np.array(th['r'], float)
     ONE, TEN, cK_, cJ_ = th['one'], th['ten'], th['cardK'], th['cardJ']
+    TMX = int(th.get('togi_max', 5))                            # 研ぎの上限（docs/120 §12：5 → 100）
+    BON = np.array([th['togi_bonus'](n) if th.get('togi_bonus') else 0.02 * n for n in range(TMX + 1)] + [0.0])   # 研ぎ n の威力の足し（割合）。最後は上限の後の印
+    BON[TMX + 1] = BON[TMX]
+    REF = np.array(th.get('refund', REFUND))
     packs = list(th['packs'])
     if th.get('starter'):
         packs = packs + [(packs[1][0] * 2, packs[1][1])]       # 初めての包み：十振りの包みと同じ値段で 2 倍の量（1 回だけ）
@@ -232,7 +236,7 @@ def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
 
     def power():
         o = own > 0
-        p = SW_POW[None, :] * (1 + 0.02 * np.clip(own - 1, 0, 5))
+        p = SW_POW[None, :] * (1 + BON[np.clip(own - 1, 0, TMX)])
         return np.minimum(1.5, np.where(o, p, 1.0).max(1))
 
     def rates_for(cl):
@@ -247,7 +251,8 @@ def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
         o = own[ix]; cl = cleared[ix]
         openm = np.stack([cl >= OPEN_AT[t] for t in SW_TIER], 1)
         unowned = ((o == 0) & openm) * SW_V[None, :]
-        togi = (((o >= 1) & (o <= 5)) & openm) * SW_V[None, :] * 0.08
+        oc = np.clip(o, 1, TMX + 1); marg = (BON[oc] - BON[oc - 1]) / 0.02     # 次の研ぎ 1 つの伸び（前の決まりの ＋1＝2% を 1 とする）
+        togi = ((o >= 1) & openm) * SW_V[None, :] * 0.08 * marg
         return (unowned.sum(1) + togi.sum(1)) / (SW_V.sum() * 1.4) * (0.5 + coll[ix])
 
     for day in range(days):
@@ -298,10 +303,11 @@ def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
 
         def add_sword(ix, s):
             c = own[ix, s]
-            nw = c == 0; tg = (c >= 1) & (c <= 5); rf = c >= 6
-            own[ix, s] = np.minimum(c + 1, 7)
-            new_today[ix] += nw; newv[ix] += nw * SW_V[s]; togi_up[ix] += tg
-            tama[ix] += rf * REFUND[SW_TIER[s]]
+            nw = c == 0; tg = (c >= 1) & (c <= TMX); rf = c >= TMX + 1
+            own[ix, s] = np.minimum(c + 1, TMX + 2)
+            cc = np.clip(c, 1, TMX + 1)
+            new_today[ix] += nw; newv[ix] += nw * SW_V[s]; togi_up[ix] += tg * (BON[cc] - BON[cc - 1]) / 0.02   # 研ぎのうれしさは伸びの大きさに比例（前の ＋1 を 1）
+            tama[ix] += rf * REF[SW_TIER[s]]
             if nw.any():
                 jj = ix[nw]
                 for p in jj:
@@ -316,7 +322,7 @@ def simulate(th, N=2400, seed=7, days=90, scen=None, detail=False):
 
         def pick(ix, tier):
             lo = sum(TIER_N[:tier]); hi = lo + TIER_N[tier]
-            o = own[ix, lo:hi].astype(float); o[o >= 6] = 99
+            o = own[ix, lo:hi].astype(float); o[o >= TMX + 1] = 99
             s = lo + o.argmin(1)
             add_sword(ix, s)
 

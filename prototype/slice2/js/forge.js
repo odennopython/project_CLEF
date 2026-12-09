@@ -14,7 +14,9 @@
   // ───────────────────────── 決まり（docs/110 §3。§8 の決定を優先） ─────────────────────────
   //   rate：段ごとの率（%）。解放前の段の率は侍刀に足す（§8 S-4）。画面の表も引きも rates() の一つの表から読む。
   //   十振り 800 玉鋼（docs/120 §0.1。前は 900）・宝刀より上を 1 振り保証（§8 S-3。宝刀が鍛冶に入る前は名刀より上）。天井は戻らない式（§8 S-1・S-2）：国宝刀・神器刀が鍛冶に入ってから打った回数の通算で、100 回ごと・300 回ごとに選び札。
-  const RULE = { one: 100, ten: 800, rate: [60, 30, 8, 1.8, 0.2], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 80, cardJ: 300, refund: [10, 30, 100, 500, 1500] };
+  //   回数 2 倍（docs/120 §12、オーナーの決定 2026-12-09「振りが少ない」）：一振り 50・十振り 400（玉鋼の稼ぎと包みはそのまま＝同じ玉鋼で約 2 倍打てる）。上の段の率は 0.75 倍、選び札は 120・450 回（天井までの玉鋼は前の 0.75 倍）。?forgev=0 で前
+  const RULE = Q.get('forgev') === '0' ? { one: 100, ten: 800, rate: [60, 30, 8, 1.8, 0.2], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 80, cardJ: 300, refund: [10, 30, 100, 500, 1500] }
+    : { one: 50, ten: 400, rate: [62.5, 30, 6, 1.35, 0.15], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 120, cardJ: 450, refund: [10, 30, 100, 500, 1500] };
   const SG = () => R.stages;
   const cleared = (n) => { const S = SG(); return !!(S && S.cleared && S.cleared(n)) || !!D.unlockAll; };
   const tierOpen = (t) => RULE.open[t] === 0 || cleared(RULE.open[t]);
@@ -96,6 +98,7 @@
   const put = (x, s, cx, y, len, o = {}) => { const d = o.drawn == null ? 1 : o.drawn, left = len * W().sugata(s).len * (d < 1 ? d + 1.04 : 1), right = len * 0.335; W().drawSword(x, s, cx + (left - right) / 2, y, len, Object.assign({ glow: 0 }, o)); };
   const tint = (s) => { const c = hexRGB(s.look.saya), lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; return cmix(s.look.saya, s.tier === 4 ? '#e8f4ff' : '#fff3d2', lum < 0.14 ? 0.78 : 0.42); };   // 鞘の色の光（暗い鞘は白へ寄せる）
   const pwS = (s, togi) => '×' + W().powAt(s.id, togi || 0).toFixed(2);
+  const tgP = (n) => '＋' + W().togiPct(n).toFixed(2) + '%';   // 研ぎの威力の足し（docs/120 §12）：1 つの伸びは小さいので割合の 2 桁で見せる
   const DARK = '#07050b';
   // 漆の床への映り：draw(ctx) を床の線 fl で折り返して薄く描き、下へ沈める
   const lacquer = (x, w, fl, hgt, draw, col, a) => { x.save(); x.beginPath(); x.rect(0, fl, w, hgt); x.clip(); x.translate(0, 2 * fl); x.scale(1, -1); x.globalAlpha = a || 0.3; draw(x); x.restore();
@@ -197,7 +200,7 @@
   const stats = (s, eq, togi, short) => { const S = W(), d = S.powAt(s.id, togi || 0) - S.power(eq.id), ab = S.AB[s.ab];
     return `<div class="dst"><div class="k">威力</div><div class="v"><span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? '相手の構えを崩す量' : `使っている${eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d).toFixed(2)}`}</span></div>`
       + `<div class="k">${ab.name}</div><div class="v">${S.abShort(s.id).replace(ab.name, '').trim()}</div>${short ? '' : `<div class="s">${S.abText(s.id, togi).replace(/（.*?）/g, '')}</div>`}</div>`
-      + (short ? '' : `<div class="dtg"><span>研ぎ</span><span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= (togi || 0) ? 'on' : ''}"></i>`).join('')}</span><span>${(togi || 0) < 5 ? `同じ刀が出ると ${pwS(s, (togi || 0) + 1)}` : '上限です。次からは玉鋼に戻します'}</span></div>`); };
+      + (short ? '' : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(togi)}${(togi || 0) < S.TOGI_MAX ? `（同じ刀が出ると ${tgP((togi || 0) + 1)}）` : '。研ぎは上限です。次からは玉鋼に戻します'}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
   // 詳細：持っている刀だけ開く。段ごとに舞台が違う
   function openDetail(id) {
     const S = W(), s = S.get(id); if (!s || !S.has(id)) return null; const T = S.TIERS[s.tier], hi = s.tier >= 3;
@@ -296,7 +299,7 @@
     body.appendChild($('h3', 'sh', '十振り'));
     body.appendChild($('p', 'note', `十振り（玉鋼 ${fmt(RULE.ten)}）では、最後の一振りの前までに${g0}より上が出ていない時だけ、最後の一振りを${g0}より上から選び直します。`));
     body.appendChild($('h3', 'sh', '同じ刀が出た時'));
-    body.appendChild($('p', 'note', `研がれて、威力が上がります（＋5 まで）。上限の後は、玉鋼に戻します（侍刀 ${RULE.refund[0]}・名刀 ${RULE.refund[1]}・宝刀 ${RULE.refund[2]}・国宝刀 ${RULE.refund[3]}・神器刀 ${fmt(RULE.refund[4])}）。`));
+    body.appendChild($('p', 'note', `研がれて、威力が少し上がります（＋${W().TOGI_MAX} まで）。上限の後は、玉鋼に戻します（侍刀 ${RULE.refund[0]}・名刀 ${RULE.refund[1]}・宝刀 ${RULE.refund[2]}・国宝刀 ${RULE.refund[3]}・神器刀 ${fmt(RULE.refund[4])}）。`));
   }
 
   // ───────────────────────── 演出 ─────────────────────────
@@ -512,7 +515,7 @@
         const e0 = S.get(st.o.eq0 || S.equipped().id), pw = S.power(s.id);
         const state = r.isNew ? '新しく手に入れました'
           : r.refund ? `研ぎは上限です。玉鋼 ${r.refund} に戻しました`
-          : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ×${S.powAt(s.id, Math.max(0, r.prev)).toFixed(2)} → ×${pw.toFixed(2)}）`;
+          : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ${tgP(Math.max(0, r.prev))} → ${tgP(r.togi)}）`;
         el.innerHTML = `<div class="blk"><div class="tier">${T.name}${pl.sure ? '<b>確定</b>' : ''}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div></div><div class="info"><span class="st">${state}</span>${stats(s, e0.id === s.id ? s : e0, r.togi, true)}</div>`;
         const bar = $('div', 'bar'); el.appendChild(bar);
         bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' }));
