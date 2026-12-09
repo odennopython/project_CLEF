@@ -11,7 +11,7 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
 const shell = ['index.html', 'manifest.webmanifest', ...walk(path.join(ROOT, 'js')).filter((f) => /\.js$/.test(f)).map(rel).sort(), ...walk(path.join(ROOT, 'icons')).filter((f) => /\.(png|svg|ico)$/.test(f) && !/splash-/.test(f)).map(rel).sort(), ...[path.join(ROOT, 'css'), ...['brand', 'fonts', 'ui'].map((d) => path.join(ROOT, 'assets', d))].flatMap(walk).filter((f) => /\.(svg|png|webp|woff2|css)$/.test(f)).map(rel).sort(), 'assets/legal/licenses.json'].filter((f) => fs.existsSync(path.join(ROOT, f)));
 const lib = walk(path.join(ROOT, 'vendor')).map(rel).filter((f) => /\.(js|wasm|woff2|css)$/.test(f)).sort();
 const assets = [...walk(path.join(ROOT, 'assets', 'vrm')), ...walk(path.join(ROOT, 'assets', 'audio')), ...walk(path.join(ROOT, '..', 'slice', 'assets'))]
-  .map(rel).filter((f) => /\.(vrm|ktx2|glb|json|mp3|m4a|aac|ogg|opus|wav|flac|webm)$/.test(f) && !/licenses\.json$/.test(f)).sort();
+  .map(rel).filter((f) => /\.(vrm|ktx2|glb|json|bin|mp3|m4a|aac|ogg|opus|wav|flac|webm)$/.test(f) && !/licenses\.json$/.test(f)).sort();
 const libId = lib.map((f) => (f.match(/^vendor\/([^/]+@[^/]+)\//) || [])[1]).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('+');
 const h = crypto.createHash('sha256'); for (const f of shell) { h.update(f); h.update(fs.readFileSync(path.join(ROOT, f))); } h.update(JSON.stringify([lib, assets]));
 const build = h.digest('hex').slice(0, 12);

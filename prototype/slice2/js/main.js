@@ -59,6 +59,7 @@ const OFF = {}; (Q.get('off') || '').split(',').filter(Boolean).forEach((k) => {
 const opt = { off: OFF, a: true, b: true, c: true, wrap: true, night: true, roadLen: 3200, nopost: flag('nopost', false), msaa: Q.has('msaa') ? +Q.get('msaa') : QS.msaa, fxaa: true };
 const host = document.getElementById('game'), canvas = document.createElement('canvas'); host.appendChild(canvas);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false, depth: false });
+renderer.debug.checkShaderErrors = Q.has('dev') || Q.has('glcheck');   // docs/121 A-17：本番では shader の組み立ての結果を待って調べない（getProgramInfoLog が組み立てを待つ同期の呼び出しになり、起動の 1.1 秒（CPU ×4）を食っていた）。?dev・?glcheck では調べる
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; setNativeRenderer(renderer);   // 素の見た目（native.js）の KTX2 の読み込みに使う
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
@@ -208,9 +209,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   say('人物を整えています…');
   const blobUrl = (b) => (b instanceof Error ? null : URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' }))), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
   let hero, enemy0;
-  if (LEAN) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas }); }   // 1 人ずつ（同時に 2 体ぶんの glTF の解析・下絵の canvas・簡略化の作業を持たない）
+  // docs/121 A-17：タイトルの流れ（?autostart・?duel でない時）では、相手はタイトルの後に裏で作る（タイトルに相手は映らない）。起動では軽い代役を置き、本物ができたら差し替える。
+  //   「はじめる」の時にまだなら、暗転（wipeStart）の中で待つ。?nodefer で前（起動の中で作る）
+  const DEFER_E = !Q.has('autostart') && !Q.has('duel') && !Q.has('nodefer');
+  if (DEFER_E) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: null, role: 'teisoku', parent: ride, atlas: LOADQ.atlas, hidden: true }); }
+  else if (LEAN) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas }); }   // 1 人ずつ（同時に 2 体ぶんの glTF の解析・下絵の canvas・簡略化の作業を持たない）
   else [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
-  let enemy = enemy0; const enemies = { grunt0: enemy0 };   // 置き場の名は combat.js の戦いの key（型＋0/1。同じ型が続いても前の相手と別の人物にする）
+  let enemy = enemy0; const enemies = DEFER_E ? {} : { grunt0: enemy0 };   // 置き場の名は combat.js の戦いの key（型＋0/1。同じ型が続いても前の相手と別の人物にする）
     // 相手は1人ずつしか持たない（次の相手を作ったら前の相手を捨てる＝テクスチャ 100MB 以下）
   if (uA) URL.revokeObjectURL(uA); if (uB) URL.revokeObjectURL(uB);
   L.loadInfo.charsMs = Math.round(performance.now() - T0); L.crumbMark('chars');
@@ -661,6 +666,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (D0 > 0) { say('次の戦いを用意しています…'); await prepare(D0); }
   if (D0 > 0) R.combat.gotoDuel(D0); else if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
   L.ready = true; L.crumbMark('ready');
+  if (DEFER_E) { const ph = enemy0, t0 = performance.now(); let done = false;   // docs/121 A-17：最初の戦いの相手をタイトルの後に作る
+    L.enemyP = ensureSet(0).then(({ e }) => { done = true; if (enemy === ph) { enemy = e; L.enemy = e; } if (ph && !ph.disposed) ph.dispose(); L.loadInfo.enemyDeferMs = Math.round(performance.now() - t0); }).catch((er) => { done = true; console.error('[slice] 最初の相手を作れなかった', er); });
+    const s0 = R.combat.start; R.combat.start = (...a) => { if (done) return s0(...a); L.loadInfo.enemyWait = true; wipeStart(() => L.enemyP, () => s0(...a)); }; }
+  // docs/121 A-17：タイトルの間に、まだ組んでいない材質（効果・後処理の外の物・隠れている人物の部品）を並列で組んでおく（KHR_parallel_shader_compile）。描かないので画は変わらない
+  if (!Q.has('autostart') && !(D0 > 0) && renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) Promise.resolve(L.enemyP).then(() => {   /* 並列の組み立てが無い端末では先に組まない（同期で組むとタイトルの画が止まる＝前と同じ） */ try { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+    const pr = renderer.compileAsync(scene, camera); for (const o of hid) o.visible = false; L.precompile = { n: hid.length, t0: performance.now() }; pr.then(() => { L.precompile.ms = Math.round(performance.now() - L.precompile.t0); }).catch(() => {}); } catch (e) { console.warn('[slice] 先の組み立てに失敗', e && e.message); } });   // 相手ができてから（相手の材質も一緒に組む。相手づくりと取り合わない）
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
   // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ENV, outlineOf, SHARED } from './shade.js';
 import { loft } from './nagi.js';
-import { lineHull } from './lod.js';
+import { lineHull, loadHullBake } from './lod.js';
 import { WEAR_ON, wearPrep, paintSuit, wearSpec } from './wear.js';   // 装い（docs/116）：下の服（体の肌を上衣の材質で描く）と合羽
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -162,11 +162,11 @@ function cullHiddenSkin(vrm) {   // nagi.js の「服の下に隠れて見えな
   return cut;
 }
 // 線（MToon の背面の殻）を簡略化した別の形で描く（lod.js の lineHull。本体は元の細かさのまま）。線は「裏返して膨らませた殻」なので細かさは要らない。三角形：B の線 26k→約 8k
-function hullOutlines(vrm, s, keep) {
+function hullOutlines(vrm, s, keep, bake) {
   const list = []; vrm.scene.traverse((o) => { if (!o.isSkinnedMesh) return; const ol = Array.isArray(o.material) && o.material.length === 2 && o.material[1].isOutline; if (ol || (o.geometry.index.count / 3 > 1500 && !(o.geometry.morphAttributes.position || []).length)) list.push(o); });
   let before = 0, after = 0, proxy = 0;
   for (const o of list) { const g = o.geometry, ol = Array.isArray(o.material) && o.material.length === 2, mm = ol ? o.material[0] : o.material;
-    const hg = lineHull(g, { body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep, maxErr: 0.006 * s, pad: 0, flip: 0.9, wPen: 3e-6 * s * s, cPen: 6e-6 * s * s, uvPen: 1e-3 * s * s });
+    const hg = lineHull(g, { bake, body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep, maxErr: 0.006 * s, pad: 0, flip: 0.9, wPen: 3e-6 * s * s, cPen: 6e-6 * s * s, uvPen: 1e-3 * s * s });
     const mk = (mat, tag) => { const m = new THREE.SkinnedMesh(hg, mat); m.bind(o.skeleton, o.bindMatrix); m.frustumCulled = false; m.renderOrder = o.renderOrder; m.name = o.name + '_' + tag; m.userData[tag] = o;
       if (o.morphTargetInfluences) { m.morphTargetInfluences = o.morphTargetInfluences; m.morphTargetDictionary = o.morphTargetDictionary; } o.parent.add(m); return m; };
     if (ol) { before += g.index.count / 3; after += hg.index.count / 3; mk(o.material[1], 'nlLine'); o.material = mm; g.clearGroups(); }
@@ -193,11 +193,11 @@ function mirrorProxy(vrm, cm) {
 //   遊ぶ距離（画の高さの 1/5 以下）で本体との違いが目立たないこと：服の色（頂点の色＝染めは本体と同じ）と輪郭と得物を残す。骨の重みは元の頂点のまま（スキンが効く）。
 //   元の頂点の番号を aSrc に残し、染め直し（dyeMirror）は映り込みの代役の色をそのまま写す。
 const STAND_TRIS = 3200;
-function standProxy(mirM, s, target = STAND_TRIS) {
+function standProxy(mirM, s, target = STAND_TRIS, bake) {
   if (!mirM) return null; const t0 = performance.now(), g0 = mirM.geometry, n = g0.attributes.position.count, nf = g0.index.count / 3;
   const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'uv', 'color']) g.setAttribute(k, g0.attributes[k]);
   const src = new Float32Array(n); for (let i = 0; i < n; i++) src[i] = i; g.setAttribute('aSrc', new THREE.BufferAttribute(src, 1)); g.setIndex(g0.index);
-  const hg = lineHull(g, { body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep: Math.min(1, target / nf), maxErr: 0.05 * s, pad: 0, flip: 0.5, wPen: 2e-5 * s * s, cPen: 4e-5 * s * s, uvPen: 0 });
+  const hg = lineHull(g, { bake, body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep: Math.min(1, target / nf), maxErr: 0.05 * s, pad: 0, flip: 0.5, wPen: 2e-5 * s * s, cPen: 4e-5 * s * s, uvPen: 0 });
   const me = new THREE.SkinnedMesh(hg, mirM.material); me.bind(mirM.skeleton, mirM.bindMatrix); me.frustumCulled = false; me.visible = false; me.userData.nlStand = true; mirM.parent.add(me);
   mirM.userData.standM = me; me.userData.ms = Math.round(performance.now() - t0); return me;
 }
@@ -337,10 +337,11 @@ function buildGear(vrm, root, rig, opt, cm) {
 // ───────── 組み立て（chars.js の makeVRMChar から）─────────
 export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
+  await loadHullBake(key);   // 焼いた線の殻（docs/121 A-17。無ければ起動の中で作る）
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
   const gear = buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1 } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
   const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
-  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
+  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
   const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
@@ -364,7 +365,7 @@ export async function buildNative(vrm, rr, rig, o) {
           else if (k === 'skinIndex') { arr[o] = bi(sh.b1[i]); arr[o + 1] = bi(sh.b2[i]); } else if (k === 'skinWeight') { arr[o] = (1 - sh.w2[i]) * sc; arr[o + 1] = sh.w2[i] * sc; } else if (k === 'aSrc') arr[o] = n0 + i; }
         g2.setAttribute(k, new THREE.BufferAttribute(arr, q, a0.normalized)); } g2.setIndex(sh.idx); return g2; };
     // 待ち手の代役：体だけを潰してから（合羽の三角形ぶん少なく）、合羽を潰さずに束ねる（頭巾の顔の窓・裾の縁の色の境を残す）
-    if (!standM) { standM = standProxy(mirM, rig.s, ok ? Math.max(1600, STAND_TRIS - sh.idx.length / 3) : STAND_TRIS);
+    if (!standM) { standM = standProxy(mirM, rig.s, ok ? Math.max(1600, STAND_TRIS - sh.idx.length / 3) : STAND_TRIS, key);
       if (standM && ok) { const a = standM.geometry, b = mk(a), g = mergeGeometries([a, b], false); b.dispose(); if (g) { standM.geometry = g; a.dispose(); } }
       if (standM) { parts.push(standM); info.standTris = standM.geometry.index.count / 3; info.standMs = standM.userData.ms; } }
     if (ok) { const b = mk(g0), g = mergeGeometries([g0, b], false); b.dispose();
