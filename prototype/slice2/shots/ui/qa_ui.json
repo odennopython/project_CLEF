@@ -1,0 +1,207 @@
+[
+ {
+  "k": "fresh_start",
+  "card": {
+   "kind": "card",
+   "phase": "title",
+   "ei": -1,
+   "paused": false,
+   "speedMul": 0.55
+  },
+  "label": "ステージ1凪の坂",
+  "after": {
+   "kind": "",
+   "phase": "intro",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "resume_cp",
+  "label": "つづきから",
+  "after": {
+   "kind": "",
+   "phase": "intro",
+   "ei": 6,
+   "set": 5,
+   "paused": false,
+   "speedMul": 1
+  },
+  "sameUrl": true,
+  "errs": 0
+ },
+ {
+  "k": "select",
+  "rows": "o済 o済 o＊ x x",
+  "cps": "1 戦目から 6 戦目から＊",
+  "navTo": "?stage=2&card=1&q=low",
+  "errs": 0
+ },
+ {
+  "k": "card",
+  "before": {
+   "kind": "card",
+   "phase": "title",
+   "ei": -1,
+   "paused": false,
+   "speedMul": 0.55
+  },
+  "after": {
+   "kind": "",
+   "phase": "intro",
+   "ei": 6,
+   "set": 5,
+   "paused": false,
+   "speedMul": 1
+  },
+  "errs": 0
+ },
+ {
+  "k": "pause",
+  "oneFinger": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "twoFinger": {
+   "kind": "pause",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": true,
+   "speedMul": 1
+  },
+  "resumed": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "twoFingerSwipe": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "hidden": {
+   "kind": "pause",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": true,
+   "speedMul": 1
+  },
+  "restartLabel": "1 戦目からやり直す",
+  "afterRestart": {
+   "kind": "",
+   "phase": "duel",
+   "ei": 0,
+   "set": 0,
+   "paused": false,
+   "speedMul": 1
+  },
+  "errs": 0
+ },
+ {
+  "k": "settings",
+  "vol": [
+   [
+    "bgm",
+    0.8
+   ],
+   [
+    "sfx",
+    0.9
+   ],
+   [
+    "bgm",
+    0.69
+   ],
+   [
+    "sfx",
+    0.9
+   ],
+   [
+    "bgm",
+    0.58
+   ],
+   [
+    "sfx",
+    0.9
+   ],
+   [
+    "bgm",
+    0.47
+   ],
+   [
+    "sfx",
+    0.9
+   ],
+   [
+    "bgm",
+    0.36
+   ],
+   [
+    "sfx",
+    0.9
+   ],
+   [
+    "bgm",
+    0.25
+   ],
+   [
+    "sfx",
+    0.9
+   ],
+   [
+    "bgm",
+    0.25
+   ],
+   [
+    "sfx",
+    0.9
+   ]
+  ],
+  "saved": {
+   "bgm": 0.25,
+   "sfx": 0.9,
+   "q": "low",
+   "haptic": true,
+   "hpbar": true
+  },
+  "qLive": "low",
+  "qNextBoot": {
+   "q": "low",
+   "level": "low"
+  },
+  "errs": 0
+ },
+ {
+  "k": "home_entries",
+  "entries": [
+   "設定",
+   "つづきから6 戦目から",
+   "鍛冶場",
+   "修練",
+   "ステージ"
+  ],
+  "title": {
+   "calls": 105,
+   "tris": 81519,
+   "phase": "title"
+  },
+  "titleOver": false,
+  "errs": 0
+ }
+]
