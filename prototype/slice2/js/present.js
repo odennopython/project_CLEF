@@ -22,6 +22,7 @@ const wrapPi = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += 
 // 守り付きの大きい返しの画の段（docs/121 B-15・B-16、統括の原則：画の大きさは効いた量の順に揃える）。既定で入る。旗 ?kaeshi=0 で前の画（大きい斬りと同じ）へ戻る
 //   型の相手（ward）の上では、崩しの量は 浅い斬り 1.4 ＜ 大きい返し 5.95 ＜ 回り斬り 12 なのに、大きい返しの画は回り斬りと同じ大きさだった（B-13 の診断）。
 //   ふつうの斬りの段にする：金の弧は残す（色は触らない）。胸の金の閃光・輪・花びら・画角の動きなし、明るさの蹴りはふつうの斬り並み、揺れ 0.6。浅い斬りの段へ下げる案（a）は、浅い斬りと見分けが付かなくなったので採らなかった
+const RIP = (() => { try { const q = new URLSearchParams(location.search); return q.get('rip') === '1' ? { hold: q.has('riph') ? +q.get('riph') : 0.03, fade: q.has('ripf') ? +q.get('ripf') : 0.07 } : null; } catch (er) { return null; } })();   // 欲張りへの返しの予兆を読ませる（docs/121 B-26。旗 ?rip=1 の時だけ）：返しが始まったら、主人公の斬りの弧を早く消す
 const KAESHI = (() => { try { return new URLSearchParams(location.search).get('kaeshi') !== '0'; } catch (er) { return true; } })();
 export function makePresent(o) {
   const { R, hero, getEnemy, fx, cam, camera, ride, FE } = o, Cm = R.combat, K = Cm.CFG.K, PRE = 0.07;   // PRE：跳び斬り・反撃の振り下ろしを当たりの何秒前に始めるか
@@ -223,6 +224,7 @@ export function makePresent(o) {
       case 'evaded': FE.sat(0.3, 500, 250); fx.trailTint(COL.ice, 0.5, 0.2); fx.splash(local(E.x, 0.03, E.z), 10, 1); break;
       case 'whiff': fx.trailTint(COL.ice, 0.45, 0.2); break;
       // 浅い（振りかぶった相手を斬った。相手の技は止まらない）：旧は青白の小さな火花＝弾かれたと同じ色で紛れた。斬れた側の法則（火花なし）へ：軌跡を暗い金で止め、相手の縁が一瞬光るだけ（docs/78 §22）
+      case 'greed': if (RIP && fx.hush) fx.hush(RIP.hold, RIP.fade); break;   // 欲張った斬りが入ったコマで返しの予兆が始まる。弧は斬れた閃きの頭（0.03 秒）だけ残して 0.07 秒で消す（?riph=・?ripf= で変えられる）＝予兆の構えを弧の下から出す（B-26）
       case 'shallow': fx.trailTint(fx.COLV ? SHALLOWV : SHALLOW, 0.6, 0.15); e.rimT = Math.max(e.rimT, 0.35); fx.splash(local(E.x, 0.03, E.z), 6, 0.8); break;
       case 'hit': { const p = hero.chest(V()); cutLine(S, p); timingTell(S, e, ev.why); PR.lateW = ev.why === 'none' || ev.why === 'late' ? { gt: S.gt, g0: S.guardStart, done: ev.why === 'late' } : null; fx.kaze(p, 28, 2.6, COL.bruise, COL.bruise); fx.flare(p, COL.bruise, 0.42, 0.2, 0.85, 1.5); FE.sat(0.3, 350, 400); FE.impact('ink', 3); cam.kick(1.0); cam.shakeBy(0.18); hero.rimT = 0; break; }
       case 'break': { fx.flare(e.chest(V()).add(V(0, 0.5, 0)), COL.warm0 || COL.warm, 0.36, 0.25, 0.8); fx.ring(local(E.x, 0.03, E.z), 4, COL.warm);   /* 崩れた瞬間＝とどめが入る：前の暖色のまま（docs/121 A-10） */ FE.kick(0.3, 0.2); break; }
