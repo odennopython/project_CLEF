@@ -241,6 +241,8 @@
 
   // ?stage の既定：指定が無ければ保存の次のステージ。?stage=0 は旧の 3 戦。定義の無い番号も旧の 3 戦（世界の昼夜は mat.js が ?stage=1 の時だけ昼）
   // 環（?ring）：世界はステージ1のまま（?stage=1。昼の街・風の強さ 1 から）、敵と規則だけ環にする
+  // 全部のステージをクリアした後は、行き先の指定が無ければエンドレスで開く（ホームの主の「はじめる」がエンドレスになる。docs/125 §14）。ステージは「ステージ」の入口から選べる
+  if (!Q.has('stage') && !Q.has('ring') && !Q.has('dojo') && S.ringOpen() && Object.keys(DEFS).every((n) => P.cleared[n])) Q.set('ring', '1');
   if (Q.has('ring') && !Q.has('stage')) { Q.set('stage', '1'); if (!Q.has('wind')) Q.set('wind', '1'); }
   if (Q.get('stage') === '4' && !Q.has('mirf')) Q.set('mirf', '24');   // ステージ4：夜の映り込みで街を描く先を 65m → 30m → 24m に（docs/78 §39）（三角形の予算。足場やシートの映りは近くだけ。main.js の MIRF が読む）
   if (Q.get('stage') === '4' && !Q.has('wind')) Q.set('wind', '0.6');   // ステージ4は風が強い所から（wind_state.js が起動時にこの値を読む）

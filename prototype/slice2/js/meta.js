@@ -206,6 +206,9 @@
     h += '<div class="want"></div>';
     if (!P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el);
+    // 一か所の驚き（docs/125 §14）：五つの景は一日の時刻の順（昼→西日→宵→雨の夜→夜明け前）。クリアすると、次の景の空が画の上から差してくる＝日が進む。字は足さない。最後の景（終幕がある）とエンドレスには出さない
+    if (kind === 'clear' && !ring && S && S.defs && S.defs[(n | 0) + 1] && R.home && R.home.sky && R.home.sky[(n | 0) + 1]) { const c = R.home.sky[(n | 0) + 1], sk = $('div', 'nx-sky');
+      sk.style.background = `linear-gradient(180deg,${c[0]} 0%,${c[1]}e6 17%,${c[2]}80 27%,${c[2]}00 36%)`; el.insertBefore(sk, el.firstChild); }
     if (kind === 'clear') acts(el, s, n, ring);
     const q = (c) => el.querySelector(c);
     const by = Object.keys(s.by).filter((k) => s.by[k] > 0).sort((a, b) => s.by[b] - s.by[a]).map((k) => (WHY[k] || k) + ' +' + fmt(s.by[k]));   // 内訳は玉鋼の量（数えた人数ではない）。出どころが 1 つだけなら出さない
@@ -244,6 +247,8 @@
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
     const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
+    // 最後のステージの初回クリア：行き先の列を出さない。触れると終幕へ（main.js の .stclear の輪 → stages.advance → stage5.js の終幕 → ホーム）。左下の「ホームへ」も隠す（docs/125 §14 案 A）
+    if (last && !ring && s.first) { el.classList.add('finale'); return null; }
     const L = [];
     const forge = s.first && n === 1 && !ring;
     if (forge) L.push(['鍛冶場で打つ', '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
@@ -286,35 +291,40 @@
 
   // ── 「玉鋼を買う」：包み 4 つ（値段は仮）。入口はホームの玉鋼と、玉鋼が足りない所（R.meta.openShop()）だけ（docs/110 §8）。戻ると来た画面へ（home.js の一枚の型）。
   //   本物の支払いはまだ無い＝通常は「準備中」、開発者モードでは買えた時の流れを試せる。急かす物（期限・残り時間・限定）は置かない
-  const packsOf = (n) => { const c = cost(), tens = Math.floor(n / c.ten), ones = Math.floor((n - tens * c.ten) / c.one);   // 鍛冶の回数に直す（幅が狭いので「と」で 2 行に分ける）
-    return `<small>${tens ? `十振り ${tens} 回${ones ? 'と' : 'ぶん'}` : `一振り ${ones} 回ぶん`}</small>` + (tens && ones ? `<small>一振り ${ones} 回ぶん</small>` : ''); };
-  const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : '¥' + fmt(pk.yen); };   // 値段は App Store の物（iap.js）。無い間（Web）は仮の値段
+  const packsOf = (n) => { const c = cost(), tens = Math.floor(n / c.ten), ones = Math.floor((n - tens * c.ten) / c.one);   // 鍛冶の回数に直す（1 行。行の幅いっぱいに置く）
+    return tens ? `十振り ${tens} 回${ones ? `と一振り ${ones} 回` : ''}ぶん` : `一振り ${ones} 回ぶん`; };
+  const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
+  // docs/125 §14：Web は買えないので、買う列を出さない（押すと「準備中」になるボタンを 4 つ並べない）。「準備中」は 1 行だけ。アプリは StoreKit の値段。開発者モードは仮の値段で試せる
   M.openShop = (from) => { const H = R.home; if (!H || !H.sheet) return false;
     const { body } = H.sheet('shop', 'mt-shop', '玉鋼を買う', from, { back: '戻る' });
     const store = !!(R.iap && R.iap.native); syncPacks();
-    const dev = M.devMode(), c = cost();
+    const dev = M.devMode(), sell = store || dev;
     const have = $('div', 'have', `<span class="k">持っている玉鋼</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
-    body.appendChild($('p', 'use', `鍛冶場で刀を打つのに使います（一振り ${fmt(c.one)}、十振り ${fmt(c.ten)}）。`));
-    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。いまは、ステージのクリアや Lv の節目で玉鋼が手に入ります。');
-    const list = $('div', 'packs');
+    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。');
+    const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
     for (const pk of PACKS) {
       const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
-      const lb = $('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>${packsOf(tot)}${pk.bonus ? `<small>おまけ +${fmt(pk.bonus)} を含む</small>` : ''}`);
-      const b = $('button', 'buy', `<span>買う</span><b>${priceOf(pk)}</b>`); b.type = 'button';
+      if (R.forge && R.forge.tamaCv) { try { r.appendChild(R.forge.tamaCv(tot, 92, 68, 6)); } catch (e) { /* 絵が無くても買える */ } }   // 量を、玉鋼の塊の数で見せる（docs/123 §9。塊の大きさは包みで変えない＝大きい包みを飾らない）
+      r.appendChild($('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>`));
+      r.appendChild($('small', 'cnv', packsOf(tot) + (pk.bonus ? `（おまけ +${fmt(pk.bonus)} を含む）` : '')));
+      list.appendChild(r);
+      if (!sell) continue;
+      const b = $('button', 'buy', ''); b.type = 'button'; btns.push([b, pk]); r.appendChild(b);
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b.classList.add('down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => b.addEventListener(k, () => b.classList.remove('down')));
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
         b.disabled = true; const h0 = b.innerHTML; b.innerHTML = '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;   // 「受け取りました」はボタンに出す sfx('tier_up', { gain: 1.2 }); setTimeout(() => sfx('glint', { gain: 1.3 }), 200); hap('heavy');
+          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
-          else { const web = !res || res.reason === 'web'; b.innerHTML = web ? '<span>準備中</span>' : h0; msg.className = 'msg warn';
-            msg.textContent = web ? '購入は準備中です。まだ買えません。' : (R.iap && R.iap.message ? R.iap.message(res.reason) : '購入できませんでした。'); if (res && res.reason !== 'cancelled') sfx('ui_back'); }
-          setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); });
-      if (R.forge && R.forge.tamaCv) { try { r.insertBefore(R.forge.tamaCv(tot, 92, 68, 6), null); } catch (e) { /* 絵が無くても買える */ } }   // 量を、玉鋼の塊の数で見せる（docs/123 §9。塊の大きさは包みで変えない＝大きい包みを飾らない）
-      r.appendChild(lb); r.appendChild(b); list.appendChild(r); }
-    body.appendChild(list); body.appendChild(msg); body.appendChild(spent);
-    body.appendChild($('p', 'note', (store ? '' : '値段は仮です。') + '買った玉鋼に期限はありません。'));
+          else { msg.className = 'msg warn'; msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
+          setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
+    // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
+    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>買う</span><b>${pr}</b>` : '<span>値段を確かめています</span>'; } };
+    priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
+    body.appendChild(list); body.appendChild(msg);
+    if (store) { body.appendChild(spent); body.appendChild($('p', 'note', '買った玉鋼に期限はありません。')); }
+    else if (dev) body.appendChild($('p', 'note', '値段は仮です。'));
     return true; };
 
   // ── 開発者モードの欄（dev.js が操作盤を作る時に R.devExt を順に呼ぶ）──
