@@ -131,6 +131,26 @@
   const linRGB = (h) => hexRGB(h).map(lin);
   const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const gearOf = (c) => { const ms = c && c.meshes; if (!ms) return null; for (const m of ms) { const g = m && m.geometry, a = g && g.attributes; if (a && a.aKind && a.color && a.skinIndex && !(m.userData && m.userData.isLine)) { for (let i = 0; i < a.aKind.count; i++) if (a.aKind.getX(i) === 5) return m; } } return null; };
+  // 遊びの中の刀の見え方（docs/126）。shape＝姿（長さ・身幅・反りを刀の表 sugata から。0 で元の形）、glow＝刃の光の倍、fit＝拵え（鍔・柄頭）の光の倍。比べる道具（tools/sw126_shots.js）が書き換える
+  const LOOK = { shape: 1, glow: 1, fit: 0 };
+  for (const [q, k] of [['swshape', 'shape'], ['swglow', 'glow'], ['swfit', 'fit']]) if (Q.has(q) && isFinite(+Q.get(q))) LOOK[k] = +Q.get(q);   // 試す時：?swglow=12 など
+  // 刃の頂点（aKind 5・手の骨）を、姿の表で作り替える：根（鍔元）から切先への軸に沿って長さ、刃の面の向きに身幅と反り。元の形は userData に取っておき、毎回そこから作る。輪郭線は同じ形を共有しているので一緒に変わる。描く回数・三角形は変わらない
+  const reshape = (g, A, isBlade, uOf, sg, k) => {
+    const pos = A.position; if (!pos) return; if (!g.userData.swPos) g.userData.swPos = Float32Array.from(pos.array); const O = g.userData.swPos, n = pos.count;
+    const b = [0, 0, 0], t = [0, 0, 0]; let nb = 0, nt = 0;
+    for (let i = 0; i < n; i++) if (isBlade(i)) { const u = uOf(i); if (u < 0.08) { b[0] += O[i * 3]; b[1] += O[i * 3 + 1]; b[2] += O[i * 3 + 2]; nb++; } else if (u > 0.92) { t[0] += O[i * 3]; t[1] += O[i * 3 + 1]; t[2] += O[i * 3 + 2]; nt++; } }
+    if (!nb || !nt) return; for (let j = 0; j < 3; j++) { b[j] /= nb; t[j] /= nt; }
+    const ax = [t[0] - b[0], t[1] - b[1], t[2] - b[2]], L0 = Math.hypot(ax[0], ax[1], ax[2]); if (L0 < 1e-6) return; for (let j = 0; j < 3; j++) ax[j] /= L0;
+    // 身幅の向き：軸に直角な成分の、ばらつきが一番大きい向き（3×3 の共分散を冪乗法で）
+    const Cv = [0, 0, 0, 0, 0, 0, 0, 0, 0], perp = (i) => { const d = [O[i * 3] - b[0], O[i * 3 + 1] - b[1], O[i * 3 + 2] - b[2]], q = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]; return [q, d[0] - q * ax[0], d[1] - q * ax[1], d[2] - q * ax[2]]; };
+    for (let i = 0; i < n; i++) if (isBlade(i)) { const r = perp(i); for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) Cv[a * 3 + c2] += r[1 + a] * r[1 + c2]; }
+    let w = [ax[1], -ax[0], 0.3]; for (let it = 0; it < 24; it++) { const v = [Cv[0] * w[0] + Cv[1] * w[1] + Cv[2] * w[2], Cv[3] * w[0] + Cv[4] * w[1] + Cv[5] * w[2], Cv[6] * w[0] + Cv[7] * w[1] + Cv[8] * w[2]], m = Math.hypot(v[0], v[1], v[2]) || 1; w = [v[0] / m, v[1] / m, v[2] / m]; }
+    let bow = 0, nm = 0; for (let i = 0; i < n; i++) if (isBlade(i)) { const u = uOf(i); if (u > 0.4 && u < 0.6) { const r = perp(i); bow += r[1] * w[0] + r[2] * w[1] + r[3] * w[2]; nm++; } } bow = nm ? bow / nm : 0;
+    const sgn = bow < 0 ? -1 : 1, lenK = 1 + (sg.len - 1) * k, wK = 1 + (sg.w - 1) * 1.6 * k, dBow = (sgn * sg.sori * 0.03 * L0 - bow) * k;
+    for (let i = 0; i < n; i++) { if (!isBlade(i)) { pos.array[i * 3] = O[i * 3]; pos.array[i * 3 + 1] = O[i * 3 + 1]; pos.array[i * 3 + 2] = O[i * 3 + 2]; continue; }
+      const r = perp(i), u = Math.max(0, Math.min(1, r[0] / L0)), pw = r[1] * w[0] + r[2] * w[1] + r[3] * w[2], add = pw * (wK - 1) + dBow * Math.sin(Math.PI * Math.min(1, u * 1.04));
+      for (let j = 0; j < 3; j++) pos.array[i * 3 + j] = b[j] + ax[j] * r[0] * lenK + r[1 + j] + w[j] * add; }
+    pos.needsUpdate = true; };
   const paint = (c, s) => {
     if (!c || c.disposed || !s) return false; const me = gearOf(c); if (!me) return false;
     const g = me.geometry, A = g.attributes, col = A.color, kind = A.aKind, si = A.skinIndex, n = col.count;
@@ -138,17 +158,19 @@
     const O = g.userData.swOrig, bones = me.skeleton ? me.skeleton.bones : [], H = c.vrm && c.vrm.humanoid;
     const bi = (name) => { const nd = H && H.getRawBoneNode(name); return nd ? bones.indexOf(nd) : -1; };
     const hands = new Set([bi('rightHand'), bi('leftHand')].filter((x) => x >= 0)), spine = bi('spine');
-    const T = TIERS[s.tier], st = linRGB(s.look.steel), ts = linRGB(s.look.tsuba), it = linRGB(s.look.ito), sy = linRGB(s.look.saya), hc = linRGB(T.heat), gl = T.glow * (c === R.swords._hero ? 1 : 0.7);
+    const T = TIERS[s.tier], st = linRGB(s.look.steel), ts = linRGB(s.look.tsuba), it = linRGB(s.look.ito), sy = linRGB(s.look.saya), hc = linRGB(T.heat), isHero = c === R.swords._hero, gl = T.glow * (isHero ? LOOK.glow : 0.7), fk = isHero && s.tier >= 2 ? 1 + LOOK.fit * (s.tier - 1) : 1;
     const uv = A.uv; let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) if (kind.getX(i) === 5 && hands.has(si.getX(i))) { const x = uv ? uv.getX(i) : 0; if (x < lo) lo = x; if (x > hi) hi = x; }
     for (let i = 0; i < n; i++) {
       const k = kind.getX(i), b = si.getX(i), o = [O[i * 3], O[i * 3 + 1], O[i * 3 + 2]]; let rgb = o;
       if (k === 5 && hands.has(b)) { const u = uv && hi > lo ? (uv.getX(i) - lo) / (hi - lo) : 0.5, e = gl * (0.35 + 0.65 * u);   // 先ほど光る
         rgb = [st[0] * 1.06 + hc[0] * e, st[1] * 1.06 + hc[1] * e, st[2] * 1.06 + hc[2] * e]; }
-      else if (k === 0 && hands.has(b)) rgb = lum(o[0], o[1], o[2]) < 0.12 ? it : ts;   // 握り（暗い）＝柄巻、明るい＝鍔・柄頭
+      else if (k === 0 && hands.has(b)) rgb = lum(o[0], o[1], o[2]) < 0.12 ? it : [ts[0] * fk, ts[1] * fk, ts[2] * fk];   // 握り（暗い）＝柄巻、明るい＝鍔・柄頭
       else if (k === 0 && b === spine && c.role === 'odachi') rgb = sy;   // 大太刀の背の鞘
       col.array[i * 3] = rgb[0]; col.array[i * 3 + 1] = rgb[1]; col.array[i * 3 + 2] = rgb[2];
     }
-    col.needsUpdate = true; c._sw = s.id; c._swTier = s.tier; return true;
+    col.needsUpdate = true;
+    if (isHero) { try { reshape(g, A, (i) => kind.getX(i) === 5 && hands.has(si.getX(i)), (i) => (uv && hi > lo ? (uv.getX(i) - lo) / (hi - lo) : 0.5), sugata(s), LOOK.shape); } catch (e) { if (!reshape.err) { reshape.err = 1; console.error('[swords] 姿', e); } } }
+    c._sw = s.id; c._swTier = s.tier; return true;
   };
 
   // 毎コマ（home.js の frame に重ねる＝main.js・arms.js を触らない）：主人公と相手の刀の塗り、宝刀より上の粒、相手の刀の割り当て
@@ -376,6 +398,7 @@
     get: (id) => BY[id] || null,
     tierOf: (id) => (BY[id] ? TIERS[BY[id].tier] : null),
     owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
+    LOOK,
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },

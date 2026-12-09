@@ -319,7 +319,11 @@ function bantaProps(ctx) {
     const g = mergeGeometries(gs.map((x) => { x.deleteAttribute('uv'); return x; }), false); g.applyMatrix4(frames.head); const mat = cm({ color: 0xe8e5de, name: 'banta_hair' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
     const line = outlineOf(me, mat, 0.0011); const gr = new THREE.Group(); gr.add(me, line); bone('head').add(gr); P.head = gr; }
   { const hp = rest.leftHand.clone().add(V(0.072 * s, -0.03 * s, 0.012 * s)), gs = [];
-    for (const dy of [-0.015, 0.015]) { const b = new THREE.BoxGeometry(0.03 * s, 0.026 * s, 0.17 * s); b.deleteAttribute('uv'); b.translate(hp.x, hp.y + dy * s, hp.z + 0.02 * s); gs.push(b); }
+    // 拍子木（docs/126 §1）：細い角棒 2 本を、握った手の所から V の字に開き、握りの端を結ぶ紐を輪にして垂らす。前は太い 2 本を重ねていて、遊ぶ距離では煉瓦 1 個に見えた。形は 1 つのまま（描く回数は増えない）
+    const L = 0.25 * s, T = 0.024 * s, piv = V(hp.x, hp.y, hp.z - 0.055 * s);
+    for (const sg of [-1, 1]) { const b = new THREE.BoxGeometry(T, T, L); b.deleteAttribute('uv'); b.translate(0, 0, L * 0.5 - 0.03 * s); b.rotateX(-sg * 0.21); b.translate(piv.x, piv.y + sg * 0.014 * s, piv.z); gs.push(b); }
+    { const N = 10, R0 = 0.055 * s, w = 0.012 * s, cy = piv.y - R0, cz = piv.z - 0.03 * s, seg = 2 * R0 * Math.sin(Math.PI / N) * 1.15;   // 紐の輪：握りの端から下へ垂れる輪（細い箱 10 個）
+      for (let i = 0; i < N; i++) { const am = 2 * Math.PI * (i + 0.5) / N, c = new THREE.BoxGeometry(w, w, seg); c.deleteAttribute('uv'); c.rotateX(-(am + Math.PI / 2)); c.translate(piv.x, cy + Math.sin(am) * R0, cz + Math.cos(am) * R0); gs.push(c); } }
     const g = mergeGeometries(gs, false); g.applyMatrix4(frames.leftHand); const mat = cm({ color: 0xa9835a, name: 'hyoshigi' }), me = new THREE.Mesh(g, mat); me.frustumCulled = false;
     const line = outlineOf(me, mat, 0.0012); const gr = new THREE.Group(); gr.add(me, line); bone('leftHand').add(gr); P.hy = gr; }
   P.on = true;

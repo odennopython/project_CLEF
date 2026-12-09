@@ -113,6 +113,8 @@ body.kz-dj .mt-hud{display:none}
     //   入った時は、いちばん新しく覚えた技が開いている（開いた形が、ほかの行も開ける事の手掛かりになる）。
     const g2 = $('section', 'grp tech'); body.appendChild(g2); const rows = [];
     const openRow = (r, on) => { rows.forEach((x) => { const o = x === r && on; x.classList.toggle('open', o); x.querySelector('.lb').setAttribute('aria-expanded', o ? 'true' : 'false'); }); };
+    // 開いた行の「試す」まで見えるように送る（低い画面で、下の行を開いた時に隠れた。docs/125 §13.3）
+    const reveal = (r) => { if (!r || !r.classList.contains('open')) return; requestAnimationFrame(() => { const b = body.getBoundingClientRect(), q = r.getBoundingClientRect(), over = q.bottom + 28 - b.bottom; if (over > 0) body.scrollTop += Math.min(over, q.top - b.top - 8); else if (q.top < b.top) body.scrollTop -= b.top - q.top + 8; }); };
     const last = TECH.filter((t) => owned(t)).pop();
     TECH.forEach((t) => { const ok = owned(t), r = $('div', 'tq' + (ok ? '' : ' lock')); r.dataset.id = t.id;
       const lb = $('button', 'lb', `<span class="gl">${glyph(t.id)}</span><span class="tx"><span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span></span>${ok ? CV : ''}`); lb.type = 'button'; r.appendChild(lb);
@@ -120,10 +122,10 @@ body.kz-dj .mt-hud{display:none}
         if (!plain) { const a = $('div', 'acts'); a.appendChild(btn('try', '<span>試す</span><i class="wind" aria-hidden="true"></i>', () => go(t.id, 'try'), { snd: 'ui_ok', h: 'heavy' })); a.appendChild(btn('watch', '手本を見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); m.appendChild(a); }
         r.appendChild(m); rows.push(r);
         lb.addEventListener('pointerdown', (e) => e.stopPropagation());
-        lb.addEventListener('click', () => { openRow(r, !r.classList.contains('open')); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } }); }
+        lb.addEventListener('click', () => { openRow(r, !r.classList.contains('open')); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } reveal(r); }); }
       else lb.setAttribute('aria-disabled', 'true');
       g2.appendChild(r); });
-    if (last && !plain) openRow(rows.find((x) => x.dataset.id === last.id), true);
+ setTimeout(() => reveal(rows.find((x) => x.classList.contains('open'))), 60);
     // 操作の基本（2 つ）は技の後ろ。同じ指の跡で
     const g1 = $('section', 'grp ops'); g1.appendChild($('h3', '', '操作'));
     const opRow = (id, k, d) => { const r = $('div', 'op-row'); r.appendChild($('span', 'gl', glyph(id))); const x = $('div', ''); x.appendChild($('div', 'k', k)); x.appendChild($('div', 'd', d)); r.appendChild(x); return r; };
