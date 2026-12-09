@@ -5,7 +5,7 @@
 //            画角の足しは cam.js が R.sk.fovAdd を読む 1 行。カメラの遅れはここで、cam.js が置いた後に視線の向きへ少し引く。画面の揺れの設定（標準／弱め／なし）に従う。
 //     wake   車輪の跡：板の後ろの車輪から、濡れた路面では水のしぶき、乾いた路面では薄い土ぼこりが上がり、路面に落ちて後ろへ流れる。流速が速いほど量が増え、跡が長くなる。
 //            主人公と相手の両方。跳んでいる間は出ない。点の描画 1 回・三角形 0。風の線ではなく粒（オーナーの禁止：風の線を残す演出）。
-//     wind   自分が切る風の音：audio.js の earWind（流速で音量と帯域が上がる）。ここは切り替えと加速度（R.sk.a）を渡すだけ。
+//   音は作らない（docs/121 §4.1：音はコードで合成しない）。流速（R.roll.v）と流速の変わり（R.sk.a）、鳥の飛び立ち（'sk:flush'）は出してあるので、音の実装の担当が録音の素材で鳴らす。
 //   臨場の層（flush）は sk_presence.js。
 //   公開の口：R.sk.on(名前)・R.sk.set(名前, 入り切り)・R.sk.fovAdd（度）・R.sk.a（流速の変わり m/秒²、なました値）・R.sk.row()（測り用）
 import * as THREE from 'three';
@@ -23,7 +23,6 @@ SK.set = (n, on) => { if (on) { SK.offs.delete(n); SK.offs.delete('all'); } else
 SK.reg = (name, label, kind) => { if (!SK.LAYERS.some((l) => l.name === name)) SK.LAYERS.push({ name, label, kind }); };
 SK.reg('accel', '加速・減速で画角とカメラが動く', '速さ');
 SK.reg('wake', '車輪のしぶき・土ぼこり', '速さ');
-SK.reg('wind', '自分が切る風の音', '速さ');
 SK.fovAdd = 0; SK.a = 0; SK.lag = 0;
 
 // 開発者モードの欄（dev.js が操作盤を作る時に R.devExt を順に呼ぶ）
@@ -108,7 +107,7 @@ export function makeSkSpeed(A, ride) {
     update(rdt) { S.t += rdt; const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0; accelStep(rdt, v); wakeStep(rdt, v, SK.on('wake')); },
     setRes(w, h) { uRes.value.set(w, h); },
   };
-  SK.row = () => ({ a: +S.aRaw.toFixed(2), fovAdd: +S.fov.toFixed(2), lag: +S.lag.toFixed(3), wake: S.stat.wake, wind: SK.windStat ? SK.windStat() : null, birds: SK.birdStat ? SK.birdStat() : null });
+  SK.row = () => ({ a: +S.aRaw.toFixed(2), fovAdd: +S.fov.toFixed(2), lag: +S.lag.toFixed(3), wake: S.stat.wake, birds: SK.birdStat ? SK.birdStat() : null });
   SK.speed = S;
   return api;
 }
