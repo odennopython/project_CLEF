@@ -36,6 +36,7 @@ const { open, launch } = require('./harness');
     }
     o.t = +o.t.toFixed(1); o.hb = HB.stat; o.unexplained = o.breaks - o.redBefore - o.jumped - o.noBar; return o;
   }, LIMIT);
+  errs.splice(0, errs.length, ...errs.filter((e) => !/willReadFrequently/.test(e)));   // 道具が画素を読む時の注意書きは数えない
   const hbErr = errs.filter((e) => /hpbar/.test(e)).length;
   const out = { stage, seed, ...res, errs: errs.slice(0, 5), hbErr, pass: !errs.length && res.over === 0 && res.unexplained === 0 && res.redPxMiss === 0 && !!res.end };
   fs.writeFileSync(path.join(OUT, `qa_bar_${stage}_${seed}.json`), JSON.stringify(out, null, 1));
