@@ -34,10 +34,17 @@ export function makeHeavy(o) {
     obj.position.add(lv); H.undo.push(() => obj.position.sub(lv)); };
   const tilt = (obj, axisW, ang) => { const p = obj.parent, ax = axisW.clone(); if (p) { p.updateWorldMatrix(true, false); M.copy(p.matrixWorld).invert(); ax.transformDirection(M); }
     const q = new THREE.Quaternion().setFromAxisAngle(ax, ang), q0 = obj.quaternion.clone(); obj.quaternion.premultiply(q); H.undo.push(() => obj.quaternion.copy(q0)); };
+  const PS = (R.query && R.query.has('skps')) ? +R.query.get('skps') : -1;   // 姿勢の「後ろへ反る」の符号（cr・hr・hd の 2 番目の値）
   // ── shove：押され ──
   //   who＝'e'（相手が押される）／'h'（主人公が押される）、amp＝山（m）、hold＝山のまま保つ秒（止めの長さの見積もり）、lean＝傾き（rad）
-  const shove = (who, e, dir, amp, hold, lean) => { if (off('shove') || !(amp > 0.004)) return; H.act.push({ who, e, dir: dir.clone(), amp, hold, lean: lean || 0, t: 0 }); count('shove:' + who); H.stat.last = { who, amp: +amp.toFixed(3), hold: +hold.toFixed(3) }; };
+  const shove = (who, e, dir, amp, hold, lean, pose) => { if (off('shove') || !(amp > 0.004)) return; H.act.push({ who, e, dir: dir.clone(), amp, hold, lean: lean || 0, pose: pose || null, t: 0 }); if (pose) hook(who === 'h' ? hero : e); count('shove:' + who); H.stat.last = { who, amp: +amp.toFixed(3), hold: +hold.toFixed(3) }; };
   const shoveK = (A, t) => { const up = 1 - Math.exp(-t / 0.03), T1 = A.hold + 0.05; return t < T1 ? up : up * Math.exp(-(t - T1) / 0.2); };
+  // 体の応え：姿勢の値（motion.js の P：hp＝腰の位置、hr＝腰の向き、cr＝胸の向き、hd＝頭、rh・lh＝手の位置）へ足す。chars.js が姿勢を解く直前の口（C.poseMod。signs.js の崩れの姿勢と同じ口）に重ねる。
+  //   足は板の上に置き直される（IK）ので、腰を下げれば膝が折れ、胸を反らせば上体が折れる＝輪郭の形が変わる。値は毎コマ作り直されるので積み上がらない
+  const poseOf = (c, P) => { for (const A of H.act) { if (!A.pose || (A.who === 'h' ? hero : A.e) !== c) continue; const k = shoveK(A, A.t + 1 / 60), o = A.pose;
+    if (o.hpY) P.hp[1] += o.hpY * k; if (o.hpX) P.hp[0] += o.hpX * k; if (o.cr) P.cr[1] += o.cr * k; if (o.hr) P.hr[1] += o.hr * k; if (o.hd) P.hd[1] += o.hd * k;
+    if (o.rhY) P.rh[1] = Math.max(0.12, P.rh[1] + o.rhY * k); if (o.lhY) P.lh[1] = Math.max(0.12, P.lh[1] + o.lhY * k); if (o.rhX) P.rh[0] += o.rhX * k; } };
+  const hook = (c) => { if (!c || c.poseMod === c._skPose) return; const inner = c.poseMod; c._skPose = (P, dt) => { if (inner) inner(P, dt); try { poseOf(c, P); } catch (er) { /* 姿勢の足しが無くても進む */ } }; c.poseMod = c._skPose; };
   // 路面の擦れ：押された足元から、押された向きの逆へ短い線（既存の粒の置き場）
   const skid = (c, dir, n, k) => { if (!fx.streak || !ride) return; const lp = ride.worldToLocal(c.root.getWorldPosition(V())); lp.y = 0.03; const d = dir.clone().multiplyScalar(-k); fx.streak(lp, V().set(d.x, 0.35, d.z), null, n, 0.5, 0.3); };
   R.bus.on('k', (d) => { if (!d || !d.type) return; const e = getEnemy(); if (!e || e.disposed || !e.root.visible) return;
@@ -45,7 +52,7 @@ export function makeHeavy(o) {
     switch (d.type) {
       case 'cut': {   // 斬りが入る：相手が斬られた向きへ。大きい斬りは 30 cm・傾き 11°、普通 12 cm・5°、硬い構えに浅い太刀は 4 cm。重い相手ほど動かない
         const big = !!d.big, shallow = !!d.ward && !big, amp = (big ? 0.30 : shallow ? 0.04 : 0.12) / s;
-        shove('e', e, dir, amp, big ? 0.15 : 0.08, (big ? 0.2 : 0.09) / s); if (big) skid(e, dir, 10, 3.5);
+        shove('e', e, dir, amp, big ? 0.15 : 0.08, (big ? 0.07 : 0.03) / s, shallow ? null : { cr: PS * (big ? 0.5 : 0.24) / s, hr: PS * (big ? 0.16 : 0.08) / s, hd: PS * (big ? 0.3 : 0.15) / s, rhY: big ? 0.14 : 0.06, hpY: big ? -0.05 : -0.02 });   // 上体が腰から後ろへ折れる（大きい斬り 29°＋腰 9°）。根の傾きは小さく if (big) skid(e, dir, 10, 3.5);
         if (big) layer('stamp', { gain: 0.85, rate: 0.6, lp: 320 }); else if (!shallow) layer('stamp', { gain: 0.3, rate: 0.78, lp: 420 });
         break; }
       case 'parry': case 'perfect': { if (heft < 0.5) break;   // 弓（矢を弾く）は押されない
@@ -55,7 +62,7 @@ export function makeHeavy(o) {
         if (heft >= 1.3) layer('parry', { gain: 0.3, rate: 0.6, verbK: 2.2, lp: 2400 });   // 重い得物：低く長い金属の余韻
         break; }
       case 'hit': shove('h', e, back, 0.05 * heft, 2 / 60, 0.04 * heft); break;   // 被弾：重い得物ほど大きく
-      case 'kuzushi': { shove('e', e, dir, 0.14 / s, 0.5, -0.42 / s);   // 崩し切り：上から叩き落とされ、相手は後ろへずれながら前へつんのめる（板の尾が浮く）。崩れた形を当たりのコマから、ゆっくりの間（0.5 秒）保つ
+      case 'kuzushi': { shove('e', e, dir, 0.14 / s, 0.5, -0.1 / s, { hpY: -0.3 / s, cr: -PS * 0.55 / s, hr: -PS * 0.2 / s, hd: -PS * 0.3, rhY: -0.6, lhY: -0.35 });   // 崩し切り：上から叩き落とされ、相手は後ろへずれながら前へつんのめる（板の尾が浮く）。崩れた形を当たりのコマから、ゆっくりの間（0.5 秒）保つ
         skid(e, dir, 12, 3); layer('stamp', { gain: 0.95, rate: 0.55, lp: 300 }); layer('don', { gain: 0.45, rate: 0.8 }); boom('kuzushi', e, dir, 6); break; }
       case 'iaiDraw': if (d.kind === 'kuzushi') tame(0.34, 0, 0.25, 0.05); break;   // 崩し切り：抜いてから叩き落とすまでの数コマだけ暗く（外れても 0.25 秒でほどける）
       case 'issen': tame(d.final ? 0.5 : 0.3, d.final ? -2 : -1, 2.0); break;   // とどめ：入力から刃が抜けるまで暗く・寄る
@@ -66,11 +73,11 @@ export function makeHeavy(o) {
   // ── boom：解放（刃が抜けたコマ）──
   const boom = (kind, e, dir, stopN) => { const T = H.tame, z0 = T.z; T.to = 0; T.zTo = 0; T.until = 0; T.a = 0; T.z = 0;   // 溜めは同じコマで 0 へ（切ってあっても戻す）
     if (off('boom')) return; count('boom:' + kind); const big = kind === 'issen';   // 溜めの寄り z0 は止めの間そのまま保ち、解けてから広げる
-    const fk = flashK(), ok = !!(FE && FE.kick >= 0.2 && FE.kickT < 0.05), k1 = ok ? Math.min(0.62, FE.kick * (big ? 1.9 : 1.5)) : 0;   // 露出の跳ね：安全弁（main.js）を通った物だけ強める
+    const fk = flashK(), ok = !!(FE && FE.kick >= 0.2 && FE.kickT < 0.05), k1 = ok ? Math.min(0.31, FE.kick * (big ? 1.05 : 1.2)) : 0;   // 上限 +31%（統括の判定：+62% では昼の画の 3 割が白く飛んだ）   // 露出の跳ね：安全弁（main.js）を通った物だけ強める
     // とどめ：刃が抜けたコマから 3 コマは画を落とし（暗い中に一文字の光だけ）、4 コマ目に明るさを跳ねさせる＝静けさから解放への落差。設定「光」が弱い・なしの時は落とす量を減らす・無くす
     H.boom = { t: 0, f: 0, hold: (stopN || 0) / 60, z: (off('boom') ? 0 : z0) + (big ? 0 : -2.5), out: big ? 3.5 : 2, dark: big ? 3 : 0, dk: big ? 0.5 + 0.3 * fk : 0, k1, kd: big ? 0.24 : 0.16 };
-    if (big && ok) FE.kick = 0; else if (ok) { FE.kick = k1; FE.kickD = Math.max(FE.kickD, 0.16); }
-    if (big && fx.slash && e.chest) fx.slash(e.chest(V()), 12, 0.3, 0.36, 2.2, 0.45);   // 相手の体の奥（0.45 m）に置く＝体は光に被られず、影の形で線を切る（隠れ率を上げない）
+    if (big && ok) FE.kick = 0; else if (ok) { FE.kick = Math.max(FE.kick, k1); FE.kickD = Math.max(FE.kickD, 0.16); }
+    if (big && fx.slash && e.chest) fx.slash(e.chest(V()), 12, 0.24, 0.36, 1.2, 0.45);   // 相手の体の奥（0.45 m）に置く＝体は光に被られず、影の形で線を切る（隠れ率を上げない）
     if (ride && e && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; const sd = V().set(-dir.z, 0, dir.x), n = big ? 22 : 10, v = big ? 8 : 5;   // 斬った向きの両側へ、路面の粒が走る
       fx.streak(lp, V().set(sd.x * v, 0.5, sd.z * v), null, n, 0.6, 0.45); fx.streak(lp, V().set(-sd.x * v, 0.5, -sd.z * v), null, n, 0.6, 0.45);
       if (big && fx.splash) fx.splash(lp, 30, 1.5); if (big && fx.motes) fx.motes(lp.clone().add(V().set(0, 0.8, 0)), 14, null, 0.7); } };
@@ -82,7 +89,7 @@ export function makeHeavy(o) {
     if (ride && e && !e.disposed && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; const d2 = dirOf(e), sd = V().set(-d2.z, 0, d2.x);
       fx.streak(lp, V().set(sd.x * 7, 0.4, sd.z * 7), null, 18, 0.7, 0.5); fx.streak(lp, V().set(-sd.x * 7, 0.4, -sd.z * 7), null, 18, 0.7, 0.5); if (fx.splash) fx.splash(lp, 22, 1.4); } });
   if (clash.issen) { const i0 = clash.issen; clash.issen = function (e, f) { const r = i0.call(this, e, f); try { const d = V().set(f.x, 0, -f.z); if (d.lengthSq() < 1e-6) d.set(0, 0, -1); d.normalize();
-    const L = clash.stat && clash.stat.last, n = L && L.kind === 'issen' ? L.n : 10; boom('issen', e, d, n); layer('stamp', { gain: 1.0, rate: 0.5, lp: 260 }); } catch (er) { console.error('[sk_heavy] boom', er); } return r; }; }
+    const L = clash.stat && clash.stat.last, n = L && L.kind === 'issen' ? L.n : 10; boom('issen', e, d, n); shove('e', e, d, 0.06, n / 60, 0, { cr: PS * 0.42, hr: PS * 0.12, hd: PS * 0.35, hpY: -0.06, rhY: 0.1 }); /* 斬られた相手：刃が抜けたコマから、止めの間、上体が斬られた向きへ反る（直立のままにしない） */ } catch (er) { console.error('[sk_heavy] boom', er); } return r; }; }
   // ── 毎コマ：clash.js の pre（引く）・post（足す）に重ねる ──
   const pre0 = clash.pre, post0 = clash.post;
   clash.pre = function () { while (H.undo.length) H.undo.pop()(); if (H.fovD) { camera.fov -= H.fovD; H.fovD = 0; camera.updateProjectionMatrix(); } return pre0.call(this); };
