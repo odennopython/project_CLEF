@@ -5,18 +5,18 @@
 //     valley     谷（組の前の長い滑走）：曲が遠のき、次の相手が構えた所で戻る
 //     flowcut    次のステージへ：暗転と「使わない相手の用意」を挟まず、次のステージの空の色へ溶かして読み直す
 //     tempo      組の途中のとどめと、息をつく所でない組の終わり（C-3）：落車の画を 0.3 秒で切る（present.js が quickKill を聞く）。囲みの 2 人目からの構えの間は 0.6 倍（combat.js の SKT）。長い落車の画と見晴らす画は組の終わりだけに残す（docs/121 C-2）
-//     press      後半の追い込み：囲みの人数を後半へ寄せ、最後の組は 2 人以上・構えの間 0.6 倍（combat.js の SKP。読み込みの時に決まる）。
 //     siegepace  守りの区間（型 siege）を、受けるたびに詰める・回数 5 回まで（combat.js の SKS。docs/121 C-4・C-5。質感 B の層 siege＝見た目、とは別）
 //     joustwhiff 擦れ違い（型 joust）：突進を避けて空を切らせた時の崩しを大きく（combat.js の SKJ・MOD.joustWhiff。C-6）
 //     ring       エンドレス（環）にも tempo と valley を掛ける：層の中の 4 戦は落車の画を短く・見晴らす画なし、層の終わり（5 戦ごと）は長い画のまま＋曲が引く（C-8）
 //     bossphase  ボスの形態の切り替わり：第一形を斬ると曲が引いて鐘、第二形が立ったコマで曲が戻る（C-8）
 //     katateach  S2 の 4 組目の最初の「技で崩す」相手で、回り斬りの教えの止めをもう一度（combat.js の SKK。C-8）
+//     bossmix    ボスの第二形で、そのステージで覚えた型 2 つを句で交互に出す（combat.js の SKM・MIX。C-10）
 //   曲の音量の倍は audio.js の A.flow(v, tc)（musicGain に掛かる 1 つの倍）。曲の切り替えを待たせる口は R.skFlow.holdBoss・holdWin（audio.js が聞く）。
 //   時計は R.time.real（ui.js の毎コマの更新に乗る。setTimeout を使わない＝コマ送りの撮影でも同じに進む）。
 (() => {
   const R = window.RIDE; if (!R || !R.bus) return;
   const Q = R.query, B = R.bus, LKEY = 'kazekiri.sk.flow';
-  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', press: '後半の追い込み（読み直しで効く）', ring: 'エンドレスにも切れ目の詰めと曲の引きを掛ける', bossphase: 'ボスの形態の切り替わりの一拍', katateach: 'S2 の 4 組目で回り斬りの教えをもう一度（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustwhiff: '擦れ違い：避けると相手の構えが崩れる（読み直しで効く）' };
+  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', ring: 'エンドレスにも切れ目の詰めと曲の引きを掛ける', bossphase: 'ボスの形態の切り替わりの一拍', bossmix: 'ボスの第二形で型 2 つを交互に（読み直しで効く）', katateach: 'S2 の 4 組目で回り斬りの教えをもう一度（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustwhiff: '擦れ違い：避けると相手の構えが崩れる（読み直しで効く）' };
   const urlOff = new Set(String((Q && Q.get('sk')) || '').split(/[,\s]+/).filter(Boolean));
   let saved = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && typeof o === 'object') saved = o; } catch (e) { /* 読めなくても既定で動く */ }
   const on = (n) => !(urlOff.has(n) || urlOff.has('flow') || saved[n] === 0);
