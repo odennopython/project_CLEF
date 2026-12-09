@@ -24,6 +24,7 @@ SK.reg = (name, label, kind) => { if (!SK.LAYERS.some((l) => l.name === name)) S
 SK.reg('accel', '加速・減速で画角とカメラが動く', '速さ');
 SK.reg('wake', '車輪のしぶき・土ぼこり', '速さ');
 SK.reg('band', '路面を横切る影の帯（電柱・欄干・提灯の列の影）', '速さ');
+SK.reg('shade', '陰の中の路面の明暗（継ぎ目・標示・蓋・水たまりの映り）を上げる', '速さ');
 SK.reg('bits', '路面の落ち葉・紙が流れ、板の近くで舞い上がる', '速さ');
 SK.fovAdd = 0; SK.a = 0; SK.lag = 0;
 
@@ -145,6 +146,7 @@ export function makeSkSpeed(A, ride) {
   const bandStep = (rdt) => { if (!U.uSkBand) return;
     const eve = U.uEve ? U.uEve.value : 0, sun = BAND[0] < 0 ? 1 - clamp((eve - 0.45) / 0.4, 0, 1) : 1;
     U.uSkBand.value.set(SK.on('band') ? BAND[0] * sun : 0, BAND[1], BAND[2], BAND[3]); S.stat.band = +(U.uSkBand.value.x).toFixed(3);
+    if (U.uSkCon) U.uSkCon.value = SK.on('shade') ? (STAGE3 ? 1.5 : STAGE2 ? 1 : NOON ? 0.6 : 0) : 0;   // 陰の路面の明暗（夜は 0＝影の地図が無い）
     const S0 = R.combat && R.combat.sim && R.combat.sim(), a = S0 && S0.action, on = !!(S0 && S0.mode === 'attack' && a && !a.resolved), en = L().enemy;
     tellK += ((on ? 1 : 0) - tellK) * (1 - Math.exp(-rdt / 0.05)); if (tellK < 1e-3) tellK = 0;   // 時定数 0.05 秒＝0.15 秒で 95%
     if (en && en.root && U.uSkTell) { en.root.getWorldPosition(_e); U.uSkTell.value.set(_e.x, _e.z, 1.5, tellK); } S.stat.tellK = +tellK.toFixed(2); };

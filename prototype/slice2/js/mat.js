@@ -56,7 +56,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uTanz: { value: 0 },   // 電柱の短冊（ステージ1、docs/100 §6.3）：倒したセットの数（なめらかに増える）。番号がこれより小さい短冊だけが色を持ち、風に揺れる（signs.js が書く）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },
-  uSkBand: { value: new THREE.Vector4(0, 4, 0.5, 0.3) }, uSkTell: { value: new THREE.Vector4(0, 0, 1.5, 0) },   // uSkTell：予兆から打ちの間、相手の位置（x・z）を中心に半径 z で帯を和らげる（w＝効き 0〜1）   // 質感 A の層 band（docs/121 A-5）：路面を横切る影の帯。x 濃さ（0＝無し＝元の見え方。正＝影の帯、負＝光の帯）、y 間隔 m、z 幅 m、w 斜めの度合い。sk_speed.js が毎コマ書く
+  uSkBand: { value: new THREE.Vector4(0, 4, 0.5, 0.3) }, uSkTell: { value: new THREE.Vector4(0, 0, 1.5, 0) }, uSkCon: { value: 0 },   // uSkTell：予兆から打ちの間、相手の位置（x・z）を中心に半径 z で帯を和らげる（w＝効き 0〜1）   // 質感 A の層 band（docs/121 A-5）：路面を横切る影の帯。x 濃さ（0＝無し＝元の見え方。正＝影の帯、負＝光の帯）、y 間隔 m、z 幅 m、w 斜めの度合い。sk_speed.js が毎コマ書く
   uTex: { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 },   // 質感（docs/88・docs/78 §46）：路面・壁の粒度、樹冠の塊の明暗、輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（比べる用）
   uTexLite: { value: 0 },   // 1：低画質。質感の式を軽くする（路面の細粒・補修跡・葉の塊の乱れを省く。main.js が画質の段で書く）
    // 路面の継ぎ目（docs/78 §24）。?off=seam で 0＝比べる用
@@ -474,7 +474,7 @@ vec2 roadSeam(vec3 w){
 }
 // 路面を横切る影の帯（質感 A の層 band、docs/121 A-5）：電柱・欄干・提灯の列が路面に落とす柔らかい影。世界に固定＝流速に合った拍で画を横切り、止まれば止まる。
 //   間隔 uSkBand.y ごとに 1 本、位置と幅は区切りごとに揺らす。5 本に 1 本は太い（電柱）。縁は幅の半分をかけてなじませる（刃の影より柔らかく、明暗の差も小さく）。?sk=band で 0＝元の見え方
-uniform vec4 uSkBand, uSkTell;
+uniform vec4 uSkBand, uSkTell; uniform float uSkCon;   // uSkCon：陰の中の路面の明暗の差を上げる量（質感 A の層 shade。0＝元の見え方）
 float skBand(vec3 w){
   if (uSkBand.x == 0.0 || abs(w.x) > 5.9) return 0.0;
   float P = uSkBand.y, z = w.z + w.x * uSkBand.w, c = floor(z / P), h = hash12(vec2(c, 9.0)), h2 = hash12(vec2(c, 11.0));
@@ -762,6 +762,13 @@ void main(){
     gl_FragColor = vec4(lit, clamp(length(vW - cameraPosition) / 400.0, 0.0, 1.0), clamp(em, 0.0, 1.0), 0.0); return;
   }
 #ifdef ROAD
+  // 陰の路面（質感 A の層 shade、docs/121 A-5 §7）：建物の影の中（1 − sh）で、路面に**もともとある物**の明暗の差だけを上げる。新しい物は置かない。
+  //   模様（標示・蓋・ひび・補修の色むら）＝絵の明るさを、ぼかした絵（粗い mip）の明るさと比べた差を広げる。継ぎ目＝目地を少し暗く、欠けた縁を明るく。濡れた所＝空の映りを強める（陰でも空は映る）。
+  //   予兆から打ちの間は、相手のまわりで半分に和らげる（uSkTell。帯と同じ）。?sk=shade で 0
+  if (uSkCon > 0.0) { float sd = (1.0 - sh) * uSkCon * (1.0 - 0.5 * uSkTell.w * (1.0 - smoothstep(uSkTell.z * 0.7, uSkTell.z * 1.4, length(vW.xz - uSkTell.xy)))) * (1.0 - smoothstep(34.0, 52.0, length(vW - cameraPosition)));
+    float l0 = dot(t.rgb, vec3(0.3, 0.6, 0.1)), l1 = dot(texture2D(map, uvT, 4.0).rgb, vec3(0.3, 0.6, 0.1));
+    col *= 1.0 + sd * 1.6 * clamp(l0 / max(l1, 0.03) - 1.0, -0.45, 0.9);
+    col *= (1.0 - 0.35 * sd * seamV.x) * (1.0 + 1.4 * sd * seamV.y); mirror *= 1.0 + 0.7 * sd; }
   { float sb = skBand(vW) * sh;   /* sh＝影の受け：建物の影の中には帯を出さない（影の中に日は差さない。docs/121 A-5 §6） */ if (uSkBand.x > 0.0) col *= 1.0 - uSkBand.x * sb; else col = col * (1.0 - uSkBand.x * sb) + uSunCol * (-uSkBand.x * sb * 0.05); }   // 路面を横切る帯（質感 A、?sk=band で無し）：濃さが正＝影の帯（昼）、負＝光の帯（夕。建物や欄干の間から差す低い日）
 #endif
   gl_FragColor = vec4(col, -mirror);   // alpha=0：空ではない（光芒とフレアの遮蔽に使う）。負＝水たまりの映り込みの量
