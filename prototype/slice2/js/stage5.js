@@ -389,7 +389,7 @@ function playEnding2d(done, o) {
 // ───────────────────────── 終幕（3D。docs/125 §16、K8）─────────────────────────
 // 遊びの場面のまま、カメラを演出として動かす（cam.js の cine に 1 本の画を置き、実時間で 4 つの画を切り替える）。主人公・装い・刀・板・景は遊びと同じ物。
 //   筋は前の 2D と同じ「夜明けの道を、日の出へ向かって滑っていく。風が戻る」。夜明け前（藍）→ 夜明け（金）。文字なし、約 13.5 秒。
-//   ① 0〜3.8 秒：背から追う。先に灯台と日の出（夜明け前の藍）。② 3.8〜7.2 秒：低い斜め後ろ、防波堤と海。③ 7.2〜10.4 秒：前から顔と髪（風が戻る）。
+//   ① 0〜3.8 秒：背から追う。先に灯台と日の出（夜明け前の藍）。② 3.8〜7.2 秒：海の上から肩より上の高さで引いて横へ流す（灯台・日の出・全身）。③ 7.2〜10.4 秒：正面寄りから顔と肩（滑りの構え。風が戻る）。
 //   ④ 10.4〜13.5 秒：引きながら上がり、長い道の先の日の出へ小さく → 白へなじむ → 題字「風切」2 秒 → done。
 //   入口と出口は 2D と同じ：playEnding(done, o)、o.skip＝触れて飛ばす、裏へ回っても見張りの時計と visibilitychange で必ず done まで進む。
 //   S5 の場面が無い所（ホームの設定から）では ?stage=5&ending へ読み直してから流す（進み・玉鋼・経験値・記録は触らない＝戦いを始めない）。
@@ -406,19 +406,29 @@ const eio = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // 画（模擬の座標：x、高さ、前＝+z）。h＝主人公の位置、u＝その画の中の割合 0〜1、t＝終幕の時刻
 const SHOTS = [
   (h, u) => ({ pos: [h.x - 0.5 + 0.3 * u, 1.05 + 1.1 * eio(u), h.z - 4.4 - 0.9 * u], look: [h.x + 1.2, 2.3 + 0.9 * eio(u), h.z + 40], fov: 50 }),
-  (h, u) => ({ pos: [h.x - 1.0 - 0.45 * u, 0.4 + 0.1 * u, h.z - 2.6 + 0.4 * u], look: [h.x + 0.15, 1.25, h.z + 1.0], fov: 50 - 3 * u }),   // 縦の画は横の画角が狭い（約 24°）：主人公と灯台の両方が入る向き
-  (h, u) => ({ pos: [h.x + 0.35 - 0.2 * u, 1.46, h.z + 3.1 - 0.9 * eio(u)], look: [h.x, 1.4, h.z], fov: 33 - 4 * u }),   // 風が戻る中、顔へ少し寄る
+  (h, u) => { const B = B2; return { pos: [h.x - 7.4 + 0.6 * eio(u), 1.8, h.z - B], look: [h.x + 1.6, 1.45, h.z + 22 - B], fov: 40 }; },   // 防波堤の外（海の上）、肩より上の高さで見上げない。後ろ 14m（鳥居は endShiftFor2 で外す）の引きで横へ流す：灯台・日の出・全身の主人公を 1 画に（縦の画は横の画角が約 18°）
+  (h, u) => { const d = h.hd || { x: h.x, y: 1.5, z: h.z }; return { pos: [d.x + 0.5 - 0.1 * u, d.y + 0.1, d.z + 1.3 - 0.15 * eio(u)], look: [d.x, d.y - 0.08, d.z], fov: 27 - 2 * u }; },   // 正面寄りから顔と肩まで（腹の前は入れない。頭を追う）。日の出（前）の光で顔と髪の縁が光る（endTick の rimT）
   (h, u) => { const e = eio(u * 1.15); return { pos: [h.x - 0.2 + 0.4 * e, 2.4 + 5.0 * e, h.z - 4.6 - 6.0 * e], look: [h.x + 0.6, 1.2 - 0.2 * e, h.z + 50 - 30 * e], fov: 50 + 4 * e }; },   // 上がっても主人公が画の下 1/3 に残る（注視を近くへ）
 ];
+// ②の鳥居：鳥居（道の上 5〜6.5m、x ±7.7m、1 区間に 2 つ）がカメラの前 45m の内を通ると、梁が画の上を横切る。②へ切る瞬間に、画の間ずっと近くに来ない所まで街の流れを先へ送る（切り替えのコマなので見えない）
+const ENDV = 0.55, B2 = 14;   // 終幕の間の流れ（ホームと同じゆっくりの滑り）・②の引きの距離
+function endShiftFor2(L) { const W = L.world, st = W && W.stat && W.stat.stage5, at = st && st.at && st.at.torii; if (!at || !L.inst || !L.shiftTravel) return 0;
+  const hz = L.ride.position.z + L.hero.root.position.z, sweep = R.cfg.speed * ENDV * (END.CUT[1] - END.CUT[0]) + 2, ds = [];
+  for (const g of L.inst) for (const [, zt] of at) ds.push(hz - (g.position.z + zt));   // 主人公から見て前へ何 m
+  for (let sh = 0; sh < 110; sh += 2) if (!ds.some((d) => { const c = d - sh + B2; return c - sweep < 45 && c > -4; })) { if (sh) L.shiftTravel(sh); return sh; }
+  return 0; }
 function endShot(t) { const C = END.CUT; return t < C[0] ? [0, t / C[0]] : t < C[1] ? [1, (t - C[0]) / (C[1] - C[0])] : t < C[2] ? [2, (t - C[1]) / (C[2] - C[1])] : [3, Math.min(1, (t - C[2]) / (END.DUR - C[2]))]; }
 // 毎コマ（stage5Tick から＝描く前）：空と海を夜明け前 → 夜明けへ、主人公の外の人物と効果を隠す、カメラを終幕の画に保つ
 function endTick() {
   const E = S5.end3d, L = window.__slice; if (!E || !L) return;
   const t = E.t0 ? (performance.now() - E.t0) / 1000 : 0; S5.endT = t;
-  S5.phase = 'dawn'; S5.storm = 0; S5.eye = 0; S5.rain = 0; S5.dawn = Math.max(S5.dawn, 20); S5.eve = 0.62 * (1 - sm(0.3, 10.5, t));   // 夜明け前（藍が 6 割）→ 夜明け
+  S5.phase = 'dawn'; S5.storm = 0; S5.eye = 0; S5.rain = 0; S5.dawn = Math.max(S5.dawn, 20); S5.eve = 0.4 * (1 - sm(0.3, 10.5, t));   // 夜明け前（藍が 4 割。人物の輪郭が読める所まで）→ 夜明け
   if (!E.gust && t > END.CUT[1] - 0.2) { E.gust = true; if (R.wind) R.wind.set(0.85); }   // 顔の画の手前で風が戻る（髪・合羽・襷が前へ）
   if (E.gust && t > END.CUT[2] + 1 && E.gust !== 2) { E.gust = 2; if (R.wind) R.wind.set(0.5); }
   for (const c of endOthers(L)) { if (c.root.visible) c.root.visible = false; if (c.cloth && c.cloth.group) c.cloth.group.visible = false; if (c.streamers) c.streamers.forEach((x) => { x.group.visible = false; }); }
+  if (R.speedMul !== ENDV) R.speedMul = ENDV;   // ゆっくり滑る（次のコマの流れに効く。戦いの後の combat.js の書き直しより後で書く）
+  if (t >= END.CUT[0] && E.sh2 === undefined) E.sh2 = endShiftFor2(L);
+  { const rk = (t > END.CUT[1] && t < END.CUT[2]) || t < END.CUT[0] ? 0.3 : 0; if (L.hero.rimT !== rk) L.hero.rimT = rk; }   // 背から追う画と顔の画の間、縁の光（日の出の縁取り）を強める：逆光の背でも人物の輪郭が読める
   if (L.cam.cine !== E.cine) { L.cam.cine = E.cine; L.cam.init = false; }
 }
 const endOthers = (L) => { const out = new Set([L.enemy, L.corpse, R.enemy, ...Object.values(L.enemies || {})]); out.delete(L.hero); out.delete(undefined); out.delete(null); return [...out].filter((c) => c && c.root && !c.disposed); };
@@ -430,16 +440,21 @@ function playEnding3d(done, o) {
   document.body.appendChild(veil); veil.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); });   // 下の画面へ触れを通さない
   const E = S5.end3d = { t0: 0, gust: false, cine: null, uiVis: ui ? ui.style.visibility : '' };
   let fin = false, raf = 0, logo = null, titled = false, gone = false, shotI = -1;
-  const heroAt = () => { const p = L.hero.root.position; return { x: p.x, z: -p.z }; };
-  const cine = E.cine = { t: 0, idx: -1, end3d: true, shots: [{ dur: 9999, pos: [0, 2, -5], look: [0, 2, 40], fov: 50, still: true, track: (u, tt, sh) => {
+  const hv = new THREE.Vector3(); let hd = null, hdT = 0;
+  const heroAt = () => { const p = L.hero.root.position, o = { x: p.x, z: -p.z };   // 体の根元（模擬の座標）と、頭（滑りの構えで揺れる。なじませて追う＝顔の画で顔が画から出ない）
+    if (L.hero.head) { L.hero.head(hv); L.ride.updateMatrixWorld(); L.ride.worldToLocal(hv); const now = performance.now(), k = hd ? 1 - Math.exp(-Math.min(0.1, (now - hdT) / 1000) * 5) : 1; hdT = now;
+      hd = hd || { x: hv.x, y: hv.y, z: -hv.z }; hd.x += (hv.x - hd.x) * k; hd.y += (hv.y - hd.y) * k; hd.z += (-hv.z - hd.z) * k; o.hd = hd; }
+    return o; };
+  const cine = E.cine = { t: 0, idx: -1, end3d: true, free: true, shots: [{ dur: 9999, pos: [0, 2, -5], look: [0, 2, 40], fov: 50, still: true, track: (u, tt, sh) => {
     const t = S5.endT || 0, [i, v] = endShot(t), s = SHOTS[i](heroAt(), v, t); sh.pos = s.pos; sh.look = s.look; sh.fov = s.fov;
     if (i !== shotI) { shotI = i; L.cam.init = false; } } }] };   // 画の切り替えはなじませずに切る
   const start = () => {   // 覆いが下りた所で：結果の文字・HUD を隠し、倒れた体を隠し、効果を消し、最初の画へ切る
     if (ui) ui.style.visibility = 'hidden';
     try { if (L.clearFx) L.clearFx(); } catch (e) { /* 消せなくても進む */ }
-    to3dDawn(); E.t0 = performance.now(); S5.endT = 0; endTick(); if (R.wind) R.wind.set(0.12);
+    to3dDawn(); try { L.hero.play('ride'); } catch (e) { /* 構えを変えられなくても進む */ } E.t0 = performance.now();   // 勝ちの構え（両手が腹の前）から、滑りの自然な構え（腕を下ろし、刀は片手に下げる）へ
+    S5.endT = 0; endTick(); if (R.wind) R.wind.set(0.12);
     if (R.bus) R.bus.emit('ending', {});   // 音：終幕の曲・吹き返しの風・一度だけの風鈴（audio.js）
-    requestAnimationFrame(() => { veil.style.transition = 'opacity 1.4s ease'; veil.style.opacity = '0'; });
+    requestAnimationFrame(() => { veil.style.transition = 'opacity 0.6s ease'; veil.style.opacity = '0'; });
     raf = requestAnimationFrame(frame); };
   const end = () => { if (gone) return; gone = true; clearTimeout(watch); document.removeEventListener('visibilitychange', onVis); cancelAnimationFrame(raf); if (logo) { logo.style.transition = 'opacity .9s ease'; logo.style.opacity = '0'; }   // 白は残したまま題字だけ引く（次は読み直し）
     setTimeout(() => { if (logo) logo.remove(); S5.ending = false; let ok = true; try { done && done(); } catch (e) { ok = false; console.error('[stage5] 終幕の後', e); }
@@ -463,4 +478,5 @@ function playEnding3d(done, o) {
   if (lead) { requestAnimationFrame(() => { veil.style.opacity = '1'; }); setTimeout(() => { if (!fin) start(); }, lead); } else start();
 }
 function to3dDawn() { S5.phase = 'dawn'; S5.dawn = Math.max(S5.dawn, 20); S5.storm = 0; S5.eye = 0; S5.rain = 0; S5.wave = Math.min(S5.wave, 0.3); if (SEA.rain) SEA.rain.visible = false; }
+S5._shots = SHOTS;   // 確かめ用（画の試し）
 S5.playEnding = playEnding;   // 確かめ用（tools/stage5.js）・設定の「終幕を見る」（home.js）

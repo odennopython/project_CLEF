@@ -11,7 +11,7 @@ const probe = (p) => p.evaluate(() => { const L = window.__slice, R = window.RID
   const others = [L.enemy, L.corpse, R.enemy, ...Object.values(L.enemies || {})].filter((c) => c && c !== L.hero && c.root && !c.disposed && c.root.visible).length;
   const vis = (el) => { for (let q = el; q && q !== document.documentElement; q = q.parentElement) { const c = getComputedStyle(q); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < 0.02) return false; } return true; };
   const uiOn = ui ? [...ui.querySelectorAll('*')].filter((e) => e.offsetWidth > 0 && vis(e) && (e.textContent.trim() || /hud|bar|res|exit/.test(e.className))).length : 0;
-  return { t: s5.endT, end: !!s5.end3d, info: L.info, others, uiOn, cine: !!(L.cam.cine && L.cam.cine.end3d), eve: s5.eve }; });
+  const vl = document.querySelector('.kz-end3d'); return { veil: vl ? +(+getComputedStyle(vl).opacity).toFixed(2) : -1, t: s5.endT, end: !!s5.end3d, info: L.info, others, uiOn, cine: !!(L.cam.cine && L.cam.cine.end3d), eve: s5.eve }; });
 async function first(b, out) {
   const init = `(() => { try { if (!sessionStorage.getItem('__k')) { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(PROG)}); localStorage.setItem('kazekiri.meta.v1', ${JSON.stringify(META)}); sessionStorage.setItem('__k', '1'); } } catch (e) {} })()`;
   const { p, errs } = await open(b, 390, 844, 1, 'q=low&stage=5&set=boss&autostart&seed=7&noteach', { init });
@@ -22,9 +22,10 @@ async function first(b, out) {
   let nav = false; p.on('framenavigated', (f) => { if (f === p.mainFrame()) nav = true; });
   await p.mouse.click(195, 500);
   const st = { n: 0, maxCalls: 0, maxTris: 0, othersF: 0, uiF: 0, cineOff: 0, shots: [] }; const done = {}; const t0 = Date.now();
-  while (!nav && Date.now() - t0 < 40000) { let r; try { await tick(p, 1); r = await probe(p); } catch (e) { break; }
+  let lastT = Date.now();
+  while (!nav && Date.now() - t0 < 40000) { let r; try { const n = Math.max(1, Math.min(12, Math.round((Date.now() - lastT) / 1000 * 60))); lastT = Date.now(); await tick(p, n); r = await probe(p); }   /* 遊びの時計を実時間に近づける（眩しさのなじみ post.js の cap は遊びの時計で進む） */ catch (e) { break; }
     if (r.end && r.t > 0) { st.n++; st.maxCalls = Math.max(st.maxCalls, r.info.calls); st.maxTris = Math.max(st.maxTris, r.info.tris); if (r.others) st.othersF++; if (r.uiOn) st.uiF++; if (!r.cine) st.cineOff++;
-      for (const s of SHOT_AT) if (!done[s] && r.t >= s) { done[s] = 1; const f = `end_${String(s).replace('.', '_')}.jpg`; await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 85 }); st.shots.push([s, +r.t.toFixed(2), r.info.calls, r.info.tris]); } } }
+      for (const s of SHOT_AT) if (!done[s] && r.t >= s) { done[s] = 1; const f = `end_${String(s).replace('.', '_')}.jpg`; await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 85 }); st.shots.push([s, +r.t.toFixed(2), r.info.calls, r.info.tris, r.veil]); } } }
   st.navSec = +((Date.now() - t0) / 1000).toFixed(1); st.navigated = nav; out.first = st; out.firstErrs = errs.slice(0, 8); await p.close();
 }
 async function replay(b, out) {
