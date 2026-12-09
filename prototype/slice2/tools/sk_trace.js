@@ -4,6 +4,8 @@
 //   を shots/sk/<名前>.json に書く。要所のコマ（<名前>_<番号>_<札>.png）も撮る。
 //   node tools/sk_trace.js <名前> [stage=1] [seed=7] [足す query]     環境変数 LIMIT（ゲーム秒の上限、既定 900）、SHOTS=0 で撮らない、NEXT=0 で次のステージへ進まない
 //   触れ方：待ちの画面では毎コマ「進む」を試す（＝いちばん早く触れる人）。受け付けられた時刻との差が「押しても反応しない間」。
+//   進め方：1 回の呼び出しで 3 コマだけ進める（30 コマに 1 回描く）。まとめて 30 コマ進めると、その間は非同期の用意（次の相手の体を作る main.js の seamPrepare）が進まず、
+//     相手が現れるのが遅れて見える（S5 で 10 秒。docs/121 C-5）。C-1〜C-4 の通しは 30 コマずつで撮ったので、切れ目の秒数に最大 0.5〜1 秒（S5 は 10 秒）の水増しがある。
 //   注意：headless は曲の時計（AudioContext）が実時間で進むので、曲の拍と戦いの位置は測れない。読み込みの秒もこの機械の値（実機の値ではない）。
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 const name = process.argv[2] || 'x', stage = process.argv[3] || '1', seed = process.argv[4] || '7', extra = process.argv[5] || '';
@@ -37,7 +39,7 @@ const install = () => { const L = window.__slice, R = L.R, T = window.__skT = { 
     if (SHOTS) await p.screenshot({ path: path.join(OUT, `${name}_${String(shotN++).padStart(2, '0')}_${label}-ready.png`) });
     while (t < LIMIT && !navigated) { let r;
       try { r = await p.evaluate((stopTell) => { const L = window.__slice, T = window.__skT, R = L.R; let shot = '', i = 0;
-        for (; i < 30; i++) { const due = T.shots.findIndex((s) => R.time.real + 1 / 60 >= s.at), last = i === 29 || due >= 0; L.tick(1 / 60, last); T.step(); T.act(); if (due >= 0) { shot = T.shots[due].lb; T.shots.splice(due, 1); i++; break; } }
+        for (; i < 3; i++) { const due = T.shots.findIndex((s) => R.time.real + 1 / 60 >= s.at), last = (T.fc = (T.fc || 0) + 1) % 30 === 0 || due >= 0; L.tick(1 / 60, last); T.step(); T.act(); if (due >= 0) { shot = T.shots[due].lb; T.shots.splice(due, 1); i++; break; } }
         const tell = T.ev.find((e) => e.y === 'tell'); return { n: i, shot, info: L.info, phase: R.state.phase, t: R.time.real, clear: T.marks.find((m) => m.k === 'stage:clear'), tell: tell ? tell.t : -1, err: (document.getElementById('err') || {}).textContent || '' }; }, stopAfterFirstTell); }
       catch (e) { if (/navigation|destroyed|closed/i.test(String(e))) { navigated = true; break; } throw e; }
       t = r.t; if (r.info) { calls = Math.max(calls, r.info.calls); tris = Math.max(tris, r.info.tris); if (r.info.calls > 145 || r.info.tris > 130000) over++; }
@@ -54,7 +56,7 @@ const install = () => { const L = window.__slice, R = L.R, T = window.__skT = { 
     if (SHOTS) await p.screenshot({ path: path.join(OUT, `${name}_${String(shotN++).padStart(2, '0')}_a-ready.png`) });
     let t = 0, clearAt = -1, ended = '', goData = null, goAt0 = -1;
     while (t < LIMIT) { const r = await p.evaluate(() => { const L = window.__slice, T = window.__skT, R = L.R; let shot = '', i = 0;
-        for (; i < 30; i++) { const due = T.shots.findIndex((s) => R.time.real + 1 / 60 >= s.at), last = i === 29 || due >= 0; L.tick(1 / 60, last); T.step(); T.act(); if (due >= 0) { shot = T.shots[due].lb; T.shots.splice(due, 1); break; } }
+        for (; i < 3; i++) { const due = T.shots.findIndex((s) => R.time.real + 1 / 60 >= s.at), last = (T.fc = (T.fc || 0) + 1) % 30 === 0 || due >= 0; L.tick(1 / 60, last); T.step(); T.act(); if (due >= 0) { shot = T.shots[due].lb; T.shots.splice(due, 1); break; } }
         const M = R.meta, rs = M && M.resState ? M.resState() : null, sc = document.querySelector('#ui .res.stclear');
         const go = T.acts.find((x) => x.a === 'clearGo'); return { go: go ? go.t : -1, data: go ? { ev: T.ev, marks: T.marks, sec: T.sec, acts: T.acts, wipeLog: L.wipeLog } : null, shot, info: L.info, t: R.time.real, clear: T.marks.find((m) => m.k === 'stage:clear'), resDone: !!(rs && rs.done), canGo: !!(sc && L.R && window.__slice && sc._go), err: (document.getElementById('err') || {}).textContent || '' }; });
       t = r.t; if (r.info) { calls = Math.max(calls, r.info.calls); tris = Math.max(tris, r.info.tris); if (r.info.calls > 145 || r.info.tris > 130000) over++; }

@@ -586,9 +586,9 @@ function makeSim(o) {
     return 'hit';
   }
   // 体験の層（docs/121 C-4、統括の決定）：型の戦いの「同じ間の繰り返し」を、回を追うごとに詰める。予兆の長さ・弾きの窓・被害は変えない
-  //   siege（守りの区間）：受けた数 n で、次の様子見を 0.6 → 0.2 秒、弾きのスローを 1 → 0.3 倍へ・弾いた時の押し返しを 1 → 0 倍へ（離れないので寄り直しが要らない）
+  //   siege（守りの区間）：受けた数 n で、次の様子見を 0.6 → 0.2 秒、弾きのスローを 1 → 0.3 倍へ。回数は 5 回まで（C-5。押し返しは変えない）。joust（擦れ違い）：避けて外れた突進（見切りにならなかった）の後だけ、戻りの硬直・隙・様子見を短く＝次の突進がすぐ来る
   const modU = () => { const M = S.M; return M && M.guard ? clamp((M.n - 1) / Math.max(1, M.count - 1), 0, 1) : 0; };
-  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight) return lerp(0.6, 0.2, modU()); return t; };
+  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight) return lerp(0.6, 0.2, modU()); if (M && M.type === 'joust' && M.quick) { M.quick = false; return t * 0.4; } return t; };
   function applyImpact(a, res) {
     a.resolved = true; a.res = res; S.lastResult = res;
     if (res === 'kuzushi') { kuzushiLand(a); return; }
@@ -604,7 +604,7 @@ function makeSim(o) {
       { const sk = MG && MG.tight ? lerp(1, 0.3, modU()) : 1; if (pf) slow(C.freeze, C.perfSlowT * sk, C.perfSlowK); else slow(C.freeze, C.slowT * sk, C.slowK); }
       S.counterUntil = MG ? 0 : S.gt + C.counterWin; S.counterKind = 'parry';
       if (S.pa && S.pa.kind === 'deflect') S.pa.snap = S.gt;
-      { const pk = (pf ? 0.9 : 0.35) * (MG && MG.tight ? 1 - modU() : 1); tween(En, En.x + f.x * pk, En.z + f.z * pk, 0.22); }
+      tween(En, En.x + f.x * (pf ? 0.9 : 0.35), En.z + f.z * (pf ? 0.9 : 0.35), 0.22);
       emit(pf ? 'perfect' : 'parry', { off: S.guardStart - a.T, chain: S.chain, greed: !!a.greed });
       const last = !S.queue.length || mv.w >= 1.4 || pf;
       if (last && (MG || mv.evade)) { S.queue = []; S.action = null; setMode('open', 0.22); if (mv.evade) S.counterUntil = 0; }   // 守りの区間：弾いても差は開かない（次がすぐ来る）
@@ -736,9 +736,10 @@ function makeSim(o) {
         else if (!En.tw) applyImpact(a2, 'miss');
       } else if (!a2.resolved && gt >= a2.T) { const res = judge(a2); if (res) applyImpact(a2, res); }
       if (S.mode === 'attack' && S.action === a2 && a2.resolved) {
-        const end = a2.T + a2.F + a2.R * (a2.missed && !S.queue.length ? 1.25 : 1);
+        const jq = SKJ && a2.missed && mv.rush && S.M && S.M.type === 'joust' && !S.queue.length;   // 擦れ違いで、避けて外れた突進（docs/121 C-5）
+        const end = a2.T + a2.F + a2.R * (jq ? 0.6 : a2.missed && !S.queue.length ? 1.25 : 1);
         if (S.queue.length && gt >= a2.T + a2.F * 0.9 * (S.wGap || 1)) nextToken();   // 連なりの継ぎ目（風）
-        else if (gt >= end) { S.action = null; setMode('open', a2.missed ? 0.5 : 0.28 + r() * 0.15); }
+        else if (gt >= end) { S.action = null; if (jq) S.M.quick = true; setMode('open', jq ? 0.2 : a2.missed ? 0.5 : 0.28 + r() * 0.15); }
       }
     }
   }
@@ -797,7 +798,7 @@ function makeSim(o) {
     if (c.ov) S.E = Object.assign({}, S.E, c.ov);   // 型が相手の技の表を替える（ボスの第二形。docs/92 §3）
     const M = S.M = Object.assign({ n: 0, t0: S.gt }, c);
     if (M.type === 'beat') { M.bt = 60 / M.bpm; M.next = S.gt + M.bt; M.k = 0; M.slots = []; M.strikes = []; }
-    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
+    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; if (M.tight) M.count = Math.min(M.count, 5); }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
     if (M.type === 'duo') { const nx = FT[S.ei + 1], cu = FT[S.ei]; if (!nx || nx.set !== cu.set) { S.M = null; return; } M.swap = M.swap || 0.8; M.mem = [{ E: S.E, B: 0, look: cu.look, alive: true }, { E: nx.E, B: 0, look: nx.look, alive: true }]; M.cur = 0; M.side = nx.side || 1; }
     if (M.type === 'iai') { M.wait = M.wait || [1.3, 3.0]; M.until = 0; windBegin(true); }   // 居合＝台風の眼：風が消える（docs/93 §4.6）
     if (M.type === 'dark') M.lead = M.lead || 0.62;
@@ -1224,7 +1225,7 @@ function classicFights() { const F = ENEMY.slice(0, 3).map((E, i) => ({ id: E.id
 //   表より多い時の 3 人目・2 人目は、そのセットの最後の相手の写し（被害の倍率＝CURVE も同じ）に、同じステージの同じ土台の別の見た目を着せる。少ない時は表の先頭から。
 //   ?mob=0 で旧（表の人数・順番に 1 人ずつ描く）、?mob=1|2|3 で人数を固定（測る用）
 const SKOFF = (n) => { let sv = null; try { sv = JSON.parse(localStorage.getItem('kazekiri.sk.flow') || 'null'); } catch (e) { /* 模擬（node）・保存なし */ } return new RegExp('(^|[,\\s])(' + n + '|flow)([,\\s]|$)').test((Q && Q.get('sk')) || '') || !!(sv && sv[n] === 0); };
-const SKP = !SKOFF('press'), SKT = !SKOFF('tempo'), SKS = !SKOFF('siege');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
+const SKP = !SKOFF('press'), SKT = !SKOFF('tempo'), SKS = !SKOFF('siegepace'), SKJ = !SKOFF('joustpace');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
 const MOB = { p: [0.55, 0.85], fixed: 2, hp: 1.0, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
 MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mobhp=0 で体力を割らない（前の形）。
 //   MOB.hp（セット全体の崩しの量＝一対一の何倍）：統括の決定は 1.5（docs/01 2026-12-07 の 5）。模擬（tools/mob_bot.js、各 400 回、同じセットを人数ごとに比べる）で 1.5 は「セットの負け」が一対一の 1.16〜1.56 倍（S1・S2・S4・S5 で 1.3 を越える）、

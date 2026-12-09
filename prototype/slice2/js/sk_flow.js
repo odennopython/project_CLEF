@@ -6,13 +6,14 @@
 //     flowcut    次のステージへ：暗転と「使わない相手の用意」を挟まず、次のステージの空の色へ溶かして読み直す
 //     tempo      組の途中のとどめと、息をつく所でない組の終わり（C-3）：落車の画を 0.3 秒で切る（present.js が quickKill を聞く）。囲みの 2 人目からの構えの間は 0.6 倍（combat.js の SKT）。長い落車の画と見晴らす画は組の終わりだけに残す（docs/121 C-2）
 //     press      後半の追い込み：囲みの人数を後半へ寄せ、最後の組は 2 人以上・構えの間 0.6 倍（combat.js の SKP。読み込みの時に決まる）。
-//     siege      守りの区間（型 siege）を、受けるたびに詰める（combat.js の SKS。docs/121 C-4）
+//     siegepace  守りの区間（型 siege）を、受けるたびに詰める・回数 5 回まで（combat.js の SKS。docs/121 C-4・C-5。質感 B の層 siege＝見た目、とは別）
+//     joustpace  擦れ違い（型 joust）：避けて外れた突進の後、次の突進までを短く（combat.js の SKJ。C-5）
 //   曲の音量の倍は audio.js の A.flow(v, tc)（musicGain に掛かる 1 つの倍）。曲の切り替えを待たせる口は R.skFlow.holdBoss・holdWin（audio.js が聞く）。
 //   時計は R.time.real（ui.js の毎コマの更新に乗る。setTimeout を使わない＝コマ送りの撮影でも同じに進む）。
 (() => {
   const R = window.RIDE; if (!R || !R.bus) return;
   const Q = R.query, B = R.bus, LKEY = 'kazekiri.sk.flow';
-  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', press: '後半の追い込み（読み直しで効く）', siege: '守りの区間を受けるたびに詰める（読み直しで効く）' };
+  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', press: '後半の追い込み（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustpace: '擦れ違い：避けた後の次を早く（読み直しで効く）' };
   const urlOff = new Set(String((Q && Q.get('sk')) || '').split(/[,\s]+/).filter(Boolean));
   let saved = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && typeof o === 'object') saved = o; } catch (e) { /* 読めなくても既定で動く */ }
   const on = (n) => !(urlOff.has(n) || urlOff.has('flow') || saved[n] === 0);
