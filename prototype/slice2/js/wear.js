@@ -30,13 +30,12 @@ export const KUMI = {
   mufu: { name: '無風', cloth: 0x9a9eb2, lining: 0x55586e, trim: 0x9a9eb2, mark: 0x5a5e78, suit: [0x2a2a30, 0x3c3c44, 0xb4b4bc], shoe: 0x2a2a30, cut: { f: 0.5, s: 0.2, b: 0.72, style: 'point' }, hood: 'down', band: 'none', crest: 'enso', wind: 0 },
   mufu5: { name: '無風（師の襷）', cloth: 0xaeb1c2, lining: 0x55586e, trim: 0xffffff, mark: 0xffffff, suit: [0x2a2a30, 0x3c3c44, 0xffffff], shoe: 0x2a2a30, cut: { f: 0.5, s: 0.2, b: 0.72, style: 'point' }, hood: 'down', band: 'tasuki', crest: 'none', wind: 0 },
 };
-// 主人公の配色の 3 案（docs/116 §8）。?wear=a|b|c|d|e で切り替え。既定は HERO_DEF
+// 主人公の配色の 3 案（docs/116 §8）。?wear=a|b|c|d で切り替え。既定は HERO_DEF
 //   a 白：生成りの合羽に藍の頭巾・藍の帯（夜は大きい明るい面で立つ）／b 墨：墨の合羽に桃の一色／c 藍：藍の合羽に白藍の襟と脚絆（同じ色相で明るさの段）
 const HERO = {
   a: { cowl: true, cloth: 0xe2dccd, lining: 0x252c55, mark: 0x252c55, suit: [0x1a1b2b, 0xdcdde0, 0x252c55], obi: [0.03, 0.088] },
   b: { cowl: false, cloth: 0x26262e, lining: 0xe58aa0, mark: 0xe58aa0, suit: [0x17171d, 0x3d3d4b, 0xe58aa0] },
-  d: { cowl: false, cloth: 0x26262e, lining: 0xe2dccd, mark: 0xe58aa0, suit: [0x17171d, 0xe2dccd, 0xe58aa0], legG: 46 },   // 既定（docs/116 §9）：b の墨と桃に、生成りの手甲（肘から下）と生成りの裏。脚絆は灰墨（下の服の色へ生成りを 0.18 混ぜる）
-  e: { cowl: false, cloth: 0x26262e, lining: 0xe2dccd, mark: 0xe58aa0, suit: [0x17171d, 0xe2dccd, 0xe58aa0], legG: 46, yoke: 0xe2dccd },   // d＋肩の当て布と頭巾を生成りに（夜の明るい面を肩に足す試し）
+  d: { cowl: false, cloth: 0x26262e, lining: 0xe2dccd, mark: 0xe58aa0, suit: [0x3d3d4b, 0xe2dccd, 0xe58aa0], legG: 0, bodyK: 0.4, band: 'fuchi', fuchi: 0xe2dccd },   // 既定（docs/116 §9・§10）：墨の合羽を生成りの太い縁で縁取る。桃は縁の内側の細い線と紐。手甲と裏も生成り。脚絆は灰墨（下の服の色の口をそのまま使い、ほかの所を bodyK で暗くする）
   c: { cowl: true, cloth: 0x2f3f7e, lining: 0xa9bfe0, mark: 0xdfe6f0, suit: [0x181a2c, 0xb9c8e2, 0x1d2850] },
 };
 const HERO_DEF = 'd';
@@ -66,22 +65,22 @@ export function wearPrep({ parts, R, s }) {
   return { body, tops, bots, keep, suit, m };
 }
 // 下の服の絵（体の UV の上に、静止姿勢の位置から描く）。R＝明るさ、G＝手甲・脚絆、B＝帯・紐・衿
-export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255) {   // legG：脚絆の G（255＝手甲と同じ色。小さくすると下の服の色へ寄る）
+export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1) {   // legG：脚絆の G（255＝手甲と同じ色、0＝下の服の色そのまま）。bodyK：脚絆・手甲・紐でない所の明るさの倍率（脚絆を下の服の色で塗る時、ほかを暗くして差を付ける）
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d', { willReadFrequently: true }), im = cx.createImageData(N, N), D = im.data, done = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) { D[i * 4] = 200; D[i * 4 + 3] = 255; }
   const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y, armZ = R.leftLowerArm.z, legX = Math.abs(R.leftLowerLeg.x), legZ = R.leftLowerLeg.z;
   const obi0 = hipY + 0.07 * s, obi1 = hipY + 0.165 * s, out = [0, 0, 0];
-  const zone = (x, y, z) => { const ax = Math.abs(x); let L = 200, g = 0, b = 0;
+  const zone = (x, y, z) => { const ax = Math.abs(x); let L = 200, g = 0, b = 0, gt = 0;
     if (ax > shX + 0.03 * s && y > armY - 0.14 * s) {   // 腕：手甲（肘の先から手首）。紐は肘の下と手首
       const u = (ax - elX) / (wrX - elX); if (u > 0.1) { g = 255; L = 196; if ((u > 0.9 && u < 0.94) || (u > 0.13 && u < 0.165)) { b = 255; g = 0; L = 215; } else if (y > armY && Math.abs(z - armZ) < 0.005 * s && Math.floor(u * 22) % 2) L = 110; } else if (u > 0.07) L = 150; }   /* 紐は肘の下と手首（帯の色）。甲の側に縫い目の点線 */
     else if (y < hipY - 0.06 * s) {   // 脚：脚絆（膝の下から足首）。紐は上と下
-      const t = (y - ankY) / (kY - ankY); if (t < 0.9) { g = legG; L = 196; if ((t > 0.81 && t < 0.84) || (t > 0.745 && t < 0.775) || (t > 0.07 && t < 0.1)) { b = 255; g = 0; L = 215; } else if (z > legZ && Math.abs(ax - legX) < 0.005 * s && Math.floor(t * 26) % 2) L = 110; } else if (t < 0.93) L = 150; }   /* 巻いた紐（上に二巻き、足首に一巻き。帯の色）。脛の前に縫い目の点線 */
+      const t = (y - ankY) / (kY - ankY); if (t < 0.9) { g = legG; gt = 1; L = 196; if ((t > 0.81 && t < 0.84) || (t > 0.745 && t < 0.775) || (t > 0.07 && t < 0.1)) { b = 255; g = 0; L = 215; } else if (z > legZ && Math.abs(ax - legX) < 0.005 * s && Math.floor(t * 26) % 2) L = 110; } else if (t < 0.93) L = 150; }   /* 巻いた紐（上に二巻き、足首に一巻き。帯の色）。脛の前に縫い目の点線 */
     else {   // 胴：帯と衿（左の身頃が上＝右前）
       if (y > obi0 && y < obi1) { b = 255; L = Math.abs(y - (obi0 + obi1) / 2) < 0.006 * s ? 150 : 215; }
       else if (z > 0 && y >= obi1 && ax < shX) { const t = (neckY + 0.02 * s - y) / (neckY + 0.02 * s - obi1), xa = 0.05 * s - t * 0.17 * s, xb = -0.05 * s + t * 0.17 * s, w = 0.016 * s;
         if (Math.abs(x - xa) < w || (Math.abs(x - xb) < w && x < xa)) { b = 255; L = 215; } else if (x < xa + w * 1.6 && x > xa) L = 160; }
       if (y <= obi0 && y > obi0 - 0.008 * s) L = 150; }
-    out[0] = L; out[1] = g; out[2] = b; return out; };
+    if (!g && !b && !gt) L *= bodyK; out[0] = L; out[1] = g; out[2] = b; return out; };
   for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2];
     const ax = uv.getX(a) * N, ay = uv.getY(a) * N, bx = uv.getX(b) * N, by = uv.getY(b) * N, cx2 = uv.getX(c) * N, cy2 = uv.getY(c) * N, den = (by - cy2) * (ax - cx2) + (cx2 - bx) * (ay - cy2); if (Math.abs(den) < 1e-9) continue;
     const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx2)) - 1), x1 = Math.min(N - 1, Math.ceil(Math.max(ax, bx, cx2)) + 1), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy2)) - 1), y1 = Math.min(N - 1, Math.ceil(Math.max(ay, by, cy2)) + 1);
@@ -125,7 +124,7 @@ function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一�
     if (!dash) seg(0, TW); else for (let x = 0; x < TW; x += dash) seg(x, x + Math.round(dash * 0.62)); };   // 裾から d0〜d1（身長比）の帯。dash：破線の周期（px）
   // 地の目（ごく弱い横の織り）と、肩の当て布（一段濃い。縫い目の点線）
   c.fillStyle = sh(0.93); for (let y = 3; y < H0; y += 7) c.fillRect(0, y, TW, 1.5);
-  { const yk = (geo.yoke + 0.045 * s) * py; c.fillStyle = sp.yoke != null ? hex(sp.yoke) : sh(0.84); c.fillRect(0, 0, TW, yk); c.fillStyle = sh(0.6); c.fillRect(0, yk, TW, 2.5); c.fillStyle = mk; c.globalAlpha = 0.5; for (let x = 0; x < TW; x += 14) c.fillRect(x, yk - 7, 8, 2); c.globalAlpha = 1; }
+  { const yk = (geo.yoke + 0.045 * s) * py; c.fillStyle = sh(0.84); c.fillRect(0, 0, TW, yk); c.fillStyle = sh(0.6); c.fillRect(0, yk, TW, 2.5); c.fillStyle = mk; c.globalAlpha = 0.5; for (let x = 0; x < TW; x += 14) c.fillRect(x, yk - 7, 8, 2); c.globalAlpha = 1; }
   // 折り目：ひだの谷の列に、裾へ広がる楔の陰と、その隣の細い光
   { const n = geo.pl.length, w = TW / n, y1 = geo.yoke * py;
     for (let i = 0; i < n; i++) { const k = Math.min(1, Math.abs(geo.pl[i]) * 1.3); if (k < 0.2) continue; const x = i * w, yh = hemY(x), y0 = y1 + (yh - y1) * (0.42 - 0.3 * k), dark = geo.pl[i] < 0;
@@ -137,6 +136,8 @@ function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一�
   if (band === 'dash') along(0.07, 0.092, mk, 64);   // 車線の破線（定速会）
   if (band === 'double' || band === 'sashiko') { along(0.055, 0.073, mk); along(0.09, 0.108, mk); }
   if (band === 'solid') along(0.06, 0.09, mk);
+  if (band === 'fuchi') { const y0 = geo.yoke * py, top = (x, k, d) => { const h = bandY(x); return h - Math.max(0.05 * s * py, k * (h - y0)) - d * s * py; }, fill = (col, k, d0, d1) => { c.fillStyle = col; c.beginPath(); for (let x = 0; x <= TW; x += 4) c.lineTo(x, top(x, k, d1)); for (let x = TW; x >= 0; x -= 4) c.lineTo(x, d0 == null ? hemY(x) + 10 : top(x, k, d0)); c.closePath(); c.fill(); };
+    fill(hex(sp.fuchi), 0.16, null, 0); fill(mk, 0.16, 0, 0.014); }   // 主人公：裾の太い縁（丈の 16%、少なくとも 0.05）。法被の縁取り。内側の境に差し色の細い線
   if (band === 'obi') { const ob = sp.obi || [0.062, 0.088]; along(ob[0], ob[1], mk); }   // 主人公：裾の上の生成りの一本（夜の後ろ姿でも読める）。縁（Lv の印）はその下
   if (band === 'tasuki') { c.strokeStyle = mk; c.lineWidth = 0.05 * s * py; c.beginPath(); c.moveTo(TW * 0.1, 0); c.lineTo(TW * 0.5, (geo.yoke + 0.34 * s) * py); c.lineTo(TW * 0.9, 0); c.stroke(); }   // 襷（背で交わる白い帯）
   const tn = col.trimN || 2, tw = band === 'none' || band === 'tasuki' ? 0.01 : tn === 1 ? 0.014 : 0.026; along(tw, tw + 0.006, sh(0.55), 0, hemY); along(0, tw, tr, 0, hemY);   // 縁（裾の折り返し）と、その上の陰（布の厚み）

@@ -12,22 +12,22 @@
    "fight": true,
    "info": {
     "calls": 146,
-    "tris": 113100,
+    "tris": 113157,
     "textures": 100,
     "geometries": 143
    },
    "mir": {
     "calls": 23,
-    "tris": 15697
+    "tris": 15698
    },
    "main": {
     "calls": 109,
-    "tris": 97375
+    "tris": 97431
    },
    "city": {
     "calls": 15,
     "tris": 12025,
-    "cut": 8
+    "cut": 7
    },
    "chars": {
     "calls": 70,
@@ -41,17 +41,17 @@
    "fight": true,
    "info": {
     "calls": 137,
-    "tris": 118112,
+    "tris": 118117,
     "textures": 96,
     "geometries": 139
    },
    "mir": {
     "calls": 20,
-    "tris": 14211
+    "tris": 14212
    },
    "main": {
     "calls": 103,
-    "tris": 103873
+    "tris": 103877
    },
    "city": {
     "calls": 22,
