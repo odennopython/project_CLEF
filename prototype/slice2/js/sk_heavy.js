@@ -176,7 +176,7 @@ export function makeHeavy(o) {
       z += u < 0 ? B.z * (1 - Math.exp(-(B.t + rdt) / 0.012)) : B.z * Math.exp(-u / 0.05) + B.out * (Math.exp(-u / 0.2) - Math.exp(-u / 0.05));
       if (u > 0.9) H.boom = null; }
     z *= shK(); if (Math.abs(z) > 0.01) { H.fovD = z; camera.fov += z; camera.updateProjectionMatrix(); }
-    H.stat.z = z; H.stat.a = H.tame.a; H.stat.low = 0; lowStep(rdt); siegeTick(rdt); hibiStep(); bossCamStep(rdt); if (fx) fx.kakera = !off('kakera');   /* 得物の破片を、白熱の粒ではなく地の色の欠片に（fx.js の F.shards。docs/121 B-11） */
+    H.stat.z = z; H.stat.a = H.tame.a; H.stat.low = 0; lowStep(rdt); siegeTick(rdt); hibiStep(); bossCamStep(rdt); if (fx) fx.kakera = !off('kakera'); if (fx && post && fx.late && post.late !== fx.late) { post.late = fx.late; fx.lateOn = true; }   /* 得物の破片を、白熱の粒ではなく地の色の欠片に（fx.js の F.shards。docs/121 B-11） */
   };
   const reset = () => { while (H.undo.length) H.undo.pop()(); H.act.length = 0; H.boom = null; H.low = null; H.siege = null; H.bc = null; H.hibi = null; H.tame.a = H.tame.to = H.tame.z = H.tame.zTo = 0; H.tame.until = 0; };
   R.bus.on('title', reset); R.bus.on('duel:start', (d) => { if (!(d && d.arrive)) reset(); });

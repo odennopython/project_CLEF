@@ -239,6 +239,7 @@ export function makePost(renderer, opt) {
     mComp.uniforms.expo.value = (P.shotGrade ? P.shotGrade.expo : 1.15) * (THEME.night ? P.nightExpo : 1); mComp.uniforms.fGrade.value = P.on.grade ? 1 : 0; mComp.uniforms.fVig.value = P.on.vig ? 1 : 0;
     P.grade.tick(P.dt);
     pass(mComp, ldrRT);
+    if (P.late && !off.late) { const ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(ldrRT); P.late(renderer, camera, sceneRT.texture); renderer.autoClear = ac; }   // にじみを合成した後の画へ重ねる口（docs/121 B-12：予兆の閃きの暗い縁。にじみに埋められない）。奥行きは持たない。?off=late で切る
     mFxaa.uniforms.t.value = ldrRT.texture; mFxaa.uniforms.px.value.set(1 / W, 1 / H); mFxaa.uniforms.on.value = P.on.fxaa && !dbg ? 1 : 0; mFxaa.uniforms.grain.value = dbg || !P.on.vig ? 0 : 0.012;
     pass(mFxaa, null);
   };
