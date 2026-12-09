@@ -117,8 +117,8 @@ export function makeHeavy(o) {
     const g = L.e.root.getWorldPosition(V()), cw = camera.getWorldPosition(V());
     if (!L.d) { const d0 = cw.clone().sub(g).setY(0); if (d0.lengthSq() < 1e-6) return; L.d = d0.normalize(); }   // 寄る向きは入りのコマで決めて固定（コマごとに構図が動かない）
     const d = L.d, sc = (L.e.s || 1), lf = V().crossVectors(UP, d).normalize();   // lf＝カメラから見た右（up × d）
-    // 構図（統括の B-4 の判定）：膝下で切り、頭の上に空を残す。体の中心は画の中央より少し右に固定＝狙いを相手の左（画面の左）へ 0.22 m ずらす
-    const tgt = g.clone().addScaledVector(d, 3.3 * sc).setY(g.y + 0.36), look = g.clone().addScaledVector(lf, -0.22 * sc).setY(g.y + 1.5 * sc);
+    // 構図（統括の B-4 の判定）：膝下で切り、頭の上に空を残す。体の中心は画の中央より少し右に固定＝狙いを相手の左（画面の左）へ 0.08 m ずらす（縦画面は横の画角が狭い。0.22 m では体が右端で切れた）
+    const tgt = g.clone().addScaledVector(d, 3.3).setY(g.y + 0.36), look = g.clone().addScaledVector(lf, -0.08).setY(g.y + 1.3);   // 距離と高さは実寸（人物の係数 s は掛けない：掛けると近すぎて腰で切れた）
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), par = camera.parent; let pl = cw.clone().lerp(tgt, k); const m = new THREE.Matrix4().lookAt(pl, look, UP), qw = new THREE.Quaternion().setFromRotationMatrix(m);
     if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pl); qw.premultiply(par.getWorldQuaternion(new THREE.Quaternion()).invert()); }
     camera.position.copy(pl); camera.quaternion.slerp(qw, k); camera.updateMatrixWorld(true); H.undo.push(() => { camera.position.copy(p0); camera.quaternion.copy(q0); }); H.stat.low = +k.toFixed(3); };
