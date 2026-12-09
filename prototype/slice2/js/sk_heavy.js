@@ -102,7 +102,7 @@ export function makeHeavy(o) {
       fx.streak(lp, V().set(sd.x * v, 0.5, sd.z * v), null, n, 0.6, 0.45); fx.streak(lp, V().set(-sd.x * v, 0.5, -sd.z * v), null, n, 0.6, 0.45);
       if (big && fx.splash) fx.splash(lp, 30, 1.5); if (big && fx.motes) fx.motes(lp.clone().add(V().set(0, 0.8, 0)), 14, null, 0.7); } };
   // ── siege：守りの区間。mod:count（n＝受けた数、of＝要る数）ごとに崩れを 1 段進める。最後の 1 回の前（n＝of−1）は大きくよろけ、足元の粒を増やす ──
-  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('siege')) return; const e = getEnemy(); if (!e || e.disposed) return;
+  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('siege') || R.skCut.has('siegeB')) return;   /* siegeB：質感 C の同じ名の切り替えと分けて、この層だけ切る（比べ用） */ const e = getEnemy(); if (!e || e.disposed) return;
     if (!H.siege || H.siege.e !== e) H.siege = { e, p: 0, v: 0, pw: 1, ph: 0 }; const G = H.siege, last = d.n === d.of - 1; G.p = clamp(d.n / (d.of - 1), 0, 1); hook(e); count('siege');
     const dir = dirOf(e); if (ride && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; fx.streak(lp, V().set(dir.x * 3, 0.5, dir.z * 3), null, 4 + 3 * d.n, 0.9, 0.35); if (last && fx.splash) fx.splash(lp, 20, 1.3); }
     if (last) shove('e', e, dir, 0.16, 0.25, 0, { hpY: -0.1, cr: PS * 0.3, hd: PS * 0.25 }); });   // 最後の 1 回の前：一度のけぞってから、深く崩れた構えへ
