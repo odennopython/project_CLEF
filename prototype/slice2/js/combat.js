@@ -585,6 +585,10 @@ function makeSim(o) {
     if (gt < a.T + C.late + 0.06) return null;   // 遅れの入力を少し待つ
     return 'hit';
   }
+  // 体験の層（docs/121 C-4、統括の決定）：型の戦いの「同じ間の繰り返し」を、回を追うごとに詰める。予兆の長さ・弾きの窓・被害は変えない
+  //   siege（守りの区間）：受けた数 n で、次の様子見を 0.6 → 0.2 秒、弾きのスローを 1 → 0.3 倍へ・弾いた時の押し返しを 1 → 0 倍へ（離れないので寄り直しが要らない）
+  const modU = () => { const M = S.M; return M && M.guard ? clamp((M.n - 1) / Math.max(1, M.count - 1), 0, 1) : 0; };
+  const stalkT = (t) => { const M = S.M; if (M && M.guard && M.tight) return lerp(0.6, 0.2, modU()); return t; };
   function applyImpact(a, res) {
     a.resolved = true; a.res = res; S.lastResult = res;
     if (res === 'kuzushi') { kuzushiLand(a); return; }
@@ -597,10 +601,10 @@ function makeSim(o) {
       if (pf) { S.fs.perfects++; S.nagi = Math.min(2, (S.nagi || 0) + 1); S.nagiAt = S.gt; S.nagiUsed = false; emit('nagi', { depth: S.nagi }); } else nagiEnd('parry');   // 拍の三段：一拍＝凪（続けると深い凪）。普通の弾きで解ける
       { const b0 = En.B; En.B = clamp(En.B + (mv.evade ? BRK.block * 2 : (pf ? BRK.perfect : BRK.parry) * mv.w) * S.E.brk * wardK() * SWm().pow * SWm().par, 0, 100); S.fs.totB += En.B - b0; if (pf) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.chain++;   // 突進（evade）を弾いても体幹はほとんど削れない
       if (a.name === 'iai') En.B = clamp(En.B + (pf ? 100 : MOD.iaiPar), 0, 100);   // 居合を弾いた：一拍ならその場で崩れる
-      if (pf) slow(C.freeze, C.perfSlowT, C.perfSlowK); else slow(C.freeze, C.slowT, C.slowK);
+      { const sk = MG && MG.tight ? lerp(1, 0.3, modU()) : 1; if (pf) slow(C.freeze, C.perfSlowT * sk, C.perfSlowK); else slow(C.freeze, C.slowT * sk, C.slowK); }
       S.counterUntil = MG ? 0 : S.gt + C.counterWin; S.counterKind = 'parry';
       if (S.pa && S.pa.kind === 'deflect') S.pa.snap = S.gt;
-      tween(En, En.x + f.x * (pf ? 0.9 : 0.35), En.z + f.z * (pf ? 0.9 : 0.35), 0.22);
+      { const pk = (pf ? 0.9 : 0.35) * (MG && MG.tight ? 1 - modU() : 1); tween(En, En.x + f.x * pk, En.z + f.z * pk, 0.22); }
       emit(pf ? 'perfect' : 'parry', { off: S.guardStart - a.T, chain: S.chain, greed: !!a.greed });
       const last = !S.queue.length || mv.w >= 1.4 || pf;
       if (last && (MG || mv.evade)) { S.queue = []; S.action = null; setMode('open', 0.22); if (mv.evade) S.counterUntil = 0; }   // 守りの区間：弾いても差は開かない（次がすぐ来る）
@@ -706,9 +710,9 @@ function makeSim(o) {
         emit('estep');
       }
     }
-    if (m === 'open' && gt >= S.modeUntil) { if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap) startSwap(); else if (r() < E.away * 0.8 && !(S.M && (S.M.guard || S.M.type === 'iai'))) setMode('retreatStart', 0); else setMode('stalk', 0.4 + r() * 0.5); }
+    if (m === 'open' && gt >= S.modeUntil) { if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap) startSwap(); else if (r() < E.away * 0.8 && !(S.M && (S.M.guard || S.M.type === 'iai'))) setMode('retreatStart', 0); else setMode('stalk', stalkT(0.4 + r() * 0.5)); }
     if (S.mode === 'retreatStart') { const sd = (r() - 0.5) * E.hop, f2 = awayDir(f); tween(En, En.x + f2.x * E.hop - f2.z * sd, En.z + f2.z * E.hop + f2.x * sd, 0.38); setMode('retreat', 0.42); }
-    if (m === 'retreat' && gt >= S.modeUntil) { if (S.queue.length) nextToken(); else if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap) startSwap(); else setMode('stalk', 0.4 + r() * 0.5); }
+    if (m === 'retreat' && gt >= S.modeUntil) { if (S.queue.length) nextToken(); else if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap) startSwap(); else setMode('stalk', stalkT(0.4 + r() * 0.5)); }
     if (m === 'staggered' && gt >= S.modeUntil) { S.pendingGap = 0; if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap * 0.6) startSwap(); else if (r() < E.away && !(S.M && S.M.type === 'iai')) setMode('retreatStart', 0); else setMode('stalk', 0.3 + r() * 0.3); }
     if (m === 'broken' && gt >= S.modeUntil) { En.B = 62; setMode('retreatStart', 0); emit('recovered'); }
     if (m === 'falling' && gt >= S.modeUntil) {
@@ -793,7 +797,7 @@ function makeSim(o) {
     if (c.ov) S.E = Object.assign({}, S.E, c.ov);   // 型が相手の技の表を替える（ボスの第二形。docs/92 §3）
     const M = S.M = Object.assign({ n: 0, t0: S.gt }, c);
     if (M.type === 'beat') { M.bt = 60 / M.bpm; M.next = S.gt + M.bt; M.k = 0; M.slots = []; M.strikes = []; }
-    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; }
+    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
     if (M.type === 'duo') { const nx = FT[S.ei + 1], cu = FT[S.ei]; if (!nx || nx.set !== cu.set) { S.M = null; return; } M.swap = M.swap || 0.8; M.mem = [{ E: S.E, B: 0, look: cu.look, alive: true }, { E: nx.E, B: 0, look: nx.look, alive: true }]; M.cur = 0; M.side = nx.side || 1; }
     if (M.type === 'iai') { M.wait = M.wait || [1.3, 3.0]; M.until = 0; windBegin(true); }   // 居合＝台風の眼：風が消える（docs/93 §4.6）
     if (M.type === 'dark') M.lead = M.lead || 0.62;
@@ -1220,7 +1224,7 @@ function classicFights() { const F = ENEMY.slice(0, 3).map((E, i) => ({ id: E.id
 //   表より多い時の 3 人目・2 人目は、そのセットの最後の相手の写し（被害の倍率＝CURVE も同じ）に、同じステージの同じ土台の別の見た目を着せる。少ない時は表の先頭から。
 //   ?mob=0 で旧（表の人数・順番に 1 人ずつ描く）、?mob=1|2|3 で人数を固定（測る用）
 const SKOFF = (n) => { let sv = null; try { sv = JSON.parse(localStorage.getItem('kazekiri.sk.flow') || 'null'); } catch (e) { /* 模擬（node）・保存なし */ } return new RegExp('(^|[,\\s])(' + n + '|flow)([,\\s]|$)').test((Q && Q.get('sk')) || '') || !!(sv && sv[n] === 0); };
-const SKP = !SKOFF('press'), SKT = !SKOFF('tempo');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
+const SKP = !SKOFF('press'), SKT = !SKOFF('tempo'), SKS = !SKOFF('siege');   // 体験の層（docs/121 C-2）：press＝後半の追い込み、tempo＝組の途中の切れ目。?sk=press,tempo で切る。読み込みの時に決まる
 const MOB = { p: [0.55, 0.85], fixed: 2, hp: 1.0, solo: { beat: 1, iai: 1, joust: 1, throw: 1, siege: 1, renzan: 1 }, rare: /^(banta|maneki|matoi|muku|mufu5|wakashu|deshi|enji|plain)$/ };
 MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mobhp=0 で体力を割らない（前の形）。
 //   MOB.hp（セット全体の崩しの量＝一対一の何倍）：統括の決定は 1.5（docs/01 2026-12-07 の 5）。模擬（tools/mob_bot.js、各 400 回、同じセットを人数ごとに比べる）で 1.5 は「セットの負け」が一対一の 1.16〜1.56 倍（S1・S2・S4・S5 で 1.3 を越える）、
@@ -1251,7 +1255,7 @@ function stageFights(def, opt) {
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
       const last = fi === st.foes.length - 1; if (st.mob && mode !== '0' && st.foes.length > 1 && MOB.hp > 0) E.mobK = st.foes.length / MOB.hp;   // 囲みの体力（docs/01 2026-12-07 の 5）：セット全体で一対一の MOB.hp 倍
       out.push({ id: base.id, E, kind, key: kind + (i % 6), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
-        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKP && si === sets.length - 2 && sets.length > 3 ? (fi > 0 && SKT ? 0.5 : 0.6) : SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6、最後の組 0.6・その 2 人目から 0.5。docs/121 C-2 */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKP && si === sets.length - 2 && sets.length > 3 ? (fi > 0 && SKT ? 0.5 : 0.6) : SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6、最後の組 0.6・その 2 人目から 0.5。docs/121 C-2 */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
   out.checkpoints = cps.length ? cps : [0]; return out;
 }
