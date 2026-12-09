@@ -108,7 +108,7 @@ export function makeHeavy(o) {
     const dir = dirOf(e); if (ride && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; fx.streak(lp, V().set(dir.x * 3, 0.5, dir.z * 3), null, 4 + 3 * d.n, 0.9, 0.35); if (last && fx.splash) fx.splash(lp, 20, 1.3); }
     if (last) shove('e', e, dir, 0.16, 0.25, 0, { hpY: -0.1, cr: PS * 0.3, hd: PS * 0.25 }); });   // 最後の 1 回の前：一度のけぞってから、深く崩れた構えへ
   // 罅：受けた数 n、要る数 of。1 回ごとに 1 段（n÷(of−1)×0.92）。最後の 1 回の前は「とどめが入る」の光（ready）
-  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; { const q = clamp(d.n / (d.of - 1), 0, 1); H.hibi = { e, c: q * 0.92, g: 0.1 + 0.55 * q * q, ready: d.n >= d.of - 1 }; } count('hibi'); });   // g＝裂け目の光の段（1 回目から薄く光り、回を追って強く。最後の 1 回の前は「とどめが入る」の光）
+  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; { const q = clamp(d.n / (d.of - 1), 0, 1); H.hibi = { e, c: q * 0.92, g: 0.22 + 0.5 * q, ready: d.n >= d.of - 1 }; } count('hibi'); });   // g＝裂け目の光の段（1 回目から薄く光り、回を追って強く。最後の 1 回の前は「とどめが入る」の光）
   const hibiStep = () => { const G = R.signs && R.signs.st; if (!G) return; const B = H.hibi; if (!B || off('hibi') || B.e !== getEnemy() || B.e.disposed) { if (H.hibiOn) { G.force = null; H.hibiOn = false; } if (B && (B.e !== getEnemy() || B.e.disposed)) H.hibi = null; return; }
     const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; G.force = [Math.max(po, B.c), B.ready || (en && en.st === 'broken')]; H.hibiOn = true; const rec = G.crack && G.crack.get(B.e); if (rec && !B.ready) rec.g = Math.max(rec.g || 0, B.g); };   // signs.js は光を毎コマ 0 へ寄せるので、段の値を毎コマ入れ直す
   const siegeEnd = () => { if (H.siege) H.siege.p = 0; };
@@ -144,9 +144,9 @@ export function makeHeavy(o) {
   const bossCamStep = (rdt) => { const B = H.bc; if (!B) return; B.t += rdt; const e = B.e; if (!e || e.disposed || !e.root.visible) { H.bc = null; return; }
     if (B.cutAt < 0 && H.boom && H.boom.dark) B.cutAt = B.t;   // 刃が抜けたコマ
     const after = B.cutAt >= 0 ? B.t - B.cutAt : -1, falling = !!(e.ext && e.ext.tq); if (falling && !B.fallAt) B.fallAt = B.t;
-    if (B.t > 4 || (B.fallAt && B.t - B.fallAt > 0.5)) { H.bc = null; return; } if (B.ret === undefined && (after > 0.4 || B.fallAt)) B.ret = 0; if (B.ret !== undefined) { B.ret += rdt; if (B.ret >= 0.4) { H.bc = null; return; } }   // 返しは 0.4 秒かけて引いてから返す（切って戻すと、遠く小さい画へ飛んだ）   // 刃が抜けて 0.4 秒（膝が落ちきるまで）で元のカメラへ返す。その後の反りの光（既存）は、寄った画では体を 2 割覆った
+    if (B.t > 4 || (B.fallAt && B.t - B.fallAt > 0.5)) { H.bc = null; return; } if (B.ret === undefined && (after > 0.22 || B.fallAt)) B.ret = 0; if (B.ret !== undefined) { B.ret += rdt; if (B.ret >= 0.22) { H.bc = null; return; } }   /* 刃が抜けて 0.44 秒で返し終える：その後の反りの光（既存）が体を覆う前に（0.8 秒保った版は隠れ率 0.16〜0.18 になった） */   // 返しは 0.4 秒かけて引いてから返す（切って戻すと、遠く小さい画へ飛んだ）   // 刃が抜けて 0.4 秒（膝が落ちきるまで）で元のカメラへ返す。その後の反りの光（既存）は、寄った画では体を 2 割覆った
     const g = e.root.getWorldPosition(V()), close = after >= 5 / 60;   // 暗転（5 コマ）が明けたら寄る
-    const ru = B.ret !== undefined ? (() => { const x = Math.min(1, B.ret / 0.4); return x * x * (3 - 2 * x); })() : 0;   // 返しの 0.4 秒：同じ向きのまま後ろ上へ引き、奥の主人公を画に入れてから元のカメラへ返す（2 つのカメラの間を補間すると、壁と鉢の中を通った＝撮って気付いた）
+    const ru = B.ret !== undefined ? (() => { const x = Math.min(1, B.ret / 0.22); return x * x * (3 - 2 * x); })() : 0;   // 返しの 0.22 秒：同じ向きのまま後ろ上へ引き、奥の主人公を画に入れてから元のカメラへ返す（2 つのカメラの間を補間すると、壁と鉢の中を通った＝撮って気付いた）
     const pos = g.clone().addScaledVector(B.f, (close ? -2.0 : -2.5) - 2.6 * ru).addScaledVector(B.sd, (close ? 1.5 : 1.7) + 1.2 * ru).setY(g.y + (close ? 0.75 : 0.9) + 0.9 * ru), look = g.clone().addScaledVector(B.sd, close ? 0 : -0.25).setY(g.y + (close ? 0.7 : 0.8));   // ボスは崩れて低い（頭 1 m 前後）ので、狙いも低く
     const p0 = camera.position.clone(), q0 = camera.quaternion.clone(), par = camera.parent; let pl = pos; const qw = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(pos, look, UP));
     if (par) { par.updateWorldMatrix(true, false); pl = par.worldToLocal(pos.clone()); qw.premultiply(par.getWorldQuaternion(new THREE.Quaternion()).invert()); }
