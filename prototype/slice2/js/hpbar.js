@@ -92,13 +92,13 @@
       g.fillStyle = `rgba(${K.ink},${(K.inkA * a).toFixed(3)})`; g.fillRect(X - b, Y - b, Wd + 2 * b, Hd + 2 * b);
       g.fillStyle = `rgba(${K.paper},${(K.trackA * a).toFixed(3)})`; g.fillRect(X, Y, Wd, Hd);
       if (kam) {   // 構え：中から左右へ。崩れるほど両端から中へ詰まる
-        const cx = X + Wd / 2, hv = Math.round(Wd * E.d / 2), hl = Math.round(Wd * E.lag / 2);
+        const cx = X + Wd / 2, hv = E.d > 0.001 ? Math.max(1, Math.round(Wd * E.d / 2)) : 0, hl = Math.max(hv, Math.round(Wd * E.lag / 2));   // 残りが 0 でない間は最低 1 画素ずつ残す（QA 第 4 回：残り 1% で幅 0 に丸まっていた）
         if (hl > hv) { g.fillStyle = `rgba(${K.gold},${(0.95 * a).toFixed(3)})`; g.fillRect(cx - hl, Y, hl - hv, Hd); g.fillRect(cx + hv, Y, hl - hv, Hd); }   // 遅れ（西日）
         if (hv > 0) { g.fillStyle = `rgba(${hk2 ? mix(PAPER, BENI) : K.paper},${(0.96 * a).toFixed(3)})`; g.fillRect(cx - hv, Y, 2 * hv, Hd); }   // 残り（生成り。寸前は紅）
         for (let m = 0; m < E.marks; m++) { const q = Hd, gap = Math.max(2, Math.round(2 * dpr)), qx = X - b - gap - b - q - m * (q + 2 * b + gap);   // 残りの形：帯の左に小さな四角（縁つき）
           g.fillStyle = `rgba(${K.ink},${(K.inkA * a).toFixed(3)})`; g.fillRect(qx - b, Y - b, q + 2 * b, q + 2 * b); g.fillStyle = `rgba(${K.paper},${(0.96 * a).toFixed(3)})`; g.fillRect(qx, Y, q, q); }
       } else {   // 命：左に寄せて右から減る
-        const xv = Math.round(Wd * E.d), xl = Math.round(Wd * E.lag);
+        const xv = E.d > 0.001 ? Math.max(2, Math.round(Wd * E.d)) : 0, xl = Math.max(xv, Math.round(Wd * E.lag));   // 同上
         if (xl > xv) { g.fillStyle = `rgba(${K.beni},${(0.95 * a).toFixed(3)})`; g.fillRect(X + xv, Y, xl - xv, Hd); }   // 遅れの帯（紅）
         if (xv > 0) { g.fillStyle = `rgba(${K.paper},${(0.96 * a).toFixed(3)})`; g.fillRect(X, Y, xv, Hd); }   // 残り（生成り）
       }
