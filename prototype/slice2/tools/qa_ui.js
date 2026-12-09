@@ -72,6 +72,8 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
     log('settings', { vol, saved, qLive: q, qNextBoot: q2, errs: errs.length ? errs : 0 }); await p.context().close(); });
     await step('home_entries', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(800);
     const entries = await p.evaluate(() => [...document.querySelectorAll('.kz-home button')].map((x) => x.textContent.trim().slice(0, 20) + (x.disabled ? '(x)' : '')));
-    log('home_entries', { entries, errs: errs.length ? errs : 0 }); await p.context().close(); });
+    // タイトル（ホーム）のコマも予算の対象（描く回数 145・三角形 130k）：10 秒ぶん毎コマ描いて最大を取る
+    const title = await p.evaluate(() => { const L = window.__slice; let calls = 0, tris = 0; for (let i = 0; i < 600; i++) { L.tick(1 / 60, true); if (L.info) { calls = Math.max(calls, L.info.calls); tris = Math.max(tris, L.info.tris); } } return { calls, tris, phase: window.RIDE.state.phase }; });
+    log('home_entries', { entries, title, titleOver: title.calls > 145 || title.tris > 130000, errs: errs.length ? errs : 0 }); await p.context().close(); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots/ui'), 'qa_ui.json'), JSON.stringify(out, null, 1)); await b.close();
 })();
