@@ -345,7 +345,7 @@
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
     const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     body.innerHTML = cred('タイトル', '風切　KAZEKIRI', '') +
-      cred('制作', 'project clef', '') +
+      cred('制作', 'CLEFLING', '') +
       cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', 'ofl-shippori') +
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
       cred('3D', 'three.js r187', 'Copyright © 2010-2026 three.js authors. MIT License。', 'three') +
