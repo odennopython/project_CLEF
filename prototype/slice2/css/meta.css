@@ -62,7 +62,7 @@
 .mt-res .stat{min-height:20px;font-family:var(--f-sys);font-size:13px;color:var(--t1);opacity:0;transition:opacity 400ms var(--e-out)}
 .mt-res.leveled .stat{opacity:1}
 .mt-res .row{display:flex;align-items:baseline;gap:12px;min-height:32px;margin-top:8px;line-height:1}
-.mt-res .row .k{font-size:15px;letter-spacing:.2em;color:var(--t2)}
+.mt-res .row .k{font-size:15px;letter-spacing:.08em;color:var(--t2)}
 .mt-res .row .v{margin-left:auto;font-family:var(--f-sys);font-weight:600;font-size:22px}
 .mt-res .row .ft{margin-left:auto;font-family:var(--f-sys);font-size:15px;color:var(--t2)}
 .mt-res .row .ft+.v{margin-left:0}
@@ -108,3 +108,5 @@
 .mt-res.lose .box{text-shadow:none}   /* 敗北の面は無地の藍墨なので、字の影がにじみの塊に見える */
 .mt-res p,.mt-res .by,.mt-shop small,.mt-shop p{text-wrap:pretty}
 .mt-shop .lb small{display:block}
+.mt-res.inline::before{content:'';position:absolute;left:-32px;right:-32px;top:-32px;bottom:-32px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 62% 58% at 50% 50%,rgba(var(--ink-rgb),.6),rgba(var(--ink-rgb),.35) 60%,rgba(var(--ink-rgb),0) 100%)}   /* 負けの画面の欄：透けた景色の線が字の下に来ないよう、後ろに淡い下敷き（角も枠も無し） */
+.mt-res.inline{isolation:isolate}

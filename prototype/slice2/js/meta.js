@@ -129,7 +129,7 @@
   const reduce = () => !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
   const pct = (lv) => Math.round(statOf(lv) * 100);
   const NUMK = ['', '一', '二', '三', '四', '五'];
-  const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
+  const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
   const gaugeHtml = () => '<div class="mt-g" aria-hidden="true"><i class="f"></i><i class="h"></i></div>';
   const setGauge = (g, u) => { const f = g.querySelector('.f'), h = g.querySelector('.h'), k = clamp(u, 0, 1); f.style.transform = 'scaleX(' + k.toFixed(4) + ')'; h.style.left = (k * 100).toFixed(2) + '%'; };
   const fracOf = (lv, xp) => (lv >= MAX ? 1 : xp / NEED[lv]);
@@ -190,11 +190,11 @@
     h += `<div class="row xp"><span class="k">経験値</span><b class="v">+0</b></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><span class="ft">${fmt(s.tama1 - s.tama)} →</span><b class="v">${fmt(s.tama1 - s.tama)}</b></div><div class="by"></div>`;
     h += '<div class="ups"></div><div class="want"></div>';
-    if (!P.tipStat && s.lv1 > s.lv0 && !o.unlock) h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>';
+    if (!P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = '<div class="box">' + h + '</div>'; host.appendChild(el);
     const q = (c) => el.querySelector(c);
-    const by = Object.keys(s.by).filter((k) => s.by[k] > 0).sort((a, b) => s.by[b] - s.by[a]).map((k) => (WHY[k] || k) + ' ' + fmt(s.by[k]));
-    q('.by').textContent = s.tama > 0 && by.length ? by.join('・') : '';
+    const by = Object.keys(s.by).filter((k) => s.by[k] > 0).sort((a, b) => s.by[b] - s.by[a]).map((k) => (WHY[k] || k) + ' +' + fmt(s.by[k]));   // 内訳は玉鋼の量（数えた人数ではない）。出どころが 1 つだけなら出さない
+    q('.by').textContent = s.tama > 0 && by.length > 1 ? by.join('・') : '';
     if (!s.tama) q('.row.tm').classList.add('zero'); if (!s.xp) q('.row.xp').classList.add('zero');
     const u0 = s.lv0 + fracOf(s.lv0, s.xp0), u1 = s.lv1 + fracOf(s.lv1, s.xp1), nUp = s.lv1 - s.lv0;
     const dur = s.xp <= 0 ? 0.3 : Math.min(2.6, 0.9 + 0.45 * nUp);
@@ -221,7 +221,7 @@
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
     if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
     if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで 経験値 ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = tamaNext(P.tama);
-      if (!P.tipStat && X.el.querySelector('.tip')) { P.tipStat = 1; write(); } } };   // 命と構えの説明は、Lv が上がるのを初めて見た後は出さない
+    } };
   const resSkip = () => { const X = RES; if (!X || X.done) return false; X.t0 = real() - 99; resTick(); return true; };
   M.result = result; M.resultSkip = resSkip; M.resState = () => (RES ? { kind: RES.kind, done: RES.done, s: RES.s } : null);
   // クリア：combat.js の 'stage:clear' の後に main.js が #ui に .stclear を作る。ここではその上に結果を重ねる（遊びの画面の HUD は消える）
