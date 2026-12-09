@@ -4,10 +4,6 @@
 
 合計 86 ファイル、13.5 MB。生成日 2026-12-07。
 
-## CC-BY 3.0（表示が必要）
-
-- blackmoor-ninjas-battle-theme — Matthew Pablo（OpenGameArt）<https://opengameart.org/content/blackmoor-ninjas-battle-theme>
-
 ## OGA-BY 3.0（表示が必要）
 
 - boss-battle-emotional-uplifting-metal-rock — ISAo（OpenGameArt）<https://opengameart.org/content/boss-battle-emotional-uplifting-metal-rock>

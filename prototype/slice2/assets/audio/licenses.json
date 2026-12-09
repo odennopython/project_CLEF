@@ -46,13 +46,6 @@
    "source": "OpenGameArt"
   },
   {
-   "title": "blackmoor-ninjas-battle-theme",
-   "author": "Matthew Pablo",
-   "license": "CC-BY 3.0",
-   "url": "https://opengameart.org/content/blackmoor-ninjas-battle-theme",
-   "source": "OpenGameArt"
-  },
-  {
    "title": "interface-sounds / back_002.ogg",
    "author": "Kenney (www.kenney.nl)",
    "license": "CC0 1.0",
@@ -699,12 +692,6 @@
    "title": "passionate-dramatic-battle-music",
    "license": "OGA-BY 3.0",
    "url": "https://opengameart.org/content/passionate-dramatic-battle-music"
-  },
-  {
-   "author": "Matthew Pablo",
-   "title": "blackmoor-ninjas-battle-theme",
-   "license": "CC-BY 3.0",
-   "url": "https://opengameart.org/content/blackmoor-ninjas-battle-theme"
   }
  ],
  "files": [
@@ -2884,23 +2871,23 @@
   {
    "file": "bgm/s4.m4a",
    "kind": "bgm",
-   "bytes": 959771,
-   "processing": "ステージ4：先頭から 77.66 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "bytes": 933926,
+   "processing": "ステージ4：31.95 秒（小節の頭）から 75.79 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
    "sources": [
     {
      "source": "OpenGameArt",
-     "title": "blackmoor-ninjas-battle-theme",
-     "author": "Matthew Pablo",
-     "url": "https://opengameart.org/content/blackmoor-ninjas-battle-theme",
-     "license": "CC-BY 3.0",
-     "license_url": "https://creativecommons.org/licenses/by/3.0/",
-     "attribution_required": true,
+     "title": "jrpg-epic-rock-battle-theme-1",
+     "author": "HydroGene",
+     "url": "https://opengameart.org/content/jrpg-epic-rock-battle-theme-1",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
      "retrieved": "2026-12-07",
-     "posted": "Friday, January 10, 2014 - 12:32",
-     "key": "oga:zip_bm/Rockin Ninjas Theme/Blackmoor Ninjas (No Vocals).mp3"
+     "posted": "Wednesday, January 25, 2023 - 09:04",
+     "key": "oga:jrpg-epic-rock-battle-theme-1.mp3"
     }
    ],
-   "attribution_required": true
+   "attribution_required": false
   },
   {
    "file": "bgm/s5.m4a",

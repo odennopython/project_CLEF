@@ -249,12 +249,14 @@ def build_amb():
 
 # ───────── 曲（<audio> で流す。ステレオ） ─────────
 OGA = os.path.join(RAW, 'oga')
-MUSIC = [  # (出力, 元, 目安の長さ(秒、None=全部), bpm, 最初の拍(秒), ループか, 説明)。ループする曲は 4 小節の倍数で切る（継ぎ目が小節の頭に来る）
+MUSIC = [  # (出力, 元, 目安の長さ(秒、None=全部), bpm, 最初の拍(秒), ループか, 説明[, 切り出しの頭(秒、既定 0)])。ループする曲は 4 小節の倍数で切る（継ぎ目が小節の頭に来る）
     ('home', 'yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano.wav', 60, 130.1, 0.33, True, 'ホーム（タイトル）'),
     ('s1', 'ninja-anthem-edm-beat.mp3', 72, 120.06, 0.23, True, 'ステージ1'),
     ('s2', 'japanese-samurai-ninja-battle-trailer.mp3', 80, 122.2, 0.02, True, 'ステージ2'),
     ('s3', 'fantastic-japanese-style-shoot-em-up-game-music.mp3', 80, 156.3, 0.35, True, 'ステージ3'),
-    ('s4', 'zip_bm/Rockin Ninjas Theme/Blackmoor Ninjas (No Vocals).mp3', 80, 136.0, 0.01, True, 'ステージ4'),
+    # s4：元は Matthew Pablo の CC-BY 3.0（技術的な手段の条項が App Store と食い違いうる、docs/114 §9.3）→ 2026-12-09 に CC0 の環の曲の後半へ差し替え。
+    #     環（ring）とは頭をずらす（4 小節×5＝31.95 秒の小節の頭から 4 小節×12）。曲の最後の 4 小節（終わりの形）は使わない
+    ('s4', 'jrpg-epic-rock-battle-theme-1.mp3', 80, 152.0, 0.37, True, 'ステージ4', 0.37 + 5 * 16 * 60.0 / 152.0),
     ('s5', 'passionate-dramatic-battle-music.mp3', 80, 151.4, 0.05, True, 'ステージ5'),
     ('boss', 'determination-anime-style-music.mp3', 72, 112.2, 0.07, True, 'ボス（ステージ1〜4）'),
     ('boss5', 'boss-battle-emotional-uplifting-metal-rock.mp3', 80, 131.2, 0.43, True, 'ボス（ステージ5）'),
@@ -264,16 +266,17 @@ MUSIC = [  # (出力, 元, 目安の長さ(秒、None=全部), bpm, 最初の拍
     ('lose', 'death-of-a-ninja-game-over.mp3', None, 97.6, 0.4, False, '負けのジングル'),
 ]
 def build_music():
-    for name, f, dur, bpm, off, loop, h in MUSIC:
+    for name, f, dur, bpm, off, loop, h, *st in MUSIC:
+        S = st[0] if st else 0.0   # 切り出しの頭。0 でなければ小節の頭に置く（書き出した曲の最初の拍は 0 秒）
         p = os.path.join(OGA, f)
         d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout.strip())
-        L = min(d, dur or 1e9)
+        L = min(d - S, dur or 1e9)
         if loop:   # 4 小節の倍数（最初の拍から）で切る
-            blk = 4 * 4 * 60.0 / bpm; L = off + max(1, int((L - off) / blk)) * blk
+            blk = 4 * 4 * 60.0 / bpm; L = (off if not S else 0) + max(1, int((L - (off if not S else 0)) / blk)) * blk
         fo = 0.03 if loop else min(3.0, L * 0.2)
-        rec('bgm/' + name + '.m4a', 'bgm', ['oga:' + f], h + '：先頭から %.2f 秒' % L + ('（4 小節の倍数＝ループの継ぎ目を小節の頭に）' if loop else '') + '、終わり %.2f 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps' % fo)
+        rec('bgm/' + name + '.m4a', 'bgm', ['oga:' + f], h + ('：%.2f 秒（小節の頭）から %.2f 秒' % (S, L) if S else '：先頭から %.2f 秒' % L) + ('（4 小節の倍数＝ループの継ぎ目を小節の頭に）' if loop else '') + '、終わり %.2f 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps' % fo)
         if ONLY and name not in ONLY: continue
-        af = 'atrim=0:%.4f,asetpts=N/SR/TB,afade=t=in:d=0.005,afade=t=out:st=%.4f:d=%.4f,loudnorm=I=-16:TP=-1.5:LRA=11,lowpass=f=16500,aresample=44100' % (L, max(0, L - fo), fo)
+        af = 'atrim=%.4f:%.4f,asetpts=N/SR/TB,afade=t=in:d=0.005,afade=t=out:st=%.4f:d=%.4f,loudnorm=I=-16:TP=-1.5:LRA=11,lowpass=f=16500,aresample=44100' % (S, S + L, max(0, L - fo), fo)
         os.makedirs(os.path.join(OUT, 'bgm'), exist_ok=True)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', p, '-af', af, '-ac', '2', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', os.path.join(OUT, 'bgm', name + '.m4a')], check=True)
 

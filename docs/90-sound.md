@@ -70,7 +70,7 @@ slash（素振り 3 変種）・whoosh（風切り）・dodge（振りの風＋�
 | ステージ1（run／duel） | s1.m4a | Ninja Anthem EDM Beat（ISAo、OGA-BY 3.0） | 120.1 |
 | ステージ2 | s2.m4a | Japanese Samurai Ninja Battle Trailer（ISAo、OGA-BY 3.0） | 122.2 |
 | ステージ3 | s3.m4a | Fantastic Japanese-Style Shoot 'em up Game Music（ISAo、OGA-BY 3.0） | 156.3 |
-| ステージ4 | s4.m4a | Blackmoor Ninjas Battle Theme（No Vocals）（Matthew Pablo、CC-BY 3.0） | 136.0 |
+| ステージ4 | s4.m4a | JRPG Epic Rock Battle Theme #1（HydroGene、CC0）の後半。環と同じ曲で、切り出しの頭を 31.95 秒（21 小節目の頭）にずらした。2026-12-09 に差し替え（下の注） | 152.0 |
 | ステージ5 | s5.m4a | Passionate Dramatic Battle Music（ISAo、OGA-BY 3.0） | 151.4 |
 | ボス（S1〜4） | boss.m4a | Determination（anime style music）（HydroGene、CC0） | 112.2 |
 | ボス（S5） | boss5.m4a | Boss Battle Emotional Uplifting Metal Rock（ISAo、OGA-BY 3.0） | 131.2 |
@@ -79,6 +79,16 @@ slash（素振り 3 変種）・whoosh（風切り）・dodge（振りの風＋�
 | クリア | win.m4a | Victory Theme for RPG（cynicmusic、CC0） | — |
 | 負け | lose.m4a | Death of a Ninja（Joth、CC0） | — |
 
+- **s4 の差し替え（2026-12-09、統括の判断、docs/114 §9.3）**：元の Blackmoor Ninjas（Matthew Pablo）は CC-BY 3.0。CC-BY 3.0 には「技術的な手段で受け手の権利を妨げない」の条項があり、App Store の配布と食い違わないかを確かめられなかったので、確実な側に倒した。
+  - OpenGameArt の頁はこの環境から 403 で読めず、新しい曲を探せなかった。そこで、既に入っている CC0 の曲（環の曲）から回した。
+  - 切り出し：環は頭から 76.16 秒。s4 は 31.95 秒（環の拍の格子で 21 小節目の頭＝4 小節×5 の後）から 4 小節×12＝75.79 秒。曲の最後の 4 小節（終わりの形）は使わない。最初の拍は 0 秒（`audio.js` の MUSIC.s4 を bpm 152.0・off 0.0 に）。
+  - 数字（ffmpeg の ebur128 と自前の測り）：
+    - ラウドネス：新 −16.1 LUFS、旧 −15.8。真のピーク −6.3 dBFS。
+    - 長さ：新 75.79 秒、旧 77.67 秒。
+    - 継ぎ目：フェードの外の 50ms の RMS が、尻 −18.9 dB から頭 −20.8 dB へ（差 1.9 dB）。旧は 5.2 dB、環は 0.9 dB。
+    - 継ぎ目の後に来る頭の 1 小節と、元の曲で本来そこに来る 1 小節のスペクトルの相関は 0.936。曲の中で隣り合う小節どうしは 0.881〜0.956 なので、その範囲の中。
+  - 人の耳では聴いていない（未確認）。曲の気分が「夜・緊張」に合うかも、耳で確かめていない。環（エンドレス）と同じ曲なので、両方を遊ぶ人には同じ曲に聞こえる。
+  - 道具：`tools/audio_build.py` の MUSIC に切り出しの頭（8 つ目の値）を足した。今回は s4 だけを同じフィルタで作った。素材の置き場の記録が一部欠けていて、道具の全体は回らなかった。licenses.json と CREDITS.md は `write_licenses()` で作り直し、他の行は変わっていない。
 - ループする曲は、測った最初の拍から **4 小節の倍数**で切った（60〜80 秒）。継ぎ目は小節の頭に来て、2 本の `<audio>` を 60ms で重ねて継ぐ。bpm は自前の自己相関で測った（倍・半分の取り違えはあり得る）。
 - 段（tier）：曲の明るさ（低域通過 5.2k〜18k）・音量・速さ（0.985〜1.04 倍、音程は保つ。`?tempo=0` で止める）。昇段は逆シンバルを次の拍の頭へ。降段は翳るだけ（罰の音は鳴らさない）。
 - とどめ：0ms 曲を絞る → 120ms 斬りと同時に曲が抜け、床と残響だけ → 次の小節頭の手前で逆シンバル → 頭で戻る（`finisherPlan()` は前のまま）。
@@ -122,14 +132,14 @@ iOS：最初の触れで `resume`＋`<audio>` の束（9 本）を無音で一�
 |---|---|---|
 | freesound | 音ごとのライセンス（各音のページ）。**使ったのは CC0 の物だけ**（ページの表示を保存して確かめた） | 問題なし。原音はログインが要るため、高音質の試聴用 MP3（約 128kbps）から作った＝音質の上限はそこ |
 | Kenney（interface-sounds・impact-sounds） | パック同梱の License.txt：CC0 1.0 | 問題なし |
-| OpenGameArt（曲） | 各ページのライセンス表示。CC0（yoiyami・HydroGene・cynicmusic・Joth）、OGA-BY 3.0（ISAo、<https://static.opengameart.org/OGA-BY-3.0.txt>）、CC-BY 3.0（Matthew Pablo、<https://creativecommons.org/licenses/by/3.0/>） | OGA-BY・CC-BY は**表示が必要**＝クレジット画面（licenses.json の items）に出る。ISAo の OGA の版は短い版（全長は作者の Patreon と書かれている） |
+| OpenGameArt（曲） | 各ページのライセンス表示。CC0（yoiyami・HydroGene・cynicmusic・Joth）、OGA-BY 3.0（ISAo、<https://static.opengameart.org/OGA-BY-3.0.txt>）、~~CC-BY 3.0（Matthew Pablo）~~ は 2026-12-09 に外した（§2.4 の注） | OGA-BY・CC-BY は**表示が必要**＝クレジット画面（licenses.json の items）に出る。ISAo の OGA の版は短い版（全長は作者の Patreon と書かれている） |
 | 効果音ラボ | <https://soundeffect-lab.info/agreement/>：商用可・クレジット任意・素材の再配布は禁止。ただし「再配布でないケース 例1）アプリに操作音として効果音を組み込む（音源ファイルむき出しでも可）」 | アプリに組み込む使い方なので可と判断。禁止事項（AI の学習・Content ID への登録・音の商標）には当たらない |
 | 届かなかった所 | 魔王魂（DNS が引けない。移転先は許可された所に無い）、DOVA-SYNDROME（転送先が 403）、OtoLogic・Pixabay（Cloudflare の 403）、ポケットサウンド（時間切れ）、Sonniss（数 GB のため試さず） | 使っていない |
 
 **懸念が残る物**：
 1. 効果音ラボの素材は、Web で配る形（GitHub Pages）ではファイルを直接取れる。規約の例 1 は「むき出しでも可」と書くので可と読んだが、**Web 版の扱いを名指しした文は無い**。気になるなら問い合わせる。
 2. ISAo の曲は OGA の短い版。表示（作者名・題・ライセンス・URL）を必ずクレジット画面に出すこと。
-3. 加工（切り出し・重ね・音量・ループ）は CC-BY 3.0／OGA-BY の範囲内だが、変更した旨は licenses.json の `processing` に書いた（表示の画面には出していない）。
+3. 加工（切り出し・重ね・音量・ループ）は OGA-BY の範囲内（CC-BY 3.0 の曲は 2026-12-09 に外した）だが、変更した旨は licenses.json の `processing` に書いた（表示の画面には出していない）。
 
 ## 6. 確かめたこと（headless Chromium、手元）
 

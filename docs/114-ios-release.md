@@ -15,7 +15,7 @@
 5. GitHub の Secrets に 5 つ入れる（§5.5）
 6. Actions で「iOS → TestFlight」を動かす（§5.6）
 7. iPhone の TestFlight で受け取って遊ぶ（§5.7）
-8. 審査に出す前に、素材の権利を決める（§9）。特に VRoid の見本（A・B・C）は、利用条件の原文を読み、ピクシブに確かめる。CC-BY の 1 曲（`bgm/s4.m4a`）は、差し替えるかどうかを決める
+8. 審査に出す前に、素材の権利を決める（§9）。特に VRoid の見本（A・B・C）は、利用条件の原文を読み、ピクシブに確かめる（オーナーの判断待ち）
 
 ---
 
@@ -230,9 +230,9 @@ npx cap sync ios                 # www → ios/App/App/public、Package.swift
 | 物 | 判定 | やること |
 |---|---|---|
 | VRoid の見本 AvatarSample A・B・C（`assets/vrm/`） | **条件付き。利用条件の原文は今回読めていない（未確認）** | §9.2。出す前に、オーナーが原文を読む。有償の再配布に当たるかをピクシブに確かめる。公式の配布から取り直す |
-| 曲：OpenGameArt の CC0（yoiyami・HydroGene ×2・cynicmusic・Joth、5 つ） | 使ってよい | 無し（表示は要らない。クレジットには出している） |
+| 曲：OpenGameArt の CC0（yoiyami・HydroGene ×2・cynicmusic・Joth、5 つ。HydroGene の 1 つは環と s4 の 2 か所で使う） | 使ってよい | 無し（表示は要らない。クレジットには出している） |
 | 曲：OpenGameArt の OGA-BY 3.0（ISAo、6 つ） | 使ってよい。**表示が条件** | 表示はクレジットの画面に出ている（下の 9.3）。加工した旨も出すと丁寧 |
-| 曲：OpenGameArt の CC-BY 3.0（Matthew Pablo「blackmoor-ninjas-battle-theme」→ `bgm/s4.m4a`、1 つ） | **条件付き（未確定）** | §9.3。いちばん簡単なのは、CC0 か OGA-BY の曲に差し替えること |
+| 曲：OpenGameArt の CC-BY 3.0（Matthew Pablo「blackmoor-ninjas-battle-theme」、元の `bgm/s4.m4a`） | **外した（2026-12-09）** | 統括の判断で確実な側に倒した。s4 は CC0 の曲（HydroGene「JRPG Epic Rock Battle Theme #1」の後半）に差し替え、クレジットからも外れた（§9.3） |
 | 効果音：freesound の CC0（41）・Kenney の CC0（5） | 使ってよい | 無し。ただし、各頁を読み直したのは私ではない。docs/90 §5 の記録（2026-12-07）による |
 | 効果音：効果音ラボ（36） | 使ってよい（原文を読んだ） | 音を自由に鳴らす画面（サウンドテスト等）を作らない。§9.4 |
 | 書体：Shippori Mincho・Zen Kaku Gothic New（SIL OFL 1.1） | 使ってよい。**許諾の全文を同梱することが条件** | アプリの写しから全文が漏れていたので直した（§9.5） |
@@ -281,10 +281,16 @@ npx cap sync ios                 # www → ios/App/App/public、Package.swift
 - **CC-BY 3.0 と DRM（未確定）**
   - OGA-BY 3.0 は、CC-BY 3.0 から「技術的な手段で受け手の権利を妨げてはならない」の条項（4a）を除いた物。OpenGameArt の FAQ がそう書いている（Web 検索の要約で見た。頁の原文は 403）。わざわざ除いた版があるのは、この条項が DRM のある売り場と食い違いうると見られているから。
   - App Store の配布（FairPlay）がこの条項に当たるかは、**確かめられていない**。FairPlay が中の音のファイルまで暗号化するかも、私の知る範囲では未確認。
-  - やること（オーナーの判断）。どれかを選ぶ：
-    - (a) `bgm/s4.m4a` を CC0 か OGA-BY の曲に差し替える（サウンドの担当へ。いちばん確実）
-    - (b) 作者に App Store での使用の許しを取る
-    - (c) 危険を承知でそのまま出す
+  - **結果（2026-12-09、統括の判断）：差し替えた。** 未確定のまま出すより、確実な側に倒した。
+    - 第一案は、OpenGameArt で CC0 か OGA-BY の新しい曲を探し、ライセンスの頁の原文で確かめることだった。この環境からは OGA の頁が 403 で読めず、できなかった。
+    - そこで第二案を採った。既に入っている CC0 の曲から回した。
+      - 曲：「jrpg-epic-rock-battle-theme-1」（HydroGene、CC0 1.0、<https://opengameart.org/content/jrpg-epic-rock-battle-theme-1>）。環（エンドレス）の曲と同じ。
+      - 切り出し：頭を 31.95 秒（21 小節目の頭）にずらし、75.79 秒。
+      - CC0 は表示が要らず、DRM の条項も無い。
+    - ライセンスの出所：サウンドの担当が 2026-12-07 に頁から取った記録（`licenses.json`、素材の置き場の `meta/oga_music.jsonl` の `lic: CC0`）。今日、頁の原文を読み直せてはいない（403）。
+    - 前の曲（ロックの戦いの曲）に近い型の曲を選んだ。「夜・緊張」に合うかは、人の耳で確かめていない。
+    - 音量・長さ・継ぎ目の数字は docs/90 §2.4 の注。ラウドネスは −16.1 LUFS（旧 −15.8）。継ぎ目の段差は 1.9 dB（旧 5.2 dB）。
+    - クレジットの画面は `licenses.json` の `items` から作る。そこから Matthew Pablo の行が消えた（CREDITS.md も）。home.js は変えていない。
 - ISAo の曲は OGA に置かれた短い版（docs/90 §5）。OGA-BY の範囲で使う分には問題ない。
 
 ### 9.4 効果音ラボ（原文：[利用規約](https://soundeffect-lab.info/agreement/)。更新日の記載は無い）
