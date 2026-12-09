@@ -17,7 +17,8 @@
 import { heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const KAESHI = (() => { try { const v = new URLSearchParams(location.search).get('kaeshi'); return v === 'a' || v === 'b' ? v : ''; } catch (er) { return ''; } })();
+const KAESHI = (() => { try { return new URLSearchParams(location.search).get('kaeshi') !== '0'; } catch (er) { return true; } })();   // 守り付きの大きい返しを、ふつうの斬りの段に（present.js と同じ旗。?kaeshi=0 で前へ）
+const ASAI = (() => { try { return new URLSearchParams(location.search).get('asai') === '1'; } catch (er) { return false; } })();   // 浅い斬りの印（試作。docs/121 B-16）
 export const SK_B = ['shove', 'tame', 'boom', 'entry', 'low', 'siege', 'bosscam', 'hibi', 'kakera'];
 // ?sk=…：切る層の名の集まり。他の部隊（質感 A・C）と同じ口を使う（R.skCut＝Set、R.skOff(名)＝切ってあるか）
 export function skInit(R) {
@@ -70,7 +71,10 @@ export function makeHeavy(o) {
     const heft = heftOf(), s = heftS(heft), dir = dirOf(e), back = dir.clone().negate();
     switch (d.type) {
       case 'cut': {   // 斬りが入る：相手が斬られた向きへ。大きい斬りは 30 cm・傾き 11°、普通 12 cm・5°、硬い構えに浅い太刀は 4 cm。重い相手ほど動かない
-        const kae = d.ward && d.big ? KAESHI : '', big = !!d.big && !kae, shallow = (!!d.ward && !d.big) || kae === 'a', amp = (big ? 0.5 : shallow ? 0.04 : 0.16) / s;   /* 旗 ?kaeshi=a｜b（docs/121 B-15）：守り付きの大きい返しの押されも、浅い斬り／ふつうの斬りの段へ */
+        const kae = !!(d.ward && d.big && KAESHI), big = !!d.big && !kae, shallow = !!d.ward && !d.big, amp = (big ? 0.5 : shallow ? 0.04 : 0.16) / s;   /* docs/121 B-15・B-16：守り付きの大きい返しの押されも、ふつうの斬りの段へ */
+        // 浅い斬りの印（docs/121 B-16、案 2）：浅い斬りは主人公の背中に隠れて「何も起きなかった」に見えた（B-13）。相手の頭の上（主人公に隠れない所）に、鈍い橙の短い横の筋を 1 つ。
+        //   白（弾きの閃き）でも金（とどめ）でもない＝受けの火花・受けられた軌跡と同じ鈍い橙。既存の横の筋の板を使う（描く回数は増えない）。旗 ?asai=1 の時だけ出る（既定は出さない：色付きの 1 倍では見えるが小さく、灰色・ぼかしでは「何も無い」から段が上がらなかった）
+        if (ASAI && shallow && fx.slash && e.head) { const hp = e.head(V()); hp.y += 0.28; fx.slash(hp, 0.7, 0.2, 0.22, 1, 0, [7.0, 3.4, 1.2], [4.0, 1.5, 0.4]); count('asai'); }
         // 画面の上で読める向きへ（統括の B-3 の判定：背中側の高いカメラでは、後ろへの反りは奥行きに潰れる）：押す向きに画面の横を足す＝相手は板ごと斜め後ろへ 1 足ぶん滑る。得物の腕は上へ大きく跳ねる
         const rt = V().set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize(), sg = rt.dot(e.root.getWorldPosition(V()).sub(hero.root.getWorldPosition(V()))) >= 0 ? 1 : -1, dir2 = shallow ? dir : dir.clone().addScaledVector(rt, sg * 0.9).normalize();
         shove('e', e, dir2, amp, big ? 0.15 : 0.08, (big ? 0.07 : 0.03) / s, shallow ? null : { cr: PS * (big ? 0.5 : 0.24) / s, hr: PS * (big ? 0.16 : 0.08) / s, hd: PS * (big ? 0.3 : 0.15) / s, rhY: big ? 0.55 : 0.22, hpY: big ? -0.05 : -0.02 });   /* 上体が腰から後ろへ折れる（大きい斬り 29°＋腰 9°）。根の傾きは小さく */
