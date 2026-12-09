@@ -69,6 +69,7 @@
   const host = () => document.getElementById('ui');
   const fmt = (n) => String(n | 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const pct = (p) => (p >= 10 ? String(p) : p.toFixed(1)).replace(/\.0$/, '') + '%';
+  // （段の印の横線は docs/123 でやめた：格は刀の置き方で見せる）
   const mark = (t) => `<span class="mk" aria-hidden="true">${'<i></i>'.repeat(t + 1)}</span>`;   // 段の印：短い横線 1〜5 本（色でなく形で分かる。docs/112 §3.3）
   const DPR = () => Math.min(2, window.devicePixelRatio || 1);
   const thumb = (s, w, h, o = {}) => { const c = document.createElement('canvas'), k = DPR(); c.width = Math.round(w * k); c.height = Math.round(h * k); c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d'); x.scale(k, k);
@@ -90,100 +91,207 @@
   const css = () => { if (document.getElementById('kz-forge-css')) return; const l = document.createElement('link'); l.id = 'kz-forge-css'; l.rel = 'stylesheet'; l.href = 'css/forge.css'; document.head.appendChild(l); };
   css();
 
-  // ───────────────────────── 刀の画面（一覧）：1 行に 1 振り。持っていない刀は影と「？？？」 ─────────────────────────
+  // ───────────────────────── 画の部品（docs/123 §9）：格は物で見せる。段ごとに、置き方と光が違う ─────────────────────────
+  //   侍刀＝鞘に納めたまま（艶消しの塗り）／名刀＝四分だけ抜く（鋼の照りが見える）／宝刀＝刀掛けに掛ける／国宝刀＝漆の床、斜めに差す一筋の光／神器刀＝天から落ちる光の柱と水鏡
+  //   光の色は鞘の色（開封・一覧・詳細）。火の色（TIERS.heat）は鍛冶の溜めだけに使う（docs/119 §7）
+  const BW = () => { const h = host(); return Math.min(520, (h && h.clientWidth) || 390); };
+  const cvs = (w, h, fn, cls) => { const c = document.createElement('canvas'), k = DPR(); c.width = Math.round(w * k); c.height = Math.round(h * k); c.style.width = w + 'px'; c.style.height = h + 'px'; if (cls) c.className = cls; const x = c.getContext('2d'); x.scale(k, k); fn(x, w, h); return c; };
+  // 刀を、全体の幅の中心が cx に来るように置く（drawn<1 なら鞘が左へ伸びる）
+  const put = (x, s, cx, y, len, o = {}) => { const d = o.drawn == null ? 1 : o.drawn, left = len * (d < 1 ? d + 1.04 : 1), right = len * 0.335; W().drawSword(x, s, cx + (left - right) / 2, y, len, Object.assign({ glow: 0 }, o)); };
+  const tint = (s) => { const c = hexRGB(s.look.saya), lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; return cmix(s.look.saya, s.tier === 4 ? '#e8f4ff' : '#fff3d2', lum < 0.14 ? 0.78 : 0.42); };   // 鞘の色の光（暗い鞘は白へ寄せる）
+  const pwS = (s, togi) => '×' + W().powAt(s.id, togi || 0).toFixed(2);
+  const DARK = '#07050b';
+  // 漆の床への映り：draw(ctx) を床の線 fl で折り返して薄く描き、下へ沈める
+  const lacquer = (x, w, fl, hgt, draw, col, a) => { x.save(); x.beginPath(); x.rect(0, fl, w, hgt); x.clip(); x.translate(0, 2 * fl); x.scale(1, -1); x.globalAlpha = a || 0.3; draw(x); x.restore();
+    const g = x.createLinearGradient(0, fl, 0, fl + hgt); g.addColorStop(0, 'rgba(7,5,11,.3)'); g.addColorStop(Math.min(1, 46 / hgt), 'rgba(7,5,11,.94)'); g.addColorStop(1, DARK); x.fillStyle = g; x.fillRect(0, fl, w, hgt); x.fillStyle = rgba(col, 0.2); x.fillRect(0, fl, w, 0.5); };
+  // 水鏡（神器刀）：映りが横の筋に千切れて揺れる。ph＝揺れの位相
+  const water = (x, w, fl, hgt, draw, col, ph) => { const k = DPR(), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(hgt * k); const y = c.getContext('2d'); y.scale(k, k); y.translate(0, fl); y.scale(1, -1); draw(y);
+    const g = x.createLinearGradient(0, fl, 0, fl + hgt); g.addColorStop(0, cmix('#04060e', col, 0.16)); g.addColorStop(1, '#03040a'); x.fillStyle = g; x.fillRect(0, fl, w, hgt);
+    x.save(); for (let j = 0; j < hgt; j += 2) { const u = j / hgt, dx = Math.sin(j * 0.55 + (ph || 0)) * (0.6 + 7 * u) + Math.sin(j * 0.21 + (ph || 0) * 0.6) * 3 * u; x.globalAlpha = 0.62 * (1 - u) * (1 - u); x.drawImage(c, 0, j * k, c.width, 2 * k, dx, fl + j, w, 2); }
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1; for (let j = 0; j < 22; j++) { const u = hrand(j, 201), yy = fl + 3 + hgt * 0.7 * u * u, ln = 8 + 46 * hrand(j, 202) * (0.4 + u), xx = w * (0.18 + 0.64 * hrand(j, 203)) + 6 * Math.sin((ph || 0) + j); x.fillStyle = rgba(col, (0.5 - 0.42 * u) * (0.4 + 0.6 * hrand(j, 204))); x.fillRect(xx - ln / 2, yy, ln, 0.8); }
+    x.restore(); x.fillStyle = rgba(col, 0.5); x.fillRect(0, fl, w, 0.6); };
+  // 一筋の光（国宝刀）：左上から斜めに差す細い帯。空中は薄く、床に落ちた所が明るい。帯の中だけ塵が光る
+  const slit = (x, cx, top, fl, bot, wd, lean, col, a, seed) => { x.save(); x.globalCompositeOperation = 'lighter';
+    x.save(); x.transform(1, 0, lean, 1, cx - lean * fl, 0);   // 斜めの帯を、傾けた座標でまっすぐな帯として描く（縁は横のグラデーションでぼかす）
+    const g = x.createLinearGradient(-wd / 2, 0, wd / 2, 0); g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.3, rgba(col, a * 0.24)); g.addColorStop(0.5, rgba(col, a * 0.46)); g.addColorStop(0.7, rgba(col, a * 0.24)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g;
+    const N = 10, dy = (fl - top) / N; x.globalAlpha = 0.3; x.fillRect(-wd / 2, top, wd, fl - top); x.globalAlpha = 0.07; for (let i = 1; i < N; i++) x.fillRect(-wd / 2, top + i * dy, wd, fl - top - i * dy); x.restore();   // 下ほど明るい（重ねて足す）
+    if (bot > fl) { x.save(); x.translate(cx + lean * (bot - fl) * 0.3, fl + (bot - fl) * 0.34); x.scale(1, 0.2); const r = wd * 1.25, pg = x.createRadialGradient(0, 0, 0, 0, 0, r); pg.addColorStop(0, rgba(col, a * 0.42)); pg.addColorStop(0.5, rgba(col, a * 0.14)); pg.addColorStop(1, rgba(col, 0)); x.fillStyle = pg; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.restore(); }   // 床に落ちた光（漆に沈む）
+    for (let j = 0; j < 26; j++) { const v = hrand(j, seed + 1), py = top + (fl - top) * v, px = cx - lean * (fl - py) + wd * (hrand(j, seed + 2) - 0.5) * 0.6; x.fillStyle = rgba(cmix(col, '#ffffff', 0.4), (0.25 + 0.6 * hrand(j, seed + 3)) * a); x.beginPath(); x.arc(px, py, 0.4 + 0.9 * hrand(j, seed + 4) * hrand(j, seed + 5), 0, 7); x.fill(); }
+    x.restore(); };
+  // 光の柱（神器刀）：真上から落ちる。下ほど広い。柱の中だけ粒が昇る
+  const beam = (x, cx, top, bot, w0, w1, col, a, seed, t) => { x.save(); x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16; i++) { const k = 1 - i * 0.06, g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, rgba(col, a * 0.11)); g.addColorStop(0.7, rgba(col, a * 0.05)); g.addColorStop(1, rgba(col, a * 0.022)); x.fillStyle = g; x.beginPath(); x.moveTo(cx - w0 * k / 2, top); x.lineTo(cx + w0 * k / 2, top); x.lineTo(cx + w1 * k / 2, bot); x.lineTo(cx - w1 * k / 2, bot); x.closePath(); x.fill(); }
+    for (let j = 0; j < 46; j++) { const v = ((hrand(j, seed + 1) - (t || 0) * (0.02 + 0.03 * hrand(j, seed + 6))) % 1 + 1) % 1, u = hrand(j, seed + 2) * 2 - 1, py = top + (bot - top) * v, px = cx + u * (w0 + (w1 - w0) * v) / 2 * 0.9; x.fillStyle = rgba(cmix(col, '#ffffff', 0.5), (0.3 + 0.7 * hrand(j, seed + 3)) * a * Math.sin(Math.PI * v)); x.beginPath(); x.arc(px, py, 0.5 + 1.1 * hrand(j, seed + 4) * hrand(j, seed + 5), 0, 7); x.fill(); }
+    x.restore(); };
+  // 刀掛け（宝刀）：黒い木の二本の柱と台。xs＝柱の位置、ys＝掛ける高さ（1 段か 2 段）、base＝台の高さ
+  const rack = (x, xs, ys, base, sc) => { const pw = 5 * sc, top = ys[0] - 7 * sc; x.save();
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse((xs[0] + xs[1]) / 2, base + 5 * sc, (xs[1] - xs[0]) / 2 + 26 * sc, 4 * sc, 0, 0, 7); x.fill();
+    for (const px of xs) { const g = x.createLinearGradient(px - pw / 2, 0, px + pw / 2, 0); g.addColorStop(0, '#5a3d2c'); g.addColorStop(0.3, '#2e1d15'); g.addColorStop(1, '#120a08'); x.fillStyle = g; x.fillRect(px - pw / 2, top, pw, base - top);
+      x.fillStyle = '#6b4a36'; x.fillRect(px - pw / 2 - 1.5 * sc, top - 2 * sc, pw + 3 * sc, 2.4 * sc);
+      for (const yy of ys) { x.fillStyle = '#20130e'; x.beginPath(); x.moveTo(px - pw / 2, yy + 2 * sc); x.lineTo(px - pw / 2 - 7 * sc, yy - 1 * sc); x.lineTo(px - pw / 2 - 7 * sc, yy - 5 * sc); x.lineTo(px - pw / 2 - 5 * sc, yy - 5 * sc); x.lineTo(px - pw / 2 - 5 * sc, yy - 1 * sc); x.lineTo(px - pw / 2, yy - 1 * sc); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,214,170,.3)'; x.fillRect(px - pw / 2 - 7 * sc, yy - 5 * sc, 0.8, 4 * sc); } }
+    const bg = x.createLinearGradient(0, base, 0, base + 6 * sc); bg.addColorStop(0, '#6b4a36'); bg.addColorStop(0.25, '#2e1d15'); bg.addColorStop(1, '#0e0806'); x.fillStyle = bg; x.fillRect(xs[0] - 22 * sc, base, xs[1] - xs[0] + 44 * sc, 6 * sc); x.restore(); };
+
+  // 玉鋼（買う画面）：割れ口が光る鋼の塊。量は塊の数で見せる（塊 1 つ＝玉鋼 130 ほど。大きさは包みで変えない）
+  const tamaLump = (x, cx, cy, r, seed) => { const n = 7, P = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + hrand(seed, i) * 0.5, rr = r * (0.72 + 0.4 * hrand(seed, i + 9)); P.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.82]); }
+    const poly = (L) => { x.beginPath(); L.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); x.closePath(); };
+    poly(P); const g = x.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, '#5c6474'); g.addColorStop(0.5, '#262a34'); g.addColorStop(1, '#0c0d12'); x.fillStyle = g; x.fill();
+    const c = [cx - r * 0.15 + r * 0.3 * (hrand(seed, 21) - 0.5), cy - r * 0.12];
+    for (let i = 0; i < n; i++) { const k = hrand(seed, i + 30); if (k < 0.4) continue; poly([c, P[i], P[(i + 1) % n]]); x.fillStyle = i >= 3 && i <= 5 ? `rgba(214,224,244,${(0.3 + 0.55 * k).toFixed(2)})` : `rgba(120,132,160,${(0.22 * k).toFixed(2)})`; x.fill(); }   // 割れ口の面（左上が光る）
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(c[0] - r * 0.3, c[1] - r * 0.34, 1.2, 1.2); poly(P); x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 0.8; x.stroke(); };
+  const tamaHeap = (x, cx, base, n, r, seed) => { let m = 1; while (m * (m + 1) / 2 < n) m++; let k = 0; x.fillStyle = 'rgba(0,0,0,.4)'; x.beginPath(); x.ellipse(cx, base + 2, m * r * 0.95 + 4, 3, 0, 0, 7); x.fill();
+    for (let row = 0; row < m && k < n; row++) { const cnt = Math.min(m - row, n - k); for (let i = 0; i < cnt; i++, k++) tamaLump(x, cx + (i - (cnt - 1) / 2) * r * 1.7 + (hrand(seed, k) - 0.5) * r * 0.4, base - r * 0.7 - row * r * 1.25, r * (0.85 + 0.3 * hrand(seed + 1, k)), seed * 13 + k); } };
+  const tamaCv = (tama, w, h, r) => cvs(w, h, (x) => tamaHeap(x, w / 2, h - 5, Math.max(1, Math.round(tama / 130)), r || 5, 3));
+
+  // 行の刀（一覧と十振りで同じ物）。half＝十振りの小さい方
+  const rowDim = (t, half) => (half ? [[78, 24], [92, 28], [104, 46]][t] : [[104, 26], [178, 36], [196, 66]][t]);
+  const rowCv = (s, half) => { const t = s.tier, d = rowDim(t, half), S = W(); return cvs(d[0], d[1], (x, w, h) => {
+    if (t === 0) { const len = w / 1.4, kx = w - len * 0.36; S.drawSword(x, s, kx, h * 0.34, len, { drawn: 0.001, glow: 0, thick: 1.5 }); }   // 鞘のまま。小さくても鞘の色と柄巻が読める太さ
+    else if (t === 1) put(x, s, w * 0.5, h * 0.3, w / 1.82, { drawn: 0.42, thick: 1.15, glint: half ? 0 : 0.6 });
+    else { const len = w / 1.84, sy = h * 0.2, sc = half ? 0.62 : 0.9; rack(x, [w * 0.3, w * 0.8], [sy + len * 0.075], h - 8 * sc, sc); put(x, s, w * 0.5, sy, len, { drawn: 0.42, glint: half ? 0 : 0.6 }); } }); };
+  // 国宝刀・神器刀の部屋（一覧と十振りの札）：画面の端から端まで。漆黒
+  function panelCv(s, w, H) { const S = W(), jg = s.tier === 4, col = tint(s);
+    return cvs(w, H, (x) => { x.fillStyle = DARK; x.fillRect(0, 0, w, H);
+      const len = jg ? 188 : 176, sy = H * (jg ? 0.47 : 0.42), fl = sy + len * 0.1, cx = w * 0.435, draw = (c) => put(c, s, cx, sy, len, { drawn: 0.42 });
+      if (jg) { water(x, w, fl, H - fl, draw, col, s.i); beam(x, w * 0.36, 0, fl, 54, 150, col, 0.9, s.i * 7 + 3, 0); }
+      else { lacquer(x, w, fl, H - fl, draw, col, 0.3); slit(x, w * 0.33, 0, fl, H, 46, 0.5, col, 0.8, s.i * 5 + 1); }
+      put(x, s, cx, sy, len, { drawn: 0.42, glint: jg ? 0.56 : 0.6 }); void S; }); }
+  const tagOf = (o) => (o.use ? '<span class="use">使用中</span>' : '') + (o.togi ? `<span class="tg">研ぎ ＋${o.togi}</span>` : '');
+  function panel(s, o = {}) { const jg = s.tier === 4, H = o.H || (jg ? 214 : 148), p = o.div ? $('div', 'pnl ' + (jg ? 'jp' : 'kp')) : btn('pnl ' + (jg ? 'jp' : 'kp'), '', o.fn || (() => {}), { snd: 'ui_move' }); p.style.height = H + 'px';
+    p.appendChild(panelCv(s, BW(), H)); p.appendChild($('span', 'nm', s.name));
+    p.appendChild($('span', 'in', o.note != null ? o.note : `<span>威力</span><span class="num">${pwS(s, o.togi)}</span>${tagOf(o)}`)); p.setAttribute('aria-label', s.name); return p; }
+  function row(s, o = {}) { const t = s.tier, r = btn('rw ' + ['sr', 'mr', 'hb'][t], '', o.fn || (() => {}), { snd: 'ui_move' });
+    r.appendChild(rowCv(s)); const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', s.name)); if (o.togi) tx.appendChild($('span', 'tg', '研ぎ ＋' + o.togi)); r.appendChild(tx);
+    r.appendChild($('span', 'rt', `${o.use ? '<span class="use">使用中</span>' : ''}<span class="num">${pwS(s, o.togi)}</span>`)); r.setAttribute('aria-label', s.name); return r; }
+
+  // ───────────────────────── 刀の画面（一覧）：持っている刀だけ。上の段から。段ごとに置き方が違う（docs/123 案 A「蔵」） ─────────────────────────
   function openSwords() {
-    const { L, body } = sheet('kz-sw', '刀'); const S = W();
-    const top = $('div', 'top'); body.appendChild(top);
-    const draw = () => { const own = S.owned().length, eq = S.equipped(); top.innerHTML = `<span>使っている刀</span><b>${eq.name}</b><span class="n">持っている刀 ${own} / ${S.TABLE.length}</span>`;
-      body.querySelectorAll('.tier,.lead').forEach((x) => x.remove());
-      if (own <= 1) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。'));
-      S.TIERS.forEach((T, ti) => { const list = S.TABLE.filter((s) => s.tier === ti), have = list.filter((s) => S.has(s.id)).length;
-        const g = $('div', 'tier'); g.style.setProperty('--tc', T.ui); g.appendChild($('h3', '', `${mark(ti)}${T.name}<small>${have} / ${list.length}</small>`));
-        for (const s of list) { const h = S.has(s.id), on = S.equipped().id === s.id, r = btn('row' + (h ? '' : ' no') + (on ? ' on' : ''), '', () => openDetail(s.id), { snd: 'ui_move' });
-          r.appendChild(thumb(s, 150, 36, { sil: !h })); { const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', h ? s.name : '？？？')); const sub = (h && S.togi(s.id) ? '研ぎ ＋' + S.togi(s.id) : ''); if (sub) tx.appendChild($('span', 'tg', sub)); r.appendChild(tx); } if (on) r.appendChild($('span', 'eqt', '使用中'));
-          r.setAttribute('aria-label', h ? s.name : 'まだ持っていない' + T.name); g.appendChild(r); }
-        body.appendChild(g); }); };
+    const { L, body, bar } = sheet('kz-sw', '刀'); const S = W(); let goF = null;
+    const draw = () => { const own = S.owned(), eq = S.equipped(), n = own.length, w = BW(); body.innerHTML = '';
+      const hero = btn('hero', '', () => openDetail(eq.id), { snd: 'ui_move' });
+      hero.appendChild(cvs(w, 262, (x) => { if (eq.tier >= 3) slit(x, w * 0.36, 40, 150, 150, 60, 0.5, tint(eq), 0.5, 3); put(x, eq, w * 0.5 - 6, 124, 178, { drawn: 0.42, glint: eq.tier >= 2 ? 0.58 : 0 }); }));
+      hero.appendChild($('span', 'lab', '使っている刀')); hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
+      hero.appendChild($('span', 'st', `威力<span class="num">${pwS(eq, S.togi(eq.id))}</span>${S.abShort(eq.id)}`)); body.appendChild(hero);
+      body.appendChild($('div', 'own', `<span>持っている刀</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
+      if (n <= 1) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。'));
+      else { const zero = [];
+        for (let t = 4; t >= 0; t--) { const all = S.TABLE.filter((s) => s.tier === t), have = all.filter((s) => S.has(s.id)); if (!have.length) { if (tierOpen(t)) zero.push(S.TIERS[t].name); continue; }
+          body.appendChild($('h3', 'sh' + (t >= 3 ? ' hi' : ''), `${S.TIERS[t].name}<span class="num">${have.length} / ${all.length}</span>`));
+          for (const s of have) { const o = { togi: S.togi(s.id), use: s.id === eq.id, fn: () => openDetail(s.id) }; body.appendChild(t >= 3 ? panel(s, o) : row(s, o)); } }
+        if (zero.length) body.appendChild($('p', 'end', `${zero.join('・')}は、まだ 1 振りもありません。`)); }
+      if (goF) { goF.remove(); goF = null; } if (n <= 1 && forgeOpen()) { goF = btn('go', '<i class="wind" aria-hidden="true"></i><span>鍛冶場へ</span>', () => openForge(), { h: 'heavy' }); bar.appendChild(goF); } };
     draw(); L._redraw = draw; return L;
   }
-  // 詳細：刀を大きく（画面の半分を刀に使う）。持っていない刀は影
+  // 詳細の舞台（開封でも同じ物を使う）。k＝現れ方（0→1）、t＝時間（粒と水の揺れ）
+  function stage(x, s, w, h, o = {}) { const S = W(), t = s.tier, k = o.k == null ? 1 : o.k, tt = o.t || 0, col = tint(s), cy = o.cy || 150;
+    if (t <= 1) { const len = Math.min(236, w * 0.6) * (t === 0 ? 0.84 : 1), kx = w * 0.5 + len * 0.33, dk = t === 0 ? 0.9 : 0.75, d = sm(0.05, dk, k);   // 侍刀・名刀：横に寝かせる。鞘から抜けて、鞘は下に置かれる
+      if (d < 1) S.drawSword(x, s, kx, cy, len, { drawn: Math.max(0.001, d), glow: 0 }); else S.drawSword(x, s, kx, cy, len, { glow: 0, glint: t === 1 ? o.glint : 0 });
+      const a = sm(dk, 1, k); if (a > 0) { x.save(); x.globalAlpha *= a; S.drawSaya(x, s, kx, cy + 50, len); x.restore(); } return; }
+    if (t === 2) { const len = Math.min(250, w * 0.64), sc = 1.5, kx = w * 0.5 + len * 0.33, y2 = cy + 62, base = y2 + 54, xs = [kx - len * 0.78, kx + len * 0.2];   // 宝刀：刀掛けに、刀と鞘を二段に掛ける
+      rack(x, xs, [cy + len * 0.075, y2 + len * 0.075], base, sc);
+      x.save(); x.globalAlpha *= sm(0.1, 0.5, k); S.drawSaya(x, s, kx, y2, len); x.restore();
+      x.save(); x.globalAlpha *= sm(0.3, 0.8, k); x.translate(0, -10 * (1 - sm(0.3, 1, k))); S.drawSword(x, s, kx, cy, len, { glow: 0, glint: o.glint }); x.restore(); return; }
+    if (o.flat || t === 4) { const fl = cy + (t === 4 ? 150 : 58), hgt = Math.min(h - fl, 260);   // 床の舞台（開封）：国宝刀＝漆の床に刀と鞘。神器刀＝光の柱の中に立つ刀と水鏡
+      if (t === 4) { const len = Math.min(300, h * 0.38), by = fl - len * 0.34, draw = (c) => { c.save(); c.translate(w * 0.5, by - 12 * (1 - k)); c.rotate(Math.PI / 2); S.drawSword(c, s, 0, 0, len, { glow: 0, glint: c === x ? o.glint : 0 }); c.restore(); };
+        water(x, w, fl, hgt, draw, col, tt * 1.3 + s.i); beam(x, w * 0.5, 0, fl, 70, 230, col, 0.95 * k, s.i * 7 + 3, tt); x.save(); x.globalAlpha *= k; draw(x); x.restore(); return; }
+      const len = Math.min(250, w * 0.64), kx = w * 0.5 + len * 0.36, sy = fl - len * 0.1 - 34, draw = (c) => { S.drawSword(c, s, kx, sy, len, { glow: 0, glint: c === x ? o.glint : 0 }); S.drawSaya(c, s, kx - 16, sy + 34, len); };
+      lacquer(x, w, fl, hgt, draw, col, 0.3 * k); slit(x, w * 0.36, 0, fl, fl + 90, 62, 0.42, col, 0.85 * k, s.i * 5 + 1); x.save(); x.globalAlpha *= k; draw(x); x.restore(); return; }
+    // 国宝刀の詳細：切先を上へ向けて斜めに。左上から一筋の光が刃を横切る
+    const len = Math.min(262, w * 0.67), oy = cy + 64; slit(x, w * 0.36, 0, oy + 150, oy + 150, 74, 0.46, col, 0.7 * k, s.i * 5 + 1);
+    x.save(); x.globalAlpha *= k; x.translate(w * 0.5 - 6, oy); x.rotate(0.36); S.drawSaya(x, s, len * 0.52, len * 0.2, len * 0.98); S.drawSword(x, s, len * 0.34, -len * 0.02, len, { glow: 0, glint: o.glint == null ? 0.4 : o.glint }); x.restore(); }
+  // 数字の欄（詳細と、開封の結果で同じ形）：威力は使っている刀との差で言う。アビリティは名前を見出しに
+  const stats = (s, eq, togi, short) => { const S = W(), d = S.powAt(s.id, togi || 0) - S.power(eq.id), ab = S.AB[s.ab];
+    return `<div class="dst"><div class="k">威力</div><div class="v"><span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? '相手の構えを崩す量' : `使っている${eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d).toFixed(2)}`}</span></div>`
+      + `<div class="k">${ab.name}</div><div class="v">${S.abShort(s.id).replace(ab.name, '').trim()}</div>${short ? '' : `<div class="s">${S.abText(s.id, togi).replace(/（.*?）/g, '')}</div>`}</div>`
+      + (short ? '' : `<div class="dtg"><span>研ぎ</span><span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= (togi || 0) ? 'on' : ''}"></i>`).join('')}</span><span>${(togi || 0) < 5 ? `同じ刀が出ると ${pwS(s, (togi || 0) + 1)}` : '上限です。次からは玉鋼に戻します'}</span></div>`); };
+  // 詳細：持っている刀だけ開く。段ごとに舞台が違う
   function openDetail(id) {
-    const S = W(), s = S.get(id), T = S.TIERS[s.tier], h = S.has(id);
-    const { L, body, bar } = sheet('kz-swd', ''); L.style.setProperty('--tc', T.ui);
-    const pv = document.createElement('canvas'); pv.className = 'pv'; body.appendChild(pv);
-    const paintPv = () => { const k = DPR(), w = pv.clientWidth || 390, hh = pv.clientHeight || 360; pv.width = w * k; pv.height = hh * k; const x = pv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, hh);
-      if (h) { const g = x.createRadialGradient(w * 0.5, hh * 0.46, 0, w * 0.5, hh * 0.46, hh * 0.5); g.addColorStop(0, S.rgba(T.heat, 0.1 + 0.05 * s.tier)); g.addColorStop(1, S.rgba(T.heat, 0)); x.fillStyle = g; x.fillRect(0, 0, w, hh); }
-      const len = Math.min(w * 0.76, hh * 0.95); x.save(); x.translate(w * 0.5, hh * 0.47); x.rotate(-0.36); S.drawSword(x, s, len * 0.375, -len * 0.05, len, { sil: !h, glow: h ? T.glow * 0.45 : 0 }); S.drawSaya(x, s, len * 0.34, len * 0.1, len * 0.98, !h); x.restore();
-      S.drawTsuba(x, s, w - 48, hh - 44, 26, { sil: !h }); };
-    requestAnimationFrame(paintPv);
-    const nr = $('div', 'nmrow'); nr.appendChild($('div', 'nm', h ? s.name : '？？？')); if (h) nr.appendChild($('div', 'yomi', s.yomi)); body.appendChild(nr);
-    body.appendChild($('div', 'tierl', `${mark(s.tier)}${T.name}`));
-    if (h) body.appendChild($('p', 'desc', s.desc));
-    const tg = S.togi(id), eq = S.equipped(), pow = S.power(id), ab = S.AB[s.ab], dl = $('dl');
-    if (h) {
-      const cmp = eq.id === id ? '' : `<br><span class="sub">使っている${eq.name}は ×${S.power(eq.id).toFixed(2)}</span>`;
-      dl.innerHTML = `<dt>威力</dt><dd><b>×${pow.toFixed(2)}</b>　相手の構えを崩す量${cmp}</dd>`
-        + `<dt>アビリティ</dt><dd><b>${ab.name}</b><br>${S.abText(id)}</dd>`
-        + `<dt>研ぎ</dt><dd><span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= tg ? 'on' : ''}"></i>`).join('')}</span>＋${tg}${tg < 5 ? `<br><span class="sub">同じ刀がもう 1 振り出ると ＋${tg + 1}（威力 ×${S.powAt(id, tg + 1).toFixed(2)}）</span>` : '<br><span class="sub">上限です。次からは玉鋼に戻します</span>'}</dd>`;
-    } else dl.innerHTML = `<dt>手に入れ方</dt><dd>${!tierOpen(s.tier) ? `ステージ ${RULE.open[s.tier]} をクリアすると、鍛冶場で出るようになります` : '鍛冶場で打つと出ることがあります'}</dd>`;
-    body.appendChild(dl);
-    if (h) { const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? '<span>使っている刀</span>' : '<span>この刀にする</span><i class="wind" aria-hidden="true"></i>', () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; }, { h: 'heavy' }); bar.appendChild(go); }
+    const S = W(), s = S.get(id); if (!s || !S.has(id)) return null; const T = S.TIERS[s.tier], hi = s.tier >= 3;
+    const { L, body, bar } = sheet('kz-swd t' + s.tier + (hi ? ' room' : ''), ''); const w = BW(), PH = hi ? (s.tier === 4 ? 470 : 400) : s.tier === 2 ? 330 : 290;
+    const pv = $('div', 'pvw'); pv.style.height = PH + 'px'; pv.appendChild(cvs(w, PH, (x) => stage(x, s, w, PH, { cy: s.tier === 4 ? 250 : s.tier === 3 ? 150 : s.tier === 2 ? 130 : 150, glint: s.tier >= 1 ? 0.45 : 0 })));
+    if (hi) { pv.appendChild($('div', 'vnm', s.name)); pv.appendChild($('div', 'vyo', s.yomi)); pv.appendChild(cvs(48, 48, (x) => S.drawTsuba(x, s, 24, 24, 19, {}), 'tsb')); } body.appendChild(pv);
+    const tx = $('div', 'tx'); const eq = S.equipped(), tg = S.togi(id);
+    tx.innerHTML = (hi ? '' : `<div class="dnm">${s.name}<small>${s.yomi}</small></div>`) + `<div class="dtier">${T.name}</div><p class="ddesc">${s.desc}</p>` + stats(s, eq, tg); body.appendChild(tx);
+    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? '<span>使っている刀</span>' : '<i class="wind" aria-hidden="true"></i><span>この刀にする</span>', () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(/<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
     return L;
   }
 
-  // ───────────────────────── 鍛冶場：炉の火が主役。率・天井の残り・玉鋼を、打つボタンと同じ画面に ─────────────────────────
+  // ───────────────────────── 鍛冶場：火床と、金床の上の「次の一振り」（docs/123 §9） ─────────────────────────
+  //   天井の数えは、金床の上の刀身で見せる：打った分だけ、茎の側から赤く焼けていく。全部が焼けたら「確定の一振り」を打てる（玉鋼は要らない。後で打ってもよい）
+  //   率は打つ前のこの画面に全部出す（段ごとの 5 つ。刀ごとの率は「出る割合を見る」）
+  function hearth(x, w, h, t, frac, ready, jg) { const S = W(), fire = HEAT0, flick = 0.82 + 0.1 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.1 + 1), ax = w * 0.5, ay = h * 0.62, len = w * 0.62, bx = ax + len * 0.5, by = ay - 18;
+    x.clearRect(0, 0, w, h); const bg = x.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#06040c'); bg.addColorStop(0.62, '#0d0710'); bg.addColorStop(1, 'rgba(13,7,16,0)'); x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip();
+    { x.save(); x.globalCompositeOperation = 'lighter'; const hx = w * 0.14, hy = h * 0.5, g = x.createRadialGradient(hx, hy, 0, hx, hy, w * 0.95); g.addColorStop(0, rgba(fire, 0.5 * flick)); g.addColorStop(0.3, rgba(fire, 0.18 * flick)); g.addColorStop(1, rgba(fire, 0)); x.fillStyle = g; x.fillRect(0, 0, w, h);   // 火床の明かり（左奥から）
+      for (let i = 0; i < 26; i++) { const life = 2.4 + 2 * hrand(i, 1), ph = ((t + hrand(i, 2) * life) % life) / life, ex = hx - 30 + 150 * hrand(i, 3) + 26 * Math.sin(ph * 5 + i), ey = hy + 10 - h * 0.55 * ph, a = Math.sin(Math.PI * ph) * (0.4 + 0.6 * hrand(i, 4)); x.fillStyle = rgba(fire, a); x.fillRect(ex, ey, 1.4 + 1.4 * hrand(i, 6), 1.4 + 1.4 * hrand(i, 6)); } x.restore(); }   // 火の粉
+    anvil(x, w, h * 1.18, ax, ay, fire, 1, flick, t);
+    const s = S.TABLE.find((z) => z.tier === (jg ? 4 : 3)) || S.TABLE[0], hc = ready ? cmix(S.TIERS[jg ? 4 : 3].heat, '#ffffff', 0.3) : cmix(HEAT0, '#ffd08a', 0.25);
+    S.drawSword(x, s, bx, by, len, { bare: true, glow: 0, heat: 0.66, heatCol: '#0d0a12' });   // 冷えた鋼（まだ打っていない分）
+    if (frac > 0) { x.save(); x.beginPath(); x.rect(bx - len * frac, by - 40, len * frac + 4, 70); x.clip(); S.drawSword(x, s, bx, by, len, { bare: true, heat: (ready ? 1 : 0.9) * (0.88 + 0.12 * flick), heatCol: hc, glow: 0 }); x.restore();
+      x.save(); x.globalCompositeOperation = 'lighter'; const gx = bx - len * frac * 0.5, g = x.createRadialGradient(gx, by, 0, gx, by, len * frac * 0.5 + 16); g.addColorStop(0, rgba(hc, (ready ? 0.34 : 0.2) * flick)); g.addColorStop(1, rgba(hc, 0)); x.fillStyle = g; x.fillRect(bx - len - 160, by - 180, len + 320, 360); x.restore(); }
+    x.restore(); const fd = x.createLinearGradient(0, h - 60, 0, h); fd.addColorStop(0, 'rgba(24,17,46,0)'); fd.addColorStop(1, 'rgba(24,17,46,.9)'); x.fillStyle = fd; x.fillRect(0, h - 60, w, 60); }
   function openForge() {
     if (!forgeOpen()) return null;
-    const { L, body } = sheet('kz-fg', '鍛冶場'); L.insertBefore($('div', 'glow'), L.firstChild.nextSibling);
+    const { L, body } = sheet('kz-fg', '鍛冶場'), S = W(), w = BW(), HH = 392, k = DPR();
+    const cv = document.createElement('canvas'); cv.className = 'fire'; cv.width = Math.round(w * k); cv.height = Math.round(HH * k); cv.style.height = HH + 'px'; const cx = cv.getContext('2d'); cx.scale(k, k); L.insertBefore(cv, L.firstChild.nextSibling);
     const top = $('div', 'tama'); L.appendChild(top);
+    const pity = $('div', 'pity'); L.appendChild(pity);
     const rt = $('div', 'rates'); body.appendChild(rt);
     const st = $('div', 'strike rise'); st.style.setProperty('--i', 2); L.appendChild(st);
-    const pity = $('div', 'pity'); st.appendChild(pity);
+    const bS = btn('hit sure', '', () => { const r = sure({ after: () => draw() }); if (!r.ok) draw(); }, { h: 'heavy' });
     const b1 = btn('hit', `<span>一振り打つ</span><small>玉鋼 ${RULE.one}</small>`, () => go(1), { h: 'heavy' }), n1 = $('div', 'need');
     const b10 = btn('hit', `<span>十振り打つ</span><small>玉鋼 ${fmt(RULE.ten)}</small>`, () => go(10), { h: 'heavy' }), n10 = $('div', 'need');
-    st.appendChild(b1); st.appendChild(n1); st.appendChild(b10); st.appendChild(n10);
-    const draw = () => { const P = W().state(), r = rates();
+    st.appendChild(bS); st.appendChild(b1); st.appendChild(n1); st.appendChild(b10); st.appendChild(n10);
+    let fr = 0, rd = false, jg = false; const t0 = performance.now(), paint = () => hearth(cx, w, HH, st0 != null ? st0 : (performance.now() - t0) / 1000, fr, rd, jg); let st0 = Q.has('still') ? 1.3 : null;
+    const draw = () => { const P = S.state(), r = rates(), tk = P.tK + P.tJ; jg = P.tJ > 0; rd = tk > 0; fr = rd ? 1 : tierOpen(3) ? (RULE.cardK - leftK(P)) / RULE.cardK : 0;
       top.innerHTML = `玉鋼<b>${fmt(tama())}</b>`;
-      rt.innerHTML = `<h3>出る割合（一振りごと）</h3>` + W().TIERS.map((T, t) => { const lk = !tierOpen(t); return `<div class="rt${lk ? ' lk' : ''}" style="--tc:${T.ui}">${mark(t)}<span class="t">${T.name}</span><span class="n">${lk ? `ステージ ${RULE.open[t]} クリアで出ます` : ''}</span>${lk ? '' : `<span class="p">${pct(r[t])}</span>`}</div>`; }).join('')
-        + `<p class="note">${[1, 2, 3, 4].some((t) => !tierOpen(t)) ? 'まだ出ない段の割合は、侍刀に足してあります。' : ''}同じ刀が出ると研がれて、威力が上がります（＋5 まで）。</p>`;
+      pity.innerHTML = rd ? `<span>確定の一振りを打てます（${S.TIERS[jg ? 4 : 3].name}${tk > 1 ? `・あと ${tk} 振り` : ''}）</span>`
+        : tierOpen(3) ? `<span>あと <b>${leftK(P)}</b> 回打つと、確定の一振り（国宝刀）</span>` + (tierOpen(4) ? `<span class="j">神器刀の確定の一振りまで、あと ${leftJ(P)} 回</span>` : '')
+        : `<span class="j">国宝刀はステージ ${RULE.open[3]} をクリアすると出ます。そこから ${RULE.cardK} 回ごとに、確定の一振りを打てます。</span>`;
+      rt.innerHTML = `<div class="rt5">` + S.TIERS.map((T, t) => `<div class="${tierOpen(t) ? '' : 'lk'}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : '—'}</b></div>`).join('') + `</div>`
+        + ([1, 2, 3, 4].some((t) => !tierOpen(t)) ? '<p class="note">「—」の段は、まだ出ません。その割合は侍刀に足してあります。</p>' : '');
       rt.appendChild(btn('more', '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
-      pity.innerHTML = tierOpen(3) ? `<span>あと <b>${leftK(P)}</b> 回で、国宝刀を 1 振り選べます</span><span class="gauge"><i style="width:${((RULE.cardK - leftK(P)) / RULE.cardK * 100).toFixed(1)}%"></i></span>`
-        + (tierOpen(4) ? `<span class="j">あと ${leftJ(P)} 回で、神器刀を 1 振り選べます</span>` : '')
-        : '<span>国宝刀はステージ 3 をクリアすると出ます。そこから ' + RULE.cardK + ' 回ごとに、国宝刀を 1 振り選べます。</span>';
+      bS.style.display = rd ? '' : 'none'; bS.innerHTML = `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? `玉鋼があと ${fmt(RULE.one - t)} 足りません` : '';
-      n10.textContent = t < RULE.ten ? `玉鋼があと ${fmt(RULE.ten - t)} 足りません` : `${W().TIERS[guardTier()].name}より上が 1 振り以上出ます`;
+      n10.textContent = t < RULE.ten ? `玉鋼があと ${fmt(RULE.ten - t)} 足りません` : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
       if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
-      if (P.tK + P.tJ > 0 && !L._picked) { L._picked = true; setTimeout(() => openPick(), 300); } };
+      paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };
-    draw(); L._redraw = () => { L._picked = false; draw(); };
-    const onT = () => { if (L.parentNode) draw(); }; if (R.bus) R.bus.on('meta:tama', onT); L._onClose = () => { if (R.bus) R.bus.off('meta:tama', onT); };
+    draw(); L._redraw = draw;
+    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !document.hidden) paint(); }, 66);   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
+    const onT = () => { if (L.parentNode) draw(); }; if (R.bus) R.bus.on('meta:tama', onT); L._onClose = () => { if (R.bus) R.bus.off('meta:tama', onT); if (iv) clearInterval(iv); };
     return L;
   }
-  // 出る割合（35 振り全部。1 振りあたりの割合は、段の割合をその段の振り数で割った物）
+  // 確定の一振り：玉鋼は要らない。まだ持っていない刀の中から同じ割合で 1 振り。全部持っていれば、その段の全部から同じ割合（研ぎになる）
+  const surePool = (tier) => { const S = W(), all = S.TABLE.filter((s) => s.tier === tier), no = all.filter((s) => !S.has(s.id)); return no.length ? no : all; };
+  function sure(o = {}) { const S = W(), P = S.state(), tier = P.tJ > 0 ? 4 : P.tK > 0 ? 3 : -1; if (tier < 0) return { ok: false, why: 'none' };
+    const L = surePool(tier), rng = o.rng || D.rng, s = L[Math.floor(rng() * L.length) % L.length];
+    if (tier === 4) P.tJ--; else P.tK--; const eq0 = S.equipped().id, prev = S.has(s.id) ? S.togi(s.id) : -1, rr = S.add(s.id, (z) => RULE.refund[z.tier]); if (rr.refund) M().add('tama', rr.refund, 'forge:refund'); S.save();
+    const res = [Object.assign({ tier, prev }, rr)]; show(res, { sure: true, eq0, after: o.after }); return { ok: true, res }; }
   // 玉鋼 n を円に直す（上の側）：今の包み（R.meta.PACKS。アプリでは R.iap.packs から量が入る）のうち、玉鋼 1 つあたりがいちばん高い値段で数え、千円の単位で上に丸める。包みが無ければ出さない
   const yenRough = (n) => { const Mm = M(), PK = Mm && (typeof Mm.yenPerTama === 'function' ? null : Mm.PACKS); let k = 0;
     if (Mm && typeof Mm.yenPerTama === 'function') { try { k = +Mm.yenPerTama('max') || 0; } catch (e) { k = 0; } }   // 成長の担当の関数があれば、そちらを使う
     else if (Array.isArray(PK)) for (const p of PK) { const t = (+p.tama || 0) + (+p.bonus || 0); if (t > 0 && +p.yen > 0) k = Math.max(k, p.yen / t); }
     if (!(k > 0)) return ''; const y = Math.ceil(n * k / 1000) * 1000;
     return y >= 10000 ? `${(y / 10000).toFixed(y % 10000 ? (y % 1000 ? 2 : 1) : 0).replace(/\.0+$/, '')} 万円` : `${fmt(y)} 円`; };
+  // 出る割合：表が先（上の段から、段ごとに 1 行。触れると刀ごとの率が開く）。次に確定の一振りの決まり。額の数え方は最後に小さく（docs/124 §6.3）
   function openRates() {
     const { body } = sheet('kz-rates', '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
-    body.appendChild($('p', 'note', `一振りごとの割合です。十振り（玉鋼 ${fmt(RULE.ten)}）では、最後の一振りの前までに${g0}より上が出ていない時だけ、最後の一振りを${g0}より上から選び直します。`));
-    { const yk = yenRough(RULE.cardK * RULE.one), yj = yenRough(RULE.cardJ * RULE.one);   // 天井までの最大の額（docs/120 §0.1）。円は書き込まず、今の包みから出す
-      body.appendChild($('p', 'note ceil', `国宝刀の選び札まで最大 ${RULE.cardK} 回${yk ? `（約 ${yk}）` : ''}・神器刀の選び札まで最大 ${RULE.cardJ} 回${yj ? `（約 ${yj}）` : ''}`));
-      if (yk) body.appendChild($('p', 'note sub', `額は、一振りずつ打った時の玉鋼を、玉鋼 1 つあたりがいちばん高い包みの値段で数え、千円の単位で上に丸めた物です。打った回数の数えは、当たりが出ても戻りません。`)); }
-    S.TIERS.forEach((T, t) => { const list = S.TABLE.filter((s) => s.tier === t), g = $('div', 'tier'); g.style.setProperty('--tc', T.ui);
-      g.appendChild($('h3', '', `${mark(t)}<span>${T.name}</span><span class="p">${tierOpen(t) ? pct(r[t]) : 'まだ出ません'}</span>`));
-      for (const s of list) g.appendChild($('div', 'rr', `<span>${s.name}</span><span class="p">${tierOpen(t) ? (r[t] / list.length).toFixed(2) + '%' : '—'}</span>`)); body.appendChild(g); });
-  }
-  // 選び札：国宝刀（RULE.cardK＝80 回ごと）・神器刀（RULE.cardJ＝300 回ごと）を 1 振り選ぶ
-  function openPick() {
-    const S = W(), P = S.state(); if (P.tK + P.tJ <= 0) return; const tier = P.tJ > 0 ? 4 : 3;
-    const { body, bar, close } = sheet('kz-pick', '選び札', '後で選ぶ'); let sel = null; const rows = [];
-    body.appendChild($('p', 'note', `打った回数が ${tier === 4 ? RULE.cardJ : RULE.cardK} 回に届きました。${S.TIERS[tier].name}を 1 振り選べます。（残りの札：国宝刀 ${P.tK} 枚・神器刀 ${P.tJ} 枚）`));
-    for (const s of S.TABLE.filter((x) => x.tier === tier)) { const r = btn('row', '', () => { sel = s.id; rows.forEach((x) => x.classList.toggle('on', x._id === sel)); ok.disabled = false; }, { snd: 'ui_move' }); r._id = s.id; r.appendChild(thumb(s, 150, 36)); { const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', s.name)); tx.appendChild($('span', 'tg', S.has(s.id) ? (S.togi(s.id) < 5 ? `研ぎ ＋${S.togi(s.id)} → ＋${S.togi(s.id) + 1}` : '研ぎは上限') : 'まだ持っていない')); r.appendChild(tx); } rows.push(r); body.appendChild(r); }
-    const ok = btn('go', '<span>この刀を受け取る</span><i class="wind" aria-hidden="true"></i>', () => { if (!sel) return; if (tier === 4) { if (P.tJ <= 0) return; P.tJ--; } else { if (P.tK <= 0) return; P.tK--; } const prev = S.has(sel) ? S.togi(sel) : -1, rr = S.add(sel, (s) => RULE.refund[s.tier]); if (rr.refund) M().add('tama', rr.refund, 'forge:refund'); S.save(); close(); show([Object.assign({ tier, prev }, rr)], { reveal: true, eq0: S.equipped().id }); }, { h: 'heavy' });
-    ok.disabled = true; bar.appendChild(ok);
+    body.appendChild($('p', 'cap', '一振りごとの割合'));
+    for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t), each = op ? (r[t] / list.length).toFixed(2) + '%' : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
+      d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} 振り${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`));
+      d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
+    if ([1, 2, 3, 4].some((t) => !tierOpen(t))) body.appendChild($('p', 'note', 'まだ出ない段の割合は、侍刀に足してあります。'));
+    const yk = yenRough(RULE.cardK * RULE.one), yj = yenRough(RULE.cardJ * RULE.one);   // 天井までの最大の額（docs/120 §0.1）。円は書き込まず、今の包みから出す
+    body.appendChild($('h3', 'sh', '確定の一振り'));
+    body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと${yk ? `<small>最大 約 ${yk}</small>` : ''}<br>神器刀　${RULE.cardJ} 回ごと${yj ? `<small>最大 約 ${yj}</small>` : ''}`));
+    body.appendChild($('p', 'note', `打った回数がたまると、玉鋼の要らない「確定の一振り」を打てます。すぐに打たず、取っておけます。回数の数えは、途中で当たりが出ても戻りません。`));
+    body.appendChild($('p', 'note', `確定の一振りでは、まだ持っていない国宝刀の中から、同じ割合で 1 振り出ます。国宝刀を全部持っている時は、国宝刀の全部から同じ割合で出て、研ぎになります。神器刀の確定の一振りも同じです。`));
+    body.appendChild($('h3', 'sh', '十振り'));
+    body.appendChild($('p', 'note', `十振り（玉鋼 ${fmt(RULE.ten)}）では、最後の一振りの前までに${g0}より上が出ていない時だけ、最後の一振りを${g0}より上から選び直します。`));
+    body.appendChild($('h3', 'sh', '同じ刀が出た時'));
+    body.appendChild($('p', 'note', `研がれて、威力が上がります（＋5 まで）。上限の後は、玉鋼に戻します（侍刀 ${RULE.refund[0]}・名刀 ${RULE.refund[1]}・宝刀 ${RULE.refund[2]}・国宝刀 ${RULE.refund[3]}・神器刀 ${fmt(RULE.refund[4])}）。`));
+    if (yk) body.appendChild($('p', 'note sub', `額は、一振りずつ打った時の玉鋼を、玉鋼 1 つあたりがいちばん高い包みの値段で数え、千円の単位で上に丸めた物です。`));
   }
 
   // ───────────────────────── 演出 ─────────────────────────
@@ -195,6 +303,7 @@
   // 予定：何時に何が起きるか（t 秒）。tiers＝並べる刀の段、best＝最高の段（溜めるのはこれ）
   function plan(res, o) {
     const best = res.reduce((m, r) => Math.max(m, r.tier), 0), bi = res.findIndex((r) => r.tier === best), ten = res.length > 1, rng = o.rng || Math.random;
+    if (o.sure) { const ts = 1.9, tr = ts + 1.0; return { res, best, bi: 0, ten: false, promo: false, sure: true, strikes: [{ t: ts, shown: best, last: true }], tq: ts + 0.12, tr, jingi: false, tj: tr, tjEnd: tr, tGrid: -1, cellAt: [], tBest: [], tEnd: tr + 1.6, reveal: false }; }   // 確定の一振り：鎚は一度。全部で 4.5 秒
     const promo = o.promo != null ? o.promo : best >= 1 && rng() < (best >= 3 ? 0.28 : best === 2 ? 0.2 : 0.1);   // 昇格（稀）：最後の一打の前まで一段下の色を見せる
     const n = o.reveal ? 0 : [3, 3, 4, 5, 6][best] + (ten ? 1 : 0), gaps = []; let t = 0.8;
     for (let i = 0; i < n; i++) { gaps.push(t); t += i === n - 2 && best >= 2 ? 0.95 + 0.15 * best : 0.58 - 0.02 * Math.min(i, 4); }
@@ -280,7 +389,7 @@
     x.restore();
   }
   // ───────── 描く（t から全部決まる） ─────────
-  function draw(st, t) {
+  function draw(st, t) { if (st.pl.sure) { drawSure(st, t); return; }
     const { x, w, h, pl } = st, S = W(), TI = S.TIERS, best = pl.best, bestRes = pl.res[pl.bi], bs = S.get(bestRes.id);
     const sk = pl.strikes, nS = sk.length; let cur = -1; for (let i = 0; i < nS; i++) if (t >= sk[i].t) cur = i;
     const shown = cur >= 0 ? sk[cur].shown : 0, omen = cur >= 1 ? TI[shown].heat : HEAT0, finalHit = nS > 0 && cur === nS - 1 ? sk[cur].t : -9;
@@ -332,27 +441,38 @@
     const tr = pl.tr; if (t >= tr - 0.1 && !(pl.jingi && t < pl.tjEnd)) { const k = sm(tr - 0.1, tr + 0.5, t); revealScene(st, t, bs, best, k, (t - tr), pl.ten ? sm(pl.tGrid, pl.tGrid + 0.5, t) : 0); }
     if (pl.jingi && t >= pl.tj - 0.1 && t < pl.tjEnd + 0.6) ichimai(st, t - pl.tj, bs, sm(pl.tj - 0.1, pl.tj + 0.4, t) * (1 - sm(pl.tjEnd, pl.tjEnd + 0.6, t)));
     // 十振り：最高の段の所で閃く
-    pl.tBest.forEach((tb) => { const dt = t - tb; if (dt > 0 && dt < 0.8) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = rgba(TI[best].heat, 0.5 * Math.exp(-dt * 5)); x.fillRect(-20, -20, w + 40, h + 40); x.restore(); } });
+    pl.tBest.forEach((tb) => { const dt = t - tb; if (dt > 0 && dt < 0.8) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = rgba(tint(bs), 0.22 * Math.exp(-dt * 5)); x.fillRect(-20, -20, w + 40, h + 40); x.restore(); } });
     // 入り（黒から）
     if (t < 0.12 && !pl.reveal) { x.fillStyle = `rgba(7,5,14,${(0.5 * (1 - t / 0.12)).toFixed(3)})`; x.fillRect(-20, -20, w + 40, h + 40); }
     x.restore();
   }
-  // 開封の画
+  // 開封の画：火の色はここで終わり、鞘の色の光に替わる。段ごとに舞台が違う（stage）。十振りでは、並びの地（不透明）へ沈める
+  const revCy = (tier, h) => h * [0.34, 0.34, 0.29, 0.37, 0.36][tier];
   function revealScene(st, t, s, tier, k, dt, gridK) {
-    const { x, w, h } = st, S = W(), T = S.TIERS[tier]; x.save(); x.globalAlpha = k * (1 - 0.82 * gridK);
-    const bg = x.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#0a0814'); bg.addColorStop(0.5, cmix('#120c1e', T.heat, 0.12 + 0.05 * tier)); bg.addColorStop(1, '#0a0814'); x.fillStyle = bg; x.fillRect(-20, -20, w + 40, h + 40);
-    x.globalCompositeOperation = 'lighter';
-    const cy = h * 0.46, g = x.createRadialGradient(w * 0.42, cy, 0, w * 0.42, cy, w * (0.5 + 0.12 * tier)); g.addColorStop(0, rgba(T.heat, 0.18 + 0.1 * tier)); g.addColorStop(1, rgba(T.heat, 0)); x.fillStyle = g; x.fillRect(-20, -20, w + 40, h + 40);
-    // 風の線（横に流れる）
-    const nl = 6 + 4 * tier; x.lineWidth = 1; for (let j = 0; j < nl; j++) { const sp = 0.25 + 0.5 * hrand(j, 71), ph = (dt * sp + hrand(j, 72)) % 1, yy = h * (0.12 + 0.76 * hrand(j, 73)), xx = w * (1.2 - 1.6 * ph), L = w * (0.2 + 0.4 * hrand(j, 74));
-      const lg = x.createLinearGradient(xx, 0, xx + L, 0); lg.addColorStop(0, rgba(T.heat, 0)); lg.addColorStop(0.5, rgba(T.heat, 0.22 + 0.05 * tier)); lg.addColorStop(1, rgba(T.heat, 0)); x.strokeStyle = lg; x.beginPath(); x.moveTo(xx, yy); x.quadraticCurveTo(xx + L / 2, yy - 6, xx + L, yy); x.stroke(); }
-    // 粒（段が上がるほど多く）
-    for (let j = 0; j < 12 + 26 * tier; j++) { const life = 2 + 2 * hrand(j, 81), ph = ((dt + hrand(j, 82) * life) % life) / life, px = w * hrand(j, 83) + 20 * Math.sin(ph * 5 + j), py = h * (0.85 - 0.7 * ph), a = Math.sin(Math.PI * ph) * (0.5 + 0.5 * hrand(j, 84)); x.fillStyle = rgba(T.heat, a); x.beginPath(); x.arc(px, py, 0.8 + 1.4 * hrand(j, 85), 0, Math.PI * 2); x.fill(); }
-    x.globalCompositeOperation = 'source-over';
-    const len = w * 0.66, ox = w * 0.72, oy = cy - 8 + 14 * (1 - sm(0, 0.6, dt)), drawn = sm(0.15, 0.75 + 0.1 * tier, dt), glint = dt > 0.8 + 0.1 * tier ? ((dt - 0.8 - 0.1 * tier) % 3.2) / 0.9 : 0;
-    x.globalAlpha = k * (1 - gridK); S.drawSword(x, s, ox, oy, len, { drawn, glint, glow: T.glow * sm(0.6, 1.2, dt) * 1.4 });
+    const { x, w, h } = st; x.save(); x.globalAlpha = k; x.fillStyle = tier >= 3 ? DARK : '#0c0914'; x.fillRect(-20, -20, w + 40, h + 40);
+    const d0 = 1.0 + 0.12 * tier, gl = dt > d0 ? ((dt - d0) % 3.6) / 0.9 : 0;
+    stage(x, s, w, h, { cy: revCy(tier, h), k: sm(0, [0.8, 1.0, 1.2, 1.3, 1.5][tier], dt), t: dt, glint: gl, flat: true });
+    if (gridK > 0) { x.globalAlpha = gridK; x.fillStyle = '#0b0812'; x.fillRect(-20, -20, w + 40, h + 40); }
     x.restore();
   }
+  // 確定の一振り（docs/123 案 B「一打」）：闇に金の一本の線（打ってきた分）→ 一打で、線が白く焼けた刀身になる → 冷めて、漆の床の上へ。鎚は一度だけ
+  function drawSure(st, t) { const { x, w, h, pl } = st, S = W(), s = S.get(pl.res[0].id), tier = pl.best, ts = pl.strikes[0].t, col = S.TIERS[tier].heat, dtS = t - ts;
+    let sx = 0, sy = 0; if (dtS >= 0) { sx = 9 * Math.exp(-dtS * 14) * Math.sin(dtS * 95); sy = 6 * Math.exp(-dtS * 14) * Math.cos(dtS * 80); }
+    x.save(); x.clearRect(0, 0, w, h); x.fillStyle = DARK; x.fillRect(0, 0, w, h); x.translate(sx, sy);
+    const len = w * 0.66, bx = w * 0.5 + len * 0.5, by = h * 0.44, sori = len * 0.035, lineY = (u) => by - sori * Math.sin(Math.PI * Math.min(1, u * 0.92)) - sori * 0.6 * u;
+    if (t < pl.tr + 0.5) { x.save(); x.globalAlpha = 1 - sm(pl.tr - 0.1, pl.tr + 0.4, t);
+      if (dtS < 0) { const g = sm(0.15, 1.0, t), up = sm(ts - 0.4, ts, t), n = Math.round(48 * g);
+        x.strokeStyle = rgba('#ffd9a0', 0.8 + 0.2 * up); x.lineWidth = 1.4 + 1.4 * up; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= n; i++) { const u = i / 48, xx = bx - (1 - u) * len; i ? x.lineTo(xx, lineY(1 - u)) : x.moveTo(xx, lineY(1 - u)); } x.stroke();
+        if (up > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgba(col, 0.25 * up); x.lineWidth = 9; x.beginPath(); for (let i = 0; i <= 48; i++) { const u = i / 48; i ? x.lineTo(bx - u * len, lineY(u)) : x.moveTo(bx - u * len, lineY(u)); } x.stroke(); x.restore(); } }
+      else { S.drawSword(x, s, bx, by, len, { bare: true, heat: 1 - sm(0.3, 0.9, dtS), heatCol: cmix(col, '#ffffff', 0.55), glow: 0 });
+        x.save(); x.globalCompositeOperation = 'lighter'; const ix = bx - len * 0.5, iy = by;
+        for (let j = 0; j < 120; j++) { const life = 0.4 + 0.7 * hrand(j, 9); if (dtS > life) continue; const a = -Math.PI * (0.02 + 0.96 * hrand(j, 3)), sp = 300 + 700 * hrand(j, 5), vx = Math.cos(a) * sp, vy = Math.sin(a) * sp, px = ix + (hrand(j, 7) - 0.5) * len * 0.5 + vx * dtS, py = iy + vy * dtS + 550 * dtS * dtS, kk = 1 - dtS / life;
+          x.strokeStyle = rgba(cmix(col, '#ffffff', 0.3), kk); x.lineWidth = 1.6; x.beginPath(); x.moveTo(px, py); x.lineTo(px - vx * 0.024, py - (vy + 1100 * dtS) * 0.024); x.stroke(); }
+        const fk = Math.exp(-dtS * 6); if (fk > 0.01) { const g2 = x.createRadialGradient(ix, iy, 0, ix, iy, w * 0.95); g2.addColorStop(0, rgba('#ffffff', 0.85 * fk)); g2.addColorStop(0.25, rgba(col, 0.4 * fk)); g2.addColorStop(1, rgba(col, 0)); x.fillStyle = g2; x.fillRect(-20, -20, w + 40, h + 40); }
+        x.restore(); }
+      x.restore(); }
+    if (t >= pl.tr - 0.1) revealScene(st, t, s, tier, sm(pl.tr - 0.1, pl.tr + 0.5, t), t - pl.tr, 0);
+    x.restore(); }
   // 神器刀の一枚絵：夜の空、大きな輪（叢雲＝月と雲／八咫＝日輪と鏡の環／八尺瓊＝勾玉の輪）、立てた刀、放たれる風
   function ichimai(st, dt, s, k) {
     const { x, w, h } = st, S = W(), T = S.TIERS[4], mk = s.look.mark || 'cloud', cx = w * 0.5, cy = h * 0.4, z = 1 + 0.04 * sm(0, 4.6, dt);
@@ -378,34 +498,40 @@
   // 文字と結果（DOM）。時間で出し入れする
   function overlay(st, t) {
     const { ui, pl } = st, S = W(), TI = S.TIERS;
+    if (pl.sure) { if (!st.sureEl) { const e = $('div', 'sure'); e.innerHTML = `<div class="sv">${TI[pl.best].name}<b>確定</b></div><div class="scap"><span class="num">${pl.best === 4 ? RULE.cardJ : RULE.cardK}</span> 振り　打った分が、この一振りになります</div>`; ui.appendChild(e); st.sureEl = e; }
+      st.sureEl.classList.toggle('hit', t >= pl.strikes[0].t); st.sureEl.classList.toggle('off', t >= pl.tr - 0.1); }
     if (!pl.ten) {
       const at = (pl.jingi ? pl.tjEnd : pl.tr) + 0.7;
-      if (t >= at && !st.resEl) { const r = pl.res[0], s = S.get(r.id), T = TI[s.tier], el = $('div', 'res'); el.style.setProperty('--tc', T.ui);
+      if (t >= at && !st.resEl) { const r = pl.res[0], s = S.get(r.id), T = TI[s.tier], el = $('div', 'res t' + s.tier + (s.tier >= 3 ? ' hi' : ''));
         const e0 = S.get(st.o.eq0 || S.equipped().id), pw = S.power(s.id);
-        const cmp = r.isNew && e0.id !== s.id ? `<span class="sub">使っている${e0.name}は ×${S.power(e0.id).toFixed(2)}</span>` : '';
         const state = r.isNew ? '新しく手に入れました'
           : r.refund ? `研ぎは上限です。玉鋼 ${r.refund} に戻しました`
           : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ×${S.powAt(s.id, Math.max(0, r.prev)).toFixed(2)} → ×${pw.toFixed(2)}）`;
-        el.innerHTML = `<div class="tier">${mark(s.tier)}${T.name}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div><div class="info"><span class="st">${state}</span><span class="pw">威力 ×${pw.toFixed(2)}</span>${cmp}<span class="ab">${S.abShort(s.id)}</span></div>`;
+        el.innerHTML = `<div class="blk"><div class="tier">${T.name}${pl.sure ? '<b>確定</b>' : ''}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div></div><div class="info"><span class="st">${state}</span>${stats(s, e0.id === s.id ? s : e0, r.togi, true)}</div>`;
         const bar = $('div', 'bar'); el.appendChild(bar);
         bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' }));
-        if (S.equipped().id !== s.id) { const g = press($('button', 'go', '<span>この刀にする</span><i class="wind" aria-hidden="true"></i>'), () => { S.equip(s.id); g.innerHTML = '<span>使っている刀</span>'; g.disabled = true; }, { h: 'heavy' }); bar.appendChild(g); }
+        if (S.equipped().id !== s.id) { const g = press($('button', 'go', '<i class="wind" aria-hidden="true"></i><span>この刀にする</span>'), () => { S.equip(s.id); g.innerHTML = '<span>使っている刀</span>'; g.disabled = true; }, { h: 'heavy' }); bar.appendChild(g); }
         again(st, bar);
         ui.appendChild(el); st.resEl = el; st.skip.classList.remove('on'); requestAnimationFrame(() => el.classList.add('on')); }
       return;
     }
-    if (t >= pl.tGrid && !st.gridEl) { const g = $('div', 'grid'); ui.appendChild($('div', 'gt', '十振り')); pl.res.forEach((r) => { const s = S.get(r.id), T = TI[s.tier], c = $('div', 'cell'); c.style.setProperty('--tc', T.ui);
-      const cv = thumb(s, 120, 34, { glow: T.glow }); c.appendChild(cv); c.appendChild($('div', 'nm', `${mark(s.tier)}${s.name}<em>${r.isNew ? '新しい刀' : r.refund ? '玉鋼 +' + r.refund : '研ぎ ＋' + r.togi}</em>`)); c.appendChild($('div', 'ln')); g.appendChild(c); st.cells.push(c); });
-      ui.appendChild(g); st.gridEl = g; }
+    // 十振り：新しい刀は明るく、持っていた刀（研ぎ・戻し）は沈める。「新しい刀」は字で繰り返さず、下のまとめの 1 行だけに書く
+    if (t >= pl.tGrid && !st.gridEl) { const g = $('div', 'grid'); ui.appendChild($('div', 'gt', '十振り')); let nw = 0, tg = 0, back = 0;
+      pl.res.forEach((r) => { const s = S.get(r.id), tag = r.isNew ? '' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++; let c;
+        if (s.tier >= 3) { c = panel(s, { div: true, H: s.tier === 4 ? 150 : 112, note: tag ? `<span class="tg">${tag}</span>` : '' }); }
+        else { c = $('div', 'rw ' + ['sr', 'mr', 'hb'][s.tier]); c.appendChild(rowCv(s, true)); const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', s.name)); if (tag) tx.appendChild($('span', 'tg', tag)); c.appendChild(tx); }
+        c.classList.add('cell', r.isNew ? 'new' : 'dup'); g.appendChild(c); st.cells.push(c); });
+      const sum = [nw ? `新しい刀 <b>${nw}</b> 振り` : '', tg ? `研ぎ <b>${tg}</b> 振り` : '', back ? `玉鋼に戻した分 <b>＋${fmt(back)}</b>` : ''].filter(Boolean).join('　');
+      st.sumEl = $('div', 'sum', sum); g.appendChild(st.sumEl); ui.appendChild(g); st.gridEl = g; }
     st.cells.forEach((c, i) => { if (t >= pl.cellAt[i] && !c.classList.contains('on')) c.classList.add('on'); });
-    if (t >= pl.tEnd && !st.resEl) { const el = $('div', 'res'); const bar = $('div', 'bar'); el.appendChild(bar); bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' })); again(st, bar); ui.appendChild(el); st.resEl = el; st.skip.classList.remove('on'); requestAnimationFrame(() => el.classList.add('on')); }
+    if (t >= pl.tEnd && !st.resEl) { const el = $('div', 'res'); const bar = $('div', 'bar'); el.appendChild(bar); bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' })); again(st, bar); ui.appendChild(el); st.resEl = el; if (st.sumEl) st.sumEl.classList.add('on'); st.skip.classList.remove('on'); requestAnimationFrame(() => el.classList.add('on')); }
   }
 
   // ───────────────────────── 開発者モード（dev.js の欄。D.extra に積む＝dev.js は 1 行だけ） ─────────────────────────
   const devSection = ({ sec, line, el, root }) => {
     sec('10 刀と鍛冶（docs/119）');
     const info = el('pre'); root.appendChild(info);
-    const upd = () => { const P = W().state(), r = rates(); info.textContent = `玉鋼 ${tama()}${M()._stub ? '（仮の財布。R.meta が無い）' : ''}  持ち ${W().owned().length}/35  装備 ${W().equipped().name}\n打った回数 ${P.pulls}  国宝刀の数え ${P.cK}（あと ${leftK(P)}${tierOpen(3) ? '' : '・解放前は数えない'}）  神器刀の数え ${P.cJ}（あと ${leftJ(P)}）  札 国宝 ${P.tK}・神器 ${P.tJ}\n率 ${W().TIERS.map((T, t) => T.name + ' ' + r[t] + '%').join(' / ')}${D.force >= 0 ? '\n次の一回：' + W().TIERS[D.force].name + ' 確定' : ''}`; };
+    const upd = () => { const P = W().state(), r = rates(); info.textContent = `玉鋼 ${tama()}${M()._stub ? '（仮の財布。R.meta が無い）' : ''}  持ち ${W().owned().length}/35  装備 ${W().equipped().name}\n打った回数 ${P.pulls}  国宝刀の数え ${P.cK}（あと ${leftK(P)}${tierOpen(3) ? '' : '・解放前は数えない'}）  神器刀の数え ${P.cJ}（あと ${leftJ(P)}）  確定の一振り 国宝 ${P.tK}・神器 ${P.tJ}\n率 ${W().TIERS.map((T, t) => T.name + ' ' + r[t] + '%').join(' / ')}${D.force >= 0 ? '\n次の一回：' + W().TIERS[D.force].name + ' 確定' : ''}`; };
     const r1 = line(); r1.appendChild(el('button', 'b', '全部の刀を持つ', () => { for (const s of W().TABLE) if (!W().has(s.id)) W().add(s.id); W().save(); upd(); }));
     r1.appendChild(el('button', 'b', '段を全部開く', () => { D.unlockAll = !D.unlockAll; upd(); })); r1.appendChild(el('button', 'b', '玉鋼 +10000', () => { M().add('tama', 10000, 'dev'); upd(); }));
     const r2 = line(); const selS = el('select', 'b'); for (const s of W().TABLE) { const o = document.createElement('option'); o.value = s.id; o.textContent = W().TIERS[s.tier].name + '・' + s.name; selS.appendChild(o); } r2.appendChild(selS);
@@ -413,7 +539,7 @@
     r2.appendChild(el('button', 'b', '装備', () => { if (!W().has(selS.value)) W().add(selS.value); W().equip(selS.value); upd(); }));
     const r3 = line(); r3.appendChild(el('span', 'lb', '次を確定')); W().TIERS.forEach((T, t) => r3.appendChild(el('button', 'b', T.name, () => { D.force = t; upd(); })));
     const r4 = line(); r4.appendChild(el('span', 'lb', '天井の数え')); [0, 50, 90, 99, 299].forEach((v) => r4.appendChild(el('button', 'b', String(v), () => { const P = W().state(); P.cK = v; P.cJ = v; W().save(); upd(); })));
-    r4.appendChild(el('button', 'b', '選び札 +1', () => { W().state().tK++; W().save(); upd(); openPick(); }));
+    r4.appendChild(el('button', 'b', '確定の一振り +1（国宝刀）', () => { W().state().tK++; W().save(); upd(); })); r4.appendChild(el('button', 'b', '+1（神器刀）', () => { W().state().tJ++; W().save(); upd(); }));
     const r5 = line(); r5.appendChild(el('button', 'b', '一振り（演出）', () => { if (R.dev && R.dev.closePanel) R.dev.closePanel(); const res = strike(1); show(res, { n: 1 }); }));
     r5.appendChild(el('button', 'b', '十振り（演出）', () => { if (R.dev && R.dev.closePanel) R.dev.closePanel(); const res = strike(10); show(res, { n: 10 }); }));
     const r6 = line(); const out = el('pre'); r6.appendChild(el('button', 'b', '1000 回の分布', () => { out.textContent = dist(1000).text; })); r6.appendChild(el('button', 'b', '刀を最初に戻す', () => { W().reset(); upd(); })); root.appendChild(out);
@@ -431,8 +557,9 @@
   if (R.home && R.home.addEntry) { R.home.addEntry({ id: 'swords', label: '刀', order: 10, onOpen: () => openSwords() }); R.home.addEntry({ id: 'forge', label: '鍛冶場', order: 20, locked: () => !forgeOpen(), lockHint: 'ステージ 1 をクリアすると開きます', onOpen: () => openForge() }); }
 
   // ───────────────────────── 口 ─────────────────────────
-  R.forge = { RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openPick, tama, wallet: M, D,
+  R.forge = { RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
     seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH,
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
-    demo: (tiers, o = {}) => { const res = tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id, isNew: true, togi: 0, refund: 0, prev: -1 }; }); return show(res, Object.assign({ demo: true }, o)); } };
+    demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),
+    demo: (tiers, o = {}) => { const res = o.res || tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id, isNew: true, togi: 0, refund: 0, prev: -1 }; }); return show(res, Object.assign({ demo: true }, o)); } };
 })();

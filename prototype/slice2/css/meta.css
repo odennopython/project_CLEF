@@ -88,9 +88,10 @@
 .mt-shop .have .v{font-family:var(--f-sys);font-weight:600;font-size:40px;line-height:1;color:var(--gold);display:inline-block;transform-origin:0 80%}
 .mt-shop .have .v.pop{animation:mtPop 900ms var(--e-out)}
 .mt-shop .use{margin:0 0 24px;padding-right:56px;font-family:var(--f-sys);font-size:13px;line-height:1.6;color:var(--t2)}
-.mt-shop .packs{padding-right:56px}
-.mt-shop .pk{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;border-bottom:1px solid rgba(var(--paper-rgb),.14)}
-.mt-shop .pk .lb{min-width:0}
+.mt-shop .packs{padding-right:0}
+.mt-shop .pk{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:76px;border-bottom:1px solid rgba(var(--paper-rgb),.14)}
+.mt-shop .pk .lb{min-width:0;flex:1}
+.mt-shop .pk canvas{flex:none;margin-left:-6px}   /* 玉鋼の塊（量を物で見せる。docs/123 §9） */
 .mt-shop .pk .n{font-size:15px;letter-spacing:.16em;color:var(--t2)}
 .mt-shop .pk .n b{font-family:var(--f-sys);font-weight:600;font-size:19px;letter-spacing:0;color:var(--t1);margin-left:4px}
 .mt-shop .pk small{display:block;margin-top:4px;font-family:var(--f-sys);font-size:13px;line-height:1.5;color:var(--t2)}

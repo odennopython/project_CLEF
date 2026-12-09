@@ -1,0 +1,50 @@
+// 刀と鍛冶の画面：採らなかった方向の案の画（docs/123 §9、docs/124 §4「方向の違う 3 案」）。node tools/forge123_alt.js
+//   鍛冶場・ふだんの開封・買う画面の、案 B と案 C を 1 枚の絵として描く（動かない。本体は触らない）。案 A は実装（forge123_shots.js の after_*）。置き場は shots/forge123/alt_*.png
+const { open, launch, SLICE2 } = require('./harness');
+const fs = require('fs'), path = require('path');
+const OUT = path.join(SLICE2, 'shots', 'forge123'); fs.mkdirSync(OUT, { recursive: true });
+const prog = JSON.stringify({ v: 1, cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, st: {}, skills: {}, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } });
+const init = `(() => { try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(prog)}); } catch (e) {} })();`;
+const UI = () => {
+  const R = window.RIDE, S = R.swords, F = R.forge, A = F.art, by = (n) => S.TABLE.find((s) => s.name === n);
+  const $ = (t, css, html) => { const e = document.createElement(t); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
+  const root = (bg) => { document.querySelectorAll('#alt123').forEach((e) => e.remove()); const r = $('div', `position:fixed;left:0;top:0;width:390px;height:844px;z-index:99990;overflow:hidden;background:${bg};color:var(--t1);font-family:var(--f-min);font-feature-settings:'palt' 1`); r.id = 'alt123'; document.body.appendChild(r); return r; };
+  const cv = (r, fn) => { const c = A.cvs(390, 844, fn); c.style.position = 'absolute'; c.style.left = '0'; c.style.top = '0'; r.appendChild(c); return c; };
+  const got = 'font-family:var(--f-got);', vt = 'writing-mode:vertical-rl;', hr = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7 + 0.5) * 43758.5453; return v - Math.floor(v); };
+  const rates5 = (top) => `<div style="position:absolute;left:28px;right:28px;top:${top}px;display:grid;grid-template-columns:repeat(5,1fr)">` + S.TIERS.map((T, t) => `<div><div style="font-size:13px;letter-spacing:.12em;color:var(--ta)">${T.name}</div><div style="${got}font-size:15px;margin-top:5px">${F.rates()[t]}%</div></div>`).join('') + '</div>';
+  const hits = (bot) => `<div style="position:absolute;left:28px;bottom:${bot}px;font-size:26px;letter-spacing:.2em;line-height:64px">一振り打つ<small style="${got}font-size:13px;letter-spacing:.04em;color:var(--t2);margin-left:16px">玉鋼 100</small><br>十振り打つ<small style="${got}font-size:13px;letter-spacing:.04em;color:var(--t2);margin-left:16px">玉鋼 800</small></div><div style="position:absolute;left:28px;bottom:48px;font-size:16px;letter-spacing:.2em;color:var(--ta)">戻る</div>`;
+  const head = (t) => `<div style="position:absolute;right:26px;top:60px;${vt}font-size:22px;letter-spacing:.42em">${t}</div>`;
+  const M = {
+    // 鍛冶場 B「炉の口」：画面の下が炉の口。火そのものが主役で、打つボタンは火の上に置く。天井の数えは字と細い線
+    forgeB() { const r = root('#07050e'); cv(r, (x, w, h) => { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(w / 2, h * 1.04, 0, w / 2, h * 1.04, h * 0.66); g.addColorStop(0, 'rgba(255,150,60,.85)'); g.addColorStop(0.3, 'rgba(255,100,40,.4)'); g.addColorStop(0.7, 'rgba(255,80,40,.08)'); g.addColorStop(1, 'rgba(255,80,40,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+        for (let i = 0; i < 90; i++) { const ph = hr(i, 2), a = Math.sin(Math.PI * ph) * (0.4 + 0.6 * hr(i, 4)); x.fillStyle = `rgba(255,${130 + 80 * hr(i, 7) | 0},60,${a})`; x.fillRect(w * (0.1 + 0.8 * hr(i, 3)), h * (1.0 - 0.7 * ph), 1.6 + 1.6 * hr(i, 6), 1.6 + 1.6 * hr(i, 6)); } });
+      r.insertAdjacentHTML('beforeend', head('鍛冶場') + `<div style="position:absolute;left:28px;top:56px;font-size:15px;letter-spacing:.2em;color:var(--t2)">玉鋼<b style="${got}font-weight:500;font-size:22px;color:var(--t1);margin-left:10px">1,240</b></div>` + rates5(150)
+        + `<div style="position:absolute;left:28px;right:28px;top:470px;font-size:15px;letter-spacing:.08em">あと <b style="${got}font-weight:500;font-size:22px">17</b> 回打つと、確定の一振り（国宝刀）<div style="margin-top:10px;height:1px;background:rgba(255,248,238,.2)"><div style="width:78.7%;height:3px;margin-top:-1px;background:var(--gold)"></div></div></div>` + hits(96)); },
+    // 鍛冶場 C「一本の線」（規則を一つ破る案：絵を置かず、字と線だけ）：闇に、打ってきた分の金の線。確定の一振りの最初のコマと同じ画
+    forgeC() { const r = root('#07050b'); cv(r, (x, w, h) => { const len = w * 0.72, bx = w * 0.5 + len * 0.5, yy = h * 0.4, k = 63 / 80; x.strokeStyle = 'rgba(255,248,238,.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(bx - len, yy); x.lineTo(bx, yy); x.stroke(); x.strokeStyle = '#ffd9a0'; x.lineWidth = 2; x.beginPath(); x.moveTo(bx - len * k, yy); x.lineTo(bx, yy); x.stroke(); });
+      r.insertAdjacentHTML('beforeend', head('鍛冶場') + `<div style="position:absolute;left:28px;top:56px;font-size:15px;letter-spacing:.2em;color:var(--t2)">玉鋼<b style="${got}font-weight:500;font-size:22px;color:var(--t1);margin-left:10px">1,240</b></div>`
+        + `<div style="position:absolute;left:28px;top:220px;${got}font-weight:500;font-size:88px;line-height:1;letter-spacing:-.02em">17</div><div style="position:absolute;left:28px;top:366px;${got}font-size:12px;letter-spacing:.1em;color:var(--t2)">あと 17 回打つと、確定の一振り（国宝刀）</div>` + rates5(430) + hits(96)); },
+    // 開封 B「鯉口を切る」：どの段も同じ構図。斜めに大きく、鞘から四分だけ抜けて止まる。段の差は鞘の色の光の量だけ
+    revealB(name) { const s = by(name), r = root(s.tier >= 3 ? '#07050b' : '#0c0914'); cv(r, (x, w, h) => { const col = A.tint(s); x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(w * 0.45, h * 0.42, 0, w * 0.45, h * 0.42, w * (0.4 + 0.15 * s.tier)); g.addColorStop(0, S.rgba(col, 0.05 + 0.09 * s.tier)); g.addColorStop(1, S.rgba(col, 0)); x.fillStyle = g; x.fillRect(0, 0, w, h); x.restore();
+        x.translate(w * 0.5, h * 0.42); x.rotate(-0.42); A.put(x, s, 0, 0, 300, { drawn: 0.42, glint: 0.5 }); });
+      r.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:28px;top:60px;font-size:15px;letter-spacing:.3em">${S.TIERS[s.tier].name}</div><div style="position:absolute;right:30px;top:76px;${vt}font-size:54px;line-height:1;letter-spacing:.12em">${s.name}</div><div style="position:absolute;left:28px;bottom:150px;${got}font-size:13px;color:var(--gold)">新しく手に入れました</div><div style="position:absolute;left:28px;bottom:104px;${got}font-size:22px">×${S.powAt(s.id, 0).toFixed(2)}</div><div style="position:absolute;left:28px;bottom:48px;font-size:16px;letter-spacing:.2em;color:var(--ta)">戻る</div>`); },
+    // 開封 C「刃文の寄り」（規則を一つ破る案：刀の全体を見せない）：刃だけを画面いっぱいに寄せる。刃文と地鉄が主役。名は縦に小さく
+    revealC(name) { const s = by(name), r = root('#07050b'); cv(r, (x, w, h) => { x.translate(w * 0.5, h * 0.44); x.rotate(-0.5); S.drawSword(x, s, 620, 20, 1500, { glow: 0, glint: 0.42 }); });
+      r.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:28px;top:60px;font-size:15px;letter-spacing:.3em">${S.TIERS[s.tier].name}</div><div style="position:absolute;right:30px;bottom:150px;${vt}font-size:30px;line-height:1;letter-spacing:.16em">${s.name}</div><div style="position:absolute;left:28px;bottom:150px;${got}font-size:13px;color:var(--gold)">新しく手に入れました</div><div style="position:absolute;left:28px;bottom:104px;${got}font-size:22px">×${S.powAt(s.id, 0).toFixed(2)}</div><div style="position:absolute;left:28px;bottom:48px;font-size:16px;letter-spacing:.2em;color:var(--ta)">戻る</div>`); },
+    // 買う画面 C「一包みずつ」（規則を一つ破る案：4 つを並べない）：一度に 1 つの包みだけを大きく。量は玉鋼の塊の山。下の数字で包みを替える
+    shopC() { const r = root('rgba(24,17,46,1)'); cv(r, (x, w, h) => { A.tamaHeap(x, w * 0.5, 420, Math.round(1400 / 130), 15, 3); });
+      r.insertAdjacentHTML('beforeend', head('玉鋼を買う') + `<div style="position:absolute;left:28px;top:56px;${got}font-size:12px;letter-spacing:.1em;color:var(--t2)">持っている玉鋼<b style="font-weight:500;font-size:22px;color:var(--t1);margin-left:10px">1,240</b></div>`
+        + `<div style="position:absolute;left:28px;top:470px;font-size:15px;letter-spacing:.2em;color:var(--t2)">玉鋼<b style="${got}font-weight:500;font-size:44px;color:var(--t1);margin-left:10px;letter-spacing:0">1,400</b></div><div style="position:absolute;left:28px;top:536px;${got}font-size:13px;color:var(--t2)">十振り 1 回と、一振り 6 回ぶん</div>`
+        + `<div style="position:absolute;left:28px;right:28px;top:600px;display:flex;justify-content:space-between;${got}font-size:15px;color:var(--t3)"><span>120</span><span>650</span><span style="color:var(--t1);border-bottom:1px solid var(--beni);padding-bottom:4px">1,400</span><span>4,200</span></div>`
+        + `<div style="position:absolute;left:28px;bottom:104px;${got}font-size:12px;color:var(--t2)">今月この端末で使った額　¥0</div><div style="position:absolute;left:28px;bottom:48px;font-size:16px;letter-spacing:.2em;color:var(--ta)">戻る</div><div style="position:absolute;right:28px;bottom:44px;font-size:21px;font-weight:600;letter-spacing:.16em">買う<b style="${got}font-weight:500;margin-left:12px;letter-spacing:0">¥1,600</b></div>`); },
+  };
+  window.__alt = M;
+};
+(async () => { const b = await launch(), { p, errs } = await open(b, 390, 844, 2, 'q=low&seed=7', { init });
+  await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 8; i++) L.tick(1 / 60, i === 7); }); await p.waitForTimeout(900); await p.evaluate(UI);
+  const shot = async (n) => { await p.waitForTimeout(500); await p.screenshot({ path: path.join(OUT, n + '.png') }); console.log(n, 'errs=' + errs.length); };
+  for (const [n, f, a] of [['alt_forgeB', 'forgeB'], ['alt_forgeC', 'forgeC'], ['alt_revealB_samurai', 'revealB', '朱鞘'], ['alt_revealB_kokuhou', 'revealB', '山断ち'], ['alt_revealC_samurai', 'revealC', '朱鞘'], ['alt_revealC_kokuhou', 'revealC', '山断ち'], ['alt_shopC', 'shopC']]) { await p.evaluate(([f, a]) => window.__alt[f](a), [f, a]); await shot(n); }
+  // 買う画面：案 A（実装）と、案 B（今までの形＝字の列だけ。塊の絵を隠す）
+  await p.evaluate(() => { document.querySelectorAll('#alt123').forEach((e) => e.remove()); const M = window.RIDE.meta; const d = 1240 - M.tama(); if (d > 0) M.add('tama', d, 'test'); M.openShop('home'); }); await p.waitForTimeout(700); await shot('after_shop');
+  await p.evaluate(() => { document.querySelectorAll('.mt-shop .pk canvas').forEach((c) => { c.style.display = 'none'; }); }); await shot('alt_shopB');
+  if (errs.length) console.log(errs.slice(0, 5)); await b.close(); })();

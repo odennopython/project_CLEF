@@ -21,6 +21,12 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     if (!list) throw new Error('刀の一覧が出ない');
     const back = await clickText(p, '戻る', '.kz-sheet:not(.out)'); await p.waitForTimeout(800); const s1 = await st(p);
     log('swords_list', { s0, list, back, home: s1.home, ok: back && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
+  await step('list_fresh', async () => {   // 持ち始め（無銘だけ）：使っている刀・1 / 35・案内の 1 文だけ。空の行も「？？？」も無い。「鍛冶場へ」で鍛冶場が開く
+    const f = await p.evaluate(async () => { const R = window.RIDE, L = R.forge.openSwords(); await new Promise((r) => setTimeout(r, 700)); const b = L.querySelector('.body');
+      return { rows: b.querySelectorAll('.rw, .pnl').length, lead: (b.querySelector('.lead') || {}).textContent || '', own: (b.querySelector('.own') || {}).textContent || '', hero: (b.querySelector('.hero .nm') || {}).textContent || '', unknown: (b.textContent.match(/？？？/g) || []).length, go: [...L.querySelectorAll('.kz-bar button')].map((x) => x.textContent.trim()) }; });
+    const went = await clickText(p, '鍛冶場へ', '.kz-sw:not(.out)'); await p.waitForTimeout(800); const onForge = await p.evaluate(() => !!document.querySelector('.kz-fg:not(.out)'));
+    await p.evaluate(() => { for (let i = 0; i < 2; i++) { const s = [...document.querySelectorAll('#ui > .kz-sheet')].pop(); if (s && s._back) s._back(); } }); await p.waitForTimeout(900); const s1 = await st(p);
+    log('list_fresh', { f, went, onForge, home: s1.home, ok: f.rows === 0 && /鍛冶場で刀を打つと/.test(f.lead) && /1\s*\/\s*35/.test(f.own) && /無銘/.test(f.hero) && f.unknown === 0 && went && onForge && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   const forge = async (k, re, n) => step(k, async () => { const s0 = await st(p);
     if (s0.home === 'home') { if (!await clickText(p, '鍛冶場', '.kz-home')) throw new Error('ホームに「鍛冶場」の入口が無い'); await p.waitForTimeout(900); }
     if (!await clickText(p, re, '.kz-sheet:not(.out)')) throw new Error('打つボタン（' + re + '）が無い');
@@ -61,8 +67,8 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const e1 = await ent(); const open1 = await q.evaluate(() => window.RIDE.forge.forgeOpen());
     log('unlock', { before: e0, open0, after: e1, open1, ok: !!e0 && e0.lock && !open0 && !!e1 && !e1.lock && open1 && !e3.length, errs: e3.length ? e3.slice(0, 6) : 0 }); await q.context().close(); });
   // 7 飛ばさない演出：最後まで待つ（秒）。演出の間は 3D の tick が止まる（renderer の描いた回数が増えない）、閉じると戻る
-  // 8 選び札：国宝刀が開いた保存（1〜3 クリア）で、打った回数を 99 にして一振り → 札 1 枚 → 鍛冶場を開くと選び札 → 1 振り選んで受け取る
-  await step('noskip_pick', async () => { const ini = init.replace('cleared: { 1: 1 }', 'cleared: { 1: 1, 2: 1, 3: 1 }');
+  // 8 確定の一振り：国宝刀が開いた保存（1〜3 クリア）で、打った回数を天井の 1 回前にして一振り → 確定の一振りが 1 つたまる → 鍛冶場に「確定の一振りを打つ」→ 打つ（玉鋼は減らない・鎚は一度）→ 国宝刀が 1 振り増える
+  await step('noskip_sure', async () => { const ini = init.replace('cleared: { 1: 1 }', 'cleared: { 1: 1, 2: 1, 3: 1 }');
     const { p: q, errs: e4 } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: ini }); await tick(q, 8); await q.waitForTimeout(900);
     await q.evaluate(() => { const R = window.RIDE, P = R.swords.state(); R.meta.add('tama', 300, 'dev'); P.cK = R.forge.RULE.cardK - 1; R.swords.save();   /* 天井の 1 回前（RULE.cardK は docs/120 §0.1 で 80） */ });
     const f0 = await q.evaluate(() => window.__slice.renderer.info.render.frame);
@@ -75,10 +81,24 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const back3d = await q.evaluate(() => { const L = window.__slice, a = L.renderer.info.render.frame; L.tick(1 / 60, true); return L.renderer.info.render.frame > a; });
     const own0 = await q.evaluate(() => window.RIDE.swords.owned().filter((s) => s.tier === 3).length);
     await q.evaluate(() => window.RIDE.forge.openForge()); await q.waitForTimeout(900);
-    const pickOn = await q.evaluate(() => !!document.querySelector('.kz-pick:not(.out)') || /選び札/.test((document.querySelector('.kz-sheet:not(.out)') || {}).textContent || ''));
-    const picked = await q.evaluate(() => { const s = [...document.querySelectorAll('.kz-sheet:not(.out)')].find((x) => /選び札/.test(x.textContent)); if (!s) return null; const row = s.querySelector('button.row'); if (!row) return 'no-row'; row.click(); const ok = [...s.querySelectorAll('button')].find((x) => /受け取る/.test(x.textContent)); if (!ok) return 'no-ok'; ok.click(); return row._id || 'ok'; });
-    await q.waitForTimeout(900); const after = await q.evaluate(() => { const P = window.RIDE.swords.state(); return { tK: P.tK, kokuho: window.RIDE.swords.owned().filter((s) => s.tier === 3).map((s) => s.id) }; });
-    log('noskip_pick', { struck: r, showSec: resAt, frozeDuringShow: froze, back3d, card, pickOn, picked, after, ok: resAt !== null && froze === true && back3d && card.tK >= 1 && pickOn && after.tK === card.tK - 1 && after.kokuho.length === own0 + 1 && !e4.length, errs: e4.length ? e4.slice(0, 6) : 0 });
+    const sureBtn = await q.evaluate(() => { const s = document.querySelector('.kz-fg:not(.out)'), b = s && [...s.querySelectorAll('button')].find((x) => /確定の一振りを打つ/.test(x.textContent)); return b ? { shown: b.offsetParent !== null, text: b.textContent.trim() } : null; });
+    const tama0 = await q.evaluate(() => window.RIDE.meta.tama());
+    const struck2 = await clickText(q, '確定の一振りを打つ', '.kz-fg:not(.out)'); await q.waitForTimeout(500);
+    const sureShow = await q.evaluate(() => { const st = window.RIDE.forge.cur(); return st ? { sure: !!st.pl.sure, tier: st.pl.best, strikes: st.pl.strikes.length, text: ((document.querySelector('.kz-show .sure') || {}).textContent || '').replace(/\s+/g, ' ') } : null; });
+    let res2 = false; for (let i = 0; i < 60 && !res2; i++) { await q.waitForTimeout(250); res2 = await q.evaluate(() => !!document.querySelector('.kz-show .res.on')); }
+    const resText = await q.evaluate(() => ((document.querySelector('.kz-show .res') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 120));
+    await q.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await q.waitForTimeout(800);
+    const after = await q.evaluate(() => { const P = window.RIDE.swords.state(), s = document.querySelector('.kz-fg:not(.out)'), b = s && [...s.querySelectorAll('button')].find((x) => /確定の一振りを打つ/.test(x.textContent)); return { tK: P.tK, tama: window.RIDE.meta.tama(), kokuho: window.RIDE.swords.owned().filter((s) => s.tier === 3).map((s) => s.id), btnShown: !!b && b.offsetParent !== null, noPick: !window.RIDE.forge.openPick && !document.querySelector('.kz-pick') }; });
+    log('noskip_sure', { struck: r, showSec: resAt, frozeDuringShow: froze, back3d, card, sureBtn, struck2, sureShow, resText, after, ok: resAt !== null && froze === true && back3d && card.tK >= 1 && !!sureBtn && sureBtn.shown && struck2 && !!sureShow && sureShow.sure && sureShow.tier === 3 && sureShow.strikes === 1 && res2 && after.tK === card.tK - 1 && after.kokuho.length === own0 + 1 && after.tama === tama0 && !after.btnShown && after.noPick && !e4.length, errs: e4.length ? e4.slice(0, 6) : 0 });
+    // 9 一覧の格：上の段から並ぶ・段ごとに行の高さが違う（侍刀 44・名刀 56・宝刀 84・国宝刀 148・神器刀 214）・持っていない刀は並ばない・持っていない刀の詳細は開かない
+    await q.evaluate(() => { const b = document.querySelector('.kz-fg:not(.out)'); if (b && b._back) b._back(); }); await q.waitForTimeout(600);
+    const tiers = await q.evaluate(async () => { const R = window.RIDE, S = R.swords; R.forge.D.unlockAll = true; for (const n of ['朱鞘', '時雨', '凪', '叢雲']) { const s = S.TABLE.find((z) => z.name === n); if (!S.has(s.id)) S.add(s.id); } S.save();
+      const L = R.forge.openSwords(); await new Promise((r) => setTimeout(r, 700)); const body = L.querySelector('.body');
+      const hs = {}; for (const [k, c] of [['samurai', '.sr'], ['meito', '.mr'], ['houtou', '.hb'], ['kokuhou', '.kp'], ['jingi', '.jp']]) { const e = body.querySelector(c); hs[k] = e ? Math.round(e.getBoundingClientRect().height) : null; }
+      const heads = [...body.querySelectorAll('.sh')].map((e) => e.firstChild.textContent), rows = body.querySelectorAll('.rw, .pnl').length, own = S.owned().length;
+      const un = S.TABLE.find((z) => !S.has(z.id)), n0 = document.querySelectorAll('#ui > .kz-sheet').length, d = R.forge.openDetail(un.id), n1 = document.querySelectorAll('#ui > .kz-sheet').length;
+      return { hs, heads, rows, own, unknown: (body.textContent.match(/？？？|まだ持っていない/g) || []).length, unownedDetail: d === null && n0 === n1 }; });
+    log('list_tiers', { tiers, ok: tiers.hs.samurai === 44 && tiers.hs.meito === 56 && tiers.hs.houtou === 84 && tiers.hs.kokuhou === 148 && tiers.hs.jingi === 214 && tiers.heads[0] === '神器刀' && tiers.heads[tiers.heads.length - 1] === '侍刀' && tiers.rows === tiers.own && tiers.unknown === 0 && tiers.unownedDetail && !e4.length, errs: e4.length ? e4.slice(0, 6) : 0 });
     await q.context().close(); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_forge.json'), JSON.stringify(out, null, 1)); await b.close();
 })();

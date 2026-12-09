@@ -314,6 +314,7 @@
           else { const web = !res || res.reason === 'web'; b.innerHTML = web ? '<span>準備中</span>' : h0; msg.className = 'msg warn';
             msg.textContent = web ? '購入は準備中です。まだ買えません。' : (R.iap && R.iap.message ? R.iap.message(res.reason) : '購入できませんでした。'); if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); });
+      if (R.forge && R.forge.tamaCv) { try { r.insertBefore(R.forge.tamaCv(tot, 92, 68, 6), null); } catch (e) { /* 絵が無くても買える */ } }   // 量を、玉鋼の塊の数で見せる（docs/123 §9。塊の大きさは包みで変えない＝大きい包みを飾らない）
       r.appendChild(lb); r.appendChild(b); list.appendChild(r); }
     body.appendChild(list); body.appendChild(msg); body.appendChild(spent);
     body.appendChild($('p', 'note', (store ? '' : '値段は仮です。') + '買った玉鋼に期限はありません。'));

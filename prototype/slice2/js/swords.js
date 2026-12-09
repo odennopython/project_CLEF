@@ -209,9 +209,11 @@
     }
   };
   const fitOf = (s) => (s.tier >= 2 ? (s.look.bright ? '#f2d27a' : '#d8b45e') : s.tier === 1 ? mix(s.look.tsuba, '#c09a52', 0.55) : mix(s.look.tsuba, '#000000', 0.1));   // 縁・頭・鯉口・鐺の金具
+  // 金具の陰影（docs/123 §9）：上から光が当たる丸い金物。上の縁が照り、下が陰り、底に返りの光
+  const metalG = (ctx, col, y0, y1) => { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, mix(col, '#ffffff', 0.6)); g.addColorStop(0.2, mix(col, '#ffffff', 0.18)); g.addColorStop(0.5, col); g.addColorStop(0.84, mix(col, '#000000', 0.55)); g.addColorStop(1, mix(col, '#000000', 0.3)); return g; };
   function drawSword(ctx, s, x, y, len, o) {
     o = o || {}; const T = TIERS[s.tier], Lk = s.look, sil = !!o.sil, drawn = o.drawn == null ? 1 : o.drawn, seed = (s.i || 0) * 1.37;
-    const sori = len * 0.035, w0 = len * 0.046 * (s.id === 'yamadachi' ? 1.25 : 1), N = 64;
+    const sori = len * 0.035, w0 = len * 0.046 * (s.id === 'yamadachi' ? 1.25 : 1) * (o.thick || 1), N = 64;   // thick＝小さい行で鞘と柄巻が読める太さ（docs/123 §9）
     const P0 = (u) => { const xx = x - u * len, yb = y - sori * Math.sin(Math.PI * Math.min(1, u * 0.92)) - sori * 0.6 * u; return [xx, yb]; };
     const W = (u) => w0 * (1 - 0.32 * u) * (u > 0.9 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.9) / 0.1, 2))) * 0.85 + 0.15 * (1 - (u - 0.9) / 0.1) : 1);
     ctx.save(); ctx.lineJoin = 'round';
@@ -229,6 +231,10 @@
       path(back, edge); const g = ctx.createLinearGradient(0, y - sori - w0 * 0.1, 0, y + w0); g.addColorStop(0, mix(Lk.steel, '#1a1c24', 0.55)); g.addColorStop(0.3, mix(Lk.steel, '#2a2e38', 0.25)); g.addColorStop(0.36, Lk.steel); g.addColorStop(1, mix(Lk.steel, '#ffffff', 0.2)); ctx.fillStyle = g; ctx.fill();
       // 地鉄の肌（細い流れ）
       ctx.save(); path(back, edge); ctx.clip(); ctx.globalAlpha = 0.13; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.6; for (let k = 0; k < 9; k++) { ctx.beginPath(); for (let i = 0; i <= N; i += 2) { const u = i / N, p = P0(u), w = W(u), yy = p[1] + w * (0.38 + k * 0.035 + 0.012 * Math.sin(u * 40 + k * 2 + seed)); i ? ctx.lineTo(p[0], yy) : ctx.moveTo(p[0], yy); } ctx.stroke(); } ctx.restore();
+      // 鎬地（棟と鎬筋の間）：磨いた黒い面。鎬筋の下に細い照り。長さ方向には光がたまる所と沈む所（docs/123 §9）
+      path(back, shin); ctx.fillStyle = 'rgba(8,10,18,.34)'; ctx.fill();
+      ctx.save(); path(back, edge); ctx.clip(); const lg = ctx.createLinearGradient(x - len, 0, x, 0); lg.addColorStop(0, 'rgba(255,255,255,.10)'); lg.addColorStop(0.22, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,.26)'); lg.addColorStop(0.72, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,0,0,.22)'); ctx.fillStyle = lg; ctx.fillRect(x - len - 2, y - len * 0.2, len + 4, len * 0.4); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 0.7; ctx.beginPath(); shin.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1] + 0.9) : ctx.moveTo(p[0], p[1] + 0.9))); ctx.stroke();
       // 刃文（焼刃）：境から刃先まで白く霞む。境に沸（にえ）の粒
       path(ham, edge); const hg = ctx.createLinearGradient(0, y - sori, 0, y + w0); hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(1, 'rgba(255,255,255,.92)'); ctx.fillStyle = hg; ctx.fill();
       ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = '#ffffff'; for (let i = 2; i < N; i++) { if ((i * 7 + seed * 10) % 3 > 1.2) continue; const p = ham[i]; ctx.fillRect(p[0] + ((i * 13) % 5) - 2, p[1] - 1.2 + ((i * 7) % 3) * 0.6, 1, 1); } ctx.restore();
@@ -246,8 +252,8 @@
     // 鎺・鍔・柄（bare＝鍛冶の途中の刀身だけ）。段が上がるほど拵えが凝る：侍刀＝鉄の金具、名刀＝真鍮、宝刀より上＝金の金具と目貫、国宝刀より上＝大きな鍔と金の縁取り
     if (!o.bare) {
     const tier = s.tier, fit = fitOf(s), tw = Math.max(4, len * (0.012 + 0.003 * tier)), th = w0 * (2.2 + 0.18 * tier), hx = x;
-    if (!sil) { ctx.fillStyle = tier >= 2 ? '#e6c36a' : '#c9a75a'; ctx.fillRect(hx - len * 0.03, y - 1, len * 0.03, w0 * 1.02 + 1); }
-    ctx.fillStyle = sil ? 'rgba(255,248,238,.12)' : Lk.tsuba; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(hx, y + w0 / 2 - th / 2, tw, th, 2); else ctx.rect(hx, y + w0 / 2 - th / 2, tw, th); ctx.fill();
+    if (!sil) { ctx.fillStyle = metalG(ctx, tier >= 2 ? '#e6c36a' : '#c9a75a', y - 1, y + w0 * 1.02); ctx.fillRect(hx - len * 0.03, y - 1, len * 0.03, w0 * 1.02 + 1); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(hx - len * 0.03, y - 1, 0.8, w0 * 1.02 + 1); }
+    ctx.fillStyle = sil ? 'rgba(255,248,238,.12)' : metalG(ctx, Lk.tsuba, y + w0 / 2 - th / 2, y + w0 / 2 + th / 2); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(hx, y + w0 / 2 - th / 2, tw, th, 2); else ctx.rect(hx, y + w0 / 2 - th / 2, tw, th); ctx.fill();
     if (!sil) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(hx + 1, y + w0 / 2 - th / 2 + 2, 1.2, th - 4); if (tier >= 3) { ctx.strokeStyle = fit; ctx.lineWidth = 1; ctx.strokeRect(hx + 0.5, y + w0 / 2 - th / 2 + 0.5, tw - 1, th - 1); } }
     const tl = len * 0.3, ty = y + w0 * 0.04, tH = w0 * 1.0, tx = hx + tw;
     if (sil) { ctx.fillStyle = 'rgba(255,248,238,.10)'; ctx.fillRect(tx, ty, tl, tH); }
@@ -257,9 +263,10 @@
       const step = tH * 1.1; ctx.fillStyle = '#efe9dc';   // 巻きの間から見える鮫皮（小さな菱）
       for (let k = 0; k < tl / step + 1; k++) { const cx = tx + k * step + step * 0.5, cy = ty + tH * 0.5, a = step * 0.2, b = tH * 0.22; ctx.beginPath(); ctx.moveTo(cx - a, cy); ctx.lineTo(cx, cy - b); ctx.lineTo(cx + a, cy); ctx.lineTo(cx, cy + b); ctx.closePath(); ctx.fill(); }
       ctx.strokeStyle = mix(Lk.ito, '#ffffff', 0.35); ctx.lineWidth = 0.7; for (let k = 0; k < tl / step + 1; k++) { const cx = tx + k * step; ctx.beginPath(); ctx.moveTo(cx, ty); ctx.lineTo(cx + step, ty + tH); ctx.moveTo(cx, ty + tH); ctx.lineTo(cx + step, ty); ctx.stroke(); }
-      if (tier >= 2) { ctx.fillStyle = fit; ctx.beginPath(); ctx.ellipse(tx + tl * 0.46, ty + tH * 0.5, tH * 0.55, tH * 0.28, 0, 0, Math.PI * 2); ctx.fill(); }   // 目貫
+      if (tier >= 2) { ctx.fillStyle = metalG(ctx, fit, ty + tH * 0.22, ty + tH * 0.78); ctx.beginPath(); ctx.ellipse(tx + tl * 0.46, ty + tH * 0.5, tH * 0.55, tH * 0.28, 0, 0, Math.PI * 2); ctx.fill(); }   // 目貫
+      { const cg = ctx.createLinearGradient(0, ty, 0, ty + tH); cg.addColorStop(0, 'rgba(0,0,0,.42)'); cg.addColorStop(0.2, 'rgba(255,255,255,.16)'); cg.addColorStop(0.42, 'rgba(0,0,0,0)'); cg.addColorStop(0.7, 'rgba(0,0,0,.18)'); cg.addColorStop(1, 'rgba(0,0,0,.58)'); ctx.fillStyle = cg; ctx.fillRect(tx, ty, tl, tH); }   // 柄の丸み（上に照り、下に陰）
       ctx.restore();
-      ctx.fillStyle = fit; ctx.fillRect(tx, ty - 1, len * 0.022, tH + 2);   // 縁
+      ctx.fillStyle = metalG(ctx, fit, ty - 1, ty + tH + 1); ctx.fillRect(tx, ty - 1, len * 0.022, tH + 2);   // 縁
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(tx + tl - len * 0.026, ty - 1.5, len * 0.03, tH + 3, 2); else ctx.rect(tx + tl - len * 0.026, ty - 1.5, len * 0.03, tH + 3); ctx.fill();   // 頭
       if (tier >= 3) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(tx + tl - len * 0.022, ty, 1, tH); } }
     }
@@ -273,17 +280,24 @@
     if (!P0) { const sori = len * 0.035; P0 = (u) => [x0 - u * len, y - sori * Math.sin(Math.PI * Math.min(1, u * 0.92)) - sori * 0.6 * u]; W = (u) => w0 * (1 - 0.32 * u); }
     const sp = [], sp2 = [], L1 = len * 1.04; for (let i = 0; i <= 40; i++) { const xx = koi - L1 * i / 40, uu = clamp((x0 - xx) / len, 0, 1.06), p = P0(Math.min(uu, 1)), w = W(Math.min(uu, 0.85)) + w0 * 0.26; sp.push([xx, p[1] - w0 * 0.16]); sp2.push([xx, p[1] + w]); }
     ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (const p of sp) ctx.lineTo(p[0], p[1]); const e = sp2[40], b = sp[40]; ctx.quadraticCurveTo(b[0] - w0 * 0.9, (b[1] + e[1]) / 2, e[0], e[1]); for (let i = 40; i >= 0; i--) ctx.lineTo(sp2[i][0], sp2[i][1]); ctx.closePath();
-    const sg = ctx.createLinearGradient(0, y - len * 0.06, 0, y + w0 * 1.4); sg.addColorStop(0, sil ? 'rgba(255,248,238,.12)' : mix(Lk.saya, '#ffffff', 0.28)); sg.addColorStop(0.32, sil ? 'rgba(255,248,238,.1)' : Lk.saya); sg.addColorStop(1, sil ? 'rgba(255,248,238,.08)' : mix(Lk.saya, '#000000', 0.5)); ctx.fillStyle = sg; ctx.fill();
+    ctx.fillStyle = sil ? 'rgba(255,248,238,.1)' : Lk.saya; ctx.fill();
     if (!sil) { const tier = s.tier, fit = fitOf(s);
       ctx.save(); ctx.strokeStyle = 'rgba(255,248,238,.28)'; ctx.lineWidth = 0.8; ctx.stroke(); ctx.clip();
-      ctx.globalAlpha = 0.22; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; ctx.beginPath(); sp.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1] + w0 * 0.3) : ctx.moveTo(p[0], p[1] + w0 * 0.3))); ctx.stroke(); ctx.globalAlpha = 1;   // 漆の照り
+      { const H = sp2[10][1] - sp[10][1], strip = (v, wd, col) => { ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.5, H * wd); ctx.beginPath(); for (let i = 0; i <= 40; i++) { const yy = sp[i][1] + (sp2[i][1] - sp[i][1]) * v; i ? ctx.lineTo(sp[i][0], yy) : ctx.moveTo(sp[i][0], yy); } ctx.stroke(); };
+        const along = (a) => { const g = ctx.createLinearGradient(koi, 0, koi - L1, 0); g.addColorStop(0, `rgba(255,255,255,${(a * 0.35).toFixed(3)})`); g.addColorStop(0.16, `rgba(255,255,255,${a.toFixed(3)})`); g.addColorStop(0.55, `rgba(255,255,255,${(a * 0.6).toFixed(3)})`); g.addColorStop(1, `rgba(255,255,255,${(a * 0.12).toFixed(3)})`); return g; };
+        for (let k = 0; k < 5; k++) strip(0.62 + k * 0.09, 0.2, 'rgba(0,0,0,.14)');   // 下の陰（丸みに沿って深くなる）
+        strip(0.03, 0.12, 'rgba(0,0,0,.3)');   // 上の縁の陰
+        const gl = [0.1, 0.3, 0.36, 0.42, 0.46][tier];
+        if (tier === 0) { strip(0.26, 0.3, along(gl)); ctx.fillStyle = 'rgba(0,0,0,.22)'; for (let k = 0; k < 90; k++) { const i0 = Math.floor(((k * 0.618) % 1) * 40), yy = sp[i0][1] + (sp2[i0][1] - sp[i0][1]) * ((k * 0.377) % 1); ctx.fillRect(sp[i0][0] - ((k * 3.7) % 6), yy, 0.9, 0.9); } }   // 侍刀：艶消し（石目）。照りは広く鈍い
+        else { strip(0.25, 0.26, along(gl * 0.5)); strip(0.22, 0.09, along(gl + 0.3)); if (tier >= 2) strip(0.4, 0.04, along(0.16)); }   // 呂色：細く鋭い照り。上の段は二本目の映り
+        strip(0.96, 0.07, rgba(mix(Lk.saya, '#ffffff', 0.5), 0.3)); }   // 底の返りの光
       const band = (i0, wd) => { const a = sp[i0], b = sp2[i0]; ctx.fillRect(a[0] - wd, a[1] - 1, wd, b[1] - a[1] + 2); };
-      if (tier >= 2) { ctx.fillStyle = fit; band(14, 2); band(26, 2); }   // 金の帯
+      if (tier >= 2) { ctx.fillStyle = metalG(ctx, fit, sp[14][1], sp2[14][1]); band(14, 2.4); ctx.fillStyle = metalG(ctx, fit, sp[26][1], sp2[26][1]); band(26, 2.4); }   // 金の帯
       if (Lk.mon) drawMon(ctx, Lk, sp, sp2, w0, len, fit);
       else if (tier >= 3) { ctx.fillStyle = fit; for (let k = 0; k < 18 + 10 * (tier - 3); k++) { const i0 = 3 + Math.floor(((k * 0.618) % 1) * 34), a = sp[i0], b = sp2[i0], yy = a[1] + (b[1] - a[1]) * (0.25 + 0.5 * ((k * 0.37) % 1)); ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.arc(a[0] - ((k * 3.1) % 5), yy, 0.7 + (k % 3) * 0.35, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }   // 蒔絵の金の粒
       ctx.restore();
-      ctx.fillStyle = fit; const k0 = sp[0], k1 = sp2[0]; ctx.fillRect(k0[0] - 4, k0[1], 4, k1[1] - k0[1]);   // 鯉口
-      if (tier >= 1) { const e0 = sp[40], e1 = sp2[40], c0 = sp[36]; ctx.save(); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(e0[0], e0[1]); ctx.quadraticCurveTo(e0[0] - w0 * 0.9, (e0[1] + e1[1]) / 2, e1[0], e1[1]); ctx.lineTo(sp2[36][0], sp2[36][1]); ctx.closePath(); ctx.fillStyle = fit; ctx.fill(); ctx.restore(); }   // 鐺
+      const k0 = sp[0], k1 = sp2[0]; ctx.fillStyle = metalG(ctx, fit, k0[1], k1[1]); ctx.fillRect(k0[0] - Math.max(4, w0 * 0.5), k0[1], Math.max(4, w0 * 0.5), k1[1] - k0[1]);   // 鯉口
+      if (tier >= 1) { const e0 = sp[40], e1 = sp2[40], c0 = sp[36]; ctx.save(); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(e0[0], e0[1]); ctx.quadraticCurveTo(e0[0] - w0 * 0.9, (e0[1] + e1[1]) / 2, e1[0], e1[1]); ctx.lineTo(sp2[36][0], sp2[36][1]); ctx.closePath(); ctx.fillStyle = metalG(ctx, fit, e0[1], e1[1]); ctx.fill(); ctx.restore(); }   // 鐺
       const kr = sp[8], kr2 = sp2[8]; ctx.fillStyle = mix(Lk.ito, '#000000', 0.1); ctx.fillRect(kr[0] - 6, kr2[1] - 1, 6, 3);   // 栗形
       const so = Lk.sageo || Lk.ito; ctx.strokeStyle = so; ctx.lineWidth = Lk.sageo ? 1.7 : 1.3; ctx.beginPath(); ctx.moveTo(kr[0] - 3, kr2[1] + 1); ctx.bezierCurveTo(kr[0] - len * 0.04, kr2[1] + w0 * 1.6, kr[0] - len * 0.1, kr2[1] + w0 * 1.2, kr[0] - len * 0.16, kr2[1] + w0 * 0.5); ctx.stroke();   // 下緒
       if (tier >= 3) { ctx.fillStyle = so; ctx.beginPath(); ctx.ellipse(kr[0] - len * 0.16, kr2[1] + w0 * 0.5, Lk.sageo ? 2 : 1.6, Lk.sageo ? 3.2 : 2.6, 0.6, 0, Math.PI * 2); ctx.fill(); } }
@@ -341,6 +355,10 @@
     shape(); const g = ctx.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r * 1.1); g.addColorStop(0, mix(Lk.tsuba, '#ffffff', 0.35)); g.addColorStop(1, mix(Lk.tsuba, '#000000', 0.35)); ctx.fillStyle = o.sil ? 'rgba(255,248,238,.1)' : g; ctx.fill();
     ctx.globalCompositeOperation = 'destination-out'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.12, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();   // 中心の穴（茎の通る所）
     const n = Lk.sukashi || 0; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.4, d = r * 0.6; ctx.beginPath(); if (n >= 6) ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d, r * 0.09, r * 0.17, a, 0, Math.PI * 2); else { ctx.moveTo(Math.cos(a - 0.35) * d * 0.75, Math.sin(a - 0.35) * d * 0.75); ctx.quadraticCurveTo(Math.cos(a) * d * 1.35, Math.sin(a) * d * 1.35, Math.cos(a + 0.35) * d * 0.75, Math.sin(a + 0.35) * d * 0.75); ctx.quadraticCurveTo(Math.cos(a) * d * 0.95, Math.sin(a) * d * 0.95, Math.cos(a - 0.35) * d * 0.75, Math.sin(a - 0.35) * d * 0.75); } ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-atop';
+    if (!o.sil) { const sd = ctx.createLinearGradient(-r, -r, r, r); sd.addColorStop(0, 'rgba(255,255,255,.2)'); sd.addColorStop(0.45, 'rgba(255,255,255,0)'); sd.addColorStop(1, 'rgba(0,0,0,.5)'); ctx.fillStyle = sd; ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);   // 面の陰（左上から光）
+      ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = Math.max(1, r * 0.07); ctx.beginPath(); ctx.ellipse(0, 0, r * 0.25, r * 0.46, 0, 0, Math.PI * 2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.25, r * 0.46, 0, Math.PI * 0.9, Math.PI * 1.7); ctx.stroke();   // 切羽台
+      ctx.save(); shape(); ctx.clip(); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = Math.max(2, r * 0.2); shape(); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = Math.max(1, r * 0.06); shape(); ctx.stroke(); ctx.restore(); }   // 耳（縁の盛り上がり）
     ctx.globalCompositeOperation = 'source-over'; shape(); ctx.strokeStyle = o.sil ? 'rgba(255,248,238,.2)' : 'rgba(255,248,238,.3)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
   }
 
