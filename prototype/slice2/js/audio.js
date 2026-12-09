@@ -240,7 +240,9 @@
   Object.defineProperty(A, 'beat', { configurable: true, get() { const spb = 60 / A.bpm; return clamp(1 - untilGrid(1) / spb, 0, 1); } });
   A.ahead = () => {};   // 前は合成の予約を先へ伸ばす口。流す曲では要らない（呼ばれても何もしない）
 
-  function musicGain() { return muted || lostOn ? 0 : vol.music * vol.music * 0.62 * (paused ? 0.45 : 1) * (tiered() ? TG[tier] : 1); }
+  let flowK = 1;   // 体験の層（sk_flow.js、docs/121 C）が掛ける曲の倍：谷で遠のく・ボスの入りと勝った後に抜く。1＝何もしない
+  function musicGain() { return muted || lostOn ? 0 : vol.music * vol.music * 0.62 * (paused ? 0.45 : 1) * (tiered() ? TG[tier] : 1) * flowK; }
+  A.flowK = 1; A.flow = (v, tc) => { flowK = clamp(+v || 0, 0, 1); A.flowK = flowK; if (ctx && musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, tc || 0.3); };
   function applyVol(tc) {
     if (!ctx) return; const now = ctx.currentTime, t = tc == null ? 0.05 : tc;
     musicBus.gain.setTargetAtTime(musicGain(), now, t || 0.01);
@@ -602,9 +604,9 @@
     B.on('juice', (d) => { const k = d && d.kind; if (k === 'nearmiss') A.sfx('nearmiss', { pan: sidePan() }); else if (k === 'bossentry') bossEntry(); });
     B.on('gapopen', () => A.sfx('gapopen', { pan: sidePan() * 0.5 }));
     B.on('charge', (d) => { if (live()) duck(0.6, Math.max(0.05, (d && d.dur) || 0.08), 0.04); });
-    B.on('duel:start', (d) => { pfStreak = 0; chainN = 0; A.setMood(d && d.kind === 'boss' ? 'boss' : 'duel'); });
+    B.on('duel:start', (d) => { pfStreak = 0; chainN = 0; if (R.skFlow && R.skFlow.holdBoss && R.skFlow.holdBoss(d)) return;   /* ボスの入り（sk_flow.js）：ボスが構えたコマで sk_flow が曲を入れる */ A.setMood(d && d.kind === 'boss' ? 'boss' : 'duel'); });
     B.on('duel:clear', () => A.sfx('clear'));
-    B.on('stage:clear', () => A.setMood('win'));
+    B.on('stage:clear', () => { if (R.skFlow && R.skFlow.holdWin && R.skFlow.holdWin()) return;   /* 勝った後の静けさ（sk_flow.js）：結果が出る所で sk_flow が入れる */ A.setMood('win'); });
     B.on('s4:flash', (d) => { if (!live() || !S4) return; A.s4.nThunder++; setTimeout(() => oneShot(Math.random() < 0.5 ? 'thunder_a' : 'thunder_b', 0.5 + 0.4 * ((d && d.a) || 0.7)), ((d && d.delay) || 0.8) * 1000); });
     B.on('s5:thunder', () => { if (live() && S5) oneShot(Math.random() < 0.5 ? 'thunder_a' : 'thunder_b', 0.8); });
     // 凪：模擬が 'nagi'／'nagi:end' を出せばそれに従う（docs/93 §7.4）。無ければ一拍で始まり、斬り（模擬の 'cut'・'issen'）で解ける
