@@ -225,11 +225,11 @@
   // ───────────────────────── 章の札（?card：選んだ景へ入った時・次の景へ進んだ時） ─────────────────────────
   function card(cb) {
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1];
-    const L = layer('card', 'kz-card'); L.appendChild($('div', 'scrim'));
+    const L = layer('card', 'kz-card');   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
     const t = $('div', 'ttl');
     t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span><span class="tm vt rise" style="--i:5">${sc.tm}</span>`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
-    { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } if (!seen) L.appendChild($('p', 'kz-taplb rise', '触れて始める')); }
+    { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } /* 「触れて始める」の字は出さない：輪で分かる（UI の柱＝印・形で分かる事は書かない） */ }
     // 音が鳴る事の知らせ（初めての起動で一度だけ。印だけ、文字なし）：iOS は消音スイッチに従う（docs/01 2026-12-01）ので、無音のまま始まる人に「この遊びは音がある」を先に見せる
     { let seen = true; try { seen = localStorage.getItem('kazekiri.seen.snd') === '1'; localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) { /* */ }
       if (!seen && H.firstRun) { const m = $('div', 'kz-snd', '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19h7l10-8v26l-10-8H9z"/><path d="M32 18c2.4 3.4 2.4 8.6 0 12"/><path d="M37 13.5c4.6 6 4.6 15 0 21"/></svg>'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', '音が鳴ります'); L.appendChild(m); } }
