@@ -1,0 +1,218 @@
+[
+ {
+  "k": "swords_list",
+  "s0": {
+   "tama": 2000,
+   "own": 1,
+   "ownN": 1,
+   "eq": "mumei",
+   "home": "home",
+   "show": false
+  },
+  "list": {
+   "rows": 0,
+   "unknown": 0,
+   "text": "刀使っている刀無銘むめい威力×1.00玉鋼の取り分 ＋1（倒すたび）持っている刀1/ 35鍛冶場で刀を打つと、ここに並びます。刀戻る鍛冶場へ"
+  },
+  "back": true,
+  "home": "home",
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "list_fresh",
+  "f": {
+   "rows": 0,
+   "lead": "鍛冶場で刀を打つと、ここに並びます。",
+   "own": "持っている刀1/ 35",
+   "hero": "無銘むめい",
+   "unknown": 0,
+   "go": [
+    "戻る",
+    "鍛冶場へ"
+   ]
+  },
+  "went": true,
+  "onForge": true,
+  "home": "home",
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "forge_1",
+  "showOn": true,
+  "res": {
+   "text": "侍刀木枯こがらし新しく手に入れました威力×1.05使っている無銘より ＋0.05技の崩し＋6%戻るこの刀にするもう一振り打つ玉鋼50",
+   "btns": [
+    "戻る",
+    "この刀にする",
+    "もう一振り打つ玉鋼50"
+   ]
+  },
+  "spent": 50,
+  "got": 1,
+  "closed": true,
+  "after": {
+   "tama": 1950,
+   "own": 2,
+   "ownN": 2,
+   "eq": "mumei",
+   "home": "home",
+   "show": false
+  },
+  "tickBack": true,
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "forge_10",
+  "showOn": true,
+  "res": {
+   "text": "戻るもう十振り打つ玉鋼400",
+   "btns": [
+    "戻る",
+    "もう十振り打つ玉鋼400"
+   ]
+  },
+  "spent": 400,
+  "got": 10,
+  "closed": true,
+  "after": {
+   "tama": 1550,
+   "own": 8,
+   "ownN": 12,
+   "eq": "mumei",
+   "home": "home",
+   "show": false
+  },
+  "tickBack": true,
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "forge_poor",
+  "tama": 0,
+  "need": null,
+  "show": false,
+  "own": [
+   12,
+   12
+  ],
+  "shopOpened": false,
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "equip_play",
+  "pick": {
+   "id": "hayate",
+   "tier": 1,
+   "name": "疾風",
+   "n": 1,
+   "togi": 0
+  },
+  "equipOk": true,
+  "eq": "hayate",
+  "heroSw": "hayate",
+  "mods": {
+   "id": "hayate",
+   "tier": 1,
+   "pow": 1.11,
+   "win": 1,
+   "par": 1,
+   "dmg": 1,
+   "lab": {
+    "back": 1.1,
+    "kaze": 1.1,
+    "kuzushi": 1.1,
+    "iaigiri": 1.1
+   },
+   "heal": 0,
+   "tama": 0,
+   "ab": "waza",
+   "v": 0.1
+  },
+  "phase": "duel",
+  "mode": "retreat",
+  "calls": 110,
+  "tris": 90723,
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "unlock",
+  "before": {
+   "lock": true,
+   "text": "鍛冶場"
+  },
+  "open0": false,
+  "after": {
+   "lock": false,
+   "text": "鍛冶場"
+  },
+  "open1": true,
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "noskip_sure",
+  "struck": [
+   "kurozaya:0"
+  ],
+  "showSec": 4.381,
+  "frozeDuringShow": true,
+  "back3d": true,
+  "card": {
+   "cK": 120,
+   "tK": 1
+  },
+  "sureBtn": {
+   "shown": true,
+   "text": "確定の一振りを打つ玉鋼は要りません"
+  },
+  "struck2": true,
+  "sureShow": {
+   "sure": true,
+   "tier": 3,
+   "strikes": 1,
+   "text": "国宝刀確定120 振り 打った分が、この一振りになります"
+  },
+  "resText": "国宝刀確定星落としほしおとし新しく手に入れました威力×1.27使っている無銘より ＋0.27技の崩し＋20%戻るこの刀にする",
+  "after": {
+   "tK": 0,
+   "tama": 250,
+   "kokuho": [
+    "hoshiotoshi"
+   ],
+   "btnShown": false,
+   "noPick": true
+  },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "list_tiers",
+  "tiers": {
+   "hs": {
+    "samurai": 44,
+    "meito": 56,
+    "houtou": 84,
+    "kokuhou": 148,
+    "jingi": 214
+   },
+   "heads": [
+    "神器刀",
+    "国宝刀",
+    "宝刀",
+    "名刀",
+    "侍刀"
+   ],
+   "rows": 7,
+   "own": 7,
+   "unknown": 0,
+   "unownedDetail": true
+  },
+  "ok": true,
+  "errs": 0
+ }
+]
