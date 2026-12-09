@@ -10,7 +10,7 @@
 //   low＝ボスが構えた時の見上げる低い置き場（0.8 秒。相手が動き出したらすぐ戻す。entry が入っている時だけ）。?sk=low で切る。
 //   siege＝守りの区間（受け切るまで斬れない型）：受けるたびに相手の構えが段々崩れる（肩と頭が落ち、得物の先が下がり、腰が沈む）。字は出さない。最後の 1 回の前は大きくよろける。
 //          予兆と打ちの間は崩れを引く（相手の打ちの形＝合図を変えない。signs.js の崩れの姿勢と同じ引き方）。
-//   hibi＝守りの区間で、受けるたびに相手の得物の罅が 1 段ずつ進む（signs.js の得物の割れ＝R.signs の確かめ用の口 st.force に、崩しの値と受けた数の大きい方を渡す）。最後の 1 回の前は裂けが光る。
+//   hibi＝守りの区間で、受けるたびに相手の得物の罅が 1 段ずつ進む（signs.js の得物の割れ＝R.signs の確かめ用の口 st.force に、崩しの値と受けた数の大きい方を渡す）。光らせない（割れの形と、受けるたびに飛ぶ欠片だけ。値は 0.85 まで）。
 //   bosscam＝ボスの最後のとどめの間だけ、カメラを自分で置く（統括の B-5 の判定）：ボスの斜め前（主人公が来る側の横）から、ボスの体が画の 1/3 以上。刃が抜けて暗転が明けたら、同じ向きのまま寄る（切り返し）。
 //          膝から落ちるまで画に残し、刃が抜けて 0.4 秒で元のカメラへ返す。cam.js は触らない。
 //   描く物は足さない（既存の粒の置き場と、画面の合成の既存の値だけ）。光の跳ねは main.js の安全弁（設定「光」・1 秒に 2 回まで）を通った時だけ強める。画角とカメラは設定「動き」（cam.shK）に従う。
@@ -107,10 +107,10 @@ export function makeHeavy(o) {
     if (!H.siege || H.siege.e !== e) H.siege = { e, p: 0, v: 0, pw: 1, ph: 0 }; const G = H.siege, last = d.n === d.of - 1; G.p = clamp(d.n / (d.of - 1), 0, 1); hook(e); count('siege');
     const dir = dirOf(e); if (ride && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; fx.streak(lp, V().set(dir.x * 3, 0.5, dir.z * 3), null, 4 + 3 * d.n, 0.9, 0.35); if (last && fx.splash) fx.splash(lp, 20, 1.3); }
     if (last) shove('e', e, dir, 0.16, 0.25, 0, { hpY: -0.1, cr: PS * 0.3, hd: PS * 0.25 }); });   // 最後の 1 回の前：一度のけぞってから、深く崩れた構えへ
-  // 罅：受けた数 n、要る数 of。1 回ごとに 1 段（n÷(of−1)×0.92）。最後の 1 回の前は「とどめが入る」の光（ready）
-  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; { const q = clamp(d.n / (d.of - 1), 0, 1); H.hibi = { e, c: q * 0.92, g: 0.5 + 0.45 * q, ready: d.n >= d.of - 1 }; } count('hibi'); });   // g＝裂け目の光の段（1 回目から薄く光り、回を追って強く。最後の 1 回の前は「とどめが入る」の光）
+  // 罅：受けた数 n、要る数 of。1 回ごとに 1 段（0.2＋0.65×n÷(of−1)）。欠片は signs.js が値の跳びで飛ばす（既存）
+  R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('hibi')) return; const e = getEnemy(); if (!e || e.disposed) return; { const q = clamp(d.n / (d.of - 1), 0, 1); H.hibi = { e, c: 0.2 + 0.65 * q }; } count('hibi'); });   // 割れの値：1 回目 0.36 → 最後の 1 回の前 0.85。光らせない（金の光は「とどめが入る」の合図。守りの区間で出すと意味が壊れ、予兆の閃きも埋めた＝統括の B-7 の判定）   // g＝裂け目の光の段（1 回目から薄く光り、回を追って強く。最後の 1 回の前は「とどめが入る」の光）
   const hibiStep = () => { const G = R.signs && R.signs.st; if (!G) return; const B = H.hibi; if (!B || off('hibi') || B.e !== getEnemy() || B.e.disposed) { if (H.hibiOn) { G.force = null; H.hibiOn = false; } if (B && (B.e !== getEnemy() || B.e.disposed)) H.hibi = null; return; }
-    const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; G.force = [Math.max(po, B.c), B.ready || (en && en.st === 'broken')]; H.hibiOn = true; const rec = G.crack && G.crack.get(B.e); if (rec && !B.ready) rec.g = Math.max(rec.g || 0, B.g); };   // signs.js は光を毎コマ 0 へ寄せるので、段の値を毎コマ入れ直す
+    const en = R.state && R.state.enemy, po = en && isFinite(en.posture) ? en.posture : 0; const br = !!(en && en.st === 'broken'); G.force = [br ? Math.max(po, B.c) : Math.min(0.85, Math.max(po, B.c)), br]; H.hibiOn = true; };   // 守りの区間の間は 0.85 まで（0.86 を越えると signs.js が薄い光を付ける）。崩れきった時だけ既存の光   // signs.js は光を毎コマ 0 へ寄せるので、段の値を毎コマ入れ直す
   const siegeEnd = () => { if (H.siege) H.siege.p = 0; };
   R.bus.on('mod:release', siegeEnd); R.bus.on('mod:off', siegeEnd); R.bus.on('mod:on', () => { H.siege = null; });
   // ── entry：ボスの登場 ──
