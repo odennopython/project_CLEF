@@ -2,7 +2,7 @@
 //   保存：ステージ 1 クリア済み（鍛冶場が開く）・玉鋼 2000 を足す。
 //   1 ホーム → 入口「刀」→ 刀の一覧（行の数）→ 戻る
 //   2 ホーム → 入口「鍛冶場」→ 「一振り打つ」→ 演出（.kz-show）→ 飛ばす → 結果 → 戻る：玉鋼 −100、持ち物が増える、演出の後に 3D の tick が戻る
-//   3 「十振り打つ」→ 10 振り、玉鋼 −900、出た段の内訳
+//   3 「十振り打つ」→ 10 振り、玉鋼 −RULE.ten（800）、出た段の内訳
 //   4 玉鋼を 0 にして鍛冶場：打てない（玉鋼は減らない・演出は出ない）
 //   5 打った刀を装備 → ステージ 1 を始めて 5 秒：エラー 0、主人公の刀が装備と同じ
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
@@ -32,7 +32,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     await p.waitForTimeout(600); const s2 = await st(p);
     const tickBack = await p.evaluate(() => { const L = window.__slice, f0 = L.info && L.info.frame; L.tick(1 / 60, true); return !!L.info; });
     const spent = s0.tama - s1.tama, got = s1.ownN - s0.ownN;
-    log(k, { showOn, res, spent, got, closed, after: s2, tickBack, ok: showOn && !!res && spent === (n === 10 ? 900 : 100) && got === n && !s2.show && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
+    log(k, { showOn, res, spent, got, closed, after: s2, tickBack, ok: showOn && !!res && spent === (await p.evaluate((n) => { const R = window.RIDE.forge.RULE; return n === 10 ? R.ten : R.one; }, n)) && got === n && !s2.show && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   await forge('forge_1', '^一振り打つ', 1);
   await forge('forge_10', '^十振り打つ', 10);
   await step('forge_poor', async () => { await p.evaluate(() => { const R = window.RIDE; R.meta.spend(R.meta.tama(), 'qa'); }); const s0 = await st(p);
@@ -64,7 +64,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   // 8 選び札：国宝刀が開いた保存（1〜3 クリア）で、打った回数を 99 にして一振り → 札 1 枚 → 鍛冶場を開くと選び札 → 1 振り選んで受け取る
   await step('noskip_pick', async () => { const ini = init.replace('cleared: { 1: 1 }', 'cleared: { 1: 1, 2: 1, 3: 1 }');
     const { p: q, errs: e4 } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: ini }); await tick(q, 8); await q.waitForTimeout(900);
-    await q.evaluate(() => { const R = window.RIDE, P = R.swords.state(); R.meta.add('tama', 300, 'dev'); P.cK = 99; R.swords.save(); });
+    await q.evaluate(() => { const R = window.RIDE, P = R.swords.state(); R.meta.add('tama', 300, 'dev'); P.cK = R.forge.RULE.cardK - 1; R.swords.save();   /* 天井の 1 回前（RULE.cardK は docs/120 §0.1 で 80） */ });
     const f0 = await q.evaluate(() => window.__slice.renderer.info.render.frame);
     const r = await q.evaluate(() => { const x = window.RIDE.forge.buy(1); return x && x.ok ? x.res.map((s) => s.id + ':' + s.tier) : x; });
     const t0 = Date.now(); let resAt = null, froze = null;

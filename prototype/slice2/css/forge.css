@@ -117,3 +117,5 @@
 /* 触れる所：字だけの小さなボタン（見た目 36px）は、透明な広がりで 48px 以上にする（見た目は変えない。docs/112） */
 .kz-fg .more,.kz-fg .need .buy{position:relative}
 .kz-fg .more::after,.kz-fg .need .buy::after{content:'';position:absolute;left:-10px;right:-10px;top:-6px;bottom:-6px}
+.kz-rates .note.ceil{margin:-8px 0 6px;font-size:15px;color:var(--t1)}   /* 天井までの最大の回数と額（docs/120 §0.1） */
+.kz-rates .note.sub{margin:0 0 22px}

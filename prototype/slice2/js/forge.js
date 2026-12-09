@@ -13,8 +13,8 @@
 
   // ───────────────────────── 決まり（docs/110 §3。§8 の決定を優先） ─────────────────────────
   //   rate：段ごとの率（%）。解放前の段の率は侍刀に足す（§8 S-4）。画面の表も引きも rates() の一つの表から読む。
-  //   十振り 900 玉鋼・宝刀より上を 1 振り保証（§8 S-3。宝刀が鍛冶に入る前は名刀より上）。天井は戻らない式（§8 S-1・S-2）：国宝刀・神器刀が鍛冶に入ってから打った回数の通算で、100 回ごと・300 回ごとに選び札。
-  const RULE = { one: 100, ten: 900, rate: [60, 30, 8, 1.8, 0.2], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 100, cardJ: 300, refund: [10, 30, 100, 500, 1500] };
+  //   十振り 800 玉鋼（docs/120 §0.1。前は 900）・宝刀より上を 1 振り保証（§8 S-3。宝刀が鍛冶に入る前は名刀より上）。天井は戻らない式（§8 S-1・S-2）：国宝刀・神器刀が鍛冶に入ってから打った回数の通算で、100 回ごと・300 回ごとに選び札。
+  const RULE = { one: 100, ten: 800, rate: [60, 30, 8, 1.8, 0.2], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 80, cardJ: 300, refund: [10, 30, 100, 500, 1500] };
   const SG = () => R.stages;
   const cleared = (n) => { const S = SG(); return !!(S && S.cleared && S.cleared(n)) || !!D.unlockAll; };
   const tierOpen = (t) => RULE.open[t] === 0 || cleared(RULE.open[t]);
@@ -148,7 +148,7 @@
       rt.appendChild(btn('more', '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
       pity.innerHTML = tierOpen(3) ? `<span>あと <b>${leftK(P)}</b> 回で、国宝刀を 1 振り選べます</span><span class="gauge"><i style="width:${((RULE.cardK - leftK(P)) / RULE.cardK * 100).toFixed(1)}%"></i></span>`
         + (tierOpen(4) ? `<span class="j">あと ${leftJ(P)} 回で、神器刀を 1 振り選べます</span>` : '')
-        : '<span>国宝刀はステージ 3 をクリアすると出ます。そこから 100 回ごとに、国宝刀を 1 振り選べます。</span>';
+        : '<span>国宝刀はステージ 3 をクリアすると出ます。そこから ' + RULE.cardK + ' 回ごとに、国宝刀を 1 振り選べます。</span>';
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? `玉鋼があと ${fmt(RULE.one - t)} 足りません` : '';
       n10.textContent = t < RULE.ten ? `玉鋼があと ${fmt(RULE.ten - t)} 足りません` : `${W().TIERS[guardTier()].name}より上が 1 振り以上出ます`;
@@ -160,14 +160,23 @@
     return L;
   }
   // 出る割合（35 振り全部。1 振りあたりの割合は、段の割合をその段の振り数で割った物）
+  // 玉鋼 n を円に直す（上の側）：今の包み（R.meta.PACKS。アプリでは R.iap.packs から量が入る）のうち、玉鋼 1 つあたりがいちばん高い値段で数え、千円の単位で上に丸める。包みが無ければ出さない
+  const yenRough = (n) => { const Mm = M(), PK = Mm && (typeof Mm.yenPerTama === 'function' ? null : Mm.PACKS); let k = 0;
+    if (Mm && typeof Mm.yenPerTama === 'function') { try { k = +Mm.yenPerTama('max') || 0; } catch (e) { k = 0; } }   // 成長の担当の関数があれば、そちらを使う
+    else if (Array.isArray(PK)) for (const p of PK) { const t = (+p.tama || 0) + (+p.bonus || 0); if (t > 0 && +p.yen > 0) k = Math.max(k, p.yen / t); }
+    if (!(k > 0)) return ''; const y = Math.ceil(n * k / 1000) * 1000;
+    return y >= 10000 ? `${(y / 10000).toFixed(y % 10000 ? (y % 1000 ? 2 : 1) : 0).replace(/\.0+$/, '')} 万円` : `${fmt(y)} 円`; };
   function openRates() {
     const { body } = sheet('kz-rates', '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
-    body.appendChild($('p', 'note', `一振りごとの割合です。十振りでは、最後の一振りの前までに${g0}より上が出ていない時だけ、最後の一振りを${g0}より上から選び直します。`));
+    body.appendChild($('p', 'note', `一振りごとの割合です。十振り（玉鋼 ${fmt(RULE.ten)}）では、最後の一振りの前までに${g0}より上が出ていない時だけ、最後の一振りを${g0}より上から選び直します。`));
+    { const yk = yenRough(RULE.cardK * RULE.one), yj = yenRough(RULE.cardJ * RULE.one);   // 天井までの最大の額（docs/120 §0.1）。円は書き込まず、今の包みから出す
+      body.appendChild($('p', 'note ceil', `国宝刀の選び札まで最大 ${RULE.cardK} 回${yk ? `（約 ${yk}）` : ''}・神器刀の選び札まで最大 ${RULE.cardJ} 回${yj ? `（約 ${yj}）` : ''}`));
+      if (yk) body.appendChild($('p', 'note sub', `額は、一振りずつ打った時の玉鋼を、玉鋼 1 つあたりがいちばん高い包みの値段で数え、千円の単位で上に丸めた物です。打った回数の数えは、当たりが出ても戻りません。`)); }
     S.TIERS.forEach((T, t) => { const list = S.TABLE.filter((s) => s.tier === t), g = $('div', 'tier'); g.style.setProperty('--tc', T.ui);
       g.appendChild($('h3', '', `${mark(t)}<span>${T.name}</span><span class="p">${tierOpen(t) ? pct(r[t]) : 'まだ出ません'}</span>`));
       for (const s of list) g.appendChild($('div', 'rr', `<span>${s.name}</span><span class="p">${tierOpen(t) ? (r[t] / list.length).toFixed(2) + '%' : '—'}</span>`)); body.appendChild(g); });
   }
-  // 選び札：国宝刀（100 回ごと）・神器刀（300 回ごと）を 1 振り選ぶ
+  // 選び札：国宝刀（RULE.cardK＝80 回ごと）・神器刀（RULE.cardJ＝300 回ごと）を 1 振り選ぶ
   function openPick() {
     const S = W(), P = S.state(); if (P.tK + P.tJ <= 0) return; const tier = P.tJ > 0 ? 4 : 3;
     const { body, bar, close } = sheet('kz-pick', '選び札', '後で選ぶ'); let sel = null; const rows = [];
