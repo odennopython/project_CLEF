@@ -25,12 +25,13 @@ export const SHARED = U;
 U.uTex = { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 };   // 質感（docs/88・docs/78 §46）：輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（mat.js の uTex と同じ意味）
 U.uPole = { value: new THREE.Vector4(0, 0, 0, 0) }; U.uPoleCool = { value: new THREE.Color(0.02, 0.85, 0.85) };   // 色調の 2 極（grade.js が書く。docs/96）：x＝陰の色相を冷の極へ、y＝太陽と反対の縁に冷の極の細い光。0 で旧の見た目
 U.uDesat = { value: 0 }; U.uFlash = { value: new THREE.Color(0, 0, 0) }; U.uHit = { value: new THREE.Vector4(0, 1, 0, 0) }; U.uHitCol = { value: new THREE.Color(2.2, 1.9, 1.5) };   // 当たりの輪郭の光（clash.js、docs/101 §10）：xyz＝当たりの来た向き（世界）、w＝強さ。0 で何も足さない U.uEdge = { value: 0 }; U.uEdgeCol = { value: new THREE.Color(3.0, 2.2, 1.2) };
+U.uHam = { value: new THREE.Vector4(0, 0, 0, 0) }; U.uHam2 = { value: new THREE.Vector4(0, 0.14, 0.3, 0) }; U.uHamCol = { value: new THREE.Color(1, 1, 1) };   // 残心の刃文（swords.js、docs/126 §10）：x＝出す量 0〜1。既定 0＝前の見た目
 U.uCrack = { value: new THREE.Vector3(0, 0, 0) }; U.uBoard = { value: new THREE.Vector2(0, 0) };   // 得物の罅（x＝量 0〜1、y＝光る 0〜1、z＝時計）・板の帯の灯（x＝灯り、y＝暗み）。人物ごとに own で上書き（docs/100 §6、signs.js）。既定 0＝前の見た目
 U.uFxPos = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol = { value: new THREE.Color(0, 0, 0) }; U.uFxPos2 = { value: new THREE.Vector3(0, -99, 0) }; U.uFxCol2 = { value: new THREE.Color(0, 0, 0) }; U.uFxRad = { value: 2.5 };
 export function linkFx(MU) { for (const k of ['uFxPos', 'uFxCol', 'uFxPos2', 'uFxCol2', 'uFxRad']) U[k] = MU[k]; }
 export function ownUniforms() { return { uHeadPos: { value: new THREE.Vector3() }, uHeadR: { value: new THREE.Vector3(1, 0, 0) }, uHeadU: { value: new THREE.Vector3(0, 1, 0) }, uHeadF: { value: new THREE.Vector3(0, 0, 1) },
   uHeadSize: { value: 0.1 }, uThMap: { value: null }, uThRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uUseTh: { value: 0 }, uDrain: { value: 0 }, uDesat: { value: 0 }, uFlash: { value: new THREE.Color(0, 0, 0) }, uHit: { value: new THREE.Vector4(0, 1, 0, 0) }, uHitCol: { value: new THREE.Color(2.2, 1.9, 1.5) }, uEdge: { value: 0 }, uEdgeCol: { value: new THREE.Color(3.0, 2.2, 1.2) },
-  uCrack: { value: new THREE.Vector3(0, 0, 0) }, uBoard: { value: new THREE.Vector2(0, 0) } }; }
+  uCrack: { value: new THREE.Vector3(0, 0, 0) }, uBoard: { value: new THREE.Vector2(0, 0) }, uHam: { value: new THREE.Vector4(0, 0, 0, 0) }, uHam2: { value: new THREE.Vector4(0, 0.14, 0.3, 0) }, uHamCol: { value: new THREE.Color(1, 1, 1) } }; }
 
 const VERT = `
 #include <common>
@@ -112,6 +113,18 @@ uniform vec3 uCrack; uniform vec2 uBoard;
 varying float vCrkT, vCrkL;
 #endif
 vec3 sat(vec3 c, float k){ float g = dot(c, vec3(.3,.55,.15)); return max(vec3(0.), mix(vec3(g), c, k)); }
+// 残心の刃文（docs/126 §10）：uHam＝出す量・刃文の種類・種・波の強め（刃は数画素の幅なので、一覧の絵より波を大きくする）、uHam2＝浮かぶ光の位置 u・幅・地の明るさ・境の光の強さ、uHamCol＝地鉄の色。vUv＝（鍔元 0→切先 1、棟 −1→刃 +1。swords.js が主人公の刃にだけ書く）
+//   刃文の高さの式は swords.js の hamonF（刀の一覧の絵）と同じ＝一覧で見た刃文が、とどめの後の刀に出る
+uniform vec4 uHam, uHam2; uniform vec3 uHamCol;
+float hamonH(float k, float u, float sd){
+  if (k < .5) return .3 + .01*sin(u*40.);
+  if (k < 1.5) return .32 + .08*sin(u*9. + sd);
+  if (k < 2.5) { float p = fract(u*16. + sd); return .26 + .14*pow(sin(3.14159*p), .6); }
+  if (k < 3.5) { float p = fract(u*13. + sd); return .24 + .16*pow(sin(3.14159*p), 2.) + .06*pow(sin(3.14159*fract(p*2.)), 3.); }
+  if (k < 4.5) return .3 + .1*sin(u*11. + sd) + .07*sin(u*27. + sd*3.) + .05*(fract(sin(floor(u*18.)*127.1 + sd*311.7)*43758.5453) - .5);
+  if (k < 5.5) return .34 + .1*sin(u*14. + sd) + .06*sin(u*31.);
+  float p = fract(u*7. + sd); return .24 + .2*max(0., 1. - abs(p - .5)*3.2);
+}
 void main(){
   float uKind = floor(vKind + .5);
   #ifdef USE_CRK
@@ -221,6 +234,13 @@ void main(){
   }
   #endif
   if (uKind > 7.5 && uKind < 8.5) { col *= 1. - .75*uBoard.y; col += base*uBoard.x*1.7; }   // 板の裏の帯：自分の傷で暗くなり、深手では拍で明滅（signs.js）
+  if (uKind > 4.5 && uKind < 5.5 && uHam.x > .001) {   // 残心の刃文：白く飛んだ刃を、地（鋼の灰）と刃（明るい）に分け、境（刃文）を見せる。境の光が鍔元から切先へ 1 度浮かぶ（白い閃きは足さない＝値は 1 を越えない）
+    float hu = vUv.x, hv = vUv.y*.5 + .5, hh = clamp((.32 + (hamonH(uHam.y, hu, uHam.z) - .3)*uHam.w)*(hu > .88 ? .75 : 1.), .12, .78), bd = 1. - hh, aa = fwidth(hv)*1.1 + .015;
+    float ha = smoothstep(bd - aa, bd + aa, hv), shin = smoothstep(.34 - aa, .34 + aa, hv), sw = exp(-pow((hu - uHam2.x)/uHam2.y, 2.));
+    float nioi = exp(-pow((hv - bd)/(aa*1.6 + .04), 2.));
+    vec3 hc = mix(uHamCol*uHam2.z*mix(.6, 1., shin), uHamCol*.86, ha) + uHamCol*nioi*(.05 + uHam2.w*sw);
+    col = mix(col, min(hc, vec3(1.)), uHam.x);
+  }
   col = mix(vec3(dot(col, vec3(.2126,.7152,.0722))), col, 1. - uDesat);   // よろけ：色が少し抜ける
   col += uFlash;
   gl_FragColor = vec4(col, crkA > .5 ? 0. : -0.0006);   // 裂け目の光は人物の印を外す＝ブルームで遠目にもにじむ。α＝−0.0006：人物の印（post.js の bloom の入口で人物のにじみを弱める。水たまりは −0.002 未満、空は正なので混ざらない）

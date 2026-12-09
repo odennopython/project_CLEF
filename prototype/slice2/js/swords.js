@@ -133,8 +133,8 @@
   const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
   const gearOf = (c) => { const ms = c && c.meshes; if (!ms) return null; for (const m of ms) { const g = m && m.geometry, a = g && g.attributes; if (a && a.aKind && a.color && a.skinIndex && !(m.userData && m.userData.isLine)) { for (let i = 0; i < a.aKind.count; i++) if (a.aKind.getX(i) === 5) return m; } } return null; };
   // 遊びの中の刀の見え方（docs/126）。shape＝姿（長さ・身幅・反りを刀の表 sugata から。0 で元の形）、glow＝刃の光の倍、fit＝拵え（鍔・柄頭）の光の倍。比べる道具（tools/sw126_shots.js）が書き換える
-  //   suji＝残心の一筋（刀が大きく映る瞬間に、刃の上を光が 1 度走る。docs/126 §9）、jiha＝地と刃の塗り分け（比べた案。既定は 0）
-  const LOOK = { shape: 1, glow: 1, fit: 0, suji: 1, jiha: 0 };
+  //   suji＝残心の刃文（とどめの後の残心の間だけ、刃が地と刃に分かれて、その刀の刃文が見える。docs/126 §10。0 で出さない）
+  const LOOK = { shape: 1, glow: 1, fit: 0, suji: 1 };
   for (const k of Object.keys(LOOK)) if (Q.has('sw' + k) && isFinite(+Q.get('sw' + k))) LOOK[k] = +Q.get('sw' + k);   // 試す時：?swglow=12 など
   // 刃の頂点（aKind 5・手の骨）を、姿の表で作り替える：根（鍔元）から切先への軸に沿って長さ、刃の面の向きに身幅と反り。元の形は userData に取っておき、毎回そこから作る。輪郭線は同じ形を共有しているので一緒に変わる。描く回数・三角形は変わらない
   const reshape = (g, A, isBlade, uOf, sg, k) => {
@@ -148,12 +148,16 @@
     for (let i = 0; i < n; i++) if (isBlade(i)) { const r = perp(i); for (let a = 0; a < 3; a++) for (let c2 = 0; c2 < 3; c2++) Cv[a * 3 + c2] += r[1 + a] * r[1 + c2]; }
     let w = [ax[1], -ax[0], 0.3]; for (let it = 0; it < 24; it++) { const v = [Cv[0] * w[0] + Cv[1] * w[1] + Cv[2] * w[2], Cv[3] * w[0] + Cv[4] * w[1] + Cv[5] * w[2], Cv[6] * w[0] + Cv[7] * w[1] + Cv[8] * w[2]], m = Math.hypot(v[0], v[1], v[2]) || 1; w = [v[0] / m, v[1] / m, v[2] / m]; }
     let bow = 0, nm = 0; for (let i = 0; i < n; i++) if (isBlade(i)) { const u = uOf(i); if (u > 0.4 && u < 0.6) { const r = perp(i); bow += r[1] * w[0] + r[2] * w[1] + r[3] * w[2]; nm++; } } bow = nm ? bow / nm : 0;
-    const U = g.userData.swU || (g.userData.swU = new Float32Array(n)), PW = g.userData.swPw || (g.userData.swPw = new Float32Array(n)); let pwMax = 1e-9;
+    const U = g.userData.swU || (g.userData.swU = new Float32Array(n)), PW = g.userData.swPw || (g.userData.swPw = new Float32Array(n)), ring = {};
     const sgn = bow < 0 ? -1 : 1, lenK = 1 + (sg.len - 1) * k, wK = 1 + (sg.w - 1) * 1.6 * k, dBow = (sgn * sg.sori * 0.03 * L0 - bow) * k;
     for (let i = 0; i < n; i++) { if (!isBlade(i)) { pos.array[i * 3] = O[i * 3]; pos.array[i * 3 + 1] = O[i * 3 + 1]; pos.array[i * 3 + 2] = O[i * 3 + 2]; continue; }
-      const r = perp(i), u = Math.max(0, Math.min(1, r[0] / L0)), pw = r[1] * w[0] + r[2] * w[1] + r[3] * w[2]; U[i] = u; PW[i] = (pw - bow * Math.sin(Math.PI * u)) * sgn; if (Math.abs(PW[i]) > pwMax) pwMax = Math.abs(PW[i]); const add = pw * (wK - 1) + dBow * Math.sin(Math.PI * Math.min(1, u * 1.04));
+      const r = perp(i), u = Math.max(0, Math.min(1, r[0] / L0)), pw = r[1] * w[0] + r[2] * w[1] + r[3] * w[2]; U[i] = r[0] / L0; PW[i] = pw; const add = pw * (wK - 1) + dBow * Math.sin(Math.PI * Math.min(1, u * 1.04));
       for (let j = 0; j < 3; j++) pos.array[i * 3 + j] = b[j] + ax[j] * r[0] * lenK + r[1 + j] + w[j] * add; }
-    for (let i = 0; i < n; i++) { if (isBlade(i)) PW[i] /= pwMax; else { U[i] = -1; PW[i] = 0; } }   // U＝鍔元 0 → 切先 1、PW＝棟 −1 → 刃 +1（反りの外側が刃）
+    // U＝鍔元 0 → 切先 1、PW＝棟 −1 → 刃 +1（反りの外側が刃。輪切りごとに、幅の中心と半分の幅で割る）。uv に書く＝shade.js の残心の刃文が読む（元の uv は取っておく）
+    const uvA = A.uv; if (uvA && !g.userData.swUv) g.userData.swUv = Float32Array.from(uvA.array);
+    { const ord = []; for (let i = 0; i < n; i++) if (isBlade(i)) ord.push(i); ord.sort((x, y) => U[x] - U[y]); let k = 0, last = -9; for (const i of ord) { if (U[i] - last > 0.02) k++; last = U[i]; const q = ring[k] || (ring[k] = [1e9, -1e9]); if (PW[i] < q[0]) q[0] = PW[i]; if (PW[i] > q[1]) q[1] = PW[i]; ring['i' + i] = q; } }   // 輪切り＝軸に沿った位置が近い頂点の組
+    for (let i = 0; i < n; i++) { if (isBlade(i)) { const q = ring['i' + i], h = Math.max(1e-9, (q[1] - q[0]) / 2); PW[i] = Math.max(-1, Math.min(1, sgn * (PW[i] - (q[0] + q[1]) / 2) / h)); U[i] = Math.max(0, Math.min(1, U[i])); if (uvA) uvA.setXY(i, U[i], PW[i]); } else { U[i] = -1; PW[i] = 0; } }
+    if (uvA) uvA.needsUpdate = true;
     pos.needsUpdate = true; };
   const paint = (c, s) => {
     if (!c || c.disposed || !s) return false; const me = gearOf(c); if (!me) return false;
@@ -163,41 +167,35 @@
     const bi = (name) => { const nd = H && H.getRawBoneNode(name); return nd ? bones.indexOf(nd) : -1; };
     const hands = new Set([bi('rightHand'), bi('leftHand')].filter((x) => x >= 0)), spine = bi('spine');
     const T = TIERS[s.tier], st = linRGB(s.look.steel), ts = linRGB(s.look.tsuba), it = linRGB(s.look.ito), sy = linRGB(s.look.saya), hc = linRGB(T.heat), isHero = c === R.swords._hero, gl = T.glow * (isHero ? LOOK.glow : 0.7), fk = isHero && s.tier >= 2 ? 1 + LOOK.fit * (s.tier - 1) : 1;
-    const uv = A.uv; let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) if (kind.getX(i) === 5 && hands.has(si.getX(i))) { const x = uv ? uv.getX(i) : 0; if (x < lo) lo = x; if (x > hi) hi = x; }
+    const uv = A.uv, uv0 = g.userData.swUv, ux = (i) => (uv0 ? uv0[i * 2] : uv ? uv.getX(i) : 0); let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) if (kind.getX(i) === 5 && hands.has(si.getX(i))) { const x = ux(i); if (x < lo) lo = x; if (x > hi) hi = x; }
     for (let i = 0; i < n; i++) {
       const k = kind.getX(i), b = si.getX(i), o = [O[i * 3], O[i * 3 + 1], O[i * 3 + 2]]; let rgb = o;
-      if (k === 5 && hands.has(b)) { const u = uv && hi > lo ? (uv.getX(i) - lo) / (hi - lo) : 0.5, e = gl * (0.35 + 0.65 * u);   // 先ほど光る
+      if (k === 5 && hands.has(b)) { const u = uv && hi > lo ? (ux(i) - lo) / (hi - lo) : 0.5, e = gl * (0.35 + 0.65 * u);   // 先ほど光る
         rgb = [st[0] * 1.06 + hc[0] * e, st[1] * 1.06 + hc[1] * e, st[2] * 1.06 + hc[2] * e]; }
       else if (k === 0 && hands.has(b)) rgb = lum(o[0], o[1], o[2]) < 0.12 ? it : [ts[0] * fk, ts[1] * fk, ts[2] * fk];   // 握り（暗い）＝柄巻、明るい＝鍔・柄頭
       else if (k === 0 && b === spine && c.role === 'odachi') rgb = sy;   // 大太刀の背の鞘
       col.array[i * 3] = rgb[0]; col.array[i * 3 + 1] = rgb[1]; col.array[i * 3 + 2] = rgb[2];
     }
     col.needsUpdate = true;
-    if (isHero) { try { reshape(g, A, (i) => kind.getX(i) === 5 && hands.has(si.getX(i)), (i) => (uv && hi > lo ? (uv.getX(i) - lo) / (hi - lo) : 0.5), sugata(s), LOOK.shape); } catch (e) { if (!reshape.err) { reshape.err = 1; console.error('[swords] 姿', e); } } }
+    if (isHero) { try { reshape(g, A, (i) => kind.getX(i) === 5 && hands.has(si.getX(i)), (i) => (uv && hi > lo ? (ux(i) - lo) / (hi - lo) : 0.5), sugata(s), LOOK.shape); } catch (e) { if (!reshape.err) { reshape.err = 1; console.error('[swords] 姿', e); } } }
     // 刀の先の点（弧・軌跡・火花の出どころ）を、姿の長さに合わせる（docs/126 §8）。刃は握りから 0.11 の所に始まり 0.74 の長さ（nagi.js）＝握り→先の 0.87 が刃
     if (isHero && c.tip && c.grip) { if (!c._tip0) { const t0 = c._tip0 = c.tip, tg = t0(new (c.root.position.constructor)()).clone(); c.tip = (out) => { t0(out); const k = c._tipK || 0; if (k) { c.grip(tg); out.x += (out.x - tg.x) * k; out.y += (out.y - tg.y) * k; out.z += (out.z - tg.z) * k; } return out; }; }
       c._tipK = (sugata(s).len - 1) * LOOK.shape * (0.74 / 0.85);
       // 斬りの弧（fx.js の軌跡）だけは、長い刀でも元の長さのまま：先を伸ばすと弧が相手の体に掛かる量が増えた（S4 の cut+10 で隠れ率 0.115 → 0.132。docs/126 §8）。短い刀では弧も短くする
       if (!c.tipArc) c.tipArc = (out) => ((c._tipK || 0) < 0 ? c.tip(out) : c._tip0(out)); }
-    if (isHero && g.userData.swU) { const U = g.userData.swU, PW = g.userData.swPw, idx = []; for (let i = 0; i < n; i++) if (U[i] >= 0) { idx.push(i);
-        if (LOOK.jiha) { const x = Math.max(0, Math.min(1, (PW[i] - 0.1) / 0.8)), e = x * x * (3 - 2 * x), k = (1 - LOOK.jiha * (1 - JI[s.tier])) * (1 - e) + e; col.array[i * 3] *= k; col.array[i * 3 + 1] *= k; col.array[i * 3 + 2] *= k; } }
-      g.userData.swIdx = idx; g.userData.swBase = Float32Array.from(col.array); SUJI.on = false; }
+    if (isHero) hamSet(c, 0);
     c._sw = s.id; c._swTier = s.tier; return true;
   };
-  // 残心の一筋（docs/126 §9）：組の最後のとどめの後、刀を払って止めた所で、刃の上を鍔元から切先へ光が 1 度走る。刃の色の塗り替えだけ（描く物は増えない。弧や板は出さない＝隠れ率に関わらない）。
-  //   色は刀の地の色（steel）。白い閃き（弾きの合図）と紛れないよう、戦いが終わった残心の間だけ・主人公の刃の上だけ・強さは抑える。格で長さと強さ、刃文で筋の形（直刃＝一本、乱れ＝切れ切れ）が変わる。侍刀は出ない
-  const JI = [0.3, 0.16, 0.09, 0.055, 0.035];   // 地の沈み（格ごと）：棟から鎬までを地鉄の暗さへ、刃先は明るいまま＝地と刃の差が格で深くなる
-  const SUJI = { on: false, t: 0, wait: 0, n: 0 }, SUJI_T = [null, [0.6, 0.34, 0.07, 0.3], [1.0, 0.5, 0.09, 0.12], [1.6, 0.7, 0.11, 0.05], [2.2, 0.9, 0.13, 0.03]];   // 格ごと：光の強さ・走る秒・筋の幅（刃の長さの比）・地の沈み（小さいほど暗い）
-  const sujiGo = (wait) => { const s = BY[P.eq]; if (!LOOK.suji || !s || !SUJI_T[s.tier]) return false; SUJI.on = true; SUJI.t = 0; SUJI.wait = wait || 0; SUJI.n++; return true; };
-  const sujiTick = (hero, dt) => { if (!SUJI.on) return; const me = gearOf(hero), g = me && me.geometry, ud = g && g.userData, s = BY[P.eq], tp = s && SUJI_T[s.tier]; if (!ud || !ud.swBase || !ud.swIdx || !tp) { SUJI.on = false; return; }
-    if (SUJI.wait > 0) { SUJI.wait -= dt; return; } SUJI.t += dt; const col = g.attributes.color, B = ud.swBase, U = ud.swU, st = linRGB(s.look.steel), amp = tp[0] * LOOK.suji, dur = tp[1], sg = tp[2], tail = s.tier >= 4 ? 0.45 : 0.12, end = SUJI.t >= dur + tail;
-    const u0 = -0.15 + 1.3 * Math.min(1, SUJI.t / dur), mid = s.look.hamon === 'midare', fade = SUJI.t > dur ? Math.max(0, 1 - (SUJI.t - dur) / tail) : 1;
-    const dimIn = Math.min(1, SUJI.t / 0.09), deep = 1 - dimIn * (1 - tp[3]);   // 地が沈む（刀を返して、暗い空を映す）→ 光が鍔元から切先へ走り、通った所から元の明るさへ戻る
-    for (const i of ud.swIdx) { const u = U[i]; let e = 0, m = 1; if (!end) { const d = (u - u0) / sg; e = amp * Math.exp(-d * d) * fade; m = u > u0 ? deep : deep + (1 - deep) * Math.min(1, (u0 - u) / 0.22); if (SUJI.t > dur) m += (1 - m) * (1 - fade);
-        if (s.tier >= 4 && u < u0) e = Math.max(e, amp * 0.3 * fade);   // 神器刀：通った後に薄く残る
-        if (mid) e *= 0.5 + 0.5 * Math.sin(u * 26 + s.tier); }
-      col.array[i * 3] = B[i * 3] * m + st[0] * e; col.array[i * 3 + 1] = B[i * 3 + 1] * m + st[1] * e; col.array[i * 3 + 2] = B[i * 3 + 2] * m + st[2] * e; }
-    col.needsUpdate = true; if (end) SUJI.on = false; };
+  // 残心の刃文（docs/126 §10）：組の最後のとどめの後、刀を払って止めた間だけ、白く飛んだ刃を地（鋼の灰）と刃（明るい）に分け、その刀の刃文（一覧の絵と同じ式）を見せる。境の光が鍔元から切先へ 1 度浮かぶ。
+  //   shade.js の刃の色を uniform で切り替えるだけ（描く物は増えない。弧や板は出さない＝隠れ率に関わらない）。白い閃きは足さない（値は 1 を越えない）。格で、地の沈み（地と刃の差）と境の光の強さが変わる。刃文の形は刀ごと
+  const HAM_K = { sugu: 0, notare: 1, gunome: 2, choji: 3, midare: 4, hitatsura: 5, fuji: 6 }, HAM_T = [[0.4, 0.25], [0.34, 0.45], [0.28, 0.65], [0.23, 0.85], [0.19, 1.0]];   // 格ごと：地の明るさ・境の光の強さ
+  const SUJI = { on: false, t: 0, wait: 0, n: 0, dur: 1.05, hold: 0 };
+  const hamSet = (c, amt, u0) => { const o = c && c.own, s = BY[P.eq]; if (!o || !o.uHam || !s) return false; const tp = HAM_T[s.tier] || HAM_T[0], st = linRGB(s.look.steel);
+    o.uHam.value.set(amt, HAM_K[s.look.hamon] || 0, (s.i || 0) * 1.37, 1.7); o.uHam2.value.set(u0 == null ? -9 : u0, 0.16, tp[0], tp[1]); o.uHamCol.value.setRGB(st[0], st[1], st[2]); return true; };
+  const sujiGo = (wait, dur) => { if (!LOOK.suji || !BY[P.eq]) return false; SUJI.on = true; SUJI.t = 0; SUJI.wait = wait || 0; SUJI.dur = dur || 1.05; SUJI.n++; return true; };
+  const sujiTick = (hero, dt) => { if (SUJI.hold) { hamSet(hero, SUJI.hold, SUJI.holdU); return; } if (!SUJI.on) return; if (SUJI.wait > 0) { SUJI.wait -= dt; return; } SUJI.t += dt;
+    const t = SUJI.t, D = SUJI.dur, amt = LOOK.suji * Math.min(1, t / 0.14, Math.max(0, (D - t) / 0.25)), u0 = -0.2 + 1.4 * Math.min(1, Math.max(0, (t - 0.18) / 0.6));
+    if (t >= D) { SUJI.on = false; hamSet(hero, 0); } else hamSet(hero, amt * amt * (3 - 2 * amt), u0); };
 
   // 毎コマ（home.js の frame に重ねる＝main.js・arms.js を触らない）：主人公と相手の刀の塗り、宝刀より上の粒、相手の刀の割り当て
   let fr = 0, Vc = null, Cc = null; const motes = { hero: 0, foe: 0 };
@@ -237,7 +235,7 @@
 
   // ───────────────────────── 命の戻り・玉鋼の取り分（出来事から。combat.js の行を増やさない） ─────────────────────────
   if (R.bus) R.bus.on('k', (ev) => { const m = MODS || makeMods(); if (!ev) return;
-    if (ev.type === 'issen' && ev.final) { let boss = false; try { const Sm = R.combat.sim(), F = R.combat.FIGHTS; boss = !!(Sm && F && F[Sm.ei] && F[Sm.ei].boss); } catch (e) { /* */ } sujiGo(boss ? 1.3 : 0.55); }   // ボスは寄りのカメラが戻ってから
+    if (ev.type === 'issen' && ev.final) { let boss = false; try { const Sm = R.combat.sim(), F = R.combat.FIGHTS; boss = !!(Sm && F && F[Sm.ei] && F[Sm.ei].boss); } catch (e) { /* */ } sujiGo(boss ? 1.25 : 0.6, boss ? 1.3 : 1.4); }   // ボスは寄りのカメラが戻ってから
     if (m.heal && (ev.type === 'parry' || ev.type === 'perfect')) { const Sm = R.combat && R.combat.sim && R.combat.sim(); if (Sm && Sm.p) Sm.p.P = Math.max(0, Sm.p.P - (ev.type === 'perfect' ? Math.round(m.heal * 1.6) : m.heal)); }
     if (m.tama && ev.type === 'finish' && R.meta && typeof R.meta.add === 'function') { try { R.meta.add('tama', m.tama, 'sword:' + m.id); } catch (e) { /* 無くても遊べる */ } } });
 
@@ -426,7 +424,7 @@
     get: (id) => BY[id] || null,
     tierOf: (id) => (BY[id] ? TIERS[BY[id].tier] : null),
     owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
-    LOOK, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n }),
+    LOOK, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n }), hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },
