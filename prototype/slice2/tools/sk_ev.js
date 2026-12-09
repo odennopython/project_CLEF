@@ -4,7 +4,7 @@
 const { open, launch } = require('./harness'), fs = require('fs'), path = require('path');
 (async () => { const [OUT, q0, EV0, EV1, POST = '60', MAX = '6000'] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
   const b = await launch(), { p, errs } = await open(b, 390, 844, 1, `autostart&bot=${process.env.BOT || 'human'}&seed=7&fresh&q=high&noteach${q0 ? '&' + q0 : ''}`);
-  await p.evaluate(([a, c]) => { const L = window.__slice, B = L.R.bus; L._hit = {}; for (const s of [a, c]) { const i = s.lastIndexOf(':'), nm = s.slice(0, i), kind = s.slice(i + 1); B.on(nm, (d) => { if (d && (d.kind === kind || d.type === kind)) L._hit[s] = (L._hit[s] || 0) + 1; }); } }, [EV0, EV1]);
+  await p.evaluate(([a, c]) => { const L = window.__slice, B = L.R.bus; L._hit = {}; for (const s of [...new Set([a, c])]) { const i = s.lastIndexOf(':'), nm = s.slice(0, i), kind = s.slice(i + 1); B.on(nm, (d) => { if (d && (d.kind === kind || d.type === kind)) L._hit[s] = (L._hit[s] || 0) + 1; }); } }, [EV0, EV1]);
   const N0 = +(process.env.N0 || 1), N1 = +(process.env.N1 || 1);   // 何回目の出来事で始める・合わせるか（N0・N1。既定は 1 回目）
   let f = 0, on = false, at = -1, imgs = [], rows = [];
   while (f < +MAX) { while (await p.evaluate(() => Object.keys(window.__slice.building || {}).length > 0)) await new Promise((ok) => setTimeout(ok, 250));

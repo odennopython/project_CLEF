@@ -50,8 +50,9 @@ export function makeHeavy(o) {
   // 守りの区間の崩れ（siege）：p＝受けた数÷要る数。v は p へ 0.25 秒で寄る。pw＝予兆・打ちの間は 0 へ（合図の形を変えない）
   const PRED = /^rv_.*_[ts][A-Z]*$|^k_|^intro$/;
   const siegePose = (c, P, dt) => { const G = H.siege; if (!G || G.e !== c) return; const bad = PRED.test(c.animRaw || c.anim || ''); G.pw += ((bad ? 0 : 1) - G.pw) * (1 - Math.exp(-Math.max(0, dt) * (bad ? 14 : 3)));
-    G.v += (G.p - G.v) * (1 - Math.exp(-Math.max(0, dt) / 0.25)); const k = G.v * G.pw; if (k < 0.01) return; G.ph += Math.max(0, dt) * Math.PI * 2 * (0.6 + 0.9 * G.v); const br = Math.sin(G.ph) * k;
-    P.hp[1] -= 0.16 * k + 0.015 * br; P.cr[1] -= PS * (0.34 * k + 0.04 * br); P.hd[1] -= PS * 0.3 * k; P.rh[1] = Math.max(0.15, P.rh[1] - 0.42 * k); P.lh[1] = Math.max(0.15, P.lh[1] - 0.3 * k); };
+    G.v += (G.p - G.v) * (1 - Math.exp(-Math.max(0, dt) / 0.25)); const v = G.v, k = v * G.pw; if (v < 0.01) return; G.ph += Math.max(0, dt) * Math.PI * 2 * (0.6 + 0.9 * v); const br = Math.sin(G.ph) * v;
+    // 腰の沈み・上体と頭の落ちは、打ちの間も残す（相手は守りの区間の間ほぼ打ち続けるので、引くと何も見えなかった）。得物と手の下がりだけ、予兆と打ちの間は引く（合図＝得物の動きは変えない）
+    P.hp[1] -= 0.26 * v + 0.02 * br; P.cr[1] -= PS * (0.4 * v + 0.05 * br); P.hd[1] -= PS * 0.35 * v; P.rh[1] = Math.max(0.15, P.rh[1] - 0.42 * k); P.lh[1] = Math.max(0.15, P.lh[1] - 0.3 * k); };
   const hook = (c) => { if (!c || c.poseMod === c._skPose) return; const inner = c.poseMod; c._skPose = (P, dt) => { if (inner) inner(P, dt); try { poseOf(c, P); siegePose(c, P, dt); } catch (er) { /* 姿勢の足しが無くても進む */ } }; c.poseMod = c._skPose; };
   // 路面の擦れ：押された足元から、押された向きの逆へ短い線（既存の粒の置き場）
   const skid = (c, dir, n, k) => { if (!fx.streak || !ride) return; const lp = ride.worldToLocal(c.root.getWorldPosition(V())); lp.y = 0.03; const d = dir.clone().multiplyScalar(-k); fx.streak(lp, V().set(d.x, 0.35, d.z), null, n, 0.5, 0.3); };
@@ -94,7 +95,7 @@ export function makeHeavy(o) {
       if (big && fx.splash) fx.splash(lp, 30, 1.5); if (big && fx.motes) fx.motes(lp.clone().add(V().set(0, 0.8, 0)), 14, null, 0.7); } };
   // ── siege：守りの区間。mod:count（n＝受けた数、of＝要る数）ごとに崩れを 1 段進める。最後の 1 回の前（n＝of−1）は大きくよろけ、足元の粒を増やす ──
   R.bus.on('mod:count', (d) => { if (!d || !(d.of > 1) || off('siege')) return; const e = getEnemy(); if (!e || e.disposed) return;
-    if (!H.siege || H.siege.e !== e) H.siege = { e, p: 0, v: 0, pw: 1, ph: 0 }; const G = H.siege, last = d.n === d.of - 1; G.p = clamp(d.n / d.of, 0, 1) * (last ? 1 : 0.85); hook(e); count('siege');
+    if (!H.siege || H.siege.e !== e) H.siege = { e, p: 0, v: 0, pw: 1, ph: 0 }; const G = H.siege, last = d.n === d.of - 1; G.p = clamp(d.n / (d.of - 1), 0, 1); hook(e); count('siege');
     const dir = dirOf(e); if (ride && fx.streak) { const lp = ride.worldToLocal(e.root.getWorldPosition(V())); lp.y = 0.03; fx.streak(lp, V().set(dir.x * 3, 0.5, dir.z * 3), null, 4 + 3 * d.n, 0.9, 0.35); if (last && fx.splash) fx.splash(lp, 20, 1.3); }
     if (last) shove('e', e, dir, 0.16, 0.25, 0, { hpY: -0.1, cr: PS * 0.3, hd: PS * 0.25 }); });   // 最後の 1 回の前：一度のけぞってから、深く崩れた構えへ
   const siegeEnd = () => { if (H.siege) H.siege.p = 0; };
