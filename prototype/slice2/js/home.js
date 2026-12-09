@@ -328,7 +328,7 @@
     const pp = $('a', 'act press', '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
     body.appendChild(grp('記録', erI,
       item('クレジット', btn('act', '見る', () => openCredits(), { snd: 'ui_move' })),
-      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item('終幕', btn('act', '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホームを読み直す（曲を戻す）
+      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item('終幕', btn('act', '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
       item('プライバシーポリシー', pp)));
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
@@ -539,7 +539,11 @@
   let cardDone = false;
   { let f = false; try { f = sessionStorage.getItem('kz.card') === '1'; sessionStorage.removeItem('kz.card'); } catch (e) { /* */ } if (f && Q.has('stage') && !Q.has('card')) Q.set('card', '1'); }
   H.title = (cb) => {
-    const L = (Q.has('card') && !cardDone) ? (cardDone = true, card(cb)) : (homeEl = home(cb));
+    if (Q.has('ending') && Q.get('stage') === '5') {   // 設定の「終幕を見る」の読み直し先（docs/125 §16）：ホームも章の札も出さず、起動の一枚目が退く時に終幕（3D）を流し、終えたらホームへ。戦いは始めない＝進み・玉鋼・経験値・記録は変わらない
+      const go = () => { const s5 = R.s5; if (s5 && s5.playEnding) s5.playEnding(() => leaveTo(homeUrl()), { skip: true, replay: true }); else leaveTo(homeUrl()); };
+      if (SP.done) go(); else H._afterSplash = go; return layer('ending', 'kz-endrep');
+    }
+    const L =(Q.has('card') && !cardDone) ? (cardDone = true, card(cb)) : (homeEl = home(cb));
     if (!SP.done) { L.classList.remove('in'); const f = () => requestAnimationFrame(() => L.classList.add('in')); H._afterSplash = f; }   // 起動の一枚目が退く時に、題名の下へ操作が入る
     return L;
   };
