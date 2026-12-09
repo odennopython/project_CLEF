@@ -35,6 +35,7 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz button,#splash button{-webkit-appearance:none;appearance:none;background:none;border:0;margin:0;padding:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-align:left}
 .kz{position:absolute;inset:0;color:var(--t1);font-family:var(--f-min);font-feature-settings:'palt' 1;-webkit-font-smoothing:antialiased;pointer-events:auto}
 .kz [hidden]{display:none!important}
+.kz .num{font-family:var(--f-got);font-weight:500;font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1,'palt' 0;letter-spacing:.02em}   /* 数える数字：ゴシック・幅を揃える（docs/112 §2.7） */
 .kz .press{transition:opacity var(--d1) var(--e-out),transform var(--d2) var(--e-out)}
 .kz .press.down{opacity:.5;transform:translateX(2px)}
 .kz .dis{opacity:.32;pointer-events:none}
@@ -65,23 +66,53 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 /* 題名（起動の一枚目・ホーム・章の札で同じ位置）：右上に縦組み。輪郭（tools/brand_build.py）なので書体を待たない */
 .logo{position:absolute;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 4px);height:clamp(128px,19.5vh,184px);width:auto;fill:var(--paper);filter:drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38));overflow:visible}
 .logo .lg-l{opacity:.78}
-#splash .logo{opacity:0;animation:kzLogoIn 1200ms var(--e-out) 80ms forwards}
+#splash .logo{top:calc(var(--top) + 60px);opacity:0;animation:kzLogoIn 1200ms var(--e-out) 80ms forwards}
 @keyframes kzLogoIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .kz .logo{position:absolute}
 
-/* ── ホーム ── */
-.kz-home .scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(var(--ink-rgb),.34) 0%,rgba(var(--ink-rgb),0) 30%,rgba(var(--ink-rgb),0) 56%,rgba(var(--ink-rgb),.42) 80%,rgba(var(--ink-rgb),.66) 100%)}
-.kz-home .menu{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 18px)}
-.kz-over{display:flex;align-items:center;font-size:12px;line-height:1;letter-spacing:.26em;color:var(--t2);height:20px;white-space:nowrap}
-.kz-over .n{font-size:13px;color:var(--t1);letter-spacing:0}
-.kz-over .s{width:18px;height:1px;background:var(--hair);margin:0 12px}
-.kz-over .tm{margin-left:14px;color:var(--t3);letter-spacing:.2em}
-.kz-home .primary{display:flex;align-items:center;width:100%;height:68px;font-size:27px;font-weight:500;letter-spacing:.16em;color:var(--t1);text-shadow:0 1px 16px rgba(var(--ink-rgb),.4)}
-.kz-home .subs{display:flex;gap:30px;margin-top:2px}
-.kz-home .subs button{height:44px;min-width:44px;font-size:15px;letter-spacing:.2em;color:var(--t2)}
-.kz-home .ticks{margin:2px 0 6px}
+/* ── ホーム（docs/110 §8）：左上＝Lv・経験値の線・玉鋼、右上＝設定の印、下＝今のステージ → 主の操作 → 入口の列 → 鍵の開け方 ── */
+.kz-home .scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(var(--ink-rgb),.62) 0%,rgba(var(--ink-rgb),.34) 13%,rgba(var(--ink-rgb),0) 36%,rgba(var(--ink-rgb),0) 58%,rgba(var(--ink-rgb),.5) 74%,rgba(var(--ink-rgb),.82) 100%)}
+.kz-home .scrim::after{content:'';position:absolute;right:0;top:0;width:62%;height:44%;background:radial-gradient(ellipse 70% 60% at 78% 36%,rgba(var(--ink-rgb),.34),rgba(var(--ink-rgb),0) 72%)}   /* 題名の後ろ：昼の雲の上でも字が溶けない（docs/113 A-3） */
+.kz-home .top{position:absolute;left:var(--gut);right:calc(var(--gutR) - 10px);top:calc(var(--top) - 4px);height:48px;display:flex;align-items:center;justify-content:space-between;text-shadow:0 1px 10px rgba(var(--ink-rgb),.7)}
+.kz-home .stat{display:flex;align-items:center;gap:22px}
+.kz-home .stat .lv{position:relative;display:flex;align-items:baseline;gap:6px;height:48px;line-height:40px;min-width:76px}
+.kz-home .stat .lv .l{font-size:14px;letter-spacing:.06em;color:var(--t2)}
+.kz-home .stat .lv .num{font-size:21px;color:var(--t1)}
+.kz-home .stat .xp{position:absolute;left:0;right:0;bottom:7px;height:3px;border-radius:1.5px;background:rgba(var(--paper-rgb),.3);overflow:hidden;box-shadow:0 0 0 1px rgba(var(--ink-rgb),.35)}
+.kz-home .stat .xp i{position:absolute;inset:0;background:var(--gold);transform-origin:0 50%}
+.kz-home .stat .tama{display:flex;align-items:center;gap:7px;height:48px;min-width:48px}
+.kz-home .stat .tama .ic{width:22px;height:22px;color:var(--gold);filter:drop-shadow(0 1px 4px rgba(var(--ink-rgb),.7))}
+.kz-home .stat .tama .ic svg,.kz-home .cfg svg,.kz-home .ent .ic svg{display:block;width:100%;height:100%}
+.kz-home .stat .tama .num{font-size:19px;color:var(--t1)}
+.kz-home .stat .tama .plus{position:relative;width:18px;height:18px;margin-left:3px;border-radius:50%;border:1px solid var(--t2);box-sizing:border-box}
+.kz-home .stat .tama .plus::before,.kz-home .stat .tama .plus::after{content:'';position:absolute;left:4px;right:4px;top:50%;height:1px;margin-top:-.5px;background:var(--t1)}
+.kz-home .stat .tama .plus::after{transform:rotate(90deg)}
+.kz-home .cfg{width:48px;height:48px;padding:12px;box-sizing:border-box;color:var(--t1);filter:drop-shadow(0 1px 5px rgba(var(--ink-rgb),.8))}
+.kz-home .logo{top:calc(var(--top) + 60px)}
+.kz-home .menu{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 8px);text-shadow:0 1px 10px rgba(var(--ink-rgb),.6)}
+.kz-over{display:flex;align-items:baseline;gap:12px;height:24px;line-height:24px;white-space:nowrap;color:var(--t2)}
+.kz-over .n{font-size:14px;letter-spacing:.08em;color:var(--t1)}
+.kz-over .t{font-size:16px;letter-spacing:.14em;color:var(--t1)}
+.kz-over .tm{font-size:13px;letter-spacing:.14em;color:var(--t2)}
+.kz-home .prog{display:flex;align-items:center;gap:12px;height:24px}
+.kz-home .prog .pn,.kz-pause .prog .pn{font-family:var(--f-got);font-size:13px;letter-spacing:.04em;color:var(--t2)}
+.kz-home .prog .pn .num,.kz-pause .prog .pn .num{font-size:16px;color:var(--t1);margin-right:1px}
+.kz-home .primary{display:flex;align-items:center;width:100%;height:62px;font-size:28px;font-weight:600;letter-spacing:.16em;color:var(--t1);text-shadow:0 1px 16px rgba(var(--ink-rgb),.5)}
+.kz-home .primary small,.kz-pause .primary small,.kz-lose .again small{flex:none;margin-left:12px;font-family:var(--f-got);font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--t2)}
+/* 入口の列：印と名前。左端は上の字と同じ線に乗る。上の細い線で「ここから下は行き先」を分ける */
+.kz-home .ents{display:flex;margin-top:4px;padding-top:6px;border-top:1px solid var(--hair)}
+.kz-home .ent{position:relative;flex:1 1 0;min-width:0;height:68px;display:flex;flex-direction:column;justify-content:center;gap:7px;color:var(--t1)}
+.kz-home .ent .ic{position:relative;width:26px;height:26px;filter:drop-shadow(0 1px 4px rgba(var(--ink-rgb),.7))}
+.kz-home .ent .nm{font-size:15px;line-height:1;letter-spacing:.12em;white-space:nowrap}
+.kz-home .ent .new{position:absolute;right:-7px;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--beni)}
+.kz-home .ent.lock .ic,.kz-home .ent.lock .nm{opacity:.4}
+.kz-home .lockhint{margin:2px 0 0;font-family:var(--f-got);font-size:13px;line-height:1.6;letter-spacing:.04em;color:var(--t2)}
+.kz-home .lockhint b{font-family:var(--f-min);font-weight:500;letter-spacing:.12em;color:var(--t1);margin-right:.9em}
+.kz-home .lockhint.flash{animation:kzHint 900ms var(--e-out)}
+@keyframes kzHint{0%{color:var(--paper);transform:translateX(4px)}100%{color:var(--t2);transform:none}}
 .kz-home.go .menu>*{transition:transform 560ms cubic-bezier(.55,0,.8,.3),opacity 460ms cubic-bezier(.55,0,.8,.3),filter 560ms;transform:translateX(46px);opacity:0;filter:blur(3px)}
-.kz-home.go .menu>*:nth-child(2){transition-delay:40ms}.kz-home.go .menu>*:nth-child(3){transition-delay:70ms}.kz-home.go .menu>*:nth-child(4){transition-delay:100ms}
+.kz-home.go .menu>*:nth-child(2){transition-delay:40ms}.kz-home.go .menu>*:nth-child(3){transition-delay:70ms}.kz-home.go .menu>*:nth-child(4){transition-delay:100ms}.kz-home.go .menu>*:nth-child(n+5){transition-delay:120ms}
+.kz-home.go .top{transition:opacity 360ms var(--e-in);opacity:0}
 .kz-home.go .logo{transition:transform 820ms cubic-bezier(.4,0,.7,.4),opacity 700ms cubic-bezier(.5,0,.75,.3) 60ms,filter 820ms;transform:translate(18px,-22px);opacity:0;filter:blur(5px) drop-shadow(0 1px 14px rgba(var(--ink-rgb),.38))}
 .kz-home.go .scrim{transition:opacity 700ms;opacity:0}
 

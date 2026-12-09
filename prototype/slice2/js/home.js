@@ -112,26 +112,84 @@
     if (!fi) { if (cb && cb.onStart) cb.onStart(); return; }
     const C = R.combat, S = SG(); if (S && typeof S.prepare === 'function') S.prepare(fi, () => C.gotoDuel(fi)); else C.gotoDuel(fi); };
 
+  // ───────────────────────── 印（この作品の線で描いた SVG。絵文字・汎用のアイコン集は使わない＝docs/112 §3.3） ─────────────────────────
+  const IC = (body, o) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${(o && o.w) || 1.3}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const ICON = {
+    swords: IC('<path d="M3.6 20.4l3.5-3.5"/><path d="M5.3 14.9l3.8 3.8"/><path d="M7.7 16.3C12.6 13 17.6 8.2 20.6 3.2c-1.6 5.6-6 11-11.5 14.5"/>'),   // 刀：柄・鍔・反った刃
+    forge: IC('<path d="M4 12.6h10.6l5.4-1.8v2.6c-2.3.2-3.8 1.4-4.4 3.2H9.2c-.5-1.9-2.2-3.4-5.2-4z"/><path d="M7.4 20.6h9.8M12.4 16.6v4"/><path d="M6.2 3.4l6.4 1.9-.9 3-6.4-1.9z"/><path d="M12.2 6.8l4.6 1.4"/>'),   // 鍛冶場：金床と鎚
+    dojo: IC('<path d="M12 8.4v12.2"/><circle cx="12" cy="5.6" r="2.4"/><path d="M5.6 11h12.8M12 15.2l5 2.2"/><path d="M8 20.6h8"/>'),   // 修練：木人
+    stage: IC('<path d="M5 20.4c5.4-1.6 2.6-6.4 7.2-8.2 3.8-1.5 5.6-3.4 6.4-7"/><circle cx="5" cy="20.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="12.2" cy="12.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.6" cy="5.2" r="1.9"/>'),   // ステージ：節のある道（ステージ選択の道と同じ形）
+    cfg: IC('<path d="M4 7h9M17.4 7H20M4 12h2.6M11 12h9M4 17h10M18.4 17H20"/><circle cx="15.2" cy="7" r="2.1"/><circle cx="8.8" cy="12" r="2.1"/><circle cx="16.2" cy="17" r="2.1"/>'),   // 設定：音量の線と玉（設定の画面の部品と同じ形）
+    tama: IC('<path d="M3.6 13.8l3-6.6 6.8-3.4 6.6 4.8-1.2 8.2-7.6 3.6z"/><path d="M6.6 7.2l5.6 4.6 7.8-3.2M12.2 11.8l-1 8.6M3.6 13.8l8.6-2" opacity=".6"/>'),   // 玉鋼：鋼の塊（全画面で同じ印を使う。R.home.icon.tama）
+    dot: IC('<circle cx="12" cy="12" r="3.2"/>'),
+  };
+  H.icon = ICON;
+  const fmt = (v) => (Math.round(+v) || 0).toLocaleString('en-US');   // 1,000 以上は桁区切り（docs/112 §2.7）
+  const val = (v) => (typeof v === 'function' ? v() : v);
+
+  // ───────────────────────── ホームの入口（docs/110 §8：刀・鍛冶場・修練・ステージ）─────────────────────────
+  //   各担当は R.home.addEntry({ id, label, order, locked, lockHint, onOpen }) で足す。同じ id は差し替え。order の小さい順に左から並ぶ（刀 10・鍛冶場 20・修練 30・ステージ 40）。
+  //   locked・lockHint・label・badge・hidden は、値でも関数でもよい（関数ならホームを描くたびに読む＝クリアの後に開く）。icon は 24×24 の SVG の文字列（省けば id の印：swords・forge・dojo・stage）。
+  //   鍵の掛かった入口は薄く出し、押すと下の 1 行に開け方（lockHint）が出る。onOpen({ from: 'home' }) の中では R.home.sheet() で同じ文法の画面を作れる。
+  const ENT = [];
+  H.addEntry = (e) => { if (!e || !e.id) return null; const o = Object.assign({ order: 50 }, e), i = ENT.findIndex((x) => x.id === o.id); if (i >= 0) ENT[i] = o; else ENT.push(o);
+    ENT.sort((x, y) => (x.order - y.order) || (x.id < y.id ? -1 : 1)); if (homeEl && homeEl._refresh) homeEl._refresh(); return o; };
+  H.removeEntry = (id) => { const i = ENT.findIndex((x) => x.id === id); if (i >= 0) ENT.splice(i, 1); if (homeEl && homeEl._refresh) homeEl._refresh(); };
+  H.entries = () => ENT.slice();
+  H.refresh = () => { if (homeEl && homeEl._refresh) homeEl._refresh(); };
+
+  // ── 成長の値（R.meta、docs/110 §7）：あれば読む。無ければ隠す。経験値の線は R.meta.xpRate()（0〜1）か、xp() と need()／xpNeed()／next() の比 ──
+  const metaRead = () => { const M = R.meta; if (!M || typeof M.lv !== 'function') return null;
+    try { const o = { lv: M.lv() | 0, tama: typeof M.tama === 'function' ? +M.tama() : null, rate: null };
+      if (typeof M.xpRate === 'function') o.rate = +M.xpRate();
+      else if (typeof M.xp === 'function') { const x = M.xp(); if (x && typeof x === 'object') { const c = +(x.cur != null ? x.cur : x.now != null ? x.now : x.xp), nd = +(x.need != null ? x.need : x.next != null ? x.next : x.max); if (nd > 0) o.rate = c / nd; }
+        else { const f = ['need', 'xpNeed', 'next', 'xpNext'].find((k) => typeof M[k] === 'function'), nd = f ? +M[f]() : 0; if (nd > 0) o.rate = +x / nd; } }
+      if (o.rate != null) o.rate = isFinite(o.rate) ? clamp(o.rate, 0, 1) : null; if (o.tama != null && !isFinite(o.tama)) o.tama = null; return o; } catch (e) { return null; } };
+  // 玉鋼を買う画面：成長の担当の口（R.meta.openShop／R.shop.open）があればそれを。まだ無い間は仮の一枚
+  H.openShop = (from) => { const M = R.meta, own = M && typeof M.openShop === 'function' ? M : R.shop && typeof R.shop.open === 'function' ? R.shop : null;
+    if (own) { try { (own.openShop || own.open).call(own, from || 'home'); return; } catch (e) { /* 仮の一枚へ */ } }
+    const { body } = sheet('shop', 'kz-shop', '玉鋼を買う', from, { back: '戻る' }); const m = metaRead();
+    body.innerHTML = `<div class="kz-note"><p class="big"><span class="tama">${ICON.tama}</span><b class="num">${m && m.tama != null ? fmt(m.tama) : 0}</b></p><p>玉鋼は、鍛冶場で刀を打つのに使います。</p><p>買う画面は、まだ用意できていません。</p></div>`; };
+
   // ───────────────────────── ホーム ─────────────────────────
+  //   左上＝Lv・経験値の線・玉鋼（押すと買う画面）、右上＝設定の印、題名はその下に縦組み。下＝今のステージと進み → 主の「はじめる」→ 入口の列 → 鍵の開け方の 1 行（docs/110 §8）
   const curN = () => { const S = SG(); return S && S.ring ? 'ring' : (S && S.n) || 1; };
+  const cpName = (c) => (c >= 10 ? 'ボス戦から' : (c + 1) + ' 戦目から');   // 区切り（stages.js の restart＝[0, 5, 10]。組の番号）の呼び名
+  const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${n}`);
   function home(cb) {
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1], S = SG();
     const L = layer('home', 'kz-home'); L.appendChild($('div', 'scrim')); L.appendChild(logoClone());
+    const top = $('div', 'top rise'); top.style.setProperty('--i', 0); L.appendChild(top);
+    const stat = $('div', 'stat'); top.appendChild(stat);
+    const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); top.appendChild(cfg);
+    const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m; if (!m) return;
+      stat.appendChild($('div', 'lv', `<span class="l">Lv</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`));
+      if (m.tama != null) { const tb = btn('tama', `<span class="ic">${ICON.tama}</span><b class="num">${fmt(m.tama)}</b><i class="plus" aria-hidden="true"></i>`, () => H.openShop('home'), { snd: 'ui_move' }); tb.setAttribute('aria-label', '玉鋼 ' + fmt(m.tama) + '。玉鋼を買う'); stat.appendChild(tb); } };
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
-    const over = $('div', 'kz-over rise', `<span class="n">${n === 'ring' ? '' : NUM[n]}</span><span class="s"></span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
-    if (n !== 'ring' && !cleared && resumeCp) { const tk = $('div', 'rise', ticksHtml(n, cpsOf(n), false)); tk.style.cssText = '--i:1;margin:10px 0 2px 55px'; m.appendChild(tk); }
+    const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
+    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? '到達 ' + S.ringBest() + ' 層' : '') : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
+    if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn"><b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
-    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 2); m.appendChild(pr);
-    const subs = $('div', 'subs rise'); subs.style.setProperty('--i', 3); m.appendChild(subs);
-    subs.appendChild(btn('', 'ステージ選択', () => openSelect(), { snd: 'ui_move' }));
-    if (S && (S.ringOpen() || S.ring)) subs.appendChild(btn('', S.ring ? 'ステージへ戻る' : 'エンドレス', () => { if (S.ring) leaveTo(homeUrl(), S.next()); else leaveTo(urlFor('ring'), 'ring'); }, { snd: 'ui_move' }));
-    subs.appendChild(btn('', '設定', () => openSettings('home'), { snd: 'ui_move' }));
+    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
+    const ents = $('div', 'ents subs rise');   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名 ents.style.setProperty('--i', 4); m.appendChild(ents);
+    const hint = $('p', 'lockhint rise'); hint.style.setProperty('--i', 5); m.appendChild(hint);
+    let hintId = null;
+    const drawHint = (flash) => { const e = ENT.find((x) => x.id === hintId && val(x.locked)) || ENT.find((x) => !val(x.hidden) && val(x.locked)); hint.hidden = !e; if (!e) return;
+      hint.innerHTML = `<b>${val(e.label)}</b>${val(e.lockHint) || 'まだ開いていません'}`; if (flash) { hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash'); } };
+    const drawEnts = () => { ents.innerHTML = '';
+      ENT.filter((e) => !val(e.hidden)).forEach((e) => { const lk = !!val(e.locked);
+        const b = btn('ent' + (lk ? ' lock' : ''), `<span class="ic">${e.icon || ICON[e.id] || ICON.dot}${!lk && val(e.badge) ? '<i class="new"></i>' : ''}</span><span class="nm">${val(e.label)}</span>`, () => { if (lk) { hintId = e.id; drawHint(true); return; } if (typeof e.onOpen === 'function') e.onOpen({ from: 'home' }); }, { snd: lk ? 'ui_back' : 'ui_move' });
+        if (lk) b.setAttribute('aria-disabled', 'true'); b.dataset.id = e.id; ents.appendChild(b); });
+      drawHint(false); };
+    L._refresh = () => { try { drawStat(); drawEnts(); } catch (e) { console.error('[home]', e); } }; L._refresh();
     L._go = () => pr.click();
     R.speedMul = 0.55;   // ホームではゆっくり滑る（遊びが始まると combat.js が書き直す）
     return show(L, 'home');
   }
   let homeEl = null;
+  H.addEntry({ id: 'stage', label: 'ステージ', order: 40, onOpen: () => openSelect() });
+  R.bus.on('meta:lv', () => H.refresh()); R.bus.on('meta:tama', () => H.refresh());
   // go＝遊びへ入る時の幕：文字が風に吹かれて右へ流れて消え（題字は上へ解ける）、一陣の風の音。0.36 秒で遊びへ（docs/98 A。文字が消えるだけで幕が上がる感じがなかった）
   const closeHome = (then, go) => { const L = homeEl; homeEl = null;
     if (L && go && !(R.cfg && R.cfg.motion && R.cfg.motion.reduce)) { L.classList.add('go'); L.style.pointerEvents = 'none'; if (cur === L) { cur = null; curKind = ''; } try { if (R.audio && R.audio.unlock) R.audio.unlock(); sfx('gust'); } catch (e) { /* */ } setTimeout(() => L.remove(), 900); setTimeout(then, 360); return; }
@@ -216,17 +274,19 @@
   function toggle(get, set) { const b = btn('kz-tg' + (get() ? ' on' : ''), '<i></i><b></b>', () => { set(!get()); b.classList.toggle('on', get()); b.setAttribute('aria-checked', String(get())); }, { snd: 'ui_move' }); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(get())); return b; }
   const item = (lb, ctl, small) => { const r = $('div', 'kz-item' + (ctl && ctl.classList.contains('kz-seg') ? ' stack' : '')); r.appendChild($('div', 'lb', lb + (small ? `<small>${small}</small>` : ''))); if (ctl) r.appendChild(ctl); return r; };
   const grp = (title, ...items) => { const g = $('section', 'grp'); g.appendChild($('h3', '', title)); items.forEach((x) => x && g.appendChild(x)); return g; };
-  function sheet(kind, cls, head, from) {
+  function sheet(kind, cls, head, from, o) {
     const prev = cur; if (prev) { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer(kind, 'kz-sheet ' + cls); L.appendChild($('div', 'kz-veil')); const body = $('div', 'body rise'); body.style.setProperty('--i', 1); L.appendChild(body);
     L.appendChild($('div', 'head vt rise', head));
     L.appendChild($('div', 'fade')); const bar = $('div', 'kz-bar rise'); bar.style.setProperty('--i', 3); L.appendChild(bar);
-    const close = () => { drop(L); if (prev && prev.parentNode) { prev.style.visibility = ''; cur = prev; curKind = prev.dataset.kind; requestAnimationFrame(() => prev.classList.add('in')); } };
-    bar.appendChild(btn('back', '閉じる', close, { snd: 'ui_back' }));
+    const close = () => { drop(L); if (o && o.onClose) try { o.onClose(); } catch (e) { /* */ } if (prev && prev.parentNode) { prev.style.visibility = ''; cur = prev; curKind = prev.dataset.kind; if (prev._refresh) prev._refresh(); requestAnimationFrame(() => prev.classList.add('in')); } };
+    bar.appendChild(btn('back', (o && o.back) || '閉じる', close, { snd: 'ui_back' }));
     L._back = close; L._go = close;
     host.appendChild(L); cur = L; curKind = kind; void L.offsetWidth; requestAnimationFrame(() => L.classList.add('in'));
-    return { L, body, bar };
+    return { L, body, bar, close };
   }
+  // 他の担当の画面（刀・鍛冶場・修練・玉鋼を買う）が同じ文法で作るための口：R.home.sheet(kind, cls, 見出し, from, { back: '戻る', onClose })→{ L, body, bar, close }。部品は R.home.kit
+  H.sheet = sheet; H.kit = { $, btn, press, sfx, haptic, fmt, val };
   function openSettings(from) {
     const { body } = sheet('settings', 'kz-set', '設定', from);
     const MOT = (R.cfg && R.cfg.motion) || {};
