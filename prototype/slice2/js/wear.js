@@ -34,27 +34,30 @@ function grimePoncho(c, key, geo, hemY, H0, py, TWp, THp, k) {
   for (let y = 0; y < THp; y++) { const lin = y > H0 + 8, v = Math.min(1, y / H0);
     for (let x = 0; x < TWp; x++) { const o = (y * TWp + x) * 4; let r = D[o], g = D[o + 1], b = D[o + 2]; const u = x / TWp, back = 0.5 - 0.5 * Math.cos(2 * Math.PI * u);
       // (1) 布の色むら（大きく、ゆるく）と織りの目（糸ごとに違う明るさ、ところどころ途切れる）
-      const tex = (nMot(u, v) - 0.5) * 0.16 * k + (row[y] * 0.6 + col[x] * 0.4) * 0.07 * k * (0.5 + nW(u, v));   // 割合（明るい布）と、足す量（暗い布。墨は掛け算では動かない）の両方で
+      const tex = (nMot(u, v) - 0.5) * 0.26 * k + (row[y] * 0.6 + col[x] * 0.4) * 0.1 * k * (0.5 + nW(u, v));   // 割合（明るい布）と、足す量（暗い布。墨は掛け算では動かない）の両方で
       r = r * (1 + tex) + tex * 60; g = g * (1 + tex) + tex * 58; b = b * (1 + tex) + tex * 56;
       const L0 = lum(r, g, b), ecru = L0 > 120 && Math.max(r, g, b) - Math.min(r, g, b) < 60;   // 生成り（明るく彩りの薄い所）。桃の差し色は入れない
       if (!lin) { const dh = (hy[x] - y) / py;   // 裾からの高さ（m）
         // (2) 日焼けの褪せ：肩と背（上の 55%、背ほど強い）。縁はノイズで崩す。墨は茶がかった灰へ、生成りは少し白っぽく粉をふく
-        const f = Math.pow(Math.max(0, 1 - v / 0.55), 1.3) * (0.3 + 0.7 * back) * (0.55 + nFade(u, v)) * 0.34 * k;
+        const f = Math.pow(Math.max(0, 1 - v / 0.55), 1.3) * (0.3 + 0.7 * back) * (0.55 + nFade(u, v)) * 0.5 * k;
         if (f > 0) { const l = lum(r, g, b), fr = Math.max(l * 1.25, 88), fg = Math.max(l * 1.22, 80), fb = Math.max(l * 1.12, 74); r += (fr - r) * f; g += (fg - g) * f; b += (fb - b) * f; }   // 墨は茶がかった灰へ（足し算で見える量）、生成りは白っぽく
         // (3) 雨の輪じみ（上の 60%。乾いた跡＝中が少し明るく、縁が濃い）。形はノイズの等高線＝一つ一つ違う
-        if (v < 0.62) { const st = nStain(u, v * 1.4), t0 = 0.66, w = (1 - v / 0.62); if (st > t0) { const e = Math.abs(st - t0) < 0.012 ? 1 - 0.13 * k * w : 1 + 0.035 * k * w; r *= e; g *= e; b *= e; } }
+        if (v < 0.62) { const st = nStain(u, v * 1.4), t0 = 0.66, w = (1 - v / 0.62); if (st > t0) { const e = Math.abs(st - t0) < 0.014 ? 1 - 0.2 * k * w : 1 + 0.05 * k * w; r *= e; g *= e; b *= e; } }
         // (4) 裾の土ぼこりと泥（裾に近いほど、ノイズで斑に）。前より後ろ（しぶき）と横が少し強い
-        const dd = Math.exp(-dh / ((ecru ? 0.03 : 0.06) * s)) * (0.3 + 0.7 * nDirt(u, v)) * (0.75 + 0.35 * back) * 0.7 * k;   // 生成りは縁の端だけ（夜の明るい面を削らない）、墨は広く土ぼこりで白っぽく
-        if (dd > 0.01) { const a = Math.min(ecru ? 0.42 : 0.6, dd); r += (104 - r) * a; g += (92 - g) * a; b += (76 - b) * a; }
+        const dd = Math.exp(-dh / ((ecru ? 0.035 : 0.1) * s)) * (0.3 + 0.7 * nDirt(u, v)) * (0.75 + 0.35 * back) * 1.0 * k;   // 生成りは縁の端だけ（夜の明るい面を削らない）、墨は広く土ぼこりで白っぽく
+        if (dd > 0.01) { const a = Math.min(ecru ? 0.5 : 0.75, dd); r += (104 - r) * a; g += (92 - g) * a; b += (76 - b) * a; }
       }
       // (5) 生成りの黄ばみ・くすみ（斑に。裏も）
-      if (ecru) { const yk = (0.4 + 0.8 * nYel(u, v)) * k * (lin ? 0.6 : 1), l = lum(r, g, b); r += (l * 0.98 - r) * 0.16 * yk; g += (l * 0.95 - g) * 0.16 * yk; b += (l * 0.84 - b) * 0.16 * yk; b *= 1 - 0.045 * yk; }   // くすみ（暖かい灰へ寄る）と、わずかな黄ばみ
+      if (ecru) { const yk = (0.4 + 0.8 * nYel(u, v)) * k * (lin ? 0.6 : 1), l = lum(r, g, b); r += (l * 0.98 - r) * 0.16 * yk; g += (l * 0.95 - g) * 0.16 * yk; b += (l * 0.84 - b) * 0.16 * yk; b *= 1 - 0.045 * yk;   // くすみ（暖かい灰へ寄る）と、わずかな黄ばみ
+        const ev = 1 - (-0.02 + 0.12 * nMot(u * 1.7 + 0.3, v * 1.9)) * k; r *= ev; g *= ev; b *= ev; }   // A-18b：明るさに約 12% の幅のむら（0.90〜1.02。平均で約 4% 沈める。夜の明るい面を削らない深さ）
+      else if (r > g + 40 && r > b + 20) { const pk = k * (lin ? 0.5 : 1), l = lum(r, g, b), wv = nStain(u * 3.1 + 0.2, v * 2.3);   // A-18b：桃の線（差し色）は彩度を落とし、擦れで所々欠ける（地の墨が透ける）
+        r += (l - r) * 0.28 * pk; g += (l - g) * 0.28 * pk; b += (l - b) * 0.28 * pk; if (wv > 0.6) { const cut = Math.min(1, (wv - 0.6) / 0.08) * 0.75 * pk; r += (52 - r) * cut; g += (48 - g) * cut; b += (52 - b) * cut; } }
       D[o] = r < 0 ? 0 : r > 255 ? 255 : r; D[o + 1] = g < 0 ? 0 : g > 255 ? 255 : g; D[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; } }
   c.putImageData(im, 0, 0);
   // (6) 泥はね：板と足が跳ね上げた粒。裾に近いほど多く（高さは裾から 0.3m まで、下ほど密）、後ろと横に多い。大きさは小さい物がほとんどで、まれに大きい粒とその周りの小粒。上へ向けて細く伸びる
-  const nd = Math.round(170 * k); c.save();
+  const nd = Math.round(300 * k); c.save();
   for (let i = 0; i < nd; i++) { let u = rr() < 0.72 ? 0.5 + (rr() + rr() + rr() - 1.5) * 0.34 : rr(); u = ((u % 1) + 1) % 1; const x = u * TWp, h = 0.3 * s * Math.pow(rr(), 2.3), y = hy[Math.floor(x) % TWp] - h * py; if (y < 0) continue;
-    const big = rr() < 0.08, rad = big ? 2.2 + rr() * 2.6 : 0.6 + Math.pow(rr(), 2) * 1.8, al = (big ? 0.45 : 0.18 + rr() * 0.32) * (0.6 + 0.4 * k), sh = 0.38 + rr() * 0.14;
+    const big = rr() < 0.1, rad = big ? 2.6 + rr() * 3.2 : 0.7 + Math.pow(rr(), 2) * 2.2, al = (big ? 0.45 : 0.18 + rr() * 0.32) * (0.6 + 0.4 * k), sh = 0.38 + rr() * 0.14;
     c.fillStyle = `rgba(${74 + Math.round(rr() * 26)},${62 + Math.round(rr() * 18)},${48 + Math.round(rr() * 12)},${al.toFixed(3)})`;
     c.beginPath(); c.ellipse(x, y, rad, rad * (1 + rr() * 0.9), (rr() - 0.5) * 0.5, 0, 7); c.fill();
     if (rr() < 0.4) { c.beginPath(); c.ellipse(x + (rr() - 0.5) * rad, y - rad * (1.5 + rr() * 2), rad * 0.4, rad * (0.8 + rr()), (rr() - 0.5) * 0.4, 0, 7); c.fill(); }   // 上へ跳ねた尾
@@ -144,12 +147,14 @@ export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk =
       const n1 = gN(x * 9 / s, y * 9 / s, z * 9 / s), n2 = gN(x * 23 / s + 31, y * 23 / s, z * 23 / s), ny = (y - ankY) / (kY - ankY);
       let f = 1 + (n1 - 0.5) * 0.12 * gk + (n2 - 0.5) * 0.06 * gk;   // 色むら
       const knee = Math.exp(-Math.pow((y - kY) / (0.07 * s), 2)) * (z > legZ ? 1 : 0.35), elb = ax > shX ? Math.exp(-Math.pow((ax - elX) / (0.055 * s), 2)) * (z < armZ ? 1 : 0.45) : 0;
-      f *= 1 + (knee + elb) * (0.1 + 0.3 * n2) * gk;   // 膝・肘の擦れ（膝は前、肘は後ろ）
+      f *= 1 + (knee * 1.5 + elb) * (0.22 + 0.45 * n2) * gk;   // 膝・肘の擦れ（膝は前、肘は後ろ）
       if (y < hipY) { const nm = gN(x * 15 / s + 7, y * 15 / s, z * 15 / s), patch = Math.max(0, Math.min(1, (nm - 0.4) / 0.2)) * Math.exp(-Math.max(0, ny) / 0.75), dust = Math.exp(-Math.max(0, ny) / 0.45);
-        f *= 1 - Math.min(0.62, patch * 0.5 + dust * 0.3 * (0.4 + n1)) * gk; }   // 脛の泥（斑の塊、足首から脛の中ほどまで）と、足首ほど濃い土ぼこり
+        f *= 1 - Math.min(0.72, patch * 0.7 + dust * 0.42 * (0.4 + n1)) * gk; }   // 脛の泥（斑の塊、足首から脛の中ほどまで）と、足首ほど濃い土ぼこり
       if (ax > shX) f *= 1 - Math.exp(-Math.pow((ax - wrX) / (0.03 * s), 2)) * (0.2 + 0.5 * n2) * 0.35 * gk;   // 手首の手垢
       if (y > armY - 0.06 * s) f *= 1 + Math.max(0, n1 - 0.35) * 0.18 * gk;   // 肩の褪せ
-      L = Math.min(255, L * f); }
+      L = Math.min(255, L * f);
+      if (b > 0) { const wb = gN(x * 40 / s + 5, y * 40 / s, z * 40 / s); b = Math.round(b * (1 - 0.2 * gk) * (wb > 0.62 ? 1 - Math.min(1, (wb - 0.62) / 0.08) * 0.8 * gk : 1)); }   // A-18b：紐（差し色）は色の混ぜを弱め（彩度が落ちる）、擦れで所々欠ける
+    }
     out[0] = L; out[1] = g; out[2] = b; return out; };
   for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2];
     const ax = uv.getX(a) * N, ay = uv.getY(a) * N, bx = uv.getX(b) * N, by = uv.getY(b) * N, cx2 = uv.getX(c) * N, cy2 = uv.getY(c) * N, den = (by - cy2) * (ax - cx2) + (cx2 - bx) * (ay - cy2); if (Math.abs(den) < 1e-9) continue;
