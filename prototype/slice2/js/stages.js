@@ -235,7 +235,8 @@
       { k: 'slope', len: 70, g: 0.05, fight: 9 },
       { k: 'flat', len: 10 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 16, g: 0.10 }, { k: 'step', dh: 2.6 },   // 主の前の谷：山門の屋根 → 本堂の大屋根
       { k: 'flat', len: 140, fight: 10 }, { k: 'flat', len: 400 } ],
-      ledges: [] },
+      // 脇の高い段（降り打ち）：屋根の上の越屋根（煙出しの小屋根、高さ 1.6m・長さ 5m・道の脇 x 2.6〜4.0）。fight＋at（帯の始まりからの m）→ s は下で出す。組 8 の帯に 4 つ・主の帯に 2 つ（第一形の降り）
+      ledges: [[7, 10, 1], [7, 24, -1], [7, 38, 1], [7, 52, -1], [10, 8, 1], [10, 30, -1]].map(([fight, at, side]) => ({ fight, at, side, h: 1.6, len: 5, x0: 2.6, x1: 4.0 })) },
     windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 海から丘へ＝上りでは追い風。組6〜8 は棟の向こうの吹き返しで向かい（転）
     q: [['third'], ['lee'], ['nidan', 'third', ''], ['', 'close'], ['far'], [''], ['riposte', 'ambush'], [''], ['nidan', 'third'], ['riposte'], ['nidan']],
     restart: [0, 5, 10],   // RL の上書きで [0] になる（docs/134）
@@ -245,16 +246,18 @@
       { role: ['neko.koneko', 'neko.yanebashiri', 'miyamori.naginata'], foes: [N({ tempo: 1.04, delay: 0.3, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'nekoG' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.32, parry: 0.14 }, 'front', { path: WAIT, side: 1, look: 'nekoS' }), O({ dmg: 1.36 }, 'front', { path: WAIT, side: -1, look: 'moegi' })] },   // 3 子猫＋屋根走り＋薙刀（EA docs/139 §6 の直し bd9af41）：低く速い二人の半拍のずれの後に、高く掲げた大回し。長屋の上り
       { role: ['neko.yanebashiri', 'miyamori.ishidan'], foes: [N({ tempo: 1.0, delay: 0.42, dmg: 1.456, parry: 0.16 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.44, dmg: 1.478, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'nekoS' })] },   // 4 屋根走り（上の棟から降りる）＋石段番（下の屋根で待つ）：降りる一拍を見てから前を受ける
       { role: ['neko.bangasa', 'miyamori.hoko'], rest: 4, restLook: { up: 7, lift: -0.3, fov: 6, ahead: 8 }, foes: [N({ tempo: 1.0, delay: 0.4, dmg: 1.55, parry: 0.18 }, 'front', { side: 1, look: 'nekoM' }), T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.58, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'kawara' })] },                                                                                                                 // 5 番傘＋鉾持ち。前に谷（甍の波の向こうに五重塔。月の前に塔の影が重なる距離）
-      { role: ['miyamori.naginata'], foes: [T({ tempo: 1.04, pause: [0.22, 0.4], delay: 0.3, dmg: 1.546, parry: 0.16 }, 'front', { side: 1, look: 'kaki', mod: { type: 'siege', count: 5, release: 'gust' } })] },          // 6 峠越え：薙刀が上（棟の側）から打ち下ろす（仮：前からの守り 5 太刀 → 突風で解放）
-      { role: ['neko.ogi', 'miyamori.musha'], foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.59, parry: 0.18, delay: 0.26 }, 'pass', { look: 'kawara' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.613, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 7 扇＋武者：どちらも「止め」を読む（土蔵の屋根）
+      { role: ['miyamori.naginata'], foes: [T({ tempo: 1.04, pause: [0.22, 0.4], delay: 0.3, dmg: 1.42, parry: 0.16 }, 'front', { side: 1, look: 'kaki', mod: { type: 'siege', count: 5, release: 'gust' } })] },          // 6 峠越え：薙刀が上（棟の側）から打ち下ろす（仮：前からの守り 5 太刀 → 突風で解放）
+      { role: ['neko.ogi', 'miyamori.musha'], foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.35, parry: 0.18, delay: 0.26 }, 'pass', { look: 'kawara' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.37, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 7 扇＋武者：どちらも「止め」を読む（土蔵の屋根）
       { role: ['neko.yanebashiri'], foes: [N({ tempo: 0.98, delay: 0.36, dmg: 1.456, parry: 0.18, brk: 1.1 }, 'front', { side: -1, look: 'nekoS' })] },                                                                    // 8 降り打ち：屋根走りが一段上の屋根から降りて打つ（初出は 1 対 1・易しめ。仮：猫足の前から）
       { role: ['neko.kusarigama', 'miyamori.naginata'], foes: [I({ dmg: 1.512, parry: 0.22 }, 'front', { side: 1, look: 'sabi' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.68, parry: 0.24, brk: 1.1 }, 'front', { path: WAIT, side: -1, look: 'nekoG' })] },   // 9 鎖鎌＋薙刀（最難：溜めの長さが二つ並ぶ。寺の回廊の屋根）
       { role: ['neko.maneki_deshi'], foes: [N({ tempo: 0.94, delay: 0.48, dmg: 1.658, parry: 0.22, brk: 1.2, read: 0.45 }, 'front', { side: 1, look: 'nekoB' })] },                                                         // 10 頭：招きの弟子（大屋根の手前。解放）
     ],
     bossRest: 5,   // 主の前の谷（山門 → 大屋根の跳び上がり）
     boss: { role: 'boss7', b: 'neko', mood: 'boss', arrive: 'front', look: 'muku', mod: { type: 'kata', phase: 1, ov: { ward: 0.4 } },   // 仮：主は EA・EB の設計を待つ（第一形＝降り打ち、第二形＝大屋根の上の渦）。今は猫足の土台
-      ov: { tempo: 0.92, delay: 0.5, parry: 0.28, brk: 1.4, dmg: 1.95, phases: 2, away: 0.5, read: 0.5, counter: 0.3 } },
+      ov: { tempo: 0.92, delay: 0.5, parry: 0.28, brk: 1.4, dmg: 1.9, phases: 2, away: 0.5, read: 0.5, counter: 0.3 } },
   };
+  { const T7 = STAGE7.terrain, A = {}; let s = 0; for (const sg of T7.segs) { if (sg.k === 'step') { s += sg.dh <= -1 && sg.stairs !== false ? Math.max(1, Math.round(-sg.dh / 0.3)) * 0.36 : 0.5; continue; } if (sg.fight != null && A[sg.fight] == null) A[sg.fight] = s; s += sg.len; }   /* 帯の始まりの道のり（terrain.js の build と同じ数え方） */
+    for (const l of T7.ledges) l.s = A[l.fight] + l.at; }
   if (Q.get('st7') !== '0') DEFS[7] = STAGE7;   // ?st7=0 でステージ7を外す（前の 5 つだけ）
   // 負けたらステージの 1 戦目から（オーナー、docs/01 2026-12-10、docs/134）：途中の区切り（組6・ボス前）をやめる。例外は有料の「続き」の品だけ（js/cont.js）。?rl=0 で前の [0, 5, 10]
   const RL = Q.get('rl') !== '0';
