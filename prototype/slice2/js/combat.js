@@ -707,6 +707,8 @@ function makeSim(o) {
   }
   // 並走の帯（docs/140 §13「降り打ち」）：相手は道の脇の低い帯（水路、dy＜0）か高い帯（塀の上、dy＞0）を並んで走り、予兆の間に跳び上がって（跳び降りて）道の上で斬る。
   //   弾かれると帯へ落ち戻る（差は帯の中＝主人公が高い側から斬る＝高さの理）。予兆の長さ・窓は変えない。跳びは予兆の頭から見える（起こり O の終わりに跳び始め、溜めの 0.8 で道に着く）
+  // 帯の口：表の lane（{ dy, x, side }）か、地形の T.lane（ledges と同じ形 { z, s, side, h, len, x0, x1 }。h＝道に対する帯の高さ）。lane: 'terrain' なら地形だけを読む
+  function laneOf(f) { const L = f && f.lane; if (!L) return null; const T = R.terrain; if (T && T.on && T.lane && T.rideZ != null) { try { const Pz = T.rideZ - P.z, ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: l.x0 != null && l.x1 != null ? Math.abs((l.x0 + l.x1) / 2) : 3.4, side: l.side || 1 }; } } catch (e) { /* 表へ */ } } return L === 'terrain' ? null : L; }
   function laneTick(dt, m) {
     const L = S.lane, a = S.action, side = L.side || 1, xLane = clamp(side * (L.x || 3.4), -C.roadW / 2, C.roadW / 2), xEdge = clamp(P.x + side * 1.6, -C.roadW / 2, C.roadW / 2);   // 帯は道の脇の決まった x（地形の担当が水路・塀を置く所）。跳び上がった所は主人公の脇
     let wantH = L.dy, wantX = xLane;
@@ -781,6 +783,7 @@ function makeSim(o) {
         if (a2.feinted && gt >= a2.Tend) { a2.resolved = true; S.action = null; S.queue = S.queue.length ? S.queue : []; if (S.queue.length) nextToken(); else setMode('stalk', 0.25); }
         return;
       }
+      if (mv.drop && S.onLedge && !a2.leapt) En.z -= C.cruise * dt;   // 段の上で予兆（跳ぶまで段と一緒に流れる）
       if (mv.leap && !a2.leapt && gt >= a2.t0 + a2.O) { a2.leapt = true; a2.h0 = En.hy || 0; const go = Math.max(0, f.d - 1.0); tween(En, En.x - f.x * go, En.z - f.z * go, a2.W + a2.S, smooth); emit('eleap'); }
       if (a2.h0 !== undefined && a2.leapt) En.hy = a2.h0 * (1 - smooth((gt - a2.t0 - a2.O) / (a2.W + a2.S)));   // 降り斬り：高い所から、着地（打ち）まで
       if (mv.rise && (En.hy || 0) < 0) En.hy = Math.min(0, (En.hy || 0) + 1.3 * dt / Math.max(0.2, a2.O + a2.W * 0.5));   // 下から上がる：起こりと溜めの前半で縁から上がる
@@ -883,6 +886,7 @@ function makeSim(o) {
   }
   function release() {   // 守りの区間を受け切った：追い抜き（後ろから）／突風（前から）で相手が大きく崩れ、差が長く開く
     const M = S.M; M.guard = false; M.relAt = 0; S.queue = []; S.action = null;
+    try { if (R.terrain && typeof R.terrain.onRelease === 'function') R.terrain.onRelease({ kind: M.release || 'gust', set: (FT[S.ei] || {}).set, ridge: !!M.ridge }); } catch (e) { /* 地形の無い所 */ }   // 解きの合図（docs/140 §14、ST7 の峠越え）：守りの区間を解いた突風で、地形が主人公を段の上（棟）へ上げる
     En.B = clamp(En.B + MOD.relB * S.E.brk * (S.E.mobK || 1), 0, 96);
     if (M.from === 'back') { const sd = P.x > 0 ? -1 : 1; tween(En, P.x + sd * 0.7, P.z + 4.4, 0.55, smooth, true); }
     else { const fq = dirPE(); tween(En, En.x + fq.x * 1.4, En.z + fq.z * 1.4, 0.4, easeOut); }
@@ -963,15 +967,22 @@ function makeSim(o) {
   const herm = (p0, v0, p1, v1, T, t) => { const u = clamp(t / T, 0, 1), u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * T * v0 + (-2 * u3 + 3 * u2) * p1 + (u3 - u2) * T * v1; };
   function arriveKind(ei) { const q = o.arrive; if (q && typeof q === 'object' && q[ei]) return q[ei]; if (typeof q === 'string' && ARRIVE.path[q]) return q; const f = FT[ei]; if (f && f.arrive && ARRIVE.path[f.arrive]) return f.arrive; return ARRIVE.byDuel[ei] || 'front'; }   // ステージの戦いは自分の登場の型（stages.js の arrive）を持つ
   // 降り打ちの口（docs/140 §13）：地形（R.terrain.ledges、ST6）の脇の高い段から、高さ h と側 side を読む。無ければ表（path.h）のまま。段の z は使わない（降りる所は登場の道が決める）
-  function ledgeOf() { try { const T = R.terrain; if (!T || !T.ledges) return null; const L = T.ledges(-40, 40)[0]; return L && L.h ? { h: L.h, x0: (L.side || 1) * 2.6, x1: (L.side || 1) * 1.6 } : null; } catch (e) { return null; } }
+  // 降り打ちの口（docs/140 §13・14、ST7 の越屋根）：主人公の前 12〜32m の脇の高い段（R.terrain.ledges、世界の z＝rideZ − 模擬の z）を探す。
+  //   見つかれば、その段の上に立って（街と一緒に流れる＝段から離れない）降りる。地形はあるが段が無ければ null（front に落とす）。地形の無い所（node の模擬）は表のまま（undefined）
+  function ledgeOf() { const T = R.terrain; if (!T || !T.on || !T.ledges || T.rideZ == null) return undefined; try { const Pz = T.rideZ - P.z, Ls = T.ledges(Pz - 32, Pz - 12); if (!Ls.length) return null;
+    const L = Ls.reduce((b, l) => (Math.abs(Pz - l.z - 22) < Math.abs(Pz - b.z - 22) ? l : b)), side = L.side || 1, xm = L.x0 != null && L.x1 != null ? (L.x0 + L.x1) / 2 : 2.6;
+    return { zS: T.rideZ - L.z, side, xm, h: L.h || 1.6 }; } catch (e) { return undefined; } }
   function startArrive(kind) {
-    const fq = FT[S.ei] || {}, A = Object.assign({}, ARRIVE.path[kind], fq.path || null, kind === 'drop' ? ledgeOf() : null), s = kind === 'pass' ? -1 : (fq.side || (r() < 0.5 ? -1 : 1)), dur = A.T1 + A.T2, oz = P.z;   // path：その戦いだけの経路の上書き（待ち手の入りは 15m 先から）、side：前に見える時の側（待ち手の影が立っていた側）
+    let LG; if (kind === 'drop') { LG = ledgeOf(); if (LG === null) kind = 'front'; }   // 地形があって前に段が無い時は前から来る（宙から降りない）
+    const fq = FT[S.ei] || {}, A = Object.assign({}, ARRIVE.path[kind], fq.path || null), s = kind === 'pass' ? -1 : (fq.side || (r() < 0.5 ? -1 : 1)), dur = A.T1 + A.T2, oz = P.z;   // path：その戦いだけの経路の上書き（待ち手の入りは 15m 先から）、side：前に見える時の側（待ち手の影が立っていた側）
     En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, lead: A.lead || 0, fn: (t) => {
       const z = t < A.T1 ? herm(A.z0, A.v0, A.z1, A.v1, A.T1, t) : herm(A.z1, A.v1, A.zE === undefined ? 4.5 : A.zE, 0, A.T2, t - A.T1);
       const tx = dur - A.xT, x = t < tx ? s * A.x0 : herm(s * A.x0, 0, s * A.x1, 0, A.xT, t - tx);
       const yaw = A.yaw0 === Math.PI ? Math.PI : (!(A.turnT > 0) || t < dur - A.turnT ? A.yaw0 : -s * Math.PI * smooth((t - dur + A.turnT) / A.turnT));   /* turnT 0（追走 CHASE）は振り向かない。旧は t＝dur で 0/0＝NaN の向き → 相手の体と落車の画のカメラが NaN（画が消え、街を全部近い形で描いて三角形 143k。docs/78 §50.9） */   // 追い抜き：前へ出てから、板を返して主人公の方へ振り向く（内側へ回る）
       const y = A.h === undefined ? 0 : A.kind === 'rise' ? A.h + 0.45 * smooth((t - dur + (A.hand || 0.5)) / (A.hand || 0.5)) : A.h;   // 来かた（docs/140 §3.4）：drop＝高い所の上を来る、rise＝縁の下に隠れて来て、終わりの hand 秒で手が縁に掛かる
       return [x, z + oz, yaw, y]; } };
+    if (LG) { const v = -C.cruise, x = LG.side * LG.xm, z0 = LG.zS; En.path.fn = (t) => [x, z0 + v * t, Math.PI, LG.h]; S.onLedge = true; }   // 段の上：街と一緒に流れる（段から離れない）
+    else S.onLedge = false;
     S.entryNext = A.entry || null;   // 入りの一太刀：着いたら構えを省いて、この技から始める（予兆は全長。画の内に入ってから）
     const q = En.path.fn(0); En.x = q[0]; En.z = q[1]; En.yaw = q[2]; En.hy = q[3] || 0;
     setMode('arrive', En.path.t0 === null ? dur + ARRIVE.holdMax : dur); emit('arrive', { kind, side: s, dur, hold: En.path.t0 === null });
@@ -1193,7 +1204,7 @@ function makeSim(o) {
     if (carry) { S.E = carry.E; En.B = carry.B; S.duoLook = carry.look; if (o.seamless) startStep(carry); else { En.x = carry.x; En.z = carry.z; En.yaw = carry.yaw; } }
     else if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）
     else { P.x = 0; P.z = 0; En.x = 0; En.z = 4.5; En.yaw = Math.PI; S.camYaw = 0; placeBack(); }
-    S.entryNext = arr && ARRIVE.path[arr] && ARRIVE.path[arr].entry || null; S.otoriAt = 0; if (!arr) En.hy = 0; S.lane = (FT[S.ei] && FT[S.ei].lane) || null;   // 並走の帯（docs/140 §13）   // 型（docs/140）：入りの一太刀・高さ・囮は戦いごと
+    S.entryNext = arr && ARRIVE.path[arr] && ARRIVE.path[arr].entry || null; S.otoriAt = 0; if (!arr) En.hy = 0; S.lane = laneOf(FT[S.ei]);   // 並走の帯（docs/140 §13）   // 型（docs/140）：入りの一太刀・高さ・囮は戦いごと
     S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; S.laneSg = 0; if (!arr && !(carry && o.seamless)) setMode('intro', 0.9); fsReset(); if (carry) { restoreKeep(carry); } else groupBegin();
     emit('fightStart', { ei: S.ei, who: actEi(), retry: !won, arrive: carry && o.seamless ? 'step' : arr, restart, look: carry ? carry.look : S.duoLook }); windBegin();
   }
@@ -1201,7 +1212,7 @@ function makeSim(o) {
   // 開発者モード（js/dev.js、docs/78 §45）：無敵（体力ほぼ無限）と、相手を即倒す。通常の遊びでは触られない
   function placeBack() { const pa = FT[S.ei] && FT[S.ei].path; if (pa && pa.zE !== undefined && pa.zE < 0) { En.z = pa.zE; En.yaw = 0; S.camYaw = Math.PI; } }   // 追走の戦いから始める（負けて戻る・途中から）：相手は後ろに付いた所から
   placeBack();
-  S.lane = (FT[S.ei] && FT[S.ei].lane) || null; if (S.lane) En.hy = S.lane.dy;   // 並走の帯から始める戦い（途中から始めた時も）
+  S.lane = laneOf(FT[S.ei]); if (S.lane) En.hy = S.lane.dy;   // 並走の帯から始める戦い（途中から始めた時も）
   S.dev = { god: false };
   S.devKill = () => { if (S.fightOver || S.done || ['intro', 'arrive', 'falling', 'victory', 'defeat'].includes(S.mode)) return false; if (S.mode !== 'broken') { En.B = 100; breakEnemy(); } issen(); return true; };
   S.arriving = () => S.mode === 'arrive' && En.path ? { kind: En.path.kind, u: En.path.t0 === null ? 0 : clamp((S.gt - En.path.t0) / En.path.dur, 0, 1), side: En.path.s, hold: En.path.t0 === null } : null;
