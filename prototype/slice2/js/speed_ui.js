@@ -30,7 +30,7 @@
       if (d.carry) { SU.pop.length = 0; return; }
       holdT = C.show;
       if (d.up) { SU.pop.push({ i: v - 1, t: 0, kind: 'up' });
-        imp.push({ t: 0, fov: 0, lag: -7, up: 0.14, dur: 1.4, fit: true });   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */ burstN = 16;   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
+        imp.push({ t: 0, fov: 0, lag: -7, up: 0.14, dur: 1.15, fit: true });   /* 寄り 0.14 秒・保つ 0.6 秒・戻り 0.41 秒（戻りの後に待たせた登場の画が出られるよう短く） */   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */ burstN = 16;   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
         try { if (R.audio && R.audio.play) R.audio.play('tier_up', { rate: PITCH[v] || 1, vary: false, offset: 0.58 }); } catch (e) { /* 無音でも進む */ } }   // 昇段の音：前の逆再生の 0.58 秒を飛ばし、きらーんの山をこの拍に置く
       else { SU.pop.push({ i: prev - 1, t: 0, kind: 'down' }); kick(-3, 0, 0.06, 0.45); }
       tier = v; if (SU.log.length < 100) SU.log.push({ v, up: !!d.up, rt: +(R.time && R.time.real || 0).toFixed(2) }); });
@@ -119,7 +119,7 @@
     const r = L.hero.root, s = L.hero.s || 1; r.getWorldPosition(_f0.a); _f0.b.copy(_f0.a).y += 1.75 * s; const cp = L.camera.getWorldPosition(new T.Vector3()), d = cp.distanceTo(_f0.a.clone().add(_f0.b).multiplyScalar(0.5));
     _f0.a.project(L.camera); _f0.b.project(L.camera); if (_f0.a.z > 1 || _f0.b.z > 1) return 0;
     const hN = _f0.b.y - _f0.a.y, cx = Math.abs((_f0.a.x + _f0.b.x) / 2); if (!(hN > 0.05)) return 0;
-    const d2 = Math.max(2.4, d * hN / 1.0);   /* 全身が画の高さの 50%（hN 1.0）。統括の目安 */ SU.fit = { d: +d.toFixed(2), hN: +hN.toFixed(3), cx: +cx.toFixed(3) };
+    const d2 = Math.max(3.0, d * hN / 1.0);   /* 3.0m より寄らない（統括） */   /* 全身が画の高さの 50%（hN 1.0）。統括の目安 */ SU.fit = { d: +d.toFixed(2), hN: +hN.toFixed(3), cx: +cx.toFixed(3) };
     return Math.max(0, d - d2) * clamp((0.6 - cx) / 0.25, 0, 1); }
   const hookSk = () => { if (!R.sk) return false; R.sk.ext = ext; return true; };
   if (!hookSk()) { const iv = setInterval(() => { if (hookSk()) clearInterval(iv); }, 50); }
@@ -147,6 +147,7 @@
   function draw(dt, dr) {
     const L = window.__slice; if (!L || !L.camera || !L.hero) return; T = T || L.THREE; if (!V1) { V1 = new T.Vector3(); V2 = new T.Vector3(); }
     SU.stat.frames++;
+    { const h = L.hero.root; h.getWorldPosition(V1); V2.copy(V1); V2.y += 1.75 * (L.hero.s || 1); V1.project(L.camera); V2.project(L.camera); SU.hsz = V1.z < 1 && V2.z < 1 ? +((V2.y - V1.y) / 2).toFixed(3) : 0; }   // 測り：主人公の足元〜頭の画の高さの割合（描いた後のカメラ）
     const Cm = R.combat, S = Cm && Cm.sim ? Cm.sim() : null, st = R.state || {}, cam = L.cam, HB = R.hpbar;
     holdT = Math.max(0, holdT - dt); for (let i = SU.pop.length - 1; i >= 0; i--) { SU.pop[i].t += dt; if (SU.pop[i].t > 0.6) SU.pop.splice(i, 1); }
     momV += ((st.mom || 0) - momV) * (1 - Math.exp(-dt / 0.12)); if (typeof st.tier === 'number') tier = st.tier | 0;   // 数は本当の段（R.state.tier）。出来事は動きの合図だけ
@@ -166,7 +167,7 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, GW, GH); g.lineJoin = 'miter';
     markA(bw, bh);
   }
-  SU.holdCut = () => imp.some((q) => q.fit && q.t < 0.6 + q.up);   // cam.js：寄りの間は画を切り替えない
+  SU.holdCut = () => imp.some((q) => q.fit);   // cam.js：寄りと戻りの間（拍から 1.4 秒）は相手の登場の画へ切り替えない。待たせた切り替わりは、その後の条件で出る
   SU.ready = () => !!SU.ok; SU.sway = () => swayV; SU.draw = draw; SU.ext = ext; SU.tier = () => tier;
   let err = 0;
   const hook = () => { const L = window.__slice; if (!L || typeof L.tick !== 'function') return false; if (L.tick._spd) return true;
