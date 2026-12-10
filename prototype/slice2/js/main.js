@@ -398,12 +398,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (w.i < w.list.length) { const tx = w.list[w.i++]; try { renderer.initTexture(tx); } catch (er) { /* 送れない絵（描画先など）は描く時に送られる */ } w.log.push(+(performance.now() - t0).toFixed(1)); return; }
     // docs/127 P1：骨つきの形の外接球（three が描く順を決めるために、初めて描くコマで全部の頂点を骨で動かして作る＝相手が出るコマが 50〜70ms 重かった）を、1 コマに 1 つずつ先に作る。
     //   球は一度作ると変わらない（どれも frustumCulled＝false で、使うのは描く順だけ）。?perf=0 で前
-    if (PERF1 && w.sph === undefined) { w.sph = []; w.e.root.traverse((o) => { if (o.isSkinnedMesh && o.boundingSphere === null) w.sph.push(o); }); }
+    if (PERF1 && w.sph === undefined) { w.sph = []; w.e.root.traverse((o) => { if (o.isSkinnedMesh && o.boundingSphere === null && shown(o, w.e.root)) w.sph.push(o); }); w.sphN = w.sph.length; }   /* 描かれる物だけ（three も描く物にしか作らない）。隠れた元の VRM の面・代役まで作ると、1 つ 0.1 秒（CPU×4）が何十コマも続いた（docs/127 §5.3、S4） */
     if (w.sph && w.sph.length) { const m = w.sph.pop(); if (m.boundingSphere === null) m.computeBoundingSphere(); return; }
     const vis = w.e.root.visible; w.e.root.visible = true; for (const c of [w.e.cloth && w.e.cloth.group, ...w.e.streamers.map((x) => x.group)]) if (c) c.visible = true;
     try { renderer.compile(w.e.root, camera, scene); } catch (er) { console.warn('[slice] compile', er && er.message); }
     w.e.root.visible = vis; for (const c of [w.e.cloth && w.e.cloth.group, ...w.e.streamers.map((x) => x.group)]) if (c) c.visible = vis;
-    w.e._warm = true; SEAM.warm.shift(); SEAM.log.push({ role: w.e.role, tex: w.list.length, texMs: w.log, compileMs: +(performance.now() - t0).toFixed(1), totalMs: Math.round(performance.now() - w.t0) }); w.res(); };
+    w.e._warm = true; SEAM.warm.shift(); SEAM.log.push({ role: w.e.role, sph: w.sphN, tex: w.list.length, texMs: w.log, compileMs: +(performance.now() - t0).toFixed(1), totalMs: Math.round(performance.now() - w.t0) }); w.res(); };
   // テクスチャ 100MB 以下（docs/75 §14）：倒れた前の相手が画面の外へ流れ去ってから（最長 SEAM.waitMax 秒待つ）、その絵を GPU から外し（隠れているので描かれない）、次の相手の絵を送る。
   //   ?overlap なら待たない（前の相手が転がっている間に次の相手を見せる＝2 人ぶんを同時に GPU に置く。重さを測る用）
   SEAM.waitMax = Q.has('overlap') ? 0 : 4;
