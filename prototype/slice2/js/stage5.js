@@ -146,6 +146,9 @@ export function makeSea(o = {}) {   // o.fine：道の近くの格子を細か�
         ${GLSL_SKY}
         #ifndef STAGE5
         uniform vec4 uS5, uS5b;   // S5 の外で作る時（docs/128 §11）は、嵐の濃さ等をこの材質の uniform で持つ
+        uniform vec3 uSunCol; uniform sampler2D uRideSky; uniform float uRideOp, uRideDawn; uniform vec3 uRideNavy;   // 殻の道（docs/128 §15）：映る空も道の上の空（行き先の空の絵）に従わせる
+        vec3 rideSky(vec3 d){ d = normalize(d); vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5); vec3 c = pow(texture2D(uRideSky, uv).rgb, vec3(2.2)) * 4.0;
+          float k = clamp(uRideDawn * 3.1 - max(d.y, 0.0) * 1.4, 0.0, 1.0); return mix(uRideNavy, c, k); }
         #endif
         ${GLSL_FOG}
         void main(){
@@ -154,6 +157,9 @@ export function makeSea(o = {}) {   // o.fine：道の近くの格子を細か�
           float fr = 0.04 + 0.96 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
           vec3 Rf = reflect(-V, N); Rf.y = max(Rf.y, 0.03);
           vec3 sky = skyBase(Rf) * mix(0.9, 0.55, st) + vec3(0.0);
+          #ifndef STAGE5
+          if (uRideOp > 0.0) sky = mix(sky, rideSky(Rf) * 0.9, uRideOp);
+          #endif
           vec3 deep = mix(vec3(0.020, 0.075, 0.13), vec3(0.008, 0.016, 0.030), st), crest = mix(vec3(0.06, 0.20, 0.27), vec3(0.030, 0.050, 0.075), st);
           vec3 col = mix(deep, crest, smoothstep(-0.2, 0.9, vH) * 0.8);
           col = mix(col, sky, fr * mix(0.85, 0.55, st));
@@ -167,8 +173,17 @@ export function makeSea(o = {}) {   // o.fine：道の近くの格子を細か�
           // 灯台の灯の映り（水面に縦に伸びる）と、朝の日の道
           vec3 Lw = normalize(uLampW - vW), H = normalize(Lw + V);
           col += vec3(1.2, 0.95, 0.6) * pow(max(dot(N, H), 0.0), 140.0) * 0.5 * uLampI * st;
-          float g = pow(max(dot(Rf, uSunDir), 0.0), 60.0); col += vec3(2.2, 1.3, 0.7) * g * (1.0 - st) * 0.8;
-          gl_FragColor = vec4(applyFog(col, vW), 1.0);
+          #ifdef STAGE5
+          vec3 gc = vec3(2.2, 1.3, 0.7);
+          #else
+          vec3 gc = uSunCol * 0.42;   // S5 の外（殻の道）：日の道の色は今の日の色に従う（夜は 0＝出ない）
+          #endif
+          float g = pow(max(dot(Rf, uSunDir), 0.0), 60.0); col += gc * g * (1.0 - st) * 0.8;
+          vec3 outC = applyFog(col, vW);
+          #ifndef STAGE5
+          if (uRideOp > 0.0) { vec3 v = vW - cameraPosition; float dd = length(v); v /= dd; float f = min(1.0 - exp(-dd * uFogDen * 0.7), 0.93); vec3 fd = normalize(vec3(v.x, 0.0, v.z)); fd.y = 0.06; outC = mix(outC, mix(col, rideSky(fd) * 0.8, f), uRideOp); }   // 霧の色も道の上の空から（夜の霧は街の灯の色＝朝の海に残すと桃色になる）
+          #endif
+          gl_FragColor = vec4(outC, 1.0);
         }`, depthWrite: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.userData.cast = false; mesh.renderOrder = -1; return { mesh, mat: m }; }
 

@@ -16,6 +16,7 @@ const SIGNS = [
   { t: 'コインランドリー', kind: 'box', bg: '#eaf4ff', fg: '#1f5fbf', col: [0.75, 0.88, 1.0] },
   { t: '麻雀', t2: '東風', kind: 'neon', c: '#5dff8a', col: [0.30, 1.0, 0.48] },
 ];
+export const LAMP = { k: 1 };   // 街灯の強さの倍率（殻の道で夜から朝へ移る時に main.js が下げる。docs/128 §15）
 export function makeNeon() {
   const P = new Pair(NEON.W, NEON.H), g = P.a, e = P.e, wm = 0.6, hm = 2.2;
   NEON.cells.length = 0;
@@ -146,7 +147,7 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
       cand.length = 0; const offs = offsets ? offsets() : [0];
       for (const oz of offs) for (const L of all) { const z = L.p.z + oz; if (z > cp.z + 40 || z < cp.z - 160) continue; tmp2.set(L.p.x - cp.x, L.p.y - cp.y, z - cp.z); const d = tmp2.length(), fr = tmp2.dot(tmp) / Math.max(d, 1e-3); const ko = U.uOut.value > 0 && !L.keep ? outageAt(z, U.uOut.value) : 1; cand.push([L.w * (0.04 + 0.96 * ko) / (1 + d * d / 900) * (fr > -0.2 ? 1 : 0.15), L, z, ko]); }
       cand.sort((a, b) => b[0] - a[0]);
-      for (let i = 0; i < NL; i++) { const c = cand[i]; if (c) { const L = c[1]; U.uLP.value[i].set(L.p.x, L.p.y, c[2], L.R); U.uLC.value[i].set(L.c.x * c[3], L.c.y * c[3], L.c.z * c[3], L.s); } else U.uLP.value[i].set(0, -99, 0, 0); }
+      for (let i = 0; i < NL; i++) { const c = cand[i]; if (c) { const L = c[1]; U.uLP.value[i].set(L.p.x, L.p.y, c[2], L.R); U.uLC.value[i].set(L.c.x * c[3] * LAMP.k, L.c.y * c[3] * LAMP.k, L.c.z * c[3] * LAMP.k, L.s * LAMP.k); } else U.uLP.value[i].set(0, -99, 0, 0); }
       // 鏡の向こうのカメラ（y=0 の面で折り返す。上下逆さの向きのまま描き、路面は射影で読む）
       vc.projectionMatrix.copy(camera.projectionMatrix); vc.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
       vc.position.set(cp.x, -cp.y, cp.z); camera.getWorldDirection(tmp); vc.up.set(0, 1, 0).applyQuaternion(camera.quaternion).multiply(tmp2.set(1, -1, 1));
