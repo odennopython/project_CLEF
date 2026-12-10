@@ -335,3 +335,14 @@ docs/136 の 5 の残り。Web の買う列は GA で既に入れていた（テ
   - iap.js の `products()` が `cont` も返すようにした。
   - 確かめ：check-config 44 件・iap-check 30 件、全部通った。
     - check-config には app の依存（plist）が要る。`npm install` で入れてから回した。
+- 5（iap.js）：購入の約束が解けないと、pending が残り、以後すべて busy になる。
+  - 再現：真似た StoreKit に `purchase: 'hang'` を足して確かめた。2 回目の購入が busy になった。
+  - 直し：pending を作る時に、保険のタイマー（180 秒）を張る。時間が来たら「承認待ち」として返し、pending を空にする。
+    - 購入の約束が解けた時は、前のとおり 20 秒の待ちに張り替える。
+    - 後から結果が届けば、iap:granted（late）で渡る。
+  - iap-check に 2 件を足した：保険で pending が返る、その後の購入は busy にならない。32 件、全部通った。
+- 6（forge.js の buy）：玉鋼を払った後に打つ処理が例外を出すと、玉鋼だけ減る。
+  - 直し：`strike` を try で囲む。失敗したら `M.add('tama', cost, 'forge:undo')` で戻し、`{ ok: false, why: 'error' }` を返す。
+  - 回帰の検査：qa_forge `buy_undo`。`R.swords.add` を一時的に壊して打ち、玉鋼が元のままであること。
+- 7（swords.js）：手に入れた時刻 `at` の上限が 1e7 で、読み込むたびに潰れていた。
+  - `at` は秒で、今は約 1.8e9。上限を 1e11 にした。
