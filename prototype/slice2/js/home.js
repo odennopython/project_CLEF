@@ -103,11 +103,12 @@
   const ticksHtml = (n, cps, cleared, pick) => { const p = SG() && SG().progress, st = p && p.st[n]; return ticks(cleared ? 11 : (st ? st.maxSet | 0 : 0), cps, pick); };
   const mmss = (sec) => { sec = Math.max(0, Math.round(sec)); return ((sec / 60) | 0) + ':' + String(sec % 60).padStart(2, '0'); };
   const defOf = (n) => SG() && SG().defs && SG().defs[n];
+  const posOf = (n) => { const S = SG(); return S && S.pos ? S.pos(n) : n; }, orderOf = () => { const S = SG(); return S && S.order ? S.order() : [1, 2, 3, 4, 5].filter((n) => defOf(n)); };   // 遊ぶ順の表（stages.js、docs/137 §5.0）
   const cpsOf = (n) => { const d = defOf(n); return (d && d.restart) || [0]; };
   // 途中の区切り（「◯戦目から」）は ?rl=0 の時だけ（docs/134：負けたらステージの 1 戦目から）。区切りの印・節・選ぶ札は、RL の時は作らない
   const CPON = () => { const S = SG(); return !(S && S.rl); }, cpsShown = (n) => (CPON() ? cpsOf(n) : []);
   const reachedCps = (n) => { const S = SG(); if (!S) return [0]; const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
-  const unlocked = (n) => { const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); return n === 1 || S.cleared(n) || S.cleared(n - 1) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!defOf(n - 1) && unlocked(n - 1)); };
+  const unlocked = (n) => { const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); const pv = S.before ? S.before(n) : n - 1; return n === 1 || S.cleared(n) || (pv != null && S.cleared(pv)) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!S.before && !defOf(n - 1) && unlocked(n - 1)); };   // 前のステージ＝遊ぶ順の表の一つ前（docs/137 §5.0）
   const progressAny = () => { const S = SG(); if (!S) return false; const p = S.progress; return Object.keys(p.cleared).length > 0 || Object.values(p.st).some((s) => s && s.tries); };
   // 行き先の URL（ステージは世界ごと読み直す。画質など手で付けた値は残す）
   const urlFor = (n, cp) => { const p = new URLSearchParams(); if (n === 'ring') p.set('ring', '1'); else p.set('stage', String(n)); if (cp) p.set('cp', String(cp)); p.set('card', '1');
@@ -250,7 +251,7 @@
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1];
     const L = layer('card', 'kz-card' + (UI3 && n !== 'ring' ? ' u3' : ''));   // u3：呼び名は「ステージ 3」（前の「第三ステージ」の場所に小さく）。主は地名（統括の判断、docs/129）   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
     const t = $('div', 'ttl');
-    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + NUM[n] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span>${UI3 && n !== 'ring' ? '' : `<span class="tm vt rise" style="--i:5">${sc.tm}</span>`}`;
+    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : UI3 ? 'ステージ<span class="tcy">' + posOf(n) + '</span>' : '第' + NUM[posOf(n)] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span>${UI3 && n !== 'ring' ? '' : `<span class="tm vt rise" style="--i:5">${sc.tm}</span>`}`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
     { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } /* 「触れて始める」の字は出さない：輪で分かる（UI の柱＝印・形で分かる事は書かない） */ }
     // 音が鳴る事の知らせ（初めての起動で一度だけ。印だけ、文字なし）：iOS は消音スイッチに従う（docs/01 2026-12-01）ので、無音のまま始まる人に「この遊びは音がある」を先に見せる
@@ -278,7 +279,7 @@
     const REDUCE = !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
     const L = layer('select', 'kz-map'); const sc = $('div', 'mp'), roll = $('div', 'roll'); sc.appendChild(roll); L.appendChild(sc);
     L.appendChild($('div', 'head vt rise', 'ステージ'));
-    const keys = ['ring', 5, 4, 3, 2, 1].filter((k) => k === 'ring' || defOf(k));   // 上から（夜明け前 → 昼）
+    const keys = ['ring'].concat(orderOf().slice().reverse());   // 上から（夜明け前 → 昼）
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
     const bands = {};
     keys.forEach((k) => { const lk = !unlocked(k), c = SKY[k] || SKY[1], cl = k !== 'ring' && S && S.cleared(k), st = S && S.progress.st[k];
@@ -347,7 +348,7 @@
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
     const list = $('div', 'list'); L.appendChild(list);
     L.appendChild($('div', 'head vt rise', UI3 ? 'ステージ' : 'ステージ選択'));
-    const keys = [1, 2, 3, 4, 5].filter((n) => defOf(n)).concat(['ring']);
+    const keys = orderOf().concat(['ring']);
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
     const rows = {};
     // 開いていない景は、名を出さず道の節だけを置く（持っていない物を並べない＝docs/01 2026-12-09、docs/125 §14）。エンドレスは開くまで出さない
@@ -541,7 +542,7 @@
   const exitShow = (delay) => { if (!host) return; if (!exitEl) { exitEl = btn('kz-exit', UI4 ? 'ホームに戻る' : 'ホームへ', () => { const S = SG(); leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }); exitEl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     host.appendChild(exitEl); exitEl.classList.remove('on'); exitAt = now() + delay; exitOn = true; };
   const exitHide = () => { exitOn = false; if (exitEl) { exitEl.classList.remove('on'); setTimeout(() => { if (!exitOn && exitEl) exitEl.remove(); }, 700); } };
-  R.bus.on('stage:clear', () => { try { localStorage.removeItem('kazekiri.lose.v1'); } catch (e) { /* */ } exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !S.defs[(S.n | 0) + 1]) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
+  R.bus.on('stage:clear', () => { try { localStorage.removeItem('kazekiri.lose.v1'); } catch (e) { /* */ } exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !(S.after ? S.after(S.n) : S.defs[(S.n | 0) + 1])) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
   R.bus.on('duel:start', exitHide); R.bus.on('title', exitHide);
   H.defeatShown = () => exitShow(1600);
 
