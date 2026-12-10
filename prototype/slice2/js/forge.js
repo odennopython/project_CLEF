@@ -838,8 +838,8 @@
   const cardDraw = (r, big, cw, ch) => { const S = W(), s = S.get(r.id), E = ENC[s.tier]; return cvs(cw, ch, (x, w, h) => { x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, E.c, w / 2, h * (big ? 0.42 : 0.5), w * (big ? 0.6 : 0.7), 0.18 + 0.08 * s.tier); x.restore();
         if (big) { const len = (w * 0.9) / (S.sugata(s).len + 0.335), bl = len * S.sugata(s).len; S.drawSword(x, s, (w - (bl + len * 0.335)) / 2 + bl, h * 0.42, len, { glow: 0.3 + 0.15 * s.tier }); }
         else { x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-Math.PI / 2 + 0.42); const len = h * 0.62, bl = len * S.sugata(s).len; S.drawSword(x, s, (bl - len * 0.335) / 2, 0, len, { glow: 0.2 + 0.12 * s.tier, thick: 1.3 }); x.restore(); } }, 'cv'); };
-  const CARD_PRE = !/[?&]perf=0\b/.test(location.search);
-  const cardCv = (st, r, big) => { const [cw, ch] = cardDim(st.ui, big), k = st.pre && st.pre.get(r), c = k && k.big === big && k.cw === cw && k.ch === ch ? k.c : null; if (c) { st.pre.delete(r); return c; } return cardDraw(r, big, cw, ch); };
+  const CARD_PRE = !/[?&]perf=0\b/.test(location.search), CARDSTAT = { hit: 0, miss: 0 };   // 確かめ用：先に描けた札・その場で描いた札の数（R.forge.cardStat）
+  const cardCv = (st, r, big) => { const [cw, ch] = cardDim(st.ui, big), k = st.pre && st.pre.get(r), c = k && k.big === big && k.cw === cw && k.ch === ch ? k.c : null; if (c) { st.pre.delete(r); CARDSTAT.hit++; return c; } CARDSTAT.miss++; return cardDraw(r, big, cw, ch); };
   const preCards = (st) => { const pl = st.pl; if (!CARD_PRE || !pl.en || !pl.ten || !(pl.tGrid > 0)) return; if (!st.pre) { st.pre = new Map(); st.preQ = pl.res.map((r, i) => i).sort((a, b) => pl.cellAt[a] - pl.cellAt[b]); }   // 返る順に
     const i = st.preQ.shift(); if (i === undefined) return; const r = pl.res[i], big = i === pl.bi, [cw, ch] = cardDim(st.ui, big); st.pre.set(r, { c: cardDraw(r, big, cw, ch), big, cw, ch }); };
   function cards(st) { const { ui, pl } = st, S = W(); ui.appendChild($('div', 'gt', UI4 ? '10 回' : '十振り')); const g = $('div', 'grid tc'); let nw = 0, tg = 0, back = 0;
@@ -917,7 +917,7 @@
   if (R.home && R.home.addEntry) { R.home.addEntry({ id: 'swords', label: '刀', order: 10, onOpen: () => openSwords() }); R.home.addEntry({ id: 'forge', label: '鍛冶場', order: 20, locked: () => !forgeOpen(), lockHint: 'ステージ 1 をクリアすると開きます', onOpen: () => openForge() }); }
 
   // ───────────────────────── 口 ─────────────────────────
-  R.forge = { RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
+  R.forge = { cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
     seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH,
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
     demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),

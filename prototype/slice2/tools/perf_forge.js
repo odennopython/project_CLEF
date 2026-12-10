@@ -21,7 +21,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     await mk(k + ':res'); await p.waitForTimeout(1500);
     await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); } });
     await p.waitForTimeout(2500); }
-  await mk('end');
+  await mk('end'); console.error('cardStat', JSON.stringify(await p.evaluate(() => window.RIDE.forge.cardStat)));
   const { profile } = await cdp.send('Profiler.stop'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const P = await p.evaluate(() => window.__pf);
   // 標本で長い仕事の中身
