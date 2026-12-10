@@ -866,6 +866,7 @@ export function driveRival(S, e, Es, note, killing) {
   if (air) { if (air.jy) jy = Math.max(jy, air.jy); if (air.ry) ry += air.ry; if (air.bf) bf += air.bf; if (air.bspin) bspin += air.bspin; if (air.bjy) bjy += air.bjy; if (air.flip) flip += air.flip; if (air.slide !== undefined && slide === null) slide = air.slide; }
   if (!(m === 'attack' && a) && Math.abs(S.e.hy || 0) > 0.01) jy = S.e.hy;   // 来かた（docs/140 §3.4）：高い所の上を来る（drop）・縁の下から上がる（rise）。高さは模擬の En.hy
   else if (m === 'attack' && a && a.move.rise && (S.e.hy || 0) < 0) jy = S.e.hy;
+  else if (S.lane && m === 'attack') jy = S.e.hy || 0;   // 並走の帯（docs/140 §13）：予兆の間に帯から道へ跳ぶ高さ
   X.jy = jy; X.ry = ry; X.bf = bf; X.bspin = bspin; X.bjy = bjy; X.flip = flip;
   return slide;
 }
