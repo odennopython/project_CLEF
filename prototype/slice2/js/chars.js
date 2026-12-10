@@ -419,16 +419,19 @@ const PROP_OF = { banta: bantaProps, maneki: manekiProps, tobi: tobiProps, matoi
 function attachLook(C, ctx) {
   const { own, rr } = ctx; let props = null, built = '';
   C.lookName = 'plain'; C.hk = 1;
-  C.setLook = (lk) => {
+  // o.slice（docs/127）：合羽の初めての絵を何コマかに分けて描き、Promise を返す（C.prelook。見えていない相手へ、戦いの前に同じ見た目を付けておく＝duel:start の setLook は描き直さない）
+  C.setLook = (lk, o) => { let pr;
     const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, K = Object.assign({}, LOOK0, L || {});
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
-    if (C.nat) { const sp = C.poncho ? wearSpec(C.role, name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { C.poncho.setSpec(sp, ic); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
+    if (C.nat) { const sp = C.poncho ? wearSpec(C.role, name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { pr = C.poncho.setSpec(sp, ic, o); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
       if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
+    return pr;
   };
+  C.prelook = (lk) => Promise.resolve(C.setLook(lk || 'plain', { slice: true })).catch(() => {});
   C.wear = (lk) => { C.setLook(lk || 'plain'); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
@@ -513,7 +516,7 @@ async function makeVRMChar(o, gltf) {
   }
   // 合羽（wear.js）：mir の下に置く＝左右の反転は three が面の向きごと扱う。粒は mir の局所の座標で動かす（足元の動きは慣性として渡す）
   let poncho = null; const pF = { inv: new THREE.Matrix4(), wind: [0, 0, 0], down: [0, -1, 0], shift: [0, 0, 0], k: 1, low: false }, pLast = V(), _pv = V();
-  if (nat && nat.wear) { poncho = new Poncho({ s, R: rest, m: nat.wear.m, restM, bones: rawB, cm, hair: nat.wear.hair, spec: nat.wearSpec, still: !!(RV && RV.still), floor: 0.035 * s }); mir.add(poncho.group); pLast.copy(root.position); }
+  if (nat && nat.wear) { poncho = new Poncho({ s, R: rest, m: nat.wear.m, restM, bones: rawB, cm, hair: nat.wear.hair, spec: nat.wearSpec, still: !!(RV && RV.still), floor: 0.035 * s, slice: !!o.hidden }); mir.add(poncho.group); pLast.copy(root.position); }   // slice：先に作る相手の合羽の絵は何コマかに分けて描く（poncho.ready。docs/127）
   const pBaked = poncho ? nat.wearProxy(poncho) : false; let pMir = false, pOff = false;   // 代役（映り込み・囲みの待ち手）には合羽を焼き込む：その間は布を描かない・計算しない（描画を足さない。docs/116 §4.3）
   const pVis = () => { if (!poncho) return; const off = pBaked && (pMir || !!C.standOn); poncho.group.visible = !off; poncho.line.visible = !pMir && !C.standOn; if (off && !pMir) pOff = true; };
   const ponchoStep = (dt) => { if (pBaked && C.standOn) return; if (pOff) { pOff = false; poncho.reset(); pLast.copy(root.position); }
@@ -599,10 +602,10 @@ async function makeVRMChar(o, gltf) {
     if (nat) return { meshes: meshes.length, tris: tris + nat.info.vrmTris + (poncho ? poncho.tris * 2 : 0), poncho: poncho ? poncho.tris : 0, native: true, vrmDraws: nat.info.vrmDraws, atlasPx: 0, atlasMB: nat.info.texMB, springJoints: joints.length };
     return { meshes: meshes.length, tris, atlasPx: built.atlas.image.width, atlasMB: +(built.atlas.image.width ** 2 * 4 * 1.333 / 1048576).toFixed(1), springJoints: joints.length }; };
   C.reset = () => { if (vrm.springBoneManager) vrm.springBoneManager.reset(); if (poncho) poncho.reset(); if (cloth) cloth.reset(); streamers.forEach((x) => { x.init = false; }); filt.reset(); rig.resetIK(); };
-  C.poncho = poncho; C.setTrim = (lv) => { const t = trimOf(lv); C.trimLv = t[0]; if (poncho && hero) { poncho.setTrim(t[1], t[2]); nat.wearLook(poncho); } return t; };   // 主人公の合羽の縁の色（Lv の節目。成長の担当が呼ぶ。docs/110 §4・docs/116）
+  C.poncho = poncho; C.setTrim = (lv, slice) => { const t = trimOf(lv); C.trimLv = t[0]; if (poncho && hero) { poncho.setTrim(t[1], t[2], slice ? { slice: true } : undefined); nat.wearLook(poncho); } return t; };   // 主人公の合羽の縁の色（Lv の節目。成長の担当が呼ぶ。docs/110 §4・docs/116）
   C.nat = nat; C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
-  else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d)); }); } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
+  else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
   C.play('ride', { loop: true });
   for (let i = 0; i < 40; i++) C.update(1 / 60);
   return C;

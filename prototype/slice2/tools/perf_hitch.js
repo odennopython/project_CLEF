@@ -56,7 +56,8 @@ const REC = () => {
 (async () => {
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] });
   const q = `autostart&bot=human&seed=7&q=${QQ}&fresh&stage=${ST}${process.env.Q ? '&' + process.env.Q : ''}`;
-  const { p, errs, loadMs } = await open(b, 390, 844, 1, q);
+  const [VW, VH] = (process.env.VIEW || '390x844').split('x').map(Number);   // 画面の大きさ。swiftshader の描画（GPU 側）は画素に比例して遅いので、全ステージの通しは 195x422 で回す（JS の重さはほぼ変わらない）
+  const { p, errs, loadMs } = await open(b, VW, VH, 1, q);
   p.on('crash', () => console.error('CRASH'));
   const cdp = await p.context().newCDPSession(p);
   await p.evaluate(REC); await p.evaluate(() => { try { window.__slice.R.audio.unlock(); } catch (e) { /* 音なしでも進む */ } });
@@ -70,7 +71,7 @@ const REC = () => {
     // 標本の時刻と performance.now をそろえる印：名のある関数を 3ms 回す
     const sync = await p.evaluate(() => { const f = function __phSync() { const a = performance.now(); while (performance.now() - a < 3); return a; }; return f(); });
     const r = await p.evaluate(() => window.__ph.run(300).then((o) => ({ o, end: o.end })));
-    if (PROF) { const { profile } = await cdp.send('Profiler.stop'); const P = { sync, profile: slimProfile(profile) }; for (const x of r.o) if (x.js + x.gap > 33) x._top = topOf([P], x); }
+    if (PROF) { const { profile } = await cdp.send('Profiler.stop'); const P = { sync, profile: slimProfile(profile) }; for (const x of r.o) if (x.js + x.gap > 60) x._top = topOf([P], x); }
     rows.push(...r.o); t = r.o.length ? r.o[r.o.length - 1].t : t; ended = r.end === 'clear';
     const last = r.o[r.o.length - 1] || {}; process.stderr.write(`s${ST} t=${t.toFixed(0)} f=${rows.length} ei=${last.ei} ${last.ph} wall=${((Date.now() - t0w) / 1000).toFixed(0)}s\n`);
   }
@@ -97,7 +98,7 @@ function slimProfile(pf) {
 function topOf(prof, r) {
     for (const P of prof) { if (P.profile.syncUs === null) continue; const { nodes, parent, samples, ts, syncUs } = P.profile; const base = syncUs / 1000 - P.sync; // 標本の ms − base = performance.now
       const a = r.at, z = r.at + r.js + r.gpu + r.gap; if (ts.length === 0 || ts[0] / 1000 - base > z || ts[ts.length - 1] / 1000 - base < a) continue;
-      const by = {}; for (let i = 0; i < samples.length; i++) { const tm = ts[i] / 1000 - base; if (tm < a || tm > z) continue; const n = nodes.get(samples[i]); if (!n) continue; const cf = n.callFrame; const nm = (cf.functionName || '(anon)') + '@' + (cf.url || '').split('/').pop() + ':' + (cf.lineNumber + 1);
+      const by = {}; for (let i = 0; i < samples.length; i++) { const tm = ts[i] / 1000 - base; if (tm < a || tm > z) continue; const n = nodes.get(samples[i]); if (!n) continue; const cf = n.callFrame; if (/^(readPixels|\(idle\)|\(program\)|__phSync)$/.test(cf.functionName)) continue; const nm = (cf.functionName || '(anon)') + '@' + (cf.url || '').split('/').pop() + ':' + (cf.lineNumber + 1);
         let chain = [], id = parent.get(n.id); for (let k = 0; k < 6 && id; k++) { const pn = nodes.get(id); const f = pn.callFrame; if (f.url && /slice2\/js\//.test(f.url)) chain.push((f.functionName || 'anon') + ':' + (f.lineNumber + 1) + '@' + f.url.split('/').pop()); id = parent.get(id); }
         const key = nm + (chain.length ? ' ← ' + chain.slice(0, 3).join(' ← ') : ''); by[key] = (by[key] || 0) + 1; }
       return Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => k + ' ×' + v); }
@@ -108,7 +109,11 @@ function analyze(rows, prof, audio) {
   // 標本：長いコマごとに自分の時間の多い関数（と、その呼び手の鎖の短い名）
 
   const cause = (r) => {
-    const g = r.gl || {}, gg = r.glGap || {};
+    const g = r.gl || {}, gg = r.glGap || {}, top = (r._top || []).slice(0, 2).join(' ');
+    if (/wear\.js/.test(top) && /paintPoncho|grimePoncho/.test(top)) return '合羽の絵を描く（wear.js）';
+    if (/xfCapture/.test(top)) return '画の写し取り（xfCapture の drawImage）';
+    if (/applyBoneTransform/.test((r._top || [])[1] || '') || /applyBoneTransform/.test(top)) return '骨つきの形の外接球（初めて見える人物）';
+    if (/native\.js|chars\.js|lod\.js|GLTF|three-vrm/.test(top)) return '人物の組み立て';
     if (r.pr > 0 || g.link || gg.link) return 'shader の組み立て';
     if ((g.tex && g.texB > 256 * 1024) || (gg.tex && gg.texB > 256 * 1024)) return '絵の GPU への上げ';
     if (r.hp < -4e6) return 'GC';
@@ -118,11 +123,13 @@ function analyze(rows, prof, audio) {
     if (r.gap > r.js) return 'コマの間の仕事（Promise・timer）';
     return 'その他（tick の中）';
   };
-  const long = []; for (const r of rows) { const m = r.js + r.gap; if (m > 33) long.push(r); }
-  const det = long.map((r) => ({ f: r.f, t: r.t, ms: +(r.js + r.gap).toFixed(1), js: r.js, gap: r.gap, gpu: r.gpu, pr: r.pr, tx: r.tx, ge: r.ge, hpMB: +(r.hp / 1048576).toFixed(1), dom: r.dom, ph: r.ph, mode: r.mode, ei: r.ei, ev: r.ev, gl: r.gl, glGap: r.glGap, cause: cause(r), top: r._top || null }));
-  const table = {}; for (const d of det) { const c = table[d.cause] || (table[d.cause] = { n: 0, ms: 0, n50: 0, n100: 0, max: 0 }); c.n++; c.ms += d.ms; if (d.ms > 50) c.n50++; if (d.ms > 100) c.n100++; c.max = Math.max(c.max, d.ms); }
-  for (const c of Object.values(table)) c.ms = Math.round(c.ms);
+  // 長いコマ：CPU ×4 では、ふだんのコマ（中央値）がすでに 33ms 前後になるので、中央値を越えた分（突き出し）で数える。絶対の数は absN に残す
+  const med = pct(sorted(main), 0.5), long = []; for (const r of rows) { const m = r.js + r.gap; if (m - med > 33) long.push(r); }
+  const det = long.map((r) => ({ f: r.f, t: r.t, ms: +(r.js + r.gap).toFixed(1), over: +(r.js + r.gap - med).toFixed(1), js: r.js, gap: r.gap, gpu: r.gpu, pr: r.pr, tx: r.tx, ge: r.ge, hpMB: +(r.hp / 1048576).toFixed(1), dom: r.dom, ph: r.ph, mode: r.mode, ei: r.ei, ev: r.ev, gl: r.gl, glGap: r.glGap, cause: cause(r), top: r._top || null }));
+  const table = {}; for (const d of det) { const c = table[d.cause] || (table[d.cause] = { n: 0, ms: 0, n50: 0, n100: 0, max: 0 }); c.n++; c.ms += d.ms; if (d.over > 50) c.n50++; if (d.over > 100) c.n100++; c.max = Math.max(c.max, d.over); }
+  for (const d of det) { const c = table[d.cause]; c.over = (c.over || 0) + d.over; }
+  for (const c of Object.values(table)) { c.ms = Math.round(c.ms); c.over = Math.round(c.over); }
   const gpuSpike = rows.filter((r) => r.gpu > gmed + 33).map((r) => ({ f: r.f, t: r.t, gpu: r.gpu, pr: r.pr, tx: r.tx, gl: r.gl, ev: r.ev, mode: r.mode }));
   const ms = sorted(main);
-  return { summary: { frames: rows.length, medMain: +pct(ms, 0.5).toFixed(2), p99Main: +pct(ms, 0.99).toFixed(1), maxMain: +ms[ms.length - 1].toFixed(1), n33: long.length, n50: long.filter((r) => r.js + r.gap > 50).length, n100: long.filter((r) => r.js + r.gap > 100).length, sumLong: Math.round(long.reduce((s, r) => s + r.js + r.gap, 0)), gpuMed: gmed, gpuSpikes: gpuSpike.length, gpuMax: gpus[gpus.length - 1], progs: rows.reduce((s, r) => s + Math.max(0, r.pr), 0) }, table, long: det, gpuSpike };
+  return { summary: { frames: rows.length, medMain: +pct(ms, 0.5).toFixed(2), p99Main: +pct(ms, 0.99).toFixed(1), maxMain: +ms[ms.length - 1].toFixed(1), absN33: main.filter((x) => x > 33).length, absN50: main.filter((x) => x > 50).length, absN100: main.filter((x) => x > 100).length, n33: long.length, n50: long.filter((r) => r.js + r.gap - med > 50).length, n100: long.filter((r) => r.js + r.gap - med > 100).length, sumOver: Math.round(long.reduce((s, r) => s + r.js + r.gap - med, 0)), gpuMed: gmed, gpuSpikes: gpuSpike.length, gpuMax: gpus[gpus.length - 1], progs: rows.reduce((s, r) => s + Math.max(0, r.pr), 0) }, table, long: det, gpuSpike };
 }
