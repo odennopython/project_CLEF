@@ -39,7 +39,7 @@ export function syncLights() {
 
 // ───────── 材質のシェーダーへ差し込む（MToon の onBeforeCompile の後に）─────────
 const NL_GLSL = `
-uniform vec3 uNlDyeT, uNlDyeB, uNlDyeS, uNlDyeW, uNlDyeL, uNlHair, uNlSkin, uFlash, uNlRimCol, uNlWear3, uNlWearSh; uniform float uNlHairW, uNlSkinW, uDesat, uNlRim; uniform vec4 uHit; uniform vec3 uHitCol; uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad;
+uniform vec3 uNlDyeT, uNlDyeB, uNlDyeS, uNlDyeW, uNlDyeL, uNlHair, uNlSkin, uNlBrow, uNlIris, uFlash, uNlRimCol, uNlWear3, uNlWearSh; uniform float uNlHairW, uNlSkinW, uNlIrisW, uDesat, uNlRim; uniform vec4 uHit; uniform vec3 uHitCol; uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad;
 vec3 nlHsv(vec3 c){ vec4 K = vec4(0., -1./3., 2./3., -1.); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y)/(6.*d + 1e-10)), d/(q.x + 1e-10), q.x); }
 vec3 nlRgb(vec3 c){ vec3 p = abs(fract(c.xxx + vec3(1., 2./3., 1./3.))*6. - 3.); return c.z*mix(vec3(1.), clamp(p - 1., 0., 1.), c.y); }
 vec3 nlDye(vec3 c, vec3 dye, float w, float lift){ float l = dot(c, vec3(.2126,.7152,.0722)); return mix(c, dye*mix(pow(l, .8)*1.12, .45 + .62*pow(l, .6), lift), w); }   // 絵の明るさ（しわ・縫い目・柄）を残して色だけ替える。lift：暗い布を明るい色へ（無風の灰白）
@@ -58,6 +58,10 @@ vec3 nlTint(vec3 c){
   vec3 h = nlHsv(c); h.x = fract(h.x + uNlHair.x); h.y = clamp(h.y*uNlHair.y, 0., 1.); h.z = h.z*uNlHair.z; return mix(c, nlRgb(h), uNlHairW);   // 髪：色相を回し彩度・明度を掛ける（明るさの階調とインナーの色の差は残る）
 #elif NL_KIND == 5
   float g = dot(c, vec3(.2126,.7152,.0722)); return mix(c, vec3(g)*vec3(1.02, 1.0, 1.0) + .02, uNlSkinW)*uNlSkin;   // 肌：彩度を抜く（無風、最大 3 割）＋色を掛ける（見た目の差分）
+#elif NL_KIND == 6
+  return c*uNlBrow;   // 眉（雑魚の型の顔の散らし、docs/139 §10。既定 1＝そのまま）
+#elif NL_KIND == 7
+  if (uNlIrisW <= 0.) return c; vec3 h = nlHsv(c); h.x = fract(h.x + uNlIris.x); h.y = clamp(h.y*uNlIris.y, 0., 1.); h.z = h.z*uNlIris.z; return mix(c, nlRgb(h), uNlIrisW);   // 瞳の色（既定 0＝そのまま）
 #else
   return c;
 #endif
@@ -73,7 +77,7 @@ vec3 nlPost(vec3 col, vec3 n, vec3 v, vec3 base, vec3 vp){
   return col + uFlash;                                                       // 当たりの瞬き
 }
 `;
-const kindDefine = (name, role) => /Tops/i.test(name) ? 1 : /Bottoms/i.test(name) ? 2 : /Shoes/i.test(name) ? 3 : /HAIR/i.test(name) ? 4 : /SKIN/i.test(name) ? 5 : 0;
+const kindDefine = (name, role) => /Tops/i.test(name) ? 1 : /Bottoms/i.test(name) ? 2 : /Shoes/i.test(name) ? 3 : /HAIR/i.test(name) ? 4 : /SKIN/i.test(name) ? 5 : /FaceBrow/i.test(name) ? 6 : /EyeIris/i.test(name) ? 7 : 0;
 function patchMat(m, NU) {
   if (!m || !m.isMToonMaterial || m.userData.nlPatched) return; m.userData.nlPatched = true;
   const K = kindDefine(m.name), trans = !!m.transparent, WR = m.userData.nlWear ? 1 : 0;
@@ -96,7 +100,7 @@ function patchMat(m, NU) {
 }
 export function nativeUniforms(own) {
   return { uNlDyeT: { value: new THREE.Color(1, 1, 1) }, uNlDyeB: { value: new THREE.Color(1, 1, 1) }, uNlDyeS: { value: new THREE.Color(1, 1, 1) }, uNlDyeW: { value: new THREE.Vector3(0, 0, 0) }, uNlDyeL: { value: new THREE.Vector3(0, 0, 0) },
-    uNlHair: { value: new THREE.Vector3(0, 1, 1) }, uNlHairW: { value: 0 }, uNlSkin: { value: new THREE.Vector3(1, 1, 1) }, uNlSkinW: { value: 0 },
+    uNlHair: { value: new THREE.Vector3(0, 1, 1) }, uNlHairW: { value: 0 }, uNlSkin: { value: new THREE.Vector3(1, 1, 1) }, uNlSkinW: { value: 0 }, uNlBrow: { value: new THREE.Vector3(1, 1, 1) }, uNlIris: { value: new THREE.Vector3(0, 1, 1) }, uNlIrisW: { value: 0 },
     uDesat: own.uDesat, uFlash: own.uFlash, uHit: own.uHit || { value: new THREE.Vector4(0, 1, 0, 0) }, uHitCol: own.uHitCol || { value: new THREE.Color(2.2, 1.9, 1.5) }, uFxPos: SHARED.uFxPos, uFxCol: SHARED.uFxCol, uFxPos2: SHARED.uFxPos2, uFxCol2: SHARED.uFxCol2, uFxRad: SHARED.uFxRad, uNlRim: { value: 0 }, uNlRimCol: { value: new THREE.Color(1.6, 1.4, 1.15) }, uNlWear3: { value: new THREE.Color(1, 1, 1) }, uNlWearSh: { value: new THREE.Color(0.6, 0.58, 0.76) } };
 }
 
@@ -122,6 +126,7 @@ export function applyDye(NU, role, K, sp) {   // sp：装いの組（wear.js）�
   let hr = D.hair; if (K && K.hair) { const [h, s, v] = _hsv(new THREE.Color(...K.hair[1])); hr = [h - 0.05, Math.max(0.05, s / 0.55), Math.max(0.3, v / 0.35), 1]; }
   NU.uNlHair.value.set(hr[0], hr[1], hr[2]); NU.uNlHairW.value = hr[3];
   NU.uNlSkinW.value = D.skin || 0; NU.uNlSkin.value.set(...(K && K.skin ? K.skin : [1, 1, 1]));
+  NU.uNlBrow.value.set(...(K && K.brow ? K.brow : [1, 1, 1])); if (K && K.iris) { NU.uNlIris.value.set(K.iris[0], K.iris[1], K.iris[2]); NU.uNlIrisW.value = 1; } else NU.uNlIrisW.value = 0;   // 顔の散らし（雑魚の型、docs/139 §10）
   return K && K.cloth && (K.cloth[0] || K.cloth[1] !== 1 || K.cloth[2] !== 1) ? top : null;
 }
 

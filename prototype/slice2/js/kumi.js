@@ -14,34 +14,34 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // role：この型が乗る役（得物と動きは役のまま。EB の得物の作り替えが来たら差し替える）。kumi：wear.js の組。build：rr の拡大 [肩幅, 背, 厚み]。parts：部品の名と値
 export const TYPES = {
   // ── 定速会（形：四角＋縦の一本。朱・藍・生成り）──
-  wakashu: { name: '若衆', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_wakashu', build: [1.0, 1.07, 1.0],
+  wakashu: { face: 1, name: '若衆', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_wakashu', build: [1.0, 1.07, 1.0],
     parts: [['dou', { col: 0x2b3352, bust: 1 }], ['obiFat', { col: 0xe9e2d3, h: 0.075 }], ['maekake', { col: 0x2b3352, edge: 0xe9e2d3, len: 0.42, w: 0.17 }], ['hachimaki', { col: 0xece6d6, tails: 1 }], ['sodeBox', { col: 0xa5352b, w0: 0.06, w1: 0.1, len: 1.12, cuff: 0xe9e2d3 }]] },
-  taiko: { name: '太鼓打ち', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_taiko', build: [1.13, 0.96, 1.15],
+  taiko: { face: 1, name: '太鼓打ち', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_taiko', build: [1.13, 0.96, 1.15],
     parts: [['dou', { col: 0xe6dfd0, bust: 1 }], ['obiFat', { col: 0xa5352b, h: 0.06 }], ['hachimaki', { col: 0xa5352b, tails: 1 }], ['taikoBack', { wood: 0x6a4a30, skin: 0xe6dfd0, rope: 0xa5352b, r: 0.2 }]] },
-  jitte: { name: '十手持ち', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_jitte', build: [0.95, 0.92, 0.95],
+  jitte: { face: 1, name: '十手持ち', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_jitte', build: [0.95, 0.92, 0.95],
     parts: [['dou', { col: 0x2b3352, bust: 1 }], ['jingasa', { col: 0x2f2a33, dark: 0x1f1b22, rim: 0xc9a24a, R: 0.24, h: 0.075 }], ['sodeTube', { col: 0x2b3352, r0: 0.05, r1: 0.045, len: 1.85 }], ['tattsuke', { col: 0x2f3550, wrap: 0xe6dfd0 }]] },
-  odachi: { name: '大太刀', fac: '定速会', rank: '手', role: 'odachi', kumi: 'k_odachi', build: [1.14, 1.09, 1.06],
+  odachi: { face: 1, name: '大太刀', fac: '定速会', rank: '手', role: 'odachi', kumi: 'k_odachi', build: [1.14, 1.09, 1.06],
     parts: [['dou', { col: 0xe6dfd0, bust: 1 }], ['obiFat', { col: 0xa5352b, h: 0.07 }], ['hachimaki', { col: 0xa5352b, tails: 1 }], ['hakama', { col: 0x2b3352, himo: 0xa5352b }], ['tasuki', { col: 0xa5352b }]] },
   iai: { name: '居合', fac: '定速会', rank: '手', role: 'iai', kumi: 'k_iai', build: [1.0, 1.03, 1.0],
     parts: [['dou', { col: 0x2b3352, bust: 1 }], ['sando', { col: 0x3b3540, dark: 0x262229, R: 0.2 }], ['hakama', { col: 0x2b3352, himo: 0xe9e2d3 }], ['sodeBox', { col: 0x8a2d26, w0: 0.064, w1: 0.12, len: 1.7, cuff: 0x2b3352, open: 1 }]] },
-  yumi: { name: '弓', fac: '定速会', rank: '手', role: 'yumi', kumi: 'k_yumi', build: [0.96, 1.05, 0.95],
+  yumi: { face: 1, name: '弓', fac: '定速会', rank: '手', role: 'yumi', kumi: 'k_yumi', build: [0.96, 1.05, 0.95],
     parts: [['dou', { col: 0x2b3352, bust: 1 }], ['hachimaki', { col: 0xe9e2d3, tails: 2 }], ['quiver', { col: 0x2c2a3a, feather: 0xece6d6, band: 0xa5352b }], ['tattsuke', { col: 0x2f3550, wrap: 0xa5352b }], ['sodeBox', { col: 0xa5352b, w0: 0.056, w1: 0.08, len: 1.05, cuff: 0xe9e2d3 }]] },
-  banto: { name: '番頭', fac: '定速会', rank: '頭', role: 'teisoku', kumi: 'k_banto', build: [1.15, 1.1, 1.1], hair: [[0.5, 0.5, 0.52], [1.4, 1.4, 1.45]],
+  banto: { face: 1, name: '番頭', fac: '定速会', rank: '頭', role: 'teisoku', kumi: 'k_banto', build: [1.15, 1.1, 1.1], hair: [[0.5, 0.5, 0.52], [1.4, 1.4, 1.45]],
     parts: [['dou', { col: 0xe6dfd0, bust: 1 }], ['obiFat', { col: 0x2b3352, h: 0.08 }], ['bun', { col: 0xd8d4dc }], ['sodeBox', { col: 0x8a2d26, w0: 0.07, w1: 0.12, len: 1.2, cuff: 0xe9e2d3 }]] },
   // ── 猫足 ──
   koneko: { name: '子猫', fac: '猫足', rank: '下', role: 'neko', kumi: 'k_koneko', build: [0.94, 0.92, 0.94],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.17, r: 0.075 }]] },
   // ── 渡り衆 ──
-  saosashi: { name: '棹差し', fac: '渡り衆', rank: '下', role: 'teisoku', kumi: 'k_saosashi', build: [1.02, 1.06, 1.0],
+  saosashi: { face: 1, name: '棹差し', fac: '渡り衆', rank: '下', role: 'teisoku', kumi: 'k_saosashi', build: [1.02, 1.06, 1.0],
     parts: [['dou', { col: 0xe6dfd0, obi: 0x3e3a3a, bust: 1 }], ['suge', { col: 0xb8a070, dark: 0x8e7a50, R: 0.33, h: 0.13 }], ['sodeBox', { col: 0x6e6258, w0: 0.058, w1: 0.09, len: 1.05, cuff: 0xd9772e }]] },
   // ── 鳶（S4 の型は部品 2.0k 以内）──
-  temoto: { name: '手元', fac: '鳶', rank: '下', role: 'teisoku', kumi: 'k_temoto', build: [1.12, 1.0, 1.1],
+  temoto: { face: 1, name: '手元', fac: '鳶', rank: '下', role: 'teisoku', kumi: 'k_temoto', build: [1.12, 1.0, 1.1],
     parts: [['dou', { col: 0x2f2c3f, obi: 0xe8e4ea, bust: 1 }], ['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x4a4060, r0: 0.05, r1: 0.06, len: 1.9 }]] },
   // ── 宮守 ──
-  ishidan: { name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
+  ishidan: { face: 1, name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
   // 宮守（形：縦に高い頭＋四角く広い裾。苔・胡粉・墨）。S6 の主
-  hoko: { name: '鉾持ち', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_hoko', build: [1.0, 1.03, 1.0],
+  hoko: { face: 1, name: '鉾持ち', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_hoko', build: [1.0, 1.03, 1.0],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['eboshi', { col: 0x24222a, h: 0.24 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.062, w1: 0.13, len: 1.7, cuff: 0x4b5240, open: 1 }]] },
   naginata: { name: '薙刀', fac: '宮守', rank: '手', role: 'teisoku', kumi: 'k_naginata', build: [1.1, 1.08, 1.06],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['kato', { col: 0xece6d6, dark: 0xc9c2b2 }], ['hakama', { col: 0xe6dfd0, himo: 0x4b5240 }], ['sodeBox', { col: 0x56602f, w0: 0.066, w1: 0.14, len: 1.75, cuff: 0xece6d6, open: 1 }]] },
@@ -65,6 +65,15 @@ export const REMAP = {
 const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi' };
 const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
 const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
+// 顔を出す型の散らし（統括 2026-12-10：形は作らず、肌・眉・瞳・髪の色で 4 通り）。見た目の名から決まる（同じ名は同じ顔）
+const FACES = [
+  { skin: [1.0, 0.95, 0.9], brow: [0.55, 0.55, 0.6], iris: [0.0, 0.9, 0.75], hair: [[0.02, 0.018, 0.02], [0.16, 0.13, 0.12]] },    // 色白・濃い眉・暗い瞳・黒髪
+  { skin: [0.92, 0.82, 0.72], brow: [0.8, 0.72, 0.65], iris: [0.06, 0.7, 0.85], hair: [[0.09, 0.05, 0.03], [0.42, 0.26, 0.14]] },   // 日焼け・薄い眉・琥珀・焦げ茶
+  { skin: [0.97, 0.9, 0.84], brow: [0.42, 0.4, 0.42], iris: [0.55, 0.6, 0.8], hair: [[0.03, 0.03, 0.05], [0.2, 0.2, 0.26]] },      // 太い黒眉・灰青の瞳・藍黒
+  { skin: [0.86, 0.75, 0.66], brow: [0.7, 0.62, 0.58], iris: [0.95, 0.8, 0.8], hair: [[0.14, 0.08, 0.05], [0.6, 0.4, 0.24]] },     // 浅黒い・赤みの瞳・茶
+];
+const hashOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+export const faceOf = (look, type) => (type && type.face ? FACES[hashOf(look + '|' + type.key) % FACES.length] : null);
 const ALIAS = { bangasa: 'kasa' };   // ステージの表の型の鍵（'miya:ishidan'・'neko.bangasa'）の別名
 export function typeOf(look, role, key) {
   if (!LOOKS_ON || !look) return null;
@@ -150,8 +159,8 @@ const PARTS = {
     const { HC } = hd, Rr = o.R * s, hr = hd.top - HC.y, dome = hd.rad * 1.04, base = HC.y + hr * 0.42;
     const prof = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; prof.push(new THREE.Vector2(Math.max(0.001, Math.cos(a) * dome), hr * 0.62 + Math.sin(a) * hr * 0.75)); }
     prof.reverse(); prof.push(new THREE.Vector2(dome * 1.05, hr * 0.5), new THREE.Vector2(Rr * 0.7, hr * 0.28), new THREE.Vector2(Rr, hr * 0.08), new THREE.Vector2(Rr * 1.01, hr * 0.03), new THREE.Vector2(Rr * 0.95, hr * 0.02), new THREE.Vector2(dome, hr * 0.42));
-    const g = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(p.x, p.y - hr * 0.5)), 24).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
-    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, a = Math.atan2(z, x), ia = Math.floor((a + Math.PI) / (Math.PI * 2) * 24), iy = Math.floor((y / hr + 1) * 7), k = (ia + iy) % 2 ? 0.28 : 0, rim = Math.hypot(x, z) > Rr * 0.93 ? 0.6 : 0, cc = c0.clone().lerp(c1, Math.max(k, rim)); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }
+    const g = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(p.x, p.y - hr * 0.5)), 20).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
+    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, a = Math.atan2(z, x), ia = Math.floor((a + Math.PI) / (Math.PI * 2) * 20), iy = Math.floor((y / hr + 1) * 7), k = (ia + iy) % 2 ? 0.28 : 0, rim = Math.hypot(x, z) > Rr * 0.93 ? 0.6 : 0, cc = c0.clone().lerp(c1, Math.max(k, rim)); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); g.rotateX(-0.05); g.translate(HC.x, base, HC.z - 0.008 * s); push(g, null, 'head');
   },
   // 安全帽：髪の外の丸い殻、前のつばと周りの細い縁、真ん中の筋（勢力の色の帯）
@@ -243,9 +252,9 @@ const PARTS = {
   },
   // 面：顔の全面を覆う。阿＝口が開く（暗い口）、吽＝口を閉じた一本の線
   mask({ R, s, hd, push }, o) {
-    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.15 * s, y1 = HC.y + 0.07 * s, N = 7, M = 12, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.line), cm = new THREE.Color(0x5a1a1a);
-    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), rad = HS * lerp(0.72, 0.98, Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.5)) + 0.016 * s;
-      for (let k = 0; k <= M; k++) { const a = lerp(-1.3, 1.3, k / M), x = HC.x + Math.sin(a) * rad, z = HC.z + Math.cos(a) * rad * 0.95 + (Math.abs(a) < 0.25 && t > 0.35 && t < 0.6 ? 0.012 * s : 0); P.push(x, y, z);
+    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.12 * s, y1 = HC.y + 0.055 * s, N = 7, M = 12, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.line), cm = new THREE.Color(0x5a1a1a);
+    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), rad = HS * lerp(0.62, 0.86, Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5)) + 0.012 * s;
+      for (let k = 0; k <= M; k++) { const a = lerp(-1.15, 1.15, k / M), x = HC.x + Math.sin(a) * rad * 0.92, z = HC.z + 0.01 * s + Math.cos(a) * rad * 0.9 + (Math.abs(a) < 0.25 && t > 0.35 && t < 0.6 ? 0.012 * s : 0); P.push(x, y, z);
         const eye = Math.abs(t - 0.62) < 0.07 && Math.abs(Math.abs(a) - 0.42) < 0.17, mouth = o.mouth === 'open' ? (t < 0.3 && t > 0.1 && Math.abs(a) < 0.4) : (Math.abs(t - 0.2) < 0.03 && Math.abs(a) < 0.4), brow = Math.abs(t - 0.78) < 0.05 && Math.abs(Math.abs(a) - 0.4) < 0.2;
         (mouth ? (o.mouth === 'open' ? cm : c1) : eye || brow ? c1 : c0).toArray(C, C.length); } }
     for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = i * (M + 1) + k, b = a + 1, c = a + M + 1, d = c + 1; I.push(a, c, b, b, c, d); }
@@ -294,7 +303,7 @@ const PARTS = {
   // ニッカ：腿から膝で大きく膨らみ、脛で締まる。腰の帯でつなぐ。膝の前後で上腿と下腿の骨に重みを分ける
   nikka(ctx, o) { legWear(ctx, o, (t) => (t < 0.52 ? lerp(0.092, 0.148, sm(0.0, 0.5, t)) : t < 0.74 ? lerp(0.148, 0.064, sm(0.52, 0.74, t)) : lerp(0.064, 0.057, sm(0.74, 0.96, t))), 0.94, { bulge: 1, folds: 7 }); },
   // 袴：腰から足首へ広がる。前の襞の線は濃い色の帯
-  hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 6, seg: 18 }); },
+  hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 6, seg: 16 }); },
   // 裁着：膝の上は広く、膝の下は脚絆で細い
   tattsuke(ctx, o) { legWear(ctx, o, (t) => (t < 0.48 ? lerp(0.1, 0.13, sm(0, 0.45, t)) : t < 0.58 ? lerp(0.13, 0.06, sm(0.48, 0.58, t)) : 0.057), 0.94, { folds: 4, seg: 12 }); },
 };
