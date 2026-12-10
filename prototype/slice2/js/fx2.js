@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { COL } from './fx.js';
 import { makeSpark2, spark2On } from './spark2.js';
+import { makeJfx, ATTR, jfxOn } from './jfx.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -219,8 +220,8 @@ export function installFx2(o) {
     if (live) {   // 相手：早く出して、刃と一緒に伸ばす（毎コマ求め直す）。追い終わったら振り抜きの先へ走る
       if (!T.set && T.acc >= 0.3) T.set = spawn(T); else if (T.set && T.set.live) spawn(T, T.set);
       if (clock > T.until) { if (T.set && T.set.live) { T.set.live = false; T.set.tEnd = T.set.age; } T.on = false; } return; }
-    if (!T.set && T.acc >= (TVAR === 4 ? 0.6 : 0.85)) { T.set = spawn(T);   /* 斬痕：刃が 0.6 rad 進んだら全長で出す（当たりの約 4 コマ前） */ if (T.set) T.on = false; }
-    else if (clock > T.until) { if (!T.set && T.acc >= 0.4) T.set = spawn(T); T.on = false; } };
+    if (!T.set && T.acc >= (TVAR === 4 ? 0.6 : 0.85)) { T.set = spawn(T); if (T === tH && T.set && JF) JF.swingEnd(jA(), T.kind);   /* 斬痕：刃が 0.6 rad 進んだら全長で出す（当たりの約 4 コマ前） */ if (T.set) T.on = false; }
+    else if (clock > T.until) { if (!T.set && T.acc >= 0.4) { T.set = spawn(T); if (T === tH && T.set && JF) JF.swingEnd(jA(), T.kind); } T.on = false; } };
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const ribTick = (rdt) => { let any = false, slot = 0;
     for (const S of sets) { if (S.on) { S.age += rdt; S.rt += realDt; if (!S.live && S.age - S.tEnd > S.K.life + 0.12) S.on = false; }
@@ -285,6 +286,9 @@ export function installFx2(o) {
       const o0 = ray ? rnd(0.12, 0.35) : rnd(0.08, 0.3); _q.copy(_lp).addScaledVector(_d, o0);   // 生まれの所を少し散らす（接点に白い玉を作らない）
       put(_q, _d.x * s, _d.y * s, _d.z * s, lf, col[0] * b, col[1] * b, col[2] * b, ray ? 0.003 : big ? rnd(0.019, 0.03) : rnd(0.006, 0.013)); }
     lastBurst = clock; parts.visible = true; };
+  // 神器刀の属性の層（docs/132 §23、jfx.js）。?jfx=0 で切る
+  const JF = jfxOn() ? makeJfx({ group, ride, hero: o.hero, getEnemy: o.getEnemy, wet, put: (lp, vx, vy, vz, life, r, g, b, w) => { put(lp, vx, vy, vz, life, r, g, b, w); lastBurst = clock; parts.visible = true; } }) : null; X.jfx = JF; if (JF) X.stat.jf = JF.stat;
+  const jA = () => { if (!JF || feelOff()) return null; const S = window.RIDE && window.RIDE.swords; return (S && S.eqId && ATTR[S.eqId()]) || null; };
   // 線に沿って散らす（とどめの裂け目から）
   const along = (a, b, n, col) => { for (let i = 0; i < n; i++) { const s = Math.pow(Math.random(), 1.0); _q.lerpVectors(a, b, 0.5 + (s - 0.5) * (Math.random() < 0.7 ? 0.35 : 1)); _d.set(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).normalize(); const sp = rnd(1.2, 5.5), big = Math.random() < 0.3;
       put(_q, _d.x * sp, _d.y * sp, _d.z * sp, big ? rnd(0.9, 1.6) : rnd(0.4, 0.9), col[0] * rnd(0.6, 1.2), col[1] * rnd(0.6, 1.2), col[2] * rnd(0.6, 1.2), big ? rnd(0.018, 0.026) : rnd(0.006, 0.011)); }
@@ -312,17 +316,19 @@ export function installFx2(o) {
       gl_FragColor = vec4(c * ends * uG, 0.0); }`,
   }, ADD));
   const pierce = new THREE.Mesh(gL, mL); pierce.frustumCulled = false; pierce.renderOrder = 25; pierce.visible = false; group.add(pierce);
+  const WINDC = new THREE.Color(1.6, 3.2, 2.6);
+  const GOLD0 = new THREE.Color(9.0, 5.4, 1.5), GOLD_TH = new THREE.Color(4.2, 6.2, 10.0);
   const PI = { on: false, t: 0, sparked: false, a: V(), b: V(), at: -9 };
   const _pa = V(), _pb = V(), _dl = V();
   const pierceGo = (center, dir) => { _dl.copy(dir); _dl.y = 0; if (_dl.lengthSq() < 1e-6) _dl.set(1, 0, 0); _dl.normalize(); if (Math.random() < 0.5) _dl.negate(); _dl.y = -0.5; _dl.normalize();   // 袈裟（斜め下へ）に体を通る
     _pa.copy(center).addScaledVector(_dl, -2.6); _pb.copy(center).addScaledVector(_dl, 5.0); ride.worldToLocal(PI.a.copy(_pa)); ride.worldToLocal(PI.b.copy(_pb));
-    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++;
-    if (SP) SP.emit(center, _dl, 'kill', wet()); else burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
-  const pierceTick = (rdt) => { if (!PI.on) return; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
+    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++; const ja = JF ? jA() : null; PI.alt = ja === 'fire' || ja === 'wind'; PI.th = ja === 'thunder'; mL.uniforms.uGold.value.copy(PI.th ? GOLD_TH : GOLD0); if (PI.alt) pierce.visible = false;   /* 布都御魂：一閃を青白に寄せる */ if (ja) JF.kill(ja, PI.a, PI.b);   // 炎・風：金の一閃を属性の一閃に置き換える（画面の裂け目は残す）
+    if (PI.alt) {} else if (SP) SP.emit(center, _dl, 'kill', wet()); else burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
+  const pierceTick = (rdt) => { if (!PI.on) return; if (PI.alt) pierce.visible = false; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
     if (!PI.sliced) { PI.sliced = true; if (SLV && o.post && o.post.slice) { const mk = cam && cam.motK ? cam.motK('shake') : 1, P = SLICE[SLV], mm = mk <= 0 ? 0.25 : mk < 1 ? 0.45 : 1;   // 揺れを抑える設定ではずれを小さく
         ride.localToWorld(_pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.05)); ride.localToWorld(_pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.05)); o.post.slice(_pa, _pb, P.px * mm, P.n, P.dim); } }
-    if (!PI.sparked && PI.t >= 0.12) { PI.sparked = true; _pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.12); _pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.12); along(_pa, _pb, 150, [9.0, 5.6, 1.8]);   // 裂けた所から金の火の粉
-      if (cam) { if (cam.shakeBy) cam.shakeBy(0.16); if (cam.kick) cam.kick(0.5); } if (FE && FE.kick) FE.kick(0.35, 0.18); if (fx.lightAt) { ride.localToWorld(_q.copy(PI.a).lerp(PI.b, 2.6 / 7.6)); fx.lightAt(_q, COL.gold, 0.9, 0.35); } }
+    if (!PI.sparked && PI.t >= 0.12) { PI.sparked = true; _pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.12); _pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.12); if (!PI.alt) along(_pa, _pb, 150, PI.th ? [4.0, 6.0, 9.5] : [9.0, 5.6, 1.8]);   // 裂けた所から金の火の粉
+      if (cam) { if (cam.shakeBy) cam.shakeBy(0.16); if (cam.kick) cam.kick(0.5); } if (FE && FE.kick) FE.kick(0.35, 0.18); if (fx.lightAt) { ride.localToWorld(_q.copy(PI.a).lerp(PI.b, 2.6 / 7.6)); fx.lightAt(_q, PI.alt ? COL.white : PI.th ? COL.ice : COL.gold, 0.9, 0.35); } }
     if (PI.t > 0.8) { PI.on = false; pierce.visible = false; } };
 
   // ───── fx の口を包む ─────
@@ -333,7 +339,7 @@ export function installFx2(o) {
   W('burst', (f0, me, a) => { const [pos, oo = {}] = a; const rp0 = oo.ramp || 'parry';
     if (SP && pos && !(fx.off && fx.off.sparks) && !feelOff() && (rp0 === 'parry' || rp0 === 'perfect' || rp0 === 'clang' || rp0 === 'dull')) {   // 鋼の火花に置き換える（前の放射の粒は出さない）
       if (rp0 === 'parry' || rp0 === 'perfect') auraGo(0, o.hero, rp0);   // 体に纏う：弾きの成功（はっきり）・一拍の成功（一番強く長く）
-      const pf = rp0 === 'perfect', strong = rp0 === 'parry' || pf, d = strong ? parryDir(_sd, oo.axis) : (swingDir(_sd) || parryDir(_sd, oo.axis)); SP.emit(pos, d, rp0, wet());
+      const pf = rp0 === 'perfect', strong = rp0 === 'parry' || pf, d = strong ? parryDir(_sd, oo.axis) : (swingDir(_sd) || parryDir(_sd, oo.axis)); const ja = strong ? jA() : null; if (ja !== 'fire' && ja !== 'wind') SP.emit(pos, d, rp0, wet(), ja === 'thunder' ? 0.5 : 1); else SP.last = SP.clock;   /* 火花を出さない時も「今弾いた」を立てる＝白い大きなフレアと十字の筋を出さない */ if (ja) JF.parry(ja, pos, oo.axis, pf, d, wet()); if (ja === 'wind' && fx.flash) { ride.worldToLocal(_q.copy(pos)); fx.flash(_q, WINDC, pf ? 0.5 : 0.38, 0.7); }   /* 白い大フレアの代わりに、一瞬だけ淡い青緑の閃き */   // 神器刀：鋼の火花を属性の形に置き換える（雷は半分、炎・風は全部。予算は同じ）
       if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1); if (fx.lightAt) fx.lightAt(pos, COL.white, pf ? 0.6 : 0.45, 0.12);
       return undefined; }
     const r = f0.apply(me, a); if (!pos || (fx.off && fx.off.sparks) || feelOff()) return r; const rp = oo.ramp || 'parry', n = PARRY_N[rp] || Math.round((oo.n || 20) * 1.3), col = PCOL[rp] || PCOL.parry;
@@ -344,10 +350,10 @@ export function installFx2(o) {
   W('trailStart', (f0, me, a) => { const r = f0.apply(me, a); const [color, dur = 0.3, k = 1, , , oo = {}] = a; const hero = o.hero; if (!hero || feelOff()) return r;
     const kind = oo.hot ? 'kill' : k <= 0.3 ? 'parry' : (oo.wide || 0) >= 0.4 ? 'big' : 'swing'; if (kind === 'parry') return r;   // 弾きの刃は短すぎて弧にならない（火花が主役）
     auraGo(0, hero, kind === 'kill' ? 'kill' : 'swing');   // 体に纏う：振り（控えめ）
-    if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); return r; });
+    if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); if (JF) JF.swing(jA(), kind, dur); return r; });
   // 斬れた（k ≧ 1）：今の組を熱くし、相手の胸から琥珀の火花
   W('trailTint', (f0, me, a) => { const r = f0.apply(me, a); const [, k = 1] = a; if (feelOff()) return r; const S = tH.set;
-    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); S.rt = 0; } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const ln = _c1.set(0, 0, 0); if (o.hero && o.hero.chest) { o.hero.chest(_c2); ln.subVectors(_c2, _q).setY(0); if (ln.lengthSq() > 1e-6) ln.normalize(); }   // ln＝相手 → 主人公（水平）
+    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); S.rt = 0; } if (JF) JF.hit(); const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const ln = _c1.set(0, 0, 0); if (o.hero && o.hero.chest) { o.hero.chest(_c2); ln.subVectors(_c2, _q).setY(0); if (ln.lengthSq() > 1e-6) ln.normalize(); }   // ln＝相手 → 主人公（水平）
       const d = swingDir(_sd) || _sd.set(1, 0.3, 0).normalize(); const sd = _c2.set(-ln.z, 0, ln.x); if (sd.dot(d) < 0) sd.negate();   // sd＝二人の横（刃の抜ける側）。swingDir は _sa・_st を使うので、ここでは別の入れ物を使う
       camera.getWorldPosition(_c3); _c3.sub(_q).normalize(); d.multiplyScalar(0.5).addScaledVector(sd, 0.7).addScaledVector(_c3, 0.35); d.y = Math.min(d.y, 0.05); d.normalize(); _q.addScaledVector(sd, 0.28).addScaledVector(ln, 0.12);   /* 胸の横の縁から、刃の抜ける向き＋横＋少しカメラへ（危なさ） */
       SP.emit(_q, d, 'cut', wet()); } else burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
@@ -369,17 +375,17 @@ export function installFx2(o) {
     // 相手の振り：着弾の直前から追う
     const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); if (FOEAURA) auraGo(1, e, 'foe'); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
     const pa = S && S.pa; if (pa && pa.kind === 'deflect' && pa !== guardPa && o.hero) { guardPa = pa; auraGo(0, o.hero, 'swing'); }   // 構え（弾く振り）の始まりから巻き始める＝当たりの前から見えている
-    if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
+    if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); if (JF) JF.swing(jA(), 'kill', 0.5); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
     auraTick(dt);
     if (TRAIL2 && SLM) { const ms = SLM; for (let i = 0; i < ms.length; i++) ms[i].visible = false; }   // 纏う剣筋の時：fx.js の刃の軌跡の帯・刃の先の線・斬れた時の三日月（太い束に見えた）は描かない
-    track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt); if (SP) SP.update(dt);
+    track(tH, dt); track(tE, dt); ribTick(dt); if (JF) { JF.gain(fx.gain); JF.update(realDt); } pierceTick(rdt); if (SP) SP.update(dt);
     mP.uniforms.uT.value = clock; mP.uniforms.uG.value = fx.gain;
     if (pHi >= pLo) { for (const at of IATT) { at.clearUpdateRanges(); at.addUpdateRange(pLo * 4, (pHi - pLo + 1) * 4); at.needsUpdate = true; } pLo = NP; pHi = -1; }
     if (parts.visible && clock - lastBurst > 2.2) parts.visible = false;
     return r; });
-  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mT2.uniforms.uRes.value.set(w, h); mA.uniforms.uRes.value.set(w, h); if (SP) SP.setRes(w, h, dpr); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; mT2.uniforms.uDpr.value = dpr; mA.uniforms.uDpr.value = dpr; } return r; });
-  W('clear', (f0, me, a) => { const r = f0.apply(me, a); for (const S of sets) S.on = false; for (const A of AUR) { A.on = false; aU[A.i][0].w = 0; } aura.visible = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; if (SP) SP.clear(); return r; });
-  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mT2.uniforms.uRes.value.set(w, h); mA.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = mT2.uniforms.uDpr.value = mA.uniforms.uDpr.value = dpr || 1; if (SP) SP.setRes(w, h, dpr || 1); }
+  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; if (JF) JF.setRes(w, h, dpr); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mT2.uniforms.uRes.value.set(w, h); mA.uniforms.uRes.value.set(w, h); if (SP) SP.setRes(w, h, dpr); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; mT2.uniforms.uDpr.value = dpr; mA.uniforms.uDpr.value = dpr; } return r; });
+  W('clear', (f0, me, a) => { const r = f0.apply(me, a); if (JF) JF.clear(); for (const S of sets) S.on = false; for (const A of AUR) { A.on = false; aU[A.i][0].w = 0; } aura.visible = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; if (SP) SP.clear(); return r; });
+  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mT2.uniforms.uRes.value.set(w, h); mA.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = mT2.uniforms.uDpr.value = mA.uniforms.uDpr.value = dpr || 1; if (SP) SP.setRes(w, h, dpr || 1); if (JF) JF.setRes(w, h, dpr || 1); }
   if (fx.parts) { const p0 = fx.parts; fx.parts = () => Object.assign(p0(), { 剣筋の束: ribbon, 火花の粒: parts, 貫く一閃: pierce }); }
   X.burst = burst; X.pierce = pierceGo; X.sets = sets;
   return X;
