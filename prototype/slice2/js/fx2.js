@@ -81,16 +81,16 @@ export function installFx2(o) {
       float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
       vec3 pt(int si, float k, float s, float ag){ vec4 C = tC[si], U = tU[si], W = tW[si]; float a = mix(U.w, W.w, s); vec3 rd = U.xyz * cos(a) + W.xyz * sin(a), p = C.xyz + rd * C.w; if (k < 0.5) return p;
         vec3 N = normalize(cross(U.xyz, W.xyz)); float sd = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, ph = h1(sd) * 6.2832, tw = mix(1.2, 3.6, h1(sd + 1.0)) * (h1(sd + 2.0) < 0.5 ? -1.0 : 1.0);
-        float sp = (0.04 + (0.14 + 0.22 * h1(sd + 3.0)) * ag + 0.09 * (1.0 - s) * (0.5 + h1(sd + 7.0))) * C.w;   // 芯からの離れ：時間とともに、尾の側ほど広い
+        float sp = (0.06 + (0.30 + 0.30 * h1(sd + 3.0)) * sqrt(ag) + 0.14 * (1.0 - s) * (0.5 + h1(sd + 7.0))) * C.w;   // 芯からの離れ：時間とともに、尾の側ほど広い（第 5 回の 3：遊ぶ距離で背丈の 1/3〜1/2 まで。sqrt＝早く開いてゆっくり）
         float th = ph + tw * 6.2832 * s + ag * 2.5 * sign(tw);
         if (uVar > 1.5) {   // 案 c「離れて流れる」：筋は刃から離れた大きな弧（半径 1.15〜1.8 倍、面を傾ける）を、刃と逆向きへ流れながら広がる。螺旋は小さく
           float hr = h1(sd + 9.0), dir = h1(sd + 10.0) < 0.75 ? -1.0 : 1.0, a2 = a + dir * ag * (0.5 + 0.9 * hr) - 0.15 * hr, tl = (h1(sd + 11.0) - 0.5) * 0.9;
-          vec3 r2 = U.xyz * cos(a2) + W.xyz * sin(a2); r2 = normalize(r2 * cos(tl) + N * sin(tl)); float rr = C.w * (1.0 + (0.15 + 0.45 * hr) * (0.35 + ag));
+          vec3 r2 = U.xyz * cos(a2) + W.xyz * sin(a2); r2 = normalize(r2 * cos(tl) + N * sin(tl)); float rr = C.w * (1.0 + (0.2 + 0.55 * hr) * (0.5 + sqrt(ag)));
           return C.xyz + r2 * rr + (r2 * cos(th) + N * sin(th)) * sp * 0.35; }
         vec3 q = p + (rd * cos(th) + N * sin(th)) * sp + rd * 0.05 * ag * C.w;
         if (uVar > 0.5) {   // 案 b「巻き上がる」：筋は尾の側へ逆流し、振りの終わり（頭）で大きく巻き上がってほどける
           float cu = smoothstep(0.55, 1.0, s) * ag, hr = h1(sd + 9.0), th2 = th + cu * (3.0 + 4.0 * hr) * sign(tw);
-          q = p + (rd * cos(th2) + N * sin(th2)) * sp * (1.0 + 2.6 * cu) + vec3(0.0, 1.0, 0.0) * cu * (0.25 + 0.35 * hr) * C.w - (U.xyz * -sin(a) + W.xyz * cos(a)) * ag * 0.25 * hr * C.w; }
+          q = p + (rd * cos(th2) + N * sin(th2)) * sp * (1.0 + 1.8 * cu) + vec3(0.0, 1.0, 0.0) * cu * (0.45 + 0.5 * hr) * C.w - (U.xyz * -sin(a) + W.xyz * cos(a)) * ag * 0.25 * hr * C.w; }
         return q; }
       void main(){ int si = int(aI.x + 0.5); float k = aI.y, s = aI.z, sd = aI.w, nW = tP[si].z, ag = tP[si].x; vSide = sd; vU = s; vCore = k < 0.5 ? 1.0 : 0.0; vCol = abs(tK[si].rgb); vI = 0.0;
         if (tC[si].w <= 0.0 || k > nW + 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -98,19 +98,20 @@ export function installFx2(o) {
         vec3 p = pt(si, k, sw, ag), p2 = pt(si, k, min(sw + 0.02, 1.0), ag), p0 = pt(si, k, max(sw - 0.02, 0.0), ag);
         vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
         vec2 d = (c2.xy / c2.w - c0.xy / c0.w) * uRes; float L = length(d); vec2 nn = L > 1e-4 ? vec2(-d.y, d.x) / L : vec2(0.0, 1.0);
-        float prof = pow(sin(3.1416 * uu), 0.8), fadeA = pow(max(0.0, 1.0 - ag), k < 0.5 ? 1.2 : 0.8 + 2.2 * h1(hs + 6.0));   // 両端を絞る／筋ごとに消える早さが違う
-        float w = k < 0.5 ? uDpr * (0.5 + 2.2 * prof) * tP[si].y : uDpr * (0.55 + 0.5 * h1(hs + 5.0)) * prof;   // 芯は真ん中で幅 5.4 px 前後、筋は芯の 1/3 前後（第 2 回：遊ぶ距離で消えたので少し太く）
-        vI = (k < 0.5 ? 1.0 : 0.30 + 0.2 * h1(hs + 8.0)) * fadeA * pow(uu, k < 0.5 ? 0.9 : 1.4);   // 尾の側ほど淡い。筋は淡く
+        float prof = pow(sin(3.1416 * uu), 0.8), fadeA = pow(max(0.0, 1.0 - ag), k < 0.5 ? 1.2 : 0.5 + 1.2 * h1(hs + 6.0));   // 両端を絞る／筋ごとに消える早さが違う
+        float w = k < 0.5 ? uDpr * (0.9 + 2.1 * prof) * tP[si].y : uDpr * (0.8 + 0.5 * h1(hs + 5.0)) * (0.35 + 0.65 * prof);   // 第 5 回の 3：遊ぶ距離の下限＝芯 3〜4 CSS px、筋 1.5 CSS px 以上（見える幅）   // 芯は真ん中で幅 5.4 px 前後、筋は芯の 1/3 前後（第 2 回：遊ぶ距離で消えたので少し太く）
+        vI = (k < 0.5 ? 0.9 : (0.28 + 0.16 * h1(hs + 8.0)) * tK[si].w) * fadeA * pow(uu, k < 0.5 ? 0.9 : 1.4);   // 尾の側ほど淡い。筋は淡く
         c.xy += nn * sd * (w + 0.75 * uDpr) / uRes * 2.0 * c.w; float zv = c.w + uPush; c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; gl_Position = c; }`,
     fragmentShader: `varying float vSide, vI, vCore, vU; varying vec3 vCol; void main(){ float e = clamp(1.0 - abs(vSide), 0.0, 1.0); float m = max(vCol.r, max(vCol.g, vCol.b)), lu = dot(vCol, vec3(0.2126, 0.7152, 0.0722));
       vec3 col = vCore > 0.5 ? mix(vCol, vec3(m, m * 0.97, m * 0.9), 0.35 * e * e) : mix(vec3(lu) * 1.1, vCol, 0.4);   // 彩度は芯の近くだけ
-      gl_FragColor = vec4(col * vI * (vCore > 0.5 ? pow(e, 1.6) : e * e), 0.0); }`,
+      gl_FragColor = vec4(col * vI * (vCore > 0.5 ? pow(e, 0.9) : pow(e, 0.8)), 0.0); }   /* 縁まで光る（細い線が遊ぶ距離で消えないよう、落ちを緩く） */`,
   }, ADD));
   const trail2 = new THREE.Mesh(gT2, mT2); trail2.frustumCulled = false; trail2.renderOrder = 21; trail2.visible = false; group.add(trail2);
+  if (TRAIL2) for (const k of Object.keys(KIND)) KIND[k].life *= 1.6;   // 第 5 回の 3：ほどけて消える過程が 10 コマ目にも見えるよう、組を長く残す
   const SLM = TRAIL2 && fx.slashMeshes ? fx.slashMeshes() : null;   // 一度だけ取る（毎コマ配列を作らない）
   const WISP = { swing: 6, big: 7, kill: 7, parry: 3, foe: 5 };
   const tSet = (S, aT, aH, R, kk, ag) => { const i = S.i; tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, aT); tW[i].set(S.w.x, S.w.y, S.w.z, aH);
-    const g = 0.55 * kk; tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, 0); tPv[i].set(Math.min(1, ag), S.kind === 'foe' ? 1.1 : 1.0, WISP[S.kind] || 5, S.seed || 0); };
+    const g = 0.55 * kk; tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, S.kind === 'foe' ? 0.7 : 1.0); /* w＝纏う筋の明るさの倍（相手は控える：人物を覆う割合） */ tPv[i].set(Math.min(1, ag), S.kind === 'foe' ? 1.1 : 1.0, WISP[S.kind] || 5, S.seed || 0); };
   // 組（1 回の振り）：最大 3 組 × 4 本
   const sets = [0, 1, 2].map((i) => ({ i, on: false, age: 0, kind: null, n: 0, c: V(), u: V(), w: V(), n0: V(), R: 1, a0: 0, aCur: 0, a1: 0, col: new THREE.Color(), hot: 0, k: 1, j: [0, 1, 2, 3].map(() => ({ u: V(), w: V() })) }));
   let setI = 0;
