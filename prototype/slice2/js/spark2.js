@@ -126,12 +126,13 @@ export function makeSpark2(o) {
     return out.copy(ax).multiplyScalar(Math.cos(th)).addScaledVector(_a, Math.sin(th) * Math.cos(ph)).addScaledVector(_b, Math.sin(th) * Math.sin(ph)).normalize(); };
   const tail = (r) => Math.exp((r - 0.55) * 2.3 + 0.3 * (Math.random() - 0.5));   // 裾の長い分け方（多くは 0.4〜1.2 倍、数個は 2〜3 倍）   // 裾の長い分け方（多くは 1 前後、少しだけ大きい）
   // 爆ぜる：pos・dir は世界。dir＝刃が擦れて滑る向き（円錐の軸）
-  S.emit = (pos, dir, kind, wet) => { S.wetNow = !!wet; const T = TIER[kind] || TIER.parry; const lp = ride.worldToLocal(_lp.copy(pos)); _d.copy(dir).normalize();
+  const _N = [0, 0, 0, 0, 0, 0];
+  S.emit = (pos, dir, kind, wet, nk) => { /* nk＝粒の数の倍（神器刀の雷は半分を放電の折れ線に置き換える。jfx.js） */ S.wetNow = !!wet; const T = TIER[kind] || TIER.parry; const lp = ride.worldToLocal(_lp.copy(pos)); _d.copy(dir).normalize();
     // 世界の向き → 乗り物の座標の向き（乗り物は回さない前提でも、回っていれば合わせる）
     _r.copy(pos).add(_d); ride.worldToLocal(_r); _d.subVectors(_r, lp).normalize();
     _a.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize(); _d.addScaledVector(_a, 0.22).normalize();   // 回ごとに円錐の向きを揺らす
     _d.y -= 0.32; _d.normalize();   /* 少し下へ：近くの路面に落ちて、跳ねるのが画に入る（水平だと 3〜6 m 先の画の外で落ちた） */
-    const ax = _ax.copy(_d), t0 = S.clock - 0.008, half = T.cone, N = T.n, dirT = _dt;
+    const ax = _ax.copy(_d), t0 = S.clock - 0.008, half = T.cone, N = nk && nk !== 1 ? _N.map((x, j) => Math.round((T.n[j] || 0) * nk)) : T.n, dirT = _dt;
     for (let c = 0; c < 3; c++) for (let i = 0; i < N[c]; i++) {
       const outC = Math.random() < 0.13; /* 第 4 回の 3（ops）：円錐の外の粒は上へ投げない（速いまま上へ伸びて、真っ直ぐな長い白い線に見えた） */ if (outC) { dirT.set(rnd(-1, 1), rnd(-0.3, 0.4), rnd(-1, 1)).normalize(); } else cone(ax, half * (c === 2 ? 0.7 : 1), dirT);   // 1 割強だけ円錐の外へ
       const r = Math.random(), s = T.sp * (c === 0 ? 1.1 : c === 1 ? 0.9 : 0.75) * tail(r), life = c === 0 ? 0.1 + 0.6 * Math.pow(Math.random(), 2) : c === 1 ? 0.35 + 0.9 * Math.pow(Math.random(), 1.5) : rnd(0.9, 1.6);

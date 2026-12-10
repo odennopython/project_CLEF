@@ -8,6 +8,7 @@ import { U, sunDir, THEME, setNightDefines, NOON } from './mat.js';
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
 import { setupNight, LAMP } from './night.js';
 import { buildWorld, chunkGeometry, roadSeams } from './world.js';
+import { TR_ON } from './terrain.js';   // 高低差（docs/137 §2）。高さの無いステージでは何もしない
 import { makePost } from './post.js';
 import { linkFx, ENV } from './shade.js';
 import { makeChar, fitEnv, VRM_MIRRORS, ROLE_OF, VRM_OF } from './chars.js';
@@ -175,7 +176,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 (async function boot() {
   const T0 = performance.now();
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
-  makeNoise(); let skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer); const skyDusk = skyStat;
+  makeNoise(); let skyStat = baked && R.query.get('stage') !== '6' ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：日が後ろなので空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); { const dome = makeDome(); dome.userData.dome = true; scene.add(dome); }   // dome：道を走って出ていく時（R.rideOut）も残す空
   L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
@@ -208,6 +209,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 乗り物の座標と人物 ──
   const LANE = 0, START = -120;   // slice2：道の中央。後ろを向いた画にも街があるよう、区間の途中から始める
   const ride = new THREE.Group(); ride.position.set(LANE, 0, START); scene.add(ride); ride.updateMatrixWorld(true);
+  const TRN = TR_ON ? R.terrain : null; if (TRN) TRN.reset(START);
+  if (TRN) { const seen = new Set(); for (const m of cmesh) for (const g of [m.userData.ch.near, m.userData.ch.far]) { if (!g || seen.has(g)) continue; seen.add(g); if (!g.boundingSphere) g.computeBoundingSphere(); g.boundingSphere.radius += 160; } }   // 高低差：塊は描く時に上下するので、視錐台の判定の球を地形の幅だけ広げる（前後の判定は cityLod の z のまま）   // 高低差：道のりの始まり＝乗り物の始まり
   fitEnv(U); linkFx(U);
   showProg();
   const bufs = await Promise.all([vrmP.B, vrmP.A]); const bad = bufs.some((b) => b instanceof Error); if (bad) { say('人物を読み込めませんでした。代役で始めます'); L.loadInfo.standIn = bufs.map((b) => b instanceof Error); }
@@ -642,7 +645,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       PRE.p = Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)).then((e) => (e && !e._warm && e !== enemy ? warmEnemy(e) : null)))).catch((er) => console.error('[slice] 戻り先の用意に失敗', er)); });
     R.stages.prepare = (n, done) => { if (!R.seamOn) return wipeStart(() => prepare(n), done);
       const t0 = R.time.real; Promise.resolve(PRE.n === n && PRE.p).then(() => prepare(n)).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { L.wipeLog.push({ seam: true, n, wait: +(R.time.real - t0).toFixed(2) }); PRE.n = -1; PRE.p = null; XF.want = { dur: 0.25, fn: () => { clearFx(); if (done) done(); } }; }); };   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
-    R.stages.advance = (d) => { let n = (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 定義の無い番号は飛ばす
+    R.stages.advance = (d) => { let n = SG.after ? (SG.after(d && d.stage || SG.n) || SG.max + 1) : (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 次＝遊ぶ順の表（docs/137 §5.0）。定義の無い番号は飛ばす
       if (!SG.ring && R.home && R.home.inShell && R.home.inShell()) { R.home.leaveTo(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); return; }   // 殻の中（P2、docs/128 §9）：読み直さず、殻が iframe を入れ替える
       if (SG.ring) { R.combat.toTitle(); return; }   // 環を最後まで通したら（30 層）タイトルへ
       try { location.replace(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); }   /* replace：ステージの移りで履歴を積まない（Safari の左端の戻るで前のステージへ戻らない。docs/78 §47） */ catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
@@ -736,12 +739,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const stopF = clash.frame();   // 止めのコマ（clash.js）：判定の時計を進めない。街・火花・カメラの寄せは fx.held() で止まる
     // 間（docs/68 §3.3-2・T15、docs/76 §6-5）：強い瞬間の後、世界の流れ（街の速さ）を短く落としてから戻す。入力が来たら 0.2 秒で戻す
     FE.flowT += rdt; { const t = FE.flowT, h = FE.flowH, b = FE.flowB; const u = t < h ? 0 : Math.min(1, (t - h) / b); FE.flow = FE.flowK + (1 - FE.flowK) * u * u * (3 - 2 * u); }
-    travel += rdt * R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1);   /* 弾きの止め（docs/100 §4、fx.js の HOLD）：0.05 秒は街の流れも止める＝画の全体が一瞬止まる。判定の時計（combat）は触らない */ ride.position.z = START - travel;   // 街は実時間で流れ続ける（二人だけのスローの間も。docs/77 §2.9）
+    travel += rdt * R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * (TRN ? TRN.flow.k : 1);   /* TRN：坂の速さと拍合わせ（docs/137 §2.5。高さの無いステージは掛けない）。弾きの止め（docs/100 §4、fx.js の HOLD）：0.05 秒は街の流れも止める＝画の全体が一瞬止まる。判定の時計（combat）は触らない */ ride.position.z = START - travel;   // 街は実時間で流れ続ける（二人だけのスローの間も。docs/77 §2.9）
     ride.updateMatrixWorld(true);
     // 街の区間を先へ送る
     const cz = ride.position.z + hero.root.position.z;   // 主人公の世界の z（乗り物の座標の中を前後に動く）
+    if (TRN) { if (TRN.wantReset) { TRN.wantReset = false; TRN.reset(cz + ((TRN.bands[0] && TRN.bands[0].a) || 0)); } const v = R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * TRN.flow.k; TRN.rideZ = ride.position.z; TRN.step(cz, v, rdt); TRN.flowStep(cz, rdt, R.state.phase); L.trn = TRN; }   // 板の高さ（地面・宙・着地）と次のコマの流れの倍
     for (const g of inst) if (cz < Z0 + g.position.z - P - 165) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; }   // 後ろを向いた画のために、通り過ぎた区間を 165m 残してから先へ送る
     boards.position.z = cz - 12;
+    if (TRN) { boards.position.y = 0.6 * (TRN.hS(TRN.total) - TRN.ref); if (TRN.def.hideBoards) boards.visible = false; }   // 高低差（docs/137）：遠くの町の影絵を、残りの下りの高さに合わせて下げる（尾根では町が足の下に見える）
+    if (world.follow) { const fz = Math.round((cz + 120) / world.follow) * world.follow; for (const k of ['road', 'gnd']) if (world.meshes[k]) world.meshes[k].position.z = fz; }   // 高低差（docs/137）：路面と地面の短い帯を、絵の刻みで主人公について送る
     // 車輪と継ぎ目（docs/78 §24）：乗り手の世界の z・流速を音へ（R.roll）。板が継ぎ目を越えたコマで、板の小さな突き上げ（chars.js の boardVibe）を起こす＝絵と音と板が同じ継ぎ目で揃う
     { const hx = hero.root.position.x, air = (hero.ext.jy || 0) > 0.03 || !!hero.ext.flip; R.roll = { z: cz, x: hx, v: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), air };
       if (L.rollZ !== undefined && !air) for (const sm of roadSeams(cz, L.rollZ)) if (sm.z < L.rollZ && sm.z >= cz && hx >= sm.x0 && hx <= sm.x1) hero.seamHit = true; L.rollZ = cz; }
@@ -775,6 +781,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       U.uEmis.value = BASEU.emis * (1 + 0.55 * e); U.uFogDen.value = BASEU.fog * (1 + 0.25 * e);
       if (e > 0 || EVE.was) { fitEnv(U); ESUN0.copy(ENV.sunCol); ERIM0.copy(ENV.rimCol); } EVE.was = e > 0;
       ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
+      if (TRN && TRN.light) TRN.light(ENV, rdt);   // 高低差のステージ：人物も山の影に入る（docs/137 §3.4）
       post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= 1 + 0.12 * e;
     }
     U.uTime.value = R.time.real;

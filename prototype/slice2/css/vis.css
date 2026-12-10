@@ -180,3 +180,61 @@ html.u3 .mt-res.u4 .g4r .mt-g,html.u3 .mt-res.u4 .g4r .mt-tg{order:1;flex:1;marg
 html.u3 .mt-res.u4 .g4r .lvn,html.u3 .mt-res.u4 .g4r .v{order:2;flex:0 0 3.4em;text-align:right}
 html.u3 .mt-res.u4 .g4r:has(.mt-tg){align-items:center}
 html.u3 .mt-res.u4 .g4r .lvc.only::after{content:'';order:2;flex:0 0 3.4em}
+
+/* UX（docs/136）2：鍛冶場の主のボタン（金の地）の中の印は墨の色に（金の上の金で消えていた） */
+.kz-fg .hit.main .ki,.kz-fg .main .ki{color:rgba(var(--ink-rgb),.88)}
+/* UX 7：鍛冶場の上。確定までは帯（出る割合の画面と同じ形）、率は段の色の 1 本の帯の下に数（数は全部そのまま、3.1.1） */
+.kz-fg .pb4{display:flex;flex-wrap:wrap;align-items:baseline;row-gap:6px;margin-bottom:10px;--tc:#ff3d4e}
+.kz-fg .pb4.t4{--tc:#8fe3ff}
+.kz-fg .pb4 .t{flex:1;font-family:var(--f-got);font-size:13px;letter-spacing:.08em;color:var(--t1)}
+.kz-fg .pb4 .p{font-family:var(--f-got);font-size:12px;color:var(--t2)}
+.kz-fg .pb4 .p b{font-size:18px;font-weight:500;color:var(--t1);font-variant-numeric:tabular-nums}
+.kz-fg .pb4 .pb{position:relative;display:block;flex-basis:100%;height:6px;border-radius:3px;background:rgba(var(--paper-rgb),.16)}
+.kz-fg .pb4 .pb i{display:block;height:100%;border-radius:3px;background:var(--tc)}
+.kz-fg .pb4.t4 .pb i{background:linear-gradient(90deg,#8fe3ff,#ff3d6a)}
+.kz-fg .pb4 .pb b{position:absolute;right:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;transform:rotate(45deg);border:2px solid var(--tc);background:#0e0a1c}
+.kz-fg .pb4.t4 .pb b{border-color:#ff3d6a}
+.kz-fg .rtbar{display:flex;gap:2px;height:6px;margin:4px 0 8px;border-radius:3px;overflow:hidden}
+.kz-fg .rtbar i{display:block;height:100%}
+.kz-fg .rtbar .t0{background:#d9e2f0}.kz-fg .rtbar .t1{background:#ff9a3c}.kz-fg .rtbar .t2{background:#ffd65a}.kz-fg .rtbar .t3{background:#ff3d4e}.kz-fg .rtbar .t4{background:linear-gradient(90deg,#8fe3ff,#ff3d6a)}
+/* UX 3：刀の詳しい画面の能力。名（小さく）と数（威力と同じ書体と大きさ）を 1 行に */
+.kz-swd .dst .v.ab{margin-top:14px;align-items:baseline;gap:12px}
+.kz-swd .dst .v.ab .an{font-family:var(--f-got);font-size:14px;letter-spacing:.04em;color:var(--t2)}
+.kz-swd .dst .v .num{font-family:var(--f-sys);font-weight:600;font-size:22px;letter-spacing:0}
+/* UX（docs/136）。html.u4 は js/icons.js が付ける（?ui4=0 で外れる） */
+/* 8 設定：選んでいる物は地の付いた札に。右の操作（見る・開く・消す）は線の頭をやめて普通の線のボタンに */
+html.u4 .kz-seg{gap:2px;padding:3px;border-radius:10px;background:rgba(var(--paper-rgb),.08)}
+html.u4 .kz-seg button{height:36px;padding:0 12px;border-radius:8px;text-align:center;color:var(--t2)}
+html.u4 .kz-seg button.on{background:rgba(var(--paper-rgb),.2);color:var(--t1)}
+html.u4 .kz-seg button.on::after{display:none}
+html.u4 .kz-item .act{height:36px;min-width:64px;padding:0 14px;border:1px solid rgba(var(--paper-rgb),.4);border-radius:var(--btn-r,10px);text-align:center;font-size:15px;letter-spacing:.1em}
+html.u4 .kz-item a.act{justify-content:center}
+html.u4 .kz-item .act::before{display:none}
+html.u4 .kz-item .act.warn{border-color:rgba(var(--beni-rgb),.7)}
+/* 9・10 結果・負け・一時停止：「ホームへ」と一時停止の下の「設定」「技」を、地の付いた線のボタンに（景の上で読め、押せる所に見える） */
+html.u4 .mt-res .acts .home,html.u4 .kz-lose .acts .home,html.u4 .kz-pause .rows button:nth-child(n+2){display:flex;align-items:center;justify-content:center;height:44px;min-height:44px;margin-top:10px;border:1px solid rgba(var(--paper-rgb),.38);border-radius:var(--btn-r,10px);background:rgba(var(--ink-rgb),.45);font-family:var(--f-got);font-size:15px;letter-spacing:.14em;color:var(--t1);text-shadow:none}
+html.u4 .kz-pause .rows{column-gap:10px}
+html.u4 .kz-pause .rows button:nth-child(2){flex:1 0 100%}
+html.u4 .kz-pause .rows button:nth-child(n+3){flex:1 1 0}
+/* 11 出る割合：見出しを本文より明るく、下の端を薄くして続きがある事を見せる */
+html.u4 .kz-rates .sh{font-size:15px;letter-spacing:.14em;color:var(--t1)}
+html.u4 .kz-rates .body{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 56px),transparent);padding-bottom:56px}
+/* 6 地図：下の帯の地を早く濃くし、地図の字（地名・最速）が帯の字の下に透けないように */
+html.u4 .kz-map .foot{height:calc(var(--bot) + 158px);background:linear-gradient(180deg,rgba(var(--ink-rgb),0),rgba(var(--ink-rgb),.94) 16%,var(--ink) 34%)}
+/* 15 縦書きの画面の名：大きさと明るさを 1 つに */
+html.u4 :is(.kz-sheet,.kz-sel,.kz-pause,.kz-map) .head{font-size:22px;letter-spacing:.42em;color:var(--t1);text-shadow:0 1px 6px rgba(var(--ink-rgb),.8)}
+html.u4 .mt-res .acts .home,html.u4 .kz-lose .acts .home{width:100%;box-sizing:border-box}
+html.u4 .kz-rates .cap{margin-right:40px;font-size:13px;line-height:1.6;color:var(--t2)}
+/* UX 13：修練の右上の印 3 つに、何の数かの短い名（初めて見ても分かる） */
+#kzDojo .dj-ml{margin-right:6px;font-family:var(--f-got);font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--t2)}
+/* UX 14：初めての起動の輪の真ん中に、触れる指の点（輪が「触れる所」と分かる） */
+html.u4 .kz-tap::after{content:'';position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:rgba(var(--paper-rgb),.9);box-shadow:0 0 10px rgba(var(--paper-rgb),.7);animation:kzBreath 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){html.u4 .kz-tap::after{animation:none}}
+/* UX（docs/136 の残り）：鍛冶場の打てない時。くすんだ金の塊に見えていた → 地を抜いた点線の枠と薄い字（押せない事が形で分かる） */
+html.u4 .kz-fg .strike .hit:disabled{opacity:1;background:transparent!important;border:1px dashed rgba(var(--paper-rgb),.32)!important;color:var(--t3)!important;box-shadow:none!important}
+html.u4 .kz-fg .strike .hit:disabled small,html.u4 .kz-fg .strike .hit:disabled small b,html.u4 .kz-fg .strike .hit:disabled .ki{color:var(--t3)!important}
+/* 修練の場：「見本」「試す」の切り替えと「戻る」を、字だけでなく線のボタンに（押せる所に見える） */
+html.u4 #kzDojo .dj-go,html.u4 #kzDojo .dj-back{height:40px;padding:0 18px;border:1px solid rgba(var(--paper-rgb),.4);border-radius:var(--btn-r,10px);background:rgba(var(--ink-rgb),.45)}
+/* 主人公の画面（遊ぶ人の目で 2 回目）：刀の札は押すと刀の一覧へ行くのに、押せる事が見えなかった → 右に「›」 */
+html.u4 .kz-hero .swd{position:relative;padding-right:34px}
+html.u4 .kz-hero .swd::after{content:'';position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-4px;border-right:1.6px solid rgba(var(--paper-rgb),.7);border-top:1.6px solid rgba(var(--paper-rgb),.7);transform:rotate(45deg)}

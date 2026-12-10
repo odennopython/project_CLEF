@@ -13,7 +13,7 @@
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人の目での直し。?ui4=0 で前
   const LB = (k, txt) => (R.icons && R.icons.on ? R.icons.tag(k) : txt);   // 概念の印（js/icons.js）。?ui4=0 で前の字
-  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場へ' : '鍛冶場で打つ';
+  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場' : '鍛冶場で打つ', HOMEL = UI4 ? 'ホーム' : 'ホームへ', NEXTL = UI4 ? '次のステージ' : '次のステージへ', RINGL = UI4 ? 'エンドレス' : 'エンドレスへ';   /* 文言（docs/141 D-3）：具体的な場所は「に」 */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
 
@@ -94,6 +94,8 @@
     const pk = PACKS.find((p) => p.id === packId);
     if (!pk) return Promise.resolve({ ok: false, reason: 'unknown_pack' });
     const grant = () => { P.bought++; noteSpend(pk.yen); M.add('tama', pk.tama + pk.bonus, 'buy'); return { ok: true, packId: pk.id, tama: pk.tama + pk.bonus }; };
+    // GA（docs/135）：ブラウザ（Web、R.iap.native が false）では、包みを何回でも「テスト購入（無料）」で足せる。支払いは無い＝今月使った額にも数えない。iOS のアプリは上の StoreKit の口（route）で、ここへ来ない（docs/114）
+    if (!M.devMode() && !(R.iap && R.iap.native)) return new Promise((res) => setTimeout(() => { M.add('tama', pk.tama + pk.bonus, 'web-test'); res({ ok: true, packId: pk.id, tama: pk.tama + pk.bonus, webTest: true }); }, 250));
     if (!M.devMode()) return Promise.resolve({ ok: false, packId, reason: 'web' });
     return new Promise((res) => setTimeout(() => res(grant()), 450)); };   // 開発者モード：買えた時の流れを試す（0.45 秒の待ち＝本物の確認の代わり）
   // 今月使った額（端末の中だけで数える。外へは送らない。月が変わったら 0 から。docs/120 §10.3）。
@@ -144,7 +146,7 @@
   const ease = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
   const reduce = () => !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
   const pct = (lv) => Math.round(statOf(lv) * 100);
-  const NUMK = ['', '一', '二', '三', '四', '五'];
+  const NUMK = ['', '一', '二', '三', '四', '五', '六', '七'];
   const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', sword: '刀の力', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
   // P4（UI の柱 4）：玉鋼の増え方を伸びる線で。物差しは「10 回打つ」の値段（R.forge.RULE.ten）。持っている玉鋼が何回分かを区切りの刻みで見せる。前からあった分は沈んだ金、増えた分が伸びる
   const tamaScale = (v) => { const F = R.forge && R.forge.RULE, ten = (F && F.ten) || 400; return { ten, max: Math.max(1, Math.ceil(Math.max(v, 1) / ten)) * ten }; };
@@ -214,7 +216,8 @@
     const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : '') + (UI4 ? ' u4' : ''));
     let h = '';
     // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
-    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
+    const posN = R.stages && R.stages.pos ? R.stages.pos(n | 0) : n, nxN = R.stages && R.stages.after ? R.stages.after(n | 0) : (n | 0) + 1;   // 遊ぶ順の表（docs/137 §5.0）：画面の番号と次のステージ
+    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + posN + '</span>' : '第' + (NUMK[posN] || posN) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
     h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';
@@ -227,7 +230,7 @@
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el); if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);
     // 一か所の驚き（docs/125 §14）：五つの景は一日の時刻の順（昼→西日→宵→雨の夜→夜明け前）。クリアすると、次の景の空が画の上から差してくる＝日が進む。字は足さない。最後の景（終幕がある）とエンドレスには出さない
-    if (kind === 'clear' && !ring && S && S.defs && S.defs[(n | 0) + 1] && R.home && R.home.sky && R.home.sky[(n | 0) + 1]) { const c = R.home.sky[(n | 0) + 1], sk = $('div', 'nx-sky');
+    if (kind === 'clear' && !ring && S && S.defs && nxN && S.defs[nxN] && R.home && R.home.sky && R.home.sky[nxN]) { const c = R.home.sky[nxN], sk = $('div', 'nx-sky');
       sk.style.background = `linear-gradient(180deg,${c[0]} 0%,${c[1]}e6 17%,${c[2]}80 27%,${c[2]}00 36%)`; el.insertBefore(sk, el.firstChild); }
     if (kind === 'clear') acts(el, s, n, ring);
     const q = (c) => el.querySelector(c);
@@ -263,7 +266,7 @@
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
   const AFTER = 'kazekiri.meta.after';
   function acts(el, s, n, ring) {
-    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && S.defs[(n | 0) + 1]);
+    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && (S.after ? S.after(n | 0) : S.defs[(n | 0) + 1]));
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
     const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
@@ -272,15 +275,15 @@
     const L = [];
     const forge = s.first && n === 1 && !ring;
     if (forge) L.push([FORGE, '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
-    if (ring) L.push(['ホームへ', '', () => goHome()]);
-    else if (!last) L.push(['次のステージへ', '', goNext]);
-    else if (S && S.ringOpen && S.ringOpen()) L.push(['エンドレスへ', '', goRing]);
-    else L.push(['ホームへ', '', () => goHome()]);
-    if (L[L.length - 1][0] !== 'ホームへ') L.push(['ホームへ', '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
+    if (ring) L.push([HOMEL, '', () => goHome()]);
+    else if (!last) L.push([NEXTL, '', goNext]);
+    else if (S && S.ringOpen && S.ringOpen()) L.push([RINGL, '', goRing]);
+    else L.push([HOMEL, '', () => goHome()]);
+    if (L[L.length - 1][0] !== HOMEL) L.push([HOMEL, '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
     const box = $('div', 'acts');
     L.forEach(([label, sub, fn], i) => { const html = `<span>${label}</span>${i === 0 ? '<i class="wind" aria-hidden="true"></i>' : ''}${sub ? `<small>${sub}</small>` : ''}`;
-      const cls = (i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub') + (label === FORGE ? ' forge' : '');
-      const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === 'ホームへ' ? 'ui_back' : undefined }) : $('button', cls, html);
+      const cls = (i === 0 ? 'go main' : label === HOMEL ? 'go home' : 'go sub') + (label === FORGE ? ' forge' : '');
+      const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === HOMEL ? 'ui_back' : undefined }) : $('button', cls, html);
       if (!(K && K.btn)) b.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_ok'); fn(); });
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); box.appendChild(b); });
     el.appendChild(box); el.classList.add('has-acts'); return box; }
@@ -320,10 +323,10 @@
   M.openShop = (from) => { const H = R.home; if (!H || !H.sheet) return false;
     const { body } = H.sheet('shop', 'mt-shop', '玉鋼を買う', from, { back: '戻る' });
     const store = !!(R.iap && R.iap.native); syncPacks();
-    const dev = M.devMode(), sell = store || dev;
+    const dev = M.devMode(), webT = !store && !dev, sell = store || dev || webT;   // webT：ブラウザの試し（無料）
     const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
-    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : '購入は準備中です。');
+    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
     for (const pk of PACKS) {
       const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
@@ -342,7 +345,7 @@
           else { msg.className = 'msg warn'; msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
     // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
-    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>買う</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
+    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? 'テスト購入' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     if (R.cont && R.cont.shopRow) { try { R.cont.shopRow(list); } catch (e) { console.error('[cont] shopRow', e); } }   // 続きの品（js/cont.js、docs/134）：同じ列の最後に 1 行
     body.appendChild(list); body.appendChild(msg);

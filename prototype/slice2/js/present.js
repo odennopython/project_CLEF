@@ -25,7 +25,8 @@ const wrapPi = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += 
 const RIP = (() => { try { const q = new URLSearchParams(location.search); return q.get('rip') !== '0' ? { hold: q.has('riph') ? +q.get('riph') : 0.03, fade: q.has('ripf') ? +q.get('ripf') : 0.07 } : null; } catch (er) { return null; } })();   // 欲張りへの返しの予兆を読ませる（docs/121 B-26・B-27。既定。?rip=0 で前）：返しが始まったら、主人公の斬りの弧を早く消す
 const KAESHI = (() => { try { return new URLSearchParams(location.search).get('kaeshi') !== '0'; } catch (er) { return true; } })();
 export function makePresent(o) {
-  const { R, hero, getEnemy, fx, cam, camera, ride, FE } = o, Cm = R.combat, K = Cm.CFG.K, PRE = 0.07;   // PRE：跳び斬り・反撃の振り下ろしを当たりの何秒前に始めるか
+  const { R, hero, getEnemy, fx, cam, camera, ride, FE } = o, Cm = R.combat, K = Cm.CFG.K, PRE = 0.07, TRN = R.terrain && R.terrain.on ? R.terrain : null;   // TRN：高低差（docs/137）。高さの無いステージは null
+    // PRE：跳び斬り・反撃の振り下ろしを当たりの何秒前に始めるか
   const PR = { h: { pa: null, snap: false, recoil: false, phaseB: false, x: 0, z: 0, vx: 0, vz: 0, by: 0, tau: 0, hk: 1, air: false, init: false }, e: { act: 0, lunged: false, mode: '', x: 0, z: 0, vx: 0, vz: 0, by: 0, tau: 0, hk: 1, init: false, who: null }, grindT: 0, slideT: 0, lastS: null, stat: { anims: {} } };
   const note = (n) => { PR.stat.anims[n] = (PR.stat.anims[n] || 0) + 1; };
   const hplay = (n, op) => { hero.play(n, op); note(n); };
@@ -51,7 +52,7 @@ export function makePresent(o) {
     if (ev.type === 'modFlash') MD.flashRt = S.rt;
     else if (ev.type === 'modSwap' && e.setLook) { e.setLook(ev.look || 'plain'); e.mrole = MROLE[ev.look] || null; }
     else if (ev.type === 'modRelease') { cam.kick(0.5); cam.fovPunch(2.5); }
-    else if (ev.type === 'modRest') { if (cam.glide) cam.glide(ev.dur); }
+    else if (ev.type === 'modRest') { if (cam.glide) cam.glide(ev.dur, ev.look); }
     else if (ev.type === 'modBeat' && ev.strike) cam.fovPunch(0.5);
     else if (ev.type === 'strike' && ev.name === 'nage') { const a = S.action; if (a) { const gp = V(); if (e.grip) { e.root.updateMatrixWorld(true); e.grip(gp); } else e.chest(gp); MD.proj = { t0: S.gt, dur: a.S, id: a.id, from: ride.worldToLocal(gp) }; } }
     else if (ev.type === 'fightStart' || ev.type === 'defeat') MD.proj = null; });
@@ -78,8 +79,10 @@ export function makePresent(o) {
     st.hk += ((idle ? 1 : 0) - st.hk) * (1 - Math.exp(-rdt * (idle ? 6 : 16)));
     const tauT = st.hk * 0.5 * beta, byT = slide != null ? slide : clamp(beta - tauT, -1.3, 1.3);
     st.tau += (tauT - st.tau) * (1 - Math.exp(-rdt * 9)); st.by += (byT - st.by) * (1 - Math.exp(-rdt * (slide != null ? 22 : 10)));
-    who.root.position.set(x, S && S.hOf ? S.hOf(x) : 0, -z);   // 高い所（弓の立つ壁の上。combat.js の S.hOf）
+    const trY = TRN ? TRN.rel(TRN.rideZ - z) : 0; if (TRN && who !== hero) TRN.eDh = trY - (TRN.body.y - TRN.ref);   // 二人の高さの差（相手の足元 − 主人公の足元。docs/137 §2.6.1 の dh）
+    who.root.position.set(x, (S && S.hOf ? S.hOf(x) : 0) + trY, -z);   // 高い所（弓の立つ壁の上。combat.js の S.hOf）。TRN：高低差の足元（docs/137 §2.6、主人公の板の高さに対する相対）
     who.root.rotation.y = (mirrored ? -Math.PI / 2 - yaw - st.tau : Math.PI / 2 - yaw + st.tau);
+    if (TRN) { const air = who === hero && TRN.body.air, sl = air ? 0 : Math.atan(TRN.slope(TRN.rideZ - z)); who.ext.slope = (who.ext.slope || 0) + (sl - (who.ext.slope || 0)) * (1 - Math.exp(-(R.time.rdt || 1 / 60) * 12)); }   // 板の傾き（docs/137 §2.4。宙では水平へ）
     const X = who.ext; X.by = st.by; X.headYaw = -st.tau; X.headK = st.hk;
     // 向かい風への前傾（docs/81 §4.2、docs/78 §24）：段で流れが速くなった分（流速 − 基準 7m/秒）を、進む向き（模擬の +z）の速さとして傾きへ足す（主人公だけ。0.4 倍＝段 4 で約 5°）
     const wv = who === hero && !(R.query && R.query.get('off') && /lean/.test(R.query.get('off'))) ? Math.max(0, (R.cfg.speed || K.cruise) * ((R.state && R.state.tierSpd) || 1) - (R.cfg.speed || K.cruise)) * 0.4 : 0;
@@ -362,7 +365,7 @@ export function makePresent(o) {
       hgt = Math.max(low, hgt); const lie = 0.13 * s; hgt = u >= 1 ? lie : lerp(hgt, lie, settle);
       k.ang = tb.psi; k.rolls = Math.abs(tb.psi) / TAU;
       const g = t > tl ? clamp((t - tl) / FALL.slide, 0, 1) : 0; k.road += flow * g * rdt;   // 空中は流れのまま、路面に着くと擦れて一定に減速し（1.2 秒で路面の速さ）、後ろへ置いていかれる
-      e.root.position.set(k.px + k.dx * FALL.dist * ee, 0, k.pz + k.dz * FALL.dist * ee + k.road); e.root.rotation.y = k.yaw;
+      e.root.position.set(k.px + k.dx * FALL.dist * ee, TRN ? TRN.rel(TRN.rideZ + k.pz + k.dz * FALL.dist * ee + k.road) : 0, k.pz + k.dz * FALL.dist * ee + k.road); e.root.rotation.y = k.yaw;
       X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0; X.glow = 0; X.shrink = 0;
       if (u > 0.78 && k.st === 3) { k.st = 4; e.play('k_lie'); note('e:k_lie'); }
       if (u >= 1 && !k.doneAt) k.doneAt = +T.toFixed(2);
@@ -411,7 +414,7 @@ export function makePresent(o) {
         if (t2 > 0.2 && k.hits === 1) { k.hits = 2; fx.splash(V(hero.root.position.x, 0.03, hero.root.position.z), 10, 1); } }
       hgt = Math.max(low, hgt); const lie = (0.13 * s);   // 倒れて止まった時の体の中心の高さ
       k.ang = tb.psi; hgt = lerp(hgt, lie, settle);
-      hero.root.position.set(k.x + k.dx * k.dist * e, 0, k.z + k.dz * k.dist * e); hero.root.rotation.y = k.yaw;
+      hero.root.position.set(k.x + k.dx * k.dist * e, TRN ? TRN.rel(TRN.rideZ + k.z + k.dz * k.dist * e) : 0, k.z + k.dz * k.dist * e); hero.root.rotation.y = k.yaw;
       // 回り方は tumblePlan／tumbleApply（相手の落車と同じ。空中で横へ倒れ、長い軸まわりに転がって仰向けに止まる）
       X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0;
       if (u > 0.78 && k.st === 2) { k.st = 3; hplay('k_lie'); note('h:lie'); }
