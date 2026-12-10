@@ -292,3 +292,46 @@ docs/136 の 5 の残り。Web の買う列は GA で既に入れていた（テ
 - 画：`prototype/slice2/shots/ga/ga_jf.jpg`
   - 上から叢雲（風）、布都御魂（雷）、迦具土（炎）。
   - 左は属性の拍（3.25 秒）、右は銘の縦書き（5.3 秒）。
+
+## 13. 統括の判定の後追い（2026-12-10）
+- 雷鳴の重さ（`tools/ga_mem.js`、殻あり）
+  - 鍛冶場で神器・雷を引いた後の効果音の合計：12.97MB。
+  - 同じ画面から 1 面を始めた後、戦いの最中の合計：10.89MB。`thunder_a` は載っていない。
+  - 殻の iframe は 1 枚で、前の遊びは捨てられている。
+  - 殻を通さずに 1 面を始めた時も、合計は 10.89MB。戦いの最中は 12MB 以下に戻る。
+- 店（Web）
+  - 買った後も、テスト購入の注記は消さない。
+  - 増えた数（+650）は、残高の数の横に金の字で出す（2.4 秒で少し薄くなって残る）。
+  - 開発者モードとアプリは、前のまま一番下の行に出す。
+  - 画：`ga_shop.jpg` の右。
+- `inhale` の 404
+  - 前の報告で「素材が無い」と書いたのは誤りだった。
+  - `whoosh_rev` は素材の名ではない。戦いの中で audio.js の `revOf` が `whoosh` を逆回しにして作る音。
+  - 作られる前に `inhale` を鳴らすと、音の読み込みが `sfx/whoosh_rev.mp3` を取りに行き、404 になっていた（鍛冶場の間の音がそれだった）。
+  - audio.js の 1 行で直した：`*_rev` の名は取りに行かず、作られる前は黙って飛ばす。表はそのままで、戦いの溜めの音（`revOf` の後に鳴らす）は変わらない。
+
+## 14. 確定の不具合の直し（統括のコードの確認から、2026-12-10）
+- 1（高）続きの品が、効き目なしで減る
+  - 直し：`Cm.canCont` に「続ける先が、無料のもう一度の先と違う」を足した。1 組目やチェックポイントの頭の組で負けた時は、ボタンを出さない。
+  - 回帰の検査：qa_forge `cont_first`。1 面の 1 組目で負けた形にして、canCont が false で、品が減らないこと。
+- 2（高）ホームで足した玉鋼が、結果の「今回の獲得」に混ざる
+  - 直し：`tally` は戦いから来た理由（kill・first・clear・layer・layerBest・ring・mile・sword:）だけを数える。
+  - 回帰の検査：`run_tally`。web-test・iap・forge:refund・dev は 0、kill と sword: は数える。
+- 3（中）演出を閉じても、WebGL のジオメトリが残る
+  - 直し：`freeSt` を足した。閉じた時に、各 scene を辿って中身を全部捨てる（刀身・光の板・金床・槌の頭と柄・10 連の台）。描き先（rt）と写し（blit）も捨てる。
+  - 回帰の検査：`show_free`。10 連 3 回と単発 3 回の後の geometries が、始めと同じ 61 のまま。
+- 4（低〜中）3D の演出の間も、鍛冶場の 2D の炉が描かれ続ける
+  - 直し：炉を描く条件に、`R.forgeShow.cur()` が無い時を足した。
+- 統括の順の 4：app/iap.config.json に続きの品を足した。
+  - 足した行：`{ packId: 'cont_1', productId: 'kazekiri.cont.1', cont: 1 }`。packId と数は、cont.js の PACK と同じ。
+  - App Store Connect への登録は、オーナーが冬に行う。
+  - check-config.mjs
+    - 各品は tama か cont のどちらか 1 つを、正の整数で持つ。
+    - 続きの品の packId と数が、cont.js の PACK と同じ。
+  - iap-check.mjs
+    - 品の一覧に cont_1（cont 1・¥160）が出る。
+    - 続きの品を買うと、`R.cont.add(1, 'iap')` が 1 回だけ呼ばれ、玉鋼は足されない。finish は付与の後。
+    - 真似た StoreKit（mock-native.js）に、続きの品の値段と、R.cont の口を足した。
+  - iap.js の `products()` が `cont` も返すようにした。
+  - 確かめ：check-config 44 件・iap-check 30 件、全部通った。
+    - check-config には app の依存（plist）が要る。`npm install` で入れてから回した。

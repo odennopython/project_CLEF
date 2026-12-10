@@ -26,7 +26,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
       return { rows: b.querySelectorAll('.rw, .pnl').length, lead: (b.querySelector('.lead') || {}).textContent || '', own: (b.querySelector('.own') || {}).textContent || '', hero: (b.querySelector('.hero .nm') || {}).textContent || '', unknown: (b.textContent.match(/？？？/g) || []).length, go: [...L.querySelectorAll('.kz-bar button')].map((x) => x.textContent.trim()) }; });
     const went = await clickText(p, '^\\s*鍛冶場', '.kz-sw:not(.out)'); await p.waitForTimeout(800); const onForge = await p.evaluate(() => !!document.querySelector('.kz-fg:not(.out)'));
     await p.evaluate(() => { for (let i = 0; i < 2; i++) { const s = [...document.querySelectorAll('#ui > .kz-sheet')].pop(); if (s && s._back) s._back(); } }); await p.waitForTimeout(900); const s1 = await st(p);
-    log('list_fresh', { f, went, onForge, home: s1.home, ok: f.rows === 0 && (f.lead === '' || /鍛冶場で刀を打つと/.test(f.lead)) && /1\s*\/\s*35/.test(f.own) && /無銘/.test(f.hero) && f.unknown === 0 && went && onForge && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
+    log('list_fresh', { f, went, onForge, home: s1.home, ok: f.rows === 0 && (f.lead === '' || /鍛冶場で刀を打つと/.test(f.lead)) && /^所持\s*1$/.test(f.own.trim()) && /無銘/.test(f.hero) && f.unknown === 0 && went && onForge && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   const forge = async (k, re, n) => step(k, async () => { const s0 = await st(p);
     if (s0.home === 'home') { if (!await clickText(p, '鍛冶場', '.kz-home')) throw new Error('ホームに「鍛冶場」の入口が無い'); await p.waitForTimeout(900); }
     if (!await clickText(p, re, '.kz-sheet:not(.out)')) throw new Error('打つボタン（' + re + '）が無い');
@@ -113,5 +113,24 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
       return { hs, heads, rows, own, unknown: (body.textContent.match(/？？？|まだ持っていない/g) || []).length, unownedDetail: d === null && n0 === n1 }; });
     log('list_tiers', { tiers, ok: tiers.hs.samurai === 44 && tiers.hs.meito === 56 && tiers.hs.houtou === 84 && tiers.hs.kokuhou === 148 && tiers.hs.jingi === 214 && tiers.heads[0] === '神器刀' && tiers.heads[tiers.heads.length - 1] === '侍刀' && tiers.rows === tiers.own && tiers.unknown === 0 && tiers.unownedDetail && !e4.length, errs: e4.length ? e4.slice(0, 6) : 0 });
     await q.context().close(); });
+  // 確定の不具合の回帰（統括、docs/135 §14）
+  // 3) 演出を閉じた後に GPU の物が残らない：10 連 3 回・単発 3 回の後の geometries（renderer.info.memory）が始めと同じ
+  const { p: pf, errs: ef } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(pf, 8); await pf.waitForTimeout(900);
+  await step('show_free', async () => { const p = pf, errs = ef; const geo = () => p.evaluate(() => { const r = window.__slice && window.__slice.renderer; return r ? r.info.memory.geometries : -1; });
+    const close = async () => { await p.waitForTimeout(300); await p.evaluate(() => { const s = document.querySelector('.kz-gs .skip'); if (s) s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); await p.waitForTimeout(900);
+      await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await p.waitForTimeout(500); };
+    await close(); const g0 = await geo(), g = [];
+    for (let k = 0; k < 3; k++) { await p.evaluate(() => window.RIDE.forge.demo([0, 0, 1, 0, 2, 0, 0, 1, 0, 3])); await close(); g.push(await geo()); }
+    for (let k = 0; k < 3; k++) { await p.evaluate(() => window.RIDE.forge.demo([3])); await close(); g.push(await geo()); }
+    log('show_free', { g0, g, ok: g0 >= 0 && g.every((x) => x <= g0) && !errs.length }); });
+  // 2) 玉鋼を買った後の結果：「今回の獲得」（meta.run.tama）に購入・テスト購入・鍛冶の返しが混ざらず、戦いの物（kill）は数える
+  await step('run_tally', async () => { const p = pf; const r = await p.evaluate(() => { const M = window.RIDE.meta; M.runReset(); M.add('tama', 650, 'web-test'); M.add('tama', 120, 'iap'); M.add('tama', 30, 'forge:refund'); M.add('tama', 100, 'dev'); const a = M.run.tama; M.add('tama', 12, 'kill'); M.add('tama', 5, 'sword:kurozaya'); const b = M.run.tama; M.runReset(); return { a, b }; });
+    log('run_tally', Object.assign(r, { ok: r.a === 0 && r.b === 17 })); });
+  // 1) 続きの品：1 組目で負けた時は、続ける先が無料のもう一度と同じなので出さない（品を減らさない）
+  await step('cont_first', async () => { const { p: q, errs: e2 } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=1&autostart&bot=human&cont=3', { init });
+    let ok0 = false; for (let i = 0; i < 60 && !ok0; i++) { await q.waitForTimeout(500); ok0 = await q.evaluate(() => { const S = window.RIDE.combat.sim && window.RIDE.combat.sim(); return !!(S && S.contTarget); }); }
+    const r = await q.evaluate(() => { const C = window.RIDE.combat, S = C.sim(), fo = S.fightOver, n0 = window.RIDE.cont.n(); S.fightOver = { won: false }; const can = C.canCont(), ct = S.contTarget(), rt = S.restartTarget(), ei = S.ei; S.fightOver = fo; return { ei, ct, rt, can, n0, n1: window.RIDE.cont.n() }; });
+    log('cont_first', Object.assign(r, { ok: ok0 && r.ct === r.rt && r.can === false && r.n1 === r.n0 && !e2.length, errs: e2.length ? e2.slice(0, 4) : 0 })); await q.context().close(); });
+  await pf.context().close();
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_forge.json'), JSON.stringify(out, null, 1)); await b.close();
 })();

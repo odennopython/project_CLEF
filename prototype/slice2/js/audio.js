@@ -325,7 +325,7 @@
   function route(s, dest) { if (s.dest === dest) return; try { s.out.disconnect(); } catch (e) { /* */ } s.out.connect(dest); s.out.connect(s.send); s.dest = dest; }
   function stopVoice(v) { try { v.src.stop(); } catch (e) { /* */ } }
   function play(n, o) {
-    const b = buf[n]; if (!b) { if (ctx) NOTREADY[n] = (NOTREADY[n] || 0) + 1; if (!loading[n] && ctx) decode(n); return null; }   // 読めていない：黙って飛ばす（数だけ数える＝A.notReady）
+    const b = buf[n]; if (!b) { if (ctx) NOTREADY[n] = (NOTREADY[n] || 0) + 1; if (!loading[n] && ctx && !/_rev$/.test(n)) decode(n); return null; }   /* *_rev は素材でなく、revOf が逆回しで作る音（取りに行くと 404）。作られる前は黙って飛ばす */   // 読めていない：黙って飛ばす（数だけ数える＝A.notReady）
     o = o || {}; const now = ctx.currentTime;
     for (let k = VOICES.length - 1; k >= 0; k--) if (VOICES[k].end <= now) { VOICES[k].s.busy = false; VOICES.splice(k, 1); }
     const pri = o.pri || 0;
