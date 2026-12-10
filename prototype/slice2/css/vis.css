@@ -37,13 +37,13 @@
 .kz-dojo .tile .sw.d i{animation-name:kzSwD}.kz-dojo .tile .sw.u i{animation-name:kzSwU}.kz-dojo .tile .sw.lr i{animation-name:kzSwL}
 .kz-dojo .tile .sw.lr::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:kzSwR 1.34s linear infinite}
 .kz-dojo .tile .sw.hd i{animation-name:kzSwHD}.kz-dojo .tile .sw.hu i{animation-name:kzSwHU}
-@keyframes kzSwD{0%,50%{opacity:0;transform:translateY(-40px)}54%{opacity:1;transform:translateY(-40px)}68%{opacity:1;transform:translateY(40px)}76%,100%{opacity:0;transform:translateY(40px)}}
-@keyframes kzSwU{0%,50%{opacity:0;transform:translateY(40px)}54%{opacity:1;transform:translateY(40px)}68%{opacity:1;transform:translateY(-40px)}76%,100%{opacity:0;transform:translateY(-40px)}}
-@keyframes kzSwL{0%,50%{opacity:0;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(-46px)}76%,100%{opacity:0;transform:translateX(-46px)}}
-@keyframes kzSwR{0%,50%{opacity:0;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(46px)}76%,100%{opacity:0;transform:translateX(46px)}}
+@keyframes kzSwD{0%,50%{opacity:.3;transform:translateY(-40px)}54%{opacity:1;transform:translateY(-40px)}68%{opacity:1;transform:translateY(40px)}76%{opacity:0;transform:translateY(40px)}80%{opacity:0;transform:translateY(-40px)}88%,100%{opacity:.3;transform:translateY(-40px)}}
+@keyframes kzSwU{0%,50%{opacity:.3;transform:translateY(40px)}54%{opacity:1;transform:translateY(40px)}68%{opacity:1;transform:translateY(-40px)}76%{opacity:0;transform:translateY(-40px)}80%{opacity:0;transform:translateY(40px)}88%,100%{opacity:.3;transform:translateY(40px)}}
+@keyframes kzSwL{0%,50%{opacity:.3;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(-46px)}76%{opacity:0;transform:translateX(-46px)}80%{opacity:0;transform:none}88%,100%{opacity:.3;transform:none}}
+@keyframes kzSwR{0%,50%{opacity:.3;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(46px)}76%{opacity:0;transform:translateX(46px)}80%{opacity:0;transform:none}88%,100%{opacity:.3;transform:none}}
 /* 長押し：点がその場に置かれて溜まる（大きくなり、光が強まる）→ 走る */
-@keyframes kzSwHD{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(44px)}78%,100%{opacity:0;transform:translateY(44px)}}
-@keyframes kzSwHU{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(-44px)}78%,100%{opacity:0;transform:translateY(-44px)}}
+@keyframes kzSwHD{0%,18%{opacity:.3;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(44px)}78%{opacity:0;transform:translateY(44px)}82%{opacity:0;transform:scale(.6)}90%,100%{opacity:.3;transform:scale(.6)}}
+@keyframes kzSwHU{0%,18%{opacity:.3;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(-44px)}78%{opacity:0;transform:translateY(-44px)}82%{opacity:0;transform:scale(.6)}90%,100%{opacity:.3;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){.kz-dojo .tile .sw i,.kz-dojo .tile .sw.lr::after,.kz-learn .dj-sw .sw i,.kz-learn .dj-sw .sw.lr::after{animation:none;opacity:1}}
 /* 修練の場の上の印（統括：上の 1 行の文を消し、同じ点が走る印を出す。「いつ」は場の木人の動きで分かる） */
 #kzDojo .dj-sw,.kz-learn .dj-sw{position:relative;width:96px;height:96px;margin-top:6px;border-radius:12px;background:rgba(var(--ink-rgb),.42);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.22)}
@@ -60,7 +60,11 @@
 @keyframes kzSwRT{0%,50%{opacity:0;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(46px)}76%,100%{opacity:0;transform:translateX(46px)}}
 /* 長押しの溜めの間は尾を出さない（走り出してから） */
 .kz-dojo .tile .sw.hd i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hd i::after,#kzDojo .dj-sw .sw.hu i::after,.kz-learn .dj-sw .sw.hd i::after,.kz-learn .dj-sw .sw.hu i::after{animation:kzTail 1.34s linear infinite}
-@keyframes kzTail{0%,56%{opacity:0}60%,100%{opacity:1}}
+@keyframes kzTail{0%,56%{opacity:0}60%,76%{opacity:1}78%,100%{opacity:0}}
+/* 待ちの間（統括：始まりの位置に薄い点 .3 を出す。箱が空に見えないように）は尾を出さない。走る間だけ */
+.kz-dojo .tile .sw.d i::after,.kz-dojo .tile .sw.u i::after,.kz-dojo .tile .sw.lr i::after,#kzDojo .dj-sw .sw.d i::after,#kzDojo .dj-sw .sw.u i::after,#kzDojo .dj-sw .sw.lr i::after,.kz-learn .dj-sw .sw.d i::after,.kz-learn .dj-sw .sw.u i::after,.kz-learn .dj-sw .sw.lr i::after{animation:kzTailM 1.34s linear infinite}
+.kz-dojo .tile.t-issen .sw i::after{animation-duration:.84s}
+@keyframes kzTailM{0%,52%{opacity:0}56%,74%{opacity:1}76%,100%{opacity:0}}
 
 /* 技を覚えた知らせ（クリアの画面、dojo.js）：名の下に、修練の場と同じ点が走る印。字は名だけ */
 .kz-learn .dj-sw{margin:6px 0 0 -12px;background:none;box-shadow:none}
