@@ -77,7 +77,7 @@ const REC = () => {
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const audio = await p.evaluate(() => window.__ph.audio.map((a) => ({ f: a.f, fe: a.fe, ms: a.ms && +a.ms.toFixed(1), kB: a.sz && Math.round(a.sz / 1024) })));
-  const extra = await p.evaluate(() => { const L = window.__slice; return { seam: L.SEAM && L.SEAM.log, switchLog: L.switchLog, loadInfo: L.loadInfo, mem: L.mem(), progs: L.renderer.info.programs.length, geo: L.renderer.info.memory.geometries, tex: L.renderer.info.memory.textures }; });
+  const extra = await p.evaluate(() => { const L = window.__slice; return { seam: L.SEAM && L.SEAM.log, run: L.RUN && { mode: L.RUN.mode, fb: L.RUN.fb, log: L.RUN.log }, switchLog: L.switchLog, loadInfo: L.loadInfo, mem: L.mem(), progs: L.renderer.info.programs.length, geo: L.renderer.info.memory.geometries, tex: L.renderer.info.memory.textures }; });
   const res = analyze(rows, prof, audio);
   const out = Object.assign({ stage: ST, q, cpu: CPU, loadMs, frames: rows.length, end: ended, errs: errs.slice(0, 20) }, res, { extra, audio });
   fs.writeFileSync(path.join(OUT, `${NAME}_s${ST}.json`), JSON.stringify(out));
