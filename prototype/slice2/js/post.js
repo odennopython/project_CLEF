@@ -96,7 +96,7 @@ export function makePost(renderer, opt) {
       // 画面を斬る（docs/132 §6、とどめ）：一閃の線（uSlice.xy＝線上の点、uSliceN.xy＝線の法線＝縦横比を直した空間）の両側を、線に沿って逆向きに uSlice.w だけずらす。2〜4 コマ。線から離れた所は色を少し落とす（uSliceN.z）
       float slD = 0.0; if (uSlice.w > 0.0) { vec2 d = (vUv - uSlice.xy) * vec2(asp, 1.0); slD = dot(d, uSliceN.xy); vec2 tg = vec2(-uSliceN.y, uSliceN.x) / vec2(asp, 1.0); uvS += tg * (slD > 0.0 ? 1.0 : -1.0) * uSlice.w * smoothstep(0.0, 0.004, abs(slD)); }
       vec4 sc = texture2D(tScene, uvS); sc.rgb = san(sc.rgb);
-      if (uSlice.w > 0.0) { float out1 = smoothstep(0.03, 0.12, abs(slD)) * uSliceN.z; float lu = dot(sc.rgb, vec3(0.2126, 0.7152, 0.0722)); sc.rgb = mix(sc.rgb, vec3(lu), out1 * 0.6) * (1.0 - out1 * 0.45); }
+      if (uSlice.w > 0.0) { float out1 = smoothstep(0.03, 0.12, abs(slD)) * uSliceN.z; float lu = dot(sc.rgb, vec3(0.2126, 0.7152, 0.0722)); sc.rgb = mix(sc.rgb, vec3(lu), out1 * 0.6) * (1.0 - out1 * 0.45); sc.rgb += vec3(7.0, 6.6, 5.6) * uSliceN.w * (exp(-pow(slD / 0.0016, 2.0)) + 0.25 * exp(-abs(slD) / 0.006)); }   /* 第 3 回：1 コマ目だけ線の上に白い芯（引いた画でも斬れたと読める） */
       if (ringS > 0.01) { vec2 ca = (uvS - uShock.xy) * ringS * uShock.w * 0.012; sc.r = texture2D(tScene, uvS + ca).r; sc.b = texture2D(tScene, uvS - ca).b; }
       if (uDbg > 0.5) { gl_FragColor = vec4(sc.rgb, 1.0); return; }
       vec3 col = sc.rgb;
@@ -214,7 +214,7 @@ export function makePost(renderer, opt) {
   P.shock = (pos, amp) => { if (off.shock || !(amp > 0)) return; SH.pos.copy(pos); SH.t = 0; SH.amp = Math.min(1.4, amp); SH.dur = 0.12 + SH.amp * 0.05;   /* 2026-12-07 統括：0.38〜0.6 秒・半径 0.36〜0.41 は画面の 6 割を硝子の泡が這い、衝撃ではなく描画の崩れに見えた（docs/98 O）。速く・小さく・二乗で消える */ mComp.uniforms.uShockN.value.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); };
   // 画面を斬る口（fx2.js のとどめ）：a・b＝世界の 2 点（一閃の線）、px＝ずらす量（画の高さに対する割合）、n＝コマ数、dim＝外の色の落とし。コマごとに線を投影し直す
   const SL = { a: new THREE.Vector3(), b: new THREE.Vector3(), amt: 0, n: 0, f: 0, dim: 0 };
-  P.slice = (a, b, amt, n, dim) => { if (off.slice) return; SL.a.copy(a); SL.b.copy(b); SL.amt = amt; SL.n = n; SL.f = 0; SL.dim = dim; P.stat = P.stat || {}; P.stat.slice = (P.stat.slice || 0) + 1; };
+  P.slice = (a, b, amt, n, dim) => { if (off.slice) return; SL.a.copy(a); SL.b.copy(b); SL.amt = amt; SL.n = n; SL.f = 0; SL.dim = dim; SL.core = 1; P.stat = P.stat || {}; P.stat.slice = (P.stat.slice || 0) + 1; };
   P.shockClear = () => { SH.t = 9; mComp.uniforms.uShock.value.w = 0; };
   P.shockNow = () => (SH.t < SH.dur ? +(SH.amp * (1 - SH.t / SH.dur)).toFixed(3) : 0);
   P.render = (scene, camera) => {
@@ -222,7 +222,7 @@ export function makePost(renderer, opt) {
     { const U2 = mComp.uniforms.uShock.value; if (SH.t < SH.dur) { SH.t += Math.min(0.1, Math.max(0.001, P.dt)); const st = Math.min(1, SH.t / SH.dur); v.copy(SH.pos).project(camera);
         const R = (1 - Math.pow(1 - st, 3)) * (0.10 + 0.06 * SH.amp); U2.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, R, v.z < 1 && st < 1 ? SH.amp * (1 - st) * (1 - st) : 0); } else U2.w = 0; }   // 半径は画面の高さに対して（縦画面で横にはみ出し過ぎない 0.33〜0.41）
     { const U3 = mComp.uniforms.uSlice.value, N3 = mComp.uniforms.uSliceN.value; if (SL.f < SL.n) { const k = SL.n <= 1 ? 1 : 1 - SL.f / SL.n * 0.75; SL.f++; v.copy(SL.a).project(camera); v2.copy(SL.b).project(camera);
-        const ax = (v2.x - v.x) * 0.5 * mComp.uniforms.asp.value, ay = (v2.y - v.y) * 0.5, l = Math.hypot(ax, ay) || 1; U3.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, SL.amt * k); N3.set(-ay / l, ax / l, SL.dim * k, 0); } else U3.w = 0; }
+        const ax = (v2.x - v.x) * 0.5 * mComp.uniforms.asp.value, ay = (v2.y - v.y) * 0.5, l = Math.hypot(ax, ay) || 1; U3.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, SL.amt * k); N3.set(-ay / l, ax / l, SL.dim * k, SL.f === 1 && SL.core ? 1 : 0); } else U3.w = 0; }
     // 太陽の画面位置
     v.copy(camera.position).addScaledVector(U.uSunDir.value, 1000).project(camera);
     const front = v.z < 1 ? 1 : 0; const sx = v.x * 0.5 + 0.5, sy = v.y * 0.5 + 0.5, asp = W / H;

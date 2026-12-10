@@ -19,7 +19,7 @@ async function open(browser, w, h, dpr, q, o = {}) {
   if (o.init) await p.addInitScript(o.init);
   const t0 = Date.now();
   // SHELL=1（P2、docs/128 §9）：殻のページ（shell.html）を通して開く。遊びは殻の中の iframe。返す p の evaluate 等は、その時の遊びの iframe へ向ける（入れ替えの後は新しい iframe）
-  const shell = !!process.env.SHELL || !!o.shell;
+  const shell = process.env.SHELL === '1' || !!o.shell;
   await p.goto('http://slice.local/slice2/' + (shell ? 'shell.html?' : 'index.html?shell=0&') + (o.live ? '' : 'manual&') + q);   // 殻を通さない時は ?shell=0（live でも殻へ移らない）
   if (!shell) { await p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 400000, polling: 1000 }).catch(() => errs.push('timeout')); return { p, errs, logs, loadMs: Date.now() - t0 }; }
   const game = () => { const fs = p.frames().filter((f) => f !== p.mainFrame() && /\/slice2\/index\.html/.test(f.url())); return fs[fs.length - 1] || p.mainFrame(); };
