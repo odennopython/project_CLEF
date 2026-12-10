@@ -49,7 +49,7 @@ const SCREENS = {
   const LIST = TAG === 'alt' ? Object.keys(ALT).map((k) => [k, SCREENS[ALT[k][0]], ALT[k][1]]) : Object.entries(SCREENS);
   for (const [name, sc, altCss] of LIST) { if (ONLY && !ONLY.includes(name)) continue;
     const init = `(() => { try { if (!sessionStorage.getItem('__k')) { localStorage.clear(); const o = ${JSON.stringify(sc.store)}; for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('__k', '1'); } } catch (e) {} })()`;
-    const { p, errs } = await open(b, VW, VH, 2, sc.q, { init });
+    const { p, errs } = await open(b, VW, VH, 2, sc.q + (process.env.QX ? '&' + process.env.QX : ''), { init });   // QX＝足す問い合わせ（例 ui3=0。P3）
     try { await sc.run(p); if (altCss) { await p.evaluate((c) => { const st = document.createElement('style'); st.textContent = c; document.head.appendChild(st); }, altCss); await wait(p, 400); } } catch (e) { errs.push('RUN ' + e.message); }
     await p.screenshot({ path: path.join(OUT, `${TAG}_${name}${process.env.SIZE ? '_' + process.env.SIZE : ''}.jpg`), type: 'jpeg', quality: 84 });
     await require('./p3_dump').save(p, path.join(OUT, `${TAG}_${name}${process.env.SIZE ? '_' + process.env.SIZE : ''}.jpg`));   // TXT=1：見えている文字を .txt.json に（docs/129）

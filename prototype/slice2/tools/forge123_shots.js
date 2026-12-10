@@ -59,7 +59,7 @@ const GROUPS = [
     const names = Object.keys(G.shots).filter((n) => !ONLY || ONLY.some((o) => n.startsWith(o))); if (!names.length) continue;
     const init = `(() => { try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(prog(G.cl))}); localStorage.setItem('kazekiri.forge.stub.v0', '{"tama":1240}'); } catch (e) {} })();`;
     const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number), SZ = process.env.SIZE ? '_' + process.env.SIZE : '';   // SIZE=375x667 などで幅を変える（P3、名の終わりに大きさ）
-    const { p, errs } = await open(b, VW, VH, 2, 'q=low', { init });
+    const { p, errs } = await open(b, VW, VH, 2, 'q=low' + (process.env.QX ? '&' + process.env.QX : ''), { init });   // QX＝足す問い合わせ（例 ui3=0。P3）
     await tick(p, 8); await p.waitForTimeout(1200);
     for (const n of names) {
       await setup(p, G.own, G.eq, G.extra); const e0 = errs.length;

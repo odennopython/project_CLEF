@@ -1,9 +1,9 @@
 /* P3 の 2 周目（docs/129 §8）：構造と読みやすさ。html.u3 の時だけ効く（?ui3=0 で前）。
-   字の段（3 つ）：主＝押す物と物の名 22px／本文＝行の名・読む文 16px／補足＝数の注・小さな見出し 13px（375pt 幅で 12pt 以上＝Apple HIG の最小 11pt より上）。
+   字の段（3 つ）：主＝押す物と物の名 22px／本文＝行の名・読む文 15px／補足＝数の注・小さな見出し 13px（375pt 幅で 12pt 以上＝Apple HIG の最小 11pt より上）。
    題・縦の見出し・大きな数は「見出し」で、この 3 段の外。
    字の明るさ：藍の地（#18112e）の上で、補足の --t2 は 0.82（比 約 10:1）、薄い --t3 は 0.62（約 6:1）。WCAG 2.x AA の 4.5:1 を越える。
    押す物：1 画面に主は 1 つ。主＝西日の金で塗った角丸（高さ 56）、副＝線の角丸（高さ 48）、戻る＝字だけ（触れる高さ 48）。どれも 44pt 以上（Apple HIG）。 */
-html.u3{--fs-main:22px;--fs-body:16px;--fs-sub:13px;--t2:rgba(255,248,238,.82);--t3:rgba(255,248,238,.62);--ta:rgba(255,248,238,.92);--btn-r:10px}
+html.u3{--fs-main:22px;--fs-body:15px;--fs-sub:13px;--t2:rgba(255,248,238,.82);--t3:rgba(255,248,238,.62);--ta:rgba(255,248,238,.92);--btn-r:10px}
 
 /* ── 主の操作：塗った角丸 ── */
 html.u3 .kz-home .primary,html.u3 .kz-pause .primary,html.u3 .kz-lose .again,html.u3 .mt-res .acts .main,html.u3 .kz-bar .go:not(.now),
@@ -37,11 +37,11 @@ html.u3 .dst .k,html.u3 .kz-fg .pity .j,html.u3 .kz-sw .own,html.u3 .kz-sw .own 
 html.u3 .kz-swd .dnm small,html.u3 .kz-swd .vyo,html.u3 .dst .s,html.u3 .kz-rates summary .n,html.u3 .kz-show .sum,html.u3 .kz-show .yomi,html.u3 .kz-show .tier,html.u3 .kz-show .sv,
 html.u3 #kzDojo .dj-tag,html.u3 .kz-cred .ttl .v span{font-size:var(--fs-sub)!important}
 html.u3 .dst .k,html.u3 .kz-sw .own,html.u3 .kz-rates summary .n{color:var(--t2)}
-/* 読む文（説明・注）は本文の下限 15px まで上げない＝補足 13px のまま、色だけ明るく */
+/* 読む文（説明・注）は補足 13px のまま、色だけ明るく */
 html.u3 .kz-set .ds,html.u3 .kz-dojo .how,html.u3 .kz-rates .note,html.u3 .kz-swd .ddesc{color:var(--t2)}
 /* 修練の行：名は主、操作の 1 行は本文 */
 html.u3 .kz-dojo .tq .nm{font-size:var(--fs-main)!important}
-html.u3 .kz-dojo .tq .op{font-size:15px!important;color:var(--ta)!important;letter-spacing:.04em}
+html.u3 .kz-dojo .tq .op{font-size:var(--fs-body)!important;color:var(--ta)!important;letter-spacing:0;white-space:nowrap}
 /* ステージ選択：どこから始めるかは押す物なので、線の角丸 */
 html.u3 .kz-sel .detail .cps{display:flex;gap:10px}
 html.u3 .kz-sel .detail .cps button{height:44px;padding:0 14px;border-radius:var(--btn-r);border:1px solid rgba(var(--paper-rgb),.4);font-size:var(--fs-body);color:var(--t1)}
