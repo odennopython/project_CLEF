@@ -45,3 +45,19 @@
 @keyframes kzSwHD{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(44px)}78%,100%{opacity:0;transform:translateY(44px)}}
 @keyframes kzSwHU{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(-44px)}78%,100%{opacity:0;transform:translateY(-44px)}}
 @media (prefers-reduced-motion:reduce){.kz-dojo .tile .sw i,.kz-dojo .tile .sw.lr::after{animation:none;opacity:1}}
+/* 修練の場の上の印（統括：上の 1 行の文を消し、同じ点が走る印を出す。「いつ」は場の木人の動きで分かる） */
+#kzDojo .dj-sw{position:relative;width:96px;height:96px;margin-top:6px;border-radius:12px;background:rgba(var(--ink-rgb),.42);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.22)}
+#kzDojo .dj-sw .sw{position:absolute;left:50%;top:50%;width:0;height:0}
+#kzDojo .dj-sw .sw i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:1.34s linear infinite}
+#kzDojo .dj-sw .sw.d i{animation-name:kzSwD}#kzDojo .dj-sw .sw.u i{animation-name:kzSwU}#kzDojo .dj-sw .sw.lr i{animation-name:kzSwL}#kzDojo .dj-sw .sw.hd i{animation-name:kzSwHD}#kzDojo .dj-sw .sw.hu i{animation-name:kzSwHU}
+#kzDojo .dj-sw .sw.lr::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:kzSwR 1.34s linear infinite}
+/* 尾（薄れる軌跡）：点の後ろ（来た側）に短く伸びる。ひと目で向きが読めるように */
+.kz-dojo .tile .sw i::after,#kzDojo .dj-sw .sw i::after,.kz-dojo .tile .sw.lr::before,#kzDojo .dj-sw .sw.lr::before{content:'';position:absolute;pointer-events:none}
+.kz-dojo .tile .sw.d i::after,#kzDojo .dj-sw .sw.d i::after,.kz-dojo .tile .sw.hd i::after,#kzDojo .dj-sw .sw.hd i::after{left:5px;bottom:12px;width:8px;height:34px;border-radius:4px;background:linear-gradient(0deg,rgba(255,248,238,.85),rgba(255,248,238,0))}
+.kz-dojo .tile .sw.u i::after,#kzDojo .dj-sw .sw.u i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hu i::after{left:5px;top:12px;width:8px;height:34px;border-radius:4px;background:linear-gradient(180deg,rgba(255,248,238,.85),rgba(255,248,238,0))}
+.kz-dojo .tile .sw.lr i::after,#kzDojo .dj-sw .sw.lr i::after{left:12px;top:5px;width:34px;height:8px;border-radius:4px;background:linear-gradient(270deg,rgba(255,248,238,0),rgba(255,248,238,.85) 0,rgba(255,248,238,0));background:linear-gradient(90deg,rgba(255,248,238,.85),rgba(255,248,238,0))}   /* 左へ走る点：尾は右（真ん中の側） */
+.kz-dojo .tile .sw.lr::before,#kzDojo .dj-sw .sw.lr::before{left:-36px;top:-4px;width:34px;height:8px;border-radius:4px;background:linear-gradient(270deg,rgba(255,248,238,.85),rgba(255,248,238,0));opacity:0;animation:kzSwRT 1.34s linear infinite}   /* 右へ走る点（::after）の尾：左側に */
+@keyframes kzSwRT{0%,50%{opacity:0;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(46px)}76%,100%{opacity:0;transform:translateX(46px)}}
+/* 長押しの溜めの間は尾を出さない（走り出してから） */
+.kz-dojo .tile .sw.hd i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hd i::after,#kzDojo .dj-sw .sw.hu i::after{animation:kzTail 1.34s linear infinite}
+@keyframes kzTail{0%,56%{opacity:0}60%,100%{opacity:1}}
