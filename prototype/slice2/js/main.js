@@ -23,6 +23,7 @@ import { makeHeavy } from './sk_heavy.js';
 import { makeIai } from './iai.js';
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
+import { buildWait } from './ride_wait.js';
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -305,7 +306,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     if (U.uShadowMap.value) { U.uShadowMap.value.dispose(); U.uShadowMap.value = null; }   // 夜は直射が無い＝影の地図を捨てる（8MB）
     for (const t of [U.uSkyTex.value, U.uSkyTex2.value]) if (t) t.dispose();               // 夕方の空の絵（GPU 側）を捨てる。KTX2 の元の画素は手元に残る＝戻る時に送り直す
     nightSky = bakeSky(renderer, 1024, 512, true); skyStat = { bytes: nightSky.bytes };   // 夜の雲（柔らかいので 1/4 の面積）
-    if (!night) night = setupNight({ renderer, scene, world, offsets: () => inst.map((g) => g.position.z), hide: () => [fx.group, amb && amb.group, present.signs && present.signs.mesh].filter(Boolean), mirrorPre, mirrorPost });
+    if (!night) night = setupNight({ renderer, scene, world, offsets: () => inst.map((g) => g.position.z), hide: () => [fx.group, amb && amb.group, present.signs && present.signs.mesh, RO.wait].filter(Boolean), mirrorPre, mirrorPost });
     night.enter(); night.resize(L.size[0], L.size[1]); L.night = night;
     const n = setNightDefines(allMats(), true); fitEnvNight(); EVE.on = false; U.uEve.value = 0;
     L.switchLog.push({ to: 'night', mats: n, ms: Math.round(performance.now() - t0) }); };
@@ -516,31 +517,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 待ちの間の道（docs/128 §17）：時刻を移し終えても次の用意ができていない時、道の先に次のステージの景（街の屋根と灯・堤防と灯台）が霞から現れて、ゆっくり近づく。
   //   近づき切らない（一番近くて 150m）＝いつまで待っても着かないが、景は濃く・灯は明るくなっていく。?rowait=0 で出さない
   const RO_WAIT = !/[?&]rowait=0/.test(location.search);
-  const roWaitBuild = () => { const to = String(RO.toKey || ''), g = new THREE.Group(), night = to === '4' || to === '5', s5 = to === '5', rnd = ((a) => () => (a = (a * 16807) % 2147483647) / 2147483647)(7 + to.length * 31 + (+to || 9));
-    const ink = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }); ink.userData.ink = new THREE.Color(night ? 0x070a12 : 0x1d2131); RO.waitM = [ink];   /* 不透明。色を地平の空の色（霞）から影の色へ寄せて、霞から現れる */
-    const box = new THREE.BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0); const N = s5 ? 46 : 70, im = new THREE.InstancedMesh(box, ink, N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(); let i = 0;
-    const lights = [], UPV = new THREE.Vector3(0, 1, 0);
-    if (s5) {   // S5：右に堤防と灯台、左の奥に港町の影（S5 の始めの画と同じ並び）
-      q.identity(); im.setMatrixAt(i++, m4.compose(v.set(13, -1, -40), q, sc.set(10, 3.2, 260)));
-      for (let k = 0; k < 44; k++) { const x = -(30 + rnd() * 140), z = -(30 + rnd() * 160), w = 6 + rnd() * 14, h = 6 + rnd() * rnd() * 34, dd = 6 + rnd() * 10; im.setMatrixAt(i++, m4.compose(v.set(x, -1, z), q, sc.set(w, h, dd))); for (let n = 0; n < 2; n++) if (rnd() < 0.75) lights.push(x + (rnd() - 0.5) * w * 0.8, 1 + rnd() * h * 0.85, z + dd / 2 + 0.3, 1); }
-      const lh = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.6, 24, 12), ink); lh.geometry.translate(0, 12, 0); lh.position.set(13, 1.5, -150); lh.renderOrder = 12; g.add(lh); { const lm = new THREE.PointsMaterial({ color: new THREE.Color(2.2, 1.9, 1.3), size: 6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }), lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute([13, 26.5, -150], 3)); const lp = new THREE.Points(lg, lm); lp.frustumCulled = false; lp.renderOrder = 13; g.add(lp); RO.waitLampM = lm; }   // 灯台の灯：8.4 秒で回る光がこちらを向くたびに強く光る
-    } else {   // 街：道の両側に屋根の影、通りの灯（行き先が S2＝提灯の橙、S3・S4＝青白と桃の看板、それ以外＝家の窓）
-      for (let k = 0; k < N; k++) { const sd = k % 2 ? 1 : -1, x = sd * (10 + rnd() * rnd() * 90), z = -(rnd() * 180), w = 6 + rnd() * 10, h = 7 + rnd() * rnd() * (to === '3' ? 44 : 26); im.setMatrixAt(i++, m4.compose(v.set(x, -1, z), q.setFromAxisAngle(UPV, (rnd() - 0.5) * 0.3), sc.set(w, h, 7 + rnd() * 8)));
-        if (rnd() < 0.8) lights.push(x - sd * w * 0.5, 2.5 + rnd() * Math.min(h, 10), z, 1); }
-      for (let z = 0; z > -180; z -= 9) for (const sd of [-1, 1]) lights.push(sd * 8.5, 4.2, z, 2); }
-    im.count = i; im.frustumCulled = false; im.renderOrder = 12; g.add(im);
-    if (!s5) { const pr = new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1); pr.rotateZ(Math.PI / 2); pr.rotateX(Math.PI / 6); pr.translate(0, 0.25, 0); const roof = new THREE.InstancedMesh(pr, ink, i), mm = new THREE.Matrix4(), pp = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3(); let r = 0;   /* 瓦の切妻（三角の棟）を半分ほどの家に載せる */
-      for (let k = 0; k < i; k++) { im.getMatrixAt(k, mm); mm.decompose(pp, qq, ss); if (ss.y > 16 || (k * 7919) % 5 > 2) continue; roof.setMatrixAt(r++, mm.compose(pp.set(pp.x, pp.y + ss.y - 0.05, pp.z), qq, ss.set(ss.x * 1.08, ss.x * 0.55, ss.z * 1.05))); }
-      roof.count = r; roof.frustumCulled = false; roof.renderOrder = 12; g.add(roof); }
-    const pg = new THREE.BufferGeometry(), P = [], C = [], col = (t) => (s5 ? (t === 3 ? [1.6, 1.4, 1.0] : [1.0, 0.85, 0.55]) : to === '2' ? [1.4, 0.62, 0.22] : to === '3' || to === '4' ? (t === 2 ? [0.55, 0.8, 1.3] : [1.3, 0.5, 0.8]) : [1.1, 0.9, 0.6]);
-    for (let k = 0; k < lights.length; k += 4) { P.push(lights[k], lights[k + 1], lights[k + 2]); C.push(...col(lights[k + 3])); }
-    pg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); pg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-    const pm = new THREE.PointsMaterial({ size: 3.0, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }); RO.waitM.push(pm);
-    const pts = new THREE.Points(pg, pm); pts.frustumCulled = false; pts.renderOrder = 13; g.add(pts); scene.add(g); RO.objs.push(g); return g; };
-  const roWait = (cz) => { if (!RO_WAIT || !RO.toU || RO.end == null || RO.t < RO.end) return; if (!RO.wait) { RO.wait = roWaitBuild(); RO.w0 = RO.t; }
-    const w = Math.min(1, (RO.t - RO.w0) / 16), e = 1 - Math.pow(1 - w, 2), dist = 420 - 300 * e; RO.wait.position.set(0, 0, cz - dist); RO.waitK = +e.toFixed(3);
-    const ink = RO.waitM[0], stormy = String(RO.toKey) === '5'; ink.color.copy(RO.haze || ink.userData.ink).lerp(ink.userData.ink, stormy ? 0.06 + 0.32 * e : 0.12 + 0.6 * e);   /* 嵐の朝は霞が濃いので影も薄いまま */
-    if (RO.waitLampM) { const b = Math.pow(Math.max(0, Math.cos(RO.t * 0.75)), 14); RO.waitLampM.opacity = Math.min(1, 0.25 + 0.9 * e) ; RO.waitLampM.size = (5 + 4 * e) * (1 + 2.2 * b); } RO.waitM[1].opacity = Math.min(1, 0.15 + 1.1 * e); RO.waitM[1].size = 3.0 + 4.0 * e; };
+  const roWait = (cz) => { if (!RO_WAIT || !RO.toU || RO.end == null || RO.t < RO.end) return;
+    if (!RO.wait) { RO.waitB = buildWait(RO.toKey, { px: renderer.getPixelRatio() }); RO.wait = RO.waitB.group; scene.add(RO.wait); RO.objs.push(RO.wait); RO.w0 = RO.t; }
+    const w = Math.min(1, (RO.t - RO.w0) / 16), e = 1 - Math.pow(1 - w, 2), dist = 420 - 300 * e; RO.wait.position.set(0, 0, cz - dist); RO.waitK = +e.toFixed(3); RO.waitB.update(e, RO.t, RO.hazeW || (RO.haze && (RO.hazeW = String(RO.toKey) === '5' ? RO.haze.clone().multiplyScalar(1.7).addScalar(0.1) : RO.haze))); };   /* 嵐の朝は、空の絵の地平（暗い）より、にじみの光で明るく見えている分を足す */
   const roTick = (rdt) => { if (!RO.on) return; RO.t += rdt || 0; roTime(); for (const e of [...Object.values(enemies), L.corpse, enemy]) if (e && e !== hero && e.root) e.root.visible = false; /* 戦いの途中から出ていく時も、相手（絵を外した）を描かない */ const cz = camera.getWorldPosition(new THREE.Vector3()).z; if (RO.grp) RO.grp.position.z = cz - (cz % 30); if (RO.sea) RO.sea.mesh.position.z = cz + 10; roWait(cz); };
   R.heroShot = () => { const b = R.heroBake(1); return b ? { url: b.canvas.toDataURL('image/png'), h: b.h, y0: b.y0 } : null; };
   // 殻の道の主人公（P2、docs/128 §10）：今の主人公（同じ服・刀・板）を後ろから、遊びの後処理（色の整え・光）を通して n コマ焼く。コマの間は遊びを 1/12 秒ずつ進める（走りの動きがそのまま入る）。
