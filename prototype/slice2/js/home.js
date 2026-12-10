@@ -200,7 +200,7 @@
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
-    if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn"><b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
+    if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn">${S && S.rl ? '最高 ' : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
     const ents = $('div', 'ents subs rise'); ents.style.setProperty('--i', 4); m.appendChild(ents);   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名
@@ -561,6 +561,7 @@
     const n = curN(), key = String(n), sc = SCENE[n] || SCENE[1], rs = R.state || {}, S = SG();
     const set = rs.set | 0, at = set + 1, ring = n === 'ring', of = ring ? 0 : 11;
     const C = R.combat, F = C && C.FIGHTS, Sm = C && C.sim && C.sim(), ei = Sm ? Sm.ei : 0; let t = 0; for (const c of (F && F.checkpoints) || [0]) if (c <= ei && c > t) t = c;
+    if (Sm && Sm.restartTarget && S && S.rlHeal) t = Sm.restartTarget();   // ?rl=heal（docs/134 §7）：ボス戦の負けは 1 回だけボス戦から
     const backSet = F && F[t] ? F[t].set | 0 : 0;   // 「もう一度」で戻る組（combat.js の restartTarget と同じ決め方）
     const cur0 = { at, w: RUN.w, p: RUN.p, pf: RUN.pf, m: Math.round(RUN.m), k: RUN.k }, all = bestAll(), b0 = all[key] && typeof all[key] === 'object' ? all[key] : {};
     const prev = { at: +b0.at || 0, w: +b0.w || 0, p: +b0.p || 0, pf: +b0.pf || 0, m: +b0.m || 0, k: +b0.k || 0 }, has = !!(prev.w || prev.m || prev.k || prev.at);
@@ -578,6 +579,8 @@
     const bar = $('div', 'acts');
     const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (((backSet / 5) | 0) + 1) + ' 層目から' : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
     bar.appendChild(again);
+    // 続きの品（js/cont.js、docs/134）：持っていて、この挑戦でまだ使っていなければ、副の操作で 1 つ。負けたその戦いから、体力を満たしてすぐ続ける。主は「もう一度」（1 戦目から）のまま
+    { const CT = R.cont, k = CT && CT.n ? CT.n() : 0; if (k > 0 && C && C.canCont && C.canCont()) { const cb2 = btn('cont', `${CT.icon}<span>続ける</span><b class="num">×${k}</b>`, () => loseCont(), { h: 'heavy', snd: false }); cb2.setAttribute('aria-label', '続きの品を 1 つ使って、この戦いから続ける。残り ' + k); bar.appendChild(cb2); } }
     // 導き（docs/125 §15）：同じ所（ステージと組）で 2 回続けて負けたら、副に「修練」を出す（弾けていなければ弾きの、弾けていれば斬りの手本へ直に）。主は「もう一度」のまま
     { let lc = null; try { lc = JSON.parse(localStorage.getItem('kazekiri.lose.v1') || 'null'); } catch (e) { lc = null; } const here = key + ':' + at; lc = lc && lc.k === here ? { k: here, c: (lc.c | 0) + 1 } : { k: here, c: 1 }; try { localStorage.setItem('kazekiri.lose.v1', JSON.stringify(lc)); } catch (e) { /* */ }
       if (lc.c >= 2 && !ring && R.dojo) { const id = cur0.p ? 'kiri' : 'hajiki', u = new URLSearchParams(); u.set('stage', '1'); u.set('dojo', id); u.set('dm', 'watch'); u.set('autostart', '1'); for (const k2 of ['q', 'dpr', 'stats']) if (Q.has(k2)) u.set(k2, Q.get(k2));
@@ -596,6 +599,8 @@
   }
   const loseRecT = () => (LS && LS.skipAt >= 0 ? Math.min(LS.skipAt, LOSE.rec) : LOSE.rec);
   // 「もう一度」：区切りの戦いへ（combat.js の retry、救済なし）
+  function loseCont() { if (!LS || LS.gone) return false; const C = R.combat; if (!(C && C.canCont && C.canCont() && R.cont && R.cont.n() > 0)) return false; LS.gone = true; sfx('ui_ok'); haptic('heavy'); const cb = LS.cb; LS.cb = null; if (cb && cb.onRetry) cb.onRetry(true); return true; }
+  H.loseCont = loseCont;   // 検査の道具（tools/qa_*.js）も使う
   function loseRetry() { if (!LS || LS.gone) return false; LS.gone = true; sfx('ui_ok'); haptic('heavy'); const cb = LS.cb; LS.cb = null; if (cb && cb.onRetry) cb.onRetry(); return true; }
   // 進める（キー・検査の道具・自動で遊ぶ道具が使う口）：記録の前なら記録へ飛ぶ。記録が見えて 0.4 秒からは「もう一度」と同じ
   function loseGo() { if (!LS || LS.gone) return false; const t = loseNow();

@@ -1,68 +1,11 @@
 [
  {
-  "k": "clear_result",
-  "gameSec": 63.2,
-  "m0": {
-   "lv": 1,
-   "xp": 0,
-   "tama": 0,
-   "res": null
-  },
-  "atClear": {
-   "lv": 7,
-   "xp": 51,
-   "tama": 164,
-   "res": {
-    "kind": "clear",
-    "done": false
-   }
-  },
-  "shown": true,
-  "afterSkip": {
-   "lv": 7,
-   "xp": 51,
-   "tama": 164,
-   "res": {
-    "kind": "clear",
-    "done": true
-   }
-  },
-  "went": "go",
-  "navTo": "?stage=2",
-  "after": {
-   "phase": "title",
-   "kind": "card"
-  },
-  "ok": true,
-  "errs": 0
- },
- {
-  "k": "lose_result",
-  "gameSec": 56.8,
-  "shown": true,
-  "meta": {
-   "lv": 2,
-   "xp": 10,
-   "tama": 10,
-   "res": {
-    "kind": "lose",
-    "done": true
-   }
-  },
-  "again": "button",
-  "after": {
-   "phase": "intro",
-   "ei": 0,
-   "restarts": 1
-  },
-  "ok": true,
-  "errs": 0
- },
- {
   "k": "shop",
   "sheet": {
    "packs": 4,
    "buys": 0,
+   "cont": 1,
+   "contBuy": 0,
    "prices": [],
    "msg": "購入は準備中です。"
   },
@@ -84,11 +27,14 @@
   "sheet": {
    "packs": 4,
    "buys": 4,
+   "cont": 1,
+   "contBuy": 1,
    "prices": [
     "¥160",
     "¥800",
     "¥1,600",
-    "¥4,500"
+    "¥4,500",
+    "¥160"
    ],
    "msg": "開発者モード：購入を試せます。支払いは発生しません。"
   },

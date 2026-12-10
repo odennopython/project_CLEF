@@ -1,0 +1,102 @@
+[
+ {
+  "k": "cont",
+  "start": {
+   "phase": "intro",
+   "ei": 6,
+   "set": 6,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 0,
+   "items": 1,
+   "can": false
+  },
+  "t1": 5.1,
+  "buttons": [
+   "again press:もう一度1 戦目から",
+   "cont press:続ける×1",
+   "home press:ホームへ"
+  ],
+  "atLose": {
+   "phase": "over",
+   "ei": 6,
+   "set": 6,
+   "hp": 100,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 0,
+   "items": 1,
+   "can": true
+  },
+  "pressed": true,
+  "after": {
+   "phase": "intro",
+   "ei": 6,
+   "set": 6,
+   "hp": 0,
+   "contUsed": true,
+   "conts": 1,
+   "restarts": 0,
+   "items": 0,
+   "can": false
+  },
+  "ok": true
+ },
+ {
+  "k": "restart",
+  "t2": 16.5,
+  "buttons": [
+   "again press:もう一度1 戦目から",
+   "home dojo press:修練",
+   "home press:ホームへ"
+  ],
+  "pressed": true,
+  "after": {
+   "phase": "intro",
+   "ei": 0,
+   "set": 0,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 1,
+   "restarts": 1,
+   "items": 0,
+   "can": false
+  },
+  "ok": true
+ },
+ {
+  "k": "errs",
+  "errs": []
+ },
+ {
+  "k": "rl0",
+  "start": {
+   "phase": "intro",
+   "ei": 6,
+   "set": 6,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 0,
+   "items": 0,
+   "can": false
+  },
+  "buttons": [
+   "again press:もう一度6 戦目から",
+   "home press:ホームへ"
+  ],
+  "after": {
+   "phase": "intro",
+   "ei": 5,
+   "set": 5,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 1,
+   "items": 0,
+   "can": false
+  },
+  "ok": true
+ }
+]
