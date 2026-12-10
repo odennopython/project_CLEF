@@ -91,3 +91,20 @@ A は `?rl=0` で B（前）に戻る。
 ## 7. `?rl=heal`（試し、既定は入れない）
 
 統括の指示「ボス前に 1 回だけ回復」を旗で試せる形にした。体力はもともと組の始めで満ちるので、「ボスの前で回復する」をそのまま作っても変わらない。そこで、意図（ボス戦の負けで 11 戦やり直しになる重さを和らげる）に合わせて、**ボス戦で負けた時、1 挑戦に 1 回だけ、ボス戦から無料でやり直す**形にした（負けの画面は「もう一度 ボス戦から」）。2 回目のボス戦の負けは 1 戦目から。1 戦目へ戻ると、また 1 回。続きの品とは別に数える。エンドレスには効かない。確かめは `qa_restart.js` の heal の段。
+
+## 8. 引き継ぎの書き置き（RL を一度閉じる、2026-12-10）
+
+main に入った物：770d921（区切りをやめる・続きの品）、c7a482a（カメラの確かめ・`?rl=heal`）。分岐 `claude/rl-restart` に未 push の物は無い。
+
+| 項目 | 状態 | 次の担当・時期 |
+|---|---|---|
+| 負けたら 1 戦目から（エンドレスも 1 層目から） | 既定。`?rl=0` で前の区切り | 済 |
+| 続きの品（js/cont.js、負けの画面の副の操作、買う画面の 1 行） | 既定。Web は準備中、開発者モードで試せる。`?cont=N` で持ち数 | 済 |
+| `?rl=heal`（ボス戦の負けは 1 挑戦 1 回だけボス戦から） | 旗の中だけ。既定に入れない | オーナーが実機で比べる |
+| 難しさの曲線（品を買わない人に厳しい） | 変えていない | オーナーの実機の試しの後、統括が決める |
+| `app/iap.config.json` に `cont_1`（productId `kazekiri.cont.1`、`cont: 1`）を足す、`app/scripts/check-config.mjs`・`iap-check.mjs` を cont の行に合わせる、App Store Connect に消耗型で登録、値段を決める | 未 | 冬休みの作業（統括が表に載せる）。iap.js は cont の付与に対応済み |
+| 地図の節のコード（`.cp`・`selCp`・「◯戦目から」） | 区切りが 1 つなので出ないだけで残っている | P4 は「消す整理は要らない、触らないで」との返事。消すなら P4 |
+| 今月使った額 | アプリは `iap:granted` で数える（cont も）。Web の開発者モードの試しの購入（cont）は数えない | 気になれば meta.js の担当 |
+
+確かめの道具：`node prototype/slice2/tools/qa_restart.js`（全段は 10 分近い。`ONLY=cont|rl0|heal` で 1 段）、`tools/rl_shots.js`（続けた直後の画。`BOT=runner` で自動操作あり）。
+口：`R.combat.canCont()`・`cont()`、`R.home.loseCont()`、`R.cont.{n,add,use,purchase,shopRow,price,sellable,dev.set}`、`R.iap.has(packId)`、`R.stages.rl`・`rlHeal`、sim の `contTarget()`・`contUsed`・`healUsed`。
