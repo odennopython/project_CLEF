@@ -74,7 +74,7 @@
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
   const host = () => document.getElementById('ui');
   const fmt = (n) => String(n | 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const pct = (p) => (p >= 10 ? String(p) : p.toFixed(2).replace(/\.?0+$/, '')) + '%';   // 率は丸めずに出す（0.15 を 0.1 と出すと少なく見せる。審査ガイドライン 3.1.1）
+  const pct = (p) => { const k = Math.round(p * 1e6); return (Math.abs(p * 1e6 - k) < 1e-6 ? String(k / 1e6) : String(Math.ceil(p * 1e4) / 1e4)) + '%'; };   // 率は丸めずそのまま出す（7.8125 を 7.81、0.135 を 0.14 とは出さない）。割り切れない時だけ小数4桁で切り上げ（少なく見せない。審査ガイドライン 3.1.1）
   const DPR = () => Math.min(2, window.devicePixelRatio || 1);
   // 層：前の層（ホームなど）を隠して重ねる。閉じたら戻す
   const stack = [];
@@ -348,7 +348,7 @@
   function openRates() {
     const { body } = sheet('kz-rates', '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
     if (!UI3) body.appendChild($('p', 'cap', '一振りごとの割合'));
-    for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? (r[t] / list.length).toFixed(2) + '%' : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
+    for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
       d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} ${UI4 ? '本' : '振り'}${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
         + (UI4 && op ? `<i class="rb t${t}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, r[t])).toFixed(2)}%"></i></i>` : '')));   // P4（UI の柱 4）：段の色の帯。長さは率そのもの（100% が幅いっぱい）。小さい率も細い印で残す。数は全部そのまま（3.1.1）
       d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
