@@ -75,7 +75,7 @@
 /* 姿は遊びの 3D（カメラを寄せる）。画面の上は透かし、数と札の後ろだけ暗くする */
 .kz-hero .kz-veil{background:linear-gradient(180deg,rgba(var(--ink-rgb),0) 0%,rgba(var(--ink-rgb),0) 52%,rgba(var(--ink-rgb),.72) 64%,rgba(var(--ink-rgb),.92) 76%)}
 .kz-hero .fade{display:none}
-.kz-hero .fig{height:max(200px,calc(100svh - var(--top) - 392px))}   /* 数と札を「戻る」のすぐ上まで下げ、空いた上を主人公に使う（カメラは数の上の縁までの帯に合わせて寄る） */
+.kz-hero .fig{height:max(200px,calc(100svh - var(--top) - 360px))}   /* 数と札を「戻る」のすぐ上まで下げ、空いた上を主人公に使う（カメラは数の上の縁までの帯に合わせて寄る） */
 .kz-hero .nums{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:10px;position:relative}
 .kz-hero .nums .n{display:flex;flex-direction:column;gap:2px}
 .kz-hero .nums .k{font-family:var(--f-got);font-size:var(--fs-sub,13px);letter-spacing:.1em;color:var(--t2)}
@@ -170,3 +170,13 @@ html.u3 .mt-res .ki{font-size:18px}
 html.u3 .mt-res .hero3 .k .ki{font-size:34px}
 .kz-hero .nums .k .ki{font-size:26px}
 .kz-hero .swd .tg .ki{font-size:1.1em;margin-right:2px}
+/* 結果：大きい Lv の下の経験値の線は、印を線のすぐ左に（名と数の幅を取らない） */
+html.u3 .mt-res.u4 .g4r .lvc.only{flex:0 0 auto}
+.kz-home .stat .l .ki{font-size:1.15em;color:var(--t1)}
+/* 結果：2 行とも「印・線・数」の列（ops）。印の幅をそろえ、線の左の端を同じ位置に。数は線の右（経験値の行は数が無い） */
+html.u3 .mt-res.u4 .g4r .lvc,html.u3 .mt-res.u4 .g4r .row{display:contents}
+html.u3 .mt-res.u4 .g4r .k{order:0;flex:0 0 22px;display:flex;justify-content:center}
+html.u3 .mt-res.u4 .g4r .mt-g,html.u3 .mt-res.u4 .g4r .mt-tg{order:1;flex:1;margin-top:0}
+html.u3 .mt-res.u4 .g4r .lvn,html.u3 .mt-res.u4 .g4r .v{order:2;flex:0 0 3.4em;text-align:right}
+html.u3 .mt-res.u4 .g4r:has(.mt-tg){align-items:center}
+html.u3 .mt-res.u4 .g4r .lvc.only::after{content:'';order:2;flex:0 0 3.4em}
