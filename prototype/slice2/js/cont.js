@@ -24,7 +24,7 @@
   const emit = (e, d) => { try { R.bus && R.bus.emit(e, d); } catch (er) { /* */ } };
 
   // 印：燃え残る一本の灯（風に揺れる火）。字の代わりにこれと数で見せる（UI の柱：字は最小限）
-  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c.9 3.1 4.6 5.4 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.2 1.1-3.5 2.2-4.6.2 1.6.9 2.6 2 3.1-.5-2.7-.3-5.6.4-8.1z" fill="currentColor"/><path d="M12 14.2c.5 1 1.6 1.6 1.6 2.9a1.6 1.6 0 0 1-3.2 0c0-.9.6-1.6 1.6-2.9z" fill="rgba(24,17,46,.55)"/><path d="M8.2 21.4h7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
+  const ICON = R.icons && R.icons.on ? R.icons.svg('cont') : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c.9 3.1 4.6 5.4 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.2 1.1-3.5 2.2-4.6.2 1.6.9 2.6 2 3.1-.5-2.7-.3-5.6.4-8.1z" fill="currentColor"/><path d="M12 14.2c.5 1 1.6 1.6 1.6 2.9a1.6 1.6 0 0 1-3.2 0c0-.9.6-1.6 1.6-2.9z" fill="rgba(24,17,46,.55)"/><path d="M8.2 21.4h7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
 
   const C = R.cont = {
     off: OFF, PACK, icon: ICON,

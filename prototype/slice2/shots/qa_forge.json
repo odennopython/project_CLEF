@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀無銘むめい威力500倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
+   "text": "刀無銘むめい500倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
   },
   "back": true,
   "home": "home",
@@ -42,10 +42,11 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀無銘むめい研ぎ ＋1威力501倒した時の玉鋼＋1戻るもう 1 回玉鋼50",
+   "text": "侍刀野分のわき新しい刀530今の刀より ＋30弾くと体力が戻る＋2戻るこの刀にするもう 1 回50",
    "btns": [
     "戻る",
-    "もう 1 回玉鋼50"
+    "この刀にする",
+    "もう 1 回50"
    ]
   },
   "spent": 50,
@@ -53,7 +54,7 @@
   "closed": true,
   "after": {
    "tama": 1950,
-   "own": 1,
+   "own": 2,
    "ownN": 2,
    "eq": "mumei",
    "home": "home",
@@ -67,10 +68,10 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "戻るもう 10 回玉鋼400",
+   "text": "戻るもう 10 回400",
    "btns": [
     "戻る",
-    "もう 10 回玉鋼400"
+    "もう 10 回400"
    ]
   },
   "spent": 400,
@@ -104,32 +105,37 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "kagerou",
+   "id": "hayate",
    "tier": 1,
-   "name": "陽炎",
+   "name": "疾風",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "kagerou",
-  "heroSw": "kagerou",
+  "eq": "hayate",
+  "heroSw": "hayate",
   "mods": {
-   "id": "kagerou",
+   "id": "hayate",
    "tier": 1,
-   "pow": 1.1,
-   "win": 1.07,
+   "pow": 1.11,
+   "win": 1,
    "par": 1,
    "dmg": 1,
-   "lab": {},
+   "lab": {
+    "back": 1.1,
+    "kaze": 1.1,
+    "kuzushi": 1.1,
+    "iaigiri": 1.1
+   },
    "heal": 0,
    "tama": 0,
-   "ab": "win",
-   "v": 0.07
+   "ab": "waza",
+   "v": 0.1
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 112,
-  "tris": 94907,
+  "tris": 94935,
   "ok": true,
   "errs": 0
  },
@@ -148,9 +154,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "nowaki:0"
+   "kurozaya:0"
   ],
-  "showSec": 3.89,
+  "showSec": 3.906,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -168,12 +174,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀威力645今の刀より ＋145倒した時の玉鋼＋10戻るこの刀にする",
+  "resText": "国宝刀確定月喰みつきはみ新しい刀640今の刀より ＋140受ける傷−16%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hyakkigiri"
+    "tsukihami"
    ],
    "btnShown": false,
    "noPick": true
