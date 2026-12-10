@@ -18,7 +18,7 @@ export function makeJfx(o) {
   gS.setAttribute('aA', aA); gS.setAttribute('aB', aB); gS.setAttribute('aV', aV); gS.setAttribute('aC', aC); gS.instanceCount = NS;
   const ATT = [aA, aB, aV, aC];
   const mS = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true,
-    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,   // 前掛けの重ね：a＝0 は足す光（雷・風）、a＞0 は後ろを覆う（炎。§27）
     vertexShader: `attribute vec4 aA, aB, aV, aC; uniform float uT, uDpr; uniform vec2 uRes; varying float vS, vI, vK, vX, vF; varying vec3 vCol;
       float h(float x){ return fract(sin(x * 91.37) * 43758.5453); }
       void main(){ float age = uT - aA.w, life = aB.w, u = age / life; if (age < 0.0 || u >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -32,12 +32,12 @@ export function makeJfx(o) {
         if (ty > 0.5 && ty < 1.5) { float f = h(floor(age * 40.0) + aA.w * 977.0); vI = (1.0 - u) * (f > 0.35 ? 1.0 : 0.12); }   // 雷：2〜3 コマずつ明滅
         else if (ty > 1.5) vI = pow(1.0 - u, 1.1);
         else vI = pow(1.0 - u, 1.6);
-        if (ty > 1.5) { vec3 c0 = vec3(1.0, 0.74, 0.28), c1 = vec3(1.0, 0.36, 0.04), c2 = vec3(0.42, 0.05, 0.0); /* 青を抜く（明るい所で桃・紫に寄らない） */ vCol = aC.rgb * (u < 0.3 ? mix(c0, c1, u / 0.3) : mix(c1, c2, (u - 0.3) / 0.7)); } }`,
+        if (ty > 1.5) { vec3 c0 = vec3(1.0, 0.74, 0.28), c1 = vec3(1.0, 0.36, 0.04), c2 = vec3(0.34, 0.11, 0.02); /* 青を抜く（明るい所で桃・紫に寄らない）。終わりは赤でなく焦げ茶（明るい空に足すと赤は桃に見えた。§27） */ vCol = aC.rgb * (u < 0.3 ? mix(c0, c1, u / 0.3) : mix(c1, c2, (u - 0.3) / 0.7)); } }`,
     fragmentShader: `uniform float uG; varying float vS, vI, vK, vX, vF; varying vec3 vCol; float h2(float x){ return fract(sin(x * 57.31) * 43758.5453); } void main(){ float a = abs(vS) * 3.0; float core = exp(-a * a * 2.2), glow = exp(-a * 1.1) * 0.35;
       float wob = 0.7 + 0.6 * h2(vF + floor(vX * 5.0) * 7.0), pf = pow(max(1.0 - vX, 0.0), 0.8) * smoothstep(0.0, 0.3, vX) * 1.7 * mix(1.0, wob, smoothstep(0.2, 0.7, vX)) + 0.02, r = abs(vS) / pf;   // 先の側ほど形が揺らぐ   // 炎：根元が丸く膨らみ、先が尖る涙の形。縁は柔らかく（棒に見せない）
       if (vK > 1.5) { float tip = smoothstep(0.35, 1.0, vX), root = exp(-r * r * 9.0) * smoothstep(0.55, 0.05, vX);   // 根元の明るい芯／先は暗い赤から煙へ
-        vec3 cc = mix(vCol, vec3(0.3, 0.04, 0.0) * max(vCol.r, 0.3), tip) + vec3(1.0, 0.8, 0.45) * root * 0.9 * vI;
-        gl_FragColor = vec4(cc * exp(-r * r * 2.5) * (1.0 - 0.75 * tip) * vI * uG, 0.0); return; }
+        vec3 cc = mix(vCol, vec3(0.28, 0.1, 0.02) * max(vCol.r, 0.3), tip) + vec3(1.0, 0.8, 0.45) * root * 0.9 * vI;
+        float sh = exp(-r * r * 2.5) * vI; gl_FragColor = vec4(cc * sh * pow(1.0 - tip, 1.6) * uG, sh * mix(0.75, 0.35, tip)); return; }   /* 先は煙へ：足す光をほぼ 0 に（足す光では暗くできないので、先は見えなくする） */
       float k = core * 1.3 + glow; gl_FragColor = vec4(vCol * k * vI * uG, 0.0); }`,
   });
   const mesh = new THREE.Mesh(gS, mS); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.visible = false; group.add(mesh);
