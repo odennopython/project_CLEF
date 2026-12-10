@@ -72,6 +72,7 @@ export function makePost(renderer, opt) {
     void main(){ float g = 0.0; for (int y = 0; y < 6; y++) for (int x = 0; x < 4; x++){ vec3 c = texture2D(t, (vec2(float(x), float(y)) + 0.5) / vec2(4.0, 6.0)).rgb; g += max(c.r, max(c.g, c.b)); }
       g /= 24.0; float p = texture2D(prev, vec2(0.5)).r; p = p == p ? clamp(p, 0.0, 64.0) : 0.0; gl_FragColor = vec4(vec3(mix(p, g, g > p ? uUp : uDn)), 1.0); }`, { t: { value: null }, prev: { value: null }, uUp: { value: 0.05 }, uDn: { value: 0.1 } });
   const mComp = sm(/* glsl */`
+    uniform float uXf; uniform vec3 uXfM0, uXfS0, uXfM1, uXfS1;
     uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform float uEdgeW; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock, uShockN; uniform float uDay, uDaySat, uDayCon, uDayExpo; uniform vec3 uStLift, uStShadow, uStHigh; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
     float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
@@ -178,8 +179,9 @@ export function makePost(renderer, opt) {
         col = mix(col, col * col * (3.0 - 2.0 * col), 0.34);                         // 中間の対比
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+      if (uXf > 0.0) col = mix(col, clamp((col - uXfM0) / max(uXfS0, vec3(0.02)) * uXfS1 + uXfM1, 0.0, 1.0), uXf);   // 時刻の寄せ（P2、docs/128 §12）：表示の色の平均と広がりを、次のステージの始めの画へ寄せる。既定 0＝何もしない
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, uEdgeW: { value: 0 }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uDay: { value: NOON ? 1 : 0 }, uStLift: { value: new THREE.Vector3(...ST_GRADE.lift) }, uStShadow: { value: new THREE.Vector3(...ST_GRADE.sh) }, uStHigh: { value: new THREE.Vector3(...ST_GRADE.hi) }, uDaySat: { value: 0.55 }, uDayCon: { value: 0.55 }, uDayExpo: { value: 1.10 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+    }`, { uXf: { value: 0 }, uXfM0: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uXfS0: { value: new THREE.Vector3(0.2, 0.2, 0.2) }, uXfM1: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uXfS1: { value: new THREE.Vector3(0.2, 0.2, 0.2) }, tScene: { value: null }, uEdgeW: { value: 0 }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uDay: { value: NOON ? 1 : 0 }, uStLift: { value: new THREE.Vector3(...ST_GRADE.lift) }, uStShadow: { value: new THREE.Vector3(...ST_GRADE.sh) }, uStHigh: { value: new THREE.Vector3(...ST_GRADE.hi) }, uDaySat: { value: 0.55 }, uDayCon: { value: 0.55 }, uDayExpo: { value: 1.10 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -197,6 +199,7 @@ export function makePost(renderer, opt) {
       col += (h(gl_FragCoord.xy + time * 61.0) - 0.5) * grain;     // ごく弱い粒（帯状の階調割れを防ぐ）
       gl_FragColor = vec4(col, 1.0);
     }`, { t: { value: null }, px: { value: new THREE.Vector2() }, on: { value: 1 }, grain: { value: 0.012 }, time: U.uTime });
+  P.xf = mComp.uniforms;   // 時刻の寄せ（main.js の R.rideOut が使う）
   P.cap = { max: 0.13, maxNight: 0.13, k: 1, up: 0.25, dn: 0.12 };   // 上限（max）は計測で決める（docs/78 §12）。k＝設定「光：弱く／切る」でさらに下げる（main.js）
   P.capRead = () => { const b = new Uint16Array(4); renderer.readRenderTargetPixels(capRT[capI], 0, 0, 1, 1, b); return THREE.DataUtils.fromHalfFloat(b[0]); };   // 計器（検証用。遊びの中では読み戻さない）
   P.grade = installGrade(P, mComp, mFxaa, opt);   // docs/96：シェーダーへ差し込む（?grade=0 で旧）

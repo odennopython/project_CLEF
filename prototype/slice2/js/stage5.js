@@ -113,13 +113,13 @@ export function buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period }) {
 }
 
 // 海（S5 の材質）を作る。P2（docs/128 §11）：ほかのステージの殻の入れ替え（前の遊びが海沿いの道を走って出ていく）でも同じ海を使うので、作る所だけを外へ出した。S5 の作りは前と同じ
-export function makeSea() {
+export function makeSea(o = {}) {   // o.fine：道の近くの格子を細かく（殻の入れ替えの道で、昼の光の下で波の面が三角に見えた。S5 は前のまま）
   const uni = (extra) => Object.assign({}, U, extra || {});
   // カメラの周りの格子（近くは細かく、遠くは粗く）。壁の内側（|x|<6）は道の下＝描かない。波は世界の座標で動く
   const lin = (a, b, st) => { const o = []; for (let v = a; v <= b + 1e-6; v += st) o.push(v); return o; };
-    const xs1 = [...lin(-6.1, -6.1, 1), ...lin(-7.6, -24, -1.5).map((v) => v), ...lin(-30, -80, -6), -120, -200, -320], zs = [-520, -380, -280, ...lin(-220, -100, 20), ...lin(-84, -40, 11), ...lin(-30, 40, 3.2).map((v) => v)].sort((a, b) => a - b);
+    const xs1 = [...lin(-6.1, -6.1, 1), ...lin(-7.6, -24, -1.5).map((v) => v), ...lin(-30, -80, -6), -120, -200, -320], zs = (o.fine ? [-520, -380, -280, ...lin(-220, -100, 10), ...lin(-96, 40, 1.4)] : [-520, -380, -280, ...lin(-220, -100, 20), ...lin(-84, -40, 11), ...lin(-30, 40, 3.2).map((v) => v)]).sort((a, b) => a - b);
     const side = (xs) => xs.slice().sort((a, b) => a - b), pos = [], idx = [];
-    for (const s of [-1, 1]) { const xr = side([6.1, ...lin(7.6, 24, 1.5), ...lin(30, 80, 6), 120, 200, 320]).map((v) => v * s).sort((a, b) => a - b), base = pos.length / 3;
+    for (const s of [-1, 1]) { const xr = side(o.fine ? [6.1, ...lin(6.6, 30, 0.6), ...lin(33, 80, 3), 100, 140, 200, 320] : [6.1, ...lin(7.6, 24, 1.5), ...lin(30, 80, 6), 120, 200, 320]).map((v) => v * s).sort((a, b) => a - b), base = pos.length / 3;
       for (let j = 0; j < zs.length; j++) for (let i = 0; i < xr.length; i++) pos.push(xr[i], 0, zs[j]);
       for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xr.length - 1; i++) { const a = base + j * xr.length + i, b = a + 1, c = a + xr.length, d = c + 1; idx.push(a, c, b, b, c, d); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);

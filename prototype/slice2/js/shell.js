@@ -17,7 +17,7 @@ const dropFrame = (f) => { if (!f) return; try { const d = f.contentDocument; if
 S.cur = mkFrame(gameUrl(location.search), false);
 
 // ── 入れ替え ──
-const fallback = (why, url) => { if (S.fell) return; S.fell = true; S.log.push({ fallback: why }); for (const f of [S.cur, S.next]) dropFrame(f); S.cur = S.next = null; const u = new URL(url || location.href, location.href); try { location.replace('shell.html' + u.search); } catch (e) { location.reload(); } };   // 前の iframe を先に外し（文脈を失った遊びが描き続けて例外を出さない）、殻ごと行き先へ読み直す
+const fallback = (why, url) => { if (S.fell) return; S.fell = true; S.log.push({ fallback: why }); try { sessionStorage.setItem('kz.fb', why + '@' + ((performance.now() - S.t0) / 1000).toFixed(1)); } catch (e) { /* */ } for (const f of [S.cur, S.next]) dropFrame(f); S.cur = S.next = null; const u = new URL(url || location.href, location.href); try { location.replace('shell.html' + u.search); } catch (e) { location.reload(); } };   // 前の iframe を先に外し（文脈を失った遊びが描き続けて例外を出さない）、殻ごと行き先へ読み直す
 S.fallbackNow = (why, url) => fallback(why, url);   // 検査の道具が逃げ道を試す口
 S.leave = (o) => { if (S.busy) return false; S.busy = true; S.t0 = performance.now(); S.url = o.url; const old = S.cur;
   try { history.replaceState(null, '', 'shell.html' + (new URL(o.url, location.href).search || '')); } catch (e) { /* */ }
@@ -25,7 +25,7 @@ S.leave = (o) => { if (S.busy) return false; S.busy = true; S.t0 = performance.n
   try { const c = old && old.contentDocument && old.contentDocument.querySelector('canvas'); if (c) c.addEventListener('webglcontextlost', () => { if (S.busy) fallback('contextlost', o.url); }, { once: true }); } catch (e) { /* */ }
   S.next = mkFrame(o.url, true); S.waitT = setTimeout(() => fallback('timeout', o.url), 60000);
   return true; };
-S.ready = () => { if (!S.next || !S.busy) return; clearTimeout(S.waitT); const f = S.next, old = S.cur; S.next = null; S.log.push({ ready: +((performance.now() - S.t0) / 1000).toFixed(2) });
+S.ready = () => { if (!S.next || !S.busy) return; const wait = 3.2 - (performance.now() - S.t0) / 1000; if (wait > 0) { setTimeout(() => S.ready(), wait * 1000); return; } /* 道は最短 3.2 秒（時刻の寄せを終えてから溶かす） */ clearTimeout(S.waitT); const f = S.next, old = S.cur; S.next = null; S.log.push({ ready: +((performance.now() - S.t0) / 1000).toFixed(2) });
   f.style.visibility = 'visible'; f.style.opacity = '0'; f.classList.remove('wait'); f.style.transition = 'opacity 1000ms cubic-bezier(.3,.6,.3,1)'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = '1'; }));   // 前の遊び（道を走っている）の上に溶かして重ねる
   setTimeout(() => { dropFrame(old); f.style.zIndex = '1'; f.style.transition = ''; S.cur = f; S.busy = false; S.log.push({ swapped: +((performance.now() - S.t0) / 1000).toFixed(2) }); }, 1100); };
 S.frame = () => S.cur || S.next;

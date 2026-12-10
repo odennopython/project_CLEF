@@ -19,9 +19,10 @@ const FROM = +(process.argv[2] || 1), TAG = process.argv[3] || 'run', OUT = path
   t0 = Date.now(); let done = false;
   for (let i = 0; i < 120 && !done; i++) { await pg.waitForTimeout(i < 8 ? 250 : 600); await take('swap'); done = await pg.evaluate(() => !window.KZShell.busy).catch(() => false); }
   await pg.waitForTimeout(1500); await take('after');
-  const log = await pg.evaluate(() => window.KZShell.log); const url = pg.url();
+  const newLoad = await p.evaluate(() => { const L = window.__slice; return L && L.loadInfo ? JSON.parse(JSON.stringify(L.loadInfo, (k, v) => (typeof v === 'number' ? Math.round(v) : v))) : null; }).catch(() => null);   // 次の遊びの起動の中身（絵の取得と解き・世界の組み立て・相手の組み立て等）
+  const log = await pg.evaluate(() => window.KZShell.log.concat(sessionStorage.getItem('kz.fb') ? [{ fellBack: sessionStorage.getItem('kz.fb') }] : [])); const url = pg.url();
   const pick = files.length <= 10 ? files : files.filter((_, i) => i === 0 || i === files.length - 1 || i % Math.ceil(files.length / 8) === 0).slice(0, 10);
   const sheet = path.join(OUT, `shell_${TAG}.jpg`); execFileSync('python3', [path.join(__dirname, 'sheet.py'), sheet + '.png', ...pick], { env: Object.assign({}, process.env, { COLS: String(pick.length), H: '420' }) });
   execFileSync('python3', ['-c', `from PIL import Image; Image.open('${sheet}.png').convert('RGB').save('${sheet}', quality=82)`]); fs.unlinkSync(sheet + '.png'); for (const f of files) fs.unlinkSync(f);
-  const res = { from: FROM, url, peak, shellLog: log, rows, errs: errs.slice(0, 8) }; fs.writeFileSync(path.join(OUT, `shell_${TAG}.json`), JSON.stringify(res, null, 0));
-  console.log(JSON.stringify({ from: FROM, url, peak, shellLog: log, errs: res.errs })); await b.close(); })();
+  const res = { from: FROM, url, peak, shellLog: log, newLoad, rows, errs: errs.slice(0, 8) }; fs.writeFileSync(path.join(OUT, `shell_${TAG}.json`), JSON.stringify(res, null, 0));
+  console.log(JSON.stringify({ from: FROM, url, peak, shellLog: log, newLoad, errs: res.errs })); await b.close(); })();
