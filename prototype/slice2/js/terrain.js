@@ -27,11 +27,12 @@ export const TR_ON = !!DEF;
 export const TR_DEF = TR_ON ? '#ifndef TERRAIN\n#define TERRAIN 1\n#endif\n' : '';
 // GLSL：bendW の中で使う。z（世界）→ 高さ。uTerrP＝(始まりの z, 1/刻み, 標本の数, ref＝主人公の板の高さ)。標本は 2 つを読んで自分で混ぜる（浮動小数の線形の絞りに頼らない）
 export const GLSL_TERRAIN = TR_ON ? /* glsl */`
-uniform sampler2D uTerr; uniform vec4 uTerrP;
+uniform sampler2D uTerr; uniform vec4 uTerrP, uTerrX;   // uTerrX＝帯の伸び（docs/137 §2.5）：(伸ばし始める所 cut, 伸びた長さ E, その分の高さ g·E, 全体の足し C)
 float tAnc = 0.0;   // 据える z のずれ（家は据える所の高さでまるごと上下する。aAnc を持たない形は 0＝頂点ごと）
-float terrH(float z){ float u = clamp((uTerrP.x - z) * uTerrP.y, 0.0, uTerrP.z - 1.001); float i0 = floor(u);
+float terrH(float z){ float ss = uTerrP.x - z, add = uTerrX.w; if (ss > uTerrX.x) { ss -= uTerrX.y; add += uTerrX.z; }
+  float u = clamp(ss * uTerrP.y, 0.0, uTerrP.z - 1.001); float i0 = floor(u);
   vec2 a = texelFetch(uTerr, ivec2(int(i0), 0), 0).rg, b = texelFetch(uTerr, ivec2(int(i0) + 1, 0), 0).rg; vec2 v = mix(a, b, u - i0);
-  return v.x - (tAnc == 0.0 ? v.y : 0.0);   // 頂点ごとに沿う形（路面・地面・塀）は石段の下へ沈める（石段の据え物が上を覆う。g＝沈める深さ）。据えた形は沈めない
+  return v.x + add - (tAnc == 0.0 ? v.y : 0.0);   // 頂点ごとに沿う形（路面・地面・塀）は石段の下へ沈める（石段の据え物が上を覆う。g＝沈める深さ）。据えた形は沈めない
 }
 ` : '';
 
@@ -65,17 +66,26 @@ if (TR_ON) {
   // 世界の z ⇔ 道のり s：s＝(zs − z)。zs は始まりの世界の z（main.js が乗り物の始まりに合わせる。負けて 1 戦目へ戻る時は付け直す）
   T.zs = -120;
   const tex = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uShadeH: { value: 1e5 } };   // uShadeH：後ろの尾根の影の縁の世界の z（これより +z＝山の側は影。ステージが動かす。既定は全部日向）
+  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uTerrX: { value: new THREE.Vector4(1e9, 0, 0, 0) }, uShadeH: { value: 1e5 } };   // uShadeH：後ろの尾根の影の縁の世界の z（これより +z＝山の側は影。ステージが動かす。既定は全部日向）
   const hAtS = (s) => { const u = clamp((s + P.back) / STEP, 0, P.n - 1.001), i = Math.floor(u); return P.h[i] + (P.h[i + 1] - P.h[i]) * (u - i); };
-  T.hS = hAtS;   // 道のり s の高さ
-  T.sOf = (z) => T.zs - z;
-  T.h = (z) => hAtS(T.zs - z);
-  T.slope = (z) => (hAtS(T.zs - z + 0.4) - hAtS(T.zs - z - 0.4)) / 0.8;   // 進む向きの勾配（上り＝正）
+  T.hS = hAtS;   // 道のり s（表の上の位置）の高さ
+  // 帯の伸び（docs/137 §2.5）：戦いが長引いて次の段が近づいたら、今の帯（勾配一定）を cut から E だけ延ばし、その先の道を前へずらす。足元の勾配は変わらないので近くの画は動かない。
+  //   X＝{ cut：世界の道のり, E, gE：延ばした分の高さ, C：前に畳んだ分の高さの足し }。sOf は表の上の道のり（段・帯と比べる値）を返す
+  const X = T.stretch = { cut: 1e9, E: 0, gE: 0, C: 0 };
+  const wS = (z) => T.zs - z, cS = (sw) => (sw > X.cut ? sw - X.E : sw), hW = (sw) => hAtS(cS(sw)) + (sw > X.cut ? X.gE : 0) + X.C;
+  const pushX = () => { T.uniforms.uTerrX.value.set(X.cut + P.back, X.E, X.gE, X.C); for (const f of T.onAnchor) f(T.zs - T.zs0 - X.E); };
+  T.sOf = (z) => cS(wS(z));
+  T.h = (z) => hW(wS(z));
+  T.slope = (z) => (hW(wS(z) + 0.4) - hW(wS(z) - 0.4)) / 0.8;   // 進む向きの勾配（上り＝正）
+  // 伸ばす：今の帯 bd の終わり（表の上）が、主人公の前 lead m より近くならないように E を増やす（増えるだけ）
+  T.stretchTo = (bd, z, lead) => { const sw = wS(z); if (X.E > 0 && X.cut !== bd.b) { T.foldX(); } const need = sw + lead - bd.b; if (need <= X.E) return; X.cut = bd.b; X.E = need; X.gE = bd.g * need; pushX(); };
+  // 畳む：伸びを道のりの付け直しに移す（その先の表の位置が元に戻る。高さの差は C に足す）。主人公が伸びた所を十分越えてから
+  T.foldX = () => { if (!(X.E > 0)) return; const E = X.E, gE = X.gE; X.cut = 1e9; X.E = 0; X.gE = 0; X.C += gE; T.zs -= E; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
   T.rel = (z) => T.h(z) - T.ref;   // 主人公の板の高さに対する、その z の地面の高さ（人物の足元・カメラ）
   T.eDh = 0; T.dh = () => T.eDh;   // 二人の高さの差（相手 − 主人公、m）。present.js が毎コマ書く。combat・カメラ・来かたが読む（docs/137 §2.6.1）
   T.ledges = (z0, z1) => (DEF.ledges || []).filter((l) => { const z = T.zs - l.s; return z <= Math.max(z0, z1) && z >= Math.min(z0, z1); }).map((l) => Object.assign({ z: T.zs - l.s }, l));   // 脇の高い段（{ s, side, h, len }）。降りる相手の来かたが読む
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
-  T.anchor = (z) => { T.zs = z; T.uniforms.uTerrP.value.x = T.zs + P.back; for (const f of T.onAnchor) f(T.zs - T.zs0); };
+  T.anchor = (z) => { T.zs = z; X.cut = 1e9; X.E = 0; X.gE = 0; X.C = 0; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
 
   // ── 主人公の板の高さ（地面に沿う・段で宙へ・上がる段の手前で跳ぶ）──
   const G = 9.8 * 1.25, B = T.body = { y: 0, vy: 0, air: false, land: 0, landV: 0, jumpT: -1 };
@@ -95,7 +105,7 @@ if (TR_ON) {
   T.reset = (z) => { T.anchor(z + 0); B.y = T.h(z); B.vy = 0; B.air = false; B.land = 0; T.ref = B.y; T.uniforms.uTerrP.value.w = B.y; };
 
   // ── 拍合わせと坂の速さ（§2.5・§2.10）──
-  const MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24;
+  const MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24, STRETCH = Q.get('trstretch') !== '0';
   const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
   if (R.bus) {
     R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて 1 戦目へ：高さを 1 戦目の帯の始まりへ付け直す */ T.wantReset = true; }
@@ -104,13 +114,13 @@ if (TR_ON) {
   }
   T.flowStep = (z, dt, phase) => {
     if (F.lock) return (F.k = F.lock);   // 測りの道具だけが使う（流れの倍を固定）
-    const s = T.sOf(z), gnow = T.slope(z);
+    const s = T.sOf(z), gnow = T.slope(z); if (X.E > 0 && wS(z) > X.cut + X.E + 90) T.foldX();   // 伸びた所を 90m 越えたら畳む
     // 坂の速さ：戦いの外だけ（下り＝速く +40% まで、上り＝遅く −30% まで）
     const fight = F.inFight && phase !== 'clear';
     const sk = fight ? 1 : clamp(1 - gnow * 4, 0.7, 1.4);
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
-    if (fight && bd) { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; }
+    if (fight && bd) { if (STRETCH) { T.stretchTo(bd, z, 26); gov = 1; } else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
     else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
     F.k = F.slopeK * F.gov; return F.k; };

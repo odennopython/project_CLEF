@@ -92,7 +92,7 @@ export const STAGE6X = { replaceCity: true, build };
 const SS = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bus) {
   const T = R.terrain, D = [140, 120, 100, 82, 66, 52, 40, 30, 21, 13, 8];
-  const FOGK = R.query.has('s6fog') ? +R.query.get('s6fog') : 0.45;
+  const FOGK = R.query.has('s6fog') ? +R.query.get('s6fog') : 0.2;
   let tgt = D[0], d = D[0], sEdge = null, boss = 0;
   R.bus.on('duel:start', (e) => { if (!e) return; const k = Math.max(0, Math.min(10, e.set | 0)); tgt = D[k]; boss = k === 10 ? 1 : 0; if (e.restart || k === 0) { d = tgt; sEdge = null; } });
   R.bus.on('set:clear', (e) => { if (e && e.boss) tgt = -80; });   // ボスの後：影が主人公を越えて前へ（前の海辺はまだ日向＝S2 の西日へ）
