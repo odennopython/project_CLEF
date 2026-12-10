@@ -125,3 +125,19 @@
 .kz-rates .pity .pb i{display:block;height:100%;border-radius:4px;background:var(--tc)}
 .kz-rates .pity .pb b{position:absolute;right:-5px;top:50%;width:12px;height:12px;margin-top:-6px;transform:rotate(45deg);border:2px solid var(--tc,#ff3d4e);background:var(--bg,#14102a)}
 .kz-rates .pity.t4 .pb b{border-color:#ff3d6a;box-shadow:0 0 8px rgba(143,227,255,.5)}
+
+/* 結果の画面（meta.js、UI の柱 4）：経験値と玉鋼の増え方を、数でなく伸びる線で。名と今の数の右に、その線。小さい「＋N」は出さない */
+html.u3 .mt-res.u4 .g4{display:flex;flex-direction:column;gap:12px;margin-top:12px;font-family:var(--f-got)}
+html.u3 .mt-res.u4 .g4r{display:flex;align-items:center;gap:12px}
+html.u3 .mt-res.u4 .g4r .lvc,html.u3 .mt-res.u4 .g4r .row{display:inline-flex;align-items:baseline;gap:6px;flex:0 0 96px;min-height:0;margin:0}
+html.u3 .mt-res.u4 .g4r .k{font-size:var(--fs-sub);letter-spacing:.06em;color:var(--t2)}
+html.u3 .mt-res.u4 .g4r .lvn,html.u3 .mt-res.u4 .g4r .v{margin:0;font-family:var(--f-sys);font-weight:600;font-size:var(--fs-body);color:var(--t1)}
+html.u3 .mt-res.u4 .g4r .row.tm .v{color:var(--gold)}
+html.u3 .mt-res.u4 .g4r .row.tm .ft,html.u3 .mt-res.u4 .hid{display:none}
+html.u3 .mt-res.u4 .g4r .mt-g{flex:1;height:4px;margin:0;border-radius:2px}
+html.u3 .mt-res.u4 .g4r .row.tm{opacity:1}
+.mt-res .mt-tg{position:relative;flex:1;height:4px;border-radius:2px;background:rgba(var(--paper-rgb),.16)}
+.mt-res .mt-tg i{position:absolute;top:0;height:100%;border-radius:2px}
+.mt-res .mt-tg .o{left:0;background:rgba(var(--gold-rgb),.45)}
+.mt-res .mt-tg .a{background:linear-gradient(90deg,var(--gold),#fff2c8);box-shadow:0 0 8px rgba(var(--gold-rgb),.7)}
+.mt-res .mt-tg b{position:absolute;top:-3px;width:2px;height:10px;margin-left:-1px;border-radius:1px;background:rgba(var(--paper-rgb),.55)}
