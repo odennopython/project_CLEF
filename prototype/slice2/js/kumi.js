@@ -32,9 +32,12 @@ export const REMAP = {
   nekoS: 'koneko', nekoB: 'koneko', nekoG: 'koneko', nekoM: 'koneko',
   kawara: 'saosashi', tobiC: 'temoto', kage: 'nukegara', kageB: 'nukegara',
 };
+const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
+const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
 export function typeOf(look, role) {
   if (!LOOKS_ON || !look) return null;
   let k = /^k_/.test(look) ? look.slice(2) : REMAP[look]; if (k && typeof k === 'object') k = k[role];
+  if (FORCE && TYPES[FORCE] && TYPES[FORCE].role === role && !BOSS.test(look)) k = FORCE;
   const T = k && TYPES[k]; return T && T.role === role ? Object.assign({ key: k }, T) : null;
 }
 
@@ -48,18 +51,27 @@ function loft(rings, closed = true) {   // 輪の積み：rings[i] は同じ点�
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 // 頭の座標（rivals.js と同じ取り方）と、髪の外の大きさ（被り物を髪の外へ置く）
-function headOf(R, s, hair) {
-  const HC = R.head.clone().add(V(0, 0.075 * s, 0.012 * s)), HS = 0.108 * s; let top = HC.y + HS * 1.12, rad = HS * 1.15, back = HC.z - HS * 1.1;
-  if (hair && hair.length) { let ty = -1e9, rr = 0, bz = 1e9; for (const A of hair) for (let i = 0; i < A.length; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2]; if (y < HC.y - 0.02 * s) continue; const dx = x - HC.x, dz = z - HC.z, h = Math.hypot(dx, dz); if (h < HS * 0.6 && y > ty) ty = y; if (h > rr && h < HS * 2.2) rr = h; if (dz < 0 && z < bz) bz = z; }
-    if (ty > -1e8) top = Math.max(top, ty); if (rr > 0) rad = Math.max(rad, Math.min(rr, HS * 1.6)); if (bz < 1e8) back = bz; }
-  return { HC, HS, top, rad, back };
+export function headOf(R, s, pts) {   // pts：描いている髪の頂点（模型の座標、索引が指す物だけ。隠した長い髪は入らない）
+  const HC = R.head.clone().add(V(0, 0.075 * s, 0.012 * s)), HS = 0.108 * s; let top = HC.y + 0.09 * s, rad = 0.1 * s;
+  const P = pts && pts.length > 30 ? pts : null;
+  if (P) { let ty = -1e9, rr = 0; for (let i = 0; i < P.length; i += 3) { const dx = P[i] - HC.x, dz = P[i + 2] - HC.z, h = Math.hypot(dx, dz); if (P[i + 1] < HC.y - 0.12 * s || h > HS * 2) continue; if (h < HS * 0.7 && P[i + 1] > ty) ty = P[i + 1]; if (P[i + 1] > HC.y - 0.02 * s && P[i + 1] < HC.y + 0.06 * s && Math.abs(dz) < 0.04 * s && Math.abs(dx) > rr) rr = Math.abs(dx); } if (ty > -1e8) top = ty; if (rr > 0) rad = rr; }
+  const radAt = (y, band = 0.012 * s) => { let m = 0; if (P) for (let i = 0; i < P.length; i += 3) { if (Math.abs(P[i + 1] - y) > band) continue; const dx = Math.abs(P[i] - HC.x), dz = P[i + 2] - HC.z; if (Math.abs(dz) < 0.04 * s && dx > m && dx < HS * 1.6) m = dx; if (dz > 0 && Math.abs(dx) < 0.03 * s && dz > m && dz < HS * 1.6) m = dz; } return m > 0 ? m : rad; };   // 横と前だけで測る（後ろへ垂れる長い髪を数えない）
+  return { HC, HS, top, rad, back: HC.z - rad, radAt };
+}
+// 描いている髪の頂点（体の形の索引が指す頂点だけ）を、模型の座標で集める
+function hairPoints(C, toModel) {
+  const out = [], v = V(); C.vrm.scene.traverse((o) => { if (!o.isSkinnedMesh || o.userData.kumi) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!/HAIR/i.test((m && m.name) || '')) return;
+    const g = o.geometry, P = g.attributes.position, I = g.index, seen = new Uint8Array(P.count), M = new THREE.Matrix4().copy(toModel);
+    const mw = o.matrixWorld; M.copy(C.rr.matrixWorld).invert().multiply(mw);
+    for (let k = 0; k < (I ? I.count : P.count); k++) { const i = I ? I.getX(k) : k; if (seen[i]) continue; seen[i] = 1; v.fromBufferAttribute(P, i).applyMatrix4(M); out.push(v.x, v.y, v.z); } });
+  return out;
 }
 
 // ───────── 部品（模型の座標。push(geo, 色, 骨 か 重みの関数, 線)）─────────
 const PARTS = {
   // 鉢巻：額の高さで髪の外を一周、後ろで結んだ端を 2 本垂らす
   hachimaki({ R, s, hd, push }, o) {
-    const { HC } = hd, r = hd.rad * 0.93, y = HC.y + 0.04 * s, ring = new THREE.TorusGeometry(r, 0.017 * s, 6, 28); ring.rotateX(Math.PI / 2); ring.scale(1, 1.4, 1.06); ring.rotateX(-0.08); ring.translate(HC.x, y, HC.z - 0.006 * s); push(ring, o.col, 'head');
+    const { HC } = hd, y = HC.y + 0.04 * s, r = hd.radAt(y) + 0.008 * s, ring = new THREE.TorusGeometry(r, 0.014 * s, 6, 28); ring.rotateX(Math.PI / 2); ring.scale(1, 1.3, 1.0); ring.rotateX(-0.14); ring.translate(HC.x, y, HC.z - 0.006 * s); push(ring, o.col, 'head');
     const kn = new THREE.SphereGeometry(0.026 * s, 8, 6); kn.scale(1.2, 0.9, 0.8); kn.translate(HC.x, y - 0.01 * s, HC.z - r * 1.08); push(kn, o.col, 'head');
     if (o.tails) for (const sx of [-1, 1]) { const t = new THREE.BoxGeometry(0.03 * s, 0.13 * s, 0.006 * s); t.translate(0, -0.065 * s, 0); t.rotateZ(sx * 0.32); t.rotateX(0.35); t.translate(HC.x + sx * 0.015 * s, y - 0.01 * s, HC.z - r * 1.1); push(t, o.col, 'head'); }
   },
@@ -110,7 +122,7 @@ const PARTS = {
   },
   // 安全帽：髪の外の丸い殻、前のつばと周りの細い縁、真ん中の筋（勢力の色の帯）
   helmet({ R, s, hd, push }, o) {
-    const { HC } = hd, r = hd.rad * 1.03, base = HC.y + 0.045 * s, hr = hd.top - base + 0.02 * s;
+    const { HC } = hd, base = HC.y + 0.045 * s, r = hd.radAt(base) * 1.06 + 0.008 * s, hr = hd.top - base + 0.02 * s;
     const dome = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(r, hr * 0.98, r * 1.1); dome.translate(HC.x, base, HC.z - 0.01 * s); push(dome, o.col, 'head');
     const rim = new THREE.TorusGeometry(r * 1.0, 0.012 * s, 6, 28); rim.rotateX(Math.PI / 2); rim.scale(1, 1, 1.1); rim.translate(HC.x, base, HC.z - 0.01 * s); push(rim, o.col, 'head');
     const vis = new THREE.CylinderGeometry(r * 1.02, r * 1.18, 0.012 * s, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84); vis.scale(1, 1, 1.12); vis.rotateX(0.18); vis.translate(HC.x, base - 0.004 * s, HC.z - 0.005 * s); push(vis, o.col, 'head');
@@ -173,7 +185,7 @@ export function buildKumi(C, ctx, type) {
   const p0 = prims[0]; if (!p0) return null;
   rr.updateMatrixWorld(true); const toModel = new THREE.Matrix4().copy(rr.matrixWorld).invert().multiply(p0.matrixWorld), fromModel = toModel.clone().invert();
   const skel = p0.skeleton, bi = (n) => skel.bones.indexOf(H.getRawBoneNode(n));
-  const hair = C.nat && C.nat.wear ? C.nat.wear.hair : null, hd = headOf(R, s, hair), items = [];
+  const hd = headOf(R, s, hairPoints(C, toModel)), items = [];
   const push = (geo, color, bone, line = 1) => items.push({ geo, color: color == null ? null : new THREE.Color(color), bone, line });
   const weights = (fn) => ({ fn });
   for (const [nm, op] of type.parts) if (PARTS[nm]) PARTS[nm]({ R, s, hd, push, weights }, op);
