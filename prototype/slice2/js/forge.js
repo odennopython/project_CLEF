@@ -832,14 +832,21 @@
   const again = (st, bar) => { const n = st.o.n; if (!n || st.o.demo) return; const cost = n === 10 ? RULE.ten : RULE.one; if (tama() < cost) return;
     bar.appendChild(press($('button', 'go', `<span>${n === 10 ? (UI4 ? 'もう 10 回' : 'もう十振り打つ') : (UI4 ? 'もう 1 回' : 'もう一振り打つ')}</span>${price(cost)}`), () => { const after = st.o.after; st.end(true); buy(n, after); }, { h: 'heavy' })); };
   // 十振りの結果（docs/133 統括 2026-12-10）：段の色の札を格子に並べ、1 枚ずつ返す。最高の段の札は上に大きく。初めて手に入れた刀には「初」の印（UI の柱：強さは形と色で）
+  // 札の刀の絵（docs/127 P1）：十振りの札 10 枚を、並べるコマ（tGrid）でまとめて描くと CPU×4 で 145ms の止まりになった。
+  //   並べる前の演出の間に 1 コマ 1 枚ずつ先に描いておき（preCards）、並べる時はその絵を使う。描き方・大きさは同じ＝同じ絵。間に合わなかった札・大きさが変わった札はその場で描く。?perf=0 で前
+  const cardDim = (ui, big) => { const cw = big ? Math.min(520, (ui.clientWidth || 390)) - 56 : Math.round(((ui.clientWidth || 390) - 56 - 16) / 3), sh = SHORT(ui.clientHeight || innerHeight), ch = big ? (sh ? 118 : 150) : (sh ? 96 : 128); return [cw, ch]; };
+  const cardDraw = (r, big, cw, ch) => { const S = W(), s = S.get(r.id), E = ENC[s.tier]; return cvs(cw, ch, (x, w, h) => { x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, E.c, w / 2, h * (big ? 0.42 : 0.5), w * (big ? 0.6 : 0.7), 0.18 + 0.08 * s.tier); x.restore();
+        if (big) { const len = (w * 0.9) / (S.sugata(s).len + 0.335), bl = len * S.sugata(s).len; S.drawSword(x, s, (w - (bl + len * 0.335)) / 2 + bl, h * 0.42, len, { glow: 0.3 + 0.15 * s.tier }); }
+        else { x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-Math.PI / 2 + 0.42); const len = h * 0.62, bl = len * S.sugata(s).len; S.drawSword(x, s, (bl - len * 0.335) / 2, 0, len, { glow: 0.2 + 0.12 * s.tier, thick: 1.3 }); x.restore(); } }, 'cv'); };
+  const CARD_PRE = !/[?&]perf=0\b/.test(location.search);
+  const cardCv = (st, r, big) => { const [cw, ch] = cardDim(st.ui, big), k = st.pre && st.pre.get(r), c = k && k.big === big && k.cw === cw && k.ch === ch ? k.c : null; if (c) { st.pre.delete(r); return c; } return cardDraw(r, big, cw, ch); };
+  const preCards = (st) => { const pl = st.pl; if (!CARD_PRE || !pl.en || !pl.ten || !(pl.tGrid > 0)) return; if (!st.pre) { st.pre = new Map(); st.preQ = pl.res.map((r, i) => i).sort((a, b) => pl.cellAt[a] - pl.cellAt[b]); }   // 返る順に
+    const i = st.preQ.shift(); if (i === undefined) return; const r = pl.res[i], big = i === pl.bi, [cw, ch] = cardDim(st.ui, big); st.pre.set(r, { c: cardDraw(r, big, cw, ch), big, cw, ch }); };
   function cards(st) { const { ui, pl } = st, S = W(); ui.appendChild($('div', 'gt', UI4 ? '10 回' : '十振り')); const g = $('div', 'grid tc'); let nw = 0, tg = 0, back = 0;
     const face = (r, big) => { const s = S.get(r.id), E = ENC[s.tier], c = $('div', 'cd t' + s.tier + (big ? ' big' : '') + (r.isNew ? ' new' : ' dup')); c.style.setProperty('--tc', E.c); c.style.setProperty('--tc2', E.c2);
       const tag = r.isNew ? '' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++;
       const inner = $('div', 'in'), bk = $('div', 'bk'), fr = $('div', 'fr'); inner.appendChild(bk); inner.appendChild(fr); c.appendChild(inner);
-      const cw = big ? Math.min(520, (ui.clientWidth || 390)) - 56 : Math.round(((ui.clientWidth || 390) - 56 - 16) / 3), sh = SHORT(ui.clientHeight || innerHeight), ch = big ? (sh ? 118 : 150) : (sh ? 96 : 128);
-      fr.appendChild(cvs(cw, ch, (x, w, h) => { x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, E.c, w / 2, h * (big ? 0.42 : 0.5), w * (big ? 0.6 : 0.7), 0.18 + 0.08 * s.tier); x.restore();
-        if (big) { const len = (w * 0.9) / (S.sugata(s).len + 0.335), bl = len * S.sugata(s).len; S.drawSword(x, s, (w - (bl + len * 0.335)) / 2 + bl, h * 0.42, len, { glow: 0.3 + 0.15 * s.tier }); }
-        else { x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-Math.PI / 2 + 0.42); const len = h * 0.62, bl = len * S.sugata(s).len; S.drawSword(x, s, (bl - len * 0.335) / 2, 0, len, { glow: 0.2 + 0.12 * s.tier, thick: 1.3 }); x.restore(); } }, 'cv'));
+      fr.appendChild(cardCv(st, r, big));
       fr.appendChild($('div', 'nm', s.name)); if (big) fr.appendChild($('div', 'tn', S.TIERS[s.tier].name)); if (tag) fr.appendChild($('div', 'tg', tag)); if (r.isNew) fr.appendChild($('i', 'first', '初'));
       return c; };
     const top = face(pl.res[pl.bi], true); g.appendChild(top); const L = $('div', 'nine'); g.appendChild(L);
@@ -867,6 +874,7 @@
       return;
     }
     // 十振り：新しい刀は明るく、持っていた刀（研ぎ・戻し）は沈める。「新しい刀」は字で繰り返さず、下のまとめの 1 行だけに書く
+    if (pl.en && t < pl.tGrid && !st.gridEl) preCards(st);   // 並べる前の演出の間に、札の絵を 1 コマ 1 枚ずつ（docs/127）
     if (pl.en && t >= pl.tGrid && !st.gridEl) cards(st);
     if (t >= pl.tGrid && !st.gridEl) { const g = $('div', 'grid'); ui.appendChild($('div', 'gt', UI4 ? '10 回' : '十振り')); let nw = 0, tg = 0, back = 0;
       const nHi = pl.res.filter((r) => r.tier >= 3).length; pl.res.forEach((r) => { const s = S.get(r.id), tag = r.isNew ? '' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++; let c;
