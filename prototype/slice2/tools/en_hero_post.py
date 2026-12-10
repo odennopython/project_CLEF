@@ -7,6 +7,7 @@ import sys
 from PIL import Image, ImageChops, ImageFilter
 src, dst = sys.argv[1], sys.argv[2]
 H = int(sys.argv[3]) if len(sys.argv) > 3 else 1100
+INNER = float(sys.argv[4]) if len(sys.argv) > 4 else 0.45   # 内側の明暗の強さ（統括 2026-12-10：黒の塗りから少しだけ中身が見える程度）
 im = Image.open(src).convert('RGBA')
 im = im.crop(im.getbbox())
 pad = 24
@@ -22,6 +23,7 @@ warm = ImageChops.multiply(warm, a); cool = ImageChops.multiply(cool, a)
 ink = (18, 12, 34)
 W, C = (255, 217, 160), (143, 227, 255)
 px_l, px_w, px_c, px_a = lum.load(), warm.load(), cool.load(), a.load()
+px_o = im.load()
 out = Image.new('RGBA', im.size)
 po = out.load()
 for y in range(im.height):
@@ -30,8 +32,9 @@ for y in range(im.height):
         if al == 0:
             continue
         L = px_l[x, y] / 255.0
-        d = 0.10 * L + (0.55 * max(0.0, L - 0.82) / 0.18 if L > 0.82 else 0.0)   # 薄い明るさ＋刀身などの白
+        d = INNER * (L ** 0.8) + (0.5 * max(0.0, L - 0.82) / 0.18 if L > 0.82 else 0.0)   # 内側の淡い明暗（合羽の折れ・髪の房・横顔の線）＋刀身などの白
         col = [ink[i] + (235 - ink[i]) * d for i in range(3)]
+        o = px_o[x, y]; col = [col[i] * 0.86 + (ink[i] + o[i] * 0.42) * 0.14 for i in range(3)]
         w, cc = px_w[x, y] / 255.0, px_c[x, y] / 255.0
         col = [col[i] * (1 - w) + W[i] * w for i in range(3)]
         col = [col[i] * (1 - cc * 0.85) + C[i] * cc * 0.85 for i in range(3)]

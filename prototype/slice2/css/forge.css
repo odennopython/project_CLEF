@@ -182,3 +182,32 @@
 .kz-show .sum b{font-weight:500;font-size:15px;color:var(--t1);font-variant-numeric:tabular-nums;margin:0 2px}
 .kz-show .cell.pnl.lo .nm{writing-mode:horizontal-tb;-webkit-writing-mode:horizontal-tb;top:8px;right:var(--gutR);font-size:18px;letter-spacing:.14em}   /* 十振りで上の段が 2 振り以上：札を低くし、名は横に */
 .kz-show .cell.pnl.lo .in{bottom:6px}
+/* EN（docs/133、?en2=0 で前）：開封の最後のコマ。どの段も刀は画の幅いっぱい（canvas の reveal2、高さ 40%）。段の名は刀の上に段の色、名は刀の下に大きく中央（forge.js の MEI_FS・MEI_DY と同じ値） */
+.kz-show .res.enr .blk{position:static}
+.kz-show .res.enr .blk .tier{position:absolute;left:0;right:0;top:calc(40% - 78px);margin:0;text-align:center;font-size:18px;letter-spacing:.5em;text-indent:.5em;color:color-mix(in srgb,var(--tc,var(--ta)) 70%,#fff);text-shadow:0 0 4px rgba(0,0,0,1),0 0 18px rgba(0,0,0,.9)}
+.kz-show .res.enr .nm{position:absolute;left:0;right:0;top:calc(40% + 74px);text-align:center;font-size:50px;letter-spacing:.12em;line-height:1;color:var(--t1);text-shadow:0 0 24px rgba(0,0,0,.8)}
+.kz-show .res.enr .yomi{position:absolute;left:0;right:0;top:calc(40% + 136px);margin:0;text-align:center;letter-spacing:.4em;text-indent:.4em}
+/* EN（docs/133）：十振りの結果＝段の色の札。最高の段の札は上に大きく、残り 9 枚は 3×3。札は裏から 1 枚ずつ返る（.on）。初めての刀に「初」の印 */
+.kz-show .grid.tc{display:block;top:calc(var(--top) + 64px)}
+.kz-show .tc .cd{position:relative;perspective:700px}
+.kz-show .tc .cd .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform 520ms cubic-bezier(.3,1.35,.5,1)}
+.kz-show .tc .cd.on .in{transform:none}
+.kz-show .tc .cd .bk,.kz-show .tc .cd .fr{position:absolute;inset:0;border-radius:6px;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.kz-show .tc .cd .bk{transform:rotateY(180deg);background:repeating-linear-gradient(135deg,rgba(var(--gold-rgb),.07) 0 2px,transparent 2px 9px),#0d0a16;border:1px solid rgba(var(--gold-rgb),.3)}
+.kz-show .tc .cd .bk::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:1px solid rgba(var(--gold-rgb),.45);border-radius:50%}
+.kz-show .tc .cd .fr{background:linear-gradient(165deg,color-mix(in srgb,var(--tc) 34%,#0a0710) 0%,#0a0710 62%,color-mix(in srgb,var(--tc) 14%,#06040a) 100%);border:1px solid color-mix(in srgb,var(--tc) 70%,transparent)}
+.kz-show .tc .cd.t3 .fr,.kz-show .tc .cd.t4 .fr{box-shadow:inset 0 0 22px color-mix(in srgb,var(--tc) 45%,transparent)}
+.kz-show .tc .cd.on.t3,.kz-show .tc .cd.on.t4{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--tc) 60%,transparent))}
+.kz-show .tc .cd .cv{position:absolute;left:0;top:0}
+.kz-show .tc .cd .nm{position:absolute;left:0;right:0;bottom:9px;text-align:center;font-size:15px;letter-spacing:.12em;line-height:1;color:var(--t1);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.kz-show .tc .cd .tg{position:absolute;left:8px;top:8px;font-family:var(--f-got);font-size:11px;letter-spacing:.04em;color:var(--t2)}
+.kz-show .tc .cd.dup .fr{filter:saturate(.6) brightness(.72)}
+.kz-show .tc .cd .first{position:absolute;right:7px;top:7px;width:24px;height:24px;border-radius:50%;background:var(--beni);color:#fff8ee;font-style:normal;font-size:13px;line-height:24px;text-align:center;box-shadow:0 0 0 2px rgba(255,248,238,.85),0 2px 8px rgba(0,0,0,.6)}
+.kz-show .tc .cd.big{height:150px;margin:0 0 14px}
+.kz-show .tc .cd.big .nm{left:auto;right:16px;bottom:auto;top:auto;bottom:14px;text-align:right;font-size:30px}
+.kz-show .tc .cd.big .tn{position:absolute;left:14px;bottom:16px;font-size:13px;letter-spacing:.4em;color:var(--tc);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+.kz-show .tc .cd.big .first{width:30px;height:30px;line-height:30px;font-size:16px;right:12px;top:12px}
+.kz-show .tc .cd.big .tg{left:14px;top:12px}
+.kz-show .tc .nine{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kz-show .tc .nine .cd{height:clamp(96px,15.2vh,128px)}
+.kz-show .tc .sum{margin-top:14px}

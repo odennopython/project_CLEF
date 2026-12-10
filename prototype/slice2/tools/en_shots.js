@@ -22,7 +22,7 @@ async function splash() {
     }
     const st = sky === 'hand' ? '3' : sky;
     await p.goto('http://slice.local/slice2/index.html?nosw&stage=' + st + (QX ? '&' + QX : ''));
-    const prog = [0.15, 0.55, 0.92];
+    const prog = [0.27, 0.47, 0.92];
     for (let i = 0; i < prog.length; i++) {
       await p.waitForTimeout(i === 0 ? 900 : 1300);
       await p.evaluate((v) => { const R = window.RIDE; if (R && R.bus) { R.bus.emit('load', { who: 'hero', p: v }); R.bus.emit('load', { who: 'enemy', p: v }); } }, prog[i]);
@@ -47,13 +47,13 @@ async function forge() {
     const S = pl.strikes, last = S[S.length - 1];
     const ts = pl.marks || [0.35, S[1] != null ? S[1] + 0.03 : 0.9, last - 0.25, last + 0.04, last + 0.3, pl.tq + 0.08, pl.tq + 0.6, pl.tr + 0.5, (pl.tjEnd > pl.tr ? pl.tjEnd : pl.tr) + 1.9];
     const fs1 = [];
-    for (let i = 0; i < ts.length; i++) { await p.evaluate((t) => window.RIDE.forge.seek(t), ts[i]); await p.waitForTimeout(60); fs1.push(await shot(`fg_${TAG}_${tier}_${i}`)); }
+    for (let i = 0; i < ts.length; i++) { await p.evaluate((t) => window.RIDE.forge.seek(t), ts[i]); await p.waitForTimeout(i === ts.length - 1 ? 900 : 60); fs1.push(await shot(`fg_${TAG}_${tier}_${i}`)); }
     await p.evaluate(() => { const s = window.RIDE.forge.cur(); if (s) s.end(true); });
     const out = path.join(OUT, `forge_${TAG}_t${tier}.jpg`); sheet(out, fs1, fs1.length, 1600 * 844 / 390 / fs1.length | 0); rows.push(out);
     console.log('tier', tier, JSON.stringify(ts.map((v) => +v.toFixed(2))));
   }
   // 十振り（宝刀 1・国宝刀 1）
-  { const pl = await p.evaluate(() => { const st = window.RIDE.forge.demo([0, 1, 0, 2, 0, 1, 3, 0, 1, 0]); const pl = st.pl; return { tGrid: pl.tGrid, tEnd: pl.tEnd, strikes: pl.strikes.map((s) => s.t), tq: pl.tq, tr: pl.tr, tBest: pl.tBest, cellAt: pl.cellAt }; });
+  { const pl = await p.evaluate(() => { const W = window.RIDE.swords, tiers = [0, 1, 0, 2, 0, 1, 3, 0, 1, 0], used = {}; const res = tiers.map((t, i) => { const L = W.TABLE.filter((s) => s.tier === t); const k = used[t] = (used[t] || 0) + 1; const s = L[(k - 1) % L.length]; const dup = i === 0 || i === 4 || i === 9; return { tier: t, id: s.id, isNew: !dup, togi: dup && i !== 9 ? 2 : 0, refund: i === 9 ? 10 : 0, prev: dup ? 1 : -1 }; }); const st = window.RIDE.forge.demo(tiers, { res }); const pl = st.pl; return { tGrid: pl.tGrid, tEnd: pl.tEnd, strikes: pl.strikes.map((s) => s.t), tq: pl.tq, tr: pl.tr, tBest: pl.tBest, cellAt: pl.cellAt }; });
     const S = pl.strikes, ts = [0.6, 1.25, S[S.length - 1] - 0.15, S[S.length - 1] + 0.03, S[S.length - 1] + 0.25, pl.tq + 0.3, pl.tr + 0.6, pl.cellAt[3] + 0.1, (pl.tBest[0] || pl.tGrid) + 0.3, pl.tEnd + 0.4], fs1 = [];
     for (let i = 0; i < ts.length; i++) { await p.evaluate((t) => window.RIDE.forge.seek(t), ts[i]); await p.waitForTimeout(120); fs1.push(await shot(`fg_${TAG}_ten_${i}`)); }
     await p.evaluate(() => { const s = window.RIDE.forge.cur(); if (s) s.end(true); });

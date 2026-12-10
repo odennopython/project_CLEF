@@ -69,10 +69,13 @@
     const cap = SP.ready ? 1 : Math.min(0.94, SP.target + 0.12); SP.shown += (Math.max(SP.target, Math.min(cap, SP.shown + 0.0009)) - SP.shown) * 0.08;
     SP.line.style.transform = 'scaleX(' + clamp(SP.shown, 0.02, 1).toFixed(3) + ')'; if (SP.e2) e2Prog(clamp(SP.shown, 0.02, 1));
     SP.raf = requestAnimationFrame(spTick); };
-  // EN（docs/133、?en2=0 で前）：進み具合は絵で見せる。案 A＝刀身に光が走る（光った長さ）／案 B＝剣筋が伸びる（線の長さ）。字は出さない
-  const e2Prog = (v) => { const E = SP.e2; if (E.lit.length) { const wd = (774 * v).toFixed(1); E.lit.forEach((r) => r.setAttribute('width', wd)); E.gl.setAttribute('x', (226 + 774 * v - 60).toFixed(1)); } if (E.sk) { const o = (1 - v).toFixed(4); E.sk.style.strokeDashoffset = o; E.sk2.style.strokeDashoffset = o; } };
+  // EN（docs/133、?en2=0 で前）：進み具合は絵で見せる。大きな日を、風が 5 本の帯に 1 本ずつ切り離して流す（統括 2026-12-10）。
+  //   帯 k の切り口の光が右から左へ走り（線の長さ＝その区間の進み）、走り切ったら帯が光って流れ去る。4 本目までは読み込みの間、5 本目は遊べる時（e2Prog(1)）。字は出さない
+  const E2CUT = [0, 0.18, 0.36, 0.54, 0.72, 1];
+  const e2Prog = (v) => { const E = SP.e2; for (let k = 0; k < 5; k++) { const u = clamp((v - E2CUT[k]) / (E2CUT[k + 1] - E2CUT[k]), 0, 1), b = E.ln[k]; if (!b) continue;
+      if (u >= 1) { if (!E.cut[k]) { E.cut[k] = 1; b.style.transform = 'scaleX(1)'; b.classList.add('cut'); if (E.bd[k]) E.bd[k].classList.add('cut'); } } else b.style.transform = 'scaleX(' + u.toFixed(3) + ')'; } };
   const spInit = () => { SP.el = document.getElementById('splash'); if (!SP.el) return; SP.line = SP.el.querySelector('.sp-line i'); SP.el.classList.add('go');
-    if (document.documentElement.classList.contains('en2')) { const q = (s) => SP.el.querySelector(s); SP.e2 = { lit: [...SP.el.querySelectorAll('.e2-bl .lit')], gl: q('.e2-bl .glint'), sk: q('.e2-stroke .sk'), sk2: q('.e2-stroke .sk2') }; }
+    if (document.documentElement.classList.contains('en2')) SP.e2 = { ln: [...SP.el.querySelectorAll('.e2-cut b')], bd: [...SP.el.querySelectorAll('.e2-cut i')], cut: [] };
     const rb = SP.el.querySelector('.sp-retry'); if (rb) rb.addEventListener('click', () => location.reload());
     setTimeout(() => { if (SP.el && !SP.done) SP.el.classList.add('slow'); }, 3000);
     SP.raf = requestAnimationFrame(spTick); };
