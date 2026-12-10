@@ -186,7 +186,7 @@
           body.appendChild($('h3', 'sh' + (t >= 3 ? ' hi' : ''), `${S.TIERS[t].name}<span class="num">${have.length} / ${all.length}</span>`));
           for (const s of have) { const o = { togi: S.togi(s.id), use: s.id === eq.id, fn: () => openDetail(s.id) }; body.appendChild(t >= 3 ? panel(s, o) : row(s, o)); } }
         if (zero.length && !UI3) body.appendChild($('p', 'end', `${zero.join('・')}は、まだ 1 振りもありません。`)); }
-      if (goF) { goF.remove(); goF = null; } if (n <= 1 && forgeOpen()) { goF = btn('go', '<i class="wind" aria-hidden="true"></i><span>鍛冶場へ</span>', () => openForge(), { h: 'heavy' }); bar.appendChild(goF); } };
+      if (goF) { goF.remove(); goF = null; } if (n <= 1 && forgeOpen()) { goF = btn('go', `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '鍛冶場' : '鍛冶場へ'}</span>`, () => openForge(), { h: 'heavy' }); bar.appendChild(goF); } };
     draw(); L._redraw = draw; return L;
   }
   // 詳細の舞台（開封でも同じ物を使う）。k＝現れ方（0→1）、t＝時間（粒と水の揺れ）
@@ -223,7 +223,7 @@
     if (hi) { pv.appendChild($('div', 'vnm', s.name)); pv.appendChild($('div', 'vyo', s.yomi)); if (!UI4) pv.appendChild(cvs(48, 48, (x) => S.drawTsuba(x, s, 24, 24, 19, {}), 'tsb')); }   /* UX 12：説明の無い丸い鍔の印は、押せる物に見えるので出さない */ body.appendChild(pv);
     const tx = $('div', 'tx'); const eq = S.equipped(), tg = S.togi(id);
     tx.innerHTML = (hi ? '' : `<div class="dnm">${s.name}<small>${s.yomi}</small></div>`) + `<div class="dtier">${T.name}</div><p class="ddesc">${s.desc}</p>` + stats(s, eq, tg); body.appendChild(tx);
-    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? `<span>${NOW}</span>` : `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '装備' : 'この刀にする'}</span>`, () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(K1 ? /<div class="dst tgk">[\s\S]*$/ : /<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
+    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? `<span>${NOW}</span>` : `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '装備する' : 'この刀にする'}</span>`, () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(K1 ? /<div class="dst tgk">[\s\S]*$/ : /<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
     return L;
   }
 
@@ -332,7 +332,7 @@
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? (UI4 ? `玉鋼が ${fmt(RULE.one - t)} 足りません` : `玉鋼があと ${fmt(RULE.one - t)} 足りません`) : '';
       n10.textContent = t < RULE.ten ? (UI4 ? `玉鋼が ${fmt(RULE.ten - t)} 足りません` : `玉鋼があと ${fmt(RULE.ten - t)} 足りません`) : UI3 ? (UI4 ? `${S.TIERS[guardTier()].name}以上 1 振り確定` : `${S.TIERS[guardTier()].name}以上が必ず 1 振り`) : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
-      if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', UI4 ? '玉鋼を購入' : '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
+      if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', UI4 ? '玉鋼の購入' : '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
       if (info) info.style.bottom = `calc(var(--bot) + ${70 + st.offsetHeight + 22}px)`;
       paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };

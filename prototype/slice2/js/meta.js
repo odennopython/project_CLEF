@@ -13,7 +13,7 @@
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人の目での直し。?ui4=0 で前
   const LB = (k, txt) => (R.icons && R.icons.on ? R.icons.tag(k) : txt);   // 概念の印（js/icons.js）。?ui4=0 で前の字
-  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場に行く' : '鍛冶場で打つ', HOMEL = UI4 ? 'ホームに戻る' : 'ホームへ';   /* 文言（docs/141 D-3）：具体的な場所は「に」 */
+  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場' : '鍛冶場で打つ', HOMEL = UI4 ? 'ホーム' : 'ホームへ', NEXTL = UI4 ? '次のステージ' : '次のステージへ', RINGL = UI4 ? 'エンドレス' : 'エンドレスへ';   /* 文言（docs/141 D-3）：具体的な場所は「に」 */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
 
@@ -276,8 +276,8 @@
     const forge = s.first && n === 1 && !ring;
     if (forge) L.push([FORGE, '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
     if (ring) L.push([HOMEL, '', () => goHome()]);
-    else if (!last) L.push(['次のステージへ', '', goNext]);
-    else if (S && S.ringOpen && S.ringOpen()) L.push(['エンドレスへ', '', goRing]);
+    else if (!last) L.push([NEXTL, '', goNext]);
+    else if (S && S.ringOpen && S.ringOpen()) L.push([RINGL, '', goRing]);
     else L.push([HOMEL, '', () => goHome()]);
     if (L[L.length - 1][0] !== HOMEL) L.push([HOMEL, '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
     const box = $('div', 'acts');
