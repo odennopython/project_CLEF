@@ -12,6 +12,7 @@
   const KEY = 'kazekiri.meta.v1', MAX = 60;
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人の目での直し。?ui4=0 で前
+  const LB = (k, txt) => (R.icons && R.icons.on ? R.icons.tag(k) : txt);   // 概念の印（js/icons.js）。?ui4=0 で前の字
   const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場へ' : '鍛冶場で打つ';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
@@ -218,10 +219,10 @@
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';
     if (UI3) {   // 2 周目（docs/129 §8）：大きく見せる物は 1 つ。クリアは Lv が上がった時だけ Lv、それ以外は手に入れた玉鋼。負けは「何戦目」が主なので、ここは小さい 1 行だけ
-      const up = s.lv1 > s.lv0, hero = kind === 'clear', lvc = `<span class="lvc"><span class="k">Lv</span><span class="lvn">${s.lv0}</span></span>`;
-      const xp = '<span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span>', tm = `<span class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b>${hero && !up ? '' : `<span class="ft">+${fmt(s.tama)}</span>`}</span>`;
-      h = (hero ? `<div class="hero3">${up ? `<span class="k">Lv</span><span class="lvn">${s.lv0}</span>` : `<span class="k">玉鋼</span><b class="gain">+${fmt(s.tama)}</b>`}</div>` : '')
-        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? '<span class="lvc"><span class="k">経験値</span></span>' : lvc}${gaugeHtml()}</div><div class="g4r">${tm}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
+      const up = s.lv1 > s.lv0, hero = kind === 'clear', lvc = `<span class="lvc"><span class="k">${LB('grow', 'Lv')}</span><span class="lvn">${s.lv0}</span></span>`;
+      const xp = '<span class="row xp"><span class="k">' + LB('grow', '経験値') + '</span><b class="v">+0</b></span>', tm = `<span class="row tm"><span class="k">${LB('tama', '玉鋼')}</span><b class="v">${fmt(s.tama1 - s.tama)}</b>${hero && !up ? '' : `<span class="ft">+${fmt(s.tama)}</span>`}</span>`;
+      h = (hero ? `<div class="hero3">${up ? `<span class="k">${LB('grow', 'Lv')}</span><span class="lvn">${s.lv0}</span>` : `<span class="k">${LB('tama', '玉鋼')}</span><b class="gain">+${fmt(s.tama)}</b>`}</div>` : '')
+        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? `<span class="lvc"><span class="k">${LB('grow', '経験値')}</span></span>` : lvc}${gaugeHtml()}</div><div class="g4r">${tm}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
           : `<div class="line3">${hero && up ? '' : lvc}${xp}<span class="nx"></span>${tm}</div>${gaugeHtml()}`) + `<div class="sub"><span class="stat"></span></div><div class="by"></div><div class="want"></div>`; }
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el); if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);

@@ -30,5 +30,8 @@
   // 置く側の既定の色（CSS の color で上書きしてよい）。玉鋼は金、刀の物（威力・研ぎ・札）は段の色を置く側で、ほかは淡い白
   const TONE = { tama: 'var(--gold,#f0c870)', grow: 'var(--t1,#f4eee2)', pow: 'var(--t1,#f4eee2)', life: 'var(--t1,#f4eee2)', guard: 'var(--t1,#f4eee2)', togi: 'var(--t1,#f4eee2)', card: '#ff3d4e', cont: '#ffb070', fight: 'var(--t1,#f4eee2)' };
   const svg = (k) => (BODY[k] ? wrap(BODY[k]) : '');
-  R.icons = { svg, names: Object.keys(BODY), NAME, TONE, W };
+  const ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ui4') !== '0';   // ?ui4=0 で前の見た目（印を置かない）
+  // 数の前に置く形：<span class="ki ki-名">印</span>。名を添える時（初めて出る所）は lab を渡す
+  const tag = (k, lab, cls) => (ON && BODY[k] ? `<span class="ki ki-${k}${cls ? ' ' + cls : ''}" role="img" aria-label="${NAME[k]}">${svg(k)}${lab ? `<span class="kl">${lab}</span>` : ''}</span>` : '');
+  R.icons = { svg, tag, on: ON, names: Object.keys(BODY), NAME, TONE, W };
 })();

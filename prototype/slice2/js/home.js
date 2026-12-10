@@ -147,7 +147,7 @@
     dojo: IC('<path d="M12 8.4v12.2"/><circle cx="12" cy="5.6" r="2.4"/><path d="M5.6 11h12.8M12 15.2l5 2.2"/><path d="M8 20.6h8"/>'),   // 修練：木人
     stage: IC('<path d="M5 20.4c5.4-1.6 2.6-6.4 7.2-8.2 3.8-1.5 5.6-3.4 6.4-7"/><circle cx="5" cy="20.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="12.2" cy="12.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.6" cy="5.2" r="1.9"/>'),   // ステージ：節のある道（ステージ選択の道と同じ形）
     cfg: IC('<path d="M4 7h9M17.4 7H20M4 12h2.6M11 12h9M4 17h10M18.4 17H20"/><circle cx="15.2" cy="7" r="2.1"/><circle cx="8.8" cy="12" r="2.1"/><circle cx="16.2" cy="17" r="2.1"/>'),   // 設定：音量の線と玉（設定の画面の部品と同じ形）
-    tama: IC('<path d="M3.6 13.8l3-6.6 6.8-3.4 6.6 4.8-1.2 8.2-7.6 3.6z"/><path d="M6.6 7.2l5.6 4.6 7.8-3.2M12.2 11.8l-1 8.6M3.6 13.8l8.6-2" opacity=".6"/>'),   // 玉鋼：鋼の塊（全画面で同じ印を使う。R.home.icon.tama）
+    tama: R.icons && R.icons.on ? R.icons.svg('tama') : IC('<path d="M3.6 13.8l3-6.6 6.8-3.4 6.6 4.8-1.2 8.2-7.6 3.6z"/><path d="M6.6 7.2l5.6 4.6 7.8-3.2M12.2 11.8l-1 8.6M3.6 13.8l8.6-2" opacity=".6"/>'),   // 玉鋼：鋼の塊（全画面で同じ印を使う。R.home.icon.tama）
     dot: IC('<circle cx="12" cy="12" r="3.2"/>'),
   };
   H.icon = ICON;
@@ -587,7 +587,7 @@
     const rec = $('div', 'rec');
     const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
     rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
-      + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}"><b>${at}</b><span class="u">${ring ? '戦目' : '/ 11 戦目'}</span></div>`
+      + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}">${R.icons && R.icons.on ? R.icons.tag('fight') : ''}<b>${at}</b><span class="u">${R.icons && R.icons.on ? (ring ? '' : '/ 11') : ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsShown(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
