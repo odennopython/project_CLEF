@@ -322,3 +322,16 @@ docs/136 の 5 の残り。Web の買う列は GA で既に入れていた（テ
   - 回帰の検査：`show_free`。10 連 3 回と単発 3 回の後の geometries が、始めと同じ 61 のまま。
 - 4（低〜中）3D の演出の間も、鍛冶場の 2D の炉が描かれ続ける
   - 直し：炉を描く条件に、`R.forgeShow.cur()` が無い時を足した。
+- 統括の順の 4：app/iap.config.json に続きの品を足した。
+  - 足した行：`{ packId: 'cont_1', productId: 'kazekiri.cont.1', cont: 1 }`。packId と数は、cont.js の PACK と同じ。
+  - App Store Connect への登録は、オーナーが冬に行う。
+  - check-config.mjs
+    - 各品は tama か cont のどちらか 1 つを、正の整数で持つ。
+    - 続きの品の packId と数が、cont.js の PACK と同じ。
+  - iap-check.mjs
+    - 品の一覧に cont_1（cont 1・¥160）が出る。
+    - 続きの品を買うと、`R.cont.add(1, 'iap')` が 1 回だけ呼ばれ、玉鋼は足されない。finish は付与の後。
+    - 真似た StoreKit（mock-native.js）に、続きの品の値段と、R.cont の口を足した。
+  - iap.js の `products()` が `cont` も返すようにした。
+  - 確かめ：check-config 44 件・iap-check 30 件、全部通った。
+    - check-config には app の依存（plist）が要る。`npm install` で入れてから回した。

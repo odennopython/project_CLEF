@@ -74,7 +74,11 @@ const pid = iap.packs.map((p) => p.productId), kid = iap.packs.map((p) => p.pack
 ok('課金：品がある', iap.packs.length > 0);
 ok('課金：製品 ID は英数字・点・下線だけ、重ならない', pid.every((s) => /^[A-Za-z0-9._]+$/.test(s)) && new Set(pid).size === pid.length);
 ok('課金：packId が重ならない', new Set(kid).size === kid.length);
-ok('課金：玉鋼の量は正の整数', iap.packs.every((p) => Number.isInteger(p.tama) && p.tama > 0));
+const posI = (x) => Number.isInteger(x) && x > 0;
+ok('課金：各品は玉鋼（tama）か続きの品（cont）のどちらか 1 つを、正の整数で持つ', iap.packs.every((p) => (p.tama != null) !== (p.cont != null) && posI(p.tama != null ? p.tama : p.cont)));
+{ const contJs = fs.readFileSync(path.join(APP, '..', 'prototype', 'slice2', 'js', 'cont.js'), 'utf8'), m = contJs.match(/PACK = \{ id: '([\w.]+)', n: (\d+)/);
+  const c = iap.packs.find((p) => p.cont != null);
+  ok('課金：続きの品の packId と数が cont.js の PACK と同じ', !!(m && c && c.packId === m[1] && c.cont === +m[2]), m ? m[1] + '×' + m[2] : 'PACK が読めない'); }
 
 // 写した web（あれば）
 const www = path.join(APP, 'www');

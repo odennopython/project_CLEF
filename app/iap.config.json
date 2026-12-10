@@ -1,10 +1,11 @@
 {
-  "_": "玉鋼の包み（App 内課金・消耗型）。packId は遊びの側（R.meta.purchase）の名前、productId は App Store Connect の「製品 ID」と同じ文字にする。tama は 1 回の購入で渡す玉鋼。値段は App Store Connect で決める（ここには書かない）。量と値段の帯はオーナーが決める（docs/114 §3）。scripts/copy-web.mjs が www/native/iap.json に写す。",
+  "_": "玉鋼の包み（App 内課金・消耗型）。packId は遊びの側（R.meta.purchase）の名前、productId は App Store Connect の「製品 ID」と同じ文字にする。tama は 1 回の購入で渡す玉鋼。cont は続きの品の数（docs/134。tama の代わりに書く。packId は prototype/slice2/js/cont.js の PACK.id と同じ）。値段は App Store Connect で決める（ここには書かない）。量と値段の帯はオーナーが決める（docs/114 §3）。scripts/copy-web.mjs が www/native/iap.json に写す。",
   "v": 1,
   "packs": [
     { "packId": "tama_s", "productId": "kazekiri.tama.s", "tama": 120 },
     { "packId": "tama_m", "productId": "kazekiri.tama.m", "tama": 650 },
     { "packId": "tama_l", "productId": "kazekiri.tama.l", "tama": 1400 },
-    { "packId": "tama_xl", "productId": "kazekiri.tama.xl", "tama": 4200 }
+    { "packId": "tama_xl", "productId": "kazekiri.tama.xl", "tama": 4200 },
+    { "packId": "cont_1", "productId": "kazekiri.cont.1", "cont": 1 }
   ]
 }

@@ -135,7 +135,7 @@
   async function products() {
     if (api.state === 'init') await within(readyP, 8000);
     if (api.state === 'ready') await load();
-    return packs.map((p) => ({ packId: p.packId, productId: p.productId, tama: p.tama, price: store[p.productId] ? store[p.productId].price : null, title: store[p.productId] ? store[p.productId].title : null }));
+    return packs.map((p) => ({ packId: p.packId, productId: p.productId, tama: p.tama, cont: p.cont, price: store[p.productId] ? store[p.productId].price : null, title: store[p.productId] ? store[p.productId].title : null }));
   }
   function price(packId) { const p = byPack[packId]; return p && store[p.productId] ? store[p.productId].price : null; }
 
