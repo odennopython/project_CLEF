@@ -6,7 +6,7 @@ const FROM = process.argv[2] || '1', TAG = process.argv[3] || 'road', OUT = path
   await pg.waitForTimeout(4000); await p.evaluate(() => { try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* */ } window.RIDE.skFlow.next({ stage: window.RIDE.stages.n }); });
   const t0 = Date.now(), at = (s) => pg.waitForTimeout(Math.max(0, s * 1000 - (Date.now() - t0))), files = [];
   await at(2.5); for (let i = 0; i < 6; i++) { const f = path.join(OUT, `_rd_${TAG}_${i}.png`); await pg.screenshot({ path: f }); files.push(f); await pg.waitForTimeout(100); }
-  await at(4.5); await pg.screenshot({ path: path.join(OUT, `road_${TAG}_still.jpg`), type: 'jpeg', quality: 88 });
+  await at(+(process.env.AT || 4.5)); await pg.screenshot({ path: path.join(OUT, `road_${TAG}_still.jpg`), type: 'jpeg', quality: 88 });
   const o = path.join(OUT, `road_${TAG}_motion.jpg`); execFileSync('python3', [path.join(__dirname, 'sheet.py'), o + '.png', ...files], { env: Object.assign({}, process.env, { COLS: '6', H: '560' }) });
   execFileSync('python3', ['-c', `from PIL import Image; Image.open('${o}.png').convert('RGB').save('${o}', quality=84)`]); fs.unlinkSync(o + '.png'); for (const f of files) fs.unlinkSync(f);
   console.log(JSON.stringify({ still: `road_${TAG}_still.jpg`, motion: `road_${TAG}_motion.jpg`, log: await pg.evaluate(() => window.KZShell.log) })); await b.close(); })();
