@@ -14,6 +14,8 @@ import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
 import { Poncho, wearSpec, trimOf } from './wear.js';   // 装い（docs/116）：合羽（ポンチョ）と組の表
 import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs/99）：見本の MToon・元の絵・VRM の揺れ物のまま描く。?look=old で前の作り替え（nagi.js）
+import { step as budgetStep } from './budget.js';
+import { combineSkeletonsAsync } from './vrm_combine.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま（既定にする案はオーナーの判定で取り下げ、docs/95 §12）
@@ -457,9 +459,9 @@ function hookLooks() {
 const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
 
 async function makeVRMChar(o, gltf) {
-  const SLICE = !!o.hidden && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
+  const SLICE = !!o.hidden && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? budgetStep() : null);   // 1 コマの予算（budget.js、既定 5ms）を越えたら次のコマへ   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
-  await brk(); const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene); await brk();   // GLTF の解き → 骨の束ね → 組み立ての間でもコマへ戻す（docs/127）
+  await brk(); const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); if (SLICE) await combineSkeletonsAsync(vrm.scene, brk); else VRMUtils.combineSkeletons(vrm.scene); await brk();   // 先に作る相手は骨の束ねも予算で区切る（vrm_combine.js＝元と同じ手順）   // GLTF の解き → 骨の束ね → 組み立ての間でもコマへ戻す（docs/127）
   const v0 = vrm.meta && vrm.meta.metaVersion === '0';
   const root = new THREE.Group(), mir = new THREE.Group(), mv = new THREE.Group(), rr = new THREE.Group(); rr.rotation.y = Math.PI / 2;
   root.add(mir); mir.add(mv); mv.add(rr); parent.add(root); rr.add(vrm.scene); if (o.hidden) root.visible = false; root.updateMatrixWorld(true);   // hidden：次の相手を先に作る時は描かない（絵を GPU へ送らない）
@@ -608,7 +610,7 @@ async function makeVRMChar(o, gltf) {
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
   else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
   C.play('ride', { loop: true });
-  for (let i = 0; i < 40; i++) { if (i && !(i % 5)) await brk(); C.update(1 / 60); }
+  for (let i = 0; i < 40; i++) { if (i) await brk(); C.update(1 / 60); }
   return C;
 }
 
