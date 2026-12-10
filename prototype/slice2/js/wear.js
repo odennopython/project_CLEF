@@ -6,54 +6,38 @@
 //   (3) 組の表（KUMI）：色・紋・裾の形・頭巾。見た目の名（chars.js の LOOKS）→ 組（LOOK_KUMI）。主人公は Lv の節目で縁の色（TRIMS、C.setTrim）。
 import * as THREE from 'three';
 import { outlineOf } from './shade.js';
+import { gRng, gHash, grimePx } from './grime_px.js';
 
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 // ───────── 使い込んだ跡（docs/121 A-18。オーナー「きれいすぎるから、もう少しリアリティがほしい」）。?grime=0 で前 ─────────
 //   汚れの付く所は理屈で決める：地に近い所（裾・脛）＝泥と土ぼこり、板のしぶきは後ろの低い所へ、擦れる所（肘・膝・裾の縁）＝擦れて色が抜ける、日の当たる所（肩・背）＝褪せる、雨の当たる所（肩）＝輪じみ。
 //   形は種の決まった乱数の値ノイズ（いくつかの大きさを重ねる）で作る：同じ形の繰り返し・同じ濃さの点・縁の均一な線を作らない（docs/124 §3.3）。描く物は増やさない（絵の中だけ）
 export const GRIME = !(QS && QS.get('grime') === '0');
-const gRng = (seed) => { let t = (seed >>> 0) % 2147483646 + 1; return () => { t = (t * 16807) % 2147483647; return (t - 1) / 2147483646; }; };
-const gHash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; };
-// 値ノイズ（横は u＝0〜1 で輪につながる。縦は v＝0〜1）。gx×gy の格子、滑らかにつなぐ
-function gNoise(gx, gy, seed) { const r = gRng(seed), g = new Float32Array(gx * (gy + 1)); for (let i = 0; i < g.length; i++) g[i] = r();
-  return (u, v) => { const x = ((u % 1) + 1) % 1 * gx, y = Math.max(0, Math.min(gy - 1e-6, v * gy)), i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, i1 = (i + 1) % gx, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    const a = g[j * gx + i], b = g[j * gx + i1], c = g[(j + 1) * gx + i], d = g[(j + 1) * gx + i1]; return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; }; }
-function gFbm(gx, gy, seed, oct = 3) { const L = []; for (let k = 0; k < oct; k++) L.push(gNoise(gx << k, gy << k, seed + 7919 * k)); return (u, v) => { let s = 0, w = 0.5, t = 0; for (const n of L) { s += n(u, v) * w; t += w; w *= 0.5; } return s / t; }; }
 // 3 次元の値ノイズ（下の服：静止姿勢の体の位置 m から。UV の継ぎ目に関係なく続く）
 function gNoise3(seed) { const P = new Float32Array(4096), r = gRng(seed); for (let i = 0; i < 4096; i++) P[i] = r(); const hv = (x, y, z) => P[(Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & 4095];
   return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = x - i, fy = y - j, fz = z - k, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), sz = fz * fz * (3 - 2 * fz), l = (a, b, t) => a + (b - a) * t;
     return l(l(l(hv(i, j, k), hv(i + 1, j, k), sx), l(hv(i, j + 1, k), hv(i + 1, j + 1, k), sx), sy), l(l(hv(i, j, k + 1), hv(i + 1, j, k + 1), sx), l(hv(i, j + 1, k + 1), hv(i + 1, j + 1, k + 1), sx), sy), sz); }; }
+// 合羽の跡の画素の計算を Worker の裏で（docs/127）。使えない端末・失敗した時は null を返し、呼び手が段に分けてその場で描く
+let GW = null, gwId = 0; const gwWait = new Map();
+function grimeWork(D, TWp, THp, H0, py, s, k, sd, row, col, hy) {
+  if (GW === false) return Promise.resolve(null);
+  try { if (!GW) { GW = new Worker(new URL('./grime_worker.js', import.meta.url), { type: 'module' }); GW.onmessage = (ev) => { const m = ev.data, f = gwWait.get(m.id); if (f) { gwWait.delete(m.id); f(m.err ? null : new Uint8ClampedArray(m.D)); } }; GW.onerror = () => { GW = false; for (const f of gwWait.values()) f(null); gwWait.clear(); }; } } catch (e) { GW = false; return Promise.resolve(null); }
+  const id = ++gwId, cp = D.slice(); return new Promise((res) => { gwWait.set(id, res); GW.postMessage({ id, D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); });
+}
 // 合羽の跡。c：絵の 2D 文脈、k：強さ（主人公 1、相手 0.55）。表（0〜H0）と裏（H0 より下）
-function grimePoncho(c, key, geo, hemY, H0, py, TWp, THp, k) {
+function* grimePoncho(c, key, geo, hemY, H0, py, TWp, THp, k, mode) {   // 生成器（docs/127）：画素の段を 16 段ごとに yield する。続けて回せば前と同じ一筆（乱数の順も同じ）。分けて回せば何コマかに散らせる
+  if (mode !== 'sync') yield;   // 段に分ける時の区切り（形と柄を描いた後・画素を読む前）
   const sd = gHash('grime:' + key), s = geo.s, im = c.getImageData(0, 0, TWp, THp), D = im.data, ppm = TWp / geo.circ;   // ppm：横の 1m あたりの画素（肩の輪で）
-  const nMot = gFbm(6, 3, sd + 1), nFade = gFbm(5, 3, sd + 2), nStain = gFbm(9, 5, sd + 3, 2), nDirt = gFbm(14, 6, sd + 4), nYel = gFbm(7, 3, sd + 5), nW = gFbm(24, 10, sd + 6, 2);
   const rr = gRng(sd + 9), row = new Float32Array(THp), col = new Float32Array(TWp);   // 糸：段ごと・列ごとに太さと明るさが違う（同じ間隔の線にしない）。時々の節（太い糸）
   for (let y = 0; y < THp; y++) row[y] = (rr() - 0.5) * (rr() < 0.06 ? 2.6 : 1); for (let x = 0; x < TWp; x++) col[x] = (rr() - 0.5) * (rr() < 0.05 ? 2.4 : 1);
   const hy = new Float32Array(TWp); for (let x = 0; x < TWp; x++) hy[x] = hemY(x);
-  const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  for (let y = 0; y < THp; y++) { const lin = y > H0 + 8, v = Math.min(1, y / H0);
-    for (let x = 0; x < TWp; x++) { const o = (y * TWp + x) * 4; let r = D[o], g = D[o + 1], b = D[o + 2]; const u = x / TWp, back = 0.5 - 0.5 * Math.cos(2 * Math.PI * u);
-      // (1) 布の色むら（大きく、ゆるく）と織りの目（糸ごとに違う明るさ、ところどころ途切れる）
-      const tex = (nMot(u, v) - 0.5) * 0.26 * k + (row[y] * 0.6 + col[x] * 0.4) * 0.1 * k * (0.5 + nW(u, v));   // 割合（明るい布）と、足す量（暗い布。墨は掛け算では動かない）の両方で
-      r = r * (1 + tex) + tex * 60; g = g * (1 + tex) + tex * 58; b = b * (1 + tex) + tex * 56;
-      const L0 = lum(r, g, b), ecru = L0 > 120 && Math.max(r, g, b) - Math.min(r, g, b) < 60;   // 生成り（明るく彩りの薄い所）。桃の差し色は入れない
-      if (!lin) { const dh = (hy[x] - y) / py;   // 裾からの高さ（m）
-        // (2) 日焼けの褪せ：肩と背（上の 55%、背ほど強い）。縁はノイズで崩す。墨は茶がかった灰へ、生成りは少し白っぽく粉をふく
-        const f = Math.pow(Math.max(0, 1 - v / 0.55), 1.3) * (0.3 + 0.7 * back) * (0.55 + nFade(u, v)) * 0.5 * k;
-        if (f > 0) { const l = lum(r, g, b), fr = Math.max(l * 1.25, 88), fg = Math.max(l * 1.22, 80), fb = Math.max(l * 1.12, 74); r += (fr - r) * f; g += (fg - g) * f; b += (fb - b) * f; }   // 墨は茶がかった灰へ（足し算で見える量）、生成りは白っぽく
-        // (3) 雨の輪じみ（上の 60%。乾いた跡＝中が少し明るく、縁が濃い）。形はノイズの等高線＝一つ一つ違う
-        if (v < 0.62) { const st = nStain(u, v * 1.4), t0 = 0.66, w = (1 - v / 0.62); if (st > t0) { const e = Math.abs(st - t0) < 0.014 ? 1 - 0.2 * k * w : 1 + 0.05 * k * w; r *= e; g *= e; b *= e; } }
-        // (4) 裾の土ぼこりと泥（裾に近いほど、ノイズで斑に）。前より後ろ（しぶき）と横が少し強い
-        const dd = Math.exp(-dh / ((ecru ? 0.035 : 0.1) * s)) * (0.3 + 0.7 * nDirt(u, v)) * (0.75 + 0.35 * back) * 1.0 * k;   // 生成りは縁の端だけ（夜の明るい面を削らない）、墨は広く土ぼこりで白っぽく
-        if (dd > 0.01) { const a = Math.min(ecru ? 0.5 : 0.75, dd); r += (104 - r) * a; g += (92 - g) * a; b += (76 - b) * a; }
-      }
-      // (5) 生成りの黄ばみ・くすみ（斑に。裏も）
-      if (ecru) { const yk = (0.4 + 0.8 * nYel(u, v)) * k * (lin ? 0.6 : 1), l = lum(r, g, b); r += (l * 0.98 - r) * 0.16 * yk; g += (l * 0.95 - g) * 0.16 * yk; b += (l * 0.84 - b) * 0.16 * yk; b *= 1 - 0.045 * yk;   // くすみ（暖かい灰へ寄る）と、わずかな黄ばみ
-        const ev = 1 - (-0.02 + 0.12 * nMot(u * 1.7 + 0.3, v * 1.9)) * k; r *= ev; g *= ev; b *= ev; }   // A-18b：明るさに約 12% の幅のむら（0.90〜1.02。平均で約 4% 沈める。夜の明るい面を削らない深さ）
-      else if (r > g + 40 && r > b + 20) { const pk = k * (lin ? 0.5 : 1), l = lum(r, g, b), wv = nStain(u * 3.1 + 0.2, v * 2.3);   // A-18b：桃の線（差し色）は彩度を落とし、擦れで所々欠ける（地の墨が透ける）
-        r += (l - r) * 0.28 * pk; g += (l - g) * 0.28 * pk; b += (l - b) * 0.28 * pk; if (wv > 0.6) { const cut = Math.min(1, (wv - 0.6) / 0.08) * 0.75 * pk; r += (52 - r) * cut; g += (48 - g) * cut; b += (52 - b) * cut; } }
-      D[o] = r < 0 ? 0 : r > 255 ? 255 : r; D[o + 1] = g < 0 ? 0 : g > 255 ? 255 : g; D[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; } }
+  // 画素ごとの計算（grime_px.js）：mode＝'sync' は一度に、'slice' は 16 段ごとに yield、'worker' は Worker の裏で（{ wait } を yield し、続きは結果を受けて）
+  if (mode === 'worker') { const buf = yield { wait: grimeWork(D, TWp, THp, H0, py, s, k, sd, row, col, hy) }; if (buf) D.set(buf); else for (let y = 0; y < THp; y += 16) { grimePx(D, TWp, THp, H0, py, s, k, sd, row, col, hy, y, Math.min(THp, y + 16)); yield; } }
+  else if (mode === 'slice') for (let y = 0; y < THp; y += 16) { grimePx(D, TWp, THp, H0, py, s, k, sd, row, col, hy, y, Math.min(THp, y + 16)); yield; }
+  else grimePx(D, TWp, THp, H0, py, s, k, sd, row, col, hy);
+  if (mode !== 'sync') yield;
   c.putImageData(im, 0, 0);
+  if (mode !== 'sync') yield;
   // (6) 泥はね：板と足が跳ね上げた粒。裾に近いほど多く（高さは裾から 0.3m まで、下ほど密）、後ろと横に多い。大きさは小さい物がほとんどで、まれに大きい粒とその周りの小粒。上へ向けて細く伸びる
   const nd = Math.round(300 * k); c.save();
   for (let i = 0; i < nd; i++) { let u = rr() < 0.72 ? 0.5 + (rr() + rr() + rr() - 1.5) * 0.34 : rr(); u = ((u % 1) + 1) % 1; const x = u * TWp, h = 0.3 * s * Math.pow(rr(), 2.3), y = hy[Math.floor(x) % TWp] - h * py; if (y < 0) continue;
@@ -127,7 +111,18 @@ export function wearPrep({ parts, R, s }) {
   return { body, tops, bots, keep, suit, m };
 }
 // 下の服の絵（体の UV の上に、静止姿勢の位置から描く）。R＝明るさ、G＝手甲・脚絆、B＝帯・紐・衿
-export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {   // gk：使い込んだ跡の強さ（docs/121 A-18。主人公 1、相手 0.55。0 で無し）   // legG：脚絆の G（255＝手甲と同じ色、0＝下の服の色そのまま）。bodyK：脚絆・手甲・紐でない所の明るさの倍率（脚絆を下の服の色で塗る時、ほかを暗くして差を付ける）
+// 下の服の絵は、同じ見本・同じ設定なら同じ絵になる（入力の指紋で覚えて写す。docs/127 P1：相手を作るたびに CPU×4 で 0.2〜0.4 秒かかっていた）。?perf=0 で前
+const SC = new Map(), SC_MAX = 4;
+const fnvArr = (h, a) => { const u = a instanceof Float32Array || a instanceof Uint32Array ? new Uint32Array(a.buffer, a.byteOffset, a.length) : null; if (u) for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619); else for (let i = 0; i < a.length; i++) h = Math.imul(h ^ (a[i] * 2654435761 | 0), 16777619); return h; };
+export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {
+  if (!PERF) return paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey);
+  let h = 2166136261; h = fnvArr(h, uv.array); h = fnvArr(h, idx); h = fnvArr(h, P); h = fnvArr(h, new Float32Array(Object.keys(R).sort().flatMap((k) => (R[k] && R[k].isVector3 ? [R[k].x, R[k].y, R[k].z] : []))));
+  const sig = [h >>> 0, uv.count, idx.length, P.length, s, N, legG, bodyK, gk, gkey, GRIME].join('|'), hit = SC.get(sig);
+  const copy = (src) => { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0); return c; };
+  if (hit) { SC.delete(sig); SC.set(sig, hit); return copy(hit); }
+  const cv = paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey); SC.set(sig, copy(cv)); while (SC.size > SC_MAX) { const k = SC.keys().next().value; SC.get(k).width = 0; SC.delete(k); } return cv;
+}
+function paintSuit0(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {   // gk：使い込んだ跡の強さ（docs/121 A-18。主人公 1、相手 0.55。0 で無し）   // legG：脚絆の G（255＝手甲と同じ色、0＝下の服の色そのまま）。bodyK：脚絆・手甲・紐でない所の明るさの倍率（脚絆を下の服の色で塗る時、ほかを暗くして差を付ける）
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d', { willReadFrequently: true }), im = cx.createImageData(N, N), D = im.data, done = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) { D[i * 4] = 200; D[i * 4 + 3] = 255; }
   const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y, armZ = R.leftLowerArm.z, legX = Math.abs(R.leftLowerLeg.x), legZ = R.leftLowerLeg.z;
@@ -189,7 +184,7 @@ const CREST = {
   enso(c) { c.lineWidth = 0.15; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 0.8, -1.2, 4.3); c.stroke(); },
   none() {},
 };
-function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一周 m）, tot（襟から一番長い裾まで m）, yoke（襟から肩の輪 m）, hem(θ), Lc（列ごとの裾の長さ m）, Lb（切れ込みを除いた長さ）, pl（ひだ） }。縦は長さに比例（紋が歪まない）
+function* paintPoncho(cv, sp, col, geo, mode = 'sync') {   // 生成器（docs/127）：前半（形と柄）は一度に、汚し（grimePoncho）は段ごとに yield   // geo：{ s, circ（肩の輪の一周 m）, tot（襟から一番長い裾まで m）, yoke（襟から肩の輪 m）, hem(θ), Lc（列ごとの裾の長さ m）, Lb（切れ込みを除いた長さ）, pl（ひだ） }。縦は長さに比例（紋が歪まない）
   const c = cv.getContext('2d', { willReadFrequently: GRIME }), H0 = Math.round(TH * V_OUT), py = H0 / geo.tot, s = geo.s, cols = geo.Lc.length, sh = (k) => hex(col.cloth.clone().multiplyScalar(k));
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = hex(col.cloth); c.fillRect(0, 0, TW, H0 + 8); c.fillStyle = hex(col.lining); c.fillRect(0, H0 + 8, TW, TH - H0 - 8);
   // 裾の線は、形（列と列のあいだは直線）と同じ折れ線で引く。柄の縁が形の裾と平行になり、段にならない
@@ -220,7 +215,7 @@ function paintPoncho(cv, sp, col, geo) {   // geo：{ s, circ（肩の輪の一�
   const fn = CREST[sp.crest] || CREST.none, d = 0.22 * s, Lb = geo.Lb[geo.Lb.length >> 1], yb = geo.yoke + Math.min(0.27 * s, Lb * 0.46), rx = 0.5 * d / (geo.circ * (1 + 0.5 * (yb - geo.yoke) / Math.max(Lb, 1e-3))) * TW;
   c.fillStyle = mk; c.strokeStyle = mk; c.save(); c.translate(TW / 2, yb * py); c.scale(rx * (sp.cut.style === 'point' ? 0.72 : 1), 0.5 * d * py); fn(c); c.restore();   // 背の紋
   if (sp.key !== 'kaze') { c.save(); c.translate(TW * 0.09, (geo.yoke + 0.1 * s) * py); c.scale(0.045 * s / geo.circ * TW, 0.045 * s * py); fn(c); c.restore(); }   // 胸の小さな紋（相手は正面から見る）
-  if (GRIME) grimePoncho(c, sp.key, geo, hemY, H0, py, TW, TH, sp.key === 'kaze' ? 1 : 0.55);   // 使い込んだ跡（docs/121 A-18）：主人公は強く、相手は弱く（全員が新品だと主人公だけ浮く）
+  if (GRIME) yield* grimePoncho(c, sp.key, geo, hemY, H0, py, TW, TH, sp.key === 'kaze' ? 1 : 0.55, mode);   // 使い込んだ跡（docs/121 A-18）：主人公は強く、相手は弱く（全員が新品だと主人公だけ浮く）
 }
 
 // ───────── 合羽 ─────────
@@ -236,6 +231,20 @@ function hemLen(cut, th) {
   else if (cut.style === 'long') { L = cut.s + (cut.f - cut.s) * sm(0.2, 0.9, front) + (cut.b - cut.s) * sm(0.0, 0.75, back); const d = Math.PI - Math.abs(Math.atan2(Math.sin(th), Math.cos(th))); L *= 1 - (cut.vent == null ? 0.17 : cut.vent) * Math.exp(-Math.pow(d / 0.1, 2)); }   // 長い外套：背の真ん中に切れ込み（馬乗り。裾が二つに割れて、丸い塊に見えない）
   return Math.max(0.1, L + 0 * side);
 }
+// ───────── 合羽の絵の使い回しと分けて描く（docs/127 P1）。?perf=0 で前（毎回その場で描き切る）─────────
+//   合羽の絵（1024×512 の 2D の絵に画素ごとの汚し）は、CPU ×4 で 1 枚 1〜3.5 秒かかり、遊びの途中（相手の組み立て・duel:start の見た目・Lv の縁）で止まりの元だった。
+//   (1) 同じ人物へ同じ組を描き直す時は描かない（絵も GPU へ上げ直さない）。(2) 同じ組・同じ寸法の絵は覚えておき、写すだけ（最大 PC_MAX 枚）。
+//   (3) 初めての組は、呼び手が望めば（slice）何コマかに分けて描き、描き終えてから GPU へ上げる。描き終えた絵は前と画素まで同じ。
+export const PERF = !(QS && QS.get('perf') === '0');
+const GWON = PERF && !(QS && QS.get('gw') === '0') && typeof Worker !== 'undefined';   // 汚しの画素を Worker で（?gw=0 で段に分けてその場で）
+const PC = new Map(), PC_MAX = 6;
+const pcGet = (sig) => { const v = PC.get(sig); if (v) { PC.delete(sig); PC.set(sig, v); } return v; };
+const pcPut = (sig, cv) => { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; c2.getContext('2d').drawImage(cv, 0, 0); PC.set(sig, c2); while (PC.size > PC_MAX) { const k = PC.keys().next().value, o = PC.get(k); o.width = o.height = 0; PC.delete(k); } };
+const rnd6 = (x) => (typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x);
+const sigOf = (sp, col, geo) => JSON.stringify([sp, [col.cloth, col.lining, col.trim, col.mark].map((c) => c.getHexString()), col.trimN, geo.s, geo.circ, geo.tot, geo.yoke, geo.pl, geo.Lc, geo.Lb, GRIME], (k, v) => rnd6(v));
+const sliceYield = () => new Promise((res) => setTimeout(res, 0));
+export const ponchoCache = () => ({ n: PC.size, worker: GW === false ? 'failed' : GW ? 'on' : GWON ? 'unused' : 'off', clear: () => PC.clear() });   // 確かめ用（tools/perf_look.js）
+
 export class Poncho {
   // o：{ s, R（静止の骨の位置・模型の座標）, m（wearPrep の寸法）, restM（骨の名 → 模型 → 骨の局所の行列）, bones（骨の名 → 生の骨）, cm（材質）, hair（髪の頂点の列：頭巾の大きさ）, spec, still }
   constructor(o) {
@@ -279,7 +288,7 @@ export class Poncho {
     for (const st of this.stat) for (let k = 0; k < st.n; k++) UV.setXY(st.base + k, st.uv[k * 2], st.uv[k * 2 + 1]);
     this.cv = document.createElement('canvas'); this.cv.width = TW; this.cv.height = TH; this.tex = new THREE.CanvasTexture(this.cv); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.flipY = false; this.tex.wrapS = THREE.RepeatWrapping; this.tex.anisotropy = 8;
     this.mat = o.cm({ map: this.tex, name: 'poncho' }); this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.line = outlineOf(this.mesh, this.mat, 0.0017); this.group = new THREE.Group(); this.group.add(this.mesh, this.line); this.group.name = 'poncho';
-    this.col = {}; this.setSpec(o.spec, null);
+    this.col = {}; this.ready = this.setSpec(o.spec, null, o.slice ? { slice: true } : undefined);
   }
   buildStatic(o) {
     const s = this.s, R = o.R, m = o.m, C = this.C, top = R.upperChest ? 'upperChest' : 'chest', r0 = this.rest0, r1 = this.rest1;
@@ -321,19 +330,30 @@ export class Poncho {
         mk('ears', 'head', pos2, idx2, uv2, 'ears'); } }
   }
   // 組を替える（色・絵・裾・頭巾）。indiv：その人の色（THREE.Color、線形。無ければ組の色）
-  setSpec(sp, indiv) {
-    this.spec = sp; const C = this.C, RW = this.R, s = this.s, col = this.col = { cloth: new THREE.Color(sp.cloth), lining: new THREE.Color(sp.lining), trim: new THREE.Color(this.trim != null && sp.key === 'kaze' ? this.trim : sp.trim), mark: new THREE.Color(sp.mark), trimN: sp.key === 'kaze' ? this.trimN || 1 : 2 };
+  // o.slice：初めての絵を何コマかに分けて描き、Promise を返す（描き終えてから GPU へ上げる。それまでは前の絵のまま）。o.budget：1 コマに使う ms（既定 4）
+  setSpec(sp, indiv, o) {
+    let ret; this.spec = sp; const C = this.C, RW = this.R, s = this.s, col = this.col = { cloth: new THREE.Color(sp.cloth), lining: new THREE.Color(sp.lining), trim: new THREE.Color(this.trim != null && sp.key === 'kaze' ? this.trim : sp.trim), mark: new THREE.Color(sp.mark), trimN: sp.key === 'kaze' ? this.trimN || 1 : 2 };
     if (indiv && sp.indiv === 'cloth') col.cloth.copy(indiv); else if (indiv && sp.indiv === 'collar') col.lining.copy(indiv);
     for (let i = 0; i < C; i++) { this.Lc[i] = hemLen(sp.cut, this.th[i]) * s; this.dl[i] = this.Lc[i] / (RW - 2); }
     { let Lm = 0; for (let i = 0; i < C; i++) Lm = Math.max(Lm, this.Lc[i]); const tot = this.yoke + Lm, UV = this.geo.attributes.uv;
       for (let r = 0; r < RW; r++) for (let i = 0; i <= C; i++) UV.setY(r * (C + 1) + i, 0.004 + (r === 0 ? 0 : this.yoke + (r - 1) * this.dl[i % C]) / tot * (V_OUT - 0.008)); UV.needsUpdate = true;
-      paintPoncho(this.cv, sp, col, { s, circ: this.circ, tot, yoke: this.yoke, hem: (th) => hemLen(sp.cut, th) * s, pl: this.pl, Lc: Array.from(this.Lc), Lb: this.th.map((th) => hemLen(Object.assign({}, sp.cut, { vent: 0 }), th) * s) }); } this.tex.needsUpdate = true;
+      const geo = { s, circ: this.circ, tot, yoke: this.yoke, hem: (th) => hemLen(sp.cut, th) * s, pl: this.pl, Lc: Array.from(this.Lc), Lb: this.th.map((th) => hemLen(Object.assign({}, sp.cut, { vent: 0 }), th) * s) };
+      if (this.job) { this.job.cancel = true; this.job = null; }   // 分けて描いている途中の物は捨てる（後から来た組が勝つ）
+      if (!PERF) { for (const _ of paintPoncho(this.cv, sp, col, geo)); this.tex.needsUpdate = true; }   // eslint-disable-line no-unused-vars
+      else { const sig = sigOf(sp, col, geo), hit = sig === this.sig ? 'same' : pcGet(sig);
+        if (hit === 'same') { /* 同じ絵が描いてある＝何もしない（GPU にも上げ直さない） */ }
+        else if (hit) { const c = this.cv.getContext('2d', { willReadFrequently: GRIME }); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(hit, 0, 0); this.sig = sig; this.tex.needsUpdate = true; }
+        else if (o && o.slice) { const job = this.job = { cancel: false }, it = paintPoncho(this.cv, sp, col, geo, GWON ? 'worker' : 'slice'), BUD = o.budget || 4; this.sig = null;
+          ret = (async () => { let v; for (;;) { const t0 = performance.now(); let d, w = null; do { const st = it.next(v); v = undefined; d = st.done; if (!d && st.value && st.value.wait) { w = st.value.wait; break; } } while (!d && performance.now() - t0 < BUD);
+            if (job.cancel) return false; if (d) break; if (w) v = await w; else await sliceYield(); if (job.cancel) return false; }
+            this.job = null; this.sig = sig; pcPut(sig, this.cv); this.tex.needsUpdate = true; return true; })(); }
+        else { for (const _ of paintPoncho(this.cv, sp, col, geo)); this.sig = sig; pcPut(sig, this.cv); this.tex.needsUpdate = true; } } }   // eslint-disable-line no-unused-vars
     // 索引：合羽（表・裏・裾の縁）＋襟＋頭巾（下ろす／被る）＋耳
     const W = C + 1, idx = [], nO = 0, nI = W * RW;
     for (let r = 0; r < RW - 1; r++) for (let i = 0; i < C; i++) { const a = r * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(nO + a, nO + c, nO + b, nO + b, nO + c, nO + d); idx.push(nI + a, nI + b, nI + c, nI + b, nI + d, nI + c); }
     for (let i = 0; i < C; i++) { const a = (RW - 1) * W + i, b = a + 1; idx.push(nO + a, nI + a, nO + b, nO + b, nI + a, nI + b); }
     const up = sp.hood === 'up'; for (const st of this.stat) { if (st.tag === 'all' || (st.tag === 'down' && !up) || (st.tag === 'up' && up) || (st.tag === 'ears' && up && sp.ears)) for (const k of st.idx) idx.push(st.base + k); }
-    this.geo.setIndex(idx); this.tris = idx.length / 3; this.init = false;
+    this.geo.setIndex(idx); this.tris = idx.length / 3; this.init = false; return ret;
   }
   // 代役（映り込み・囲みの待ち手）へ焼き込む合羽（native.js の wearProxy）：布の計算をしない、骨に付けた円錐と頭巾。描画を足さない（docs/116 §4.3）。
   //   形の決まり（頂点の数・索引・骨・色の重み＝布・縁・裏）は 1 度だけ作る。位置は組（裾の長さ・頭巾）で変わる → proxyPos
@@ -361,7 +381,7 @@ export class Poncho {
       for (let k = 0; k < pt.n; k++) { const o = (pt.v0 + k) * 3; if (on) { out[o] = pt.st.pos0[k * 3]; out[o + 1] = pt.st.pos0[k * 3 + 1]; out[o + 2] = pt.st.pos0[k * 3 + 2]; } else { out[o] = bk.x; out[o + 1] = bk.y; out[o + 2] = bk.z; } } }
     return out;
   }
-  setTrim(c, n) { this.trim = c; this.trimN = n || 1; if (this.spec.key === 'kaze') { const i = this.init; this.setSpec(this.spec, null); this.init = i; } }
+  setTrim(c, n, o) { this.trim = c; this.trimN = n || 1; if (this.spec.key === 'kaze') { const i = this.init, r = this.setSpec(this.spec, null, o); this.init = i; return r; } }   // o.slice：遊びの途中の Lv の節目（docs/127）
   reset() { this.init = false; }
   // 骨に付く点を今の姿勢へ（Mb＝骨の行列。合羽の座標＝mir の局所）
   evalRig() { const g = this.rig, out = this.rp, Mb = this.Mb;
@@ -430,5 +450,5 @@ export class Poncho {
         const nx = e[0] * a + e[4] * b + e[8] * c, ny = e[1] * a + e[5] * b + e[9] * c, nz = e[2] * a + e[6] * b + e[10] * c, l = Math.hypot(nx, ny, nz) || 1; NA[o] = nx / l; NA[o + 1] = ny / l; NA[o + 2] = nz / l; } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
   }
-  dispose() { this.geo.dispose(); this.tex.dispose(); this.mat.dispose(); this.line.material.dispose(); this.cv.width = this.cv.height = 0; }
+  dispose() { if (this.job) { this.job.cancel = true; this.job = null; } this.geo.dispose(); this.tex.dispose(); this.mat.dispose(); this.line.material.dispose(); this.cv.width = this.cv.height = 0; }
 }

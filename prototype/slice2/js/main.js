@@ -24,6 +24,7 @@ import { makeIai } from './iai.js';
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
+const PERF1 = flag('perf', true);   // docs/127 P1：長いコマを潰す直し。?perf=0 で前
 
 // ── 画質の段（docs/75 §10）。?q=high|mid|low で固定、無ければ自動（高から始め、重い時だけ下げる。上げない＝docs/66 §2）──
 // 梯子の順は docs/74 §4（雲の2つ目の標本→壁の細部→雲を焼いた絵へ）に、描画先（MSAA・画素比）と影・遠景の手を足した。各段は前の段を含む
@@ -341,10 +342,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // セットの人物を全員用意する（最初の人＝n の人はふつうに、残りは待ち手として。作るだけで描かない）
   const ensureSet = async (n, keep) => { const ks = setKeys(n), k0 = ROUNDS[n].key, e = await ensureEnemy(k0, keep, ks), extra = [];
     for (const k of ks) { if (k === k0) continue; const h = enemies[k]; if (h && !h.disposed) continue; const x = await buildEnemy(k); delete ready[k]; enemies[k] = x; extra.push(x); }
-    return { e, extra }; };
+    preLooks(n); return { e, extra }; };
+  // docs/127 P1：まだ見えていない相手に、その戦いの見た目（合羽の絵）を前もって付ける。絵は何コマかに分けて描く（x._pre）。duel:start の setLook は同じ絵なので描き直さない。
+  //   GPU へ送る（warmEnemy）のは描き終えてから。見えている人物（倒れた前の相手など）には付けない。?perf=0 で前
+  const lookAt = (i) => { const rw = ROUNDS[i], SG = R.stages; return (SG && SG.lookOf ? SG.lookOf({ set: rw.set, foe: rw.foe, look: rw.look || null }) : null) || 'plain'; };
+  const preLooks = (n) => { if (!PERF1) return; let i0 = n; const rd = ROUNDS[n]; if (rd.mob) while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--;
+    for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key], lk = lookAt(i); if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lk); } };
   const prebuild = (n) => { for (const k of setKeys(n)) if (!(enemies[k] && !enemies[k].disposed)) buildEnemy(k).catch((er) => console.error('[slice] 次の相手を作れなかった', er)); };
   R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length) prebuild(n); });
-  const prepare = async (n) => { const rd = ROUNDS[n]; await ensureSet(n); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
+  const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
   const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#0f0c22;opacity:0;pointer-events:none;z-index:6'; document.body.appendChild(wipeEl);
@@ -361,10 +367,14 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const SEAM = { on: !Q.has('wipe'), log: [], warm: [], ramped: false }; L.SEAM = SEAM;
   const shown = (o, root) => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false; return true; };   // 描かれる物だけ（作り替えの元の VRM の面など、見えない物の絵は送らない）
   const texOf = (root) => { const set = new Set(); root.traverse((o) => { if (!shown(o, root)) return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k] && m[k].isTexture) set.add(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) set.add(u.value); } }); return [...set]; };
-  const warmEnemy = (e) => new Promise((res) => { const list = texOf(e.root).filter((t) => t.image || t.isRenderTargetTexture === undefined); SEAM.warm.push({ e, list, i: -1, res, t0: performance.now() }); });   // 1 コマに 1 枚ずつ GPU へ（下の seamTick）
+  const warmEnemy = (e) => Promise.all([e._pre, e.poncho && e.poncho.ready]).then(() => new Promise((res) => { const list = texOf(e.root).filter((t) => t.image || t.isRenderTargetTexture === undefined); SEAM.warm.push({ e, list, i: -1, res, t0: performance.now() }); }));   /* 合羽の絵を描き終えてから（docs/127） */   // 1 コマに 1 枚ずつ GPU へ（下の seamTick）
   const seamTick = () => { const w = SEAM.warm[0]; if (!w) return; const t0 = performance.now();
     if (w.i < 0) { w.i = 0; w.log = []; }
     if (w.i < w.list.length) { const tx = w.list[w.i++]; try { renderer.initTexture(tx); } catch (er) { /* 送れない絵（描画先など）は描く時に送られる */ } w.log.push(+(performance.now() - t0).toFixed(1)); return; }
+    // docs/127 P1：骨つきの形の外接球（three が描く順を決めるために、初めて描くコマで全部の頂点を骨で動かして作る＝相手が出るコマが 50〜70ms 重かった）を、1 コマに 1 つずつ先に作る。
+    //   球は一度作ると変わらない（どれも frustumCulled＝false で、使うのは描く順だけ）。?perf=0 で前
+    if (PERF1 && w.sph === undefined) { w.sph = []; w.e.root.traverse((o) => { if (o.isSkinnedMesh && o.boundingSphere === null) w.sph.push(o); }); }
+    if (w.sph && w.sph.length) { const m = w.sph.pop(); if (m.boundingSphere === null) m.computeBoundingSphere(); return; }
     const vis = w.e.root.visible; w.e.root.visible = true; for (const c of [w.e.cloth && w.e.cloth.group, ...w.e.streamers.map((x) => x.group)]) if (c) c.visible = true;
     try { renderer.compile(w.e.root, camera, scene); } catch (er) { console.warn('[slice] compile', er && er.message); }
     w.e.root.visible = vis; for (const c of [w.e.cloth && w.e.cloth.group, ...w.e.streamers.map((x) => x.group)]) if (c) c.visible = vis;
@@ -681,7 +691,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (D0 > 0) R.combat.gotoDuel(D0); else if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
   L.ready = true; L.crumbMark('ready');
   if (DEFER_E) { const ph = enemy0, t0 = performance.now(); let done = false;   // docs/121 A-17：最初の戦いの相手をタイトルの後に作る
-    L.enemyP = ensureSet(0).then(({ e }) => { done = true; if (enemy === ph) { enemy = e; L.enemy = e; } if (ph && !ph.disposed) ph.dispose(); L.loadInfo.enemyDeferMs = Math.round(performance.now() - t0); }).catch((er) => { done = true; console.error('[slice] 最初の相手を作れなかった', er); });
+    L.enemyP = ensureSet(0).then(async (r) => { await Promise.all([r.e._pre, r.e.poncho && r.e.poncho.ready]); return r; }).then(({ e }) => { done = true; if (enemy === ph) { enemy = e; L.enemy = e; } if (ph && !ph.disposed) ph.dispose(); L.loadInfo.enemyDeferMs = Math.round(performance.now() - t0); }).catch((er) => { done = true; console.error('[slice] 最初の相手を作れなかった', er); });
     const s0 = R.combat.start; R.combat.start = (...a) => { if (done) return s0(...a); L.loadInfo.enemyWait = true; if (R.seamOn) { const go = () => s0(...a); L.enemyP.then(go, go); return; }   /* 継ぎ目なく（P2、docs/128）：板で覆わず、走りを続けたまま相手ができるのを待つ */ wipeStart(() => L.enemyP, () => s0(...a)); }; }
   // docs/121 A-17：タイトルの間に、まだ組んでいない材質（効果・後処理の外の物・隠れている人物の部品）を並列で組んでおく（KHR_parallel_shader_compile）。描かないので画は変わらない
   if (!Q.has('autostart') && !(D0 > 0) && renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) Promise.resolve(L.enemyP).then(() => {   /* 並列の組み立てが無い端末では先に組まない（同期で組むとタイトルの画が止まる＝前と同じ） */ try { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });

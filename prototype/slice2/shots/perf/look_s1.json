@@ -1,0 +1,48 @@
+{
+ "stage": "1",
+ "hero": {
+  "same": true,
+  "diffSample": 0
+ },
+ "fights": [
+  {
+   "ei": 0,
+   "poncho": {
+    "same": true,
+    "diffSample": 0
+   }
+  },
+  {
+   "ei": 1,
+   "poncho": {
+    "same": true,
+    "diffSample": 0
+   }
+  },
+  {
+   "ei": 2,
+   "poncho": {
+    "same": true,
+    "diffSample": 0
+   }
+  }
+ ],
+ "errs": [
+  [],
+  []
+ ],
+ "frames": [
+  {
+   "mean": 0.068,
+   "px30": 221
+  },
+  {
+   "mean": 0.057,
+   "px30": 178
+  },
+  {
+   "mean": 0.054,
+   "px30": 168
+  }
+ ]
+}
