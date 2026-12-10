@@ -175,7 +175,7 @@
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
     q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
     restart: [0, 5, 10],
-    terrain: { fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
+    terrain: { camLook: { up: 1.6, lift: 0.5, ahead: 0.3 },   /* 構図：見る先を 1.6m 上げ、カメラを 0.5m 上げる（下る先の海と谷を画の上 1/3 に） */ fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
       { k: 'flat', len: 40 }, { k: 'flat', len: 150, fight: 0 },                                  // 尾根の道
       { k: 'slope', len: 30, g: -0.12 },                                                             // 峠から下り始め（町と海が見える）
       { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段
