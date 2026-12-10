@@ -443,7 +443,7 @@ function attachLook(C, ctx) {
     return pr;
   };
   C.prelook = (lk) => Promise.resolve(C.setLook(lk || 'plain', { slice: true })).catch(() => {});
-  C.wear = (lk) => { C.setLook(lk || 'plain'); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける
+  C.wear = (lk, key) => { C.setLook(lk || 'plain', key ? { kumi: key } : undefined); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
   let lastT = 0, lastN = '';

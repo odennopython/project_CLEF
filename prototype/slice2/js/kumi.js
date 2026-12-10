@@ -39,7 +39,7 @@ export const TYPES = {
     parts: [['dou', { col: 0x2f2c3f, obi: 0xe8e4ea, bust: 1 }], ['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x4a4060, r0: 0.05, r1: 0.06, len: 1.9 }]] },
   // ── 宮守 ──
   ishidan: { face: 1, name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
-    parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
+    parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6, seg: 14 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
   // 宮守（形：縦に高い頭＋四角く広い裾。苔・胡粉・墨）。S6 の主
   hoko: { face: 1, name: '鉾持ち', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_hoko', build: [1.0, 1.03, 1.0],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['eboshi', { col: 0x24222a, h: 0.24 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.062, w1: 0.13, len: 1.7, cuff: 0x4b5240, open: 1 }]] },
@@ -252,10 +252,10 @@ const PARTS = {
   },
   // 面：顔の全面を覆う。阿＝口が開く（暗い口）、吽＝口を閉じた一本の線
   mask({ R, s, hd, push }, o) {
-    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.12 * s, y1 = HC.y + 0.055 * s, N = 7, M = 12, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.line), cm = new THREE.Color(0x5a1a1a);
-    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), rad = HS * lerp(0.62, 0.86, Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5)) + 0.012 * s;
-      for (let k = 0; k <= M; k++) { const a = lerp(-1.15, 1.15, k / M), x = HC.x + Math.sin(a) * rad * 0.92, z = HC.z + 0.01 * s + Math.cos(a) * rad * 0.9 + (Math.abs(a) < 0.25 && t > 0.35 && t < 0.6 ? 0.012 * s : 0); P.push(x, y, z);
-        const eye = Math.abs(t - 0.62) < 0.07 && Math.abs(Math.abs(a) - 0.42) < 0.17, mouth = o.mouth === 'open' ? (t < 0.3 && t > 0.1 && Math.abs(a) < 0.4) : (Math.abs(t - 0.2) < 0.03 && Math.abs(a) < 0.4), brow = Math.abs(t - 0.78) < 0.05 && Math.abs(Math.abs(a) - 0.4) < 0.2;
+    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.165 * s, y1 = HC.y + 0.06 * s, N = 8, M = 12, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.line), cm = new THREE.Color(0x5a1a1a);
+    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), rad = HS * lerp(0.5, 0.8, Math.pow(Math.sin(t * Math.PI), 0.6)) + 0.012 * s;   // 卵形（顎と額で細い）
+      for (let k = 0; k <= M; k++) { const a = lerp(-1.05, 1.05, k / M), x = HC.x + Math.sin(a) * rad * 0.86, z = HC.z + 0.012 * s + Math.cos(a) * Math.max(rad, HS * 0.7) * 0.9 + (Math.abs(a) < 0.25 && t > 0.35 && t < 0.6 ? 0.012 * s : 0); P.push(x, y, z);
+        const eye = Math.abs(t - 0.7) < 0.075 && Math.abs(Math.abs(a) - 0.4) < 0.2, mouth = o.mouth === 'open' ? (t < 0.36 && t > 0.18 && Math.abs(a) < 0.42) : (Math.abs(t - 0.27) < 0.03 && Math.abs(a) < 0.42), brow = Math.abs(t - 0.84) < 0.05 && Math.abs(Math.abs(a) - 0.4) < 0.22;
         (mouth ? (o.mouth === 'open' ? cm : c1) : eye || brow ? c1 : c0).toArray(C, C.length); } }
     for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = i * (M + 1) + k, b = a + 1, c = a + M + 1, d = c + 1; I.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, 'head');
@@ -303,7 +303,7 @@ const PARTS = {
   // ニッカ：腿から膝で大きく膨らみ、脛で締まる。腰の帯でつなぐ。膝の前後で上腿と下腿の骨に重みを分ける
   nikka(ctx, o) { legWear(ctx, o, (t) => (t < 0.52 ? lerp(0.092, 0.148, sm(0.0, 0.5, t)) : t < 0.74 ? lerp(0.148, 0.064, sm(0.52, 0.74, t)) : lerp(0.064, 0.057, sm(0.74, 0.96, t))), 0.94, { bulge: 1, folds: 7 }); },
   // 袴：腰から足首へ広がる。前の襞の線は濃い色の帯
-  hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 6, seg: 16 }); },
+  hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 6, seg: o.seg || 16 }); },
   // 裁着：膝の上は広く、膝の下は脚絆で細い
   tattsuke(ctx, o) { legWear(ctx, o, (t) => (t < 0.48 ? lerp(0.1, 0.13, sm(0, 0.45, t)) : t < 0.58 ? lerp(0.13, 0.06, sm(0.48, 0.58, t)) : 0.057), 0.94, { folds: 4, seg: 12 }); },
 };
