@@ -47,7 +47,7 @@ export const STAGE7X = {
 // const K = makeRoofKit({ B, WH, mulberry, WIDE, wide: true, seed })：B.p へ足す。x は「広げた後の座標」（wide: false なら写さない）。高低差のステージで頂点ごとに沿うよう、進む向きは 1.5m 以下に割る。
 //   K.marugawara(x0, x1, za, zb, { y＝背の高さ 0, pitch＝列の間隔 0.4, k＝明るさ, h＝背の高さ 0.036, stat })：平瓦の溝の地と、丸い背の丸瓦の列（進む向き z）。差し替え・茶み・苔・欠けを数 % 混ぜる
 //   K.noshi(x0, x1, za, zb, { y, k, col })：熨斗瓦 3 段と冠（進む向きに通る棟）／ K.onigawara(x0, x1, z, { y, k })：棟の端の鬼瓦
-//   K.slope(s, xa, ya, xb, yb, za, zb, { k, col＝地の色（無ければ ROOF_COL）, pitch＝畝の間隔 0.3, cx＝棟の横の位置 0 })：横へ下がる瓦の面（s＝±1 の側）と、斜面を下る丸瓦の畝 0.3m ごと
+//   K.slope(s, xa, ya, xb, yb, za, zb, { k, col＝地の色（無ければ ROOF_COL）, pitch＝畝の間隔 0.3, cx＝棟の横の位置 0, face＝'keep' で直す前の向き（既定は表を上へ） })：横へ下がる瓦の面（s＝±1 の側）と、斜面を下る丸瓦の畝 0.3m ごと
 export const ROOF_COL = { TILE: [0.25, 0.27, 0.31], TILE2: [0.32, 0.34, 0.38], RIDGE: [0.36, 0.38, 0.43] };
 export function makeRoofKit({ B, WH, mulberry, WIDE, wide = true, seed = 5150708, rand }) {
   const r = rand || mulberry(seed), { TILE, TILE2, RIDGE } = ROOF_COL;
@@ -74,7 +74,11 @@ export function makeRoofKit({ B, WH, mulberry, WIDE, wide = true, seed = 5150708
   const noshi = (x0, x1, za, zb, o = {}) => { const y = o.y || 0, k = o.k || 1, d = Math.abs(x1 - x0), sg = x1 > x0 ? 1 : -1, ix = (t) => x0 + sg * t, RIDGE = o.col || ROOF_COL.RIDGE;
     boxL(x0, y - 0.06, zb, x1, y + 0.12, za, vary(RIDGE, k * 0.8)); boxL(ix(0.03), y + 0.12, zb, ix(d - 0.03), y + 0.22, za, vary(RIDGE, k * 0.95)); boxL(ix(0.07), y + 0.22, zb, ix(d - 0.07), y + 0.31, za, vary(RIDGE, k * 1.25)); };
   const onigawara = (x0, x1, z, o = {}) => { const y = o.y || 0, sg = x1 > x0 ? 1 : -1, RIDGE = o.col || ROOF_COL.RIDGE; box(x0 - sg * 0.02, y - 0.06, z - 0.09, x1 + sg * 0.05, y + 0.62, z + 0.09, vary(RIDGE, 0.72)); box(x0 + sg * 0.05, y + 0.62, z - 0.07, x1 - sg * 0.02, y + 0.74, z + 0.07, vary(RIDGE, 0.62)); };
-  const slope = (s, xa, ya, xb, yb, za, zb, o = {}) => { const k = o.k || 1, TILE = o.col || ROOF_COL.TILE, TILE2 = o.col ? o.col.map((v) => v * 1.25) : ROOF_COL.TILE2, PT = o.pitch || 0.3, cx = o.cx || 0;
+  // 面の向き：どの面も表を上（縦の面は手前 +z）へ向け直す（材質は片面。三角形は同じ）。face: 'keep' で直す前の向き（畝の上の面が下向き＝描かれない）
+  const quadK = quad, quadLK = quadL, upN = (a, b, d) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]]; return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; };
+  const quadUp = (a, b, c, d, col) => { const n = upN(a, b, d), flip = Math.abs(n[1]) > 1e-6 * Math.hypot(...n) * 10 ? n[1] < 0 : n[2] < 0; return flip ? quad(a, d, c, b, col) : quad(a, b, c, d, col); };
+  const quadLUp = (pa, pb, za, zb, col) => { const n = Math.max(1, Math.ceil((za - zb) / 1.5)); for (let i = 0; i < n; i++) { const a = za - (za - zb) * i / n, b = za - (za - zb) * (i + 1) / n; quadUp([pa[0], pa[1], a], [pb[0], pb[1], a], [pb[0], pb[1], b], [pa[0], pa[1], b], col); } };
+  const slope = (s, xa, ya, xb, yb, za, zb, o = {}) => { const k = o.k || 1, TILE = o.col || ROOF_COL.TILE, TILE2 = o.col ? o.col.map((v) => v * 1.25) : ROOF_COL.TILE2, PT = o.pitch || 0.3, cx = o.cx || 0, quad = o.face === 'keep' ? quadK : quadUp, quadL = o.face === 'keep' ? quadLK : quadLUp;   /* 前は畝の上の面が下を向き、片面の材質で描かれていなかった（2026-12-10 に見つけた）。'keep' で前の向き */
     if (s > 0) quadL([(cx + s * xa), ya], [(cx + s * xb), yb], za, zb, vary(TILE, k * 0.95)); else quadL([(cx + s * xb), yb], [(cx + s * xa), ya], za, zb, vary(TILE, k * 0.95));
     for (let z = za - PT / 2; z > zb + 0.1; z -= PT) { const w = 0.055, h = 0.06, c = vary(TILE2, k * (0.94 + 0.12 * r())), xa2 = xa + 0.05, ya2 = ya + (yb - ya) * 0.05 / (xb - xa) + h, yb2 = yb + h;
       const A = [(cx + s * xa2), ya2, z + w], Bq = [(cx + s * xb), yb2, z + w], C = [(cx + s * xb), yb2, z - w], D = [(cx + s * xa2), ya2, z - w];

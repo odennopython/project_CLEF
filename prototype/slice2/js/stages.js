@@ -228,7 +228,7 @@
       { k: 'slope', len: 70, g: 0.05, fight: 3 },
       { k: 'flat', len: 10 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 12, g: 0.05 }, { k: 'step', dh: 1.6 },   // 組 5 の前の谷：甍の波 → 上の屋根へ跳び上がる段
       { k: 'slope', len: 70, g: 0.03, fight: 4 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 80, g: 0.07, fight: 5 }, { k: 'slope', len: 8, g: 0.03 }, { k: 'slope', len: 20, g: -0.04 }, { k: 'flat', len: 6 },   // 組 6 峠越え：急な上り → 棟 → 向こうの緩い斜面（組がずれて帯の外で戦っても、相手が棟の向こうに隠れない緩さ）
+      { k: 'slope', len: 60, g: 0.07, fight: 5 }, { k: 'slope', len: 18, g: 0.25 }, { k: 'slope', len: 22, g: -0.25 }, { k: 'flat', len: 8 },   // 組 6 峠越え（EB の release:'ridge'、2026-12-10）：帯の先に急な屋根（+0.25 で 18m）→ 棟 → 急な下り（−0.25 で 22m）。相手 3〜5m 先で、上りは相手が +0.8〜1.2m 上（守る）、棟を越えると相手が下（崩す）
       { k: 'slope', len: 70, g: 0.04, fight: 6 }, { k: 'slope', len: 10, g: 0.03 },
       { k: 'flat', len: 70, fight: 7 }, { k: 'slope', len: 10, g: 0.04 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
       { k: 'slope', len: 70, g: 0.05, fight: 8 }, { k: 'slope', len: 10, g: 0.04 },
