@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀無銘むめい500倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
+   "text": "刀無銘むめい500撃破時の玉鋼 ＋1所持1/ 35刀戻る鍛冶場へ"
   },
   "back": true,
   "home": "home",
@@ -24,7 +24,7 @@
   "f": {
    "rows": 0,
    "lead": "",
-   "own": "持っている刀1/ 35",
+   "own": "所持1/ 35",
    "hero": "無銘むめい",
    "unknown": 0,
    "go": [
@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀鉄拵てつごしらえ新しい刀510今の刀より ＋10受ける傷−3%戻るこの刀にするもう 1 回50",
+   "text": "侍刀乱刃みだれば新しい刀520装備中より ＋20斬りの崩し＋6%戻るこの刀にするもう 1 回50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 9,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,32 +105,32 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "kagerou",
+   "id": "shigure",
    "tier": 1,
-   "name": "陽炎",
+   "name": "時雨",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "kagerou",
-  "heroSw": "kagerou",
+  "eq": "shigure",
+  "heroSw": "shigure",
   "mods": {
-   "id": "kagerou",
+   "id": "shigure",
    "tier": 1,
-   "pow": 1.1,
-   "win": 1.07,
+   "pow": 1.09,
+   "win": 1,
    "par": 1,
    "dmg": 1,
    "lab": {},
-   "heal": 0,
+   "heal": 3,
    "tama": 0,
-   "ab": "win",
-   "v": 0.07
+   "ab": "heal",
+   "v": 3
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 95535,
+  "tris": 95555,
   "ok": true,
   "errs": 0
  },
@@ -149,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "nowaki:0"
+   "hayate:1"
   ],
-  "showSec": 3.973,
+  "showSec": 4.714,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -169,12 +169,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定國崩しくにくずし新しい刀650今の刀より ＋150弾きの崩し＋20%戻るこの刀にする",
+  "resText": "国宝刀確定月喰みつきはみ新しい刀640装備中より ＋140被ダメージ−16%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "kunikuzushi"
+    "tsukihami"
    ],
    "btnShown": false,
    "noPick": true
