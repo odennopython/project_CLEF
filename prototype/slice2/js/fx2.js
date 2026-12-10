@@ -1,0 +1,215 @@
+// fx2.js（docs/132）：効果を大胆に。オーナーの実機の指摘（2026-12-10）「剣筋、火花はもっともっと大袈裟に派手に。1 振りで滑らかな剣筋が複数出てもいい。
+//   切られる瞬間の光がダサい。剣筋に貫かれるようにすれば？」を受けた層。fx.js の口を外から包む（fx.js の中身は変えない）。?fx2=0 で前の効果だけに戻る。
+//   (1) 剣筋：主人公と相手の振りごとに、太さ・半径・傾き・遅れの違う滑らかな弧を 2〜4 本重ねて流す。振りの面は刃の先の通り道から求め、カメラへ起こす。
+//       頭は 0.1 秒で振り抜きの先まで走り（終わりで遅くなる＝重さ）、尾は遅れて追い、0.5 秒ほど残る。描く回数 1（12 本の弧を uniform の配列で 1 枚の板に）。
+//       色：主人公＝淡い琥珀（斬れた）／白（弾き）／金（とどめ）。相手＝鋼の藍紫（金・白・紅を使わない。docs/96・docs/121 A-10 の色の言葉の内）。
+//   (2) 火花：弾き・受け・打ち合いの火花を GPU の粒（instancing、加算の板）で大量に足す。位置は頂点シェーダーが時間から決める（毎コマの CPU は 0）。
+//       粒の数・飛ぶ距離・光の残り（長く冷める火の粉）・光の筋（一瞬の放射）、画面の揺れと露出の跳ね。白＝弾き。描く回数 1。
+//   (3) とどめ：一閃の線が相手の体を貫いて画の外まで走り（0.06 秒）、遅れて（0.1 秒）線が体の所で裂けて金の光が開く。光の玉（金のフレア・背の光・横一文字）は出さない。描く回数 1。
+//   (4) 分身に見えた震え（clash.js の震え。毎コマ向きを返す ±1〜3 cm）は clash.js 側で止める（同じ旗）。
+import * as THREE from 'three';
+import { COL } from './fx.js';
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
+export const fx2On = () => { try { return window.RIDE.query.get('fx2') !== '0'; } catch (e) { return true; } };
+
+// 剣筋の組の形（j 本目）：半径の倍・太さ（半径に対する割合）・遅れ（秒）・明るさ・面の傾き（rad）・頭の遅れ（rad）
+const RIB = [
+  { r: 1.00, w: 0.30, d: 0.000, k: 1.00, tilt: 0.00, lag: 0.00 },
+  { r: 1.20, w: 0.13, d: 0.030, k: 0.75, tilt: 0.10, lag: 0.10 },
+  { r: 0.80, w: 0.10, d: 0.055, k: 0.60, tilt: -0.12, lag: 0.18 },
+  { r: 1.38, w: 0.06, d: 0.085, k: 0.45, tilt: 0.20, lag: 0.28 },
+];
+// 振りの種類ごと：本数・半径の倍・振り抜きの総角（rad）・頭の走る時間・残る時間・色
+const KIND = {
+  swing: { n: 4, rs: 1.15, sweep: 3.0, run: 0.11, life: 0.52, col: [7.4, 5.4, 3.0] },
+  big: { n: 4, rs: 1.3, sweep: 3.6, run: 0.14, life: 0.6, col: [7.8, 5.8, 3.2] },
+  kill: { n: 4, rs: 1.4, sweep: 3.4, run: 0.10, life: 0.7, col: [9.0, 5.6, 1.6] },
+  parry: { n: 2, rs: 0.9, sweep: 1.9, run: 0.07, life: 0.28, col: [8.0, 7.8, 7.4] },
+  foe: { n: 3, rs: 1.05, sweep: 2.7, run: 0.12, life: 0.48, col: [2.6, 1.9, 6.2] },   // 藍紫が白へ飛ばない明るさ（白は弾きの色）
+};
+const NS = 12, SEG = 48;
+
+export function installFx2(o) {
+  const { fx, cam, FE, ride, camera } = o; if (!fx || !fx.group || fx.fx2) return null;
+  const on = fx2On(); const X = { on, stat: { ribbons: 0, sparks: 0, pierce: 0, sets: 0 } }; fx.fx2 = X;
+  if (!on) return X;
+  const group = fx.group;
+  // ───── (1) 剣筋：12 本の弧を 1 枚に ─────
+  const uC = [], uU = [], uW = [], uK = []; for (let i = 0; i < NS; i++) { uC.push(new THREE.Vector4()); uU.push(new THREE.Vector4()); uW.push(new THREE.Vector4()); uK.push(new THREE.Vector4()); }
+  const gR = new THREE.BufferGeometry(), nv = NS * SEG * 2, aR = new Float32Array(nv * 3), idx = [];
+  for (let r = 0; r < NS; r++) for (let i = 0; i < SEG; i++) for (let v = 0; v < 2; v++) { const k = ((r * SEG + i) * 2 + v) * 3; aR[k] = r; aR[k + 1] = i / (SEG - 1); aR[k + 2] = v; }
+  for (let r = 0; r < NS; r++) for (let i = 0; i < SEG - 1; i++) { const a = (r * SEG + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  gR.setAttribute('position', new THREE.BufferAttribute(aR, 3)); gR.setIndex(idx);
+  const mR = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uC: { value: uC }, uU: { value: uU }, uW: { value: uW }, uK: { value: uK }, uPush: { value: 0.25 } },
+    vertexShader: `uniform vec4 uC[${NS}], uU[${NS}], uW[${NS}], uK[${NS}]; uniform float uPush; varying vec2 vA; varying vec4 vK;
+      void main(){ int r = int(position.x + 0.5); vec4 C = uC[r], U = uU[r], W = uW[r], K = uK[r]; float s = position.y, v = position.z; vA = vec2(s, v); vK = K;
+        if (K.w <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float a = mix(U.w, W.w, s), prof = pow(s, 0.7) * (1.0 - 0.75 * smoothstep(0.9, 1.0, s)), rr = C.w - v * K.w * prof;   /* 三日月：頭の少し手前が一番太く、尾は尖る。頭は丸く細る */
+        vec3 p = C.xyz + (U.xyz * cos(a) + W.xyz * sin(a)) * rr; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        float zv = gl_Position.w + uPush; gl_Position.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * gl_Position.w; }`,
+    fragmentShader: `varying vec2 vA; varying vec4 vK; void main(){ float s = clamp(vA.x, 0.0, 1.0), v = clamp(vA.y, 0.0, 1.0);
+      float edge = exp(-pow(v / 0.07, 2.0)), core = exp(-pow((v - 0.05) / 0.16, 2.0)), body = exp(-v * 2.6) * 0.32 * (1.0 - v);   /* 外の縁に鋭い白い線、内へ柔らかい光の膜 */
+      float along = pow(s, 1.6) * smoothstep(0.0, 0.08, s), head = smoothstep(0.72, 1.0, s);
+      float m = max(vK.r, max(vK.g, vK.b)); vec3 hot = vec3(m, m * 0.97, m * 0.9);
+      vec3 c = mix(vK.rgb, hot, clamp(edge * 0.85 + head * 0.5, 0.0, 1.0)) * (edge * 1.5 + core * 0.7 + body) * along;
+      gl_FragColor = vec4(c, 0.0); }`,
+  }, ADD));
+  const ribbon = new THREE.Mesh(gR, mR); ribbon.frustumCulled = false; ribbon.renderOrder = 21; ribbon.visible = false; group.add(ribbon);
+  // 組（1 回の振り）：最大 3 組 × 4 本
+  const sets = [0, 1, 2].map((i) => ({ i, on: false, age: 0, kind: null, n: 0, c: V(), u: V(), w: V(), n0: V(), R: 1, a0: 0, aCur: 0, a1: 0, col: new THREE.Color(), hot: 0, k: 1, j: [0, 1, 2, 3].map(() => ({ u: V(), w: V() })) }));
+  let setI = 0;
+  const _n = V(), _u = V(), _w = V(), _r0 = V(), _r1 = V(), _cr = V(), _cv = V(), _cl = V(), _t = V();
+  const SAMP = 40;
+  const mkTrack = () => ({ on: false, who: null, until: 0, kind: 'swing', n: 0, P: new Float32Array(SAMP * 3), acc: 0, last: V(), set: null, id: null });
+  const tH = mkTrack(), tE = mkTrack(); let clock = 0;
+  const startTrack = (T, who, kind, dur, id) => { T.on = true; T.who = who; T.kind = kind; T.until = clock + dur; T.n = 0; T.acc = 0; T.set = null; T.id = id; };
+  const rel = (who, out) => { ride.worldToLocal(who.tip(_t)); ride.worldToLocal(who.chest(out)); out.subVectors(_t, out); return out; };   // 刃の先 − 胸（乗り物の座標）
+  const spawn = (T) => {   // 刃の先の通り道から振りの面を求め、組を流す
+    const P = T.P, n = T.n; if (n < 3) return null; const K = KIND[T.kind] || KIND.swing;
+    _n.set(0, 0, 0); for (let i = 0; i + 1 < n; i++) { _r0.fromArray(P, i * 3); _r1.fromArray(P, i * 3 + 3); _n.add(_cr.crossVectors(_r0, _r1)); }
+    if (_n.lengthSq() < 1e-8) return null; _n.normalize();
+    const S = sets[setI++ % sets.length]; T.who.chest(_cl); ride.worldToLocal(S.c.copy(_cl));
+    camera.getWorldPosition(_cv); ride.worldToLocal(_cv); _cv.sub(S.c).normalize(); _n.addScaledVector(_cv, (_n.dot(_cv) >= 0 ? 1 : -1) * 0.9).normalize();   // 面をカメラへ起こす（読める弧に）
+    _u.fromArray(P, 0); _u.addScaledVector(_n, -_u.dot(_n)); if (_u.lengthSq() < 1e-8) return null; _u.normalize(); _w.crossVectors(_n, _u);
+    let sweep = 0, prev = 0, Rs = 0; for (let i = 0; i < n; i++) { _r0.fromArray(P, i * 3); const a = Math.atan2(_r0.dot(_w), _r0.dot(_u)); let d = a - prev; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (i) sweep += d; prev = a; Rs += Math.hypot(_r0.dot(_u), _r0.dot(_w)); }
+    if (sweep < 0) { _n.negate(); _w.negate(); sweep = -sweep; }
+    S.R = Math.max(0.7, Math.min(1.75, Rs / n * K.rs)); S.a0 = -0.25; S.aCur = sweep; S.a1 = Math.max(sweep + 0.7, K.sweep);
+    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); S.on = true; S.age = 0; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K;
+    for (let j = 0; j < 4; j++) { const J = S.j[j], tl = RIB[j].tilt; J.u.copy(_u); J.w.copy(_w).multiplyScalar(Math.cos(tl)).addScaledVector(_n, Math.sin(tl)).normalize(); }   // 面を少しずつ傾ける＝重ならず、束になる
+    X.stat.sets++; X.stat[T.kind] = (X.stat[T.kind] || 0) + 1; return S; };
+  const track = (T, rdt) => { if (!T.on) return; const who = T.who; if (!who || !who.tip || !who.chest || (who.root && !who.root.visible)) { T.on = false; return; }
+    rel(who, _r0); if (T.n === 0 || _r0.distanceToSquared(T.last) > 1e-4) { if (T.n > 0) { _r1.copy(T.last); const l0 = _r0.length(), l1 = _r1.length(); if (l0 > 1e-3 && l1 > 1e-3) T.acc += Math.acos(Math.max(-1, Math.min(1, _r0.dot(_r1) / (l0 * l1)))); }
+      if (T.n < SAMP) { _r0.toArray(T.P, T.n * 3); T.n++; } T.last.copy(_r0); }
+    if (!T.set && T.acc >= 0.85) { T.set = spawn(T); if (T.set) T.on = false; }
+    else if (clock > T.until) { if (!T.set && T.acc >= 0.4) T.set = spawn(T); T.on = false; } };
+  const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ribTick = (rdt) => { let any = false, slot = 0;
+    for (const S of sets) { if (S.on) { S.age += rdt; if (S.age > S.K.life + 0.12) S.on = false; }
+      for (let j = 0; j < 4; j++, slot++) { const K4 = uK[slot]; if (!S.on || j >= S.n) { K4.w = 0; continue; } const RB = RIB[j], t = S.age - RB.d, K = S.K;
+        if (t < 0 || t > K.life) { K4.w = 0; continue; } any = true;
+        const run = Math.min(1, t / K.run), eo = 1 - Math.pow(1 - run, 3), aH = Math.max(S.aCur - RB.lag, S.a0 + 0.2) + (S.a1 - RB.lag * 0.5 - Math.max(S.aCur - RB.lag, S.a0 + 0.2)) * eo;   // 頭：今の刃の角から振り抜きの先まで（終わりで遅くなる）
+        const tt = smooth(0.0, 1.0, (t - K.run * 0.6) / (K.life - K.run * 0.6)), aT = Math.min(aH - 0.03, S.a0 - RB.lag + (S.a1 - S.a0) * tt * tt);   // 尾：遅れて追い、最後に頭へ追いつく
+        const J = S.j[j], R = S.R * RB.r, fade = 1 - smooth(K.life * 0.55, K.life, t), flash = 1 + 0.8 * Math.exp(-t / 0.05) + 0.9 * S.hot * Math.exp(-S.age / 0.12);
+        uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH);
+        const kk = RB.k * S.k * fade * flash * fx.gain; K4.set(S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w); } }
+    ribbon.visible = any; if (any) X.stat.ribbons++; };
+
+  // ───── (2) 火花：GPU の粒 ─────
+  const NP = 1536, gP = new THREE.InstancedBufferGeometry(); gP.instanceCount = NP;
+  gP.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); gP.setIndex([0, 1, 2, 1, 3, 2]);
+  const iA = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), iB = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), iC = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4);
+  for (const a of [iA, iB, iC]) a.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1;   // 寿命 −1＝空き
+  const IATT = [iA, iB, iC]; gP.setAttribute('iA', iA); gP.setAttribute('iB', iB); gP.setAttribute('iC', iC);
+  const mP = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 } },
+    vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uDpr, uG; uniform vec2 uRes; varying vec4 vC; varying vec2 vS; varying float vU;
+      vec3 at(float t, float k, float g){ float f = (1.0 - exp(-k * t)) / k; vec3 p = iA.xyz + iB.xyz * f; p.y -= g * (t / k - f / k); if (p.y < 0.015) p.y = 0.015 + (0.015 - p.y) * 0.3; return p; }
+      void main(){ float t = uT - iA.w, life = iB.w; vC = iC; vS = position.xy; vU = 0.0;
+        if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float big = step(0.017, iC.w), ray = step(iC.w, 0.0035), k = ray > 0.5 ? 1.0 : big > 0.5 ? 1.4 : 2.6, g = ray > 0.5 ? 0.0 : big > 0.5 ? 6.0 : 9.0;   /* 光の筋（細い）・火の粉（大）・火花（中） */
+        vec3 p = at(t, k, g), q = at(max(0.0, t - (ray > 0.5 ? 0.05 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
+        vec4 a = projectionMatrix * modelViewMatrix * vec4(q, 1.0), b = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
+        vec4 c = mix(a, b, position.y); float w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (ray > 0.5 ? 1.2 : 1.8)), 0.0, uRes.y * 0.012);
+        c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; gl_Position = c; vU = t / life; }`,
+    fragmentShader: `uniform float uG; varying vec4 vC; varying vec2 vS; varying float vU; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
+      float m = max(vC.r, max(vC.g, vC.b)), hot = 1.0 - smoothstep(0.0, 0.22, vU); vec3 cool = vC.b > vC.r ? vec3(0.45, 0.65, 1.0) : vec3(1.0, 0.62, 0.32);
+      vec3 col = mix(vC.rgb * mix(vec3(1.0), cool, smoothstep(0.25, 1.0, vU)), vec3(m, m * 0.96, m * 0.88), hot);   /* 生まれは白熱 → 色 → 冷めて暖（白の弾きは淡い金へ）・冷（青白は藍へ） */
+      float fade = pow(1.0 - vU, 1.4) * (0.75 + 0.25 * sin(vU * 40.0 + vC.a * 3000.0)) * (vC.a < 0.0035 ? 1.0 : mix(0.35, 1.0, smoothstep(0.0, 0.08, vU)));   /* 生まれた直後は暗め（重なって玉にならない）。光の筋は最初から明るい */
+      gl_FragColor = vec4(col * e * e * mix(0.35, 1.0, hy) * fade * uG, 0.0); }`,
+  }, ADD));
+  const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; parts.renderOrder = 20; parts.visible = false; group.add(parts);
+  let pI = 0, lastBurst = -9, pLo = NP, pHi = -1;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const _d = V(), _ax = V(), _lp = V(), _q = V();
+  const put = (lp, vx, vy, vz, life, r, g, b, w) => { const i = pI++ % NP, k = i * 4; iA.array[k] = lp.x; iA.array[k + 1] = lp.y; iA.array[k + 2] = lp.z; iA.array[k + 3] = clock - 0.012;
+    iB.array[k] = vx; iB.array[k + 1] = vy; iB.array[k + 2] = vz; iB.array[k + 3] = life; iC.array[k] = r; iC.array[k + 1] = g; iC.array[k + 2] = b; iC.array[k + 3] = w; pLo = Math.min(pLo, i); pHi = Math.max(pHi, i); X.stat.sparks++; };
+  // 爆ぜる：pos は世界、axis は二人を結ぶ向き（扇はこれに直角に開く）
+  const burst = (pos, n, col, o = {}) => { ride.worldToLocal(_lp.copy(pos)); const sp = o.speed || 11, life = o.life || 0.75, ax = o.axis ? _ax.copy(o.axis).normalize() : null;
+    for (let i = 0; i < n; i++) { _d.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); if (_d.lengthSq() < 1e-4) _d.set(0, 1, 0); _d.normalize(); if (ax) _d.addScaledVector(ax, -_d.dot(ax) * 0.7); _d.y += 0.28; _d.normalize();
+      const u = Math.random(), big = u < 0.14, ray = !big && u > 0.92, s = ray ? rnd(22, 34) : big ? rnd(3, 7) * (o.emb || 1) : sp * rnd(0.35, 1.25), lf = ray ? rnd(0.10, 0.18) : big ? rnd(0.9, 1.5) * life : rnd(0.45, 1.0) * life, b = ray ? 1.3 : big ? rnd(0.5, 0.8) : rnd(0.7, 1.4);
+      const o0 = ray ? rnd(0.05, 0.3) : rnd(0.03, 0.22); _q.copy(_lp).addScaledVector(_d, o0);   // 生まれの所を少し散らす（接点に白い玉を作らない）
+      put(_q, _d.x * s, _d.y * s, _d.z * s, lf, col[0] * b, col[1] * b, col[2] * b, ray ? 0.003 : big ? rnd(0.019, 0.03) : rnd(0.006, 0.013)); }
+    lastBurst = clock; parts.visible = true; };
+  // 線に沿って散らす（とどめの裂け目から）
+  const along = (a, b, n, col) => { for (let i = 0; i < n; i++) { const s = Math.pow(Math.random(), 1.0); _q.lerpVectors(a, b, 0.5 + (s - 0.5) * (Math.random() < 0.7 ? 0.35 : 1)); _d.set(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).normalize(); const sp = rnd(1.2, 5.5), big = Math.random() < 0.3;
+      put(_q, _d.x * sp, _d.y * sp, _d.z * sp, big ? rnd(0.9, 1.6) : rnd(0.4, 0.9), col[0] * rnd(0.6, 1.2), col[1] * rnd(0.6, 1.2), col[2] * rnd(0.6, 1.2), big ? rnd(0.018, 0.026) : rnd(0.006, 0.011)); }
+    lastBurst = clock; parts.visible = true; };
+
+  // ───── (3) とどめの貫く一閃 ─────
+  const PN = 40, gL = new THREE.BufferGeometry(), aL = new Float32Array(PN * 2 * 3), iL = [];
+  for (let i = 0; i < PN; i++) for (let v = 0; v < 2; v++) { const k = (i * 2 + v) * 3; aL[k] = i / (PN - 1); aL[k + 1] = v * 2 - 1; }
+  for (let i = 0; i < PN - 1; i++) { const a = i * 2; iL.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  gL.setAttribute('position', new THREE.BufferAttribute(aL, 3)); gL.setIndex(iL);
+  const mL = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, depthTest: false, uniforms: { uA: { value: V() }, uB: { value: V() }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uT: { value: 0 }, uMid: { value: 0.4 }, uGold: { value: new THREE.Color(9.0, 5.4, 1.5) }, uG: { value: 1 } },
+    vertexShader: `uniform vec3 uA, uB; uniform vec2 uRes; uniform float uDpr, uT, uMid; varying float vS, vD, vHW, vCr;
+      float crack(float s){ float open = smoothstep(0.10, 0.17, uT) * (1.0 - smoothstep(0.22, 0.75, uT)); return open * exp(-pow((s - uMid) / 0.17, 2.0)); }
+      void main(){ float s = position.x, sd = position.y; vS = s; vec4 a = projectionMatrix * modelViewMatrix * vec4(uA, 1.0), b = projectionMatrix * modelViewMatrix * vec4(uB, 1.0);
+        if (a.w < 0.05) a = mix(a, b, (0.05 - a.w) / max(b.w - a.w, 1e-3)); if (b.w < 0.05) b = mix(b, a, (0.05 - b.w) / max(a.w - b.w, 1e-3));   /* カメラの後ろへ抜ける端は手前で切る */
+        vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(1.0, 0.0), nn = vec2(-tn.y, tn.x);
+        vec4 c = mix(a, b, s); float cr = crack(s); vCr = cr; float hw = uDpr * (9.0 + 26.0 * cr) + uRes.y * 0.006 * cr; vHW = hw; vD = sd * hw;
+        c.xy += nn * sd * hw / uRes * 2.0 * c.w; gl_Position = c; }`,
+    fragmentShader: `uniform float uT, uMid, uDpr, uG; uniform vec3 uGold; varying float vS, vD, vHW, vCr; void main(){ float d = abs(vD) / uDpr;
+      float head = smoothstep(0.0, 0.06, uT), tail = smoothstep(0.30, 0.62, uT); if (vS > head * 1.02 || vS < tail * 1.02 - 0.02) discard;   // 頭が 0.06 秒で走り抜け、0.3 秒から端から消える
+      float near = exp(-pow((vS - uMid) / 0.25, 2.0)), ends = smoothstep(0.0, 0.08, vS) * smoothstep(0.0, 0.08, 1.0 - vS);
+      float core = exp(-d * d / 1.6) * (2.6 + 3.0 * near) * (1.0 - smoothstep(0.4, 0.7, uT)), glow = exp(-d / 3.5) * 0.55 * (0.5 + near), cr = vCr * (exp(-d * d / (vHW * vHW / uDpr / uDpr * 0.06)) * 3.0 + exp(-d / (vHW / uDpr * 0.3)) * 0.35);   /* 裂け目＝細長い切れ目（丸い光にしない） */
+      float hot = exp(-pow((vS - head) / 0.03, 2.0)) * (1.0 - head * 0.6);   /* 走っている頭の白い閃き */
+      vec3 c = vec3(1.0, 0.96, 0.88) * (core + hot * 4.0 + vCr * exp(-d * d / 3.0) * 3.0) * 2.4 + uGold * (glow * 0.6 + cr);
+      gl_FragColor = vec4(c * ends * uG, 0.0); }`,
+  }, ADD));
+  const pierce = new THREE.Mesh(gL, mL); pierce.frustumCulled = false; pierce.renderOrder = 25; pierce.visible = false; group.add(pierce);
+  const PI = { on: false, t: 0, sparked: false, a: V(), b: V(), at: -9 };
+  const _pa = V(), _pb = V(), _dl = V();
+  const pierceGo = (center, dir) => { _dl.copy(dir); _dl.y = 0; if (_dl.lengthSq() < 1e-6) _dl.set(1, 0, 0); _dl.normalize(); if (Math.random() < 0.5) _dl.negate(); _dl.y = -0.5; _dl.normalize();   // 袈裟（斜め下へ）に体を通る
+    _pa.copy(center).addScaledVector(_dl, -2.6); _pb.copy(center).addScaledVector(_dl, 5.0); ride.worldToLocal(PI.a.copy(_pa)); ride.worldToLocal(PI.b.copy(_pb));
+    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.at = clock; pierce.visible = true; X.stat.pierce++;
+    burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
+  const pierceTick = (rdt) => { if (!PI.on) return; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
+    if (!PI.sparked && PI.t >= 0.12) { PI.sparked = true; _pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.12); _pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.12); along(_pa, _pb, 150, [9.0, 5.6, 1.8]);   // 裂けた所から金の火の粉
+      if (cam) { if (cam.shakeBy) cam.shakeBy(0.16); if (cam.kick) cam.kick(0.5); } if (FE && FE.kick) FE.kick(0.35, 0.18); if (fx.lightAt) { ride.localToWorld(_q.copy(PI.a).lerp(PI.b, 2.6 / 7.6)); fx.lightAt(_q, COL.gold, 0.9, 0.35); } }
+    if (PI.t > 0.8) { PI.on = false; pierce.visible = false; } };
+
+  // ───── fx の口を包む ─────
+  const feelOff = () => { const F = window.RIDE && window.RIDE.feel; return !!(F && !F.hit); };   // ?feel で当たりの層を外した時は足さない（docs/101 の比べを壊さない）
+  const W = (name, fn) => { const f0 = fx[name]; if (typeof f0 !== 'function') return; const g = function (...a) { return fn(f0, this, a); }; fx[name] = g; };
+  const PARRY_N = { parry: 240, perfect: 420, clang: 150, ice: 190, dull: 70, gold: 140, amber: 110 };
+  const PCOL = { parry: [8.4, 8.2, 7.8], perfect: [9.0, 8.8, 8.2], clang: [8.4, 7.0, 5.0], ice: [4.4, 6.4, 9.0], dull: [6.0, 4.6, 3.0], gold: [9.0, 5.6, 1.8], amber: [7.4, 5.6, 3.4], bruise: [3.0, 3.2, 8.0] };
+  W('burst', (f0, me, a) => { const r = f0.apply(me, a); const [pos, oo = {}] = a; if (!pos || (fx.off && fx.off.sparks) || feelOff()) return r; const rp = oo.ramp || 'parry', n = PARRY_N[rp] || Math.round((oo.n || 20) * 1.3), col = PCOL[rp] || PCOL.parry;
+    const pf = rp === 'perfect', strong = rp === 'parry' || pf; burst(pos, n, col, { axis: oo.axis, speed: pf ? 15 : strong ? 12.5 : 9, life: pf ? 0.95 : strong ? 0.8 : 0.6, emb: pf ? 1.4 : 1 });
+    if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1);   // 画面の揺れと露出の跳ね（光の瞬き）
+    return r; });
+  // 主人公の振り：刃の軌跡の始まり（present.js の各技・居合）で、刃の先を追い始める。k（強さ）で種類を分ける
+  W('trailStart', (f0, me, a) => { const r = f0.apply(me, a); const [color, dur = 0.3, k = 1, , , oo = {}] = a; const hero = o.hero; if (!hero || feelOff()) return r;
+    const kind = oo.hot ? 'kill' : k <= 0.3 ? 'parry' : (oo.wide || 0) >= 0.4 ? 'big' : 'swing'; if (kind === 'parry') return r;   // 弾きの刃は短すぎて弧にならない（火花が主役）
+    if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); return r; });
+  // 斬れた（k ≧ 1）：今の組を熱くし、相手の胸から琥珀の火花
+  W('trailTint', (f0, me, a) => { const r = f0.apply(me, a); const [, k = 1] = a; if (feelOff()) return r; const S = tH.set;
+    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
+    else if (S) S.k = 0.55;   // 空振り・弾かれ：弧は残すが暗く
+    return r; });
+  // とどめ：光の一線（finLine、長いもの）を貫く一閃に置き換える。直後の背の光・横一文字・反り返りの金のフレア（光の玉）は出さない
+  W('finLine', (f0, me, a) => { const [center, , dur = 0.9, dir] = a; if (dur <= 0.25 || feelOff()) return f0.apply(me, a); const c = center.isVector3 ? center : null; if (!c) return f0.apply(me, a);
+    pierceGo(c, dir || V(1, 0, 0)); return undefined; });
+  const eat = () => PI.on && clock - PI.at < 0.9;
+  W('backGlow', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
+  W('slash', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
+  W('flare', (f0, me, a) => { const c = a[1]; if (eat() && c === COL.gold) return { m: { material: {} } }; return f0.apply(me, a); });
+  // 毎コマ
+  let foeId = null, killPa = null;
+  W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
+    // 相手の振り：着弾の 0.24 秒前から追う
+    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.24) { foeId = act; startTrack(tE, e, 'foe', 0.4, act); }
+    const pa = S && S.pa; if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
+    track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt);
+    mP.uniforms.uT.value = clock; mP.uniforms.uG.value = fx.gain;
+    if (pHi >= pLo) { for (const at of IATT) { at.clearUpdateRanges(); at.addUpdateRange(pLo * 4, (pHi - pLo + 1) * 4); at.needsUpdate = true; } pLo = NP; pHi = -1; }
+    if (parts.visible && clock - lastBurst > 2.2) parts.visible = false;
+    return r; });
+  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; } return r; });
+  W('clear', (f0, me, a) => { const r = f0.apply(me, a); for (const S of sets) S.on = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; return r; });
+  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = dpr || 1; }
+  if (fx.parts) { const p0 = fx.parts; fx.parts = () => Object.assign(p0(), { 剣筋の束: ribbon, 火花の粒: parts, 貫く一閃: pierce }); }
+  X.burst = burst; X.pierce = pierceGo; X.sets = sets;
+  return X;
+}
