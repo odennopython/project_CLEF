@@ -9,6 +9,7 @@
 //     4. その後で finish する。R.meta がまだ無い・付与で例外が出た時は finish しない（StoreKit が次の起動でもう一度届ける）
 //   返す値：{ ok:true, packId, tama, txid } か { ok:false, packId, reason, message }。reason は
 //     cancelled（取り消し）／pending（承認待ち。承認されたら後から届く）／offline（通信切れ）／failed／unavailable／busy（手続き中）／unknown_pack／web
+//   続きの品（docs/134）：表の行に tama の代わりに cont（数）があれば、R.cont.add(n, 'iap') で渡す（玉鋼は足さない）。has(packId) で表にあるかを返す
 //   出来事（R.bus）：iap:ready、iap:granted { packId, tama, txid, late }（late＝購入の画面の外で届いた物）、iap:error { where, message }
 (function () {
   'use strict';
@@ -31,13 +32,13 @@
 
   if (!NATIVE) {   // Web：口だけ置く
     R.iap = { native: false, state: 'web', packs: [], route: () => null, purchase: (packId) => Promise.resolve({ ok: false, packId, reason: 'web', message: MSG.web }),
-      products: () => Promise.resolve([]), price: () => null, message: (r) => MSG[r] || MSG.failed };
+      products: () => Promise.resolve([]), price: () => null, has: () => false, message: (r) => MSG[r] || MSG.failed };
     return;
   }
 
   const P = CAP.Plugins.PurchasePlugin;
   let packs = [], byPack = {}, byProduct = {}, store = {}, loaded = false, loading = null, pending = null, readyRes, readyP = new Promise((r) => { readyRes = r; });
-  const api = R.iap = { native: true, state: 'init', packs, route: (packId) => api.purchase(packId), purchase, products, price, message: (r) => MSG[r] || MSG.failed, ready: () => readyP };
+  const api = R.iap = { native: true, state: 'init', packs, route: (packId) => api.purchase(packId), purchase, products, price, message: (r) => MSG[r] || MSG.failed, ready: () => readyP, has: (packId) => !!byPack[packId] };
 
   // ── 台帳：付与した取引 ID（消耗型は finish の後は二度と届かないが、finish の前に落ちた時に同じ ID がもう一度届く）──
   function ledger() { try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && o.v === 1 && o.done && typeof o.done === 'object') return o; } catch (e) { /* 壊れていれば作り直す */ } return { v: 1, done: {} }; }
@@ -61,14 +62,14 @@
     const txid = d.transactionIdentifier, pack = byProduct[d.productId], q = Math.max(1, d.quantity | 0 || 1);
     const L = ledger(); let fresh = false, n = 0;
     if (!L.done[txid]) {
-      n = pack.tama * q;
-      try { R.meta.add('tama', n, 'iap'); } catch (e) { warn('付与', e); settle(d.productId, { ok: false, reason: 'failed' }); return; }   // 付与できない＝finish しない
+      n = (pack.cont || pack.tama) * q;   // cont：続きの品（docs/134。R.cont が付与）。無ければ玉鋼
+      try { if (pack.cont) { if (!R.cont) throw new Error('R.cont が無い'); R.cont.add(n, 'iap'); } else R.meta.add('tama', n, 'iap'); } catch (e) { warn('付与', e); settle(d.productId, { ok: false, reason: 'failed' }); return; }   // 付与できない＝finish しない
       L.done[txid] = { p: d.productId, n, t: Date.now() }; saveLedger(L); fresh = true;
     } else n = L.done[txid].n;
     P.finish({ transactionId: txid }).catch((e) => warn('finish', e));   // 失敗しても次の起動でもう一度届き、台帳で弾く
     const mine = !!(pending && pending.productId === d.productId);
-    if (fresh) bus('iap:granted', { packId: pack.packId, tama: n, txid, late: !mine });
-    settle(d.productId, { ok: true, tama: n, txid });
+    if (fresh) bus('iap:granted', Object.assign({ packId: pack.packId, txid, late: !mine }, pack.cont ? { cont: n, tama: 0 } : { tama: n }));
+    settle(d.productId, Object.assign({ ok: true, txid }, pack.cont ? { n, tama: 0 } : { tama: n }));
   }
   // JWS の中身（署名は StoreKit 2 が端末で確かめ済み。ここは取り違えの見張りだけ）
   function consistent(d) {
@@ -142,7 +143,7 @@
   (async () => {
     try {
       const cfg = await fetch('native/iap.json', { cache: 'no-store' }).then((r) => r.json());
-      (cfg.packs || []).forEach((p) => { if (p && p.packId && p.productId && p.tama > 0) { packs.push(p); byPack[p.packId] = p; byProduct[p.productId] = p; } });
+      (cfg.packs || []).forEach((p) => { if (p && p.packId && p.productId && (p.tama > 0 || p.cont > 0)) { packs.push(p); byPack[p.packId] = p; byProduct[p.productId] = p; } });
       await P.addListener('transactionUpdated', onTx);
       await P.init({});
       api.state = 'ready'; readyRes(true); bus('iap:ready', { packs: packs.length });

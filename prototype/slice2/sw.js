@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '0ae49ba707e5';
+const BUILD = '81491ef98f7d';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -25,6 +25,7 @@ const SHELL = [
   'js/clash.js',
   'js/cloth.js',
   'js/combat.js',
+  'js/cont.js',
   'js/core.js',
   'js/dev.js',
   'js/dojo.js',
@@ -98,6 +99,7 @@ const SHELL = [
   'assets/tech/kiri.webp',
   'assets/tech/kuzushi.webp',
   'assets/tech/mawari.webp',
+  'css/cont.css',
   'css/forge.css',
   'css/map.css',
   'css/meta.css',

@@ -931,6 +931,7 @@ function makeSim(o) {
   // 負けた時に戻る戦い：チェックポイント（戦いの番号の昇順。既定は [0]＝最初）のうち、負けた戦い以前で一番近い物
   const restartEi = (ei) => { let t = 0; for (const c of (o.checkpoints || FT.checkpoints || [0])) if (c <= ei && c > t) t = c; return t; };
   S.restartTarget = () => (o.restart ? restartEi(S.ei) : S.ei);
+  S.contTarget = () => { let i = S.ei; while (i > 0 && FT[i - 1].set === FT[S.ei].set) i--; return i; };   // 続きの品（docs/134）：負けた組の 1 人目
   // 風を組の始めに置く（docs/93 §4.3）。o.nowind で切る（測る用）。居合（眼）の間は無風
   function windBegin(calm) {
     const fd = FT[S.ei] || {}, lv = o.nowind ? 0 : (fd.windLv || 0), dir = o.nowind ? 0 : fd.windDir || 0, al = calm ? 0 : dir * (WIND.base + (1 - WIND.base) * lv);
@@ -1115,7 +1116,8 @@ function makeSim(o) {
     let restart = false;
     if (won) { S.ease = 0; if (S.ei >= FT.length - 1 || o.single) { S.done = { won: true }; return; } S.ei++; if (S.teach) S.teach = null; }
     else { S.losses++; if (!o.noEase) S.ease = Math.min(EASE.max, S.ease + 1); if (S.losses > (o.maxLoss === undefined ? 8 : o.maxLoss)) { S.done = { won: false }; return; }
-      if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; } }   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
+      if (S.contNow) { S.contNow = false; S.contUsed = true; S.ei = S.contTarget(); S.conts = (S.conts || 0) + 1; }   // 続きの品（docs/134）：負けた組の 1 人目から。体力は下で満たす（P.P＝0）
+      else if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; if (!S.ei) S.contUsed = false; } }   // 1 戦目へ戻る＝新しい挑戦。続きの品はまた 1 回使える   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
     // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
     const carry = won && S.G && FT[S.ei].foe > 0 && S.G.next >= 0 ? S.G.mem[S.G.cur = S.G.next] : null; if (S.G) S.G.next = -1; if (!carry) S.G = null;   // 囲み：一人斬った後は、決めた待ち手が番になる
@@ -1328,11 +1330,15 @@ function newSim(start) {
 }
 // 負けた後のやり直し（docs/78 §14.4）：倒れた 0.7 秒後から、触れたらすぐその戦いの始めへ（結果の画面を挟まない）。倒れの動きの途中でも受ける
 //   ステージ：負けたら救済なしで戻る戦い（既定は最初のセット）へ。戻る先の人物が今と違えば、暗転の中で用意してから（R.stages.prepare＝main.js）
-const retry = () => { const S = L.S; if (!S || !S.fightOver || S.fightOver.won) return false;
-  const tgt = S.restartTarget(), go = () => { if (L.S !== S) return; L.mode = 'fight'; R.state.phase = 'intro'; S.next(); };
+const retry = (cont) => { const S = L.S; if (!S || !S.fightOver || S.fightOver.won) return false;
+  if (cont === true) { if (!Cm.canCont() || !R.cont || !R.cont.use()) return false; S.contNow = true; }   // 続きの品（docs/134）：負けた組から、すぐ（暗転の用意なし＝同じ相手）
+  const tgt = S.contNow ? S.contTarget() : S.restartTarget(), go = () => { if (L.S !== S) return; L.mode = 'fight'; R.state.phase = 'intro'; S.next(); };
   if (SG && FIGHTS[tgt].key !== FIGHTS[S.ei].key && isF(SG, 'prepare')) { L.mode = 'wipe'; SG.prepare(tgt, go); } else go();
   return true; };
 Cm.retry = retry;
+// 続きの品が使えるか（docs/134）：ステージの遊び（修練・旧の 3 戦は除く）で、負けた直後、この挑戦でまだ使っていない。持ち数は js/cont.js
+Cm.canCont = () => { const S = L.S; return !!(SG && !SG.dojo && S && S.fightOver && !S.fightOver.won && !S.contUsed); };
+Cm.cont = () => retry(true);
 // 模擬の出来事 → 音・R.bus（絵は present.js が 'k' を読む）。**言葉は ui へ送らない**（札・技名・助言は廃止。結果は時間・光・粒・画面・カメラ・音で伝える＝docs/14）
 function onEv(ev) {
   if (L.M) L.M.ev(ev);
