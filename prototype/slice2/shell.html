@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d0a1c">
+<meta name="apple-mobile-web-app-title" content="風切"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>風切 KAZEKIRI</title>
+<!-- 殻のページ（P2、docs/128 §9）：遊び（index.html）を iframe で抱え、ステージ・ホームの行き来を読み直しの代わりに iframe の入れ替えで行う。
+  入れ替えの間は、前の遊びが街を外して海沿いの道を走って出ていく（docs/128 §11）。次ができたら溶かして重ね、前の文脈を捨てる。
+  ?shell=0 で殻を通さない（前の読み直し）。 -->
+<style>
+html,body{margin:0;height:100%;background:#0d0a1c;overflow:hidden;overscroll-behavior:none;touch-action:none}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:transparent;transition:opacity 800ms cubic-bezier(.3,.6,.3,1)}
+iframe.wait{opacity:0;visibility:hidden;pointer-events:none}   /* 読み込み中の iframe：透明だけでは中の画（起動の一枚目の電柱の線）が漏れて見えた。隠す（同じ生まれの iframe は隠しても描画が続き、用意の知らせは来る） */
+</style>
+</head>
+<body>
+<script type="module" src="js/shell.js"></script>
+</body>
+</html>

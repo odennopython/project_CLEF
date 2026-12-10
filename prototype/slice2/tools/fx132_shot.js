@@ -4,12 +4,12 @@
 const { open, launch } = require('./harness'), fs = require('fs'), path = require('path');
 const [OUT, ADD = '', SEED = '7'] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
 // 場面ごとの撮る時刻（出来事からのコマ数、60fps）
-const PLAN = { parry: [0, 2, 5, 10], eswing: [-9, -5, -2, 0], cut: [-8, -3, 0, 6], kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
+const PLAN = { parry: [0, 2, 5, 10], eswing: (process.env.ESW || '-9,-5,-2,0').split(',').map(Number), cut: [-8, -3, 0, 6], kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
 (async () => {
   const b = await launch();
   const { p, errs } = await open(b, 390, 844, +(process.env.DPR || 1), `autostart&bot=${process.env.BOT || 'human'}&seed=${SEED}&fresh&q=high&noteach${ADD ? '&' + ADD : ''}`);
   const r = await p.evaluate(async (PLAN) => {
-    const L = window.__slice, cv = L.renderer.domElement, out = {}, ring = [], need = new Set(Object.keys(PLAN)); let ev = [], at = {}, killAsked = 0, t = 0; const pk = { calls: 0, tris: 0 };
+    const L = window.__slice, cv = L.renderer.domElement, out = {}, ring = [], need = new Set(Object.keys(PLAN)); let ev = [], at = {}, killAsked = 0, t = 0; const pk = { calls: 0, tris: 0, occ: {} }; let lab = '';
     L.R.bus.on('k', (e) => { if (e) ev.push(e); });
     { const t0 = L.fx.trailStart; L.fx.trailStart = function (...x) { if (x[5] && x[5].hot) ev.push({ type: 'killcut' }); return t0.apply(this, x); }; }   // とどめの刃が抜けたコマ（present.js の issenCut）
     const grab = () => cv.toDataURL('image/png');
@@ -17,7 +17,8 @@ const PLAN = { parry: [0, 2, 5, 10], eswing: [-9, -5, -2, 0], cut: [-8, -3, 0, 6
       const S = L.R.combat.sim(); ev.length = 0;
       const a = S && S.action, eWin = S && S.mode === 'attack' && a && !a.resolved && a.T - S.gt < 0.25;
       const busy = (S && S.pa) || eWin || Object.keys(at).length;
-      L.tick(1 / 60, !!busy); t++; if (busy && L.info) { pk.calls = Math.max(pk.calls, L.info.calls); pk.tris = Math.max(pk.tris, L.info.tris); }
+      L.tick(1 / 60, !!busy); t++; if (busy && L.info) { pk.calls = Math.max(pk.calls, L.info.calls); pk.tris = Math.max(pk.tris, L.info.tris); if (L.occ && t % 2 === 0 && lab) { const o = L.occ(); if (o && o.charPx > 300 && o.ratioD > (pk.occ[lab] || 0)) pk.occ[lab] = +o.ratioD.toFixed(3); } }   // 場面ごとの隠れ率の最大   // 隠れ率（人物の画素のうち効果に隠れた割合、L.occ）
+      if (eWin) lab = 'eswing'; for (const e of ev) { if (e.type === 'parry' || e.type === 'perfect') lab = 'parry'; else if (e.type === 'cut') lab = 'cut'; else if (e.type === 'killcut') lab = 'kill'; } if (!busy) lab = '';
       if (busy) { ring.push({ i: t, d: grab() }); if (ring.length > 12) ring.shift(); } else ring.length = 0;
       // 相手の振り：着弾の瞬間（a.T）を 0 とする
       if (need.has('eswing') && eWin && a.T - S.gt <= 1 / 60 && !at.eswing) { at.eswing = t; }
