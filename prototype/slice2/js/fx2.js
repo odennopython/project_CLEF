@@ -133,20 +133,21 @@ export function installFx2(o) {
       vec3 pt(int si, float k, float s){ vec4 H = aP[si * 5], S = aP[si * 5 + 1], Hd = aP[si * 5 + 2], F = aP[si * 5 + 3]; float ag = S.w, sd = k * 5.31 + F.w * 13.0 + float(si) * 2.7;
         float ph = h1(sd) * 6.2832, dirn = h1(sd + 1.0) < 0.5 ? -1.0 : 1.0, sp = ag * (1.4 + 1.2 * h1(sd + 2.0)) * dirn;   // 回りながらほどける
         vec3 a0, a1; float r0, turns;
-        if (k < 5.5) { a0 = H.xyz + vec3(0.0, -0.08, 0.0); a1 = S.xyz; r0 = 0.30 + 0.12 * h1(sd + 3.0); turns = 1.1 + 0.9 * h1(sd + 4.0); }        // 胴：腰から肩へ巻き上がる
-        else if (k < 7.5) { a0 = S.xyz; a1 = Hd.xyz; r0 = 0.13 + 0.06 * h1(sd + 3.0); turns = 1.6 + 1.2 * h1(sd + 4.0); }                        // 振る腕：肩から手へ流れる
-        else { a0 = F.xyz + vec3(0.0, 0.05, 0.0); a1 = H.xyz; r0 = 0.22 + 0.08 * h1(sd + 3.0); turns = 0.9 + 0.6 * h1(sd + 4.0); }              // 脚：足から腰へ
+        if (k < 5.5) { a0 = H.xyz + vec3(0.0, -0.08, 0.0); a1 = S.xyz; r0 = 0.30 + 0.12 * h1(sd + 3.0); turns = 0.5 + 0.3 * h1(sd + 4.0); }        // 胴：腰から肩へ巻き上がる
+        else if (k < 7.5) { a0 = S.xyz; a1 = Hd.xyz; r0 = 0.13 + 0.06 * h1(sd + 3.0); turns = 0.6 + 0.4 * h1(sd + 4.0); }                        // 振る腕：肩から手へ流れる
+        else { a0 = F.xyz + vec3(0.0, 0.05, 0.0); a1 = H.xyz; r0 = 0.22 + 0.08 * h1(sd + 3.0); turns = 0.4 + 0.3 * h1(sd + 4.0); }              // 脚：足から腰へ
         vec3 d = a1 - a0; float L = max(length(d), 1e-3); d /= L; vec3 e1 = normalize(abs(d.y) < 0.9 ? cross(d, vec3(0.0, 1.0, 0.0)) : cross(d, vec3(1.0, 0.0, 0.0))), e2 = cross(d, e1);
+        float tl1 = (h1(sd + 9.0) - 0.5) * 1.3, tl2 = (h1(sd + 10.0) - 0.5) * 1.0; d = normalize(d + e1 * tl1 + e2 * tl2); e1 = normalize(cross(d, e2)); e2 = cross(d, e1);   // 第 6 回の 2：筋ごとに軸を大きく傾ける（同じ向きの輪が重なって「ばね」に見えた）
         float r = r0 * (1.0 + 1.3 * ag) * (0.85 + 0.3 * sin(s * 6.0 + ph)), th = ph + dirn * turns * 6.2832 * s + sp;
-        return axisPt(a0 + d * L * s, d, e1, e2, th, r) + vec3(0.0, 0.18, 0.0) * ag * s; }   // ほどけながら少し上へ
+        float tw = pow(1.0 - s, 1.5) * ag; return axisPt(a0 + d * L * s, d, e1, e2, th, r) + vec3(0.0, 0.18, 0.0) * ag * s + (vec3(0.0, 0.35, 0.0) + vec3(0.0, 0.0, 0.45)) * tw; }   // ほどけながら上へ。尾（巻き始めの側）は上と後ろ（路面の流れる +z）へ流れる
       void main(){ int si = int(aI.x + 0.5); float k = aI.y, s = aI.z, sd = aI.w; vec4 H = aP[si * 5], S = aP[si * 5 + 1], Hd = aP[si * 5 + 2]; float st = H.w, ag = S.w, n = Hd.w; vSide = sd; vI = 0.0; vCol = aP[si * 5 + 4].rgb;
         if (st <= 0.0 || k > n - 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-        float hs = k * 5.31 + aP[si * 5 + 3].w * 13.0, dl = 0.12 * h1(hs + 6.0), head = smoothstep(0.0, 0.22, ag * 3.2 - dl), tail = smoothstep(0.35, 1.0, ag + 0.15 * h1(hs + 7.0));   // 頭が巻き上がり（0.07 秒ほど）、尾が遅れて追い、ほどけて消える
+        float hs = k * 5.31 + aP[si * 5 + 3].w * 13.0, dl = 0.12 * h1(hs + 6.0), head = smoothstep(0.0, 0.22, ag * 6.0 - dl), tail = smoothstep(0.35, 1.0, ag + 0.15 * h1(hs + 7.0));   // 頭が巻き上がり（0.07 秒ほど）、尾が遅れて追い、ほどけて消える
         float lo = tail, hi = max(head, lo + 0.001), sw = mix(lo, hi, s);
         vec3 p = pt(si, k, sw), p2 = pt(si, k, min(sw + 0.02, 1.0)), p0 = pt(si, k, max(sw - 0.02, 0.0));
         vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
         vec2 dd = (c2.xy / c2.w - c0.xy / c0.w) * uRes; float L = length(dd); vec2 nn = L > 1e-4 ? vec2(-dd.y, dd.x) / L : vec2(0.0, 1.0);
-        float prof = pow(sin(3.1416 * s), 0.6), w = uDpr * (0.8 + 0.5 * h1(hs + 5.0)) * (0.4 + 0.6 * prof);
+        float prof = pow(sin(3.1416 * s), 0.6), w = uDpr * (0.8 + 0.5 * h1(hs + 5.0)) * (0.4 + 0.6 * prof) * mix(0.4, 1.0, smoothstep(0.0, 0.6, s));   // 尾は細く
         vec3 cm = mix(H.xyz, S.xyz, 0.5), camL = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz, rv = p - cm; rv.y = 0.0; vec3 cv = camL - cm; cv.y = 0.0;
         float fr = dot(normalize(rv + vec3(1e-4)), normalize(cv + vec3(1e-4)));   // 体の前（カメラ側）を通る所は暗く＝体を覆わない。輪郭の左右で纏いを見せる
         vI = st * (0.55 + 0.45 * h1(hs + 8.0)) * prof * pow(max(0.0, 1.0 - ag), 0.8) * smoothstep(0.0, 0.05, hi - lo) * mix(1.0, 0.12, smoothstep(0.05, 0.6, fr));
@@ -155,13 +156,14 @@ export function installFx2(o) {
       gl_FragColor = vec4(col * vI * pow(e, 0.8), 0.0); }`,
   }, ADD));
   const aura = new THREE.Mesh(gA, mA); aura.frustumCulled = false; aura.renderOrder = 21; aura.visible = false; group.add(aura);
-  const AL = { swing: { st: 0.55, life: 0.75, n: 5 }, kill: { st: 0.8, life: 0.9, n: 8 }, parry: { st: 0.85, life: 1.0, n: 9 }, perfect: { st: 1.8, life: 1.9, n: 10 }, foe: { st: 0.45, life: 0.7, n: 5 } };
+  const AL = { swing: { st: 0.85, life: 0.9, n: 9 }, kill: { st: 1.0, life: 1.0, n: 9 }, parry: { st: 1.15, life: 1.1, n: 10 }, perfect: { st: 1.8, life: 1.9, n: 10 }, foe: { st: 0.45, life: 0.7, n: 5 } };
   const AC = [new THREE.Color(3.6, 2.5, 1.2), new THREE.Color(1.3, 0.7, 3.4)];   // 主人公＝琥珀、相手＝藍紫（淡く）
   const AUR = [0, 1].map((i) => ({ on: false, who: null, age: 0, L: null, seed: 0, i }));
   const _ah = V(), _as = V(), _ad = V(), _af = V();
   const ORDER = ['swing', 'kill', 'parry', 'perfect'];
   const auraGo = (slot, who, kind) => { if (!who || !TRAIL2 || TVAR !== 3 || feelOff()) return; const A = AUR[slot], L0 = AL[kind];
     if (A.on && A.L && A.age < A.L.life * 0.6 && ORDER.indexOf(A.kind) > ORDER.indexOf(kind)) return;   // 強い纏いの途中に弱い振りが来ても弱めない
+    if (A.on && A.who === who && A.age < 0.4 && ORDER.indexOf(kind) > ORDER.indexOf(A.kind)) { A.L = L0; A.kind = kind; X.stat.aura = (X.stat.aura || 0) + 1; return; }   // 振り始めに巻き始めた纏いを、弾き・一拍の成功で強める（巻き直さない）
     A.on = true; A.who = who; A.age = 0; A.L = L0; A.kind = kind; A.seed = Math.random(); X.stat.aura = (X.stat.aura || 0) + 1; };
   const auraTick = (dt) => { let any = false;
     for (const A of AUR) { const U = aU[A.i]; if (!A.on || !A.who || (A.who.root && !A.who.root.visible)) { U[0].w = 0; A.on = false; continue; } A.age += dt; const u = A.age / A.L.life; if (u >= 1) { A.on = false; U[0].w = 0; continue; } any = true;
@@ -344,11 +346,12 @@ export function installFx2(o) {
   W('slash', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
   W('flare', (f0, me, a) => { const c = a[1]; if ((eat() && c === COL.gold) || (spNow() && (c === COL.white || c === COL.crimson))) return { m: { material: {} } }; return f0.apply(me, a); });
   // 毎コマ
-  let foeId = null, killPa = null;
+  let foeId = null, killPa = null, guardPa = null;
   W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
     // 相手の振り：着弾の直前から追う
     const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); if (FOEAURA) auraGo(1, e, 'foe'); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
-    const pa = S && S.pa; if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
+    const pa = S && S.pa; if (pa && pa.kind === 'deflect' && pa !== guardPa && o.hero) { guardPa = pa; auraGo(0, o.hero, 'swing'); }   // 構え（弾く振り）の始まりから巻き始める＝当たりの前から見えている
+    if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
     auraTick(dt);
     if (TRAIL2 && SLM) { const ms = SLM; for (let i = 0; i < ms.length; i++) ms[i].visible = false; }   // 纏う剣筋の時：fx.js の刃の軌跡の帯・刃の先の線・斬れた時の三日月（太い束に見えた）は描かない
     track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt); if (SP) SP.update(dt);
