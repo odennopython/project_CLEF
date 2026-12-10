@@ -72,7 +72,7 @@ export function makePost(renderer, opt) {
     void main(){ float g = 0.0; for (int y = 0; y < 6; y++) for (int x = 0; x < 4; x++){ vec3 c = texture2D(t, (vec2(float(x), float(y)) + 0.5) / vec2(4.0, 6.0)).rgb; g += max(c.r, max(c.g, c.b)); }
       g /= 24.0; float p = texture2D(prev, vec2(0.5)).r; p = p == p ? clamp(p, 0.0, 64.0) : 0.0; gl_FragColor = vec4(vec3(mix(p, g, g > p ? uUp : uDn)), 1.0); }`, { t: { value: null }, prev: { value: null }, uUp: { value: 0.05 }, uDn: { value: 0.1 } });
   const mComp = sm(/* glsl */`
-    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform float uEdgeW; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock, uShockN; uniform float uDay, uDaySat, uDayCon, uDayExpo; uniform vec3 uStLift, uStShadow, uStHigh; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
+    uniform sampler2D tScene, tBloom, tRay, tVis, uNoise; uniform float uEdgeW; uniform vec2 sun; uniform sampler2D tCap; uniform float uCapMax, uCapOn; uniform vec4 uShock, uShockN, uSlice, uSliceN; uniform float uDay, uDaySat, uDayCon, uDayExpo; uniform vec3 uStLift, uStShadow, uStHigh; uniform float hzY, uTime, asp, sunFront, expo, fBloom, fRay, fFlare, fGrade, fVig, uDbg, uKick, uWhite, uShade, uTint; uniform vec3 uTintCol; varying vec2 vUv;
     float poly(vec2 p, float n, float r, float soft){ float a = atan(p.x, p.y) + 0.2; float k = 6.2831853 / n; float d = cos(floor(0.5 + a / k) * k - a) * length(p); return smoothstep(r, r - soft, d); }
     vec3 ghost(vec2 uv, float k, float r, vec3 tint, float n){ vec2 c = vec2(0.5); vec2 p = sun + (c - sun) * k; vec2 q = (uv - p) * vec2(asp, 1.0);
       float g = poly(q, n, r, r * 0.38); float ring = poly(q, n, r, r * 0.9);   // 縁を柔らかく（0.22→0.38。『すずめの戸締まり』の撮影：ゴーストはノイズで縁をやわらげる）
@@ -92,7 +92,10 @@ export function makePost(renderer, opt) {
         float wd = 0.06 * (0.6 + 0.8 * (0.5 + 0.5 * sin(2.0 * an + uShockN.z))), gp = smoothstep(-0.35, 0.3, sin(an + uShockN.w) + 0.5 * sin(4.0 * an + uShockN.x) + 0.35);
         ringS = smoothstep(uShock.z - wd, uShock.z, r) * (1.0 - smoothstep(uShock.z, uShock.z + wd, r)) * gp;
         uvS -= (d / max(r, 1e-4)) / vec2(asp, 1.0) * ringS * uShock.w * 0.022; }
+      // 画面を斬る（docs/132 §6、とどめ）：一閃の線（uSlice.xy＝線上の点、uSliceN.xy＝線の法線＝縦横比を直した空間）の両側を、線に沿って逆向きに uSlice.w だけずらす。2〜4 コマ。線から離れた所は色を少し落とす（uSliceN.z）
+      float slD = 0.0; if (uSlice.w > 0.0) { vec2 d = (vUv - uSlice.xy) * vec2(asp, 1.0); slD = dot(d, uSliceN.xy); vec2 tg = vec2(-uSliceN.y, uSliceN.x) / vec2(asp, 1.0); uvS += tg * (slD > 0.0 ? 1.0 : -1.0) * uSlice.w * smoothstep(0.0, 0.004, abs(slD)); }
       vec4 sc = texture2D(tScene, uvS); sc.rgb = san(sc.rgb);
+      if (uSlice.w > 0.0) { float out1 = smoothstep(0.03, 0.12, abs(slD)) * uSliceN.z; float lu = dot(sc.rgb, vec3(0.2126, 0.7152, 0.0722)); sc.rgb = mix(sc.rgb, vec3(lu), out1 * 0.6) * (1.0 - out1 * 0.45); }
       if (ringS > 0.01) { vec2 ca = (uvS - uShock.xy) * ringS * uShock.w * 0.012; sc.r = texture2D(tScene, uvS + ca).r; sc.b = texture2D(tScene, uvS - ca).b; }
       if (uDbg > 0.5) { gl_FragColor = vec4(sc.rgb, 1.0); return; }
       vec3 col = sc.rgb;
@@ -179,7 +182,7 @@ export function makePost(renderer, opt) {
       }
       col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
       gl_FragColor = vec4(col, dot(col, vec3(0.299, 0.587, 0.114)));
-    }`, { tScene: { value: null }, uEdgeW: { value: 0 }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uDay: { value: NOON ? 1 : 0 }, uStLift: { value: new THREE.Vector3(...ST_GRADE.lift) }, uStShadow: { value: new THREE.Vector3(...ST_GRADE.sh) }, uStHigh: { value: new THREE.Vector3(...ST_GRADE.hi) }, uDaySat: { value: 0.55 }, uDayCon: { value: 0.55 }, uDayExpo: { value: 1.10 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
+    }`, { tScene: { value: null }, uEdgeW: { value: 0 }, tBloom: { value: null }, tRay: { value: null }, tVis: { value: null }, uNoise: U.uNoise, uTime: U.uTime, hzY: { value: 0.5 }, sun: { value: new THREE.Vector2() }, asp: { value: 1 }, sunFront: { value: 1 }, expo: { value: 1.15 }, fBloom: { value: 1 }, fRay: { value: 1 }, fFlare: { value: 1 }, fGrade: { value: 1 }, fVig: { value: 1 }, uDbg: U.uDbg, uRainK: U.uRain, tCap: { value: null }, uCapMax: { value: 0.05 }, uCapOn: { value: 0 }, uKick: { value: 0 }, uWhite: { value: 0 }, uShade: { value: 0 }, uSlice: { value: new THREE.Vector4() }, uSliceN: { value: new THREE.Vector4() }, uShockN: { value: new THREE.Vector4() }, uShock: { value: new THREE.Vector4() }, uDay: { value: NOON ? 1 : 0 }, uStLift: { value: new THREE.Vector3(...ST_GRADE.lift) }, uStShadow: { value: new THREE.Vector3(...ST_GRADE.sh) }, uStHigh: { value: new THREE.Vector3(...ST_GRADE.hi) }, uDaySat: { value: 0.55 }, uDayCon: { value: 0.55 }, uDayExpo: { value: 1.10 }, uTint: { value: 0 }, uTintCol: { value: new THREE.Color(0.05, 0.06, 0.2) } });
   const mFxaa = sm(/* glsl */`uniform sampler2D t; uniform vec2 px; uniform float on, grain, time; varying vec2 vUv;
     float h(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     void main(){
@@ -206,12 +209,17 @@ export function makePost(renderer, opt) {
   // 衝撃波の口（fx.js の F.onShock から。main.js がつなぐ）：pos＝世界座標、amp＝強さ（弾き 0.75／一拍 1.2。設定「光」で fx.gain が掛かる）。実時間 0.38＋0.16×amp 秒で開き切って消える
   const SH = { pos: new THREE.Vector3(), t: 9, dur: 0.5, amp: 0 };
   P.shock = (pos, amp) => { if (off.shock || !(amp > 0)) return; SH.pos.copy(pos); SH.t = 0; SH.amp = Math.min(1.4, amp); SH.dur = 0.12 + SH.amp * 0.05;   /* 2026-12-07 統括：0.38〜0.6 秒・半径 0.36〜0.41 は画面の 6 割を硝子の泡が這い、衝撃ではなく描画の崩れに見えた（docs/98 O）。速く・小さく・二乗で消える */ mComp.uniforms.uShockN.value.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); };
+  // 画面を斬る口（fx2.js のとどめ）：a・b＝世界の 2 点（一閃の線）、px＝ずらす量（画の高さに対する割合）、n＝コマ数、dim＝外の色の落とし。コマごとに線を投影し直す
+  const SL = { a: new THREE.Vector3(), b: new THREE.Vector3(), amt: 0, n: 0, f: 0, dim: 0 };
+  P.slice = (a, b, amt, n, dim) => { if (off.slice) return; SL.a.copy(a); SL.b.copy(b); SL.amt = amt; SL.n = n; SL.f = 0; SL.dim = dim; P.stat = P.stat || {}; P.stat.slice = (P.stat.slice || 0) + 1; };
   P.shockClear = () => { SH.t = 9; mComp.uniforms.uShock.value.w = 0; };
   P.shockNow = () => (SH.t < SH.dur ? +(SH.amp * (1 - SH.t / SH.dur)).toFixed(3) : 0);
   P.render = (scene, camera) => {
     renderer.setRenderTarget(sceneRT); renderer.clear(); renderer.render(scene, camera);
     { const U2 = mComp.uniforms.uShock.value; if (SH.t < SH.dur) { SH.t += Math.min(0.1, Math.max(0.001, P.dt)); const st = Math.min(1, SH.t / SH.dur); v.copy(SH.pos).project(camera);
         const R = (1 - Math.pow(1 - st, 3)) * (0.10 + 0.06 * SH.amp); U2.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, R, v.z < 1 && st < 1 ? SH.amp * (1 - st) * (1 - st) : 0); } else U2.w = 0; }   // 半径は画面の高さに対して（縦画面で横にはみ出し過ぎない 0.33〜0.41）
+    { const U3 = mComp.uniforms.uSlice.value, N3 = mComp.uniforms.uSliceN.value; if (SL.f < SL.n) { const k = SL.n <= 1 ? 1 : 1 - SL.f / SL.n * 0.75; SL.f++; v.copy(SL.a).project(camera); v2.copy(SL.b).project(camera);
+        const ax = (v2.x - v.x) * 0.5 * mComp.uniforms.asp.value, ay = (v2.y - v.y) * 0.5, l = Math.hypot(ax, ay) || 1; U3.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, SL.amt * k); N3.set(-ay / l, ax / l, SL.dim * k, 0); } else U3.w = 0; }
     // 太陽の画面位置
     v.copy(camera.position).addScaledVector(U.uSunDir.value, 1000).project(camera);
     const front = v.z < 1 ? 1 : 0; const sx = v.x * 0.5 + 0.5, sy = v.y * 0.5 + 0.5, asp = W / H;
