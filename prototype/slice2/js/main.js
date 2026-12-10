@@ -20,6 +20,7 @@ import { installFeel } from './feel.js';
 import { makeClash } from './clash.js';
 import { makeHeavy } from './sk_heavy.js';
 import { makeIai } from './iai.js';
+import { makeSea } from './stage5.js';
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -172,7 +173,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
   makeNoise(); let skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer); const skyDusk = skyStat;
   say('夕方の道を描いています…');
-  const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); scene.add(makeDome());
+  const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); { const dome = makeDome(); dome.userData.dome = true; scene.add(dome); }   // dome：道を走って出ていく時（R.rideOut）も残す空
   L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
@@ -437,6 +438,34 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.snapFrame = (cb) => { if (XF.snap) return; XF.snap = { cb, t: 0 }; };
   // 殻の道の主人公（P2、docs/128 §9）：今の主人公（同じ服・刀・板）を後ろから、主人公と付き物（布・なびく物）だけ描いて透明の絵に焼く（遊びの画の後処理は掛けない）。
   //   返り値 { url（png）, h（絵の縦の m）, y0（絵の下の端の、足元からの高さ m） }。殻の描き手（js/shell.js）がこの寸法で道の上の板に貼る
+  // ── 道を走って出ていく（P2、docs/128 §11）：殻の入れ替えの間、この遊びのまま街を外し、海沿いの道（両側に海・ガードレール・電柱と電線・遠くの灯）を走らせる。
+  //   主人公は生きたまま走り、カメラ・空・後処理は遊びそのもの。GPU の峰を下げるため、街・看板・地面・相手の絵、影の地図を外し、MSAA を切る（次のステージを読む間だけ。この遊びはこの後捨てられる）
+  const RO = { on: false, objs: [], t: 0 }; L.RO = RO;
+  R.rideOut = () => { if (RO.on) return RO; RO.on = true; const t0 = performance.now(), keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group), amb && amb.group, world.meshes.road].filter(Boolean));
+    const inKeep = (o) => { for (let q = o; q; q = q.parent) if (keep.has(q)) return true; return false; }, hasKeep = (o) => { let f = false; o.traverse((c) => { if (!f && keep.has(c)) f = true; }); return f; };
+    const hide = (o) => { for (const c of o.children) { if (c.isLight || keep.has(c) || c.userData.dome) continue; if (hasKeep(c)) hide(c); else if (c.visible) c.visible = false; } };
+    hide(scene); for (const k of Object.keys(world.meshes)) if (world.meshes[k] !== world.meshes.road) world.meshes[k].visible = false;
+    if (SR.el) { SR.el.remove(); SR.el = null; SR.st = 'off'; } { const ui = document.getElementById('ui'); if (ui) { ui.style.transition = 'opacity 500ms'; ui.style.opacity = '0'; } }
+    // 見えている物が使う絵を残し、それ以外（街・看板・地面・相手）を GPU から外す
+    const texOfMat = (m, set) => { for (const k of ['map', 'normalMap', 'emissiveMap', 'alphaMap']) if (m[k] && m[k].isTexture) set.add(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) { const v = u && u.value; if (v && v.isTexture) set.add(v); else if (Array.isArray(v)) for (const x of v) if (x && x.isTexture) set.add(x); } };
+    const used = new Set(), all = new Set(); scene.traverse((o) => { if (!o.material) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; let vis = true; for (let q = o; q; q = q.parent) if (!q.visible) { vis = false; break; } for (const m of ms) texOfMat(m, vis ? used : all); });
+    const shadow = U.uShadowMap.value; U.uShadowOn.value = 0; { const w = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); w.needsUpdate = true; U.uShadowMap.value = w; }
+    let freed = 0; for (const t of all) if (!used.has(t) && !texShared(t)) { t.dispose(); freed++; } if (shadow) shadow.dispose();
+    for (const e of new Set([...Object.values(enemies), L.corpse].filter(Boolean))) if (e !== hero && !e.disposed) { e.root.visible = false; freeGpu(e); }   // 相手：隠して、主人公と共有しない絵だけ外す（材質は主人公と共有する物があるので捨てない）
+    try { post.setMsaa(0); } catch (er) { /* 段が無い時はそのまま */ }
+    // 海（S5 の材質）・ガードレール（両側）・電柱と電線（左の端、30m ごと）・遠くの灯（両側の沖）
+    const sea = makeSea(); if (!(R.stages && R.stages.n === 5)) { sea.mat.uniforms.uS5 = { value: new THREE.Vector4(0, 0, 0, 0) }; sea.mat.uniforms.uS5b = { value: new THREE.Vector4(0, 24, -160, 0) }; } scene.add(sea.mesh); RO.objs.push(sea.mesh); RO.sea = sea;   // S5 の外：嵐なし（凪の朝の海）
+    const railM = new THREE.MeshBasicMaterial({ color: 0xdcdde6, fog: true }), postM = new THREE.MeshBasicMaterial({ color: 0xa8aab6, fog: true }), inkM = new THREE.MeshBasicMaterial({ color: 0x262a3a, fog: true }), wireM = new THREE.LineBasicMaterial({ color: 0x262a3a, fog: true });
+    const grp = new THREE.Group(); scene.add(grp); RO.objs.push(grp); RO.grp = grp; const LEN = 300, PST = 2.5, SPAN = 30;
+    for (const sx of [-1, 1]) { for (const y of [0.62, 0.38]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, LEN), railM); b.position.set(sx * 6.0, y, -LEN / 2 + 40); grp.add(b); }
+      for (let z = 40; z > 40 - LEN; z -= PST) { const pz = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.75, 0.1), postM); pz.position.set(sx * 6.05, 0.38, z); grp.add(pz); } }
+    for (let z = 40; z > 40 - LEN; z -= SPAN) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 9.5, 8), inkM); pl.position.set(5.6, 4.75, z); grp.add(pl); const arm = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.12), inkM); arm.position.set(5.2, 8.7, z); grp.add(arm);
+      for (const [wx, wy, sag] of [[6.1, 8.78, 0.55], [5.2, 8.78, 0.6], [4.3, 8.78, 0.55], [5.6, 7.9, 0.7]]) { const pts = []; for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(new THREE.Vector3(wx, wy - sag * 4 * u * (1 - u), z - u * SPAN)); } grp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireM)); } }
+    { const N = 260, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const s2 = i % 2 ? 1 : -1, u = Math.random(); pos[i * 3] = s2 * (90 + u * 320); pos[i * 3 + 1] = -0.6 + Math.random() * (1.5 + 5 * (1 - u)); pos[i * 3 + 2] = -(380 + Math.random() * 120 + u * 60); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const lm = new THREE.PointsMaterial({ color: 0xffd9a0, size: 2.0, sizeAttenuation: false, transparent: true, depthWrite: false, opacity: THEME.night ? 0.95 : 0.6 }); const pts = new THREE.Points(g, lm); grp.add(pts); }
+    RO.stat = { freedTex: freed, ms: Math.round(performance.now() - t0) }; return RO; };
+  // 道の物は、カメラの前後に置き直す（同じ形の繰り返しの長さで巻き戻す＝継ぎ目なく流れる）
+  const roTick = () => { if (!RO.on) return; for (const e of [...Object.values(enemies), L.corpse, enemy]) if (e && e !== hero && e.root) e.root.visible = false; /* 戦いの途中から出ていく時も、相手（絵を外した）を描かない */ const cz = camera.getWorldPosition(new THREE.Vector3()).z; if (RO.grp) RO.grp.position.z = cz - (cz % 30); if (RO.sea) RO.sea.mesh.position.z = cz + 10; };
   R.heroShot = () => { const b = R.heroBake(1); return b ? { url: b.canvas.toDataURL('image/png'), h: b.h, y0: b.y0 } : null; };
   // 殻の道の主人公（P2、docs/128 §10）：今の主人公（同じ服・刀・板）を後ろから、遊びの後処理（色の整え・光）を通して n コマ焼く。コマの間は遊びを 1/12 秒ずつ進める（走りの動きがそのまま入る）。
   //   色＝主人公と光だけを残した場面を post.render で描いた画、α＝同じカメラで主人公だけを抜き色（マゼンタ）の上に描いた画。殻（js/shell.js）が見えない間（最後の画が上に載っている間）に呼ぶ。
@@ -656,7 +685,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     G('present', () => present.update(rdt));
     G('fx', () => fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, road: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), sim: R.combat.sim() }));
     G('amb', () => { if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); } });
-    G('city', cityLod);
+    G('city', cityLod); G('ro', roTick);
     G('ui', () => R.ui.update(rdt));
     G('wipe', () => wipeTick(rdt)); G('step', () => stepTick(rdt)); G('vis', visTick); G('sr', () => srTick(rdt)); G('hold', holdTick); G('seam', seamTick); G('xf', () => xfTick(rdt)); G('xfb', xfBeforeDraw); G('ramp', () => rampTick(rdt));
     if (draw) G('draw', () => { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); });

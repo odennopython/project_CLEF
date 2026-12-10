@@ -113,8 +113,9 @@
   const shellK = () => { try { const K = window.parent !== window && window.parent.KZShell; return K && typeof K.leave === 'function' ? K : null; } catch (e) { return null; } };
   H.inShell = () => !!shellK();
   const leaveTo = (url, sky) => { if (leaving) return; const K = shellK();
-    if (K && typeof R.snapFrame === 'function') { leaving = true; const S = SG(), from = S ? (S.ring ? 'ring' : String(S.n)) : null;
-      R.snapFrame((d) => { const bake = R.heroBake ? R.heroBake(16) : null; if (!K.leave({ url: new URL(url, location.href).href, still: d, bake, from, to: sky ? String(sky) : null })) leaving = false; }); return; }   // 最後の画を写した後、主人公の走りの 16 コマを焼く（docs/128 §10）
+    if (K && typeof R.rideOut === 'function') { leaving = true; const S = SG(), from = S ? (S.ring ? 'ring' : String(S.n)) : null;   // 殻の中（docs/128 §11）：この遊びのまま街を外して海沿いの道を走って出ていく。殻は次を隠して読み、できたら溶かして重ねる
+      try { R.rideOut(); } catch (e) { console.error('[home] rideOut', e); }
+      if (!K.leave({ url: new URL(url, location.href).href, from, to: sky ? String(sky) : null, ride: true })) leaving = false; return; }
     if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
       R.snapFrame((d) => { try { if (d) sessionStorage.setItem('kz.hand', d); else sessionStorage.removeItem('kz.hand'); } catch (e) { /* 渡せなければ空の一枚絵 */ } try { location.replace(url); } catch (e) { location.reload(); } }); return; }
     const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
