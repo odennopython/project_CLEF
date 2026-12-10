@@ -849,7 +849,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     try { localStorage.setItem('slice.autoq', JSON.stringify({ lv: QC.level, t: Date.now() })); } catch (e) { /* 覚えられなくても動く */ }
   };
   // 1 コマの例外で全部が止まらないように（旧：tick が投げると次の rAF が予約されず、画が凍った）。投げ続けても入口の 5 回と 600 回ごとだけ記録する
-  let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; acc += ms; n++; worst = Math.max(worst, ms);
+  // 殻の中で隠して待っている間（用意ができたと殻へ知らせた後、溶かし始めるまで）は、遊びを進めず描かない（P2、docs/128 §20）。
+  //   描いても見えないのに、前の遊びの道と GPU・主の糸を取り合っていた（道が遅れ、headless では殻のページが返事をしなくなった）
+  const shellHeld = () => { if (!window.__kzReadySent) return false; try { const fe = window.frameElement; return !!(fe && fe.classList.contains('wait')); } catch (e) { return false; } };
+  let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; if (shellHeld()) { L.heldFrames = (L.heldFrames || 0) + 1; if (!L.manual) requestAnimationFrame(loop); return; } acc += ms; n++; worst = Math.max(worst, ms);
     L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms); L.crumbFeed(ms);
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
     } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) { console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); L.crumbErr('T ' + (e && e.message)); } }
