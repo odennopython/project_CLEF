@@ -11,6 +11,7 @@ import { COL } from './fx.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
+const CAMSTREAK = (() => { try { return window.RIDE.query.get('camspark') === '1'; } catch (e) { return false; } })();
 export const spark2On = () => { try { return window.RIDE.query.get('spark') !== '0'; } catch (e) { return true; } };
 // 粒の種類（cls）：0 細かい・1 中・2 熱い・3 カメラへ飛ぶ・4 跳ねた子・5 濡れた路面の照り返し。空気抵抗 k と重力 g
 const KG = [[3.2, 9.8], [1.7, 9.8], [0.9, 9.8], [0.8, 9.8], [2.4, 9.8], [0, 0]];
@@ -50,7 +51,8 @@ export function makeSpark2(o) {
           vec3 camL = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz, rd = p - camL; float tt = camL.y / max(camL.y - p.y, 1e-3); gz = projectionMatrix * modelViewMatrix * vec4(camL + rd * tt, 1.0); }   // 映りの深さ＝その画素に見える路面の点（カメラから映った点への線が路面を通る所）の深さ＝手前の人物には隠れる   /* 高い所の粒ほど映りは弱い（濡れた路面のにじみ。人物の脚に重ならない） */   /* 濡れた路面への映り（路面＝y 0 で折り返す。安い偽の映り） */
         vec4 a = projectionMatrix * modelViewMatrix * vec4(q, 1.0), b = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         if (a.w < 0.12 || b.w < 0.12) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }   // カメラの後ろへ抜けたら消す
-        vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
+        vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d);
+        if (cls > 2.5 && cls < 3.5 && L > uRes.y * 0.05) { a = mix(b, a, uRes.y * 0.05 / L); d = (b.xy / b.w - a.xy / a.w) * uRes; L = length(d); }   /* カメラの近くで筋が画を横切る長い線にならないよう、画面での長さを高さの 5% まで */ vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
         vec4 c = mix(a, b, position.y); float cap = cls > 2.5 && cls < 3.5 ? 0.024 : 0.010, w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (cls < 0.5 ? 1.3 : 1.9)), 0.0, uRes.y * cap) * (uMir > 0.5 ? 1.6 : 1.0);
         c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; if (uMir > 0.5) c.z = (gz.z / gz.w - 2e-4) * c.w; gl_Position = c; }`,
     fragmentShader: `uniform float uG, uT; varying vec2 vS; varying float vU, vI, vH, vCls, vSeed;
@@ -58,7 +60,7 @@ export function makeSpark2(o) {
         return T < 0.3 ? mix(a, b, T / 0.3) : T < 0.72 ? mix(b, c, (T - 0.3) / 0.42) : mix(c, d, (T - 0.72) / 0.28); }
       void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
         if (vCls > 4.5) { vec2 q = vec2(vS.x, vS.y * 2.0 - 1.0); float r = dot(q, q); float a = exp(-r * 3.0) * (1.0 - vU) * (1.0 - vU); gl_FragColor = vec4(vec3(1.0, 0.62, 0.3) * a * vI * uG, 0.0); return; }
-        float T0 = vCls > 3.5 && vCls < 4.5 ? 0.3 : 0.0, T = clamp(T0 + (vU - vH) / max(1.0 - vH, 0.05) * (1.0 - T0), 0.0, 1.0);   // 白の長さ vH の間は白いまま、その後に冷める。跳ねた子は橙から
+        float T0 = vCls > 3.5 && vCls < 4.5 ? 0.3 : vCls > 2.5 && vCls < 3.5 ? 0.28 : 0.0, T = clamp(T0 + (vU - vH) / max(1.0 - vH, 0.05) * (1.0 - T0), 0.0, 1.0);   // 白の長さ vH の間は白いまま、その後に冷める。跳ねた子は橙から
         float fl = 0.78 + 0.22 * sin(uT * 70.0 + vSeed * 50.0) * sin(uT * 23.0 + vSeed * 17.0);   // 瞬きのちらつき
         float bri = vI * (1.15 - 0.85 * T) * fl * (1.0 - smoothstep(0.82, 1.0, vU));
         gl_FragColor = vec4(heat(T) * bri * e * e * mix(0.25, 1.0, hy) * uG, 0.0); }`,
@@ -99,16 +101,17 @@ export function makeSpark2(o) {
     _a.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize(); _d.addScaledVector(_a, 0.22).normalize();   // 回ごとに円錐の向きを揺らす
     const ax = _ax.copy(_d), t0 = S.clock - 0.008, half = T.cone, N = T.n, dirT = _dt;
     for (let c = 0; c < 3; c++) for (let i = 0; i < N[c]; i++) {
-      if (Math.random() < 0.13) { dirT.set(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).normalize(); } else cone(ax, half * (c === 2 ? 0.7 : 1), dirT);   // 1 割強だけ円錐の外へ
+      const outC = Math.random() < 0.13; /* 第 4 回の 3（ops）：円錐の外の粒は上へ投げない（速いまま上へ伸びて、真っ直ぐな長い白い線に見えた） */ if (outC) { dirT.set(rnd(-1, 1), rnd(-0.3, 0.4), rnd(-1, 1)).normalize(); } else cone(ax, half * (c === 2 ? 0.7 : 1), dirT);   // 1 割強だけ円錐の外へ
       const r = Math.random(), s = T.sp * (c === 0 ? 1.1 : c === 1 ? 0.9 : 0.75) * tail(r), life = c === 0 ? 0.1 + 0.6 * Math.pow(Math.random(), 2) : c === 1 ? 0.35 + 0.9 * Math.pow(Math.random(), 1.5) : rnd(0.9, 1.6);
       const I = T.I * (c === 0 ? rnd(0.5, 1.0) : c === 1 ? rnd(0.9, 1.3) : rnd(2.2, 3.0)), w = c === 0 ? rnd(0.005, 0.009) : c === 1 ? rnd(0.012, 0.018) : rnd(0.022, 0.032);
-      const pi = one(lp, dirT.multiplyScalar(s), t0, life, I, T.hold[c], c, w, wet, 0);
+      const pi = one(lp, dirT.multiplyScalar(outC ? s * 0.5 : s), t0, life, outC ? I * 0.7 : I, outC ? 0 : T.hold[c], c, w, wet, 0);   // 円錐の外：遅く・暗く・生まれから冷め始める（重力で弧を描く）
       if (c === 2 && i === 0) S.light = { i: pi, o: lp.clone(), v: dirT.clone(), t0, life: Math.min(life, 0.6), cls: 2 };   // 熱い粒の 1 つ目が飛んだ先を照らす
     }
     // カメラの脇をかすめる数粒（画の手前を大きな筋で横切る。主人公を隠さないよう、横へ 1〜1.4 m・上へずらす）
     camera.getWorldPosition(_cam); ride.worldToLocal(_cam); _a.subVectors(_cam, lp); const dist = _a.length(); _a.normalize(); _b.set(-_a.z, 0, _a.x).normalize();
-    for (let i = 0; i < N[3]; i++) { const sd = Math.random() < 0.5 ? -1 : 1; _r.copy(_cam).addScaledVector(_b, sd * rnd(1.3, 1.9)).add(_up.set(0, rnd(0.9, 1.5), 0)).sub(lp).normalize(); const s = rnd(11, 14);   // 第 3 回：上へ投げて重力で弧を描き、冷める色で横切る（真っ直ぐな白い線はゴミに見えた）
-      put(lp, _r.multiplyScalar(s), t0 + rnd(0, 0.03), dist / s + 0.25, T.I * 2.2, 0.12, 3, rnd(0.016, 0.022)); }
+    for (let i = 0; i < (CAMSTREAK ? N[3] : 0); i++) {   // 第 4 回の 3（ops）：カメラへ向かう筋は、弧にしても画面の上では真っ直ぐな線に見えた → 既定でやめる（?camspark=1 で出す）
+    const sd = Math.random() < 0.5 ? -1 : 1; _r.copy(_cam).addScaledVector(_b, sd * rnd(1.3, 1.9)).add(_up.set(0, rnd(0.9, 1.5), 0)).sub(lp).normalize(); const s = rnd(11, 14);   // 第 3 回：上へ投げて重力で弧を描き、冷める色で横切る（真っ直ぐな白い線はゴミに見えた）
+      put(lp, _r.multiplyScalar(s), t0 + rnd(0, 0.03), dist / s * 0.8, T.I * 1.2, 0, 3, rnd(0.014, 0.019)); }   // 第 4 回の 3（ops）：カメラへ届く前に消え、明るさを下げる（近くで白く飛んで真っ直ぐな長い白い線に見えた）
     // 接点の閃き：1〜2 コマの小さく強い白
     if (fx.flash) { const f = fx.flash(lp, COL.white, kind === 'perfect' || kind === 'kill' ? 0.13 : 0.1, kind === 'perfect' || kind === 'kill' ? 3.2 : 2.6); if (f) f.life = 0.035; }
     S.last = S.clock; mesh.visible = true; S.stat.bursts++; };
