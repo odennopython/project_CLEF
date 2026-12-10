@@ -63,7 +63,8 @@
     if (!forgeOpen()) return { ok: false, why: 'lock' };
     const cost = n === 10 ? RULE.ten : RULE.one; if (tama() < cost) return { ok: false, why: 'tama', need: cost - tama() };
     let ok = false; try { ok = M().spend(cost, n === 10 ? 'forge:10' : 'forge:1'); } catch (e) { ok = false; } if (!ok) return { ok: false, why: 'tama', need: cost - tama() };
-    const eq0 = W().equipped().id, res = strike(n); show(res, { after, n, eq0 }); return { ok: true, res };
+    const eq0 = W().equipped().id; let res = null; try { res = strike(n); } catch (e) { console.error('[forge] strike', e); try { M().add('tama', cost, 'forge:undo'); } catch (e2) { /* */ } return { ok: false, why: 'error' }; }   /* 払った後に打つのが失敗したら、払った玉鋼を戻す */
+    show(res, { after, n, eq0 }); return { ok: true, res };
   }
 
   // ───────────────────────── 画面の部品（home.js と同じ押し心地） ─────────────────────────

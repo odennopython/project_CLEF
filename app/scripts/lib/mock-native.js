@@ -1,6 +1,6 @@
 // 確かめ用：iOS アプリの中（Capacitor）を真似る init script。本物の StoreKit の代わりに、PurchasePlugin（capacitor-plugin-cdv-purchase 13.20.0 の
 // native の口と同じ名前・同じ出来事の形）と Preferences を置く。状態は localStorage の mock.* に置く＝読み直しても残る（StoreKit の未完了の取引と同じ）。
-//   設定 localStorage 'mock.cfg'：{ purchase: 'success'|'cancel'|'pending'|'error', loadFail, dropFinish, meta: 'now'|'late'|'none' }
+//   設定 localStorage 'mock.cfg'：{ purchase: 'success'|'cancel'|'pending'|'error'|'hang', loadFail, dropFinish, meta: 'now'|'late'|'none' }
 //   記録 localStorage 'mock.log'：[{ k:'add'|'finish'|'purchase', ... }]（順序の確かめ用）
 (function () {
   var J = function (k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
@@ -29,6 +29,7 @@
       var mode = J('mock.cfg', {}).purchase || 'success'; log({ k: 'purchase', p: o.productId, mode: mode });
       if (mode === 'error') return Promise.reject(new Error(navigator.onLine === false ? 'Purchase failed: The Internet connection appears to be offline.' : 'Purchase failed: unknown'));
       if (mode === 'cancel') { emit({ state: 'PaymentTransactionStateFailed', errorCode: 6777006, errorText: 'Payment cancelled', productId: o.productId, transactionIdentifier: '' }); return Promise.resolve(); }
+      if (mode === 'hang') return new Promise(function () {});   // 購入の約束が解けない（iap.js の保険を確かめる）
       if (mode === 'pending') { S('mock.deferred', o.productId); emit({ state: 'PaymentTransactionStateDeferred', productId: o.productId, transactionIdentifier: '' }); return Promise.resolve(); }
       var tx = newTx(o.productId); emit(txEvent(tx, 'PaymentTransactionStatePurchased')); return new Promise(function (r) { setTimeout(r, 1); });
     },
@@ -48,6 +49,7 @@
   // 成長（meta.js）の口の代わり（本物の meta.js が入れば上書きされる）
   var meta = { add: function (kind, n, why) { log({ k: 'add', kind: kind, n: n, why: why }); } };
   window.RIDE = window.RIDE || {};
+  if (cfg.purchase === 'hang') window.KZ_IAP_GUARD_MS = 1500;   // 保険の秒を縮める（確かめ用）
   window.RIDE.cont = window.RIDE.cont || { add: function (n, why) { log({ k: 'add', kind: 'cont', n: n, why: why }); return n; } };   // 続きの品（docs/134）の付与先
   if (cfg.meta === 'late') setTimeout(function () { window.RIDE.meta = window.RIDE.meta || meta; }, 1000);
   else if (cfg.meta !== 'none') window.RIDE.meta = meta;

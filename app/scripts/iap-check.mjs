@@ -67,6 +67,14 @@ const ledger = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kazekiri
   await ctx.close(); }
 
 
+
+// 1c. 購入の約束が解けない：保険のタイマーで pending として返し、次の購入が busy にならない
+{ const { ctx, p } = await fresh({ purchase: 'hang' });
+  const r = await p.evaluate(() => Promise.race([window.RIDE.iap.purchase('tama_s'), new Promise((r) => setTimeout(() => r({ timeout: true }), 6000))]));
+  ok('約束が解けない：保険で pending（付与なし）', r.reason === 'pending' && !r.timeout && (await adds(p)).length === 0, JSON.stringify(r));
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem('mock.cfg') || '{}'); c.purchase = 'success'; localStorage.setItem('mock.cfg', JSON.stringify(c)); });
+  const r2 = await buy(p, 'tama_s'); ok('約束が解けない：その後の購入は busy にならない', r2.ok === true, JSON.stringify(r2));
+  await ctx.close(); }
 // 1b. 続きの品（cont_1）：玉鋼は足さず、R.cont.add(1, 'iap') が 1 回、finish は付与の後
 { const { ctx, p } = await fresh({ purchase: 'success' });
   await p.evaluate(() => window.RIDE.iap.products());

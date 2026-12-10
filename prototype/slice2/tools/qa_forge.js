@@ -126,6 +126,9 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   // 2) 玉鋼を買った後の結果：「今回の獲得」（meta.run.tama）に購入・テスト購入・鍛冶の返しが混ざらず、戦いの物（kill）は数える
   await step('run_tally', async () => { const p = pf; const r = await p.evaluate(() => { const M = window.RIDE.meta; M.runReset(); M.add('tama', 650, 'web-test'); M.add('tama', 120, 'iap'); M.add('tama', 30, 'forge:refund'); M.add('tama', 100, 'dev'); const a = M.run.tama; M.add('tama', 12, 'kill'); M.add('tama', 5, 'sword:kurozaya'); const b = M.run.tama; M.runReset(); return { a, b }; });
     log('run_tally', Object.assign(r, { ok: r.a === 0 && r.b === 17 })); });
+  // 6) 払った後に打つのが失敗した時：玉鋼を戻す（R.swords.add を一時的に壊して確かめる）
+  await step('buy_undo', async () => { const r = await pf.evaluate(() => { const R = window.RIDE, W = R.swords, add0 = W.add; R.meta.add('tama', 500, 'dev'); const t0 = R.meta.tama(); W.add = () => { throw new Error('qa'); }; let x = null; try { x = R.forge.buy(1); } finally { W.add = add0; } return { t0, t1: R.meta.tama(), x }; });
+    log('buy_undo', Object.assign(r, { ok: r.t1 === r.t0 && r.x && r.x.ok === false })); });
   // 1) 続きの品：1 組目で負けた時は、続ける先が無料のもう一度と同じなので出さない（品を減らさない）
   await step('cont_first', async () => { const { p: q, errs: e2 } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=1&autostart&bot=human&cont=3', { init });
     let ok0 = false; for (let i = 0; i < 60 && !ok0; i++) { await q.waitForTimeout(500); ok0 = await q.evaluate(() => { const S = window.RIDE.combat.sim && window.RIDE.combat.sim(); return !!(S && S.contTarget); }); }

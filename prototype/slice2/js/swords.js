@@ -103,7 +103,7 @@
   const fresh = () => ({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 } }, eq: 'mumei', pulls: 0, cK: 0, cJ: 0, tK: 0, tJ: 0, seen: 0, log: [] });   // cK・cJ＝国宝刀・神器刀が鍛冶に入ってから打った回数（戻らない）、tK・tJ＝選び札の枚数
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x, hi) => (typeof x === 'number' && isFinite(x) && x > 0 ? Math.min(Math.floor(x), hi) : 0);
   const fill = (o) => { const r = fresh();
-    if (isObj(o.own)) for (const k of Object.keys(o.own)) if (BY[k] && isObj(o.own[k])) r.own[k] = { n: Math.max(1, num(o.own[k].n, 1e6)), togi: num(o.own[k].togi, TOGI_MAX), at: num(o.own[k].at, 1e7) };
+    if (isObj(o.own)) for (const k of Object.keys(o.own)) if (BY[k] && isObj(o.own[k])) r.own[k] = { n: Math.max(1, num(o.own[k].n, 1e6)), togi: num(o.own[k].togi, TOGI_MAX), at: num(o.own[k].at, 1e11) };   /* at は手に入れた時刻（秒、今は約 1.8e9）。前の上限 1e7 では読むたびに潰れていた */
     r.own.mumei = r.own.mumei || { n: 1, togi: 0, at: 0 };
     r.eq = typeof o.eq === 'string' && r.own[o.eq] ? o.eq : 'mumei';
     r.pulls = num(o.pulls, 1e7); for (const k of ['cK', 'cJ']) r[k] = num(o[k], 1e7); for (const k of ['tK', 'tJ']) r[k] = num(o[k], 999); r.seen = num(o.seen, 1);
