@@ -25,15 +25,15 @@
 @keyframes kzGlowOn{0%,60%,76%,100%{box-shadow:0 0 0 2px var(--gold)}64%,70%{box-shadow:0 0 0 3px #fff8ee,0 0 16px rgba(255,248,238,.8)}}
 .kz-dojo .tile .nm small{display:block;margin-top:2px;font-family:var(--f-got);font-size:var(--fs-sub,13px);letter-spacing:.04em;color:var(--t2)}
 /* 一閃：決まった瞬間に遊びのカメラがとどめの寄りに切り替わるので、その前（14 枚目まで）で回す */
-.kz-dojo .tile.t-issen .anim{animation:kzTech14 1.17s steps(13,jump-none) infinite}
-.kz-dojo .tile.t-issen .fl{animation-duration:1.17s}
-@keyframes kzTech14{from{background-position:0 0}to{background-position:86.667% 0}}
-@media (prefers-reduced-motion:reduce){.kz-dojo .tile .fl{animation:none;opacity:1}.kz-dojo .tile.glow .anim,.kz-dojo .tile.t-issen .anim{animation:none;background-position:73.3% 0}}
+.kz-dojo .tile.t-issen .anim{animation:kzTech10 .84s steps(9,jump-none) infinite}   /* 11 枚目でカメラがとどめの寄りに切り替わる（撮って確かめた）ので、10 枚目まで */
+.kz-dojo .tile.t-issen .fl{animation-duration:.84s}
+@keyframes kzTech10{from{background-position:0 0}to{background-position:60% 0}}
+@media (prefers-reduced-motion:reduce){.kz-dojo .tile .fl{animation:none;opacity:1}.kz-dojo .tile.glow .anim{animation:none;background-position:73.3% 0}.kz-dojo .tile.t-issen .anim{animation:none;background-position:60% 0}}
 /* 指の印（オーナーの指摘で言葉をやめた）：白い点が、その向きへ実際に走る。技が決まる 11 枚目（69〜75%）の少し前に走り終える。
    d＝上から下へ、u＝下から上へ、lr＝真ん中から左右へ、hd・hu＝その場で溜め（輪が満ちる）てから下・上へ。とがった端で向きを読ませない */
 .kz-dojo .tile .sw{position:absolute;left:50%;top:44%;width:0;height:0;pointer-events:none}
 .kz-dojo .tile .sw i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:1.34s linear infinite}
-.kz-dojo .tile.t-issen .sw i{animation-duration:1.17s}
+.kz-dojo .tile.t-issen .sw i{animation-duration:.84s}
 .kz-dojo .tile .sw.d i{animation-name:kzSwD}.kz-dojo .tile .sw.u i{animation-name:kzSwU}.kz-dojo .tile .sw.lr i{animation-name:kzSwL}
 .kz-dojo .tile .sw.lr::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:kzSwR 1.34s linear infinite}
 .kz-dojo .tile .sw.hd i{animation-name:kzSwHD}.kz-dojo .tile .sw.hu i{animation-name:kzSwHU}
