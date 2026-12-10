@@ -316,17 +316,19 @@ export function installFx2(o) {
       gl_FragColor = vec4(c * ends * uG, 0.0); }`,
   }, ADD));
   const pierce = new THREE.Mesh(gL, mL); pierce.frustumCulled = false; pierce.renderOrder = 25; pierce.visible = false; group.add(pierce);
+  const WINDC = new THREE.Color(1.6, 3.2, 2.6);
+  const GOLD0 = new THREE.Color(9.0, 5.4, 1.5), GOLD_TH = new THREE.Color(4.2, 6.2, 10.0);
   const PI = { on: false, t: 0, sparked: false, a: V(), b: V(), at: -9 };
   const _pa = V(), _pb = V(), _dl = V();
   const pierceGo = (center, dir) => { _dl.copy(dir); _dl.y = 0; if (_dl.lengthSq() < 1e-6) _dl.set(1, 0, 0); _dl.normalize(); if (Math.random() < 0.5) _dl.negate(); _dl.y = -0.5; _dl.normalize();   // 袈裟（斜め下へ）に体を通る
     _pa.copy(center).addScaledVector(_dl, -2.6); _pb.copy(center).addScaledVector(_dl, 5.0); ride.worldToLocal(PI.a.copy(_pa)); ride.worldToLocal(PI.b.copy(_pb));
-    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++; const ja = JF ? jA() : null; PI.alt = ja === 'fire' || ja === 'wind'; if (PI.alt) pierce.visible = false; if (ja) JF.kill(ja, PI.a, PI.b);   // 炎・風：金の一閃を属性の一閃に置き換える（画面の裂け目は残す）
+    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++; const ja = JF ? jA() : null; PI.alt = ja === 'fire' || ja === 'wind'; PI.th = ja === 'thunder'; mL.uniforms.uGold.value.copy(PI.th ? GOLD_TH : GOLD0); if (PI.alt) pierce.visible = false;   /* 布都御魂：一閃を青白に寄せる */ if (ja) JF.kill(ja, PI.a, PI.b);   // 炎・風：金の一閃を属性の一閃に置き換える（画面の裂け目は残す）
     if (PI.alt) {} else if (SP) SP.emit(center, _dl, 'kill', wet()); else burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
   const pierceTick = (rdt) => { if (!PI.on) return; if (PI.alt) pierce.visible = false; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
     if (!PI.sliced) { PI.sliced = true; if (SLV && o.post && o.post.slice) { const mk = cam && cam.motK ? cam.motK('shake') : 1, P = SLICE[SLV], mm = mk <= 0 ? 0.25 : mk < 1 ? 0.45 : 1;   // 揺れを抑える設定ではずれを小さく
         ride.localToWorld(_pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.05)); ride.localToWorld(_pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.05)); o.post.slice(_pa, _pb, P.px * mm, P.n, P.dim); } }
-    if (!PI.sparked && PI.t >= 0.12) { PI.sparked = true; _pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.12); _pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.12); if (!PI.alt) along(_pa, _pb, 150, [9.0, 5.6, 1.8]);   // 裂けた所から金の火の粉
-      if (cam) { if (cam.shakeBy) cam.shakeBy(0.16); if (cam.kick) cam.kick(0.5); } if (FE && FE.kick) FE.kick(0.35, 0.18); if (fx.lightAt) { ride.localToWorld(_q.copy(PI.a).lerp(PI.b, 2.6 / 7.6)); fx.lightAt(_q, PI.alt ? COL.white : COL.gold, 0.9, 0.35); } }
+    if (!PI.sparked && PI.t >= 0.12) { PI.sparked = true; _pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.12); _pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.12); if (!PI.alt) along(_pa, _pb, 150, PI.th ? [4.0, 6.0, 9.5] : [9.0, 5.6, 1.8]);   // 裂けた所から金の火の粉
+      if (cam) { if (cam.shakeBy) cam.shakeBy(0.16); if (cam.kick) cam.kick(0.5); } if (FE && FE.kick) FE.kick(0.35, 0.18); if (fx.lightAt) { ride.localToWorld(_q.copy(PI.a).lerp(PI.b, 2.6 / 7.6)); fx.lightAt(_q, PI.alt ? COL.white : PI.th ? COL.ice : COL.gold, 0.9, 0.35); } }
     if (PI.t > 0.8) { PI.on = false; pierce.visible = false; } };
 
   // ───── fx の口を包む ─────
@@ -337,7 +339,7 @@ export function installFx2(o) {
   W('burst', (f0, me, a) => { const [pos, oo = {}] = a; const rp0 = oo.ramp || 'parry';
     if (SP && pos && !(fx.off && fx.off.sparks) && !feelOff() && (rp0 === 'parry' || rp0 === 'perfect' || rp0 === 'clang' || rp0 === 'dull')) {   // 鋼の火花に置き換える（前の放射の粒は出さない）
       if (rp0 === 'parry' || rp0 === 'perfect') auraGo(0, o.hero, rp0);   // 体に纏う：弾きの成功（はっきり）・一拍の成功（一番強く長く）
-      const pf = rp0 === 'perfect', strong = rp0 === 'parry' || pf, d = strong ? parryDir(_sd, oo.axis) : (swingDir(_sd) || parryDir(_sd, oo.axis)); const ja = strong ? jA() : null; if (ja !== 'fire' && ja !== 'wind') SP.emit(pos, d, rp0, wet(), ja === 'thunder' ? 0.5 : 1); else SP.last = SP.clock;   /* 火花を出さない時も「今弾いた」を立てる＝白い大きなフレアと十字の筋を出さない */ if (ja) JF.parry(ja, pos, oo.axis, pf, d, wet());   // 神器刀：鋼の火花を属性の形に置き換える（雷は半分、炎・風は全部。予算は同じ）
+      const pf = rp0 === 'perfect', strong = rp0 === 'parry' || pf, d = strong ? parryDir(_sd, oo.axis) : (swingDir(_sd) || parryDir(_sd, oo.axis)); const ja = strong ? jA() : null; if (ja !== 'fire' && ja !== 'wind') SP.emit(pos, d, rp0, wet(), ja === 'thunder' ? 0.5 : 1); else SP.last = SP.clock;   /* 火花を出さない時も「今弾いた」を立てる＝白い大きなフレアと十字の筋を出さない */ if (ja) JF.parry(ja, pos, oo.axis, pf, d, wet()); if (ja === 'wind' && fx.flash) { ride.worldToLocal(_q.copy(pos)); fx.flash(_q, WINDC, pf ? 0.5 : 0.38, 0.7); }   /* 白い大フレアの代わりに、一瞬だけ淡い青緑の閃き */   // 神器刀：鋼の火花を属性の形に置き換える（雷は半分、炎・風は全部。予算は同じ）
       if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1); if (fx.lightAt) fx.lightAt(pos, COL.white, pf ? 0.6 : 0.45, 0.12);
       return undefined; }
     const r = f0.apply(me, a); if (!pos || (fx.off && fx.off.sparks) || feelOff()) return r; const rp = oo.ramp || 'parry', n = PARRY_N[rp] || Math.round((oo.n || 20) * 1.3), col = PCOL[rp] || PCOL.parry;

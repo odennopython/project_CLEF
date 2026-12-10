@@ -19,7 +19,7 @@ export function makeJfx(o) {
   const ATT = [aA, aB, aV, aC];
   const mS = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 } }, transparent: true, depthWrite: false, depthTest: true,
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
-    vertexShader: `attribute vec4 aA, aB, aV, aC; uniform float uT, uDpr; uniform vec2 uRes; varying float vS, vI, vK, vX; varying vec3 vCol;
+    vertexShader: `attribute vec4 aA, aB, aV, aC; uniform float uT, uDpr; uniform vec2 uRes; varying float vS, vI, vK, vX, vF; varying vec3 vCol;
       float h(float x){ return fract(sin(x * 91.37) * 43758.5453); }
       void main(){ float age = uT - aA.w, life = aB.w, u = age / life; if (age < 0.0 || u >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float ty = aV.w, x = position.x; vec3 vel = aV.xyz; vec3 A = aA.xyz + vel * age, B = aB.xyz + vel * age;
@@ -28,14 +28,17 @@ export function makeJfx(o) {
         vec2 sa = ca.xy / ca.w * uRes, sb = cb.xy / cb.w * uRes, d = sb - sa; float L = length(d); vec2 n = L > 1e-3 ? vec2(-d.y, d.x) / L : vec2(0.0, 1.0);
         float w = aC.w * uDpr; if (ty > 1.5) w *= 0.4 * (1.0 - 0.4 * u);   // 炎の形（涙）は面の側で作る（線分は長さの向きに 2 点しか無い）;
         vec4 c = mix(ca, cb, x); vec2 dd = n * position.y * (w * 1.5 + 1.0 * uDpr) + (x - 0.5) * 2.0 * normalize(d + vec2(1e-5)) * (w * 0.15); c.xy += dd / uRes * c.w; c.z -= 0.02 * c.w; gl_Position = c;
-        vS = position.y; vK = ty; vCol = aC.rgb; vX = x;
+        vS = position.y; vK = ty; vCol = aC.rgb; vX = x; vF = floor(age * 24.0) + aA.w * 131.0;   // 炎の揺らぎ：2〜3 コマで形が変わる
         if (ty > 0.5 && ty < 1.5) { float f = h(floor(age * 40.0) + aA.w * 977.0); vI = (1.0 - u) * (f > 0.35 ? 1.0 : 0.12); }   // 雷：2〜3 コマずつ明滅
         else if (ty > 1.5) vI = pow(1.0 - u, 1.1);
         else vI = pow(1.0 - u, 1.6);
-        if (ty > 1.5) { vec3 c0 = vec3(1.0, 0.86, 0.55), c1 = vec3(1.0, 0.42, 0.08), c2 = vec3(0.55, 0.07, 0.02); vCol = aC.rgb * (u < 0.3 ? mix(c0, c1, u / 0.3) : mix(c1, c2, (u - 0.3) / 0.7)); } }`,
-    fragmentShader: `uniform float uG; varying float vS, vI, vK, vX; varying vec3 vCol; void main(){ float a = abs(vS) * 3.0; float core = exp(-a * a * 2.2), glow = exp(-a * 1.1) * 0.35;
-      float pf = pow(max(1.0 - vX, 0.0), 0.8) * smoothstep(0.0, 0.3, vX) * 1.7 + 0.02, r = abs(vS) / pf;   // 炎：根元が丸く膨らみ、先が尖る涙の形。縁は柔らかく（棒に見せない）
-      float k = vK > 1.5 ? exp(-r * r * 2.5) * (1.1 - 0.6 * vX) : (core * 1.3 + glow); gl_FragColor = vec4(vCol * k * vI * uG, 0.0); }`,
+        if (ty > 1.5) { vec3 c0 = vec3(1.0, 0.74, 0.28), c1 = vec3(1.0, 0.36, 0.04), c2 = vec3(0.42, 0.05, 0.0); /* 青を抜く（明るい所で桃・紫に寄らない） */ vCol = aC.rgb * (u < 0.3 ? mix(c0, c1, u / 0.3) : mix(c1, c2, (u - 0.3) / 0.7)); } }`,
+    fragmentShader: `uniform float uG; varying float vS, vI, vK, vX, vF; varying vec3 vCol; float h2(float x){ return fract(sin(x * 57.31) * 43758.5453); } void main(){ float a = abs(vS) * 3.0; float core = exp(-a * a * 2.2), glow = exp(-a * 1.1) * 0.35;
+      float wob = 0.7 + 0.6 * h2(vF + floor(vX * 5.0) * 7.0), pf = pow(max(1.0 - vX, 0.0), 0.8) * smoothstep(0.0, 0.3, vX) * 1.7 * mix(1.0, wob, smoothstep(0.2, 0.7, vX)) + 0.02, r = abs(vS) / pf;   // 先の側ほど形が揺らぐ   // 炎：根元が丸く膨らみ、先が尖る涙の形。縁は柔らかく（棒に見せない）
+      if (vK > 1.5) { float tip = smoothstep(0.35, 1.0, vX), root = exp(-r * r * 9.0) * smoothstep(0.55, 0.05, vX);   // 根元の明るい芯／先は暗い赤から煙へ
+        vec3 cc = mix(vCol, vec3(0.3, 0.04, 0.0) * max(vCol.r, 0.3), tip) + vec3(1.0, 0.8, 0.45) * root * 0.9 * vI;
+        gl_FragColor = vec4(cc * exp(-r * r * 2.5) * (1.0 - 0.75 * tip) * vI * uG, 0.0); return; }
+      float k = core * 1.3 + glow; gl_FragColor = vec4(vCol * k * vI * uG, 0.0); }`,
   });
   const mesh = new THREE.Mesh(gS, mS); mesh.frustumCulled = false; mesh.renderOrder = 22; mesh.visible = false; group.add(mesh);
   let sI = 0, lo = NS, hi = -1, clock = 0, lastSpawn = -9;
@@ -71,7 +74,7 @@ export function makeJfx(o) {
   const debris = (x, y, z, dx, dz, n, sp) => { for (let i = 0; i < n; i++) { const leaf = Math.random() < 0.45, s = sp * rnd(0.5, 1.2); _q.set(x + rnd(-0.4, 0.4), y + rnd(0.02, 0.15), z + rnd(-0.4, 0.4));
     if (leaf) put(_q, dx * s + rnd(-0.6, 0.6), rnd(1.0, 2.4), dz * s + rnd(-0.6, 0.6), rnd(0.5, 0.8), 0.9, 1.1, 0.3, rnd(0.024, 0.034)); else put(_q, dx * s + rnd(-0.4, 0.4), rnd(0.4, 1.4), dz * s + rnd(-0.4, 0.4), rnd(0.35, 0.6), 0.9, 0.78, 0.55, rnd(0.005, 0.009)); } };
   const embers = (x, y, z, n, sp) => { for (let i = 0; i < n; i++) { _q.set(x + rnd(-0.1, 0.1), y + rnd(-0.1, 0.1), z + rnd(-0.1, 0.1)); const hot = rnd(0.7, 1.3);
-    put(_q, rnd(-1, 1) * sp, rnd(0.8, 2.6) * sp * 0.6, rnd(-1, 1) * sp, rnd(0.45, 0.9), 2.6 * hot, 0.62 * hot, 0.12 * hot, rnd(0.005, 0.009)); } };   // 紅〜橙（黄色の火花と色で分ける）
+    put(_q, rnd(-1, 1) * sp, rnd(0.8, 2.6) * sp * 0.6, rnd(-1, 1) * sp, rnd(0.45, 0.9), 1.7 * hot, 0.42 * hot, 0.05 * hot, rnd(0.005, 0.009)); } };   // 紅〜橙（黄色の火花と色で分ける）
 
   // ───── 風の形（統括の差し戻し 2026-12-10：螺旋は「蛇」に見えるので使わない）─────
   const basis = (dx, dy, dz) => { let ux = -dz, uz = dx; let ul = Math.hypot(ux, uz); if (ul < 1e-3) { ux = 1; uz = 0; ul = 1; } ux /= ul; uz /= ul; return [ux, 0, uz, dy * uz, dz * ux - dx * uz, -dy * ux]; };
@@ -134,13 +137,15 @@ export function makeJfx(o) {
       for (let i = 0; i < 3; i++) { const a = Math.random() * 6.2832, L = rnd(0.8, 1.5) * k; bolt(x, gy, z, x + Math.cos(a) * L, gy, z + Math.sin(a) * L, 0.12 * L, 3, clock + 0.02, rnd(0.09, 0.14), 3.2, 2.0 * k, 0.5); }
       if (SW) SND.thunder(0.5 * k, 0.3); }
     else if (attr === 'fire') { for (let i = 0; i < (pf ? 90 : 70); i++) { const sg = Math.random() < 0.5 ? 1 : -1, sp = rnd(2.5, 7.5); _q.set(x + rnd(-0.06, 0.06), y + rnd(-0.06, 0.06), z + rnd(-0.06, 0.06)); const hot = rnd(0.7, 1.3);   // 鋼の火花の代わり：燃えて縮む紅〜橙の火の粉（二人を結ぶ線の横へ）
-        put(_q, (_sd.x * sg + rnd(-0.5, 0.5)) * sp, rnd(-0.2, 1.0) * sp, (_sd.z * sg + rnd(-0.5, 0.5)) * sp, rnd(0.25, 0.55), 3.2 * hot, 0.9 * hot, 0.15 * hot, rnd(0.006, 0.013)); }
+        put(_q, (_sd.x * sg + rnd(-0.5, 0.5)) * sp, rnd(-0.2, 1.0) * sp, (_sd.z * sg + rnd(-0.5, 0.5)) * sp, rnd(0.25, 0.55), 1.7 * hot, 0.42 * hot, 0.05 * hot, rnd(0.006, 0.013)); }   /* 明るさの上限を下げて橙に残す（白に飛ばない） */
       const n = pf ? 8 : 6; for (let i = 0; i < n; i++) { const sg = i % 2 ? 1 : -1, dx0 = _sd.x * sg + rnd(-0.35, 0.35), dz0 = _sd.z * sg + rnd(-0.35, 0.35), dy0 = rnd(0.3, 1.1), dl = Math.hypot(dx0, dy0, dz0), dx = dx0 / dl, dy = dy0 / dl, dz = dz0 / dl;   // 二人を結ぶ線の横（刃の流れる側と反対側）と上へ爆ぜる：顔と体にかぶせない
         tongue(x + dx * 0.12, y + dy * 0.12, z + dz * 0.12, dx, dy, dz, rnd(0.22, 0.36) * k, rnd(2.2, 3.6), rnd(0.12, 0.2), rnd(24, 32) * k, (wet ? 0.8 : 1.15) * k, clock); }
       if (SW) SND.fire(0.6 * k, 0.5); }
     else { _d.copy(axis || _d.set(1, 0, 0)); _d.y = 0; if (_d.lengthSq() < 1e-6) _d.set(1, 0, 0); _d.normalize(); const sx = -_d.z, sz = _d.x;   // 風：接点を横に抜ける一陣
       const sg = _sd.x * sx + _sd.z * sz >= 0 ? 1 : -1, bx = sx * sg, bz = sz * sg;   // 風：鋼の火花の代わりに、接点から横へ真っ直ぐ抜ける風の刃 1〜2 枚と、散る砂・葉
-      blade3(x, y, z, bx, 0, bz, 0.32 * k, clock, 0.14, 7 * k, (wet ? 1.8 : 2.4) * k, rnd(-0.3, 0.3)); if (pf || Math.random() < 0.5) blade3(x, y, z, bx, 0, bz, 0.24 * k, clock + 0.03, 0.12, 5 * k, (wet ? 1.4 : 1.9) * k, rnd(0.3, 0.6));
+      blade3(x, y, z, bx, 0, bz, 0.34 * k, clock, 0.15, 8 * k, (wet ? 2.0 : 2.7) * k, rnd(-0.3, 0.3)); blade3(x, y, z, bx, 0, bz, 0.26 * k, clock + 0.025, 0.13, 6 * k, (wet ? 1.6 : 2.2) * k, rnd(0.35, 0.6)); if (pf || Math.random() < 0.5) blade3(x, y, z, bx, 0, bz, 0.2 * k, clock + 0.05, 0.12, 5 * k, (wet ? 1.3 : 1.8) * k, rnd(-0.6, -0.35));   // 風の刃 2〜3 枚
+      for (let i = 0; i < (pf ? 9 : 7); i++) { const a = rnd(-1.1, 1.1) + (Math.random() < 0.25 ? Math.PI : 0), ca = Math.cos(a), sa = Math.sin(a), rx = bx * ca - bz * sa, rz = bx * sa + bz * ca, ry = rnd(-0.25, 0.35), rl = Math.hypot(rx, ry, rz);   // 接点から放射に抜ける短い突風の筋
+        streaks(x + rx / rl * 0.12, y + ry / rl * 0.12, z + rz / rl * 0.12, rx / rl, ry / rl, rz / rl, 1, rnd(0.6, 1.1) * k, 0, clock, 0.09, rnd(2.0, 3.2), (wet ? 1.5 : 2.0) * k); }
       for (let i = 0; i < (pf ? 26 : 18); i++) { const leaf = Math.random() < 0.35, sp = rnd(3, 8); _q.set(x + rnd(-0.08, 0.08), y + rnd(-0.08, 0.08), z + rnd(-0.08, 0.08));
         if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, rnd(0.005, 0.009)); }
       if (SW) SND.wind(0.55 * k, 0.36); } };
@@ -161,9 +166,9 @@ export function makeJfx(o) {
         if (Math.random() < 0.3) embers(_t.x, _t.y, _t.z, 1, 0.8); act.nx = clock + 0.016; }
       else act.nx = clock + 9; } }   // 風：振りの間は刃に何も巻かない（振り抜きの筋だけ）
     if (storm.on) { if (clock > storm.until) storm.on = false; else if (clock >= storm.nx) { const a = storm.a, b = storm.b;
-      if (storm.attr === 'thunder') { bolt(a.x, a.y, a.z, b.x, b.y, b.z, 0.35, 6, clock, rnd(0.05, 0.09), 3.4, 2.0, 0.5); const s = rnd(0.3, 0.7), gy = ground(); _r.lerpVectors(a, b, s); bolt(_r.x, _r.y + 3.0, _r.z, _r.x, gy, _r.z, 0.3, 5, clock, 0.07, 3.0, 1.6, 0.4); storm.nx = clock + rnd(0.05, 0.08); }
+      if (storm.attr === 'thunder') { bolt(a.x, a.y, a.z, b.x, b.y, b.z, 0.3, 6, clock, rnd(0.05, 0.09), 8.0, 3.0, 0.5); /* 一閃の線に沿う太い雷 */ const s = rnd(0.3, 0.7), gy = ground(); _r.lerpVectors(a, b, s); bolt(_r.x, _r.y + 3.0, _r.z, _r.x, gy, _r.z, 0.3, 5, clock, 0.07, 3.0, 1.6, 0.4); storm.nx = clock + rnd(0.05, 0.08); }
       else if (storm.attr === 'fire') { const fade = 1 - (clock - (storm.until - 0.45)) / 0.45; for (let i = 0; i < 14; i++) { _r.lerpVectors(a, b, (i + Math.random()) / 14); _d.set(rnd(-0.2, 0.2), 1, rnd(-0.2, 0.2)).normalize();   // 炎の壁：一閃の線から上へ噴き、燃え尽きる
-          tongue(_r.x, _r.y - 0.15, _r.z, _d.x, _d.y, _d.z, rnd(0.9, 1.6) * (0.5 + 0.5 * fade), rnd(1.8, 3.0), rnd(0.25, 0.4), rnd(90, 130), 2.4 * (0.4 + 0.6 * fade), clock); }
+          tongue(_r.x, _r.y - 0.15, _r.z, _d.x, _d.y, _d.z, rnd(0.9, 1.6) * (0.5 + 0.5 * fade), rnd(1.8, 3.0), rnd(0.25, 0.4), rnd(90, 130), 1.7 * (0.4 + 0.6 * fade), clock); }
         _r.lerpVectors(a, b, Math.random()); embers(_r.x, _r.y, _r.z, 6, 1.8); storm.nx = clock + 0.03; }
       else storm.on = false; } }
     mS.uniforms.uT.value = clock;
