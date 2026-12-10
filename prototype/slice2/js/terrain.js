@@ -95,10 +95,10 @@ if (TR_ON) {
       // 上がる段の手前で跳ぶ（跳びの頂が段の縁の少し先に来るように）
       const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
         const vy = Math.sqrt(2 * G * (st.dh + 0.35)), tUp = vy / G; if (d <= v * tUp * 0.95 + 0.2) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
-      if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.02 && nv < B.vy - G * dt) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
+      if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.05 && nv < B.vy - G * dt - 0.6) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
     }
     if (B.air) { B.vy -= G * dt; B.y += B.vy * dt; if (B.jumpT >= 0) B.jumpT += dt;
-      if (B.y <= gr && B.vy <= 0) { B.landV = -B.vy; B.land = 1; B.y = gr; B.vy = 0; B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } }
+      if (B.y <= gr && B.vy <= 0) { B.landV = -B.vy; B.land = 1; B.y = gr; B.vy = T.slope(z) * v;   /* 着地：坂に沿う縦の速さから続ける（0 にすると下り坂で宙を繰り返した） */ B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } }
     if (B.land > 0) B.land = Math.max(0, B.land - dt / 0.18);
     T.ref = B.y; T.uniforms.uTerrP.value.w = B.y;
   };
