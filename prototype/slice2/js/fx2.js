@@ -99,9 +99,9 @@ export function installFx2(o) {
           vec3 p = pt(si, 0.0, s, 0.0), p2 = pt(si, 0.0, min(s + 0.01, 1.0), 0.0), p0 = pt(si, 0.0, max(s - 0.01, 0.0), 0.0);
           vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0), cc = projectionMatrix * modelViewMatrix * vec4(tC[si].xyz, 1.0);
           vec2 d = (c2.xy / c2.w - c0.xy / c0.w) * uRes; float L = length(d); vec2 nn = L > 1e-4 ? vec2(-d.y, d.x) / L : vec2(0.0, 1.0); if (dot(nn, (cc.xy / cc.w - c.xy / c.w) * uRes) < 0.0) nn = -nn;   // 内（弧の中心）向き
-          float prof = pow(sin(3.1416 * s), 0.75), W = uDpr * tP[si].y * prof * (1.0 - 0.75 * smoothstep(0.25, 1.0, ag)), v = sd * 0.5 + 0.5, H = 2.5 * uDpr * prof;   // 幅は消える間に内から削がれて 1/4 へ（揺れない）。H＝外の縁の外へ出る細い琥珀のにじみ   // 両端は針のように尖り、真ん中が一番太い
+          float prof = pow(sin(3.1416 * s), 0.75), W = uDpr * tP[si].y * prof * (1.0 - 0.6 * smoothstep(0.2, 1.0, ag)), v = sd * 0.5 + 0.5, H = 1.2 * uDpr * prof;   // 幅は消える間に内から削がれて 1/4 へ（揺れない）。H＝外の縁の外へ出る細い琥珀のにじみ   // 両端は針のように尖り、真ん中が一番太い
           c.xy += nn * (v * W - (1.0 - v) * H) / uRes * 2.0 * c.w; float zv = c.w + uPush; c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; gl_Position = c;
-          vSide = v - (1.0 - v) * H / max(W, 1.0); vU = s; vCore = 2.0; vI = (1.0 - smoothstep(0.6, 1.0, ag)) * (0.6 + 0.4 * prof); return; }   /* vSide：0＝刃の縁、負＝外のにじみ、1＝内の端 */
+          vSide = v - (1.0 - v) * H / max(W, 1.0); vU = s; vCore = 2.0; vI = mix(1.0, 0.4, smoothstep(0.12, 0.35, ag)) * (1.0 - smoothstep(0.5, 1.0, ag)) * (0.6 + 0.4 * prof); return; }   /* 明るいのは最初の 1〜2 コマだけ */   /* vSide：0＝刃の縁、負＝外のにじみ、1＝内の端 */
         float hs = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, lo = k < 0.5 ? 0.0 : 0.05 + 0.4 * h1(hs + 4.0), uu = clamp((s - lo) / (1.0 - lo), 0.0, 1.0), sw = mix(lo, 1.0, uu);   // 筋ごとの長さ（尾の側を短く切る）
         vec3 p = pt(si, k, sw, ag), p2 = pt(si, k, min(sw + 0.02, 1.0), ag), p0 = pt(si, k, max(sw - 0.02, 0.0), ag);
         vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
@@ -112,7 +112,8 @@ export function installFx2(o) {
         c.xy += nn * sd * (w + 0.75 * uDpr) / uRes * 2.0 * c.w; float zv = c.w + uPush; c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; gl_Position = c; }`,
     fragmentShader: `varying float vSide, vI, vCore, vU; varying vec3 vCol; void main(){ float e = clamp(1.0 - abs(vSide), 0.0, 1.0); float m = max(vCol.r, max(vCol.g, vCol.b)), lu = dot(vCol, vec3(0.2126, 0.7152, 0.0722));
       if (vCore > 1.5) { float v = vSide, x = max(v, 0.0), ins = step(0.0, v), ha = (1.0 - ins) * smoothstep(-0.5, 0.0, v) * 0.45, cr = ins * exp(-x / 0.22), bd = ins * exp(-x * 2.0) * 0.6;   // 第 7 回の 2：白熱の芯（縁から内へ約 1/4）＋琥珀の身（内へ素早く淡く）＋外の細い琥珀のにじみ   // 硬い縁の線（約 1 px）と、内へ素早く淡くなる面
-        vec3 hot = vec3(m, m * 0.93, m * 0.74) * 1.5; gl_FragColor = vec4((hot * cr + vCol * (bd + ha)) * vI, 0.0); return; }
+        vec3 pale = vCol.b > vCol.r ? vCol : vec3(m, m * 0.97, m * 0.9) * 0.75, hot = vCol.b > vCol.r ? mix(vCol, vec3(m), 0.35) : vec3(m, m * 0.98, m * 0.94);   // 第 8 回：白に近い淡い色、暖色はかすか（黄・金は使わない）。相手は藍のまま
+        gl_FragColor = vec4((hot * cr * 1.2 + pale * (bd + ha)) * vI, 0.0); return; }
       vec3 col = vCore > 0.5 ? mix(vCol, vec3(m, m * 0.97, m * 0.9), 0.35 * e * e) : mix(vec3(lu) * 1.1, vCol, 0.4);   // 彩度は芯の近くだけ
       gl_FragColor = vec4(col * vI * (vCore > 0.5 ? pow(e, 0.9) : pow(e, 0.8)), 0.0); }   /* 縁まで光る（細い線が遊ぶ距離で消えないよう、落ちを緩く） */`,
   }, ADD));
@@ -120,10 +121,12 @@ export function installFx2(o) {
   if (TRAIL2) for (const k of Object.keys(KIND)) KIND[k].life *= 1.6;   // 第 5 回の 3：ほどけて消える過程が 10 コマ目にも見えるよう、組を長く残す
   const SLM = TRAIL2 && fx.slashMeshes ? fx.slashMeshes() : null;   // 一度だけ取る（毎コマ配列を作らない）
   const WISP = { swing: 6, big: 7, kill: 7, parry: 3, foe: 5 };
-  const SLW = { swing: 15, big: 17, kill: 18, parry: 10, foe: 12 }, SLT = { swing: 0.15, big: 0.18, kill: 0.18, parry: 0.12, foe: 0.16 };   // 第 7 回の 2：幅を約 2 倍（CSS px）、消えるまで 120〜180 ms   // 斬撃の跡：一番太い所（CSS px）と消えるまで（秒）。強さの段は長さと太さだけ
+  const SLW = { swing: 7, big: 8, kill: 8, parry: 5, foe: 6 }, SLT = { swing: 0.09, big: 0.1, kill: 0.1, parry: 0.08, foe: 0.09 };   // 第 8 回（オーナーの実機「黄色の蛇」）：一瞬の風＝細く（真ん中 6〜8 CSS px）、実時間 80〜100 ms で消える   // 第 7 回の 2：幅を約 2 倍（CSS px）、消えるまで 120〜180 ms   // 斬撃の跡：一番太い所（CSS px）と消えるまで（秒）。強さの段は長さと太さだけ
   const tSet = (S, aT, aH, R, kk, ag) => { const i = S.i;
-    if (TVAR === 4) { let t, u; if (S.live) { if (S.aCur - S.a0 < 0.3) { tC[i].w = 0; return; } t = 0; u = 0; } else { t = S.age - S.tEnd; u = t / (SLT[S.kind] || 0.2); if (t < 0 || u >= 1) { tC[i].w = 0; return; } }   /* 相手：刃が空を進む間は、通った跡がそのまま鋭い三日月（揺れない）。着弾で 0.22 秒で消える */   // 相手は刃の通り道を追い終えた時（着弾）に、全長で出す
-      const big = S.kind === 'big' || S.kind === 'kill', span = S.a1 - S.a0, g = 0.5 * S.k * fx.gain; tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, S.a0 - 0.04); tW[i].set(S.w.x, S.w.y, S.w.z, S.kind === 'foe' ? S.aCur + (S.live ? 0.02 : 0.15) : S.a0 + span * (big ? 1.0 : 0.9));   /* 相手は刃の通り道のまま（読みの手掛かり） */
+    if (TVAR === 4) { let u; const span = S.a1 - S.a0, L3 = Math.max(0.5, span / 3);   // 第 8 回：振りの道筋の約 1/3、刃が抜けた先の短い区間だけ
+      if (S.live) { if (S.aCur - S.a0 < 0.3) { tC[i].w = 0; return; } u = 0; } else { u = (S.kind === 'foe' ? S.age - S.tEnd : S.rt) / (SLT[S.kind] || 0.09); if (u < 0 || u >= 1) { tC[i].w = 0; return; } }   /* 主人公は実時間（コマ数で効く。当たりで 0 へ戻す） */
+      const g = 0.5 * S.k * fx.gain, aH = (S.kind === 'foe' ? S.aCur + 0.02 : S.a0 + span * 0.97) + 0.12 * u, aT = (S.kind === 'foe' && S.live ? Math.max(S.a0, S.aCur - 0.45) : aH - 0.12 * u - L3) + 0.12 * u;   // 消える間は形を変えず、振りの向きへ 0.12 rad だけ流れる
+      tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, aT); tW[i].set(S.w.x, S.w.y, S.w.z, aH);
       tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, 1); tPv[i].set(u, SLW[S.kind] || 7, 0, S.seed || 0); return; } tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, aT); tW[i].set(S.w.x, S.w.y, S.w.z, aH);
     const g = 0.55 * kk; tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, S.kind === 'foe' ? 0.7 : 1.0); /* w＝纏う筋の明るさの倍（相手は控える：人物を覆う割合） */ tPv[i].set(Math.min(1, ag), S.kind === 'foe' ? 1.1 : 1.0, TVAR === 3 ? 0 : (WISP[S.kind] || 5), S.seed || 0); };
 
@@ -187,7 +190,7 @@ export function installFx2(o) {
     aura.visible = any; };
   // 組（1 回の振り）：最大 3 組 × 4 本
   const sets = [0, 1, 2].map((i) => ({ i, on: false, age: 0, kind: null, n: 0, c: V(), u: V(), w: V(), n0: V(), R: 1, a0: 0, aCur: 0, a1: 0, col: new THREE.Color(), hot: 0, k: 1, j: [0, 1, 2, 3].map(() => ({ u: V(), w: V() })) }));
-  let setI = 0;
+  let setI = 0, realDt = 1 / 60;   // 実時間の 1 コマ（斬痕の命はコマ数で数える：スローでも 5〜6 コマで消える）
   const _n = V(), _u = V(), _w = V(), _r0 = V(), _r1 = V(), _cr = V(), _cv = V(), _cl = V(), _t = V();
   const SAMP = 40;
   const mkTrack = () => ({ on: false, who: null, until: 0, kind: 'swing', n: 0, P: new Float32Array(SAMP * 3), acc: 0, last: V(), set: null, id: null });
@@ -205,7 +208,7 @@ export function installFx2(o) {
     let sweep = 0, prev = 0, Rs = 0; for (let i = 0; i < n; i++) { _r0.fromArray(P, i * 3); const a = Math.atan2(_r0.dot(_w), _r0.dot(_u)); let d = a - prev; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (i) sweep += d; prev = a; Rs += Math.hypot(_r0.dot(_u), _r0.dot(_w)); }
     if (sweep < 0) { _n.negate(); _w.negate(); sweep = -sweep; }
     S.R = Math.max(0.55, Math.min(1.4, Rs / n * K.rs)); S.a0 = -0.12; S.aCur = sweep; S.a1 = Math.max(sweep + K.over, K.sweep);
-    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); if (!into) { S.seed = Math.random(); S.on = true; S.age = 0; S.tEnd = 0; S.live = !!K.live; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K; }
+    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); if (!into) { S.seed = Math.random(); S.on = true; S.age = 0; S.rt = 0; S.tEnd = 0; S.live = !!K.live; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K; }
     for (let j = 0; j < 4; j++) { const J = S.j[j], tl = RIB[j].tilt; J.u.copy(_u); J.w.copy(_w).multiplyScalar(Math.cos(tl)).addScaledVector(_n, Math.sin(tl)).normalize(); }   // 面を少しずつ傾ける＝重ならず、束になる
     if (!into) { X.stat.sets++; X.stat[T.kind] = (X.stat[T.kind] || 0) + 1; } return S; };
   X.dbg = () => sets.map((S) => S.on ? S.kind + ':' + S.age.toFixed(3) + (S.live ? 'L' : '') : '-').join(' ') + ' trkH:' + (tH.on ? tH.kind + '/' + tH.acc.toFixed(2) : '-');   // 撮影の道具が当たりのコマで読む（剣筋の組が出ているか）
@@ -220,7 +223,7 @@ export function installFx2(o) {
     else if (clock > T.until) { if (!T.set && T.acc >= 0.4) T.set = spawn(T); T.on = false; } };
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const ribTick = (rdt) => { let any = false, slot = 0;
-    for (const S of sets) { if (S.on) { S.age += rdt; if (!S.live && S.age - S.tEnd > S.K.life + 0.12) S.on = false; }
+    for (const S of sets) { if (S.on) { S.age += rdt; S.rt += realDt; if (!S.live && S.age - S.tEnd > S.K.life + 0.12) S.on = false; }
       for (let j = 0; j < 4; j++, slot++) { const K4 = uK[slot]; if (!S.on || j >= S.n) { K4.w = 0; continue; } const RB = RIB[j], t = S.age - S.tEnd - RB.d, K = S.K, J = S.j[j], R = S.R * RB.r;
         if (S.live) {   // 伸びている間：頭は刃の今の角、尾は打ち下ろしの始め。着弾の前が一番明るい（読ませる合図）
           if (S.age < RB.d * 0.5) { K4.w = 0; continue; } any = true; const aH = Math.max(S.aCur - RB.lag * 0.4, S.a0 + 0.12), aT = S.a0 - RB.lag * 0.3;
@@ -344,7 +347,7 @@ export function installFx2(o) {
     if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); return r; });
   // 斬れた（k ≧ 1）：今の組を熱くし、相手の胸から琥珀の火花
   W('trailTint', (f0, me, a) => { const r = f0.apply(me, a); const [, k = 1] = a; if (feelOff()) return r; const S = tH.set;
-    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const ln = _c1.set(0, 0, 0); if (o.hero && o.hero.chest) { o.hero.chest(_c2); ln.subVectors(_c2, _q).setY(0); if (ln.lengthSq() > 1e-6) ln.normalize(); }   // ln＝相手 → 主人公（水平）
+    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); S.rt = 0; } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const ln = _c1.set(0, 0, 0); if (o.hero && o.hero.chest) { o.hero.chest(_c2); ln.subVectors(_c2, _q).setY(0); if (ln.lengthSq() > 1e-6) ln.normalize(); }   // ln＝相手 → 主人公（水平）
       const d = swingDir(_sd) || _sd.set(1, 0.3, 0).normalize(); const sd = _c2.set(-ln.z, 0, ln.x); if (sd.dot(d) < 0) sd.negate();   // sd＝二人の横（刃の抜ける側）。swingDir は _sa・_st を使うので、ここでは別の入れ物を使う
       camera.getWorldPosition(_c3); _c3.sub(_q).normalize(); d.multiplyScalar(0.5).addScaledVector(sd, 0.7).addScaledVector(_c3, 0.35); d.y = Math.min(d.y, 0.05); d.normalize(); _q.addScaledVector(sd, 0.28).addScaledVector(ln, 0.12);   /* 胸の横の縁から、刃の抜ける向き＋横＋少しカメラへ（危なさ） */
       SP.emit(_q, d, 'cut', wet()); } else burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
@@ -362,7 +365,7 @@ export function installFx2(o) {
   W('flare', (f0, me, a) => { const c = a[1]; if ((eat() && c === COL.gold) || (spNow() && (c === COL.white || c === COL.crimson))) return { m: { material: {} } }; return f0.apply(me, a); });
   // 毎コマ
   let foeId = null, killPa = null, guardPa = null;
-  W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
+  W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; realDt = Math.min(0.05, rdt || 0); const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
     // 相手の振り：着弾の直前から追う
     const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); if (FOEAURA) auraGo(1, e, 'foe'); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
     const pa = S && S.pa; if (pa && pa.kind === 'deflect' && pa !== guardPa && o.hero) { guardPa = pa; auraGo(0, o.hero, 'swing'); }   // 構え（弾く振り）の始まりから巻き始める＝当たりの前から見えている
