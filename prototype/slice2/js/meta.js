@@ -321,12 +321,12 @@
   const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
   // docs/125 §14：Web は買えないので、買う列を出さない（押すと「準備中」になるボタンを 4 つ並べない）。「準備中」は 1 行だけ。アプリは StoreKit の値段。開発者モードは仮の値段で試せる
   M.openShop = (from) => { const H = R.home; if (!H || !H.sheet) return false;
-    const { body } = H.sheet('shop', 'mt-shop', '玉鋼を買う', from, { back: '戻る' });
+    const { body } = H.sheet('shop', 'mt-shop', UI4 ? '玉鋼の購入' : '玉鋼を買う', from, { back: '戻る' });   // 見出しは名詞（docs/141 D-2）
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), webT = !store && !dev, sell = store || dev || webT;   // webT：ブラウザの試し（無料）
     const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
-    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
+    const msg = $('p', 'msg' + (dev && !store ? ' dev' : '') + (webT && UI4 ? ' top' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : UI4 ? 'ブラウザ版はテスト購入（無料）です。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
     for (const pk of PACKS) {
       const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
@@ -340,15 +340,16 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
         b.disabled = true; const h0 = b.innerHTML; b.innerHTML = UI4 ? '<span>処理中</span>' : '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
+          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got' + (webT && UI4 ? ' top' : ''); msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
-          else { msg.className = 'msg warn'; msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
+          else { msg.className = 'msg warn' + (webT && UI4 ? ' top' : ''); msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
     // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
     const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? 'テスト購入' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     if (R.cont && R.cont.shopRow) { try { R.cont.shopRow(list); } catch (e) { console.error('[cont] shopRow', e); } }   // 続きの品（js/cont.js、docs/134）：同じ列の最後に 1 行
-    body.appendChild(list); body.appendChild(msg);
+    if (webT && UI4) { const c = list.querySelector('.pk.cont'); if (c && !c.querySelector('.buy')) c.appendChild($('span', 'na', 'アプリ版のみ')); }   // 続きの品は Web では売らない（cont.js）。押せない事を値段の欄で言う（docs/136 の 5）
+    if (webT && UI4) { body.appendChild(msg); body.appendChild(list); } else { body.appendChild(list); body.appendChild(msg); }   // Web：テスト購入の断りと結果は、玉鋼の数のすぐ下（数が増えるのと同じ所で読める）
     if (store) { body.appendChild(spent); if (!UI3) body.appendChild($('p', 'note', '買った玉鋼に期限はありません。')); }
     else if (dev) body.appendChild($('p', 'note', '値段は仮です。'));
     return true; };
