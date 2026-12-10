@@ -224,3 +224,4 @@ html.u4 .kz-map .foot{height:calc(var(--bot) + 158px);background:linear-gradient
 /* 15 縦書きの画面の名：大きさと明るさを 1 つに */
 html.u4 :is(.kz-sheet,.kz-sel,.kz-pause,.kz-map) .head{font-size:22px;letter-spacing:.42em;color:var(--t1);text-shadow:0 1px 6px rgba(var(--ink-rgb),.8)}
 html.u4 .mt-res .acts .home,html.u4 .kz-lose .acts .home{width:100%;box-sizing:border-box}
+html.u4 .kz-rates .cap{margin-right:40px;font-size:13px;line-height:1.6;color:var(--t2)}

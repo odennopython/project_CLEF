@@ -20,7 +20,7 @@
   const SG = () => R.stages;
   const K1 = Q.get('k1') !== '0';
   const UI4 = Q.get('ui4') !== '0';   // docs/131：「一振り／十振り」は刀を振る遊びの中で「1 回振る」と読めるので、打つ数は「回」、刀の数は「本」。?ui4=0 で前
-  const NOW = UI4 ? '使用中' : '使っている刀';
+  const NOW = UI4 ? '装備中' : '使っている刀';   /* 文言（docs/141 B）：装備中 */
   // 概念の印（js/icons.js）：字の名の代わりに、数のすぐ前に印。?ui4=0 で前の字
   const I4 = !!(R.icons && R.icons.on), IK = (k, lab, cls) => (I4 ? R.icons.tag(k, lab, cls) : ''), LB = (k, txt) => (I4 ? IK(k) : txt);
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前   // K1（docs/123 §11）：鍛冶場の道具・確定の一打の動き・行の刀の姿・研ぎの 1 行。?k1=0 で前
@@ -179,7 +179,7 @@
       hero.appendChild(cvs(w, 214, (x) => { put(x, eq, w * 0.5 - 20, 112, 150, { drawn: 0.42 }); })); hero.appendChild($('span', 'ttl', '刀'));
       if (!UI3) hero.appendChild($('span', 'lab', '使っている刀')); hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
       hero.appendChild($('span', 'st', `${LB('pow', '威力')}<span class="num">${pwS(eq, S.togi(eq.id))}</span>${S.abShort(eq.id)}`)); body.appendChild(hero);
-      body.appendChild($('div', 'own', `<span>持っている刀</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
+      body.appendChild($('div', 'own', `<span>${UI4 ? '所持' : '持っている刀'}</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
       if (n <= 1) { if (!UI3) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。')); }
       else { const zero = [];
         for (let t = 4; t >= 0; t--) { const all = S.TABLE.filter((s) => s.tier === t), have = all.filter((s) => S.has(s.id)); if (!have.length) { if (tierOpen(t)) zero.push(S.TIERS[t].name); continue; }
@@ -207,7 +207,7 @@
     x.save(); x.globalAlpha *= k; x.translate(w * 0.5 - 6, oy); x.rotate(0.36); S.drawSaya(x, s, len * 0.52, len * 0.2, len * 0.98); S.drawSword(x, s, len * 0.34, -len * 0.02, len, { glow: 0, glint: o.glint == null ? 0.4 : o.glint }); x.restore(); }
   // 数字の欄（詳細と、開封の結果で同じ形）：威力は使っている刀との差で言う。アビリティは名前を見出しに
   const stats = (s, eq, togi, short) => { const S = W(), d = S.powNum(s.id, togi || 0) - S.powNum(eq.id), ab = S.AB[s.ab];
-    return `<div class="dst"><div class="k">${I4 ? '' : '威力'}</div><div class="v">${IK('pow')}<span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? (UI3 ? '' : '相手の構えを崩す量') : `${UI3 ? '今の刀' : '使っている' + eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d)}`}</span></div>`
+    return `<div class="dst"><div class="k">${I4 ? '' : '威力'}</div><div class="v">${IK('pow')}<span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? (UI3 ? '' : '相手の構えを崩す量') : `${UI4 ? '装備中' : UI3 ? '今の刀' : '使っている' + eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d)}`}</span></div>`
       + (UI4 && !short ? `<div class="v ab"><span class="an">${ab.name}</span><span class="num">${S.abShort(s.id).replace(ab.name, '').trim()}</span></div>` : `<div class="k">${ab.name}</div><div class="v">${S.abShort(s.id).replace(ab.name, '').trim()}</div>`) + `${short || UI3 ? '' : `<div class="s">${S.abText(s.id, togi).replace(/（.*?）/g, '')}</div>`}</div>`
       + (short ? '' : K1 ? togiRow(togi, s.id) : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(s.id, togi)}${(togi || 0) >= S.TOGI_MAX ? '。研ぎは上限です。次からは玉鋼に戻します' : tgN(s.id, (togi || 0) + 1) > tgN(s.id, togi) ? `（同じ刀が出ると ${tgP(s.id, (togi || 0) + 1)}）` : ''}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
   // K1（docs/123 §11.5）：研ぎは威力・アビリティと同じ形（見出し → 大きな数 → 小さな字）。括弧の補足と「次の 1 つで何%」は出さない（差の読めない数を並べない。上限までの数も出さない＝docs/120 §12）
@@ -223,7 +223,7 @@
     if (hi) { pv.appendChild($('div', 'vnm', s.name)); pv.appendChild($('div', 'vyo', s.yomi)); if (!UI4) pv.appendChild(cvs(48, 48, (x) => S.drawTsuba(x, s, 24, 24, 19, {}), 'tsb')); }   /* UX 12：説明の無い丸い鍔の印は、押せる物に見えるので出さない */ body.appendChild(pv);
     const tx = $('div', 'tx'); const eq = S.equipped(), tg = S.togi(id);
     tx.innerHTML = (hi ? '' : `<div class="dnm">${s.name}<small>${s.yomi}</small></div>`) + `<div class="dtier">${T.name}</div><p class="ddesc">${s.desc}</p>` + stats(s, eq, tg); body.appendChild(tx);
-    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? `<span>${NOW}</span>` : '<i class="wind" aria-hidden="true"></i><span>この刀にする</span>', () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(K1 ? /<div class="dst tgk">[\s\S]*$/ : /<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
+    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? `<span>${NOW}</span>` : `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '装備' : 'この刀にする'}</span>`, () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(K1 ? /<div class="dst tgk">[\s\S]*$/ : /<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
     return L;
   }
 
@@ -315,8 +315,8 @@
     const rt = $('div', 'rates'); (info || body).appendChild(rt);
     const st = $('div', 'strike rise'); st.style.setProperty('--i', 2); L.appendChild(st);
     const bS = btn('hit sure', '', () => { const r = sure({ after: () => draw() }); if (!r.ok) draw(); }, { h: 'heavy' });
-    const b1 = btn('hit', `<span>${UI4 ? '1 回打つ' : '一振り打つ'}</span>${price(RULE.one)}`, () => go(1), { h: 'heavy' }), n1 = $('div', 'need');
-    const b10 = btn('hit', `<span>${UI4 ? '10 回打つ' : '十振り打つ'}</span>${price(RULE.ten)}`, () => go(10), { h: 'heavy' }), n10 = $('div', 'need');
+    const b1 = btn('hit', `<span>${UI4 ? '1回打つ' : '一振り打つ'}</span>${price(RULE.one)}`, () => go(1), { h: 'heavy' }), n1 = $('div', 'need');
+    const b10 = btn('hit', `<span>${UI4 ? '10連で打つ' : '十振り打つ'}</span>${price(RULE.ten)}`, () => go(10), { h: 'heavy' }), n10 = $('div', 'need');
     st.appendChild(bS); st.appendChild(b1); st.appendChild(n1); st.appendChild(b10); st.appendChild(n10);
     let fr = 0, rd = false, jg = false; const t0 = performance.now(), paint = () => hearth(cx, w, HH, st0 != null ? st0 : (performance.now() - t0) / 1000, fr, rd, jg, D.hearth || (K1 ? 'c' : 'b')); let st0 = Q.has('still') ? 1.3 : null;
     const draw = () => { const P = S.state(), r = rates(), tk = P.tK + P.tJ; jg = P.tJ > 0; rd = tk > 0; fr = rd ? 1 : tierOpen(3) ? (RULE.cardK - leftK(P)) / RULE.cardK : 0;
@@ -327,12 +327,12 @@
         : `<span class="j">国宝刀はステージ ${RULE.open[3]} をクリアすると出ます。そこから ${RULE.cardK} 回ごとに、確定の一振りを打てます。</span>`;
       rt.innerHTML = (UI4 ? `<div class="rtbar" aria-hidden="true">` + S.TIERS.map((T, t) => (tierOpen(t) ? `<i class="t${t}" style="flex:${Math.max(0.6, r[t])}"></i>` : '')).join('') + `</div>` : '') + `<div class="rt5">` + S.TIERS.map((T, t) => (UI3 && !tierOpen(t) ? '' : `<div class="${tierOpen(t) ? '' : 'lk'}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : '—'}</b></div>`)).join('') + `</div>`
         + (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t)) ? '<p class="note">「—」の段は、まだ出ません。その割合は侍刀に足してあります。</p>' : '');
-      rt.appendChild(btn('more', UI4 ? '出る割合' : '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
-      bS.style.display = rd ? '' : 'none'; bS.classList.toggle('main', rd); b1.classList.toggle('main', !rd); bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? (UI4 ? `　${IK('card', '選び札', jg ? 'j' : '')}×${tk}` : `　あと ${tk} 回`) : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
+      rt.appendChild(btn('more', UI4 ? '提供割合' : '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
+      bS.style.display = rd ? '' : 'none'; bS.classList.toggle('main', rd); b1.classList.toggle('main', !rd); bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? (UI4 ? `　${IK('card', '確定券', jg ? 'j' : '')}×${tk}` : `　あと ${tk} 回`) : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
-      n1.textContent = t < RULE.one ? `玉鋼があと ${fmt(RULE.one - t)} 足りません` : '';
-      n10.textContent = t < RULE.ten ? `玉鋼があと ${fmt(RULE.ten - t)} 足りません` : UI3 ? `${S.TIERS[guardTier()].name}以上が必ず 1 ${UI4 ? '本' : '振り'}` : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
-      if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
+      n1.textContent = t < RULE.one ? (UI4 ? `玉鋼が ${fmt(RULE.one - t)} 足りません` : `玉鋼があと ${fmt(RULE.one - t)} 足りません`) : '';
+      n10.textContent = t < RULE.ten ? (UI4 ? `玉鋼が ${fmt(RULE.ten - t)} 足りません` : `玉鋼があと ${fmt(RULE.ten - t)} 足りません`) : UI3 ? (UI4 ? `${S.TIERS[guardTier()].name}以上 1 振り確定` : `${S.TIERS[guardTier()].name}以上が必ず 1 振り`) : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
+      if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', UI4 ? '玉鋼を購入' : '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
       if (info) info.style.bottom = `calc(var(--bot) + ${70 + st.offsetHeight + 22}px)`;
       paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };
@@ -349,7 +349,8 @@
     const res = [Object.assign({ tier, prev }, rr)]; show(res, { sure: true, eq0, after: o.after }); return { ok: true, res }; }
   // 出る割合：表が先（上の段から、段ごとに 1 行。触れると刀ごとの率が開く）。次に確定の一振りの決まり。（docs/124 §6.3）
   function openRates() {
-    const { body } = sheet('kz-rates', '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
+    const { body } = sheet('kz-rates', UI4 ? '提供割合' : '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
+    if (UI4) body.appendChild($('p', 'cap', '1回ごとの提供割合です。10連の10回目だけ、下の条件で抽選し直すことがあります。'));   /* docs/141 C-1：「1回ごと」と書くなら、10回目が別の割合になる場合を必ず分けて示す */
     if (!UI3) body.appendChild($('p', 'cap', '一振りごとの割合'));
     for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
       d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} ${UI4 ? '本' : '振り'}${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
@@ -361,11 +362,14 @@
         if (UI4) { const P = S.state(), bar = (t, card, left) => `<div class="pity t${t}"><span class="t">${S.TIERS[t].name}</span><span class="n">${card} 回ごと</span><span class="p">あと <b>${left}</b></span><i class="pb" aria-hidden="true"><i style="width:${(100 * (card - left) / card).toFixed(1)}%"></i><b></b></i></div>`;   // 確定までの回数：帯の終わりの印が確定、埋まった分が打った回数
           body.appendChild($('div', 'pities', bar(3, RULE.cardK, leftK(P)) + (tierOpen(4) ? bar(4, RULE.cardJ, leftJ(P)) : ''))); }
         else body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (tierOpen(4) ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));
-        body.appendChild($('p', 'note', UI4 ? '持っていない刀から 1 本（全部持っていれば、その段の全部から）。途中で国宝刀や神器刀が出ても、回数は戻りません。' : 'まだ持っていない刀から出ます（全部持っている時は、その段の全部から）。途中で当たりが出ても、回数は戻りません。')); }
-      body.appendChild($('h3', 'sh', UI4 ? '10 回打つ' : '十振り'));
-      body.appendChild($('p', 'note', UI4 ? `${g0}以上が必ず 1 本入ります。` : `${g0}以上が必ず 1 振り入ります。`));
-      body.appendChild($('h3', 'sh', '同じ刀が出た時'));
-      body.appendChild($('p', 'note', (UI4 ? `研ぎ ＋1。＋${W().TOGI_MAX} の後は玉鋼に替わります（` : `研ぎ ＋1（威力が上がります）。＋${W().TOGI_MAX} の後は玉鋼に戻します（`) + [0, 1, 2, 3, 4].filter(tierOpen).map((t) => `${S.TIERS[t].name} ${fmt(RULE.refund[t])}`).join('・') + '）。'));
+        body.appendChild($('p', 'note', UI4 ? `${RULE.cardK}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます` + (tierOpen(4) ? `（神器刀は ${RULE.cardJ}回ごと）` : '') + '。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。' : 'まだ持っていない刀から出ます（全部持っている時は、その段の全部から）。途中で当たりが出ても、回数は戻りません。')); }
+      body.appendChild($('h3', 'sh', UI4 ? '10連' : '十振り'));
+      if (UI4) { const gt = guardTier(), sum = [0, 1, 2, 3, 4].filter((t) => t >= gt).reduce((a, t) => a + r[t], 0);   /* strike()：1〜9回目に gt 以上が無く、10回目も gt 未満の時だけ、gt 以上から r の比で抽選し直す */
+        body.appendChild($('p', 'note', `${g0}以上が 1 振り確定です。1〜9回目に${g0}以上が出ず、10回目も${g0}未満だった場合に限り、10回目を${g0}以上の中から次の割合で抽選し直します。`));
+        body.appendChild($('p', 'note ten', [0, 1, 2, 3, 4].filter((t) => t >= gt && r[t] > 0).map((t) => `${S.TIERS[t].name}　${pct(100 * r[t] / sum)}`).join('<br>'))); }
+      else body.appendChild($('p', 'note', `${g0}以上が必ず 1 振り入ります。`));
+      body.appendChild($('h3', 'sh', UI4 ? '重複' : '同じ刀が出た時'));
+      body.appendChild($('p', 'note', (UI4 ? `所持している刀が出ると、研ぎ ＋1 になります。研ぎが上限（＋${W().TOGI_MAX}）の刀は、玉鋼に変換されます（` : `研ぎ ＋1（威力が上がります）。＋${W().TOGI_MAX} の後は玉鋼に戻します（`) + [0, 1, 2, 3, 4].filter(tierOpen).map((t) => `${S.TIERS[t].name} ${fmt(RULE.refund[t])}`).join('・') + '）。'));
       return; }
     body.appendChild($('h3', 'sh', '確定の一振り'));
     body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと<br>神器刀　${RULE.cardJ} 回ごと`));   // 円の額は出さない（オーナーの指示 2026-12-09「くどい」）
