@@ -70,3 +70,5 @@ html.u3 .mt-res .box{text-shadow:0 1px 3px rgba(var(--ink-rgb),.9),0 0 16px rgba
 html.u3 .kz-sw .sh .num,html.u3 .kz-show .grid .tg,html.u3 .kz-show .grid .rw .tg{font-size:var(--fs-sub)!important}
 html.u3 .kz-show .cell.dup.on{opacity:.64}
 html.u3 .mt-res .ttl .w,html.u3 .mt-res .acts .home,html.u3 .stclear .kz-learn .h{text-shadow:0 0 2px rgba(var(--ink-rgb),.95),0 1px 4px rgba(var(--ink-rgb),.9),0 0 18px rgba(var(--ink-rgb),.8)}
+/* 鍛冶場の「出る割合を見る」：押す物と分かる形、触れる高さ 44（審査ガイドライン 3.1.1 の入口。docs/129 §8） */
+html.u3 .kz-fg .rates .more{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;padding:0 14px;border-radius:var(--btn-r);border:1px solid rgba(var(--paper-rgb),.4);font-size:var(--fs-sub);color:var(--t1)}
