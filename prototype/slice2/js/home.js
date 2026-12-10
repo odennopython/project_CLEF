@@ -67,9 +67,15 @@
   const spTick = () => { if (!SP.el || SP.done) return; SP.target = Math.max(SP.target, 0.06 + 0.5 * (SP.vrm.hero + SP.vrm.enemy) / 2);
     // 見せる値：目標へ寄りつつ、止まって見えないよう目標の少し先まで這う（1 を越えない）
     const cap = SP.ready ? 1 : Math.min(0.94, SP.target + 0.12); SP.shown += (Math.max(SP.target, Math.min(cap, SP.shown + 0.0009)) - SP.shown) * 0.08;
-    SP.line.style.transform = 'scaleX(' + clamp(SP.shown, 0.02, 1).toFixed(3) + ')';
+    SP.line.style.transform = 'scaleX(' + clamp(SP.shown, 0.02, 1).toFixed(3) + ')'; if (SP.e2) e2Prog(clamp(SP.shown, 0.02, 1));
     SP.raf = requestAnimationFrame(spTick); };
+  // EN（docs/133、?en2=0 で前）：進み具合は絵で見せる。大きな日を、風が 5 本の帯に 1 本ずつ切り離して流す（統括 2026-12-10）。
+  //   帯 k の切り口の光が右から左へ走り（線の長さ＝その区間の進み）、走り切ったら帯が光って流れ去る。4 本目までは読み込みの間、5 本目は遊べる時（e2Prog(1)）。字は出さない
+  const E2CUT = [0, 0.18, 0.36, 0.54, 0.72, 1];
+  const e2Prog = (v) => { const E = SP.e2; for (let k = 0; k < 5; k++) { const u = clamp((v - E2CUT[k]) / (E2CUT[k + 1] - E2CUT[k]), 0, 1), b = E.ln[k]; if (!b) continue;
+      if (u >= 1) { if (!E.cut[k]) { E.cut[k] = 1; b.style.transform = 'scaleX(1)'; b.classList.add('cut'); if (E.bd[k]) E.bd[k].classList.add('cut'); } } else b.style.transform = 'scaleX(' + u.toFixed(3) + ')'; } };
   const spInit = () => { SP.el = document.getElementById('splash'); if (!SP.el) return; SP.line = SP.el.querySelector('.sp-line i'); SP.el.classList.add('go');
+    if (document.documentElement.classList.contains('en2')) SP.e2 = { ln: [...SP.el.querySelectorAll('.e2-cut b')], bd: [...SP.el.querySelectorAll('.e2-cut i')], cut: [] };
     const rb = SP.el.querySelector('.sp-retry'); if (rb) rb.addEventListener('click', () => location.reload());
     setTimeout(() => { if (SP.el && !SP.done) SP.el.classList.add('slow'); }, 3000);
     SP.raf = requestAnimationFrame(spTick); };
@@ -79,7 +85,7 @@
   // 世界の用意ができた（ui.js の UI.init）→ 線を満たし、3D が 3 コマ描かれてから空の一枚絵を退ける（黒い画面を見せない）
   H.boot = () => { SP.ready = true; SP.target = 1; };
   H.frame = () => { if (exitOn && exitEl && !exitEl.classList.contains('on') && now() >= exitAt) exitEl.classList.add('on');
-    if (!SP.el || SP.done || !SP.ready) return; if (++SP.frames < 4) return; SP.done = true; cancelAnimationFrame(SP.raf); SP.line.style.transform = 'scaleX(1)';
+    if (!SP.el || SP.done || !SP.ready) return; if (++SP.frames < 4) return; SP.done = true; cancelAnimationFrame(SP.raf); SP.line.style.transform = 'scaleX(1)'; if (SP.e2) e2Prog(1);
     const el = SP.el; const logo = el.querySelector('.logo'); if (logo) H.logo = logo;
     el.classList.add('done'); setTimeout(() => { if (logo && logo.parentNode === el) { /* 題名は消さずにホームへ渡す（同じ位置） */ } el.style.display = 'none'; const hd = el.querySelector('.sp-hand'); if (hd) { hd.removeAttribute('src'); hd.remove(); } }, 1500);   /* 渡された最後の画（P2）は溶け終えたら捨てる（メモリ） */
     if (H._afterSplash) { const f = H._afterSplash; H._afterSplash = null; f(); } };

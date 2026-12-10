@@ -12,6 +12,8 @@
 import { STOP, stopN, heftS } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 震えを止める（docs/132 §4）：毎コマ向きを返す ±1〜3 cm の震えは、実機（60fps の画を 120Hz で出す）で二重の像＝「敵が分身・ぼやける」に見えた。押し（一方へ押されて戻る）とカメラの一蹴りは残す。?fx2=0 で前の震え
+const NOTREM = (() => { try { return window.RIDE.query.get('fx2') !== '0'; } catch (e) { return true; } })();
 // 押しの段（m）：小・中・大
 const TIER = [0, 0.015, 0.03, 0.06];
 // 種類ごとの量。tr＝震えの幅（主人公 h・相手 e、m。× s）、w＝輪郭の光 [主人公の強さ, コマ, 相手の強さ, コマ]（HDR）、cam＝カメラの一蹴り（m。× s）、roll（度）、
@@ -104,7 +106,7 @@ export function makeClash(o) {
       const K = A.K, e = A.e, hold = A.n / 60;
       if (t > 0.45 || !e || e.disposed) { CL.act.splice(i, 1); continue; }
       // 震え：止めの間＋2 コマ。周期 per コマで向きを返す（cos）。弓（heft < 0.5）は震えない
-      const tr = A.tremble && t < hold + 2 / 60 ? Math.cos(2 * Math.PI * (A.f - 1) / A.per) * (1 - t / (hold + 3 / 60)) * A.s : 0, pk = pushK(t);
+      const tr = A.tremble && !NOTREM && t < hold + 2 / 60 ? Math.cos(2 * Math.PI * (A.f - 1) / A.per) * (1 - t / (hold + 3 / 60)) * A.s : 0, pk = pushK(t);
       if (A.kind !== 'issen' || !(e.ext && e.ext.tq)) { if (K.trh || A.ph) shift(hero.root, A.dir.clone().multiplyScalar(-(K.trh * tr + A.ph * pk))); if ((K.tre || A.pe) && e.root.visible) shift(e.root, A.dir.clone().multiplyScalar(K.tre * tr + A.pe * pk)); }
       // カメラ：力の向き（f）＋画面の横（side）＋下（× heft）。当たったコマに最大、0.08 秒で約 1/e。止めの中は震えのコマで横を返す
       const ck = Math.exp(-t / 0.08), amp = K.cam * A.s * ck * k0, rt = V().set(1, 0, 0).applyQuaternion(camera.quaternion).setY(0).normalize();

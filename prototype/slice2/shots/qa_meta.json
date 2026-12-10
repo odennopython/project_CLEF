@@ -1,64 +1,5 @@
 [
  {
-  "k": "clear_result",
-  "gameSec": 63.2,
-  "m0": {
-   "lv": 1,
-   "xp": 0,
-   "tama": 0,
-   "res": null
-  },
-  "atClear": {
-   "lv": 7,
-   "xp": 51,
-   "tama": 164,
-   "res": {
-    "kind": "clear",
-    "done": false
-   }
-  },
-  "shown": true,
-  "afterSkip": {
-   "lv": 7,
-   "xp": 51,
-   "tama": 164,
-   "res": {
-    "kind": "clear",
-    "done": true
-   }
-  },
-  "went": "go",
-  "navTo": "?stage=2",
-  "after": {
-   "phase": "title",
-   "kind": "card"
-  },
-  "ok": true,
-  "errs": 0
- },
- {
-  "k": "lose_result",
-  "gameSec": 56.8,
-  "shown": true,
-  "meta": {
-   "lv": 2,
-   "xp": 10,
-   "tama": 10,
-   "res": {
-    "kind": "lose",
-    "done": true
-   }
-  },
-  "again": "button",
-  "after": {
-   "phase": "intro",
-   "ei": 0,
-   "restarts": 1
-  },
-  "ok": true,
-  "errs": 0
- },
- {
   "k": "shop",
   "sheet": {
    "packs": 4,
@@ -99,7 +40,7 @@
   },
   "res": {
    "btn": "受け取りました",
-   "msg": "玉鋼 +120"
+   "msg": "玉鋼 40 → 160（+120）"
   },
   "gained": 120,
   "back": true,
