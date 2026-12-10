@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀野分のわき新しい刀530今の刀より ＋30弾くと体力が戻る＋2戻るこの刀にするもう 1 回50",
+   "text": "侍刀鉄拵てつごしらえ新しい刀510今の刀より ＋10受ける傷−3%戻るこの刀にするもう 1 回50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -105,37 +105,32 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hayate",
+   "id": "kagerou",
    "tier": 1,
-   "name": "疾風",
+   "name": "陽炎",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "hayate",
-  "heroSw": "hayate",
+  "eq": "kagerou",
+  "heroSw": "kagerou",
   "mods": {
-   "id": "hayate",
+   "id": "kagerou",
    "tier": 1,
-   "pow": 1.11,
-   "win": 1,
+   "pow": 1.1,
+   "win": 1.07,
    "par": 1,
    "dmg": 1,
-   "lab": {
-    "back": 1.1,
-    "kaze": 1.1,
-    "kuzushi": 1.1,
-    "iaigiri": 1.1
-   },
+   "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "waza",
-   "v": 0.1
+   "ab": "win",
+   "v": 0.07
   },
   "phase": "duel",
   "mode": "retreat",
-  "calls": 112,
-  "tris": 94935,
+  "calls": 110,
+  "tris": 95535,
   "ok": true,
   "errs": 0
  },
@@ -154,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kurozaya:0"
+   "nowaki:0"
   ],
-  "showSec": 3.906,
+  "showSec": 3.973,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -174,12 +169,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定月喰みつきはみ新しい刀640今の刀より ＋140受ける傷−16%戻るこの刀にする",
+  "resText": "国宝刀確定國崩しくにくずし新しい刀650今の刀より ＋150弾きの崩し＋20%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "tsukihami"
+    "kunikuzushi"
    ],
    "btnShown": false,
    "noPick": true
