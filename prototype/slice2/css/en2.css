@@ -1,0 +1,93 @@
+/* en2.css（EN、docs/133）：起動の一枚目（#splash）の作り直し。?en2=0 で前（ui.css の .sp-*）。
+   絵：大きな日を風が 5 本の帯に裂く（輪切りの日）。主人公は遊びの 3D から焼いた逆光の姿（内側の淡い明暗＋暖／冷 2 色の縁）。
+   進み具合：帯を 1 本ずつ切り離して流す（home.js の e2Prog。切り口の光が右から左へ走り、走り切ると帯が光って流れ去る。5 本目で始まる）。字は題字（.logo）だけ。
+   読み込みの間は本編（main.js）が主の糸を占めるので、動きは CSS の transform と opacity だけ（合成器で動く＝読み込みで止まらない）。
+   色：空は各ステージの時刻の色（ui.css の --sky-*）。光＝暖の極（西日 --sky-glow）、影＝藍墨。人物の縁は暖／冷の 2 色（docs/96 §2.1）。 */
+.e2{display:none}
+html.en2 #splash .e2{display:block;position:absolute;inset:0;overflow:hidden}
+html.en2 #splash>.sp-sky,html.en2 #splash>.sp-glow,html.en2 #splash>.sp-ground,html.en2 #splash>.sp-town,html.en2 #splash>.sp-line,html.en2 #splash>.sp-msg{display:none}
+html.en2 #splash{background:var(--sky-d)}
+.e2>*{position:absolute;pointer-events:none}
+
+/* ── 空：時刻の色。日の周りに光の溜まり ── */
+.e2-sky{inset:0;background:radial-gradient(100% 50% at 32% 45%,rgba(var(--sky-glow),.35),rgba(var(--sky-glow),0) 70%),linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 50%,var(--sky-c) 72%,var(--sky-d) 100%)}
+.e2-sun{left:-34%;top:9%;width:116%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--sky-glow),.3),rgba(var(--sky-glow),0));animation:e2breath 7s ease-in-out infinite alternate}
+@keyframes e2breath{from{transform:scale(1)}to{transform:scale(1.06)}}
+
+/* ── 輪切りの日：5 本の太い帯。風でわずかに左右へずれて揺れる ── */
+.e2-cut{left:-6%;top:23%;width:76%;aspect-ratio:1}
+.e2-cut i{position:absolute;left:0;right:0;height:20%;overflow:hidden;clip-path:inset(5% 0 0 0);animation:e2slice 5.5s ease-in-out infinite alternate}
+.e2-cut i::before,.e2-cut i::after{content:'';position:absolute;left:0;width:100%;height:500%;border-radius:50%;background:linear-gradient(180deg,rgba(var(--sky-glow),1) 0%,rgba(var(--sky-glow),.92) 45%,var(--sky-c) 100%)}
+.e2-cut i::after{background:#fff;opacity:0}
+.e2-cut i:nth-child(1){top:0;clip-path:none}.e2-cut i:nth-child(1)::before,.e2-cut i:nth-child(1)::after{top:0}
+.e2-cut i:nth-child(2){top:20%;animation-delay:-1.3s;animation-direction:alternate-reverse}.e2-cut i:nth-child(2)::before,.e2-cut i:nth-child(2)::after{top:-100%}
+.e2-cut i:nth-child(3){top:40%;animation-delay:-2.1s}.e2-cut i:nth-child(3)::before,.e2-cut i:nth-child(3)::after{top:-200%}
+.e2-cut i:nth-child(4){top:60%;animation-delay:-.6s;animation-direction:alternate-reverse}.e2-cut i:nth-child(4)::before,.e2-cut i:nth-child(4)::after{top:-300%}
+.e2-cut i:nth-child(5){top:80%;animation-delay:-3s}.e2-cut i:nth-child(5)::before,.e2-cut i:nth-child(5)::after{top:-400%}
+@keyframes e2slice{from{transform:translateX(-2.4%)}to{transform:translateX(2.4%)}}
+/* 切り口：帯の下の縁を、右から左へ光が走る（長さ＝その帯の分の進み）。5 本目は帯の中ほど */
+.e2-cut b{position:absolute;left:-8%;right:-8%;height:3px;margin-top:-1.5px;border-radius:2px;background:linear-gradient(270deg,#fff 0%,#fff 70%,rgba(255,255,255,0));box-shadow:0 0 10px 2px rgba(var(--sky-glow),.9),0 0 26px 6px rgba(var(--sky-glow),.45);transform-origin:100% 50%;transform:scaleX(0)}
+.e2-cut b:nth-of-type(1){top:20%}.e2-cut b:nth-of-type(2){top:40%}.e2-cut b:nth-of-type(3){top:60%}.e2-cut b:nth-of-type(4){top:80%}.e2-cut b:nth-of-type(5){top:92%}
+.e2-cut b.cut{animation:e2line 600ms ease-out forwards}
+@keyframes e2line{0%{opacity:1}25%{opacity:1;transform:scaleX(1) scaleY(2.4)}100%{opacity:0;transform:scaleX(1) scaleY(.4)}}
+/* 切れた帯：一瞬白く光り、風に押されて左へ大きくずれる（日は段々に切り離された形で残る）。始まる時（.done）に全部が流れ去る */
+.e2-cut i.cut{animation:e2off 1100ms cubic-bezier(.2,.8,.3,1) 80ms forwards}
+.e2-cut i.cut::after{animation:e2flash 520ms ease-out forwards}
+@keyframes e2flash{0%{opacity:.95}100%{opacity:0}}
+@keyframes e2off{0%{transform:translateX(0)}30%{transform:translateX(-14%) scaleX(1.08)}100%{transform:translateX(var(--off,-20%));opacity:.82}}
+.e2-cut i:nth-child(1){--off:-34%}.e2-cut i:nth-child(2){--off:-27%}.e2-cut i:nth-child(3){--off:-20%}.e2-cut i:nth-child(4){--off:-13%}.e2-cut i:nth-child(5){--off:-7%}
+html.en2 #splash.done .e2-cut i{animation:none;transform:translate(-160%,-10%) scaleX(1.4);opacity:0;transition:transform 900ms cubic-bezier(.55,0,.85,.35),opacity 900ms ease-in}
+html.en2 #splash.done .e2-cut i:nth-child(2){transition-delay:40ms}html.en2 #splash.done .e2-cut i:nth-child(3){transition-delay:80ms}html.en2 #splash.done .e2-cut i:nth-child(4){transition-delay:120ms}html.en2 #splash.done .e2-cut i:nth-child(5){transition-delay:160ms}
+
+/* 遠い街：低い家並みと電柱。空の色に溶かす（霞）。ゆっくり左へ流れる＝走っている */
+.e2-far{left:0;right:0;bottom:22%;height:7%;overflow:hidden;opacity:.8}
+.e2-far-in{position:absolute;left:0;top:0;width:400%;height:100%;display:flex;animation:e2far 48s linear infinite}
+.e2-far svg{flex:0 0 50%;height:100%;fill:var(--sky-d);stroke:var(--sky-d)}
+.e2-far .p{fill:none;stroke-width:2.2}
+@keyframes e2far{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.e2-ground{left:0;right:0;top:78%;bottom:0;background:linear-gradient(180deg,var(--sky-d) 0%,var(--ink) 100%)}
+.e2-ground::before{content:'';position:absolute;left:0;right:0;top:0;height:30%;background:radial-gradient(60% 100% at 30% 0%,rgba(var(--sky-glow),.22),rgba(var(--sky-glow),0))}
+
+/* ── 風：少なく、太く（細い線が多いと安い動画の効果に見える）。右から左へ抜ける ── */
+.e2-wind{inset:0}
+.e2-wind i{position:absolute;left:0;width:70%;height:3px;border-radius:2px;background:linear-gradient(90deg,rgba(var(--paper-rgb),0),rgba(var(--paper-rgb),.7) 75%,rgba(var(--paper-rgb),0));opacity:0;animation:e2wind 2.6s cubic-bezier(.3,0,.7,1) infinite;will-change:transform}
+@keyframes e2wind{0%{transform:translateX(170%) scaleX(.6);opacity:0}15%{opacity:.75}80%{opacity:.6}100%{transform:translateX(-120%) scaleX(1.1);opacity:0}}
+.e2-wind i:nth-child(1){top:21%;animation-duration:2.9s;animation-delay:-.4s}
+.e2-wind i:nth-child(2){top:33%;animation-duration:2.3s;animation-delay:-1.6s;width:52%}
+.e2-wind i:nth-child(3){top:47%;animation-duration:2s;animation-delay:-.9s;width:84%;height:4px}
+.e2-wind i:nth-child(4){top:58%;animation-duration:1.7s;animation-delay:-2.2s}
+.e2-wind i:nth-child(5){top:69%;animation-duration:1.5s;animation-delay:-.2s;width:96%}
+.e2-wind i:nth-child(6){top:83%;animation-duration:1.3s;animation-delay:-1.1s;width:110%;height:4px}
+.e2-wind i:nth-child(7){top:92%;animation-duration:1.2s;animation-delay:-.6s;width:120%}
+
+/* ── 主人公（tools/en_bake_hero.js → en_hero_post.py）。大きく、日を背に。上下にわずかに揺れる ── */
+.e2-hero{left:-4%;bottom:6%;height:58%;aspect-ratio:855/1100}
+.e2-hero img{display:block;width:100%;height:100%;animation:e2ride 1.9s ease-in-out infinite alternate}
+@keyframes e2ride{from{transform:translateY(0) rotate(0)}to{transform:translateY(-1.2%) rotate(-1.2deg)}}
+
+/* ── 舞う粒（光の側の色）── */
+.e2-motes{inset:0}
+.e2-motes i{position:absolute;width:3px;height:3px;border-radius:50%;background:rgba(var(--sky-glow),.9);box-shadow:0 0 6px rgba(var(--sky-glow),.8);opacity:0;animation:e2mote 6s linear infinite}
+@keyframes e2mote{0%{transform:translate(0,0);opacity:0}15%{opacity:.9}100%{transform:translate(-55vw,-14vh);opacity:0}}
+.e2-motes i:nth-child(1){left:70%;top:52%;animation-delay:-.5s}.e2-motes i:nth-child(2){left:88%;top:60%;animation-delay:-2.1s;animation-duration:5s}
+.e2-motes i:nth-child(3){left:60%;top:70%;animation-delay:-3.3s}.e2-motes i:nth-child(4){left:95%;top:44%;animation-delay:-1.2s;animation-duration:7s}
+.e2-motes i:nth-child(5){left:80%;top:76%;animation-delay:-4.4s;animation-duration:4.4s}.e2-motes i:nth-child(6){left:50%;top:58%;animation-delay:-.1s;animation-duration:6.6s;width:2px;height:2px}
+.e2-motes i:nth-child(7){left:98%;top:66%;animation-delay:-5s}.e2-motes i:nth-child(8){left:74%;top:84%;animation-delay:-2.7s;animation-duration:5.4s;width:2px;height:2px}
+.e2-motes i:nth-child(9){left:66%;top:40%;animation-delay:-3.9s;animation-duration:8s}.e2-motes i:nth-child(10){left:90%;top:90%;animation-delay:-1.8s;animation-duration:4.8s}
+
+/* 肌理（静止。紙のような細かいざらつきで、平たいグラデーションに見せない） */
+.e2-grain{inset:0;opacity:.09;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");background-size:160px 160px}
+
+/* ── 終わり（3D が描けた）：主人公が右へ抜け、空が上へ流れる。#splash 全体の薄れは ui.css（1.1 秒）── */
+html.en2 #splash.done .e2-hero{transform:translateX(60%);opacity:0;transition:transform 900ms var(--e-in),opacity 700ms var(--e-in) 200ms}
+html.en2 #splash.done .e2-sun,html.en2 #splash.done .e2-sky,html.en2 #splash.done .e2-far{transform:translateY(-4%);transition:transform 1400ms var(--e-out)}
+
+/* ── 継ぎ目（P2：前のページの最後の画から始まる読み直し）：絵はそのまま。風の筋と、左下の小さな輪切りの日（同じ切り離し）だけを重ねる ── */
+html.en2 #splash.hand .e2-sky,html.en2 #splash.hand .e2-sun,html.en2 #splash.hand .e2-far,html.en2 #splash.hand .e2-ground,html.en2 #splash.hand .e2-hero,html.en2 #splash.hand .e2-grain,html.en2 #splash.hand .e2-motes{display:none}
+html.en2 #splash.hand .e2-cut{left:var(--gut);top:auto;bottom:calc(var(--bot) + 18px);width:56px;filter:drop-shadow(0 1px 6px rgba(var(--ink-rgb),.6))}
+html.en2 #splash.hand .e2-cut b{height:2px;box-shadow:0 0 6px 1px rgba(var(--sky-glow),.9)}
+html.en2 #splash.hand .e2-wind{opacity:.5}
+html.en2 #splash.hand{background:transparent}
+
+/* 動きを減らす（端末の設定）：流れを止め、進み具合（帯の切り離し）だけ残す */
+@media (prefers-reduced-motion:reduce){.e2-wind i,.e2-motes i,.e2-far-in,.e2-sun,.e2-hero img,.e2-cut i:not(.cut){animation:none!important}.e2-wind i,.e2-motes i{opacity:0}}
