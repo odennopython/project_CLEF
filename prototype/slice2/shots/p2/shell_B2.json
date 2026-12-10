@@ -1,0 +1,1 @@
+{"mode":"B2","rows":[{"t":12.9,"lb":"S1","heapMB":33,"gpuMB":71.6},{"t":14.5,"lb":"dropped","heapMB":40.6,"gpuMB":0},{"t":15.5,"lb":"load","heapMB":31.5,"gpuMB":9.3},{"t":16.8,"lb":"load","heapMB":55.4,"gpuMB":9.3},{"t":17.9,"lb":"load","heapMB":75.6,"gpuMB":78.4},{"t":26.8,"lb":"S2","heapMB":60.2,"gpuMB":78.4}],"peak":{"heapMB":75.6,"gpuMB":78.4},"swapSec":8.7}

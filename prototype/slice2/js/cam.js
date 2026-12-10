@@ -58,6 +58,10 @@ export function makeCam(camera, ride, o = {}) {
   C.shakeBy = (a) => { C.shake = Math.max(C.shake, a * shK()); };
   C.cut = () => { C.init = false; C.stat.cuts++; };
   C.gliding = () => !!C.gl;
+  // 道を走って出ていく時（P2、docs/128 §12）：今の画から、主人公の後ろ寄り（高さ 2.6m・5.5m 後ろ・道の先を見る）へ 3 秒でなじませる画。殻が前の遊びを捨てるまで続く
+  C.rideShot = () => { const a = C.bo ? C.bo.slice() : [C.px, C.py, C.pz, C.lx, C.ly, C.lz, C.fov], ez = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+    C.cine = { t: 0, idx: -1, free: true, ride: true, shots: [{ dur: 1e9, pos: a.slice(0, 3), look: a.slice(3, 6), fov: a[6], track: (u, t, sh) => { const h = C._h && C._h.root, P = h ? { x: h.position.x, z: -h.position.z } : { x: 0, z: 0 }, k = ez(t / 3);   /* 主人公の乗り物の中の位置（カメラの座標は z を反転） */
+      const tp = [P.x * 0.85, 2.6, P.z - 5.5], tl = [P.x * 0.6, 1.2, P.z + 10];   /* 主人公の横の動きに付いていく（画の真ん中寄りに置く） */ sh.pos = [0, 1, 2].map((i) => a[i] + (tp[i] - a[i]) * k); sh.look = [0, 1, 2].map((i) => a[i + 3] + (tl[i] - a[i + 3]) * k); sh.fov = a[6] + (52 - a[6]) * k; } }] }; C.init = true; };
   C.cineLeft = () => { const cn = C.cine; if (!cn) return 0; let a = 0; for (const x of cn.shots) a += x.dur; return a - cn.t; };   // 寄せの画の残り（実時間 s）。main.js が区画の切り替えをこの終わりに合わせる
   // ── 決めの画の置き場を選ぶ（docs/78 §49、docs/89 C-1）──
   //   旧：一閃・段替わり・落車の画は、戦いの向き f に沿って置くだけ（相手の 6.4m 先など）。道の脇で戦うと f が家・植え込み・電柱の方を向き、カメラが壁・木の中に入った／人物の居ない画になった。

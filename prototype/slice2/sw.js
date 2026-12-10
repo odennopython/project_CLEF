@@ -10,9 +10,10 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '4831b21ff2fa';
+const BUILD = '924e4a5678fe';
 const SHELL = [
   'index.html',
+  'shell.html',
   'manifest.webmanifest',
   'js/a2hs.js',
   'js/ambient.js',
@@ -44,6 +45,7 @@ const SHELL = [
   'js/iap.js',
   'js/ktx2.js',
   'js/lod.js',
+  'js/look_uni.js',
   'js/main.js',
   'js/mat.js',
   'js/meta.js',
@@ -58,6 +60,7 @@ const SHELL = [
   'js/rival_motion.js',
   'js/rivals.js',
   'js/shade.js',
+  'js/shell.js',
   'js/signs.js',
   'js/sk_flow.js',
   'js/sk_heavy.js',
@@ -94,6 +97,12 @@ const SHELL = [
   'assets/map/s4.webp',
   'assets/map/s5.webp',
   'assets/map/sring.webp',
+  'assets/sky/1.webp',
+  'assets/sky/2.webp',
+  'assets/sky/3.webp',
+  'assets/sky/4.webp',
+  'assets/sky/5.webp',
+  'assets/sky/ring.webp',
   'assets/tech/hajiki.webp',
   'assets/tech/iaigiri.webp',
   'assets/tech/ippaku.webp',
