@@ -10,8 +10,8 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   const b = await launch();
   const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=human&seed=${process.env.SEED || 7}&q=${process.env.QL || 'high'}&fresh&noteach&mob=${process.env.MOB || '0'}&stage=${st}&set=${set}&foe=${foe}${process.env.Q ? '&' + process.env.Q : ''}`);
   const OUT = path.join(SLICE2, 'shots', 'arms'); fs.mkdirSync(OUT, { recursive: true });
-  const t = await p.evaluate(([mvWant, held, force]) => { const L = window.__slice;
-    for (let i = 0; i < 60 * 240; i++) { L.tick(1 / 60, false); const S = L.R.combat.sim(); if (!S) continue; const a = S.action;
+  let t = null; for (let chunk = 0; chunk < 240 && !t; chunk++) t = await p.evaluate(([mvWant, held, force]) => { const L = window.__slice;   // 1 秒ずつ区切って待つ（次の相手の体の用意＝非同期が進む。来かたの入りを撮るため）
+    for (let i = 0; i < 60; i++) { L.tick(1 / 60, false); const S = L.R.combat.sim(); if (!S) continue; const a = S.action;
       if (force && S.E && !S.E.__f && S.E.id !== 'teiso' + 'x') { const ph = force.split(','); S.E.__f = 1; for (const b of ['close', 'near', 'mid']) S.E[b] = [ph.slice()]; S.E.far = [['approach']]; S.E.big = ph.slice(); }
       if (S.e && !S.fightOver) S.e.B = Math.min(S.e.B, 40);
       const e = L.enemyNow ? L.enemyNow() : L.R.enemy;
