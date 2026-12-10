@@ -349,12 +349,15 @@
     const { body } = sheet('kz-rates', '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
     if (!UI3) body.appendChild($('p', 'cap', '一振りごとの割合'));
     for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? (r[t] / list.length).toFixed(2) + '%' : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
-      d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} ${UI4 ? '本' : '振り'}${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`));
+      d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} ${UI4 ? '本' : '振り'}${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
+        + (UI4 && op ? `<i class="rb t${t}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, r[t])).toFixed(2)}%"></i></i>` : '')));   // P4（UI の柱 4）：段の色の帯。長さは率そのもの（100% が幅いっぱい）。小さい率も細い印で残す。数は全部そのまま（3.1.1）
       d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
     if (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t))) body.appendChild($('p', 'note', 'まだ出ない段の割合は、侍刀に足してあります。'));
     if (UI3) {   // 決まりは 1 行ずつ（docs/129）。まだ出ない段の決まりは出さない
       if (tierOpen(3)) { body.appendChild($('h3', 'sh', '確定'));
-        body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (tierOpen(4) ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));
+        if (UI4) { const P = S.state(), bar = (t, card, left) => `<div class="pity t${t}"><span class="t">${S.TIERS[t].name}</span><span class="n">${card} 回ごと</span><span class="p">あと <b>${left}</b></span><i class="pb" aria-hidden="true"><i style="width:${(100 * (card - left) / card).toFixed(1)}%"></i><b></b></i></div>`;   // 確定までの回数：帯の終わりの印が確定、埋まった分が打った回数
+          body.appendChild($('div', 'pities', bar(3, RULE.cardK, leftK(P)) + (tierOpen(4) ? bar(4, RULE.cardJ, leftJ(P)) : ''))); }
+        else body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (tierOpen(4) ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));
         body.appendChild($('p', 'note', UI4 ? '持っていない刀から 1 本（全部持っていれば、その段の全部から）。途中で国宝刀や神器刀が出ても、回数は戻りません。' : 'まだ持っていない刀から出ます（全部持っている時は、その段の全部から）。途中で当たりが出ても、回数は戻りません。')); }
       body.appendChild($('h3', 'sh', UI4 ? '10 回打つ' : '十振り'));
       body.appendChild($('p', 'note', UI4 ? `${g0}以上が必ず 1 本入ります。` : `${g0}以上が必ず 1 振り入ります。`));

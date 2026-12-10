@@ -104,6 +104,8 @@
   const mmss = (sec) => { sec = Math.max(0, Math.round(sec)); return ((sec / 60) | 0) + ':' + String(sec % 60).padStart(2, '0'); };
   const defOf = (n) => SG() && SG().defs && SG().defs[n];
   const cpsOf = (n) => { const d = defOf(n); return (d && d.restart) || [0]; };
+  // 途中の区切り（「◯戦目から」）は ?rl=0 の時だけ（docs/134：負けたらステージの 1 戦目から）。区切りの印・節・選ぶ札は、RL の時は作らない
+  const CPON = () => { const S = SG(); return !(S && S.rl); }, cpsShown = (n) => (CPON() ? cpsOf(n) : []);
   const reachedCps = (n) => { const S = SG(); if (!S) return [0]; const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
   const unlocked = (n) => { const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); return n === 1 || S.cleared(n) || S.cleared(n - 1) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!defOf(n - 1) && unlocked(n - 1)); };
   const progressAny = () => { const S = SG(); if (!S) return false; const p = S.progress; return Object.keys(p.cleared).length > 0 || Object.values(p.st).some((s) => s && s.tries); };
@@ -214,7 +216,7 @@
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (UI4 ? (S && S.ringReach && S.ringReach() ? '最高 ' + S.ringReach() + ' 戦目' : '') : S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
-    if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn">${S && S.rl ? '最高 ' : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
+    if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsShown(n), false) + `<span class="pn">${S && S.rl ? '最高 ' : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
     const ents = $('div', 'ents subs rise'); ents.style.setProperty('--i', 4); m.appendChild(ents);   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名
@@ -317,10 +319,10 @@
         const reach = reachedCps(k), y0 = g.top + g.h * 0.88, y1 = yt;
         for (let i = 0; i < 10; i++) { const y = y0 + (y1 - y0) * (i / 10), x = xAt(y), done = cl || i < m - 1;
           mk('circle', { cx: x, cy: y, r: done ? 4.4 : 3.6, class: 'nd' + (done ? ' on' : '') });
-          if (reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); } }
+          if (CPON() && reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); } }
         if (k === curN() && !cl) { const i = Math.max(0, m - 1), y = y0 + (y1 - y0) * (i / 10); me.style.left = xAt(y) + 'px'; me.style.top = y + 'px'; me.hidden = false; } }); };
     const drawInfo = () => { const k = sel; const reach = k === 'ring' ? [0] : reachedCps(k), cl = k !== 'ring' && S && S.cleared(k); if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
-      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + k}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
+      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + k}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && CPON() && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
     const center = (k, smooth) => { const b = bands[k]; if (!b) return; const y = b.offsetTop + b.offsetHeight / 2 - (sc.clientHeight - 150) / 2; sc.scrollTo({ top: Math.max(0, y), behavior: smooth && !REDUCE ? 'smooth' : 'auto' }); };
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(bands).forEach((x) => bands[x].classList.toggle('on', String(x) === String(k))); drawInfo();
       // 開く時の寄り：帯の高さが変わる間（0.42 秒）、道を描き直して追う
@@ -356,7 +358,7 @@
       const r = $('button', 'kz-row rise' + (cl ? ' clr' : '')); r.type = 'button'; r.style.setProperty('--i', i);
       // 名前の下の 1 行：エンドレス＝到達した層、ステージ＝刻みと「何戦目まで」／クリアの記録
       const info = k === 'ring' ? `<span class="st">${S && S.ringBest() ? `${UI3 ? '最高' : '到達'} <b class="num">${S.ringBest()}</b> 層` : UI3 ? '' : '5 戦ごとに 1 層進みます'}</span>`
-        : ticksHtml(k, cpsOf(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
+        : ticksHtml(k, cpsShown(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
       r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n num">${k === 'ring' ? '' : k}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span><span class="inf">${info}</span></span>`;
       r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + sc.t) + (cl ? '（クリア）' : ''));
       press(r, () => pick(k), { snd: 'ui_move' });
@@ -377,8 +379,8 @@
       goB.querySelector('span').textContent = UI3 ? 'はじめる' : k === 'ring' ? 'エンドレスへ' : 'このステージへ';
       det.innerHTML = ''; const reach = k === 'ring' ? [0] : reachedCps(k);
       if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
-      if (reach.length > 1) { const cps = $('div', 'cps'); reach.forEach((c) => cps.appendChild(btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }))); det.appendChild(cps); }
-      det.hidden = reach.length < 2;
+      if (CPON() && reach.length > 1) { const cps = $('div', 'cps'); reach.forEach((c) => cps.appendChild(btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }))); det.appendChild(cps); }
+      det.hidden = !CPON() || reach.length < 2;
       Object.keys(rows).forEach((x) => rows[x].querySelectorAll('.ticks i').forEach((t, i) => t.classList.toggle('pick', String(x) === String(k) && k !== 'ring' && i === selCp))); };
     const commit = () => { const k = sel; if (!unlocked(k)) return;
       if (k === curN() && k !== 'ring' && !(S && S.ring)) { const cp = selCp || 0; drop(L); if (prev) prev.remove(); homeEl = null; setTimeout(() => startHere(cp), 160); return; }   // 同じ景：読み直さずに始める
@@ -508,7 +510,7 @@
     // どこにいるか：ステージの名前と、11 戦のうち何戦目か（刻みには数字を添える＝docs/113 A-4）
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
     const pg = $('div', 'prog rise', n === 'ring' ? (UI4 ? `<span class="pn"><b class="num">${set + 1}</b> 戦目</span>` : `<span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目　<b class="num">${set + 1}</b> 戦目</span>`)
-      : ticks(set + 1, cpsOf(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : UI3 ? '' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
+      : ticks(set + 1, cpsShown(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : UI3 ? '' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
     const resume = () => { drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); cb && cb.onResume && cb.onResume(); };
     const pr = btn('primary rise', '<span>つづける</span><i class="wind" aria-hidden="true"></i>', resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
@@ -587,7 +589,7 @@
     rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}"><b>${at}</b><span class="u">${ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
-        : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
+        : `<div class="prog">${ticks(at, cpsShown(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
     L.appendChild(rec);
