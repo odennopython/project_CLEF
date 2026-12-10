@@ -1,0 +1,34 @@
+// icons.js（docs/01 2026-12-10・docs/03 UI の柱：遊びの外の概念に印）：概念の印を一か所で定める。各画面はここから読む（R.icons.svg(名)）。
+//   語彙：24 の升目、線 1.7・端と角は丸、面は 1 つの印に 1 か所まで（16〜20px でも形が残るように）。色は currentColor（玉鋼は金、刀の物は段の色、ほかは白か淡い色＝置く側の CSS で決める）。
+//   自前の形だけ。絵文字・既存の作品の印・外部のアイコン集は使わない。
+(function () {
+  const R = (window.RIDE = window.RIDE || {});
+  const W = 1.7;
+  const wrap = (body) => `<svg class="kzi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${W}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  const F = 'fill="currentColor" stroke="none"', SOFT = 'fill="currentColor" fill-opacity=".28"';
+  const BODY = {
+    // 玉鋼：鋼の塊（角の立った塊。上の面だけ塗る）
+    tama: `<path d="M3.5 14.2 6.4 7.4l6.6-3.3 6.9 4.6-1.1 8.3-7.4 3.6z"/><path d="M6.4 7.4 12.3 12l7.6-3.3-6.9-4.6z" ${SOFT}/><path d="M12.3 12l-1 8.6"/>`,
+    // 経験値と Lv：昇る印（上へ重なる二つの山。上の山を塗る）
+    grow: `<path d="M5 19.5 12 13l7 6.5"/><path d="M5 12.3 12 5.5l7 6.8-2.4 0L12 8.1l-4.6 4.2z" ${F}/>`,
+    // 威力：刃（反った刃の面と、刃に沿う光の筋）
+    pow: `<path d="M5.2 18.8C9.4 15.6 15 10 19.6 4.4c-1.1 5.4-6.2 11.6-12.4 16.2z" ${F}/><path d="M3.6 20.4l1.9-1.9"/><path d="M13.2 17.4l2.6 1.2M16.4 13.8l2.8.4" />`,
+    // 体力：勾玉（命の玉。心臓の形は使わない）
+    life: `<path d="M13.6 3.6a7.2 7.2 0 1 1-6.9 9.6c1.3 1.1 3.4 1.2 4.9 0 2-1.6 1.8-4.4 0-5.9-1.3-1.1-1.4-2.9 2-3.7z" ${SOFT}/><circle cx="13.7" cy="9.6" r="1.9" ${F}/>`,
+    // 崩されにくさ：地に据わった柱（広く開いた脚と、上の重心）
+    guard: `<path d="M3.5 20.2h17"/><path d="M12 4v16.2"/><path d="M6.4 20.2 12 11.4l5.6 8.8" ${SOFT}/><circle cx="12" cy="5.4" r="1.9" ${F}/>`,
+    // 研ぎ：砥石と、その上を引く刃
+    togi: `<rect x="3.4" y="14.2" width="17.2" height="5.6" rx="1.4" ${SOFT}/><path d="M6 11.6 18.6 6.2"/><path d="M9.2 4.4l.8 1.8M13.4 3.4v1.9" />`,
+    // 選び札（国宝・神器の確定）：上の尖った木札と、確かな一つ（菱）。色は段の色
+    card: `<path d="M12 2.8 18 6.6v13.6H6V6.6z" ${SOFT}/><circle cx="12" cy="7.2" r="1.2" ${F}/><path d="M12 11.4l2.6 3-2.6 3-2.6-3z" ${F}/>`,
+    // 続きの品：灯（燭台の炎。負けたその戦いから続ける）
+    cont: `<path d="M12 2.8c1 3 4.4 5.2 4.4 9.3a4.4 4.4 0 0 1-8.8 0c0-2.1 1-3.4 2.1-4.4.2 1.5.9 2.5 1.9 3-.5-2.6-.3-5.4.4-7.9z" ${F}/><path d="M8.2 20.6h7.6"/>`,
+    // 戦目：交わる二本の刀（一つの戦い）
+    fight: `<path d="M4.4 4.4 16.6 16.6M19.6 4.4 7.4 16.6"/><path d="M14.6 18.6l4-4M5.4 14.6l4 4"/><circle cx="12" cy="12" r="1.6" ${F}/>`,
+  };
+  const NAME = { tama: '玉鋼', grow: '経験値・Lv', pow: '威力', life: '体力', guard: '崩されにくさ', togi: '研ぎ', card: '選び札', cont: '続きの品', fight: '戦目' };
+  // 置く側の既定の色（CSS の color で上書きしてよい）。玉鋼は金、刀の物（威力・研ぎ・札）は段の色を置く側で、ほかは淡い白
+  const TONE = { tama: 'var(--gold,#f0c870)', grow: 'var(--t1,#f4eee2)', pow: 'var(--t1,#f4eee2)', life: 'var(--t1,#f4eee2)', guard: 'var(--t1,#f4eee2)', togi: 'var(--t1,#f4eee2)', card: '#ff3d4e', cont: '#ffb070', fight: 'var(--t1,#f4eee2)' };
+  const svg = (k) => (BODY[k] ? wrap(BODY[k]) : '');
+  R.icons = { svg, names: Object.keys(BODY), NAME, TONE, W };
+})();
