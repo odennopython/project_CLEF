@@ -128,7 +128,7 @@ export function makeSkSpeed(A, ride) {
     const chase = md === 'arrive' && cam && !cam.arr,   /* 勝った後の画（cine）のまま滑り出す間も含む */ fight = !!S0 && !['title', 'intro', 'arrive', 'victory', 'falling', 'defeat'].includes(md) && cam && !cam.cine;
     const w = !SK.on('accel') || !cam ? 0 : (chase ? 1 : 0) * (0.4 + 0.6 * mot) * red;
     const a = clamp(S.aRaw, -5, 9); let tf = w * (a > 0 ? 1.25 * a : 0.7 * a); let tl = w > 0 ? clamp(a, 0, 9) * (chase ? 0.075 : 0.04) * w : 0;   // 加速 +9 で画角 +11°（追う画）。戦いの間は 0（A-1 で段が上がる 0.3 秒に +3° を入れたが、並べないと分からず、統括の判定で外した。docs/121 A-2）
-    if (SK.ext) { const x = SK.ext(rdt, md, mot * red); if (x) { tf += x.fov; tl += x.lag; } }   // SP（docs/142、js/speed_ui.js）の口：段が上がる拍・風乗り・段が下がる時の画角とカメラの遅れを足す
+    if (SK.ext) { const x = SK.ext(rdt, md, mot * red); if (x) { if (x.mute) { tf *= 1 - x.mute; tl *= 1 - x.mute; } tf += x.fov; tl += x.lag; } }   /* mute：SP の寄りの間は加速の層を止める（開きと寄りが打ち消し合った） */   // SP（docs/142、js/speed_ui.js）の口：段が上がる拍・風乗り・段が下がる時の画角とカメラの遅れを足す
     // 画が切り替わったコマ（元の画角が 1 コマで 5° より大きく跳んだ＝カット）は、その場で 0 に落として新しい画に足しを残さない（cam.js はこのコマを前の足しのまま置いているので、ここで引く）
     if (camera) { const base = camera.fov - S.fov; if (S.baseFov !== undefined && Math.abs(base - S.baseFov) > 5 && S.fov !== 0) { camera.fov = base; camera.updateProjectionMatrix(); S.fov = 0; S.lag = 0; } S.baseFov = base; }
     if (S.wasChase && !chase && cam && (cam.arr || cam.cine)) { S.fov = 0; S.lag = 0; } S.wasChase = chase;   // 相手の望遠の画・決めの画へ切り替わったコマで 0 に（他の担当の画に足しを残さない）
