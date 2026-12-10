@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
 const RUNS = +(process.argv[2] || 300), BOTS = (process.argv[3] || 'human,novice,expert').split(','), SEED = +(process.argv[4] || 7), STAGES = (process.argv[5] || '1,2,3,4,5').split(',').map(Number), SKM = process.argv[6] || 'both', OUT = process.argv[7] || 'now';
 function load(stage) {   // stages.js・combat.js はクラシックの即時関数なので、ステージごとに読み直す
   for (const k of Object.keys(require.cache)) if (/js[\\/](stages|combat|foe_kata)\.js$/.test(k)) delete require.cache[k];
-  global.window = { RIDE: { query: new URLSearchParams('stage=' + stage + '&fresh' + (process.env.MOVES ? '&moves=' + process.env.MOVES : '') + (process.env.MOBSEED ? '&seed=' + process.env.MOBSEED : '')), bus: { emit() {}, on() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
+  global.window = { RIDE: { query: new URLSearchParams('stage=' + stage + '&fresh' + (process.env.MOVES ? '&moves=' + process.env.MOVES : '') + (process.env.MOBSEED ? '&seed=' + process.env.MOBSEED : '') + (process.env.KZQ ? '&' + process.env.KZQ : '')), bus: { emit() {}, on() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
   require('../js/stages.js'); require('../js/combat.js'); return window.RIDE.combat;
 }
 const FORMS = ['slash', 'over', 'thrust', 'sweep', 'leap', 'rush', 'dash'];

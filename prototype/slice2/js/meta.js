@@ -267,7 +267,7 @@
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
   const AFTER = 'kazekiri.meta.after';
   function acts(el, s, n, ring) {
-    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && (S.after ? S.after(n | 0) : S.defs[(n | 0) + 1]));
+    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !!S && (S.last ? (n | 0) === S.last() : !(S.defs && S.defs[(n | 0) + 1]));   /* 最後＝遊ぶ順の表の最後のステージだけ（作りかけを ?stage でクリアしても最後にしない。docs/143 §2） */
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
     const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };

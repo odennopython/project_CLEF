@@ -340,7 +340,8 @@
   const READY_ALL = Q.get('ready') === 'all';
   S.order = () => ORDER.filter((n) => DEFS[n] && (DEFS[n].ready !== false || READY_ALL));
   S.pos = (n) => { const i = S.order().indexOf(+n); return i < 0 ? +n : i + 1; };   // 画面の「ステージ ◯」（順の位置。表に無い番号はその番号）
-  S.after = (n) => { const o = S.order(), i = o.indexOf(+n); return i >= 0 && i + 1 < o.length ? o[i + 1] : null; };   // 次に遊ぶステージ（最後なら null）
+  S.after = (n) => { const o = S.order(), i = o.indexOf(+n); if (i >= 0) return i + 1 < o.length ? o[i + 1] : null;   // 次に遊ぶステージ（最後なら null）
+    const j = ORDER.indexOf(+n); if (j < 0) return null; for (let k = j + 1; k < ORDER.length; k++) if (o.includes(ORDER[k])) return ORDER[k]; return null; };   // 作りかけ（順に出ていない）の n は、元の順の表の位置から次を探す（?stage=6 をクリアしたら 2 へ。docs/143 §2）
   S.before = (n) => { const o = S.order(), i = o.indexOf(+n); return i > 0 ? o[i - 1] : null; };
   S.last = () => { const o = S.order(); return o[o.length - 1]; };
 

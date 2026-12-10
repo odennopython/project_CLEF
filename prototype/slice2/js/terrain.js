@@ -75,6 +75,7 @@ if (TR_ON) {
   const wS = (z) => T.zs - z, cS = (sw) => (sw > X.cut ? sw - X.E : sw), hW = (sw) => hAtS(cS(sw)) + (sw > X.cut ? X.gE : 0) + X.C;
   const pushX = () => { T.uniforms.uTerrX.value.set(X.cut + P.back, X.E, X.gE, X.C); for (const f of T.onAnchor) f(T.zs - T.zs0 - X.E); };
   T.sOf = (z) => cS(wS(z));
+  T.hEnd = () => hAtS(T.total) + X.gE + X.C;   // 道の終わりの高さ（世界の高さ＝帯の伸び gE と畳んだ足し C を含む。hS(total) だけでは伸びの分ずれる。docs/143 §2）
   T.h = (z) => hW(wS(z));
   T.slope = (z) => (hW(wS(z) + 0.4) - hW(wS(z) - 0.4)) / 0.8;   // 進む向きの勾配（上り＝正）
   // 伸ばす：今の帯 bd の終わり（表の上）が、主人公の前 lead m より近くならないように E を増やす（増えるだけ）
@@ -108,7 +109,7 @@ if (TR_ON) {
   const MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24, STRETCH = Q.get('trstretch') !== '0';
   const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
   if (R.bus) {
-    R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて 1 戦目へ：高さを 1 戦目の帯の始まりへ付け直す */ T.wantReset = true; }
+    R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて戻る：高さを戻り先の組（チェックポイント・続き）の帯の始まりへ付け直す（前は常に 1 組目の帯＝docs/143 §2 の見込み） */ T.wantReset = true; T.wantSet = d.set | 0; }
       if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; } F.inFight = true; });
     R.bus.on('set:clear', () => { F.inFight = false; });
   }

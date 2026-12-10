@@ -743,10 +743,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     ride.updateMatrixWorld(true);
     // 街の区間を先へ送る
     const cz = ride.position.z + hero.root.position.z;   // 主人公の世界の z（乗り物の座標の中を前後に動く）
-    if (TRN) { if (TRN.wantReset) { TRN.wantReset = false; TRN.reset(cz + ((TRN.bands[0] && TRN.bands[0].a) || 0)); } const v = R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * TRN.flow.k; TRN.rideZ = ride.position.z; TRN.step(cz, v, rdt); TRN.flowStep(cz, rdt, R.state.phase); L.trn = TRN; }   // 板の高さ（地面・宙・着地）と次のコマの流れの倍
+    if (TRN) { if (TRN.wantReset) { TRN.wantReset = false; const bd = TRN.bands[TRN.wantSet | 0] || TRN.bands[0]; TRN.reset(cz + ((bd && bd.a) || 0)); } const v = R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * TRN.flow.k; TRN.rideZ = ride.position.z; TRN.step(cz, v, rdt); TRN.flowStep(cz, rdt, R.state.phase); L.trn = TRN; }   // 板の高さ（地面・宙・着地）と次のコマの流れの倍
     for (const g of inst) if (cz < Z0 + g.position.z - P - 165) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; }   // 後ろを向いた画のために、通り過ぎた区間を 165m 残してから先へ送る
     boards.position.z = cz - 12;
-    if (TRN) { boards.position.y = Math.min(0, 0.6 * (TRN.hS(TRN.total) - TRN.ref));   /* 下る先がある時だけ下げる（上りのステージで丘が空へ浮かない。ST7 の指摘） */ if (TRN.def.hideBoards) boards.visible = false; }   // 高低差（docs/137）：遠くの町の影絵を、残りの下りの高さに合わせて下げる（尾根では町が足の下に見える）
+    if (TRN) { boards.position.y = Math.min(0, 0.6 * ((TRN.hEnd ? TRN.hEnd() : TRN.hS(TRN.total)) - TRN.ref));   /* 下る先がある時だけ下げる（上りのステージで丘が空へ浮かない。ST7 の指摘） */ if (TRN.def.hideBoards) boards.visible = false; }   // 高低差（docs/137）：遠くの町の影絵を、残りの下りの高さに合わせて下げる（尾根では町が足の下に見える）
     if (world.follow) { const fz = Math.round((cz + 120) / world.follow) * world.follow; for (const k of ['road', 'gnd']) if (world.meshes[k]) world.meshes[k].position.z = fz; }   // 高低差（docs/137）：路面と地面の短い帯を、絵の刻みで主人公について送る
     // 車輪と継ぎ目（docs/78 §24）：乗り手の世界の z・流速を音へ（R.roll）。板が継ぎ目を越えたコマで、板の小さな突き上げ（chars.js の boardVibe）を起こす＝絵と音と板が同じ継ぎ目で揃う
     { const hx = hero.root.position.x, air = (hero.ext.jy || 0) > 0.03 || !!hero.ext.flip; R.roll = { z: cz, x: hx, v: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), air };
