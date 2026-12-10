@@ -376,7 +376,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 骨つきの形の外接球（§3.2）を、先作りの中で予算つきで作る（見せる前の待ち＝seamTick で 1 コマ 1 つ作るぶん、登場が 0.3 秒遅れていた。docs/127 §5.5）。描かれる物だけ。作る時の姿勢は前と同じく隠れている時の物
   const preSph = async (e) => { if (!e || e.disposed) return; const list = []; e.root.traverse((o) => { if (o.isSkinnedMesh && o.boundingSphere === null && shown(o, e.root)) list.push(o); });
     for (const m of list) { const w = budgetStep(); if (w) await w; if (!e.disposed && m.boundingSphere === null) m.computeBoundingSphere(); } };
-  const earlyTick = () => { if (EARLY.n < 0 || R.time.real < EARLY.at || SEAM.hold || SEAM.warm.length) return; const n = EARLY.n; EARLY.n = -1; EARLY.done = n;
+  // 統括 2026-12-10：戦いの最中のコマを最優先。囲み・二人組で 2 人以上が生きている間は先作りを始めない（1 人になってから作る）。始まらないまま勝ったら、倒れる画の後の走りで作る（seamPrepare の runBuild）
+  const busyFight = () => { const S = R.combat.sim(); if (!S) return false; if (S.G && S.G.mem.filter((w) => w.alive).length >= 2) return true; return !!(S.M && S.M.type === 'duo' && S.M.mem.filter((w) => w.alive).length >= 2); };
+  const earlyTick = () => { if (EARLY.n < 0 || R.time.real < EARLY.at || SEAM.hold || SEAM.warm.length || busyFight()) return; const n = EARLY.n; EARLY.n = -1; EARLY.done = n;
     Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then(async (xs) => { preLooks(n); for (const x of xs) await preSph(x); }).catch((er) => console.error('[slice] 次の相手を先に作れなかった', er)); };
   const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
@@ -416,7 +418,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   その絵を GPU から外すまで描かない（SEAM.hold＝present.js の held）。外したら 1 コマに 1 枚ずつ送り、シェーダーを組んでから見せ、待っていた登場（pass）を始める（S.arriveGo）。
   //   2 人を同時に描くコマは作らない（§25：テクスチャ・三角形の上限）。前の相手が 3.5 秒経っても隠れなければ、強めに隠す（転がり中でも）
   SEAM.forceAfter = 3.5;
-  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; if (RUN.mode === 'run' && !(rd.rest > 0) && setKeys(n).some((k) => !(enemies[k] && !enemies[k].disposed) && !ready[k])) await runBuild(n); const { e, extra } = await ensureSet(n, prev);
+  const seamPrepare = async (n) => { const rd = ROUNDS[n], t0 = performance.now(), prev = enemy; if (EARLY.n === n) { EARLY.n = -1; EARLY.done = n; EARLY.late = (EARLY.late || 0) + 1; } if ((RUN.mode === 'run' || EARLY.done === n) && !(rd.rest > 0 && RUN.mode === 'run') && setKeys(n).some((k) => !(enemies[k] && !enemies[k].disposed) && !ready[k])) await runBuild(n); const { e, extra } = await ensureSet(n, prev);
     for (const x of extra) x._warm = false;
     if (e !== prev) { e._warm = false; SEAM.hold = { e, prev, n, st: 'wait', t0: R.time.real, tg: performance.now(), extra }; }
     else if (extra.length) Promise.all(extra.map(warmEnemy)).catch(() => {});
@@ -782,7 +784,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     G('city', cityLod); G('ro', () => roTick(rdt));
     G('ui', () => R.ui.update(rdt));
     G('wipe', () => wipeTick(rdt)); G('step', () => stepTick(rdt)); G('vis', visTick); G('sr', () => srTick(rdt)); G('hold', holdTick); G('seam', seamTick); G('xf', () => xfTick(rdt)); G('xfb', xfBeforeDraw); G('ramp', () => rampTick(rdt));
-    if (draw) G('draw', () => { renderer.info.reset(); if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); });
+    if (draw) G('draw', () => { renderer.info.reset(); if (PERF1) for (const x of [...Object.values(enemies), ...Object.values(ready)]) if (x && x.root) x.root.matrixWorldAutoUpdate = x.root.visible || x === enemy;   /* 隠れた先作りの相手は、場面の行列の更新から外す（見える時・今の相手は戻す。直に呼ぶ updateMatrixWorld は効く。docs/127 §5.5） */ if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); });
     { const B = L.cityBudget; if (B && B.hid && B.hid.length) { for (const m of B.hid) m.visible = true; B.hid = []; } }   // 描いたら、迎えの間に隠した倒れた体の細部を戻す（隠すのは描く間だけ。人物の LOD の切り替えを邪魔しない）
   };
   L.travel = () => travel;
