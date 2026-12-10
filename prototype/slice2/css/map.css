@@ -1,0 +1,62 @@
+/* P4（docs/130）：ステージの地図（一日の帯の絵巻）。home.js の openMap。?ui4=0 で前の一覧 */
+.kz-map{position:absolute;inset:0;background:#0e0b22}
+.kz-map .mp{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.kz-map .mp::-webkit-scrollbar{display:none}
+.kz-map .roll{position:relative;padding:calc(var(--top) + 8px) 0 210px}
+/* 帯：上下 26% を溶かして隣と重ねる（負の余白）。地の空の色は帯ごと（home.js の SKY）で、上下へ続く */
+.kz-map .bd{position:relative;height:132px;margin:-34px 0;overflow:hidden;transition:height 420ms var(--e-out);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 24%,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 24%,#000 76%,transparent 100%)}   /* 帯ごと上下を溶かす（境の線を出さない） */
+.kz-map .bd:first-child{margin-top:0;-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,#000 76%,transparent 100%)}
+.kz-map .bd.on{height:300px;z-index:1}
+.kz-map .bd .sky{position:absolute;inset:0;background:linear-gradient(180deg,var(--c0) 0%,var(--c1) 50%,var(--c2) 100%)}
+.kz-map .bd .im{position:absolute;left:50%;top:50%;width:100%;height:auto;min-height:100%;object-fit:cover;transform:translate(-50%,calc(-50% + var(--py,0px))) scale(1.02);transition:transform 520ms var(--e-out),filter 420ms var(--e-out)}
+.kz-map .bd.on .im{transform:translate(-50%,calc(-50% + var(--py,0px))) scale(1.08)}   /* 選んだ帯へ寄る */
+.kz-map .bd .haze{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(var(--ink-rgb),0) 60%,rgba(var(--ink-rgb),.35) 100%)}
+/* 開いていない帯：その景の空の色の霞と影絵（死んだ灰色にしない） */
+.kz-map .bd.lock .im{filter:brightness(.34) saturate(.55) contrast(1.15)}
+.kz-map .bd.lock .haze{background:linear-gradient(180deg,var(--c1) 0%,rgba(0,0,0,0) 55%,var(--c2) 100%);opacity:.55;mix-blend-mode:screen}
+/* 名：右に地名と最速 */
+.kz-map .bd .nm{position:absolute;z-index:2;right:var(--gutR);top:50%;transform:translateY(-50%);text-align:right;font-family:var(--f-min);color:var(--t1);text-shadow:0 0 3px rgba(var(--ink-rgb),.95),0 1px 10px rgba(var(--ink-rgb),.8);pointer-events:none;transition:top 420ms var(--e-out)}
+.kz-map .bd .nm .t{display:block;font-size:var(--fs-body,15px);letter-spacing:.18em;transition:font-size 420ms var(--e-out)}
+.kz-map .bd.on .nm{top:26%}
+.kz-map .bd.on .nm .t{font-size:24px}
+.kz-map .bd .nm small{display:block;margin-top:4px;font-family:var(--f-got);font-size:var(--fs-sub,13px);letter-spacing:.04em;color:var(--t2)}
+.kz-map .bd .nm small b{font-family:var(--f-sys);font-weight:600;color:var(--t1)}
+/* エンドレス：夜明けの海の上の光の環 */
+.kz-map .bd.endl .halo{position:absolute;left:0;right:0;top:34%;height:42%;width:100%;z-index:1;pointer-events:none;overflow:visible}
+.kz-map .bd.endl .halo ellipse{fill:none;stroke:var(--gold);stroke-width:2.4;opacity:.85;filter:drop-shadow(0 0 6px rgba(var(--gold-rgb),.9))}
+.kz-map .bd.endl.lock .halo ellipse{stroke:rgba(var(--paper-rgb),.4);stroke-dasharray:3 7;filter:none}
+/* 道 */
+.kz-map .road{position:absolute;left:0;top:0;z-index:2;pointer-events:none;overflow:visible}
+.kz-map .road .r0{fill:none;stroke:rgba(var(--ink-rgb),.55);stroke-width:9;stroke-linecap:round}
+.kz-map .road .r1{fill:none;stroke:#ffe6bf;stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(var(--gold-rgb),.6))}
+.kz-map .road .r2{fill:none;stroke:rgba(var(--paper-rgb),.5);stroke-width:2;stroke-linecap:round}
+.kz-map .road .nd{fill:rgba(var(--ink-rgb),.85);stroke:#ffe6bf;stroke-width:1.3}
+.kz-map .road .nd.on{fill:var(--gold);stroke:none;filter:drop-shadow(0 0 4px rgba(var(--gold-rgb),.9))}
+.kz-map .road .nd.lk{fill:rgba(var(--paper-rgb),.3);stroke:none}
+.kz-map .road .boss{fill:rgba(var(--ink-rgb),.75);stroke:var(--gold);stroke-width:1.6}
+.kz-map .road .boss.on{fill:var(--gold);filter:drop-shadow(0 0 5px rgba(var(--gold-rgb),.9))}
+.kz-map .road .boss.lk{fill:rgba(var(--paper-rgb),.2);stroke:rgba(var(--paper-rgb),.4)}
+/* 選べる節（着いた区切り）：触れる所は 44×44、見た目は金の輪 */
+.kz-map .nodes{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;pointer-events:none}
+.kz-map .cp{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:none;padding:0;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.kz-map .cp::after{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid rgba(var(--gold-rgb),.55)}
+.kz-map .cp.on::after{width:24px;height:24px;margin:-14px 0 0 -14px;border-color:var(--gold);box-shadow:0 0 10px rgba(var(--gold-rgb),.7)}
+/* 主人公の印（今いる所）：上下に小さく揺れる */
+.kz-map .me{position:absolute;z-index:4;width:30px;height:32px;margin:-34px 0 0 -15px;pointer-events:none;animation:kzMeBob 1.6s ease-in-out infinite}
+.kz-map .me[hidden]{display:none}
+.kz-map .me svg{width:100%;height:100%;fill:var(--paper);stroke:var(--paper);filter:drop-shadow(0 0 3px rgba(var(--ink-rgb),.95)) drop-shadow(0 0 8px rgba(var(--gold-rgb),.55))}
+@keyframes kzMeBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+/* 雲：帯の上をゆっくり流れる薄い靄 */
+.kz-map .bd::after{content:'';position:absolute;left:-40%;top:8%;width:180%;height:46%;z-index:1;pointer-events:none;opacity:.22;background:radial-gradient(ellipse 18% 40% at 20% 50%,rgba(255,255,255,.9),transparent 70%),radial-gradient(ellipse 14% 34% at 58% 40%,rgba(255,255,255,.8),transparent 70%),radial-gradient(ellipse 20% 36% at 86% 60%,rgba(255,255,255,.7),transparent 70%);animation:kzCloud 46s linear infinite alternate}
+.kz-map .bd.lock::after{opacity:.12}
+@keyframes kzCloud{from{transform:translateX(0)}to{transform:translateX(18%)}}
+/* 下の欄 */
+.kz-map .foot{position:absolute;left:0;right:0;bottom:0;z-index:5;height:calc(var(--bot) + 140px);background:linear-gradient(180deg,rgba(var(--ink-rgb),0),rgba(var(--ink-rgb),.9) 30%,var(--ink))}
+.kz-map .foot .info{position:absolute;left:var(--gut);right:var(--gutR);bottom:calc(var(--bot) + 76px);display:flex;align-items:baseline;gap:12px;font-family:var(--f-min);color:var(--t1)}
+.kz-map .foot .info .n{font-family:var(--f-got);font-size:var(--fs-sub,13px);letter-spacing:.06em;color:var(--t2)}
+.kz-map .foot .info .t{font-size:20px;letter-spacing:.16em}
+.kz-map .foot .info .from{margin-left:auto;font-family:var(--f-got);font-size:var(--fs-sub,13px);color:var(--t2)}
+.kz-map .foot .info .from b{font-family:var(--f-sys);font-weight:600;font-size:var(--fs-body,15px);color:var(--gold)}
+.kz-map .foot .kz-bar{bottom:calc(var(--bot) + 6px)}
+.kz-map .head{position:absolute;z-index:5;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);font-size:22px;letter-spacing:.42em;color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8)}
+@media (prefers-reduced-motion:reduce){.kz-map .me,.kz-map .bd::after{animation:none}.kz-map .bd,.kz-map .bd .im,.kz-map .bd .nm{transition-duration:1ms}}
