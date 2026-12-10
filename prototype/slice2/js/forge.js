@@ -101,7 +101,7 @@
   // 刀を、全体の幅の中心が cx に来るように置く（drawn<1 なら鞘が左へ伸びる）
   const put = (x, s, cx, y, len, o = {}) => { const d = o.drawn == null ? 1 : o.drawn, left = len * W().sugata(s, o.amp).len * (d < 1 ? d + 1.04 : 1), right = len * 0.335; W().drawSword(x, s, cx + (left - right) / 2, y, len, Object.assign({ glow: 0 }, o)); };
   const tint = (s) => { const c = hexRGB(s.look.saya), lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; return cmix(s.look.saya, s.tier === 4 ? '#e8f4ff' : '#fff3d2', lum < 0.14 ? 0.78 : 0.42); };   // 鞘の色の光（暗い鞘は白へ寄せる）
-  const pwS = (s, togi) => fmt(W().powNum(s.id, togi || 0));   // 威力は絶対値（倍率×500、swords.js の powNum）。× は付けない
+  const pwS = (s, togi) => { const n = fmt(W().powNum(s.id, togi || 0)); return s.tier === 4 ? `<span class="pwj">${n}</span>` : n; };   // 神器刀の威力だけ段の色（水色→紅）で少し大きく＝別格（オーナー 2026-12-10）   // 威力は絶対値（倍率×500、swords.js の powNum）。× は付けない
   const tgN = (id, n) => W().powNum(id, n || 0) - W().powNum(id, 0), tgP = (id, n) => '＋' + tgN(id, n);   // 研ぎで増えた威力（絶対値）。丸めで 0 の時は行ごと出さない   // 研ぎの威力の足し（docs/120 §12）：1 つの伸びは小さいので割合の 2 桁で見せる
   const DARK = '#07050b';
   // 漆の床への映り：draw(ctx) を床の線 fl で折り返して薄く描き、下へ沈める

@@ -35,7 +35,7 @@
     heal: { name: UI3 ? '弾くと体力が戻る' : '弾くと命が戻る', text: (v) => `弾くたびに命が ${v} 戻ります（一拍なら ${Math.round(v * 1.6)}）` },
   };
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
-  const CAP = { win: 0.15, pct: 0.20, pow: 1.5 };
+  const CAP = { win: 0.15, pct: 0.20, pow: 1.5, powJ: 2.2 };   // 神器刀だけ威力の上限 2.2（オーナー 2026-12-10：神器刀は格が違う。威力 1000〜。docs/110 §8 S-7）
   // 1 行の短い形（鍛冶の結果に大きく出す）
   const SHORT = { tama: (v) => (UI3 ? `倒した時の玉鋼 ＋${v}` : `玉鋼の取り分 ＋${v}（倒すたび）`), guard: (v) => `${UI4 ? '受ける傷' : '傷が浅い'} −${pc(v)}%`, win: (v) => (UI3 ? `弾きやすい ＋${pc(v)}%` : `弾きやすい（受け付ける時間 ＋${pc(v)}%）`), par: (v) => `弾きの崩し ＋${pc(v)}%`,
     cut: (v) => `${UI4 ? '仕掛けの崩し' : '斬りの崩し'} ＋${pc(v)}%`, ctr: (v) => `${UI4 ? '斬りの崩し' : '反撃の崩し'} ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => (UI3 ? `弾くと体力が戻る ＋${v}` : `弾くと命が戻る ＋${v}`) };
@@ -83,9 +83,9 @@
     S('jinarashi', 3, '地鳴らし', 'じならし', 1.32, 'cut', 0.14, L('#ebe6de', 'gunome', '#6a5038', 'kaku', '#8a4a22', '#8a6a48', { sukashi: 2, mon: 'jinari', sageo: '#6a7a3a' }), '刀身が長く重い刀です。振り下ろすと地面まで鳴ります。赤土の色の鞘に、地割れの筋があります。'),
     S('yashamaru', 3, '夜叉丸', 'やしゃまる', 1.29, 'ctr', 0.18, L('#ece4ea', 'choji', '#a82a4a', 'mokko', '#6a0c2a', '#e04a6a', { sukashi: 4, mon: 'yasha', sageo: '#f08aa8' }), '反りが深く、刃文が丁子の花のように重なっています。臙脂の鞘に、金の炎を描いています。'),
     // 神器刀（三種の神器になぞらえた三振り。敵は持たない）
-    S('murakumo', 4, '叢雲', 'むらくも', 1.40, 'waza', 0.20, L('#f2f6ff', 'midare', '#dfe8ff', 'kiku', '#202a4a', '#f0f4ff', { sukashi: 8, bright: 1, mark: 'cloud' }), '三種の神器の剣になぞらえた一振りです。抜くと雲が集まると言われています。'),
-    S('yata', 4, '八咫', 'やた', 1.38, 'win', 0.15, L('#fffaf0', 'sugu', '#f4d070', 'maru', '#3a2a10', '#fff0c0', { sukashi: 8, bright: 1, mark: 'sun' }), '三種の神器の鏡になぞらえた一振りです。地鉄が鏡のように光を返します。'),
-    S('yasakani', 4, '八尺瓊', 'やさかに', 1.36, 'heal', 10, L('#f0fff8', 'notare', '#6ad0a8', 'aoi', '#0a2a22', '#b0f0d8', { sukashi: 6, bright: 1, mark: 'jewel' }), '三種の神器の勾玉になぞらえた一振りです。鍔と柄巻が玉の緑です。'),
+    S('murakumo', 4, '叢雲', 'むらくも', 2.10, 'waza', 0.20, L('#f2f6ff', 'midare', '#dfe8ff', 'kiku', '#202a4a', '#f0f4ff', { sukashi: 8, bright: 1, mark: 'cloud' }), '三種の神器の剣になぞらえた一振りです。抜くと雲が集まると言われています。'),
+    S('yata', 4, '八咫', 'やた', 2.05, 'win', 0.15, L('#fffaf0', 'sugu', '#f4d070', 'maru', '#3a2a10', '#fff0c0', { sukashi: 8, bright: 1, mark: 'sun' }), '三種の神器の鏡になぞらえた一振りです。地鉄が鏡のように光を返します。'),
+    S('yasakani', 4, '八尺瓊', 'やさかに', 2.00, 'heal', 10, L('#f0fff8', 'notare', '#6ad0a8', 'aoi', '#0a2a22', '#b0f0d8', { sukashi: 6, bright: 1, mark: 'jewel' }), '三種の神器の勾玉になぞらえた一振りです。鍔と柄巻が玉の緑です。'),
   ];
   const BY = {}; TABLE.forEach((s, i) => { s.i = i; BY[s.id] = s; });
   // P3 の 2 周目（docs/129 §9）：由来の文で、作る側の言葉（数打ち・地鉄・重ね・身幅・皆焼・丁子など）と意味の取れない言い回しを、普通の言葉に。?ui3=0 で前
@@ -116,7 +116,7 @@
   const TOGI_LIN = Q.get('togic') === 'lin';   // ?togic=lin：直線（＋100 で同じ 2.5%。オーナーが比べる用、C-22b）
   const togiK = (n) => (OLDF ? 0.02 * n : TOGI_LIN ? TOGI_TOT * Math.min(TOGI_MAX, n) / 100 : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));
   const abVal = (s) => (s.ab === 'tama' || s.ab === 'heal' ? s.v : Math.min(s.ab === 'win' ? CAP.win : CAP.pct, s.v));
-  const powOf = (s, togi) => Math.min(CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0)) * 1e5) / 1e5)   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
+  const powOf = (s, togi) => Math.min(s.tier === 4 ? CAP.powJ : CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0)) * 1e5) / 1e5)   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
   let MODS = null;
   const LAB = { cut: ['cut'], ctr: ['counter', 'counterMik', 'debana'], waza: ['back', 'kaze', 'kuzushi', 'iaigiri'] };
   const makeMods = () => { const s = BY[P.eq] || BY.mumei, togi = (P.own[s.id] || {}).togi || 0, v = abVal(s, togi), m = { id: s.id, tier: s.tier, pow: powOf(s, togi), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, ab: s.ab, v };
