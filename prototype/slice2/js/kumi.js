@@ -45,7 +45,7 @@ export const TYPES = {
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['eboshi', { col: 0x24222a, h: 0.24 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.062, w1: 0.13, len: 1.7, cuff: 0x4b5240, open: 1 }]] },
   naginata: { name: '薙刀', fac: '宮守', rank: '手', role: 'teisoku', kumi: 'k_naginata', build: [1.1, 1.08, 1.06],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['kato', { col: 0xece6d6, dark: 0xc9c2b2 }], ['hakama', { col: 0xe6dfd0, himo: 0x4b5240 }], ['sodeBox', { col: 0x56602f, w0: 0.066, w1: 0.14, len: 1.75, cuff: 0xece6d6, open: 1 }]] },
-  musha: { name: '武者', fac: '宮守', rank: '手', role: 'iai', kumi: 'k_musha', build: [1.1, 1.08, 1.08],
+  musha: { name: '武者', fac: '宮守', rank: '手', role: 'teisoku', kumi: 'k_musha', build: [1.1, 1.08, 1.08],
     parts: [['armorDou', { col: 0x3e4424, lace: 0xb89b5e, dark: 0x262a18 }], ['kusazuri', { col: 0x3e4424, lace: 0xb89b5e }], ['osode', { col: 0x3e4424, lace: 0xb89b5e }], ['hachimaki', { col: 0xece6d6, tails: 1 }], ['faceCloth', { col: 0x2a2a26, hi: 0.03 }], ['hakama', { col: 0xe6dfd0, himo: 0x4b5240 }]] },
   a: { name: '阿', fac: '宮守', rank: '頭', role: 'mufu', kumi: 'k_a', build: [1.2, 1.1, 1.16], hair: [[0.02, 0.02, 0.02], [0.16, 0.15, 0.14]],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240 }], ['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'open' }], ['topknot', { col: 0x1c1a1e, tie: 0xece6d6 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.07, w1: 0.15, len: 1.75, cuff: 0x4b5240, open: 1 }]] },
@@ -65,9 +65,11 @@ export const REMAP = {
 const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi' };
 const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
 const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
-export function typeOf(look, role) {
+const ALIAS = { bangasa: 'kasa' };   // ステージの表の型の鍵（'miya:ishidan'・'neko.bangasa'）の別名
+export function typeOf(look, role, key) {
   if (!LOOKS_ON || !look) return null;
   let k = /^k_/.test(look) ? look.slice(2) : REMAP[look]; if (k && typeof k === 'object') k = k[role];
+  if (key && !/^k_/.test(look)) { let kk = String(key).split(/[:.]/).pop(); kk = ALIAS[kk] || kk; if (TYPES[kk] && TYPES[kk].role === role) k = kk; }   // ステージの表が型を名指す（役が合う時だけ。合わなければ見た目の名から）
   if ((!k || !TYPES[k] || TYPES[k].role !== role) && ROLE_TYPE[role] && !BOSS.test(look)) k = ROLE_TYPE[role];
   if (FORCE && TYPES[FORCE] && TYPES[FORCE].role === role && !BOSS.test(look)) k = FORCE;
   const T = k && TYPES[k]; return T && T.role === role ? Object.assign({ key: k }, T) : null;

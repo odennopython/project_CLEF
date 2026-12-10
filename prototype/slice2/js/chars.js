@@ -430,7 +430,7 @@ function attachLook(C, ctx) {
   const kVis = () => { if (kumi) kumi.show(!kMode.mir, !kMode.stand && !kMode.lite); };   // 型の部品（kumi.js）：映り込みでは描かない、待ち手・倒れた体では線を描かない
   // o.slice（docs/127）：合羽の初めての絵を何コマかに分けて描き、Promise を返す（C.prelook。見えていない相手へ、戦いの前に同じ見た目を付けておく＝duel:start の setLook は描き直さない）
   C.setLook = (lk, o) => { let pr;
-    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, ty = typeOf(name, C.role), K = Object.assign({}, LOOK0, L || {}, ty ? Object.assign({ build: ty.build, props: null }, ty.hair ? { hair: ty.hair } : {}, ty.skin ? { skin: ty.skin } : {}) : {});
+    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, ty = typeOf(name, C.role, o && o.kumi), K = Object.assign({}, LOOK0, L || {}, ty ? Object.assign({ build: ty.build, props: null }, ty.hair ? { hair: ty.hair } : {}, ty.skin ? { skin: ty.skin } : {}) : {});
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
     if (C.nat) { const sp = C.poncho ? wearSpec(C.role, ty ? ty.kumi : name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { pr = C.poncho.setSpec(sp, ic, o); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
@@ -465,7 +465,7 @@ function attachLook(C, ctx) {
 let looksHooked = false;
 function hookLooks() {
   const R = window.RIDE; if (looksHooked || !R || !R.bus) return; looksHooked = true;
-  R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null; e.setLook(lk || 'plain'); e.mrole = lk && LOOK_MOTION[lk] || null; });
+  R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null, df = SG && SG.current, st = df && d ? (d.set < df.sets.length ? df.sets[d.set] : { foes: [df.boss] }) : null, fo = st && st.foes ? st.foes[d.foe] : null; e.setLook(lk || 'plain', fo && fo.role ? { kumi: fo.role } : undefined);   /* 型の鍵（stages.js の role、docs/139）*/ e.mrole = lk && LOOK_MOTION[lk] || null; });
   R.bus.on('enemy:phase', () => { const e = R.enemy; if (e && e.phaseUp) e.phaseUp(); });
 }
 const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
