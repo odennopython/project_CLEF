@@ -178,29 +178,29 @@
     terrain: { fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
       { k: 'flat', len: 40 }, { k: 'flat', len: 150, fight: 0 },                                  // 尾根の道
       { k: 'slope', len: 30, g: -0.12 },                                                             // 峠から下り始め（町と海が見える）
-      { k: 'slope', len: 150, g: -0.04, fight: 1 }, { k: 'slope', len: 12, g: -0.05 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段
-      { k: 'slope', len: 150, g: -0.04, fight: 2 }, { k: 'slope', len: 12, g: -0.05 }, { k: 'step', dh: -1.5 },   // 擁壁の段差
+      { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段
+      { k: 'slope', len: 75, g: -0.04, fight: 2 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 75, g: -0.04, fight: 2 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.5 },   // 擁壁の段差
       { k: 'flat', len: 150, fight: 3 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.6 },                          // 段差の下の広い所 → 溝の縁
-      { k: 'slope', len: 230, g: -0.06, fight: 4 }, { k: 'slope', len: 40, g: -0.10 },                            // 谷：長い急坂、海が正面に
+      { k: 'slope', len: 115, g: -0.06, fight: 4 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.06, fight: 4 }, { k: 'slope', len: 40, g: -0.10 },                            // 谷：長い急坂、海が正面に
       { k: 'flat', len: 160, fight: 5 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.8 },                          // 水路の中 → 出口
-      { k: 'slope', len: 230, g: -0.06, fight: 6 }, { k: 'slope', len: 12, g: -0.06 }, { k: 'step', dh: -4.8 },   // 大石段
-      { k: 'slope', len: 160, g: -0.08, fight: 7 }, { k: 'slope', len: 10, g: -0.06 }, { k: 'step', dh: -1.5 },
-      { k: 'slope', len: 230, g: -0.08, fight: 8 }, { k: 'slope', len: 10, g: -0.05 }, { k: 'step', dh: -1.6 },
+      { k: 'slope', len: 115, g: -0.06, fight: 6 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.06, fight: 6 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -4.8 },   // 大石段
+      { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.5 },
+      { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.6 },
       { k: 'flat', len: 150, fight: 9 }, { k: 'slope', len: 40, g: -0.08 },                                       // 踊り場の見晴らし → 最後の坂
       { k: 'slope', len: 280, g: -0.03, fight: 10 }, { k: 'flat', len: 600 } ] },                                  // ボス：大石段の下の広場へ
-    // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
+    // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。体は T（定速会の体）で書く（EA は体の役が合う時だけ role を読む。EB の得物が来るまでの仮）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
     //   b・look は今の敵（難度は合わせ済み）。EA・EB の型の表が来たら role から引いて差し替える
     sets: [
-      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.4 }, 'front', { side: 1, look: 'benigara', role: 'miya:ishidan' })] },                                   // 1 尾根の道（平ら）
-      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.46 }, 'pass', { look: 'sabi', role: 'miya:hoko' })] },                                                   // 2 下り 4%：後ろから
-      { foes: [O({ dmg: 1.53 }, 'front', { side: -1, look: 'moegi', role: 'miya:ishidan' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
-      { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.48, parry: 0.12 }, 'front', { side: 1, look: 'nekoS', role: 'miya:hoko' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
-      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 1.74 }, 'front', { side: 1, look: 'asagi', role: 'miya:ishidan' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 1.87, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'miya:hoko' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
-      { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.62, parry: 0.15 }, 'pass', { look: 'nekoG', role: 'miya:naginata' })] },                                          // 6 水路の中（平ら、空が細い）
-      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 1.8, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'miya:musha' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.8, parry: 0.18 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'miya:ishidan' })] },   // 7 1 対 2（下り 6%）
-      { foes: [O({ dmg: 1.74, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'miya:naginata' })] },                                                             // 8 大石段の下：下り 8%（試練）
-      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.92, parry: 0.2, brk: 1.05 }, 'front', { side: -1, look: 'nekoS', role: 'teisoku:wakashu' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.99, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'miya:hoko' })] },   // 9 1 対 2（下り 8%）
-      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 1.87, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
+      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.68 }, 'front', { side: 1, look: 'benigara', role: 'miya:ishidan' })] },                                   // 1 尾根の道（平ら）
+      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.75 }, 'pass', { look: 'sabi', role: 'miya:hoko' })] },                                                   // 2 下り 4%：後ろから
+      { foes: [T({ tempo: 0.98, pause: [0.42, 0.68], dmg: 1.84, parry: 0.14 }, 'front', { side: -1, look: 'moegi', role: 'miya:ishidan' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
+      { foes: [T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.78, parry: 0.12, delay: 0.22 }, 'front', { side: 1, look: 'nekoS', role: 'miya:hoko' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
+      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 2.09 }, 'front', { side: 1, look: 'asagi', role: 'miya:ishidan' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 2.24, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'miya:hoko' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
+      { foes: [T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.94, parry: 0.15, delay: 0.22 }, 'pass', { look: 'nekoG', role: 'miya:naginata' })] },                                          // 6 水路の中（平ら、空が細い）
+      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 2.16, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'miya:musha' }), T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 2.16, parry: 0.18, delay: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'miya:ishidan' })] },   // 7 1 対 2（下り 6%）
+      { foes: [T({ tempo: 0.98, pause: [0.42, 0.68], dmg: 2.09, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'miya:naginata' })] },                                                             // 8 大石段の下：下り 8%（試練）
+      { foes: [T({ tempo: 0.98, pause: [0.32, 0.52], dmg: 2.3, parry: 0.2, delay: 0.22 }, 'front', { side: -1, look: 'nekoS', role: 'teisoku:wakashu' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 2.39, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'miya:hoko' })] },   // 9 1 対 2（下り 8%）
+      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 2.24, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
     ],
     bossRest: 4,
     boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'miya:kashira', ov: { tempo: 0.94, delay: 0.46, parry: 0.24, brk: 1.35, dmg: 2.0, phases: 2, away: 0.5, read: 0.45, counter: 0.26 } },   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
@@ -211,6 +211,50 @@
   const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3, 4: STAGE4 };
   DEFS[5] = STAGE5;
   DEFS[6] = STAGE6;   // ステージ6（docs/137 §3）。遊ぶ順は S.order（1 → 6 → 2 → …）   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
+  // ───── ステージ7「甍の道」（ST7 の節。docs/137 の ST7）─────
+  // 寺町の瓦屋根を上り、丘の上の本堂の大屋根へ（宵の終わり → 月と速い雲の夜、雨の前）。遊ぶ順は S3 と S4 の間（仮。順の表は ST6 の持ち分）。番号は 7 のまま（保存の鍵を変えない）。
+  //   敵はまだ今の敵（b と look）で組む。各組の役（role＝[勢力.型, …]、人の順）は差し替えの鍵：EA の勢力（docs/139 §6：主は猫足、混ざるのは宮守）・EB の動きの表が来たら、役から引いて置き換える（docs/137 ST7 §6）。
+  //   難度：S3 と S4 の間（LIFT +0.5、主は約 21%）。被害の倍率（dmg）は S3 の同じ組と S4 の同じ組の間に置いた仮の値。curve_bot で合わせ直す。
+  //   型：峠越え（組6、今は siege の前から＋突風の解放で代える。上りと棟の解放は ST6 の高低差が来てから）、降り打ち（組8・主の第一形、今は猫足の前からで代える。EB の「屋根から降りる」が来てから）
+  const STAGE7 = {
+    n: 7, id: 'iraka', title: '甍の道', ready: false,   // 作りかけ（統括 2026-12-10：主が仮・峠越えと降り打ちの決まりが無い間は遊ぶ順に出さない。?stage=7・?ready=all で入れる）
+    wind: { start: 0.45, perSet: 0.015, boss: 0.65 },   // S3 の終わり（0.7）と S4 の始め（0.6）の間。屋根の上は吹きさらし
+    // 高低差（docs/137 §2、R.terrain）：川岸 0m → 本堂の大屋根 約 +31m の上り。戦いの帯は勾配一定（上りは 0.02〜0.05）、帯の間は「甍の波」（棟を越える ±0.12 の上下）と、
+    //   上の屋根へ跳び上がる段（step、dh＋）。組 6（峠越え）の帯は急な上り 0.07、帯の終わりのすぐ先が棟（頂）で、向こうへ下る。主の前に山門 → 大屋根の大きな段（＋2.6m）
+    terrain: { fightSec: 26, segs: [
+      { k: 'flat', len: 40 }, { k: 'slope', len: 190, g: 0.02, fight: 0 }, { k: 'flat', len: 30 },
+      { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.10 }, { k: 'step', dh: 1.2 },
+      { k: 'slope', len: 190, g: 0.03, fight: 1 }, { k: 'flat', len: 30 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.5 },
+      { k: 'slope', len: 190, g: 0.04, fight: 2 }, { k: 'flat', len: 30 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'step', dh: 1.0 },
+      { k: 'slope', len: 190, g: 0.04, fight: 3 }, { k: 'flat', len: 30 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 30, g: 0.05 }, { k: 'step', dh: 1.6 },
+      { k: 'slope', len: 190, g: 0.03, fight: 4 }, { k: 'flat', len: 30 }, { k: 'step', dh: 1.2 },
+      { k: 'slope', len: 190, g: 0.07, fight: 5 }, { k: 'slope', len: 12, g: 0.03 }, { k: 'slope', len: 28, g: -0.09 }, { k: 'flat', len: 10 },   // 組 6 峠越え：急な上り → 棟 → 向こうの斜面
+      { k: 'step', dh: 1.5 }, { k: 'slope', len: 190, g: 0.03, fight: 6 }, { k: 'flat', len: 30 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 },
+      { k: 'flat', len: 190, fight: 7 }, { k: 'flat', len: 30 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
+      { k: 'step', dh: 1.8 }, { k: 'slope', len: 190, g: 0.03, fight: 8 }, { k: 'flat', len: 30 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.0 },
+      { k: 'slope', len: 190, g: 0.04, fight: 9 }, { k: 'flat', len: 30 }, { k: 'slope', len: 30, g: 0.10 }, { k: 'step', dh: 2.6 },   // 山門の屋根 → 本堂の大屋根（主の前の谷）
+      { k: 'flat', len: 200, fight: 10 }, { k: 'flat', len: 400 } ],
+      ledges: [] },
+    windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 海から丘へ＝上りでは追い風。組6〜8 は棟の向こうの吹き返しで向かい（転）
+    q: [['third'], ['lee'], ['nidan', 'third', ''], ['', 'close'], ['far'], [''], ['riposte', 'ambush'], [''], ['nidan', 'third'], ['riposte'], ['nidan']],
+    restart: [0, 5, 10],   // RL の上書きで [0] になる（docs/134）
+    sets: [
+      { role: ['neko.koneko'], foes: [N({ tempo: 1.04, delay: 0.3, dmg: 1.322, parry: 0.12 }, 'front', { side: -1, look: 'nekoG' })] },                                                                                  // 1 子猫（川岸の倉の屋根。1 対 1）
+      { role: ['neko.ogi'], foes: [T({ tempo: 1.02, pause: [0.38, 0.62], dmg: 1.389, parry: 0.14, delay: 0.18 }, 'pass', { look: 'sumi' })] },                                                                     // 2 扇（後ろの屋根から。閉じた時だけ打つ）
+      { role: ['neko.koneko', 'neko.yanebashiri', 'miyamori.naginata'], foes: [N({ tempo: 1.04, delay: 0.3, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'nekoG' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.32, parry: 0.14 }, 'front', { path: WAIT, side: 1, look: 'nekoS' }), O({ dmg: 1.36 }, 'front', { path: WAIT, side: -1, look: 'moegi' })] },   // 3 子猫＋屋根走り＋薙刀（EA docs/139 §6 の直し bd9af41）：低く速い二人の半拍のずれの後に、高く掲げた大回し。長屋の上り
+      { role: ['neko.yanebashiri', 'miyamori.ishidan'], foes: [N({ tempo: 1.0, delay: 0.42, dmg: 1.456, parry: 0.16 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.44, dmg: 1.478, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'nekoS' })] },   // 4 屋根走り（上の棟から降りる）＋石段番（下の屋根で待つ）：降りる一拍を見てから前を受ける
+      { role: ['neko.bangasa', 'miyamori.hoko'], rest: 4, restLook: { up: 7, lift: -0.3, fov: 6, ahead: 8 }, foes: [N({ tempo: 1.0, delay: 0.4, dmg: 1.55, parry: 0.18 }, 'front', { side: 1, look: 'nekoM' }), T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.58, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'kawara' })] },                                                                                                                 // 5 番傘＋鉾持ち。前に谷（甍の波の向こうに五重塔。月の前に塔の影が重なる距離）
+      { role: ['miyamori.naginata'], foes: [T({ tempo: 1.04, pause: [0.22, 0.4], delay: 0.3, dmg: 1.546, parry: 0.16 }, 'front', { side: 1, look: 'kaki', mod: { type: 'siege', count: 5, release: 'gust' } })] },          // 6 峠越え：薙刀が上（棟の側）から打ち下ろす（仮：前からの守り 5 太刀 → 突風で解放）
+      { role: ['neko.ogi', 'miyamori.musha'], foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.59, parry: 0.18, delay: 0.26 }, 'pass', { look: 'kawara' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.613, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 7 扇＋武者：どちらも「止め」を読む（土蔵の屋根）
+      { role: ['neko.yanebashiri'], foes: [N({ tempo: 0.98, delay: 0.36, dmg: 1.456, parry: 0.18, brk: 1.1 }, 'front', { side: -1, look: 'nekoS' })] },                                                                    // 8 降り打ち：屋根走りが一段上の屋根から降りて打つ（初出は 1 対 1・易しめ。仮：猫足の前から）
+      { role: ['neko.kusarigama', 'miyamori.naginata'], foes: [I({ dmg: 1.512, parry: 0.22 }, 'front', { side: 1, look: 'sabi' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.68, parry: 0.24, brk: 1.1 }, 'front', { path: WAIT, side: -1, look: 'nekoG' })] },   // 9 鎖鎌＋薙刀（最難：溜めの長さが二つ並ぶ。寺の回廊の屋根）
+      { role: ['neko.maneki_deshi'], foes: [N({ tempo: 0.94, delay: 0.48, dmg: 1.658, parry: 0.22, brk: 1.2, read: 0.45 }, 'front', { side: 1, look: 'nekoB' })] },                                                         // 10 頭：招きの弟子（大屋根の手前。解放）
+    ],
+    bossRest: 5,   // 主の前の谷（山門 → 大屋根の跳び上がり）
+    boss: { role: 'boss7', b: 'neko', mood: 'boss', arrive: 'front', look: 'muku', mod: { type: 'kata', phase: 1, ov: { ward: 0.4 } },   // 仮：主は EA・EB の設計を待つ（第一形＝降り打ち、第二形＝大屋根の上の渦）。今は猫足の土台
+      ov: { tempo: 0.92, delay: 0.5, parry: 0.28, brk: 1.4, dmg: 1.95, phases: 2, away: 0.5, read: 0.5, counter: 0.3 } },
+  };
+  if (Q.get('st7') !== '0') DEFS[7] = STAGE7;   // ?st7=0 でステージ7を外す（前の 5 つだけ）
   // 負けたらステージの 1 戦目から（オーナー、docs/01 2026-12-10、docs/134）：途中の区切り（組6・ボス前）をやめる。例外は有料の「続き」の品だけ（js/cont.js）。?rl=0 で前の [0, 5, 10]
   const RL = Q.get('rl') !== '0';
   if (RL) for (const n in DEFS) DEFS[n].restart = [0];

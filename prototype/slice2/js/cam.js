@@ -207,7 +207,7 @@ export function makeCam(camera, ride, o = {}) {
   C.fz = 0; C.heat = 0; C.pSw = 0; C.fSide = 1; C.sx = 0; C.sideW = 0; C.sideSg = 0;   // 戦いの画（下の「戦いの画」）：入りの重み・打ち合いの積もり・一拍の振り・横の側
   if (R.bus && R.bus.on) R.bus.on('k', (ev) => { if (!ev) return; const t = ev.type; if (t === 'fightStart') { C.heat = 0; C.pSw = 0; C.jfAt = null; C.fSide = -C.fSide; C.sx = 0; C.sideSg = 0; C.roadSg = 0; C.fS = null; }   /* 既定の画の横の側・道の向きは戦いごとに選び直す（相手の立つ側＝S.laneSg に合わせる。docs/100 §1.3） */ else if (t === 'parry') C.heat += 0.22; else if (t === 'perfect') { C.heat += 0.35; C.pSw = 1; } else if (t === 'deflected') C.heat += 0.15; else if (t === 'cut' || t === 'hit') C.heat += 0.1; else if (t === 'miss') C.jfAt = C.t; });
   if (R.bus && R.bus.on) { R.bus.on('title', () => { C.sideSg = 0; }); R.bus.on('duel:start', (d) => { if (!d || !d.n) C.sideSg = 0; }); }   // 横の側（180° の決まり）はステージの始め（題名・1 戦目）で選び直す
-  C.glide = (dur) => { const d = isFinite(dur) ? +dur : 2.5; if (C.md.rest && C.md.rest.t < 0.1) return; C.md.rest = { t: 0, dur: clamp(d, 0.5, 12) }; C.stat.glideN = (C.stat.glideN || 0) + 1; };   // 模擬の 'modRest'（present.js）と R.bus の 'mod:rest' の両方から来る
+  C.glide = (dur, look) => { const d = isFinite(dur) ? +dur : 2.5; if (C.md.rest && C.md.rest.t < 0.1) return; C.md.rest = { t: 0, dur: clamp(d, 0.5, 12), look: look || null };   /* look：ステージの表の restLook（高さのあるステージの谷の見上げ。docs/137 ST7。無ければ前と同じ画） */ C.stat.glideN = (C.stat.glideN || 0) + 1; };   // 模擬の 'modRest'（present.js）と R.bus の 'mod:rest' の両方から来る
   C.closeQ = null; const wr2 = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   C.closing = (S) => { const P0 = { x: S.p.x, z: S.p.z }; const sg = P0.x > 0 ? -1 : 1; C.closeQ = { P0, sg, at: C.t }; if (!C.cine) C.startClose(); };
   C.startClose = () => { const q = C.closeQ; C.closeQ = null; if (!q) return; const st = { t: 0 }, eS = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -247,7 +247,7 @@ export function makeCam(camera, ride, o = {}) {
     R.bus.on('k', (ev) => { if (!ev) return; if (ev.type === 'finish') C.onFinish(ev); else if (ev.type === 'nagi') C.nagiStart(); else if (ev.type === 'nagi:end' || ev.type === 'nagiEnd' || ev.type === 'cut' || ev.type === 'hit' || ev.type === 'defeat' || ev.type === 'fightStart') C.nagiEnd(); });
     R.bus.on('finish', (d) => C.onFinish(d)); R.bus.on('nagi', () => C.nagiStart()); R.bus.on('nagi:end', () => C.nagiEnd());   // 模擬の外の口で出されても受ける
     // 遊びの型の画（docs/92 §6.1 の値。モダリティの担当が撮って確かめた物）：谷の滑走（mod:rest）・居合の構え（mod:on iai）・守りの追走（mod:on siege from back）。出来事が来なければ 0＝何もしない
-    R.bus.on('mod:rest', (d) => C.glide(d && d.dur)); R.bus.on('mod:on', (d) => { if (!d) return; if (d.kind === 'iai') C.md.iai = true; if (d.kind === 'siege' && d.from === 'back') C.md.siege = true; });
+    R.bus.on('mod:rest', (d) => C.glide(d && d.dur, d && d.look)); R.bus.on('mod:on', (d) => { if (!d) return; if (d.kind === 'iai') C.md.iai = true; if (d.kind === 'siege' && d.from === 'back') C.md.siege = true; });
     R.bus.on('mod:off', (d) => { const k = d && d.kind; if (!k || k === 'iai') C.md.iai = false; if (!k || k === 'siege') C.md.siege = false; });
     for (const ev of ['title', 'duel:start']) R.bus.on(ev, () => { C.md.iai = C.md.siege = false; C.md.rest = null; });
     // 見晴らす画（docs/78 §59.4 の注文、§64）：セットの切れ目（set:clear、主のセットを除く）の 0.7 秒後、とどめの寄せが明けてから 1.4 秒、向かう先（R.signs.view()）を画に入れる。
@@ -326,7 +326,8 @@ export function makeCam(camera, ride, o = {}) {
       { const M = C.md, rs = M.rest; let r = 0; if (rs) { rs.t += dt; const T = rs.dur + 1.4; r = Math.min(clamp(rs.t / 1.1, 0, 1), clamp((T - rs.t) / 1.3, 0, 1)); r = r * r * (3 - 2 * r); if (rs.t >= T) M.rest = null; }
         const iT = M.iai && S.mode === 'stalk' ? 1 : 0; M.iv += clamp(iT - M.iv, -dt * 3, dt * 0.55); const sT = M.siege && !['victory', 'falling', 'defeat', 'title'].includes(S.mode) ? 1 : 0; M.sv += clamp(sT - M.sv, -dt * 2, dt * 2);
         const fwd = 0.9 * M.iv + 1.1 * M.sv - 1.6 * r, lat = 0.8 * M.sv; tp[0] += Fx * fwd + Rx * lat; tp[2] += Fz * fwd + Rz * lat; tp[1] += 1.2 * r - 0.22 * M.iv - 0.3 * M.sv;
-        tl[0] += Rx * 0.15 * M.sv; tl[2] += Rz * 0.15 * M.sv; tl[1] += 1.0 * r; tfov += 5 * r - 4 * M.iv + 2 * M.sv; C.stat.mdMax = Math.max(C.stat.mdMax || 0, r, M.iv, M.sv); }
+        tl[0] += Rx * 0.15 * M.sv; tl[2] += Rz * 0.15 * M.sv; tl[1] += 1.0 * r; tfov += 5 * r - 4 * M.iv + 2 * M.sv;
+        if (rs && rs.look) { const LK = rs.look; tl[1] += (LK.up || 0) * r; tp[1] += (LK.lift || 0) * r; tfov += (LK.fov || 0) * r; tl[0] += Fx * (LK.ahead || 0) * r; tl[2] += Fz * (LK.ahead || 0) * r; }   /* 谷の見上げ（ステージの表の restLook だけ。docs/137 ST7：組 5 の前に月と塔を見せる） */ C.stat.mdMax = Math.max(C.stat.mdMax || 0, r, M.iv, M.sv); }
       // 戦いの既定の画（3 巡目、docs/100 §1.3・docs/78-slice2-log §49.9）。旧 2 巡目（docs/78 §49.7b・§49.7c：二人を結ぶ線から約 50° の横・身長 0.30）は、
       //   道の先が画の外になり（進む向きが画の横）、人物が近すぎて全身の構えが切れた＝オーナーの試遊 1 回目「横すぎる・近すぎる」。物差しを「人物を大きく」から「読める」へ替えた：
       //   見せる順 1 相手の予兆（全身の構え）2 間合い 3 道の先（進む向き）4 かっこよさ。迷ったら見やすさ。
@@ -497,7 +498,7 @@ export function makeCam(camera, ride, o = {}) {
     nagiStep(rdt); camera.fov = OF - C.fovKick - SH.fov + C.nb + ((R.sk && R.sk.fovAdd) || 0); camera.updateProjectionMatrix();   // R.sk.fovAdd：加速・減速の画角（sk_speed.js、docs/121。?sk=accel で 0）
     { const TR = window.RIDE && window.RIDE.terrain; if (TR && TR.on && TR.rel) { const rz = ride.position.z;   // 高低差（docs/137 §2.7）：地面より下へ潜らない・先の道の高さへ目を向ける・宙と着地の遅れ。高さの無いステージでは通らない
       const g = C.trn || (C.trn = { ahead: 0, lag: TR.ref, y: 0 }), k = 1 - Math.exp(-rdt * 2.2);
-      g.ahead += (TR.rel(rz - 22) * 0.08 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ：下りの道が画の中で落ちていくのを見せる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
+      g.ahead += (TR.rel(rz - 22) * 0.22 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ（下りで数度）：下りの道が画の中で落ちていくのを見せつつ、先の坂の肩を画に入れる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
       camera.position.y += lagY - land; tmp.y += g.ahead + lagY * 0.5;
       const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);

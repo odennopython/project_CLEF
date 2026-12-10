@@ -753,7 +753,7 @@ function makeSim(o) {
     if (m === 'falling' && gt >= S.modeUntil) {
       if (S.phase < E.phases) { if (S.E !== FT[S.ei].E && bqOn()) S.E = BQ('bd') !== 1 ? Object.assign({}, FT[S.ei].E, { dmg: FT[S.ei].E.dmg * BQ('bd') }) : FT[S.ei].E; S.phase++; En.B = 0; P.P = Math.max(0, P.P - (Q && Q.get('bph') ? +Q.get('bph') : 40));   /* ?bph=＝形の替わりの戻り（測りの口、C-19） */ S.bigDone = false; S.arcK = Math.max(S.arcK, ARC.ki);   /* 第二形は転から（素直な 2 手は第一形だけ）。結の大技はもう一度 */ setMode('stalk', 1.0); S.queue = []; emit('phase'); modBegin(); }
       else { if (S.M && S.M.type === 'duo') { const o2 = S.M.mem[1 - S.M.cur]; S.duoCarry = o2.alive ? { E: o2.E, B: o2.B, look: o2.look } : null; } modEnd(); groupDown(); setMode('victory', 9); emit('victory'); S.fightOver = { won: true, at: S.rt };
-        const nx = FT[S.ei + 1]; if (nx && nx.rest && o.seamless && !o.single) emit('modRest', { dur: nx.rest, set: nx.set }); }   // 谷（docs/92）：次のセットの前に、景色を見せる滑走
+        const nx = FT[S.ei + 1]; if (nx && nx.rest && o.seamless && !o.single) emit('modRest', { dur: nx.rest, set: nx.set, look: nx.restLook || null }); }   // 谷（docs/92）：次のセットの前に、景色を見せる滑走
     }
     if (S.mode === 'attack' && S.action) {
       const a2 = S.action, mv = a2.move;
@@ -1349,7 +1349,7 @@ function stageFights(def, opt) {
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
       const last = fi === st.foes.length - 1; if (st.mob && mode !== '0' && st.foes.length > 1 && MOB.hp > 0) E.mobK = st.foes.length / MOB.hp;   // 囲みの体力（docs/01 2026-12-07 の 5）：セット全体で一対一の MOB.hp 倍
       out.push({ id: base.id, E, kind, key: kind + (i % 6), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
-        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, team: st.team || null, kata: fo.kata || null, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6。docs/121 C-2（最後の組をさらに詰める press は C-10 で外した） */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, team: st.team || null, kata: fo.kata || null, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6。docs/121 C-2（最後の組をさらに詰める press は C-10 で外した） */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, restLook: fi === 0 && i > 0 ? (st.restLook || null) : null, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
   out.checkpoints = cps.length ? cps : [0]; return out;
 }
@@ -1449,7 +1449,7 @@ function onEv(ev) {
     case 'modFlash': bus('mod:flash', { lead: ev.lead }); break;
     case 'modSwapOut': bus('mod:swap', { phase: 'out', to: ev.to }); break;
     case 'modSwap': bus('mod:swap', { phase: 'in', to: ev.to, look: ev.look }); break;
-    case 'modRest': bus('mod:rest', { dur: ev.dur, set: ev.set }); break;
+    case 'modRest': bus('mod:rest', { dur: ev.dur, set: ev.set, look: ev.look || null }); break;
     // 深さの層（docs/93 §7.1）：風・拍の三段・決めの格
     case 'windDir': bus('wind:dir', { dir: ev.dir, along: ev.along, level: ev.level }); break;
     case 'windGust': bus('wind:gust', { lead: ev.lead }); break;

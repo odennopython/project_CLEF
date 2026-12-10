@@ -20,58 +20,101 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
   const ZT = 27, ZB = 26 - period - 1;
   const STONE = [0.50, 0.48, 0.45], STONE_D = [0.36, 0.35, 0.34], BLOCK = [0.62, 0.60, 0.56], EARTH = [0.17, 0.16, 0.15], MOSS = [0.14, 0.17, 0.12];   // 段の地面は暗く（屋根と壁の形が浮くように）
   const WALLS = [[0.86, 0.82, 0.74], [0.80, 0.72, 0.60], [0.56, 0.44, 0.34], [0.90, 0.88, 0.82], [0.50, 0.40, 0.32]], ROOF = [[0.44, 0.46, 0.54], [0.52, 0.50, 0.56], [0.60, 0.38, 0.30]];   // 屋根は空の光を受けて明るい瓦（銀鼠・赤瓦）
-  // ── 頂点ごとに沿う物（2m ごとに割る）：山側の擁壁と段の上の地面、谷側の塀と低い段の地面 ──
-  const ROWS = 7, RS = 8, RD = 2.8;   // 屋根の重なりが 3〜4 層の稜線に見えるように、列を詰める   // 谷側の段の数・幅・一段の落ち
-  const SEG = 2; let hL = 3.0, hR = -8.6;   // 谷側の段は道より 6.4m 低い＝家の屋根が道の高さに来て、その上に下の町と海が見える
+  // ── 統括の判定（2026-12-10）：足元の部品を S2 の街から変える。路面は石畳（白線と電柱の列なし）、山側は目地の見える石垣、谷側は低い石の柵と段々の石垣、
+  //    宮守の縄張りの印（石灯籠・小さな鳥居・社の幟）を戦いの画に入る近さに。谷の家並みは奥ほど靄の色へ（屋根の稜線が 3〜4 層）
+  // 片面の板：向く先 tw（返した後の座標の点）の側を表にする（石垣の石・瓦の筋。両面にすると三角形が倍になる）
+  const q1 = (b, p0, p1, p2, p3, col, tw) => { let P = [p0, p1, p2, p3].map((p) => [fx(p[0]), p[1], p[2]]); const u = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v = [P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], c = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2, (P[0][2] + P[2][2]) / 2], t = [fx(tw[0]) - c[0], tw[1] - c[1], tw[2] - c[2]];
+    if (n[0] * t[0] + n[1] * t[1] + n[2] * t[2] < 0) P = P.reverse(); b.quad(P[0], P[1], P[2], P[3], WH, col); };
+  const up = (b, xa, xb, za, zb, y, col, em = 0) => { const X0 = Math.min(fx(xa), fx(xb)), X1 = Math.max(fx(xa), fx(xb)), Z0 = Math.max(za, zb), Z1 = Math.min(za, zb); b.quad([X0, y, Z0], [X1, y, Z0], [X1, y, Z1], [X0, y, Z1], WH, col, em); };   // 上向きの板（片面）
+  const HAZE = [0.42, 0.36, 0.52], mixc = (c, h, t) => c.map((v, i) => v + (h[i] - v) * t);
+  const RW = 5.15, PAVE = [0.255, 0.285, 0.33];   // 石畳は灰の御影：地の色をわずかに青灰へ寄せ、夕日の暖色と打ち消して灰に見せる（統括 2026-12-10「桃色に寄る件は地の色で直す」）
+  const gj = (c, a) => { const k = 1 + (r() - 0.5) * a * 2; return c.map((v) => v * k); };   // 明るさだけ揺らす（色相を変えない）
+  const STONEC = () => { const q = r(); return q < 0.08 ? [0.20, 0.25, 0.17] : q < 0.14 ? [0.33, 0.35, 0.39] : gj(PAVE, 0.22); };   // 苔の石・明るい石・ふつうの石
+  // 石畳：0.55〜0.7m の列ごとに、0.7〜1.1m の石を互い違いに。石の下に暗い目地の板（石の間の 4cm の隙間から見える）
+  for (let z = ZT; z > ZB; ) { const d = 0.34 + r() * 0.2, z1 = Math.max(ZB, z - d);   // 石は小さく不揃い（0.34〜0.54 × 0.35〜0.75m）
+    up(B.p, -RW, RW, z, z1, -0.02, [0.09, 0.09, 0.09]);   // 暗い目地
+    let x = -RW + r() * 0.3;
+    while (x < RW) { const w = 0.35 + r() * 0.4, x1 = Math.min(RW, x + w), jz = (r() - 0.5) * 0.05; up(B.p, x, x1 - 0.035, z - 0.02 + jz, z1 + 0.02 + jz, 0, STONEC());
+      if (r() < 0.05) up(B.p, x + w * 0.2, x + w * 0.45, z - d * 0.3, z - d * 0.6, 0.002, [0.13, 0.13, 0.13]);   // 欠け
+      x = x1; }
+    z = z1; }
+  // 山側（+x を返して左右を入れ替える前の座標）：目地の見える積み石の石垣（石ごとの板、下に暗い面）。12m ごとに高さを変える
+  const SEG = 2; let hL = 3.0, hR = -2.8;   // hR：谷側の 1 段目は道より 2.8m 低いだけ（戦いの画に入る近さの段々の石垣）
+  const ROWS = 7, RS = 8, RD = 2.8;
   for (let z = ZT; z > ZB; z -= SEG) { const z1 = Math.max(ZB, z - SEG);
-    if (Math.floor(z / 12) !== Math.floor((z + SEG) / 12)) { hL = 2.2 + r() * 1.8; }   // 12m ごとに擁壁の高さを変える（段々の町）
-    const wc = jit(STONE, 0.06);
-    for (let k = 0; k < 3; k++) { const y0 = hL * k / 3, y1 = hL * (k + 1) / 3; quad(B.p, [-5.75, y0, z], [-5.75, y0, z1], [-5.75, y1, z1], [-5.75, y1, z], jit(wc.map((v) => v * (0.92 + 0.05 * k)), 0.05)); }   // 擁壁の面（3 段の石の積みで色をずらす）
-    quad(B.p, [-5.75, hL, z1], [-5.75, hL, z], [-6.2, hL + 0.05, z], [-6.2, hL + 0.05, z1], STONE_D);                // 天端
-    quad(B.p, [-6.2, hL + 0.05, z1], [-6.2, hL + 0.05, z], [-40, hL + 0.05, z], [-40, hL + 0.05, z1], jit(EARTH, 0.08)); // 上の段の地面
-    quad(B.p, [5.75, 0, z1], [5.75, 0, z], [5.75, 0.55, z], [5.75, 0.55, z1], jit(BLOCK, 0.05));                       // 谷側の低い縁石（屋根の並びが見えるように低く）
-    quad(B.p, [5.75, 0.55, z], [5.75, 0.55, z1], [5.95, 0.55, z1], [5.95, 0.55, z], STONE_D);
-    quad(B.p, [5.95, 0.55, z], [5.95, 0.55, z1], [5.95, hR, z1], [5.95, hR, z], jit(STONE, 0.06));                     // 塀の外の落ち（低い段へ）
-    for (let k = 0; k < ROWS; k++) { const xa = 5.95 + k * RS, xb = xa + RS, y = hR - k * RD;   // 谷側の段々（横へ下る）：段の地面と、次の段への石垣
-      quad(B.p, [xa, y, z], [xa, y, z1], [xb, y, z1], [xb, y, z], jit(k % 2 ? EARTH : MOSS, 0.1));
-      quad(B.p, [xb, y, z], [xb, y, z1], [xb, y - RD, z1], [xb, y - RD, z], jit(STONE_D, 0.06)); }
+    if (Math.floor(z / 12) !== Math.floor((z + SEG) / 12)) { hL = 2.4 + r() * 1.8; }
+    quad(B.p, [-RW - 0.05, 0, z], [-RW - 0.05, 0, z1], [-RW - 0.05, hL, z1], [-RW - 0.05, hL, z], [0.14, 0.13, 0.13]);   // 目地の面
+    quad(B.p, [-RW + 0.06, hL - 0.18, z1], [-RW + 0.06, hL - 0.18, z], [-RW + 0.06, hL + 0.1, z], [-RW + 0.06, hL + 0.1, z1], [0.24, 0.235, 0.23]);   // 笠石の正面（厚み 0.28m、少し張り出す）
+    quad(B.p, [-RW + 0.06, hL - 0.18, z], [-RW + 0.06, hL - 0.18, z1], [-RW - 0.05, hL - 0.18, z1], [-RW - 0.05, hL - 0.18, z], [0.06, 0.06, 0.06]);   // 笠石の下の影
+    quad(B.p, [-RW + 0.06, hL + 0.1, z1], [-RW + 0.06, hL + 0.1, z], [-RW - 0.6, hL + 0.12, z], [-RW - 0.6, hL + 0.12, z1], [0.2, 0.2, 0.2]);   // 天端（明るさを落とす）
+    quad(B.p, [-RW - 0.6, hL + 0.08, z1], [-RW - 0.6, hL + 0.08, z], [-40, hL + 0.08, z], [-40, hL + 0.08, z1], jit(EARTH, 0.08));
+    for (let y = 0; y < hL - 0.05; ) { const hh = Math.min(hL - y, 0.38 + r() * 0.16); let zz = z - r() * 0.4;   // 積み石（布積み）
+      while (zz > z1) { const w = 0.55 + r() * 0.5, za = zz, zb = Math.max(z1, zz - w); q1(B.p, [-RW, y + 0.03, za - 0.03], [-RW, y + 0.03, zb], [-RW, y + hh - 0.03, zb], [-RW, y + hh - 0.03, za - 0.03], jit(STONE, 0.14), [0, y, za]); zz = zb; }
+      y += hh; }
+    // 谷側：低い石の柵（親柱と笠木）と、段々の石垣
+    up(B.p, RW, RW + 0.8, z, z1, 0, jit(PAVE, 0.1));
+    quad(B.p, [RW + 0.8, 0, z1], [RW + 0.8, 0, z], [RW + 0.8, hR, z], [RW + 0.8, hR, z1], [0.14, 0.13, 0.13]);
+    for (let y = hR; y < -0.05; ) { const hh = Math.min(-y, 0.4 + r() * 0.15); let zz = z - r() * 0.4; while (zz > z1) { const w = 0.55 + r() * 0.5, zb = Math.max(z1, zz - w); q1(B.p, [RW + 0.82, y + 0.03, zz - 0.03], [RW + 0.82, y + 0.03, zb], [RW + 0.82, y + hh - 0.03, zb], [RW + 0.82, y + hh - 0.03, zz - 0.03], jit(STONE, 0.14), [RW + 20, y, zz]); zz = zb; } y += hh; }
+    if (Math.floor(z / 4) !== Math.floor((z + SEG) / 4)) box(B.p, RW + 0.25, 0, z - 0.14, RW + 0.53, 0.95, z + 0.14, jit(STONE_D, 0.05));   // 柵の親柱（4m ごと）
+    box(B.p, RW + 0.24, 0.8, z1, RW + 0.54, 0.95, z, gj([0.27, 0.265, 0.26], 0.05)); quad(B.p, [RW + 0.24, 0.79, z], [RW + 0.24, 0.79, z1], [RW + 0.24, 0.6, z1], [RW + 0.24, 0.6, z], [0.07, 0.07, 0.07]);   // 笠木（厚み 0.15m、暗い灰）と下の影
+    for (let k = 0; k < ROWS; k++) { const xa = RW + 0.8 + k * RS, xb = xa + RS, y = hR - k * RD;   // 段の地面と、次の段への石垣（奥ほど靄の色）
+      up(B.p, xa, xb, z, z1, y, mixc(jit(k % 2 ? EARTH : MOSS, 0.1), HAZE, Math.min(0.7, k * 0.1)));
+      quad(B.p, [xb, y, z], [xb, y, z1], [xb, y - RD, z1], [xb, y - RD, z], mixc(jit(STONE_D, 0.06), HAZE, Math.min(0.75, k * 0.11))); }
   }
-  // ── 家（据える z でまるごと上下）：切妻の屋根、灯った窓 ──
-  const house = (side, z, base, xs) => { const w = 5 + r() * 4, d = 6 + r() * 3, h = 4.6 + r() * 2.2, x0 = xs != null ? xs : side < 0 ? -6.8 - r() * 1.5 : 6.6 + r() * 1.5, x1 = x0 + side * d;
-    const zc = z - w / 2, col = WALLS[(r() * WALLS.length) | 0], rf = ROOF[(r() * ROOF.length) | 0];
+  // ── 家（据える z でまるごと上下）：切妻の屋根、灯った窓（少なめ）。haze＝奥の列ほど靄の色へ ──
+  const house = (side, z, base, xs, haze = 0, tiles = false) => { const w = 5 + r() * 4, d = 6 + r() * 3, h = 4.6 + r() * 2.2, x0 = xs != null ? xs : side < 0 ? -6.8 - r() * 1.5 : 6.6 + r() * 1.5, x1 = x0 + side * d;
+    const zc = z - w / 2, col = mixc(WALLS[(r() * WALLS.length) | 0], HAZE, haze), rf = mixc(ROOF[(r() * ROOF.length) | 0], HAZE, haze * 0.8);
     B.p.anchored(zc, () => {
       box(B.p, x0, base, z - w, x1, base + h, z, col);
       const xm = (x0 + x1) / 2, rh = 1.6 + r() * 0.6, ov = 0.5;   // 切妻：棟は道に平行（z の向き）
       quad(B.p, [x0 - side * ov, base + h, z + ov], [x0 - side * ov, base + h, z - w - ov], [xm, base + h + rh, z - w - ov], [xm, base + h + rh, z + ov], rf);
       quad(B.p, [x1 + side * ov, base + h, z - w - ov], [x1 + side * ov, base + h, z + ov], [xm, base + h + rh, z + ov], [xm, base + h + rh, z - w - ov], rf.map((v) => v * 0.8));
+      if (tiles) {   // 瓦屋根（ST7 と同じ考え方：丸瓦の列が斜面を下る・太い棟・端の鬼瓦）。近い列だけ（三角形の予算）
+        const y0 = base + h, y1 = base + h + rh, xe0 = x0 - side * ov, xe1 = x1 + side * ov, tc = rf.map((v) => v * 1.12), td = rf.map((v) => v * 0.55);
+        for (let zz = z + ov - 0.22; zz > z - w - ov + 0.1; zz -= 0.44) for (const [xa, xb] of [[xe0, xm], [xe1, xm]]) {
+          q1(B.p, [xa, y0 + 0.07, zz + 0.07], [xa, y0 + 0.07, zz - 0.07], [xb, y1 + 0.07, zz - 0.07], [xb, y1 + 0.07, zz + 0.07], tc, [xa, y1 + 30, zz]);   // 丸瓦の上の面（明るい筋）
+          q1(B.p, [xa, y0, zz - 0.07], [xa, y0 + 0.07, zz - 0.07], [xb, y1 + 0.07, zz - 0.07], [xb, y1, zz - 0.07], td, [xa, y1, zz - 20]); }   // 丸瓦の脇の影
+        box(B.p, xm - 0.2, y1 - 0.05, z - w - ov, xm + 0.2, y1 + 0.28, z + ov, rf.map((v) => v * 0.75));   // 棟（熨斗瓦の積み）
+        for (const zz of [z + ov, z - w - ov]) box(B.p, xm - 0.28, y1 - 0.1, zz - 0.12, xm + 0.28, y1 + 0.55, zz + 0.12, rf.map((v) => v * 0.6)); }   // 鬼瓦
+      quad(B.p, [xm - 0.08, base + h + rh + 0.02, z + ov], [xm - 0.08, base + h + rh + 0.02, z - w - ov], [xm + 0.08, base + h + rh + 0.02, z - w - ov], [xm + 0.08, base + h + rh + 0.02, z + ov], mixc([0.78, 0.76, 0.8], HAZE, haze));   // 棟（明るい線＝稜線が読める）
       quad(B.p, [x0, base + h, z], [x1, base + h, z], [xm, base + h + rh, z], [xm, base + h + rh, z], col.map((v) => v * 0.9));
       quad(B.p, [x1, base + h, z - w], [x0, base + h, z - w], [xm, base + h + rh, z - w], [xm, base + h + rh, z - w], col.map((v) => v * 0.9));
-      const xf = x0 - side * 0.02;   // 道に向いた窓（夕方の灯り。半分ほど）
-      for (let k = 0; k < 3; k++) if (r() < 0.6) { const zz = z - w * (0.25 + 0.5 * k), y = base + 1.4 + (r() < 0.5 ? 0 : 2.2); quad(B.p, [xf, y, zz + 0.6], [xf, y, zz - 0.6], [xf, y + 1.0, zz - 0.6], [xf, y + 1.0, zz + 0.6], [1.0, 0.72, 0.42], 1); }
+      const xf = x0 - side * 0.02;
+      for (let k = 0; k < 2; k++) if (r() < 0.3) { const zz = z - w * (0.25 + 0.5 * k), y = base + 1.4 + (r() < 0.5 ? 0 : 2.2); quad(B.p, [xf, y, zz + 0.5], [xf, y, zz - 0.5], [xf, y + 0.9, zz - 0.5], [xf, y + 0.9, zz + 0.5], [1.0, 0.72, 0.42], 1); }
     }); stat.houses++; };
-  let hz = ZT - 2; while (hz > ZB + 10) { house(-1, hz, 2.6 + r() * 1.2); hz -= 8 + r() * 5; }
-  for (let k = 0; k < ROWS; k++) { hz = ZT - 6 - r() * 6; while (hz > ZB + 10) { if (r() < (k ? 0.85 : 0.7)) house(1, hz, hR - k * RD + 0.05, 6.6 + k * RS + r() * 1.5); hz -= 8 + r() * 6; } }   // 谷側：段ごとに 1 列（手前の列はところどころ空ける＝見晴らし）
-  // 電柱（谷側の塀の内、30m ごと）
-  for (let z = ZT - 10; z > ZB + 2; z -= 30) { B.p.anchored(z, () => { box(B.p, 5.25, 0, z - 0.14, 5.53, 9.5, z + 0.14, [0.55, 0.54, 0.52]); box(B.p, 4.4, 8.6, z - 0.08, 6.4, 8.75, z + 0.08, [0.32, 0.3, 0.3]); }); stat.poles++; }
-
+  let hz = ZT - 2; while (hz > ZB + 10) { house(-1, hz, 2.8 + r() * 1.2, -RW - 1.4 - r() * 1.2, 0, true); hz -= 8 + r() * 5; }
+  for (let k = 1; k < ROWS; k++) { hz = ZT - 3 - r() * 6; while (hz > ZB + 10) { if (r() < 0.85) house(1, hz, hR - k * RD + 0.05, RW + 1.6 + k * RS + r() * 1.2, Math.min(0.7, (k - 1) * 0.14), k <= 2); hz -= 7 + r() * 6; } }   // 谷側：1 段目は庭（石垣を見せる）、2 段目から家
+  // 宮守の縄張りの印：石灯籠（谷側の柵の内）・小さな鳥居（山側の石段の口）・社の幟（赤白）。1 区間に 3 か所ずつ
+  const toro = (z) => B.p.anchored(z, () => { const x = RW - 0.5; box(B.p, x - 0.35, 0, z - 0.35, x + 0.35, 0.25, z + 0.35, STONE_D); box(B.p, x - 0.1, 0.25, z - 0.1, x + 0.1, 1.0, z + 0.1, STONE); box(B.p, x - 0.32, 1.0, z - 0.32, x + 0.32, 1.12, z + 0.32, STONE_D);
+    box(B.p, x - 0.24, 1.12, z - 0.24, x + 0.24, 1.48, z + 0.24, STONE); box(B.p, x - 0.2, 1.2, z - 0.25, x + 0.2, 1.4, z - 0.24, [1.0, 0.7, 0.4], 1); box(B.p, x - 0.42, 1.48, z - 0.42, x + 0.42, 1.6, z + 0.42, STONE_D); box(B.p, x - 0.08, 1.6, z - 0.08, x + 0.08, 1.78, z + 0.08, STONE); });
+  const torii = (z) => B.p.anchored(z, () => { const x0 = -RW - 0.3, x1 = -RW - 3.1, V = [0.72, 0.16, 0.10], top = 3.4; box(B.p, x0 - 0.14, 0, z - 0.14, x0 + 0.14, top, z + 0.14, V); box(B.p, x1 - 0.14, 0, z - 0.14, x1 + 0.14, top, z + 0.14, V);
+    box(B.p, x1 - 0.6, top, z - 0.18, x0 + 0.6, top + 0.24, z + 0.18, [0.16, 0.14, 0.14]); box(B.p, x1 - 0.2, top - 0.6, z - 0.1, x0 + 0.2, top - 0.42, z + 0.1, V); });
+  const nobori = (z, side) => B.p.anchored(z, () => { const x = side * (RW - 0.25); box(B.p, x - 0.04, 0, z - 0.04, x + 0.04, 4.2, z + 0.04, [0.3, 0.26, 0.22]); quad(B.p, [x, 1.6, z - 0.05], [x, 1.6, z - 0.75], [x, 4.1, z - 0.75], [x, 4.1, z - 0.05], [0.92, 0.9, 0.86]); quad(B.p, [x + 0.01, 3.6, z - 0.05], [x + 0.01, 3.6, z - 0.75], [x + 0.01, 4.1, z - 0.75], [x + 0.01, 4.1, z - 0.05], [0.8, 0.14, 0.1]); });
+  for (let z = ZT - 10; z > ZB + 8; z -= 31) { toro(z); if (r() < 0.5) torii(z - 12); else { nobori(z - 12, 1); nobori(z - 15, 1); } nobori(z - 20, -1); }   // 宮守の印：31m ごと（4 枚の画に 1 つは入る間隔）
+  // 細かい物（戦いの画に入る近さ、1 区間に 5〜6 個ずつ）：手すり（谷側の柵の内の鉄の管）、排水の溝（山側の石垣の足元）、鉢植え、石の脇の草
+  for (let z = ZT; z > ZB; z -= SEG) { const z1 = Math.max(ZB, z - SEG); up(B.p, -RW + 0.05, -RW + 0.45, z, z1, 0.004, [0.07, 0.07, 0.075]); }   // 排水の溝（暗い帯）
+  for (let z = ZT - 5; z > ZB + 4; z -= 34) { const zz = z - r() * 6;
+    B.p.anchored(zz, () => { box(B.p, RW - 0.15, 0, zz - 4, RW - 0.1, 1.0, zz, [0.18, 0.2, 0.2]); box(B.p, RW - 0.2, 0.95, zz - 4, RW - 0.05, 1.02, zz, [0.22, 0.24, 0.24]); });   // 手すり
+    B.p.anchored(zz - 9, () => { for (let i = 0; i < 3; i++) { const q = zz - 9 - i * 0.7, x = -RW + 0.75; box(B.p, x - 0.22, 0, q - 0.22, x + 0.22, 0.42, q + 0.22, [0.45, 0.25, 0.18]); box(B.p, x - 0.3, 0.42, q - 0.3, x + 0.3, 0.8 + r() * 0.3, q + 0.3, gj([0.18, 0.3, 0.14], 0.2)); } });   // 鉢植え
+    B.p.anchored(zz - 18, () => { for (let i = 0; i < 5; i++) { const q = zz - 18 - i * 0.5, x = (i % 2 ? 1 : -1) * (RW - 0.25); quad(B.p, [x - 0.2, 0, q], [x + 0.2, 0, q], [x + 0.05, 0.35 + r() * 0.2, q - 0.1], [x - 0.05, 0.35, q - 0.1], gj([0.2, 0.32, 0.14], 0.25)); } }); }   // 石の脇の草
   // ── 据え物（繰り返さない）──
   const A = new Batch(), P = T ? T.steps || [] : [], zs0 = T ? T.zs0 : -120, zOf = (s) => zs0 - s;
-  const RW = 5.6;   // 道の半幅（広げた後）
+  const RW2 = 5.15;   // 据え物の道の半幅（石畳と同じ）
   for (const st of P) { const z0 = zOf(st.s);
     if (st.stairs) {   // 石段：蹴上げ 0.3m・踏み面 0.36m。両脇に石の袖壁
       const n = Math.max(1, Math.round(-st.dh / 0.3)), rise = -st.dh / n, t = st.run / n;
       A.anchored(z0, (b) => { for (let i = 0; i < n; i++) { const za = z0 - i * t, zb = za - t, y = -(i + 1) * rise, c = jit(STONE, 0.05);
-          b.quad([-RW, y, za], [RW, y, za], [RW, y, zb], [-RW, y, zb], WH, c.map((v) => v * 1.25));   // 踏面（明るい）
-        b.quad([-RW, y, za], [RW, y, za], [RW, y + rise, za], [-RW, y + rise, za], WH, c.map((v) => v * 0.38));   // 蹴上げ（暗い影）
-          b.box(-RW - 0.6, y - 0.9, zb, -RW, y + 0.85, za, { all: WH }, STONE_D); b.box(RW, y - 0.9, zb, RW + 0.6, y + 0.85, za, { all: WH }, STONE_D); }
+          b.quad([-RW2, y, za], [RW2, y, za], [RW2, y, zb], [-RW2, y, zb], WH, c.map((v) => v * 1.25));   // 踏面（明るい）
+        b.quad([-RW2, y, za], [RW2, y, za], [RW2, y + rise, za], [-RW2, y + rise, za], WH, c.map((v) => v * 0.38));   // 蹴上げ（暗い影）
+          b.box(-RW2 - 0.6, y - 0.9, zb, -RW2, y + 0.85, za, { all: WH }, STONE_D); b.box(RW2, y - 0.9, zb, RW2 + 0.6, y + 0.85, za, { all: WH }, STONE_D); }
       }); stat.stairs++; }
     else if (st.dh < 0) {   // 擁壁の面：段の縁から下まで
-      A.anchored(z0, (b) => { b.box(-RW - 0.6, st.dh - 0.3, z0 - st.run - 0.05, RW + 0.6, 0.02, z0 - st.run + 0.25, { all: WH }, jit(STONE, 0.05)); b.box(-RW - 0.6, 0.02, z0 - 0.3, RW + 0.6, 0.12, z0, { all: WH }, STONE_D); }); stat.ledges++; }
+      A.anchored(z0, (b) => { b.box(-RW2 - 0.6, st.dh - 0.3, z0 - st.run - 0.05, RW2 + 0.6, 0.02, z0 - st.run + 0.25, { all: WH }, jit(STONE, 0.05)); b.box(-RW2 - 0.6, 0.02, z0 - 0.3, RW2 + 0.6, 0.12, z0, { all: WH }, STONE_D); }); stat.ledges++; }
   }
   // 水路（組 6 の帯＝fight 5）：両側にコンクリートの壁。空が細い帯になる
   { const bd = T && T.bands && T.bands[5]; if (bd) { const za = zOf(bd.a - 6), zb = zOf(bd.b + 10);
     for (let z = za; z > zb; z -= SEG) { const z1 = Math.max(zb, z - SEG);
-      for (const sx of [-1, 1]) A.box(sx < 0 ? -RW - 0.4 : RW, 0, z1, sx < 0 ? -RW : RW + 0.4, 3.2, z, { all: WH }, jit([0.58, 0.57, 0.55], 0.04)); } } }
+      for (const sx of [-1, 1]) A.box(sx < 0 ? -RW2 - 0.4 : RW2, 0, z1, sx < 0 ? -RW2 : RW2 + 0.4, 3.2, z, { all: WH }, jit([0.58, 0.57, 0.55], 0.04)); } } }
   // 遠くの海：道の終わりの高さより 6m 下、道の先 2km
   { const end = T ? T.total : 2000, ze = zOf(end); A.anchored(ze, (b) => { b.quad([-2400, -6, ze + 300], [2400, -6, ze + 300], [2400, -6, ze - 3000], [-2400, -6, ze - 3000], WH, [1.0, 0.70, 0.42], 0.9);   // 夕日の残る金の海
     // 海辺の町（遠景）：低い屋根の群れ。日向の金と影の紫を混ぜる。窓の灯をところどころ
@@ -81,7 +124,8 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
       b.quad([x - 0.3, y0 + h, z + 0.3], [x + w + 0.3, y0 + h, z + 0.3], [x + w / 2, y0 + h + rh, z - dd / 2], [x + w / 2, y0 + h + rh, z - dd / 2], WH, rf);
       if (r() < 0.25) b.quad([x + w * 0.3, y0 + 1, z + 0.02], [x + w * 0.5, y0 + 1, z + 0.02], [x + w * 0.5, y0 + 1.8, z + 0.02], [x + w * 0.3, y0 + 1.8, z + 0.02], WH, [1.0, 0.75, 0.45], 1); } }); }
   stat.trisSet = A.i.length / 3; stat.tris = B.p.i.length / 3 - stat.tris0 + stat.trisSet;
-  return { stat, attach(root, mats) { const m = A.mesh(mats.p); m.userData.s6 = 'set'; root.add(m); if (T) T.onAnchor.push((dz) => { m.position.z = dz; }); } };
+  return { stat, attach(root, mats) { for (const k of ['road', 'gnd']) if (mats[k]) root.traverse((o) => { if (o.material === mats[k]) o.visible = false; });   /* 共通の路面（アスファルト・白線）と地面を隠す＝石畳だけ */
+    const m = A.mesh(mats.p); m.userData.s6 = 'set'; root.add(m); if (T) T.onAnchor.push((dz) => { m.position.z = dz; }); } };
 }
 export const STAGE6X = { replaceCity: true, build };
 

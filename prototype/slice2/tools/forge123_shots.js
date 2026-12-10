@@ -6,8 +6,8 @@ const fs = require('fs'), path = require('path');
 const TAG = process.argv[2] || 'after', ONLY = process.argv[3] ? process.argv[3].split(',') : null;
 const OUT = path.join(SLICE2, 'shots', 'forge123'); fs.mkdirSync(OUT, { recursive: true });
 const FEW = { 無銘: 0, 朱鞘: 2, 時雨: 0 };
-const MANY = { 無銘: 0, 鉄拵: 1, 黒鞘: 0, 朱鞘: 5, 直刃: 2, 乱刃: 0, 野分: 3, 時雨: 2, 陽炎: 0, 疾風: 1, 月影: 0, 夕立: 4, 鴉羽: 0, 紅葉: 1, 凪: 1, 朧: 0, 篝: 0, 澪: 2, 山断ち: 0, 星落とし: 1, 夜叉丸: 0, 叢雲: 0 };
-const ALL = Object.fromEntries(['無銘', '時雨', '凪', '國崩し', '山断ち', '海鳴り', '鬼哭', '星落とし', '嵐呼び', '月喰み', '百鬼斬り', '地鳴らし', '夜叉丸', '叢雲', '八咫', '八尺瓊'].map((n) => [n, 0]));
+const MANY = { 無銘: 0, 鉄拵: 1, 黒鞘: 0, 朱鞘: 5, 直刃: 2, 乱刃: 0, 野分: 3, 時雨: 2, 陽炎: 0, 疾風: 1, 月影: 0, 夕立: 4, 鴉羽: 0, 紅葉: 1, 凪: 1, 朧: 0, 篝: 0, 澪: 2, 山断ち: 0, 星落とし: 1, 夜叉丸: 0, 叢雲: 0, 布都御魂: 0, 迦具土: 0 };
+const ALL = Object.fromEntries(['無銘', '時雨', '凪', '國崩し', '山断ち', '海鳴り', '鬼哭', '星落とし', '嵐呼び', '月喰み', '百鬼斬り', '地鳴らし', '夜叉丸', '叢雲', '布都御魂', '迦具土'].map((n) => [n, 0]));
 const TEN = [['無銘', 0, 3], ['時雨', 1], ['朱鞘', 0, 5, 10], ['黒鞘', 1], ['凪', 1], ['夕立', 0, 2], ['直刃', 0, 1], ['海鳴り', 1], ['野分', 1], ['鴉羽', 0, 1]];   // [名, 新しいか, 研ぎ, 戻した玉鋼]
 const prog = (cl) => JSON.stringify({ v: 1, cleared: cl, st: {}, skills: {}, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } });
 const CL5 = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 };
@@ -34,6 +34,8 @@ const GROUPS = [
     detail_houtou: (p) => p.evaluate(() => { R.forge.openDetail(__id('凪')); }),
     detail_kokuhou: (p) => p.evaluate(() => { R.forge.openDetail(__id('山断ち')); }),
     detail_jingi: (p) => p.evaluate(() => { R.forge.openDetail(__id('叢雲')); }),
+    detail_futsu: (p) => p.evaluate(() => { R.forge.openDetail(__id('布都御魂')); }),
+    detail_kagu: (p) => p.evaluate(() => { R.forge.openDetail(__id('迦具土')); }),
     forge: (p) => p.evaluate(() => { R.forge.openForge(); }),
     forge_a: async (p) => { await p.evaluate(() => { R.forge.D.hearth = 'a'; R.forge.openForge(); }); await p.waitForTimeout(700); },   // 鍛冶場の絵の案 a（描き直し）。既定は案 b（闇に沈める）
     ten_hi: async (p) => { await p.evaluate(() => { const S = R.swords, T = [['山断ち', 1], ['時雨', 0], ['海鳴り', 1], ['朱鞘', 0], ['叢雲', 1], ['凪', 1], ['直刃', 0], ['黒鞘', 1], ['野分', 0], ['鴉羽', 0]], ids = T.map((r) => __id(r[0])), tiers = ids.map((i) => S.get(i).tier), res = T.map((r, k) => ({ tier: tiers[k], id: ids[k], isNew: !!r[1], togi: r[1] ? 0 : 1, refund: 0, prev: r[1] ? -1 : 0 }));
