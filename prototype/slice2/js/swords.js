@@ -22,9 +22,10 @@
   // ───────────────────────── アビリティ（一つずつ。値は段で大きく）。text は画面の説明 ─────────────────────────
   const pc = (v) => Math.round(v * 100);
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：括弧の補足を取った名と短い形。?ui3=0 で前
+  const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人に通じない語（傷が浅い、柄巻・刃文など）を直す。?ui4=0 で前
   const AB = {
     tama: { name: UI3 ? '倒した時の玉鋼' : '玉鋼の取り分', text: (v) => `相手を倒すたびに、玉鋼が ${v} 多く入ります` },
-    guard: { name: '傷が浅い', text: (v) => `斬られた時の傷が ${pc(v)}% 浅くなります` },
+    guard: { name: UI4 ? '受ける傷' : '傷が浅い', text: (v) => `斬られた時の傷が ${pc(v)}% 浅くなります` },
     win: { name: '弾きやすい', text: (v) => `弾きやすくなります（受け付ける時間 ＋${pc(v)}%。一拍の時間は変わりません）` },
     par: { name: '弾きの崩し', text: (v) => `弾いた時に、相手の構えを ${pc(v)}% 多く崩します` },
     cut: { name: '斬りの崩し', text: (v) => `ふつうの斬りで、相手の構えを ${pc(v)}% 多く崩します` },
@@ -35,7 +36,7 @@
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
   const CAP = { win: 0.15, pct: 0.20, pow: 1.5 };
   // 1 行の短い形（鍛冶の結果に大きく出す）
-  const SHORT = { tama: (v) => (UI3 ? `倒した時の玉鋼 ＋${v}` : `玉鋼の取り分 ＋${v}（倒すたび）`), guard: (v) => `傷が浅い −${pc(v)}%`, win: (v) => (UI3 ? `弾きやすい ＋${pc(v)}%` : `弾きやすい（受け付ける時間 ＋${pc(v)}%）`), par: (v) => `弾きの崩し ＋${pc(v)}%`,
+  const SHORT = { tama: (v) => (UI3 ? `倒した時の玉鋼 ＋${v}` : `玉鋼の取り分 ＋${v}（倒すたび）`), guard: (v) => `${UI4 ? '受ける傷' : '傷が浅い'} −${pc(v)}%`, win: (v) => (UI3 ? `弾きやすい ＋${pc(v)}%` : `弾きやすい（受け付ける時間 ＋${pc(v)}%）`), par: (v) => `弾きの崩し ＋${pc(v)}%`,
     cut: (v) => `斬りの崩し ＋${pc(v)}%`, ctr: (v) => `反撃の崩し ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => (UI3 ? `弾くと体力が戻る ＋${v}` : `弾くと命が戻る ＋${v}`) };
   // ───────────────────────── 刀の表（35 振り）。pow＝威力（崩し量への倍率＝とどめまでの速さ）。見た目：steel 地鉄、hamon 刃文、tsuba 鍔の色と形、saya 鞘、ito 柄巻 ─────────────────────────
   //   hamon：sugu 直刃／notare のたれ／gunome 互の目／choji 丁子／midare 乱れ／hitatsura 皆焼／fuji 富士見西行（山の形が並ぶ）
@@ -88,6 +89,8 @@
   const BY = {}; TABLE.forEach((s, i) => { s.i = i; BY[s.id] = s; });
   // P3 の 2 周目（docs/129 §9）：由来の文で、作る側の言葉（数打ち・地鉄・重ね・身幅・皆焼・丁子など）と意味の取れない言い回しを、普通の言葉に。?ui3=0 で前
   if (UI3) { const D3 = {"無銘": "銘の無い、量産の刀です。最初から腰に差しています。", "直刃": "刃文が切先までまっすぐ通った、素直な出来の刀です。", "乱刃": "刃文が大きく波打った、荒々しい見た目の刀です。", "野分": "秋の大風（野分）が過ぎた翌朝に仕上がった刀です。柄巻は松葉の色です。", "陽炎": "刀身にわずかに赤みがあり、光の下では揺らいで見えます。", "疾風": "刀身を細く打った、軽い刀です。", "月影": "刀身が青白く、月明かりの下でよく光ります。", "雪折": "刀身を厚く打った、重い刀です。受けても刃が欠けにくい作りです。", "鴉羽": "刀身が黒く、光を当てると鴉の羽のように青く光ります。", "篝": "刀身に火の色が残っています。夜、篝火の前で打たれました。", "霞": "刀身のあちこちに白い模様が散り、霞がかかったように見えます。", "山断ち": "刀身が広く、刃文が山の連なりの形をしています。緑の鞘に、銀の山並みを描いています。", "星落とし": "刀身に星のような白い粒が散っています。紺の鞘に、銀の星と流れ星を描いています。", "月喰み": "鞘も柄も黒で、鞘に欠けた月が一つだけ描かれています。柄巻は月の色です。", "夜叉丸": "反りが深く、刃文が花びらのように重なっています。臙脂の鞘に、金の炎を描いています。", "八咫": "三種の神器の鏡になぞらえた一振りです。刀身が鏡のように光を返します。"}; TABLE.forEach((s) => { if (D3[s.name]) s.desc = D3[s.name]; }); }
+  if (UI4) { const D4 = { '鉄拵': '鍔も柄の端も鉄の、飾りの無い刀です。そのぶん頑丈です。', '無銘': '作者の名が刻まれていない、量産の刀です。最初から腰に差しています。' };   // 刀剣の作りの言葉（柄巻・刃文・拵える）を普段の言葉に（docs/131 §13）
+    TABLE.forEach((s) => { s.desc = D4[s.name] || s.desc.replace('刃文のきわに', '刃の模様に').replace(/刃文/g, '刃の模様').replace('柄巻を青磁の色で', '柄を薄い青緑で').replace(/柄巻/g, '柄').replace('玉の緑', '勾玉の緑'); }); }
   const byTier = (t) => TABLE.filter((s) => s.tier === t);
 
   // ───────────────────────── 保存 ─────────────────────────
@@ -467,6 +470,8 @@
     owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
     LOOK, zanOn: () => ZC.k > 0 || ZC.live > 0, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n, zan: ZC.n, zanK: +ZC.k.toFixed(2), zanW: +(ZC.w || 0).toFixed(1), zanY: +(ZC.y || 0).toFixed(2), zanPos: ZC.pos ? [ZC.pos.x, ZC.pos.y, ZC.pos.z] : null }), zanP: ZP, hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
     TOGI_MAX, togiPct: (n) => togiK(n || 0) * 100,   // 研ぎの威力の足し（%）
+    // 威力の表示（オーナー 2026-12-10、docs/01）：倍率 × 500 の絶対値。足し算のずらしはしない（600 は本当に 500 の 1.2 倍）。遊びの値（倍率）は変えない。togi を省くと今の研ぎ
+    POWK: 500, powNum: (id, togi) => Math.round((BY[id] ? powOf(BY[id], togi == null ? W.togi(id) : togi) : 1) * 500),
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },

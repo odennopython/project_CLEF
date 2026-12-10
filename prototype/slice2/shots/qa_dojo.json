@@ -1,0 +1,98 @@
+[
+ {
+  "k": "hajiki:watch",
+  "evs": {
+   "fightStart": 1,
+   "windDir": 1,
+   "estep": 3,
+   "tell": 2,
+   "strike": 2,
+   "touch": 2,
+   "parry": 2
+  },
+  "calls": 88,
+  "tris": 48931,
+  "overFrames": 0,
+  "ui": {
+   "btns": [
+    "戻る",
+    "試す"
+   ],
+   "phase": "duel"
+  },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "hajiki:try",
+  "evs": {
+   "fightStart": 1,
+   "windDir": 1,
+   "estep": 4,
+   "tell": 2,
+   "strike": 2,
+   "hit": 2
+  },
+  "calls": 86,
+  "tris": 48867,
+  "overFrames": 0,
+  "ui": {
+   "btns": [
+    "戻る",
+    "見本"
+   ],
+   "phase": "duel"
+  },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "kuzushi:watch",
+  "evs": {
+   "fightStart": 1,
+   "windDir": 1,
+   "estep": 2,
+   "tell": 2,
+   "iai": 2,
+   "strike": 2,
+   "iaiDraw": 2,
+   "kuzushi": 2,
+   "break": 1
+  },
+  "calls": 89,
+  "tris": 49823,
+  "overFrames": 0,
+  "ui": {
+   "btns": [
+    "戻る",
+    "試す"
+   ],
+   "phase": "duel"
+  },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "kuzushi:try",
+  "evs": {
+   "fightStart": 1,
+   "windDir": 1,
+   "estep": 4,
+   "tell": 2,
+   "strike": 2,
+   "hit": 2
+  },
+  "calls": 85,
+  "tris": 48867,
+  "overFrames": 0,
+  "ui": {
+   "btns": [
+    "戻る",
+    "見本"
+   ],
+   "phase": "duel"
+  },
+  "ok": true,
+  "errs": 0
+ }
+]
