@@ -180,7 +180,7 @@
     setGauge(st.querySelector('.mt-g'), fracOf(lv, P.xp));
     st.querySelector('.tm b').textContent = fmt(P.tama); };
   M.statusEl = () => { const st = $('div', 'mt-st', `<div class="lv"><span class="k">Lv</span><span class="lvn"></span></div>${gaugeHtml()}<div class="nx"></div>`);
-    const tm = $('button', 'tm', '<span class="k">玉鋼</span><b></b><span class="add" aria-hidden="true"></span>'); tm.type = 'button'; tm.setAttribute('aria-label', '玉鋼を買う');
+    const tm = $('button', 'tm', '<span class="k">玉鋼</span><b></b><span class="add" aria-hidden="true"></span>'); tm.type = 'button'; tm.setAttribute('aria-label', UI4 ? '玉鋼の購入' : '玉鋼を買う');
     tm.addEventListener('pointerdown', (e) => { e.stopPropagation(); tm.classList.add('down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => tm.addEventListener(k, () => tm.classList.remove('down')));
     tm.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); sfx('ui_move'); hap(); M.openShop(); });
     st.appendChild(tm); stEls.add(st); stDraw(st); return st; };
@@ -226,7 +226,7 @@
       const up = s.lv1 > s.lv0, hero = kind === 'clear', lvc = `<span class="lvc"><span class="k">${LB('grow', 'Lv')}</span><span class="lvn">${s.lv0}</span></span>`;
       const xp = '<span class="row xp"><span class="k">' + LB('grow', '経験値') + '</span><b class="v">+0</b></span>', tm = `<span class="row tm"><span class="k">${LB('tama', '玉鋼')}</span><b class="v">${fmt(s.tama1 - s.tama)}</b>${hero && !up ? '' : `<span class="ft">+${fmt(s.tama)}</span>`}</span>`;
       h = (hero ? `<div class="hero3">${up ? `<span class="k">${LB('grow', 'Lv')}</span><span class="lvn">${s.lv0}</span>` : `<span class="k">${LB('tama', '玉鋼')}</span><b class="gain">+${fmt(s.tama)}</b>`}</div>` : '')
-        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? `<span class="lvc only"><span class="k">${LB('grow', '経験値')}</span></span>` : lvc}${gaugeHtml()}</div><div class="g4r">${tm}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
+        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? `<span class="lvc only"><span class="k">${R.icons.tag('grow', '経験値')}</span></span>` : lvc.replace(LB('grow', 'Lv'), R.icons.tag('grow', '経験値'))}${gaugeHtml()}</div><div class="g4r">${tm.replace(LB('tama', '玉鋼'), R.icons.tag('tama', '玉鋼'))}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
           : `<div class="line3">${hero && up ? '' : lvc}${xp}<span class="nx"></span>${tm}</div>${gaugeHtml()}`) + `<div class="sub"><span class="stat"></span></div><div class="by"></div><div class="want"></div>`; }
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el); if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);
@@ -348,7 +348,7 @@
           else { msg.className = 'msg warn' + (webT && UI4 ? ' top' : ''); msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
     // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
-    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? 'テスト購入' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
+    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? (UI4 ? 'テスト購入する' : 'テスト購入') : UI4 ? '購入する' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     if (R.cont && R.cont.shopRow) { try { R.cont.shopRow(list); } catch (e) { console.error('[cont] shopRow', e); } }   // 続きの品（js/cont.js、docs/134）：同じ列の最後に 1 行
     if (webT && UI4) { const c = list.querySelector('.pk.cont'); if (c && !c.querySelector('.buy')) c.appendChild($('span', 'na', 'アプリ版のみ')); }   // 続きの品は Web では売らない（cont.js）。押せない事を値段の欄で言う（docs/136 の 5）
