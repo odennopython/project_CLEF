@@ -41,6 +41,19 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     log(k, { showOn, res, spent, got, closed, after: s2, tickBack, ok: showOn && !!res && spent === (await p.evaluate((n) => { const R = window.RIDE.forge.RULE; return n === 10 ? R.ten : R.one; }, n)) && got === n && !s2.show && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   await forge('forge_1', '^(1 ?回打つ|一振り打つ)', 1);
   await forge('forge_10', '^(10連で打つ|10 回打つ|十振り打つ)', 10);
+  // 10 連で同じ刀が 2 振り出た時の状態（GA、docs/135 §8）：一覧の各行の状態が、実際に与えた物（初入手／研ぎ／玉鋼）と同じ。同じ 10 連の中の同じ刀は「初入手」が 1 振りまで。玉鋼が足りれば「もう1回」が出る
+  await step('forge_10_dup', async () => { let dup = null, rounds = 0, bad = [], again = null;
+    for (let k = 0; k < 6 && !dup; k++) { rounds++; await p.evaluate(() => window.RIDE.meta.add('tama', 3000, 'dev'));
+      const own0 = await p.evaluate(() => Object.fromEntries(window.RIDE.swords.owned().map((s) => [s.id, s.togi])));
+      const r = await p.evaluate(() => { const x = window.RIDE.forge.buy(10); return x && x.ok ? x.res.map((q) => ({ id: q.id, isNew: !!q.isNew, togi: q.togi, refund: q.refund || 0 })) : null; }); if (!r) throw new Error('10 連が打てない');
+      await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.kz-gs .skip'); if (s) s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+      let rows = null; for (let i = 0; i < 40 && !rows; i++) { await p.waitForTimeout(250); rows = await p.evaluate(() => { const l = document.querySelector('.kz-gs .res.list.on'); return l ? [...l.querySelectorAll('.row')].map((x) => ({ nm: x.querySelector('.nm').textContent, st: x.querySelector('.st').textContent })) : null; }); }
+      if (!rows) throw new Error('10 連の一覧が出ない');
+      if (again === null) again = await p.evaluate(() => !![...document.querySelectorAll('.kz-gs .res.list button')].find((b) => b.textContent.trim() === 'もう1回'));
+      const seen = {}; r.forEach((q, i) => { const exp = q.isNew ? '初入手' : q.refund ? `玉鋼 ＋${q.refund}` : `研ぎ ＋${q.togi}`; if (rows[i].st !== exp) bad.push({ i, id: q.id, exp, got: rows[i].st });
+        if (q.isNew && (seen[q.id] || own0[q.id] != null)) bad.push({ i, id: q.id, why: '同じ刀か持っていた刀が初入手' }); if (seen[q.id]) dup = dup || q.id; seen[q.id] = 1; });
+      await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await p.waitForTimeout(600); }
+    log('forge_10_dup', { rounds, dup, again, bad: bad.slice(0, 6), ok: !!dup && !bad.length && again === true && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   await step('forge_poor', async () => { await p.evaluate(() => { const R = window.RIDE; R.meta.spend(R.meta.tama(), 'qa'); }); const s0 = await st(p);
     if (s0.home === 'home') { await clickText(p, '鍛冶場', '.kz-home'); await p.waitForTimeout(900); }
     const txt = await p.evaluate(() => { const s = document.querySelector('.kz-sheet:not(.out)'); return s ? s.textContent.replace(/\s+/g, ' ').match(/玉鋼があと[^。]*/g) : null; });
@@ -85,7 +98,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const tama0 = await q.evaluate(() => window.RIDE.meta.tama());
     const struck2 = await clickText(q, '確定の一振りを打つ|確定で打つ', '.kz-fg:not(.out)'); await q.waitForTimeout(500);
     const sureShow = await q.evaluate(() => { const st = window.RIDE.forge.cur(); return st ? { sure: !!st.pl.sure, tier: st.pl.best, strikes: st.pl.strikes.length, text: ((document.querySelector('.kz-show .sure') || {}).textContent || '').replace(/\s+/g, ' ') } : null; });
-    let res2 = false; for (let i = 0; i < 60 && !res2; i++) { await q.waitForTimeout(250); res2 = await q.evaluate(() => !!document.querySelector('.kz-show .res.on')); }
+    let res2 = false; for (let i = 0; i < 60 && !res2; i++) { await q.waitForTimeout(250); res2 = await q.evaluate(() => !!document.querySelector('.kz-show .res.on, .kz-gs .res.on')); }
     const resText = await q.evaluate(() => ((document.querySelector('.kz-show .res, .kz-gs .res') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 120));
     await q.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button, .kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await q.waitForTimeout(800);
     const after = await q.evaluate(() => { const P = window.RIDE.swords.state(), s = document.querySelector('.kz-fg:not(.out)'), b = s && [...s.querySelectorAll('button')].find((x) => /確定の一振りを打つ|確定で打つ/.test(x.textContent)); return { tK: P.tK, tama: window.RIDE.meta.tama(), kokuho: window.RIDE.swords.owned().filter((s) => s.tier === 3).map((s) => s.id), btnShown: !!b && b.offsetParent !== null, noPick: !window.RIDE.forge.openPick && !document.querySelector('.kz-pick') }; });
