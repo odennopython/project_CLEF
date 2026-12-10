@@ -170,7 +170,7 @@
   //   terrain：道の高低差（js/terrain.js）。fight＝その組の帯（勾配一定。峠・段を置かない）。段（step）は組と組の間の滑走で越える。
   //   坂の決まり（統括 2026-12-10）：下りの帯の組は、打ちと打ちの間（pause）を 0.85 倍（sc.pause）。予兆の長さ（tempo）は詰めない。?slope=0 で切る
   const STAGE6 = {
-    n: 6, id: 'ishidan', title: '影追いの石段',
+    n: 6, id: 'ishidan', title: '影追いの石段', ready: false,   // 景色と光が統括の合格まで作りかけ（遊ぶ順に出さない。?stage=6・?ready=all で入れる）
     wind: { start: 0.3, perSet: 0.03, boss: 0.65 },   // S1 の終わり（ボスの後 1）と S2 の始め（0）の間の町の山の手：坂を吹き下ろす風
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
     q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
@@ -292,7 +292,9 @@
   // 遊ぶ順の表（docs/137 §5.0）：番号（保存の鍵・?stage・技の解放）と遊ぶ順を分ける。新しいステージ 6・7 を間に挟む（統括の決定：1 → 6 → 2 → 3 → 7 → 4 → 5）。
   //   定義の無い番号は飛ばす（ステージ 6・7 の定義が来るまでは前の 1〜5 と同じ）。?order=0 で前の 1〜5 の順（6・7 は ?stage=6/7 でだけ入れる）。終幕は順の最後（5）
   const ORDER = Q.get('order') === '0' ? [1, 2, 3, 4, 5] : [1, 6, 2, 3, 7, 4, 5];
-  S.order = () => ORDER.filter((n) => DEFS[n]);
+  //   作りかけ（統括 2026-12-10）：DEFS[n].ready === false のステージは遊ぶ順に出さない（地図・次・番号に出ない）。?stage=n では入れる。?ready=all で順にも出す（確かめ用）
+  const READY_ALL = Q.get('ready') === 'all';
+  S.order = () => ORDER.filter((n) => DEFS[n] && (DEFS[n].ready !== false || READY_ALL));
   S.pos = (n) => { const i = S.order().indexOf(+n); return i < 0 ? +n : i + 1; };   // 画面の「ステージ ◯」（順の位置。表に無い番号はその番号）
   S.after = (n) => { const o = S.order(), i = o.indexOf(+n); return i >= 0 && i + 1 < o.length ? o[i + 1] : null; };   // 次に遊ぶステージ（最後なら null）
   S.before = (n) => { const o = S.order(), i = o.indexOf(+n); return i > 0 ? o[i - 1] : null; };
