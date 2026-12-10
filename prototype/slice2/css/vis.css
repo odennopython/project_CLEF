@@ -85,3 +85,11 @@
 .kz-hero .swd .ab b{margin-left:8px;font-family:var(--f-sys);font-size:var(--fs-body,15px);font-weight:600;color:var(--t1)}
 .kz-hero .swd.t3,.kz-hero .swd.t4{border-color:rgba(var(--gold-rgb),.6)}
 .kz-hero .swd.down{filter:brightness(1.1)}
+/* 体力のゲージ：100（Lv 1）から始まり、160（Lv 60）で満ちる。左の端に「始まり」の印（0 からでない事を形で） */
+.kz-hero .nums .g.from{position:relative;overflow:visible}
+.kz-hero .nums .g.from::before{content:'';position:absolute;left:0;top:-3px;width:2px;height:10px;border-radius:1px;background:var(--t1)}
+.kz-hero .nums .g.from i{background:var(--t1)}
+/* 入口が押せる事を見せる：Lv の右に小さな印（›ではなく、金の点）。ホームの主人公の上の押せる所（見えない、触れる所は 44 以上） */
+.kz-home .stat button.lv::after{content:'';position:absolute;right:-12px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(var(--gold-rgb),.9)}
+.kz-home .hero-hit{position:absolute;left:20%;top:50%;width:34%;height:26%;padding:0;border:0;background:none;-webkit-tap-highlight-color:transparent}
+.kz-home .hero-hit.down{background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--gold-rgb),.16),rgba(var(--gold-rgb),0))}

@@ -12,4 +12,5 @@ const tick = (p, k) => p.evaluate((k) => { const L = window.__slice; for (let i 
   const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home .stat .lv'); if (!b || b.tagName !== 'BUTTON') return (document.querySelector('.kz-home .stat') || {}).outerHTML || ('nohome:' + (window.RIDE.home.kind ? window.RIDE.home.kind() : '')); b.click(); return true; });
   await p.waitForTimeout(1400); await tick(p, 1); await p.screenshot({ path: path.join(OUT, `${TAG}_hero${SZ}.jpg`), type: 'jpeg', quality: 86 });
   await require('./p3_dump').save(p, path.join(OUT, `${TAG}_hero${SZ}.jpg`));
-  console.log('opened=' + opened, 'errs=' + errs.length, errs.slice(0, 2).join(' / ')); await b.close(); })();
+  const hit = await p.evaluate(async () => { document.querySelectorAll('.kz-hero').forEach((e) => e._back && e._back()); await new Promise((r) => setTimeout(r, 900)); const h = document.querySelector('.kz-home .hero-hit'); if (!h) return 'no-hit'; const r = h.getBoundingClientRect(); h.click(); await new Promise((r) => setTimeout(r, 900)); return { w: Math.round(r.width), h: Math.round(r.height), opened: !!document.querySelector('.kz-hero:not(.out)') }; });   // ホームの主人公に触れても開くか
+  console.log('hit=' + JSON.stringify(hit), 'opened=' + opened, 'errs=' + errs.length, errs.slice(0, 2).join(' / ')); await b.close(); })();

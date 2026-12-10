@@ -20,7 +20,7 @@
     body.innerHTML = `<div class="fig"><img src="assets/hero/nagi.webp" alt="" decoding="async"></div>
       <div class="nums">
         <div class="n lv"><span class="k">Lv</span><b class="num">${lv}</b><i class="g"><i style="transform:scaleX(${Math.max(0, Math.min(1, rate)).toFixed(3)})"></i></i></div>
-        <div class="n hp"><span class="k">体力</span><b class="num">${fmt(life)}</b></div>
+        <div class="n hp"><span class="k">体力</span><b class="num">${fmt(life)}</b><i class="g from"><i style="transform:scaleX(${Math.max(0.02, Math.min(1, (life - 100) / 60)).toFixed(3)})"></i></i></div>
         <div class="n pw"><span class="k">威力</span><b class="num">×${pow.toFixed(2)}</b></div>
       </div>`;
     if (eq) { const card = K.btn('swd t' + eq.tier, '', () => { if (R.forge && R.forge.openSwords) R.forge.openSwords(); }, { snd: 'ui_move' });
@@ -31,5 +31,10 @@
       card.setAttribute('aria-label', eq.name); body.appendChild(card); }
     return L;
   }
+  // ホームの主人公に触れても開く：主人公が立つ辺り（ホームの画の左下寄り）に、見えない押せる所を置く（遊びの 3D の上の層なので、絵には触らない）
+  const addHit = () => { const L = document.querySelector('.kz-home'); if (!L || L.querySelector('.hero-hit')) return; const H = R.home; if (!H || !H.kit) return;
+    const b = H.kit.btn('hero-hit', '', () => open('home'), { snd: 'ui_move' }); b.setAttribute('aria-label', '主人公'); L.appendChild(b); };
+  if (R.bus) R.bus.on('title', () => setTimeout(addHit, 0));
+  const iv = setInterval(() => { addHit(); if (document.querySelector('.kz-home .hero-hit')) clearInterval(iv); }, 500); setTimeout(() => clearInterval(iv), 20000);
   R.heroScreen = { open };   // R.hero は main.js の主人公の人物（3D）なので、別の名
 })();
