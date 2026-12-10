@@ -10,6 +10,8 @@ const W = 780, H = 480, VW = 390, VH = 844, CY = 0.47;   // CY＝切り出す帯
 //   構図（統括の判定 2 回目）：目の高さに近いカメラで、空を上 1/3 以上入れ、各景の目印を 1 つ画の主にする（S1 提灯の坂と青空、S2 西日と鳥居、S3 川と鉄橋と宵の空、S4 雨の街の灯り、S5 防波堤と灯台）。主人公は入れない
 //   ring：エンドレスの景は「夜明けの海の上の環」。ステージ 5 を読み、海の方へ向けて撮る（scene・lookX）
 const CAM = { d: { up: 2.2, back: 7, side: 0, ahead: 60, lookY: 3.4, lookX: 0, fov: 66 },
+  1: { cy: 0.4, lookY: 4.4 },   // 提灯の上の青い空を多く
+  2: { cy: 0.44 },
   3: { lookX: -28 },   // 川の側（左）へ振る
   ring: { scene: 5, up: 5, back: 0, ahead: 120, lookX: -60, lookY: 4 } };
 const PROG = JSON.stringify({ v: 1, cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, st: {}, skills: {}, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } });
@@ -27,6 +29,6 @@ const tick = (p, k) => p.evaluate((k) => { const L = window.__slice; for (let i 
       L.post.render(L.scene, cam); }, c);
     await p.waitForTimeout(200);
     const png = path.join(OUT, `s${n}.png`); await p.screenshot({ path: png });
-    cp.execFileSync('python3', ['-c', `from PIL import Image; im=Image.open('${png}').convert('RGB'); cy=int(im.height*${CY}); im.crop((0,cy-${H / 2},${W},cy+${H / 2})).save('${png.replace('.png', '.webp')}','WEBP',quality=74)`]); fs.unlinkSync(png);
+    cp.execFileSync('python3', ['-c', `from PIL import Image; im=Image.open('${png}').convert('RGB'); cy=int(im.height*${c.cy || CY}); im.crop((0,cy-${H / 2},${W},cy+${H / 2})).save('${png.replace('.png', '.webp')}','WEBP',quality=74)`]); fs.unlinkSync(png);
     console.log(n, 'errs=' + errs.length, fs.statSync(png.replace('.png', '.webp')).size + 'B'); await p.context().close(); }
   await b.close(); })();

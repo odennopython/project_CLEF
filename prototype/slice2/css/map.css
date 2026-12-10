@@ -66,3 +66,7 @@
 .kz-map .bd.press.down{opacity:1;transform:none}
 .kz-map .bd.press.down .im{filter:brightness(1.12)}
 
+/* エンドレス：夜明けの海。水平線に朝の光を差す（焼いた絵は暗い雨の海なので、画面の側で光を重ねる） */
+.kz-map .bd.endl .sky::after{content:'';position:absolute;inset:0}
+.kz-map .bd.endl .haze{background:radial-gradient(ellipse 70% 40% at 50% 58%,rgba(255,200,160,.55),rgba(255,200,160,0) 70%),linear-gradient(180deg,rgba(181,133,154,.35),rgba(24,17,46,0) 60%);mix-blend-mode:screen}
+.kz-map .bd.endl.lock .haze{opacity:.5}
