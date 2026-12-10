@@ -69,19 +69,29 @@ export function installFx2(o) {
   //   1 本の細い芯（刃の通った弧。両端を絞り、真ん中が一番太い。明るさはここに集める）＋その周りを螺旋に回りながら離れていく細い筋 4〜7 本。
   //   筋ごとに位相・ねじれの速さと向き・広がり・長さ・消える早さを番号のハッシュでばらつかせる（平行にしない）。時間とともに芯から広がり、ほどけるように薄れて消える。
   //   筋は淡く、彩度は芯の近くだけ（白飛び・きらきら・太い滲みで量を稼がない）。幅は画面の画素で決める（遠近で太らない）。組ごとの uniform 5 つだけ（毎コマの CPU はそれだけ）。?trail=0 で前の束
+  const TVAR = (() => { try { const v = window.RIDE.query.get('trailv'); return v === 'b' ? 1 : v === 'c' ? 2 : 0; } catch (e) { return 0; } })();   // 纏う筋の形の案（ops が選ぶ）：a＝螺旋で纏う／b＝巻き上がる／c＝離れて流れる
   const TRAIL2 = (() => { try { return window.RIDE.query.get('trail') !== '0'; } catch (e) { return true; } })();
   const NT = 8, TS = 40, tC = [], tU = [], tW = [], tK = [], tPv = []; for (let i = 0; i < 3; i++) { tC.push(new THREE.Vector4()); tU.push(new THREE.Vector4()); tW.push(new THREE.Vector4()); tK.push(new THREE.Vector4()); tPv.push(new THREE.Vector4()); }
   const gT2 = new THREE.BufferGeometry(), nT2 = 3 * NT * TS * 2, aT2 = new Float32Array(nT2 * 4), iT2 = [];
   for (let si = 0; si < 3; si++) for (let k = 0; k < NT; k++) for (let i = 0; i < TS; i++) for (let v = 0; v < 2; v++) { const q = (((si * NT + k) * TS + i) * 2 + v) * 4; aT2[q] = si; aT2[q + 1] = k; aT2[q + 2] = i / (TS - 1); aT2[q + 3] = v * 2 - 1; }
   for (let st = 0; st < 3 * NT; st++) for (let i = 0; i < TS - 1; i++) { const a = (st * TS + i) * 2; iT2.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   gT2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nT2 * 3), 3)); gT2.setAttribute('aI', new THREE.BufferAttribute(aT2, 4)); gT2.setIndex(iT2);
-  const mT2 = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { tC: { value: tC }, tU: { value: tU }, tW: { value: tW }, tK: { value: tK }, tP: { value: tPv }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uPush: { value: 0.25 } },
-    vertexShader: `attribute vec4 aI; uniform vec4 tC[3], tU[3], tW[3], tK[3], tP[3]; uniform vec2 uRes; uniform float uDpr, uPush; varying float vSide, vI, vCore, vU; varying vec3 vCol;
+  const mT2 = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { tC: { value: tC }, tU: { value: tU }, tW: { value: tW }, tK: { value: tK }, tP: { value: tPv }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uPush: { value: 0.25 }, uVar: { value: TVAR } },
+    vertexShader: `attribute vec4 aI; uniform vec4 tC[3], tU[3], tW[3], tK[3], tP[3]; uniform vec2 uRes; uniform float uDpr, uPush, uVar; varying float vSide, vI, vCore, vU; varying vec3 vCol;
       float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
       vec3 pt(int si, float k, float s, float ag){ vec4 C = tC[si], U = tU[si], W = tW[si]; float a = mix(U.w, W.w, s); vec3 rd = U.xyz * cos(a) + W.xyz * sin(a), p = C.xyz + rd * C.w; if (k < 0.5) return p;
         vec3 N = normalize(cross(U.xyz, W.xyz)); float sd = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, ph = h1(sd) * 6.2832, tw = mix(1.2, 3.6, h1(sd + 1.0)) * (h1(sd + 2.0) < 0.5 ? -1.0 : 1.0);
         float sp = (0.04 + (0.14 + 0.22 * h1(sd + 3.0)) * ag + 0.09 * (1.0 - s) * (0.5 + h1(sd + 7.0))) * C.w;   // 芯からの離れ：時間とともに、尾の側ほど広い
-        float th = ph + tw * 6.2832 * s + ag * 2.5 * sign(tw); return p + (rd * cos(th) + N * sin(th)) * sp + rd * 0.05 * ag * C.w; }
+        float th = ph + tw * 6.2832 * s + ag * 2.5 * sign(tw);
+        if (uVar > 1.5) {   // 案 c「離れて流れる」：筋は刃から離れた大きな弧（半径 1.15〜1.8 倍、面を傾ける）を、刃と逆向きへ流れながら広がる。螺旋は小さく
+          float hr = h1(sd + 9.0), dir = h1(sd + 10.0) < 0.75 ? -1.0 : 1.0, a2 = a + dir * ag * (0.5 + 0.9 * hr) - 0.15 * hr, tl = (h1(sd + 11.0) - 0.5) * 0.9;
+          vec3 r2 = U.xyz * cos(a2) + W.xyz * sin(a2); r2 = normalize(r2 * cos(tl) + N * sin(tl)); float rr = C.w * (1.0 + (0.15 + 0.45 * hr) * (0.35 + ag));
+          return C.xyz + r2 * rr + (r2 * cos(th) + N * sin(th)) * sp * 0.35; }
+        vec3 q = p + (rd * cos(th) + N * sin(th)) * sp + rd * 0.05 * ag * C.w;
+        if (uVar > 0.5) {   // 案 b「巻き上がる」：筋は尾の側へ逆流し、振りの終わり（頭）で大きく巻き上がってほどける
+          float cu = smoothstep(0.55, 1.0, s) * ag, hr = h1(sd + 9.0), th2 = th + cu * (3.0 + 4.0 * hr) * sign(tw);
+          q = p + (rd * cos(th2) + N * sin(th2)) * sp * (1.0 + 2.6 * cu) + vec3(0.0, 1.0, 0.0) * cu * (0.25 + 0.35 * hr) * C.w - (U.xyz * -sin(a) + W.xyz * cos(a)) * ag * 0.25 * hr * C.w; }
+        return q; }
       void main(){ int si = int(aI.x + 0.5); float k = aI.y, s = aI.z, sd = aI.w, nW = tP[si].z, ag = tP[si].x; vSide = sd; vU = s; vCore = k < 0.5 ? 1.0 : 0.0; vCol = abs(tK[si].rgb); vI = 0.0;
         if (tC[si].w <= 0.0 || k > nW + 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float hs = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, lo = k < 0.5 ? 0.0 : 0.05 + 0.4 * h1(hs + 4.0), uu = clamp((s - lo) / (1.0 - lo), 0.0, 1.0), sw = mix(lo, 1.0, uu);   // 筋ごとの長さ（尾の側を短く切る）
