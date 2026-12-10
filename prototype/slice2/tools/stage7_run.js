@@ -4,14 +4,14 @@
 const { open, launch, SLICE2 } = require('./harness'), path = require('path');
 (async () => {
   const name = process.argv[2] || 'v', sets = (process.argv[3] || '2,5,7,10').split(',').map(Number), AT = +(process.argv[4] || 3.5), LIM = +(process.argv[5] || 420);
-  const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, 'autostart&bot=' + (process.env.BOT || 'human') + '&seed=7&q=high&stage=7&fresh');
+  const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, 'autostart&bot=' + (process.env.BOT || 'human') + '&seed=7&q=high&stage=7&fresh' + (process.env.SET ? '&set=' + process.env.SET : ''));
   await p.evaluate(() => { const R = window.__slice.R; window.__r = { set: -1, t0: 0, end: 0 }; R.bus.on('duel:start', (d) => { if (d && d.set !== window.__r.set) { window.__r.set = d.set; window.__r.t0 = R.time.real; } }); R.bus.on('stage:clear', () => { window.__r.end = 1; }); });
   const out = [], done = {}; let t = 0;
   while (t < LIM) {
-    const r = await p.evaluate(([sets, AT]) => { const L = window.__slice, R = L.R, W = window.__r; let draw = false;
-      for (let i = 0; i < 6; i++) { const want = sets.includes(W.set) && R.time.real - W.t0 > AT - 0.5; L.tick(1 / 60, want); draw = draw || want; }
-      return { set: W.set, dt: R.time.real - W.t0, end: W.end, ph: R.state.phase }; }, [sets, AT]);
-    t += 6 / 60;
+    const r = await p.evaluate(([sets, AT, done]) => { const L = window.__slice, R = L.R, W = window.__r; let n = 0;
+      for (let i = 0; i < 30 && n < 6; i++) { const want = sets.includes(W.set) && !done[W.set] && R.time.real - W.t0 > AT - 0.5; L.tick(1 / 60, want); if (want) n++; if (want && R.time.real - W.t0 >= AT) break; }
+      return { set: W.set, dt: R.time.real - W.t0, end: W.end, ph: R.state.phase, t: R.time.real }; }, [sets, AT, done]);
+    t = r.t;
     if (sets.includes(r.set) && !done[r.set] && r.dt >= AT) { done[r.set] = 1;
       const info = await p.evaluate(() => { const L = window.__slice, T = L.R.terrain; return { dh: +(T.dh ? T.dh() : 0).toFixed(2), ref: +T.ref.toFixed(2), s: +T.sOf(L.ride.position.z).toFixed(0) }; });
       const f = `run7_${name}_${r.set + 1}.jpg`; await p.screenshot({ path: path.join(SLICE2, 'shots', f), type: 'jpeg', quality: 82 }); out.push({ f, 組: r.set + 1, ...info }); }
