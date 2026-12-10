@@ -329,6 +329,7 @@
       gr.addColorStop(0, rgba(T.heat, 0.32 * gk)); gr.addColorStop(1, rgba(T.heat, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(mid[0], mid[1], len * 0.62, len * 0.16, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     // 刃
     const back = [], edge = [], ham = [], shin = []; for (let i = 0; i <= N; i++) { const u = i / N, p = P0(u), w = W(u); back.push(p); edge.push([p[0], p[1] + w]); shin.push([p[0], p[1] + w * 0.34]); ham.push([p[0], p[1] + w * (1 - clamp(hamonF(Lk.hamon, u, seed) * (u > 0.88 ? 0.75 : 1), 0.12, 0.7))]); }
+    if (o.pts) { o.pts.back = back; o.pts.edge = edge; o.pts.ham = ham; o.pts.shin = shin; }   // 線の座標を呼ぶ側へ返す（鍛冶の演出で刃文に沿って光を走らせる。forge_show.js）
     const path = (A, B) => { ctx.beginPath(); ctx.moveTo(A[0][0], A[0][1]); for (const p of A) ctx.lineTo(p[0], p[1]); for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i][0], B[i][1]); ctx.closePath(); };
     const vis = clamp(drawn, 0, 1);   // 抜けている所：鎺から vis まで
     ctx.save(); if (vis < 1) { ctx.beginPath(); ctx.rect(x - bl * vis - 2, y - len, bl * vis + len * 2, len * 2); ctx.clip(); }
@@ -491,7 +492,7 @@
       P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); if (!r.isNew && !r.refund && R.bus) R.bus.emit('sword:togi', { id, togi: r.togi }); return r; },   // 研ぎが上がった（主人公の画面の札が描き直す）
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },
-    paint, drawSword, drawSaya, drawTsuba, sugata, mix, rgba,
+    paint, drawSword, drawSaya, drawTsuba, sugata, hamonF, mix, rgba,
     eTrail: () => E_TR,
     stat: () => ({ eq: P.eq, own: Object.keys(P.own).length, hero: sliceL() && sliceL().hero ? sliceL().hero._sw : null, enemies: sliceL() && sliceL().enemies ? Object.fromEntries(Object.entries(sliceL().enemies).map(([k, c]) => [k, c && c._sw])) : null, mods: W.mods() }),
   };

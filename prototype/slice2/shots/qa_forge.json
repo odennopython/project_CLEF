@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 6,
+   "own": 7,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,34 +105,37 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "yukiore",
+   "id": "hayate",
    "tier": 1,
-   "name": "雪折",
-   "n": 3,
-   "togi": 2
+   "name": "疾風",
+   "n": 2,
+   "togi": 1
   },
   "equipOk": true,
-  "eq": "yukiore",
-  "heroSw": "yukiore",
+  "eq": "hayate",
+  "heroSw": "hayate",
   "mods": {
-   "id": "yukiore",
+   "id": "hayate",
    "tier": 1,
-   "pow": 1.13,
+   "pow": 1.11,
    "win": 1,
    "par": 1,
    "dmg": 1,
    "lab": {
-    "cut": 1.09
+    "back": 1.1,
+    "kaze": 1.1,
+    "kuzushi": 1.1,
+    "iaigiri": 1.1
    },
    "heal": 0,
    "tama": 0,
-   "ab": "cut",
-   "v": 0.09
+   "ab": "waza",
+   "v": 0.1
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 95547,
+  "tris": 95551,
   "ok": true,
   "errs": 0
  },
@@ -151,9 +154,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "satsu:2"
+   "oboro:2"
   ],
-  "showSec": 5.243,
+  "showSec": 5.423,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -171,12 +174,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定山断ちやまだち新しい刀655装備中より ＋155仕掛けの崩し＋18%戻るこの刀にする",
+  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀645装備中より ＋145撃破時の玉鋼＋10戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "yamadachi"
+    "hyakkigiri"
    ],
    "btnShown": false,
    "noPick": true
