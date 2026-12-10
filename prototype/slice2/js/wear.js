@@ -384,6 +384,7 @@ export class Poncho {
       for (let k = 0; k < pt.n; k++) { const o = (pt.v0 + k) * 3; if (on) { out[o] = pt.st.pos0[k * 3]; out[o + 1] = pt.st.pos0[k * 3 + 1]; out[o + 2] = pt.st.pos0[k * 3 + 2]; } else { out[o] = bk.x; out[o + 1] = bk.y; out[o + 2] = bk.z; } } }
     return out;
   }
+  get pending() { return this.job ? this.job.p : null; }   // 分けて描いている途中の絵の Promise（無ければ null。docs/127）
   setTrim(c, n, o) { this.trim = c; this.trimN = n || 1; if (this.spec.key === 'kaze') { const i = this.init, r = this.setSpec(this.spec, null, o); this.init = i; return r; } }   // o.slice：遊びの途中の Lv の節目（docs/127）
   reset() { this.init = false; }
   // 骨に付く点を今の姿勢へ（Mb＝骨の行列。合羽の座標＝mir の局所）
