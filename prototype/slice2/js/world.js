@@ -5,7 +5,8 @@ import { mulberry } from './paint.js';
 import { makeAtlases, makeRoad, makeDetail, makeFoliage, makeBoards, makeStageSigns, BOARD_ROWS, CELL, FCELL, KAS } from './paint2.js';
 import { boardMat } from './sky.js';
 import { makeNeon, NEON } from './night.js';
-import { NOON, SWAYON, STAGE2, STAGE3, STAGE4 } from './mat.js';
+import { NOON, SWAYON, STAGE2, STAGE3, STAGE4, STAGE } from './mat.js';
+import { XSTAGE } from './stage_x.js';   // 新しいステージ（6・7…）の世界の口（docs/137 §2.7.1）。表に無いステージでは何もしない
 import { buildStage1 } from './stage1.js';
 import { buildStage2 } from './stage2.js';
 import { buildStage3 } from './stage3.js';
@@ -13,6 +14,7 @@ import { buildStage4 } from './stage4.js';
 import { STAGE5 } from './mat.js';
 import { buildStage5 } from './stage5.js';   // ステージ5（防波堤と灯台。docs/78 §37）
 import { DOJOBG, buildDojoBg } from './dojo_bg.js';   // 修練の場：高架の下の空き地（docs/118 §7。?dojobg=0 で前の街）
+import { TR_ON } from './terrain.js';   // 高低差（docs/137 §2）：高さのあるステージだけ、路面と地面を細かい行に割る（頂点で上下させるため）
 import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
 export const WIDE = { band: 2.8, add: 2.4 };
@@ -69,8 +71,11 @@ class Batch {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(this.e, 1));
     if (this.useSw) { this.pad(); g.setAttribute('aSw', new THREE.Float32BufferAttribute(this.s.slice(0, this.p.length / 3 * 4), 4)); }
+    if (this.anc && this.anc.length) { const n = this.p.length / 3, a = new Float32Array(n); for (const [k0, k1, z] of this.anc) for (let i = k0; i < k1 && i < n; i++) a[i] = z - this.p[i * 3 + 2]; g.setAttribute('aAnc', new THREE.BufferAttribute(a, 1)); }   // 据える z（高低差、docs/137 §2.3）
     g.setIndex(this.i); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; return m;
   }
+  // 高低差のステージ：fn の中で足した頂点を、据える z（anchorZ）の高さでまるごと上下させる（家が坂で斜めに歪まない）。aAnc は頂点からのずれで持つ（区間の繰り返しでも同じ）
+  anchored(anchorZ, fn) { const k0 = this.p.length / 3; fn(this); (this.anc = this.anc || []).push([k0, this.p.length / 3, anchorZ]); return this; }
 }
 // 縦切り（docs/75 §10）：街の区間の形を z で塊に分ける（視錐台で後ろの塊を落とし、遠い塊は簡略版・さらに遠い塊は描かない）。
 // 頂点の列は元の形と共有し、塊ごとに索引だけを持つ（GPU へ送る頂点は増えない）。far＝最長の辺が minEdge 未満の三角形（室外機の細部・面取り・小さな箱など）を除いた索引。
@@ -139,6 +144,8 @@ export function buildWorld(opt, glb) {
 
   // ステージ5：街の部品（家・電柱・踏切など）は作っても捨てる（作る順や乱数を変えず、道だけを残す）。ここから下の街の部品は使い捨ての入れ物へ、stage5.js を呼ぶ前に空の入れ物へ戻す
   const KEEP5 = STAGE5 ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, gnd: B.gnd, wire: B.wire } : null;
+  const XS = (window.RIDE && window.RIDE.stages && window.RIDE.stages.defs && window.RIDE.stages.defs[+STAGE] && XSTAGE[+STAGE]) || null, KEEPX = XS && XS.replaceCity ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, wire: B.wire } : null;   // 新しいステージで街を置き換える時：街の部品は作って捨てる（S5 の KEEP5 と同じ流儀。地面と道は残す）
+  if (KEEPX) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.dec = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; }
   if (STAGE5) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.dec = new Batch(); B.gnd = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; }
   // 修練の場（docs/118 §7）：ステージ5と同じく街の部品を作って捨てる（乱数・作る順は変えない）。地面と道は残す
   const KEEPD = DOJOBG ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, wire: B.wire, sg: B.sg } : null;
@@ -146,8 +153,9 @@ export function buildWorld(opt, glb) {
   // ---- 地面と道 ----
   const DK = [0.34, 0.33, 0.36];
   { const gx0 = STAGE3 ? -5.6 : -400;   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
-  B.gnd.quad([gx0, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [gx0, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]); }   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
-  for (let z = 40; z > -(opt.roadLen || 260); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }
+  if (TR_ON) { const zE = -(opt.roadLen || 700); for (let z = 60; z > zE; z -= 2) { const z1 = Math.max(zE, z - 2); B.gnd.quad([gx0, -0.03, z], [400, -0.03, z], [400, -0.03, z1], [gx0, -0.03, z1], WH, [0.30, 0.29, 0.31]); } }   // 高低差：2m ごとの行
+  else B.gnd.quad([gx0, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [gx0, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]); }   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
+  for (let z = 40; z > -(opt.roadLen || 260); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } if (TR_ON) { const m = Math.max(1, Math.ceil(road.hm / 1)); for (let j = 0; j < m; j++) { const za = z - road.hm * j / m, zb = z - road.hm * (j + 1) / m; B.road.quad([-3.2, 0, za], [3.2, 0, za], [3.2, 0, zb], [-3.2, 0, zb], [0, 1 - (j + 1) / m, 1, 1 - j / m]); } } else B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }   // 高低差：1m ごとの行（絵の v を分ける）
   decal('tomare', -1.1, -58.5, 1.5, 3.4); decal('zebra', 0, -61.2, 5.0, 0.45); decal('manhole', 0.9, -9, 0.7, 0.7); decal('manhole', -0.6, -33, 0.7, 0.7); decal('manhole', 1.2, -51, 0.7, 0.7); decal('tomare', 1.1, 13, 1.5, 3.4);
 
   // ---- 建物 (A)：箱＋描いた正面。張り出し（庇・袖看板・日よけ・室外機）だけ立体 ----
@@ -333,6 +341,8 @@ export function buildWorld(opt, glb) {
   let sD = null;
   if (DOJOBG) { Object.assign(B, KEEPD); if (!KEEPD.sg) delete B.sg; if (B.neon) B.neon = new Batch(); poles.length = 0; lights.length = 0; lots.length = 0; yards.length = 0;
     sD = buildDojoBg({ B, WH, GL, WIDE, card: (...a) => card(...a), lights, period: PERIOD }); }
+  let sX = null; if (XS) { if (KEEPX) { Object.assign(B, KEEPX); if (B.neon) B.neon = new Batch(); poles.length = 0; lights.length = 0; lots.length = 0; yards.length = 0; }
+    sX = XS.build({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, Batch, period: PERIOD, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, terrain: window.RIDE && window.RIDE.terrain }); }   // 新しいステージ（docs/137 §2.7.1）。build は { stat, attach(root, mats) } を返す
   let s1 = null; if (NOON && !DOJOBG) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
   let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
@@ -366,5 +376,6 @@ export function buildWorld(opt, glb) {
   if (s5) { stat.stage5 = s5.stat; s5.attach(root, mats); }   // 海・灯台・飛沫・雨（stage5.js）
   if (s4) stat.stage4 = s4.stat;
   if (s3) { stat.stage3 = s3.stat; s3.attach(root, mats.p); }
+  if (sX) { stat['stage' + STAGE] = sX.stat; if (sX.attach) sX.attach(root, mats); }
   return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26 };
 }

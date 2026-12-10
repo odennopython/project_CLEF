@@ -17,8 +17,8 @@
     { id: 'issen', name: '一閃', op: '相手が崩れたら上にはじく', how: '相手の構えが尽きると、動きが止まります。その間に上へはじくと、とどめを刺します。' },
     { id: 'mawari', name: '回り斬り', op: '弾いた後に左右にはじく', how: '弾いた後、相手がのけぞっている間に左右へはじくと、脇へ回り込んで斬ります。正面より大きく削れます。', need: 'mawari', at: 1 },
     { id: 'kazenori', name: '風乗り', op: '相手が遠い時に上にはじく', how: '相手が離れている時に上へはじくと、板を蹴って一気に詰め、斬ります。', need: 'kazenori', at: 2 },
-    { id: 'kuzushi', name: '崩し切り', op: '長押し → 下にはじく', how: '指を止めて置くと居合の構えになります。相手が打ってくる瞬間に下へはじくと、相手の構えを一度に崩します。早すぎると隙ができます。エンドレスの相手は一撃で倒れます。', need: 'kuzushi', at: 3 },
-    { id: 'iaigiri', name: '居合切り', op: '長押し → 上にはじく', how: '居合の構えから、相手が打ってくる前に上へはじきます。相手は刀で受けるしかなく、その後に斬る間ができます。', need: 'iaigiri', at: 4 },
+    { id: 'kuzushi', name: Q.get('ui4') !== '0' ? '崩し斬り' : '崩し切り', op: '長押し → 下にはじく', how: '指を止めて置くと居合の構えになります。相手が打ってくる瞬間に下へはじくと、相手の構えを一度に崩します。早すぎると隙ができます。エンドレスの相手は一撃で倒れます。', need: 'kuzushi', at: 3 },
+    { id: 'iaigiri', name: Q.get('ui4') !== '0' ? '居合斬り' : '居合切り', op: '長押し → 上にはじく', how: '居合の構えから、相手が打ってくる前に上へはじきます。相手は刀で受けるしかなく、その後に斬る間ができます。', need: 'iaigiri', at: 4 },
   ];
   // P3（docs/129）：操作の 1 行に「いつ」を入れ、説明の段落は効き目の短い言葉にする。?ui3=0 で前
   const UI3 = Q.get('ui3') !== '0';
@@ -30,7 +30,7 @@
   const DIR = { hajiki: 'd', ippaku: 'd', kiri: 'u', issen: 'u', mawari: 'lr', kazenori: 'u', kuzushi: 'hd', iaigiri: 'hu' };   // 指の印の向き（P4：言葉で呼ばず、点が走って示す）
   const byId = (id) => TECH.find((t) => t.id === id) || TECH[0];
   const owned = (t) => { if (!t.need) return true; const S = SG(); if (!S || !S.skills) return false; try { return !!S.skills()[t.need]; } catch (e) { return false; } };
-  const lockText = (t) => `ステージ ${t.at} をクリアすると覚えます`;
+  const lockText = (t) => (UI4 ? `ステージ ${t.at} クリアで習得` : `ステージ ${t.at} をクリアすると覚えます`);
   const kit = () => (R.home && R.home.kit) || null;
   const css = () => { if (document.getElementById('kzDojoCss')) return; const st = document.createElement('style'); st.id = 'kzDojoCss'; st.textContent = `
 .kz-dojo .grp{padding-right:0}
@@ -163,7 +163,7 @@ body.kz-dj .mt-hud{display:none}
   // ───────────────────────── 技を覚えた時の知らせ（ステージクリアの画面に重ねる） ─────────────────────────
   R.bus.on('stage:clear', (d) => { setTimeout(() => { if (!d || !d.unlock && d.stage !== 3) return; const el = document.querySelector('.res.stclear'); if (!el) return; css();
     const t = d.unlock ? TECH.find((x) => x.need === d.unlock) : null, w = document.createElement('div'); w.className = 'kz-learn';
-    if (UI4) w.innerHTML = (t ? `<div class="h">新しい技</div><div class="nm">${t.name}</div><div class="dj-sw" aria-hidden="true"><span class="sw ${DIR[t.id] || 'd'}"><i></i></span></div>` : '') + (d.stage === 3 ? '<div class="more">エンドレスが開きました</div>' : '');
+    if (UI4) w.innerHTML = (t ? `<div class="h">技を習得</div><div class="nm">${t.name}</div><div class="dj-sw" aria-hidden="true"><span class="sw ${DIR[t.id] || 'd'}"><i></i></span></div>` : '') + (d.stage === 3 ? '<div class="more">エンドレスが解放されました</div>' : '');
     else w.innerHTML = (t ? `<div class="h">技を覚えました</div><div class="nm">${t.name}</div><div class="op">${t.op}</div><div class="how">${t.how}</div>` : '') + `<div class="more">${t && !UI3 ? '修練で試せます。' : ''}${d.stage === 3 ? 'エンドレスが開きました。' : ''}</div>`;
     el.appendChild(w); }, 0); });
 
@@ -175,7 +175,7 @@ body.kz-dj .mt-hud{display:none}
   function build() { if (D.el) return; css(); const ui = document.getElementById('ui'); if (!ui) return;
     const el = D.el = $e('div', ''); el.id = 'kzDojo'; document.body.classList.add('kz-dj');   // 修練では Lv・玉鋼の HUD（meta.js）を出さない＝稼ぐ場ではない
     el.style.pointerEvents = 'none';
-    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks"><i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-sw"><span class="sw ${DIR[T.id] || 'd'}"><i></i></span></div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
+    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks">${UI4 ? '<b class="dj-ml">成功</b>' : ''}<i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-sw"><span class="sw ${DIR[T.id] || 'd'}"><i></i></span></div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
     ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L;
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
     const tap = (b, f) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); });
@@ -205,19 +205,19 @@ body.kz-dj .mt-hud{display:none}
   window.addEventListener('pointerdown', (e) => { if (mode !== 'try' || !D.el || e.target.closest && e.target.closest('#kzDojo .dj-bar, .pzb, .kz')) return; const rc = D.el.getBoundingClientRect(); fgDown(e.clientX - rc.left, e.clientY - rc.top, owned(byId('kuzushi')) || owned(byId('iaigiri'))); }, true);
   window.addEventListener('pointerup', () => { if (mode === 'try' && FG.hold !== null) { if (D.fg && !D.fg.classList.contains('held')) fgOff(); else if (D.fg) setTimeout(fgOff, 120); } }, true);
   R.bus.on('input', (d) => { if (mode !== 'try' || !d) return; if (d.type === 'iai') fgHeld(); else if (d.type === 'flick') fgFlick(d.dir); });
-  R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') say((UI4 ? '離した' : UI3 ? '構えが解けました' : '構えを解きました。構えたまま、はじきます。'), 1.6); } });
+  R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') say((UI4 ? '指が離れた' : UI3 ? '構えが解けました' : '構えを解きました。構えたまま、はじきます。'), 1.6); } });
   // できた・外れた
   const OK = { hajiki: ['parry', 'perfect'], ippaku: ['perfect'], kiri: ['cut'], issen: ['issen'], mawari: ['mawari'], kazenori: ['kazenori'], kuzushi: ['kuzushi'], iaigiri: ['iaigiri'] }[T.id];
   R.bus.on('k', (ev) => { if (!ev || !D.el) return; const S = C() && C().sim && C().sim(); if (!S) return;
     if (OK.includes(ev.type)) { if (mode === 'try' && !D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } if (mode === 'try') say(ev.type === 'perfect' && T.id === 'hajiki' ? (UI3 ? '一拍' : '一拍になりました。') : (UI3 ? 'できました' : 'できました。'), 1.2); return; }
     if (mode !== 'try') return;
     switch (ev.type) {
-      case 'hit': say(ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら、すぐ下へはじきます。') : ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。刀が当たる直前まで待ちます。') : (UI4 ? '光ったら ↓' : UI3 ? '刀が光ったら、下' : '相手の刀が来たら、下へはじいて弾きます。')); break;
+      case 'hit': say(ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら、すぐ下へはじきます。') : ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。刀が当たる直前まで待ちます。') : (UI4 ? '光ったら下へ' : UI3 ? '刀が光ったら、下' : '相手の刀が来たら、下へはじいて弾きます。')); break;
       case 'parry': if (T.id === 'ippaku') say((UI3 ? 'もう少し遅く' : '弾きました。一拍は、もう少し遅く（当たるちょうどの時に）。'), 1.8); break;
       case 'kuzushiMiss': say(ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。相手が打ってくる瞬間まで、構えたまま待ちます。') : ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら下へ。') : (UI4 ? '斬られる瞬間に' : UI3 ? '打たれる瞬間に' : '相手が打ってくる時に使います。')); break;
       case 'iaigiriMiss': say((UI3 ? '遠い' : '遠すぎました。相手に近づいてから上へ。')); break;
       case 'whiff': if (T.id === 'kiri' || T.id === 'issen' || T.id === 'kazenori') say(T.id === 'kazenori' ? (UI4 ? '遠い' : UI3 ? '届きません' : '届きませんでした。') : (UI3 ? '遠い' : '遠すぎました。弾いた直後に上へ。')); break;
-      case 'eblock': if (T.id === 'kiri' || T.id === 'mawari') say((UI4 ? '弾いてから' : UI3 ? '受けられた。弾いた直後に' : '受けられました。弾いた後の、相手がのけぞっている間に。')); break;
+      case 'eblock': if (T.id === 'kiri' || T.id === 'mawari') say((UI4 ? '先に弾く' : UI3 ? '受けられた。弾いた直後に' : '受けられました。弾いた後の、相手がのけぞっている間に。')); break;
       default: break;
     } });
 
