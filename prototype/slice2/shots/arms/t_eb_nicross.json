@@ -1,0 +1,329 @@
+{
+ "name": "eb_nicross",
+ "stage": "2",
+ "set": "3",
+ "foe": "1",
+ "t": {
+  "name": "nicross",
+  "wpn": "nito",
+  "T": 1.066,
+  "rel": 0.896,
+  "S": 0.17,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 1.333333333333331,
+  "role": "nito"
+ },
+ "rows": [
+  {
+   "gt": 1.35,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    98,
+    77355
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.45,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    100,
+    80977
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.55,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    100,
+    80973
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.65,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    98,
+    80969
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.75,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    99,
+    80981
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.85,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    100,
+    84764
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.95,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    100,
+    81927
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.05,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    100,
+    81927
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.15,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_t",
+   "edge": 0,
+   "info": [
+    100,
+    81927
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.25,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_s",
+   "edge": 0,
+   "info": [
+    108,
+    83231
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.35,
+   "mode": "attack",
+   "act": "nicross",
+   "res": "",
+   "anim": "rv_tei_itx_s",
+   "edge": 0,
+   "info": [
+    106,
+    85125
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.392,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    88241
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.396,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    88205
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.403,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    88169
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.423,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    88121
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.446,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    104,
+    88568
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.47,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    107,
+    91855
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.498,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    107,
+    91843
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.548,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    107,
+    91831
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.628,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    109,
+    92481
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.723,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    109,
+    93940
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.798,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    114,
+    94236
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}
