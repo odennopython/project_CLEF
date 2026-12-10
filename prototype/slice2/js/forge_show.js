@@ -143,12 +143,12 @@
     const dull = '#7a1604', heatAt = (t) => { const done = pl.hits.filter((v) => v <= t).length; return mixHex(dull, T.heat, Math.min(1, done / pl.n)); };
     // 打つ所（画面）：刃の真ん中を、打つ時のカメラで写した位置
     const hitPx = () => { const v = new st.THREE.Vector3(0.4, 0.012, 0.0).project(st.cam); return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * h]; };
-    const result = () => { const e0 = S.get(o.eq0 || S.equipped().id), pw = S.powNum(s.id), state = r0.isNew ? '新しい刀' : r0.refund ? `玉鋼 ＋${r0.refund}` : `研ぎ ＋${r0.togi}`, d = pw - S.powNum(e0.id);
+    const result = () => { const e0 = S.get(o.eq0 || S.equipped().id), pw = S.powNum(s.id), state = r0.isNew ? '初入手' : r0.refund ? `玉鋼 ＋${r0.refund}` : `研ぎ ＋${r0.togi}`, d = pw - S.powNum(e0.id);
       resEl = $('div', 'res'); resEl.innerHTML = `<div class="tr" style="color:${T.ui}">${T.name}</div><div class="ln"><span>${state}</span><span>威力 <b>${pw}</b></span>${e0.id !== s.id && d ? `<span>${d > 0 ? '＋' : '−'}${Math.abs(d)}</span>` : ''}</div>`;
       const bar = $('div', 'bar'); resEl.appendChild(bar);
       const back = $('button', '', '戻る'); back.addEventListener('click', () => end()); bar.appendChild(back);
       if (S.equipped().id !== s.id) { const g = $('button', 'go', '装備する'); g.addEventListener('click', () => { S.equip(s.id); g.textContent = '装備中'; g.disabled = true; sfx('tap', { gain: 1 }); }); bar.appendChild(g); }
-      if (!o.demo && o.n && R.forge && R.meta) { const cost = o.n === 10 ? R.forge.RULE.ten : R.forge.RULE.one; if (R.meta.tama() >= cost) { const a = $('button', '', 'もう一度'); a.addEventListener('click', () => { end(true); R.forge.buy(o.n, o.after); }); bar.appendChild(a); } }
+      if (!o.demo && o.n && R.forge && R.meta) { const cost = o.n === 10 ? R.forge.RULE.ten : R.forge.RULE.one; if (R.meta.tama() >= cost) { const a = $('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(o.n, o.after); }); bar.appendChild(a); } }
       el.appendChild(resEl); requestAnimationFrame(() => resEl.classList.add('on')); skip.style.display = 'none'; };
     const frame = () => { if (done) return; const t = now();
       try {

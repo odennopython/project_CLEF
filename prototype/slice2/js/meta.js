@@ -94,7 +94,7 @@
     const pk = PACKS.find((p) => p.id === packId);
     if (!pk) return Promise.resolve({ ok: false, reason: 'unknown_pack' });
     const grant = () => { P.bought++; noteSpend(pk.yen); M.add('tama', pk.tama + pk.bonus, 'buy'); return { ok: true, packId: pk.id, tama: pk.tama + pk.bonus }; };
-    // GA（docs/135）：ブラウザ（Web、R.iap.native が false）では、包みを何度でも「試し（無料）」で足せる。支払いは無い＝今月使った額にも数えない。iOS のアプリは上の StoreKit の口（route）で、ここへ来ない（docs/114）
+    // GA（docs/135）：ブラウザ（Web、R.iap.native が false）では、包みを何回でも「テスト購入（無料）」で足せる。支払いは無い＝今月使った額にも数えない。iOS のアプリは上の StoreKit の口（route）で、ここへ来ない（docs/114）
     if (!M.devMode() && !(R.iap && R.iap.native)) return new Promise((res) => setTimeout(() => { M.add('tama', pk.tama + pk.bonus, 'web-test'); res({ ok: true, packId: pk.id, tama: pk.tama + pk.bonus, webTest: true }); }, 250));
     if (!M.devMode()) return Promise.resolve({ ok: false, packId, reason: 'web' });
     return new Promise((res) => setTimeout(() => res(grant()), 450)); };   // 開発者モード：買えた時の流れを試す（0.45 秒の待ち＝本物の確認の代わり）
@@ -325,7 +325,7 @@
     const dev = M.devMode(), webT = !store && !dev, sell = store || dev || webT;   // webT：ブラウザの試し（無料）
     const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
-    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : 'ブラウザ版の試し（無料）：何度でも足せます。支払いは発生しません。');
+    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
     for (const pk of PACKS) {
       const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
@@ -344,7 +344,7 @@
           else { msg.className = 'msg warn'; msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
     // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
-    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '試し（無料）' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? '足す' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
+    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? 'テスト購入' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     if (R.cont && R.cont.shopRow) { try { R.cont.shopRow(list); } catch (e) { console.error('[cont] shopRow', e); } }   // 続きの品（js/cont.js、docs/134）：同じ列の最後に 1 行
     body.appendChild(list); body.appendChild(msg);

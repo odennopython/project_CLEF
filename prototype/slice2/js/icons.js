@@ -33,5 +33,6 @@
   const ON = typeof location === 'undefined' || new URLSearchParams(location.search).get('ui4') !== '0';   // ?ui4=0 で前の見た目（印を置かない）
   // 数の前に置く形：<span class="ki ki-名">印</span>。名を添える時（初めて出る所）は lab を渡す
   const tag = (k, lab, cls) => (ON && BODY[k] ? `<span class="ki ki-${k}${cls ? ' ' + cls : ''}" role="img" aria-label="${NAME[k]}">${svg(k)}${lab ? `<span class="kl">${lab}</span>` : ''}</span>` : '');
+  if (ON && typeof document !== 'undefined') document.documentElement.classList.add('u4');   // 見た目の直し（docs/136）を ?ui4=0 で外せるように
   R.icons = { svg, tag, on: ON, names: Object.keys(BODY), NAME, TONE, W };
 })();
