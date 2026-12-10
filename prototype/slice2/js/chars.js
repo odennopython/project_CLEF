@@ -459,7 +459,7 @@ const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu:
 async function makeVRMChar(o, gltf) {
   const SLICE = !!o.hidden && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
-  const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene);
+  await brk(); const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene); await brk();   // GLTF の解き → 骨の束ね → 組み立ての間でもコマへ戻す（docs/127）
   const v0 = vrm.meta && vrm.meta.metaVersion === '0';
   const root = new THREE.Group(), mir = new THREE.Group(), mv = new THREE.Group(), rr = new THREE.Group(); rr.rotation.y = Math.PI / 2;
   root.add(mir); mir.add(mv); mv.add(rr); parent.add(root); rr.add(vrm.scene); if (o.hidden) root.visible = false; root.updateMatrixWorld(true);   // hidden：次の相手を先に作る時は描かない（絵を GPU へ送らない）

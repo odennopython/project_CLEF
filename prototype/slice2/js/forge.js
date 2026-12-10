@@ -353,7 +353,7 @@
     if (UI3) {   // 決まりは 1 行ずつ（docs/129）。まだ出ない段の決まりは出さない
       if (tierOpen(3)) { body.appendChild($('h3', 'sh', '確定'));
         body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (tierOpen(4) ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));
-        body.appendChild($('p', 'note', 'まだ持っていない刀から出ます。当たりが出ても、数えは戻りません。')); }
+        body.appendChild($('p', 'note', 'まだ持っていない刀から出ます（全部持っている時は、その段の全部から）。途中で当たりが出ても、回数は戻りません。')); }
       body.appendChild($('h3', 'sh', '十振り'));
       body.appendChild($('p', 'note', `${g0}以上が必ず 1 振り入ります。`));
       body.appendChild($('h3', 'sh', '同じ刀が出た時'));
