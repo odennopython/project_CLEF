@@ -82,15 +82,15 @@
     S('hyakkigiri', 3, '百鬼斬り', 'ひゃっきぎり', 1.29, 'tama', 10, L('#f2ece4', 'midare', '#b8862a', 'kiku', '#2a140a', '#e0c070', { sukashi: 6, mon: 'hyakki', sageo: '#d0a040' }), '一夜で百の鬼を斬ったという話が残っています。鞘は金の粒で埋め尽くされています。'),
     S('jinarashi', 3, '地鳴らし', 'じならし', 1.32, 'cut', 0.14, L('#ebe6de', 'gunome', '#6a5038', 'kaku', '#8a4a22', '#8a6a48', { sukashi: 2, mon: 'jinari', sageo: '#6a7a3a' }), '刀身が長く重い刀です。振り下ろすと地面まで鳴ります。赤土の色の鞘に、地割れの筋があります。'),
     S('yashamaru', 3, '夜叉丸', 'やしゃまる', 1.29, 'ctr', 0.18, L('#ece4ea', 'choji', '#a82a4a', 'mokko', '#6a0c2a', '#e04a6a', { sukashi: 4, mon: 'yasha', sageo: '#f08aa8' }), '反りが深く、刃文が丁子の花のように重なっています。臙脂の鞘に、金の炎を描いています。'),
-    // 神器刀（三種の神器になぞらえた三振り。敵は持たない）
-    S('murakumo', 4, '叢雲', 'むらくも', 2.10, 'waza', 0.20, L('#f2f6ff', 'midare', '#dfe8ff', 'kiku', '#202a4a', '#f0f4ff', { sukashi: 8, bright: 1, mark: 'cloud' }), '三種の神器の剣になぞらえた一振りです。抜くと雲が集まると言われています。'),
-    S('yata', 4, '八咫', 'やた', 2.05, 'win', 0.15, L('#fffaf0', 'sugu', '#f4d070', 'maru', '#3a2a10', '#fff0c0', { sukashi: 8, bright: 1, mark: 'sun' }), '三種の神器の鏡になぞらえた一振りです。地鉄が鏡のように光を返します。'),
-    S('yasakani', 4, '八尺瓊', 'やさかに', 2.00, 'heal', 10, L('#f0fff8', 'notare', '#6ad0a8', 'aoi', '#0a2a22', '#b0f0d8', { sukashi: 6, bright: 1, mark: 'jewel' }), '三種の神器の勾玉になぞらえた一振りです。鍔と柄巻が玉の緑です。'),
+    // 神器刀（三振り。敵は持たない）。docs/132 §23（JF、2026-12-10）：それぞれ属性を 1 つ持つ＝叢雲（風、天叢雲剣）・布都御魂（雷、建御雷神の剣）・迦具土（炎、火の神）。id は保存の互換のため変えない
+    S('murakumo', 4, '叢雲', 'むらくも', 2.10, 'waza', 0.20, L('#f2f6ff', 'midare', '#dfe8ff', 'kiku', '#202a4a', '#f0f4ff', { sukashi: 8, bright: 1, mark: 'cloud' }), '天叢雲剣の名を継ぐ刀。振れば風が真っすぐ貫く。'),
+    S('yata', 4, '布都御魂', 'ふつのみたま', 2.05, 'win', 0.15, L('#fffaf0', 'sugu', '#f4d070', 'maru', '#3a2a10', '#fff0c0', { sukashi: 8, bright: 1, mark: 'sun' }), '建御雷神の剣。振れば雷が走る。'),
+    S('yasakani', 4, '迦具土', 'かぐつち', 2.00, 'heal', 10, L('#f0fff8', 'notare', '#6ad0a8', 'aoi', '#0a2a22', '#b0f0d8', { sukashi: 6, bright: 1, mark: 'jewel' }), '火の神の名を負う刀。振れば炎が噴く。'),
   ];
   const BY = {}; TABLE.forEach((s, i) => { s.i = i; BY[s.id] = s; });
   // P3 の 2 周目（docs/129 §9）：由来の文で、作る側の言葉（数打ち・地鉄・重ね・身幅・皆焼・丁子など）と意味の取れない言い回しを、普通の言葉に。?ui3=0 で前
-  if (UI3) { const D3 = {"無銘": "銘の無い、量産の刀です。最初から腰に差しています。", "直刃": "刃文が切先までまっすぐ通った、素直な出来の刀です。", "乱刃": "刃文が大きく波打った、荒々しい見た目の刀です。", "野分": "秋の大風（野分）が過ぎた翌朝に仕上がった刀です。柄巻は松葉の色です。", "陽炎": "刀身にわずかに赤みがあり、光の下では揺らいで見えます。", "疾風": "刀身を細く打った、軽い刀です。", "月影": "刀身が青白く、月明かりの下でよく光ります。", "雪折": "刀身を厚く打った、重い刀です。受けても刃が欠けにくい作りです。", "鴉羽": "刀身が黒く、光を当てると鴉の羽のように青く光ります。", "篝": "刀身に火の色が残っています。夜、篝火の前で打たれました。", "霞": "刀身のあちこちに白い模様が散り、霞がかかったように見えます。", "山断ち": "刀身が広く、刃文が山の連なりの形をしています。緑の鞘に、銀の山並みを描いています。", "星落とし": "刀身に星のような白い粒が散っています。紺の鞘に、銀の星と流れ星を描いています。", "月喰み": "鞘も柄も黒で、鞘に欠けた月が一つだけ描かれています。柄巻は月の色です。", "夜叉丸": "反りが深く、刃文が花びらのように重なっています。臙脂の鞘に、金の炎を描いています。", "八咫": "三種の神器の鏡になぞらえた一振りです。刀身が鏡のように光を返します。"}; TABLE.forEach((s) => { if (D3[s.name]) s.desc = D3[s.name]; }); }
-  if (UI4) { const D4 = { '鉄拵': '鍔も柄の端も鉄の、飾りの無い刀です。そのぶん頑丈です。', '無銘': '作者の名が刻まれていない、量産の刀です。最初から腰に差しています。' };   // 刀剣の作りの言葉（柄巻・刃文・拵える）を普段の言葉に（docs/131 §13）
+  if (UI3) { const D3 = {"無銘": "銘の無い、量産の刀です。最初から腰に差しています。", "直刃": "刃文が切先までまっすぐ通った、素直な出来の刀です。", "乱刃": "刃文が大きく波打った、荒々しい見た目の刀です。", "野分": "秋の大風（野分）が過ぎた翌朝に仕上がった刀です。柄巻は松葉の色です。", "陽炎": "刀身にわずかに赤みがあり、光の下では揺らいで見えます。", "疾風": "刀身を細く打った、軽い刀です。", "月影": "刀身が青白く、月明かりの下でよく光ります。", "雪折": "刀身を厚く打った、重い刀です。受けても刃が欠けにくい作りです。", "鴉羽": "刀身が黒く、光を当てると鴉の羽のように青く光ります。", "篝": "刀身に火の色が残っています。夜、篝火の前で打たれました。", "霞": "刀身のあちこちに白い模様が散り、霞がかかったように見えます。", "山断ち": "刀身が広く、刃文が山の連なりの形をしています。緑の鞘に、銀の山並みを描いています。", "星落とし": "刀身に星のような白い粒が散っています。紺の鞘に、銀の星と流れ星を描いています。", "月喰み": "鞘も柄も黒で、鞘に欠けた月が一つだけ描かれています。柄巻は月の色です。", "夜叉丸": "反りが深く、刃文が花びらのように重なっています。臙脂の鞘に、金の炎を描いています。", "叢雲": "天叢雲剣の名を継ぐ刀。振れば風が真っすぐ貫く。", "布都御魂": "建御雷神の剣。振れば雷が走る。", "迦具土": "火の神の名を負う刀。振れば炎が噴く。"}; TABLE.forEach((s) => { if (D3[s.name]) s.desc = D3[s.name]; }); }
+  if (UI4) { const D4 = { '叢雲': '天叢雲剣の名を継ぐ刀。振れば風が真っすぐ貫く。', '布都御魂': '建御雷神の剣。振れば雷が走る。', '迦具土': '火の神の名を負う刀。振れば炎が噴く。', '鉄拵': '鍔も柄の端も鉄の、飾りの無い刀です。そのぶん頑丈です。', '無銘': '作者の名が刻まれていない、量産の刀です。最初から腰に差しています。' };   // 刀剣の作りの言葉（柄巻・刃文・拵える）を普段の言葉に（docs/131 §13）
     TABLE.forEach((s) => { s.desc = D4[s.name] || s.desc.replace('刃文のきわに', '刃の模様に').replace(/刃文/g, '刃の模様').replace('柄巻を青磁の色で', '柄を薄い青緑で').replace(/柄巻/g, '柄').replace('玉の緑', '勾玉の緑'); }); }
   const byTier = (t) => TABLE.filter((s) => s.tier === t);
 
@@ -107,7 +107,8 @@
   const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (isObj(o) && o.v === 1) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
   const P = read();
   { const t = Q.get('swtry'); if (t && BY[t] && Q.get('nosave') === '1') { if (!P.own[t]) P.own[t] = { n: 1, togi: 0, at: 0 }; P.eq = t; } }   // 測る用：?swtry=<刀>&nosave=1 で、その刀を持って始める（保存しない。docs/126 §8）
-  const save = () => { if (Q.get('nosave') === '1') return true; try { localStorage.setItem(KEY, JSON.stringify(P)); return true; } catch (e) { return false; } };
+  const TRY = (() => { const t = Q.get('sword'); if (!t || !BY[t]) return null; const r = { id: t, eq: P.eq, had: !!P.own[t] }; if (!r.had) P.own[t] = { n: 1, togi: 0, at: 0 }; P.eq = t; return r; })();   // 試し：?sword=<刀の id>（例 ?sword=yata）でその刀を装備して始める。保存には前の装備のまま書く（保存を汚さない）
+  const save = () => { if (Q.get('nosave') === '1') return true; try { let js; if (TRY) { const eq = P.eq, own = P.own[TRY.id]; if (eq === TRY.id) P.eq = TRY.eq; if (!TRY.had) delete P.own[TRY.id]; js = JSON.stringify(P); P.eq = eq; if (own) P.own[TRY.id] = own; } else js = JSON.stringify(P); localStorage.setItem(KEY, js); return true; } catch (e) { return false; } };
 
   // ───────────────────────── 威力とアビリティ（combat.js が毎回読む。装備を変えた時だけ作り直す） ─────────────────────────
   const OLDF = Q.get('forgev') === '0';   // ?forgev=0：前の決まり（研ぎ ＋5 まで・1 つ +2%。docs/120 §12）
@@ -468,6 +469,7 @@
   const W = R.swords = {
     TIERS, TABLE, AB, BY, KEY, CAP,
     get: (id) => BY[id] || null,
+    eqId: () => P.eq,   // 今の装備の id（fx2 の神器刀の属性の層が読む）
     tierOf: (id) => (BY[id] ? TIERS[BY[id].tier] : null),
     owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
     LOOK, zanOn: () => ZC.k > 0 || ZC.live > 0, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n, zan: ZC.n, zanK: +ZC.k.toFixed(2), zanW: +(ZC.w || 0).toFixed(1), zanY: +(ZC.y || 0).toFixed(2), zanPos: ZC.pos ? [ZC.pos.x, ZC.pos.y, ZC.pos.z] : null }), zanP: ZP, hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
