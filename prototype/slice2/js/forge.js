@@ -337,7 +337,7 @@
       paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };
     draw(); L._redraw = draw;
-    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !document.hidden) paint(); }, 66);   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
+    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !(R.forgeShow && R.forgeShow.cur && R.forgeShow.cur()) && !document.hidden) paint(); }, 66);   /* 3D の演出（forge_show）の間も止める */   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
     const onT = () => { if (L.parentNode) draw(); }; if (R.bus) R.bus.on('meta:tama', onT); L._onClose = () => { if (R.bus) R.bus.off('meta:tama', onT); if (iv) clearInterval(iv); };
     return L;
   }
