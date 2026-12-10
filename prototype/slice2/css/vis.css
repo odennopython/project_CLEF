@@ -173,3 +173,10 @@ html.u3 .mt-res .hero3 .k .ki{font-size:34px}
 /* 結果：大きい Lv の下の経験値の線は、印を線のすぐ左に（名と数の幅を取らない） */
 html.u3 .mt-res.u4 .g4r .lvc.only{flex:0 0 auto}
 .kz-home .stat .l .ki{font-size:1.15em;color:var(--t1)}
+/* 結果：2 行とも「印・線・数」の列（ops）。印の幅をそろえ、線の左の端を同じ位置に。数は線の右（経験値の行は数が無い） */
+html.u3 .mt-res.u4 .g4r .lvc,html.u3 .mt-res.u4 .g4r .row{display:contents}
+html.u3 .mt-res.u4 .g4r .k{order:0;flex:0 0 22px;display:flex;justify-content:center}
+html.u3 .mt-res.u4 .g4r .mt-g,html.u3 .mt-res.u4 .g4r .mt-tg{order:1;flex:1;margin-top:0}
+html.u3 .mt-res.u4 .g4r .lvn,html.u3 .mt-res.u4 .g4r .v{order:2;flex:0 0 3.4em;text-align:right}
+html.u3 .mt-res.u4 .g4r:has(.mt-tg){align-items:center}
+html.u3 .mt-res.u4 .g4r .lvc.only::after{content:'';order:2;flex:0 0 3.4em}
