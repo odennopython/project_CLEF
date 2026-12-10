@@ -250,7 +250,82 @@
   const SKY = { 1: ['#1c3f8f', '#2f62b0', '#4d86c7'], 2: ['#2b2a63', '#6e4673', '#b06a6a'], 3: ['#121542', '#3a3470', '#7a5f86'], 4: ['#0b0f22', '#18213e', '#2a3858'], 5: ['#1a2150', '#5e5288', '#b5859a'], ring: ['#0e0b22', '#211c45', '#3a2f5e'] };
   H.sky = SKY;   // クリアの画で、次の景の空を上から差す（meta.js、docs/125 §14）
   const tintCss = (k) => { const c = SKY[k] || SKY[1]; return `linear-gradient(180deg,${c[0]}f7 0%,${c[1]}f0 38%,${c[2]}e0 62%,rgba(24,17,46,.96) 84%)`; };
+    // ───────────────────────── P4（docs/130）：ステージの地図（一日の帯の絵巻）。?ui4=0 で前の一覧 ─────────────────────────
+  //   五つの景を、組み立ての時に焼いた横長の絵（assets/map/s<n>.webp、tools/p4_bake.js）の帯にして、下（夏の昼）から上（夜明け前）へ、上下を溶かして一続きに重ねる。一番上はエンドレス（夜明けの海の上の環）。
+  //   道は帯をまたいで緩い S 字で上る。各ステージに 11 の節（ボスは菱形）。済んだ節は灯り、今いる所に主人公の印。触れられる節（着いた区切り）は金の輪で選ぶ。
+  //   開いていない帯は、その景の空の色の霞と影絵（道は点線、名は出さない）。文字は地名と最速だけ。下に「ステージ 3 地名・6 戦目から」と金の「はじめる」
+  const UI4 = Q.get('ui4') !== '0';
+  const ME = '<svg viewBox="-12 -22 24 26" aria-hidden="true"><circle cx="1" cy="-17" r="3.4"/><path d="M-1-13.5 L3-13 L5-5 L2-4 L4 0 M-1-13.5 L-4-6 L-1-4 L-3 0" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-8 2.2 H9" stroke-width="2.2" stroke-linecap="round"/><path d="M4-12 L11-19" stroke-width="1.4" stroke-linecap="round"/></svg>';   // 主人公の印：板に乗って刀を持つ小さな影
+  function openMap() {
+    const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
+    const REDUCE = !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
+    const L = layer('select', 'kz-map'); const sc = $('div', 'mp'), roll = $('div', 'roll'); sc.appendChild(roll); L.appendChild(sc);
+    L.appendChild($('div', 'head vt rise', 'ステージ'));
+    const keys = ['ring', 5, 4, 3, 2, 1].filter((k) => k === 'ring' || defOf(k));   // 上から（夜明け前 → 昼）
+    let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
+    const bands = {};
+    keys.forEach((k) => { const lk = !unlocked(k), c = SKY[k] || SKY[1], cl = k !== 'ring' && S && S.cleared(k), st = S && S.progress.st[k];
+      const b = $('div', 'bd' + (lk ? ' lock' : '') + (k === 'ring' ? ' endl' : '')); b.dataset.k = k;   // 名は endl（ui.js の #ui .ring＝遊びの輪の印と当たる）
+      b.style.setProperty('--c0', c[0]); b.style.setProperty('--c1', c[1]); b.style.setProperty('--c2', c[2]);
+      b.innerHTML = `<div class="sky"></div><img class="im" alt="" src="assets/map/s${k}.webp" decoding="async"><div class="haze"></div>` + (k === 'ring' ? '<svg class="halo" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="195" cy="70" rx="120" ry="22"/></svg>' : '')
+        + (lk ? '' : `<div class="nm"><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${cl && st && st.bestSec ? `<small>最速 <b class="num">${mmss(st.bestSec)}</b></small>` : k === 'ring' && S && S.ringBest() ? `<small>最高 <b class="num">${S.ringBest()}</b> 層</small>` : ''}</div>`);
+      if (!lk) { b.setAttribute('role', 'button'); b.setAttribute('aria-label', k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + SCENE[k].t); press(b, () => pick(k), { snd: 'ui_move' }); }
+      roll.appendChild(b); bands[k] = b; });
+    roll.style.background = 'linear-gradient(180deg,' + keys.map((k) => (SKY[k] || SKY[1])[1]).join(',') + ')';   // 帯の後ろの一続きの空（上の夜明け前 → 下の昼）
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'road'); roll.appendChild(svg);
+    const nodesEl = $('div', 'nodes'); roll.appendChild(nodesEl);
+    const me = $('div', 'me', ME); roll.appendChild(me);
+    // 下の欄
+    const foot = $('div', 'foot rise'); foot.style.setProperty('--i', 3); L.appendChild(foot);
+    const info = $('div', 'info'); foot.appendChild(info);
+    const bar = $('div', 'kz-bar'); foot.appendChild(bar);
+    bar.appendChild(btn('back', '戻る', () => closeSelect(), { snd: 'ui_back' }));
+    const goB = btn('go', '<span>はじめる</span>', () => commit(), { h: 'heavy' }); bar.appendChild(goB);
+    // 道：帯をまたぐ S 字。x は帯ごとに左右へ振る（選んだ帯は真ん中寄り）。y は roll の中の座標
+    const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+    const draw = () => { const H = roll.scrollHeight, W = roll.offsetWidth; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H); while (svg.firstChild) svg.firstChild.remove(); nodesEl.innerHTML = '';
+      // 道の x を y の関数にする：帯の真ん中ごとに左右の錨を置き、間をなめらかにつなぐ（上ほど y が小さい）
+      const segs = keys.map((k, i) => { const b = bands[k]; return { k, top: b.offsetTop, h: b.offsetHeight, x: W * (i % 2 ? 0.3 : 0.64) }; });
+      const A = segs.map((g) => [g.top + g.h * 0.5, g.x]).reverse(); A.unshift([H, A[0][1]]); A.push([0, W * 0.5]);   // [y, x]、y が大きい（下）から
+      const xAt = (y) => { for (let i = 1; i < A.length; i++) { const [ya, xa] = A[i - 1], [yb, xb] = A[i]; if (y <= ya && y >= yb) { const u = (ya - y) / Math.max(1, ya - yb), e = u * u * (3 - 2 * u); return xa + (xb - xa) * e; } } return W * 0.5; };
+      const line = (y0, y1) => { let d = ''; for (let y = y0; y >= y1; y -= 5) d += (d ? 'L' : 'M') + xAt(y).toFixed(1) + ' ' + y.toFixed(1); return d; };
+      const top0 = segs[0].top + segs[0].h * 0.5;
+      mk('path', { d: line(H, top0), class: 'r0' });   // 道の下地（細い）
+      me.hidden = true;
+      // 統括の判定 2 回目：節を全部並べると路線図に戻る。細かい 11 の節は選んだ帯の中だけ。ほかの帯は、道の上の金の長さ（済んだ割合）とボスの菱形だけ
+      segs.forEach((g, gi) => { const k = g.k, lk = !unlocked(k), below = segs[gi + 1], yb = below ? below.top + below.h * 0.5 : H, yt = g.top + g.h * 0.5;   // この帯の道の区間：下の帯の真ん中 → この帯の真ん中
+        if (k === 'ring') { mk('path', { d: line(yb, yt), class: lk ? 'r2' : 'r1' }); return; }
+        const cl = S && S.cleared(k), st = S && S.progress.st[k], m = cl ? 11 : st ? st.maxSet | 0 : 0, frac = lk ? 0 : cl ? 1 : Math.max(0, (m - 1) / 10), big = String(k) === String(sel);
+        if (lk) mk('path', { d: line(yb, yt), class: 'r2' }); else { if (frac > 0) mk('path', { d: line(yb, yb + (yt - yb) * frac), class: 'r1' }); if (frac < 1) mk('path', { d: line(yb + (yt - yb) * frac, yt), class: 'r3' }); }
+        mk('rect', { x: xAt(yt) - 6, y: yt - 6, width: 12, height: 12, transform: `rotate(45 ${xAt(yt)} ${yt})`, class: 'boss' + (cl ? ' on' : '') + (lk ? ' lk' : '') });
+        if (!big || lk) return;
+        const reach = reachedCps(k), y0 = g.top + g.h * 0.88, y1 = yt;
+        for (let i = 0; i < 10; i++) { const y = y0 + (y1 - y0) * (i / 10), x = xAt(y), done = cl || i < m - 1;
+          mk('circle', { cx: x, cy: y, r: done ? 4.4 : 3.6, class: 'nd' + (done ? ' on' : '') });
+          if (reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); } }
+        if (k === curN() && !cl) { const i = Math.max(0, m - 1), y = y0 + (y1 - y0) * (i / 10); me.style.left = xAt(y) + 'px'; me.style.top = y + 'px'; me.hidden = false; } }); };
+    const drawInfo = () => { const k = sel; const reach = k === 'ring' ? [0] : reachedCps(k), cl = k !== 'ring' && S && S.cleared(k); if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
+      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + k}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
+    const center = (k, smooth) => { const b = bands[k]; if (!b) return; const y = b.offsetTop + b.offsetHeight / 2 - (sc.clientHeight - 150) / 2; sc.scrollTo({ top: Math.max(0, y), behavior: smooth && !REDUCE ? 'smooth' : 'auto' }); };
+    const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(bands).forEach((x) => bands[x].classList.toggle('on', String(x) === String(k))); drawInfo();
+      // 開く時の寄り：帯の高さが変わる間（0.42 秒）、道を描き直して追う
+      const t0 = performance.now(); const follow = () => { draw(); if (performance.now() - t0 < 460) requestAnimationFrame(follow); else { draw(); center(k, true); } }; if (first) { const f0 = () => { draw(); center(k, false); if (performance.now() - t0 < 520) requestAnimationFrame(f0); }; f0(); } else { requestAnimationFrame(follow); center(k, true); } };   // 最初も、帯が開き終わるまで描き直す
+    // 巻いた時の奥行き：帯の絵を、画面の真ん中からの距離に応じて少しだけ上下へずらす
+    const depth = () => { if (REDUCE) return; const mid = sc.scrollTop + sc.clientHeight / 2; for (const k of keys) { const b = bands[k], im = b.querySelector('.im'); if (im) im.style.setProperty('--py', ((b.offsetTop + b.offsetHeight / 2 - mid) * -0.06).toFixed(1) + 'px'); } };
+    sc.addEventListener('scroll', depth, { passive: true });
+    const commit = () => { const k = sel; if (!unlocked(k)) return;
+      if (k === curN() && k !== 'ring' && !(S && S.ring)) { const cp = selCp || 0; drop(L); if (prev) prev.remove(); homeEl = null; setTimeout(() => startHere(cp), 160); return; }
+      leaveTo(urlFor(k, k === 'ring' ? 0 : selCp || 0), k); };
+    const closeSelect = () => { drop(L); if (prev && prev.parentNode) { prev.style.visibility = ''; cur = prev; curKind = prev.dataset.kind; if (prev._refresh) prev._refresh(); requestAnimationFrame(() => prev.classList.add('in')); } };
+    L._go = commit; L._back = closeSelect; L._state = () => ({ sel, selCp });
+    host.appendChild(L); cur = L; curKind = 'select'; void L.offsetWidth;
+    Object.keys(bands).forEach((x) => bands[x].classList.toggle('on', String(x) === String(sel))); drawInfo();
+    requestAnimationFrame(() => { pick(sel, true); depth(); L.classList.add('in'); });
+    window.addEventListener('resize', draw);
+    return L;
+  }
     function openSelect() {
+    if (UI4) return openMap();
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
     const list = $('div', 'list'); L.appendChild(list);

@@ -26,10 +26,10 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
   // 3. 景を巡る：未解放は押せない／同じ景の「主の前から」は読み直さずに始まる／別の景は ?stage=2&card=1 へ読み直す
   await step('select', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: init(MID) }); await tick(p, 8); await p.waitForTimeout(800);
     await click(p, '.kz-home .subs button', ['ステージ選択', 'ステージ', '景を巡る']); await p.waitForTimeout(700);
-    const rows = await p.evaluate(() => [...document.querySelectorAll('.kz-row')].map((r) => (r.disabled || r.classList.contains('lock') ? 'x' : 'o') + (r.classList.contains('clr') ? '済' : '') + (r.classList.contains('on') ? '＊' : '')).join(' '));
+    const rows = await p.evaluate(() => [...document.querySelectorAll('.kz-row, .kz-map .bd')].map((r) => (r.dataset.k ? r.dataset.k + ':' : '') + (r.disabled || r.classList.contains('lock') ? 'x' : 'o') + (r.classList.contains('clr') ? '済' : '') + (r.classList.contains('on') ? '＊' : '')).join(' '));   // P4：地図（.kz-map .bd）でも数える
     const cps = await p.evaluate(() => [...document.querySelectorAll('.kz-sel .cps button')].map((x) => x.textContent + (x.disabled ? '(x)' : '') + (x.classList.contains('on') ? '＊' : '')).join(' '));
     // 別の景（二）を選ぶ → 行き先
-    await p.evaluate(() => document.querySelectorAll('.kz-row')[1].click()); await p.waitForTimeout(300);
+    await p.evaluate(() => { const m = document.querySelector('.kz-map .bd[data-k="2"]'); if (m) { m.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); m.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); m.click(); } else document.querySelectorAll('.kz-row')[1].click(); }); await p.waitForTimeout(600);   // P4：地図はステージ 2 の帯に触れる
     const nav = p.waitForEvent('framenavigated', { timeout: 8000 }).then((f) => f.url()).catch(() => null);
     await click(p, '.kz-bar .go'); const url = await nav;
     log('select', { rows, cps, navTo: url && url.replace(/^.*\?/, '?'), errs: errs.length ? errs : 0 });
