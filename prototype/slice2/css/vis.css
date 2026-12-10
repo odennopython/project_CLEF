@@ -230,3 +230,8 @@ html.u4 .kz-rates .cap{margin-right:40px;font-size:13px;line-height:1.6;color:va
 /* UX 14：初めての起動の輪の真ん中に、触れる指の点（輪が「触れる所」と分かる） */
 html.u4 .kz-tap::after{content:'';position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:rgba(var(--paper-rgb),.9);box-shadow:0 0 10px rgba(var(--paper-rgb),.7);animation:kzBreath 2.4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){html.u4 .kz-tap::after{animation:none}}
+/* UX（docs/136 の残り）：鍛冶場の打てない時。くすんだ金の塊に見えていた → 地を抜いた点線の枠と薄い字（押せない事が形で分かる） */
+html.u4 .kz-fg .strike .hit:disabled{opacity:1;background:transparent!important;border:1px dashed rgba(var(--paper-rgb),.32)!important;color:var(--t3)!important;box-shadow:none!important}
+html.u4 .kz-fg .strike .hit:disabled small,html.u4 .kz-fg .strike .hit:disabled small b,html.u4 .kz-fg .strike .hit:disabled .ki{color:var(--t3)!important}
+/* 修練の場：「見本」「試す」の切り替えと「戻る」を、字だけでなく線のボタンに（押せる所に見える） */
+html.u4 #kzDojo .dj-go,html.u4 #kzDojo .dj-back{height:40px;padding:0 18px;border:1px solid rgba(var(--paper-rgb),.4);border-radius:var(--btn-r,10px);background:rgba(var(--ink-rgb),.45)}
