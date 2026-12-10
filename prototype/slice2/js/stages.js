@@ -165,8 +165,50 @@
     boss: { b: 'mufu', mood: 'boss', arrive: 'pass', look: 'mufu5', mod: { type: 'iai', phase: 2, wait: [1.0, 2.6] },   // 第二形＝眼の中の居合（docs/92）   // 無風：第一形＝鏡（ナギの型を返す）、第二形＝居合（眼の中。ほぼ動かず、一拍待ち、強い弾き返し）。lat・away・hop を小さく（動かない）、pause を長く、delay・parry を高く
       ov: { tempo: 0.94, pause: [0.4, 0.66], parry: 0.46, brk: 1.5, dmg: 1.822, delay: 0.72, phases: 2, away: 0.18, hop: 0.9, lat: [0.3, 0.6], read: 0.7, counter: 0.45 } },
   };
+  // ステージ6「影追いの石段」（docs/137 §3）：山の手の尾根から石段・擁壁・水路を下って旧町へ。夕の入り、後ろから山の影。遊ぶ順は 2 番目（S1 の次、S2 の前）。
+  //   敵は今の物で組む（勢力の見た目は EA、動きは EB の表が来たら role の欄から差し替える）。難度は S1 と S2 の間（S2 より易しいか同じ。curve_bot の novice の通しで確かめる）。
+  //   terrain：道の高低差（js/terrain.js）。fight＝その組の帯（勾配一定。峠・段を置かない）。段（step）は組と組の間の滑走で越える。
+  //   坂の決まり（統括 2026-12-10）：下りの帯の組は、打ちと打ちの間（pause）を 0.85 倍（sc.pause）。予兆の長さ（tempo）は詰めない。?slope=0 で切る
+  const STAGE6 = {
+    n: 6, id: 'ishidan', title: '影追いの石段',
+    wind: { start: 0.3, perSet: 0.03, boss: 0.65 },   // S1 の終わり（ボスの後 1）と S2 の始め（0）の間の町の山の手：坂を吹き下ろす風
+    windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
+    q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
+    restart: [0, 5, 10],
+    terrain: { fightSec: 12, segs: [
+      { k: 'flat', len: 40 }, { k: 'flat', len: 65, fight: 0 },                                  // 尾根の道
+      { k: 'slope', len: 30, g: -0.12 },                                                             // 峠から下り始め（町と海が見える）
+      { k: 'slope', len: 70, g: -0.04, fight: 1 }, { k: 'slope', len: 12, g: -0.05 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段
+      { k: 'slope', len: 115, g: -0.04, fight: 2 }, { k: 'slope', len: 12, g: -0.05 }, { k: 'step', dh: -1.5 },   // 擁壁の段差
+      { k: 'flat', len: 150, fight: 3 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.6 },                          // 段差の下の広い所 → 溝の縁
+      { k: 'slope', len: 120, g: -0.06, fight: 4 }, { k: 'slope', len: 40, g: -0.10 },                            // 谷：長い急坂、海が正面に
+      { k: 'flat', len: 150, fight: 5 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.8 },                          // 水路の中 → 出口
+      { k: 'slope', len: 60, g: -0.06, fight: 6 }, { k: 'slope', len: 12, g: -0.06 }, { k: 'step', dh: -4.8 },   // 大石段
+      { k: 'slope', len: 115, g: -0.08, fight: 7 }, { k: 'slope', len: 10, g: -0.06 }, { k: 'step', dh: -1.5 },
+      { k: 'slope', len: 95, g: -0.08, fight: 8 }, { k: 'slope', len: 10, g: -0.05 }, { k: 'step', dh: -1.6 },
+      { k: 'flat', len: 45, fight: 9 }, { k: 'slope', len: 40, g: -0.08 },                                       // 踊り場の見晴らし → 最後の坂
+      { k: 'slope', len: 160, g: -0.03, fight: 10 }, { k: 'flat', len: 600 } ] },                                  // ボス：大石段の下の広場へ
+    sets: [
+      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.4 }, 'front', { side: 1, look: 'benigara', role: 'dan_low' })] },                                   // 1 尾根の道（平ら）
+      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.46 }, 'pass', { look: 'sabi', role: 'dan_low' })] },                                                   // 2 下り 4%：後ろから
+      { foes: [O({ dmg: 1.53 }, 'front', { side: -1, look: 'moegi', role: 'dan_mid' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
+      { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.48, parry: 0.12 }, 'front', { side: 1, look: 'nekoS', role: 'dan_low' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
+      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 1.74 }, 'front', { side: 1, look: 'asagi', role: 'dan_low' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 1.87, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'dan_low' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
+      { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.62, parry: 0.15 }, 'pass', { look: 'nekoG', role: 'dan_mid' })] },                                          // 6 水路の中（平ら、空が細い）
+      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 1.8, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'dan_low' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.8, parry: 0.18 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'dan_mid' })] },   // 7 1 対 2（下り 6%）
+      { foes: [O({ dmg: 1.74, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'dan_mid' })] },                                                             // 8 大石段の下：下り 8%（試練）
+      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.92, parry: 0.2, brk: 1.05 }, 'front', { side: -1, look: 'nekoS', role: 'dan_mid' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.99, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'dan_low' })] },   // 9 1 対 2（下り 8%）
+      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 1.87, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'dan_head' })] },                        // 10 踊り場（平ら、解放）
+    ],
+    bossRest: 4,
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'dan_boss', ov: { tempo: 0.94, delay: 0.46, parry: 0.24, brk: 1.35, dmg: 2.0, phases: 2, away: 0.5, read: 0.45, counter: 0.26 } },   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
+  };
+  // 坂の決まり：下りの帯（勾配 < 0）の組だけ、打ちと打ちの間を 0.85 倍（予兆の長さは変えない）
+  if (Q.get('slope') !== '0') { const segs = STAGE6.terrain.segs, gOf = (k) => { const sg = segs.find((x) => x.fight === k); return sg ? sg.g || 0 : 0; };
+    STAGE6.sets.concat([{ foes: [STAGE6.boss] }]).forEach((st, k) => { if (gOf(k) < 0) for (const fo of st.foes) fo.sc = Object.assign({}, fo.sc, { pause: 0.85 }); }); }
   const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3, 4: STAGE4 };
-  DEFS[5] = STAGE5;   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
+  DEFS[5] = STAGE5;
+  DEFS[6] = STAGE6;   // ステージ6（docs/137 §3）。遊ぶ順は S.order（1 → 6 → 2 → …）   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
   // 負けたらステージの 1 戦目から（オーナー、docs/01 2026-12-10、docs/134）：途中の区切り（組6・ボス前）をやめる。例外は有料の「続き」の品だけ（js/cont.js）。?rl=0 で前の [0, 5, 10]
   const RL = Q.get('rl') !== '0';
   if (RL) for (const n in DEFS) DEFS[n].restart = [0];

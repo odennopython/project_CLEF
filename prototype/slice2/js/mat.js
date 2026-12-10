@@ -356,7 +356,7 @@ vec3 swayCore(vec4 s, vec3 p, float t, float L){
 }`;
 const VERT = /* glsl */`
 attribute float aE;
-varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;${TR_ON ? ' varying float vTH;' : ''}
 ${GLSL_BEND}
 #ifdef SWAY
 attribute vec4 aSw;
@@ -370,7 +370,7 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
   vLeaf = (aSw.x > 0.0 && aSw.y >= 40.0 && aSw.y < 60.0) ? clamp((uWindLvl - 0.15) / 0.85, 0.0, 1.0) : 0.0;   // 木と草の葉のちらつき（下の FRAG）
 #endif
-  vW = w.xyz;
+  vW = w.xyz;${TR_ON ? ' vTH = terrH(w.z + tAnc);' : ''}
   vec3 nw = mat3(modelMatrix) * normal; float nl = dot(nw, nw);
   vN = nl > 1e-12 ? nw * inversesqrt(nl) : vec3(0.0, 1.0, 0.0);   // 長さ 0 の法線で NaN を出さない（docs/89 R-1：NaN がブルームの縮小で黒い円に広がった）
   gl_Position = projectionMatrix * viewMatrix * vec4(bendW(w.xyz), 1.0);
@@ -381,7 +381,7 @@ uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uni
 uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite, uTanz;
 uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
-varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;${TR_ON ? ' varying float vTH; uniform float uShadeH;' : ''}
 uniform float uWindLvl;   // ステージ3の川面が読む（風の強さ）
 // 手応えの光：刃の光の帯と火花が、近くの路面と壁を照らす（点光源2つ。距離の二乗で減衰、半径 uFxRad で 0）
 vec3 fxLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
@@ -592,7 +592,7 @@ void main(){
 #ifdef NOON
   sh *= cloudShade(vW);
 #endif
-#ifdef FOLIAGE
+${TR_ON ? '  sh *= smoothstep(uShadeH - 1.5, uShadeH + 1.5, vW.y + vTH);   // 高低差のステージ：日の残る高さ（uShadeH より低い所は山の影。docs/137 §3.4）\n' : ''}#ifdef FOLIAGE
   float lit = sh * (0.35 + 0.35 * smoothstep(-0.6, 0.6, ndl));
   if (uTex > 0.5 && vE > 0.5) {   // 樹冠の塊の明暗（手描きの面の分け、docs/88 案2）：丸い法線から 3 つの面（陰・中・光）を柔らかい縁で分け、縁は筆の面ほどの大きさでゆらす。陰は涼しい緑、光の面は黄みの明かり、下は暗がり
     vec2 cq = vW.xz * 0.18 + vec2(vW.y * 0.14, vW.y * 0.09);

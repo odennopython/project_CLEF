@@ -30,28 +30,32 @@ export const GLSL_TERRAIN = TR_ON ? /* glsl */`
 uniform sampler2D uTerr; uniform vec4 uTerrP;
 float tAnc = 0.0;   // 据える z のずれ（家は据える所の高さでまるごと上下する。aAnc を持たない形は 0＝頂点ごと）
 float terrH(float z){ float u = clamp((uTerrP.x - z) * uTerrP.y, 0.0, uTerrP.z - 1.001); float i0 = floor(u);
-  float a = texelFetch(uTerr, ivec2(int(i0), 0), 0).r, b = texelFetch(uTerr, ivec2(int(i0) + 1, 0), 0).r; return mix(a, b, u - i0); }
+  vec2 a = texelFetch(uTerr, ivec2(int(i0), 0), 0).rg, b = texelFetch(uTerr, ivec2(int(i0) + 1, 0), 0).rg; vec2 v = mix(a, b, u - i0);
+  return v.x - (tAnc == 0.0 ? v.y : 0.0);   // 頂点ごとに沿う形（路面・地面・塀）は石段の下へ沈める（石段の据え物が上を覆う。g＝沈める深さ）。据えた形は沈めない
+}
 ` : '';
 
 // ───────── 表 → 高さの列 ─────────
 const STEP = 0.5;   // 標本の刻み（m）
 function build(def) {
   const segs = def.segs || [], back = 400;   // 始まりより後ろ（+z）も 400m 平らに敷く（後ろを向いた画）
-  let total = back; for (const s of segs) total += s.k === 'step' ? 0.5 : s.len;
+  // 段：落ちる段で 1m より高い物は石段（蹴上げ 0.3m・踏み面 0.36m の斜面で下る。主人公は縁で宙へ出て越える）、他は 0.5m の内で一気に変わる（崖・擁壁）。run で長さを上書きできる
+  const runOf = (sg) => (sg.run != null ? sg.run : sg.dh <= -1 && sg.stairs !== false ? Math.max(1, Math.round(-sg.dh / 0.3)) * 0.36 : 0.5);
+  let total = back; for (const s of segs) total += s.k === 'step' ? runOf(s) : s.len;
   const n = Math.min(16384, Math.ceil((total + 600) / STEP) + 2), g = new Float32Array(n), steps = [], bands = [];
   let s0 = back; for (const sg of segs) {
-    if (sg.k === 'step') { steps.push({ s: s0, dh: sg.dh }); s0 += 0.5; continue; }
+    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5 }); s0 += run; continue; }
     const i0 = Math.round(s0 / STEP), i1 = Math.round((s0 + sg.len) / STEP);
     for (let i = i0; i < i1 && i < n; i++) g[i] = sg.g || 0;
     if (sg.fight != null) bands[sg.fight] = { a: s0 - back, b: s0 + sg.len - back, g: sg.g || 0 };
     s0 += sg.len; }
   // 勾配を 8m の幅でならす（段は別）
   const W = Math.round(4 / STEP), gs = new Float32Array(n); let acc = 0; for (let i = 0; i < n; i++) { acc += g[i] - (i - 2 * W - 1 >= 0 ? g[i - 2 * W - 1] : 0); gs[Math.max(0, i - W)] = acc / (2 * W + 1); }
-  const h = new Float32Array(n);   // s が進む（世界の −z）と y += g·刻み（下り＝g<0 で下がる）。段は s の所で一気に dh
-  { let yy = 0, k = 0; for (let i = 0; i < n; i++) { const s = i * STEP; while (k < steps.length && steps[k].s <= s) yy += steps[k++].dh; h[i] = yy; yy += gs[i] * STEP; } }
+  const h = new Float32Array(n), dip = new Float32Array(n);   // s が進む（世界の −z）と y += g·刻み（下り＝g<0 で下がる）。段は run の間に一直線に dh
+  { let yy = 0; for (let i = 0; i < n; i++) { const s = i * STEP; let st = 0; for (const x of steps) { if (s >= x.s + x.run) st += x.dh; else if (s > x.s) { st += x.dh * (s - x.s) / x.run; if (x.stairs) dip[i] = 0.42; } } h[i] = yy + st; yy += gs[i] * STEP; } }
   // 始まり（s＝back）の高さを 0 にそろえる
-  const h0 = h[Math.round(back / STEP)]; for (let i = 0; i < n; i++) h[i] -= h0;
-  return { h, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh })), bands, total: total - back };
+  const h0 = h[Math.round(back / STEP)]; const rg = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i] -= h0; rg[i * 2] = h[i]; rg[i * 2 + 1] = dip[i]; }
+  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs })), bands, total: total - back };
 }
 
 const T = R.terrain = { on: TR_ON, def: DEF, ref: 0 };
@@ -60,16 +64,18 @@ if (TR_ON) {
   Object.assign(T, P);
   // 世界の z ⇔ 道のり s：s＝(zs − z)。zs は始まりの世界の z（main.js が乗り物の始まりに合わせる。負けて 1 戦目へ戻る時は付け直す）
   T.zs = -120;
-  const tex = new THREE.DataTexture(P.h, P.n, 1, THREE.RedFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) } };
+  const tex = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uShadeH: { value: -1e5 } };   // uShadeH：日の残る高さ（これより低い所は影。ステージが動かす。既定は全部日向）
   const hAtS = (s) => { const u = clamp((s + P.back) / STEP, 0, P.n - 1.001), i = Math.floor(u); return P.h[i] + (P.h[i + 1] - P.h[i]) * (u - i); };
+  T.hS = hAtS;   // 道のり s の高さ
   T.sOf = (z) => T.zs - z;
   T.h = (z) => hAtS(T.zs - z);
   T.slope = (z) => (hAtS(T.zs - z + 0.4) - hAtS(T.zs - z - 0.4)) / 0.8;   // 進む向きの勾配（上り＝正）
   T.rel = (z) => T.h(z) - T.ref;   // 主人公の板の高さに対する、その z の地面の高さ（人物の足元・カメラ）
   T.eDh = 0; T.dh = () => T.eDh;   // 二人の高さの差（相手 − 主人公、m）。present.js が毎コマ書く。combat・カメラ・来かたが読む（docs/137 §2.6.1）
   T.ledges = (z0, z1) => (DEF.ledges || []).filter((l) => { const z = T.zs - l.s; return z <= Math.max(z0, z1) && z >= Math.min(z0, z1); }).map((l) => Object.assign({ z: T.zs - l.s }, l));   // 脇の高い段（{ s, side, h, len }）。降りる相手の来かたが読む
-  T.anchor = (z) => { T.zs = z; T.uniforms.uTerrP.value.x = T.zs + P.back; };
+  T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
+  T.anchor = (z) => { T.zs = z; T.uniforms.uTerrP.value.x = T.zs + P.back; for (const f of T.onAnchor) f(T.zs - T.zs0); };
 
   // ── 主人公の板の高さ（地面に沿う・段で宙へ・上がる段の手前で跳ぶ）──
   const G = 9.8 * 1.25, B = T.body = { y: 0, vy: 0, air: false, land: 0, landV: 0, jumpT: -1 };
