@@ -65,7 +65,7 @@ if (TR_ON) {
   // 世界の z ⇔ 道のり s：s＝(zs − z)。zs は始まりの世界の z（main.js が乗り物の始まりに合わせる。負けて 1 戦目へ戻る時は付け直す）
   T.zs = -120;
   const tex = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uShadeH: { value: -1e5 } };   // uShadeH：日の残る高さ（これより低い所は影。ステージが動かす。既定は全部日向）
+  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uShadeH: { value: 1e5 } };   // uShadeH：後ろの尾根の影の縁の世界の z（これより +z＝山の側は影。ステージが動かす。既定は全部日向）
   const hAtS = (s) => { const u = clamp((s + P.back) / STEP, 0, P.n - 1.001), i = Math.floor(u); return P.h[i] + (P.h[i + 1] - P.h[i]) * (u - i); };
   T.hS = hAtS;   // 道のり s の高さ
   T.sOf = (z) => T.zs - z;

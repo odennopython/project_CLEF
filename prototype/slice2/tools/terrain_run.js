@@ -6,7 +6,7 @@ const { open, launch } = require('./harness');
   const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=${bot}&seed=${seed}&q=high&stage=${st}`);
   await p.evaluate(() => { const L = window.__slice, T = L.R.terrain, R = L.R; L.tick(1 / 60, false);
     const G = window.__tr = { steps: [], sets: {}, air: 0, land: [], clear: null, over: 0, inFight: true, set: 0, prevS: T.sOf(R.roll.z), wasAir: false, t: 0, calls: 0, tris: 0, dhMax: 0, phases: {} };
-    R.bus.on('duel:start', (d) => { G.inFight = true; G.set = d.set; }); R.bus.on('set:clear', () => { G.inFight = false; }); R.bus.on('terrain:land', (d) => G.land.push(+d.v.toFixed(2))); });
+    R.bus.on('duel:start', (d) => { G.inFight = true; if (G.set !== d.set) (G.setT = G.setT || {})[d.set] = +G.t.toFixed(1); G.set = d.set; }); R.bus.on('set:clear', () => { G.inFight = false; }); R.bus.on('terrain:land', (d) => G.land.push(+d.v.toFixed(2))); });
   for (let t = 0; t < maxSec; t += 0.5) {
     const done = await p.evaluate(() => { const L = window.__slice, T = L.R.terrain, R = L.R, G = window.__tr;
       for (let i = 0; i < 30; i++) { L.tick(1 / 60, i === 29); G.t += 1 / 60; const s = T.sOf(R.roll.z), fight = G.inFight && R.state.phase !== 'clear';
@@ -19,5 +19,5 @@ const { open, launch } = require('./harness');
       const el = document.querySelector('#ui .res'); if (R.state.phase === 'over' && el && el._go && R.time.real - R.ui._resAt > 1.0) { G.over++; el._go(); }
       return false; });
     if (done) break; }
-  const r = await p.evaluate(() => { const G = window.__tr; for (const k in G.sets) { G.sets[k].kMin = +G.sets[k].kMin.toFixed(2); G.sets[k].kMax = +G.sets[k].kMax.toFixed(2); } G.dhMax = +G.dhMax.toFixed(2); const { steps, sets, air, land, clear, over, calls, tris, dhMax, t } = G; return { clear, t: +t.toFixed(0), over, steps, sets, air, land, calls, tris, dhMax }; });
+  const r = await p.evaluate(() => { const G = window.__tr; for (const k in G.sets) { G.sets[k].kMin = +G.sets[k].kMin.toFixed(2); G.sets[k].kMax = +G.sets[k].kMax.toFixed(2); } G.dhMax = +G.dhMax.toFixed(2); const { steps, sets, air, land, clear, over, calls, tris, dhMax, t, setT } = G; return { clear, t: +t.toFixed(0), over, setT, steps, sets, air, land, calls, tris, dhMax }; });
   console.log(JSON.stringify(r)); console.log('errs', errs.slice(0, 5)); await b.close(); })();

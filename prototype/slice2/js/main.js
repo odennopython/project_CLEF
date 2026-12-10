@@ -176,7 +176,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 (async function boot() {
   const T0 = performance.now();
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
-  makeNoise(); let skyStat = baked ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer); const skyDusk = skyStat;
+  makeNoise(); let skyStat = baked && R.query.get('stage') !== '6' ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：日が後ろなので空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); { const dome = makeDome(); dome.userData.dome = true; scene.add(dome); }   // dome：道を走って出ていく時（R.rideOut）も残す空
   L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
@@ -209,7 +209,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 乗り物の座標と人物 ──
   const LANE = 0, START = -120;   // slice2：道の中央。後ろを向いた画にも街があるよう、区間の途中から始める
   const ride = new THREE.Group(); ride.position.set(LANE, 0, START); scene.add(ride); ride.updateMatrixWorld(true);
-  const TRN = TR_ON ? R.terrain : null; if (TRN) TRN.reset(START);   // 高低差：道のりの始まり＝乗り物の始まり
+  const TRN = TR_ON ? R.terrain : null; if (TRN) TRN.reset(START);
+  if (TRN) { const seen = new Set(); for (const m of cmesh) for (const g of [m.userData.ch.near, m.userData.ch.far]) { if (!g || seen.has(g)) continue; seen.add(g); if (!g.boundingSphere) g.computeBoundingSphere(); g.boundingSphere.radius += 160; } }   // 高低差：塊は描く時に上下するので、視錐台の判定の球を地形の幅だけ広げる（前後の判定は cityLod の z のまま）   // 高低差：道のりの始まり＝乗り物の始まり
   fitEnv(U); linkFx(U);
   showProg();
   const bufs = await Promise.all([vrmP.B, vrmP.A]); const bad = bufs.some((b) => b instanceof Error); if (bad) { say('人物を読み込めませんでした。代役で始めます'); L.loadInfo.standIn = bufs.map((b) => b instanceof Error); }
