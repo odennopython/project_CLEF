@@ -65,3 +65,8 @@ html.u3 .mt-res .line3 .row.tm .ft{margin:0;font-size:var(--fs-sub);font-weight:
 html.u3 .mt-res .line3 .nx{color:var(--t2)}
 html.u3 .mt-res .box>.mt-g,html.u3 .mt-res .box>.sub{display:none}
 html.u3 .mt-res .box{text-shadow:0 1px 3px rgba(var(--ink-rgb),.9),0 0 16px rgba(var(--ink-rgb),.7)}
+
+/* ── 測った後の直し（p3_contrast：12px の残り・十振りの持っていた刀・明るい空の上の字） ── */
+html.u3 .kz-sw .sh .num,html.u3 .kz-show .grid .tg,html.u3 .kz-show .grid .rw .tg{font-size:var(--fs-sub)!important}
+html.u3 .kz-show .cell.dup.on{opacity:.64}
+html.u3 .mt-res .ttl .w,html.u3 .mt-res .acts .home,html.u3 .stclear .kz-learn .h{text-shadow:0 0 2px rgba(var(--ink-rgb),.95),0 1px 4px rgba(var(--ink-rgb),.9),0 0 18px rgba(var(--ink-rgb),.8)}
