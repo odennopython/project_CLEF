@@ -1,7 +1,7 @@
 [
  {
   "k": "clear_result",
-  "gameSec": 63.5,
+  "gameSec": 63.2,
   "m0": {
    "lv": 1,
    "xp": 0,
@@ -31,15 +31,32 @@
   "navTo": "?stage=2",
   "after": {
    "phase": "title",
-   "kind": "home"
+   "kind": "card"
   },
   "ok": true,
   "errs": 0
  },
  {
   "k": "lose_result",
-  "ok": false,
-  "why": "page.goto: Timeout 30000ms exceeded."
+  "gameSec": 56.8,
+  "shown": true,
+  "meta": {
+   "lv": 2,
+   "xp": 10,
+   "tama": 10,
+   "res": {
+    "kind": "lose",
+    "done": true
+   }
+  },
+  "again": "button",
+  "after": {
+   "phase": "intro",
+   "ei": 0,
+   "restarts": 1
+  },
+  "ok": true,
+  "errs": 0
  },
  {
   "k": "shop",
