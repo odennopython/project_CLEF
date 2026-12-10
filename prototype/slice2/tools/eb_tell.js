@@ -10,14 +10,14 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   const b = await launch();
   const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=human&seed=${process.env.SEED || 7}&q=${process.env.QL || 'high'}&fresh&noteach&mob=${process.env.MOB || '0'}&stage=${st}&set=${set}&foe=${foe}${process.env.Q ? '&' + process.env.Q : ''}`);
   const OUT = path.join(SLICE2, 'shots', 'arms'); fs.mkdirSync(OUT, { recursive: true });
-  let t = null; for (let chunk = 0; chunk < 240 && !t; chunk++) t = await p.evaluate(([mvWant, held, force]) => { const L = window.__slice;   // 1 秒ずつ区切って待つ（次の相手の体の用意＝非同期が進む。来かたの入りを撮るため）
+  let t = null; for (let chunk = 0; chunk < 240 && !t; chunk++) { if (chunk) await p.waitForTimeout(100); t = await p.evaluate(([mvWant, held, force]) => { const L = window.__slice;   // 1 秒ずつ区切って待つ（次の相手の体の用意＝非同期が進む。来かたの入りを撮るため）
     for (let i = 0; i < 60; i++) { L.tick(1 / 60, false); const S = L.R.combat.sim(); if (!S) continue; const a = S.action;
       if (force && S.E && !S.E.__f && S.E.id !== 'teiso' + 'x') { const ph = force.split(','); S.E.__f = 1; for (const b of ['close', 'near', 'mid']) S.E[b] = [ph.slice()]; S.E.far = [['approach']]; S.E.big = ph.slice(); }
       if (S.e && !S.fightOver) S.e.B = Math.min(S.e.B, 40);
       const e = L.enemyNow ? L.enemyNow() : L.R.enemy;
       if (S.mode === 'attack' && a && !a.resolved && S.gt - a.t0 < 0.03 && !a.move.fixed && (!mvWant || a.name === mvWant) && (held === 'any' || (held === '1') === !!a.held) && e && e.root.visible)
         return { name: a.name, wpn: S.E.wpn || '', T: +(a.T - a.t0).toFixed(3), rel: +(a.T - a.S - a.t0).toFixed(3), S: +a.S.toFixed(3), held: !!a.held, ohold: a.ohold || 0, d3: a.d3 || 0, gt0: S.gt, role: e.role }; }
-    return null; }, [mvWant, held, process.env.FORCE ? (process.env.PH || mvWant) : '']);
+    return null; }, [mvWant, held, process.env.FORCE ? (process.env.PH || mvWant) : '']); }
   if (!t) { console.log(JSON.stringify({ name, err: 'no attack found', errs })); await b.close(); return; }
   const files = [], rows = []; const n = +(process.env.N || 16);
   for (let k = 0; k < n; k++) {
