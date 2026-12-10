@@ -3,7 +3,8 @@
 const { launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 const OUT = process.argv[2] || path.join(SLICE2, 'shots', 'p4', 'icons_sheet.png');
 global.window = {}; eval(fs.readFileSync(path.join(SLICE2, 'js', 'icons.js'), 'utf8')); const I = window.RIDE.icons;
-const items = I.names.flatMap((k) => (k === 'card' ? [[k, '選び札（国宝）', '#ff3d4e'], [k, '選び札（神器）', '#8fe3ff']] : [[k, I.NAME[k], k === 'tama' ? '#f0c870' : k === 'cont' ? '#ffb070' : '#f4eee2']]));
+const ONLY = process.argv[3] ? process.argv[3].split(',') : null;   // 名を絞る（例 tama,pow,life,guard,fight）
+const items = I.names.filter((k) => !ONLY || ONLY.includes(k)).flatMap((k) => (k === 'card' ? [[k, '選び札（国宝）', '#ff3d4e'], [k, '選び札（神器）', '#8fe3ff']] : [[k, I.NAME[k], k === 'tama' ? '#f0c870' : k === 'cont' ? '#ffb070' : '#f4eee2']]));
 const cell = ([k, nm, c]) => `<div class="c" style="color:${c}"><div class="big">${I.svg(k)}</div><div class="row"><span class="s20">${I.svg(k)}</span><span class="s16">${I.svg(k)}</span></div><div class="nm">${nm}</div></div>`;
 const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:linear-gradient(180deg,#1c1640,#2a1d4a 60%,#3a2350);font-family:'Hiragino Sans','Noto Sans CJK JP',sans-serif;color:#f4eee2}
 .g{display:grid;grid-template-columns:repeat(5,150px);gap:22px 14px;padding:28px}.c{display:flex;flex-direction:column;align-items:center;gap:10px}
