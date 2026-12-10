@@ -24,7 +24,7 @@ import { makeIai } from './iai.js';
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
-import { frame as budgetFrame, BUDGET } from './budget.js';   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -373,8 +373,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const ext = +(R.time.real - t0).toFixed(2); RUN.log.push({ n, ext, frames: L.frames - f0, over: ext > RUN.max }); if (ext > RUN.max) RUN.fb = true; };
   const EARLY = { n: -1, at: 0 }; L.EARLY = EARLY;
   R.bus.on('duel:start', (d) => { if (!PERF1 || !d || !(d.n >= 0)) return; let i = d.n; const st = ROUNDS[i] && ROUNDS[i].set; while (i + 1 < ROUNDS.length && ROUNDS[i + 1].set === st) i++; const n = i + 1; if (n < ROUNDS.length && n !== EARLY.done && !runFor(n)) { EARLY.n = n; EARLY.at = R.time.real + 4; }   /* 登場と名乗り（arrive・intro）の後から */ });
+  // 骨つきの形の外接球（§3.2）を、先作りの中で予算つきで作る（見せる前の待ち＝seamTick で 1 コマ 1 つ作るぶん、登場が 0.3 秒遅れていた。docs/127 §5.5）。描かれる物だけ。作る時の姿勢は前と同じく隠れている時の物
+  const preSph = async (e) => { if (!e || e.disposed) return; const list = []; e.root.traverse((o) => { if (o.isSkinnedMesh && o.boundingSphere === null && shown(o, e.root)) list.push(o); });
+    for (const m of list) { const w = budgetStep(); if (w) await w; if (!e.disposed && m.boundingSphere === null) m.computeBoundingSphere(); } };
   const earlyTick = () => { if (EARLY.n < 0 || R.time.real < EARLY.at || SEAM.hold || SEAM.warm.length) return; const n = EARLY.n; EARLY.n = -1; EARLY.done = n;
-    Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then(() => preLooks(n)).catch((er) => console.error('[slice] 次の相手を先に作れなかった', er)); };
+    Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then(async (xs) => { preLooks(n); for (const x of xs) await preSph(x); }).catch((er) => console.error('[slice] 次の相手を先に作れなかった', er)); };
   const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
