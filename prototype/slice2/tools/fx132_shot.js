@@ -27,7 +27,7 @@ const PLAN = Object.fromEntries(Object.entries(PLAN0).filter(([k]) => (process.e
       for (const e of ev) {
         if (e.type === 'parry' && need.has('parry') && !at.parry) { at.parry = t; px.parry = pxOf(); }
         if (e.type === 'perfect' && need.has('perfect') && !at.perfect) { at.perfect = t; px.perfect = pxOf(); }
-        if (e.type === 'cut' && !e.ward && need.has('cut') && !at.cut) at.cut = t;
+        if (e.type === 'cut' && !e.ward && need.has('cut') && !at.cut) { at.cut = t; const c = L.enemy.chest(new L.THREE.Vector3()).project(L.camera); px.cut = [(c.x + 1) / 2 * 390, (1 - c.y) / 2 * 844]; }
         if (e.type === 'killcut' && need.has('kill') && !at.kill) at.kill = t;
       }
       for (const k of Object.keys(at)) { const offs = PLAN[k], got = out[k] = out[k] || [];

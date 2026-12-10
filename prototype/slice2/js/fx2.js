@@ -225,9 +225,12 @@ export function installFx2(o) {
   W('finLine', (f0, me, a) => { const [center, , dur = 0.9, dir] = a; if (dur <= 0.25 || feelOff()) return f0.apply(me, a); const c = center.isVector3 ? center : null; if (!c) return f0.apply(me, a);
     pierceGo(c, dir || V(1, 0, 0)); return undefined; });
   const eat = () => PI.on && clock - PI.at < 0.9;
+  // 鋼の火花の時：接点の全方向の白い筋（present.js の fx.streak の parry・perfect）と大きな白いフレアは出さない（等方の星に見えた。接点の閃きは spark2 の 1〜2 コマの小さな白）
+  const spNow = () => SP && SP.clock - SP.last < 0.05;
+  W('streak', (f0, me, a) => { const rp = a[6]; if (SP && (rp === 'parry' || rp === 'perfect')) return undefined; return f0.apply(me, a); });
   W('backGlow', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
   W('slash', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
-  W('flare', (f0, me, a) => { const c = a[1]; if (eat() && c === COL.gold) return { m: { material: {} } }; return f0.apply(me, a); });
+  W('flare', (f0, me, a) => { const c = a[1]; if ((eat() && c === COL.gold) || (spNow() && (c === COL.white || c === COL.crimson))) return { m: { material: {} } }; return f0.apply(me, a); });
   // 毎コマ
   let foeId = null, killPa = null;
   W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;

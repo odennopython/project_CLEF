@@ -16,12 +16,12 @@ export const spark2On = () => { try { return window.RIDE.query.get('spark') !== 
 const KG = [[3.2, 9.8], [1.7, 9.8], [0.9, 9.8], [0.5, 4.0], [2.4, 9.8], [0, 0]];
 // 強さの段：細かい・中・熱い・カメラへの数、速さの基準、円錐の半角（rad）、白の長さ（細かい・中・熱い。寿命の割合）
 const TIER = {
-  parry: { n: [70, 14, 4, 2], sp: 10, cone: 0.32, hold: [0.22, 0.3, 0.55], I: 7.5 },
-  perfect: { n: [110, 22, 7, 3], sp: 13, cone: 0.36, hold: [0.28, 0.36, 0.62], I: 8.5 },
-  clang: { n: [45, 9, 2, 1], sp: 8, cone: 0.34, hold: [0.1, 0.16, 0.4], I: 6.5 },
-  dull: { n: [26, 5, 1, 0], sp: 6, cone: 0.4, hold: [0.06, 0.1, 0.3], I: 5.0 },
-  cut: { n: [60, 12, 3, 1], sp: 9, cone: 0.3, hold: [0.06, 0.1, 0.32], I: 7.0 },
-  kill: { n: [140, 28, 9, 4], sp: 14, cone: 0.42, hold: [0.12, 0.2, 0.45], I: 9.0 },
+  parry: { n: [120, 24, 6, 2], sp: 13, cone: 0.38, hold: [0.22, 0.3, 0.55], I: 8.0 },   // 第 2 回：遊ぶ距離で小さかったので、数と速さを上げた
+  perfect: { n: [190, 36, 10, 3], sp: 16, cone: 0.42, hold: [0.28, 0.36, 0.62], I: 9.0 },
+  clang: { n: [70, 14, 3, 1], sp: 10, cone: 0.36, hold: [0.1, 0.16, 0.4], I: 7.0 },
+  dull: { n: [36, 7, 1, 0], sp: 7, cone: 0.4, hold: [0.06, 0.1, 0.3], I: 5.5 },
+  cut: { n: [150, 30, 7, 2], sp: 13, cone: 0.36, hold: [0.06, 0.1, 0.32], I: 7.5 },
+  kill: { n: [200, 40, 12, 4], sp: 16, cone: 0.45, hold: [0.12, 0.2, 0.45], I: 9.5 },
 };
 
 export function makeSpark2(o) {
@@ -94,7 +94,7 @@ export function makeSpark2(o) {
     for (let c = 0; c < 3; c++) for (let i = 0; i < N[c]; i++) {
       if (Math.random() < 0.13) { dirT.set(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)).normalize(); } else cone(ax, half * (c === 2 ? 0.7 : 1), dirT);   // 1 割強だけ円錐の外へ
       const r = Math.random(), s = T.sp * (c === 0 ? 1.1 : c === 1 ? 0.9 : 0.75) * tail(r), life = c === 0 ? 0.08 + 0.42 * Math.pow(Math.random(), 3) : c === 1 ? 0.25 + 0.7 * Math.pow(Math.random(), 2) : rnd(0.8, 1.5);
-      const I = T.I * (c === 0 ? rnd(0.5, 1.0) : c === 1 ? rnd(0.9, 1.3) : rnd(1.5, 2.1)), w = c === 0 ? rnd(0.004, 0.008) : c === 1 ? rnd(0.010, 0.015) : rnd(0.018, 0.026);
+      const I = T.I * (c === 0 ? rnd(0.5, 1.0) : c === 1 ? rnd(0.9, 1.3) : rnd(1.5, 2.1)), w = c === 0 ? rnd(0.005, 0.009) : c === 1 ? rnd(0.012, 0.018) : rnd(0.022, 0.032);
       const pi = one(lp, dirT.multiplyScalar(s), t0, life, I, T.hold[c], c, w, wet, 0);
       if (c === 2 && i === 0) S.light = { i: pi, o: lp.clone(), v: dirT.clone(), t0, life: Math.min(life, 0.6), cls: 2 };   // 熱い粒の 1 つ目が飛んだ先を照らす
     }
