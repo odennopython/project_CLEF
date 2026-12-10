@@ -142,11 +142,13 @@ export function installFx2(o) {
   // 鋼の火花（docs/132 §9、spark2.js）：向き・ばらつき・重さ・冷める色・危なさ。?spark=0 で前の放射の火花
   const SP = spark2On() ? makeSpark2({ group, ride, camera, fx }) : null; X.sp = SP;
   const wet = () => { try { return !!(o.wet && o.wet()); } catch (e) { return false; } };
-  const _sd = V(), _sg = V(), _st = V(), _sa = V();
+  const _sd = V(), _sg = V(), _st = V(), _sa = V(), _c1 = V(), _c2 = V(), _c3 = V();
   const swingDir = (out) => { const S = tH.set || sets.find((x) => x.on && x.kind !== 'foe'); if (!S) return null; const a = S.aCur; _st.copy(S.u).multiplyScalar(-Math.sin(a)).addScaledVector(S.w, Math.cos(a)).normalize();   // 主人公の刃の進む向き（振りの面の接線）
     ride.localToWorld(_sa.copy(S.c)); ride.localToWorld(out.copy(S.c).add(_st)); return out.sub(_sa).normalize(); };
-  const parryDir = (out, axis) => { const h = o.hero; if (!h || !h.tip || !h.grip) return out.set(0, 1, 0); h.tip(_sd); h.grip(_sg); out.subVectors(_sd, _sg).normalize();   // 相手の刃は主人公の刃に沿って先へ流される
-    if (axis) out.addScaledVector(_sa.copy(axis).normalize(), 0.5); out.y += 0.35; return out.normalize(); };
+  const parryDir = (out, axis) => { const h = o.hero; if (!h || !h.tip || !h.grip) return out.set(0, 1, 0); h.tip(_sd); h.grip(_sg); _sg.subVectors(_sd, _sg).normalize();   // 刃の向き
+    // 第 3 回（ops）：顔と体にかぶらないよう、二人を結ぶ線の横へ噴く（刃の流れる側）。上へは投げない
+    const ln = _sa.copy(axis || _sg).setY(0); if (ln.lengthSq() < 1e-6) ln.set(1, 0, 0); ln.normalize(); out.set(-ln.z, 0, ln.x); if (out.dot(_sg) < 0) out.negate();
+    out.multiplyScalar(0.85).addScaledVector(_sg, 0.3).addScaledVector(ln, 0.1); out.y = Math.min(out.y, 0.05) - 0.05; return out.normalize(); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const _d = V(), _ax = V(), _lp = V(), _q = V();
   const put = (lp, vx, vy, vz, life, r, g, b, w) => { const i = pI++ % NP, k = i * 4; iA.array[k] = lp.x; iA.array[k + 1] = lp.y; iA.array[k + 2] = lp.z; iA.array[k + 3] = clock - 0.012;
@@ -218,7 +220,10 @@ export function installFx2(o) {
     if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); return r; });
   // 斬れた（k ≧ 1）：今の組を熱くし、相手の胸から琥珀の火花
   W('trailTint', (f0, me, a) => { const r = f0.apply(me, a); const [, k = 1] = a; if (feelOff()) return r; const S = tH.set;
-    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const d = swingDir(_sd) || _sd.set(1, 0.3, 0).normalize(); SP.emit(_q, d, 'cut', wet()); } else burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
+    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const ln = _c1.set(0, 0, 0); if (o.hero && o.hero.chest) { o.hero.chest(_c2); ln.subVectors(_c2, _q).setY(0); if (ln.lengthSq() > 1e-6) ln.normalize(); }   // ln＝相手 → 主人公（水平）
+      const d = swingDir(_sd) || _sd.set(1, 0.3, 0).normalize(); const sd = _c2.set(-ln.z, 0, ln.x); if (sd.dot(d) < 0) sd.negate();   // sd＝二人の横（刃の抜ける側）。swingDir は _sa・_st を使うので、ここでは別の入れ物を使う
+      camera.getWorldPosition(_c3); _c3.sub(_q).normalize(); d.multiplyScalar(0.5).addScaledVector(sd, 0.7).addScaledVector(_c3, 0.35); d.y = Math.min(d.y, 0.05); d.normalize(); _q.addScaledVector(sd, 0.28).addScaledVector(ln, 0.12);   /* 胸の横の縁から、刃の抜ける向き＋横＋少しカメラへ（危なさ） */
+      SP.emit(_q, d, 'cut', wet()); } else burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
     else if (S) S.k = 0.55;   // 空振り・弾かれ：弧は残すが暗く
     return r; });
   // とどめ：光の一線（finLine、長いもの）を貫く一閃に置き換える。直後の背の光・横一文字・反り返りの金のフレア（光の玉）は出さない

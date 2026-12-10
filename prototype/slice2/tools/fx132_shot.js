@@ -5,7 +5,7 @@ const { open, launch } = require('./harness'), fs = require('fs'), path = requir
 const [OUT, ADD = '', SEED = '7'] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
 // 場面ごとの撮る時刻（出来事からのコマ数、60fps）
 const NUM = (k, d) => (process.env[k] || d).split(',').map(Number);
-const PLAN0 = { perfect: NUM('PERF', '0,3,7,14'), parry: NUM('PARRY', '0,2,5,10'), eswing: (process.env.ESW || '-9,-5,-2,0').split(',').map(Number), cut: [-8, -3, 0, 6], kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
+const PLAN0 = { perfect: NUM('PERF', '0,3,7,14'), parry: NUM('PARRY', '0,2,5,10'), eswing: (process.env.ESW || '-9,-5,-2,0').split(',').map(Number), cut: NUM('CUT', '-8,-3,0,6'), kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
 const PLAN = Object.fromEntries(Object.entries(PLAN0).filter(([k]) => (process.env.SCN || 'parry,eswing,cut,kill').split(',').includes(k)));   // SCN＝撮る場面（perfect を足せる）
 (async () => {
   const b = await launch();
