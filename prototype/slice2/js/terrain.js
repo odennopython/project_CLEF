@@ -1,0 +1,111 @@
+// terrain.js：道の高低差（docs/137 §2）。上り・下り・段（落ちる・上がる）を一つの表で書き、絵（mat.js の bendW）・乗り物の高さ・人物の足元・カメラ・流れの速さへ渡す。
+//   ・世界は平らなまま作り、描く時だけ頂点を上下させる（S1 の坂の曲げと同じ流儀）。上げ下げは「主人公の板の高さ」を 0 とした相対：y += H(z) − ref。
+//     乗り物・人物・カメラ・模擬は平らな座標のまま動く（combat の x・z は触らない）。人物の足元だけ H(その z) − ref を足す（present.js の place）。
+//   ・高さの無いステージ（表に terrain が無い、または ?terrain=0）では何も作らない（TR_ON=false）。mat.js はシェーダーの文字列を変えない＝S1〜S5 は前と同じ絵。
+//   ・表（ステージの定義 terrain.segs）：{ k: 'flat'|'slope', len, g（勾配。下り＝負）, fight（その組の帯なら組の番号 0〜10） } と { k: 'step', dh（上がる＝正、落ちる＝負） }。
+//     勾配は 8m の幅でならしてつなぐ。段は 0.5m の内で一気に変わる（石段・擁壁の据え物が上を覆う）。
+//   ・拍合わせ（§2.5）：戦いの帯の長さは、その組の勝つまでの秒の見込み（fightSec）× 流れの速さで決まる。戦いが長引けば流れを遅く（最小 0.35 倍）、戦いの外では次の帯まで速く（最大 1.6 倍）。
+//   URL：?terrain=0（切る）、?tr=test（S1 の街の上に試しの地形：上り・下り・段の上下を全部含む）、?trmin=0.35（拍合わせの最小の倍）
+import * as THREE from 'three';
+
+const R = window.RIDE = window.RIDE || {}, Q = R.query || new URLSearchParams(location.search);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// 試しの地形（?tr=test）：平ら → 下り → 落ちる段 → 上り → 上がる段 → 峠 → 下り。戦いの帯は勾配一定
+const TEST = { segs: [
+  { k: 'flat', len: 60 }, { k: 'flat', len: 120, fight: 0 }, { k: 'slope', len: 40, g: -0.1 }, { k: 'step', dh: -2.4 },
+  { k: 'slope', len: 140, g: -0.05, fight: 1 }, { k: 'step', dh: -1.5 }, { k: 'flat', len: 140, fight: 2 }, { k: 'slope', len: 50, g: 0.08 }, { k: 'step', dh: 1.5 },
+  { k: 'slope', len: 140, g: 0.05, fight: 3 }, { k: 'slope', len: 30, g: 0.1 }, { k: 'slope', len: 30, g: -0.1 }, { k: 'slope', len: 140, g: -0.06, fight: 4 },
+  { k: 'step', dh: -3.2 }, { k: 'slope', len: 150, g: -0.08, fight: 5 }, { k: 'flat', len: 150, fight: 6 }, { k: 'slope', len: 150, g: 0.04, fight: 7 },
+  { k: 'step', dh: -1.6 }, { k: 'slope', len: 150, g: -0.04, fight: 8 }, { k: 'flat', len: 150, fight: 9 }, { k: 'slope', len: 40, g: -0.1 }, { k: 'slope', len: 220, g: -0.03, fight: 10 }, { k: 'flat', len: 400 } ], fightSec: 24 };
+
+const DEF = (() => { const S = R.stages, d = S && S.current; if (Q.get('terrain') === '0') return null;
+  if (Q.get('tr') === 'test' && S && S.n === 1 && !S.ring) return TEST;
+  return d && d.terrain ? d.terrain : null; })();
+export const TR_ON = !!DEF;
+
+export const TR_DEF = TR_ON ? '#ifndef TERRAIN\n#define TERRAIN 1\n#endif\n' : '';
+// GLSL：bendW の中で使う。z（世界）→ 高さ。uTerrP＝(始まりの z, 1/刻み, 標本の数, ref＝主人公の板の高さ)。標本は 2 つを読んで自分で混ぜる（浮動小数の線形の絞りに頼らない）
+export const GLSL_TERRAIN = TR_ON ? /* glsl */`
+uniform sampler2D uTerr; uniform vec4 uTerrP;
+float tAnc = 0.0;   // 据える z のずれ（家は据える所の高さでまるごと上下する。aAnc を持たない形は 0＝頂点ごと）
+float terrH(float z){ float u = clamp((uTerrP.x - z) * uTerrP.y, 0.0, uTerrP.z - 1.001); float i0 = floor(u);
+  float a = texelFetch(uTerr, ivec2(int(i0), 0), 0).r, b = texelFetch(uTerr, ivec2(int(i0) + 1, 0), 0).r; return mix(a, b, u - i0); }
+` : '';
+
+// ───────── 表 → 高さの列 ─────────
+const STEP = 0.5;   // 標本の刻み（m）
+function build(def) {
+  const segs = def.segs || [], back = 400;   // 始まりより後ろ（+z）も 400m 平らに敷く（後ろを向いた画）
+  let total = back; for (const s of segs) total += s.k === 'step' ? 0.5 : s.len;
+  const n = Math.min(16384, Math.ceil((total + 600) / STEP) + 2), g = new Float32Array(n), steps = [], bands = [];
+  let s0 = back; for (const sg of segs) {
+    if (sg.k === 'step') { steps.push({ s: s0, dh: sg.dh }); s0 += 0.5; continue; }
+    const i0 = Math.round(s0 / STEP), i1 = Math.round((s0 + sg.len) / STEP);
+    for (let i = i0; i < i1 && i < n; i++) g[i] = sg.g || 0;
+    if (sg.fight != null) bands[sg.fight] = { a: s0 - back, b: s0 + sg.len - back, g: sg.g || 0 };
+    s0 += sg.len; }
+  // 勾配を 8m の幅でならす（段は別）
+  const W = Math.round(4 / STEP), gs = new Float32Array(n); let acc = 0; for (let i = 0; i < n; i++) { acc += g[i] - (i - 2 * W - 1 >= 0 ? g[i - 2 * W - 1] : 0); gs[Math.max(0, i - W)] = acc / (2 * W + 1); }
+  const h = new Float32Array(n);   // s が進む（世界の −z）と y += g·刻み（下り＝g<0 で下がる）。段は s の所で一気に dh
+  { let yy = 0, k = 0; for (let i = 0; i < n; i++) { const s = i * STEP; while (k < steps.length && steps[k].s <= s) yy += steps[k++].dh; h[i] = yy; yy += gs[i] * STEP; } }
+  // 始まり（s＝back）の高さを 0 にそろえる
+  const h0 = h[Math.round(back / STEP)]; for (let i = 0; i < n; i++) h[i] -= h0;
+  return { h, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh })), bands, total: total - back };
+}
+
+const T = R.terrain = { on: TR_ON, def: DEF, ref: 0 };
+if (TR_ON) {
+  const P = build(DEF);
+  Object.assign(T, P);
+  // 世界の z ⇔ 道のり s：s＝(zs − z)。zs は始まりの世界の z（main.js が乗り物の始まりに合わせる。負けて 1 戦目へ戻る時は付け直す）
+  T.zs = -120;
+  const tex = new THREE.DataTexture(P.h, P.n, 1, THREE.RedFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) } };
+  const hAtS = (s) => { const u = clamp((s + P.back) / STEP, 0, P.n - 1.001), i = Math.floor(u); return P.h[i] + (P.h[i + 1] - P.h[i]) * (u - i); };
+  T.sOf = (z) => T.zs - z;
+  T.h = (z) => hAtS(T.zs - z);
+  T.slope = (z) => (hAtS(T.zs - z + 0.4) - hAtS(T.zs - z - 0.4)) / 0.8;   // 進む向きの勾配（上り＝正）
+  T.rel = (z) => T.h(z) - T.ref;   // 主人公の板の高さに対する、その z の地面の高さ（人物の足元・カメラ）
+  T.eDh = 0; T.dh = () => T.eDh;   // 二人の高さの差（相手 − 主人公、m）。present.js が毎コマ書く。combat・カメラ・来かたが読む（docs/137 §2.6.1）
+  T.ledges = (z0, z1) => (DEF.ledges || []).filter((l) => { const z = T.zs - l.s; return z <= Math.max(z0, z1) && z >= Math.min(z0, z1); }).map((l) => Object.assign({ z: T.zs - l.s }, l));   // 脇の高い段（{ s, side, h, len }）。降りる相手の来かたが読む
+  T.anchor = (z) => { T.zs = z; T.uniforms.uTerrP.value.x = T.zs + P.back; };
+
+  // ── 主人公の板の高さ（地面に沿う・段で宙へ・上がる段の手前で跳ぶ）──
+  const G = 9.8 * 1.25, B = T.body = { y: 0, vy: 0, air: false, land: 0, landV: 0, jumpT: -1 };
+  T.step = (z, v, dt) => {   // z＝主人公の世界の z、v＝前へ進む速さ（m/秒）
+    if (!(dt > 0)) return; const gr = T.h(z);
+    if (!B.air) {
+      // 上がる段の手前で跳ぶ（跳びの頂が段の縁の少し先に来るように）
+      const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
+        const vy = Math.sqrt(2 * G * (st.dh + 0.35)), tUp = vy / G; if (d <= v * tUp * 0.95 + 0.2) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
+      if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.02 && nv < B.vy - G * dt) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
+    }
+    if (B.air) { B.vy -= G * dt; B.y += B.vy * dt; if (B.jumpT >= 0) B.jumpT += dt;
+      if (B.y <= gr && B.vy <= 0) { B.landV = -B.vy; B.land = 1; B.y = gr; B.vy = 0; B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } }
+    if (B.land > 0) B.land = Math.max(0, B.land - dt / 0.18);
+    T.ref = B.y; T.uniforms.uTerrP.value.w = B.y;
+  };
+  T.reset = (z) => { T.anchor(z + 0); B.y = T.h(z); B.vy = 0; B.air = false; B.land = 0; T.ref = B.y; T.uniforms.uTerrP.value.w = B.y; };
+
+  // ── 拍合わせと坂の速さ（§2.5・§2.10）──
+  const MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24;
+  const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
+  if (R.bus) {
+    R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて 1 戦目へ：高さを 1 戦目の帯の始まりへ付け直す */ T.wantReset = true; }
+      if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; } F.inFight = true; });
+    R.bus.on('set:clear', () => { F.inFight = false; });
+  }
+  T.flowStep = (z, dt, phase) => {
+    if (F.lock) return (F.k = F.lock);   // 測りの道具だけが使う（流れの倍を固定）
+    const s = T.sOf(z), gnow = T.slope(z);
+    // 坂の速さ：戦いの外だけ（下り＝速く +40% まで、上り＝遅く −30% まで）
+    const fight = F.inFight && phase !== 'clear';
+    const sk = fight ? 1 : clamp(1 - gnow * 4, 0.7, 1.4);
+    // 拍合わせ：今の組の帯の終わりへの残り
+    let gov = 1; const bd = P.bands[Math.max(0, F.set)];
+    if (fight && bd) { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; }
+    else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
+    F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
+    F.k = F.slopeK * F.gov; return F.k; };
+}

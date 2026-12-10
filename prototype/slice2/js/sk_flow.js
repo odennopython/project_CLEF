@@ -73,7 +73,7 @@
   K.quickKill = (S) => { if (S && ringOn() && on('tempo')) { const rr = fights()[S.ei], qr = !!rr && !rr.boss && !layerEnd(rr.set); if (qr) { F.n.tempo++; F.qk = now() + 4; } return qr; } if (!S || !plain() || !on('tempo')) return false; const rd = fights()[S.ei]; if (!rd || rd.boss) return false; const q = !rd.lastOfSet || !longEnd(rd.set); if (q) { F.n.tempo++; F.qk = now() + 4; } return q; };
   // main.js のクリアの幕が聞く口：読み直す先がある時は、暗転と用意を挟まずに次の空の色へ（home.js の leaveTo＝ホームへ戻る時と同じ溶かし方）。受けたら true
   K.next = (d) => { const S = R.stages, H = R.home; if (!on('flowcut') || !plain() || !H || typeof H.leaveTo !== 'function') return false;
-    let n = ((d && d.stage) || S.n) + 1; while (n <= S.max && !S.defs[n]) n++;
+    let n = S.after ? (S.after((d && d.stage) || S.n) || S.max + 1) : ((d && d.stage) || S.n) + 1; while (n <= S.max && !S.defs[n]) n++;   // 次＝遊ぶ順の表（docs/137 §5.0）
     const has = !!S.defs[n]; if (!has) return false;   // 最後のステージの後は溶かさない：stages.advance（stage5.js の終幕）へ任せる（docs/125 §14）
     F.n.flowcut++; H.leaveTo(location.pathname + (has ? '?stage=' + n : ''), has ? n : (S.next ? S.next() : 1)); return true; };
   // 開発者モードの欄（dev.js が操作盤を作る時に R.devExt を順に呼ぶ）
