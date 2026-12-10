@@ -15,7 +15,7 @@ const { open, launch } = require('./harness'), fs = require('fs');
       const inF = cs.filter((c) => { const a = pr(c.head(new T.Vector3())); return a[2] < 1 && a[0] > 0 && a[0] < 390 && a[1] > 0 && a[1] < 844; });
       return { mode: S && S.mode, key: e && e.kumiKey, n: inF.length, keys: inF.map((c) => c.kumiKey || c.lookName), heads: inF.map((c) => pr(c.head(new T.Vector3())).slice(0, 2)), cine: !!(L.cam.cine) }; }, process.env.TYPE || '');
     t += 12 / 60;
-    if (r.key && (!process.env.TYPE || r.key === process.env.TYPE) && r.n >= 2 && /stalk|approach/.test(r.mode || '') && !r.cine && t - last > 2.5) { const f = `${out}_${got.length}.png`; await p.screenshot({ path: f }); got.push(Object.assign({ f, t: +t.toFixed(1) }, r)); last = t; }
+    if (r.key && (!process.env.TYPE || r.key === process.env.TYPE) && r.n >= +(process.env.MINN || 2) && /stalk|approach/.test(r.mode || '') && !r.cine && t - last > 2.5) { const f = `${out}_${got.length}.png`; await p.screenshot({ path: f }); got.push(Object.assign({ f, t: +t.toFixed(1) }, r)); last = t; }
   }
   fs.writeFileSync(`${out}.json`, JSON.stringify({ stage, q: process.env.Q || '', errs: errs.length, errList: errs.slice(0, 5), got }, null, 1)); console.log(JSON.stringify({ stage, got: got.length, errs: errs.length })); await b.close();
 })();

@@ -40,6 +40,17 @@ export const TYPES = {
   // ── 宮守 ──
   ishidan: { name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
+  // 宮守（形：縦に高い頭＋四角く広い裾。苔・胡粉・墨）。S6 の主
+  hoko: { name: '鉾持ち', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_hoko', build: [1.0, 1.03, 1.0],
+    parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['eboshi', { col: 0x24222a, h: 0.24 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.062, w1: 0.13, len: 1.7, cuff: 0x4b5240, open: 1 }]] },
+  naginata: { name: '薙刀', fac: '宮守', rank: '手', role: 'teisoku', kumi: 'k_naginata', build: [1.1, 1.08, 1.06],
+    parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['kato', { col: 0xece6d6, dark: 0xc9c2b2 }], ['hakama', { col: 0xe6dfd0, himo: 0x4b5240 }], ['sodeBox', { col: 0x56602f, w0: 0.066, w1: 0.14, len: 1.75, cuff: 0xece6d6, open: 1 }]] },
+  musha: { name: '武者', fac: '宮守', rank: '手', role: 'iai', kumi: 'k_musha', build: [1.1, 1.08, 1.08],
+    parts: [['armorDou', { col: 0x3e4424, lace: 0xb89b5e, dark: 0x262a18 }], ['kusazuri', { col: 0x3e4424, lace: 0xb89b5e }], ['osode', { col: 0x3e4424, lace: 0xb89b5e }], ['hachimaki', { col: 0xece6d6, tails: 1 }], ['faceCloth', { col: 0x2a2a26, hi: 0.03 }], ['hakama', { col: 0xe6dfd0, himo: 0x4b5240 }]] },
+  a: { name: '阿', fac: '宮守', rank: '頭', role: 'mufu', kumi: 'k_a', build: [1.2, 1.1, 1.16], hair: [[0.02, 0.02, 0.02], [0.16, 0.15, 0.14]],
+    parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240 }], ['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'open' }], ['topknot', { col: 0x1c1a1e, tie: 0xece6d6 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.07, w1: 0.15, len: 1.75, cuff: 0x4b5240, open: 1 }]] },
+  un: { name: '吽', fac: '宮守', rank: '頭', role: 'mufu', kumi: 'k_un', build: [0.92, 1.1, 0.92],
+    parts: [['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'closed' }], ['eboshi', { col: 0x1c1a1e, h: 0.3 }], ['hakama', { col: 0x3e4424, himo: 0xb89b5e }]] },
   // ── 影（色を抜かれた：主人公の暗部の明るさまで沈める）──
   nukegara: { name: '抜け殻', fac: '影', rank: '下', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9], skin: [0.62, 0.62, 0.68],
     parts: [['faceCloth', { col: 0x3c3f4a }]] },
@@ -211,13 +222,68 @@ const PARTS = {
     const bd = new THREE.CylinderGeometry(0.053 * s, 0.053 * s, 0.03 * s, 10); bd.applyQuaternion(q); const m = a.clone().lerp(b, 0.75); bd.translate(m.x, m.y, m.z); push(bd, o.band, bn, 0);
     for (let k = 0; k < 4; k++) { const f = new THREE.BoxGeometry(0.028 * s, 0.09 * s, 0.003 * s); f.translate(0, 0.045 * s, 0); f.rotateY(k * 0.8); f.applyQuaternion(q); const p0 = b.clone().add(V(Math.cos(k * 1.6) * 0.022 * s, 0, Math.sin(k * 1.6) * 0.022 * s)); f.translate(p0.x, p0.y, p0.z); push(f, o.feather, bn, 0); }
   },
+  // 高い冠（烏帽子の形を借りる）：頭の上へ高く、後ろへ反る黒い筒
+  eboshi({ R, s, hd, push }, o) {
+    const { HC } = hd, h = (o.h || 0.24) * s, base = HC.y + 0.04 * s, rings = [], N = 6, r0 = hd.radAt(base + 0.02 * s) + 0.01 * s;
+    for (let i = 0; i <= N; i++) { const t = i / N, y = base + t * h, w = lerp(r0, r0 * 0.55, t), d = lerp(r0 * 1.02, r0 * 0.35, Math.pow(t, 0.8)), zc = HC.z - 0.005 * s - t * t * 0.07 * s, ring = [];
+      for (let j = 0; j < 14; j++) { const th = j / 14 * Math.PI * 2; ring.push(V(HC.x + Math.cos(th) * w, y + (Math.sin(th) > 0 ? -0.01 * s * t : 0), zc + Math.sin(th) * d)); } rings.push(ring); }
+    const top = rings[N], cap = top.map((p) => p.clone().lerp(top.reduce((a, q) => a.add(q), V()).multiplyScalar(1 / top.length), 0.92)); rings.push(cap);
+    push(loft(rings), o.col, 'head');
+  },
+  // 裹頭：白い布で頭を大きく包む。上は膨らみ、下は口と顎を巻く（目だけが出る）
+  kato({ R, s, hd, push }, o) {
+    const { HC } = hd, r = hd.rad * 1.18, top = hd.top + 0.05 * s, y0 = HC.y + 0.025 * s, pts = [];
+    for (let i = 0; i <= 7; i++) { const a = i / 7 * Math.PI / 2; pts.push(new THREE.Vector2(Math.max(0.001, Math.cos(a) * r), y0 + Math.sin(a) * (top - y0))); }
+    const up = new THREE.LatheGeometry(pts.reverse(), 18); up.scale(1, 1, 1.08); up.translate(HC.x, 0, HC.z - 0.01 * s); push(up, o.col, 'head');
+    const lowP = [new THREE.Vector2(r * 0.98, HC.y - 0.03 * s), new THREE.Vector2(r * 1.02, HC.y - 0.09 * s), new THREE.Vector2(r * 0.82, HC.y - 0.16 * s), new THREE.Vector2(r * 0.6, HC.y - 0.2 * s)];
+    const lo = new THREE.LatheGeometry(lowP, 18); lo.scale(1, 1, 1.05); lo.translate(HC.x, 0, HC.z); push(lo, o.dark || o.col, 'head');
+    const tail = new THREE.BoxGeometry(0.1 * s, 0.22 * s, 0.012 * s); tail.translate(HC.x, HC.y - 0.12 * s, HC.z - r * 1.02); push(tail, o.col, 'head');   // 後ろに垂れる布
+  },
+  // 面：顔の全面を覆う。阿＝口が開く（暗い口）、吽＝口を閉じた一本の線
+  mask({ R, s, hd, push }, o) {
+    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.15 * s, y1 = HC.y + 0.07 * s, N = 7, M = 12, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.line), cm = new THREE.Color(0x5a1a1a);
+    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), rad = HS * lerp(0.72, 0.98, Math.sin(Math.min(1, t * 1.3) * Math.PI * 0.5)) + 0.016 * s;
+      for (let k = 0; k <= M; k++) { const a = lerp(-1.3, 1.3, k / M), x = HC.x + Math.sin(a) * rad, z = HC.z + Math.cos(a) * rad * 0.95 + (Math.abs(a) < 0.25 && t > 0.35 && t < 0.6 ? 0.012 * s : 0); P.push(x, y, z);
+        const eye = Math.abs(t - 0.62) < 0.07 && Math.abs(Math.abs(a) - 0.42) < 0.17, mouth = o.mouth === 'open' ? (t < 0.3 && t > 0.1 && Math.abs(a) < 0.4) : (Math.abs(t - 0.2) < 0.03 && Math.abs(a) < 0.4), brow = Math.abs(t - 0.78) < 0.05 && Math.abs(Math.abs(a) - 0.4) < 0.2;
+        (mouth ? (o.mouth === 'open' ? cm : c1) : eye || brow ? c1 : c0).toArray(C, C.length); } }
+    for (let i = 0; i < N; i++) for (let k = 0; k < M; k++) { const a = i * (M + 1) + k, b = a + 1, c = a + M + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, 'head');
+  },
+  // 髷：頭の頂に結った短い髷と結い紐
+  topknot({ R, s, hd, push }, o) {
+    const { HC } = hd, g = new THREE.CylinderGeometry(0.022 * s, 0.026 * s, 0.09 * s, 8); g.rotateX(-0.5); g.translate(HC.x, hd.top + 0.02 * s, HC.z - 0.02 * s); push(g, o.col, 'head');
+    const t = new THREE.TorusGeometry(0.028 * s, 0.008 * s, 4, 10); t.rotateX(Math.PI / 2 - 0.5); t.translate(HC.x, hd.top - 0.002 * s, HC.z - 0.005 * s); push(t, o.tie, 'head', 0);
+  },
+  // 胴（鎧の胴を借りる）：胸から腰の板。横の縅の筋（金）
+  armorDou({ R, s, push, weights }, o) {
+    const H0 = R.hips, sp = R.spine || H0, ch = R.chest || sp, uc = R.upperChest || ch, rings = [], N = 6, y0 = H0.y + 0.02 * s, y1 = lerp(ch.y, uc.y, 0.75);
+    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), w = lerp(0.165, 0.19, t) * s, d = lerp(0.125, 0.14, t) * s, ring = []; for (let j = 0; j < 18; j++) { const th = j / 18 * Math.PI * 2; ring.push(V(H0.x + Math.cos(th) * w, y, lerp(H0.z, uc.z, t) + 0.01 * s + Math.sin(th) * d)); } rings.push(ring); }
+    const g = loft(rings), n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.lace), c2 = new THREE.Color(o.dark);
+    for (let i = 0; i < n; i++) { const r = Math.floor(i / 18); (r % 2 ? c0 : (r === N ? c2 : c1)).toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3));
+    push(g, o.col, weights((p) => { if (p.y < sp.y) { const w = sm(H0.y, sp.y, p.y); return [['hips', 1 - w], ['spine', w]]; } const w = sm(sp.y, ch.y + 0.02 * s, p.y); return [['spine', 1 - w], [R.chest ? 'chest' : 'spine', w]]; }));
+  },
+  // 草摺：腰から腿へ段に開く 4 枚の板（前後左右）
+  kusazuri({ R, s, push, weights }, o) {
+    const H0 = R.hips, y0 = H0.y + 0.0 * s, L = 0.24 * s;
+    for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 - 0.62, a1 = a0 + 1.24, rings = []; for (let i = 0; i <= 3; i++) { const t = i / 3, y = y0 - t * L, r = lerp(0.17, 0.235, t) * s, ring = []; for (let j = 0; j <= 5; j++) { const a = lerp(a0, a1, j / 5); ring.push(V(H0.x + Math.cos(a) * r, y, H0.z + Math.sin(a) * r * 0.85)); } rings.push(ring); }
+      const g = loft(rings, false), n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.lace); for (let i = 0; i < n; i++) (Math.floor(i / 6) % 2 ? c1 : c0).toArray(cA, i * 3); g.setAttribute('color', new THREE.BufferAttribute(cA, 3));
+      const mid = (a0 + a1) / 2, sideX = Math.cos(mid), bone = Math.abs(sideX) < 0.5 ? null : ((sideX > 0) === (R.leftUpperLeg.x > H0.x) ? 'leftUpperLeg' : 'rightUpperLeg');
+      push(g, o.col, weights((p) => { const t = sm(y0, y0 - L, p.y); return bone ? [['hips', 1 - t * 0.7], [bone, t * 0.7]] : [['hips', 1]]; })); }
+  },
+  // 大袖：肩から上腕の外へ垂れる四角い板（上腕の骨。腕を下ろすと外側に来る）
+  osode({ R, s, push }, o) {
+    for (const side of ['left', 'right']) { const a = R[side + 'UpperArm'], b = R[side + 'LowerArm'], d = b.clone().sub(a).normalize(), up = V(0, 1, 0), fw = V().crossVectors(d, up).normalize(), rows = 4, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.lace), L = b.clone().sub(a).length() * 0.85, W = 0.13 * s;
+      for (let i = 0; i <= rows; i++) for (let j = 0; j <= 4; j++) { const t = i / rows, u = j / 4 * 2 - 1, p = a.clone().addScaledVector(d, -0.02 * s + t * L).addScaledVector(fw, u * W).addScaledVector(up, 0.075 * s + 0.02 * s * (1 - u * u) + 0.01 * s * t); P.push(p.x, p.y, p.z); (i % 2 ? c1 : c0).toArray(C, C.length); }
+      for (let i = 0; i < rows; i++) for (let j = 0; j < 4; j++) { const q = i * 5 + j; I.push(q, q + 5, q + 1, q + 1, q + 5, q + 6); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, side + 'UpperArm'); }
+  },
   // 子猫の頭巾の角：頭巾の頂に立つ尖り（少し後ろへ反る）
   hoodPeak({ R, s, hd, push }, o) {
     const { HC } = hd, r = o.r * s, h = o.h * s, g = new THREE.ConeGeometry(r, h, 10, 3); g.translate(0, h / 2, 0); g.scale(1, 1, 0.8); g.rotateX(-0.42); g.translate(HC.x, hd.top + 0.012 * s, HC.z - 0.035 * s); push(g, o.col, 'head');
   },
   // 顔の布：鼻の下から顎の下まで、顔の前を覆う曲面（頭の骨）
   faceCloth({ R, s, hd, push }, o) {
-    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.17 * s, y1 = HC.y - 0.055 * s;
+    const { HC, HS } = hd, rings = [], y0 = HC.y - 0.17 * s, y1 = HC.y - (o.hi != null ? o.hi : 0.055) * s;
     for (let i = 0; i <= 4; i++) { const t = i / 4, y = lerp(y0, y1, t), rad = HS * lerp(0.78, 0.98, Math.sin(t * Math.PI * 0.6)) + 0.012 * s, ring = [];
       for (let k = 0; k <= 14; k++) { const a = lerp(-1.45, 1.45, k / 14); ring.push(V(HC.x + Math.sin(a) * rad, y, HC.z + Math.cos(a) * rad * 0.95)); } rings.push(ring); }
     push(loft(rings, false), o.col, 'head');
