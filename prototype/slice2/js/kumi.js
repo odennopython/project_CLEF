@@ -95,7 +95,7 @@ const PARTS = {
   // 細い筒袖（腕の上に厚みを足す。半纏の袖）
   sodeTube({ R, s, push, weights }, o) {
     for (const side of ['left', 'right']) { const a = R[side + 'UpperArm'], b = R[side + 'LowerArm'], c = R[side + 'Hand'], d1 = b.clone().sub(a), d2 = c.clone().sub(b), L1 = d1.length(), L2 = d2.length(); d1.normalize(); d2.normalize();
-      const rings = [], N = 12, up = V(0, 1, 0);
+      const rings = [], N = 8, up = V(0, 1, 0);
       for (let i = 0; i <= N; i++) { const t = i / N * Math.min(1.9, o.len), onU = t <= 1, base = onU ? a.clone().addScaledVector(d1, t * L1) : b.clone().addScaledVector(d2, (t - 1) * L2), dd = onU ? d1 : d2, fw = V().crossVectors(dd, up).normalize(), u2 = V().crossVectors(fw, dd).normalize(), r = lerp(o.r0, o.r1, t / 1.9) * s * (1 + 0.15 * Math.exp(-Math.pow((t - 1) / 0.12, 2))), ring = [];
         for (let k = 0; k < 12; k++) { const th = k / 12 * Math.PI * 2; ring.push(base.clone().addScaledVector(u2, Math.sin(th) * r).addScaledVector(fw, Math.cos(th) * r)); } rings.push(ring); }
       const A0 = a.clone(), up1 = side + 'UpperArm', lo1 = side + 'LowerArm';
@@ -161,12 +161,12 @@ const PARTS = {
 function legWear({ R, s, push, weights }, o, prof, end, f) {
   const hipY = R.hips.y;
   for (const side of ['left', 'right']) {
-    const a = R[side + 'UpperLeg'], k = R[side + 'LowerLeg'], b = R[side + 'Foot'], sx = Math.sign(a.x - R.hips.x) || 1, rings = [], N = 18, L1 = k.clone().sub(a).length(), L2 = b.clone().sub(k).length(), T = L1 + L2;
+    const a = R[side + 'UpperLeg'], k = R[side + 'LowerLeg'], b = R[side + 'Foot'], sx = Math.sign(a.x - R.hips.x) || 1, rings = [], N = 12, L1 = k.clone().sub(a).length(), L2 = b.clone().sub(k).length(), T = L1 + L2;
     for (let i = 0; i <= N; i++) { const t = i / N * end, x = t * T, base = x <= L1 ? a.clone().lerp(k, x / L1) : k.clone().lerp(b, (x - L1) / L2), r = prof(t) * s, ring = [];
       const out = f.bulge ? sx * r * 0.18 * Math.sin(Math.min(1, t / 0.6) * Math.PI) : sx * r * 0.12 * t, bk = f.bulge ? -r * 0.12 * Math.sin(Math.min(1, t / 0.6) * Math.PI) : 0, yTop = i === 0 ? 0.04 * s : 0;
-      for (let j = 0; j < 18; j++) { const th = j / 18 * Math.PI * 2; ring.push(V(base.x + out + Math.cos(th) * r, base.y + yTop, base.z + bk + Math.sin(th) * r * (f.pleat ? 0.9 : 1))); } rings.push(ring); }
+      for (let j = 0; j < 14; j++) { const th = j / 14 * Math.PI * 2; ring.push(V(base.x + out + Math.cos(th) * r, base.y + yTop, base.z + bk + Math.sin(th) * r * (f.pleat ? 0.9 : 1))); } rings.push(ring); }
     const g = loft(rings), up1 = side + 'UpperLeg', lo1 = side + 'LowerLeg', kY = k.y;
-    if (f.folds) { const n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = c0.clone().multiplyScalar(0.62); for (let i = 0; i < n; i++) { const j = i % 18, d = Math.abs(((j * f.folds / 18) % 1) - 0.5), cc = d > 0.44 ? c1 : c0; cc.toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3)); }   // 襞の筋（暗い線）
+    if (f.folds) { const n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = c0.clone().multiplyScalar(0.62); for (let i = 0; i < n; i++) { const j = i % 14, d = Math.abs(((j * f.folds / 14) % 1) - 0.5), cc = d > 0.44 ? c1 : c0; cc.toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3)); }   // 襞の筋（暗い線）
     push(g, o.col, weights((p) => { if (p.y > a.y - 0.04 * s) { const w = sm(a.y - 0.04 * s, a.y + 0.05 * s, p.y); return [[up1, 1 - w * 0.6], ['hips', w * 0.6]]; } const w = sm(kY - 0.05 * s, kY + 0.07 * s, p.y); return [[lo1, 1 - w], [up1, w]]; }));
     if (o.wrap) { const r0 = rings[N]; const band = []; for (let m = 0; m < 3; m++) band.push(r0.map((p) => { const c = p.clone(); c.y += (m - 3) * 0.026 * s; const ctr = b.clone().lerp(k, 0.06 + (3 - m) * 0.06); ctr.y = c.y; return ctr.clone().add(c.sub(ctr).multiplyScalar(0.96)); }));
       push(loft(band), o.wrap, lo1, 0); }
