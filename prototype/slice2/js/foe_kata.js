@@ -107,11 +107,16 @@
   // ───────── 第 1 段の置き場（docs/140 §6.2 の仮置き）：stages.js の組を差し替える（?moves=0 なら差し替えない） ─────────
   //   キー＝ステージの番号、値＝{ 組の番号（0 始まり）: 置き換える foes の配列の上書き }。foes の各行は stages.js と同じ書き方に kata・arrive・team を足せる。
   //   承（新しい得物を単体・遅めの tempo）→ 転（別の句・来かた・連携）→ 試練で混ぜる。各ステージの組1・2・6・10・ボスは触らない（導入・遊びの型・解放・ボス）
+  // 承（初出の単体）は、結の大技（E.big）もその型の句にする＝まだ見せていない型を大技で先に出さない
   const PLACE = {
-    2: { 2: { foes: [{ b: 'nito', ov: { tempo: 1.12, dmg: 1.2 }, arrive: 'front', side: 1, look: 'nekoS', kata: ['i_cross'] }] },   // 承：二刀を単体で、交差の二連だけ
+    // S6 影追いの石段（遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
+    6: { 3: { foes: [{ b: 'yari', ov: { tempo: 1.14, dmg: 1.1, big: ['ytsuki'] }, arrive: 'front', side: 1, look: 'asagi', kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
+         5: { foes: [{ b: 'naginata', ov: { tempo: 1.12, dmg: 1.15, big: ['nhasso'] }, arrive: 'front', side: -1, look: 'moegi', kata: ['n_hasso', 'n_kiri'] }] },   // 承：薙刀を単体で、八相の振り下ろしと下段からの斬り上げ（大回しは S3 で初めて）
+         7: { team: 'handoff', foes: [{ b: 'teiso', ov: { tempo: 1.02, dmg: 1.05, brk: 0.7 }, arrive: 'front', side: 1, look: 'asagi' }, { b: 'teiso', ov: { tempo: 1.02, dmg: 1.05, brk: 0.7 }, arrive: 'front', side: -1, look: 'suzume' }] } },   // 受け渡し（初出）：石段番の棒の交互打ち
+    2: { 2: { foes: [{ b: 'nito', ov: { tempo: 1.12, dmg: 1.2, big: ['nicross', 'nicross2'] }, arrive: 'front', side: 1, look: 'nekoS', kata: ['i_cross'] }] },   // 承：二刀を単体で、交差の二連だけ
          4: { foes: [{ b: 'kodachi', ov: { tempo: 1.1, dmg: 1.3 }, arrive: 'drop', side: -1, look: 'nekoG', kata: ['k_kyo1', 'k_age'] }] },   // 転：小太刀（虚 → 本）が軒から降りる
          8: { team: 'otori', foes: [{ b: 'nito', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', side: -1, look: 'nekoB', kata: ['i_cross', 'i_hasami', 'i_sanren'] }, { b: 'kodachi', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', look: 'nekoG', kata: ['k_kyo1', 'k_tobi', 'k_hop'] }] } },   // 試練：二刀と小太刀の混ぜ（囮）
-    3: { 2: { foes: [{ b: 'yari', ov: { tempo: 1.12, dmg: 1.2 }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：槍を単体で、一突きだけ
+    3: { 2: { foes: [{ b: 'yari', ov: { tempo: 1.1, dmg: 1.2 }, arrive: 'front', side: 1, kata: ['y_tsuki', 'y_ren'] }] },   // 転：槍（S6 で一突きを見た後）の連突き（数の予兆）
          4: { foes: [{ b: 'yari', ov: { tempo: 1.05, dmg: 1.3 }, arrive: 'flank', kata: ['y_yoko', 'y_ren', 'y_harai'] }] },   // 転：並走の横突きから、連突き
          7: { foes: [{ b: 'naginata', ov: { tempo: 1.1, dmg: 1.35 }, arrive: 'rise', kata: ['n_mawashi', 'n_kiri'] }] } },   // 承：薙刀が橋の下から上がる（大回し）
     4: { 2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint'], kataAdd: true }] },   // 偽の振りかぶり（杖）

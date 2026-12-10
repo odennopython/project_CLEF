@@ -202,7 +202,7 @@ const kataE = (E, ids, add) => { if (!KT || !ids || !ids.length) return E; const
   if (add) { for (const b of ['close', 'near', 'mid', 'far']) if (L[b] && E[b]) E[b] = E[b].concat(L[b].filter((p) => p[0] !== 'approach')); return Object.assign(E, { kata: ids.slice() }); }
   delete E.close; return Object.assign(E, L, { kata: ids.slice() }); };   // 型の並び → 距離ごとの技の表（問いの close・far などの上書きより後に置く）
 const placeSets = (def) => { const PL = KT && !def.ring && !def.dojo && KT.PLACE[def.n]; if (!PL) return def;   // 第 1 段の置き場（docs/140 §6.2 の仮置き）：stages.js の組を差し替える
-  return Object.assign({}, def, { sets: def.sets.map((st, i) => (PL[i] ? Object.assign({}, st, { foes: PL[i].foes.map((f) => Object.assign({ q: 'none' }, f)), team: PL[i].team || null, min: PL[i].team ? 2 : st.min, solo: PL[i].foes.length === 1 && !PL[i].mob, eb: 1 }) : st)) }); };
+  return Object.assign({}, def, { sets: def.sets.map((st, i) => (PL[i] ? Object.assign({}, st, { foes: PL[i].foes.map((f) => Object.assign({ q: 'none' }, st.foes[0] && st.foes[0].sc ? { sc: st.foes[0].sc } : {}, f))   /* sc：ステージの地形の倍（S6 の下り坂の間など）は置き換えても残す */, team: PL[i].team || null, min: PL[i].team ? 2 : st.min, solo: PL[i].foes.length === 1 && !PL[i].mob, eb: 1 }) : st)) }); };
 // ───────────────────────── 勢い（docs/62 §3 の v002 の仕組みを移した。docs/78 §11） ─────────────────────────
 // 段 0..4＝鈍・研・冴・閃・凪。弾き・見切り・斬りの連続で溜まり、被弾で 1 段落ちる。変わるのは「世界の流れの速さ（R.cfg.tierSpeed）・音（audio.js が段を読む）・光と風」だけ。
 // **規則には触れない**（反応の窓・予兆の長さ・相手の技の間は段で変えない）。模擬の出来事を外から読むだけなので、makeSim の結果は勢いの有無で変わらない。
@@ -254,7 +254,7 @@ function makeSim(o) {
   const dirPE = () => { const dx = En.x - P.x, dz = En.z - P.z, d = Math.hypot(dx, dz) || 1e-6; return { x: dx / d, z: dz / d, d }; };
   S.dirPE = dirPE;
   const tween = (a, tx, tz, dur, ease, pass) => { const hw = C.roadW / 2; tx = clamp(tx, -hw, hw); a.tw = { fx: a.x, fz: a.z, tx, tz, t0: S.gt, dur: Math.max(0.01, dur), ease: ease || smooth, pass: !!pass }; };
-  const setMode = (m, dur) => { if ((m === 'stalk' || m === 'open' || m === 'retreat') && dur) dur *= (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);   /* 凪の中は相手が間を取れない（NAGI.pace） */   /* 風（docs/93 §4.3）：構え合いの間＝次の技までの間を ×(1−0.25·along)。予兆の長さと窓は変えない */ S.mode = m; if (m === 'staggered') S.hoAt = 0; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk') { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; S.grun = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
+  const setMode = (m, dur) => { if ((m === 'stalk' || m === 'open' || m === 'retreat') && dur) dur *= (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);   /* 凪の中は相手が間を取れない（NAGI.pace） */   /* 風（docs/93 §4.3）：構え合いの間＝次の技までの間を ×(1−0.25·along)。予兆の長さと窓は変えない */ if (S.mode === 'staggered' && !S.hoAt && (m === 'retreat' || m === 'retreatStart' || m === 'stalk' || m === 'open')) S.hoNext = 1;   /* 受け渡し：差が斬りの後の構え直しで終わった時も、待ち手が前へ出る（docs/140 §3.5） */ S.mode = m; if (m === 'staggered') S.hoAt = 0; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk') { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; S.grun = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
   const slow = (freeze, dur, k) => { S.freezeUntil = Math.max(S.freezeUntil, S.rt + freeze); S.slowUntil = Math.max(S.slowUntil, S.rt + freeze + dur); S.slowScale = k; S.slowDur = dur; };   // slowDur：戻りの緩急（step）が使う
   // 斬れる時＝差・技の後の隙・退き。ただし相手が身を固めている間（guardUntil：3 太刀を入れた直後、退きの出がかり、弾き返した直後）は斬れない＝斬りは刃ごと弾かれる（旧作の値。kaze では置いたまま読まれていなかった）。
   //   旧は「3 太刀の後は相手が離れて空振り」で差を閉じていたが、斬りが相手を追うようになった（docs/78 §11）ので、差を閉じる役は「身を固める」に移した＝届かない空振りは、かわされた時と遠すぎる時だけ
@@ -746,6 +746,7 @@ function makeSim(o) {
     if (m === 'open' && gt >= S.modeUntil) { if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap) startSwap(); else if (r() < E.away * 0.8 && !(S.M && (S.M.guard || S.M.type === 'iai'))) setMode('retreatStart', 0); else setMode('stalk', stalkT(0.4 + r() * 0.5)); }
     if (S.mode === 'retreatStart') { const sd = (r() - 0.5) * E.hop, f2 = awayDir(f); tween(En, En.x + f2.x * E.hop - f2.z * sd, En.z + f2.z * E.hop + f2.x * sd, 0.38); setMode('retreat', 0.42); }
     if (m === 'retreat' && gt >= S.modeUntil) { if (S.queue.length) nextToken(); else if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap) startSwap(); else setMode('stalk', stalkT(0.4 + r() * 0.5)); }
+    if (S.hoNext) { S.hoNext = 0; if (S.G && TEAM.handoff && (FT[actEi()] || {}).team === 'handoff' && !(S.M && S.M.guard) && (m === 'retreat' || m === 'stalk' || m === 'open') && handoff()) return; }
     if (m === 'staggered' && S.G && TEAM.handoff && (FT[actEi()] || {}).team === 'handoff' && !S.hoAt && gt >= S.modeUntil - TEAM.handoff.lead && !(S.M && S.M.guard)) { S.hoAt = gt; if (handoff()) return; }
     if (m === 'staggered' && gt >= S.modeUntil) { S.pendingGap = 0; if (S.M && S.M.type === 'duo' && S.M.mem[1 - S.M.cur].alive && r() < S.M.swap * 0.6) startSwap(); else if (r() < E.away && !(S.M && S.M.type === 'iai')) setMode('retreatStart', 0); else setMode('stalk', 0.3 + r() * 0.3); }
     if (m === 'broken' && gt >= S.modeUntil) { En.B = 62; setMode('retreatStart', 0); emit('recovered'); }
@@ -1099,8 +1100,8 @@ function makeSim(o) {
   }
   // 受け渡し（docs/140 §3.5）：番の差の終わり lead 秒前に、画の縁の待ち手が前へ出て、構え直しを短くして予兆を始める。差の中で欲張って斬り続けると、前へ出た相手に受けられる
   function handoff() {
-    const G = S.G; if (!G) return false; const alive = G.mem.filter((w, i) => w.alive && i !== G.cur && !w.tw && inView(w.x, w.z)); if (!alive.length) return false;
-    const old = G.mem[G.cur], nw = alive[Math.floor(rw() * alive.length)]; saveM(old); modEnd(); G.cur = G.mem.indexOf(nw); loadM(nw);
+    const G = S.G; if (!G) return false; const alive = G.mem.filter((w, i) => w.alive && i !== G.cur && !w.back), vis = alive.filter((w) => inView(w.x, w.z)), pool = vis.length ? vis : alive; if (!pool.length) return false;   // 画に居る待ち手を先に。居なければ縁の待ち手（前へ滑り込んで画に入ってから予兆＝trySwap と同じ）
+    const old = G.mem[G.cur], nw = pool[Math.floor(rw() * pool.length)]; saveM(old); modEnd(); G.cur = G.mem.indexOf(nw); loadM(nw);
     old.nextSt = S.gt + 0.4; old.ph = 'edge'; old.side = -(Math.sign(wrap(Math.atan2(nw.x - P.x, nw.z - P.z) - Math.atan2(old.x - P.x, old.z - P.z))) || 1);
     { const c = camP(), sg = Math.sign(wrap(Math.atan2(En.x - P.x, En.z - P.z) - c.yaw)) || 1, R1 = clamp(S.E.pref || 3, 2.8, 3.6), a = c.yaw + sg * 0.3; tween(En, P.x + Math.sin(a) * R1, P.z + Math.cos(a) * R1, MOBR.stepIn, easeOut); }
     setMode('turn', MOBR.stepIn + TEAM.handoff.regard); G.lastTurn = S.gt; G.stat.swaps++; G.stat.handoffs = (G.stat.handoffs || 0) + 1; G.nextSwap = S.gt + MOBR.stepIn + 3;
