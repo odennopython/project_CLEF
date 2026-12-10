@@ -26,7 +26,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
       return { rows: b.querySelectorAll('.rw, .pnl').length, lead: (b.querySelector('.lead') || {}).textContent || '', own: (b.querySelector('.own') || {}).textContent || '', hero: (b.querySelector('.hero .nm') || {}).textContent || '', unknown: (b.textContent.match(/？？？/g) || []).length, go: [...L.querySelectorAll('.kz-bar button')].map((x) => x.textContent.trim()) }; });
     const went = await clickText(p, '^\\s*鍛冶場', '.kz-sw:not(.out)'); await p.waitForTimeout(800); const onForge = await p.evaluate(() => !!document.querySelector('.kz-fg:not(.out)'));
     await p.evaluate(() => { for (let i = 0; i < 2; i++) { const s = [...document.querySelectorAll('#ui > .kz-sheet')].pop(); if (s && s._back) s._back(); } }); await p.waitForTimeout(900); const s1 = await st(p);
-    log('list_fresh', { f, went, onForge, home: s1.home, ok: f.rows === 0 && (f.lead === '' || /鍛冶場で刀を打つと/.test(f.lead)) && /1\s*\/\s*35/.test(f.own) && /無銘/.test(f.hero) && f.unknown === 0 && went && onForge && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
+    log('list_fresh', { f, went, onForge, home: s1.home, ok: f.rows === 0 && (f.lead === '' || /鍛冶場で刀を打つと/.test(f.lead)) && /^所持\s*1$/.test(f.own.trim()) && /無銘/.test(f.hero) && f.unknown === 0 && went && onForge && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   const forge = async (k, re, n) => step(k, async () => { const s0 = await st(p);
     if (s0.home === 'home') { if (!await clickText(p, '鍛冶場', '.kz-home')) throw new Error('ホームに「鍛冶場」の入口が無い'); await p.waitForTimeout(900); }
     if (!await clickText(p, re, '.kz-sheet:not(.out)')) throw new Error('打つボタン（' + re + '）が無い');
