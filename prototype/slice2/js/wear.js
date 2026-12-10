@@ -22,7 +22,8 @@ let GW = null, gwId = 0; const gwWait = new Map();
 function grimeWork(D, TWp, THp, H0, py, s, k, sd, row, col, hy) {
   if (GW === false) return Promise.resolve(null);
   try { if (!GW) { GW = new Worker(new URL('./grime_worker.js', import.meta.url), { type: 'module' }); GW.onmessage = (ev) => { const m = ev.data, f = gwWait.get(m.id); if (f) { gwWait.delete(m.id); f(m.err ? null : new Uint8ClampedArray(m.D)); } }; GW.onerror = () => { GW = false; for (const f of gwWait.values()) f(null); gwWait.clear(); }; } } catch (e) { GW = false; return Promise.resolve(null); }
-  const id = ++gwId, cp = D.slice(); return new Promise((res) => { gwWait.set(id, res); GW.postMessage({ id, D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); });
+  // 読めない・落ちた（error）・返事が無い（8 秒）時は null＝呼び手が段に分けてその場で描く（?gw=0 と同じ道）。以後は Worker を使わない
+  const id = ++gwId, cp = D.slice(); return new Promise((res) => { const to = setTimeout(() => { if (gwWait.delete(id)) { GW = false; res(null); } }, 8000); gwWait.set(id, (v) => { clearTimeout(to); res(v); }); try { GW.postMessage({ id, D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); } catch (e) { gwWait.delete(id); clearTimeout(to); GW = false; res(null); } });
 }
 // 合羽の跡。c：絵の 2D 文脈、k：強さ（主人公 1、相手 0.55）。表（0〜H0）と裏（H0 より下）
 function* grimePoncho(c, key, geo, hemY, H0, py, TWp, THp, k, mode) {   // 生成器（docs/127）：画素の段を 16 段ごとに yield する。続けて回せば前と同じ一筆（乱数の順も同じ）。分けて回せば何コマかに散らせる
