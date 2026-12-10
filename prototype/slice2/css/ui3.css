@@ -72,3 +72,18 @@ html.u3 .kz-show .cell.dup.on{opacity:.64}
 html.u3 .mt-res .ttl .w,html.u3 .mt-res .acts .home,html.u3 .stclear .kz-learn .h{text-shadow:0 0 2px rgba(var(--ink-rgb),.95),0 1px 4px rgba(var(--ink-rgb),.9),0 0 18px rgba(var(--ink-rgb),.8)}
 /* 鍛冶場の「出る割合を見る」：押す物と分かる形、触れる高さ 44（審査ガイドライン 3.1.1 の入口。docs/129 §8） */
 html.u3 .kz-fg .rates .more{display:inline-flex;align-items:center;min-height:44px;margin-top:6px;padding:0 14px;border-radius:var(--btn-r);border:1px solid rgba(var(--paper-rgb),.4);font-size:var(--fs-sub);color:var(--t1)}
+
+/* ── 3 周目（docs/129 §10） ── */
+/* 負けの成長の 1 行は「Lv 8」と「玉鋼 +6」だけ（経験値・次の Lv まで・玉鋼の今の量は出さない） */
+html.u3 .mt-res.lose .line3 .row.xp,html.u3 .mt-res.lose .line3 .nx,html.u3 .mt-res.lose .line3 .row.tm .v{display:none}
+html.u3 .mt-res.lose .line3{gap:6px 20px}
+html.u3 .mt-res.lose .line3 .row.tm .ft{font-family:var(--f-sys);font-size:var(--fs-body);font-weight:600;color:var(--gold)}
+/* 章の札：題の後ろの暗がりを濃く・広く（明るい夕空でも地名が 3:1。画面全体は覆わない。P2 の ::before を強めるだけ） */
+html.u3 .kz-card .ttl::before{inset:-44px -40px -56px -48px;background:radial-gradient(ellipse 50% 50% at 50% 48%,rgba(var(--ink-rgb),.74) 0%,rgba(var(--ink-rgb),.5) 52%,rgba(var(--ink-rgb),0) 100%)}
+/* 押した時：前の「半透明＋右へ 2px」（.kz .press.down）と 2 重にしない。主は暗く 1px 沈む、副は地が明るむ。transition は足さない（.rise の入りの動き 0.7〜0.9 秒を消さないため） */
+html.u3 .kz-home .primary.down,html.u3 .kz-pause .primary.down,html.u3 .kz-lose .again.down,html.u3 .mt-res .acts .main.down,html.u3 .kz-bar .go.down,html.u3 .kz-fg .strike .hit.main.down,html.u3 .kz-dojo .tq .acts .try.down,html.u3 .kz-show .res .bar .go.down{opacity:1;filter:brightness(.84);transform:translateY(1px)}
+html.u3 .kz-fg .strike .hit:not(.main).down,html.u3 .mt-res .acts .sub.down,html.u3 .kz-dojo .tq .acts .watch.down,html.u3 .kz-pause .rows>button:first-child.down,html.u3 .kz-sel .detail .cps button.down,html.u3 .kz-fg .rates .more.down{opacity:1;background:rgba(var(--paper-rgb),.16);transform:translateY(1px)}
+/* ホーム：字の段に揃える（Lv・ステージ 3＝補足、地名＝本文）。空の上の数は影を 2 重に */
+html.u3 .kz-home .stat .l,html.u3 .kz-over .n,html.u3 .kz-over .tm{font-size:var(--fs-sub)}
+html.u3 .kz-over .t{font-size:var(--fs-body)}
+html.u3 .kz-home .stat .num,html.u3 .kz-home .stat .tama{text-shadow:0 0 2px rgba(var(--ink-rgb),.9),0 1px 6px rgba(var(--ink-rgb),.8)}
