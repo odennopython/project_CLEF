@@ -10,6 +10,7 @@ export const STAGE2 = STAGE === '2';   // ステージ2「西日の通り」（�
 export const STAGE4 = STAGE === '4';   // ステージ4「灯の消える街」（再開発の足場と高架・夜の雨と強風。区画は最初から 'night'、風は 0.6 から。docs/78 §36）
 export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（河川敷と鉄橋・宵〜一番星。区画は夕方のまま、宵への進みは stage3.js が EVE で動かす。docs/78 §35）
 export const STAGE5 = STAGE === '5';   // ステージ5「防波堤と灯台」（海沿いの防波堤・深夜の嵐→台風の眼→朝焼け。世界は防波堤に置き換え、時の進みは stage5.js が EVE と空で動かす。docs/78 §37）
+export const STAGE6 = STAGE === '6';   // ステージ6「山の手の石段」（docs/137 §3）：夕日は後ろ（山の側）の低い所。空はその場で描く（焼いた空は日が前の物）
 export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE4 || STAGE5;   // 風で揺れる物（aSw）を描く
 export const DEC0 = (() => { try { return window.RIDE.query.get('dec') === '0'; } catch (e) { return false; } })();   // docs/121 A-13：?dec=0 で前（路面の貼り絵を葉の切り抜きで描く）
 export const KAS0 = (() => { try { return window.RIDE.query.get('kasure') === '0'; } catch (e) { return false; } })();   // docs/121 B-28：?kasure=0 で前（白線・貼り絵のかすれを四角で描く／水たまりの縁を画素の段のまま切る）
@@ -18,7 +19,7 @@ export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
 const Qn = (k, d) => { try { const q = window.RIDE.query; return q && q.has(k) ? +q.get(k) : d; } catch (e) { return d; } };   // 確かめ用の上書き（?sunel=40 など）
-export const SUN_AZ = (NOON ? Qn('sunaz', -52) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : 6.5) * Math.PI / 180;
+export const SUN_AZ = (NOON ? Qn('sunaz', -52) : STAGE === '6' ? Qn('sunaz', 172) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : STAGE === '6' ? Qn('sunel', 9) : 6.5) * Math.PI / 180;   // 6：日は後ろ、わずかに右
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）
@@ -356,7 +357,7 @@ vec3 swayCore(vec4 s, vec3 p, float t, float L){
 }`;
 const VERT = /* glsl */`
 attribute float aE;
-varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;${TR_ON ? ' varying float vTH;' : ''}
 ${GLSL_BEND}
 #ifdef SWAY
 attribute vec4 aSw;
@@ -370,7 +371,7 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
   vLeaf = (aSw.x > 0.0 && aSw.y >= 40.0 && aSw.y < 60.0) ? clamp((uWindLvl - 0.15) / 0.85, 0.0, 1.0) : 0.0;   // 木と草の葉のちらつき（下の FRAG）
 #endif
-  vW = w.xyz;
+  vW = w.xyz;${TR_ON ? ' vTH = terrH(w.z + tAnc);' : ''}
   vec3 nw = mat3(modelMatrix) * normal; float nl = dot(nw, nw);
   vN = nl > 1e-12 ? nw * inversesqrt(nl) : vec3(0.0, 1.0, 0.0);   // 長さ 0 の法線で NaN を出さない（docs/89 R-1：NaN がブルームの縮小で黒い円に広がった）
   gl_Position = projectionMatrix * viewMatrix * vec4(bendW(w.xyz), 1.0);
@@ -381,7 +382,7 @@ uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uni
 uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite, uTanz;
 uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
-varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;
+varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;${TR_ON ? ' varying float vTH; uniform float uShadeH;' : ''}
 uniform float uWindLvl;   // ステージ3の川面が読む（風の強さ）
 // 手応えの光：刃の光の帯と火花が、近くの路面と壁を照らす（点光源2つ。距離の二乗で減衰、半径 uFxRad で 0）
 vec3 fxLight(vec3 p, vec3 n){ vec3 o = vec3(0.0);
@@ -592,7 +593,7 @@ void main(){
 #ifdef NOON
   sh *= cloudShade(vW);
 #endif
-#ifdef FOLIAGE
+${TR_ON ? '  sh *= 1.0 - smoothstep(uShadeH - 1.2, uShadeH + 1.2, vW.z + 0.45 * max(0.0, -vW.x - 14.0));   // 高低差のステージ：後ろの尾根の影の縁（uShadeH＝縁の世界の z。それより後ろ＝山の側は影。docs/137 §3.4）\n' : ''}#ifdef FOLIAGE
   float lit = sh * (0.35 + 0.35 * smoothstep(-0.6, 0.6, ndl));
   if (uTex > 0.5 && vE > 0.5) {   // 樹冠の塊の明暗（手描きの面の分け、docs/88 案2）：丸い法線から 3 つの面（陰・中・光）を柔らかい縁で分け、縁は筆の面ほどの大きさでゆらす。陰は涼しい緑、光の面は黄みの明かり、下は暗がり
     vec2 cq = vW.xz * 0.18 + vec2(vW.y * 0.14, vW.y * 0.09);
@@ -761,6 +762,7 @@ void main(){
   col += alb * em * uEmis;
   col += alb * fxLight(vW, n);
   col *= uWorldExpo;
+${TR_ON ? '  col *= mix(vec3(0.6, 0.66, 0.92), vec3(1.0), 1.0 - smoothstep(uShadeH - 1.2, uShadeH + 1.2, vW.z + 0.45 * max(0.0, -vW.x - 14.0)));   // 山の影の中は空の青だけ。谷側（−x）ほど影は前へ長く伸びる（尾根が谷側で高い）＝縁が画を斜めに横切る（日の残る高さの縁を読めるように。docs/137 §3.4）' : ''}
   col = applyFog(col, vW);
   col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, uWorldSat);
   if (uDbg > 0.5) {  // 検査用：R=日向(影の外かつ光へ向く) G=距離 B=発光
