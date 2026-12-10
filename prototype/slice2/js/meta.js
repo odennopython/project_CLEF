@@ -122,7 +122,8 @@
   const RUN = M.run = { xp: 0, tama: 0, kills: 0, bonus: 0, by: {}, lv0: P.lv, xp0: P.xp, ms: [] };
   const runReset = () => { RUN.xp = 0; RUN.tama = 0; RUN.kills = 0; RUN.bonus = 0; RUN.by = {}; RUN.lv0 = P.lv; RUN.xp0 = P.xp; RUN.ms = []; };
   M.runReset = runReset;
-  function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
+  const RUNWHY = /^(kill|first|clear|layer|layerBest|ring|mile|sword:)/;   // 結果の「今回の獲得」に数える理由（戦いから来た物だけ。購入・テスト購入・鍛冶の返し・開発者は数えない）
+  function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { if (!RUNWHY.test(why || '')) return; RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
   if (R.bus && R.bus.on) {
     R.bus.on('k', (ev) => { if (!ev || ev.type !== 'finish') return; const C = R.combat, S = C && C.sim && C.sim(), F = C && C.FIGHTS; if (!S || !F) return;
       const f = F[S.ei]; RUN.kills++; if (ev.grade) RUN.bonus++;
@@ -179,7 +180,7 @@
     setGauge(st.querySelector('.mt-g'), fracOf(lv, P.xp));
     st.querySelector('.tm b').textContent = fmt(P.tama); };
   M.statusEl = () => { const st = $('div', 'mt-st', `<div class="lv"><span class="k">Lv</span><span class="lvn"></span></div>${gaugeHtml()}<div class="nx"></div>`);
-    const tm = $('button', 'tm', '<span class="k">玉鋼</span><b></b><span class="add" aria-hidden="true"></span>'); tm.type = 'button'; tm.setAttribute('aria-label', '玉鋼を買う');
+    const tm = $('button', 'tm', '<span class="k">玉鋼</span><b></b><span class="add" aria-hidden="true"></span>'); tm.type = 'button'; tm.setAttribute('aria-label', UI4 ? '玉鋼の購入' : '玉鋼を買う');
     tm.addEventListener('pointerdown', (e) => { e.stopPropagation(); tm.classList.add('down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => tm.addEventListener(k, () => tm.classList.remove('down')));
     tm.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); sfx('ui_move'); hap(); M.openShop(); });
     st.appendChild(tm); stEls.add(st); stDraw(st); return st; };
@@ -225,7 +226,7 @@
       const up = s.lv1 > s.lv0, hero = kind === 'clear', lvc = `<span class="lvc"><span class="k">${LB('grow', 'Lv')}</span><span class="lvn">${s.lv0}</span></span>`;
       const xp = '<span class="row xp"><span class="k">' + LB('grow', '経験値') + '</span><b class="v">+0</b></span>', tm = `<span class="row tm"><span class="k">${LB('tama', '玉鋼')}</span><b class="v">${fmt(s.tama1 - s.tama)}</b>${hero && !up ? '' : `<span class="ft">+${fmt(s.tama)}</span>`}</span>`;
       h = (hero ? `<div class="hero3">${up ? `<span class="k">${LB('grow', 'Lv')}</span><span class="lvn">${s.lv0}</span>` : `<span class="k">${LB('tama', '玉鋼')}</span><b class="gain">+${fmt(s.tama)}</b>`}</div>` : '')
-        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? `<span class="lvc only"><span class="k">${LB('grow', '経験値')}</span></span>` : lvc}${gaugeHtml()}</div><div class="g4r">${tm}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
+        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? `<span class="lvc only"><span class="k">${R.icons.tag('grow', '経験値')}</span></span>` : lvc.replace(LB('grow', 'Lv'), R.icons.tag('grow', '経験値'))}${gaugeHtml()}</div><div class="g4r">${tm.replace(LB('tama', '玉鋼'), R.icons.tag('tama', '玉鋼'))}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
           : `<div class="line3">${hero && up ? '' : lvc}${xp}<span class="nx"></span>${tm}</div>${gaugeHtml()}`) + `<div class="sub"><span class="stat"></span></div><div class="by"></div><div class="want"></div>`; }
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el); if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);
@@ -266,7 +267,7 @@
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
   const AFTER = 'kazekiri.meta.after';
   function acts(el, s, n, ring) {
-    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && (S.after ? S.after(n | 0) : S.defs[(n | 0) + 1]));
+    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !!S && (S.last ? (n | 0) === S.last() : !(S.defs && S.defs[(n | 0) + 1]));   /* 最後＝遊ぶ順の表の最後のステージだけ（作りかけを ?stage でクリアしても最後にしない。docs/143 §2） */
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
     const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
@@ -321,12 +322,12 @@
   const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
   // docs/125 §14：Web は買えないので、買う列を出さない（押すと「準備中」になるボタンを 4 つ並べない）。「準備中」は 1 行だけ。アプリは StoreKit の値段。開発者モードは仮の値段で試せる
   M.openShop = (from) => { const H = R.home; if (!H || !H.sheet) return false;
-    const { body } = H.sheet('shop', 'mt-shop', '玉鋼を買う', from, { back: '戻る' });
+    const { body } = H.sheet('shop', 'mt-shop', UI4 ? '玉鋼の購入' : '玉鋼を買う', from, { back: '戻る' });   // 見出しは名詞（docs/141 D-2）
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), webT = !store && !dev, sell = store || dev || webT;   // webT：ブラウザの試し（無料）
     const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
-    const msg = $('p', 'msg' + (dev && !store ? ' dev' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
+    const msg = $('p', 'msg' + (dev && !store ? ' dev' : '') + (webT && UI4 ? ' top' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : UI4 ? 'ブラウザ版はテスト購入（無料）です。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
     for (const pk of PACKS) {
       const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
@@ -340,15 +341,18 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
         b.disabled = true; const h0 = b.innerHTML; b.innerHTML = UI4 ? '<span>処理中</span>' : '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
+          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok');
+            if (webT && UI4) { let g = have.querySelector('.gain'); if (!g) { g = $('span', 'gain', ''); have.appendChild(g); } g.textContent = `+${fmt(res.tama)}`; g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); }   // Web：テスト購入の注記は消さず、増えた数は残高の横に（統括、docs/135 §13）
+            else { msg.className = 'msg got'; msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`; }
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
-          else { msg.className = 'msg warn'; msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
+          else { msg.className = 'msg warn' + (webT && UI4 ? ' top' : ''); msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
     // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
-    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? 'テスト購入' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
+    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = webT ? '無料' : priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>${webT ? (UI4 ? 'テスト購入する' : 'テスト購入') : UI4 ? '購入する' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     if (R.cont && R.cont.shopRow) { try { R.cont.shopRow(list); } catch (e) { console.error('[cont] shopRow', e); } }   // 続きの品（js/cont.js、docs/134）：同じ列の最後に 1 行
-    body.appendChild(list); body.appendChild(msg);
+    if (webT && UI4) { const c = list.querySelector('.pk.cont'); if (c && !c.querySelector('.buy')) c.appendChild($('span', 'na', 'アプリ版のみ')); }   // 続きの品は Web では売らない（cont.js）。押せない事を値段の欄で言う（docs/136 の 5）
+    if (webT && UI4) { body.appendChild(msg); body.appendChild(list); } else { body.appendChild(list); body.appendChild(msg); }   // Web：テスト購入の断りと結果は、玉鋼の数のすぐ下（数が増えるのと同じ所で読める）
     if (store) { body.appendChild(spent); if (!UI3) body.appendChild($('p', 'note', '買った玉鋼に期限はありません。')); }
     else if (dev) body.appendChild($('p', 'note', '値段は仮です。'));
     return true; };

@@ -63,7 +63,8 @@
     if (!forgeOpen()) return { ok: false, why: 'lock' };
     const cost = n === 10 ? RULE.ten : RULE.one; if (tama() < cost) return { ok: false, why: 'tama', need: cost - tama() };
     let ok = false; try { ok = M().spend(cost, n === 10 ? 'forge:10' : 'forge:1'); } catch (e) { ok = false; } if (!ok) return { ok: false, why: 'tama', need: cost - tama() };
-    const eq0 = W().equipped().id, res = strike(n); show(res, { after, n, eq0 }); return { ok: true, res };
+    const eq0 = W().equipped().id; let res = null; try { res = strike(n); } catch (e) { console.error('[forge] strike', e); try { M().add('tama', cost, 'forge:undo'); } catch (e2) { /* */ } return { ok: false, why: 'error' }; }   /* 払った後に打つのが失敗したら、払った玉鋼を戻す */
+    show(res, { after, n, eq0 }); return { ok: true, res };
   }
 
   // ───────────────────────── 画面の部品（home.js と同じ押し心地） ─────────────────────────
@@ -179,7 +180,7 @@
       hero.appendChild(cvs(w, 214, (x) => { put(x, eq, w * 0.5 - 20, 112, 150, { drawn: 0.42 }); })); hero.appendChild($('span', 'ttl', '刀'));
       if (!UI3) hero.appendChild($('span', 'lab', '使っている刀')); hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
       hero.appendChild($('span', 'st', `${LB('pow', '威力')}<span class="num">${pwS(eq, S.togi(eq.id))}</span>${S.abShort(eq.id)}`)); body.appendChild(hero);
-      body.appendChild($('div', 'own', `<span>${UI4 ? '所持' : '持っている刀'}</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
+      body.appendChild($('div', 'own', `<span>${UI4 ? '所持' : '持っている刀'}</span><span class="num">${UI4 ? n : n + '<em>/ ' + S.TABLE.length + '</em>'}</span>`));   /* 所持は数だけ（分母を出さない、オーナー 2026-12-10） */
       if (n <= 1) { if (!UI3) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。')); }
       else { const zero = [];
         for (let t = 4; t >= 0; t--) { const all = S.TABLE.filter((s) => s.tier === t), have = all.filter((s) => S.has(s.id)); if (!have.length) { if (tierOpen(t)) zero.push(S.TIERS[t].name); continue; }
@@ -337,7 +338,7 @@
       paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };
     draw(); L._redraw = draw;
-    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !document.hidden) paint(); }, 66);   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
+    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !(R.forgeShow && R.forgeShow.cur && R.forgeShow.cur()) && !document.hidden) paint(); }, 66);   /* 3D の演出（forge_show）の間も止める */   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
     const onT = () => { if (L.parentNode) draw(); }; if (R.bus) R.bus.on('meta:tama', onT); L._onClose = () => { if (R.bus) R.bus.off('meta:tama', onT); if (iv) clearInterval(iv); };
     return L;
   }
@@ -355,7 +356,8 @@
     for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
       d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} ${UI4 ? '本' : '振り'}${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
         + (UI4 && op ? `<i class="rb t${t}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, r[t])).toFixed(2)}%"></i></i>` : '')));   // P4（UI の柱 4）：段の色の帯。長さは率そのもの（100% が幅いっぱい）。小さい率も細い印で残す。数は全部そのまま（3.1.1）
-      d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
+      if (UI4) { const nm = $('div', 'names sw4'); for (const s of list) { const it = $('span', 'it'); it.appendChild(cvs(84, 22, (x, w, h) => { const len = w / 1.45; S.drawSword(x, s, w - len * 0.36, h * 0.5, len, { drawn: 0.001, glow: 0, thick: 1.5 }); }, 'cv')); it.appendChild($('span', 'n', s.name)); nm.appendChild(it); } d.appendChild(nm); }   /* 監査 docs/143 §3：名の字だけの並びをやめ、刀の小さい絵を添える */
+      else d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
     if (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t))) body.appendChild($('p', 'note', 'まだ出ない段の割合は、侍刀に足してあります。'));
     if (UI3) {   // 決まりは 1 行ずつ（docs/129）。まだ出ない段の決まりは出さない
       if (tierOpen(3)) { body.appendChild($('h3', 'sh', '確定'));

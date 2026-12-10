@@ -71,6 +71,10 @@
       col = col / (1.0 + col * 0.6); gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0); }`;
 
   // 場（シーン・カメラ・刀身・金床）を作る。s＝刀
+  /* 閉じた時に GPU の物を全部捨てる：各 scene の中（刀身・光の板・金床・槌の頭と柄・10 連の台）と、描き先（rt）と写し（blit）。同じ物を二度捨てない */
+  function freeSt(list) { const seen = new Set(), drop = (x) => { if (x && !seen.has(x) && typeof x.dispose === 'function') { seen.add(x); x.dispose(); } };
+    for (const st of list) { if (!st) continue; for (const sc of [st.scene, st.blitS]) if (sc) sc.traverse((o) => { drop(o.geometry); [].concat(o.material || []).forEach(drop); });
+      drop(st.rt); if (st.blit) { drop(st.blit.geometry); drop(st.blit.material); } st.rt = null; st.blit = null; } }
   function stage(s) {
     const Lx = window.__slice, THREE = Lx && Lx.THREE; if (!THREE) return null;
     const S = R.swords, T = S.TIERS[s.tier], sg = S.sugata(s), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 390 / 844, 0.01, 20);
@@ -158,6 +162,7 @@
   let cssOn = false; const css = () => { if (cssOn) return; cssOn = true; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
   const W2 = () => R.swords;
   const sfx = (n, o) => { try { if (R.audio && R.audio.sfx) R.audio.sfx(n, o); } catch (e) { /* 無音でも進む */ } };
+  const sfx2 = (n, o) => { try { const L = R.audio && R.audio.log; if (!L) return false; const z = L[L.length - 1]; sfx(n, o); const y = L[L.length - 1]; return !!y && y !== z && y.name === n; } catch (e) { return false; } };   /* 鳴ったかを返す（A.log の最後が新しく、その名前になったか） */
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   let CUR = null;
 
@@ -175,7 +180,7 @@
     const next = () => { const t = now(), b = pl.beats.find((v) => v > t + 0.02); if (b != null) jump += b - t; };
     skip.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); const t = now(); if (t < pl.tRes) { jump += pl.tRes - t; played.skipped = 1; } });
     el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); if (now() < pl.tRes) next(); });
-    const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); st.blade.geometry.dispose(); st.blade.material.dispose(); st.anv.geometry.dispose(); st.anv.material.dispose(); if (st.rt) st.rt.dispose(); if (st.blit) { st.blit.geometry.dispose(); st.blit.material.dispose(); } CUR = null; if (!quiet && o.after) o.after(); };
+    const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); freeSt([st]); CUR = null; if (!quiet && o.after) o.after(); };
     const once = (key, at, fn) => { if (played[key] || now() < at) return; played[key] = 1; if (!played.skipped) fn(); };
     const CORE = ['#ff9a3a', '#ffb24a', '#ffcf6a', '#ffe6a0', '#fff1c8'], dull = '#b83a0c', heatAt = (t) => { const done = pl.hits.filter((v) => v <= t).length; return mixHex(dull, CORE[tier], Math.min(1, done / Math.min(3, pl.n))); };   /* 芯の色：打つたびに段の熱の色へ（3 打で届き、その後も保つ） */
     // 打つ所（画面）：刃の真ん中を、打つ時のカメラで写した位置
@@ -229,9 +234,9 @@
         // 音
         once('fire', 0.02, () => sfx('kaze', { rate: 0.5, gain: 0.5 }));
         pl.hits.forEach((ht, i) => once('h' + i, ht, () => { sfx('blocked', { rate: 0.66 - 0.04 * tier + 0.02 * (i % 2), gain: 1.0 + 0.1 * tier }); sfx('don', { rate: 0.72 - 0.05 * tier, gain: 0.45 + 0.15 * tier + (i === pl.n - 1 ? 0.3 : 0) }); }));
-        if (pl.tHold > 0) once('hold', pl.tHold, () => sfx('inhale', { rate: 0.6, gain: 0.7 }));
+        if (pl.tHold > 0) once('hold', pl.tHold, () => sfx('kaze', { rate: 0.7, gain: 0.6 }));
         once('q', pl.tq, () => sfx('quench', { gain: 0.9 }));
-        if (tier >= 4 && elemOf(s) === 'thunder') { once('rai', pl.tq + 0.35, () => sfx('don', { rate: 0.3, gain: 1.0, lp: 220, verbK: 1.6 })); once('rai2', pl.tq + 0.47, () => sfx('don', { rate: 0.4, gain: 0.5, lp: 300, verbK: 1.6 })); }   /* 遠くの雷鳴：最初の稲妻（tq+0.05）から 0.3 秒遅れて、低くこもった音が 2 つ転がる */
+        if (tier >= 4 && elemOf(s) === 'thunder') { once('raiLoad', 0.05, () => sfx('thunder', { gain: 0 })); once('rai', pl.tq + 0.35, () => { if (!sfx2('thunder', { gain: 1.0, lp: 900 })) sfx('don', { rate: 0.3, gain: 1.0, lp: 220, verbK: 1.6 }); }); }   /* 遠くの雷鳴：最初の稲妻（tq+0.05）から 0.3 秒遅れて。素材は thunder（audio.js）。始めに無音で呼んで読ませておき、読めていなければ低い don で代える */
         once('ham', pl.tHam, () => sfx('glint', { rate: 1.15 - 0.1 * tier, gain: 0.8 + 0.15 * tier }));
         once('pose', pl.tPose, () => sfx('koiguchi', { gain: 1.0 }));
         if (t >= pl.tPose - 0.1) mei.classList.add('on');
@@ -243,7 +248,8 @@
   }
   const ELEM_ID = { murakumo: 'wind', yata: 'thunder', yasakani: 'fire' };
   const thunderK = (q) => { let f = 0; for (let n = 0; n < 3; n++) { const a = q - (0.05 + n * 0.22); if (a >= 0 && a <= 0.16) f = Math.max(f, 1 - a / 0.16); } return f; };   // 雷の光の強さ（焼き入れからの秒 q）
-  const elemOf = (s) => s.elem || (s.look && s.look.elem) || ELEM_ID[s.id] || 'wind';
+  const MARK_EL = { cloud: 'wind', bolt: 'thunder', flame: 'fire' };   /* 刀の表の拵えの印（JF）から属性を読む */
+  const elemOf = (s) => s.elem || (s.look && (s.look.elem || MARK_EL[s.look.mark])) || ELEM_ID[s.id] || 'wind';
   // 属性の拍（2D、q＝焼き入れからの秒、0〜1）。刀身の位置を画面に写して、そこを中心に描く
   function elemFx(x, w, h, el, q, st, T) {
     const pts = []; for (let i = 0; i <= 16; i++) { const v3 = new st.THREE.Vector3(...st.B.at(i / 16, 0.45)).applyMatrix4(st.blade.matrixWorld).project(st.cam); pts.push([(v3.x * 0.5 + 0.5) * w, (0.5 - v3.y * 0.5) * h]); }
@@ -323,7 +329,7 @@
     const next = () => { const t = now(), b = pl.beats.find((v) => v > t + 0.02); if (b != null) jump += b - t; };
     skip.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); const t = now(); if (t < pl.tEnd) { jump += pl.tEnd - t; played.skipped = 1; } });
     el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); if (now() < pl.tEnd) next(); });
-    const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); for (const st of sts) { st.blade.geometry.dispose(); st.blade.material.dispose(); } table.geometry.dispose(); tm.dispose(); base.anv.geometry.dispose(); base.anv.material.dispose(); if (base.rt) base.rt.dispose(); CUR = null; if (!quiet && o.after) o.after(); };
+    const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); freeSt(sts); CUR = null; if (!quiet && o.after) o.after(); };
     const once = (key, at, fn) => { if (played[key] || now() < at) return; played[key] = 1; if (!played.skipped) fn(); };
     const CORE = ['#ff9a3a', '#ffb24a', '#ffcf6a', '#ffe6a0', '#fff1c8'], tgt = [3, 7, 1, 5, 8, 4];   // 槌が当たる刀（順）
     const list = () => { listEl = $('div', 'res list'); const rows = res.map((r) => { const sw = S.get(r.id), T = S.TIERS[sw.tier], st = r.isNew ? '初入手' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; return `<div class="row"><i style="background:${T.ui}"></i><span class="nm">${sw.name}</span><span class="tn" style="color:${T.ui}">${T.name}</span><span class="st">${st}</span></div>`; }).join('');

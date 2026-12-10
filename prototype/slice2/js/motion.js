@@ -77,9 +77,12 @@ export class Rig {
     this.setW('spine', Q().copy(qh).slerp(qc, 0.3)); this.setW('chest', Q().copy(qh).slerp(qc, 0.65)); this.setW('upperChest', qc);
     this.setW('neck', Q().copy(qc).slerp(qhd, 0.45)); this.setW('head', qhd);
     // 腕：手の位置へ IK。肩は手の高さに少しついていく
+    // 腕の長さの比（docs/140 §5.3、担当 EB）：fitK（相手だけ。rival_motion.js が入れる）が 1 でない時、手の目標を肩からの距離で腕の比に伸び縮みさせる。両手で一本を持つ時（gp）は、左手は右手と同じだけずらす（握りの間を保つ）
+    let dR = null; if (this.fitK && Math.abs(this.fitK - 1) > 0.01) { const sp = this.posOf('rightShoulder'), Tr = V(P.rh[0] * s, P.rh[1] * s + DECK, P.rh[2] * s); dR = Tr.clone().sub(sp).multiplyScalar(this.fitK - 1); }
     for (const sd of ['left', 'right']) {
       const sg = sd === 'left' ? 1 : -1, hand = sd === 'left' ? P.lh : P.rh, pole = sd === 'left' ? P.le : P.re;
       const T = V(hand[0] * s, hand[1] * s + DECK, hand[2] * s);
+      if (dR) { if (sd === 'right' || P.gp) T.add(dR); else { const sp = this.posOf('leftShoulder'); T.sub(sp).multiplyScalar(this.fitK).add(sp); } }
       const shP = this.posOf(sd + 'Shoulder'); const lu = (T.y - shP.y) / (0.5 * s), lift = 0.3 * (lu > 0 ? Math.tanh(lu) : 0.3 * Math.tanh(lu / 0.3));   // 旧は clamp（-0.3〜1）で折れた
       const qs = Q().copy(qc).multiply(_q.setFromEuler(_e.set(0, 0, sg * lift)).clone()); this.setW(sd + 'Shoulder', qs);
       const A = this.posOf(sd + 'UpperArm').clone(), mid = V(), end = V();
