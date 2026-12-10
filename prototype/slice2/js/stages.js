@@ -175,13 +175,29 @@
   const STAGE7 = {
     n: 7, id: 'iraka', title: '甍の道',
     wind: { start: 0.45, perSet: 0.015, boss: 0.65 },   // S3 の終わり（0.7）と S4 の始め（0.6）の間。屋根の上は吹きさらし
+    // 高低差（docs/137 §2、R.terrain）：川岸 0m → 本堂の大屋根 約 +31m の上り。戦いの帯は勾配一定（上りは 0.02〜0.05）、帯の間は「甍の波」（棟を越える ±0.12 の上下）と、
+    //   上の屋根へ跳び上がる段（step、dh＋）。組 6（峠越え）の帯は急な上り 0.07、帯の終わりのすぐ先が棟（頂）で、向こうへ下る。主の前に山門 → 大屋根の大きな段（＋2.6m）
+    terrain: { fightSec: 26, segs: [
+      { k: 'flat', len: 40 }, { k: 'slope', len: 150, g: 0.02, fight: 0 },
+      { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.10 }, { k: 'step', dh: 1.2 },
+      { k: 'slope', len: 150, g: 0.03, fight: 1 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.5 },
+      { k: 'slope', len: 150, g: 0.04, fight: 2 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'step', dh: 1.0 },
+      { k: 'slope', len: 150, g: 0.04, fight: 3 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 30, g: 0.05 }, { k: 'step', dh: 1.6 },
+      { k: 'slope', len: 150, g: 0.03, fight: 4 }, { k: 'step', dh: 1.2 },
+      { k: 'slope', len: 150, g: 0.07, fight: 5 }, { k: 'slope', len: 12, g: 0.03 }, { k: 'slope', len: 28, g: -0.09 }, { k: 'flat', len: 10 },   // 組 6 峠越え：急な上り → 棟 → 向こうの斜面
+      { k: 'step', dh: 1.5 }, { k: 'slope', len: 150, g: 0.03, fight: 6 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 },
+      { k: 'flat', len: 150, fight: 7 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
+      { k: 'step', dh: 1.8 }, { k: 'slope', len: 150, g: 0.03, fight: 8 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.0 },
+      { k: 'slope', len: 150, g: 0.04, fight: 9 }, { k: 'slope', len: 30, g: 0.10 }, { k: 'step', dh: 2.6 },   // 山門の屋根 → 本堂の大屋根（主の前の谷）
+      { k: 'flat', len: 200, fight: 10 }, { k: 'flat', len: 400 } ],
+      ledges: [] },
     windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 海から丘へ＝上りでは追い風。組6〜8 は棟の向こうの吹き返しで向かい（転）
-    q: [['third'], ['lee'], ['nidan'], ['', 'close'], ['far'], [''], ['riposte', 'ambush'], [''], ['nidan', 'third'], ['riposte'], ['nidan']],
+    q: [['third'], ['lee'], ['nidan', 'third', ''], ['', 'close'], ['far'], [''], ['riposte', 'ambush'], [''], ['nidan', 'third'], ['riposte'], ['nidan']],
     restart: [0, 5, 10],   // RL の上書きで [0] になる（docs/134）
     sets: [
       { role: ['neko.koneko'], foes: [N({ tempo: 1.04, delay: 0.3, dmg: 1.322, parry: 0.12 }, 'front', { side: -1, look: 'nekoG' })] },                                                                                  // 1 子猫（川岸の倉の屋根。1 対 1）
       { role: ['neko.ogi'], foes: [T({ tempo: 1.02, pause: [0.38, 0.62], dmg: 1.389, parry: 0.14, delay: 0.18 }, 'pass', { look: 'sumi' })] },                                                                     // 2 扇（後ろの屋根から。閉じた時だけ打つ）
-      { role: ['miyamori.ishidan'], foes: [O({ dmg: 1.434 }, 'front', { side: 1, look: 'moegi' })] },                                                                                                                        // 3 石段番（長屋の上り。棒を横に構えて前で待つ）
+      { role: ['neko.koneko', 'neko.yanebashiri', 'miyamori.naginata'], foes: [N({ tempo: 1.04, delay: 0.3, dmg: 1.3, parry: 0.12 }, 'front', { side: -1, look: 'nekoG' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.32, parry: 0.14 }, 'front', { path: WAIT, side: 1, look: 'nekoS' }), O({ dmg: 1.36 }, 'front', { path: WAIT, side: -1, look: 'moegi' })] },   // 3 子猫＋屋根走り＋薙刀（EA docs/139 §6 の直し bd9af41）：低く速い二人の半拍のずれの後に、高く掲げた大回し。長屋の上り
       { role: ['neko.yanebashiri', 'miyamori.ishidan'], foes: [N({ tempo: 1.0, delay: 0.42, dmg: 1.456, parry: 0.16 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.44, dmg: 1.478, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'nekoS' })] },   // 4 屋根走り（上の棟から降りる）＋石段番（下の屋根で待つ）：降りる一拍を見てから前を受ける
       { role: ['neko.bangasa', 'miyamori.hoko'], rest: 4, restLook: { up: 7, lift: -0.3, fov: 6, ahead: 8 }, foes: [N({ tempo: 1.0, delay: 0.4, dmg: 1.55, parry: 0.18 }, 'front', { side: 1, look: 'nekoM' }), T({ tempo: 0.98, pause: [0.36, 0.58], dmg: 1.58, parry: 0.18, delay: 0.24 }, 'front', { path: WAIT, side: -1, look: 'kawara' })] },                                                                                                                 // 5 番傘＋鉾持ち。前に谷（甍の波の向こうに五重塔。月の前に塔の影が重なる距離）
       { role: ['miyamori.naginata'], foes: [T({ tempo: 1.04, pause: [0.22, 0.4], delay: 0.3, dmg: 1.546, parry: 0.16 }, 'front', { side: 1, look: 'kaki', mod: { type: 'siege', count: 5, release: 'gust' } })] },          // 6 峠越え：薙刀が上（棟の側）から打ち下ろす（仮：前からの守り 5 太刀 → 突風で解放）

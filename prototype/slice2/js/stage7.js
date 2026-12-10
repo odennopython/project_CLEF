@@ -52,6 +52,10 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   const cyl = (x, y0, z, r0, r1, h, seg, col, em = 0) => B.p.cyl(inv(x), y0, z, r0, r1, h, seg, em > 0 ? GL : WH, col, em);
   const quad = (a, b, c, d, col, em = 0) => B.p.quad(P(...a), P(...b), P(...c), P(...d), em > 0 ? GL : WH, col, em);
   const vary = (c, k) => c.map((v) => v * k);
+  // 高低差（R.terrain）は頂点ごとに高さを足すので、進む向きに長い面は 3m 以下に割る（長い一枚の面は端と端を直線で結ぶ＝段や波で丸瓦の上に浮いて覆い隠した）。割った間の面（前後の小口）は描かない
+  const boxL = (x0, y0, z0, x1, y1, z1, col, em = 0) => { const za = Math.max(z0, z1), zb = Math.min(z0, z1), n = Math.max(1, Math.ceil((za - zb) / 1.5)), X0 = inv(Math.min(x0, x1)), X1 = inv(Math.max(x0, x1)), uv = em > 0 ? GL : WH;
+    for (let i = 0; i < n; i++) { const a = za - (za - zb) * i / n, b = za - (za - zb) * (i + 1) / n; B.p.box(X0, y0, b, X1, y1, a, { px: uv, nx: uv, py: uv, pz: i === 0 ? uv : null, nz: i === n - 1 ? uv : null, ny: null, all: null }, col, em); } };
+  const quadL = (pa, pb, za, zb, col) => { const n = Math.max(1, Math.ceil((za - zb) / 1.5)); for (let i = 0; i < n; i++) { const a = za - (za - zb) * i / n, b = za - (za - zb) * (i + 1) / n; quad([pa[0], pa[1], a], [pb[0], pb[1], a], [pb[0], pb[1], b], [pa[0], pa[1], b], col); } };   // 横の 2 点 pa→pb の帯を z で割る
   const cloth = (a, ux, uz, w, h, nx, ny, kind, col, stiffTop = 1) => {   // 揺れる布（吊り元の上の辺から下へ。kind 1 幟・3 短冊）
     const ph = r() * 6.28, V = (i, j) => { const u = i / nx, v = j / ny, rr = h * v; return { p: P(a[0] + ux * w * u, a[1] - h * v, a[2] + uz * w * u), s: [Math.pow(Math.min(1, rr / Math.max(0.3, h * stiffTop)), 0.8), kind * 10 + ph, u, rr] }; };
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const q = [V(i, j + 1), V(i + 1, j + 1), V(i + 1, j), V(i, j)];
@@ -68,19 +72,19 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   const segs = []; { let za = Z0; for (const c of cuts) { segs.push([za, c + GAPW]); za = c - GAPW; } segs.push([za, Z1]); }
 
   // ── 走る面：平瓦（暗い地）と丸瓦の列（進む向き、0.32m ごと。3.6m ごとに色を揺らす＝瓦の並び）──
-  const NCOL = Math.round((2 * XL) / 0.32), CW = (2 * XL) / NCOL;
+  const NCOL = Math.round((2 * XL) / 0.4), CW = (2 * XL) / NCOL;   // 丸瓦の列 0.4m ごと（区切りを 1.5m にした分の三角形を、列を減らして返す）
   for (const [za, zb] of segs) { const kseg = 0.9 + 0.18 * r();
-    box(-XL, -0.30, zb, XL, -0.06, za, vary(TILE, 0.42 * kseg));   // 平瓦の地（丸瓦の間の溝に見える）
+    boxL(-XL, -0.30, zb, XL, -0.055, za, vary(TILE, 0.62 * kseg));   // 平瓦の地：明るく（深く暗いと低い視点で丸太の筏に見えた）   // 平瓦の地（丸瓦の間の溝に見える）
     // 丸瓦：断面は丸い背（3 面、頂点ごとの法線で照りが背から溝へなだらかに落ちる）。溝に接する縁は暗く（溝の影）、背は明るく。列ごと・区切りごとに明るさを散らす。
     //   ところどころ：差し替えの新しい瓦（明るい灰・茶み）、苔（暗い緑）、欠け（丸瓦が無く、平瓦の溝が見える）。統括の判定（縞の板・波板に見える）への直し
     for (let c = 0; c < NCOL; c++) { const xc = -XL + (c + 0.5) * CW, rw = CW * 0.29, kc = 0.9 + 0.2 * r();
-      for (let z = za - ((c * 7) % 5) * 0.4; z > zb + 0.01; ) { const zb2 = Math.max(zb, z - 3.0), u = r();
+      for (let z = za - ((c * 7) % 5) * 0.4; z > zb + 0.01; ) { const zb2 = Math.max(zb, z - 1.5), u = r();   // 区切り 1.5m：段をまたぐ区切りの坂を、段の壁（1.6m 手前）の蓋の下に収める
         if (u < 0.02) { box(xc - rw * 0.6, -0.07, zb2 + 0.4, xc + rw * 0.3, -0.035, zb2 + 0.75, vary(TILE2, 0.7)); z = zb2 - 0.03; stat.chips = (stat.chips || 0) + 1; continue; }   // 欠け：割れた破片だけが残る
         let base = vary(TILE2, kseg * kc * (0.86 + 0.24 * r()));
         if (u > 0.965) base = [0.42, 0.40, 0.38].map((v) => v * (0.9 + 0.2 * r()));       // 差し替えの新しい瓦（明るい）
         else if (u > 0.94) base = [0.30, 0.25, 0.21].map((v) => v * (0.9 + 0.2 * r()));   // 古い焼きの違う瓦（茶み）
         const moss = u > 0.90 && u <= 0.94, mz = moss ? 0.6 + 0.3 * r() : 1;   // 苔：区切りの片端が暗い緑へ
-        const TH = [0, Math.PI / 3, 2 * Math.PI / 3, Math.PI], pt = (t, zz) => P(xc + rw * Math.cos(t), -0.065 + 0.065 * Math.sin(t), zz), nm = (t) => { const nx = Math.cos(t) * 0.065, ny = Math.sin(t) * rw, l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l, 0]; };
+        const TH = [0, Math.PI / 3, 2 * Math.PI / 3, Math.PI], pt = (t, zz) => P(xc + rw * Math.cos(t), -0.055 + 0.055 * Math.sin(t), zz), nm = (t) => { const nx = Math.cos(t) * 0.055, ny = Math.sin(t) * rw, l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l, 0]; };
         const shade = (t) => 0.62 + 0.38 * Math.sin(t);   // 縁（溝の側）は暗く、背は明るい
         const colAt = (t, end) => { const k = shade(t) * (end ? 1.06 : 0.94); const cc = base.map((v) => v * k); return moss && end ? [cc[0] * 0.7, cc[1] * 0.95, cc[2] * 0.62].map((v) => v * mz) : cc; };
         for (let q = 0; q < 3; q++) { const t0 = TH[q], t1 = TH[q + 1];
@@ -91,7 +95,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
       box(-XR, -0.42, ze - (sg > 0 ? 0.16 : 0), XR, 0.0, ze + (sg > 0 ? 0 : 0.16), vary(WOOD2, 0.9)); } }
   // ── 筋：渡り板 2 本（進む向き。路地も跨ぐ）。下に梁 ──
   for (const xb of [-1.75, 2.3]) { let z = Z0, n = 0;
-    while (z > Z1 + 0.01) { const zb2 = Math.max(Z1, z - 3.4 - (n % 3) * 0.3), k = 0.86 + 0.24 * (n % 4) / 3;
+    while (z > Z1 + 0.01) { const zb2 = Math.max(Z1, z - 1.4 - (n % 3) * 0.05), k = 0.86 + 0.24 * (n % 4) / 3;   // 板 1.5m（段で引き伸ばされても蓋の下に入る長さ）
       box(xb - 0.17, 0.0, zb2 + 0.015, xb + 0.17, 0.045, z, vary(WOOD, k)); box(xb - 0.1, 0.045, zb2 + 0.1, xb - 0.06, 0.05, zb2 + 0.14, [0.16, 0.15, 0.15]); box(xb + 0.06, 0.045, zb2 + 0.1, xb + 0.1, 0.05, zb2 + 0.14, [0.16, 0.15, 0.15]);
       stat.planks++; n++; z = zb2; } }
   for (const c of cuts) { for (const dz of [-0.75, 0, 0.75]) box(-2.3, -0.45, c + dz - 0.07, 2.9, -0.0, c + dz + 0.07, WOOD2); stat.gaps++; stat.at.gap.push(+c.toFixed(1)); }
@@ -104,27 +108,26 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   for (const [za, zb] of segs) for (const s of [-1, 1]) {
     const k = 0.92 + 0.14 * r();
     // 降り棟：熨斗瓦 3 段と冠の丸瓦。上の面が月の銀を拾う
-    box(s * XL, -0.06, zb, s * XR, 0.12, za, vary(RIDGE, k * 0.8)); box(s * (XL + 0.03), 0.12, zb, s * (XR - 0.03), 0.22, za, vary(RIDGE, k * 0.95)); box(s * (XL + 0.07), 0.22, zb, s * (XR - 0.07), 0.31, za, vary(RIDGE, k * 1.25));
+    boxL(s * XL, -0.06, zb, s * XR, 0.12, za, vary(RIDGE, k * 0.8)); boxL(s * (XL + 0.03), 0.12, zb, s * (XR - 0.03), 0.22, za, vary(RIDGE, k * 0.95)); boxL(s * (XL + 0.07), 0.22, zb, s * (XR - 0.07), 0.31, za, vary(RIDGE, k * 1.25));
     // 鬼瓦（降り棟の両端。走る面の外）
     for (const ze of [za, zb]) { if (ze === Z0 || ze === Z1) continue; box(s * (XL - 0.02), -0.06, ze - 0.09, s * (XR + 0.05), 0.62, ze + 0.09, vary(RIDGE, 0.72)); box(s * (XL + 0.05), 0.62, ze - 0.07, s * (XR - 0.02), 0.74, ze + 0.07, vary(RIDGE, 0.62)); }
     // 隅の面
-    if (s > 0) quad([s * XR, yRoof(XR), za], [s * XE, YE, za], [s * XE, YE, zb], [s * XR, yRoof(XR), zb], vary(TILE, k * 0.95));
-    else quad([s * XE, YE, za], [s * XR, yRoof(XR), za], [s * XR, yRoof(XR), zb], [s * XE, YE, zb], vary(TILE, k * 0.95));
+    if (s > 0) quadL([s * XR, yRoof(XR)], [s * XE, YE], za, zb, vary(TILE, k * 0.95)); else quadL([s * XE, YE], [s * XR, yRoof(XR)], za, zb, vary(TILE, k * 0.95));
     for (let z = za - 0.15; z > zb + 0.1; z -= 0.3) { const w = 0.055, h = 0.06, c = vary(TILE2, k * (0.94 + 0.12 * r())), xa = XR + 0.05, xb = XE, ya = yRoof(xa) + h, yb = YE + h;
       const A = [s * xa, ya, z + w], Bq = [s * xb, yb, z + w], C = [s * xb, yb, z - w], D = [s * xa, ya, z - w];
       if (s > 0) quad(D, C, Bq, A, c); else quad(A, Bq, C, D, c);
       if (s > 0) quad([s * xa, ya - h, z + w], [s * xb, yb - h, z + w], [s * xb, yb, z + w], [s * xa, ya, z + w], vary(c, 0.8)); else quad([s * xb, yb - h, z + w], [s * xa, ya - h, z + w], [s * xa, ya, z + w], [s * xb, yb, z + w], vary(c, 0.8)); }
     // 軒：鼻隠しと軒瓦の列
-    box(s * XE, YE - 0.34, zb, s * (XE + 0.12), YE + 0.04, za, WOOD2); box(s * (XE - 0.1), YE - 0.04, zb, s * (XE + 0.22), YE + 0.1, za, vary(TILE2, k));
+    boxL(s * XE, YE - 0.34, zb, s * (XE + 0.12), YE + 0.04, za, WOOD2); boxL(s * (XE - 0.1), YE - 0.04, zb, s * (XE + 0.22), YE + 0.1, za, vary(TILE2, k));
     // 下の壁と窓
-    box(s * (XE - 0.6), YG, zb + 0.05, s * (XE - 0.4), YE - 0.3, za - 0.05, vary(r() < 0.5 ? PLASTER : WALLW, 0.55));
+    boxL(s * (XE - 0.6), YG, zb + 0.05, s * (XE - 0.4), YE - 0.3, za - 0.05, vary(r() < 0.5 ? PLASTER : WALLW, 0.55));
     for (let z = za - 2.5; z > zb + 1.5; z -= 4.5 + r() * 3) if (r() < 0.55) { const y = YG + 2.2 + (r() < 0.5 ? 3.2 : 0); box(s * (XE - 0.42), y, z - 0.6, s * (XE - 0.36), y + 1.0, z + 0.6, WIN, 2.2); stat.windows++; }
     // 妻の壁（路地の側）
     for (const ze of [za, zb]) { if (ze === Z0 || ze === Z1) continue;
       quad([s * XR, -0.04, ze], [s * XE, YE, ze], [s * XE, YG, ze], [s * XR, YG, ze], vary(PLASTER, 0.45 + 0.1 * r()));
       quad([s * XE, YE, ze], [s * XR, -0.04, ze], [s * XR, YG, ze], [s * XE, YG, ze], vary(PLASTER, 0.45)); } }
   // ── 路地：底の地面、両側の壁（奥の壁＝手前を向く面に障子の灯が並ぶ＝画面の下の谷に暖の色）──
-  box(-400, YG - 0.2, Z1, 400, YG, Z0, GND);
+  for (let z = Z0; z > Z1 + 0.01; z -= 10) box(-400, YG - 0.2, Math.max(Z1, z - 10), 400, YG, z, GND);   // 下の地面（高低差で頂点ごとに上下するので 10m ごと）
   for (const c of cuts) { const zf = c - GAPW, zn = c + GAPW;
     B.p.quad(P(-XR, YG, zf), P(XR, YG, zf), P(XR, -0.42, zf), P(-XR, -0.42, zf), WH, vary(PLASTER, 0.3));   // 奥の家の壁（+z を向く）
     B.p.quad(P(XR, YG, zn), P(-XR, YG, zn), P(-XR, -0.42, zn), P(XR, -0.42, zn), WH, vary(PLASTER, 0.25));   // 手前の家の壁（−z を向く）
@@ -160,7 +163,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   // ── 甍の海（両脇 |x| 12〜110）：家の箱と切妻。遠いほど大きく単純、窓の灯は少し ──
   const COLS = [14.5, 23, 33, 45, 59, 76, 96];
   for (const s of [-1, 1]) COLS.forEach((xc, ci) => { const far = ci / (COLS.length - 1);
-    for (let z = Z0 - r() * 4; z > Z1 + 2; ) { const w = 6 + r() * 4 + far * 4, d = 7 + r() * 3 + far * 4, zc = z - w / 2, x = s * (xc + (r() - 0.5) * 2);
+    for (let z = Z0 - r() * 4; z > Z1 + 2; ) { const w = 6 + r() * 4 + far * 4, d = 7 + r() * 3 + far * 4, zc = z - w / 2, x = s * (xc + (r() - 0.5) * 2); B.p.anchored(zc, () => {   // 家は据える所の高さでまるごと上下する（歪めない）
       const ridge = -1.2 - r() * 2.4 - far * 1.5 + (ci === 0 ? 0.6 : 0), eave = ridge - 1.6 - r() * 0.6, alongZ = r() < 0.55, k = 0.85 + 0.25 * r();
       // 壁
       box(x - d / 2 + 0.3, YG, zc - w / 2 + 0.3, x + d / 2 - 0.3, eave, zc + w / 2 - 0.3, vary(r() < 0.5 ? PLASTER : WALLW, 0.42 + 0.1 * r()));
@@ -174,7 +177,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
       // 窓の灯（道の側の壁。近い列ほど多い）
       if (r() < 0.45 - far * 0.25) { const xw = s > 0 ? x - d / 2 + 0.28 : x + d / 2 - 0.28, yw = eave - 1.6 - r() * 2.5; box(xw - 0.04, yw, zc - 0.5, xw + 0.04, yw + 0.9, zc + 0.5, WIN, 2.0); stat.windows++; }
       if (r() < 0.5 - far * 0.2) { const zw = zc + w / 2 - 0.26, yw = eave - 1.3 - r() * 2.0, xw = x + (r() - 0.5) * d * 0.4; box(xw - 0.55, yw, zw - 0.04, xw + 0.55, yw + 0.85, zw + 0.03, WIN, 2.0); stat.windows++; }   // 手前（+z）の壁の障子の灯：道から見える
-      stat.houses++; z -= w + 0.4 + r() * 1.5; } });
+      }); stat.houses++; z -= w + 0.4 + r() * 1.5; } });
 
   stat.tris = B.p.i.length / 3 - stat.tris0; delete stat.tris0;
   return { stat, attach: (root, mats) => attachStage7(root, mats, WH, GL) };
@@ -221,6 +224,32 @@ function attachStage7(root, mats, WH, GL) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(b.e, 1)); g.setIndex(b.i);
   for (const o of root.children) if (o.userData.board && o.geometry && o.geometry.type === 'CylinderGeometry') o.visible = false;   // 描いた遠景の輪（夕の街・山・ビル）は出さない：遠くは甍の海と丘
   const m = new THREE.Mesh(g, mats.p); m.frustumCulled = false; m.userData.board = true; m.userData.cast = false; m.position.set(0, 0, -S7.dist); root.add(m); HILL.mesh = m; HILL.tris = b.i.length / 3;
+  attachSteps(root, mats, WH, GL);
+}
+
+// ───────────────────────── 段（上の屋根へ跳び上がる所）の据え物：上の家の端の壁（docs/137 ST7 §15）─────────────────────────
+// 高低差の段（R.terrain の steps、dh＞0）は道のりで決まり、繰り返さない。街の区間（繰り返す）の瓦は段の 0.5m で縦に引き伸ばされるので、その手前に上の家の端の壁を立てて覆う。
+//   頂点は道のり s の相対（z＝−s）で作り、毎コマ mesh.position.z＝R.terrain.zs（負けて戻る時の付け直しにも合う）。高さは頂点ごと（段の手前の低い側の地面）＋ y
+const STEPS = { mesh: null };
+function attachSteps(root, mats, WH, GL) {
+  const T = R.terrain; if (!T || !T.on || !T.steps) return;
+  const b = { p: [], n: [], u: [], c: [], e: [], i: [] };
+  const push = (a, bb, c, d, col, em = 0) => { const k = b.p.length / 3; b.p.push(...a, ...bb, ...c, ...d);
+    const ux = bb[0] - a[0], uy = bb[1] - a[1], uz = bb[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l);
+    const UV = em > 0 ? GL : WH; for (let j = 0; j < 4; j++) { b.n.push(...n); b.c.push(...col); b.e.push(em); } b.u.push(UV[0], UV[3], UV[2], UV[3], UV[2], UV[1], UV[0], UV[1]); b.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const bx = (x0, y0, z0, x1, y1, z1, col, em = 0) => { push([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, em); push([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, em);
+    push([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, em); push([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, em); };
+  const W = 6.9; let nk = 0;
+  for (const st of T.steps) { if (!(st.dh > 0.3)) continue; const z = -(st.s - 1.6), dh = st.dh;   // 段の 1.6m 手前（低い側）。瓦の区切り（1.5m）が段で引き伸ばされた坂は、この壁と蓋の裏に入る
+    bx(-W, -0.6, z, W, dh - 0.16, z + 0.12, [0.20, 0.19, 0.18]);                                        // 端の壁（漆喰の暗がり）
+    bx(-W, dh - 0.06, z - 1.45, W, dh + 0.0, z, [0.24, 0.25, 0.29]); push([-W, dh, z], [W, dh, z], [W, dh, z - 1.45], [-W, dh, z - 1.45], [0.27, 0.28, 0.32]);   // 蓋（上の屋根の軒の続き。段の 0.15m 手前まで＝蓋の頂点は低い側の地面に乗る）
+    bx(-W - 0.1, dh - 0.2, z, W + 0.1, dh + 0.02, z + 0.22, [0.24, 0.19, 0.15]);                         // 鼻隠し（板）
+    bx(-W - 0.15, dh + 0.0, z - 0.05, W + 0.15, dh + 0.09, z + 0.28, [0.30, 0.31, 0.35]);                // 軒瓦の列の小口
+    if (dh > 1.0) for (let x = -5.5; x < 5.5; x += 2.2 + ((nk * 7) % 3) * 0.3, nk++) if (nk % 3) bx(x, dh * 0.35, z + 0.12, x + 0.7, dh * 0.35 + Math.min(0.5, dh * 0.3), z + 0.15, [1.0, 0.64, 0.34], 1.3);   // 障子の灯（暖）
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(b.e, 1)); g.setIndex(b.i);
+  const m = new THREE.Mesh(g, mats.p); m.frustumCulled = false; m.userData.cast = false; m.position.z = T.zs; root.add(m); STEPS.mesh = m; STEPS.tris = b.i.length / 3; S7.stepMesh = m;
 }
 
 // ───────────────────────── 毎コマ（ambient.js から）─────────────────────────
@@ -246,6 +275,7 @@ export function stage7Tick(rdt) {
   U.uFogDen.value = mix(0.0026, 0.0040, rk); U.uEmis.value = 2.6;
   U.uS7.value.set(mv, S7.night, rk, 0);
   if (HILL.mesh) HILL.mesh.position.set(0, -2, -(S7.dist - 12));
+  if (STEPS.mesh && R.terrain) STEPS.mesh.position.z = R.terrain.zs;   // 段の壁：道のりの始まりに付ける
   const EV = L && L.ENV; if (EV) { EV.rimCol.setRGB(1.05, 1.15, 1.55).multiplyScalar(mix(0.45, 1.0, mv)); EV.sunCol.setRGB(0.42, 0.48, 0.70).multiplyScalar(mix(0.5, 1.0, mv)); }   // 人物：月の側の縁に銀（統括の判定：明暗の差を作る）
   const PG = L && L.post && L.post.shotGrade; if (PG) { PG.flare *= 0.15; PG.ray *= 0.5; }   // 月は日の光芒・十字のフレアを出さない（main.js が毎コマ決めた値を、描く前に弱める）
 }
