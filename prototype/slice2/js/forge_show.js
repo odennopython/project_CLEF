@@ -244,7 +244,8 @@
   }
   const ELEM_ID = { murakumo: 'wind', yata: 'thunder', yasakani: 'fire' };
   const thunderK = (q) => { let f = 0; for (let n = 0; n < 3; n++) { const a = q - (0.05 + n * 0.22); if (a >= 0 && a <= 0.16) f = Math.max(f, 1 - a / 0.16); } return f; };   // 雷の光の強さ（焼き入れからの秒 q）
-  const elemOf = (s) => s.elem || (s.look && s.look.elem) || ELEM_ID[s.id] || 'wind';
+  const MARK_EL = { cloud: 'wind', bolt: 'thunder', flame: 'fire' };   /* 刀の表の拵えの印（JF）から属性を読む */
+  const elemOf = (s) => s.elem || (s.look && (s.look.elem || MARK_EL[s.look.mark])) || ELEM_ID[s.id] || 'wind';
   // 属性の拍（2D、q＝焼き入れからの秒、0〜1）。刀身の位置を画面に写して、そこを中心に描く
   function elemFx(x, w, h, el, q, st, T) {
     const pts = []; for (let i = 0; i <= 16; i++) { const v3 = new st.THREE.Vector3(...st.B.at(i / 16, 0.45)).applyMatrix4(st.blade.matrixWorld).project(st.cam); pts.push([(v3.x * 0.5 + 0.5) * w, (0.5 - v3.y * 0.5) * h]); }
