@@ -13,6 +13,7 @@ import { stage2Tick } from './stage2.js';
 import { stage3Tick } from './stage3.js';
 import { stage4Tick } from './stage4.js';
 import { stage5Tick } from './stage5.js';
+import { stage7Tick } from './stage7.js';
 import { makeSkSpeed } from './sk_speed.js';        // 質感：速さ（docs/121）
 import { makeSkPresence } from './sk_presence.js';  // 質感：臨場（docs/121）
 
@@ -55,6 +56,7 @@ export function makeAmbient(ride) {
     if (W) W.tick(rdt);
     stage4Tick(rdt);   // ステージ4：停電の進みと稲光（?stage=4 の時だけ働く）
     stage5Tick(rdt);   // ステージ5：嵐・眼・朝（?stage=5 の時だけ働く）
+    stage7Tick(rdt);   // ステージ7：月夜の光・月の見え・丘までの距離（?stage=7 の時だけ働く。docs/137 ST7）
     stage3Tick(rdt);   // ステージ3：宵の進み・灯り・電車・ムクドリ（?stage=3 の時だけ働く）
     stage2Tick(rdt);   // ステージ2：夕→かたわれ時の進みと提灯の灯り（?stage=2 の時だけ働く）
     const wl = NOON && W ? W.level : 1;   // 昼：舞う物は風の強さに比例（凪では出ない）

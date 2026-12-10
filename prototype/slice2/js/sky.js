@@ -337,7 +337,21 @@ export function makeDome() {
 #ifdef STAGE3
           * (1.0 - smoothstep(0.0, 0.35, uEve))   // ステージ3：日は橋の向こうへ沈んだ後（円盤は消す。開いた地平が白飛びするため）
 #endif
+#ifdef STAGE7
+          * 0.0   // ステージ7：日は無い（「太陽」の向きは月。下で月の円盤を描く）
+#endif
           ;          // 太陽の円盤（HDR）。宵は沈みかけ
+#ifdef STAGE7
+        { // 月（docs/137 ST7）：大きく低い月。縁は少し暗く、海（暗い斑）を雑音で。周りに淡い暈。雲は下の合成で月を覆う（雲に呑まれると見えない）
+          vec3 md = uSunDir; float mc = dot(d, md), ang = acos(clamp(mc, -1.0, 1.0)), R7 = 0.0135;
+          vec3 ax = normalize(cross(md, vec3(0.0, 1.0, 0.0))), ay = cross(ax, md); vec2 q = vec2(dot(d, ax), dot(d, ay)) / R7;
+          float disc = 1.0 - smoothstep(0.96, 1.0, length(q)), limb = sqrt(max(0.0, 1.0 - dot(q, q)));
+          float mare = NZ(q * 0.22 + 0.17).r * 0.6 + NZ(q * 0.5 + 0.61).g * 0.4;
+          vec3 mcol = vec3(1.7, 1.68, 1.52) * (0.72 + 0.28 * limb) * (1.0 - 0.32 * smoothstep(0.45, 0.7, mare));
+          float mv = (0.12 + 0.88 * uS7.x) * (1.0 - 0.7 * uS7.z);   // 雲が月にかかる（x）・雨の前（z）：月は薄雲の奥へ沈む
+          c = mix(c, mcol * mv + vec3(0.03, 0.035, 0.05) * (1.0 - mv), disc);
+          c += vec3(0.30, 0.34, 0.48) * exp(-ang / 0.06) * 0.35 * (1.0 - disc) * mv; }
+#endif
         float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
         // 光の筋：太陽から扇に広がる薄い光（雲の隙間から漏れる光の代わり。空の上で弱く）
         vec3 sv = normalize(d - uSunDir * dot(d, uSunDir) + vec3(1e-5)); float ang = atan(dot(sv, vec3(0.0, 1.0, 0.0)), dot(sv, normalize(cross(uSunDir, vec3(0.0, 1.0, 0.0)))));
@@ -358,12 +372,19 @@ export function makeDome() {
         // ステージ2（docs/89 S-1）：雲は藍へ沈めず、明るい所は金、暗い所は朱〜葡萄茶へ（夕の朱と金）。宵が進むほど暗く
         #define CLOUD3(rgb) mix((rgb) * eveT, mix(vec3(1.05, 0.22, 0.10), vec3(1.55, 0.95, 0.32), smoothstep(0.15, 1.6, dot((rgb), vec3(0.30, 0.59, 0.11)))) * (dot((rgb), vec3(0.30, 0.59, 0.11)) * mix(0.62, 0.26, k3) + 0.02 * k3) * (1.0 + 0.6 * sunSide3), 0.35 + 0.65 * k3)
         #endif
+#elif defined(STAGE7)
+        // ステージ7（docs/137 ST7）：雲は月夜の藍灰。明るさだけを取って塗り替え、月に近い所は縁が銀に光る（雲が月にかかると縁が光る）。雨の前（uS7.z）は灰へ
+        float m7 = pow(cs, 14.0), m7b = pow(cs, 3.0);
+        #define CLOUD3(rgb) (mix(vec3(0.016, 0.021, 0.044), vec3(0.030, 0.032, 0.040), uS7.z) * (0.5 + 0.12 * dot((rgb), vec3(0.30, 0.59, 0.11))) + vec3(0.62, 0.68, 0.85) * min(dot((rgb), vec3(0.30, 0.59, 0.11)), 2.0) * (0.30 * m7 + 0.012 * m7b) * (1.0 - 0.6 * uS7.z))
 #else
         #define CLOUD3(rgb) ((rgb) * eveT)
 #endif
         vec4 h;
         if (uCloudBaked > 0.5) { vec4 hb = texture2D(uSkyTex3, vec2(a + (uTime - uSkyT3) * 0.0002, v)); h = vec4(hb.rgb * hb.rgb * 6.0, hb.a); }   // 画質の段（docs/74 §4-3）：焼いた雲（4096 幅）
         else h = cloudLayer(d, uTime);
+#ifdef STAGE7
+        h *= 0.7;   // ステージ7：雲は切れ切れ（月と星の抜けを残す）
+#endif
         c = c * (1.0 - h.a) + CLOUD3(h.rgb);
         vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + CLOUD3(b.rgb * b.rgb * 6.0);
 #ifdef STAGE3

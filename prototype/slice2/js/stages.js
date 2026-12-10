@@ -167,6 +167,34 @@
   };
   const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3, 4: STAGE4 };
   DEFS[5] = STAGE5;   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
+  // ───── ステージ7「甍の道」（ST7 の節。docs/137 の ST7）─────
+  // 寺町の瓦屋根を上り、丘の上の本堂の大屋根へ（宵の終わり → 月と速い雲の夜、雨の前）。遊ぶ順は S3 と S4 の間（仮。順の表は ST6 の持ち分）。番号は 7 のまま（保存の鍵を変えない）。
+  //   敵はまだ今の敵（b と look）で組む。各組の役（role）は差し替えの鍵：EA の勢力・EB の動きの表が来たら、役から引いて置き換える（docs/137 ST7 §6）。
+  //   難度：S3 と S4 の間（LIFT +0.5、主は約 21%）。被害の倍率（dmg）は S3 の同じ組と S4 の同じ組の間に置いた仮の値。curve_bot で合わせ直す。
+  //   型：峠越え（組6、今は siege の前から＋突風の解放で代える。上りと棟の解放は ST6 の高低差が来てから）、降り打ち（組8・主の第一形、今は猫足の前からで代える。EB の「屋根から降りる」が来てから）
+  const STAGE7 = {
+    n: 7, id: 'iraka', title: '甍の道',
+    wind: { start: 0.45, perSet: 0.015, boss: 0.65 },   // S3 の終わり（0.7）と S4 の始め（0.6）の間。屋根の上は吹きさらし
+    windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 海から丘へ＝上りでは追い風。組6〜8 は棟の向こうの吹き返しで向かい（転）
+    q: [['third'], ['lee'], ['nidan'], ['', 'close'], ['far'], [''], ['riposte', 'ambush'], [''], ['nidan', 'third'], ['riposte'], ['nidan']],
+    restart: [0, 5, 10],   // RL の上書きで [0] になる（docs/134）
+    sets: [
+      { role: 'roof_low', foes: [N({ tempo: 1.04, delay: 0.3, dmg: 1.322, parry: 0.12 }, 'front', { side: -1, look: 'nekoG' })] },                                                                                  // 1 屋根の下っ端（川岸の倉の屋根）
+      { role: 'roof_low', foes: [T({ tempo: 1.02, pause: [0.38, 0.62], dmg: 1.389, parry: 0.14, delay: 0.18 }, 'pass', { look: 'sumi' })] },                                                                     // 2 後ろの屋根から
+      { role: 'roof_mid', foes: [O({ dmg: 1.434 }, 'front', { side: 1, look: 'moegi' })] },                                                                                                                        // 3 大太刀（長屋の上り）
+      { role: 'roof_low2', foes: [N({ tempo: 1.0, delay: 0.42, dmg: 1.456, parry: 0.16 }, 'front', { side: 1, look: 'nekoM' }), N({ tempo: 0.98, delay: 0.44, dmg: 1.478, parry: 0.18 }, 'front', { path: WAIT, side: -1, look: 'nekoS' })] },   // 4 猫足の 2 人
+      { role: 'roof_far', rest: 4, foes: [Y({ dmg: 1.344 }, 'front', { side: 1, look: 'yumi' })] },                                                                                                                 // 5 棟の上から射る。前に谷（甍の波の向こうに五重塔）
+      { role: 'roof_mid', foes: [T({ tempo: 1.04, pause: [0.22, 0.4], delay: 0.3, dmg: 1.546, parry: 0.16 }, 'front', { side: 1, look: 'kaki', mod: { type: 'siege', count: 5, release: 'gust' } })] },          // 6 峠越え（仮：前からの守り 5 太刀 → 突風で解放）
+      { role: 'roof_mix', foes: [T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.59, parry: 0.18, delay: 0.26 }, 'pass', { look: 'kawara' }), N({ tempo: 0.96, delay: 0.46, dmg: 1.613, parry: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoB' })] },   // 7 土蔵の屋根
+      { role: 'roof_drop', foes: [N({ tempo: 0.98, delay: 0.36, dmg: 1.456, parry: 0.18, brk: 1.1 }, 'front', { side: -1, look: 'nekoS' })] },                                                                    // 8 降り打ち（仮：猫足の前から。初出は単体・易しめ）
+      { role: 'roof_mid2', foes: [I({ dmg: 1.512, parry: 0.22 }, 'front', { side: 1, look: 'sabi' }), N({ tempo: 0.94, delay: 0.5, dmg: 1.68, parry: 0.24, brk: 1.1 }, 'front', { path: WAIT, side: -1, look: 'nekoG' })] },   // 9 寺の回廊の屋根
+      { role: 'roof_head', foes: [N({ tempo: 0.94, delay: 0.48, dmg: 1.658, parry: 0.22, brk: 1.2, read: 0.45 }, 'front', { side: 1, look: 'nekoB' })] },                                                         // 10 屋根の頭の右腕（解放）
+    ],
+    bossRest: 5,   // 主の前の谷（山門 → 大屋根の跳び上がり）
+    boss: { role: 'boss7', b: 'neko', mood: 'boss', arrive: 'front', look: 'muku', mod: { type: 'kata', phase: 1, ov: { ward: 0.4 } },   // 仮：主は EA・EB の設計を待つ（第一形＝降り打ち、第二形＝大屋根の上の渦）。今は猫足の土台
+      ov: { tempo: 0.92, delay: 0.5, parry: 0.28, brk: 1.4, dmg: 1.95, phases: 2, away: 0.5, read: 0.5, counter: 0.3 } },
+  };
+  if (Q.get('st7') !== '0') DEFS[7] = STAGE7;   // ?st7=0 でステージ7を外す（前の 5 つだけ）
   // 負けたらステージの 1 戦目から（オーナー、docs/01 2026-12-10、docs/134）：途中の区切り（組6・ボス前）をやめる。例外は有料の「続き」の品だけ（js/cont.js）。?rl=0 で前の [0, 5, 10]
   const RL = Q.get('rl') !== '0';
   if (RL) for (const n in DEFS) DEFS[n].restart = [0];

@@ -4,7 +4,7 @@
 //  ② 版ずれ：決めの瞬間（一拍・深い凪・一閃・とどめ）だけ、赤の版を外へ・水色の版（緑と青）を内へずらし、0.14〜0.26 秒で一致へ戻す。接点（衝撃波の中心）の近くはずらさない
 //  ?grade=0：全部切る（旧の画）。?grade=nosplit：版ずれだけ切る。設定「光」（R.cfg.motion.flash）：弱く＝版ずれ半分、切る＝版ずれなし
 import * as THREE from 'three';
-import { U as MU, NOON, STAGE2, STAGE3, STAGE4, STAGE5, THEME } from './mat.js';
+import { U as MU, NOON, STAGE2, STAGE3, STAGE4, STAGE5, STAGE7, THEME } from './mat.js';
 import { SHARED } from './shade.js';
 
 const R = window.RIDE || {};
@@ -17,9 +17,10 @@ const POLES = {
   s3: { a: ['#ff5c8a', '#39b8ff'], b: ['#ff4f7a', '#3f7cff'], k: [0.26, 0.08, 0.025, 0.28], sh: [0.22, 0.70] },   // 宵：薄紅 ↔ 水色 → 藍
   s4: { a: ['#ff2c55', '#25e8ee'], k: [0.38, 0.10, 0.030, 0.30], sh: [0.24, 0.80] },   // 雨の夜：ネオンの紅 ↔ 街灯の水色（極がそのまま夜の灯の色）
   s5: { a: ['#ffa040', '#4fd0e0'], b: ['#ff7a3a', '#5ab8ff'], k: [0.32, 0.08, 0.025, 0.28], sh: [0.20, 0.70] },   // 嵐：灯台の琥珀 ↔ 青緑の灰 → 朝焼け：橙 ↔ 水色
+  s7: { a: ['#ff9a50', '#6aa0ff'], k: [0.26, 0.07, 0.020, 0.30], sh: [0.22, 0.75] },   // 月夜（ステージ7、docs/137 ST7）：下の町の窓の橙 ↔ 月の銀青
   s0: { a: ['#ff6a40', '#36c0d8'], k: [0.28, 0.07, 0.025, 0.25], sh: [0.18, 0.60] },   // 旧の夕方（?stage=0）
 };
-const KEY = NOON ? 's1' : STAGE2 ? 's2' : STAGE3 ? 's3' : STAGE4 ? 's4' : STAGE5 ? 's5' : 's0';
+const KEY = NOON ? 's1' : STAGE2 ? 's2' : STAGE3 ? 's3' : STAGE4 ? 's4' : STAGE5 ? 's5' : STAGE7 ? 's7' : 's0';
 // 版ずれの量（画面の高さに対する比）と戻りの長さ（実時間・秒）
 export const SPLIT = { perfect: [0.0018, 0.12], nagi: [0.0016, 0.16], issen: [0.0014, 0.12], kill: [0.0020, 0.16], gap: 0.12 };   // 2026-12-07 統括の目視：旧値（0.004〜0.005）は寄りの人物に立体眼鏡の破れのような縁を作り、安く見えた。4 割に下げ、短く
 

@@ -1,0 +1,208 @@
+[
+ {
+  "s": "moon",
+  "errs": [],
+  "shots": [
+   {
+    "f": "stage7_f_moon_0.jpg",
+    "info": {
+     "calls": 88,
+     "tris": 100543,
+     "textures": 80,
+     "geometries": 66
+    },
+    "texMB": 48.7,
+    "w95": 0,
+    "mean": 0.224,
+    "s7": {
+     "set": 0,
+     "night": 0.9866923271255341,
+     "moon": 1,
+     "moonTo": 1,
+     "rain": 0,
+     "dist": 300,
+     "hold": 0,
+     "nCover": 0,
+     "rainK": 0
+    },
+    "stat": {
+     "planks": 738,
+     "tiles": 1192,
+     "houses": 241,
+     "gaps": 8,
+     "drying": 9,
+     "buckets": 9,
+     "antennas": 9,
+     "windows": 220,
+     "period": 189.78308510782202,
+     "at": {
+      "gap": [
+       14.4,
+       -7.1,
+       -24.5,
+       -47.3,
+       -72.3,
+       -94.9,
+       -111.2,
+       -136.7
+      ],
+      "drying": [
+       [
+        -7.8,
+        20.5
+       ],
+       [
+        7.8,
+        3.3
+       ],
+       [
+        -7.8,
+        -16.2
+       ],
+       [
+        7.8,
+        -36.2
+       ],
+       [
+        -7.8,
+        -64
+       ],
+       [
+        7.8,
+        -84.1
+       ],
+       [
+        -7.8,
+        -102.2
+       ],
+       [
+        7.8,
+        -128.7
+       ],
+       [
+        -7.8,
+        -150.8
+       ]
+      ]
+     },
+     "tris": 46272
+    }
+   },
+   {
+    "f": "stage7_f_moon_high.jpg"
+   },
+   {
+    "f": "stage7_f_moon_side.jpg"
+   },
+   {
+    "f": "stage7_f_moon_tower.jpg"
+   },
+   {
+    "f": "stage7_f_moon_down.jpg"
+   }
+  ]
+ },
+ {
+  "s": "cloud",
+  "errs": [],
+  "shots": [
+   {
+    "f": "stage7_f_cloud_0.jpg",
+    "info": {
+     "calls": 88,
+     "tris": 100543,
+     "textures": 80,
+     "geometries": 66
+    },
+    "texMB": 48.7,
+    "w95": 0,
+    "mean": 0.19,
+    "s7": {
+     "set": 0,
+     "night": 0.9866923271255341,
+     "moon": 0.3120441652980957,
+     "moonTo": 1,
+     "rain": 0,
+     "dist": 300,
+     "hold": 0,
+     "nCover": 0,
+     "rainK": 0
+    },
+    "stat": {
+     "planks": 738,
+     "tiles": 1192,
+     "houses": 241,
+     "gaps": 8,
+     "drying": 9,
+     "buckets": 9,
+     "antennas": 9,
+     "windows": 220,
+     "period": 189.78308510782202,
+     "at": {
+      "gap": [
+       14.4,
+       -7.1,
+       -24.5,
+       -47.3,
+       -72.3,
+       -94.9,
+       -111.2,
+       -136.7
+      ],
+      "drying": [
+       [
+        -7.8,
+        20.5
+       ],
+       [
+        7.8,
+        3.3
+       ],
+       [
+        -7.8,
+        -16.2
+       ],
+       [
+        7.8,
+        -36.2
+       ],
+       [
+        -7.8,
+        -64
+       ],
+       [
+        7.8,
+        -84.1
+       ],
+       [
+        -7.8,
+        -102.2
+       ],
+       [
+        7.8,
+        -128.7
+       ],
+       [
+        -7.8,
+        -150.8
+       ]
+      ]
+     },
+     "tris": 46272
+    }
+   },
+   {
+    "f": "stage7_f_cloud_high.jpg"
+   },
+   {
+    "f": "stage7_f_cloud_side.jpg"
+   },
+   {
+    "f": "stage7_f_cloud_tower.jpg"
+   },
+   {
+    "f": "stage7_f_cloud_down.jpg"
+   }
+  ]
+ }
+]
