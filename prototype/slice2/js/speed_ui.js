@@ -9,15 +9,13 @@
 //   上がる拍（combat.js が SU.ready() を待つ）：主人公が画の中ほどに居るコマで上げる。同じ拍に、カメラが主人公へ寄り（最大 2.2m）画角が開く、
 //     後ろから風の筋の束（12 本）が主人公の横 0.8〜1.6m を 0.3 秒で追い越して抜ける、段の印が点く、昇段の音が段ごとに高く（全音・全音・短 3 度）。
 //   下がる時（被弾）：印が紅で落ちる、画角が一瞬締まる、筋が減る（段に従う）。風乗り：画角を開きカメラを遅らせる（主人公が画の奥へ抜ける）。
-//   段の印（2 案、?spdmark=a|b。統括が選ぶ）：a＝命のバーの左に、前（上）を向く山形が 4 つ並び、点いた数が段。次の山形は勢いで下から満ちる。
-//     b＝命のバーの縁が、段で若竹の色に伸びる（左下から右へ、段 4 で一周）。勢いは伸びる先の薄い部分。
+//   段の印（統括の決定：山形）：命のバーの左に、前（上）を向く山形が 4 つ並び、点いた数が段。次の山形は勢いで下から満ちる。
 //   描き方：筋は 1 回の描画（三角形 最大 96）。印は #game の上の小さな 2D の canvas 1 枚（3D の描く回数・三角形 0）。
 (() => {
   const R = window.RIDE; if (!R) return;
   const Q = R.query || new URLSearchParams(location.search);
   if (Q.get('spd') === '0') return;
-  const MARK = Q.get('spdmark') === 'b' ? 'b' : 'a';
-  const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0, streaks: 0 }, mark: MARK };
+  const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0, streaks: 0 } };
   const PITCH = [1, 1, 1.122, 1.26, 1.498];   // 上がった先の段 → 昇段の音の速さ（=音の高さ）
   const C = { ink: '24,17,46', paper: '255,248,238', wind: '159,227,168', windHi: '214,250,218', beni: '236,91,69', show: 1.6 };
   const NS = [0, 8, 16, 26, 40];   // 段ごとの筋の本数
@@ -32,7 +30,7 @@
       if (d.carry) { SU.pop.length = 0; return; }
       holdT = C.show;
       if (d.up) { SU.pop.push({ i: v - 1, t: 0, kind: 'up' });
-        imp.push({ t: 0, fov: 0, lag: -7, up: 0.14, dur: 1.1, fit: true });   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */ burstN = 16;   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
+        imp.push({ t: 0, fov: 0, lag: -7, up: 0.14, dur: 1.4, fit: true });   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */ burstN = 16;   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
         try { if (R.audio && R.audio.play) R.audio.play('tier_up', { rate: PITCH[v] || 1, vary: false, offset: 0.58 }); } catch (e) { /* 無音でも進む */ } }   // 昇段の音：前の逆再生の 0.58 秒を飛ばし、きらーんの山をこの拍に置く
       else { SU.pop.push({ i: prev - 1, t: 0, kind: 'down' }); kick(-3, 0, 0.06, 0.45); }
       tier = v; if (SU.log.length < 100) SU.log.push({ v, up: !!d.up, rt: +(R.time && R.time.real || 0).toFixed(2) }); });
@@ -105,12 +103,15 @@
     mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.aA.needsUpdate = true; mesh.visible = shown > 0; SU.stat.streaks = shown;
   }
   // sk_speed.js が毎コマ呼ぶ（cam.js の後）：画角（度）とカメラの遅れ（m、負＝寄る）。ここで筋も進める
+  let dolly = 0;
   const ext = (rdt, md, k) => { try { pre(rdt); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
-    let fov = 0, lag = 0, fm = null, mute = 0;
+    let fov = 0, lag = 0, fm = null, mute = 0, fit = 0;
     for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt; if (p.t >= p.dur) { imp.splice(i, 1); continue; }
-      const e = p.t < p.up ? p.t / p.up : Math.pow(1 - (p.t - p.up) / (p.dur - p.up), 2); fov += p.fov * e;
-      if (p.fit) { if (fm === null) fm = fitMax(); lag -= Math.min(-p.lag, fm) * e; mute = Math.max(mute, p.t < p.dur * 0.8 ? 1 : (p.dur - p.t) / (p.dur * 0.2)); } else lag += p.lag * e; }
-    return { fov: fov * k, lag: lag * (lag < 0 ? Math.max(k, 0.5) : k), mute }; };   // 寄り（負）は「動きを減らす」でも半分は残す（主人公を大きく見せる画なので）
+      const hold = p.fit ? 0.6 : 0, e = p.t < p.up ? p.t / p.up : p.t < p.up + hold ? 1 : Math.pow(1 - (p.t - p.up - hold) / (p.dur - p.up - hold), 2); fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
+      if (p.fit) { if (fm === null) fm = fitMax(); fit = Math.max(fit, Math.min(-p.lag, fm) * e); mute = Math.max(mute, p.t < p.dur * 0.8 ? 1 : (p.dur - p.t) / (p.dur * 0.2)); } else lag += p.lag * e; }
+    dolly += ((fit * Math.max(k, 0.5)) - dolly) * (1 - Math.exp(-rdt / 0.12));   // 寄る量をならす
+    let off = null; const L = window.__slice; if (dolly > 0.01 && L && L.camera && L.hero) { const T = L.THREE, cp = L.camera.getWorldPosition(new T.Vector3()), hc = L.hero.root.getWorldPosition(new T.Vector3()); hc.y += 0.9 * (L.hero.s || 1); const u = hc.sub(cp).normalize().multiplyScalar(dolly); off = [u.x, u.y, u.z]; }
+    return { fov: fov * k, lag: lag * k, mute, off }; };   // 寄り（負）は「動きを減らす」でも半分は残す（主人公を大きく見せる画なので）
   // 寄ってよい量（m）：cam.js が置いたままのカメラ（この口は寄りを足す前に呼ばれる）で、主人公の足元〜頭の画の高さ hN から、全身が画の高さの 37%（hN 0.75）になる距離まで。
   //   3.5m より近くへは寄らない。主人公が画の横の端に寄っている時は寄りを弱める（視線の向きへ寄ると端の物は外へ逃げ、頭や足が切れた）
   const _f0 = { a: null, b: null };
@@ -118,7 +119,7 @@
     const r = L.hero.root, s = L.hero.s || 1; r.getWorldPosition(_f0.a); _f0.b.copy(_f0.a).y += 1.75 * s; const cp = L.camera.getWorldPosition(new T.Vector3()), d = cp.distanceTo(_f0.a.clone().add(_f0.b).multiplyScalar(0.5));
     _f0.a.project(L.camera); _f0.b.project(L.camera); if (_f0.a.z > 1 || _f0.b.z > 1) return 0;
     const hN = _f0.b.y - _f0.a.y, cx = Math.abs((_f0.a.x + _f0.b.x) / 2); if (!(hN > 0.05)) return 0;
-    const d2 = Math.max(3.0, d * hN / 1.0);   /* 全身が画の高さの 50%（hN 1.0）。統括の目安 */ SU.fit = { d: +d.toFixed(2), hN: +hN.toFixed(3), cx: +cx.toFixed(3) };
+    const d2 = Math.max(2.4, d * hN / 1.0);   /* 全身が画の高さの 50%（hN 1.0）。統括の目安 */ SU.fit = { d: +d.toFixed(2), hN: +hN.toFixed(3), cx: +cx.toFixed(3) };
     return Math.max(0, d - d2) * clamp((0.6 - cx) / 0.25, 0, 1); }
   const hookSk = () => { if (!R.sk) return false; R.sk.ext = ext; return true; };
   if (!hookSk()) { const iv = setInterval(() => { if (hookSk()) clearInterval(iv); }, 50); }
@@ -143,16 +144,6 @@
       chev(cx, by + dy, w, h, th); g.lineWidth = 2; g.strokeStyle = `rgba(${C.ink},${(0.85 * Math.max(al, 0.6)).toFixed(3)})`; g.stroke(); g.fillStyle = `rgba(${lit || p ? col : C.paper},${al.toFixed(3)})`; g.fill();
       if (!lit && !p && i === tier && fillK > 0.01) { g.save(); chev(cx, by, w, h, th); g.clip(); g.fillStyle = `rgba(${C.wind},0.95)`; g.fillRect(cx - w / 2 - 1, by - h * fillK, w + 2, h * fillK); g.restore(); }   // 次の山形：勢いで下から満ちる
       g.restore(); } }
-  function markB(bw, bh) {   // 命のバーの縁（周り）が、段で左下から右へ若竹に伸びる。段 4 で一周。勢いは伸びる先の薄い部分
-    const x0 = BX - bw / 2 - 2.5, y0 = BY - bh / 2 - 2.5, W = bw + 5, H = bh + 5, per = 2 * (W + H), up = SU.pop.find((q) => q.kind === 'up'), dn = SU.pop.find((q) => q.kind === 'down');
-    const seg = (f0, f1, col, lw) => { if (f1 <= f0) return; g.beginPath(); const pt = (f) => { let d = f * per; if (d <= W) return [x0 + d, y0 + H]; d -= W; if (d <= H) return [x0 + W, y0 + H - d]; d -= H; if (d <= W) return [x0 + W - d, y0]; d -= W; return [x0, y0 + d]; };
-      const n = 24; for (let k = 0; k <= n; k++) { const q = pt(f0 + (f1 - f0) * k / n); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'butt'; g.stroke(); };
-    const f = tier / 4, fm = Math.min(1, f + 0.25 * clamp(momV / 100, 0, 1));
-    seg(0, 1, `rgba(${C.ink},0.7)`, 4.5);
-    seg(f, fm, `rgba(${C.wind},0.45)`, 3);
-    let lw = 3, col = `rgba(${C.wind},1)`; if (up) { const u = clamp(up.t / 0.45, 0, 1); lw = 3 + 3 * (1 - u); col = `rgba(${u < 0.5 ? C.windHi : C.wind},1)`; }
-    seg(0, f, col, lw);
-    if (dn) { const u = clamp(dn.t / 0.5, 0, 1); seg(f, Math.min(1, f + 0.25), `rgba(${C.beni},${(1 - u).toFixed(3)})`, 3); } }
   function draw(dt, dr) {
     const L = window.__slice; if (!L || !L.camera || !L.hero) return; T = T || L.THREE; if (!V1) { V1 = new T.Vector3(); V2 = new T.Vector3(); }
     SU.stat.frames++;
@@ -173,8 +164,9 @@
       x = (V1.x + 1) * 0.5 * cw; y = (1 - V1.y) * 0.5 * ch; bw = 56; }
     cv.style.transform = `translate(${(x - BX).toFixed(1)}px,${(y - BY).toFixed(1)}px)`; cv.style.opacity = a.toFixed(3); SU.shown = 1; SU.stat.drawn++;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, GW, GH); g.lineJoin = 'miter';
-    if (MARK === 'b') markB(bw, bh); else markA(bw, bh);
+    markA(bw, bh);
   }
+  SU.holdCut = () => imp.some((q) => q.fit && q.t < 0.6 + q.up);   // cam.js：寄りの間は画を切り替えない
   SU.ready = () => !!SU.ok; SU.sway = () => swayV; SU.draw = draw; SU.ext = ext; SU.tier = () => tier;
   let err = 0;
   const hook = () => { const L = window.__slice; if (!L || typeof L.tick !== 'function') return false; if (L.tick._spd) return true;
