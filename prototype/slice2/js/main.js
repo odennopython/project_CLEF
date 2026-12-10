@@ -543,6 +543,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     R.bus.on('title', () => { if (SR.el) { SR.el.remove(); SR.el = null; } SR.st = 'off'; });
     // 継ぎ目なく（P2、docs/128）：負けた瞬間から、戻り先の人物を後ろで作り（描かない）、絵を GPU へ送っておく（記録の一枚を読む間）。「もう一度」では暗転の板を挟まず、用意ができ次第そのまま走りへ（?seam=0 で前の暗転）
     const PRE = { n: -1, p: null };
+    // 「続き」（RL、負けたその戦いからすぐ続ける。fightStart の retry:true・restart:false）を選んだ時は、負けた時に作り始めた戻り先の人物は使わない：まだ使われていない物は GPU から外して手放す
+    R.bus.on('duel:start', (d) => { if (!d || !d.retry || d.restart || PRE.n < 0) return; const n = PRE.n; PRE.n = -1; PRE.p = null;
+      Promise.resolve().then(() => { for (const k of setKeys(n)) { const e = ready[k]; if (!e || e === enemy || e === hero || Object.values(enemies).includes(e)) continue; e.root.visible = false; freeGpu(e); if (e.root.parent) e.root.parent.remove(e.root); delete ready[k]; } }); });
     R.bus.on('defeat', () => { if (!R.seamOn) return; const S = R.combat.sim(), n = S && S.restartTarget ? S.restartTarget() : -1; if (!(n >= 0 && ROUNDS[n])) return; PRE.n = n;
       PRE.p = Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)).then((e) => (e && !e._warm && e !== enemy ? warmEnemy(e) : null)))).catch((er) => console.error('[slice] 戻り先の用意に失敗', er)); });
     R.stages.prepare = (n, done) => { if (!R.seamOn) return wipeStart(() => prepare(n), done);
