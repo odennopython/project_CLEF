@@ -44,7 +44,7 @@ export function makeSpark2(o) {
         vec3 p = at(t, k, g); vU = t / life; vI = iC.x;
         if (cls > 4.5 && cls < 5.5) {   // 照り返し・跳ねた瞬間の明るみ：路面に寝た丸い光（画面に向けた円）
           vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0); float w = max(iC.w * uRes.y / max(c.w, 0.05), uDpr * 3.0); c.xy += vec2(position.x, position.y * 2.0 - 1.0) * vec2(w, w * 0.45) / uRes * c.w * 2.0; gl_Position = c; return; }
-        float ex = cls > 2.5 && cls < 3.5 ? 0.04 : cls > 1.5 && cls < 2.5 ? 0.042 : 0.026;   /* 熱い粒は筋を長く */   // 露光（秒）：筋の長さ＝速さ×露光。遅くなると点へ縮む
+        float ex = cls > 2.5 && cls < 3.5 ? 0.04 : cls > 1.5 && cls < 2.5 ? 0.042 : cls > 6.5 ? 0.034 : 0.026;   /* 跳ねる役は速さの向きの短い尾（数 cm）＝放物線の形が一瞬で読める */   /* 熱い粒は筋を長く */   // 露光（秒）：筋の長さ＝速さ×露光。遅くなると点へ縮む
         vec3 q = at(max(0.0, t - ex), k, g);
         vec4 gz = vec4(0.0, 0.0, 0.0, 1.0);
         if (uMir > 0.5) { vI *= 0.6 * exp(-max(p.y, 0.0) / 0.45); p.y = -p.y; q.y = -q.y;
@@ -100,17 +100,25 @@ export function makeSpark2(o) {
     _bo.y = GROUND + 0.005; _bv.y = 0; _bv.multiplyScalar(0.5); put(_bo, _bv, tt, rnd(0.25, 0.5), I * 0.6, -T, 4, w * 0.9); };   // 最後は転がって消える
   // 跳ねる役（docs/132 §17、ops の跳ねの 2 回目）：1 回の当たりで 3〜6 粒。周りより一回り大きく、黄から橙。人物から 1〜2 m の画の中へ落ち、
   //   1 回目の跳ね返りは 0.3〜0.45 m、2 回目・3 回目は 0.38 倍ずつ低く（1 回目から 3 回目の跳ねまで約 0.8 秒）。跳ねるたびに小さく明るみ、冷めて、最後は転がって消える。量ではなく少数の粒の動きで見せる
-  const HOP = { parry: 4, perfect: 6, clang: 3, dull: 0, cut: 4, kill: 6 }, _hp = V(), _hv = V(), _hd = V(); S.hopAt = V(); S.hopD = V(); S.hopT = -9;
+  const HOP = { parry: 4, perfect: 6, clang: 3, dull: 0, cut: 4, kill: 6 }, _hp = V(), _hv = V(), _hd = V(), _pv = V(); S.hopAt = V(); S.hopD = V(); S.hopT = -9;
+  // 跳ねの音（docs/132 §19）：跳ねる役のうち 2 粒だけ、跳ねるたびに小さく高い金属の「ちっ」（金属の欠片の素材を高く短く）。だんだん小さく、間は物理で詰まっていく。?hopsfx=0 で切る
+  const HOPSFX = (() => { try { return window.RIDE.query.get('hopsfx') !== '0'; } catch (e) { return true; } })();
+  const SQ = []; for (let i = 0; i < 24; i++) SQ.push({ t: -1, g: 0, r: 1 }); let sqI = 0; S.sndLog = [];
+  const sndAt = (t, g, r) => { if (!HOPSFX) return; const q = SQ[sqI++ % SQ.length]; q.t = t; q.g = g; q.r = r; };
+  let sfxDef = false; const sfxReady = () => { if (sfxDef) return true; const A = window.RIDE && window.RIDE.audio; if (!A || !A.def) return false; A.def('hop_chi', { f: ['kakera_te_a', 'kakera_te_b', 'kakera_te_c'], lv: 0.22, jit: 0.05, gj: 1.5, nr: 1, cap: 4, pri: 0, L: 'world' }); sfxDef = true; return true; };
+  // 跳ねた瞬間の小さな弾け：3〜5 粒の細かい火花を上へ小さく散らす（0.1 秒ほど）。跳ねるたびに数と明るさを落とす
+  const pop = (p, tt, I, b, T) => { const n = 5 - b; for (let j = 0; j < n; j++) { const a = Math.random() * 6.2832, h = rnd(0.3, 0.9); put(p, _pv.set(Math.cos(a) * h, rnd(1.2, 2.2) * (1 - 0.2 * b), Math.sin(a) * h), tt, rnd(0.08, 0.12), I * (1.0 - 0.25 * b), -T, 0, rnd(0.006, 0.009)); } };
   const hopper = (lp, ax, t0, I, kind) => { const n = HOP[kind] || 0;
     for (let i = 0; i < n; i++) { _hd.set(ax.x, 0, ax.z); if (_hd.lengthSq() < 1e-4) _hd.set(1, 0, 0); _hd.normalize(); const an = rnd(-0.8, 0.8), cx = Math.cos(an), sx0 = Math.sin(an); _hd.set(_hd.x * cx - _hd.z * sx0, 0, _hd.x * sx0 + _hd.z * cx);
       const dist = rnd(1.0, 2.0), T1 = rnd(0.30, 0.40), w = rnd(0.045, 0.055);   /* 周りより一回り大きい丸い頭 */ _hp.copy(lp); _hv.set(_hd.x * dist / T1, (GROUND - lp.y + 4.9 * T1 * T1) / T1, _hd.z * dist / T1);
       let tt = t0 + rnd(0, 0.03), T = 0.04, h = hitT(_hp, _hv, 7, 1.5); if (h < 0) continue;
       put(_hp, _hv, tt, h, I * 2.2, -T, 7, w); posAt(_hp, _hv, 7, h, _p); _hp.copy(_p); _hp.y = GROUND + 0.01; tt += h; T += 0.1;
-      if (i === 0) { S.hopAt.copy(_hp); S.hopT = tt; S.hopD.copy(_hd); }   // 撮る道具が追う 1 粒（最初の着地の所と時刻）
+      if (i === 0) { S.hopAt.copy(_hp); S.hopT = tt; S.hopD.copy(_hd); }
+      if (i < 2) sndAt(tt, 1.0, rnd(1.5, 1.7)); pop(_hp, tt, I, 0, T);   // 最初の着地   // 撮る道具が追う 1 粒（最初の着地の所と時刻）
       let hgt = rnd(0.3, 0.45), sp = rnd(0.5, 0.9);
       for (let b = 0; b < 3; b++) { put(_hp, _bz.set(0, 0, 0), tt, 0.07, I * (0.9 - 0.2 * b), -T, 5, 0.04); S.stat.glints++;   // 跳ねた瞬間に小さく明るむ
         _hv.set(_hd.x * sp, Math.sqrt(19.6 * hgt), _hd.z * sp); h = hitT(_hp, _hv, 7, 2.0); if (h < 0) break;
-        put(_hp, _hv, tt, h, I * (2.1 - 0.35 * b), -T, 7, w); posAt(_hp, _hv, 7, h, _p); _hp.copy(_p); _hp.y = GROUND + 0.01; tt += h; T = Math.min(0.7, T + 0.14); hgt *= 0.38; sp *= 0.6; S.stat.hops = (S.stat.hops || 0) + 1; }
+        put(_hp, _hv, tt, h, I * (2.1 - 0.35 * b), -T, 7, w); posAt(_hp, _hv, 7, h, _p); _hp.copy(_p); _hp.y = GROUND + 0.01; tt += h; T = Math.min(0.7, T + 0.14); hgt *= 0.38; sp *= 0.6; S.stat.hops = (S.stat.hops || 0) + 1; if (b < 2) { pop(_hp, tt, I, b + 1, T); if (i < 2) sndAt(tt, 0.7 - 0.25 * b, rnd(1.6, 1.8) + 0.1 * b); } }   // 次の着地：弾けと「ちっ」（だんだん小さく）
       put(_hp, _hv.set(_hd.x * sp * 0.6, 0, _hd.z * sp * 0.6), tt, rnd(0.3, 0.5), I * 0.8, -T, 4, w * 0.9); } };   // 最後は転がって消える
   // 円錐の中の向き（axis＝円錐の軸。half＝半角）
   const _a = V(), _b = V(), _c = V(), _d = V(), _cam = V(), _r = V(), _lp = V(), _ax = V(), _dt = V(), _up = V();
@@ -143,9 +151,10 @@ export function makeSpark2(o) {
   S.update = (dt) => { S.clock += dt; m.uniforms.uT.value = S.clock; m.uniforms.uG.value = fx.gain; mirror.visible = mesh.visible && !!S.wetNow;
     if (S.hi >= S.lo) { for (const at of ATT) { at.clearUpdateRanges(); at.addUpdateRange(S.lo * 4, (S.hi - S.lo + 1) * 4); at.needsUpdate = true; } S.lo = NP; S.hi = -1; }
     const L = S.light; if (L) { const t = S.clock - L.t0; if (t > L.life) S.light = null; else if (t > 0 && fx.lightAt) { posAt(L.o, L.v, L.cls, t, _p); if (_p.y < GROUND) _p.y = GROUND; ride.localToWorld(_p); fx.lightAt(_p, COL.hot || COL.warm, 0.32 * (1 - t / L.life), 0.05, 1); } }
+    for (let i = 0; i < SQ.length; i++) { const q = SQ[i]; if (q.t >= 0 && S.clock >= q.t) { q.t = -1; S.stat.snd = (S.stat.snd || 0) + 1; if (S.sndLog.length < 64) S.sndLog.push(S.stat.snd); if (sfxReady()) window.RIDE.audio.play('hop_chi', { gain: q.g, rate: q.r }); } }   // 跳ねの音を、跳ねた時刻に
     if (mesh.visible && S.clock - S.last > 2.0) mesh.visible = false; };
   S.setRes = (w, h, dpr) => { m.uniforms.uRes.value.set(w, h); if (dpr) m.uniforms.uDpr.value = dpr; };   // 映りは uniforms を分け合う（uMir だけ別）
-  S.clear = () => { for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; mesh.visible = false; mirror.visible = false; S.light = null; };
+  S.clear = () => { for (const q of SQ) q.t = -1; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; mesh.visible = false; mirror.visible = false; S.light = null; };
   S.mesh = mesh;
   return S;
 }
