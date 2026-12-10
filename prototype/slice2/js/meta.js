@@ -146,7 +146,7 @@
   const ease = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
   const reduce = () => !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
   const pct = (lv) => Math.round(statOf(lv) * 100);
-  const NUMK = ['', '一', '二', '三', '四', '五'];
+  const NUMK = ['', '一', '二', '三', '四', '五', '六', '七'];
   const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', sword: '刀の力', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
   // P4（UI の柱 4）：玉鋼の増え方を伸びる線で。物差しは「10 回打つ」の値段（R.forge.RULE.ten）。持っている玉鋼が何回分かを区切りの刻みで見せる。前からあった分は沈んだ金、増えた分が伸びる
   const tamaScale = (v) => { const F = R.forge && R.forge.RULE, ten = (F && F.ten) || 400; return { ten, max: Math.max(1, Math.ceil(Math.max(v, 1) / ten)) * ten }; };
