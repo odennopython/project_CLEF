@@ -5,7 +5,7 @@
 //         shots/trans_<名前>_jump.jpg（明るさ・色の跳びが最大のコマの前後 ±6 コマ）。明るさ（画面の平均輝度）と色（平均の RGB）の、コマからコマへの差の最大を出す（カメラを切ったコマは別に数える）。
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => { const b = await launch(); const duel = +(process.argv[2] || 1), secs = +(process.argv[3] || 10), name = process.argv[4] || `d${duel}`, every = +(process.argv[5] || 2);
-  const { p, errs } = await open(b, 390, 844, 1, `autostart&seed=7&q=high&noteach&duel=${duel}${process.env.QX || ''}`);
+  const { p, errs } = await open(b, 390, 844, 1, `autostart&seed=7&q=high&noteach&duel=${duel}${process.env.QX || ''}`, process.env.SHAKE ? { init: `try { localStorage.setItem('slice.motion', JSON.stringify({ shake: '${process.env.SHAKE}' })); } catch (e) {}` } : {});   // SHAKE=low で設定「揺れ」を弱く
   await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 900; i++) { L.tick(1 / 60, false); if (L.R.combat.sim().mode === 'stalk') break; } });
   await p.evaluate(() => { const S = window.__slice.R.combat.sim(); S.phase = S.E.phases; S.queue = []; S.action = null; S.mode = 'broken'; S.modeStart = S.gt; S.modeUntil = S.gt + 2.3; S.e.B = 100; S.touch(); });
   const tmp = path.join(SLICE2, 'shots', `_tr_${process.pid}`); fs.mkdirSync(tmp, { recursive: true });
