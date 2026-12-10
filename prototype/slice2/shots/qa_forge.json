@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀野分のわき新しい刀威力×1.06今の刀より ＋0.06弾くと体力が戻る＋2戻るこの刀にするもう一振り打つ玉鋼50",
+   "text": "侍刀木枯こがらし新しい刀威力×1.05今の刀より ＋0.05技の崩し＋6%戻るこの刀にするもう一振り打つ玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -105,32 +105,32 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "karasuba",
+   "id": "yuudachi",
    "tier": 1,
-   "name": "鴉羽",
+   "name": "夕立",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "karasuba",
-  "heroSw": "karasuba",
+  "eq": "yuudachi",
+  "heroSw": "yuudachi",
   "mods": {
-   "id": "karasuba",
+   "id": "yuudachi",
    "tier": 1,
-   "pow": 1.11,
+   "pow": 1.12,
    "win": 1,
-   "par": 1,
-   "dmg": 0.9299999999999999,
+   "par": 1.09,
+   "dmg": 1,
    "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "guard",
-   "v": 0.07
+   "ab": "par",
+   "v": 0.09
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 90715,
+  "tris": 90723,
   "ok": true,
   "errs": 0
  },
@@ -149,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kagerou:1"
+   "kurozaya:0"
   ],
-  "showSec": 4.577,
+  "showSec": 4.413,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -169,12 +169,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定星落としほしおとし新しい刀威力×1.27今の刀より ＋0.27技の崩し＋20%戻るこの刀にする",
+  "resText": "国宝刀確定月喰みつきはみ新しい刀威力×1.28今の刀より ＋0.28傷が浅い−16%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hoshiotoshi"
+    "tsukihami"
    ],
    "btnShown": false,
    "noPick": true
