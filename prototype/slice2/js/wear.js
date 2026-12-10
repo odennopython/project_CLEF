@@ -6,7 +6,7 @@
 //   (3) 組の表（KUMI）：色・紋・裾の形・頭巾。見た目の名（chars.js の LOOKS）→ 組（LOOK_KUMI）。主人公は Lv の節目で縁の色（TRIMS、C.setTrim）。
 import * as THREE from 'three';
 import { outlineOf } from './shade.js';
-import { gRng, gHash, grimePx } from './grime_px.js';
+import { gRng, gHash, grimePx, suitPx } from './grime_px.js';
 
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
 // ───────── 使い込んだ跡（docs/121 A-18。オーナー「きれいすぎるから、もう少しリアリティがほしい」）。?grime=0 で前 ─────────
@@ -14,16 +14,15 @@ const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search
 //   形は種の決まった乱数の値ノイズ（いくつかの大きさを重ねる）で作る：同じ形の繰り返し・同じ濃さの点・縁の均一な線を作らない（docs/124 §3.3）。描く物は増やさない（絵の中だけ）
 export const GRIME = !(QS && QS.get('grime') === '0');
 // 3 次元の値ノイズ（下の服：静止姿勢の体の位置 m から。UV の継ぎ目に関係なく続く）
-function gNoise3(seed) { const P = new Float32Array(4096), r = gRng(seed); for (let i = 0; i < 4096; i++) P[i] = r(); const hv = (x, y, z) => P[(Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & 4095];
-  return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = x - i, fy = y - j, fz = z - k, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), sz = fz * fz * (3 - 2 * fz), l = (a, b, t) => a + (b - a) * t;
-    return l(l(l(hv(i, j, k), hv(i + 1, j, k), sx), l(hv(i, j + 1, k), hv(i + 1, j + 1, k), sx), sy), l(l(hv(i, j, k + 1), hv(i + 1, j, k + 1), sx), l(hv(i, j + 1, k + 1), hv(i + 1, j + 1, k + 1), sx), sy), sz); }; }
+
 // 合羽の跡の画素の計算を Worker の裏で（docs/127）。使えない端末・失敗した時は null を返し、呼び手が段に分けてその場で描く
 let GW = null, gwId = 0; const gwWait = new Map();
-function grimeWork(D, TWp, THp, H0, py, s, k, sd, row, col, hy) {
-  if (GW === false) return Promise.resolve(null);
+function grimeWork(D, TWp, THp, H0, py, s, k, sd, row, col, hy) { const cp = D.slice(); return gwCall({ D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); }
+// 読めない・落ちた（error）・返事が無い（8 秒）時は null＝呼び手がその場で描く（?gw=0 と同じ道）。以後は Worker を使わない
+function gwCall(msg, tr) {
+  if (GW === false || !GWON) return Promise.resolve(null);
   try { if (!GW) { GW = new Worker(new URL('./grime_worker.js', import.meta.url), { type: 'module' }); GW.onmessage = (ev) => { const m = ev.data, f = gwWait.get(m.id); if (f) { gwWait.delete(m.id); f(m.err ? null : new Uint8ClampedArray(m.D)); } }; GW.onerror = () => { GW = false; for (const f of gwWait.values()) f(null); gwWait.clear(); }; } } catch (e) { GW = false; return Promise.resolve(null); }
-  // 読めない・落ちた（error）・返事が無い（8 秒）時は null＝呼び手が段に分けてその場で描く（?gw=0 と同じ道）。以後は Worker を使わない
-  const id = ++gwId, cp = D.slice(); return new Promise((res) => { const to = setTimeout(() => { if (gwWait.delete(id)) { GW = false; res(null); } }, 8000); gwWait.set(id, (v) => { clearTimeout(to); res(v); }); try { GW.postMessage({ id, D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); } catch (e) { gwWait.delete(id); clearTimeout(to); GW = false; res(null); } });
+  const id = ++gwId; msg.id = id; return new Promise((res) => { const to = setTimeout(() => { if (gwWait.delete(id)) { GW = false; res(null); } }, 8000); gwWait.set(id, (v) => { clearTimeout(to); res(v); }); try { GW.postMessage(msg, tr); } catch (e) { gwWait.delete(id); clearTimeout(to); GW = false; res(null); } });
 }
 // 合羽の跡。c：絵の 2D 文脈、k：強さ（主人公 1、相手 0.55）。表（0〜H0）と裏（H0 より下）
 function* grimePoncho(c, key, geo, hemY, H0, py, TWp, THp, k, mode) {   // 生成器（docs/127）：画素の段を 16 段ごとに yield する。続けて回せば前と同じ一筆（乱数の順も同じ）。分けて回せば何コマかに散らせる
@@ -115,50 +114,24 @@ export function wearPrep({ parts, R, s }) {
 // 下の服の絵は、同じ見本・同じ設定なら同じ絵になる（入力の指紋で覚えて写す。docs/127 P1：相手を作るたびに CPU×4 で 0.2〜0.4 秒かかっていた）。?perf=0 で前
 const SC = new Map(), SC_MAX = 4;
 const fnvArr = (h, a) => { const u = a instanceof Float32Array || a instanceof Uint32Array ? new Uint32Array(a.buffer, a.byteOffset, a.length) : null; if (u) for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619); else for (let i = 0; i < a.length; i++) h = Math.imul(h ^ (a[i] * 2654435761 | 0), 16777619); return h; };
-export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {
+export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit', async = false) {   // async：初めての絵の画素を Worker で（cv._ready が描き終えた時に解ける。それまでは白紙）。docs/127
   if (!PERF) return paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey);
   let h = 2166136261; h = fnvArr(h, uv.array); h = fnvArr(h, idx); h = fnvArr(h, P); h = fnvArr(h, new Float32Array(Object.keys(R).sort().flatMap((k) => (R[k] && R[k].isVector3 ? [R[k].x, R[k].y, R[k].z] : []))));
   const sig = [h >>> 0, uv.count, idx.length, P.length, s, N, legG, bodyK, gk, gkey, GRIME].join('|'), hit = SC.get(sig);
   const copy = (src) => { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0); return c; };
   if (hit) { SC.delete(sig); SC.set(sig, hit); return copy(hit); }
-  const cv = paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey); SC.set(sig, copy(cv)); while (SC.size > SC_MAX) { const k = SC.keys().next().value; SC.get(k).width = 0; SC.delete(k); } return cv;
+  const put = (cv) => { SC.set(sig, copy(cv)); while (SC.size > SC_MAX) { const k = SC.keys().next().value; SC.get(k).width = 0; SC.delete(k); } };
+  if (async && GWON && GW !== false) { const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d', { willReadFrequently: true }), im = cx.createImageData(N, N);
+    const uvA = new Float64Array(uv.count * 2); for (let i = 0; i < uv.count; i++) { uvA[i * 2] = uv.getX(i); uvA[i * 2 + 1] = uv.getY(i); }
+    const Rp = {}; for (const k of Object.keys(R)) if (R[k] && R[k].isVector3) Rp[k] = { x: R[k].x, y: R[k].y, z: R[k].z };
+    cv._ready = gwCall({ type: 'suit', D: im.data.buffer.slice(0), a: [N, s, legG, bodyK, gk, gkey, GRIME], uvA, idx: Int32Array.from(idx), P: Float32Array.from(P), R: Rp }).then((buf) => { if (buf) { im.data.set(buf); cx.putImageData(im, 0, 0); } else { const c2 = paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey); cx.drawImage(c2, 0, 0); c2.width = 0; } put(cv); return true; });
+    return cv; }
+  const cv = paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey); put(cv); return cv;
 }
 function paintSuit0(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {   // gk：使い込んだ跡の強さ（docs/121 A-18。主人公 1、相手 0.55。0 で無し）   // legG：脚絆の G（255＝手甲と同じ色、0＝下の服の色そのまま）。bodyK：脚絆・手甲・紐でない所の明るさの倍率（脚絆を下の服の色で塗る時、ほかを暗くして差を付ける）
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d', { willReadFrequently: true }), im = cx.createImageData(N, N), D = im.data, done = new Uint8Array(N * N);
-  for (let i = 0; i < N * N; i++) { D[i * 4] = 200; D[i * 4 + 3] = 255; }
-  const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y, armZ = R.leftLowerArm.z, legX = Math.abs(R.leftLowerLeg.x), legZ = R.leftLowerLeg.z;
-  const obi0 = hipY + 0.07 * s, obi1 = hipY + 0.165 * s, out = [0, 0, 0], gN = gNoise3(gHash('grime:' + gkey));
-  const zone = (x, y, z) => { const ax = Math.abs(x); let L = 200, g = 0, b = 0, gt = 0;
-    if (ax > shX + 0.03 * s && y > armY - 0.14 * s) {   // 腕：手甲（肘の先から手首）。紐は肘の下と手首
-      const u = (ax - elX) / (wrX - elX); if (u > 0.1) { g = 255; L = 196; if ((u > 0.9 && u < 0.94) || (u > 0.13 && u < 0.165)) { b = 255; g = 0; L = 215; } else if (y > armY && Math.abs(z - armZ) < 0.005 * s && Math.floor(u * 22) % 2) L = 110; } else if (u > 0.07) L = 150; }   /* 紐は肘の下と手首（帯の色）。甲の側に縫い目の点線 */
-    else if (y < hipY - 0.06 * s) {   // 脚：脚絆（膝の下から足首）。紐は上と下
-      const t = (y - ankY) / (kY - ankY); if (t < 0.9) { g = legG; gt = 1; L = 196; if ((t > 0.81 && t < 0.84) || (t > 0.745 && t < 0.775) || (t > 0.07 && t < 0.1)) { b = 255; g = 0; L = 215; } else if (z > legZ && Math.abs(ax - legX) < 0.005 * s && Math.floor(t * 26) % 2) L = 110; } else if (t < 0.93) L = 150; }   /* 巻いた紐（上に二巻き、足首に一巻き。帯の色）。脛の前に縫い目の点線 */
-    else {   // 胴：帯と衿（左の身頃が上＝右前）
-      if (y > obi0 && y < obi1) { b = 255; L = Math.abs(y - (obi0 + obi1) / 2) < 0.006 * s ? 150 : 215; }
-      else if (z > 0 && y >= obi1 && ax < shX) { const t = (neckY + 0.02 * s - y) / (neckY + 0.02 * s - obi1), xa = 0.05 * s - t * 0.17 * s, xb = -0.05 * s + t * 0.17 * s, w = 0.016 * s;
-        if (Math.abs(x - xa) < w || (Math.abs(x - xb) < w && x < xa)) { b = 255; L = 215; } else if (x < xa + w * 1.6 && x > xa) L = 160; }
-      if (y <= obi0 && y > obi0 - 0.008 * s) L = 150; }
-    if (!g && !b && !gt) L *= bodyK;
-    if (GRIME && gk > 0) {   // 使い込んだ跡（docs/121 A-18）：明るさ（R）だけで付ける。擦れ＝色が抜けて明るく、泥と手垢＝暗く、肩＝褪せて明るく。形は体の位置の 3 次元ノイズ
-      const n1 = gN(x * 9 / s, y * 9 / s, z * 9 / s), n2 = gN(x * 23 / s + 31, y * 23 / s, z * 23 / s), ny = (y - ankY) / (kY - ankY);
-      let f = 1 + (n1 - 0.5) * 0.12 * gk + (n2 - 0.5) * 0.06 * gk;   // 色むら
-      const knee = Math.exp(-Math.pow((y - kY) / (0.07 * s), 2)) * (z > legZ ? 1 : 0.35), elb = ax > shX ? Math.exp(-Math.pow((ax - elX) / (0.055 * s), 2)) * (z < armZ ? 1 : 0.45) : 0;
-      f *= 1 + (knee * 1.5 + elb) * (0.22 + 0.45 * n2) * gk;   // 膝・肘の擦れ（膝は前、肘は後ろ）
-      if (y < hipY) { const nm = gN(x * 15 / s + 7, y * 15 / s, z * 15 / s), patch = Math.max(0, Math.min(1, (nm - 0.4) / 0.2)) * Math.exp(-Math.max(0, ny) / 0.75), dust = Math.exp(-Math.max(0, ny) / 0.45);
-        f *= 1 - Math.min(0.72, patch * 0.7 + dust * 0.42 * (0.4 + n1)) * gk; }   // 脛の泥（斑の塊、足首から脛の中ほどまで）と、足首ほど濃い土ぼこり
-      if (ax > shX) f *= 1 - Math.exp(-Math.pow((ax - wrX) / (0.03 * s), 2)) * (0.2 + 0.5 * n2) * 0.35 * gk;   // 手首の手垢
-      if (y > armY - 0.06 * s) f *= 1 + Math.max(0, n1 - 0.35) * 0.18 * gk;   // 肩の褪せ
-      L = Math.min(255, L * f);
-      if (b > 0) { const wb = gN(x * 40 / s + 5, y * 40 / s, z * 40 / s); b = Math.round(b * (1 - 0.2 * gk) * (wb > 0.62 ? 1 - Math.min(1, (wb - 0.62) / 0.08) * 0.8 * gk : 1)); }   // A-18b：紐（差し色）は色の混ぜを弱め（彩度が落ちる）、擦れで所々欠ける
-    }
-    out[0] = L; out[1] = g; out[2] = b; return out; };
-  for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2];
-    const ax = uv.getX(a) * N, ay = uv.getY(a) * N, bx = uv.getX(b) * N, by = uv.getY(b) * N, cx2 = uv.getX(c) * N, cy2 = uv.getY(c) * N, den = (by - cy2) * (ax - cx2) + (cx2 - bx) * (ay - cy2); if (Math.abs(den) < 1e-9) continue;
-    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx2)) - 1), x1 = Math.min(N - 1, Math.ceil(Math.max(ax, bx, cx2)) + 1), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy2)) - 1), y1 = Math.min(N - 1, Math.ceil(Math.max(ay, by, cy2)) + 1);
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5; let wa = ((by - cy2) * (px - cx2) + (cx2 - bx) * (py - cy2)) / den, wb = ((cy2 - ay) * (px - cx2) + (ax - cx2) * (py - cy2)) / den, wc = 1 - wa - wb;
-      const inside = wa >= 0 && wb >= 0 && wc >= 0; if (!inside && (done[y * N + x] || Math.min(wa, wb, wc) < -0.6)) continue;   // 縁の外へ少しはみ出して塗る（縮小の時に地の色がにじまない）
-      const o = zone(P[a * 3] * wa + P[b * 3] * wb + P[c * 3] * wc, P[a * 3 + 1] * wa + P[b * 3 + 1] * wb + P[c * 3 + 1] * wc, P[a * 3 + 2] * wa + P[b * 3 + 2] * wb + P[c * 3 + 2] * wc), k = (y * N + x) * 4;
-      D[k] = o[0]; D[k + 1] = o[1]; D[k + 2] = o[2]; if (inside) done[y * N + x] = 1; } }
+  const uvA = new Float64Array(uv.count * 2); for (let i = 0; i < uv.count; i++) { uvA[i * 2] = uv.getX(i); uvA[i * 2 + 1] = uv.getY(i); }
+  suitPx(D, N, uvA, idx, P, R, s, legG, bodyK, gk, gkey, GRIME);
   cx.putImageData(im, 0, 0); return cv;
 }
 

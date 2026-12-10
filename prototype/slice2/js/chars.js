@@ -613,7 +613,8 @@ async function makeVRMChar(o, gltf) {
   else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf(), HERO_W); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
   C.play('ride', { loop: true });
   for (let i = 0; i < 40; i++) { if (i) await brk(); C.update(1 / 60); }
-  if (hero && poncho && poncho.pending) await poncho.pending;   // docs/127：主人公の合羽の絵は読み込みの中で Worker に描かせ、ほかの読み込みと並べて待つ（描き終えてから返す＝見た目は同じ）
+  if (hero && poncho && poncho.pending) await poncho.pending;
+  if (nat && nat.info && nat.info.wear && nat.info.wear.ready) await nat.info.wear.ready;   // 下の服の絵（Worker）を描き終えてから返す（docs/127）   // docs/127：主人公の合羽の絵は読み込みの中で Worker に描かせ、ほかの読み込みと並べて待つ（描き終えてから返す＝見た目は同じ）
   return C;
 }
 
