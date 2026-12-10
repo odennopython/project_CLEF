@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀黒鞘くろざや新しい刀威力×1.03今の刀より ＋0.03弾きやすい＋4%戻るこの刀にするもう一振り打つ玉鋼50",
+   "text": "侍刀直刃すぐは新しい刀威力×1.05今の刀より ＋0.05斬りの崩し＋5%戻るこの刀にするもう一振り打つ玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 9,
+   "own": 10,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,37 +105,36 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hayate",
+   "id": "tsukikage",
    "tier": 1,
-   "name": "疾風",
+   "name": "月影",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "hayate",
-  "heroSw": "hayate",
+  "eq": "tsukikage",
+  "heroSw": "tsukikage",
   "mods": {
-   "id": "hayate",
+   "id": "tsukikage",
    "tier": 1,
-   "pow": 1.11,
+   "pow": 1.1,
    "win": 1,
    "par": 1,
    "dmg": 1,
    "lab": {
-    "back": 1.1,
-    "kaze": 1.1,
-    "kuzushi": 1.1,
-    "iaigiri": 1.1
+    "counter": 1.1,
+    "counterMik": 1.1,
+    "debana": 1.1
    },
    "heal": 0,
    "tama": 0,
-   "ab": "waza",
+   "ab": "ctr",
    "v": 0.1
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 90707,
+  "tris": 90727,
   "ok": true,
   "errs": 0
  },
@@ -154,9 +153,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "hayate:1"
+   "nowaki:0"
   ],
-  "showSec": 4.67,
+  "showSec": 4.421,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {

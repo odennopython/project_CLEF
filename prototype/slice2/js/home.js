@@ -193,7 +193,8 @@
     const stat = $('div', 'stat'); top.appendChild(stat);
     const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); top.appendChild(cfg);
     const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m || (m.lv <= 1 && !m.tama && !m.rate); if (stat.hidden) return;   // Lv・玉鋼は、最初に増えた時から（docs/125 §15）
-      stat.appendChild($('div', 'lv', `<span class="l">Lv</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`));
+      { const lvH = `<span class="l">Lv</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`;   // P5（docs/130 §3）：Lv に触れると主人公の画面（js/hero.js）
+        const lvE = R.heroScreen ? btn('lv', lvH, () => R.heroScreen.open('home'), { snd: 'ui_move' }) : $('div', 'lv', lvH); if (R.heroScreen) lvE.setAttribute('aria-label', 'Lv ' + m.lv + '。主人公'); stat.appendChild(lvE); }
       if (m.tama != null) { const tb = btn('tama', `<span class="ic">${ICON.tama}</span><b class="num">${fmt(m.tama)}</b><i class="plus" aria-hidden="true"></i>`, () => H.openShop('home'), { snd: 'ui_move' }); tb.setAttribute('aria-label', '玉鋼 ' + fmt(m.tama) + '。玉鋼を買う'); stat.appendChild(tb); } };
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
