@@ -42,9 +42,10 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀無銘むめい研ぎ ＋1威力501倒した時の玉鋼＋1戻るもう 1 回玉鋼50",
+   "text": "侍刀黒鞘くろざや新しい刀威力515今の刀より ＋15弾きやすい＋4%戻るこの刀にするもう 1 回玉鋼50",
    "btns": [
     "戻る",
+    "この刀にする",
     "もう 1 回玉鋼50"
    ]
   },
@@ -53,7 +54,7 @@
   "closed": true,
   "after": {
    "tama": 1950,
-   "own": 1,
+   "own": 2,
    "ownN": 2,
    "eq": "mumei",
    "home": "home",
@@ -133,7 +134,7 @@
   "phase": "duel",
   "mode": "retreat",
   "calls": 112,
-  "tris": 94923,
+  "tris": 94903,
   "ok": true,
   "errs": 0
  },
@@ -154,7 +155,7 @@
   "struck": [
    "mumei:0"
   ],
-  "showSec": 3.889,
+  "showSec": 3.912,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -172,12 +173,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定月喰みつきはみ新しい刀威力640今の刀より ＋139受ける傷−16%戻るこの刀にする",
+  "resText": "国宝刀確定國崩しくにくずし新しい刀威力650今の刀より ＋149弾きの崩し＋20%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "tsukihami"
+    "kunikuzushi"
    ],
    "btnShown": false,
    "noPick": true
