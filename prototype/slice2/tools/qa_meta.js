@@ -41,7 +41,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
   if (want.includes('C')) for (const dev of [false, true]) await step('shop' + (dev ? '_dev' : ''), async () => {
     const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7' + (dev ? '&dev' : ''), { init: initC }); await tick(p, 8); await p.waitForTimeout(900);
     const m0 = await metaOf(p);
-    const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home [aria-label$="玉鋼を買う"]') || document.querySelector('[aria-label$="玉鋼を買う"]'); if (!b) return false; b.click(); return true; });
+    const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home [aria-label$="玉鋼を買う"], .kz-home [aria-label$="玉鋼の購入"]') || document.querySelector('[aria-label$="玉鋼を買う"], [aria-label$="玉鋼の購入"]'); if (!b) return false; b.click(); return true; });
     if (!opened) throw new Error('ホームに玉鋼の入口（aria-label=玉鋼を買う）が無い'); await p.waitForTimeout(700);
     const sheet = await p.evaluate(() => { const s = document.querySelector('.mt-shop'); return s ? { packs: s.querySelectorAll('.pk:not(.cont)').length, buys: s.querySelectorAll('.pk:not(.cont) .buy').length, cont: s.querySelectorAll('.pk.cont').length, contBuy: s.querySelectorAll('.pk.cont .buy').length, prices: [...s.querySelectorAll('.buy b')].map((x) => x.textContent), msg: (s.querySelector('.msg') || {}).textContent } : null; });
     if (!sheet) throw new Error('買う画面（.mt-shop）が出ない');

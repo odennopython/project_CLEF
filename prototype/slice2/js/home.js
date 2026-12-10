@@ -211,7 +211,7 @@
     const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m || (m.lv <= 1 && !m.tama && !m.rate); if (stat.hidden) return;   // Lv・玉鋼は、最初に増えた時から（docs/125 §15）
       { const lvH = `<span class="l">${R.icons && R.icons.on ? R.icons.tag('grow') : 'Lv'}</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`;   // P5（docs/130 §3）：Lv に触れると主人公の画面（js/hero.js）
         const lvE = R.heroScreen ? btn('lv', lvH, () => R.heroScreen.open('home'), { snd: 'ui_move' }) : $('div', 'lv', lvH); if (R.heroScreen) lvE.setAttribute('aria-label', 'Lv ' + m.lv + '。主人公'); stat.appendChild(lvE); }
-      if (m.tama != null) { const tb = btn('tama', `<span class="ic">${ICON.tama}</span><b class="num">${fmt(m.tama)}</b><i class="plus" aria-hidden="true"></i>`, () => H.openShop('home'), { snd: 'ui_move' }); tb.setAttribute('aria-label', '玉鋼 ' + fmt(m.tama) + (UI4 ? '。玉鋼を購入' : '。玉鋼を買う')); stat.appendChild(tb); } };
+      if (m.tama != null) { const tb = btn('tama', `<span class="ic">${ICON.tama}</span><b class="num">${fmt(m.tama)}</b><i class="plus" aria-hidden="true"></i>`, () => H.openShop('home'), { snd: 'ui_move' }); tb.setAttribute('aria-label', '玉鋼 ' + fmt(m.tama) + (UI4 ? '。玉鋼の購入' : '。玉鋼を買う')); stat.appendChild(tb); } };
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
@@ -444,16 +444,16 @@
       item('振動', seg([['on', UI4 ? 'オン' : '入'], ['off', UI4 ? 'オフ' : '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), NATIVE ? '' : UI3 ? '端末によっては震えません。' : 'ブラウザでは、対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));   // ui4（docs/131 S1）：振動は「音と振動」の欄へ。見出しの「操作」は技の一覧と同じ語なので無くす
     // 進行の消去：二度押し。一度目で下の行に確かめの文が出て（右の字の幅は変えない＝docs/113 A-10）、4 秒で戻る。消したら読み直す
     const warn = $('p', 'ds arm', UI4 ? 'もう一度押すと削除します。' : UI3 ? 'もう一度押すと消えます。' : 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
-    const er = btn('act warn', UI4 ? '削除' : '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
+    const er = btn('act warn', UI4 ? '削除する' : '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
       clearTimeout(er._arm); R.bus.emit('progress:erase'); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
     const erI = item(UI4 ? 'クリアの記録' : UI3 ? 'クリアの記録を消す' : '進行を消す', er, (UI4 ? '習得した技も削除されます。' : UI3 ? '覚えた技も消えます。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
-    const pp = $('a', 'act press', '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
+    const pp = $('a', 'act press', UI4 ? '表示' : '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
     body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
-      item('クレジット', btn('act', UI4 ? '開く' : '見る', () => openCredits(), { snd: 'ui_move' })),
-      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
+      item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
+      (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
       item('プライバシーポリシー', pp), UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
@@ -512,14 +512,14 @@
     const pg = $('div', 'prog rise', n === 'ring' ? (UI4 ? `<span class="pn"><b class="num">${set + 1}</b> 戦目</span>` : `<span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目　<b class="num">${set + 1}</b> 戦目</span>`)
       : ticks(set + 1, cpsShown(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : UI3 ? '' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
     const resume = () => { drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); cb && cb.onResume && cb.onResume(); };
-    const pr = btn('primary rise', `<span>${UI4 ? '再開' : 'つづける'}</span><i class="wind" aria-hidden="true"></i>`, resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
+    const pr = btn('primary rise', `<span>${UI4 ? '再開する' : 'つづける'}</span><i class="wind" aria-hidden="true"></i>`, resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
     const again = n === 'ring' ? (UI4 ? (cpSet + 1) + ' 戦目からやり直す' : cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : UI3 ? '1 戦目からやり直す' : 'ステージの初めからやり直す';
     rows.appendChild(btn('', again, () => {
       drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim();
       const ei = Sm ? Sm.ei : 0, cps = (F && F.checkpoints) || [0]; let t = 0; for (const c of cps) if (c <= ei && c > t) t = c;
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
-    rows.appendChild(btn('', UI4 ? 'ホームに戻る' : 'ホームへ', () => leaveTo(homeUrl(), S && S.next ? S.next() : 1), { snd: 'ui_back' }));
+    rows.appendChild(btn('', UI4 ? 'ホーム' : 'ホームへ', () => leaveTo(homeUrl(), S && S.next ? S.next() : 1), { snd: 'ui_back' }));
     rows.appendChild(btn('', '設定', () => openSettings('pause'), { snd: 'ui_move' }));
     if (R.dojo && R.dojo.help) rows.appendChild(btn('', UI4 ? '技' : UI3 ? '操作' : '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
     L._go = resume;
@@ -538,7 +538,7 @@
 
   // ───────────────────────── 負け・クリアの後の小さな出口（「ホームへ」）。主の動き（触れて続ける）は ui.js・main.js のまま ─────────────────────────
   let exitEl = null, exitAt = 0, exitOn = false;
-  const exitShow = (delay) => { if (!host) return; if (!exitEl) { exitEl = btn('kz-exit', UI4 ? 'ホームに戻る' : 'ホームへ', () => { const S = SG(); leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }); exitEl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
+  const exitShow = (delay) => { if (!host) return; if (!exitEl) { exitEl = btn('kz-exit', UI4 ? 'ホーム' : 'ホームへ', () => { const S = SG(); leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }); exitEl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     host.appendChild(exitEl); exitEl.classList.remove('on'); exitAt = now() + delay; exitOn = true; };
   const exitHide = () => { exitOn = false; if (exitEl) { exitEl.classList.remove('on'); setTimeout(() => { if (!exitOn && exitEl) exitEl.remove(); }, 700); } };
   R.bus.on('stage:clear', () => { try { localStorage.removeItem('kazekiri.lose.v1'); } catch (e) { /* */ } exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !S.defs[(S.n | 0) + 1]) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
@@ -602,7 +602,7 @@
     { let lc = null; try { lc = JSON.parse(localStorage.getItem('kazekiri.lose.v1') || 'null'); } catch (e) { lc = null; } const here = key + ':' + at; lc = lc && lc.k === here ? { k: here, c: (lc.c | 0) + 1 } : { k: here, c: 1 }; try { localStorage.setItem('kazekiri.lose.v1', JSON.stringify(lc)); } catch (e) { /* */ }
       if (lc.c >= 2 && !ring && R.dojo) { const id = cur0.p ? 'kiri' : 'hajiki', u = new URLSearchParams(); u.set('stage', '1'); u.set('dojo', id); u.set('dm', 'watch'); u.set('autostart', '1'); for (const k2 of ['q', 'dpr', 'stats']) if (Q.has(k2)) u.set(k2, Q.get(k2));
         bar.appendChild(btn('home dojo', UI4 ? '練習' : '修練', () => leaveTo(location.pathname + '?' + u.toString(), 1), { snd: 'ui_move' })); } }
-    bar.appendChild(btn('home', UI4 ? 'ホームに戻る' : 'ホームへ', () => { leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }));
+    bar.appendChild(btn('home', UI4 ? 'ホーム' : 'ホームへ', () => { leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }));
     L.appendChild(bar);
     LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, bar, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev, skip: loseCount > 1 ? LOSE.skip2 : LOSE.skip };
     const info = { stage: n, at, of, run: { parry: cur0.p, perfect: cur0.pf, kills: cur0.k, meters: cur0.m } }, slot = rec.querySelector('.slot');
