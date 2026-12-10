@@ -25,7 +25,7 @@
       </div>`;
     if (eq) { const card = K.btn('swd t' + eq.tier, '', () => { if (R.forge && R.forge.openSwords) R.forge.openSwords(); }, { snd: 'ui_move' });
       const cv = document.createElement('canvas'), dpr = Math.min(3, window.devicePixelRatio || 1), CW = 330, CH = 64; cv.width = CW * dpr; cv.height = CH * dpr; cv.style.width = CW + 'px'; cv.style.height = CH + 'px';
-      const x = cv.getContext('2d'); x.scale(dpr, dpr); try { W.drawSword(x, eq, CW * 0.7, CH * 0.5, 210, { drawn: 0.42, glow: 0, glint: 0.5 });   // 鞘の端が札からはみ出さない所 } catch (e) { /* 絵が無くても札は出す */ }
+      const x = cv.getContext('2d'); x.scale(dpr, dpr); try { W.drawSword(x, eq, CW * 0.7, CH * 0.5, 210, { drawn: 0.42, glow: 0, glint: 0.5 }); } catch (e) { /* 絵が無くても札は出す */ }
       card.appendChild(cv);
       card.appendChild($('div', 'tx', `<span class="tier">${tier ? tier.name : ''}</span><span class="nm">${eq.name}</span>${togi ? `<span class="tg">研ぎ ＋${togi}</span>` : ''}${ab ? `<span class="ab">${ab.name}<b>${abv}</b></span>` : ''}`));
       card.setAttribute('aria-label', eq.name); body.appendChild(card); }
