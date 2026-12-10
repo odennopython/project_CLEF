@@ -61,3 +61,7 @@
 .kz-map .head{position:absolute;z-index:5;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);font-size:22px;letter-spacing:.42em;color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8)}
 @media (prefers-reduced-motion:reduce){.kz-map .me,.kz-map .bd::after{animation:none}.kz-map .bd,.kz-map .bd .im,.kz-map .bd .nm{transition-duration:1ms}}
 .kz-map .bd.endl .nm{right:auto;left:var(--gut);text-align:left}   /* 右上の縦の見出しと重ねない */
+/* 押した時：帯は巻く時にも指が触れるので、半透明や横ずれ（.kz .press.down）にしない。少し明るむだけ */
+.kz-map .bd.press.down{opacity:1;transform:none}
+.kz-map .bd.press.down .im{filter:brightness(1.12)}
+.kz-map .bd.lock.press.down .im{filter:brightness(.34) saturate(.55) contrast(1.15)}
