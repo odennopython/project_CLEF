@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>p2 shell test</title>
+<!-- P2（docs/128 §8）：殻のページと iframe の入れ替えの峰を測るための試しの殻（tools/p2_shell_mem.js が開く）。本物の殻ではない -->
+<style>html,body{margin:0;height:100%;background:#0e0b22;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;transition:opacity .6s}canvas#road{position:fixed;inset:0;width:100%;height:100%}</style>
+<canvas id="road"></canvas>
+<script>
+var base = '../../index.html?autostart&bot=human&seed=7&q=high&noteach';
+function frame(n, hidden) { var f = document.createElement('iframe'); f.dataset.stage = n; if (hidden) f.style.opacity = '0'; f.src = base + '&stage=' + n; document.body.appendChild(f); return f; }
+// 殻の軽い描き手の代わり（街の無い道）：小さい WebGL の文脈 1 つ。道・空・主人公の本物は後の段で作る。ここでは文脈と描画先の分の重さだけを置く
+var road = null; function roadOn() { var c = document.getElementById('road'); c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; road = c.getContext('webgl2'); var t = 0; (function loop() { if (!road) return; t += 0.016; road.clearColor(0.1 + 0.05 * Math.sin(t), 0.08, 0.2, 1); road.clear(road.COLOR_BUFFER_BIT); requestAnimationFrame(loop); })(); }
+function roadOff() { if (road) { var e = road.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); road = null; } }
+function drop(f) { try { var c = f.contentDocument && f.contentDocument.querySelector('canvas'); var gl = c && (c.getContext('webgl2') || c.getContext('webgl')); var e = gl && gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (er) {} f.src = 'about:blank'; f.remove(); }
+window.P2 = { frame: frame, roadOn: roadOn, roadOff: roadOff, drop: drop, a: frame(1, false) };
+</script>

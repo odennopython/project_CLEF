@@ -112,15 +112,14 @@ export function buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period }) {
   return { stat, attach: (root, mats) => attachStage5(root, mats) };
 }
 
-// ───────────────────────── 海・灯台・飛沫・雨 ─────────────────────────
-const SEA = { mesh: null, lh: null, spray: null, rain: null, mats: [] };
-function attachStage5(root) {
+// 海（S5 の材質）を作る。P2（docs/128 §11）：ほかのステージの殻の入れ替え（前の遊びが海沿いの道を走って出ていく）でも同じ海を使うので、作る所だけを外へ出した。S5 の作りは前と同じ
+export function makeSea(o = {}) {   // o.fine：道の近くの格子を細かく（殻の入れ替えの道で、昼の光の下で波の面が三角に見えた。S5 は前のまま）
   const uni = (extra) => Object.assign({}, U, extra || {});
-  // 海：カメラの周りの格子（近くは細かく、遠くは粗く）。壁の内側（|x|<6）は道の下＝描かない。波は世界の座標で動く
-  { const lin = (a, b, st) => { const o = []; for (let v = a; v <= b + 1e-6; v += st) o.push(v); return o; };
-    const xs1 = [...lin(-6.1, -6.1, 1), ...lin(-7.6, -24, -1.5).map((v) => v), ...lin(-30, -80, -6), -120, -200, -320], zs = [-520, -380, -280, ...lin(-220, -100, 20), ...lin(-84, -40, 11), ...lin(-30, 40, 3.2).map((v) => v)].sort((a, b) => a - b);
+  // カメラの周りの格子（近くは細かく、遠くは粗く）。壁の内側（|x|<6）は道の下＝描かない。波は世界の座標で動く
+  const lin = (a, b, st) => { const o = []; for (let v = a; v <= b + 1e-6; v += st) o.push(v); return o; };
+    const xs1 = [...lin(-6.1, -6.1, 1), ...lin(-7.6, -24, -1.5).map((v) => v), ...lin(-30, -80, -6), -120, -200, -320], zs = (o.fine ? [-520, -380, -280, ...lin(-220, -100, 10), ...lin(-96, 40, 1.4)] : [-520, -380, -280, ...lin(-220, -100, 20), ...lin(-84, -40, 11), ...lin(-30, 40, 3.2).map((v) => v)]).sort((a, b) => a - b);
     const side = (xs) => xs.slice().sort((a, b) => a - b), pos = [], idx = [];
-    for (const s of [-1, 1]) { const xr = side([6.1, ...lin(7.6, 24, 1.5), ...lin(30, 80, 6), 120, 200, 320]).map((v) => v * s).sort((a, b) => a - b), base = pos.length / 3;
+    for (const s of [-1, 1]) { const xr = side(o.fine ? [6.1, ...lin(6.6, 30, 0.6), ...lin(33, 80, 3), 100, 140, 200, 320] : [6.1, ...lin(7.6, 24, 1.5), ...lin(30, 80, 6), 120, 200, 320]).map((v) => v * s).sort((a, b) => a - b), base = pos.length / 3;
       for (let j = 0; j < zs.length; j++) for (let i = 0; i < xr.length; i++) pos.push(xr[i], 0, zs[j]);
       for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < xr.length - 1; i++) { const a = base + j * xr.length + i, b = a + 1, c = a + xr.length, d = c + 1; idx.push(a, c, b, b, c, d); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
@@ -145,6 +144,9 @@ function attachStage5(root) {
       fragmentShader: /* glsl */`
         uniform float uBeamK, uSeaFlash, uTime, uLampI; uniform vec3 uLampW; uniform sampler2D uNoise; varying vec3 vW; varying vec3 vN; varying float vH;
         ${GLSL_SKY}
+        #ifndef STAGE5
+        uniform vec4 uS5, uS5b;   // S5 の外で作る時（docs/128 §11）は、嵐の濃さ等をこの材質の uniform で持つ
+        #endif
         ${GLSL_FOG}
         void main(){
           vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
@@ -168,7 +170,13 @@ function attachStage5(root) {
           float g = pow(max(dot(Rf, uSunDir), 0.0), 60.0); col += vec3(2.2, 1.3, 0.7) * g * (1.0 - st) * 0.8;
           gl_FragColor = vec4(applyFog(col, vW), 1.0);
         }`, depthWrite: true, side: THREE.DoubleSide });
-    SEA.mesh = new THREE.Mesh(g, m); SEA.mesh.frustumCulled = false; SEA.mesh.userData.cast = false; SEA.mesh.renderOrder = -1; root.add(SEA.mesh); SEA.mats.push(m); }
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.userData.cast = false; mesh.renderOrder = -1; return { mesh, mat: m }; }
+
+// ───────────────────────── 海・灯台・飛沫・雨 ─────────────────────────
+const SEA = { mesh: null, lh: null, spray: null, rain: null, mats: [] };
+function attachStage5(root) {
+  const uni = (extra) => Object.assign({}, U, extra || {});
+  { const sm = makeSea(); SEA.mesh = sm.mesh; root.add(SEA.mesh); SEA.mats.push(sm.mat); }
   // 灯台：白と赤の縞、回廊、灯室（光る）、屋根。道の右（x=+9）の防波堤の突端。boards＝カメラについてくる遠景の群（main.js）に入れる＝常に道の先に見え、近づく
   { const pos = [], nor = [], col = [], em = [], addG = (geo, mx, color, e = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(mx); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(color[0], color[1], color[2]); em.push(e); } };
     const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), WHT = [0.82, 0.83, 0.86], RED = [0.62, 0.10, 0.08], DK = [0.14, 0.14, 0.17], CONC = [0.34, 0.35, 0.38];
