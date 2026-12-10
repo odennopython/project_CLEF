@@ -247,10 +247,11 @@
     if (hero._sw !== P.eq) paint(hero, BY[P.eq]);
     zanHook(); sujiTick(hero, Math.min(0.05, (R.time && R.time.rdt) || 1 / 60));
     if (fr % 20 === 0 && Lx.enemies) { const fi = fightInfo(); for (const key of Object.keys(Lx.enemies)) { const c = Lx.enemies[key]; if (!c || c.disposed || c === hero) continue; const w = wantFor(key, fi); if (w && c._sw !== w.id) { paint(c, w); c._swWant = w.id; } } }
+    // 既定で切る（docs/132 §22：剣筋は 1 振り 1 本＝fx2 の斬痕だけ。?swtrail=1 で戻す）
     // 相手の振りの残像（段の色）：振り（a.T − a.S から当たりまで）の間、刃の先と刃の中ほどの通り道を細い線で残す。
     //   新しい物は作らず、fx の「板の軌跡」（既存の 1 枚の mesh、頂点の色）を借りる＝描く回数・三角形は増えない。主人公が板の軌跡を使っている間は借りない
     //   色：侍刀＝鈍い鋼、名刀＝翠、宝刀＝金、国宝刀＝紫。白（弾きの合図の閃き）・琥珀（立ち直りの予兆）・紅（使わない）・藍（斬られた）を避ける。宝刀からは長く残す
-    if (Lx.fx && Lx.fx.boardTrail && Q.get('swtrail') !== '0') { const e = Lx.enemy, Cm = R.combat, Sm = Cm && Cm.sim && Cm.sim(), a = Sm && Sm.action;
+    if (Lx.fx && Lx.fx.boardTrail && Q.get('swtrail') === '1') { const e = Lx.enemy, Cm = R.combat, Sm = Cm && Cm.sim && Cm.sim(), a = Sm && Sm.action;
       if (e && !e.disposed && e.tip && e.grip && e._sw && BY[e._sw] && a && a !== eAct && Sm.mode === 'attack' && !(Sm.E && Sm.E.yumi) && Sm.gt >= a.T - (a.S || 0.25) - 0.02 && Sm.gt < a.T) {
         eAct = a; const tier = BY[e._sw].tier, cnt = Lx.fx.count ? Lx.fx.count() : null;
         if (!(cnt && cnt.board > 0) && Vc && Cc) { const c = ETR[Math.min(tier, 3)];
