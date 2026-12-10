@@ -262,7 +262,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const feFace = { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } };
   const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: feFace });
   L.feel = installFeel({ R, fx, cam, feFace, hero, present, camera, THREE, getEnemy: () => enemy, chars: () => [...new Set([hero, enemy, ...Object.values(enemies)])].filter((c) => c && !c.disposed) });   // 手応えの層の切り替え（?feel=0〜3・?feel=-shake など。docs/101）。?feel が無ければ何もしない
-  L.fx2 = installFx2({ fx, cam, FE: feFace, ride, camera, hero, getEnemy: () => enemy, res: () => (L.size ? [L.size[0], L.size[1], L.css ? L.size[0] / L.css[0] : 1] : [390, 844, 1]) });   // 効果を大胆に（docs/132。?fx2=0 で前）
+  L.fx2 = installFx2({ fx, cam, post, FE: feFace, ride, camera, hero, getEnemy: () => enemy, res: () => (L.size ? [L.size[0], L.size[1], L.css ? L.size[0] / L.css[0] : 1] : [390, 844, 1]) });   // 効果を大胆に（docs/132。?fx2=0 で前）
   L.present = present;
   // 手応えの第 2 段（docs/101 §9）：当たりのコマに重ねる層（止め・震えと押し・白・カメラの一蹴り・音・縁の白・乗りこなし）。?feel=0〜3 では入らない（比べ用）
   const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;

@@ -12,23 +12,30 @@ import { COL } from './fx.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
+// 相手の筋の色の 2 案（統括の第 2 回）：?foecol=a（藍 → 紫、既定）／b（紅紫。崖っぷちの桃と比べる用）
+const FOECOL = (() => { try { return window.RIDE.query.get('foecol') === 'b' ? [5.2, 0.9, 6.0] : null; } catch (e) { return null; } })();
 export const fx2On = () => { try { return window.RIDE.query.get('fx2') !== '0'; } catch (e) { return true; } };
 
 // 剣筋の組の形（j 本目）：半径の倍・太さ（半径に対する割合）・遅れ（秒）・明るさ・面の傾き（rad）・頭の遅れ（rad）
+//   第 2 回（統括）：芯の 1 本は刃の実際の通り道（半径＝刃の先の平均）を通し、残りはその内側へ寄せる（外へ大きく回ると、相手の弧が主人公の弧に見えた）
 const RIB = [
-  { r: 1.00, w: 0.30, d: 0.000, k: 1.00, tilt: 0.00, lag: 0.00 },
-  { r: 1.20, w: 0.13, d: 0.030, k: 0.75, tilt: 0.10, lag: 0.10 },
-  { r: 0.80, w: 0.10, d: 0.055, k: 0.60, tilt: -0.12, lag: 0.18 },
-  { r: 1.38, w: 0.06, d: 0.085, k: 0.45, tilt: 0.20, lag: 0.28 },
+  { r: 1.00, w: 0.24, d: 0.000, k: 1.00, tilt: 0.00, lag: 0.00 },
+  { r: 0.86, w: 0.12, d: 0.030, k: 0.75, tilt: 0.08, lag: 0.10 },
+  { r: 0.74, w: 0.09, d: 0.055, k: 0.60, tilt: -0.10, lag: 0.18 },
+  { r: 0.62, w: 0.06, d: 0.085, k: 0.45, tilt: 0.16, lag: 0.28 },
 ];
 // 振りの種類ごと：本数・半径の倍・振り抜きの総角（rad）・頭の走る時間・残る時間・色
 const KIND = {
-  swing: { n: 4, rs: 1.15, sweep: 3.0, run: 0.11, life: 0.52, col: [7.4, 5.4, 3.0] },
-  big: { n: 4, rs: 1.3, sweep: 3.6, run: 0.14, life: 0.6, col: [7.8, 5.8, 3.2] },
-  kill: { n: 4, rs: 1.4, sweep: 3.4, run: 0.10, life: 0.7, col: [9.0, 5.6, 1.6] },
-  parry: { n: 2, rs: 0.9, sweep: 1.9, run: 0.07, life: 0.28, col: [8.0, 7.8, 7.4] },
-  foe: { n: 3, rs: 1.05, sweep: 2.7, run: 0.12, life: 0.48, col: [2.6, 1.9, 6.2] },   // 藍紫が白へ飛ばない明るさ（白は弾きの色）
+  swing: { n: 4, rs: 1.0, sweep: 2.6, over: 0.6, run: 0.11, life: 0.52, col: [7.4, 5.4, 3.0] },
+  big: { n: 4, rs: 1.0, sweep: 3.2, over: 0.7, run: 0.14, life: 0.6, col: [7.8, 5.8, 3.2] },
+  kill: { n: 4, rs: 1.05, sweep: 3.0, over: 0.7, run: 0.10, life: 0.7, col: [9.0, 5.6, 1.6] },
+  parry: { n: 2, rs: 0.9, sweep: 1.9, over: 0.4, run: 0.07, life: 0.28, col: [8.0, 7.8, 7.4] },
+  foe: { n: 3, rs: 1.0, sweep: 0, over: 0.8, run: 0.12, life: 0.48, col: [1.6, 0.7, 6.4], hue: 1 },   // 相手：藍〜紫。芯も白へ寄せず色のまま明るく（hue）＝弾きの白と分かれる。振り抜きの先へは 0.4 rad だけ
 };
+if (FOECOL) KIND.foe.col = FOECOL;
+// 画面を斬るずれの 2 案（統括の第 2 回）：px＝画の高さに対する割合（844 で a 6 px・b 15 px）、n＝コマ数、dim＝線の外の色の落とし。?slice=a|b（既定 b）、?slice=0 で無し
+const SLICE = { a: { px: 0.0072, n: 2, dim: 0.5 }, b: { px: 0.018, n: 4, dim: 0.8 } };
+const SLV = (() => { try { const v = window.RIDE.query.get('slice'); return v === 'a' ? 'a' : v === '0' ? null : 'b'; } catch (e) { return 'b'; } })();
 const NS = 12, SEG = 48;
 
 export function installFx2(o) {
@@ -52,8 +59,8 @@ export function installFx2(o) {
     fragmentShader: `varying vec2 vA; varying vec4 vK; void main(){ float s = clamp(vA.x, 0.0, 1.0), v = clamp(vA.y, 0.0, 1.0);
       float edge = exp(-pow(v / 0.07, 2.0)), core = exp(-pow((v - 0.05) / 0.16, 2.0)), body = exp(-v * 2.6) * 0.32 * (1.0 - v);   /* 外の縁に鋭い白い線、内へ柔らかい光の膜 */
       float along = pow(s, 1.6) * smoothstep(0.0, 0.08, s), head = smoothstep(0.72, 1.0, s);
-      float m = max(vK.r, max(vK.g, vK.b)); vec3 hot = vec3(m, m * 0.97, m * 0.9);
-      vec3 c = mix(vK.rgb, hot, clamp(edge * 0.85 + head * 0.5, 0.0, 1.0)) * (edge * 1.5 + core * 0.7 + body) * along;
+      vec3 kc = abs(vK.rgb); float m = max(kc.r, max(kc.g, kc.b)); vec3 hot = vK.r < 0.0 ? kc * 1.7 + vec3(0.12, 0.08, 0.3) * m : vec3(m, m * 0.97, m * 0.9);   /* 負の色＝相手：芯は同じ色相のまま明るく（白にしない） */
+      vec3 c = mix(kc, hot, clamp(edge * 0.85 + head * 0.5, 0.0, 1.0)) * (edge * 1.5 + core * 0.7 + body) * along;
       gl_FragColor = vec4(c, 0.0); }`,
   }, ADD));
   const ribbon = new THREE.Mesh(gR, mR); ribbon.frustumCulled = false; ribbon.renderOrder = 21; ribbon.visible = false; group.add(ribbon);
@@ -65,17 +72,18 @@ export function installFx2(o) {
   const mkTrack = () => ({ on: false, who: null, until: 0, kind: 'swing', n: 0, P: new Float32Array(SAMP * 3), acc: 0, last: V(), set: null, id: null });
   const tH = mkTrack(), tE = mkTrack(); let clock = 0;
   const startTrack = (T, who, kind, dur, id) => { T.on = true; T.who = who; T.kind = kind; T.until = clock + dur; T.n = 0; T.acc = 0; T.set = null; T.id = id; };
-  const rel = (who, out) => { ride.worldToLocal(who.tip(_t)); ride.worldToLocal(who.chest(out)); out.subVectors(_t, out); return out; };   // 刃の先 − 胸（乗り物の座標）
+  const _g = V(); const rel = (who, out) => { who.tip(_t); if (who.grip) { who.grip(_g); const L = _t.distanceTo(_g); if (L > 1.0) _t.sub(_g).multiplyScalar(1.0 / L).add(_g); }   // 棒・槍：握りから 1.0 m の所の通り道（長い得物でも束が画の上を覆わない）
+    ride.worldToLocal(_t); ride.worldToLocal(who.chest(out)); out.subVectors(_t, out); return out; };   // 刃の先 − 胸（乗り物の座標）
   const spawn = (T) => {   // 刃の先の通り道から振りの面を求め、組を流す
     const P = T.P, n = T.n; if (n < 3) return null; const K = KIND[T.kind] || KIND.swing;
     _n.set(0, 0, 0); for (let i = 0; i + 1 < n; i++) { _r0.fromArray(P, i * 3); _r1.fromArray(P, i * 3 + 3); _n.add(_cr.crossVectors(_r0, _r1)); }
     if (_n.lengthSq() < 1e-8) return null; _n.normalize();
     const S = sets[setI++ % sets.length]; T.who.chest(_cl); ride.worldToLocal(S.c.copy(_cl));
-    camera.getWorldPosition(_cv); ride.worldToLocal(_cv); _cv.sub(S.c).normalize(); _n.addScaledVector(_cv, (_n.dot(_cv) >= 0 ? 1 : -1) * 0.9).normalize();   // 面をカメラへ起こす（読める弧に）
+    camera.getWorldPosition(_cv); ride.worldToLocal(_cv); _cv.sub(S.c).normalize(); _n.addScaledVector(_cv, (_n.dot(_cv) >= 0 ? 1 : -1) * 0.3).normalize();   // 面を少しだけカメラへ起こす（大きく起こすと弧が刃の通り道から外れた。第 2 回）
     _u.fromArray(P, 0); _u.addScaledVector(_n, -_u.dot(_n)); if (_u.lengthSq() < 1e-8) return null; _u.normalize(); _w.crossVectors(_n, _u);
     let sweep = 0, prev = 0, Rs = 0; for (let i = 0; i < n; i++) { _r0.fromArray(P, i * 3); const a = Math.atan2(_r0.dot(_w), _r0.dot(_u)); let d = a - prev; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (i) sweep += d; prev = a; Rs += Math.hypot(_r0.dot(_u), _r0.dot(_w)); }
     if (sweep < 0) { _n.negate(); _w.negate(); sweep = -sweep; }
-    S.R = Math.max(0.7, Math.min(1.75, Rs / n * K.rs)); S.a0 = -0.25; S.aCur = sweep; S.a1 = Math.max(sweep + 0.7, K.sweep);
+    S.R = Math.max(0.55, Math.min(1.4, Rs / n * K.rs)); S.a0 = -0.12; S.aCur = sweep; S.a1 = Math.max(sweep + K.over, K.sweep);
     S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); S.on = true; S.age = 0; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K;
     for (let j = 0; j < 4; j++) { const J = S.j[j], tl = RIB[j].tilt; J.u.copy(_u); J.w.copy(_w).multiplyScalar(Math.cos(tl)).addScaledVector(_n, Math.sin(tl)).normalize(); }   // 面を少しずつ傾ける＝重ならず、束になる
     X.stat.sets++; X.stat[T.kind] = (X.stat[T.kind] || 0) + 1; return S; };
@@ -93,7 +101,7 @@ export function installFx2(o) {
         const tt = smooth(0.0, 1.0, (t - K.run * 0.6) / (K.life - K.run * 0.6)), aT = Math.min(aH - 0.03, S.a0 - RB.lag + (S.a1 - S.a0) * tt * tt);   // 尾：遅れて追い、最後に頭へ追いつく
         const J = S.j[j], R = S.R * RB.r, fade = 1 - smooth(K.life * 0.55, K.life, t), flash = 1 + 0.8 * Math.exp(-t / 0.05) + 0.9 * S.hot * Math.exp(-S.age / 0.12);
         uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH);
-        const kk = RB.k * S.k * fade * flash * fx.gain; K4.set(S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w); } }
+        const kk = RB.k * S.k * fade * flash * fx.gain; const sg = S.K.hue ? -1 : 1; K4.set(sg * S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w); } }
     ribbon.visible = any; if (any) X.stat.ribbons++; };
 
   // ───── (2) 火花：GPU の粒 ─────
@@ -108,7 +116,7 @@ export function installFx2(o) {
       void main(){ float t = uT - iA.w, life = iB.w; vC = iC; vS = position.xy; vU = 0.0;
         if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float big = step(0.017, iC.w), ray = step(iC.w, 0.0035), k = ray > 0.5 ? 1.0 : big > 0.5 ? 1.4 : 2.6, g = ray > 0.5 ? 0.0 : big > 0.5 ? 6.0 : 9.0;   /* 光の筋（細い）・火の粉（大）・火花（中） */
-        vec3 p = at(t, k, g), q = at(max(0.0, t - (ray > 0.5 ? 0.05 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
+        vec3 p = at(t, k, g), q = at(max(0.0, t - (ray > 0.5 ? 0.075 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
         vec4 a = projectionMatrix * modelViewMatrix * vec4(q, 1.0), b = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
         vec4 c = mix(a, b, position.y); float w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (ray > 0.5 ? 1.2 : 1.8)), 0.0, uRes.y * 0.012);
@@ -116,7 +124,7 @@ export function installFx2(o) {
     fragmentShader: `uniform float uG; varying vec4 vC; varying vec2 vS; varying float vU; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
       float m = max(vC.r, max(vC.g, vC.b)), hot = 1.0 - smoothstep(0.0, 0.22, vU); vec3 cool = vC.b > vC.r ? vec3(0.45, 0.65, 1.0) : vec3(1.0, 0.62, 0.32);
       vec3 col = mix(vC.rgb * mix(vec3(1.0), cool, smoothstep(0.25, 1.0, vU)), vec3(m, m * 0.96, m * 0.88), hot);   /* 生まれは白熱 → 色 → 冷めて暖（白の弾きは淡い金へ）・冷（青白は藍へ） */
-      float fade = pow(1.0 - vU, 1.4) * (0.75 + 0.25 * sin(vU * 40.0 + vC.a * 3000.0)) * (vC.a < 0.0035 ? 1.0 : mix(0.35, 1.0, smoothstep(0.0, 0.08, vU)));   /* 生まれた直後は暗め（重なって玉にならない）。光の筋は最初から明るい */
+      float fade = pow(1.0 - vU, 1.4) * (0.75 + 0.25 * sin(vU * 40.0 + vC.a * 3000.0)) * (vC.a < 0.0035 ? 1.0 : mix(0.2, 1.0, smoothstep(0.0, 0.12, vU)));   /* 生まれた直後は暗め（重なって玉にならない）。光の筋は最初から明るい */
       gl_FragColor = vec4(col * e * e * mix(0.35, 1.0, hy) * fade * uG, 0.0); }`,
   }, ADD));
   const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; parts.renderOrder = 20; parts.visible = false; group.add(parts);
@@ -128,8 +136,8 @@ export function installFx2(o) {
   // 爆ぜる：pos は世界、axis は二人を結ぶ向き（扇はこれに直角に開く）
   const burst = (pos, n, col, o = {}) => { ride.worldToLocal(_lp.copy(pos)); const sp = o.speed || 11, life = o.life || 0.75, ax = o.axis ? _ax.copy(o.axis).normalize() : null;
     for (let i = 0; i < n; i++) { _d.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5); if (_d.lengthSq() < 1e-4) _d.set(0, 1, 0); _d.normalize(); if (ax) _d.addScaledVector(ax, -_d.dot(ax) * 0.7); _d.y += 0.28; _d.normalize();
-      const u = Math.random(), big = u < 0.14, ray = !big && u > 0.92, s = ray ? rnd(22, 34) : big ? rnd(3, 7) * (o.emb || 1) : sp * rnd(0.35, 1.25), lf = ray ? rnd(0.10, 0.18) : big ? rnd(0.9, 1.5) * life : rnd(0.45, 1.0) * life, b = ray ? 1.3 : big ? rnd(0.5, 0.8) : rnd(0.7, 1.4);
-      const o0 = ray ? rnd(0.05, 0.3) : rnd(0.03, 0.22); _q.copy(_lp).addScaledVector(_d, o0);   // 生まれの所を少し散らす（接点に白い玉を作らない）
+      const u = Math.random(), big = u < 0.12, ray = !big && u > (o.rays ? 1 - o.rays : 0.92), s = ray ? rnd(26, 40) : big ? rnd(3, 7) * (o.emb || 1) : sp * rnd(0.35, 1.25), lf = ray ? rnd(0.14, 0.24) : big ? rnd(0.9, 1.5) * life : rnd(0.45, 1.0) * life, b = ray ? 1.3 : big ? rnd(0.5, 0.8) : rnd(0.7, 1.4);
+      const o0 = ray ? rnd(0.12, 0.35) : rnd(0.08, 0.3); _q.copy(_lp).addScaledVector(_d, o0);   // 生まれの所を少し散らす（接点に白い玉を作らない）
       put(_q, _d.x * s, _d.y * s, _d.z * s, lf, col[0] * b, col[1] * b, col[2] * b, ray ? 0.003 : big ? rnd(0.019, 0.03) : rnd(0.006, 0.013)); }
     lastBurst = clock; parts.visible = true; };
   // 線に沿って散らす（とどめの裂け目から）
@@ -163,9 +171,11 @@ export function installFx2(o) {
   const _pa = V(), _pb = V(), _dl = V();
   const pierceGo = (center, dir) => { _dl.copy(dir); _dl.y = 0; if (_dl.lengthSq() < 1e-6) _dl.set(1, 0, 0); _dl.normalize(); if (Math.random() < 0.5) _dl.negate(); _dl.y = -0.5; _dl.normalize();   // 袈裟（斜め下へ）に体を通る
     _pa.copy(center).addScaledVector(_dl, -2.6); _pb.copy(center).addScaledVector(_dl, 5.0); ride.worldToLocal(PI.a.copy(_pa)); ride.worldToLocal(PI.b.copy(_pb));
-    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.at = clock; pierce.visible = true; X.stat.pierce++;
+    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++;
     burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
   const pierceTick = (rdt) => { if (!PI.on) return; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
+    if (!PI.sliced) { PI.sliced = true; if (SLV && o.post && o.post.slice) { const mk = cam && cam.motK ? cam.motK('shake') : 1, P = SLICE[SLV], mm = mk <= 0 ? 0.25 : mk < 1 ? 0.45 : 1;   // 揺れを抑える設定ではずれを小さく
+        ride.localToWorld(_pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.05)); ride.localToWorld(_pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.05)); o.post.slice(_pa, _pb, P.px * mm, P.n, P.dim); } }
     if (!PI.sparked && PI.t >= 0.12) { PI.sparked = true; _pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.12); _pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.12); along(_pa, _pb, 150, [9.0, 5.6, 1.8]);   // 裂けた所から金の火の粉
       if (cam) { if (cam.shakeBy) cam.shakeBy(0.16); if (cam.kick) cam.kick(0.5); } if (FE && FE.kick) FE.kick(0.35, 0.18); if (fx.lightAt) { ride.localToWorld(_q.copy(PI.a).lerp(PI.b, 2.6 / 7.6)); fx.lightAt(_q, COL.gold, 0.9, 0.35); } }
     if (PI.t > 0.8) { PI.on = false; pierce.visible = false; } };
@@ -173,10 +183,10 @@ export function installFx2(o) {
   // ───── fx の口を包む ─────
   const feelOff = () => { const F = window.RIDE && window.RIDE.feel; return !!(F && !F.hit); };   // ?feel で当たりの層を外した時は足さない（docs/101 の比べを壊さない）
   const W = (name, fn) => { const f0 = fx[name]; if (typeof f0 !== 'function') return; const g = function (...a) { return fn(f0, this, a); }; fx[name] = g; };
-  const PARRY_N = { parry: 240, perfect: 420, clang: 150, ice: 190, dull: 70, gold: 140, amber: 110 };
+  const PARRY_N = { parry: 150, perfect: 260, clang: 110, ice: 130, dull: 60, gold: 120, amber: 100 };   // 第 2 回：数を減らし（中心の白い塊が体を隠した）、手応えは長い筋と揺れで
   const PCOL = { parry: [8.4, 8.2, 7.8], perfect: [9.0, 8.8, 8.2], clang: [8.4, 7.0, 5.0], ice: [4.4, 6.4, 9.0], dull: [6.0, 4.6, 3.0], gold: [9.0, 5.6, 1.8], amber: [7.4, 5.6, 3.4], bruise: [3.0, 3.2, 8.0] };
   W('burst', (f0, me, a) => { const r = f0.apply(me, a); const [pos, oo = {}] = a; if (!pos || (fx.off && fx.off.sparks) || feelOff()) return r; const rp = oo.ramp || 'parry', n = PARRY_N[rp] || Math.round((oo.n || 20) * 1.3), col = PCOL[rp] || PCOL.parry;
-    const pf = rp === 'perfect', strong = rp === 'parry' || pf; burst(pos, n, col, { axis: oo.axis, speed: pf ? 15 : strong ? 12.5 : 9, life: pf ? 0.95 : strong ? 0.8 : 0.6, emb: pf ? 1.4 : 1 });
+    const pf = rp === 'perfect', strong = rp === 'parry' || pf; burst(pos, n, col, { axis: oo.axis, speed: pf ? 16 : strong ? 13.5 : 9, life: pf ? 0.95 : strong ? 0.8 : 0.6, emb: pf ? 1.4 : 1, rays: strong ? 0.26 : 0.1 });
     if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1);   // 画面の揺れと露出の跳ね（光の瞬き）
     return r; });
   // 主人公の振り：刃の軌跡の始まり（present.js の各技・居合）で、刃の先を追い始める。k（強さ）で種類を分ける
@@ -198,8 +208,8 @@ export function installFx2(o) {
   // 毎コマ
   let foeId = null, killPa = null;
   W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
-    // 相手の振り：着弾の 0.24 秒前から追う
-    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.24) { foeId = act; startTrack(tE, e, 'foe', 0.4, act); }
+    // 相手の振り：着弾の直前から追う
+    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', 0.32, act); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
     const pa = S && S.pa; if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
     track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt);
     mP.uniforms.uT.value = clock; mP.uniforms.uG.value = fx.gain;
