@@ -235,3 +235,6 @@ html.u4 .kz-fg .strike .hit:disabled{opacity:1;background:transparent!important;
 html.u4 .kz-fg .strike .hit:disabled small,html.u4 .kz-fg .strike .hit:disabled small b,html.u4 .kz-fg .strike .hit:disabled .ki{color:var(--t3)!important}
 /* 修練の場：「見本」「試す」の切り替えと「戻る」を、字だけでなく線のボタンに（押せる所に見える） */
 html.u4 #kzDojo .dj-go,html.u4 #kzDojo .dj-back{height:40px;padding:0 18px;border:1px solid rgba(var(--paper-rgb),.4);border-radius:var(--btn-r,10px);background:rgba(var(--ink-rgb),.45)}
+/* 主人公の画面（遊ぶ人の目で 2 回目）：刀の札は押すと刀の一覧へ行くのに、押せる事が見えなかった → 右に「›」 */
+html.u4 .kz-hero .swd{position:relative;padding-right:34px}
+html.u4 .kz-hero .swd::after{content:'';position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-4px;border-right:1.6px solid rgba(var(--paper-rgb),.7);border-top:1.6px solid rgba(var(--paper-rgb),.7);transform:rotate(45deg)}

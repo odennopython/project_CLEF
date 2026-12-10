@@ -11,7 +11,7 @@ const PLAN = Object.fromEntries(Object.entries(PLAN0).filter(([k]) => (process.e
   const b = await launch();
   const { p, errs } = await open(b, 390, 844, +(process.env.DPR || 1), `autostart&bot=${process.env.BOT || 'human'}&seed=${SEED}&fresh&q=high&noteach${ADD ? '&' + ADD : ''}`);
   const r = await p.evaluate(async (PLAN) => {
-    const L = window.__slice, cv = L.renderer.domElement, out = {}, ring = [], need = new Set(Object.keys(PLAN)); let ev = [], at = {}, killAsked = 0, t = 0; const pk = { calls: 0, tris: 0, occ: {} }; let lab = ''; const px = {}; const pxOf = () => { const c = L.fx.light[0].p.clone().project(L.camera); return [(c.x + 1) / 2 * 390, (1 - c.y) / 2 * 844]; };   // 接点の画面の位置（CSS px）
+    const L = window.__slice, cv = L.renderer.domElement, out = {}, ring = [], need = new Set(Object.keys(PLAN)); let ev = [], at = {}, killAsked = 0, t = 0; const pk = { calls: 0, tris: 0, occ: {} }; let lab = '', pierceN = 0; const px = {}; const pxOf = () => { const c = L.fx.light[0].p.clone().project(L.camera); return [(c.x + 1) / 2 * 390, (1 - c.y) / 2 * 844]; };   // 接点の画面の位置（CSS px）
     L.R.bus.on('k', (e) => { if (e) ev.push(e); });
     { const t0 = L.fx.trailStart; L.fx.trailStart = function (...x) { if (x[5] && x[5].hot) ev.push({ type: 'killcut' }); return t0.apply(this, x); }; }   // とどめの刃が抜けたコマ（present.js の issenCut）
     const grab = () => cv.toDataURL('image/png');
@@ -19,8 +19,10 @@ const PLAN = Object.fromEntries(Object.entries(PLAN0).filter(([k]) => (process.e
       const S = L.R.combat.sim(); ev.length = 0;
       const a = S && S.action, eWin = S && S.mode === 'attack' && a && !a.resolved && a.T - S.gt < 0.25;
       const busy = (S && S.pa) || eWin || Object.keys(at).length;
-      L.tick(1 / 60, !!busy); t++; if (busy && L.info) { pk.calls = Math.max(pk.calls, L.info.calls); pk.tris = Math.max(pk.tris, L.info.tris); if (L.occ && t % 2 === 0 && lab) { const o = L.occ(); if (o && o.charPx > 300 && o.ratioD > (pk.occ[lab] || 0)) pk.occ[lab] = +o.ratioD.toFixed(3); } }   // 場面ごとの隠れ率の最大   // 隠れ率（人物の画素のうち効果に隠れた割合、L.occ）
-      if (eWin) lab = 'eswing'; for (const e of ev) { if (e.type === 'parry') lab = 'parry'; else if (e.type === 'perfect') lab = 'perfect'; else if (e.type === 'cut') lab = 'cut'; else if (e.type === 'killcut') lab = 'kill'; } if (!busy) lab = '';
+      L.tick(1 / 60, !!busy); t++;
+      { const pc = L.fx2 && L.fx2.stat ? L.fx2.stat.pierce : 0; if (pc > pierceN) { pierceN = pc; lab = 'kill'; } if (S && S.pa && S.pa.kind === 'issen') lab = 'kill'; }   /* とどめの構え（一閃の振り始め）からも「とどめ」 */   // とどめの一閃（fx2 の pierce）が始まったコマも「とどめ」の札に（炎の壁は trailStart の札より 1 コマ早い）
+      if (eWin && lab !== 'kill') lab = 'eswing'; for (const e of ev) { if (e.type === 'parry') lab = 'parry'; else if (e.type === 'perfect') lab = 'perfect'; else if (e.type === 'cut') lab = 'cut'; else if (e.type === 'killcut') lab = 'kill'; } if (!busy) lab = '';   // 札を先に変えてから測る（docs/132 §25：前は測ってから札を変えたので、とどめの最初の 1〜2 コマが「振り」の札で測られた）
+      if (busy && L.info) { pk.calls = Math.max(pk.calls, L.info.calls); pk.tris = Math.max(pk.tris, L.info.tris); if (L.occ && t % 2 === 0 && lab) { const o = L.occ(); if (o && o.charPx > 300 && o.ratioD > (pk.occ[lab] || 0)) pk.occ[lab] = +o.ratioD.toFixed(3); } }   // 場面ごとの隠れ率の最大   // 隠れ率（人物の画素のうち効果に隠れた割合、L.occ）
       if (busy) { ring.push({ i: t, d: grab() }); if (ring.length > 12) ring.shift(); } else ring.length = 0;
       // 相手の振り：着弾の瞬間（a.T）を 0 とする
       if (need.has('eswing') && eWin && a.T - S.gt <= 1 / 60 && !at.eswing) { at.eswing = t; const c = L.enemy.chest(new L.THREE.Vector3()).project(L.camera), h = L.hero.chest(new L.THREE.Vector3()).project(L.camera); px.eswing = [((c.x + h.x) / 2 + 1) / 2 * 390, (1 - (c.y + h.y) / 2) / 2 * 844]; }   // 相手の振り：二人の胸の間

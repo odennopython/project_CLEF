@@ -6,7 +6,7 @@ const { open, launch } = require('./harness');
   const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=${bot}&seed=${seed}&q=high&stage=${st}`);
   await p.evaluate(() => { const L = window.__slice, T = L.R.terrain, R = L.R; L.tick(1 / 60, false);
     const G = window.__tr = { steps: [], sets: {}, air: 0, land: [], clear: null, over: 0, inFight: true, set: 0, prevS: T.sOf(R.roll.z), wasAir: false, t: 0, calls: 0, tris: 0, dhMax: 0, phases: {} };
-    R.bus.on('duel:start', (d) => { G.inFight = true; if (G.set !== d.set) (G.setT = G.setT || {})[d.set] = +G.t.toFixed(1); G.set = d.set; }); R.bus.on('set:clear', () => { G.inFight = false; }); R.bus.on('terrain:land', (d) => G.land.push(+d.v.toFixed(2))); });
+    R.bus.on('duel:start', (d) => { G.inFight = true; if (G.set !== d.set) (G.setT = G.setT || {})[d.set] = +G.t.toFixed(1); G.set = d.set; }); R.bus.on('set:clear', () => { G.inFight = false; }); R.bus.on('terrain:land', (d) => G.land.push([+d.v.toFixed(2), +T.sOf(R.roll.z).toFixed(1), G.set, +T.stretch.E.toFixed(1)])); });
   for (let t = 0; t < maxSec; t += 0.5) {
     const done = await p.evaluate(() => { const L = window.__slice, T = L.R.terrain, R = L.R, G = window.__tr;
       for (let i = 0; i < 30; i++) { L.tick(1 / 60, i === 29); G.t += 1 / 60; const s = T.sOf(R.roll.z), fight = G.inFight && R.state.phase !== 'clear';
