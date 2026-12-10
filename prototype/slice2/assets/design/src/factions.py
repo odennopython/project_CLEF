@@ -1,5 +1,5 @@
-# factions.py：雑魚の勢力と型の並び（docs/135）。部品の表（ROSTER）から正面の姿を組んで描く。
-#   python3 factions.py  → ../135_*.svg（PNG は tools 側の焼きで作る：node tools/ea_sheet.js）
+# factions.py：雑魚の勢力と型の並び（docs/139）。部品の表（ROSTER）から正面の姿を組んで描く。
+#   python3 factions.py  → ../139_*.svg（PNG は tools 側の焼きで作る：node tools/ea_sheet.js）
 # 単位は cm、原点は足元の中央、y は上向き（svg.py と同じ）。左右は「見る人から見て」右が +x。
 # 同じ表を 3D の部品の組み合わせ（js/kumi_parts.js 予定）にも使う：体の比率・上衣・下衣・被り物・面・背負い物・肩・得物。
 import os
@@ -748,5 +748,5 @@ def metric_svg(path, k=0.6, cell=(130, 220), norm=False):
 
 
 if __name__ == '__main__':
-    import sheets135
-    sheets135.main()
+    import sheets139
+    sheets139.main()

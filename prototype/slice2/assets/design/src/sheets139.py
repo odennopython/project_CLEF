@@ -1,5 +1,5 @@
-# sheets135.py：docs/135 の設計画。
-#   python3 sheets135.py   → ../135_lineup_color.svg・../135_lineup_sil.svg・../135_silhouette.json（と PNG）
+# sheets139.py：docs/139 の設計画。
+#   python3 sheets139.py   → ../139_lineup_color.svg・../139_lineup_sil.svg・../139_silhouette.json（と PNG）
 # 影絵の差は、遊ぶ距離の大きさ（175cm＝105px）で全員を同じ縮尺に焼き、足元の中央で揃えた 2 人の 1 − IoU で測る。
 import os
 import sys
@@ -25,7 +25,7 @@ def burn(paths):
 
 def masks(norm):
     os.makedirs(WORK, exist_ok=True)
-    sv = os.path.join(WORK, '135_metric%s.svg' % ('_n' if norm else ''))
+    sv = os.path.join(WORK, '139_metric%s.svg' % ('_n' if norm else ''))
     g = metric_svg(sv, norm=norm)
     burn([sv])
     from PIL import Image, ImageFilter
@@ -128,12 +128,12 @@ TERR = {'jo': '縄張り：S1 主、S2・S3', 'neko': '縄張り：S2 主、S1�
 def play_strip(path, res, W=1600):
     """遊ぶ大きさ（105px）と引き（40px）で、勢力を混ぜて並べた影絵。名札なしの面と、答えの面"""
     import random
-    rnd = random.Random(135)
+    rnd = random.Random(139)
     order = list(range(len(ROSTER))); rnd.shuffle(order)
     k1, k2 = 0.6, 40 / 175
     cv = Canvas(W, 560)
     T(cv, 36, 44, '遊ぶ大きさの影絵（勢力を混ぜた並び）', 24, INK, weight='bold')
-    T(cv, 36, 68, '上：175cm＝105px（遊ぶ距離の敵）。下：175cm＝40px（引きの画）。番号は下の答えの表。並びは乱数（種 135）', 13, MUTE)
+    T(cv, 36, 68, '上：175cm＝105px（遊ぶ距離の敵）。下：175cm＝40px（引きの画）。番号は下の答えの表。並びは乱数（種 139）', 13, MUTE)
     cv.add(f'<rect x="36" y="80" width="{W - 72}" height="2" fill="{INK}"/>')
     per = 19; cw = (W - 72) / per
     for row in range(2):
@@ -156,16 +156,16 @@ def play_strip(path, res, W=1600):
 
 def main():
     res, D, ext = measure()
-    lineup(os.path.join(OUT, '135_lineup_color.svg'), False, None, ext)
-    lineup(os.path.join(OUT, '135_lineup_sil.svg'), True, res, ext)
-    order = play_strip(os.path.join(OUT, '135_play_sil.svg'), res)
+    lineup(os.path.join(OUT, '139_lineup_color.svg'), False, None, ext)
+    lineup(os.path.join(OUT, '139_lineup_sil.svg'), True, res, ext)
+    order = play_strip(os.path.join(OUT, '139_play_sil.svg'), res)
     ds = sorted(r['d'] for r in res)
     dns = sorted(r['dn'] for r in res)
     summ = dict(n=len(res), min=ds[0], min_norm=dns[0], median_norm=dns[len(dns) // 2], under_020_norm=sum(1 for d in dns if d < 0.2), median=ds[len(ds) // 2], under_020=sum(1 for d in ds if d < 0.2), under_025=sum(1 for d in ds if d < 0.25), types=res, play_order=order,
                 method='d：全員を 1cm＝0.6px（175cm＝105px）で黒く焼き、1px 太らせ、足元の中央で揃えた 2 人の 1−IoU。d＝いちばん近い他の型との差、d_same＝同じ勢力の中でいちばん近い型との差。dn：背丈を揃えて（各自 105px）測った形だけの差')
-    with open(os.path.join(OUT, '135_silhouette.json'), 'w') as f:
+    with open(os.path.join(OUT, '139_silhouette.json'), 'w') as f:
         json.dump(summ, f, ensure_ascii=False, indent=1)
-    burn([os.path.join(OUT, n) for n in ('135_lineup_color.svg', '135_lineup_sil.svg', '135_play_sil.svg')])
+    burn([os.path.join(OUT, n) for n in ('139_lineup_color.svg', '139_lineup_sil.svg', '139_play_sil.svg')])
     print('n', summ['n'], 'min', summ['min'], 'median', summ['median'], '<0.20', summ['under_020'], '<0.25', summ['under_025'])
     print('norm min', summ['min_norm'], 'median', summ['median_norm'], '<0.20', summ['under_020_norm'])
     for r in sorted(res, key=lambda r: r['dn'])[:14]:
