@@ -358,10 +358,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !runFor(n)) prebuild(n); });
   // docs/127 P1（3 周目）：次の相手（次のセットの全員）を、倒れる画の間ではなく、今の戦いの中（始まって 4 秒後＝登場と名乗りの後から）で先に作る。作りは 1 コマ 5ms の予算（budget.js）。
   //   その戦いの見た目（合羽の絵、Worker）も作り終えたら付ける。GPU へ上げるのは今までどおり、前の相手が画の外へ出てから（warmEnemy）。?perf=0 で前（勝った後に作る）
-  // docs/127 P1（C の A）：次の相手を、戦いの中ではなく「倒れる画が終わってから、次の相手が出るまでの走り」で作る（?prebuild=run、既定）。?prebuild=fight で B のみ（戦いの中で作る）。
+  // docs/127 P1（C の A）：次の相手を、戦いの中ではなく「倒れる画が終わってから、次の相手が出るまでの走り」で作る（?prebuild=run）。既定は ?prebuild=fight（戦いの中で作る＝B のみ。ops 2026-12-10：S1・S2 の最初の継ぎ目で上限を越えて戻り、働いていなかった）。
   //   走りは 1 回の継ぎ目につき最長 1.5 秒（RUN.max）延びてよい。延びが上限を越えたら、その遊びの残りは戦いの中で作るに戻す（RUN.fb）。ボスの前（小休止＝rest のある戦い）は演出に重ねないので戦いの中で作る。
   //   延びた数と秒は RUN.log（{n, ext, frames}）。作っている間も道は流れる（模擬は fightOver のまま主人公を進める）。?runms=<ms> で走りの間の 1 コマの予算を変える（既定は budget.js の値のまま）
-  const RUN = { mode: PERF1 ? (Q.get('prebuild') || 'run') : 'off', max: 1.5, fb: false, log: [], gate: null, ms: Q.has('runms') ? +Q.get('runms') : 0 }; L.RUN = RUN;
+  const RUN = { mode: PERF1 ? (Q.get('prebuild') || 'fight') : 'off', max: 1.5, fb: false, log: [], gate: null, ms: Q.has('runms') ? +Q.get('runms') : 0 }; L.RUN = RUN;
   const runFor = (n) => RUN.mode === 'run' && !RUN.fb && !!ROUNDS[n] && !(ROUNDS[n].rest > 0);
   const runTick = () => { const g = RUN.gate; if (!g) return; const kc = (cam.cine && !cam.cine.vista) || (R.seamOn && cam.gliding && cam.gliding());   /* 倒れる画（寄せ・回り込み）の間は作らない */
     if ((!kc && R.time.real - g.t0 > 0.05) || R.time.real - g.t0 > 4) { RUN.gate = null; g.res(); } };
