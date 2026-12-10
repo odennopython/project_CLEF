@@ -69,7 +69,7 @@ export function installFx2(o) {
   //   1 本の細い芯（刃の通った弧。両端を絞り、真ん中が一番太い。明るさはここに集める）＋その周りを螺旋に回りながら離れていく細い筋 4〜7 本。
   //   筋ごとに位相・ねじれの速さと向き・広がり・長さ・消える早さを番号のハッシュでばらつかせる（平行にしない）。時間とともに芯から広がり、ほどけるように薄れて消える。
   //   筋は淡く、彩度は芯の近くだけ（白飛び・きらきら・太い滲みで量を稼がない）。幅は画面の画素で決める（遠近で太らない）。組ごとの uniform 5 つだけ（毎コマの CPU はそれだけ）。?trail=0 で前の束
-  const TVAR = (() => { try { const v = window.RIDE.query.get('trailv'); return v === 'a' ? 0 : v === 'b' ? 1 : v === 'c' ? 2 : 3; } catch (e) { return 3; } })();   // 纏う筋の形の案（ops が選ぶ）：a＝螺旋で纏う／b＝巻き上がる／c＝離れて流れる
+  const TVAR = (() => { try { const v = window.RIDE.query.get('trailv'); return v === 'a' ? 0 : v === 'b' ? 1 : v === 'c' ? 2 : v === 'body' ? 3 : 4; } catch (e) { return 4; } })();   // 纏う筋の形の案（ops が選ぶ）：a＝螺旋で纏う／b＝巻き上がる／c＝離れて流れる
   const TRAIL2 = (() => { try { return window.RIDE.query.get('trail') !== '0'; } catch (e) { return true; } })();
   const NT = 8, TS = 40, tC = [], tU = [], tW = [], tK = [], tPv = []; for (let i = 0; i < 3; i++) { tC.push(new THREE.Vector4()); tU.push(new THREE.Vector4()); tW.push(new THREE.Vector4()); tK.push(new THREE.Vector4()); tPv.push(new THREE.Vector4()); }
   const gT2 = new THREE.BufferGeometry(), nT2 = 3 * NT * TS * 2, aT2 = new Float32Array(nT2 * 4), iT2 = [];
@@ -94,6 +94,14 @@ export function installFx2(o) {
         return q; }
       void main(){ int si = int(aI.x + 0.5); float k = aI.y, s = aI.z, sd = aI.w, nW = tP[si].z, ag = tP[si].x; vSide = sd; vU = s; vCore = k < 0.5 ? 1.0 : 0.0; vCol = abs(tK[si].rgb); vI = 0.0;
         if (tC[si].w <= 0.0 || k > nW + 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        if (uVar > 3.5) {   // 斬撃の跡（docs/132 §20）：刃先の通り道の三日月 1 本。外の縁＝硬い明るい線、内へ素早く淡く。全長が一度に出て、内側から縁へ削がれて細くなり消える
+          if (k > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+          vec3 p = pt(si, 0.0, s, 0.0), p2 = pt(si, 0.0, min(s + 0.01, 1.0), 0.0), p0 = pt(si, 0.0, max(s - 0.01, 0.0), 0.0);
+          vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0), cc = projectionMatrix * modelViewMatrix * vec4(tC[si].xyz, 1.0);
+          vec2 d = (c2.xy / c2.w - c0.xy / c0.w) * uRes; float L = length(d); vec2 nn = L > 1e-4 ? vec2(-d.y, d.x) / L : vec2(0.0, 1.0); if (dot(nn, (cc.xy / cc.w - c.xy / c.w) * uRes) < 0.0) nn = -nn;   // 内（弧の中心）向き
+          float prof = pow(sin(3.1416 * s), 0.75), W = uDpr * tP[si].y * prof * pow(max(0.0, 1.0 - ag), 1.1), v = sd * 0.5 + 0.5;   // 両端は針のように尖り、真ん中が一番太い
+          c.xy += nn * (v * W - (1.0 - v) * 0.7 * uDpr) / uRes * 2.0 * c.w; float zv = c.w + uPush; c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; gl_Position = c;
+          vSide = v; vU = s; vCore = 2.0; vI = (1.0 - smoothstep(0.55, 1.0, ag)) * (0.55 + 0.45 * prof); return; }
         float hs = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, lo = k < 0.5 ? 0.0 : 0.05 + 0.4 * h1(hs + 4.0), uu = clamp((s - lo) / (1.0 - lo), 0.0, 1.0), sw = mix(lo, 1.0, uu);   // 筋ごとの長さ（尾の側を短く切る）
         vec3 p = pt(si, k, sw, ag), p2 = pt(si, k, min(sw + 0.02, 1.0), ag), p0 = pt(si, k, max(sw - 0.02, 0.0), ag);
         vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
@@ -103,6 +111,8 @@ export function installFx2(o) {
         vI = (k < 0.5 ? 0.9 : (0.28 + 0.16 * h1(hs + 8.0)) * tK[si].w) * fadeA * pow(uu, k < 0.5 ? 0.9 : 1.4);   // 尾の側ほど淡い。筋は淡く
         c.xy += nn * sd * (w + 0.75 * uDpr) / uRes * 2.0 * c.w; float zv = c.w + uPush; c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; gl_Position = c; }`,
     fragmentShader: `varying float vSide, vI, vCore, vU; varying vec3 vCol; void main(){ float e = clamp(1.0 - abs(vSide), 0.0, 1.0); float m = max(vCol.r, max(vCol.g, vCol.b)), lu = dot(vCol, vec3(0.2126, 0.7152, 0.0722));
+      if (vCore > 1.5) { float v = vSide, ed = exp(-max(v, 0.0) / 0.07) * smoothstep(-0.12, 0.0, v), bd = exp(-max(v, 0.0) * 3.2) * 0.35 * smoothstep(-0.05, 0.03, v);   // 硬い縁の線（約 1 px）と、内へ素早く淡くなる面
+        vec3 ec = mix(vCol, vec3(m, m * 0.95, m * 0.82), 0.6); gl_FragColor = vec4((ec * ed * 1.7 + vCol * bd) * vI, 0.0); return; }
       vec3 col = vCore > 0.5 ? mix(vCol, vec3(m, m * 0.97, m * 0.9), 0.35 * e * e) : mix(vec3(lu) * 1.1, vCol, 0.4);   // 彩度は芯の近くだけ
       gl_FragColor = vec4(col * vI * (vCore > 0.5 ? pow(e, 0.9) : pow(e, 0.8)), 0.0); }   /* 縁まで光る（細い線が遊ぶ距離で消えないよう、落ちを緩く） */`,
   }, ADD));
@@ -110,7 +120,11 @@ export function installFx2(o) {
   if (TRAIL2) for (const k of Object.keys(KIND)) KIND[k].life *= 1.6;   // 第 5 回の 3：ほどけて消える過程が 10 コマ目にも見えるよう、組を長く残す
   const SLM = TRAIL2 && fx.slashMeshes ? fx.slashMeshes() : null;   // 一度だけ取る（毎コマ配列を作らない）
   const WISP = { swing: 6, big: 7, kill: 7, parry: 3, foe: 5 };
-  const tSet = (S, aT, aH, R, kk, ag) => { const i = S.i; tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, aT); tW[i].set(S.w.x, S.w.y, S.w.z, aH);
+  const SLW = { swing: 7, big: 9, kill: 9.5, parry: 5, foe: 7 }, SLT = { swing: 0.2, big: 0.25, kill: 0.25, parry: 0.15, foe: 0.22 };   // 斬撃の跡：一番太い所（CSS px）と消えるまで（秒）。強さの段は長さと太さだけ
+  const tSet = (S, aT, aH, R, kk, ag) => { const i = S.i;
+    if (TVAR === 4) { let t, u; if (S.live) { if (S.aCur - S.a0 < 0.3) { tC[i].w = 0; return; } t = 0; u = 0; } else { t = S.age - S.tEnd; u = t / (SLT[S.kind] || 0.2); if (t < 0 || u >= 1) { tC[i].w = 0; return; } }   /* 相手：刃が空を進む間は、通った跡がそのまま鋭い三日月（揺れない）。着弾で 0.22 秒で消える */   // 相手は刃の通り道を追い終えた時（着弾）に、全長で出す
+      const big = S.kind === 'big' || S.kind === 'kill', span = S.a1 - S.a0, g = 0.5 * S.k * fx.gain; tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, S.a0 - 0.04); tW[i].set(S.w.x, S.w.y, S.w.z, S.kind === 'foe' ? S.aCur + (S.live ? 0.02 : 0.15) : S.a0 + span * (big ? 1.0 : 0.9));   /* 相手は刃の通り道のまま（読みの手掛かり） */
+      tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, 1); tPv[i].set(u, SLW[S.kind] || 7, 0, S.seed || 0); return; } tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, aT); tW[i].set(S.w.x, S.w.y, S.w.z, aH);
     const g = 0.55 * kk; tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, S.kind === 'foe' ? 0.7 : 1.0); /* w＝纏う筋の明るさの倍（相手は控える：人物を覆う割合） */ tPv[i].set(Math.min(1, ag), S.kind === 'foe' ? 1.1 : 1.0, TVAR === 3 ? 0 : (WISP[S.kind] || 5), S.seed || 0); };
 
   // ───── (1d) 体に纏う筋（docs/132 §16、オーナー 2026-12-10「剣筋に剣筋が纏うんじゃなくて、剣を奮っている人の体にしゅるしゅるなるんだよね」）─────
