@@ -122,7 +122,8 @@
   const RUN = M.run = { xp: 0, tama: 0, kills: 0, bonus: 0, by: {}, lv0: P.lv, xp0: P.xp, ms: [] };
   const runReset = () => { RUN.xp = 0; RUN.tama = 0; RUN.kills = 0; RUN.bonus = 0; RUN.by = {}; RUN.lv0 = P.lv; RUN.xp0 = P.xp; RUN.ms = []; };
   M.runReset = runReset;
-  function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
+  const RUNWHY = /^(kill|first|clear|layer|layerBest|ring|mile|sword:)/;   // 結果の「今回の獲得」に数える理由（戦いから来た物だけ。購入・テスト購入・鍛冶の返し・開発者は数えない）
+  function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { if (!RUNWHY.test(why || '')) return; RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
   if (R.bus && R.bus.on) {
     R.bus.on('k', (ev) => { if (!ev || ev.type !== 'finish') return; const C = R.combat, S = C && C.sim && C.sim(), F = C && C.FIGHTS; if (!S || !F) return;
       const f = F[S.ei]; RUN.kills++; if (ev.grade) RUN.bonus++;
@@ -340,7 +341,9 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
         b.disabled = true; const h0 = b.innerHTML; b.innerHTML = UI4 ? '<span>処理中</span>' : '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got' + (webT && UI4 ? ' top' : ''); msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
+          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok');
+            if (webT && UI4) { let g = have.querySelector('.gain'); if (!g) { g = $('span', 'gain', ''); have.appendChild(g); } g.textContent = `+${fmt(res.tama)}`; g.classList.remove('on'); void g.offsetWidth; g.classList.add('on'); }   // Web：テスト購入の注記は消さず、増えた数は残高の横に（統括、docs/135 §13）
+            else { msg.className = 'msg got'; msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`; }
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
           else { msg.className = 'msg warn' + (webT && UI4 ? ' top' : ''); msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }

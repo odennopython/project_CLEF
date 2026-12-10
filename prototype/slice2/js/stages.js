@@ -175,7 +175,7 @@
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
     q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
     restart: [0, 5, 10],
-    terrain: { fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
+    terrain: { camLook: { up: 1.6, lift: 0.5, ahead: 0.3 },   /* 構図：見る先を 1.6m 上げ、カメラを 0.5m 上げる（下る先の海と谷を画の上 1/3 に） */ fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
       { k: 'flat', len: 40 }, { k: 'flat', len: 150, fight: 0 },                                  // 尾根の道
       { k: 'slope', len: 30, g: -0.12 },                                                             // 峠から下り始め（町と海が見える）
       { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段
@@ -203,7 +203,7 @@
       { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 2.24, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
     ],
     bossRest: 4,
-    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'miya:kashira', ov: { tempo: 0.94, delay: 0.46, parry: 0.24, brk: 1.35, dmg: 2.0, phases: 2, away: 0.5, read: 0.45, counter: 0.26 } },   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
+    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'miya:kashira', ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.24, brk: 1.35, dmg: 2.12, phases: 2, away: 0.4, read: 0.4, counter: 0.24 } },   // 宮守の頭（仮）：体は T（定速会の体。EA は体の役が合う時だけ role を読む）。阿吽は S5 に残す（EA docs/139 §6）。型と得物は EA・EB の頭の設計で差し替える   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
   };
   // 坂の決まり：下りの帯（勾配 < 0）の組だけ、打ちと打ちの間を 0.85 倍（予兆の長さは変えない）
   if (Q.get('slope') !== '0') { const segs = STAGE6.terrain.segs, gOf = (k) => { const sg = segs.find((x) => x.fight === k); return sg ? sg.g || 0 : 0; };

@@ -186,6 +186,10 @@ html.u4 .mt-shop .msg.top{margin:0 64px 40px 0;padding:8px 12px;min-height:calc(
 html.u4 .mt-shop .msg.top.got{color:var(--gold)}
 .mt-shop .pk .na{grid-area:buy;align-self:center;padding:0 2px;font-family:var(--f-sys);font-size:13px;letter-spacing:.06em;color:var(--t3,rgba(255,255,255,.4));border-bottom:1px dashed rgba(var(--paper-rgb),.25);line-height:30px}
 .mt-shop .packs.nobuy .pk.cont .na,.mt-shop .pk.cont:has(.na){grid-template-areas:"cv n buy" "cv c c"}
+html.u4 .mt-shop .have .gain{font-family:var(--f-sys);font-weight:600;font-size:17px;color:var(--gold);opacity:0;transform:translateY(4px)}
+html.u4 .mt-shop .have .gain.on{animation:mtGain 2.4s var(--e-out) forwards}
+@keyframes mtGain{0%{opacity:0;transform:translateY(4px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){html.u4 .mt-shop .have .gain.on{animation:none;opacity:1;transform:none}}
 
 /* ── VF-UI（遊びの外の画面の仕上げ）：形を 3 つに揃える＝主（生成りの塗り）・副（細い枠）・戻る（山形の印＋字）。角は浅く、影は短く ── */
 html.u3:root{--btn-r:4px}   /* 角丸 10px は Web の部品に見えた。札の角に近い浅さへ */

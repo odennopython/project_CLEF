@@ -48,7 +48,7 @@
   C.shopRow = (body) => {
     if (OFF || !body) return null; const doc = document;
     const sell = C.sellable(), row = doc.createElement('div'); row.className = 'pk cont';
-    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">持ち <b class="num">${P.n}</b></span></div><small class="cnv">${UI4 ? '負けた所から再開。各ステージ 1 回' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
+    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">所持 <b class="num">${P.n}</b></span></div><small class="cnv">${UI4 ? '負けた所から再開。各ステージ 1 回' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
     const own = row.querySelector('.own .num'), redraw = () => { own.textContent = String(C.n()); };
     if (sell) {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'buy'; row.appendChild(b);
