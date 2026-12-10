@@ -212,7 +212,7 @@
 
   // ───────────────────────── 口 ─────────────────────────
   const S = R.stages = {
-    defs: DEFS, max: 1, save: write, rl: RL,
+    defs: DEFS, max: 1, save: write, rl: RL, rlHeal: Q.get('rl') === 'heal',   // ?rl=heal：ボス戦で負けた時、1 挑戦に 1 回だけボス戦から（試し。docs/134 §7）
     progress: P, rec, ring: false, RING,
     saved: () => saveOk,
     cleared: (n) => !!P.cleared[n],

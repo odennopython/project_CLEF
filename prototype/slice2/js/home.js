@@ -560,6 +560,7 @@
     const n = curN(), key = String(n), sc = SCENE[n] || SCENE[1], rs = R.state || {}, S = SG();
     const set = rs.set | 0, at = set + 1, ring = n === 'ring', of = ring ? 0 : 11;
     const C = R.combat, F = C && C.FIGHTS, Sm = C && C.sim && C.sim(), ei = Sm ? Sm.ei : 0; let t = 0; for (const c of (F && F.checkpoints) || [0]) if (c <= ei && c > t) t = c;
+    if (Sm && Sm.restartTarget && S && S.rlHeal) t = Sm.restartTarget();   // ?rl=heal（docs/134 §7）：ボス戦の負けは 1 回だけボス戦から
     const backSet = F && F[t] ? F[t].set | 0 : 0;   // 「もう一度」で戻る組（combat.js の restartTarget と同じ決め方）
     const cur0 = { at, w: RUN.w, p: RUN.p, pf: RUN.pf, m: Math.round(RUN.m), k: RUN.k }, all = bestAll(), b0 = all[key] && typeof all[key] === 'object' ? all[key] : {};
     const prev = { at: +b0.at || 0, w: +b0.w || 0, p: +b0.p || 0, pf: +b0.pf || 0, m: +b0.m || 0, k: +b0.k || 0 }, has = !!(prev.w || prev.m || prev.k || prev.at);
