@@ -1,0 +1,136 @@
+// foe_kata.js（slice2、docs/140、担当 EB）：雑魚の「型」の表。型＝得物 × 拍の句で、遊び手への問いが違う物だけを 1 と数える（docs/140 §2）。
+//   ・ここはデータだけ。規則（予兆 → 打ち → 弾き、窓、全て弾ける）は combat.js の makeSim のまま。combat.js が読み込みの時にこの表を混ぜる（技 MOVES・土台 ENEMY・登場の道・組の連携）。
+//   ・旗 ?moves=0：この表を読まない（今の 6 つの土台と登場の型だけ＝前と同じ曲線）。
+//   ・クラシックの即時関数（combat.js・stages.js と同じ）。ブラウザでは combat.js の前に読む（R.kata）。node（tools/curve_bot.js など）では combat.js が require する。
+//   ・数（秒・m）は combat.js の MOVES と同じ意味：O 起こり・W 溜め・S 打ち・F 振り抜き・R 戻り。T＝O+W+S が刃の届く時刻。shape：arc 扇／line 線／circle 円。
+//   公平さ（docs/140 §4）：句の最初の打ちの予兆 O+W は 0.61 秒以上。2 打目からの短い打ち（fixed）は、数が最初の予兆に出ている時だけ（cnt・both・spin）。
+//     偽（feint）：予兆の div の所で「引き」へ分かれる（本物はそこで踏み込む／刃が返る＝本物の印）。偽の後の本物は全長の予兆。
+(() => {
+  'use strict';
+  const W = typeof window !== 'undefined' ? window : {}, R = W.RIDE = W.RIDE || {};
+
+  // ───────── 技（MOVES に足す） ─────────
+  //   cnt：最初の予兆で見せる突きの数（槍の引き絞りの回数）。both：両刃が一度に閉じる（一度の弾きで全部。docs/01 2026-12-10 の同時の読み替え）。
+  //   spin：体ごと回る（薙刀・二刀の旋風）。feint：偽（打たずに引く）。pull：引きの秒。mark：本物の印（'fumi' 踏み込み／'kaeri' 刃の返り）。
+  //   creep：溜めの間に歩みで詰める m（詰め突き）。drop・rise：来かたの入りの一太刀（高さは登場の道が持つ）
+  const MOVES = {
+    // 槍：突きは点（線が細く長い）。引き絞りの回数＝突きの数
+    ytsuki:  { O: 0.34, W: 0.66, S: 0.16, F: 0.38, R: 0.76, w: 1.2, reach: 4.3, lunge: 0.8, shape: 'line', lw: 0.42, form: 'thrust', name: '引き絞りの突き', cnt: 1, arm: 'yari' },
+    ytsuki2: { O: 0.34, W: 0.80, S: 0.16, F: 0.34, R: 0.70, w: 1.1, reach: 4.3, lunge: 0.6, shape: 'line', lw: 0.42, form: 'thrust', name: '連突き（二）', cnt: 2, arm: 'yari' },
+    ytsuki3: { O: 0.34, W: 0.94, S: 0.16, F: 0.34, R: 0.70, w: 1.0, reach: 4.3, lunge: 0.5, shape: 'line', lw: 0.42, form: 'thrust', name: '連突き（三）', cnt: 3, arm: 'yari' },
+    yfol:    { O: 0.05, W: 0.17, S: 0.13, F: 0.30, R: 0.62, w: 0.9, reach: 4.3, lunge: 0.3, shape: 'line', lw: 0.42, form: 'thrust', name: '連突きの次', fixed: 1, arm: 'yari' },
+    ytsume:  { O: 0.34, W: 0.98, S: 0.16, F: 0.38, R: 0.78, w: 1.3, reach: 4.3, lunge: 0.5, shape: 'line', lw: 0.42, form: 'thrust', name: '詰め突き', cnt: 1, creep: 1.4, arm: 'yari' },
+    yharai:  { O: 0.26, W: 0.46, S: 0.16, F: 0.32, R: 0.60, w: 1.0, reach: 2.6, lunge: 0.3, shape: 'arc', half: 80, name: '柄の払い', arm: 'yari' },
+    yyoko:   { O: 0.32, W: 0.62, S: 0.16, F: 0.36, R: 0.74, w: 1.2, reach: 3.6, lunge: 0.4, shape: 'line', lw: 0.42, form: 'thrust', name: '並走の横突き', cnt: 1, arm: 'yari' },
+    // 薙刀：回る向き（右から／左から）と高さ。扇が広い（half 150）＝横へ抜けられない、弾く
+    nmawashi:  { O: 0.38, W: 0.68, S: 0.24, F: 0.50, R: 0.92, w: 1.5, reach: 4.0, lunge: 0.4, shape: 'arc', half: 150, form: 'sweep', name: '大回し（右から）', spin: 1, arm: 'naginata' },
+    nmawashiL: { O: 0.38, W: 0.68, S: 0.24, F: 0.50, R: 0.92, w: 1.5, reach: 4.0, lunge: 0.4, shape: 'arc', half: 150, form: 'sweep', name: '大回し（左から）', spin: 1, mir: 1, arm: 'naginata' },
+    nmawaB:    { O: 0.10, W: 0.26, S: 0.22, F: 0.48, R: 0.90, w: 1.2, reach: 4.0, lunge: 0.3, shape: 'arc', half: 150, form: 'sweep', name: '返しの大回し', spin: 1, mir: 1, fixed: 1, arm: 'naginata' },
+    nkiri:     { O: 0.34, W: 0.62, S: 0.20, F: 0.42, R: 0.80, w: 1.3, reach: 3.8, lunge: 0.6, shape: 'line', lw: 0.6, form: 'slash', name: '斬り上げ', arm: 'naginata' },
+    nhasso:    { O: 0.42, W: 0.80, S: 0.22, F: 0.46, R: 0.90, w: 1.6, reach: 4.0, lunge: 0.6, shape: 'line', lw: 0.75, form: 'over', name: '八相の振り下ろし', arm: 'naginata' },
+    // 二刀：右の次に左が一拍遅れて来る（返しの小薙ぎ 0.21 秒より長い 0.34 秒＝一拍）。挟み閉じは両刃が一度に閉じる＝一度の弾き
+    nicross:  { O: 0.30, W: 0.50, S: 0.17, F: 0.30, R: 0.60, w: 1.0, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '交差の右', both: 0, arm: 'nito' },
+    nicross2: { O: 0.08, W: 0.26, S: 0.15, F: 0.30, R: 0.60, w: 0.8, reach: 2.9, lunge: 0.4, shape: 'arc', half: 62, name: '交差の左（一拍遅れ）', mir: 1, fixed: 1, arm: 'nito' },
+    nihasami: { O: 0.34, W: 0.62, S: 0.17, F: 0.34, R: 0.70, w: 1.5, reach: 2.9, lunge: 0.5, shape: 'arc', half: 125, name: '挟み閉じ', both: 1, arm: 'nito' },
+    nisenpu:  { O: 0.30, W: 0.56, S: 0.18, F: 0.22, R: 0.50, w: 1.0, reach: 2.8, lunge: 0.3, shape: 'arc', half: 170, form: 'sweep', name: '旋風（一周目）', spin: 1, arm: 'nito' },
+    nisenpu2: { O: 0.10, W: 0.22, S: 0.18, F: 0.30, R: 0.62, w: 1.0, reach: 2.8, lunge: 0.3, shape: 'arc', half: 170, form: 'sweep', name: '旋風（二周目）', spin: 1, fixed: 1, arm: 'nito' },
+    // 小太刀：虚が多い。本物だけ刃が返って光る（mark 'kaeri'）
+    kfeint: { O: 0.24, W: 0.44, S: 0.14, F: 0.28, R: 0.52, w: 0.8, reach: 2.6, lunge: 0.45, shape: 'arc', half: 60, name: '虚', feint: 1, pull: 0.34, arm: 'kodachi' },
+    kgiri:  { O: 0.24, W: 0.44, S: 0.14, F: 0.28, R: 0.52, w: 0.8, reach: 2.6, lunge: 0.45, shape: 'arc', half: 60, name: '小太刀の本', mark: 'kaeri', arm: 'kodachi' },
+    ktobi:  { O: 0.26, W: 0.40, S: 0.26, F: 0.26, R: 0.52, w: 1.0, reach: 2.8, lunge: 0, dash: 1, shape: 'line', lw: 0.55, name: '懐への飛び込み', mark: 'kaeri', arm: 'kodachi' },
+    kage:   { O: 0.32, W: 0.56, S: 0.16, F: 0.34, R: 0.62, w: 1.1, reach: 2.7, lunge: 0.5, shape: 'line', lw: 0.5, form: 'slash', name: '沈みからの斬り上げ', mark: 'kaeri', arm: 'kodachi' },
+    // 偽の構え（杖・刀）：振りかぶって引く。この相手の本物は全部、分かれ目で踏み込む（mark 'fumi'）
+    tfeint: { O: 0.39, W: 0.75, S: 0.23, F: 0.46, R: 0.86, w: 1.6, reach: 3.0, lunge: 0.6, shape: 'line', lw: 0.75, form: 'over', name: '偽の振りかぶり', feint: 1, pull: 0.36 },
+    // 来かたの入りの一太刀
+    drop: { O: 0.30, W: 0.42, S: 0.24, F: 0.48, R: 0.90, w: 1.6, reach: 2.4, lunge: 0, leap: 1, drop: 1, shape: 'circle', name: '降り斬り' },
+    rise: { O: 0.34, W: 0.50, S: 0.20, F: 0.44, R: 0.86, w: 1.4, reach: 2.9, lunge: 0.6, shape: 'line', lw: 0.6, form: 'slash', name: '下からの斬り上げ', rise: 1 },
+  };
+  const FEINT = { div: 0.62, mark: 0.62, read: 1 };   // div：予兆（O+W）のどこで偽と本物が分かれるか（0〜1）。本物の印（踏み込み・刃の返り）も同じ所。read：bot が分かれ目を見て構えを取り消す割合に掛ける倍
+
+  // ───────── 型の表（docs/140 §3.3。第 1 段の分） ─────────
+  //   band：その句を出す距離（close・near・mid・far）。phrase：トークンの並び（技の名・'approach'・'retreat'）。no：docs/140 §3.3 の番号
+  const KATA = {
+    // 杖・刀の偽
+    t_feint:   { no: 6, arm: 'bo', band: ['near'], phrase: ['tfeint', 'over'], ask: '引いたら待つ' },
+    // 槍
+    y_tsuki:   { no: 23, arm: 'yari', band: ['near', 'mid'], phrase: ['ytsuki'], ask: '引きの長さ' },
+    y_ren:     { no: 24, arm: 'yari', band: ['near', 'mid'], phrase: [['ytsuki2', 'yfol'], ['ytsuki3', 'yfol', 'yfol']], ask: '引きの回数を数える' },
+    y_yoko:    { no: 26, arm: 'yari', band: [], phrase: ['yyoko'], ask: '横から点で来る', entry: 'flank' },
+    y_tsume:   { no: 27, arm: 'yari', band: ['mid', 'far'], phrase: ['ytsume'], ask: '止めて歩みで詰める' },
+    y_harai:   { no: 28, arm: 'yari', band: ['close'], phrase: ['yharai', 'retreat'], ask: '懐に入ると柄で払う' },
+    // 薙刀
+    n_mawashi: { no: 29, arm: 'naginata', band: ['near', 'mid'], phrase: [['nmawashi'], ['nmawashiL']], ask: '回る向き' },
+    n_kiri:    { no: 30, arm: 'naginata', band: ['near', 'close'], phrase: ['nkiri'], ask: '下段から' },
+    n_hasso:   { no: 31, arm: 'naginata', band: ['near', 'mid'], phrase: ['nhasso'], ask: '高く長い線' },
+    n_mawa2:   { no: 32, arm: 'naginata', band: ['near'], phrase: [['nmawashi', 'nmawaB']], ask: '2 周目は逆回り' },
+    // 二刀
+    i_cross:   { no: 13, arm: 'nito', band: ['near', 'close'], phrase: [['nicross', 'nicross2']], ask: '右の次に左が一拍遅れて' },
+    i_senpu:   { no: 15, arm: 'nito', band: ['near'], phrase: [['nisenpu', 'nisenpu2']], ask: '一周ごとに一つ、2 周' },
+    i_hasami:  { no: 16, arm: 'nito', band: ['near'], phrase: ['nihasami'], ask: '両刃が一度に閉じる＝一度の弾き' },
+    i_sanren:  { no: 14, arm: 'nito', band: ['close'], phrase: [['quick', 'quick2', 'quick']], ask: '速い三つ（今の猫足と同じ句）', have: 1 },
+    // 小太刀
+    k_kyo1:    { no: 18, arm: 'kodachi', band: ['near', 'close'], phrase: [['kfeint', 'kgiri']], ask: '刃が返ったら本物' },
+    k_kyo2:    { no: 19, arm: 'kodachi', band: ['near'], phrase: [['kfeint', 'kfeint', 'kgiri']], ask: '光るまで待つ' },
+    k_tobi:    { no: 20, arm: 'kodachi', band: ['mid'], phrase: ['ktobi'], ask: '低く跳び込む' },
+    k_age:     { no: 21, arm: 'kodachi', band: ['near', 'close'], phrase: ['kage'], ask: '下からの線' },
+    k_hop:     { no: 22, arm: 'kodachi', band: ['close', 'near'], phrase: [['retreat', 'ktobi']], ask: '離れたら来る' },
+    // 来かた（入りの一太刀）：型として数える物（drop・rise は得物を問わない入り）
+    e_drop:    { no: 0, arm: '', band: [], phrase: ['drop'], ask: '影が大きくなったら降りて来る', entry: 'drop' },
+    e_rise:    { no: 0, arm: '', band: [], phrase: ['rise'], ask: '縁に手が掛かったら下から', entry: 'rise' },
+  };
+
+  // ───────── 得物の土台（ENEMY に足す。間合い・間は得物で決まる） ─────────
+  //   kata：既定の型の並び（stages の敵が kata を書けば、それで置き換える）。mark：この相手の本物の印（偽を持つ相手は全部の本物に付く）
+  const base = (o) => Object.assign({ tempo: 1.0, lat: [0.4, 0.9], pause: [0.45, 0.75], read: 0.2, counter: 0.1, parry: 0.12, brk: 1.1, phases: 1, turn: 170, greed: false, delay: 0, dmg: 1.0, away: 0.35, hop: 1.8 }, o);
+  const ENEMY = [
+    base({ id: 'yari', name: '槍', wpn: 'yari', heft: 1.1, pref: 4.0, lat: [0.3, 0.6], pause: [0.5, 0.8], away: 0.55, hop: 2.4, kata: ['y_tsuki', 'y_ren', 'y_tsume', 'y_harai'], big: ['ytsuki3', 'yfol', 'yfol'] }),
+    base({ id: 'naginata', name: '薙刀', wpn: 'naginata', heft: 1.4, pref: 3.7, lat: [0.4, 0.8], pause: [0.55, 0.85], turn: 150, away: 0.4, kata: ['n_mawashi', 'n_kiri', 'n_hasso', 'n_mawa2'], big: ['nmawashi', 'nmawaB'] }),
+    base({ id: 'nito', name: '二刀', wpn: 'nito', heft: 0.7, pref: 3.0, lat: [0.8, 1.4], pause: [0.3, 0.55], read: 0.35, parry: 0.18, turn: 210, kata: ['i_cross', 'i_hasami', 'i_senpu', 'i_sanren'], big: ['nicross', 'nicross2', 'nihasami'] }),
+    base({ id: 'kodachi', name: '小太刀', wpn: 'kodachi', heft: 0.5, pref: 2.7, lat: [1.0, 1.6], pause: [0.2, 0.42], read: 0.45, parry: 0.2, brk: 1.25, turn: 240, away: 0.6, hop: 2.6, mark: 'kaeri', kata: ['k_kyo1', 'k_tobi', 'k_age', 'k_hop', 'k_kyo2'], big: ['kfeint', 'kgiri', 'kage'] }),
+  ];
+
+  // ───────── 来かた（登場の道）：入りの一太刀を持つ ─────────
+  //   drop：前の高い所（屋根・塀の上 h m）に現れ、縁で沈んでから降りて斬る。影は路面に出る（present.js の影の板）。降りの予兆は画の内で 0.6 秒以上。
+  //   flank：後ろの脇から来て、横に並んで走り（x＝side×2.2）、横向きの構えから突く。画の内に入ってから予兆を始める。
+  //   rise：前の道の縁の下（橋・段）から手が掛かり（hand 秒）、跳び上がって斬り上げる。
+  const ARRIVE = {
+    drop:  { kind: 'drop', z0: 16, v0: -7, z1: 6.2, v1: -1.5, T1: 0.9, T2: 0.55, x0: 2.6, x1: 1.6, xT: 0.4, yaw0: Math.PI, turnT: 0, lead: 0.4, h: 2.4, crouch: 0.35, entry: 'drop' },
+    flank: { kind: 'flank', z0: -16, v0: 11, z1: -1.2, v1: 1.5, T1: 1.0, T2: 0.8, x0: 2.6, x1: 2.2, xT: 0.6, yaw0: 0, turnT: 0.5, lead: 0.4, zE: 0.9, entry: 'yyoko', side: 1 },
+    rise:  { kind: 'rise', z0: 9, v0: -6, z1: 4.6, v1: -1, T1: 0.7, T2: 0.5, x0: 2.9, x1: 2.4, xT: 0.4, yaw0: Math.PI, turnT: 0, lead: 0.3, h: -1.3, hand: 0.55, entry: 'rise' },
+  };
+
+  // ───────── 組の連携（囲みの組に足す。番は一人のまま） ─────────
+  //   handoff（受け渡し）：番の差の終わりに、待ち手が前へ出て構え直しを省いて予兆を始める（差で欲張ると次の予兆に食われる）。
+  //   otori（囮）：番が予兆を始めた時、画に居る待ち手が出る素振り（踏み込みの足と音だけ。打たない）
+  const TEAM = { handoff: { lead: 0.35, regard: 0.15 }, otori: { at: 0.08, go: 0.9 } };
+
+  // ───────── 第 1 段の置き場（docs/140 §6.2 の仮置き）：stages.js の組を差し替える（?moves=0 なら差し替えない） ─────────
+  //   キー＝ステージの番号、値＝{ 組の番号（0 始まり）: 置き換える foes の配列の上書き }。foes の各行は stages.js と同じ書き方に kata・arrive・team を足せる。
+  //   承（新しい得物を単体・遅めの tempo）→ 転（別の句・来かた・連携）→ 試練で混ぜる。各ステージの組1・2・6・10・ボスは触らない（導入・遊びの型・解放・ボス）
+  const PLACE = {
+    2: { 2: { foes: [{ b: 'nito', ov: { tempo: 1.12, dmg: 1.2 }, arrive: 'front', side: 1, look: 'nekoS', kata: ['i_cross'] }] },   // 承：二刀を単体で、交差の二連だけ
+         4: { foes: [{ b: 'kodachi', ov: { tempo: 1.1, dmg: 1.3 }, arrive: 'drop', side: -1, look: 'nekoG', kata: ['k_kyo1', 'k_age'] }] },   // 転：小太刀（虚 → 本）が軒から降りる
+         8: { team: 'otori', foes: [{ b: 'nito', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', side: -1, look: 'nekoB', kata: ['i_cross', 'i_hasami', 'i_sanren'] }, { b: 'kodachi', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', look: 'nekoG', kata: ['k_kyo1', 'k_tobi', 'k_hop'] }] } },   // 試練：二刀と小太刀の混ぜ（囮）
+    3: { 2: { foes: [{ b: 'yari', ov: { tempo: 1.12, dmg: 1.2 }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：槍を単体で、一突きだけ
+         4: { foes: [{ b: 'yari', ov: { tempo: 1.05, dmg: 1.3 }, arrive: 'flank', kata: ['y_yoko', 'y_ren', 'y_harai'] }] },   // 転：並走の横突きから、連突き
+         7: { foes: [{ b: 'naginata', ov: { tempo: 1.1, dmg: 1.35 }, arrive: 'rise', kata: ['n_mawashi', 'n_kiri'] }] } },   // 承：薙刀が橋の下から上がる（大回し）
+    4: { 2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint'], kataAdd: true }] },   // 偽の振りかぶり（杖）
+         3: { foes: [{ b: 'naginata', ov: { tempo: 1.04, dmg: 1.4 }, arrive: 'front', kata: ['n_mawa2', 'n_hasso', 'n_kiri'] }] },   // 薙刀の 2 周目は逆回り
+         6: { team: 'handoff', foes: [{ b: 'yari', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'pass', kata: ['y_tsuki', 'y_ren', 'y_tsume'] }, { b: 'naginata', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', kata: ['n_mawashi', 'n_hasso'] }] } },   // 試練：槍と薙刀（受け渡し）
+    5: { 4: { team: 'handoff', foes: [{ b: 'kodachi', ov: { tempo: 0.98, dmg: 1.6 }, arrive: 'drop', kata: ['k_kyo2', 'k_hop', 'k_age'] }, { b: 'nito', ov: { tempo: 0.98, dmg: 1.6 }, arrive: 'front', kata: ['i_senpu', 'i_hasami'] }] } },   // 試練：小太刀の虚・虚 → 本と二刀の旋風（受け渡し）
+  };
+
+  const K = { MOVES, FEINT, KATA, ENEMY, ARRIVE, TEAM, PLACE };
+  // 型の並びから、距離ごとの技の表（close・near・mid・far）を作る。句は配列（[[…],[…]]）なら一つずつ別の句
+  K.lists = (ids) => { const out = {}; for (const id of ids || []) { const k = KATA[id]; if (!k) continue; const ph = Array.isArray(k.phrase[0]) ? k.phrase : [k.phrase];
+    for (const b of k.band) for (const p of ph) (out[b] = out[b] || []).push(p.slice()); }
+    if (out.close && !out.near) out.near = out.close.map((p) => p.slice());
+    if (!out.mid) out.mid = [['approach']]; else out.mid.push(['approach']);
+    if (!out.far) out.far = [['approach']]; else out.far.push(['approach']);
+    if (!out.near) out.near = [['approach']];
+    return out; };
+  // 数え方（docs/140 §2）：型の表の番号を持つ物の数（今ある have と新しい物）
+  K.count = () => { const ks = Object.values(KATA).filter((k) => k.no > 0); return { all: ks.length, have: ks.filter((k) => k.have).length, fresh: ks.filter((k) => !k.have).length }; };
+  R.kata = K;
+  if (typeof module !== 'undefined' && module.exports) module.exports = K;
+})();
