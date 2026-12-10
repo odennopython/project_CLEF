@@ -1,0 +1,21 @@
+// UX（docs/136 の残り）：状態の画。node tools/ux_states.js <印> [名,…]
+//   forge_poor（玉鋼 30）・forge_one（玉鋼 120＝1 回は打てるが 10 連は足りない）・dojo_min（弾きだけ）・list_min（無銘だけ）・hero（主人公の画面）
+const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
+const TAG = process.argv[2] || 'st', ONLY = process.argv[3] ? process.argv[3].split(',') : null, OUT = path.join(SLICE2, 'shots', 'p4');
+const P = (o) => JSON.stringify(Object.assign({ v: 1, cleared: { 1: 1, 2: 1 }, skills: { mawari: 1, kazenori: 1 }, shown: { cut: 1 }, st: {}, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } }, o));
+const M = (o) => JSON.stringify(Object.assign({ v: 1, lv: 12, xp: 230, total: 4200, tama: 1240, first: { 1: 1, 2: 1 }, ms: { 5: 1 }, ringBest: 0, bought: 0, tipStat: 1 }, o));
+const SC = {
+  forge_poor: { p: P(), m: M({ tama: 30 }), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
+  forge_one: { p: P(), m: M({ tama: 120 }), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
+  dojo_min: { p: P({ cleared: {}, skills: {} }), m: M({ lv: 1 }), run: (p) => p.evaluate(() => { const b = [...document.querySelectorAll('.kz-home button')].find((x) => /^技/.test(x.textContent.trim())); if (b) b.click(); }) },
+  list_min: { p: P({ cleared: { 1: 1 } }), m: M(), reset: true, run: (p) => p.evaluate(() => window.RIDE.forge.openSwords()) },
+  hero: { p: P(), m: M(), run: (p) => p.evaluate(() => window.RIDE.heroScreen && window.RIDE.heroScreen.open('home')) },
+};
+(async () => { const b = await launch();
+  for (const [n, sc] of Object.entries(SC)) { if (ONLY && !ONLY.includes(n)) continue;
+    const init = `(() => { try { if (!sessionStorage.getItem('__k')) { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(sc.p)}); localStorage.setItem('kazekiri.meta.v1', ${JSON.stringify(sc.m)}); sessionStorage.setItem('__k','1'); } } catch (e) {} })()`;
+    const { p, errs } = await open(b, 390, 844, 2, 'q=low', { init }); const tick = (k) => p.evaluate((k) => { const L = window.__slice; for (let i = 0; i < k; i++) L.tick(1 / 60, i === k - 1); }, k);
+    await tick(8); if (sc.reset) await p.evaluate(() => { window.RIDE.swords.reset(); window.RIDE.home.refresh(); }); await p.waitForTimeout(1000);
+    await sc.run(p); for (let i = 0; i < 40; i++) { await tick(2); await p.waitForTimeout(30); }
+    await p.screenshot({ path: path.join(OUT, `${TAG}_${n}.jpg`), type: 'jpeg', quality: 84 }); console.log(n, 'errs=' + errs.length); await p.close(); }
+  await b.close(); })();

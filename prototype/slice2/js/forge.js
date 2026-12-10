@@ -331,7 +331,7 @@
       bS.style.display = rd ? '' : 'none'; bS.classList.toggle('main', rd); b1.classList.toggle('main', !rd); bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? (UI4 ? `　${IK('card', '確定券', jg ? 'j' : '')}×${tk}` : `　あと ${tk} 回`) : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? (UI4 ? `玉鋼が ${fmt(RULE.one - t)} 足りません` : `玉鋼があと ${fmt(RULE.one - t)} 足りません`) : '';
-      n10.textContent = t < RULE.ten ? (UI4 ? `玉鋼が ${fmt(RULE.ten - t)} 足りません` : `玉鋼があと ${fmt(RULE.ten - t)} 足りません`) : UI3 ? (UI4 ? `${S.TIERS[guardTier()].name}以上 1 振り確定` : `${S.TIERS[guardTier()].name}以上が必ず 1 振り`) : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
+      n10.textContent = UI4 && t < RULE.one ? '' : t < RULE.ten ? (UI4 ? `玉鋼が ${fmt(RULE.ten - t)} 足りません` : `玉鋼があと ${fmt(RULE.ten - t)} 足りません`) : UI3 ? (UI4 ? `${S.TIERS[guardTier()].name}以上 1 振り確定` : `${S.TIERS[guardTier()].name}以上が必ず 1 振り`) : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
       if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', UI4 ? '玉鋼の購入' : '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
       if (info) info.style.bottom = `calc(var(--bot) + ${70 + st.offsetHeight + 22}px)`;
       paint(); };

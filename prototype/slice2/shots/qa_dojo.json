@@ -1,18 +1,19 @@
 [
  {
-  "k": "kuzushi:watch",
+  "k": "kiri:watch",
   "evs": {
    "fightStart": 1,
    "windDir": 1,
    "estep": 2,
-   "tell": 2,
-   "iai": 2,
+   "tell": 1,
    "strike": 1,
-   "iaiDraw": 1,
-   "kuzushi": 1
+   "touch": 1,
+   "parry": 1,
+   "swing:counter": 1,
+   "cut": 1
   },
   "calls": 84,
-  "tris": 53309,
+  "tris": 53761,
   "overFrames": 0,
   "ui": {
    "btns": [
@@ -25,7 +26,7 @@
   "errs": 0
  },
  {
-  "k": "kuzushi:try",
+  "k": "kiri:try",
   "evs": {
    "fightStart": 1,
    "windDir": 1,
@@ -35,57 +36,7 @@
    "hit": 1
   },
   "calls": 82,
-  "tris": 53317,
-  "overFrames": 0,
-  "ui": {
-   "btns": [
-    "戻る",
-    "見本"
-   ],
-   "phase": "duel"
-  },
-  "ok": true,
-  "errs": 0
- },
- {
-  "k": "iaigiri:watch",
-  "evs": {
-   "fightStart": 1,
-   "windDir": 1,
-   "estep": 2,
-   "iai": 2,
-   "tell": 2,
-   "swing:iaigiri": 2,
-   "iaiDraw": 2,
-   "iaigiri": 2,
-   "swing:counter": 2,
-   "cut": 2
-  },
-  "calls": 85,
-  "tris": 53757,
-  "overFrames": 0,
-  "ui": {
-   "btns": [
-    "戻る",
-    "試す"
-   ],
-   "phase": "duel"
-  },
-  "ok": true,
-  "errs": 0
- },
- {
-  "k": "iaigiri:try",
-  "evs": {
-   "fightStart": 1,
-   "windDir": 1,
-   "estep": 3,
-   "tell": 2,
-   "strike": 1,
-   "hit": 1
-  },
-  "calls": 81,
-  "tris": 53305,
+  "tris": 53309,
   "overFrames": 0,
   "ui": {
    "btns": [
