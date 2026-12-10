@@ -18,5 +18,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `${TAG}_${n}.jpg`), t
   await p.evaluate(() => { const s = document.querySelector('.kz-map .mp') || document.querySelector('.kz-sel .list'); if (s) s.scrollTop = 0; }); await p.waitForTimeout(500); await shot(p, 'map_' + KIND + '_top');
   if (KIND === 'mid') { await p.evaluate(() => { const s = document.querySelector('.kz-map .mp'); if (s) s.scrollTop = 99999; }); await p.waitForTimeout(500);
     await p.evaluate(() => { const b = document.querySelector('.kz-map .bd[data-k="2"]'); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); } });
-    const t0 = Date.now(); for (const ms of [0, 120, 240, 400, 700]) { const w = ms - (Date.now() - t0); if (w > 0) await p.waitForTimeout(w); await shot(p, 'map_pick_' + ms); } }
+    // 動きを止めて時刻を指定して撮る（撮る間に動きが終わらないように。css の transition を Web Animations で止め、currentTime を合わせる）
+    await p.evaluate(() => { window.__an = document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.kz-map')); window.__an.forEach((a) => a.pause()); });
+    for (const ms of [0, 120, 240, 400, 700]) { await p.evaluate((ms) => { (window.__an || []).forEach((a) => { a.currentTime = Math.min(ms, a.effect.getComputedTiming().endTime || ms); }); }, ms); await p.waitForTimeout(120); await shot(p, 'map_pick_' + ms); } }
   console.log(KIND, 'opened=' + opened, 'errs=' + errs.length, errs.slice(0, 2).join(' / ')); await b.close(); })();
