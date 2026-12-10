@@ -1,0 +1,16 @@
+/* P4（docs/130）：遊びの外の可視化。§2 修練の技のタイル（dojo.js openList）。?ui4=0 で前 */
+.kz-dojo .body.v4{padding-right:var(--gutR)}
+.kz-dojo .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 52px 16px 0}   /* 右は縦の見出し「修練」の分を空ける */
+.kz-dojo .tile{position:relative;display:block;padding:0;border:0;background:none;text-align:left;color:var(--t1);-webkit-tap-highlight-color:transparent}
+.kz-dojo .tile .anim{display:block;width:100%;aspect-ratio:1;border-radius:10px;background-size:1600% 100%;background-repeat:no-repeat;background-position:0 0;
+  animation:kzTech 1.34s steps(15,jump-none) infinite;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.18);opacity:.82;transition:opacity 200ms,box-shadow 200ms}
+.kz-dojo .tile .nm{display:block;margin-top:6px;font-family:var(--f-min);font-size:var(--fs-body,15px);letter-spacing:.14em}
+.kz-dojo .tile.on .anim{opacity:1;box-shadow:0 0 0 2px var(--gold),0 6px 18px rgba(var(--ink-rgb),.5)}
+.kz-dojo .tile.on .nm{color:var(--gold)}
+.kz-dojo .tile.down .anim{filter:brightness(1.12)}
+.kz .kz-dojo .tile.press.down,.kz-dojo .tile.press.down{opacity:1;transform:none}
+@keyframes kzTech{from{background-position:0 0}to{background-position:100% 0}}
+/* 下の欄：戻る（左）・動きを見る（線の角丸）・試す（金の角丸） */
+.kz-dojo .kz-bar .watch{flex:none;height:48px;margin-left:16px;padding:0 14px;border-radius:var(--btn-r,10px);border:1px solid rgba(var(--paper-rgb),.56);background:rgba(var(--ink-rgb),.35);font-family:var(--f-min);font-size:var(--fs-body,15px);letter-spacing:.1em;color:var(--t1)}
+.kz-dojo .kz-bar .go{margin-left:10px}
+@media (prefers-reduced-motion:reduce){.kz-dojo .tile .anim{animation:none;background-position:73.3% 0}}   /* 動きを減らす：決まったコマ（11 枚目）だけ */
