@@ -125,7 +125,7 @@
 
   // ── 段の印（2D）──
   let cv = null, g = null, dpr = 1, T = null, V1 = null, V2 = null;
-  const GW = 150, GH = 40, BX = 75, BY = 24;   // canvas の中の命のバーの中心
+  const GW = 220, GH = 40, BX = 110, BY = 24;   /* 案a の山形 4 つがバーの左に収まる幅（150 では一番左が外へ切れた） */   // canvas の中の命のバーの中心
   const ensure = () => { const host = document.getElementById('game'); if (!host) return false;
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'spdui'; cv.setAttribute('aria-hidden', 'true'); dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(GW * dpr); cv.height = Math.round(GH * dpr); cv.style.cssText = `position:absolute;left:0;top:0;width:${GW}px;height:${GH}px;pointer-events:none;touch-action:none;opacity:0;will-change:transform`; host.appendChild(cv); g = cv.getContext('2d'); }
