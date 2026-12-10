@@ -57,6 +57,7 @@
     thunk: { f: ['thunk', 'thunk_b', 'thunk_c'], lv: 0.35, jit: 0.08, gj: 1.5, nr: 1, pri: 0, L: 'move' },
     mawari: { f: ['mawari_a', 'mawari_b', 'mawari_c', 'mawari_d'], lv: 0.69, jit: 0.04, gj: 1.5, nr: 1, cap: 2, pri: 3, verb: 0.3, L: 'move' },   // 回り斬り：S3 で 1 分に約 20 回（docs/122 §2.3）
     kaze: { f: ['kaze'], lv: 0.34, jit: 0, pri: 3, L: 'move' },
+    thunder: { f: ['thunder_a'], lv: 0.55, jit: 0, pri: 1, verb: 0.2 },   // 遠い雷鳴（鍛冶場の神器・雷、docs/135 §10）。素材は環境音の thunder_a を効果音として読む（展開 約 2MB。呼んだ時に読み、ステージが変わると手放す）。4・5 面の環境音の流れは別（oneShot）で変えない
     tell: { f: ['tell'], lv: 0.67, jit: 0, pri: 2, verb: 0.35 },
     glint: { f: ['glint'], lv: 0.45, jit: 0, pri: 2 },
     clap: { f: ['clap'], lv: 0.75, jit: 0.02, pri: 3, verb: 0.3 },
@@ -175,7 +176,7 @@
   }
 
   // ───────────────────────── 読み込み（効果音は展開、曲・床は流す） ─────────────────────────
-  const url = (n, dir) => BASE + (dir || 'sfx') + '/' + n + (dir === 'bgm' ? '.m4a' : '.mp3');   // 曲は AAC（iOS の本来の形。継ぎ目は小節の頭）、効果音・床は MP3
+  const url = (n, dir) => BASE + (dir || (n === 'thunder_a' ? 'amb' : 'sfx')) + '/' + n + (dir === 'bgm' ? '.m4a' : '.mp3');   // 曲は AAC（iOS の本来の形。継ぎ目は小節の頭）、効果音・床は MP3
   const fetched = {};   // 圧縮のまま先に取っておく（展開は文脈ができてから）。小さい（1 個 3〜30KB）
   function prefetch(n) { if (fetched[n] || buf[n]) return fetched[n]; fetched[n] = fetch(url(n)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); return fetched[n]; }
   // 触れる前の展開（docs/121 A-17）：最初の戦いの音（CORE1）は、タイトルの間に OfflineAudioContext で PCM に展開しておく。文脈（ctx）は触れた時にしか作れない（iOS・Chrome の自動再生の決まり）。
@@ -324,7 +325,7 @@
   function route(s, dest) { if (s.dest === dest) return; try { s.out.disconnect(); } catch (e) { /* */ } s.out.connect(dest); s.out.connect(s.send); s.dest = dest; }
   function stopVoice(v) { try { v.src.stop(); } catch (e) { /* */ } }
   function play(n, o) {
-    const b = buf[n]; if (!b) { if (ctx) NOTREADY[n] = (NOTREADY[n] || 0) + 1; if (!loading[n] && ctx) decode(n); return null; }   // 読めていない：黙って飛ばす（数だけ数える＝A.notReady）
+    const b = buf[n]; if (!b) { if (ctx) NOTREADY[n] = (NOTREADY[n] || 0) + 1; if (!loading[n] && ctx && !/_rev$/.test(n)) decode(n); return null; }   /* *_rev は素材でなく、revOf が逆回しで作る音（取りに行くと 404）。作られる前は黙って飛ばす */   // 読めていない：黙って飛ばす（数だけ数える＝A.notReady）
     o = o || {}; const now = ctx.currentTime;
     for (let k = VOICES.length - 1; k >= 0; k--) if (VOICES[k].end <= now) { VOICES[k].s.busy = false; VOICES.splice(k, 1); }
     const pri = o.pri || 0;

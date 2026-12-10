@@ -2,6 +2,7 @@
 // 土台：猫足＝AvatarSample_A（定速会と同じ見本。猫耳のフードと口元の覆面で顔と髪の大半を隠し、細身のまま使う）、無風＝AvatarSample_C（男性の見本。背が高い 1.69m＝ナギの 1.18 倍）。
 // どちらもリポジトリに置かず外の写しから読む（利用条件は VRoid 公式の見本の条件。docs/72 §4・§7.1）。部品名は A・C の並びに合わせてある。
 import * as THREE from 'three';
+import { addFoeArms } from './foe_arms.js';   // 型の得物（槍・薙刀・二刀・小太刀。docs/140、担当 EB）
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const URL0 = 'assets/vrm/AvatarSample_';   // 自前配信（docs/78 §47）
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -199,3 +200,4 @@ const YUMI = asTeisoku('弓', (G) => {   // 弓：和弓のように握りが下
     const fl = new THREE.BoxGeometry(0.03 * s, 0.09 * s, 0.003 * s); fl.translate(o.x, o.y + 0.08 * s, o.z); add(place(fl, qp, qq), 0xf0ece4, 'spine', 0); }
 });
 export const RIVALS = { neko: NEKO, mufu: MUFU, teisoku: TEISOKU, odachi: ODACHI, iai: IAI, yumi: YUMI };
+addFoeArms(RIVALS, { asTeisoku, katanaAt, bladeRings });   // 型の得物の役（docs/140）。?moves=0 でも役は在る（使われないだけ）

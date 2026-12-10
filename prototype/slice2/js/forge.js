@@ -63,7 +63,8 @@
     if (!forgeOpen()) return { ok: false, why: 'lock' };
     const cost = n === 10 ? RULE.ten : RULE.one; if (tama() < cost) return { ok: false, why: 'tama', need: cost - tama() };
     let ok = false; try { ok = M().spend(cost, n === 10 ? 'forge:10' : 'forge:1'); } catch (e) { ok = false; } if (!ok) return { ok: false, why: 'tama', need: cost - tama() };
-    const eq0 = W().equipped().id, res = strike(n); show(res, { after, n, eq0 }); return { ok: true, res };
+    const eq0 = W().equipped().id; let res = null; try { res = strike(n); } catch (e) { console.error('[forge] strike', e); try { M().add('tama', cost, 'forge:undo'); } catch (e2) { /* */ } return { ok: false, why: 'error' }; }   /* 払った後に打つのが失敗したら、払った玉鋼を戻す */
+    show(res, { after, n, eq0 }); return { ok: true, res };
   }
 
   // ───────────────────────── 画面の部品（home.js と同じ押し心地） ─────────────────────────
@@ -179,7 +180,7 @@
       hero.appendChild(cvs(w, 214, (x) => { put(x, eq, w * 0.5 - 20, 112, 150, { drawn: 0.42 }); })); hero.appendChild($('span', 'ttl', '刀'));
       if (!UI3) hero.appendChild($('span', 'lab', '使っている刀')); hero.appendChild($('span', 'nm', `${eq.name}<small>${eq.yomi}</small>`));
       hero.appendChild($('span', 'st', `${LB('pow', '威力')}<span class="num">${pwS(eq, S.togi(eq.id))}</span>${S.abShort(eq.id)}`)); body.appendChild(hero);
-      body.appendChild($('div', 'own', `<span>${UI4 ? '所持' : '持っている刀'}</span><span class="num">${n}<em>/ ${S.TABLE.length}</em></span>`));
+      body.appendChild($('div', 'own', `<span>${UI4 ? '所持' : '持っている刀'}</span><span class="num">${UI4 ? n : n + '<em>/ ' + S.TABLE.length + '</em>'}</span>`));   /* 所持は数だけ（分母を出さない、オーナー 2026-12-10） */
       if (n <= 1) { if (!UI3) body.appendChild($('p', 'lead', forgeOpen() ? '鍛冶場で刀を打つと、ここに並びます。' : 'ステージ 1 をクリアすると、鍛冶場で刀を打てます。<br>打った刀は、ここに並びます。')); }
       else { const zero = [];
         for (let t = 4; t >= 0; t--) { const all = S.TABLE.filter((s) => s.tier === t), have = all.filter((s) => S.has(s.id)); if (!have.length) { if (tierOpen(t)) zero.push(S.TIERS[t].name); continue; }
@@ -337,7 +338,7 @@
       paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };
     draw(); L._redraw = draw;
-    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !document.hidden) paint(); }, 66);   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
+    const iv = st0 != null ? 0 : setInterval(() => { if (!L.parentNode) { clearInterval(iv); return; } if (L.style.visibility !== 'hidden' && !SH && !(R.forgeShow && R.forgeShow.cur && R.forgeShow.cur()) && !document.hidden) paint(); }, 66);   /* 3D の演出（forge_show）の間も止める */   // 火の揺れ（15 コマ／秒。演出の間・隠れている間は描かない）
     const onT = () => { if (L.parentNode) draw(); }; if (R.bus) R.bus.on('meta:tama', onT); L._onClose = () => { if (R.bus) R.bus.off('meta:tama', onT); if (iv) clearInterval(iv); };
     return L;
   }

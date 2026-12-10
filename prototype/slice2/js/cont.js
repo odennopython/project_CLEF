@@ -11,7 +11,7 @@
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
   const KEY = 'kazekiri.cont.v1', MAXN = 999;
   const PACK = { id: 'cont_1', n: 1, yen: 160 };   // 値段は仮（Web の開発者モードで見せるだけ。本物は App Store Connect で決める）
-  const OFF = Q.get('rl') === '0';
+  const OFF = Q.get('rl') === '0', UI4 = Q.get('ui4') !== '0';   // UI4：docs/131 の直し（?ui4=0 で前）
   const fresh = () => ({ v: 1, n: 0, bought: 0 });
   const read = () => { if (Q.has('fresh')) return fresh(); let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
     if (!raw) return fresh(); let o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
@@ -48,7 +48,7 @@
   C.shopRow = (body) => {
     if (OFF || !body) return null; const doc = document;
     const sell = C.sellable(), row = doc.createElement('div'); row.className = 'pk cont';
-    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">持ち <b class="num">${P.n}</b></span></div><small class="cnv">負けたその戦いから、すぐ続ける（1 ステージに 1 回）</small>`;
+    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">所持 <b class="num">${P.n}</b></span></div><small class="cnv">${UI4 ? '負けた所から再開。各ステージ 1 回' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
     const own = row.querySelector('.own .num'), redraw = () => { own.textContent = String(C.n()); };
     if (sell) {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'buy'; row.appendChild(b);

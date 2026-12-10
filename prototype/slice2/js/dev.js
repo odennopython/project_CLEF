@@ -132,7 +132,7 @@
     // 4. 画質
     sec('4 画質と画素比');
     const r4 = line(); r4.appendChild(el('span', 'lb', '画質')); refs.qBs = seg(r4, [['low', 'low'], ['mid', 'mid'], ['high', 'high']], () => { const L = window.__slice; return L && L.Q ? (L.Q.name === 'high' ? 'high' : L.Q.name === 'mid' ? 'mid' : L.Q.name === 'low' ? 'low' : '') : ''; }, (v) => { const L = window.__slice; if (!L || !L.setQ) return; if (L.auto) L.auto.on = false; L.setQ(v); st.q = v; refs.qNow && (refs.qNow.textContent = 'いま ' + (L.Q ? L.Q.name : '')); });
-    const r4b = line(); r4b.appendChild(el('span', 'lb', '画素比'));   // 画素比は読み直しで効く（「ここから」の URL に入る）。画質は今すぐ効く seg(r4b, [['', '既定'], ['1', '1'], ['1.5', '1.5'], ['2', '2'], ['3', '3']], () => st.dpr, (v) => { st.dpr = v; syncSel(); });
+    const r4b = line(); r4b.appendChild(el('span', 'lb', '画素比'));   /* 画素比は読み直しで効く（「ここから」の URL に入る）。画質は今すぐ効く */ seg(r4b, [['', '既定'], ['1', '1'], ['1.5', '1.5'], ['2', '2'], ['3', '3']], () => st.dpr, (v) => { st.dpr = v; syncSel(); });
     refs.qNow = el('div', 'info'); root.appendChild(refs.qNow);
     // 5. 計測
     sec('5 計測（1 秒ごと）'); refs.perf = el('pre'); root.appendChild(refs.perf);
