@@ -145,6 +145,11 @@
   const pct = (lv) => Math.round(statOf(lv) * 100);
   const NUMK = ['', '一', '二', '三', '四', '五'];
   const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', sword: '刀の力', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
+  // P4（UI の柱 4）：玉鋼の増え方を伸びる線で。物差しは「10 回打つ」の値段（R.forge.RULE.ten）。持っている玉鋼が何回分かを区切りの刻みで見せる。前からあった分は沈んだ金、増えた分が伸びる
+  const tamaScale = (v) => { const F = R.forge && R.forge.RULE, ten = (F && F.ten) || 400; return { ten, max: Math.max(1, Math.ceil(Math.max(v, 1) / ten)) * ten }; };
+  const tamaGaugeHtml = (s) => { const { ten, max } = tamaScale(s.tama1), w = (v) => (100 * clamp(v / max, 0, 1)).toFixed(2) + '%', tk = [];
+    for (let v = ten; v < max; v += ten) tk.push(`<b style="left:${w(v)}"></b>`);
+    return `<div class="mt-tg" aria-hidden="true"><i class="o" style="width:${w(s.tama1 - s.tama)}"></i><i class="a" style="left:${w(s.tama1 - s.tama)};width:0"></i>${tk.join('')}</div>`; };
   const gaugeHtml = () => '<div class="mt-g" aria-hidden="true"><i class="f"></i><i class="h"></i></div>';
   const setGauge = (g, u) => { const f = g.querySelector('.f'), h = g.querySelector('.h'), k = clamp(u, 0, 1); f.style.transform = 'scaleX(' + k.toFixed(4) + ')'; h.style.left = (k * 100).toFixed(2) + '%'; };
   const fracOf = (lv, xp) => (lv >= MAX ? 1 : xp / NEED[lv]);
@@ -201,7 +206,7 @@
   function result(kind, host, o) {
     o = o || {}; if (RES && RES.el.parentNode) RES.el.remove();
     const s = snap(), S = R.stages, n = S && S.n, ring = !!(S && S.ring);
-    const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : ''));
+    const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : '') + (UI4 ? ' u4' : ''));
     let h = '';
     // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
     const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
@@ -212,7 +217,8 @@
       const up = s.lv1 > s.lv0, hero = kind === 'clear', lvc = `<span class="lvc"><span class="k">Lv</span><span class="lvn">${s.lv0}</span></span>`;
       const xp = '<span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span>', tm = `<span class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b>${hero && !up ? '' : `<span class="ft">+${fmt(s.tama)}</span>`}</span>`;
       h = (hero ? `<div class="hero3">${up ? `<span class="k">Lv</span><span class="lvn">${s.lv0}</span>` : `<span class="k">玉鋼</span><b class="gain">+${fmt(s.tama)}</b>`}</div>` : '')
-        + `<div class="line3">${hero && up ? '' : lvc}${xp}<span class="nx"></span>${tm}</div>${gaugeHtml()}<div class="sub"><span class="stat"></span></div><div class="by"></div><div class="want"></div>`; }
+        + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? '<span class="lvc"><span class="k">経験値</span></span>' : lvc}${gaugeHtml()}</div><div class="g4r">${tm}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
+          : `<div class="line3">${hero && up ? '' : lvc}${xp}<span class="nx"></span>${tm}</div>${gaugeHtml()}`) + `<div class="sub"><span class="stat"></span></div><div class="by"></div><div class="want"></div>`; }
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el);
     // 一か所の驚き（docs/125 §14）：五つの景は一日の時刻の順（昼→西日→宵→雨の夜→夜明け前）。クリアすると、次の景の空が画の上から差してくる＝日が進む。字は足さない。最後の景（終幕がある）とエンドレスには出さない
@@ -245,7 +251,7 @@
     if (k < 1 && X.s.xp > 0 && real() - X.tickAt > 0.075) { X.tickAt = real(); sfx('tap', { gain: 0.8, rate: 1 + 0.5 * k }); }
     // 玉鋼：経験値の線が伸び切ってから、前 → 後を 0.5 秒で（増えた分だけ）
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
-    if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
+    if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); const ga = X.q('.mt-tg .a'); if (ga) ga.style.width = (100 * clamp(X.s.tama * ease(tt) / tamaScale(X.s.tama1).max, 0, 1)).toFixed(2) + '%'; if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
     if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? LVMAX : UI4 ? '' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = '';   // 打てる回数は出さない（docs/125 §13）
     } };
   // クリアの次の一手（統括の判定 2 回目）：負けの「もう一度」と同じ型（大きい明朝の動詞と風の線）。
