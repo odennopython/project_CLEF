@@ -2,7 +2,7 @@
 .kz-map{position:absolute;inset:0;background:#0e0b22}
 .kz-map .mp{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .kz-map .mp::-webkit-scrollbar{display:none}
-.kz-map .roll{position:relative;padding:calc(var(--top) + 8px) 0 210px}
+.kz-map .roll{position:relative;padding:calc(var(--top) + 8px) 0 calc(var(--bot) + 190px)}   /* 一番下の帯も下の欄の上まで巻ける */
 /* 帯：上下 26% を溶かして隣と重ねる（負の余白）。地の空の色は帯ごと（home.js の SKY）で、上下へ続く */
 .kz-map .bd{position:relative;height:92px;margin:-10px 0;overflow:hidden;transition:height 420ms var(--e-out);-webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 11%,#000 89%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0%,#000 11%,#000 89%,transparent 100%)}   /* 帯ごと上下 11% だけ溶かす（混ざって濁らないように。統括の判定 2 回目） */
 .kz-map .bd:first-child{margin-top:0;-webkit-mask-image:linear-gradient(180deg,#000 89%,transparent 100%);mask-image:linear-gradient(180deg,#000 89%,transparent 100%)}
@@ -70,3 +70,6 @@
 .kz-map .bd.endl .sky::after{content:'';position:absolute;inset:0}
 .kz-map .bd.endl .haze{background:radial-gradient(ellipse 70% 40% at 50% 58%,rgba(255,200,160,.55),rgba(255,200,160,0) 70%),linear-gradient(180deg,rgba(181,133,154,.35),rgba(24,17,46,0) 60%);mix-blend-mode:screen}
 .kz-map .bd.endl.lock .haze{opacity:.5}
+/* 判定 3 回目の残り：閉じた帯は 120px（細いと目印の影絵が読めない）。目印（灯台など）は焼いた絵の上 4 割にあるので、少し上を見せる */
+.kz-map .bd.lock{height:120px}
+.kz-map .bd.lock .im{top:42%}
