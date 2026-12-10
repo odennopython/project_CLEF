@@ -175,7 +175,7 @@
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
     q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
     restart: [0, 5, 10],
-    terrain: { fightSec: 12, segs: [
+    terrain: { fightSec: 12, hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
       { k: 'flat', len: 40 }, { k: 'flat', len: 65, fight: 0 },                                  // 尾根の道
       { k: 'slope', len: 30, g: -0.12 },                                                             // 峠から下り始め（町と海が見える）
       { k: 'slope', len: 70, g: -0.04, fight: 1 }, { k: 'slope', len: 12, g: -0.05 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段

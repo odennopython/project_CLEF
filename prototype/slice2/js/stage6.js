@@ -5,6 +5,7 @@
 //       道のりの位置（terrain の steps・bands）で置く。負けて 1 戦目へ戻る時は terrain が付け直すので、その分だけ群を動かす（T.onAnchor）。
 //   座標：world.js は最後に道幅を広げる（wideX）。繰り返す街は「広げた後の座標」で決めて x を逆に写す（stage3.js と同じ）。据え物は広げないので、そのままの座標。
 import * as THREE from 'three';
+import { U } from './mat.js';
 
 const R = window.RIDE = window.RIDE || {};
 
@@ -20,6 +21,7 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
   const STONE = [0.50, 0.48, 0.45], STONE_D = [0.36, 0.35, 0.34], BLOCK = [0.62, 0.60, 0.56], EARTH = [0.30, 0.29, 0.25], MOSS = [0.26, 0.31, 0.20];
   const WALLS = [[0.78, 0.74, 0.66], [0.70, 0.62, 0.52], [0.46, 0.36, 0.28], [0.82, 0.80, 0.75], [0.40, 0.32, 0.26]], ROOF = [[0.22, 0.23, 0.27], [0.28, 0.27, 0.30], [0.36, 0.22, 0.18]];
   // ── 頂点ごとに沿う物（2m ごとに割る）：山側の擁壁と段の上の地面、谷側の塀と低い段の地面 ──
+  const ROWS = 6, RS = 11, RD = 4.5;   // 谷側の段の数・幅・一段の落ち
   const SEG = 2; let hL = 3.0, hR = -6.4;   // 谷側の段は道より 6.4m 低い＝家の屋根が道の高さに来て、その上に下の町と海が見える
   for (let z = ZT; z > ZB; z -= SEG) { const z1 = Math.max(ZB, z - SEG);
     if (Math.floor(z / 12) !== Math.floor((z + SEG) / 12)) { hL = 2.2 + r() * 1.8; }   // 12m ごとに擁壁の高さを変える（段々の町）
@@ -30,10 +32,12 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
     quad(B.p, [5.75, 0, z1], [5.75, 0, z], [5.75, 0.95, z], [5.75, 0.95, z1], jit(BLOCK, 0.05));                       // 谷側のブロック塀
     quad(B.p, [5.75, 0.95, z], [5.75, 0.95, z1], [5.95, 0.95, z1], [5.95, 0.95, z], STONE_D);
     quad(B.p, [5.95, 0.95, z], [5.95, 0.95, z1], [5.95, hR, z1], [5.95, hR, z], jit(STONE, 0.06));                     // 塀の外の落ち（低い段へ）
-    quad(B.p, [5.95, hR, z], [5.95, hR, z1], [45, hR, z1], [45, hR, z], jit(MOSS, 0.1));                               // 低い段の地面
+    for (let k = 0; k < ROWS; k++) { const xa = 5.95 + k * RS, xb = xa + RS, y = hR - k * RD;   // 谷側の段々（横へ下る）：段の地面と、次の段への石垣
+      quad(B.p, [xa, y, z], [xa, y, z1], [xb, y, z1], [xb, y, z], jit(k % 2 ? EARTH : MOSS, 0.1));
+      quad(B.p, [xb, y, z], [xb, y, z1], [xb, y - RD, z1], [xb, y - RD, z], jit(STONE_D, 0.06)); }
   }
   // ── 家（据える z でまるごと上下）：切妻の屋根、灯った窓 ──
-  const house = (side, z, base) => { const w = 5 + r() * 4, d = 6 + r() * 3, h = 4.6 + r() * 2.2, x0 = side < 0 ? -6.8 - r() * 1.5 : 6.6 + r() * 1.5, x1 = x0 + side * d;
+  const house = (side, z, base, xs) => { const w = 5 + r() * 4, d = 6 + r() * 3, h = 4.6 + r() * 2.2, x0 = xs != null ? xs : side < 0 ? -6.8 - r() * 1.5 : 6.6 + r() * 1.5, x1 = x0 + side * d;
     const zc = z - w / 2, col = WALLS[(r() * WALLS.length) | 0], rf = ROOF[(r() * ROOF.length) | 0];
     B.p.anchored(zc, () => {
       box(B.p, x0, base, z - w, x1, base + h, z, col);
@@ -46,7 +50,7 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
       for (let k = 0; k < 2; k++) if (r() < 0.55) { const zz = z - w * (0.25 + 0.5 * k), y = base + 1.4 + (r() < 0.5 ? 0 : 2.2); quad(B.p, [xf, y, zz + 0.6], [xf, y, zz - 0.6], [xf, y + 1.0, zz - 0.6], [xf, y + 1.0, zz + 0.6], [1.0, 0.72, 0.42], 1); }
     }); stat.houses++; };
   let hz = ZT - 2; while (hz > ZB + 10) { house(-1, hz, 2.6 + r() * 1.2); hz -= 8 + r() * 5; }
-  hz = ZT - 6; while (hz > ZB + 10) { if (r() < 0.8) house(1, hz, hR + 0.05); hz -= 8 + r() * 7; }   // 谷側：ところどころ空ける（見晴らし）
+  for (let k = 0; k < ROWS; k++) { hz = ZT - 6 - r() * 6; while (hz > ZB + 10) { if (r() < (k ? 0.85 : 0.7)) house(1, hz, hR - k * RD + 0.05, 6.6 + k * RS + r() * 1.5); hz -= 8 + r() * 6; } }   // 谷側：段ごとに 1 列（手前の列はところどころ空ける＝見晴らし）
   // 電柱（谷側の塀の内、30m ごと）
   for (let z = ZT - 10; z > ZB + 2; z -= 30) { B.p.anchored(z, () => { box(B.p, 5.25, 0, z - 0.14, 5.53, 9.5, z + 0.14, [0.55, 0.54, 0.52]); box(B.p, 4.4, 8.6, z - 0.08, 6.4, 8.75, z + 0.08, [0.32, 0.3, 0.3]); }); stat.poles++; }
 
@@ -80,11 +84,13 @@ export const STAGE6X = { replaceCity: true, build };
 const SS = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bus) {
   const T = R.terrain, hk = (k) => { const b = T.bands[Math.max(0, Math.min(10, k))]; return b ? T.hS((b.a + b.b) / 2) : 0; };
+  const FOGK = R.query.has('s6fog') ? +R.query.get('s6fog') : 0.45;
   const shadeOf = (k) => hk(k) - 9 + 12.5 * SS(4, 8, k);   // 組 0〜4 は主人公の 9m 下、組 8 で 3.5m 上
   let tgt = shadeOf(0), cur = tgt;
   R.bus.on('duel:start', (d) => { if (!d) return; tgt = shadeOf(d.set | 0); if (d.restart || d.set === 0) cur = tgt; });
   R.bus.on('set:clear', (d) => { if (d && d.boss) tgt = hk(10) + 40; });   // ボスの後：影が尾根まで上がる（坂の下の商店街は西日に残る＝S2 へ）
   T.shadeSet = (k) => { tgt = cur = shadeOf(k); };   // 測りの道具だけが使う
   T.light = (ENV, dt) => { cur += (tgt - cur) * (1 - Math.exp(-dt / 8)); T.uniforms.uShadeH.value = cur;
+    U.uFogDen.value *= FOGK;   // 山の手からの見晴らし：靄を薄く（下の町と海が読めるように）
     const lit = SS(cur - 1.5, cur + 1.5, T.ref + 1.0); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); };
 }
