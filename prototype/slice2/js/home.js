@@ -114,7 +114,7 @@
   H.inShell = () => !!shellK();
   const leaveTo = (url, sky) => { if (leaving) return; const K = shellK();
     if (K && typeof R.snapFrame === 'function') { leaving = true; const S = SG(), from = S ? (S.ring ? 'ring' : String(S.n)) : null;
-      R.snapFrame((d) => { const hs = R.heroShot ? R.heroShot() : null; if (!K.leave({ url: new URL(url, location.href).href, still: d, hero: hs && hs.url, heroH: hs && hs.h, heroY0: hs && hs.y0, from, to: sky ? String(sky) : null })) leaving = false; }); return; }
+      R.snapFrame((d) => { const bake = R.heroBake ? R.heroBake(16) : null; if (!K.leave({ url: new URL(url, location.href).href, still: d, bake, from, to: sky ? String(sky) : null })) leaving = false; }); return; }   // 最後の画を写した後、主人公の走りの 16 コマを焼く（docs/128 §10）
     if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
       R.snapFrame((d) => { try { if (d) sessionStorage.setItem('kz.hand', d); else sessionStorage.removeItem('kz.hand'); } catch (e) { /* 渡せなければ空の一枚絵 */ } try { location.replace(url); } catch (e) { location.reload(); } }); return; }
     const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));

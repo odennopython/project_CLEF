@@ -437,17 +437,35 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.snapFrame = (cb) => { if (XF.snap) return; XF.snap = { cb, t: 0 }; };
   // 殻の道の主人公（P2、docs/128 §9）：今の主人公（同じ服・刀・板）を後ろから、主人公と付き物（布・なびく物）だけ描いて透明の絵に焼く（遊びの画の後処理は掛けない）。
   //   返り値 { url（png）, h（絵の縦の m）, y0（絵の下の端の、足元からの高さ m） }。殻の描き手（js/shell.js）がこの寸法で道の上の板に貼る
-  R.heroShot = () => { try { const W = 512, Hh = 1024, fov = 30, D = 5.5, cam2 = new THREE.PerspectiveCamera(fov, W / Hh, 0.1, 60), rt = new THREE.WebGLRenderTarget(W, Hh);
-      hero.root.updateMatrixWorld(true); const p = hero.root.getWorldPosition(new THREE.Vector3()), f = camera.getWorldDirection(new THREE.Vector3()); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
-      const cy = 0.85; cam2.position.copy(p).addScaledVector(f, -D); cam2.position.y = p.y + cy; cam2.lookAt(p.x, p.y + cy, p.z); cam2.updateMatrixWorld(true);
-      const keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group)].filter(Boolean)), saved = [];
-      const hideBut = (o) => { for (const c of o.children) { let anc = false; for (const k of keep) { let q = k; while (q) { if (q === c) { anc = true; break; } q = q.parent; } if (anc) break; } if (keep.has(c) || c.isLight) continue; if (anc) hideBut(c); else if (c.visible) { saved.push(c); c.visible = false; } } };
-      hideBut(scene); const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); scene.background = null; scene.fog = null;
-      renderer.setRenderTarget(rt); renderer.setClearColor(0xff00ff, 1); renderer.clear();   /* 抜き色 */ renderer.render(scene, cam2); const px = new Uint8Array(W * Hh * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, Hh, px); renderer.setRenderTarget(null);
-      for (const o of saved) o.visible = true; scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); rt.dispose();
-      const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const x = cv.getContext('2d'), im = x.createImageData(W, Hh); for (let y = 0; y < Hh; y++) im.data.set(px.subarray((Hh - 1 - y) * W * 4, (Hh - y) * W * 4), y * W * 4);
-      { const d = im.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = d[i] > 245 && d[i + 1] < 10 && d[i + 2] > 245 ? 0 : 255; } x.putImageData(im, 0, 0);   // 人物の材質は α を書かない：消した色（マゼンタ）で抜く
-      const h = 2 * D * Math.tan(fov * Math.PI / 360); return { url: cv.toDataURL('image/png'), h, y0: cy - h / 2 }; } catch (er) { console.warn('[slice] heroShot', er && er.message); return null; } };
+  R.heroShot = () => { const b = R.heroBake(1); return b ? { url: b.canvas.toDataURL('image/png'), h: b.h, y0: b.y0 } : null; };
+  // 殻の道の主人公（P2、docs/128 §10）：今の主人公（同じ服・刀・板）を後ろから、遊びの後処理（色の整え・光）を通して n コマ焼く。コマの間は遊びを 1/12 秒ずつ進める（走りの動きがそのまま入る）。
+  //   色＝主人公と光だけを残した場面を post.render で描いた画、α＝同じカメラで主人公だけを抜き色（マゼンタ）の上に描いた画。殻（js/shell.js）が見えない間（最後の画が上に載っている間）に呼ぶ。
+  //   返り値 { canvas（n コマを横に並べた 1 枚、1 コマ CW×CH）, n, cw, ch, h（1 コマの縦の m）, y0（コマの下の端の、足元からの高さ m）, rect（呼んだ時の遊びの画の中の主人公：画の割合 { cx, top, bot }） }
+  R.heroBake = (n = 16) => { try {
+      const CW = 256, CH = 512, fov = 30, D = 5.5, cy = 0.85, h = 2 * D * Math.tan(fov * Math.PI / 360), cv = renderer.domElement;
+      // 呼んだ時の遊びの画の中の主人公（足元と頭の上）：殻の道の始めに、主人公をこの位置と大きさから既定の所へ寄せる
+      const rect = (() => { const v = new THREE.Vector3(); hero.root.updateMatrixWorld(true); const p0 = hero.root.getWorldPosition(new THREE.Vector3()); v.copy(p0).project(camera); const f = v.clone(); v.copy(p0).add(new THREE.Vector3(0, 1.75, 0)).project(camera); return { cx: f.x * 0.5 + 0.5, bot: 0.5 - f.y * 0.5, top: 0.5 - v.y * 0.5 }; })();
+      const out = document.createElement('canvas'); out.width = CW * n; out.height = CH; const ox = out.getContext('2d');
+      const tmp = document.createElement('canvas'); tmp.width = CW; tmp.height = CH; const tx = tmp.getContext('2d', { willReadFrequently: true });
+      const mrt = new THREE.WebGLRenderTarget(CW, CH), px = new Uint8Array(CW * CH * 4), keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group)].filter(Boolean));
+      const cam2 = new THREE.PerspectiveCamera(fov, cv.width / cv.height, 0.1, 60);
+      const camM = new THREE.PerspectiveCamera(fov, CW / CH, 0.1, 60);   // α の絵は 1 コマの縦横比で（色の画は画面の縦横比で描いて真ん中を切る＝縦の画角が同じなので重なる）
+      for (let k = 0; k < n; k++) {
+        if (k > 0) for (let i = 0; i < 5; i++) L.tick(1 / 60, false);   // 1/12 秒進める（描かない）
+        hero.root.updateMatrixWorld(true); const p = hero.root.getWorldPosition(new THREE.Vector3()), ff = new THREE.Vector3(0, 0, -1);   // 道の先（世界の -z）へ向いた真後ろから。遊びのカメラの向きは戦いで回るので使わない
+        cam2.position.copy(p).addScaledVector(ff, -D); cam2.position.y = p.y + cy; cam2.lookAt(p.x, p.y + cy, p.z); cam2.updateMatrixWorld(true);
+        const saved = [], hideBut = (o) => { for (const c of o.children) { let anc = false; for (const kk of keep) { let q = kk; while (q) { if (q === c) { anc = true; break; } q = q.parent; } if (anc) break; } if (keep.has(c) || c.isLight) continue; if (anc) hideBut(c); else if (c.visible) { saved.push(c); c.visible = false; } } };
+        hideBut(scene); const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); scene.fog = null;
+        // α：主人公だけを抜き色の上に（後処理なし）
+        scene.background = null; renderer.setRenderTarget(mrt); renderer.setClearColor(0xff00ff, 1); renderer.clear(); camM.position.copy(cam2.position); camM.quaternion.copy(cam2.quaternion); camM.updateMatrixWorld(true); renderer.render(scene, camM); renderer.readRenderTargetPixels(mrt, 0, 0, CW, CH, px); renderer.setRenderTarget(null);
+        // 色：遊びの後処理を通して画面へ（殻の最後の画が上に載っているので見えない）。主人公の周りを切り出す（画の縦の真ん中＝足元から cy の高さ）
+        scene.background = new THREE.Color(0x000000); renderer.setClearColor(0x000000, 1); post.render(scene, cam2);
+        const sh = cv.height, sw = Math.round(sh * CW / CH), sx = Math.round((cv.width - sw) / 2); tx.clearRect(0, 0, CW, CH); tx.drawImage(cv, sx, 0, sw, sh, 0, 0, CW, CH);
+        for (const o of saved) o.visible = true; scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca);
+        const im = tx.getImageData(0, 0, CW, CH), d = im.data; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const i = ((CH - 1 - y) * CW + x) * 4, o = (y * CW + x) * 4; d[o + 3] = px[i] > 245 && px[i + 1] < 10 && px[i + 2] > 245 ? 0 : 255; }
+        tx.putImageData(im, 0, 0); ox.drawImage(tmp, k * CW, 0); }
+      mrt.dispose(); post.render(scene, camera);   // 画面を遊びの画へ戻す（焼いている間は描いた画を出さない＝同じ仕事の中で戻すので、焼いた画は一度も見えない）
+      return { canvas: out, n, cw: CW, ch: CH, h, y0: cy - h / 2, rect }; } catch (er) { console.warn('[slice] heroBake', er && er.message); return null; } };
   const snapDo = () => { const w = XF.snap; XF.snap = null; let d = null; try { const c = renderer.domElement, k = Math.min(1, 540 / Math.max(1, c.width)), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); d = o.toDataURL('image/jpeg', 0.72); } catch (er) { d = null; } w.cb(d); };
   const xfAfterDraw = () => { if (XF.snap) snapDo(); if (XF.want && XF.st === 'off' && !XF.armed) { const w = XF.want; XF.want = null; if (xfCapture()) { XF.kind = 'fade'; XF.dur = w.dur; XF.hold = 2; XF.st = 'hold'; XF.n = 0; SEAM.softN = (SEAM.softN || 0) + 1; } w.fn(); return; }
     if (XF.st !== 'off' || XF.armed || !SEAM.on) return; const night = SEAM.nightDue, left = cam.cineLeft ? cam.cineLeft() : 0;
