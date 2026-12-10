@@ -52,7 +52,7 @@
       const ab = eq && W.AB ? W.AB[eq.ab] : null, abv = eq ? (W.abShort(eq.id) || '').replace(ab ? ab.name : '', '').trim() : '';
       body.innerHTML = `<div class="fig" aria-hidden="true"></div><div class="nums">
           <div class="n lv"><span class="k">${LB('grow', 'Lv')}</span><b class="num">${lv}</b><i class="g"><i style="transform:scaleX(${Math.max(0, Math.min(1, rate)).toFixed(3)})"></i></i></div>
-          <div class="n hp"><span class="k">${LB('life', '体力')}</span><b class="num">${fmt(life)}</b><i class="g from"><i style="transform:scaleX(${Math.max(0.02, Math.min(1, (life - 100) / 60)).toFixed(3)})"></i></i></div>
+          <div class="n hp"><span class="k">${LB('life', '体力')}</span><b class="num">${fmt(life)}</b>${I4 ? '' : `<i class="g from"><i style="transform:scaleX(${Math.max(0.02, Math.min(1, (life - 100) / 60)).toFixed(3)})"></i></i>`}</div>
           <div class="n pw"><span class="k">${LB('pow', '威力')}</span><b class="num${eq && eq.tier === 4 ? ' pwj' : ''}">${fmt(W && W.powNum && eq ? W.powNum(eq.id) : Math.round(pow * 500))}</b></div>
         </div>`;
       if (eq) { const card = K.btn('swd t' + eq.tier, '', () => { if (R.forge && R.forge.openSwords) R.forge.openSwords(); }, { snd: 'ui_move' });
