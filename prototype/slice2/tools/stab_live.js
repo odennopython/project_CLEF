@@ -67,7 +67,7 @@ const MID = JSON.stringify({ v: 1, cleared: { 1: 1, 2: 1 }, st: { 1: { tries: 3,
       if (s === 'cpretry') { await page('stage=3&autostart&bot=human'); await inPlay(); await sleep(4000); await tapEl('#ui .pzb.on'); await sleep(700); const lb = await ev(() => { const x = document.querySelectorAll('.kz-pause .rows button')[0]; return x && x.textContent; });
         await tapEl('.kz-pause .rows button', lb); await sleep(1500); const a = await st(); const pr = await progresses(30); const r = await reach(); rec('cpretry', !a.paused && pr.ok && !r.length, { lb, a, pr, reach: r }); }
       if (s === 'homeback') { if (!P || !['duel', 'intro'].includes((await st()).phase)) { await page('stage=1&autostart&bot=human'); await inPlay(); }
-        await sleep(2000); await tapEl('#ui .pzb.on'); await sleep(700); const nav = P.p.waitForNavigation({ timeout: 20000 }).catch(() => null); await tapEl('.kz-pause .rows button', 'ホームへ'); await nav;
+        await sleep(2000); await tapEl('#ui .pzb.on'); await sleep(700); const nav = P.p.waitForNavigation({ timeout: 20000 }).catch(() => null); await tapEl('.kz-pause .rows button', 'ホーム'); await nav;
         await P.p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 300000, polling: 1000 }).catch(() => {}); await sleep(2000); const al = await alive(); rec('homeback', al.z.kind === 'home' && al.draw > 0, { al }); }
       if (s === 'ring') { await page('ring&autostart&bot=human'); await inPlay(); const pr = await progresses(30); const al = await alive(); rec('ring', pr.ok && al.draw > 0, { pr, al }); }
     }

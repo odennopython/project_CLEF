@@ -17,12 +17,12 @@
     if (kind === 'offline' && NATIVE) kind = 'load';   // アプリは通信なしで動く＝「接続して」とは言わない
     if (shown === kind) return; if (window.__slice && window.__slice.ready && kind !== 'ctx') return;
     var msg = {
-      gl: 'この端末では表示できません（WebGL 2 に対応していません）',
-      old: 'このブラウザでは動作しません（iOS 16.4 以降が必要です）',
-      offline: 'インターネットに接続されていません。接続してから、もう一度お試しください',
-      load: '読み込めませんでした',
-      ctx: '表示が中断されました',
-      quota: '端末の空き容量が足りません',
+      gl: 'この端末は WebGL 2 に対応していないため、表示できません。',
+      old: 'このブラウザでは動作しません。iOS 16.4 以降が必要です。',
+      offline: 'インターネットに接続されていません。接続してから、もう一度お試しください。',
+      load: '読み込めませんでした。',
+      ctx: '表示が中断されました。',
+      quota: '端末の空き容量が足りません。',
     }[kind] || '読み込めませんでした';
     var retry = kind !== 'gl' && kind !== 'old';
     shown = kind;

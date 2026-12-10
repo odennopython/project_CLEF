@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀無銘むめい500倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
+   "text": "刀無銘むめい500撃破時の玉鋼 ＋1所持1/ 35刀戻る鍛冶場"
   },
   "back": true,
   "home": "home",
@@ -24,12 +24,12 @@
   "f": {
    "rows": 0,
    "lead": "",
-   "own": "持っている刀1/ 35",
+   "own": "所持1/ 35",
    "hero": "無銘むめい",
    "unknown": 0,
    "go": [
     "戻る",
-    "鍛冶場へ"
+    "鍛冶場"
    ]
   },
   "went": true,
@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀野分のわき新しい刀530今の刀より ＋30弾くと体力が戻る＋2戻るこの刀にするもう 1 回50",
+   "text": "侍刀乱刃みだれば新しい刀520装備中より ＋20斬りの崩し＋6%戻るこの刀にするもう 1 回50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 7,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -108,8 +108,8 @@
    "id": "hayate",
    "tier": 1,
    "name": "疾風",
-   "n": 1,
-   "togi": 0
+   "n": 2,
+   "togi": 1
   },
   "equipOk": true,
   "eq": "hayate",
@@ -134,8 +134,8 @@
   },
   "phase": "duel",
   "mode": "retreat",
-  "calls": 112,
-  "tris": 94935,
+  "calls": 110,
+  "tris": 95551,
   "ok": true,
   "errs": 0
  },
@@ -154,9 +154,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kurozaya:0"
+   "oboro:2"
   ],
-  "showSec": 3.906,
+  "showSec": 5.423,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -174,12 +174,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定月喰みつきはみ新しい刀640今の刀より ＋140受ける傷−16%戻るこの刀にする",
+  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀645装備中より ＋145撃破時の玉鋼＋10戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "tsukihami"
+    "hyakkigiri"
    ],
    "btnShown": false,
    "noPick": true
