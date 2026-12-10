@@ -9,6 +9,7 @@
 //   (4) 分身に見えた震え（clash.js の震え。毎コマ向きを返す ±1〜3 cm）は clash.js 側で止める（同じ旗）。
 import * as THREE from 'three';
 import { COL } from './fx.js';
+import { makeSpark2, spark2On } from './spark2.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -138,6 +139,16 @@ export function installFx2(o) {
   }, ADD));
   const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; parts.renderOrder = 20; parts.visible = false; group.add(parts);
   let pI = 0, lastBurst = -9, pLo = NP, pHi = -1;
+  // 鋼の火花（docs/132 §9、spark2.js）：向き・ばらつき・重さ・冷める色・危なさ。?spark=0 で前の放射の火花
+  const SP = spark2On() ? makeSpark2({ group, ride, camera, fx }) : null; X.sp = SP;
+  const wet = () => { try { return !!(o.wet && o.wet()); } catch (e) { return false; } };
+  const _sd = V(), _sg = V(), _st = V(), _sa = V(), _c1 = V(), _c2 = V(), _c3 = V();
+  const swingDir = (out) => { const S = tH.set || sets.find((x) => x.on && x.kind !== 'foe'); if (!S) return null; const a = S.aCur; _st.copy(S.u).multiplyScalar(-Math.sin(a)).addScaledVector(S.w, Math.cos(a)).normalize();   // 主人公の刃の進む向き（振りの面の接線）
+    ride.localToWorld(_sa.copy(S.c)); ride.localToWorld(out.copy(S.c).add(_st)); return out.sub(_sa).normalize(); };
+  const parryDir = (out, axis) => { const h = o.hero; if (!h || !h.tip || !h.grip) return out.set(0, 1, 0); h.tip(_sd); h.grip(_sg); _sg.subVectors(_sd, _sg).normalize();   // 刃の向き
+    // 第 3 回（ops）：顔と体にかぶらないよう、二人を結ぶ線の横へ噴く（刃の流れる側）。上へは投げない
+    const ln = _sa.copy(axis || _sg).setY(0); if (ln.lengthSq() < 1e-6) ln.set(1, 0, 0); ln.normalize(); out.set(-ln.z, 0, ln.x); if (out.dot(_sg) < 0) out.negate();
+    out.multiplyScalar(0.85).addScaledVector(_sg, 0.3).addScaledVector(ln, 0.1); out.y = Math.min(out.y, 0.05) - 0.05; return out.normalize(); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const _d = V(), _ax = V(), _lp = V(), _q = V();
   const put = (lp, vx, vy, vz, life, r, g, b, w) => { const i = pI++ % NP, k = i * 4; iA.array[k] = lp.x; iA.array[k + 1] = lp.y; iA.array[k + 2] = lp.z; iA.array[k + 3] = clock - 0.012;
@@ -181,7 +192,7 @@ export function installFx2(o) {
   const pierceGo = (center, dir) => { _dl.copy(dir); _dl.y = 0; if (_dl.lengthSq() < 1e-6) _dl.set(1, 0, 0); _dl.normalize(); if (Math.random() < 0.5) _dl.negate(); _dl.y = -0.5; _dl.normalize();   // 袈裟（斜め下へ）に体を通る
     _pa.copy(center).addScaledVector(_dl, -2.6); _pb.copy(center).addScaledVector(_dl, 5.0); ride.worldToLocal(PI.a.copy(_pa)); ride.worldToLocal(PI.b.copy(_pb));
     mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++;
-    burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
+    if (SP) SP.emit(center, _dl, 'kill', wet()); else burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
   const pierceTick = (rdt) => { if (!PI.on) return; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
     if (!PI.sliced) { PI.sliced = true; if (SLV && o.post && o.post.slice) { const mk = cam && cam.motK ? cam.motK('shake') : 1, P = SLICE[SLV], mm = mk <= 0 ? 0.25 : mk < 1 ? 0.45 : 1;   // 揺れを抑える設定ではずれを小さく
         ride.localToWorld(_pa.copy(PI.a).lerp(PI.b, 2.6 / 7.6 - 0.05)); ride.localToWorld(_pb.copy(PI.a).lerp(PI.b, 2.6 / 7.6 + 0.05)); o.post.slice(_pa, _pb, P.px * mm, P.n, P.dim); } }
@@ -194,7 +205,12 @@ export function installFx2(o) {
   const W = (name, fn) => { const f0 = fx[name]; if (typeof f0 !== 'function') return; const g = function (...a) { return fn(f0, this, a); }; fx[name] = g; };
   const PARRY_N = { parry: 150, perfect: 260, clang: 110, ice: 130, dull: 60, gold: 120, amber: 100 };   // 第 2 回：数を減らし（中心の白い塊が体を隠した）、手応えは長い筋と揺れで
   const PCOL = { parry: [8.4, 8.2, 7.8], perfect: [9.0, 8.8, 8.2], clang: [8.4, 7.0, 5.0], ice: [4.4, 6.4, 9.0], dull: [6.0, 4.6, 3.0], gold: [9.0, 5.6, 1.8], amber: [7.4, 5.6, 3.4], bruise: [3.0, 3.2, 8.0] };
-  W('burst', (f0, me, a) => { const r = f0.apply(me, a); const [pos, oo = {}] = a; if (!pos || (fx.off && fx.off.sparks) || feelOff()) return r; const rp = oo.ramp || 'parry', n = PARRY_N[rp] || Math.round((oo.n || 20) * 1.3), col = PCOL[rp] || PCOL.parry;
+  W('burst', (f0, me, a) => { const [pos, oo = {}] = a; const rp0 = oo.ramp || 'parry';
+    if (SP && pos && !(fx.off && fx.off.sparks) && !feelOff() && (rp0 === 'parry' || rp0 === 'perfect' || rp0 === 'clang' || rp0 === 'dull')) {   // 鋼の火花に置き換える（前の放射の粒は出さない）
+      const pf = rp0 === 'perfect', strong = rp0 === 'parry' || pf, d = strong ? parryDir(_sd, oo.axis) : (swingDir(_sd) || parryDir(_sd, oo.axis)); SP.emit(pos, d, rp0, wet());
+      if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1); if (fx.lightAt) fx.lightAt(pos, COL.white, pf ? 0.6 : 0.45, 0.12);
+      return undefined; }
+    const r = f0.apply(me, a); if (!pos || (fx.off && fx.off.sparks) || feelOff()) return r; const rp = oo.ramp || 'parry', n = PARRY_N[rp] || Math.round((oo.n || 20) * 1.3), col = PCOL[rp] || PCOL.parry;
     const pf = rp === 'perfect', strong = rp === 'parry' || pf; burst(pos, n, col, { axis: oo.axis, speed: pf ? 16 : strong ? 13.5 : 9, life: pf ? 0.95 : strong ? 0.8 : 0.6, emb: pf ? 1.4 : 1, rays: strong ? 0.26 : 0.1 });
     if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1);   // 画面の揺れと露出の跳ね（光の瞬き）
     return r; });
@@ -204,30 +220,36 @@ export function installFx2(o) {
     if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); return r; });
   // 斬れた（k ≧ 1）：今の組を熱くし、相手の胸から琥珀の火花
   W('trailTint', (f0, me, a) => { const r = f0.apply(me, a); const [, k = 1] = a; if (feelOff()) return r; const S = tH.set;
-    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
+    if (k >= 1) { if (S) { S.hot = 1; S.age = Math.min(S.age, 0.05); } const e = o.getEnemy && o.getEnemy(); if (e && e.chest && e.root && e.root.visible) { e.chest(_q); if (SP) { const ln = _c1.set(0, 0, 0); if (o.hero && o.hero.chest) { o.hero.chest(_c2); ln.subVectors(_c2, _q).setY(0); if (ln.lengthSq() > 1e-6) ln.normalize(); }   // ln＝相手 → 主人公（水平）
+      const d = swingDir(_sd) || _sd.set(1, 0.3, 0).normalize(); const sd = _c2.set(-ln.z, 0, ln.x); if (sd.dot(d) < 0) sd.negate();   // sd＝二人の横（刃の抜ける側）。swingDir は _sa・_st を使うので、ここでは別の入れ物を使う
+      camera.getWorldPosition(_c3); _c3.sub(_q).normalize(); d.multiplyScalar(0.5).addScaledVector(sd, 0.7).addScaledVector(_c3, 0.35); d.y = Math.min(d.y, 0.05); d.normalize(); _q.addScaledVector(sd, 0.28).addScaledVector(ln, 0.12);   /* 胸の横の縁から、刃の抜ける向き＋横＋少しカメラへ（危なさ） */
+      SP.emit(_q, d, 'cut', wet()); } else burst(_q, 120, PCOL.amber, { speed: 9, life: 0.7 }); if (cam && cam.shakeBy) cam.shakeBy(0.07); } }
     else if (S) S.k = 0.55;   // 空振り・弾かれ：弧は残すが暗く
     return r; });
   // とどめ：光の一線（finLine、長いもの）を貫く一閃に置き換える。直後の背の光・横一文字・反り返りの金のフレア（光の玉）は出さない
   W('finLine', (f0, me, a) => { const [center, , dur = 0.9, dir] = a; if (dur <= 0.25 || feelOff()) return f0.apply(me, a); const c = center.isVector3 ? center : null; if (!c) return f0.apply(me, a);
     pierceGo(c, dir || V(1, 0, 0)); return undefined; });
   const eat = () => PI.on && clock - PI.at < 0.9;
+  // 鋼の火花の時：接点の全方向の白い筋（present.js の fx.streak の parry・perfect）と大きな白いフレアは出さない（等方の星に見えた。接点の閃きは spark2 の 1〜2 コマの小さな白）
+  const spNow = () => SP && SP.clock - SP.last < 0.05;
+  W('streak', (f0, me, a) => { const rp = a[6]; if (SP && (rp === 'parry' || rp === 'perfect')) return undefined; return f0.apply(me, a); });
   W('backGlow', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
   W('slash', (f0, me, a) => (eat() ? undefined : f0.apply(me, a)));
-  W('flare', (f0, me, a) => { const c = a[1]; if (eat() && c === COL.gold) return { m: { material: {} } }; return f0.apply(me, a); });
+  W('flare', (f0, me, a) => { const c = a[1]; if ((eat() && c === COL.gold) || (spNow() && (c === COL.white || c === COL.crimson))) return { m: { material: {} } }; return f0.apply(me, a); });
   // 毎コマ
   let foeId = null, killPa = null;
   W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
     // 相手の振り：着弾の直前から追う
     const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
     const pa = S && S.pa; if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
-    track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt);
+    track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt); if (SP) SP.update(dt);
     mP.uniforms.uT.value = clock; mP.uniforms.uG.value = fx.gain;
     if (pHi >= pLo) { for (const at of IATT) { at.clearUpdateRanges(); at.addUpdateRange(pLo * 4, (pHi - pLo + 1) * 4); at.needsUpdate = true; } pLo = NP; pHi = -1; }
     if (parts.visible && clock - lastBurst > 2.2) parts.visible = false;
     return r; });
-  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; } return r; });
-  W('clear', (f0, me, a) => { const r = f0.apply(me, a); for (const S of sets) S.on = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; return r; });
-  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = dpr || 1; }
+  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); if (SP) SP.setRes(w, h, dpr); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; } return r; });
+  W('clear', (f0, me, a) => { const r = f0.apply(me, a); for (const S of sets) S.on = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; if (SP) SP.clear(); return r; });
+  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = dpr || 1; if (SP) SP.setRes(w, h, dpr || 1); }
   if (fx.parts) { const p0 = fx.parts; fx.parts = () => Object.assign(p0(), { 剣筋の束: ribbon, 火花の粒: parts, 貫く一閃: pierce }); }
   X.burst = burst; X.pierce = pierceGo; X.sets = sets;
   return X;
