@@ -14,16 +14,16 @@ const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, 
 const CAMSTREAK = (() => { try { return window.RIDE.query.get('camspark') === '1'; } catch (e) { return false; } })();
 export const spark2On = () => { try { return window.RIDE.query.get('spark') !== '0'; } catch (e) { return true; } };
 // 粒の種類（cls）：0 細かい・1 中・2 熱い・3 カメラへ飛ぶ・4 跳ねた子・5 濡れた路面の照り返し。空気抵抗 k と重力 g
-const KG = [[3.2, 9.8], [1.7, 9.8], [0.9, 9.8], [0.8, 9.8], [2.4, 9.8], [0, 0]];
+const KG = [[3.2, 9.8], [1.7, 9.8], [0.9, 9.8], [0.8, 9.8], [2.4, 9.8], [0, 0], [0.6, 9.8]];   // 6＝跳ねる粒（路面で何度も跳ねる。オーナー 2026-12-10「ぽんぽんぽんとバウンド」）
 // 強さの段：細かい・中・熱い・カメラへの数、速さの基準、円錐の半角（rad）、白の長さ（細かい・中・熱い。寿命の割合）
 const TIER = {
   //   第 3 回（ops）：遊ぶ距離で前の放射の半分以下だった → 細かい・中を 1.7 倍、速さの基準を 1.3 倍、裾を長く。熱い粒は数を増やさず明るさと筋で
-  parry: { n: [200, 40, 6, 2], sp: 17, cone: 0.4, hold: [0.22, 0.3, 0.55], I: 8.5 },
-  perfect: { n: [320, 62, 10, 3], sp: 20, cone: 0.44, hold: [0.28, 0.36, 0.62], I: 9.5 },
-  clang: { n: [120, 24, 3, 1], sp: 13, cone: 0.38, hold: [0.1, 0.16, 0.4], I: 7.5 },
-  dull: { n: [60, 12, 1, 0], sp: 9, cone: 0.42, hold: [0.06, 0.1, 0.3], I: 6.0 },
-  cut: { n: [190, 38, 7, 2], sp: 16, cone: 0.38, hold: [0.06, 0.1, 0.32], I: 7.5 },
-  kill: { n: [320, 64, 12, 4], sp: 19, cone: 0.45, hold: [0.12, 0.2, 0.45], I: 9.5 },
+  parry: { n: [200, 40, 6, 2], sp: 17, cone: 0.4, hold: [0.04, 0.06, 0.12], I: 8.5 },
+  perfect: { n: [320, 62, 10, 3], sp: 20, cone: 0.44, hold: [0.05, 0.08, 0.16], I: 9.5 },
+  clang: { n: [120, 24, 3, 1], sp: 13, cone: 0.38, hold: [0.03, 0.05, 0.1], I: 7.5 },
+  dull: { n: [60, 12, 1, 0], sp: 9, cone: 0.42, hold: [0.02, 0.04, 0.08], I: 6.0 },
+  cut: { n: [190, 38, 7, 2], sp: 16, cone: 0.38, hold: [0.02, 0.04, 0.08], I: 7.5 },
+  kill: { n: [320, 64, 12, 4], sp: 19, cone: 0.45, hold: [0.05, 0.08, 0.16], I: 9.5 },
 };
 
 export function makeSpark2(o) {
@@ -39,10 +39,10 @@ export function makeSpark2(o) {
       vec3 at(float t, float k, float g){ if (k <= 0.0) return iA.xyz; float f = (1.0 - exp(-k * t)) / k; vec3 p = iA.xyz + iB.xyz * f; p.y -= g * (t - f) / k; if (iC.z > 3.5) p.y = max(p.y, 0.02); return p; }   /* 跳ねた子は路面に着いたら転がる（路面の上を滑って遅くなる） */
       void main(){ float t = uT - iA.w, life = iB.w, cls = iC.z; vS = position.xy; vU = 0.0; vI = 0.0; vH = iC.y; vCls = cls; vSeed = fract(iA.w * 91.7 + iA.x * 13.1 + iA.z * 7.3);
         if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-        float k = cls < 0.5 ? 3.2 : cls < 1.5 ? 1.7 : cls < 2.5 ? 0.9 : cls < 3.5 ? 0.8 : cls < 4.5 ? 2.4 : 0.0, g = cls < 4.5 ? 9.8 : 0.0;
-        if (uMir > 0.5 && cls > 4.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float k = cls < 0.5 ? 3.2 : cls < 1.5 ? 1.7 : cls < 2.5 ? 0.9 : cls < 3.5 ? 0.8 : cls < 4.5 ? 2.4 : cls < 5.5 ? 0.0 : 0.6, g = cls < 4.5 || cls > 5.5 ? 9.8 : 0.0;
+        if (uMir > 0.5 && cls > 4.5 && cls < 5.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         vec3 p = at(t, k, g); vU = t / life; vI = iC.x;
-        if (cls > 4.5) {   // 照り返し：路面に寝た丸い光（画面に向けた円）
+        if (cls > 4.5 && cls < 5.5) {   // 照り返し・跳ねた瞬間の明るみ：路面に寝た丸い光（画面に向けた円）
           vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0); float w = max(iC.w * uRes.y / max(c.w, 0.05), uDpr * 3.0); c.xy += vec2(position.x, position.y * 2.0 - 1.0) * vec2(w, w * 0.45) / uRes * c.w * 2.0; gl_Position = c; return; }
         float ex = cls > 2.5 && cls < 3.5 ? 0.04 : cls > 1.5 && cls < 2.5 ? 0.042 : 0.026;   /* 熱い粒は筋を長く */   // 露光（秒）：筋の長さ＝速さ×露光。遅くなると点へ縮む
         vec3 q = at(max(0.0, t - ex), k, g);
@@ -56,11 +56,11 @@ export function makeSpark2(o) {
         vec4 c = mix(a, b, position.y); float cap = cls > 2.5 && cls < 3.5 ? 0.024 : 0.010, w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (cls < 0.5 ? 1.3 : 1.9)), 0.0, uRes.y * cap) * (uMir > 0.5 ? 1.6 : 1.0);
         c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; if (uMir > 0.5) c.z = (gz.z / gz.w - 2e-4) * c.w; gl_Position = c; }`,
     fragmentShader: `uniform float uG, uT; varying vec2 vS; varying float vU, vI, vH, vCls, vSeed;
-      vec3 heat(float T){ vec3 a = vec3(1.0, 0.93, 0.72), b = vec3(1.0, 0.56, 0.14), c = vec3(0.78, 0.13, 0.03), d = vec3(0.22, 0.02, 0.0);   // 白に近い黄 → 橙 → 暗い赤 → 消える
+      vec3 heat(float T){ vec3 a = vec3(1.0, 0.80, 0.34), b = vec3(1.0, 0.46, 0.09), c = vec3(0.80, 0.10, 0.02), d = vec3(0.22, 0.02, 0.0);   // 明るい黄 → 橙 → 赤 → 暗い赤 → 消える（オーナー 2026-12-10「赤と黄色の本格的なもの」。白は接点の一瞬だけ）
         return T < 0.3 ? mix(a, b, T / 0.3) : T < 0.72 ? mix(b, c, (T - 0.3) / 0.42) : mix(c, d, (T - 0.72) / 0.28); }
       void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
-        if (vCls > 4.5) { vec2 q = vec2(vS.x, vS.y * 2.0 - 1.0); float r = dot(q, q); float a = exp(-r * 3.0) * (1.0 - vU) * (1.0 - vU); gl_FragColor = vec4(vec3(1.0, 0.62, 0.3) * a * vI * uG, 0.0); return; }
-        float T0 = vCls > 3.5 && vCls < 4.5 ? 0.3 : vCls > 2.5 && vCls < 3.5 ? 0.28 : 0.0, T = clamp(T0 + (vU - vH) / max(1.0 - vH, 0.05) * (1.0 - T0), 0.0, 1.0);   // 白の長さ vH の間は白いまま、その後に冷める。跳ねた子は橙から
+        if (vCls > 4.5 && vCls < 5.5) { vec2 q = vec2(vS.x, vS.y * 2.0 - 1.0); float r = dot(q, q); float a = exp(-r * 3.0) * (1.0 - vU) * (1.0 - vU); gl_FragColor = vec4(vec3(1.0, 0.62, 0.3) * a * vI * uG, 0.0); return; }
+        float hd = max(vH, 0.0), T0 = vH < 0.0 ? -vH : vCls > 3.5 && vCls < 4.5 ? 0.3 : vCls > 2.5 && vCls < 3.5 ? 0.28 : 0.0, T = clamp(T0 + (vU - hd) / max(1.0 - hd, 0.05) * (1.0 - T0), 0.0, 1.0);   /* 負の vH＝始まりの温度（跳ねる粒は跳ねるたびに冷める） */   // 白の長さ vH の間は白いまま、その後に冷める。跳ねた子は橙から
         float fl = 0.78 + 0.22 * sin(uT * 70.0 + vSeed * 50.0) * sin(uT * 23.0 + vSeed * 17.0);   // 瞬きのちらつき
         float bri = vI * (1.15 - 0.85 * T) * fl * (1.0 - smoothstep(0.82, 1.0, vU));
         gl_FragColor = vec4(heat(T) * bri * e * e * mix(0.25, 1.0, hy) * uG, 0.0); }`,
@@ -84,11 +84,20 @@ export function makeSpark2(o) {
     if (th < 0) return put(o0, v0, t0, life, I, hold, cls, w);
     const pi = put(o0, v0, t0, th, I, hold, cls, w); if (depth > 0) return pi;
     posAt(o0, v0, cls, th, _o); _o.y = GROUND + 0.005; velAt(v0, cls, th, _v); const sp = Math.hypot(_v.x, _v.z), up = Math.abs(_v.y);
+    if ((cls === 1 || cls === 2) && Math.random() < 0.28) { bounce(_o, _v, t0 + th, I, w, Math.min(0.55, 0.12 + 0.5 * th / life), wet); return pi; }   // 大きめの粒の 2〜3 割：路面で 2〜3 回跳ねる
     const u = th / life, kids = cls === 0 ? (Math.random() < 0.3 ? 2 : 0) : cls === 2 ? 3 : 2, Ik = I * (1.05 - 0.5 * u);   // 細かい粒は 3 割だけ分かれる。熱い粒は 3 本
     for (let j = 0; j < kids; j++) { const an = Math.atan2(_v.z, _v.x) + rnd(-0.6, 0.6); const s = sp * rnd(0.35, 0.75) + rnd(0.3, 1.2), vy = up * rnd(0.25, 0.55) + rnd(0.2, 1.0);
       _w0.set(Math.cos(an) * s, vy, Math.sin(an) * s); const lf = (cls === 2 ? rnd(0.5, 1.0) : cls === 1 ? rnd(0.3, 0.7) : rnd(0.15, 0.35)) * (1.1 - 0.4 * u); put(_o, _w0, t0 + th, lf, Ik * rnd(0.9, 1.2), 0, 4, w * rnd(0.7, 1.0)); S.stat.kids++; }   // 第 3 回：14 コマ目にも転がって見えるよう、子を長く明るく
     if (wet && cls >= 1 && Math.random() < 0.5) { put(_o, _w0.set(0, 0, 0), t0 + th, 0.08, I * 0.5 * (cls === 2 ? 1.4 : 0.8), 0, 5, cls === 2 ? 0.16 : 0.09); S.stat.glints++; }   // 濡れた路面：跳ねた所が一瞬照り返す
     return pi; };
+  // 跳ねる：反発 0.3〜0.45、横は摩擦で 0.6〜0.8 倍。跳ねるたびに小さく明るみ（路面に寝た光）、冷めて赤くなり、最後は転がって消える。跳ねる時刻は生まれた時に解く
+  const _bo = V(), _bv = V(), _bz = V();
+  const bounce = (o0, v0, tt, I, w, T0, wet) => { _bo.copy(o0); _bv.copy(v0); const nb = Math.random() < 0.5 ? 2 : 3; let T = T0;
+    for (let b = 0; b < nb; b++) { const e = rnd(0.3, 0.45); _bv.y = Math.max(Math.abs(_bv.y) * e, rnd(2.4, 3.2) * Math.pow(0.66, b));   /* 遊ぶ距離で跳ねが読める高さ（初めの跳ね 0.3〜0.5 m、跳ねるたびに低く） */ _bv.x *= rnd(0.35, 0.55); _bv.z *= rnd(0.35, 0.55);   /* 横は摩擦で強く落とす（その場で跳ねる） */ _bo.y = GROUND + 0.01;
+      put(_bo, _bz.set(0, 0, 0), tt, 0.06, I * (0.9 - 0.2 * b), -T, 5, Math.max(0.035, w * 2.0)); S.stat.glints++;   // 跳ねた瞬間に小さく明るむ
+      const h = hitT(_bo, _bv, 6, 2.0); if (h < 0) break; put(_bo, _bv, tt, h, I * (1.3 - 0.2 * b), -T, 6, w * 1.4); S.stat.bounces = (S.stat.bounces || 0) + 1;
+      posAt(_bo, _bv, 6, h, _p); velAt(_bv, 6, h, _v); _bo.copy(_p); _bv.copy(_v); tt += h; T = Math.min(0.8, T + 0.16); }
+    _bo.y = GROUND + 0.005; _bv.y = 0; _bv.multiplyScalar(0.5); put(_bo, _bv, tt, rnd(0.25, 0.5), I * 0.6, -T, 4, w * 0.9); };   // 最後は転がって消える
   // 円錐の中の向き（axis＝円錐の軸。half＝半角）
   const _a = V(), _b = V(), _c = V(), _d = V(), _cam = V(), _r = V(), _lp = V(), _ax = V(), _dt = V(), _up = V();
   const cone = (ax, half, out) => { _a.set(ax.y, -ax.x, 0.3).cross(ax); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize(); _b.crossVectors(ax, _a); const th = half * Math.sqrt(Math.random()), ph = Math.random() * 6.2832;
@@ -99,6 +108,7 @@ export function makeSpark2(o) {
     // 世界の向き → 乗り物の座標の向き（乗り物は回さない前提でも、回っていれば合わせる）
     _r.copy(pos).add(_d); ride.worldToLocal(_r); _d.subVectors(_r, lp).normalize();
     _a.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize(); _d.addScaledVector(_a, 0.22).normalize();   // 回ごとに円錐の向きを揺らす
+    _d.y -= 0.32; _d.normalize();   /* 少し下へ：近くの路面に落ちて、跳ねるのが画に入る（水平だと 3〜6 m 先の画の外で落ちた） */
     const ax = _ax.copy(_d), t0 = S.clock - 0.008, half = T.cone, N = T.n, dirT = _dt;
     for (let c = 0; c < 3; c++) for (let i = 0; i < N[c]; i++) {
       const outC = Math.random() < 0.13; /* 第 4 回の 3（ops）：円錐の外の粒は上へ投げない（速いまま上へ伸びて、真っ直ぐな長い白い線に見えた） */ if (outC) { dirT.set(rnd(-1, 1), rnd(-0.3, 0.4), rnd(-1, 1)).normalize(); } else cone(ax, half * (c === 2 ? 0.7 : 1), dirT);   // 1 割強だけ円錐の外へ
