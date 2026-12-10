@@ -269,13 +269,15 @@ const _be = new THREE.Euler(), _bq = new THREE.Quaternion(), _by = new THREE.Vec
 //   × 姿勢の傾き（車輪の接地点のまわり＝路面に埋めない）× フリップ（板の長い軸＝板の厚みの中ほど 0.085 のまわり。旧は路面の高さの軸で回り、板が 0.1 の円を描いて飛んだ）。
 //   技の板（trk）がある間は、present.js の ext.bspin・bf・bjy を使わない（技の板は motion.js の型が持つ。同じ弾きでも状況で技が変わる）
 const _bm = new THREE.Matrix4(), _bm2 = new THREE.Matrix4(), _bv = new THREE.Vector3(), _bs = new THREE.Vector3(), _bqq = new THREE.Quaternion();
-function placeBoard(board, rig, X, trk, s, vib) {
+const _slM = new THREE.Matrix4(), _slA = new THREE.Vector3();
+function placeBoard(board, rig, X, trk, s, vib, rr) {
   const B = rig.board, spin = trk ? trk.spin : X.bspin, flip = trk ? trk.flip : X.bf, bjy = trk ? 0 : X.bjy, fc = 0.085 * s;
   const T = (x, y, z) => _bm2.makeTranslation(x, y, z);
   _bm.makeRotationAxis(_by, (X.by || 0) + spin).multiply(T(0, B.lift * s + bjy + (vib || 0), 0));
   _bm.multiply(T(0, B.deck, 0)).multiply(_bm2.makeRotationZ(B.gp)).multiply(T(0, -B.deck, 0));
   _bm.multiply(T(B.pvx, 0, 0)).multiply(_bm2.makeRotationFromEuler(_be.set(B.roll, 0, B.pitch, 'ZXY'))).multiply(T(-B.pvx, 0, 0));
   if (flip) _bm.multiply(T(0, fc, 0)).multiply(_bm2.makeRotationX(flip)).multiply(T(0, -fc, 0));
+  if (X.slope && rr) { _slA.set(1, 0, 0).transformDirection(_slM.copy(rr.matrixWorld).invert()); _bm.premultiply(_slM.makeRotationAxis(_slA, X.slope)); }   // 高低差（docs/137 §2.4）：板を道の勾配へ（世界の横の軸のまわり。体は鉛直のまま）。高さの無いステージでは X.slope が無い
   _bm.decompose(board.position, board.quaternion, _bs);
 }
 // 板の細かい揺れ（滑走の路面）：路面の継ぎ目を前輪・後輪が順に拾う小さな突き上げ（0.6〜0.9 秒ごと、前後の差 0.077 秒＝軸間 0.54m÷7m/秒）と、ざらつきの細かい揺れ（±1.5mm）。
@@ -290,7 +292,7 @@ function boardStep(C, rig, dt, s) { const X = C.ext, tr = trkStep(C, dt); rig.ex
   C._vib = C._vib || { t: 0, ph: 0 }; return tr; }
 function boardPlace(C, rig, dt, s) { const X = C.ext, tr = C._tr, onGround = !tr && (C.mv.position.y < 0.02 * s) && !X.flip && Math.abs(X.bspin || 0) < 1e-3 && !X.bf;
   if (C.seamHit) { C.seamHit = false; C._vib.t = 0; C._vib.next = 9; }   // 路面の継ぎ目を越えた（main.js が路面と同じ式で知らせる）＝その時刻に突き上げる。知らせが 9 秒無ければ前の通り 0.6〜0.9 秒ごと
-  placeBoard(C.board, rig, X, tr, s, boardVibe(C._vib, dt, onGround && C.isHero, s)); }
+  placeBoard(C.board, rig, X, tr, s, boardVibe(C._vib, dt, onGround && C.isHero, s), C.rr); }
 export async function makeChar(o) {
   const who = o.role === 'hero' ? 'hero' : 'enemy', urls = (o.urls || [o.url]).filter(Boolean), Q = window.RIDE && window.RIDE.query;
   if (!(Q && Q.has('standin'))) {

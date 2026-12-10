@@ -13,7 +13,7 @@
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人の目での直し。?ui4=0 で前
   const LB = (k, txt) => (R.icons && R.icons.on ? R.icons.tag(k) : txt);   // 概念の印（js/icons.js）。?ui4=0 で前の字
-  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場へ' : '鍛冶場で打つ';
+  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場に行く' : '鍛冶場で打つ', HOMEL = UI4 ? 'ホームに戻る' : 'ホームへ';   /* 文言（docs/141 D-3）：具体的な場所は「に」 */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
 
@@ -214,7 +214,8 @@
     const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : '') + (UI4 ? ' u4' : ''));
     let h = '';
     // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
-    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
+    const posN = R.stages && R.stages.pos ? R.stages.pos(n | 0) : n, nxN = R.stages && R.stages.after ? R.stages.after(n | 0) : (n | 0) + 1;   // 遊ぶ順の表（docs/137 §5.0）：画面の番号と次のステージ
+    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + posN + '</span>' : '第' + (NUMK[posN] || posN) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
     h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';
@@ -227,7 +228,7 @@
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
     el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el); if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);
     // 一か所の驚き（docs/125 §14）：五つの景は一日の時刻の順（昼→西日→宵→雨の夜→夜明け前）。クリアすると、次の景の空が画の上から差してくる＝日が進む。字は足さない。最後の景（終幕がある）とエンドレスには出さない
-    if (kind === 'clear' && !ring && S && S.defs && S.defs[(n | 0) + 1] && R.home && R.home.sky && R.home.sky[(n | 0) + 1]) { const c = R.home.sky[(n | 0) + 1], sk = $('div', 'nx-sky');
+    if (kind === 'clear' && !ring && S && S.defs && nxN && S.defs[nxN] && R.home && R.home.sky && R.home.sky[nxN]) { const c = R.home.sky[nxN], sk = $('div', 'nx-sky');
       sk.style.background = `linear-gradient(180deg,${c[0]} 0%,${c[1]}e6 17%,${c[2]}80 27%,${c[2]}00 36%)`; el.insertBefore(sk, el.firstChild); }
     if (kind === 'clear') acts(el, s, n, ring);
     const q = (c) => el.querySelector(c);
@@ -263,7 +264,7 @@
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
   const AFTER = 'kazekiri.meta.after';
   function acts(el, s, n, ring) {
-    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && S.defs[(n | 0) + 1]);
+    const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !(S && S.defs && (S.after ? S.after(n | 0) : S.defs[(n | 0) + 1]));
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
     const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
@@ -272,15 +273,15 @@
     const L = [];
     const forge = s.first && n === 1 && !ring;
     if (forge) L.push([FORGE, '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
-    if (ring) L.push(['ホームへ', '', () => goHome()]);
+    if (ring) L.push([HOMEL, '', () => goHome()]);
     else if (!last) L.push(['次のステージへ', '', goNext]);
     else if (S && S.ringOpen && S.ringOpen()) L.push(['エンドレスへ', '', goRing]);
-    else L.push(['ホームへ', '', () => goHome()]);
-    if (L[L.length - 1][0] !== 'ホームへ') L.push(['ホームへ', '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
+    else L.push([HOMEL, '', () => goHome()]);
+    if (L[L.length - 1][0] !== HOMEL) L.push([HOMEL, '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
     const box = $('div', 'acts');
     L.forEach(([label, sub, fn], i) => { const html = `<span>${label}</span>${i === 0 ? '<i class="wind" aria-hidden="true"></i>' : ''}${sub ? `<small>${sub}</small>` : ''}`;
-      const cls = (i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub') + (label === FORGE ? ' forge' : '');
-      const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === 'ホームへ' ? 'ui_back' : undefined }) : $('button', cls, html);
+      const cls = (i === 0 ? 'go main' : label === HOMEL ? 'go home' : 'go sub') + (label === FORGE ? ' forge' : '');
+      const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === HOMEL ? 'ui_back' : undefined }) : $('button', cls, html);
       if (!(K && K.btn)) b.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_ok'); fn(); });
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); box.appendChild(b); });
     el.appendChild(box); el.classList.add('has-acts'); return box; }

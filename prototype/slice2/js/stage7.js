@@ -36,6 +36,13 @@ if (STAGE7 && R.bus) {
 const TILE = [0.25, 0.27, 0.31], TILE2 = [0.32, 0.34, 0.38], RIDGE = [0.36, 0.38, 0.43], WOOD = [0.36, 0.30, 0.24], WOOD2 = [0.28, 0.23, 0.19], DARK = [0.05, 0.05, 0.06],
   PLASTER = [0.62, 0.60, 0.56], WALLW = [0.34, 0.27, 0.21], WIN = [1.0, 0.66, 0.34], GND = [0.07, 0.07, 0.08];
 
+// ───────────────────────── 世界の口（stage_x.js の XSTAGE[7]。docs/137 §2.7.1）─────────────────────────
+// 街の部品は world.js が作って捨てる（replaceCity）。共通の口は地面と路面を残すが、ステージ7 は走る面が瓦なので、路面（y＝0）と地面の板（y＝−0.03）も捨てる（丸瓦の溝より上に来るため）
+export const STAGE7X = {
+  replaceCity: true,
+  build(ctx) { const B = ctx.B; B.road = new ctx.Batch(); B.gnd = new ctx.Batch(); if (B.sg) B.sg = new ctx.Batch(); return buildStage7(ctx); },
+};
+
 // ───────────────────────── 舞台 ─────────────────────────
 export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   const r = mulberry(5150707), stat = { planks: 0, tiles: 0, houses: 0, gaps: 0, drying: 0, buckets: 0, antennas: 0, windows: 0, tris0: B.p.i.length / 3, period, at: { gap: [], drying: [] } };

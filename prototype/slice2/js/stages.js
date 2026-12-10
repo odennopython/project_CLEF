@@ -255,7 +255,7 @@
     ringReach: () => (P.ring.fights > 0 ? Math.min(P.ring.fights + 1, RING.per * RING.layers) : 0),   // 届いた最高の戦目（docs/131 X5：画面は「層」を出さず「戦目」だけ）
     // 保存の次に遊ぶステージ（クリア済みの次。無ければ最後のステージ）
     //   定義の無い番号は飛ばす（ステージ 4 が無い間も 5 へ進める）。全部クリア済みなら 1（周回。技は残る）
-    next: () => { for (let n = 1; n <= S.max; n++) if (DEFS[n] && !P.cleared[n]) return n; return 1; },
+    next: () => { for (const n of S.order()) if (!P.cleared[n]) return n; return S.order()[0] || 1; },
     // 出来事の記録（言葉の画面は無い。数だけ）
     noteTry: (n) => { if (S.ring) { RK().tries++; write(); return; } rec(n).tries++; write(); },
     noteReach: (n, setIdx) => { if (S.ring) { const r = RK(), done = setIdx - 1; if (done > r.fights) { r.fights = done; r.best = Math.floor(done / RING.per); write(); } return; } const r = rec(n); if (setIdx > r.maxSet) { r.maxSet = setIdx; write(); } },
@@ -270,11 +270,19 @@
   // 戦いの見た目（chars.js の LOOKS の名前）：duel:start の { set, foe } から引く。ボスは set＝セット数。stages に look が無ければ null（元の姿）
   S.lookOf = (d) => { const def = S.current; if (!def || !d) return null; if (d.look) return d.look;   /* 交互の 2 人（docs/92）：残った方の見た目 */ const st = d.set < def.sets.length ? def.sets[d.set] : { foes: [def.boss] }, f = st && st.foes[d.foe]; return (f && f.look) || null; };
   S.max = Math.max(...Object.keys(DEFS).map(Number));
+  // 遊ぶ順の表（docs/137 §5.0）：番号（保存の鍵・?stage・技の解放）と遊ぶ順を分ける。新しいステージ 6・7 を間に挟む（統括の決定：1 → 6 → 2 → 3 → 7 → 4 → 5）。
+  //   定義の無い番号は飛ばす（ステージ 6・7 の定義が来るまでは前の 1〜5 と同じ）。?order=0 で前の 1〜5 の順（6・7 は ?stage=6/7 でだけ入れる）。終幕は順の最後（5）
+  const ORDER = Q.get('order') === '0' ? [1, 2, 3, 4, 5] : [1, 6, 2, 3, 7, 4, 5];
+  S.order = () => ORDER.filter((n) => DEFS[n]);
+  S.pos = (n) => { const i = S.order().indexOf(+n); return i < 0 ? +n : i + 1; };   // 画面の「ステージ ◯」（順の位置。表に無い番号はその番号）
+  S.after = (n) => { const o = S.order(), i = o.indexOf(+n); return i >= 0 && i + 1 < o.length ? o[i + 1] : null; };   // 次に遊ぶステージ（最後なら null）
+  S.before = (n) => { const o = S.order(), i = o.indexOf(+n); return i > 0 ? o[i - 1] : null; };
+  S.last = () => { const o = S.order(); return o[o.length - 1]; };
 
   // ?stage の既定：指定が無ければ保存の次のステージ。?stage=0 は旧の 3 戦。定義の無い番号も旧の 3 戦（世界の昼夜は mat.js が ?stage=1 の時だけ昼）
   // 環（?ring）：世界はステージ1のまま（?stage=1。昼の街・風の強さ 1 から）、敵と規則だけ環にする
   // 全部のステージをクリアした後は、行き先の指定が無ければエンドレスで開く（ホームの主の「はじめる」がエンドレスになる。docs/125 §14）。ステージは「ステージ」の入口から選べる
-  if (!Q.has('stage') && !Q.has('ring') && !Q.has('dojo') && S.ringOpen() && Object.keys(DEFS).every((n) => P.cleared[n])) Q.set('ring', '1');
+  if (!Q.has('stage') && !Q.has('ring') && !Q.has('dojo') && S.ringOpen() && S.order().every((n) => P.cleared[n])) Q.set('ring', '1');
   if (Q.has('ring') && !Q.has('stage')) { Q.set('stage', '1'); if (!Q.has('wind')) Q.set('wind', '1'); }
   if (Q.get('stage') === '4' && !Q.has('mirf')) Q.set('mirf', '24');   // ステージ4：夜の映り込みで街を描く先を 65m → 30m → 24m に（docs/78 §39）（三角形の予算。足場やシートの映りは近くだけ。main.js の MIRF が読む）
   if (Q.get('stage') === '4' && !Q.has('wind')) Q.set('wind', '0.6');   // ステージ4は風が強い所から（wind_state.js が起動時にこの値を読む）
