@@ -498,7 +498,7 @@ export function makeCam(camera, ride, o = {}) {
     nagiStep(rdt); camera.fov = OF - C.fovKick - SH.fov + C.nb + ((R.sk && R.sk.fovAdd) || 0); camera.updateProjectionMatrix();   // R.sk.fovAdd：加速・減速の画角（sk_speed.js、docs/121。?sk=accel で 0）
     { const TR = window.RIDE && window.RIDE.terrain; if (TR && TR.on && TR.rel) { const rz = ride.position.z;   // 高低差（docs/137 §2.7）：地面より下へ潜らない・先の道の高さへ目を向ける・宙と着地の遅れ。高さの無いステージでは通らない
       const g = C.trn || (C.trn = { ahead: 0, lag: TR.ref, y: 0 }), k = 1 - Math.exp(-rdt * 2.2);
-      g.ahead += (TR.rel(rz - 22) * 0.08 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ：下りの道が画の中で落ちていくのを見せる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
+      g.ahead += (TR.rel(rz - 22) * 0.22 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ（下りで数度）：下りの道が画の中で落ちていくのを見せつつ、先の坂の肩を画に入れる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
       camera.position.y += lagY - land; tmp.y += g.ahead + lagY * 0.5;
       const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);

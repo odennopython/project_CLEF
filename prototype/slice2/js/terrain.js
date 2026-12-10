@@ -45,10 +45,10 @@ function build(def) {
   let total = back; for (const s of segs) total += s.k === 'step' ? runOf(s) : s.len;
   const n = Math.min(16384, Math.ceil((total + 600) / STEP) + 2), g = new Float32Array(n), steps = [], bands = [];
   let s0 = back; for (const sg of segs) {
-    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5 }); s0 += run; continue; }
+    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5, minor: Math.abs(sg.dh) < 0.5 }); s0 += run; continue; }   // minor：帯の中の低い段差（板で越える。拍合わせで守らない）
     const i0 = Math.round(s0 / STEP), i1 = Math.round((s0 + sg.len) / STEP);
     for (let i = i0; i < i1 && i < n; i++) g[i] = sg.g || 0;
-    if (sg.fight != null) bands[sg.fight] = { a: s0 - back, b: s0 + sg.len - back, g: sg.g || 0 };
+    if (sg.fight != null) { if (bands[sg.fight]) bands[sg.fight].b = s0 + sg.len - back; else bands[sg.fight] = { a: s0 - back, b: s0 + sg.len - back, g: sg.g || 0 }; }   // 同じ組の帯が低い段差で分かれていても 1 つの帯
     s0 += sg.len; }
   // 勾配を 8m の幅でならす（段は別）
   const W = Math.round(4 / STEP), gs = new Float32Array(n); let acc = 0; for (let i = 0; i < n; i++) { acc += g[i] - (i - 2 * W - 1 >= 0 ? g[i - 2 * W - 1] : 0); gs[Math.max(0, i - W)] = acc / (2 * W + 1); }
@@ -56,7 +56,7 @@ function build(def) {
   { let yy = 0; for (let i = 0; i < n; i++) { const s = i * STEP; let st = 0; for (const x of steps) { if (s >= x.s + x.run) st += x.dh; else if (s > x.s) { st += x.dh * (s - x.s) / x.run; if (x.stairs) dip[i] = 0.42; } } h[i] = yy + st; yy += gs[i] * STEP; } }
   // 始まり（s＝back）の高さを 0 にそろえる
   const h0 = h[Math.round(back / STEP)]; const rg = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i] -= h0; rg[i * 2] = h[i]; rg[i * 2 + 1] = dip[i]; }
-  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs })), bands, total: total - back };
+  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs, minor: x.minor })), bands, total: total - back };
 }
 
 const T = R.terrain = { on: TR_ON, def: DEF, ref: 0 };
@@ -94,11 +94,11 @@ if (TR_ON) {
     if (!B.air) {
       // 上がる段の手前で跳ぶ（跳びの頂が段の縁の少し先に来るように）
       const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
-        const vy = Math.sqrt(2 * G * (st.dh + 0.35)), tUp = vy / G; if (d <= v * tUp * 0.95 + 0.2) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
-      if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.02 && nv < B.vy - G * dt) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
+        const top = T.h(z - (d + st.run + 0.2)), rise = Math.max(0.3, top + 0.6 - B.y), vy = Math.sqrt(2 * G * rise), tUp = vy / G;   /* 頂は段の上の高さ＋0.6m（手前の上り坂で踏み切りが低い分も足す。ST7 の指摘） */ if (d <= v * tUp + 0.1) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
+      if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.05 && nv < B.vy - G * dt - 0.6) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
     }
     if (B.air) { B.vy -= G * dt; B.y += B.vy * dt; if (B.jumpT >= 0) B.jumpT += dt;
-      if (B.y <= gr && B.vy <= 0) { B.landV = -B.vy; B.land = 1; B.y = gr; B.vy = 0; B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } }
+      if (B.y <= gr && B.vy <= 0) { B.landV = -B.vy; B.land = 1; B.y = gr; B.vy = T.slope(z) * v;   /* 着地：坂に沿う縦の速さから続ける（0 にすると下り坂で宙を繰り返した） */ B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } }
     if (B.land > 0) B.land = Math.max(0, B.land - dt / 0.18);
     T.ref = B.y; T.uniforms.uTerrP.value.w = B.y;
   };
@@ -120,7 +120,7 @@ if (TR_ON) {
     const sk = fight ? 1 : clamp(1 - gnow * 4, 0.7, 1.4);
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
-    if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b; if (pb && st.s - s < 60) T.stretchTo(pb, z, 26 + (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
+    if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b; if (pb && st.s - s < 60) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
     else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
     F.k = F.slopeK * F.gov; return F.k; };
