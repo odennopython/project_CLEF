@@ -4,7 +4,7 @@
 const { open, launch } = require('./harness'), fs = require('fs'), path = require('path');
 const [OUT, ADD = '', SEED = '7'] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
 // 場面ごとの撮る時刻（出来事からのコマ数、60fps）
-const PLAN = { parry: [0, 2, 5, 10], eswing: [-9, -5, -2, 0], cut: [-8, -3, 0, 6], kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
+const PLAN = { parry: [0, 2, 5, 10], eswing: (process.env.ESW || '-9,-5,-2,0').split(',').map(Number), cut: [-8, -3, 0, 6], kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
 (async () => {
   const b = await launch();
   const { p, errs } = await open(b, 390, 844, +(process.env.DPR || 1), `autostart&bot=${process.env.BOT || 'human'}&seed=${SEED}&fresh&q=high&noteach${ADD ? '&' + ADD : ''}`);

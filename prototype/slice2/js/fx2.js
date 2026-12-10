@@ -30,7 +30,7 @@ const KIND = {
   big: { n: 4, rs: 1.0, sweep: 3.2, over: 0.7, run: 0.14, life: 0.6, col: [7.8, 5.8, 3.2] },
   kill: { n: 4, rs: 1.05, sweep: 3.0, over: 0.7, run: 0.10, life: 0.7, col: [9.0, 5.6, 1.6] },
   parry: { n: 2, rs: 0.9, sweep: 1.9, over: 0.4, run: 0.07, life: 0.28, col: [8.0, 7.8, 7.4] },
-  foe: { n: 3, rs: 1.0, sweep: 0, over: 0.8, run: 0.12, life: 0.48, col: [1.6, 0.7, 6.4], hue: 1 },   // 相手：藍〜紫。芯も白へ寄せず色のまま明るく（hue）＝弾きの白と分かれる。振り抜きの先へは 0.4 rad だけ
+  foe: { n: 3, rs: 1.0, sweep: 0, over: 0.8, run: 0.12, life: 0.7, col: [1.6, 0.7, 6.4], hue: 1, wk: 2.0, live: 1 },   // 第 3 回：相手も主人公と同じ格（太さ 2 倍・にじみ・打ち下ろしの始めから着弾の後まで）。live＝刃と一緒に伸び、着弾の前が一番明るい   // 相手：藍〜紫。芯も白へ寄せず色のまま明るく（hue）＝弾きの白と分かれる。振り抜きの先へは 0.4 rad だけ
 };
 if (FOECOL) KIND.foe.col = FOECOL;
 // 画面を斬るずれの 2 案（統括の第 2 回）：px＝画の高さに対する割合（844 で a 6 px・b 15 px）、n＝コマ数、dim＝線の外の色の落とし。?slice=a|b（既定 b）、?slice=0 で無し
@@ -57,7 +57,7 @@ export function installFx2(o) {
         vec3 p = C.xyz + (U.xyz * cos(a) + W.xyz * sin(a)) * rr; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         float zv = gl_Position.w + uPush; gl_Position.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * gl_Position.w; }`,
     fragmentShader: `varying vec2 vA; varying vec4 vK; void main(){ float s = clamp(vA.x, 0.0, 1.0), v = clamp(vA.y, 0.0, 1.0);
-      float edge = exp(-pow(v / 0.07, 2.0)), core = exp(-pow((v - 0.05) / 0.16, 2.0)), body = exp(-v * 2.6) * 0.32 * (1.0 - v);   /* 外の縁に鋭い白い線、内へ柔らかい光の膜 */
+      float edge = exp(-pow(v / 0.07, 2.0)), core = exp(-pow((v - 0.05) / 0.16, 2.0)), body = exp(-v * 2.6) * (vK.r < 0.0 ? 0.75 : 0.32) * (1.0 - v);   /* 相手の筋は膜（にじみ）を厚く */   /* 外の縁に鋭い白い線、内へ柔らかい光の膜 */
       float along = pow(s, 1.6) * smoothstep(0.0, 0.08, s), head = smoothstep(0.72, 1.0, s);
       vec3 kc = abs(vK.rgb); float m = max(kc.r, max(kc.g, kc.b)); vec3 hot = vK.r < 0.0 ? kc * 1.7 + vec3(0.12, 0.08, 0.3) * m : vec3(m, m * 0.97, m * 0.9);   /* 負の色＝相手：芯は同じ色相のまま明るく（白にしない） */
       vec3 c = mix(kc, hot, clamp(edge * 0.85 + head * 0.5, 0.0, 1.0)) * (edge * 1.5 + core * 0.7 + body) * along;
@@ -74,34 +74,42 @@ export function installFx2(o) {
   const startTrack = (T, who, kind, dur, id) => { T.on = true; T.who = who; T.kind = kind; T.until = clock + dur; T.n = 0; T.acc = 0; T.set = null; T.id = id; };
   const _g = V(); const rel = (who, out) => { who.tip(_t); if (who.grip) { who.grip(_g); const L = _t.distanceTo(_g); if (L > 1.0) _t.sub(_g).multiplyScalar(1.0 / L).add(_g); }   // 棒・槍：握りから 1.0 m の所の通り道（長い得物でも束が画の上を覆わない）
     ride.worldToLocal(_t); ride.worldToLocal(who.chest(out)); out.subVectors(_t, out); return out; };   // 刃の先 − 胸（乗り物の座標）
-  const spawn = (T) => {   // 刃の先の通り道から振りの面を求め、組を流す
+  const spawn = (T, into) => {   // 刃の先の通り道から振りの面を求め、組を流す（into＝伸びている組を求め直す）
     const P = T.P, n = T.n; if (n < 3) return null; const K = KIND[T.kind] || KIND.swing;
     _n.set(0, 0, 0); for (let i = 0; i + 1 < n; i++) { _r0.fromArray(P, i * 3); _r1.fromArray(P, i * 3 + 3); _n.add(_cr.crossVectors(_r0, _r1)); }
     if (_n.lengthSq() < 1e-8) return null; _n.normalize();
-    const S = sets[setI++ % sets.length]; T.who.chest(_cl); ride.worldToLocal(S.c.copy(_cl));
+    const S = into || sets[setI++ % sets.length]; if (!into) { T.who.chest(_cl); ride.worldToLocal(S.c.copy(_cl)); }
     camera.getWorldPosition(_cv); ride.worldToLocal(_cv); _cv.sub(S.c).normalize(); _n.addScaledVector(_cv, (_n.dot(_cv) >= 0 ? 1 : -1) * 0.3).normalize();   // 面を少しだけカメラへ起こす（大きく起こすと弧が刃の通り道から外れた。第 2 回）
     _u.fromArray(P, 0); _u.addScaledVector(_n, -_u.dot(_n)); if (_u.lengthSq() < 1e-8) return null; _u.normalize(); _w.crossVectors(_n, _u);
     let sweep = 0, prev = 0, Rs = 0; for (let i = 0; i < n; i++) { _r0.fromArray(P, i * 3); const a = Math.atan2(_r0.dot(_w), _r0.dot(_u)); let d = a - prev; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (i) sweep += d; prev = a; Rs += Math.hypot(_r0.dot(_u), _r0.dot(_w)); }
     if (sweep < 0) { _n.negate(); _w.negate(); sweep = -sweep; }
     S.R = Math.max(0.55, Math.min(1.4, Rs / n * K.rs)); S.a0 = -0.12; S.aCur = sweep; S.a1 = Math.max(sweep + K.over, K.sweep);
-    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); S.on = true; S.age = 0; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K;
+    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); if (!into) { S.on = true; S.age = 0; S.tEnd = 0; S.live = !!K.live; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K; }
     for (let j = 0; j < 4; j++) { const J = S.j[j], tl = RIB[j].tilt; J.u.copy(_u); J.w.copy(_w).multiplyScalar(Math.cos(tl)).addScaledVector(_n, Math.sin(tl)).normalize(); }   // 面を少しずつ傾ける＝重ならず、束になる
-    X.stat.sets++; X.stat[T.kind] = (X.stat[T.kind] || 0) + 1; return S; };
+    if (!into) { X.stat.sets++; X.stat[T.kind] = (X.stat[T.kind] || 0) + 1; } return S; };
   const track = (T, rdt) => { if (!T.on) return; const who = T.who; if (!who || !who.tip || !who.chest || (who.root && !who.root.visible)) { T.on = false; return; }
     rel(who, _r0); if (T.n === 0 || _r0.distanceToSquared(T.last) > 1e-4) { if (T.n > 0) { _r1.copy(T.last); const l0 = _r0.length(), l1 = _r1.length(); if (l0 > 1e-3 && l1 > 1e-3) T.acc += Math.acos(Math.max(-1, Math.min(1, _r0.dot(_r1) / (l0 * l1)))); }
       if (T.n < SAMP) { _r0.toArray(T.P, T.n * 3); T.n++; } T.last.copy(_r0); }
+    const live = KIND[T.kind] && KIND[T.kind].live;
+    if (live) {   // 相手：早く出して、刃と一緒に伸ばす（毎コマ求め直す）。追い終わったら振り抜きの先へ走る
+      if (!T.set && T.acc >= 0.3) T.set = spawn(T); else if (T.set && T.set.live) spawn(T, T.set);
+      if (clock > T.until) { if (T.set && T.set.live) { T.set.live = false; T.set.tEnd = T.set.age; } T.on = false; } return; }
     if (!T.set && T.acc >= 0.85) { T.set = spawn(T); if (T.set) T.on = false; }
     else if (clock > T.until) { if (!T.set && T.acc >= 0.4) T.set = spawn(T); T.on = false; } };
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const ribTick = (rdt) => { let any = false, slot = 0;
-    for (const S of sets) { if (S.on) { S.age += rdt; if (S.age > S.K.life + 0.12) S.on = false; }
-      for (let j = 0; j < 4; j++, slot++) { const K4 = uK[slot]; if (!S.on || j >= S.n) { K4.w = 0; continue; } const RB = RIB[j], t = S.age - RB.d, K = S.K;
+    for (const S of sets) { if (S.on) { S.age += rdt; if (!S.live && S.age - S.tEnd > S.K.life + 0.12) S.on = false; }
+      for (let j = 0; j < 4; j++, slot++) { const K4 = uK[slot]; if (!S.on || j >= S.n) { K4.w = 0; continue; } const RB = RIB[j], t = S.age - S.tEnd - RB.d, K = S.K, J = S.j[j], R = S.R * RB.r;
+        if (S.live) {   // 伸びている間：頭は刃の今の角、尾は打ち下ろしの始め。着弾の前が一番明るい（読ませる合図）
+          if (S.age < RB.d * 0.5) { K4.w = 0; continue; } any = true; const aH = Math.max(S.aCur - RB.lag * 0.4, S.a0 + 0.12), aT = S.a0 - RB.lag * 0.3;
+          uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH); const kk = RB.k * S.k * 1.9 * fx.gain;
+          K4.set(-S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w * (K.wk || 1)); continue; }
         if (t < 0 || t > K.life) { K4.w = 0; continue; } any = true;
         const run = Math.min(1, t / K.run), eo = 1 - Math.pow(1 - run, 3), aH = Math.max(S.aCur - RB.lag, S.a0 + 0.2) + (S.a1 - RB.lag * 0.5 - Math.max(S.aCur - RB.lag, S.a0 + 0.2)) * eo;   // 頭：今の刃の角から振り抜きの先まで（終わりで遅くなる）
         const tt = smooth(0.0, 1.0, (t - K.run * 0.6) / (K.life - K.run * 0.6)), aT = Math.min(aH - 0.03, S.a0 - RB.lag + (S.a1 - S.a0) * tt * tt);   // 尾：遅れて追い、最後に頭へ追いつく
-        const J = S.j[j], R = S.R * RB.r, fade = 1 - smooth(K.life * 0.55, K.life, t), flash = 1 + 0.8 * Math.exp(-t / 0.05) + 0.9 * S.hot * Math.exp(-S.age / 0.12);
+        const fade = 1 - smooth(K.life * 0.55, K.life, t), flash = 1 + 0.9 * Math.exp(-t / 0.06) + 0.9 * S.hot * Math.exp(-S.age / 0.12);
         uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH);
-        const kk = RB.k * S.k * fade * flash * fx.gain; const sg = S.K.hue ? -1 : 1; K4.set(sg * S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w); } }
+        const kk = RB.k * S.k * fade * flash * fx.gain; const sg = S.K.hue ? -1 : 1; K4.set(sg * S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w * (K.wk || 1)); } }
     ribbon.visible = any; if (any) X.stat.ribbons++; };
 
   // ───── (2) 火花：GPU の粒 ─────
@@ -111,21 +119,22 @@ export function installFx2(o) {
   for (const a of [iA, iB, iC]) a.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1;   // 寿命 −1＝空き
   const IATT = [iA, iB, iC]; gP.setAttribute('iA', iA); gP.setAttribute('iB', iB); gP.setAttribute('iC', iC);
   const mP = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 } },
-    vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uDpr, uG; uniform vec2 uRes; varying vec4 vC; varying vec2 vS; varying float vU;
+    vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uDpr, uG; uniform vec2 uRes; varying vec4 vC; varying vec2 vS; varying float vU, vFar;
       vec3 at(float t, float k, float g){ float f = (1.0 - exp(-k * t)) / k; vec3 p = iA.xyz + iB.xyz * f; p.y -= g * (t / k - f / k); if (p.y < 0.015) p.y = 0.015 + (0.015 - p.y) * 0.3; return p; }
-      void main(){ float t = uT - iA.w, life = iB.w; vC = iC; vS = position.xy; vU = 0.0;
+      void main(){ float t = uT - iA.w, life = iB.w; vC = iC; vS = position.xy; vU = 0.0; vFar = 0.0;
         if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float big = step(0.017, iC.w), ray = step(iC.w, 0.0035), k = ray > 0.5 ? 1.0 : big > 0.5 ? 1.4 : 2.6, g = ray > 0.5 ? 0.0 : big > 0.5 ? 6.0 : 9.0;   /* 光の筋（細い）・火の粉（大）・火花（中） */
-        vec3 p = at(t, k, g), q = at(max(0.0, t - (ray > 0.5 ? 0.075 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
+        vec3 p = at(t, k, g); float far = ray > 0.5 ? 1.0 - smoothstep(0.45, 1.3, length(p - iA.xyz)) : 1.0 - 0.6 * smoothstep(1.2, 2.4, length(p - iA.xyz)); vFar = far;   /* 第 3 回：光の筋は体の外（接点から 0.45〜1.3 m）で減って消える＝画の外まで伸びて二人を横切らない */
+        vec3 q = at(max(0.0, t - (ray > 0.5 ? 0.075 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
         vec4 a = projectionMatrix * modelViewMatrix * vec4(q, 1.0), b = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
         vec4 c = mix(a, b, position.y); float w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (ray > 0.5 ? 1.2 : 1.8)), 0.0, uRes.y * 0.012);
         c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; gl_Position = c; vU = t / life; }`,
-    fragmentShader: `uniform float uG; varying vec4 vC; varying vec2 vS; varying float vU; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
+    fragmentShader: `uniform float uG; varying vec4 vC; varying vec2 vS; varying float vU, vFar; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
       float m = max(vC.r, max(vC.g, vC.b)), hot = 1.0 - smoothstep(0.0, 0.22, vU); vec3 cool = vC.b > vC.r ? vec3(0.45, 0.65, 1.0) : vec3(1.0, 0.62, 0.32);
       vec3 col = mix(vC.rgb * mix(vec3(1.0), cool, smoothstep(0.25, 1.0, vU)), vec3(m, m * 0.96, m * 0.88), hot);   /* 生まれは白熱 → 色 → 冷めて暖（白の弾きは淡い金へ）・冷（青白は藍へ） */
       float fade = pow(1.0 - vU, 1.4) * (0.75 + 0.25 * sin(vU * 40.0 + vC.a * 3000.0)) * (vC.a < 0.0035 ? 1.0 : mix(0.2, 1.0, smoothstep(0.0, 0.12, vU)));   /* 生まれた直後は暗め（重なって玉にならない）。光の筋は最初から明るい */
-      gl_FragColor = vec4(col * e * e * mix(0.35, 1.0, hy) * fade * uG, 0.0); }`,
+      gl_FragColor = vec4(col * e * e * mix(0.35, 1.0, hy) * fade * vFar * uG, 0.0); }`,
   }, ADD));
   const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; parts.renderOrder = 20; parts.visible = false; group.add(parts);
   let pI = 0, lastBurst = -9, pLo = NP, pHi = -1;
@@ -209,7 +218,7 @@ export function installFx2(o) {
   let foeId = null, killPa = null;
   W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
     // 相手の振り：着弾の直前から追う
-    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', 0.32, act); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
+    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
     const pa = S && S.pa; if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
     track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt);
     mP.uniforms.uT.value = clock; mP.uniforms.uG.value = fx.gain;
