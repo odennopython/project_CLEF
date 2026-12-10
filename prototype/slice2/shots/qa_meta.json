@@ -56,8 +56,8 @@
    "restarts": 1
   },
   "againToPlay": {
-   "realSec": 8.32,
-   "gameSec": 3.67
+   "realSec": 8.74,
+   "gameSec": 4
   },
   "ok": true,
   "errs": 0
@@ -66,17 +66,22 @@
   "k": "shop",
   "sheet": {
    "packs": 4,
-   "buys": 0,
+   "buys": 4,
    "cont": 1,
    "contBuy": 0,
-   "prices": [],
-   "msg": "購入は準備中です。"
+   "prices": [
+    "無料",
+    "無料",
+    "無料",
+    "無料"
+   ],
+   "msg": "ブラウザ版はテスト購入（無料）です。支払いは発生しません。"
   },
   "res": {
-   "btn": null,
-   "msg": "購入は準備中です。"
+   "btn": "受け取りました",
+   "msg": "ブラウザ版はテスト購入（無料）です。支払いは発生しません。"
   },
-  "gained": 0,
+  "gained": 120,
   "back": true,
   "home": {
    "kind": "home",

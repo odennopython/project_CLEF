@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀無銘むめい500撃破時の玉鋼 ＋1所持1/ 35刀戻る鍛冶場"
+   "text": "刀無銘むめい500撃破時の玉鋼 ＋1所持1刀戻る鍛冶場"
   },
   "back": true,
   "home": "home",
@@ -24,7 +24,7 @@
   "f": {
    "rows": 0,
    "lead": "",
-   "own": "所持1/ 35",
+   "own": "所持1",
    "hero": "無銘むめい",
    "unknown": 0,
    "go": [
@@ -42,11 +42,11 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀乱刃みだれば新しい刀520装備中より ＋20斬りの崩し＋6%戻るこの刀にするもう 1 回50",
+   "text": "侍刀初入手威力 520＋20戻る装備するもう1回",
    "btns": [
     "戻る",
-    "この刀にする",
-    "もう 1 回50"
+    "装備する",
+    "もう1回"
    ]
   },
   "spent": 50,
@@ -68,10 +68,10 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "戻るもう 10 回400",
+   "text": "10連紅葉名刀初入手夕立名刀初入手無銘侍刀研ぎ ＋1疾風名刀初入手朱鞘侍刀初入手鉄拵侍刀初入手疾風名刀研ぎ ＋1雪折名刀初入手直刃侍刀初入手野分侍刀初入手戻るもう1回",
    "btns": [
     "戻る",
-    "もう 10 回400"
+    "もう1回"
    ]
   },
   "spent": 400,
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 7,
+   "own": 10,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -90,13 +90,22 @@
   "errs": 0
  },
  {
+  "k": "forge_10_dup",
+  "rounds": 1,
+  "dup": "kurozaya",
+  "again": true,
+  "bad": [],
+  "ok": true,
+  "errs": 0
+ },
+ {
   "k": "forge_poor",
   "tama": 0,
   "need": null,
   "show": false,
   "own": [
-   12,
-   12
+   22,
+   22
   ],
   "shopOpened": false,
   "ok": true,
@@ -108,8 +117,8 @@
    "id": "hayate",
    "tier": 1,
    "name": "疾風",
-   "n": 2,
-   "togi": 1
+   "n": 3,
+   "togi": 2
   },
   "equipOk": true,
   "eq": "hayate",
@@ -135,7 +144,7 @@
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 95551,
+  "tris": 95543,
   "ok": true,
   "errs": 0
  },
@@ -154,9 +163,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "oboro:2"
+   "kagerou:1"
   ],
-  "showSec": 5.423,
+  "showSec": 4.083,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -172,14 +181,14 @@
    "sure": true,
    "tier": 3,
    "strikes": 1,
-   "text": "国宝刀確定"
+   "text": ""
   },
-  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀645装備中より ＋145撃破時の玉鋼＋10戻るこの刀にする",
+  "resText": "国宝刀初入手威力 655＋155戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hyakkigiri"
+    "yamadachi"
    ],
    "btnShown": false,
    "noPick": true
@@ -209,6 +218,46 @@
    "unknown": 0,
    "unownedDetail": true
   },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "show_free",
+  "g0": 61,
+  "g": [
+   61,
+   61,
+   61,
+   61,
+   61,
+   61
+  ],
+  "ok": true
+ },
+ {
+  "k": "run_tally",
+  "a": 0,
+  "b": 17,
+  "ok": true
+ },
+ {
+  "k": "buy_undo",
+  "t0": 1417,
+  "t1": 1417,
+  "x": {
+   "ok": false,
+   "why": "error"
+  },
+  "ok": true
+ },
+ {
+  "k": "cont_first",
+  "ei": 0,
+  "ct": 0,
+  "rt": 0,
+  "can": false,
+  "n0": 3,
+  "n1": 3,
   "ok": true,
   "errs": 0
  }

@@ -31,8 +31,8 @@
     par: { name: '弾きの崩し', text: (v) => `弾いた時に、相手の${KM}を ${pc(v)}% 多く崩します` },
     cut: { name: UI4 ? '仕掛けの崩し' : '斬りの崩し', text: (v) => `${UI4 ? '自分から斬った時' : 'ふつうの斬りで'}、相手の${KM}を ${pc(v)}% 多く崩します` },   // X3：修練の「斬り」は弾いた後の上スワイプ（ctr）。こちらは自分から仕掛ける斬り（剣道の仕掛け技）
     ctr: { name: UI4 ? '斬りの崩し' : '反撃の崩し', text: (v) => `${UI4 ? '弾いた後の斬り' : '弾いた後の反撃'}で、相手の${KM}を ${pc(v)}% 多く崩します` },
-    waza: { name: '技の崩し', text: (v) => `技（回り斬り・風乗り・崩し切り・居合切り）で、相手の${KM}を ${pc(v)}% 多く崩します` },
-    heal: { name: UI4 ? '弾き時の体力回復' : UI3 ? '弾くと体力が戻る' : '弾くと命が戻る', text: (v) => `弾くたびに命が ${v} 戻ります（一拍なら ${Math.round(v * 1.6)}）` },
+    waza: { name: '技の崩し', text: (v) => `技（回り斬り・風乗り・崩し斬り・居合斬り）で、相手の${KM}を ${pc(v)}% 多く崩します` },
+    heal: { name: UI4 ? '弾き時の体力回復' : UI3 ? '弾くと体力が戻る' : '弾くと命が戻る', text: (v) => `弾くたびに体力が ${v} 戻ります（一拍なら ${Math.round(v * 1.6)}）` },
   };
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
   const CAP = { win: 0.15, pct: 0.20, pow: 1.5, powJ: 2.2 };   // 神器刀だけ威力の上限 2.2（オーナー 2026-12-10：神器刀は格が違う。威力 1000〜。docs/110 §8 S-7）
@@ -103,7 +103,7 @@
   const fresh = () => ({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 } }, eq: 'mumei', pulls: 0, cK: 0, cJ: 0, tK: 0, tJ: 0, seen: 0, log: [] });   // cK・cJ＝国宝刀・神器刀が鍛冶に入ってから打った回数（戻らない）、tK・tJ＝選び札の枚数
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x, hi) => (typeof x === 'number' && isFinite(x) && x > 0 ? Math.min(Math.floor(x), hi) : 0);
   const fill = (o) => { const r = fresh();
-    if (isObj(o.own)) for (const k of Object.keys(o.own)) if (BY[k] && isObj(o.own[k])) r.own[k] = { n: Math.max(1, num(o.own[k].n, 1e6)), togi: num(o.own[k].togi, TOGI_MAX), at: num(o.own[k].at, 1e7) };
+    if (isObj(o.own)) for (const k of Object.keys(o.own)) if (BY[k] && isObj(o.own[k])) r.own[k] = { n: Math.max(1, num(o.own[k].n, 1e6)), togi: num(o.own[k].togi, TOGI_MAX), at: num(o.own[k].at, 1e11) };   /* at は手に入れた時刻（秒、今は約 1.8e9）。前の上限 1e7 では読むたびに潰れていた */
     r.own.mumei = r.own.mumei || { n: 1, togi: 0, at: 0 };
     r.eq = typeof o.eq === 'string' && r.own[o.eq] ? o.eq : 'mumei';
     r.pulls = num(o.pulls, 1e7); for (const k of ['cK', 'cJ']) r[k] = num(o[k], 1e7); for (const k of ['tK', 'tJ']) r[k] = num(o[k], 999); r.seen = num(o.seen, 1);
@@ -227,7 +227,7 @@
     const eg = me.getVertexPosition(ZC.e, new V3()).applyMatrix4(me.matrixWorld), bk = me.getVertexPosition(ZC.b, new V3()).applyMatrix4(me.matrixWorld), gp = hero.grip(new V3()), tp = hero.tip(new V3());
     const D = tp.clone().sub(gp), len = D.length(); if (len < 0.2) return; D.normalize(); const B = gp.clone().lerp(tp, ZP.u), Y = new V3(0, 1, 0);
     const Dh = new V3(D.x, 0, D.z); if (Dh.lengthSq() < 1e-6) return; Dh.normalize(); const P = new V3(-Dh.z, 0, Dh.x), cw = cam.getWorldPosition(new V3()), en = Lx.enemy, ch = new V3();
-    if (en && en.root && en.root.visible !== false) { en.root.getWorldPosition(ch); if (en.head) ch.lerp(en.head(new V3()), 0.6); if (en.board && en.board.getWorldPosition) { const bp = en.board.getWorldPosition(new V3()); ch.lerp(bp, Math.max(0, 1 - Math.hypot(bp.x - ch.x, bp.z - ch.z) / ZP.board) * Math.max(0, Math.min(1, (0.58 - t) / 0.25))); } ch.subVectors(B, ch); }   // 飛んだ板がボスの近くに在る間は、ボスと板の間を追う（板が画の縁で切れない）。板が離れるほど、また寄りの後半（板が地へ落ちる頃）はボスへ戻す＝板は はっきり画の外へ出る else ch.subVectors(cw, B);   // 奥に倒れるボス＝ボス → 刃 の延長にカメラ（ボスが居なければ今のカメラの側）
+    if (en && en.root && en.root.visible !== false) { en.root.getWorldPosition(ch); if (en.head) ch.lerp(en.head(new V3()), 0.6); if (en.board && en.board.getWorldPosition) { const bp = en.board.getWorldPosition(new V3()); ch.lerp(bp, Math.max(0, 1 - Math.hypot(bp.x - ch.x, bp.z - ch.z) / ZP.board) * Math.max(0, Math.min(1, (0.58 - t) / 0.25))); } ch.subVectors(B, ch); } /* 飛んだ板がボスの近くに在る間は、ボスと板の間を追う（板が画の縁で切れない）。板が離れるほど、また寄りの後半（板が地へ落ちる頃）はボスへ戻す＝板は はっきり画の外へ出る */ else ch.subVectors(cw, B);   // 奥に倒れるボス＝ボス → 刃 の延長にカメラ（ボスが居なければ今のカメラの側）
     ch.y = 0; if (ch.lengthSq() < 1e-6) ch.copy(P); ch.normalize(); if (P.dot(ch) < 0) P.negate(); { const sd = ch.dot(Dh); if (Math.abs(sd) > ZP.skew) ch.copy(P).multiplyScalar(Math.sqrt(1 - ZP.skew * ZP.skew)).addScaledVector(Dh, Math.sign(sd) * ZP.skew); }   // 刃を縦に見ない（刃は画を横切る）
     if (ZC.ch && ZC.live) ch.lerp(ZC.ch, 0.8).normalize(); ZC.ch = ch.clone(); ZC.live = 2;   // ボスが倒れながら流れるので、向きはなめらかに追う
     const th = Math.tan((cam.fov * Math.PI) / 360), dist = Math.min(len * ZP.span, ZP.max) / (2 * th * cam.aspect), ph = ZP.phi * Math.PI / 180, pt = ph - Math.atan(ZP.ndc * th);   // 刃は画の中心から ZP.ndc だけ下（＝下 3 分の 1 の中）
