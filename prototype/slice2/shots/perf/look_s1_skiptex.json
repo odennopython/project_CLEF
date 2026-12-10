@@ -1,0 +1,72 @@
+{
+ "stage": "1",
+ "hero": {
+  "same": true,
+  "diffSample": 0
+ },
+ "fights": [
+  {
+   "ei": 0,
+   "poncho": {
+    "same": true,
+    "diffSample": 0
+   }
+  },
+  {
+   "ei": 1,
+   "poncho": {
+    "same": true,
+    "diffSample": 0
+   }
+  },
+  {
+   "ei": 2,
+   "poncho": {
+    "same": true,
+    "diffSample": 0
+   }
+  }
+ ],
+ "errs": [
+  [],
+  []
+ ],
+ "frames": [
+  {
+   "mean": 0.058,
+   "px30": 173
+  },
+  {
+   "mean": 0.012,
+   "px30": 39
+  },
+  {
+   "mean": 0.012,
+   "px30": 27
+  },
+  {
+   "mean": 0.049,
+   "px30": 141
+  },
+  {
+   "mean": 0.024,
+   "px30": 89
+  },
+  {
+   "mean": 0.021,
+   "px30": 59
+  },
+  {
+   "mean": 0.056,
+   "px30": 166
+  },
+  {
+   "mean": 0.028,
+   "px30": 105
+  },
+  {
+   "mean": 0.023,
+   "px30": 69
+  }
+ ]
+}

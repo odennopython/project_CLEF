@@ -12,10 +12,11 @@ import { rivalName } from './rival_motion.js';   // 相手 3 人の動き（docs
 import { buildNagiCached } from './cache.js';
 import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
-import { Poncho, wearSpec, trimOf } from './wear.js';   // 装い（docs/116）：合羽（ポンチョ）と組の表
+import { Poncho, wearSpec, trimOf, WEAR_ON } from './wear.js';   // 装い（docs/116）：合羽（ポンチョ）と組の表
 import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs/99）：見本の MToon・元の絵・VRM の揺れ物のまま描く。?look=old で前の作り替え（nagi.js）
 import { step as budgetStep } from './budget.js';
 import { combineSkeletonsAsync } from './vrm_combine.js';
+import { skipTexPlugin, SKIPTEX } from './vrm_skiptex.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま（既定にする案はオーナーの判定で取り下げ、docs/95 §12）
@@ -297,6 +298,8 @@ export async function makeChar(o) {
       say({ who, p: 0, state: ui ? 'mirror' : tr ? 'retry' : 'fetch', url: urls[ui] });
       try {
         const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p));
+        if (SKIPTEX.on && !OLD_LOOK && !(o.role === 'hero' && ORIG)) { const rk = o.role === 'hero' ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'); let man = null; try { man = await (await fetch('assets/vrm/tex/' + VRM_OF(rk) + '/tex.json')).json(); } catch (e) { man = null; }
+          loader.register(skipTexPlugin(man, WEAR_ON ? /Tops|Bottoms/i : null)); }   // docs/127：後で KTX2 に差し替える元の絵は読まない（vrm_skiptex.js）
         const gltf = await Promise.race([loader.loadAsync(urls[ui], (e) => { if (e && e.total) say({ who, p: e.loaded / e.total, state: 'fetch', url: urls[ui] }); }), new Promise((_, rej) => setTimeout(() => rej(new Error('70 秒で読み込めなかった')), 70000))]);
         if (!gltf.userData.vrm) throw new Error('VRM ではない');
         const C = await makeVRMChar(o, gltf); say({ who, p: 1, state: 'done', url: urls[ui] }); return C;
