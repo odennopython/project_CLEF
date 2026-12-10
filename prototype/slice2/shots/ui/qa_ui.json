@@ -26,8 +26,8 @@
   "after": {
    "kind": "",
    "phase": "intro",
-   "ei": 6,
-   "set": 5,
+   "ei": 0,
+   "set": 0,
    "paused": false,
    "speedMul": 1
   },
@@ -53,8 +53,8 @@
   "after": {
    "kind": "",
    "phase": "intro",
-   "ei": 6,
-   "set": 5,
+   "ei": 0,
+   "set": 0,
    "paused": false,
    "speedMul": 1
   },
@@ -174,7 +174,7 @@
    ]
   ],
   "saved": {
-   "bgm": 0.24941647352722104,
+   "bgm": 0.24946714053688446,
    "sfx": 0.9,
    "q": "low",
    "haptic": true,
@@ -191,9 +191,9 @@
   "k": "home_entries",
   "entries": [
    "設定",
-   "つづきから6 戦目から",
+   "つづきから",
    "鍛冶場",
-   "修練",
+   "技",
    "ステージ",
    "主人公"
   ],

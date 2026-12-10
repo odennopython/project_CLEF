@@ -42,11 +42,11 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀直刃すぐは新しい刀威力×1.05今の刀より ＋0.05斬りの崩し＋5%戻るこの刀にするもう一振り打つ玉鋼50",
+   "text": "侍刀野分のわき新しい刀威力×1.06今の刀より ＋0.06弾くと体力が戻る＋2戻るこの刀にするもう 1 回玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
-    "もう一振り打つ玉鋼50"
+    "もう 1 回玉鋼50"
    ]
   },
   "spent": 50,
@@ -68,10 +68,10 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "戻るもう十振り打つ玉鋼400",
+   "text": "戻るもう 10 回玉鋼400",
    "btns": [
     "戻る",
-    "もう十振り打つ玉鋼400"
+    "もう 10 回玉鋼400"
    ]
   },
   "spent": 400,
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 10,
+   "own": 9,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -108,8 +108,8 @@
    "id": "tsukikage",
    "tier": 1,
    "name": "月影",
-   "n": 1,
-   "togi": 0
+   "n": 2,
+   "togi": 1
   },
   "equipOk": true,
   "eq": "tsukikage",
@@ -134,7 +134,7 @@
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 90727,
+  "tris": 90663,
   "ok": true,
   "errs": 0
  },
@@ -153,9 +153,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "nowaki:0"
+   "momiji:1"
   ],
-  "showSec": 4.421,
+  "showSec": 4.637,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -173,12 +173,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定嵐呼びあらしよび新しい刀威力×1.26今の刀より ＋0.26弾きやすい＋14%戻るこの刀にする",
+  "resText": "国宝刀確定夜叉丸やしゃまる新しい刀威力×1.29今の刀より ＋0.29反撃の崩し＋18%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "arashiyobi"
+    "yashamaru"
    ],
    "btnShown": false,
    "noPick": true

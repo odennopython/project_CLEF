@@ -11,7 +11,7 @@ const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i 
   if (!ONLY) await step('list', async () => {
     const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7'); await tick(p, 8); await p.waitForTimeout(900);
     const entries = await p.evaluate(() => [...document.querySelectorAll('.kz-home button')].map((x) => (x.textContent.trim() || x.getAttribute('aria-label') || '').slice(0, 16)));
-    const opened = await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-home button')].find((x) => /修練/.test(x.textContent)); if (!b) return false; b.click(); return true; });
+    const opened = await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-home button')].find((x) => /修練|^技/.test(x.textContent.trim())); if (!b) return false; b.click(); return true; });
     if (!opened) throw new Error('ホームに「修練」の入口が無い（' + entries.join('・') + '）'); await p.waitForTimeout(800); await tick(p, 4);
     const list = await p.evaluate(() => { const s = document.querySelector('.kz-sheet:not(.out)'); return s ? { text: s.textContent.replace(/\s+/g, ' ').slice(0, 400), btns: [...s.querySelectorAll('button')].map((x) => x.textContent.trim()).filter(Boolean) } : null; });
     if (!list) throw new Error('修練の一覧が出ない');

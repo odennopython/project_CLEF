@@ -11,6 +11,8 @@
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
   const KEY = 'kazekiri.meta.v1', MAX = 60;
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
+  const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人の目での直し。?ui4=0 で前
+  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場へ' : '鍛冶場で打つ';
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
 
@@ -161,7 +163,7 @@
   const stEls = new Set();
   const stDraw = (st) => { const lv = P.lv;
     st.querySelector('.lvn').textContent = String(lv);
-    st.querySelector('.nx').textContent = lv >= MAX ? 'Lv は最大です' : '次の Lv まで 経験値 ' + fmt(NEED[lv] - P.xp);
+    st.querySelector('.nx').textContent = lv >= MAX ? LVMAX : '次の Lv まで 経験値 ' + fmt(NEED[lv] - P.xp);
     setGauge(st.querySelector('.mt-g'), fracOf(lv, P.xp));
     st.querySelector('.tm b').textContent = fmt(P.tama); };
   M.statusEl = () => { const st = $('div', 'mt-st', `<div class="lv"><span class="k">Lv</span><span class="lvn"></span></div>${gaugeHtml()}<div class="nx"></div>`);
@@ -202,7 +204,7 @@
     const el = $('div', 'mt-res ' + kind + (o.inline ? ' inline' : ''));
     let h = '';
     // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
-    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first ? '<i class="first">初回</i>' : ''}</span></div>` : '';
+    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + n + '</span>' : '第' + (NUMK[n] || n) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
     h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';
@@ -224,7 +226,7 @@
     const u0 = s.lv0 + fracOf(s.lv0, s.xp0), u1 = s.lv1 + fracOf(s.lv1, s.xp1), nUp = s.lv1 - s.lv0;
     const dur = s.xp <= 0 ? 0.3 : Math.min(2.6, 0.9 + 0.45 * nUp);
     RES = { el, s, kind, t0: real() + (kind === 'clear' ? 1.4 : 0.2), dur, u0, u1, lvShown: s.lv0, tickAt: 0, done: false, q, tmShown: false, acts: el.querySelector('.acts') };
-    setGauge(q('.mt-g'), fracOf(s.lv0, s.xp0)); q('.nx').textContent = s.lv0 >= MAX ? '' : '次の Lv まで ' + fmt(NEED[s.lv0] - s.xp0);
+    setGauge(q('.mt-g'), fracOf(s.lv0, s.xp0)); q('.nx').textContent = s.lv0 >= MAX || UI4 ? '' : '次の Lv まで ' + fmt(NEED[s.lv0] - s.xp0);   // ui4：残りはゲージが見せる
     if (reduce()) RES.t0 = real();
     return RES;
   }
@@ -239,12 +241,12 @@
     while (X.lvShown < lv) { X.lvShown++; lvUpShow(X, X.lvShown); }
     setGauge(X.q('.mt-g'), X.lvShown >= MAX ? 1 : u - X.lvShown);
     X.q('.xp .v').textContent = '+' + fmt(X.s.xp * k);
-    X.q('.nx').textContent = X.lvShown >= MAX ? 'Lv は最大です' : '次の Lv まで ' + fmt(Math.max(0, NEED[X.lvShown] * (1 - (u - X.lvShown))));
+    X.q('.nx').textContent = X.lvShown >= MAX ? LVMAX : UI4 ? '' : '次の Lv まで ' + fmt(Math.max(0, NEED[X.lvShown] * (1 - (u - X.lvShown))));
     if (k < 1 && X.s.xp > 0 && real() - X.tickAt > 0.075) { X.tickAt = real(); sfx('tap', { gain: 0.8, rate: 1 + 0.5 * k }); }
     // 玉鋼：経験値の線が伸び切ってから、前 → 後を 0.5 秒で（増えた分だけ）
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
     if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
-    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? 'Lv は最大です' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = '';   // 打てる回数は出さない（docs/125 §13）
+    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? LVMAX : UI4 ? '' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = '';   // 打てる回数は出さない（docs/125 §13）
     } };
   // クリアの次の一手（統括の判定 2 回目）：負けの「もう一度」と同じ型（大きい明朝の動詞と風の線）。
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）
@@ -258,7 +260,7 @@
     if (last && !ring && s.first) { el.classList.add('finale'); return null; }
     const L = [];
     const forge = s.first && n === 1 && !ring;
-    if (forge) L.push(['鍛冶場で打つ', '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
+    if (forge) L.push([FORGE, '', () => goHome('forge')]);   // 右の「玉鋼 493」は上の大きい数と同じ事（docs/125 §13）
     if (ring) L.push(['ホームへ', '', () => goHome()]);
     else if (!last) L.push(['次のステージへ', '', goNext]);
     else if (S && S.ringOpen && S.ringOpen()) L.push(['エンドレスへ', '', goRing]);
@@ -266,7 +268,7 @@
     if (L[L.length - 1][0] !== 'ホームへ') L.push(['ホームへ', '', () => goHome()]);   // home.js の左下の「ホームへ」は、この列がある間は css で隠し、ここの最後に同じ物を置く（重ならないように）
     const box = $('div', 'acts');
     L.forEach(([label, sub, fn], i) => { const html = `<span>${label}</span>${i === 0 ? '<i class="wind" aria-hidden="true"></i>' : ''}${sub ? `<small>${sub}</small>` : ''}`;
-      const cls = (i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub') + (label === '鍛冶場で打つ' ? ' forge' : '');
+      const cls = (i === 0 ? 'go main' : label === 'ホームへ' ? 'go home' : 'go sub') + (label === FORGE ? ' forge' : '');
       const b = K && K.btn ? K.btn(cls, html, () => fn(), { h: i === 0 ? 'heavy' : undefined, snd: label === 'ホームへ' ? 'ui_back' : undefined }) : $('button', cls, html);
       if (!(K && K.btn)) b.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_ok'); fn(); });
       b.addEventListener('pointerdown', (e) => e.stopPropagation()); box.appendChild(b); });
@@ -299,6 +301,7 @@
   // ── 「玉鋼を買う」：包み 4 つ（値段は仮）。入口はホームの玉鋼と、玉鋼が足りない所（R.meta.openShop()）だけ（docs/110 §8）。戻ると来た画面へ（home.js の一枚の型）。
   //   本物の支払いはまだ無い＝通常は「準備中」、開発者モードでは買えた時の流れを試せる。急かす物（期限・残り時間・限定）は置かない
   const packsOf = (n) => { const c = cost(), tens = Math.floor(n / c.ten), ones = Math.floor((n - tens * c.ten) / c.one);   // 鍛冶の回数に直す（1 行。行の幅いっぱいに置く）
+    if (UI4) return `${fmt(Math.floor(n / c.one))} 回打てる`;
     if (UI3) return `一振り ${fmt(Math.floor(n / c.one))} 回分`;   // 一つの単位で（docs/129）
     return tens ? `十振り ${tens} 回${ones ? `と一振り ${ones} 回` : ''}ぶん` : `一振り ${ones} 回ぶん`; };
   const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
@@ -315,20 +318,20 @@
       const tot = pk.tama + pk.bonus, r = $('div', 'pk');   // 「いちばんお得」などの印は付けない（大きい包みへ押さない。docs/120 は割引を最大 8% に抑えている）
       if (R.forge && R.forge.tamaCv) { try { r.appendChild(R.forge.tamaCv(tot, 92, 68, 6)); } catch (e) { /* 絵が無くても買える */ } }   // 量を、玉鋼の塊の数で見せる（docs/123 §9。塊の大きさは包みで変えない＝大きい包みを飾らない）
       r.appendChild($('div', 'lb', `<span class="n">玉鋼 <b>${fmt(tot)}</b></span>`));
-      r.appendChild($('small', 'cnv', packsOf(tot) + (pk.bonus ? `（おまけ +${fmt(pk.bonus)} を含む）` : '')));
+      r.appendChild($('small', 'cnv', packsOf(tot) + (pk.bonus ? (UI4 ? `　うちおまけ ${fmt(pk.bonus)}` : `（おまけ +${fmt(pk.bonus)} を含む）`) : '')));
       list.appendChild(r);
       if (!sell) continue;
       const b = $('button', 'buy', ''); b.type = 'button'; btns.push([b, pk]); r.appendChild(b);
       b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b.classList.add('down'); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => b.addEventListener(k, () => b.classList.remove('down')));
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; sfx('ui_ok'); hap();
-        b.disabled = true; const h0 = b.innerHTML; b.innerHTML = '<span>確かめています</span>';
+        b.disabled = true; const h0 = b.innerHTML; b.innerHTML = UI4 ? '<span>処理中</span>' : '<span>確かめています</span>';
         M.purchase(pk.id).then((res) => {
-          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
+          if (res && res.ok) { spentDraw(); b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); msg.className = 'msg got'; msg.textContent = UI4 ? `玉鋼 +${fmt(res.tama)}` : `玉鋼 ${fmt(P.tama - res.tama)} → ${fmt(P.tama)}（+${fmt(res.tama)}）`;
             const v = have.querySelector('.v'), from = P.tama - res.tama, a0 = performance.now(); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); const step = () => { const k = ease((performance.now() - a0) / 550); v.textContent = fmt(from + res.tama * k); if (k < 1) requestAnimationFrame(step); }; step(); }
           else { msg.className = 'msg warn'; msg.textContent = R.iap && R.iap.message ? R.iap.message(res && res.reason) : '購入できませんでした。'; if (res && res.reason !== 'cancelled') sfx('ui_back'); }
           setTimeout(() => { b.disabled = false; b.innerHTML = h0; b.classList.remove('ok'); }, 2200); }); }); }
     // 値段：アプリは App Store から読めた物。読めるまでは押せない（iap:ready で書き直す）。開発者モードの Web は仮の値段
-    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>買う</span><b>${pr}</b>` : '<span>値段を確かめています</span>'; } };
+    const priceDraw = () => { for (const [b, pk] of btns) { if (b.classList.contains('ok')) continue; const pr = priceOf(pk) || (store ? null : '¥' + fmt(pk.yen)); b.disabled = !pr; b.innerHTML = pr ? `<span>買う</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; } };
     priceDraw(); if (store && R.bus) { const f = () => { if (body.isConnected) priceDraw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
     if (R.cont && R.cont.shopRow) { try { R.cont.shopRow(list); } catch (e) { console.error('[cont] shopRow', e); } }   // 続きの品（js/cont.js、docs/134）：同じ列の最後に 1 行
     body.appendChild(list); body.appendChild(msg);

@@ -179,7 +179,7 @@
   H.openShop = (from) => { const M = R.meta, own = M && typeof M.openShop === 'function' ? M : R.shop && typeof R.shop.open === 'function' ? R.shop : null;
     if (own) { try { (own.openShop || own.open).call(own, from || 'home'); return; } catch (e) { /* 仮の一枚へ */ } }
     const { body } = sheet('shop', 'kz-shop', '玉鋼を買う', from, { back: '戻る' }); const m = metaRead();
-    body.innerHTML = `<div class="kz-note"><p class="big"><span class="tama">${ICON.tama}</span><b class="num">${m && m.tama != null ? fmt(m.tama) : 0}</b></p><p>玉鋼は、鍛冶場で刀を打つのに使います。</p><p>買う画面は、まだ用意できていません。</p></div>`; };
+    body.innerHTML = `<div class="kz-note"><p class="big"><span class="tama">${ICON.tama}</span><b class="num">${m && m.tama != null ? fmt(m.tama) : 0}</b></p>${UI4 ? '<p>準備中</p>' : '<p>玉鋼は、鍛冶場で刀を打つのに使います。</p><p>買う画面は、まだ用意できていません。</p>'}</div>`; };
 
   // ───────────────────────── ホーム ─────────────────────────
   //   左上＝Lv・経験値の線・玉鋼（押すと買う画面）、右上＝設定の印、題名はその下に縦組み。下＝今のステージと進み → 主の「はじめる」→ 入口の列 → 鍵の開け方の 1 行（docs/110 §8）
@@ -199,7 +199,7 @@
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
-    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
+    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn">${S && S.rl ? '最高 ' : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
@@ -415,21 +415,22 @@
     const L0 = body.parentNode, REDUCE = !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
     const tryFlash = (v) => { if (v === 'off') return; const f = $('div', 'kz-tryflash'); f.style.setProperty('--a', v === 'low' ? '.28' : '.62'); L0.appendChild(f); setTimeout(() => f.remove(), 700); };
     const tryShake = (v) => { if (v === 'off' || REDUCE) return; L0.classList.remove('shk', 'shk-low'); void L0.offsetWidth; L0.classList.add(v === 'low' ? 'shk-low' : 'shk'); setTimeout(() => L0.classList.remove('shk', 'shk-low'), 460); };
-    body.appendChild(grp('音',
+    const hapI = () => item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }));
+    body.appendChild(grp(UI4 ? '音と振動' : '音',
       item('曲', slider(PREF.bgm, (v, end) => { PREF.bgm = v; applyVol(); if (end) savePref(); })),
-      item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } }))));
+      item('効果音', slider(PREF.sfx, (v, end) => { PREF.sfx = v; applyVol(); if (end) { savePref(); sfx('ui_ok'); } })), UI4 ? hapI() : null));
     body.appendChild(grp('画面',
-      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), UI3 ? '次の起動から変わります。' : '人物と街の細かさは、次の起動から変わります。'),
+      item('画質', seg([['auto', '自動'], ['low', '低'], ['mid', '中'], ['high', '高']], () => PREF.q, (v) => { PREF.q = v; savePref(); const L2 = window.__slice; if (L2 && L2.setQ && v !== 'auto') try { L2.setQ(v); if (L2.auto) L2.auto.on = false; } catch (e) { /* 次の起動で効く */ } }), UI4 ? '一部は次の起動から' : UI3 ? '次の起動から変わります。' : '人物と街の細かさは、次の起動から変わります。'),
       item('光の点滅', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.flash || 'normal', (v) => { setMot('flash', v); tryFlash(v); })),
       item('画面の揺れ', seg([['normal', '標準'], ['low', '弱め'], ['off', 'なし']], () => MOT.shake || 'normal', (v) => { setMot('shake', v); tryShake(v); })),
-      item(UI3 ? '体力のバー' : '頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }))));
-    body.appendChild(grp('操作',
-      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), NATIVE ? '' : UI3 ? '端末によっては震えません。' : 'ブラウザでは、対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));
+      item(UI4 ? '頭上のゲージ' : UI3 ? '体力のバー' : '頭上のバー', seg([['on', '表示'], ['off', '非表示']], () => (PREF.hpbar ? 'on' : 'off'), (v) => { PREF.hpbar = v === 'on'; savePref(); }))));
+    if (!UI4) body.appendChild(grp('操作',
+      item('振動', seg([['on', '入'], ['off', '切']], () => (PREF.haptic ? 'on' : 'off'), (v) => { PREF.haptic = v === 'on'; savePref(); if (PREF.haptic) haptic('heavy'); }), NATIVE ? '' : UI3 ? '端末によっては震えません。' : 'ブラウザでは、対応している端末でだけ震えます（iPhone は iOS 18 以降）。')));   // ui4（docs/131 S1）：振動は「音と振動」の欄へ。見出しの「操作」は技の一覧と同じ語なので無くす
     // 進行の消去：二度押し。一度目で下の行に確かめの文が出て（右の字の幅は変えない＝docs/113 A-10）、4 秒で戻る。消したら読み直す
     const warn = $('p', 'ds arm', UI3 ? 'もう一度押すと消えます。' : 'もう一度「消す」を押すと消えます。'); warn.hidden = true;
     const er = btn('act warn', '消す', () => { if (!er._arm) { er._arm = setTimeout(() => { er._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
       clearTimeout(er._arm); R.bus.emit('progress:erase'); try { localStorage.removeItem('kazekiri.progress.v1'); } catch (e) { /* */ } leaveTo(homeUrl(), 1); }, { snd: 'ui_back' });
-    const erI = item(UI3 ? 'クリアの記録を消す' : '進行を消す', er, (UI3 ? '覚えた技も消えます。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
+    const erI = item(UI4 ? 'クリアの記録' : UI3 ? 'クリアの記録を消す' : '進行を消す', er, (UI3 ? '覚えた技も消えます。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
@@ -461,11 +462,11 @@
       cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。', 'ofl-shippori') +
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。<br>二つの書体とも、使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
       cred('3D', 'three.js r187', 'Copyright © 2010-2026 three.js authors. MIT License。', 'three') +
-      cred('人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2026 pixiv Inc. MIT License。', 'three-vrm') +
-      cred('画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。' + (UI3 ? '' : 'KTX2 の画像を端末に合う形へ変換するのに使用しています。'), 'basis') +
-      cred('画像の読み込み', 'zstddec', 'Copyright (c) 2020 Don McCurdy. MIT License。Zstandard の部分は Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License。', 'zstddec') +
-      cred('画像の読み込み', 'ktx-parse', 'Copyright (c) 2020 Don McCurdy. MIT License。', 'ktx-parse') +
-      (NATIVE || Q.has('credall') ? cred('アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）と触覚の部品（@capacitor/haptics。許諾の文は preferences と同じ）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
+      cred(UI4 ? '3D モデル' : '人物の表示', '@pixiv/three-vrm 3.6.1', 'Copyright (c) 2019-2026 pixiv Inc. MIT License。', 'three-vrm') +
+      cred(UI4 ? '画像' : '画像の読み込み', 'Basis Universal', 'Copyright (C) 2019-2026 Binomial LLC. Apache License 2.0。' + (UI3 ? '' : 'KTX2 の画像を端末に合う形へ変換するのに使用しています。'), 'basis') +
+      cred(UI4 ? '画像' : '画像の読み込み', 'zstddec', 'Copyright (c) 2020 Don McCurdy. MIT License。Zstandard の部分は Copyright (c) 2016-present, Yann Collet, Facebook, Inc. BSD License。', 'zstddec') +
+      cred(UI4 ? '画像' : '画像の読み込み', 'ktx-parse', 'Copyright (c) 2020 Don McCurdy. MIT License。', 'ktx-parse') +
+      (NATIVE || Q.has('credall') ? cred(UI4 ? 'アプリ' : 'アプリの土台', 'Capacitor 8', 'Copyright (c) 2017-present Drifty Co. MIT License。保存の部品（@capacitor/preferences）と触覚の部品（@capacitor/haptics。許諾の文は preferences と同じ）は Copyright 2020-present Ionic. MIT License。', 'capacitor,capacitor-preferences') +
         cred('App 内課金', 'capacitor-plugin-cdv-purchase 13.20', 'MIT License。配布元は j3k0/cordova-plugin-purchase です。', 'mit') : '') +
       cred('人物のモデル', 'VRoid AvatarSample A・B・C', '© pixiv Inc. VRoid のサンプルモデルの利用条件に沿って使用しています（https://vroid.pixiv.help/hc/ja/articles/4402394424089）。形と色はプログラムで作り替えています。') +
       '<div class="c" data-audio><div class="r">音</div><div class="v">曲と効果音</div><div class="m">読み込んでいます</div></div>';
@@ -504,7 +505,7 @@
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
     rows.appendChild(btn('', 'ホームへ', () => leaveTo(homeUrl(), S && S.next ? S.next() : 1), { snd: 'ui_back' }));
     rows.appendChild(btn('', '設定', () => openSettings('pause'), { snd: 'ui_move' }));
-    if (R.dojo && R.dojo.help) rows.appendChild(btn('', UI3 ? '操作' : '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
+    if (R.dojo && R.dojo.help) rows.appendChild(btn('', UI4 ? '技' : UI3 ? '操作' : '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
     L._go = resume;
     return show(L, 'pause');
   }
@@ -584,7 +585,7 @@
     // 導き（docs/125 §15）：同じ所（ステージと組）で 2 回続けて負けたら、副に「修練」を出す（弾けていなければ弾きの、弾けていれば斬りの手本へ直に）。主は「もう一度」のまま
     { let lc = null; try { lc = JSON.parse(localStorage.getItem('kazekiri.lose.v1') || 'null'); } catch (e) { lc = null; } const here = key + ':' + at; lc = lc && lc.k === here ? { k: here, c: (lc.c | 0) + 1 } : { k: here, c: 1 }; try { localStorage.setItem('kazekiri.lose.v1', JSON.stringify(lc)); } catch (e) { /* */ }
       if (lc.c >= 2 && !ring && R.dojo) { const id = cur0.p ? 'kiri' : 'hajiki', u = new URLSearchParams(); u.set('stage', '1'); u.set('dojo', id); u.set('dm', 'watch'); u.set('autostart', '1'); for (const k2 of ['q', 'dpr', 'stats']) if (Q.has(k2)) u.set(k2, Q.get(k2));
-        bar.appendChild(btn('home dojo', '修練', () => leaveTo(location.pathname + '?' + u.toString(), 1), { snd: 'ui_move' })); } }
+        bar.appendChild(btn('home dojo', UI4 ? '練習' : '修練', () => leaveTo(location.pathname + '?' + u.toString(), 1), { snd: 'ui_move' })); } }
     bar.appendChild(btn('home', 'ホームへ', () => { leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }));
     L.appendChild(bar);
     LS = { L, t0: R.time ? R.time.real : 0, st: 0, cb, rec, bar, chi: L.querySelector('.chi'), ink: L.querySelector('.ink'), skipAt: -1, gone: false, cur: cur0, prev, skip: loseCount > 1 ? LOSE.skip2 : LOSE.skip };
@@ -650,7 +651,7 @@
   H.dots = DOT;
 
   // ───────────────────────── 縦に持つ案内 ─────────────────────────
-  const rotInit = () => { if (document.querySelector('.kz-rot')) return; const r = $('div', 'kz-rot', '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="48" rx="4"/><path d="M29 51h6"/></svg><p>縦に持って、続きへ</p>'); r.setAttribute('role', 'status'); document.body.appendChild(r); };
+  const rotInit = () => { if (document.querySelector('.kz-rot')) return; const r = $('div', 'kz-rot', '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="22" y="8" width="20" height="48" rx="4"/><path d="M29 51h6"/></svg><p>' + (UI4 ? '縦に持ってください' : '縦に持って、続きへ') + '</p>'); r.setAttribute('role', 'status'); document.body.appendChild(r); };
 
   // ───────────────────────── 口（ui.js から） ─────────────────────────
   H.init = (h) => { host = h; rotInit(); };

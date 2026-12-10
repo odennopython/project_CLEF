@@ -24,8 +24,8 @@
   const UI3 = Q.get('ui3') !== '0';
   const UI4 = Q.get('ui4') !== '0';   // P4（docs/130）：技を動きで見せる。?ui4=0 で前
   if (UI3) { const N = { hajiki: ['刀が光ったら、下にスワイプ', ''], ippaku: ['当たる瞬間に、下にスワイプ', '相手が大きく崩れます。'], kiri: ['弾いた後に、上にスワイプ', ''], issen: ['相手が崩れたら、上にスワイプ', 'とどめを刺します。'],
-      mawari: ['弾いた後に、左右にスワイプ', '回り込んで斬ります。正面より大きく削れます。'], kazenori: ['相手が遠い時に、上にスワイプ', '一気に詰めて斬ります。'],
-      kuzushi: ['長押しで構え、打たれる瞬間に下', '相手の構えを一度に崩します。早すぎると隙ができます。'], iaigiri: ['長押しで構え、上にスワイプ', '相手に受けさせ、斬る間を作ります。'] };
+      mawari: ['弾いた後に、左右にスワイプ', UI4 ? '回り込んで斬ります。' : '回り込んで斬ります。正面より大きく削れます。'], kazenori: ['相手が遠い時に、上にスワイプ', '一気に詰めて斬ります。'],
+      kuzushi: [UI4 ? '長押し → 斬られる瞬間に下にスワイプ' : '長押しで構え、打たれる瞬間に下', '相手の構えを一度に崩します。早すぎると隙ができます。'], iaigiri: [UI4 ? '長押し → 上にスワイプ' : '長押しで構え、上にスワイプ', UI4 ? '相手に防がせて、隙を作ります。' : '相手に受けさせ、斬る間を作ります。'] };
     for (const t of TECH) if (N[t.id]) { t.op = N[t.id][0]; t.how = N[t.id][1]; } }
   const DIR = { hajiki: 'd', ippaku: 'd', kiri: 'u', issen: 'u', mawari: 'lr', kazenori: 'u', kuzushi: 'hd', iaigiri: 'hu' };   // 指の印の向き（P4：言葉で呼ばず、点が走って示す）
   const byId = (id) => TECH.find((t) => t.id === id) || TECH[0];
@@ -116,7 +116,7 @@ body.kz-dj .mt-hud{display:none}
   const go = (id, dm) => { const H = R.home; if (H && H.leaveTo) H.leaveTo(urlDojo(id, dm), 1); else location.replace(urlDojo(id, dm)); };
   function openList(from, plain) {   // plain＝一時停止の「操作の説明」：見る・試すを出さない（遊びの途中で場を離れない）
     const H = R.home; if (!H || !H.sheet) return; css(); const K = H.kit, $ = K.$, btn = K.btn;
-    const { body, bar } = H.sheet('dojo', 'kz-dojo', plain ? '操作' : '修練', from || 'home', { back: '戻る' });
+    const { body, bar } = H.sheet('dojo', 'kz-dojo', UI4 ? '技' : plain ? '操作' : '修練', from || 'home', { back: '戻る' });
     // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 16 コマ（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。
     //   字は技の名だけ（矢印の絵と操作の文は出さない）。触れて選ぶと、下に金の「試す」と線の「動きを見る」。持っていない技は並べない。?ui4=0 で前の一覧
     if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = own[own.length - 1];
@@ -124,7 +124,7 @@ body.kz-dj .mt-hud{display:none}
       //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
       // オーナーの指摘（2026-12-10）：技の「弾く」と指の「はじく」が同じ音でぶつかる。指の操作は言葉で呼ばず、印が向きへ実際に走って示す。条件の行は出さない（「いつ」は動きの順で見せる）
       const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span><span class="sw ${DIR[t.id] || 'd'}"><i></i></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
-      if (!plain && bar) { const w = btn('watch', '動きを見る', () => go(pick.id, 'watch'), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try'), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
+      if (!plain && bar) { const w = btn('watch', '見本', () => go(pick.id, 'watch'), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try'), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
       return; }
     // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。
     //   入った時は、いちばん新しく覚えた技が開いている（開いた形が、ほかの行も開ける事の手掛かりになる）。
@@ -155,7 +155,7 @@ body.kz-dj .mt-hud{display:none}
   const fresh = () => { const S = SG(); if (!S || !S.progress || Q.has('skills')) return false; return TECH.some((t) => t.need && owned(t) && !S.progress.shown[flag(t)]); };
   const seen = () => { const S = SG(); if (!S || !S.taught || Q.has('skills')) return; TECH.forEach((t) => { if (t.need && owned(t)) S.taught(flag(t)); }); };
   const R_DOJO = R.dojo = { open: openList, help: (from) => openList(from || 'pause', true), TECH, owned, iaiMs };
-  const addEntry = () => { const H = R.home; if (!H || !H.addEntry) return false; H.addEntry({ id: 'dojo', label: '修練', order: 30, badge: fresh, onOpen: (o) => { seen(); openList(o && o.from); } }); return true; };
+  const addEntry = () => { const H = R.home; if (!H || !H.addEntry) return false; H.addEntry({ id: 'dojo', label: UI4 ? '技' : '修練', order: 30, badge: fresh, onOpen: (o) => { seen(); openList(o && o.from); } }); return true; };
   if (!addEntry()) window.addEventListener('DOMContentLoaded', addEntry);
   // 修練から戻った時（?dojolist）：ホームが出たら一覧を開き直す
   if (Q.has('dojolist') && !Q.has('dojo')) { let n = 0; const t = setInterval(() => { n++; if (document.querySelector('.kz-home') && R.home && R.home.sheet) { clearInterval(t); setTimeout(() => openList('home'), 250); } else if (n > 200) clearInterval(t); }, 100); }
@@ -163,7 +163,8 @@ body.kz-dj .mt-hud{display:none}
   // ───────────────────────── 技を覚えた時の知らせ（ステージクリアの画面に重ねる） ─────────────────────────
   R.bus.on('stage:clear', (d) => { setTimeout(() => { if (!d || !d.unlock && d.stage !== 3) return; const el = document.querySelector('.res.stclear'); if (!el) return; css();
     const t = d.unlock ? TECH.find((x) => x.need === d.unlock) : null, w = document.createElement('div'); w.className = 'kz-learn';
-    w.innerHTML = (t ? `<div class="h">技を覚えました</div><div class="nm">${t.name}</div><div class="op">${t.op}</div><div class="how">${t.how}</div>` : '') + `<div class="more">${t && !UI3 ? '修練で試せます。' : ''}${d.stage === 3 ? 'エンドレスが開きました。' : ''}</div>`;
+    if (UI4) w.innerHTML = (t ? `<div class="h">新しい技</div><div class="nm">${t.name}</div><div class="dj-sw" aria-hidden="true"><span class="sw ${DIR[t.id] || 'd'}"><i></i></span></div>` : '') + (d.stage === 3 ? '<div class="more">エンドレスが開きました</div>' : '');
+    else w.innerHTML = (t ? `<div class="h">技を覚えました</div><div class="nm">${t.name}</div><div class="op">${t.op}</div><div class="how">${t.how}</div>` : '') + `<div class="more">${t && !UI3 ? '修練で試せます。' : ''}${d.stage === 3 ? 'エンドレスが開きました。' : ''}</div>`;
     el.appendChild(w); }, 0); });
 
   // ───────────────────────── 修練の場（?dojo） ─────────────────────────
@@ -182,8 +183,8 @@ body.kz-dj .mt-hud{display:none}
     tap(gob, () => setMode(mode === 'watch' ? 'try' : 'watch'));
     setMode(mode); }
   function setMode(m) { mode = m; const el = D.el; if (!el) return;
-    el.querySelector('.dj-tag').textContent = m === 'watch' ? (UI3 ? '見本' : '手本') : '修練';
-    el.querySelector('.dj-go').textContent = m === 'watch' ? '試す' : UI3 ? '動きを見る' : '見る';
+    el.querySelector('.dj-tag').textContent = m === 'watch' ? (UI3 ? '見本' : '手本') : UI4 ? '' : '修練';   // 試す時は札を出さない（印 3 つで試している事が分かる）
+    el.querySelector('.dj-go').textContent = m === 'watch' ? '試す' : UI4 ? '見本' : UI3 ? '動きを見る' : '見る';
     el.querySelector('.dj-marks').style.visibility = m === 'try' ? '' : 'hidden';
     D.marks = 0; D.done = false; drawMarks(); fgOff();
     const Lv = C() && C().live; if (Lv) Lv.bot = m === 'watch' ? makeDemo() : null; }
@@ -204,19 +205,19 @@ body.kz-dj .mt-hud{display:none}
   window.addEventListener('pointerdown', (e) => { if (mode !== 'try' || !D.el || e.target.closest && e.target.closest('#kzDojo .dj-bar, .pzb, .kz')) return; const rc = D.el.getBoundingClientRect(); fgDown(e.clientX - rc.left, e.clientY - rc.top, owned(byId('kuzushi')) || owned(byId('iaigiri'))); }, true);
   window.addEventListener('pointerup', () => { if (mode === 'try' && FG.hold !== null) { if (D.fg && !D.fg.classList.contains('held')) fgOff(); else if (D.fg) setTimeout(fgOff, 120); } }, true);
   R.bus.on('input', (d) => { if (mode !== 'try' || !d) return; if (d.type === 'iai') fgHeld(); else if (d.type === 'flick') fgFlick(d.dir); });
-  R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') say((UI3 ? '構えが解けました' : '構えを解きました。構えたまま、はじきます。'), 1.6); } });
+  R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') say((UI4 ? '離した' : UI3 ? '構えが解けました' : '構えを解きました。構えたまま、はじきます。'), 1.6); } });
   // できた・外れた
   const OK = { hajiki: ['parry', 'perfect'], ippaku: ['perfect'], kiri: ['cut'], issen: ['issen'], mawari: ['mawari'], kazenori: ['kazenori'], kuzushi: ['kuzushi'], iaigiri: ['iaigiri'] }[T.id];
   R.bus.on('k', (ev) => { if (!ev || !D.el) return; const S = C() && C().sim && C().sim(); if (!S) return;
     if (OK.includes(ev.type)) { if (mode === 'try' && !D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } if (mode === 'try') say(ev.type === 'perfect' && T.id === 'hajiki' ? (UI3 ? '一拍' : '一拍になりました。') : (UI3 ? 'できました' : 'できました。'), 1.2); return; }
     if (mode !== 'try') return;
     switch (ev.type) {
-      case 'hit': say(ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら、すぐ下へはじきます。') : ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。刀が当たる直前まで待ちます。') : (UI3 ? '刀が光ったら、下' : '相手の刀が来たら、下へはじいて弾きます。')); break;
+      case 'hit': say(ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら、すぐ下へはじきます。') : ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。刀が当たる直前まで待ちます。') : (UI4 ? '光ったら ↓' : UI3 ? '刀が光ったら、下' : '相手の刀が来たら、下へはじいて弾きます。')); break;
       case 'parry': if (T.id === 'ippaku') say((UI3 ? 'もう少し遅く' : '弾きました。一拍は、もう少し遅く（当たるちょうどの時に）。'), 1.8); break;
-      case 'kuzushiMiss': say(ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。相手が打ってくる瞬間まで、構えたまま待ちます。') : ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら下へ。') : (UI3 ? '打たれる瞬間に' : '相手が打ってくる時に使います。')); break;
+      case 'kuzushiMiss': say(ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。相手が打ってくる瞬間まで、構えたまま待ちます。') : ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら下へ。') : (UI4 ? '斬られる瞬間に' : UI3 ? '打たれる瞬間に' : '相手が打ってくる時に使います。')); break;
       case 'iaigiriMiss': say((UI3 ? '遠い' : '遠すぎました。相手に近づいてから上へ。')); break;
-      case 'whiff': if (T.id === 'kiri' || T.id === 'issen' || T.id === 'kazenori') say(T.id === 'kazenori' ? (UI3 ? '届きません' : '届きませんでした。') : (UI3 ? '遠い' : '遠すぎました。弾いた直後に上へ。')); break;
-      case 'eblock': if (T.id === 'kiri' || T.id === 'mawari') say((UI3 ? '受けられた。弾いた直後に' : '受けられました。弾いた後の、相手がのけぞっている間に。')); break;
+      case 'whiff': if (T.id === 'kiri' || T.id === 'issen' || T.id === 'kazenori') say(T.id === 'kazenori' ? (UI4 ? '遠い' : UI3 ? '届きません' : '届きませんでした。') : (UI3 ? '遠い' : '遠すぎました。弾いた直後に上へ。')); break;
+      case 'eblock': if (T.id === 'kiri' || T.id === 'mawari') say((UI4 ? '弾いてから' : UI3 ? '受けられた。弾いた直後に' : '受けられました。弾いた後の、相手がのけぞっている間に。')); break;
       default: break;
     } });
 
