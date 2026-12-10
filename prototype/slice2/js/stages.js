@@ -167,6 +167,9 @@
   };
   const DEFS = { 1: STAGE1, 2: STAGE2, 3: STAGE3, 4: STAGE4 };
   DEFS[5] = STAGE5;   // ステージ5（docs/78 §37）。ステージ3・4と同じ表を触らないよう、別の行で足す
+  // 負けたらステージの 1 戦目から（オーナー、docs/01 2026-12-10、docs/134）：途中の区切り（組6・ボス前）をやめる。例外は有料の「続き」の品だけ（js/cont.js）。?rl=0 で前の [0, 5, 10]
+  const RL = Q.get('rl') !== '0';
+  if (RL) for (const n in DEFS) DEFS[n].restart = [0];
 
   // ───────────────────────── 難度曲線（docs/92 §5） ─────────────────────────
   // 目標の負け率（human bot、その戦いだけを切り出して 1 回。bot の腕は仮定）：導入 → 習熟 → 試練 → 解放（組10 で一度下げる）→ 谷 → ボス。
@@ -204,12 +207,12 @@
     return foe;
   };
   const ringDef = () => { const sets = []; for (let k = 0; k < RING.per * RING.layers; k++) sets.push({ foes: [ringFoe(k)] }); const boss = sets.pop().foes[0], restart = [];
-    for (let k = 0; k < sets.length; k += RING.per * RING.station) restart.push(k);
+    for (let k = 0; k < sets.length; k += RING.per * RING.station) if (!RL || !k) restart.push(k);   // エンドレスも 1 層目から（docs/134 §3。?rl=0 で前の 3 層ごとの駅）
     return { n: 1, id: 'ring', title: '環', ring: true, wind: { start: 1, perSet: 0, boss: 1 }, restart, sets, boss }; };
 
   // ───────────────────────── 口 ─────────────────────────
   const S = R.stages = {
-    defs: DEFS, max: 1, save: write,
+    defs: DEFS, max: 1, save: write, rl: RL, rlHeal: Q.get('rl') === 'heal',   // ?rl=heal：ボス戦で負けた時、1 挑戦に 1 回だけボス戦から（試し。docs/134 §7）
     progress: P, rec, ring: false, RING,
     saved: () => saveOk,
     cleared: (n) => !!P.cleared[n],

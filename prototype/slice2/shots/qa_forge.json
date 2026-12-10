@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀無銘むめい威力×1.00倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
+   "text": "刀無銘むめい威力500倒した時の玉鋼 ＋1持っている刀1/ 35刀戻る鍛冶場へ"
   },
   "back": true,
   "home": "home",
@@ -42,11 +42,11 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀黒鞘くろざや新しい刀威力×1.03今の刀より ＋0.03弾きやすい＋4%戻るこの刀にするもう一振り打つ玉鋼50",
+   "text": "名刀雪折ゆきおれ新しい刀威力565今の刀より ＋65斬りの崩し＋9%戻るこの刀にするもう 1 回玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
-    "もう一振り打つ玉鋼50"
+    "もう 1 回玉鋼50"
    ]
   },
   "spent": 50,
@@ -68,10 +68,10 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "戻るもう十振り打つ玉鋼400",
+   "text": "戻るもう 10 回玉鋼400",
    "btns": [
     "戻る",
-    "もう十振り打つ玉鋼400"
+    "もう 10 回玉鋼400"
    ]
   },
   "spent": 400,
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 9,
+   "own": 8,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,37 +105,32 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hayate",
+   "id": "kagerou",
    "tier": 1,
-   "name": "疾風",
-   "n": 1,
-   "togi": 0
+   "name": "陽炎",
+   "n": 2,
+   "togi": 1
   },
   "equipOk": true,
-  "eq": "hayate",
-  "heroSw": "hayate",
+  "eq": "kagerou",
+  "heroSw": "kagerou",
   "mods": {
-   "id": "hayate",
+   "id": "kagerou",
    "tier": 1,
-   "pow": 1.11,
-   "win": 1,
+   "pow": 1.1,
+   "win": 1.07,
    "par": 1,
    "dmg": 1,
-   "lab": {
-    "back": 1.1,
-    "kaze": 1.1,
-    "kuzushi": 1.1,
-    "iaigiri": 1.1
-   },
+   "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "waza",
-   "v": 0.1
+   "ab": "win",
+   "v": 0.07
   },
   "phase": "duel",
   "mode": "retreat",
-  "calls": 110,
-  "tris": 90707,
+  "calls": 112,
+  "tris": 94903,
   "ok": true,
   "errs": 0
  },
@@ -154,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "hayate:1"
+   "kogarashi:0"
   ],
-  "showSec": 4.67,
+  "showSec": 3.875,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -174,12 +169,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定嵐呼びあらしよび新しい刀威力×1.26今の刀より ＋0.26弾きやすい＋14%戻るこの刀にする",
+  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀威力645今の刀より ＋145倒した時の玉鋼＋10戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "arashiyobi"
+    "hyakkigiri"
    ],
    "btnShown": false,
    "noPick": true

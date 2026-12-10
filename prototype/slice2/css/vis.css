@@ -44,20 +44,58 @@
 /* 長押し：点がその場に置かれて溜まる（大きくなり、光が強まる）→ 走る */
 @keyframes kzSwHD{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(44px)}78%,100%{opacity:0;transform:translateY(44px)}}
 @keyframes kzSwHU{0%,18%{opacity:0;transform:scale(.6)}22%{opacity:1;transform:scale(.6)}54%{opacity:1;transform:scale(1.5);box-shadow:0 0 0 4px rgba(255,248,238,.5),0 0 22px rgba(255,248,238,1)}58%{transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(-44px)}78%,100%{opacity:0;transform:translateY(-44px)}}
-@media (prefers-reduced-motion:reduce){.kz-dojo .tile .sw i,.kz-dojo .tile .sw.lr::after{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.kz-dojo .tile .sw i,.kz-dojo .tile .sw.lr::after,.kz-learn .dj-sw .sw i,.kz-learn .dj-sw .sw.lr::after{animation:none;opacity:1}}
 /* 修練の場の上の印（統括：上の 1 行の文を消し、同じ点が走る印を出す。「いつ」は場の木人の動きで分かる） */
-#kzDojo .dj-sw{position:relative;width:96px;height:96px;margin-top:6px;border-radius:12px;background:rgba(var(--ink-rgb),.42);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.22)}
-#kzDojo .dj-sw .sw{position:absolute;left:50%;top:50%;width:0;height:0}
-#kzDojo .dj-sw .sw i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:1.34s linear infinite}
-#kzDojo .dj-sw .sw.d i{animation-name:kzSwD}#kzDojo .dj-sw .sw.u i{animation-name:kzSwU}#kzDojo .dj-sw .sw.lr i{animation-name:kzSwL}#kzDojo .dj-sw .sw.hd i{animation-name:kzSwHD}#kzDojo .dj-sw .sw.hu i{animation-name:kzSwHU}
-#kzDojo .dj-sw .sw.lr::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:kzSwR 1.34s linear infinite}
+#kzDojo .dj-sw,.kz-learn .dj-sw{position:relative;width:96px;height:96px;margin-top:6px;border-radius:12px;background:rgba(var(--ink-rgb),.42);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.22)}
+#kzDojo .dj-sw .sw,.kz-learn .dj-sw .sw{position:absolute;left:50%;top:50%;width:0;height:0}
+#kzDojo .dj-sw .sw i,.kz-learn .dj-sw .sw i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:1.34s linear infinite}
+#kzDojo .dj-sw .sw.d i,.kz-learn .dj-sw .sw.d i{animation-name:kzSwD}#kzDojo .dj-sw .sw.u i,.kz-learn .dj-sw .sw.u i{animation-name:kzSwU}#kzDojo .dj-sw .sw.lr i,.kz-learn .dj-sw .sw.lr i{animation-name:kzSwL}#kzDojo .dj-sw .sw.hd i,.kz-learn .dj-sw .sw.hd i{animation-name:kzSwHD}#kzDojo .dj-sw .sw.hu i,.kz-learn .dj-sw .sw.hu i{animation-name:kzSwHU}
+#kzDojo .dj-sw .sw.lr::after,.kz-learn .dj-sw .sw.lr::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:kzSwR 1.34s linear infinite}
 /* 尾（薄れる軌跡）：点の後ろ（来た側）に短く伸びる。ひと目で向きが読めるように */
-.kz-dojo .tile .sw i::after,#kzDojo .dj-sw .sw i::after,.kz-dojo .tile .sw.lr::before,#kzDojo .dj-sw .sw.lr::before{content:'';position:absolute;pointer-events:none}
-.kz-dojo .tile .sw.d i::after,#kzDojo .dj-sw .sw.d i::after,.kz-dojo .tile .sw.hd i::after,#kzDojo .dj-sw .sw.hd i::after{left:5px;bottom:12px;width:8px;height:34px;border-radius:4px;background:linear-gradient(0deg,rgba(255,248,238,.85),rgba(255,248,238,0))}
-.kz-dojo .tile .sw.u i::after,#kzDojo .dj-sw .sw.u i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hu i::after{left:5px;top:12px;width:8px;height:34px;border-radius:4px;background:linear-gradient(180deg,rgba(255,248,238,.85),rgba(255,248,238,0))}
-.kz-dojo .tile .sw.lr i::after,#kzDojo .dj-sw .sw.lr i::after{left:12px;top:5px;width:34px;height:8px;border-radius:4px;background:linear-gradient(270deg,rgba(255,248,238,0),rgba(255,248,238,.85) 0,rgba(255,248,238,0));background:linear-gradient(90deg,rgba(255,248,238,.85),rgba(255,248,238,0))}   /* 左へ走る点：尾は右（真ん中の側） */
-.kz-dojo .tile .sw.lr::before,#kzDojo .dj-sw .sw.lr::before{left:-36px;top:-4px;width:34px;height:8px;border-radius:4px;background:linear-gradient(270deg,rgba(255,248,238,.85),rgba(255,248,238,0));opacity:0;animation:kzSwRT 1.34s linear infinite}   /* 右へ走る点（::after）の尾：左側に */
+.kz-dojo .tile .sw i::after,#kzDojo .dj-sw .sw i::after,.kz-dojo .tile .sw.lr::before,#kzDojo .dj-sw .sw.lr::before,.kz-learn .dj-sw .sw i::after,.kz-learn .dj-sw .sw.lr::before{content:'';position:absolute;pointer-events:none}
+.kz-dojo .tile .sw.d i::after,#kzDojo .dj-sw .sw.d i::after,.kz-dojo .tile .sw.hd i::after,#kzDojo .dj-sw .sw.hd i::after,.kz-learn .dj-sw .sw.d i::after,.kz-learn .dj-sw .sw.hd i::after{left:5px;bottom:12px;width:8px;height:34px;border-radius:4px;background:linear-gradient(0deg,rgba(255,248,238,.85),rgba(255,248,238,0))}
+.kz-dojo .tile .sw.u i::after,#kzDojo .dj-sw .sw.u i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hu i::after,.kz-learn .dj-sw .sw.u i::after,.kz-learn .dj-sw .sw.hu i::after{left:5px;top:12px;width:8px;height:34px;border-radius:4px;background:linear-gradient(180deg,rgba(255,248,238,.85),rgba(255,248,238,0))}
+.kz-dojo .tile .sw.lr i::after,#kzDojo .dj-sw .sw.lr i::after,.kz-learn .dj-sw .sw.lr i::after{left:12px;top:5px;width:34px;height:8px;border-radius:4px;background:linear-gradient(270deg,rgba(255,248,238,0),rgba(255,248,238,.85) 0,rgba(255,248,238,0));background:linear-gradient(90deg,rgba(255,248,238,.85),rgba(255,248,238,0))}   /* 左へ走る点：尾は右（真ん中の側） */
+.kz-dojo .tile .sw.lr::before,#kzDojo .dj-sw .sw.lr::before,.kz-learn .dj-sw .sw.lr::before{left:-36px;top:-4px;width:34px;height:8px;border-radius:4px;background:linear-gradient(270deg,rgba(255,248,238,.85),rgba(255,248,238,0));opacity:0;animation:kzSwRT 1.34s linear infinite}   /* 右へ走る点（::after）の尾：左側に */
 @keyframes kzSwRT{0%,50%{opacity:0;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(46px)}76%,100%{opacity:0;transform:translateX(46px)}}
 /* 長押しの溜めの間は尾を出さない（走り出してから） */
-.kz-dojo .tile .sw.hd i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hd i::after,#kzDojo .dj-sw .sw.hu i::after{animation:kzTail 1.34s linear infinite}
+.kz-dojo .tile .sw.hd i::after,.kz-dojo .tile .sw.hu i::after,#kzDojo .dj-sw .sw.hd i::after,#kzDojo .dj-sw .sw.hu i::after,.kz-learn .dj-sw .sw.hd i::after,.kz-learn .dj-sw .sw.hu i::after{animation:kzTail 1.34s linear infinite}
 @keyframes kzTail{0%,56%{opacity:0}60%,100%{opacity:1}}
+
+/* 技を覚えた知らせ（クリアの画面、dojo.js）：名の下に、修練の場と同じ点が走る印。字は名だけ */
+.kz-learn .dj-sw{margin:6px 0 0 -12px;background:none;box-shadow:none}
+
+/* §3 主人公の画面（js/hero.js）：上に姿、真ん中に大きな数 3 つ、下に装備の刀の札。説明の文は書かない */
+.kz-home .stat button.lv{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.kz-hero .body{padding-right:var(--gutR)}
+/* 姿は遊びの 3D（カメラを寄せる）。画面の上は透かし、数と札の後ろだけ暗くする */
+.kz-hero .kz-veil{background:linear-gradient(180deg,rgba(var(--ink-rgb),0) 0%,rgba(var(--ink-rgb),0) 44%,rgba(var(--ink-rgb),.72) 58%,rgba(var(--ink-rgb),.92) 72%)}
+.kz-hero .fade{display:none}
+.kz-hero .fig{height:calc(48vh - var(--top))}   /* 主人公の足元（板）が数の上の縁に乗る高さ */
+.kz-hero .nums{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:10px;position:relative}
+.kz-hero .nums .n{display:flex;flex-direction:column;gap:2px}
+.kz-hero .nums .k{font-family:var(--f-got);font-size:var(--fs-sub,13px);letter-spacing:.1em;color:var(--t2)}
+.kz-hero .nums .num{font-family:var(--f-sys);font-weight:600;font-size:38px;line-height:1.05;color:var(--t1);text-shadow:0 1px 8px rgba(var(--ink-rgb),.8)}
+.kz-hero .nums .lv .num{color:var(--gold)}
+.kz-hero .nums .pw .num{color:var(--gold)}
+.kz-hero .nums .g{display:block;height:4px;margin-top:6px;border-radius:2px;background:rgba(var(--paper-rgb),.22);overflow:hidden}
+.kz-hero .nums .g i{display:block;height:100%;background:var(--gold);transform-origin:0 50%}
+.kz-hero .swd{display:block;width:100%;margin-top:14px;padding:8px 14px 12px;border:1px solid rgba(var(--paper-rgb),.3);border-radius:var(--btn-r,10px);background:rgba(var(--ink-rgb),.4);text-align:left;color:var(--t1)}
+.kz-hero .swd canvas{display:block;margin:0 auto 4px}
+.kz-hero .swd .tx{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.kz-hero .swd .tier{font-family:var(--f-got);font-size:var(--fs-sub,13px);color:var(--t2);letter-spacing:.08em}
+.kz-hero .swd .nm{font-family:var(--f-min);font-size:var(--fs-main,22px);letter-spacing:.14em}
+.kz-hero .swd .tg{font-family:var(--f-got);font-size:var(--fs-sub,13px);color:var(--gold)}
+.kz-hero .swd .ab{flex-basis:100%;font-family:var(--f-got);font-size:var(--fs-sub,13px);color:var(--t2)}
+.kz-hero .swd .ab b{margin-left:8px;font-family:var(--f-sys);font-size:var(--fs-body,15px);font-weight:600;color:var(--t1)}
+.kz-hero .swd.t3,.kz-hero .swd.t4{border-color:rgba(var(--gold-rgb),.6)}
+.kz-hero .swd.down{filter:brightness(1.1)}
+/* 体力のゲージ：100（Lv 1）から始まり、160（Lv 60）で満ちる。左の端に「始まり」の印（0 からでない事を形で） */
+.kz-hero .nums .g.from{position:relative;overflow:visible}
+.kz-hero .nums .g.from::before{content:'';position:absolute;left:0;top:-3px;width:2px;height:10px;border-radius:1px;background:var(--t1)}
+.kz-hero .nums .g.from i{background:var(--t1)}
+/* 入口が押せる事を見せる：Lv の右に小さな印（›ではなく、金の点）。ホームの主人公の上の押せる所（見えない、触れる所は 44 以上） */
+.kz-home .stat button.lv::after{content:'';position:absolute;right:-12px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(var(--gold-rgb),.9)}
+.kz-home .hero-hit{position:absolute;padding:0;border:0;background:none;-webkit-tap-highlight-color:transparent}
+.kz-home .hero-hit.down{background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--gold-rgb),.16),rgba(var(--gold-rgb),0))}
+#kzDojo .dj-tag:empty{display:none}

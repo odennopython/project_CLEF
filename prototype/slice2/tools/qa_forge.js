@@ -39,12 +39,12 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const tickBack = await p.evaluate(() => { const L = window.__slice, f0 = L.info && L.info.frame; L.tick(1 / 60, true); return !!L.info; });
     const spent = s0.tama - s1.tama, got = s1.ownN - s0.ownN;
     log(k, { showOn, res, spent, got, closed, after: s2, tickBack, ok: showOn && !!res && spent === (await p.evaluate((n) => { const R = window.RIDE.forge.RULE; return n === 10 ? R.ten : R.one; }, n)) && got === n && !s2.show && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
-  await forge('forge_1', '^一振り打つ', 1);
-  await forge('forge_10', '^十振り打つ', 10);
+  await forge('forge_1', '^(1 回打つ|一振り打つ)', 1);
+  await forge('forge_10', '^(10 回打つ|十振り打つ)', 10);
   await step('forge_poor', async () => { await p.evaluate(() => { const R = window.RIDE; R.meta.spend(R.meta.tama(), 'qa'); }); const s0 = await st(p);
     if (s0.home === 'home') { await clickText(p, '鍛冶場', '.kz-home'); await p.waitForTimeout(900); }
     const txt = await p.evaluate(() => { const s = document.querySelector('.kz-sheet:not(.out)'); return s ? s.textContent.replace(/\s+/g, ' ').match(/玉鋼があと[^。]*/g) : null; });
-    await clickText(p, '^一振り打つ', '.kz-sheet:not(.out)'); await p.waitForTimeout(800); const s1 = await st(p);
+    await clickText(p, '^(1 回打つ|一振り打つ)', '.kz-sheet:not(.out)'); await p.waitForTimeout(800); const s1 = await st(p);
     const shopped = await p.evaluate(() => !!document.querySelector('.mt-shop:not(.out)'));
     log('forge_poor', { tama: s0.tama, need: txt, show: s1.show, own: [s0.ownN, s1.ownN], shopOpened: shopped, ok: !s1.show && s1.ownN === s0.ownN && s1.tama === 0 && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   const ownList = await p.evaluate(() => window.RIDE.swords.owned());

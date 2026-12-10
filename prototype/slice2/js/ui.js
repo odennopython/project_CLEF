@@ -125,7 +125,7 @@
   // 倒れた：言葉なし。0.5 秒後から 1.1 秒かけて暗くなり、0.7 秒後から触れたらすぐその戦いの始めへ（combat.js の retry）。触れなければ、暗い中で輪が待つ
   //   2026-12-07（docs/100 §5）：home.js に負けの流れ（暗転 → 一字「散」→ 記録の一枚）があれば、それに任せる（ここの暗転と輪は出さない）。V.defCb は検査の道具の waiting() のために残す
   UI.defeat = (cb) => { V.defAt = T(); V.defCb = cb; V.defOut = -9;
-    if (R.home && R.home.lose) { V.defHome = true; R.home.lose({ onRetry: () => { V.defCb = null; V.defHome = false; V.defOut = -9; dropShim(); if (cb.onRetry) cb.onRetry(); } });
+    if (R.home && R.home.lose) { V.defHome = true; R.home.lose({ onRetry: (cont) => { V.defCb = null; V.defHome = false; V.defOut = -9; dropShim(); if (cb.onRetry) cb.onRetry(cont === true); } });   // cont：続きの品（docs/134）
       if (!shim) { shim = el('res'); shim.style.display = 'none'; shim._go = () => UI.go(); } UI._resAt = V.defAt; return; }
     dark.style.display = 'block'; if (R.home && R.home.defeatShown) R.home.defeatShown();
     if (!shim) { shim = el('res'); shim.style.display = 'none'; shim._go = () => UI.go(); } UI._resAt = V.defAt; };   // shim＝検査の道具（#ui .res の _go を呼ぶ）のための見えない口。画面には何も出さない

@@ -1,0 +1,42 @@
+// 効果の前後比べ（docs/132）：同じ種（模擬は種で決まる）で、弾き・相手の振り・主人公の斬り・とどめの同じ瞬間を撮る。
+//   node tools/fx132_shot.js <出力ディレクトリ> <足す query（例 fx2=0）> [seed=7]
+//   出力：<出力>/<場面>_<i>.png（390×844）と frames.json。並べ絵は tools/fx132_sheet.py で作る。
+const { open, launch } = require('./harness'), fs = require('fs'), path = require('path');
+const [OUT, ADD = '', SEED = '7'] = process.argv.slice(2); fs.mkdirSync(OUT, { recursive: true });
+// 場面ごとの撮る時刻（出来事からのコマ数、60fps）
+const PLAN = { parry: [0, 2, 5, 10], eswing: [-9, -5, -2, 0], cut: [-8, -3, 0, 6], kill: (process.env.KILL || '0,4,9,16').split(',').map(Number) };
+(async () => {
+  const b = await launch();
+  const { p, errs } = await open(b, 390, 844, +(process.env.DPR || 1), `autostart&bot=${process.env.BOT || 'human'}&seed=${SEED}&fresh&q=high&noteach${ADD ? '&' + ADD : ''}`);
+  const r = await p.evaluate(async (PLAN) => {
+    const L = window.__slice, cv = L.renderer.domElement, out = {}, ring = [], need = new Set(Object.keys(PLAN)); let ev = [], at = {}, killAsked = 0, t = 0; const pk = { calls: 0, tris: 0 };
+    L.R.bus.on('k', (e) => { if (e) ev.push(e); });
+    { const t0 = L.fx.trailStart; L.fx.trailStart = function (...x) { if (x[5] && x[5].hot) ev.push({ type: 'killcut' }); return t0.apply(this, x); }; }   // とどめの刃が抜けたコマ（present.js の issenCut）
+    const grab = () => cv.toDataURL('image/png');
+    for (let i = 0; i < 60 * 120 && need.size; i++) {
+      const S = L.R.combat.sim(); ev.length = 0;
+      const a = S && S.action, eWin = S && S.mode === 'attack' && a && !a.resolved && a.T - S.gt < 0.25;
+      const busy = (S && S.pa) || eWin || Object.keys(at).length;
+      L.tick(1 / 60, !!busy); t++; if (busy && L.info) { pk.calls = Math.max(pk.calls, L.info.calls); pk.tris = Math.max(pk.tris, L.info.tris); }
+      if (busy) { ring.push({ i: t, d: grab() }); if (ring.length > 12) ring.shift(); } else ring.length = 0;
+      // 相手の振り：着弾の瞬間（a.T）を 0 とする
+      if (need.has('eswing') && eWin && a.T - S.gt <= 1 / 60 && !at.eswing) { at.eswing = t; }
+      for (const e of ev) {
+        if (e.type === 'parry' && need.has('parry') && !at.parry) at.parry = t;
+        if (e.type === 'cut' && !e.ward && need.has('cut') && !at.cut) at.cut = t;
+        if (e.type === 'killcut' && need.has('kill') && !at.kill) at.kill = t;
+      }
+      for (const k of Object.keys(at)) { const offs = PLAN[k], got = out[k] = out[k] || [];
+        for (const o of offs) { if (got.some((g) => g.o === o)) continue; const want = at[k] + o; if (want <= t) { const f = ring.find((x) => x.i === want) || ring[ring.length - 1]; got.push({ o, d: f ? f.d : grab() }); } }
+        if (got.length >= offs.length) { delete at[k]; need.delete(k); } }
+      // 弾きと斬りが撮れたら、とどめを呼ぶ
+      if (need.has('kill') && !need.has('parry') && !need.has('cut') && !at.kill && S && S.devKill && t - killAsked > 90) { if (S.devKill()) killAsked = t; }
+    }
+    return { out, miss: [...need], pk, fx2: L.fx2 && L.fx2.stat };
+  }, PLAN);
+  const frames = {};
+  for (const [k, arr] of Object.entries(r.out)) { arr.sort((x, y) => x.o - y.o); frames[k] = arr.map((x, i) => { const f = path.join(OUT, `${k}_${i}.png`); fs.writeFileSync(f, Buffer.from(x.d.split(',')[1], 'base64')); return { f, o: x.o }; }); }
+  fs.writeFileSync(path.join(OUT, 'frames.json'), JSON.stringify({ frames, miss: r.miss, pk: r.pk, fx2: r.fx2, errs }, null, 1));
+  console.log(JSON.stringify({ pk: r.pk, fx2: r.fx2, miss: r.miss, n: Object.fromEntries(Object.entries(frames).map(([k, v]) => [k, v.length])), errs: errs.slice(0, 6) }));
+  await b.close();
+})();
