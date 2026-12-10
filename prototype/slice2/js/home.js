@@ -288,19 +288,22 @@
       const segs = keys.map((k, i) => { const b = bands[k]; return { k, top: b.offsetTop, h: b.offsetHeight, x: W * (i % 2 ? 0.3 : 0.64) }; });
       const A = segs.map((g) => [g.top + g.h * 0.5, g.x]).reverse(); A.unshift([H, A[0][1]]); A.push([0, W * 0.5]);   // [y, x]、y が大きい（下）から
       const xAt = (y) => { for (let i = 1; i < A.length; i++) { const [ya, xa] = A[i - 1], [yb, xb] = A[i]; if (y <= ya && y >= yb) { const u = (ya - y) / Math.max(1, ya - yb), e = u * u * (3 - 2 * u); return xa + (xb - xa) * e; } } return W * 0.5; };
-      const firstLock = segs.slice().reverse().find((g) => !unlocked(g.k)), lockY = firstLock ? firstLock.top + firstLock.h : -1;
       const line = (y0, y1) => { let d = ''; for (let y = y0; y >= y1; y -= 5) d += (d ? 'L' : 'M') + xAt(y).toFixed(1) + ' ' + y.toFixed(1); return d; };
       const top0 = segs[0].top + segs[0].h * 0.5;
-      mk('path', { d: line(H, top0), class: 'r0' });
-      mk('path', { d: line(H, Math.max(lockY, top0)), class: 'r1' });
-      if (lockY > 0) mk('path', { d: line(lockY, top0), class: 'r2', 'stroke-dasharray': '2 7' });
+      mk('path', { d: line(H, top0), class: 'r0' });   // 道の下地（細い）
       me.hidden = true;
-      segs.forEach((g) => { if (g.k === 'ring') return; const k = g.k, lk = !unlocked(k), cl = S && S.cleared(k), st = S && S.progress.st[k], m = cl ? 11 : st ? st.maxSet | 0 : 0, reach = lk ? [] : reachedCps(k), y0 = g.top + g.h * 0.84, y1 = g.top + g.h * 0.16, big = String(k) === String(sel);
-        for (let i = 0; i < 11; i++) { const y = y0 + (y1 - y0) * (i / 10), x = xAt(y), done = !lk && (cl || i < m - 1), boss = i === 10;
-          if (boss) mk('rect', { x: x - 6.5, y: y - 6.5, width: 13, height: 13, transform: `rotate(45 ${x} ${y})`, class: 'boss' + (done ? ' on' : '') + (lk ? ' lk' : '') });
-          else mk('circle', { cx: x, cy: y, r: done ? (big ? 5 : 4) : (big ? 4 : 3.2), class: 'nd' + (done ? ' on' : '') + (lk ? ' lk' : '') });
-          if (!lk && big && reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); }
-          if (k === curN() && !cl && i === Math.max(0, m - 1)) { me.style.left = x + 'px'; me.style.top = y + 'px'; me.hidden = false; } } }); };
+      // 統括の判定 2 回目：節を全部並べると路線図に戻る。細かい 11 の節は選んだ帯の中だけ。ほかの帯は、道の上の金の長さ（済んだ割合）とボスの菱形だけ
+      segs.forEach((g, gi) => { const k = g.k, lk = !unlocked(k), below = segs[gi + 1], yb = below ? below.top + below.h * 0.5 : H, yt = g.top + g.h * 0.5;   // この帯の道の区間：下の帯の真ん中 → この帯の真ん中
+        if (k === 'ring') { mk('path', { d: line(yb, yt), class: lk ? 'r2' : 'r1' }); return; }
+        const cl = S && S.cleared(k), st = S && S.progress.st[k], m = cl ? 11 : st ? st.maxSet | 0 : 0, frac = lk ? 0 : cl ? 1 : Math.max(0, (m - 1) / 10), big = String(k) === String(sel);
+        if (lk) mk('path', { d: line(yb, yt), class: 'r2' }); else { if (frac > 0) mk('path', { d: line(yb, yb + (yt - yb) * frac), class: 'r1' }); if (frac < 1) mk('path', { d: line(yb + (yt - yb) * frac, yt), class: 'r3' }); }
+        mk('rect', { x: xAt(yt) - 6, y: yt - 6, width: 12, height: 12, transform: `rotate(45 ${xAt(yt)} ${yt})`, class: 'boss' + (cl ? ' on' : '') + (lk ? ' lk' : '') });
+        if (!big || lk) return;
+        const reach = reachedCps(k), y0 = g.top + g.h * 0.88, y1 = yt;
+        for (let i = 0; i < 10; i++) { const y = y0 + (y1 - y0) * (i / 10), x = xAt(y), done = cl || i < m - 1;
+          mk('circle', { cx: x, cy: y, r: done ? 4.4 : 3.6, class: 'nd' + (done ? ' on' : '') });
+          if (reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); } }
+        if (k === curN() && !cl) { const i = Math.max(0, m - 1), y = y0 + (y1 - y0) * (i / 10); me.style.left = xAt(y) + 'px'; me.style.top = y + 'px'; me.hidden = false; } }); };
     const drawInfo = () => { const k = sel; const reach = k === 'ring' ? [0] : reachedCps(k), cl = k !== 'ring' && S && S.cleared(k); if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
       info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + k}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
     const center = (k, smooth) => { const b = bands[k]; if (!b) return; const y = b.offsetTop + b.offsetHeight / 2 - (sc.clientHeight - 150) / 2; sc.scrollTo({ top: Math.max(0, y), behavior: smooth && !REDUCE ? 'smooth' : 'auto' }); };
