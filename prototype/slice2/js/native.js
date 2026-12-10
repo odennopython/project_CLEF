@@ -282,7 +282,7 @@ function weaponUV(g, grip) {
     for (let j = i; j < i + 3; j++) { const t = Math.max(0, Math.min(1, (fwd ? uv[j * 2] - xg : xg - uv[j * 2]) / Lf)); crk[j * 4] = e2.x * side * Lf; crk[j * 4 + 1] = e2.y * side * Lf; crk[j * 4 + 2] = e2.z * side * Lf; crk[j * 4 + 3] = side * (t + 1e-3); } }
   return { uv: new THREE.BufferAttribute(uv, 2), crk: new THREE.BufferAttribute(crk, 4) };
 }
-function buildGear(vrm, root, rig, opt, cm) {
+async function buildGear(vrm, root, rig, opt, cm, brk = () => null) {   // brk：先に作る相手は大きな手順の間でコマへ戻す（docs/127）
   const info = {}, s = rig.s, H = vrm.humanoid; root.updateMatrixWorld(true);
   const prims = []; vrm.scene.traverse((o) => { if (o.isSkinnedMesh) prims.push(o); });
   const skel = prims[0].skeleton, bindM = prims[0].bindMatrix, parent = prims[0].parent;
@@ -291,20 +291,21 @@ function buildGear(vrm, root, rig, opt, cm) {
   // 相手の小物（猫足のフード）は髪の形から作る：rivals.js の prep・gearFn へ、nagi.js と同じ形の parts を渡す
   const parts = prims.map((m) => { const mat = Array.isArray(m.material) ? m.material[0] : m.material, g = m.geometry, P = g.attributes.position, n = P.count, pos = new Float32Array(n * 3), tp = V();
     const mw = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(m.matrixWorld);
-    for (let i = 0; i < n; i++) { tp.fromBufferAttribute(P, i).applyMatrix4(mw); pos[i * 3] = tp.x; pos[i * 3 + 1] = tp.y; pos[i * 3 + 2] = tp.z; }
+    if (P.isInterleavedBufferAttribute || P.normalized || P.itemSize !== 3 || !(P.array instanceof Float32Array)) { for (let i = 0; i < n; i++) { tp.fromBufferAttribute(P, i).applyMatrix4(mw); pos[i * 3] = tp.x; pos[i * 3 + 1] = tp.y; pos[i * 3 + 2] = tp.z; } }
+    else { const A = P.array, e = mw.elements; for (let i = 0, k = 0; i < n; i++, k += 3) { const x = A[k], y = A[k + 1], z = A[k + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); pos[k] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[k + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[k + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; } }   // docs/127：Vector3.applyMatrix4 と同じ式・同じ順（結果は同じ）を、頂点ごとの呼び出し無しで
     return { m, mat, name: mat.name || '', kind: kindOf(mat.name || ''), mpos: pos, idx: Array.from(g.index.array), n, face: !!(g.morphAttributes.position && g.morphAttributes.position.length) }; });
   const gear = [], add = (geo, color, bone, line = 1, kind = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; if (kind === 5 || kind === 7) { const w = weaponUV(g, R[bone]); g.setAttribute('uv', w.uv); g.setAttribute('aCrk', w.crk); } gear.push({ geo: g, color: lin(color), bone, line, kind }); };   // 得物（5 刃・7 棒）は崩れの割れ方の座標を焼く（shade.js の USE_CRK）
   const place = (geo, pos, q) => { geo.applyMatrix4(new THREE.Matrix4().compose(pos, q || new THREE.Quaternion(), V(1, 1, 1))); return geo; };
   const qTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to.clone().normalize());
   // 装い（wear.js）：服の下の肌を「下の服」として上衣の材質で描く。見本の下衣は外す。体に残すのは手・首・足先だけ
-  const WP = opt.wear ? wearPrep({ parts, R, s }) : null;
+  await brk(); const WP = opt.wear ? wearPrep({ parts, R, s }) : null;
   if (WP) { const { body, tops, bots } = WP; body.idx = WP.keep; body.m.geometry = withIndex(body.m.geometry, WP.keep, body.m.material); tops.idx = WP.suit; tops.m.geometry = withIndex(tops.m.geometry, WP.suit, tops.m.material); tops.kind = 0;
     if (bots) { bots.m.removeFromParent(); bots.idx = []; parts.splice(parts.indexOf(bots), 1); const k = prims.indexOf(bots.m); if (k > 0) prims.splice(k, 1); }
-    const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s, 512, opt.legG == null ? 255 : opt.legG, opt.bodyK || 1, opt.grime || 0.55, opt.grime ? 'hero' : 'rival'), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true;
+    await brk(); const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s, 512, opt.legG == null ? 255 : opt.legG, opt.bodyK || 1, opt.grime || 0.55, opt.grime ? 'hero' : 'rival'), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true;
     for (const m of (Array.isArray(tops.m.material) ? tops.m.material : [tops.m.material])) { m.userData.nlWear = true; m.map = tx; m.shadeMultiplyTexture = tx; for (const k of ['normalMap', 'emissiveMap', 'matcapTexture', 'rimMultiplyTexture', 'shadingShiftTexture', 'uvAnimationMaskTexture']) if (m[k]) m[k] = null;
       const u = m.uniforms || {}; for (const k of ['litFactor', 'shadeColorFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(1, 1, 1); for (const k of ['emissive', 'parametricRimColorFactor', 'matcapFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(0, 0, 0); m.alphaTest = 0; m.needsUpdate = true; }
     info.wear = { m: WP.m, suitTris: WP.suit.length / 3, tex: tx, hair: parts.filter((p) => p.kind === 3).map((p) => p.mpos) }; }
-  if (opt.prep) opt.prep({ parts, R, s, info });
+  await brk(); if (opt.prep) opt.prep({ parts, R, s, info }); await brk();
   if (!opt.noKatana) { // 刀：右手（nagi.js と同じ形・位置）
     const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), rings = [], N = 14, Lb = 0.74 * s;
     // 切先：最後の 1 段（刃の長さの 1/14）だけを 3 段に割る（docs/126 §12。寄りで見える段をなくす）。棟はほぼまっすぐ切先まで通し、刃の側だけが丸く上がる（ふくら）
@@ -339,10 +340,11 @@ export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
   await loadHullBake(key);   // 焼いた線の殻（docs/121 A-17。無ければ起動の中で作る）
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
-  const gear = buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1 } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
+  const brk = () => (o.slice ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、大きな手順の間でコマへ戻す
+  await brk(); const gear = await buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1 } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm, brk);
   const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
-  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
-  const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
+  await brk(); const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
+  await brk(); const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
   applyDye(NU, hero ? 'hero' : role, null, sp); dyeMirror(mirM, NU);

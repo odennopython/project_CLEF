@@ -1,0 +1,284 @@
+{
+ "q": "",
+ "cpu": 4,
+ "raf": {
+  "n": 1000,
+  "med": 16.7,
+  "p95": 50,
+  "p99": 83.4,
+  "max": 633.3
+ },
+ "long": {
+  "n50": 27,
+  "n100": 2,
+  "max": 124,
+  "sum": 1723
+ },
+ "list": [
+  {
+   "at": "open",
+   "ms": 124,
+   "top": [
+    "build ← build:145@audio.js ← A.unlock:698@audio.js ← first:719@audio.js ×24",
+    "sheet ← sheet:79@forge.js ← openForge:304@forge.js ← onOpen:681@forge.js ×10",
+    "draw ← draw:318@forge.js ← openForge:304@forge.js ← onOpen:681@forge.js ×8",
+    "hearth ← hearth:229@forge.js ← paint:317@forge.js ← draw:318@forge.js ×4"
+   ]
+  },
+  {
+   "at": "open",
+   "ms": 111,
+   "top": [
+    "anon ← anon:136@audio.js ×70"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 92,
+   "top": [
+    "scale ← cvs:98@forge.js ← rowCv:151@forge.js ← anon:644@forge.js ×3",
+    "hamonF ← hamonF:280@swords.js ← drawSword:311@swords.js ← anon:151@forge.js ×3",
+    "anon ← anon:151@forge.js ← cvs:98@forge.js ← rowCv:151@forge.js ×3",
+    "drawSword ← drawSword:311@swords.js ← anon:151@forge.js ← cvs:98@forge.js ×3"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 70,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "fillRect ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "clamp ← clamp:12@swords.js ← drawSword:311@swords.js ← draw:467@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 68,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "save ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "requestAnimationFrame ← spTick:67@home.js ×1",
+    "rgba ← rgba:376@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 66,
+   "top": [
+    "rgba ← rgba:376@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "save ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "rgba ← rgba:376@forge.js ← anvil:438@forge.js ← draw:467@forge.js ×1",
+    "fillRect ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 64,
+   "top": [
+    "rgba ← rgba:376@forge.js ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "requestAnimationFrame ← spTick:67@home.js ×1",
+    "requestAnimationFrame ×1",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 63,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×6",
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "rgba ← rgba:376@forge.js ← anvil:438@forge.js ← draw:467@forge.js ×1",
+    "addColorStop ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 63,
+   "top": [
+    "spTick ← spTick:67@home.js ×2",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "rgba ← rgba:376@forge.js ← anvil:438@forge.js ← draw:467@forge.js ×1",
+    "hamonF ← hamonF:280@swords.js ← drawSword:311@swords.js ← draw:467@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 63,
+   "top": [
+    "timeNow ← timeNow:407@forge.js ← frame:411@forge.js ×1",
+    "addColorStop ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "rgba ← rgba:376@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 61,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×3",
+    "hrand ← hrand:377@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "hrand ← hrand:377@forge.js ← frame:411@forge.js ×1",
+    "anon ← anon:375@forge.js ← cmix:375@forge.js ← anvil:438@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 60,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "fillRect ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "rgba ← rgba:376@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "addColorStop ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 59,
+   "top": [
+    "f ×1",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "save ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 58,
+   "top": [
+    "drawSword ← drawSword:311@swords.js ← stage:189@forge.js ← revealScene:526@forge.js ×3",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "clip ← drawSword:311@swords.js ← stage:189@forge.js ← revealScene:526@forge.js ×1",
+    "anon ← anon:342@swords.js ← drawSword:311@swords.js ← stage:189@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 58,
+   "top": [
+    "frame ← frame:411@forge.js ×2",
+    "cmix ← cmix:375@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "save ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 57,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "anon ← anon:375@forge.js ← cmix:375@forge.js ← anvil:438@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← stage:189@forge.js ← revealScene:526@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 57,
+   "top": [
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 56,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "cmix ← cmix:375@forge.js ← anvil:438@forge.js ← draw:467@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "fillRect ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 55,
+   "top": [
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "createLinearGradient ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 54,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×4",
+    "cmix ← cmix:375@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "closePath ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "lineTo ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 54,
+   "top": [
+    "sfxAt ← sfxAt:410@forge.js ← frame:411@forge.js ×2",
+    "addColorStop ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "rgba ← rgba:376@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "fillRect ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 52,
+   "top": [
+    "save ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "fillRect ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 52,
+   "top": [
+    "spTick ← spTick:67@home.js ×1",
+    "timeNow ← timeNow:407@forge.js ← frame:411@forge.js ×1",
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "lineTo ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 52,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "spTick ← spTick:67@home.js ×1",
+    "requestAnimationFrame ← spTick:67@home.js ×1",
+    "addColorStop ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 52,
+   "top": [
+    "spTick ← spTick:67@home.js ×1",
+    "frame ← frame:411@forge.js ×1",
+    "hrand ← hrand:377@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "createRadialGradient ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 51,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×5",
+    "anvil ← anvil:438@forge.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "drawSword ← drawSword:311@swords.js ← draw:467@forge.js ← frame:411@forge.js ×1",
+    "lineTo ← path:322@swords.js ← drawSword:311@swords.js ← draw:467@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 51,
+   "top": [
+    "draw ← draw:467@forge.js ← frame:411@forge.js ×2",
+    "hexRGB ← hexRGB:374@forge.js ← rgba:376@forge.js ← draw:467@forge.js ×1",
+    "P0 ← P0:314@swords.js ← drawSword:311@swords.js ← draw:467@forge.js ×1",
+    "fillRect ← draw:467@forge.js ← frame:411@forge.js ×1"
+   ]
+  }
+ ],
+ "errs": []
+}

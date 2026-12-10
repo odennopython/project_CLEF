@@ -7,6 +7,7 @@
 // 座標：模擬 (x, z) → 乗り物の座標 (x, y, −z)。
 import * as THREE from 'three';
 import { NOON, U as MU0 } from './mat.js';
+const PRUNE = !(typeof location !== 'undefined' && /[?&]perf=0\b/.test(location.search));   // docs/127：寄せの画の候補の枝切り
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180;
 
@@ -69,14 +70,16 @@ export function makeCam(camera, ride, o = {}) {
   const occSync = () => { if (!OCC.tried) { const L = window.__slice; if (L && L.world) OCC.build(L.world); } OCC.rz = ride.position.z; OCC.v = (R.roll && isFinite(R.roll.v)) ? R.roll.v : 0; };
   // 1 つの画の点（小さいほど良い）。sh(tau)＝{ pos, look, fov }、subj(tau)＝[{ x, z, w（重み）, h（頭の高さ。既定 1.66m、倒れた体は低く） }]。線は胸（h×0.68）と頭（h×0.97）へ、画面の内は頭と足で見る
   const RULE = [1 / 3, 2 / 3];
-  C.score = (sh, subj, taus, base) => { let s = 0; const why = {}; const add = (k, v) => { s += v; why[k] = (why[k] || 0) + v; };
-    for (const tau of taus) { const c = sh(tau), P = c.pos, ppl = subj(tau);
+  // cut（docs/127 P1）：足す点はどれも 0 以上で、base は最後に足す。途中の点＋base がすでに cut（今の一番）以上なら、この候補は選ばれない＝そこで打ち切る（選ぶ画は同じ）。?perf=0 で前
+  C.score = (sh, subj, taus, base, cut) => { let s = 0; const why = {}; const add = (k, v) => { s += v; why[k] = (why[k] || 0) + v; }, over = () => cut !== undefined && s + (base || 0) >= cut;
+    for (const tau of taus) { if (over()) return { s: Infinity, why, cut: true }; const c = sh(tau), P = c.pos, ppl = subj(tau);
       if (OCC.inside(P[0], P[1], P[2], tau)) add('inBox', 120);
       if (Math.abs(P[0]) > 4.5) add('xOut', 25 * (Math.abs(P[0]) - 4.5));
       if (P[1] < 0.35) add('low', 40);
       { const lx = c.look[0] - P[0], ly = c.look[1] - P[1], lz = c.look[2] - P[2], ll = Math.hypot(lx, ly, lz) || 1, hw = Math.atan(Math.tan(c.fov * DEG / 2) * 0.46) * 0.8;   // 画の手前（0.7・1.5m）に物：柱・軒・壁が画の一面を塞ぐ
         for (const a of [-hw, 0, hw]) { const ca = Math.cos(a), sa = Math.sin(a), dx = (lx * ca + lz * sa) / ll, dz = (-lx * sa + lz * ca) / ll; for (const d of [0.7, 1.5]) if (OCC.at(P[0] + dx * d, P[1] + ly / ll * d, P[2] + dz * d, tau, 0.05)) add('near', 12); } }
       for (const q of ppl) { const top = q.h || 1.66; for (const y of [top * 0.68, top * 0.97]) { if (OCC.seg(P[0], P[1], P[2], q.x, y, q.z, tau) < 2) add('hit', 30 * q.w); } }
+      if (over()) return { s: Infinity, why, cut: true };
       { const lx = c.look[0] - P[0], ly = c.look[1] - P[1], lz = c.look[2] - P[2], ll = Math.hypot(lx, ly, lz) || 1, hw = Math.atan(Math.tan(c.fov * DEG / 2) * 0.46) * 0.7, R0 = ll + 6;   // 奥の壁：二人のすぐ後ろ（3.5m 以内）に壁が立つと、画のほぼ全面が壁になる（統括の監査 2026-12-07、f60 の t10・t36）
         const vh = Math.tan(c.fov * DEG / 2); let wn = 0, wa = 0; for (const a of [-hw, 0, hw]) for (const up of [-0.3 * vh, 0.2 * vh, 0.6 * vh, 0.95 * vh]) { const ca = Math.cos(a), sa = Math.sin(a), dx = (lx * ca + lz * sa) / ll, dz = (-lx * sa + lz * ca) / ll, dy = ly / ll + up; const u = OCC.seg(P[0], P[1], P[2], P[0] + dx * R0, P[1] + dy * R0, P[2] + dz * R0, tau, 0); wa++; if (u < 2 && u * R0 < ll + 3.5) wn++; }
         const wf = wn / wa; if (wf > 0.25) add('wall', 8 * wf); if (wf > 0.4) add('wall40', 40 + 60 * (wf - 0.4)); }   /* 画の 3×4 の線のうち、二人の 3.5m 奥までに物がある割合＝壁の割合。40% を超える候補は捨てる（docs/98 P） */
@@ -97,7 +100,7 @@ export function makeCam(camera, ride, o = {}) {
     return { s, why }; };
   // 候補から選ぶ。返り値：{ c（候補）, s（点）, why }。候補が全部だめ（点 ≥ 100）でも最も良い物を返す（stat.kcBad に数える）
   C.pick = (cands, mk, subj, taus) => { occSync(); vc.copy(camera, false); let best = null;
-    for (const c of cands) { const r = C.score((tau) => mk(c, tau), subj, taus, c.base || 0); if (!best || r.s < best.s) best = { c, s: r.s, why: r.why }; }
+    for (const c of cands) { const r = C.score((tau) => mk(c, tau), subj, taus, c.base || 0, PRUNE && best ? best.s : undefined); if (!best || r.s < best.s) best = { c, s: r.s, why: r.why }; }
     C.stat.kcN++; if (best && best.s >= 100) C.stat.kcBad++; C.stat.kc = best ? { s: +best.s.toFixed(1), why: best.why, c: Object.assign({}, best.c, { base: undefined }), occ: OCC.ok, occMs: OCC.ms } : null; return best; };
   // 候補の組：f を回す角（°）× 肩の左右 × 高さの足し × 距離の倍率。元の設計（0°・元の左右・+0・×1）を最も安く
   const ROT = [0, 20, -20, 40, -40, 60, -60, 80, -80, 180];

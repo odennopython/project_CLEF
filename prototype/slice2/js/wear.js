@@ -22,7 +22,8 @@ let GW = null, gwId = 0; const gwWait = new Map();
 function grimeWork(D, TWp, THp, H0, py, s, k, sd, row, col, hy) {
   if (GW === false) return Promise.resolve(null);
   try { if (!GW) { GW = new Worker(new URL('./grime_worker.js', import.meta.url), { type: 'module' }); GW.onmessage = (ev) => { const m = ev.data, f = gwWait.get(m.id); if (f) { gwWait.delete(m.id); f(m.err ? null : new Uint8ClampedArray(m.D)); } }; GW.onerror = () => { GW = false; for (const f of gwWait.values()) f(null); gwWait.clear(); }; } } catch (e) { GW = false; return Promise.resolve(null); }
-  const id = ++gwId, cp = D.slice(); return new Promise((res) => { gwWait.set(id, res); GW.postMessage({ id, D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); });
+  // 読めない・落ちた（error）・返事が無い（8 秒）時は null＝呼び手が段に分けてその場で描く（?gw=0 と同じ道）。以後は Worker を使わない
+  const id = ++gwId, cp = D.slice(); return new Promise((res) => { const to = setTimeout(() => { if (gwWait.delete(id)) { GW = false; res(null); } }, 8000); gwWait.set(id, (v) => { clearTimeout(to); res(v); }); try { GW.postMessage({ id, D: cp.buffer, a: [TWp, THp, H0, py, s, k, sd], row, col, hy }, [cp.buffer]); } catch (e) { gwWait.delete(id); clearTimeout(to); GW = false; res(null); } });
 }
 // 合羽の跡。c：絵の 2D 文脈、k：強さ（主人公 1、相手 0.55）。表（0〜H0）と裏（H0 より下）
 function* grimePoncho(c, key, geo, hemY, H0, py, TWp, THp, k, mode) {   // 生成器（docs/127）：画素の段を 16 段ごとに yield する。続けて回せば前と同じ一筆（乱数の順も同じ）。分けて回せば何コマかに散らせる
@@ -338,16 +339,18 @@ export class Poncho {
     { let Lm = 0; for (let i = 0; i < C; i++) Lm = Math.max(Lm, this.Lc[i]); const tot = this.yoke + Lm, UV = this.geo.attributes.uv;
       for (let r = 0; r < RW; r++) for (let i = 0; i <= C; i++) UV.setY(r * (C + 1) + i, 0.004 + (r === 0 ? 0 : this.yoke + (r - 1) * this.dl[i % C]) / tot * (V_OUT - 0.008)); UV.needsUpdate = true;
       const geo = { s, circ: this.circ, tot, yoke: this.yoke, hem: (th) => hemLen(sp.cut, th) * s, pl: this.pl, Lc: Array.from(this.Lc), Lb: this.th.map((th) => hemLen(Object.assign({}, sp.cut, { vent: 0 }), th) * s) };
-      if (this.job) { this.job.cancel = true; this.job = null; }   // 分けて描いている途中の物は捨てる（後から来た組が勝つ）
+      const sig0 = PERF ? sigOf(sp, col, geo) : null;
+      if (this.job && this.job.sig === sig0) ret = this.job.p;   // 同じ絵を裏で描いている途中（見えない相手へ先に付けた見た目に、duel:start が同じ見た目を付け直す時）：捨てずに待つ。描き終えたら GPU へ上げる
+      else { if (this.job) { this.job.cancel = true; this.job = null; }   // 違う絵を描いている途中の物は捨てる（後から来た組が勝つ）
       if (!PERF) { for (const _ of paintPoncho(this.cv, sp, col, geo)); this.tex.needsUpdate = true; }   // eslint-disable-line no-unused-vars
-      else { const sig = sigOf(sp, col, geo), hit = sig === this.sig ? 'same' : pcGet(sig);
+      else { const sig = sig0, hit = sig === this.sig ? 'same' : pcGet(sig);
         if (hit === 'same') { /* 同じ絵が描いてある＝何もしない（GPU にも上げ直さない） */ }
         else if (hit) { const c = this.cv.getContext('2d', { willReadFrequently: GRIME }); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(hit, 0, 0); this.sig = sig; this.tex.needsUpdate = true; }
-        else if (o && o.slice) { const job = this.job = { cancel: false }, it = paintPoncho(this.cv, sp, col, geo, GWON ? 'worker' : 'slice'), BUD = o.budget || 4; this.sig = null;
+        else if (o && o.slice) { const job = this.job = { cancel: false, sig }, it = paintPoncho(this.cv, sp, col, geo, GWON ? 'worker' : 'slice'), BUD = o.budget || 4; this.sig = null;
           ret = (async () => { let v; for (;;) { const t0 = performance.now(); let d, w = null; do { const st = it.next(v); v = undefined; d = st.done; if (!d && st.value && st.value.wait) { w = st.value.wait; break; } } while (!d && performance.now() - t0 < BUD);
             if (job.cancel) return false; if (d) break; if (w) v = await w; else await sliceYield(); if (job.cancel) return false; }
-            this.job = null; this.sig = sig; pcPut(sig, this.cv); this.tex.needsUpdate = true; return true; })(); }
-        else { for (const _ of paintPoncho(this.cv, sp, col, geo)); this.sig = sig; pcPut(sig, this.cv); this.tex.needsUpdate = true; } } }   // eslint-disable-line no-unused-vars
+            this.job = null; this.sig = sig; pcPut(sig, this.cv); this.tex.needsUpdate = true; return true; })(); job.p = ret; }
+        else { for (const _ of paintPoncho(this.cv, sp, col, geo)); this.sig = sig; pcPut(sig, this.cv); this.tex.needsUpdate = true; } } } }   // eslint-disable-line no-unused-vars
     // 索引：合羽（表・裏・裾の縁）＋襟＋頭巾（下ろす／被る）＋耳
     const W = C + 1, idx = [], nO = 0, nI = W * RW;
     for (let r = 0; r < RW - 1; r++) for (let i = 0; i < C; i++) { const a = r * W + i, b = a + 1, c = a + W, d = c + 1; idx.push(nO + a, nO + c, nO + b, nO + b, nO + c, nO + d); idx.push(nI + a, nI + b, nI + c, nI + b, nI + d, nI + c); }

@@ -457,6 +457,7 @@ function hookLooks() {
 const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
 
 async function makeVRMChar(o, gltf) {
+  const SLICE = !!o.hidden && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
   const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene);
   const v0 = vrm.meta && vrm.meta.metaVersion === '0';
@@ -471,7 +472,7 @@ async function makeVRMChar(o, gltf) {
   // ?orig=1 の主人公は色を絵に描いて持つので、見本向けの塗り直し・装具・体形の手直しをしない
   const Q = window.RIDE && window.RIDE.query, bo = hero ? (ORIG ? { repaint: false, wrinkles: false, gear: false, muffler: true, shape: false, hairLine: true } : { repaint: true, wrinkles: false, gear: true, shape: true, hairLine: true }) : Object.assign({ repaint: false, wrinkles: false, gear: false, shape: false, cull: true, noKatana: true, hairLine: false }, RV.opt);
   const NAT = !OLD_LOOK && !(hero && ORIG); let built, meshes, nat = null;
-  if (NAT) { nat = await buildNative(vrm, rr, rig, { key: VRM_OF(role), role, own, cm, RV, hero, low: atlas < 2048, lean: !(Q && Q.get('lean') === '0') }); built = { info: nat.info, thMap: null, thRect: [0, 0, 1, 1] }; meshes = nat.meshes; }   // 素の見た目：得物だけを作り、体は見本のメッシュのまま
+  if (NAT) { nat = await buildNative(vrm, rr, rig, { key: VRM_OF(role), role, own, cm, RV, hero, slice: SLICE, low: atlas < 2048, lean: !(Q && Q.get('lean') === '0') }); built = { info: nat.info, thMap: null, thRect: [0, 0, 1, 1] }; meshes = nat.meshes; }   // 素の見た目：得物だけを作り、体は見本のメッシュのまま
   else { built = await buildNagiCached(vrm, rr, rig, Object.assign(bo, { atlas, lineLod: !(Q && Q.get('lineLod') === '0') }), { url: hero && ORIG ? 'orig' + ORIG_VER : VRM_OF(role), name: role, use: !(Q && Q.has('nocache')) }); meshes = built.make(cm); }
   own.uThMap.value = built.thMap;
   // 本体の簡略版（docs/78 §42）：カメラから遠い（画面で小さい）時は、本体の三角形の約 4 割の形に替える。同じ骨・材質・UV＝見た目は同じで、近い寄りの画（弾き成功・とどめ）では元の形。切り替えは距離に幅を持たせる（行き来でちらつかない）
@@ -517,7 +518,7 @@ async function makeVRMChar(o, gltf) {
   // 合羽（wear.js）：mir の下に置く＝左右の反転は three が面の向きごと扱う。粒は mir の局所の座標で動かす（足元の動きは慣性として渡す）
   let poncho = null; const pF = { inv: new THREE.Matrix4(), wind: [0, 0, 0], down: [0, -1, 0], shift: [0, 0, 0], k: 1, low: false }, pLast = V(), _pv = V();
   if (nat && nat.wear) { poncho = new Poncho({ s, R: rest, m: nat.wear.m, restM, bones: rawB, cm, hair: nat.wear.hair, spec: nat.wearSpec, still: !!(RV && RV.still), floor: 0.035 * s, slice: !!o.hidden }); mir.add(poncho.group); pLast.copy(root.position); }   // slice：先に作る相手の合羽の絵は何コマかに分けて描く（poncho.ready。docs/127）
-  const pBaked = poncho ? nat.wearProxy(poncho) : false; let pMir = false, pOff = false;   // 代役（映り込み・囲みの待ち手）には合羽を焼き込む：その間は布を描かない・計算しない（描画を足さない。docs/116 §4.3）
+  await brk(); const pBaked = poncho ? nat.wearProxy(poncho) : false; await brk(); let pMir = false, pOff = false;   // 代役（映り込み・囲みの待ち手）には合羽を焼き込む：その間は布を描かない・計算しない（描画を足さない。docs/116 §4.3）
   const pVis = () => { if (!poncho) return; const off = pBaked && (pMir || !!C.standOn); poncho.group.visible = !off; poncho.line.visible = !pMir && !C.standOn; if (off && !pMir) pOff = true; };
   const ponchoStep = (dt) => { if (pBaked && C.standOn) return; if (pOff) { pOff = false; poncho.reset(); pLast.copy(root.position); }
     pF.inv.copy(mir.matrixWorld).invert();
@@ -607,7 +608,7 @@ async function makeVRMChar(o, gltf) {
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
   else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
   C.play('ride', { loop: true });
-  for (let i = 0; i < 40; i++) C.update(1 / 60);
+  for (let i = 0; i < 40; i++) { if (i && !(i % 5)) await brk(); C.update(1 / 60); }
   return C;
 }
 
