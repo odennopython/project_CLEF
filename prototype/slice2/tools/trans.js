@@ -26,7 +26,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   const step = Math.max(1, Math.round(15 / every)); sheet(path.join(SLICE2, 'shots', `trans_${name}.jpg`), files.filter((_, k) => k % step === 0).map((x) => x[1]), 10, 330);
   if (process.env.DETAIL) { const [a, z, st] = process.env.DETAIL.split(',').map(Number); sheet(path.join(SLICE2, 'shots', `trans_${name}_detail.jpg`), files.filter(([i]) => i >= a && i <= z && (i - a) % st === 0).map((x) => x[1]), 10, 420); }   // DETAIL=始め,終わり,間隔（コマ）
   if (big) sheet(path.join(SLICE2, 'shots', `trans_${name}_jump.jpg`), files.slice(Math.max(0, big.k - 6), big.k + 7).map((x) => x[1]), 13, 330);
-  const fin = await p.evaluate(() => { const L = window.__slice; return { seam: L.SEAM && L.SEAM.log, switchLog: L.switchLog, err: document.getElementById('err').textContent }; });
+  const fin = await p.evaluate(() => { const L = window.__slice; return { glideDegS: L.cam.stat.glideDegS, maxDegS: L.cam.stat.maxDegS, seam: L.SEAM && L.SEAM.log, switchLog: L.switchLog, err: document.getElementById('err').textContent }; });
   const ms = rows.map((r) => r.ms).sort((a, c) => a - c), q = (u) => ms[Math.min(ms.length - 1, Math.floor(ms.length * u))];
   const at = (f) => { const r = rows.find(f); return r ? r.rt : null; }, t0 = rows[0].rt;
   const sum = { name, frames: rows.length, msMed: q(0.5), ms99: q(0.99), msMax: ms[ms.length - 1], heavy: rows.filter((r) => r.ms > 2.5 * q(0.5)).map((r) => [r.rt, r.ms, r.mode, r.theme]).slice(0, 20), twoFrames: rows.filter((r) => r.two).length,
