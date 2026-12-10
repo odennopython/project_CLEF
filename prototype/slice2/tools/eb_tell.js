@@ -15,7 +15,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
       if (force && S.E && !S.E.__f && S.E.id !== 'teiso' + 'x') { const ph = force.split(','); S.E.__f = 1; for (const b of ['close', 'near', 'mid']) S.E[b] = [ph.slice()]; S.E.far = [['approach']]; S.E.big = ph.slice(); }
       if (S.e && !S.fightOver) S.e.B = Math.min(S.e.B, 40);
       const e = L.enemyNow ? L.enemyNow() : L.R.enemy;
-      if (S.mode === 'attack' && a && !a.resolved && S.gt - a.t0 < 0.03 && !a.move.fixed && (!mvWant || a.name === mvWant) && (held === 'any' || (held === '1') === !!a.held) && e && e.root.visible && (S.E.wpn || !mvWant))
+      if (S.mode === 'attack' && a && !a.resolved && S.gt - a.t0 < 0.03 && !a.move.fixed && (!mvWant || a.name === mvWant) && (held === 'any' || (held === '1') === !!a.held) && e && e.root.visible)
         return { name: a.name, wpn: S.E.wpn || '', T: +(a.T - a.t0).toFixed(3), rel: +(a.T - a.S - a.t0).toFixed(3), S: +a.S.toFixed(3), held: !!a.held, ohold: a.ohold || 0, d3: a.d3 || 0, gt0: S.gt, role: e.role }; }
     return null; }, [mvWant, held, process.env.FORCE ? (process.env.PH || mvWant) : '']);
   if (!t) { console.log(JSON.stringify({ name, err: 'no attack found', errs })); await b.close(); return; }
