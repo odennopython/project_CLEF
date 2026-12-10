@@ -39,14 +39,23 @@ html.en2 #splash{background:var(--sky-d)}
 html.en2 #splash.done .e2-cut i{animation:none;transform:translate(-160%,-10%) scaleX(1.4);opacity:0;transition:transform 900ms cubic-bezier(.55,0,.85,.35),opacity 900ms ease-in}
 html.en2 #splash.done .e2-cut i:nth-child(2){transition-delay:40ms}html.en2 #splash.done .e2-cut i:nth-child(3){transition-delay:80ms}html.en2 #splash.done .e2-cut i:nth-child(4){transition-delay:120ms}html.en2 #splash.done .e2-cut i:nth-child(5){transition-delay:160ms}
 
-/* 遠い街：低い家並みと電柱。空の色に溶かす（霞）。ゆっくり左へ流れる＝走っている */
-.e2-far{left:0;right:0;bottom:22%;height:7%;overflow:hidden;opacity:.8}
-.e2-far-in{position:absolute;left:0;top:0;width:400%;height:100%;display:flex;animation:e2far 48s linear infinite}
-.e2-far svg{flex:0 0 50%;height:100%;fill:var(--sky-d);stroke:var(--sky-d)}
-.e2-far .p{fill:none;stroke-width:2.2}
-@keyframes e2far{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.e2-ground{left:0;right:0;top:78%;bottom:0;background:linear-gradient(180deg,var(--sky-d) 0%,var(--ink) 100%)}
-.e2-ground::before{content:'';position:absolute;left:0;right:0;top:0;height:30%;background:radial-gradient(60% 100% at 30% 0%,rgba(var(--sky-glow),.22),rgba(var(--sky-glow),0))}
+/* 海（統括 2026-12-10：街の影をやめ、海の地平と日の映り込み）：地平は 66%。日の真下に、水面の横の光の筋が重なって揺れる（帯の日と響き合う）。手前は海沿いの道（主人公が走る） */
+.e2-sea{left:0;right:0;top:66%;bottom:0;background:linear-gradient(180deg,color-mix(in srgb,var(--sky-c) 55%,var(--sky-d)) 0%,var(--sky-d) 40%,var(--ink) 100%)}
+.e2-sea::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:rgba(var(--sky-glow),.55);box-shadow:0 0 10px 1px rgba(var(--sky-glow),.35)}
+.e2-sea i{position:absolute;left:var(--x,14%);width:var(--w,40%);height:var(--h,3px);border-radius:3px;background:linear-gradient(90deg,rgba(var(--sky-glow),0),rgba(var(--sky-glow),var(--a,.8)) 30%,rgba(var(--sky-glow),var(--a,.8)) 70%,rgba(var(--sky-glow),0));animation:e2glint var(--t,2.2s) ease-in-out infinite alternate;transform-origin:50% 50%}
+@keyframes e2glint{from{transform:translateX(-3%) scaleX(.82);opacity:.55}to{transform:translateX(3%) scaleX(1.08);opacity:1}}
+.e2-sea i:nth-child(1){top:2%;--x:4%;--w:54%;--h:3px;--a:.95;--t:2.6s}
+.e2-sea i:nth-child(2){top:6%;--x:8%;--w:46%;--h:4px;--a:.85;--t:1.9s}
+.e2-sea i:nth-child(3){top:11%;--x:2%;--w:52%;--h:3px;--a:.7;--t:2.3s}
+.e2-sea i:nth-child(4){top:16%;--x:12%;--w:36%;--h:5px;--a:.6;--t:1.7s}
+.e2-sea i:nth-child(5){top:22%;--x:6%;--w:42%;--h:3px;--a:.5;--t:2.9s}
+.e2-sea i:nth-child(6){top:29%;--x:16%;--w:28%;--h:4px;--a:.42;--t:2.1s}
+.e2-sea i:nth-child(7){top:36%;--x:10%;--w:32%;--h:3px;--a:.32;--t:2.5s}
+.e2-sea i:nth-child(8){top:44%;--x:20%;--w:20%;--h:4px;--a:.24;--t:1.8s}
+.e2-sea i:nth-child(9){top:52%;--x:14%;--w:22%;--h:3px;--a:.16;--t:2.7s}
+/* 海沿いの道：画の下の 13%。上の縁が日を受けて細く光る */
+.e2-ground{left:0;right:0;top:87%;bottom:0;background:linear-gradient(180deg,#120d20 0%,var(--ink) 100%)}
+.e2-ground::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,rgba(var(--sky-glow),.7),rgba(var(--sky-glow),.12))}
 
 /* ── 風：少なく、太く（細い線が多いと安い動画の効果に見える）。右から左へ抜ける ── */
 .e2-wind{inset:0}
@@ -62,7 +71,11 @@ html.en2 #splash.done .e2-cut i:nth-child(2){transition-delay:40ms}html.en2 #spl
 
 /* ── 主人公（tools/en_bake_hero.js → en_hero_post.py）。大きく、日を背に。上下にわずかに揺れる ── */
 .e2-hero{left:-4%;bottom:6%;height:58%;aspect-ratio:855/1100}
-.e2-hero img{display:block;width:100%;height:100%;animation:e2ride 1.9s ease-in-out infinite alternate}
+.e2-hero img,.e2-hero .e2-sword{position:absolute;left:0;top:0;display:block;width:100%;height:100%;animation:e2ride 1.9s ease-in-out infinite alternate}
+/* 刀（統括：細い線がアンテナに見える）：焼いた刀の上に、刀身の幅・反り・鍔の分かる刀を重ねる。逆光なので体と同じ藍墨に、刃の側だけ西日の縁 */
+.e2-sword{overflow:visible}
+.e2-sword .bl{fill:#1b1430}.e2-sword .tk{fill:#120c22}.e2-sword .tb{fill:#120c22;stroke:rgba(var(--gold-rgb),.85);stroke-width:1.6}
+.e2-sword .ha{fill:none;stroke:#ffe6c0;stroke-width:2.2;stroke-linecap:round}.e2-sword .mn{fill:none;stroke:rgba(143,227,255,.75);stroke-width:1.2}
 @keyframes e2ride{from{transform:translateY(0) rotate(0)}to{transform:translateY(-1.2%) rotate(-1.2deg)}}
 
 /* ── 舞う粒（光の側の色）── */
@@ -80,14 +93,14 @@ html.en2 #splash.done .e2-cut i:nth-child(2){transition-delay:40ms}html.en2 #spl
 
 /* ── 終わり（3D が描けた）：主人公が右へ抜け、空が上へ流れる。#splash 全体の薄れは ui.css（1.1 秒）── */
 html.en2 #splash.done .e2-hero{transform:translateX(60%);opacity:0;transition:transform 900ms var(--e-in),opacity 700ms var(--e-in) 200ms}
-html.en2 #splash.done .e2-sun,html.en2 #splash.done .e2-sky,html.en2 #splash.done .e2-far{transform:translateY(-4%);transition:transform 1400ms var(--e-out)}
+html.en2 #splash.done .e2-sun,html.en2 #splash.done .e2-sky{transform:translateY(-4%);transition:transform 1400ms var(--e-out)}
 
 /* ── 継ぎ目（P2：前のページの最後の画から始まる読み直し）：絵はそのまま。風の筋と、左下の小さな輪切りの日（同じ切り離し）だけを重ねる ── */
-html.en2 #splash.hand .e2-sky,html.en2 #splash.hand .e2-sun,html.en2 #splash.hand .e2-far,html.en2 #splash.hand .e2-ground,html.en2 #splash.hand .e2-hero,html.en2 #splash.hand .e2-grain,html.en2 #splash.hand .e2-motes{display:none}
+html.en2 #splash.hand .e2-sky,html.en2 #splash.hand .e2-sun,html.en2 #splash.hand .e2-sea,html.en2 #splash.hand .e2-ground,html.en2 #splash.hand .e2-hero,html.en2 #splash.hand .e2-grain,html.en2 #splash.hand .e2-motes{display:none}
 html.en2 #splash.hand .e2-cut{left:var(--gut);top:auto;bottom:calc(var(--bot) + 18px);width:56px;filter:drop-shadow(0 1px 6px rgba(var(--ink-rgb),.6))}
 html.en2 #splash.hand .e2-cut b{height:2px;box-shadow:0 0 6px 1px rgba(var(--sky-glow),.9)}
 html.en2 #splash.hand .e2-wind{opacity:.5}
 html.en2 #splash.hand{background:transparent}
 
 /* 動きを減らす（端末の設定）：流れを止め、進み具合（帯の切り離し）だけ残す */
-@media (prefers-reduced-motion:reduce){.e2-wind i,.e2-motes i,.e2-far-in,.e2-sun,.e2-hero img,.e2-cut i:not(.cut){animation:none!important}.e2-wind i,.e2-motes i{opacity:0}}
+@media (prefers-reduced-motion:reduce){.e2-wind i,.e2-motes i,.e2-sea i,.e2-sun,.e2-hero img,.e2-hero .e2-sword,.e2-cut i:not(.cut){animation:none!important}.e2-wind i,.e2-motes i{opacity:0}}

@@ -211,3 +211,15 @@
 .kz-show .tc .nine{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kz-show .tc .nine .cd{height:clamp(96px,15.2vh,128px)}
 .kz-show .tc .sum{margin-top:14px}
+/* 低い画面（高さ 740 未満＝iPhone SE など）：最後のコマは刀を 33% へ上げ、名を 44px に（forge.js の REV_Y・MEI_FS・MEI_DY と同じ）。十振りは札を詰める */
+@media (max-height:739.98px){
+.kz-show .res.enr .blk .tier{top:calc(33% - 70px)}
+.kz-show .res.enr .nm{top:calc(33% + 64px);font-size:44px}
+.kz-show .res.enr .yomi{top:calc(33% + 118px)}
+.kz-show .grid.tc{top:calc(var(--top) + 50px)}
+.kz-show .gt{top:calc(var(--top) + 18px)}
+.kz-show .tc .cd.big{height:118px;margin-bottom:10px}
+.kz-show .tc .nine{gap:6px}
+.kz-show .tc .nine .cd{height:96px}
+.kz-show .tc .sum{margin-top:10px;padding-top:8px}
+}

@@ -552,11 +552,11 @@
     x.restore(); }
   // 開封の最後のコマ（docs/133 統括 2026-12-10）：どの段も、刀を画の幅いっぱいに抜き身で出し、段の色の光をまとわせる。名は刀の下に大きく（meiDraw と結果の DOM が同じ所）。
   //   低い段は光と粒を控えめに（短く・控えめ。ただし刀と名は小さくしない）。宝刀より上は後ろに光の筋、国宝刀は紅と白金の 2 つの光、神器刀は紅と水色の 2 枚
-  const REV_Y = 0.4;   // 刀の高さ（画の高さの割合）
-  const MEI_FS = 50, MEI_DY = 74;   // 名の大きさと、刀からの下がり（css/forge.css の .res.e2 と同じ値）
+  // 刀の高さ（画の高さの割合）・名の大きさ・刀からの下がり。css/forge.css の .res.enr と同じ値。低い画面（高さ 740 未満＝iPhone SE など）は上へ詰める
+  const SHORT = (h) => h < 740, REV_Y = (h) => (SHORT(h) ? 0.33 : 0.4), MEI_FS = (h) => (SHORT(h) ? 44 : 50), MEI_DY = (h) => (SHORT(h) ? 64 : 74);
   const revLen = (s, w) => (w * 0.94) / (W().sugata(s).len + 0.335);
   function reveal2(st, t, s, tier, k, dt, gridK) {
-    const { x, w, h } = st, S = W(), E = ENC[tier], cy = h * REV_Y, len = revLen(s, w), bl = len * S.sugata(s).len, hx = (w - (bl + len * 0.335)) / 2 + bl, u = easeO(dt / 0.6);
+    const { x, w, h } = st, S = W(), E = ENC[tier], cy = h * REV_Y(h), len = revLen(s, w), bl = len * S.sugata(s).len, hx = (w - (bl + len * 0.335)) / 2 + bl, u = easeO(dt / 0.6);
     x.save(); x.globalAlpha = clamp(k, 0, 1); x.fillStyle = '#06040a'; x.fillRect(-20, -20, w + 40, h + 40);
     x.globalCompositeOperation = 'lighter';
     const br = [0.45, 0.6, 0.75, 0.9, 1][tier], breathe = 0.92 + 0.08 * Math.sin(dt * 1.7);
@@ -667,8 +667,8 @@
   function meiDraw(st, t, s, best) {
     const { x, w, h, pl } = st, E = ENC[best], d = t - pl.tm, resAt = (pl.jingi ? pl.tjEnd : pl.tr) + 0.7, out = 1 - sm(resAt + 0.15, resAt + 0.6, t); if (out <= 0) return;
     if (pl.jingi && t > pl.tj - 0.1 && t < pl.tjEnd + 0.4) return;   // 神器刀の一枚絵の間は出さない（その後に浮かぶ）
-    const d2 = pl.jingi && t >= pl.tjEnd ? t - pl.tjEnd + 0.4 : d, chars = [...s.name], fs = MEI_FS, sp = fs * 0.12, font = `500 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue('--f-min') || 'serif'}`;
-    x.save(); x.font = font; x.textBaseline = 'top'; const cw = chars.map((c) => x.measureText(c).width), tot = cw.reduce((a, b) => a + b + sp, 0); let px = (w - tot) / 2; const py = h * REV_Y + MEI_DY;
+    const d2 = pl.jingi && t >= pl.tjEnd ? t - pl.tjEnd + 0.4 : d, chars = [...s.name], fs = MEI_FS(h), sp = fs * 0.12, font = `500 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue('--f-min') || 'serif'}`;
+    x.save(); x.font = font; x.textBaseline = 'top'; const cw = chars.map((c) => x.measureText(c).width), tot = cw.reduce((a, b) => a + b + sp, 0); let px = (w - tot) / 2; const py = h * REV_Y(h) + MEI_DY(h);
     chars.forEach((ch, i) => { const u = clamp((d2 - 0.08 * i) / 0.5, 0, 1); if (u > 0) { const a = easeO(u) * out, rise = (1 - easeO(u)) * 10; x.globalAlpha = a; x.fillStyle = '#fff8ee'; x.fillText(ch, px, py + rise);
         x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, E.c, px + cw[i] / 2, py + fs / 2 + rise, fs * (1.1 + 0.25 * best), (u < 1 ? (1 - u) * 0.9 : 0.1 + 0.04 * best + 0.04 * Math.sin(t * 3 + i)) * out); x.restore(); }
       px += cw[i] + sp; });
@@ -834,7 +834,7 @@
     const face = (r, big) => { const s = S.get(r.id), E = ENC[s.tier], c = $('div', 'cd t' + s.tier + (big ? ' big' : '') + (r.isNew ? ' new' : ' dup')); c.style.setProperty('--tc', E.c); c.style.setProperty('--tc2', E.c2);
       const tag = r.isNew ? '' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++;
       const inner = $('div', 'in'), bk = $('div', 'bk'), fr = $('div', 'fr'); inner.appendChild(bk); inner.appendChild(fr); c.appendChild(inner);
-      const cw = big ? Math.min(520, (ui.clientWidth || 390)) - 56 : Math.round(((ui.clientWidth || 390) - 56 - 16) / 3), ch = big ? 150 : 128;
+      const cw = big ? Math.min(520, (ui.clientWidth || 390)) - 56 : Math.round(((ui.clientWidth || 390) - 56 - 16) / 3), sh = SHORT(ui.clientHeight || innerHeight), ch = big ? (sh ? 118 : 150) : (sh ? 96 : 128);
       fr.appendChild(cvs(cw, ch, (x, w, h) => { x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, E.c, w / 2, h * (big ? 0.42 : 0.5), w * (big ? 0.6 : 0.7), 0.18 + 0.08 * s.tier); x.restore();
         if (big) { const len = (w * 0.9) / (S.sugata(s).len + 0.335), bl = len * S.sugata(s).len; S.drawSword(x, s, (w - (bl + len * 0.335)) / 2 + bl, h * 0.42, len, { glow: 0.3 + 0.15 * s.tier }); }
         else { x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-Math.PI / 2 + 0.42); const len = h * 0.62, bl = len * S.sugata(s).len; S.drawSword(x, s, (bl - len * 0.335) / 2, 0, len, { glow: 0.2 + 0.12 * s.tier, thick: 1.3 }); x.restore(); } }, 'cv'));
@@ -861,7 +861,7 @@
         bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' }));
         if (S.equipped().id !== s.id) { const g = press($('button', 'go', '<i class="wind" aria-hidden="true"></i><span>この刀にする</span>'), () => { S.equip(s.id); g.innerHTML = '<span>使っている刀</span>'; g.disabled = true; }, { h: 'heavy' }); bar.appendChild(g); }
         again(st, bar);
-        ui.appendChild(el); st.resEl = el; st.skip.classList.remove('on'); requestAnimationFrame(() => el.classList.add('on')); }
+        ui.appendChild(el); st.resEl = el; st.skip.classList.remove('on'); st.skip.style.display = 'none'; requestAnimationFrame(() => el.classList.add('on')); }
       return;
     }
     // 十振り：新しい刀は明るく、持っていた刀（研ぎ・戻し）は沈める。「新しい刀」は字で繰り返さず、下のまとめの 1 行だけに書く
@@ -874,7 +874,7 @@
       const sum = (UI3 ? [nw ? `新しい刀 <b>${nw}</b>` : '', tg ? `研ぎ <b>${tg}</b>` : '', back ? `玉鋼 <b>＋${fmt(back)}</b>` : ''] : [nw ? `新しい刀 <b>${nw}</b> 振り` : '', tg ? `研ぎ <b>${tg}</b> 振り` : '', back ? `玉鋼に戻した分 <b>＋${fmt(back)}</b>` : '']).filter(Boolean).join('　');
       st.sumEl = $('div', 'sum', sum); g.appendChild(st.sumEl); ui.appendChild(g); st.gridEl = g; }
     st.cells.forEach((c, i) => { if (t >= pl.cellAt[i] && !c.classList.contains('on')) c.classList.add('on'); });
-    if (t >= pl.tEnd && !st.resEl) { const el = $('div', 'res'); const bar = $('div', 'bar'); el.appendChild(bar); bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' })); again(st, bar); ui.appendChild(el); st.resEl = el; if (st.sumEl) st.sumEl.classList.add('on'); st.skip.classList.remove('on'); requestAnimationFrame(() => el.classList.add('on')); }
+    if (t >= pl.tEnd && !st.resEl) { const el = $('div', 'res'); const bar = $('div', 'bar'); el.appendChild(bar); bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' })); again(st, bar); ui.appendChild(el); st.resEl = el; if (st.sumEl) st.sumEl.classList.add('on'); st.skip.classList.remove('on'); st.skip.style.display = 'none'; requestAnimationFrame(() => el.classList.add('on')); }
   }
 
   // ───────────────────────── 開発者モード（dev.js の欄。D.extra に積む＝dev.js は 1 行だけ） ─────────────────────────
