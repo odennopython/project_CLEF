@@ -202,7 +202,8 @@ const kataE = (E, ids, add) => { if (!KT || !ids || !ids.length) return E; const
   if (add) { for (const b of ['close', 'near', 'mid', 'far']) if (L[b] && E[b]) E[b] = E[b].concat(L[b].filter((p) => p[0] !== 'approach')); return Object.assign(E, { kata: ids.slice() }); }
   delete E.close; return Object.assign(E, L, { kata: ids.slice() }); };   // 型の並び → 距離ごとの技の表（問いの close・far などの上書きより後に置く）
 const placeSets = (def) => { const PL = KT && !def.ring && !def.dojo && KT.PLACE[def.n]; if (!PL) return def;   // 第 1 段の置き場（docs/140 §6.2 の仮置き）：stages.js の組を差し替える
-  return Object.assign({}, def, { sets: def.sets.map((st, i) => (PL[i] ? Object.assign({}, st, { foes: PL[i].foes.map((f) => Object.assign({ q: 'none' }, st.foes[0] && st.foes[0].sc ? { sc: st.foes[0].sc } : {}, f))   /* sc：ステージの地形の倍（S6 の下り坂の間など）は置き換えても残す */, team: PL[i].team || null, min: PL[i].team ? 2 : st.min, solo: PL[i].foes.length === 1 && !PL[i].mob, eb: 1 }) : st)) }); };
+  return Object.assign({}, def, { sets: def.sets.map((st, i) => (PL[i] ? Object.assign({}, st, { foes: PL[i].foes.map((f, j) => { const o = st.foes[Math.min(j, st.foes.length - 1)] || {}, oo = o.ov || {};   /* 置き換える前の相手から、見た目（look）・被害（dmg）・地形の倍（sc）を受け継ぐ（表に書いた物が先）＝ステージの担当が合わせた難しさを崩さない */
+    return Object.assign({ q: 'none' }, o.sc ? { sc: o.sc } : {}, o.look ? { look: o.look } : {}, f, { ov: Object.assign(oo.dmg !== undefined ? { dmg: oo.dmg } : {}, f.ov || {}) }); }), team: PL[i].team || null, first: PL[i].first || 0, min: PL[i].team ? 2 : st.min, solo: PL[i].foes.length === 1 && !PL[i].mob, eb: 1 }) : st)) }); };
 // ───────────────────────── 勢い（docs/62 §3 の v002 の仕組みを移した。docs/78 §11） ─────────────────────────
 // 段 0..4＝鈍・研・冴・閃・凪。弾き・見切り・斬りの連続で溜まり、被弾で 1 段落ちる。変わるのは「世界の流れの速さ（R.cfg.tierSpeed）・音（audio.js が段を読む）・光と風」だけ。
 // **規則には触れない**（反応の窓・予兆の長さ・相手の技の間は段で変えない）。模擬の出来事を外から読むだけなので、makeSim の結果は勢いの有無で変わらない。
@@ -394,7 +395,7 @@ function makeSim(o) {
     if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
     if (label === 'debana') S.fs.debana++;
     const inNagi = S.nagi > 0 && S.gapPf && (S.mode === 'staggered' || S.gt < S.counterUntil);   // 一拍で開いた差（凪の差）の中の太刀
-    { const b0 = En.B; En.B = clamp(En.B + amount, 0, 100); S.fs.totB += En.B - b0; if (inNagi) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.deflects = 0; S.chain++;
+    { const b0 = En.B; En.B = clamp(En.B + amount, 0, hoHold() ? 92 : 100); S.fs.totB += En.B - b0; if (inNagi) S.fs.perfB += En.B - b0; } En.lastPressure = S.gt; S.deflects = 0; S.chain++;
     slow(big ? C.bigStop : C.cutStop, 0, 1);
     const f = dirPE(); tween(En, En.x + f.x * (big ? 1.2 : 0.55), En.z + f.z * (big ? 1.2 : 0.55), big ? 0.32 : 0.22);
     emit('cut', { label, big, amount, ward: !skill && (S.E.ward || 1) < 0.7 && !ng /* 浅い斬りの判定は相手の構えの硬さ（S.E.ward）だけで見る。wardK() は囲みの人数の倍（mobK）を掛けるので、2 人以上で 0.7 を超えて見せ方が消えていた（docs/121 C-14 §3・B-25） */, nagi: ng });
@@ -403,6 +404,7 @@ function makeSim(o) {
     if (S.teach) { S.teach.cut++; S.teach.wait = false; S.teach.cutMiss = 0; }
     if (En.B >= 100) breakEnemy();
   }
+  function hoHold() { const G = S.G; return !!(G && !G.hoDone && TEAM.handoff && (FT[actEi()] || {}).tfirst && (FT[actEi()] || {}).team === 'handoff'); }   // 受け渡しの初出の組：最初の受け渡しまで崩れない
   function breakEnemy() { S.queue = []; S.action = null; setMode('broken', 2.3); emit('break'); }
   function issen() {
     if (S.mode !== 'broken') return;
@@ -638,7 +640,7 @@ function makeSim(o) {
       const last = !S.queue.length || mv.w >= 1.4 || pf;
       if (last && (MG || mv.evade)) { S.queue = []; S.action = null; setMode('open', 0.22); if (mv.evade) S.counterUntil = 0; }   // 守りの区間：弾いても差は開かない（次がすぐ来る）
       else if (last) { S.queue = []; S.action = null; { const gp = (pf ? C.gapPerf : C.gap) * (S.wGap || 1) * (1 + (o.regap === undefined ? ARMS.regap : o.regap) * clamp(En.B / 100, 0, 1)); setMode('staggered', gp); S.pendingGap = gp; } S.openHits = 0; }   // 風：弾いた後の差も相手の間（追い風で長く、向かい風で短い。反撃の窓は変えない）
-      if (MG) En.B = Math.min(En.B, 92);   // 守りの区間では崩れない（崩しは解放の追い抜き・突風が受け持つ。旧は弾きの積み重ねで先に崩れ、解放が 0.15 回／戦しか起きなかった）
+      if (MG || hoHold()) En.B = Math.min(En.B, 92);   // 受け渡しの初出（組の最初の差）も崩れない＝必ず受け渡しで終える（docs/140 §3.5）   // 守りの区間では崩れない（崩しは解放の追い抜き・突風が受け持つ。旧は弾きの積み重ねで先に崩れ、解放が 0.15 回／戦しか起きなかった）
       if (En.B >= 100) breakEnemy();
     } else if (res === 'block') {   // 早すぎた：受け（旧作：鈍い火花、0.35m 押される、被害 7×重さ）
       P.P = clamp(P.P + 7 * mv.w * C.dmg * S.E.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; En.B = clamp(En.B + BRK.block * wardK(), 0, 100);
@@ -1104,7 +1106,7 @@ function makeSim(o) {
     const old = G.mem[G.cur], nw = pool[Math.floor(rw() * pool.length)]; saveM(old); modEnd(); G.cur = G.mem.indexOf(nw); loadM(nw);
     old.nextSt = S.gt + 0.4; old.ph = 'edge'; old.side = -(Math.sign(wrap(Math.atan2(nw.x - P.x, nw.z - P.z) - Math.atan2(old.x - P.x, old.z - P.z))) || 1);
     { const c = camP(), sg = Math.sign(wrap(Math.atan2(En.x - P.x, En.z - P.z) - c.yaw)) || 1, R1 = clamp(S.E.pref || 3, 2.8, 3.6), a = c.yaw + sg * 0.3; tween(En, P.x + Math.sin(a) * R1, P.z + Math.cos(a) * R1, MOBR.stepIn, easeOut); }
-    setMode('turn', MOBR.stepIn + TEAM.handoff.regard); G.lastTurn = S.gt; G.stat.swaps++; G.stat.handoffs = (G.stat.handoffs || 0) + 1; G.nextSwap = S.gt + MOBR.stepIn + 3;
+    setMode('turn', MOBR.stepIn + TEAM.handoff.regard); G.lastTurn = S.gt; G.stat.swaps++; G.stat.handoffs = (G.stat.handoffs || 0) + 1; G.hoDone = true; G.nextSwap = S.gt + MOBR.stepIn + 3;
     emit('turn', { from: old.ei, to: nw.ei, look: nw.look, side: Math.sign(Math.atan2(En.x - P.x, En.z - P.z)) || 1, vis: true, handoff: true }); return true;
   }
   function trySwap() {
@@ -1349,7 +1351,7 @@ function stageFights(def, opt) {
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
       const last = fi === st.foes.length - 1; if (st.mob && mode !== '0' && st.foes.length > 1 && MOB.hp > 0) E.mobK = st.foes.length / MOB.hp;   // 囲みの体力（docs/01 2026-12-07 の 5）：セット全体で一対一の MOB.hp 倍
       out.push({ id: base.id, E, kind, key: kind + (i % 6), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
-        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, team: st.team || null, kata: fo.kata || null, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6。docs/121 C-2（最後の組をさらに詰める press は C-10 で外した） */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, restLook: fi === 0 && i > 0 ? (st.restLook || null) : null, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, q: qn, team: st.team || null, tfirst: !!st.first, kata: fo.kata || null, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6。docs/121 C-2（最後の組をさらに詰める press は C-10 で外した） */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, restLook: fi === 0 && i > 0 ? (st.restLook || null) : null, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
   out.checkpoints = cps.length ? cps : [0]; return out;
 }
