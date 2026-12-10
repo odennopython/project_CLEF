@@ -463,3 +463,18 @@ S.order, S.pos(n)（順の位置、1 始まり）, S.after(n)（次の番号か 
 - 光の決まり（低い所から影になる）は、日が前（海の側）にある今の夕方の空と物理として噛み合わない所がある（海が先に影になる）。S2 の始め（西日）とのつながりも含め、画で見て統括の判断を仰ぐ。
 - 地図の絵（`assets/map/s6.webp`）と、殻の時刻の移りの値（`look_uni.js`・`main.js` の `LOOK1` の 6）はまだ無い。見た目が固まってから焼く（今の道具は全ステージを焼き直すので、6 だけ足す形に直してから）。
 - 拍合わせが段を戦いの外で越えさせているかは、bot の通しで測っている途中。
+
+### 8.5 S1〜S5 が前と同じことの確かめ方（ST7 も使う。統括の頼み）
+**画素**（`tools/pixel_same.js`・`tools/pixel_cmp.py`）
+1. 比べる元を作る：`git worktree add <場所> origin/main`。
+2. 両方を同じ条件で撮る：`node tools/pixel_same.js <main の写しの slice2> <出力A> 1,2,3,4,5 5`、`node tools/pixel_same.js prototype/slice2 <出力B> 1,2,3,4,5 5`。
+   - 時計と乱数：`Math.random`（線形合同、種 12345）・`performance.now`（呼ぶたびに 0.001 ms 進む）・`Date.now`（固定）をページの読み込みの前に差し替える（playwright の `addInitScript`）。
+   - 場面：`?autostart&bot=human&seed=7&q=high&fresh&stage=n`、390×844・倍率 1。`L.tick(1/60)` を 5 秒ぶん（300 回）回し、最後の 1 回だけ描く。
+   - 撮る前に canvas 以外の DOM を隠す（一時停止のボタンや輪は UI の時計で動き、比べに混ざるため）。
+3. 比べる：`python3 tools/pixel_cmp.py <出力A> <出力B>`。差の画素数・最大の差・差のある枠を出す。
+- **main 同士でも揺れる所がある**：同じ条件で main を 3 回撮ると、S1 は枠 (288,350)–(293,354)（約 6×5 画素）、S2 は (288,342)–(301,353)（約 14×12 画素）の 1 か所が 2 通りのどちらかになる（原因は調べていない。画の中の小さな粒の 1 つ［推測］）。そこで main を 3 回撮り、自分の版がそのどれかと**完全に一致**すること（差 0）で「前と同じ」とした。S3〜S5 は main どうしも揺れない。
+- 結果（2026-12-10、6a2f9c6 の前後で 2 回）：S1〜S5 のすべてで、main のどれかの撮りと差 0。
+
+**curve_bot**（`tools/det_clock.js`）
+- `curve_bot` は、囲みの人数の種に `Date.now` を使う所があり、同じ `seed` でも走るたびに数が変わる（main だけで 65.0% と 77.5% が出た）。
+- `node -r tools/det_clock.js tools/curve_bot.js 150 human,novice 7 1,2,3,4,5 none <名>` で時計と乱数を固めると決まった数になる。main と自分の版の標準出力を `diff` して、差が無いことを見る（結果：完全に一致）。
