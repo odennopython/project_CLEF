@@ -460,7 +460,8 @@ const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu:
 
 async function makeVRMChar(o, gltf) {
   const HERO_W = !/[?&]perf=0\b/.test(location.search);
-  const SLICE = !!o.hidden && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? budgetStep() : null);   // 1 コマの予算（budget.js、既定 5ms）を越えたら次のコマへ   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
+  const INFRAME = (() => { try { return window.parent !== window; } catch (e) { return true; } })();   // 殻（shell.html、docs/128 §9）の中：前の遊びと同じ糸を使うので、主人公も区切って作る（P2 の頼み）
+  const SLICE = (!!o.hidden || INFRAME) && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? budgetStep() : null);   // 1 コマの予算（budget.js、既定 5ms）を越えたら次のコマへ   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
   await brk(); const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); if (SLICE) await combineSkeletonsAsync(vrm.scene, brk); else VRMUtils.combineSkeletons(vrm.scene); await brk();   // 先に作る相手は骨の束ねも予算で区切る（vrm_combine.js＝元と同じ手順）   // GLTF の解き → 骨の束ね → 組み立ての間でもコマへ戻す（docs/127）
   const v0 = vrm.meta && vrm.meta.metaVersion === '0';
