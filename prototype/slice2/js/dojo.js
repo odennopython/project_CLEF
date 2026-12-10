@@ -23,9 +23,9 @@
   // P3（docs/129）：操作の 1 行に「いつ」を入れ、説明の段落は効き目の短い言葉にする。?ui3=0 で前
   const UI3 = Q.get('ui3') !== '0';
   const UI4 = Q.get('ui4') !== '0';   // P4（docs/130）：技を動きで見せる。?ui4=0 で前
-  if (UI3) { const N = { hajiki: ['刀が光ったら、下にはじく', ''], ippaku: ['当たる瞬間に、下にはじく', '相手が大きく崩れます。'], kiri: ['弾いた後に、上にはじく', ''], issen: ['相手が崩れたら、上にはじく', 'とどめを刺します。'],
-      mawari: ['弾いた後に、左右にはじく', '回り込んで斬ります。正面より大きく削れます。'], kazenori: ['相手が遠い時に、上にはじく', '一気に詰めて斬ります。'],
-      kuzushi: ['長押しで構え、打たれる瞬間に下', '相手の構えを一度に崩します。早すぎると隙ができます。'], iaigiri: ['長押しで構え、上にはじく', '相手に受けさせ、斬る間を作ります。'] };
+  if (UI3) { const N = { hajiki: ['刀が光ったら、下にスワイプ', ''], ippaku: ['当たる瞬間に、下にスワイプ', '相手が大きく崩れます。'], kiri: ['弾いた後に、上にスワイプ', ''], issen: ['相手が崩れたら、上にスワイプ', 'とどめを刺します。'],
+      mawari: ['弾いた後に、左右にスワイプ', '回り込んで斬ります。正面より大きく削れます。'], kazenori: ['相手が遠い時に、上にスワイプ', '一気に詰めて斬ります。'],
+      kuzushi: ['長押しで構え、打たれる瞬間に下', '相手の構えを一度に崩します。早すぎると隙ができます。'], iaigiri: ['長押しで構え、上にスワイプ', '相手に受けさせ、斬る間を作ります。'] };
     for (const t of TECH) if (N[t.id]) { t.op = N[t.id][0]; t.how = N[t.id][1]; } }
   const byId = (id) => TECH.find((t) => t.id === id) || TECH[0];
   const owned = (t) => { if (!t.need) return true; const S = SG(); if (!S || !S.skills) return false; try { return !!S.skills()[t.need]; } catch (e) { return false; } };
@@ -121,8 +121,9 @@ body.kz-dj .mt-hud{display:none}
     if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = own[own.length - 1];
       // 入力を絵で重ねる（統括の判定）：技が決まる瞬間に、白いはじきの印（前の一覧の glyph と同じ形）がタイルの上に出る。弾き・一拍は刀が光る瞬間に縁が白く光る。
       //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
-      const WHEN = { kiri: '弾いた後', mawari: '弾いた後', issen: '崩れた時', kazenori: '遠い時', kuzushi: '長押し、打たれる瞬間', iaigiri: '長押しから' };
-      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span><span class="fl">${glyph(t.id)}</span><span class="nm">${t.name}${WHEN[t.id] ? `<small>${WHEN[t.id]}</small>` : ''}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
+      // オーナーの指摘（2026-12-10）：技の「弾く」と指の「はじく」が同じ音でぶつかる。指の操作は言葉で呼ばず、印が向きへ実際に走って示す。条件の行は出さない（「いつ」は動きの順で見せる）
+      const DIR = { hajiki: 'd', ippaku: 'd', kiri: 'u', issen: 'u', mawari: 'lr', kazenori: 'u', kuzushi: 'hd', iaigiri: 'hu' };
+      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span><span class="sw ${DIR[t.id] || 'd'}"><i></i></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
       if (!plain && bar) { const w = btn('watch', '動きを見る', () => go(pick.id, 'watch'), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try'), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
       return; }
     // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。
