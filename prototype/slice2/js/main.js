@@ -353,9 +353,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   GPU へ送る（warmEnemy）のは描き終えてから。見えている人物（倒れた前の相手など）には付けない。?perf=0 で前
   const lookAt = (i) => { const rw = ROUNDS[i], SG = R.stages; return (SG && SG.lookOf ? SG.lookOf({ set: rw.set, foe: rw.foe, look: rw.look || null }) : null) || 'plain'; };
   const preLooks = (n) => { if (!PERF1) return; let i0 = n; const rd = ROUNDS[n]; if (rd.mob) while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--;
-    for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key], lk = lookAt(i); if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lk); } };
+    for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key] || ready[ROUNDS[i].key], lk = lookAt(i);   /* ready＝先に作って、まだ置き場へ入れていない相手（EARLY） */ if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lk); } };
   const prebuild = (n) => { for (const k of setKeys(n)) if (!(enemies[k] && !enemies[k].disposed)) buildEnemy(k).catch((er) => console.error('[slice] 次の相手を作れなかった', er)); };
   R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length) prebuild(n); });
+  // docs/127 P1（3 周目）：次の相手（次のセットの全員）を、倒れる画の間ではなく、今の戦いの中（始まって 1.5 秒後から）で先に作る。作りは 1 コマ 5ms の予算（budget.js）。
+  //   その戦いの見た目（合羽の絵、Worker）も作り終えたら付ける。GPU へ上げるのは今までどおり、前の相手が画の外へ出てから（warmEnemy）。?perf=0 で前（勝った後に作る）
+  const EARLY = { n: -1, at: 0 }; L.EARLY = EARLY;
+  R.bus.on('duel:start', (d) => { if (!PERF1 || !d || !(d.n >= 0)) return; let i = d.n; const st = ROUNDS[i] && ROUNDS[i].set; while (i + 1 < ROUNDS.length && ROUNDS[i + 1].set === st) i++; const n = i + 1; if (n < ROUNDS.length && n !== EARLY.done) { EARLY.n = n; EARLY.at = R.time.real + 1.5; } });
+  const earlyTick = () => { if (EARLY.n < 0 || R.time.real < EARLY.at || SEAM.hold || SEAM.warm.length) return; const n = EARLY.n; EARLY.n = -1; EARLY.done = n;
+    Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then(() => preLooks(n)).catch((er) => console.error('[slice] 次の相手を先に作れなかった', er)); };
   const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
@@ -374,7 +380,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const shown = (o, root) => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false; return true; };   // 描かれる物だけ（作り替えの元の VRM の面など、見えない物の絵は送らない）
   const texOf = (root) => { const set = new Set(); root.traverse((o) => { if (!shown(o, root)) return; const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { for (const k of ['map', 'normalMap', 'emissiveMap']) if (m[k] && m[k].isTexture) set.add(m[k]); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) set.add(u.value); } }); return [...set]; };
   const warmEnemy = (e) => Promise.all([e._pre, e.poncho && e.poncho.ready]).then(() => new Promise((res) => { const list = texOf(e.root).filter((t) => t.image || t.isRenderTargetTexture === undefined); SEAM.warm.push({ e, list, i: -1, res, t0: performance.now() }); }));   /* 合羽の絵を描き終えてから（docs/127） */   // 1 コマに 1 枚ずつ GPU へ（下の seamTick）
-  const seamTick = () => { const w = SEAM.warm[0]; if (!w) return; const t0 = performance.now();
+  const seamTick = () => { earlyTick(); const w = SEAM.warm[0]; if (!w) return; const t0 = performance.now();
     if (w.i < 0) { w.i = 0; w.log = []; }
     if (w.i < w.list.length) { const tx = w.list[w.i++]; try { renderer.initTexture(tx); } catch (er) { /* 送れない絵（描画先など）は描く時に送られる */ } w.log.push(+(performance.now() - t0).toFixed(1)); return; }
     // docs/127 P1：骨つきの形の外接球（three が描く順を決めるために、初めて描くコマで全部の頂点を骨で動かして作る＝相手が出るコマが 50〜70ms 重かった）を、1 コマに 1 つずつ先に作る。
