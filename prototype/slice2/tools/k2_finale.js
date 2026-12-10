@@ -15,7 +15,7 @@ const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i 
   out.result = await p.evaluate(() => ({ acts: !!document.querySelector('.mt-res .acts'), finale: !!document.querySelector('.mt-res.finale'), exitVisible: (() => { const e = document.querySelector('.kz-exit'); return !!(e && e.offsetParent); })(), saved5: !!JSON.parse(localStorage.getItem('kazekiri.progress.v1')).cleared[5] }));
   await p.screenshot({ path: path.join(OUT, 'finale_result.jpg'), type: 'jpeg', quality: 84 });
   let nav = false; p.on('framenavigated', (f) => { if (f === p.mainFrame()) nav = true; });
-  const SH = p.shellPage;   // SHELL=1（docs/128 §9）：読み直しの代わりに殻が iframe を入れ替える。入れ替えが始まったら nav とみなす
+  const SH = p.shellPage;   // KZ_SHELL=1（docs/128 §9）：読み直しの代わりに殻が iframe を入れ替える。入れ替えが始まったら nav とみなす
   const shNav = async () => { if (SH && !nav) nav = await SH.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); };
   await p.mouse.click(195, 500); for (let i = 0; i < 12; i++) { await tick(p, 10); await p.waitForTimeout(50); } out.endingOn = await p.evaluate(() => !!(window.RIDE.s5 && window.RIDE.s5.ending));
   // 終幕は rAF の実時間で進む（manual の tick とは別）

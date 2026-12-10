@@ -163,11 +163,11 @@ Apple は、ページや WebGL に使えるメモリの上限を公開してい�
 
 ### 9.3 確かめ
 
-- 殻を通して：`SHELL=1 node tools/smoke.js`・`SHELL=1 node tools/qa_ui.js`（7 段）・`SHELL=1 node tools/k2_finale.js`（終幕からホームへの移りを、殻の入れ替えで測るように直した）は、エラー 0。
+- 殻を通して：`KZ_SHELL=1 node tools/smoke.js`・`KZ_SHELL=1 node tools/qa_ui.js`（7 段）・`KZ_SHELL=1 node tools/k2_finale.js`（終幕からホームへの移りを、殻の入れ替えで測るように直した）は、エラー 0。
 - 殻を通さずに：smoke・k2_finale・trans はエラー 0。trans の描く回数は 109、三角形は 98.7k。
 - k2_finale の errs には、警告が 1 つ（`WEBGL_lose_context extension not supported`）出る。出所は main.js の pagehide の `renderer.forceContextLoss()`（b9d1eba で入った）。swiftshader に拡張が無いだけで、殻の有り無しに関わらず出る。
 - 道具：
-  - harness に `SHELL=1`（または `open(..., { shell: true })`）を足した。p.evaluate などは、その時の遊びの iframe へ向く。
+  - harness に `KZ_SHELL=1`（または `open(..., { shell: true })`）を足した。p.evaluate などは、その時の遊びの iframe へ向く。
   - 殻を通さない時は、`?shell=0` を付けて開く。
 
 ### 9.4 残り・弱点
@@ -180,7 +180,7 @@ Apple は、ページや WebGL に使えるメモリの上限を公開してい�
   - 新しい iframe の遊びの音は、章の札に触れた時に鳴り始める（K3 の札が触れて始まる作りなので、そのまま乗る）。
 - **道の見た目**：まだ素の道。殻の主人公は焼いた 1 枚の絵で、足は動かない。遊びの最後の画から道へ溶かす時に、主人公の位置と大きさがずれる。
   - 次の段で詰める：主人公の位置を合わせる、遠くの街の灯を足す、風の線を足す。
-- **入れ替えの秒**（9 秒前後）は、読み込みの秒で決まる。P1 の軽くする仕事と共有する（P1 は `SHELL=1` で、殻の上の長いコマを測れる）。
+- **入れ替えの秒**（9 秒前後）は、読み込みの秒で決まる。P1 の軽くする仕事と共有する（P1 は `KZ_SHELL=1` で、殻の上の長いコマを測れる）。
 
 ## 10. 殻の道の見た目を作り直す（統括 2026-12-10：海沿いの道・電柱と電線・走りの動きを焼く・ゲームと同じ絵の調子）
 
@@ -205,7 +205,7 @@ Apple は、ページや WebGL に使えるメモリの上限を公開してい�
   - 護岸の板の縦横が逆で、空に縦の線が出ていた。
   - 読み込み中の iframe は visibility:hidden で隠す。透明にするだけでは中の画が漏れる恐れがある。
 - **画**：`prototype/slice2/shots/p2/road_s1_still.jpg`（静止画 1 枚、倍率 2）、`road_s1_motion.jpg`（最後の画から道へ、道の中の動き）。
-- **数**（S1→S2、headless）：GPU の峰 73MB、入れ替え 8.7 秒。確かめ：SHELL=1 の smoke と p2_flow、殻を通さない smoke は、エラー 0。
+- **数**（S1→S2、headless）：GPU の峰 73MB、入れ替え 8.7 秒。確かめ：KZ_SHELL=1 の smoke と p2_flow、殻を通さない smoke は、エラー 0。
 - **残り**
   - 絵の調子はまだ素朴。輪郭の線、遊びの路面の色調、雲の塗り分けは、統括の目で見てから詰める。
   - 最後の画から道へ移る時の、カメラの高さと向きの差。
