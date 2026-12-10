@@ -93,7 +93,7 @@ L.prevCrumb = PREV; L.abnormalStart = ABN;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); L.ctxLost = (L.ctxLost || 0) + 1; clearTimeout(tm); tm = setTimeout(bail, 3000); console.warn('[slice] WebGL の文脈が失われた'); if (L.crumbMark) L.crumbMark('ctxlost'); });
   canvas.addEventListener('webglcontextrestored', () => { clearTimeout(tm); L.ctxRestored = (L.ctxRestored || 0) + 1; bail(); }); }
 // ページを離れる時に GPU を先に手放す（iOS Safari はステージの読み直し＝ページ遷移のたびに、前のページの描画面・テクスチャを遅れて解放する。続けて遷移すると溜まって落ちる）。戻る／進むのキャッシュから戻った時は、文脈が無いので読み直す
-addEventListener('pagehide', () => { try { L.noReload = true; L.released = true; renderer.dispose(); renderer.forceContextLoss(); canvas.width = canvas.height = 1; } catch (e) { /* 手放せなくても離れる */ } });
+addEventListener('pagehide', () => { try { L.noReload = true; L.released = true; renderer.dispose(); if (renderer.extensions.has('WEBGL_lose_context')) renderer.forceContextLoss();   /* 拡張が無い端末（swiftshader 等）では three が警告を出すだけ＝呼ばない（docs/127） */ canvas.width = canvas.height = 1; } catch (e) { /* 手放せなくても離れる */ } });
 addEventListener('pageshow', (e) => { if (e.persisted && L.released) { try { location.reload(); } catch (er) { /* */ } } });
 // iOS Safari：つまみ拡大・長押しメニュー・選択を止める（touch-action は CSS で指定済み。gesture* は iOS だけ）
 ['gesturestart', 'gesturechange', 'gestureend', 'contextmenu', 'selectstart'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
