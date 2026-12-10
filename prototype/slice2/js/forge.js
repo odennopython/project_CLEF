@@ -394,7 +394,7 @@
   let SH = null;
   function show(res, o = {}) {
     if (SH) SH.end(true);
-    const S = W(), P = S.state(), pl = plan(res, o), el = $('div', 'kz-show'), cv = document.createElement('canvas'), ui = $('div', 'ui'); el.appendChild(cv); el.appendChild(ui);
+    const S = W(), P = S.state(), pl = EN2 && !o.sure && !o.reveal ? plan2(res, o) : plan(res, o), el = $('div', 'kz-show'), cv = document.createElement('canvas'), ui = $('div', 'ui'); el.appendChild(cv); el.appendChild(ui);
     document.body.appendChild(el);
     const skip = $('div', 'skip', '飛ばす'); ui.appendChild(skip); skip.classList.add('on');   // 初回から飛ばせる（§8）
     const k = DPR(), w = el.clientWidth || 390, h = el.clientHeight || 844; cv.width = Math.round(w * k); cv.height = Math.round(h * k); const x = cv.getContext('2d'); x.scale(k, k);
@@ -411,7 +411,8 @@
     const frame = () => { if (done) return; const t = timeNow(); st.t = t;
       try { if (!st.broken) draw(st, t);
       // 音（撮影の時は鳴らさない）
-      pl.strikes.forEach((s, i) => sfxAt('s' + i, s.t, () => { hammer(s.shown, s.last, i); }));
+      pl.strikes.forEach((s, i) => sfxAt('s' + i, s.t, () => { hammer(s.shown, s.last, i, s.quick); }));
+      if (pl.tk) sfxAt('k', pl.tk, () => { try { R.audio.sfx('glint', { gain: 1 + 0.15 * pl.best, rate: 1.1 - 0.05 * pl.best }); } catch (e) { /* */ } });
       if (pl.promo) sfxAt('promo', pl.strikes.length ? pl.strikes[pl.strikes.length - 1].t : 0, () => { try { R.audio.sfx('tier_up', { gain: 1.4 }); } catch (e) { /* */ } });
       sfxAt('q', pl.tq, () => quench(pl.best)); sfxAt('r', pl.tr, () => revealSnd(pl.best));
       pl.tBest.forEach((tb, i) => sfxAt('b' + i, tb, () => revealSnd(pl.best)));
@@ -429,7 +430,7 @@
   // 音（docs/121 §4.1：音はコードで合成しない。素材の高さと長さだけを変える）
   //   鎚＝弾きの音（blocked）を低く＋太鼓（don）。焼き入れの「ジュッ」＝熱した鉄を水に入れる録音（audio.js の quench、freesound 395864。docs/122 §5 P0）。湯気の立ち上がり＝素振りの風（whoosh）を低く
   const A = () => R.audio;
-  const hammer = (tier, last, i) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('blocked', { rate: 0.62 + 0.05 * tier + (last ? 0.04 : 0), gain: 1.1 + 0.15 * tier }); a.sfx('don', { rate: 0.7, gain: 0.6 + (last ? 0.5 : 0) + 0.1 * tier }); if (last && tier >= 3) a.sfx('perfect', { rate: 0.8, gain: 0.9 }); } catch (e) { /* */ } };
+  const hammer = (tier, last, i, quick) => { const a = A(); if (!a || !a.sfx) return; try { if (quick) { a.sfx('blocked', { rate: 0.8 + 0.06 * tier + 0.02 * (i % 3), gain: 0.7 + 0.12 * tier }); return; } a.sfx('blocked', { rate: 0.62 + 0.05 * tier + (last ? 0.04 : 0), gain: 1.1 + 0.15 * tier }); a.sfx('don', { rate: 0.7, gain: 0.6 + (last ? 0.5 : 0) + 0.1 * tier }); if (last && tier >= 3) a.sfx('perfect', { rate: 0.8, gain: 0.9 }); } catch (e) { /* */ } };
   const quench = (tier) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('quench', { gain: 0.8 + 0.1 * tier });
     a.sfx('whoosh', { rate: 0.7, gain: 0.8 }); } catch (e) { /* */ } };
   const revealSnd = (tier) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('koiguchi', { gain: 1.2 }); if (tier >= 2) a.sfx('glint', { gain: 1.3, rate: 0.9 }); if (tier >= 3) a.sfx('boss_bell', { gain: 0.9 }); if (tier >= 4) a.sfx('clear', { gain: 1.1 }); } catch (e) { /* */ } };
@@ -463,8 +464,162 @@
     x.strokeStyle = rgba(fire, 0.18 * fireK); x.beginPath(); x.moveTo(L0 + 0.5, ay); x.lineTo(L0 + 0.5, ay + fh); x.stroke();
     x.restore();
   }
+  // ───────────────────────── EN（docs/133、?en2=0 で前）：段が上がるほど劇的に。予兆 → 鎚の一打 → 火花 → 冷めて光る → 銘が浮かぶ ─────────────────────────
+  //   段の色（演出だけの色。火の粉・閃き・刀身の光・銘の光）：侍刀＝鋼の白銀／名刀＝朱／宝刀＝金／国宝刀＝紅と白金／神器刀＝水色と紅（2 極の版ずれ、docs/96 §2.3）
+  //   一打ごとの止め（当たって 2 コマ止める）・最後の一打の白黒の 2 コマ（宝刀より上）・寄りと揺れ。描くのは 2D の canvas 一枚、t から全部決まる（seek で同じ画）
+  //   十振り：9 振りを速く打ち、1 振りごとの火花がその刀の段の色（見えるのは並の段だけ）。最高の段は最後に溜めて一打
+  const EN2 = Q.get('en2') !== '0';
+  const ENC = [{ c: '#d9e2f0', c2: '#8a9bb8', fire: '#ff7a36' }, { c: '#ff9a3c', c2: '#ff5a1e', fire: '#ff7a2a' }, { c: '#ffd65a', c2: '#ffae1e', fire: '#ffa030' },
+    { c: '#ff3d4e', c2: '#ffe6a8', fire: '#ff3a30' }, { c: '#8fe3ff', c2: '#ff3d6a', fire: '#7fd0ff' }];
+  const HOLD = [0, 0.18, 0.6, 1.05, 1.45];   // 最後の一打の前の溜め（秒）
+  function plan2(res, o) {
+    const best = res.reduce((m, r) => Math.max(m, r.tier), 0), bi = res.findIndex((r) => r.tier === best), ten = res.length > 1, rng = o.rng || Math.random;
+    const promo = !ten && (o.promo != null ? o.promo : best >= 1 && rng() < (best >= 3 ? 0.28 : best === 2 ? 0.2 : 0.1));
+    const strikes = []; let t = 0.55;
+    if (ten) { res.forEach((r, i) => { if (i === bi) return; strikes.push({ t, shown: r.tier, quick: true, last: false }); t += 0.17; }); t += 0.25 + HOLD[best]; strikes.push({ t, shown: best, last: true }); }
+    else { const n = [2, 3, 3, 4, 5][best]; for (let i = 0; i < n; i++) { const last = i === n - 1; if (last) t += HOLD[best]; strikes.push({ t, shown: last ? best : promo ? Math.max(0, best - 1) : Math.min(best, i), last }); if (!last) t += 0.46 - 0.03 * Math.min(i, 3); } }
+    const tl = strikes[strikes.length - 1].t, tq = tl + [0.42, 0.5, 0.6, 0.75, 0.85][best], tk = tq + 0.75, tm = tk + 0.3, tr = tm + [0.55, 0.65, 0.85, 1.05, 1.15][best];
+    const jingi = best === 4, tj = tr, tjEnd = jingi ? tj + 3.4 : tj;
+    const tGrid = ten ? tjEnd + 0.4 : -1, cellAt = [], tBest = [];
+    if (ten) { let c = tGrid + 0.3; res.forEach((r, i) => { cellAt.push(c); if (i === bi && best >= 2) { tBest.push(c); c += 0.55 + 0.2 * best; } else c += 0.1; }); }
+    const tEnd = ten ? cellAt[cellAt.length - 1] + 0.5 : tjEnd + 2.2;
+    return { en: true, res, best, bi, ten, promo, strikes, tq, tk, tm, tr, jingi, tj, tjEnd, tGrid, cellAt, tBest, tEnd, reveal: false, tl };
+  }
+  // 光の粒の型（色ごとに一度だけ作る）：放射の白い玉を色で染めた小さな canvas。'lighter' で重ねる
+  const GLOW = {};
+  const glowSpr = (col) => { if (GLOW[col]) return GLOW[col]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, rgba('#ffffff', 1)); gr.addColorStop(0.18, rgba(col, 0.85)); gr.addColorStop(0.5, rgba(col, 0.22)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (GLOW[col] = c); };
+  const glowAt = (x, col, px, py, r, a) => { if (a <= 0.003 || r <= 0) return; x.globalAlpha = Math.min(1, a); x.drawImage(glowSpr(col), px - r, py - r, r * 2, r * 2); x.globalAlpha = 1; };
+  const easeO = (u) => 1 - Math.pow(1 - clamp(u, 0, 1), 3);
+  // 火花：一打の火花を t から決める（重さで落ち、床で跳ねる）。白く生まれて段の色へ冷める
+  function sparks2(x, s, i, dt, ix, iy, floor, c, k, freeze) {
+    const n = s.quick ? 22 : Math.round((46 + 26 * s.shown) * (s.last ? 1.9 : 1)), G = 1500;
+    for (let j = 0; j < n; j++) {
+      const life = (0.32 + 0.75 * hrand(j, i * 7 + 1)) * (s.last ? 1.25 : 1); let d = freeze != null ? Math.min(dt, freeze) : dt; if (d > life || d < 0) continue;
+      const side = hrand(j, i * 7 + 2) < 0.5 ? -1 : 1, a = -Math.PI / 2 + side * (0.25 + 1.15 * Math.pow(hrand(j, i * 7 + 3), 0.8)), sp = (240 + 720 * Math.pow(hrand(j, i * 7 + 4), 1.6)) * (s.last ? 1.35 : 1) * k;
+      const vx = Math.cos(a) * sp, vy = Math.sin(a) * sp; let px = ix + vx * d, py = iy + vy * d + 0.5 * G * d * d, vyy = vy + G * d;
+      if (py > floor) { const tHit = (-vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * (floor - iy)))) / G, d2 = d - tHit; px = ix + vx * tHit + vx * 0.45 * d2; py = floor - Math.max(0, (-(vy + G * tHit) * 0.32) * d2 - 0.5 * G * d2 * d2); vyy = -(vy + G * tHit) * 0.32 + G * d2; if (py > floor) py = floor; }
+      const u = d / life, col = u < 0.18 ? cmix('#ffffff', c, u / 0.18) : c, ln = (s.last ? 0.034 : 0.026);
+      x.strokeStyle = rgba(col, (1 - u * u) * (freeze != null && dt > freeze ? 0.85 : 1)); x.lineWidth = (1 + 1.4 * hrand(j, i * 7 + 5)) * (1 - 0.5 * u) * (s.last ? 1.3 : 1);
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px - vx * ln, py - vyy * ln); x.stroke();
+    }
+  }
+  // 集中線（漫画の、中心へ向かう線）：溜めと最後の一打の 2 コマ
+  function speedLines(x, w, h, cx, cy, col, a, seed, n, inner) { x.save(); x.strokeStyle = col; x.globalAlpha = a; for (let j = 0; j < n; j++) { const ang = hrand(j, seed) * Math.PI * 2, r0 = (inner || 0.32) * h * (0.8 + 0.5 * hrand(j, seed + 1)), r1 = h * 1.2, wd = 1 + 3.5 * hrand(j, seed + 2);
+    x.lineWidth = wd; x.beginPath(); x.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0); x.lineTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1); x.stroke(); } x.restore(); }
+  // 金床（影の塊。上の縁だけ刀身の熱で照る）
+  function anvil2(x, w, h, ax, ay, col, k) { x.save();
+    const L0 = ax - w * 0.3, R0 = ax + w * 0.3, top = ay + 7, fh = h * 0.075, base = h * 0.95;
+    // 金床の頭（低い鉄の塊）：上の面は熱で照り、前の面は闇へ沈む
+    const fg = x.createLinearGradient(0, top, 0, top + fh); fg.addColorStop(0, '#1a1220'); fg.addColorStop(0.25, '#0c0810'); fg.addColorStop(1, '#060409'); x.fillStyle = fg;
+    x.beginPath(); x.moveTo(L0, top); x.lineTo(R0, top); x.lineTo(R0 - 6, top + fh); x.lineTo(L0 + 6, top + fh); x.closePath(); x.fill();
+    // 台（切り株）：下ほど闇に溶ける
+    const sg = x.createLinearGradient(0, top + fh, 0, base); sg.addColorStop(0, 'rgba(10,6,12,1)'); sg.addColorStop(0.6, 'rgba(8,5,10,.85)'); sg.addColorStop(1, 'rgba(8,5,10,0)'); x.fillStyle = sg;
+    x.beginPath(); x.moveTo(L0 + 18, top + fh); x.lineTo(R0 - 18, top + fh); x.lineTo(R0 + 6, base); x.lineTo(L0 - 6, base); x.closePath(); x.fill();
+    x.globalCompositeOperation = 'lighter'; const g = x.createLinearGradient(0, top, 0, top + fh * 0.9); g.addColorStop(0, rgba(col, 0.42 * k)); g.addColorStop(1, rgba(col, 0)); x.fillStyle = g; x.beginPath(); x.moveTo(L0, top); x.lineTo(R0, top); x.lineTo(R0 - 6, top + fh); x.lineTo(L0 + 6, top + fh); x.closePath(); x.fill();
+    x.strokeStyle = rgba(col, 0.9 * k); x.lineWidth = 1.2; x.beginPath(); x.moveTo(L0, top + 0.5); x.lineTo(R0, top + 0.5); x.stroke();
+    x.strokeStyle = rgba(col, 0.25 * k); x.beginPath(); x.moveTo(R0, top); x.lineTo(R0 - 6, top + fh); x.stroke(); x.restore(); }
+  // 鎚：右上の外の支点から振る。下ろす間は残像（4 枚）
+  function hammer2(x, px, py, R0, ang, a, lit, col) { x.save(); x.globalAlpha *= a; x.translate(px, py); x.rotate(ang); x.fillStyle = '#0b080e'; x.fillRect(0, -4, R0 - 10, 8);
+    x.translate(R0, 0); x.fillStyle = '#100c14'; x.beginPath(); x.moveTo(-18, -50); x.lineTo(14, -50); x.lineTo(18, -44); x.lineTo(18, 40); x.lineTo(14, 46); x.lineTo(-18, 46); x.lineTo(-22, 40); x.lineTo(-22, -44); x.closePath(); x.fill();
+    x.fillStyle = rgba(col, 0.25 + 0.7 * lit); x.fillRect(-18, -50, 32, 3); x.restore(); }
+  function draw2(st, t) {
+    const { x, w, h, pl } = st, S = W(), best = pl.best, bs = S.get(pl.res[pl.bi].id), E = ENC[best], sk = pl.strikes, nS = sk.length;
+    let cur = -1; for (let i = 0; i < nS; i++) if (t >= sk[i].t) cur = i;
+    const shown = cur >= 0 ? sk[cur].shown : 0, last = sk[nS - 1], tl = last.t, hold0 = tl - HOLD[best] - (pl.ten ? 0.25 : 0);   // 溜めの始まり
+    const inHold = best >= 2 && t > hold0 + 0.12 && t < tl, holdK = inHold ? sm(hold0 + 0.12, tl - 0.05, t) : 0;
+    const HS = 2 / 60, dL = t - tl;   // 当たって 2 コマ止める
+    // 寄りと揺れ（最後の一打が一番強い）
+    let sx = 0, sy = 0, zm = 1 + 0.035 * holdK;
+    if (cur >= 0) { const s = sk[cur], d = t - s.t - (s.last ? HS : 0); if (d >= 0) { const A0 = s.last ? 5 + 4 * best : s.quick ? 2 : 2.5 + shown; sx = A0 * Math.exp(-d * 15) * Math.sin(d * 92); sy = A0 * 0.7 * Math.exp(-d * 15) * Math.cos(d * 77); } if (s.last && t - s.t >= 0) zm += (0.05 + 0.015 * best) * Math.exp(-(t - s.t) * 7); }
+    if (t > pl.tq && t < pl.tq + 0.4) sx += 3 * Math.exp(-(t - pl.tq) * 10) * Math.sin((t - pl.tq) * 70);
+    const ax = w * 0.5, ay = h * 0.6, len = w * 0.7, bx = ax + len * 0.5, by = ay - 6, ix = ax + len * 0.06, iy = by - 2, floor = h * 0.86;
+    x.save(); x.clearRect(0, 0, w, h); x.fillStyle = '#05030a'; x.fillRect(0, 0, w, h);
+    x.translate(ix, iy); x.scale(zm, zm); x.translate(-ix + sx, -iy + sy);
+    const inForge = t < pl.tr + 0.4;
+    if (inForge) { const fadeF = 1 - sm(pl.tr - 0.15, pl.tr + 0.35, t); x.save(); x.globalAlpha = fadeF;
+      // 予兆：炉の光の色は、今見えている段へ寄る（溜めの間に最高の段へ）
+      const omenT = cur < 0 ? 0 : shown, fcol = cmix(ENC[0].fire, ENC[omenT].fire, cur < 0 ? 0 : 0.9), fk = (0.6 + 0.4 * sm(0, 0.5, t)) * (1 - 0.55 * holdK * (best >= 3 ? 1 : 0.4)), flick = 0.86 + 0.08 * Math.sin(t * 7.3) + 0.06 * Math.sin(t * 13.1 + 1);
+      { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#05030a'); g.addColorStop(0.55, cmix('#0a0610', fcol, 0.06)); g.addColorStop(1, cmix('#0c0608', fcol, 0.14)); x.fillStyle = g; x.fillRect(-40, -40, w + 80, h + 80); }
+      x.globalCompositeOperation = 'lighter';
+      glowAt(x, fcol, ax, h * 1.05, h * 0.75, 0.55 * fk * flick);   // 床からの炉の照り
+      glowAt(x, fcol, w * 0.08, h * 0.42, w * 0.5, 0.35 * fk * flick);   // 左奥の火床
+      // 舞い上がる火の粉（段の色が混じる。段が高いほど多い）
+      const nE = 40 + 26 * omenT; for (let i = 0; i < nE; i++) { const life = 2.4 + 2 * hrand(i, 11), ph = ((t * (1 + 0.6 * holdK) + hrand(i, 12) * life) % life) / life, ex = w * (0.05 + 0.9 * hrand(i, 13)) + 26 * Math.sin(ph * 5 + i), ey = h * (1.04 - 0.9 * ph), a = Math.sin(Math.PI * ph) * (0.35 + 0.65 * hrand(i, 14)) * fk;
+        const col = hrand(i, 15) < 0.35 + 0.15 * omenT ? ENC[omenT].c : fcol, r = 1.2 + 1.6 * hrand(i, 16); x.fillStyle = rgba(col, a); x.fillRect(ex, ey, r, r); }
+      // 宝刀より上：上から細い光が差す（溜めで強まる）
+      if (best >= 2 && cur >= 0) { const a = (0.12 + 0.5 * holdK) * (shown >= 2 ? 1 : 0.3); x.save(); const g = x.createLinearGradient(ix - 40, 0, ix + 40, 0); g.addColorStop(0, rgba(E.c, 0)); g.addColorStop(0.5, rgba(E.c, 0.35 * a)); g.addColorStop(1, rgba(E.c, 0)); x.fillStyle = g; x.beginPath(); x.moveTo(ix - 18, -40); x.lineTo(ix + 18, -40); x.lineTo(ix + 70, iy); x.lineTo(ix - 70, iy); x.closePath(); x.fill(); x.restore(); }
+      x.globalCompositeOperation = 'source-over';
+      // 国宝刀：床に紅の罅が走る・心拍で暗がりが脈打つ／神器刀：色が抜け、時が止まる
+      if (best === 3 && (inHold || (dL >= 0 && dL < 1.2))) { const k = inHold ? holdK : 1 - sm(0, 1.2, dL); x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgba(E.c, 0.85 * k); x.lineWidth = 1.6;
+        for (let j = 0; j < 10; j++) { const dir = j % 2 ? 1 : -1; let px = ax + dir * w * (0.12 + 0.1 * hrand(j, 72)), py = h * (0.8 + 0.04 * hrand(j, 71)); x.beginPath(); x.moveTo(px, py); const reach = sm(0, 0.7, k) * 7; for (let q = 0; q < reach; q++) { px += dir * (14 + 22 * hrand(j * 9 + q, 73)); py += (hrand(j * 9 + q, 75) - 0.35) * 9 + q * 1.5; x.lineTo(px, py); } x.stroke(); }
+        x.restore(); }
+      if (best === 4 && inHold) { x.save(); x.globalCompositeOperation = 'color'; x.fillStyle = rgba('#6a88b8', 0.5 * holdK); x.fillRect(-40, -40, w + 80, h + 80); x.restore(); }
+      // 金床と刀身
+      const heat = t < pl.tq ? 1 : 1 - sm(pl.tq, pl.tq + 0.9, t), hc = t < pl.tq ? cmix('#ffd9a0', ENC[shown].c, 0.25 + 0.25 * (shown >= 2)) : coolCol(sm(pl.tq, pl.tq + 0.9, t));
+      anvil2(x, w, h, ax, ay, t < pl.tq ? '#ffb070' : hc, heat * 0.9 + 0.1);
+      { x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, hc, ax, by, len * 0.55, 0.5 * heat * flick); x.restore(); }
+      S.drawSword(x, bs, bx, by, len, { bare: true, heat: heat * (0.88 + 0.12 * flick), heatCol: hc, glow: 0 });
+      // 冷めた後：光が鎺から切先へ走る（段の色）。通った所に薄い光が残る
+      if (t >= pl.tk - 0.05) { const u = easeO((t - pl.tk) / 0.55), tipX = bx - len, px = lerp(bx, tipX, u), sori = len * 0.035, py = by - sori * Math.sin(Math.PI * Math.min(1, (bx - px) / len)) + 2;
+        x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createLinearGradient(px, 0, bx, 0); g.addColorStop(0, rgba(E.c, 0.9 * (1 - sm(0.85, 1, u) * 0.6))); g.addColorStop(1, rgba(E.c, 0.0)); x.fillStyle = g; x.fillRect(px, py - 7, bx - px, 12);
+        if (u < 1) { glowAt(x, E.c, px, py, 46 + 16 * best, 0.95); glowAt(x, '#ffffff', px, py, 16, 1); x.strokeStyle = rgba('#ffffff', 0.8); x.lineWidth = 1; x.beginPath(); x.moveTo(px - 40, py); x.lineTo(px + 40, py); x.moveTo(px, py - 24); x.lineTo(px, py + 24); x.stroke(); }
+        else glowAt(x, E.c, tipX + 6, py - 2, 30 + 10 * best, 0.6 * Math.exp(-(t - pl.tk - 0.55) * 4));
+        x.restore(); }
+      // 鎚：溜めの間は高く構えて止まる。最後の一打は速く、残像
+      if (t < pl.tq - 0.2) { const px = w * 1.12, py = iy - 46, R0 = px - ix, aHit = Math.PI; let ang = aHit + 0.85, ah = 1;
+        const nx = sk.find((s) => s.t > t), pv = cur >= 0 ? sk[cur].t : 0.1;
+        if (nx) { const span = nx.t - pv, u = (t - pv) / span, down = nx.last ? 0.09 : nx.quick ? 0.06 : 0.1, upT = Math.min(0.22, span - down);
+          if (t < nx.t - down) ang = aHit + 0.85 * sm(0, upT, t - pv) + (nx.last && inHold ? 0.12 * holdK : 0); else { const v = (t - (nx.t - down)) / down; ang = lerp(aHit + 0.85 + (nx.last && best >= 2 ? 0.12 : 0), aHit, v * v);
+            for (let q = 4; q >= 1; q--) { const v2 = Math.max(0, v - q * 0.14); hammer2(x, px, py, R0, lerp(aHit + 0.85, aHit, v2 * v2), 0.12, 0.3, hc); } } }
+        else { const d = t - pv; ang = aHit + 0.3 * sm(HS, 0.25, d); ah = 1 - sm(0.2, 0.45, d); }
+        if (ah > 0) hammer2(x, px, py, R0, ang, ah, cur >= 0 && t - sk[cur].t < 0.3 ? Math.exp(-(t - sk[cur].t) * 6) : 0.2, hc); }
+      // 火花と閃き
+      x.save(); x.globalCompositeOperation = 'lighter';
+      const freeze = best === 4 && inHold ? hold0 + 0.12 : null;
+      for (let i = 0; i <= cur; i++) { const s = sk[i], c = ENC[s.shown].c; let d = t - s.t - (s.last ? HS : 0); if (d < 0) { d = 0; } if (d > 1.6) continue;
+        sparks2(x, s, i, freeze != null && !s.last ? Math.min(d, freeze - s.t) : d, ix, iy, floor, c, s.quick ? 0.8 : 1, null);
+        const fk = Math.exp(-d * (s.last ? 5 : 11)) * (s.last ? 0.55 + 0.11 * best : s.quick ? 0.45 : 0.5); glowAt(x, c, ix, iy, w * (s.last ? 0.4 + 0.14 * best : 0.34), fk); glowAt(x, '#ffffff', ix, iy, w * 0.12, fk);
+        if (!s.quick) { const rr = (s.last ? 30 : 18) + d * w * (s.last ? 1.6 : 0.9), ra = Math.max(0, 1 - d / (s.last ? 0.7 : 0.45)); x.strokeStyle = rgba(c, ra * 0.9); x.lineWidth = s.last ? 3 : 1.6; x.beginPath(); x.ellipse(ix, iy + 6, rr, rr * 0.22, 0, 0, Math.PI * 2); x.stroke(); } }
+      // 昇格（稀）：最後の一打で色が一段上がる＝外へ広がる二重の環
+      if (pl.promo && dL >= 0 && dL < 0.8) { const c = E.c; x.strokeStyle = rgba(c, 1 - dL / 0.8); x.lineWidth = 2.5; x.beginPath(); x.arc(ix, iy, 24 + dL * w * 1.3, 0, Math.PI * 2); x.stroke(); }
+      // 神器刀：最後の一打で、世界が紅と水色の 2 枚にずれて、刃で揃う（docs/96 §2.3 の版ずれを、ここでは大きく）
+      if (best === 4 && dL >= HS && dL < 0.5) { const k = Math.pow(1 - (dL - HS) / 0.47, 2), off = 14 * k; glowAt(x, '#ff3d6a', ix - off, iy, w * 0.9, 0.55 * k); glowAt(x, '#3fe0ff', ix + off, iy, w * 0.9, 0.55 * k);
+        x.strokeStyle = rgba('#ff3d6a', 0.8 * k); x.lineWidth = 2; x.beginPath(); x.moveTo(bx - len - off, by + 3); x.lineTo(bx - off, by + 3); x.stroke(); x.strokeStyle = rgba('#3fe0ff', 0.8 * k); x.beginPath(); x.moveTo(bx - len + off, by - 3); x.lineTo(bx + off, by - 3); x.stroke(); }
+      x.restore();
+      // 溜めの集中線（宝刀より上）
+      if (inHold && best >= 2) speedLines(x, w, h, ix, iy, rgba(E.c, 1), 0.08 + 0.22 * holdK, 300 + Math.floor(t * 20), 28 + 10 * best, 0.38 - 0.08 * holdK);
+      // 焼き入れ：湯気（白い塊が昇って広がる）
+      if (t >= pl.tq) { const d = t - pl.tq; x.save(); for (let j = 0; j < 34; j++) { const life = 1.0 + 0.9 * hrand(j, 51); if (d > life) continue; const u = d / life, px = bx - len * hrand(j, 52) + 26 * Math.sin(u * 4 + j), py = by - 90 * u * (0.6 + hrand(j, 53)) - 8, r = 16 + 70 * u * (0.6 + hrand(j, 54));
+          const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(236,232,244,${(0.32 * (1 - u) * (1 - u)).toFixed(3)})`); g.addColorStop(1, 'rgba(236,232,244,0)'); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r); }
+        x.globalCompositeOperation = 'lighter'; glowAt(x, '#fff3e0', ax, by, len * 0.7, 0.5 * Math.exp(-d * 6)); x.restore(); }
+      x.restore(); }
+    x.restore();
+    // 最後の一打の 2 コマ（画面に直に：寄りや揺れの外）。1 コマ目＝白地に黒い集中線、2 コマ目＝黒地に段の色の線
+    if (best >= 2 && dL >= 0 && dL < 0.1 && t < pl.tq) { const f = dL < 0.05 ? 0 : 1; x.save(); x.fillStyle = f === 0 ? '#fff8ee' : '#05030a'; x.fillRect(0, 0, w, h);
+      if (f === 0) { x.fillStyle = '#05030a'; x.beginPath(); x.moveTo(bx, by - 3); x.quadraticCurveTo(bx - len * 0.5, by - len * 0.05, bx - len, by - len * 0.035); x.lineTo(bx - len + 4, by + 3); x.quadraticCurveTo(bx - len * 0.5, by + 2 - len * 0.03, bx, by + 6); x.closePath(); x.fill(); x.fillRect(ax - w * 0.3, ay + 7, w * 0.6, h * 0.075); x.save(); x.translate(ix, iy - 48); x.fillRect(-20, -46, 40, 92); x.restore(); }
+      speedLines(x, w, h, ix, iy, f === 0 ? '#05030a' : E.c, f === 0 ? 0.9 : 0.85, 900 + f, 70, 0.1); x.restore(); }
+    // 開封
+    const tr = pl.tr; if (t >= tr - 0.1 && !(pl.jingi && t < pl.tjEnd)) { x.save(); revealScene(st, t, bs, best, sm(tr - 0.1, tr + 0.45, t), t - tr, pl.ten ? sm(pl.tGrid, pl.tGrid + 0.5, t) : 0); x.restore(); }
+    if (pl.jingi && t >= pl.tj - 0.1 && t < pl.tjEnd + 0.6) ichimai(st, t - pl.tj, bs, sm(pl.tj - 0.1, pl.tj + 0.4, t) * (1 - sm(pl.tjEnd, pl.tjEnd + 0.6, t)));
+    pl.tBest.forEach((tb) => { const dt = t - tb; if (dt > 0 && dt < 0.8) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = rgba(E.c, 0.2 * Math.exp(-dt * 5)); x.fillRect(0, 0, w, h); x.restore(); } });
+    // 銘：結果の名と同じ所・同じ大きさで、光の帯が一字ずつ撫でて浮かぶ。結果の文字が出たら譲る
+    if (!pl.ten && t >= pl.tm) meiDraw(st, t, bs, best);
+    if (t < 0.15) { x.fillStyle = `rgba(5,3,10,${(1 - t / 0.15).toFixed(3)})`; x.fillRect(0, 0, w, h); }
+  }
+  function meiDraw(st, t, s, best) {
+    const { x, w, h, pl } = st, E = ENC[best], d = t - pl.tm, resAt = (pl.jingi ? pl.tjEnd : pl.tr) + 0.7, out = 1 - sm(resAt + 0.15, resAt + 0.6, t); if (out <= 0) return;
+    if (pl.jingi && t > pl.tj - 0.1 && t < pl.tjEnd + 0.4) return;   // 神器刀の一枚絵の間は出さない（その後に浮かぶ）
+    const d2 = pl.jingi && t >= pl.tjEnd ? t - pl.tjEnd + 0.4 : d, chars = [...s.name], vert = best >= 3, top = st._top != null ? st._top : (st._top = (() => { const pr = document.createElement('div'); pr.style.cssText = 'position:absolute;top:var(--top)'; st.ui.appendChild(pr); const v = pr.offsetTop || 20; pr.remove(); return v; })());
+    const fs = vert ? 46 : 30, gap = fs * (vert ? 1.12 : 1.16), font = `500 ${fs}px ${getComputedStyle(document.documentElement).getPropertyValue('--f-min') || 'serif'}`;
+    x.save(); x.font = font; x.textBaseline = 'top';
+    chars.forEach((ch, i) => { const u = clamp((d2 - 0.08 * i) / 0.5, 0, 1); if (u <= 0) return; const a = easeO(u) * out;
+      let px, py; if (vert) { px = w - 30 - fs; py = top + 16 + i * gap; } else { const gutL = Math.max(28, 16); px = gutL + i * gap; py = h * (best === 2 ? 0.29 : 0.34) + (best === 2 ? 150 : 96) + 25; }
+      const rise = (1 - easeO(u)) * 10; x.globalAlpha = a; x.fillStyle = '#fff8ee'; x.fillText(ch, px, py + rise);
+      if (u < 1 || best >= 2) { x.save(); x.globalCompositeOperation = 'lighter'; glowAt(x, E.c, px + fs / 2, py + fs / 2 + rise, fs * (1.1 + 0.25 * best), (u < 1 ? (1 - u) * 0.9 : 0.12 + 0.05 * Math.sin(t * 3 + i)) * out); x.restore(); } });
+    x.restore(); }
   // ───────── 描く（t から全部決まる） ─────────
-  function draw(st, t) { if (st.pl.sure) { drawSure(st, t); return; }
+  function draw(st, t) { if (st.pl.sure) { drawSure(st, t); return; } if (st.pl.en) { draw2(st, t); return; }
     const { x, w, h, pl } = st, S = W(), TI = S.TIERS, best = pl.best, bestRes = pl.res[pl.bi], bs = S.get(bestRes.id);
     const sk = pl.strikes, nS = sk.length; let cur = -1; for (let i = 0; i < nS; i++) if (t >= sk[i].t) cur = i;
     const shown = cur >= 0 ? sk[cur].shown : 0, omen = cur >= 1 ? TI[shown].heat : HEAT0, finalHit = nS > 0 && cur === nS - 1 ? sk[cur].t : -9;

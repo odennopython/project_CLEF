@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '0ae49ba707e5';
+const BUILD = 'fbd039f5d7f9';
 const SHELL = [
   'index.html',
   'manifest.webmanifest',
@@ -79,6 +79,7 @@ const SHELL = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/og.png',
+  'assets/brand/hero_run.webp',
   'assets/brand/icon-mono.svg',
   'assets/brand/icon.svg',
   'assets/brand/logo.svg',
@@ -98,6 +99,7 @@ const SHELL = [
   'assets/tech/kiri.webp',
   'assets/tech/kuzushi.webp',
   'assets/tech/mawari.webp',
+  'css/en2.css',
   'css/forge.css',
   'css/map.css',
   'css/meta.css',

@@ -67,9 +67,12 @@
   const spTick = () => { if (!SP.el || SP.done) return; SP.target = Math.max(SP.target, 0.06 + 0.5 * (SP.vrm.hero + SP.vrm.enemy) / 2);
     // 見せる値：目標へ寄りつつ、止まって見えないよう目標の少し先まで這う（1 を越えない）
     const cap = SP.ready ? 1 : Math.min(0.94, SP.target + 0.12); SP.shown += (Math.max(SP.target, Math.min(cap, SP.shown + 0.0009)) - SP.shown) * 0.08;
-    SP.line.style.transform = 'scaleX(' + clamp(SP.shown, 0.02, 1).toFixed(3) + ')';
+    SP.line.style.transform = 'scaleX(' + clamp(SP.shown, 0.02, 1).toFixed(3) + ')'; if (SP.e2) e2Prog(clamp(SP.shown, 0.02, 1));
     SP.raf = requestAnimationFrame(spTick); };
+  // EN（docs/133、?en2=0 で前）：進み具合は絵で見せる。案 A＝刀身に光が走る（光った長さ）／案 B＝剣筋が伸びる（線の長さ）。字は出さない
+  const e2Prog = (v) => { const E = SP.e2; if (E.lit.length) { const wd = (774 * v).toFixed(1); E.lit.forEach((r) => r.setAttribute('width', wd)); E.gl.setAttribute('x', (226 + 774 * v - 60).toFixed(1)); } if (E.sk) { const o = (1 - v).toFixed(4); E.sk.style.strokeDashoffset = o; E.sk2.style.strokeDashoffset = o; } };
   const spInit = () => { SP.el = document.getElementById('splash'); if (!SP.el) return; SP.line = SP.el.querySelector('.sp-line i'); SP.el.classList.add('go');
+    if (document.documentElement.classList.contains('en2')) { const q = (s) => SP.el.querySelector(s); SP.e2 = { lit: [...SP.el.querySelectorAll('.e2-bl .lit')], gl: q('.e2-bl .glint'), sk: q('.e2-stroke .sk'), sk2: q('.e2-stroke .sk2') }; }
     const rb = SP.el.querySelector('.sp-retry'); if (rb) rb.addEventListener('click', () => location.reload());
     setTimeout(() => { if (SP.el && !SP.done) SP.el.classList.add('slow'); }, 3000);
     SP.raf = requestAnimationFrame(spTick); };
@@ -79,7 +82,7 @@
   // 世界の用意ができた（ui.js の UI.init）→ 線を満たし、3D が 3 コマ描かれてから空の一枚絵を退ける（黒い画面を見せない）
   H.boot = () => { SP.ready = true; SP.target = 1; };
   H.frame = () => { if (exitOn && exitEl && !exitEl.classList.contains('on') && now() >= exitAt) exitEl.classList.add('on');
-    if (!SP.el || SP.done || !SP.ready) return; if (++SP.frames < 4) return; SP.done = true; cancelAnimationFrame(SP.raf); SP.line.style.transform = 'scaleX(1)';
+    if (!SP.el || SP.done || !SP.ready) return; if (++SP.frames < 4) return; SP.done = true; cancelAnimationFrame(SP.raf); SP.line.style.transform = 'scaleX(1)'; if (SP.e2) e2Prog(1);
     const el = SP.el; const logo = el.querySelector('.logo'); if (logo) H.logo = logo;
     el.classList.add('done'); setTimeout(() => { if (logo && logo.parentNode === el) { /* 題名は消さずにホームへ渡す（同じ位置） */ } el.style.display = 'none'; const hd = el.querySelector('.sp-hand'); if (hd) { hd.removeAttribute('src'); hd.remove(); } }, 1500);   /* 渡された最後の画（P2）は溶け終えたら捨てる（メモリ） */
     if (H._afterSplash) { const f = H._afterSplash; H._afterSplash = null; f(); } };
