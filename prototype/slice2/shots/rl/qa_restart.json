@@ -48,7 +48,7 @@
   "t2": 16.5,
   "buttons": [
    "again press:もう一度1 戦目から",
-   "home dojo press:修練",
+   "home dojo press:練習",
    "home press:ホームへ"
   ],
   "pressed": true,
@@ -90,6 +90,52 @@
    "phase": "intro",
    "ei": 5,
    "set": 5,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 1,
+   "items": 0,
+   "can": false
+  },
+  "ok": true
+ },
+ {
+  "k": "heal",
+  "start": {
+   "phase": "intro",
+   "ei": 11,
+   "set": 10,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 0,
+   "items": 0,
+   "can": false
+  },
+  "buttons1": [
+   "again press:もう一度ボス戦から",
+   "home press:ホームへ"
+  ],
+  "after1": {
+   "phase": "intro",
+   "ei": 11,
+   "set": 10,
+   "hp": 0,
+   "contUsed": false,
+   "conts": 0,
+   "restarts": 0,
+   "items": 0,
+   "can": false
+  },
+  "buttons2": [
+   "again press:もう一度1 戦目から",
+   "home dojo press:練習",
+   "home press:ホームへ"
+  ],
+  "after2": {
+   "phase": "intro",
+   "ei": 0,
+   "set": 0,
    "hp": 0,
    "contUsed": false,
    "conts": 0,
