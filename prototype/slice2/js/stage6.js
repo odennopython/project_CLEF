@@ -127,7 +127,11 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
   // 水路（組 6 の帯＝fight 5）：両側にコンクリートの壁。空が細い帯になる
   { const bd = T && T.bands && T.bands[5]; if (bd) { const za = zOf(bd.a - 6), zb = zOf(bd.b + 10);
     for (let z = za; z > zb; z -= SEG) { const z1 = Math.max(zb, z - SEG);
-      for (const sx of [-1, 1]) A.box(sx < 0 ? -RW2 - 0.4 : RW2, 0, z1, sx < 0 ? -RW2 : RW2 + 0.4, 3.2, z, { all: WH }, jit([0.58, 0.57, 0.55], 0.04)); } } }
+      const ln = T.lanes && T.lanes.find((l) => l.fight === 5);
+      for (const sx of [-1, 1]) { if (ln && sx === ln.side) continue; A.box(sx < 0 ? -RW2 - 0.4 : RW2, 0, z1, sx < 0 ? -RW2 : RW2 + 0.4, 3.2, z, { all: WH }, jit([0.58, 0.57, 0.55], 0.04)); }
+      if (ln) { const sd = ln.side, dy = ln.dy, x0 = sd * ln.x, x1 = sd * (ln.x + 3.4), CON = jit([0.58, 0.57, 0.55], 0.04);   // 水路沿いの上の道（横の帯）：谷側の柵の外に、道より |dy| 低い水路。内壁は町の繰り返しの石垣の面（RW+0.92）がそのまま使える
+        A.quad([x0, dy + 0.02, z], [x1, dy + 0.02, z], [x1, dy + 0.02, z1], [x0, dy + 0.02, z1], WH, [0.22, 0.26, 0.30]);   // 水路の底（浅い水の暗い面）
+        A.box(Math.min(x1, x1 + sd * 0.4), -2.9, z1, Math.max(x1, x1 + sd * 0.4), 0.5, z, { all: WH }, CON); } } } }   // 向こうの壁（下の段々まで降ろす＝浮かない）
   // 遠くの海：道の終わりの高さより 6m 下、道の先 2km
   { const end = T ? T.total : 2000, ze = zOf(end); A.anchored(ze, (b) => { b.quad([-2400, -6, ze + 300], [2400, -6, ze + 300], [2400, -6, ze - 3000], [-2400, -6, ze - 3000], WH, [1.0, 0.70, 0.42], 0.9);   // 夕日の残る金の海
     // 海辺の町（遠景）：低い屋根の群れ。日向の金と影の紫を混ぜる。窓の灯をところどころ

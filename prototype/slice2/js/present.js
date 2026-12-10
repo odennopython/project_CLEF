@@ -79,7 +79,7 @@ export function makePresent(o) {
     st.hk += ((idle ? 1 : 0) - st.hk) * (1 - Math.exp(-rdt * (idle ? 6 : 16)));
     const tauT = st.hk * 0.5 * beta, byT = slide != null ? slide : clamp(beta - tauT, -1.3, 1.3);
     st.tau += (tauT - st.tau) * (1 - Math.exp(-rdt * 9)); st.by += (byT - st.by) * (1 - Math.exp(-rdt * (slide != null ? 22 : 10)));
-    const trY = TRN ? (who === hero ? TRN.body.y - TRN.ref : TRN.rel(TRN.rideZ - z)) : 0; if (TRN && who !== hero) TRN.eDh = trY - (TRN.body.y - TRN.ref);   /* dh＝相手の足元 − 主人公の足元（板。HEIGHT_LAW が読む） */   // 主人公は板の高さ（宙でも地面に貼り付かない。地面では 0）、相手は足元の地面（ST7 の指摘、統括 2026-12-10）   // 二人の高さの差（相手の足元 − 主人公の足元。docs/137 §2.6.1 の dh）
+    const trY = TRN ? (who === hero ? TRN.body.y - TRN.ref : TRN.rel(TRN.rideZ - z) + TRN.lane(x, TRN.rideZ - z)) : 0; if (TRN && who !== hero) TRN.eDh = trY - (TRN.body.y - TRN.ref);   /* dh＝相手の足元 − 主人公の足元（板。HEIGHT_LAW が読む） */   // 主人公は板の高さ（宙でも地面に貼り付かない。地面では 0）、相手は足元の地面（ST7 の指摘、統括 2026-12-10）   // 二人の高さの差（相手の足元 − 主人公の足元。docs/137 §2.6.1 の dh）
     who.root.position.set(x, (S && S.hOf ? S.hOf(x) : 0) + trY, -z);   // 高い所（弓の立つ壁の上。combat.js の S.hOf）。TRN：高低差の足元（docs/137 §2.6、主人公の板の高さに対する相対）
     who.root.rotation.y = (mirrored ? -Math.PI / 2 - yaw - st.tau : Math.PI / 2 - yaw + st.tau);
     if (TRN) { const air = who === hero && TRN.body.air, sl = air ? 0 : Math.atan(TRN.slope(TRN.rideZ - z)); who.ext.slope = (who.ext.slope || 0) + (sl - (who.ext.slope || 0)) * (1 - Math.exp(-(R.time.rdt || 1 / 60) * 12)); }   // 板の傾き（docs/137 §2.4。宙では水平へ）
