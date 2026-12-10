@@ -12,7 +12,8 @@ import { rivalName } from './rival_motion.js';   // 相手 3 人の動き（docs
 import { buildNagiCached } from './cache.js';
 import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
-import { Poncho, wearSpec, trimOf, WEAR_ON } from './wear.js';   // 装い（docs/116）：合羽（ポンチョ）と組の表
+import { Poncho, wearSpec, trimOf, WEAR_ON } from './wear.js';
+import { typeOf, buildKumi } from './kumi.js';   // 雑魚の型（docs/139）：部品の組み合わせ。?looks=0 で旧   // 装い（docs/116）：合羽（ポンチョ）と組の表
 import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs/99）：見本の MToon・元の絵・VRM の揺れ物のまま描く。?look=old で前の作り替え（nagi.js）
 import { step as budgetStep } from './budget.js';
 import { combineSkeletonsAsync } from './vrm_combine.js';
@@ -422,18 +423,21 @@ function matoiProps(ctx, sz = 1) {
 // 見た目の差分を人物へ付ける口（C.setLook）。duel:start で呼ぶ（下の hookLooks）。何度呼んでも同じ結果（負けて同じ人物と戦い直す時も）
 const PROP_OF = { banta: bantaProps, maneki: manekiProps, tobi: tobiProps, matoi: matoiProps };   // 見た目の名 → 小物の作り
 function attachLook(C, ctx) {
-  const { own, rr } = ctx; let props = null, built = '';
+  const { own, rr } = ctx; let props = null, built = '', kumi = null, kMode = { mir: false, stand: false, lite: false };
   C.lookName = 'plain'; C.hk = 1;
+  const kVis = () => { if (kumi) kumi.show(!kMode.mir, !kMode.stand && !kMode.lite); };   // 型の部品（kumi.js）：映り込みでは描かない、待ち手・倒れた体では線を描かない
   // o.slice（docs/127）：合羽の初めての絵を何コマかに分けて描き、Promise を返す（C.prelook。見えていない相手へ、戦いの前に同じ見た目を付けておく＝duel:start の setLook は描き直さない）
   C.setLook = (lk, o) => { let pr;
-    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, K = Object.assign({}, LOOK0, L || {});
+    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, ty = typeOf(name, C.role), K = Object.assign({}, LOOK0, L || {}, ty ? { build: ty.build, props: null } : {});
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
-    if (C.nat) { const sp = C.poncho ? wearSpec(C.role, name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { pr = C.poncho.setSpec(sp, ic, o); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
+    if (C.nat) { const sp = C.poncho ? wearSpec(C.role, ty ? ty.kumi : name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { pr = C.poncho.setSpec(sp, ic, o); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
       if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
+    if (ty) { if (!kumi || kumi.key !== ty.key) { if (kumi) kumi.dispose(); kumi = C.kumi = buildKumi(C, ctx, ty); kVis(); } } else if (kumi) { kumi.dispose(); kumi = C.kumi = null; }
+    C.kumiKey = ty ? ty.key : null;
     return pr;
   };
   C.prelook = (lk) => Promise.resolve(C.setLook(lk || 'plain', { slice: true })).catch(() => {});
@@ -450,7 +454,10 @@ function attachLook(C, ctx) {
       const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, own = /^rv_tei_[nv][a-z0-9]+_t$/.test(n), tell = own || /_t$/.test(n), strike = /_s$/.test(n), hv = !!props.heavy, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
       const kT = tell ? sm((t / d - (hv ? 0.3 : 0.14)) / (hv ? 0.42 : 0.3)) * (own ? 1 : 0.5) * (hv ? 0.78 : 1) : strike ? 0.9 * (1 - sm(t / d * 2.5)) : 0;
       props.k = (props.k || 0) + (kT - (props.k || 0)) * (1 - Math.exp(-Math.min(dt, 1 / 30) * 16)); props.setOpen(props.k); } };
-  const dsp = C.dispose; C.dispose = () => { if (props) props.dispose(); dsp(); };
+  const dsp = C.dispose; C.dispose = () => { if (props) props.dispose(); if (kumi) kumi.dispose(); dsp(); };
+  const kw = (k, f) => { const f0 = C[f]; if (f0) C[f] = (on) => { f0(on); kMode[k] = !!on; kVis(); }; };
+  kw('mir', 'mirror'); kw('stand', 'stand'); kw('lite', 'lite');
+  const st0 = C.stats; if (st0) C.stats = () => { const r = st0(); if (r && kumi) { r.kumi = kumi.tris; r.tris = (r.tris || 0) + kumi.tris; } return r; };
 }
 // duel:start（戦いが始まる時）に、R.enemy（今の相手）へ stages.js の見た目を渡す。enemy:phase で第二形の仕掛け（拍子木を捨てる）。一度だけ登録する
 let looksHooked = false;

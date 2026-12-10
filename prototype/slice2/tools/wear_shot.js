@@ -3,7 +3,7 @@
 //   誰：hero ／ 見た目の名（chars.js の LOOKS。土台は名前で決まる：neko 系＝ranger1、kage・mufu＝boss0、ほかは grunt1）／ role:neko のように役だけ
 //   環境変数：X（足す問い。例 &wear=0 で前の服）、STAGE（既定 1）、ANIM（既定 ride）、N（1 より大きいと、同じ視点で 1/60 秒 × STEP ずつ進めた N コマ＝はためきのシート）、STEP（既定 4）、LV（主人公の Lv＝縁の色）、STAND（囲みの待ち手の代役で撮る）、H（1 コマの高さ。既定 844）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
-const BASE = { nekoS: 'ranger1', nekoB: 'ranger1', nekoG: 'ranger1', nekoM: 'ranger1', deshi: 'ranger1', maneki: 'ranger1', muku: 'ranger1', tsubame: 'ranger1', kage: 'boss0', kageB: 'boss0', mufu5: 'boss0', 'role:neko': 'ranger1', 'role:mufu': 'boss0' };
+const BASE = { k_koneko: 'ranger1', k_nukegara: 'boss0', nekoS: 'ranger1', nekoB: 'ranger1', nekoG: 'ranger1', nekoM: 'ranger1', deshi: 'ranger1', maneki: 'ranger1', muku: 'ranger1', tsubame: 'ranger1', kage: 'boss0', kageB: 'boss0', mufu5: 'boss0', 'role:neko': 'ranger1', 'role:mufu': 'boss0' };
 (async () => {
   const out = path.resolve(process.argv[2]), who = (process.argv[3] || 'hero').split(','), views = (process.argv[4] || 'front,side,back').split(','), N = +(process.env.N || 1), STEP = +(process.env.STEP || 4);
   const b = await launch(); const { p, errs } = await open(b, 390, 844, 2, `autostart&seed=11&q=high&noteach&duel=1&nocache&stage=${process.env.STAGE || 1}${process.env.X || ''}`);
