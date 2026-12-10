@@ -34,8 +34,9 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); }
     const shown = await p.evaluate(() => !!document.querySelector('.mt-res.lose')); const r = await metaOf(p);
     const again = await p.evaluate(() => { const b = [...document.querySelectorAll('#ui button, .kz-lose button, [data-kind] button')].find((x) => /もう一度/.test(x.textContent)); if (b) { b.click(); return 'button'; } const el = document.querySelector('#ui .res'); if (el && el._go) { el._go(); return '_go'; } return null; });
-    let st = null; for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { phase: window.RIDE.state.phase, ei: S ? S.ei : -1, restarts: S ? S.restarts || 0 : 0 }; }); if (st.phase === 'duel' || st.phase === 'intro') break; }
-    log('lose_result', { gameSec: +t.toFixed(1), shown, meta: r, again, after: st, ok: shown && !!again && (st.phase === 'duel' || st.phase === 'intro') && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    const tA = Date.now(), gA = await p.evaluate(() => window.RIDE.time.real); let tGo = null;   // 負けの「もう一度」から次の遊びが動く（intro か duel）までの秒（実時間と遊びの時間。docs/128 §20）
+    let st = null; for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { phase: window.RIDE.state.phase, ei: S ? S.ei : -1, restarts: S ? S.restarts || 0 : 0 }; }); if (st.phase === 'duel' || st.phase === 'intro') { tGo = { realSec: +((Date.now() - tA) / 1000).toFixed(2), gameSec: +((await p.evaluate(() => window.RIDE.time.real)) - gA).toFixed(2) }; break; } }
+    log('lose_result', { gameSec: +t.toFixed(1), shown, meta: r, again, after: st, againToPlay: tGo, ok: shown && !!again && (st.phase === 'duel' || st.phase === 'intro') && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   if (want.includes('C')) for (const dev of [false, true]) await step('shop' + (dev ? '_dev' : ''), async () => {
     const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7' + (dev ? '&dev' : ''), { init: initC }); await tick(p, 8); await p.waitForTimeout(900);
