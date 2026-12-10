@@ -1320,7 +1320,7 @@ MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mo
 //   1.2 でも S2 が 1.30〜1.36 倍。1.0 で 0.43〜1.25 倍に入った。人数ごとに足される一定の間（崩れ 2.3 秒・とどめ・前へ出る 0.9 秒・交代 1.2 秒）が長さと負けを足すため。長さは 1.0 でも 2 人 1.2〜1.6 倍・3 人 1.6〜2.0 倍（docs/78 §58）
 MOB.dflt = 'rand';   // 既定は入（docs/01 2026-12-07 の 6、docs/78 §58）：ランダム 1〜3。?mob=0 で切（旧の順番）、?mob=1|2|3 で人数を固定
 const mobMode = () => { const v = Q && Q.get('mob'); return v === null || v === undefined || v === '' ? MOB.dflt : v; };
-function composeSets(def, seed, mode) {
+function composeSets(def, seed, mode, si0) {   // si0：組の番号のずらし（置き換えた組だけを別に組む時。docs/140 §12）
   const sets = def.sets.map((st) => Object.assign({}, st, { foes: st.foes.slice() }));
   const lite = (st) => { if (st.lite && !SKOFF('katalen')) { st.foes.length = Math.min(st.foes.length, st.lite.max || st.foes.length); if (st.lite.ward) st.foes[0] = Object.assign({}, st.foes[0], { ov: Object.assign({}, st.foes[0].ov, { ward: st.lite.ward }) }); st.mob = st.foes.length > 1 ? 1 : 0; } };   // 体験の層 katalen（docs/121 C-14）：型の組を 1 人に・守りを軽く。乱数は前と同じだけ引いてから切る（後の組の人数の並びを変えない）
   if (mode === '0' || def.ring) { sets.forEach(lite); return sets; }
@@ -1329,7 +1329,7 @@ function composeSets(def, seed, mode) {
   sets.forEach((st, si) => { const u = r(), f0 = st.foes[0], mt = f0 && f0.mod && f0.mod.type;
     if ((mt && MOB.solo[mt]) || (f0 && f0.b === 'iai') || st.solo) return;   // st.solo：型の承（新しい得物を単体で見せる。docs/140 §6.1） if (f0 && f0.path && f0.path.zE !== undefined && f0.path.zE < 0) return;   // 追走（後ろに付く）も 1 人の型
     let k = mode === '1' || mode === '2' || mode === '3' ? +mode : u < MOB.p[0] ? 1 : u < MOB.p[1] ? 2 : 3;
-    if (si < MOB.fixed) k = 1; if (mt === 'duo') k = Math.max(2, k); if (st.min) k = Math.max(st.min, k);   // min：組で意味を持つセット（弓と斬り手。docs/78 §62）
+    if (si + (si0 || 0) < MOB.fixed) k = 1; if (mt === 'duo') k = Math.max(2, k); if (st.min) k = Math.max(st.min, k);   // min：組で意味を持つセット（弓と斬り手。docs/78 §62）
     const src = st.foes.map((fo) => (fo.mod && fo.mod.type === 'duo' ? Object.assign({}, fo, { mod: null }) : fo)), out = src.slice(0, k), melee = src.filter((fo) => fo.b !== 'yumi');
     for (let j = out.length; j < k; j++) { const b = melee.length ? melee[melee.length - 1] : src[src.length - 1], used = out.map((x) => x.look), cand = (pool[b.b] || []).filter((l) => !used.includes(l)), look = cand.length ? cand[Math.floor(r() * cand.length)] : b.look;
       const kt = b.kata && b.kata.length > 1 ? [b.kata[j % b.kata.length], b.kata[(j + 1) % b.kata.length]] : b.kata;   // 囲みの 2 人目・3 人目は 1 人目と違う型の組（docs/140 §6.1。同じ型の色違いを並べない）
@@ -1339,7 +1339,9 @@ function composeSets(def, seed, mode) {
 }
 function stageFights(def, opt) {
   opt = opt || {}; const mode = opt.mob || mobMode(), seed = opt.seed || 1;
-  def = placeSets(def); const out = [], sets = composeSets(def, seed, mode).concat([{ foes: [def.boss], boss: true }]), W = def.wind || { start: 0, perSet: 0.08, boss: 1 }, cps = []; out.checkpoints = [0];
+  const def0 = def; def = placeSets(def); const out = [], sets = composeSets(def0, seed, mode);   // 組み方は置き換える前の表で決める（置き換えた組が乱数の並びを動かさない＝他の組の人数は ?moves=0 と同じ）
+  if (def !== def0) def.sets.forEach((st, si) => { if (st.eb) sets[si] = composeSets(Object.assign({}, def, { sets: [st] }), (seed >>> 0) * 31 + si + 1, mode, si)[0]; });   // 置き換えた組は自分の乱数で組む
+  sets.push({ foes: [def.boss], boss: true }); const W = def.wind || { start: 0, perSet: 0.08, boss: 1 }, cps = []; out.checkpoints = [0];
   sets.forEach((st, si) => { if ((def.restart || [0]).includes(si)) cps.push(out.length);
     st.foes.forEach((fo, fi) => { const base = ENEMY.find((e) => e.id === fo.b) || ENEMY[0], i = out.length, kind = KIND_OF[base.id] || 'grunt', qn = fo.q || (def.q && def.q[si] && def.q[si][fi]) || '', E = Object.assign({}, base, fo.ov || {}, ...qn.split('+').map((k) => (QUIRK[k] && QUIRK[k].ov) || {}));   // 問い（QUIRK）の間合い・技の表は、表の上書きの上に重ねる（被害・予兆の倍は表のまま）
       if (fo.kata) kataE(E, fo.kata, fo.kataAdd);
