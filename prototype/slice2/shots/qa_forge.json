@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀乱刃みだれば新しい刀威力×1.04今の刀より ＋0.04反撃の崩し＋6%戻るこの刀にするもう一振り打つ玉鋼50",
+   "text": "侍刀野分のわき新しい刀威力×1.06今の刀より ＋0.06弾くと体力が戻る＋2戻るこの刀にするもう一振り打つ玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -105,27 +105,27 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "shigure",
+   "id": "karasuba",
    "tier": 1,
-   "name": "時雨",
+   "name": "鴉羽",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "shigure",
-  "heroSw": "shigure",
+  "eq": "karasuba",
+  "heroSw": "karasuba",
   "mods": {
-   "id": "shigure",
+   "id": "karasuba",
    "tier": 1,
-   "pow": 1.09,
+   "pow": 1.11,
    "win": 1,
    "par": 1,
-   "dmg": 1,
+   "dmg": 0.9299999999999999,
    "lab": {},
-   "heal": 3,
+   "heal": 0,
    "tama": 0,
-   "ab": "heal",
-   "v": 3
+   "ab": "guard",
+   "v": 0.07
   },
   "phase": "duel",
   "mode": "retreat",
@@ -149,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "tsukikage:1"
+   "kagerou:1"
   ],
-  "showSec": 4.802,
+  "showSec": 4.577,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
