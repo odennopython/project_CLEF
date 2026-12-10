@@ -13,7 +13,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
       let w95 = 0, sum = 0; const n = W * H; for (let i = 0; i < n; i++) { const l = (0.2126 * px[i * 4] + 0.7152 * px[i * 4 + 1] + 0.0722 * px[i * 4 + 2]) / 255; sum += l; if (l >= 0.95) w95++; }
       const m = L.mem(); return { info: L.info, texMB: +(m.worldTexMB + m.skyMB + m.shadowMB + m.heroAtlasMB + m.enemyAtlasMB + (m.corpseAtlasMB || 0) + m.thMapMB * 2).toFixed(1), w95: +(w95 / n * 100).toFixed(2), mean: +(sum / n).toFixed(3), s7: JSON.parse(JSON.stringify(L.R.s7 || {})), stat: L.world.stat.stage7 }; });
     const r = await meas(); const f = `stage7_${name}_${s}_0.jpg`; await p.screenshot({ path: path.join(SLICE2, 'shots', f), type: 'jpeg', quality: 82 }); shots.push(Object.assign({ f }, r));
-    for (const [tag, cp, tp] of [['high', [0, 9, 14], [0, 3, -90]], ['side', [9, 3.2, 6], [-4, -1, -26]], ['tower', [0, 2.5, 6], [30, 20, -120]], ['down', [11, 1.5, 0], [16, -8, -14]]]) {
+    for (const [tag, cp, tp] of [['high', [0, 9, 14], [0, 3, -90]], ['side', [9, 3.2, 6], [-4, -1, -26]], ['tower', [0, 3, 6], [22, 26, -200]], ['down', [11, 1.5, 0], [16, -8, -14]]]) {
       await p.evaluate(([cp, tp]) => { const L = window.__slice, c = L.camera, z = L.ride.position.z; c.position.set(cp[0], cp[1], z + cp[2]); c.lookAt(tp[0], tp[1], z + tp[2]); c.updateMatrixWorld(); L.post.render(L.scene, c); }, [cp, tp]);
       const f2 = `stage7_${name}_${s}_${tag}.jpg`; await p.screenshot({ path: path.join(SLICE2, 'shots', f2), type: 'jpeg', quality: 80 }); shots.push({ f: f2 }); }
     res.push({ s, errs, shots }); await p.close();

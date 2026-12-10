@@ -18,7 +18,7 @@ export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
 const Qn = (k, d) => { try { const q = window.RIDE.query; return q && q.has(k) ? +q.get(k) : d; } catch (e) { return d; } };   // 確かめ用の上書き（?sunel=40 など）
-export const SUN_AZ = (NOON ? Qn('sunaz', -52) : STAGE7 ? Qn('sunaz', 14) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : STAGE7 ? Qn('sunel', 8) : 6.5) * Math.PI / 180;   // ステージ7：「太陽」は月（道の先のやや右、低い。影も月から落ちる。docs/137 ST7 §7）
+export const SUN_AZ = (NOON ? Qn('sunaz', -52) : STAGE7 ? Qn('sunaz', 6) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : STAGE7 ? Qn('sunel', 9.5) : 6.5) * Math.PI / 180;   // ステージ7：「太陽」は月（道の先のやや右、低い。影も月から落ちる。docs/137 ST7 §7）
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）

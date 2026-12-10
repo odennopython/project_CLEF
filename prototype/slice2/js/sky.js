@@ -343,14 +343,14 @@ export function makeDome() {
           ;          // 太陽の円盤（HDR）。宵は沈みかけ
 #ifdef STAGE7
         { // 月（docs/137 ST7）：大きく低い月。縁は少し暗く、海（暗い斑）を雑音で。周りに淡い暈。雲は下の合成で月を覆う（雲に呑まれると見えない）
-          vec3 md = uSunDir; float mc = dot(d, md), ang = acos(clamp(mc, -1.0, 1.0)), R7 = 0.0135;
+          vec3 md = uSunDir; float mc = dot(d, md), ang = acos(clamp(mc, -1.0, 1.0)), R7 = 0.027;
           vec3 ax = normalize(cross(md, vec3(0.0, 1.0, 0.0))), ay = cross(ax, md); vec2 q = vec2(dot(d, ax), dot(d, ay)) / R7;
           float disc = 1.0 - smoothstep(0.96, 1.0, length(q)), limb = sqrt(max(0.0, 1.0 - dot(q, q)));
           float mare = NZ(q * 0.22 + 0.17).r * 0.6 + NZ(q * 0.5 + 0.61).g * 0.4;
           vec3 mcol = vec3(1.7, 1.68, 1.52) * (0.72 + 0.28 * limb) * (1.0 - 0.32 * smoothstep(0.45, 0.7, mare));
           float mv = (0.12 + 0.88 * uS7.x) * (1.0 - 0.7 * uS7.z);   // 雲が月にかかる（x）・雨の前（z）：月は薄雲の奥へ沈む
           c = mix(c, mcol * mv + vec3(0.03, 0.035, 0.05) * (1.0 - mv), disc);
-          c += vec3(0.30, 0.34, 0.48) * exp(-ang / 0.06) * 0.35 * (1.0 - disc) * mv; }
+          c += (vec3(0.30, 0.34, 0.48) * exp(-ang / 0.09) * 0.55 + vec3(0.55, 0.60, 0.75) * exp(-max(ang - R7, 0.0) / 0.012) * 0.35) * (1.0 - disc) * mv; }   // 暈：広い淡い光と、縁のすぐ外の明るい輪
 #endif
         float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
         // 光の筋：太陽から扇に広がる薄い光（雲の隙間から漏れる光の代わり。空の上で弱く）
