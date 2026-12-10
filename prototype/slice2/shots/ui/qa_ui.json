@@ -38,7 +38,7 @@
   "k": "select",
   "rows": "o済 o済 o＊ x x",
   "cps": "1 戦目から 6 戦目から＊",
-  "navTo": "?stage=2&card=1&q=low",
+  "navTo": null,
   "errs": 0
  },
  {
