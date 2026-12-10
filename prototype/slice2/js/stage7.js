@@ -251,6 +251,7 @@ function attachStage7(root, mats, WH, GL) {
   const m = new THREE.Mesh(g, mats.p); m.frustumCulled = false; m.userData.board = true; m.userData.cast = false; m.position.set(0, 0, -S7.dist); root.add(m); HILL.mesh = m; HILL.tris = b.i.length / 3;
   attachSteps(root, mats, WH, GL);
   attachLedges(root, mats, WH, GL);
+  attachRidge(root, mats, WH, GL);
 }
 
 // ───────────────────────── 段（上の屋根へ跳び上がる所）の据え物：上の家の端の壁（docs/137 ST7 §15）─────────────────────────
@@ -260,14 +261,15 @@ const STEPS = { mesh: null };
 // 道のり s の相対で作る据え物の面の束（段の壁・越屋根）：四角の面 push と箱 bx（下の面は無し）、mesh で一つの形にする
 function quadBuf(WH, GL) {
   const b = { p: [], n: [], u: [], c: [], e: [], i: [] };
-  const push = (a, bb, c, d, col, em = 0) => { const k = b.p.length / 3; b.p.push(...a, ...bb, ...c, ...d);
+  const push = (a, bb, c, d, col, em = 0, nrm) => { const k = b.p.length / 3; b.p.push(...a, ...bb, ...c, ...d);   /* col・nrm は頂点ごとの並び（4 つ）でもよい（瓦の部品 makeRoofKit から呼ぶ時） */
     const ux = bb[0] - a[0], uy = bb[1] - a[1], uz = bb[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]; const l = Math.hypot(...n) || 1; n = n.map((v) => v / l);
-    const UV = em > 0 ? GL : WH; for (let j = 0; j < 4; j++) { b.n.push(...n); b.c.push(...col); b.e.push(em); } b.u.push(UV[0], UV[3], UV[2], UV[3], UV[2], UV[1], UV[0], UV[1]); b.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    const UV = em > 0 ? GL : WH, pc = Array.isArray(col[0]), pn = nrm && Array.isArray(nrm[0]); for (let j = 0; j < 4; j++) { b.n.push(...(pn ? nrm[j] : nrm || n)); b.c.push(...(pc ? col[j] : col)); b.e.push(em); } b.u.push(UV[0], UV[3], UV[2], UV[3], UV[2], UV[1], UV[0], UV[1]); b.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
   const bx = (x0, y0, z0, x1, y1, z1, col, em = 0) => { push([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, em); push([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, em);
     push([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, em); push([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, em); };
   const mesh = (mats) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(b.e, 1)); g.setIndex(b.i); const m = new THREE.Mesh(g, mats.p); m.frustumCulled = false; m.userData.cast = false; return m; };
-  return { b, push, bx, mesh };
+  const B = { p: { quad: (a, bb, c, d, uv, col, em, nrm) => push(a, bb, c, d, col, em || 0, nrm), box: (x0, y0, z0, x1, y1, z1, uv, col) => bx(x0, y0, z0, x1, y1, z1, col) } };   // makeRoofKit が呼ぶ口（Batch の quad・box の形）
+  return { b, push, bx, mesh, B };
 }
 function attachSteps(root, mats, WH, GL) {
   const T = R.terrain; if (!T || !T.on || !T.steps) return;
@@ -283,6 +285,25 @@ function attachSteps(root, mats, WH, GL) {
   }
   const m = mesh(mats); m.position.z = T.zs; root.add(m); STEPS.mesh = m; STEPS.tris = b.i.length / 3; S7.stepMesh = m;
   if (T.onAnchor) T.onAnchor.push((d) => { m.position.z = T.zs0 + d; });   // 帯の伸び縮み・付け直し（terrain.js）：段の先の道のりは伸びた分 E だけ先へずれる＝壁も zs − E へ（ST6 の据え物と同じ口）
+}
+
+// ───────────────────────── 峠の屋根（急な坂の区間を一枚の瓦屋根で覆う。docs/137 ST7 §23）─────────────────────────
+// 街の区間（繰り返す）の路地は道のりに対して決まらない所に来るので、急な坂（|g|≥0.2）にかかると、路地の壁が坂で階段のように曲がり、
+//   瓦の読めない暗い面になった（統括の判定 2026-12-10）。急な坂の区間（前後 4m 込み）だけ、路面の少し上に丸瓦の屋根を道のりの相対で敷いて路地を覆う。?ridge=0 で敷かない
+const RIDGEC = { mesh: null };
+function attachRidge(root, mats, WH, GL) {
+  const T = R.terrain; if (!T || !T.on || !T.def || Q.get('ridge') === '0') return;
+  const spans = []; { let s = 0; for (const sg of T.def.segs) { if (sg.k === 'step') { s += sg.dh <= -1 && sg.stairs !== false ? Math.max(1, Math.round(-sg.dh / 0.3)) * 0.36 : 0.5; continue; }
+    if (Math.abs(sg.g || 0) >= 0.2) { const L = spans[spans.length - 1]; if (L && L[1] >= s - 0.01) L[1] = s + sg.len; else spans.push([s, s + sg.len]); } s += sg.len; } }
+  if (!spans.length) return;
+  const { b, push, mesh, B } = quadBuf(WH, GL), XW = 6.55, Y = 0.04;   // 丸瓦の背を下の瓦の背（y 0）より 4cm 上に（地の上面 Y−0.036 も下の背より上＝透けない）
+  let x = 7; const K = makeRoofKit({ B, WH, mulberry: null, WIDE: null, wide: false, rand: () => (x = (x * 16807) % 2147483647) / 2147483647 });   // 街の瓦と同じ部品・同じ列（|x|≤6.0 に 0.4m ごと）
+  for (const [sa, sb] of spans) { const zN = -(sa - 4), zF = -(sb + 4);
+    K.marugawara(-6.0, 6.0, zN, zF, { y: Y, k: 1.0 });
+    for (const sg of [-1, 1]) K.noshi(sg * 6.0, sg * XW, zN, zF, { y: Y });   // 縁の降り棟（路地の上でも途切れない）
+    push([-XW, Y - 0.34, zN], [XW, Y - 0.34, zN], [XW, Y, zN], [-XW, Y, zN], vary(ROOF_COL.TILE, 0.3)); }   // 手前の小口（覆いの始まりの厚み）
+  const m = mesh(mats); m.position.z = T.zs; root.add(m); RIDGEC.mesh = m; RIDGEC.tris = b.i.length / 3; S7.ridgeMesh = m; RIDGEC.spans = spans;
+  if (T.onAnchor) T.onAnchor.push((d) => { m.position.z = T.zs0 + d; });
 }
 
 // ───────────────────────── 脇の高い段（降り打ち）：越屋根（docs/137 ST7 §21）─────────────────────────
@@ -315,6 +336,7 @@ function attachLedges(root, mats, WH, GL) {
 const tmpC = new THREE.Color(), SUN7 = new THREE.Color(0.34, 0.39, 0.60), SKY7 = new THREE.Color(0.016, 0.024, 0.066), GND7 = new THREE.Color(0.015, 0.015, 0.026), WARM7 = new THREE.Color(0.10, 0.06, 0.035);
 export function stage7Tick(rdt) {
   if (!STAGE7) return;
+  { const T = R.terrain, L0 = window.__slice; if (RIDGEC.mesh && T && T.sOf && L0 && L0.ride) { const sh = T.sOf(L0.ride.position.z); RIDGEC.mesh.visible = RIDGEC.spans.some(([a, b]) => sh > a - 160 && sh < b + 12); } }   // 峠の屋根は近い間だけ描く（三角形 約 7.5k。道の先 160m から、越えて 12m まで）
   const L = window.__slice, cam = R.gfx && R.gfx.camera; if (!cam) return;
   const si = clamp(S7.set, 0, 10);
   // 月の見え：倒した後の間だけ動く（戦いの最中＝予兆が出うる間は止める）
