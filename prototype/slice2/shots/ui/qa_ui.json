@@ -36,8 +36,8 @@
  },
  {
   "k": "select",
-  "rows": "o済 o済 o＊ x x",
-  "cps": "1 戦目から 6 戦目から＊",
+  "rows": "ring:x 5:x 4:x 3:o＊ 2:o 1:o",
+  "cps": "",
   "navTo": null,
   "errs": 0
  },
@@ -174,7 +174,7 @@
    ]
   ],
   "saved": {
-   "bgm": 0.25,
+   "bgm": 0.24989905724158654,
    "sfx": 0.9,
    "q": "low",
    "haptic": true,
