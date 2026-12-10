@@ -186,3 +186,51 @@ html.u4 .mt-shop .msg.top{margin:0 64px 40px 0;padding:8px 12px;min-height:calc(
 html.u4 .mt-shop .msg.top.got{color:var(--gold)}
 .mt-shop .pk .na{grid-area:buy;align-self:center;padding:0 2px;font-family:var(--f-sys);font-size:13px;letter-spacing:.06em;color:var(--t3,rgba(255,255,255,.4));border-bottom:1px dashed rgba(var(--paper-rgb),.25);line-height:30px}
 .mt-shop .packs.nobuy .pk.cont .na,.mt-shop .pk.cont:has(.na){grid-template-areas:"cv n buy" "cv c c"}
+html.u4 .mt-shop .have .gain{font-family:var(--f-sys);font-weight:600;font-size:17px;color:var(--gold);opacity:0;transform:translateY(4px)}
+html.u4 .mt-shop .have .gain.on{animation:mtGain 2.4s var(--e-out) forwards}
+@keyframes mtGain{0%{opacity:0;transform:translateY(4px)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){html.u4 .mt-shop .have .gain.on{animation:none;opacity:1;transform:none}}
+
+/* ── VF-UI（遊びの外の画面の仕上げ）：形を 3 つに揃える＝主（生成りの塗り）・副（細い枠）・戻る（山形の印＋字）。角は浅く、影は短く ── */
+html.u3:root{--btn-r:4px}   /* 角丸 10px は Web の部品に見えた。札の角に近い浅さへ */
+html.u3 body .kz-home .primary,html.u3 body .kz-pause .primary,html.u3 body .kz-lose .again,html.u3 body .mt-res .acts .main,html.u3 body .kz-bar .go:not(.now),
+html.u3 body .kz-fg .strike .hit.main:not(:disabled),html.u3 body .kz-dojo .tq .acts .try{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 -2px 0 rgba(var(--ink-rgb),.14),0 2px 10px rgba(var(--ink-rgb),.4)}   /* 広くぼけた影をやめ、縁の明るい線と下の締まりで「札」に */
+/* 戻る・閉じる：字だけだと押せる物に見えない。左に山形の印を付け、当たりは 48px のまま */
+html.u3 body .kz-bar .back{display:inline-flex;align-items:center;gap:10px;padding:0 12px 0 2px;line-height:1}
+html.u3 body .kz-bar .back::before{content:'';flex:none;width:8px;height:8px;margin-left:3px;box-sizing:border-box;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);opacity:.9}
+html.u3 body .kz-bar .back.down{opacity:.6;transform:translateX(-2px)}
+/* ホームの入口：左寄せの等分で右が空いていた。端から端へ均等に置き、印と名を中心で揃える */
+html.u3 body .kz-home .ents{justify-content:space-between;padding-left:4px;padding-right:4px}
+html.u3 body .kz-home .ent{flex:0 0 auto;min-width:72px;align-items:center}
+/* 鍛冶場：率の名に帯と同じ色の点を付けて対応を見せる。「提供割合」は同じ行の右端へ（左に孤立していた） */
+html.u3 body .kz-fg .rates{position:relative}
+html.u3 body .kz-fg .rt5{grid-template-columns:repeat(5,auto);justify-content:start;column-gap:14px;padding-right:104px;min-height:44px;align-content:center}
+html.u3 body .kz-fg .rt5 span{display:flex;align-items:center;gap:5px}
+html.u3 body .kz-fg .rt5 span::before{content:'';flex:none;width:6px;height:6px;border-radius:1px;background:#d9e2f0}
+html.u3 body .kz-fg .rt5 div:nth-child(2) span::before{background:#ff9a3c}
+html.u3 body .kz-fg .rt5 div:nth-child(3) span::before{background:#ffd65a}
+html.u3 body .kz-fg .rt5 div:nth-child(4) span::before{background:#ff3d4e}
+html.u3 body .kz-fg .rt5 div:nth-child(5) span::before{background:#8fe3ff}
+html.u3 body .kz-fg .rt5 b{padding-left:11px}
+html.u3 body .kz-fg .rates .more{position:absolute;right:0;bottom:0;margin:0;min-height:44px;padding:0 12px;gap:6px;letter-spacing:.08em;background:rgba(var(--ink-rgb),.35)}
+html.u3 body .kz-fg .rates .more::before{content:'';flex:none;width:6px;height:6px;box-sizing:border-box;border-right:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);order:2;opacity:.8}
+/* 鍛冶場：空の注記の行が 1 回と 10 連の間を広げていた */
+html.u3 body .kz-fg .strike .need:empty{display:none}
+html.u3 body .kz-fg .strike .need{margin:-2px 0 0;padding-left:2px}
+/* 店：買うボタンは下線ではなく副ボタンの枠（鍛冶場の 10 連・技の見本と同じ形）。字と数字は基線で揃える */
+html.u3 body .mt-shop .buy{box-sizing:border-box;height:44px;min-width:112px;padding:0 12px;justify-content:center;align-items:baseline;line-height:42px;border:1px solid rgba(var(--paper-rgb),.4);border-radius:var(--btn-r);background:rgba(var(--ink-rgb),.35)}
+html.u3 body .mt-shop .buy span{font-size:13px;letter-spacing:.08em}
+html.u3 body .mt-shop .buy.down{opacity:1;transform:translateY(1px);background:rgba(var(--paper-rgb),.16)}
+html.u3 body .mt-shop .buy.ok{border-color:rgba(var(--gold-rgb),.7)}
+/* 結果：明るい道の上の「ホーム」は地を濃く（字が景色に沈んでいた） */
+html.u4 body .mt-res.clear .acts .home{background:rgba(var(--ink-rgb),.74);border-color:rgba(var(--paper-rgb),.5)}
+/* 技：見本の角を浅く、選んだ枠は細く */
+html.u3 body .kz-dojo .tile .anim{border-radius:4px}
+html.u3 body .kz-dojo .tile.on .anim{box-shadow:0 0 0 1.5px var(--gold),0 2px 10px rgba(var(--ink-rgb),.5)}
+html.u3 body .mt-shop .buy{min-width:104px;padding:0 10px;gap:6px}
+html.u3 body .mt-shop .pk .n{white-space:nowrap}
+/* 4 段以上が開くと率の列が右端まで来るので、「提供割合」は列の下の行の右端へ下ろす（同じ行だと重なる） */
+html.u3 body .kz-fg .rt5:has(div:nth-child(4)){padding-right:0;justify-content:space-between;column-gap:8px}
+html.u3 body .kz-fg .rates:has(.rt5 div:nth-child(4)) .more{position:relative;right:auto;bottom:auto;display:flex;width:max-content;margin:8px 0 0 auto;min-height:40px}
+/* 店（注記が上に無い形＝アプリ版・開発者モード）：1 行目の値段が右上の縦の見出しに重なっていた。見出しの下まで下げる */
+html.u4 body .mt-shop .have:has(+ .packs){margin-bottom:108px}

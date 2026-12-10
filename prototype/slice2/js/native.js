@@ -33,7 +33,7 @@ function lights(obj) {
 }
 export function syncLights() {
   if (!LT) return; const night = ENV.sunDir.y > 0.7 && ENV.shadeCol.b < 0.35 && ENV.shadeCol.r < 0.2, k = night ? LIGHT_K.night : LIGHT_K;   // 夜（main.js の fitEnvNight：上からの街灯、藍の陰）
-  LT.dir.color.copy(ENV.sunCol).multiplyScalar(k.sun); { const c = LT.dir.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, w = LIGHT_K.sat; c.setRGB(l + (c.r - l) * w, l + (c.g - l) * w, l + (c.b - l) * w); }   // 彩度を少し抜く：見本の日焼けの肌は、夕日の濃い橙をそのまま掛けると街から浮いた橙になる（S5 の明け方） LT.dir.position.copy(ENV.sunDir).multiplyScalar(20); LT.dir.target.position.set(0, 0, 0);
+  LT.dir.color.copy(ENV.sunCol).multiplyScalar(k.sun); { const c = LT.dir.color, l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, w = LIGHT_K.sat; c.setRGB(l + (c.r - l) * w, l + (c.g - l) * w, l + (c.b - l) * w); }   /* 彩度を少し抜く：見本の日焼けの肌は、夕日の濃い橙をそのまま掛けると街から浮いた橙になる（S5 の明け方） */ LT.dir.position.copy(ENV.sunDir).multiplyScalar(20); LT.dir.target.position.set(0, 0, 0);
   LT.amb.color.copy(ENV.shadeCol).multiplyScalar(k.amb);
 }
 

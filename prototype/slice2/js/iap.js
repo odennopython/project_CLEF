@@ -123,9 +123,10 @@
     if (pending) return no('busy');
     return new Promise((res) => {
       pending = { packId, productId: pack.productId, res, tm: 0 };   // 結果は transactionUpdated（購入の約束より先に届く）で決まる
+      pending.tm = setTimeout(() => settle(pack.productId, { ok: false, reason: 'pending' }), window.KZ_IAP_GUARD_MS || 180000);   /* 保険：購入の約束がいつまでも解けない時も、pending を残さない（残ると以後すべて busy）。後から結果が届けば iap:granted（late） */
       P.purchase({ productId: pack.productId, quantity: 1 }).then(() => {
         // 約束が解けても結果が来ていない＝付与を待っている。20 秒で「承認待ち」として画面を返す（届けば iap:granted）
-        if (pending && pending.res === res) pending.tm = setTimeout(() => settle(pack.productId, { ok: false, reason: 'pending' }), 20000);
+        if (pending && pending.res === res) clearTimeout(pending.tm), pending.tm = setTimeout(() => settle(pack.productId, { ok: false, reason: 'pending' }), 20000);
       }).catch((e) => {
         const m = String((e && e.message) || e || '');
         settle(pack.productId, { ok: false, reason: navigator.onLine === false || /network|offline|internet|接続/i.test(m) ? 'offline' : 'failed', message: m });
@@ -135,7 +136,7 @@
   async function products() {
     if (api.state === 'init') await within(readyP, 8000);
     if (api.state === 'ready') await load();
-    return packs.map((p) => ({ packId: p.packId, productId: p.productId, tama: p.tama, price: store[p.productId] ? store[p.productId].price : null, title: store[p.productId] ? store[p.productId].title : null }));
+    return packs.map((p) => ({ packId: p.packId, productId: p.productId, tama: p.tama, cont: p.cont, price: store[p.productId] ? store[p.productId].price : null, title: store[p.productId] ? store[p.productId].title : null }));
   }
   function price(packId) { const p = byPack[packId]; return p && store[p.productId] ? store[p.productId].price : null; }
 

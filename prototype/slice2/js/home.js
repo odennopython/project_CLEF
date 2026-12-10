@@ -543,7 +543,7 @@
   const exitShow = (delay) => { if (!host) return; if (!exitEl) { exitEl = btn('kz-exit', UI4 ? 'ホーム' : 'ホームへ', () => { const S = SG(); leaveTo(homeUrl(), S && S.next ? S.next() : 1); }, { snd: 'ui_back' }); exitEl.addEventListener('pointerdown', (e) => e.stopPropagation()); }
     host.appendChild(exitEl); exitEl.classList.remove('on'); exitAt = now() + delay; exitOn = true; };
   const exitHide = () => { exitOn = false; if (exitEl) { exitEl.classList.remove('on'); setTimeout(() => { if (!exitOn && exitEl) exitEl.remove(); }, 700); } };
-  R.bus.on('stage:clear', () => { try { localStorage.removeItem('kazekiri.lose.v1'); } catch (e) { /* */ } exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && !(S.after ? S.after(S.n) : S.defs[(S.n | 0) + 1])) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
+  R.bus.on('stage:clear', () => { try { localStorage.removeItem('kazekiri.lose.v1'); } catch (e) { /* */ } exitShow(3600); const S = SG(); if (S && !S.ring && S.defs && (S.last ? (S.n | 0) === S.last() : !S.defs[(S.n | 0) + 1])) return;   /* 最後のステージの後は終幕からホームへ（章の札は出さない。docs/125 §14） */ try { sessionStorage.setItem('kz.card', '1'); } catch (e) { /* 札が出ないだけ */ } });   // 次の景へ読み直した先で章の札を出す（main.js の advance は ?stage=n だけを付ける）
   R.bus.on('duel:start', exitHide); R.bus.on('title', exitHide);
   H.defeatShown = () => exitShow(1600);
 

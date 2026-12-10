@@ -7,8 +7,8 @@
 const fs = require('fs'), path = require('path');
 const RUNS = +(process.argv[2] || 300), BOTS = (process.argv[3] || 'human,novice,expert').split(','), SEED = +(process.argv[4] || 7), STAGES = (process.argv[5] || '1,2,3,4,5').split(',').map(Number), SKM = process.argv[6] || 'both', OUT = process.argv[7] || 'now';
 function load(stage) {   // stages.js・combat.js はクラシックの即時関数なので、ステージごとに読み直す
-  for (const k of Object.keys(require.cache)) if (/js[\\/](stages|combat)\.js$/.test(k)) delete require.cache[k];
-  global.window = { RIDE: { query: new URLSearchParams('stage=' + stage + '&fresh'), bus: { emit() {}, on() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
+  for (const k of Object.keys(require.cache)) if (/js[\\/](stages|combat|foe_kata)\.js$/.test(k)) delete require.cache[k];
+  global.window = { RIDE: { query: new URLSearchParams('stage=' + stage + '&fresh' + (process.env.MOVES ? '&moves=' + process.env.MOVES : '') + (process.env.MOBSEED ? '&seed=' + process.env.MOBSEED : '') + (process.env.KZQ ? '&' + process.env.KZQ : '')), bus: { emit() {}, on() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
   require('../js/stages.js'); require('../js/combat.js'); return window.RIDE.combat;
 }
 const FORMS = ['slash', 'over', 'thrust', 'sweep', 'leap', 'rush', 'dash'];
@@ -40,7 +40,8 @@ for (const st of STAGES) {
       return { i, loss: reach[i] ? +(1 - win[i] / reach[i]).toFixed(4) : null, reach: reach[i], hits: +(hit[i] / n).toFixed(2), blocks: +(blk[i] / n).toFixed(2), dmg: +(dmg[i] / n).toFixed(1), dur: win[i] ? +(dur[i] / win[i]).toFixed(1) : null, tells: +(tells[i] / n).toFixed(1), tellDur: +(tdur[i] / tf).toFixed(2), parry: +(par[i] / n).toFixed(1), mikiri: +(mik[i] / n).toFixed(2),
         form: Object.fromEntries(FORMS.map((k) => [k, +((forms[i][k] || 0) / tf).toFixed(2)])), mods: Object.fromEntries(Object.entries(mods[i]).map(([k, v]) => [k, +(v / n).toFixed(2)])) }; });
     // 新しさ：前の戦いとの違い（技の形の内訳の差の合計／2 ＋ 予兆の長さの差 ＋ 型の違い ＋ 遊びの型の違い）。0＝同じ、1 以上＝はっきり違う
-    rows.forEach((r, i) => { if (!i) { r.nov = 1; return; } const p = rows[i - 1], fa = F[i], fb = F[i - 1]; let d = 0; for (const k of FORMS) d += Math.abs(r.form[k] - p.form[k]); d /= 2; d += Math.min(0.5, Math.abs(r.tellDur - p.tellDur)); if (fa.id !== fb.id) d += 0.3; if ((fa.mod && fa.mod.type) !== (fb.mod && fb.mod.type)) d += 1; if (fa.boss) d += 0.5; r.nov = +d.toFixed(2); });
+    rows.forEach((r, i) => { if (!i) { r.nov = 1; r.nov2 = 1; return; } const p = rows[i - 1], fa = F[i], fb = F[i - 1]; let d = 0; for (const k of FORMS) d += Math.abs(r.form[k] - p.form[k]); d /= 2; d += Math.min(0.5, Math.abs(r.tellDur - p.tellDur)); if (fa.id !== fb.id) d += 0.3; if ((fa.mod && fa.mod.type) !== (fb.mod && fb.mod.type)) d += 1; if (fa.boss) d += 0.5; r.nov = +d.toFixed(2);
+      { const ks = (f) => (f.kata || []).slice().sort().join(','), wp = (f) => f.E.wpn || f.id; let d2 = d; if (wp(fa) !== wp(fb)) d2 += 0.3; if (ks(fa) !== ks(fb)) d2 += 0.3; if ((fa.arrive || '') !== (fb.arrive || '')) d2 += 0.3; if ((fa.team || '') !== (fb.team || '')) d2 += 0.5; r.nov2 = +d2.toFixed(2); } });   // nov2（docs/140 §6.3）：得物・句（型の組）・来かた・連携の違いを足す
     R.runs[bot + '/' + skn] = { clear: +(clear / RUNS).toFixed(4), tClear: clear ? +(tClear / clear).toFixed(0) : null, rows };
     console.log(`\n== ステージ ${st} ${bot} 技:${skn}  1 回の通し ${(100 * clear / RUNS).toFixed(1)}%  通した時 ${clear ? (tClear / clear).toFixed(0) : '-'} 秒`);
     console.log('   戦い        型      負け%   被弾  削り  被害   秒   予兆 長さ 弾き 見切 新しさ  遊びの型');

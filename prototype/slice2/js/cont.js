@@ -48,15 +48,15 @@
   C.shopRow = (body) => {
     if (OFF || !body) return null; const doc = document;
     const sell = C.sellable(), row = doc.createElement('div'); row.className = 'pk cont';
-    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">持ち <b class="num">${P.n}</b></span></div><small class="cnv">${UI4 ? '負けた所から再開。各ステージ 1 回' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
+    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">所持 <b class="num">${P.n}</b></span></div><small class="cnv">${UI4 ? '負けた所から再開。各ステージ 1 回' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
     const own = row.querySelector('.own .num'), redraw = () => { own.textContent = String(C.n()); };
     if (sell) {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'buy'; row.appendChild(b);
-      const draw = () => { if (b.classList.contains('ok')) return; const pr = C.price(); b.disabled = !pr; b.innerHTML = pr ? `<span>買う</span><b>${pr}</b>` : '<span>値段を確かめています</span>'; };
+      const draw = () => { if (b.classList.contains('ok')) return; const pr = C.price(); b.disabled = !pr; b.innerHTML = pr ? `<span>${UI4 ? '購入する' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; };
       draw(); if (C.store() && R.bus) { const f = () => { if (row.isConnected) draw(); else R.bus.off('iap:ready', f); }; R.bus.on('iap:ready', f); }
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
       b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (b.disabled) return; try { R.audio && R.audio.sfx && R.audio.sfx('ui_ok'); } catch (er) { /* */ }
-        b.disabled = true; const h0 = b.innerHTML; b.innerHTML = '<span>確かめています</span>';
+        b.disabled = true; const h0 = b.innerHTML; b.innerHTML = UI4 ? '<span>処理中</span>' : '<span>確かめています</span>';
         C.purchase().then((r) => { if (r && r.ok) { b.innerHTML = '<span>受け取りました</span>'; b.classList.add('ok'); redraw(); }
           else { b.innerHTML = `<span>${(R.iap && R.iap.message ? R.iap.message(r && r.reason) : '購入できませんでした').replace(/。.*/, '')}</span>`; }
           setTimeout(() => { b.disabled = false; b.classList.remove('ok'); b.innerHTML = h0; draw(); }, 2200); }); });
