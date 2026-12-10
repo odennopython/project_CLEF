@@ -13,7 +13,7 @@ async function grab(b, q) {
     await p.evaluate(() => { window.__pc = (C) => { const pc = C && C.poncho; if (!pc) return null; const d = pc.cv.getContext('2d').getImageData(0, 0, pc.cv.width, pc.cv.height).data; let h = 2166136261; for (let i = 0; i < d.length; i += 1) h = Math.imul(h ^ d[i], 16777619); return { h: h >>> 0, d: Array.from(d.filter((_, i) => i % 97 === 0)) }; }; });
     await p.evaluate(() => { Math.random = (() => { let t = 12345; return () => { t = (t * 16807) % 2147483647; return (t - 1) / 2147483646; }; })(); });   // 舞う埃などの乱数を前と後でそろえる
     for (let k = 0; k < 90; k++) await p.evaluate((d) => window.__slice.tick(1 / 60, d), k % 8 === 0 || k > 86);
-    const f = path.join(OUT, `_look_${q.replace(/\W/g, '')}_${n}.png`); await p.screenshot({ path: f }); out.shots.push(f);
+    const f = path.join(OUT, `_look_s${ST}_${q.replace(/\W/g, '')}_${n}.png`); await p.screenshot({ path: f }); out.shots.push(f);
     if (n === 1) out.hero = await p.evaluate(() => window.__pc(window.__slice.hero));
     out.fights.push({ ei: n - 1, poncho: await p.evaluate(() => window.__pc(window.__slice.enemy)) }); out.errs.push(...errs); await p.close();
   }
