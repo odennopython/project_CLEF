@@ -33,10 +33,10 @@ const SCREENS = {
   const b = await launch();
   for (const [name, sc] of Object.entries(SCREENS)) { if (ONLY && !ONLY.includes(name)) continue;
     const init = `(() => { try { if (!sessionStorage.getItem('__k')) { localStorage.clear(); const o = ${JSON.stringify(sc.store)}; for (const k in o) localStorage.setItem(k, o[k]); sessionStorage.setItem('__k', '1'); } } catch (e) {} })()`;
-    const { p, errs } = await open(b, VW, VH, 2, sc.q, { init });
+    const { p, errs } = await open(b, VW, VH, 2, sc.q + (process.env.QX ? '&' + process.env.QX : ''), { init });   // QX＝足す問い合わせ（例 ui3=0。P3）
     try { await sc.run(p); } catch (e) { errs.push('RUN ' + e.message); }
     await p.screenshot({ path: path.join(OUT, `${TAG}_${name}${process.env.SIZE ? '_' + process.env.SIZE : ''}.jpg`), type: 'jpeg', quality: 84 });
-    await require('./p3_dump').save(p, path.join(OUT, `${TAG}_${name}.jpg`));   // TXT=1：見えている文字を .txt.json に（docs/129）
+    await require('./p3_dump').save(p, path.join(OUT, `${TAG}_${name}${process.env.SIZE ? '_' + process.env.SIZE : ''}.jpg`));   // TXT=1：見えている文字を .txt.json に（docs/129）
     console.log(name, 'errs=' + errs.length, errs.slice(0, 2).join(' / ').slice(0, 300));
     await p.context().close(); }
   await b.close();

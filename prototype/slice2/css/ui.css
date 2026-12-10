@@ -383,7 +383,5 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-pause .rows button:nth-child(-n+2){flex:1 0 100%;text-align:left}
 .kz-pause .rows button:nth-child(n+3){margin-top:6px;font-family:var(--f-got);font-size:14px;letter-spacing:.1em;color:var(--t2)}
 body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;pointer-events:none}   /* 一時停止の間は、右上の休止の印を消す（見出し「一時停止」の 1 字目の下に透けていた） */
-/* P3（docs/129）：縦組の中の数字は 1 字幅に立てる。章の札は「ステージ 3」を主に、地名を小さく（?ui3=0 で前） */
+/* P3（docs/129）：縦組の中の数字は 1 字幅に立てる。章の札は地名が主、「ステージ 3」は前の「第三ステージ」の場所に小さく（統括、?ui3=0 で前） */
 .vt .tcy{text-combine-upright:all;-webkit-text-combine:horizontal;letter-spacing:0}
-.kz-card.u3 .ttl .n{font-size:34px;letter-spacing:.3em;color:var(--t1)}
-.kz-card.u3 .ttl .t{font-size:16px;letter-spacing:.3em;color:var(--t2)}

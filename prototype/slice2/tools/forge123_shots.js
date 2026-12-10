@@ -58,14 +58,15 @@ const GROUPS = [
   for (const G of GROUPS) {
     const names = Object.keys(G.shots).filter((n) => !ONLY || ONLY.some((o) => n.startsWith(o))); if (!names.length) continue;
     const init = `(() => { try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(prog(G.cl))}); localStorage.setItem('kazekiri.forge.stub.v0', '{"tama":1240}'); } catch (e) {} })();`;
-    const { p, errs } = await open(b, 390, 844, 2, 'q=low', { init });
+    const [VW, VH] = (process.env.SIZE || '390x844').split('x').map(Number), SZ = process.env.SIZE ? '_' + process.env.SIZE : '';   // SIZE=375x667 などで幅を変える（P3、名の終わりに大きさ）
+    const { p, errs } = await open(b, VW, VH, 2, 'q=low' + (process.env.QX ? '&' + process.env.QX : ''), { init });   // QX＝足す問い合わせ（例 ui3=0。P3）
     await tick(p, 8); await p.waitForTimeout(1200);
     for (const n of names) {
       await setup(p, G.own, G.eq, G.extra); const e0 = errs.length;
       const r = await G.shots[n](p, { TEN }).catch((e) => 'ERR ' + e.message.split('\n')[0]);
       if (r === 'skip') { rep.push(n + ' （口が無いので飛ばした）'); continue; }
       await p.waitForTimeout(1300);
-      await p.screenshot({ path: path.join(OUT, TAG + '_' + n + '.png') }); await require('./p3_dump').save(p, path.join(OUT, TAG + '_' + n + '.png'));   // TXT=1：見えている文字（docs/129）
+      await p.screenshot({ path: path.join(OUT, TAG + '_' + n + SZ + '.png') }); await require('./p3_dump').save(p, path.join(OUT, TAG + '_' + n + SZ + '.png'));   // TXT=1：見えている文字（docs/129）
       rep.push(n + (r ? ' ' + r : '') + ' errs=' + (errs.length - e0) + (errs.length > e0 ? ' ' + errs.slice(e0, e0 + 2).join(' / ') : ''));
       await closeAll(p); await p.waitForTimeout(400);
     }

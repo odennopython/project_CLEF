@@ -323,7 +323,7 @@
       rt.innerHTML = `<div class="rt5">` + S.TIERS.map((T, t) => (UI3 && !tierOpen(t) ? '' : `<div class="${tierOpen(t) ? '' : 'lk'}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : '—'}</b></div>`)).join('') + `</div>`
         + (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t)) ? '<p class="note">「—」の段は、まだ出ません。その割合は侍刀に足してあります。</p>' : '');
       rt.appendChild(btn('more', '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
-      bS.style.display = rd ? '' : 'none'; bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? `　あと ${tk} 回` : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
+      bS.style.display = rd ? '' : 'none'; bS.classList.toggle('main', rd); b1.classList.toggle('main', !rd); bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? `　あと ${tk} 回` : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? `玉鋼があと ${fmt(RULE.one - t)} 足りません` : '';
       n10.textContent = t < RULE.ten ? `玉鋼があと ${fmt(RULE.ten - t)} 足りません` : UI3 ? `${S.TIERS[guardTier()].name}以上が必ず 1 振り` : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;

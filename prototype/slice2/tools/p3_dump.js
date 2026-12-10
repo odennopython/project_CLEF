@@ -19,5 +19,11 @@ async function dumpText(p) {
     out.sort((a, b) => a.y - b.y || a.x - b.x); return out;
   });
 }
-const save = async (p, file) => { if (!process.env.TXT) return; const j = await dumpText(p); fs.writeFileSync(file.replace(/\.(jpg|png)$/, '.txt.json'), JSON.stringify(j, null, 0).replace(/},{/g, '},\n{')); };
-module.exports = { dumpText, save };
+// 押せる物の大きさ（Apple HIG 44×44pt）：見えている button・a・[role=button] の箱
+async function dumpBtns(p) {
+  return p.evaluate(() => [...document.querySelectorAll('button,a[href],[role=button],summary')].filter((b) => { const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight) return false; for (let e = b; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } return getComputedStyle(b).pointerEvents !== 'none' && !b.disabled && !b.closest('#dev,.dev-panel'); })
+    .map((b) => { const r = b.getBoundingClientRect(); return { t: (b.textContent.trim() || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 24), w: Math.round(r.width), h: Math.round(r.height), y: Math.round(r.top) }; }));
+}
+const save = async (p, file) => { if (!process.env.TXT) return; const j = await dumpText(p); fs.writeFileSync(file.replace(/\.(jpg|png)$/, '.txt.json'), JSON.stringify(j, null, 0).replace(/},{/g, '},\n{'));
+  fs.writeFileSync(file.replace(/\.(jpg|png)$/, '.btn.json'), JSON.stringify(await dumpBtns(p))); };
+module.exports = { dumpText, dumpBtns, save };
