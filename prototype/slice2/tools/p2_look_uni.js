@@ -12,7 +12,8 @@ const SKIP_U = /^(uTime|uCloudT|uNagi|uCut|uDbg|uTex|uShadow|uSeam|uOut|uFlash|u
       const P = {}; const mc = L.post.xf; for (const [k, u] of Object.entries(mc)) { if (/^(uXf|sun|hzY|asp|uTime|uShock|uEdgeW|uCap|t[A-Z])/.test(k)) continue; const x = val(u.value); if (x != null) P[k] = x; }
       // 空の全周：dome だけを立方体のカメラで
       const scene = L.renderer && L.scene ? L.scene : null; let dome = null; L.scene.traverse((o) => { if (o.userData && o.userData.dome) dome = o; });
-      const sky = new THREE.Scene(); const parent = dome.parent; sky.add(dome); dome.position.set(0, 0, 0); const crt = new THREE.WebGLCubeRenderTarget(256), cc = new THREE.CubeCamera(1, 5000, crt); cc.position.set(0, 1.6, 0); cc.update(L.renderer, sky); parent.add(dome);
+      const s5b = L.U.uS5b && L.U.uS5b.value.w; if (L.U.uS5b) L.U.uS5b.value.w = 0;   /* 灯台の灯と光の帯は空の絵に焼かない（道の上で動かない白い円盤に見えた。docs/128 §16） */
+      const sky = new THREE.Scene(); const parent = dome.parent; sky.add(dome); dome.position.set(0, 0, 0); const crt = new THREE.WebGLCubeRenderTarget(256), cc = new THREE.CubeCamera(1, 5000, crt); cc.position.set(0, 1.6, 0); cc.update(L.renderer, sky); parent.add(dome); if (L.U.uS5b) L.U.uS5b.value.w = s5b;
       const W = 1024, H = 512, eq = new THREE.ShaderMaterial({ uniforms: { c: { value: crt.texture } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
         fragmentShader: 'uniform samplerCube c; varying vec2 vU; void main(){ float lo = (vU.x - 0.5) * 6.2831853, la = (vU.y - 0.5) * 3.1415927; vec3 d = vec3(cos(la) * sin(lo), sin(la), -cos(la) * cos(lo)); gl_FragColor = vec4(textureCube(c, vec3(-d.x, d.y, d.z)).rgb, 1.0); }' });
       const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), eq), qs = new THREE.Scene(); qs.add(q); const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }); const cam = new THREE.Camera();

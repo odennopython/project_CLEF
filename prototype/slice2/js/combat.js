@@ -1423,6 +1423,7 @@ Cm.init = (o) => { const host = (o && o.host) || document.getElementById('game')
 Cm.start = (stage, from) => { if (SG) { if (R.wind) { R.wind.auto = false; R.wind.reset(); } SG.noteTry(SG.n); }   // ステージ：風は戦いの結果（セットごと）で上げる＝自動の段上げ（wind_state.js）は切る
   const S = newSim(from || 0); L.mode = 'fight'; L.paused = false; R.state.paused = false; R.time.scale = 1; L.deaths = 0; while (L.ev < S.events.length) onEv(S.events[L.ev++]); sync(); };
 Cm.gotoDuel = (n) => Cm.start(1, clamp(n | 0, 0, FIGHTS.length - 1));
+Cm.halt = () => { L.S = null; L.mode = 'off'; L.bot = null; R.state.phase = 'ride'; R.state.enemy = null; R.state.tell = null; R.time.scale = 1; R.speedMul = 1; };   // 戦いだけを止める（殻の道へ出ていく時。題名の画は出さない＝docs/128 §16）
 Cm.toTitle = () => { if (SG && R.wind) R.wind.reset(); L.S = null; L.mode = 'off'; R.state.phase = 'title'; R.state.enemy = null; R.state.tell = null; R.time.scale = 1; R.speedMul = 1; bus('title', {}); ui('showTitle', { onStart: () => { if (isF(R.audio, 'unlock')) R.audio.unlock(); Cm.start(1); } }); };
 Cm.setPaused = (on) => { on = !!on; if (L.paused === on) return; L.paused = on; R.state.paused = on; bus('pause', { on }); };
 Cm.update = (dt, rdt) => {
