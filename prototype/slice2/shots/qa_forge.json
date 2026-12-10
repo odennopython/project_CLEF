@@ -42,10 +42,9 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀朱鞘しゅざや新しい刀威力515今の刀より ＋15弾きの崩し＋5%戻るこの刀にするもう 1 回玉鋼50",
+   "text": "侍刀無銘むめい研ぎ ＋1威力501倒した時の玉鋼＋1戻るもう 1 回玉鋼50",
    "btns": [
     "戻る",
-    "この刀にする",
     "もう 1 回玉鋼50"
    ]
   },
@@ -54,7 +53,7 @@
   "closed": true,
   "after": {
    "tama": 1950,
-   "own": 2,
+   "own": 1,
    "ownN": 2,
    "eq": "mumei",
    "home": "home",
@@ -105,32 +104,36 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "shigure",
+   "id": "tsukikage",
    "tier": 1,
-   "name": "時雨",
+   "name": "月影",
    "n": 1,
    "togi": 0
   },
   "equipOk": true,
-  "eq": "shigure",
-  "heroSw": "shigure",
+  "eq": "tsukikage",
+  "heroSw": "tsukikage",
   "mods": {
-   "id": "shigure",
+   "id": "tsukikage",
    "tier": 1,
-   "pow": 1.09,
+   "pow": 1.1,
    "win": 1,
    "par": 1,
    "dmg": 1,
-   "lab": {},
-   "heal": 3,
+   "lab": {
+    "counter": 1.1,
+    "counterMik": 1.1,
+    "debana": 1.1
+   },
+   "heal": 0,
    "tama": 0,
-   "ab": "heal",
-   "v": 3
+   "ab": "ctr",
+   "v": 0.1
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 112,
-  "tris": 94919,
+  "tris": 94923,
   "ok": true,
   "errs": 0
  },
@@ -151,7 +154,7 @@
   "struck": [
    "mumei:0"
   ],
-  "showSec": 3.847,
+  "showSec": 3.889,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -169,12 +172,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀威力645今の刀より ＋144倒した時の玉鋼＋10戻るこの刀にする",
+  "resText": "国宝刀確定月喰みつきはみ新しい刀威力640今の刀より ＋139受ける傷−16%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hyakkigiri"
+    "tsukihami"
    ],
    "btnShown": false,
    "noPick": true

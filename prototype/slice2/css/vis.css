@@ -99,3 +99,7 @@
 .kz-home .hero-hit{position:absolute;padding:0;border:0;background:none;-webkit-tap-highlight-color:transparent}
 .kz-home .hero-hit.down{background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--gold-rgb),.16),rgba(var(--gold-rgb),0))}
 #kzDojo .dj-tag:empty{display:none}
+
+/* 神器刀の威力（forge.js の pwS・hero.js）：段の色（水色→紅）で、少し大きく。国宝刀の最大 660 と 1000〜の段差を、ひと目で別格に */
+.pwj{display:inline-block;background:linear-gradient(100deg,#8fe3ff 10%,#fff 48%,#ff3d6a 92%);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;font-size:1.18em;font-weight:700;text-shadow:none!important;filter:drop-shadow(0 0 8px rgba(143,227,255,.45))}
+.kz-hero .nums .num.pwj{font-size:44px}
