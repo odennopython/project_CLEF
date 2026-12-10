@@ -38,7 +38,7 @@
   "k": "select",
   "rows": "ring:x 5:x 4:x 3:o＊ 2:o 1:o",
   "cps": "",
-  "navTo": "?stage=2&card=1&q=low",
+  "navTo": null,
   "errs": 0
  },
  {
@@ -174,7 +174,7 @@
    ]
   ],
   "saved": {
-   "bgm": 0.2495384460389011,
+   "bgm": 0.2492988782051282,
    "sfx": 0.9,
    "q": "low",
    "haptic": true,
