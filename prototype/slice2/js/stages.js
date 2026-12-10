@@ -191,16 +191,16 @@
     // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。体は T（定速会の体）で書く（EA は体の役が合う時だけ role を読む。EB の得物が来るまでの仮）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
     //   b・look は今の敵（難度は合わせ済み）。EA・EB の型の表が来たら role から引いて差し替える
     sets: [
-      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.68 }, 'front', { side: 1, look: 'benigara', role: 'miya:ishidan' })] },                                   // 1 尾根の道（平ら）
-      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.75 }, 'pass', { look: 'sabi', role: 'miya:hoko' })] },                                                   // 2 下り 4%：後ろから
-      { foes: [T({ tempo: 0.98, pause: [0.42, 0.68], dmg: 1.84, parry: 0.14 }, 'front', { side: -1, look: 'moegi', role: 'miya:ishidan' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
-      { foes: [T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.78, parry: 0.12, delay: 0.22 }, 'front', { side: 1, look: 'nekoS', role: 'miya:hoko' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
-      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 2.09 }, 'front', { side: 1, look: 'asagi', role: 'miya:ishidan' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 2.24, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'miya:hoko' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
-      { foes: [T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.94, parry: 0.15, delay: 0.22 }, 'pass', { look: 'nekoG', role: 'miya:naginata' })] },                                          // 6 水路の中（平ら、空が細い）
-      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 2.16, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'miya:musha' }), T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 2.16, parry: 0.18, delay: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'miya:ishidan' })] },   // 7 1 対 2（下り 6%）
-      { foes: [T({ tempo: 0.98, pause: [0.42, 0.68], dmg: 2.09, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'miya:naginata' })] },                                                             // 8 大石段の下：下り 8%（試練）
-      { foes: [T({ tempo: 0.98, pause: [0.32, 0.52], dmg: 2.3, parry: 0.2, delay: 0.22 }, 'front', { side: -1, look: 'nekoS', role: 'teisoku:wakashu' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 2.39, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'miya:hoko' })] },   // 9 1 対 2（下り 8%）
-      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 2.24, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
+      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.48 }, 'front', { side: 1, look: 'benigara', role: 'miya:ishidan' })] },                                   // 1 尾根の道（平ら）
+      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.54 }, 'pass', { look: 'sabi', role: 'miya:hoko' })] },                                                   // 2 下り 4%：後ろから
+      { foes: [T({ tempo: 0.98, pause: [0.42, 0.68], dmg: 1.62, parry: 0.14 }, 'front', { side: -1, look: 'moegi', role: 'miya:ishidan' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
+      { foes: [T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.57, parry: 0.12, delay: 0.22 }, 'front', { side: 1, look: 'nekoS', role: 'miya:hoko' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
+      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 1.84 }, 'front', { side: 1, look: 'asagi', role: 'miya:ishidan' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 1.97, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'miya:hoko' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
+      { foes: [T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.71, parry: 0.15, delay: 0.22 }, 'pass', { look: 'nekoG', role: 'miya:naginata' })] },                                          // 6 水路の中（平ら、空が細い）
+      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 1.90, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'miya:musha' }), T({ tempo: 1.0, pause: [0.3, 0.52], dmg: 1.90, parry: 0.18, delay: 0.22 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'miya:ishidan' })] },   // 7 1 対 2（下り 6%）
+      { foes: [T({ tempo: 0.98, pause: [0.42, 0.68], dmg: 1.84, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'miya:naginata' })] },                                                             // 8 大石段の下：下り 8%（試練）
+      { foes: [T({ tempo: 0.98, pause: [0.32, 0.52], dmg: 2.02, parry: 0.2, delay: 0.22 }, 'front', { side: -1, look: 'nekoS', role: 'teisoku:wakashu' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 2.10, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'miya:hoko' })] },   // 9 1 対 2（下り 8%）
+      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 1.97, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
     ],
     bossRest: 4,
     boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'miya:kashira', ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.24, brk: 1.35, dmg: 2.12, phases: 2, away: 0.4, read: 0.4, counter: 0.24 } },   // 宮守の頭（仮）：体は T（定速会の体。EA は体の役が合う時だけ role を読む）。阿吽は S5 に残す（EA docs/139 §6）。型と得物は EA・EB の頭の設計で差し替える   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
@@ -340,7 +340,8 @@
   const READY_ALL = Q.get('ready') === 'all';
   S.order = () => ORDER.filter((n) => DEFS[n] && (DEFS[n].ready !== false || READY_ALL));
   S.pos = (n) => { const i = S.order().indexOf(+n); return i < 0 ? +n : i + 1; };   // 画面の「ステージ ◯」（順の位置。表に無い番号はその番号）
-  S.after = (n) => { const o = S.order(), i = o.indexOf(+n); return i >= 0 && i + 1 < o.length ? o[i + 1] : null; };   // 次に遊ぶステージ（最後なら null）
+  S.after = (n) => { const o = S.order(), i = o.indexOf(+n); if (i >= 0) return i + 1 < o.length ? o[i + 1] : null;   // 次に遊ぶステージ（最後なら null）
+    const j = ORDER.indexOf(+n); if (j < 0) return null; for (let k = j + 1; k < ORDER.length; k++) if (o.includes(ORDER[k])) return ORDER[k]; return null; };   // 作りかけ（順に出ていない）の n は、元の順の表の位置から次を探す（?stage=6 をクリアしたら 2 へ。docs/143 §2）
   S.before = (n) => { const o = S.order(), i = o.indexOf(+n); return i > 0 ? o[i - 1] : null; };
   S.last = () => { const o = S.order(); return o[o.length - 1]; };
 

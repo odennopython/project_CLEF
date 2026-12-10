@@ -390,8 +390,13 @@ function makeSim(o) {
   // 守りの倍率（環。docs/78 §34）：相手ごとの隠れた値 E.ward（既定 1）。技（回り斬り・風乗り）以外で削れる量にだけ掛かる。画面には出さない
   const SW0 = { pow: 1, par: 1, win: 1, dmg: 1, lab: {} }, SWm = () => (R.swords && R.swords.mods && R.swords.mods()) || SW0;   // 刀（swords.js、docs/119）：威力・弾きの窓・弾きの崩し・傷・太刀の種類ごとの崩し
   const wardK = () => (S.E.ward || 1) * (S.E.mobK || 1);   // 囲み（docs/01 2026-12-07 の 5）：人数 N のセットでは一人の崩しに要る量を一対一の MOB.hp/N 倍に（削れる量を N/MOB.hp 倍）。ward の判定（<0.7）は S.E.ward だけで見る（B-25。wardK で見ると人数の倍で 0.7 を超えた）
+  // 高さの理（stages.js の HEIGHT_LAW、docs/137 §2.6.1）：二人の足元の差 dh（相手 − 主人公）が th 以上の時だけ効く。主人公が高い＝主人公の斬りの崩しを hiBrk 倍。主人公が低い＝受ける被害を loDmg 倍・相手の斬りを受け止めた時の崩れを hiBrk 倍。
+  //   予兆の長さ・窓には効かせない。高さの無いステージは dh＝0＝倍率 1（S1〜S5 は前と同じ）。?slope=0・?terrain=0 で切る。?hdh=＝dh を決め打ち（測る用）
+  const HLOFF = !!(Q && (Q.get('slope') === '0' || Q.get('terrain') === '0'));
+  const hSide = () => { const L = R.stages && R.stages.HEIGHT_LAW; if (!L || HLOFF) return 0; const dh = Q && Q.get('hdh') ? +Q.get('hdh') : (R.terrain && R.terrain.dh ? R.terrain.dh() : 0); return Math.abs(dh) >= L.th ? Math.sign(dh) : 0; };   // −1＝主人公が高い、+1＝相手が高い
+  const hiB = () => (hSide() < 0 ? R.stages.HEIGHT_LAW.hiBrk : 1), eHiB = () => (hSide() > 0 ? R.stages.HEIGHT_LAW.hiBrk : 1), loD = () => (hSide() > 0 ? R.stages.HEIGHT_LAW.loDmg : 1);
   function landHit(amount, label, big, skill) {
-    amount *= S.E.brk * (skill ? (S.E.sk || 1) * (S.E.mobK || 1) : wardK()); amount *= SWm().pow * (SWm().lab[label] || 1);
+    amount *= hiB(); amount *= S.E.brk * (skill ? (S.E.sk || 1) * (S.E.mobK || 1) : wardK()); amount *= SWm().pow * (SWm().lab[label] || 1);
     if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
     if (label === 'debana') S.fs.debana++;
     const inNagi = S.nagi > 0 && S.gapPf && (S.mode === 'staggered' || S.gt < S.counterUntil);   // 一拍で開いた差（凪の差）の中の太刀
@@ -530,7 +535,7 @@ function makeSim(o) {
     S.queue = []; S.action = null; const f = dirPE(), z = zako();
     const b0 = En.B; let amount = 0;
     if (z) { En.B = 100; amount = 100 - b0; }
-    else { amount = IAI.kzBrk * S.E.brk * (S.E.kz || 1) * SWm().pow * (SWm().lab.kuzushi || 1); En.B = clamp(En.B + amount, 0, 100); }   // 刀の威力・能力（docs/119）は番・ボスにだけ効く（雑魚は上の行で刀に依らず一撃＝無銘でも崩れる）
+    else { amount = hiB() * IAI.kzBrk * S.E.brk * (S.E.kz || 1) * SWm().pow * (SWm().lab.kuzushi || 1); En.B = clamp(En.B + amount, 0, 100); }   // 刀の威力・能力（docs/119）は番・ボスにだけ効く（雑魚は上の行で刀に依らず一撃＝無銘でも崩れる）
     S.fs.totB += En.B - b0; En.lastPressure = S.gt; S.deflects = 0;
     slow(C.freeze, 0.5, 0.2);   // 一拍（0.9 秒 × 0.14）より短く：叩き落とした形が見える長さ
     tween(P, P.x + f.x * Math.max(0, Math.min(0.9, f.d - C.minGap - 0.1)), P.z + f.z * Math.max(0, Math.min(0.9, f.d - C.minGap - 0.1)), 0.16, easeOut);
@@ -557,7 +562,7 @@ function makeSim(o) {
     if (MG) { enemyGuard(pa); return; }   // 守りの区間（受け切るまで斬れない）：居合切りもただの受けられ（技は断てない＝数は弾いて数える）
     if (cut) { a.resolved = true; a.res = 'forced'; }
     S.queue = []; S.action = null; S.lastBlock = -9;
-    En.B = clamp(En.B + IAI.igBrk * S.E.brk * (S.E.mobK || 1) * SWm().pow * (SWm().lab.iaigiri || 1), 0, 100); En.lastPressure = S.gt;   // 刀の威力・能力（docs/119）
+    En.B = clamp(En.B + hiB() * IAI.igBrk * S.E.brk * (S.E.mobK || 1) * SWm().pow * (SWm().lab.iaigiri || 1), 0, 100); En.lastPressure = S.gt;   // 刀の威力・能力（docs/119）
     slow(0.1, 0.42, 0.3);
     tween(En, En.x + f.x * IAI.igPush, En.z + f.z * IAI.igPush, 0.2, easeOut);
     emit('iaigiri', { cut });
@@ -643,7 +648,7 @@ function makeSim(o) {
       if (MG || hoHold()) En.B = Math.min(En.B, 92);   // 受け渡しの初出（組の最初の差）も崩れない＝必ず受け渡しで終える（docs/140 §3.5）   // 守りの区間では崩れない（崩しは解放の追い抜き・突風が受け持つ。旧は弾きの積み重ねで先に崩れ、解放が 0.15 回／戦しか起きなかった）
       if (En.B >= 100) breakEnemy();
     } else if (res === 'block') {   // 早すぎた：受け（旧作：鈍い火花、0.35m 押される、被害 7×重さ）
-      P.P = clamp(P.P + 7 * mv.w * C.dmg * S.E.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; En.B = clamp(En.B + BRK.block * wardK(), 0, 100);
+      P.P = clamp(P.P + 7 * mv.w * C.dmg * S.E.dmg * eHiB() / metaK('guard'), 0, 100); P.lastHit = S.gt; En.B = clamp(En.B + BRK.block * wardK(), 0, 100);
       nagiEnd('block'); tween(P, P.x - f.x * 0.35, P.z - f.z * 0.35, 0.18); emit('block', { off: S.guardStart - a.T, why: 'early' });   /* F-1：why は present の 'k' で読める（hit＝early|late|none、block＝early、deflected＝set|read|greed、mash＝連打の躱し） */
       if (P.P >= 100) defeat();
     } else if (res === 'mikiri') {
@@ -653,7 +658,7 @@ function makeSim(o) {
     } else if (res === 'dodge') { a.missed = true; emit('dodge'); if (S.gt < S.readUntil) { S.queue = ['kaeshi']; emit('readDodge'); } }
     else if (res === 'miss') { a.missed = true; En.B = clamp(En.B + (SKJ && mv.rush && S.M && S.M.type === 'joust' ? MOD.joustWhiff : BRK.whiff) * S.E.brk * wardK(), 0, 100);   if (SKJ && mv.rush && S.M && S.M.type === 'joust') { S.jHold = S.gt + MOD.joustHold; if (En.B >= 100) { emit('miss', { name: a.name, d: f.d }); breakEnemy(); return; } }   /* 擦れ違い（docs/121 C-6、統括の決定）：突進を避けて空を切らせた時の崩しを大きく（4 → joustWhiff）し、離れても joustHold 秒は戻らない（旧は離れて 0.8 秒で毎秒 9 ずつ戻り、次の突進までに消えていた）。溜まり切ったら、空を切った勢いのまま崩れる */ En.lastPressure = S.gt; emit('miss', { name: a.name, d: f.d }); }   // 空を切らせる＝相手の体幹が少し乱れ、息を継げない
     else {
-      P.P = clamp(P.P + (22 + 13 * mv.w) * (a.greed ? 1.5 : 1) * C.dmg * S.E.dmg * (1 - EASE.dmg * S.ease) / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0;
+      P.P = clamp(P.P + (22 + 13 * mv.w) * (a.greed ? 1.5 : 1) * C.dmg * S.E.dmg * loD() * (1 - EASE.dmg * S.ease) / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0;
       S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true };
       tween(P, P.x - f.x * 0.6, P.z - f.z * 0.6, 0.2);
       const g = a.T - S.guardStart, why = (g > C.guardWin && g < 1 ? 'early' : (g < -(C.late + 0.06) && g > -0.5 ? 'late' : 'none'));
