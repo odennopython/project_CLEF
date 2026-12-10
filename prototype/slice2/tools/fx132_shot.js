@@ -27,11 +27,11 @@ const PLAN = Object.fromEntries(Object.entries(PLAN0).filter(([k]) => (process.e
       for (const e of ev) {
         if (e.type === 'parry' && need.has('parry') && !at.parry) { at.parry = t; px.parry = pxOf(); }
         if (e.type === 'perfect' && need.has('perfect') && !at.perfect) { at.perfect = t; px.perfect = pxOf(); }
-        if (e.type === 'cut' && !e.ward && need.has('cut') && !at.cut) { at.cut = t; const c = L.enemy.chest(new L.THREE.Vector3()).project(L.camera); px.cut = [(c.x + 1) / 2 * 390, (1 - c.y) / 2 * 844]; }
+        if (e.type === 'cut' && !e.ward && need.has('cut') && !at.cut) { at.cut = t; px.dbgCut = L.fx2 && L.fx2.dbg && L.fx2.dbg(); const c = L.enemy.chest(new L.THREE.Vector3()).project(L.camera); px.cut = [(c.x + 1) / 2 * 390, (1 - c.y) / 2 * 844]; }
         if (e.type === 'killcut' && need.has('kill') && !at.kill) at.kill = t;
       }
       for (const k of Object.keys(at)) { const offs = PLAN[k], got = out[k] = out[k] || [];
-        for (const o of offs) { if (got.some((g) => g.o === o)) continue; const want = at[k] + o; if (want <= t) { const f = ring.find((x) => x.i === want) || ring[ring.length - 1]; got.push({ o, d: f ? f.d : grab() }); } }
+        for (const o of offs) { if (got.some((g) => g.o === o)) continue; const want = at[k] + o; if (want <= t) { if (k === 'cut' && L.fx2 && L.fx2.dbg) px['dbg' + o] = L.fx2.dbg(); const f = ring.find((x) => x.i === want) || ring[ring.length - 1]; got.push({ o, d: f ? f.d : grab() }); } }
         if (got.length >= offs.length) { delete at[k]; need.delete(k); } }
       // 弾きと斬りが撮れたら、とどめを呼ぶ
       if (need.has('kill') && !need.has('parry') && !need.has('cut') && !at.kill && S && S.devKill && t - killAsked > 90) { if (S.devKill()) killAsked = t; }
