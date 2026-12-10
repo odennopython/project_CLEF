@@ -74,7 +74,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   // ── 走る面：平瓦（暗い地）と丸瓦の列（進む向き、0.32m ごと。3.6m ごとに色を揺らす＝瓦の並び）──
   const NCOL = Math.round((2 * XL) / 0.4), CW = (2 * XL) / NCOL;   // 丸瓦の列 0.4m ごと（区切りを 1.5m にした分の三角形を、列を減らして返す）
   for (const [za, zb] of segs) { const kseg = 0.9 + 0.18 * r();
-    boxL(-XL, -0.30, zb, XL, -0.055, za, vary(TILE, 0.62 * kseg));   // 平瓦の地：明るく（深く暗いと低い視点で丸太の筏に見えた）   // 平瓦の地（丸瓦の間の溝に見える）
+    boxL(-XL, -0.30, zb, XL, -0.036, za, vary(TILE, 0.36 * kseg));   // 平瓦の地（溝）：暗く。丸瓦の背は 0.036m（統括：低い視点で太い管に見えた。背を 6〜7 割に、溝を深く暗く）（深く暗いと低い視点で丸太の筏に見えた）   // 平瓦の地（丸瓦の間の溝に見える）
     // 丸瓦：断面は丸い背（3 面、頂点ごとの法線で照りが背から溝へなだらかに落ちる）。溝に接する縁は暗く（溝の影）、背は明るく。列ごと・区切りごとに明るさを散らす。
     //   ところどころ：差し替えの新しい瓦（明るい灰・茶み）、苔（暗い緑）、欠け（丸瓦が無く、平瓦の溝が見える）。統括の判定（縞の板・波板に見える）への直し
     for (let c = 0; c < NCOL; c++) { const xc = -XL + (c + 0.5) * CW, rw = CW * 0.29, kc = 0.9 + 0.2 * r();
@@ -84,8 +84,8 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
         if (u > 0.965) base = [0.42, 0.40, 0.38].map((v) => v * (0.9 + 0.2 * r()));       // 差し替えの新しい瓦（明るい）
         else if (u > 0.94) base = [0.30, 0.25, 0.21].map((v) => v * (0.9 + 0.2 * r()));   // 古い焼きの違う瓦（茶み）
         const moss = u > 0.90 && u <= 0.94, mz = moss ? 0.6 + 0.3 * r() : 1;   // 苔：区切りの片端が暗い緑へ
-        const TH = [0, Math.PI / 3, 2 * Math.PI / 3, Math.PI], pt = (t, zz) => P(xc + rw * Math.cos(t), -0.055 + 0.055 * Math.sin(t), zz), nm = (t) => { const nx = Math.cos(t) * 0.055, ny = Math.sin(t) * rw, l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l, 0]; };
-        const shade = (t) => 0.62 + 0.38 * Math.sin(t);   // 縁（溝の側）は暗く、背は明るい
+        const TH = [0, Math.PI / 3, 2 * Math.PI / 3, Math.PI], pt = (t, zz) => P(xc + rw * Math.cos(t), -0.036 + 0.036 * Math.sin(t), zz), nm = (t) => { const nx = Math.cos(t) * 0.036, ny = Math.sin(t) * rw, l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l, 0]; };
+        const shade = (t) => 0.5 + 0.5 * Math.sin(t);   // 縁（溝の側）は暗く、背は明るい
         const colAt = (t, end) => { const k = shade(t) * (end ? 1.06 : 0.94); const cc = base.map((v) => v * k); return moss && end ? [cc[0] * 0.7, cc[1] * 0.95, cc[2] * 0.62].map((v) => v * mz) : cc; };
         for (let q = 0; q < 3; q++) { const t0 = TH[q], t1 = TH[q + 1];
           B.p.quad(pt(t1, z), pt(t0, z), pt(t0, zb2), pt(t1, zb2), WH, [colAt(t1, 1), colAt(t0, 1), colAt(t0, 0), colAt(t1, 0)], 0, [nm(t1), nm(t0), nm(t0), nm(t1)]); }
@@ -240,9 +240,10 @@ function attachSteps(root, mats, WH, GL) {
   const bx = (x0, y0, z0, x1, y1, z1, col, em = 0) => { push([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], col, em); push([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], col, em);
     push([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], col, em); push([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], col, em); };
   const W = 6.9; let nk = 0;
-  for (const st of T.steps) { if (!(st.dh > 0.3)) continue; const z = -(st.s - 1.6), dh = st.dh;   // 段の 1.6m 手前（低い側）。瓦の区切り（1.5m）が段で引き伸ばされた坂は、この壁と蓋の裏に入る
+  for (const st of T.steps) { if (!(st.dh > 0.3)) continue; const z = -(st.s - 1.2), dh = st.dh;   // 段の 1.2m 手前（低い側）。瓦の区切り（1.5m）が段で引き伸ばされた坂は、壁と蓋の裏と、手前の水切りの下に入る。跳ぶ板が壁の上端をかすめないよう段に寄せた（docs/137 ST7 §17）
     bx(-W, -0.6, z, W, dh - 0.16, z + 0.12, [0.20, 0.19, 0.18]);                                        // 端の壁（漆喰の暗がり）
-    bx(-W, dh - 0.06, z - 1.45, W, dh + 0.0, z, [0.24, 0.25, 0.29]); push([-W, dh, z], [W, dh, z], [W, dh, z - 1.45], [-W, dh, z - 1.45], [0.27, 0.28, 0.32]);   // 蓋（上の屋根の軒の続き。段の 0.15m 手前まで＝蓋の頂点は低い側の地面に乗る）
+    bx(-W, dh - 0.06, z - 1.05, W, dh + 0.0, z, [0.24, 0.25, 0.29]); push([-W, dh, z], [W, dh, z], [W, dh, z - 1.05], [-W, dh, z - 1.05], [0.27, 0.28, 0.32]);   // 蓋（上の屋根の軒の続き。段の 0.15m 手前まで＝蓋の頂点は低い側の地面に乗る）
+    bx(-W, -0.1, z + 0.12, W, 0.32 * dh, z + 0.5, [0.22, 0.23, 0.27]); push([-W, 0.32 * dh, z + 0.5], [W, 0.32 * dh, z + 0.5], [W, 0.32 * dh, z + 0.12], [-W, 0.32 * dh, z + 0.12], [0.26, 0.27, 0.31]);   // 水切り（壁の裾の低い瓦の帯）：段の 1.5m 手前から始まる瓦の坂の残りを覆う
     bx(-W - 0.1, dh - 0.2, z, W + 0.1, dh + 0.02, z + 0.22, [0.24, 0.19, 0.15]);                         // 鼻隠し（板）
     bx(-W - 0.15, dh + 0.0, z - 0.05, W + 0.15, dh + 0.09, z + 0.28, [0.30, 0.31, 0.35]);                // 軒瓦の列の小口
     if (dh > 1.0) for (let x = -5.5; x < 5.5; x += 2.2 + ((nk * 7) % 3) * 0.3, nk++) if (nk % 3) bx(x, dh * 0.35, z + 0.12, x + 0.7, dh * 0.35 + Math.min(0.5, dh * 0.3), z + 0.15, [1.0, 0.64, 0.34], 1.3);   // 障子の灯（暖）

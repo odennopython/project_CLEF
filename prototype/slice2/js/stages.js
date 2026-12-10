@@ -178,17 +178,17 @@
     // 高低差（docs/137 §2、R.terrain）：川岸 0m → 本堂の大屋根 約 +31m の上り。戦いの帯は勾配一定（上りは 0.02〜0.05）、帯の間は「甍の波」（棟を越える ±0.12 の上下）と、
     //   上の屋根へ跳び上がる段（step、dh＋）。組 6（峠越え）の帯は急な上り 0.07、帯の終わりのすぐ先が棟（頂）で、向こうへ下る。主の前に山門 → 大屋根の大きな段（＋2.6m）
     terrain: { fightSec: 26, segs: [
-      { k: 'flat', len: 40 }, { k: 'slope', len: 150, g: 0.02, fight: 0 },
+      { k: 'flat', len: 40 }, { k: 'slope', len: 190, g: 0.02, fight: 0 }, { k: 'flat', len: 30 },
       { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.10 }, { k: 'step', dh: 1.2 },
-      { k: 'slope', len: 150, g: 0.03, fight: 1 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.5 },
-      { k: 'slope', len: 150, g: 0.04, fight: 2 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'step', dh: 1.0 },
-      { k: 'slope', len: 150, g: 0.04, fight: 3 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 30, g: 0.05 }, { k: 'step', dh: 1.6 },
-      { k: 'slope', len: 150, g: 0.03, fight: 4 }, { k: 'step', dh: 1.2 },
-      { k: 'slope', len: 150, g: 0.07, fight: 5 }, { k: 'slope', len: 12, g: 0.03 }, { k: 'slope', len: 28, g: -0.09 }, { k: 'flat', len: 10 },   // 組 6 峠越え：急な上り → 棟 → 向こうの斜面
-      { k: 'step', dh: 1.5 }, { k: 'slope', len: 150, g: 0.03, fight: 6 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 },
-      { k: 'flat', len: 150, fight: 7 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
-      { k: 'step', dh: 1.8 }, { k: 'slope', len: 150, g: 0.03, fight: 8 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.0 },
-      { k: 'slope', len: 150, g: 0.04, fight: 9 }, { k: 'slope', len: 30, g: 0.10 }, { k: 'step', dh: 2.6 },   // 山門の屋根 → 本堂の大屋根（主の前の谷）
+      { k: 'slope', len: 190, g: 0.03, fight: 1 }, { k: 'flat', len: 30 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.5 },
+      { k: 'slope', len: 190, g: 0.04, fight: 2 }, { k: 'flat', len: 30 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'step', dh: 1.0 },
+      { k: 'slope', len: 190, g: 0.04, fight: 3 }, { k: 'flat', len: 30 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 30, g: 0.05 }, { k: 'step', dh: 1.6 },
+      { k: 'slope', len: 190, g: 0.03, fight: 4 }, { k: 'flat', len: 30 }, { k: 'step', dh: 1.2 },
+      { k: 'slope', len: 190, g: 0.07, fight: 5 }, { k: 'slope', len: 12, g: 0.03 }, { k: 'slope', len: 28, g: -0.09 }, { k: 'flat', len: 10 },   // 組 6 峠越え：急な上り → 棟 → 向こうの斜面
+      { k: 'step', dh: 1.5 }, { k: 'slope', len: 190, g: 0.03, fight: 6 }, { k: 'flat', len: 30 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 },
+      { k: 'flat', len: 190, fight: 7 }, { k: 'flat', len: 30 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
+      { k: 'step', dh: 1.8 }, { k: 'slope', len: 190, g: 0.03, fight: 8 }, { k: 'flat', len: 30 }, { k: 'slope', len: 20, g: 0.06 }, { k: 'step', dh: 1.0 },
+      { k: 'slope', len: 190, g: 0.04, fight: 9 }, { k: 'flat', len: 30 }, { k: 'slope', len: 30, g: 0.10 }, { k: 'step', dh: 2.6 },   // 山門の屋根 → 本堂の大屋根（主の前の谷）
       { k: 'flat', len: 200, fight: 10 }, { k: 'flat', len: 400 } ],
       ledges: [] },
     windDir: [1, 1, 1, 1, 1, -1, -1, -1, 1, 1, 1],   // 海から丘へ＝上りでは追い風。組6〜8 は棟の向こうの吹き返しで向かい（転）
