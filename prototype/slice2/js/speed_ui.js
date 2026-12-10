@@ -31,9 +31,8 @@
     R.bus.on('tier', (d) => { if (!d) return; const v = d.value | 0, prev = tier;
       if (d.carry) { SU.pop.length = 0; return; }
       holdT = C.show;
-      if (d.up) { SU.pop.push({ i: v - 1, t: 0, kind: 'up' }); const L = window.__slice; let dolly = 1.6;
-        if (L && L.camera && L.hero) { const cp = L.camera.getWorldPosition(new L.THREE.Vector3()), hp = L.hero.root.getWorldPosition(new L.THREE.Vector3()); dolly = clamp(cp.distanceTo(hp) - 4.2, 0, 3); }
-        kick(4, -dolly, 0.16, 1.0); burstN = 16;   // 主人公から 4.2m まで寄る。後ろから風の筋の束が追い越す
+      if (d.up) { SU.pop.push({ i: v - 1, t: 0, kind: 'up' });
+        imp.push({ t: 0, fov: -4, lag: -6, up: 0.14, dur: 1.1, fit: true });   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */ burstN = 16;   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
         try { if (R.audio && R.audio.play) R.audio.play('tier_up', { rate: PITCH[v] || 1, vary: false, offset: 0.58 }); } catch (e) { /* 無音でも進む */ } }   // 昇段の音：前の逆再生の 0.58 秒を飛ばし、きらーんの山をこの拍に置く
       else { SU.pop.push({ i: prev - 1, t: 0, kind: 'down' }); kick(-3, 0, 0.06, 0.45); }
       tier = v; if (SU.log.length < 100) SU.log.push({ v, up: !!d.up, rt: +(R.time && R.time.real || 0).toFixed(2) }); });
@@ -107,10 +106,20 @@
   }
   // sk_speed.js が毎コマ呼ぶ（cam.js の後）：画角（度）とカメラの遅れ（m、負＝寄る）。ここで筋も進める
   const ext = (rdt, md, k) => { try { pre(rdt); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
-    let fov = 0, lag = 0;
+    let fov = 0, lag = 0, fm = null;
     for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt; if (p.t >= p.dur) { imp.splice(i, 1); continue; }
-      const e = p.t < p.up ? p.t / p.up : Math.pow(1 - (p.t - p.up) / (p.dur - p.up), 2); fov += p.fov * e; lag += p.lag * e; }
+      const e = p.t < p.up ? p.t / p.up : Math.pow(1 - (p.t - p.up) / (p.dur - p.up), 2); fov += p.fov * e;
+      if (p.fit) { if (fm === null) fm = fitMax(); lag -= Math.min(-p.lag, fm) * e; } else lag += p.lag * e; }
     return { fov: fov * k, lag: lag * (lag < 0 ? Math.max(k, 0.5) : k) }; };   // 寄り（負）は「動きを減らす」でも半分は残す（主人公を大きく見せる画なので）
+  // 寄ってよい量（m）：cam.js が置いたままのカメラ（この口は寄りを足す前に呼ばれる）で、主人公の足元〜頭の画の高さ hN から、全身が画の高さの 37%（hN 0.75）になる距離まで。
+  //   3.5m より近くへは寄らない。主人公が画の横の端に寄っている時は寄りを弱める（視線の向きへ寄ると端の物は外へ逃げ、頭や足が切れた）
+  const _f0 = { a: null, b: null };
+  function fitMax() { const L = window.__slice; if (!L || !L.camera || !L.hero || (L.cam && L.cam.arr)) return 0;   /* 相手の登場の望遠では寄らない（主人公が手前に大きく、寄ると頭が切れた） */ const T = L.THREE; _f0.a = _f0.a || new T.Vector3(); _f0.b = _f0.b || new T.Vector3();
+    const r = L.hero.root, s = L.hero.s || 1; r.getWorldPosition(_f0.a); _f0.b.copy(_f0.a).y += 1.75 * s; const cp = L.camera.getWorldPosition(new T.Vector3()), d = cp.distanceTo(_f0.a.clone().add(_f0.b).multiplyScalar(0.5));
+    _f0.a.project(L.camera); _f0.b.project(L.camera); if (_f0.a.z > 1 || _f0.b.z > 1) return 0;
+    const hN = _f0.b.y - _f0.a.y, cx = Math.abs((_f0.a.x + _f0.b.x) / 2); if (!(hN > 0.05)) return 0;
+    const d2 = Math.max(3.5, d * hN / 0.75); SU.fit = { d: +d.toFixed(2), hN: +hN.toFixed(3), cx: +cx.toFixed(3) };
+    return Math.max(0, d - d2) * clamp((0.6 - cx) / 0.25, 0, 1); }
   const hookSk = () => { if (!R.sk) return false; R.sk.ext = ext; return true; };
   if (!hookSk()) { const iv = setInterval(() => { if (hookSk()) clearInterval(iv); }, 50); }
 
@@ -150,7 +159,7 @@
     const Cm = R.combat, S = Cm && Cm.sim ? Cm.sim() : null, st = R.state || {}, cam = L.cam, HB = R.hpbar;
     holdT = Math.max(0, holdT - dt); for (let i = SU.pop.length - 1; i >= 0; i--) { SU.pop[i].t += dt; if (SU.pop[i].t > 0.6) SU.pop.splice(i, 1); }
     momV += ((st.mom || 0) - momV) * (1 - Math.exp(-dt / 0.12)); if (typeof st.tier === 'number') tier = st.tier | 0;   // 数は本当の段（R.state.tier）。出来事は動きの合図だけ
-    { const h = L.hero.root; let ok = !!h.visible && !(cam && cam.cine);   /* 相手の登場の望遠（cam.arr）でも、主人公が手前に大きく居れば上げてよい */ if (ok) { h.updateWorldMatrix(true, false); headW(L.hero, V1); V1.project(L.camera); ok = V1.z < 1 && V1.z > -1 && Math.abs(V1.x) < 0.5 && V1.y > -0.7 && V1.y < 0.45; if (ok) { const hy = V1.y; h.getWorldPosition(V2).project(L.camera); ok = hy - V2.y > 0.3; } } SU.ok = ok; }   // 主人公の背丈が画の高さの 15% 以上（引きの画の途中では上げない）   // 段を上げてよい拍か（主人公が画の中ほどに居て、寄せ・望遠の画でない）
+    { const h = L.hero.root; let ok = !!h.visible && !(cam && cam.cine);   /* 相手の登場の望遠（cam.arr）でも、主人公が手前に大きく居れば上げてよい */ if (ok) { h.updateWorldMatrix(true, false); headW(L.hero, V1); V1.project(L.camera); ok = V1.z < 1 && V1.z > -1 && Math.abs(V1.x) < 0.5 && V1.y > -0.7 && V1.y < 0.45; } SU.ok = ok; }   // 大きさは問わない（上がる拍の寄りが fitMax で全身の入る所まで寄せる）   // 段を上げてよい拍か（主人公が画の中ほどに居て、寄せ・望遠の画でない）
     const fight = !!S && Cm.debug && Cm.debug().mode === 'fight' && (st.phase === 'duel' || st.phase === 'intro') && !(cam && cam.cine) && !((L.FE && L.FE.quietL) > 0.2) && S.mode !== 'defeat';
     const want = (!HB || !HB.on || HB.on()) && !st.paused && !!S && S.mode !== 'defeat' && (fight || holdT > 0);
     a = want ? Math.min(1, a + dt / 0.18) : Math.max(0, a - dt / 0.18);
