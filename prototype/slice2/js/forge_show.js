@@ -158,6 +158,7 @@
   let cssOn = false; const css = () => { if (cssOn) return; cssOn = true; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
   const W2 = () => R.swords;
   const sfx = (n, o) => { try { if (R.audio && R.audio.sfx) R.audio.sfx(n, o); } catch (e) { /* 無音でも進む */ } };
+  const sfx2 = (n, o) => { try { const L = R.audio && R.audio.log; if (!L) return false; const z = L[L.length - 1]; sfx(n, o); const y = L[L.length - 1]; return !!y && y !== z && y.name === n; } catch (e) { return false; } };   /* 鳴ったかを返す（A.log の最後が新しく、その名前になったか） */
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   let CUR = null;
 
@@ -229,9 +230,9 @@
         // 音
         once('fire', 0.02, () => sfx('kaze', { rate: 0.5, gain: 0.5 }));
         pl.hits.forEach((ht, i) => once('h' + i, ht, () => { sfx('blocked', { rate: 0.66 - 0.04 * tier + 0.02 * (i % 2), gain: 1.0 + 0.1 * tier }); sfx('don', { rate: 0.72 - 0.05 * tier, gain: 0.45 + 0.15 * tier + (i === pl.n - 1 ? 0.3 : 0) }); }));
-        if (pl.tHold > 0) once('hold', pl.tHold, () => sfx('inhale', { rate: 0.6, gain: 0.7 }));
+        if (pl.tHold > 0) once('hold', pl.tHold, () => sfx('kaze', { rate: 0.7, gain: 0.6 }));
         once('q', pl.tq, () => sfx('quench', { gain: 0.9 }));
-        if (tier >= 4 && elemOf(s) === 'thunder') { once('rai', pl.tq + 0.35, () => sfx('don', { rate: 0.3, gain: 1.0, lp: 220, verbK: 1.6 })); once('rai2', pl.tq + 0.47, () => sfx('don', { rate: 0.4, gain: 0.5, lp: 300, verbK: 1.6 })); }   /* 遠くの雷鳴：最初の稲妻（tq+0.05）から 0.3 秒遅れて、低くこもった音が 2 つ転がる */
+        if (tier >= 4 && elemOf(s) === 'thunder') { once('raiLoad', 0.05, () => sfx('thunder', { gain: 0 })); once('rai', pl.tq + 0.35, () => { if (!sfx2('thunder', { gain: 1.0, lp: 900 })) sfx('don', { rate: 0.3, gain: 1.0, lp: 220, verbK: 1.6 }); }); }   /* 遠くの雷鳴：最初の稲妻（tq+0.05）から 0.3 秒遅れて。素材は thunder（audio.js）。始めに無音で呼んで読ませておき、読めていなければ低い don で代える */
         once('ham', pl.tHam, () => sfx('glint', { rate: 1.15 - 0.1 * tier, gain: 0.8 + 0.15 * tier }));
         once('pose', pl.tPose, () => sfx('koiguchi', { gain: 1.0 }));
         if (t >= pl.tPose - 0.1) mei.classList.add('on');
