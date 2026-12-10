@@ -24,7 +24,7 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   await step('list_fresh', async () => {   // 持ち始め（無銘だけ）：使っている刀・1 / 35・案内の 1 文だけ。空の行も「？？？」も無い。「鍛冶場へ」で鍛冶場が開く
     const f = await p.evaluate(async () => { const R = window.RIDE, L = R.forge.openSwords(); await new Promise((r) => setTimeout(r, 700)); const b = L.querySelector('.body');
       return { rows: b.querySelectorAll('.rw, .pnl').length, lead: (b.querySelector('.lead') || {}).textContent || '', own: (b.querySelector('.own') || {}).textContent || '', hero: (b.querySelector('.hero .nm') || {}).textContent || '', unknown: (b.textContent.match(/？？？/g) || []).length, go: [...L.querySelectorAll('.kz-bar button')].map((x) => x.textContent.trim()) }; });
-    const went = await clickText(p, '鍛冶場へ', '.kz-sw:not(.out)'); await p.waitForTimeout(800); const onForge = await p.evaluate(() => !!document.querySelector('.kz-fg:not(.out)'));
+    const went = await clickText(p, '^\\s*鍛冶場', '.kz-sw:not(.out)'); await p.waitForTimeout(800); const onForge = await p.evaluate(() => !!document.querySelector('.kz-fg:not(.out)'));
     await p.evaluate(() => { for (let i = 0; i < 2; i++) { const s = [...document.querySelectorAll('#ui > .kz-sheet')].pop(); if (s && s._back) s._back(); } }); await p.waitForTimeout(900); const s1 = await st(p);
     log('list_fresh', { f, went, onForge, home: s1.home, ok: f.rows === 0 && (f.lead === '' || /鍛冶場で刀を打つと/.test(f.lead)) && /1\s*\/\s*35/.test(f.own) && /無銘/.test(f.hero) && f.unknown === 0 && went && onForge && s1.home === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
   const forge = async (k, re, n) => step(k, async () => { const s0 = await st(p);
