@@ -47,7 +47,7 @@
       body.innerHTML = `<div class="fig" aria-hidden="true"></div><div class="nums">
           <div class="n lv"><span class="k">Lv</span><b class="num">${lv}</b><i class="g"><i style="transform:scaleX(${Math.max(0, Math.min(1, rate)).toFixed(3)})"></i></i></div>
           <div class="n hp"><span class="k">体力</span><b class="num">${fmt(life)}</b><i class="g from"><i style="transform:scaleX(${Math.max(0.02, Math.min(1, (life - 100) / 60)).toFixed(3)})"></i></i></div>
-          <div class="n pw"><span class="k">威力</span><b class="num">×${pow.toFixed(2)}</b></div>
+          <div class="n pw"><span class="k">威力</span><b class="num">${fmt(W && W.powNum && eq ? W.powNum(eq.id) : Math.round(pow * 500))}</b></div>
         </div>`;
       if (eq) { const card = K.btn('swd t' + eq.tier, '', () => { if (R.forge && R.forge.openSwords) R.forge.openSwords(); }, { snd: 'ui_move' });
         const cv = document.createElement('canvas'), dpr = Math.min(3, window.devicePixelRatio || 1), CW = 300, CH = 52; cv.width = CW * dpr; cv.height = CH * dpr; cv.style.width = CW + 'px'; cv.style.height = CH + 'px';

@@ -101,8 +101,8 @@
   // 刀を、全体の幅の中心が cx に来るように置く（drawn<1 なら鞘が左へ伸びる）
   const put = (x, s, cx, y, len, o = {}) => { const d = o.drawn == null ? 1 : o.drawn, left = len * W().sugata(s, o.amp).len * (d < 1 ? d + 1.04 : 1), right = len * 0.335; W().drawSword(x, s, cx + (left - right) / 2, y, len, Object.assign({ glow: 0 }, o)); };
   const tint = (s) => { const c = hexRGB(s.look.saya), lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; return cmix(s.look.saya, s.tier === 4 ? '#e8f4ff' : '#fff3d2', lum < 0.14 ? 0.78 : 0.42); };   // 鞘の色の光（暗い鞘は白へ寄せる）
-  const pwS = (s, togi) => '×' + W().powAt(s.id, togi || 0).toFixed(2);
-  const tgP = (n) => '＋' + W().togiPct(n).toFixed(1) + '%';   // 研ぎの威力の足し（docs/120 §12）：1 つの伸びは小さいので割合の 2 桁で見せる
+  const pwS = (s, togi) => fmt(W().powNum(s.id, togi || 0));   // 威力は絶対値（倍率×500、swords.js の powNum）。× は付けない
+  const tgN = (id, n) => W().powNum(id, n || 0) - W().powNum(id, 0), tgP = (id, n) => '＋' + tgN(id, n);   // 研ぎで増えた威力（絶対値）。丸めで 0 の時は行ごと出さない   // 研ぎの威力の足し（docs/120 §12）：1 つの伸びは小さいので割合の 2 桁で見せる
   const DARK = '#07050b';
   // 漆の床への映り：draw(ctx) を床の線 fl で折り返して薄く描き、下へ沈める
   const lacquer = (x, w, fl, hgt, draw, col, a) => { x.save(); x.beginPath(); x.rect(0, fl, w, hgt); x.clip(); x.translate(0, 2 * fl); x.scale(1, -1); x.globalAlpha = a || 0.3; draw(x); x.restore();
@@ -204,13 +204,13 @@
     const len = Math.min(262, w * 0.67), oy = cy + 64; slit(x, w * 0.36, 0, oy + 150, oy + 150, 74, 0.46, col, 0.7 * k, s.i * 5 + 1);
     x.save(); x.globalAlpha *= k; x.translate(w * 0.5 - 6, oy); x.rotate(0.36); S.drawSaya(x, s, len * 0.52, len * 0.2, len * 0.98); S.drawSword(x, s, len * 0.34, -len * 0.02, len, { glow: 0, glint: o.glint == null ? 0.4 : o.glint }); x.restore(); }
   // 数字の欄（詳細と、開封の結果で同じ形）：威力は使っている刀との差で言う。アビリティは名前を見出しに
-  const stats = (s, eq, togi, short) => { const S = W(), d = S.powAt(s.id, togi || 0) - S.power(eq.id), ab = S.AB[s.ab];
-    return `<div class="dst"><div class="k">威力</div><div class="v"><span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? (UI3 ? '' : '相手の構えを崩す量') : `${UI3 ? '今の刀' : '使っている' + eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d).toFixed(2)}`}</span></div>`
+  const stats = (s, eq, togi, short) => { const S = W(), d = S.powNum(s.id, togi || 0) - S.powNum(eq.id), ab = S.AB[s.ab];
+    return `<div class="dst"><div class="k">威力</div><div class="v"><span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? (UI3 ? '' : '相手の構えを崩す量') : `${UI3 ? '今の刀' : '使っている' + eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d)}`}</span></div>`
       + `<div class="k">${ab.name}</div><div class="v">${S.abShort(s.id).replace(ab.name, '').trim()}</div>${short || UI3 ? '' : `<div class="s">${S.abText(s.id, togi).replace(/（.*?）/g, '')}</div>`}</div>`
-      + (short ? '' : K1 ? togiRow(togi) : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(togi)}${(togi || 0) >= S.TOGI_MAX ? '。研ぎは上限です。次からは玉鋼に戻します' : S.togiPct((togi || 0) + 1) - S.togiPct(togi || 0) >= 0.1 ? `（同じ刀が出ると ${tgP((togi || 0) + 1)}）` : ''}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
+      + (short ? '' : K1 ? togiRow(togi, s.id) : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(s.id, togi)}${(togi || 0) >= S.TOGI_MAX ? '。研ぎは上限です。次からは玉鋼に戻します' : tgN(s.id, (togi || 0) + 1) > tgN(s.id, togi) ? `（同じ刀が出ると ${tgP(s.id, (togi || 0) + 1)}）` : ''}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
   // K1（docs/123 §11.5）：研ぎは威力・アビリティと同じ形（見出し → 大きな数 → 小さな字）。括弧の補足と「次の 1 つで何%」は出さない（差の読めない数を並べない。上限までの数も出さない＝docs/120 §12）
-  const togiRow = (togi) => { const S = W(), n = togi || 0; if (UI3) return n ? `<div class="dst tgk"><div class="k">研ぎ</div><div class="v"><span class="num">＋${n}</span><span class="s">威力 ${tgP(n)}${n >= S.TOGI_MAX ? '　上限' : ''}</span></div></div>` : '';   // 研ぎ ＋0 は出さない。説明の文は出さない（docs/129）
-    return `<div class="dst tgk"><div class="k">研ぎ</div><div class="v"><span class="num">＋${n}</span><span class="s">${n ? `威力 ${tgP(n)}` : '同じ刀が出ると、研がれて威力が上がります'}</span></div>` + (n >= S.TOGI_MAX ? '<div class="s">これより上は研げません。次からは玉鋼に戻ります</div>' : '') + '</div>'; };
+  const togiRow = (togi, id) => { const S = W(), n = togi || 0; if (UI3) return n ? `<div class="dst tgk"><div class="k">研ぎ</div><div class="v"><span class="num">＋${n}</span><span class="s">${tgN(id, n) > 0 ? `威力 ${tgP(id, n)}` : ''}${n >= S.TOGI_MAX ? '　上限' : ''}</span></div></div>` : '';   // 研ぎ ＋0 は出さない。説明の文は出さない（docs/129）
+    return `<div class="dst tgk"><div class="k">研ぎ</div><div class="v"><span class="num">＋${n}</span><span class="s">${n ? `威力 ${tgP(id, n)}` : '同じ刀が出ると、研がれて威力が上がります'}</span></div>` + (n >= S.TOGI_MAX ? '<div class="s">これより上は研げません。次からは玉鋼に戻ります</div>' : '') + '</div>'; };
   //   値段：左上の「玉鋼 1,240」と同じ形（字は小さく、数はゴシックで一段大きく）
   const price = (n) => (K1 ? `<small>玉鋼<b>${fmt(n)}</b></small>` : `<small>玉鋼 ${fmt(n)}</small>`);
   // 詳細：持っている刀だけ開く。段ごとに舞台が違う
@@ -857,7 +857,7 @@
         const e0 = S.get(st.o.eq0 || S.equipped().id), pw = S.power(s.id);
         const state = UI3 ? (r.isNew ? '新しい刀' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`) : r.isNew ? '新しく手に入れました'
           : r.refund ? `研ぎは上限です。玉鋼 ${r.refund} に戻しました`
-          : K1 ? `研ぎ ＋${r.togi} になりました　威力 ${tgP(r.togi)}` : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ${tgP(Math.max(0, r.prev))} → ${tgP(r.togi)}）`;
+          : K1 ? `研ぎ ＋${r.togi} になりました${tgN(s.id, r.togi) > 0 ? `　威力 ${tgP(s.id, r.togi)}` : ''}` : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ${tgP(s.id, Math.max(0, r.prev))} → ${tgP(s.id, r.togi)}）`;
         el.innerHTML = `<div class="blk"><div class="tier">${T.name}${pl.sure ? '<b>確定</b>' : ''}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div></div><div class="info"><span class="st">${state}</span>${stats(s, e0.id === s.id ? s : e0, r.togi, true)}</div>`;
         const bar = $('div', 'bar'); el.appendChild(bar);
         bar.appendChild(press($('button', '', '戻る'), () => st.end(), { snd: 'ui_back' }));
