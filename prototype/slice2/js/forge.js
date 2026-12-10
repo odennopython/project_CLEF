@@ -356,7 +356,8 @@
     for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
       d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} ${UI4 ? '本' : '振り'}${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
         + (UI4 && op ? `<i class="rb t${t}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, r[t])).toFixed(2)}%"></i></i>` : '')));   // P4（UI の柱 4）：段の色の帯。長さは率そのもの（100% が幅いっぱい）。小さい率も細い印で残す。数は全部そのまま（3.1.1）
-      d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
+      if (UI4) { const nm = $('div', 'names sw4'); for (const s of list) { const it = $('span', 'it'); it.appendChild(cvs(84, 22, (x, w, h) => { const len = w / 1.45; S.drawSword(x, s, w - len * 0.36, h * 0.5, len, { drawn: 0.001, glow: 0, thick: 1.5 }); }, 'cv')); it.appendChild($('span', 'n', s.name)); nm.appendChild(it); } d.appendChild(nm); }   /* 監査 docs/143 §3：名の字だけの並びをやめ、刀の小さい絵を添える */
+      else d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
     if (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t))) body.appendChild($('p', 'note', 'まだ出ない段の割合は、侍刀に足してあります。'));
     if (UI3) {   // 決まりは 1 行ずつ（docs/129）。まだ出ない段の決まりは出さない
       if (tierOpen(3)) { body.appendChild($('h3', 'sh', '確定'));

@@ -119,11 +119,11 @@ body.kz-dj .mt-hud{display:none}
     const { body, bar } = H.sheet('dojo', 'kz-dojo', UI4 ? '技' : plain ? '操作' : '修練', from || 'home', { back: '戻る' });
     // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 16 コマ（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。
     //   字は技の名だけ（矢印の絵と操作の文は出さない）。触れて選ぶと、下に金の「試す」と線の「動きを見る」。持っていない技は並べない。?ui4=0 で前の一覧
-    if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = own[own.length - 1];
+    if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = own[own.length - 1]; grid.style.gridTemplateRows = `repeat(${Math.max(2, Math.ceil(own.length / 2))}, minmax(0, 1fr))`;   /* 監査 docs/143 §3：下半分の空きをなくす。行は画面の高さを分け合う */
       // 入力を絵で重ねる（統括の判定）：技が決まる瞬間に、白いはじきの印（前の一覧の glyph と同じ形）がタイルの上に出る。弾き・一拍は刀が光る瞬間に縁が白く光る。
       //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
       // オーナーの指摘（2026-12-10）：技の「弾く」と指の「はじく」が同じ音でぶつかる。指の操作は言葉で呼ばず、印が向きへ実際に走って示す。条件の行は出さない（「いつ」は動きの順で見せる）
-      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span><span class="sw ${DIR[t.id] || 'd'}"><i></i></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
+      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="fr"><span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span></span><span class="sw ${DIR[t.id] || 'd'}"><i></i></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
       if (!plain && bar) { const w = btn('watch', '見本', () => go(pick.id, 'watch'), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try'), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
       return; }
     // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。

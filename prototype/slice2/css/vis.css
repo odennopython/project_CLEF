@@ -238,3 +238,21 @@ html.u4 #kzDojo .dj-go,html.u4 #kzDojo .dj-back{height:40px;padding:0 18px;borde
 /* 主人公の画面（遊ぶ人の目で 2 回目）：刀の札は押すと刀の一覧へ行くのに、押せる事が見えなかった → 右に「›」 */
 html.u4 .kz-hero .swd{position:relative;padding-right:34px}
 html.u4 .kz-hero .swd::after{content:'';position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-4px;border-right:1.6px solid rgba(var(--paper-rgb),.7);border-top:1.6px solid rgba(var(--paper-rgb),.7);transform:rotate(45deg)}
+/* 提供割合：段を開いた中の刀。名の左に、鞘に納めた小さい刀の絵（swords.js の drawSword） */
+.kz-rates .names.sw4{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding:12px 0 14px}
+.kz-rates .names.sw4 .it{display:flex;align-items:center;gap:8px;min-width:0}
+.kz-rates .names.sw4 .cv{flex:none;width:84px;height:22px}
+.kz-rates .names.sw4 .n{font-size:14px;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 技の一覧：タイルが画面の高さを分け合う（下半分が空いていた）。枠（.fr）は縦に伸び、中の動き（正方形の 16 コマ）は真ん中で切り抜く */
+.kz-dojo .body.v4{display:flex;flex-direction:column;box-sizing:border-box}
+.kz-dojo .tgrid{flex:1;min-height:0;align-content:stretch}
+.kz-dojo .tgrid .tile{display:flex;flex-direction:column;min-height:0}
+.kz-dojo .tile .fr{position:relative;flex:1;min-height:0;max-height:260px;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.18)}
+.kz-dojo .tile .fr{container-type:size}
+.kz-dojo .tile .fr .anim{position:absolute;left:50%;top:50%;width:max(100cqw,100cqh);height:max(100cqw,100cqh);aspect-ratio:auto;transform:translate(-50%,-50%);border-radius:0;box-shadow:none}
+.kz-dojo .tile.on .fr{box-shadow:0 0 0 2px var(--gold),0 6px 18px rgba(var(--ink-rgb),.5)}
+.kz-dojo .tile .fr~.sw{top:calc((100% - 28px) / 2)}
+/* 結果：2 本の線の名（経験値・玉鋼）を印の横に。名の欄の幅をそろえ、線の左の端を同じ位置に。右の Lv の数には「Lv」を添える */
+html.u3 .mt-res.u4 .g4r .k{flex:0 0 74px;justify-content:flex-start}
+html.u3 .mt-res.u4 .g4r .k .ki .kl{font-size:12px;color:var(--t2)}
+html.u3 .mt-res.u4 .g4r .lvn::before{content:'Lv ';font-size:.8em;font-weight:500;color:var(--t2)}
