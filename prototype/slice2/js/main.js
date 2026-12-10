@@ -356,10 +356,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key] || ready[ROUNDS[i].key], lk = lookAt(i);   /* ready＝先に作って、まだ置き場へ入れていない相手（EARLY） */ if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lk); } };
   const prebuild = (n) => { for (const k of setKeys(n)) if (!(enemies[k] && !enemies[k].disposed)) buildEnemy(k).catch((er) => console.error('[slice] 次の相手を作れなかった', er)); };
   R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length) prebuild(n); });
-  // docs/127 P1（3 周目）：次の相手（次のセットの全員）を、倒れる画の間ではなく、今の戦いの中（始まって 1.5 秒後から）で先に作る。作りは 1 コマ 5ms の予算（budget.js）。
+  // docs/127 P1（3 周目）：次の相手（次のセットの全員）を、倒れる画の間ではなく、今の戦いの中（始まって 4 秒後＝登場と名乗りの後から）で先に作る。作りは 1 コマ 5ms の予算（budget.js）。
   //   その戦いの見た目（合羽の絵、Worker）も作り終えたら付ける。GPU へ上げるのは今までどおり、前の相手が画の外へ出てから（warmEnemy）。?perf=0 で前（勝った後に作る）
   const EARLY = { n: -1, at: 0 }; L.EARLY = EARLY;
-  R.bus.on('duel:start', (d) => { if (!PERF1 || !d || !(d.n >= 0)) return; let i = d.n; const st = ROUNDS[i] && ROUNDS[i].set; while (i + 1 < ROUNDS.length && ROUNDS[i + 1].set === st) i++; const n = i + 1; if (n < ROUNDS.length && n !== EARLY.done) { EARLY.n = n; EARLY.at = R.time.real + 1.5; } });
+  R.bus.on('duel:start', (d) => { if (!PERF1 || !d || !(d.n >= 0)) return; let i = d.n; const st = ROUNDS[i] && ROUNDS[i].set; while (i + 1 < ROUNDS.length && ROUNDS[i + 1].set === st) i++; const n = i + 1; if (n < ROUNDS.length && n !== EARLY.done) { EARLY.n = n; EARLY.at = R.time.real + 4; }   /* 登場と名乗り（arrive・intro）の後から */ });
   const earlyTick = () => { if (EARLY.n < 0 || R.time.real < EARLY.at || SEAM.hold || SEAM.warm.length) return; const n = EARLY.n; EARLY.n = -1; EARLY.done = n;
     Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then(() => preLooks(n)).catch((er) => console.error('[slice] 次の相手を先に作れなかった', er)); };
   const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
