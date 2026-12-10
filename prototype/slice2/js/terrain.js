@@ -78,7 +78,7 @@ if (TR_ON) {
   T.h = (z) => hW(wS(z));
   T.slope = (z) => (hW(wS(z) + 0.4) - hW(wS(z) - 0.4)) / 0.8;   // 進む向きの勾配（上り＝正）
   // 伸ばす：今の帯 bd の終わり（表の上）が、主人公の前 lead m より近くならないように E を増やす（増えるだけ）
-  T.stretchTo = (bd, z, lead) => { const sw = wS(z); if (X.E > 0 && X.cut !== bd.b) { T.foldX(); } const need = sw + lead - bd.b; if (need <= X.E) return; X.cut = bd.b; X.E = need; X.gE = bd.g * need; pushX(); };
+  T.stretchTo = (bd, z, lead) => { if (X.E > 0 && X.cut !== bd.b) { T.foldX(); } const sw = wS(z), need = sw + lead - bd.b;   /* 畳んだ後の位置で測る */ if (need <= X.E) return; X.cut = bd.b; X.E = need; X.gE = bd.g * need; pushX(); };
   // 畳む：伸びを道のりの付け直しに移す（その先の表の位置が元に戻る。高さの差は C に足す）。主人公が伸びた所を十分越えてから
   T.foldX = () => { if (!(X.E > 0)) return; const E = X.E, gE = X.gE; X.cut = 1e9; X.E = 0; X.gE = 0; X.C += gE; T.zs -= E; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
   T.rel = (z) => T.h(z) - T.ref;   // 主人公の板の高さに対する、その z の地面の高さ（人物の足元・カメラ）
@@ -120,7 +120,7 @@ if (TR_ON) {
     const sk = fight ? 1 : clamp(1 - gnow * 4, 0.7, 1.4);
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
-    if (fight && bd) { if (STRETCH) { T.stretchTo(bd, z, 26); gov = 1; } else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
+    if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b; if (pb && st.s - s < 60) T.stretchTo(pb, z, 26 + (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
     else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
     F.k = F.slopeK * F.gov; return F.k; };
