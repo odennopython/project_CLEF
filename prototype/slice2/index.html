@@ -2,6 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script>/* 殻のページ（P2、docs/128 §9）：一番上の窓で開かれたら、遊びを iframe で抱える殻（shell.html）へ移り、この先の文書は読まずに捨てる（下の document.write で残りを註釈に呑む＝遊びの script を走らせない）。
+  殻を通さない：iframe の中・?shell=0（このタブの間持ち越す）・検査の道具（?manual）・iOS アプリ（Capacitor の橋は一番上の窓にしか無い。アプリで殻を使うのは Xcode の確かめの後） */
+(function(){var q=location.search,ss=null;try{var m=q.match(/[?&]shell=([01])/);if(m)sessionStorage.setItem('kz.shell',m[1]);ss=sessionStorage.getItem('kz.shell');}catch(e){}
+var nat=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(window.parent!==window||ss==='0'||/[?&]manual\b/.test(q)||nat)return;
+location.replace('shell.html'+q+location.hash);document.write('<!--');})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0d0a1c">
 <!-- リリース基盤（docs/78 §47）：ホーム画面に置く時の名前・アイコン・起動画像、共有時のカード。外へは何も送らない（外の URL は og の絵の場所だけ＝読むのは共有先） -->

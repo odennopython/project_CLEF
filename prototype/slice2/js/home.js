@@ -82,7 +82,8 @@
     if (!SP.el || SP.done || !SP.ready) return; if (++SP.frames < 4) return; SP.done = true; cancelAnimationFrame(SP.raf); SP.line.style.transform = 'scaleX(1)';
     const el = SP.el; const logo = el.querySelector('.logo'); if (logo) H.logo = logo;
     el.classList.add('done'); setTimeout(() => { if (logo && logo.parentNode === el) { /* 題名は消さずにホームへ渡す（同じ位置） */ } el.style.display = 'none'; const hd = el.querySelector('.sp-hand'); if (hd) { hd.removeAttribute('src'); hd.remove(); } }, 1500);   /* 渡された最後の画（P2）は溶け終えたら捨てる（メモリ） */
-    if (H._afterSplash) { const f = H._afterSplash; H._afterSplash = null; f(); } };
+    if (H._afterSplash) { const f = H._afterSplash; H._afterSplash = null; f(); }
+    { const K = shellK(); if (K && typeof K.ready === 'function') try { K.ready(); } catch (e) { /* */ } } };   // 殻へ：この iframe の遊びが立ち上がった（隠していた iframe を溶かして出す）
   // 題名の写し（ホーム・章の札で同じ位置に置く）。起動の一枚目の物を写す＝輪郭は 1 つの出所
   const logoClone = () => { const s = document.querySelector('#splash .logo'); return s ? s.cloneNode(true) : $('div', 'logo'); };
 
@@ -108,7 +109,13 @@
   // 読み直しの前に空の色で覆う（次のページの一枚目と同じ色＝切れ目が見えない）
   //   継ぎ目なく（P2、docs/128。?seam=0 で前の空色の板）：板で覆わず、今の最後の画を写して読み直した先へ渡す（起動の一枚目がその画から始まり、新しい景へ溶ける）
   let leaving = false;
-  const leaveTo = (url, sky) => { if (leaving) return; if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
+  // 殻の中（P2、docs/128 §9）：読み直さず、殻（shell.html の KZShell）に iframe を入れ替えてもらう。最後の画と主人公の後ろ姿を渡す（殻の道の始めの画と主人公）
+  const shellK = () => { try { const K = window.parent !== window && window.parent.KZShell; return K && typeof K.leave === 'function' ? K : null; } catch (e) { return null; } };
+  H.inShell = () => !!shellK();
+  const leaveTo = (url, sky) => { if (leaving) return; const K = shellK();
+    if (K && typeof R.snapFrame === 'function') { leaving = true; const S = SG(), from = S ? (S.ring ? 'ring' : String(S.n)) : null;
+      R.snapFrame((d) => { const hs = R.heroShot ? R.heroShot() : null; if (!K.leave({ url: new URL(url, location.href).href, still: d, hero: hs && hs.url, heroH: hs && hs.h, heroY0: hs && hs.y0, from, to: sky ? String(sky) : null })) leaving = false; }); return; }
+    if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
       R.snapFrame((d) => { try { if (d) sessionStorage.setItem('kz.hand', d); else sessionStorage.removeItem('kz.hand'); } catch (e) { /* 渡せなければ空の一枚絵 */ } try { location.replace(url); } catch (e) { location.reload(); } }); return; }
     const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
     v.style.cssText = 'position:fixed;inset:0;z-index:60;opacity:0;transition:opacity 420ms cubic-bezier(.5,0,.75,0);background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 52%,var(--sky-c) 64%,var(--sky-d) 100%)';

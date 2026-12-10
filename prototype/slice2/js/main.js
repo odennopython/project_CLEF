@@ -435,6 +435,19 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 継ぎ目なく（P2、docs/128）：その場で場面を置き換える所（負けて戻る・組の途中から始める）は、板で覆わず、置き換える直前の画を写して溶かす（XF.want）
   // 継ぎ目なく（P2、docs/128）：読み直す前の最後の画を写して渡す（home.js の leaveTo → 読み直した先の起動の一枚目の下地＝index.html の sp-hand）
   R.snapFrame = (cb) => { if (XF.snap) return; XF.snap = { cb, t: 0 }; };
+  // 殻の道の主人公（P2、docs/128 §9）：今の主人公（同じ服・刀・板）を後ろから、主人公と付き物（布・なびく物）だけ描いて透明の絵に焼く（遊びの画の後処理は掛けない）。
+  //   返り値 { url（png）, h（絵の縦の m）, y0（絵の下の端の、足元からの高さ m） }。殻の描き手（js/shell.js）がこの寸法で道の上の板に貼る
+  R.heroShot = () => { try { const W = 512, Hh = 1024, fov = 30, D = 5.5, cam2 = new THREE.PerspectiveCamera(fov, W / Hh, 0.1, 60), rt = new THREE.WebGLRenderTarget(W, Hh);
+      hero.root.updateMatrixWorld(true); const p = hero.root.getWorldPosition(new THREE.Vector3()), f = camera.getWorldDirection(new THREE.Vector3()); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
+      const cy = 0.85; cam2.position.copy(p).addScaledVector(f, -D); cam2.position.y = p.y + cy; cam2.lookAt(p.x, p.y + cy, p.z); cam2.updateMatrixWorld(true);
+      const keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group)].filter(Boolean)), saved = [];
+      const hideBut = (o) => { for (const c of o.children) { let anc = false; for (const k of keep) { let q = k; while (q) { if (q === c) { anc = true; break; } q = q.parent; } if (anc) break; } if (keep.has(c) || c.isLight) continue; if (anc) hideBut(c); else if (c.visible) { saved.push(c); c.visible = false; } } };
+      hideBut(scene); const bg = scene.background, fog = scene.fog, cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha(); scene.background = null; scene.fog = null;
+      renderer.setRenderTarget(rt); renderer.setClearColor(0xff00ff, 1); renderer.clear();   /* 抜き色 */ renderer.render(scene, cam2); const px = new Uint8Array(W * Hh * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, Hh, px); renderer.setRenderTarget(null);
+      for (const o of saved) o.visible = true; scene.background = bg; scene.fog = fog; renderer.setClearColor(cc, ca); rt.dispose();
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const x = cv.getContext('2d'), im = x.createImageData(W, Hh); for (let y = 0; y < Hh; y++) im.data.set(px.subarray((Hh - 1 - y) * W * 4, (Hh - y) * W * 4), y * W * 4);
+      { const d = im.data; for (let i = 0; i < d.length; i += 4) d[i + 3] = d[i] > 245 && d[i + 1] < 10 && d[i + 2] > 245 ? 0 : 255; } x.putImageData(im, 0, 0);   // 人物の材質は α を書かない：消した色（マゼンタ）で抜く
+      const h = 2 * D * Math.tan(fov * Math.PI / 360); return { url: cv.toDataURL('image/png'), h, y0: cy - h / 2 }; } catch (er) { console.warn('[slice] heroShot', er && er.message); return null; } };
   const snapDo = () => { const w = XF.snap; XF.snap = null; let d = null; try { const c = renderer.domElement, k = Math.min(1, 540 / Math.max(1, c.width)), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); d = o.toDataURL('image/jpeg', 0.72); } catch (er) { d = null; } w.cb(d); };
   const xfAfterDraw = () => { if (XF.snap) snapDo(); if (XF.want && XF.st === 'off' && !XF.armed) { const w = XF.want; XF.want = null; if (xfCapture()) { XF.kind = 'fade'; XF.dur = w.dur; XF.hold = 2; XF.st = 'hold'; XF.n = 0; SEAM.softN = (SEAM.softN || 0) + 1; } w.fn(); return; }
     if (XF.st !== 'off' || XF.armed || !SEAM.on) return; const night = SEAM.nightDue, left = cam.cineLeft ? cam.cineLeft() : 0;
@@ -488,6 +501,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     R.stages.prepare = (n, done) => { if (!R.seamOn) return wipeStart(() => prepare(n), done);
       const t0 = R.time.real; Promise.resolve(PRE.n === n && PRE.p).then(() => prepare(n)).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { L.wipeLog.push({ seam: true, n, wait: +(R.time.real - t0).toFixed(2) }); PRE.n = -1; PRE.p = null; XF.want = { dur: 0.6, fn: () => { clearFx(); if (done) done(); } }; }); };   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
     R.stages.advance = (d) => { let n = (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 定義の無い番号は飛ばす
+      if (!SG.ring && R.home && R.home.inShell && R.home.inShell()) { R.home.leaveTo(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); return; }   // 殻の中（P2、docs/128 §9）：読み直さず、殻が iframe を入れ替える
       if (SG.ring) { R.combat.toTitle(); return; }   // 環を最後まで通したら（30 層）タイトルへ
       try { location.replace(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); }   /* replace：ステージの移りで履歴を積まない（Safari の左端の戻るで前のステージへ戻らない。docs/78 §47） */ catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
   }

@@ -18,9 +18,16 @@ async function open(browser, w, h, dpr, q, o = {}) {
   await p.route('http://slice.local/**', (r) => { const pn = decodeURIComponent(new URL(r.request().url()).pathname), f = path.join(PROTO, pn); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }); });
   if (o.init) await p.addInitScript(o.init);
   const t0 = Date.now();
-  await p.goto('http://slice.local/slice2/index.html?' + (o.live ? '' : 'manual&') + q);
-  await p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 400000, polling: 1000 }).catch(() => errs.push('timeout'));
-  return { p, errs, logs, loadMs: Date.now() - t0 };
+  // SHELL=1（P2、docs/128 §9）：殻のページ（shell.html）を通して開く。遊びは殻の中の iframe。返す p の evaluate 等は、その時の遊びの iframe へ向ける（入れ替えの後は新しい iframe）
+  const shell = !!process.env.SHELL || !!o.shell;
+  await p.goto('http://slice.local/slice2/' + (shell ? 'shell.html?' : 'index.html?shell=0&') + (o.live ? '' : 'manual&') + q);   // 殻を通さない時は ?shell=0（live でも殻へ移らない）
+  if (!shell) { await p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 400000, polling: 1000 }).catch(() => errs.push('timeout')); return { p, errs, logs, loadMs: Date.now() - t0 }; }
+  const game = () => { const fs = p.frames().filter((f) => f !== p.mainFrame() && /\/slice2\/index\.html/.test(f.url())); return fs[fs.length - 1] || p.mainFrame(); };
+  for (let i = 0; i < 400; i++) { const ok = await game().evaluate(() => !!(window.__slice && window.__slice.ready)).catch(() => false); if (ok) break; if (i === 399) errs.push('timeout'); await p.waitForTimeout(1000); }
+  const FR = new Set(['evaluate', 'evaluateHandle', 'waitForFunction', '$', '$$', '$eval', '$$eval', 'waitForSelector', 'locator', 'content', 'title', 'url']);
+  const px = new Proxy(p, { get: (t, k) => (FR.has(k) ? (...a) => game()[k](...a) : (typeof t[k] === 'function' ? t[k].bind(t) : t[k])) });
+  px.shellPage = p; px.gameFrame = game;
+  return { p: px, errs, logs, loadMs: Date.now() - t0 };
 }
 const launch = () => require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 module.exports = { open, launch, SLICE2: path.join(__dirname, '..') };

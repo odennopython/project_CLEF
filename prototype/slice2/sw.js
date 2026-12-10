@@ -10,9 +10,10 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '9bb9099e213c';
+const BUILD = '62e9a1aec1ba';
 const SHELL = [
   'index.html',
+  'shell.html',
   'manifest.webmanifest',
   'js/a2hs.js',
   'js/ambient.js',
@@ -55,6 +56,7 @@ const SHELL = [
   'js/rival_motion.js',
   'js/rivals.js',
   'js/shade.js',
+  'js/shell.js',
   'js/signs.js',
   'js/sk_flow.js',
   'js/sk_heavy.js',
@@ -322,7 +324,7 @@ const P = 'kz-', META = P + 'meta', ASSET_C = P + 'assets', LIB_C = P + 'lib-' +
 const DAY = 864e5;
 const abs = (u) => new URL(u, self.registration.scope).href;
 const SHELL_ABS = new Set(SHELL.map(abs)), LIB_ABS = new Set(LIB.map(abs));
-const INDEX = abs('index.html');
+const INDEX = abs('index.html'), SHELLP = abs('shell.html');
 const isAsset = (u) => /\.(vrm|ktx2|glb|mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i.test(u.pathname) || /\/assets\/(audio|tex)\//.test(u.pathname);
 const isLib = (u) => LIB_ABS.has(u.href) || /\/vendor\/[^/]+@[^/]+\//.test(u.pathname);
 
@@ -382,6 +384,7 @@ self.addEventListener('fetch', (e) => {
       await coldLaunch(e);
       const c = await shellCache(), hit = c && (await c.match(INDEX));
       if (hit && (u.pathname.endsWith('/') || u.href.split('?')[0] === INDEX)) return hit;
+      if (u.href.split('?')[0] === SHELLP) { const sh = c && (await c.match(SHELLP)); if (sh) return sh; }   // 殻のページ（P2、docs/128 §9）。通信が無い時に index.html へ落とすと、index.html が殻へ移り直して回り続ける
       try { return await fetch(req); } catch (er) { if (hit) return hit; throw er; }
     })());
     return;
