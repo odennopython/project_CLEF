@@ -12,7 +12,7 @@
   "list": {
    "rows": 0,
    "unknown": 0,
-   "text": "刀無銘むめい500撃破時の玉鋼 ＋1所持1/ 35刀戻る鍛冶場へ"
+   "text": "刀無銘むめい500撃破時の玉鋼 ＋1所持1/ 35刀戻る鍛冶場"
   },
   "back": true,
   "home": "home",
@@ -29,7 +29,7 @@
    "unknown": 0,
    "go": [
     "戻る",
-    "鍛冶場へ"
+    "鍛冶場"
    ]
   },
   "went": true,
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 9,
+   "own": 6,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,32 +105,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "shigure",
+   "id": "yukiore",
    "tier": 1,
-   "name": "時雨",
-   "n": 1,
-   "togi": 0
+   "name": "雪折",
+   "n": 3,
+   "togi": 2
   },
   "equipOk": true,
-  "eq": "shigure",
-  "heroSw": "shigure",
+  "eq": "yukiore",
+  "heroSw": "yukiore",
   "mods": {
-   "id": "shigure",
+   "id": "yukiore",
    "tier": 1,
-   "pow": 1.09,
+   "pow": 1.13,
    "win": 1,
    "par": 1,
    "dmg": 1,
-   "lab": {},
-   "heal": 3,
+   "lab": {
+    "cut": 1.09
+   },
+   "heal": 0,
    "tama": 0,
-   "ab": "heal",
-   "v": 3
+   "ab": "cut",
+   "v": 0.09
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 110,
-  "tris": 95555,
+  "tris": 95547,
   "ok": true,
   "errs": 0
  },
@@ -149,9 +151,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "hayate:1"
+   "satsu:2"
   ],
-  "showSec": 4.714,
+  "showSec": 5.243,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -169,12 +171,12 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定月喰みつきはみ新しい刀640装備中より ＋140被ダメージ−16%戻るこの刀にする",
+  "resText": "国宝刀確定山断ちやまだち新しい刀655装備中より ＋155仕掛けの崩し＋18%戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "tsukihami"
+    "yamadachi"
    ],
    "btnShown": false,
    "noPick": true
