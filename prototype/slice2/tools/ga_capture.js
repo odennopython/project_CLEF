@@ -6,7 +6,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
 (async () => { const b = await launch(); const { p, errs } = await open(b, 390, 844, 2, 'q=low&seed=7' + (process.env.Q ? '&' + process.env.Q : ''), { init, live: true }); await p.waitForTimeout(2500);
   await p.evaluate((T) => { window.__gaT0 = performance.now(); window.RIDE.forge.demo(T); }, TIERS);
   const files = [], times = []; const t0 = Date.now(); let resAt = null;
-  for (let i = 0; i < 60; i++) { const f = path.join(OUT, `_${TAG}_${i}.png`); await p.screenshot({ path: f }); files.push(f); const st = await p.evaluate(() => ({ t: (performance.now() - window.__gaT0) / 1000, res: !!document.querySelector('.kz-show .res') }));
+  for (let i = 0; i < 60; i++) { const f = path.join(OUT, `_${TAG}_${i}.png`); await p.screenshot({ path: f }); files.push(f); const st = await p.evaluate(() => ({ t: (performance.now() - window.__gaT0) / 1000, res: !!document.querySelector('.kz-show .res, .kz-gs .res.on') }));
     times.push(+st.t.toFixed(1)); if (st.res) { if (resAt == null) resAt = st.t; else break; } await p.waitForTimeout(Math.max(0, DT * 1000 - 120)); }
   const pick = files.length <= 12 ? files : files.filter((_, i) => i % Math.ceil(files.length / 12) === 0 || i === files.length - 1);
   const sheet = path.join(OUT, `${TAG}.jpg`); execFileSync('python3', [path.join(__dirname, 'sheet.py'), sheet + '.png', ...pick], { env: Object.assign({}, process.env, { COLS: String(Math.min(6, pick.length)), H: '600' }) });

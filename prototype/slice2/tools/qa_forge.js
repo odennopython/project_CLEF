@@ -10,8 +10,8 @@ const out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); conso
 const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
 const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
 const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); } catch (e) {} })();`;
-const st = (p) => p.evaluate(() => { const R = window.RIDE, W = R.swords; return { tama: R.meta.tama(), own: W.owned().length, ownN: W.owned().reduce((a, s) => a + s.n, 0), eq: W.equipped().id, home: R.home.kind(), show: !!document.querySelector('.kz-show') }; });
-const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...document.querySelectorAll((scope || '') + ' button')].filter((x) => x.offsetParent !== null || x.closest('.kz-show')).find((x) => new RegExp(re).test(x.textContent)); if (!b) return false; b.click(); return true; }, [re, scope]);
+const st = (p) => p.evaluate(() => { const R = window.RIDE, W = R.swords; return { tama: R.meta.tama(), own: W.owned().length, ownN: W.owned().reduce((a, s) => a + s.n, 0), eq: W.equipped().id, home: R.home.kind(), show: !!document.querySelector('.kz-show, .kz-gs') }; });
+const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...document.querySelectorAll((scope || '') + ' button')].filter((x) => x.offsetParent !== null || x.closest('.kz-show, .kz-gs')).find((x) => new RegExp(re).test(x.textContent)); if (!b) return false; b.click(); return true; }, [re, scope]);
 (async () => { const b = await launch();
   const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(p, 8); await p.waitForTimeout(900);
   await p.evaluate(() => window.RIDE.meta.add('tama', 2000, 'dev'));
@@ -30,11 +30,11 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   const forge = async (k, re, n) => step(k, async () => { const s0 = await st(p);
     if (s0.home === 'home') { if (!await clickText(p, '鍛冶場', '.kz-home')) throw new Error('ホームに「鍛冶場」の入口が無い'); await p.waitForTimeout(900); }
     if (!await clickText(p, re, '.kz-sheet:not(.out)')) throw new Error('打つボタン（' + re + '）が無い');
-    await p.waitForTimeout(600); const showOn = await p.evaluate(() => !!document.querySelector('.kz-show'));
-    await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.kz-show .skip'); if (s) { s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); s.click(); } else { const e = document.querySelector('.kz-show'); if (e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.click(); } } });
-    let res = null; for (let i = 0; i < 40 && !res; i++) { await p.waitForTimeout(250); res = await p.evaluate(() => { const r = document.querySelector('.kz-show .res'); return r ? { text: r.textContent.replace(/\s+/g, ' ').slice(0, 200), btns: [...r.querySelectorAll('button')].map((x) => x.textContent.trim()) } : null; }); if (!res) await p.evaluate(() => { const e = document.querySelector('.kz-show'); if (e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.click(); } }); }
+    await p.waitForTimeout(600); const showOn = await p.evaluate(() => !!document.querySelector('.kz-show, .kz-gs'));
+    await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.kz-show .skip, .kz-gs .skip'); if (s) { s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); s.click(); } else { const e = document.querySelector('.kz-show'); if (e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.click(); } } });
+    let res = null; for (let i = 0; i < 40 && !res; i++) { await p.waitForTimeout(250); res = await p.evaluate(() => { const r = document.querySelector('.kz-show .res, .kz-gs .res'); return r ? { text: r.textContent.replace(/\s+/g, ' ').slice(0, 200), btns: [...r.querySelectorAll('button')].map((x) => x.textContent.trim()) } : null; }); if (!res) await p.evaluate(() => { const e = document.querySelector('.kz-show'); if (e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.click(); } }); }
     const s1 = await st(p);
-    const closed = await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button')].find((x) => x.textContent.trim() === '戻る'); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); return true; });
+    const closed = await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button, .kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (!b) return false; b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); return true; });
     await p.waitForTimeout(600); const s2 = await st(p);
     const tickBack = await p.evaluate(() => { const L = window.__slice, f0 = L.info && L.info.frame; L.tick(1 / 60, true); return !!L.info; });
     const spent = s0.tama - s1.tama, got = s1.ownN - s0.ownN;
@@ -75,9 +75,9 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const r = await q.evaluate(() => { const x = window.RIDE.forge.buy(1); return x && x.ok ? x.res.map((s) => s.id + ':' + s.tier) : x; });
     const t0 = Date.now(); let resAt = null, froze = null;
     for (let i = 0; i < 120 && resAt === null; i++) { await q.waitForTimeout(250); if (i === 4) { froze = await q.evaluate(() => { const L = window.__slice, a = L.renderer.info.render.frame; L.tick(1 / 60, true); L.tick(1 / 60, true); return L.renderer.info.render.frame === a; }); }
-      if (await q.evaluate(() => !!document.querySelector('.kz-show .res'))) resAt = (Date.now() - t0) / 1000; }
+      if (await q.evaluate(() => !!document.querySelector('.kz-show .res, .kz-gs .res'))) resAt = (Date.now() - t0) / 1000; }
     const card = await q.evaluate(() => { const P = window.RIDE.swords.state(); return { cK: P.cK, tK: P.tK }; });
-    await q.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await q.waitForTimeout(700);
+    await q.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button, .kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await q.waitForTimeout(700);
     const back3d = await q.evaluate(() => { const L = window.__slice, a = L.renderer.info.render.frame; L.tick(1 / 60, true); return L.renderer.info.render.frame > a; });
     const own0 = await q.evaluate(() => window.RIDE.swords.owned().filter((s) => s.tier === 3).length);
     await q.evaluate(() => window.RIDE.forge.openForge()); await q.waitForTimeout(900);
@@ -86,8 +86,8 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const struck2 = await clickText(q, '確定の一振りを打つ|確定で打つ', '.kz-fg:not(.out)'); await q.waitForTimeout(500);
     const sureShow = await q.evaluate(() => { const st = window.RIDE.forge.cur(); return st ? { sure: !!st.pl.sure, tier: st.pl.best, strikes: st.pl.strikes.length, text: ((document.querySelector('.kz-show .sure') || {}).textContent || '').replace(/\s+/g, ' ') } : null; });
     let res2 = false; for (let i = 0; i < 60 && !res2; i++) { await q.waitForTimeout(250); res2 = await q.evaluate(() => !!document.querySelector('.kz-show .res.on')); }
-    const resText = await q.evaluate(() => ((document.querySelector('.kz-show .res') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 120));
-    await q.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await q.waitForTimeout(800);
+    const resText = await q.evaluate(() => ((document.querySelector('.kz-show .res, .kz-gs .res') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 120));
+    await q.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button, .kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await q.waitForTimeout(800);
     const after = await q.evaluate(() => { const P = window.RIDE.swords.state(), s = document.querySelector('.kz-fg:not(.out)'), b = s && [...s.querySelectorAll('button')].find((x) => /確定の一振りを打つ|確定で打つ/.test(x.textContent)); return { tK: P.tK, tama: window.RIDE.meta.tama(), kokuho: window.RIDE.swords.owned().filter((s) => s.tier === 3).map((s) => s.id), btnShown: !!b && b.offsetParent !== null, noPick: !window.RIDE.forge.openPick && !document.querySelector('.kz-pick') }; });
     log('noskip_sure', { struck: r, showSec: resAt, frozeDuringShow: froze, back3d, card, sureBtn, struck2, sureShow, resText, after, ok: resAt !== null && froze === true && back3d && card.tK >= 1 && !!sureBtn && sureBtn.shown && struck2 && !!sureShow && sureShow.sure && sureShow.tier === 3 && sureShow.strikes === 1 && res2 && after.tK === card.tK - 1 && after.kokuho.length === own0 + 1 && after.tama === tama0 && !after.btnShown && after.noPick && !e4.length, errs: e4.length ? e4.slice(0, 6) : 0 });
     // 9 一覧の格：上の段から並ぶ・段ごとに行の高さが違う（侍刀 44・名刀 56・宝刀 84・国宝刀 148・神器刀 214）・持っていない刀は並ばない・持っていない刀の詳細は開かない

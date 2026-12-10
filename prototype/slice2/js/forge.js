@@ -399,7 +399,9 @@
     return { res, best, bi, ten, promo, strikes, tq, tr, jingi, tj, tjEnd, tGrid, cellAt, tBest, tEnd, reveal: !!o.reveal };
   }
   let SH = null;
+  const GA = Q.get('gacha') !== '0';   // GA（docs/135）：作り直した演出（forge_show.js）。?gacha=0 で前の演出
   function show(res, o = {}) {
+    if (GA && res.length === 1 && !o.sure && !o.reveal && R.forgeShow && R.forgeShow.run) { const g = R.forgeShow.run(res, o); if (g) return g; }
     if (SH) SH.end(true);
     const S = W(), P = S.state(), pl = EN2 && !o.sure && !o.reveal ? plan2(res, o) : plan(res, o), el = $('div', 'kz-show'), cv = document.createElement('canvas'), ui = $('div', 'ui'); el.appendChild(cv); el.appendChild(ui);
     document.body.appendChild(el);
