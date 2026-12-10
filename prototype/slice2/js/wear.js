@@ -111,7 +111,18 @@ export function wearPrep({ parts, R, s }) {
   return { body, tops, bots, keep, suit, m };
 }
 // 下の服の絵（体の UV の上に、静止姿勢の位置から描く）。R＝明るさ、G＝手甲・脚絆、B＝帯・紐・衿
-export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {   // gk：使い込んだ跡の強さ（docs/121 A-18。主人公 1、相手 0.55。0 で無し）   // legG：脚絆の G（255＝手甲と同じ色、0＝下の服の色そのまま）。bodyK：脚絆・手甲・紐でない所の明るさの倍率（脚絆を下の服の色で塗る時、ほかを暗くして差を付ける）
+// 下の服の絵は、同じ見本・同じ設定なら同じ絵になる（入力の指紋で覚えて写す。docs/127 P1：相手を作るたびに CPU×4 で 0.2〜0.4 秒かかっていた）。?perf=0 で前
+const SC = new Map(), SC_MAX = 4;
+const fnvArr = (h, a) => { const u = a instanceof Float32Array || a instanceof Uint32Array ? new Uint32Array(a.buffer, a.byteOffset, a.length) : null; if (u) for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619); else for (let i = 0; i < a.length; i++) h = Math.imul(h ^ (a[i] * 2654435761 | 0), 16777619); return h; };
+export function paintSuit(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {
+  if (!PERF) return paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey);
+  let h = 2166136261; h = fnvArr(h, uv.array); h = fnvArr(h, idx); h = fnvArr(h, P); h = fnvArr(h, new Float32Array(Object.keys(R).sort().flatMap((k) => (R[k] && R[k].isVector3 ? [R[k].x, R[k].y, R[k].z] : []))));
+  const sig = [h >>> 0, uv.count, idx.length, P.length, s, N, legG, bodyK, gk, gkey, GRIME].join('|'), hit = SC.get(sig);
+  const copy = (src) => { const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0); return c; };
+  if (hit) { SC.delete(sig); SC.set(sig, hit); return copy(hit); }
+  const cv = paintSuit0(uv, idx, P, R, s, N, legG, bodyK, gk, gkey); SC.set(sig, copy(cv)); while (SC.size > SC_MAX) { const k = SC.keys().next().value; SC.get(k).width = 0; SC.delete(k); } return cv;
+}
+function paintSuit0(uv, idx, P, R, s, N = 512, legG = 255, bodyK = 1, gk = 0.55, gkey = 'suit') {   // gk：使い込んだ跡の強さ（docs/121 A-18。主人公 1、相手 0.55。0 で無し）   // legG：脚絆の G（255＝手甲と同じ色、0＝下の服の色そのまま）。bodyK：脚絆・手甲・紐でない所の明るさの倍率（脚絆を下の服の色で塗る時、ほかを暗くして差を付ける）
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const cx = cv.getContext('2d', { willReadFrequently: true }), im = cx.createImageData(N, N), D = im.data, done = new Uint8Array(N * N);
   for (let i = 0; i < N * N; i++) { D[i * 4] = 200; D[i * 4 + 3] = 255; }
   const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y, armZ = R.leftLowerArm.z, legX = Math.abs(R.leftLowerLeg.x), legZ = R.leftLowerLeg.z;
