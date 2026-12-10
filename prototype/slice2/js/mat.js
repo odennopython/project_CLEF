@@ -592,7 +592,7 @@ void main(){
 #ifdef NOON
   sh *= cloudShade(vW);
 #endif
-${TR_ON ? '  sh *= smoothstep(uShadeH - 1.5, uShadeH + 1.5, vW.y + vTH);   // 高低差のステージ：日の残る高さ（uShadeH より低い所は山の影。docs/137 §3.4）\n' : ''}#ifdef FOLIAGE
+${TR_ON ? '  sh *= smoothstep(uShadeH - 0.35, uShadeH + 0.35, vW.y + vTH);   // 高低差のステージ：日の残る高さ（uShadeH より低い所は山の影。docs/137 §3.4）\n' : ''}#ifdef FOLIAGE
   float lit = sh * (0.35 + 0.35 * smoothstep(-0.6, 0.6, ndl));
   if (uTex > 0.5 && vE > 0.5) {   // 樹冠の塊の明暗（手描きの面の分け、docs/88 案2）：丸い法線から 3 つの面（陰・中・光）を柔らかい縁で分け、縁は筆の面ほどの大きさでゆらす。陰は涼しい緑、光の面は黄みの明かり、下は暗がり
     vec2 cq = vW.xz * 0.18 + vec2(vW.y * 0.14, vW.y * 0.09);
@@ -761,6 +761,7 @@ ${TR_ON ? '  sh *= smoothstep(uShadeH - 1.5, uShadeH + 1.5, vW.y + vTH);   // �
   col += alb * em * uEmis;
   col += alb * fxLight(vW, n);
   col *= uWorldExpo;
+${TR_ON ? '  col *= mix(vec3(0.6, 0.66, 0.92), vec3(1.0), smoothstep(uShadeH - 0.35, uShadeH + 0.35, vW.y + vTH));   // 山の影の中は空の青だけ（日の残る高さの縁を読めるように。docs/137 §3.4）' : ''}
   col = applyFog(col, vW);
   col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, uWorldSat);
   if (uDbg > 0.5) {  // 検査用：R=日向(影の外かつ光へ向く) G=距離 B=発光

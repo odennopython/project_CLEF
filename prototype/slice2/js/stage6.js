@@ -47,7 +47,7 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
       quad(B.p, [x0, base + h, z], [x1, base + h, z], [xm, base + h + rh, z], [xm, base + h + rh, z], col.map((v) => v * 0.9));
       quad(B.p, [x1, base + h, z - w], [x0, base + h, z - w], [xm, base + h + rh, z - w], [xm, base + h + rh, z - w], col.map((v) => v * 0.9));
       const xf = x0 - side * 0.02;   // 道に向いた窓（夕方の灯り。半分ほど）
-      for (let k = 0; k < 2; k++) if (r() < 0.55) { const zz = z - w * (0.25 + 0.5 * k), y = base + 1.4 + (r() < 0.5 ? 0 : 2.2); quad(B.p, [xf, y, zz + 0.6], [xf, y, zz - 0.6], [xf, y + 1.0, zz - 0.6], [xf, y + 1.0, zz + 0.6], [1.0, 0.72, 0.42], 1); }
+      for (let k = 0; k < 2; k++) if (r() < 0.8) { const zz = z - w * (0.25 + 0.5 * k), y = base + 1.4 + (r() < 0.5 ? 0 : 2.2); quad(B.p, [xf, y, zz + 0.6], [xf, y, zz - 0.6], [xf, y + 1.0, zz - 0.6], [xf, y + 1.0, zz + 0.6], [1.0, 0.72, 0.42], 1); }
     }); stat.houses++; };
   let hz = ZT - 2; while (hz > ZB + 10) { house(-1, hz, 2.6 + r() * 1.2); hz -= 8 + r() * 5; }
   for (let k = 0; k < ROWS; k++) { hz = ZT - 6 - r() * 6; while (hz > ZB + 10) { if (r() < (k ? 0.85 : 0.7)) house(1, hz, hR - k * RD + 0.05, 6.6 + k * RS + r() * 1.5); hz -= 8 + r() * 6; } }   // 谷側：段ごとに 1 列（手前の列はところどころ空ける＝見晴らし）
@@ -92,5 +92,5 @@ if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bu
   T.shadeSet = (k) => { tgt = cur = shadeOf(k); };   // 測りの道具だけが使う
   T.light = (ENV, dt) => { cur += (tgt - cur) * (1 - Math.exp(-dt / 8)); T.uniforms.uShadeH.value = cur;
     U.uFogDen.value *= FOGK;   // 山の手からの見晴らし：靄を薄く（下の町と海が読めるように）
-    const lit = SS(cur - 1.5, cur + 1.5, T.ref + 1.0); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); };
+    const lit = SS(cur - 0.35, cur + 0.35, T.ref + 1.0); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); };
 }

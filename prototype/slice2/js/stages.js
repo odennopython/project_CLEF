@@ -188,20 +188,22 @@
       { k: 'slope', len: 95, g: -0.08, fight: 8 }, { k: 'slope', len: 10, g: -0.05 }, { k: 'step', dh: -1.6 },
       { k: 'flat', len: 45, fight: 9 }, { k: 'slope', len: 40, g: -0.08 },                                       // 踊り場の見晴らし → 最後の坂
       { k: 'slope', len: 160, g: -0.03, fight: 10 }, { k: 'flat', len: 600 } ] },                                  // ボス：大石段の下の広場へ
+    // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
+    //   b・look は今の敵（難度は合わせ済み）。EA・EB の型の表が来たら role から引いて差し替える
     sets: [
-      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.4 }, 'front', { side: 1, look: 'benigara', role: 'dan_low' })] },                                   // 1 尾根の道（平ら）
-      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.46 }, 'pass', { look: 'sabi', role: 'dan_low' })] },                                                   // 2 下り 4%：後ろから
-      { foes: [O({ dmg: 1.53 }, 'front', { side: -1, look: 'moegi', role: 'dan_mid' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
-      { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.48, parry: 0.12 }, 'front', { side: 1, look: 'nekoS', role: 'dan_low' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
-      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 1.74 }, 'front', { side: 1, look: 'asagi', role: 'dan_low' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 1.87, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'dan_low' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
-      { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.62, parry: 0.15 }, 'pass', { look: 'nekoG', role: 'dan_mid' })] },                                          // 6 水路の中（平ら、空が細い）
-      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 1.8, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'dan_low' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.8, parry: 0.18 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'dan_mid' })] },   // 7 1 対 2（下り 6%）
-      { foes: [O({ dmg: 1.74, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'dan_mid' })] },                                                             // 8 大石段の下：下り 8%（試練）
-      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.92, parry: 0.2, brk: 1.05 }, 'front', { side: -1, look: 'nekoS', role: 'dan_mid' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.99, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'dan_low' })] },   // 9 1 対 2（下り 8%）
-      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 1.87, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'dan_head' })] },                        // 10 踊り場（平ら、解放）
+      { foes: [T({ tempo: 1.04, pause: [0.45, 0.75], dmg: 1.4 }, 'front', { side: 1, look: 'benigara', role: 'miya:ishidan' })] },                                   // 1 尾根の道（平ら）
+      { foes: [T({ tempo: 1.04, pause: [0.42, 0.7], dmg: 1.46 }, 'pass', { look: 'sabi', role: 'miya:hoko' })] },                                                   // 2 下り 4%：後ろから
+      { foes: [O({ dmg: 1.53 }, 'front', { side: -1, look: 'moegi', role: 'miya:ishidan' })] },                                                                        // 3 下り 4%：大太刀（坂の決まりの初出）
+      { foes: [N({ tempo: 1.06, delay: 0.3, dmg: 1.48, parry: 0.12 }, 'front', { side: 1, look: 'nekoS', role: 'miya:hoko' })] },                                   // 4 段差の下で待つ猫足（飛び降りて入る）
+      { rest: 4, foes: [T({ tempo: 1.02, pause: [0.4, 0.66], dmg: 1.74 }, 'front', { side: 1, look: 'asagi', role: 'miya:ishidan' }), T({ tempo: 1.0, pause: [0.36, 0.6], dmg: 1.87, parry: 0.14, delay: 0.12 }, 'front', { path: WAIT, side: -1, look: 'suzume', role: 'miya:hoko' })] },   // 5 最初の 1 対 2（下り 6%）。前に谷
+      { foes: [N({ tempo: 1.02, delay: 0.36, dmg: 1.62, parry: 0.15 }, 'pass', { look: 'nekoG', role: 'miya:naginata' })] },                                          // 6 水路の中（平ら、空が細い）
+      { foes: [T({ tempo: 1.0, pause: [0.36, 0.58], dmg: 1.8, parry: 0.14 }, 'front', { side: -1, look: 'kaki', role: 'miya:musha' }), N({ tempo: 1.0, delay: 0.4, dmg: 1.8, parry: 0.18 }, 'front', { path: WAIT, side: 1, look: 'nekoM', role: 'miya:ishidan' })] },   // 7 1 対 2（下り 6%）
+      { foes: [O({ dmg: 1.74, parry: 0.18 }, 'front', { side: 1, look: 'sumi', role: 'miya:naginata' })] },                                                             // 8 大石段の下：下り 8%（試練）
+      { foes: [N({ tempo: 0.98, delay: 0.42, dmg: 1.92, parry: 0.2, brk: 1.05 }, 'front', { side: -1, look: 'nekoS', role: 'teisoku:wakashu' }), T({ tempo: 0.98, pause: [0.34, 0.54], dmg: 1.99, parry: 0.18, delay: 0.2 }, 'front', { path: WAIT, side: 1, look: 'suzume', role: 'miya:hoko' })] },   // 9 1 対 2（下り 8%）
+      { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 1.87, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
     ],
     bossRest: 4,
-    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'dan_boss', ov: { tempo: 0.94, delay: 0.46, parry: 0.24, brk: 1.35, dmg: 2.0, phases: 2, away: 0.5, read: 0.45, counter: 0.26 } },   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'miya:kashira', ov: { tempo: 0.94, delay: 0.46, parry: 0.24, brk: 1.35, dmg: 2.0, phases: 2, away: 0.5, read: 0.45, counter: 0.26 } },   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
   };
   // 坂の決まり：下りの帯（勾配 < 0）の組だけ、打ちと打ちの間を 0.85 倍（予兆の長さは変えない）
   if (Q.get('slope') !== '0') { const segs = STAGE6.terrain.segs, gOf = (k) => { const sg = segs.find((x) => x.fight === k); return sg ? sg.g || 0 : 0; };
@@ -284,6 +286,9 @@
   // 戦いの見た目（chars.js の LOOKS の名前）：duel:start の { set, foe } から引く。ボスは set＝セット数。stages に look が無ければ null（元の姿）
   S.lookOf = (d) => { const def = S.current; if (!def || !d) return null; if (d.look) return d.look;   /* 交互の 2 人（docs/92）：残った方の見た目 */ const st = d.set < def.sets.length ? def.sets[d.set] : { foes: [def.boss] }, f = st && st.foes[d.foe]; return (f && f.look) || null; };
   S.max = Math.max(...Object.keys(DEFS).map(Number));
+  // 高さの理（統括 2026-12-10、docs/137 §2.6.1・§6 ⑤）：世界の法則として全ステージで同じ。二人の足元の高さの差 dh（相手 − 主人公、R.terrain.dh()）が th 以上の時、
+  //   高い側の斬りの崩しを hiBrk 倍、低い側が受ける被害を loDmg 倍にする。予兆の長さと窓には効かせない。値はこの 1 か所だけに置き、combat.js（EB）・ST6・ST7 が読む
+  S.HEIGHT_LAW = { th: 0.8, hiBrk: 1.25, loDmg: 1.15 };
   // 遊ぶ順の表（docs/137 §5.0）：番号（保存の鍵・?stage・技の解放）と遊ぶ順を分ける。新しいステージ 6・7 を間に挟む（統括の決定：1 → 6 → 2 → 3 → 7 → 4 → 5）。
   //   定義の無い番号は飛ばす（ステージ 6・7 の定義が来るまでは前の 1〜5 と同じ）。?order=0 で前の 1〜5 の順（6・7 は ?stage=6/7 でだけ入れる）。終幕は順の最後（5）
   const ORDER = Q.get('order') === '0' ? [1, 2, 3, 4, 5] : [1, 6, 2, 3, 7, 4, 5];
