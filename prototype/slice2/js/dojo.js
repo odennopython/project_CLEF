@@ -119,7 +119,10 @@ body.kz-dj .mt-hud{display:none}
     // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 16 コマ（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。
     //   字は技の名だけ（矢印の絵と操作の文は出さない）。触れて選ぶと、下に金の「試す」と線の「動きを見る」。持っていない技は並べない。?ui4=0 で前の一覧
     if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = own[own.length - 1];
-      const tiles = own.map((t) => { const e = btn('tile' + (t === pick ? ' on' : ''), `<span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
+      // 入力を絵で重ねる（統括の判定）：技が決まる瞬間に、白いはじきの印（前の一覧の glyph と同じ形）がタイルの上に出る。弾き・一拍は刀が光る瞬間に縁が白く光る。
+      //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
+      const WHEN = { kiri: '弾いた後', mawari: '弾いた後', issen: '崩れた時', kazenori: '遠い時', kuzushi: '長押し、打たれる瞬間', iaigiri: '長押しから' };
+      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span><span class="fl">${glyph(t.id)}</span><span class="nm">${t.name}${WHEN[t.id] ? `<small>${WHEN[t.id]}</small>` : ''}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
       if (!plain && bar) { const w = btn('watch', '動きを見る', () => go(pick.id, 'watch'), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try'), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
       return; }
     // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。
