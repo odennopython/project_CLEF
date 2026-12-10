@@ -61,4 +61,17 @@ async function forge() {
   console.log('errs', errs.length, errs.slice(0, 5));
   await b.close();
 }
-(MODE === 'forge' ? forge() : splash()).catch((e) => { console.error(e); process.exit(1); });
+// se：iPhone SE（375×667）で、最後のコマ（国宝刀・侍刀）と十振りのまとめが画に収まるか
+async function se() {
+  const b = await launch(); const { p, errs } = await open(b, 375, 667, 2, 'q=low&seed=7' + (QX ? '&' + QX : ''));
+  await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 8; i++) L.tick(1 / 60, i === 7); window.RIDE.forge.D.unlockAll = true; });
+  const files = [], fit = [];
+  const check = () => p.evaluate(() => { const H = innerHeight, out = []; document.querySelectorAll('.kz-show .ui *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(e).opacity !== '0' && (r.bottom > H + 0.5 || r.top < -0.5)) out.push(e.className || e.tagName); }); const g = document.querySelector('.kz-show .grid.tc'), bar = document.querySelector('.kz-show .res .bar'), sum = document.querySelector('.kz-show .sum');
+    return { out: out.slice(0, 8), sumBottom: sum ? Math.round(sum.getBoundingClientRect().bottom) : null, barTop: bar ? Math.round(bar.getBoundingClientRect().top) : null, skip: (() => { const k = document.querySelector('.kz-show .skip'); return k ? getComputedStyle(k).display + '/' + getComputedStyle(k).opacity : null; })() }; });
+  for (const t of [3, 0]) { await p.evaluate((t) => { const st = window.RIDE.forge.demo([t], { promo: false }); window.RIDE.forge.seek(st.pl.tr + 1.6); }, t); await p.waitForTimeout(900); const f = path.join(TMP, `se_${TAG}_${t}.png`); await p.screenshot({ path: f }); files.push(f); fit.push(['t' + t, await check()]); await p.evaluate(() => window.RIDE.forge.cur().end(true)); }
+  await p.evaluate(() => { const W = window.RIDE.swords, tiers = [0, 1, 0, 2, 0, 1, 3, 0, 1, 0], used = {}; const res = tiers.map((t, i) => { const L = W.TABLE.filter((s) => s.tier === t); const k = used[t] = (used[t] || 0) + 1; const s = L[(k - 1) % L.length]; const dup = i === 0 || i === 4 || i === 9; return { tier: t, id: s.id, isNew: !dup, togi: dup && i !== 9 ? 2 : 0, refund: i === 9 ? 10 : 0, prev: dup ? 1 : -1 }; }); const st = window.RIDE.forge.demo(tiers, { res }); window.RIDE.forge.seek(st.pl.tEnd + 0.6); });
+  await p.waitForTimeout(900); { const f = path.join(TMP, `se_${TAG}_ten.png`); await p.screenshot({ path: f }); files.push(f); fit.push(['ten', await check()]); }
+  console.log(JSON.stringify(fit)); console.log('errs', errs.length, errs.slice(0, 4));
+  sheet(path.join(OUT, `se_${TAG}.jpg`), files, files.length, 667); await b.close();
+}
+(MODE === 'se' ? se() : MODE === 'forge' ? forge() : splash()).catch((e) => { console.error(e); process.exit(1); });
