@@ -930,7 +930,8 @@ function makeSim(o) {
   }
   // 負けた時に戻る戦い：チェックポイント（戦いの番号の昇順。既定は [0]＝最初）のうち、負けた戦い以前で一番近い物
   const restartEi = (ei) => { let t = 0; for (const c of (o.checkpoints || FT.checkpoints || [0])) if (c <= ei && c > t) t = c; return t; };
-  S.restartTarget = () => (o.restart ? restartEi(S.ei) : S.ei);
+  const healOk = () => !!(o.restart && o.heal && FT[S.ei] && FT[S.ei].boss && !S.healUsed);   // ?rl=heal（docs/134 §7）：ボス戦の負けは 1 挑戦に 1 回だけボス戦から
+  S.restartTarget = () => (healOk() ? S.contTarget() : o.restart ? restartEi(S.ei) : S.ei);
   S.contTarget = () => { let i = S.ei; while (i > 0 && FT[i - 1].set === FT[S.ei].set) i--; return i; };   // 続きの品（docs/134）：負けた組の 1 人目
   // 風を組の始めに置く（docs/93 §4.3）。o.nowind で切る（測る用）。居合（眼）の間は無風
   function windBegin(calm) {
@@ -1117,7 +1118,8 @@ function makeSim(o) {
     if (won) { S.ease = 0; if (S.ei >= FT.length - 1 || o.single) { S.done = { won: true }; return; } S.ei++; if (S.teach) S.teach = null; }
     else { S.losses++; if (!o.noEase) S.ease = Math.min(EASE.max, S.ease + 1); if (S.losses > (o.maxLoss === undefined ? 8 : o.maxLoss)) { S.done = { won: false }; return; }
       if (S.contNow) { S.contNow = false; S.contUsed = true; S.ei = S.contTarget(); S.conts = (S.conts || 0) + 1; }   // 続きの品（docs/134）：負けた組の 1 人目から。体力は下で満たす（P.P＝0）
-      else if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; if (!S.ei) S.contUsed = false; } }   // 1 戦目へ戻る＝新しい挑戦。続きの品はまた 1 回使える   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
+      else if (healOk()) { S.healUsed = true; S.ei = S.contTarget(); S.heals = (S.heals || 0) + 1; }
+      else if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; if (!S.ei) { S.contUsed = false; S.healUsed = false; } } }   // 1 戦目へ戻る＝新しい挑戦。続きの品はまた 1 回使える   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
     // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
     const carry = won && S.G && FT[S.ei].foe > 0 && S.G.next >= 0 ? S.G.mem[S.G.cur = S.G.next] : null; if (S.G) S.G.next = -1; if (!carry) S.G = null;   // 囲み：一人斬った後は、決めた待ち手が番になる
@@ -1321,7 +1323,7 @@ function gate(won) {
 }
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
-  const S = makeSim({ fights: FIGHTS, restart: !!SG, skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
+  const S = makeSim({ fights: FIGHTS, restart: !!SG, heal: !!(SG && SG.rlHeal && !SG.ring), skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
