@@ -291,7 +291,8 @@ function buildGear(vrm, root, rig, opt, cm) {
   // 相手の小物（猫足のフード）は髪の形から作る：rivals.js の prep・gearFn へ、nagi.js と同じ形の parts を渡す
   const parts = prims.map((m) => { const mat = Array.isArray(m.material) ? m.material[0] : m.material, g = m.geometry, P = g.attributes.position, n = P.count, pos = new Float32Array(n * 3), tp = V();
     const mw = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(m.matrixWorld);
-    for (let i = 0; i < n; i++) { tp.fromBufferAttribute(P, i).applyMatrix4(mw); pos[i * 3] = tp.x; pos[i * 3 + 1] = tp.y; pos[i * 3 + 2] = tp.z; }
+    if (P.isInterleavedBufferAttribute || P.normalized || P.itemSize !== 3 || !(P.array instanceof Float32Array)) { for (let i = 0; i < n; i++) { tp.fromBufferAttribute(P, i).applyMatrix4(mw); pos[i * 3] = tp.x; pos[i * 3 + 1] = tp.y; pos[i * 3 + 2] = tp.z; } }
+    else { const A = P.array, e = mw.elements; for (let i = 0, k = 0; i < n; i++, k += 3) { const x = A[k], y = A[k + 1], z = A[k + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); pos[k] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[k + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[k + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; } }   // docs/127：Vector3.applyMatrix4 と同じ式・同じ順（結果は同じ）を、頂点ごとの呼び出し無しで
     return { m, mat, name: mat.name || '', kind: kindOf(mat.name || ''), mpos: pos, idx: Array.from(g.index.array), n, face: !!(g.morphAttributes.position && g.morphAttributes.position.length) }; });
   const gear = [], add = (geo, color, bone, line = 1, kind = 0) => { const g = geo.index ? geo.toNonIndexed() : geo; if (kind === 5 || kind === 7) { const w = weaponUV(g, R[bone]); g.setAttribute('uv', w.uv); g.setAttribute('aCrk', w.crk); } gear.push({ geo: g, color: lin(color), bone, line, kind }); };   // 得物（5 刃・7 棒）は崩れの割れ方の座標を焼く（shade.js の USE_CRK）
   const place = (geo, pos, q) => { geo.applyMatrix4(new THREE.Matrix4().compose(pos, q || new THREE.Quaternion(), V(1, 1, 1))); return geo; };
@@ -339,10 +340,11 @@ export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
   await loadHullBake(key);   // 焼いた線の殻（docs/121 A-17。無ければ起動の中で作る）
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
-  const gear = buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1 } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
+  const brk = () => (o.slice ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、大きな手順の間でコマへ戻す
+  await brk(); const gear = buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1 } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm);
   const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
-  const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
-  const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
+  await brk(); const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
+  await brk(); const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });
   applyDye(NU, hero ? 'hero' : role, null, sp); dyeMirror(mirM, NU);

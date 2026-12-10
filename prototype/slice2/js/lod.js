@@ -41,14 +41,18 @@ function fromBake(geo, B) {
   if (geo.morphAttributes.position) { for (const name in geo.morphAttributes) out.morphAttributes[name] = geo.morphAttributes[name].map((a) => { const arr = new Float32Array(m * 3); for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.getComponent(src[i], k); return new THREE.BufferAttribute(arr, 3); }); out.morphTargetsRelative = geo.morphTargetsRelative; }
   out.setIndex(new THREE.BufferAttribute(B.idx.slice(), 1)); out.userData.lod = Object.assign({}, B.st, { baked: true }); return out;
 }
+const MEMO = !(typeof location !== 'undefined' && /[?&]perf=0\b/.test(location.search));
 export function lineHull(geo, o) {
-  const t0 = performance.now(), hk = (HULL.map.size || HULL.rec) ? hullKey(geo, o) : null, B = hk && !HULL.rec ? HULL.map.get(hk) : null;
+  const t0 = performance.now(), hk = (HULL.map.size || HULL.rec || MEMO) ? hullKey(geo, o) : null, B = hk && !HULL.rec ? HULL.map.get(hk) : null;
   if (B) { HULL.hit++; const r = fromBake(geo, B); HULL.ms += performance.now() - t0;
     if (typeof window !== 'undefined' && window.__hullCheck) { const c = lineHullMake(geo, o), d = { k: hk, attr: {}, idx: 0, verts: r.attributes.position.count, tris: r.index.count / 3 };   // 確かめ：作った物と焼いた物の、全部の属性の最大の差と、索引の違う数
       for (const nm in c.attributes) { const a = c.attributes[nm].array, b2 = r.attributes[nm] ? r.attributes[nm].array : null; let mx = b2 && b2.length === a.length ? 0 : Infinity; if (b2 && b2.length === a.length) for (let i = 0; i < a.length; i++) mx = Math.max(mx, Math.abs(a[i] - b2[i])); d.attr[nm] = mx; }
       const ia = c.index.array, ib = r.index.array; d.idx = ia.length === ib.length ? ia.reduce((s, v, i) => s + (v !== ib[i] ? 1 : 0), 0) : -1; d.idxType = ia.constructor.name === ib.constructor.name; (HULL.check = HULL.check || []).push(d); }
     return r; }
   HULL.miss++; const r = lineHullMake(geo, o); HULL.ms += performance.now() - t0;
+  // docs/127 P1：焼いた物に無かった殻は、作った結果を焼いた物と同じ形で覚えておく（同じ入力の人物を作り直す時は作らずに組み立て直す。fromBake は作った物と差 0＝docs/121 A-17）。?perf=0 で前
+  if (MEMO && hk && !HULL.rec && r.userData.src) { const c = (a) => (a ? a.slice() : null), A = r.attributes;
+    HULL.map.set(hk, { m: A.position.count, n: r.index.count, st: r.userData.lod, src: Int32Array.from(r.userData.src), pos: c(A.position.array), nor: c(A.normal.array), col: !o.body && A.color ? new Float32Array(A.color.array) : null, uv: !o.body && A.uv ? c(A.uv.array) : null, idx: c(r.index.array) }); HULL.memo = (HULL.memo || 0) + 1; }
   if (HULL.rec && hk) HULL.rec.push({ k: hk, key: o.bake || '?', body: !!o.body, out: r });
   return r;
 }
