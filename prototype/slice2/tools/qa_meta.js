@@ -42,7 +42,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     const m0 = await metaOf(p);
     const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home [aria-label$="玉鋼を買う"]') || document.querySelector('[aria-label$="玉鋼を買う"]'); if (!b) return false; b.click(); return true; });
     if (!opened) throw new Error('ホームに玉鋼の入口（aria-label=玉鋼を買う）が無い'); await p.waitForTimeout(700);
-    const sheet = await p.evaluate(() => { const s = document.querySelector('.mt-shop'); return s ? { packs: s.querySelectorAll('.pk').length, buys: s.querySelectorAll('.buy').length, prices: [...s.querySelectorAll('.buy b')].map((x) => x.textContent), msg: (s.querySelector('.msg') || {}).textContent } : null; });
+    const sheet = await p.evaluate(() => { const s = document.querySelector('.mt-shop'); return s ? { packs: s.querySelectorAll('.pk:not(.cont)').length, buys: s.querySelectorAll('.pk:not(.cont) .buy').length, cont: s.querySelectorAll('.pk.cont').length, contBuy: s.querySelectorAll('.pk.cont .buy').length, prices: [...s.querySelectorAll('.buy b')].map((x) => x.textContent), msg: (s.querySelector('.msg') || {}).textContent } : null; });
     if (!sheet) throw new Error('買う画面（.mt-shop）が出ない');
     // Web（開発者モードでない）は買う列を出さない（docs/125 §14）。押す物が無いので押さない
     if (sheet.buys) { await p.evaluate(() => document.querySelector('.mt-shop .buy').click()); await p.waitForTimeout(800); await tick(p, 4); }
@@ -50,7 +50,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     const back = await p.evaluate(() => { const b = [...document.querySelectorAll('.mt-shop button')].find((x) => /戻る/.test(x.textContent) || x.getAttribute('aria-label') === '戻る'); if (!b) return false; b.click(); return true; });
     await p.waitForTimeout(800); await tick(p, 4); const home = await p.evaluate(() => ({ kind: window.RIDE.home.kind(), shop: !!document.querySelector('.mt-shop:not(.out)') }));
     const gained = m1.tama - m0.tama;
-    log('shop' + (dev ? '_dev' : ''), { sheet, res, gained, back, home, ok: sheet.packs === 4 && (dev ? gained > 0 && sheet.buys === 4 : gained === 0 && sheet.buys === 0 && /準備中/.test(sheet.msg)) && back && home.kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    log('shop' + (dev ? '_dev' : ''), { sheet, res, gained, back, home, ok: sheet.packs === 4 && sheet.cont === 1 && sheet.contBuy === (dev ? 1 : 0) && (dev ? gained > 0 && sheet.buys === 4 : gained === 0 && sheet.buys === 0 && /準備中/.test(sheet.msg)) && back && home.kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_meta.json'), JSON.stringify(out, null, 1)); await b.close();
 })();
