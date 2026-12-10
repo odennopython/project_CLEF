@@ -1,5 +1,6 @@
 // 絵の実験室：共通の GLSL と材質（光・影・霞は全部ここ。追加の全画面パスなしで材質内で計算する）
 import * as THREE from 'three';
+import { TR_ON, TR_DEF, GLSL_TERRAIN } from './terrain.js';   // 高低差（docs/137 §2）。高さの無いステージでは TR_DEF・GLSL_TERRAIN は空＝シェーダーの文字列は前と同じ
 
 // ステージ（docs/87 §5.1、docs/78 §26）：?stage=1 で「凪の坂」（炎天の昼下がり・無風・坂の住宅街）。無ければ従来の 3 区画（夕方→宵→雨の夜）。
 //   起動時に一度だけ決める（材質の GLSL に NOON を定義する＝昼の分岐は #ifdef の中。夕方の計算は変わらない）
@@ -50,7 +51,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   // 風の向き・突風・凪（docs/93 §7.3、js/wind_state.js が書く）。既定は前の固定の向き＝合図が無ければ見た目は同じ
   uWDir: { value: new THREE.Vector3(0.21, 0.0, 0.978).normalize() }, uWDir4: { value: new THREE.Vector3(0.62, 0.0, 0.78).normalize() }, uGust: { value: 0 },
   uNagi: { value: new THREE.Vector4(0, 0, 0, 0) }, uNagiT: { value: 0 }, uNagiPush: { value: new THREE.Vector4(0, 0, 0, 0) }, uCloudOff: { value: new THREE.Vector2(0, 0) },   // uHaze：陽炎（逃げ水）の強さ。風が出ると消える
-  uBend: { value: NOON ? 0.075 : 0 },   // 坂（縦断勾配）：カメラから 34m より先の道を下げ、後ろを上げる（頂点で曲げる。影と光は曲げる前の位置で計算）
+  uBend: { value: NOON && !TR_ON ? 0.075 : 0 },   // 坂（縦断勾配）：カメラから 34m より先の道を下げ、後ろを上げる（頂点で曲げる。影と光は曲げる前の位置で計算）
   uTime: { value: 0 },
   uOut: { value: 0 },   // ステージ4：停電の進み 0〜1（街区＝22m ごとに乱数で並べ、進みを超えない街区から灯りが消える。stage4.js）。0＝全部点灯＝他のステージでは使わない
   uFlash: { value: 0 },   // ステージ4：稲光の明るさ 0〜1（雨の夜の陰の色へ足す。stage4.js。予兆と重ならない時だけ）
@@ -83,6 +84,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector4()) },
   uScat: { value: 0.0045 }, uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uMirrorPass: { value: 0 }, uRain: { value: 1 },
 };
+if (TR_ON) Object.assign(U, window.RIDE.terrain.uniforms);   // 高低差の表と主人公の板の高さ（terrain.js）。高さのあるステージだけ足す
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
 export const S5_DEF = STAGE5 ? '#ifndef STAGE5\n#define STAGE5 1\n#endif\n' : '';
@@ -267,9 +269,9 @@ float shadowAt(vec3 wpos, vec3 n){
 
 // 坂（ステージ1、docs/78 §26）：道は平らなまま作り、描く時だけ曲げる。カメラから道の先 34m までは平ら（二人と登場する相手の立つ所。相手は最大 26m 先から来る＝combat.js ARRIVE）、
 //   その先は 40m かけて勾配 uBend へ移って下る（家並みが段々に沈み、先の空と海が開く）。後ろ（坂の上）は 0.6 倍で上る。影・光・霞は曲げる前の位置で計算する（影の地図は平らな街で描く）
-export const GLSL_BEND = NOON_DEF + /* glsl */`
+export const GLSL_BEND = NOON_DEF + TR_DEF + GLSL_TERRAIN + /* glsl */`
 uniform float uBend;
-vec3 bendW(vec3 w){
+vec3 bendW(vec3 w){${TR_ON ? '\n  w.y += terrH(w.z + tAnc) - uTerrP.w;' : ''}
 #ifdef NOON
   float dz = w.z - cameraPosition.z, a = max(-dz - 34.0, 0.0), b = max(dz - 34.0, 0.0);
   float ra = a < 40.0 ? a * a / 80.0 : a - 20.0, rb = b < 40.0 ? b * b / 80.0 : b - 20.0;
@@ -361,8 +363,8 @@ attribute vec4 aSw;
 varying float vLeaf; varying vec4 vSw;
 ${GLSL_SWAY}
 #endif
-void main(){
-  vUv = uv; vC = color.rgb; vE = aE;
+${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
+  vUv = uv; vC = color.rgb; vE = aE;${TR_ON ? ' tAnc = aAnc;' : ''}
   vec4 w = modelMatrix * vec4(position, 1.0);
 #ifdef SWAY
   w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
