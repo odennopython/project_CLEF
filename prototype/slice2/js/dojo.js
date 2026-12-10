@@ -25,7 +25,7 @@
   const UI4 = Q.get('ui4') !== '0';   // P4（docs/130）：技を動きで見せる。?ui4=0 で前
   if (UI3) { const N = { hajiki: ['刀が光ったら、下にスワイプ', ''], ippaku: ['当たる瞬間に、下にスワイプ', '相手が大きく崩れます。'], kiri: ['弾いた後に、上にスワイプ', ''], issen: ['相手が崩れたら、上にスワイプ', 'とどめを刺します。'],
       mawari: ['弾いた後に、左右にスワイプ', UI4 ? '回り込んで斬ります。' : '回り込んで斬ります。正面より大きく削れます。'], kazenori: ['相手が遠い時に、上にスワイプ', '一気に詰めて斬ります。'],
-      kuzushi: [UI4 ? '長押し → 斬られる瞬間に下にスワイプ' : '長押しで構え、打たれる瞬間に下', '相手の構えを一度に崩します。早すぎると隙ができます。'], iaigiri: [UI4 ? '長押し → 上にスワイプ' : '長押しで構え、上にスワイプ', UI4 ? '相手に防がせて、隙を作ります。' : '相手に受けさせ、斬る間を作ります。'] };
+      kuzushi: [UI4 ? '長押し → 斬られる瞬間に下にスワイプ' : '長押しで構え、打たれる瞬間に下', UI4 ? '相手の体勢を一気に崩します。早すぎると隙ができます。' : '相手の構えを一度に崩します。早すぎると隙ができます。'], iaigiri: [UI4 ? '長押し → 上にスワイプ' : '長押しで構え、上にスワイプ', UI4 ? '相手に防がせて、隙を作ります。' : '相手に受けさせ、斬る間を作ります。'] };
     for (const t of TECH) if (N[t.id]) { t.op = N[t.id][0]; t.how = N[t.id][1]; } }
   const DIR = { hajiki: 'd', ippaku: 'd', kiri: 'u', issen: 'u', mawari: 'lr', kazenori: 'u', kuzushi: 'hd', iaigiri: 'hu' };   // 指の印の向き（P4：言葉で呼ばず、点が走って示す）
   const byId = (id) => TECH.find((t) => t.id === id) || TECH[0];
@@ -175,7 +175,7 @@ body.kz-dj .mt-hud{display:none}
   function build() { if (D.el) return; css(); const ui = document.getElementById('ui'); if (!ui) return;
     const el = D.el = $e('div', ''); el.id = 'kzDojo'; document.body.classList.add('kz-dj');   // 修練では Lv・玉鋼の HUD（meta.js）を出さない＝稼ぐ場ではない
     el.style.pointerEvents = 'none';
-    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks"><i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-sw"><span class="sw ${DIR[T.id] || 'd'}"><i></i></span></div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">構え</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
+    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks"><i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-sw"><span class="sw ${DIR[T.id] || 'd'}"><i></i></span></div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
     ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L;
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
     const tap = (b, f) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); });

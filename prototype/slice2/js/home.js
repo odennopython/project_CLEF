@@ -213,7 +213,7 @@
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
-    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
+    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (UI4 ? (S && S.ringReach && S.ringReach() ? '最高 ' + S.ringReach() + ' 戦目' : '') : S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsOf(n), false) + `<span class="pn">${S && S.rl ? '最高 ' : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
     const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);
@@ -283,7 +283,7 @@
       const b = $('div', 'bd' + (lk ? ' lock' : '') + (k === 'ring' ? ' endl' : '')); b.dataset.k = k;   // 名は endl（ui.js の #ui .ring＝遊びの輪の印と当たる）
       b.style.setProperty('--c0', c[0]); b.style.setProperty('--c1', c[1]); b.style.setProperty('--c2', c[2]);
       b.innerHTML = `<div class="sky"></div><img class="im" alt="" src="assets/map/s${k}.webp" decoding="async"><div class="haze"></div>` + (k === 'ring' ? '<svg class="halo" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="195" cy="70" rx="120" ry="22"/></svg>' : '')
-        + (lk ? '' : `<div class="nm"><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${cl && st && st.bestSec ? `<small>最速 <b class="num">${mmss(st.bestSec)}</b></small>` : k === 'ring' && S && S.ringBest() ? `<small>最高 <b class="num">${S.ringBest()}</b> 層</small>` : ''}</div>`);
+        + (lk ? '' : `<div class="nm"><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${cl && st && st.bestSec ? `<small>最速 <b class="num">${mmss(st.bestSec)}</b></small>` : k === 'ring' && UI4 && S && S.ringReach && S.ringReach() ? `<small>最高 <b class="num">${S.ringReach()}</b> 戦目</small>` : k === 'ring' && !UI4 && S && S.ringBest() ? `<small>最高 <b class="num">${S.ringBest()}</b> 層</small>` : ''}</div>`);
       if (!lk) { b.setAttribute('role', 'button'); b.setAttribute('aria-label', k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + SCENE[k].t); press(b, () => pick(k), { snd: 'ui_move' }); }
       roll.appendChild(b); bands[k] = b; });
     roll.style.background = 'linear-gradient(180deg,' + keys.map((k) => (SKY[k] || SKY[1])[1]).join(',') + ')';   // 帯の後ろの一続きの空（上の夜明け前 → 下の昼）
@@ -507,12 +507,12 @@
     const m = $('div', 'menu'); L.appendChild(m);
     // どこにいるか：ステージの名前と、11 戦のうち何戦目か（刻みには数字を添える＝docs/113 A-4）
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span>`); over.style.setProperty('--i', 0); m.appendChild(over);
-    const pg = $('div', 'prog rise', n === 'ring' ? `<span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目　<b class="num">${set + 1}</b> 戦目</span>`
+    const pg = $('div', 'prog rise', n === 'ring' ? (UI4 ? `<span class="pn"><b class="num">${set + 1}</b> 戦目</span>` : `<span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目　<b class="num">${set + 1}</b> 戦目</span>`)
       : ticks(set + 1, cpsOf(n), -1) + `<span class="pn"><b class="num">${set + 1}</b> / 11 戦目${set >= 10 ? '　ボス戦' : UI3 ? '' : `　ボスまであと <b class="num">${10 - set}</b> 戦`}</span>`); pg.style.setProperty('--i', 0); m.appendChild(pg);
     const resume = () => { drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); cb && cb.onResume && cb.onResume(); };
     const pr = btn('primary rise', '<span>つづける</span><i class="wind" aria-hidden="true"></i>', resume, { h: 'heavy' }); pr.style.setProperty('--i', 1); m.appendChild(pr);
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
-    const again = n === 'ring' ? (cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : UI3 ? '1 戦目からやり直す' : 'ステージの初めからやり直す';
+    const again = n === 'ring' ? (UI4 ? (cpSet + 1) + ' 戦目からやり直す' : cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : UI3 ? '1 戦目からやり直す' : 'ステージの初めからやり直す';
     rows.appendChild(btn('', again, () => {
       drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim();
       const ei = Sm ? Sm.ei : 0, cps = (F && F.checkpoints) || [0]; let t = 0; for (const c of cps) if (c <= ei && c > t) t = c;
@@ -586,13 +586,13 @@
     const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
     rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}"><b>${at}</b><span class="u">${ring ? '戦目' : '/ 11 戦目'}</span></div>`
-      + (ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
+      + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsOf(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
     L.appendChild(rec);
     const bar = $('div', 'acts');
-    const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (((backSet / 5) | 0) + 1) + ' 層目から' : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
+    const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (UI4 ? (backSet + 1) + ' 戦目から' : (((backSet / 5) | 0) + 1) + ' 層目から') : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
     bar.appendChild(again);
     // 続きの品（js/cont.js、docs/134）：持っていて、この挑戦でまだ使っていなければ、副の操作で 1 つ。負けたその戦いから、体力を満たしてすぐ続ける。主は「もう一度」（1 戦目から）のまま
     { const CT = R.cont, k = CT && CT.n ? CT.n() : 0; if (k > 0 && C && C.canCont && C.canCont()) { const cb2 = btn('cont', `${CT.icon}<span>続ける</span><b class="num">×${k}</b>`, () => loseCont(), { h: 'heavy', snd: false }); cb2.setAttribute('aria-label', '続きの品を 1 つ使って、この戦いから続ける。残り ' + k); bar.appendChild(cb2); } }

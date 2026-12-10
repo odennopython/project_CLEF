@@ -17,6 +17,8 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `${TAG}_${n}${SZ}.jpg
   const opened = await p.evaluate(() => { const b = document.querySelector('.kz-home .stat .lv'); if (!b || b.tagName !== 'BUTTON') return false; b.click(); return true; });
   await run(p, 1400); await shot(p, 'hero'); await require('./p3_dump').save(p, path.join(OUT, `${TAG}_hero${SZ}.jpg`));
   const cam1 = await p.evaluate(() => window.RIDE.heroScreen.cam());
+  // 研ぎが上がると（sword:togi）札がその場で描き直すか
+  const togi = await p.evaluate(() => { const S = window.RIDE.swords, q = () => (document.querySelector('.kz-hero .swd .tg') || {}).textContent || ''; const a = q(); S.add(S.equipped().id); return [a, q()]; });
   // 刀を替える：札に触れて刀の一覧 → 朱鞘の詳細 →「この刀にする」→ 閉じて戻る
   const swapped = await p.evaluate(async () => { const S = window.RIDE.swords, F = window.RIDE.forge, sleep = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('.kz-hero .swd').click(); await sleep(700);
     F.openDetail(S.TABLE.find((s) => s.name === '朱鞘').id); await sleep(700); const g = [...document.querySelectorAll('.kz-bar .go')].pop(); if (g) g.click(); await sleep(300);
@@ -28,4 +30,4 @@ const shot = (p, n) => p.screenshot({ path: path.join(OUT, `${TAG}_${n}${SZ}.jpg
   // ホームの主人公に触れても開くか
   const hit2 = await p.evaluate(() => { const h = document.querySelector('.kz-home .hero-hit'); if (!h) return 'no-hit'; h.click(); return true; }); await run(p, 600);
   const hitOpened = await p.evaluate(() => !!document.querySelector('.kz-hero:not(.out)'));
-  console.log(JSON.stringify({ opened, hit, hitOpened, cam1, cam0, swapped }), 'errs=' + errs.length, errs.slice(0, 2).join(' / ')); await b.close(); })();
+  console.log(JSON.stringify({ opened, hit, hitOpened, cam1, cam0, swapped, togi }), 'errs=' + errs.length, errs.slice(0, 2).join(' / ')); await b.close(); })();

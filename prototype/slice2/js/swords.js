@@ -23,21 +23,22 @@
   const pc = (v) => Math.round(v * 100);
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：括弧の補足を取った名と短い形。?ui3=0 で前
   const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人に通じない語（傷が浅い、柄巻・刃文など）を直す。?ui4=0 で前
+  const KM = UI4 ? '体勢' : '構え';   // 統括（docs/01 2026-12-10、X2）：相手の崩れのゲージは「体勢」。居合の「構え」と分ける
   const AB = {
     tama: { name: UI3 ? '倒した時の玉鋼' : '玉鋼の取り分', text: (v) => `相手を倒すたびに、玉鋼が ${v} 多く入ります` },
     guard: { name: UI4 ? '受ける傷' : '傷が浅い', text: (v) => `斬られた時の傷が ${pc(v)}% 浅くなります` },
     win: { name: '弾きやすい', text: (v) => `弾きやすくなります（受け付ける時間 ＋${pc(v)}%。一拍の時間は変わりません）` },
-    par: { name: '弾きの崩し', text: (v) => `弾いた時に、相手の構えを ${pc(v)}% 多く崩します` },
-    cut: { name: '斬りの崩し', text: (v) => `ふつうの斬りで、相手の構えを ${pc(v)}% 多く崩します` },
-    ctr: { name: '反撃の崩し', text: (v) => `弾いた後の反撃で、相手の構えを ${pc(v)}% 多く崩します` },
-    waza: { name: '技の崩し', text: (v) => `技（回り斬り・風乗り・崩し切り・居合切り）で、相手の構えを ${pc(v)}% 多く崩します` },
+    par: { name: '弾きの崩し', text: (v) => `弾いた時に、相手の${KM}を ${pc(v)}% 多く崩します` },
+    cut: { name: UI4 ? '仕掛けの崩し' : '斬りの崩し', text: (v) => `${UI4 ? '自分から斬った時' : 'ふつうの斬りで'}、相手の${KM}を ${pc(v)}% 多く崩します` },   // X3：修練の「斬り」は弾いた後の上スワイプ（ctr）。こちらは自分から仕掛ける斬り（剣道の仕掛け技）
+    ctr: { name: UI4 ? '斬りの崩し' : '反撃の崩し', text: (v) => `${UI4 ? '弾いた後の斬り' : '弾いた後の反撃'}で、相手の${KM}を ${pc(v)}% 多く崩します` },
+    waza: { name: '技の崩し', text: (v) => `技（回り斬り・風乗り・崩し切り・居合切り）で、相手の${KM}を ${pc(v)}% 多く崩します` },
     heal: { name: UI3 ? '弾くと体力が戻る' : '弾くと命が戻る', text: (v) => `弾くたびに命が ${v} 戻ります（一拍なら ${Math.round(v * 1.6)}）` },
   };
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
   const CAP = { win: 0.15, pct: 0.20, pow: 1.5 };
   // 1 行の短い形（鍛冶の結果に大きく出す）
   const SHORT = { tama: (v) => (UI3 ? `倒した時の玉鋼 ＋${v}` : `玉鋼の取り分 ＋${v}（倒すたび）`), guard: (v) => `${UI4 ? '受ける傷' : '傷が浅い'} −${pc(v)}%`, win: (v) => (UI3 ? `弾きやすい ＋${pc(v)}%` : `弾きやすい（受け付ける時間 ＋${pc(v)}%）`), par: (v) => `弾きの崩し ＋${pc(v)}%`,
-    cut: (v) => `斬りの崩し ＋${pc(v)}%`, ctr: (v) => `反撃の崩し ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => (UI3 ? `弾くと体力が戻る ＋${v}` : `弾くと命が戻る ＋${v}`) };
+    cut: (v) => `${UI4 ? '仕掛けの崩し' : '斬りの崩し'} ＋${pc(v)}%`, ctr: (v) => `${UI4 ? '斬りの崩し' : '反撃の崩し'} ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => (UI3 ? `弾くと体力が戻る ＋${v}` : `弾くと命が戻る ＋${v}`) };
   // ───────────────────────── 刀の表（35 振り）。pow＝威力（崩し量への倍率＝とどめまでの速さ）。見た目：steel 地鉄、hamon 刃文、tsuba 鍔の色と形、saya 鞘、ito 柄巻 ─────────────────────────
   //   hamon：sugu 直刃／notare のたれ／gunome 互の目／choji 丁子／midare 乱れ／hitatsura 皆焼／fuji 富士見西行（山の形が並ぶ）
   //   tsubaS：maru 丸／mokko 木瓜／kaku 角／aoi 葵／kiku 菊（国宝刀だけ：ware 割れ角／hakkaku 八角／nami 波／hoshi 星／tate 竪丸／tsuki 欠け月）。sukashi＝透かしの数
@@ -481,7 +482,7 @@
     add: (id, refund) => { const s = BY[id]; if (!s) return null; const o = P.own[id]; let r;
       if (!o) { P.own[id] = { n: 1, togi: 0, at: Date.now() / 1000 | 0 }; r = { id, isNew: true, togi: 0, refund: 0 }; }
       else { o.n++; if (o.togi < TOGI_MAX) { o.togi++; r = { id, isNew: false, togi: o.togi, refund: 0 }; } else r = { id, isNew: false, togi: TOGI_MAX, refund: refund ? refund(s) : 0 }; }
-      P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); return r; },
+      P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); if (!r.isNew && !r.refund && R.bus) R.bus.emit('sword:togi', { id, togi: r.togi }); return r; },   // 研ぎが上がった（主人公の画面の札が描き直す）
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },
     paint, drawSword, drawSaya, drawTsuba, sugata, mix, rgba,

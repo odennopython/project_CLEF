@@ -224,6 +224,7 @@
     // 環：ステージ1をクリアしたら開く（?ring は確かめ用にいつでも）。到達した層（P.ring.best＝負けずに越えた層の数）
     ringNeed: 3, ringOpen: () => !!P.cleared[3],   // docs/110 §8 S-6：エンドレスはステージ 3 クリア（崩し切りを手に入れた時）で開く。ホーム・ステージ選択の「開け方」の文は ringNeed を読む（docs/118：環は崩し切りが要る数）
     ringBest: () => P.ring.best,
+    ringReach: () => (P.ring.fights > 0 ? Math.min(P.ring.fights + 1, RING.per * RING.layers) : 0),   // 届いた最高の戦目（docs/131 X5：画面は「層」を出さず「戦目」だけ）
     // 保存の次に遊ぶステージ（クリア済みの次。無ければ最後のステージ）
     //   定義の無い番号は飛ばす（ステージ 4 が無い間も 5 へ進める）。全部クリア済みなら 1（周回。技は残る）
     next: () => { for (let n = 1; n <= S.max; n++) if (DEFS[n] && !P.cleared[n]) return n; return 1; },

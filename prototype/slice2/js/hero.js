@@ -15,17 +15,22 @@
   const reduce = () => !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
   // ── カメラの寄せ（cam.update を包む：遊びの更新の後、描く前に上書きする。main.js 227 行と同じやり方）──
   const CAMV = { k: 0, to: 0, t0: 0, from: 0, dur: 1.0 };
+  const HH = 1.95;   // 板から頭まで（m、少し余白込み）
   const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
   let wrapped = false, V = null;
   const wrap = () => { const L = window.__slice; if (wrapped || !L || !L.cam || !L.camera || !L.hero || !L.THREE) return; wrapped = true; const T = L.THREE;
-    V = { p0: new T.Vector3(), q0: new T.Quaternion(), p1: new T.Vector3(), q1: new T.Quaternion(), m: new T.Matrix4(), box: new T.Box3(), v: new T.Vector3(), h: new T.Vector3(), up: new T.Vector3(0, 1, 0) };
+    V = { p0: new T.Vector3(), q0: new T.Quaternion(), p1: new T.Vector3(), q1: new T.Quaternion(), m: new T.Matrix4(), box: new T.Box3(), v: new T.Vector3(), h: new T.Vector3(), mid: new T.Vector3(), dir: new T.Vector3(), up: new T.Vector3(0, 1, 0) };
     const u0 = L.cam.update; L.cam.update = function () { const r = u0.apply(this, arguments); try { after(L); } catch (e) { /* 寄せが失敗しても遊びは止めない */ } return r; }; };
   function after(L) {
     const now = performance.now() / 1000; if (CAMV.k !== CAMV.to) { const u = (now - CAMV.t0) / CAMV.dur; CAMV.k = CAMV.from + (CAMV.to - CAMV.from) * ease(Math.min(1, u)); if (u >= 1) CAMV.k = CAMV.to; }
     const cam = L.camera, hero = L.hero.root;
     if (CAMV.k > 0.0001) { hero.getWorldPosition(V.h);
-      // 斜め前（主人公は -z へ向いて滑る）。全身と板が画の上半分に入るよう、見る点を足元より下げる
-      V.p1.set(V.h.x + 1.5, V.h.y + 1.05, V.h.z - 4.9); V.v.set(V.h.x, V.h.y + 0.22, V.h.z); V.m.lookAt(V.p1, V.v, V.up); V.q1.setFromRotationMatrix(V.m);
+      // 斜め前（主人公は -z へ向いて滑る）。板から頭までが、画の上の端から数の段の上の縁までの帯に収まる距離と向き（統括：画の高さの約半分）
+      //   帯は毎コマ数の段の位置から測る（390 と 375×667 で同じ式）。主人公の高さは板込みで HH
+      const H = innerHeight, nums = document.querySelector('.kz-hero:not(.out) .nums'), top = Math.max(48, H * 0.07), feet = nums ? nums.getBoundingClientRect().top - 6 : H * 0.5;
+      const tf = Math.tan((cam.fov || 50) * Math.PI / 360), f = Math.max(0.25, (feet - top) / H), d = HH / (f * 2 * tf), yo = 1 - (top + feet) / H;
+      V.mid.set(V.h.x, V.h.y + HH * 0.5 - 0.05, V.h.z); V.dir.set(1.5, 0.45, -4.9).normalize();
+      V.p1.copy(V.mid).addScaledVector(V.dir, d); V.v.copy(V.mid); V.v.y -= yo * d * tf; V.m.lookAt(V.p1, V.v, V.up); V.q1.setFromRotationMatrix(V.m);
       V.p0.copy(cam.position); V.q0.copy(cam.quaternion);
       cam.position.lerpVectors(V.p0, V.p1, CAMV.k); cam.quaternion.slerpQuaternions(V.q0, V.q1, CAMV.k); cam.updateMatrixWorld(true); }
     // ホームの主人公に触れる所：主人公の箱を毎コマ画面へ写した矩形（決まった割合の箱にしない）
@@ -34,7 +39,7 @@
       const pad = 6, w = Math.max(44, x1 - x0 + pad * 2), h = Math.max(44, y1 - y0 + pad * 2); hit.style.left = (x0 + x1) / 2 - w / 2 + 'px'; hit.style.top = (y0 + y1) / 2 - h / 2 + 'px'; hit.style.width = w + 'px'; hit.style.height = h + 'px'; }
   }
   let cur = null;   // 開いている間の描き直し（刀を替えたら札を描き直す）
-  if (R.bus) R.bus.on('sword:equip', () => { if (cur) cur(); });
+  if (R.bus) { R.bus.on('sword:equip', () => { if (cur) cur(); }); R.bus.on('sword:togi', () => { if (cur) cur(); }); }
   const go = (to) => { wrap(); CAMV.from = CAMV.k; CAMV.to = to; CAMV.t0 = performance.now() / 1000; CAMV.dur = reduce() ? 0.3 : 1.0; };
   function open(from) {
     const H = R.home, M = R.meta, W = R.swords; if (!H || !H.sheet || !M) return null;
@@ -56,7 +61,7 @@
         card.appendChild(cv);
         card.appendChild($('div', 'tx', `<span class="tier">${tier ? tier.name : ''}</span><span class="nm">${eq.name}</span>${togi ? `<span class="tg">研ぎ ＋${togi}</span>` : ''}${ab ? `<span class="ab">${ab.name}<b>${abv}</b></span>` : ''}`));
         card.setAttribute('aria-label', eq.name); body.appendChild(card); } };
-    draw(); L._refresh = draw; cur = draw;   // 刀の一覧から戻った時（sheet の close が前の層の _refresh を呼ぶ）に、札を今の装備で描き直す
+    draw(); cur = draw;   // 刀を替えた（sword:equip）・研いだ（sword:togi）時に、札を今の装備で描き直す
     return L;
   }
   // ホームの主人公に触れても開く：押せる所は after() が毎コマ主人公の箱に合わせる
