@@ -94,7 +94,7 @@ if (TR_ON) {
     if (!B.air) {
       // 上がる段の手前で跳ぶ（跳びの頂が段の縁の少し先に来るように）
       const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
-        const vy = Math.sqrt(2 * G * (st.dh + 0.35)), tUp = vy / G; if (d <= v * tUp * 0.95 + 0.2) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
+        const vy = Math.sqrt(2 * G * (st.dh + 0.6)), tUp = vy / G;   /* 頂は段の縁の上 0.6m（壁の上端を見た目で越える。ST7 の指摘） */ if (d <= v * tUp * 0.95 + 0.2) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
       if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.05 && nv < B.vy - G * dt - 0.6) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
     }
     if (B.air) { B.vy -= G * dt; B.y += B.vy * dt; if (B.jumpT >= 0) B.jumpT += dt;
