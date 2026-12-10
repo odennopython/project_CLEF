@@ -90,8 +90,13 @@
   const BY = {}; TABLE.forEach((s, i) => { s.i = i; BY[s.id] = s; });
   // P3 の 2 周目（docs/129 §9）：由来の文で、作る側の言葉（数打ち・地鉄・重ね・身幅・皆焼・丁子など）と意味の取れない言い回しを、普通の言葉に。?ui3=0 で前
   if (UI3) { const D3 = {"無銘": "銘の無い、量産の刀です。最初から腰に差しています。", "直刃": "刃文が切先までまっすぐ通った、素直な出来の刀です。", "乱刃": "刃文が大きく波打った、荒々しい見た目の刀です。", "野分": "秋の大風（野分）が過ぎた翌朝に仕上がった刀です。柄巻は松葉の色です。", "陽炎": "刀身にわずかに赤みがあり、光の下では揺らいで見えます。", "疾風": "刀身を細く打った、軽い刀です。", "月影": "刀身が青白く、月明かりの下でよく光ります。", "雪折": "刀身を厚く打った、重い刀です。受けても刃が欠けにくい作りです。", "鴉羽": "刀身が黒く、光を当てると鴉の羽のように青く光ります。", "篝": "刀身に火の色が残っています。夜、篝火の前で打たれました。", "霞": "刀身のあちこちに白い模様が散り、霞がかかったように見えます。", "山断ち": "刀身が広く、刃文が山の連なりの形をしています。緑の鞘に、銀の山並みを描いています。", "星落とし": "刀身に星のような白い粒が散っています。紺の鞘に、銀の星と流れ星を描いています。", "月喰み": "鞘も柄も黒で、鞘に欠けた月が一つだけ描かれています。柄巻は月の色です。", "夜叉丸": "反りが深く、刃文が花びらのように重なっています。臙脂の鞘に、金の炎を描いています。", "叢雲": "天叢雲剣の名を継ぐ刀です。抜くと、まっすぐな風が吹き抜けます。", "布都御魂": "雷の神、建御雷神の剣の名を継ぐ刀です。刃を振るうたびに、雷が走ります。", "迦具土": "火の神の名を負う刀です。振れば、炎が噴き上がります。"}; TABLE.forEach((s) => { if (D3[s.name]) s.desc = D3[s.name]; }); }
-  if (UI4) { const D4 = { '叢雲': '天叢雲剣の名を継ぐ刀です。抜くと、まっすぐな風が吹き抜けます。', '布都御魂': '雷の神、建御雷神の剣の名を継ぐ刀です。刃を振るうたびに、雷が走ります。', '迦具土': '火の神の名を負う刀です。振れば、炎が噴き上がります。', '鉄拵': '鍔も柄の端も鉄の、飾りの無い刀です。そのぶん頑丈です。', '無銘': '作者の名が刻まれていない、量産の刀です。最初から腰に差しています。' };   // 刀剣の作りの言葉（柄巻・刃文・拵える）を普段の言葉に（docs/131 §13）
-    TABLE.forEach((s) => { s.desc = D4[s.name] || s.desc.replace('刃文のきわに', '刃の模様に').replace(/刃文/g, '刃の模様').replace('柄巻を青磁の色で', '柄を薄い青緑で').replace(/柄巻/g, '柄').replace('玉の緑', '勾玉の緑'); }); }
+  if (UI4) { const D4 = {   // 2 回目の通読（docs/141 A-5、統括 2026-12-10）：刃文は世界観の語として戻す。言い換えの名残・括弧の別名・説明の重い所だけ書き直す。神器刀（FX の持ち分）は触らない
+      '鉄拵': '鍔も柄頭も鉄で作った、飾りの無い刀です。そのぶん頑丈です。',
+      '無銘': '銘の無い、量産の刀です。最初から腰に差しています。',
+      '野分': '秋の大風が過ぎた翌朝に仕上がった刀です。柄巻は松葉の色です。',
+      '時雨': '刃文に細かな粒が散り、時雨の跡のように見えます。',
+      '颯': '柄巻は青磁の色です。抜くと、風を切る短い音がします。' };
+    TABLE.forEach((s) => { if (s.tier < 4 && D4[s.name]) s.desc = D4[s.name]; }); }
   const byTier = (t) => TABLE.filter((s) => s.tier === t);
 
   // ───────────────────────── 保存 ─────────────────────────
@@ -325,6 +330,7 @@
       gr.addColorStop(0, rgba(T.heat, 0.32 * gk)); gr.addColorStop(1, rgba(T.heat, 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(mid[0], mid[1], len * 0.62, len * 0.16, -0.05, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     // 刃
     const back = [], edge = [], ham = [], shin = []; for (let i = 0; i <= N; i++) { const u = i / N, p = P0(u), w = W(u); back.push(p); edge.push([p[0], p[1] + w]); shin.push([p[0], p[1] + w * 0.34]); ham.push([p[0], p[1] + w * (1 - clamp(hamonF(Lk.hamon, u, seed) * (u > 0.88 ? 0.75 : 1), 0.12, 0.7))]); }
+    if (o.pts) { o.pts.back = back; o.pts.edge = edge; o.pts.ham = ham; o.pts.shin = shin; }   // 線の座標を呼ぶ側へ返す（鍛冶の演出で刃文に沿って光を走らせる。forge_show.js）
     const path = (A, B) => { ctx.beginPath(); ctx.moveTo(A[0][0], A[0][1]); for (const p of A) ctx.lineTo(p[0], p[1]); for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i][0], B[i][1]); ctx.closePath(); };
     const vis = clamp(drawn, 0, 1);   // 抜けている所：鎺から vis まで
     ctx.save(); if (vis < 1) { ctx.beginPath(); ctx.rect(x - bl * vis - 2, y - len, bl * vis + len * 2, len * 2); ctx.clip(); }
@@ -488,7 +494,7 @@
       P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); if (!r.isNew && !r.refund && R.bus) R.bus.emit('sword:togi', { id, togi: r.togi }); return r; },   // 研ぎが上がった（主人公の画面の札が描き直す）
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },
-    paint, drawSword, drawSaya, drawTsuba, sugata, mix, rgba,
+    paint, drawSword, drawSaya, drawTsuba, sugata, hamonF, mix, rgba,
     eTrail: () => E_TR,
     stat: () => ({ eq: P.eq, own: Object.keys(P.own).length, hero: sliceL() && sliceL().hero ? sliceL().hero._sw : null, enemies: sliceL() && sliceL().enemies ? Object.fromEntries(Object.entries(sliceL().enemies).map(([k, c]) => [k, c && c._sw])) : null, mods: W.mods() }),
   };

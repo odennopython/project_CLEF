@@ -186,7 +186,7 @@
           body.appendChild($('h3', 'sh' + (t >= 3 ? ' hi' : ''), `${S.TIERS[t].name}<span class="num">${have.length} / ${all.length}</span>`));
           for (const s of have) { const o = { togi: S.togi(s.id), use: s.id === eq.id, fn: () => openDetail(s.id) }; body.appendChild(t >= 3 ? panel(s, o) : row(s, o)); } }
         if (zero.length && !UI3) body.appendChild($('p', 'end', `${zero.join('・')}は、まだ 1 振りもありません。`)); }
-      if (goF) { goF.remove(); goF = null; } if (n <= 1 && forgeOpen()) { goF = btn('go', '<i class="wind" aria-hidden="true"></i><span>鍛冶場へ</span>', () => openForge(), { h: 'heavy' }); bar.appendChild(goF); } };
+      if (goF) { goF.remove(); goF = null; } if (n <= 1 && forgeOpen()) { goF = btn('go', `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '鍛冶場' : '鍛冶場へ'}</span>`, () => openForge(), { h: 'heavy' }); bar.appendChild(goF); } };
     draw(); L._redraw = draw; return L;
   }
   // 詳細の舞台（開封でも同じ物を使う）。k＝現れ方（0→1）、t＝時間（粒と水の揺れ）
@@ -223,7 +223,7 @@
     if (hi) { pv.appendChild($('div', 'vnm', s.name)); pv.appendChild($('div', 'vyo', s.yomi)); if (!UI4) pv.appendChild(cvs(48, 48, (x) => S.drawTsuba(x, s, 24, 24, 19, {}), 'tsb')); }   /* UX 12：説明の無い丸い鍔の印は、押せる物に見えるので出さない */ body.appendChild(pv);
     const tx = $('div', 'tx'); const eq = S.equipped(), tg = S.togi(id);
     tx.innerHTML = (hi ? '' : `<div class="dnm">${s.name}<small>${s.yomi}</small></div>`) + `<div class="dtier">${T.name}</div><p class="ddesc">${s.desc}</p>` + stats(s, eq, tg); body.appendChild(tx);
-    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? `<span>${NOW}</span>` : `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '装備' : 'この刀にする'}</span>`, () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(K1 ? /<div class="dst tgk">[\s\S]*$/ : /<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
+    const on = eq.id === id; const go = btn('go' + (on ? ' now' : ''), on ? `<span>${NOW}</span>` : `<i class="wind" aria-hidden="true"></i><span>${UI4 ? '装備する' : 'この刀にする'}</span>`, () => { if (S.equipped().id === id) return; S.equip(id); go.classList.add('now'); go.innerHTML = '<span>使っている刀</span>'; tx.querySelector('.dst').outerHTML = stats(s, s, tg).replace(K1 ? /<div class="dst tgk">[\s\S]*$/ : /<div class="dtg">[\s\S]*$/, ''); }, { h: 'heavy' }); bar.appendChild(go);
     return L;
   }
 
@@ -331,8 +331,8 @@
       bS.style.display = rd ? '' : 'none'; bS.classList.toggle('main', rd); b1.classList.toggle('main', !rd); bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? (UI4 ? `　${IK('card', '確定券', jg ? 'j' : '')}×${tk}` : `　あと ${tk} 回`) : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
       n1.textContent = t < RULE.one ? (UI4 ? `玉鋼が ${fmt(RULE.one - t)} 足りません` : `玉鋼があと ${fmt(RULE.one - t)} 足りません`) : '';
-      n10.textContent = t < RULE.ten ? (UI4 ? `玉鋼が ${fmt(RULE.ten - t)} 足りません` : `玉鋼があと ${fmt(RULE.ten - t)} 足りません`) : UI3 ? (UI4 ? `${S.TIERS[guardTier()].name}以上 1 振り確定` : `${S.TIERS[guardTier()].name}以上が必ず 1 振り`) : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
-      if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', UI4 ? '玉鋼を購入' : '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
+      n10.textContent = UI4 && t < RULE.one ? '' : t < RULE.ten ? (UI4 ? `玉鋼が ${fmt(RULE.ten - t)} 足りません` : `玉鋼があと ${fmt(RULE.ten - t)} 足りません`) : UI3 ? (UI4 ? `${S.TIERS[guardTier()].name}以上 1 振り確定` : `${S.TIERS[guardTier()].name}以上が必ず 1 振り`) : `${S.TIERS[guardTier()].name}より上が 1 振り以上出ます`;
+      if (t < RULE.ten && R.meta && typeof R.meta.openShop === 'function') (t < RULE.one ? n1 : n10).appendChild(btn('buy', UI4 ? '玉鋼の購入' : '玉鋼を買う', () => R.meta.openShop('forge'), { snd: 'ui_move' }));
       if (info) info.style.bottom = `calc(var(--bot) + ${70 + st.offsetHeight + 22}px)`;
       paint(); };
     const go = (n) => { const r = buy(n, () => { draw(); }); if (!r.ok) draw(); };
@@ -404,7 +404,10 @@
     return { res, best, bi, ten, promo, strikes, tq, tr, jingi, tj, tjEnd, tGrid, cellAt, tBest, tEnd, reveal: !!o.reveal };
   }
   let SH = null;
+  const GA = Q.get('gacha') !== '0';   // GA（docs/135）：作り直した演出（forge_show.js）。?gacha=0 で前の演出
   function show(res, o = {}) {
+    if (GA && res.length === 1 && !o.reveal && R.forgeShow && R.forgeShow.run) { const g = R.forgeShow.run(res, o); if (g) return g; }
+    if (GA && res.length === 10 && !o.sure && !o.reveal && R.forgeShow && R.forgeShow.run10) { const g = R.forgeShow.run10(res, o); if (g) return g; }
     if (SH) SH.end(true);
     const S = W(), P = S.state(), pl = EN2 && !o.sure && !o.reveal ? plan2(res, o) : plan(res, o), el = $('div', 'kz-show'), cv = document.createElement('canvas'), ui = $('div', 'ui'); el.appendChild(cv); el.appendChild(ui);
     document.body.appendChild(el);
@@ -928,8 +931,9 @@
 
   // ───────────────────────── 口 ─────────────────────────
   R.forge = { cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
-    seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH,
+    seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH || (R.forgeShow && R.forgeShow.cur ? R.forgeShow.cur() : null),
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
     demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),
-    demo: (tiers, o = {}) => { const res = o.res || tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id, isNew: true, togi: 0, refund: 0, prev: -1 }; }); return show(res, Object.assign({ demo: true }, o)); } };
+    demo: (tiers, o = {}) => { const res = o.res || tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id }; }); if (!o.res) { const seen = {}; for (const r of res) { const own = W().has(r.id), k = seen[r.id] = (seen[r.id] || 0) + 1, prev = own ? W().togi(r.id) : -1, tg = prev + k - (own ? 0 : 1);   /* 状態は仕組みどおり（swords.add と同じ）：持っていない刀の 1 振り目だけ初入手、2 振り目からは研ぎ＋1、研ぎが上限なら玉鋼 */
+      Object.assign(r, !own && k === 1 ? { isNew: true, togi: 0, refund: 0, prev: -1 } : tg <= W().TOGI_MAX ? { isNew: false, togi: tg, refund: 0, prev } : { isNew: false, togi: W().TOGI_MAX, refund: RULE.refund[r.tier], prev }); } } return show(res, Object.assign({ demo: true }, o)); } };
 })();
