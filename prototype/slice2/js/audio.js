@@ -367,7 +367,7 @@
     const D = SFX[name]; if (!D || !ctx) return null; o = o || {};
     const vr = o.vary === false ? 0 : o.vary == null ? 1 : clamp(+o.vary || 0, 0, 2);
     const n = pickNR(name, D.f, D.nr), jit = D.jit && vr ? 1 + rnd(-D.jit, D.jit) * vr : 1, gj = D.gj && vr ? Math.pow(10, rnd(-D.gj, D.gj) * vr / 20) : 1;
-    const v = play(n, { gain: D.lv * (TRIM[n] || 1) * gj * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp,
+    const v = play(n, { gain: D.lv * (TRIM[n] || 1) * gj * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, offset: o.offset, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp,
       nm: name, cap: D.cap || 2, dest: o.dest || (D.amb ? ambIn : layerIn(o.layer || D.L)) });
     if (v) lastF[name] = n;
     if (v) { LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: n }); if (LOG.length > 400) LOG.shift(); COUNT[name] = (COUNT[name] || 0) + 1; }
@@ -525,6 +525,7 @@
     if (!live() || hidden) return; const now = ctx.currentTime;
     if (!GAME[mood] || prev == null) { applyLevels(now, 0.12); return; }
     if (!up) { applyLevels(now, 0.3); lpDip(700, 0.9, 0.35); return; }
+    if (R.spdOn) { applyLevels(now, 0.05); return; }   // SP（docs/142）：昇段の音は speed_ui.js が 'tier:soon' で鳴らす（段ごとに音の高さが上がる）
     if (now < fin.ret + 0.4) { applyLevels(Math.max(now, fin.ret), 0.02); return; }
     if (now - cerT < 1.1) { applyLevels(now, 0.05); return; } cerT = now;
     const pk = 0.64, spb = 60 / A.bpm; let tD = now + untilGrid(1); while (tD - now < pk + 0.02) tD += spb;
