@@ -151,11 +151,12 @@ export function buildWorld(opt, glb) {
   const KEEPD = DOJOBG ? { p: B.p, f0: B.f0, f1: B.f1, fol: B.fol, dec: B.dec, wire: B.wire, sg: B.sg } : null;
   if (DOJOBG) { B.p = new Batch(); B.f0 = new Batch(); B.f1 = new Batch(); B.fol = new Batch(); B.dec = new Batch(); B.wire = { p: [], n: [], s: [], w: [], k: [], i: [] }; if (B.sg) B.sg = new Batch(); }
   // ---- 地面と道 ----
+  const TRLEN = 300 - (300 % road.hm);   // 高低差：路面と地面は主人公について動く短い帯（main.js が road.hm の刻みで送る。頂点の高さは世界の z で決まるので帯が動いても地形は動かない）
   const DK = [0.34, 0.33, 0.36];
-  { const gx0 = STAGE3 ? -5.6 : -400;   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
-  if (TR_ON) { const zE = -(opt.roadLen || 700); for (let z = 60; z > zE; z -= 2) { const z1 = Math.max(zE, z - 2); B.gnd.quad([gx0, -0.03, z], [400, -0.03, z], [400, -0.03, z1], [gx0, -0.03, z1], WH, [0.30, 0.29, 0.31]); } }   // 高低差：2m ごとの行
+  { const gx0 = STAGE3 ? -5.6 : KEEPX ? -5.95 : -400, gx1 = KEEPX ? 5.95 : 400;   // KEEPX（街を置き換えるステージ）：地面は道の縁まで。外はステージが作る（S6 の谷の段々の町を覆わない）   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
+  if (TR_ON) { const zE = -TRLEN; for (let z = 60; z > zE; z -= 2) { const z1 = Math.max(zE, z - 2); B.gnd.quad([gx0, -0.03, z], [gx1, -0.03, z], [gx1, -0.03, z1], [gx0, -0.03, z1], WH, [0.30, 0.29, 0.31]); } }   // 高低差：2m ごとの行
   else B.gnd.quad([gx0, -0.03, 60], [400, -0.03, 60], [400, -0.03, -(opt.roadLen || 700)], [gx0, -0.03, -(opt.roadLen || 700)], WH, [0.30, 0.29, 0.31]); }   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
-  for (let z = 40; z > -(opt.roadLen || 260); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } if (TR_ON) { const m = Math.max(1, Math.ceil(road.hm / 1)); for (let j = 0; j < m; j++) { const za = z - road.hm * j / m, zb = z - road.hm * (j + 1) / m; B.road.quad([-3.2, 0, za], [3.2, 0, za], [3.2, 0, zb], [-3.2, 0, zb], [0, 1 - (j + 1) / m, 1, 1 - j / m]); } } else B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }   // 高低差：1m ごとの行（絵の v を分ける）
+  for (let z = 40; z > -(TR_ON ? TRLEN : (opt.roadLen || 260)); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } if (TR_ON) { const m = Math.max(1, Math.ceil(road.hm / 1)); for (let j = 0; j < m; j++) { const za = z - road.hm * j / m, zb = z - road.hm * (j + 1) / m; B.road.quad([-3.2, 0, za], [3.2, 0, za], [3.2, 0, zb], [-3.2, 0, zb], [0, 1 - (j + 1) / m, 1, 1 - j / m]); } } else B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }   // 高低差：1m ごとの行（絵の v を分ける）
   decal('tomare', -1.1, -58.5, 1.5, 3.4); decal('zebra', 0, -61.2, 5.0, 0.45); decal('manhole', 0.9, -9, 0.7, 0.7); decal('manhole', -0.6, -33, 0.7, 0.7); decal('manhole', 1.2, -51, 0.7, 0.7); decal('tomare', 1.1, 13, 1.5, 3.4);
 
   // ---- 建物 (A)：箱＋描いた正面。張り出し（庇・袖看板・日よけ・室外機）だけ立体 ----
@@ -377,5 +378,5 @@ export function buildWorld(opt, glb) {
   if (s4) stat.stage4 = s4.stat;
   if (s3) { stat.stage3 = s3.stat; s3.attach(root, mats.p); }
   if (sX) { stat['stage' + STAGE] = sX.stat; if (sX.attach) sX.attach(root, mats); }
-  return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26 };
+  return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26, follow: TR_ON ? road.hm : 0 };
 }

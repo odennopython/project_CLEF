@@ -11,5 +11,5 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path');
       const z = L.R.roll.z; T.body.y = T.h(z); T.body.vy = 0; T.body.air = false;
       for (let i = 0; i < settle; i++) L.tick(1 / 60, i === settle - 1);
       const z2 = L.R.roll.z; return { s: +T.sOf(z2).toFixed(1), h: +T.h(z2).toFixed(2), ref: +T.ref.toFixed(2), air: T.body.air, slope: +T.slope(z2).toFixed(3), flowK: +T.flow.k.toFixed(2), info: L.info, phase: L.R.state.phase }; }, [s, settle]);
-    const f = path.join(SLICE2, pre + '_' + s + '.png'); await p.screenshot({ path: f }); out.push(Object.assign({ f: path.relative(SLICE2, f) }, r)); }
+    const f = path.isAbsolute(pre) ? pre + '_' + s + '.png' : path.join(SLICE2, pre + '_' + s + '.png'); await p.screenshot({ path: f }); out.push(Object.assign({ f: path.relative(SLICE2, f) }, r)); }
   console.log(JSON.stringify({ out, errs: errs.slice(0, 8) }, null, 1)); await b.close(); })();
