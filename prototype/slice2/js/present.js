@@ -424,14 +424,14 @@ export function makePresent(o) {
   }
   // ── 勢い（docs/62 §3、docs/78 §11）：段が上がると世界の流れが速くなる（combat.js が R.speedMul へ）。ここは光と風：昇段の一蹴り、車輪の光の筋（段が高いほど多く長い）、画角（段ごとに +1.3°）──
   R.bus.on('tier', (d) => { if (!d || d.carry) return; const S = Cm.sim(); if (!S) return; const hp = local(S.p.x, 0.03, S.p.z);
-    if (d.up) { fx.boardTrail(hero, COL.warm, 0.7, 1.1); fx.streak(hp, V(0, 0.8, 6), COL.warm, 18, 1.6, 0.5); fx.splash(hp, 14, 1.2); FE.kick(0.22, 0.25); FE.rays(0.6, 0.3); if (!R.spdOn) cam.fovPunch(5);   /* SP：画角は狭めず、speed_ui.js が広げる */ hero.rimT = Math.max(hero.rimT, 0.9); PR.tierUpT = 0.5; }
+    if (d.up) { if (!R.spdOn) { fx.boardTrail(hero, COL.warm, 0.7, 1.1); fx.streak(hp, V(0, 0.8, 6), COL.warm, 18, 1.6, 0.5); }   /* SP：暖色は金・琥珀に近い（FX の色の決まり）。速さは speed_ui.js の若竹の筋で */ fx.splash(hp, 14, 1.2); FE.kick(0.22, 0.25); FE.rays(0.6, 0.3); if (!R.spdOn) cam.fovPunch(5);   /* SP：画角は狭めず、speed_ui.js が広げる */ hero.rimT = Math.max(hero.rimT, 0.9); PR.tierUpT = 0.5; }
     else { FE.sat(0.55, 260, 320); cam.shakeBy(0.05); } });
   let fov0 = null;
   function momentumFx(S, rdt) {
     const tier = R.state.tier || 0, spd = R.state.tierSpd || 1; if (fov0 === null) fov0 = K.camFov;
-    if (!cam.ovr) K.camFov += (fov0 + 1.3 * tier - K.camFov) * (1 - Math.exp(-rdt * 2));
+    if (!cam.ovr) K.camFov += (fov0 + (R.spdOn ? 2.0 : 1.3) * tier - K.camFov) * (1 - Math.exp(-rdt * 2));
     if (PR.tierUpT > 0) { PR.tierUpT -= rdt; if (hero.rimT > 0 && PR.tierUpT <= 0) hero.rimT = 0; }
-    if (tier > 0 && S.mode !== 'victory' && S.mode !== 'defeat' && !S.hold) { PR.wheelAcc = (PR.wheelAcc || 0) + rdt * (4 + 9 * tier) * S.scale; while (PR.wheelAcc >= 1) { PR.wheelAcc -= 1; fx.streak(local(S.p.x, 0.03, S.p.z), V(0, 0.15, 3.5 + 2.2 * tier), COL.warm, 1, 0.5, 0.2 + 0.04 * tier); } }
+    if (!R.spdOn && tier > 0 && S.mode !== 'victory' && S.mode !== 'defeat' && !S.hold) { PR.wheelAcc = (PR.wheelAcc || 0) + rdt * (4 + 9 * tier) * S.scale; while (PR.wheelAcc >= 1) { PR.wheelAcc -= 1; fx.streak(local(S.p.x, 0.03, S.p.z), V(0, 0.15, 3.5 + 2.2 * tier), COL.warm, 1, 0.5, 0.2 + 0.04 * tier); } }
   }
   // ── 刃が届いたかの計器（docs/79 §7-5・6）：当たりの時刻 ±2 コマの、刃（握り〜刃先の線分）と相手の体の軸（足元〜頭の線分）の最小距離。斬れた斬り（cut）だけを数える ──
   const _g = V(), _t = V(), _e0 = V(), _e1 = V(), _d1 = V(), _d2 = V(), _r = V();

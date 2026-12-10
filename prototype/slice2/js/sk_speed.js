@@ -133,10 +133,10 @@ export function makeSkSpeed(A, ride) {
     if (camera) { const base = camera.fov - S.fov; if (S.baseFov !== undefined && Math.abs(base - S.baseFov) > 5 && S.fov !== 0) { camera.fov = base; camera.updateProjectionMatrix(); S.fov = 0; S.lag = 0; } S.baseFov = base; }
     if (S.wasChase && !chase && cam && (cam.arr || cam.cine)) { S.fov = 0; S.lag = 0; } S.wasChase = chase;   // 相手の望遠の画・決めの画へ切り替わったコマで 0 に（他の担当の画に足しを残さない）
     S.fov += (tf - S.fov) * (1 - Math.exp(-rdt / (Math.abs(tf) > Math.abs(S.fov) ? 0.09 : 0.42)));   // 開く時は速く、戻る時はゆっくり＝追い付く感じ
-    S.lag += (tl - S.lag) * (1 - Math.exp(-rdt / (tl > S.lag ? 0.12 : 0.5)));
-    if (Math.abs(S.fov) < 1e-3) S.fov = 0; if (S.lag < 1e-4) S.lag = 0;
+    S.lag += (tl - S.lag) * (1 - Math.exp(-rdt / (Math.abs(tl) > Math.abs(S.lag) ? 0.12 : 0.5)));
+    if (Math.abs(S.fov) < 1e-3) S.fov = 0; if (Math.abs(S.lag) < 1e-4) S.lag = 0;
     SK.fovAdd = S.fov; SK.lag = S.lag;
-    if (S.lag > 0 && camera) { camera.getWorldDirection(_d); camera.position.addScaledVector(_d, -S.lag); camera.updateMatrixWorld(true); }   // cam.js が置いた後に、視線の向きへ少し引く（主人公が一瞬前へ出る）
+    if (S.lag !== 0 && camera) {   /* SP：負＝視線の向きへ寄る（speed_ui.js の上がる拍） */ camera.getWorldDirection(_d); camera.position.addScaledVector(_d, -S.lag); camera.updateMatrixWorld(true); }   // cam.js が置いた後に、視線の向きへ少し引く（主人公が一瞬前へ出る）
   };
 
   // 影の帯（band）：昼のステージだけ。[濃さ, 間隔 m, 幅 m, 斜め]。S3＝欄干の柱と電柱、S2＝幟と提灯、S1＝提灯の列。夜（S4・S5）は日の影が無いので 0
