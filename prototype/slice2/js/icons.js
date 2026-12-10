@@ -26,7 +26,7 @@
     // 戦目：交わる二本の刀（一つの戦い）
     fight: `<path d="M4.4 4.4 16.6 16.6M19.6 4.4 7.4 16.6"/><path d="M14.6 18.6l4-4M5.4 14.6l4 4"/><circle cx="12" cy="12" r="1.6" ${F}/>`,
   };
-  const NAME = { tama: '玉鋼', grow: '経験値・Lv', pow: '威力', life: '体力', guard: '崩されにくさ', togi: '研ぎ', card: '選び札', cont: '続きの品', fight: '戦目' };
+  const NAME = { tama: '玉鋼', grow: '経験値・Lv', pow: '威力', life: '体力', guard: '崩されにくさ', togi: '研ぎ', card: '確定券', cont: '続きの品', fight: '戦目' };
   // 置く側の既定の色（CSS の color で上書きしてよい）。玉鋼は金、刀の物（威力・研ぎ・札）は段の色を置く側で、ほかは淡い白
   const TONE = { tama: 'var(--gold,#f0c870)', grow: 'var(--t1,#f4eee2)', pow: 'var(--t1,#f4eee2)', life: 'var(--t1,#f4eee2)', guard: 'var(--t1,#f4eee2)', togi: 'var(--t1,#f4eee2)', card: '#ff3d4e', cont: '#ffb070', fight: 'var(--t1,#f4eee2)' };
   const svg = (k) => (BODY[k] ? wrap(BODY[k]) : '');
