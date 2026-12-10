@@ -608,7 +608,7 @@ async function makeVRMChar(o, gltf) {
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
   else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
   C.play('ride', { loop: true });
-  for (let i = 0; i < 40; i++) { if (i && !(i % 10)) await brk(); C.update(1 / 60); }
+  for (let i = 0; i < 40; i++) { if (i && !(i % 5)) await brk(); C.update(1 / 60); }
   return C;
 }
 
