@@ -89,8 +89,13 @@ if (TR_ON) {
   // 横の帯（docs/137 §8.8、統括 2026-12-10）：組の帯の間だけ、道の片側（side・|x| > x）の地面を dy だけ上下させる（S6 の組 6＝水路沿いの上の道：谷側の水路が 1.2m 低い）。
   //   描く高さ（シェーダー）は変えない：脇の形はステージ（stage6.js）が dy を入れて作る。既定は切（?lane=1 で入る。統括 2026-12-10：EB の口が来たら既定を入に）
   T.lanes = Q.get('lane') !== '1' ? [] : (DEF.lanes || []).filter((l) => P.bands[l.fight]).map((l) => Object.assign({ a: P.bands[l.fight].a - (l.pre || 0), b: P.bands[l.fight].b + (l.post || 0) }, l));
-  T.lane = (x, z) => { if (!T.lanes.length) return 0; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b && x * l.side > l.x) return l.dy; return 0; };   // その x・z の地面の足し（帯の外・道の上は 0）
+  T.laneDy = (x, z) => { if (!T.lanes.length) return 0; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b && x * l.side > l.x) return l.dy; return 0; };   // その x・z の地面の足し（帯の外・道の上は 0）
+  // EB の読む口（ledges と同じ形）：z0〜z1 にかかる帯ごとに { z：問いの中ほどに一番近い帯の中の z, side, h：dy, x0・x1：水路の縁と向こうの縁の x（side 込み）, w }
+  T.lane = (z0, z1) => { const out = []; for (const l of T.lanes) { const za = T.zs - l.a, zb = T.zs - l.b, lo = Math.min(z0, z1), hi = Math.max(z0, z1); if (za < lo || zb > hi) continue; const zm = clamp((z0 + z1) / 2, zb, za), w = l.w || 1.6;
+    out.push({ z: zm, side: l.side, h: l.dy, x0: l.side * l.x, x1: l.side * (l.x + w), w, fight: l.fight }); } return out; };
   //   combat（EB の並走の帯、docs/140 §13）が読む口：その z に帯があれば { dy, x：走る所の |x|（水路の中ほど）, side, edge：帯の縁の |x| }。相手の高さは combat の En.hy が持つ（人物の足元・dh へは combat から。ここでは足さない＝二重にしない）
+  // 解きの合図（EB の combat が守りを解いた時に呼ぶ）：ridge（峠）なら、次の棟を越えるまで fightK の減速を外す＝板の速さで棟へ上がる
+  T.onRelease = (d) => { if (d && d.ridge) F.relRidge = true; };
   T.ridgeAhead = (z) => { if (!P.kSegs.length) return null; const s = T.sOf(z); for (const q of P.kSegs) if (q.b > s - 0.5) return { ds: q.b - s, k: q.k, s: q.b }; return null; };   // 次の棟までの道のり（無ければ null）
   T.laneAt = (z) => { if (!T.lanes.length) return null; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b) return { dy: l.dy, x: l.x + (l.w || 1.6) / 2, side: l.side, edge: l.x }; return null; };
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
@@ -117,7 +122,7 @@ if (TR_ON) {
   const KOFF = Q.get('fightk') === '0', MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24, STRETCH = Q.get('trstretch') !== '0';
   const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
   if (R.bus) {
-    R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて戻る：高さを戻り先の組（チェックポイント・続き）の帯の始まりへ付け直す（前は常に 1 組目の帯＝docs/143 §2 の見込み） */ T.wantReset = true; T.wantSet = d.set | 0; }
+    R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて戻る：高さを戻り先の組（チェックポイント・続き）の帯の始まりへ付け直す（前は常に 1 組目の帯＝docs/143 §2 の見込み） */ T.wantReset = true; T.wantSet = d.set | 0; F.relRidge = false; F.prevS = null; }
       if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; } F.inFight = true; });
     R.bus.on('set:clear', () => { F.inFight = false; });
   }
@@ -126,9 +131,9 @@ if (TR_ON) {
     const s = T.sOf(z), gnow = T.slope(z); if (X.E > 0 && wS(z) > X.cut + X.E + 90) T.foldX();   // 伸びた所を 90m 越えたら畳む
     // 坂の速さ：戦いの外だけ（下り＝速く +40% まで、上り＝遅く −30% まで）
     const fight = F.inFight && phase !== 'clear';
-    const ks = KOFF ? null : P.kSegs.find((q) => s >= q.a && s < q.b);
+    const ks = KOFF || F.relRidge ? null : P.kSegs.find((q) => s >= q.a && s < q.b);
     const sk = fight ? (ks ? clamp(ks.k, 0.35, 1) : 1) : clamp(1 - gnow * 4, 0.7, 1.4);   // 戦いの間：fightK の上り（峠）だけ遅く（下限 0.35＝止めない）
-    for (const q of P.kSegs) if (F.prevS != null && F.prevS < q.b && s >= q.b && R.bus) R.bus.emit('terrain:ridge', { s: q.b, fight });   // 棟を越えた合図（EB の release:'ridge' が聞く）
+    for (const q of P.kSegs) if (F.prevS != null && F.prevS < q.b && s >= q.b && R.bus) { R.bus.emit('terrain:ridge', { s: q.b, fight }); F.relRidge = false; }   // 棟を越えた合図（EB の release:'ridge' が聞く）
     F.prevS = s;
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];

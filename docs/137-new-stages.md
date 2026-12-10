@@ -697,3 +697,4 @@ S.order, S.pos(n)（順の位置、1 始まり）, S.after(n)（次の番号か 
 - 表の segment に `fightK`（S7 組 6 の峠の上り 18m、0.4）。terrain.js の build が `kSegs`（道のり a〜b と k）に残し、flowStep は戦いの間に主人公の s がその上なら流れの目標を k（0.35〜1 に収める）にする。ならしは坂の速さと同じ 1.5/秒。
 - 棟（fightK の区間の終わり）を越えた時に `terrain:ridge`（{ s, fight }）を出す。`T.ridgeAhead(z)` → `{ ds：次の棟までの道のり, k, s }`。EB の release:'ridge' はどちらかを読む。
 - `?fightk=0` で切る。fightK の無いステージ（S1〜S6）は前と同じ。
+- **EB の口に合わせた形（同日）**：`T.lane(z0, z1)` は ledges と同じ形で `[{ z, side, h：dy, x0・x1：水路の縁と向こうの縁（side 込み）, w, fight }]` を返す（x の問いは `T.laneDy(x, z)` に改名）。`T.onRelease({ kind, set, ridge })`：combat が守りの区間を解いた時に呼ぶ。ridge なら次の棟を越えるまで fightK の減速を外す（板の速さで棟へ上がる）。棟を越えると `terrain:ridge` を出して元に戻る。負けて戻る時も戻す。
