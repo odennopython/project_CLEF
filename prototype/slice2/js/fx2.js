@@ -65,6 +65,110 @@ export function installFx2(o) {
       gl_FragColor = vec4(c, 0.0); }`,
   }, ADD));
   const ribbon = new THREE.Mesh(gR, mR); ribbon.frustumCulled = false; ribbon.renderOrder = 21; ribbon.visible = false; group.add(ribbon);
+  // ───── (1b) 纏う剣筋（docs/132 §12、オーナー 2026-12-10「剣筋が太すぎ…髪束みたい。もっと分散して、綺麗にシュルシュル纏って（安っぽくないように）」）─────
+  //   1 本の細い芯（刃の通った弧。両端を絞り、真ん中が一番太い。明るさはここに集める）＋その周りを螺旋に回りながら離れていく細い筋 4〜7 本。
+  //   筋ごとに位相・ねじれの速さと向き・広がり・長さ・消える早さを番号のハッシュでばらつかせる（平行にしない）。時間とともに芯から広がり、ほどけるように薄れて消える。
+  //   筋は淡く、彩度は芯の近くだけ（白飛び・きらきら・太い滲みで量を稼がない）。幅は画面の画素で決める（遠近で太らない）。組ごとの uniform 5 つだけ（毎コマの CPU はそれだけ）。?trail=0 で前の束
+  const TVAR = (() => { try { const v = window.RIDE.query.get('trailv'); return v === 'a' ? 0 : v === 'b' ? 1 : v === 'c' ? 2 : 3; } catch (e) { return 3; } })();   // 纏う筋の形の案（ops が選ぶ）：a＝螺旋で纏う／b＝巻き上がる／c＝離れて流れる
+  const TRAIL2 = (() => { try { return window.RIDE.query.get('trail') !== '0'; } catch (e) { return true; } })();
+  const NT = 8, TS = 40, tC = [], tU = [], tW = [], tK = [], tPv = []; for (let i = 0; i < 3; i++) { tC.push(new THREE.Vector4()); tU.push(new THREE.Vector4()); tW.push(new THREE.Vector4()); tK.push(new THREE.Vector4()); tPv.push(new THREE.Vector4()); }
+  const gT2 = new THREE.BufferGeometry(), nT2 = 3 * NT * TS * 2, aT2 = new Float32Array(nT2 * 4), iT2 = [];
+  for (let si = 0; si < 3; si++) for (let k = 0; k < NT; k++) for (let i = 0; i < TS; i++) for (let v = 0; v < 2; v++) { const q = (((si * NT + k) * TS + i) * 2 + v) * 4; aT2[q] = si; aT2[q + 1] = k; aT2[q + 2] = i / (TS - 1); aT2[q + 3] = v * 2 - 1; }
+  for (let st = 0; st < 3 * NT; st++) for (let i = 0; i < TS - 1; i++) { const a = (st * TS + i) * 2; iT2.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  gT2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nT2 * 3), 3)); gT2.setAttribute('aI', new THREE.BufferAttribute(aT2, 4)); gT2.setIndex(iT2);
+  const mT2 = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { tC: { value: tC }, tU: { value: tU }, tW: { value: tW }, tK: { value: tK }, tP: { value: tPv }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uPush: { value: 0.25 }, uVar: { value: TVAR } },
+    vertexShader: `attribute vec4 aI; uniform vec4 tC[3], tU[3], tW[3], tK[3], tP[3]; uniform vec2 uRes; uniform float uDpr, uPush, uVar; varying float vSide, vI, vCore, vU; varying vec3 vCol;
+      float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
+      vec3 pt(int si, float k, float s, float ag){ vec4 C = tC[si], U = tU[si], W = tW[si]; float a = mix(U.w, W.w, s); vec3 rd = U.xyz * cos(a) + W.xyz * sin(a), p = C.xyz + rd * C.w; if (k < 0.5) return p;
+        vec3 N = normalize(cross(U.xyz, W.xyz)); float sd = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, ph = h1(sd) * 6.2832, tw = mix(1.2, 3.6, h1(sd + 1.0)) * (h1(sd + 2.0) < 0.5 ? -1.0 : 1.0);
+        float sp = (0.06 + (0.30 + 0.30 * h1(sd + 3.0)) * sqrt(ag) + 0.14 * (1.0 - s) * (0.5 + h1(sd + 7.0))) * C.w;   // 芯からの離れ：時間とともに、尾の側ほど広い（第 5 回の 3：遊ぶ距離で背丈の 1/3〜1/2 まで。sqrt＝早く開いてゆっくり）
+        float th = ph + tw * 6.2832 * s + ag * 2.5 * sign(tw);
+        if (uVar > 1.5) {   // 案 c「離れて流れる」：筋は刃から離れた大きな弧（半径 1.15〜1.8 倍、面を傾ける）を、刃と逆向きへ流れながら広がる。螺旋は小さく
+          float hr = h1(sd + 9.0), dir = h1(sd + 10.0) < 0.75 ? -1.0 : 1.0, a2 = a + dir * ag * (0.5 + 0.9 * hr) - 0.15 * hr, tl = (h1(sd + 11.0) - 0.5) * 0.9;
+          vec3 r2 = U.xyz * cos(a2) + W.xyz * sin(a2); r2 = normalize(r2 * cos(tl) + N * sin(tl)); float rr = C.w * (1.0 + (0.2 + 0.55 * hr) * (0.5 + sqrt(ag)));
+          return C.xyz + r2 * rr + (r2 * cos(th) + N * sin(th)) * sp * 0.35; }
+        vec3 q = p + (rd * cos(th) + N * sin(th)) * sp + rd * 0.05 * ag * C.w;
+        if (uVar > 0.5) {   // 案 b「巻き上がる」：筋は尾の側へ逆流し、振りの終わり（頭）で大きく巻き上がってほどける
+          float cu = smoothstep(0.55, 1.0, s) * ag, hr = h1(sd + 9.0), th2 = th + cu * (3.0 + 4.0 * hr) * sign(tw);
+          q = p + (rd * cos(th2) + N * sin(th2)) * sp * (1.0 + 1.8 * cu) + vec3(0.0, 1.0, 0.0) * cu * (0.45 + 0.5 * hr) * C.w - (U.xyz * -sin(a) + W.xyz * cos(a)) * ag * 0.25 * hr * C.w; }
+        return q; }
+      void main(){ int si = int(aI.x + 0.5); float k = aI.y, s = aI.z, sd = aI.w, nW = tP[si].z, ag = tP[si].x; vSide = sd; vU = s; vCore = k < 0.5 ? 1.0 : 0.0; vCol = abs(tK[si].rgb); vI = 0.0;
+        if (tC[si].w <= 0.0 || k > nW + 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float hs = k * 7.13 + float(si) * 3.1 + tP[si].w * 17.0, lo = k < 0.5 ? 0.0 : 0.05 + 0.4 * h1(hs + 4.0), uu = clamp((s - lo) / (1.0 - lo), 0.0, 1.0), sw = mix(lo, 1.0, uu);   // 筋ごとの長さ（尾の側を短く切る）
+        vec3 p = pt(si, k, sw, ag), p2 = pt(si, k, min(sw + 0.02, 1.0), ag), p0 = pt(si, k, max(sw - 0.02, 0.0), ag);
+        vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
+        vec2 d = (c2.xy / c2.w - c0.xy / c0.w) * uRes; float L = length(d); vec2 nn = L > 1e-4 ? vec2(-d.y, d.x) / L : vec2(0.0, 1.0);
+        float prof = pow(sin(3.1416 * uu), 0.8), fadeA = pow(max(0.0, 1.0 - ag), k < 0.5 ? 1.2 : 0.5 + 1.2 * h1(hs + 6.0));   // 両端を絞る／筋ごとに消える早さが違う
+        float w = k < 0.5 ? uDpr * (0.9 + 2.1 * prof) * tP[si].y : uDpr * (0.8 + 0.5 * h1(hs + 5.0)) * (0.35 + 0.65 * prof);   // 第 5 回の 3：遊ぶ距離の下限＝芯 3〜4 CSS px、筋 1.5 CSS px 以上（見える幅）   // 芯は真ん中で幅 5.4 px 前後、筋は芯の 1/3 前後（第 2 回：遊ぶ距離で消えたので少し太く）
+        vI = (k < 0.5 ? 0.9 : (0.28 + 0.16 * h1(hs + 8.0)) * tK[si].w) * fadeA * pow(uu, k < 0.5 ? 0.9 : 1.4);   // 尾の側ほど淡い。筋は淡く
+        c.xy += nn * sd * (w + 0.75 * uDpr) / uRes * 2.0 * c.w; float zv = c.w + uPush; c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; gl_Position = c; }`,
+    fragmentShader: `varying float vSide, vI, vCore, vU; varying vec3 vCol; void main(){ float e = clamp(1.0 - abs(vSide), 0.0, 1.0); float m = max(vCol.r, max(vCol.g, vCol.b)), lu = dot(vCol, vec3(0.2126, 0.7152, 0.0722));
+      vec3 col = vCore > 0.5 ? mix(vCol, vec3(m, m * 0.97, m * 0.9), 0.35 * e * e) : mix(vec3(lu) * 1.1, vCol, 0.4);   // 彩度は芯の近くだけ
+      gl_FragColor = vec4(col * vI * (vCore > 0.5 ? pow(e, 0.9) : pow(e, 0.8)), 0.0); }   /* 縁まで光る（細い線が遊ぶ距離で消えないよう、落ちを緩く） */`,
+  }, ADD));
+  const trail2 = new THREE.Mesh(gT2, mT2); trail2.frustumCulled = false; trail2.renderOrder = 21; trail2.visible = false; group.add(trail2);
+  if (TRAIL2) for (const k of Object.keys(KIND)) KIND[k].life *= 1.6;   // 第 5 回の 3：ほどけて消える過程が 10 コマ目にも見えるよう、組を長く残す
+  const SLM = TRAIL2 && fx.slashMeshes ? fx.slashMeshes() : null;   // 一度だけ取る（毎コマ配列を作らない）
+  const WISP = { swing: 6, big: 7, kill: 7, parry: 3, foe: 5 };
+  const tSet = (S, aT, aH, R, kk, ag) => { const i = S.i; tC[i].set(S.c.x, S.c.y, S.c.z, R); tU[i].set(S.u.x, S.u.y, S.u.z, aT); tW[i].set(S.w.x, S.w.y, S.w.z, aH);
+    const g = 0.55 * kk; tK[i].set(S.col.r * g, S.col.g * g, S.col.b * g, S.kind === 'foe' ? 0.7 : 1.0); /* w＝纏う筋の明るさの倍（相手は控える：人物を覆う割合） */ tPv[i].set(Math.min(1, ag), S.kind === 'foe' ? 1.1 : 1.0, TVAR === 3 ? 0 : (WISP[S.kind] || 5), S.seed || 0); };
+
+  // ───── (1d) 体に纏う筋（docs/132 §16、オーナー 2026-12-10「剣筋に剣筋が纏うんじゃなくて、剣を奮っている人の体にしゅるしゅるなるんだよね」）─────
+  //   既定（?trailv なし）＝体に纏う。剣筋の芯は細い 1 本のまま（纏う筋は出さない）。?trailv=a|b|c で前の「剣筋に纏う」3 案。
+  //   人物ごとに 10 本：胴の螺旋 6（腰から肩へ巻き上がる）・振る腕 2（肩から手へ流れる）・脚 2（足から腰へ）。腰・肩・手・足の位置を毎コマ uniform で渡す＝人物と一緒に動く。
+  //   強さの段（見切り斬りの構造：読み切って満ちた体の印）：振り＝控えめ（4＋1 本）、弾きの成功＝はっきり（6＋2＋1）、一拍の成功＝一番強く長く（全部）。色は主人公の琥珀。相手は ?foeaura=1 で控えめに出す（既定は出さない）
+  //   肩より上（顔）には出さない。筋は細く淡く（幅は 1.5 CSS px 以上）、時間とともに体から離れてほどける。描く物 1 枚（2 人 × 10 本 × 40 区切り＝三角形 1,560）
+  const FOEAURA = (() => { try { return window.RIDE.query.get('foeaura') === '1'; } catch (e) { return false; } })();
+  const NA = 10, AS = 40, aU = [0, 1].map(() => [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
+  const gA = new THREE.BufferGeometry(), nA = 2 * NA * AS * 2, aAI = new Float32Array(nA * 4), iA2 = [];
+  for (let si = 0; si < 2; si++) for (let k = 0; k < NA; k++) for (let i = 0; i < AS; i++) for (let v = 0; v < 2; v++) { const q = (((si * NA + k) * AS + i) * 2 + v) * 4; aAI[q] = si; aAI[q + 1] = k; aAI[q + 2] = i / (AS - 1); aAI[q + 3] = v * 2 - 1; }
+  for (let st = 0; st < 2 * NA; st++) for (let i = 0; i < AS - 1; i++) { const a = (st * AS + i) * 2; iA2.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  gA.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nA * 3), 3)); gA.setAttribute('aI', new THREE.BufferAttribute(aAI, 4)); gA.setIndex(iA2);
+  const flatU = [], ucol = () => { flatU.length = 0; for (const a of aU) for (const v of a) flatU.push(v); return flatU; };
+  const mA = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { aP: { value: ucol() }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 } },
+    vertexShader: `attribute vec4 aI; uniform vec4 aP[10]; uniform vec2 uRes; uniform float uDpr; varying float vSide, vI; varying vec3 vCol;
+      float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
+      // aP[5*si+0]＝腰.xyz・強さ、+1＝肩.xyz・経過（0〜1）、+2＝手.xyz・本数、+3＝足.xyz・種、+4＝色.rgb・0
+      vec3 axisPt(vec3 c, vec3 d, vec3 e1, vec3 e2, float th, float r){ return c + (e1 * cos(th) + e2 * sin(th)) * r; }
+      vec3 pt(int si, float k, float s){ vec4 H = aP[si * 5], S = aP[si * 5 + 1], Hd = aP[si * 5 + 2], F = aP[si * 5 + 3]; float ag = S.w, sd = k * 5.31 + F.w * 13.0 + float(si) * 2.7;
+        float ph = h1(sd) * 6.2832, dirn = h1(sd + 1.0) < 0.5 ? -1.0 : 1.0, sp = ag * (1.4 + 1.2 * h1(sd + 2.0)) * dirn;   // 回りながらほどける
+        vec3 a0, a1; float r0, turns;
+        if (k < 5.5) { a0 = H.xyz + vec3(0.0, -0.08, 0.0); a1 = S.xyz; r0 = 0.30 + 0.12 * h1(sd + 3.0); turns = 1.1 + 0.9 * h1(sd + 4.0); }        // 胴：腰から肩へ巻き上がる
+        else if (k < 7.5) { a0 = S.xyz; a1 = Hd.xyz; r0 = 0.13 + 0.06 * h1(sd + 3.0); turns = 1.6 + 1.2 * h1(sd + 4.0); }                        // 振る腕：肩から手へ流れる
+        else { a0 = F.xyz + vec3(0.0, 0.05, 0.0); a1 = H.xyz; r0 = 0.22 + 0.08 * h1(sd + 3.0); turns = 0.9 + 0.6 * h1(sd + 4.0); }              // 脚：足から腰へ
+        vec3 d = a1 - a0; float L = max(length(d), 1e-3); d /= L; vec3 e1 = normalize(abs(d.y) < 0.9 ? cross(d, vec3(0.0, 1.0, 0.0)) : cross(d, vec3(1.0, 0.0, 0.0))), e2 = cross(d, e1);
+        float r = r0 * (1.0 + 1.3 * ag) * (0.85 + 0.3 * sin(s * 6.0 + ph)), th = ph + dirn * turns * 6.2832 * s + sp;
+        return axisPt(a0 + d * L * s, d, e1, e2, th, r) + vec3(0.0, 0.18, 0.0) * ag * s; }   // ほどけながら少し上へ
+      void main(){ int si = int(aI.x + 0.5); float k = aI.y, s = aI.z, sd = aI.w; vec4 H = aP[si * 5], S = aP[si * 5 + 1], Hd = aP[si * 5 + 2]; float st = H.w, ag = S.w, n = Hd.w; vSide = sd; vI = 0.0; vCol = aP[si * 5 + 4].rgb;
+        if (st <= 0.0 || k > n - 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float hs = k * 5.31 + aP[si * 5 + 3].w * 13.0, dl = 0.12 * h1(hs + 6.0), head = smoothstep(0.0, 0.22, ag * 3.2 - dl), tail = smoothstep(0.35, 1.0, ag + 0.15 * h1(hs + 7.0));   // 頭が巻き上がり（0.07 秒ほど）、尾が遅れて追い、ほどけて消える
+        float lo = tail, hi = max(head, lo + 0.001), sw = mix(lo, hi, s);
+        vec3 p = pt(si, k, sw), p2 = pt(si, k, min(sw + 0.02, 1.0)), p0 = pt(si, k, max(sw - 0.02, 0.0));
+        vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0), c2 = projectionMatrix * modelViewMatrix * vec4(p2, 1.0), c0 = projectionMatrix * modelViewMatrix * vec4(p0, 1.0);
+        vec2 dd = (c2.xy / c2.w - c0.xy / c0.w) * uRes; float L = length(dd); vec2 nn = L > 1e-4 ? vec2(-dd.y, dd.x) / L : vec2(0.0, 1.0);
+        float prof = pow(sin(3.1416 * s), 0.6), w = uDpr * (0.8 + 0.5 * h1(hs + 5.0)) * (0.4 + 0.6 * prof);
+        vec3 cm = mix(H.xyz, S.xyz, 0.5), camL = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz, rv = p - cm; rv.y = 0.0; vec3 cv = camL - cm; cv.y = 0.0;
+        float fr = dot(normalize(rv + vec3(1e-4)), normalize(cv + vec3(1e-4)));   // 体の前（カメラ側）を通る所は暗く＝体を覆わない。輪郭の左右で纏いを見せる
+        vI = st * (0.55 + 0.45 * h1(hs + 8.0)) * prof * pow(max(0.0, 1.0 - ag), 0.8) * smoothstep(0.0, 0.05, hi - lo) * mix(1.0, 0.12, smoothstep(0.05, 0.6, fr));
+        c.xy += nn * sd * (w + 0.75 * uDpr) / uRes * 2.0 * c.w; gl_Position = c; }`,
+    fragmentShader: `varying float vSide, vI; varying vec3 vCol; void main(){ float e = clamp(1.0 - abs(vSide), 0.0, 1.0); float lu = dot(vCol, vec3(0.2126, 0.7152, 0.0722)); vec3 col = mix(vec3(lu) * 1.05, vCol, 0.6);
+      gl_FragColor = vec4(col * vI * pow(e, 0.8), 0.0); }`,
+  }, ADD));
+  const aura = new THREE.Mesh(gA, mA); aura.frustumCulled = false; aura.renderOrder = 21; aura.visible = false; group.add(aura);
+  const AL = { swing: { st: 0.55, life: 0.75, n: 5 }, kill: { st: 0.8, life: 0.9, n: 8 }, parry: { st: 0.85, life: 1.0, n: 9 }, perfect: { st: 1.8, life: 1.9, n: 10 }, foe: { st: 0.45, life: 0.7, n: 5 } };
+  const AC = [new THREE.Color(3.6, 2.5, 1.2), new THREE.Color(1.3, 0.7, 3.4)];   // 主人公＝琥珀、相手＝藍紫（淡く）
+  const AUR = [0, 1].map((i) => ({ on: false, who: null, age: 0, L: null, seed: 0, i }));
+  const _ah = V(), _as = V(), _ad = V(), _af = V();
+  const ORDER = ['swing', 'kill', 'parry', 'perfect'];
+  const auraGo = (slot, who, kind) => { if (!who || !TRAIL2 || TVAR !== 3 || feelOff()) return; const A = AUR[slot], L0 = AL[kind];
+    if (A.on && A.L && A.age < A.L.life * 0.6 && ORDER.indexOf(A.kind) > ORDER.indexOf(kind)) return;   // 強い纏いの途中に弱い振りが来ても弱めない
+    A.on = true; A.who = who; A.age = 0; A.L = L0; A.kind = kind; A.seed = Math.random(); X.stat.aura = (X.stat.aura || 0) + 1; };
+  const auraTick = (dt) => { let any = false;
+    for (const A of AUR) { const U = aU[A.i]; if (!A.on || !A.who || (A.who.root && !A.who.root.visible)) { U[0].w = 0; A.on = false; continue; } A.age += dt; const u = A.age / A.L.life; if (u >= 1) { A.on = false; U[0].w = 0; continue; } any = true;
+      const w = A.who; w.chest(_as); w.root.getWorldPosition(_af); _ah.lerpVectors(_af, _as, 0.58); _as.y += 0.06; if (w.grip) w.grip(_ad); else _ad.copy(_as);
+      ride.worldToLocal(_ah); ride.worldToLocal(_as); ride.worldToLocal(_ad); ride.worldToLocal(_af);
+      U[0].set(_ah.x, _ah.y, _ah.z, A.L.st * fx.gain); U[1].set(_as.x, _as.y, _as.z, u); U[2].set(_ad.x, _ad.y, _ad.z, A.L.n); U[3].set(_af.x, _af.y, _af.z, A.seed); const c = AC[A.i]; U[4].set(c.r, c.g, c.b, 0); }
+    aura.visible = any; };
   // 組（1 回の振り）：最大 3 組 × 4 本
   const sets = [0, 1, 2].map((i) => ({ i, on: false, age: 0, kind: null, n: 0, c: V(), u: V(), w: V(), n0: V(), R: 1, a0: 0, aCur: 0, a1: 0, col: new THREE.Color(), hot: 0, k: 1, j: [0, 1, 2, 3].map(() => ({ u: V(), w: V() })) }));
   let setI = 0;
@@ -85,7 +189,7 @@ export function installFx2(o) {
     let sweep = 0, prev = 0, Rs = 0; for (let i = 0; i < n; i++) { _r0.fromArray(P, i * 3); const a = Math.atan2(_r0.dot(_w), _r0.dot(_u)); let d = a - prev; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; if (i) sweep += d; prev = a; Rs += Math.hypot(_r0.dot(_u), _r0.dot(_w)); }
     if (sweep < 0) { _n.negate(); _w.negate(); sweep = -sweep; }
     S.R = Math.max(0.55, Math.min(1.4, Rs / n * K.rs)); S.a0 = -0.12; S.aCur = sweep; S.a1 = Math.max(sweep + K.over, K.sweep);
-    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); if (!into) { S.on = true; S.age = 0; S.tEnd = 0; S.live = !!K.live; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K; }
+    S.u.copy(_u); S.w.copy(_w); S.n0.copy(_n); if (!into) { S.seed = Math.random(); S.on = true; S.age = 0; S.tEnd = 0; S.live = !!K.live; S.kind = T.kind; S.n = K.n; S.col.setRGB(K.col[0], K.col[1], K.col[2]); S.hot = T.kind === 'kill' ? 1 : 0; S.k = 1; S.K = K; }
     for (let j = 0; j < 4; j++) { const J = S.j[j], tl = RIB[j].tilt; J.u.copy(_u); J.w.copy(_w).multiplyScalar(Math.cos(tl)).addScaledVector(_n, Math.sin(tl)).normalize(); }   // 面を少しずつ傾ける＝重ならず、束になる
     if (!into) { X.stat.sets++; X.stat[T.kind] = (X.stat[T.kind] || 0) + 1; } return S; };
   const track = (T, rdt) => { if (!T.on) return; const who = T.who; if (!who || !who.tip || !who.chest || (who.root && !who.root.visible)) { T.on = false; return; }
@@ -103,15 +207,16 @@ export function installFx2(o) {
       for (let j = 0; j < 4; j++, slot++) { const K4 = uK[slot]; if (!S.on || j >= S.n) { K4.w = 0; continue; } const RB = RIB[j], t = S.age - S.tEnd - RB.d, K = S.K, J = S.j[j], R = S.R * RB.r;
         if (S.live) {   // 伸びている間：頭は刃の今の角、尾は打ち下ろしの始め。着弾の前が一番明るい（読ませる合図）
           if (S.age < RB.d * 0.5) { K4.w = 0; continue; } any = true; const aH = Math.max(S.aCur - RB.lag * 0.4, S.a0 + 0.12), aT = S.a0 - RB.lag * 0.3;
-          uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH); const kk = RB.k * S.k * 1.9 * fx.gain;
+          uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH); const kk = RB.k * S.k * 1.9 * fx.gain; if (j === 0) tSet(S, aT, aH, R, kk * 0.75, 0);
           K4.set(-S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w * (K.wk || 1)); continue; }
         if (t < 0 || t > K.life) { K4.w = 0; continue; } any = true;
         const run = Math.min(1, t / K.run), eo = 1 - Math.pow(1 - run, 3), aH = Math.max(S.aCur - RB.lag, S.a0 + 0.2) + (S.a1 - RB.lag * 0.5 - Math.max(S.aCur - RB.lag, S.a0 + 0.2)) * eo;   // 頭：今の刃の角から振り抜きの先まで（終わりで遅くなる）
         const tt = smooth(0.0, 1.0, (t - K.run * 0.6) / (K.life - K.run * 0.6)), aT = Math.min(aH - 0.03, S.a0 - RB.lag + (S.a1 - S.a0) * tt * tt);   // 尾：遅れて追い、最後に頭へ追いつく
         const fade = 1 - smooth(K.life * 0.55, K.life, t), flash = 1 + 0.9 * Math.exp(-t / 0.06) + 0.9 * S.hot * Math.exp(-S.age / 0.12);
         uC[slot].set(S.c.x, S.c.y, S.c.z, R); uU[slot].set(J.u.x, J.u.y, J.u.z, aT); uW[slot].set(J.w.x, J.w.y, J.w.z, aH);
-        const kk = RB.k * S.k * fade * flash * fx.gain; const sg = S.K.hue ? -1 : 1; K4.set(sg * S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w * (K.wk || 1)); } }
-    ribbon.visible = any; if (any) X.stat.ribbons++; };
+        const kk = RB.k * S.k * fade * flash * fx.gain; const sg = S.K.hue ? -1 : 1; if (j === 0) tSet(S, aT, aH, R, kk, t / K.life); K4.set(sg * S.col.r * kk, S.col.g * kk, S.col.b * kk, R * RB.w * (K.wk || 1)); } }
+    if (TRAIL2) { for (let i = 0; i < 3; i++) if (!sets[i].on || (uK[i * 4].w === 0)) tC[i].w = 0; for (const K4 of uK) K4.w = 0; trail2.visible = any; ribbon.visible = false; } else ribbon.visible = any;   // 纏う剣筋：前の束は描かない（芯の組の値だけ借りる）
+    if (any) X.stat.ribbons++; };
 
   // ───── (2) 火花：GPU の粒 ─────
   const NP = 1536, gP = new THREE.InstancedBufferGeometry(); gP.instanceCount = NP;
@@ -207,6 +312,7 @@ export function installFx2(o) {
   const PCOL = { parry: [8.4, 8.2, 7.8], perfect: [9.0, 8.8, 8.2], clang: [8.4, 7.0, 5.0], ice: [4.4, 6.4, 9.0], dull: [6.0, 4.6, 3.0], gold: [9.0, 5.6, 1.8], amber: [7.4, 5.6, 3.4], bruise: [3.0, 3.2, 8.0] };
   W('burst', (f0, me, a) => { const [pos, oo = {}] = a; const rp0 = oo.ramp || 'parry';
     if (SP && pos && !(fx.off && fx.off.sparks) && !feelOff() && (rp0 === 'parry' || rp0 === 'perfect' || rp0 === 'clang' || rp0 === 'dull')) {   // 鋼の火花に置き換える（前の放射の粒は出さない）
+      if (rp0 === 'parry' || rp0 === 'perfect') auraGo(0, o.hero, rp0);   // 体に纏う：弾きの成功（はっきり）・一拍の成功（一番強く長く）
       const pf = rp0 === 'perfect', strong = rp0 === 'parry' || pf, d = strong ? parryDir(_sd, oo.axis) : (swingDir(_sd) || parryDir(_sd, oo.axis)); SP.emit(pos, d, rp0, wet());
       if (strong && cam) { if (cam.shakeBy) cam.shakeBy(pf ? 0.12 : 0.08); if (cam.kick) cam.kick(pf ? 0.45 : 0.28); } if (strong && FE && FE.kick) FE.kick(pf ? 0.3 : 0.2, 0.1); if (fx.lightAt) fx.lightAt(pos, COL.white, pf ? 0.6 : 0.45, 0.12);
       return undefined; }
@@ -217,6 +323,7 @@ export function installFx2(o) {
   // 主人公の振り：刃の軌跡の始まり（present.js の各技・居合）で、刃の先を追い始める。k（強さ）で種類を分ける
   W('trailStart', (f0, me, a) => { const r = f0.apply(me, a); const [color, dur = 0.3, k = 1, , , oo = {}] = a; const hero = o.hero; if (!hero || feelOff()) return r;
     const kind = oo.hot ? 'kill' : k <= 0.3 ? 'parry' : (oo.wide || 0) >= 0.4 ? 'big' : 'swing'; if (kind === 'parry') return r;   // 弾きの刃は短すぎて弧にならない（火花が主役）
+    auraGo(0, hero, kind === 'kill' ? 'kill' : 'swing');   // 体に纏う：振り（控えめ）
     if (kind === 'kill' && (tH.kind === 'kill' && (tH.on || tH.set))) return r; startTrack(tH, hero, kind, Math.min(0.6, dur) + 0.1, null); return r; });
   // 斬れた（k ≧ 1）：今の組を熱くし、相手の胸から琥珀の火花
   W('trailTint', (f0, me, a) => { const r = f0.apply(me, a); const [, k = 1] = a; if (feelOff()) return r; const S = tH.set;
@@ -240,16 +347,18 @@ export function installFx2(o) {
   let foeId = null, killPa = null;
   W('update', (f0, me, a) => { const r = f0.apply(me, a); const [rdt, ctx = {}] = a; const held = fx.held && fx.held(), dt = held ? rdt * 0.12 : rdt * Math.max(0.45, ctx.scale || 1); clock += dt;
     // 相手の振り：着弾の直前から追う
-    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
+    const S = ctx.sim, e = ctx.enemy, act = S && S.action; if (S && e && e.tip && S.mode === 'attack' && act && !(S.E && S.E.yumi) && act !== foeId && S.gt >= act.T - 0.13) { foeId = act; startTrack(tE, e, 'foe', Math.max(0.08, act.T - S.gt) + 0.06, act); if (FOEAURA) auraGo(1, e, 'foe'); }   // 打ち下ろし（着弾の 0.13 秒前から）を追う。振りかぶりで出すと弧が頭の上に浮いた（第 2 回）
     const pa = S && S.pa; if (pa && pa.kind === 'issen' && pa !== killPa && o.hero && !feelOff()) { killPa = pa; startTrack(tH, o.hero, 'kill', 0.5, pa); }   // とどめの一閃：振り始めから追う（刃が抜けたコマの trailStart では振りが終わっている）
+    auraTick(dt);
+    if (TRAIL2 && SLM) { const ms = SLM; for (let i = 0; i < ms.length; i++) ms[i].visible = false; }   // 纏う剣筋の時：fx.js の刃の軌跡の帯・刃の先の線・斬れた時の三日月（太い束に見えた）は描かない
     track(tH, dt); track(tE, dt); ribTick(dt); pierceTick(rdt); if (SP) SP.update(dt);
     mP.uniforms.uT.value = clock; mP.uniforms.uG.value = fx.gain;
     if (pHi >= pLo) { for (const at of IATT) { at.clearUpdateRanges(); at.addUpdateRange(pLo * 4, (pHi - pLo + 1) * 4); at.needsUpdate = true; } pLo = NP; pHi = -1; }
     if (parts.visible && clock - lastBurst > 2.2) parts.visible = false;
     return r; });
-  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); if (SP) SP.setRes(w, h, dpr); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; } return r; });
-  W('clear', (f0, me, a) => { const r = f0.apply(me, a); for (const S of sets) S.on = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; if (SP) SP.clear(); return r; });
-  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = dpr || 1; if (SP) SP.setRes(w, h, dpr || 1); }
+  W('setRes', (f0, me, a) => { const r = f0.apply(me, a); const [w, h, dpr] = a; mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mT2.uniforms.uRes.value.set(w, h); mA.uniforms.uRes.value.set(w, h); if (SP) SP.setRes(w, h, dpr); if (dpr) { mP.uniforms.uDpr.value = dpr; mL.uniforms.uDpr.value = dpr; mT2.uniforms.uDpr.value = dpr; mA.uniforms.uDpr.value = dpr; } return r; });
+  W('clear', (f0, me, a) => { const r = f0.apply(me, a); for (const S of sets) S.on = false; for (const A of AUR) { A.on = false; aU[A.i][0].w = 0; } aura.visible = false; tH.on = tE.on = false; PI.on = false; pierce.visible = false; ribbon.visible = false; for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1; iB.needsUpdate = true; parts.visible = false; if (SP) SP.clear(); return r; });
+  if (o.res) { const [w, h, dpr] = o.res(); mP.uniforms.uRes.value.set(w, h); mL.uniforms.uRes.value.set(w, h); mT2.uniforms.uRes.value.set(w, h); mA.uniforms.uRes.value.set(w, h); mP.uniforms.uDpr.value = mL.uniforms.uDpr.value = mT2.uniforms.uDpr.value = mA.uniforms.uDpr.value = dpr || 1; if (SP) SP.setRes(w, h, dpr || 1); }
   if (fx.parts) { const p0 = fx.parts; fx.parts = () => Object.assign(p0(), { 剣筋の束: ribbon, 火花の粒: parts, 貫く一閃: pierce }); }
   X.burst = burst; X.pierce = pierceGo; X.sets = sets;
   return X;

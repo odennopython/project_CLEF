@@ -23,7 +23,7 @@ const PLAN = Object.fromEntries(Object.entries(PLAN0).filter(([k]) => (process.e
       if (eWin) lab = 'eswing'; for (const e of ev) { if (e.type === 'parry') lab = 'parry'; else if (e.type === 'perfect') lab = 'perfect'; else if (e.type === 'cut') lab = 'cut'; else if (e.type === 'killcut') lab = 'kill'; } if (!busy) lab = '';
       if (busy) { ring.push({ i: t, d: grab() }); if (ring.length > 12) ring.shift(); } else ring.length = 0;
       // 相手の振り：着弾の瞬間（a.T）を 0 とする
-      if (need.has('eswing') && eWin && a.T - S.gt <= 1 / 60 && !at.eswing) { at.eswing = t; }
+      if (need.has('eswing') && eWin && a.T - S.gt <= 1 / 60 && !at.eswing) { at.eswing = t; const c = L.enemy.chest(new L.THREE.Vector3()).project(L.camera), h = L.hero.chest(new L.THREE.Vector3()).project(L.camera); px.eswing = [((c.x + h.x) / 2 + 1) / 2 * 390, (1 - (c.y + h.y) / 2) / 2 * 844]; }   // 相手の振り：二人の胸の間
       for (const e of ev) {
         if (e.type === 'parry' && need.has('parry') && !at.parry) { at.parry = t; px.parry = pxOf(); }
         if (e.type === 'perfect' && need.has('perfect') && !at.perfect) { at.perfect = t; px.perfect = pxOf(); }
