@@ -113,6 +113,8 @@ export function buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period }) {
 }
 
 // 海（S5 の材質）を作る。P2（docs/128 §11）：ほかのステージの殻の入れ替え（前の遊びが海沿いの道を走って出ていく）でも同じ海を使うので、作る所だけを外へ出した。S5 の作りは前と同じ
+// 嵐の朝の光（殻の道、docs/128 §16）：円盤は出さない。日の方角の地平に、雲の切れ目からにじむ鈍い光（横に広く、上へ早く消える。雲の濃淡でむらを付ける）
+export const RIDE_GLOW_GLSL = 'vec3 rideGlow(vec3 d, vec3 sd){ vec2 a = normalize(vec2(d.x, d.z) + 1e-5), b = normalize(vec2(sd.x, sd.z) + 1e-5); float az = acos(clamp(dot(a, b), -1.0, 1.0)); float h = exp(-pow(az / 0.75, 2.0)) * exp(-max(d.y - 0.01, 0.0) / 0.16); float gap = 0.55 + 0.45 * sin(az * 9.0 + d.y * 40.0) * sin(az * 4.0 - 1.3); return vec3(0.95, 0.93, 0.88) * h * mix(0.55, 1.0, gap); }';
 export function makeSea(o = {}) {   // o.fine：道の近くの格子を細かく（殻の入れ替えの道で、昼の光の下で波の面が三角に見えた。S5 は前のまま）
   const uni = (extra) => Object.assign({}, U, extra || {});
   // カメラの周りの格子（近くは細かく、遠くは粗く）。壁の内側（|x|<6）は道の下＝描かない。波は世界の座標で動く
@@ -146,9 +148,10 @@ export function makeSea(o = {}) {   // o.fine：道の近くの格子を細か�
         ${GLSL_SKY}
         #ifndef STAGE5
         uniform vec4 uS5, uS5b;   // S5 の外で作る時（docs/128 §11）は、嵐の濃さ等をこの材質の uniform で持つ
-        uniform vec3 uSunCol; uniform sampler2D uRideSky; uniform float uRideOp, uRideDawn; uniform vec3 uRideNavy;   // 殻の道（docs/128 §15）：映る空も道の上の空（行き先の空の絵）に従わせる
-        vec3 rideSky(vec3 d){ d = normalize(d); vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5); vec3 c = pow(texture2D(uRideSky, uv).rgb, vec3(2.2)) * 4.0;
-          float k = clamp(uRideDawn * 3.1 - max(d.y, 0.0) * 1.4, 0.0, 1.0); return mix(uRideNavy, c, k); }
+        uniform vec3 uSunCol; uniform sampler2D uRideSky; uniform float uRideOp, uRideDawn, uRideGlow, uRideHasMap; uniform vec3 uRideNavy;
+        ${RIDE_GLOW_GLSL}   // 殻の道（docs/128 §15）：映る空も道の上の空（行き先の空の絵）に従わせる
+        vec3 rideSky(vec3 d){ d = normalize(d); vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5); vec3 c = uRideHasMap > 0.5 ? pow(texture2D(uRideSky, uv).rgb, vec3(2.2)) * 4.0 : uRideNavy;
+          float k = clamp(uRideDawn * 3.1 - max(d.y, 0.0) * 1.4, 0.0, 1.0); return mix(uRideNavy, c, k) + rideGlow(d, uSunDir) * uRideGlow * uRideDawn * 1.6; }   // 海に落ちる鈍い光の帯（にじみの映り。波で縦に伸びる）
         #endif
         ${GLSL_FOG}
         void main(){
