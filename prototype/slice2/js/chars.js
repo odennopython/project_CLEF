@@ -12,8 +12,11 @@ import { rivalName } from './rival_motion.js';   // 相手 3 人の動き（docs
 import { buildNagiCached } from './cache.js';
 import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
-import { Poncho, wearSpec, trimOf } from './wear.js';   // 装い（docs/116）：合羽（ポンチョ）と組の表
+import { Poncho, wearSpec, trimOf, WEAR_ON } from './wear.js';   // 装い（docs/116）：合羽（ポンチョ）と組の表
 import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs/99）：見本の MToon・元の絵・VRM の揺れ物のまま描く。?look=old で前の作り替え（nagi.js）
+import { step as budgetStep } from './budget.js';
+import { combineSkeletonsAsync } from './vrm_combine.js';
+import { skipTexPlugin, SKIPTEX } from './vrm_skiptex.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ?orig=1：主人公をオリジナルの人物（tools/charbuild でコードから作った VRM 1.0、docs/95）に替える。既定は今の見本のまま（既定にする案はオーナーの判定で取り下げ、docs/95 §12）
@@ -295,6 +298,8 @@ export async function makeChar(o) {
       say({ who, p: 0, state: ui ? 'mirror' : tr ? 'retry' : 'fetch', url: urls[ui] });
       try {
         const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p));
+        if (SKIPTEX.on && !OLD_LOOK && !(o.role === 'hero' && ORIG)) { const rk = o.role === 'hero' ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'); let man = null; try { man = await (await fetch('assets/vrm/tex/' + VRM_OF(rk) + '/tex.json')).json(); } catch (e) { man = null; }
+          loader.register(skipTexPlugin(man, WEAR_ON ? /Tops|Bottoms/i : null)); }   // docs/127：後で KTX2 に差し替える元の絵は読まない（vrm_skiptex.js）
         const gltf = await Promise.race([loader.loadAsync(urls[ui], (e) => { if (e && e.total) say({ who, p: e.loaded / e.total, state: 'fetch', url: urls[ui] }); }), new Promise((_, rej) => setTimeout(() => rej(new Error('70 秒で読み込めなかった')), 70000))]);
         if (!gltf.userData.vrm) throw new Error('VRM ではない');
         const C = await makeVRMChar(o, gltf); say({ who, p: 1, state: 'done', url: urls[ui] }); return C;
@@ -457,9 +462,11 @@ function hookLooks() {
 const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
 
 async function makeVRMChar(o, gltf) {
-  const SLICE = !!o.hidden && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
+  const HERO_W = !/[?&]perf=0\b/.test(location.search);
+  const INFRAME = (() => { try { return window.parent !== window; } catch (e) { return true; } })();   // 殻（shell.html、docs/128 §9）の中：前の遊びと同じ糸を使うので、主人公も区切って作る（P2 の頼み）
+  const SLICE = (!!o.hidden || INFRAME) && !/[?&]perf=0\b/.test(location.search), brk = () => (SLICE ? budgetStep() : null);   // 1 コマの予算（budget.js、既定 5ms）を越えたら次のコマへ   // docs/127 P1：先に作る相手は、組み立ての大きな手順の間でコマへ戻す（何コマかに散らす。作る物は同じ）
   const { parent, atlas = 2048 } = o, hero = o.role === 'hero', role = hero ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'), RV = hero ? null : RIVALS[role];
-  await brk(); const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); VRMUtils.combineSkeletons(vrm.scene); await brk();   // GLTF の解き → 骨の束ね → 組み立ての間でもコマへ戻す（docs/127）
+  await brk(); const vrm = gltf.userData.vrm; VRMUtils.rotateVRM0(vrm); if (SLICE) await combineSkeletonsAsync(vrm.scene, brk); else VRMUtils.combineSkeletons(vrm.scene); await brk();   // 先に作る相手は骨の束ねも予算で区切る（vrm_combine.js＝元と同じ手順）   // GLTF の解き → 骨の束ね → 組み立ての間でもコマへ戻す（docs/127）
   const v0 = vrm.meta && vrm.meta.metaVersion === '0';
   const root = new THREE.Group(), mir = new THREE.Group(), mv = new THREE.Group(), rr = new THREE.Group(); rr.rotation.y = Math.PI / 2;
   root.add(mir); mir.add(mv); mv.add(rr); parent.add(root); rr.add(vrm.scene); if (o.hidden) root.visible = false; root.updateMatrixWorld(true);   // hidden：次の相手を先に作る時は描かない（絵を GPU へ送らない）
@@ -517,7 +524,7 @@ async function makeVRMChar(o, gltf) {
   }
   // 合羽（wear.js）：mir の下に置く＝左右の反転は three が面の向きごと扱う。粒は mir の局所の座標で動かす（足元の動きは慣性として渡す）
   let poncho = null; const pF = { inv: new THREE.Matrix4(), wind: [0, 0, 0], down: [0, -1, 0], shift: [0, 0, 0], k: 1, low: false }, pLast = V(), _pv = V();
-  if (nat && nat.wear) { poncho = new Poncho({ s, R: rest, m: nat.wear.m, restM, bones: rawB, cm, hair: nat.wear.hair, spec: nat.wearSpec, still: !!(RV && RV.still), floor: 0.035 * s, slice: !!o.hidden }); mir.add(poncho.group); pLast.copy(root.position); }   // slice：先に作る相手の合羽の絵は何コマかに分けて描く（poncho.ready。docs/127）
+  if (nat && nat.wear) { poncho = new Poncho({ s, R: rest, m: nat.wear.m, restM, bones: rawB, cm, hair: nat.wear.hair, spec: nat.wearSpec, still: !!(RV && RV.still), floor: 0.035 * s, slice: !!o.hidden || (hero && HERO_W) }); mir.add(poncho.group); pLast.copy(root.position); }   // slice：先に作る相手の合羽の絵は何コマかに分けて描く（poncho.ready。docs/127）
   await brk(); const pBaked = poncho ? nat.wearProxy(poncho) : false; await brk(); let pMir = false, pOff = false;   // 代役（映り込み・囲みの待ち手）には合羽を焼き込む：その間は布を描かない・計算しない（描画を足さない。docs/116 §4.3）
   const pVis = () => { if (!poncho) return; const off = pBaked && (pMir || !!C.standOn); poncho.group.visible = !off; poncho.line.visible = !pMir && !C.standOn; if (off && !pMir) pOff = true; };
   const ponchoStep = (dt) => { if (pBaked && C.standOn) return; if (pOff) { pOff = false; poncho.reset(); pLast.copy(root.position); }
@@ -606,9 +613,11 @@ async function makeVRMChar(o, gltf) {
   C.poncho = poncho; C.setTrim = (lv, slice) => { const t = trimOf(lv); C.trimLv = t[0]; if (poncho && hero) { poncho.setTrim(t[1], t[2], slice ? { slice: true } : undefined); nat.wearLook(poncho); } return t; };   // 主人公の合羽の縁の色（Lv の節目。成長の担当が呼ぶ。docs/110 §4・docs/116）
   C.nat = nat; C.cache = built.info.cache; C.buildMs = built.info.buildMs; C.rv = RV ? RV.label : 'ナギ';
   if (!hero) { attachLook(C, { own, rr, H, rest, s, parent, cm, frames, staff: { tip: tipL, back: backL } }); hookLooks(); }
-  else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf()); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
+  else if (poncho) { try { const R = window.RIDE, lvOf = (d) => (R.meta && R.meta.lv ? R.meta.lv() : d && d.lv) || 1; C.setTrim(lvOf(), HERO_W); if (R.bus) R.bus.on('meta:lv', (d) => { if (!C.disposed) C.setTrim(lvOf(d), true); });   /* 遊びの途中：新しい縁は何コマかに分けて描く（docs/127） */ } catch (e) { /* 成長がまだ無くても動く */ } }   // 主人公の縁：今の Lv で付け、Lv が上がったら付け直す（成長の担当の R.meta、出来事 meta:lv）
   C.play('ride', { loop: true });
-  for (let i = 0; i < 40; i++) { if (i && !(i % 5)) await brk(); C.update(1 / 60); }
+  for (let i = 0; i < 40; i++) { if (i) await brk(); C.update(1 / 60); }
+  if (hero && poncho && poncho.pending) await poncho.pending;
+  if (nat && nat.info && nat.info.wear && nat.info.wear.ready) await nat.info.wear.ready;   // 下の服の絵（Worker）を描き終えてから返す（docs/127）   // docs/127：主人公の合羽の絵は読み込みの中で Worker に描かせ、ほかの読み込みと並べて待つ（描き終えてから返す＝見た目は同じ）
   return C;
 }
 

@@ -15,13 +15,13 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   const sync = await p.evaluate(() => (function __phSync() { const a = performance.now(); while (performance.now() - a < 3); return a; })());
   const mk = (k) => p.evaluate((k) => window.__pf.m(k), k);
   await mk('open'); if (!await clickText(p, '鍛冶場', '.kz-home')) await p.evaluate(() => window.RIDE.forge.openForge()); await p.waitForTimeout(3000);
-  for (const [k, re] of [['one', '一振り'], ['ten', '十振り']]) {
+  for (const [k, re] of [['one', '一振り|1 回打つ'], ['ten', '十振り|10 回打つ']]) {
     await mk(k); if (!await clickText(p, re, '.kz-sheet:not(.out)')) { console.error('打つボタンが無い', re); continue; }
     let res = false; for (let i = 0; i < 120 && !res; i++) { await p.waitForTimeout(500); res = await p.evaluate(() => !!document.querySelector('.kz-show .res')); if (!res && i > 40) await p.evaluate(() => { const e = document.querySelector('.kz-show'); if (e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.click(); } }); }
     await mk(k + ':res'); await p.waitForTimeout(1500);
     await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-show .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); b.click(); } });
     await p.waitForTimeout(2500); }
-  await mk('end');
+  await mk('end'); console.error('cardStat', JSON.stringify(await p.evaluate(() => window.RIDE.forge.cardStat)));
   const { profile } = await cdp.send('Profiler.stop'); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const P = await p.evaluate(() => window.__pf);
   // 標本で長い仕事の中身

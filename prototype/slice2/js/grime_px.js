@@ -35,3 +35,45 @@ export function grimePx(D, TWp, THp, H0, py, s, k, sd, row, col, hy, y0 = 0, y1 
         r += (l - r) * 0.28 * pk; g += (l - g) * 0.28 * pk; b += (l - b) * 0.28 * pk; if (wv > 0.6) { const cut = Math.min(1, (wv - 0.6) / 0.08) * 0.75 * pk; r += (52 - r) * cut; g += (48 - g) * cut; b += (52 - b) * cut; } }
       D[o] = r < 0 ? 0 : r > 255 ? 255 : r; D[o + 1] = g < 0 ? 0 : g > 255 ? 255 : g; D[o + 2] = b < 0 ? 0 : b > 255 ? 255 : b; } }
 }
+
+// 下の服の絵の画素（wear.js の paintSuit0 から抜き出した。docs/127：Worker でも同じ関数で描く＝画素は同じ）。D：RGBA（N×N）、uvA：UV（2 個ずつ）、R：骨の静止の位置（x・y・z）
+export function gNoise3(seed) { const P = new Float32Array(4096), r = gRng(seed); for (let i = 0; i < 4096; i++) P[i] = r(); const hv = (x, y, z) => P[(Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & 4095];
+  return (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), fx = x - i, fy = y - j, fz = z - k, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), sz = fz * fz * (3 - 2 * fz), l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(hv(i, j, k), hv(i + 1, j, k), sx), l(hv(i, j + 1, k), hv(i + 1, j + 1, k), sx), sy), l(l(hv(i, j, k + 1), hv(i + 1, j, k + 1), sx), l(hv(i, j + 1, k + 1), hv(i + 1, j + 1, k + 1), sx), sy), sz); }; }
+export function suitPx(D, N, uvA, idx, P, R, s, legG, bodyK, gk, gkey, GRIME) {
+  const done = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) { D[i * 4] = 200; D[i * 4 + 3] = 255; }
+  const shX = Math.abs(R.leftUpperArm.x), elX = Math.abs(R.leftLowerArm.x), wrX = Math.abs(R.leftHand.x), armY = R.leftUpperArm.y, hipY = R.hips.y, kY = R.leftLowerLeg.y, ankY = R.leftFoot.y, neckY = R.neck.y, armZ = R.leftLowerArm.z, legX = Math.abs(R.leftLowerLeg.x), legZ = R.leftLowerLeg.z;
+  const obi0 = hipY + 0.07 * s, obi1 = hipY + 0.165 * s, out = [0, 0, 0], gN = gNoise3(gHash('grime:' + gkey));
+  const zone = (x, y, z) => { const ax = Math.abs(x); let L = 200, g = 0, b = 0, gt = 0;
+    if (ax > shX + 0.03 * s && y > armY - 0.14 * s) {   // 腕：手甲（肘の先から手首）。紐は肘の下と手首
+      const u = (ax - elX) / (wrX - elX); if (u > 0.1) { g = 255; L = 196; if ((u > 0.9 && u < 0.94) || (u > 0.13 && u < 0.165)) { b = 255; g = 0; L = 215; } else if (y > armY && Math.abs(z - armZ) < 0.005 * s && Math.floor(u * 22) % 2) L = 110; } else if (u > 0.07) L = 150; }   /* 紐は肘の下と手首（帯の色）。甲の側に縫い目の点線 */
+    else if (y < hipY - 0.06 * s) {   // 脚：脚絆（膝の下から足首）。紐は上と下
+      const t = (y - ankY) / (kY - ankY); if (t < 0.9) { g = legG; gt = 1; L = 196; if ((t > 0.81 && t < 0.84) || (t > 0.745 && t < 0.775) || (t > 0.07 && t < 0.1)) { b = 255; g = 0; L = 215; } else if (z > legZ && Math.abs(ax - legX) < 0.005 * s && Math.floor(t * 26) % 2) L = 110; } else if (t < 0.93) L = 150; }   /* 巻いた紐（上に二巻き、足首に一巻き。帯の色）。脛の前に縫い目の点線 */
+    else {   // 胴：帯と衿（左の身頃が上＝右前）
+      if (y > obi0 && y < obi1) { b = 255; L = Math.abs(y - (obi0 + obi1) / 2) < 0.006 * s ? 150 : 215; }
+      else if (z > 0 && y >= obi1 && ax < shX) { const t = (neckY + 0.02 * s - y) / (neckY + 0.02 * s - obi1), xa = 0.05 * s - t * 0.17 * s, xb = -0.05 * s + t * 0.17 * s, w = 0.016 * s;
+        if (Math.abs(x - xa) < w || (Math.abs(x - xb) < w && x < xa)) { b = 255; L = 215; } else if (x < xa + w * 1.6 && x > xa) L = 160; }
+      if (y <= obi0 && y > obi0 - 0.008 * s) L = 150; }
+    if (!g && !b && !gt) L *= bodyK;
+    if (GRIME && gk > 0) {   // 使い込んだ跡（docs/121 A-18）：明るさ（R）だけで付ける。擦れ＝色が抜けて明るく、泥と手垢＝暗く、肩＝褪せて明るく。形は体の位置の 3 次元ノイズ
+      const n1 = gN(x * 9 / s, y * 9 / s, z * 9 / s), n2 = gN(x * 23 / s + 31, y * 23 / s, z * 23 / s), ny = (y - ankY) / (kY - ankY);
+      let f = 1 + (n1 - 0.5) * 0.12 * gk + (n2 - 0.5) * 0.06 * gk;   // 色むら
+      const knee = Math.exp(-Math.pow((y - kY) / (0.07 * s), 2)) * (z > legZ ? 1 : 0.35), elb = ax > shX ? Math.exp(-Math.pow((ax - elX) / (0.055 * s), 2)) * (z < armZ ? 1 : 0.45) : 0;
+      f *= 1 + (knee * 1.5 + elb) * (0.22 + 0.45 * n2) * gk;   // 膝・肘の擦れ（膝は前、肘は後ろ）
+      if (y < hipY) { const nm = gN(x * 15 / s + 7, y * 15 / s, z * 15 / s), patch = Math.max(0, Math.min(1, (nm - 0.4) / 0.2)) * Math.exp(-Math.max(0, ny) / 0.75), dust = Math.exp(-Math.max(0, ny) / 0.45);
+        f *= 1 - Math.min(0.72, patch * 0.7 + dust * 0.42 * (0.4 + n1)) * gk; }   // 脛の泥（斑の塊、足首から脛の中ほどまで）と、足首ほど濃い土ぼこり
+      if (ax > shX) f *= 1 - Math.exp(-Math.pow((ax - wrX) / (0.03 * s), 2)) * (0.2 + 0.5 * n2) * 0.35 * gk;   // 手首の手垢
+      if (y > armY - 0.06 * s) f *= 1 + Math.max(0, n1 - 0.35) * 0.18 * gk;   // 肩の褪せ
+      L = Math.min(255, L * f);
+      if (b > 0) { const wb = gN(x * 40 / s + 5, y * 40 / s, z * 40 / s); b = Math.round(b * (1 - 0.2 * gk) * (wb > 0.62 ? 1 - Math.min(1, (wb - 0.62) / 0.08) * 0.8 * gk : 1)); }   // A-18b：紐（差し色）は色の混ぜを弱め（彩度が落ちる）、擦れで所々欠ける
+    }
+    out[0] = L; out[1] = g; out[2] = b; return out; };
+  for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+    const ax = uvA[a * 2] * N, ay = uvA[a * 2 + 1] * N, bx = uvA[b * 2] * N, by = uvA[b * 2 + 1] * N, cx2 = uvA[c * 2] * N, cy2 = uvA[c * 2 + 1] * N, den = (by - cy2) * (ax - cx2) + (cx2 - bx) * (ay - cy2); if (Math.abs(den) < 1e-9) continue;
+    const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx2)) - 1), x1 = Math.min(N - 1, Math.ceil(Math.max(ax, bx, cx2)) + 1), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy2)) - 1), y1 = Math.min(N - 1, Math.ceil(Math.max(ay, by, cy2)) + 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const px = x + 0.5, py = y + 0.5; let wa = ((by - cy2) * (px - cx2) + (cx2 - bx) * (py - cy2)) / den, wb = ((cy2 - ay) * (px - cx2) + (ax - cx2) * (py - cy2)) / den, wc = 1 - wa - wb;
+      const inside = wa >= 0 && wb >= 0 && wc >= 0; if (!inside && (done[y * N + x] || Math.min(wa, wb, wc) < -0.6)) continue;   // 縁の外へ少しはみ出して塗る（縮小の時に地の色がにじまない）
+      const o = zone(P[a * 3] * wa + P[b * 3] * wb + P[c * 3] * wc, P[a * 3 + 1] * wa + P[b * 3 + 1] * wb + P[c * 3 + 1] * wc, P[a * 3 + 2] * wa + P[b * 3 + 2] * wb + P[c * 3 + 2] * wc), k = (y * N + x) * 4;
+      D[k] = o[0]; D[k + 1] = o[1]; D[k + 2] = o[2]; if (inside) done[y * N + x] = 1; } }
+}

@@ -12,6 +12,7 @@ import { ENV, outlineOf, SHARED } from './shade.js';
 import { loft } from './nagi.js';
 import { lineHull, loadHullBake } from './lod.js';
 import { WEAR_ON, wearPrep, paintSuit, wearSpec } from './wear.js';   // 装い（docs/116）：下の服（体の肌を上衣の材質で描く）と合羽
+import { step as budgetStep } from './budget.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null;
@@ -162,10 +163,10 @@ function cullHiddenSkin(vrm) {   // nagi.js の「服の下に隠れて見えな
   return cut;
 }
 // 線（MToon の背面の殻）を簡略化した別の形で描く（lod.js の lineHull。本体は元の細かさのまま）。線は「裏返して膨らませた殻」なので細かさは要らない。三角形：B の線 26k→約 8k
-function hullOutlines(vrm, s, keep, bake) {
+async function hullOutlines(vrm, s, keep, bake, brk = () => null) {   // brk：先に作る相手は殻ごとにコマへ戻す（docs/127）
   const list = []; vrm.scene.traverse((o) => { if (!o.isSkinnedMesh) return; const ol = Array.isArray(o.material) && o.material.length === 2 && o.material[1].isOutline; if (ol || (o.geometry.index.count / 3 > 1500 && !(o.geometry.morphAttributes.position || []).length)) list.push(o); });
   let before = 0, after = 0, proxy = 0;
-  for (const o of list) { const g = o.geometry, ol = Array.isArray(o.material) && o.material.length === 2, mm = ol ? o.material[0] : o.material;
+  for (const o of list) { await brk(); const g = o.geometry, ol = Array.isArray(o.material) && o.material.length === 2, mm = ol ? o.material[0] : o.material;
     const hg = lineHull(g, { bake, body: true, sample: () => [255, 255, 255, 255], white: [0, 0], keep, maxErr: 0.006 * s, pad: 0, flip: 0.9, wPen: 3e-6 * s * s, cPen: 6e-6 * s * s, uvPen: 1e-3 * s * s });
     const mk = (mat, tag) => { const m = new THREE.SkinnedMesh(hg, mat); m.bind(o.skeleton, o.bindMatrix); m.frustumCulled = false; m.renderOrder = o.renderOrder; m.name = o.name + '_' + tag; m.userData[tag] = o;
       if (o.morphTargetInfluences) { m.morphTargetInfluences = o.morphTargetInfluences; m.morphTargetDictionary = o.morphTargetDictionary; } o.parent.add(m); return m; };
@@ -301,10 +302,10 @@ async function buildGear(vrm, root, rig, opt, cm, brk = () => null) {   // brk�
   await brk(); const WP = opt.wear ? wearPrep({ parts, R, s }) : null;
   if (WP) { const { body, tops, bots } = WP; body.idx = WP.keep; body.m.geometry = withIndex(body.m.geometry, WP.keep, body.m.material); tops.idx = WP.suit; tops.m.geometry = withIndex(tops.m.geometry, WP.suit, tops.m.material); tops.kind = 0;
     if (bots) { bots.m.removeFromParent(); bots.idx = []; parts.splice(parts.indexOf(bots), 1); const k = prims.indexOf(bots.m); if (k > 0) prims.splice(k, 1); }
-    await brk(); const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s, 512, opt.legG == null ? 255 : opt.legG, opt.bodyK || 1, opt.grime || 0.55, opt.grime ? 'hero' : 'rival'), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true;
+    await brk(); const cv = paintSuit(body.m.geometry.attributes.uv, WP.suit, body.mpos, R, s, 512, opt.legG == null ? 255 : opt.legG, opt.bodyK || 1, opt.grime || 0.55, opt.grime ? 'hero' : 'rival', !!opt.slice), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.NoColorSpace; tx.anisotropy = 4; tx.needsUpdate = true; if (cv._ready) { tx.userData.ready = cv._ready.then(() => { tx.needsUpdate = true; }); }   /* 下の服の絵を Worker で描く時は、描き終えてから GPU へ（docs/127） */
     for (const m of (Array.isArray(tops.m.material) ? tops.m.material : [tops.m.material])) { m.userData.nlWear = true; m.map = tx; m.shadeMultiplyTexture = tx; for (const k of ['normalMap', 'emissiveMap', 'matcapTexture', 'rimMultiplyTexture', 'shadingShiftTexture', 'uvAnimationMaskTexture']) if (m[k]) m[k] = null;
       const u = m.uniforms || {}; for (const k of ['litFactor', 'shadeColorFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(1, 1, 1); for (const k of ['emissive', 'parametricRimColorFactor', 'matcapFactor']) if (u[k] && u[k].value && u[k].value.setRGB) u[k].value.setRGB(0, 0, 0); m.alphaTest = 0; m.needsUpdate = true; }
-    info.wear = { m: WP.m, suitTris: WP.suit.length / 3, tex: tx, hair: parts.filter((p) => p.kind === 3).map((p) => p.mpos) }; }
+    info.wear = { ready: tx.userData.ready || null, m: WP.m, suitTris: WP.suit.length / 3, tex: tx, hair: parts.filter((p) => p.kind === 3).map((p) => p.mpos) }; }
   await brk(); if (opt.prep) opt.prep({ parts, R, s, info }); await brk();
   if (!opt.noKatana) { // 刀：右手（nagi.js と同じ形・位置）
     const hp = R.rightHand.clone().add(V(-0.072 * s, -0.03 * s, 0.012 * s)), q = qTo(V(0, 1, 0), V(0, 0, 1)), rings = [], N = 14, Lb = 0.74 * s;
@@ -340,10 +341,10 @@ export async function buildNative(vrm, rr, rig, o) {
   const t0 = performance.now(), { key, role, own, cm, RV, hero } = o;
   await loadHullBake(key);   // 焼いた線の殻（docs/121 A-17。無ければ起動の中で作る）
   const WR = WEAR_ON && o.wear !== false, sp0 = WR ? wearSpec(hero ? 'hero' : role, null) : null;
-  const brk = () => (o.slice ? new Promise((r) => setTimeout(r, 0)) : null);   // docs/127 P1：先に作る相手は、大きな手順の間でコマへ戻す
-  await brk(); const gear = await buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1 } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR }), cm, brk);
+  const brk = () => (o.slice ? budgetStep() : null);   // docs/127 P1：先に作る相手は、大きな手順の間でコマへ戻す
+  await brk(); const gear = await buildGear(vrm, rr, rig, hero ? { wear: WR, legG: sp0 ? sp0.legG : null, bodyK: sp0 ? sp0.bodyK : 1, grime: 1, slice: !!o.slice } : Object.assign({ noKatana: true }, RV.opt, { paint: null, shells: null, wear: WR, slice: !!o.slice }), cm, brk);
   const WOK = !!gear.info.wear, sp = WOK ? sp0 : null;
-  await brk(); const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
+  await brk(); const mg = mergePrims(vrm), cut = cullHiddenSkin(vrm), th = performance.now(), hl = o.hull === false ? null : await hullOutlines(vrm, rig.s, o.hullKeep || 0.3, key, brk); await brk(); const hullMs = Math.round(performance.now() - th), mirM = hl ? mirrorProxy(vrm, cm) : null; let standM = mirM && !WOK ? standProxy(mirM, rig.s) : null, capeV0 = -1;   // 合羽を着る人の待ち手の代役は、合羽を焼き込んでから作る（wearProxy）   // 主人公も作る（雨の夜の映り込みは、にじむので 3k の代役で足りる。docs/78 §58：S4 の上限越えの元）
   await brk(); const tx = RENDERER ? await loadTexShared(key, vrm, { drop: o.low ? 1 : 0, lean: o.lean, skip: WOK ? /Tops|Bottoms/i : null }) : { tex: [], bytes: 0 };
   const NU = nativeUniforms(own), mats = [];
   vrm.scene.traverse((x) => { if (!x.isSkinnedMesh) return; for (const m of (Array.isArray(x.material) ? x.material : [x.material])) { patchMat(m, NU); mats.push(m); } });

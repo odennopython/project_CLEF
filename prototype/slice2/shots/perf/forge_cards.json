@@ -1,0 +1,102 @@
+{
+ "q": "",
+ "cpu": 4,
+ "raf": {
+  "n": 1053,
+  "med": 16.7,
+  "p95": 33.4,
+  "p99": 83.3,
+  "max": 450
+ },
+ "long": {
+  "n50": 9,
+  "n100": 2,
+  "max": 143,
+  "sum": 672
+ },
+ "list": [
+  {
+   "at": "open",
+   "ms": 143,
+   "top": [
+    "build ← build:145@audio.js ← A.unlock:698@audio.js ← first:719@audio.js ×33",
+    "sheet ← sheet:81@forge.js ← openForge:306@forge.js ← onOpen:917@forge.js ×13",
+    "draw ← draw:320@forge.js ← openForge:306@forge.js ← onOpen:917@forge.js ×8",
+    "hearth ← hearth:231@forge.js ← paint:319@forge.js ← draw:320@forge.js ×8"
+   ]
+  },
+  {
+   "at": "open",
+   "ms": 109,
+   "top": [
+    "anon ← anon:136@audio.js ×50"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 80,
+   "top": [
+    "translate ← anvil3:515@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×2"
+   ]
+  },
+  {
+   "at": "one:res",
+   "ms": 69,
+   "top": [
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×2",
+    "addColorStop ← metalG:313@swords.js ← drawSword:314@swords.js ← reveal2:560@forge.js ×1",
+    "moveTo ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "requestAnimationFrame ← frame:413@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 58,
+   "top": [
+    "(garbage collector) ×9",
+    "getPropertyValue ← meiDraw:669@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×4",
+    "drawSword ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×2",
+    "W ← W:318@swords.js ← drawSword:314@swords.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "draw ← draw:320@forge.js ← onT:338@forge.js ← anon:11@core.js ×10",
+    "show ← show:397@forge.js ← buy:60@forge.js ← go:335@forge.js ×4",
+    "anon ← anon:226@home.js ← drawEnts:225@home.js ← L._refresh:233@home.js ×2",
+    "click ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "(garbage collector) ×15",
+    "requestAnimationFrame ← spTick:67@home.js ×1",
+    "fillRect ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1",
+    "drawImage ← glowAt:494@forge.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "open",
+   "ms": 52,
+   "top": [
+    "(garbage collector) ×16",
+    "hearth ← hearth:231@forge.js ← paint:319@forge.js ← anon:337@forge.js ×2",
+    "hrand ← hrand:379@forge.js ← tools:266@forge.js ← hearth:231@forge.js ×2",
+    "clearRect ← hearth:231@forge.js ← paint:319@forge.js ← anon:337@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 52,
+   "top": [
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×2",
+    "clip ← anvil3:515@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×1"
+   ]
+  }
+ ],
+ "errs": []
+}

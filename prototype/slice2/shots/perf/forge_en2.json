@@ -1,0 +1,161 @@
+{
+ "q": "",
+ "cpu": 4,
+ "raf": {
+  "n": 1035,
+  "med": 16.7,
+  "p95": 50,
+  "p99": 83.2,
+  "max": 233.4
+ },
+ "long": {
+  "n50": 15,
+  "n100": 3,
+  "max": 145,
+  "sum": 1040
+ },
+ "list": [
+  {
+   "at": "ten",
+   "ms": 145,
+   "top": [
+    "face ← face:836@forge.js ← cards:835@forge.js ← overlay:850@forge.js ×4",
+    "drawSword ← drawSword:314@swords.js ← anon:840@forge.js ← cvs:100@forge.js ×4",
+    "P0 ← P0:317@swords.js ← drawSword:314@swords.js ← anon:840@forge.js ×3",
+    "overlay ← overlay:850@forge.js ← frame:413@forge.js ×2"
+   ]
+  },
+  {
+   "at": "open",
+   "ms": 120,
+   "top": [
+    "build ← build:145@audio.js ← A.unlock:698@audio.js ← first:719@audio.js ×18",
+    "sheet ← sheet:81@forge.js ← openForge:306@forge.js ← onOpen:909@forge.js ×9",
+    "hearth ← hearth:231@forge.js ← paint:319@forge.js ← draw:320@forge.js ×7",
+    "draw ← draw:320@forge.js ← openForge:306@forge.js ← onOpen:909@forge.js ×6"
+   ]
+  },
+  {
+   "at": "open",
+   "ms": 105,
+   "top": [
+    "anon ← anon:136@audio.js ×59"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 62,
+   "top": [
+    "rgba ← rgba:378@forge.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "createLinearGradient ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "stroke ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 61,
+   "top": [
+    "hexRGB ← hexRGB:376@forge.js ← cmix:377@forge.js ← draw2:583@forge.js ×1",
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1",
+    "fill ← anvil3:515@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×1",
+    "P0 ← P0:317@swords.js ← drawSword:314@swords.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 59,
+   "top": [
+    "save ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1",
+    "drawSword ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "stroke ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 57,
+   "top": [
+    "save ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1",
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1",
+    "rgba ← rgba:378@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×1",
+    "clip ← anvil3:515@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten:res",
+   "ms": 57,
+   "top": [
+    "hrand ← hrand:379@forge.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "P0 ← P0:317@swords.js ← drawSword:314@swords.js ← reveal2:560@forge.js ×1",
+    "drawSword ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "stroke ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 56,
+   "top": [
+    "reveal2 ← reveal2:560@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×2",
+    "getPropertyValue ← meiDraw:669@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×2",
+    "overlay ← overlay:850@forge.js ← frame:413@forge.js ×2",
+    "fill ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten:res",
+   "ms": 56,
+   "top": [
+    "drawSword ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×2",
+    "drawImage ← glowAt:494@forge.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1",
+    "hamonF ← hamonF:283@swords.js ← drawSword:314@swords.js ← reveal2:560@forge.js ×1",
+    "addColorStop ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 54,
+   "top": [
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×2",
+    "anvil3 ← anvil3:515@forge.js ← draw2:583@forge.js ← draw:679@forge.js ×1",
+    "getContext ← glowSpr:492@forge.js ← glowAt:494@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "getContext ← glowSpr:492@forge.js ← glowAt:494@forge.js ← draw2:583@forge.js ×1",
+    "fillRect ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "(garbage collector) ×15",
+    "addColorStop ← drawSword:314@swords.js ← reveal2:560@forge.js ← draw2:583@forge.js ×1"
+   ]
+  },
+  {
+   "at": "one:res",
+   "ms": 51,
+   "top": [
+    "draw ← draw:320@forge.js ← anon:335@forge.js ← end:407@forge.js ×11",
+    "anon ×2",
+    "dispatchEvent ×2",
+    "parseEvaluationResultValue ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "draw2 ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×2",
+    "addColorStop ← draw2:583@forge.js ← draw:679@forge.js ← frame:413@forge.js ×2",
+    "W ← W:318@swords.js ← drawSword:314@swords.js ← draw2:583@forge.js ×1",
+    "draw ← draw:679@forge.js ← frame:413@forge.js ×1"
+   ]
+  }
+ ],
+ "errs": []
+}
