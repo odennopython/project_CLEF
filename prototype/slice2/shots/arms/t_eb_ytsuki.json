@@ -1,0 +1,245 @@
+{
+ "name": "eb_ytsuki",
+ "stage": "3",
+ "set": "3",
+ "foe": "1",
+ "t": {
+  "name": "ytsuki",
+  "wpn": "yari",
+  "T": 1.28,
+  "rel": 1.12,
+  "S": 0.16,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 2.283333333333328,
+  "role": "yari"
+ },
+ "rows": [
+  {
+   "gt": 2.3,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    100,
+    75555
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.4,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    101,
+    75561
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.5,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    103,
+    77304
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.6,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    103,
+    77300
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.7,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    101,
+    77296
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.8,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    101,
+    77296
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.9,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    100,
+    75503
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    100,
+    75503
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.1,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    101,
+    76480
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.2,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    101,
+    76480
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.3,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    101,
+    76480
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.4,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_t",
+   "edge": 0,
+   "info": [
+    109,
+    77143
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.5,
+   "mode": "attack",
+   "act": "ytsuki",
+   "res": "",
+   "anim": "rv_tei_yr_s",
+   "edge": 0,
+   "info": [
+    110,
+    77211
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.567,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    108,
+    82167
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.57,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    108,
+    82143
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.575,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    108,
+    82103
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}
