@@ -543,6 +543,11 @@ void main(){
   if (vSw.y >= 60.0 && vSw.y < 70.0) { float lit = smoothstep(0.0, 0.06, uLit - (vSw.y - 60.0) / 6.4); em *= lit; alb *= mix(0.5, 1.0, lit); }   // 提灯：位相の順に灯る（ステージ2）
 #endif
   if (uFlat > 0.5) { alb = vC * vec3(0.62, 0.60, 0.58); em = 0.0; }
+#ifdef STAGE7
+  // ステージ7（docs/137 ST7 §14）：走る面（瓦の道、|x|≤6.05・高さ −0.075〜0.012）の丸瓦の縞は、遠いほど法線を上へ・色を平均へ寄せる（幾何の縞はミップが効かずモアレになる。14〜42m でなじむ）
+  { float fk = smoothstep(14.0, 42.0, length(vW - cameraPosition)) * (1.0 - step(6.05, abs(vW.x))) * step(-0.075, vW.y) * step(vW.y, 0.012) * (1.0 - step(0.5, vE));
+    n = normalize(mix(n, vec3(0.0, 1.0, 0.0), fk)); alb = mix(alb, vec3(0.20, 0.21, 0.245), fk * 0.75); }
+#endif
   float ao = 1.0; float mirror = 0.0;
 #ifdef DETAIL
   // 寄りに耐えるための細部（世界座標）：筆むら・骨材の粒、壁は雨染み・裾の汚れ・塗りむら・地際の暗がり

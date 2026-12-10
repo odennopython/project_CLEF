@@ -64,11 +64,20 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   const NCOL = Math.round((2 * XL) / 0.32), CW = (2 * XL) / NCOL;
   for (const [za, zb] of segs) { const kseg = 0.9 + 0.18 * r();
     box(-XL, -0.30, zb, XL, -0.06, za, vary(TILE, 0.42 * kseg));   // 平瓦の地（丸瓦の間の溝に見える）
-    for (let c = 0; c < NCOL; c++) { const xc = -XL + (c + 0.5) * CW, hw = CW * 0.27;
-      for (let z = za - ((c * 7) % 5) * 0.4; z > zb + 0.01; ) { const zb2 = Math.max(zb, z - 3.6), k = kseg * (0.86 + 0.26 * r());
-        B.p.quad(P(xc - hw, 0.0, z), P(xc + hw, 0.0, z), P(xc + hw, 0.0, zb2), P(xc - hw, 0.0, zb2), WH, vary(TILE2, k * 0.9));   // 丸瓦の背（月を拾う）
-        B.p.quad(P(xc + hw, -0.06, z), P(xc + hw, -0.06, zb2), P(xc + hw, 0.0, zb2), P(xc + hw, 0.0, z), WH, vary(TILE2, k * 0.85));
-        B.p.quad(P(xc - hw, -0.06, zb2), P(xc - hw, -0.06, z), P(xc - hw, 0.0, z), P(xc - hw, 0.0, zb2), WH, vary(TILE2, k * 0.7));
+    // 丸瓦：断面は丸い背（3 面、頂点ごとの法線で照りが背から溝へなだらかに落ちる）。溝に接する縁は暗く（溝の影）、背は明るく。列ごと・区切りごとに明るさを散らす。
+    //   ところどころ：差し替えの新しい瓦（明るい灰・茶み）、苔（暗い緑）、欠け（丸瓦が無く、平瓦の溝が見える）。統括の判定（縞の板・波板に見える）への直し
+    for (let c = 0; c < NCOL; c++) { const xc = -XL + (c + 0.5) * CW, rw = CW * 0.29, kc = 0.9 + 0.2 * r();
+      for (let z = za - ((c * 7) % 5) * 0.4; z > zb + 0.01; ) { const zb2 = Math.max(zb, z - 3.0), u = r();
+        if (u < 0.02) { box(xc - rw * 0.6, -0.07, zb2 + 0.4, xc + rw * 0.3, -0.035, zb2 + 0.75, vary(TILE2, 0.7)); z = zb2 - 0.03; stat.chips = (stat.chips || 0) + 1; continue; }   // 欠け：割れた破片だけが残る
+        let base = vary(TILE2, kseg * kc * (0.86 + 0.24 * r()));
+        if (u > 0.965) base = [0.42, 0.40, 0.38].map((v) => v * (0.9 + 0.2 * r()));       // 差し替えの新しい瓦（明るい）
+        else if (u > 0.94) base = [0.30, 0.25, 0.21].map((v) => v * (0.9 + 0.2 * r()));   // 古い焼きの違う瓦（茶み）
+        const moss = u > 0.90 && u <= 0.94, mz = moss ? 0.6 + 0.3 * r() : 1;   // 苔：区切りの片端が暗い緑へ
+        const TH = [0, Math.PI / 3, 2 * Math.PI / 3, Math.PI], pt = (t, zz) => P(xc + rw * Math.cos(t), -0.065 + 0.065 * Math.sin(t), zz), nm = (t) => { const nx = Math.cos(t) * 0.065, ny = Math.sin(t) * rw, l = Math.hypot(nx, ny) || 1; return [nx / l, ny / l, 0]; };
+        const shade = (t) => 0.62 + 0.38 * Math.sin(t);   // 縁（溝の側）は暗く、背は明るい
+        const colAt = (t, end) => { const k = shade(t) * (end ? 1.06 : 0.94); const cc = base.map((v) => v * k); return moss && end ? [cc[0] * 0.7, cc[1] * 0.95, cc[2] * 0.62].map((v) => v * mz) : cc; };
+        for (let q = 0; q < 3; q++) { const t0 = TH[q], t1 = TH[q + 1];
+          B.p.quad(pt(t1, z), pt(t0, z), pt(t0, zb2), pt(t1, zb2), WH, [colAt(t1, 1), colAt(t0, 1), colAt(t0, 0), colAt(t1, 0)], 0, [nm(t1), nm(t0), nm(t0), nm(t1)]); }
         stat.tiles++; z = zb2 - 0.03; } }
     // 軒先（路地の側の端）：瓦の小口と鼻隠し
     for (const ze of [za, zb]) { if (ze === Z0 || ze === Z1) continue; const sg = ze === za ? 1 : -1;
@@ -196,8 +205,8 @@ function attachStage7(root, mats, WH, GL) {
   bx(HX - 13, HY + 21.6, HZ - 0.8, HX + 13, HY + 23.2, HZ + 0.8, SIL2);   // 大棟
   for (const s of [-1, 1]) bx(HX + s * 13 - 0.9, HY + 21.6, HZ - 0.9, HX + s * 13 + 0.9, HY + 25.5, HZ + 0.9, SIL2);   // 鴟尾の塊
   // 五重塔（月を背に立つ。道の先の右。docs/137 ST7：塔は影の形で呼ぶ）
-  const TX = 34, TZ = -120, TY = 19;   // 月（方位 6°・高さ 8°）の前に、組 4〜6（丘までの距離 240〜200m）で塔の影が重なる位置（統括の注文：塔は影の形で呼ぶ）
-  bx(TX - 7, TY - 6, TZ - 7, TX + 7, TY + 1, TZ + 7, SIL);   // 基壇
+  const TX = 37, TZ = -120, TY = 25.6;   // 組 4〜6（カメラから約 350m）で相輪と最上層が月（方位 6°・高さ 9.5°・半径 1.55°）の円盤に重なる：x＝350·tan6°、相輪の中ほど＝350·tan9.5°＋カメラ 3m（統括の注文：塔の上の方が月の前）
+  bx(TX - 7, TY - 12, TZ - 7, TX + 7, TY + 1, TZ + 7, SIL); bx(TX - 12, TY - 16, TZ - 12, TX + 12, TY - 9, TZ + 12, [0.02, 0.028, 0.03]);   // 基壇と、塔の立つ高み（森）
   for (let k = 0; k < 5; k++) { const w = 5.2 - k * 0.55, y = TY + 1 + k * 6.2; bx(TX - w * 0.62, y, TZ - w * 0.62, TX + w * 0.62, y + 3.3, TZ + w * 0.62, SIL); hip(TX, TZ, w, w, y + 3.3, y + 5.6, SIL2, 0.05); }
   bx(TX - 0.32, TY + 1 + 5 * 6.2, TZ - 0.32, TX + 0.32, TY + 1 + 5 * 6.2 + 11, TZ + 0.32, [0.10, 0.10, 0.12]);   // 相輪
   for (let k = 0; k < 9; k++) bx(TX - 0.75, TY + 33 + k * 0.95, TZ - 0.75, TX + 0.75, TY + 33.18 + k * 0.95, TZ + 0.75, [0.12, 0.12, 0.14]);   // 九輪

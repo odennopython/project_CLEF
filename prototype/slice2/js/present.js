@@ -51,7 +51,7 @@ export function makePresent(o) {
     if (ev.type === 'modFlash') MD.flashRt = S.rt;
     else if (ev.type === 'modSwap' && e.setLook) { e.setLook(ev.look || 'plain'); e.mrole = MROLE[ev.look] || null; }
     else if (ev.type === 'modRelease') { cam.kick(0.5); cam.fovPunch(2.5); }
-    else if (ev.type === 'modRest') { if (cam.glide) cam.glide(ev.dur); }
+    else if (ev.type === 'modRest') { if (cam.glide) cam.glide(ev.dur, ev.look); }
     else if (ev.type === 'modBeat' && ev.strike) cam.fovPunch(0.5);
     else if (ev.type === 'strike' && ev.name === 'nage') { const a = S.action; if (a) { const gp = V(); if (e.grip) { e.root.updateMatrixWorld(true); e.grip(gp); } else e.chest(gp); MD.proj = { t0: S.gt, dur: a.S, id: a.id, from: ride.worldToLocal(gp) }; } }
     else if (ev.type === 'fightStart' || ev.type === 'defeat') MD.proj = null; });
