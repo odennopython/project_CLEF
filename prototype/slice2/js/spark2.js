@@ -14,7 +14,7 @@ const ADD = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, 
 const CAMSTREAK = (() => { try { return window.RIDE.query.get('camspark') === '1'; } catch (e) { return false; } })();
 export const spark2On = () => { try { return window.RIDE.query.get('spark') !== '0'; } catch (e) { return true; } };
 // 粒の種類（cls）：0 細かい・1 中・2 熱い・3 カメラへ飛ぶ・4 跳ねた子・5 濡れた路面の照り返し。空気抵抗 k と重力 g
-const KG = [[3.2, 9.8], [1.7, 9.8], [0.9, 9.8], [0.8, 9.8], [2.4, 9.8], [0, 0], [0.6, 9.8]];   // 6＝跳ねる粒（路面で何度も跳ねる。オーナー 2026-12-10「ぽんぽんぽんとバウンド」）
+const KG = [[3.2, 9.8], [1.7, 9.8], [0.9, 9.8], [0.8, 9.8], [2.4, 9.8], [0, 0], [0.6, 9.8], [0.05, 9.8]];   /* 7＝跳ねる役（ほぼ空気抵抗なし。弧を読みやすく） */   // 6＝跳ねる粒（路面で何度も跳ねる。オーナー 2026-12-10「ぽんぽんぽんとバウンド」）
 // 強さの段：細かい・中・熱い・カメラへの数、速さの基準、円錐の半角（rad）、白の長さ（細かい・中・熱い。寿命の割合）
 const TIER = {
   //   第 3 回（ops）：遊ぶ距離で前の放射の半分以下だった → 細かい・中を 1.7 倍、速さの基準を 1.3 倍、裾を長く。熱い粒は数を増やさず明るさと筋で
@@ -39,7 +39,7 @@ export function makeSpark2(o) {
       vec3 at(float t, float k, float g){ if (k <= 0.0) return iA.xyz; float f = (1.0 - exp(-k * t)) / k; vec3 p = iA.xyz + iB.xyz * f; p.y -= g * (t - f) / k; if (iC.z > 3.5) p.y = max(p.y, 0.02); return p; }   /* 跳ねた子は路面に着いたら転がる（路面の上を滑って遅くなる） */
       void main(){ float t = uT - iA.w, life = iB.w, cls = iC.z; vS = position.xy; vU = 0.0; vI = 0.0; vH = iC.y; vCls = cls; vSeed = fract(iA.w * 91.7 + iA.x * 13.1 + iA.z * 7.3);
         if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-        float k = cls < 0.5 ? 3.2 : cls < 1.5 ? 1.7 : cls < 2.5 ? 0.9 : cls < 3.5 ? 0.8 : cls < 4.5 ? 2.4 : cls < 5.5 ? 0.0 : 0.6, g = cls < 4.5 || cls > 5.5 ? 9.8 : 0.0;
+        float k = cls < 0.5 ? 3.2 : cls < 1.5 ? 1.7 : cls < 2.5 ? 0.9 : cls < 3.5 ? 0.8 : cls < 4.5 ? 2.4 : cls < 5.5 ? 0.0 : cls < 6.5 ? 0.6 : 0.05, g = cls < 4.5 || cls > 5.5 ? 9.8 : 0.0;
         if (uMir > 0.5 && cls > 4.5 && cls < 5.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         vec3 p = at(t, k, g); vU = t / life; vI = iC.x;
         if (cls > 4.5 && cls < 5.5) {   // 照り返し・跳ねた瞬間の明るみ：路面に寝た丸い光（画面に向けた円）
@@ -84,7 +84,7 @@ export function makeSpark2(o) {
     if (th < 0) return put(o0, v0, t0, life, I, hold, cls, w);
     const pi = put(o0, v0, t0, th, I, hold, cls, w); if (depth > 0) return pi;
     posAt(o0, v0, cls, th, _o); _o.y = GROUND + 0.005; velAt(v0, cls, th, _v); const sp = Math.hypot(_v.x, _v.z), up = Math.abs(_v.y);
-    if ((cls === 1 || cls === 2) && Math.random() < 0.28) { bounce(_o, _v, t0 + th, I, w, Math.min(0.55, 0.12 + 0.5 * th / life), wet); return pi; }   // 大きめの粒の 2〜3 割：路面で 2〜3 回跳ねる
+    if ((cls === 1 || cls === 2) && Math.random() < 0.1) { bounce(_o, _v, t0 + th, I, w, Math.min(0.55, 0.12 + 0.5 * th / life), wet); return pi; }   // 大きめの粒の 2〜3 割：路面で 2〜3 回跳ねる
     const u = th / life, kids = cls === 0 ? (Math.random() < 0.3 ? 2 : 0) : cls === 2 ? 3 : 2, Ik = I * (1.05 - 0.5 * u);   // 細かい粒は 3 割だけ分かれる。熱い粒は 3 本
     for (let j = 0; j < kids; j++) { const an = Math.atan2(_v.z, _v.x) + rnd(-0.6, 0.6); const s = sp * rnd(0.35, 0.75) + rnd(0.3, 1.2), vy = up * rnd(0.25, 0.55) + rnd(0.2, 1.0);
       _w0.set(Math.cos(an) * s, vy, Math.sin(an) * s); const lf = (cls === 2 ? rnd(0.5, 1.0) : cls === 1 ? rnd(0.3, 0.7) : rnd(0.15, 0.35)) * (1.1 - 0.4 * u); put(_o, _w0, t0 + th, lf, Ik * rnd(0.9, 1.2), 0, 4, w * rnd(0.7, 1.0)); S.stat.kids++; }   // 第 3 回：14 コマ目にも転がって見えるよう、子を長く明るく
@@ -98,6 +98,20 @@ export function makeSpark2(o) {
       const h = hitT(_bo, _bv, 6, 2.0); if (h < 0) break; put(_bo, _bv, tt, h, I * (1.3 - 0.2 * b), -T, 6, w * 1.4); S.stat.bounces = (S.stat.bounces || 0) + 1;
       posAt(_bo, _bv, 6, h, _p); velAt(_bv, 6, h, _v); _bo.copy(_p); _bv.copy(_v); tt += h; T = Math.min(0.8, T + 0.16); }
     _bo.y = GROUND + 0.005; _bv.y = 0; _bv.multiplyScalar(0.5); put(_bo, _bv, tt, rnd(0.25, 0.5), I * 0.6, -T, 4, w * 0.9); };   // 最後は転がって消える
+  // 跳ねる役（docs/132 §17、ops の跳ねの 2 回目）：1 回の当たりで 3〜6 粒。周りより一回り大きく、黄から橙。人物から 1〜2 m の画の中へ落ち、
+  //   1 回目の跳ね返りは 0.3〜0.45 m、2 回目・3 回目は 0.38 倍ずつ低く（1 回目から 3 回目の跳ねまで約 0.8 秒）。跳ねるたびに小さく明るみ、冷めて、最後は転がって消える。量ではなく少数の粒の動きで見せる
+  const HOP = { parry: 4, perfect: 6, clang: 3, dull: 0, cut: 4, kill: 6 }, _hp = V(), _hv = V(), _hd = V(); S.hopAt = V(); S.hopD = V(); S.hopT = -9;
+  const hopper = (lp, ax, t0, I, kind) => { const n = HOP[kind] || 0;
+    for (let i = 0; i < n; i++) { _hd.set(ax.x, 0, ax.z); if (_hd.lengthSq() < 1e-4) _hd.set(1, 0, 0); _hd.normalize(); const an = rnd(-0.8, 0.8), cx = Math.cos(an), sx0 = Math.sin(an); _hd.set(_hd.x * cx - _hd.z * sx0, 0, _hd.x * sx0 + _hd.z * cx);
+      const dist = rnd(1.0, 2.0), T1 = rnd(0.30, 0.40), w = rnd(0.045, 0.055);   /* 周りより一回り大きい丸い頭 */ _hp.copy(lp); _hv.set(_hd.x * dist / T1, (GROUND - lp.y + 4.9 * T1 * T1) / T1, _hd.z * dist / T1);
+      let tt = t0 + rnd(0, 0.03), T = 0.04, h = hitT(_hp, _hv, 7, 1.5); if (h < 0) continue;
+      put(_hp, _hv, tt, h, I * 2.2, -T, 7, w); posAt(_hp, _hv, 7, h, _p); _hp.copy(_p); _hp.y = GROUND + 0.01; tt += h; T += 0.1;
+      if (i === 0) { S.hopAt.copy(_hp); S.hopT = tt; S.hopD.copy(_hd); }   // 撮る道具が追う 1 粒（最初の着地の所と時刻）
+      let hgt = rnd(0.3, 0.45), sp = rnd(0.5, 0.9);
+      for (let b = 0; b < 3; b++) { put(_hp, _bz.set(0, 0, 0), tt, 0.07, I * (0.9 - 0.2 * b), -T, 5, 0.04); S.stat.glints++;   // 跳ねた瞬間に小さく明るむ
+        _hv.set(_hd.x * sp, Math.sqrt(19.6 * hgt), _hd.z * sp); h = hitT(_hp, _hv, 7, 2.0); if (h < 0) break;
+        put(_hp, _hv, tt, h, I * (2.1 - 0.35 * b), -T, 7, w); posAt(_hp, _hv, 7, h, _p); _hp.copy(_p); _hp.y = GROUND + 0.01; tt += h; T = Math.min(0.7, T + 0.14); hgt *= 0.38; sp *= 0.6; S.stat.hops = (S.stat.hops || 0) + 1; }
+      put(_hp, _hv.set(_hd.x * sp * 0.6, 0, _hd.z * sp * 0.6), tt, rnd(0.3, 0.5), I * 0.8, -T, 4, w * 0.9); } };   // 最後は転がって消える
   // 円錐の中の向き（axis＝円錐の軸。half＝半角）
   const _a = V(), _b = V(), _c = V(), _d = V(), _cam = V(), _r = V(), _lp = V(), _ax = V(), _dt = V(), _up = V();
   const cone = (ax, half, out) => { _a.set(ax.y, -ax.x, 0.3).cross(ax); if (_a.lengthSq() < 1e-6) _a.set(1, 0, 0); _a.normalize(); _b.crossVectors(ax, _a); const th = half * Math.sqrt(Math.random()), ph = Math.random() * 6.2832;
@@ -117,6 +131,7 @@ export function makeSpark2(o) {
       const pi = one(lp, dirT.multiplyScalar(outC ? s * 0.5 : s), t0, life, outC ? I * 0.7 : I, outC ? 0 : T.hold[c], c, w, wet, 0);   // 円錐の外：遅く・暗く・生まれから冷め始める（重力で弧を描く）
       if (c === 2 && i === 0) S.light = { i: pi, o: lp.clone(), v: dirT.clone(), t0, life: Math.min(life, 0.6), cls: 2 };   // 熱い粒の 1 つ目が飛んだ先を照らす
     }
+    hopper(lp, ax, t0, T.I, kind);   // 跳ねる役
     // カメラの脇をかすめる数粒（画の手前を大きな筋で横切る。主人公を隠さないよう、横へ 1〜1.4 m・上へずらす）
     camera.getWorldPosition(_cam); ride.worldToLocal(_cam); _a.subVectors(_cam, lp); const dist = _a.length(); _a.normalize(); _b.set(-_a.z, 0, _a.x).normalize();
     for (let i = 0; i < (CAMSTREAK ? N[3] : 0); i++) {   // 第 4 回の 3（ops）：カメラへ向かう筋は、弧にしても画面の上では真っ直ぐな線に見えた → 既定でやめる（?camspark=1 で出す）
