@@ -222,6 +222,7 @@ function attachStage7(root, mats, WH, GL) {
   for (let k = 0; k < 9; k++) bx(TX - 0.75, TY + 33 + k * 0.95, TZ - 0.75, TX + 0.75, TY + 33.18 + k * 0.95, TZ + 0.75, [0.12, 0.12, 0.14]);   // 九輪
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(b.e, 1)); g.setIndex(b.i);
+  g.setAttribute('aAnc', new THREE.Float32BufferAttribute(new Float32Array(b.p.length / 3).fill(1e5), 1));   // 高低差：丘は地形で曲げない（据える z を始まりより後ろへ＝高さ 0。ずれる −ref は毎コマ位置で戻す）。曲げると先の道の高さで空へ持ち上がった
   for (const o of root.children) if (o.userData.board && o.geometry && o.geometry.type === 'CylinderGeometry') o.visible = false;   // 描いた遠景の輪（夕の街・山・ビル）は出さない：遠くは甍の海と丘
   const m = new THREE.Mesh(g, mats.p); m.frustumCulled = false; m.userData.board = true; m.userData.cast = false; m.position.set(0, 0, -S7.dist); root.add(m); HILL.mesh = m; HILL.tris = b.i.length / 3;
   attachSteps(root, mats, WH, GL);
@@ -275,7 +276,8 @@ export function stage7Tick(rdt) {
   U.uGndCol.value.copy(GND7); U.uWarmCol.value.copy(WARM7);
   U.uFogDen.value = mix(0.0026, 0.0040, rk); U.uEmis.value = 2.6;
   U.uS7.value.set(mv, S7.night, rk, 0);
-  if (HILL.mesh) HILL.mesh.position.set(0, -2, -(S7.dist - 12));
+  if (HILL.mesh) { const T = R.terrain, on = T && T.on, bY = on && T.hS ? 0.6 * (T.hS(T.total) - T.ref) : 0;   // main.js 749 行：地形のある時、遠景の群れ（boards）を残りの高さ × 0.6 だけ上下させる（S6 の下りの町の影絵のため）。上りの S7 では丘が空へ持ち上がったので打ち消す
+    HILL.mesh.position.set(0, -2 + (on ? T.ref : 0) - bY, -(S7.dist - 12)); }   // 丘は月と塔の構図を保つ（地形の曲げ −ref と群れの上げ下げを打ち消す）
   if (STEPS.mesh && R.terrain) STEPS.mesh.position.z = R.terrain.zs;   // 段の壁：道のりの始まりに付ける
   const EV = L && L.ENV; if (EV) { EV.rimCol.setRGB(1.05, 1.15, 1.55).multiplyScalar(mix(0.45, 1.0, mv)); EV.sunCol.setRGB(0.42, 0.48, 0.70).multiplyScalar(mix(0.5, 1.0, mv)); }   // 人物：月の側の縁に銀（統括の判定：明暗の差を作る）
   const PG = L && L.post && L.post.shotGrade; if (PG) { PG.flare *= 0.15; PG.ray *= 0.5; }   // 月は日の光芒・十字のフレアを出さない（main.js が毎コマ決めた値を、描く前に弱める）
