@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "名刀雪折ゆきおれ新しい刀威力565今の刀より ＋65斬りの崩し＋9%戻るこの刀にするもう 1 回玉鋼50",
+   "text": "侍刀朱鞘しゅざや新しい刀威力515今の刀より ＋15弾きの崩し＋5%戻るこの刀にするもう 1 回玉鋼50",
    "btns": [
     "戻る",
     "この刀にする",
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 7,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -105,32 +105,32 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "kagerou",
+   "id": "shigure",
    "tier": 1,
-   "name": "陽炎",
-   "n": 2,
-   "togi": 1
+   "name": "時雨",
+   "n": 1,
+   "togi": 0
   },
   "equipOk": true,
-  "eq": "kagerou",
-  "heroSw": "kagerou",
+  "eq": "shigure",
+  "heroSw": "shigure",
   "mods": {
-   "id": "kagerou",
+   "id": "shigure",
    "tier": 1,
-   "pow": 1.1,
-   "win": 1.07,
+   "pow": 1.09,
+   "win": 1,
    "par": 1,
    "dmg": 1,
    "lab": {},
-   "heal": 0,
+   "heal": 3,
    "tama": 0,
-   "ab": "win",
-   "v": 0.07
+   "ab": "heal",
+   "v": 3
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 112,
-  "tris": 94903,
+  "tris": 94919,
   "ok": true,
   "errs": 0
  },
@@ -149,9 +149,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kogarashi:0"
+   "mumei:0"
   ],
-  "showSec": 3.875,
+  "showSec": 3.847,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -169,7 +169,7 @@
    "strikes": 1,
    "text": "国宝刀確定"
   },
-  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀威力645今の刀より ＋145倒した時の玉鋼＋10戻るこの刀にする",
+  "resText": "国宝刀確定百鬼斬りひゃっきぎり新しい刀威力645今の刀より ＋144倒した時の玉鋼＋10戻るこの刀にする",
   "after": {
    "tK": 0,
    "tama": 250,
@@ -199,8 +199,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 7,
-   "own": 7,
+   "rows": 6,
+   "own": 6,
    "unknown": 0,
    "unownedDetail": true
   },
