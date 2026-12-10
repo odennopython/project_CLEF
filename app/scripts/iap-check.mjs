@@ -48,7 +48,7 @@ const ledger = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kazekiri
 // 1. 成功：付与 1 回、finish は付与の後、台帳に載る、値段は App Store の物
 { const { ctx, p, errs, ext } = await fresh({ purchase: 'success' });
   const pr = await p.evaluate(() => window.RIDE.iap.products());
-  ok('品の一覧と値段（StoreKit の表示値）', pr.length === 4 && pr[1].price === '¥800' && pr[1].tama === 650, JSON.stringify(pr[1]));
+  ok('品の一覧と値段（StoreKit の表示値）', pr.length === 5 && pr[1].price === '¥800' && pr[1].tama === 650 && pr[4].packId === 'cont_1' && pr[4].cont === 1 && pr[4].price === '¥160', JSON.stringify([pr[1], pr[4]]));
   const ev = p.evaluate(() => new Promise((r) => window.RIDE.bus.on('iap:granted', r)));
   const r = await buy(p, 'tama_m'); const g = await ev;
   const L = await log(p), ai = L.findIndex((x) => x.k === 'add'), fi = L.findIndex((x) => x.k === 'finish');
@@ -66,6 +66,15 @@ const ledger = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kazekiri
   const un = await buy(p, 'nope'); ok('表に無い品：unknown_pack', un.reason === 'unknown_pack');
   await ctx.close(); }
 
+
+// 1b. 続きの品（cont_1）：玉鋼は足さず、R.cont.add(1, 'iap') が 1 回、finish は付与の後
+{ const { ctx, p } = await fresh({ purchase: 'success' });
+  await p.evaluate(() => window.RIDE.iap.products());
+  const r = await buy(p, 'cont_1'); const L = await log(p), A = L.filter((x) => x.k === 'add'), ai = L.findIndex((x) => x.k === 'add'), fi = L.findIndex((x) => x.k === 'finish');
+  ok('続きの品：ok・n=1・玉鋼 0', r.ok === true && r.n === 1 && r.tama === 0 && r.packId === 'cont_1', JSON.stringify(r));
+  ok('続きの品：R.cont.add(1, "iap") が 1 回、玉鋼の付与なし', A.length === 1 && A[0].kind === 'cont' && A[0].n === 1 && A[0].why === 'iap', JSON.stringify(A));
+  ok('続きの品：finish は付与の後', ai >= 0 && fi > ai);
+  await ctx.close(); }
 // 2. 取り消し・失敗・通信切れ
 { const { ctx, p } = await fresh({ purchase: 'cancel' });
   const r = await buy(p, 'tama_s'); ok('取り消し：cancelled、付与なし、finish なし', r.ok === false && r.reason === 'cancelled' && (await adds(p)).length === 0 && !(await log(p)).some((x) => x.k === 'finish'), JSON.stringify(r));
