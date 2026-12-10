@@ -13,30 +13,51 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // ───────── 型の表（docs/139 §5。作りの最初の版は下っ端 6 型）─────────
 // role：この型が乗る役（得物と動きは役のまま。EB の得物の作り替えが来たら差し替える）。kumi：wear.js の組。build：rr の拡大 [肩幅, 背, 厚み]。parts：部品の名と値
 export const TYPES = {
-  wakashu: { name: '若衆', fac: '定速会', role: 'teisoku', kumi: 'k_wakashu', build: [1.0, 1.07, 1.0],
-    parts: [['dou', { col: 0x2b3352, obi: 0xe9e2d3, bust: 1 }], ['hachimaki', { col: 0xece6d6, tails: 1 }], ['sodeBox', { col: 0xa5352b, w0: 0.06, w1: 0.1, len: 1.12, cuff: 0xe9e2d3 }]] },
-  koneko: { name: '子猫', fac: '猫足', role: 'neko', kumi: 'k_koneko', build: [0.94, 0.92, 0.94],
+  // ── 定速会（形：四角＋縦の一本。朱・藍・生成り）──
+  wakashu: { name: '若衆', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_wakashu', build: [1.0, 1.07, 1.0],
+    parts: [['dou', { col: 0x2b3352, bust: 1 }], ['obiFat', { col: 0xe9e2d3, h: 0.075 }], ['maekake', { col: 0x2b3352, edge: 0xe9e2d3, len: 0.42, w: 0.17 }], ['hachimaki', { col: 0xece6d6, tails: 1 }], ['sodeBox', { col: 0xa5352b, w0: 0.06, w1: 0.1, len: 1.12, cuff: 0xe9e2d3 }]] },
+  taiko: { name: '太鼓打ち', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_taiko', build: [1.13, 0.96, 1.15],
+    parts: [['dou', { col: 0xe6dfd0, bust: 1 }], ['obiFat', { col: 0xa5352b, h: 0.06 }], ['hachimaki', { col: 0xa5352b, tails: 1 }], ['taikoBack', { wood: 0x6a4a30, skin: 0xe6dfd0, rope: 0xa5352b, r: 0.2 }]] },
+  jitte: { name: '十手持ち', fac: '定速会', rank: '下', role: 'teisoku', kumi: 'k_jitte', build: [0.95, 0.92, 0.95],
+    parts: [['dou', { col: 0x2b3352, bust: 1 }], ['jingasa', { col: 0x2f2a33, dark: 0x1f1b22, rim: 0xc9a24a, R: 0.24, h: 0.075 }], ['sodeTube', { col: 0x2b3352, r0: 0.05, r1: 0.045, len: 1.85 }], ['tattsuke', { col: 0x2f3550, wrap: 0xe6dfd0 }]] },
+  odachi: { name: '大太刀', fac: '定速会', rank: '手', role: 'odachi', kumi: 'k_odachi', build: [1.14, 1.09, 1.06],
+    parts: [['dou', { col: 0xe6dfd0, bust: 1 }], ['obiFat', { col: 0xa5352b, h: 0.07 }], ['hachimaki', { col: 0xa5352b, tails: 1 }], ['hakama', { col: 0x2b3352, himo: 0xa5352b }], ['tasuki', { col: 0xa5352b }]] },
+  iai: { name: '居合', fac: '定速会', rank: '手', role: 'iai', kumi: 'k_iai', build: [1.0, 1.03, 1.0],
+    parts: [['dou', { col: 0x2b3352, bust: 1 }], ['sando', { col: 0x3b3540, dark: 0x262229, R: 0.2 }], ['hakama', { col: 0x2b3352, himo: 0xe9e2d3 }], ['sodeBox', { col: 0x8a2d26, w0: 0.064, w1: 0.12, len: 1.7, cuff: 0x2b3352, open: 1 }]] },
+  yumi: { name: '弓', fac: '定速会', rank: '手', role: 'yumi', kumi: 'k_yumi', build: [0.96, 1.05, 0.95],
+    parts: [['dou', { col: 0x2b3352, bust: 1 }], ['hachimaki', { col: 0xe9e2d3, tails: 2 }], ['quiver', { col: 0x2c2a3a, feather: 0xece6d6, band: 0xa5352b }], ['tattsuke', { col: 0x2f3550, wrap: 0xa5352b }], ['sodeBox', { col: 0xa5352b, w0: 0.056, w1: 0.08, len: 1.05, cuff: 0xe9e2d3 }]] },
+  banto: { name: '番頭', fac: '定速会', rank: '頭', role: 'teisoku', kumi: 'k_banto', build: [1.15, 1.1, 1.1], hair: [[0.5, 0.5, 0.52], [1.4, 1.4, 1.45]],
+    parts: [['dou', { col: 0xe6dfd0, bust: 1 }], ['obiFat', { col: 0x2b3352, h: 0.08 }], ['bun', { col: 0xd8d4dc }], ['sodeBox', { col: 0x8a2d26, w0: 0.07, w1: 0.12, len: 1.2, cuff: 0xe9e2d3 }]] },
+  // ── 猫足 ──
+  koneko: { name: '子猫', fac: '猫足', rank: '下', role: 'neko', kumi: 'k_koneko', build: [0.94, 0.92, 0.94],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.17, r: 0.075 }]] },
-  saosashi: { name: '棹差し', fac: '渡り衆', role: 'teisoku', kumi: 'k_saosashi', build: [1.02, 1.06, 1.0],
+  // ── 渡り衆 ──
+  saosashi: { name: '棹差し', fac: '渡り衆', rank: '下', role: 'teisoku', kumi: 'k_saosashi', build: [1.02, 1.06, 1.0],
     parts: [['dou', { col: 0xe6dfd0, obi: 0x3e3a3a, bust: 1 }], ['suge', { col: 0xb8a070, dark: 0x8e7a50, R: 0.33, h: 0.13 }], ['sodeBox', { col: 0x6e6258, w0: 0.058, w1: 0.09, len: 1.05, cuff: 0xd9772e }]] },
-  temoto: { name: '手元', fac: '鳶', role: 'teisoku', kumi: 'k_temoto', build: [1.12, 1.0, 1.1],
+  // ── 鳶（S4 の型は部品 2.0k 以内）──
+  temoto: { name: '手元', fac: '鳶', rank: '下', role: 'teisoku', kumi: 'k_temoto', build: [1.12, 1.0, 1.1],
     parts: [['dou', { col: 0x2f2c3f, obi: 0xe8e4ea, bust: 1 }], ['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x4a4060, r0: 0.05, r1: 0.06, len: 1.9 }]] },
-  ishidan: { name: '石段番', fac: '宮守', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
+  // ── 宮守 ──
+  ishidan: { name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
-  nukegara: { name: '抜け殻', fac: '影', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9],
-    parts: [['faceCloth', { col: 0x8a8f99 }]] },
+  // ── 影（色を抜かれた：主人公の暗部の明るさまで沈める）──
+  nukegara: { name: '抜け殻', fac: '影', rank: '下', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9], skin: [0.62, 0.62, 0.68],
+    parts: [['faceCloth', { col: 0x3c3f4a }]] },
 };
 // 今の見た目の名 → 型（役が合う時だけ）。頭の格（enji・deshi など）、手練れ（tobi・tsubame など）、ボスは写さない
 export const REMAP = {
-  plain: { teisoku: 'wakashu', neko: 'koneko' }, benigara: 'wakashu', sabi: 'wakashu', asagi: 'wakashu', kuri: 'wakashu', shiro: 'wakashu', kaki: 'wakashu', kogane: 'wakashu', murasaki: 'wakashu',
+  plain: { teisoku: 'wakashu', neko: 'koneko' }, benigara: 'wakashu', kaki: 'wakashu', kogane: 'wakashu', murasaki: 'wakashu', sabi: 'taiko', kuri: 'taiko', asagi: 'jitte', shiro: 'jitte', enji: 'banto',
   nekoS: 'koneko', nekoB: 'koneko', nekoG: 'koneko', nekoM: 'koneko',
   kawara: 'saosashi', tobiC: 'temoto', kage: 'nukegara', kageB: 'nukegara',
 };
+// 役そのものが型を決める（定速会の手練れ：大太刀・居合・弓の役は、どの見た目の名でもその型）
+const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi' };
 const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
 const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
 export function typeOf(look, role) {
   if (!LOOKS_ON || !look) return null;
   let k = /^k_/.test(look) ? look.slice(2) : REMAP[look]; if (k && typeof k === 'object') k = k[role];
+  if ((!k || !TYPES[k] || TYPES[k].role !== role) && ROLE_TYPE[role] && !BOSS.test(look)) k = ROLE_TYPE[role];
   if (FORCE && TYPES[FORCE] && TYPES[FORCE].role === role && !BOSS.test(look)) k = FORCE;
   const T = k && TYPES[k]; return T && T.role === role ? Object.assign({ key: k }, T) : null;
 }
@@ -79,16 +100,16 @@ const PARTS = {
   sodeBox({ R, s, push, weights }, o) {
     for (const side of ['left', 'right']) {
       const a = R[side + 'UpperArm'], b = R[side + 'LowerArm'], c = R[side + 'Hand'], d = b.clone().sub(a), L = d.length(); d.normalize();
-      const fore = c.clone().sub(b).length(), rings = [], N = 9, up = V(0, 1, 0), fw = V().crossVectors(d, up).normalize(), u2 = V().crossVectors(fw, d).normalize();
+      const fore = c.clone().sub(b).length(), rings = [], N = 7, up = V(0, 1, 0), fw = V().crossVectors(d, up).normalize(), u2 = V().crossVectors(fw, d).normalize();
       const end = o.len <= 1.2 ? L * o.len : L + fore * (o.len - 1);
       for (let i = 0; i <= N; i++) { const t = i / N, x = lerp(0.02 * L, end, t), w = lerp(o.w0, o.w1, Math.pow(t, 0.8)) * s, dpt = lerp(o.w0 * 0.85, o.w1 * (o.open ? 0.62 : 0.78), t) * s, sag = (o.open ? 0.35 : 0.12) * w * t * t;   // 広袖は下へ垂れる（袂の代わり）
         const ctr = a.clone().addScaledVector(d, x).addScaledVector(u2, -sag), ring = [];
-        for (let k = 0; k < 16; k++) { const th = k / 16 * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th), e = 0.28, px = Math.sign(cs) * Math.pow(Math.abs(cs), e), py = Math.sign(sn) * Math.pow(Math.abs(sn), e);   // 角の丸い四角（超楕円）
+        for (let k = 0; k < 20; k++) { const th = k / 20 * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th), e = 0.45, px = Math.sign(cs) * Math.pow(Math.abs(cs), e), py = Math.sign(sn) * Math.pow(Math.abs(sn), e);   // 角の丸い四角（超楕円）
           ring.push(ctr.clone().addScaledVector(u2, py * (w + (py < 0 ? sag * 0.6 : 0))).addScaledVector(fw, px * dpt)); }
         rings.push(ring); }
       const g = loft(rings); const bone = side + 'UpperArm', bone2 = side + 'LowerArm', A0 = a.clone(), split = L * 0.92;
       push(g, o.col, o.len <= 1.2 ? bone : weights((p) => { const x = p.clone().sub(A0).dot(d); const w = sm(split - 0.04 * s, split + 0.08 * s, x); return [[bone, 1 - w], [bone2, w]]; }));
-      if (o.cuff) { const r0 = rings[N], r1 = r0.map((p, k) => p.clone().addScaledVector(d, -0.03 * s)), r2 = r0.map((p, k) => p.clone().addScaledVector(d, 0.002 * s).add(p.clone().sub(rings[N][0].clone().add(rings[N][8]).multiplyScalar(0.5)).multiplyScalar(0.04)));
+      if (o.cuff) { const r0 = rings[N], r1 = r0.map((p, k) => p.clone().addScaledVector(d, -0.03 * s)), r2 = r0.map((p, k) => p.clone().addScaledVector(d, 0.002 * s).add(p.clone().sub(rings[N][0].clone().add(rings[N][10]).multiplyScalar(0.5)).multiplyScalar(0.04)));
         const cg = loft([r1, r2]); push(cg, o.cuff, o.len <= 1.2 ? bone : bone2, 0); }
     }
   },
@@ -97,7 +118,7 @@ const PARTS = {
     for (const side of ['left', 'right']) { const a = R[side + 'UpperArm'], b = R[side + 'LowerArm'], c = R[side + 'Hand'], d1 = b.clone().sub(a), d2 = c.clone().sub(b), L1 = d1.length(), L2 = d2.length(); d1.normalize(); d2.normalize();
       const rings = [], N = 8, up = V(0, 1, 0);
       for (let i = 0; i <= N; i++) { const t = i / N * Math.min(1.9, o.len), onU = t <= 1, base = onU ? a.clone().addScaledVector(d1, t * L1) : b.clone().addScaledVector(d2, (t - 1) * L2), dd = onU ? d1 : d2, fw = V().crossVectors(dd, up).normalize(), u2 = V().crossVectors(fw, dd).normalize(), r = lerp(o.r0, o.r1, t / 1.9) * s * (1 + 0.15 * Math.exp(-Math.pow((t - 1) / 0.12, 2))), ring = [];
-        for (let k = 0; k < 12; k++) { const th = k / 12 * Math.PI * 2; ring.push(base.clone().addScaledVector(u2, Math.sin(th) * r).addScaledVector(fw, Math.cos(th) * r)); } rings.push(ring); }
+        for (let k = 0; k < 10; k++) { const th = k / 10 * Math.PI * 2; ring.push(base.clone().addScaledVector(u2, Math.sin(th) * r).addScaledVector(fw, Math.cos(th) * r)); } rings.push(ring); }
       const A0 = a.clone(), up1 = side + 'UpperArm', lo1 = side + 'LowerArm';
       push(loft(rings), o.col, weights((p) => { const x = p.clone().sub(A0).dot(d1); const w = sm(L1 - 0.05 * s, L1 + 0.05 * s, x); return [[up1, 1 - w], [lo1, w]]; }));
     }
@@ -106,8 +127,8 @@ const PARTS = {
   suge({ R, s, hd, push }, o) {
     const { HC } = hd, Rr = o.R * s, h = o.h * s, hr = hd.top - HC.y, rc = Math.min(hr * 0.8, hd.rad * 0.85), ys = HC.y + Math.sqrt(Math.max(0, hr * hr - rc * rc)), base = ys - h * (1 - rc / Rr) + 0.012 * s;
     const pts = [V(0.001, h + 0.004 * s, 0), V(Rr * 0.08, h * 0.93, 0), V(Rr * 0.5, h * 0.5, 0), V(Rr * 0.95, h * 0.03, 0), V(Rr, -0.004 * s, 0), V(Rr * 0.96, -0.012 * s, 0), V(Rr * 0.5, h * 0.5 - 0.016 * s, 0), V(0.001, h - 0.018 * s, 0)];
-    const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x, p.y)), 36).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
-    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, a = Math.atan2(z, x), k = (Math.floor((a + Math.PI) / (Math.PI * 2) * 36) % 2) ? 0.2 : 0, rr2 = Math.hypot(x, z), rim = rr2 > Rr * 0.9 ? 0.65 : 0, cc = c0.clone().lerp(c1, Math.max(k, rim)); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }
+    const SG = o.seg || 36, g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p.x, p.y)), SG).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
+    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, a = Math.atan2(z, x), k = (Math.floor((a + Math.PI) / (Math.PI * 2) * SG) % 2) ? 0.2 : 0, rr2 = Math.hypot(x, z), rim = rr2 > Rr * 0.9 ? 0.65 : 0, cc = (o.rim && rr2 > Rr * 0.93) ? new THREE.Color(o.rim) : c0.clone().lerp(c1, Math.max(k, rim)); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); g.rotateX(-0.07); g.translate(HC.x, base, HC.z - 0.01 * s); push(g, null, 'head');
     for (const sx of [-1, 1]) { const a = V(HC.x + sx * rc * 0.95, base + h * (1 - rc * 0.95 / Rr) - 0.01 * s, HC.z), b = V(HC.x + sx * 0.035 * s, HC.y - 0.15 * s, HC.z + 0.03 * s), d = b.clone().sub(a), cy = new THREE.CylinderGeometry(0.004 * s, 0.004 * s, d.length(), 4); cy.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize())); cy.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push(cy, 0x3a3028, 'head', 0); }
   },
@@ -116,29 +137,79 @@ const PARTS = {
     const { HC } = hd, Rr = o.R * s, hr = hd.top - HC.y, dome = hd.rad * 1.04, base = HC.y + hr * 0.42;
     const prof = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; prof.push(new THREE.Vector2(Math.max(0.001, Math.cos(a) * dome), hr * 0.62 + Math.sin(a) * hr * 0.75)); }
     prof.reverse(); prof.push(new THREE.Vector2(dome * 1.05, hr * 0.5), new THREE.Vector2(Rr * 0.7, hr * 0.28), new THREE.Vector2(Rr, hr * 0.08), new THREE.Vector2(Rr * 1.01, hr * 0.03), new THREE.Vector2(Rr * 0.95, hr * 0.02), new THREE.Vector2(dome, hr * 0.42));
-    const g = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(p.x, p.y - hr * 0.5)), 32).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
-    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, a = Math.atan2(z, x), ia = Math.floor((a + Math.PI) / (Math.PI * 2) * 32), iy = Math.floor((y / hr + 1) * 7), k = (ia + iy) % 2 ? 0.28 : 0, rim = Math.hypot(x, z) > Rr * 0.93 ? 0.6 : 0, cc = c0.clone().lerp(c1, Math.max(k, rim)); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }
+    const g = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(p.x, p.y - hr * 0.5)), 24).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
+    for (let i = 0; i < P.count; i += 3) { const x = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, z = (P.getZ(i) + P.getZ(i + 1) + P.getZ(i + 2)) / 3, a = Math.atan2(z, x), ia = Math.floor((a + Math.PI) / (Math.PI * 2) * 24), iy = Math.floor((y / hr + 1) * 7), k = (ia + iy) % 2 ? 0.28 : 0, rim = Math.hypot(x, z) > Rr * 0.93 ? 0.6 : 0, cc = c0.clone().lerp(c1, Math.max(k, rim)); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); g.rotateX(-0.05); g.translate(HC.x, base, HC.z - 0.008 * s); push(g, null, 'head');
   },
   // 安全帽：髪の外の丸い殻、前のつばと周りの細い縁、真ん中の筋（勢力の色の帯）
   helmet({ R, s, hd, push }, o) {
     const { HC } = hd, base = HC.y + 0.045 * s, r = hd.radAt(base) * 1.06 + 0.008 * s, hr = hd.top - base + 0.02 * s;
-    const dome = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(r, hr * 0.98, r * 1.1); dome.translate(HC.x, base, HC.z - 0.01 * s); push(dome, o.col, 'head');
-    const rim = new THREE.TorusGeometry(r * 1.0, 0.012 * s, 6, 28); rim.rotateX(Math.PI / 2); rim.scale(1, 1, 1.1); rim.translate(HC.x, base, HC.z - 0.01 * s); push(rim, o.col, 'head');
-    const vis = new THREE.CylinderGeometry(r * 1.02, r * 1.18, 0.012 * s, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84); vis.scale(1, 1, 1.12); vis.rotateX(0.18); vis.translate(HC.x, base - 0.004 * s, HC.z - 0.005 * s); push(vis, o.col, 'head');
-    const ridge = new THREE.TorusGeometry(1, 0.016 * s, 5, 20, Math.PI); ridge.scale(r * 1.0, hr * 1.0, 1); ridge.rotateY(Math.PI / 2); ridge.translate(HC.x, base, HC.z - 0.01 * s); push(ridge, o.band, 'head', 0);
+    const dome = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(r, hr * 0.98, r * 1.1); dome.translate(HC.x, base, HC.z - 0.01 * s); push(dome, o.col, 'head');
+    const rim = new THREE.TorusGeometry(r * 1.0, 0.012 * s, 4, 20); rim.rotateX(Math.PI / 2); rim.scale(1, 1, 1.1); rim.translate(HC.x, base, HC.z - 0.01 * s); push(rim, o.col, 'head');
+    const vis = new THREE.CylinderGeometry(r * 1.02, r * 1.18, 0.012 * s, 14, 1, true, -Math.PI * 0.42, Math.PI * 0.84); vis.scale(1, 1, 1.12); vis.rotateX(0.18); vis.translate(HC.x, base - 0.004 * s, HC.z - 0.005 * s); push(vis, o.col, 'head');
+    const ridge = new THREE.TorusGeometry(1, 0.016 * s, 4, 12, Math.PI); ridge.scale(r * 1.0, hr * 1.0, 1); ridge.rotateY(Math.PI / 2); ridge.translate(HC.x, base, HC.z - 0.01 * s); push(ridge, o.band, 'head', 0);
   },
   // 胴の衣（腹掛け・晒し・着物の前）：腰から胸まで体を包む筒。見本の上衣を外した後の腹を隠す。骨は腰・背・胸に分ける
   dou({ R, s, push, weights }, o) {
     const H0 = R.hips, sp = R.spine || H0, ch = R.chest || sp, uc = R.upperChest || ch, shW = Math.abs(R.leftUpperArm.x - R.rightUpperArm.x) * 0.5, rings = [], N = 6;
     const y0 = H0.y - 0.035 * s, y1 = lerp(ch.y, uc.y, o.top == null ? 0.6 : o.top);
     for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), w = lerp(0.145, Math.max(0.15, shW / s * 0.86), sm(0.35, 1, t)) * s, d = lerp(0.105, 0.112, Math.sin(t * Math.PI)) * s + (o.bust ? 0.02 * s * sm(0.55, 0.9, t) : 0), zc = lerp(H0.z, uc.z, t) + 0.006 * s, ring = [];
-      for (let j = 0; j < 22; j++) { const th = j / 22 * Math.PI * 2; ring.push(V(H0.x + Math.cos(th) * w, y, zc + Math.sin(th) * d * (Math.sin(th) > 0 ? 1.06 : 0.94))); } rings.push(ring); }
+      for (let j = 0; j < 18; j++) { const th = j / 18 * Math.PI * 2; ring.push(V(H0.x + Math.cos(th) * w, y, zc + Math.sin(th) * d * (Math.sin(th) > 0 ? 1.06 : 0.94))); } rings.push(ring); }
     const g = loft(rings);
     if (o.eri) { const n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.eri), P = g.attributes.position;   // 前の合わせ（衿の帯）
       for (let i = 0; i < n; i++) { const x = P.getX(i) - H0.x, z = P.getZ(i), y = P.getY(i), t = (y - y0) / (y1 - y0), xs = lerp(0.0, 0.06, t) * s, on = z > H0.z && Math.abs(x - xs * 0.5) < 0.022 * s; (on ? c1 : c0).toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3)); }
     push(g, o.col, weights((p) => { if (p.y < sp.y) { const w = sm(H0.y - 0.02 * s, sp.y, p.y); return [['hips', 1 - w], ['spine', w]]; } const w = sm(sp.y, ch.y + 0.02 * s, p.y); return [['spine', 1 - w], [R.chest ? 'chest' : 'spine', w]]; }));
     if (o.obi) { const t = new THREE.TorusGeometry(1, 0.026 * s, 5, 26); t.rotateX(Math.PI / 2); t.scale(0.155 * s, 1.1, 0.118 * s); t.translate(H0.x, H0.y + 0.02 * s, H0.z + 0.008 * s); push(t, o.obi, 'hips', 0); }
+  },
+  // 陣笠：浅く平たい円錐。漆の黒に金の縁（菅笠と同じ作り、値違い）
+  jingasa(ctx, o) { PARTS.suge(ctx, Object.assign({ seg: 24 }, o)); },
+  // 深い笠：頭の頂から目の上まで覆う（居合。顔の上半分が隠れる）
+  sando({ R, s, hd, push }, o) {
+    const { HC } = hd, Rr = o.R * s, top = hd.top + 0.03 * s, low = HC.y + 0.0 * s, pts = [[0.001, top + 0.004 * s], [Rr * 0.35, top - 0.01 * s], [Rr * 0.75, lerp(top, low, 0.55)], [Rr, low], [Rr * 0.96, low - 0.008 * s], [Rr * 0.7, lerp(top, low, 0.55) - 0.012 * s], [0.001, top - 0.02 * s]];
+    const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), 20).toNonIndexed(), P = g.attributes.position, col = new Float32Array(P.count * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark);
+    for (let i = 0; i < P.count; i += 3) { const y = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, k = Math.floor((top - y) / (0.022 * s)) % 2 ? 0.35 : 0, cc = c0.clone().lerp(c1, k); for (let j = 0; j < 3; j++) cc.toArray(col, (i + j) * 3); }   // 編み目の段
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); g.rotateX(-0.06); g.translate(HC.x, 0, HC.z + 0.004 * s); push(g, null, 'head');
+  },
+  // 白髪のまとめ髪（頭の後ろ上の髷）
+  bun({ R, s, hd, push }, o) {
+    const { HC } = hd, g = new THREE.SphereGeometry(0.05 * s, 10, 7); g.scale(1.15, 0.85, 1); g.translate(HC.x, hd.top - 0.012 * s, HC.z - 0.045 * s); push(g, o.col, 'head');
+    const t = new THREE.TorusGeometry(0.028 * s, 0.008 * s, 4, 10); t.rotateX(Math.PI / 2); t.translate(HC.x, hd.top - 0.03 * s, HC.z - 0.045 * s); push(t, 0x2b3352, 'head', 0);
+  },
+  // 太い帯：腰の高さの平たい帯（前で結び目）
+  obiFat({ R, s, push }, o) {
+    const H0 = R.hips, h = (o.h || 0.07) * s, rings = []; for (let i = 0; i <= 1; i++) { const y = H0.y + 0.03 * s + (i - 0.5) * h, ring = []; for (let j = 0; j < 20; j++) { const th = j / 20 * Math.PI * 2; ring.push(V(H0.x + Math.cos(th) * 0.158 * s, y, H0.z + 0.006 * s + Math.sin(th) * 0.122 * s)); } rings.push(ring); }
+    push(loft(rings), o.col, 'hips'); const kn = new THREE.BoxGeometry(0.07 * s, h * 0.8, 0.03 * s); kn.translate(H0.x + 0.03 * s, H0.y + 0.03 * s, H0.z + 0.13 * s); push(kn, o.col, 'hips');
+  },
+  // 前垂れ（前掛け）：帯の下から膝の上まで、脚の前に垂れる板。下は左右の腿の骨へ半分ずつ
+  maekake({ R, s, push, weights }, o) {
+    const H0 = R.hips, y0 = H0.y + 0.0 * s, L = (o.len || 0.4) * s, w = (o.w || 0.17) * s, z0 = H0.z + 0.135 * s, rows = 5, cols = 6, P = [], I = [], C = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.edge || o.col);
+    for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const u = j / cols * 2 - 1, t = i / rows, x = H0.x + u * w * (1 + 0.12 * t), y = y0 - t * L, z = z0 + 0.03 * s * t - 0.03 * s * u * u; P.push(x, y, z); c0.toArray(C, C.length); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j, b = a + 1, c = a + cols + 1, d = c + 1; I.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+    const wf = weights((p) => { const t = sm(y0 - 0.05 * s, y0 - L, p.y), side = p.x > H0.x ? 'leftUpperLeg' : 'rightUpperLeg', sl = R.leftUpperLeg.x > H0.x ? side : (side === 'leftUpperLeg' ? 'rightUpperLeg' : 'leftUpperLeg'); return [['hips', 1 - t * 0.6], [sl, t * 0.6]]; });
+    if (o.edge) { const hy = y0 - L, hw = w * 1.12, e = new THREE.BoxGeometry(hw * 2, 0.022 * s, 0.006 * s); e.translate(H0.x, hy + 0.016 * s, z0 + 0.032 * s); push(e, o.edge, wf, 0); }   // 裾の生成りの一本
+    push(g, o.col, weights((p) => { const t = sm(y0 - 0.05 * s, y0 - L, p.y), side = p.x > H0.x ? 'leftUpperLeg' : 'rightUpperLeg', sl = R.leftUpperLeg.x > H0.x ? side : (side === 'leftUpperLeg' ? 'rightUpperLeg' : 'leftUpperLeg'); return [['hips', 1 - t * 0.6], [sl, t * 0.6]]; }));
+  },
+  // 襷：背で交わる二本の帯（胴の上）
+  tasuki({ R, s, push, weights }, o) {
+    const sp = R.spine || R.hips, uc = R.upperChest || R.chest || sp, shL = R.leftUpperArm, shR = R.rightUpperArm;
+    for (const [a, b] of [[shL, R.hips], [shR, R.hips]]) { const top = V(a.x * 0.8 + uc.x * 0.2, uc.y + 0.03 * s, uc.z), bot = V(-(a.x - R.hips.x) * 0.9 + R.hips.x, R.hips.y + 0.06 * s, R.hips.z), rings = [];
+      for (const zs of [1, -1]) { const ring = []; for (let i = 0; i <= 6; i++) { const t = i / 6, p = top.clone().lerp(bot, t); p.z = lerp(uc.z, R.hips.z, t) + zs * (0.118 - 0.012 * Math.sin(t * Math.PI)) * s; ring.push(p); } rings.push(ring); }
+      for (const ring of rings) { const P = [], I = []; for (let i = 0; i < ring.length; i++) { const p = ring[i]; P.push(p.x, p.y + 0.018 * s, p.z, p.x, p.y - 0.018 * s, p.z); } for (let i = 0; i < ring.length - 1; i++) { const q = i * 2; I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+        push(g, o.col, weights((p) => { const w = sm(sp.y, uc.y, p.y); return [['spine', 1 - w], [R.chest ? 'chest' : 'spine', w]]; }), 0); } }
+  },
+  // 締め太鼓を背に：肩の上と両脇に円の縁が出る
+  taikoBack({ R, s, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, r = o.r * s, z = uc.z - 0.19 * s, y = uc.y - 0.03 * s, body = new THREE.CylinderGeometry(r, r, 0.15 * s, 18, 1, true); body.rotateX(Math.PI / 2); body.translate(uc.x, y, z); push(body, o.wood, R.upperChest ? 'upperChest' : 'chest');
+    for (const dz of [0.078, -0.078]) { const hd = new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.012 * s, 18); hd.rotateX(Math.PI / 2); hd.translate(uc.x, y, z + dz * s); push(hd, o.skin, R.upperChest ? 'upperChest' : 'chest'); }
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, c = new THREE.BoxGeometry(0.012 * s, 0.012 * s, 0.16 * s); c.translate(uc.x + Math.cos(a) * r * 1.03, y + Math.sin(a) * r * 1.03, z); push(c, o.rope, R.upperChest ? 'upperChest' : 'chest', 0); }
+  },
+  // 矢筒：背に斜め、口から羽が出る
+  quiver({ R, s, push }, o) {
+    const sp = R.spine || R.hips, uc = R.upperChest || R.chest || sp, a = V(sp.x - 0.07 * s, sp.y - 0.05 * s, sp.z - 0.13 * s), b = V(uc.x + 0.1 * s, uc.y + 0.27 * s, uc.z - 0.16 * s), d = b.clone().sub(a), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize()), bn = R.upperChest ? 'upperChest' : 'chest';
+    const c = new THREE.CylinderGeometry(0.05 * s, 0.04 * s, L, 10); c.applyQuaternion(q); c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push(c, o.col, bn);
+    const bd = new THREE.CylinderGeometry(0.053 * s, 0.053 * s, 0.03 * s, 10); bd.applyQuaternion(q); const m = a.clone().lerp(b, 0.75); bd.translate(m.x, m.y, m.z); push(bd, o.band, bn, 0);
+    for (let k = 0; k < 4; k++) { const f = new THREE.BoxGeometry(0.028 * s, 0.09 * s, 0.003 * s); f.translate(0, 0.045 * s, 0); f.rotateY(k * 0.8); f.applyQuaternion(q); const p0 = b.clone().add(V(Math.cos(k * 1.6) * 0.022 * s, 0, Math.sin(k * 1.6) * 0.022 * s)); f.translate(p0.x, p0.y, p0.z); push(f, o.feather, bn, 0); }
   },
   // 子猫の頭巾の角：頭巾の頂に立つ尖り（少し後ろへ反る）
   hoodPeak({ R, s, hd, push }, o) {
@@ -155,18 +226,20 @@ const PARTS = {
   // ニッカ：腿から膝で大きく膨らみ、脛で締まる。腰の帯でつなぐ。膝の前後で上腿と下腿の骨に重みを分ける
   nikka(ctx, o) { legWear(ctx, o, (t) => (t < 0.52 ? lerp(0.092, 0.148, sm(0.0, 0.5, t)) : t < 0.74 ? lerp(0.148, 0.064, sm(0.52, 0.74, t)) : lerp(0.064, 0.057, sm(0.74, 0.96, t))), 0.94, { bulge: 1, folds: 7 }); },
   // 袴：腰から足首へ広がる。前の襞の線は濃い色の帯
-  hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 5 }); },
+  hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 6, seg: 18 }); },
+  // 裁着：膝の上は広く、膝の下は脚絆で細い
+  tattsuke(ctx, o) { legWear(ctx, o, (t) => (t < 0.48 ? lerp(0.1, 0.13, sm(0, 0.45, t)) : t < 0.58 ? lerp(0.13, 0.06, sm(0.48, 0.58, t)) : 0.057), 0.94, { folds: 4, seg: 12 }); },
 };
 
 function legWear({ R, s, push, weights }, o, prof, end, f) {
-  const hipY = R.hips.y;
+  const hipY = R.hips.y, SEG = f.seg || 14;
   for (const side of ['left', 'right']) {
     const a = R[side + 'UpperLeg'], k = R[side + 'LowerLeg'], b = R[side + 'Foot'], sx = Math.sign(a.x - R.hips.x) || 1, rings = [], N = 12, L1 = k.clone().sub(a).length(), L2 = b.clone().sub(k).length(), T = L1 + L2;
     for (let i = 0; i <= N; i++) { const t = i / N * end, x = t * T, base = x <= L1 ? a.clone().lerp(k, x / L1) : k.clone().lerp(b, (x - L1) / L2), r = prof(t) * s, ring = [];
       const out = f.bulge ? sx * r * 0.18 * Math.sin(Math.min(1, t / 0.6) * Math.PI) : sx * r * 0.12 * t, bk = f.bulge ? -r * 0.12 * Math.sin(Math.min(1, t / 0.6) * Math.PI) : 0, yTop = i === 0 ? 0.04 * s : 0;
-      for (let j = 0; j < 14; j++) { const th = j / 14 * Math.PI * 2; ring.push(V(base.x + out + Math.cos(th) * r, base.y + yTop, base.z + bk + Math.sin(th) * r * (f.pleat ? 0.9 : 1))); } rings.push(ring); }
+      for (let j = 0; j < SEG; j++) { const th = j / SEG * Math.PI * 2; ring.push(V(base.x + out + Math.cos(th) * r, base.y + yTop, base.z + bk + Math.sin(th) * r * (f.pleat ? 0.9 : 1))); } rings.push(ring); }
     const g = loft(rings), up1 = side + 'UpperLeg', lo1 = side + 'LowerLeg', kY = k.y;
-    if (f.folds) { const n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = c0.clone().multiplyScalar(0.62); for (let i = 0; i < n; i++) { const j = i % 14, d = Math.abs(((j * f.folds / 14) % 1) - 0.5), cc = d > 0.44 ? c1 : c0; cc.toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3)); }   // 襞の筋（暗い線）
+    if (f.folds) { const n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = c0.clone().multiplyScalar(0.62); for (let i = 0; i < n; i++) { const j = i % SEG, d = Math.abs(((j * f.folds / SEG) % 1) - 0.5), cc = d > 0.44 ? c1 : c0; cc.toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3)); }   // 襞の筋（暗い線）
     push(g, o.col, weights((p) => { if (p.y > a.y - 0.04 * s) { const w = sm(a.y - 0.04 * s, a.y + 0.05 * s, p.y); return [[up1, 1 - w * 0.6], ['hips', w * 0.6]]; } const w = sm(kY - 0.05 * s, kY + 0.07 * s, p.y); return [[lo1, 1 - w], [up1, w]]; }));
     if (o.wrap) { const r0 = rings[N]; const band = []; for (let m = 0; m < 3; m++) band.push(r0.map((p) => { const c = p.clone(); c.y += (m - 3) * 0.026 * s; const ctr = b.clone().lerp(k, 0.06 + (3 - m) * 0.06); ctr.y = c.y; return ctr.clone().add(c.sub(ctr).multiplyScalar(0.96)); }));
       push(loft(band), o.wrap, lo1, 0); }
