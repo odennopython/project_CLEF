@@ -46,13 +46,24 @@ function builder() {
   // 流れ物（kind 4）：ng 組 × 1 組 m 個。組は同じ種（同じ揺れ）で、列（紙・花・火の粉＝流れる向きに並ぶ帯）か V 字の編隊（鳥）。止め絵でも向きが読める：
   //   紙・花・火の粉＝頭が広く明るく、尾（流れの後ろ＝手前）へ細く暗くなる彗星の形（長さ len、尾は少し上がる）。鳥＝く の字の翼、先頭が向かう先の側の V。
   //   cols＝色、w＝幅 m、X＝道の横の範囲 [内, 外]（両側）、Y＝高さ、V＝速さ m/秒（主人公に対して、向かう先へ）、kind＝1 紙・花 2 火の粉 3 鳥、gap＝組の中の間隔 m
-  const flyer = (ng, m, cols, w, X, Y, V, kind = 1, len = 1.2, gap = 1.6, side = 0) => { for (let i = 0; i < ng; i++) { const sd = rnd1(i * 3.3 + 7.1), sx = side || (i % 2 ? 1 : -1), x = sx * (X[0] + (X[1] - X[0]) * rnd1(i * 1.7 + 2)), y = Y[0] + (Y[1] - Y[0]) * rnd1(i * 2.9 + 5), v = V[0] + (V[1] - V[0]) * rnd1(i * 4.1 + 1);
+  //   o（任意・火の粉）＝{ len:[短, 長] 粒ごとの長さ, gap:[狭, 広] 粒ごとの間隔, yaw/yawP：組・粒ごとの向きの散り（度、±）, arc：尾が重さで垂れる弧 }。o が無い流れ物は前と同じ形
+  const flyer = (ng, m, cols, w, X, Y, V, kind = 1, len = 1.2, gap = 1.6, side = 0, o = null) => { if (o) return spark(ng, m, cols, w, X, Y, V, kind, side, o); for (let i = 0; i < ng; i++) { const sd = rnd1(i * 3.3 + 7.1), sx = side || (i % 2 ? 1 : -1), x = sx * (X[0] + (X[1] - X[0]) * rnd1(i * 1.7 + 2)), y = Y[0] + (Y[1] - Y[0]) * rnd1(i * 2.9 + 5), v = V[0] + (V[1] - V[0]) * rnd1(i * 4.1 + 1);
     const k = [4, sd, kind, x, y, v];
     for (let j = 0; j < m; j++) { const c = cols[(i + j) % cols.length], dim = c.map((q) => q * 0.35);
       if (kind === 3) { const row = Math.ceil(j / 2), side = j % 2 ? 1 : -1, ox = j ? side * row * w * 2.2 : 0, oz = row * w * 2.2, h = w * 0.45;   // V 字：先頭は向かう先の側（−z）
         quad([ox, -h * 0.5, oz], [ox + w, h * 0.7, oz + w * 0.3], [ox, 0, oz], [ox - w, h * 0.7, oz + w * 0.3], c, k); }
       else { const oz = j * gap + (rnd1(i * 7 + j) - 0.5) * gap * 0.4, oy = (rnd1(i * 5 + j * 3) - 0.5) * 0.3;
         quad([-w, oy, oz], [w, oy, oz], [w * 0.12, oy + len * 0.25, oz + len], [-w * 0.12, oy + len * 0.25, oz + len], c, k, dim); } } } };
+  // 火の粉：組ごと・粒ごとに向きが散り（上から見た向きと上下の向き）、尾は弧を描いて垂れる。長さも間隔も粒ごとに違う（同じ角度の棒の列に読ませない）
+  const spark = (ng, m, cols, w, X, Y, V, kind, side, o) => { const D = Math.PI / 180;
+    for (let i = 0; i < ng; i++) { const sd = rnd1(i * 3.3 + 7.1), sx = side || (i % 2 ? 1 : -1), x = sx * (X[0] + (X[1] - X[0]) * rnd1(i * 1.7 + 2)), y = Y[0] + (Y[1] - Y[0]) * rnd1(i * 2.9 + 5), v = V[0] + (V[1] - V[0]) * rnd1(i * 4.1 + 1);
+      const k = [4, sd, kind, x, y, v], gy = (rnd1(i * 6.1 + 3) - 0.5) * 2 * o.yaw * D; let oz = 0;
+      for (let j = 0; j < m; j++) { const r = (q) => rnd1(i * 13.7 + j * 5.3 + q), c = cols[(i + j) % cols.length], dim = c.map((q) => q * 0.3), mid = c.map((q) => q * 0.62);
+        const L = o.len[0] + (o.len[1] - o.len[0]) * r(1), th = gy + (r(2) - 0.5) * 2 * o.yawP * D, pt = (r(3) - 0.5) * 0.5, oy = (r(4) - 0.5) * 0.5, ww = w * (0.7 + 0.5 * r(5)), cs = Math.cos(th), sn = Math.sin(th);
+        if (j) oz += o.gap[0] + (o.gap[1] - o.gap[0]) * r(6);
+        const P = (u, t) => { const zz = t * L, yy = oy + L * (pt * t + o.arc * (0.9 * t - t * t)); return [u * cs + zz * sn, yy, oz - u * sn + zz * cs]; };   // t＝頭 0 → 尾 1、u＝幅
+        const a0 = ww, a1 = ww * 0.5, a2 = ww * 0.1;
+        quad(P(-a0, 0), P(a0, 0), P(a1, 0.5), P(-a1, 0.5), c, k, mid); quad(P(-a1, 0.5), P(a1, 0.5), P(a2, 1), P(-a2, 1), mid, k, dim); } } };
   return { quad, box, lantern, rope, blob, scale, flyer, done, S };
 }
 // 灯の順（向かう先の灯）：足元に近い物から 0 → 1
@@ -127,7 +138,7 @@ const FLOW = {
   1: (G) => G.flyer(14, 4, [[1.0, 0.2, 0.14], [1.0, 0.82, 0.18], [0.2, 0.55, 1.0], [1.0, 0.98, 0.94], [0.3, 0.9, 0.45]], 0.16, [2.8, 7.5], [1.4, 4], [5, 8], 1, 1.4, 1.7),   // 祭りの紙吹雪の帯
   2: (G) => G.flyer(14, 4, [[0.95, 0.3, 0.56], [1.0, 0.46, 0.68], [0.88, 0.22, 0.48]], 0.15, [2.8, 7.5], [1.2, 3.6], [4, 7], 1, 1.1, 1.5),                        // 花びらの帯（桃色＝夕方の路面の茶から分ける）
   3: (G) => G.flyer(7, 5, [[0.55, 0.42, 0.5]], 0.6, [3, 9], [3, 6.5], [12, 16], 3),                                                                            // ねぐらへ帰るムクドリの編隊（夕日に照る腹）
-  4: (G) => G.flyer(14, 4, [[1.0, 0.42, 0.1], [1.0, 0.58, 0.18]], 0.11, [3.6, 5.6], [1.5, 3.0], [4, 8], 2, 1.7, 1.5, -1),                                           // 工事の火の粉の筋
+  4: (G) => (new URLSearchParams(globalThis.location?.search || '').get('spark') === '0' ? G.flyer(14, 4, [[1.0, 0.42, 0.1], [1.0, 0.58, 0.18]], 0.11, [3.6, 5.6], [1.5, 3.0], [4, 8], 2, 1.7, 1.5, -1) : G.flyer(8, 4, [[1.0, 0.42, 0.1], [1.0, 0.58, 0.18], [1.0, 0.74, 0.32]], 0.075, [3.6, 5.6], [1.5, 3.0], [4, 8], 2, 0, 0, -1, { len: [0.4, 0.8], gap: [1.2, 2.6], yaw: 25, yawP: 25, arc: 0.5 })),   // 工事の火の粉（舞って落ちる粒。?spark=0＝前の同じ角度の筋）
   5: (G) => G.flyer(5, 5, [[0.92, 0.94, 0.98]], 0.62, [4, 11], [3, 7], [8, 11], 3),                                                                           // 灯台へ向かう鷗の編隊
 };
 function destMat(def) {
