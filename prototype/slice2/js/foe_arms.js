@@ -77,15 +77,15 @@ export function addFoeArms(RIVALS, { asTeisoku, katanaAt, bladeRings }) {
     info.tip = hp.clone().add(V(0, 0, fwd)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
   // 櫂：柄 1.4m の先に幅広の水搔き（0.55m×0.17m、板）。右手は柄頭から 0.45m。面が広い＝「面で叩く・掻き上げる」が輪郭で読める
   const KAI = asTeisoku('櫂', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.45 * s, fwd = 0.95 * s;
-    const g = merge([[new THREE.CylinderGeometry(0.02 * s, 0.022 * s, back + fwd, 8, 20).translate(0, (fwd - back) / 2, 0), WOOD], [new THREE.BoxGeometry(0.17 * s, 0.55 * s, 0.022 * s, 1, 8, 1).translate(0, fwd + 0.25 * s, 0), 0x9a7448], [new THREE.CylinderGeometry(0.03 * s, 0.03 * s, 0.08 * s, 8).translate(0, -back, 0), HEAD]]);
+    const g = merge([[new THREE.CylinderGeometry(0.02 * s, 0.022 * s, back + fwd, 8, 20).translate(0, (fwd - back) / 2, 0), WOOD], [new THREE.BoxGeometry(0.21 * s, 0.6 * s, 0.026 * s, 1, 8, 1).translate(0, fwd + 0.28 * s, 0), 0xd8b880], [new THREE.CylinderGeometry(0.03 * s, 0.03 * s, 0.08 * s, 8).translate(0, -back, 0), HEAD]]);
     add(place(g, hp, q), WOOD, 'rightHand', 1, 7);
     info.tip = hp.clone().add(V(0, 0, fwd + 0.52 * s)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
   // 鳶口：柄 1.7m の先に鉄の鉤（鳶の嘴の形、柄に直角に下へ曲がる 0.2m）。右手は柄尻から 0.6m
   const TOBIGUCHI = asTeisoku('鳶口', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.6 * s, fwd = 1.1 * s;
     const g = merge([[new THREE.CylinderGeometry(0.018 * s, 0.021 * s, back + fwd, 8, 24).translate(0, (fwd - back) / 2, 0), WOOD], [new THREE.CylinderGeometry(0.026 * s, 0.026 * s, 0.1 * s, 8).translate(0, fwd - 0.03 * s, 0), IRON],
-      [new THREE.CylinderGeometry(0.012 * s, 0.022 * s, 0.22 * s, 6).rotateZ(Math.PI / 2 - 0.35).translate(-0.1 * s, fwd + 0.02 * s, 0), IRON], [new THREE.ConeGeometry(0.014 * s, 0.07 * s, 6).rotateZ(Math.PI - 0.5).translate(-0.2 * s, fwd - 0.03 * s, 0), STEEL]]);
+      [new THREE.CylinderGeometry(0.02 * s, 0.034 * s, 0.34 * s, 6).rotateZ(Math.PI / 2 - 0.35).translate(-0.16 * s, fwd + 0.04 * s, 0), STEEL], [new THREE.ConeGeometry(0.024 * s, 0.12 * s, 6).rotateZ(Math.PI - 0.5).translate(-0.33 * s, fwd - 0.04 * s, 0), STEEL]]);   // 鉤は大きく明るい鋼（1 回目の撮りでは小さく暗く、ただの棒に見えた）
     add(place(g, hp, q), WOOD, 'rightHand', 1, 7);
-    info.tip = hp.clone().add(V(-0.2 * s, 0, fwd)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
+    info.tip = hp.clone().add(V(-0.33 * s, 0, fwd)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
   // 掛矢：柄 0.95m の先に樫の槌の頭（長さ 0.34m・径 0.19m、柄に直角）。右手は柄尻から 0.25m。頭が大きい＝重い溜めの得物
   const KAKEYA = asTeisoku('掛矢', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.25 * s, fwd = 0.7 * s;
     const g = merge([[new THREE.CylinderGeometry(0.02 * s, 0.024 * s, back + fwd, 8, 12).translate(0, (fwd - back) / 2, 0), WOOD], [new THREE.CylinderGeometry(0.095 * s, 0.095 * s, 0.34 * s, 12, 4).rotateZ(Math.PI / 2).translate(0, fwd + 0.04 * s, 0), 0x8a6a42],
