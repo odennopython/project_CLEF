@@ -85,7 +85,7 @@
     nishi: { O: 0.26, W: 0.46, S: 0.14, F: 0.30, R: 0.56, w: 0.9, reach: 2.4, lunge: 0.3, shape: 'line', lw: 0.5, form: 'thrust', name: '石突き', arm: 'naginata' },
     ydrop: { O: 0.30, W: 0.62, S: 0.18, F: 0.40, R: 0.80, w: 1.3, reach: 4.3, lunge: 0.6, shape: 'line', lw: 0.42, form: 'thrust', name: '跳び降り突き', leap: 1, drop: 1, arm: 'yari' },
     ylow:  { O: 0.10, W: 0.36, S: 0.16, F: 0.34, R: 0.70, w: 1.0, reach: 4.3, lunge: 0.4, shape: 'line', lw: 0.42, form: 'thrust', name: '下段突き', fixed: 1, low: 1, arm: 'yari' },
-    hassoF:{ O: 0.39, W: 0.75, S: 0.23, F: 0.46, R: 0.86, w: 1.6, reach: 3.0, lunge: 0.6, shape: 'line', lw: 0.75, form: 'over', name: '偽の八相', feint: 1, pull: 0.38 },
+    hassoF:{ O: 0.39, W: 0.75, S: 0.23, F: 0.46, R: 0.86, w: 1.6, reach: 3.0, lunge: 0.6, shape: 'line', lw: 0.75, form: 'over', name: '偽の八相', feint: 1, pull: 0.38, ki: 1 },
     oover2:{ O: 0.42, W: 0.90, S: 0.30, F: 0.50, R: 1.00, w: 1.9, reach: 3.3, lunge: 0.6, shape: 'line', lw: 0.8, form: 'over', name: '二段の止め', ohold: 1 },
     yaL:   { O: 0.34, W: 0.66, S: 0.50, F: 0.30, R: 0.74, w: 1.5, reach: 24, lunge: 0, shape: 'line', lw: 0.9, form: 'thrust', name: '高所の曲射', throw: 1, arrow: 1, av: 0.7, lob: 1 },
     // 来かたの入りの一太刀
