@@ -1,31 +1,26 @@
 // speed_ui.js：速さが上がる事を分かりやすくする（担当 SP、docs/142）。?spd=0 で前（この表示も、combat.js の段の持ち越し・倍率・風乗りの流れも前へ）。
-//   主役は世界の側（止めた 1 枚で段 0 と段 4 が見分けられる事。統括の判定 2026-12-10）：
-//     速さの筋：路面の側（主人公から横へ 1.8〜4m・高さ 0〜1.6m）だけに、風の粒の流れを細く短い筋で描く。世界に置いた粒なので、主人公が追い越して後ろへ流れる。
-//       段で本数（0・6・12・20・30）と長さ（流速×0.06×(1＋0.35×段)）が増える。生まれて 0.15 秒で濃くなり、カメラの 3m 内と相手の 1.6m 内では消える（刃・接点・体に纏わない）。
-//       残らない（流れ去る）。色は若竹の緑（#9fe3a8。白＝弾き・金＝とどめ・琥珀＝主人公の剣筋・藍紫＝相手・属性の色から離す。統括の可）。
+//   段の差は、走る世界の物で見せる（オーナーの試遊 2026-12-11：画面に重ねた緑の筋は不可）：
 //     路面の流れのぼかし：mat.js の uSpdBlur（寄った地面の細かい粒を進む向きへ 4 点でならす）を段に比例。
-//     髪のなびき：chars.js が SU.sway()（0〜1）を読み、主人公の髪の骨の重力を後ろへ強める。
-//     カメラ：画角は段ごとに +2°（present.js）、高さは段で下がる（cam.js、前から）。
-//   上がる拍（combat.js が SU.ready() を待つ）：主人公が画の中ほどに居るコマで上げる。同じ拍に、カメラが主人公へ寄り（最大 2.2m）画角が開く、
-//     後ろから風の筋の束（12 本）が主人公の横 0.8〜1.6m を 0.3 秒で追い越して抜ける、段の印が点く、昇段の音が段ごとに高く（全音・全音・短 3 度）。
-//   下がる時（被弾）：印が紅で落ちる、画角が一瞬締まる、筋が減る（段に従う）。風乗り：画角を開きカメラを遅らせる（主人公が画の奥へ抜ける）。
-//   段の印（統括の決定：山形）：命のバーの左に、前（上）を向く山形が 4 つ並び、点いた数が段。次の山形は勢いで下から満ちる。
-//   描き方：筋は 1 回の描画（三角形 最大 96）。印は #game の上の小さな 2D の canvas 1 枚（3D の描く回数・三角形 0）。
+//     板のしぶき・土ぼこりと舞う落ち葉：sk_speed.js が SU.sway()（0〜1）を読み、量・大きさ・舞い上がる範囲を段で増やす。
+//     髪のなびき：chars.js が SU.sway() を読み、主人公の髪の骨の重力を後ろへ強める（揺れの速さの分の位相は積む）。
+//     カメラ：戦いの画でも段 4 で画角 +4°・高さ −0.15m（cam.js）。
+//   上がる拍（combat.js が SU.ready() を待つ）：主人公が画の中ほどに居るコマで上げる。同じ拍に、カメラが主人公へ寄り（全身が画の高さの約半分まで、3.0m より寄らない）、
+//     段の印が点いて一拍光り、昇段の音が段ごとに高く（全音・全音・短 3 度）。寄りと戻りの間は、相手の登場の画へ切り替えない。
+//   下がる時（被弾）：印が紅で落ちる、画角が一瞬締まる。風乗り：画角を開きカメラを遅らせる（主人公が画の奥へ抜ける）。
+//   段の印：命のバーの左に、前（上）を向く山形が 4 つ並び、点いた数が段。次の山形は勢いで下から満ちる。画の左 16px より外へ出る時だけ右へ押し込む。
+//   描き方：印は #game の上の小さな 2D の canvas 1 枚（3D の描く回数・三角形 0）。
 (() => {
   const R = window.RIDE; if (!R) return;
   const Q = R.query || new URLSearchParams(location.search);
   if (Q.get('spd') === '0') return;
-  const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0, streaks: 0 } };
-  const rainSt = () => !!(R.stages && R.stages.n === 4);   // S4（雨の夜）：雨の筋と混ざらないよう、短く太い形に（統括 ②）
+  const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0 } };
   const PITCH = [1, 1, 1.122, 1.26, 1.498];   // 上がった先の段 → 昇段の音の速さ（=音の高さ）
   const C = { ink: '24,17,46', paper: '255,248,238', wind: '159,227,168', windHi: '214,250,218', beni: '236,91,69', show: 1.6 };
-  const NS = [0, 22, 28, 34, 40];   // 段 1 から目に入る量（統括 ④）。段 4 は上限   // 段ごとの筋の本数
   let tier = 0, momV = 0, holdT = 0, a = 0, swayV = 0;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   // ── 出来事 ──
   const imp = [];   // カメラの足し：{ t, fov, lag, up（立ち上がり秒）, dur }（lag が負＝寄る）
   const kick = (fov, lag, up, dur) => imp.push({ t: 0, fov, lag, up, dur });
-  let burstN = 0;   // 上がる拍の追い越す束（次の pre で生む）
   const on = () => { if (!R.bus || !R.bus.on) return false;
     R.bus.on('tier', (d) => { if (!d) return; const v = d.value | 0, prev = tier;
       if (d.carry) { SU.pop.length = 0; return; }
@@ -39,73 +34,16 @@
     return true; };
   if (!on()) { const iv = setInterval(() => { if (on()) clearInterval(iv); }, 20); }
 
-  // ── 速さの筋（世界に置いた風の粒。1 回の描画）──
-  const NMAX = 60;
-  const P = []; for (let i = 0; i < NMAX; i++) P.push({ on: false, x: 0, y: 0, z: 0, len: 0, dz: 1, vz: 0, age: 0, life: 9, a: 0, burst: false });
-  let mesh = null, pos = null, aA = null, gvis = 0, sd = 7741;
-  const rnd = (lo, hi) => lo + ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * (hi - lo);   // 自前の乱数（撮り直しで同じ画）
-  const build = (L) => { const T = L.THREE, g = new T.BufferGeometry(); pos = new Float32Array(NMAX * 4 * 3); aA = new Float32Array(NMAX * 4 * 2); const idx = [];
-    for (let i = 0; i < NMAX; i++) { const b = i * 4; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
-    g.setIndex(idx); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('aA', new T.BufferAttribute(aA, 2));
-    const m = new T.ShaderMaterial({ uniforms: { uCol: { value: new T.Color('#9fe3a8') } }, transparent: true, depthWrite: false, side: T.DoubleSide,   // 幅の向きはカメラから決めるので、表裏は問わない
-      blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,   // 画面の alpha は書かない（後処理の空の抜けを壊さない）
-      vertexShader: 'attribute vec2 aA; varying vec2 vA; void main(){ vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 uCol; varying vec2 vA; void main(){ float a = vA.x * (1.0 - vA.y * vA.y); if (a < 0.004) discard; gl_FragColor = vec4(mix(uCol, vec3(1.0), 0.45 * vA.x), a); }' });   // x＝濃さ（頭 1→尾 0）、y＝幅の中の位置 −1〜1（縁を柔らかく）
-    mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 15; mesh.name = 'spd_streaks'; L.scene.add(mesh); };
-  let V3 = null, V4 = null, V5 = null, V6 = null, V7 = null;
-  function pre(rdt) {   // sk_speed.js の口から毎コマ（cam.js の後、描く前）
-    const L = window.__slice; if (!L || !L.scene || !L.hero || !L.camera) return; if (!mesh) build(L); const T = L.THREE; if (!V3) { V3 = new T.Vector3(); V4 = new T.Vector3(); V5 = new T.Vector3(); V6 = new T.Vector3(); V7 = new T.Vector3(); }
-    const st = R.state || {}, cam = L.cam, S = R.combat && R.combat.sim ? R.combat.sim() : null;
+  // 速さの筋（縁の筋・追い越す束）は、オーナーの試遊で不可（2026-12-11：画の中央へ向かう緑の集中線で、進む向きと合わず、人工物っぽい）。全部外した。
+  //   段の差は走る世界の物で見せる：路面の流れ（mat.js の uSpdBlur）、板のしぶき・土ぼこりと舞う落ち葉（sk_speed.js が SU.sway() を読む）、髪（chars.js）、段が上がる拍の寄り
+  function pre() {   // sk_speed.js の口から毎コマ（cam.js の後、描く前）
+    const L = window.__slice; if (!L) return; const st = R.state || {};
     const ts = clamp(((st.tierSpd || 1) - 1) / 0.92, 0, 1); swayV = ts;
-    if (L.U && L.U.uSpdBlur) L.U.uSpdBlur.value = 0.04 * ts;   // 寄った地面の粒を 4 点でならす幅（m）。段 4 で 0.12m の流れ
-    const live = !!S && (st.phase === 'duel' || st.phase === 'intro') && !st.paused && !(cam && cam.cine) && S.mode !== 'defeat';
-    gvis = live ? Math.min(1, gvis + rdt / 0.3) : Math.max(0, gvis - rdt / 0.15);
-    const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0, hp = L.hero.root.getWorldPosition(V3), cp = L.camera.getWorldPosition(V4);
-    const en = L.enemy && L.enemy.root && L.enemy.root.visible ? L.enemy.root.getWorldPosition(V5) : null;
-    const want = live ? NS[clamp(tier, 0, 4)] : 0; let n = 0; for (const p of P) if (p.on && !p.burst) n++;
-    // 縁の速さの筋：カメラの座標で持つ（画の縁の帯に必ず居る）。奥 9〜15m の画の縁（x＝±0.55〜0.9、y＝−0.95〜0.55）に生まれ、流速で手前へ来て縁の外へ抜ける＝消点から外へ流れる筋。
-    //   世界に置くと、縦の画では横の画角が狭く、主人公の速さですぐ画の外へ出て、段 4 でも 1〜2 本しか写らなかった
-    const tY = Math.tan(L.camera.fov * Math.PI / 360), tX = tY * L.camera.aspect;
-    const fwd = L.camera.getWorldDirection(V7);
-    for (let k = 0; k < 4 && n < want; k++) { const p = P.find((q) => !q.on); if (!p) break; const sg = rnd(0, 1) < 0.5 ? -1 : 1, nx0 = sg * rnd(0.55, 0.9), ny0 = rnd(0, 1) < 0.7 ? rnd(-0.95, -0.2) : rnd(-0.2, 0.5);
-      // 地面より下へ入らない奥行き：その画素の視線が、路面から 0.05〜0.6m の高さを通る所（画の下の方は路面が近い）
-      const dir = V5.set(nx0, ny0, 0.5).unproject(L.camera).sub(cp).normalize(); let cz = rnd(9, 15);
-      if (dir.y < -0.01) { const t = (0.05 + rnd(0, 0.55) - cp.y) / dir.y; if (t > 3 && t < 16) cz = t * dir.dot(fwd); else if (t <= 3) continue; }
-      Object.assign(p, { on: true, burst: false, cx: nx0 * cz * tX, cy: ny0 * cz * tY, cz, age: 0, life: 9 }); n++; }
-    // 追い越す束（世界）：主人公の後ろ 3〜5m から前へ、横 0.8〜1.6m を 0.3 秒で抜ける
-    for (; burstN > 0; burstN--) { const p = P.find((q) => !q.on); if (!p) { burstN = 0; break; } const sg = burstN % 2 ? -1 : 1;
-      Object.assign(p, { on: true, burst: true, x: hp.x + sg * rnd(0.8, 1.6), y: rnd(0.15, 1.7), z: hp.z + rnd(3, 5), age: -rnd(0, 0.06), life: 0.34, vz: -(v + rnd(22, 30)) }); }
-    // 進める・描く
-    L.camera.updateMatrixWorld(); let i = 0, shown = 0;
-    // 人物の画の箱（足元〜頭の上 0.5m、横は ±0.6m）：筋はここへ入れない（体と刃に纏わせない。FX の注意）
-    const boxes = []; for (const c of [L.hero, L.enemy]) { if (!c || !c.root || !c.root.visible) continue; const r0 = c.root.getWorldPosition(V3).clone(); const a0 = r0.clone().project(L.camera), a1 = r0.add(V5.set(0, 2.1 * (c.s || 1), 0)).project(L.camera);
-      if (a0.z > 1 || a1.z > 1) continue; const hw = Math.abs(a1.y - a0.y) * 0.4 / L.camera.aspect * 0.5;   /* 横の半幅：背丈の画の高さ × 0.4m/2.1m の比を画の縦横比で直した程度（余裕を見て） */ boxes.push([Math.min(a0.x, a1.x) - hw - 0.06, Math.max(a0.x, a1.x) + hw + 0.06, Math.min(a0.y, a1.y) - 0.05, Math.max(a0.y, a1.y) + 0.05]); }
-    const inBox = (x, y) => { for (const q of boxes) if (x > q[0] && x < q[1] && y > q[2] && y < q[3]) return true; return false; };
-    const put = (b, c, q, ax, ay) => { pos[(b + c) * 3] = q.x; pos[(b + c) * 3 + 1] = q.y; pos[(b + c) * 3 + 2] = q.z; aA[(b + c) * 2] = ax; aA[(b + c) * 2 + 1] = ay; };
-    const hide = (b) => { for (let c = 0; c < 4; c++) { aA[(b + c) * 2] = 0; pos[(b + c) * 3 + 1] = -99; } };
-    for (const p of P) { const b = i * 4; i++;
-      if (!p.on) { hide(b); continue; }
-      p.age += rdt;
-      if (p.burst) {
-        p.z += p.vz * rdt; if (p.age > p.life) { p.on = false; hide(b); continue; }
-        const len = 1.8, al = 1.0 * clamp(p.age / 0.05, 0, 1) * clamp((p.life - p.age) / 0.12, 0, 1) * clamp((Math.hypot(p.x - cp.x, p.y - cp.y, p.z - cp.z) - 3.5) / 2, 0, 1) * gvis;
-        const vx = cp.x - p.x, vy = cp.y - p.y; let wx = vy, wy = -vx; const wl = Math.hypot(wx, wy) || 1; const bw = 0.03 * clamp(Math.hypot(p.x - cp.x, p.y - cp.y, p.z - cp.z) / 5, 0.6, 1.6); wx = wx / wl * bw; wy = wy / wl * bw;   // 筋の向き（z）とカメラへの向きに直交
-        put(b, 0, V6.set(p.x - wx, p.y - wy, p.z), al, -1); put(b, 1, V6.set(p.x + wx, p.y + wy, p.z), al, 1); put(b, 2, V6.set(p.x - wx, p.y - wy, p.z + len), 0, -1); put(b, 3, V6.set(p.x + wx, p.y + wy, p.z + len), 0, 1);
-        if (al > 0.01) shown++; continue; }
-      p.cz -= v * rdt; const nx = p.cx / (p.cz * tX), ny = p.cy / (p.cz * tY);
-      if (p.cz < 2.2 || Math.abs(nx) > 1.15 || Math.abs(ny) > 1.15 || (want < n && Math.abs(nx) > 0.95)) { p.on = false; n--; hide(b); continue; }   // 手前・画の外へ抜けた。減らす時は縁を出かかった物から
-      const RAIN = rainSt(), len = RAIN ? clamp(v * 0.03 * (1 + 0.2 * tier), 0.25, 0.7) : clamp(v * 0.11 * (1 + 0.3 * tier), 0.6, 4), fx2 = p.cx / ((p.cz + len) * tX), fy2 = p.cy / ((p.cz + len) * tY);
-      if (inBox(nx, ny) || inBox(fx2, fy2) || inBox((nx + fx2) / 2, (ny + fy2) / 2)) { p.on = false; n--; hide(b); continue; }   // 人物の箱に掛かったら消す
-      const al = (tier <= 1 ? 0.9 : 0.75) * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
-      const rl = Math.hypot(p.cx, p.cy) || 1, w = (RAIN ? 0.06 : 0.024) * clamp(p.cz / 6, 0.7, 2), ux = p.cy / rl * w, uy = -p.cx / rl * w;   // 幅：消点から外への向きに直交
-      put(b, 0, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -p.cz)), al, -1); put(b, 1, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -p.cz)), al, 1);
-      put(b, 2, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -(p.cz + len))), 0, -1); put(b, 3, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -(p.cz + len))), 0, 1);
-      if (al > 0.01) shown++; }
-    mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.aA.needsUpdate = true; mesh.visible = shown > 0; SU.stat.streaks = shown;
+    if (L.U && L.U.uSpdBlur) L.U.uSpdBlur.value = 0.05 * ts;   // 寄った地面の粒を 4 点でならす幅（m）。段 4 で 0.15m の流れ
   }
   // sk_speed.js が毎コマ呼ぶ（cam.js の後）：画角（度）とカメラの遅れ（m、負＝寄る）。ここで筋も進める
   let dolly = 0;
-  const ext = (rdt, md, k) => { try { pre(rdt); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
+  const ext = (rdt, md, k) => { try { pre(); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
     let fov = 0, lag = 0, fm = null, mute = 0, fit = 0;
     for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt; if (p.t >= p.dur) { imp.splice(i, 1); continue; }
       const hold = p.fit ? 0.6 : 0, uu = (p.t - p.up - hold) / (p.dur - p.up - hold), e = p.t < p.up ? (p.fit ? p.t / p.up * (p.t / p.up) * (3 - 2 * p.t / p.up) : p.t / p.up) : p.t < p.up + hold ? 1 : p.fit ? 1 - uu * uu * (3 - 2 * uu) : Math.pow(1 - uu, 2);   // 寄りの入りと戻りはなめらかに（戻りの始めで速さが 0 から急に最大になり、カメラが折れた） fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
@@ -136,7 +74,7 @@
     if (c.head) return c.head(out); return c.root.getWorldPosition(out).add(V2.set(0, 1.5, 0)); };
   const chev = (cx, by, w, h, th) => { g.beginPath(); g.moveTo(cx - w / 2, by); g.lineTo(cx, by - h); g.lineTo(cx + w / 2, by); g.lineTo(cx + w / 2 - th, by); g.lineTo(cx, by - h + th * 1.5); g.lineTo(cx - w / 2 + th, by); g.closePath(); };   // 上を向く山形（太さ th）
   function markA(bw, bh) {   // 命のバーの左に 4 つの山形。右（バーに近い方）から点く
-    const w = 17, h = 14, th = 5, gap = 3.5, fillK = clamp(momV / 100, 0, 1), by = BY + 7;   // 山形 1 つの高さ 14px（統括 ③：10px 以上）
+    const w = 14, h = 12, th = 4.3, gap = 3, fillK = clamp(momV / 100, 0, 1), by = BY + 7;   // 山形 1 つは高さ 12px・幅 14px（オーナー 2026-12-11「少しだけ小さくても」）
     for (let i = 0; i < 4; i++) { const cx = BX - bw / 2 - 8 - w / 2 - (3 - i) * (w + gap), lit = i < tier, p = SU.pop.find((q) => q.i === i);
       let sc = 1, dy = 0, col = C.wind, al = lit ? 1 : 0.9, glow = 0;   // 消えた山形は暗い藍（明るさの差を大きく）
       if (p && p.kind === 'up') { const u = clamp(p.t / 0.45, 0, 1); sc = 1 + 0.8 * (1 - u) * (1 - u); col = u < 0.5 ? C.windHi : C.wind; al = 1; glow = 1 - u; }
@@ -165,7 +103,7 @@
     if (hb) { x = hb.x; y = hb.y; bw = hb.w; } else { L.hero.root.updateWorldMatrix(true, false); headW(L.hero, V1); V1.y += 0.40 * (L.hero.s || 1); V1.project(L.camera);
       if (V1.z > 1 || V1.z < -1 || Math.abs(V1.x) > 1.05 || Math.abs(V1.y) > 1.05) { cv.style.opacity = '0'; SU.shown = 0; return; }
       x = (V1.x + 1) * 0.5 * cw; y = (1 - V1.y) * 0.5 * ch; bw = 56; }
-    const lx = x - bw / 2 - 8 - (4 * 17 + 3 * 3.5) - 3, dx = lx < 16 ? 16 - lx : 0;   // 山形の左の端（4 つ＋縁）。画の左 16px より外へ出る時だけ、山形を右へ押し込む（画の内に収まる時は前と同じ）
+    const lx = x - bw / 2 - 8 - (4 * 14 + 3 * 3) - 3, dx = lx < 16 ? 16 - lx : 0;   // 山形の左の端（4 つ＋縁）。画の左 16px より外へ出る時だけ、山形を右へ押し込む（画の内に収まる時は前と同じ）
     const dy = dx > 8 ? 20 : 0; SU.stat.edge = [+lx.toFixed(1), +dx.toFixed(1), +x.toFixed(1), +bw.toFixed(1)];   /* 押し込みが命のバーに重なる時は、バーの下へ下ろす */
     cv.style.transform = `translate(${(x - BX + dx).toFixed(1)}px,${(y - BY + dy).toFixed(1)}px)`; cv.style.opacity = a.toFixed(3); SU.shown = 1; SU.stat.drawn++;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, GW, GH); g.lineJoin = 'miter';
