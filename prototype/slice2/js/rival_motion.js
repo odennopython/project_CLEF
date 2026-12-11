@@ -810,12 +810,119 @@ ROLE.kodachi = { pre: 'rv_tei_', label: '小太刀', moves: Object.assign({}, RO
     kage: [F('kdu_t', 'kdu_s', 'kdu_r', 'r', '沈みからの斬り上げ', '地面すれすれまで沈んで刃を後ろ下へ → 下から斬り上げる')],
     ktobi: [F('kdj_t', 'kdj_s', 'kd_r', 'r', '懐への飛び込み', '低く沈んで刃を前へ → 跳び込んで斬る')] }),
   step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'kd_ride', ready: 'kd_win' }) };
+// ════════ 第 2 段（docs/140 §13.5。構えは EA の docs/139 §5.2）════════
+// ── 鎖鎌（猫足）：腰を少し落とし、右手に鎌を立て、左手は体の左へ開く（鎖の輪は arms.js が左手の所に描く。輪の大きさ＝間合い、回りの速さ＝溜め）。
+//   遠（分銅打ち・回し止め）＝左手を頭の左上へ上げて大きな輪 → 前へ投げ出す。足払い＝左手を膝の高さへ下げて輪を路面すれすれ → 低く払う。近（鎌）＝鎌を右肩へ掛ける → 袈裟に引き斬る
+const KSG = P(TG, { hp: [-0.04, -0.36, -0.04], hr: [-0.3, 0.16, 0], cr: [-0.15, 0.16, 0], hd: [0.05, 0.0, 0], rh: [-0.3, 1.02, 0.24], re: [-0.8, -0.5, -0.3], sw: [0.0, 0.94, 0.34], lh: [0.5, 0.98, 0.18], le: [0.7, -0.4, -0.5], lw: 0, lf: [-0.08, 0, 0, 0.2], rf: [0.08, 0, 0, 0], kn: 0.2 });
+const KSF = P(KSG, { hp: [-0.08, -0.32, -0.16], hr: [-0.6, 0.2, 0], cr: [-0.7, 0.1, 0.06], hd: [0.2, 0.06, 0], rh: [-0.34, 0.9, 0.1], sw: [-0.1, 0.9, 0.4], lh: [0.42, 1.56, 0.0], le: [0.8, 0.2, -0.4], kn: 0.16 });   // 遠の溜め：左手を頭の左上へ（大きな輪が頭の上で回る）、体は右へ捻って投げの溜め
+const KSFH = P(KSG, { hp: [0.06, -0.38, 0.22], hr: [0.3, 0.24, 0], cr: [0.7, 0.34, -0.04], hd: [-0.2, 0.06, 0], rh: [-0.38, 0.92, 0.0], lh: [0.1, 1.24, 0.66], le: [0.6, -0.2, -0.6], kn: 0.26 });   // 投げ出し：左腕を相手へ真っ直ぐ伸ばす
+const KSFF = P(KSFH, { cr: [0.9, 0.3, -0.04], lh: [-0.04, 1.06, 0.56] });
+const KSA = P(KSG, { hp: [-0.1, -0.58, -0.12], hr: [-0.7, 0.3, 0], cr: [-0.6, 0.5, 0], hd: [0.2, -0.3, 0], rh: [-0.36, 0.9, 0.0], lh: [0.56, 0.48, 0.2], le: [0.8, -0.3, -0.3], kn: 0.46 });   // 足払いの溜め：左手を膝の高さへ下げて沈む（輪が路面を這う）
+const KSAH = P(KSA, { hr: [0.2, 0.3, 0], cr: [0.4, 0.5, 0], lh: [0.0, 0.5, 0.66], le: [0.6, -0.4, -0.5] });
+const KSAF = P(KSAH, { cr: [0.8, 0.46, 0], lh: [-0.3, 0.52, 0.5] });
+const KSK = P(KSG, { hp: [-0.08, -0.42, -0.1], hr: [-0.7, 0.24, 0], cr: [-0.8, 0.2, 0.04], hd: [0.25, 0.0, 0], rh: [-0.34, 1.42, -0.04], re: [-0.9, 0.2, -0.3], sw: [0.2, 0.85, 0.5], lh: [0.34, 0.92, 0.1], kn: 0.28 });   // 鎌の溜め：鎌を右肩の上へ掛ける（刃が前へ鉤になる）。左手は腰へ寄せて小さな輪
+const KSKH = P(KSG, { hp: [0.06, -0.44, 0.22], hr: [0.2, 0.3, 0], cr: [0.5, 0.44, -0.04], rh: [0.02, 1.0, 0.62], sw: [0.4, -0.3, 0.86], lh: [0.36, 0.94, 0.06] });
+const KSKF = P(KSKH, { cr: [0.8, 0.5, -0.06], rh: [0.32, 0.8, 0.46], sw: [0.82, -0.5, 0.28] });
+const KSK2 = P(KSKF, { cr: [0.9, 0.4, 0], rh: [0.42, 1.2, 0.2], sw: [0.6, 0.7, 0.4] });   // 返しの溜め（振り抜いた左の高い所）
+const KSK2H = P(KSKH, { cr: [-0.3, 0.44, 0], rh: [-0.1, 1.0, 0.62], sw: [-0.4, -0.3, 0.86] });
+const KSK2F = P(KSK2H, { cr: [-0.7, 0.44, 0], rh: [-0.34, 0.82, 0.44], sw: [-0.82, -0.5, 0.28] });
+reg('rv_tei_ks_ride', [[0, KSG], [0.5, P(KSG, { hp: [-0.05, -0.38, -0.03], rh: [-0.3, 1.06, 0.24] }), 'io'], [1, KSG, 'io']], { dur: 1.6, loop: true });
+reg('rv_tei_ks_win', [[0, KSG, 'step'], [1, drift(KSG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+tell('rv_tei_ksf_t', KSG, P(KSG, { cr: [-0.4, 0.14, 0], lh: [0.5, 1.3, 0.1] }), KSF, { ob: 0.6 });
+strike('rv_tei_ksf_s', KSF, KSFH, KSFF, { ft: 0.2 });
+recover('rv_tei_ksf_r', KSFF, P(KSFF, { lh: [0.3, 1.0, 0.3] }), KSG, { sec: 0.8 });
+tell('rv_tei_ksa_t', KSG, P(KSG, { hp: [-0.06, -0.48, -0.06], lh: [0.56, 0.7, 0.2] }), KSA, { ob: 0.6 });
+strike('rv_tei_ksa_s', KSA, KSAH, KSAF, { ft: 0.2 });
+recover('rv_tei_ksa_r', KSAF, KSAF, KSG, { sec: 0.8 });
+tell('rv_tei_ksk_t', KSG, P(KSG, { rh: [-0.32, 1.24, 0.1], sw: [0.1, 0.9, 0.4] }), KSK, { ob: 0.6 });
+strike('rv_tei_ksk_s', KSK, KSKH, KSKF, { ft: 0.14 });
+reg('rv_tei_ksk2_t', [[0, KSKF, 'step'], [0.6, KSK2, 'out', LAG.body], [1, drift(KSK2, -0.01), 'lin']], { sec: 0.3 });
+strike('rv_tei_ksk2_s', KSK2, KSK2H, KSK2F, { ft: 0.14 });
+recover('rv_tei_ksk_r', KSK2F, KSK2F, KSG); recover('rv_tei_ksk1_r', KSKF, KSKF, KSG);
+ROLE.kusari = { pre: 'rv_tei_', label: '鎖鎌', moves: Object.assign({}, ROLE.teisoku.moves, {
+    kfundo: [F('ksf_t', 'ksf_s', 'ksf_r', 'r', '分銅打ち', '左手を頭の左上へ上げ、大きな輪で回す → 前へ投げ出す（遠）')],
+    kstop: [F('ksf_t', 'ksf_s', 'ksf_r', 'r', '回し止め', '大きな輪で回す → 回りが止まる（止めの長さが変わる）→ 投げる')],
+    kashi: [F('ksa_t', 'ksa_s', 'ksa_r', 'r', '分銅の足払い', '左手を膝へ下げて沈む（輪が路面を這う）→ 低く払う')],
+    kkama: [F('ksk_t', 'ksk_s', null, 'r', '鎌の小薙ぎ', '鎌を右肩へ掛ける（輪は腰で小さく）→ 引き斬る')],
+    kkama2: [F('ksk2_t', 'ksk2_s', 'ksk_r', 'l', '鎌の返し', '振り抜いた所から返す')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'ks_ride', ready: 'ks_win' }) };
+// ── 十手（定速会の十手持ち）：膝を曲げて足を大きく開き、右手の十手を顔の高さに立てる。左手は下げる（docs/139 §5.2）。
+//   鉤打ち＝十手を右上へ振り上げ、分かれ目の後に手首を返して鉤が光る（mark 'kaeri'）→ 斜めに打つ。押し込み＝十手を横に寝かせて左手を添え、低く沈む → 体ごと詰める
+const JTG = P(TG, { hp: [-0.02, -0.44, -0.02], hr: [-0.3, 0.12, 0], cr: [-0.2, 0.16, 0], hd: [0.05, 0.0, 0], rh: [-0.2, 1.34, 0.32], re: [-0.8, -0.6, -0.2], sw: [0.06, 0.96, 0.26], lh: [0.32, 0.74, 0.12], le: [0.6, -0.6, -0.4], lf: [-0.12, 0, 0, 0.2], rf: [0.12, 0, 0, 0], kn: 0.3 });
+const JTT = P(JTG, { hp: [-0.06, -0.42, -0.1], hr: [-0.7, 0.2, 0], cr: [-0.9, 0.2, 0.04], hd: [0.3, -0.06, 0], rh: [-0.42, 1.5, -0.02], re: [-0.9, 0.3, -0.2], sw: [-0.5, 0.7, -0.5], kn: 0.34 });   // 振り上げの頂点
+const JTK = P(JTT, { rh: [-0.4, 1.54, 0.04], sw: [-0.2, 0.96, -0.1], lf: [-0.14, 0.0, 0.06, 0.2] });   // 鉤の返り（手首を返して鉤が前を向く＝光る）
+const JTH = P(JTG, { hp: [0.06, -0.48, 0.24], hr: [0.2, 0.3, 0], cr: [0.5, 0.5, -0.04], rh: [0.0, 1.0, 0.62], sw: [0.4, -0.3, 0.86] });
+const JTF = P(JTH, { cr: [0.8, 0.54, -0.06], rh: [0.3, 0.8, 0.46], sw: [0.8, -0.5, 0.3] });
+const JTO = P(JTG, { hp: [-0.06, -0.62, -0.14], hr: [-0.4, 0.2, 0], cr: [-0.3, 0.6, 0], hd: [0.1, -0.3, 0], rh: [-0.16, 1.04, 0.3], sw: [0.96, 0.1, 0.26], lh: [0.12, 1.02, 0.3], le: [0.7, -0.5, -0.4], kn: 0.5 });   // 押し込みの溜め：十手を横に寝かせて左手を添え、低く沈む
+const JTOH = P(JTO, { hp: [0.04, -0.5, 0.34], cr: [-0.1, 0.5, 0], rh: [-0.12, 1.1, 0.72], lh: [0.16, 1.08, 0.7] });
+const JTOF = P(JTOH, { hp: [0.04, -0.46, 0.3] });
+reg('rv_tei_jt_ride', [[0, JTG], [0.5, P(JTG, { hp: [-0.03, -0.46, -0.01], rh: [-0.2, 1.3, 0.34] }), 'io'], [1, JTG, 'io']], { dur: 2.0, loop: true });
+reg('rv_tei_jt_win', [[0, JTG, 'step'], [1, drift(JTG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+tellK('rv_tei_jt_t', [[0, JTG, 'step'], [0.3, P(JTG, { rh: [-0.34, 1.46, 0.14], sw: [-0.2, 0.9, 0.2] }), 'out', LAG.raise], [0.6, JTT, 'io', LAG.raise], [0.72, JTK, 'snap', LAG.body], [1, drift(JTK, -0.015), 'lin']], 0.7);
+strike('rv_tei_jt_s', JTK, JTH, JTF, { ft: 0.14 });
+recover('rv_tei_jt_r', JTF, JTF, JTG);
+tell('rv_tei_jto_t', JTG, P(JTG, { hp: [-0.04, -0.54, -0.08], rh: [-0.18, 1.14, 0.3], sw: [0.6, 0.5, 0.4] }), JTO, { ob: 0.6 });
+strike('rv_tei_jto_s', JTO, JTOH, JTOF, { ft: 0.2 });
+recover('rv_tei_jto_r', JTOF, JTOF, JTG);
+ROLE.jitte = { pre: 'rv_tei_', label: '十手', moves: Object.assign({}, ROLE.teisoku.moves, {
+    jkagi: [F('jt_t', 'jt_s', 'jt_r', 'r', '鉤打ち', '十手を右上へ振り上げる → 手首を返して鉤が光る → 斜めに打つ')],
+    jos: [F('jto_t', 'jto_s', 'jto_r', 'r', '押し込み', '十手を横に寝かせて左手を添え、低く沈む → 体ごと詰める')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'jt_ride', ready: 'jt_win' }) };
+// ── 鉄扇（猫足の扇）：開いた鉄扇を両手に、腕を体の外へ大きく開く＝体の両脇の半円 2 つ（docs/139 §5.2）。
+//   扇ぎ（偽）＝右の扇を右後ろへ大きく引く → 分かれ目で体の前を左へ扇ぎ抜く（引きの形）→ 扇いだ左から一打。閉じ扇の突き＝両の扇を胸の前で重ねて細い一本にする → 右へ引いて突く
+const TSG = P(TG, { hp: [-0.02, -0.3, -0.02], hr: [-0.2, 0.1, 0], cr: [-0.1, 0.1, 0], hd: [0.0, 0.0, 0], rh: [-0.7, 1.12, 0.12], re: [-0.5, -0.6, -0.6], sw: [-0.62, 0.74, 0.26], lh: [0.7, 1.12, 0.12], le: [0.5, -0.6, -0.6], lw: -1.2, lf: [-0.06, 0, 0, 0.2], rf: [0.06, 0, 0, 0], kn: 0.14 });
+const TSA = P(TSG, { hp: [-0.08, -0.34, -0.14], hr: [-0.8, 0.2, 0], cr: [-1.0, 0.16, 0.04], hd: [0.4, 0.04, 0], rh: [-0.78, 1.2, -0.3], sw: [-0.7, 0.6, -0.4], lh: [0.5, 1.1, 0.3], kn: 0.2 });   // 扇ぎの溜め：右の扇を右後ろへ大きく引く
+const TSPULL = P(TSG, { hp: [0.0, -0.34, 0.04], hr: [0.5, 0.2, 0], cr: [0.9, 0.2, -0.04], hd: [-0.3, 0.04, 0], rh: [0.42, 1.12, 0.4], sw: [0.86, 0.2, 0.46], lh: [0.62, 1.1, 0.0], kn: 0.2 });   // 扇ぎ抜き（偽の引き）：右の扇が体の前を左へ抜ける
+const TSUH = P(TSG, { hp: [0.04, -0.4, 0.2], hr: [-0.2, 0.26, 0], cr: [-0.5, 0.3, 0], rh: [-0.06, 1.04, 0.62], sw: [-0.6, -0.1, 0.8], lh: [0.6, 1.1, 0.0] });
+const TSUF = P(TSUH, { cr: [-0.9, 0.3, 0], rh: [-0.4, 0.94, 0.4], sw: [-0.9, -0.2, 0.3] });
+const TST = P(TSG, { hp: [-0.06, -0.36, -0.1], hr: [-0.6, 0.2, 0], cr: [-0.6, 0.2, 0], rh: [-0.3, 1.06, -0.08], re: [-0.8, -0.4, -0.3], sw: [0.06, 0.2, 0.98], lh: [-0.18, 1.08, -0.02], le: [0.6, -0.5, -0.5], lw: 0.3, kn: 0.22 });   // 閉じ扇の溜め：両の扇を右の腰の前で重ねて前へ向ける（細い一本）
+const TSTH = P(TST, { hp: [0.06, -0.4, 0.24], hr: [0.0, 0.26, 0], cr: [0.2, 0.3, 0], rh: [-0.08, 1.14, 0.78], sw: [0.0, 0.1, 1.0], lh: [0.2, 1.06, 0.3] });
+const TSTF = P(TSTH, { rh: [-0.08, 1.12, 0.72] });
+reg('rv_tei_ts_ride', [[0, TSG], [0.5, P(TSG, { hp: [-0.03, -0.32, -0.01], rh: [-0.68, 1.16, 0.14], lh: [0.68, 1.16, 0.14] }), 'io'], [1, TSG, 'io']], { dur: 2.0, loop: true });
+reg('rv_tei_ts_win', [[0, TSG, 'step'], [1, drift(TSG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+tell('rv_tei_tsa_t', TSG, P(TSG, { cr: [-0.6, 0.12, 0], rh: [-0.76, 1.16, -0.1], sw: [-0.7, 0.7, -0.1] }), TSA, { ob: 0.6 });
+reg('rv_tei_ts_pull', [[0, TSA, 'step'], [0.55, TSPULL, 'out', LAG.swing], [1, drift(TSPULL, -0.01), 'lin']], { sec: 0.3 });
+reg('rv_tei_tsu_t', [[0, TSPULL, 'step'], [0.5, P(TSPULL, { rh: [0.5, 1.2, 0.3], sw: [0.7, 0.6, 0.4] }), 'out', LAG.body], [1, drift(P(TSPULL, { rh: [0.5, 1.2, 0.3], sw: [0.7, 0.6, 0.4] }), -0.01), 'lin']], { sec: 0.3 });
+strike('rv_tei_tsu_s', P(TSPULL, { rh: [0.5, 1.2, 0.3], sw: [0.7, 0.6, 0.4] }), P(TSUH, { rh: [0.06, 1.04, 0.62], sw: [0.6, -0.1, 0.8], cr: [0.5, 0.3, 0] }), P(TSUF, { rh: [-0.3, 0.94, 0.4], sw: [-0.8, -0.2, 0.4], cr: [-0.4, 0.3, 0] }), { ft: 0.16 });
+recover('rv_tei_tsu_r', P(TSUF, { rh: [-0.3, 0.94, 0.4], sw: [-0.8, -0.2, 0.4], cr: [-0.4, 0.3, 0] }), TSUF, TSG);
+strike('rv_tei_tsa_s', TSA, TSUH, TSUF, { ft: 0.16 });
+recover('rv_tei_tsa_r', TSUF, TSUF, TSG);
+tell('rv_tei_tst_t', TSG, P(TSG, { rh: [-0.4, 1.1, 0.1], lh: [0.2, 1.1, 0.12], sw: [-0.2, 0.5, 0.84] }), TST, { ob: 0.6 });
+strike('rv_tei_tst_s', TST, TSTH, TSTF, { ft: 0.2 });
+recover('rv_tei_tst_r', TSTF, TSTF, TSG);
+ROLE.tessen = { pre: 'rv_tei_', label: '鉄扇', moves: Object.assign({}, ROLE.teisoku.moves, {
+    tsfan: [F('tsa_t', 'tsa_s', 'tsa_r', 'r', '扇ぎ（虚）', '右の扇を右後ろへ大きく引く → 分かれ目で体の前を左へ扇ぎ抜く（打たない）')],
+    tsuchi: [F('tsu_t', 'tsu_s', 'tsu_r', 'l', '扇いだ側からの一打', '扇ぎ抜いた左から、返しの扇で打つ')],
+    tstsuki: [F('tst_t', 'tst_s', 'tst_r', 'r', '閉じ扇の突き', '両の扇を腰の前で重ねて細い一本にする → 真っ直ぐ突く')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'ts_ride', ready: 'ts_win' }) };
+// ── 投げ物（猫足の屋根走り）：軽く屈んで足を開き、右手をクナイごと頭の上へ上げる。左手は下げて逆手の一本（docs/139 §5.2）。
+//   予兆＝手を耳の後ろへ引き、手首を返す回数が投げる数（二投＝二度、扇の三本＝手を大きく右へ開いて三本を扇に持つ）→ 腕を振り抜いて投げる
+const KNG = P(TG, { hp: [-0.04, -0.34, -0.04], hr: [-0.3, 0.14, 0], cr: [-0.2, 0.14, 0], hd: [0.05, 0.0, 0], rh: [-0.28, 1.62, -0.04], re: [-0.8, 0.2, -0.3], sw: [0.1, 0.9, -0.3], lh: [0.32, 0.78, 0.1], le: [0.6, -0.6, -0.4], lw: 0.6, lf: [-0.08, 0, 0, 0.2], rf: [0.08, 0, 0, 0], kn: 0.18 });
+const KNE = P(KNG, { hp: [-0.08, -0.36, -0.14], hr: [-0.7, 0.2, 0], cr: [-0.9, 0.2, 0.04], hd: [0.3, 0.0, 0], rh: [-0.26, 1.44, -0.3], re: [-0.9, 0.1, -0.2], sw: [0.3, 0.6, -0.74], kn: 0.22 });   // 耳の後ろ（手首を寝かせた形）
+const KNW = P(KNE, { rh: [-0.24, 1.5, -0.26], sw: [0.0, 0.98, -0.2] });   // 手首の返し（刃が立って光る）
+const KN3 = P(KNE, { rh: [-0.6, 1.36, -0.26], re: [-0.6, 0.2, -0.6], sw: [-0.5, 0.6, -0.6], cr: [-1.1, 0.2, 0.04] });   // 扇の三本：手を右後ろへ大きく開く
+const KNH = P(KNG, { hp: [0.04, -0.36, 0.16], hr: [0.2, 0.24, 0], cr: [0.5, 0.3, -0.04], hd: [-0.1, 0.04, 0], rh: [-0.06, 1.3, 0.62], re: [-0.6, -0.3, -0.6], sw: [0.0, 0.1, 1.0] });
+const KNF = P(KNH, { cr: [0.8, 0.34, -0.06], rh: [0.16, 1.0, 0.5], sw: [0.3, -0.5, 0.8] });
+reg('rv_tei_kn_ride', [[0, KNG], [0.5, P(KNG, { hp: [-0.05, -0.36, -0.03], rh: [-0.28, 1.58, -0.02] }), 'io'], [1, KNG, 'io']], { dur: 1.6, loop: true });
+reg('rv_tei_kn_win', [[0, KNG, 'step'], [1, drift(KNG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+tellK('rv_tei_kn2_t', [[0, KNG, 'step'], [0.28, KNE, 'out', LAG.raise], [0.42, KNW, 'snap'], [0.54, KNE, 'io'], [0.68, KNW, 'snap'], [0.8, KNE, 'io'], [1, drift(KNE, -0.012), 'lin']], 0.8);   // 二度返す＝二投
+tellK('rv_tei_kn3_t', [[0, KNG, 'step'], [0.32, KNE, 'out', LAG.raise], [0.62, KN3, 'io', LAG.raise], [1, drift(KN3, -0.015), 'lin']], 0.85);
+reg('rv_tei_knf_t', [[0, KNF, 'step'], [0.6, KNE, 'out', LAG.body], [1, drift(KNE, -0.01), 'lin']], { sec: 0.3 });
+strike('rv_tei_kn_s', KNE, KNH, KNF, { ft: 0.18 });
+strike('rv_tei_kn3_s', KN3, P(KNH, { rh: [0.0, 1.24, 0.62], sw: [0.3, 0.0, 0.95] }), P(KNF, { rh: [0.3, 1.0, 0.46] }), { ft: 0.18 });
+recover('rv_tei_kn_r', KNF, KNF, KNG);
+ROLE.kunai = { pre: 'rv_tei_', label: '投げ物', moves: Object.assign({}, ROLE.teisoku.moves, {
+    kunai: [F('kn2_t', 'kn_s', null, 'r', 'クナイ（二投）', '手を耳の後ろへ引き、手首を二度返す → 投げる')],
+    kunai2: [F('knf_t', 'kn_s', 'kn_r', 'r', '二投目', 'すぐ耳の後ろへ戻して投げる')],
+    kunai3: [F('kn3_t', 'kn3_s', 'kn_r', 'r', '扇の三本', '手を右後ろへ大きく開き、三本を扇に持つ → 一度に投げる')],
+    ktobi: ROLE.kodachi.moves.ktobi }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'kn_ride', ready: 'kn_win' }) };
 // 偽の振りかぶり（杖。定速会の大上段と同じ形で始まり、分かれ目で引く）と、本物の踏み込み（mark 'fumi'：前足を上げて踏み下ろす）
 reg('rv_tei_pull', [[0, TC1, 'step'], [0.35, P(TG, { hp: [-0.14, -0.36, -0.36], hr: [-0.5, 0.2, 0], cr: [-0.2, 0.4, 0], hd: [0, 0.1, 0], rh: [-0.24, 0.8, 0.2], sw: [0.5, -0.45, 0.74], lf: [-0.04, 0, -0.12, 0.2], kn: 0.24 }), 'out', LAG.recoil], [0.75, drift(P(TG, { hp: [-0.12, -0.32, -0.32], rh: [-0.22, 0.84, 0.2], sw: [0.45, -0.35, 0.82] }), -0.01), 'lin'], [1, TG, 'io', LAG.settle]], { sec: 0.4 });   // 偽の引き（杖）：振りかぶった頂点から、杖先を前下へ落として半歩退く（段 1 の撮りでは引きが写らなかった＝構えの途中の形から始めていた）
 ROLE.teisoku.moves.tfeint = [F('over_t', 'over_s', 'over_r', 'r', '偽の振りかぶり', '大上段と同じに振りかぶる → 分かれ目で杖を下げて半歩引く')];
-const PULL = { teisoku: 'pull', kodachi: 'kd_pull' };   // 偽の引きの形（役ごと。無ければ定速会の引き）
+const PULL = { teisoku: 'pull', kodachi: 'kd_pull', tessen: 'ts_pull' };   // 偽の引きの形（役ごと。無ければ定速会の引き）
 // 来かたの入りの一太刀：降り斬り（跳び打ちの形）・下からの斬り上げ（役ごとの斬り上げ）
-for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : ROLE.teisoku.moves.gyaku); }
+for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi', 'kusari', 'jitte', 'tessen', 'kunai']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : ROLE.teisoku.moves.gyaku); }
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用

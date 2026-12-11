@@ -36,7 +36,10 @@ export function makeArms(o) {
     fly.name = 'arrow'; nock.name = 'arrowNock'; halfA.name = 'arrowHalfA'; halfB.name = 'arrowHalfB'; for (const m of [fly, nock, halfA, halfB]) { m.frustumCulled = false; m.visible = false; ride.add(m); }
     const str = ribbon(3, new THREE.MeshBasicMaterial({ color: 0xf6f0e0, side: THREE.DoubleSide, fog: false })); str.name = 'bowString';
     const tail = ribbon(12, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); tail.name = 'arrowTrail';
-    return (mk = { fly, nock, str, tail, halfA, halfB }); };
+    const kg = (() => { const P = [], Cl = []; for (const [g0, hex] of [[new THREE.OctahedronGeometry(0.045, 0).scale(1, 1, 3.2).translate(0, 0, 0.08), 0xf4f6ff], [new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0x6a5a40], [new THREE.TorusGeometry(0.025, 0.007, 5, 8).translate(0, 0, -0.14), 0x30303a]]) { const g = g0.toNonIndexed(), c = new THREE.Color(hex), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); Cl.push(c.r, c.g, c.b); } }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); return geo; })();
+    const kn = [0, 1, 2].map((i) => { const k = new THREE.Mesh(kg, mat); k.name = 'kunai' + i; k.frustumCulled = false; k.visible = false; ride.add(k); return k; });
+    return (mk = { fly, nock, str, tail, halfA, halfB, kn }); };
   let GL = null;
   const glow = () => { if (GL) return GL; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(0.25, 'rgba(255,190,110,0.7)'); gr.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
@@ -60,16 +63,48 @@ export function makeArms(o) {
       else if (ev.name === 'ya') sfx('creak', { rate: 1.25, gain: 1.4 }); }
     else if (ev.type === 'strike') {
       if (/^o(kesa|nagi|over)$/.test(ev.name)) sfx('heave', { rate: 0.62 });
+      else if (/^kunai/.test(ev.name) && a) { const m = make(); e.root.updateMatrixWorld(true); const from = e.grip(V()); A.fly = { id: a.id, t0: S.gt, dur: a.S, from: L(from), done: '', kn: a.move.both ? 3 : 1 }; A.stat.kunai = (A.stat.kunai || 0) + 1; sfx('whoosh', { rate: 2.1, gain: 0.7 }); }   // 投げ物（docs/140 §13.5）：矢と同じ飛び方、扇の三本は 3 本
       else if (ev.name === 'ya' && a) { const m = make(); e.root.updateMatrixWorld(true); const from = e.lhand ? e.lhand(V()) : e.grip(V()); A.fly = { id: a.id, t0: S.gt, dur: a.S, from: L(from), done: '' }; A.stat.arrows++; sfx('whoosh', { rate: 1.7, gain: 0.9 }); m.fly.visible = true; } }
     else if (A.fly && !A.fly.done && /^(parry|perfect|block|hit|miss|mikiri|dodge)$/.test(ev.type)) {   // 出来事は模擬の一歩の後に届く（S.action はもう消えている）＝飛んでいる矢の当たりとして読む
       A.fly.done = ev.type; A.fly.at = S.gt;
-      if (ev.type === 'parry' || ev.type === 'perfect' || ev.type === 'block') { const m = make(); const p = m.fly.position.clone(), dir = V(0, 0, 1).applyQuaternion(m.fly.quaternion);   // 弾かれた矢は二つに折れて回りながら飛ぶ
+      if (A.fly.kn && (ev.type === 'parry' || ev.type === 'perfect' || ev.type === 'block')) { const m = make(), p = m.kn[0].position.clone(); if (fx && fx.shards) { const wa = ride.localToWorld(p.clone().add(V(-0.1, 0, 0))), wb = ride.localToWorld(p.clone().add(V(0.1, 0, 0))); fx.shards(wa, wb, 0.08, ev.type === 'perfect' ? 8 : 5, 1); } for (const k of m.kn) k.visible = false; m.tail.visible = false; A.fly = null; A.stat.broke++; }   // 弾かれたクナイは火花で消える
+      else if (ev.type === 'parry' || ev.type === 'perfect' || ev.type === 'block') { const m = make(); const p = m.fly.position.clone(), dir = V(0, 0, 1).applyQuaternion(m.fly.quaternion);   // 弾かれた矢は二つに折れて回りながら飛ぶ
         const wa = ride.localToWorld(p.clone().addScaledVector(dir, -0.45)), wb = ride.localToWorld(p.clone().addScaledVector(dir, 0.45)); if (fx && fx.shards) fx.shards(wa, wb, 0.1, ev.type === 'perfect' ? 9 : 6, 1);
         const up = V(0, 1, 0), side = V().crossVectors(dir, up).normalize(), it = (mm, off, sg) => { mm.position.copy(p).addScaledVector(dir, off); mm.quaternion.copy(m.fly.quaternion); mm.visible = true;
           return { m: mm, v: dir.clone().multiplyScalar(-2.6).addScaledVector(up, 2.4 + 0.6 * sg).addScaledVector(side, 1.6 * sg), ax: V(sg, 0.4, 0.3).normalize(), w: 15 * sg }; };
         A.bits = { t: 0, items: [it(m.halfA, 0.2, 1), it(m.halfB, -0.2, -1)] }; m.fly.visible = false; m.tail.visible = false; A.fly = null; A.stat.broke++; } }
-    else if (ev.type === 'fightStart' || ev.type === 'defeat' || ev.type === 'turn') { A.fly = null; if (mk) { mk.fly.visible = false; mk.tail.visible = false; } } });
+    else if (ev.type === 'fightStart' || ev.type === 'defeat' || ev.type === 'turn') { A.fly = null; if (mk) { mk.fly.visible = false; mk.tail.visible = false; for (const k of mk.kn) k.visible = false; } } });
   const _q = new THREE.Quaternion();
+  // 鎖鎌（docs/140 §13.5、構えは docs/139 §5.2）：左手から垂らした鎖の先の分銅が、体の左で輪に回る。輪の大きさ＝間合い（遠の溜めは 0.8m、鎌の近は 0.16m）、回りの速さ＝溜め（docs/139 §5.3）。
+  //   回し止め（ohold）は止めの間だけ分銅が止まる。投げ（打ちの S の間）は分銅が手から相手の胸（足払いは足元）へ真っ直ぐ飛び、鎖が張る。打ちの後 0.35 秒で手へ戻る。
+  //   描くのは帯 1（鎖＋回る分銅の残像）と分銅 1。番の相手が鎖鎌の時だけ
+  const KS = { m: null, w: null, ang: 0, r: 0.32, sp: 1.6, back: 0 }, KSM = { kfundo: 'far', kstop: 'far', kashi: 'low', kkama: 'near', kkama2: 'near' };
+  const kusariTick = (S, e, rdt) => {
+    const on = !!(S && e && !e.disposed && e.role === 'kusari' && e.root.visible && e.lhand && S.mode !== 'defeat');
+    if (!on) { if (KS.m) { KS.m.visible = false; KS.w.visible = false; } return; }
+    if (!KS.m) { KS.m = ribbon(26, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); KS.m.name = 'kusariChain'; const g = new THREE.OctahedronGeometry(0.06, 1); KS.w = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc8ccd6, fog: false })); KS.w.name = 'kusariWeight'; KS.w.frustumCulled = false; ride.add(KS.w); }
+    const dt = Math.min(rdt || 1 / 60, 0.05); e.root.updateMatrixWorld(true); const hd = L(e.lhand(V())), to = L(hero.chest(V())), fw = V(to.x - hd.x, 0, to.z - hd.z).normalize(), up = V(0, 1, 0), sd = V().crossVectors(up, fw).normalize();
+    const a = S.action, kind = a && S.mode === 'attack' && KSM[a.name] ? KSM[a.name] : '', gt = S.gt;
+    let r = 0.32, sp = 1.6, plane = 'v', thr = -1;
+    if (kind) { const t1 = a.T - a.S, u = clamp((gt - a.t0) / Math.max(0.05, t1 - a.t0), 0, 1);
+      if (kind === 'far') { r = 0.32 + 0.5 * Math.min(1, u * 1.6); sp = 1.6 + 1.8 * u; if (a.ohold && gt > t1 - a.ohold && gt < t1) sp = 0; }
+      else if (kind === 'low') { r = 0.32 + 0.4 * Math.min(1, u * 1.6); sp = 1.6 + 1.4 * u; plane = 'h'; }
+      else { r = 0.32 - 0.16 * Math.min(1, u * 2); sp = 1.6 + 1.6 * u; }
+      if (kind !== 'near' && gt >= t1) thr = gt < a.T ? (gt - t1) / Math.max(0.05, a.S) : 1 + (gt - a.T) / 0.35; }
+    KS.r += (r - KS.r) * Math.min(1, dt * 10); KS.sp += (sp - KS.sp) * Math.min(1, dt * (sp === 0 ? 30 : 6)); KS.ang += KS.sp * Math.PI * 2 * dt;
+    const n = KS.m.n, pts = [], ws = [], cs = [], steel = [0.78, 0.8, 0.86], iron = [0.26, 0.26, 0.3];
+    if (thr >= 0 && thr < 2) {   // 投げ：分銅が手から的へ。1〜2 は戻り
+      const tg = kind === 'low' ? V(to.x, hd.y - 0.75, to.z) : to.clone(), k = thr < 1 ? 1 - Math.pow(1 - thr, 2) : 1 - (thr - 1), wp = hd.clone().lerp(tg, clamp(k, 0, 1));
+      for (let i = 0; i < n; i++) { const kk = i / (n - 1), p = hd.clone().lerp(wp, kk); p.y -= Math.sin(Math.PI * kk) * 0.06 * (1 - clamp(k, 0, 1)); pts.push(p); ws.push(0.02); cs.push(iron); }
+      KS.w.position.copy(wp); }
+    else {   // 回し：鎖（手→分銅）と、分銅の後ろの残像の弧（速いほど長い）
+      const cen = plane === 'h' ? hd.clone().add(V(0, -0.05, 0)) : hd.clone().addScaledVector(sd, 0.04 * 0), ax1 = plane === 'h' ? fw : up, ax2 = sd, at = (an) => cen.clone().addScaledVector(ax1, Math.sin(an) * KS.r).addScaledVector(ax2, Math.cos(an) * KS.r);
+      const wp = at(KS.ang), arc = Math.PI * 2 * clamp(0.15 + KS.sp * 0.2, 0.15, 0.85);
+      pts.push(hd.clone()); ws.push(0.018); cs.push(iron);
+      for (let i = 1; i < n; i++) { const kk = (i - 1) / (n - 2); pts.push(at(KS.ang - arc * kk)); ws.push(0.05 * (1 - kk) + 0.008); const c = 1 - kk * 0.85; cs.push([steel[0] * c + iron[0] * (1 - c), steel[1] * c + iron[1] * (1 - c), steel[2] * c + iron[2] * (1 - c)]); }
+      KS.w.position.copy(wp); }
+    setRibbon(KS.m, pts, ws, cs); KS.w.visible = true; };
+  A.ks = KS;
   // 毎コマ（present.js の update の中から）
   A.tick = (S, e, rdt) => {
     const yumi = !!(S && e && !e.disposed && e.role === 'yumi' && e.root.visible), a = S && S.action;
@@ -84,6 +119,7 @@ export function makeArms(o) {
       // 鯉口の光（遊びの距離では刃の縁の光だけでは小さすぎた＝撮って確かめた）：柄と鯉口の所（右手）に暖の光の玉が膨らみ、周りの路面と体を照らす。静止の間は無い
       const g = glow(); if (k > 0.01 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.grip(_t); g.position.copy(L(w.clone())); const sz = 0.25 + 0.75 * k; g.scale.set(sz, sz, sz); g.material.opacity = Math.min(1, 0.25 + 0.75 * k); g.visible = true; if (fx && fx.lightAt) fx.lightAt(w, COL.warm, 0.12 + 0.5 * k, 0.05, 1); } else g.visible = false; }
     else { if (GL) GL.visible = false; if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
+    kusariTick(S, e, rdt);
     if (!yumi && !mk) return;
     const m = make();
     // 折れた矢（弾いた後 0.7 秒）
@@ -97,7 +133,14 @@ export function makeArms(o) {
       if (drawing) { const g = e.grip(_t), lg = L(g.clone()), dir = lg.clone().sub(ln).normalize(); m.nock.position.copy(ln).addScaledVector(dir, 0.45); orient(m.nock, ln, lg); m.nock.visible = true; } else m.nock.visible = false; }
     else { m.str.visible = false; m.nock.visible = false; }
     // 飛ぶ矢：放った所 → 主人公の胸（刃の届く時刻 T に着く）。空を切った矢は飛び続けて消える。尾＝通った道の後ろ 0.3（飛ぶ時間の割合）を光の帯で
-    const F = A.fly; if (!F) { m.fly.visible = false; m.tail.visible = false; return; }
+    const F = A.fly; for (let i = 0; i < 3; i++) if (!F || !F.kn || i >= F.kn) m.kn[i].visible = false;
+    if (!F) { m.fly.visible = false; m.tail.visible = false; return; }
+    if (F.kn) { m.fly.visible = false; const u = (S.gt - F.t0) / Math.max(0.05, F.dur); if (u > (F.done ? 1.8 : 1.05) || (F.done === 'hit' && S.gt - F.at > 0.06) || S.mode === 'defeat') { A.fly = null; for (const k of m.kn) k.visible = false; m.tail.visible = false; return; }
+      const to = F.to || L(hero.chest(V())); if (F.done) F.to = F.to || to; const sd = V(to.z - F.from.z, 0, F.from.x - to.x).normalize();
+      const at = (uu, j) => { const p = F.from.clone().lerp(to, uu); p.y += Math.sin(Math.PI * clamp(uu, 0, 1)) * 0.08; if (F.kn === 3) p.addScaledVector(sd, (j - 1) * 0.55 * Math.max(0, 1 - uu)); return p; };   // 扇の三本：左右から胸へ寄る
+      for (let j = 0; j < F.kn; j++) { const k = m.kn[j], p = at(u, j), p2 = at(u + 0.02, j); k.position.copy(p); orient(k, p, p2); k.rotateZ(S.gt * 30); k.visible = true; }
+      const n = m.tail.n, u0 = Math.max(0, u - 0.22), pts = [], ws = [], cs = []; for (let i = 0; i < n; i++) { const kk = i / (n - 1), uu = u0 + (u - u0) * kk; pts.push(at(uu, 1)); ws.push(0.01 + 0.035 * kk); const c = kk * kk; cs.push([0.8 * c, 0.9 * c, 1.0 * c]); }
+      setRibbon(m.tail, pts, ws, cs); return; }
     const u = (S.gt - F.t0) / Math.max(0.05, F.dur); if (u > (F.done ? 1.8 : 1.05) || (F.done === 'hit' && S.gt - F.at > 0.06) || S.mode === 'defeat') { A.fly = null; m.fly.visible = false; m.tail.visible = false; return; }
     const to = F.to || L(hero.chest(V())); if (F.done) F.to = F.to || to; const at = (uu) => { const p = F.from.clone().lerp(to, uu); p.y += Math.sin(Math.PI * clamp(uu, 0, 1)) * 0.12; return p; };
     const p = at(u), p2 = at(u + 0.02); m.fly.position.copy(p); orient(m.fly, p, p2); m.fly.visible = true;
