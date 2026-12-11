@@ -266,7 +266,7 @@ export function installFx2(o) {
   const parts = new THREE.Mesh(gP, mP); parts.frustumCulled = false; parts.renderOrder = 20; parts.visible = false; group.add(parts);
   let pI = 0, lastBurst = -9, pLo = NP, pHi = -1;
   // 鋼の火花（docs/132 §9、spark2.js）：向き・ばらつき・重さ・冷める色・危なさ。?spark=0 で前の放射の火花
-  const SP = spark2On() ? makeSpark2({ group, ride, camera, fx }) : null; X.sp = SP;
+  const SP = spark2On() ? makeSpark2({ group, ride, camera, fx, chars: () => [o.hero, o.getEnemy && o.getEnemy()] }) : null; X.sp = SP;
   const wet = () => { try { return !!(o.wet && o.wet()); } catch (e) { return false; } };
   const _sd = V(), _sg = V(), _st = V(), _sa = V(), _c1 = V(), _c2 = V(), _c3 = V();
   const swingDir = (out) => { const S = tH.set || sets.find((x) => x.on && x.kind !== 'foe'); if (!S) return null; const a = S.aCur; _st.copy(S.u).multiplyScalar(-Math.sin(a)).addScaledVector(S.w, Math.cos(a)).normalize();   // 主人公の刃の進む向き（振りの面の接線）
