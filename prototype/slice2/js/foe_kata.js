@@ -216,7 +216,6 @@
          8: { foes: [{ b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }, { b: 'naginata', ov: { tempo: 1.0 }, arrive: 'front', side: -1, kata: ['n_mawashi', 'n_mawa2', 'n_hasso', 'n_ishi', 'n_mawari'] }] } },
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
     6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
-         8: { patch: { 0: { b: 'odachi', ov: { tempo: 1.08 }, arrive: 'front', entry: 'oover', kata: ['o_saka'] } } },   // 表の 43：大石段の下り坂（下り 8%）の上から大太刀の唐竹で入る（二段の止めも置いた版は S6 の novice が −3.4 点＝線の外。42 は S2 組8 の大太刀へ）   // 表の 5：石段番（杖・棒）の足払い
          1: { patch: { 0: { b: 'yari', arrive: 'drop', entry: 'ydrop', kata: ['y_drop', 'y_tsuki'] } } },   // 表の 64：鉾持ちが石段の上から跳び降りて突く（上から点）
          3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
          2: { foes: [{ b: 'naginata', ov: { tempo: 1.12, big: ['nhasso'] }, arrive: 'front', side: -1, kata: ['n_hasso', 'n_kiri'] }] },   // 承：薙刀を単体で、八相の振り下ろしと下段からの斬り上げ（大回しは S3 で初めて）
