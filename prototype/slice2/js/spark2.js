@@ -28,16 +28,24 @@ const TIER = {
 
 export function makeSpark2(o) {
   const { group, ride, camera, fx } = o;
+  // 体に重なる火花を消す・生まれる所をずらすのは、S7 の主の戦いだけ（統括 2026-12-11：主の杖の間合いと広い裾で、火花の扇が主の体を覆った。他の組の火花は変えない）。?sparkguard=0 で切る
+  const GUARD = (() => { try { return window.RIDE.query.get('sparkguard') !== '0'; } catch (e) { return true; } })();
+  const s7boss = () => { if (!GUARD) return false; try { const R = window.RIDE, C = R.combat, S0 = C && C.sim && C.sim(), F = C && C.FIGHTS; return !!(R.stages && R.stages.current && R.stages.current.n === 7 && S0 && F && F[S0.ei] && F[S0.ei].boss); } catch (e) { return false; } };
+  const _e0 = new THREE.Vector3(), _e1 = new THREE.Vector3(), _o0 = new THREE.Vector3(), _eE = new THREE.Vector4(); let sdO = 7771; const rndO = (a, b) => a + ((sdO = (sdO * 1664525 + 1013904223) >>> 0) / 4294967296) * (b - a);   // ずらしは自前の乱数（Math.random の並びを変えない）
+  // 人物の楕円（足元から頭まで。幅は高さの 0.55 倍（袖・裾・得物を含めた見た目の幅））：毎コマ画の NDC で出す。人物が無い・画の外なら切る
+  const ellOf = (c, U) => { if (!c || !c.root || !c.root.visible || c.disposed) { U.set(0, 0, 0, 0); return; } c.root.getWorldPosition(_e0); _e1.copy(_e0); _e1.y += 1.75 * (c.s || 1); _e0.project(camera); _e1.project(camera);
+    if (_e0.z > 1 || _e1.z > 1) { U.set(0, 0, 0, 0); return; } const ry = Math.abs(_e1.y - _e0.y) / 2, asp = m.uniforms.uRes.value.x / m.uniforms.uRes.value.y; U.set((_e0.x + _e1.x) / 2, (_e0.y + _e1.y) / 2, ry * 0.55 / asp, ry); };
   const NP = 1536, g = new THREE.InstancedBufferGeometry(); g.instanceCount = NP;
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3)); g.setIndex([0, 1, 2, 1, 3, 2]);
   const iA = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), iB = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), iC = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4);
   const ATT = [iA, iB, iC]; for (const a of ATT) a.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < NP; i++) iB.array[i * 4 + 3] = -1;
   g.setAttribute('iA', iA); g.setAttribute('iB', iB); g.setAttribute('iC', iC);
   // iA＝生まれの所・生まれの時刻、iB＝速度・寿命、iC＝(明るさ, 白の長さ, 種類, 太さ m)
-  const m = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 }, uMir: { value: 0 } },
-    vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uDpr, uMir; uniform vec2 uRes; varying vec2 vS; varying float vU, vI, vH, vCls, vSeed;
+  const m = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uE0: { value: new THREE.Vector4(0, 0, 0, 0) }, uE1: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 }, uMir: { value: 0 } },
+    vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uDpr, uMir; uniform vec2 uRes; uniform vec4 uE0, uE1; varying vec2 vS; varying float vU, vI, vH, vCls, vSeed, vOv;
+      float ell(vec4 e, vec2 n){ return e.z <= 0.0 ? 9.0 : length((n - e.xy) / e.zw); }   // 人物の楕円（画の NDC。中心 xy・半径 zw）からの距離。1 で縁
       vec3 at(float t, float k, float g){ if (k <= 0.0) return iA.xyz; float f = (1.0 - exp(-k * t)) / k; vec3 p = iA.xyz + iB.xyz * f; p.y -= g * (t - f) / k; if (iC.z > 3.5) p.y = max(p.y, 0.02); return p; }   /* 跳ねた子は路面に着いたら転がる（路面の上を滑って遅くなる） */
-      void main(){ float t = uT - iA.w, life = iB.w, cls = iC.z; vS = position.xy; vU = 0.0; vI = 0.0; vH = iC.y; vCls = cls; vSeed = fract(iA.w * 91.7 + iA.x * 13.1 + iA.z * 7.3);
+      void main(){ float t = uT - iA.w, life = iB.w, cls = iC.z; vOv = 1.0; vS = position.xy; vU = 0.0; vI = 0.0; vH = iC.y; vCls = cls; vSeed = fract(iA.w * 91.7 + iA.x * 13.1 + iA.z * 7.3);
         if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float k = cls < 0.5 ? 3.2 : cls < 1.5 ? 1.7 : cls < 2.5 ? 0.9 : cls < 3.5 ? 0.8 : cls < 4.5 ? 2.4 : cls < 5.5 ? 0.0 : cls < 6.5 ? 0.6 : 0.05, g = cls < 4.5 || cls > 5.5 ? 9.8 : 0.0;
         if (uMir > 0.5 && cls > 4.5 && cls < 5.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -54,8 +62,9 @@ export function makeSpark2(o) {
         vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d);
         if (cls > 2.5 && cls < 3.5 && L > uRes.y * 0.05) { a = mix(b, a, uRes.y * 0.05 / L); d = (b.xy / b.w - a.xy / a.w) * uRes; L = length(d); }   /* カメラの近くで筋が画を横切る長い線にならないよう、画面での長さを高さの 5% まで */ vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
         vec4 c = mix(a, b, position.y); float cap = cls > 2.5 && cls < 3.5 ? 0.024 : 0.010, w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (cls < 0.5 ? 1.3 : 1.9)), 0.0, uRes.y * cap) * (uMir > 0.5 ? 1.6 : 1.0);
-        c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; if (uMir > 0.5) c.z = (gz.z / gz.w - 2e-4) * c.w; gl_Position = c; }`,
-    fragmentShader: `uniform float uG, uT; varying vec2 vS; varying float vU, vI, vH, vCls, vSeed;
+        c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; if (uMir > 0.5) c.z = (gz.z / gz.w - 2e-4) * c.w; gl_Position = c;
+        { vec2 nd = c.xy / max(c.w, 1e-3); vOv = smoothstep(0.72, 1.05, min(ell(uE0, nd), ell(uE1, nd))); } }`,   /* 人物（主人公・相手）の体に重なる所では消す（縁はなめらか）。火花は HDR で明るく、0.04 倍でも隠れ率の 0.12 を越えて体を覆ったままだった。体の後ろを抜けて見える。当たりの一点の手応えは、接点の白い閃き（fx.flash。この粒とは別の物）が担う。体の外の火花はそのまま（docs/142 §25） */
+    fragmentShader: `uniform float uG, uT; varying vec2 vS; varying float vU, vI, vH, vCls, vSeed, vOv;
       vec3 heat(float T){ vec3 a = vec3(1.0, 0.80, 0.34), b = vec3(1.0, 0.46, 0.09), c = vec3(0.80, 0.10, 0.02), d = vec3(0.22, 0.02, 0.0);   // 明るい黄 → 橙 → 赤 → 暗い赤 → 消える（オーナー 2026-12-10「赤と黄色の本格的なもの」。白は接点の一瞬だけ）
         return T < 0.3 ? mix(a, b, T / 0.3) : T < 0.72 ? mix(b, c, (T - 0.3) / 0.42) : mix(c, d, (T - 0.72) / 0.28); }
       void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
@@ -63,7 +72,7 @@ export function makeSpark2(o) {
         float hd = max(vH, 0.0), T0 = vH < 0.0 ? -vH : vCls > 3.5 && vCls < 4.5 ? 0.3 : vCls > 2.5 && vCls < 3.5 ? 0.28 : 0.0, T = clamp(T0 + (vU - hd) / max(1.0 - hd, 0.05) * (1.0 - T0), 0.0, 1.0);   /* 負の vH＝始まりの温度（跳ねる粒は跳ねるたびに冷める） */   // 白の長さ vH の間は白いまま、その後に冷める。跳ねた子は橙から
         float fl = 0.78 + 0.22 * sin(uT * 70.0 + vSeed * 50.0) * sin(uT * 23.0 + vSeed * 17.0);   // 瞬きのちらつき
         float bri = vI * (1.15 - 0.85 * T) * fl * (1.0 - smoothstep(0.82, 1.0, vU));
-        gl_FragColor = vec4(heat(T) * bri * e * e * mix(0.25, 1.0, hy) * uG, 0.0); }`,
+        gl_FragColor = vec4(heat(T) * bri * e * e * mix(0.25, 1.0, hy) * uG * vOv, 0.0); }`,
   }, ADD));
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.visible = false; group.add(mesh);
   // 濡れた路面の映り（S4・夜だけ。同じ粒を路面で折り返して、暗く太く描く。描く回数 +1）：深さは真下の路面の点の深さにそろえる（路面の下に隠れず、手前の人物には隠れる）
@@ -132,12 +141,14 @@ export function makeSpark2(o) {
     _r.copy(pos).add(_d); ride.worldToLocal(_r); _d.subVectors(_r, lp).normalize();
     _a.set(rnd(-1, 1), rnd(-0.3, 1), rnd(-1, 1)).normalize(); _d.addScaledVector(_a, 0.22).normalize();   // 回ごとに円錐の向きを揺らす
     _d.y -= 0.32; _d.normalize();   /* 少し下へ：近くの路面に落ちて、跳ねるのが画に入る（水平だと 3〜6 m 先の画の外で落ちた） */
+    let into = false; S.guard = s7boss(); if (!S.guard) { m.uniforms.uE0.value.set(0, 0, 0, 0); m.uniforms.uE1.value.set(0, 0, 0, 0); } else if (o.chars) { const cs = o.chars(); ellOf(cs[0], m.uniforms.uE0.value); ellOf(cs[1], m.uniforms.uE1.value); ellOf(cs[1], _eE);   /* 楕円は出す時にも出す（毎コマの更新は出す前に走るので、1 コマ目は古い楕円のままだった） */ if (_eE.z > 0) { _e0.copy(lp).addScaledVector(_d, 0.6); ride.localToWorld(_e0); _e0.project(camera); into = Math.hypot((_e0.x - _eE.x) / _eE.z, (_e0.y - _eE.y) / _eE.w) < 1.2; } }   // 火花の扇が相手の体へ向かう時だけ（主の杖の間合い、docs/142 §25）、生まれる所を接点から粒の向きへ出す
     const ax = _ax.copy(_d), t0 = S.clock - 0.008, half = T.cone, N = nk && nk !== 1 ? _N.map((x, j) => Math.round((T.n[j] || 0) * nk)) : T.n, dirT = _dt;
     for (let c = 0; c < 3; c++) for (let i = 0; i < N[c]; i++) {
       const outC = Math.random() < 0.13; /* 第 4 回の 3（ops）：円錐の外の粒は上へ投げない（速いまま上へ伸びて、真っ直ぐな長い白い線に見えた） */ if (outC) { dirT.set(rnd(-1, 1), rnd(-0.3, 0.4), rnd(-1, 1)).normalize(); } else cone(ax, half * (c === 2 ? 0.7 : 1), dirT);   // 1 割強だけ円錐の外へ
       const r = Math.random(), s = T.sp * (c === 0 ? 1.1 : c === 1 ? 0.9 : 0.75) * tail(r), life = c === 0 ? 0.1 + 0.6 * Math.pow(Math.random(), 2) : c === 1 ? 0.35 + 0.9 * Math.pow(Math.random(), 1.5) : rnd(0.9, 1.6);
       const I = T.I * (c === 0 ? rnd(0.5, 1.0) : c === 1 ? rnd(0.9, 1.3) : rnd(2.2, 3.0)), w = c === 0 ? rnd(0.005, 0.009) : c === 1 ? rnd(0.012, 0.018) : rnd(0.022, 0.032);
-      const pi = one(lp, dirT.multiplyScalar(outC ? s * 0.5 : s), t0, life, outC ? I * 0.7 : I, outC ? 0 : T.hold[c], c, w, wet, 0);   // 円錐の外：遅く・暗く・生まれから冷め始める（重力で弧を描く）
+      if (into) _o0.copy(lp).addScaledVector(dirT, rndO(0.1, 0.22)); else _o0.copy(lp);   // 扇が相手の体へ向かう時：接点に粒の塊が乗って、刃と腕を覆った。接点そのものは白い閃きが担う
+      const pi = one(_o0, dirT.multiplyScalar(outC ? s * 0.5 : s), t0, life, outC ? I * 0.7 : I, outC ? 0 : T.hold[c], c, w, wet, 0);   // 円錐の外：遅く・暗く・生まれから冷め始める（重力で弧を描く）
       if (c === 2 && i === 0) S.light = { i: pi, o: lp.clone(), v: dirT.clone(), t0, life: Math.min(life, 0.6), cls: 2 };   // 熱い粒の 1 つ目が飛んだ先を照らす
     }
     hopper(lp, ax, t0, T.I, kind);   // 跳ねる役
@@ -149,7 +160,7 @@ export function makeSpark2(o) {
     // 接点の閃き：1〜2 コマの小さく強い白
     if (fx.flash) { const f = fx.flash(lp, COL.white, kind === 'perfect' || kind === 'kill' ? 0.13 : 0.1, kind === 'perfect' || kind === 'kill' ? 3.2 : 2.6); if (f) f.life = 0.035; }
     S.last = S.clock; mesh.visible = true; S.stat.bursts++; };
-  S.update = (dt) => { S.clock += dt; m.uniforms.uT.value = S.clock; m.uniforms.uG.value = fx.gain; mirror.visible = mesh.visible && !!S.wetNow;
+  S.update = (dt) => { S.clock += dt; m.uniforms.uT.value = S.clock; if (mesh.visible && S.guard && o.chars) { const cs = o.chars(); ellOf(cs[0], m.uniforms.uE0.value); ellOf(cs[1], m.uniforms.uE1.value); } m.uniforms.uG.value = fx.gain; mirror.visible = mesh.visible && !!S.wetNow;
     if (S.hi >= S.lo) { for (const at of ATT) { at.clearUpdateRanges(); at.addUpdateRange(S.lo * 4, (S.hi - S.lo + 1) * 4); at.needsUpdate = true; } S.lo = NP; S.hi = -1; }
     const L = S.light; if (L) { const t = S.clock - L.t0; if (t > L.life) S.light = null; else if (t > 0 && fx.lightAt) { posAt(L.o, L.v, L.cls, t, _p); if (_p.y < GROUND) _p.y = GROUND; ride.localToWorld(_p); fx.lightAt(_p, COL.hot || COL.warm, 0.32 * (1 - t / L.life), 0.05, 1); } }
     for (let i = 0; i < SQ.length; i++) { const q = SQ[i]; if (q.t >= 0 && S.clock >= q.t) { q.t = -1; S.stat.snd = (S.stat.snd || 0) + 1; if (S.sndLog.length < 64) S.sndLog.push(S.stat.snd); if (sfxReady()) window.RIDE.audio.play('hop_chi', { gain: q.g, rate: q.r }); } }   // 跳ねの音を、跳ねた時刻に
