@@ -101,8 +101,8 @@
     box.add(body, lid, rib);
     // 中身：刀身・白鞘・鎺を 1 つの群れに（箱の中では刃を上に寝かせる＝面が上を向く）
     const sw = new THREE.Group(); sw.add(st.blade);
-    const tsuka = new THREE.Mesh(sweep(THREE, B, -0.3, -0.007, 0.014, 0.008, 10, null, [true, false]), matF(THREE, U0, 4, { a: '#dccdaa', b: '#c2ad86' }));
-    const saya = new THREE.Mesh(sweep(THREE, B, -0.004, 1.03, 0.0135, 0.0095, 44, null, [false, true]), matF(THREE, U0, 4, { a: '#dccdaa', b: '#c2ad86' }));
+    const tsuka = new THREE.Mesh(sweep(THREE, B, -0.3, -0.007, 0.014, 0.008, 10, null, [true, false]), matF(THREE, U0, 4, { a: '#cdbf98', b: '#a99a70' }));
+    const saya = new THREE.Mesh(sweep(THREE, B, -0.004, 1.03, 0.0135, 0.0095, 44, null, [false, true]), matF(THREE, U0, 4, { a: '#cdbf98', b: '#a99a70' }));
     const hab = new THREE.Mesh(sweep(THREE, B, -0.003, 0.035, 0.0085, 0.003, 2, null, [false, false]), matF(THREE, U0, 8)); const seam = new THREE.Mesh(sweep(THREE, B, -0.0075, -0.0035, 0.0125, 0.0085, 1, null, [false, false]), matF(THREE, U0, 5)); sw.add(tsuka, saya, hab, seam);   /* 鯉口の線：柄と鞘の合わせ目（暗い細い帯） */
     sw.rotation.set(-Math.PI / 2, 0, 0); sw.position.set(-L / 2 + 0.13, BH * 0.62, 0.012);
     // 刀袋：中身を包む、ふくらんだ長い袋（錦などの布）
@@ -233,7 +233,7 @@
       if (!o.demo && o.n && R.forge && R.meta) { const cost = R.forge.RULE.one; if (R.meta.tama() >= cost) { const a = k.$('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(1, o.after); }); bar.appendChild(a); } }
       el.appendChild(resEl); requestAnimationFrame(() => resEl.classList.add('on')); skip.style.display = 'none'; };
     const camBox = () => { const B = K1.BL; return [[-1.42 * B, 0.98 * B, 0.6 * B], [0.08 * B, 0.0, -0.03]]; };   // 低い斜め：柄の側から、箱が奥へ伸びる（蓋の厚み・縁・紐の結びが立体に見える）
-    const camDraw = () => { const B = K1.BL; return [[-0.92 * B, 1.0 * B, 0.3 * B], [0.12 * B, 0.0, 0.0]]; };   // 鞘を払う：少し高く、刀身の面を見下ろす
+    const camDraw = () => { const B = K1.BL; return [[-1.25 * B, 1.12 * B, 0.48 * B], [0.1 * B, 0.0, 0.0]]; };   // 鞘を払う：半歩引いて、白鞘の全体と鯉口の線が一度に見える高さ   // 鞘を払う：少し高く、刀身の面を見下ろす
     let tStandAt = -1, tHitAt = -1;
     const frame = () => { if (done) return; const [t, d] = sh.dt();
       try {
@@ -255,7 +255,7 @@
         const bk = ease(P.bag); K1.bag.position.x = -bk * (K1.BL + 0.2); K1.bag.material.uniforms.uA.value = 1 - sm(0.6, 1, P.bag); K1.bag.visible = P.lid > 0.25 && P.bag < 1; if (standK <= 0) { const inside = P.bag > 0.15; K1.saya.visible = inside; K1.tsuka.visible = inside; K1.hab.visible = inside; K1.st.blade.visible = inside && P.draw > 0; }
         const dk = ease(P.draw); K1.saya.position.x = dk * (K1.L + 0.12); K1.saya.position.y = dk * 0.02;
         // 刀身の光：払った所まで刃文の光が走る（国宝刀以上は強く、神器刀は属性の色が刃に）
-        const U = K1.U; U.uHeat.value = 0; U.uScale.value = 0; U.uFire.value = 0.45; U.uTime.value = t; U.uFrost.value = 0.5;
+        const U = K1.U; U.uHeat.value = 0; U.uScale.value = 0; U.uFire.value = 0.12; U.uPol.value = 1;   /* 研いだ鋼の照り */ U.uTime.value = t; U.uFrost.value = 0.5;
         U.uHead.value = P.ph === 'draw' ? 1 - dk + 0.06 : standK > 0 ? (t - tStandAt) / 0.8 : -1; U.uHamA.value = P.ph === 'draw' ? (tier >= 3 ? 1.5 : 1.1) : standK > 0 ? 1 - 0.4 * sm(tStandAt + 0.6, tStandAt + 1.2, t) : 0;
         U.uFlash.value = el4 && P.ph === 'draw' ? 0.9 * Math.sin(Math.PI * dk) : 0; if (el4) U.uFlashCol.value.set(...ELEMC[el4]);
         if (pl.tHit > 0 && tHitAt > 0 && t >= tHitAt) { const a = t - tHitAt; U.uFlash.value = Math.max(U.uFlash.value, 1.1 * Math.exp(-a / 0.22) + (kind === 'cap' ? 0 : 0.38)); U.uFlashCol.value.set(1.0, 0.86, 0.62); }
@@ -265,6 +265,8 @@
           const h2 = hang(K1.B, YS[1] + 0.011, 0); ko.rotation.set(Math.PI, 0, 0); ko.position.set(h2.x, h2.y, 0.1);
           const ps = 1 - 0.04 * sm(tStandAt, tStandAt + 2.0, t), D = 3.9 * ps, th = 0.9; look(sc.cam, [-0.1 - Math.sin(th) * D, 0.5 + 0.28 * D, 0.05 + Math.cos(th) * D], [-0.1, 0.46, 0.05]); U0.uSpot.value.set(1.6, 1.35, 1.05); U0.uAim.value.set(0.0, 0.15); U0.uSpotR.value = 1.15; U0.uSpotK.value = 1.25; }   /* 斜め前から（3/4）。光は右前の上（黒漆の鞘に一点の映り込みが出る向き） */
         else { const A = camBox(), Bc = camDraw(), k2 = P.ph === 'draw' ? sm(0, 1, (t - P.ws) / 0.5) : 0, cp = lerp3(A[0], Bc[0], k2), cl = lerp3(A[1], Bc[1], k2), push = 1 - 0.07 * sm(1.0, 3.0, t); look(sc.cam, cp.map((v, i) => cl[i] + (v - cl[i]) * push), cl); U0.uSpot.value.set(-0.45 * K1.BL, 1.25, 0.8); U0.uAim.value.set(-0.05, 0); U0.uSpotR.value *= K1.BL * 1.5; }   /* 低い斜め（柄の側から）。光は横上から一灯 */
+        const kc = new THREE.Vector3(0, 0.25, 0.05); for (const z of (typeof kits !== 'undefined' ? kits : [K1])) z.U.uKeyDir.value.copy(sc.U0.uSpot.value).sub(kc).normalize();   /* 刀身の照りの光の向き＝場の一灯 */
+        if (R.forgeOsame._cam) look(sc.cam, ...R.forgeOsame._cam);   /* 撮る時だけ：カメラを決める */
         draw(sc);
         // ── 2D：障子・合図・光のにじみ・かぶりの印
         x.clearRect(0, 0, w, h);
@@ -348,7 +350,7 @@
         let hiLight = 0; kits.forEach((z, i) => { const s2 = st[i]; const rl = clamp(s2.lid / 0.35, 0, 1); z.rib.material.uniforms.uA.value = 1 - rl; z.rib.visible = rl < 1;
           const lk = ease(clamp((s2.lid - 0.25) / 0.75, 0, 1)); z.lid.position.set(0, z.BH + 0.007 + 0.06 * lk, lk * 0.24); z.lid.visible = lk < 0.98; const bk = ease(s2.bag); z.bag.position.x = -bk * 0.25; z.bag.material.uniforms.uA.value = 1 - sm(0.1, 0.6, s2.bag); z.bag.visible = s2.lid > 0.25 && s2.bag < 1;
           const dk = ease(s2.draw); z.saya.position.x = dk * (z.L + 0.12); const inside = s2.bag > 0.15; z.saya.visible = inside && dk < 0.98; z.st.blade.visible = inside && s2.draw > 0; z.tsuka.visible = inside; z.hab.visible = inside;   /* 見えない物は描かない（袋の下・鞘の中） */
-          const U = z.U; U.uHeat.value = 0; U.uScale.value = 0; U.uTime.value = t; U.uHead.value = s2.draw > 0 && s2.draw < 1 ? 1 - dk + 0.06 : -1; U.uHamA.value = s2.draw > 0 && s2.draw < 1 ? (res[i].tier >= 3 ? 1.5 : 1.0) : 0;
+          const U = z.U; U.uHeat.value = 0; U.uScale.value = 0; U.uFire.value = 0.12; U.uPol.value = 1; U.uTime.value = t; U.uHead.value = s2.draw > 0 && s2.draw < 1 ? 1 - dk + 0.06 : -1; U.uHamA.value = s2.draw > 0 && s2.draw < 1 ? (res[i].tier >= 3 ? 1.5 : 1.0) : 0;
           const e4 = res[i].tier >= 4 ? k.elemOf(z.s) : null; U.uFlash.value = e4 && s2.draw > 0 && s2.draw < 1 ? 0.55 * Math.sin(Math.PI * dk) : 0; if (e4) U.uFlashCol.value.set(...ELEMC[e4]);
           if (i === cur && res[i].tier >= 3) hiLight = Math.max(hiLight, sm(0.2, 0.9, s2.bag)); });
         U0.uSpotK.value = 1.0 + 0.7 * hiLight; U0.uWarm.value = 0.35 + 0.4 * hiLight;
@@ -357,6 +359,8 @@
           rk.visible = rkS.visible = true; const ps = 1 - 0.03 * sm(tRack, tRack + 1.5, t), D = 5.7 * ps, th = 0.9; look(sc.cam, [-0.1 - Math.sin(th) * D, 0.62 + 0.3 * D, 0.05 + Math.cos(th) * D], [-0.02, -0.28, 0.05]);   /* 刀掛けは画の上半分（下に一覧が出る） */ U0.uSpot.value.set(1.6, 1.9, 1.2); U0.uAim.value.set(0.0, 0.15); U0.uSpotR.value = 1.4; U0.uSpotK.value = 1.25; }   /* 斜め前から、10 段の刀掛け */
         else { const G = camGrid(); let cp = G[0], cl = G[1], e = 0; if (cur >= 0) { const B2 = camBoxI(cur), a = t - curT, D = durHi(cur); e = sm(0, 0.35, a) * (1 - sm(D - 0.3, D, a)); cp = lerp3(G[0], B2[0], e); cl = lerp3(G[1], B2[1], e); }
           const c = cur >= 0 ? cells[cur] : [0, 0], B = cur >= 0 ? kits[cur].BL : 1.5; U0.uSpot.value.set(-1.3 + (c[0] - 0.45 * B + 1.3) * e, 2.4 - 1.15 * e, 1.4 + (c[1] + 0.8 - 1.4) * e); U0.uAim.value.set(c[0] * e, c[1] * e); U0.uSpotR.value = 2.3 - (2.3 - 0.75 * B) * e; look(sc.cam, cp, cl); }   /* 光は横上から一灯。寄る時は、その箱に絞る */
+        const kc = new THREE.Vector3(0, 0.25, 0.05); for (const z of (typeof kits !== 'undefined' ? kits : [K1])) z.U.uKeyDir.value.copy(sc.U0.uSpot.value).sub(kc).normalize();   /* 刀身の照りの光の向き＝場の一灯 */
+        if (R.forgeOsame._cam) look(sc.cam, ...R.forgeOsame._cam);   /* 撮る時だけ：カメラを決める */
         draw(sc);
         x.clearRect(0, 0, w, h); vign(x, w, h, 0.7); shoji(x, w, h, t + 0.3, null, 1 - sm(0.55, 0.85, t));
         if (mode === 'open' && !order.length) { const a = sm(pl.tGrid + 0.5, pl.tGrid + 0.8, t); const c = px(THREE, sc.cam, new THREE.Vector3(cells[2][0], 0.09, cells[2][1]), w, h); hint(x, c[0], c[1], 0, 0, t, a * 0.8); }

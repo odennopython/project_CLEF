@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 530＋30戻る装備するもう1回",
+   "text": "侍刀初入手威力 515＋15戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連82威力 ＋50無銘侍刀重ね 1月影名刀初入手無銘侍刀重ね 2澪宝刀初入手夕立名刀初入手乱刃侍刀初入手雪折名刀初入手朱鞘侍刀初入手木枯侍刀初入手星落とし国宝刀初入手戻るもう1回",
+   "text": "10連64威力 ＋103野分侍刀初入手木枯侍刀初入手無銘侍刀重ね 1陽炎名刀初入手乱刃侍刀初入手木枯侍刀重ね 1無銘侍刀重ね 2紅葉名刀初入手野分侍刀重ね 1澪宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 10,
+   "own": 8,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "shuzaya",
+  "dup": "kurozaya",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,39 +114,38 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hoshiotoshi",
-   "tier": 3,
-   "name": "星落とし",
-   "n": 1,
+   "id": "mio",
+   "tier": 2,
+   "name": "澪",
+   "n": 2,
    "togi": 0,
-   "kasane": 0
+   "kasane": 1
   },
   "equipOk": true,
-  "eq": "hoshiotoshi",
-  "heroSw": "hoshiotoshi",
+  "eq": "mio",
+  "heroSw": "mio",
   "mods": {
-   "id": "hoshiotoshi",
-   "tier": 3,
-   "pow": 1.27,
+   "id": "mio",
+   "tier": 2,
+   "pow": 1.18,
    "win": 1,
    "par": 1,
    "dmg": 1,
    "lab": {
-    "back": 1.2,
-    "kaze": 1.2,
-    "kuzushi": 1.2,
-    "iaigiri": 1.2
+    "counter": 1.1400000000000001,
+    "counterMik": 1.1400000000000001,
+    "debana": 1.1400000000000001
    },
    "heal": 0,
    "tama": 0,
-   "ab": "waza",
-   "v": 0.2,
-   "life": 1
+   "ab": "ctr",
+   "v": 0.14,
+   "life": 0
   },
   "phase": "duel",
-  "mode": "falling",
+  "mode": "retreat",
   "calls": 112,
-  "tris": 103495,
+  "tris": 94091,
   "ok": true,
   "errs": 0
  },
@@ -165,9 +164,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "yuudachi:1"
+   "kurozaya:0"
   ],
-  "showSec": 7.134,
+  "showSec": 7.192,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -185,12 +184,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 635＋135戻る装備する",
+  "resText": "国宝刀初入手威力 630＋130戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hoshiotoshi"
+    "arashiyobi"
    ],
    "btnShown": false,
    "noPick": true
