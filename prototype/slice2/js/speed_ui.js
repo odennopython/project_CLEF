@@ -26,7 +26,7 @@
       if (d.carry) { SU.pop.length = 0; return; }
       holdT = C.show;
       if (d.up) { SU.pop.push({ i: v - 1, t: 0, kind: 'up' });
-        imp.push({ t: 0, fov: 0, lag: -7, up: 0.14, dur: 1.15, fit: true });   /* 寄り 0.14 秒・保つ 0.6 秒・戻り 0.41 秒（戻りの後に待たせた登場の画が出られるよう短く） */   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */ burstN = 16;   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
+        imp.push({ t: 0, fov: 0, lag: -7, up: 0.14, dur: 1.15, fit: true });   /* 寄り 0.14 秒・保つ 0.6 秒・戻り 0.41 秒（戻りの後に待たせた登場の画が出られるよう短く） */   /* 画角は加速の層（sk_speed.js の accel）が同じ拍に +10° 前後開くので、ここは −4° で打ち消し気味に */   // 主人公へ寄る（量は毎コマ fitMax で、全身が画に入る所まで）。後ろから風の筋の束が追い越す
         try { if (R.audio && R.audio.play) R.audio.play('tier_up', { rate: PITCH[v] || 1, vary: false, offset: 0.58 }); } catch (e) { /* 無音でも進む */ } }   // 昇段の音：前の逆再生の 0.58 秒を飛ばし、きらーんの山をこの拍に置く
       else { SU.pop.push({ i: prev - 1, t: 0, kind: 'down' }); kick(-3, 0, 0.06, 0.45); }
       tier = v; if (SU.log.length < 100) SU.log.push({ v, up: !!d.up, rt: +(R.time && R.time.real || 0).toFixed(2) }); });
