@@ -34,7 +34,7 @@ export const TYPES = {
   yane: { name: '屋根走り', fac: '猫足', rank: '下', role: ['kodachi', 'neko'], kumi: 'k_yane', build: [0.9, 1.07, 0.9],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.27, r: 0.07 }], ['faceCloth', { col: 0x1f4e55 }], ['sodeTube', { col: 0x24343c, r0: 0.045, r1: 0.04, len: 1.85 }]] },
   ogi: { name: '扇', fac: '猫足', rank: '手', role: 'neko', kumi: 'k_ogi', build: [1.0, 0.97, 1.0],
-    parts: [['hoodPeak', { col: 0x1f8f86, h: 0.12, r: 0.07 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }], ['sodeBox', { col: 0x1f8f86, w0: 0.06, w1: 0.12, len: 1.65, cuff: 0xc9a24a, open: 1 }], ['suzu', { col: 0xc9a24a }]] },
+    parts: [['hoodPeak', { col: 0x1f8f86, h: 0.12, r: 0.07 }], ['kataginu', { col: 0x1f8f86, edge: 0xc9a24a, w: 0.2 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }], ['suzu', { col: 0xc9a24a }]] },   // 扇：膝下までの長い合羽と、肩から水平に張った硬い肩衣（統括の差し戻し：子猫と輪郭で分ける）
   kasa: { name: '番傘', fac: '猫足', rank: '手', role: ['kodachi', 'neko'], kumi: 'k_kasa', build: [1.0, 1.02, 1.0],
     parts: [['bangasa', { col: 0x1f5f5a, ring: 0xece6da, R: 0.52 }], ['faceCloth', { col: 0x1f4e55 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }]] },
   kusari: { name: '鎖鎌', fac: '猫足', rank: '手', role: 'neko', kumi: 'k_kusari', build: [0.97, 1.0, 0.95],
@@ -349,6 +349,14 @@ const PARTS = {
     const pts = [[0.001, top], [r0 * 0.9, top - 0.005 * s], [r0, base + 0.01 * s], [Rr, base - 0.005 * s], [Rr * 1.01, base - 0.015 * s], [r0 * 0.98, base - 0.006 * s], [r0 * 0.9, top - 0.02 * s], [0.001, top - 0.02 * s]];
     const g = new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(p[0], p[1])), 20); g.scale(1, 1, 1.05); g.translate(HC.x, 0, HC.z - 0.01 * s); push(g, o.col, 'head');
     const b = new THREE.CylinderGeometry(r0 * 1.01, r0 * 1.01, 0.022 * s, 20, 1, true); b.translate(HC.x, base + 0.025 * s, HC.z - 0.01 * s); b.scale(1, 1, 1); push(b, o.band, 'head', 0);
+  },
+  // 肩衣（形を借りる）：肩から外へ水平に張る硬い翼（胸の骨）。影で横に広く見せる
+  kataginu({ R, s, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', shL = R.leftUpperArm, shR = R.rightUpperArm, W = (o.w || 0.2) * s;
+    for (const sh of [shL, shR]) { const sx = Math.sign(sh.x - uc.x) || 1, P = [], C = [], I = [], c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.edge || o.col), cols = 5, rows = 3;
+      for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const u = j / cols, v = i / rows, x = uc.x + sx * (0.03 * s + u * (Math.abs(sh.x - uc.x) + W)), y = sh.y + 0.07 * s - v * 0.03 * s - u * 0.015 * s, z = uc.z + lerp(0.13, -0.13, v) * s * (1 - 0.25 * u); P.push(x, y, z); (j === cols ? c1 : c0).toArray(C, C.length); }
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j; I.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, bn); }
   },
   // 子猫の頭巾の角：頭巾の頂に立つ尖り（少し後ろへ反る）
   hoodPeak({ R, s, hd, push }, o) {

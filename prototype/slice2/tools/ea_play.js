@@ -13,7 +13,7 @@ const { open, launch } = require('./harness'), fs = require('fs');
       const cs = [...new Set([e, ...Object.values(L.enemies || {})])].filter((c) => c && !c.disposed && c.root.visible), T = L.THREE;
       const pr = (v) => { const q = v.clone().project(L.camera); return [Math.round((q.x * 0.5 + 0.5) * 390), Math.round((0.5 - q.y * 0.5) * 844), q.z]; };
       const inF = cs.filter((c) => { const a = pr(c.head(new T.Vector3())); return a[2] < 1 && a[0] > 0 && a[0] < 390 && a[1] > 0 && a[1] < 844; });
-      return { mode: S && S.mode, key: e && e.kumiKey, n: inF.length, keys: inF.map((c) => c.kumiKey || c.lookName), heads: inF.map((c) => pr(c.head(new T.Vector3())).slice(0, 2)), cine: !!(L.cam.cine) }; }, process.env.TYPE || '');
+      return { mode: S && S.mode, key: e && e.kumiKey, n: inF.length, keys: inF.map((c) => c.kumiKey || c.lookName), heads: inF.map((c) => pr(c.head(new T.Vector3())).slice(0, 2)), cine: !!(L.cam.cine), occ: (() => { try { const o = L.occ && L.occ(); return o ? +(o.ratioD || 0).toFixed(3) : null; } catch (e) { return null; } })() }; }, process.env.TYPE || '');   // occ：主人公の隠れ率（mob_run と同じ L.occ）
     t += 12 / 60;
     if (r.key && (!process.env.TYPE || r.key === process.env.TYPE) && r.n >= +(process.env.MINN || 2) && /stalk|approach/.test(r.mode || '') && !r.cine && t - last > 2.5) { const f = `${out}_${got.length}.png`; await p.screenshot({ path: f }); got.push(Object.assign({ f, t: +t.toFixed(1) }, r)); last = t; }
   }

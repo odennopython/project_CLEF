@@ -24,7 +24,7 @@ const BASE = { k_renjaku: 'kodachi1', k_tsubame: 'kodachi1', k_mino: 'yari1', k_
         c.root.updateMatrixWorld(true); const fw = new T.Vector3(1, 0, 0).transformDirection(c.mir.matrixWorld), up = new T.Vector3(0, 1, 0), sd = new T.Vector3().crossVectors(up, fw).normalize(), ft = c.root.getWorldPosition(new T.Vector3());
         const A = { front: 0, q: 0.6, side: Math.PI / 2, bq: Math.PI - 0.6, back: Math.PI, side2: -Math.PI / 2, bq2: -(Math.PI - 0.6) }[v] || 0, D = fw.clone().multiplyScalar(Math.cos(A)).addScaledVector(sd, Math.sin(A));
         const s = c.s || 1, tgt = ft.clone().addScaledVector(up, 0.82 * s);
-        cam.fov = 24; cam.position.copy(tgt).addScaledVector(D, 4.9 * s).addScaledVector(up, 0.25); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.clearViewOffset(); cam.updateMatrixWorld(true); L.post.render(L.scene, cam); }, [v, n ? STEP : 0]);
+        cam.fov = 24; tgt.addScaledVector(up, (+(process.env.ZOOM || 1) - 1) * 0.6 * s); cam.position.copy(tgt).addScaledVector(D, 4.9 * s * +(process.env.ZOOM || 1)).addScaledVector(up, 0.25);   /* ZOOM：引き（頭上の番傘・纏などが入る） */ cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.clearViewOffset(); cam.updateMatrixWorld(true); L.post.render(L.scene, cam); }, [v, n ? STEP : 0]);
       const f = out.replace(/\.jpg$/, `_${process.pid}_${files.length}.png`); await p.screenshot({ path: f }); files.push(f); }
   }
   execFileSync('python3', [path.join(SLICE2, 'tools', 'sheet.py'), out, ...files], { env: Object.assign({}, process.env, { COLS: String(process.env.COLS || (N > 1 ? N : views.length)), H: process.env.H || 844 }) });
