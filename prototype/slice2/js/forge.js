@@ -16,7 +16,7 @@
   //   十振り 800 玉鋼（docs/120 §0.1。前は 900）・宝刀より上を 1 振り保証（§8 S-3。宝刀が鍛冶に入る前は名刀より上）。天井は戻らない式（§8 S-1・S-2）：国宝刀・神器刀が鍛冶に入ってから打った回数の通算で、100 回ごと・300 回ごとに選び札。
   //   回数 2 倍（docs/120 §12、オーナーの決定 2026-12-09「振りが少ない」）：一振り 50・十振り 400（玉鋼の稼ぎと包みはそのまま＝同じ玉鋼で約 2 倍打てる）。上の段の率は 0.75 倍、選び札は 120・450 回（天井までの玉鋼は前の 0.75 倍）。?forgev=0 で前
   const RULE = Q.get('forgev') === '0' ? { one: 100, ten: 800, rate: [60, 30, 8, 1.8, 0.2], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 80, cardJ: 300, refund: [10, 30, 100, 500, 1500] }
-    : { one: 50, ten: 400, rate: [62.5, 30, 6, 1.35, 0.15], open: [0, 0, 2, 3, 5], forgeOpen: 1, cardK: 120, cardJ: 450, refund: [10, 30, 100, 500, 1500] };
+    : { one: 50, ten: 400, rate: [62.5, 30, 6, 1.35, 0.15], open: [0, 0, 0, 0, 0], forgeOpen: 1, cardK: 120, cardJ: 0, refund: [10, 30, 100, 500, 1500] };
   const SG = () => R.stages;
   const K1 = Q.get('k1') !== '0';
   const UI4 = Q.get('ui4') !== '0';   // docs/131：「一振り／十振り」は刀を振る遊びの中で「1 回振る」と読めるので、打つ数は「回」、刀の数は「本」。?ui4=0 で前
@@ -25,11 +25,16 @@
   const I4 = !!(R.icons && R.icons.on), IK = (k, lab, cls) => (I4 ? R.icons.tag(k, lab, cls) : ''), LB = (k, txt) => (I4 ? IK(k) : txt);
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前   // K1（docs/123 §11）：鍛冶場の道具・確定の一打の動き・行の刀の姿・研ぎの 1 行。?k1=0 で前
   const cleared = (n) => { const S = SG(); return !!(S && S.cleared && S.cleared(n)) || !!D.unlockAll; };
+  /* 2026-12-11 オーナー：「確率操作の部分は最初からすべて開放」（open はすべて 0）、「最上位は確定で出ないように」（cardJ：0＝神器刀の確定なし。神器刀は 0.15% の引きでだけ出る）。?forgev=0 は前の決まりのまま */
+  const JP = !!RULE.cardJ;
+  /* 神器刀の確定をやめた後：もう持っている神器刀の確定の札（tJ）は、国宝刀の確定の札（tK）に替えて渡す（失わせない）。保存を読んだ後に一度だけ */
+  const convJ = () => { if (JP) return 0; try { const S = R.swords, P = S && S.state && S.state(); if (!P || !(P.tJ > 0)) return 0; const n = P.tJ; P.tK += n; P.tJ = 0; S.save(); return n; } catch (e) { return 0; } };
+  const CONVJ = convJ();
   const tierOpen = (t) => RULE.open[t] === 0 || cleared(RULE.open[t]);
   const forgeOpen = () => cleared(RULE.forgeOpen);
   const rates = () => { const r = RULE.rate.slice(); for (let t = 1; t < 5; t++) if (!tierOpen(t)) { r[0] += r[t]; r[t] = 0; } return r.map((p) => Math.round(p * 100) / 100); };
   const guardTier = () => (tierOpen(2) ? 2 : 1);   // 十振りの保証の段
-  const leftK = (P) => RULE.cardK - (P.cK % RULE.cardK), leftJ = (P) => RULE.cardJ - (P.cJ % RULE.cardJ);
+  const leftK = (P) => RULE.cardK - (P.cK % RULE.cardK), leftJ = (P) => (JP ? RULE.cardJ - (P.cJ % RULE.cardJ) : Infinity);
 
   // ───────────────────────── 通貨（R.meta が来るまでの仮。同じ口） ─────────────────────────
   const SKEY = 'kazekiri.forge.stub.v0';
@@ -52,7 +57,7 @@
       let t = i === fi ? clamp(force, 0, 4) : rollTier(rng, 0);
       if (n === 10 && i === n - 1 && out.every((x) => x.tier < g) && t < g) t = rollTier(rng, g);   // 十振りの保証
       if (tierOpen(3) && ++P.cK % RULE.cardK === 0) P.tK++;   // 選び札（戻らない数え）
-      if (tierOpen(4) && ++P.cJ % RULE.cardJ === 0) P.tJ++;
+      if (JP && tierOpen(4) && ++P.cJ % RULE.cardJ === 0) P.tJ++;
       out.push({ tier: t, id: pickOf(rng, t).id });
     }
     if (!o.sim) { P.pulls += n; for (const r of out) { r.prev = W().has(r.id) ? W().togi(r.id) : -1; Object.assign(r, W().add(r.id, (s) => RULE.refund[s.tier]) || {}); } let back = 0; for (const r of out) back += r.refund || 0; if (back > 0) M().add('tama', back, 'forge:refund'); W().save(); }
@@ -320,11 +325,11 @@
     const b10 = btn('hit', `<span>${UI4 ? '10連で打つ' : '十振り打つ'}</span>${price(RULE.ten)}`, () => go(10), { h: 'heavy' }), n10 = $('div', 'need');
     st.appendChild(bS); st.appendChild(b1); st.appendChild(n1); st.appendChild(b10); st.appendChild(n10);
     let fr = 0, rd = false, jg = false; const t0 = performance.now(), paint = () => hearth(cx, w, HH, st0 != null ? st0 : (performance.now() - t0) / 1000, fr, rd, jg, D.hearth || (K1 ? 'c' : 'b')); let st0 = Q.has('still') ? 1.3 : null;
-    const draw = () => { const P = S.state(), r = rates(), tk = P.tK + P.tJ; jg = P.tJ > 0; rd = tk > 0; fr = rd ? 1 : tierOpen(3) ? (RULE.cardK - leftK(P)) / RULE.cardK : 0;
+    const draw = () => { const P = S.state(), r = rates(), tk = P.tK + (JP ? P.tJ : 0); jg = JP && P.tJ > 0; rd = tk > 0; fr = rd ? 1 : tierOpen(3) ? (RULE.cardK - leftK(P)) / RULE.cardK : 0;
       top.innerHTML = `${LB('tama', '玉鋼')}<b>${fmt(tama())}</b>`;
       const pbar = (t, card, left) => `<div class="pb4 t${t}"><span class="t">${S.TIERS[t].name}</span><span class="p">あと <b>${left}</b></span><i class="pb" aria-hidden="true"><i style="width:${(100 * (card - left) / card).toFixed(1)}%"></i><b></b></i></div>`;   /* UX 7：確定までは出る割合の画面と同じ帯で */
-      pity.innerHTML = UI4 && !rd && tierOpen(3) ? pbar(3, RULE.cardK, leftK(P)) + (tierOpen(4) ? pbar(4, RULE.cardJ, leftJ(P)) : '') : UI3 ? (rd ? '' : tierOpen(3) ? `<span>国宝刀の確定まで　あと <b>${leftK(P)}</b> 回</span>` + (tierOpen(4) ? `<span class="j">神器刀の確定まで　あと ${leftJ(P)} 回</span>` : '') : '') : rd ? `<span>確定の一振りを打てます（${S.TIERS[jg ? 4 : 3].name}${tk > 1 ? `・あと ${tk} 振り` : ''}）</span>`
-        : tierOpen(3) ? `<span>あと <b>${leftK(P)}</b> 回打つと、確定の一振り（国宝刀）</span>` + (tierOpen(4) ? `<span class="j">神器刀の確定の一振りまで、あと ${leftJ(P)} 回</span>` : '')
+      pity.innerHTML = UI4 && !rd && tierOpen(3) ? pbar(3, RULE.cardK, leftK(P)) + (JP && tierOpen(4) ? pbar(4, RULE.cardJ, leftJ(P)) : '') : UI3 ? (rd ? '' : tierOpen(3) ? `<span>国宝刀の確定まで　あと <b>${leftK(P)}</b> 回</span>` + (JP && tierOpen(4) ? `<span class="j">神器刀の確定まで　あと ${leftJ(P)} 回</span>` : '') : '') : rd ? `<span>確定の一振りを打てます（${S.TIERS[jg ? 4 : 3].name}${tk > 1 ? `・あと ${tk} 振り` : ''}）</span>`
+        : tierOpen(3) ? `<span>あと <b>${leftK(P)}</b> 回打つと、確定の一振り（国宝刀）</span>` + (JP && tierOpen(4) ? `<span class="j">神器刀の確定の一振りまで、あと ${leftJ(P)} 回</span>` : '')
         : `<span class="j">国宝刀はステージ ${RULE.open[3]} をクリアすると出ます。そこから ${RULE.cardK} 回ごとに、確定の一振りを打てます。</span>`;
       rt.innerHTML = (UI4 ? `<div class="rtbar" aria-hidden="true">` + S.TIERS.map((T, t) => (tierOpen(t) ? `<i class="t${t}" style="flex:${Math.max(0.6, r[t])}"></i>` : '')).join('') + `</div>` : '') + `<div class="rt5">` + S.TIERS.map((T, t) => (UI3 && !tierOpen(t) ? '' : `<div class="${tierOpen(t) ? '' : 'lk'}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : '—'}</b></div>`)).join('') + `</div>`
         + (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t)) ? '<p class="note">「—」の段は、まだ出ません。その割合は侍刀に足してあります。</p>' : '');
@@ -344,7 +349,7 @@
   }
   // 確定の一振り：玉鋼は要らない。まだ持っていない刀の中から同じ割合で 1 振り。全部持っていれば、その段の全部から同じ割合（研ぎになる）
   const surePool = (tier) => { const S = W(), all = S.TABLE.filter((s) => s.tier === tier), no = all.filter((s) => !S.has(s.id)); return no.length ? no : all; };
-  function sure(o = {}) { const S = W(), P = S.state(), tier = P.tJ > 0 ? 4 : P.tK > 0 ? 3 : -1; if (tier < 0) return { ok: false, why: 'none' };
+  function sure(o = {}) { const S = W(), P = S.state(), tier = JP && P.tJ > 0 ? 4 : P.tK > 0 ? 3 : -1; if (tier < 0) return { ok: false, why: 'none' };
     const L = surePool(tier), rng = o.rng || D.rng, s = L[Math.floor(rng() * L.length) % L.length];
     if (tier === 4) P.tJ--; else P.tK--; const eq0 = S.equipped().id, prev = S.has(s.id) ? S.togi(s.id) : -1, rr = S.add(s.id, (z) => RULE.refund[z.tier]); if (rr.refund) M().add('tama', rr.refund, 'forge:refund'); S.save();
     const res = [Object.assign({ tier, prev }, rr)]; show(res, { sure: true, eq0, after: o.after }); return { ok: true, res }; }
@@ -362,9 +367,9 @@
     if (UI3) {   // 決まりは 1 行ずつ（docs/129）。まだ出ない段の決まりは出さない
       if (tierOpen(3)) { body.appendChild($('h3', 'sh', '確定'));
         if (UI4) { const P = S.state(), bar = (t, card, left) => `<div class="pity t${t}"><span class="t">${S.TIERS[t].name}</span><span class="n">${card} 回ごと</span><span class="p">あと <b>${left}</b></span><i class="pb" aria-hidden="true"><i style="width:${(100 * (card - left) / card).toFixed(1)}%"></i><b></b></i></div>`;   // 確定までの回数：帯の終わりの印が確定、埋まった分が打った回数
-          body.appendChild($('div', 'pities', bar(3, RULE.cardK, leftK(P)) + (tierOpen(4) ? bar(4, RULE.cardJ, leftJ(P)) : ''))); }
-        else body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (tierOpen(4) ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));
-        body.appendChild($('p', 'note', UI4 ? `${RULE.cardK}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます` + (tierOpen(4) ? `（神器刀は ${RULE.cardJ}回ごと）` : '') + '。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。' : 'まだ持っていない刀から出ます（全部持っている時は、その段の全部から）。途中で当たりが出ても、回数は戻りません。')); }
+          body.appendChild($('div', 'pities', bar(3, RULE.cardK, leftK(P)) + (JP && tierOpen(4) ? bar(4, RULE.cardJ, leftJ(P)) : ''))); }
+        else body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (JP && tierOpen(4) ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));
+        body.appendChild($('p', 'note', UI4 ? `${RULE.cardK}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます` + (JP && tierOpen(4) ? `（神器刀は ${RULE.cardJ}回ごと）` : '') + '。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。' : 'まだ持っていない刀から出ます（全部持っている時は、その段の全部から）。途中で当たりが出ても、回数は戻りません。')); }
       body.appendChild($('h3', 'sh', UI4 ? '10連' : '十振り'));
       if (UI4) { const gt = guardTier(), sum = [0, 1, 2, 3, 4].filter((t) => t >= gt).reduce((a, t) => a + r[t], 0);   /* strike()：1〜9回目に gt 以上が無く、10回目も gt 未満の時だけ、gt 以上から r の比で抽選し直す */
         body.appendChild($('p', 'note', `${g0}以上が 1 振り確定です。1〜9回目に${g0}以上が出ず、10回目も${g0}未満だった場合に限り、10回目を${g0}以上の中から次の割合で抽選し直します。`));
@@ -374,7 +379,7 @@
       body.appendChild($('p', 'note', (UI4 ? `所持している刀が出ると、研ぎ ＋1 になります。研ぎが上限（＋${W().TOGI_MAX}）の刀は、玉鋼に変換されます（` : `研ぎ ＋1（威力が上がります）。＋${W().TOGI_MAX} の後は玉鋼に戻します（`) + [0, 1, 2, 3, 4].filter(tierOpen).map((t) => `${S.TIERS[t].name} ${fmt(RULE.refund[t])}`).join('・') + '）。'));
       return; }
     body.appendChild($('h3', 'sh', '確定の一振り'));
-    body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと<br>神器刀　${RULE.cardJ} 回ごと`));   // 円の額は出さない（オーナーの指示 2026-12-09「くどい」）
+    body.appendChild($('p', 'note ceil', `国宝刀　${RULE.cardK} 回ごと` + (JP ? `<br>神器刀　${RULE.cardJ} 回ごと` : '')));   // 円の額は出さない（オーナーの指示 2026-12-09「くどい」）
     body.appendChild($('p', 'note', `打った回数がたまると、玉鋼の要らない「確定の一振り」を打てます。すぐに打たず、取っておけます。回数の数えは、途中で当たりが出ても戻りません。`));
     body.appendChild($('p', 'note', `確定の一振りでは、まだ持っていない国宝刀の中から、同じ割合で 1 振り出ます。国宝刀を全部持っている時は、国宝刀の全部から同じ割合で出て、研ぎになります。神器刀の確定の一振りも同じです。`));
     body.appendChild($('h3', 'sh', '十振り'));
@@ -932,7 +937,7 @@
   if (R.home && R.home.addEntry) { R.home.addEntry({ id: 'swords', label: '刀', order: 10, onOpen: () => openSwords() }); R.home.addEntry({ id: 'forge', label: '鍛冶場', order: 20, locked: () => !forgeOpen(), lockHint: 'ステージ 1 をクリアすると開きます', onOpen: () => openForge() }); }
 
   // ───────────────────────── 口 ─────────────────────────
-  R.forge = { cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
+  R.forge = { convJ: () => CONVJ, cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
     seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH || (R.forgeShow && R.forgeShow.cur ? R.forgeShow.cur() : null),
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
     demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),

@@ -135,5 +135,28 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const r = await q.evaluate(() => { const C = window.RIDE.combat, S = C.sim(), fo = S.fightOver, n0 = window.RIDE.cont.n(); S.fightOver = { won: false }; const can = C.canCont(), ct = S.contTarget(), rt = S.restartTarget(), ei = S.ei; S.fightOver = fo; return { ei, ct, rt, can, n0, n1: window.RIDE.cont.n() }; });
     log('cont_first', Object.assign(r, { ok: ok0 && r.ct === r.rt && r.can === false && r.n1 === r.n0 && !e2.length, errs: e2.length ? e2.slice(0, 4) : 0 })); await q.context().close(); });
   await pf.context().close();
+  // 2026-12-11 オーナー：最初から全段を出す・神器刀は確定で出さない（docs/135 §18）
+  // 全段の解放：ステージ 1 だけクリアでも、割合は 62.5・30・6・1.35・0.15、十振りの保証は宝刀以上
+  await step('open_all', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
+    const r = await q.evaluate(() => { const F = window.RIDE.forge; return { rates: F.rates(), open: [0, 1, 2, 3, 4].map((t) => F.tierOpen(t)), guard: F.guardTier(), cardJ: F.RULE.cardJ }; }); await q.context().close();
+    log('open_all', Object.assign(r, { ok: JSON.stringify(r.rates) === '[62.5,30,6,1.35,0.15]' && r.open.every(Boolean) && r.guard === 2 && !r.cardJ && !e.length })); });
+  // 450 回打っても神器刀の確定が出ない（模擬で 450 回と、本物の数えを 449 にしてから 1 回）。確定の一振りは国宝刀だけ
+  await step('no_jingi_pity', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
+    const r = await q.evaluate(() => { const F = window.RIDE.forge, S = window.RIDE.swords, c = { cK: 0, cJ: 0, tK: 0, tJ: 0 }; let n = 0; for (let i = 0; i < 45; i++) { F.strike(10, { sim: true, c, rng: Math.random, force: -1 }); n += 10; }
+      const P = S.state(); P.cJ = 449; P.cK = 0; window.RIDE.meta.add('tama', 100, 'dev'); F.strike(1, {}); const real = { tJ: P.tJ, cJ: P.cJ };
+      P.tK = 1; P.tJ = 0; const sr = F.sure({ rng: () => 0 }); const tier = sr && sr.ok ? sr.res[0].tier : -1; document.querySelectorAll('.kz-gs, .kz-show').forEach((x) => x.remove());
+      return { n, simTJ: c.tJ, simTK: c.tK, real, sureTier: tier }; }); await q.context().close();
+    log('no_jingi_pity', Object.assign(r, { ok: r.n === 450 && r.simTJ === 0 && r.simTK >= 3 && r.real.tJ === 0 && r.sureTier === 3 && !e.length })); });
+  // もう持っていた神器刀の確定の札（tJ）は、読んだ時に一度だけ国宝刀の札（tK）に替わり、保存される
+  await step('tj_to_tk', async () => { const ini = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: { mawari: 1 } })); localStorage.setItem('kazekiri.swords.v1', JSON.stringify({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 } }, eq: 'mumei', pulls: 900, cK: 900, cJ: 900, tK: 1, tJ: 2, seen: 0, log: [] })); } catch (e) {} })();`;
+    const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: ini }); await tick(q, 8); await q.waitForTimeout(500);
+    const r = await q.evaluate(() => { const P = window.RIDE.swords.state(), sv = JSON.parse(localStorage.getItem('kazekiri.swords.v1') || '{}'); return { tK: P.tK, tJ: P.tJ, conv: window.RIDE.forge.convJ(), savedTK: sv.tK, savedTJ: sv.tJ }; }); await q.context().close();
+    log('tj_to_tk', Object.assign(r, { ok: r.tK === 3 && r.tJ === 0 && r.conv === 2 && r.savedTK === 3 && r.savedTJ === 0 && !e.length })); });
+  // 刀の保存が読み直しで残る（swords.js の fill が TOGI_MAX の前に走って、毎回空の保存になっていた不具合の回帰。docs/135 §18）
+  await step('save_reload', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
+    const a0 = await q.evaluate(() => { const S = window.RIDE.swords; S.add('shigure'); S.add('shigure'); S.equip('shigure'); S.save(); return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), eq: S.equipped().id }; });
+    await q.reload(); await q.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 120000 }).catch(() => {}); await q.waitForTimeout(500);
+    const a1 = await q.evaluate(() => { const S = window.RIDE.swords; return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), eq: S.equipped().id }; }); await q.context().close();
+    log('save_reload', { a0, a1, ok: a0.own === a1.own && a1.own.includes('shigure') && a1.togi === 1 && a1.eq === 'shigure' && !e.length }); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_forge.json'), JSON.stringify(out, null, 1)); await b.close();
 })();
