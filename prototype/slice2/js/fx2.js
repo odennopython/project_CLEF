@@ -248,14 +248,14 @@ export function installFx2(o) {
   const mP = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uG: { value: 1 } },
     vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uDpr, uG; uniform vec2 uRes; varying vec4 vC; varying vec2 vS; varying float vU, vFar;
       vec3 at(float t, float k, float g){ float f = (1.0 - exp(-k * t)) / k; vec3 p = iA.xyz + iB.xyz * f; p.y -= g * (t / k - f / k); if (p.y < 0.015) p.y = 0.015 + (0.015 - p.y) * 0.3; return p; }
-      void main(){ float t = uT - iA.w, life = iB.w; vC = iC; vS = position.xy; vU = 0.0; vFar = 0.0;
+      void main(){ float t = uT - iA.w, life = iB.w, sz = abs(iC.w), lf = step(iC.w, -1e-6); vC = vec4(iC.xyz, sz);   /* 大きさが負＝葉（jfx の風の砂と葉）。葉は露光の尾を引かない（近くを速く飛ぶ葉が、緑の長い線に見えた。統括 2026-12-11） */ vS = position.xy; vU = 0.0; vFar = 0.0;
         if (life <= 0.0 || t < 0.0 || t > life) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-        float big = step(0.017, iC.w), ray = step(iC.w, 0.0035), k = ray > 0.5 ? 1.0 : big > 0.5 ? 1.4 : 2.6, g = ray > 0.5 ? 0.0 : big > 0.5 ? 6.0 : 9.0;   /* 光の筋（細い）・火の粉（大）・火花（中） */
+        float big = step(0.017, sz), ray = step(sz, 0.0035), k = ray > 0.5 ? 1.0 : big > 0.5 ? 1.4 : 2.6, g = ray > 0.5 ? 0.0 : big > 0.5 ? 6.0 : 9.0;   /* 光の筋（細い）・火の粉（大）・火花（中） */
         vec3 p = at(t, k, g); float far = ray > 0.5 ? 1.0 - smoothstep(0.45, 1.3, length(p - iA.xyz)) : 1.0 - 0.6 * smoothstep(1.2, 2.4, length(p - iA.xyz)); vFar = far;   /* 第 3 回：光の筋は体の外（接点から 0.45〜1.3 m）で減って消える＝画の外まで伸びて二人を横切らない */
-        vec3 q = at(max(0.0, t - (ray > 0.5 ? 0.075 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
+        vec3 q = at(max(0.0, t - (lf > 0.5 ? 0.003 : ray > 0.5 ? 0.075 : big > 0.5 ? 0.025 : 0.04)), k, g);   // 尾＝少し前の位置（露光の筋）
         vec4 a = projectionMatrix * modelViewMatrix * vec4(q, 1.0), b = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(0.0, 1.0), nn = vec2(-tn.y, tn.x);
-        vec4 c = mix(a, b, position.y); float w = clamp(max(iC.w * uRes.y / max(c.w, 0.05), uDpr * (ray > 0.5 ? 1.2 : 1.8)), 0.0, uRes.y * 0.012);
+        vec4 c = mix(a, b, position.y); float w = clamp(max(sz * uRes.y / max(c.w, 0.05), uDpr * (ray > 0.5 ? 1.2 : 1.8)), 0.0, uRes.y * 0.012);
         c.xy += (nn * position.x * w + tn * (position.y * 2.0 - 1.0) * w * 0.5) / uRes * c.w; gl_Position = c; vU = t / life; }`,
     fragmentShader: `uniform float uG; varying vec4 vC; varying vec2 vS; varying float vU, vFar; void main(){ float e = clamp(1.0 - abs(vS.x), 0.0, 1.0), hy = clamp(vS.y, 0.0, 1.0);
       float m = max(vC.r, max(vC.g, vC.b)), hot = 1.0 - smoothstep(0.0, 0.22, vU); vec3 cool = vC.b > vC.r ? vec3(0.45, 0.65, 1.0) : vec3(1.0, 0.62, 0.32);

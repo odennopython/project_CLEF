@@ -792,6 +792,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     G('ui', () => R.ui.update(rdt));
     G('wipe', () => wipeTick(rdt)); G('step', () => stepTick(rdt)); G('vis', visTick); G('sr', () => srTick(rdt)); G('hold', holdTick); G('seam', seamTick); G('xf', () => xfTick(rdt)); G('xfb', xfBeforeDraw); G('ramp', () => rampTick(rdt));
     if (draw) G('draw', () => { renderer.info.reset(); if (PERF1) for (const x of [...Object.values(enemies), ...Object.values(ready)]) if (x && x.root) x.root.matrixWorldAutoUpdate = x.root.visible || x === enemy;   /* 隠れた先作りの相手は、場面の行列の更新から外す（見える時・今の相手は戻す。直に呼ぶ updateMatrixWorld は効く。docs/127 §5.5） */ if (THEME.night && night && !L.noMirror) night.pre(scene, camera); post.render(scene, camera); L.frames++; if (L.cityBudget) { const B = L.cityBudget; B.D = { calls: B.calls, tris: B.tris, pc: B.pc || 0, pt: B.pt || 0 }; } L.info = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }; xfAfterDraw(); });
+    else if (post.skip) post.skip();   // 描かないコマ：一閃の切れ目のコマ数を進める（post.js）
     { const B = L.cityBudget; if (B && B.hid && B.hid.length) { for (const m of B.hid) m.visible = true; B.hid = []; } }   // 描いたら、迎えの間に隠した倒れた体の細部を戻す（隠すのは描く間だけ。人物の LOD の切り替えを邪魔しない）
   };
   L.travel = () => travel;
