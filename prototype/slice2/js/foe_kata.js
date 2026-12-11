@@ -216,7 +216,7 @@
          8: { foes: [{ b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }, { b: 'naginata', ov: { tempo: 1.0 }, arrive: 'front', side: -1, kata: ['n_mawashi', 'n_mawa2', 'n_hasso', 'n_ishi', 'n_mawari'] }] } },
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
     6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
-         8: { patch: { 0: { b: 'odachi', arrive: 'front', entry: 'oover', kata: ['o_saka', 'o_nidan'] } } },   // 表の 43・42：大石段の下り坂（下り 8%）の上から大太刀の唐竹で入り、二段の止め   // 表の 5：石段番（杖・棒）の足払い
+         8: { patch: { 0: { b: 'odachi', ov: { tempo: 1.08 }, arrive: 'front', entry: 'oover', kata: ['o_saka'] } } },   // 表の 43：大石段の下り坂（下り 8%）の上から大太刀の唐竹で入る（二段の止めも置いた版は S6 の novice が −3.4 点＝線の外。42 は S2 組8 の大太刀へ）   // 表の 5：石段番（杖・棒）の足払い
          1: { patch: { 0: { b: 'yari', arrive: 'drop', entry: 'ydrop', kata: ['y_drop', 'y_tsuki'] } } },   // 表の 64：鉾持ちが石段の上から跳び降りて突く（上から点）
          3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
          2: { foes: [{ b: 'naginata', ov: { tempo: 1.12, big: ['nhasso'] }, arrive: 'front', side: -1, kata: ['n_hasso', 'n_kiri'] }] },   // 承：薙刀を単体で、八相の振り下ろしと下段からの斬り上げ（大回しは S3 で初めて）
@@ -226,6 +226,7 @@
          4: { foes: [{ b: 'kodachi', ov: { tempo: 1.1, dmg: 1.3 }, arrive: 'drop', side: -1, look: 'nekoG', kata: ['k_kyo1', 'k_age'] }] },   // 転：小太刀（虚 → 本）が軒から降りる
          1: { foes: [{ b: 'kunai', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['n_ni'] }] },   // 第 2 段：投げ物の初出（手首を返す回数＝投げる数。二投だけ）
          6: { foes: [{ b: 'kusari', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['s_fundo', 's_kama'] }] },   // 第 2 段：鎖鎌の初出（輪の大きさ＝遠か近か。EA：鎖鎌は猫足と影の得物＝猫足の S2 で初出。統括 2026-12-11）。猫足 2 人の duo を 1 人に
+         7: { patch: { 1: { kata: ['o_nidan'], kataAdd: true } } },   // 表の 42：定速会＋大太刀の大太刀に二段の止め
          8: { team: 'otori', foes: [{ b: 'nito', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', side: -1, look: 'nekoB', kata: ['i_cross', 'i_hasami', 'i_sanren'] }, { b: 'kodachi', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', look: 'nekoG', kata: ['k_kyo1', 'k_tobi', 'k_hop'] }] } },   // 試練：二刀と小太刀の混ぜ（囮）
     //   第 3 段（docs/140 §15）：S3 は渡り衆の河原＝組1 竹棹（初出）・組4 櫂（初出）・組9 竹棹＋櫂の受け渡し。詰め突き（27）は S4 組7 から組3 の槍へ
     3: { 1: { patch: { 0: { arrive: 'flank', entry: 'iai', kata: ['i_surechigai', 'i_ni', 'i_ayumi'] } } },   // 表の 45〜47：居合の擦れ違いの抜き（並走から）・二の太刀・歩み抜き
