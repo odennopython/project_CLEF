@@ -31,11 +31,11 @@ export const TYPES = {
   // ── 猫足 ──
   koneko: { name: '子猫', fac: '猫足', rank: '下', role: 'neko', kumi: 'k_koneko', build: [0.94, 0.92, 0.94],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.17, r: 0.075 }]] },
-  yane: { name: '屋根走り', fac: '猫足', rank: '下', role: ['kodachi', 'neko'], kumi: 'k_yane', build: [0.9, 1.07, 0.9],
+  yane: { name: '屋根走り', fac: '猫足', rank: '下', role: ['kodachi', 'neko', 'teisoku'], kumi: 'k_yane', build: [0.9, 1.07, 0.9],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.27, r: 0.07 }], ['faceCloth', { col: 0x1f4e55 }], ['sodeTube', { col: 0x24343c, r0: 0.045, r1: 0.04, len: 1.85 }]] },
   ogi: { name: '扇', fac: '猫足', rank: '手', role: 'neko', kumi: 'k_ogi', build: [1.0, 0.97, 1.0],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.12, r: 0.07 }], ['kataginu', { col: 0x1f8f86, edge: 0xc9a24a, w: 0.2 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }], ['suzu', { col: 0xc9a24a }]] },   // 扇：膝下までの長い合羽と、肩から水平に張った硬い肩衣（統括の差し戻し：子猫と輪郭で分ける）
-  kasa: { name: '番傘', fac: '猫足', rank: '手', role: ['kodachi', 'neko'], kumi: 'k_kasa', build: [1.0, 1.02, 1.0],
+  kasa: { name: '番傘', fac: '猫足', rank: '手', role: ['kodachi', 'neko', 'teisoku'], kumi: 'k_kasa', build: [1.0, 1.02, 1.0],
     parts: [['bangasa', { col: 0x1f5f5a, ring: 0xece6da, R: 0.52 }], ['faceCloth', { col: 0x1f4e55 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }]] },
   kusari: { name: '鎖鎌', fac: '猫足', rank: '手', role: 'neko', kumi: 'k_kusari', build: [0.97, 1.0, 0.95],
     parts: [['chainRing', { col: 0x5d6678, wt: 0x3b3a45, r: 0.3 }], ['tattsuke', { col: 0x1f4e55, wrap: 0x1f8f86 }], ['sodeTube', { col: 0x1f8f86, r0: 0.05, r1: 0.044, len: 1.85 }]] },
