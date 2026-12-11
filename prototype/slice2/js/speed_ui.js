@@ -16,9 +16,10 @@
   const Q = R.query || new URLSearchParams(location.search);
   if (Q.get('spd') === '0') return;
   const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0, streaks: 0 } };
+  const rainSt = () => !!(R.stages && R.stages.n === 4);   // S4（雨の夜）：雨の筋と混ざらないよう、短く太い形に（統括 ②）
   const PITCH = [1, 1, 1.122, 1.26, 1.498];   // 上がった先の段 → 昇段の音の速さ（=音の高さ）
   const C = { ink: '24,17,46', paper: '255,248,238', wind: '159,227,168', windHi: '214,250,218', beni: '236,91,69', show: 1.6 };
-  const NS = [0, 8, 16, 26, 40];   // 段ごとの筋の本数
+  const NS = [0, 22, 28, 34, 40];   // 段 1 から目に入る量（統括 ④）。段 4 は上限   // 段ごとの筋の本数
   let tier = 0, momV = 0, holdT = 0, a = 0, swayV = 0;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   // ── 出来事 ──
@@ -93,10 +94,10 @@
         if (al > 0.01) shown++; continue; }
       p.cz -= v * rdt; const nx = p.cx / (p.cz * tX), ny = p.cy / (p.cz * tY);
       if (p.cz < 2.2 || Math.abs(nx) > 1.15 || Math.abs(ny) > 1.15 || (want < n && Math.abs(nx) > 0.95)) { p.on = false; n--; hide(b); continue; }   // 手前・画の外へ抜けた。減らす時は縁を出かかった物から
-      const len = clamp(v * 0.11 * (1 + 0.3 * tier), 0.6, 4), fx2 = p.cx / ((p.cz + len) * tX), fy2 = p.cy / ((p.cz + len) * tY);
+      const RAIN = rainSt(), len = RAIN ? clamp(v * 0.03 * (1 + 0.2 * tier), 0.25, 0.7) : clamp(v * 0.11 * (1 + 0.3 * tier), 0.6, 4), fx2 = p.cx / ((p.cz + len) * tX), fy2 = p.cy / ((p.cz + len) * tY);
       if (inBox(nx, ny) || inBox(fx2, fy2) || inBox((nx + fx2) / 2, (ny + fy2) / 2)) { p.on = false; n--; hide(b); continue; }   // 人物の箱に掛かったら消す
-      const al = 0.75 * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
-      const rl = Math.hypot(p.cx, p.cy) || 1, w = 0.02 * clamp(p.cz / 6, 0.7, 2), ux = p.cy / rl * w, uy = -p.cx / rl * w;   // 幅：消点から外への向きに直交
+      const al = (tier <= 1 ? 0.9 : 0.75) * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
+      const rl = Math.hypot(p.cx, p.cy) || 1, w = (RAIN ? 0.06 : 0.024) * clamp(p.cz / 6, 0.7, 2), ux = p.cy / rl * w, uy = -p.cx / rl * w;   // 幅：消点から外への向きに直交
       put(b, 0, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -p.cz)), al, -1); put(b, 1, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -p.cz)), al, 1);
       put(b, 2, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -(p.cz + len))), 0, -1); put(b, 3, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -(p.cz + len))), 0, 1);
       if (al > 0.01) shown++; }
@@ -126,7 +127,7 @@
 
   // ── 段の印（2D）──
   let cv = null, g = null, dpr = 1, T = null, V1 = null, V2 = null;
-  const GW = 220, GH = 40, BX = 110, BY = 24;   /* 案a の山形 4 つがバーの左に収まる幅（150 では一番左が外へ切れた） */   // canvas の中の命のバーの中心
+  const GW = 280, GH = 48, BX = 140, BY = 28;   /* 案a の山形 4 つがバーの左に収まる幅（150 では一番左が外へ切れた） */   // canvas の中の命のバーの中心
   const ensure = () => { const host = document.getElementById('game'); if (!host) return false;
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'spdui'; cv.setAttribute('aria-hidden', 'true'); dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Math.round(GW * dpr); cv.height = Math.round(GH * dpr); cv.style.cssText = `position:absolute;left:0;top:0;width:${GW}px;height:${GH}px;pointer-events:none;touch-action:none;opacity:0;will-change:transform`; host.appendChild(cv); g = cv.getContext('2d'); }
@@ -135,13 +136,14 @@
     if (c.head) return c.head(out); return c.root.getWorldPosition(out).add(V2.set(0, 1.5, 0)); };
   const chev = (cx, by, w, h, th) => { g.beginPath(); g.moveTo(cx - w / 2, by); g.lineTo(cx, by - h); g.lineTo(cx + w / 2, by); g.lineTo(cx + w / 2 - th, by); g.lineTo(cx, by - h + th * 1.5); g.lineTo(cx - w / 2 + th, by); g.closePath(); };   // 上を向く山形（太さ th）
   function markA(bw, bh) {   // 命のバーの左に 4 つの山形。右（バーに近い方）から点く
-    const w = 11, h = 9, th = 3.4, gap = 2.5, fillK = clamp(momV / 100, 0, 1), by = BY + 4.5;
+    const w = 17, h = 14, th = 5, gap = 3.5, fillK = clamp(momV / 100, 0, 1), by = BY + 7;   // 山形 1 つの高さ 14px（統括 ③：10px 以上）
     for (let i = 0; i < 4; i++) { const cx = BX - bw / 2 - 8 - w / 2 - (3 - i) * (w + gap), lit = i < tier, p = SU.pop.find((q) => q.i === i);
-      let sc = 1, dy = 0, col = C.wind, al = lit ? 1 : 0.28;
-      if (p && p.kind === 'up') { const u = clamp(p.t / 0.45, 0, 1); sc = 1 + 0.8 * (1 - u) * (1 - u); col = u < 0.5 ? C.windHi : C.wind; al = 1; }
+      let sc = 1, dy = 0, col = C.wind, al = lit ? 1 : 0.9, glow = 0;   // 消えた山形は暗い藍（明るさの差を大きく）
+      if (p && p.kind === 'up') { const u = clamp(p.t / 0.45, 0, 1); sc = 1 + 0.8 * (1 - u) * (1 - u); col = u < 0.5 ? C.windHi : C.wind; al = 1; glow = 1 - u; }
       if (p && p.kind === 'down') { const u = clamp(p.t / 0.5, 0, 1); dy = 8 * u * u; col = C.beni; al = 1 - u; }
       g.save(); g.translate(cx, by - h / 2); g.scale(sc, sc); g.translate(-cx, -(by - h / 2));
-      chev(cx, by + dy, w, h, th); g.lineWidth = 2; g.strokeStyle = `rgba(${C.ink},${(0.85 * Math.max(al, 0.6)).toFixed(3)})`; g.stroke(); g.fillStyle = `rgba(${lit || p ? col : C.paper},${al.toFixed(3)})`; g.fill();
+      if (glow > 0) { g.shadowColor = `rgba(${C.windHi},${glow.toFixed(3)})`; g.shadowBlur = 14 * glow; }   // 上がった山形が一拍光る
+      chev(cx, by + dy, w, h, th); g.lineWidth = 2.5; g.strokeStyle = `rgba(${C.ink},0.9)`; g.stroke(); g.fillStyle = lit || p ? `rgba(${col},${al.toFixed(3)})` : `rgba(${C.ink},0.75)`; g.fill(); g.shadowBlur = 0;
       if (!lit && !p && i === tier && fillK > 0.01) { g.save(); chev(cx, by, w, h, th); g.clip(); g.fillStyle = `rgba(${C.wind},0.95)`; g.fillRect(cx - w / 2 - 1, by - h * fillK, w + 2, h * fillK); g.restore(); }   // 次の山形：勢いで下から満ちる
       g.restore(); } }
   function draw(dt, dr) {
