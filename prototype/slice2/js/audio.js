@@ -11,8 +11,8 @@
   const R = window.RIDE, A = R.audio;
   const Q = R.query || new URLSearchParams(location.search);
   const RING = Q.has('ring'), SQ = Q.get('stage') || '';
-  const SN = RING ? 1 : (/^[1-5]$/.test(SQ) ? +SQ : 0);          // ステージ（環はステージ1の景色）
-  const S1 = SN === 1, S2 = SN === 2, S3 = SN === 3, S4 = SN === 4, S5 = SN === 5;
+  const SN = RING ? 1 : (/^[1-7]$/.test(SQ) ? +SQ : 0);   // 6・7＝新しいステージ（docs/137。前は 1〜5 だけで、6・7 は 0＝曲も床も既定になっていた）          // ステージ（環はステージ1の景色）
+  const S1 = SN === 1, S2 = SN === 2, S3 = SN === 3, S4 = SN === 4, S5 = SN === 5, S6 = SN === 6, S7 = SN === 7;
   const BASE = (window.KZ_AUDIO_BASE || 'assets/audio/');
   A.licenses = BASE + 'licenses.json';
   let ctx = null, master = null, outNode = null, musicBus = null, musicLP = null, musicHP = null, duckG = null, sfxBus = null, sfxIn = null, ambBus = null, ambLP = null, verbIn = null, verbOut = null, cerG = null;
@@ -108,7 +108,9 @@
     s4: { bpm: 152.0, off: 0.0, loop: true }, s5: { bpm: 151.4, off: 0.05, loop: true }, boss: { bpm: 112.2, off: 0.07, loop: true }, boss5: { bpm: 131.2, off: 0.43, loop: true },
     ring: { bpm: 152.0, off: 0.37, loop: true }, ending: { bpm: 99.1, off: 0.35, loop: true }, win: { bpm: 110, off: 0.01, loop: false }, lose: { bpm: 97.6, off: 0.4, loop: false },
   };
-  const stageTrack = () => (RING ? 'ring' : SN >= 1 ? 's' + SN : 's1'), bossTrack = () => (S5 ? 'boss5' : 'boss');
+  // 仮の割り当て（統括 2026-12-11、docs/01）：曲の無いステージは今ある曲を借りる（S6 夕の山の手＝s2 西日の通り、S7 月夜の屋根＝s3）。新しい曲が MUSIC に入れば、そちらが先
+  const TRACK_ALIAS = { s6: 's2', s7: 's3' };
+  const stageTrack = () => { const k = RING ? 'ring' : SN >= 1 ? 's' + SN : 's1'; return MUSIC[k] ? k : TRACK_ALIAS[k] || 's1'; }, bossTrack = () => (S5 ? 'boss5' : 'boss');
   const MOOD_TRACK = { title: 'home', run: stageTrack, duel: stageTrack, boss: bossTrack, win: 'win', lose: 'lose', end: 'ending' };
 
   // ───────────────────────── 状態 ─────────────────────────
@@ -545,12 +547,13 @@
   function bedLevels(fight) {
     const WL = windL(), sp = fight ? clamp((R.speedMul == null ? 1 : R.speedMul), 0.25, 1.6) : 0.4, boss = Date.now() < 0 /* never */, q = ctx.currentTime < bossT ? 0 : 1, fk = fight ? 0.8 : 1;
     const g = {};
-    const wind = (S1 || S2 || S3 || SN === 0) ? (0.08 + 0.42 * WL) * (0.6 + 0.4 * sp) : 0;
+    const wind = (S1 || S2 || S3 || S6 || S7 || SN === 0) ? (0.08 + 0.42 * WL) * (0.6 + 0.4 * sp) : 0;
     g.wind_soft = q * wind * (1 - 0.5 * clamp((WL - 0.5) / 0.5, 0, 1));
     g.wind_strong = q * (S4 ? 0.12 + 0.4 * WL : S5 ? 0.45 * WL * (R.s5 ? R.s5.storm * (1 - R.s5.eye) : 1) : 0.5 * Math.pow(clamp((WL - 0.45) / 0.55, 0, 1), 1.2)) * (0.75 + 0.25 * sp);
     g.howl = q * (S4 ? 0.04 + 0.32 * clamp((WL - 0.4) / 0.6, 0, 1) : S5 ? 0.3 * WL * (R.s5 ? R.s5.storm * (1 - R.s5.eye) : 1) : 0) * fk;
     g.town = q * (S1 ? 0.5 : 0.4) * fk;
     g.s1_cicada = q * 0.42 * (1 - 0.7 * WL) * fk;
+    if (S6) g.s2_higu = q * 0.3 * (1 - 0.4 * WL) * fk;   // S6：夕の入りのひぐらし（docs/137 §3）
     if (S1 && festLP) { const fp = R.signs && R.signs.st ? clamp(R.signs.st.prog || 0, 0, 1) : 0; g.s2_hayashi = q * (0.06 + 0.34 * Math.pow(fp, 1.3)) * (fight ? 0.85 : 1); festLP.frequency.setTargetAtTime(450 + 5200 * Math.pow(fp, 1.6), ctx.currentTime, 1.2); }   // 祭り囃子が近づく（倒した組の進み）
     if (S2) { const du = R.s2 ? R.s2.dusk : 0, bossNow = !!(R.s2 && R.s2.set >= 10);
       g.s2_abura = q * 0.4 * (1 - Math.min(1, du * 1.7)) * (1 - 0.6 * WL) * fk;
@@ -641,7 +644,7 @@
     const WL = windL(), quiet = now - tellT < 0.6 || now < bossT, fk = fight ? 0.7 : 1;
     if (!EV.init) { EV.init = true; EV.crow = now + rnd(6, 12); EV.furin = now + 1; EV.clank = now + rnd(3, 8); EV.taiko = now + rnd(2, 5); EV.creak = now + rnd(3, 7); EV.flap = now + rnd(1, 3); EV.gull = now + rnd(3, 8); }
     if (event) event.tick();
-    if (!quiet && (S1 || S2 || S3 || SN === 0) && now >= EV.crow) { EV.crow = now + rnd(25, 60) * (S1 ? 2.5 : 1); const n = Math.random() < 0.5 ? 2 : 3, p = rnd(-0.8, 0.8); for (let j = 0; j < n; j++) fire('crow', { at: now + 0.1 + j * rnd(0.5, 0.7), pan: p, gain: fk * (j === n - 1 ? 0.8 : 1) }); }
+    if (!quiet && (S1 || S2 || S3 || S6 || S7 || SN === 0) && now >= EV.crow) { EV.crow = now + rnd(25, 60) * (S1 ? 2.5 : 1); const n = Math.random() < 0.5 ? 2 : 3, p = rnd(-0.8, 0.8); for (let j = 0; j < n; j++) fire('crow', { at: now + 0.1 + j * rnd(0.5, 0.7), pan: p, gain: fk * (j === n - 1 ? 0.8 : 1) }); }
     if ((S1 || S2) && now >= EV.furin) { EV.furin = now + 0.25;   // 軒の風鈴：風の強さで鳴る確率が上がる（凪では鳴らない。最初の段で一つだけ）
       if (WL > 0.01 && !quiet) { const pr = !A.s1.first ? 1 : 0.22 * Math.pow(Math.max(0, (WL - 0.05) / 0.95), 1.1) * (fight ? 0.6 : 1) * (S2 ? 1.2 : 1);
         if (Math.random() < pr) { A.s1.first = true; A.s1.nFurin++; fire('furin_noki', { pan: rnd(-0.8, 0.8), gain: (0.5 + 0.5 * Math.min(1, WL * 2)) * fk, rate: rnd(0.96, 1.05) }); } } }
