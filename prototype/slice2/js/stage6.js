@@ -137,7 +137,12 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
       const ln = T.lanes && T.lanes.find((l) => l.fight === 5);
       for (const sx of [-1, 1]) { if (ln && sx === ln.side) continue; A.box(sx < 0 ? -RW2 - 0.4 : RW2, 0, z1, sx < 0 ? -RW2 : RW2 + 0.4, 3.2, z, { all: WH }, jit([0.58, 0.57, 0.55], 0.04)); }
       if (ln) { const sd = ln.side, dy = ln.dy, x0 = sd * ln.x, x1 = sd * (ln.x + (ln.w || 1.6)), CON = jit([0.58, 0.57, 0.55], 0.04);   // 水路沿いの上の道（横の帯）：谷側の柵の外に、道より |dy| 低い水路。内壁は町の繰り返しの石垣の面（RW+0.92）がそのまま使える
-        A.quad([x0, dy + 0.02, z], [x1, dy + 0.02, z], [x1, dy + 0.02, z1], [x0, dy + 0.02, z1], WH, [0.22, 0.26, 0.30]);   // 水路の底（浅い水の暗い面）
+        const E0 = sd * (ln.x - 0.14), E1 = sd * (ln.x + 0.06), WTR = dy + 0.32;   // 読める形（統括 2026-12-11）：縁石（明るい石・低い縁）、道側の内壁（明るい石の面）、水の面（空を映す青）。柵は帯の間だけシェーダーで畳む（mat.js の TERRAIN_LANE）
+        A.box(Math.min(E0, E1), -0.12, z1, Math.max(E0, E1), 0.2, z, { all: WH }, [0.70, 0.67, 0.62]);   // 縁石（道より 0.2m 高い＝足を止める縁。柵の代わり）
+        A.quad([x0, dy, z], [x0, dy, z1], [x0, -0.12, z1], [x0, -0.12, z], WH, [0.46, 0.44, 0.41]); A.quad([x0, -0.12, z], [x0, -0.12, z1], [x0, dy, z1], [x0, dy, z], WH, [0.46, 0.44, 0.41]);   // 道側の内壁（両面）
+        A.quad([x0, dy + 0.02, z], [x1, dy + 0.02, z], [x1, dy + 0.02, z1], [x0, dy + 0.02, z1], WH, [0.10, 0.11, 0.12]);   // 水路の底（暗い）
+        A.quad([x0, WTR, z], [x1, WTR, z], [x1, WTR, z1], [x0, WTR, z1], WH, [0.34, 0.44, 0.62], 0.35);   // 水の面（底から 0.32m。相手の足首が浸かる＝水路の中と読める）
+        if (Math.floor(z / 6) !== Math.floor((z + SEG) / 6)) A.box(Math.min(x0, x1), WTR - 0.02, z - 0.08, Math.max(x0, x1), WTR + 0.015, z, { all: WH }, [0.62, 0.70, 0.82], 0.5);   // 水の筋（流れの光る線、6m ごと）
         A.box(Math.min(x1, x1 + sd * 0.4), -2.9, z1, Math.max(x1, x1 + sd * 0.4), 0.5, z, { all: WH }, CON); } } } }   // 向こうの壁（下の段々まで降ろす＝浮かない）
   // 遠くの海：道の終わりの高さより 6m 下、道の先 2km
   { const end = T ? T.total : 2000, ze = zOf(end); A.anchored(ze, (b) => { b.quad([-2400, -6, ze + 300], [2400, -6, ze + 300], [2400, -6, ze - 3000], [-2400, -6, ze - 3000], WH, [1.0, 0.70, 0.42], 0.9);   // 夕日の残る金の海

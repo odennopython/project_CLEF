@@ -23,12 +23,17 @@ const DEF = (() => { const S = R.stages, d = S && S.current; if (Q.get('terrain'
   if (Q.get('tr') === 'test' && S && S.n === 1 && !S.ring) return TEST;
   return d && d.terrain ? d.terrain : null; })();
 export const TR_ON = !!DEF;
+// 横の帯（?lane=1）：帯の間だけ谷側の柵（町の繰り返しの形）を地面の下へ畳む（水路が遊ぶ視点から見えるように。統括 2026-12-11）。切の時はシェーダーの文字列を変えない
+export const LANE_ON = TR_ON && Q.get('lane') === '1' && !!(DEF.lanes && DEF.lanes.length);
 
-export const TR_DEF = TR_ON ? '#ifndef TERRAIN\n#define TERRAIN 1\n#endif\n' : '';
+export const TR_DEF = TR_ON ? '#ifndef TERRAIN\n#define TERRAIN 1\n#endif\n' + (LANE_ON ? '#ifndef TERRAIN_LANE\n#define TERRAIN_LANE 1\n#endif\n' : '') : '';
 // GLSL：bendW の中で使う。z（世界）→ 高さ。uTerrP＝(始まりの z, 1/刻み, 標本の数, ref＝主人公の板の高さ)。標本は 2 つを読んで自分で混ぜる（浮動小数の線形の絞りに頼らない）
 export const GLSL_TERRAIN = TR_ON ? /* glsl */`
 uniform sampler2D uTerr; uniform vec4 uTerrP, uTerrX;   // uTerrX＝帯の伸び（docs/137 §2.5）：(伸ばし始める所 cut, 伸びた長さ E, その分の高さ g·E, 全体の足し C)
-float tAnc = 0.0;   // 据える z のずれ（家は据える所の高さでまるごと上下する。aAnc を持たない形は 0＝頂点ごと）
+float tAnc = 0.0;
+#ifdef TERRAIN_LANE
+uniform vec4 uLaneZ, uLaneX;   // 帯の世界の z（遠い・近い）、畳む x の範囲（side·x の内・外、side、0）
+#endif   // 据える z のずれ（家は据える所の高さでまるごと上下する。aAnc を持たない形は 0＝頂点ごと）
 float terrH(float z){ float ss = uTerrP.x - z, add = uTerrX.w; if (ss > uTerrX.x) { ss -= uTerrX.y; add += uTerrX.z; }
   float u = clamp(ss * uTerrP.y, 0.0, uTerrP.z - 1.001); float i0 = floor(u);
   vec2 a = texelFetch(uTerr, ivec2(int(i0), 0), 0).rg, b = texelFetch(uTerr, ivec2(int(i0) + 1, 0), 0).rg; vec2 v = mix(a, b, u - i0);
@@ -67,7 +72,7 @@ if (TR_ON) {
   // 世界の z ⇔ 道のり s：s＝(zs − z)。zs は始まりの世界の z（main.js が乗り物の始まりに合わせる。負けて 1 戦目へ戻る時は付け直す）
   T.zs = -120;
   const tex = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uTerrX: { value: new THREE.Vector4(1e9, 0, 0, 0) }, uShadeH: { value: 1e5 } };   // uShadeH：後ろの尾根の影の縁の世界の z（これより +z＝山の側は影。ステージが動かす。既定は全部日向）
+  T.uniforms = { uTerr: { value: tex }, uTerrP: { value: new THREE.Vector4(T.zs + P.back, 1 / STEP, P.n, 0) }, uTerrX: { value: new THREE.Vector4(1e9, 0, 0, 0) }, uShadeH: { value: 1e5 }, uLaneZ: { value: new THREE.Vector4(1e9, -1e9, 0, 0) }, uLaneX: { value: new THREE.Vector4(5.2, 5.9, -1, 0) } };   // uShadeH：後ろの尾根の影の縁の世界の z（これより +z＝山の側は影。ステージが動かす。既定は全部日向）
   const hAtS = (s) => { const u = clamp((s + P.back) / STEP, 0, P.n - 1.001), i = Math.floor(u); return P.h[i] + (P.h[i + 1] - P.h[i]) * (u - i); };
   T.hS = hAtS;   // 道のり s（表の上の位置）の高さ
   // 帯の伸び（docs/137 §2.5）：戦いが長引いて次の段が近づいたら、今の帯（勾配一定）を cut から E だけ延ばし、その先の道を前へずらす。足元の勾配は変わらないので近くの画は動かない。
@@ -135,6 +140,7 @@ if (TR_ON) {
     const sk = fight ? (ks ? clamp(ks.k, 0.35, 1) : 1) : clamp(1 - gnow * 4, 0.7, 1.4);   // 戦いの間：fightK の上り（峠）だけ遅く（下限 0.35＝止めない）
     for (const q of P.kSegs) if (F.prevS != null && F.prevS < q.b && s >= q.b && R.bus) { R.bus.emit('terrain:ridge', { s: q.b, fight }); F.relRidge = false; }   // 棟を越えた合図（EB の release:'ridge' が聞く）
     F.prevS = s;
+    if (LANE_ON && T.lanes.length) { const l = T.lanes[0], wz = (ss) => T.zs - (ss > X.cut ? ss + X.E : ss); T.uniforms.uLaneZ.value.set(wz(l.b), wz(l.a), 0, 0); T.uniforms.uLaneX.value.set(5.2, 5.9, l.side, 0); }   // 帯の世界の z（伸びを足す）
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
     if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b; if (pb && st.s - s < 60) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
