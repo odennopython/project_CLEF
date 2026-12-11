@@ -62,8 +62,8 @@ export const REMAP = {
   kawara: 'saosashi', tobiC: 'temoto', kage: 'nukegara', kageB: 'nukegara',
 };
 // 役そのものが型を決める（定速会の手練れ：大太刀・居合・弓の役は、どの見た目の名でもその型）
-const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi', jitte: 'jitte' };
-const BODY_ROLE = { jitte: 'teisoku' };   // 得物の役（EB の rival_motion）→ 型の体の役（EA の TYPES）：十手の相手は定速会の十手持ちの見た目（統括 2026-12-11）
+const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi', jitte: 'jitte', sao: 'saosashi' };
+const BODY_ROLE = { jitte: 'teisoku', sao: 'teisoku', kai: 'teisoku', tobiguchi: 'teisoku', kakeya: 'teisoku' };   // 得物の役（EB の rival_motion）→ 型の体の役（EA の TYPES）：十手の相手は定速会の十手持ちの見た目（統括 2026-12-11）
 const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
 const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
 // 顔を出す型の散らし（統括 2026-12-10：形は作らず、肌・眉・瞳・髪の色で 4 通り）。見た目の名から決まる（同じ名は同じ顔）

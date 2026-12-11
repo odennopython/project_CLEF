@@ -1,0 +1,245 @@
+{
+ "name": "eb_kaiu",
+ "stage": "3",
+ "set": "4",
+ "foe": "1",
+ "t": {
+  "name": "kaiu",
+  "wpn": "kai",
+  "T": 1.644,
+  "rel": 1.404,
+  "S": 0.24,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 1.333333333333331,
+  "role": "kai"
+ },
+ "rows": [
+  {
+   "gt": 1.35,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    101,
+    74160
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.45,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    103,
+    75635
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.55,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    103,
+    75631
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.65,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    102,
+    75637
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.75,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    104,
+    77384
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.85,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    104,
+    77384
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.95,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    104,
+    77384
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.05,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    104,
+    77384
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.15,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    104,
+    77384
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.25,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    101,
+    77378
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.35,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    101,
+    77378
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.45,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    102,
+    78355
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.55,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    102,
+    78355
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.65,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_t",
+   "edge": 0,
+   "info": [
+    102,
+    78355
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.75,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_s",
+   "edge": 0,
+   "info": [
+    103,
+    78908
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.85,
+   "mode": "attack",
+   "act": "kaiu",
+   "res": "",
+   "anim": "rv_tei_ngu_s",
+   "edge": 0,
+   "info": [
+    109,
+    77297
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}
