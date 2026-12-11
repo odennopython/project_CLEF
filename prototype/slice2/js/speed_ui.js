@@ -16,7 +16,9 @@
   const Q = R.query || new URLSearchParams(location.search);
   if (Q.get('spd') === '0') return;
   const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0, streaks: 0 } };
-  const rainSt = () => !!(R.stages && R.stages.n === 4);   // S4（雨の夜）：雨の筋と混ざらないよう、短く太い形に（統括 ②）
+  const rainSt = () => !!(R.stages && R.stages.n === 4);
+  const nightSt = () => !!(R.stages && (R.stages.n === 4 || R.stages.n === 7));   // 夜のステージ：筋を明るく、段 1・2 の本数を増やす（統括：雨の夜に溶けた）
+  const NSN = [0, 32, 36, 38, 40];   // S4（雨の夜）：雨の筋と混ざらないよう、短く太い形に（統括 ②）
   const PITCH = [1, 1, 1.122, 1.26, 1.498];   // 上がった先の段 → 昇段の音の速さ（=音の高さ）
   const C = { ink: '24,17,46', paper: '255,248,238', wind: '159,227,168', windHi: '214,250,218', beni: '236,91,69', show: 1.6 };
   const NS = [0, 22, 28, 34, 40];   // 段 1 から目に入る量（統括 ④）。段 4 は上限   // 段ごとの筋の本数
@@ -62,7 +64,7 @@
     gvis = live ? Math.min(1, gvis + rdt / 0.3) : Math.max(0, gvis - rdt / 0.15);
     const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0, hp = L.hero.root.getWorldPosition(V3), cp = L.camera.getWorldPosition(V4);
     const en = L.enemy && L.enemy.root && L.enemy.root.visible ? L.enemy.root.getWorldPosition(V5) : null;
-    const want = live ? NS[clamp(tier, 0, 4)] : 0; let n = 0; for (const p of P) if (p.on && !p.burst) n++;
+    const NIGHT = nightSt(); mesh.material.uniforms.uCol.value.set(NIGHT ? '#c6f7cf' : '#9fe3a8'); const want = live ? (NIGHT ? NSN : NS)[clamp(tier, 0, 4)] : 0; let n = 0; for (const p of P) if (p.on && !p.burst) n++;
     // 縁の速さの筋：カメラの座標で持つ（画の縁の帯に必ず居る）。奥 9〜15m の画の縁（x＝±0.55〜0.9、y＝−0.95〜0.55）に生まれ、流速で手前へ来て縁の外へ抜ける＝消点から外へ流れる筋。
     //   世界に置くと、縦の画では横の画角が狭く、主人公の速さですぐ画の外へ出て、段 4 でも 1〜2 本しか写らなかった
     const tY = Math.tan(L.camera.fov * Math.PI / 360), tX = tY * L.camera.aspect;
@@ -94,10 +96,10 @@
         if (al > 0.01) shown++; continue; }
       p.cz -= v * rdt; const nx = p.cx / (p.cz * tX), ny = p.cy / (p.cz * tY);
       if (p.cz < 2.2 || Math.abs(nx) > 1.15 || Math.abs(ny) > 1.15 || (want < n && Math.abs(nx) > 0.95)) { p.on = false; n--; hide(b); continue; }   // 手前・画の外へ抜けた。減らす時は縁を出かかった物から
-      const RAIN = rainSt(), len = RAIN ? clamp(v * 0.03 * (1 + 0.2 * tier), 0.25, 0.7) : clamp(v * 0.11 * (1 + 0.3 * tier), 0.6, 4), fx2 = p.cx / ((p.cz + len) * tX), fy2 = p.cy / ((p.cz + len) * tY);
+      const RAIN = rainSt(), len = RAIN ? clamp(v * 0.06 * (1 + 0.15 * tier), 0.5, 1.1) : clamp(v * 0.11 * (1 + 0.3 * tier), 0.6, 4), fx2 = p.cx / ((p.cz + len) * tX), fy2 = p.cy / ((p.cz + len) * tY);
       if (inBox(nx, ny) || inBox(fx2, fy2) || inBox((nx + fx2) / 2, (ny + fy2) / 2)) { p.on = false; n--; hide(b); continue; }   // 人物の箱に掛かったら消す
-      const al = (tier <= 1 ? 0.9 : 0.75) * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
-      const rl = Math.hypot(p.cx, p.cy) || 1, w = (RAIN ? 0.06 : 0.024) * clamp(p.cz / 6, 0.7, 2), ux = p.cy / rl * w, uy = -p.cx / rl * w;   // 幅：消点から外への向きに直交
+      const al = (tier <= 2 && nightSt() ? 1 : tier <= 1 ? 0.9 : 0.75) * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
+      const rl = Math.hypot(p.cx, p.cy) || 1, w = (RAIN ? 0.045 : 0.024) * clamp(p.cz / 6, 0.7, 2), ux = p.cy / rl * w, uy = -p.cx / rl * w;   // 幅：消点から外への向きに直交
       put(b, 0, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -p.cz)), al, -1); put(b, 1, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -p.cz)), al, 1);
       put(b, 2, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -(p.cz + len))), 0, -1); put(b, 3, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -(p.cz + len))), 0, 1);
       if (al > 0.01) shown++; }
