@@ -389,6 +389,9 @@ ${GLSL_SWAY}
 ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   vUv = uv; vC = color.rgb; vE = aE;${TR_ON ? ' tAnc = aAnc;' : ''}
   vec4 w = modelMatrix * vec4(position, 1.0);
+#ifdef TERRAIN_LANE
+  { float sx = w.x * uLaneX.z; if (w.z > uLaneZ.x && w.z < uLaneZ.y && sx > uLaneX.x && sx < uLaneX.y && w.y > 0.03) w.y = -0.6; }   // 横の帯の間：谷側の柵（親柱・笠木）を地面の下へ畳む（terrain.js の LANE_ON の時だけ）
+#endif
 #ifdef SWAY
   { vec3 w0 = w.xyz; w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
     if (uClothFold > 0.5 && ((aSw.y >= 10.0 && aSw.y < 40.0) || (aSw.y >= 120.0 && aSw.y < 130.0))) { vec3 an = w0 + vec3(0.0, aSw.w, 0.0); float f = smoothstep(1.8, 3.4, length(an - cameraPosition)); w.xyz = mix(an, w.xyz, f); } }   // 近い布（幟・洗濯物・短冊）：カメラが吊り元の 3.4m 内へ来たら、面ごと吊り元の棒へ畳む（1.8m で消える）。網点で間引くと白い点の帯に見えた（docs/142 §8）
