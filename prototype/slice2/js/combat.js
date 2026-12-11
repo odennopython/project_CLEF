@@ -1075,6 +1075,7 @@ function makeSim(o) {
     try { return !!S.viewFit(x, z, w ? w.ei : null, pick); } catch (e) { S.viewFit = null; return true; } };
   const fitFar = (w, c) => { const dF = Math.max(5.6, Math.hypot(P.x - c.x, P.z - c.z) * 1.5); for (const ka of [0.6, 0.45, 0.75, 0.3]) { const a = c.yaw + w.side * c.h * ka, q = pushOut(c.x + Math.sin(a) * dF, c.z + Math.cos(a) * dF); if (fitOK(w, q[0], q[1], true)) return q; } const a = c.yaw + w.side * c.h * 0.6; return pushOut(c.x + Math.sin(a) * (dF + 1.5), c.z + Math.cos(a) * (dF + 1.5)); };   // 収まる所が無い時：番の向こう（カメラから 5.6m 以上）
   S.fitOK = fitOK;
+  const crossPE = (fx, fz, tx, tz) => { const ax = En.x - P.x, az = En.z - P.z, L2 = ax * ax + az * az; if (L2 < 0.01) return false; for (let i = 1; i < 8; i++) { const x = fx + (tx - fx) * i / 8, z = fz + (tz - fz) * i / 8, t = ((x - P.x) * ax + (z - P.z) * az) / L2; if (t > 0 && t < 1 && Math.hypot(P.x + ax * t - x, P.z + az * t - z) < 1.0) return true; } return false; };   // 滑る道が主人公と番の間（線から 1.0m）を通るか
   // 攻めの山（番の攻め・よろけ・崩れ・寄せの画・揺れの画）：一対一の画が一番狭くなる間。待ち手は縁ではなく番の向こう（奥）の、画の内側に立つ＝小さくても体が読める（囲みの第4回、docs/78 §65）
   const M4OFF = (() => { try { return window.RIDE.query.get('mob4') === '0'; } catch (e) { return false; } })();   // ?mob4=0：第3回の置き場（比べの前の画）
   const climax = () => !M4OFF && (['attack', 'staggered', 'open'].includes(S.mode) || (!!(S.camShake && S.camShake()) && !['broken', 'falling', 'victory'].includes(S.mode)));   // 崩れ・とどめ・迎えの寄せの画は含めない：とどめの画は相手の向こうから撮るので、番の向こう（奥）の待ち手はカメラの後ろになった（落ちの寄せで読める待ち手 84/115 → 12〜30/115）。崩れ（broken）の間に縁へ戻す
@@ -1106,6 +1107,7 @@ function makeSim(o) {
     w.ph = force || (readPh() ? 'far' : w.ph === 'edge' || w.ph === 'far' ? (steady && rw() < 0.6 ? 'back' : 'fore') : 'edge');
     let tx, tz; if (w.ph === 'back') { const a = c.yaw + Math.PI - w.side * lerp(0.7, 1.1, rw()), d = lerp(2.6, 3.4, rw()); [tx, tz] = pushOut(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d); if (!fitOK(w, tx, tz, true)) { w.ph = 'edge'; [tx, tz] = spot(w, 'edge', c); } }
     else [tx, tz] = w.ph === 'far' ? (arrPh() && !climax() ? spotNear(w, c) : spotFar(w, c)) : spot(w, w.ph, c);
+    if (FIT && crossPE(w.x, w.z, tx, tz)) { w.side = -w.side; const q2 = w.ph === 'back' ? null : w.ph === 'far' ? (arrPh() && !climax() ? spotNear(w, c) : spotFar(w, c)) : spot(w, w.ph, c); if (q2 && !crossPE(w.x, w.z, q2[0], q2[1])) [tx, tz] = q2; else w.side = -w.side; }   // 滑る道が主人公と番の間を横切るなら、今居る側の置き場へ（docs/140 §18）
     const dist = Math.hypot(tx - w.x, tz - w.z), tvis = w.ph !== 'back' && (w.ph === 'far' ? wRead : wPart)(tx, tz); tween(w, tx, tz, force ? (w.ph === 'far' ? clamp(dist / 11, 0.22, 0.55) : clamp(dist / 8, 0.3, 0.7)) : clamp(dist / 5.5, 0.45, 1.1), smooth);   // 攻めの山の入れ直しは速く（11m/秒）
     w.nextSt = gt + w.tw.dur + (w.ph === 'edge' || w.ph === 'far' ? lerp(MOBR.re[0], MOBR.re[1], rw()) : w.ph === 'fore' ? lerp(MOBR.reF[0], MOBR.reF[1], rw()) : lerp(MOBR.reB[0], MOBR.reB[1], rw())); w.vis = inView(tx, tz); w.tw.vis = tvis;
     emit('wstep', { ei: w.ei, ph: w.ph, dur: w.tw.dur });
