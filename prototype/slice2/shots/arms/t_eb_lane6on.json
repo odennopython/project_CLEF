@@ -1,0 +1,301 @@
+{
+ "name": "eb_lane6on",
+ "stage": "6",
+ "set": "6",
+ "foe": "1",
+ "t": {
+  "name": "kesa",
+  "wpn": "",
+  "T": 1.028,
+  "rel": 0.848,
+  "S": 0.18,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 6.500000000000113,
+  "role": "teisoku"
+ },
+ "rows": [
+  {
+   "gt": 6.517,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    86,
+    103552
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 6.617,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    86,
+    103552
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 6.717,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    86,
+    103552
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 6.817,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    86,
+    103552
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 6.917,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    87,
+    109602
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.017,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    87,
+    109602
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.117,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    87,
+    109602
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.217,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    87,
+    109602
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.317,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    87,
+    109602
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.417,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    94,
+    107339
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.517,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    95,
+    109179
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.617,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    92,
+    109143
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.717,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    91,
+    109141
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.817,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    92,
+    111902
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.917,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_kesa_r",
+   "edge": 0,
+   "info": [
+    92,
+    111902
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.953,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    95,
+    115230
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.959,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    94,
+    112857
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 7.985,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    92,
+    112845
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 8.068,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    91,
+    109798
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 8.164,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    91,
+    109614
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}

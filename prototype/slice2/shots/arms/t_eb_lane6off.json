@@ -1,0 +1,245 @@
+{
+ "name": "eb_lane6off",
+ "stage": "6",
+ "set": "6",
+ "foe": "1",
+ "t": {
+  "name": "kesa",
+  "wpn": "",
+  "T": 1.028,
+  "rel": 0.848,
+  "S": 0.18,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 1.333333333333331,
+  "role": "teisoku"
+ },
+ "rows": [
+  {
+   "gt": 1.35,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    85,
+    93291
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.45,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    86,
+    98235
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.55,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    86,
+    98231
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.65,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    84,
+    98219
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.75,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    85,
+    102933
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.85,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    85,
+    102933
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.95,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    85,
+    102933
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.05,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    85,
+    102933
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.15,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    85,
+    102933
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.25,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    93,
+    105421
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.35,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    94,
+    107241
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.36,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    91,
+    110369
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.364,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    92,
+    111165
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.376,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    92,
+    111113
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.397,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    93,
+    113528
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.42,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    93,
+    113528
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}
