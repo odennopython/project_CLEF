@@ -17,7 +17,8 @@ const diff = (a, b, skip = []) => Object.keys(a).filter((k) => !skip.includes(k)
   const s0 = await snap(p);
   await p.evaluate(() => { const R = window.RIDE; R.meta.add('xp', 400, 'kill'); R.meta.add('tama', 1500, 'kill'); });
   const bought = await p.evaluate(() => { const r = window.RIDE.forge.buy(1); const sh = window.RIDE.forge.cur && window.RIDE.forge.cur(); if (sh) sh.end(true); return r && r.ok ? r.res.map((x) => x.id) : r; });
-  const eq = await p.evaluate((ids) => { const W = window.RIDE.swords; const id = Array.isArray(ids) ? ids[0] : null; return id ? W.equip(id) : false; }, bought);
+  // 装備は、引いた刀に左右されない形（引いたのが無銘のかぶりだと装備が変わらず落ちていた）：まだ持っていない刀を直接足して装備する
+  const eq = await p.evaluate(() => { const W = window.RIDE.swords, s = W.TABLE.find((x) => x.id !== 'mumei' && !W.has(x.id)); if (!s) return false; W.add(s.id); return W.equip(s.id) ? s.id : false; });
   await p.evaluate(() => { try { const k = 'kazekiri.settings.v1', o = JSON.parse(localStorage.getItem(k) || '{}'); o.q = 'low'; localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* */ } });
   await p.waitForTimeout(300); const s1 = await snap(p);
   await p.reload(); await p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 300000 }); await tick(p, 8); await p.waitForTimeout(800);
