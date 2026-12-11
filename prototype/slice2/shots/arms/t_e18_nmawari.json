@@ -1,0 +1,245 @@
+{
+ "name": "e18_nmawari",
+ "stage": "7",
+ "set": "9",
+ "foe": "1",
+ "t": {
+  "name": "nmawashi",
+  "wpn": "kusari",
+  "T": 1.3,
+  "rel": 1.06,
+  "S": 0.24,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 1.8978251787231437,
+  "role": "kusari"
+ },
+ "rows": [
+  {
+   "gt": 1.914,
+   "mode": "attack",
+   "act": "nmawashi",
+   "res": "",
+   "anim": "rv_tei_sweep_t",
+   "edge": 0,
+   "info": [
+    95,
+    103658
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.014,
+   "mode": "attack",
+   "act": "nmawashi",
+   "res": "",
+   "anim": "rv_tei_sweep_t",
+   "edge": 0,
+   "info": [
+    94,
+    103618
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.098,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_cut",
+   "edge": 0,
+   "info": [
+    99,
+    109436
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.102,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_cut",
+   "edge": 0,
+   "info": [
+    97,
+    109372
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.132,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_cut",
+   "edge": 0,
+   "info": [
+    95,
+    109356
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.215,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_cut",
+   "edge": 0,
+   "info": [
+    95,
+    109296
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.312,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_cut",
+   "edge": 0,
+   "info": [
+    96,
+    112385
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.347,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_cut_b",
+   "edge": 0,
+   "info": [
+    98,
+    112393
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.372,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_cut_b",
+   "edge": 0,
+   "info": [
+    95,
+    107574
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.453,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_cut_b",
+   "edge": 0,
+   "info": [
+    95,
+    107602
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.549,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_cut_b",
+   "edge": 0,
+   "info": [
+    96,
+    109286
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.648,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_cut_b",
+   "edge": 0,
+   "info": [
+    97,
+    112378
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.74,
+   "mode": "retreat",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_retreat",
+   "edge": 0,
+   "info": [
+    101,
+    112630
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.744,
+   "mode": "retreat",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_retreat",
+   "edge": 0,
+   "info": [
+    103,
+    112612
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.76,
+   "mode": "retreat",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_retreat",
+   "edge": 0,
+   "info": [
+    103,
+    112828
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.835,
+   "mode": "retreat",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_retreat",
+   "edge": 0,
+   "info": [
+    101,
+    112764
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}
