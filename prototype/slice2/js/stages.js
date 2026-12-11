@@ -222,7 +222,7 @@
     wind: { start: 0.45, perSet: 0.015, boss: 0.65 },   // S3 の終わり（0.7）と S4 の始め（0.6）の間。屋根の上は吹きさらし
     // 高低差（docs/137 §2、R.terrain）：川岸 0m → 本堂の大屋根 約 +31m の上り。戦いの帯は勾配一定（上りは 0.02〜0.05）、帯の間は「甍の波」（棟を越える ±0.12 の上下）と、
     //   上の屋根へ跳び上がる段（step、dh＋）。組 6（峠越え）の帯は急な上り 0.07、帯の終わりのすぐ先が棟（頂）で、向こうへ下る。主の前に山門 → 大屋根の大きな段（＋2.6m）
-    terrain: { lanes: [{ fight: 5, side: 1, x: 5.6, w: 1.4, dy: 1.0, pre: 0, post: 0 }],   /* 並走の高い屋根（組 6、道の +x 側、|x| 5.6〜7.0、道より 1.0m 高い）。相手はその上を走る（EB の T.lane / T.laneAt）。stage7.js の attachLane が形を作る */
+    terrain: { lanes: [{ fight: 5, side: 1, x: 5.6, w: 1.4, dy: 1.0, dyAfter: -1.0, ridgeAt: 58, pre: 0, post: 0 }],   /* 棟（帯の始まりから 58m。帯が伸びている間、主人公の表の位置は帯の終わり −9m＝61m で止まるので、その手前）を越えると並走の屋根が一段下（−1.0）＝相手が下 */   /* 並走の高い屋根（組 6、道の +x 側、|x| 5.6〜7.0、道より 1.0m 高い）。相手はその上を走る（EB の T.lane / T.laneAt）。stage7.js の attachLane が形を作る */
       fightSec: 12, stretchAll: true, stretchLead: 9,   /* 帯の勾配は戦いの長さだけ伸びて上りに足される（human の通しで約 2900m）ので、帯の勾配は 0.008〜0.012 と緩く（§25） */ camLook: { up: 0.8, lift: 1.0, ahead: 1 }, segs: [   /* stretchLead：帯の終わり（組 6 では棟）を主人公の前 9m に保つ＝相手（3〜5m 先）が棟の手前の斜面に立つ */
       { k: 'flat', len: 30 }, { k: 'slope', len: 70, g: 0.008, fight: 0 }, { k: 'slope', len: 10, g: 0.04 },
       { k: 'slope', len: 70, g: 0.01, fight: 1 }, { k: 'slope', len: 10, g: 0.04 },
