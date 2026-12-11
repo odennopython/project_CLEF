@@ -72,6 +72,7 @@
 - interface-sounds / glass_002.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/interface-sounds>
 - interface-sounds / select_002.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/interface-sounds>
 - interface-sounds / tick_002.ogg — Kenney (www.kenney.nl)（Kenney）<https://kenney.nl/assets/interface-sounds>
+- bosskoto — G_P（OpenGameArt）<https://opengameart.org/content/bosskoto>
 - determination-anime-style-music — HydroGene（OpenGameArt）<https://opengameart.org/content/determination-anime-style-music>
 - jrpg-epic-rock-battle-theme-1 — HydroGene（OpenGameArt）<https://opengameart.org/content/jrpg-epic-rock-battle-theme-1>
 - death-of-a-ninja-game-over — Joth（OpenGameArt）<https://opengameart.org/content/death-of-a-ninja-game-over>

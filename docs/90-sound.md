@@ -72,6 +72,7 @@ slash（素振り 3 変種）・whoosh（風切り）・dodge（振りの風＋�
 | ステージ3 | s3.m4a | Fantastic Japanese-Style Shoot 'em up Game Music（ISAo、OGA-BY 3.0） | 156.3 |
 | ステージ4 | s4.m4a | JRPG Epic Rock Battle Theme #1（HydroGene、CC0）の後半。環と同じ曲で、切り出しの頭を 31.95 秒（21 小節目の頭）にずらした。2026-12-09 に差し替え（下の注） | 152.0 |
 | ステージ5 | s5.m4a | Passionate Dramatic Battle Music（ISAo、OGA-BY 3.0） | 151.4 |
+| ステージ7 | s7.m4a | Boss_Koto（G_P、CC0。https://opengameart.org/content/bosskoto 、頁の表示「License(s): CC0」、投稿 2026-06-16、2026-12-11 に確かめた）。本体の 9 小節目（14.79 秒）から 32 小節＝59.08 秒の輪（docs/137 §8.19） | 130.0 |
 | ボス（S1〜4） | boss.m4a | Determination（anime style music）（HydroGene、CC0） | 112.2 |
 | ボス（S5） | boss5.m4a | Boss Battle Emotional Uplifting Metal Rock（ISAo、OGA-BY 3.0） | 131.2 |
 | 環 | ring.m4a | JRPG Epic Rock Battle Theme #1（HydroGene、CC0） | 152.0 |

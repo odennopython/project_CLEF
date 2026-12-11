@@ -346,6 +346,9 @@ MUSIC = [  # (出力, 元, 目安の長さ(秒、None=全部), bpm, 最初の拍
     ('s5', 'passionate-dramatic-battle-music.mp3', 80, 151.4, 0.05, True, 'ステージ5'),
     ('boss', 'determination-anime-style-music.mp3', 72, 112.2, 0.07, True, 'ボス（ステージ1〜4）'),
     ('boss5', 'boss-battle-emotional-uplifting-metal-rock.mp3', 80, 131.2, 0.43, True, 'ボス（ステージ5）'),
+    # s7：G_P「Boss_Koto」（CC0、https://opengameart.org/content/bosskoto 、頁の表示「License(s): CC0」2026-12-11 に確かめた）。130bpm・最初の拍 0.025 秒。
+    #     頭 8 小節（静かな入り）と終わり（44 小節目から下がる）を外し、本体の 9 小節目（14.79 秒、0 始まりの 8）から 4 小節×8＝59.08 秒。継ぎ目の後に来る頭は、元で終わりの次の小節（41 小節目）と波形の相関 0.962
+    ('s7', 'bosskoto.mp3', 60, 130.0, 0.025, True, 'ステージ7', 0.025 + 8 * 4 * 60.0 / 130.0),
     ('ring', 'jrpg-epic-rock-battle-theme-1.mp3', 80, 152.0, 0.37, True, '環（エンドレス）'),
     ('ending', 'emotional-dramatic-strings-piano.mp3', 80, 99.1, 0.35, True, '終幕'),
     ('win', 'victory-theme-for-rpg.mp3', 13, 110, 0.01, False, 'ステージクリアのジングル'),
