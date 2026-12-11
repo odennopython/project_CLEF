@@ -84,6 +84,10 @@ export const TYPES = {
   // ── 影（色を抜かれた：主人公の暗部の明るさまで沈める）──
   nukegara: { name: '抜け殻', fac: '影', rank: '下', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9], skin: [0.62, 0.62, 0.68],
     parts: [['faceCloth', { col: 0x3c3f4a }]] },
+  // ── S7 の主（統括 2026-12-11：月と五重塔を背に、雑魚 37 型と輪郭で別格。顔は隠す。部品は 4k まで）──
+  boss7: { name: '甍の主', fac: '猫足', rank: '主', role: 'neko', kumi: 'k_boss7', build: [1.12, 1.1, 1.1], hair: [[0.05, 0.03, 0.03], [0.22, 0.12, 0.1]],
+    parts: [['dou', { col: 0x6e1a1c, eri: 0xc9a24a, bust: 1 }], ['ears', { col: 0x6e1a1c, inner: 0xc9a24a }], ['mask', { col: 0xf0e8d8, line: 0x8a2222, mouth: 'closed' }], ['osode', { col: 0x8a2222, lace: 0xc9a24a }],
+      ['hakama', { col: 0x2a1012, himo: 0xc9a24a, seg: 16 }], ['sodeBox', { col: 0x8a2222, w0: 0.07, w1: 0.16, len: 1.75, cuff: 0xc9a24a, open: 1 }], ['bigBell', { col: 0xb08a3a, dark: 0x5e4418, cord: 0x8a2222 }]] },
   narabi: { name: '並び', fac: '影', rank: '下', role: ['nito', 'mufu'], kumi: 'k_narabi', build: [0.94, 0.94, 0.96], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
     parts: [['faceCloth', { col: 0x3c3f4a, hi: 0.03 }], ['tattsuke', { col: 0x1c1e25 }]] },
   nagayari: { name: '長槍', fac: '影', rank: '手', role: ['yari', 'mufu'], kumi: 'k_nagayari', build: [1.04, 1.02, 1.02], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
@@ -430,6 +434,19 @@ const PARTS = {
     push(g, null, weights((p) => { const base = p.y > sp.y ? (() => { const w = sm(sp.y, uc.y, p.y); return [['spine', 1 - w], [cb, w]]; })() : (() => { const w = sm(H0.y - 0.05 * s, sp.y, p.y); return [['hips', 1 - w], ['spine', w]]; })();
       const lat = Math.abs(p.x - uc.x) / Math.max(1e-4, Math.hypot(p.x - uc.x, (p.z - uc.z) / 0.8)), wa = 0.75 * sm(0.45, 0.9, lat) * sm(H0.y - 0.15 * s, uc.y - 0.05 * s, p.y) * (1 - sm(uc.y + 0.02 * s, uc.y + 0.1 * s, p.y));
       return wa > 1e-3 ? base.map(([b, w]) => [b, w * (1 - wa)]).concat([[armOf(p.x), wa]]) : base; }));
+  },
+  // 猫の耳：頭巾の上に左右へ開いて立つ二つの三角（頭の骨）。内側は金
+  ears({ s, hd, push }, o) {
+    const { HC } = hd; for (const sx of [-1, 1]) { const g = new THREE.ConeGeometry(0.055 * s, 0.13 * s, 4, 1); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.45); g.translate(0, 0.065 * s, 0); g.rotateZ(-sx * 0.32); g.translate(HC.x + sx * hd.rad * 0.62, hd.top - 0.01 * s, HC.z - 0.01 * s); push(g, o.col, 'head');
+      const n = new THREE.ConeGeometry(0.03 * s, 0.08 * s, 3, 1); n.scale(1, 1, 0.3); n.translate(0, 0.04 * s, 0); n.rotateZ(-sx * 0.32); n.translate(HC.x + sx * hd.rad * 0.62, hd.top, HC.z + 0.016 * s); push(n, o.inner, 'head', 0); }
+  },
+  // 背の大鈴：両肩の後ろに負う金の丸い鈴（猫足の紋）。月を背にしても丸い輪郭で読める。横の切れ目・口・肩へ回る紐（胸の骨）
+  bigBell({ R, s, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', r = 0.23 * s, c = V(uc.x, uc.y + 0.06 * s, uc.z - 0.13 * s - r * 0.9);
+    const b = new THREE.SphereGeometry(r, 16, 10); b.translate(c.x, c.y, c.z); push(b, o.col, bn);
+    const sl = new THREE.TorusGeometry(r * 1.005, 0.012 * s, 3, 20); sl.rotateX(Math.PI / 2); sl.translate(c.x, c.y - r * 0.05, c.z); push(sl, o.dark, bn, 0);
+    const m = new THREE.CylinderGeometry(0.022 * s, 0.022 * s, r * 0.9, 6); m.rotateX(Math.PI / 2); m.translate(c.x, c.y - r * 0.5, c.z - r * 0.55); push(m, o.dark, bn, 0);
+    const cd = new THREE.TorusGeometry(0.2 * s, 0.014 * s, 3, 18); cd.rotateX(Math.PI / 2); cd.scale(1, 1, 0.9); cd.translate(uc.x, uc.y + 0.06 * s, uc.z - 0.07 * s); push(cd, o.cord, bn, 0);
   },
   // 長い後ろ髪：首の後ろから背の半ばまで垂れる長い髪の束（頭の骨）
   hairTail({ s, hd, push }, o) {
