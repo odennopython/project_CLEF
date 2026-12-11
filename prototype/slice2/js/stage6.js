@@ -129,7 +129,7 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
         b.quad([-RW2, y, za], [RW2, y, za], [RW2, y + rise, za], [-RW2, y + rise, za], WH, c.map((v) => v * 0.38));   // 蹴上げ（暗い影）
           b.box(-RW2 - 0.6, y - 0.9, zb, -RW2, y + 0.85, za, { all: WH }, STONE_D); b.box(RW2, y - 0.9, zb, RW2 + 0.6, y + 0.85, za, { all: WH }, STONE_D); }
         if (HEAD) { b.box(-RW2, -0.05, z0 - 0.2, RW2, 0.035, z0 + 0.02, { all: WH }, [0.80, 0.76, 0.70]);   // 石段の口の印（遊ぶ距離で「この先は下りの段」と読む。統括 2026-12-11 の判定：段に見えにくい）：明るい段鼻の帯
-          for (const sx of [-1, 1]) { const xc = sx * (RW2 - 0.1); b.box(xc - 0.24, 0, z0 - 0.24, xc + 0.24, 1.75, z0 + 0.24, { all: WH }, [0.44, 0.42, 0.40]); b.box(xc - 0.34, 1.75, z0 - 0.34, xc + 0.34, 1.9, z0 + 0.34, { all: WH }, [0.30, 0.29, 0.28]);   // 親柱と笠
+          for (const sx of [-1, 1]) { const xc = sx * (RW2 - (sx < 0 ? 0.4 : 0.1));   /* 谷側（−x）は柵と重ならないよう 0.3m 道の内へ（統括） */ b.box(xc - 0.24, 0, z0 - 0.24, xc + 0.24, 1.75, z0 + 0.24, { all: WH }, [0.44, 0.42, 0.40]); b.box(xc - 0.34, 1.75, z0 - 0.34, xc + 0.34, 1.9, z0 + 0.34, { all: WH }, [0.30, 0.29, 0.28]);   // 親柱と笠
             b.box(xc - 0.2, 1.38, z0 + 0.235, xc + 0.2, 1.62, z0 + 0.25, { all: WH }, [1.0, 0.72, 0.42], 1); } }   // 柱の灯（手前を向く面だけ光る）
       }); stat.stairs++; }
     else if (st.dh < 0) {   // 擁壁の面：段の縁から下まで
