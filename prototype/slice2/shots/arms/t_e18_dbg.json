@@ -1,0 +1,49 @@
+{
+ "name": "e18_dbg",
+ "stage": "5",
+ "set": "7",
+ "foe": "1",
+ "t": {
+  "name": "gyaku",
+  "wpn": "",
+  "T": 0.95,
+  "rel": 0.78,
+  "S": 0.17,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 3.083333333333325,
+  "role": "mufu"
+ },
+ "rows": [
+  {
+   "gt": 3.1,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    95,
+    89689
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.2,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    96,
+    91975
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}

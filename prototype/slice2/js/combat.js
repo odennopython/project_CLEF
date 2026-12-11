@@ -690,7 +690,7 @@ function makeSim(o) {
     while (S.queue.length) {
       const tk = S.queue.shift();
       if (tk === 'approach') { setMode('approach', 1.6); return; }
-      if (tk === 'circ') { const f = dirPE(), c = camP(), sg = Math.sign(wrap(Math.atan2(En.x - P.x, En.z - P.z) - c.yaw)) || (r() < 0.5 ? 1 : -1), a0 = Math.atan2(En.x - P.x, En.z - P.z), a1 = a0 - sg * 1.2, R1 = clamp(f.d, 2.6, 3.4); tween(En, P.x + Math.sin(a1) * R1, P.z + Math.cos(a1) * R1, 0.5, smooth); setMode('retreat', 0.55); return; }   // 回り込み（docs/140 §3.2）：横へ 70° 滑ってから打つ。回る間は予兆を始めない（次の技は着いてから）。回る向きは画の中ほどへ
+      if (tk === 'circ') { const f = dirPE(), c = camP(), sg = Math.sign(wrap(Math.atan2(En.x - P.x, En.z - P.z) - c.yaw)) || (r() < 0.5 ? 1 : -1), a0 = Math.atan2(En.x - P.x, En.z - P.z), a1 = a0 - sg * 1.2, R1 = clamp(f.d, 2.6, 3.4); tween(En, P.x + Math.sin(a1) * R1, P.z + Math.cos(a1) * R1, 0.5, smooth); setMode('approach', 0.55); return; }   /* 回る間は斬られる隙にしない（退きの間は斬れる＝撮りで回りの最中に斬られて予兆が切れた） */   // 回り込み（docs/140 §3.2）：横へ 70° 滑ってから打つ。回る間は予兆を始めない（次の技は着いてから）。回る向きは画の中ほどへ
       if (tk === 'retreat') { const f = awayDir(dirPE()), sd = (r() - 0.5) * 2.4; tween(En, En.x + f.x * 3.4 - f.z * sd, En.z + f.z * 3.4 + f.x * sd, 0.6, easeOut); setMode('retreat', 0.75); S.guardUntil = S.gt + 0.5; return; }
       startAction(tk); return;
     }
