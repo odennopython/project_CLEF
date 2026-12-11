@@ -69,10 +69,10 @@ export function addFoeArms(RIVALS, { asTeisoku, katanaAt, bladeRings }) {
     info.tip = hp.clone().add(V(0, 0, 0.2 * s)); info.tipBack = hp.clone().add(V(0, 0, -0.1 * s)); info.grip = hp.clone(); });
   // ── 第 3 段：勢力の得物（統括 2026-12-11：S3 渡り衆・S4 鳶。EA docs/139 §5 の役）──
   // 竹棹（棹差し）：約 3m の青竹。右手は竿尻から 1.0m。節（白っぽい輪）を 0.4m ごと＝遠目にも竹と読める。長さが今の得物で一番＝間合いが遠い
-  const BAMBOO = 0x8a9a52, NODE = 0xd8d0a0, WOOD = 0x7a5a38, HEAD = 0x5a3e26;
+  const BAMBOO = 0xc8c880, NODE = 0xf0e8c0, WOOD = 0x7a5a38, HEAD = 0x5a3e26;
   const SAO = asTeisoku('竹棹', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 1.0 * s, fwd = 2.0 * s;
-    const parts = [[new THREE.CylinderGeometry(0.017 * s, 0.024 * s, back + fwd, 8, 30).translate(0, (fwd - back) / 2, 0), BAMBOO]];
-    for (let y = -back + 0.15 * s; y < fwd; y += 0.4 * s) parts.push([new THREE.CylinderGeometry(0.026 * s, 0.026 * s, 0.025 * s, 8).translate(0, y, 0), NODE]);
+    const parts = [[new THREE.CylinderGeometry(0.026 * s, 0.034 * s, back + fwd, 8, 30).translate(0, (fwd - back) / 2, 0), BAMBOO]];
+    for (let y = -back + 0.15 * s; y < fwd; y += 0.4 * s) parts.push([new THREE.CylinderGeometry(0.038 * s, 0.038 * s, 0.03 * s, 8).translate(0, y, 0), NODE]);
     add(place(merge(parts), hp, q), BAMBOO, 'rightHand', 1, 7);
     info.tip = hp.clone().add(V(0, 0, fwd)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
   // 櫂：柄 1.4m の先に幅広の水搔き（0.55m×0.17m、板）。右手は柄頭から 0.45m。面が広い＝「面で叩く・掻き上げる」が輪郭で読める
