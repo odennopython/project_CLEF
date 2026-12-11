@@ -24,7 +24,7 @@ const DEF = (() => { const S = R.stages, d = S && S.current; if (Q.get('terrain'
   return d && d.terrain ? d.terrain : null; })();
 export const TR_ON = !!DEF;
 // 横の帯（?lane=1）：帯の間だけ谷側の柵（町の繰り返しの形）を地面の下へ畳む（水路が遊ぶ視点から見えるように。統括 2026-12-11）。切の時はシェーダーの文字列を変えない
-export const LANE_ON = TR_ON && Q.get('lane') === '1' && !!(DEF.lanes && DEF.lanes.length);
+export const LANE_ON = TR_ON && Q.get('lane') !== '0' && !!(DEF.lanes && DEF.lanes.length);
 
 export const TR_DEF = TR_ON ? '#ifndef TERRAIN\n#define TERRAIN 1\n#endif\n' + (LANE_ON ? '#ifndef TERRAIN_LANE\n#define TERRAIN_LANE 1\n#endif\n' : '') : '';
 // GLSL：bendW の中で使う。z（世界）→ 高さ。uTerrP＝(始まりの z, 1/刻み, 標本の数, ref＝主人公の板の高さ)。標本は 2 つを読んで自分で混ぜる（浮動小数の線形の絞りに頼らない）
@@ -94,7 +94,7 @@ if (TR_ON) {
   T.ledges = (z0, z1) => (DEF.ledges || []).filter((l) => { const z = zOfS(l.s); return z <= Math.max(z0, z1) && z >= Math.min(z0, z1); }).map((l) => Object.assign({ z: zOfS(l.s) }, l));   // 脇の高い段（{ s, side, h, len }）。降りる相手の来かたが読む
   // 横の帯（docs/137 §8.8、統括 2026-12-10）：組の帯の間だけ、道の片側（side・|x| > x）の地面を dy だけ上下させる（S6 の組 6＝水路沿いの上の道：谷側の水路が 1.2m 低い）。
   //   描く高さ（シェーダー）は変えない：脇の形はステージ（stage6.js）が dy を入れて作る。既定は切（?lane=1 で入る。統括 2026-12-10：EB の口が来たら既定を入に）
-  T.lanes = Q.get('lane') !== '1' ? [] : (DEF.lanes || []).filter((l) => P.bands[l.fight]).map((l) => Object.assign({ a: P.bands[l.fight].a - (l.pre || 0), b: P.bands[l.fight].b + (l.post || 0) }, l));
+  T.lanes = Q.get('lane') === '0' ? [] : (DEF.lanes || []).filter((l) => P.bands[l.fight]).map((l) => Object.assign({ a: P.bands[l.fight].a - (l.pre || 0), b: P.bands[l.fight].b + (l.post || 0) }, l));
   T.laneDy = (x, z) => { if (!T.lanes.length) return 0; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b && x * l.side > l.x) return l.dy; return 0; };   // その x・z の地面の足し（帯の外・道の上は 0）
   // EB の読む口（ledges と同じ形）：z0〜z1 にかかる帯ごとに { z：問いの中ほどに一番近い帯の中の z, side, h：dy, x0・x1：水路の縁と向こうの縁の x（side 込み）, w }
   T.lane = (z0, z1) => { const out = []; for (const l of T.lanes) { const za = zOfS(l.a), zb = zOfS(l.b), lo = Math.min(z0, z1), hi = Math.max(z0, z1); if (za < lo || zb > hi) continue; const zm = clamp((z0 + z1) / 2, zb, za), w = l.w || 1.6;
@@ -141,7 +141,7 @@ if (TR_ON) {
     const sk = fight ? (ks ? clamp(ks.k, 0.35, 1) : 1) : clamp(1 - gnow * 4, 0.7, 1.4);   // 戦いの間：fightK の上り（峠）だけ遅く（下限 0.35＝止めない）
     for (const q of P.kSegs) if (F.prevS != null && F.prevS < q.b && s >= q.b && R.bus) { R.bus.emit('terrain:ridge', { s: q.b, fight }); F.relRidge = false; }   // 棟を越えた合図（EB の release:'ridge' が聞く）
     F.prevS = s;
-    if (LANE_ON && T.lanes.length) { const l = T.lanes[0], wz = (ss) => T.zs - (ss > X.cut ? ss + X.E : ss); T.uniforms.uLaneZ.value.set(wz(l.b), wz(l.a), 0, 0); T.uniforms.uLaneX.value.set(5.2, 5.9, l.side, 0); }   // 帯の世界の z（伸びを足す）
+    if (LANE_ON && T.lanes.length) { const l = T.lanes[0], wz = (ss) => T.zs - (ss > X.cut ? ss + X.E : ss); T.uniforms.uLaneZ.value.set(wz(l.b), wz(l.a), 0, 0); T.uniforms.uLaneX.value.set(4.2, 5.9, l.side, 0); }   /* 4.2〜5.9：谷側の柵・幟・石灯籠・手すり（カメラと水路の間に立つ物。統括 2026-12-11）を帯の間は畳む */   // 帯の世界の z（伸びを足す）
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
     if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b;
