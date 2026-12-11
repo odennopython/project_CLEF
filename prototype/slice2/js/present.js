@@ -538,7 +538,7 @@ export function makePresent(o) {
       if (SHD.night && !(R.query && R.query.has('norim'))) { c.rimT = Math.max(c.rimT || 0, SHD.rimK); c._wRim = 1; } else if (c._wRim) { c.rimT = 0; c._wRim = 0; }   // 夜の待ち手は縁の光を強める（描画は増えない。囲みの第4回）
       if (c._warm === false || (o.held && o.held(c)) || S.mode === 'defeat') { c.root.visible = false; continue; }
       const st = MOB.st[w.ei] || (MOB.st[w.ei] = { init: false, by: 0, tau: 0, hk: 1 });
-      if (!MOB.seen.has(c)) { MOB.seen.add(c); st.init = false; const SG = R.stages, rw = Cm.CFG.rounds[w.ei], lk = SG && SG.lookOf ? SG.lookOf({ look: w.look || rw.look, set: rw.set, foe: rw.foe }) : null; if (c.wear) c.wear(lk); else if (c.setLook) c.setLook(lk || 'plain'); if (c.revive) c.revive(); c.play('ride', { loop: true, snap: true }); }
+      if (!MOB.seen.has(c)) { MOB.seen.add(c); st.init = false; const SG = R.stages, rw = Cm.CFG.rounds[w.ei], lk = SG && SG.lookOf ? SG.lookOf({ look: w.look || rw.look, set: rw.set, foe: rw.foe }) : null; if (c.wear) c.wear(lk, SG && SG.kumiOf ? SG.kumiOf({ set: rw.set, foe: rw.foe }) : null); else if (c.setLook) c.setLook(lk || 'plain'); if (c.revive) c.revive(); c.play('ride', { loop: true, snap: true }); }
       if (c.stand) c.stand(true); wLite(c, !(R.query && (R.query.has('nolite') || R.query.get('b5') === '0')));
       c.root.visible = true; if (darkHide(S, c)) c.root.visible = false;
       if (st.feint && S.gt - st.feint > 0.55) { st.feint = 0; c.play('ride', { loop: true }); }
