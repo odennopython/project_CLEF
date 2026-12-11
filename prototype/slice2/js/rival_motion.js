@@ -955,12 +955,31 @@ ROLE.kakeya = { pre: 'rv_tei_', label: '掛矢', moves: Object.assign({}, ROLE.t
     kyy: [F('odnagi_t', 'odnagi_s', 'quick_r', 'r', '大槌の横振り', '大槌を右の真横・肩の高さへ寝かせて止まる → 腰の高さを横に振る')],
     kyu2: [F('kyu2_t', 'odover_s', 'over_r', 'r', '二度目の振り下ろし', '打った後、もう一度担ぎ上げる → 叩き付ける')] }),
   step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'od_ride', ready: 'od_win' }) };
+// 表の残り（docs/140 §16）：今の役に技の対応を足す
+ROLE.naginata.moves.nishi = [F('yra_t', 'yra_s', null, 'l', '石突き', '柄を返して石突きで近くを突く → そのまま大回しへ')];
+ROLE.yari.moves.ydrop = [F('yr_t', 'yr_s', 'yr_r', 'r', '跳び降り突き', '高い所で引き絞り、跳び降りながら上から突く')];
+ROLE.iai.moves.iaiw = ROLE.iai.moves.iai; ROLE.iai.moves.iai2 = ROLE.iai.moves.kesa || ROLE.mufu.p2.moves.kesa;
+ROLE.yumi.moves.ya2 = ROLE.yumi.moves.ya; ROLE.yumi.moves.yaS = ROLE.yumi.moves.ya;
+// 槍の面突き → 下段突き（表の 25）：突いた所から体ごと沈み、穂先を膝の高さへ下げて突く（高さが変わる）
+const YRL = P(YRT, { hp: [-0.14, -0.62, -0.2], cr: [-0.9, 0.4, 0.02], hd: [0.6, -0.2, 0], rh: [-0.3, 0.86, -0.4], sw: [0.04, -0.36, 0.93], kn: 0.5 });
+const YRLH = P(YRH, { hp: [0.0, -0.6, 0.26], cr: [-0.45, 0.5, 0], rh: [-0.16, 0.86, 0.62], sw: [0.02, -0.42, 0.91], kn: 0.48 });
+reg('rv_tei_yrl_t', [[0, YRF, 'step'], [0.55, YRL, 'out', LAG.body], [1, drift(YRL, -0.015), 'lin']], { sec: 0.4 });
+strike('rv_tei_yrl_s', YRL, YRLH, P(YRLH, { rh: [-0.15, 0.84, 0.72] }), { ft: 0.14 });
+ROLE.yari.moves.ylow = [F('yrl_t', 'yrl_s', 'yr_r', 'r', '下段突き', '突いた所から体ごと沈み、穂先を膝の高さへ下げて突く')];
+// 大太刀の二段の止め（表の 42）：担いで止まり、さらに頭上へ上げてもう一度止まる → 落ち
+reg('rv_tei_od2_t', [[0, OC, 'step'], [0.2, P(OC, { hp: [-0.12, -0.36, -0.14], kn: 0.2 }), 'out', LAG.body], [0.42, OK, 'io', LAG.raise], [0.62, drift(OK, -0.01), 'lin'], [0.84, OO, 'io', LAG.raise], [1, drift(OO, -0.016), 'lin']], { sec: 1.2, hold: true });
+ROLE.odachi.moves.oover2 = [F('od2_t', 'odover_s', 'over_r', 'r', '二段の止め', '肩に担いで止まる → さらに頭上へ上げてもう一度止まる → 落とす')];
+// 刀（影・無風の型）の偽の八相（表の 12）：八相の振りかぶり（無風の over）から引く
+{ const mo = RV_ANIMS['rv_mu_over_t'], mr = RV_ANIMS['rv_mu_win'];
+  if (mo && mo.src && mr && mr.src) { const ap = mo.src[mo.src.length - 1][1], rd = mr.src[0][1]; reg('rv_mu_pull', [[0, ap, 'step'], [0.45, rd, 'out', LAG.recoil], [1, rd, 'io', LAG.settle]], { sec: 0.4 }); } }
+ROLE.mufu.moves.hassoF = ROLE.mufu.moves.over;
+ROLE.yumi.moves.yaL = ROLE.yumi.moves.ya;
 // 偽の振りかぶり（杖。定速会の大上段と同じ形で始まり、分かれ目で引く）と、本物の踏み込み（mark 'fumi'：前足を上げて踏み下ろす）
 reg('rv_tei_pull', [[0, TC1, 'step'], [0.35, P(TG, { hp: [-0.14, -0.36, -0.36], hr: [-0.5, 0.2, 0], cr: [-0.2, 0.4, 0], hd: [0, 0.1, 0], rh: [-0.24, 0.8, 0.2], sw: [0.5, -0.45, 0.74], lf: [-0.04, 0, -0.12, 0.2], kn: 0.24 }), 'out', LAG.recoil], [0.75, drift(P(TG, { hp: [-0.12, -0.32, -0.32], rh: [-0.22, 0.84, 0.2], sw: [0.45, -0.35, 0.82] }), -0.01), 'lin'], [1, TG, 'io', LAG.settle]], { sec: 0.4 });   // 偽の引き（杖）：振りかぶった頂点から、杖先を前下へ落として半歩退く（段 1 の撮りでは引きが写らなかった＝構えの途中の形から始めていた）
 ROLE.teisoku.moves.tfeint = [F('over_t', 'over_s', 'over_r', 'r', '偽の振りかぶり', '大上段と同じに振りかぶる → 分かれ目で杖を下げて半歩引く')];
-const PULL = { teisoku: 'pull', kodachi: 'kd_pull', tessen: 'ts_pull' };   // 偽の引きの形（役ごと。無ければ定速会の引き）
+const PULL = { teisoku: 'pull', kodachi: 'kd_pull', tessen: 'ts_pull', mufu: 'pull' };   // 偽の引きの形（役ごと。無ければ定速会の引き）
 // 来かたの入りの一太刀：降り斬り（跳び打ちの形）・下からの斬り上げ（役ごとの斬り上げ）
-for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi', 'kusari', 'jitte', 'tessen', 'kunai', 'sao', 'kai', 'tobiguchi', 'kakeya']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : ROLE.teisoku.moves.gyaku); }
+for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi', 'kusari', 'jitte', 'tessen', 'kunai', 'sao', 'kai', 'tobiguchi', 'kakeya']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : k === 'kai' ? R0.moves.kaia : k === 'sao' ? R0.moves.saot : ROLE.teisoku.moves.gyaku); if (k === 'kakeya' || k === 'tobiguchi') R0.moves.drop = R0.moves.kyu || R0.moves.tbk; }   // 高さの理（統括 2026-12-11）：櫂は河から掻き上げて上がる（しぶき）、竹棹は竿で跳び上がって突く、鳶口・掛矢は足場から降りて打ち下ろす
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
