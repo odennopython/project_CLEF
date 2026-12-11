@@ -968,6 +968,7 @@ strike('rv_tei_yrl_s', YRL, YRLH, P(YRLH, { rh: [-0.15, 0.84, 0.72] }), { ft: 0.
 ROLE.yari.moves.ylow = [F('yrl_t', 'yrl_s', 'yr_r', 'r', '下段突き', '突いた所から体ごと沈み、穂先を膝の高さへ下げて突く')];
 // 大太刀の二段の止め（表の 42）：担いで止まり、さらに頭上へ上げてもう一度止まる → 落ち
 reg('rv_tei_od2_t', [[0, OC, 'step'], [0.2, P(OC, { hp: [-0.12, -0.36, -0.14], kn: 0.2 }), 'out', LAG.body], [0.42, OK, 'io', LAG.raise], [0.62, drift(OK, -0.01), 'lin'], [0.84, OO, 'io', LAG.raise], [1, drift(OO, -0.016), 'lin']], { sec: 1.2, hold: true });
+ROLE.odachi.moves.osaka = ROLE.odachi.moves.oover;   // 表の 43：坂上の唐竹（越屋根から跳び降りる。高さは模擬の En.hy）
 ROLE.odachi.moves.oover2 = [F('od2_t', 'odover_s', 'over_r', 'r', '二段の止め', '肩に担いで止まる → さらに頭上へ上げてもう一度止まる → 落とす')];
 // 刀（影・無風の型）の偽の八相（表の 12）：八相の振りかぶり（無風の over）から引く
 { const mo = RV_ANIMS['rv_mu_over_t'], mr = RV_ANIMS['rv_mu_win'];
