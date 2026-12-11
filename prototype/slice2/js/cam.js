@@ -449,6 +449,9 @@ export function makeCam(camera, ride, o = {}) {
     //   遊びの画で、置きたい視線の水平の向きと今の向きが 65° を超えて離れ、カメラが主人公から 2.2m より近くを通りそうな時は、なじませずに切る（0.35 秒に 1 回まで）
     if (C.init && !cut && !C.cine && S0 && !['title', 'intro'].includes(S.mode) && C.t - (C.cutAt || -9) > 0.35) { const ax = tl[0] - tp[0], az = tl[2] - tp[2], bx = C.lx - C.px, bz = C.lz - C.pz, d = Math.atan2(ax * bz - az * bx, ax * bx + az * bz);
       const mx = (C.px + tp[0]) / 2 - P.x, mz = (C.pz + tp[2]) / 2 - P.z; if (Math.abs(d) > 65 * DEG && Math.hypot(mx, mz) < 2.2) { cut = true; C.cutAt = C.t; C.stat.swingCut = (C.stat.swingCut || 0) + 1; } }
+    // SP（docs/142 §12）：戦いの画にも速さの段の差（段 4 で画角 +4°・高さ −0.15m。弾きの読みを守る上限。統括の可）。?spd=0 では 0
+    { const st = R.state || {}, live = !!R.spdOn && !!S0 && !C.cine && !['title', 'intro', 'arrive', 'victory', 'falling', 'defeat'].includes(S.mode), ts = live ? clamp(((st.tierSpd || 1) - 1) / 0.92, 0, 1) : 0;
+      C.spdT = (C.spdT || 0) + (ts - (C.spdT || 0)) * Math.min(1, dt * 2); if (C.spdT > 1e-4) { tfov += 4 * C.spdT; tp[1] -= 0.15 * C.spdT; } }
     const snap = !C.init || cut;
     // 継ぎ目なく（P2、docs/128）：切る所で、前のコマの画（滑っている途中ならその画）から新しい画へ、カメラを動かしてつなぐ。orbit は主人公の周りを回る（視線は主人公を通す＝塀や壁を映さない）
     if (C.glideReq) { if (snap && C.bo) C.gl = { a: C.gl ? C.bo.slice() : [C.px, C.py, C.pz, C.lx, C.ly, C.lz, C.fov], t: 0, dur: C.glideReq.dur, orbit: !!C.glideReq.orbit }; if (C.gl && C.gl.orbit && R.audio && R.audio.sfx) try { R.audio.sfx('whoosh'); } catch (er) { /* 無音でも進む */ } C.glideReq = null; }   /* 「次へ」の区切りは音で付ける（画は切らない。統括 2026-12-09） */ else if (snap) C.gl = null;
