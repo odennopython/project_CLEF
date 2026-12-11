@@ -8,4 +8,4 @@ const { open, launch } = require('./harness'), path = require('path'), { execFil
         if (S.e) S.e.B = Math.min(S.e.B, 30); const a = S.action; if (S.mode === 'attack' && a && a.name === mv && S.gt - a.t0 >= 0.25) return true; } return false; }, [mv, FAR]);
     const f = path.join(OUT, `_sig_${mv}.png`); await p.screenshot({ path: f }); files.push(f); console.log(mv, ok, errs.length); await b.close(); }
   const nm = 'sig_four' + (FAR ? '_far' : '');
-  execFileSync('python3', ['-c', `from PIL import Image\nims=[Image.open(f) for f in ${JSON.stringify(files)}]\nw,h=ims[0].size\nout=Image.new('RGB',(w*4+24,h),(20,20,30))\nfor i,im in enumerate(ims): out.paste(im,(i*(w+8),0))\nout.save('${OUT}/${nm}.png')`]); })();
+  execFileSync('python3', ['-c', `from PIL import Image\nims=[Image.open(f) for f in ${JSON.stringify(files)}]\nw,h=ims[0].size\nout=Image.new('RGB',(w*4+24,h),(20,20,30))\nfor i,im in enumerate(ims): out.paste(im,(i*(w+8),0))\nout.save('${OUT}/${nm}.png')`]); for (const f of files) require('fs').unlinkSync(f); })();
