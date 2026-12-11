@@ -115,7 +115,7 @@ export function makeArms(o) {
           const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); geo.computeVertexNormals();
           const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); m.name = 'suzuCane'; m.frustumCulled = false; A.caneTris = P.length / 9;
           const dir = V(-0.3, 0.06, 1).normalize(); m.quaternion.setFromUnitVectors(V(0, 1, 0), dir); m.position.set(0.07, -0.03, 0.012); hb.add(m); A.cane = m; } } }
-    if (A.cane && A.caneOf === e && S && a && /^sdrop[123]$/.test(a.name) && S.mode === 'attack' && !a.resolved && !a.leapt) {   // 鈴の数え（docs/140 §20、統括の条件 2）：杖の先の鈴が 0.3 秒ごとに N 回光る（音を消しても数えられる）。N＋1 拍目に跳ぶ
+    const aS = S && S.action; if (A.cane && A.caneOf === e && S && aS && /^sdrop[123]$/.test(aS.name) && S.mode === 'attack' && !aS.resolved && !aS.leapt) { const a = aS;   // 鈴の数え（docs/140 §20、統括の条件 2）：杖の先の鈴が 0.3 秒ごとに N 回光る（音を消しても数えられる）。N＋1 拍目に跳ぶ
       const N = a.move.cnt || 1, sc = a.O / (0.2 + 0.3 * N), t = (S.gt - a.t0) / sc, g = glow(); let k = 0; for (let i = 0; i < N; i++) k = Math.max(k, 1 - Math.abs(t - (0.15 + 0.3 * i)) / 0.09);
       if (k > 0.01 && e.root.visible) { const w = A.cane.localToWorld(V(0, 0.8, 0)); g.position.copy(L(w)); g.scale.setScalar(0.9 * k); g.material.opacity = k; g.visible = true; A.ringOn = true; } else g.visible = false; A.stat.ring = (A.stat.ring || 0) + (k > 0.99 ? 1 : 0); }
     else if (A.ringOn) { A.ringOn = false; glow().visible = false; }

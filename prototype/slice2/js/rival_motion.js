@@ -581,14 +581,15 @@ for (const k of Object.keys(ROLE.neko.moves)) { const f = ROLE.neko.moves[k][0],
 //   開いた手＝腕を頭の上へ 70° 以上立てて伸ばし切る（その側から来る）。拳＝腕を肩の高さで真横へ突き出す（反対側から来る）。
 //   杖は右手（正対すると画面の右）：右腕で合図する時は杖を腕に沿わせ（同じ棒を伸ばす）、左腕で合図する時は杖を体の前で縦に抱える（余計な棒を足さない。統括の条件 3）。
 const SZ = P(Z, { hp: [0, -0.28, -0.04], hr: [0, 0, 0], cr: [0, 0, 0], hd: [0, 0, 0], rh: [-0.12, 1.08, 0.3], re: [-0.8, -0.5, -0.2], sw: [0.02, 1, 0.05], lh: [0.26, 0.92, 0.2], le: [0.7, -0.6, -0.3], kn: 0.2, kx: 0.12 });   // 正対して杖を体の前で縦に抱える
-const SIG = { oR: P(SZ, { rh: [-0.3, 2.04, 0.04], re: [-0.9, 0.2, -0.1], sw: [-0.1, 1, 0] }), oL: P(SZ, { lh: [0.3, 2.04, 0.04], le: [0.9, 0.2, -0.1] }),
+const SIG = { oR: P(SZ, { rh: [-0.3, 2.04, 0.04], re: [-0.9, 0.2, -0.1], sw: [-0.1, 1, 0] }), oL: P(SZ, { lh: [0.2, 2.18, 0.0], le: [0.95, 0.0, 0.0] }),   /* 左の開いた手：肘を伸ばし切って手首まで真上（右は杖が棒を延ばすので、左が弱かった。統括 2026-12-11） */
   fR: P(SZ, { rh: [-0.9, 1.38, 0.02], re: [-0.3, 0.6, -0.2], sw: [-1, 0.04, 0] }), fL: P(SZ, { lh: [0.9, 1.38, 0.02], le: [0.3, 0.6, -0.2] }) };   // 正対した主の右手（rh、x＜0）は画面の右に出た（撮って確かめた）＝画面の右の合図は右手（杖の手）   // 合図の 4 つ（oL＝画面の左・開いた手、fR＝画面の右・拳 …）
 const SIGT = 0.4, SIGB = { quick: 0.75 + SIGT };   // 合図の秒・合図の後の元の予兆を足した長さ（秒）
-const ksig = (nm, base, pose, T) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const h = SIGT / T, rest = b.src.slice(1).map(([at, p, e, lag]) => [h + (1 - h) * at, p, e, lag]);
-  return reg(nm, [[0, b.src[0][1], 'step'], [h * 0.3, pose, 'snap', LAG.raise], [h * 0.92, pose, 'lin'], ...rest], { sec: T }); };
+const ksig = (nm, base, pose, T, wind) => { const b = RV_ANIMS[base]; if (!b || !b.src) return null; const h = SIGT / T, hw = wind ? h + 0.18 / T : h, rest = b.src.slice(1).map(([at, p, e, lag]) => [hw + (1 - hw) * at, p, e, lag]);
+  const W = wind ? [[h + 0.05 / T, P(SZ, { hp: [wind * 0.12, -0.32, -0.08], hr: [0, wind * 0.7, 0], cr: [0, wind * 0.9, 0], hd: [0, -wind * 0.4, 0], rh: [wind * 0.25, 1.15, -0.25], sw: [wind * 0.6, 0.3, -0.75] }), 'out'], [hw, P(SZ, { hp: [wind * 0.16, -0.34, -0.1], hr: [0, wind * 0.9, 0], cr: [0, wind * 1.1, 0], hd: [0, -wind * 0.5, 0], rh: [wind * 0.35, 1.1, -0.35], sw: [wind * 0.7, 0.2, -0.7] }), 'io']] : [];   // 拳＝回り込み（0.18 秒）：体を反対側へ半歩ひねり、杖が背の側を通る（統括 2026-12-11：遅れが画で見える）
+  return reg(nm, [[0, b.src[0][1], 'step'], [h * 0.3, pose, 'snap', LAG.raise], [h * 0.92, pose, 'lin'], ...W, ...rest], { sec: T + (wind ? 0.18 : 0) }); };
 ROLE.suzu = Object.assign({}, ROLE.neko, { label: '鈴の頭（第一形）', moves: Object.assign({}, ROLE.neko.moves) });
 ROLE.suzu.p2 = Object.assign({}, ROLE.neko, { label: '鈴の頭（第二形＝招き返し）', moves: Object.assign({}, ROLE.neko.moves) });
-for (const [k, pose] of Object.entries(SIG)) { const nm = 'rv_nek_s' + k + '_t'; ksig(nm, 'rv_nek_quick_t', pose, SIGB.quick); const f = F('s' + k + '_t', 'quick_s', 'quick_r', k[1] === 'L' ? 'r' : 'l', '招き返し（' + (k[0] === 'o' ? '開いた手' : '拳') + '・画面の' + (k[1] === 'L' ? '左' : '右') + '）', '主人公へ正対して片腕で合図（0.4 秒）→ 猫掻き');
+for (const [k, pose] of Object.entries(SIG)) { const nm = 'rv_nek_s' + k + '_t'; ksig(nm, 'rv_nek_quick_t', pose, SIGB.quick, k[0] === 'f' ? (k[1] === 'L' ? -1 : 1) : 0); const f = F('s' + k + '_t', 'quick_s', 'quick_r', k[1] === 'L' ? 'r' : 'l', '招き返し（' + (k[0] === 'o' ? '開いた手' : '拳') + '・画面の' + (k[1] === 'L' ? '左' : '右') + '）', '主人公へ正対して片腕で合図（0.4 秒）→ 猫掻き');
   ROLE.suzu.moves['mk' + k] = [f]; ROLE.suzu.p2.moves['mk' + k] = [f]; }
 // ════════════════ 纏持ち（定速会の頭。ステージ4のボス。docs/87、docs/78 §36）════════════════
 // 姿は chars.js の look 'matoi'（鉢巻・法被・纏）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に纏を頭の上で一回しする一拍**を足す（房が開く＝tell の間の chars.js が房を開く）：

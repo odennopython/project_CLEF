@@ -703,6 +703,7 @@ function makeSim(o) {
     if (KT && S.E.suzu && S.phase === 2 && !S.entryNext) { const n = S.mkN = (S.mkN || 0) + 1, open = n <= 2 || r() < 0.5, side = r() < 0.5 ? 'L' : 'R'; S.queue = ['mk' + (open ? 'o' : 'f') + side]; nextToken(); return; }   // 鈴の頭の第二形＝招き返し（docs/140 §20）：最初の 2 回は開いた手、3 回目から拳が半分
     S.habit.back *= 0.9; S.habit.strafe *= 0.9; S.habit.attack *= 0.93;
     if (S.M && S.M.type === 'beat') { beatPhrase(); nextToken(); return; }
+    if (S.entryNext && KT && (MOVES[S.entryNext] || {}).drop && MOVES[S.entryNext].cnt && !S.onLedge) S.entryNext = null;   /* 鈴の数え降りは越屋根の上でだけ（段に乗れなかった入りは数えずに普通に始める） */
     if (S.entryNext && KT && S.onLedge && (En.hy || 0) > 0.5) { if (En.z - P.z > (S.vScroll || C.cruise) * ((MOVES[S.entryNext] || {}).O || 0.3) + 7) { S.modeUntil = S.gt + 0.1; return; } S.remEntry = true; }   /* 間合いに入ったら画の内を待たない（待つと段が主人公の後ろへ流れ去り、後ろから跳んだ） */   // 越屋根の上の入り（docs/140 §19）：段が流れて来て 6.5m 内に入るまで乗ったまま待つ（跳び始めで主人公の約 7m 前＝街の流れの速さ×起こりの秒＋7m まで待つ。脇 3.3m の段は近いと縦長の画の端で切れる。遠い段から 15m 跳ぶ・画の端で切れるのを避ける。統括 2026-12-11）
     if (S.entryNext) { const G = S.G || S.vg; if (S.viewFn && !S.remEntry && !inView(En.x, En.z) && S.gt - (G.entT || (G.entT = S.gt)) < MOBR.viewMax) { S.modeUntil = S.gt + 0.1; return; }   // 入りの一太刀：画の内に入ってから予兆を始める（来かたの公平さ、docs/140 §3.4）
       G.entT = 0; S.remEntry = false; S.queue = [S.entryNext]; S.entryNext = null; S.arcK++; nextToken(); return; }
