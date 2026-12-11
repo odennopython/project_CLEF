@@ -40,6 +40,8 @@
     const L = window.__slice; if (!L) return; const st = R.state || {};
     const ts = clamp(((st.tierSpd || 1) - 1) / 0.92, 0, 1); swayV = ts;
     if (L.U && L.U.uSpdBlur) L.U.uSpdBlur.value = 0.05 * ts;   // 寄った地面の粒を 4 点でならす幅（m）。段 4 で 0.15m の流れ
+    const nt = L.night, ru = nt && nt.on && nt.rain && nt.rain.material.uniforms.uRideV;   // 雨の傾き（統括 2026-12-11）：雨粒は主人公との相対の速さで前から斜めに来る。段 1 はほぼ縦、段 4 は大きく寝る（本当の進む向きに沿う）
+    if (ru) { const v = (R.roll && R.roll.v) || 0; ru.value += (v * (0.15 + 3.2 * ts) - ru.value) * 0.15; }
   }
   // sk_speed.js が毎コマ呼ぶ（cam.js の後）：画角（度）とカメラの遅れ（m、負＝寄る）。ここで筋も進める
   let dolly = 0;
