@@ -538,6 +538,24 @@ export function makePresent(o) {
   const viewRead = (x, z) => { ride.updateMatrixWorld(); const c = MOB.v.set(x, 1.0, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.3) return false;
     VR.a.set(x, 0, -z); ride.localToWorld(VR.a); VR.b.set(x, 1.75, -z); ride.localToWorld(VR.b); VR.a.applyMatrix4(MOB.m4); VR.b.applyMatrix4(MOB.m4); return (VR.b.y - VR.a.y) / 2 >= 0.06; };
   PR.viewRead = viewRead;
+  // 待ち手がカメラの直前を塞がないか（統括 2026-12-11、EA の測り：S4 で待ち手の頭がカメラから 3.44m、画の 1/4 を塞いだ）：
+  //   体の箱（得物込み。人ごとの箱を一度測って保つ）が、①カメラから 4.5m 以上、②画の外（どこも画に入らない）、③画の内（左右の縁の内・下の端から 15% より上・上の端の内）のどれかなら真。?moves=0 では読まない（combat.js が KT の有る時だけ呼ぶ）
+  const VF = { box: {}, v: new THREE.Vector3(), cp: new THREE.Vector3(), b3: new THREE.Box3(), inv: new THREE.Matrix4(), stat: { n: 0 } };
+  const fitBox = (ei) => { let b = VF.box[ei]; if (b) return b; b = { r: 0.55, h: 1.95 }; const c = ei != null ? charOf(ei) : null;
+    if (c && c.root) { try { c.root.updateMatrixWorld(true); VF.b3.setFromObject(c.root); const rp = c.root.getWorldPosition(new THREE.Vector3()); if (isFinite(VF.b3.min.x) && VF.b3.max.y - VF.b3.min.y < 6) { b.r = Math.min(1.6, Math.max(b.r, Math.abs(VF.b3.min.x - rp.x), Math.abs(VF.b3.max.x - rp.x), Math.abs(VF.b3.min.z - rp.z), Math.abs(VF.b3.max.z - rp.z))); b.h = Math.min(3.2, Math.max(b.h, VF.b3.max.y - rp.y)); VF.box[ei] = b; } } catch (e) { /* 既定の箱 */ } }
+    return b; };
+  const viewFit = (x, z, ei, pick) => { const mD = pick ? 5.3 : 4.5, mX = pick ? 0.88 : 1, mY = pick ? -0.6 : -0.7;   // pick：置き場を選ぶ時はゆとりを持つ（カメラは後から動く）
+    ride.updateMatrixWorld(); camera.updateMatrixWorld(); camera.getWorldPosition(VF.cp); const Sm = Cm.sim && Cm.sim(), yb = Sm && Sm.hOf ? Sm.hOf(x) : 0;
+    const c = ei != null ? charOf(ei) : null, B = VF.b3, wc = VF.v.set(x, yb, -z); ride.localToWorld(wc);
+    if (c && c.root && c.root.visible !== false) { c.root.updateMatrixWorld(true); B.setFromObject(c.root); const rp = c.root.getWorldPosition(VF.rp || (VF.rp = new THREE.Vector3())); if (!isFinite(B.min.x) || B.max.y - B.min.y > 6) { const b = fitBox(ei); B.min.set(wc.x - b.r, wc.y, wc.z - b.r); B.max.set(wc.x + b.r, wc.y + b.h, wc.z + b.r); } else B.translate(VF.dv ? VF.dv.set(wc.x - rp.x, wc.y - rp.y, wc.z - rp.z) : (VF.dv = new THREE.Vector3(wc.x - rp.x, wc.y - rp.y, wc.z - rp.z))); }   // 今の姿の箱（得物込み）を、置き場へ平行に動かす
+    else { const b = fitBox(ei); B.min.set(wc.x - b.r, wc.y, wc.z - b.r); B.max.set(wc.x + b.r, wc.y + b.h, wc.z + b.r); }
+    if (B.distanceToPoint(VF.cp) >= mD) return true;
+    let behind = 0, x0 = 9, x1 = -9, y0 = 9, y1 = -9, vis = false; const q = VF.q || (VF.q = new THREE.Vector3());
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) for (let l = 0; l < 3; l++) { q.set(B.min.x + (B.max.x - B.min.x) * i / 2, B.min.y + (B.max.y - B.min.y) * j / 2, B.min.z + (B.max.z - B.min.z) * l / 2).applyMatrix4(camera.matrixWorldInverse); if (q.z > -0.05) { behind++; continue; } q.applyMatrix4(camera.projectionMatrix); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); if (Math.abs(q.x) <= 1.05 && Math.abs(q.y) <= 1.05) vis = true; }   // 箱の中の 3×3×3 の点
+    if (!vis) return true;   // 画の外（どの点も画に入らない。カメラの面を跨いでも、横に外れていれば塞がない）
+    if (behind) return false;   // 画に入りつつカメラの面を跨ぐ＝レンズの直前
+    return x0 >= -mX && x1 <= mX && y0 >= mY && y1 <= 1; };   // 画の内（下の 15%＝NDC −1〜−0.7 を空ける）
+  PR.viewFit = viewFit; PR.viewFitBox = VF.box;
   // カメラの置き場と向き（模擬の座標。combat.js の待ち手の持ち場 S.camPose が読む）：x・z・yaw（模擬の前＝(sin, cos)）・h（横の半画角）
   const CP = { v: new THREE.Vector3(), d: new THREE.Vector3() };
   const camPose = () => { ride.updateMatrixWorld(); camera.getWorldPosition(CP.v); camera.getWorldDirection(CP.d); ride.worldToLocal(CP.v); CP.d.transformDirection(new THREE.Matrix4().copy(ride.matrixWorld).invert());
@@ -554,6 +572,7 @@ export function makePresent(o) {
     if (S && !S.camBusy) S.camBusy = () => !!cam.cine || !!(cam.sh && cam.sh.k);   // 寄せの画・決めの画の間は番を替えない（combat.js の trySwap）
     if (S && !S.camPose) S.camPose = camPose;
     if (S && !S.viewPart) S.viewPart = (x, z) => inFrameM(x, z, -0.1);   // 待ち手の置き場の判定（体の一部が画に入るか、combat.js の wPart）
+    if (S && !S.viewFit) S.viewFit = viewFit;   // 待ち手がカメラの直前を塞がない（combat.js の fitOK）
     if (S && !S.viewRead) S.viewRead = viewRead;   // 待ち手が「読める」か（胸が画の縁から 0.3m 内・背丈が画の高さの 6% 以上。攻めの山の置き場、combat.js の wRead。docs/78 §65）
     const want = new Set();
     if (e && e._wRim) { e.rimT = 0; e._wRim = 0; }   // 番になった待ち手の夜の縁の光は戻す
