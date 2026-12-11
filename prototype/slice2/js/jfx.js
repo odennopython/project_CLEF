@@ -68,7 +68,12 @@ export function makeJfx(o) {
 
   const _w = new THREE.Vector3();
   const air = (x, y, z, amp) => { if (o.shock) { ride.localToWorld(_w.set(x, y, z)); o.shock(_w, amp); } };   // 空気の歪みの輪（ride の座標 → 世界）
-  const puff = (x, y, z, dx, dz, n, sp) => { const SK = window.RIDE && window.RIDE.sk; if (SK && SK.puff) SK.puff(x, y, z, dx, dz, n, sp); };   // 土ぼこりの塊（sk_speed.js の柔らかい粒）
+  const puff = (x, y, z, dx, dz, n, sp, op) => { const SK = window.RIDE && window.RIDE.sk; if (SK && SK.puff) SK.puff(x, y, z, dx, dz, n, sp, op); };
+  // 斬れた布の端（とどめ）：斬り口の向きへ回りながら飛んで落ちる 1 枚（世界の物。線は描かない。統括 2026-12-11 の d）
+  let scrap = null;   // 初めての風のとどめで作る（作らない間は場面に何も足さない＝無銘の画は前と同じ）
+  const mkScrap = () => { if (scrap) return scrap; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.13, -0.05, 0, 0.14, -0.03, 0, 0.02, 0.07, 0, -0.08, 0.06, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    scrap = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.30, 0.25, 0.30), side: THREE.DoubleSide, fog: true })); scrap.visible = false; scrap.frustumCulled = false; group.add(scrap); return scrap; };
+  const SC = { on: false, t: 0, v: new THREE.Vector3(), w: new THREE.Vector3(), air: null };   // 土ぼこりの塊（sk_speed.js の柔らかい粒）
   const blow = () => { try { const B = window.RIDE && window.RIDE.bus; if (B) B.emit('wind:gust', { lead: 0 }); } catch (e) { /* 無くても進む */ } };   // 世界の突風：幟・木・髪があおられる
   // ───── 音（WebAudio の合成。外の素材なし）─────
   let noise = null; const ac = () => { const A = window.RIDE && window.RIDE.audio; return A && A.ctx && A.ctx.state === 'running' ? A : null; };
@@ -123,12 +128,21 @@ export function makeJfx(o) {
         if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, -rnd(0.006, 0.010)); }
       if (SW) SND.wind(0.55 * k, 0.36); } };
   J.kill = (attr, a, b) => { if (!attr) return; storm.on = true; storm.attr = attr; storm.a.copy(a); storm.b.copy(b); storm.until = clock + (attr === 'thunder' ? 0.42 : 0.3); storm.nx = 0; J.stat.kill++;
-    if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); air((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0.9); blow();   // とどめ：大きな空気の歪みと世界の突風（風の筒の線は描かない）
-      const gy = ground(); for (let i = 0; i < 3; i++) { _r.lerpVectors(a, b, 0.2 + 0.3 * i); const rx = _r.x, rz = _r.z; debris(rx, gy, rz, _d.x, _d.z, 16, 7.5); puff(rx, gy, rz, _d.x, _d.z, 12, 6); } }   /* ground() は _r を使うので先に取る */   // 一閃の線に沿って砂と葉が吹き上がる
+    if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); SC.air = { t: clock + 0.12, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }; blow();   // とどめ：世界の突風。空気の歪みの輪は一閃の画の切れ目（post.slice の白い芯）が消えてから出す（重なると輪の色ずらしで白い芯が緑の線に割れた）
+      const gy = ground(); let nx = -_d.z, nz = _d.x; const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;   /* ground() は _r を使うので先に取る。n＝斬りの線に直角（水平） */
+      // 土煙が斬り口で割れる（統括 2026-12-11）：斬りの線 a→b に沿って、両側へ押し分ける。線の上には置かない＝煙の無い一直線の隙間が斬り口になる。
+      //   間隔・大きさ・離れ方はそろえない（点線に見せない）。線は胸の高さから地面へ下りるので、胸の高さでも地面でも割れる
+      const NK = 26; for (let i = 0; i < NK; i++) { const t = Math.min(1, Math.max(0, (i + rnd(-0.45, 0.45)) / (NK - 1))); _r.lerpVectors(a, b, t); const rx = _r.x, ry = Math.max(gy, _r.y - 0.15), rz = _r.z;
+        for (const sd of [1, -1]) { if (Math.random() < 0.18) continue; const off = rnd(0.22, 0.55); puff(rx + nx * off * sd, ry, rz + nz * off * sd, nx * sd, nz * sd, Math.random() < 0.4 ? 2 : 1, rnd(1.2, 3.2), { j: 0.04, s: rnd(0.9, 2.1) }); }
+        if (ry > gy + 0.3 && Math.random() < 0.5) for (const sd of [1, -1]) puff(rx + nx * rnd(0.2, 0.45) * sd, gy, rz + nz * rnd(0.2, 0.45) * sd, nx * sd, nz * sd, 1, rnd(1.0, 2.4), { j: 0.06, s: rnd(0.6, 1.2) }); }   // 足元の土も割れる
+      debris((a.x + b.x) / 2, gy, (a.z + b.z) / 2, nx, nz, 14, 4.5); debris((a.x + b.x) / 2, gy, (a.z + b.z) / 2, -nx, -nz, 14, 4.5);   // 砂と葉も両側へ
+      _r.lerpVectors(a, b, 0.42); mkScrap(); scrap.position.copy(_r); const sg = Math.random() < 0.5 ? 1 : -1; SC.v.set(nx * sg * rnd(2.2, 3.0) + _d.x * 1.2, rnd(1.8, 2.6), nz * sg * rnd(2.2, 3.0) + _d.z * 1.2); SC.w.set(rnd(6, 11), rnd(4, 9), rnd(5, 10)); SC.t = 0; SC.on = true; scrap.visible = true; }   // 斬れた布の端が 1 枚、斬り口の向きへ飛ぶ
     if (attr === 'fire') storm.until = clock + 0.45;
     if (SW) SND[attr](attr === 'thunder' ? 0.8 : 0.75, attr === 'thunder' ? 0.55 : 0.6); };
 
   J.update = (dt) => { clock += dt;
+    if (SC.air && clock >= SC.air.t) { const q = SC.air; SC.air = null; air(q.x, q.y, q.z, 0.8); }
+    if (SC.on && scrap) { SC.t += dt; SC.v.y -= 6.5 * dt; SC.v.multiplyScalar(1 - Math.min(1, dt * 0.9)); scrap.position.addScaledVector(SC.v, dt); scrap.rotation.x += SC.w.x * dt; scrap.rotation.y += SC.w.y * dt; scrap.rotation.z += SC.w.z * dt; const gy = ground(); if (scrap.position.y < gy + 0.01) { scrap.position.y = gy + 0.01; SC.v.set(0, 0, 0); SC.w.multiplyScalar(0.5); } if (SC.t > 1.6) { SC.on = false; scrap.visible = false; } }   // 布の端：落ちて 1.6 秒で消える
     if (act.on) { if (clock > act.until) act.on = false; else if (clock >= act.nx && blade()) { const at = act.attr, k = act.k;
       if (at === 'thunder') { const o2 = 0.03;   // 刃に沿う枝分かれの稲妻：2〜4 コマずつ明滅
         bolt(_g.x + rnd(-o2, o2), _g.y + rnd(-o2, o2), _g.z + rnd(-o2, o2), _t.x + rnd(-o2, o2) * 3, _t.y + rnd(-o2, o2) * 3, _t.z + rnd(-o2, o2) * 3, 0.09, 4, clock, rnd(0.035, 0.07), 4.5, 2.6 * k, 0.6); act.nx = clock + rnd(0.03, 0.06); }
@@ -149,7 +163,7 @@ export function makeJfx(o) {
     if (mesh.visible && clock > lastSpawn + 0.05 && !act.on && !storm.on) mesh.visible = false; };
   J.setRes = (w, h, dpr) => { mS.uniforms.uRes.value.set(w, h); if (dpr) mS.uniforms.uDpr.value = dpr; };
   J.gain = (g) => { mS.uniforms.uG.value = g; };
-  J.clear = () => { act.on = storm.on = false; for (let i = 0; i < NS; i++) aA.array[i * 4 + 3] = -99; aA.needsUpdate = true; aA.clearUpdateRanges(); mesh.visible = false; };
+  J.clear = () => { act.on = storm.on = false; SC.on = false; SC.air = null; if (scrap) scrap.visible = false; for (let i = 0; i < NS; i++) aA.array[i * 4 + 3] = -99; aA.needsUpdate = true; aA.clearUpdateRanges(); mesh.visible = false; };
   J.mesh = mesh; J.clock = () => clock;
   return J;
 }

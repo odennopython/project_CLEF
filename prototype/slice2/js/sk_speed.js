@@ -77,9 +77,9 @@ export function makeSkSpeed(A, ride) {
     else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = (mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.2 : 1) : rnd(0.09, 0.15) * (STAGE3 ? 0.45 : 1)) * (1 + DUSTK * tierK()); }   /* S3 の暗い路面では、土ぼこりが薄い丸の列に見えた（A-5 の撮りで確認）＝半分以下に */   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
     S.stat.emit++; };
   // 風の刀（叢雲、jfx.js）の口：刃の向きへ土ぼこりの塊を吹き上げる（色の付いた線の代わりに、風に動かされる物で風を見せる。統括 2026-12-11）。x・y・z は乗り物の座標
-  SK.puff = (x, y, z, dx, dz, n, sp) => { for (let i = 0; i < n; i++) { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; const s = sp * rnd(0.45, 1.1);
-    p.on = true; p.age = 0; p.gr = false; p.nq = true; p.kind = 1; p.x = x + rnd(-0.25, 0.25); p.y = y + rnd(0.0, 0.25); p.z = z + rnd(-0.25, 0.25); p.vx = dx * s + rnd(-0.6, 0.6); p.vy = rnd(0.4, 1.4); p.vz = dz * s + rnd(-0.6, 0.6);
-    p.life = rnd(0.6, 1.0); p.size = rnd(0.3, 0.55); p.a = rnd(0.42, 0.6); S.stat.emit++; } };
+  SK.puff = (x, y, z, dx, dz, n, sp, o) => { const j = o && o.j != null ? o.j : 0.25, sm = o && o.s ? o.s : 1; for (let i = 0; i < n; i++) { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; const s = sp * rnd(0.45, 1.1);   /* o.j：置く所のばらつき（m）、o.s：大きさの倍 */
+    p.on = true; p.age = 0; p.gr = false; p.nq = true; p.kind = 1; p.x = x + rnd(-j, j); p.y = y + rnd(0.0, j); p.z = z + rnd(-j, j); p.vx = dx * s + rnd(-0.6, 0.6); p.vy = rnd(0.4, 1.4); p.vz = dz * s + rnd(-0.6, 0.6);
+    p.life = rnd(0.6, 1.0); p.size = rnd(0.3, 0.55) * sm; p.a = rnd(0.42, 0.6); S.stat.emit++; } };
   const acc = { h: 0, e: 0 };
   let dustSet = false; const tierK = () => { const sp = R.spdUi && R.spdUi.sway; if (sp && !dustSet && COLD_SP) { dustSet = true; m.uniforms.uD.value.setRGB(...COLD_SP); } return sp ? sp() : 0; };   // SP（docs/142 §13）：速さの段（0〜1）。しぶき・土ぼこりと舞う落ち葉を段で増やす。?spd=0 では 0＝前と同じ
   // 大きい瞬間（斬り・とどめ・崩し切り・居合切り）の後の 1.5 秒は、しぶきを 1/4 に、葉は舞い上げない（その間は刃の光が主役。隠れ率の上限を守る。docs/121 A-4）
