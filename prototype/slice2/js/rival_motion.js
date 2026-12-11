@@ -934,8 +934,11 @@ const KAG = P(TG, { hp: [-0.04, -0.34, -0.06], hr: [-0.4, 0.16, 0], cr: [-0.35, 
 reg('rv_tei_ka_ride', [[0, KAG], [0.5, P(KAG, { hp: [-0.05, -0.37, -0.05], rh: [-0.22, 0.96, 0.24] }), 'io'], [1, KAG, 'io']], { dur: 2.2, loop: true });
 reg('rv_tei_ka_win', [[0, KAG, 'step'], [1, drift(KAG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
 reg('rv_tei_kaiu2_t', [[0, NGKF, 'step'], [0.6, NGU, 'out', LAG.body], [1, drift(NGU, -0.01), 'lin']], { sec: 0.36 });   // 掻き上げた櫂がそのまま頭上で止まる
+const KAA = P(KAG, { hp: [-0.08, -0.46, -0.1], hr: [-0.75, 0.22, 0], cr: [-0.8, 0.4, 0.04], hd: [0.25, -0.12, 0], rh: [-0.3, 1.04, 0.28], re: [-0.9, -0.3, -0.2], sw: [-0.28, -0.58, 0.76], kn: 0.34 });   // 掻き上げの溜め：水搔きを脚の前・膝の高さへ斜めに突き出す（体の前に白木の面が見える。右の真横へ寝かせると水搔きが画の外へ出た。統括の差し戻し：足元の暗がりに沈んで見えなかった）
+tell('rv_tei_kaa_t', KAG, P(KAG, { cr: [-0.5, 0.34, 0], rh: [-0.38, 0.98, 0.1], sw: [-0.7, -0.55, 0.2] }), KAA, { ob: 0.6 });
+strike('rv_tei_kaa_s', KAA, NGKH, NGKF, { ft: 0.16 });
 ROLE.kai = { pre: 'rv_tei_', label: '櫂', moves: Object.assign({}, ROLE.teisoku.moves, {
-    kaia: [F('ngk_t', 'ngk_s', 'ngk_r', 'r', '掻き上げ', '水搔きを右前の地面すれすれへ下げて沈む → 下から掻き上げる')],
+    kaia: [F('kaa_t', 'kaa_s', 'ngk_r', 'r', '掻き上げ', '水搔きを右の腰の脇へ持ち上げて後ろ下へ寝かせる → 下から掻き上げる')],
     kaiu: [F('ngu_t', 'ngu_s', 'ngu_r', 'r', '面の叩き下ろし', '櫂を頭上へ真っ直ぐ立てて長く溜める → 広い面で叩き下ろす')],
     kaiu2: [F('kaiu2_t', 'ngu_s', 'ngu_r', 'r', '掻き上げからの叩き', '掻き上げた櫂が頭上で止まる → 叩き下ろす')] }),
   step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'ka_ride', ready: 'ka_win' }) };
