@@ -92,6 +92,7 @@ export function makeArms(o) {
       else { r = 0.32 - 0.16 * Math.min(1, u * 2); sp = 1.6 + 1.6 * u; }
       if (kind !== 'near' && gt >= t1) thr = gt < a.T ? (gt - t1) / Math.max(0.05, a.S) : 1 + (gt - a.T) / 0.35; }
     KS.r += (r - KS.r) * Math.min(1, dt * 10); KS.sp += (sp - KS.sp) * Math.min(1, dt * (sp === 0 ? 30 : 6)); KS.ang += KS.sp * Math.PI * 2 * dt;
+    if (sp === 0) { const dn = -Math.PI / 2, d = Math.atan2(Math.sin(dn - KS.ang), Math.cos(dn - KS.ang)); KS.ang += d * Math.min(1, dt * 8); }   // 止め：回りが止まり、分銅が手の下へ垂れる（輪の残像が消える＝止めが見える）
     const n = KS.m.n, pts = [], ws = [], cs = [], steel = [0.78, 0.8, 0.86], iron = [0.26, 0.26, 0.3];
     if (thr >= 0 && thr < 2) {   // 投げ：分銅が手から的へ。1〜2 は戻り
       const tg = kind === 'low' ? V(to.x, hd.y - 0.75, to.z) : to.clone(), k = thr < 1 ? 1 - Math.pow(1 - thr, 2) : 1 - (thr - 1), wp = hd.clone().lerp(tg, clamp(k, 0, 1));

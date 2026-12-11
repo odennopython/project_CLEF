@@ -52,7 +52,7 @@ function reg(name, keys, o = {}) {
   return name;
 }
 // 予兆：構え → 起こり（a）→ 溜めの頂点（b）→ 引き絞り（止め）。oa＝起こりの終わり、ob＝頂点に入る時刻（0〜1）。頂点から打ちまでは小さな漂いで「読める長さ」止める
-const tell = (name, st, a, b, o = {}) => reg(name, [[0, st, 'step'], [o.oa || 0.3, a, 'out', o.la || LAG.raise], [o.ob || 0.66, b, 'io', o.lb || LAG.raise], [1, o.bx || drift(b, -0.02), 'lin']], { sec: o.sec || 0.85 });
+const tell = (name, st, a, b, o = {}) => reg(name, [[0, st, 'step'], [o.oa || 0.3, a, 'out', o.la || LAG.raise], [o.ob || 0.66, b, 'io', o.lb || LAG.raise], [1, o.bx || drift(b, -0.02), 'lin']], { sec: o.sec || 0.85, hold: !!o.hold });
 // 打ち：溜め（w）→ 当たり（hit。時刻 h＝S/(S+F)）→ 振り抜き（fol）→ 残心の止め。腰が先に回り、刃先が最後に来る（LAG.swing）
 const strike = (name, w, hit, fol, o = {}) => { const h = o.h || 0.33, keys = [[0, w, 'step']]; if (o.mid) keys.push([h * 0.55, o.mid, 'in2', o.lm || LAG.swing]);
   keys.push([h, hit, o.mid ? 'lin' : 'in2', o.mid ? null : (o.lh || LAG.swing)], [Math.min(0.9, h + (o.ft || 0.2)), fol, 'out', o.lf || { chest: 0.05, arm: 0, tip: 0, hip: 0.05, head: 0.2 }], [1, o.folh || drift(fol, -0.015), 'lin']);
@@ -829,6 +829,7 @@ const KSK2F = P(KSK2H, { cr: [-0.7, 0.44, 0], rh: [-0.34, 0.82, 0.44], sw: [-0.8
 reg('rv_tei_ks_ride', [[0, KSG], [0.5, P(KSG, { hp: [-0.05, -0.38, -0.03], rh: [-0.3, 1.06, 0.24] }), 'io'], [1, KSG, 'io']], { dur: 1.6, loop: true });
 reg('rv_tei_ks_win', [[0, KSG, 'step'], [1, drift(KSG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
 tell('rv_tei_ksf_t', KSG, P(KSG, { cr: [-0.4, 0.14, 0], lh: [0.5, 1.3, 0.1] }), KSF, { ob: 0.6 });
+tell('rv_tei_kss_t', KSG, P(KSG, { cr: [-0.4, 0.14, 0], lh: [0.5, 1.3, 0.1] }), KSF, { ob: 0.6, hold: true });   // 回し止め：頂点で止まったまま投げを待つ（大太刀の止めと同じ＝呼ぶ側は止めの無い長さで流す）
 strike('rv_tei_ksf_s', KSF, KSFH, KSFF, { ft: 0.2 });
 recover('rv_tei_ksf_r', KSFF, P(KSFF, { lh: [0.3, 1.0, 0.3] }), KSG, { sec: 0.8 });
 tell('rv_tei_ksa_t', KSG, P(KSG, { hp: [-0.06, -0.48, -0.06], lh: [0.56, 0.7, 0.2] }), KSA, { ob: 0.6 });
@@ -841,7 +842,7 @@ strike('rv_tei_ksk2_s', KSK2, KSK2H, KSK2F, { ft: 0.14 });
 recover('rv_tei_ksk_r', KSK2F, KSK2F, KSG); recover('rv_tei_ksk1_r', KSKF, KSKF, KSG);
 ROLE.kusari = { pre: 'rv_tei_', label: '鎖鎌', moves: Object.assign({}, ROLE.teisoku.moves, {
     kfundo: [F('ksf_t', 'ksf_s', 'ksf_r', 'r', '分銅打ち', '左手を頭の左上へ上げ、大きな輪で回す → 前へ投げ出す（遠）')],
-    kstop: [F('ksf_t', 'ksf_s', 'ksf_r', 'r', '回し止め', '大きな輪で回す → 回りが止まる（止めの長さが変わる）→ 投げる')],
+    kstop: [F('kss_t', 'ksf_s', 'ksf_r', 'r', '回し止め', '大きな輪で回す → 回りが止まる（止めの長さが変わる）→ 投げる')],
     kashi: [F('ksa_t', 'ksa_s', 'ksa_r', 'r', '分銅の足払い', '左手を膝へ下げて沈む（輪が路面を這う）→ 低く払う')],
     kkama: [F('ksk_t', 'ksk_s', null, 'r', '鎌の小薙ぎ', '鎌を右肩へ掛ける（輪は腰で小さく）→ 引き斬る')],
     kkama2: [F('ksk2_t', 'ksk2_s', 'ksk_r', 'l', '鎌の返し', '振り抜いた所から返す')] }),
