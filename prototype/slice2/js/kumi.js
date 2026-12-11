@@ -84,6 +84,12 @@ export const TYPES = {
   // ── 影（色を抜かれた：主人公の暗部の明るさまで沈める）──
   nukegara: { name: '抜け殻', fac: '影', rank: '下', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9], skin: [0.62, 0.62, 0.68],
     parts: [['faceCloth', { col: 0x3c3f4a }]] },
+  // ── S7 の主「鈴の頭」（猫足の長、招きの弟子の師。EB docs/140 §20・統括 2026-12-11）：弟子の羽織と袴を大きくした装い。顔は猫の面で隠す。
+  //   第一形＝羽織（大きな袖の三角と背の鈴）、第二形＝羽織を脱いだ細い縦の形（C.kumiForm(2) で outer の部品と合羽を畳む）。得物（鈴の付いた仕込み杖）は EB の foe_arms
+  boss7: { name: '鈴の頭', fac: '猫足', rank: '主', role: 'neko', kumi: 'k_boss7', build: [1.1, 1.12, 1.06], hair: [[0.05, 0.03, 0.03], [0.22, 0.12, 0.1]],
+    parts: [['dou', { col: 0xe8e2d4, eri: 0x8a2222, bust: 1 }], ['faceCloth', { col: 0xf0e8d8, hi: 0.022 }], ['ears', { col: 0xf0e8d8, inner: 0xc9a24a, r: 0.04, h: 0.12 }],
+      ['sodeTube', { col: 0xe8e2d4, r0: 0.046, r1: 0.044, len: 1.9, k: 8 }], ['tattsuke', { col: 0x2a1012 }],   // 第二形の体：白い襦袢の筒袖（逆光でも腕の線が痩せない。EB の招き返し）と細い裁着
+      ['hakama', { col: 0x2a1012, himo: 0xc9a24a, seg: 16, outer: 1 }], ['sodeBox', { col: 0x8a2222, w0: 0.074, w1: 0.2, len: 1.8, cuff: 0xc9a24a, open: 1, outer: 1 }]] },   // 羽織の層（outer）：袴・大きな袖と合羽。第二形で脱ぐ
   narabi: { name: '並び', fac: '影', rank: '下', role: ['nito', 'mufu'], kumi: 'k_narabi', build: [0.94, 0.94, 0.96], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
     parts: [['faceCloth', { col: 0x3c3f4a, hi: 0.03 }], ['tattsuke', { col: 0x1c1e25 }]] },
   nagayari: { name: '長槍', fac: '影', rank: '手', role: ['yari', 'mufu'], kumi: 'k_nagayari', build: [1.04, 1.02, 1.02], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
@@ -91,7 +97,7 @@ export const TYPES = {
   tare: { name: '垂れ頭巾', fac: '影', rank: '手', role: ['kusari', 'neko', 'mufu'], kumi: 'k_tare', build: [1.0, 1.0, 1.0], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
     parts: [['tareZukin', { col: 0x2a2d37, dark: 0x1c1e25 }], ['faceCloth', { col: 0x3c3f4a, hi: 0.03 }], ['tattsuke', { col: 0x1c1e25 }]] },
   ogaito: { name: '大外套', fac: '影', rank: '手', role: 'mufu', kumi: 'k_ogaito', build: [1.1, 1.03, 1.08], skin: [0.62, 0.62, 0.68],
-    parts: [['bellCoat', { col: 0x2a2d37, dark: 0x1c1e25 }], ['faceCloth', { col: 0x3c3f4a, hi: 0.03 }]] },
+    parts: [['bellCoat', { col: 0x2a2d37, dark: 0x1c1e25, band: 0x0c0d11 }], ['faceCloth', { col: 0x3c3f4a, hi: 0.03 }]] },
   kagegashira: { name: '影の頭', fac: '影', rank: '頭', role: 'mufu', kumi: 'k_kagegashira', build: [1.08, 1.04, 1.06], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
     parts: [['hairTail', { col: 0x16171d }], ['faceCloth', { col: 0x3c3f4a, hi: 0.03 }], ['hakama', { col: 0x1c1e25, himo: 0x3c404c, seg: 12 }], ['nobori', { col: 0x3c404c, pole: 0x111218 }]] },
 };
@@ -422,14 +428,20 @@ const PARTS = {
   },
   // 鐘の形の大外套：首から膝の下まで、腕ごと包む硬い円錐（上は胸、下は腰の骨）。腕が見えないこと自体が印
   bellCoat({ R, s, push, weights }, o) {
-    const H0 = R.hips, uc = R.upperChest || R.chest || R.spine, sp = R.spine || H0, shW = Math.abs(R.leftUpperArm.x - R.rightUpperArm.x) * 0.5, y0 = uc.y + 0.1 * s, y1 = H0.y - 0.5 * s, rings = [], N = 7, M = 20;
-    for (let i = 0; i <= N; i++) { const t = i / N, y = lerp(y0, y1, t), r = (t < 0.12 ? lerp(0.1 * s, shW + 0.1 * s, sm(0, 0.12, t)) : lerp(shW + 0.1 * s, 0.44 * s, Math.pow((t - 0.12) / 0.88, 0.8))), ring = [];
+    const H0 = R.hips, uc = R.upperChest || R.chest || R.spine, sp = R.spine || H0, shW = Math.abs(R.leftUpperArm.x - R.rightUpperArm.x) * 0.5, y0 = uc.y + 0.1 * s, y1 = H0.y - 0.5 * s, rings = [], N = 7, M = 20, TS = [];
+    for (let i = 0; i <= N; i++) { TS.push(i / N); if (i === N - 2 && o.band) TS.push(0.75, 0.755); }   // 裾の帯（o.band）：0.755 から下（裾の 1/4）を帯の色に（境を 2 本の輪で締める。遊ぶ距離の霧の中でも読める幅）
+    for (const t of TS) { const y = lerp(y0, y1, t), r = (t < 0.12 ? lerp(0.1 * s, shW + 0.1 * s, sm(0, 0.12, t)) : lerp(shW + 0.1 * s, 0.44 * s, Math.pow((t - 0.12) / 0.88, 0.8))), ring = [];
       for (let j = 0; j < M; j++) { const th = j / M * Math.PI * 2; ring.push(V(uc.x + Math.cos(th) * r, y, lerp(uc.z, H0.z, t) - 0.01 * s + Math.sin(th) * r * 0.8)); } rings.push(ring); }
-    const g = loft(rings), n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark || o.col), zc = uc.z; for (let i = 0; i < n; i++) { const P = g.attributes.position, x = P.getX(i) - uc.x, z = P.getZ(i); (z > zc && Math.abs(x) < 0.02 * s ? c1 : c0).toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3));   /* 前の割れ（濃い一本） */
+    const g = loft(rings), n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.dark || o.col), zc = uc.z, yb = lerp(y0, y1, 0.753), c2 = new THREE.Color(o.band || o.col); for (let i = 0; i < n; i++) { const P = g.attributes.position, x = P.getX(i) - uc.x, z = P.getZ(i); (o.band && P.getY(i) < yb ? c2 : z > zc && Math.abs(x) < 0.02 * s ? c1 : c0).toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3));   /* 前の割れ（濃い一本） */
     const cb = R.upperChest ? 'upperChest' : 'chest', armOf = (x) => ((x - uc.x) * (R.leftUpperArm.x - uc.x) > 0 ? 'leftUpperArm' : 'rightUpperArm');   // 統括 2026-12-11：打つ時に腕が外套を抜ける → 脇の布を上腕の骨にも掛け、腕と一緒に持ち上がる（裾が割れて刃が出る）
     push(g, null, weights((p) => { const base = p.y > sp.y ? (() => { const w = sm(sp.y, uc.y, p.y); return [['spine', 1 - w], [cb, w]]; })() : (() => { const w = sm(H0.y - 0.05 * s, sp.y, p.y); return [['hips', 1 - w], ['spine', w]]; })();
       const lat = Math.abs(p.x - uc.x) / Math.max(1e-4, Math.hypot(p.x - uc.x, (p.z - uc.z) / 0.8)), wa = 0.75 * sm(0.45, 0.9, lat) * sm(H0.y - 0.15 * s, uc.y - 0.05 * s, p.y) * (1 - sm(uc.y + 0.02 * s, uc.y + 0.1 * s, p.y));
       return wa > 1e-3 ? base.map(([b, w]) => [b, w * (1 - wa)]).concat([[armOf(p.x), wa]]) : base; }));
+  },
+  // 猫の耳：頭巾の上に左右へ開いて立つ二つの三角（頭の骨）。内側は金
+  ears({ s, hd, push }, o) {
+    const { HC } = hd, er = (o.r || 0.055) * s, eh = (o.h || 0.13) * s; for (const sx of [-1, 1]) { const g = new THREE.ConeGeometry(er, eh, 4, 1); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.45); g.translate(0, eh / 2, 0); g.rotateZ(-sx * 0.32); g.translate(HC.x + sx * hd.rad * 0.62, hd.top - 0.01 * s, HC.z - 0.01 * s); push(g, o.col, 'head');
+      const n = new THREE.ConeGeometry(0.03 * s, 0.08 * s, 3, 1); n.scale(1, 1, 0.3); n.translate(0, 0.04 * s, 0); n.rotateZ(-sx * 0.32); n.translate(HC.x + sx * hd.rad * 0.62, hd.top, HC.z + 0.016 * s); push(n, o.inner, 'head', 0); }
   },
   // 長い後ろ髪：首の後ろから背の半ばまで垂れる長い髪の束（頭の骨）
   hairTail({ s, hd, push }, o) {
@@ -492,9 +504,9 @@ export function buildKumi(C, ctx, type) {
   rr.updateMatrixWorld(true); const toModel = new THREE.Matrix4().copy(rr.matrixWorld).invert().multiply(p0.matrixWorld), fromModel = toModel.clone().invert();
   const skel = p0.skeleton, bi = (n) => skel.bones.indexOf(H.getRawBoneNode(n));
   const hd = headOf(R, s, hairPoints(C, toModel)), items = [];
-  const push = (geo, color, bone, line = 1) => items.push({ geo, color: color == null ? null : new THREE.Color(color), bone, line, hat: bone === 'head' ? 1 : 0 });
+  let outer = 0; const push = (geo, color, bone, line = 1) => items.push({ geo, color: color == null ? null : new THREE.Color(color), bone, line, hat: outer ? 2 : bone === 'head' ? 1 : 0 });   // hat：1＝頭の部品（近いカメラで畳む）、2＝上に羽織る物（第二形で脱ぐ。C.kumiForm）
   const weights = (fn) => ({ fn });
-  for (const [nm, op] of type.parts) if (PARTS[nm]) PARTS[nm]({ R, s, hd, push, weights }, op);
+  for (const [nm, op] of type.parts) if (PARTS[nm]) { outer = op && op.outer ? 1 : 0; PARTS[nm]({ R, s, hd, push, weights }, op); }
   const geos = items.map((it) => { const g0 = it.geo.index ? it.geo.toNonIndexed() : it.geo; if (!g0.attributes.normal) g0.computeVertexNormals();
     const P = g0.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), col = new Float32Array(n * 3), vc = g0.attributes.color, p = V();
     for (let i = 0; i < n; i++) { p.fromBufferAttribute(P, i); let W = typeof it.bone === 'string' ? [[it.bone, 1]] : it.bone.fn(p); W = W.filter((w) => w[1] > 1e-3 && bi(w[0]) >= 0); if (!W.length) W = [['hips', 1]]; const t = W.reduce((a, w) => a + w[1], 0);
@@ -505,11 +517,12 @@ export function buildKumi(C, ctx, type) {
     g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aLine', new THREE.BufferAttribute(new Float32Array(n).fill(it.line), 1)); g.setAttribute('aLd', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute('aHat', new THREE.BufferAttribute(new Float32Array(n).fill(it.hat), 1)); return g; });
   const geo = mergeGeometries(geos, false); geos.forEach((g) => g.dispose()); items.forEach((it) => it.geo.dispose()); if (!geo) return null;
   const mat = cm({ vertexColors: true, attr: true, side: THREE.DoubleSide, name: 'kumi' });
-  if (mat.vertexShader.includes('#include <skinning_vertex>')) { mat.uniforms.uKumiNear = { value: 0 }; mat.vertexShader = 'attribute float aHat; uniform float uKumiNear;\n' + mat.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  if (aHat > .5 && uKumiNear > .5) transformed = vec3(0.);'); }   // 近いカメラ：頭の部品（笠・帽子・面）を 1 点に畳んで描かない
+  if (mat.vertexShader.includes('#include <skinning_vertex>')) { mat.uniforms.uKumiNear = { value: 0 }; mat.uniforms.uKumiOff = { value: 0 }; mat.vertexShader = 'attribute float aHat; uniform float uKumiNear, uKumiOff;\n' + mat.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  if ((aHat > .5 && aHat < 1.5 && uKumiNear > .5) || (aHat > 1.5 && uKumiOff > .5)) transformed = vec3(0.);'); }   // 近いカメラ：頭の部品（笠・帽子・面）を 1 点に畳んで描かない
   const me = new THREE.SkinnedMesh(geo, mat); me.bind(skel, p0.bindMatrix); me.frustumCulled = false; me.userData.kumi = true;
   const line = outlineOf(me, mat, 0.0015); line.userData.kumi = true; p0.parent.add(me, line);
   return { key: type.key, me, line, tris: geo.attributes.position.count / 3,
     show: (body, ln) => { me.visible = !!body; line.visible = !!body && !!ln; },
     near: (on) => { if (mat.uniforms.uKumiNear) mat.uniforms.uKumiNear.value = on ? 1 : 0; },
+    off: (on) => { if (mat.uniforms.uKumiOff) mat.uniforms.uKumiOff.value = on ? 1 : 0; },   // 上に羽織る物（部品の outer）を脱ぐ／着る
     dispose: () => { me.removeFromParent(); line.removeFromParent(); geo.dispose(); mat.dispose(); line.material.dispose(); } };
 }
