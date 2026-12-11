@@ -332,6 +332,7 @@
     advance: null,
   };
   // 戦いの見た目（chars.js の LOOKS の名前）：duel:start の { set, foe } から引く。ボスは set＝セット数。stages に look が無ければ null（元の姿）
+  S.kumiOf = (d) => { const def = S.current; if (!def || !d) return null; const st = d.set < def.sets.length ? def.sets[d.set] : { foes: [def.boss] }, f = st && st.foes[d.foe]; return (f && f.role) || null; };   // 雑魚の型の鍵（docs/139、chars.js の C.wear・setLook が読む）
   S.lookOf = (d) => { const def = S.current; if (!def || !d) return null; if (d.look) return d.look;   /* 交互の 2 人（docs/92）：残った方の見た目 */ const st = d.set < def.sets.length ? def.sets[d.set] : { foes: [def.boss] }, f = st && st.foes[d.foe]; return (f && f.look) || null; };
   S.max = Math.max(...Object.keys(DEFS).map(Number));
   // 高さの理（統括 2026-12-10、docs/137 §2.6.1・§6 ⑤）：世界の法則として全ステージで同じ。二人の足元の高さの差 dh（相手 − 主人公、R.terrain.dh()）が th 以上の時、

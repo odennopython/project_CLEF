@@ -207,8 +207,11 @@ const placeSets = (def) => { const PL = KT && !def.ring && !def.dojo && KT.PLACE
 // ───────────────────────── 勢い（docs/62 §3 の v002 の仕組みを移した。docs/78 §11） ─────────────────────────
 // 段 0..4＝鈍・研・冴・閃・凪。弾き・見切り・斬りの連続で溜まり、被弾で 1 段落ちる。変わるのは「世界の流れの速さ（R.cfg.tierSpeed）・音（audio.js が段を読む）・光と風」だけ。
 // **規則には触れない**（反応の窓・予兆の長さ・相手の技の間は段で変えない）。模擬の出来事を外から読むだけなので、makeSim の結果は勢いの有無で変わらない。
+// SP（docs/142）：段は次の戦いへ落とさず持ち越す（下がるのは被弾だけ）。とどめの 1 段は、とどめの画の後に流れが戻り出す拍で上げる。?spd=0 で前（とどめの瞬間に上げ、次の戦いの始めに 1 段落とす）
+const SPD = !(Q && Q.get('spd') === '0'); R.spdOn = SPD;
 const MOM = { parry: 8, perfect: 20, mikiri: 14, dodge: 4, stomp: 15, cut: 5, cutBig: 9, chainStep: 1.5, brk: 15, miss: 2, whiff: -8, deflected: -6, evaded: -4, block: 0, eblock: -1, mash: -4, hurtTo: 60, noDrop: 1.5, decayDelay: 3, decay: 3, upTo: 20,
   gain: [1.25, 0.9, 0.6, 0.33, 1], speed: [1, 1.15, 1.32, 1.52, 1.75], speedTau: 0.6, over: 1.25, overT: 0.3, carryMin: 1, names: ['鈍', '研', '冴', '閃', '凪'] };
+if (SPD) { MOM.speed = [1, 1.2, 1.42, 1.66, 1.92]; MOM.upAt = 0.64; MOM.upMax = 2.5; MOM.kz = { T: 0.6, k: 0.7 }; }   // SP：1 段の差を +15% → +20〜26% に（止めた 2 枚で読める大きさ。docs/142 §7）。段が上がる拍＝勝ちの拍から upAt 秒より後で、カメラが主人公の後ろへ戻り主人公が画に入った最初のコマ（speed_ui.js の ready）。upMax 秒で必ず。kz＝風乗りの間だけ世界の流れを最大 1.7 倍
 function makeMom(onTier) {
   const M = { mom: 0, tier: 0, idle: 0, noDropUntil: -9, t: 0, atDuel: 0, chain: 0, ms: { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, top: 0 } };
   const set = (n, up, carry) => { n = clamp(n, 0, 4); const prev = M.tier; if (n === prev) return; M.tier = n; M.idle = 0; if (!carry) { M.mom = up ? MOM.upTo : MOM.hurtTo; if (up) M.ms.ups++; else M.ms.downs++; } M.ms.top = Math.max(M.ms.top, n); if (onTier) onTier({ value: n, prev, up: !!up, carry: !!carry }); };
@@ -217,12 +220,13 @@ function makeMom(onTier) {
     case 'parry': add(MOM.parry); break; case 'perfect': add(MOM.perfect); break; case 'mikiri': add(MOM.mikiri); break; case 'dodge': add(MOM.dodge); break; case 'stomp': add(MOM.stomp); break; case 'miss': add(MOM.miss); break;
     case 'cut': M.chain = ev.rt - (M.cutAt || -9) < 1.2 ? Math.min(3, M.chain + 1) : 0; M.cutAt = ev.rt; add((ev.big ? MOM.cutBig : MOM.cut) + MOM.chainStep * M.chain); break;
     case 'break': add(MOM.brk); break;
-    case 'issen': if (M.tier < 4) set(M.tier + 1, true); else { M.mom = 100; M.idle = 0; } break;   // とどめ＝すぐ 1 段上がる
+    case 'issen': if (SPD) { if (M.tier < 4) { M.pend = true; M.mom = 0; } else { M.mom = 100; } M.idle = 0; break; } if (M.tier < 4) set(M.tier + 1, true); else { M.mom = 100; M.idle = 0; } break;   // とどめ＝1 段上がる。SP（docs/142）：上がるのは、とどめの画の後に流れが戻り出す拍（M.flush）。?spd=0 で前（すぐ上がる）
     case 'whiff': add(MOM.whiff); break; case 'deflected': add(MOM.deflected); break; case 'evaded': add(MOM.evaded); break; case 'block': add(MOM.block); break; case 'eblock': add(MOM.eblock); break;
     case 'touch': if (ev.spam) add(MOM.mash); break; case 'mash': add(MOM.mash); break;   // 連打の構えは勢いを削る
     case 'hit': if (M.t >= M.noDropUntil) { M.noDropUntil = M.t + MOM.noDrop; M.idle = 0; if (M.tier > 0) set(M.tier - 1, false); else M.mom *= 0.5; } break;   // 被弾＝1 段落ちる（1.5 秒は続けて落ちない）
-    case 'fightStart': if (ev.restart) { set(0, false, true); M.mom = 0; M.chain = 0; } else if (ev.ei > 0 && !ev.retry) { set(clamp(M.tier - 1, Math.min(MOM.carryMin, M.tier), 4), false, true); M.mom = Math.max(MOM.upTo, Math.min(M.mom, 60)); } else if (ev.retry) { set(Math.min(M.tier, M.atDuel), false, true); M.mom = MOM.upTo; } M.atDuel = M.tier; M.idle = 0; M.noDropUntil = -9; break;   // 次の戦いへは 1 段落として持ち越す（下限 1）。やり直しは、その戦いの始めの段まで
+    case 'fightStart': if (ev.restart || ev.retry) M.pend = M.hold = false; if (ev.restart) { set(0, false, true); M.mom = 0; M.chain = 0; } else if (ev.ei > 0 && !ev.retry) { if (M.pend && !M.hold) M.flush(); if (!SPD) set(clamp(M.tier - 1, Math.min(MOM.carryMin, M.tier), 4), false, true); M.mom = Math.max(MOM.upTo, Math.min(M.mom, 60)); } else if (ev.retry) { set(Math.min(M.tier, M.atDuel), false, true); M.mom = MOM.upTo; } M.atDuel = M.tier; M.idle = 0; M.noDropUntil = -9; break;   // 次の戦いへは 1 段落として持ち越す（下限 1）。やり直しは、その戦いの始めの段まで
     default: break; } };
+  M.flush = () => { M.hold = false; if (!M.pend) return; M.pend = false; if (M.tier < 4) set(M.tier + 1, true); };   // SP：とどめで決まった 1 段を、流れが戻り出す拍で上げる（次の戦いの始めに残っていても上げる）
   M.tick = (rdt, live) => { M.t += rdt; if (!live) return; M.ms.tierT[M.tier] += rdt; M.idle += rdt; if (M.idle > MOM.decayDelay && M.mom > 0) M.mom = Math.max(0, M.mom - MOM.decay * rdt); };
   return M;
 }
@@ -1409,7 +1413,7 @@ function newSim(start) {
   const S = makeSim({ fights: FIGHTS, restart: !!SG, heal: !!(SG && SG.rlHeal && !SG.ring), skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
-  { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
+  { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; L.upT = 0; L.upW = 0; L.kzT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
   L.bot = L.botKind ? makeBot(S, L.botKind, +(Q.get('seed') || 1)) : null;
   return S;
 }
@@ -1456,12 +1460,12 @@ function onEv(ev) {
     case 'issen': sfx('finisher'); bus('finisher:slash', { kill: ev.final }); break;
     case 'greed': sfx('rally'); break;
     case 'phase': bus('enemy:phase', {}); break;
-    case 'victory': { bus('finisher:resume', { kill: true }); const rd = FIGHTS[L.S.ei]; if (SG && rd && rd.lastOfSet) { if (R.wind && rd.windAfter != null) R.wind.set(rd.windAfter); bus('set:clear', { set: rd.set, of: rd.setN, boss: !!rd.boss, wind: rd.windAfter }); } break; }   // セットを倒した後の「間」で風を 1 段上げる（セットの途中の相手では上げない）
+    case 'victory': { bus('finisher:resume', { kill: true }); if (L.M && L.M.pend) { L.upT = 1; L.upW = 0; L.M.hold = true; }   /* SP：とどめの画（寄せ・回り込み）が明けて、主人公が画に戻った拍で段を上げる（下の Cm.update） */ const rd = FIGHTS[L.S.ei]; if (SG && rd && rd.lastOfSet) { if (R.wind && rd.windAfter != null) R.wind.set(rd.windAfter); bus('set:clear', { set: rd.set, of: rd.setN, boss: !!rd.boss, wind: rd.windAfter }); } break; }   // セットを倒した後の「間」で風を 1 段上げる（セットの途中の相手では上げない）
     case 'defeat': if (SG) SG.noteDeath(SG.n); ui('defeat', { onRetry: retry }); break;
     case 'teach': bus('teach', { kind: ev.kind }); if ((ev.kind === 'mawari' || ev.kind === 'kaze' || ev.kind === 'cut') && SG && SG.taught) SG.taught(ev.kind); break;   // 技の教え：一度出したら保存して二度と出さない
     case 'fightEnd': if (SG && SG.ring && ev.won && SG.RING && (ev.ei + 1) % SG.RING.per === 0) bus('ring:layer', { layer: (ev.ei + 1) / SG.RING.per }); break;   // 環：一つの層（5 戦）を越えた（輪が一度広がる。ui.js）
     case 'mawari': bus('skill', { name: 'mawari', side: ev.side }); break;
-    case 'kazenori': bus('skill', { name: 'kazenori' }); break;
+    case 'kazenori': bus('skill', { name: 'kazenori' }); if (SPD) L.kzT = MOM.kz.T; break;   // SP：風乗りは世界の流れも一瞬速く（板を蹴って加速した＝路面が流れる。模擬は変わらない）
     case 'teachWrong': bus('teach', { kind: ev.kind, wrong: true }); break;
     // 居合（docs/118）：構え・抜き・崩し切り・居合切り。絵と手応えは iai.js・clash.js が 'k' と下の名で拾う
     case 'iai': if (ev.on) sfx('koiguchi', { gain: 0.8 }); bus('iai', { on: ev.on, why: ev.why }); break;
@@ -1520,11 +1524,11 @@ Cm.update = (dt, rdt) => {
   if (S.events.length < L.ev) L.ev = Math.max(0, L.ev - 100);   // 模擬は出来事を 400 個で 100 個捨てる。旧はここで読む位置を末尾へ飛ばし、捨てた瞬間の出来事（斬れた・弾いた）を 1 つ落としていた
   while (L.ev < S.events.length) onEv(S.events[L.ev++]);
   // 勢い → 世界の流れ：段の流速（0.6 秒でなじむ）× 段が上がった瞬間の一時の過速（1.25 倍 0.3 秒。前半は保ち、後半で戻す）。docs/62 §3
-  { const M = L.M, live = L.mode === 'fight' && !S.fightOver && S.mode !== 'intro' && !S.hold; M.tick(rdt, live);
+  { const M = L.M, live = L.mode === 'fight' && !S.fightOver && S.mode !== 'intro' && !S.hold; if (L.upT > 0) { L.upW += rdt; const su = R.spdUi; if (L.upW >= MOM.upAt && (L.upW >= MOM.upMax || !su || !su.ready || su.ready())) { L.upT = 0; M.flush(); } } L.kzT = Math.max(0, (L.kzT || 0) - rdt); M.tick(rdt, live);
     const ts = (R.cfg && R.cfg.tierSpeed) || MOM.speed, tv = Q.has('nomom') ? 1 : ts[M.tier] || 1; L.tierSpd += (tv - L.tierSpd) * (1 - Math.exp(-rdt * 3 / MOM.speedTau)); L.ovT = Math.max(0, L.ovT - rdt);
     R.state.mom = M.mom; R.state.tier = M.tier; R.state.tierSpd = L.tierSpd;
     { const ms = S.M && S.M.speed && S.M.guard ? S.M.speed : 1; L.modSpd = (L.modSpd || 1) + (ms - (L.modSpd || 1)) * (1 - Math.exp(-rdt * 1.8)); }   // 追走（docs/92）：坂を下る間だけ世界の流れを速く
-    R.time.scale = S.scale; R.speedMul = (S.hold ? 0.3 : L.mode === 'over' ? 0.45 : 1) * L.tierSpd * L.modSpd * (L.ovT > 0 ? 1 + (MOM.over - 1) * Math.min(1, 2 * L.ovT / MOM.overT) : 1); }
+    R.time.scale = S.scale; R.speedMul = (S.hold ? 0.3 : L.mode === 'over' ? 0.45 : 1) * L.tierSpd * L.modSpd * (L.ovT > 0 ? 1 + (MOM.over - 1) * Math.min(1, 2 * L.ovT / MOM.overT) : 1) * (L.kzT > 0 ? 1 + MOM.kz.k * Math.min(1, (1 - L.kzT / MOM.kz.T) / 0.25, L.kzT / MOM.kz.T / 0.75) : 1); }
   sync();
 };
 Cm.sim = () => L.S; Cm.live = L; Cm.makeMom = makeMom;

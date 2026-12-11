@@ -127,15 +127,17 @@ export function makeSkSpeed(A, ride) {
     // どの画で効かせるか：次の相手へ滑り出す画（主人公の後ろから。相手の望遠＝cam.arr の間は触らない）は強く、戦いの間は弱く。決めの画（cine）・寄せの画・タイトル・負けでは 0
     const chase = md === 'arrive' && cam && !cam.arr,   /* 勝った後の画（cine）のまま滑り出す間も含む */ fight = !!S0 && !['title', 'intro', 'arrive', 'victory', 'falling', 'defeat'].includes(md) && cam && !cam.cine;
     const w = !SK.on('accel') || !cam ? 0 : (chase ? 1 : 0) * (0.4 + 0.6 * mot) * red;
-    const a = clamp(S.aRaw, -5, 9), tf = w * (a > 0 ? 1.25 * a : 0.7 * a), tl = w > 0 ? clamp(a, 0, 9) * (chase ? 0.075 : 0.04) * w : 0;   // 加速 +9 で画角 +11°（追う画）。戦いの間は 0（A-1 で段が上がる 0.3 秒に +3° を入れたが、並べないと分からず、統括の判定で外した。docs/121 A-2）
+    const a = clamp(S.aRaw, -5, 9); let tf = w * (a > 0 ? 1.25 * a : 0.7 * a); let tl = w > 0 ? clamp(a, 0, 9) * (chase ? 0.075 : 0.04) * w : 0;   // 加速 +9 で画角 +11°（追う画）。戦いの間は 0（A-1 で段が上がる 0.3 秒に +3° を入れたが、並べないと分からず、統括の判定で外した。docs/121 A-2）
+    let xo = null; if (SK.ext) { const x = SK.ext(rdt, md, mot * red); if (x) { xo = x.off || null; if (x.mute) { tf *= 1 - x.mute; tl *= 1 - x.mute; } tf += x.fov; tl += x.lag; } }   /* mute：SP の寄りの間は加速の層を止める（開きと寄りが打ち消し合った） */   // SP（docs/142、js/speed_ui.js）の口：段が上がる拍・風乗り・段が下がる時の画角とカメラの遅れを足す
     // 画が切り替わったコマ（元の画角が 1 コマで 5° より大きく跳んだ＝カット）は、その場で 0 に落として新しい画に足しを残さない（cam.js はこのコマを前の足しのまま置いているので、ここで引く）
     if (camera) { const base = camera.fov - S.fov; if (S.baseFov !== undefined && Math.abs(base - S.baseFov) > 5 && S.fov !== 0) { camera.fov = base; camera.updateProjectionMatrix(); S.fov = 0; S.lag = 0; } S.baseFov = base; }
     if (S.wasChase && !chase && cam && (cam.arr || cam.cine)) { S.fov = 0; S.lag = 0; } S.wasChase = chase;   // 相手の望遠の画・決めの画へ切り替わったコマで 0 に（他の担当の画に足しを残さない）
     S.fov += (tf - S.fov) * (1 - Math.exp(-rdt / (Math.abs(tf) > Math.abs(S.fov) ? 0.09 : 0.42)));   // 開く時は速く、戻る時はゆっくり＝追い付く感じ
-    S.lag += (tl - S.lag) * (1 - Math.exp(-rdt / (tl > S.lag ? 0.12 : 0.5)));
-    if (Math.abs(S.fov) < 1e-3) S.fov = 0; if (S.lag < 1e-4) S.lag = 0;
+    S.lag += (tl - S.lag) * (1 - Math.exp(-rdt / (Math.abs(tl) > Math.abs(S.lag) ? 0.12 : 0.5)));
+    if (Math.abs(S.fov) < 1e-3) S.fov = 0; if (Math.abs(S.lag) < 1e-4) S.lag = 0;
     SK.fovAdd = S.fov; SK.lag = S.lag;
-    if (S.lag > 0 && camera) { camera.getWorldDirection(_d); camera.position.addScaledVector(_d, -S.lag); camera.updateMatrixWorld(true); }   // cam.js が置いた後に、視線の向きへ少し引く（主人公が一瞬前へ出る）
+    if (xo && camera) { camera.position.x += xo[0]; camera.position.y += xo[1]; camera.position.z += xo[2]; camera.updateMatrixWorld(true); }   // SP：主人公へ向かう線の上を寄る（主人公の画の位置は変わらず大きくなる）
+    if (S.lag !== 0 && camera) {   /* SP：負＝視線の向きへ寄る（speed_ui.js の上がる拍） */ camera.getWorldDirection(_d); camera.position.addScaledVector(_d, -S.lag); camera.updateMatrixWorld(true); }   // cam.js が置いた後に、視線の向きへ少し引く（主人公が一瞬前へ出る）
   };
 
   // 影の帯（band）：昼のステージだけ。[濃さ, 間隔 m, 幅 m, 斜め]。S3＝欄干の柱と電柱、S2＝幟と提灯、S1＝提灯の列。夜（S4・S5）は日の影が無いので 0

@@ -63,6 +63,8 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uTanz: { value: 0 },   // 電柱の短冊（ステージ1、docs/100 §6.3）：倒したセットの数（なめらかに増える）。番号がこれより小さい短冊だけが色を持ち、風に揺れる（signs.js が書く）
   uLit: { value: 1 },   // ステージ2：提灯（kind 6）の灯る割合 0〜1（stage2.js。夕から宵へ一つずつ灯る）。他のステージでは使わない
   uSeam: { value: 1 },
+  uSpdBlur: { value: 0 },
+  uClothFold: { value: (typeof location !== 'undefined' && /[?&]clothfold=0/.test(location.search)) ? 0 : 1 },   // 近い布：1＝吊り元へ畳む（面ごと。docs/142 §8）、0＝前の網点の間引き   // SP（docs/142、speed_ui.js）：速さの段に比例した路面の流れ（寄った路面の細かい粒を進む向きへ引き伸ばす）。0＝前と同じ式
   uSkBand: { value: new THREE.Vector4(0, 4, 0.5, 0.3) }, uSkTell: { value: new THREE.Vector4(0, 0, 1.5, 0) }, uSkCon: { value: 0 },   // uSkTell：予兆から打ちの間、相手の位置（x・z）を中心に半径 z で帯を和らげる（w＝効き 0〜1）   // 質感 A の層 band（docs/121 A-5）：路面を横切る影の帯。x 濃さ（0＝無し＝元の見え方。正＝影の帯、負＝光の帯）、y 間隔 m、z 幅 m、w 斜めの度合い。sk_speed.js が毎コマ書く
   uTex: { value: (typeof location !== 'undefined' && /[?&]tex=0/.test(location.search)) ? 0 : 1 },   // 質感（docs/88・docs/78 §46）：路面・壁の粒度、樹冠の塊の明暗、輪郭線の太さ可変。既定 1。?tex=0 で前の見た目（比べる用）
   uTexLite: { value: 0 },   // 1：低画質。質感の式を軽くする（路面の細粒・補修跡・葉の塊の乱れを省く。main.js が画質の段で書く）
@@ -303,7 +305,7 @@ vec3 bendW(vec3 w){${TR_ON ? '\n  w.y += terrH(w.z + tAnc) - uTerrP.w;' : ''}
 // 風で揺れる物（ステージ1）：aSw＝(しなりの重み 0〜1, 種類×10＋位相, 横の位置 0〜1, 吊り元からの距離 m)。風の強さ uWindLvl が 0 なら動かない（凪）。
 //   風向き：海（道の先、−z）から坂の上（+z）へ、少し +x。画面に線や筋は出さない＝揺れは物の形だけで見せる（オーナー、docs/87 §1）
 export const GLSL_SWAY = /* glsl */`
-uniform float uWindLvl; uniform float uTime; uniform vec3 uWDir, uWDir4; uniform float uGust, uNagiT; uniform vec4 uNagi, uNagiPush; uniform float uTanz;
+uniform float uClothFold; uniform float uWindLvl; uniform float uTime; uniform vec3 uWDir, uWDir4; uniform float uGust, uNagiT; uniform vec4 uNagi, uNagiPush; uniform float uTanz;
 vec3 WDIR, W4;   // 風下の向き（wind_state.js の uWDir。合図が無ければ前の固定の向き (0.21, 0, 0.978)）
 vec3 swayCore(vec4 s, vec3 p, float t, float L);
 // 凪（docs/93 §7.3 P0-3）：二人の中ほどから半径 6m の球の中は、時計 uNagiT（止まっていく）で揺れを求める＝その時の形のまま空中で止まる。縁 4.5〜6.5m でなじませる。
@@ -388,7 +390,8 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   vUv = uv; vC = color.rgb; vE = aE;${TR_ON ? ' tAnc = aAnc;' : ''}
   vec4 w = modelMatrix * vec4(position, 1.0);
 #ifdef SWAY
-  w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
+  { vec3 w0 = w.xyz; w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
+    if (uClothFold > 0.5 && ((aSw.y >= 10.0 && aSw.y < 40.0) || (aSw.y >= 120.0 && aSw.y < 130.0))) { vec3 an = w0 + vec3(0.0, aSw.w, 0.0); float f = smoothstep(1.8, 3.4, length(an - cameraPosition)); w.xyz = mix(an, w.xyz, f); } }   // 近い布（幟・洗濯物・短冊）：カメラが吊り元の 3.4m 内へ来たら、面ごと吊り元の棒へ畳む（1.8m で消える）。網点で間引くと白い点の帯に見えた（docs/142 §8）
   vLeaf = (aSw.x > 0.0 && aSw.y >= 40.0 && aSw.y < 60.0) ? clamp((uWindLvl - 0.15) / 0.85, 0.0, 1.0) : 0.0;   // 木と草の葉のちらつき（下の FRAG）
 #endif
   vW = w.xyz;${TR_ON ? ' vTH = terrH(w.z + tAnc);' : ''}
@@ -399,7 +402,7 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
 
 const FRAG = /* glsl */`
 uniform sampler2D map; uniform sampler2D uDetail; uniform sampler2D uSkyTex; uniform sampler2D uSkyTex2; uniform sampler2D uNoise;
-uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite, uTanz;
+uniform vec3 uSunCol, uSkyCol, uGndCol, uWarmCol; uniform float uEmis, uDbg, uFlat, uTime, uDetailNear, uLit, uOut, uFlash, uTex, uTexLite, uTanz, uSpdBlur, uClothFold;
 uniform vec4 uS3W, uS3F;
 uniform vec3 uFxPos, uFxCol, uFxPos2, uFxCol2; uniform float uFxRad, uWorldSat, uWorldExpo;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;${TR_ON ? ' varying float vTH; uniform float uShadeH;' : ''}
@@ -557,6 +560,7 @@ void main(){
   vec3 an = abs(n); bool vert = an.y < 0.5; vec2 duv = an.y > 0.6 ? vW.xz : (an.x > an.z ? vW.zy : vW.xy);
   float dt = texture2D(uDetail, duv * 0.55).r; float dt2 = texture2D(uDetail, duv * 0.11 + 0.37).g;
   float fg = texture2D(uNoise, duv * 1.9).b * 0.5 + texture2D(uNoise, duv * 4.3 + 0.3).g * 0.5;      // 細かい粒（約1cm〜）
+  if (uSpdBlur > 0.0 && an.y > 0.6) { float bl = uSpdBlur * smoothstep(16.0, 4.0, length(vW - cameraPosition)); if (bl > 0.001) { for (int i = 1; i <= 3; i++) { vec2 o = vec2(0.0, bl * float(i)); fg += texture2D(uNoise, (duv + o) * 1.9).b * 0.5 + texture2D(uNoise, (duv + o) * 4.3 + 0.3).g * 0.5; } fg *= 0.25; } }   // SP（docs/142）：寄った地面の細かい粒を進む向き（z）へ 4 点でならす＝流れのぼかし。bl＝ずらしの幅 m（段に比例）
   float dk = uDetailNear > 0.5 ? smoothstep(25.0, 20.0, length(vW - cameraPosition)) : 1.0;   // 画質の段：25m より先は細部を描かない（docs/74 §4-2）
   if (uFlat < 0.5 && dk > 0.0) {
     vec3 alb0 = alb;
@@ -635,7 +639,7 @@ ${TR_ON ? '  sh *= 1.0 - smoothstep(uShadeH - 1.2, uShadeH + 1.2, vW.z + 0.45 * 
 #endif
 #ifdef SWAY
   float clothK = (vSw.y >= 10.0 && vSw.y < 40.0) || (vSw.y >= 120.0 && vSw.y < 130.0) ? 1.0 : 0.0;
-  if (clothK > 0.5) { float dc = length(vW - cameraPosition); if (dc < 3.2 && hash12(gl_FragCoord.xy) * 1.6 + 1.6 > dc) discard; }   // カメラに寄った布は消す（旗・シーツの中へカメラが入って画面が白くならない）   // 布（幟・洗濯物・短冊）：薄いので裏から日が透ける（逆光でも黒く沈まない）
+  if (clothK > 0.5 && uClothFold < 0.5) { float dc = length(vW - cameraPosition); if (dc < 3.2 && hash12(gl_FragCoord.xy) * 1.6 + 1.6 > dc) discard; }   // カメラに寄った布は消す（旗・シーツの中へカメラが入って画面が白くならない）   // 布（幟・洗濯物・短冊）：薄いので裏から日が透ける（逆光でも黒く沈まない）
   if (clothK > 0.5) lit = sh * (0.42 + 0.45 * smoothstep(-0.2, 0.6, abs(ndl)));
 #endif
   // 陰＝空の色（青紫）。太陽側を向く面は地平の桃色を拾う。下向きは路面の照り返し
