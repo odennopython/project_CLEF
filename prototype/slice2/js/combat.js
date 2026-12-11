@@ -212,7 +212,7 @@ const placeSets = (def) => { const PL = KT && !def.ring && !def.dojo && KT.PLACE
 const SPD = !(Q && Q.get('spd') === '0'); R.spdOn = SPD;
 const MOM = { parry: 8, perfect: 20, mikiri: 14, dodge: 4, stomp: 15, cut: 5, cutBig: 9, chainStep: 1.5, brk: 15, miss: 2, whiff: -8, deflected: -6, evaded: -4, block: 0, eblock: -1, mash: -4, hurtTo: 60, noDrop: 1.5, decayDelay: 3, decay: 3, upTo: 20,
   gain: [1.25, 0.9, 0.6, 0.33, 1], speed: [1, 1.15, 1.32, 1.52, 1.75], speedTau: 0.6, over: 1.25, overT: 0.3, carryMin: 1, names: ['鈍', '研', '冴', '閃', '凪'] };
-if (SPD) { MOM.speed = [1, 1.2, 1.42, 1.66, 1.92]; MOM.upAt = 0.64; MOM.upMax = 2.5; MOM.kz = { T: 0.6, k: 0.7 }; }   // SP：1 段の差を +15% → +20〜26% に（止めた 2 枚で読める大きさ。docs/142 §7）。段が上がる拍＝勝ちの拍から upAt 秒より後で、カメラが主人公の後ろへ戻り主人公が画に入った最初のコマ（speed_ui.js の ready）。upMax 秒で必ず。kz＝風乗りの間だけ世界の流れを最大 1.7 倍
+if (SPD) { MOM.overT = 0.6;   /* 過速の山を 0.6 秒に（段の速さが新しい値へなじみ終わる頃に山が明ける＝新しい段より下へ落ちない） */ MOM.speed = [1, 1.2, 1.42, 1.66, 1.92]; MOM.upAt = 0.64; MOM.upMax = 2.5; MOM.kz = { T: 0.6, k: 0.7 }; }   // SP：1 段の差を +15% → +20〜26% に（止めた 2 枚で読める大きさ。docs/142 §7）。段が上がる拍＝勝ちの拍から upAt 秒より後で、カメラが主人公の後ろへ戻り主人公が画に入った最初のコマ（speed_ui.js の ready）。upMax 秒で必ず。kz＝風乗りの間だけ世界の流れを最大 1.7 倍
 function makeMom(onTier) {
   const M = { mom: 0, tier: 0, idle: 0, noDropUntil: -9, t: 0, atDuel: 0, chain: 0, ms: { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, top: 0 } };
   const set = (n, up, carry) => { n = clamp(n, 0, 4); const prev = M.tier; if (n === prev) return; M.tier = n; M.idle = 0; if (!carry) { M.mom = up ? MOM.upTo : MOM.hurtTo; if (up) M.ms.ups++; else M.ms.downs++; } M.ms.top = Math.max(M.ms.top, n); if (onTier) onTier({ value: n, prev, up: !!up, carry: !!carry }); };
@@ -1537,7 +1537,7 @@ Cm.update = (dt, rdt) => {
     const ts = (R.cfg && R.cfg.tierSpeed) || MOM.speed, tv = Q.has('nomom') ? 1 : ts[M.tier] || 1; L.tierSpd += (tv - L.tierSpd) * (1 - Math.exp(-rdt * 3 / MOM.speedTau)); L.ovT = Math.max(0, L.ovT - rdt);
     R.state.mom = M.mom; R.state.tier = M.tier; R.state.tierSpd = L.tierSpd;
     { const ms = S.M && S.M.speed && S.M.guard ? S.M.speed : 1; L.modSpd = (L.modSpd || 1) + (ms - (L.modSpd || 1)) * (1 - Math.exp(-rdt * 1.8)); }   // 追走（docs/92）：坂を下る間だけ世界の流れを速く
-    R.time.scale = S.scale; R.speedMul = (S.hold ? 0.3 : L.mode === 'over' ? 0.45 : 1) * L.tierSpd * L.modSpd * (L.ovT > 0 ? 1 + (MOM.over - 1) * Math.min(1, 2 * L.ovT / MOM.overT) : 1) * (L.kzT > 0 ? 1 + MOM.kz.k * Math.min(1, (1 - L.kzT / MOM.kz.T) / 0.25, L.kzT / MOM.kz.T / 0.75) : 1); }
+    R.time.scale = S.scale; R.speedMul = (S.hold ? 0.3 : L.mode === 'over' ? 0.45 : 1) * L.tierSpd * L.modSpd * (L.ovT > 0 ? 1 + (MOM.over - 1) * (SPD ? Math.sin(Math.PI * (1 - L.ovT / MOM.overT)) : Math.min(1, 2 * L.ovT / MOM.overT)) : 1)   /* SP：過速は 0 から山なりに（前はその場で 1.25 倍へ跳び、0.3 秒後に新しい段の速さより下へ落ちてから戻った＝速さの段と往復。オーナー「速度超過時にぶれる」） */ * (L.kzT > 0 ? 1 + MOM.kz.k * Math.min(1, (1 - L.kzT / MOM.kz.T) / 0.25, L.kzT / MOM.kz.T / 0.75) : 1); }
   sync();
 };
 Cm.sim = () => L.S; Cm.live = L; Cm.makeMom = makeMom;
