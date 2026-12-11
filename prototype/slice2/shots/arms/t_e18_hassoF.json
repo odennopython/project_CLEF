@@ -1,0 +1,373 @@
+{
+ "name": "e18_hassoF",
+ "stage": "5",
+ "set": "6",
+ "foe": "1",
+ "t": {
+  "name": "hassoF",
+  "wpn": "",
+  "T": 1.37,
+  "rel": 1.14,
+  "S": 0.23,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 27.955631565933043,
+  "role": "mufu"
+ },
+ "rows": [
+  {
+   "gt": 27.972,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    110,
+    97091
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.49,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.072,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    99,
+    90453
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.49,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.172,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    100,
+    92178
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.5,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.272,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    100,
+    92178
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.5,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.372,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    100,
+    92170
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.5,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.472,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    100,
+    92174
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.5,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.572,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_over_t",
+   "edge": 0,
+   "info": [
+    100,
+    92174
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.672,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_pull",
+   "edge": 0,
+   "info": [
+    100,
+    92170
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.772,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_pull",
+   "edge": 0,
+   "info": [
+    101,
+    92252
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.872,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_pull",
+   "edge": 0,
+   "info": [
+    101,
+    92256
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 28.972,
+   "mode": "attack",
+   "act": "hassoF",
+   "res": "",
+   "anim": "rv_mu_pull",
+   "edge": 0,
+   "info": [
+    101,
+    92252
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 29.072,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    102,
+    92353
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 29.172,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    102,
+    92353
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 29.272,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    102,
+    92357
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 29.372,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    102,
+    92357
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 29.472,
+   "mode": "attack",
+   "act": "gyaku",
+   "res": "",
+   "anim": "rv_mu_gyaku_t",
+   "edge": 0,
+   "info": [
+    103,
+    94123
+   ],
+   "dz": 2.52,
+   "ex": 0.33,
+   "px": -0.34,
+   "hy": 0,
+   "cine": false,
+   "hsx": -0.51,
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  }
+ ],
+ "errs": []
+}
