@@ -88,9 +88,9 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
       idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6); } }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NT * 12), 3)); rg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4)); rg.setAttribute('aCorner', new THREE.BufferAttribute(corner, 2)); rg.setAttribute('aAnchor', new THREE.BufferAttribute(anchor, 4)); rg.setIndex(new THREE.BufferAttribute(idx, 1));
   const rainMat = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) }, uBox: { value: new THREE.Vector3(22, 14, 44) } }, U), transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+    uniforms: Object.assign({ uRes: { value: new THREE.Vector2(1280, 720) }, uBox: { value: new THREE.Vector3(22, 14, 44) }, uRideV: { value: 0 } }, U), transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
     vertexShader: /* glsl */`
-      attribute vec4 aSeed; attribute vec2 aCorner; attribute vec4 aAnchor; uniform float uTime; uniform float uWindLvl; uniform vec3 uWDir4; uniform vec4 uNagi, uNagiPush; uniform float uNagiT; uniform vec2 uRes; uniform vec3 uBox; uniform vec3 uSkyCol; uniform vec2 uWrap;
+      attribute vec4 aSeed; attribute vec2 aCorner; attribute vec4 aAnchor; uniform float uTime; uniform float uWindLvl; uniform vec3 uWDir4; uniform vec4 uNagi, uNagiPush; uniform float uNagiT; uniform vec2 uRes; uniform vec3 uBox; uniform vec3 uSkyCol; uniform vec2 uWrap; uniform float uRideV;
       varying vec3 vCol; varying float vA, vS, vT;
       ${GLSL_SKY}
       void main(){
@@ -110,7 +110,7 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
           vec3 an = aAnchor.xyz; if (uWrap.y > 0.0) an.z += uWrap.y * floor((cameraPosition.z + 30.0 - an.z) / uWrap.y);   // 縦切り：繰り返す区間へ折り返す（カメラの前の一区間に置く）
           a = step(tt, fallT); p = an - vec3(0.0, 4.9 * tt * tt, 0.0); vel = vec3(0.0, -9.8 * tt - 0.6, 0.0); wid = 0.0065;
         }
-        vec3 tail = p - vel * 0.040;    // シャッターの間に動く分＝筋の長さ
+        vec3 tail = p - (vel - normalize(vec3(fwd.x, 0.0, fwd.z) + 1e-4) * uRideV) * 0.040;    // シャッターの間に動く分＝筋の長さ。uRideV：主人公との相対の速さ（前から来る分。speed_ui.js が段で決める。?spd=0 では 0＝前と同じ）
         vec4 c0 = projectionMatrix * viewMatrix * vec4(p, 1.0), c1 = projectionMatrix * viewMatrix * vec4(tail, 1.0);
         a *= step(0.05, c0.w) * step(0.05, c1.w) * smoothstep(0.9, 2.2, c0.w);
         vec2 s0 = c0.xy / max(c0.w, 0.05) * uRes, s1 = c1.xy / max(c1.w, 0.05) * uRes; vec2 dir = normalize(s1 - s0 + vec2(1e-4)), nrm = vec2(-dir.y, dir.x);
