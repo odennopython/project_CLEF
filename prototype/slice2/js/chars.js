@@ -438,7 +438,7 @@ function attachLook(C, ctx) {
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }
       if (!props) { props = C.props = PROP_OF[K.props](ctx, K.sz); props.kind = pk; } props.reset(); props.head.visible = true; props.hy.visible = true; built = K.props; }
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
-    if (ty) { if (!kumi || kumi.key !== ty.key) { if (kumi) kumi.dispose(); kumi = C.kumi = buildKumi(C, ctx, ty); kVis(); } } else if (kumi) { kumi.dispose(); kumi = C.kumi = null; }
+    if (ty) { if (!kumi || kumi.key !== ty.key) { if (kumi) kumi.dispose(); kumi = C.kumi = buildKumi(C, ctx, ty); kVis(); } if (C._formOff) C.kumiForm(1); } else if (kumi) { kumi.dispose(); kumi = C.kumi = null; }
     C.kumiKey = ty ? ty.key : null;
     return pr;
   };
@@ -447,6 +447,7 @@ function attachLook(C, ctx) {
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
   let lastT = 0, lastN = '';
+  C.kumiForm = (n) => { const off = n === 2; if (kumi) kumi.off(off); if (C.poncho && C.poncho.group && (off || C._formOff)) C.poncho.group.visible = !off; C._formOff = off; };   // 主の第二形（EB）：上に羽織る物（型の部品の outer と合羽）を脱ぐ。1＝着る
   const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift()); if (kumi) kumi.near(C.camDist != null && C.camDist < 3.2 * (C.s || 1));   /* 近いカメラでは型の頭の部品を描かない（統括 2026-12-11：笠が画の端で大きな円盤） */
     if (built === 'banta') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, at = /^rv_tei_b[a-z]+_t$/.test(n) ? 0.3 : n === 'rv_tei_bintro' ? 0.52 : -1;   // 拍子木を打つ瞬間（rival_motion.js の CLAP.at）：音を付ける側が拾う
       if (at > 0 && n === lastN && lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('banta:clap', { name: n, t: at * d }); } lastN = n; lastT = t; }
