@@ -3,9 +3,9 @@
 const { open, launch } = require('./harness'), path = require('path'), { execFileSync } = require('child_process');
 (async () => { const FAR = +(process.argv[2] || 0), OUT = path.join(__dirname, '..', 'shots', 'arms'), files = [];
   for (const mv of ['mkoL', 'mkoR', 'mkfL', 'mkfR']) { const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=7&q=high&fresh&noteach&stage=7&set=11&ready=all`);
-    let ok = false; for (let k = 0; k < 300 && !ok; k++) ok = await p.evaluate(([mv, FAR]) => { const L = window.__slice; for (let i = 0; i < 6; i++) { L.tick(1 / 60, i === 5); const S = L.R.combat.sim(); if (!S || !S.E) continue;
+    let ok = false; for (let k = 0; k < 300 && !ok; k++) ok = await p.evaluate(([mv, FAR, AT]) => { const L = window.__slice; for (let i = 0; i < 6; i++) { L.tick(1 / 60, i === 5); const S = L.R.combat.sim(); if (!S || !S.E) continue;
         if (!S.E.__sg) { S.E.__sg = 1; for (const k2 of ['close', 'near', 'mid']) S.E[k2] = [[mv]]; S.E.far = [['approach']]; if (FAR) S.E.pref = FAR; }
-        if (S.e) S.e.B = Math.min(S.e.B, 30); const a = S.action; if (S.mode === 'attack' && a && a.name === mv && S.gt - a.t0 >= 0.25) return true; } return false; }, [mv, FAR]);
+        if (S.e) S.e.B = Math.min(S.e.B, 30); const a = S.action; if (S.mode === 'attack' && a && a.name === mv && S.gt - a.t0 >= AT) return true; } return false; }, [mv, FAR, +(process.env.AT || 0.25)]);
     const f = path.join(OUT, `_sig_${mv}.png`); await p.screenshot({ path: f }); files.push(f); console.log(mv, ok, errs.length); await b.close(); }
-  const nm = 'sig_four' + (FAR ? '_far' : '');
+  const nm = 'sig_four' + (FAR ? '_far' : '') + (process.env.AT ? '_at' + process.env.AT : '');
   execFileSync('python3', ['-c', `from PIL import Image\nims=[Image.open(f) for f in ${JSON.stringify(files)}]\nw,h=ims[0].size\nout=Image.new('RGB',(w*4+24,h),(20,20,30))\nfor i,im in enumerate(ims): out.paste(im,(i*(w+8),0))\nout.save('${OUT}/${nm}.png')`]); for (const f of files) require('fs').unlinkSync(f); })();
