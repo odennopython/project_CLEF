@@ -165,6 +165,13 @@
    "source": "Kenney"
   },
   {
+   "title": "bosskoto",
+   "author": "G_P",
+   "license": "CC0 1.0",
+   "url": "https://opengameart.org/content/bosskoto",
+   "source": "OpenGameArt"
+  },
+  {
    "title": "determination-anime-style-music",
    "author": "HydroGene",
    "license": "CC0 1.0",
@@ -3845,6 +3852,28 @@
     }
    ],
    "attribution_required": true
+  },
+  {
+   "file": "bgm/s7.m4a",
+   "kind": "bgm",
+   "bytes": 725693,
+   "processing": "ステージ7：14.79 秒（小節の頭）から 59.08 秒（4 小節の倍数＝ループの継ぎ目を小節の頭に）、終わり 0.03 秒をフェード、ラウドネス −16 LUFS（loudnorm、真のピーク −1.5dB）、16.5kHz 低域通過、AAC ステレオ 96kbps",
+   "sources": [
+    {
+     "source": "OpenGameArt",
+     "title": "bosskoto",
+     "author": "G_P",
+     "url": "https://opengameart.org/content/bosskoto",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-11",
+     "posted": "Tuesday, June 16, 2026 - 02:02",
+     "page_license_text": "License(s): CC0",
+     "key": "oga:bosskoto.mp3"
+    }
+   ],
+   "attribution_required": false
   },
   {
    "file": "bgm/boss.m4a",

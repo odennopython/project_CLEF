@@ -287,7 +287,7 @@ export function installFx2(o) {
       put(_q, _d.x * s, _d.y * s, _d.z * s, lf, col[0] * b, col[1] * b, col[2] * b, ray ? 0.003 : big ? rnd(0.019, 0.03) : rnd(0.006, 0.013)); }
     lastBurst = clock; parts.visible = true; };
   // 神器刀の属性の層（docs/132 §23、jfx.js）。?jfx=0 で切る
-  const JF = jfxOn() ? makeJfx({ group, ride, hero: o.hero, getEnemy: o.getEnemy, wet, put: (lp, vx, vy, vz, life, r, g, b, w) => { put(lp, vx, vy, vz, life, r, g, b, w); lastBurst = clock; parts.visible = true; } }) : null; X.jfx = JF; if (JF) X.stat.jf = JF.stat;
+  const JF = jfxOn() ? makeJfx({ group, ride, hero: o.hero, getEnemy: o.getEnemy, wet, shock: (p, a) => { if (o.post && o.post.shock) o.post.shock(p, a); }, put: (lp, vx, vy, vz, life, r, g, b, w) => { put(lp, vx, vy, vz, life, r, g, b, w); lastBurst = clock; parts.visible = true; } }) : null; X.jfx = JF; if (JF) X.stat.jf = JF.stat;
   const jA = () => { if (!JF || feelOff()) return null; const S = window.RIDE && window.RIDE.swords; return (S && S.eqId && ATTR[S.eqId()]) || null; };
   // 線に沿って散らす（とどめの裂け目から）
   const along = (a, b, n, col) => { for (let i = 0; i < n; i++) { const s = Math.pow(Math.random(), 1.0); _q.lerpVectors(a, b, 0.5 + (s - 0.5) * (Math.random() < 0.7 ? 0.35 : 1)); _d.set(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).normalize(); const sp = rnd(1.2, 5.5), big = Math.random() < 0.3;
@@ -322,7 +322,7 @@ export function installFx2(o) {
   const _pa = V(), _pb = V(), _dl = V();
   const pierceGo = (center, dir) => { _dl.copy(dir); _dl.y = 0; if (_dl.lengthSq() < 1e-6) _dl.set(1, 0, 0); _dl.normalize(); if (Math.random() < 0.5) _dl.negate(); _dl.y = -0.5; _dl.normalize();   // 袈裟（斜め下へ）に体を通る
     _pa.copy(center).addScaledVector(_dl, -2.6); _pb.copy(center).addScaledVector(_dl, 5.0); ride.worldToLocal(PI.a.copy(_pa)); ride.worldToLocal(PI.b.copy(_pb));
-    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++; const ja = JF ? jA() : null; PI.alt = ja === 'fire' || ja === 'wind'; PI.th = ja === 'thunder'; mL.uniforms.uGold.value.copy(PI.th ? GOLD_TH : GOLD0); if (PI.alt) pierce.visible = false;   /* 布都御魂：一閃を青白に寄せる */ if (ja) JF.kill(ja, PI.a, PI.b);   // 炎・風：金の一閃を属性の一閃に置き換える（画面の裂け目は残す）
+    mL.uniforms.uA.value.copy(PI.a); mL.uniforms.uB.value.copy(PI.b); mL.uniforms.uMid.value = 2.6 / 7.6; PI.on = true; PI.t = 0; PI.sparked = false; PI.sliced = false; PI.at = clock; pierce.visible = true; X.stat.pierce++; const ja = JF ? jA() : null; PI.alt = ja === 'fire' || ja === 'wind' || ja === 'thunder';   /* 雷も金の一閃の帯を隠し、jfx の折れた雷（killBolt）に任せる（青白の真っ直ぐな帯が、画を横切る直線に読めた。統括 2026-12-11） */ PI.th = ja === 'thunder'; mL.uniforms.uGold.value.copy(PI.th ? GOLD_TH : GOLD0); if (PI.alt) pierce.visible = false;   /* 布都御魂：一閃を青白に寄せる */ if (ja) JF.kill(ja, PI.a, PI.b);   // 炎・風：金の一閃を属性の一閃に置き換える（画面の裂け目は残す）
     if (PI.alt) {} else if (SP) SP.emit(center, _dl, 'kill', wet()); else burst(center, 60, [9.0, 8.6, 7.6], { speed: 16, life: 0.5 }); if (cam && cam.shakeBy) cam.shakeBy(0.1); };
   const pierceTick = (rdt) => { if (!PI.on) return; if (PI.alt) pierce.visible = false; PI.t += rdt; mL.uniforms.uT.value = PI.t; mL.uniforms.uG.value = fx.gain;
     if (!PI.sliced) { PI.sliced = true; if (SLV && o.post && o.post.slice) { const mk = cam && cam.motK ? cam.motK('shake') : 1, P = SLICE[SLV], mm = mk <= 0 ? 0.25 : mk < 1 ? 0.45 : 1;   // 揺れを抑える設定ではずれを小さく

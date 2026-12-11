@@ -234,3 +234,17 @@ html.u3 body .kz-fg .rt5:has(div:nth-child(4)){padding-right:0;justify-content:s
 html.u3 body .kz-fg .rates:has(.rt5 div:nth-child(4)) .more{position:relative;right:auto;bottom:auto;display:flex;width:max-content;margin:8px 0 0 auto;min-height:40px}
 /* 店（注記が上に無い形＝アプリ版・開発者モード）：1 行目の値段が右上の縦の見出しに重なっていた。見出しの下まで下げる */
 html.u4 body .mt-shop .have:has(+ .packs){margin-bottom:108px}
+/* 復活の札を手に入れた（docs/01 2026-12-11）：玉鋼が数え終わった後、札が上から降りて灯る。輪が一度だけ広がる（点滅しない） */
+.mt-res .mt-cont{position:relative;display:flex;align-items:center;gap:10px;margin-top:16px;padding:8px 2px 0;opacity:0;transform:translateY(-22px) scale(1.25);color:#ffb070}
+.mt-res .mt-cont .ci{position:relative;display:inline-flex;width:34px;height:34px}
+.mt-res .mt-cont .ci svg{width:100%;height:100%}
+.mt-res .mt-cont .cl{font-family:var(--f-got);font-size:14px;letter-spacing:.06em;color:var(--t1)}
+.mt-res .mt-cont .num{font-family:var(--f-sys);font-size:20px;font-weight:600;color:#ffb070}
+.mt-res .mt-cont .cr{position:absolute;left:19px;top:25px;width:34px;height:34px;margin:-17px 0 0 -17px;border:1.5px solid rgba(255,176,112,.85);border-radius:50%;opacity:0;pointer-events:none}
+.mt-res .mt-cont.on{animation:mtContIn 620ms var(--e-out,cubic-bezier(.2,.8,.2,1)) forwards}
+.mt-res .mt-cont.on .ci{animation:mtContGlow 1200ms ease-out 380ms 1 both}
+.mt-res .mt-cont.on .cr{animation:mtContRing 900ms ease-out 420ms 1 both}
+@keyframes mtContIn{0%{opacity:0;transform:translateY(-22px) scale(1.25)}60%{opacity:1;transform:translateY(2px) scale(.98)}100%{opacity:1;transform:none}}
+@keyframes mtContGlow{0%{filter:drop-shadow(0 0 0 rgba(255,176,112,0))}35%{filter:drop-shadow(0 0 10px rgba(255,176,112,.95))}100%{filter:drop-shadow(0 0 3px rgba(255,176,112,.45))}}
+@keyframes mtContRing{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(2.4)}}
+@media (prefers-reduced-motion:reduce){.mt-res .mt-cont.on{animation:none;opacity:1;transform:none}.mt-res .mt-cont.on .cr{animation:none}}

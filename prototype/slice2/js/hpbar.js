@@ -54,7 +54,7 @@
   function gather(S) {   // [人物, 割合, 種別（hero＝命／foe・wait＝構え）, 残りの形の数]
     const out = [], L = window.__slice; if (!S || !L) return out;
     const md = S.mode, dead = md === 'falling' || md === 'victory';
-    if (md !== 'defeat') out.push([L.hero, 1 - (S.p.P || 0) / 100, 'hero', 0]);
+    if (md !== 'defeat') out.push([L.hero, 1 - (S.p.P || 0) / 100, 'hero', R.combat && R.combat.lifeLeft ? R.combat.lifeLeft() : 0]);   // 命 ＋1 の残り（右に小さな菱形）
     const cOf = R.char && R.char.charOf, ei = S.actEi ? S.actEi() : S.ei, e = (cOf && cOf(ei)) || L.enemy;
     if (!dead && md !== 'defeat' && e && e !== L.hero) { const ph = S.E && S.E.phases > 1 ? S.E.phases : 1, p = Math.min(ph, S.phase || 1); out.push([e, md === 'broken' ? 0 : 1 - (S.e.B || 0) / 100, 'foe', ph - p]); }   // 崩れの間は空（とどめの機）
     if (S.waiters && cOf && md !== 'defeat') for (const w of S.waiters()) { const c = cOf(w.ei); if (!c || c === e || c === L.hero) continue; const ph = w.E && w.E.phases > 1 ? w.E.phases : 1; out.push([c, 1 - (w.B || 0) / 100, 'wait', ph - 1]); }
@@ -70,7 +70,7 @@
     // 移ろい（描かないコマも進める）
     for (const [c, v0, kind, marks] of list) {
       const v = Math.max(0, Math.min(1, v0)); let E = ent.get(c); if (!E) { E = { v, d: v, lag: v, holdT: 0, a: 0, hot: 0, lowA: 0, pt: 0, sl: new T.Vector3(), init: false }; ent.set(c, E); }
-      E.kind = kind; E.marks = marks || 0; const kam = kind !== 'hero';
+      E.kind = kind; if (kind === 'hero' && (marks || 0) < (E.marks || 0)) E.shat = { t: 0 }; if (E.shat && (E.shat.t += rdt) > 0.5) E.shat = null; E.marks = marks || 0; const kam = kind !== 'hero';   // 命 ＋1 を使った：菱形が割れて飛ぶ（0.5 秒）
       if (v < E.v - 1e-4) E.holdT = K.hold;   // 減った瞬間：帯を残す
       E.v = v;
       if (v <= E.d || !kam) E.d = v; else E.d = Math.min(v, E.d + (v - E.d) * (1 - Math.exp(-rdt / K.rise)) + 0.02 * rdt);   // 構えの張り直し（崩れの終わり B 100→62・時間での戻り）は中から張り直すのが見える。減る時と命はその場
@@ -116,6 +116,11 @@
         if (xv > 0) { let rgb = K.paper;   // 残り（生成り。崖っぷちは珊瑚色で脈打つ：位相は入った時から、sin で 1Hz、明るさ 1±0.25）
           if (E.lowA > 0.004) { const pul = 1 + K.lowAmp * Math.sin(2 * Math.PI * K.lowHz * E.pt) * E.lowA, cr = K.lowCoral.split(',').map(Number); rgb = PAPER.map((p0, i) => Math.min(255, Math.round((p0 + (cr[i] * K.lowK - p0) * E.lowA) * pul))).join(','); E.pulse = pul; } else E.pulse = 1;
           g.fillStyle = `rgba(${rgb},${(0.96 * a).toFixed(3)})`; g.fillRect(X, Y, xv, Hd); }
+        for (let m = 0; m < E.marks; m++) { const q = Math.max(3, Math.round(Hd * 0.95)), gap = Math.max(3, Math.round(3 * dpr)), cx = X + Wd + b + gap + q + m * (2 * q + 2 * b + gap), cy = Y + Hd / 2;   // 命 ＋1：帯の右に小さな菱形（縁つき）。数字は出さない。残りの形の四角（相手）と形で分ける
+          const dia = (r) => { g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.fill(); };
+          g.fillStyle = `rgba(${K.ink},${(K.inkA * a).toFixed(3)})`; dia(q + b * 1.5); g.fillStyle = `rgba(${K.paper},${(0.96 * a).toFixed(3)})`; dia(q); }
+        if (E.shat) { const q = Math.max(3, Math.round(Hd * 0.95)), gap = Math.max(3, Math.round(3 * dpr)), cx = X + Wd + b + gap + q, cy = Y + Hd / 2, u = E.shat.t / 0.5, d = (2 + 14 * (1 - Math.pow(1 - u, 2))) * dpr, al = (1 - u) * a;   // 割れた菱形：4 つの欠けが斜めに飛んで薄れる
+          g.fillStyle = `rgba(${K.paper},${al.toFixed(3)})`; for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) { const px = cx + sx * d, py = cy + sy * d * 0.8; g.beginPath(); g.moveTo(px, py - sy * q * 0.9); g.lineTo(px + sx * q * 0.9, py); g.lineTo(px, py); g.closePath(); g.fill(); } }
       }
       n++; HB.list.push({ role: hero ? 'hero' : 'foe', kind: E.kind, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), v: +E.v.toFixed(3), d: +E.d.toFixed(3), lag: +E.lag.toFixed(3), hot: +E.hot.toFixed(2), low: +E.lowA.toFixed(2), pulse: +(E.pulse || 1).toFixed(3), marks: E.marks, a: +a.toFixed(2) });
     }

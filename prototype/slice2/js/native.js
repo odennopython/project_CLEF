@@ -118,7 +118,7 @@ const _rgb = (h, s, v, out) => { const f = (n) => { const k = (n + h * 6) % 6; r
 // 見た目（chars.js の LOOKS）を、役の染めに重ねる：cloth＝[色相の回転, 彩度×, 明度×]（基準の色相は役の上着の色）、dark＝下衣の色×、hair＝[暗い色, 明るい色]、skin＝肌×
 export function applyDye(NU, role, K, sp) {   // sp：装いの組（wear.js）。あれば上衣・下衣・靴の染めは組の下の服の色。返り値：その人の色（見た目の差分の服の色。合羽の差し色に使う）
   if (sp) { NU.uNlDyeT.value.set(sp.suit[0]); NU.uNlDyeB.value.set(sp.suit[1]); NU.uNlWear3.value.set(sp.suit[2]); NU.uNlDyeS.value.set(sp.shoe); NU.uNlDyeW.value.set(1, 1, 0.92); NU.uNlDyeL.value.set(0, 0, 0); }
-  const D = DYES[role]; if (!D) return null;
+  const D = DYES[role]; if (!D) { if (K && K.hair && K.kumi) { const [h, s, v] = _hsv(new THREE.Color(...K.hair[1])); NU.uNlHair.value.set(h - 0.05, Math.max(0.05, s / 0.55), Math.max(0.3, v / 0.35)); NU.uNlHairW.value = 1; } return null; }   // 得物の役の体（EB）は染めの表に無い：雑魚の型（K.kumi）の時だけ髪を染める（docs/139 §12。?looks=0 は今のまま）
   const top = D.top.clone(), w = D.w.slice();
   if (K && K.cloth && (K.cloth[0] || K.cloth[1] !== 1 || K.cloth[2] !== 1)) { const [h, s, v] = _hsv(D.top); _rgb((h + K.cloth[0] + (K.key && role !== 'neko' ? K.key : 0) + 1) % 1, Math.min(1, s * K.cloth[1]), Math.min(1.2, v * K.cloth[2]), top); }
   if (!sp) { NU.uNlDyeT.value.copy(top); NU.uNlDyeB.value.copy(D.bot); if (K && K.dark) NU.uNlDyeB.value.multiply(new THREE.Color(...K.dark.map((x) => Math.min(x, 3))));
@@ -357,9 +357,9 @@ export async function buildNative(vrm, rr, rig, o) {
   lights(rr);
   let tris = 0, draws = 0; vrm.scene.traverse((x) => { if (!x.isSkinnedMesh || !x.visible) return; const n = x.geometry.index.count / 3, k = Array.isArray(x.material) ? x.material.length : 1; tris += n * k; draws += k; });
   const parts = []; vrm.scene.traverse((x) => { if (x.isSkinnedMesh) parts.push(x); });
-  let mirrored = false, lodFar = false, standing = false, liteOn = false;   // liteOn：輪郭の線と目・眉を描かない（迎えの間の倒れた体。束ねた代役で描くと、横たわった袴が黒い布の塊に見えた。docs/78 §66）
+  let mirrored = false, lodFar = false, standing = false, liteOn = false, gearOffOn = false;   // gearOffOn：型が得物を持ち替える時（S7 の主の杖、EB の arms.js）に、体の得物（猫足の逆手の二刀）を描かない   // liteOn：輪郭の線と目・眉を描かない（迎えの間の倒れた体。束ねた代役で描くと、横たわった袴が黒い布の塊に見えた。docs/78 §66）
   const gearLine = gear.meshes[1], gearMesh = gear.meshes[0];
-  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm && !liteOn; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !liteOn && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))) && !(liteOn && /EyeWhite|EyeIris|FaceEyeline|FaceBrow/.test(x.material.name || '')); } };
+  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm && !liteOn; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !liteOn && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))) && !(liteOn && /EyeWhite|EyeIris|FaceEyeline|FaceBrow/.test(x.material.name || '')); } if (gearOffOn) { if (gearMesh) gearMesh.visible = false; if (gearLine) gearLine.visible = false; for (const x of parts) if (/^gear/.test((x.material && x.material.name) || '')) x.visible = false; } };   // 得物は束ねの代役（_nlProxy の gear）にも入っている
   const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, standTris: standM ? standM.geometry.index.count / 3 : 0, standMs: standM ? standM.userData.ms : 0, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
   // 代役（映り込み・囲みの待ち手）の合羽：組が替わるたびに、位置（裾の長さ・頭巾）と色を写し直す
   const wearLook = (pc) => { if (capeV0 < 0) return; const P = pc.proxyPos(false), A = mirM.geometry.attributes.position; A.array.set(P, capeV0 * 3); A.needsUpdate = true;
@@ -381,6 +381,7 @@ export async function buildNative(vrm, rr, rig, o) {
     if (capeV0 >= 0) wearLook(pc); else dyeMirror(mirM, NU); setMode(); return capeV0 >= 0; };
   return {
     info, meshes: gear.meshes, NU, mats, tex: tx.tex, wearProxy, wearLook,
+    gearOff: (on) => { if (gearOffOn === !!on) return; gearOffOn = !!on; setMode(); },
     setLook: (K, spec) => { const c = applyDye(NU, role, K, WOK ? spec || sp : null); dyeMirror(mirM, NU); return c; },   // 返り値：その人の色（合羽の差し色）
     wear: WOK ? gear.info.wear : null, wearSpec: sp,
     tick: (C) => { NU.uNlRim.value = C.rim || 0; syncLights(); },

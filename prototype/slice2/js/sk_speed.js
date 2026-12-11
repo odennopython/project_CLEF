@@ -72,10 +72,14 @@ export function makeSkSpeed(A, ride) {
   }, MIX));
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 14; pts.name = 'sk_wake'; A.group.add(pts);
   let cur = NG, sd = 12091; const rnd = (a, b) => a + ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * (b - a);   // 自前の乱数（撮り直しで同じ画になる。模擬の乱数は触らない）
-  const spawn = (x, z, v, wet, k) => { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; p.on = true; p.age = 0; p.gr = false; p.x = x + rnd(-0.07, 0.07); p.y = 0.04; p.z = z + rnd(-0.05, 0.1);
+  const spawn = (x, z, v, wet, k) => { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; p.on = true; p.age = 0; p.gr = false; p.nq = false; p.x = x + rnd(-0.07, 0.07); p.y = 0.04; p.z = z + rnd(-0.05, 0.1);
     if (rnd(0, 1) < wet * 0.7) { p.kind = 0; p.vx = rnd(-1.1, 1.1); p.vy = rnd(0.6, 2.3) + 0.1 * v; p.vz = v * rnd(0.2, 0.85); p.life = rnd(0.3, 0.6); p.size = rnd(0.022, 0.045) * k * SZW; p.a = rnd(0.5, 1.1) * BRW * (1 + 0.8 * tierK()); }   // SP：しぶきは段で明るく（夜の雨で量だけでは読めなかった）   // しぶきの粒（小さく多く。大きいと玉に見えた＝撮って確認）
-    else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = (mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.2 : 1) : rnd(0.09, 0.15) * (STAGE3 ? 0.45 : 1)) * (1 + DUSTK * tierK()); }   /* S3 の暗い路面では、土ぼこりが薄い丸の列に見えた（A-5 の撮りで確認）＝半分以下に */   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
+    else { const mist = wet > 0.3, sp = !!R.spdOn && !mist; p.kind = 1; p.f3 = sp; if (sp) p.x += rnd(-0.23, 0.23); p.vx = sp ? rnd(-1.1, 1.1) : rnd(-0.4, 0.4);   /* SP（docs/142 §24）：乾いた土ぼこりは横へ広く散る（真後ろのカメラで縦一列の点線に見えた） */ p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = p.f3 ? rnd(0.3, 0.55) : rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = (mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.2 : 1) : rnd(0.09, 0.15) * (STAGE3 ? 0.45 : 1)) * (1 + DUSTK * tierK()); }   /* S3 の暗い路面では、土ぼこりが薄い丸の列に見えた（A-5 の撮りで確認）＝半分以下に */   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
     S.stat.emit++; };
+  // 風の刀（叢雲、jfx.js）の口：刃の向きへ土ぼこりの塊を吹き上げる（色の付いた線の代わりに、風に動かされる物で風を見せる。統括 2026-12-11）。x・y・z は乗り物の座標
+  SK.puff = (x, y, z, dx, dz, n, sp) => { for (let i = 0; i < n; i++) { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; const s = sp * rnd(0.45, 1.1);
+    p.on = true; p.age = 0; p.gr = false; p.nq = true; p.kind = 1; p.x = x + rnd(-0.25, 0.25); p.y = y + rnd(0.0, 0.25); p.z = z + rnd(-0.25, 0.25); p.vx = dx * s + rnd(-0.6, 0.6); p.vy = rnd(0.4, 1.4); p.vz = dz * s + rnd(-0.6, 0.6);
+    p.life = rnd(0.6, 1.0); p.size = rnd(0.3, 0.55); p.a = rnd(0.42, 0.6); S.stat.emit++; } };
   const acc = { h: 0, e: 0 };
   let dustSet = false; const tierK = () => { const sp = R.spdUi && R.spdUi.sway; if (sp && !dustSet && COLD_SP) { dustSet = true; m.uniforms.uD.value.setRGB(...COLD_SP); } return sp ? sp() : 0; };   // SP（docs/142 §13）：速さの段（0〜1）。しぶき・土ぼこりと舞う落ち葉を段で増やす。?spd=0 では 0＝前と同じ
   // 大きい瞬間（斬り・とどめ・崩し切り・居合切り）の後の 1.5 秒は、しぶきを 1/4 に、葉は舞い上げない（その間は刃の光が主役。隠れ率の上限を守る。docs/121 A-4）
@@ -84,6 +88,8 @@ export function makeSkSpeed(A, ride) {
     if (!c || !c.root || !c.root.visible || c.disposed) return; const X = c.ext || {}, air = (X.jy || 0) > 0.04 || !!X.flip; if (air || v < 1.5) return;
     const rate = (wet > 0.3 ? 30 + 58 * wet : 26) * Math.pow(v / 7, 1.6) * k * (1 + 0.12 * clamp(S.aRaw, 0, 9)) * (S.quiet > 0 ? 0.25 : 1) * (1 + 2.2 * tierK());   // 加速の間は多く上がる（蹴り出し・段が上がった瞬間）   // 1 秒あたりの粒。速いほど多い
     acc[key] += rate * rdt;   // 出る所は板の下（車輪のあたり）。飛ぶ向きは板の向きに依らず、路面の流れる向き（後ろ）
+    if (R.spdOn) { let n = Math.floor(acc[key]); acc[key] -= n; const fr = n; n = 0; for (let i = 0; i < fr; i++) if (rnd(0, 1) < 0.72) n += rnd(0, 1) < 0.4 ? 2 : 1;   /* SP（docs/142 §24）：出す間隔をそろえない（溜めて 1 ずつ出すと等間隔の点線になった）。平均はほぼ同じ（0.72×1.4≈1） */
+      for (let i = 0; i < n; i++) spawn(c.root.position.x + rnd(-0.12, 0.12), c.root.position.z + rnd(-0.1, 0.45), v, wet, (key === 'h' ? 1 : 0.9) * (1 + 0.7 * tierK())); return; }
     while (acc[key] >= 1) { acc[key] -= 1; spawn(c.root.position.x + rnd(-0.12, 0.12), c.root.position.z + rnd(0, 0.3), v, wet, (key === 'h' ? 1 : 0.9) * (1 + 0.7 * tierK())); } };
   // 路面の細かい物の毎コマ：路面と一緒に後ろへ流し、後ろへ抜けたら先へ置き直す。乗り手の板の近くでは舞い上げる
   let bitsInit = false;
@@ -117,8 +123,8 @@ export function makeSkSpeed(A, ride) {
       const u = p.age / p.life; let a;
       if (p.kind === 0) { if (!p.gr) { p.vy -= 9.8 * rdt; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; if (p.y <= 0.02) { p.y = 0.02; p.gr = true; p.life = Math.min(p.life, p.age + 0.16); } } else p.z += v * rdt;   // 落ちた粒は路面と一緒に後ろへ
         a = p.a * (1 - u * u); }
-      else { const kd = 1 - Math.exp(-rdt * 5); p.vz += (v * 0.9 - p.vz) * kd; p.vx *= 1 - kd * 0.6; p.vy *= 1 - kd * 0.5; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; a = p.a * Math.min(1, u * 8) * (1 - u) * (1 - u); }
-      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.kind ? p.size * (1 + 1.6 * u) : p.size; dat[k4 + 1] = a * qk; dat[k4 + 2] = p.kind; n++; }
+      else { const kd = 1 - Math.exp(-rdt * 5); p.vz += (v * 0.9 - p.vz) * kd; p.vx *= 1 - kd * 0.6; p.vy *= 1 - kd * 0.5; p.x += p.vx * rdt; p.y += p.vy * rdt; p.z += p.vz * rdt; a = p.a * Math.min(1, u * 8) * (1 - u) * (1 - u) * (p.f3 ? 1 - u : 1); }   // SP：早く薄れる（(1−u)³。画の下端まで残らない）
+      pos[k3] = p.x; pos[k3 + 1] = p.y; pos[k3 + 2] = p.z - gz; dat[k4] = p.kind ? p.size * (1 + 1.6 * u) : p.size; dat[k4 + 1] = a * (p.nq ? 1 : qk); dat[k4 + 2] = p.kind; n++; }
     g.attributes.position.needsUpdate = g.attributes.aD.needsUpdate = true; pts.visible = n > 0 || S.stat.bits > 0; S.stat.wake = n; };
 
   // ── 加速・減速の画（accel）──

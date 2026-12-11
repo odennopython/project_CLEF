@@ -242,6 +242,18 @@ export function makePresent(o) {
         if (ev.final && cam.closing && S.ei >= Cm.CFG.rounds.length - 1 && !(R.stages && R.stages.ring)) cam.closing(S);   // ステージの最後の相手：落車の画の後に締めの画（§49、docs/89 F-3）   // 残心 → 落車の画（docs/78 §28）。置き場は §49 の選び方
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
+      // 命 ＋1（docs/01 2026-12-11、docs/134 §9）：文字なしで「倒れる → 止まる → 輪 → 満ちる → 起きて走る」と読めるように 3 段で見せる（時間は combat.js の REV）。
+      //   revive：倒れかけの姿（斬られて背が弧になる k_cut_*）で 0.3 倍に止まり、色が抜ける。受けの火花（×の光・金の火花）は使わない。
+      //   reviveRise：足元に地に沿う白青の円が 2 重に広がり（RVR）、刃に光が走り（swords.suji）、体の縁が灯る。頭上の体力のバーは combat.js が空から満たす。
+      //   reviveUp：板の上の構えへ戻り、白い板の軌跡を引いて走る
+      case 'revive': { hplay('k_struck', { dur: 0.24 }); if (hero.setExpression) hero.setExpression('hurt'); if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8);
+        cam.shakeBy(0.05); if (R.home && R.home.haptic) R.home.haptic('heavy'); break; }
+      case 'reviveRise': { const hp = local(P.x, 0.02, P.z), c = hero.chest(V());
+        rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); hero.rimT = 1; PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
+        fx.lightAt(c, RVC, 0.7, 0.8); fx.motes(local(P.x, 0.3, P.z), 16, COL.white, 0.6); FE.rays(0.4, 0); cam.fovPunch(2.5);
+        if (R.audio && R.audio.sfx) { try { R.audio.sfx('glint', { gain: 1.3 }); setTimeout(() => { try { R.audio.sfx('tier_up', { gain: 1.0 }); } catch (er) { /* */ } }, 200); } catch (er) { /* 無音でも進む */ } }
+        if (R.home && R.home.haptic) R.home.haptic('medium'); break; }
+      case 'reviveUp': hplay('ready'); fx.boardTrail(hero, COL.white, 0.6, 1.1); break;
       case 'defeat': startDown(S); if (FE.flowDip) FE.flowDip(0.2, 1.2, 0.9); break;   // 負け：街の流れも 0.2 倍へ（二人だけでなく世界の時間が落ちる。docs/100 §5）
       case 'dodgeStart': { const hp = local(P.x, 0.03, P.z); fx.splash(hp, 12, 1.1); break; }
       case 'backStart': break;
@@ -390,6 +402,13 @@ export function makePresent(o) {
   //   投げ出された所から起こして、板の上の構え（ready）へ戻す。負けの画の狙い（cam.loseAim）も外す。倒れていなければ何もしない（false）
   R.heroUp = () => { if (!PR.down) return false; PR.down = null; PR.flip = null; PR.trick = null; PR.h.init = false; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset();
     if (hero.setExpression) hero.setExpression(''); if (cam.setLoseAim) cam.setLoseAim(null); return true; };
+  // 起き上がりの輪（RVR）：地に沿う白青の円が広がって薄れる。受けの火花・×の光とは形（平たい円）と色（白青）で分ける。乗り物の座標に置く（道と一緒に流れない）
+  const RVC = new THREE.Color(2.4, 3.0, 3.6), RVR = [];
+  const rvRing = (lp, delay) => { let r = RVR.find((x) => !x.on); if (!r) { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 72), new THREE.MeshBasicMaterial({ color: RVC, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = 21; m.frustumCulled = false; m.visible = false; ride.add(m); r = { m, on: false }; RVR.push(r); }
+    r.on = true; r.t = -delay; r.m.position.copy(lp); r.m.scale.setScalar(0.3); };
+  const rvTick = (rdt) => { for (const r of RVR) { if (!r.on) continue; r.t += rdt; const u = r.t / 0.85; if (u < 0) { r.m.visible = false; continue; } if (u >= 1) { r.on = false; r.m.visible = false; continue; }
+    const e = 1 - Math.pow(1 - u, 3); r.m.visible = true; r.m.scale.setScalar(0.3 + 3.1 * e); r.m.material.opacity = 0.95 * (1 - u) * Math.min(1, u * 8); } };
   function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; PR.trick = null; hplay('k_cut_' + h.anim, { dur: 0.3 }); hero.setExpression && hero.setExpression('hurt'); }
   const _dax = V(), _dv = V();
   function downTick(S, rdt) {
@@ -434,6 +453,7 @@ export function makePresent(o) {
   function momentumFx(S, rdt) {
     const tier = R.state.tier || 0, spd = R.state.tierSpd || 1; if (fov0 === null) fov0 = K.camFov;
     if (!cam.ovr) K.camFov += (fov0 + (R.spdOn ? 2.0 : 1.3) * tier - K.camFov) * (1 - Math.exp(-rdt * 2));
+    rvTick(rdt);
     if (PR.tierUpT > 0) { PR.tierUpT -= rdt; if (hero.rimT > 0 && PR.tierUpT <= 0) hero.rimT = 0; }
     if (!R.spdOn && tier > 0 && S.mode !== 'victory' && S.mode !== 'defeat' && !S.hold) { PR.wheelAcc = (PR.wheelAcc || 0) + rdt * (4 + 9 * tier) * S.scale; while (PR.wheelAcc >= 1) { PR.wheelAcc -= 1; fx.streak(local(S.p.x, 0.03, S.p.z), V(0, 0.15, 3.5 + 2.2 * tier), COL.warm, 1, 0.5, 0.2 + 0.04 * tier); } }
   }
