@@ -716,7 +716,7 @@ function makeSim(o) {
     setMode('stalk', 0.3);
   }
   function think() {
-    if (KT && S.E.suzu && S.phase === 2 && !S.entryNext) { const n = S.mkN = (S.mkN || 0) + 1, open = n <= 2 || r() < 0.5, side = r() < 0.5 ? 'L' : 'R'; S.queue = ['mk' + (open ? 'o' : 'f') + side]; nextToken(); return; }   // 鈴の頭の第二形＝招き返し（docs/140 §20）：最初の 2 回は開いた手、3 回目から拳が半分
+    if (KT && S.E.suzu && S.phase === 2 && !S.entryNext) { const n = S.mkN = (S.mkN || 0) + 1, open = n !== 2 && (n <= 3 || r() < 0.5), side = r() < 0.5 ? 'L' : 'R'; S.queue = ['mk' + (open ? 'o' : 'f') + side]; nextToken(); return; }   // 鈴の頭の第二形＝招き返し（docs/140 §20）：1 回目は開いた手、2 回目は必ず拳、3 回目は開いた手、4 回目から半々（第二形の合図は 1 戦に約 2 回＝3 回目の拳ではほとんどの人が拳を見ない。統括 2026-12-11 の『3 回目は拳』を測って 2 回目へ）
     S.habit.back *= 0.9; S.habit.strafe *= 0.9; S.habit.attack *= 0.93;
     if (S.M && S.M.type === 'beat') { beatPhrase(); nextToken(); return; }
     if (S.entryNext && KT && (MOVES[S.entryNext] || {}).drop && MOVES[S.entryNext].cnt && !S.onLedge) S.entryNext = null;   /* 鈴の数え降りは越屋根の上でだけ（段に乗れなかった入りは数えずに普通に始める） */
