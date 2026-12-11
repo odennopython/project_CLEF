@@ -165,7 +165,9 @@
     if (hb) { x = hb.x; y = hb.y; bw = hb.w; } else { L.hero.root.updateWorldMatrix(true, false); headW(L.hero, V1); V1.y += 0.40 * (L.hero.s || 1); V1.project(L.camera);
       if (V1.z > 1 || V1.z < -1 || Math.abs(V1.x) > 1.05 || Math.abs(V1.y) > 1.05) { cv.style.opacity = '0'; SU.shown = 0; return; }
       x = (V1.x + 1) * 0.5 * cw; y = (1 - V1.y) * 0.5 * ch; bw = 56; }
-    cv.style.transform = `translate(${(x - BX).toFixed(1)}px,${(y - BY).toFixed(1)}px)`; cv.style.opacity = a.toFixed(3); SU.shown = 1; SU.stat.drawn++;
+    const lx = x - bw / 2 - 8 - (4 * 17 + 3 * 3.5) - 3, dx = lx < 16 ? 16 - lx : 0;   // 山形の左の端（4 つ＋縁）。画の左 16px より外へ出る時だけ、山形を右へ押し込む（画の内に収まる時は前と同じ）
+    const dy = dx > 8 ? 20 : 0; SU.stat.edge = [+lx.toFixed(1), +dx.toFixed(1), +x.toFixed(1), +bw.toFixed(1)];   /* 押し込みが命のバーに重なる時は、バーの下へ下ろす */
+    cv.style.transform = `translate(${(x - BX + dx).toFixed(1)}px,${(y - BY + dy).toFixed(1)}px)`; cv.style.opacity = a.toFixed(3); SU.shown = 1; SU.stat.drawn++;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, GW, GH); g.lineJoin = 'miter';
     markA(bw, bh);
   }

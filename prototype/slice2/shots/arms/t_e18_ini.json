@@ -1,0 +1,277 @@
+{
+ "name": "e18_ini",
+ "stage": "3",
+ "set": "2",
+ "foe": "1",
+ "t": {
+  "name": "iai",
+  "wpn": "iai",
+  "T": 0.99,
+  "rel": 0.86,
+  "S": 0.13,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 2.233333333333328,
+  "role": "iai"
+ },
+ "rows": [
+  {
+   "gt": 2.25,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.12,
+   "info": [
+    102,
+    79545
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.35,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.14,
+   "info": [
+    103,
+    79555
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.45,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.18,
+   "info": [
+    105,
+    81302
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.55,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.25,
+   "info": [
+    105,
+    81302
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.65,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.33,
+   "info": [
+    105,
+    81302
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.75,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.45,
+   "info": [
+    105,
+    81302
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.85,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.58,
+   "info": [
+    104,
+    79509
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 2.95,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.75,
+   "info": [
+    104,
+    79509
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.05,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_t",
+   "edge": 0.93,
+   "info": [
+    112,
+    80596
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.15,
+   "mode": "attack",
+   "act": "iai",
+   "res": "",
+   "anim": "rv_mu2_iyoko_s",
+   "edge": 1,
+   "info": [
+    113,
+    82544
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.217,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    109,
+    85642
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.22,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    110,
+    86143
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.225,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    111,
+    86107
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.243,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    111,
+    86075
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.265,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    111,
+    86067
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  },
+  {
+   "gt": 3.289,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    111,
+    86055
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 1
+   }
+  }
+ ],
+ "errs": []
+}

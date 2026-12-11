@@ -1,0 +1,245 @@
+{
+ "name": "e18_circ",
+ "stage": "5",
+ "set": "7",
+ "foe": "1",
+ "t": {
+  "name": "kesa",
+  "wpn": "",
+  "T": 0.884,
+  "rel": 0.704,
+  "S": 0.18,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 1.8499999999999959,
+  "role": "mufu"
+ },
+ "rows": [
+  {
+   "gt": 1.867,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    93,
+    89903
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.967,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    94,
+    91678
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.067,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    93,
+    89525
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.167,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    92,
+    87750
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.267,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    92,
+    87754
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.367,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    92,
+    87750
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.467,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_t",
+   "edge": 0,
+   "info": [
+    92,
+    87750
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.567,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_s",
+   "edge": 0,
+   "info": [
+    97,
+    87860
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.667,
+   "mode": "attack",
+   "act": "kesa",
+   "res": "",
+   "anim": "rv_mu_kesa_s",
+   "edge": 0,
+   "info": [
+    98,
+    89808
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.733,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    95,
+    92872
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.737,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    95,
+    92820
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.742,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    95,
+    92776
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.759,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    96,
+    94531
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.782,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    96,
+    94531
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.805,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    97,
+    96809
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.831,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_mu_stag_r",
+   "edge": 0,
+   "info": [
+    98,
+    96882
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}

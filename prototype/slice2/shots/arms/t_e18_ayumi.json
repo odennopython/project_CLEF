@@ -1,0 +1,277 @@
+{
+ "name": "e18_ayumi",
+ "stage": "3",
+ "set": "2",
+ "foe": "1",
+ "t": {
+  "name": "iaiw",
+  "wpn": "yari",
+  "T": 1.296,
+  "rel": 1.166,
+  "S": 0.13,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 24.953865277279323,
+  "role": "yari"
+ },
+ "rows": [
+  {
+   "gt": 24.971,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    123,
+    94999
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.071,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    104,
+    81845
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.171,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    104,
+    81841
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.271,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    102,
+    81833
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.371,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    102,
+    81833
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.471,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    103,
+    83385
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.571,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    103,
+    83385
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.671,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    103,
+    83385
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.771,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    102,
+    83373
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.871,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    103,
+    83775
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 25.971,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    103,
+    83775
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 26.071,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_t",
+   "edge": 0,
+   "info": [
+    103,
+    83775
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 26.171,
+   "mode": "attack",
+   "act": "iaiw",
+   "res": "",
+   "anim": "rv_tei_kesa_s",
+   "edge": 0,
+   "info": [
+    108,
+    84191
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 26.254,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    108,
+    86040
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 26.255,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    107,
+    86068
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  },
+  {
+   "gt": 26.259,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    107,
+    86112
+   ],
+   "sfx": "",
+   "arms": {
+    "koiguchi": 2
+   }
+  }
+ ],
+ "errs": []
+}
