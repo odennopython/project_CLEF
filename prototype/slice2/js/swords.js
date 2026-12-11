@@ -123,7 +123,10 @@
   const TOGI_LIN = Q.get('togic') === 'lin';   // ?togic=lin：直線（＋100 で同じ 2.5%。オーナーが比べる用、C-22b）
   const togiK = (n) => (OLDF ? 0.02 * n : TOGI_LIN ? TOGI_TOT * Math.min(TOGI_MAX, n) / 100 : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));
   const abVal = (s) => (s.ab === 'tama' || s.ab === 'heal' ? s.v : Math.min(s.ab === 'win' ? CAP.win : CAP.pct, s.v));
-  const powOf = (s, togi) => Math.min(s.tier === 4 ? CAP.powJ : CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0)) * 1e5) / 1e5)   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
+  /* 重ね（オーナー 2026-12-11、docs/01・docs/135 §19）：かぶりの 1〜4 回目は重ねが 1 段ずつ上がる（1 段で威力 +5%、4 段で +20%）。5 回目からは研ぎ（+1 ずつ、上限で玉鋼）。
+     重ねは持ち数から決める（min(4, n − 1)）＝保存の形は変えない。威力の上限（CAP）は今のまま。?forgev=0（前の決まり）は重ね無し */
+  const KAS_MAX = OLDF ? 0 : 4, KAS_K = 0.05, kasOf = (n) => Math.max(0, Math.min(KAS_MAX, (n || 1) - 1));
+  const powOf = (s, togi, kas) => { const k = kas == null ? (P.own[s.id] ? kasOf(P.own[s.id].n) : 0) : kas; return Math.min(s.tier === 4 ? CAP.powJ : CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0) + KAS_K * k) * 1e5) / 1e5); }   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
   let MODS = null;
   const LAB = { cut: ['cut'], ctr: ['counter', 'counterMik', 'debana'], waza: ['back', 'kaze', 'kuzushi', 'iaigiri'] };
   const makeMods = () => { const s = BY[P.eq] || BY.mumei, togi = (P.own[s.id] || {}).togi || 0, v = abVal(s, togi), m = { id: s.id, tier: s.tier, pow: powOf(s, togi), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, ab: s.ab, v };
@@ -478,11 +481,14 @@
     get: (id) => BY[id] || null,
     eqId: () => P.eq,   // 今の装備の id（fx2 の神器刀の属性の層が読む）
     tierOf: (id) => (BY[id] ? TIERS[BY[id].tier] : null),
-    owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi })),
+    owned: () => TABLE.filter((s) => P.own[s.id]).map((s) => ({ id: s.id, tier: s.tier, name: s.name, n: P.own[s.id].n, togi: P.own[s.id].togi, kasane: kasOf(P.own[s.id].n) })),
     LOOK, zanOn: () => ZC.k > 0 || ZC.live > 0, suji: (w) => sujiGo(w || 0), sujiState: () => ({ on: SUJI.on, t: +SUJI.t.toFixed(2), n: SUJI.n, zan: ZC.n, zanK: +ZC.k.toFixed(2), zanW: +(ZC.w || 0).toFixed(1), zanY: +(ZC.y || 0).toFixed(2), zanPos: ZC.pos ? [ZC.pos.x, ZC.pos.y, ZC.pos.z] : null }), zanP: ZP, hamHold: (k, u0) => { SUJI.hold = k || 0; SUJI.holdU = u0; if (!k) { const Lx = sliceL(); if (Lx && Lx.hero) hamSet(Lx.hero, 0); } },   // hamHold＝撮る用：刃文を出したままにする
     TOGI_MAX, togiPct: (n) => togiK(n || 0) * 100,   // 研ぎの威力の足し（%）
     // 威力の表示（オーナー 2026-12-10、docs/01）：倍率 × 500 の絶対値。足し算のずらしはしない（600 は本当に 500 の 1.2 倍）。遊びの値（倍率）は変えない。togi を省くと今の研ぎ
-    POWK: 500, powNum: (id, togi) => Math.round((BY[id] ? powOf(BY[id], togi == null ? W.togi(id) : togi) : 1) * 500),
+    POWK: 500, powNum: (id, togi, kas) => Math.round((BY[id] ? powOf(BY[id], togi == null ? W.togi(id) : togi, kas) : 1) * 500),
+    KAS_MAX, KAS_K, kas: (id) => (P.own[id] ? kasOf(P.own[id].n) : 0),
+    /* 重ねの段の灯り（4 つ）：刀の詳細・主人公の画面・鍛冶の結果で同じ形。灯った数＝重ね。文字だけにしない */
+    kasHTML: (k, o = {}) => KAS_MAX ? `<span class="kas${o.cls ? ' ' + o.cls : ''}" role="img" aria-label="重ね ${k}／${KAS_MAX}">${Array.from({ length: KAS_MAX }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>` : '',
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },
@@ -491,8 +497,9 @@
     // 鍛冶から：持ち物に足す。被り＝研ぎ +1（上限 +5）。上限を越えた分は玉鋼に戻す（量は forge.js の REFUND）
     add: (id, refund) => { const s = BY[id]; if (!s) return null; const o = P.own[id]; let r;
       if (!o) { P.own[id] = { n: 1, togi: 0, at: Date.now() / 1000 | 0 }; r = { id, isNew: true, togi: 0, refund: 0 }; }
-      else { o.n++; if (o.togi < TOGI_MAX) { o.togi++; r = { id, isNew: false, togi: o.togi, refund: 0 }; } else r = { id, isNew: false, togi: TOGI_MAX, refund: refund ? refund(s) : 0 }; }
-      P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); if (!r.isNew && !r.refund && R.bus) R.bus.emit('sword:togi', { id, togi: r.togi }); return r; },   // 研ぎが上がった（主人公の画面の札が描き直す）
+      else { o.n++; const k = kasOf(o.n); if (o.n - 1 <= KAS_MAX) r = { id, isNew: false, up: 'kas', kasane: k, togi: o.togi, refund: 0 };   /* かぶりの 1〜4 回目：重ねが 1 段上がる */
+        else if (o.togi < TOGI_MAX) { o.togi++; r = { id, isNew: false, up: 'togi', kasane: k, togi: o.togi, refund: 0 }; } else r = { id, isNew: false, up: 'cap', kasane: k, togi: TOGI_MAX, refund: refund ? refund(s) : 0 }; }
+      P.log.push(id); if (P.log.length > 60) P.log.shift(); if (id === P.eq) makeMods(); if (!r.isNew && !r.refund && R.bus) R.bus.emit('sword:togi', { id, togi: r.togi, kasane: r.kasane }); return r; },   // 研ぎが上がった（主人公の画面の札が描き直す）
     state: () => P, save,
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); makeMods(); save(); },
     paint, drawSword, drawSaya, drawTsuba, sugata, hamonF, mix, rgba,
