@@ -54,7 +54,7 @@
   function gather(S) {   // [人物, 割合, 種別（hero＝命／foe・wait＝構え）, 残りの形の数]
     const out = [], L = window.__slice; if (!S || !L) return out;
     const md = S.mode, dead = md === 'falling' || md === 'victory';
-    if (md !== 'defeat') out.push([L.hero, 1 - (S.p.P || 0) / 100, 'hero', 0]);
+    if (md !== 'defeat') out.push([L.hero, 1 - (S.p.P || 0) / 100, 'hero', R.combat && R.combat.lifeLeft ? R.combat.lifeLeft() : 0]);   // 命 ＋1 の残り（右に小さな菱形）
     const cOf = R.char && R.char.charOf, ei = S.actEi ? S.actEi() : S.ei, e = (cOf && cOf(ei)) || L.enemy;
     if (!dead && md !== 'defeat' && e && e !== L.hero) { const ph = S.E && S.E.phases > 1 ? S.E.phases : 1, p = Math.min(ph, S.phase || 1); out.push([e, md === 'broken' ? 0 : 1 - (S.e.B || 0) / 100, 'foe', ph - p]); }   // 崩れの間は空（とどめの機）
     if (S.waiters && cOf && md !== 'defeat') for (const w of S.waiters()) { const c = cOf(w.ei); if (!c || c === e || c === L.hero) continue; const ph = w.E && w.E.phases > 1 ? w.E.phases : 1; out.push([c, 1 - (w.B || 0) / 100, 'wait', ph - 1]); }
@@ -116,6 +116,9 @@
         if (xv > 0) { let rgb = K.paper;   // 残り（生成り。崖っぷちは珊瑚色で脈打つ：位相は入った時から、sin で 1Hz、明るさ 1±0.25）
           if (E.lowA > 0.004) { const pul = 1 + K.lowAmp * Math.sin(2 * Math.PI * K.lowHz * E.pt) * E.lowA, cr = K.lowCoral.split(',').map(Number); rgb = PAPER.map((p0, i) => Math.min(255, Math.round((p0 + (cr[i] * K.lowK - p0) * E.lowA) * pul))).join(','); E.pulse = pul; } else E.pulse = 1;
           g.fillStyle = `rgba(${rgb},${(0.96 * a).toFixed(3)})`; g.fillRect(X, Y, xv, Hd); }
+        for (let m = 0; m < E.marks; m++) { const q = Math.max(3, Math.round(Hd * 0.95)), gap = Math.max(3, Math.round(3 * dpr)), cx = X + Wd + b + gap + q + m * (2 * q + 2 * b + gap), cy = Y + Hd / 2;   // 命 ＋1：帯の右に小さな菱形（縁つき）。数字は出さない。残りの形の四角（相手）と形で分ける
+          const dia = (r) => { g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.fill(); };
+          g.fillStyle = `rgba(${K.ink},${(K.inkA * a).toFixed(3)})`; dia(q + b * 1.5); g.fillStyle = `rgba(${K.paper},${(0.96 * a).toFixed(3)})`; dia(q); }
       }
       n++; HB.list.push({ role: hero ? 'hero' : 'foe', kind: E.kind, x: +x.toFixed(1), y: +y.toFixed(1), w: +w.toFixed(1), v: +E.v.toFixed(3), d: +E.d.toFixed(3), lag: +E.lag.toFixed(3), hot: +E.hot.toFixed(2), low: +E.lowA.toFixed(2), pulse: +(E.pulse || 1).toFixed(3), marks: E.marks, a: +a.toFixed(2) });
     }

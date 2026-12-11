@@ -12,12 +12,13 @@
   const KEY = 'kazekiri.cont.v1', MAXN = 999;
   const PACK = { id: 'cont_1', n: 1, yen: 160 };   // 値段は仮（Web の開発者モードで見せるだけ。本物は App Store Connect で決める）
   const OFF = Q.get('rl') === '0', UI4 = Q.get('ui4') !== '0';   // UI4：docs/131 の直し（?ui4=0 で前）
-  const fresh = () => ({ v: 1, n: 0, bought: 0 });
+  const NAME = '復活の札';   // 名（docs/01 2026-12-11：今の「続き」の品を、遊びでも手に入る札に広げた。名と絵は UX）。?ui4=0 は前の「続き」
+  const fresh = () => ({ v: 1, n: 0, bought: 0, got: 0 });
   const read = () => { if (Q.has('fresh')) return fresh(); let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
     if (!raw) return fresh(); let o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
     if (!o || typeof o !== 'object') { try { localStorage.setItem(KEY + '.bad', String(raw).slice(0, 2000)); } catch (e) { /* */ } return fresh(); }
     const int = (x) => (typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(MAXN, Math.floor(x))) : 0);
-    return { v: 1, n: int(o.n), bought: int(o.bought) }; };
+    return { v: 1, n: int(o.n), bought: int(o.bought), got: int(o.got) }; };   // got：遊びで手に入れた数（初めてのクリア・エンドレスの節目）
   const P = read(); if (Q.has('cont')) P.n = Math.max(0, Math.min(MAXN, +Q.get('cont') | 0));
   // 試し遊び（Web）は何枚でも（オーナー 2026-12-11「テストプレイ限定でやり直しチケットは何枚も使えるようにしておいて」）：iOS アプリ（iap.js と同じ Capacitor の isNativePlatform）でない時は、
   //   数を減らさず、1 ステージ 1 回の制限も掛けない（combat.js の canCont が C.free を読む）。数の所は無限の印。アプリは今の決まりのまま。
@@ -33,11 +34,11 @@
   const ICON = R.icons && R.icons.on ? R.icons.svg('cont') : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c.9 3.1 4.6 5.4 4.6 9.6a4.6 4.6 0 0 1-9.2 0c0-2.2 1.1-3.5 2.2-4.6.2 1.6.9 2.6 2 3.1-.5-2.7-.3-5.6.4-8.1z" fill="currentColor"/><path d="M12 14.2c.5 1 1.6 1.6 1.6 2.9a1.6 1.6 0 0 1-3.2 0c0-.9.6-1.6 1.6-2.9z" fill="rgba(24,17,46,.55)"/><path d="M8.2 21.4h7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>';
 
   const C = R.cont = {
-    off: OFF, PACK, icon: ICON, free: FREE, inf: INF,
+    off: OFF, PACK, icon: ICON, NAME, free: FREE, inf: INF,
     count: () => (FREE ? INF : String(OFF ? 0 : P.n)),   // 数の所（無限の時は印。aria には「無制限」）
     n: () => (OFF ? 0 : FREE ? Infinity : P.n),
     // 足す（購入・開発者モード）。why：'iap'｜'buy'｜'dev'
-    add: (k, why) => { k = Math.floor(+k || 0); if (k <= 0) return 0; P.n = Math.min(MAXN, P.n + k); if (why === 'iap' || why === 'buy') P.bought = Math.min(1e6, P.bought + k); write(); emit('cont:n', { n: P.n, d: k, why: why || '' }); return k; },
+    add: (k, why) => { k = Math.floor(+k || 0); if (k <= 0) return 0; P.n = Math.min(MAXN, P.n + k); if (why === 'iap' || why === 'buy') P.bought = Math.min(1e6, P.bought + k); else if (why === 'first' || why === 'ring') P.got = Math.min(1e6, (P.got | 0) + k); write(); emit('cont:n', { n: P.n, d: k, why: why || '' }); return k; },
     // 使う：1 つ減らす。無ければ false（combat.js の Cm.cont が呼ぶ）
     use: () => { if (FREE) { emit('cont:n', { n: Infinity, d: 0, why: 'use' }); return true; } if (OFF || P.n <= 0) return false; P.n--; write(); emit('cont:n', { n: P.n, d: -1, why: 'use' }); return true; },
     // 売れるか：アプリは iap.js の表に cont の品がある時、Web は開発者モードの時だけ
@@ -55,7 +56,7 @@
   C.shopRow = (body) => {
     if (OFF || !body) return null; const doc = document;
     const sell = C.sellable(), row = doc.createElement('div'); row.className = 'pk cont';
-    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">続き <b>×${PACK.n}</b></span><span class="own">所持 <b class="num">${C.count()}</b></span></div><small class="cnv">${UI4 ? '負けた所から再開。各ステージ 1 回' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
+    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">${UI4 ? NAME : '続き'} <b>×${PACK.n}</b></span><span class="own">所持 <b class="num">${C.count()}</b></span></div><small class="cnv">${UI4 ? '負けた戦いから再開します。1 ステージに 1 回使えます' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
     const own = row.querySelector('.own .num'), redraw = () => { own.innerHTML = C.count(); };
     if (sell) {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'buy'; row.appendChild(b);
@@ -73,11 +74,11 @@
 
   // 開発者モードの欄（dev.js）：持ち数を変える
   (R.devExt = R.devExt || []).push(({ sec, line, el, root }) => {
-    if (OFF) return; sec('続きの品（cont.js）'); const r = line();
+    if (OFF) return; sec('復活の札（cont.js）'); const r = line();
     const show = () => { cnt.textContent = '持ち数 ' + P.n; };
     const cnt = el('span', 'v', ''); r.appendChild(cnt);
     for (const v of [0, 1, 3]) r.appendChild(el('button', 'b', '=' + v, () => { C.dev.set(v); show(); }));
     r.appendChild(el('button', 'b', '+1', () => { C.add(1, 'dev'); show(); })); show();
-    root.appendChild(el('div', 'info', '負けの画面の「続ける」に使う。購入は開発者モードでだけ成功する（支払いは発生しない）。'));
+    root.appendChild(el('div', 'info', '負けの画面の「復活する」に使う。購入は開発者モードでだけ成功する（支払いは発生しない）。'));
   });
 })();

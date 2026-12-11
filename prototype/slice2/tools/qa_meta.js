@@ -3,7 +3,7 @@
 //   B 負け → 結果の画面：撃破の経験値を 1 回足してから、受ける傷を大きくして負ける → 負けの記録の下に .mt-res.lose が出る → 「もう一度」で戦いが始め直る
 //   C 玉鋼を買う：ホームの玉鋼（aria-label=玉鋼を買う）→ 包み 4 つ → ブラウザは「テスト購入（無料）」で玉鋼が増える（GA、docs/135）→ 戻るでホーム。?dev でも買えて玉鋼が増える
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
-const want = (process.argv[2] || 'ABCF').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
+const want = (process.argv[2] || 'ABCDEF').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
 const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
 const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
 const metaOf = (p) => p.evaluate(() => { const M = window.RIDE.meta; return M ? { lv: M.lv(), xp: M.xp(), tama: M.tama(), res: M.resState ? (M.resState() ? { kind: M.resState().kind, done: M.resState().done } : null) : 'no-resState' } : null; });
@@ -52,6 +52,32 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     await p.waitForTimeout(800); await tick(p, 4); const home = await p.evaluate(() => ({ kind: window.RIDE.home.kind(), shop: !!document.querySelector('.mt-shop:not(.out)') }));
     const gained = m1.tama - m0.tama;
     log('shop' + (dev ? '_dev' : ''), { sheet, res, gained, back, home, ok: sheet.packs === 4 && sheet.cont === 1 && sheet.contBuy === (dev ? 1 : 0) && (dev ? gained > 0 && sheet.buys === 4 : gained > 0 && sheet.buys === 4 && /テスト購入（無料）/.test(sheet.msg))   /* GA（docs/135）：ブラウザはテスト購入（無料）で何回でも足せる */ && back && home.kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  // D 命 ＋1 と復活の札の順（docs/01 2026-12-11）：国宝刀（?sword=kunikuzushi）と札 1 枚（?cont=1）で、受ける傷を大きくして倒れる。
+  //   1 回目：負けにならず、その場で起き上がる（revive・体力は満ちる・命 ＋1 の残りは 0）。2 回目：負けの画面に「復活する」が出る → 押すと同じ戦いから続く（札は 0）
+  if (want.includes('D')) await step('life_order', async () => {
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach&sword=kunikuzushi&cont=1', { init });
+    const life0 = await p.evaluate(() => window.RIDE.combat.lifeLeft());
+    await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.__rv = []; window.RIDE.bus.on('k', (e) => { if (e && (e.type === 'revive' || e.type === 'defeat')) window.__rv.push(e.type); }); });
+    let t = 0, ph = '', rv = null; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (!rv) rv = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.revives ? { ei: S.ei, P: S.p.P, left: window.RIDE.combat.lifeLeft(), phase: window.RIDE.state.phase } : null; }); if (ph === 'over') break; }
+    if (ph !== 'over') throw new Error('負けに届かない（phase ' + ph + '）');
+    for (let i = 0; i < 30; i++) { await tick(p, 10); await p.waitForTimeout(40); }
+    const lose = await p.evaluate(() => { const b = document.querySelector('.kz-lose .acts .cont'); return { ev: window.__rv.slice(), contBtn: b ? b.textContent.trim() : null, n: window.RIDE.cont.n(), ei: window.RIDE.combat.sim().ei }; });
+    const used = await p.evaluate(() => window.RIDE.home.loseCont());
+    let st = null; for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { phase: window.RIDE.state.phase, ei: S ? S.ei : -1, conts: S ? S.conts || 0 : 0, n: window.RIDE.cont.n(), left: window.RIDE.combat.lifeLeft() }; }); if (st.phase === 'duel' || st.phase === 'intro') break; }
+    log('life_order', { life0, revive: rv, lose, used, after: st, ok: life0 === 1 && !!rv && rv.P === 0 && rv.left === 0 && rv.phase === 'duel' && lose.ev[0] === 'revive' && lose.ev[1] === 'defeat' && /復活する/.test(lose.contBtn || '') && used && st.conts === 1 && st.n === 0 && st.ei === lose.ei && (st.phase === 'duel' || st.phase === 'intro') && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  // E 復活の札が遊びで手に入る（docs/01 2026-12-11）：まだクリアしていないステージ 2 の初めてのクリアで 1 枚（2 回目のクリアでは増えない）、エンドレスの自己最高が 5 層の節目を越えると 1 枚。
+  //   結果の画面に札の行（.mt-cont）が出て、演出の終わりに灯る（.on）
+  if (want.includes('E')) await step('cont_earn', async () => {
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=2&q=low&seed=7&noteach&cont=0', { init }); await tick(p, 8);
+    const n0 = await p.evaluate(() => window.RIDE.cont.n());
+    await p.evaluate(() => window.RIDE.bus.emit('stage:clear', {})); for (let i = 0; i < 4; i++) { await tick(p, 4); await p.waitForTimeout(40); }
+    const n1 = await p.evaluate(() => window.RIDE.cont.n()), row = await p.evaluate(() => !!document.querySelector('.mt-res .mt-cont'));
+    await p.evaluate(() => window.RIDE.meta.resultSkip()); await p.waitForTimeout(200); const lit = await p.evaluate(() => !!document.querySelector('.mt-res .mt-cont.on'));
+    await p.evaluate(() => window.RIDE.bus.emit('stage:clear', {})); await p.waitForTimeout(100); const n2 = await p.evaluate(() => window.RIDE.cont.n());
+    await p.evaluate(() => { window.RIDE.bus.emit('ring:layer', { layer: 4 }); window.RIDE.bus.emit('ring:layer', { layer: 5 }); window.RIDE.bus.emit('ring:layer', { layer: 5 }); }); const n3 = await p.evaluate(() => window.RIDE.cont.n());
+    log('cont_earn', { n0, first: n1, row, lit, again: n2, ring5: n3, ok: n1 === n0 + 1 && row && lit && n2 === n1 && n3 === n2 + 1 && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   // F 試し遊び（Web）の札は何枚でも（docs/134 §10）：Web は 2 回続けて「続ける」が使え、数は減らない（無限の印）。
   //   アプリの決まり（?contnative=1、数は ?cont=3）では、1 回使うと同じ挑戦ではもう出ない（数は 1 減る）

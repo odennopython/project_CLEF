@@ -242,6 +242,14 @@ export function makePresent(o) {
         if (ev.final && cam.closing && S.ei >= Cm.CFG.rounds.length - 1 && !(R.stages && R.stages.ring)) cam.closing(S);   // ステージの最後の相手：落車の画の後に締めの画（§49、docs/89 F-3）   // 残心 → 落車の画（docs/78 §28）。置き場は §49 の選び方
         break; }
       case 'victory': case 'phase': FE.quiet(0); FE.sunrise(); hero.rimT = 0; if (ev.type === 'victory') hplay('win'); break;
+      // 命 ＋1（docs/01 2026-12-11）：倒れる一太刀の直後、刀の刃に光が走り（刃文の光 swords.suji）、その光で主人公が立ち直る。文字は出さない。
+      //   体の縁が白く灯って（rimT、約 1.3 秒で消える）、足元に白い輪と、上へ昇る光の筋。相手は combat.js の revive で一歩退く
+      case 'revive': { const hp = local(P.x, 0.03, P.z), c = hero.chest(V()), tp = typeof hero.tip === "function" ? hero.tip(V()) : c;
+        PR.down = null; if (R.swords && R.swords.suji) R.swords.suji(0, 1.2); hero.rimT = 1; PR.tierUpT = Math.max(PR.tierUpT || 0, 1.3); hplay('k_parry', { dur: 0.5 });
+        PR.after.push(() => { fx.flare(tp, COL.white, 0.42, 0.5, 1.1, 1.5).m.material.depthTest = true; fx.lightAt(c, COL.white, 0.8, 0.9); fx.motes(local(P.x, 1.0, P.z), 18, COL.white, 0.5); });
+        fx.ring(hp, 3.4, COL.white); fx.streak(hp, V(0, 3.2, 0), COL.white, 18, 1.3, 0.55); fx.boardTrail(hero, COL.white, 0.7, 1.3); FE.rays(0.6, 0.25); cam.fovPunch(3); cam.shakeBy(0.04);
+        if (FE.flowDip) FE.flowDip(0.35, 0.9, 0.6); if (R.audio && R.audio.sfx) { try { R.audio.sfx('glint', { gain: 1.4 }); setTimeout(() => { try { R.audio.sfx('tier_up', { gain: 1.1 }); } catch (er) { /* */ } }, 220); } catch (er) { /* 無音でも進む */ } }
+        if (R.home && R.home.haptic) R.home.haptic('heavy'); break; }
       case 'defeat': startDown(S); if (FE.flowDip) FE.flowDip(0.2, 1.2, 0.9); break;   // 負け：街の流れも 0.2 倍へ（二人だけでなく世界の時間が落ちる。docs/100 §5）
       case 'dodgeStart': { const hp = local(P.x, 0.03, P.z); fx.splash(hp, 12, 1.1); break; }
       case 'backStart': break;
