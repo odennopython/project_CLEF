@@ -45,12 +45,12 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   await step('forge_10_dup', async () => { let dup = null, rounds = 0, bad = [], again = null;
     for (let k = 0; k < 6 && !dup; k++) { rounds++; await p.evaluate(() => window.RIDE.meta.add('tama', 3000, 'dev'));
       const own0 = await p.evaluate(() => Object.fromEntries(window.RIDE.swords.owned().map((s) => [s.id, s.togi])));
-      const r = await p.evaluate(() => { const x = window.RIDE.forge.buy(10); return x && x.ok ? x.res.map((q) => ({ id: q.id, isNew: !!q.isNew, togi: q.togi, refund: q.refund || 0 })) : null; }); if (!r) throw new Error('10 連が打てない');
+      const r = await p.evaluate(() => { const x = window.RIDE.forge.buy(10); return x && x.ok ? x.res.map((q) => ({ id: q.id, isNew: !!q.isNew, togi: q.togi, refund: q.refund || 0, up: q.up, kasane: q.kasane })) : null; }); if (!r) throw new Error('10 連が打てない');
       await p.waitForTimeout(400); await p.evaluate(() => { const s = document.querySelector('.kz-gs .skip'); if (s) s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
       let rows = null; for (let i = 0; i < 40 && !rows; i++) { await p.waitForTimeout(250); rows = await p.evaluate(() => { const l = document.querySelector('.kz-gs .res.list.on'); return l ? [...l.querySelectorAll('.row')].map((x) => ({ nm: x.querySelector('.nm').textContent, st: x.querySelector('.st').textContent })) : null; }); }
       if (!rows) throw new Error('10 連の一覧が出ない');
       if (again === null) again = await p.evaluate(() => !![...document.querySelectorAll('.kz-gs .res.list button')].find((b) => b.textContent.trim() === 'もう1回'));
-      const seen = {}; r.forEach((q, i) => { const exp = q.isNew ? '初入手' : q.refund ? `玉鋼 ＋${q.refund}` : `研ぎ ＋${q.togi}`; if (rows[i].st !== exp) bad.push({ i, id: q.id, exp, got: rows[i].st });
+      const seen = {}; r.forEach((q, i) => { const exp = q.isNew ? '初入手' : q.refund ? `玉鋼 ＋${q.refund}` : q.up === 'kas' ? `重ね ${q.kasane}` : `研ぎ ＋${q.togi}`; if (rows[i].st !== exp) bad.push({ i, id: q.id, exp, got: rows[i].st });
         if (q.isNew && (seen[q.id] || own0[q.id] != null)) bad.push({ i, id: q.id, why: '同じ刀か持っていた刀が初入手' }); if (seen[q.id]) dup = dup || q.id; seen[q.id] = 1; });
       await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await p.waitForTimeout(600); }
     log('forge_10_dup', { rounds, dup, again, bad: bad.slice(0, 6), ok: !!dup && !bad.length && again === true && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }); });
@@ -135,11 +135,11 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const r = await q.evaluate(() => { const C = window.RIDE.combat, S = C.sim(), fo = S.fightOver, n0 = window.RIDE.cont.n(); S.fightOver = { won: false }; const can = C.canCont(), ct = S.contTarget(), rt = S.restartTarget(), ei = S.ei; S.fightOver = fo; return { ei, ct, rt, can, n0, n1: window.RIDE.cont.n() }; });
     log('cont_first', Object.assign(r, { ok: ok0 && r.ct === r.rt && r.can === false && r.n1 === r.n0 && !e2.length, errs: e2.length ? e2.slice(0, 4) : 0 })); await q.context().close(); });
   // かぶりの演出（docs/135 §15）：単発の初入手・かぶり・上限で拍が違う（かぶりと上限は鋼を打ち込む拍 tHit がある）。スキップしても結果まで行く
-  await step('dup_show', async () => { const e0 = ef.length, kinds = {}; for (const [k, r] of [['new', { tier: 0, id: 'kurozaya', isNew: true, togi: 0, refund: 0 }], ['dup', { tier: 0, id: 'mumei', isNew: false, togi: 7, refund: 0 }], ['cap', { tier: 0, id: 'mumei', isNew: false, togi: 100, refund: 10 }], ['dupK', { tier: 3, id: 'kunikuzushi', isNew: false, togi: 2, refund: 0 }]]) {
+  await step('dup_show', async () => { const e0 = ef.length, kinds = {}; for (const [k, r] of [['new', { tier: 0, id: 'kurozaya', isNew: true, togi: 0, refund: 0 }], ['dup', { tier: 0, id: 'mumei', isNew: false, togi: 7, refund: 0 }], ['cap', { tier: 0, id: 'mumei', isNew: false, togi: 100, refund: 10 }], ['dupK', { tier: 3, id: 'kunikuzushi', isNew: false, togi: 2, refund: 0 }], ['kas', { tier: 0, id: 'mumei', isNew: false, up: 'kas', kasane: 2, togi: 0, refund: 0 }], ['kasK', { tier: 3, id: 'kunikuzushi', isNew: false, up: 'kas', kasane: 3, togi: 0, refund: 0 }]]) {
       const g = await pf.evaluate((r) => { const c = window.RIDE.forge.demo([r.tier], { res: [r] }); return c && c.pl ? { kind: c.pl.kind, tHit: c.pl.tHit, tRes: +c.pl.tRes.toFixed(2) } : null; }, r);
       await pf.waitForTimeout(300); await pf.evaluate(() => { const s = document.querySelector('.kz-gs .skip'); if (s) s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); await pf.waitForTimeout(900);
       g.res = await pf.evaluate(() => { const e = document.querySelector('.kz-gs .res.on .ln'); return e ? e.textContent : null; }); await pf.evaluate(() => { const b = [...document.querySelectorAll('.kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await pf.waitForTimeout(400); kinds[k] = g; }
-    const ok = kinds.new.kind === 'new' && kinds.new.tHit < 0 && kinds.dup.kind === 'dup' && kinds.dup.tHit > 0 && kinds.cap.kind === 'cap' && kinds.cap.tHit > 0 && kinds.dupK.kind === 'dup' && kinds.dup.tRes <= 4.5 && kinds.dupK.tRes <= 6 && /研ぎ ＋7/.test(kinds.dup.res || '') && /玉鋼 ＋10/.test(kinds.cap.res || '') && /初入手/.test(kinds.new.res || '');
+    const ok = kinds.new.kind === 'new' && kinds.new.tHit < 0 && kinds.dup.kind === 'dup' && kinds.dup.tHit > 0 && kinds.cap.kind === 'cap' && kinds.cap.tHit > 0 && kinds.dupK.kind === 'dup' && kinds.dup.tRes <= 4.5 && kinds.dupK.tRes <= 6 && /研ぎ ＋7/.test(kinds.dup.res || '') && /玉鋼 ＋10/.test(kinds.cap.res || '') && /初入手/.test(kinds.new.res || '') && kinds.kas.kind === 'kas' && kinds.kas.tRes <= 4.5 && /重ね 2/.test(kinds.kas.res || '') && kinds.kasK.kind === 'kas' && kinds.kasK.tRes <= 6;
     log('dup_show', { kinds, ok: ok && ef.length === e0, errs: ef.length > e0 ? ef.slice(e0, e0 + 4) : 0 }); });
   // 10 連のかぶりのまとめ：一覧の行の印（初入手＝輪、かぶり＝山形、上限＝粒）と状態が合い、まとめの数が合う。スキップしても残る。10 連は 8 秒まで
   await step('ten_marks', async () => { const e0 = ef.length, res = [['mumei', 0, 0, 8, 0], ['shigure', 1, 1, 0, 0], ['mumei', 0, 0, 9, 0], ['nagi', 2, 0, 3, 0], ['kurozaya', 0, 1, 0, 0], ['shigure', 1, 0, 1, 0], ['shuzaya', 0, 0, 100, 10], ['nowaki', 0, 1, 0, 0], ['mumei', 0, 0, 10, 0], ['kunikuzushi', 3, 1, 0, 0]].map(([id, tier, nw, togi, refund]) => ({ id, tier, isNew: !!nw, togi, refund }));
@@ -149,6 +149,14 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     await pf.evaluate(() => { const b = [...document.querySelectorAll('.kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await pf.waitForTimeout(400);
     const want = res.map((r) => (r.isNew ? 'new' : r.refund ? 'cap' : 'up'));
     log('ten_marks', { g, L, ok: !!g && !!L && g.tEnd <= 8 && g.ups === 6 && JSON.stringify(L.mk) === JSON.stringify(want) && L.sum.length === 3 && /^4/.test(L.sum[0]) && /^5/.test(L.sum[1]) && /^1/.test(L.sum[2]) && ef.length === e0 }); });
+  // 重ね（docs/135 §19）：かぶりの 1〜4 回目は重ね 1→4（威力 +5% ずつ）、5 回目から研ぎ +1、研ぎが上限なら玉鋼。装備中なら遊びの威力（mods）にも効く
+  await step('kasane_flow', async () => { const r = await pf.evaluate(() => { const S = window.RIDE.swords, id = 'shigure', out = []; const has0 = S.has(id); if (!has0) out.push(S.add(id));
+      for (let i = 0; i < 5; i++) { const x = S.add(id, () => 30); out.push({ up: x.up, k: x.kasane, togi: x.togi, refund: x.refund, pw: S.powNum(id) }); }
+      S.equip(id); const pow = S.mods().pow, base = S.powNum(id, 1, 4) / 500, raw = S.get(id).pow; const o = S.state().own[id]; o.togi = S.TOGI_MAX; const cap = S.add(id, () => 30); S.save();
+      return { has0, steps: out.filter((x) => x.up), pow, raw, kas: S.kas(id), togi: S.togi(id), cap: { up: cap.up, refund: cap.refund }, base, p0: S.powNum(id, 0, 0) }; });
+    const st = r.steps, ok = !r.has0 && st.length === 5 && st.slice(0, 4).every((x, i) => x.up === 'kas' && x.k === i + 1 && x.togi === 0 && !x.refund) && st[4].up === 'togi' && st[4].k === 4 && st[4].togi === 1
+      && st[3].pw === Math.round(r.p0 * 1.2) && r.kas === 4 && Math.abs(r.pow - r.base) < 0.003 && r.pow > r.raw * 1.2 && r.cap.up === 'cap' && r.cap.refund === 30;
+    log('kasane_flow', Object.assign(r, { ok })); });
   await pf.context().close();
   // 2026-12-11 オーナー：最初から全段を出す・神器刀は確定で出さない（docs/135 §18）
   // 全段の解放：ステージ 1 だけクリアでも、割合は 62.5・30・6・1.35・0.15、十振りの保証は宝刀以上
@@ -169,9 +177,9 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     log('tj_to_tk', Object.assign(r, { ok: r.tK === 3 && r.tJ === 0 && r.conv === 2 && r.savedTK === 3 && r.savedTJ === 0 && !e.length })); });
   // 刀の保存が読み直しで残る（swords.js の fill が TOGI_MAX の前に走って、毎回空の保存になっていた不具合の回帰。docs/135 §18）
   await step('save_reload', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
-    const a0 = await q.evaluate(() => { const S = window.RIDE.swords; S.add('shigure'); S.add('shigure'); S.equip('shigure'); S.save(); return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), eq: S.equipped().id }; });
+    const a0 = await q.evaluate(() => { const S = window.RIDE.swords; S.add('shigure'); S.add('shigure'); S.equip('shigure'); S.save(); return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), kas: S.kas ? S.kas('shigure') : -1, eq: S.equipped().id }; });
     await q.reload(); await q.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 120000 }).catch(() => {}); await q.waitForTimeout(500);
-    const a1 = await q.evaluate(() => { const S = window.RIDE.swords; return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), eq: S.equipped().id }; }); await q.context().close();
-    log('save_reload', { a0, a1, ok: a0.own === a1.own && a1.own.includes('shigure') && a1.togi === 1 && a1.eq === 'shigure' && !e.length }); });
+    const a1 = await q.evaluate(() => { const S = window.RIDE.swords; return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), kas: S.kas ? S.kas('shigure') : -1, eq: S.equipped().id }; }); await q.context().close();
+    log('save_reload', { a0, a1, ok: a0.own === a1.own && a1.own.includes('shigure') && a1.togi === a0.togi && a1.kas === a0.kas && a0.togi + Math.max(0, a0.kas) === 1 && a1.eq === 'shigure' && !e.length }); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_forge.json'), JSON.stringify(out, null, 1)); await b.close();
 })();

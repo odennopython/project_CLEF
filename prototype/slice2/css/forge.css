@@ -223,3 +223,8 @@
 .kz-show .tc .nine .cd{height:96px}
 .kz-show .tc .sum{margin-top:10px;padding-top:8px}
 }
+/* 重ねの段の灯り（docs/135 §19）：4 つ。灯った数＝重ね。刀の詳細・主人公の画面・鍛冶の結果で同じ形 */
+.kas{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+.kas i{display:block;width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(255,214,140,.55);box-sizing:border-box}
+.kas i.on{background:#ffd27a;border-color:#ffe6b0;box-shadow:0 0 8px rgba(255,200,110,.7)}
+.kas.big{gap:7px;margin-right:10px}.kas.big i{width:13px;height:13px}

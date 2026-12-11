@@ -3,12 +3,13 @@
 //   予兆の数・平均の予兆の長さ・相手の技の形の内訳・弾き／見切り・遊びの型（mod）、そして前の戦いとの「違いの量」（新しさ）を出す。
 //   node tools/curve_bot.js [runs=300] [bots=human,novice,expert] [seed=7] [stages=1,2,3,4,5] [skills=none|all|both] [out=名前]
 //   出力：表（標準出力）と shots/curve_<out>.json。TEACH はステージ 1 だけ既定で有り（初回の遊び）、2〜5 は無し（docs/78 §38 と同じ）。
-//   bot の腕は仮定（人を測った値ではない）。
+//   bot の腕は仮定（人を測った値ではない）。SWPOW=1.2 で刀の威力の倍率だけを替える（重ねの比べ）。
 const fs = require('fs'), path = require('path');
 const RUNS = +(process.argv[2] || 300), BOTS = (process.argv[3] || 'human,novice,expert').split(','), SEED = +(process.argv[4] || 7), STAGES = (process.argv[5] || '1,2,3,4,5').split(',').map(Number), SKM = process.argv[6] || 'both', OUT = process.argv[7] || 'now';
 function load(stage) {   // stages.js・combat.js はクラシックの即時関数なので、ステージごとに読み直す
   for (const k of Object.keys(require.cache)) if (/js[\\/](stages|combat|foe_kata)\.js$/.test(k)) delete require.cache[k];
   global.window = { RIDE: { query: new URLSearchParams('stage=' + stage + '&fresh' + (process.env.MOVES ? '&moves=' + process.env.MOVES : '') + (process.env.MOBSEED ? '&seed=' + process.env.MOBSEED : '') + (process.env.KZQ ? '&' + process.env.KZQ : '')), bus: { emit() {}, on() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
+  if (process.env.SWPOW) window.RIDE.swords = { mods: () => ({ pow: +process.env.SWPOW, par: 1, win: 1, dmg: 1, lab: {}, heal: 0, tama: 0 }) };   // 刀の威力の倍率だけを替えて測る（例：無銘の重ね 4＝1.2。docs/135 §19）
   require('../js/stages.js'); require('../js/combat.js'); return window.RIDE.combat;
 }
 const FORMS = ['slash', 'over', 'thrust', 'sweep', 'leap', 'rush', 'dash'];
