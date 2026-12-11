@@ -76,6 +76,18 @@
     kyu:   { O: 0.44, W: 0.64, S: 0.30, F: 0.52, R: 1.00, w: 1.9, reach: 3.2, lunge: 0.6, shape: 'line', lw: 0.9, form: 'over', name: '大槌の振り下ろし', ohold: 1, arm: 'kakeya' },
     kyy:   { O: 0.42, W: 0.66, S: 0.30, F: 0.52, R: 1.00, w: 1.8, reach: 3.2, lunge: 0.5, shape: 'arc', half: 110, form: 'sweep', name: '大槌の横振り', arm: 'kakeya' },
     kyu2:  { O: 0.16, W: 0.42, S: 0.30, F: 0.52, R: 1.00, w: 1.6, reach: 3.2, lunge: 0.4, shape: 'line', lw: 0.9, form: 'over', name: '二度目の振り下ろし', fixed: 1, arm: 'kakeya' },
+    // ── 表の残り（docs/140 §3.3 の 5・9・10・33・45〜47・49・51・61〜64）：今の得物に足す型 ──
+    hkesa: { O: 0.30, W: 0.50, S: 0.18, F: 0.36, R: 0.65, w: 1.0, reach: 2.9, lunge: 0.5, shape: 'arc', half: 62, name: '半拍の袈裟', hold: 1 },
+    iai2:  { O: 0.06, W: 0.24, S: 0.15, F: 0.34, R: 0.70, w: 1.0, reach: 3.2, lunge: 0.6, shape: 'arc', half: 70, name: '二の太刀', mir: 1, fixed: 1 },
+    iaiw:  { O: 0.36, W: 0.70, S: 0.13, F: 0.42, R: 0.75, w: 2.0, reach: 4.4, lunge: 1.2, shape: 'arc', half: 70, name: '歩み抜き', creep: 1.6 },
+    ya2:   { O: 0.05, W: 0.34, S: 0.50, F: 0.30, R: 0.70, w: 1.2, reach: 24, lunge: 0, shape: 'line', lw: 0.6, form: 'thrust', name: '二の矢', throw: 1, arrow: 1, fixed: 1 },
+    yaS:   { O: 0.34, W: 0.95, S: 0.50, F: 0.30, R: 0.80, w: 1.8, reach: 24, lunge: 0, shape: 'line', lw: 0.6, form: 'thrust', name: '強弓', throw: 1, arrow: 1, av: 1.6 },
+    nishi: { O: 0.26, W: 0.46, S: 0.14, F: 0.30, R: 0.56, w: 0.9, reach: 2.4, lunge: 0.3, shape: 'line', lw: 0.5, form: 'thrust', name: '石突き', arm: 'naginata' },
+    ydrop: { O: 0.30, W: 0.62, S: 0.18, F: 0.40, R: 0.80, w: 1.3, reach: 4.3, lunge: 0.6, shape: 'line', lw: 0.42, form: 'thrust', name: '跳び降り突き', leap: 1, drop: 1, arm: 'yari' },
+    ylow:  { O: 0.10, W: 0.36, S: 0.16, F: 0.34, R: 0.70, w: 1.0, reach: 4.3, lunge: 0.4, shape: 'line', lw: 0.42, form: 'thrust', name: '下段突き', fixed: 1, low: 1, arm: 'yari' },
+    hassoF:{ O: 0.39, W: 0.75, S: 0.23, F: 0.46, R: 0.86, w: 1.6, reach: 3.0, lunge: 0.6, shape: 'line', lw: 0.75, form: 'over', name: '偽の八相', feint: 1, pull: 0.38 },
+    oover2:{ O: 0.42, W: 0.90, S: 0.30, F: 0.50, R: 1.00, w: 1.9, reach: 3.3, lunge: 0.6, shape: 'line', lw: 0.8, form: 'over', name: '二段の止め', ohold: 1 },
+    yaL:   { O: 0.34, W: 0.66, S: 0.50, F: 0.30, R: 0.74, w: 1.5, reach: 24, lunge: 0, shape: 'line', lw: 0.9, form: 'thrust', name: '高所の曲射', throw: 1, arrow: 1, av: 0.7, lob: 1 },
     // 来かたの入りの一太刀
     drop: { O: 0.30, W: 0.42, S: 0.24, F: 0.48, R: 0.90, w: 1.6, reach: 2.4, lunge: 0, leap: 1, drop: 1, shape: 'circle', name: '降り斬り' },
     rise: { O: 0.34, W: 0.50, S: 0.20, F: 0.44, R: 0.86, w: 1.4, reach: 2.9, lunge: 0.6, shape: 'line', lw: 0.6, form: 'slash', name: '下からの斬り上げ', rise: 1 },
@@ -135,6 +147,24 @@
     k_uchi:    { no: 74, arm: 'kakeya', band: ['near', 'mid'], phrase: ['kyu'], ask: '担いだ槌の落ちを待つ' },
     k_yoko:    { no: 75, arm: 'kakeya', band: ['near'], phrase: ['kyy'], ask: '腰の高さの重い横振り' },
     k_ni:      { no: 76, arm: 'kakeya', band: ['near'], phrase: [['kyu', 'kyu2']], ask: '打った後、もう一度上がる' },
+    t_ashi:    { no: 5, arm: 'teiso', band: ['near'], phrase: ['sweep'], ask: '低い扇' },
+    t_renfeint:{ no: 62, arm: 'teiso', band: ['near'], phrase: [['kesa', 'gyakuF', 'tfeint']], ask: '句の中の偽' },
+    m_hkesa:   { no: 9, arm: 'mufu', band: ['near', 'close'], phrase: ['hkesa'], ask: '頂点で一拍待つ' },
+    m_mawari:  { no: 10, arm: 'mufu', band: ['near', 'mid'], phrase: [['circ', 'kesa']], ask: '横から来る' },
+    i_ni:      { no: 46, arm: 'iai', band: ['near', 'mid'], phrase: [['iai', 'iai2']], ask: '抜いた後、納めずに返す' },
+    i_ayumi:   { no: 47, arm: 'iai', band: ['mid'], phrase: ['iaiw'], ask: '歩幅が詰まった所' },
+    a_ni:      { no: 49, arm: 'yumi', band: ['close', 'near', 'mid', 'far'], phrase: [['ya', 'ya2']], ask: '二本目は短い' },
+    a_tsuyo:   { no: 51, arm: 'yumi', band: ['close', 'near', 'mid', 'far'], phrase: ['yaS'], ask: '引き絞りの長さ＝速い矢' },
+    n_ishi:    { no: 33, arm: 'naginata', band: ['near', 'close'], phrase: [['nishi', 'nmawaB']], ask: '近い突きの後に遠い円' },
+    n_mawari:  { no: 63, arm: 'naginata', band: ['near', 'mid'], phrase: [['circ', 'nmawashi']], ask: '回った側の逆から来る' },
+    f_uke:     { no: 61, arm: 'tessen', band: ['near'], phrase: ['tstsuki'], ask: '開いたら斬らない（扇で受けて返す）' },
+    y_drop:    { no: 64, arm: 'yari', band: ['near', 'mid'], phrase: ['ytsuki'], ask: '上から点（跳び降りの突き）' },
+    i_surechigai: { no: 45, arm: 'iai', band: ['near', 'mid'], phrase: ['iai'], ask: '並走から抜く' },
+    y_kodan:   { no: 25, arm: 'yari', band: ['near', 'mid'], phrase: [['ytsuki', 'ylow']], ask: '高さが変わる（面突きの次は下段）' },
+    m_hfeint:  { no: 12, arm: 'mufu', band: ['near', 'mid'], phrase: [['hassoF', 'gyaku']], ask: '引きを見る（偽の八相の後に逆袈裟）' },
+    o_nidan:   { no: 42, arm: 'odachi', band: ['near', 'mid'], phrase: ['oover2'], ask: '止め → さらに上げ → 落ち' },
+    o_saka:    { no: 43, arm: 'odachi', band: ['near', 'mid'], phrase: ['oover'], ask: '坂の上から重く（入りの唐竹）' },
+    a_kyoku:   { no: 50, arm: 'yumi', band: ['close', 'near', 'mid', 'far'], phrase: ['yaL'], ask: '高く上がる矢（落ちるまでが長い）' },
     // 来かた（入りの一太刀）：型として数える物（drop・rise は得物を問わない入り）
     e_drop:    { no: 0, arm: '', band: [], phrase: ['drop'], ask: '影が大きくなったら降りて来る', entry: 'drop' },
     e_rise:    { no: 0, arm: '', band: [], phrase: ['rise'], ask: '縁に手が掛かったら下から', entry: 'rise' },
@@ -181,32 +211,41 @@
     // S7 甍の道（ST7）：組8 降り打ち＝脇の高い段から跳び降りて斬る（段の高さ・側は terrain.ledges() から。無ければ 1.6m）
     //   第 2 段（docs/140 §13.5。EA の docs/139 §6 の役に合わせる）：組2 扇＝鉄扇の初出（扇いだ向き・閉じたら線）、組8 屋根走り＝投げ物が越屋根から降りる（投げてから詰める）、組9 鎖鎌＋薙刀（回りの溜めと大回しの溜め。最難）
     7: { 1: { foes: [{ b: 'tessen', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['f_aogi', 'f_tsuki'] }] },
+         5: { patch: { 0: { lane: 'terrain' } } },   // 組6 峠の帯（ST7 2026-12-11：道より 1.0m 高い屋根の帯、T.laneAt）：守りの薙刀が高い帯を並走し、跳び降りて打つ
+         6: { patch: { 0: { b: 'tessen', ov: { parry: 0.45, counter: 0.4 }, kata: ['f_tsuki', 'f_uke'] } } },   // 表の 61：扇＋武者の扇＝開いた扇で受けて返す（続けて斬らない）
          7: { foes: [{ b: 'kunai', ov: { tempo: 1.04 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, kata: ['n_ni', 'n_tobi'] }] },
-         8: { foes: [{ b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }, { b: 'naginata', ov: { tempo: 1.0 }, arrive: 'front', side: -1, kata: ['n_mawashi', 'n_mawa2', 'n_hasso'] }] } },
+         8: { foes: [{ b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }, { b: 'naginata', ov: { tempo: 1.0 }, arrive: 'front', side: -1, kata: ['n_mawashi', 'n_mawa2', 'n_hasso', 'n_ishi', 'n_mawari'] }] } },
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
-    6: { 3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
+    6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
+         3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
          2: { foes: [{ b: 'naginata', ov: { tempo: 1.12, big: ['nhasso'] }, arrive: 'front', side: -1, kata: ['n_hasso', 'n_kiri'] }] },   // 承：薙刀を単体で、八相の振り下ろしと下段からの斬り上げ（大回しは S3 で初めて）
-         5: { foes: [{ b: 'teiso', ov: { tempo: 1.06 }, arrive: 'front', side: 1, lane: 'terrain' }] },   // 組6 水路沿いの上の道（ST6）：帯の位置・深さは地形の T.lane（terrain.lanes）だけが持つ（統括 2026-12-10）。帯がある時、相手は 1.2m 下の水路を並走し、予兆の間に跳び上がって斬る。弾くと水路へ落ち戻る＝主人公が高い側（高さの理）。得物は知っている杖（新しいのは来かただけ）
+         5: { team: 'handoff', foes: [{ b: 'sao', ov: { tempo: 1.08 }, arrive: 'front', side: -1, lane: 'terrain', kata: ['w_sao', 'w_nagi'] }, { b: 'kai', ov: { tempo: 1.08 }, arrive: 'front', side: -1, lane: 'terrain', kata: ['w_kaia', 'w_kaiu'] }] },   // 高さの理（統括 2026-12-11）：渡り衆の客＝竹棹と櫂が水路（地形の T.laneAt）の中を並走し、跳び上がって打つ（竹棹は竿で、櫂は水を掻いて）。帯が無ければ道を走る   // 組6 水路沿いの上の道（ST6）：帯の位置・深さは地形の T.lane（terrain.lanes）だけが持つ（統括 2026-12-10）。帯がある時、相手は 1.2m 下の水路を並走し、予兆の間に跳び上がって斬る。弾くと水路へ落ち戻る＝主人公が高い側（高さの理）。得物は知っている杖（新しいのは来かただけ）
          7: { team: 'handoff', first: 1, hpK: 1.4, foes: [{ b: 'teiso', ov: { tempo: 1.02, brk: 1.0 }, arrive: 'front', side: 1 }, { b: 'teiso', ov: { tempo: 1.02, brk: 0.9 }, arrive: 'front', side: -1 }] } },   // 受け渡し（初出）：石段番の棒の交互打ち。first＝組の最初の差は必ず受け渡しで終える（統括 2026-12-10）。見た目・被害は S6 の表のまま
     2: { 2: { foes: [{ b: 'nito', ov: { tempo: 1.12, dmg: 1.2, big: ['nicross', 'nicross2'] }, arrive: 'front', side: 1, look: 'nekoS', kata: ['i_cross'] }] },   // 承：二刀を単体で、交差の二連だけ
          4: { foes: [{ b: 'kodachi', ov: { tempo: 1.1, dmg: 1.3 }, arrive: 'drop', side: -1, look: 'nekoG', kata: ['k_kyo1', 'k_age'] }] },   // 転：小太刀（虚 → 本）が軒から降りる
          1: { foes: [{ b: 'kunai', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['n_ni'] }] },   // 第 2 段：投げ物の初出（手首を返す回数＝投げる数。二投だけ）
          6: { foes: [{ b: 'kusari', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['s_fundo', 's_kama'] }] },   // 第 2 段：鎖鎌の初出（輪の大きさ＝遠か近か。EA：鎖鎌は猫足と影の得物＝猫足の S2 で初出。統括 2026-12-11）。猫足 2 人の duo を 1 人に
+         7: { patch: { 1: { kata: ['o_nidan'], kataAdd: true } } },   // 表の 42：定速会＋大太刀の大太刀に二段の止め
          8: { team: 'otori', foes: [{ b: 'nito', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', side: -1, look: 'nekoB', kata: ['i_cross', 'i_hasami', 'i_sanren'] }, { b: 'kodachi', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', look: 'nekoG', kata: ['k_kyo1', 'k_tobi', 'k_hop'] }] } },   // 試練：二刀と小太刀の混ぜ（囮）
     //   第 3 段（docs/140 §15）：S3 は渡り衆の河原＝組1 竹棹（初出）・組4 櫂（初出）・組9 竹棹＋櫂の受け渡し。詰め突き（27）は S4 組7 から組3 の槍へ
-    3: { 0: { foes: [{ b: 'sao', ov: { tempo: 1.1 }, arrive: 'front', side: -1, kata: ['w_sao', 'w_nagi'] }] },
+    3: { 1: { patch: { 0: { arrive: 'flank', entry: 'iai', kata: ['i_surechigai', 'i_ni', 'i_ayumi'] } } },   // 表の 45〜47：居合の擦れ違いの抜き（並走から）・二の太刀・歩み抜き
+         0: { foes: [{ b: 'sao', ov: { tempo: 1.1 }, arrive: 'front', side: -1, kata: ['w_sao', 'w_nagi'] }] },
          3: { foes: [{ b: 'kai', ov: { tempo: 1.08 }, arrive: 'front', side: 1, kata: ['w_kaia', 'w_kaiu'] }] },
          8: { team: 'handoff', foes: [{ b: 'sao', ov: { tempo: 1.02 }, arrive: 'front', side: -1, kata: ['w_sao', 'w_kaeshi'] }, { b: 'kai', ov: { tempo: 1.02 }, arrive: 'front', side: 1, kata: ['w_kaiu', 'w_kairen'] }] },
-         2: { foes: [{ b: 'yari', ov: { tempo: 1.1, dmg: 1.2 }, arrive: 'front', side: 1, kata: ['y_tsuki', 'y_ren', 'y_tsume'] }] },   // 転：槍（S6 で一突きを見た後）の連突き（数の予兆）
+         2: { foes: [{ b: 'yari', ov: { tempo: 1.1, dmg: 1.2 }, arrive: 'front', side: 1, kata: ['y_tsuki', 'y_ren', 'y_tsume', 'y_kodan'] }] },   // 転：槍（S6 で一突きを見た後）の連突き（数の予兆）
          4: { foes: [{ b: 'yari', ov: { tempo: 1.05, dmg: 1.3 }, arrive: 'flank', kata: ['y_yoko', 'y_ren', 'y_harai'] }] },   // 転：並走の横突きから、連突き
          7: { foes: [{ b: 'naginata', ov: { tempo: 1.1, dmg: 1.35 }, arrive: 'rise', kata: ['n_mawashi', 'n_kiri'] }] },
          5: { foes: [{ b: 'kunai', ov: { tempo: 1.06 }, arrive: 'front', side: 1, look: 'tsubame', kata: ['n_san', 'n_tobi'] }] } },   // 第 2 段：渡り衆の燕の投げ刃（扇の三本＝一度の弾き、投げてから詰める。EA docs/139：燕＝投げ刃＋短刀。統括 2026-12-11）。猫足と燕の 2 人の組を 1 人に   // 承：薙刀が橋の下から上がる（大回し）
-    4: { 2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint'], kataAdd: true }] },   // 偽の振りかぶり（杖）
+    4: { 2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint', 't_renfeint'], kataAdd: true }] },   // 表の 62（句の中の偽）も：S6 組5 では novice・human とも負けが跳ねた（21%）＝偽を習った S4 で   // 偽の振りかぶり（杖）
          3: { foes: [{ b: 'kakeya', ov: { tempo: 1.06 }, arrive: 'front', side: 1, kata: ['k_uchi', 'k_yoko'] }] },   // 第 3 段：鳶の掛矢（初出）。薙刀の 2 周目（32）は S7 組9 へ   // 薙刀の 2 周目は逆回り
          0: { foes: [{ b: 'tobiguchi', ov: { tempo: 1.08 }, arrive: 'front', side: -1, kata: ['t_kake', 't_hiki'] }] },   // 第 3 段：鳶の鳶口（初出）。鎖鎌の引き・足払いは S5 組2 の影の鎖鎌へ
          1: { foes: [{ b: 'jitte', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['j_kagi', 'j_karame', 'j_os'] }] },   // 第 2 段：十手の初出（鉤の返り・欲張りを罰する・押し込み）。EA では定速会の十手持ち＝S4（鳶）の客（S1 は教えのステージで novice を下げない。統括 2026-12-11）。見た目は kumi.js の十手持ち
          6: { team: 'handoff', foes: [{ b: 'tobiguchi', ov: { tempo: 1.0 }, arrive: 'pass', kata: ['t_kake', 't_ren'] }, { b: 'kakeya', ov: { tempo: 1.0 }, arrive: 'front', kata: ['k_uchi', 'k_ni'] }] } },   // 試練：鳶口と掛矢の受け渡し（鳶の組）
-    5: { 1: { foes: [{ b: 'kusari', ov: { tempo: 1.04 }, arrive: 'pass', kata: ['s_stop', 's_ashi', 's_hiki'] }] },   // 第 2 段：影の鎖鎌（回りが止まった時が打ち）
+    5: { 0: { patch: { 0: { kata: ['m_hkesa', 'm_mawari'], kataAdd: true } } },   // 表の 9・10：影の刀の半拍の袈裟と回り込みの薙ぎ
+         6: { patch: { 0: { kata: ['m_hfeint'], kataAdd: true } } },   // 表の 12：影の刀の偽の八相 → 逆袈裟（1 人にして型だけにすると novice の負けが 54%＝戻した。2 人の交代と起の 2 手で偽はまれにしか出ない）
+         8: { patch: { 1: { kata: ['a_kyoku', 'a_ni'] } } },   // 表の 50：高所の弓の曲射   // 表の 9・10：影の刀の半拍の袈裟と回り込みの薙ぎ
+         2: { patch: { 1: { kata: ['a_ni', 'a_tsuyo'] } } },   // 表の 49・51：弓の二の矢・強弓
+         1: { foes: [{ b: 'kusari', ov: { tempo: 1.04 }, arrive: 'pass', kata: ['s_stop', 's_ashi', 's_hiki'] }] },   // 第 2 段：影の鎖鎌（回りが止まった時が打ち）
          4: { team: 'handoff', foes: [{ b: 'kodachi', ov: { tempo: 0.98, dmg: 1.6 }, arrive: 'drop', kata: ['k_kyo2', 'k_hop', 'k_age'] }, { b: 'nito', ov: { tempo: 0.98, dmg: 1.6 }, arrive: 'front', kata: ['i_senpu', 'i_hasami'] }] } },   // 試練：小太刀の虚・虚 → 本と二刀の旋風（受け渡し）
   };
 

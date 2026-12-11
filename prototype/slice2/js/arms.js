@@ -60,11 +60,11 @@ export function makeArms(o) {
     if (ev.type === 'tell') {
       if (wpn === 'odachi' && /^o(kesa|nagi|over)$/.test(ev.name)) sfx('stamp', { rate: 0.7, gain: 1 });
       else if (ev.name === 'iai') sfx('koiguchi');
-      else if (ev.name === 'ya') sfx('creak', { rate: 1.25, gain: 1.4 }); }
+      else if (/^ya(2|S|L)?$/.test(ev.name)) sfx('creak', { rate: 1.25, gain: 1.4 }); }
     else if (ev.type === 'strike') {
       if (/^o(kesa|nagi|over)$/.test(ev.name)) sfx('heave', { rate: 0.62 });
       else if (/^kunai/.test(ev.name) && a) { const m = make(); e.root.updateMatrixWorld(true); const from = e.grip(V()); A.fly = { id: a.id, t0: S.gt, dur: a.S, from: L(from), done: '', kn: a.move.both ? 3 : 1 }; A.stat.kunai = (A.stat.kunai || 0) + 1; sfx('whoosh', { rate: 2.1, gain: 0.7 }); }   // 投げ物（docs/140 §13.5）：矢と同じ飛び方、扇の三本は 3 本
-      else if (ev.name === 'ya' && a) { const m = make(); e.root.updateMatrixWorld(true); const from = e.lhand ? e.lhand(V()) : e.grip(V()); A.fly = { id: a.id, t0: S.gt, dur: a.S, from: L(from), done: '' }; A.stat.arrows++; sfx('whoosh', { rate: 1.7, gain: 0.9 }); m.fly.visible = true; } }
+      else if (/^ya(2|S|L)?$/.test(ev.name) && a) { const m = make(); e.root.updateMatrixWorld(true); const from = e.lhand ? e.lhand(V()) : e.grip(V()); A.fly = { id: a.id, t0: S.gt, dur: a.S, from: L(from), done: '' }; A.stat.arrows++; sfx('whoosh', { rate: 1.7, gain: 0.9 }); m.fly.visible = true; } }
     else if (A.fly && !A.fly.done && /^(parry|perfect|block|hit|miss|mikiri|dodge)$/.test(ev.type)) {   // 出来事は模擬の一歩の後に届く（S.action はもう消えている）＝飛んでいる矢の当たりとして読む
       A.fly.done = ev.type; A.fly.at = S.gt;
       if (A.fly.kn && (ev.type === 'parry' || ev.type === 'perfect' || ev.type === 'block')) { const m = make(), p = m.kn[0].position.clone(); if (fx && fx.shards) { const wa = ride.localToWorld(p.clone().add(V(-0.1, 0, 0))), wb = ride.localToWorld(p.clone().add(V(0.1, 0, 0))); fx.shards(wa, wb, 0.08, ev.type === 'perfect' ? 8 : 5, 1); } for (const k of m.kn) k.visible = false; m.tail.visible = false; A.fly = null; A.stat.broke++; }   // 弾かれたクナイは火花で消える
@@ -137,7 +137,7 @@ export function makeArms(o) {
       if (A.bits.t > 0.7) { for (const b of A.bits.items) b.m.visible = false; A.bits = null; } }
     // 弦と番えた矢
     if (yumi && e.tip && e.tail) { e.root.updateMatrixWorld(true); e.tip(_a); e.tail(_b); const lh = e.lhand ? e.lhand(_c) : null;
-      const drawing = a && a.name === 'ya' && !a.resolved && S.gt < a.T - a.S && S.gt > a.t0 + a.O * 0.5, mid = _d.copy(_a).lerp(_b, 0.5);
+      const drawing = a && /^ya(2|S|L)?$/.test(a.name) && !a.resolved && S.gt < a.T - a.S && S.gt > a.t0 + a.O * 0.5, mid = _d.copy(_a).lerp(_b, 0.5);
       let nk = mid; if (drawing && lh) { const pull = clamp((S.gt - a.t0 - a.O * 0.5) / Math.max(0.05, a.O * 0.5 + a.W * 0.6), 0, 1); nk = mid.clone().lerp(lh, pull); }
       const la = L(_a.clone()), ln = L(nk.clone()), lb = L(_b.clone()); setRibbon(m.str, [la, ln, lb], 0.022);
       if (drawing) { const g = e.grip(_t), lg = L(g.clone()), dir = lg.clone().sub(ln).normalize(); m.nock.position.copy(ln).addScaledVector(dir, 0.45); orient(m.nock, ln, lg); m.nock.visible = true; } else m.nock.visible = false; }
@@ -152,7 +152,7 @@ export function makeArms(o) {
       const n = m.tail.n, u0 = Math.max(0, u - 0.22), pts = [], ws = [], cs = []; for (let i = 0; i < n; i++) { const kk = i / (n - 1), uu = u0 + (u - u0) * kk; pts.push(at(uu, 1)); ws.push(0.01 + 0.035 * kk); const c = kk * kk; cs.push([0.8 * c, 0.9 * c, 1.0 * c]); }
       setRibbon(m.tail, pts, ws, cs); return; }
     const u = (S.gt - F.t0) / Math.max(0.05, F.dur); if (u > (F.done ? 1.8 : 1.05) || (F.done === 'hit' && S.gt - F.at > 0.06) || S.mode === 'defeat') { A.fly = null; m.fly.visible = false; m.tail.visible = false; return; }
-    const to = F.to || L(hero.chest(V())); if (F.done) F.to = F.to || to; const at = (uu) => { const p = F.from.clone().lerp(to, uu); p.y += Math.sin(Math.PI * clamp(uu, 0, 1)) * 0.12; return p; };
+    const to = F.to || L(hero.chest(V())); if (F.done) F.to = F.to || to; const lob = S.action && S.action.id === F.id && S.action.move.lob || F.lob; if (lob) F.lob = 1; const at = (uu) => { const p = F.from.clone().lerp(to, uu); p.y += Math.sin(Math.PI * clamp(uu, 0, 1)) * (lob ? 3.2 : 0.12); return p; };   // 曲射（表の 50）：高く弧を描く
     const p = at(u), p2 = at(u + 0.02); m.fly.position.copy(p); orient(m.fly, p, p2); m.fly.visible = true;
     const n = m.tail.n, u0 = Math.max(0, u - 0.3), pts = [], ws = [], cs = []; for (let i = 0; i < n; i++) { const k = i / (n - 1), uu = u0 + (u - u0) * k; pts.push(at(uu)); ws.push(0.012 + 0.05 * k); const c = k * k; cs.push([1.0 * c, 0.86 * c, 0.6 * c]); }
     setRibbon(m.tail, pts, ws, cs);
