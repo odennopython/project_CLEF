@@ -112,16 +112,16 @@ export function setupNight({ renderer, scene, world, offsets, hide, mirrorPre, m
         }
         vec3 tail = p - (vel - normalize(vec3(fwd.x, 0.0, fwd.z) + 1e-4) * uRideV) * 0.040;    // シャッターの間に動く分＝筋の長さ。uRideV：主人公との相対の速さ（前から来る分。speed_ui.js が段で決める。?spd=0 では 0＝前と同じ）
         vec4 c0 = projectionMatrix * viewMatrix * vec4(p, 1.0), c1 = projectionMatrix * viewMatrix * vec4(tail, 1.0);
-        if (uRideV > 0.01 && c0.w > 0.05 && c1.w > 0.05) { float lp = length(c1.xy / c1.w - c0.xy / c0.w) * 0.5 * uRes.y, cap = 60.0 * uRes.y / 844.0;   // 筋の長さの上限 60px（CSS の画の高さ 844 で数える）：段で寝た長い雨が集中線に見えないように（統括 2026-12-11）。?spd=0（uRideV＝0）では通らない
-          if (lp > cap) { tail = p + (tail - p) * (cap / lp); c1 = projectionMatrix * viewMatrix * vec4(tail, 1.0); } }
         a *= step(0.05, c0.w) * step(0.05, c1.w) * smoothstep(0.9, 2.2, c0.w);
-        vec2 s0 = c0.xy / max(c0.w, 0.05) * uRes, s1 = c1.xy / max(c1.w, 0.05) * uRes; vec2 dir = normalize(s1 - s0 + vec2(1e-4)), nrm = vec2(-dir.y, dir.x);
+        vec2 s0 = c0.xy / max(c0.w, 0.05) * uRes, s1 = c1.xy / max(c1.w, 0.05) * uRes;
+        if (uRideV > 0.01) { float ls = length(s1 - s0), capS = 2.0 * 60.0 * uRes.y / 844.0; if (ls > capS) { s1 = s0 + (s1 - s0) * (capS / ls); c1.xy = s1 / uRes * max(c1.w, 0.05); } }   // 筋の長さの上限 60px を画の上で掛ける（s は画素の 2 倍の単位。世界の長さで縮めると、カメラに近い粒は遠近で 60px を越えて残った。統括 2026-12-11）。?spd=0（uRideV＝0）では通らない
+        vec2 dir = normalize(s1 - s0 + vec2(1e-4)), nrm = vec2(-dir.y, dir.x);
         float px = wid * projectionMatrix[1][1] / max(c0.w, 0.05) * uRes.y * 0.5, w = max(px, 1.1); a *= clamp(px / 1.1, 0.0, 1.0);
         vec4 cp = mix(c0, c1, aCorner.y); cp.xy += nrm * aCorner.x * w * 0.5 / uRes * cp.w * 2.0; gl_Position = cp;
         vec3 Li = vec3(0.0), vd = normalize(p - cameraPosition);
         for (int i = 0; i < NL; i++){ vec4 L = uLP[i]; float R = abs(L.w) * 0.8; if (R < 0.01) continue; vec3 d = L.xyz - p; float l = length(d); if (l > R) continue;
           float k = (1.0 - l / R); k = k * k / (1.0 + l * l * 0.25); Li += uLC[i].rgb * k * (0.6 + 4.0 * pow(max(dot(vd, d / l), 0.0), 3.0)); }
-        vCol = Li + uSkyCol * 1.4 + vec3(0.012, 0.012, 0.022);
+        vCol = Li * (1.0 - 0.5 * clamp(uRideV / 30.0, 0.0, 1.0)) + uSkyCol * 1.4 + vec3(0.012, 0.012, 0.022);   // 灯に照らされた雨は、寝ている分だけ暗く（段 4 で 0.5 倍）。灯の前に同じ角度の橙の棒が平行に並んで、人工の線に読めた。空の前の雨（段の読み）は残す
         vA = a * exp(-c0.w * 0.03) * (aAnchor.w > 0.5 ? 0.9 : 0.5) * uRain; vS = aCorner.x; vT = aCorner.y;
       }`,
     fragmentShader: /* glsl */`
