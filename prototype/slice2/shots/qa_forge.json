@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 520＋20戻る装備するもう1回",
+   "text": "侍刀初入手威力 525＋25戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連紅葉名刀初入手夕立名刀初入手無銘侍刀研ぎ ＋1疾風名刀初入手朱鞘侍刀初入手鉄拵侍刀初入手疾風名刀研ぎ ＋1雪折名刀初入手直刃侍刀初入手野分侍刀初入手戻るもう1回",
+   "text": "10連木枯侍刀研ぎ ＋1紅葉名刀初入手黒鞘侍刀初入手野分侍刀初入手直刃侍刀初入手雪折名刀初入手野分侍刀研ぎ ＋1時雨名刀初入手木枯侍刀研ぎ ＋2鉄拵侍刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 10,
+   "own": 9,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -114,37 +114,32 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hayate",
+   "id": "shigure",
    "tier": 1,
-   "name": "疾風",
-   "n": 3,
-   "togi": 2
+   "name": "時雨",
+   "n": 2,
+   "togi": 1
   },
   "equipOk": true,
-  "eq": "hayate",
-  "heroSw": "hayate",
+  "eq": "shigure",
+  "heroSw": "shigure",
   "mods": {
-   "id": "hayate",
+   "id": "shigure",
    "tier": 1,
-   "pow": 1.11,
+   "pow": 1.09,
    "win": 1,
    "par": 1,
    "dmg": 1,
-   "lab": {
-    "back": 1.1,
-    "kaze": 1.1,
-    "kuzushi": 1.1,
-    "iaigiri": 1.1
-   },
-   "heal": 0,
+   "lab": {},
+   "heal": 3,
    "tama": 0,
-   "ab": "waza",
-   "v": 0.1
+   "ab": "heal",
+   "v": 3
   },
   "phase": "duel",
   "mode": "retreat",
-  "calls": 110,
-  "tris": 95543,
+  "calls": 112,
+  "tris": 94095,
   "ok": true,
   "errs": 0
  },
@@ -163,9 +158,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kagerou:1"
+   "nowaki:0"
   ],
-  "showSec": 4.083,
+  "showSec": 3.931,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -183,12 +178,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 655＋155戻る装備する",
+  "resText": "国宝刀初入手威力 650＋150戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "yamadachi"
+    "kunikuzushi"
    ],
    "btnShown": false,
    "noPick": true
