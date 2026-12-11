@@ -213,7 +213,7 @@
     7: { 1: { foes: [{ b: 'tessen', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['f_aogi', 'f_tsuki'] }] },
          5: { patch: { 0: { lane: 'terrain' } } },   // 組6 峠の帯（ST7 2026-12-11：道より 1.0m 高い屋根の帯、T.laneAt）：守りの薙刀が高い帯を並走し、跳び降りて打つ
          6: { patch: { 0: { b: 'tessen', ov: { parry: 0.45, counter: 0.4 }, kata: ['f_tsuki', 'f_uke'] } } },   // 表の 61：扇＋武者の扇＝開いた扇で受けて返す（続けて斬らない）
-         7: { foes: [{ b: 'kunai', ov: { tempo: 1.04 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, kata: ['n_ni', 'n_tobi'] }] },
+         7: { team: 'handoff', foes: [{ b: 'kakeya', ov: { tempo: 1.04 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, remount: { gap: 3.5 }, kata: ['k_uchi', 'k_yoko'] }, { b: 'tobiguchi', ov: { tempo: 1.04 }, arrive: 'front', side: -1, remount: { gap: 3.5 }, kata: ['t_kake', 't_hiki'] }] },   // 組8 降り打ち（ST7 の越屋根 4 つ、h 1.6）：鳶の客の受け渡し。掛矢が段から降りて入り、二人とも次の段が流れて来たら跳び上がって降り打つ（段へ戻る、docs/140 §19）。前は投げ物 1 人
          8: { foes: [{ b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }, { b: 'naginata', ov: { tempo: 1.0 }, arrive: 'front', side: -1, kata: ['n_mawashi', 'n_mawa2', 'n_hasso', 'n_ishi', 'n_mawari'] }] } },
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
     6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
