@@ -108,6 +108,23 @@ export function makeArms(o) {
   A.ks = KS;
   // 毎コマ（present.js の update の中から）
   A.tick = (S, e, rdt) => {
+    // 鈴の頭（S7 の主、docs/140 §20、担当 EB）：鈴の付いた仕込み杖（1.1m、Φ2.6cm、黒漆・先に真鍮の石突き・鞘の継ぎ目の輪・先に鈴 Φ9cm）。右手の骨（VRM の raw）に付ける（順手、刃の逆＝猫足の逆手の短刀の逆向き）。三角形 ≤ 300
+    if (e && !e.disposed && e.vrm && e.mrole === 'suzu') { if (A.caneOf !== e) { if (A.cane && A.cane.parent) A.cane.parent.remove(A.cane); A.cane = null; A.caneOf = e; const hb = e.vrm.humanoid.getRawBoneNode('rightHand');
+        if (hb) { const parts = [[new THREE.CylinderGeometry(0.013, 0.013, 1.1, 8, 1), 0x1a1418, 0.2], [new THREE.CylinderGeometry(0.016, 0.016, 0.03, 8, 1), 0xb8923a, -0.16], [new THREE.CylinderGeometry(0.015, 0.011, 0.05, 8, 1), 0xb8923a, 0.75]];
+          const P = [], Cl = []; for (const [g0, hex, y] of parts) { const g = g0.toNonIndexed(); g.translate(0, y, 0); const c = new THREE.Color(hex), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); Cl.push(c.r, c.g, c.b); } }
+          const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); geo.computeVertexNormals();
+          const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); m.name = 'suzuCane'; m.frustumCulled = false; A.caneTris = P.length / 9;
+          const dir = V(0.3, -0.06, -1).normalize();   /* 杖の先（鈴）＝猫足の逆手の刃と同じ向き（逆向きにすると鈴が手の下へ出た。撮って確かめた） */ m.quaternion.setFromUnitVectors(V(0, 1, 0), dir); m.position.set(0.07, -0.03, 0.012); hb.add(m); A.cane = m;
+          const bell = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshLambertMaterial({ color: 0xc9a24a, emissive: 0x3a2a08 })); bell.name = 'suzuBell'; bell.position.set(0, 0.8, 0); bell.frustumCulled = false; m.add(bell); A.bell = bell; A.bellFly = null; A.suzuPh = 1; } } }
+    if (A.cane && A.caneOf === e && A.cane.parent) { const ws = A.cane.parent.getWorldScale(V()).y || 1; A.cane.scale.setScalar(1 / ws); }   // 体の大きさの比（build、約 1.1）を手の骨から受け継いで 1.21m に写っていた（統括 2026-12-11）＝打ち消して 1.1m に保つ
+    if (A.cane && A.caneOf === e && S && S.phase === 2 && A.suzuPh !== 2) { A.suzuPh = 2; if (e.kumiForm) e.kumiForm(2);   // 形の移り（docs/140 §20）：羽織を脱ぐ（EA の C.kumiForm）＋鈴を杖から千切って投げ捨てる（以後、鈴の音と光の合図は無い）
+      if (A.bell) { const w = A.bell.getWorldPosition(V()); A.bell.parent.remove(A.bell); A.bell.position.copy(L(w)); ride.add(A.bell); const sd = e.root.getWorldPosition(V()).sub(w).setY(0).normalize(); A.bellFly = { t: 0, v: V(-sd.x * 2.5 + 1.2, 4.2, -sd.z * 2.5), w: 11 }; sfx('maneki', { vol: 0.8 }); } }
+    if (A.bellFly && A.bell) { const F = A.bellFly, dt = rdt || 1 / 60; F.t += dt; F.v.y -= 9.8 * dt; A.bell.position.addScaledVector(F.v, dt); A.bell.rotation.x += F.w * dt; if (F.t > 1.4) { if (A.bell.parent) A.bell.parent.remove(A.bell); A.bell = null; A.bellFly = null; } }
+    const aS = S && S.action; if (A.cane && A.caneOf === e && S && aS && /^sdrop[123]$/.test(aS.name) && S.mode === 'attack' && !aS.resolved && !aS.leapt) { const a = aS;   // 鈴の数え（docs/140 §20、統括の条件 2）：杖の先の鈴が 0.3 秒ごとに N 回光る（音を消しても数えられる）。N＋1 拍目に跳ぶ
+      const N = a.move.cnt || 1, sc = a.O / (0.2 + 0.3 * N), t = (S.gt - a.t0) / sc, g = glow(); let k = 0; for (let i = 0; i < N; i++) k = Math.max(k, 1 - Math.abs(t - (0.15 + 0.3 * i)) / 0.11); { const ri = Math.floor((t - 0.15) / 0.3); if (ri >= 0 && ri < N && A.ringI !== a.id * 10 + ri && Math.abs(t - (0.15 + 0.3 * ri)) < 0.05) { A.ringI = a.id * 10 + ri; sfx('maneki', { vol: 0.9 }); } }   /* 鈴の音も光と同じ拍で */
+      if (k > 0.01 && e.root.visible) { const w = A.cane.localToWorld(V(0, 0.8, 0)); g.position.copy(L(w)); g.scale.setScalar(0.9 * k); g.material.opacity = k; g.material.color.setRGB(0.75, 0.92, 1.25); g.visible = true; A.ringOn = true; }   /* 鈴の光は青白く（灯籠の橙と紛れない。統括 2026-12-11） */ else g.visible = false; A.stat.ring = (A.stat.ring || 0) + (k > 0.5 ? 1 : 0); }
+    else if (A.ringOn) { A.ringOn = false; const g0 = glow(); g0.visible = false; g0.material.color.setRGB(1, 1, 1); }
+    else if (A.cane && A.caneOf && (A.caneOf !== e || !e || e.disposed)) { if (A.cane.parent) A.cane.parent.remove(A.cane); A.cane = null; A.caneOf = null; }
     const yumi = !!(S && e && !e.disposed && e.role === 'yumi' && e.root.visible), a = S && S.action;
     // 居合：鞘（納める・抜く）と予兆の光。他の相手は触らない
     if (e && e.role === 'iai' && !e.disposed) { const m = sayaFor(e), B = e.bones;
@@ -128,7 +145,7 @@ export function makeArms(o) {
         else for (const kk of KH) kk.visible = false; }
       if (k > 0.01 && S.gt < t1 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.tip(_t); g.position.copy(L(w.clone())); const sz = (a.name === 'kunai3' ? 1.0 : 0.8) * k; g.scale.set(sz, sz, sz); g.material.opacity = k; g.visible = true; } else g.visible = false;
       if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
-    else { if (A.kh) for (const kk of A.kh) kk.visible = false; if (GL) GL.visible = false; if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
+    else { if (A.kh) for (const kk of A.kh) kk.visible = false; if (GL && !A.ringOn) GL.visible = false;   /* 鈴の数えの光（上）を消さない */ if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
     kusariTick(S, e, rdt);
     if (!yumi && !mk) return;
     const m = make();

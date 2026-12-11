@@ -596,7 +596,10 @@ function makeSim(o) {
       const hold = ki || (KT && mv.drop && S.onLedge) ? false : mv.hold ? true :   /* 越屋根からの降り打ちは溜めない（溜める間に段が主人公の脇まで流れて来た。docs/140 §19） */ Qr.third ? n % 3 === 2 : Qr.nidan ? mv.w >= 1.2 : r() < ((S.E.delay || 0) + (Qr.lee && S.along > 0 ? 0.3 : 0)) * (1 - EASE.delay * S.ease);
       if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
-    a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw; S.action = a; setMode('attack', 9);
+    a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
+    if (mv.mk) { const from = mv.mk.open ? mv.mk.side : -mv.mk.side, cy = S.camYaw || 0, Dx = from * Math.cos(cy), Dz = -from * Math.sin(cy), ay = En.yaw; a.lean = Math.sign(Math.cos(ay) * Dx - Math.sin(ay) * Dz || 1) * 35 * DEG; a.aim = En.yaw + a.lean;   // 招き返し（docs/140 §20）：弧を来る側（画面の左右）へ 35° 寄せる＝見た目の手掛かり
+      if (!mv.mk.open) { a.T0 = a.T - (mv.mk.late || 0.18) * k; a.mkLate = true; } }   // 拳＝反対側から回り込む分だけ遅れて来る（W に 0.18 秒足してある）。読めなければ開いた手の時刻で押す（bot：T0）
+    S.action = a; setMode('attack', 9);
     // 型（docs/140）：本物の印（偽を持つ相手の本物は全部、予兆の分かれ目で踏み込む／刃が返る）・詰め突き（溜めの間に歩みで詰める）・囮（番の予兆の頭に、待ち手が出る素振り）
     { const mk = mv.mark || (!mv.fixed && !mv.feint && S.E.mark) || null; if (mk) { a.mark = mk; a.markAt = a.t0 + (a.O + a.W) * FEINT.mark; } }
     if (mv.creep) { const f = dirPE(), go = clamp(f.d - 2.6, 0, mv.creep); if (go > 0.1) tween(En, En.x + f.x * go, En.z + f.z * go, a.O + a.W, smooth); }
@@ -713,9 +716,11 @@ function makeSim(o) {
     setMode('stalk', 0.3);
   }
   function think() {
+    if (KT && S.E.suzu && S.phase === 2 && !S.entryNext) { const n = S.mkN = (S.mkN || 0) + 1, open = n !== 2 && (n <= 3 || r() < 0.5), side = r() < 0.5 ? 'L' : 'R'; S.queue = ['mk' + (open ? 'o' : 'f') + side]; nextToken(); return; }   // 鈴の頭の第二形＝招き返し（docs/140 §20）：1 回目は開いた手、2 回目は必ず拳、3 回目は開いた手、4 回目から半々（第二形の合図は 1 戦に約 2 回＝3 回目の拳ではほとんどの人が拳を見ない。統括 2026-12-11 の『3 回目は拳』を測って 2 回目へ）
     S.habit.back *= 0.9; S.habit.strafe *= 0.9; S.habit.attack *= 0.93;
     if (S.M && S.M.type === 'beat') { beatPhrase(); nextToken(); return; }
-    if (S.entryNext && KT && S.onLedge && (En.hy || 0) > 0.5) { if (En.z - P.z > (S.vScroll || C.cruise) * ((MOVES[S.entryNext] || {}).O || 0.3) + 7) { S.modeUntil = S.gt + 0.1; return; } S.remEntry = true; }   /* 間合いに入ったら画の内を待たない（待つと段が主人公の後ろへ流れ去り、後ろから跳んだ） */   // 越屋根の上の入り（docs/140 §19）：段が流れて来て 6.5m 内に入るまで乗ったまま待つ（跳び始めで主人公の約 7m 前＝街の流れの速さ×起こりの秒＋7m まで待つ。脇 3.3m の段は近いと縦長の画の端で切れる。遠い段から 15m 跳ぶ・画の端で切れるのを避ける。統括 2026-12-11）
+    if (S.entryNext && KT && (MOVES[S.entryNext] || {}).drop && MOVES[S.entryNext].cnt && !S.onLedge) S.entryNext = null;   /* 鈴の数え降りは越屋根の上でだけ（段に乗れなかった入りは数えずに普通に始める） */
+    if (S.entryNext && KT && S.onLedge && (En.hy || 0) > 0.5) { if (En.z - P.z > (S.vScroll || C.cruise) * ((MOVES[S.entryNext] || {}).O || 0.3) + 7 && S.gt - (S.ledgeWait || (S.ledgeWait = S.gt)) < 3) { S.modeUntil = S.gt + 0.1; return; } S.ledgeWait = 0; S.remEntry = true; }   /* 段が 3 秒で近づかなければ（帯の伸びで段が先へ逃げる＝S7 の主の帯）待つのをやめて打つ */   /* 間合いに入ったら画の内を待たない（待つと段が主人公の後ろへ流れ去り、後ろから跳んだ） */   // 越屋根の上の入り（docs/140 §19）：段が流れて来て 6.5m 内に入るまで乗ったまま待つ（跳び始めで主人公の約 7m 前＝街の流れの速さ×起こりの秒＋7m まで待つ。脇 3.3m の段は近いと縦長の画の端で切れる。遠い段から 15m 跳ぶ・画の端で切れるのを避ける。統括 2026-12-11）
     if (S.entryNext) { const G = S.G || S.vg; if (S.viewFn && !S.remEntry && !inView(En.x, En.z) && S.gt - (G.entT || (G.entT = S.gt)) < MOBR.viewMax) { S.modeUntil = S.gt + 0.1; return; }   // 入りの一太刀：画の内に入ってから予兆を始める（来かたの公平さ、docs/140 §3.4）
       G.entT = 0; S.remEntry = false; S.queue = [S.entryNext]; S.entryNext = null; S.arcK++; nextToken(); return; }
     S.queue = pickPattern(); S.arcK++;
@@ -753,7 +758,7 @@ function makeSim(o) {
     if (m === 'arrive') { if (gt >= S.modeUntil && !En.path) { if (S.entryNext) { if (KT && S.onLedge) S.remEntry = true; setMode('intro', 0.12); emit('arrived', { entry: S.entryNext }); return; }   /* 越屋根の上に着いたら構え合いを置かずに予兆へ（段は 1 秒で 11m 流れる） */   /* 入りの一太刀（docs/140）：向きは振り向きの速さで回す（一コマで向きを跳ばさない） */ En.yaw = Math.atan2(P.x - En.x, P.z - En.z); setMode('intro', ARRIVE.intro * (FT[S.ei] && FT[S.ei].press || 1)); emit('arrived'); } return; }   // 着いたら主人公の方を向く（前に居れば π。追走は後ろから＝0）   // 着いたら構え（intro）。予兆の長さ・最初の技までの時間は変えない
     // 向き直り：打ちの間・よろけ・崩れの間は向きを変えられない
     const a = S.action, locked = (m === 'attack' && a && gt >= a.T - a.S && gt < a.T + a.F) || m === 'staggered' || m === 'broken' || m === 'falling';
-    if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw; }
+    if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw + (a.lean || 0); }
     if (m === 'intro') { if (gt >= S.modeUntil) { setMode('stalk', S.remEntry ? 0.05 : o.seamless ? ARRIVE.stalk : 0.6); modBegin(); } return; }   // 段へ戻った後は構え合いを置かずに降り打ちの予兆へ（段は 1 秒ほどで過ぎる）
     if (m === 'turn') { if (gt >= S.modeUntil && !En.tw) { setMode('stalk', ARRIVE.stalk); modBegin(); } return; }   // 番の交代（囲み）：前へ出て構え直す間は打たない
     if (S.mix && S.phase === 2 && (m === 'stalk' || m === 'approach') && !S.action && !S.queue.length && !En.tw && !(S.M && S.M.guard)) { const X = S.mix; if (X.n >= X.len || (X.kind === 'siege' && !S.M)) { X.i++; X.n = 0; modEnd(); modBegin(); emit('mixPhrase', { i: X.i, kind: X.kind });
@@ -1014,7 +1019,7 @@ function makeSim(o) {
     const L = ledgeNear(); if (!L) return false; S.remAt = S.gt;
     const J = 0.5, D = 0.15, x0 = En.x, z0 = En.z, x1 = L.side * L.xm, zL = (t) => { const z = KT ? ledgeZ() : null; return z != null ? z : L.zS - C.cruise * t; }; S.ledgeS = L.s;
     En.tw = null; S.arcK = Math.max(S.arcK, ARC.ki); En.path = { t0: S.gt, h0: S.gt, dur: J + D, kind: 'remount', s: L.side, lead: 0, fn: (t) => { if (t < J) { const u = smooth(t / J); return [lerp(x0, x1, u), lerp(z0, zL(J), u), Math.PI, L.h * u + 0.6 * Math.sin(Math.PI * t / J)]; } return [x1, zL(t), Math.PI, L.h]; } };
-    S.onLedge = true; S.remEntry = true; S.entryNext = fq.remount.entry || fq.entry || 'drop'; S.queue = [];
+    S.onLedge = true; S.remEntry = true; { const en = fq.remount.entry || fq.entry || 'drop'; S.entryNext = Array.isArray(en) ? en[Math.floor(r() * en.length)] : en; } S.queue = [];
     setMode('arrive', J + D); emit('remount', { side: L.side, h: L.h }); emit('eleap'); return true; }
   S.remountGo = remountGo;
   function startArrive(kind, noTab0) {
@@ -1322,7 +1327,7 @@ function makeBot(S, kind, seed) {
       if (B.move === 2 && r() < B.wrong) ans = ans === 'back' ? 'strafe' : 'back';   // 形の読み違い
       if (r() < B.lapse) ans = 'none';   // 見落とし
       if (ans === 'tap' && S.skills.kuzushi && KZ > 0 && r() < KZ) ans = 'kz';   // 崩し切り：弾く時刻に、居合から下へ
-      const n = gauss() * B.sd * (mv.arrow ? 1 + a.S : 1), T = a.held && r() > B.read ? a.T0 : a.T;   // 矢：飛ぶ時間を目で測る分だけ、押す時刻のばらつきが飛ぶ時間に比例して増える（仮定。docs/78 §62.6）   // 溜めを読めなければ、溜めの無い時刻で押す
+      const n = gauss() * B.sd * (mv.arrow ? 1 + a.S : 1), T = (a.held || a.mkLate) && r() > B.read ? a.T0 : a.T;   // 矢：飛ぶ時間を目で測る分だけ、押す時刻のばらつきが飛ぶ時間に比例して増える（仮定。docs/78 §62.6）   // 溜めを読めなければ、溜めの無い時刻で押す
       plan = { id: a.id, ans, at: ans === 'tap' || ans === 'kz' ? T - B.aim + n : ans === 'side' ? T - 0.1 + n : ans === 'back' ? T - a.S - 0.1 + n : a.t0, done: false, side: (S.p.x > 0 ? -1 : 1) * (r() < 0.8 ? 1 : -1), rel: (ans === 'tap' || ans === 'kz' ? -B.aim : ans === 'side' ? -0.1 : 0) + n, unread: T !== a.T };
       plan.live = !!mv.rush;   // 突進は体が届く時刻が走りながら決まる＝見えている距離で合わせ直す（人も迫る体を見て押す）
     }
@@ -1431,7 +1436,7 @@ function stageFights(def, opt) {
   const def0 = def; def = placeSets(def); const out = [], sets = composeSets(def0, seed, mode);   // 組み方は置き換える前の表で決める（置き換えた組が乱数の並びを動かさない＝他の組の人数は ?moves=0 と同じ）
   if (def !== def0) def.sets.forEach((st, si) => { if (st.pt) sets[si].foes = sets[si].foes.map((fo) => { const j = def0.sets[si].foes.indexOf(fo); return j >= 0 ? st.foes[j] : fo; }); });   // patch：組み方（人数）は元のまま、指した相手だけを差し替える
   if (def !== def0) def.sets.forEach((st, si) => { if (st.eb) sets[si] = composeSets(Object.assign({}, def, { sets: [st] }), (seed >>> 0) * 31 + si + 1, mode, si)[0]; });   // 置き換えた組は自分の乱数で組む
-  sets.push({ foes: [def.boss], boss: true }); const W = def.wind || { start: 0, perSet: 0.08, boss: 1 }, cps = []; out.checkpoints = [0];
+  const PLb = KT && !def.ring && !def.dojo && KT.PLACE[def.n] && KT.PLACE[def.n].boss; sets.push({ foes: [PLb ? Object.assign({}, def.boss, PLb, { ov: Object.assign({}, def.boss.ov || {}, PLb.ov || {}) }) : def.boss], boss: true });   /* 主の上書き（docs/140 §20：S7 の鈴の頭） */ const W = def.wind || { start: 0, perSet: 0.08, boss: 1 }, cps = []; out.checkpoints = [0];
   sets.forEach((st, si) => { if ((def.restart || [0]).includes(si)) cps.push(out.length);
     st.foes.forEach((fo, fi) => { const base = ENEMY.find((e) => e.id === fo.b) || ENEMY[0], i = out.length, kind = KIND_OF[base.id] || 'grunt', qn = fo.q || (def.q && def.q[si] && def.q[si][fi]) || '', E = Object.assign({}, base, fo.ov || {}, ...qn.split('+').map((k) => (QUIRK[k] && QUIRK[k].ov) || {}));   // 問い（QUIRK）の間合い・技の表は、表の上書きの上に重ねる（被害・予兆の倍は表のまま）
       if (fo.kata) kataE(E, fo.kata, fo.kataAdd);

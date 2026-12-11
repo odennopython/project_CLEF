@@ -467,9 +467,10 @@ function attachLook(C, ctx) {
 let looksHooked = false;
 function hookLooks() {
   const R = window.RIDE; if (looksHooked || !R || !R.bus) return; looksHooked = true;
-  R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null, df = SG && SG.current, st = df && d ? (d.set < df.sets.length ? df.sets[d.set] : { foes: [df.boss] }) : null, fo = st && st.foes ? st.foes[d.foe] : null; e.setLook(lk || 'plain', fo && fo.role ? { kumi: fo.role } : undefined);   /* 型の鍵（stages.js の role、docs/139）*/ e.mrole = lk && LOOK_MOTION[lk] || null; });
+  R.bus.on('duel:start', (d) => { const e = R.enemy; if (!e || !e.setLook) return; const SG = R.stages, lk = SG && SG.lookOf ? SG.lookOf(d) : null, df = SG && SG.current, st = df && d ? (d.set < df.sets.length ? df.sets[d.set] : { foes: [df.boss] }) : null, fo = st && st.foes ? st.foes[d.foe] : null; e.setLook(lk || 'plain', fo && fo.role ? { kumi: fo.role } : undefined);   /* 型の鍵（stages.js の role、docs/139）*/ e.mrole = (fo && fo.role && !/[?&]moves=0(&|$)/.test(location.search) && ROLE_MOTION[fo.role]) || (lk && LOOK_MOTION[lk]) || null; });   /* ?moves=0 は前の動き（見た目の役）のまま */
   R.bus.on('enemy:phase', () => { const e = R.enemy; if (e && e.phaseUp) e.phaseUp(); });
 }
+const ROLE_MOTION = { boss7: 'suzu' };   // 型の鍵（stages.js の role）→ 動きの役。S7 の主＝鈴の頭（docs/140 §20、担当 EB）
 const LOOK_MOTION = { banta: 'banta', maneki: 'maneki', matoi: 'matoi', wakashu: 'matoi', muku: 'muku' };   // 動きの役（rival_motion.js の ROLE）が違う見た目
 
 async function makeVRMChar(o, gltf) {
