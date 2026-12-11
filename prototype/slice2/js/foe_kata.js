@@ -242,7 +242,7 @@
          1: { foes: [{ b: 'jitte', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['j_kagi', 'j_karame', 'j_os'] }] },   // 第 2 段：十手の初出（鉤の返り・欲張りを罰する・押し込み）。EA では定速会の十手持ち＝S4（鳶）の客（S1 は教えのステージで novice を下げない。統括 2026-12-11）。見た目は kumi.js の十手持ち
          6: { team: 'handoff', foes: [{ b: 'tobiguchi', ov: { tempo: 1.0 }, arrive: 'pass', kata: ['t_kake', 't_ren'] }, { b: 'kakeya', ov: { tempo: 1.0 }, arrive: 'front', kata: ['k_uchi', 'k_ni'] }] } },   // 試練：鳶口と掛矢の受け渡し（鳶の組）
     5: {
-         6: { foes: [{ b: 'mufu', arrive: 'pass', look: 'kage', kata: ['m_hfeint', 'm_hkesa', 'm_mawari'] }] },   // 表の 9・10・12：影の刀（半拍の袈裟・回り込みの薙ぎ・偽の八相 → 逆袈裟）を 1 人で（2 人の番の交代では毎回「起」に戻り、偽が出なかった）
+         6: { foes: [{ b: 'mufu', ov: { tempo: 1.08 }, arrive: 'pass', look: 'kage', kata: ['m_hfeint', 'm_hkesa', 'm_mawari'] }] },   // 表の 9・10・12：影の刀（半拍の袈裟・回り込みの薙ぎ・偽の八相 → 逆袈裟）を 1 人で（2 人の番の交代では毎回「起」に戻り、偽が出なかった）
          8: { patch: { 1: { kata: ['a_kyoku', 'a_ni'] } } },   // 表の 50：高所の弓の曲射   // 表の 9・10：影の刀の半拍の袈裟と回り込みの薙ぎ
          2: { patch: { 1: { kata: ['a_ni', 'a_tsuyo'] } } },   // 表の 49・51：弓の二の矢・強弓
          1: { foes: [{ b: 'kusari', ov: { tempo: 1.04 }, arrive: 'pass', kata: ['s_stop', 's_ashi', 's_hiki'] }] },   // 第 2 段：影の鎖鎌（回りが止まった時が打ち）
