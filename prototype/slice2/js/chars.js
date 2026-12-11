@@ -447,7 +447,7 @@ function attachLook(C, ctx) {
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
   let lastT = 0, lastN = '';
-  const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift());
+  const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift()); if (kumi) kumi.near(C.camDist != null && C.camDist < 2.4 * (C.s || 1));   /* 近いカメラでは型の頭の部品を描かない（統括 2026-12-11：笠が画の端で大きな円盤） */
     if (built === 'banta') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, at = /^rv_tei_b[a-z]+_t$/.test(n) ? 0.3 : n === 'rv_tei_bintro' ? 0.52 : -1;   // 拍子木を打つ瞬間（rival_motion.js の CLAP.at）：音を付ける側が拾う
       if (at > 0 && n === lastN && lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('banta:clap', { name: n, t: at * d }); } lastN = n; lastT = t; }
     else if (built === 'maneki') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, tell = /^rv_nek_[mw][a-z0-9]+_t$/.test(n), rings = tell ? (n.startsWith('rv_nek_m') ? [0.24, 0.48] : [0.24, 0.38]) : n === 'rv_nek_mintro' ? [0.44, 0.72] : [];   // 手招きの鈴（左の手が下へ返る時）。第二形（w）は 0.24 で一度、止まりの頭（0.38）で余韻の一つを鳴らし、止まりの間と替えた後は鳴らさない
