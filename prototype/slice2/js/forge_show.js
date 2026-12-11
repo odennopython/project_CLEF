@@ -27,9 +27,9 @@
     const tip = ring(1); return { g, tip: [tip.x, tip.back], len: L, at: (u, v) => { const r = ring(clamp(u, 0, 1)); return [r.x, r.back + (r.edge - r.back) * v, 0.004]; } };   // at：刀身の上の点（u＝鎺→切先、v＝棟→刃先）
   }
 
-  const VS = 'varying vec2 vU; varying vec3 vN, vW; void main(){ vU = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+  const VS = 'varying vec2 vU; varying vec3 vN, vW, vAx; void main(){ vU = uv; vN = normalize(mat3(modelMatrix) * normal); vAx = normalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0)); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
   const FS = `
-    uniform float uHeat, uFire, uHead, uHamA, uKind, uSeed, uTime, uFrost, uScale, uFlash; uniform vec3 uFlashCol, uHeatCol, uHamCol, uFirePos; varying vec2 vU; varying vec3 vN, vW;
+    uniform float uHeat, uFire, uHead, uHamA, uKind, uSeed, uTime, uFrost, uScale, uFlash, uPol; uniform vec3 uFlashCol, uHeatCol, uHamCol, uFirePos, uKeyDir; varying vec2 vU; varying vec3 vN, vW, vAx;
     float r1(float x){ return fract(sin(x * 127.1 + uSeed * 311.7) * 43758.5453); }
     float hamon(float u){ float s = uSeed; int k = int(uKind + 0.5);
       if (k == 0) return 0.3 + 0.01 * sin(u * 40.0);
@@ -46,16 +46,24 @@
       float sky = smoothstep(0.55, 0.95, r.y) * 0.35 + pow(max(r.y, 0.0), 30.0) * 1.2; vec3 kd = normalize(vec3(0.5, 0.45, 0.75)); float key = pow(max(dot(r, kd), 0.0), 3.0) * 0.6 + pow(max(dot(r, kd), 0.0), 60.0) * 5.0;   /* 障子越しの柔らかい明かり（右上の前）＝刃の面の広い照りと、鎬の筋の光 */ sky += key; return vec3(1.0, 0.42, 0.14) * f * uFire + vec3(0.55, 0.6, 0.72) * sky + vec3(0.010, 0.009, 0.011); }
     void main(){
       vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.0) N = -N;   /* 面の向きは見る側へそろえる（帯の巻きの向きに頼らない） */ float u = vU.x, v = vU.y;
-      float hb = 1.0 - hamon(u) * (u > 0.88 ? 0.75 : 1.0);   // 刃文の境（v、棟 0 → 刃先 1）
-      float grain = vnoise(vec2(u * 260.0, v * 9.0 + vnoise(vec2(u * 40.0, v * 3.0)) * 3.0));   // 地鉄の肌（板目）
+      float far = smoothstep(0.035, 0.09, fwidth(v));   /* 遠目の段：刀身の幅が 10〜30 画素より細い時は、刃文の揺れを弱める（輪郭が鋸の歯に見えないように） */
+      float hb = 1.0 - mix(hamon(u), 0.3, far) * (u > 0.88 ? 0.75 : 1.0);   // 刃文の境（v、棟 0 → 刃先 1）
+      float grain = vnoise(vec2(u * 190.0, v * 34.0 + vnoise(vec2(u * 40.0, v * 3.0)) * 3.0)) * 0.55 + vnoise(vec2(u * 560.0, v * 95.0)) * 0.45;   // 地鉄の肌（板目）。細かく、刀身の幅に長い塊を作らない（輪郭が段に見えた。統括の差し戻し、docs/146）
       float ha = smoothstep(hb - 0.012, hb + 0.012, v);   // 刃（焼きの入った所）
-      vec3 Nn = normalize(N + vec3(0.0, (grain - 0.5) * 0.08 * (1.0 - ha), 0.0));
+      vec3 Nn = normalize(N + vec3(0.0, (grain - 0.5) * 0.035 * (1.0 - ha), 0.0));
+      if (uPol > 0.0) Nn = normalize(Nn + vAx * uPol * (v < 0.34 ? 0.32 : -0.12 - (v - 0.34) * 0.75));   /* 研いだ形の面：鎬地は棟へ、平地はふくら（肉）で刃先へ傾く＝鎬の稜で照りが割れる */
       vec3 Rf = reflect(-V, Nn); float fr = 0.6 + 0.4 * pow(1.0 - max(dot(Nn, V), 0.0), 5.0);
       vec3 ji = env(Rf) * fr * mix(0.26, 0.46, grain) * vec3(0.7, 0.82, 1.08) + vec3(0.004, 0.006, 0.012);                       // 地：暗い鏡（青みの鋼）
       float edgeK = smoothstep(hb, 1.0, v);
       vec3 hz = vec3(0.74, 0.75, 0.78) * (0.42 + 0.26 * uFrost) * (0.8 + 0.4 * vnoise(vec2(u * 120.0, v * 30.0))) * (0.75 + 0.5 * uFire * 0.4) + env(Rf) * 0.22 + vec3(0.08) * edgeK;   // 刃：乳白に霞む（光を散らす）
       float nioi = exp(-pow((v - hb) / 0.012, 2.0)) * 0.12;   // 匂口：境の細い明るい線
+      if (uPol > 0.0) { vec3 kd = normalize(uKeyDir); float c = max(dot(Rf, kd), 0.0);   /* 研いだ鋼の鏡：地は暗い映り込み、光の向きにだけ強く照る */
+        vec3 st = vec3(0.006, 0.007, 0.009) + vec3(0.05, 0.055, 0.065) * smoothstep(-0.2, 0.9, Rf.y) + vec3(1.0, 0.97, 0.92) * (pow(c, 14.0) * 0.08 + pow(c, 120.0) * 0.7 + pow(c, 1400.0) * 12.0);
+        ji = mix(ji, st * fr * vec3(0.86, 0.92, 1.04), uPol); hz = mix(hz, hz * 0.8 + st * 0.35, uPol); }
       vec3 col = mix(ji, hz, ha) + vec3(0.85, 0.88, 0.95) * nioi;
+      float lw = max(0.01, fwidth(v) * 1.2), lk = 0.01 / lw;   /* 細い線は、小さく映る時は太く薄く（点線にちらつかない） */
+      if (uPol > 0.0) col += uPol * (vec3(1.0, 0.98, 0.94) * exp(-pow((v - 0.34) / lw, 2.0)) * lk * (0.35 + 2.2 * pow(max(dot(reflect(-V, N), normalize(uKeyDir)), 0.0), 6.0))   /* 鎬の稜：細く強い光の筋 */
+        + vec3(0.92, 0.93, 0.96) * exp(-pow((1.0 - v) / max(0.03, lw), 2.0)) * (0.55 + 0.45 * fr));   /* 刃先：白く光る細い線（輪郭もはっきり） */
       float nie = step(0.93, hash(floor(vec2(u * 900.0, v * 140.0)))) * exp(-pow((v - hb) / 0.035, 2.0));   // 沸（にえ）：境のきわの細かい粒
       // 走る光：切先（u=1）から茎（u=0）へ。境に沿う帯と、通った後に淡く残る
       float d = (1.0 - u) - uHead, win = exp(-pow(d / 0.09, 2.0)), trail = d < 0.0 ? 0.22 * exp(d / 0.45) : 0.0, band = exp(-pow((v - hb) / 0.03, 2.0));
@@ -115,7 +123,7 @@
     const Lx = window.__slice, THREE = Lx && Lx.THREE; if (!THREE) return null;
     const S = R.swords, T = S.TIERS[s.tier], sg = S.sugata(s), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 390 / 844, 0.01, 20);
     const B = bladeGeo(THREE, sg), U = { uHeat: { value: 0 }, uHeatCol: { value: new THREE.Vector3(...lin('#ff6a2a')) }, uFire: { value: 1 }, uFirePos: { value: new THREE.Vector3(-0.4, -0.35, 0.5) }, uHead: { value: -1 }, uHamA: { value: 0 },
-      uHamCol: { value: new THREE.Vector3(...lin(T.heat)) }, uKind: { value: HAMON[s.look.hamon] || 0 }, uSeed: { value: (s.i || 0) * 1.37 }, uTime: { value: 0 }, uFrost: { value: 0.5 }, uScale: { value: 0 }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Vector3(0.55, 0.66, 1.0) } };
+      uHamCol: { value: new THREE.Vector3(...lin(T.heat)) }, uKind: { value: HAMON[s.look.hamon] || 0 }, uSeed: { value: (s.i || 0) * 1.37 }, uTime: { value: 0 }, uFrost: { value: 0.5 }, uScale: { value: 0 }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Vector3(0.55, 0.66, 1.0) }, uPol: { value: 0 }, uKeyDir: { value: new THREE.Vector3(0.4, 0.6, 0.7) } };   /* uPol：研いだ鋼の照り（納めの刀身）。0 なら前の見た目のまま */
     const blade = new THREE.Mesh(B.g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, side: THREE.DoubleSide })); scene.add(blade);
     // 熱の光のにじみ：刀身の軸に沿った板（刀身の面の後ろ、加算）。軸の左右に対称に柔らかく落ちる。寝かせた時は金床の面に光が落ちる
     { const N2 = 60, P = [], UV = [], I = []; for (let i = 0; i <= N2; i++) { const u = i / N2, a = B.at(u, 0), e = B.at(u, 1), cx = (a[0] + e[0]) / 2, cy = (a[1] + e[1]) / 2; for (const sd of [-1, 1]) { P.push(cx, cy + sd * 0.09, -0.008); UV.push(u, sd); } if (i < N2) { const k = i * 2; I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
@@ -462,5 +470,6 @@
     CUR = { end, el, pl, now }; return CUR;
   }
 
-  R.forgeShow = { stage, render, bladeGeo, sm, run, run10, plan1, plan10, cur: () => CUR };
+  R.forgeShow = { stage, render, bladeGeo, sm, run, run10, plan1, plan10, cur: () => CUR,
+    kit: { css, freeSt, stTxt, lights, notches, upNum, gauge, nugget, tamaCounter, ringFx, elemOf, elemFx, lin, hr, mixHex, rgbaHex, sfx, $ } };   /* 納め（forge_osame.js、docs/146）が同じ部品を使う */
 })();
