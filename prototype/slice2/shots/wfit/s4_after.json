@@ -1,0 +1,67 @@
+{
+ "stage": 4,
+ "q": "",
+ "sets": [
+  6,
+  8,
+  9
+ ],
+ "frames": 1200,
+ "group": 1059,
+ "withW": 589,
+ "bad": 13,
+ "badPct": 2.2,
+ "between": 23,
+ "betweenPct": 3.9,
+ "minDvis": 0.91,
+ "play": {
+  "frames": 386,
+  "badPct": 0.8,
+  "betweenPct": 6,
+  "worst": {
+   "s": 0.361,
+   "set": 6,
+   "gt": 8.909457276794267,
+   "mode": "stalk",
+   "w": [
+    {
+     "ph": "edge",
+     "tw": true,
+     "arr": false,
+     "fit": false,
+     "ei": 7,
+     "d": 4.12,
+     "ok": false,
+     "btw": false,
+     "cov": 0.361,
+     "vis": true
+    }
+   ]
+  }
+ },
+ "close": {
+  "frames": 203,
+  "badPct": 4.9
+ },
+ "worst": {
+  "s": 0.715,
+  "set": 9,
+  "gt": 9.054214219724152,
+  "mode": "falling",
+  "w": [
+   {
+    "ph": "edge",
+    "tw": true,
+    "arr": false,
+    "fit": false,
+    "ei": 13,
+    "d": 0.91,
+    "ok": false,
+    "btw": false,
+    "cov": 0.715,
+    "vis": true
+   }
+  ]
+ },
+ "errs": 0
+}
