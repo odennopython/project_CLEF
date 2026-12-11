@@ -47,9 +47,9 @@
     void main(){
       vec3 V = normalize(cameraPosition - vW), N = normalize(vN); if (dot(N, V) < 0.0) N = -N;   /* 面の向きは見る側へそろえる（帯の巻きの向きに頼らない） */ float u = vU.x, v = vU.y;
       float hb = 1.0 - hamon(u) * (u > 0.88 ? 0.75 : 1.0);   // 刃文の境（v、棟 0 → 刃先 1）
-      float grain = vnoise(vec2(u * 260.0, v * 9.0 + vnoise(vec2(u * 40.0, v * 3.0)) * 3.0));   // 地鉄の肌（板目）
+      float grain = vnoise(vec2(u * 190.0, v * 34.0 + vnoise(vec2(u * 40.0, v * 3.0)) * 3.0)) * 0.55 + vnoise(vec2(u * 560.0, v * 95.0)) * 0.45;   // 地鉄の肌（板目）。細かく、刀身の幅に長い塊を作らない（輪郭が段に見えた。統括の差し戻し、docs/146）
       float ha = smoothstep(hb - 0.012, hb + 0.012, v);   // 刃（焼きの入った所）
-      vec3 Nn = normalize(N + vec3(0.0, (grain - 0.5) * 0.08 * (1.0 - ha), 0.0));
+      vec3 Nn = normalize(N + vec3(0.0, (grain - 0.5) * 0.035 * (1.0 - ha), 0.0));
       vec3 Rf = reflect(-V, Nn); float fr = 0.6 + 0.4 * pow(1.0 - max(dot(Nn, V), 0.0), 5.0);
       vec3 ji = env(Rf) * fr * mix(0.26, 0.46, grain) * vec3(0.7, 0.82, 1.08) + vec3(0.004, 0.006, 0.012);                       // 地：暗い鏡（青みの鋼）
       float edgeK = smoothstep(hb, 1.0, v);
@@ -463,5 +463,5 @@
   }
 
   R.forgeShow = { stage, render, bladeGeo, sm, run, run10, plan1, plan10, cur: () => CUR,
-    kit: { css, freeSt, stTxt, lights, notches, upNum, gauge, nugget, tamaCounter, ringFx, elemOf, elemFx, lin, hr, mixHex, rgbaHex, sfx, $ } };   /* 納め（forge_osame.js、docs/145）が同じ部品を使う */
+    kit: { css, freeSt, stTxt, lights, notches, upNum, gauge, nugget, tamaCounter, ringFx, elemOf, elemFx, lin, hr, mixHex, rgbaHex, sfx, $ } };   /* 納め（forge_osame.js、docs/146）が同じ部品を使う */
 })();

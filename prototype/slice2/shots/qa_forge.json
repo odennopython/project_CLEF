@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 520＋20戻る装備するもう1回",
+   "text": "侍刀初入手威力 530＋30戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連紅葉名刀初入手夕立名刀初入手無銘侍刀研ぎ ＋1疾風名刀初入手朱鞘侍刀初入手鉄拵侍刀初入手疾風名刀研ぎ ＋1雪折名刀初入手直刃侍刀初入手野分侍刀初入手戻るもう1回",
+   "text": "10連82威力 ＋50無銘侍刀重ね 1月影名刀初入手無銘侍刀重ね 2澪宝刀初入手夕立名刀初入手乱刃侍刀初入手雪折名刀初入手朱鞘侍刀初入手木枯侍刀初入手星落とし国宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "kurozaya",
+  "dup": "shuzaya",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,37 +114,39 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hayate",
-   "tier": 1,
-   "name": "疾風",
-   "n": 3,
-   "togi": 2
+   "id": "hoshiotoshi",
+   "tier": 3,
+   "name": "星落とし",
+   "n": 1,
+   "togi": 0,
+   "kasane": 0
   },
   "equipOk": true,
-  "eq": "hayate",
-  "heroSw": "hayate",
+  "eq": "hoshiotoshi",
+  "heroSw": "hoshiotoshi",
   "mods": {
-   "id": "hayate",
-   "tier": 1,
-   "pow": 1.11,
+   "id": "hoshiotoshi",
+   "tier": 3,
+   "pow": 1.27,
    "win": 1,
    "par": 1,
    "dmg": 1,
    "lab": {
-    "back": 1.1,
-    "kaze": 1.1,
-    "kuzushi": 1.1,
-    "iaigiri": 1.1
+    "back": 1.2,
+    "kaze": 1.2,
+    "kuzushi": 1.2,
+    "iaigiri": 1.2
    },
    "heal": 0,
    "tama": 0,
    "ab": "waza",
-   "v": 0.1
+   "v": 0.2,
+   "life": 1
   },
   "phase": "duel",
-  "mode": "retreat",
-  "calls": 110,
-  "tris": 95543,
+  "mode": "falling",
+  "calls": 112,
+  "tris": 103495,
   "ok": true,
   "errs": 0
  },
@@ -163,9 +165,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kagerou:1"
+   "yuudachi:1"
   ],
-  "showSec": 4.083,
+  "showSec": 7.134,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -183,12 +185,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 655＋155戻る装備する",
+  "resText": "国宝刀初入手威力 635＋135戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "yamadachi"
+    "hoshiotoshi"
    ],
    "btnShown": false,
    "noPick": true
@@ -260,5 +262,191 @@
   "n1": 3,
   "ok": true,
   "errs": 0
+ },
+ {
+  "k": "dup_show",
+  "kinds": {
+   "new": {
+    "kind": "new",
+    "tHit": -1,
+    "tRes": 6.95,
+    "osame": true,
+    "res": "初入手威力 515＋15"
+   },
+   "dup": {
+    "kind": "dup",
+    "tHit": 6.3999999999999995,
+    "tRes": 7.85,
+    "osame": true,
+    "res": "研ぎ ＋7威力 603"
+   },
+   "cap": {
+    "kind": "cap",
+    "tHit": 6.3999999999999995,
+    "tRes": 7.85,
+    "osame": true,
+    "res": "玉鋼 ＋10威力 613"
+   },
+   "dupK": {
+    "kind": "dup",
+    "tHit": 6.799999999999999,
+    "tRes": 8.25,
+    "osame": true,
+    "res": "研ぎ ＋2威力 750＋250"
+   },
+   "kas": {
+    "kind": "kas",
+    "tHit": 6.3999999999999995,
+    "tRes": 7.85,
+    "osame": true,
+    "res": "重ね 2威力 550"
+   },
+   "kasK": {
+    "kind": "kas",
+    "tHit": 6.799999999999999,
+    "tRes": 8.25,
+    "osame": true,
+    "res": "重ね 3威力 748＋248"
+   }
+  },
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "ten_marks",
+  "g": {
+   "tEnd": 11.16,
+   "ups": 6,
+   "osame": true
+  },
+  "L": {
+   "mk": [
+    "up",
+    "new",
+    "up",
+    "up",
+    "new",
+    "up",
+    "cap",
+    "new",
+    "up",
+    "new"
+   ],
+   "sum": [
+    "4",
+    "5威力 ＋3",
+    "1＋10"
+   ]
+  },
+  "ok": true
+ },
+ {
+  "k": "kasane_flow",
+  "has0": false,
+  "steps": [
+   {
+    "up": "kas",
+    "k": 1,
+    "togi": 0,
+    "refund": 0,
+    "pw": 572
+   },
+   {
+    "up": "kas",
+    "k": 2,
+    "togi": 0,
+    "refund": 0,
+    "pw": 600
+   },
+   {
+    "up": "kas",
+    "k": 3,
+    "togi": 0,
+    "refund": 0,
+    "pw": 627
+   },
+   {
+    "up": "kas",
+    "k": 4,
+    "togi": 0,
+    "refund": 0,
+    "pw": 654
+   },
+   {
+    "up": "togi",
+    "k": 4,
+    "togi": 1,
+    "refund": 0,
+    "pw": 655
+   }
+  ],
+  "pow": 1.31073,
+  "raw": 1.09,
+  "kas": 4,
+  "togi": 100,
+  "cap": {
+   "up": "cap",
+   "refund": 30
+  },
+  "base": 1.31,
+  "p0": 545,
+  "ok": true
+ },
+ {
+  "k": "open_all",
+  "rates": [
+   62.5,
+   30,
+   6,
+   1.35,
+   0.15
+  ],
+  "open": [
+   true,
+   true,
+   true,
+   true,
+   true
+  ],
+  "guard": 2,
+  "cardJ": 0,
+  "ok": true
+ },
+ {
+  "k": "no_jingi_pity",
+  "n": 450,
+  "simTJ": 0,
+  "simTK": 3,
+  "real": {
+   "tJ": 0,
+   "cJ": 449
+  },
+  "sureTier": 3,
+  "ok": true
+ },
+ {
+  "k": "tj_to_tk",
+  "tK": 3,
+  "tJ": 0,
+  "conv": 2,
+  "savedTK": 3,
+  "savedTJ": 0,
+  "ok": true
+ },
+ {
+  "k": "save_reload",
+  "a0": {
+   "own": "mumei,shigure",
+   "togi": 0,
+   "kas": 1,
+   "eq": "shigure"
+  },
+  "a1": {
+   "own": "mumei,shigure",
+   "togi": 0,
+   "kas": 1,
+   "eq": "shigure"
+  },
+  "ok": true
  }
 ]

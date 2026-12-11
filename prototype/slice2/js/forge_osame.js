@@ -1,4 +1,4 @@
-// forge_osame.js（GA、docs/145）：鍛冶の演出「納め」（docs/144 §3 案 B、オーナーの決定 2026-12-11）。
+// forge_osame.js（GA、docs/146）：鍛冶の演出「納め」（docs/144 §3 案 B、オーナーの決定 2026-12-11）。
 //   1 回：障子越しの鍛冶の影と音（≤1 秒）→ 畳に桐箱（一点の光）→ 蓋を滑らせる → 刀袋を引く → 鞘を払う → 拵えと並べて刀掛け、銘。
 //   兆しは 4 段：真田紐の色（白＝侍刀・名刀／紫＝宝刀以上）→ 刀袋の布（無地・縞・綾・錦）→ 光の強まり（国宝刀以上）→ 無音（神器刀）。結果どおりにだけ出す（偽の兆しは無い）。
 //   手：蓋を滑らせる・袋を引く・鞘を払う（触れる・なぞる）。触らなければ 0.8 秒で自動で進む。スキップはいつでも効く。結果は押した時に決まっている（forge.js の strike()）。
@@ -9,6 +9,8 @@
   const R = window.RIDE = window.RIDE || {};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, ease = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
   const K = () => R.forgeShow && R.forgeShow.kit;
+  // 音：docs/111 の決まり（音の変更はオーナーが聞くまで既定にしない）。納めの音は ?osnd=1 の時だけ鳴らす。既定は無音（新しい効果音は足さない）
+  const SND = (() => { try { return new URLSearchParams(location.search).get('osnd') === '1'; } catch (e) { return false; } })(), sfx = (k, n, o) => { if (SND) sfx(k, n, o); };
   let CUR = null;
 
   // ───────────────────────── 段の兆し（結果どおりにだけ） ─────────────────────────
@@ -18,7 +20,7 @@
 
   // ───────────────────────── 質（木目・織り・漆・光） ─────────────────────────
   const VSL = 'varying vec3 vP, vN, vW; void main(){ vP = position; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
-  const FSL = `uniform float uKind, uPat, uSpotR, uSpotK, uWarm, uFade, uA, uSeed; uniform vec3 uColA, uColB, uSpot; varying vec3 vP, vN, vW;
+  const FSL = `uniform float uKind, uPat, uSpotR, uSpotK, uWarm, uFade, uA, uSeed; uniform vec3 uColA, uColB, uSpot; uniform vec2 uAim; varying vec3 vP, vN, vW;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
     float fb(vec2 p){ return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 + 3.3) * 0.15; }
@@ -26,12 +28,13 @@
       vec3 alb = uColA; float spec = 0.04, shin = 16.0, sheen = 0.0;
       if (k == 0) {   // 畳：藺草の目（細い畝）と、縁（黒い布の帯）
         float row = fract(vP.x * 95.0), weave = 0.75 + 0.25 * smoothstep(0.1, 0.5, abs(row - 0.5) * 2.0); float g = fb(vec2(vP.x * 40.0, vP.z * 3.0));
-        alb = mix(vec3(0.17, 0.165, 0.095), vec3(0.24, 0.215, 0.12), g) * weave; vec2 tl = vec2(mod(vP.x + 0.45, 0.9), mod(vP.z + 0.9, 1.8)); float edge = step(tl.x, 0.035) + step(0.865, tl.x);
+        alb = mix(vec3(0.085, 0.082, 0.05), vec3(0.125, 0.11, 0.065), g) * weave; vec2 tl = vec2(mod(vP.x + 0.45, 0.9), mod(vP.z + 0.9, 1.8)); float edge = step(tl.x, 0.035) + step(0.865, tl.x);
         alb = mix(alb, vec3(0.025, 0.025, 0.03) + 0.02 * vn(vP.xz * 300.0), clamp(edge, 0.0, 1.0)); spec = 0.06; shin = 10.0; }
       else if (k == 1 || k == 2) {   // 桐：柾目（長さの向きの細い線）、淡い銀を帯びた白茶。内側（2）は少し明るく無垢
-        float gr = fb(vec2(vP.x * 2.5, vP.z * 140.0 + vP.y * 140.0 + fb(vP.xy * vec2(3.0, 9.0)) * 4.0)); float line = smoothstep(0.62, 0.7, gr) * 0.35;
-        alb = mix(uColA, uColB, fb(vec2(vP.x * 1.2, (vP.z + vP.y) * 18.0))) * (1.0 - line) * (k == 2 ? 1.08 : 1.0); spec = 0.05; shin = 20.0; }
+        float c = vP.z + vP.y, q = c * 330.0 + fb(vec2(vP.x * 1.4, c * 5.0)) * 7.0, fw = fwidth(q); float line = (pow(0.5 + 0.5 * sin(q), 6.0) * 0.16 + smoothstep(0.58, 0.72, fb(vec2(vP.x * 0.9, c * 70.0))) * 0.14) * clamp(1.4 - fw * 0.35, 0.0, 1.0);   /* 柾目：細くまっすぐな線（遠いと薄く＝ちらつかない） */
+        alb = mix(uColA, uColB, 0.35 + 0.4 * fb(vec2(vP.x * 0.8, c * 9.0))) * (1.0 - line) * (k == 2 ? 0.82 : 1.0); spec = 0.07; shin = 22.0; sheen = 0.06; }
       else if (k == 3) {   // 布：織り目。uPat 0 無地／1 縞／2 綾（斜め）／3 錦（金糸の菱の文様）
+        N = normalize(N + vec3(0.0, 0.0, 0.0) + normalize(vec3(sin(vP.x * 46.0 + sin(vP.x * 13.0) * 2.0), 0.0, 0.0)) * 0.12 * sin(vP.x * 23.0));   /* 布の皺（長さの向きに緩い波） */
         vec2 q = vec2(vP.x, vP.z + vP.y) * 260.0; float wv = 0.85 + 0.15 * (step(0.5, fract(q.x)) * 0.5 + step(0.5, fract(q.y)) * 0.5);
         alb = uColA * wv; float p = uPat;
         if (p > 0.5 && p < 1.5) alb = mix(uColA, uColB, step(0.5, fract((vP.z + vP.y) * 26.0))) * wv;
@@ -39,9 +42,9 @@
         if (p > 2.5) { vec2 m = vec2(vP.x * 22.0, (vP.z + vP.y) * 22.0); vec2 c = abs(fract(m + 0.5 * floor(m.y)) - 0.5); float dia = step(abs(c.x) + abs(c.y), 0.3) - step(abs(c.x) + abs(c.y), 0.2); float dot2 = step(length(c), 0.07);
           float gold = clamp(dia + dot2, 0.0, 1.0); alb = mix(uColA * wv, uColB, gold); sheen = gold * 0.5; spec = 0.08 + gold * 0.35; shin = 30.0; } }
       else if (k == 4) {   // 白鞘：朴の木。きめ細かく、ほぼ無地のクリーム
-        float gr = fb(vec2(vP.x * 6.0, (vP.y + vP.z) * 70.0)); alb = mix(uColA, uColB, gr * 0.6); spec = 0.06; shin = 24.0; }
+        float gr = fb(vec2(vP.x * 3.5, (vP.y + vP.z) * 120.0 + fb(vP.xy * vec2(2.0, 6.0)) * 3.0)); float ln = smoothstep(0.58, 0.66, gr) * 0.38; alb = mix(uColA, uColB, gr) * (1.0 - ln); spec = 0.09; shin = 26.0; sheen = 0.05; }   /* 朴の柾目を読めるように */
       else if (k == 5) {   // 黒漆：深い黒に赤みの奥行き、強い照り
-        alb = vec3(0.016, 0.011, 0.010) + vec3(0.012, 0.003, 0.0) * fb(vP.xy * 30.0); spec = 1.6; shin = 80.0; sheen = 0.3; }
+        alb = vec3(0.006, 0.005, 0.005) + vec3(0.004, 0.001, 0.0) * fb(vP.xy * 30.0); spec = 0.45; shin = 220.0; sheen = 0.05; }
       else if (k == 6) {   // 柄巻：組紐の菱（紺）の間から鮫皮（白）がのぞく
         vec2 m = vec2(vP.x * 38.0, (vP.y + vP.z) * 38.0); vec2 c = abs(fract(m) - 0.5); float dia = step(abs(c.x) + abs(c.y), 0.32);
         alb = mix(vec3(0.03, 0.035, 0.07) * (0.8 + 0.4 * vn(m * 6.0)), vec3(0.75, 0.72, 0.64) * (0.8 + 0.3 * vn(m * 18.0)), dia); spec = 0.1; shin = 18.0; }
@@ -49,10 +52,11 @@
         float hb = abs(fract(vP.x * 160.0 + abs(fract((vP.z + vP.y) * 120.0) - 0.5)) - 0.5); alb = uColA * (0.78 + 0.3 * smoothstep(0.1, 0.4, hb)); spec = 0.08; shin = 14.0; sheen = 0.15; }
       else if (k == 8) {   // 金（鎺・鍔の縁）：落ち着いた古い金
         alb = vec3(0.55, 0.40, 0.16) * (0.85 + 0.3 * vn(vP.xy * 200.0)); spec = 1.0; shin = 60.0; }
-      vec3 L = normalize(uSpot - vW), H = normalize(L + V); float r = length(vW.xz - uSpot.xz), cone = exp(-r * r / (uSpotR * uSpotR)) * uSpotK;
+      vec3 L = normalize(uSpot - vW), H = normalize(L + V); float r = length(vW.xz - uAim), cone = exp(-r * r / (uSpotR * uSpotR)) * uSpotK;
       float dif = max(dot(N, L), 0.0), sp = pow(max(dot(N, H), 0.0), shin) * spec, rim = pow(1.0 - max(dot(N, V), 0.0), 3.0) * sheen;
       vec3 warm = mix(vec3(1.0), vec3(1.06, 0.97, 0.86), uWarm);
       vec3 col = alb * (0.012 + cone * (0.1 + 0.9 * dif)) * warm + (sp + rim * 0.4) * cone * vec3(1.0, 0.95, 0.86) * warm;
+      if (k == 5 || k == 8) { vec3 Rf = reflect(-V, N); col += vec3(1.0, 0.94, 0.85) * pow(max(dot(Rf, L), 0.0), 260.0) * 3.0 * cone * (k == 5 ? 1.0 : 0.6); }   /* 一点の光の映り込み（黒漆・金） */
       col = col / (1.0 + col * 0.55); gl_FragColor = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)) * uFade, uA); }`;
 
   // ───────────────────────── 形（桐箱・紐・刀袋・白鞘・拵え・刀掛け） ─────────────────────────
@@ -75,7 +79,7 @@
 
   function matF(THREE, U0, kind, o = {}) {
     const lin = K().lin, u = { uKind: { value: kind }, uPat: { value: o.pat || 0 }, uColA: { value: new THREE.Vector3(...lin(o.a || '#ffffff')) }, uColB: { value: new THREE.Vector3(...lin(o.b || o.a || '#ffffff')) }, uA: { value: 1 }, uSeed: { value: 0 },
-      uSpot: U0.uSpot, uSpotR: U0.uSpotR, uSpotK: U0.uSpotK, uWarm: U0.uWarm, uFade: U0.uFade };
+      uSpot: U0.uSpot, uAim: U0.uAim, uSpotR: U0.uSpotR, uSpotK: U0.uSpotK, uWarm: U0.uWarm, uFade: U0.uFade };
     return new THREE.ShaderMaterial({ uniforms: u, vertexShader: VSL, fragmentShader: FSL, side: THREE.DoubleSide, transparent: !!o.tr, depthWrite: !o.tr }); }
 
   // 1 振り分の物：桐箱（身・蓋・紐）、刀袋、白鞘（柄・鞘）と鎺、刀身（forge_show の刀身と同じ質）。sg：刀の姿
@@ -83,13 +87,13 @@
     const S = R.swords, F = R.forgeShow, st = F.stage(s); if (!st) return null;
     st.scene.remove(st.blade); st.anv.geometry.dispose(); st.anv.material.dispose(); if (st.ham) st.ham.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); });
     const B = st.B, L = B.len, tier = s.tier, BL = L + 0.44, BW = 0.15, BH = 0.085, T = 0.012, root = new THREE.Group(), box = new THREE.Group(), cl = CLOTH[tier];
-    const wA = '#d8c7a6', wB = '#bba27c';
+    const wA = '#ecd5a8', wB = '#cfae7e';   /* 桐：温かく明るく（畳は暗く）。統括の差し戻し */
     // 箱の身（底と 4 つの壁を 1 つの形に）
     const body = new THREE.Mesh(merge(THREE, [[new THREE.BoxGeometry(BL, T, BW), M4(THREE, 0, T / 2, 0)], [new THREE.BoxGeometry(BL, BH, T), M4(THREE, 0, BH / 2, BW / 2 - T / 2)], [new THREE.BoxGeometry(BL, BH, T), M4(THREE, 0, BH / 2, -BW / 2 + T / 2)],
       [new THREE.BoxGeometry(T, BH, BW), M4(THREE, BL / 2 - T / 2, BH / 2, 0)], [new THREE.BoxGeometry(T, BH, BW), M4(THREE, -BL / 2 + T / 2, BH / 2, 0)]]), matF(THREE, U0, 1, { a: wA, b: wB }));
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(BL + 0.006, 0.014, BW + 0.006), matF(THREE, U0, 1, { a: wA, b: wB })); lid.position.y = BH + 0.007;
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(BL + 0.008, 0.022, BW + 0.008), matF(THREE, U0, 1, { a: wA, b: wB })); lid.position.y = BH + 0.011;   /* 蓋は厚み 22mm（縁が立体に見える） */
     // 真田紐：蓋の上を縦に 1 本、横に 2 本。真ん中で結ぶ（蝶結び＝平たい輪 2 つ）
-    const rw = 0.011, rt = 0.003, yT = BH + 0.016, parts = [[new THREE.BoxGeometry(BL + 0.012, rt, rw), M4(THREE, 0, yT, 0)]];
+    const rw = 0.011, rt = 0.003, yT = BH + 0.024, parts = [[new THREE.BoxGeometry(BL + 0.012, rt, rw), M4(THREE, 0, yT, 0)]];
     for (const x of [-BL * 0.27, BL * 0.27]) { parts.push([new THREE.BoxGeometry(rw, rt, BW + 0.012), M4(THREE, x, yT, 0)], [new THREE.BoxGeometry(rw, BH + 0.02, rt), M4(THREE, x, BH / 2 + 0.005, BW / 2 + 0.006)], [new THREE.BoxGeometry(rw, BH + 0.02, rt), M4(THREE, x, BH / 2 + 0.005, -BW / 2 - 0.006)]); }
     for (const sd of [-1, 1]) parts.push([new THREE.TorusGeometry(0.018, 0.004, 6, 14), M4(THREE, sd * 0.019, yT + 0.004, 0, Math.PI / 2, 0, sd * 0.25, 1, 0.55, 1)]);
     parts.push([new THREE.BoxGeometry(0.014, 0.008, 0.016), M4(THREE, 0, yT + 0.004, 0)], [new THREE.BoxGeometry(0.008, 0.003, 0.05), M4(THREE, 0.006, yT + 0.002, 0.03, 0, 0.5, 0)], [new THREE.BoxGeometry(0.008, 0.003, 0.05), M4(THREE, -0.006, yT + 0.002, 0.034, 0, -0.4, 0)]);
@@ -97,14 +101,14 @@
     box.add(body, lid, rib);
     // 中身：刀身・白鞘・鎺を 1 つの群れに（箱の中では刃を上に寝かせる＝面が上を向く）
     const sw = new THREE.Group(); sw.add(st.blade);
-    const tsuka = new THREE.Mesh(sweep(THREE, B, -0.3, -0.003, 0.014, 0.008, 10, null, [true, false]), matF(THREE, U0, 4, { a: '#eadfc6', b: '#d9c9a6' }));
-    const saya = new THREE.Mesh(sweep(THREE, B, 0.035, 1.03, 0.013, 0.009, 40, null, [false, true]), matF(THREE, U0, 4, { a: '#eadfc6', b: '#d9c9a6' }));
-    const hab = new THREE.Mesh(sweep(THREE, B, -0.003, 0.035, 0.0085, 0.003, 2, null, [false, false]), matF(THREE, U0, 8)); sw.add(tsuka, saya, hab);
+    const tsuka = new THREE.Mesh(sweep(THREE, B, -0.3, -0.007, 0.014, 0.008, 10, null, [true, false]), matF(THREE, U0, 4, { a: '#dccdaa', b: '#c2ad86' }));
+    const saya = new THREE.Mesh(sweep(THREE, B, -0.004, 1.03, 0.0135, 0.0095, 44, null, [false, true]), matF(THREE, U0, 4, { a: '#dccdaa', b: '#c2ad86' }));
+    const hab = new THREE.Mesh(sweep(THREE, B, -0.003, 0.035, 0.0085, 0.003, 2, null, [false, false]), matF(THREE, U0, 8)); const seam = new THREE.Mesh(sweep(THREE, B, -0.0075, -0.0035, 0.0125, 0.0085, 1, null, [false, false]), matF(THREE, U0, 5)); sw.add(tsuka, saya, hab, seam);   /* 鯉口の線：柄と鞘の合わせ目（暗い細い帯） */
     sw.rotation.set(-Math.PI / 2, 0, 0); sw.position.set(-L / 2 + 0.13, BH * 0.62, 0.012);
     // 刀袋：中身を包む、ふくらんだ長い袋（錦などの布）
-    const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, L + 0.3, 4, 12), matF(THREE, U0, 3, { a: cl.a, b: cl.b, pat: cl.pat, tr: true })); bag.rotation.z = Math.PI / 2; bag.scale.set(1.25, 1, 2.0); bag.position.set(0.0, BH * 0.6, 0.0);
-    box.add(sw, bag); root.add(box);
-    return { st, root, box, body, lid, rib, bag, sw, saya, tsuka, hab, L, BL, BW, BH, s, tier, U: st.U, B };
+    const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, L + 0.3, 4, 12), matF(THREE, U0, 3, { a: cl.a, b: cl.b, pat: cl.pat, tr: true })); bag.rotation.z = Math.PI / 2; bag.scale.set(0.9, 1, 2.2); bag.position.set(0.0, BH * 0.52, 0.0);
+    box.add(sw, bag); root.add(box); const shd = shadowQ(THREE, BL + 0.16, BW + 0.24, 0.8); shd.position.set(0.08, 0.002, -0.1); root.add(shd);   /* 箱が畳に落とす影（光は左前の上から） */
+    return { st, root, box, body, lid, rib, bag, sw, saya, tsuka, hab, seam, shd, L, BL, BW, BH, s, tier, U: st.U, B };
   }
   // 拵え（刀掛けで刀身と並べる）：黒漆の鞘、柄巻の柄、鍔
   function koshirae(THREE, U0, k) {
@@ -112,16 +116,24 @@
     g.add(new THREE.Mesh(sweep(THREE, B, 0.0, 1.04, 0.014, 0.01, 40, null, [false, true]), matF(THREE, U0, 5)), new THREE.Mesh(sweep(THREE, B, -0.3, -0.02, 0.015, 0.008, 10, null, [true, false]), matF(THREE, U0, 6)));
     const tb = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.008, 28), matF(THREE, U0, 8)); const a0 = B.at(0, 0), e0 = B.at(0, 1); tb.position.set(-0.012, (a0[1] + e0[1]) / 2, 0); tb.rotation.z = Math.PI / 2; g.add(tb);
     return g; }
-  // 刀掛け（縦に立てる。黒漆）：台と、刀を受ける縦の柱。n 振り分の幅
-  function rack(THREE, U0, n, gap) {
-    const W = (n - 1) * gap + 0.3, Ht = 0.78, parts = [[new THREE.BoxGeometry(W, 0.05, 0.24), M4(THREE, 0, 0.025, 0)], [new THREE.BoxGeometry(W - 0.04, 0.025, 0.2), M4(THREE, 0, 0.0625, 0)], [new THREE.BoxGeometry(W + 0.06, 0.035, 0.055), M4(THREE, 0, Ht, -0.06)], [new THREE.BoxGeometry(W - 0.02, 0.022, 0.04), M4(THREE, 0, 0.32, -0.06)]];   /* 台・受けの段・上の笠木・中の貫 */
-    for (const sd of [-1, 1]) parts.push([new THREE.BoxGeometry(0.04, Ht, 0.055), M4(THREE, sd * (W / 2 - 0.02), Ht / 2 + 0.02, -0.06)]);
+  // 柔らかい影（四角の縁がぼける）：畳の上に置く
+  function shadowQ(THREE, w, d, a) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: a } },
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uA; varying vec2 vU; void main(){ vec2 q = abs(vU - 0.5) * 2.0; float k = (1.0 - smoothstep(0.78, 1.0, q.x)) * (1.0 - smoothstep(0.55, 1.0, q.y)); gl_FragColor = vec4(0.0, 0.0, 0.0, uA * k); }' }));
+    m.rotation.x = -Math.PI / 2; m.renderOrder = -1; return m; }
+  // 横に掛ける刀掛け（黒漆）：左右の板（上が反る）と、各段の腕。ys：段の高さ、span：腕の間
+  function rackH(THREE, U0, ys, span) {
+    const top = Math.max(...ys) + 0.09, parts = [[new THREE.BoxGeometry(span + 0.22, 0.04, 0.26), M4(THREE, 0, 0.02, 0)]];
+    for (const sd of [-1, 1]) { const x = sd * span / 2; parts.push([new THREE.BoxGeometry(0.03, top, 0.16), M4(THREE, x, top / 2 + 0.03, -0.02)], [new THREE.BoxGeometry(0.03, 0.022, 0.2), M4(THREE, x, top + 0.035, -0.02, 0, 0, sd * 0.06)]);   /* 板と、反った笠 */
+      for (const y of ys) parts.push([new THREE.BoxGeometry(0.026, 0.024, 0.1), M4(THREE, x, y - 0.012, 0.09)], [new THREE.BoxGeometry(0.026, 0.03, 0.012), M4(THREE, x, y + 0.006, 0.135)]); }   /* 腕と、先の爪（刀が落ちない） */
     return new THREE.Mesh(merge(THREE, parts), matF(THREE, U0, 5)); }
+  // 刀を横に掛ける位置：棟（v=0）の 2 点（鎺の近く・物打ちの手前）が腕に乗るように。刃を上（rotation.x＝π）にして掛ける
+  function hang(B, yArm, xc) { const p1 = B.at(0.04, 0), p2 = B.at(0.7, 0); return { x: xc - (p1[0] + p2[0]) / 2, y: yArm + (p1[1] + p2[1]) / 2, span: p2[0] - p1[0] }; }
 
   // ───────────────────────── 描く（深度付きの描き先に描いて、画面へ写す） ─────────────────────────
   function mkScene(THREE) {
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 390 / 844, 0.02, 30);
-    const U0 = { uSpot: { value: new THREE.Vector3(0, 1.8, 0.25) }, uSpotR: { value: 0.75 }, uSpotK: { value: 1.0 }, uWarm: { value: 0.4 }, uFade: { value: 0 } };
+    const U0 = { uAim: { value: new THREE.Vector2(0, 0) }, uSpot: { value: new THREE.Vector3(0, 1.8, 0.25) }, uSpotR: { value: 0.75 }, uSpotK: { value: 1.0 }, uWarm: { value: 0.4 }, uFade: { value: 0 } };
     const tat = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), matF(THREE, U0, 0)); tat.rotation.x = -Math.PI / 2; scene.add(tat);
     return { THREE, scene, cam, U0, tat }; }
   function draw(sc) {
@@ -154,16 +166,41 @@
   // 触れる所の合図（文字なし）：指の点と、なぞる向き
   function hint(x, X, Y, dx, dy, t, a) { if (a <= 0) return; const p = (t % 1.2) / 1.2, e = ease(p); x.save(); x.globalAlpha = a * (1 - p * 0.6); x.strokeStyle = 'rgba(255,244,220,0.85)'; x.lineWidth = 1.4; x.beginPath(); x.arc(X + dx * e, Y + dy * e, 12, 0, Math.PI * 2); x.stroke();
     x.fillStyle = 'rgba(255,244,220,0.9)'; x.beginPath(); x.arc(X + dx * e, Y + dy * e, 3.2, 0, Math.PI * 2); x.fill(); x.globalAlpha = a * 0.35; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + dx * e, Y + dy * e); x.stroke(); x.restore(); }
-  // 障子越しの鍛冶（B1）：紙の格子の向こうに炉の火、槌の影が打つたびに火花。≤1 秒
-  function shoji(x, w, h, t, T, a, hits0) { if (a <= 0) return; x.save(); x.globalAlpha = a; x.fillStyle = '#0d0907'; x.fillRect(0, 0, w, h);
-    const hits = hits0 || [0.18, 0.46, 0.74], li = hits.filter((v) => v <= t).length, since = li ? t - hits[li - 1] : 9, flare = Math.exp(-since * 9);
-    const g = x.createRadialGradient(w * 0.42, h * 0.56, 0, w * 0.42, h * 0.56, h * 0.42); g.addColorStop(0, `rgba(255,${150 + 40 * flare | 0},70,${0.55 + 0.35 * flare})`); g.addColorStop(1, 'rgba(120,40,10,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-    x.fillStyle = 'rgba(232,220,196,0.06)'; x.fillRect(w * 0.08, h * 0.2, w * 0.84, h * 0.6);
-    x.strokeStyle = 'rgba(25,16,10,0.9)'; x.lineWidth = 3; for (let i = 0; i <= 4; i++) { const X = w * 0.08 + w * 0.84 * i / 4; x.beginPath(); x.moveTo(X, h * 0.2); x.lineTo(X, h * 0.8); x.stroke(); } for (let j = 0; j <= 6; j++) { const Y = h * 0.2 + h * 0.6 * j / 6; x.beginPath(); x.moveTo(w * 0.08, Y); x.lineTo(w * 0.92, Y); x.stroke(); }
-    const nx = hits.find((v) => v > t - 1e-4), up = nx != null ? clamp((nx - t) / 0.28, 0, 1) : 1, ang = -0.2 - 1.0 * up;   // 槌の影：振り上げて、打つ
-    x.save(); x.translate(w * 0.62, h * 0.47); x.rotate(ang); x.fillStyle = 'rgba(8,5,3,0.75)'; x.fillRect(-4, -110, 8, 110); x.fillRect(-18, -126, 36, 22); x.restore();
-    x.fillStyle = 'rgba(8,5,3,0.7)'; x.fillRect(w * 0.3, h * 0.6, w * 0.4, 16); x.fillRect(w * 0.42, h * 0.6 + 16, w * 0.16, 70);
-    if (since < 0.3) for (let i = 0; i < 16; i++) { const an = -Math.PI * (0.1 + 0.8 * K().hr(i + li * 17, 3)), sp = 60 + 120 * K().hr(i, 5), d = since * sp; x.fillStyle = `rgba(255,${200 - 60 * K().hr(i, 7) | 0},110,${0.8 * (1 - since / 0.3)})`; x.fillRect(w * 0.5 + Math.cos(an) * d, h * 0.6 + Math.sin(an) * d, 2, 2); }
+  // 障子越しの鍛冶（B1）：紙の向こうに炉の火（ゆらぐ）、鍛冶の腕が肩から振り下ろす影（揺れてにじむ）、打つたびに火花が紙越しににじむ。≤1 秒
+  //   影と火花は小さい板に描いて引き伸ばす（＝ぼける。どの端末でも同じに効く）
+  let SJ = null; function sjInit(w, h) { if (SJ && SJ.w === w && SJ.h === h) return SJ; const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
+    const tex = mk(Math.round(w / 2), Math.round(h / 2)), tx = tex.getContext('2d'); for (let i = 0; i < 2600; i++) { const r = K().hr(i, 11), q = K().hr(i, 13); tx.fillStyle = `rgba(60,36,18,${0.05 + 0.1 * K().hr(i, 17)})`; tx.fillRect(r * tex.width, q * tex.height, 1, 1); }
+    tx.strokeStyle = 'rgba(90,60,30,0.07)'; tx.lineWidth = 0.6; for (let i = 0; i < 90; i++) { const X = K().hr(i, 19) * tex.width, Y = K().hr(i, 23) * tex.height, an = K().hr(i, 29) * 6.28, l = 6 + 18 * K().hr(i, 31); tx.beginPath(); tx.moveTo(X, Y); tx.quadraticCurveTo(X + Math.cos(an + 0.6) * l * 0.5, Y + Math.sin(an + 0.6) * l * 0.5, X + Math.cos(an) * l, Y + Math.sin(an) * l); tx.stroke(); }   /* 和紙の繊維 */
+    SJ = { w, h, tex, sil: mk(Math.round(w / 7), Math.round(h / 7)), spk: mk(Math.round(w / 3), Math.round(h / 3)) }; return SJ; }
+  function shoji(x, w, h, t, T, a, hits0) { if (a <= 0) return; const J = sjInit(w, h); x.save(); x.globalAlpha = a; x.fillStyle = '#0b0705'; x.fillRect(0, 0, w, h);
+    const hits = hits0 || [0.18, 0.46, 0.74], li = hits.filter((v) => v <= t).length, since = li ? t - hits[li - 1] : 9, flare = Math.exp(-since * 8), fl = 0.86 + 0.08 * Math.sin(t * 31) + 0.06 * Math.sin(t * 47 + 1.3);   /* 炉の火のゆらぎ */
+    const X0 = w * 0.06, Y0 = h * 0.17, PW = w * 0.88, PH = h * 0.66, fX = w * 0.4, fY = h * 0.66;
+    x.save(); x.beginPath(); x.rect(X0, Y0, PW, PH); x.clip();
+    const g = x.createRadialGradient(fX, fY, 0, fX, fY, h * 0.5 * fl); g.addColorStop(0, `rgba(255,${172 + 40 * flare | 0},96,${(0.78 + 0.2 * flare) * fl})`); g.addColorStop(0.45, `rgba(214,112,46,${0.45 * fl})`); g.addColorStop(1, 'rgba(70,26,8,0.25)'); x.fillStyle = '#2a1a10'; x.fillRect(X0, Y0, PW, PH); x.fillStyle = g; x.fillRect(X0, Y0, PW, PH);
+    x.drawImage(J.tex, X0, Y0, PW, PH);
+    // 影：鍛冶（座って、肩から腕を振る）と金床。光が揺れると影も揺れる（大きさ・位置）
+    const upOf = (tt) => { const n = hits.find((v) => v > tt + 1e-4), pv = [...hits].reverse().find((v) => v <= tt + 1e-4), rise = pv == null ? 1 : sm(0.03, 0.2, tt - pv); return Math.min(rise, n != null ? clamp((n - tt) / 0.12, 0, 1) : 1); }   /* 打った後にゆっくり振り上げ、打つ前に速く振り下ろす */, sx = J.sil.width / w, sy = J.sil.height / h, sc = 1 + 0.025 * Math.sin(t * 23) + 0.015 * Math.sin(t * 37);
+    const S2 = J.sil.getContext('2d'); S2.setTransform(1, 0, 0, 1, 0, 0); S2.clearRect(0, 0, J.sil.width, J.sil.height); S2.setTransform(sx * sc, 0, 0, sy * sc, -fX * sx * (sc - 1), -fY * sy * (sc - 1) + Math.sin(t * 19) * 0.6);
+    const sh = [w * 0.66, h * 0.43], arm = (up, al) => { const a1 = 0.6 - 2.5 * ease(up), a2 = a1 + 0.3 - 0.9 * up; S2.globalAlpha = al; S2.strokeStyle = S2.fillStyle = '#000'; S2.lineCap = 'round';
+      const e = [sh[0] - Math.cos(a1) * 66, sh[1] + Math.sin(a1) * 66], hd = [e[0] - Math.cos(a2) * 58, e[1] + Math.sin(a2) * 58], tip = [hd[0] - Math.cos(a2) * 58, hd[1] + Math.sin(a2) * 58];
+      S2.lineWidth = 22; S2.beginPath(); S2.moveTo(...sh); S2.lineTo(...e); S2.lineTo(...hd); S2.stroke(); S2.lineWidth = 7; S2.beginPath(); S2.moveTo(...hd); S2.lineTo(...tip); S2.stroke();
+      S2.save(); S2.translate(...tip); S2.rotate(Math.atan2(Math.sin(a2), -Math.cos(a2)) + Math.PI / 2); S2.fillRect(-20, -12, 40, 24); S2.restore(); };   /* 上腕・前腕・柄・槌の頭 */
+    S2.globalAlpha = 1; S2.fillStyle = '#000'; S2.beginPath(); S2.arc(w * 0.7, h * 0.365, 25, 0, Math.PI * 2); S2.fill();
+    S2.beginPath(); S2.moveTo(w * 0.6, h * 0.45); S2.quadraticCurveTo(w * 0.7, h * 0.395, w * 0.8, h * 0.44); S2.quadraticCurveTo(w * 0.86, h * 0.55, w * 0.84, h * 0.62); S2.quadraticCurveTo(w * 0.92, h * 0.66, w * 0.9, h * 0.7); S2.lineTo(w * 0.56, h * 0.7); S2.quadraticCurveTo(w * 0.6, h * 0.6, w * 0.6, h * 0.45); S2.fill();   /* 背を丸めて座る胴と、折った脚 */   /* 頭と、座った胴 */
+    S2.fillRect(w * 0.22, h * 0.6, w * 0.3, h * 0.035); S2.fillRect(w * 0.31, h * 0.635, w * 0.12, h * 0.08);   /* 金床と台 */
+    const u0 = upOf(t); arm(Math.min(1, upOf(t - 0.05) + 0.0), 0.22); arm(Math.min(1, upOf(t - 0.025)), 0.4); arm(u0, 1);   /* 振る腕は、少し前の位置にも薄く残る（動きのぶれ） */
+    x.save(); x.globalAlpha = a * (0.62 + 0.12 * fl); x.imageSmoothingEnabled = true; x.drawImage(J.sil, 0, 0, w, h); x.restore();
+    // 火花：打った所から飛ぶ。小さい板に描いて引き伸ばし、明るく重ねる（紙越しのにじみ）
+    if (since < 0.45) { const P2 = J.spk.getContext('2d'), kx = J.spk.width / w, ky = J.spk.height / h, ip = [w * 0.37, h * 0.595]; P2.setTransform(1, 0, 0, 1, 0, 0); P2.clearRect(0, 0, J.spk.width, J.spk.height); P2.setTransform(kx, 0, 0, ky, 0, 0);
+      const gg = P2.createRadialGradient(ip[0], ip[1], 0, ip[0], ip[1], 90); gg.addColorStop(0, `rgba(255,220,150,${0.9 * Math.exp(-since * 10)})`); gg.addColorStop(1, 'rgba(255,140,60,0)'); P2.fillStyle = gg; P2.fillRect(ip[0] - 90, ip[1] - 90, 180, 180);
+      for (let i = 0; i < 22; i++) { const an = -Math.PI * (0.05 + 0.9 * K().hr(i + li * 17, 3)), sp = 140 + 260 * K().hr(i + li * 5, 5), d = since * sp, X = ip[0] + Math.cos(an) * d, Y = ip[1] + Math.sin(an) * d + 240 * since * since, al = Math.max(0, 1 - since / (0.25 + 0.2 * K().hr(i, 9)));
+        P2.strokeStyle = `rgba(255,${190 + 50 * K().hr(i, 7) | 0},120,${al})`; P2.lineWidth = 3.5; P2.lineCap = 'round'; P2.beginPath(); P2.moveTo(X, Y); P2.lineTo(X - Math.cos(an) * sp * 0.035, Y - (Math.sin(an) * sp + 480 * since) * 0.035); P2.stroke(); }   /* 火花は短い筋（飛ぶ向きに伸びる） */
+      x.save(); x.globalCompositeOperation = 'lighter'; x.drawImage(J.spk, 0, 0, w, h); x.restore(); }
+    x.restore();
+    // 障子の組子（木の桟）：太い外枠と細い格子。火の側が少し明るい
+    x.strokeStyle = 'rgba(22,13,8,0.95)'; x.lineWidth = 5; for (let i = 0; i <= 4; i++) { const X = X0 + PW * i / 4; x.beginPath(); x.moveTo(X, Y0); x.lineTo(X, Y0 + PH); x.stroke(); } for (let j = 0; j <= 6; j++) { const Y = Y0 + PH * j / 6; x.beginPath(); x.moveTo(X0, Y); x.lineTo(X0 + PW, Y); x.stroke(); }
+    x.strokeStyle = `rgba(255,190,120,${0.08 + 0.06 * flare})`; x.lineWidth = 1; for (let i = 0; i <= 4; i++) { const X = X0 + PW * i / 4 + 2.5; x.beginPath(); x.moveTo(X, Y0); x.lineTo(X, Y0 + PH); x.stroke(); }
+    x.strokeStyle = '#140b06'; x.lineWidth = 12; x.strokeRect(X0 - 4, Y0 - 4, PW + 8, PH + 8);
     x.restore(); }
 
   // ───────────────────────── 1 回 ─────────────────────────
@@ -174,7 +211,7 @@
   function run(res, o = {}) {
     if (CUR) CUR.end(true); const S = R.swords, k = K(), Lx = window.__slice; if (!Lx || !Lx.renderer || !Lx.THREE || !k) return null; const THREE = Lx.THREE;
     const r0 = res[0], s = S.get(r0.id), tier = s.tier, T = S.TIERS[tier], kind = r0.isNew ? 'new' : r0.refund ? 'cap' : r0.up === 'kas' ? 'kas' : 'dup', pl = Object.assign(plan1(tier, kind, !!o.sure), { sure: !!o.sure });
-    const sc = mkScene(THREE), K1 = kit1(THREE, sc.U0, s); if (!K1) return null; sc.scene.add(K1.root); const ko = koshirae(THREE, sc.U0, K1); ko.visible = false; sc.scene.add(ko); const rk = rack(THREE, sc.U0, 2, 0.34); rk.visible = false; sc.scene.add(rk);
+    const sc = mkScene(THREE), K1 = kit1(THREE, sc.U0, s); if (!K1) return null; sc.scene.add(K1.root); const ko = koshirae(THREE, sc.U0, K1); ko.visible = false; sc.scene.add(ko); const YS = [0.52, 0.3], hg = hang(K1.B, YS[0], 0), rk = rackH(THREE, sc.U0, YS, hg.span), rkS = shadowQ(THREE, hg.span + 0.5, 0.5, 0.6); rk.visible = rkS.visible = false; rkS.position.set(0.06, 0.003, -0.08); sc.scene.add(rk, rkS);   /* 刀掛け：上の段に抜いた刀身、下の段に拵え */
     const sh = shell(o), { el, x, w, h, skip } = sh, mei = k.$('div', 'mei', `<small>${T.name}</small>${s.name}`); el.appendChild(mei);
     const el4 = tier >= 4 ? k.elemOf(s) : null;
     // 状態：各段の進み（0〜1）。触れる・なぞる・時間で進む
@@ -195,8 +232,8 @@
       if (S.equipped().id !== s.id) { const g = k.$('button', 'go', '装備する'); g.addEventListener('click', () => { S.equip(s.id); g.textContent = '装備中'; g.disabled = true; k.sfx('tap', { gain: 1 }); }); bar.appendChild(g); }
       if (!o.demo && o.n && R.forge && R.meta) { const cost = R.forge.RULE.one; if (R.meta.tama() >= cost) { const a = k.$('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(1, o.after); }); bar.appendChild(a); } }
       el.appendChild(resEl); requestAnimationFrame(() => resEl.classList.add('on')); skip.style.display = 'none'; };
-    const camBox = () => { const D = K1.BL * 1.95; return [[0.02, D * 0.93, D * 0.36], [0.02, 0, 0.0], [1, 0, 0]]; };   // 上から（箱の長さが画の縦）
-    const camDraw = () => { const D = (K1.L + 0.34) * 1.85; return [[0.02, D * 0.96, D * 0.22], [0.0, 0, 0.0], [1, 0, 0]]; };
+    const camBox = () => { const B = K1.BL; return [[-1.42 * B, 0.98 * B, 0.6 * B], [0.08 * B, 0.0, -0.03]]; };   // 低い斜め：柄の側から、箱が奥へ伸びる（蓋の厚み・縁・紐の結びが立体に見える）
+    const camDraw = () => { const B = K1.BL; return [[-0.92 * B, 1.0 * B, 0.3 * B], [0.12 * B, 0.0, 0.0]]; };   // 鞘を払う：少し高く、刀身の面を見下ろす
     let tStandAt = -1, tHitAt = -1;
     const frame = () => { if (done) return; const [t, d] = sh.dt();
       try {
@@ -212,7 +249,7 @@
         // ── 画：光・箱・紐・蓋・袋・鞘
         const U0 = sc.U0, standK = tStandAt > 0 ? sm(tStandAt - 0.25, tStandAt + 0.1, t) : 0, hiLight = tier >= 3 ? sm(0.2, 0.9, P.bag) : 0;
         U0.uFade.value = P.ph === 'b1' ? 0 : sm(1.0, 1.4, t) * (1 - (tStandAt > 0 ? clamp(1 - Math.abs(t - (tStandAt - 0.1)) / 0.18, 0, 1) * 0.9 : 0));
-        U0.uSpotK.value = 1.15 + 1.3 * hiLight; U0.uWarm.value = 0.35 + 0.4 * hiLight; U0.uSpotR.value = (P.ph === 'draw' ? 0.5 : 0.42) + 0.08 * hiLight;
+        U0.uSpotK.value = 1.4 + 1.2 * hiLight; U0.uWarm.value = 0.35 + 0.4 * hiLight; U0.uSpotR.value = (P.ph === 'draw' ? 0.5 : 0.42) + 0.08 * hiLight;
         const rl = clamp(P.lid / 0.35, 0, 1); K1.rib.material.uniforms.uA.value = 1 - rl; K1.rib.position.y = 0.02 * rl; K1.rib.visible = rl < 1;
         const lk = ease(clamp((P.lid - 0.25) / 0.75, 0, 1)); K1.lid.position.set(0, K1.BH + 0.007 + 0.05 * Math.sin(lk * Math.PI) + 0.04 * lk, lk * 0.85); K1.lid.rotation.x = -0.15 * lk; K1.lid.visible = lk < 0.995;
         const bk = ease(P.bag); K1.bag.position.x = -bk * (K1.BL + 0.2); K1.bag.material.uniforms.uA.value = 1 - sm(0.6, 1, P.bag); K1.bag.visible = P.lid > 0.25 && P.bag < 1; if (standK <= 0) { const inside = P.bag > 0.15; K1.saya.visible = inside; K1.tsuka.visible = inside; K1.hab.visible = inside; K1.st.blade.visible = inside && P.draw > 0; }
@@ -223,11 +260,11 @@
         U.uFlash.value = el4 && P.ph === 'draw' ? 0.9 * Math.sin(Math.PI * dk) : 0; if (el4) U.uFlashCol.value.set(...ELEMC[el4]);
         if (pl.tHit > 0 && tHitAt > 0 && t >= tHitAt) { const a = t - tHitAt; U.uFlash.value = Math.max(U.uFlash.value, 1.1 * Math.exp(-a / 0.22) + (kind === 'cap' ? 0 : 0.38)); U.uFlashCol.value.set(1.0, 0.86, 0.62); }
         // 刀掛け（B6）：刀身と拵えを縦に立てて並べる。前から
-        if (standK > 0) { K1.box.visible = false; ko.visible = true; rk.visible = true; sc.tat.visible = true;
-          K1.box.remove(K1.sw); sc.scene.add(K1.sw); K1.st.blade.visible = true; K1.tsuka.visible = true; K1.hab.visible = true; K1.sw.rotation.set(0, 0, Math.PI / 2); K1.sw.position.set(-0.15, 0.08 + 0.3 * K1.L, 0.02); K1.saya.visible = false;
-          ko.rotation.set(0, 0, Math.PI / 2); ko.position.set(0.15, 0.08 + 0.3 * K1.L, -0.01);
-          rk.position.set(0, 0, -0.06); const H2 = K1.L * 1.3 + 0.12, D = H2 * 1.75; look(sc.cam, [0, H2 * 0.52, D], [0, H2 * 0.5, 0]); U0.uSpot.value.set(0.05, H2 + 0.6, 0.55); U0.uSpotR.value = 0.62; U0.uSpotK.value = 1.25; }
-        else { const A = camBox(), Bc = camDraw(), k2 = P.ph === 'draw' ? sm(0, 1, (t - P.ws) / 0.5) : 0, cp = lerp3(A[0], Bc[0], k2), cl = lerp3(A[1], Bc[1], k2); const push = 1 - 0.06 * sm(1.0, 2.6, t); look(sc.cam, cp.map((v, i) => (i === 1 ? v * push : v)), cl, A[2]); U0.uSpot.value.set(0, 1.6, 0.15); }
+        if (standK > 0) { if (K1.box.visible) { K1.box.visible = false; K1.shd.visible = false; ko.visible = rk.visible = rkS.visible = true; K1.box.remove(K1.sw); sc.scene.add(K1.sw); }
+          K1.st.blade.visible = true; K1.tsuka.visible = true; K1.hab.visible = true; K1.seam.visible = true; K1.saya.visible = false; K1.sw.rotation.set(Math.PI, 0, 0); K1.sw.position.set(hg.x, hg.y, 0.1);
+          const h2 = hang(K1.B, YS[1] + 0.011, 0); ko.rotation.set(Math.PI, 0, 0); ko.position.set(h2.x, h2.y, 0.1);
+          const ps = 1 - 0.04 * sm(tStandAt, tStandAt + 2.0, t), D = 3.9 * ps, th = 0.9; look(sc.cam, [-0.1 - Math.sin(th) * D, 0.5 + 0.28 * D, 0.05 + Math.cos(th) * D], [-0.1, 0.46, 0.05]); U0.uSpot.value.set(1.6, 1.35, 1.05); U0.uAim.value.set(0.0, 0.15); U0.uSpotR.value = 1.15; U0.uSpotK.value = 1.25; }   /* 斜め前から（3/4）。光は右前の上（黒漆の鞘に一点の映り込みが出る向き） */
+        else { const A = camBox(), Bc = camDraw(), k2 = P.ph === 'draw' ? sm(0, 1, (t - P.ws) / 0.5) : 0, cp = lerp3(A[0], Bc[0], k2), cl = lerp3(A[1], Bc[1], k2), push = 1 - 0.07 * sm(1.0, 3.0, t); look(sc.cam, cp.map((v, i) => cl[i] + (v - cl[i]) * push), cl); U0.uSpot.value.set(-0.45 * K1.BL, 1.25, 0.8); U0.uAim.value.set(-0.05, 0); U0.uSpotR.value *= K1.BL * 1.5; }   /* 低い斜め（柄の側から）。光は横上から一灯 */
         draw(sc);
         // ── 2D：障子・合図・光のにじみ・かぶりの印
         x.clearRect(0, 0, w, h);
@@ -238,23 +275,23 @@
         if (el4 && P.ph === 'draw' && P.draw > 0 && P.tD == null) P.tD = t; if (el4 && P.tD != null && t - P.tD < 1.0 && P.ph !== 'res') k.elemFx(x, w, h, el4, t - P.tD, stv, T);   /* 神器刀：鞘を払う所で、無音の中に属性（風・雷・炎） */
         if (standK > 0) upFx(x, w, h, t);
         // ── 音：障子の向こうの槌、蓋、袋、鞘（神器刀は無音）
-        pl.hits.forEach((v, i) => { if (t >= v) once('h' + i, () => { k.sfx('blocked', { rate: 0.62 + 0.03 * i, gain: 0.45 }); if (i === 2) k.sfx('don', { rate: 0.7, gain: 0.3 }); }); });
-        if (P.lid > 0) once('lid', () => k.sfx('kaze', { rate: 1.5, gain: 0.35 }));
-        if (P.bag > 0) once('bag', () => k.sfx('tap', { rate: 0.7, gain: 0.7 }));
-        if (P.draw > 0) once('draw', () => { if (!el4) k.sfx('koiguchi', { gain: 0.9 }); });
-        if (P.draw >= 0.95) once('glint', () => k.sfx('glint', { rate: el4 ? 0.8 : 1.15 - 0.08 * tier, gain: el4 ? 0.5 : 0.8 + 0.1 * tier }));
-        if (tHitAt > 0 && t >= tHitAt) once('up', () => { k.sfx('blocked', { rate: 0.62, gain: 1.0 }); k.sfx('glint', { rate: 1.0, gain: 0.9 }); });
+        pl.hits.forEach((v, i) => { if (t >= v) once('h' + i, () => { sfx(k, 'blocked', { rate: 0.62 + 0.03 * i, gain: 0.45 }); if (i === 2) sfx(k, 'don', { rate: 0.7, gain: 0.3 }); }); });
+        if (P.lid > 0) once('lid', () => sfx(k, 'kaze', { rate: 1.5, gain: 0.35 }));
+        if (P.bag > 0) once('bag', () => sfx(k, 'tap', { rate: 0.7, gain: 0.7 }));
+        if (P.draw > 0) once('draw', () => { if (!el4) sfx(k, 'koiguchi', { gain: 0.9 }); });
+        if (P.draw >= 0.95) once('glint', () => sfx(k, 'glint', { rate: el4 ? 0.8 : 1.15 - 0.08 * tier, gain: el4 ? 0.5 : 0.8 + 0.1 * tier }));
+        if (tHitAt > 0 && t >= tHitAt) once('up', () => { sfx(k, 'blocked', { rate: 0.62, gain: 1.0 }); sfx(k, 'glint', { rate: 1.0, gain: 0.9 }); });
         if (standK > 0.5) mei.classList.add('on');
       } catch (e) { console.error('[納め]', e); end(); return; }
       raf = requestAnimationFrame(frame); };
     // かぶりの印（重ねの灯りと峰の刻み・研ぎの目盛り・玉鋼の粒）。刀掛けの画で、立てた刀身に重ねて
     const stv = { THREE, B: K1.B, blade: K1.st.blade, cam: sc.cam };
-    const upFx = (x, w, h, t) => { if (kind === 'new') { const c = px(THREE, sc.cam, new THREE.Vector3(-0.17, 0.1 + K1.L * 0.55, 0.02), w, h); k.ringFx(x, c[0], c[1], t - tStandAt, T.ui); return; }
+    const upFx = (x, w, h, t) => { if (kind === 'new') return;   /* 初入手：印は出さない（刀と銘だけ） */
       if (tHitAt < 0) return; const gy = h - 236, fin = sm(tStandAt, tStandAt + 0.25, t), flare = t >= tHitAt ? Math.exp(-(t - tHitAt) / 0.5) : 0;
       k.notches(x, stv, w, h, kind === 'kas' ? (t >= tHitAt ? kTo : kFrom) : KM, kind === 'kas' ? kTo - 1 : -1, flare, KM, fin);
       if (kind === 'kas') k.lights(x, w / 2, gy - 4, t >= tHitAt ? kTo : kFrom, kTo - 1, flare, KM, fin, true); else if (KM) k.lights(x, w / 2, gy - 34, KM, -1, 0, KM, fin, false);
       if (kind === 'dup') k.gauge(x, w / 2, gy, togiFrom + (togiTo - togiFrom) * sm(tHitAt, tHitAt + 0.45, t), Math.floor(togiTo / 10.0001), flare, false, fin);
-      if (kind === 'cap') { k.gauge(x, w / 2, gy, 100, 9, t >= tHitAt ? 0.4 + 0.3 * Math.sin((t - tHitAt) * 6) : 0, true, fin); const C = [44, 66], Bc = px(THREE, sc.cam, new THREE.Vector3(-0.17, 0.1 + K1.L * 0.5, 0.02), w, h);
+      if (kind === 'cap') { k.gauge(x, w / 2, gy, 100, 9, t >= tHitAt ? 0.4 + 0.3 * Math.sin((t - tHitAt) * 6) : 0, true, fin); const C = [44, 66], Bc = px(THREE, sc.cam, new THREE.Vector3(0, YS[0] + 0.03, 0.1), w, h);
         if (t >= tHitAt) { for (let i = 0; i < 8; i++) { const a = clamp((t - tHitAt - 0.04 * i) / 0.5, 0, 1); if (a <= 0 || a >= 1) continue; const e = a * a; k.nugget(x, Bc[0] + (C[0] - Bc[0]) * e, Bc[1] + (C[1] - Bc[1]) * e - Math.sin(a * Math.PI) * 90, 7, a * 9 + i); }
           k.tamaCounter(x, C[0], C[1], Math.round(tama0 + refund * sm(tHitAt + 0.3, tHitAt + 0.8, t)), refund, sm(tHitAt, tHitAt + 0.2, t), 0); } }
       if ((kind === 'kas' || kind === 'dup') && t >= tHitAt) k.upNum(x, w / 2, gy + 34, pw0, Math.round(pw0 + (pw1 - pw0) * sm(tHitAt + 0.05, tHitAt + 0.55, t)), sm(tHitAt, tHitAt + 0.2, t)); };
@@ -272,7 +309,9 @@
     const sc = mkScene(THREE), kits = res.map((r) => kit1(THREE, sc.U0, S.get(r.id))); if (kits.some((z) => !z)) return null;
     const BLm = Math.max(...kits.map((z) => z.BL)), GX = 0.2, cells = kits.map((z, i) => { const col = i % 5, row = Math.floor(i / 5); return [(row ? -1 : 1) * (BLm / 2 + 0.05), (col - 2) * GX]; });
     kits.forEach((z, i) => { z.root.position.set(cells[i][0], 0, cells[i][1]); z.st.blade.visible = false; sc.scene.add(z.root); });
-    const gap = 0.066, rk = rack(THREE, sc.U0, 10, gap); rk.visible = false; sc.scene.add(rk);
+        // 刀掛け（10 段・横掛け）：段の高い物ほど上の段。同じ段は引いた順
+    const lv = [...res.keys()].sort((a, b) => res[b].tier - res[a].tier || a - b), LV = []; lv.forEach((i, l) => { LV[i] = l; });
+    const YS10 = res.map((_, l) => 0.14 + (res.length - 1 - l) * 0.1), span10 = Math.min(...kits.map((z) => hang(z.B, 0, 0).span)), rk = rackH(THREE, sc.U0, YS10, span10), rkS = shadowQ(THREE, span10 + 0.5, 0.5, 0.6); rk.visible = rkS.visible = false; rkS.position.set(0.06, 0.003, -0.08); sc.scene.add(rk, rkS);
     const sh = shell(o), { el, x, w, h, skip } = sh, all = k.$('button', 'all', '全部開ける'); el.appendChild(all);
     const st = res.map(() => ({ q: -1, t0: -1, lid: 0, bag: 0, draw: 0, done: false }));   // q：開く順（並んだ番号）
     let done = false, raf = 0, listEl = null, order = [], mode = 'wait', cur = -1, curT = 0, nextLo = 0, auto = false, tRack = -1; const played = {}, once = (key, fn) => { if (played[key]) return; played[key] = 1; if (!sh.skipped) fn(); };
@@ -293,8 +332,8 @@
       const back = k.$('button', '', '戻る'); back.addEventListener('click', () => end()); bar.appendChild(back);
       if (!o.demo && R.forge && R.meta && R.meta.tama() >= R.forge.RULE.ten) { const a = k.$('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(10, o.after); }); bar.appendChild(a); }
       el.appendChild(listEl); requestAnimationFrame(() => listEl.classList.add('on')); skip.style.display = 'none'; all.remove(); };
-    const camGrid = () => [[0.0, 5.0, 1.15], [0.0, 0, 0.0], [1, 0, 0]];
-    const camBoxI = (i) => { const D = kits[i].BL * 1.95, c = cells[i]; return [[c[0] + 0.02, D * 0.95, c[1] + D * 0.2], [c[0], 0, c[1]], [1, 0, 0]]; };
+    const camGrid = () => [[-4.7, 4.1, 0.55], [0.05, 0, 0.0]];   // 低い斜め：手前の端から、2 列の箱が奥へ並ぶ（紐の色は全部見える）
+    const camBoxI = (i) => { const B = kits[i].BL, c = cells[i]; return [[c[0] - 1.15 * B, 1.8 * B, c[1] + 0.5 * B], [c[0] + 0.1 * B, 0, c[1] - 0.02]]; };   /* 手前の列の箱に遮られないよう、高めから */
     const frame = () => { if (done) return; const [t, d] = sh.dt();
       try {
         if (mode === 'wait' && t >= pl.tGrid + 0.5) { mode = 'open'; all.classList.add('on'); }
@@ -307,29 +346,31 @@
         // 画：箱ごと
         const U0 = sc.U0; U0.uFade.value = sm(0.6, 1.0, t) * (tRack > 0 ? 1 - 0.85 * clamp(1 - Math.abs(t - (tRack - 0.12)) / 0.2, 0, 1) : 1);
         let hiLight = 0; kits.forEach((z, i) => { const s2 = st[i]; const rl = clamp(s2.lid / 0.35, 0, 1); z.rib.material.uniforms.uA.value = 1 - rl; z.rib.visible = rl < 1;
-          const lk = ease(clamp((s2.lid - 0.25) / 0.75, 0, 1)); z.lid.position.set(0, z.BH + 0.007 + 0.06 * lk, lk * 0.24); z.lid.visible = lk < 0.98; const bk = ease(s2.bag); z.bag.position.x = -bk * 0.4; z.bag.material.uniforms.uA.value = 1 - sm(0.3, 1, s2.bag); z.bag.visible = s2.lid > 0.25 && s2.bag < 1;
+          const lk = ease(clamp((s2.lid - 0.25) / 0.75, 0, 1)); z.lid.position.set(0, z.BH + 0.007 + 0.06 * lk, lk * 0.24); z.lid.visible = lk < 0.98; const bk = ease(s2.bag); z.bag.position.x = -bk * 0.25; z.bag.material.uniforms.uA.value = 1 - sm(0.1, 0.6, s2.bag); z.bag.visible = s2.lid > 0.25 && s2.bag < 1;
           const dk = ease(s2.draw); z.saya.position.x = dk * (z.L + 0.12); const inside = s2.bag > 0.15; z.saya.visible = inside && dk < 0.98; z.st.blade.visible = inside && s2.draw > 0; z.tsuka.visible = inside; z.hab.visible = inside;   /* 見えない物は描かない（袋の下・鞘の中） */
           const U = z.U; U.uHeat.value = 0; U.uScale.value = 0; U.uTime.value = t; U.uHead.value = s2.draw > 0 && s2.draw < 1 ? 1 - dk + 0.06 : -1; U.uHamA.value = s2.draw > 0 && s2.draw < 1 ? (res[i].tier >= 3 ? 1.5 : 1.0) : 0;
           const e4 = res[i].tier >= 4 ? k.elemOf(z.s) : null; U.uFlash.value = e4 && s2.draw > 0 && s2.draw < 1 ? 0.55 * Math.sin(Math.PI * dk) : 0; if (e4) U.uFlashCol.value.set(...ELEMC[e4]);
           if (i === cur && res[i].tier >= 3) hiLight = Math.max(hiLight, sm(0.2, 0.9, s2.bag)); });
         U0.uSpotK.value = 1.0 + 0.7 * hiLight; U0.uWarm.value = 0.35 + 0.4 * hiLight;
         // カメラ：全体（上から）→ 高い段はその箱へ寄る → 刀掛け
-        if (mode === 'rack' && t >= tRack - 0.05) { kits.forEach((z, i) => { if (z.box.visible) { z.box.visible = false; z.box.remove(z.sw); sc.scene.add(z.sw); } z.sw.rotation.set(0, 0, Math.PI / 2); z.sw.position.set((i - 4.5) * gap, 0.08 + 0.3 * z.L, 0.0); z.saya.visible = false; z.st.blade.visible = true; z.U.uHamA.value = 0; z.U.uFlash.value = 0; });
-          rk.visible = true; rk.position.set(0, 0, -0.06); const H2 = Math.max(...kits.map((z) => z.L)) * 1.3 + 0.12, Wd = 9 * gap + 0.36, D = Math.max(H2 * 1.75, Wd / 2 / (Math.tan(16 * Math.PI / 180) * sc.cam.aspect) * 1.04); look(sc.cam, [0, H2 * 0.5, D], [0, H2 * 0.5, 0]); U0.uSpot.value.set(0, H2 + 0.9, 1.0); U0.uSpotR.value = 1.1; U0.uSpotK.value = 1.0; }
-        else { const G = camGrid(); let cp = G[0], cl = G[1]; if (cur >= 0) { const B2 = camBoxI(cur), a = t - curT, D = durHi(cur), e = sm(0, 0.35, a) * (1 - sm(D - 0.3, D, a)); cp = lerp3(G[0], B2[0], e); cl = lerp3(G[1], B2[1], e); U0.uSpot.value.set(cells[cur][0] * e, 1.6, cells[cur][1] * e); U0.uSpotR.value = 1.6 - 1.0 * e; }
-          else { U0.uSpot.value.set(0, 1.8, 0); U0.uSpotR.value = 1.6; } look(sc.cam, cp, cl, G[2]); }
+        if (mode === 'rack' && t >= tRack - 0.05) { kits.forEach((z, i) => { if (z.box.visible) { z.box.visible = false; z.shd.visible = false; z.box.remove(z.sw); sc.scene.add(z.sw); } const hg = hang(z.B, YS10[LV[i]], 0); z.sw.rotation.set(Math.PI, 0, 0); z.sw.position.set(hg.x, hg.y, 0.1); z.saya.visible = false; z.st.blade.visible = true; z.tsuka.visible = z.hab.visible = z.seam.visible = true; z.U.uHamA.value = 0; z.U.uFlash.value = 0; });
+          rk.visible = rkS.visible = true; const ps = 1 - 0.03 * sm(tRack, tRack + 1.5, t), D = 5.7 * ps, th = 0.9; look(sc.cam, [-0.1 - Math.sin(th) * D, 0.62 + 0.3 * D, 0.05 + Math.cos(th) * D], [-0.02, -0.28, 0.05]);   /* 刀掛けは画の上半分（下に一覧が出る） */ U0.uSpot.value.set(1.6, 1.9, 1.2); U0.uAim.value.set(0.0, 0.15); U0.uSpotR.value = 1.4; U0.uSpotK.value = 1.25; }   /* 斜め前から、10 段の刀掛け */
+        else { const G = camGrid(); let cp = G[0], cl = G[1], e = 0; if (cur >= 0) { const B2 = camBoxI(cur), a = t - curT, D = durHi(cur); e = sm(0, 0.35, a) * (1 - sm(D - 0.3, D, a)); cp = lerp3(G[0], B2[0], e); cl = lerp3(G[1], B2[1], e); }
+          const c = cur >= 0 ? cells[cur] : [0, 0], B = cur >= 0 ? kits[cur].BL : 1.5; U0.uSpot.value.set(-1.3 + (c[0] - 0.45 * B + 1.3) * e, 2.4 - 1.15 * e, 1.4 + (c[1] + 0.8 - 1.4) * e); U0.uAim.value.set(c[0] * e, c[1] * e); U0.uSpotR.value = 2.3 - (2.3 - 0.75 * B) * e; look(sc.cam, cp, cl); }   /* 光は横上から一灯。寄る時は、その箱に絞る */
         draw(sc);
         x.clearRect(0, 0, w, h); vign(x, w, h, 0.7); shoji(x, w, h, t + 0.3, null, 1 - sm(0.55, 0.85, t));
         if (mode === 'open' && !order.length) { const a = sm(pl.tGrid + 0.5, pl.tGrid + 0.8, t); const c = px(THREE, sc.cam, new THREE.Vector3(cells[2][0], 0.09, cells[2][1]), w, h); hint(x, c[0], c[1], 0, 0, t, a * 0.8); }
-        if (mode === 'rack' && t >= tRack) { const KM = S.KAS_MAX || 0; res.forEach((r, i) => { const z = kits[i], top = px(THREE, sc.cam, new THREE.Vector3((i - 4.5) * gap, 0.08 + 1.3 * z.L + 0.05, 0), w, h), a = sm(tRack, tRack + 0.3, t);   // 刀掛けの上：初入手は輪、かぶりは重ねの灯り（縦に 4 つ）、上限は粒
-          x.save(); x.globalAlpha = a; if (r.isNew) { x.strokeStyle = k.rgbaHex(S.TIERS[r.tier].ui, 0.95); x.lineWidth = 2; x.beginPath(); x.arc(top[0], top[1], 7, 0, Math.PI * 2); x.stroke(); }
-          else if (r.refund) k.nugget(x, top[0], top[1], 6, 0.3);
-          else for (let j = 0; j < KM; j++) { const Y = top[1] - j * 9, on = j < (r.kasane != null ? r.kasane : KM); x.save(); x.translate(top[0], Y); x.rotate(Math.PI / 4); if (on) { x.fillStyle = '#ffd27a'; x.fillRect(-3, -3, 6, 6); } x.strokeStyle = on ? '#ffe6b0' : 'rgba(255,214,140,0.45)'; x.lineWidth = 1; x.strokeRect(-3, -3, 6, 6); x.restore(); }
+        if (mode === 'rack' && t >= tRack) { const KM = S.KAS_MAX || 0, a = sm(tRack + 0.1, tRack + 0.4, t); res.forEach((r, i) => { const z = kits[i], hg = hang(z.B, YS10[LV[i]], 0), p0 = px(THREE, sc.cam, new THREE.Vector3(hg.x - 0.29, YS10[LV[i]] + 0.03, 0.1), w, h);   // 札：柄の端に結ぶ横長の和紙の札（左に段の色、中に印：初入手は「新」、かぶりは重ねの灯り、上限は玉鋼の粒）
+          x.save(); x.globalAlpha = a; const X = p0[0] - 52, Y = p0[1] - 7; x.strokeStyle = 'rgba(220,200,160,0.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(p0[0], p0[1]); x.lineTo(X + 40, Y + 7); x.stroke();
+          x.fillStyle = '#e9dfca'; x.fillRect(X, Y, 40, 15); x.fillStyle = S.TIERS[r.tier].ui; x.fillRect(X, Y, 4, 15); x.strokeStyle = 'rgba(60,40,20,0.35)'; x.strokeRect(X + 0.5, Y + 0.5, 39, 14);
+          if (r.isNew) { x.fillStyle = '#8a2a1c'; x.font = '600 11px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('新', X + 22, Y + 8); }
+          else if (r.refund) k.nugget(x, X + 22, Y + 7.5, 4.5, 0.3);
+          else for (let j = 0; j < KM; j++) { const on = j < (r.kasane != null ? r.kasane : KM); x.save(); x.translate(X + 11 + j * 7.5, Y + 7.5); x.rotate(Math.PI / 4); x.fillStyle = on ? '#b8862e' : 'rgba(0,0,0,0)'; x.fillRect(-2.4, -2.4, 4.8, 4.8); x.strokeStyle = on ? '#7a5418' : 'rgba(120,90,50,0.6)'; x.lineWidth = 1; x.strokeRect(-2.4, -2.4, 4.8, 4.8); x.restore(); }   /* 重ねの灯り：左から灯る */
           x.restore(); }); }
         // 音
-        [0.18, 0.46].forEach((v, i) => { if (t + 0.3 >= v + 0.3 && t >= v) once('h' + i, () => k.sfx('blocked', { rate: 0.64, gain: 0.4 })); });
-        st.forEach((z, i) => { if (z.lid > 0) once('l' + i, () => k.sfx('tap', { rate: 1.1 + 0.03 * (i % 4), gain: 0.5 })); if (z.draw > 0) once('d' + i, () => { if (isHi(i) && res[i].tier < 4) k.sfx('koiguchi', { gain: 0.8 }); }); if (z.draw >= 0.95) once('g' + i, () => { if (isHi(i)) k.sfx('glint', { rate: 1.15 - 0.08 * res[i].tier, gain: 0.7 + 0.1 * res[i].tier }); }); });
-        if (mode === 'rack' && t >= tRack) once('rack', () => k.sfx('koiguchi', { gain: 0.8 }));
+        [0.18, 0.46].forEach((v, i) => { if (t + 0.3 >= v + 0.3 && t >= v) once('h' + i, () => sfx(k, 'blocked', { rate: 0.64, gain: 0.4 })); });
+        st.forEach((z, i) => { if (z.lid > 0) once('l' + i, () => sfx(k, 'tap', { rate: 1.1 + 0.03 * (i % 4), gain: 0.5 })); if (z.draw > 0) once('d' + i, () => { if (isHi(i) && res[i].tier < 4) sfx(k, 'koiguchi', { gain: 0.8 }); }); if (z.draw >= 0.95) once('g' + i, () => { if (isHi(i)) sfx(k, 'glint', { rate: 1.15 - 0.08 * res[i].tier, gain: 0.7 + 0.1 * res[i].tier }); }); });
+        if (mode === 'rack' && t >= tRack) once('rack', () => sfx(k, 'koiguchi', { gain: 0.8 }));
         if (mode === 'rack' && t >= tRack + 0.6 && !listEl) list();
       } catch (e) { console.error('[納め 10 連]', e); end(); return; }
       raf = requestAnimationFrame(frame); };
