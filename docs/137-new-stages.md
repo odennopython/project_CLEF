@@ -740,3 +740,17 @@ S.order, S.pos(n)（順の位置、1 始まり）, S.after(n)（次の番号か 
 |---|---|---|---|
 | 組 6（set 5） | 0・定速会（teiso の体）・nekoG（薙刀の役） | 入 | 2.42 |
 | 他の 10 組とボス | — | — | 0 |
+
+### 8.13 横の帯を S7 でも使う形に（ST6、2026-12-11、ST7 #25 の頼み）
+- 既定は入（`?lane=0` で切る。全ステージ共通）。表の lanes があれば入る。
+- 柵などを畳むシェーダーは、lane の要素に `fold: [x の内, x の外]` がある時だけ（S6 は `[4.2, 5.9]`）。S7 の屋根の帯は fold 無し＝何も畳まない。
+- `dyAfter`：帯の中の棟（fightK の区間の終わり。無ければ表の `ridgeAt`＝帯の始まりからの m）を越えた道のりから、高さを dyAfter に替える。`T.laneDy`・`T.lane`・`T.laneAt` の 3 つとも、問いの z の道のりで決める（棟の手前の相手は dy、越えた相手は dyAfter）。
+- 帯の伸び：伸びた所は `sOf` で帯の中へ写るので、帯の高さは dy（dyAfter）を返す。
+- カメラ（cam.js の帯の項）：帯が下（dy<0）なら見る先を 0.8m 下げ、上（dy>0）なら 0.4m 上げる。値は `?lanelk=0.6`・`?lanesx=-0.3`・`?lanefov=5`・`?laneup=0.4`・`?lanely=0.8` が既定（cam.js の頭の LANE_*）。S6 の帯の値は stages.js の STAGE6.terrain.lanes。
+- S6 の画素：変える前の版と同じ（組 6 の 4×3px は同じ版を 2 回撮っても出る揺れ）。
+
+### 8.14 S6 の地図の絵と殻の時刻の寄せ（ST6、2026-12-11、§8.4 の残り）
+- 地図の絵 `assets/map/s6.webp`（780×480、tools/p4_bake.js の `6`：石段の上から、下る石畳と谷の瓦屋根、その先の夕の海。カメラは CAM[6]）。地図の帯（?ready=all）で見た画：docs/shots/st6/map_s6.jpg。
+- 殻の時刻の寄せ `LOOK1["6"]`（main.js）＝{ m: [0.498, 0.399, 0.509], s: [0.142, 0.09, 0.099] }。tools/p2_look_stats.js にステージを絞る引数を足した（`node tools/p2_look_stats.js 6`。S2 を測り直すと main の値と同じ＝測りが前と同じことを確かめた）。
+- S7 の地図の絵 `s7.webp` はまだ無い（地図で 404。ST7 が `node tools/p4_bake.js 7` と `node tools/p2_look_stats.js 7` で作れる）。
+- 殻の入れ替えの峰（tools/p2_shell_run.js、`Q=ready=all`、統括の決めた 110MB の線。docs/01 3ece7dc）：S1→S6 は GPU 71.6MB・heap 86MB、S6→S2 は GPU 72.0MB・heap 86.6MB。どちらもエラー 0、用意ができてから入れ替えまで約 2 秒。S6 を遊ぶ順に入れても線の内。

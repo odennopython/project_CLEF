@@ -13,6 +13,7 @@ const CAM = { d: { up: 2.2, back: 7, side: 0, ahead: 60, lookY: 3.4, lookX: 0, f
   1: { cy: 0.4, lookY: 4.4 },   // 提灯の上の青い空を多く
   2: { cy: 0.44 },
   3: { lookX: -28 },   // 川の側（左）へ振る
+  6: { up: 3.4, lookY: 0.2, lookX: -16, ahead: 70, cy: 0.42 },   // S6：石段の上から、下る道と谷の町、その先の夕の海（谷は −x）
   ring: { scene: 5, up: 5, back: 0, ahead: 120, lookX: -60, lookY: 4 } };
 const PROG = JSON.stringify({ v: 1, cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, st: {}, skills: {}, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } });
 const tick = (p, k) => p.evaluate((k) => { const L = window.__slice; for (let i = 0; i < k; i++) L.tick(1 / 60, i === k - 1); }, k);
