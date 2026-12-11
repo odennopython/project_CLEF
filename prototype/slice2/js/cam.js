@@ -509,7 +509,7 @@ export function makeCam(camera, ride, o = {}) {
         g.ln = (g.ln || 0) + (want - (g.ln || 0)) * (1 - Math.exp(-rdt * 3)); C.stat.laneLn = +g.ln.toFixed(2); C.stat.laneCine = !!C.cine; C.stat.laneSH = SH.k || ''; if (g.ln > 1e-3 && !C.cine) { const Px = Sx.p.x, Pz = -Sx.p.z, Ez = -E.z, hy = (TR.body ? TR.body.y - TR.ref : 0), ey = hy + ((E.hy || 0) + TR.rel(rz + Ez) - TR.rel(rz + Pz));
           // 二人の位置からその都度決める（統括 2026-12-11）：見る先の x・z は二人の中点、高さは帯の上下で寄せる。横の差が開いたら、まず見る向きに沿ってカメラを引いて上げる（画角は +LANE_FOV が上限）。
           //   最後に、主人公（端から 8% 以上）と相手（15% 以上）の体が画の内に入るまで、さらに引く（足と頭の 2 点で測る）
-          const mx = (Px + E.x) / 2, mz = (Pz + Ez) / 2; tmp.x += (mx - tmp.x) * g.ln; tmp.z += (mz - tmp.z) * 0.5 * g.ln; tmp.y += (ln && ln.dy > 0 ? 0.5 : -1) * LANE_LY * g.ln;
+          const mx = (Px + E.x) / 2, mz = (Pz + Ez) / 2; tmp.x += (mx - tmp.x) * g.ln; void mz;   /* 見る先の前後（z）は戦いの既定の画のまま（中点へ寄せると見下ろしが急になり、画が揺れた） */ tmp.y += (ln && ln.dy > 0 ? 0.5 : -1) * LANE_LY * g.ln;
           camera.position.x += (Px - E.x) * LANE_SX * g.ln; camera.fov += LANE_FOV * g.ln; camera.updateProjectionMatrix();
           const bx = camera.position.x - tmp.x, bz = camera.position.z - tmp.z, bl = Math.hypot(bx, bz) || 1, ux = bx / bl, uz = bz / bl;   // 見る先からカメラへ（水平）＝引く向き
           const gap = Math.abs(E.x - Px), pull = Math.max(0, gap - 3) * 1.1 * g.ln; camera.position.x += ux * pull; camera.position.z += uz * pull; camera.position.y += pull * 0.35 + LANE_UP * g.ln;
