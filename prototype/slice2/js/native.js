@@ -357,9 +357,9 @@ export async function buildNative(vrm, rr, rig, o) {
   lights(rr);
   let tris = 0, draws = 0; vrm.scene.traverse((x) => { if (!x.isSkinnedMesh || !x.visible) return; const n = x.geometry.index.count / 3, k = Array.isArray(x.material) ? x.material.length : 1; tris += n * k; draws += k; });
   const parts = []; vrm.scene.traverse((x) => { if (x.isSkinnedMesh) parts.push(x); });
-  let mirrored = false, lodFar = false, standing = false, liteOn = false;   // liteOn：輪郭の線と目・眉を描かない（迎えの間の倒れた体。束ねた代役で描くと、横たわった袴が黒い布の塊に見えた。docs/78 §66）
+  let mirrored = false, lodFar = false, standing = false, liteOn = false, gearOffOn = false;   // gearOffOn：型が得物を持ち替える時（S7 の主の杖、EB の arms.js）に、体の得物（猫足の逆手の二刀）を描かない   // liteOn：輪郭の線と目・眉を描かない（迎えの間の倒れた体。束ねた代役で描くと、横たわった袴が黒い布の塊に見えた。docs/78 §66）
   const gearLine = gear.meshes[1], gearMesh = gear.meshes[0];
-  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm && !liteOn; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !liteOn && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))) && !(liteOn && /EyeWhite|EyeIris|FaceEyeline|FaceBrow/.test(x.material.name || '')); } };
+  const setMode = () => { const mm = mirrored || standing; if (gearLine) gearLine.visible = !mm && !liteOn; for (const x of parts) { if (x.userData.nlStand) x.visible = mm; else if (x.userData.nlMirror) x.visible = mm && !standM; else if (mm && mirM) x.visible = standing && !mirrored && x === gearMesh; else if (x.userData.nlProxy) x.visible = mm || lodFar; else if (x.userData.nlLine) x.visible = !mm && !liteOn && !(lodFar && FAR_HIDE.test(x.userData.nlLine.material.name || '')); else x.visible = mm ? false : !(lodFar && (parts.some((p) => p.userData.nlProxy === x) || FAR_HIDE_M.test(x.material.name || ''))) && !(liteOn && /EyeWhite|EyeIris|FaceEyeline|FaceBrow/.test(x.material.name || '')); } if (gearOffOn) { if (gearMesh) gearMesh.visible = false; if (gearLine) gearLine.visible = false; for (const x of parts) if (/^gear/.test((x.material && x.material.name) || '')) x.visible = false; } };   // 得物は束ねの代役（_nlProxy の gear）にも入っている
   const info = Object.assign(gear.info, { native: true, merge: mg, skinCut: cut, hull: hl, hullMs, standTris: standM ? standM.geometry.index.count / 3 : 0, standMs: standM ? standM.userData.ms : 0, texMB: +(tx.bytes / 1048576).toFixed(1), texMs: tx.ms, vrmTris: tris, vrmDraws: draws, buildMs: Math.round(performance.now() - t0) });
   // 代役（映り込み・囲みの待ち手）の合羽：組が替わるたびに、位置（裾の長さ・頭巾）と色を写し直す
   const wearLook = (pc) => { if (capeV0 < 0) return; const P = pc.proxyPos(false), A = mirM.geometry.attributes.position; A.array.set(P, capeV0 * 3); A.needsUpdate = true;
@@ -381,6 +381,7 @@ export async function buildNative(vrm, rr, rig, o) {
     if (capeV0 >= 0) wearLook(pc); else dyeMirror(mirM, NU); setMode(); return capeV0 >= 0; };
   return {
     info, meshes: gear.meshes, NU, mats, tex: tx.tex, wearProxy, wearLook,
+    gearOff: (on) => { if (gearOffOn === !!on) return; gearOffOn = !!on; setMode(); },
     setLook: (K, spec) => { const c = applyDye(NU, role, K, WOK ? spec || sp : null); dyeMirror(mirM, NU); return c; },   // 返り値：その人の色（合羽の差し色）
     wear: WOK ? gear.info.wear : null, wearSpec: sp,
     tick: (C) => { NU.uNlRim.value = C.rim || 0; syncLights(); },
