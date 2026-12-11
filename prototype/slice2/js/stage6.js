@@ -6,6 +6,7 @@
 //   座標：world.js は最後に道幅を広げる（wideX）。繰り返す街は「広げた後の座標」で決めて x を逆に写す（stage3.js と同じ）。据え物は広げないので、そのままの座標。
 import * as THREE from 'three';
 import { U } from './mat.js';
+import { makeRoofKit } from './stage7.js';   // 瓦屋根の部品（ST7 と共通。docs/137 §4 #21）
 
 const R = window.RIDE = window.RIDE || {};
 
@@ -27,6 +28,7 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
     if (n[0] * t[0] + n[1] * t[1] + n[2] * t[2] < 0) P = P.reverse(); b.quad(P[0], P[1], P[2], P[3], WH, col); };
   const up = (b, xa, xb, za, zb, y, col, em = 0) => { const X0 = Math.min(fx(xa), fx(xb)), X1 = Math.max(fx(xa), fx(xb)), Z0 = Math.max(za, zb), Z1 = Math.min(za, zb); b.quad([X0, y, Z0], [X1, y, Z0], [X1, y, Z1], [X0, y, Z1], WH, col, em); };   // 上向きの板（片面）
   const SWC = [[0.74, 0.58, 0.40], [0.56, 0.46, 0.34], [0.88, 0.70, 0.48], [0.40, 0.34, 0.28], [0.66, 0.54, 0.36], [0.48, 0.46, 0.32]], SW = () => SWC[(r() * SWC.length) | 0];   // 石垣の石：暖かい灰の 4 色（青いタイルに見えないよう石ごとに色と明るさを変える）
+  const KIT = R.query && R.query.get('s6kit') === '0' ? null : makeRoofKit({ B, WH, mulberry, WIDE, seed: 6161616 })   /* 自分の種（S6 の r を減らさない＝家並みの置き方は前と同じ） */;   // ?s6kit=0 で前の瓦（q1 の筋）
   const HAZE = [0.42, 0.36, 0.52], mixc = (c, h, t) => c.map((v, i) => v + (h[i] - v) * t);
   const RW = 5.15, PAVE = [0.255, 0.285, 0.33];   // 石畳は灰の御影：地の色をわずかに青灰へ寄せ、夕日の暖色と打ち消して灰に見せる（統括 2026-12-10「桃色に寄る件は地の色で直す」）
   const gj = (c, a) => { const k = 1 + (r() - 0.5) * a * 2; return c.map((v) => v * k); };   // 明るさだけ揺らす（色相を変えない）
@@ -71,7 +73,12 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
       const xm = (x0 + x1) / 2, rh = 1.6 + r() * 0.6, ov = 0.5;   // 切妻：棟は道に平行（z の向き）
       quad(B.p, [x0 - side * ov, base + h, z + ov], [x0 - side * ov, base + h, z - w - ov], [xm, base + h + rh, z - w - ov], [xm, base + h + rh, z + ov], rf);
       quad(B.p, [x1 + side * ov, base + h, z - w - ov], [x1 + side * ov, base + h, z + ov], [xm, base + h + rh, z + ov], [xm, base + h + rh, z - w - ov], rf.map((v) => v * 0.8));
-      if (tiles) {   // 瓦屋根（ST7 と同じ考え方：丸瓦の列が斜面を下る・太い棟・端の鬼瓦）。近い列だけ（三角形の予算）
+      if (tiles && KIT) {   // 瓦屋根の部品（makeRoofKit）：座標は返した後（MX）＝部品の wide で広げる（fx と同じ）。畝・熨斗 3 段・鬼瓦
+        const y0 = base + h, y1 = base + h + rh, e = Math.abs(x1 - x0) / 2 + ov, mx = MX * xm;
+        for (const sg of [-1, 1]) KIT.slope(sg, 0, y1, e, y0, z + ov, z - w - ov, { cx: mx, col: rf, pitch: 0.44 });
+        KIT.noshi(mx - 0.2, mx + 0.2, z + ov, z - w - ov, { y: y1, col: rf });
+        for (const zz of [z + ov, z - w - ov]) KIT.onigawara(mx - 0.28, mx + 0.28, zz, { y: y1, col: rf }); }
+      else if (tiles) {   // 瓦屋根（ST7 と同じ考え方：丸瓦の列が斜面を下る・太い棟・端の鬼瓦）。近い列だけ（三角形の予算）
         const y0 = base + h, y1 = base + h + rh, xe0 = x0 - side * ov, xe1 = x1 + side * ov, tc = rf.map((v) => v * 1.12), td = rf.map((v) => v * 0.55);
         for (let zz = z + ov - 0.22; zz > z - w - ov + 0.1; zz -= 0.44) for (const [xa, xb] of [[xe0, xm], [xe1, xm]]) {
           q1(B.p, [xa, y0 + 0.07, zz + 0.07], [xa, y0 + 0.07, zz - 0.07], [xb, y1 + 0.07, zz - 0.07], [xb, y1 + 0.07, zz + 0.07], tc, [xa, y1 + 30, zz]);   // 丸瓦の上の面（明るい筋）

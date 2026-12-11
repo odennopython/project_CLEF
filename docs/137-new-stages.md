@@ -698,3 +698,7 @@ S.order, S.pos(n)（順の位置、1 始まり）, S.after(n)（次の番号か 
 - 棟（fightK の区間の終わり）を越えた時に `terrain:ridge`（{ s, fight }）を出す。`T.ridgeAhead(z)` → `{ ds：次の棟までの道のり, k, s }`。EB の release:'ridge' はどちらかを読む。
 - `?fightk=0` で切る。fightK の無いステージ（S1〜S6）は前と同じ。
 - **EB の口に合わせた形（同日）**：`T.lane(z0, z1)` は ledges と同じ形で `[{ z, side, h：dy, x0・x1：水路の縁と向こうの縁（side 込み）, w, fight }]` を返す（x の問いは `T.laneDy(x, z)` に改名）。`T.onRelease({ kind, set, ridge })`：combat が守りの区間を解いた時に呼ぶ。ridge なら次の棟を越えるまで fightK の減速を外す（板の速さで棟へ上がる）。棟を越えると `terrain:ridge` を出して元に戻る。負けて戻る時も戻す。
+
+### 8.10 S6 の谷の家を瓦屋根の部品（makeRoofKit）へ（ST6、2026-12-11、統括の可）
+- stage6.js の tiles（近い列の家）を `makeRoofKit` の slope（両側）・noshi（熨斗 3 段）・onigawara（鬼瓦）に替えた。S6 の形は左右を返し（MX＝−1）道幅を広げる（WIDE）ので、x を返して wide は既定（true）で呼ぶ（ST7 の言う wide:false では位置がずれる）。部品の乱数は自分の種（S6 の r を減らさない＝家並みの置き方は前と同じ）。
+- 三角形の峰（bot の通し、human 種 7）：122.9k（前 122.9k、上限 130k）。描く回数の峰 99。smoke は 2 方式とも errs 0。`?s6kit=0` で前の瓦（q1 の筋）。比べ：docs/shots/st6/roofkit_v1.png（左＝前、右＝部品。撮った瞬間は少し違う）。
