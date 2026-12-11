@@ -123,12 +123,14 @@ export function makeJfx(o) {
         if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, -rnd(0.006, 0.010)); }
       if (SW) SND.wind(0.55 * k, 0.36); } };
   J.kill = (attr, a, b) => { if (!attr) return; storm.on = true; storm.attr = attr; storm.a.copy(a); storm.b.copy(b); storm.until = clock + (attr === 'thunder' ? 0.42 : 0.3); storm.nx = 0; J.stat.kill++;
-    if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); air((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0.9); blow();   // とどめ：大きな空気の歪みと世界の突風（風の筒の線は描かない）
+    if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); killAir = { t: clock + 0.12, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }; blow();   // とどめ：世界の突風。空気の歪みの輪は一閃の画の切れ目（post.slice の白い芯）が消えてから出す（同じコマに重なると、輪の色ずらしで白い芯が緑の線に割れた。docs/142 §20）
       const gy = ground(); for (let i = 0; i < 3; i++) { _r.lerpVectors(a, b, 0.2 + 0.3 * i); const rx = _r.x, rz = _r.z; debris(rx, gy, rz, _d.x, _d.z, 16, 7.5); puff(rx, gy, rz, _d.x, _d.z, 12, 6); } }   /* ground() は _r を使うので先に取る */   // 一閃の線に沿って砂と葉が吹き上がる
     if (attr === 'fire') storm.until = clock + 0.45;
     if (SW) SND[attr](attr === 'thunder' ? 0.8 : 0.75, attr === 'thunder' ? 0.55 : 0.6); };
 
+  let killAir = null;   // 遅らせた、とどめの空気の歪みの輪
   J.update = (dt) => { clock += dt;
+    if (killAir && clock >= killAir.t) { const q = killAir; killAir = null; air(q.x, q.y, q.z, 0.8); }
     if (act.on) { if (clock > act.until) act.on = false; else if (clock >= act.nx && blade()) { const at = act.attr, k = act.k;
       if (at === 'thunder') { const o2 = 0.03;   // 刃に沿う枝分かれの稲妻：2〜4 コマずつ明滅
         bolt(_g.x + rnd(-o2, o2), _g.y + rnd(-o2, o2), _g.z + rnd(-o2, o2), _t.x + rnd(-o2, o2) * 3, _t.y + rnd(-o2, o2) * 3, _t.z + rnd(-o2, o2) * 3, 0.09, 4, clock, rnd(0.035, 0.07), 4.5, 2.6 * k, 0.6); act.nx = clock + rnd(0.03, 0.06); }
@@ -149,7 +151,7 @@ export function makeJfx(o) {
     if (mesh.visible && clock > lastSpawn + 0.05 && !act.on && !storm.on) mesh.visible = false; };
   J.setRes = (w, h, dpr) => { mS.uniforms.uRes.value.set(w, h); if (dpr) mS.uniforms.uDpr.value = dpr; };
   J.gain = (g) => { mS.uniforms.uG.value = g; };
-  J.clear = () => { act.on = storm.on = false; for (let i = 0; i < NS; i++) aA.array[i * 4 + 3] = -99; aA.needsUpdate = true; aA.clearUpdateRanges(); mesh.visible = false; };
+  J.clear = () => { act.on = storm.on = false; killAir = null; for (let i = 0; i < NS; i++) aA.array[i * 4 + 3] = -99; aA.needsUpdate = true; aA.clearUpdateRanges(); mesh.visible = false; };
   J.mesh = mesh; J.clock = () => clock;
   return J;
 }
