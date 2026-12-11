@@ -5,7 +5,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   const name = process.argv[2] || 'v', sts = (process.argv[3] || 'moon,cloud,rain').split(','), F = +(process.argv[4] || 300), set = process.argv[5] || '';
   const b = await launch(), res = [];
   for (const s of sts) {
-    const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=7&q=high&stage=7&s7=${s}&fresh${set ? '&set=' + set : ''}`);
+    const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=7&q=high&stage=7&s7=${s}&fresh${set ? '&set=' + set : ''}${process.env.XQ ? '&' + process.env.XQ : ''}`);
     await p.evaluate((F) => { const L = window.__slice; for (let i = 0; i < F; i++) L.tick(1 / 60, false); }, F);
     const shots = [];
     const meas = () => p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 90; i++) L.tick(1 / 60, i === 89);
