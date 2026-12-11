@@ -74,8 +74,8 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
       quad(B.p, [x0 - side * ov, base + h, z + ov], [x0 - side * ov, base + h, z - w - ov], [xm, base + h + rh, z - w - ov], [xm, base + h + rh, z + ov], rf);
       quad(B.p, [x1 + side * ov, base + h, z - w - ov], [x1 + side * ov, base + h, z + ov], [xm, base + h + rh, z + ov], [xm, base + h + rh, z - w - ov], rf.map((v) => v * 0.8));
       if (tiles && KIT) {   // 瓦屋根の部品（makeRoofKit）：座標は返した後（MX）＝部品の wide で広げる（fx と同じ）。畝・熨斗 3 段・鬼瓦
-        const y0 = base + h, y1 = base + h + rh, e = Math.abs(x1 - x0) / 2 + ov, mx = MX * xm;
-        for (const sg of [-1, 1]) KIT.slope(sg, 0, y1, e, y0, z + ov, z - w - ov, { cx: mx, col: rf, pitch: 0.44 });
+        const y0 = base + h, y1 = base + h + rh, e = Math.abs(x1 - x0) / 2 + ov, mx = MX * xm, kc = rf.map((v) => v * 0.9);   /* 部品の丸瓦は色 ×1.25（前の筋は ×1.12）：0.9 を掛けて前の明るさにそろえる（素焼きの色の家が橙に浮かない。統括 2026-12-11） */
+        for (const sg of [-1, 1]) KIT.slope(sg, 0, y1, e, y0, z + ov, z - w - ov, { cx: mx, col: kc, pitch: 0.44 });
         KIT.noshi(mx - 0.2, mx + 0.2, z + ov, z - w - ov, { y: y1, col: rf });
         for (const zz of [z + ov, z - w - ov]) KIT.onigawara(mx - 0.28, mx + 0.28, zz, { y: y1, col: rf }); }
       else if (tiles) {   // 瓦屋根（ST7 と同じ考え方：丸瓦の列が斜面を下る・太い棟・端の鬼瓦）。近い列だけ（三角形の予算）

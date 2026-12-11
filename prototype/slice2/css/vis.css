@@ -256,3 +256,8 @@ html.u4 .kz-hero .swd::after{content:'';position:absolute;right:16px;top:50%;wid
 html.u3 .mt-res.u4 .g4r .k{flex:0 0 74px;justify-content:flex-start}
 html.u3 .mt-res.u4 .g4r .k .ki .kl{font-size:12px;color:var(--t2)}
 html.u3 .mt-res.u4 .g4r .lvn::before{content:'Lv ';font-size:.8em;font-weight:500;color:var(--t2)}
+/* 鍛冶場の率の行：段の名と率の数の左の線をそろえる（点の分の字下げで数だけ右へずれて見えた）。点は列の左の余白へ出し、名と数は同じ縦の線から始める */
+html.u3 body .kz-fg .rt5 div{position:relative;padding-left:11px}
+html.u3 body .kz-fg .rt5 span{display:block}
+html.u3 body .kz-fg .rt5 span::before{position:absolute;left:0;top:.45em}
+html.u3 body .kz-fg .rt5 b{padding-left:0}
