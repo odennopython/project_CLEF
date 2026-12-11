@@ -86,8 +86,8 @@
     // 招き返し（S7 の主の第二形、docs/140 §20）：予兆の頭 0.4 秒に片腕の合図（rival_motion の ksig）＋猫掻き。mk.side＝合図の画面の側（−1 左・+1 右）、open＝開いた手（その側から）／拳（反対側から）
     mkoL: { O: 0.64, W: 0.42, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（開いた手・画面の左）', mk: { open: 1, side: -1 } },
     mkoR: { O: 0.64, W: 0.42, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（開いた手・画面の右）', mk: { open: 1, side: 1 } },
-    mkfL: { O: 0.64, W: 0.42, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（拳・画面の左）', mk: { open: 0, side: -1 } },
-    mkfR: { O: 0.64, W: 0.42, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（拳・画面の右）', mk: { open: 0, side: 1 } },
+    mkfL: { O: 0.64, W: 0.60, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（拳・画面の左）', mk: { open: 0, side: -1 } },
+    mkfR: { O: 0.64, W: 0.60, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（拳・画面の右）', mk: { open: 0, side: 1 } },
     osaka: { O: 0.42, W: 0.66, S: 0.30, F: 0.50, R: 1.00, w: 1.9, reach: 3.6, lunge: 0.6, shape: 'line', lw: 0.8, form: 'over', name: '坂上の唐竹', leap: 1, drop: 1, arm: 'odachi' },   // 表の 43（S7 組10、越屋根から）：大上段を立てたまま跳び降り、着く所で叩き付ける
     ydrop: { O: 0.30, W: 0.62, S: 0.18, F: 0.40, R: 0.80, w: 1.3, reach: 4.3, lunge: 0.6, shape: 'line', lw: 0.42, form: 'thrust', name: '跳び降り突き', leap: 1, drop: 1, arm: 'yari' },
     ylow:  { O: 0.10, W: 0.36, S: 0.16, F: 0.34, R: 0.70, w: 1.0, reach: 4.3, lunge: 0.4, shape: 'line', lw: 0.42, form: 'thrust', name: '下段突き', fixed: 1, low: 1, arm: 'yari' },

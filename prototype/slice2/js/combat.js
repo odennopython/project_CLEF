@@ -596,7 +596,10 @@ function makeSim(o) {
       const hold = ki || (KT && mv.drop && S.onLedge) ? false : mv.hold ? true :   /* 越屋根からの降り打ちは溜めない（溜める間に段が主人公の脇まで流れて来た。docs/140 §19） */ Qr.third ? n % 3 === 2 : Qr.nidan ? mv.w >= 1.2 : r() < ((S.E.delay || 0) + (Qr.lee && S.along > 0 ? 0.3 : 0)) * (1 - EASE.delay * S.ease);
       if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
-    a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw; S.action = a; setMode('attack', 9);
+    a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
+    if (mv.mk) { const from = mv.mk.open ? mv.mk.side : -mv.mk.side, cy = S.camYaw || 0, Dx = from * Math.cos(cy), Dz = -from * Math.sin(cy), ay = En.yaw; a.lean = Math.sign(Math.cos(ay) * Dx - Math.sin(ay) * Dz || 1) * 35 * DEG; a.aim = En.yaw + a.lean;   // 招き返し（docs/140 §20）：弧を来る側（画面の左右）へ 35° 寄せる＝見た目の手掛かり
+      if (!mv.mk.open) { a.T0 = a.T - (mv.mk.late || 0.18) * k; a.mkLate = true; } }   // 拳＝反対側から回り込む分だけ遅れて来る（W に 0.18 秒足してある）。読めなければ開いた手の時刻で押す（bot：T0）
+    S.action = a; setMode('attack', 9);
     // 型（docs/140）：本物の印（偽を持つ相手の本物は全部、予兆の分かれ目で踏み込む／刃が返る）・詰め突き（溜めの間に歩みで詰める）・囮（番の予兆の頭に、待ち手が出る素振り）
     { const mk = mv.mark || (!mv.fixed && !mv.feint && S.E.mark) || null; if (mk) { a.mark = mk; a.markAt = a.t0 + (a.O + a.W) * FEINT.mark; } }
     if (mv.creep) { const f = dirPE(), go = clamp(f.d - 2.6, 0, mv.creep); if (go > 0.1) tween(En, En.x + f.x * go, En.z + f.z * go, a.O + a.W, smooth); }
@@ -737,7 +740,7 @@ function makeSim(o) {
     if (m === 'arrive') { if (gt >= S.modeUntil && !En.path) { if (S.entryNext) { if (KT && S.onLedge) S.remEntry = true; setMode('intro', 0.12); emit('arrived', { entry: S.entryNext }); return; }   /* 越屋根の上に着いたら構え合いを置かずに予兆へ（段は 1 秒で 11m 流れる） */   /* 入りの一太刀（docs/140）：向きは振り向きの速さで回す（一コマで向きを跳ばさない） */ En.yaw = Math.atan2(P.x - En.x, P.z - En.z); setMode('intro', ARRIVE.intro * (FT[S.ei] && FT[S.ei].press || 1)); emit('arrived'); } return; }   // 着いたら主人公の方を向く（前に居れば π。追走は後ろから＝0）   // 着いたら構え（intro）。予兆の長さ・最初の技までの時間は変えない
     // 向き直り：打ちの間・よろけ・崩れの間は向きを変えられない
     const a = S.action, locked = (m === 'attack' && a && gt >= a.T - a.S && gt < a.T + a.F) || m === 'staggered' || m === 'broken' || m === 'falling';
-    if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw; }
+    if (!locked) { const want = Math.atan2(-f.x, -f.z), dy = wrap(want - En.yaw), mx = E.turn * C.turnRate * DEG * dt * (m === 'attack' ? 0.7 : 1); En.yaw += clamp(dy, -mx, mx); if (a && !a.resolved) a.aim = En.yaw + (a.lean || 0); }
     if (m === 'intro') { if (gt >= S.modeUntil) { setMode('stalk', S.remEntry ? 0.05 : o.seamless ? ARRIVE.stalk : 0.6); modBegin(); } return; }   // 段へ戻った後は構え合いを置かずに降り打ちの予兆へ（段は 1 秒ほどで過ぎる）
     if (m === 'turn') { if (gt >= S.modeUntil && !En.tw) { setMode('stalk', ARRIVE.stalk); modBegin(); } return; }   // 番の交代（囲み）：前へ出て構え直す間は打たない
     if (S.mix && S.phase === 2 && (m === 'stalk' || m === 'approach') && !S.action && !S.queue.length && !En.tw && !(S.M && S.M.guard)) { const X = S.mix; if (X.n >= X.len || (X.kind === 'siege' && !S.M)) { X.i++; X.n = 0; modEnd(); modBegin(); emit('mixPhrase', { i: X.i, kind: X.kind });
@@ -1305,7 +1308,7 @@ function makeBot(S, kind, seed) {
       if (B.move === 2 && r() < B.wrong) ans = ans === 'back' ? 'strafe' : 'back';   // 形の読み違い
       if (r() < B.lapse) ans = 'none';   // 見落とし
       if (ans === 'tap' && S.skills.kuzushi && KZ > 0 && r() < KZ) ans = 'kz';   // 崩し切り：弾く時刻に、居合から下へ
-      const n = gauss() * B.sd * (mv.arrow ? 1 + a.S : 1), T = a.held && r() > B.read ? a.T0 : a.T;   // 矢：飛ぶ時間を目で測る分だけ、押す時刻のばらつきが飛ぶ時間に比例して増える（仮定。docs/78 §62.6）   // 溜めを読めなければ、溜めの無い時刻で押す
+      const n = gauss() * B.sd * (mv.arrow ? 1 + a.S : 1), T = (a.held || a.mkLate) && r() > B.read ? a.T0 : a.T;   // 矢：飛ぶ時間を目で測る分だけ、押す時刻のばらつきが飛ぶ時間に比例して増える（仮定。docs/78 §62.6）   // 溜めを読めなければ、溜めの無い時刻で押す
       plan = { id: a.id, ans, at: ans === 'tap' || ans === 'kz' ? T - B.aim + n : ans === 'side' ? T - 0.1 + n : ans === 'back' ? T - a.S - 0.1 + n : a.t0, done: false, side: (S.p.x > 0 ? -1 : 1) * (r() < 0.8 ? 1 : -1), rel: (ans === 'tap' || ans === 'kz' ? -B.aim : ans === 'side' ? -0.1 : 0) + n, unread: T !== a.T };
       plan.live = !!mv.rush;   // 突進は体が届く時刻が走りながら決まる＝見えている距離で合わせ直す（人も迫る体を見て押す）
     }
