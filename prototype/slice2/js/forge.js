@@ -359,7 +359,8 @@
   // 出る割合：表が先（上の段から、段ごとに 1 行。触れると刀ごとの率が開く）。次に確定の一振りの決まり。（docs/124 §6.3）
   function openRates() {
     const { body } = sheet('kz-rates', UI4 ? '提供割合' : '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
-    if (UI4) body.appendChild($('p', 'cap', '1回ごとの提供割合です。10連の10回目だけ、下の条件で抽選し直すことがあります。'));   /* docs/141 C-1：「1回ごと」と書くなら、10回目が別の割合になる場合を必ず分けて示す */
+    if (UI4) body.appendChild($('p', 'cap', '1回ごとの提供割合です。10連の10回目だけ、下の条件で抽選し直すことがあります。'));
+    if (OSAME && GA) body.appendChild($('p', 'cap', '蓋を開ける・鞘を払うなどの操作は、結果に影響しません。'));   /* 納め（docs/145）：選ぶ・触るのは儀式で、確率ではない（docs/144 §2.3） */   /* docs/141 C-1：「1回ごと」と書くなら、10回目が別の割合になる場合を必ず分けて示す */
     if (!UI3) body.appendChild($('p', 'cap', '一振りごとの割合'));
     for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
       d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} 振り${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
@@ -414,8 +415,9 @@
     return { res, best, bi, ten, promo, strikes, tq, tr, jingi, tj, tjEnd, tGrid, cellAt, tBest, tEnd, reveal: !!o.reveal };
   }
   let SH = null;
-  const GA = Q.get('gacha') !== '0';   // GA（docs/135）：作り直した演出（forge_show.js）。?gacha=0 で前の演出
+  const GA = Q.get('gacha') !== '0', OSAME = Q.get('osame') !== '0';   // GA（docs/135）：作り直した演出（forge_show.js）。?gacha=0 で前の演出
   function show(res, o = {}) {
+    if (OSAME && GA && !o.reveal && R.forgeOsame) { const g = res.length === 10 && !o.sure ? R.forgeOsame.run10(res, o) : res.length === 1 ? R.forgeOsame.run(res, o) : null; if (g) return g; }   /* 納め（docs/145、オーナーの決定）。?osame=0 で前の演出 */
     if (GA && res.length === 1 && !o.reveal && R.forgeShow && R.forgeShow.run) { const g = R.forgeShow.run(res, o); if (g) return g; }
     if (GA && res.length === 10 && !o.sure && !o.reveal && R.forgeShow && R.forgeShow.run10) { const g = R.forgeShow.run10(res, o); if (g) return g; }
     if (SH) SH.end(true);
@@ -941,7 +943,7 @@
 
   // ───────────────────────── 口 ─────────────────────────
   R.forge = { convJ: () => CONVJ, cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
-    seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH || (R.forgeShow && R.forgeShow.cur ? R.forgeShow.cur() : null),
+    seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH || (R.forgeOsame && R.forgeOsame.cur && R.forgeOsame.cur()) || (R.forgeShow && R.forgeShow.cur ? R.forgeShow.cur() : null),
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
     demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),
     demo: (tiers, o = {}) => { const res = o.res || tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id }; }); if (!o.res) { const sim = {}, KM = W().KAS_MAX || 0; for (const r of res) {   /* 状態は仕組みどおり（swords.add と同じ）：持っていない刀の 1 振り目だけ初入手、かぶりの 1〜4 回目は重ね、5 回目から研ぎ＋1、研ぎが上限なら玉鋼 */

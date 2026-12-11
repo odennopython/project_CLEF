@@ -462,5 +462,6 @@
     CUR = { end, el, pl, now }; return CUR;
   }
 
-  R.forgeShow = { stage, render, bladeGeo, sm, run, run10, plan1, plan10, cur: () => CUR };
+  R.forgeShow = { stage, render, bladeGeo, sm, run, run10, plan1, plan10, cur: () => CUR,
+    kit: { css, freeSt, stTxt, lights, notches, upNum, gauge, nugget, tamaCounter, ringFx, elemOf, elemFx, lin, hr, mixHex, rgbaHex, sfx, $ } };   /* 納め（forge_osame.js、docs/145）が同じ部品を使う */
 })();
