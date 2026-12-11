@@ -56,7 +56,17 @@ export const TYPES = {
     parts: [['dou', { col: 0xece6da, bust: 1 }], ['tsubahiro', { col: 0x5a524c, band: 0xd9772e, R: 0.27 }], ['sodeTube', { col: 0x6e6258, r0: 0.05, r1: 0.046, len: 1.9 }]] },
   // ── 鳶（S4 の型は部品 2.0k 以内）──
   temoto: { face: 1, name: '手元', fac: '鳶', rank: '下', role: 'teisoku', kumi: 'k_temoto', build: [1.12, 1.0, 1.1],
-    parts: [['dou', { col: 0x2f2c3f, obi: 0xe8e4ea, bust: 1 }], ['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x4a4060, r0: 0.05, r1: 0.06, len: 1.9 }]] },
+    parts: [['dou', { col: 0x2f2c3f, obi: 0xe8e4ea, bust: 1 }], ['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x4a4060, r0: 0.05, r1: 0.06, len: 1.9, k: 8 }]] },
+  kakeya: { face: 1, name: '掛矢', fac: '鳶', rank: '下', role: ['odachi', 'teisoku'], kumi: 'k_kakeya', build: [1.2, 1.0, 1.2],
+    parts: [['dou', { col: 0xe8e4ea, bust: 1 }], ['obiFat', { col: 0x5b4a9a, h: 0.07 }], ['hachimaki', { col: 0x5b4a9a, tails: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
+  tobi: { face: 1, name: '鳶', fac: '鳶', rank: '手', role: ['naginata', 'teisoku'], kumi: 'k_tobi2', build: [1.08, 1.12, 1.04], keepProps: 1,
+    parts: [['dou', { col: 0x2f2c3f, bust: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x5b4a9a, r0: 0.05, r1: 0.055, len: 1.9 }]] },
+  hashigo: { face: 1, name: '梯子', fac: '鳶', rank: '手', role: ['nito', 'teisoku'], kumi: 'k_hashigo', build: [1.06, 1.04, 1.04],
+    parts: [['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['ladder', { col: 0x7a6a52 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
+  nawa: { name: '縄', fac: '鳶', rank: '手', role: 'teisoku', kumi: 'k_nawa', build: [1.06, 1.03, 1.06],
+    parts: [['tenugui', { col: 0xe8e4ea, dark: 0xc9c4d2 }], ['ropeRing', { col: 0xb8a27a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
+  wakamatoi: { face: 1, name: '若い纏持ち', fac: '鳶', rank: '頭', role: 'teisoku', kumi: 'k_wakamatoi', build: [1.05, 1.05, 1.04], keepProps: 1,
+    parts: [['dou', { col: 0xe8e4ea, bust: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x5b4a9a, r0: 0.05, r1: 0.055, len: 1.9 }]] },
   // ── 宮守 ──
   ishidan: { face: 1, name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6, seg: 14 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
@@ -79,7 +89,7 @@ export const TYPES = {
 export const REMAP = {
   plain: { teisoku: 'wakashu', neko: 'koneko' }, benigara: 'wakashu', kaki: 'wakashu', kogane: 'wakashu', murasaki: 'wakashu', sabi: 'taiko', kuri: 'taiko', asagi: 'jitte', shiro: 'jitte', enji: 'banto',
   nekoS: 'koneko', nekoB: 'kusari', nekoG: 'ogi', nekoM: 'koneko', deshi: 'deshi',
-  kawara: 'saosashi', suzume: 'renjaku', tsubame: 'tsubame', tobiC: 'temoto', kage: 'nukegara', kageB: 'nukegara',
+  kawara: 'saosashi', suzume: 'renjaku', tsubame: 'tsubame', tobiC: 'temoto', tobi: 'tobi', tobiB: 'tobi', wakashu: 'wakamatoi', kage: 'nukegara', kageB: 'nukegara',
 };
 // 役そのものが型を決める（定速会の手練れ：大太刀・居合・弓の役は、どの見た目の名でもその型）
 const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi', jitte: 'jitte', tessen: 'ogi', kusari: 'kusari' };
@@ -163,7 +173,7 @@ const PARTS = {
     for (const side of ['left', 'right']) { const a = R[side + 'UpperArm'], b = R[side + 'LowerArm'], c = R[side + 'Hand'], d1 = b.clone().sub(a), d2 = c.clone().sub(b), L1 = d1.length(), L2 = d2.length(); d1.normalize(); d2.normalize();
       const rings = [], N = 8, up = V(0, 1, 0);
       for (let i = 0; i <= N; i++) { const t = i / N * Math.min(1.9, o.len), onU = t <= 1, base = onU ? a.clone().addScaledVector(d1, t * L1) : b.clone().addScaledVector(d2, (t - 1) * L2), dd = onU ? d1 : d2, fw = V().crossVectors(dd, up).normalize(), u2 = V().crossVectors(fw, dd).normalize(), r = lerp(o.r0, o.r1, t / 1.9) * s * (1 + 0.15 * Math.exp(-Math.pow((t - 1) / 0.12, 2))), ring = [];
-        for (let k = 0; k < 10; k++) { const th = k / 10 * Math.PI * 2; ring.push(base.clone().addScaledVector(u2, Math.sin(th) * r).addScaledVector(fw, Math.cos(th) * r)); } rings.push(ring); }
+        for (let k = 0, K = o.k || 10; k < K; k++) { const th = k / K * Math.PI * 2; ring.push(base.clone().addScaledVector(u2, Math.sin(th) * r).addScaledVector(fw, Math.cos(th) * r)); } rings.push(ring); }
       const A0 = a.clone(), up1 = side + 'UpperArm', lo1 = side + 'LowerArm';
       push(loft(rings), o.col, weights((p) => { const x = p.clone().sub(A0).dot(d1); const w = sm(L1 - 0.05 * s, L1 + 0.05 * s, x); return [[up1, 1 - w], [lo1, w]]; }));
     }
@@ -189,10 +199,10 @@ const PARTS = {
   // 安全帽：髪の外の丸い殻、前のつばと周りの細い縁、真ん中の筋（勢力の色の帯）
   helmet({ R, s, hd, push }, o) {
     const { HC } = hd, base = HC.y + 0.045 * s, r = hd.radAt(base) * 1.06 + 0.008 * s, hr = hd.top - base + 0.02 * s;
-    const dome = new THREE.SphereGeometry(1, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(r, hr * 0.98, r * 1.1); dome.translate(HC.x, base, HC.z - 0.01 * s); push(dome, o.col, 'head');
-    const rim = new THREE.TorusGeometry(r * 1.0, 0.012 * s, 4, 20); rim.rotateX(Math.PI / 2); rim.scale(1, 1, 1.1); rim.translate(HC.x, base, HC.z - 0.01 * s); push(rim, o.col, 'head');
+    const dome = new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(r, hr * 0.98, r * 1.1); dome.translate(HC.x, base, HC.z - 0.01 * s); push(dome, o.col, 'head');
+    const rim = new THREE.TorusGeometry(r * 1.0, 0.012 * s, 3, 14); rim.rotateX(Math.PI / 2); rim.scale(1, 1, 1.1); rim.translate(HC.x, base, HC.z - 0.01 * s); push(rim, o.col, 'head');
     const vis = new THREE.CylinderGeometry(r * 1.02, r * 1.18, 0.012 * s, 14, 1, true, -Math.PI * 0.42, Math.PI * 0.84); vis.scale(1, 1, 1.12); vis.rotateX(0.18); vis.translate(HC.x, base - 0.004 * s, HC.z - 0.005 * s); push(vis, o.col, 'head');
-    const ridge = new THREE.TorusGeometry(1, 0.016 * s, 4, 12, Math.PI); ridge.scale(r * 1.0, hr * 1.0, 1); ridge.rotateY(Math.PI / 2); ridge.translate(HC.x, base, HC.z - 0.01 * s); push(ridge, o.band, 'head', 0);
+    const ridge = new THREE.TorusGeometry(1, 0.016 * s, 3, 8, Math.PI); ridge.scale(r * 1.0, hr * 1.0, 1); ridge.rotateY(Math.PI / 2); ridge.translate(HC.x, base, HC.z - 0.01 * s); push(ridge, o.band, 'head', 0);
   },
   // 胴の衣（腹掛け・晒し・着物の前）：腰から胸まで体を包む筒。見本の上衣を外した後の腹を隠す。骨は腰・背・胸に分ける
   dou({ R, s, push, weights }, o) {
@@ -359,6 +369,16 @@ const PARTS = {
       for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const u = j / cols, v = i / rows, x = uc.x + sx * (0.03 * s + u * (Math.abs(sh.x - uc.x) + W)), y = sh.y + 0.07 * s - v * 0.03 * s - u * 0.015 * s, z = uc.z + lerp(0.13, -0.13, v) * s * (1 - 0.25 * u); P.push(x, y, z); (j === cols ? c1 : c0).toArray(C, C.length); }
       for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * (cols + 1) + j; I.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, bn); }
+  },
+  // 梯子：背に負う。頭の上へ高く出る二本の縦木と段（胸の骨）
+  ladder({ R, s, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', z = uc.z - 0.17 * s, y0 = R.hips.y - 0.05 * s, y1 = uc.y + 0.75 * s, w = 0.11 * s, rails = [];
+    for (const sx of [-1, 1]) { const b = new THREE.BoxGeometry(0.03 * s, y1 - y0, 0.03 * s); b.translate(uc.x + sx * w, (y0 + y1) / 2, z); push(b, o.col, bn); }
+    for (let y = y0 + 0.1 * s; y < y1; y += 0.15 * s) { const r = new THREE.BoxGeometry(2 * w, 0.022 * s, 0.022 * s); r.translate(uc.x, y, z); push(r, o.col, bn, 0); }
+  },
+  // 縄の輪：肩から斜めに掛けた太い縄の束（胸の骨）
+  ropeRing({ R, s, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', t = new THREE.TorusGeometry(0.2 * s, 0.03 * s, 6, 18); t.scale(1, 1.25, 0.75); t.rotateZ(0.55); t.translate(uc.x, uc.y - 0.1 * s, uc.z + 0.02 * s); push(t, o.col, bn);
   },
   // 子猫の頭巾の角：頭巾の頂に立つ尖り（少し後ろへ反る）
   hoodPeak({ R, s, hd, push }, o) {
