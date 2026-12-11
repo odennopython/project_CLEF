@@ -211,6 +211,7 @@
     // S7 甍の道（ST7）：組8 降り打ち＝脇の高い段から跳び降りて斬る（段の高さ・側は terrain.ledges() から。無ければ 1.6m）
     //   第 2 段（docs/140 §13.5。EA の docs/139 §6 の役に合わせる）：組2 扇＝鉄扇の初出（扇いだ向き・閉じたら線）、組8 屋根走り＝投げ物が越屋根から降りる（投げてから詰める）、組9 鎖鎌＋薙刀（回りの溜めと大回しの溜め。最難）
     7: { 1: { foes: [{ b: 'tessen', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['f_aogi', 'f_tsuki'] }] },
+         5: { patch: { 0: { lane: 'terrain' } } },   // 組6 峠の帯（ST7 2026-12-11：道より 1.0m 高い屋根の帯、T.laneAt）：守りの薙刀が高い帯を並走し、跳び降りて打つ
          6: { patch: { 0: { b: 'tessen', ov: { parry: 0.45, counter: 0.4 }, kata: ['f_tsuki', 'f_uke'] } } },   // 表の 61：扇＋武者の扇＝開いた扇で受けて返す（続けて斬らない）
          7: { foes: [{ b: 'kunai', ov: { tempo: 1.04 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, kata: ['n_ni', 'n_tobi'] }] },
          8: { foes: [{ b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }, { b: 'naginata', ov: { tempo: 1.0 }, arrive: 'front', side: -1, kata: ['n_mawashi', 'n_mawa2', 'n_hasso', 'n_ishi', 'n_mawari'] }] } },
