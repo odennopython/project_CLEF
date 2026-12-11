@@ -753,3 +753,4 @@ S.order, S.pos(n)（順の位置、1 始まり）, S.after(n)（次の番号か 
 - 地図の絵 `assets/map/s6.webp`（780×480、tools/p4_bake.js の `6`：石段の上から、下る石畳と谷の瓦屋根、その先の夕の海。カメラは CAM[6]）。地図の帯（?ready=all）で見た画：docs/shots/st6/map_s6.jpg。
 - 殻の時刻の寄せ `LOOK1["6"]`（main.js）＝{ m: [0.498, 0.399, 0.509], s: [0.142, 0.09, 0.099] }。tools/p2_look_stats.js にステージを絞る引数を足した（`node tools/p2_look_stats.js 6`。S2 を測り直すと main の値と同じ＝測りが前と同じことを確かめた）。
 - S7 の地図の絵 `s7.webp` はまだ無い（地図で 404。ST7 が `node tools/p4_bake.js 7` と `node tools/p2_look_stats.js 7` で作れる）。
+- 殻の入れ替えの峰（tools/p2_shell_run.js、`Q=ready=all`、統括の決めた 110MB の線。docs/01 3ece7dc）：S1→S6 は GPU 71.6MB・heap 86MB、S6→S2 は GPU 72.0MB・heap 86.6MB。どちらもエラー 0、用意ができてから入れ替えまで約 2 秒。S6 を遊ぶ順に入れても線の内。
