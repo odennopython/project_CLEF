@@ -88,6 +88,10 @@
     mkoR: { O: 0.64, W: 0.42, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（開いた手・画面の右）', mk: { open: 1, side: 1 } },
     mkfL: { O: 0.64, W: 0.60, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（拳・画面の左）', mk: { open: 0, side: -1 } },
     mkfR: { O: 0.64, W: 0.60, S: 0.16, F: 0.30, R: 0.56, w: 0.6, reach: 2.8, lunge: 0.35, shape: 'arc', half: 55, name: '招き返し（拳・画面の右）', mk: { open: 0, side: 1 } },
+    // 鈴の数え降り（S7 の主の第一形、docs/140 §20）：越屋根の上で杖の先の鈴を N 回光らせ（0.3 秒ごと、arms.js）、N＋1 拍目に跳び降りて打つ。数を見せる＝cnt（起でも数のまま）
+    sdrop1: { O: 0.50, W: 0.62, S: 0.20, F: 0.40, R: 0.90, w: 1.6, reach: 3.6, lunge: 0.6, shape: 'line', lw: 0.7, form: 'over', name: '鈴の数え降り（1）', leap: 1, drop: 1, cnt: 1, suzu: 1 },
+    sdrop2: { O: 0.80, W: 0.62, S: 0.20, F: 0.40, R: 0.90, w: 1.6, reach: 3.6, lunge: 0.6, shape: 'line', lw: 0.7, form: 'over', name: '鈴の数え降り（2）', leap: 1, drop: 1, cnt: 2, suzu: 2 },
+    sdrop3: { O: 1.10, W: 0.62, S: 0.20, F: 0.40, R: 0.90, w: 1.6, reach: 3.6, lunge: 0.6, shape: 'line', lw: 0.7, form: 'over', name: '鈴の数え降り（3）', leap: 1, drop: 1, cnt: 3, suzu: 3 },
     osaka: { O: 0.42, W: 0.66, S: 0.30, F: 0.50, R: 1.00, w: 1.9, reach: 3.6, lunge: 0.6, shape: 'line', lw: 0.8, form: 'over', name: '坂上の唐竹', leap: 1, drop: 1, arm: 'odachi' },   // 表の 43（S7 組10、越屋根から）：大上段を立てたまま跳び降り、着く所で叩き付ける
     ydrop: { O: 0.30, W: 0.62, S: 0.18, F: 0.40, R: 0.80, w: 1.3, reach: 4.3, lunge: 0.6, shape: 'line', lw: 0.42, form: 'thrust', name: '跳び降り突き', leap: 1, drop: 1, arm: 'yari' },
     ylow:  { O: 0.10, W: 0.36, S: 0.16, F: 0.34, R: 0.70, w: 1.0, reach: 4.3, lunge: 0.4, shape: 'line', lw: 0.42, form: 'thrust', name: '下段突き', fixed: 1, low: 1, arm: 'yari' },
@@ -221,7 +225,8 @@
          6: { patch: { 0: { b: 'tessen', ov: { parry: 0.45, counter: 0.4 }, kata: ['f_tsuki', 'f_uke'] } } },   // 表の 61：扇＋武者の扇＝開いた扇で受けて返す（続けて斬らない）
          7: { team: 'handoff', foes: [{ b: 'kakeya', ov: { tempo: 1.04 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, remount: { gap: 3.5 }, kata: ['k_uchi', 'k_yoko'] }, { b: 'tobiguchi', ov: { tempo: 1.04 }, arrive: 'front', side: -1, remount: { gap: 3.5 }, kata: ['t_kake', 't_hiki'] }] },   // 組8 降り打ち（ST7 の越屋根 4 つ、h 1.6）：鳶の客の受け渡し。掛矢が段から降りて入り、二人とも次の段が流れて来たら跳び上がって降り打つ（段へ戻る、docs/140 §19）。前は投げ物 1 人
          8: { foes: [{ b: 'yari', ov: { tempo: 1.02 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'ydrop', kata: ['y_drop', 'y_tsuki'] }, { b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }] },   // 表の 64（組9 の頭の越屋根、ST7 f8a6543）：槍が越屋根から跳び降りて突く。続いて鎖鎌（前の薙刀は組6 に居る）
-         9: { patch: { 0: { b: 'odachi', ov: { tempo: 1.0 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'osaka', kata: ['o_saka'] } } } },   // 表の 43（組10 の頭の越屋根）：大太刀が越屋根の上から唐竹で入る
+         9: { patch: { 0: { b: 'odachi', ov: { tempo: 1.0 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'osaka', kata: ['o_saka'] } } },   // 表の 43（組10 の頭の越屋根）：大太刀が越屋根の上から唐竹で入る
+         boss: { arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'sdrop1', remount: { gap: 3.5, entry: ['sdrop1', 'sdrop2', 'sdrop3'] }, ov: { suzu: 1 } } },   // 鈴の頭（docs/140 §20）：第一形＝越屋根から入り（数え 1）、越屋根へ戻って数え降り（1〜3）。第二形＝招き返し（combat の think）
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
     6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
          3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
