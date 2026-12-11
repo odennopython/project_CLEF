@@ -1,0 +1,441 @@
+{
+ "name": "e19_osaka8",
+ "stage": "7",
+ "set": "9",
+ "foe": "1",
+ "t": {
+  "name": "osaka",
+  "wpn": "odachi",
+  "T": 1.38,
+  "rel": 1.08,
+  "S": 0.3,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 72.80639326939259,
+  "role": "odachi"
+ },
+ "rows": [
+  {
+   "gt": 72.823,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    92,
+    98507
+   ],
+   "dz": -23.1,
+   "ex": 3.3,
+   "px": 0.07,
+   "hy": 1.6,
+   "ln": 0,
+   "cy": 2.97,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -1.12,
+    -0.74,
+    0.61,
+    0.81
+   ],
+   "cine": false,
+   "hsx": 0.37,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 72.923,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    93,
+    103821
+   ],
+   "dz": -23.8,
+   "ex": 3.3,
+   "px": 0.07,
+   "hy": 1.6,
+   "ln": 0,
+   "cy": 2.98,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.95,
+    -0.62,
+    0.62,
+    0.81
+   ],
+   "cine": false,
+   "hsx": 0.32,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.023,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    93,
+    103821
+   ],
+   "dz": -24.5,
+   "ex": 3.3,
+   "px": 0.07,
+   "hy": 1.6,
+   "ln": 0,
+   "cy": 2.99,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.79,
+    -0.51,
+    0.62,
+    0.81
+   ],
+   "cine": false,
+   "hsx": 0.26,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.123,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    95,
+    104109
+   ],
+   "dz": -25.2,
+   "ex": 3.3,
+   "px": 0.07,
+   "hy": 1.6,
+   "ln": 0,
+   "cy": 3,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.66,
+    -0.41,
+    0.63,
+    0.81
+   ],
+   "cine": false,
+   "hsx": 0.17,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.223,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    93,
+    103821
+   ],
+   "dz": -25.9,
+   "ex": 3.3,
+   "px": 0.07,
+   "hy": 1.6,
+   "ln": 0,
+   "cy": 3.01,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.54,
+    -0.3,
+    0.64,
+    0.82
+   ],
+   "cine": false,
+   "hsx": 0.07,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.323,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    94,
+    108821
+   ],
+   "dz": -25.32,
+   "ex": 3.22,
+   "px": 0.07,
+   "hy": 1.55,
+   "ln": 0,
+   "cy": 3.01,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.48,
+    -0.24,
+    0.64,
+    0.82
+   ],
+   "cine": false,
+   "hsx": 0.04,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.423,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    94,
+    106757
+   ],
+   "dz": -23.38,
+   "ex": 2.98,
+   "px": 0.07,
+   "hy": 1.43,
+   "ln": 0,
+   "cy": 3.01,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.46,
+    -0.2,
+    0.62,
+    0.81
+   ],
+   "cine": false,
+   "hsx": 0.05,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.523,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    95,
+    111748
+   ],
+   "dz": -20.46,
+   "ex": 2.61,
+   "px": 0.07,
+   "hy": 1.24,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.48,
+    -0.19,
+    0.57,
+    0.79
+   ],
+   "cine": false,
+   "hsx": 0.11,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.623,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    95,
+    111748
+   ],
+   "dz": -16.9,
+   "ex": 2.17,
+   "px": 0.07,
+   "hy": 1.01,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.53,
+    -0.2,
+    0.51,
+    0.77
+   ],
+   "cine": false,
+   "hsx": 0.23,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.723,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    95,
+    111740
+   ],
+   "dz": -13.05,
+   "ex": 1.69,
+   "px": 0.07,
+   "hy": 0.76,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.58,
+    -0.19,
+    0.41,
+    0.73
+   ],
+   "cine": false,
+   "hsx": 0.34,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.823,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    96,
+    111724
+   ],
+   "dz": -9.24,
+   "ex": 1.22,
+   "px": 0.07,
+   "hy": 0.51,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.57,
+    -0.08,
+    0.26,
+    0.68
+   ],
+   "cine": false,
+   "hsx": 0.43,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 73.923,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_s",
+   "edge": 0,
+   "info": [
+    96,
+    111720
+   ],
+   "dz": -5.8,
+   "ex": 0.79,
+   "px": 0.07,
+   "hy": 0.3,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.5,
+    0.14,
+    0.06,
+    0.64
+   ],
+   "cine": false,
+   "hsx": 0.46,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 74.023,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_s",
+   "edge": 0,
+   "info": [
+    98,
+    111716
+   ],
+   "dz": -3.08,
+   "ex": 0.45,
+   "px": 0.07,
+   "hy": 0.12,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.45,
+    0.47,
+    -0.16,
+    0.61
+   ],
+   "cine": false,
+   "hsx": 0.44,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 74.123,
+   "mode": "attack",
+   "act": "osaka",
+   "res": "",
+   "anim": "rv_tei_odover_s",
+   "edge": 0,
+   "info": [
+    99,
+    113588
+   ],
+   "dz": -1.41,
+   "ex": 0.24,
+   "px": 0.07,
+   "hy": 0.02,
+   "ln": 0,
+   "cy": 3.02,
+   "ls": 850.5,
+   "ei": 16,
+   "ebox": [
+    -0.36,
+    0.84,
+    -0.35,
+    0.61
+   ],
+   "cine": false,
+   "hsx": 0.37,
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}
