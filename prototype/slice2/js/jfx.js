@@ -55,6 +55,17 @@ export function makeJfx(o) {
     const pl = Math.hypot(px, py, pz) || 1, s = disp * (Math.random() * 2 - 1) / pl, mx = (ax + bx) / 2 + px * s, my = (ay + by) / 2 + py * s, mz = (az + bz) / 2 + pz * s;
     bolt(ax, ay, az, mx, my, mz, disp * 0.55, depth - 1, t0, life, w, k, br); bolt(mx, my, mz, bx, by, bz, disp * 0.55, depth - 1, t0, life, w, k, br);
     if (br > 0 && depth >= 2 && Math.random() < br) { const bl = L * rnd(0.3, 0.55); bolt(mx, my, mz, mx + (dx + px / pl * 0.9) * bl, my + (dy + py / pl * 0.9) * bl, mz + (dz + pz / pl * 0.9) * bl, disp * 0.5, depth - 2, t0, life * 0.8, w * 0.6, k * 0.7, 0); } };
+  // とどめの雷：斬り口 m（一閃の線の 2.6/7.6）から a と b の両端へ。各半分を 3 つの折れ目でつなぎ（折れ目は区間の長さの 0.3 倍まで横へ）、
+  //   区間ごとに太さを 7 → 4.5 → 2.5 と細らせる。斬り口の近くから枝を 2〜3 本。弾きの枝分かれの稲妻（bolt）と同じ家族
+  const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _km = new THREE.Vector3(), _kp = new THREE.Vector3(), _kq = new THREE.Vector3();
+  const perpOf = (dx, dy, dz) => { let px = Math.random() - 0.5, py = Math.random() - 0.5, pz = Math.random() - 0.5; const dp = px * dx + py * dy + pz * dz; px -= dp * dx; py -= dp * dy; pz -= dp * dz; const pl = Math.hypot(px, py, pz) || 1; return [px / pl, py / pl, pz / pl]; };
+  const killBolt = (a, b) => { _km.lerpVectors(a, b, 2.6 / 7.6); const life = rnd(0.05, 0.09), W = [7.0, 4.5, 2.5];
+    for (const end of [a, b]) { _kp.copy(_km); let dx = end.x - _km.x, dy = end.y - _km.y, dz = end.z - _km.z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+      for (let i = 0; i < 3; i++) { const t = (i + 1) / 3, seg3 = L / 3; if (i < 2) { const q = perpOf(dx, dy, dz), o = seg3 * rnd(0.12, 0.3) * (Math.random() < 0.5 ? -1 : 1); _kq.set(_km.x + dx * L * t + q[0] * o, _km.y + dy * L * t + q[1] * o, _km.z + dz * L * t + q[2] * o); } else _kq.copy(end);
+        bolt(_kp.x, _kp.y, _kp.z, _kq.x, _kq.y, _kq.z, seg3 * 0.22, 4, clock, life, W[i], 3.0 - i * 0.6, 0.35); _kp.copy(_kq); } }
+    const nb = Math.random() < 0.5 ? 2 : 3; _kb.subVectors(b, a).normalize();
+    for (let i = 0; i < nb; i++) { const q = perpOf(_kb.x, _kb.y, _kb.z), sg = Math.random() < 0.5 ? -1 : 1, bl = rnd(0.8, 1.6), u = rnd(-0.6, 0.9); _ka.copy(_km).addScaledVector(_kb, u);
+      bolt(_ka.x, _ka.y, _ka.z, _ka.x + (_kb.x * sg * 0.5 + q[0]) * bl, _ka.y + (_kb.y * sg * 0.5 + q[1]) * bl, _ka.z + (_kb.z * sg * 0.5 + q[2]) * bl, bl * 0.2, 3, clock, life * 0.9, 2.4, 2.0, 0); } };
   // ───── 炎の舌：刃の点から後ろ・上へ噴いて、伸びながら燃え尽きる ─────
   const tongue = (px, py, pz, dx, dy, dz, len, sp, life, w, k, t0) => seg(px, py, pz, px + dx * len, py + dy * len, pz + dz * len, t0, life, dx * sp, dy * sp + 0.6, dz * sp, 2, k, k, k, w);
   // ───── 風（統括 2026-12-11）：色の付いた線（筋・刃・筒・螺旋）は描かない。風は、風に動かされる物で見せる＝砂と葉が刃の向きへ吹き飛ぶ・
@@ -141,7 +152,7 @@ export function makeJfx(o) {
         if (Math.random() < 0.3) embers(_t.x, _t.y, _t.z, 1, 0.8); act.nx = clock + 0.016; }
       else act.nx = clock + 9; } }   // 風：振りの間は刃に何も巻かない（振り抜きの筋だけ）
     if (storm.on) { if (clock > storm.until) storm.on = false; else if (clock >= storm.nx) { const a = storm.a, b = storm.b;
-      if (storm.attr === 'thunder') { bolt(a.x, a.y, a.z, b.x, b.y, b.z, 0.3, 6, clock, rnd(0.05, 0.09), 8.0, 3.0, 0.5); /* 一閃の線に沿う太い雷 */ const s = rnd(0.3, 0.7), gy = ground(); _r.lerpVectors(a, b, s); bolt(_r.x, _r.y + 3.0, _r.z, _r.x, gy, _r.z, 0.3, 5, clock, 0.07, 3.0, 1.6, 0.4); storm.nx = clock + rnd(0.05, 0.08); }
+      if (storm.attr === 'thunder') { killBolt(a, b); /* 一閃の線に沿う雷：斬り口から両端へ、大きく折れて細る（統括 2026-12-11：前は折れが小さく、画を横切る白い直線の帯に読めた） */ const s = rnd(0.3, 0.7), gy = ground(); _r.lerpVectors(a, b, s); const rx = _r.x, ry = _r.y, rz = _r.z; bolt(rx + rnd(-0.6, 0.6), ry + 3.0, rz + rnd(-0.6, 0.6), rx, gy, rz, 0.55, 5, clock, 0.07, 2.4, 1.6, 0.5); storm.nx = clock + rnd(0.05, 0.08); }
       else if (storm.attr === 'fire') { const fade = 1 - (clock - (storm.until - 0.45)) / 0.45; for (let i = 0; i < 14; i++) { _r.lerpVectors(a, b, (i + Math.random()) / 14); _d.set(rnd(-0.2, 0.2), 1, rnd(-0.2, 0.2)).normalize();   // 炎の壁：一閃の線から上へ噴き、燃え尽きる
           tongue(_r.x, _r.y - 0.15, _r.z, _d.x, _d.y, _d.z, rnd(0.9, 1.6) * (0.5 + 0.5 * fade), rnd(1.8, 3.0), rnd(0.25, 0.4), rnd(90, 130), 1.7 * (0.4 + 0.6 * fade), clock); }
         _r.lerpVectors(a, b, Math.random()); embers(_r.x, _r.y, _r.z, 6, 1.8); storm.nx = clock + 0.03; }
