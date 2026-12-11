@@ -919,12 +919,45 @@ ROLE.kunai = { pre: 'rv_tei_', label: '投げ物', moves: Object.assign({}, ROLE
     kunai3: [F('kn3_t', 'kn3_s', 'kn_r', 'r', '扇の三本', '手を右後ろへ大きく開き、三本を扇に持つ → 一度に投げる')],
     ktobi: ROLE.kodachi.moves.ktobi }),
   step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'kn_ride', ready: 'kn_win' }) };
+// ════════ 第 3 段：勢力の得物（docs/140 §15）。打ちの形は輪郭の読める今の動き（槍の突き・薙刀の払いと斬り上げと八相・大太刀の担ぎ）を使い、構えと得物の形で勢力を分ける ════════
+// ── 竹棹（渡り衆・棹差し）：竿を前上へ斜めに長く立てる（3m の斜めの線＝遠目にも一番長い）。左手は竿の下、右手は胸
+const SAG = P(TG, { hp: [-0.06, -0.3, -0.08], hr: [-0.45, 0.18, 0], cr: [-0.3, 0.2, 0], rh: [-0.22, 1.02, 0.22], re: [-0.8, -0.5, -0.2], sw: [0.12, 0.78, 0.62], gd: -0.42, kn: 0.14 });
+reg('rv_tei_sa_ride', [[0, SAG], [0.5, P(SAG, { hp: [-0.07, -0.33, -0.07], rh: [-0.22, 0.98, 0.24] }), 'io'], [1, SAG, 'io']], { dur: 2.4, loop: true });
+reg('rv_tei_sa_win', [[0, SAG, 'step'], [1, drift(SAG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+ROLE.sao = { pre: 'rv_tei_', label: '竹棹', moves: Object.assign({}, ROLE.teisoku.moves, {
+    saot: [F('yr_t', 'yr_s', 'yr_r', 'r', '竿先の突き', '竿を肩の高さへ寝かせて後ろへ長く引く → 竿先が点で来る（遠い）')],
+    saon: [F('ngr_t', 'ngr_s', 'ngr_r', 'r', '水面を掃く払い', '竿を右の真横・腰の高さへ寝かせる → 低く長く掃く')],
+    saok: [F('yra_t', 'yra_s', 'yra_r', 'l', '竿尻の返し', '突いた竿を引いて、竿尻で返す（近い）')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'sa_ride', ready: 'sa_win' }) };
+// ── 櫂（渡り衆・櫂）：漕ぐ形＝水搔きを右の足元へ斜めに下ろし、柄頭を左上に持つ（右下がりの斜めの線と広い面）
+const KAG = P(TG, { hp: [-0.04, -0.34, -0.06], hr: [-0.4, 0.16, 0], cr: [-0.35, 0.3, 0], rh: [-0.24, 1.0, 0.2], re: [-0.8, -0.5, -0.2], sw: [-0.4, -0.78, 0.48], gd: -0.42, kn: 0.2 });
+reg('rv_tei_ka_ride', [[0, KAG], [0.5, P(KAG, { hp: [-0.05, -0.37, -0.05], rh: [-0.22, 0.96, 0.24] }), 'io'], [1, KAG, 'io']], { dur: 2.2, loop: true });
+reg('rv_tei_ka_win', [[0, KAG, 'step'], [1, drift(KAG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
+reg('rv_tei_kaiu2_t', [[0, NGKF, 'step'], [0.6, NGU, 'out', LAG.body], [1, drift(NGU, -0.01), 'lin']], { sec: 0.36 });   // 掻き上げた櫂がそのまま頭上で止まる
+ROLE.kai = { pre: 'rv_tei_', label: '櫂', moves: Object.assign({}, ROLE.teisoku.moves, {
+    kaia: [F('ngk_t', 'ngk_s', 'ngk_r', 'r', '掻き上げ', '水搔きを右前の地面すれすれへ下げて沈む → 下から掻き上げる')],
+    kaiu: [F('ngu_t', 'ngu_s', 'ngu_r', 'r', '面の叩き下ろし', '櫂を頭上へ真っ直ぐ立てて長く溜める → 広い面で叩き下ろす')],
+    kaiu2: [F('kaiu2_t', 'ngu_s', 'ngu_r', 'r', '掻き上げからの叩き', '掻き上げた櫂が頭上で止まる → 叩き下ろす')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'ka_ride', ready: 'ka_win' }) };
+// ── 鳶口（鳶）：右肩に担ぎ、鉤は後ろ上（大太刀の担ぎと同じ骨組み、得物は鉤の付いた柄）
+ROLE.tobiguchi = { pre: 'rv_tei_', label: '鳶口', moves: Object.assign({}, ROLE.teisoku.moves, {
+    tbk: [F('ngu_t', 'ngu_s', 'ngu_r', 'r', '鉤の打ち下ろし', '鳶口を頭上へ立てる → 鉤を縦に打ち下ろして掛ける')],
+    tbh: [F('ngr_t', 'ngr_s', 'ngr_r', 'r', '鉤の引き', '鉤を右の真横へ寝かせる → 横へ引き払う')],
+    tbh2: [F('ngb_t', 'ngl_s', 'ngl_r', 'l', '掛けてからの引き', '打ち下ろした所から、左へ返して引き払う')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'od_ride', ready: 'od_win' }) };
+// ── 掛矢（鳶）：大槌を右肩に担ぐ（大太刀の担ぎ）。振り下ろしは担いで止まる長さが毎回違う（大太刀の唐竹と同じ止め＝落ちを待つ）
+reg('rv_tei_kyu2_t', [[0, OC, 'step'], [0.55, OO, 'out', LAG.raise], [1, drift(OO, -0.012), 'lin']], { sec: 0.42 });   // 打った後、もう一度担ぎ上げる
+ROLE.kakeya = { pre: 'rv_tei_', label: '掛矢', moves: Object.assign({}, ROLE.teisoku.moves, {
+    kyu: [F('odover_t', 'odover_s', 'over_r', 'r', '大槌の振り下ろし', '大槌を頭上へ担ぎ上げて止まる（止めの長さは毎回違う）→ 真っ直ぐ叩き付ける')],
+    kyy: [F('odnagi_t', 'odnagi_s', 'quick_r', 'r', '大槌の横振り', '大槌を右の真横・肩の高さへ寝かせて止まる → 腰の高さを横に振る')],
+    kyu2: [F('kyu2_t', 'odover_s', 'over_r', 'r', '二度目の振り下ろし', '打った後、もう一度担ぎ上げる → 叩き付ける')] }),
+  step: ROLE.teisoku.step, map: Object.assign({}, ROLE.teisoku.map, { ride: 'od_ride', ready: 'od_win' }) };
 // 偽の振りかぶり（杖。定速会の大上段と同じ形で始まり、分かれ目で引く）と、本物の踏み込み（mark 'fumi'：前足を上げて踏み下ろす）
 reg('rv_tei_pull', [[0, TC1, 'step'], [0.35, P(TG, { hp: [-0.14, -0.36, -0.36], hr: [-0.5, 0.2, 0], cr: [-0.2, 0.4, 0], hd: [0, 0.1, 0], rh: [-0.24, 0.8, 0.2], sw: [0.5, -0.45, 0.74], lf: [-0.04, 0, -0.12, 0.2], kn: 0.24 }), 'out', LAG.recoil], [0.75, drift(P(TG, { hp: [-0.12, -0.32, -0.32], rh: [-0.22, 0.84, 0.2], sw: [0.45, -0.35, 0.82] }), -0.01), 'lin'], [1, TG, 'io', LAG.settle]], { sec: 0.4 });   // 偽の引き（杖）：振りかぶった頂点から、杖先を前下へ落として半歩退く（段 1 の撮りでは引きが写らなかった＝構えの途中の形から始めていた）
 ROLE.teisoku.moves.tfeint = [F('over_t', 'over_s', 'over_r', 'r', '偽の振りかぶり', '大上段と同じに振りかぶる → 分かれ目で杖を下げて半歩引く')];
 const PULL = { teisoku: 'pull', kodachi: 'kd_pull', tessen: 'ts_pull' };   // 偽の引きの形（役ごと。無ければ定速会の引き）
 // 来かたの入りの一太刀：降り斬り（跳び打ちの形）・下からの斬り上げ（役ごとの斬り上げ）
-for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi', 'kusari', 'jitte', 'tessen', 'kunai']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : ROLE.teisoku.moves.gyaku); }
+for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi', 'kusari', 'jitte', 'tessen', 'kunai', 'sao', 'kai', 'tobiguchi', 'kakeya']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : ROLE.teisoku.moves.gyaku); }
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
