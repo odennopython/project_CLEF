@@ -9,6 +9,7 @@
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query || new URLSearchParams(location.search);
   const KEY = 'kazekiri.swords.v1';
+  const POWV0 = Q.get('powv') !== '0';   // 段の差（下の rmp・GROW、オーナー 2026-12-11）
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   // ───────────────────────── 段（docs/110 §2）。heat＝炉の中の鋼の色（温度が高いほど 暗い赤→橙→黄→白→青白）。鍛冶の予兆の火の粉の色もこれ ─────────────────────────
@@ -35,7 +36,7 @@
     heal: { name: UI4 ? '弾き時の体力回復' : UI3 ? '弾くと体力が戻る' : '弾くと命が戻る', text: (v) => `弾くたびに体力が ${v} 戻ります（一拍なら ${Math.round(v * 1.6)}）` },
   };
   // 上限（docs/110 §8 S-7）：弾きの窓 ＋15%、構え（崩しと傷）＋20%、威力 ×1.5。研ぎで伸びるのは威力だけ
-  const CAP = { win: 0.15, pct: 0.20, pow: 1.5, powJ: 2.2 };   // 神器刀だけ威力の上限 2.2（オーナー 2026-12-10：神器刀は格が違う。威力 1000〜。docs/110 §8 S-7）
+  const CAP = { win: 0.15, pct: 0.20, pow: POWV0 ? 2.0 : 1.5, powJ: POWV0 ? 2.7 : 2.2 };   // 神器刀だけ威力の上限 2.2（オーナー 2026-12-10：神器刀は格が違う。威力 1000〜。docs/110 §8 S-7）
   // 1 行の短い形（鍛冶の結果に大きく出す）
   const SHORT = { tama: (v) => (UI4 ? `撃破時の玉鋼 ＋${v}` : UI3 ? `倒した時の玉鋼 ＋${v}` : `玉鋼の取り分 ＋${v}（倒すたび）`), guard: (v) => `${UI4 ? '被ダメージ' : '傷が浅い'} −${pc(v)}%`, win: (v) => (UI4 ? `弾きの受付時間 ＋${pc(v)}%` : UI3 ? `弾きやすい ＋${pc(v)}%` : `弾きやすい（受け付ける時間 ＋${pc(v)}%）`), par: (v) => `弾きの崩し ＋${pc(v)}%`,
     cut: (v) => `${UI4 ? '仕掛けの崩し' : '斬りの崩し'} ＋${pc(v)}%`, ctr: (v) => `${UI4 ? '斬りの崩し' : '反撃の崩し'} ＋${pc(v)}%`, waza: (v) => `技の崩し ＋${pc(v)}%`, heal: (v) => (UI4 ? `弾き時の体力回復 ＋${v}` : UI3 ? `弾くと体力が戻る ＋${v}` : `弾くと命が戻る ＋${v}`) };
@@ -43,7 +44,13 @@
   //   hamon：sugu 直刃／notare のたれ／gunome 互の目／choji 丁子／midare 乱れ／hitatsura 皆焼／fuji 富士見西行（山の形が並ぶ）
   //   tsubaS：maru 丸／mokko 木瓜／kaku 角／aoi 葵／kiku 菊（国宝刀だけ：ware 割れ角／hakkaku 八角／nami 波／hoshi 星／tate 竪丸／tsuki 欠け月）。sukashi＝透かしの数
   //   国宝刀だけ：mon＝鞘の蒔絵の型（名の意味に寄せる）、sageo＝下緒の色。並べて 10 振りが一目で別物に見える（docs/119）
-  const S = (id, tier, name, yomi, pow, ab, v, look, desc) => ({ id, tier, name, yomi, pow, ab, v, look, desc });
+  /* 段の差（オーナー 2026-12-11、docs/01）：「下の刀を強化して上位に届くのはおかしい。上位の刀は伸び率も高く」。
+     基の威力を段ごとに離し（侍 500〜530／名 560〜580／宝 660〜680／国宝 800〜820／神器 1000〜1050）、重ね・研ぎの伸びを段で大きくする（下の GROW）。
+     どの段も、重ね 4・研ぎ ＋100 の最大で、1 段上の一番弱い刀の基に届かない。?powv=0 で前の値（全段で重ね +5%・研ぎ +2.5%） */
+  const POWV = POWV0;
+  const OLDR = [[1.00, 1.06], [1.09, 1.13], [1.16, 1.20], [1.26, 1.32], [2.00, 2.10]], NEWR = [[1.00, 1.06], [1.12, 1.16], [1.32, 1.36], [1.60, 1.64], [2.00, 2.10]];
+  const rmp = (t, p) => { if (!POWV) return p; const [a, b] = OLDR[t], [c, d] = NEWR[t]; return Math.round((c + (d - c) * Math.min(1, Math.max(0, (p - a) / (b - a)))) * 1000) / 1000; };
+  const S = (id, tier, name, yomi, pow, ab, v, look, desc) => ({ id, tier, name, yomi, pow: rmp(tier, pow), ab, v, look, desc });
   const L = (steel, hamon, tsuba, tsubaS, saya, ito, extra) => Object.assign({ steel, hamon, tsuba, tsubaS, saya, ito, sukashi: 0 }, extra || {});
   const TABLE = [
     // 侍刀
@@ -121,12 +128,15 @@
   // ───────────────────────── 威力とアビリティ（combat.js が毎回読む。装備を変えた時だけ作り直す） ─────────────────────────
   //   ＋100 でも 1 段上の刀の基の威力に届かない（段の一番強い刀×1.025 ＜ 次の段の一番弱い刀）。強さの大半は刀の基の威力とアビリティ。アビリティは研ぎで変わらない（§8 S-7）
   const TOGI_LIN = Q.get('togic') === 'lin';   // ?togic=lin：直線（＋100 で同じ 2.5%。オーナーが比べる用、C-22b）
-  const togiK = (n) => (OLDF ? 0.02 * n : TOGI_LIN ? TOGI_TOT * Math.min(TOGI_MAX, n) / 100 : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));
+  // 段ごとの伸び（POWV）：k＝重ね 1 段の足し、t＝研ぎ ＋100 の足し。上の段ほど大きい。最大（重ね 4・＋100）でも 1 段上の一番弱い基に届かない
+  const GROW = POWV ? [{ k: 0.01, t: 0.005 }, { k: 0.025, t: 0.01 }, { k: 0.035, t: 0.015 }, { k: 0.045, t: 0.02 }, { k: 0.06, t: 0.03 }] : null;
+  const togiK = (n, tier) => { const T = GROW && tier != null ? GROW[tier].t : TOGI_TOT; return OLDF ? 0.02 * n : TOGI_LIN ? T * Math.min(TOGI_MAX, n) / 100 : T * Math.sqrt(Math.min(TOGI_MAX, n) / 100); };
+  const kasK = (tier) => (GROW && tier != null ? GROW[tier].k : KAS_K);
   const abVal = (s) => (s.ab === 'tama' || s.ab === 'heal' ? s.v : Math.min(s.ab === 'win' ? CAP.win : CAP.pct, s.v));
   /* 重ね（オーナー 2026-12-11、docs/01・docs/135 §19）：かぶりの 1〜4 回目は重ねが 1 段ずつ上がる（1 段で威力 +5%、4 段で +20%）。5 回目からは研ぎ（+1 ずつ、上限で玉鋼）。
      重ねは持ち数から決める（min(4, n − 1)）＝保存の形は変えない。威力の上限（CAP）は今のまま。?forgev=0（前の決まり）は重ね無し */
   const KAS_MAX = OLDF ? 0 : 4, KAS_K = 0.05, kasOf = (n) => Math.max(0, Math.min(KAS_MAX, (n || 1) - 1));
-  const powOf = (s, togi, kas) => { const k = kas == null ? (P.own[s.id] ? kasOf(P.own[s.id].n) : 0) : kas; return Math.min(s.tier === 4 ? CAP.powJ : CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0) + KAS_K * k) * 1e5) / 1e5); }   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
+  const powOf = (s, togi, kas) => { const k = kas == null ? (P.own[s.id] ? kasOf(P.own[s.id].n) : 0) : kas; return Math.min(s.tier === 4 ? CAP.powJ : CAP.pow, Math.round(s.pow * (1 + togiK(togi || 0, s.tier) + kasK(s.tier) * k) * 1e5) / 1e5); }   // 研ぎ 1 つの伸びが丸めで消えないよう 5 桁;
   let MODS = null;
   const LAB = { cut: ['cut'], ctr: ['counter', 'counterMik', 'debana'], waza: ['back', 'kaze', 'kuzushi', 'iaigiri'] };
   // 段の特典「命 ＋1」（オーナー 2026-12-11「国宝刀以上だとアビリティにライフ+1ができるように」、docs/01）：国宝刀・神器刀を装備している間、1 ステージの挑戦につき 1 回、
@@ -490,7 +500,8 @@
     TOGI_MAX, togiPct: (n) => togiK(n || 0) * 100,   // 研ぎの威力の足し（%）
     // 威力の表示（オーナー 2026-12-10、docs/01）：倍率 × 500 の絶対値。足し算のずらしはしない（600 は本当に 500 の 1.2 倍）。遊びの値（倍率）は変えない。togi を省くと今の研ぎ
     POWK: 500, powNum: (id, togi, kas) => Math.round((BY[id] ? powOf(BY[id], togi == null ? W.togi(id) : togi, kas) : 1) * 500),
-    KAS_MAX, KAS_K, kas: (id) => (P.own[id] ? kasOf(P.own[id].n) : 0),
+    KAS_MAX, KAS_K, kasKOf: (id) => kasK(BY[id] ? BY[id].tier : 0), togiTotOf: (id) => togiK(TOGI_MAX, BY[id] ? BY[id].tier : 0),   // 段ごとの伸び（重ね 1 段・研ぎ ＋100 の足し）
+    kas: (id) => (P.own[id] ? kasOf(P.own[id].n) : 0),
     /* 重ねの段の灯り（4 つ）：刀の詳細・主人公の画面・鍛冶の結果で同じ形。灯った数＝重ね。文字だけにしない */
     kasHTML: (k, o = {}) => KAS_MAX ? `<span class="kas${o.cls ? ' ' + o.cls : ''}" role="img" aria-label="重ね ${k}／${KAS_MAX}">${Array.from({ length: KAS_MAX }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span>` : '',
     has: (id) => !!P.own[id], togi: (id) => (P.own[id] ? P.own[id].togi : 0), count: (id) => (P.own[id] ? P.own[id].n : 0),

@@ -153,9 +153,9 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   await step('kasane_flow', async () => { const r = await pf.evaluate(() => { const S = window.RIDE.swords, id = 'shigure', out = []; const has0 = S.has(id); if (!has0) out.push(S.add(id));
       for (let i = 0; i < 5; i++) { const x = S.add(id, () => 30); out.push({ up: x.up, k: x.kasane, togi: x.togi, refund: x.refund, pw: S.powNum(id) }); }
       S.equip(id); const pow = S.mods().pow, base = S.powNum(id, 1, 4) / 500, raw = S.get(id).pow; const o = S.state().own[id]; o.togi = S.TOGI_MAX; const cap = S.add(id, () => 30); S.save();
-      return { has0, steps: out.filter((x) => x.up), pow, raw, kas: S.kas(id), togi: S.togi(id), cap: { up: cap.up, refund: cap.refund }, base, p0: S.powNum(id, 0, 0) }; });
+      return { has0, steps: out.filter((x) => x.up), pow, raw, kas: S.kas(id), togi: S.togi(id), cap: { up: cap.up, refund: cap.refund }, base, p0: S.powNum(id, 0, 0), kk: S.kasKOf ? S.kasKOf(id) : 0.05 }; });
     const st = r.steps, ok = !r.has0 && st.length === 5 && st.slice(0, 4).every((x, i) => x.up === 'kas' && x.k === i + 1 && x.togi === 0 && !x.refund) && st[4].up === 'togi' && st[4].k === 4 && st[4].togi === 1
-      && st[3].pw === Math.round(r.p0 * 1.2) && r.kas === 4 && Math.abs(r.pow - r.base) < 0.003 && r.pow > r.raw * 1.2 && r.cap.up === 'cap' && r.cap.refund === 30;
+      && st[3].pw === Math.round(r.p0 * (1 + 4 * r.kk)) && r.kas === 4 && Math.abs(r.pow - r.base) < 0.003 && r.pow > r.raw * (1 + 4 * r.kk) && r.cap.up === 'cap' && r.cap.refund === 30;
     log('kasane_flow', Object.assign(r, { ok })); });
   await pf.context().close();
   // 2026-12-11 オーナー：最初から全段を出す・神器刀は確定で出さない（docs/135 §18）
