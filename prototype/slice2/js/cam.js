@@ -41,7 +41,7 @@ function makeOcc() {
 }
 
 // ステージ1の構図：視線の高さ +m・画角 +°・カメラの高さ +m（?nc=視線,画角,高さ で確かめ用に上書き）
-const VIEW_DN = (() => { try { const q = window.RIDE.query; return q && q.has('viewdn') ? +q.get('viewdn') : 2.0; } catch (e) { return 2.0; } })();   // 見晴らし台の見る先の下げ（m）
+const VIEW_DN = (() => { try { const q = window.RIDE.query; return q && q.has('viewdn') ? +q.get('viewdn') : 1.0; } catch (e) { return 1.0; } })(), VIEW_UP = (() => { try { const q = window.RIDE.query; return q && q.has('viewup') ? +q.get('viewup') : 3.0; } catch (e) { return 3.0; } })();   // 見晴らし台の見る先の下げ（m）
 const LANE_LK = (() => { try { const q = window.RIDE.query; return q && q.has('lanelk') ? +q.get('lanelk') : 0.6; } catch (e) { return 0.6; } })(), LANE_SX = (() => { try { const q = window.RIDE.query; return q && q.has('lanesx') ? +q.get('lanesx') : -0.3; } catch (e) { return -0.3; } })(), LANE_FOV = (() => { try { const q = window.RIDE.query; return q && q.has('lanefov') ? +q.get('lanefov') : 5; } catch (e) { return 5; } })(), LANE_LY = (() => { try { const q = window.RIDE.query; return q && q.has('lanely') ? +q.get('lanely') : 0.8; } catch (e) { return 0.8; } })(), LANE_UP = (() => { try { const q = window.RIDE.query; return q && q.has('laneup') ? +q.get('laneup') : 0.4; } catch (e) { return 0.4; } })();   // 横の帯の見る先の寄せ（0〜1、terrain の lane の時だけ）
 const NOON_CAM = (() => { const d = { look: 1.1, fov: 6.0, h: -0.3, back: 1.8 }; try { const q = window.RIDE.query; if (q && q.has('nc')) { const a = q.get('nc').split(',').map(Number); d.look = a[0]; d.fov = a[1]; d.h = a[2]; if (isFinite(a[3])) d.back = a[3]; } } catch (e) {} return d; })();
 // 戦いの既定の画（3 巡目、docs/100 §1.3）の値：視線の横の角 th°（道の向きから）・見下ろし pitch°・画角 fov°・主人公の身長 hT（?cam3=th,pitch,fov,hT で確かめ用に上書き）
@@ -515,7 +515,7 @@ export function makeCam(camera, ride, o = {}) {
       camera.position.y += lagY - land + (CL ? CL.lift || 0 : 0); tmp.y += (CL ? g.ahead * (CL.ahead != null ? CL.ahead : 1) + (CL.up || 0) : g.ahead) + lagY * 0.5;
    /* 二人が横に 3m 余り離れる＝縦長の画では画角を広げないと両方が入らない */   /* 見る先は二人の間、カメラは水路と反対の側へ寄せる（主人公と相手が画の奥行きに並ぶ＝縦長の画に二人の全身と得物が入る） */
       { const VW = TR.def && TR.def.view, sv = VW && TR.sOf ? TR.sOf(rz) : 0, inV = VW && !(window.RIDE.query && window.RIDE.query.get('s6view') === '0') && sv > VW.a - 15 && sv < VW.b + 10 && !C.cine && !(window.RIDE.state && window.RIDE.state.phase === 'duel') ? 1 : 0;   /* 戦い・決めの画の間は掛けない（台は組と組の間に通る） */   // 見晴らし台（S6、統括の案 A）：台の間は見る先を下げる＝下の町の屋根と海の水平線を画の上 1/3 へ（?viewdn= で量）
-        g.vw = (g.vw || 0) + (inV - (g.vw || 0)) * (1 - Math.exp(-rdt * 1.5)); if (g.vw > 1e-3) tmp.y -= VIEW_DN * g.vw; }
+        g.vw = (g.vw || 0) + (inV - (g.vw || 0)) * (1 - Math.exp(-rdt * 1.5)); if (g.vw > 1e-3) { tmp.y -= VIEW_DN * g.vw; camera.position.y += VIEW_UP * g.vw; } }   /* 台の上から見下ろす：カメラを上げ、見る先を下げる（縁の上を越える視線を急にして、8〜15m 下の町の屋根の上面を見せる） */
       const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
     camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）

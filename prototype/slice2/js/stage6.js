@@ -153,21 +153,32 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
   // 谷の町（見晴らし、統括 2026-12-11「尾根から町と海を見下ろして下る」）：道の谷側（−x）の斜面に、屋根の重なりを道に沿って敷く。道から離れるほど低く・小さく・靄の色へ
   //   （手前ほど大きく、奥ほど細かい＝平らな板に見せない）。1 軒＝屋根の両面（両面の板 2 枚）＋道を向く壁 1 枚。自分の種（S6 の r を減らさない）。?s6town=1 で入る（試し）
   const VW = T && T.def && T.def.view && !(R.query && R.query.get('s6view') === '0') ? T.def.view : null;
-  if (VW) {   /* 見晴らし台の下の斜面の町（統括の案 A、docs/137 §8.17）。見晴らし台の手前から先 300m まで */ const q = mulberry(6262626), TS = R.query && R.query.has('s6ts') ? +R.query.get('s6ts') : 0.3, RFS = [[0.24, 0.25, 0.31], [0.29, 0.28, 0.34], [0.42, 0.28, 0.23]], WLS = [[0.50, 0.45, 0.39], [0.40, 0.35, 0.31]], GND = [0.05, 0.07, 0.05];   // 屋根は暗い瓦（夕日の明るい板に見せない）
+  if (VW) {   /* 見晴らし台の下の斜面の町（統括の案 A、docs/137 §8.17）。見晴らし台の手前から先 300m まで */ const q = mulberry(6262626), TS = R.query && R.query.has('s6ts') ? +R.query.get('s6ts') : 0.3, RFS = [[0.30, 0.31, 0.38], [0.36, 0.34, 0.40], [0.50, 0.33, 0.27]], WLS = [[0.66, 0.58, 0.48], [0.56, 0.48, 0.40]], GND = [0.09, 0.11, 0.08];   // 屋根は暗い瓦（夕日の明るい板に見せない）
     const MK = 0.0005, dq = (b, p0, p1, p2, p3, c) => { b.quad(p0, p1, p2, p3, WH, c, MK); b.quad(p3, p2, p1, p0, WH, c, MK); };   // MK：畳まない印（mat.js の TERRAIN_VIEW）
-    { const za = zOf(VW.a), zb = zOf(VW.b); for (let z = za; z > zb; z -= SEG) { const z1 = Math.max(zb, z - SEG);   // 見晴らし台の低い石の縁（谷側、0.45m）と、その外の落ちる面
-        A.box(-RW2 - 0.45, 0, z1, -RW2, 0.45, z, { all: WH }, [0.56, 0.53, 0.50], MK); A.box(-RW2 - 0.5, 0.45, z1, -RW2 + 0.05, 0.53, z, { all: WH }, [0.66, 0.62, 0.57], MK); } }
+    // 向きを決めた片面の板（dir の側を表に。両面にしない＝三角形の節約）
+    const face = (b, P, c, dir, em = MK) => { const u = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], v = [P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const Q4 = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2] < 0 ? [P[3], P[2], P[1], P[0]] : P; b.quad(Q4[0], Q4[1], Q4[2], Q4[3], WH, c, em); };
+    // 谷の地面の形（道の縁から急に落ち、30m より先は緩く）。mat.js の TERRAIN_VIEW の段々の押し下げと同じ式
+    const GY = (xo) => (xo < 30 ? -1 - 0.45 * (xo - 5.5) : -12.03 - 0.22 * (xo - 30)), UP = [0, 1, 0], RD = [1, 0, 0], FR = [0, 0, 1];
+    { const za = zOf(VW.a), zb = zOf(VW.b); for (let z = za; z > zb; z -= SEG) { const z1 = Math.max(zb, z - SEG);   // 台の縁：低い縁石（0.12m）だけ＝見下ろす角を塞がない
+        A.box(-RW2 - 0.35, -0.05, z1, -RW2, 0.12, z, { all: WH }, [0.66, 0.62, 0.57], MK); face(A, [[-RW2 - 0.35, -0.05, z], [-RW2 - 0.35, -0.05, z1], [-RW2 - 0.35, -4.5, z1], [-RW2 - 0.35, -4.5, z]], [0.30, 0.28, 0.26], [-1, 0, 0]); } }   // 縁の外の落ちる石の面
     for (let sv = VW.a - 30; sv < VW.b + 220; sv += 15) { const z0 = zOf(sv);
-      A.anchored(z0, (b) => { const yt = (xo) => (xo < 62 ? -2.8 - 2.8 * Math.max(0, Math.floor((xo - 5.95) / 8)) : -19.6 - (xo - 62) * TS), yg = yt;   // 段々の高さ（町の繰り返しの段々＝hR − k·2.8、8m ごと）に建て、段々の外（62m より先）は斜面 TS で続ける   // 谷の斜面の地面（町の足元。道から離れるほど低い）。町の屋根はこの上に建つ
-        for (const [xa, xb] of [[62, 120], [120, 300]]) dq(b, [-xa, yg(xa), z0 + 0.5], [-xb, yg(xb), z0 + 0.5], [-xb, yg(xb), z0 - 15.5], [-xa, yg(xa), z0 - 15.5], mixc(GND, HAZE, Math.min(0.7, xb / 400)));
-        for (let i = 0; i < 11; i++) { const u = q(), xo = 16 + Math.pow(u, 0.8) * 220, hz = Math.min(0.5, xo / 400);
-          const sc = 1.15 - 0.55 * Math.min(1, xo / 260), w = (5 + q() * 4) * sc, d = (4 + q() * 3) * sc, h = 2.4 * sc, rh = (1.3 + q() * 0.6) * sc, x0 = -xo - w / 2, x1 = -xo + w / 2, zz = z0 - q() * 15, y = yg(xo) - 0.3;
-          const rf = mixc(RFS[(q() * RFS.length) | 0], HAZE, hz), wl = mixc(WLS[(q() * WLS.length) | 0], HAZE, hz), ym = y + h, yr = ym + rh;
-          dq(b, [x0 - 0.3, ym, zz + 0.3], [x1 + 0.3, ym, zz + 0.3], [x1 + 0.3, yr, zz - d / 2], [x0 - 0.3, yr, zz - d / 2], rf);   // 屋根（手前の面）
-          dq(b, [x0 - 0.3, yr, zz - d / 2], [x1 + 0.3, yr, zz - d / 2], [x1 + 0.3, ym, zz - d - 0.3], [x0 - 0.3, ym, zz - d - 0.3], rf.map((v) => v * 0.78));   // 屋根（奥の面）
-          b.quad([x1, y, zz], [x1, y, zz - d], [x1, ym, zz - d], [x1, ym, zz], WH, wl, MK);   // 道を向く壁
-          dq(b, [x0 - 0.3, yr + 0.02, zz - d / 2 + 0.12 * sc], [x1 + 0.3, yr + 0.02, zz - d / 2 + 0.12 * sc], [x1 + 0.3, yr + 0.02, zz - d / 2 - 0.12 * sc], [x0 - 0.3, yr + 0.02, zz - d / 2 - 0.12 * sc], mixc([0.85, 0.66, 0.48], HAZE, hz)); } });   // 棟の光（夕日の当たる線＝屋根の並びが読める）
-      stat.town = (stat.town || 0) + 11; } }
+      A.anchored(z0, (b) => {
+        for (const [xa, xb] of [[5.5, 30], [30, 90], [90, 260]]) face(b, [[-xa, GY(xa), z0 + 0.5], [-xb, GY(xb), z0 + 0.5], [-xb, GY(xb), z0 - 15.5], [-xa, GY(xa), z0 - 15.5]], mixc(GND, HAZE, Math.min(0.6, xb / 450)), UP);   // 谷の斜面の地面
+        for (let i = 0; i < 11; i++) { const u = q(), xo = 14 + Math.pow(u, 0.8) * 200, hz = Math.min(0.45, xo / 450);
+          const sc = 1.2 - 0.55 * Math.min(1, xo / 220), w = (5 + q() * 4) * sc, d = (4 + q() * 3) * sc, h = 2.6 * sc, rh = (1.3 + q() * 0.6) * sc, x0 = -xo - w / 2, x1 = -xo + w / 2, xm = -xo, zz = z0 - q() * 15, y = GY(xo + w / 2) - 0.2;
+          const rf = mixc(RFS[(q() * RFS.length) | 0], HAZE, hz), wl = mixc(WLS[(q() * WLS.length) | 0], HAZE, hz), ym = y + h, yr = ym + rh, win = q() < 0.45;
+          face(b, [[x0 - 0.3, ym, zz + 0.3], [x1 + 0.3, ym, zz + 0.3], [x1 + 0.3, yr, zz - d / 2], [x0 - 0.3, yr, zz - d / 2]], rf, UP);   // 屋根（手前の面＝夕日の側、明るい）
+          face(b, [[x0 - 0.3, yr, zz - d / 2], [x1 + 0.3, yr, zz - d / 2], [x1 + 0.3, ym, zz - d - 0.3], [x0 - 0.3, ym, zz - d - 0.3]], rf.map((v) => v * 0.62), UP);   // 屋根（奥の面＝影）
+          face(b, [[x1, y, zz], [x1, y, zz - d], [x1, ym, zz - d], [x1, ym, zz]], wl.map((v) => v * 0.72), RD);   // 道を向く壁（陰の側＝暗い帯）
+          face(b, [[x1 + 0.01, ym - 0.45 * sc, zz + 0.3], [x1 + 0.01, ym - 0.45 * sc, zz - d - 0.3], [x1 + 0.01, ym, zz - d - 0.3], [x1 + 0.01, ym, zz + 0.3]], [0.06, 0.05, 0.06], RD);   // 軒の影
+          face(b, [[x0, y, zz + 0.01], [x1, y, zz + 0.01], [xm, yr, zz + 0.01], [x0, ym, zz + 0.01]], wl, FR);   // 手前の妻壁（日の当たる面）
+          if (win) { const wz = zz - d * (0.3 + 0.4 * q()), ww = 0.55 * sc, wy = y + h * 0.42; face(b, [[x1 + 0.02, wy, wz], [x1 + 0.02, wy, wz - ww], [x1 + 0.02, wy + ww * 0.8, wz - ww], [x1 + 0.02, wy + ww * 0.8, wz]], [1.0, 0.70, 0.40], RD, 1); } } });   // 灯りの窓（谷の町の灯）
+      stat.town = (stat.town || 0) + 11; }
+    // 谷の下の金の海（前の決め：海は最後まで金色に残す）：町の斜面の先（約 230m）の下に、夕日の金の海の面を台の手前から道の終わりまで敷く
+    { const zA = zOf(VW.a - 80), ze = zOf(T.total), zE = ze - 3000; A.anchored(ze, (b) => { face(b, [[-120, -8, zA], [-2600, -8, zA], [-2600, -8, zE], [-120, -8, zE]], [1.0, 0.72, 0.44], UP, 0.9); }); }   /* 道の終わりの高さ −8m（道より常に下） */
+  }
+
   // 遠くの海：道の終わりの高さより 6m 下、道の先 2km
   { const end = T ? T.total : 2000, ze = zOf(end); A.anchored(ze, (b) => { b.quad([-2400, -6, ze + 300], [2400, -6, ze + 300], [2400, -6, ze - 3000], [-2400, -6, ze - 3000], WH, [1.0, 0.70, 0.42], 0.9);   // 夕日の残る金の海
     // 海辺の町（遠景）：低い屋根の群れ。日向の金と影の紫を混ぜる。窓の灯をところどころ
