@@ -1435,7 +1435,7 @@ const retry = (cont) => { const S = L.S; if (!S || !S.fightOver || S.fightOver.w
   return true; };
 Cm.retry = retry;
 // 続きの品が使えるか（docs/134）：ステージの遊び（修練・旧の 3 戦は除く）で、負けた直後、この挑戦でまだ使っていない。持ち数は js/cont.js
-Cm.canCont = () => { const S = L.S; return !!(SG && !SG.dojo && S && S.fightOver && !S.fightOver.won && !S.contUsed && S.contTarget && S.restartTarget && S.contTarget() !== S.restartTarget()); };   // 続ける先が無料の「もう一度」と同じ所（1 組目・チェックポイントの頭の組）なら出さない（品を無駄に使わせない）
+Cm.canCont = () => { const S = L.S; return !!(SG && !SG.dojo && S && S.fightOver && !S.fightOver.won && (!S.contUsed || !!(R.cont && R.cont.free)) && S.contTarget && S.restartTarget && S.contTarget() !== S.restartTarget()); };   // 続ける先が無料の「もう一度」と同じ所（1 組目・チェックポイントの頭の組）なら出さない（品を無駄に使わせない）
 Cm.cont = () => retry(true);
 // 模擬の出来事 → 音・R.bus（絵は present.js が 'k' を読む）。**言葉は ui へ送らない**（札・技名・助言は廃止。結果は時間・光・粒・画面・カメラ・音で伝える＝docs/14）
 function onEv(ev) {

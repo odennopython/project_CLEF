@@ -386,6 +386,10 @@ export function makePresent(o) {
   function cutLine(S, p) { const h = PR.h.hit = hitOf(S); PR.h.hitKind = h.anim; const dl = V(h.d.x, h.d.y, -h.d.z), c = p.clone(); if (h.kind === 'sweep') c.y = hero.root.getWorldPosition(V()).y + 0.25;
     // 光の一線：斬りの軌跡に沿って体を横切る（突きは体を貫く向き）。細い光の筋と、刃の抜けた側へ散る粒
     if (fx.finLine) fx.finLine(c, 1, 0.22, dl); const lp = ride.worldToLocal(c.clone()); fx.streak(lp, dl.clone().multiplyScalar(7), COL.white, 12, 0.5, 0.25); fx.streak(lp, dl.clone().multiplyScalar(4), COL.bruise, 8, 0.8, 0.35); fx.lightAt(c, COL.white, 0.45, 0.12); }
+  // 負けた後にホームへ移る時（home.js の leaveTo）：倒れた姿は負けの画面の中だけにする（オーナー 2026-12-11「負けてホームに戻った時、倒れた主人公を眺めることになる。カッコ悪い」）。
+  //   投げ出された所から起こして、板の上の構え（ready）へ戻す。負けの画の狙い（cam.loseAim）も外す。倒れていなければ何もしない（false）
+  R.heroUp = () => { if (!PR.down) return false; PR.down = null; PR.flip = null; PR.trick = null; PR.h.init = false; if (hero.revive) hero.revive(); hero.ext.jy = 0; hero.play('ready', { snap: true }); hero.reset();
+    if (hero.setExpression) hero.setExpression(''); if (cam.setLoseAim) cam.setLoseAim(null); return true; };
   function startDown(S) { const h = PR.h.hit || hitOf(S); PR.down = { t: 0, st: 1, h, x: 0, z: 0 }; PR.flip = null; PR.trick = null; hplay('k_cut_' + h.anim, { dur: 0.3 }); hero.setExpression && hero.setExpression('hurt'); }
   const _dax = V(), _dv = V();
   function downTick(S, rdt) {
