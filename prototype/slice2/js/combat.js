@@ -702,11 +702,11 @@ function makeSim(o) {
     S.queue = pickPattern(); S.arcK++;
     const d0 = dirPE().d, plainMod = !(S.M && (S.M.type === 'iai' || S.M.guard)) && !S.teach;
     if (plainMod && S.ambushNext) { S.ambushNext = false; S.queue = ['dash']; }   // 入りの一太刀（問い ambush）
-    else if (plainMod && S.arcK <= ARC.ki) { const i = S.queue.findIndex((t) => MOVES[t] && !MOVES[t].feint); if (i >= 0) S.queue = S.queue.slice(0, i + 1).filter((t) => !(MOVES[t] && MOVES[t].feint)); }   // 起：偽は出さない（素直な一手から。docs/140）   // 起：最初の 2 手は一つの技だけ
+    else if (plainMod && S.arcK <= ARC.ki) { const i = S.queue.findIndex((t) => MOVES[t] && !MOVES[t].feint); if (i >= 0) S.queue = S.queue.slice(0, i + Math.max(1, MOVES[S.queue[i]].cnt || 1)).filter((t) => !(MOVES[t] && MOVES[t].feint)); }   // 起：偽は出さない（素直な一手から。docs/140）。数を見せる技（cnt：槍の引きの回数・投げ物の返しの回数）は見せた数まで続ける（予兆の数と打ちの数を合わせる）   // 起：最初の 2 手は一つの技だけ
     else if (plainMod && !S.bigDone && En.B >= ARC.bigB) { S.bigDone = true; S.queue = (S.E.big || BIG[S.E.id] || BIG.teiso).slice(); S.bigNext = true; }   // 結：崩れかけで一度だけ大技
     else if (plainMod && S.Q.lee && S.along < 0 && d0 > C.nearR) S.queue = ['dash'];   // 風を使う：向かい風（相手は追い風）なら遠くから突進突き
     const first = MOVES[S.queue[0]], d = dirPE().d;
-    if (first && !first.dash && !first.leap && !first.rush && !first.arrow && d > 2.9) { S.queue.unshift('approach'); }   // 矢は寄らずに射る
+    if (first && !first.dash && !first.leap && !first.rush && !first.arrow && !(first.far && d < first.reach - 0.5) && d > 2.9) { S.queue.unshift('approach'); }   // 矢は寄らずに射る。遠の技（far：鎖鎌の分銅）は届く所なら寄らない
     nextToken();
   }
   // 並走の帯（docs/140 §13「降り打ち」）：相手は道の脇の低い帯（水路、dy＜0）か高い帯（塀の上、dy＞0）を並んで走り、予兆の間に跳び上がって（跳び降りて）道の上で斬る。

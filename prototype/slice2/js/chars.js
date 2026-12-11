@@ -29,7 +29,7 @@ export const VRM_URLS = {
   C: 'assets/vrm/AvatarSample_C.vrm',
 };
 // 役 → 見本（rivals.js の vrm）。combat.js の敵の種類（grunt／ranger／boss）→ 役
-export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu', odachi: 'odachi', iai: 'iai', yumi: 'yumi', yari: 'yari', naginata: 'naginata', nito: 'nito', kodachi: 'kodachi' };   // 得物の種類（docs/78 §62）は役の名＝combat.js の KIND_OF
+export const ROLE_OF = { grunt: 'teisoku', ranger: 'neko', boss: 'mufu', odachi: 'odachi', iai: 'iai', yumi: 'yumi', yari: 'yari', naginata: 'naginata', nito: 'nito', kodachi: 'kodachi', kusari: 'kusari', jitte: 'jitte', tessen: 'tessen', kunai: 'kunai' };   // 得物の種類（docs/78 §62）は役の名＝combat.js の KIND_OF
 export const VRM_OF = (role) => (role === 'hero' ? 'B' : (RIVALS[role] && RIVALS[role].vrm) || 'A');
 
 // ───────── 相手の見た目の差分（docs/78 §32）─────────
