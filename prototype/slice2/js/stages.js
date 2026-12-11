@@ -175,14 +175,15 @@
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
     q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
     restart: [0, 5, 10],
-    terrain: { camLook: { up: 1.6, lift: 0.5, ahead: 0.3 },   /* 構図：見る先を 1.6m 上げ、カメラを 0.5m 上げる（下る先の海と谷を画の上 1/3 に） */ fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
+    terrain: { lanes: [{ fight: 5, side: -1, x: 6.07, w: 1.6, dy: -1.2, pre: 6, post: 6 }],   /* 横の帯：組 6 の谷側（−x。stage6.js の fx で谷は世界の −x）の水路が道より 1.2m 低い＝相手がそこに居れば主人公が高い側（高さの理、docs/137 §8.8）。?lane=0 で切る */
+      camLook: { up: 1.6, lift: 0.5, ahead: 0.3 },   /* 構図：見る先を 1.6m 上げ、カメラを 0.5m 上げる（下る先の海と谷を画の上 1/3 に） */ fightSec: 27,   /* 実際の通し（bot、描く・寄せ・払いを含む）の 1 組の秒の平均。帯の長さ＝おおよそ 秒×6m/秒（1 対 2 の組は長く） */ hideBoards: true, segs: [   // hideBoards：街の遠景の板（高い建物の影絵）を出さない＝山の手から見下ろす町と海は stage6.js が作る
       { k: 'flat', len: 40 }, { k: 'flat', len: 150, fight: 0 },                                  // 尾根の道
       { k: 'slope', len: 30, g: -0.12 },                                                             // 峠から下り始め（町と海が見える）
       { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 75, g: -0.04, fight: 1 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -2.4 },   // 1 つ目の石段
       { k: 'slope', len: 75, g: -0.04, fight: 2 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 75, g: -0.04, fight: 2 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.5 },   // 擁壁の段差
       { k: 'flat', len: 150, fight: 3 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.6 },                          // 段差の下の広い所 → 溝の縁
       { k: 'slope', len: 115, g: -0.06, fight: 4 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.06, fight: 4 }, { k: 'slope', len: 40, g: -0.10 },                            // 谷：長い急坂、海が正面に
-      { k: 'flat', len: 160, fight: 5 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.8 },                          // 水路の中 → 出口
+      { k: 'flat', len: 160, fight: 5 }, { k: 'flat', len: 10 }, { k: 'step', dh: -0.8 },                          // 水路沿いの上の道（谷側に 1.2m 低い水路＝lanes）→ 出口
       { k: 'slope', len: 115, g: -0.06, fight: 6 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.06, fight: 6 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -4.8 },   // 大石段
       { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.5 },
       { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.6 },
