@@ -148,7 +148,7 @@ if (TR_ON) {
         const ridgeRel = F.relRidge && P.kSegs.some((q) => Math.abs(q.b - bd.b) < 0.6);   // 峠の帯：onRelease の ridge の後は伸ばさない（棟を越える）
         if (ALL && !ridgeRel && s > bd.a - 1 && (!pb || pb === bd || st.s - s >= 60)) T.stretchTo(bd, z, ALL_LEAD);   // stretchAll（ST7 #24）：今の組の帯の終わりを主人公の前 ALL_LEAD m より先に保つ（段の守りと同じ帯なら下の行が長い方を取る）
         if (pb && st.s - s < 60 && !(ridgeRel && pb === bd)) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
-    else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
+    else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx && ALL && STRETCH && s > nx.a - 1) T.stretchTo(nx, z, ALL_LEAD);   /* stretchAll：戦いの外でも、次の帯に入ったら帯を伸ばして段・棟へ届かせない（ST7 #24 の 4） */ if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
     F.k = F.slopeK * F.gov; return F.k; };
 }
