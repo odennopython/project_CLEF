@@ -708,7 +708,8 @@ function makeSim(o) {
   // 並走の帯（docs/140 §13「降り打ち」）：相手は道の脇の低い帯（水路、dy＜0）か高い帯（塀の上、dy＞0）を並んで走り、予兆の間に跳び上がって（跳び降りて）道の上で斬る。
   //   弾かれると帯へ落ち戻る（差は帯の中＝主人公が高い側から斬る＝高さの理）。予兆の長さ・窓は変えない。跳びは予兆の頭から見える（起こり O の終わりに跳び始め、溜めの 0.8 で道に着く）
   // 帯の口：表の lane（{ dy, x, side }）か、地形の T.lane（ledges と同じ形 { z, s, side, h, len, x0, x1 }。h＝道に対する帯の高さ）。lane: 'terrain' なら地形だけを読む
-  function laneOf(f) { const L = f && f.lane; if (!L) return null; const T = R.terrain; if (T && T.on && T.lane && T.rideZ != null) { try { const Pz = T.rideZ - P.z, ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: l.x0 != null && l.x1 != null ? Math.abs((l.x0 + l.x1) / 2) : 3.4, side: l.side || 1 }; } } catch (e) { /* 表へ */ } } return L === 'terrain' ? null : L; }
+  function laneOf(f) { const L = f && f.lane; if (!L) return null; const T = R.terrain; if (!(T && T.on && T.rideZ != null)) return null;   // 帯の正本は地形（ST6 の terrain.lanes。統括 2026-12-10）：T.laneAt・T.lane が帯を返す時だけ帯へ出る。返さない（?lane=0・既定の切・地形の無い所・node）なら道を走る＝石畳に沈む絵は出ない
+    try { const Pz = T.rideZ - P.z; if (T.laneAt) { const l = T.laneAt(Pz); return l ? { dy: l.dy, x: Math.abs(l.x), side: l.side || 1 } : null; } if (T.lane) { const ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: Math.abs((l.x0 + l.x1) / 2), side: l.side || 1 }; } } } catch (e) { /* 道へ */ } return null; }
   function laneTick(dt, m) {
     const L = S.lane, a = S.action, side = L.side || 1, xLane = clamp(side * (L.x || 3.4), -C.roadW / 2, C.roadW / 2), xEdge = clamp(P.x + side * 1.6, -C.roadW / 2, C.roadW / 2);   // 帯は道の脇の決まった x（地形の担当が水路・塀を置く所）。跳び上がった所は主人公の脇
     let wantH = L.dy, wantX = xLane;
