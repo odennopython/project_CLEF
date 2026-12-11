@@ -160,14 +160,14 @@ function build({ B, WH, mulberry, WIDE, Batch, period, terrain: T }) {
     for (let sv = VW.a - 30; sv < VW.b + 220; sv += 15) { const z0 = zOf(sv);
       A.anchored(z0, (b) => { const yt = (xo) => (xo < 62 ? -2.8 - 2.8 * Math.max(0, Math.floor((xo - 5.95) / 8)) : -19.6 - (xo - 62) * TS), yg = yt;   // 段々の高さ（町の繰り返しの段々＝hR − k·2.8、8m ごと）に建て、段々の外（62m より先）は斜面 TS で続ける   // 谷の斜面の地面（町の足元。道から離れるほど低い）。町の屋根はこの上に建つ
         for (const [xa, xb] of [[62, 120], [120, 300]]) dq(b, [-xa, yg(xa), z0 + 0.5], [-xb, yg(xb), z0 + 0.5], [-xb, yg(xb), z0 - 15.5], [-xa, yg(xa), z0 - 15.5], mixc(GND, HAZE, Math.min(0.7, xb / 400)));
-        for (let i = 0; i < 12; i++) { const u = q(), xo = 16 + Math.pow(u, 0.8) * 220, hz = Math.min(0.5, xo / 400);
+        for (let i = 0; i < 11; i++) { const u = q(), xo = 16 + Math.pow(u, 0.8) * 220, hz = Math.min(0.5, xo / 400);
           const sc = 1.15 - 0.55 * Math.min(1, xo / 260), w = (5 + q() * 4) * sc, d = (4 + q() * 3) * sc, h = 2.4 * sc, rh = (1.3 + q() * 0.6) * sc, x0 = -xo - w / 2, x1 = -xo + w / 2, zz = z0 - q() * 15, y = yg(xo) - 0.3;
           const rf = mixc(RFS[(q() * RFS.length) | 0], HAZE, hz), wl = mixc(WLS[(q() * WLS.length) | 0], HAZE, hz), ym = y + h, yr = ym + rh;
           dq(b, [x0 - 0.3, ym, zz + 0.3], [x1 + 0.3, ym, zz + 0.3], [x1 + 0.3, yr, zz - d / 2], [x0 - 0.3, yr, zz - d / 2], rf);   // 屋根（手前の面）
           dq(b, [x0 - 0.3, yr, zz - d / 2], [x1 + 0.3, yr, zz - d / 2], [x1 + 0.3, ym, zz - d - 0.3], [x0 - 0.3, ym, zz - d - 0.3], rf.map((v) => v * 0.78));   // 屋根（奥の面）
           b.quad([x1, y, zz], [x1, y, zz - d], [x1, ym, zz - d], [x1, ym, zz], WH, wl, MK);   // 道を向く壁
           dq(b, [x0 - 0.3, yr + 0.02, zz - d / 2 + 0.12 * sc], [x1 + 0.3, yr + 0.02, zz - d / 2 + 0.12 * sc], [x1 + 0.3, yr + 0.02, zz - d / 2 - 0.12 * sc], [x0 - 0.3, yr + 0.02, zz - d / 2 - 0.12 * sc], mixc([0.85, 0.66, 0.48], HAZE, hz)); } });   // 棟の光（夕日の当たる線＝屋根の並びが読める）
-      stat.town = (stat.town || 0) + 12; } }
+      stat.town = (stat.town || 0) + 11; } }
   // 遠くの海：道の終わりの高さより 6m 下、道の先 2km
   { const end = T ? T.total : 2000, ze = zOf(end); A.anchored(ze, (b) => { b.quad([-2400, -6, ze + 300], [2400, -6, ze + 300], [2400, -6, ze - 3000], [-2400, -6, ze - 3000], WH, [1.0, 0.70, 0.42], 0.9);   // 夕日の残る金の海
     // 海辺の町（遠景）：低い屋根の群れ。日向の金と影の紫を混ぜる。窓の灯をところどころ

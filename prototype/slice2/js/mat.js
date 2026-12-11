@@ -390,7 +390,7 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   vUv = uv; vC = color.rgb; vE = aE;${TR_ON ? ' tAnc = aAnc;' : ''}
   vec4 w = modelMatrix * vec4(position, 1.0);
 #ifdef TERRAIN_VIEW
-  { float za = tAnc != 0.0 ? w.z + tAnc : w.z, sx = -w.x; if (!(aE > 0.0004 && aE < 0.0006) && za > uViewZ.x && za < uViewZ.y && sx > uViewZ.z && sx < uViewZ.w) { if (tAnc != 0.0) w.y -= 80.0; else if (sx < 5.9 && w.y > 0.03) w.y = -0.6; } }   // 見晴らし台（terrain.js の VIEW_ON の時だけ）：谷側（−x）の据えた形（家・灯籠・幟）はまるごと 80m 下へ、柵は道の下へ。段々（頂点ごとの形）は残す＝見下ろす斜面。aE＝0.0005 の形（見晴らし台の町・縁、stage6.js）は畳まない
+  { float za = tAnc != 0.0 ? w.z + tAnc : w.z, sx = -w.x; if (!(aE > 0.0004 && aE < 0.0006) && za > uViewZ.x && za < uViewZ.y && sx > uViewZ.z && sx < uViewZ.w) { if (tAnc != 0.0) { if (sx > 5.9) w.y -= 80.0; } else if (sx < 5.9 && w.y > 0.03) w.y = -0.6; } }   /* 据えた形は道の外（5.9 より谷側）だけ＝道の幅にかかる石段・擁壁・道の縁の灯籠と幟は畳まない（半分だけ畳むと伸びた板になった） */   // 見晴らし台（terrain.js の VIEW_ON の時だけ）：谷側（−x）の据えた形（家・灯籠・幟）はまるごと 80m 下へ、柵は道の下へ。段々（頂点ごとの形）は残す＝見下ろす斜面。aE＝0.0005 の形（見晴らし台の町・縁、stage6.js）は畳まない
 #endif
 #ifdef TERRAIN_LANE
   { float sx = w.x * uLaneX.z; if (w.z > uLaneZ.x && w.z < uLaneZ.y && sx > uLaneX.x && sx < uLaneX.y && w.y > 0.03) w.y = -0.6; }   // 横の帯の間：谷側の柵（親柱・笠木）を地面の下へ畳む（terrain.js の LANE_ON の時だけ）
