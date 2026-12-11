@@ -64,7 +64,7 @@ export const TYPES = {
   hashigo: { face: 1, name: '梯子', fac: '鳶', rank: '手', role: ['nito', 'teisoku'], kumi: 'k_hashigo', build: [1.06, 1.04, 1.04],
     parts: [['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['ladder', { col: 0xe2d2a8 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
   nawa: { name: '縄', fac: '鳶', rank: '手', role: 'teisoku', kumi: 'k_nawa', build: [1.06, 1.03, 1.06],
-    parts: [['tenugui', { col: 0xe8e4ea, dark: 0xc9c4d2 }], ['ropeRing', { col: 0xe0c77e }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
+    parts: [['tenugui', { col: 0xe8e4ea, dark: 0xc9c4d2 }], ['ropeRing', { col: 0xb5a780, dark: 0x8f8466 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
   wakamatoi: { face: 1, name: '若い纏持ち', fac: '鳶', rank: '頭', role: 'teisoku', kumi: 'k_wakamatoi', build: [1.05, 1.05, 1.04], keepProps: 1,
     parts: [['dou', { col: 0xe8e4ea, bust: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x5b4a9a, r0: 0.05, r1: 0.055, len: 1.9, k: 8 }], ['matoiBack', { col: 0xe8e4ea, pole: 0x3a3028, fringe: 0xf4f1ea }]] },
   // ── 宮守 ──
@@ -396,8 +396,17 @@ const PARTS = {
     for (let i = 0; i < n; i++) ((i % 17) % 2 ? c1 : c0).toArray(cA, i * 3); ring.setAttribute('color', new THREE.BufferAttribute(cA, 3)); ring.translate(x, y1 - 0.12 * s, z); push(ring, null, bn);
   },
   // 縄の輪：肩から斜めに掛けた太い縄の束（胸の骨）
-  ropeRing({ R, s, push }, o) {   /* 統括 2026-12-11：太く、藁の明るい色で、肩から胸の前へ斜めに回す（前からも見える） */
-    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', t = new THREE.TorusGeometry(0.2 * s, 0.045 * s, 6, 20); t.rotateX(Math.PI / 2); t.scale(1.0, 1, 0.82); t.rotateZ(0.62); t.translate(uc.x, uc.y - 0.1 * s, uc.z + 0.01 * s); push(t, o.col, bn);
+  // 縄：二本の細い縒り（螺旋に巻き合う）を、左の肩から右の腰へ 2.2 重に巻いて掛け、余りを腰で垂らす（胸の骨／垂れは腰の骨。統括 2026-12-11：浮き輪に見えない、縄に見える）
+  ropeRing({ R, s, push, weights }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', ca = Math.cos(0.88), sa = Math.sin(0.88), cy = uc.y - 0.07 * s, cz = uc.z + 0.005 * s;
+    const coil = (u) => { const th = u * Math.PI * 2 * 2.2, r = (0.215 + 0.02 * u * 2.2) * s, x = r * Math.cos(th), z = r * 0.82 * Math.sin(th); return V(uc.x + x * ca, cy + x * sa, cz + z); };
+    const strands = (path, rs, tw, bone) => { const N = path.length; for (const ph of [0, Math.PI]) { const rings = [];
+      for (let i = 0; i < N; i++) { const p = path[i], T = path[Math.min(N - 1, i + 1)].clone().sub(path[Math.max(0, i - 1)]).normalize(), nA = V().crossVectors(T, Math.abs(T.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0)).normalize(), nB = V().crossVectors(T, nA), a = ph + i * tw, c = p.clone().addScaledVector(nA, Math.cos(a) * rs).addScaledVector(nB, Math.sin(a) * rs), ring = [];
+        for (let k = 0; k < 3; k++) { const b = k / 3 * Math.PI * 2; ring.push(c.clone().addScaledVector(nA, Math.cos(b) * rs * 1.05).addScaledVector(nB, Math.sin(b) * rs * 1.05)); } rings.push(ring); }
+      push(loft(rings), ph ? o.dark : o.col, bone); } };
+    const P = []; for (let i = 0; i <= 40; i++) P.push(coil(i / 40)); strands(P, 0.017 * s, 1.15, bn);
+    let lo = 0; for (let i = 1; i < P.length; i++) if (P[i].y < P[lo].y) lo = i;   // 輪のいちばん下（右の腰）から余りを垂らす
+    const a = P[lo].clone(), T = []; for (let i = 0; i <= 7; i++) { const t = i / 7; T.push(V(a.x + 0.03 * s * Math.sin(t * 2.4), a.y - t * 0.34 * s, a.z + 0.04 * s * t)); } strands(T, 0.015 * s, 1.15, weights(() => [['hips', 1]]));
   },
   // 子猫の頭巾の角：頭巾の頂に立つ尖り（少し後ろへ反る）
   hoodPeak({ R, s, hd, push }, o) {
