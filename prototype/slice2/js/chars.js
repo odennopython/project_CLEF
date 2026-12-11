@@ -504,7 +504,7 @@ async function makeVRMChar(o, gltf) {
   const g0 = joints.map((j) => j.settings.gravityPower);
   const _wf = V(), _wq = new THREE.Quaternion();
   const wind = RV && RV.still ? () => {} : (t) => { const Wn = window.RIDE.wind, f = Wn && Wn.force ? Wn.force() : null; if (f) { _wf.set(f[0], 0, f[1]).applyQuaternion(parent.getWorldQuaternion(_wq).invert()); } else _wf.set(0, 0, 0);   // 世界の風を乗り物の座標へ（髪も同じ向きへ。docs/93 §7.3 P0-2）
-    const NW = !!nat; joints.forEach((j, i) => { if (NW) { j.settings.gravityDir.set(0.06 * Math.sin(t * 7 + i) + _wf.x * 0.25, -1, 0.32 + _wf.z * 0.15).normalize(); j.settings.gravityPower = g0[i] + 0.06 + 0.04 * Math.sin(t * 5.3 + i * 0.7); return; }   // 素の見た目（長い髪）：下向きを主に、後ろへは弱く（横向きの強い風で房が全部水平へ倒れ、扇・羽箒に開いた。docs/98 R）
+    const NW = !!nat, SU = hero && window.RIDE.spdUi, sw = SU && SU.sway ? SU.sway() : 0; joints.forEach((j, i) => { if (NW) { j.settings.gravityDir.set((0.06 + 0.1 * sw) * Math.sin(t * (7 + 4 * sw) + i) + _wf.x * 0.25, -1, 0.32 + _wf.z * 0.15 + 0.9 * sw).normalize(); j.settings.gravityPower = g0[i] + 0.06 + 0.12 * sw + (0.04 + 0.05 * sw) * Math.sin(t * (5.3 + 3 * sw) + i * 0.7); return; }   // SP（docs/142）：主人公の髪は速さの段（sw 0〜1）で後ろへ強くなびく   // 素の見た目（長い髪）：下向きを主に、後ろへは弱く（横向きの強い風で房が全部水平へ倒れ、扇・羽箒に開いた。docs/98 R）
       j.settings.gravityDir.set(0.12 * Math.sin(t * 7 + i) + _wf.x * 0.5, -0.45, 1 + _wf.z * 0.3).normalize(); j.settings.gravityPower = g0[i] + 0.28 + 0.1 * Math.sin(t * 5.3 + i * 0.7); }); };
   const apply = (dt) => { for (const n in rig.lq) { const nd = H.getNormalizedBoneNode(n); if (nd) setQ(nd, rig.lq[n]); } H.getNormalizedBoneNode('hips').position.set(fl * rig.hipsPos.x, rig.hipsPos.y, fl * rig.hipsPos.z); vrm.update(dt); };
 

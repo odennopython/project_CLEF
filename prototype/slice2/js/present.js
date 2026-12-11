@@ -198,7 +198,7 @@ export function makePresent(o) {
       case 'stomp': { const p = contact(S), mid = local((P.x + E.x) / 2, 0.03, (P.z + E.z) / 2); fx.kaze(p, 80, 4.2, COL.white, COL.hot); fx.flare(p, COL.hot, 0.45, 0.25, 1.2, 1.5); fx.ring(mid, 3.6, COL.hot); cam.kick(1.1); cam.fovPunch(5); FE.impact('white', 1); PR.grindT = 0.34; break; }
       // 解放の技（docs/78 §34）：使った瞬間の光。言葉は無い。回り斬り＝金の流れが横へ、風乗り＝氷の流れが前へ
       case 'mawari': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-(ev.side || 1) * 3, 0.4, 1.5), COL.warm, 10, 1.2, 0.35); cam.fovPunch(4); FE.rays(0.35, 0); break; }
-      case 'kazenori': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 0.6, 5), COL.ice, 16, 1.0, 0.4); cam.fovPunch(7); FE.rays(0.45, 0); break; }
+      case 'kazenori': { const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(0, 0.6, 5), COL.ice, 16, 1.0, 0.4); if (!R.spdOn) cam.fovPunch(7);   /* SP：風乗りは寄らず、speed_ui.js が画角を広げカメラを遅らせる */ FE.rays(0.45, 0); break; }
       case 'cut': if (ev.ward && !ev.big) { e.play('uke'); note('e:uke'); fx.trailTint(fx.COLV ? DULLV : DULL, 0.5, 0.15); PR.after.push(() => { const c = bladeContact(); fx.clang(c.p, { n: 36, power: 1.8, axis: e.chest(V()).sub(hero.chest(V())), big: 3 }); }); cam.kick(0.4); break; }   // 構えの硬い相手（ward）への技でない太刀＝浅い：金の弧を出さず、受けと同じ鈍い色（docs/89 M-5。削れていないことを画で）
       if (KAESHI && ev.ward && ev.big) { const ep = e.chest(V()), el = ride.worldToLocal(ep.clone()), f = S.dirPE();
         { fx.trailTint(COL.gold, 1.2, 0.3, 0.4); fx.splash(el, 12, 1); e.rimT = Math.max(e.rimT, 0.8); fx.streak(el, V(f.x * 3.2, 0.5, -f.z * 3.2), fx.COLV ? COL.amberL : COL.gold, 8, 0.5, 0.3, fx.COLV ? 'amber' : 'gold'); cam.kick(0.6); cam.shakeBy(0.03); FE.kick(0.2, 0.12); }
@@ -424,14 +424,14 @@ export function makePresent(o) {
   }
   // ── 勢い（docs/62 §3、docs/78 §11）：段が上がると世界の流れが速くなる（combat.js が R.speedMul へ）。ここは光と風：昇段の一蹴り、車輪の光の筋（段が高いほど多く長い）、画角（段ごとに +1.3°）──
   R.bus.on('tier', (d) => { if (!d || d.carry) return; const S = Cm.sim(); if (!S) return; const hp = local(S.p.x, 0.03, S.p.z);
-    if (d.up) { fx.boardTrail(hero, COL.warm, 0.7, 1.1); fx.streak(hp, V(0, 0.8, 6), COL.warm, 18, 1.6, 0.5); fx.splash(hp, 14, 1.2); FE.kick(0.22, 0.25); FE.rays(0.6, 0.3); cam.fovPunch(5); hero.rimT = Math.max(hero.rimT, 0.9); PR.tierUpT = 0.5; }
+    if (d.up) { if (!R.spdOn) { fx.boardTrail(hero, COL.warm, 0.7, 1.1); fx.streak(hp, V(0, 0.8, 6), COL.warm, 18, 1.6, 0.5); }   /* SP：暖色は金・琥珀に近い（FX の色の決まり）。速さは speed_ui.js の若竹の筋で */ fx.splash(hp, 14, 1.2); FE.kick(0.22, 0.25); FE.rays(0.6, 0.3); if (!R.spdOn) cam.fovPunch(5);   /* SP：画角は狭めず、speed_ui.js が広げる */ hero.rimT = Math.max(hero.rimT, 0.9); PR.tierUpT = 0.5; }
     else { FE.sat(0.55, 260, 320); cam.shakeBy(0.05); } });
   let fov0 = null;
   function momentumFx(S, rdt) {
     const tier = R.state.tier || 0, spd = R.state.tierSpd || 1; if (fov0 === null) fov0 = K.camFov;
-    if (!cam.ovr) K.camFov += (fov0 + 1.3 * tier - K.camFov) * (1 - Math.exp(-rdt * 2));
+    if (!cam.ovr) K.camFov += (fov0 + (R.spdOn ? 2.0 : 1.3) * tier - K.camFov) * (1 - Math.exp(-rdt * 2));
     if (PR.tierUpT > 0) { PR.tierUpT -= rdt; if (hero.rimT > 0 && PR.tierUpT <= 0) hero.rimT = 0; }
-    if (tier > 0 && S.mode !== 'victory' && S.mode !== 'defeat' && !S.hold) { PR.wheelAcc = (PR.wheelAcc || 0) + rdt * (4 + 9 * tier) * S.scale; while (PR.wheelAcc >= 1) { PR.wheelAcc -= 1; fx.streak(local(S.p.x, 0.03, S.p.z), V(0, 0.15, 3.5 + 2.2 * tier), COL.warm, 1, 0.5, 0.2 + 0.04 * tier); } }
+    if (!R.spdOn && tier > 0 && S.mode !== 'victory' && S.mode !== 'defeat' && !S.hold) { PR.wheelAcc = (PR.wheelAcc || 0) + rdt * (4 + 9 * tier) * S.scale; while (PR.wheelAcc >= 1) { PR.wheelAcc -= 1; fx.streak(local(S.p.x, 0.03, S.p.z), V(0, 0.15, 3.5 + 2.2 * tier), COL.warm, 1, 0.5, 0.2 + 0.04 * tier); } }
   }
   // ── 刃が届いたかの計器（docs/79 §7-5・6）：当たりの時刻 ±2 コマの、刃（握り〜刃先の線分）と相手の体の軸（足元〜頭の線分）の最小距離。斬れた斬り（cut）だけを数える ──
   const _g = V(), _t = V(), _e0 = V(), _e1 = V(), _d1 = V(), _d2 = V(), _r = V();

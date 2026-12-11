@@ -391,7 +391,7 @@ export function makeCam(camera, ride, o = {}) {
       //   主人公は画の外（カメラから見て 27° 横）。戦いが始まったら（stalk・attack）0.5 秒でいつもの画へなじんで戻る
       { const ve = C._e && C._e.root && C._e.root.visible && !C._e.disposed ? C._e.root : null, vh = C._h && C._h.root, am = S0 && ['arrive', 'intro'].includes(S.mode) && !C.grpOn(S0);
         if (S0 && ve && vh && (am || C.arr)) { const Ex = ve.position.x, Ez = -ve.position.z, Hx = vh.position.x, Hz = -vh.position.z, dx = Ex - Hx, dz = Ez - Hz, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
-          if (!C.arr && am && d > 4 && ux * Fx + uz * Fz > 0.5) { C.arr = { sg: (-uz * Hx > 0 ? -1 : 1), w: 1 }; cut = true; if (R.seamOn) C.glideReq = { dur: 0.7 }; C.stat.arriveN = (C.stat.arriveN || 0) + 1; }   // 横は道の中ほどの側
+          if (!C.arr && am && d > 4 && ux * Fx + uz * Fz > 0.5 && !(R.spdUi && R.spdUi.holdCut && R.spdUi.holdCut())) {   /* SP（docs/142）：段が上がる拍の寄りの 0.6 秒は、相手の登場の望遠へ切り替えない */ C.arr = { sg: (-uz * Hx > 0 ? -1 : 1), w: 1 }; cut = true; if (R.seamOn) C.glideReq = { dur: 0.7 }; C.stat.arriveN = (C.stat.arriveN || 0) + 1; }   // 横は道の中ほどの側
           if (C.arr) { if (!am || d < 2.5) C.arr.w -= dt / 0.5; if (C.arr.w <= 0) C.arr = null; else { const sg = C.arr.sg, sx = -uz * sg, sz = ux * sg, ap = [Hx - ux * 2.4 + sx * 1.2, 1.1, Hz - uz * 2.4 + sz * 1.2], al = [Ex, 1.05, Ez];   /* 1.4m 後ろ・0.8m 横では、なびく襟巻きと刀が画の縁に入った（r2_a2 の 16・28・46 秒目） */
             const De = Math.hypot(Ex - ap[0], Ez - ap[2]), af = clamp(2 * Math.atan(1.6 / (0.36 * 2 * De)) / DEG, 12, 54), aw = C.arr.w, ww = aw * aw * (3 - 2 * aw);
             for (let i = 0; i < 3; i++) { tp[i] += (ap[i] - tp[i]) * ww; tl[i] += (al[i] - tl[i]) * ww; } tfov += (af - tfov) * ww; } } } else C.arr = null; C.arrW = C.arr ? C.arr.w : 0; }
