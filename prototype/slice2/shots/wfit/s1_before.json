@@ -1,0 +1,67 @@
+{
+ "stage": 1,
+ "q": "wfit=0",
+ "sets": [
+  3,
+  6,
+  9
+ ],
+ "frames": 727,
+ "group": 283,
+ "withW": 132,
+ "bad": 22,
+ "badPct": 16.7,
+ "between": 8,
+ "betweenPct": 6.1,
+ "minDvis": 2.38,
+ "play": {
+  "frames": 86,
+  "badPct": 25.6,
+  "betweenPct": 9.3,
+  "worst": {
+   "s": 0.445,
+   "set": 3,
+   "gt": 12.851849437126416,
+   "mode": "turn",
+   "w": [
+    {
+     "ph": "fore",
+     "tw": true,
+     "arr": false,
+     "fit": true,
+     "ei": 3,
+     "d": 3.27,
+     "ok": false,
+     "btw": false,
+     "cov": 0.445,
+     "vis": true
+    }
+   ]
+  }
+ },
+ "close": {
+  "frames": 46,
+  "badPct": 0
+ },
+ "worst": {
+  "s": 0.445,
+  "set": 3,
+  "gt": 12.851849437126416,
+  "mode": "turn",
+  "w": [
+   {
+    "ph": "fore",
+    "tw": true,
+    "arr": false,
+    "fit": true,
+    "ei": 3,
+    "d": 3.27,
+    "ok": false,
+    "btw": false,
+    "cov": 0.445,
+    "vis": true
+   }
+  ]
+ },
+ "errs": 0
+}
