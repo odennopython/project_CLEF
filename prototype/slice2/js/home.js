@@ -530,12 +530,14 @@
   }
 
   // ── 二本の指で軽く触れる＝一時停止（誤って押さない：二本目が 0.25 秒以内、どちらも 14px 以内で 0.45 秒以内に離す）。遊びの「はじき」は一本指なので重ならない ──
-  { const P = new Map(); let pair = null;
+  //   時刻は指が触れた・離れた時（e.timeStamp）で測る。処理した時（now()）で測ると、重い時に本線が 0.45 秒詰まっただけで、速く離した指も「長押し」と見なされて止まらなかった（2026-12-11、qa_ui の pause がときどき落ちた原因）。
+  //   timeStamp が無い・基準が違う（5 秒より離れる）時は now() に戻す。
+  { const P = new Map(); let pair = null; const ts = (e) => { const t = e.timeStamp, n = now(); return (t > 0 && Math.abs(n - t) < 5000) ? t : n; };
     const reset = () => { P.clear(); pair = null; };
-    window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; P.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now(), moved: false });
-      if (P.size === 2) { const ts = [...P.values()].map((p) => p.t); pair = Math.abs(ts[0] - ts[1]) < 250 ? { t: now(), ok: true } : null; } else if (P.size > 2) pair = null; }, true);
+    window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; P.set(e.pointerId, { x: e.clientX, y: e.clientY, t: ts(e), moved: false });
+      if (P.size === 2) { const tv = [...P.values()].map((p) => p.t); pair = Math.abs(tv[0] - tv[1]) < 250 ? { t: ts(e), ok: true } : null; } else if (P.size > 2) pair = null; }, true);
     window.addEventListener('pointermove', (e) => { const p = P.get(e.pointerId); if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14 && pair) pair.ok = false; }, true);
-    const up = (e) => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size === 0) { if (pair && pair.ok && now() - pair.t < 450 && R.ui && R.ui.doPause) R.ui.doPause(); pair = null; } };
+    const up = (e) => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size === 0) { if (pair && pair.ok && ts(e) - pair.t < 450 && R.ui && R.ui.doPause) R.ui.doPause(); pair = null; } };
     window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', (e) => { P.delete(e.pointerId); if (!P.size) reset(); }, true);
     window.addEventListener('blur', reset); }
 
