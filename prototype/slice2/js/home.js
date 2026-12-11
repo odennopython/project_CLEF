@@ -123,7 +123,9 @@
   // 殻の中（P2、docs/128 §9）：読み直さず、殻（shell.html の KZShell）に iframe を入れ替えてもらう。最後の画と主人公の後ろ姿を渡す（殻の道の始めの画と主人公）
   const shellK = () => { try { const K = window.parent !== window && window.parent.KZShell; return K && typeof K.leave === 'function' ? K : null; } catch (e) { return null; } };
   H.inShell = () => !!shellK();
-  const leaveTo = (url, sky) => { if (leaving) return; const K = shellK();
+  const leaveTo = (url, sky) => { if (leaving) return;
+    if (R.heroUp && R.heroUp()) { leaving = true; setTimeout(() => { leaving = false; leaveTo(url, sky); }, 360); return; }   // 負けの後：先に主人公を起こし、構えが落ち着いてから移る（写す画・殻の道に倒れた姿を残さない）
+    const K = shellK();
     if (K && typeof R.rideOut === 'function') { leaving = true; const S = SG(), from = S ? (S.ring ? 'ring' : String(S.n)) : null;   // 殻の中（docs/128 §11）：この遊びのまま街を外して海沿いの道を走って出ていく。殻は次を隠して読み、できたら溶かして重ねる
       try { R.rideOut({ to: sky ? String(sky) : (new URL(url, location.href).searchParams.get('stage') || null) }); } catch (e) { console.error('[home] rideOut', e); }
       if (!K.leave({ url: new URL(url, location.href).href, from, to: sky ? String(sky) : null, ride: true })) leaving = false; return; }
