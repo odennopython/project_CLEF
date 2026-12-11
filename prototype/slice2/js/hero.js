@@ -60,7 +60,7 @@
         const x = cv.getContext('2d'); x.scale(dpr, dpr);
         try { W.drawSword(x, eq, CW * 0.7, CH * 0.5, 200, { drawn: 0.42, glow: 0, glint: 0.5 }); } catch (e) { /* 絵が無くても札は出す */ }
         card.appendChild(cv);
-        card.appendChild($('div', 'tx', `<span class="tier">${tier ? tier.name : ''}</span><span class="nm">${eq.name}</span>${togi ? `<span class="tg">${LB('togi', '研ぎ ')}＋${togi}</span>` : ''}${ab ? `<span class="ab">${ab.name}<b>${abv}</b></span>` : ''}`));
+        card.appendChild($('div', 'tx', `<span class="tier">${tier ? tier.name : ''}</span><span class="nm">${eq.name}</span>${togi ? `<span class="tg">${LB('togi', '研ぎ ')}＋${togi}</span>` : ''}${(() => { const a1 = ab ? `<span class="ab">${ab.name}<b>${abv}</b></span>` : '', lf = W.lifeOf && W.lifeOf(eq.id) ? `<span class="ab lf">${LB('life', '')}${W.LIFE.name}<b>${W.LIFE.short}</b></span>` : ''; return lf ? `<span class="abs">${a1}${lf}</span>` : a1; })()}`));   // 段の特典（国宝刀・神器刀）：2 行目に「命 ＋1」
         card.setAttribute('aria-label', eq.name); body.appendChild(card); } };
     draw(); cur = draw;   // 刀を替えた（sword:equip）・研いだ（sword:togi）時に、札を今の装備で描き直す
     return L;

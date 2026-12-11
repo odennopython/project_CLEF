@@ -12,13 +12,16 @@ const SC = {
   forge3: { p: P({ cleared: { 1: 1, 2: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
   forge4: { p: P({ cleared: { 1: 1, 2: 1, 3: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
   forge5: { p: P({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
+  hero_life: { p: P(), m: M(), q: '&sword=kikoku', run: (p) => p.evaluate(() => window.RIDE.heroScreen && window.RIDE.heroScreen.open('home')) },   // 命 ＋1（国宝刀を装備）
+  detail_life: { p: P(), m: M(), q: '&sword=kikoku', run: (p) => p.evaluate(() => window.RIDE.forge.openDetail('kikoku')) },
+  res_cont: { p: P(), m: M(), q: '&stage=1&autostart', run: (p) => p.evaluate(() => { const M = window.RIDE.meta; M.add('tama', 300, 'first'); M.run.cont = 1; M.result('clear', document.getElementById('ui')); }), wait: 160 },   // 復活の札を手に入れた結果の画面
   hero: { p: P(), m: M(), run: (p) => p.evaluate(() => window.RIDE.heroScreen && window.RIDE.heroScreen.open('home')) },
 };
 (async () => { const b = await launch();
   for (const [n, sc] of Object.entries(SC)) { if (ONLY && !ONLY.includes(n)) continue;
     const init = `(() => { try { if (!sessionStorage.getItem('__k')) { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(sc.p)}); localStorage.setItem('kazekiri.meta.v1', ${JSON.stringify(sc.m)}); sessionStorage.setItem('__k','1'); } } catch (e) {} })()`;
-    const { p, errs } = await open(b, 390, 844, 2, 'q=low', { init }); const tick = (k) => p.evaluate((k) => { const L = window.__slice; for (let i = 0; i < k; i++) L.tick(1 / 60, i === k - 1); }, k);
+    const { p, errs } = await open(b, 390, 844, 2, 'q=low' + (sc.q || ''), { init }); const tick = (k) => p.evaluate((k) => { const L = window.__slice; for (let i = 0; i < k; i++) L.tick(1 / 60, i === k - 1); }, k);
     await tick(8); if (sc.reset) await p.evaluate(() => { window.RIDE.swords.reset(); window.RIDE.home.refresh(); }); await p.waitForTimeout(1000);
-    await sc.run(p); for (let i = 0; i < 40; i++) { await tick(2); await p.waitForTimeout(30); }
+    await sc.run(p); for (let i = 0; i < (sc.wait || 40); i++) { await tick(2); await p.waitForTimeout(30); }
     await p.screenshot({ path: path.join(OUT, `${TAG}_${n}.jpg`), type: 'jpeg', quality: 84 }); console.log(n, 'errs=' + errs.length); await p.close(); }
   await b.close(); })();
