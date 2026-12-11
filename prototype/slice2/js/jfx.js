@@ -69,10 +69,10 @@ export function makeJfx(o) {
       seg(ax + dx * len * s0 + (ux * Math.cos(a0) + vx * Math.sin(a0)) * r0, ay + dy * len * s0 + (uy * Math.cos(a0) + vy * Math.sin(a0)) * r0, az + dz * len * s0 + (uz * Math.cos(a0) + vz * Math.sin(a0)) * r0,
         ax + dx * len * s1 + (ux * Math.cos(a1) + vx * Math.sin(a1)) * r1, ay + dy * len * s1 + (uy * Math.cos(a1) + vy * Math.sin(a1)) * r1, az + dz * len * s1 + (uz * Math.cos(a1) + vz * Math.sin(a1)) * r1,
         tt, life * 0.85, dx * 2.0, dy * 2.0, dz * 2.0, 0, WC[0] * k * 0.7, WC[1] * k * 0.7, WC[2] * k * 0.7, w * 0.6); } };
-  // 砂と葉：路面の上を、風の向きへ吹き飛ぶ（粒は fx2 の put を借りる）
+  // 砂と葉：路面の上を、風の向きへ吹き飛ぶ（粒は fx2 の put を借りる）。葉は大きさを負で渡す＝fx2 が露光の尾を引かない（尾があると近くの速い葉が緑の長い線に見えた。統括 2026-12-11）
   const _q = new THREE.Vector3();
   const debris = (x, y, z, dx, dz, n, sp) => { for (let i = 0; i < n; i++) { const leaf = Math.random() < 0.45, s = sp * rnd(0.5, 1.2); _q.set(x + rnd(-0.4, 0.4), y + rnd(0.02, 0.15), z + rnd(-0.4, 0.4));
-    if (leaf) put(_q, dx * s + rnd(-0.6, 0.6), rnd(1.0, 2.4), dz * s + rnd(-0.6, 0.6), rnd(0.5, 0.8), 0.9, 1.1, 0.3, rnd(0.024, 0.034)); else put(_q, dx * s + rnd(-0.4, 0.4), rnd(0.4, 1.4), dz * s + rnd(-0.4, 0.4), rnd(0.35, 0.6), 0.9, 0.78, 0.55, rnd(0.005, 0.009)); } };
+    if (leaf) put(_q, dx * s + rnd(-0.6, 0.6), rnd(1.0, 2.4), dz * s + rnd(-0.6, 0.6), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.024, 0.034)); else put(_q, dx * s + rnd(-0.4, 0.4), rnd(0.4, 1.4), dz * s + rnd(-0.4, 0.4), rnd(0.35, 0.6), 0.9, 0.78, 0.55, rnd(0.005, 0.009)); } };
   const embers = (x, y, z, n, sp) => { for (let i = 0; i < n; i++) { _q.set(x + rnd(-0.1, 0.1), y + rnd(-0.1, 0.1), z + rnd(-0.1, 0.1)); const hot = rnd(0.7, 1.3);
     put(_q, rnd(-1, 1) * sp, rnd(0.8, 2.6) * sp * 0.6, rnd(-1, 1) * sp, rnd(0.45, 0.9), 1.7 * hot, 0.42 * hot, 0.05 * hot, rnd(0.005, 0.009)); } };   // 紅〜橙（黄色の火花と色で分ける）
 
@@ -147,7 +147,7 @@ export function makeJfx(o) {
       for (let i = 0; i < (pf ? 9 : 7); i++) { const a = rnd(-1.1, 1.1) + (Math.random() < 0.25 ? Math.PI : 0), ca = Math.cos(a), sa = Math.sin(a), rx = bx * ca - bz * sa, rz = bx * sa + bz * ca, ry = rnd(-0.25, 0.35), rl = Math.hypot(rx, ry, rz);   // 接点から放射に抜ける短い突風の筋
         streaks(x + rx / rl * 0.12, y + ry / rl * 0.12, z + rz / rl * 0.12, rx / rl, ry / rl, rz / rl, 1, rnd(0.6, 1.1) * k, 0, clock, 0.09, rnd(2.0, 3.2), (wet ? 1.5 : 2.0) * k); }
       for (let i = 0; i < (pf ? 26 : 18); i++) { const leaf = Math.random() < 0.35, sp = rnd(3, 8); _q.set(x + rnd(-0.08, 0.08), y + rnd(-0.08, 0.08), z + rnd(-0.08, 0.08));
-        if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, rnd(0.005, 0.009)); }
+        if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, rnd(0.005, 0.009)); }
       if (SW) SND.wind(0.55 * k, 0.36); } };
   J.kill = (attr, a, b) => { if (!attr) return; storm.on = true; storm.attr = attr; storm.a.copy(a); storm.b.copy(b); storm.until = clock + (attr === 'thunder' ? 0.42 : 0.3); storm.nx = 0; J.stat.kill++;
     if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); tube(a, b, 48, 2.4);   // 風の筒
