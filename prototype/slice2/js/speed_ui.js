@@ -40,13 +40,15 @@
     const L = window.__slice; if (!L) return; const st = R.state || {};
     const ts = clamp(((st.tierSpd || 1) - 1) / 0.92, 0, 1); swayV = ts;
     if (L.U && L.U.uSpdBlur) L.U.uSpdBlur.value = 0.05 * ts;   // 寄った地面の粒を 4 点でならす幅（m）。段 4 で 0.15m の流れ
+    const nt = L.night, ru = nt && nt.on && nt.rain && nt.rain.material.uniforms.uRideV;   // 雨の傾き（統括 2026-12-11）：雨粒は主人公との相対の速さで前から斜めに来る。段 1 はほぼ縦、段 4 は大きく寝る（本当の進む向きに沿う）
+    if (ru) { const v = (R.roll && R.roll.v) || 0; ru.value += (v * (0.15 + 3.2 * ts) - ru.value) * 0.15; }
   }
   // sk_speed.js が毎コマ呼ぶ（cam.js の後）：画角（度）とカメラの遅れ（m、負＝寄る）。ここで筋も進める
   let dolly = 0;
   const ext = (rdt, md, k) => { try { pre(); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
     let fov = 0, lag = 0, fm = null, mute = 0, fit = 0;
     for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt; if (p.t >= p.dur) { imp.splice(i, 1); continue; }
-      const hold = p.fit ? 0.6 : 0, e = p.t < p.up ? p.t / p.up : p.t < p.up + hold ? 1 : Math.pow(1 - (p.t - p.up - hold) / (p.dur - p.up - hold), 2); fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
+      const hold = p.fit ? 0.6 : 0, uu = (p.t - p.up - hold) / (p.dur - p.up - hold), e = p.t < p.up ? (p.fit ? p.t / p.up * (p.t / p.up) * (3 - 2 * p.t / p.up) : p.t / p.up) : p.t < p.up + hold ? 1 : p.fit ? 1 - uu * uu * (3 - 2 * uu) : Math.pow(1 - uu, 2);   // 寄りの入りと戻りはなめらかに（戻りの始めで速さが 0 から急に最大になり、カメラが折れた） fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
       if (p.fit) { if (fm === null) fm = fitMax(); fit = Math.max(fit, Math.min(-p.lag, fm) * e); mute = Math.max(mute, p.t < p.dur * 0.8 ? 1 : (p.dur - p.t) / (p.dur * 0.2)); } else lag += p.lag * e; }
     dolly += ((fit * Math.max(k, 0.5)) - dolly) * (1 - Math.exp(-rdt / 0.12));   // 寄る量をならす
     let off = null; const L = window.__slice; if (dolly > 0.01 && L && L.camera && L.hero) { const T = L.THREE, cp = L.camera.getWorldPosition(new T.Vector3()), hc = L.hero.root.getWorldPosition(new T.Vector3()); hc.y += 0.9 * (L.hero.s || 1); const u = hc.sub(cp).normalize().multiplyScalar(dolly); off = [u.x, u.y, u.z]; }
