@@ -31,7 +31,7 @@
   const convJ = () => { if (JP) return 0; try { const S = R.swords, P = S && S.state && S.state(); if (!P || !(P.tJ > 0)) return 0; const n = P.tJ; P.tK += n; P.tJ = 0; S.save(); return n; } catch (e) { return 0; } };
   const CONVJ = convJ();
   const tierOpen = (t) => RULE.open[t] === 0 || cleared(RULE.open[t]);
-  const forgeOpen = () => cleared(RULE.forgeOpen);
+  const forgeOpen = () => !!R.devAll || ((R.query || new URLSearchParams(location.search)).has('dev') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } })()) || cleared(RULE.forgeOpen);   // 開発者モードは最初から開く（home.js の DEVALL）
   const rates = () => { const r = RULE.rate.slice(); for (let t = 1; t < 5; t++) if (!tierOpen(t)) { r[0] += r[t]; r[t] = 0; } return r.map((p) => Math.round(p * 100) / 100); };
   const guardTier = () => (tierOpen(2) ? 2 : 1);   // 十振りの保証の段
   const leftK = (P) => RULE.cardK - (P.cK % RULE.cardK), leftJ = (P) => (JP ? RULE.cardJ - (P.cJ % RULE.cardJ) : Infinity);

@@ -345,7 +345,7 @@
   //   定義の無い番号は飛ばす（ステージ 6・7 の定義が来るまでは前の 1〜5 と同じ）。?order=0 で前の 1〜5 の順（6・7 は ?stage=6/7 でだけ入れる）。終幕は順の最後（5）
   const ORDER = Q.get('order') === '0' ? [1, 2, 3, 4, 5] : [1, 6, 2, 3, 7, 4, 5];
   //   作りかけ（統括 2026-12-10）：DEFS[n].ready === false のステージは遊ぶ順に出さない（地図・次・番号に出ない）。?stage=n では入れる。?ready=all で順にも出す（確かめ用）
-  const READY_ALL = Q.get('ready') === 'all';
+  const READY_ALL = Q.get('ready') === 'all' || Q.has('dev') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } })();   // 開発者モード（home.js の DEVALL）は作りかけの 6・7 も順に出す
   S.order = () => ORDER.filter((n) => DEFS[n] && (DEFS[n].ready !== false || READY_ALL));
   S.pos = (n) => { const i = S.order().indexOf(+n); return i < 0 ? +n : i + 1; };   // 画面の「ステージ ◯」（順の位置。表に無い番号はその番号）
   S.after = (n) => { const o = S.order(), i = o.indexOf(+n); if (i >= 0) return i + 1 < o.length ? o[i + 1] : null;   // 次に遊ぶステージ（最後なら null）

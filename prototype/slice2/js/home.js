@@ -109,8 +109,10 @@
   const cpsOf = (n) => { const d = defOf(n); return (d && d.restart) || [0]; };
   // 途中の区切り（「◯戦目から」）は ?rl=0 の時だけ（docs/134：負けたらステージの 1 戦目から）。区切りの印・節・選ぶ札は、RL の時は作らない
   const CPON = () => { const S = SG(); return !(S && S.rl); }, cpsShown = (n) => (CPON() ? cpsOf(n) : []);
-  const reachedCps = (n) => { const S = SG(); if (!S) return [0]; const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
-  const unlocked = (n) => { const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); const pv = S.before ? S.before(n) : n - 1; return n === 1 || S.cleared(n) || (pv != null && S.cleared(pv)) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!S.before && !defOf(n - 1) && unlocked(n - 1)); };   // 前のステージ＝遊ぶ順の表の一つ前（docs/137 §5.0）
+  // 開発者モード（オーナー 2026-12-11「テストプレイは開発者モードでどのステージでも遊べるように」）：?dev か、操作盤の「全部開く」を入れた端末では、全ステージ・環・全入口を開く。保存の進み（クリア）は変えない
+  const DEVALL = R.devAll = (Q.has('dev') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } })());
+  const reachedCps = (n) => { const S = SG(); if (!S) return [0]; if (DEVALL) return cpsOf(n); const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
+  const unlocked = (n) => { if (DEVALL) return true; const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); const pv = S.before ? S.before(n) : n - 1; return n === 1 || S.cleared(n) || (pv != null && S.cleared(pv)) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!S.before && !defOf(n - 1) && unlocked(n - 1)); };   // 前のステージ＝遊ぶ順の表の一つ前（docs/137 §5.0）
   const progressAny = () => { const S = SG(); if (!S) return false; const p = S.progress; return Object.keys(p.cleared).length > 0 || Object.values(p.st).some((s) => s && s.tries); };
   // 行き先の URL（ステージは世界ごと読み直す。画質など手で付けた値は残す）
   const urlFor = (n, cp) => { const p = new URLSearchParams(); if (n === 'ring') p.set('ring', '1'); else p.set('stage', String(n)); if (cp) p.set('cp', String(cp)); p.set('card', '1');
@@ -176,7 +178,7 @@
     dojo: () => { const S = SG(); if (!S) return true; return S.cleared(1) || Object.values(S.progress.st).some((x) => x && x.deaths > 0); },
     stage: () => { const S = SG(); return !S || Object.keys(S.progress.cleared).length > 0; },
   };
-  if (Q.has('allent')) for (const k of Object.keys(GATE)) GATE[k] = () => true;   // 確かめ用：段階を外す
+  if (Q.has('allent') || DEVALL) for (const k of Object.keys(GATE)) GATE[k] = () => true;   // 確かめ用：段階を外す
   const EKEY = 'kazekiri.ent.v1';   // { id: 1＝現れた（まだ開いていない）・2＝開いた }
   const entSeen = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(EKEY) || 'null'); } catch (e) { /* */ } return o && typeof o === 'object' ? o : null; })() || {};
   const entSave = () => { try { localStorage.setItem(EKEY, JSON.stringify(entSeen)); } catch (e) { /* 覚えられなくても進む */ } };

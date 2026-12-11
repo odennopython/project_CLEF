@@ -101,7 +101,7 @@
     refs.stat = el('pre'); root.appendChild(refs.stat);
     // 1. 開始位置
     sec('1 開始位置（読み直して、その組から）');
-    const r1 = line(); r1.appendChild(el('span', 'lb', 'ステージ')); refs.rStage = r1; seg(r1, [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], ['ring', '環']], () => st.stage, (v) => { st.stage = v; st.set = clamp(st.set, 1, 11); syncSel(); });
+    const r1 = line(); r1.appendChild(el('span', 'lb', 'ステージ')); refs.rStage = r1; seg(r1, [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7'], ['ring', '環']], () => st.stage, (v) => { st.stage = v; st.set = clamp(st.set, 1, 11); syncSel(); });
     refs.rSet = line('grid'); refs.setBs = []; for (let k = 1; k <= 11; k++) { const b = el('button', 'b', k === 11 ? 'ボス' : String(k), () => { st.set = k; st.foe = Math.min(st.foe, nFoes()); syncSel(); }); refs.setBs.push(b); refs.rSet.appendChild(b); }
     refs.rLayer = line(); refs.rLayer.appendChild(el('span', 'lb', '層')); refs.layerV = el('span', 'lb', '1'); refs.layerV.style.width = '40px'; refs.layerV.style.textAlign = 'center';
     refs.rLayer.appendChild(el('button', 'b', '−', () => { st.layer = clamp(st.layer - 1, 1, 30); syncSel(); })); refs.rLayer.appendChild(refs.layerV); refs.rLayer.appendChild(el('button', 'b', '＋', () => { st.layer = clamp(st.layer + 1, 1, 30); syncSel(); }));
@@ -109,7 +109,7 @@
     refs.rFoe = line(); refs.rFoe.appendChild(el('span', 'lb', '何人目')); refs.foeBs = [1, 2].map((k) => { const b = el('button', 'b', k + ' 人目', () => { st.foe = k; syncSel(); }); refs.rFoe.appendChild(b); return b; });
     refs.sel = el('div', 'info'); root.appendChild(refs.sel);
     const r1o = line(); const tg = (label, get, set) => { const b = el('button', 'b' + (get() ? ' on' : ''), label, () => { set(!get()); b.classList.toggle('on', get()); }); r1o.appendChild(b); return b; };
-    tg('進行を保存しない', () => st.opt.nosave, (v) => { st.opt.nosave = v; }); tg('負けたら開始位置へ', () => st.opt.cp, (v) => { st.opt.cp = v; });
+    tg('進行を保存しない', () => st.opt.nosave, (v) => { st.opt.nosave = v; }); tg('全ステージを開く（この端末で覚える）', () => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } }, (v) => { try { if (v) localStorage.setItem('kazekiri.devall', '1'); else localStorage.removeItem('kazekiri.devall'); } catch (e) { /* */ } }); tg('負けたら開始位置へ', () => st.opt.cp, (v) => { st.opt.cp = v; });
     refs.go = el('button', 'b go', 'ここから', () => { try { location.replace(url()); } catch (e) { pushLog('E', ['開始に失敗', e]); } }); refs.go.style.width = '100%'; refs.go.style.flex = 'none'; line().appendChild(refs.go);
     refs.url = el('pre'); root.appendChild(refs.url);
     // 2. 技・教え
