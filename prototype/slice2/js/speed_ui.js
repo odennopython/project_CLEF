@@ -22,7 +22,7 @@
   const PITCH = [1, 1, 1.122, 1.26, 1.498];   // 上がった先の段 → 昇段の音の速さ（=音の高さ）
   const C = { ink: '24,17,46', paper: '255,248,238', wind: '159,227,168', windHi: '214,250,218', beni: '236,91,69', show: 1.6 };
   const NS = [0, 22, 28, 34, 40];   // 段 1 から目に入る量（統括 ④）。段 4 は上限   // 段ごとの筋の本数
-  let tier = 0, momV = 0, holdT = 0, a = 0, swayV = 0;
+  let tier = 0, momV = 0, holdT = 0, a = 0, swayV = 0, quietT = 0, quietK = 1;
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
   // ── 出来事 ──
   const imp = [];   // カメラの足し：{ t, fov, lag, up（立ち上がり秒）, dur }（lag が負＝寄る）
@@ -37,6 +37,7 @@
         try { if (R.audio && R.audio.play) R.audio.play('tier_up', { rate: PITCH[v] || 1, vary: false, offset: 0.58 }); } catch (e) { /* 無音でも進む */ } }   // 昇段の音：前の逆再生の 0.58 秒を飛ばし、きらーんの山をこの拍に置く
       else { SU.pop.push({ i: prev - 1, t: 0, kind: 'down' }); kick(-3, 0, 0.06, 0.45); }
       tier = v; if (SU.log.length < 100) SU.log.push({ v, up: !!d.up, rt: +(R.time && R.time.real || 0).toFixed(2) }); });
+    R.bus.on('k', (e) => { if (e && /^(cut|issen|kuzushi|iaigiri|parry|perfect|hit|deflected)$/.test(e.type)) quietT = 0.6; });   // 斬り・弾きなどの後の 0.6 秒は縁の筋を薄く（刃の光が主役。隠れ率の線を越えている所へ足さない。統括）
     R.bus.on('skill', (d) => { if (d && d.name === 'kazenori') kick(9, 0.8, 0.08, 0.75); });
     return true; };
   if (!on()) { const iv = setInterval(() => { if (on()) clearInterval(iv); }, 20); }
@@ -62,6 +63,7 @@
     if (L.U && L.U.uSpdBlur) L.U.uSpdBlur.value = 0.04 * ts;   // 寄った地面の粒を 4 点でならす幅（m）。段 4 で 0.12m の流れ
     const live = !!S && (st.phase === 'duel' || st.phase === 'intro') && !st.paused && !(cam && cam.cine) && S.mode !== 'defeat';
     gvis = live ? Math.min(1, gvis + rdt / 0.3) : Math.max(0, gvis - rdt / 0.15);
+    quietT = Math.max(0, quietT - rdt); quietK = quietT > 0 ? Math.max(0.2, quietK - rdt / 0.05) : Math.min(1, quietK + rdt / 0.2);   // 0.05 秒で 0.2 へ、明けて 0.2 秒で戻す
     const v = R.roll && isFinite(R.roll.v) ? R.roll.v : 0, hp = L.hero.root.getWorldPosition(V3), cp = L.camera.getWorldPosition(V4);
     const en = L.enemy && L.enemy.root && L.enemy.root.visible ? L.enemy.root.getWorldPosition(V5) : null;
     const NIGHT = nightSt(); mesh.material.uniforms.uCol.value.set(NIGHT ? '#c6f7cf' : '#9fe3a8'); const want = live ? (NIGHT ? NSN : NS)[clamp(tier, 0, 4)] : 0; let n = 0; for (const p of P) if (p.on && !p.burst) n++;
@@ -98,7 +100,7 @@
       if (p.cz < 2.2 || Math.abs(nx) > 1.15 || Math.abs(ny) > 1.15 || (want < n && Math.abs(nx) > 0.95)) { p.on = false; n--; hide(b); continue; }   // 手前・画の外へ抜けた。減らす時は縁を出かかった物から
       const RAIN = rainSt(), len = RAIN ? clamp(v * 0.06 * (1 + 0.15 * tier), 0.5, 1.1) : clamp(v * 0.11 * (1 + 0.3 * tier), 0.6, 4), fx2 = p.cx / ((p.cz + len) * tX), fy2 = p.cy / ((p.cz + len) * tY);
       if (inBox(nx, ny) || inBox(fx2, fy2) || inBox((nx + fx2) / 2, (ny + fy2) / 2)) { p.on = false; n--; hide(b); continue; }   // 人物の箱に掛かったら消す
-      const al = (tier <= 2 && nightSt() ? 1 : tier <= 1 ? 0.9 : 0.75) * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
+      const al = (tier <= 2 && nightSt() ? 1 : tier <= 1 ? 0.9 : 0.75) * clamp(p.age / 0.12, 0, 1) * clamp((p.cz - 2.2) / 1.5, 0, 1) * clamp((Math.abs(nx) - 0.45) / 0.1, 0, 1) * gvis * quietK;   // 画の中ほど（|x|<0.45＝二人・刃・接点）には入れない
       const rl = Math.hypot(p.cx, p.cy) || 1, w = (RAIN ? 0.045 : 0.024) * clamp(p.cz / 6, 0.7, 2), ux = p.cy / rl * w, uy = -p.cx / rl * w;   // 幅：消点から外への向きに直交
       put(b, 0, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -p.cz)), al, -1); put(b, 1, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -p.cz)), al, 1);
       put(b, 2, L.camera.localToWorld(V6.set(p.cx - ux, p.cy - uy, -(p.cz + len))), 0, -1); put(b, 3, L.camera.localToWorld(V6.set(p.cx + ux, p.cy + uy, -(p.cz + len))), 0, 1);
