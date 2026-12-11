@@ -53,7 +53,7 @@
    "edge": 0,
    "info": [
     100,
-    80533
+    80529
    ],
    "sfx": "",
    "arms": {}
@@ -66,8 +66,8 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    100,
-    80525
+    101,
+    80527
    ],
    "sfx": "",
    "arms": {}
@@ -80,8 +80,8 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    99,
-    80533
+    100,
+    80535
    ],
    "sfx": "",
    "arms": {}
@@ -108,8 +108,8 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    101,
-    84336
+    102,
+    84338
    ],
    "sfx": "",
    "arms": {}
@@ -183,7 +183,7 @@
    "edge": 0,
    "info": [
     108,
-    82989
+    82985
    ],
    "sfx": "",
    "arms": {
@@ -215,7 +215,7 @@
    "edge": 0,
    "info": [
     103,
-    87721
+    87713
    ],
    "sfx": "",
    "arms": {
@@ -231,7 +231,7 @@
    "edge": 0,
    "info": [
     104,
-    88132
+    88116
    ],
    "sfx": "",
    "arms": {
@@ -247,7 +247,7 @@
    "edge": 0,
    "info": [
     104,
-    88108
+    88112
    ],
    "sfx": "",
    "arms": {
@@ -255,7 +255,5 @@
    }
   }
  ],
- "errs": [
-  "warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed."
- ]
+ "errs": []
 }

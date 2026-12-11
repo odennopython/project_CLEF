@@ -119,8 +119,8 @@ export function makeArms(o) {
       // 鯉口の光（遊びの距離では刃の縁の光だけでは小さすぎた＝撮って確かめた）：柄と鯉口の所（右手）に暖の光の玉が膨らみ、周りの路面と体を照らす。静止の間は無い
       const g = glow(); if (k > 0.01 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.grip(_t); g.position.copy(L(w.clone())); const sz = 0.25 + 0.75 * k; g.scale.set(sz, sz, sz); g.material.opacity = Math.min(1, 0.25 + 0.75 * k); g.visible = true; if (fx && fx.lightAt) fx.lightAt(w, COL.warm, 0.12 + 0.5 * k, 0.05, 1); } else g.visible = false; }
     else if (e && e.role === 'kunai' && !e.disposed && a && /^kunai[3]?$/.test(a.name) && S.mode === 'attack' && !a.resolved) {   // 投げ物（docs/140 §13.5）：手首を返すたびに刃が一瞬光る＝光の数が投げる数（二投は 2 回、扇の三本は 3 本が一度に＝1 回の大きな光）
-      const t1 = a.T - a.S, u = (S.gt - a.t0) / Math.max(0.05, t1 - a.t0), at = a.name === 'kunai3' ? [0.62] : [0.42, 0.68], k = Math.max(0, ...at.map((x) => 1 - Math.abs(u - x) / 0.07)), g = glow();
-      if (k > 0.01 && S.gt < t1 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.tip(_t); g.position.copy(L(w.clone())); const sz = (a.name === 'kunai3' ? 0.7 : 0.45) * k; g.scale.set(sz, sz, sz); g.material.opacity = k; g.visible = true; } else g.visible = false;
+      const t1 = a.T - a.S, u = (S.gt - a.t0) / Math.max(0.05, t1 - a.t0), at = a.name === 'kunai3' ? [0.62] : [0.42, 0.68], k = Math.max(0, ...at.map((x) => 1 - Math.abs(u - x) / 0.1)), g = glow();
+      if (k > 0.01 && S.gt < t1 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.tip(_t); g.position.copy(L(w.clone())); const sz = (a.name === 'kunai3' ? 1.0 : 0.8) * k; g.scale.set(sz, sz, sz); g.material.opacity = k; g.visible = true; } else g.visible = false;
       if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
     else { if (GL) GL.visible = false; if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
     kusariTick(S, e, rdt);
