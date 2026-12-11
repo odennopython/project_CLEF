@@ -41,7 +41,7 @@ function makeOcc() {
 }
 
 // ステージ1の構図：視線の高さ +m・画角 +°・カメラの高さ +m（?nc=視線,画角,高さ で確かめ用に上書き）
-const LANE_LK = (() => { try { const q = window.RIDE.query; return q && q.has('lanelk') ? +q.get('lanelk') : 0.6; } catch (e) { return 0.6; } })();   // 横の帯の見る先の寄せ（0〜1、terrain の lane の時だけ）
+const LANE_LK = (() => { try { const q = window.RIDE.query; return q && q.has('lanelk') ? +q.get('lanelk') : 0.6; } catch (e) { return 0.6; } })(), LANE_SX = (() => { try { const q = window.RIDE.query; return q && q.has('lanesx') ? +q.get('lanesx') : 0.6; } catch (e) { return 0.6; } })();   // 横の帯の見る先の寄せ（0〜1、terrain の lane の時だけ）
 const NOON_CAM = (() => { const d = { look: 1.1, fov: 6.0, h: -0.3, back: 1.8 }; try { const q = window.RIDE.query; if (q && q.has('nc')) { const a = q.get('nc').split(',').map(Number); d.look = a[0]; d.fov = a[1]; d.h = a[2]; if (isFinite(a[3])) d.back = a[3]; } } catch (e) {} return d; })();
 // 戦いの既定の画（3 巡目、docs/100 §1.3）の値：視線の横の角 th°（道の向きから）・見下ろし pitch°・画角 fov°・主人公の身長 hT（?cam3=th,pitch,fov,hT で確かめ用に上書き）
 const YV = (() => { const d = { hy0: 1.0, yBot: 0.97, fov: 34, th: 3, gk: 1, gMax: 60, hT: 0.24, pitch: 17, dMax: 14 }; try { const q = window.RIDE.query; if (q && q.get('yv') === 'off') Object.assign(d, { off: 1, gk: 0.9, gMax: 44 }); else if (q && q.has('yv')) { const a = q.get('yv').split(',').map(Number); Object.keys(d).forEach((k, i) => { if (isFinite(a[i])) d[k] = a[i]; }); } } catch (e) {} return d; })();   // 弓の番の間の画（docs/78 §63.5・§64）。?yv=hy0,yBot,fov,th,gk,gMax,hT,pitch,dMax で試す・?yv=off で前の画
@@ -506,7 +506,7 @@ export function makeCam(camera, ride, o = {}) {
       const CL = (TR.def && TR.def.camLook) || null;   /* ステージの構図（S6：見る先を上げて、地平と海を画の上 1/3 に入れる。統括 2026-12-10） */
       camera.position.y += lagY - land + (CL ? CL.lift || 0 : 0); tmp.y += (CL ? g.ahead * (CL.ahead != null ? CL.ahead : 1) + (CL.up || 0) : g.ahead) + lagY * 0.5;
       if (TR.laneAt) { const ln = TR.laneAt(rz), Sx = R.combat && R.combat.sim ? R.combat.sim() : null, E = Sx && Sx.e, want = ln && E && E.x * ln.side > ln.edge - 0.6 ? (C.cine ? 0.6 : 1) : 0;   // 横の帯（?lane=1、統括 2026-12-11）：相手が水路の側に居る間は、見る先を相手の横の位置へ寄せる（全身と得物を画の端から 15% 内へ）
-        g.ln = (g.ln || 0) + (want - (g.ln || 0)) * (1 - Math.exp(-rdt * 3)); if (g.ln > 1e-3) { tmp.x += (E.x - tmp.x) * LANE_LK * g.ln; tmp.y -= 0.8 * g.ln; camera.position.z += 1.8 * g.ln; camera.position.y += 0.7 * g.ln; camera.position.x += (E.x - camera.position.x) * 0.15 * g.ln; } }   /* 見る先は二人の間（主人公も画に残す）、カメラを 1.8m 引き 0.7m 上げる（二人の全身と得物が入る） */
+        g.ln = (g.ln || 0) + (want - (g.ln || 0)) * (1 - Math.exp(-rdt * 3)); if (g.ln > 1e-3) { const Px = Sx.p.x; tmp.x += (E.x - tmp.x) * LANE_LK * g.ln; tmp.y -= 0.5 * g.ln; camera.position.x += (Px - E.x) * LANE_SX * g.ln; } }   /* 見る先は二人の間、カメラは水路と反対の側へ寄せる（主人公と相手が画の奥行きに並ぶ＝縦長の画に二人の全身と得物が入る） */
       const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
     camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）
