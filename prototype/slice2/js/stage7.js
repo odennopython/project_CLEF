@@ -252,6 +252,7 @@ function attachStage7(root, mats, WH, GL) {
   attachSteps(root, mats, WH, GL);
   attachLedges(root, mats, WH, GL);
   attachRidge(root, mats, WH, GL);
+  attachLane(root, mats, WH, GL);
 }
 
 // ───────────────────────── 段（上の屋根へ跳び上がる所）の据え物：上の家の端の壁（docs/137 ST7 §15）─────────────────────────
@@ -306,6 +307,36 @@ function attachRidge(root, mats, WH, GL) {
   if (T.onAnchor) T.onAnchor.push((d) => { m.position.z = T.zs0 + d; });
 }
 
+// ───────────────────────── 並走の高い屋根（組 6：相手が一段上を走る。docs/137 ST7 §26）─────────────────────────
+// 表の lanes（{ fight, side, x, w, dy }）の帯に沿って、道の脇に一段高い屋根（二階の屋根の軒）を並べる。帯は戦いが長引くと伸びる（stretchAll）ので、
+//   形は帯の始まりから 5m ごとの同じ形の区切りで、帯の終わり＋300m まで作り、毎コマ「帯の終わり＋伸び E」までだけ描く（drawRange）。位置は T.zs に付ける（伸び E では動かない＝足元は滑らない）
+const LANE = { mesh: null, list: [] };
+function attachLane(root, mats, WH, GL) {
+  const T = R.terrain; if (!T || !T.on || !T.def || !(T.def.lanes || []).length || Q.get('lane7') === '0') return;
+  const { b, push, bx, mesh } = quadBuf(WH, GL), PC = 5, ROOF = ROOF_COL.TILE, RIB = ROOF_COL.TILE2, WALL = [0.12, 0.10, 0.085], LIT = [1.0, 0.62, 0.32];
+  for (const l of T.def.lanes) { const bd = T.bands[l.fight]; if (!bd) continue; const sg = l.side, xa = sg * l.x, xb = sg * (l.x + l.w), X0 = Math.min(xa, xb), X1 = Math.max(xa, xb), dy = l.dy, NR = Math.max(2, Math.round(l.w / 0.35)), CW = l.w / NR;
+    const i0 = b.i.length; let n = 0;
+    for (let s0 = bd.a; s0 < bd.b + 300; s0 += PC, n++) { const z1 = -s0, z0 = -(s0 + PC);
+      push([X0, dy - 0.03, z1], [X1, dy - 0.03, z1], [X1, dy - 0.03, z0], [X0, dy - 0.03, z0], vary(ROOF, 0.4));   // 平瓦の地
+      for (let c = 0; c < NR; c++) { const xc = X0 + (c + 0.5) * CW, rw = CW * 0.3, col = vary(RIB, 0.95 + 0.1 * ((c + n) % 3) / 2);   // 丸瓦の列（進む向き）
+        push([xc - rw * 0.5, dy + 0.02, z1], [xc + rw * 0.5, dy + 0.02, z1], [xc + rw * 0.5, dy + 0.02, z0], [xc - rw * 0.5, dy + 0.02, z0], col);
+        push([xc - rw, dy - 0.03, z1], [xc - rw * 0.5, dy + 0.02, z1], [xc - rw * 0.5, dy + 0.02, z0], [xc - rw, dy - 0.03, z0], vary(col, 0.7));
+        push([xc + rw * 0.5, dy + 0.02, z1], [xc + rw, dy - 0.03, z1], [xc + rw, dy - 0.03, z0], [xc + rw * 0.5, dy + 0.02, z0], vary(col, 0.82)); }
+      const xin = sg > 0 ? X0 : X1, xw = xin - sg * 0.02;   // 道の側の壁（板壁）と、軒先の線、障子の灯（区切りごとに 1 つ、灯るのは 3 つに 2 つ）
+      if (sg > 0) push([xw, -0.3, z0], [xw, -0.3, z1], [xw, dy - 0.05, z1], [xw, dy - 0.05, z0], WALL); else push([xw, -0.3, z1], [xw, -0.3, z0], [xw, dy - 0.05, z0], [xw, dy - 0.05, z1], WALL);
+      bx(Math.min(xin, xin - sg * 0.18), dy - 0.12, z0, Math.max(xin, xin - sg * 0.18), dy, z1, vary(ROOF_COL.RIDGE, 0.85));
+      const xl = xin - sg * 0.025, za = z1 - 1.4, zb = z1 - 3.4, on = n % 3 !== 2, em = on ? 1.1 : 0, lc = on ? LIT : vary(WALL, 0.8);
+      if (sg > 0) push([xl, dy * 0.25, zb], [xl, dy * 0.25, za], [xl, dy * 0.7, za], [xl, dy * 0.7, zb], lc, em); else push([xl, dy * 0.25, za], [xl, dy * 0.25, zb], [xl, dy * 0.7, zb], [xl, dy * 0.7, za], lc, em); }
+    LANE.list.push({ i0, per: (b.i.length - i0) / n, n, a: bd.a, b: bd.b, PC }); }
+  if (!LANE.list.length) return;
+  const m = mesh(mats); m.position.z = T.zs; root.add(m); LANE.mesh = m; LANE.tris = b.i.length / 3; S7.laneMesh = m;
+}
+function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯が一つの時。二つ以上は全部を描く）
+  const T = R.terrain; if (!LANE.mesh || !T) return; LANE.mesh.position.z = T.zs;
+  const L = LANE.list[0], X = T.stretch || { cut: 1e9, E: 0 }, end = L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0), k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
+  if (LANE.list.length === 1) LANE.mesh.geometry.setDrawRange(L.i0, k * L.per);
+}
+
 // ───────────────────────── 脇の高い段（降り打ち）：越屋根（docs/137 ST7 §21）─────────────────────────
 // 表の ledges（{ s, side, h, len, x0, x1 }）ごとに、屋根の上の煙出しの小屋根を置く。降りる相手が上に立つ（棟の高さ＝h）。中の囲炉裏の灯が格子から漏れる（降りて来る所が先に読める）
 //   段の壁と同じく道のり s の相対で作り、帯の伸び縮みに付いて動く。x は世界の座標（人物と同じ。広げる写しは掛けない）
@@ -336,6 +367,7 @@ function attachLedges(root, mats, WH, GL) {
 const tmpC = new THREE.Color(), SUN7 = new THREE.Color(0.34, 0.39, 0.60), SKY7 = new THREE.Color(0.016, 0.024, 0.066), GND7 = new THREE.Color(0.015, 0.015, 0.026), WARM7 = new THREE.Color(0.10, 0.06, 0.035);
 export function stage7Tick(rdt) {
   if (!STAGE7) return;
+  laneTick();
   { const T = R.terrain, L0 = window.__slice; if (RIDGEC.mesh && T && T.sOf && L0 && L0.ride) { const sh = T.sOf(L0.ride.position.z); RIDGEC.mesh.visible = RIDGEC.spans.some(([a, b]) => sh > a - 160 && sh < b + 12); } }   // 峠の屋根は近い間だけ描く（三角形 約 7.5k。道の先 160m から、越えて 12m まで）
   const L = window.__slice, cam = R.gfx && R.gfx.camera; if (!cam) return;
   const si = clamp(S7.set, 0, 10);
