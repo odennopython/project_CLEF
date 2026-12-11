@@ -122,8 +122,8 @@ export function makeArms(o) {
     if (A.bellFly && A.bell) { const F = A.bellFly, dt = rdt || 1 / 60; F.t += dt; F.v.y -= 9.8 * dt; A.bell.position.addScaledVector(F.v, dt); A.bell.rotation.x += F.w * dt; if (F.t > 1.4) { if (A.bell.parent) A.bell.parent.remove(A.bell); A.bell = null; A.bellFly = null; } }
     const aS = S && S.action; if (A.cane && A.caneOf === e && S && aS && /^sdrop[123]$/.test(aS.name) && S.mode === 'attack' && !aS.resolved && !aS.leapt) { const a = aS;   // 鈴の数え（docs/140 §20、統括の条件 2）：杖の先の鈴が 0.3 秒ごとに N 回光る（音を消しても数えられる）。N＋1 拍目に跳ぶ
       const N = a.move.cnt || 1, sc = a.O / (0.2 + 0.3 * N), t = (S.gt - a.t0) / sc, g = glow(); let k = 0; for (let i = 0; i < N; i++) k = Math.max(k, 1 - Math.abs(t - (0.15 + 0.3 * i)) / 0.11); { const ri = Math.floor((t - 0.15) / 0.3); if (ri >= 0 && ri < N && A.ringI !== a.id * 10 + ri && Math.abs(t - (0.15 + 0.3 * ri)) < 0.05) { A.ringI = a.id * 10 + ri; sfx('maneki', { vol: 0.9 }); } }   /* 鈴の音も光と同じ拍で */
-      if (k > 0.01 && e.root.visible) { const w = A.cane.localToWorld(V(0, 0.8, 0)); g.position.copy(L(w)); g.scale.setScalar(0.9 * k); g.material.opacity = k; g.visible = true; A.ringOn = true; } else g.visible = false; A.stat.ring = (A.stat.ring || 0) + (k > 0.5 ? 1 : 0); }
-    else if (A.ringOn) { A.ringOn = false; glow().visible = false; }
+      if (k > 0.01 && e.root.visible) { const w = A.cane.localToWorld(V(0, 0.8, 0)); g.position.copy(L(w)); g.scale.setScalar(0.9 * k); g.material.opacity = k; g.material.color.setRGB(0.75, 0.92, 1.25); g.visible = true; A.ringOn = true; }   /* 鈴の光は青白く（灯籠の橙と紛れない。統括 2026-12-11） */ else g.visible = false; A.stat.ring = (A.stat.ring || 0) + (k > 0.5 ? 1 : 0); }
+    else if (A.ringOn) { A.ringOn = false; const g0 = glow(); g0.visible = false; g0.material.color.setRGB(1, 1, 1); }
     else if (A.cane && A.caneOf && (A.caneOf !== e || !e || e.disposed)) { if (A.cane.parent) A.cane.parent.remove(A.cane); A.cane = null; A.caneOf = null; }
     const yumi = !!(S && e && !e.disposed && e.role === 'yumi' && e.root.visible), a = S && S.action;
     // 居合：鞘（納める・抜く）と予兆の光。他の相手は触らない
