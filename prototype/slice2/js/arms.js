@@ -36,7 +36,7 @@ export function makeArms(o) {
     fly.name = 'arrow'; nock.name = 'arrowNock'; halfA.name = 'arrowHalfA'; halfB.name = 'arrowHalfB'; for (const m of [fly, nock, halfA, halfB]) { m.frustumCulled = false; m.visible = false; ride.add(m); }
     const str = ribbon(3, new THREE.MeshBasicMaterial({ color: 0xf6f0e0, side: THREE.DoubleSide, fog: false })); str.name = 'bowString';
     const tail = ribbon(12, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); tail.name = 'arrowTrail';
-    const kg = (() => { const P = [], Cl = []; for (const [g0, hex] of [[new THREE.OctahedronGeometry(0.045, 0).scale(1, 1, 3.2).translate(0, 0, 0.08), 0xf4f6ff], [new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0x6a5a40], [new THREE.TorusGeometry(0.025, 0.007, 5, 8).translate(0, 0, -0.14), 0x30303a]]) { const g = g0.toNonIndexed(), c = new THREE.Color(hex), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); Cl.push(c.r, c.g, c.b); } }
+    const kg = (() => { const P = [], Cl = []; for (const [g0, hex] of [[new THREE.OctahedronGeometry(0.045, 0).scale(1, 1, 3.2).translate(0, 0, 0.08), 0xf4f6ff], [new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6).rotateX(Math.PI / 2).translate(0, 0, -0.06), 0x6a5a40], [new THREE.TorusGeometry(0.025, 0.007, 5, 8).translate(0, 0, -0.14), 0x30303a]]) { const g = g0.index ? g0.toNonIndexed() : g0, c = new THREE.Color(hex), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); Cl.push(c.r, c.g, c.b); } }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); return geo; })();
     const kn = [0, 1, 2].map((i) => { const k = new THREE.Mesh(kg, mat); k.name = 'kunai' + i; k.frustumCulled = false; k.visible = false; ride.add(k); return k; });
     return (mk = { fly, nock, str, tail, halfA, halfB, kn }); };
@@ -118,6 +118,10 @@ export function makeArms(o) {
       let k = 0; if (a && a.name === 'iai' && !a.resolved) { const u = clamp((S.gt - a.t0) / Math.max(0.05, a.T - a.S - a.t0), 0, 1); k = S.gt < a.T - a.S ? 0.12 + 0.88 * u * u : 1; } e.edgeT = k;
       // 鯉口の光（遊びの距離では刃の縁の光だけでは小さすぎた＝撮って確かめた）：柄と鯉口の所（右手）に暖の光の玉が膨らみ、周りの路面と体を照らす。静止の間は無い
       const g = glow(); if (k > 0.01 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.grip(_t); g.position.copy(L(w.clone())); const sz = 0.25 + 0.75 * k; g.scale.set(sz, sz, sz); g.material.opacity = Math.min(1, 0.25 + 0.75 * k); g.visible = true; if (fx && fx.lightAt) fx.lightAt(w, COL.warm, 0.12 + 0.5 * k, 0.05, 1); } else g.visible = false; }
+    else if (e && e.role === 'kunai' && !e.disposed && a && /^kunai[3]?$/.test(a.name) && S.mode === 'attack' && !a.resolved) {   // 投げ物（docs/140 §13.5）：手首を返すたびに刃が一瞬光る＝光の数が投げる数（二投は 2 回、扇の三本は 3 本が一度に＝1 回の大きな光）
+      const t1 = a.T - a.S, u = (S.gt - a.t0) / Math.max(0.05, t1 - a.t0), at = a.name === 'kunai3' ? [0.62] : [0.42, 0.68], k = Math.max(0, ...at.map((x) => 1 - Math.abs(u - x) / 0.07)), g = glow();
+      if (k > 0.01 && S.gt < t1 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.tip(_t); g.position.copy(L(w.clone())); const sz = (a.name === 'kunai3' ? 0.7 : 0.45) * k; g.scale.set(sz, sz, sz); g.material.opacity = k; g.visible = true; } else g.visible = false;
+      if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
     else { if (GL) GL.visible = false; if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
     kusariTick(S, e, rdt);
     if (!yumi && !mk) return;

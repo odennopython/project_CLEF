@@ -1,0 +1,261 @@
+{
+ "name": "eb_kunai",
+ "stage": "2",
+ "set": "2",
+ "foe": "1",
+ "t": {
+  "name": "kunai",
+  "wpn": "kunai",
+  "T": 1.236,
+  "rel": 0.88,
+  "S": 0.356,
+  "held": false,
+  "ohold": 0,
+  "d3": 5.34231385626598,
+  "gt0": 1.2666666666666646,
+  "role": "kunai"
+ },
+ "rows": [
+  {
+   "gt": 1.283,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    98,
+    76907
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.383,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    100,
+    80533
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.483,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    100,
+    80533
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.583,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    100,
+    80525
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.683,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    99,
+    80533
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.783,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    101,
+    84336
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.883,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    101,
+    84336
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 1.983,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    100,
+    81479
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.083,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn2_t",
+   "edge": 0,
+   "info": [
+    100,
+    81479
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.183,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn_s",
+   "edge": 0,
+   "info": [
+    104,
+    82805
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.283,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn_s",
+   "edge": 0,
+   "info": [
+    107,
+    82879
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.383,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn_s",
+   "edge": 0,
+   "info": [
+    108,
+    82989
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.483,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "",
+   "anim": "rv_tei_kn_s",
+   "edge": 0,
+   "info": [
+    109,
+    84793
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.502,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "parry",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    87721
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.506,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "parry",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    104,
+    88132
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.519,
+   "mode": "attack",
+   "act": "kunai",
+   "res": "parry",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    104,
+    88108
+   ],
+   "sfx": "",
+   "arms": {
+    "whoosh": 1
+   }
+  }
+ ],
+ "errs": [
+  "warning THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed."
+ ]
+}
