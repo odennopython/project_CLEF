@@ -108,7 +108,7 @@
   const ext = (rdt, md, k) => { try { pre(rdt); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
     let fov = 0, lag = 0, fm = null, mute = 0, fit = 0;
     for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt; if (p.t >= p.dur) { imp.splice(i, 1); continue; }
-      const hold = p.fit ? 0.6 : 0, e = p.t < p.up ? p.t / p.up : p.t < p.up + hold ? 1 : Math.pow(1 - (p.t - p.up - hold) / (p.dur - p.up - hold), 2); fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
+      const hold = p.fit ? 0.6 : 0, uu = (p.t - p.up - hold) / (p.dur - p.up - hold), e = p.t < p.up ? (p.fit ? p.t / p.up * (p.t / p.up) * (3 - 2 * p.t / p.up) : p.t / p.up) : p.t < p.up + hold ? 1 : p.fit ? 1 - uu * uu * (3 - 2 * uu) : Math.pow(1 - uu, 2);   // 寄りの入りと戻りはなめらかに（戻りの始めで速さが 0 から急に最大になり、カメラが折れた） fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
       if (p.fit) { if (fm === null) fm = fitMax(); fit = Math.max(fit, Math.min(-p.lag, fm) * e); mute = Math.max(mute, p.t < p.dur * 0.8 ? 1 : (p.dur - p.t) / (p.dur * 0.2)); } else lag += p.lag * e; }
     dolly += ((fit * Math.max(k, 0.5)) - dolly) * (1 - Math.exp(-rdt / 0.12));   // 寄る量をならす
     let off = null; const L = window.__slice; if (dolly > 0.01 && L && L.camera && L.hero) { const T = L.THREE, cp = L.camera.getWorldPosition(new T.Vector3()), hc = L.hero.root.getWorldPosition(new T.Vector3()); hc.y += 0.9 * (L.hero.s || 1); const u = hc.sub(cp).normalize().multiplyScalar(dolly); off = [u.x, u.y, u.z]; }
