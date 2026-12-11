@@ -12,12 +12,12 @@ const { open, launch } = require('./harness');
       for (let i = 0; i < 30; i++) { L.tick(1 / 60, i === 29); G.t += 1 / 60; const s = T.sOf(R.roll.z), fight = G.inFight && R.state.phase !== 'clear';
         for (const x of T.steps) if (G.prevS < x.s && s >= x.s) G.steps.push({ s: +x.s.toFixed(0), dh: x.dh, fight, set: G.set, t: +G.t.toFixed(1) });
         const k = G.sets[G.set] = G.sets[G.set] || { kMin: 9, kMax: 0, over: 0 }; k.kMin = Math.min(k.kMin, T.flow.k); k.kMax = Math.max(k.kMax, T.flow.k); const bd = T.bands[Math.max(0, G.set)]; if (fight && bd) k.over = Math.max(k.over, +(s - bd.b).toFixed(1));
-        if (fight && R.state.phase === 'duel') { G.dhMax = Math.max(G.dhMax, Math.abs(T.dh())); G.duelT += 1 / 60; if (Math.abs(T.dh()) >= 0.8) G.hlT += 1 / 60; }   /* hlT＝高さの理が効いていた秒 */
+        if (fight && R.state.phase === 'duel') { const Sm = R.combat.sim && R.combat.sim(), dhc = T.dh() + ((Sm && Sm.e && Sm.e.hy) || 0); G.dhMax = Math.max(G.dhMax, Math.abs(dhc)); G.duelT += 1 / 60; if (Math.abs(dhc) >= 0.8) { G.hlT += 1 / 60; G.hlSet = G.hlSet || {}; G.hlSet[G.set] = +(((G.hlSet[G.set] || 0) + 1 / 60).toFixed(2)); } }   /* combat の高さの理と同じ dh（地形の差＋相手の帯の高さ En.hy） */   /* hlT＝高さの理が効いていた秒 */
         if (T.body.air && !G.wasAir) G.air++; G.wasAir = T.body.air; G.prevS = s; G.phases[R.state.phase] = 1;
         if (R.state.phase === 'clear' && !G.clear) { G.clear = +G.t.toFixed(1); return true; } }
       G.calls = Math.max(G.calls, L.info.calls); G.tris = Math.max(G.tris, L.info.tris);
       const el = document.querySelector('#ui .res'); if (R.state.phase === 'over' && el && el._go && R.time.real - R.ui._resAt > 1.0) { G.over++; el._go(); }
       return false; });
     if (done) break; }
-  const r = await p.evaluate(() => { const G = window.__tr; for (const k in G.sets) { G.sets[k].kMin = +G.sets[k].kMin.toFixed(2); G.sets[k].kMax = +G.sets[k].kMax.toFixed(2); } G.dhMax = +G.dhMax.toFixed(2); const { steps, sets, air, land, clear, over, calls, tris, dhMax, t, setT } = G; const hlT = +G.hlT.toFixed(1), duelT = +G.duelT.toFixed(0); return { hlT, duelT, clear, t: +t.toFixed(0), over, setT, steps, sets, air, land, calls, tris, dhMax }; });
+  const r = await p.evaluate(() => { const G = window.__tr; for (const k in G.sets) { G.sets[k].kMin = +G.sets[k].kMin.toFixed(2); G.sets[k].kMax = +G.sets[k].kMax.toFixed(2); } G.dhMax = +G.dhMax.toFixed(2); const { steps, sets, air, land, clear, over, calls, tris, dhMax, t, setT } = G; const hlT = +G.hlT.toFixed(1), duelT = +G.duelT.toFixed(0), hlSet = G.hlSet || {}; return { hlT, hlSet, duelT, clear, t: +t.toFixed(0), over, setT, steps, sets, air, land, calls, tris, dhMax }; });
   console.log(JSON.stringify(r)); console.log('errs', errs.slice(0, 5)); await b.close(); })();
