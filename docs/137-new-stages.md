@@ -748,3 +748,8 @@ S.order, S.pos(n)（順の位置、1 始まり）, S.after(n)（次の番号か 
 - 帯の伸び：伸びた所は `sOf` で帯の中へ写るので、帯の高さは dy（dyAfter）を返す。
 - カメラ（cam.js の帯の項）：帯が下（dy<0）なら見る先を 0.8m 下げ、上（dy>0）なら 0.4m 上げる。値は `?lanelk=0.6`・`?lanesx=-0.3`・`?lanefov=5`・`?laneup=0.4`・`?lanely=0.8` が既定（cam.js の頭の LANE_*）。S6 の帯の値は stages.js の STAGE6.terrain.lanes。
 - S6 の画素：変える前の版と同じ（組 6 の 4×3px は同じ版を 2 回撮っても出る揺れ）。
+
+### 8.14 S6 の地図の絵と殻の時刻の寄せ（ST6、2026-12-11、§8.4 の残り）
+- 地図の絵 `assets/map/s6.webp`（780×480、tools/p4_bake.js の `6`：石段の上から、下る石畳と谷の瓦屋根、その先の夕の海。カメラは CAM[6]）。地図の帯（?ready=all）で見た画：docs/shots/st6/map_s6.jpg。
+- 殻の時刻の寄せ `LOOK1["6"]`（main.js）＝{ m: [0.498, 0.399, 0.509], s: [0.142, 0.09, 0.099] }。tools/p2_look_stats.js にステージを絞る引数を足した（`node tools/p2_look_stats.js 6`。S2 を測り直すと main の値と同じ＝測りが前と同じことを確かめた）。
+- S7 の地図の絵 `s7.webp` はまだ無い（地図で 404。ST7 が `node tools/p4_bake.js 7` と `node tools/p2_look_stats.js 7` で作れる）。
