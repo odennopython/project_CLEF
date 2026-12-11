@@ -82,7 +82,6 @@
     for (let i = 0; i < N; i++) { const f = clamp(v / 10 - i, 0, 1), X = x0 + i * (pw + gap); x.fillStyle = 'rgba(239,233,223,0.13)'; x.fillRect(X, cy - 3, pw, 6); if (f > 0) { x.fillStyle = cap ? '#ffd27a' : '#f4e2b8'; x.fillRect(X, cy - 3, pw * f, 6); }
       if (i === act && flare > 0) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(X + pw * f, cy, 0, X + pw * f, cy, 46); g.addColorStop(0, `rgba(255,220,150,${0.9 * flare})`); g.addColorStop(1, 'rgba(255,180,80,0)'); x.fillStyle = g; x.fillRect(X + pw * f - 46, cy - 46, 92, 92); x.globalCompositeOperation = 'source-over'; } }
     if (cap && flare > 0) { x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(255,200,110,${0.25 * flare})`; x.fillRect(x0 - 4, cy - 7, W + 8, 14); }
-    if (!cap) { x.fillStyle = '#f4e2b8'; x.beginPath(); x.moveTo(x0 - 24, cy + 4); x.lineTo(x0 - 18, cy - 5); x.lineTo(x0 - 12, cy + 4); x.closePath(); x.fill(); }   /* 上がる向きの印（研ぎ） */
     x.restore(); }   /* 研ぎの目盛り：10 個（1 個＝研ぎ 10）。端数は満ち方。上限は全部が金 */
   /* 重ねの灯り（4 つ）：灯った数＝重ね。主役の時は大きく、今灯った 1 つが光る */
   function lights(x, cx, cy, lit, act, flare, N, a, big) { if (!N || a <= 0) return; const r = big ? 11 : 6, gap = big ? 34 : 18, x0 = cx - gap * (N - 1) / 2; x.save(); x.globalAlpha = a;
@@ -93,7 +92,14 @@
     x.restore(); }
   /* 結果の行の言葉（単発・十振りで同じ） */
   const stTxt = (r) => (r.isNew ? '初入手' : r.refund ? `玉鋼 ＋${r.refund}` : r.up === 'kas' ? `重ね ${r.kasane}` : `研ぎ ＋${r.togi}`);
-  function chevrons(x, X, Y, a) { if (a < 0) return; x.save(); for (let k = 0; k < 3; k++) { const b = a - 0.08 * k; if (b < 0) continue; const rise = 46 * (1 - Math.exp(-b / 0.25)), al = k ? 0.85 * Math.exp(-b / 0.5) : 1, yy = Y - rise - 14 * k; x.fillStyle = rgbaHex('#ffe2a0', al); x.beginPath(); x.moveTo(X - 11, yy + 7); x.lineTo(X, yy - 6); x.lineTo(X + 11, yy + 7); x.lineTo(X + 6, yy + 7); x.lineTo(X, yy); x.lineTo(X - 6, yy + 7); x.closePath(); x.fill(); } x.restore(); }   /* 上がった印：山形が昇って、1 つ残る */
+  /* 重ねの刻み：刀の峰（棟）に入る段の刻み 4 つ。灯った数＝重ね。今入った 1 つが光る（走りの速さ計の山形とぶつからない形。統括の差し戻し） */
+  function notches(x, st, w, h, lit, act, flare, N, a) { if (!N || a <= 0) return; x.save(); x.globalAlpha = a;
+    for (let i = 0; i < N; i++) { const u = 0.5 + 0.08 * i, P = bladePx(st, u, 0.0, w, h), Q = bladePx(st, u + 0.02, 0.0, w, h), dx = Q[0] - P[0], dy = Q[1] - P[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, on = i < lit;
+      const ax = P[0] - nx * 3, ay = P[1] - ny * 3, bx = P[0] + nx * 13, by = P[1] + ny * 13;
+      if (i === act && flare > 0) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(P[0], P[1], 0, P[0], P[1], 46); g.addColorStop(0, `rgba(255,220,150,${0.95 * flare})`); g.addColorStop(1, 'rgba(255,180,80,0)'); x.fillStyle = g; x.fillRect(P[0] - 46, P[1] - 46, 92, 92); x.globalCompositeOperation = 'source-over'; }
+      x.lineCap = 'round'; x.strokeStyle = on ? '#ffd27a' : 'rgba(255,214,140,0.35)'; x.lineWidth = on ? 3.2 : 1.4; if (on) { x.shadowColor = 'rgba(255,200,110,0.85)'; x.shadowBlur = 8; }
+      x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.shadowBlur = 0; }
+    x.restore(); }
   function upNum(x, cx, cy, from, n, a) { if (a <= 0 || R.forgeShow._noText) return; x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '500 13px system-ui, sans-serif'; x.fillStyle = 'rgba(239,233,223,0.7)'; x.fillText(`威力 ${from}`, cx - 46, cy);
     x.fillStyle = '#f4e2b8'; x.beginPath(); x.moveTo(cx - 6, cy - 5); x.lineTo(cx + 4, cy); x.lineTo(cx - 6, cy + 5); x.closePath(); x.fill(); x.font = '600 20px system-ui, sans-serif'; x.fillStyle = '#fff4d8'; x.fillText(String(n), cx + 34, cy); x.restore(); }
   function tamaCounter(x, X, Y, n, add, a, pulse) { if (a <= 0) return; x.save(); x.globalAlpha = a; if (pulse > 0) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(X, Y, 0, X, Y, 60); g.addColorStop(0, `rgba(255,210,120,${0.6 * pulse})`); g.addColorStop(1, 'rgba(255,180,80,0)'); x.fillStyle = g; x.fillRect(X - 60, Y - 60, 120, 120); x.globalCompositeOperation = 'source-over'; }
@@ -193,7 +199,7 @@
     .kz-gs .res.list .row .st{font-size:12px;color:rgba(239,233,223,.75);min-width:64px;text-align:right}
     .kz-gs .mk{display:inline-block;width:12px;height:12px;vertical-align:-1px}
     .kz-gs .mk.new{border:2px solid var(--c,#efe9df);border-radius:50%;box-sizing:border-box}
-    .kz-gs .mk.up{background:#ffe2a0;clip-path:polygon(50% 0,100% 85%,72% 85%,50% 42%,28% 85%,0 85%)}
+    .kz-gs .mk.up{background:#ffd27a;transform:rotate(45deg) scale(.72);box-shadow:0 0 6px rgba(255,200,110,.7)}
     .kz-gs .mk.cap{background:linear-gradient(135deg,#d8dce4,#4c525e);clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);box-shadow:inset 0 0 0 1px #ffd68c}
     .kz-gs .res.list .sum{display:flex;gap:18px;margin-top:8px;font:500 15px/1 var(--f-got,system-ui);color:#f4e2b8}
     .kz-gs .res.list .sum>span{display:flex;align-items:center;gap:6px}
@@ -224,7 +230,7 @@
     const CORE = ['#ff9a3a', '#ffb24a', '#ffcf6a', '#ffe6a0', '#fff1c8'], dull = '#b83a0c', heatAt = (t) => { const done = pl.hits.filter((v) => v <= t).length; return mixHex(dull, CORE[tier], Math.min(1, done / Math.min(3, pl.n))); };   /* 芯の色：打つたびに段の熱の色へ（3 打で届き、その後も保つ） */
     // 打つ所（画面）：刃の真ん中を、打つ時のカメラで写した位置
     const hitPx = () => { const v = new st.THREE.Vector3(0.62, 0.012, 0.0).project(st.cam); /* 槌の当たる所 */ return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * h]; };
-    const result = () => { const e0 = S.get(o.eq0 || S.equipped().id), pw = S.powNum(s.id), state = stTxt(r0), d = pw - S.powNum(e0.id);
+    const result = () => { const e0 = S.get(o.eq0 || S.equipped().id), pw = r0.isNew ? S.powNum(s.id, 0, 0) : S.powNum(s.id, r0.togi || 0, r0.kasane != null ? r0.kasane : undefined), state = stTxt(r0), d = pw - S.powNum(e0.id);
       resEl = $('div', 'res'); resEl.innerHTML = `<div class="tr" style="color:${T.ui}">${T.name}</div><div class="ln"><span>${state}</span><span>威力 <b>${pw}</b></span>${e0.id !== s.id && d ? `<span>${d > 0 ? '＋' : '−'}${Math.abs(d)}</span>` : ''}</div>`;
       const bar = $('div', 'bar'); resEl.appendChild(bar);
       const back = $('button', '', '戻る'); back.addEventListener('click', () => end()); bar.appendChild(back);
@@ -234,16 +240,17 @@
     /* かぶりの拍（2D）：新しい鋼が飛んで来て刀に当たる → 研ぎの目盛り（10 刻み）が灯り、威力が数え上がる。上限なら鋼が玉鋼の粒に割れて、左上の玉鋼の数へ飛ぶ。初入手は段の色の輪が広がって、刀の後ろに残る */
     const KM = S.KAS_MAX || 0, kTo = r0.kasane != null ? r0.kasane : KM, kFrom = kind === 'kas' ? Math.max(0, kTo - 1) : kTo, togiTo = r0.togi || 0, togiFrom = kind === 'dup' ? Math.max(0, togiTo - 1) : togiTo, pw0 = S.powNum(s.id, togiFrom, kFrom), pw1 = S.powNum(s.id, togiTo, kTo), refund = r0.refund || 0, tama1 = R.meta && R.meta.tama ? R.meta.tama() : 0, tama0 = o.demo ? tama1 : Math.max(0, tama1 - refund);
     const upFx1 = (x, w, h, t) => { const Bc = bladePx(st, 0.55, 0.5, w, h), gy = h - 236;
-      if (kind === 'new') { if (t < pl.tPose - 0.05) return; const a = t - pl.tPose; ringFx(x, Bc[0], Bc[1], a, T.ui); return; }
+      if (kind === 'new') { if (t < pl.tPose - 0.05) return; const a = t - pl.tPose; ringFx(x, Bc[0], Bc[1], a, T.ui); notches(x, st, w, h, 0, -1, 0, KM, sm(pl.tPose, pl.tPose + 0.3, t)); return; }   /* 初入手：刻みはまだ無い（重ね 0） */
       if (t < pl.tIn) return; const fin = sm(pl.tIn, pl.tIn + 0.2, t);
       if (t < pl.tHit) { const a = (t - pl.tIn) / (pl.tHit - pl.tIn), e = a * a * (3 - 2 * a), X = -30 + (Bc[0] + 30) * e, Y = h * 0.92 + (Bc[1] - h * 0.92) * e - Math.sin(a * Math.PI) * 120; ingot(x, X, Y, 1, -0.6 + 0.6 * a); }
       else { const a = t - pl.tHit; if (a < 0.35) { x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(Bc[0], Bc[1], 0, Bc[0], Bc[1], 160); g.addColorStop(0, `rgba(255,220,160,${0.8 * (1 - a / 0.35)})`); g.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = g; x.fillRect(Bc[0] - 160, Bc[1] - 160, 320, 320); x.restore(); }
         if (!played.upSp) { played.upSp = 1; for (let j = 0; j < 36; j++) { const an = hr(j, 71) * Math.PI * 2, sp = 300 + 600 * hr(j, 72); sparks.push({ k: 's', x: Bc[0], y: Bc[1], vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 150, t: pl.tHit, c: '#ffd890', life: 0.45 + 0.35 * hr(j, 73), gy: 1e9 }); } } }
       const flare = t >= pl.tHit ? Math.exp(-(t - pl.tHit) / 0.5) : 0;
+      notches(x, st, w, h, kind === 'kas' ? (t >= pl.tHit ? kTo : kFrom) : KM, kind === 'kas' ? kTo - 1 : -1, flare, KM, fin);
       if (kind === 'kas') { lights(x, w / 2, gy - 4, t >= pl.tHit ? kTo : kFrom, kTo - 1, flare, KM, fin, true); }   /* 重ね（主役）：大きな 4 つの灯りの 1 つが灯る */
       else if (KM) lights(x, w / 2, gy - 34, KM, -1, 0, KM, fin, false);   /* 5 回目から：重ねは満ちたまま小さく、下に研ぎの目盛り */
       if (kind === 'kas' || kind === 'dup') { if (kind === 'dup') { const k2 = sm(pl.tHit, pl.tHit + 0.45, t), v = togiFrom + (togiTo - togiFrom) * k2; gauge(x, w / 2, gy, v, Math.floor(togiTo / 10.0001), flare, false, fin); }
-        if (t >= pl.tHit) { const n = Math.round(pw0 + (pw1 - pw0) * sm(pl.tHit + 0.05, pl.tHit + 0.55, t)); upNum(x, w / 2, gy + 34, pw0, n, sm(pl.tHit, pl.tHit + 0.2, t)); chevrons(x, Bc[0] + 46, Bc[1], t - pl.tHit); } }
+        if (t >= pl.tHit) { const n = Math.round(pw0 + (pw1 - pw0) * sm(pl.tHit + 0.05, pl.tHit + 0.55, t)); upNum(x, w / 2, gy + 34, pw0, n, sm(pl.tHit, pl.tHit + 0.2, t)); } }
       else { gauge(x, w / 2, gy, 100, 9, t >= pl.tHit ? 0.4 + 0.3 * Math.sin((t - pl.tHit) * 6) : 0, true, fin);
         const C = [44, 66]; if (t >= pl.tHit) { const N = Math.min(14, 5 + Math.round(refund / 150)); for (let i = 0; i < N; i++) { const t1 = pl.tHit + 0.04 * i, a = clamp((t - t1) / 0.5, 0, 1); if (a <= 0 || a >= 1) continue; const e = a * a, X = Bc[0] + (C[0] - Bc[0]) * e + Math.sin(a * Math.PI) * (hr(i, 81) - 0.5) * 160, Y = Bc[1] + (C[1] - Bc[1]) * e - Math.sin(a * Math.PI) * (80 + 80 * hr(i, 82)); nugget(x, X, Y, 7 + 3 * hr(i, 83), a * 9 + i); }
           const arrive = sm(pl.tHit + 0.3, pl.tHit + 0.8, t); tamaCounter(x, C[0], C[1], Math.round(tama0 + refund * arrive), refund, sm(pl.tHit, pl.tHit + 0.2, t), t >= pl.tHit + 0.3 && t < pl.tHit + 0.9 ? 1 - (t - pl.tHit - 0.3) / 0.6 : 0); } } };
@@ -401,7 +408,8 @@
         if (t < uh) { const a = (t - (uh - 0.3)) / 0.3, e = a * a * (3 - 2 * a); ingot(x, P[0] + (w * 0.5 - P[0]) * (1 - e), P[1] + (h + 40 - P[1]) * (1 - e), 0.55, 0.4 * (1 - a)); return; }
         const a = t - uh; if (a < 0.3) { x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(P[0], P[1], 0, P[0], P[1], 70); g.addColorStop(0, `rgba(255,220,160,${0.8 * (1 - a / 0.3)})`); g.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = g; x.fillRect(P[0] - 70, P[1] - 70, 140, 140); x.restore(); }
         if (r.refund) { const C = [44, 66]; for (let j = 0; j < 4; j++) { const b = clamp((a - 0.03 * j) / 0.5, 0, 1); if (b <= 0 || b >= 1) continue; const e = b * b; nugget(x, P[0] + (C[0] - P[0]) * e, P[1] + (C[1] - P[1]) * e - Math.sin(b * Math.PI) * 60, 5, b * 8 + j); } const Q = bpx(i, 0.95); nugget(x, Q[0], Q[1] - 12, 6, 0.3); }
-        else { const Q = bpx(i, 0.95); chevrons(x, Q[0], Q[1] + 6, a); } });
+        else { const Q = bpx(i, 0.95), KM = S.KAS_MAX || 0; if (KM) { const lit = r.kasane != null ? r.kasane : KM, fl = Math.exp(-a / 0.5); x.save(); x.globalAlpha = sm(0, 0.15, a); for (let j = 0; j < KM; j++) { const Y = Q[1] - 10 - j * 9, on = j < lit; x.save(); x.translate(Q[0], Y); x.rotate(Math.PI / 4); if (on) { x.fillStyle = '#ffd27a'; x.fillRect(-3, -3, 6, 6); } x.strokeStyle = on ? '#ffe6b0' : 'rgba(255,214,140,0.45)'; x.lineWidth = 1; x.strokeRect(-3, -3, 6, 6); x.restore();
+            if (r.up === 'kas' && j === lit - 1 && fl > 0.02) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(Q[0], Y, 0, Q[0], Y, 26); g.addColorStop(0, `rgba(255,220,150,${0.9 * fl})`); g.addColorStop(1, 'rgba(255,180,80,0)'); x.fillStyle = g; x.fillRect(Q[0] - 26, Y - 26, 52, 52); x.globalCompositeOperation = 'source-over'; } } x.restore(); } } });   /* かぶった刀の上に、重ねの灯り（小）を縦に 4 つ */
       if (refundAll && pl.tUp > 0 && t >= pl.tUp + 0.3) { const arrive = sm(pl.tUp + 0.6, pl.tUp + 1.2, t); tamaCounter(x, 44, 66, Math.round(tama0 + refundAll * arrive), refundAll, sm(pl.tUp + 0.3, pl.tUp + 0.5, t), 0); } };
     const list = () => { listEl = $('div', 'res list'); const rows = res.map((r) => { const sw = S.get(r.id), T = S.TIERS[sw.tier], st = stTxt(r); return `<div class="row"><i style="background:${T.ui}"></i><span class="nm">${sw.name}</span><span class="tn" style="color:${T.ui}">${T.name}</span><span class="mk ${r.isNew ? 'new' : r.refund ? 'cap' : 'up'}" style="--c:${T.ui}"></span><span class="st">${st}</span></div>`; }).join('');
       const nN = res.filter((r) => r.isNew).length, nC = res.filter((r) => !r.isNew && r.refund).length, nU = res.length - nN - nC, gain = res.reduce((a, r) => a + (r.isNew || r.refund ? 0 : r.up === 'kas' ? S.powNum(r.id, r.togi, r.kasane) - S.powNum(r.id, r.togi, Math.max(0, r.kasane - 1)) : S.powNum(r.id, r.togi, r.kasane) - S.powNum(r.id, Math.max(0, r.togi - 1), r.kasane)), 0);
