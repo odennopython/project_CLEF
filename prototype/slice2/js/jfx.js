@@ -136,6 +136,11 @@ export function makeJfx(o) {
   J.kill = (attr, a, b) => { if (!attr) return; storm.on = true; storm.attr = attr; storm.a.copy(a); storm.b.copy(b); storm.until = clock + (attr === 'thunder' ? 0.42 : 0.3); storm.nx = 0; J.stat.kill++;
     if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); killAir = { t: clock + 0.12, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }; blow();   // とどめ：世界の突風。空気の歪みの輪は一閃の画の切れ目（post.slice の白い芯）が消えてから出す（同じコマに重なると、輪の色ずらしで白い芯が緑の線に割れた。docs/142 §20）
       const gy = ground(); for (let i = 0; i < 3; i++) { _r.lerpVectors(a, b, 0.2 + 0.3 * i); const rx = _r.x, rz = _r.z; debris(rx, gy, rz, _d.x, _d.z, 16, 7.5); puff(rx, gy, rz, _d.x, _d.z, 12, 6); } }   /* ground() は _r を使うので先に取る */   // 一閃の線に沿って砂と葉が吹き上がる
+    if (attr === 'thunder') { _km.lerpVectors(a, b, 2.6 / 7.6);   // 斬り口の一点：白い芯の小さな閃き（1〜2 コマ）と、相手の体から細かい青白の火花（統括 2026-12-11：折れた雷だけでは、とどめの重さが軽く見えた）
+      const cam = window.__slice && window.__slice.camera; if (cam) { cam.getWorldPosition(_kq); ride.worldToLocal(_kq); _kq.sub(_km).normalize(); } else _kq.set(0, 0, 1);   // 斬り口は体の中＝そのままでは体に隠れる。カメラの側へ 0.35〜0.45m 出す
+      _kp.copy(_km).addScaledVector(_kq, 0.45); for (let i = 0; i < 3; i++) put(_kp, 0, 0, 0, 0.035, 7.0, 7.4, 8.5, 0.045 + 0.012 * i);
+      for (let i = 0; i < 34; i++) { const q = perpOf(rnd(-1, 1), rnd(-0.2, 1), rnd(-1, 1)), sp = rnd(1.6, 4.2); _ka.set(_km.x + _kq.x * 0.35 + rnd(-0.12, 0.12), _km.y + _kq.y * 0.35 + rnd(-0.25, 0.2), _km.z + _kq.z * 0.35 + rnd(-0.12, 0.12));
+        put(_ka, q[0] * sp + rnd(-0.8, 0.8), rnd(0.2, 2.2), q[2] * sp + rnd(-0.8, 0.8), rnd(0.18, 0.35), 1.2, 1.9, 4.4, rnd(0.006, 0.01)); } }
     if (attr === 'fire') storm.until = clock + 0.45;
     if (SW) SND[attr](attr === 'thunder' ? 0.8 : 0.75, attr === 'thunder' ? 0.55 : 0.6); };
 
