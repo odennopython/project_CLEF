@@ -99,7 +99,7 @@ export function makeJfx(o) {
     wind: (lv, dur) => { const A = ac(); if (!A) return; const t = A.ctx.currentTime + 0.005;   // ひゅおっ：細い帯が駆け上がって抜ける
       nz(A, t, dur, [600, 2600, 1100], 7, 'bandpass', lv, dur * 0.3, true); nz(A, t, dur * 0.9, [300, 900, 400], 1.2, 'bandpass', lv * 0.45, dur * 0.25, true); },
   };
-  const SW = o.sfx !== false;
+  const SW = o.sfx !== false && new URLSearchParams(location.search).get('jfxsnd') === '1';   // コードで合成した雷・炎・風の音は既定で鳴らさない（オーナー 2026-12-11「クロードコード特有のダサい音はやめて」、docs/122 §0 の 1）。?jfxsnd=1 で前の音
 
   // ───── 状態 ─────
   const J = { on: true, stat: { swing: 0, parry: 0, kill: 0, segs: 0 }, attr: null };
