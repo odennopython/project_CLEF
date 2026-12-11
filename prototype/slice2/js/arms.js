@@ -108,6 +108,14 @@ export function makeArms(o) {
   A.ks = KS;
   // 毎コマ（present.js の update の中から）
   A.tick = (S, e, rdt) => {
+    // 鈴の頭（S7 の主、docs/140 §20、担当 EB）：鈴の付いた仕込み杖（1.1m、Φ2.6cm、黒漆・先に真鍮の石突き・鞘の継ぎ目の輪・先に鈴 Φ9cm）。右手の骨（VRM の raw）に付ける（順手、刃の逆＝猫足の逆手の短刀の逆向き）。三角形 ≤ 300
+    if (e && !e.disposed && e.vrm && e.mrole === 'suzu') { if (A.caneOf !== e) { if (A.cane && A.cane.parent) A.cane.parent.remove(A.cane); A.cane = null; A.caneOf = e; const hb = e.vrm.humanoid.getRawBoneNode('rightHand');
+        if (hb) { const parts = [[new THREE.CylinderGeometry(0.013, 0.013, 1.1, 8, 1), 0x1a1418, 0.2], [new THREE.CylinderGeometry(0.016, 0.016, 0.03, 8, 1), 0xb8923a, -0.16], [new THREE.CylinderGeometry(0.015, 0.011, 0.05, 8, 1), 0xb8923a, 0.75], [new THREE.SphereGeometry(0.045, 8, 6), 0xc9a24a, 0.8]];
+          const P = [], Cl = []; for (const [g0, hex, y] of parts) { const g = g0.toNonIndexed(); g.translate(0, y, 0); const c = new THREE.Color(hex), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) { P.push(pa.getX(i), pa.getY(i), pa.getZ(i)); Cl.push(c.r, c.g, c.b); } }
+          const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); geo.computeVertexNormals();
+          const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); m.name = 'suzuCane'; m.frustumCulled = false; A.caneTris = P.length / 9;
+          const dir = V(-0.3, 0.06, 1).normalize(); m.quaternion.setFromUnitVectors(V(0, 1, 0), dir); m.position.set(0.07, -0.03, 0.012); hb.add(m); A.cane = m; } } }
+    else if (A.cane && A.caneOf && (A.caneOf !== e || !e || e.disposed)) { if (A.cane.parent) A.cane.parent.remove(A.cane); A.cane = null; A.caneOf = null; }
     const yumi = !!(S && e && !e.disposed && e.role === 'yumi' && e.root.visible), a = S && S.action;
     // 居合：鞘（納める・抜く）と予兆の光。他の相手は触らない
     if (e && e.role === 'iai' && !e.disposed) { const m = sayaFor(e), B = e.bones;
