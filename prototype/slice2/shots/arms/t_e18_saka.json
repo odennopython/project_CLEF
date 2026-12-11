@@ -1,0 +1,282 @@
+{
+ "name": "e18_saka",
+ "stage": "6",
+ "set": "8",
+ "foe": "1",
+ "t": {
+  "name": "oover",
+  "wpn": "odachi",
+  "T": 1.358,
+  "rel": 1.058,
+  "S": 0.3,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 64.2844967176666,
+  "role": "odachi"
+ },
+ "rows": [
+  {
+   "gt": 64.301,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    105,
+    152647
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 64.401,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    90,
+    99192
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 64.501,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    91,
+    104958
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 64.601,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    91,
+    104954
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 64.701,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    91,
+    104954
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 64.801,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    91,
+    104954
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 64.901,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    92,
+    110330
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 65.001,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    92,
+    110330
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 65.101,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    92,
+    110330
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 65.201,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    92,
+    110330
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 65.301,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_t",
+   "edge": 0,
+   "info": [
+    93,
+    112870
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1
+   }
+  },
+  {
+   "gt": 65.401,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_s",
+   "edge": 0,
+   "info": [
+    93,
+    112870
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1,
+    "heave": 1
+   }
+  },
+  {
+   "gt": 65.501,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_s",
+   "edge": 0,
+   "info": [
+    96,
+    106832
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1,
+    "heave": 1
+   }
+  },
+  {
+   "gt": 65.601,
+   "mode": "attack",
+   "act": "oover",
+   "res": "",
+   "anim": "rv_tei_odover_s",
+   "edge": 0,
+   "info": [
+    98,
+    108778
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1,
+    "heave": 1
+   }
+  },
+  {
+   "gt": 65.643,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    97,
+    112096
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1,
+    "heave": 1
+   }
+  },
+  {
+   "gt": 65.644,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    98,
+    113771
+   ],
+   "sfx": "",
+   "arms": {
+    "stamp": 1,
+    "heave": 1
+   }
+  }
+ ],
+ "errs": []
+}
