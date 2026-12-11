@@ -57,44 +57,19 @@ export function makeJfx(o) {
     if (br > 0 && depth >= 2 && Math.random() < br) { const bl = L * rnd(0.3, 0.55); bolt(mx, my, mz, mx + (dx + px / pl * 0.9) * bl, my + (dy + py / pl * 0.9) * bl, mz + (dz + pz / pl * 0.9) * bl, disp * 0.5, depth - 2, t0, life * 0.8, w * 0.6, k * 0.7, 0); } };
   // ───── 炎の舌：刃の点から後ろ・上へ噴いて、伸びながら燃え尽きる ─────
   const tongue = (px, py, pz, dx, dy, dz, len, sp, life, w, k, t0) => seg(px, py, pz, px + dx * len, py + dy * len, pz + dz * len, t0, life, dx * sp, dy * sp + 0.6, dz * sp, 2, k, k, k, w);
-  // ───── 風の筋：始めから先へまっすぐ。細い螺旋が線に巻きつき、前へ抜ける（先へ行くほど遅れて出る＝走る）─────
-  const WC = [0.55, 1.0, 0.82];   // 淡い青緑（白い弾き・琥珀・雷の青と分ける）
-  const gust = (ax, ay, az, dx, dy, dz, len, rad, turns, t0, life, w, k, nl, nh) => {
-    let ux = -dz, uy = 0, uz = dx; let ul = Math.hypot(ux, uy, uz); if (ul < 1e-3) { ux = 1; uz = 0; ul = 1; } ux /= ul; uz /= ul; const vx = dy * uz - dz * uy, vy = dz * ux - dx * uz, vz = dx * uy - dy * ux;
-    const spd = 32;   // 風の頭の速さ m/s
-    for (let i = 0; i < nl; i++) { const s0 = i / nl, s1 = (i + 1) / nl, tt = t0 + s0 * len / spd;
-      seg(ax + dx * len * s0, ay + dy * len * s0, az + dz * len * s0, ax + dx * len * s1, ay + dy * len * s1, az + dz * len * s1, tt, life, dx * 1.2, dy * 1.2, dz * 1.2, 0, WC[0] * k, WC[1] * k, WC[2] * k, w);
-      if (i % 2 === 0) seg(ax + dx * len * s0, ay + dy * len * s0, az + dz * len * s0, ax + dx * len * (s0 + 2 / nl), ay + dy * len * (s0 + 2 / nl), az + dz * len * (s0 + 2 / nl), tt, life * 1.2, dx * 2, dy * 2, dz * 2, 0, WC[0] * k * 0.12, WC[1] * k * 0.12, WC[2] * k * 0.12, w * 3); }   // 圧の帯（太く淡い）
-    for (let hh = 0; hh < 2; hh++) for (let i = 0; i < nh; i++) { const s0 = i / nh, s1 = (i + 1) / nh, ph = hh * Math.PI, a0 = ph + s0 * turns * 6.2832, a1 = ph + s1 * turns * 6.2832, r0 = rad * (1 - 0.7 * s0), r1 = rad * (1 - 0.7 * s1), tt = t0 + s0 * len / spd;
-      seg(ax + dx * len * s0 + (ux * Math.cos(a0) + vx * Math.sin(a0)) * r0, ay + dy * len * s0 + (uy * Math.cos(a0) + vy * Math.sin(a0)) * r0, az + dz * len * s0 + (uz * Math.cos(a0) + vz * Math.sin(a0)) * r0,
-        ax + dx * len * s1 + (ux * Math.cos(a1) + vx * Math.sin(a1)) * r1, ay + dy * len * s1 + (uy * Math.cos(a1) + vy * Math.sin(a1)) * r1, az + dz * len * s1 + (uz * Math.cos(a1) + vz * Math.sin(a1)) * r1,
-        tt, life * 0.85, dx * 2.0, dy * 2.0, dz * 2.0, 0, WC[0] * k * 0.7, WC[1] * k * 0.7, WC[2] * k * 0.7, w * 0.6); } };
+  // ───── 風（統括 2026-12-11）：色の付いた線（筋・刃・筒・螺旋）は描かない。風は、風に動かされる物で見せる＝砂と葉が刃の向きへ吹き飛ぶ・
+  //   空気の歪みの輪（後処理の衝撃の輪を弱く）・世界の突風（幟・木・髪・着物があおられる。wind_state.js の 'wind:gust'）。オーナー「緑の線が人工物っぽい・画面中央に向かう」
   // 砂と葉：路面の上を、風の向きへ吹き飛ぶ（粒は fx2 の put を借りる）。葉は大きさを負で渡す＝fx2 が露光の尾を引かない（尾があると近くの速い葉が緑の長い線に見えた。統括 2026-12-11）
   const _q = new THREE.Vector3();
   const debris = (x, y, z, dx, dz, n, sp) => { for (let i = 0; i < n; i++) { const leaf = Math.random() < 0.45, s = sp * rnd(0.5, 1.2); _q.set(x + rnd(-0.4, 0.4), y + rnd(0.02, 0.15), z + rnd(-0.4, 0.4));
-    if (leaf) put(_q, dx * s + rnd(-0.6, 0.6), rnd(1.0, 2.4), dz * s + rnd(-0.6, 0.6), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.024, 0.034)); else put(_q, dx * s + rnd(-0.4, 0.4), rnd(0.4, 1.4), dz * s + rnd(-0.4, 0.4), rnd(0.35, 0.6), 0.9, 0.78, 0.55, rnd(0.005, 0.009)); } };
+    if (leaf) put(_q, dx * s + rnd(-0.6, 0.6), rnd(1.0, 2.4), dz * s + rnd(-0.6, 0.6), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.024, 0.034)); else put(_q, dx * s + rnd(-0.4, 0.4), rnd(0.4, 1.4), dz * s + rnd(-0.4, 0.4), rnd(0.35, 0.6), 0.9, 0.78, 0.55, -rnd(0.006, 0.010)); } };   // 砂も尾を引かない（尾があると橙の短い線に見えた）
   const embers = (x, y, z, n, sp) => { for (let i = 0; i < n; i++) { _q.set(x + rnd(-0.1, 0.1), y + rnd(-0.1, 0.1), z + rnd(-0.1, 0.1)); const hot = rnd(0.7, 1.3);
     put(_q, rnd(-1, 1) * sp, rnd(0.8, 2.6) * sp * 0.6, rnd(-1, 1) * sp, rnd(0.45, 0.9), 1.7 * hot, 0.42 * hot, 0.05 * hot, rnd(0.005, 0.009)); } };   // 紅〜橙（黄色の火花と色で分ける）
 
-  // ───── 風の形（統括の差し戻し 2026-12-10：螺旋は「蛇」に見えるので使わない）─────
-  const basis = (dx, dy, dz) => { let ux = -dz, uz = dx; let ul = Math.hypot(ux, uz); if (ul < 1e-3) { ux = 1; uz = 0; ul = 1; } ux /= ul; uz /= ul; return [ux, 0, uz, dy * uz, dz * ux - dx * uz, -dy * ux]; };
-  // 平行な細い直線の筋（切先の前へ一瞬で抜ける）。先へ行くほど遅れて出る＝走る
-  const streaks = (ax, ay, az, dx, dy, dz, n, len, gap, t0, life, w, k) => { const B = basis(dx, dy, dz), NSG = 5, spd = 45;
-    for (let i = 0; i < n; i++) { const o1 = (i - (n - 1) / 2) * gap, o2 = rnd(-0.5, 0.5) * gap, sx = ax + B[0] * o1 + B[3] * o2 + dx * rnd(0, 0.25), sy = ay + B[1] * o1 + B[4] * o2 + dy * rnd(0, 0.25), sz = az + B[2] * o1 + B[5] * o2 + dz * rnd(0, 0.25), L = len * rnd(0.7, 1.1), ww = w * rnd(0.7, 1.2);
-      for (let j = 0; j < NSG; j++) { const s0 = j / NSG, s1 = (j + 1) / NSG, pw = Math.pow(Math.sin(Math.PI * (j + 0.5) / NSG), 0.6);
-        seg(sx + dx * L * s0, sy + dy * L * s0, sz + dz * L * s0, sx + dx * L * s1, sy + dy * L * s1, sz + dz * L * s1, t0 + s0 * L / spd, life, dx * 3, dy * 3, dz * 3, 0, WC[0] * k, WC[1] * k, WC[2] * k, ww * pw); } } };
-  // 風の刃：接点から横へ真っ直ぐ飛ぶ三日月（両端が針）
-  const blade3 = (x, y, z, sx, sy, sz, R0, t0, life, w, k, tilt) => { const px = -sz * Math.sin(tilt), py = Math.cos(tilt), pz = sx * Math.sin(tilt), NB = 12, sp = 10;
-    for (let j = 0; j < NB; j++) { const a0 = -1.0 + 2.0 * j / NB, a1 = -1.0 + 2.0 * (j + 1) / NB, pw = Math.pow(Math.sin(Math.PI * (j + 0.5) / NB), 0.8);
-      seg(x + (sx * Math.cos(a0) + px * Math.sin(a0)) * R0, y + (sy * Math.cos(a0) + py * Math.sin(a0)) * R0, z + (sz * Math.cos(a0) + pz * Math.sin(a0)) * R0, x + (sx * Math.cos(a1) + px * Math.sin(a1)) * R0, y + (sy * Math.cos(a1) + py * Math.sin(a1)) * R0, z + (sz * Math.cos(a1) + pz * Math.sin(a1)) * R0,
-        t0, life, sx * sp, sy * sp, sz * sp, 0, WC[0] * k, WC[1] * k, WC[2] * k, w * pw); } };
-  // 風の筒：細い直線の筋が何十本も、外から線へ収束しながら切先の向きへ貫く
-  const tube = (a, b, n, k) => { let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L; const B = basis(dx, dy, dz), spd = 40;
-    for (let i = 0; i < n; i++) { const th = Math.random() * 6.2832, r0 = rnd(0.3, 0.85), p0 = rnd(-0.3, 0.35) * L, p1 = p0 + rnd(0.45, 0.8) * L, cx = Math.cos(th), sn = Math.sin(th), NSG = 5, w = rnd(1.4, 2.6);
-      for (let j = 0; j < NSG; j++) { const s0 = j / NSG, s1 = (j + 1) / NSG, q0 = p0 + (p1 - p0) * s0, q1 = p0 + (p1 - p0) * s1, r_0 = r0 * (1 - 0.92 * s0), r_1 = r0 * (1 - 0.92 * s1);
-        seg(a.x + dx * q0 + (B[0] * cx + B[3] * sn) * r_0, a.y + dy * q0 + (B[1] * cx + B[4] * sn) * r_0, a.z + dz * q0 + (B[2] * cx + B[5] * sn) * r_0, a.x + dx * q1 + (B[0] * cx + B[3] * sn) * r_1, a.y + dy * q1 + (B[1] * cx + B[4] * sn) * r_1, a.z + dz * q1 + (B[2] * cx + B[5] * sn) * r_1,
-          clock + (q0 + 0.3 * L) / spd, rnd(0.14, 0.22), dx * 4, dy * 4, dz * 4, 0, WC[0] * k, WC[1] * k, WC[2] * k, w); } }
-    for (let j = 0; j < 8; j++) { const s0 = j / 8, s1 = (j + 1) / 8; seg(a.x + dx * L * s0, a.y + dy * L * s0, a.z + dz * L * s0, a.x + dx * L * s1, a.y + dy * L * s1, a.z + dz * L * s1, clock + s0 * L / spd, 0.24, 0, 0, 0, 0, 1.0 * k, 1.3 * k, 1.2 * k, 6); } };   // 芯の一本
+  const _w = new THREE.Vector3();
+  const air = (x, y, z, amp) => { if (o.shock) { ride.localToWorld(_w.set(x, y, z)); o.shock(_w, amp); } };   // 空気の歪みの輪（ride の座標 → 世界）
+  const puff = (x, y, z, dx, dz, n, sp) => { const SK = window.RIDE && window.RIDE.sk; if (SK && SK.puff) SK.puff(x, y, z, dx, dz, n, sp); };   // 土ぼこりの塊（sk_speed.js の柔らかい粒）
+  const blow = () => { try { const B = window.RIDE && window.RIDE.bus; if (B) B.emit('wind:gust', { lead: 0 }); } catch (e) { /* 無くても進む */ } };   // 世界の突風：幟・木・髪があおられる
   // ───── 音（WebAudio の合成。外の素材なし）─────
   let noise = null; const ac = () => { const A = window.RIDE && window.RIDE.audio; return A && A.ctx && A.ctx.state === 'running' ? A : null; };
   const nb = (A) => { if (noise) return noise; const c = A.ctx, n = c.sampleRate; noise = c.createBuffer(1, n, n); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return noise; };
@@ -127,8 +102,8 @@ export function makeJfx(o) {
   // 振りの終わり（fx2 の斬痕が出たコマ）：風は切先の向きへまっすぐ貫く筋
   J.hit = () => { if (act.on) act.until = Math.min(act.until, clock + (act.attr === 'fire' ? 0 : 0.05)); };   // 斬れた：当たりの後は刃の層を早く畳む（相手の体にかぶらない）
   J.swingEnd = (attr, kind) => { if (attr !== 'wind' || !blade()) return; _d.subVectors(_t, _g); const L = _d.length(); if (L < 1e-3) return; _d.multiplyScalar(1 / L); _d.y *= 0.4; _d.normalize();
-    const big = kind === 'kill' || kind === 'big'; streaks(_t.x, _t.y, _t.z, _d.x, _d.y, _d.z, big ? 5 : 4, big ? 2.6 : 2.0, 0.07, clock, 0.1, big ? 3.0 : 2.4, big ? 2.6 : 2.2);   // 真っ直ぐで平行な細い筋 3〜5 本、100 ms
-    debris(_t.x + _d.x * 1.2, ground(), _t.z + _d.z * 1.2, _d.x, _d.z, big ? 12 : 7, 5); };
+    const big = kind === 'kill' || kind === 'big'; air(_t.x + _d.x * 0.5, _t.y, _t.z + _d.z * 0.5, big ? 0.32 : 0.22);   // 切先の前の空気が歪む（線は描かない）
+    debris(_t.x + _d.x * 0.6, ground(), _t.z + _d.z * 0.6, _d.x, _d.z, big ? 22 : 14, 5.5); puff(_t.x + _d.x * 0.4, ground(), _t.z + _d.z * 0.4, _d.x, _d.z, big ? 9 : 6, 4.5); };   // 刃の向きへ砂と葉が吹き飛ぶ
   // 弾き（接点 world）と とどめ（線 a→b、ride の座標）
   const _sd = new THREE.Vector3();
   J.parry = (attr, pos, axis, pf, side, wet) => { if (!attr) return; if (side) { ride.worldToLocal(_sd.copy(pos).add(side)); } ride.worldToLocal(_r.copy(pos)); const x = _r.x, y = _r.y, z = _r.z, k = pf ? 1.3 : 1; J.stat.parry++; if (side) _sd.sub(_r).normalize(); else _sd.set(1, 0, 0);
@@ -142,16 +117,14 @@ export function makeJfx(o) {
         tongue(x + dx * 0.12, y + dy * 0.12, z + dz * 0.12, dx, dy, dz, rnd(0.22, 0.36) * k, rnd(2.2, 3.6), rnd(0.12, 0.2), rnd(24, 32) * k, (wet ? 0.8 : 1.15) * k, clock); }
       if (SW) SND.fire(0.6 * k, 0.5); }
     else { _d.copy(axis || _d.set(1, 0, 0)); _d.y = 0; if (_d.lengthSq() < 1e-6) _d.set(1, 0, 0); _d.normalize(); const sx = -_d.z, sz = _d.x;   // 風：接点を横に抜ける一陣
-      const sg = _sd.x * sx + _sd.z * sz >= 0 ? 1 : -1, bx = sx * sg, bz = sz * sg;   // 風：鋼の火花の代わりに、接点から横へ真っ直ぐ抜ける風の刃 1〜2 枚と、散る砂・葉
-      blade3(x, y, z, bx, 0, bz, 0.34 * k, clock, 0.15, 8 * k, (wet ? 2.0 : 2.7) * k, rnd(-0.3, 0.3)); blade3(x, y, z, bx, 0, bz, 0.26 * k, clock + 0.025, 0.13, 6 * k, (wet ? 1.6 : 2.2) * k, rnd(0.35, 0.6)); if (pf || Math.random() < 0.5) blade3(x, y, z, bx, 0, bz, 0.2 * k, clock + 0.05, 0.12, 5 * k, (wet ? 1.3 : 1.8) * k, rnd(-0.6, -0.35));   // 風の刃 2〜3 枚
-      for (let i = 0; i < (pf ? 9 : 7); i++) { const a = rnd(-1.1, 1.1) + (Math.random() < 0.25 ? Math.PI : 0), ca = Math.cos(a), sa = Math.sin(a), rx = bx * ca - bz * sa, rz = bx * sa + bz * ca, ry = rnd(-0.25, 0.35), rl = Math.hypot(rx, ry, rz);   // 接点から放射に抜ける短い突風の筋
-        streaks(x + rx / rl * 0.12, y + ry / rl * 0.12, z + rz / rl * 0.12, rx / rl, ry / rl, rz / rl, 1, rnd(0.6, 1.1) * k, 0, clock, 0.09, rnd(2.0, 3.2), (wet ? 1.5 : 2.0) * k); }
-      for (let i = 0; i < (pf ? 26 : 18); i++) { const leaf = Math.random() < 0.35, sp = rnd(3, 8); _q.set(x + rnd(-0.08, 0.08), y + rnd(-0.08, 0.08), z + rnd(-0.08, 0.08));
-        if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, rnd(0.005, 0.009)); }
+      const sg = _sd.x * sx + _sd.z * sz >= 0 ? 1 : -1, bx = sx * sg, bz = sz * sg;   // 風：鋼の火花の代わりに、接点から横へ吹き飛ぶ砂・葉と、空気の歪み
+      air(x, y, z, pf ? 0.6 : 0.45); blow(); puff(x, ground(), z, bx, bz, pf ? 16 : 12, 5); puff(x, ground(), z, -bx, -bz, pf ? 8 : 6, 3);   // 接点の空気が歪み、世界に突風（風の刃・放射の筋は描かない）
+      for (let i = 0; i < (pf ? 40 : 28); i++) { const leaf = Math.random() < 0.4, sp = rnd(3, 8); _q.set(x + rnd(-0.08, 0.08), y + rnd(-0.08, 0.08), z + rnd(-0.08, 0.08));
+        if (leaf) put(_q, bx * sp + rnd(-1, 1), rnd(0.3, 2.0), bz * sp + rnd(-1, 1), rnd(0.5, 0.8), 0.9, 1.1, 0.3, -rnd(0.02, 0.03)); else put(_q, bx * sp + rnd(-1.2, 1.2), rnd(-0.5, 1.5), bz * sp + rnd(-1.2, 1.2), rnd(0.3, 0.55), 1.4, 1.2, 0.85, -rnd(0.006, 0.010)); }
       if (SW) SND.wind(0.55 * k, 0.36); } };
   J.kill = (attr, a, b) => { if (!attr) return; storm.on = true; storm.attr = attr; storm.a.copy(a); storm.b.copy(b); storm.until = clock + (attr === 'thunder' ? 0.42 : 0.3); storm.nx = 0; J.stat.kill++;
-    if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); tube(a, b, 48, 2.4);   // 風の筒
-      debris((a.x + b.x) / 2, ground(), (a.z + b.z) / 2, _d.x, _d.z, 30, 7); }
+    if (attr === 'wind') { _d.subVectors(b, a); const L = _d.length(); _d.multiplyScalar(1 / L); air((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0.9); blow();   // とどめ：大きな空気の歪みと世界の突風（風の筒の線は描かない）
+      const gy = ground(); for (let i = 0; i < 3; i++) { _r.lerpVectors(a, b, 0.2 + 0.3 * i); const rx = _r.x, rz = _r.z; debris(rx, gy, rz, _d.x, _d.z, 16, 7.5); puff(rx, gy, rz, _d.x, _d.z, 12, 6); } }   /* ground() は _r を使うので先に取る */   // 一閃の線に沿って砂と葉が吹き上がる
     if (attr === 'fire') storm.until = clock + 0.45;
     if (SW) SND[attr](attr === 'thunder' ? 0.8 : 0.75, attr === 'thunder' ? 0.55 : 0.6); };
 

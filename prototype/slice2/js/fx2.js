@@ -287,7 +287,7 @@ export function installFx2(o) {
       put(_q, _d.x * s, _d.y * s, _d.z * s, lf, col[0] * b, col[1] * b, col[2] * b, ray ? 0.003 : big ? rnd(0.019, 0.03) : rnd(0.006, 0.013)); }
     lastBurst = clock; parts.visible = true; };
   // 神器刀の属性の層（docs/132 §23、jfx.js）。?jfx=0 で切る
-  const JF = jfxOn() ? makeJfx({ group, ride, hero: o.hero, getEnemy: o.getEnemy, wet, put: (lp, vx, vy, vz, life, r, g, b, w) => { put(lp, vx, vy, vz, life, r, g, b, w); lastBurst = clock; parts.visible = true; } }) : null; X.jfx = JF; if (JF) X.stat.jf = JF.stat;
+  const JF = jfxOn() ? makeJfx({ group, ride, hero: o.hero, getEnemy: o.getEnemy, wet, shock: (p, a) => { if (o.post && o.post.shock) o.post.shock(p, a); }, put: (lp, vx, vy, vz, life, r, g, b, w) => { put(lp, vx, vy, vz, life, r, g, b, w); lastBurst = clock; parts.visible = true; } }) : null; X.jfx = JF; if (JF) X.stat.jf = JF.stat;
   const jA = () => { if (!JF || feelOff()) return null; const S = window.RIDE && window.RIDE.swords; return (S && S.eqId && ATTR[S.eqId()]) || null; };
   // 線に沿って散らす（とどめの裂け目から）
   const along = (a, b, n, col) => { for (let i = 0; i < n; i++) { const s = Math.pow(Math.random(), 1.0); _q.lerpVectors(a, b, 0.5 + (s - 0.5) * (Math.random() < 0.7 ? 0.35 : 1)); _d.set(rnd(-1, 1), rnd(-0.3, 1.2), rnd(-1, 1)).normalize(); const sp = rnd(1.2, 5.5), big = Math.random() < 0.3;
