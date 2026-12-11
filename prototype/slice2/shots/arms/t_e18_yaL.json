@@ -1,0 +1,283 @@
+{
+ "name": "e18_yaL",
+ "stage": "5",
+ "set": "9",
+ "foe": "1",
+ "t": {
+  "name": "yaL",
+  "wpn": "",
+  "T": 1.426,
+  "rel": 0.94,
+  "S": 0.486,
+  "held": false,
+  "ohold": 0,
+  "d3": 4.450842616853578,
+  "gt0": 1.2333333333333314,
+  "role": "neko"
+ },
+ "rows": [
+  {
+   "gt": 1.25,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    102,
+    80394
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.35,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    103,
+    82165
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.45,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    103,
+    82157
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.55,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    103,
+    82157
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.65,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    104,
+    84439
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.75,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    103,
+    82290
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.85,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    103,
+    82290
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 1.95,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    103,
+    82290
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 2.05,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    104,
+    82367
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 2.15,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_t",
+   "edge": 0,
+   "info": [
+    104,
+    82367
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1
+   }
+  },
+  {
+   "gt": 2.25,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_s",
+   "edge": 0,
+   "info": [
+    107,
+    82471
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1,
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.35,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_s",
+   "edge": 0,
+   "info": [
+    104,
+    82465
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1,
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.45,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_s",
+   "edge": 0,
+   "info": [
+    105,
+    82563
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1,
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.55,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_s",
+   "edge": 0,
+   "info": [
+    109,
+    82647
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1,
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.65,
+   "mode": "attack",
+   "act": "yaL",
+   "res": "",
+   "anim": "rv_nek_thrust_s",
+   "edge": 0,
+   "info": [
+    109,
+    82559
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1,
+    "whoosh": 1
+   }
+  },
+  {
+   "gt": 2.668,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_nek_stag_r",
+   "edge": 0,
+   "info": [
+    107,
+    87685
+   ],
+   "sfx": "",
+   "arms": {
+    "creak": 1,
+    "whoosh": 1
+   }
+  }
+ ],
+ "errs": []
+}

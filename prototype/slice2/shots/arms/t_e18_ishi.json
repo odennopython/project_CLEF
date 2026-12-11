@@ -1,0 +1,245 @@
+{
+ "name": "e18_ishi",
+ "stage": "7",
+ "set": "9",
+ "foe": "1",
+ "t": {
+  "name": "nishi",
+  "wpn": "kusari",
+  "T": 0.86,
+  "rel": 0.72,
+  "S": 0.14,
+  "held": false,
+  "ohold": 0,
+  "d3": 0,
+  "gt0": 2.8499999999999925,
+  "role": "kusari"
+ },
+ "rows": [
+  {
+   "gt": 2.867,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    92,
+    98294
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 2.967,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    93,
+    103800
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.067,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    93,
+    103800
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.167,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    92,
+    98941
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.267,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    90,
+    98937
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.367,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    93,
+    104054
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.467,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    94,
+    104054
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.567,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_t",
+   "edge": 0,
+   "info": [
+    99,
+    104188
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.667,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "",
+   "anim": "rv_tei_thrust_s",
+   "edge": 0,
+   "info": [
+    100,
+    106104
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.767,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_thrust_s",
+   "edge": 0,
+   "info": [
+    96,
+    106016
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.867,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_thrust_s",
+   "edge": 0,
+   "info": [
+    96,
+    109242
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.887,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    98,
+    112476
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 3.922,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_cut_a",
+   "edge": 0,
+   "info": [
+    97,
+    112430
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 4.008,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_thrust_r",
+   "edge": 0,
+   "info": [
+    97,
+    112346
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 4.104,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_thrust_r",
+   "edge": 0,
+   "info": [
+    97,
+    112262
+   ],
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 4.196,
+   "mode": "attack",
+   "act": "nishi",
+   "res": "miss",
+   "anim": "rv_tei_cut_b",
+   "edge": 0,
+   "info": [
+    101,
+    112354
+   ],
+   "sfx": "",
+   "arms": {}
+  }
+ ],
+ "errs": []
+}

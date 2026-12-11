@@ -24,7 +24,7 @@ const DEF = (() => { const S = R.stages, d = S && S.current; if (Q.get('terrain'
   return d && d.terrain ? d.terrain : null; })();
 export const TR_ON = !!DEF;
 // 横の帯（?lane=1）：帯の間だけ谷側の柵（町の繰り返しの形）を地面の下へ畳む（水路が遊ぶ視点から見えるように。統括 2026-12-11）。切の時はシェーダーの文字列を変えない
-export const LANE_ON = TR_ON && Q.get('lane') === '1' && !!(DEF.lanes && DEF.lanes.length);
+export const LANE_ON = TR_ON && Q.get('lane') !== '0' && !!(DEF.lanes && DEF.lanes.some((l) => l.fold));   // 畳むシェーダーは表の lane に fold（畳む x の範囲）がある時だけ（S6。S7 の屋根の帯は畳まない）
 
 export const TR_DEF = TR_ON ? '#ifndef TERRAIN\n#define TERRAIN 1\n#endif\n' + (LANE_ON ? '#ifndef TERRAIN_LANE\n#define TERRAIN_LANE 1\n#endif\n' : '') : '';
 // GLSL：bendW の中で使う。z（世界）→ 高さ。uTerrP＝(始まりの z, 1/刻み, 標本の数, ref＝主人公の板の高さ)。標本は 2 つを読んで自分で混ぜる（浮動小数の線形の絞りに頼らない）
@@ -94,16 +94,19 @@ if (TR_ON) {
   T.ledges = (z0, z1) => (DEF.ledges || []).filter((l) => { const z = zOfS(l.s); return z <= Math.max(z0, z1) && z >= Math.min(z0, z1); }).map((l) => Object.assign({ z: zOfS(l.s) }, l));   // 脇の高い段（{ s, side, h, len }）。降りる相手の来かたが読む
   // 横の帯（docs/137 §8.8、統括 2026-12-10）：組の帯の間だけ、道の片側（side・|x| > x）の地面を dy だけ上下させる（S6 の組 6＝水路沿いの上の道：谷側の水路が 1.2m 低い）。
   //   描く高さ（シェーダー）は変えない：脇の形はステージ（stage6.js）が dy を入れて作る。既定は切（?lane=1 で入る。統括 2026-12-10：EB の口が来たら既定を入に）
-  T.lanes = Q.get('lane') !== '1' ? [] : (DEF.lanes || []).filter((l) => P.bands[l.fight]).map((l) => Object.assign({ a: P.bands[l.fight].a - (l.pre || 0), b: P.bands[l.fight].b + (l.post || 0) }, l));
-  T.laneDy = (x, z) => { if (!T.lanes.length) return 0; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b && x * l.side > l.x) return l.dy; return 0; };   // その x・z の地面の足し（帯の外・道の上は 0）
+  T.lanes = Q.get('lane') === '0' ? [] : (DEF.lanes || []).filter((l) => P.bands[l.fight]).map((l) => Object.assign({ a: P.bands[l.fight].a - (l.pre || 0), b: P.bands[l.fight].b + (l.post || 0) }, l));
+  // 帯の高さ：dyAfter があれば、帯の中の棟（fightK の区間の終わり、または表の ridgeAt＝帯の始まりからの m）を越えた所から dyAfter（S7 組 6：上り +1.0 → 棟の後 −1.0。ST7 #25）
+  const ridgeS = (l) => { if (l._rs !== undefined) return l._rs; const q = P.kSegs.find((k) => k.b > l.a && k.b <= l.b + 0.5); return (l._rs = l.ridgeAt != null ? l.a + (l.pre || 0) + l.ridgeAt : q ? q.b : Infinity); };
+  const dyAt = (l, s) => (l.dyAfter != null && s >= ridgeS(l) ? l.dyAfter : l.dy);
+  T.laneDy = (x, z) => { if (!T.lanes.length) return 0; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b && x * l.side > l.x) return dyAt(l, s); return 0; };   // その x・z の地面の足し（帯の外・道の上は 0）
   // EB の読む口（ledges と同じ形）：z0〜z1 にかかる帯ごとに { z：問いの中ほどに一番近い帯の中の z, side, h：dy, x0・x1：水路の縁と向こうの縁の x（side 込み）, w }
   T.lane = (z0, z1) => { const out = []; for (const l of T.lanes) { const za = zOfS(l.a), zb = zOfS(l.b), lo = Math.min(z0, z1), hi = Math.max(z0, z1); if (za < lo || zb > hi) continue; const zm = clamp((z0 + z1) / 2, zb, za), w = l.w || 1.6;
-    out.push({ z: zm, side: l.side, h: l.dy, x0: l.side * l.x, x1: l.side * (l.x + w), w, fight: l.fight }); } return out; };
+    out.push({ z: zm, side: l.side, h: dyAt(l, T.sOf(zm)), x0: l.side * l.x, x1: l.side * (l.x + w), w, fight: l.fight }); } return out; };
   //   combat（EB の並走の帯、docs/140 §13）が読む口：その z に帯があれば { dy, x：走る所の |x|（水路の中ほど）, side, edge：帯の縁の |x| }。相手の高さは combat の En.hy が持つ（人物の足元・dh へは combat から。ここでは足さない＝二重にしない）
   // 解きの合図（EB の combat が守りを解いた時に呼ぶ）：ridge（峠）なら、次の棟を越えるまで fightK の減速を外す＝板の速さで棟へ上がる
   T.onRelease = (d) => { if (d && d.ridge) F.relRidge = true; };
   T.ridgeAhead = (z) => { if (!P.kSegs.length) return null; const s = T.sOf(z); for (const q of P.kSegs) if (q.b > s - 0.5) return { ds: q.b - s, k: q.k, s: q.b }; return null; };   // 次の棟までの道のり（無ければ null）
-  T.laneAt = (z) => { if (!T.lanes.length) return null; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b) return { dy: l.dy, x: l.x + (l.w || 1.6) / 2, side: l.side, edge: l.x }; return null; };
+  T.laneAt = (z) => { if (!T.lanes.length) return null; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b) return { dy: dyAt(l, s), x: l.x + (l.w || 1.6) / 2, side: l.side, edge: l.x }; return null; };
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
   T.anchor = (z) => { T.zs = z; X.cut = 1e9; X.E = 0; X.gE = 0; X.C = 0; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
 
@@ -141,7 +144,7 @@ if (TR_ON) {
     const sk = fight ? (ks ? clamp(ks.k, 0.35, 1) : 1) : clamp(1 - gnow * 4, 0.7, 1.4);   // 戦いの間：fightK の上り（峠）だけ遅く（下限 0.35＝止めない）
     for (const q of P.kSegs) if (F.prevS != null && F.prevS < q.b && s >= q.b && R.bus) { R.bus.emit('terrain:ridge', { s: q.b, fight }); F.relRidge = false; }   // 棟を越えた合図（EB の release:'ridge' が聞く）
     F.prevS = s;
-    if (LANE_ON && T.lanes.length) { const l = T.lanes[0], wz = (ss) => T.zs - (ss > X.cut ? ss + X.E : ss); T.uniforms.uLaneZ.value.set(wz(l.b), wz(l.a), 0, 0); T.uniforms.uLaneX.value.set(5.2, 5.9, l.side, 0); }   // 帯の世界の z（伸びを足す）
+    if (LANE_ON && T.lanes.length) { const l = T.lanes.find((q) => q.fold) || T.lanes[0], wz = (ss) => T.zs - (ss > X.cut ? ss + X.E : ss); T.uniforms.uLaneZ.value.set(wz(l.b), wz(l.a), 0, 0); T.uniforms.uLaneX.value.set(l.fold ? l.fold[0] : 99, l.fold ? l.fold[1] : 99, l.side, 0); }   /* 4.2〜5.9：谷側の柵・幟・石灯籠・手すり（カメラと水路の間に立つ物。統括 2026-12-11）を帯の間は畳む */   // 帯の世界の z（伸びを足す）
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
     if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b;
