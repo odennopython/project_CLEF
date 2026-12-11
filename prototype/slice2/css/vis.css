@@ -261,3 +261,11 @@ html.u3 body .kz-fg .rt5 div{position:relative;padding-left:11px}
 html.u3 body .kz-fg .rt5 span{display:block}
 html.u3 body .kz-fg .rt5 span::before{position:absolute;left:0;top:.45em}
 html.u3 body .kz-fg .rt5 b{padding-left:0}
+/* 命 ＋1（国宝刀・神器刀の段の特典、docs/01 2026-12-11）：刀の能力の下の 2 行目 */
+.kz-hero .swd .abs{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
+.kz-hero .swd .abs .ab{flex-basis:auto}
+.kz-hero .swd .ab.lf{display:inline-flex;align-items:baseline;gap:4px}
+.kz-hero .swd .ab.lf .ki{font-size:1.05em}
+.kz-hero .swd .ab.lf b{margin-left:2px}
+.kz-swd .dst .v.ab.lf{margin-top:8px;align-items:center;gap:8px}
+.kz-swd .dst .s.lf{margin-top:4px;font-size:12.5px;color:var(--t2)}

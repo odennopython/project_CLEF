@@ -119,11 +119,15 @@
   const ringNow = () => !!(R.stages && R.stages.ring);
   M.xpFor = (f, ev) => { const k = M.foeKind(f), st = ringNow() ? ringK(Math.floor(((f && f.set) || 0) / 5)) : (XPST[stageN()] || 1); return Math.round(XP[k] * st * (GRADE[(ev && ev.grade) | 0] || 1)); };
   // 1 回の挑戦（結果の画面に出す分）：結果を見せたら空にする
-  const RUN = M.run = { xp: 0, tama: 0, kills: 0, bonus: 0, by: {}, lv0: P.lv, xp0: P.xp, ms: [] };
-  const runReset = () => { RUN.xp = 0; RUN.tama = 0; RUN.kills = 0; RUN.bonus = 0; RUN.by = {}; RUN.lv0 = P.lv; RUN.xp0 = P.xp; RUN.ms = []; };
+  const RUN = M.run = { xp: 0, tama: 0, kills: 0, bonus: 0, by: {}, lv0: P.lv, xp0: P.xp, ms: [], cont: 0 };
+  const runReset = () => { RUN.xp = 0; RUN.tama = 0; RUN.kills = 0; RUN.bonus = 0; RUN.by = {}; RUN.lv0 = P.lv; RUN.xp0 = P.xp; RUN.ms = []; RUN.cont = 0; };
   M.runReset = runReset;
   const RUNWHY = /^(kill|first|clear|layer|layerBest|ring|mile|sword:)/;   // 結果の「今回の獲得」に数える理由（戦いから来た物だけ。購入・テスト購入・鍛冶の返し・開発者は数えない）
   function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { if (!RUNWHY.test(why || '')) return; RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
+  // 復活の札（docs/01 2026-12-11、js/cont.js）：遊びでも手に入る。各ステージの初めてのクリアで 1 枚、エンドレスの自己最高が CONT_RING 層（25 戦）の節目を越えるたびに 1 枚。
+  //   結果の画面が、手に入った瞬間を見せる（RUN.cont）。?rl=0（品なし）では足さない
+  const CONT_RING = 5, contGet = (why) => { const C = R.cont; if (!C || C.off || !C.add) return; if (C.add(1, why)) RUN.cont = (RUN.cont || 0) + 1; };
+  M.CONT_RING = CONT_RING;
   if (R.bus && R.bus.on) {
     R.bus.on('k', (ev) => { if (!ev || ev.type !== 'finish') return; const C = R.combat, S = C && C.sim && C.sim(), F = C && C.FIGHTS; if (!S || !F) return;
       const f = F[S.ei]; RUN.kills++; if (ev.grade) RUN.bonus++;
@@ -132,9 +136,9 @@
     // ステージクリア：combat.js は 'stage:clear' を stages.js の noteClear の前に出す＝ここではまだ「クリア済み」になっていない
     R.bus.on('stage:clear', () => { const S = R.stages; if (!S || !S.current) return;
       if (S.ring) { M.add('tama', TAMA.ringAll, 'ring'); return; }
-      const n = S.n, first = !S.cleared(n) && !P.first[n]; if (first) { P.first[n] = 1; M.add('tama', TAMA.first[n] || 300, 'first'); } else M.add('tama', TAMA.again[n] || 90, 'clear'); RUN.first = first; });
+      const n = S.n, first = !S.cleared(n) && !P.first[n]; if (first) { P.first[n] = 1; M.add('tama', TAMA.first[n] || 300, 'first'); contGet('first'); } else M.add('tama', TAMA.again[n] || 90, 'clear'); RUN.first = first; });
     // エンドレスの層を越えた（combat.js の 'ring:layer'）
-    R.bus.on('ring:layer', (d) => { const L = (d && d.layer) | 0; if (L <= 0) return; M.add('tama', TAMA.layer(L), 'layer'); if (L > P.ringBest) { P.ringBest = L; M.add('tama', TAMA.layerBest, 'layerBest'); } });
+    R.bus.on('ring:layer', (d) => { const L = (d && d.layer) | 0; if (L <= 0) return; M.add('tama', TAMA.layer(L), 'layer'); if (L > P.ringBest) { P.ringBest = L; M.add('tama', TAMA.layerBest, 'layerBest'); if (L % CONT_RING === 0) contGet('ring'); } });
   }
   if (typeof document === 'undefined') return;   // 描画なしの模擬（tools/meta_curve.js）はここまで
 
@@ -210,7 +214,7 @@
   // ── 結果の画面（ステージクリアの後・負けの後）：経験値の線が伸びる → Lv が上がる（命と構え・節目の報酬）→ 玉鋼（前 → 後）→ 次に打てる物 ──
   //   docs/112 §4.1：1 つずつ順に出す。触れたら全部すぐ出す（クリア）。負けは触れればすぐやり直せる（演出は止めない＝柱4）。時計は R.time.real（コマ送りの撮影でも同じに写る）
   let RES = null;
-  const snap = () => { const s = { lv0: RUN.lv0, xp0: RUN.xp0, lv1: P.lv, xp1: P.xp, xp: RUN.xp, tama: RUN.tama, tama1: P.tama, by: Object.assign({}, RUN.by), ms: RUN.ms.slice(), kills: RUN.kills, first: !!RUN.first }; runReset(); RUN.first = false; return s; };
+  const snap = () => { const s = { lv0: RUN.lv0, xp0: RUN.xp0, lv1: P.lv, xp1: P.xp, xp: RUN.xp, tama: RUN.tama, tama1: P.tama, by: Object.assign({}, RUN.by), ms: RUN.ms.slice(), kills: RUN.kills, first: !!RUN.first, cont: RUN.cont | 0 }; runReset(); RUN.first = false; return s; };
   function result(kind, host, o) {
     o = o || {}; if (RES && RES.el.parentNode) RES.el.remove();
     const s = snap(), S = R.stages, n = S && S.n, ring = !!(S && S.ring);
@@ -229,7 +233,9 @@
         + (UI4 ? `<div class="g4"><div class="g4r">${hero && up ? `<span class="lvc only"><span class="k">${R.icons.tag('grow', '経験値')}</span></span>` : lvc.replace(LB('grow', 'Lv'), R.icons.tag('grow', '経験値'))}${gaugeHtml()}</div><div class="g4r">${tm.replace(LB('tama', '玉鋼'), R.icons.tag('tama', '玉鋼'))}${tamaGaugeHtml(s)}</div><span class="hid">${xp}<span class="nx"></span></span></div>`   // ui4：名と数の右に、その線（経験値・玉鋼）。小さい「＋N」は出さない
           : `<div class="line3">${hero && up ? '' : lvc}${xp}<span class="nx"></span>${tm}</div>${gaugeHtml()}`) + `<div class="sub"><span class="stat"></span></div><div class="by"></div><div class="want"></div>`; }
     if (!UI3 && !P.tipStat && s.lv1 > s.lv0 && !o.unlock) { h += '<div class="tip">命（体力）と構え（崩されにくさ）は、Lv が上がるたびに少しずつ強くなります。</div>'; P.tipStat = 1; write(); }   // 初めて Lv が上がった時に 1 回だけ（出した時点で済みにする。負けはすぐやり直すので、終わりまで待たない）
-    el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el); if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);
+    el.innerHTML = head + '<div class="box">' + h + '</div>'; host.appendChild(el);
+    if (s.cont > 0 && R.cont) { const cc = $('div', 'mt-cont', `<span class="cr" aria-hidden="true"></span><span class="ci">${R.cont.icon}</span><span class="cl">${R.cont.NAME || '続き'}</span><b class="num">＋${s.cont}</b>`);   // 復活の札を手に入れた：玉鋼の後に、札が上から降りて灯る（resTick の終わり）
+      cc.setAttribute('role', 'img'); cc.setAttribute('aria-label', `${R.cont.NAME || '続き'}を ${s.cont} 枚入手しました`); el.querySelector('.box').appendChild(cc); } if (UI4) tamaLit(el.querySelector('.mt-tg'), s.tama1 - s.tama);
     // 一か所の驚き（docs/125 §14）：五つの景は一日の時刻の順（昼→西日→宵→雨の夜→夜明け前）。クリアすると、次の景の空が画の上から差してくる＝日が進む。字は足さない。最後の景（終幕がある）とエンドレスには出さない
     if (kind === 'clear' && !ring && S && S.defs && nxN && S.defs[nxN] && R.home && R.home.sky && R.home.sky[nxN]) { const c = R.home.sky[nxN], sk = $('div', 'nx-sky');
       sk.style.background = `linear-gradient(180deg,${c[0]} 0%,${c[1]}e6 17%,${c[2]}80 27%,${c[2]}00 36%)`; el.insertBefore(sk, el.firstChild); }
@@ -261,7 +267,7 @@
     // 玉鋼：経験値の線が伸び切ってから、前 → 後を 0.5 秒で（増えた分だけ）
     const tt = clamp((t - X.dur - 0.15) / 0.5, 0, 1), t0 = X.s.tama1 - X.s.tama;
     if (tt > 0) { X.q('.row.tm').classList.add('on'); X.q('.tm .v').textContent = fmt(t0 + X.s.tama * ease(tt)); const ga = X.q('.mt-tg .a'); if (ga) ga.style.width = (100 * clamp(X.s.tama * ease(tt) / tamaScale(X.s.tama1).max, 0, 1)).toFixed(2) + '%'; tamaLit(X.q('.mt-tg'), t0 + X.s.tama * ease(tt)); if (!X.tmShown && X.s.tama > 0) { X.tmShown = true; sfx('glint', { gain: 1.1 }); } }
-    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? LVMAX : UI4 ? '' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = '';   // 打てる回数は出さない（docs/125 §13）
+    if (k >= 1 && tt >= 1) { X.done = true; X.el.classList.add('done'); { const cc = X.q('.mt-cont'); if (cc) { cc.classList.add('on'); sfx('glint', { gain: 1.4 }); setTimeout(() => sfx('tier_up', { gain: 0.9 }), 180); hap('heavy'); } } if (X.acts) { X.acts.classList.add('on'); X.actsAt = real(); } X.q('.nx').textContent = P.lv >= MAX ? LVMAX : UI4 ? '' : '次の Lv まで ' + fmt(NEED[P.lv] - P.xp); X.q('.want').textContent = '';   // 打てる回数は出さない（docs/125 §13）
     } };
   // クリアの次の一手（統括の判定 2 回目）：負けの「もう一度」と同じ型（大きい明朝の動詞と風の線）。
   //   ステージ 1 の初回＝鍛冶場が開く時は「鍛冶場で打つ」が主、「次のステージへ」が次。それ以外は「次のステージへ」（最後のステージはエンドレス、まだ開いていなければホーム）

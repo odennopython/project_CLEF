@@ -9,7 +9,8 @@ const RUNS = +(process.argv[2] || 300), BOTS = (process.argv[3] || 'human,novice
 function load(stage) {   // stages.js・combat.js はクラシックの即時関数なので、ステージごとに読み直す
   for (const k of Object.keys(require.cache)) if (/js[\\/](stages|combat|foe_kata)\.js$/.test(k)) delete require.cache[k];
   global.window = { RIDE: { query: new URLSearchParams('stage=' + stage + '&fresh' + (process.env.MOVES ? '&moves=' + process.env.MOVES : '') + (process.env.MOBSEED ? '&seed=' + process.env.MOBSEED : '') + (process.env.KZQ ? '&' + process.env.KZQ : '')), bus: { emit() {}, on() {} }, state: { hero: {} }, time: {}, combat: {} }, addEventListener() {} }; global.location = { search: '' };
-  if (process.env.SWPOW) window.RIDE.swords = { mods: () => ({ pow: +process.env.SWPOW, par: 1, win: 1, dmg: 1, lab: {}, heal: 0, tama: 0 }) };   // 刀の威力の倍率だけを替えて測る（例：無銘の重ね 4＝1.2。docs/135 §19）
+  if (process.env.SWPOW) window.RIDE.swords = { mods: () => ({ pow: +process.env.SWPOW, par: 1, win: 1, dmg: 1, lab: {}, heal: 0, tama: 0, life: 0 }) };   // 刀の威力の倍率だけを替えて測る（例：無銘の重ね 4＝1.2。docs/135 §19）
+  if (process.env.SWMODS) window.RIDE.swords = { mods: () => Object.assign({ pow: +(process.env.SWPOW || 1), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, life: 0 }, JSON.parse(process.env.SWMODS)) };   // 刀の効き目（swords.js の mods() の形）。例：SWMODS='{"life":1}'＝命 ＋1 だけ、'{"pow":1.3,"par":1.2,"life":1}'＝國崩し（docs/01 2026-12-11）。SWPOW と一緒に使える（SWPOW が威力、SWMODS が上書き）
   require('../js/stages.js'); require('../js/combat.js'); return window.RIDE.combat;
 }
 const FORMS = ['slash', 'over', 'thrust', 'sweep', 'leap', 'rush', 'dash'];
