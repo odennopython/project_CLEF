@@ -158,18 +158,18 @@
     2: { 2: { foes: [{ b: 'nito', ov: { tempo: 1.12, dmg: 1.2, big: ['nicross', 'nicross2'] }, arrive: 'front', side: 1, look: 'nekoS', kata: ['i_cross'] }] },   // 承：二刀を単体で、交差の二連だけ
          4: { foes: [{ b: 'kodachi', ov: { tempo: 1.1, dmg: 1.3 }, arrive: 'drop', side: -1, look: 'nekoG', kata: ['k_kyo1', 'k_age'] }] },   // 転：小太刀（虚 → 本）が軒から降りる
          1: { foes: [{ b: 'kunai', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['n_ni'] }] },   // 第 2 段：投げ物の初出（手首を返す回数＝投げる数。二投だけ）
+         6: { foes: [{ b: 'kusari', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['s_fundo', 's_kama'] }] },   // 第 2 段：鎖鎌の初出（輪の大きさ＝遠か近か。EA：鎖鎌は猫足と影の得物＝猫足の S2 で初出。統括 2026-12-11）。猫足 2 人の duo を 1 人に
          8: { team: 'otori', foes: [{ b: 'nito', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', side: -1, look: 'nekoB', kata: ['i_cross', 'i_hasami', 'i_sanren'] }, { b: 'kodachi', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', look: 'nekoG', kata: ['k_kyo1', 'k_tobi', 'k_hop'] }] } },   // 試練：二刀と小太刀の混ぜ（囮）
     3: { 2: { foes: [{ b: 'yari', ov: { tempo: 1.1, dmg: 1.2 }, arrive: 'front', side: 1, kata: ['y_tsuki', 'y_ren'] }] },   // 転：槍（S6 で一突きを見た後）の連突き（数の予兆）
          4: { foes: [{ b: 'yari', ov: { tempo: 1.05, dmg: 1.3 }, arrive: 'flank', kata: ['y_yoko', 'y_ren', 'y_harai'] }] },   // 転：並走の横突きから、連突き
          7: { foes: [{ b: 'naginata', ov: { tempo: 1.1, dmg: 1.35 }, arrive: 'rise', kata: ['n_mawashi', 'n_kiri'] }] },
-         5: { foes: [{ b: 'kusari', ov: { tempo: 1.1 }, arrive: 'front', side: 1, kata: ['s_fundo', 's_kama'] }] } },   // 第 2 段：鎖鎌の初出（輪の大きさ＝遠か近か）。猫足 2 人の組を 1 人に   // 承：薙刀が橋の下から上がる（大回し）
+         5: { foes: [{ b: 'kunai', ov: { tempo: 1.06 }, arrive: 'front', side: 1, look: 'tsubame', kata: ['n_san', 'n_tobi'] }] } },   // 第 2 段：渡り衆の燕の投げ刃（扇の三本＝一度の弾き、投げてから詰める。EA docs/139：燕＝投げ刃＋短刀。統括 2026-12-11）。猫足と燕の 2 人の組を 1 人に   // 承：薙刀が橋の下から上がる（大回し）
     4: { 2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint'], kataAdd: true }] },   // 偽の振りかぶり（杖）
          3: { foes: [{ b: 'naginata', ov: { tempo: 1.04, dmg: 1.4 }, arrive: 'front', kata: ['n_mawa2', 'n_hasso', 'n_kiri'] }] },   // 薙刀の 2 周目は逆回り
          0: { foes: [{ b: 'kusari', ov: { tempo: 1.06 }, arrive: 'front', side: -1, kata: ['s_hiki', 's_ashi'] }] },   // 第 2 段：鎖鎌（S3 で見た後）の間合いの切り替えと足払い
-         1: { foes: [{ b: 'jitte', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['j_kagi', 'j_karame', 'j_os'] }] },   // 第 2 段：十手の初出（鉤の返り・欲張りを罰する・押し込み）
+         1: { foes: [{ b: 'jitte', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['j_kagi', 'j_karame', 'j_os'] }] },   // 第 2 段：十手の初出（鉤の返り・欲張りを罰する・押し込み）。EA では定速会の十手持ち＝S4（鳶）の客（S1 は教えのステージで novice を下げない。統括 2026-12-11）。見た目は kumi.js の十手持ち
          6: { team: 'handoff', foes: [{ b: 'yari', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'pass', kata: ['y_tsuki', 'y_ren', 'y_tsume'] }, { b: 'naginata', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', kata: ['n_mawashi', 'n_hasso'] }] } },   // 試練：槍と薙刀（受け渡し）
     5: { 1: { foes: [{ b: 'kusari', ov: { tempo: 1.04 }, arrive: 'pass', kata: ['s_stop', 's_fundo', 's_kama'] }] },   // 第 2 段：影の鎖鎌（回りが止まった時が打ち）
-         3: { foes: [{ b: 'kunai', ov: { tempo: 1.02 }, arrive: 'front', side: -1, kata: ['n_san', 'n_tobi'] }] },   // 第 2 段：扇の三本（一度の弾き）と、投げてから詰める
          4: { team: 'handoff', foes: [{ b: 'kodachi', ov: { tempo: 0.98, dmg: 1.6 }, arrive: 'drop', kata: ['k_kyo2', 'k_hop', 'k_age'] }, { b: 'nito', ov: { tempo: 0.98, dmg: 1.6 }, arrive: 'front', kata: ['i_senpu', 'i_hasami'] }] } },   // 試練：小太刀の虚・虚 → 本と二刀の旋風（受け渡し）
   };
 

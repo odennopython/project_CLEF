@@ -46,11 +46,12 @@ export function addFoeArms(RIVALS, { asTeisoku, katanaAt, bladeRings }) {
     const bl = loft(bladeRings(s, 0.22 * s, 0.024 * s, 0.07 * s, 0, 14, 0, 0.004)); bl.rotateZ(Math.PI / 2); bl.translate(0.01 * s, fwd - 0.01 * s, 0);   // 刃は柄の先から横（手の −x＝内）へ、反りは手前へ
     add(place(bl, hp, q), STEEL, 'rightHand', 1, 5);
     info.tip = hp.clone().add(V(-0.22 * s, 0, fwd)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
-  // 十手：右手に鉄の棒 0.45m と、手元の鉤（棒と平行の短い枝）。柄は巻き。左手は空（捕り縄は描かない）
-  const JITTE = asTeisoku('十手', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.13 * s, fwd = 0.34 * s;
-    const rod = merge([[new THREE.CylinderGeometry(0.011 * s, 0.014 * s, fwd, 8, 6).translate(0, fwd / 2 + 0.02 * s, 0), STEEL], [new THREE.CylinderGeometry(0.017 * s, 0.017 * s, back + 0.02 * s, 8).translate(0, (0.02 * s - back) / 2, 0), WRAP],
-      [new THREE.BoxGeometry(0.05 * s, 0.018 * s, 0.016 * s).translate(-0.022 * s, 0.03 * s, 0), STEEL], [new THREE.CylinderGeometry(0.007 * s, 0.009 * s, 0.13 * s, 6).translate(-0.042 * s, 0.1 * s, 0), STEEL], [new THREE.TorusGeometry(0.018 * s, 0.005 * s, 6, 10).rotateY(Math.PI / 2).translate(0, -back - 0.015 * s, 0), WRAP]]);
-    add(place(rod, hp, q), STEEL, 'rightHand', 1, 7);
+  // 十手：全長 40cm（握り 11cm＋棒身 29cm）。手元の鉤（棒と平行の 1 本、真鍮色）は棒身の根元＝刃を受け止める所に見える。統括の差し戻し（c713de2）：1 回目は棒が長く、崩れの裂けで継ぎ目が開いて 1m を越える棒・鉤付きの槍に見えた
+  //   ＝短いのに刀を止めるのが読みの芯。崩れの裂け（kind 7）は付けない（短い一本は裂けて開くと長く見える）
+  const JITTE = asTeisoku('十手', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.11 * s, fwd = 0.29 * s, BR = 0xc9a24a;
+    const rod = merge([[new THREE.CylinderGeometry(0.012 * s, 0.015 * s, fwd, 8, 2).translate(0, fwd / 2 + 0.02 * s, 0), STEEL], [new THREE.CylinderGeometry(0.018 * s, 0.018 * s, back + 0.02 * s, 8).translate(0, (0.02 * s - back) / 2, 0), WRAP],
+      [new THREE.BoxGeometry(0.06 * s, 0.02 * s, 0.02 * s).translate(-0.026 * s, 0.03 * s, 0), BR], [new THREE.CylinderGeometry(0.009 * s, 0.011 * s, 0.1 * s, 6).translate(-0.05 * s, 0.085 * s, 0), BR], [new THREE.TorusGeometry(0.02 * s, 0.006 * s, 6, 10).rotateY(Math.PI / 2).translate(0, -back - 0.015 * s, 0), BR]]);
+    add(place(rod, hp, q), STEEL, 'rightHand', 1, 0);
     info.tip = hp.clone().add(V(0, 0, fwd + 0.02 * s)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
   // 鉄扇：両手に開いた扇（半径 0.3m、150° の扇形）。開いた面は手の x–z（刀の刃の面と同じ）＝腕を体の外へ開くと両脇の半円になる（docs/139 §5.2）。親骨は鉄、扇面は真鍮色
   const fan = (s) => merge([[new THREE.CylinderGeometry(0.3 * s, 0.3 * s, 0.008 * s, 14, 1, false, -1.31, 2.62).rotateX(-Math.PI / 2).translate(0, 0.02 * s, 0), 0xb89a50], [new THREE.CylinderGeometry(0.31 * s, 0.31 * s, 0.012 * s, 14, 1, true, -1.31, 2.62).rotateX(-Math.PI / 2).translate(0, 0.02 * s, 0), IRON], [new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.1 * s, 6).translate(0, -0.03 * s, 0), IRON]]);

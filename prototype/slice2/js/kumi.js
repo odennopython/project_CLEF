@@ -62,7 +62,8 @@ export const REMAP = {
   kawara: 'saosashi', tobiC: 'temoto', kage: 'nukegara', kageB: 'nukegara',
 };
 // 役そのものが型を決める（定速会の手練れ：大太刀・居合・弓の役は、どの見た目の名でもその型）
-const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi' };
+const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi', jitte: 'jitte' };
+const BODY_ROLE = { jitte: 'teisoku' };   // 得物の役（EB の rival_motion）→ 型の体の役（EA の TYPES）：十手の相手は定速会の十手持ちの見た目（統括 2026-12-11）
 const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
 const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
 // 顔を出す型の散らし（統括 2026-12-10：形は作らず、肌・眉・瞳・髪の色で 4 通り）。見た目の名から決まる（同じ名は同じ顔）
@@ -78,10 +79,11 @@ const ALIAS = { bangasa: 'kasa' };   // ステージの表の型の鍵（'miya:i
 export function typeOf(look, role, key) {
   if (!LOOKS_ON || !look) return null;
   let k = /^k_/.test(look) ? look.slice(2) : REMAP[look]; if (k && typeof k === 'object') k = k[role];
-  if (key && !/^k_/.test(look)) { let kk = String(key).split(/[:.]/).pop(); kk = ALIAS[kk] || kk; if (TYPES[kk] && TYPES[kk].role === role) k = kk; }   // ステージの表が型を名指す（役が合う時だけ。合わなければ見た目の名から）
-  if ((!k || !TYPES[k] || TYPES[k].role !== role) && ROLE_TYPE[role] && !BOSS.test(look)) k = ROLE_TYPE[role];
-  if (FORCE && TYPES[FORCE] && TYPES[FORCE].role === role && !BOSS.test(look)) k = FORCE;
-  const T = k && TYPES[k]; return T && T.role === role ? Object.assign({ key: k }, T) : null;
+  const br = BODY_ROLE[role] || role;
+  if (key && !/^k_/.test(look)) { let kk = String(key).split(/[:.]/).pop(); kk = ALIAS[kk] || kk; if (TYPES[kk] && TYPES[kk].role === br) k = kk; }   // ステージの表が型を名指す（役が合う時だけ。合わなければ見た目の名から）
+  if ((!k || !TYPES[k] || TYPES[k].role !== br) && ROLE_TYPE[role] && !BOSS.test(look)) k = ROLE_TYPE[role];
+  if (FORCE && TYPES[FORCE] && TYPES[FORCE].role === br && !BOSS.test(look)) k = FORCE;
+  const T = k && TYPES[k]; return T && T.role === br ? Object.assign({ key: k }, T) : null;
 }
 
 // ───────── 形の道具 ─────────
