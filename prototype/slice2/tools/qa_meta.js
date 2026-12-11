@@ -3,7 +3,7 @@
 //   B 負け → 結果の画面：撃破の経験値を 1 回足してから、受ける傷を大きくして負ける → 負けの記録の下に .mt-res.lose が出る → 「もう一度」で戦いが始め直る
 //   C 玉鋼を買う：ホームの玉鋼（aria-label=玉鋼を買う）→ 包み 4 つ → ブラウザは「テスト購入（無料）」で玉鋼が増える（GA、docs/135）→ 戻るでホーム。?dev でも買えて玉鋼が増える
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
-const want = (process.argv[2] || 'ABC').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
+const want = (process.argv[2] || 'ABCF').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
 const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
 const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
 const metaOf = (p) => p.evaluate(() => { const M = window.RIDE.meta; return M ? { lv: M.lv(), xp: M.xp(), tama: M.tama(), res: M.resState ? (M.resState() ? { kind: M.resState().kind, done: M.resState().done } : null) : 'no-resState' } : null; });
@@ -52,6 +52,19 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     await p.waitForTimeout(800); await tick(p, 4); const home = await p.evaluate(() => ({ kind: window.RIDE.home.kind(), shop: !!document.querySelector('.mt-shop:not(.out)') }));
     const gained = m1.tama - m0.tama;
     log('shop' + (dev ? '_dev' : ''), { sheet, res, gained, back, home, ok: sheet.packs === 4 && sheet.cont === 1 && sheet.contBuy === (dev ? 1 : 0) && (dev ? gained > 0 && sheet.buys === 4 : gained > 0 && sheet.buys === 4 && /テスト購入（無料）/.test(sheet.msg))   /* GA（docs/135）：ブラウザはテスト購入（無料）で何回でも足せる */ && back && home.kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  // F 試し遊び（Web）の札は何枚でも（docs/134 §10）：Web は 2 回続けて「続ける」が使え、数は減らない（無限の印）。
+  //   アプリの決まり（?contnative=1、数は ?cont=3）では、1 回使うと同じ挑戦ではもう出ない（数は 1 減る）
+  if (want.includes('F')) for (const nat of [false, true]) await step('cont_' + (nat ? 'native' : 'web'), async () => {
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&seed=3&q=low&noteach' + (nat ? '&contnative=1&cont=3' : ''), { init });
+    await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; });
+    const die = async () => { let t = 0, ph = ''; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'over') break; } for (let i = 0; i < 30; i++) { await tick(p, 10); await p.waitForTimeout(30); } return ph; };
+    const look = () => p.evaluate(() => { const b = document.querySelector('.kz-lose .acts .cont'); return { btn: !!b, inf: !!(b && b.querySelector('svg.inf')), n: window.RIDE.cont.n(), free: !!window.RIDE.cont.free }; });
+    const back = async () => { for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(30); const ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'duel' || ph === 'intro') return ph; } return null; };
+    const r = []; for (let k = 0; k < 2; k++) { const ph = await die(); const l = await look(); const used = l.btn ? await p.evaluate(() => window.RIDE.home.loseCont()) : false; const ph2 = used ? await back() : null; r.push(Object.assign({ ph }, l, { used, back: ph2 })); if (!used) break; }
+    const conts = await p.evaluate(() => (window.RIDE.combat.sim() || {}).conts || 0);
+    const ok = nat ? r[0].btn && r[0].used && !r[0].free && r[1] && !r[1].btn && r[1].n === 2 && conts === 1 : r.length === 2 && r.every((x) => x.btn && x.inf && x.used && x.back && x.free && x.n === Infinity) && conts === 2;
+    log('cont_' + (nat ? 'native' : 'web'), { r: r.map((x) => Object.assign(x, { n: x.n === Infinity ? 'inf' : x.n })), conts, ok: ok && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_meta.json'), JSON.stringify(out, null, 1)); await b.close();
 })();

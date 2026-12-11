@@ -108,3 +108,19 @@ main に入った物：770d921（区切りをやめる・続きの品）、c7a48
 
 確かめの道具：`node prototype/slice2/tools/qa_restart.js`（全段は 10 分近い。`ONLY=cont|rl0|heal` で 1 段）、`tools/rl_shots.js`（続けた直後の画。`BOT=runner` で自動操作あり）。
 口：`R.combat.canCont()`・`cont()`、`R.home.loseCont()`、`R.cont.{n,add,use,purchase,shopRow,price,sellable,dev.set}`、`R.iap.has(packId)`、`R.stages.rl`・`rlHeal`、sim の `contTarget()`・`contUsed`・`healUsed`。
+
+## 10. 負けてホームへ戻る時は主人公を起こしてから（P4/UX、2026-12-11）
+
+オーナーの試遊：「負けて、ホームに戻った時倒れた主人公を眺めることになります。これはカッコ悪いです」。ホームへ移る口（home.js の `leaveTo`）は、継ぎ目なし（`R.snapFrame`）では今の画を写して次のページの一枚目に渡し、殻（`R.rideOut`）ではこの遊びのまま走って出ていく。どちらも、路面に倒れた姿がそのまま次へ渡っていた。
+
+- 直し：`leaveTo` の初めで、倒れていれば `R.heroUp()`（present.js）で起こす。倒れの動き（`PR.down`）を外し、板の上の構え（ready）へ戻し、表情と負けの画の狙い（`cam.loseAim`）も戻す。0.36 秒待って構えが落ち着いてから、写す・走り出す。倒れた姿は負けの画面の中だけに残る。
+- 起こす瞬間は負けの画面の暗い幕の下で起きる（画面の上には見えない）。立ち上がって刀を納める動きは作っていない（今ある動きの中に無い）。
+- 止めコマ：`shots/p4/home_up_ba.jpg`（上＝前、下＝後。左から負けの画面・移る途中・ホーム）。
+
+## 11. 試し遊び（Web）の復活の札は何枚でも（P4/UX、2026-12-11）
+
+オーナー：「テストプレイ限定でやり直しチケットは何枚も使えるようにしておいて」。
+
+- iOS アプリ（Capacitor の `isNativePlatform()`、iap.js と同じ判定）でない時は、数を減らさない（`R.cont.use()` は常に成功）。1 ステージ 1 回の制限も掛けない（combat.js の `canCont` が `R.cont.free` を読む）。数の所（負けの画面の「×N」・買う画面の「所持」）は無限の印（svg）。`R.cont.n()` は `Infinity`。
+- アプリは今の決まりのまま。`?cont=N`（確かめ用の数）を付けると Web でも数える決まりに戻る。`?contnative=1` で Web でアプリの決まりを試せる。
+- qa_meta F：Web は 2 回続けて使え、数は減らない。アプリの決まり（`?contnative=1&cont=3`）では 1 回使うと同じ挑戦ではもう出ず、数は 2。
