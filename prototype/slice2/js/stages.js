@@ -222,14 +222,14 @@
     wind: { start: 0.45, perSet: 0.015, boss: 0.65 },   // S3 の終わり（0.7）と S4 の始め（0.6）の間。屋根の上は吹きさらし
     // 高低差（docs/137 §2、R.terrain）：川岸 0m → 本堂の大屋根 約 +31m の上り。戦いの帯は勾配一定（上りは 0.02〜0.05）、帯の間は「甍の波」（棟を越える ±0.12 の上下）と、
     //   上の屋根へ跳び上がる段（step、dh＋）。組 6（峠越え）の帯は急な上り 0.07、帯の終わりのすぐ先が棟（頂）で、向こうへ下る。主の前に山門 → 大屋根の大きな段（＋2.6m）
-    terrain: { fightSec: 12, segs: [
+    terrain: { fightSec: 12, stretchAll: true, segs: [
       { k: 'flat', len: 30 }, { k: 'slope', len: 70, g: 0.03, fight: 0 }, { k: 'slope', len: 10, g: 0.04 },
       { k: 'slope', len: 70, g: 0.04, fight: 1 }, { k: 'slope', len: 10, g: 0.04 },
       { k: 'slope', len: 70, g: 0.04, fight: 2 }, { k: 'slope', len: 10, g: 0.04 },
       { k: 'slope', len: 70, g: 0.05, fight: 3 },
       { k: 'flat', len: 10 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 12, g: 0.05 }, { k: 'step', dh: 1.6 },   // 組 5 の前の谷：甍の波 → 上の屋根へ跳び上がる段
       { k: 'slope', len: 70, g: 0.03, fight: 4 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 60, g: 0.07, fight: 5 }, { k: 'slope', len: 18, g: 0.25, fightK: 0.4 }, { k: 'slope', len: 22, g: -0.25 }, { k: 'flat', len: 8 },   // 組 6 峠越え（EB の release:'ridge'、2026-12-10）：帯の先に急な屋根（+0.25 で 18m）→ 棟 → 急な下り（−0.25 で 22m）。相手 3〜5m 先で、上りは相手が +0.8〜1.2m 上（守る）、棟を越えると相手が下（崩す）。fightK＝戦いの間その坂の上では板の速さを 0.4 倍（統括の判定：止めずに上りで減速。terrain.js の読みは ST6）
+      { k: 'slope', len: 20, g: 0.07 }, { k: 'slope', len: 30, g: 0.25, fight: 5, fightK: 0.4 }, { k: 'slope', len: 22, g: -0.25 }, { k: 'flat', len: 8 },   // 組 6 峠越え（docs/137 §4 #24・統括 2026-12-11）：急な屋根そのものが帯（+0.25、fightK 0.4＝戦いの間は板が遅い）。stretchAll で戦いの間は上りが伸びて棟が先に保たれる（相手が上＝守る）→ 解きの合図（ridge）で伸ばすのを止め、棟を越える（相手が下＝崩す）
       { k: 'slope', len: 70, g: 0.04, fight: 6 }, { k: 'slope', len: 10, g: 0.03 },
       { k: 'flat', len: 70, fight: 7 }, { k: 'slope', len: 10, g: 0.04 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
       { k: 'slope', len: 70, g: 0.05, fight: 8 }, { k: 'slope', len: 10, g: 0.04 },
