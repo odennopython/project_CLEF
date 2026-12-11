@@ -13,6 +13,11 @@
   const RING = Q.has('ring'), SQ = Q.get('stage') || '';
   const SN = RING ? 1 : (/^[1-7]$/.test(SQ) ? +SQ : 0);   // 6・7＝新しいステージ（docs/137。前は 1〜5 だけで、6・7 は 0＝曲も床も既定になっていた）          // ステージ（環はステージ1の景色）
   const S1 = SN === 1, S2 = SN === 2, S3 = SN === 3, S4 = SN === 4, S5 = SN === 5, S6 = SN === 6, S7 = SN === 7;
+  // 音の段（docs/145 §4.2、オーナー 2026-12-11「音いいよすすめて」）：?snd=0 無音／1 核の効果音だけ（combat の群れ：弾き・斬れた・被弾・予兆・崩し・とどめ）／2 ＋風と走り／3 ＋曲／all（既定）今のまま。
+  //   オーナーが iPhone で聞いて段ごとに残す・外すを決める。決まるまで既定は変えない（docs/111 の音の門）
+  const SNDM = (() => { const v = Q.get('snd'); return v === '0' ? 0 : v === '1' ? 1 : v === '2' ? 2 : v === '3' ? 3 : 4; })();
+  A.sndMode = SNDM;
+  const NOT_CORE = { glint: 1, don: 1, tier_up: 1, ret_swell: 1, rally: 1, clear: 1, clap: 1, taiko: 1, counter: 1 };   // 段 1〜3 で外す合図（アニメの「きらーん」「ドーン」、昇段・連なり・クリアの飾り）。核＝弾き・受け・斬れた・被弾・予兆・崩し・とどめ
   const BASE = (window.KZ_AUDIO_BASE || 'assets/audio/');
   A.licenses = BASE + 'licenses.json';
   let ctx = null, master = null, outNode = null, musicBus = null, musicLP = null, musicHP = null, duckG = null, sfxBus = null, sfxIn = null, ambBus = null, ambLP = null, verbIn = null, verbOut = null, cerG = null;
@@ -293,7 +298,7 @@
   A.ahead = () => {};   // 前は合成の予約を先へ伸ばす口。流す曲では要らない（呼ばれても何もしない）
 
   let flowK = 1;   // 体験の層（sk_flow.js、docs/121 C）が掛ける曲の倍：谷で遠のく・ボスの入りと勝った後に抜く。1＝何もしない
-  function musicGain() { return muted || lostOn ? 0 : vol.music * vol.music * 0.62 * (paused ? 0.45 : 1) * (tiered() ? TG[tier] : 1) * flowK; }
+  function musicGain() { return muted || lostOn || (SNDM < 3) ? 0 : vol.music * vol.music * 0.62 * (paused ? 0.45 : 1) * (tiered() ? TG[tier] : 1) * flowK; }
   A.flowK = 1; A.flow = (v, tc) => { flowK = clamp(+v || 0, 0, 1); A.flowK = flowK; if (ctx && musicBus) musicBus.gain.setTargetAtTime(musicGain(), ctx.currentTime, tc || 0.3); };
   function applyVol(tc) {
     if (!ctx) return; const now = ctx.currentTime, t = tc == null ? 0.05 : tc;
@@ -369,6 +374,7 @@
   // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at・o.layer（群れを替える）・o.vary（揺れの量。false＝揺らさない、既定 1）を足せる
   function fire(name, o) {
     const D = SFX[name]; if (!D || !ctx) return null; o = o || {};
+    if (SNDM < 4 && (SNDM === 0 || D.amb || (o.layer || D.L || 'combat') !== 'combat' || NOT_CORE[name])) return null;   // 音の段（上の SNDM）
     const vr = o.vary === false ? 0 : o.vary == null ? 1 : clamp(+o.vary || 0, 0, 2);
     const n = pickNR(name, D.f, D.nr), jit = D.jit && vr ? 1 + rnd(-D.jit, D.jit) * vr : 1, gj = D.gj && vr ? Math.pow(10, rnd(-D.gj, D.gj) * vr / 20) : 1;
     const v = play(n, { gain: D.lv * (TRIM[n] || 1) * gj * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, offset: o.offset, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp,
@@ -580,7 +586,7 @@
     const so = !!(R.state && R.state.slowOn); if (so !== slowOn) { slowOn = so; ambLP.frequency.setTargetAtTime(so ? 650 : 18000, now, so ? 0.04 : 0.25); verbOut.gain.setTargetAtTime(so ? VERB_SLOW : VERB_OUT, now, 0.1); applyLevels(now, so ? 0.05 : 0.25); }
     const g = bedLevels(fight), k = Object.keys(g).map((n) => n + (g[n] || 0).toFixed(3)).join();
     for (const n in beds) {
-      const s = beds[n], v = clamp(g[n] || 0, 0, 1);
+      const s = beds[n], v = SNDM < 2 || (SNDM < 4 && !WIND[n]) ? 0 : clamp(g[n] || 0, 0, 1);   // 音の段：2・3 は風だけ
       if (v > 0.003 && !s.cur && !s.gone) { s.vol = v; s.start(rnd(0, 8)); }      // 鳴らし始め（頭の位置はばらす）
       else if (v <= 0.003 && s.cur && !s.idleT) s.idleT = now;
       if (v > 0.003) s.idleT = 0;
@@ -600,7 +606,7 @@
   let rollV = null, seamLast = 1e9;
   function roll(now, fight) {
     const ro = R.roll, on = fight && ro && !ro.air && ro.v > 0.3 && now >= ambMute, v = on ? ro.v : 0, k = v / 7;
-    if (!rollV && buf.roll && on) rollV = play('roll', { loop: true, loopStart: 0.1, loopEnd: 4.1, offset: 0.1 + Math.random() * 3.9, gain: 0, pri: 5, dest: ambIn });
+    if (!rollV && buf.roll && on && SNDM >= 2) rollV = play('roll', { loop: true, loopStart: 0.1, loopEnd: 4.1, offset: 0.1 + Math.random() * 3.9, gain: 0, pri: 5, dest: ambIn });
     if (rollV) { rollV.s.g.gain.setTargetAtTime(on ? 0.45 * Math.pow(k, 0.9) : 0, now, 0.06); rollV.src.playbackRate.setTargetAtTime(0.7 + 0.45 * Math.min(1.3, k), now, 0.1); }
     if (!on || !R.roadSeams || Q.get('off') === 'seam') { seamLast = 1e9; return; }
     const z0 = ro.z, z1 = ro.z - v * 0.25; if (z0 > seamLast + 0.5) seamLast = 1e9;
@@ -621,7 +627,7 @@
       for (const n of EAR) { const src = ctx.createBufferSource(), lg = gainNode(0, bp); src.buffer = buf[n]; src.loop = true; src.loopStart = 0.1; src.loopEnd = 0.1 + EAR_N[n]; src.connect(lg); src.start(now, 0.1 + Math.random() * (EAR_N[n] - 0.2)); L[n] = { src, g: lg }; }
       ear = { g, bp, lp, L, v: 0, gv: 0, fc: 520, w: [0, 0, 0] }; }
     const k = v / 7, a = clamp((R.sk && R.sk.a) || 0, -6, 10), back = Math.max(0, windDir) * windL();
-    const gv = v < 0.3 ? 0 : Math.min(2.4, 0.85 * Math.pow(k, 1.7) * (1 - 0.35 * back) * (1 + 0.05 * Math.max(0, a))), fc = clamp(520 * Math.pow(Math.max(0.2, k), 0.85) * (1 + 0.03 * Math.max(0, a)), 220, 1500);
+    const gv = v < 0.3 || SNDM < 2 ? 0 : Math.min(2.4, 0.85 * Math.pow(k, 1.7) * (1 - 0.35 * back) * (1 + 0.05 * Math.max(0, a))), fc = clamp(520 * Math.pow(Math.max(0.2, k), 0.85) * (1 + 0.03 * Math.max(0, a)), 220, 1500);
     const s = clamp((v + 0.3 * Math.max(0, a) - 4) / 8.5, 0, 1) * 2, w = [Math.cos(Math.min(1, s) * Math.PI / 2), s <= 1 ? Math.sin(s * Math.PI / 2) : Math.cos((s - 1) * Math.PI / 2), s <= 1 ? 0 : Math.sin((s - 1) * Math.PI / 2)], rt = 0.92 + 0.18 * s / 2;
     ear.g.gain.setTargetAtTime(gv, now, gv > ear.gv ? 0.07 : 0.22); ear.bp.frequency.setTargetAtTime(fc, now, 0.1); ear.lp.frequency.setTargetAtTime(2100 + 1300 * Math.min(2.4, k), now, 0.12);
     EAR.forEach((n, i) => { const l = ear.L[n]; l.g.gain.setTargetAtTime(w[i], now, 0.25); l.src.playbackRate.setTargetAtTime(rt, now, 0.3); });
@@ -640,7 +646,7 @@
   // ステージの出来事（ときどき鳴る小さな音。予兆の前後 0.6 秒は鳴らさない＝予兆と取り違えない）
   const EV = { crow: 0, furin: 0, clank: 0, taiko: 0, creak: 0, flap: 0, gull: 0, init: false };
   let event = null;   // 一度きりの長い出来事（電車・雷）を流す <audio>
-  function oneShot(name, gain, pan) { if (!ctx || !POOL.length) return; if (event && !event.gone) event.stop(0.4); event = Stream(name, 'amb', gainNode(1, ambBus), { loop: false }); event.vol = gain; if (!event.start(0)) { event = null; return; } if (pan) void pan; LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: name }); COUNT[name] = (COUNT[name] || 0) + 1; }
+  function oneShot(name, gain, pan) { if (!ctx || !POOL.length || SNDM < 4) return; if (event && !event.gone) event.stop(0.4); event = Stream(name, 'amb', gainNode(1, ambBus), { loop: false }); event.vol = gain; if (!event.start(0)) { event = null; return; } if (pan) void pan; LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: name }); COUNT[name] = (COUNT[name] || 0) + 1; }
   function events(now, fight) {
     const WL = windL(), quiet = now - tellT < 0.6 || now < bossT, fk = fight ? 0.7 : 1;
     if (!EV.init) { EV.init = true; EV.crow = now + rnd(6, 12); EV.furin = now + 1; EV.clank = now + rnd(3, 8); EV.taiko = now + rnd(2, 5); EV.creak = now + rnd(3, 7); EV.flap = now + rnd(1, 3); EV.gull = now + rnd(3, 8); }
