@@ -317,6 +317,12 @@ export function makeCam(camera, ride, o = {}) {
       tp = [P.x - Fx * (back + nb) + Rx * side, hgt, P.z - Fz * (back + nb) + Rz * side];
       const lk = Math.min(f.d, 7) * K.camLook, ls = C.lookSide; tl = [P.x + f.x * lk + Rx * ls, K.camLookY + C.swing * 0.7 + C.win * 1.1, P.z + f.z * lk + Rz * ls];   // 注視点を少し右へ＝主人公は左下、相手は右上（体の厚みのある人物では、真後ろからだと主人公が相手を隠す）
       if (NOON && !C.ovr) { const nk = 1 - 0.6 * C.win; tl[1] += NOON_CAM.look * nk; tfov += NOON_CAM.fov * nk; tp[1] += NOON_CAM.h; }   // ステージ1（昼）：視線を上げ画角を広げて空を広く取る（docs/78 §29）。二人の位置は画の下 2/3 に収まる
+      { const TRl = window.RIDE && window.RIDE.terrain, lnA = TRl && TRl.on && TRl.laneAt ? TRl.laneAt(ride.position.z) : null, Ln = C.lnA || (C.lnA = { v: 0 }), E = S.e;   // 横の帯（?lane、docs/137 §8.11）：二人の位置からその都度決める（統括 2026-12-11）。
+        //   見る先の横は二人の中点、帯が下なら見る先を下げる。横の差が 3m を越えた分だけ、見る向きに沿ってカメラを引いて上げる。画角は +LANE_FOV まで。
+        //   ここ（目標の画）で足すので、この後の「主人公を画の内へ」の守りと向きの速さの上限が、そのまま掛かる
+        Ln.v += ((lnA && E && Math.abs(E.z - P.z) < 9 ? 1 : 0) - Ln.v) * Math.min(1, dt * 3); C.stat.laneLn = +Ln.v.toFixed(2);
+        if (Ln.v > 1e-3 && E) { const k = Ln.v, mx = (P.x + E.x) / 2; tl[0] += (mx - tl[0]) * k; tl[1] += (lnA && lnA.dy > 0 ? 0.5 : -1) * LANE_LY * k; tp[0] += (P.x - E.x) * LANE_SX * k; tfov += LANE_FOV * k;
+          const gap = Math.abs(E.x - P.x), pull = Math.max(0, gap - 3) * 1.1 * k, bx = tp[0] - tl[0], bz = tp[2] - tl[2], bl = Math.hypot(bx, bz) || 1; tp[0] += bx / bl * pull; tp[2] += bz / bl * pull; tp[1] += pull * 0.35 + LANE_UP * k; } }
       const a = S.action; let tn = 0; if (S.mode === 'attack' && a && !a.resolved) tn = Math.pow(clamp((S.gt - a.t0) / Math.max(0.01, a.T - a.t0), 0, 1), 2.2);
       C.ten += (tn - C.ten) * Math.min(1, dt * (tn > C.ten ? 7 : 3));
       tp[0] += Fx * 0.32 * C.ten; tp[2] += Fz * 0.32 * C.ten; tp[1] -= 0.1 * C.ten; tfov -= C.ten * 2.4;
@@ -505,8 +511,7 @@ export function makeCam(camera, ride, o = {}) {
       g.ahead += (TR.rel(rz - 22) * 0.22 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ（下りで数度）：下りの道が画の中で落ちていくのを見せつつ、先の坂の肩を画に入れる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
       const CL = (TR.def && TR.def.camLook) || null;   /* ステージの構図（S6：見る先を上げて、地平と海を画の上 1/3 に入れる。統括 2026-12-10） */
       camera.position.y += lagY - land + (CL ? CL.lift || 0 : 0); tmp.y += (CL ? g.ahead * (CL.ahead != null ? CL.ahead : 1) + (CL.up || 0) : g.ahead) + lagY * 0.5;
-      if (TR.laneAt) { const ln = TR.laneAt(rz), Sx = R.combat && R.combat.sim ? R.combat.sim() : null, E = Sx && Sx.e, want = ln && E && Math.abs(E.z - Sx.p.z) < 9 ? (C.cine ? 0.6 : 1) : 0;   /* 帯の間は相手が道に跳び上がった時も同じ画を保つ（切り替えると落ち戻りで寄せが 1/4 しか戻っていなかった） */   // 横の帯（?lane=1、統括 2026-12-11）：相手が水路の側に居る間は、見る先を相手の横の位置へ寄せる（全身と得物を画の端から 15% 内へ）
-        g.ln = (g.ln || 0) + (want - (g.ln || 0)) * (1 - Math.exp(-rdt * 3)); C.stat.laneLn = +g.ln.toFixed(2); C.stat.laneCine = !!C.cine; C.stat.laneSH = SH.k || ''; if (g.ln > 1e-3) { const Px = Sx.p.x; tmp.x += (E.x - tmp.x) * LANE_LK * g.ln; tmp.y += (ln && ln.dy > 0 ? 0.5 : -1) * LANE_LY * g.ln;   /* 帯が下（水路）なら見る先を下げ、上（屋根）なら少し上げる */ camera.position.y += LANE_UP * g.ln; camera.position.x += (Px - E.x) * LANE_SX * g.ln; camera.fov += LANE_FOV * g.ln; camera.updateProjectionMatrix(); } }   /* 二人が横に 3m 余り離れる＝縦長の画では画角を広げないと両方が入らない */   /* 見る先は二人の間、カメラは水路と反対の側へ寄せる（主人公と相手が画の奥行きに並ぶ＝縦長の画に二人の全身と得物が入る） */
+   /* 二人が横に 3m 余り離れる＝縦長の画では画角を広げないと両方が入らない */   /* 見る先は二人の間、カメラは水路と反対の側へ寄せる（主人公と相手が画の奥行きに並ぶ＝縦長の画に二人の全身と得物が入る） */
       const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
     camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）
