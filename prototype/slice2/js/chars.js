@@ -433,6 +433,7 @@ function attachLook(C, ctx) {
     const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, ty = typeOf(name, C.role, o && o.kumi), fc = ty ? faceOf(name, ty) : null, K = Object.assign({}, LOOK0, L || {}, fc ? { skin: fc.skin, brow: fc.brow, iris: fc.iris, hair: fc.hair } : {}, ty ? Object.assign({ build: ty.build, kumi: 1 }, ty.keepProps ? {} : { props: null }, ty.hair ? { hair: ty.hair } : {}, ty.skin ? { skin: ty.skin } : {}) : {});   /* 顔の散らし（kumi.js の faceOf）*/
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
+    if (C.nat && C.nat.gearOff) C.nat.gearOff(!!(ty && ty.noGear));   // 型が体の得物を外す（S7 の主：杖は EB の arms.js）
     if (C.nat) { const sp = C.poncho ? wearSpec(C.role, ty ? ty.kumi : name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { pr = C.poncho.setSpec(sp, ic, o); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
     rr.scale.set(...K.build); C.hk = Math.cbrt(K.build[0] * K.build[1] * K.build[2]);   // 板ごと（肩幅と板の長さ＝x、背＝y、厚み＝z）。顔の影の頭の大きさにも掛ける（update）
     if (PROP_OF[K.props]) { const pk = K.props + (K.sz || ''); if (props && props.kind !== pk) { props.dispose(); props = C.props = null; }

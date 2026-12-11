@@ -86,7 +86,7 @@ export const TYPES = {
     parts: [['faceCloth', { col: 0x3c3f4a }]] },
   // ── S7 の主「鈴の頭」（猫足の長、招きの弟子の師。EB docs/140 §20・統括 2026-12-11）：弟子の羽織と袴を大きくした装い。顔は猫の面で隠す。
   //   第一形＝羽織（大きな袖の三角と背の鈴）、第二形＝羽織を脱いだ細い縦の形（C.kumiForm(2) で outer の部品と合羽を畳む）。得物（鈴の付いた仕込み杖）は EB の foe_arms
-  boss7: { name: '鈴の頭', fac: '猫足', rank: '主', role: 'neko', kumi: 'k_boss7', build: [1.1, 1.12, 1.06], hair: [[0.05, 0.03, 0.03], [0.22, 0.12, 0.1]],
+  boss7: { name: '鈴の頭', fac: '猫足', rank: '主', role: 'neko', kumi: 'k_boss7', noGear: 1, build: [1.1, 1.12, 1.06], hair: [[0.05, 0.03, 0.03], [0.22, 0.12, 0.1]],
     parts: [['dou', { col: 0xe8e2d4, eri: 0x8a2222, bust: 1 }], ['faceCloth', { col: 0xf0e8d8, hi: 0.022 }], ['ears', { col: 0xf0e8d8, inner: 0xc9a24a, r: 0.04, h: 0.12 }],
       ['sodeTube', { col: 0xe8e2d4, r0: 0.046, r1: 0.044, len: 1.9, k: 8 }], ['tattsuke', { col: 0x2a1012 }],   // 第二形の体：白い襦袢の筒袖（逆光でも腕の線が痩せない。EB の招き返し）と細い裁着
       ['hakama', { col: 0x2a1012, himo: 0xc9a24a, seg: 16, outer: 1 }], ['sodeBox', { col: 0x8a2222, w0: 0.074, w1: 0.2, len: 1.8, cuff: 0xc9a24a, open: 1, outer: 1 }]] },   // 羽織の層（outer）：袴・大きな袖と合羽。第二形で脱ぐ
