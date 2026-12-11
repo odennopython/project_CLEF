@@ -1,0 +1,18 @@
+// eb_maneki.js（docs/140 §20、担当 EB）：S7 の主の第二形「招き返し」の 2 つの形（開いた手＝腕を頭上へ伸ばし切る／拳＝肘を畳んで胸の前）を、遊ぶカメラ（390×844・画素比 1）で止めて撮る。統括の門（縮めずに見分けられるか）用。
+//   体は今の主の仮の体（S7 組11）。腕は VRM の正規化した骨を直に回す（rival_motion の型を作る前の形の確かめ）。出力：shots/arms/mk_open.png・mk_fist.png・mk_pair.png（左右に並べる）
+const { open, launch } = require('./harness'), path = require('path'), { execFileSync } = require('child_process');
+(async () => { const OUT = path.join(__dirname, '..', 'shots', 'arms'), b = await launch(); const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=7&q=high&fresh&noteach&stage=7&set=${process.env.SET || 11}&ready=all`);
+  for (let k = 0; k < 40; k++) { const ok = await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 30; i++) L.tick(1 / 60, i === 29); const S = L.R.combat.sim(); return S.mode === 'stalk' && Math.hypot(S.e.x - S.p.x, S.e.z - S.p.z) > 3.0; }); if (ok) break; }
+  for (const pose of ['openL', 'openR', 'fistL', 'fistR']) {
+    const info = await p.evaluate(([pose, FAR, YOFF, UP, LS]) => { const process = { env: { YOFF, UP, LS } }; const L = window.__slice, TH = L.THREE; if (+FAR && !window.__farDone) { const S0 = L.R.combat.sim(); S0.e.z += +FAR; window.__farDone = 1; } L.tick(1 / 600, false); const e = (L.enemyNow && L.enemyNow()) || L.R.enemy, H = e.vrm.humanoid, Q = (x, y, z) => new TH.Quaternion().setFromEuler(new TH.Euler(x, y, z, 'XYZ'));
+      if (!e.__yaw0) e.__yaw0 = e.root.rotation.y; { const cp = L.camera.getWorldPosition(new TH.Vector3()), rp = e.root.getWorldPosition(new TH.Vector3()), par = e.root.parent; const yw = Math.atan2(cp.x - rp.x, cp.z - rp.z); const pq = new TH.Quaternion(); if (par) par.getWorldQuaternion(pq); const pe = new TH.Euler().setFromQuaternion(pq, 'YXZ'); e.root.rotation.y = yw - pe.y + (+process.env.YOFF || 0); e.root.updateMatrixWorld(true); }   // 招き返しの止め＝主人公（カメラ）へ体を正対させる
+      const set = (n, q) => { const nd = H.getNormalizedBoneNode(n); if (nd) nd.quaternion.copy(q); };
+      const sd = pose.endsWith('L') ? 'left' : 'right', sg = sd === 'right' ? 1 : -1;
+      if (pose.startsWith('open')) { const ug = sd === 'left' ? (+process.env.LS || 1) * sg : sg; set(sd + 'Shoulder', Q(0, 0, ug * 0.3)); set(sd + 'UpperArm', Q(0, 0, ug * (+process.env.UP || 1.1))); set(sd + 'LowerArm', Q(0, 0, 0)); }   // 開いた手：腕を斜め上へ伸ばし切る（頭の上の、その側へ傾いた棒）   // 開いた手：腕を頭の上へ真っ直ぐ（その側から来る）
+      else { set(sd + 'Shoulder', Q(0, 0, 0)); set(sd + 'UpperArm', Q(0, 0, sg * 0.02)); set(sd + 'LowerArm', Q(0, 0, 0)); }   // 拳：腕を肩の高さで真横へ突き出す（肩から横の棒。反対側から来る。統括 2026-12-11）
+      const os = sd === 'right' ? 'left' : 'right', og = os === 'left' ? -(+process.env.LS || 1) : 1; set(os + 'UpperArm', Q(0, 0, og * -1.2)); set(os + 'LowerArm', Q(0, og * -0.3, 0));   // 反対の腕は下ろす（影で片腕だけが出る）
+      H.update(); e.vrm.scene.updateMatrixWorld(true); L.renderer.render(L.scene, L.camera);
+      const bb = new TH.Box3().setFromObject(e.root), a = bb.min.clone().project(L.camera), c = bb.max.clone().project(L.camera); return { h: Math.round(Math.abs(c.y - a.y) / 2 * 844) }; }, [pose, process.env.FAR || 0, process.env.YOFF || 0, process.env.UP || 0, process.env.LS || 0]);
+    await p.screenshot({ path: path.join(OUT, `mk_${pose}${process.env.FAR ? '_far' : ''}.png`) }); console.log(pose, JSON.stringify(info)); }
+  const sfx = process.env.FAR ? '_far' : ''; execFileSync('python3', ['-c', `from PIL import Image\nims=[Image.open('${OUT}/mk_%s${sfx}.png'%n) for n in ['openL','openR','fistL','fistR']]\nw,h=ims[0].size\nout=Image.new('RGB',(w*4+24,h),(20,20,30))\nfor i,im in enumerate(ims): out.paste(im,(i*(w+8),0))\nout.save('${OUT}/mk_four${sfx}.png')`]);
+  console.log('errs', errs.length); await b.close(); })();

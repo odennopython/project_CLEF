@@ -131,7 +131,7 @@
   const LAB = { cut: ['cut'], ctr: ['counter', 'counterMik', 'debana'], waza: ['back', 'kaze', 'kuzushi', 'iaigiri'] };
   // 段の特典「命 ＋1」（オーナー 2026-12-11「国宝刀以上だとアビリティにライフ+1ができるように」、docs/01）：国宝刀・神器刀を装備している間、1 ステージの挑戦につき 1 回、
   //   体力が尽きてもその場で起き上がる（体力は満たす）。刀の能力（1 振りに 1 つ）とは別の、段に付く 2 行目。?life=0 で切る（比べる用）
-  const LIFE_TIER = 3, LIFE = { name: '命', short: '＋1', text: '1 ステージに 1 回、倒れてもその場で起き上がります。' };
+  const LIFE_TIER = 3, LIFE = { name: '命', short: '＋1', text: '1 ステージに 1 回、倒れてもその場で起き上がります。ボス戦では使えません。' };
   const lifeOf = (s) => (s && s.tier >= LIFE_TIER && Q.get('life') !== '0' ? 1 : 0);
   const makeMods = () => { const s = BY[P.eq] || BY.mumei, togi = (P.own[s.id] || {}).togi || 0, v = abVal(s, togi), m = { id: s.id, tier: s.tier, pow: powOf(s, togi), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, ab: s.ab, v, life: lifeOf(s) };   // life：段の特典「命 ＋1」（docs/01 2026-12-11。combat.js が読む）
     if (s.ab === 'win') m.win = 1 + v; else if (s.ab === 'par') m.par = 1 + v; else if (s.ab === 'guard') m.dmg = 1 - v; else if (s.ab === 'heal') m.heal = v; else if (s.ab === 'tama') m.tama = v;
