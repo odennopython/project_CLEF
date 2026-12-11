@@ -222,18 +222,19 @@
     wind: { start: 0.45, perSet: 0.015, boss: 0.65 },   // S3 の終わり（0.7）と S4 の始め（0.6）の間。屋根の上は吹きさらし
     // 高低差（docs/137 §2、R.terrain）：川岸 0m → 本堂の大屋根 約 +31m の上り。戦いの帯は勾配一定（上りは 0.02〜0.05）、帯の間は「甍の波」（棟を越える ±0.12 の上下）と、
     //   上の屋根へ跳び上がる段（step、dh＋）。組 6（峠越え）の帯は急な上り 0.07、帯の終わりのすぐ先が棟（頂）で、向こうへ下る。主の前に山門 → 大屋根の大きな段（＋2.6m）
-    terrain: { fightSec: 12, segs: [
-      { k: 'flat', len: 30 }, { k: 'slope', len: 70, g: 0.03, fight: 0 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 70, g: 0.04, fight: 1 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 70, g: 0.04, fight: 2 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 70, g: 0.05, fight: 3 },
+    terrain: { lanes: [{ fight: 5, side: 1, x: 5.6, w: 1.4, dy: 1.0, dyAfter: -1.0, ridgeAt: 64, pre: 0, post: 0 }],   /* 棟（帯の始まりから 64m）：帯が伸びている間、主人公の表の位置は帯の終わり −9m＝61m に留まる＝棟の手前（相手が上）。守りが解けると（onRelease の ridge。帯の fightK 1 が峠の帯の印＝減速はしない）伸びが止まり、棟を越えて並走の屋根が一段下（−1.0）＝相手が下 */   /* 並走の高い屋根（組 6、道の +x 側、|x| 5.6〜7.0、道より 1.0m 高い）。相手はその上を走る（EB の T.lane / T.laneAt）。stage7.js の attachLane が形を作る */
+      fightSec: 12, stretchAll: true, stretchLead: 9,   /* 帯の勾配は戦いの長さだけ伸びて上りに足される（human の通しで約 2900m）ので、帯の勾配は 0.008〜0.012 と緩く（§25） */ segs: [   /* stretchLead：帯の終わり（組 6 では棟）を主人公の前 9m に保つ＝相手（3〜5m 先）が棟の手前の斜面に立つ */
+      { k: 'flat', len: 30 }, { k: 'slope', len: 70, g: 0.008, fight: 0 }, { k: 'slope', len: 10, g: 0.04 },
+      { k: 'slope', len: 70, g: 0.01, fight: 1 }, { k: 'slope', len: 10, g: 0.04 },
+      { k: 'slope', len: 70, g: 0.01, fight: 2 }, { k: 'slope', len: 10, g: 0.04 },
+      { k: 'slope', len: 70, g: 0.012, fight: 3 },
       { k: 'flat', len: 10 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 12, g: 0.05 }, { k: 'step', dh: 1.6 },   // 組 5 の前の谷：甍の波 → 上の屋根へ跳び上がる段
-      { k: 'slope', len: 70, g: 0.03, fight: 4 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 60, g: 0.07, fight: 5 }, { k: 'slope', len: 18, g: 0.25, fightK: 0.4 }, { k: 'slope', len: 22, g: -0.25 }, { k: 'flat', len: 8 },   // 組 6 峠越え（EB の release:'ridge'、2026-12-10）：帯の先に急な屋根（+0.25 で 18m）→ 棟 → 急な下り（−0.25 で 22m）。相手 3〜5m 先で、上りは相手が +0.8〜1.2m 上（守る）、棟を越えると相手が下（崩す）。fightK＝戦いの間その坂の上では板の速さを 0.4 倍（統括の判定：止めずに上りで減速。terrain.js の読みは ST6）
-      { k: 'slope', len: 70, g: 0.04, fight: 6 }, { k: 'slope', len: 10, g: 0.03 },
+      { k: 'slope', len: 70, g: 0.008, fight: 4 }, { k: 'slope', len: 10, g: 0.04 },
+      { k: 'flat', len: 70, fight: 5, fightK: 1 }, { k: 'slope', len: 18, g: 0.25 }, { k: 'slope', len: 22, g: -0.25 }, { k: 'flat', len: 8 },   // 組 6（統括の判定 2026-12-11）：帯は平ら。脇に一段高い屋根（lanes、dy +1.0）を並べ、相手はその上を並走する＝相手が上（守る）。帯の先の峠は景色（戦いの外で越える）
+      { k: 'slope', len: 70, g: 0.01, fight: 6 }, { k: 'slope', len: 10, g: 0.03 },
       { k: 'flat', len: 70, fight: 7 }, { k: 'slope', len: 10, g: 0.04 },   // 組 8 降り打ち：平ら（相手が脇の高い段から降りる。ledges）
-      { k: 'slope', len: 70, g: 0.05, fight: 8 }, { k: 'slope', len: 10, g: 0.04 },
-      { k: 'slope', len: 70, g: 0.05, fight: 9 },
+      { k: 'slope', len: 70, g: 0.012, fight: 8 }, { k: 'slope', len: 10, g: 0.04 },
+      { k: 'slope', len: 70, g: 0.012, fight: 9 },
       { k: 'flat', len: 10 }, { k: 'slope', len: 9, g: 0.12 }, { k: 'slope', len: 9, g: -0.12 }, { k: 'slope', len: 16, g: 0.10 }, { k: 'step', dh: 2.6 },   // 主の前の谷：山門の屋根 → 本堂の大屋根
       { k: 'flat', len: 140, fight: 10 }, { k: 'flat', len: 400 } ],
       // 脇の高い段（降り打ち）：屋根の上の越屋根（煙出しの小屋根、高さ 1.6m・長さ 5m・道の脇 x 2.6〜4.0）。fight＋at（帯の始まりからの m）→ s は下で出す。組 8 の帯に 4 つ・主の帯に 2 つ（第一形の降り）

@@ -8,12 +8,12 @@ const { open, launch } = require('./harness'), fs = require('fs');
   let t = 0, last = -9; const got = [];
   while (t < +limit && got.length < +nShot) {
     const r = await p.evaluate(async (TY) => { const L = window.__slice, C = L.R.combat; for (let i = 0; i < 12; i++) L.tick(1 / 60, i === 11); const S = C.sim(), e = L.R.enemy, ui = L.R.state.phase;
-      if (TY && e) { const K = await import('/slice2/js/kumi.js'), role = K.TYPES[TY].role; if (e.role === role) for (const c of [...new Set([e, ...Object.values(L.enemies || {})])]) if (c && !c.disposed && c.role === role && c.kumiKey !== TY && c.setLook) c.setLook('k_' + TY); }
+      if (TY && e) { const K = await import('/slice2/js/kumi.js'), roles = [].concat(K.TYPES[TY].role); if (roles.includes(e.role)) for (const c of [...new Set([e, ...Object.values(L.enemies || {})])]) if (c && !c.disposed && roles.includes(c.role) && c.kumiKey !== TY && c.setLook) c.setLook('k_' + TY); }
       if ((ui === 'over' || ui === 'clear') && document.querySelector('#ui .res')) { const el = document.querySelector('#ui .res'); if (el._go && L.R.time.real - L.R.ui._resAt > 1.0) el._go(); }
       const cs = [...new Set([e, ...Object.values(L.enemies || {})])].filter((c) => c && !c.disposed && c.root.visible), T = L.THREE;
       const pr = (v) => { const q = v.clone().project(L.camera); return [Math.round((q.x * 0.5 + 0.5) * 390), Math.round((0.5 - q.y * 0.5) * 844), q.z]; };
       const inF = cs.filter((c) => { const a = pr(c.head(new T.Vector3())); return a[2] < 1 && a[0] > 0 && a[0] < 390 && a[1] > 0 && a[1] < 844; });
-      return { mode: S && S.mode, key: e && e.kumiKey, n: inF.length, keys: inF.map((c) => c.kumiKey || c.lookName), heads: inF.map((c) => pr(c.head(new T.Vector3())).slice(0, 2)), cine: !!(L.cam.cine) }; }, process.env.TYPE || '');
+      return { mode: S && S.mode, key: e && e.kumiKey, n: inF.length, keys: inF.map((c) => c.kumiKey || c.lookName), heads: inF.map((c) => pr(c.head(new T.Vector3())).slice(0, 2)), cine: !!(L.cam.cine), occ: (() => { try { const o = L.occ && L.occ(); return o ? +(o.ratioD || 0).toFixed(3) : null; } catch (e) { return null; } })() }; }, process.env.TYPE || '');   // occ：主人公の隠れ率（mob_run と同じ L.occ）
     t += 12 / 60;
     if (r.key && (!process.env.TYPE || r.key === process.env.TYPE) && r.n >= +(process.env.MINN || 2) && /stalk|approach/.test(r.mode || '') && !r.cine && t - last > 2.5) { const f = `${out}_${got.length}.png`; await p.screenshot({ path: f }); got.push(Object.assign({ f, t: +t.toFixed(1) }, r)); last = t; }
   }

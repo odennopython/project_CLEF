@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'd54ca5887812';
+const BUILD = 'fe80cfbaa11d';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -113,6 +113,7 @@ const SHELL = [
   'assets/map/s4.webp',
   'assets/map/s5.webp',
   'assets/map/s6.webp',
+  'assets/map/s7.webp',
   'assets/map/sring.webp',
   'assets/sky/1.webp',
   'assets/sky/2.webp',

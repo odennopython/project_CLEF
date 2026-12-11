@@ -430,7 +430,7 @@ function attachLook(C, ctx) {
   const kVis = () => { if (kumi) kumi.show(!kMode.mir, !kMode.stand && !kMode.lite); };   // 型の部品（kumi.js）：映り込みでは描かない、待ち手・倒れた体では線を描かない
   // o.slice（docs/127）：合羽の初めての絵を何コマかに分けて描き、Promise を返す（C.prelook。見えていない相手へ、戦いの前に同じ見た目を付けておく＝duel:start の setLook は描き直さない）
   C.setLook = (lk, o) => { let pr;
-    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, ty = typeOf(name, C.role, o && o.kumi), fc = ty ? faceOf(name, ty) : null, K = Object.assign({}, LOOK0, L || {}, fc ? { skin: fc.skin, brow: fc.brow, iris: fc.iris, hair: fc.hair } : {}, ty ? Object.assign({ build: ty.build, props: null }, ty.hair ? { hair: ty.hair } : {}, ty.skin ? { skin: ty.skin } : {}) : {});   /* 顔の散らし（kumi.js の faceOf）*/
+    const name = typeof lk === 'string' ? lk : (lk && lk.name) || 'custom', L = typeof lk === 'string' ? LOOKS[lk] : lk, ty = typeOf(name, C.role, o && o.kumi), fc = ty ? faceOf(name, ty) : null, K = Object.assign({}, LOOK0, L || {}, fc ? { skin: fc.skin, brow: fc.brow, iris: fc.iris, hair: fc.hair } : {}, ty ? Object.assign({ build: ty.build }, ty.keepProps ? {} : { props: null }, ty.hair ? { hair: ty.hair } : {}, ty.skin ? { skin: ty.skin } : {}) : {});   /* 顔の散らし（kumi.js の faceOf）*/
     C.lookName = name; own.uLkKey.value = K.key || 0; own.uLkCloth.value.set(...K.cloth); own.uLkDark.value.set(...K.dark); own.uLkSkin.value.set(...K.skin);
     if (K.hair) { own.uLkHairA.value.set(...K.hair[0]); own.uLkHairB.value.set(...K.hair[1]); own.uLkHairW.value = 1; } else own.uLkHairW.value = 0;
     if (C.nat) { const sp = C.poncho ? wearSpec(C.role, ty ? ty.kumi : name) : null, ic = C.nat.setLook(K, sp); if (C.poncho) { pr = C.poncho.setSpec(sp, ic, o); C.nat.wearLook(C.poncho); } }   // 素の見た目：服・髪・肌の染め（native.js）と、組の合羽（wear.js）
@@ -447,7 +447,7 @@ function attachLook(C, ctx) {
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
   let lastT = 0, lastN = '';
-  const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift());
+  const upd = C.update; C.update = (dt) => { upd(dt); if (props && props.fall) props.step(Math.min(dt, 1 / 30), drift()); if (kumi) kumi.near(C.camDist != null && C.camDist < 3.2 * (C.s || 1));   /* 近いカメラでは型の頭の部品を描かない（統括 2026-12-11：笠が画の端で大きな円盤） */
     if (built === 'banta') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, at = /^rv_tei_b[a-z]+_t$/.test(n) ? 0.3 : n === 'rv_tei_bintro' ? 0.52 : -1;   // 拍子木を打つ瞬間（rival_motion.js の CLAP.at）：音を付ける側が拾う
       if (at > 0 && n === lastN && lastT < at * d && t >= at * d) { const R = window.RIDE; if (R && R.bus) R.bus.emit('banta:clap', { name: n, t: at * d }); } lastN = n; lastT = t; }
     else if (built === 'maneki') { const n = C.animRaw || '', d = C.animDur || 1, t = C.animT || 0, tell = /^rv_nek_[mw][a-z0-9]+_t$/.test(n), rings = tell ? (n.startsWith('rv_nek_m') ? [0.24, 0.48] : [0.24, 0.38]) : n === 'rv_nek_mintro' ? [0.44, 0.72] : [];   // 手招きの鈴（左の手が下へ返る時）。第二形（w）は 0.24 で一度、止まりの頭（0.38）で余韻の一つを鳴らし、止まりの間と替えた後は鳴らさない
@@ -510,8 +510,10 @@ async function makeVRMChar(o, gltf) {
   for (const j of joints) { try { j.center = parent; } catch (e) { /* 古い版 */ } }   // ばねは乗り物の座標で（街の流れで髪が吹き飛ばない）
   const g0 = joints.map((j) => j.settings.gravityPower);
   const _wf = V(), _wq = new THREE.Quaternion();
+  let swT = null, swP1 = 0, swP2 = 0;   // SP：髪の揺れの速さの分の位相（積む）
   const wind = RV && RV.still ? () => {} : (t) => { const Wn = window.RIDE.wind, f = Wn && Wn.force ? Wn.force() : null; if (f) { _wf.set(f[0], 0, f[1]).applyQuaternion(parent.getWorldQuaternion(_wq).invert()); } else _wf.set(0, 0, 0);   // 世界の風を乗り物の座標へ（髪も同じ向きへ。docs/93 §7.3 P0-2）
-    const NW = !!nat, SU = hero && window.RIDE.spdUi, sw = SU && SU.sway ? SU.sway() : 0; joints.forEach((j, i) => { if (NW) { j.settings.gravityDir.set((0.06 + 0.1 * sw) * Math.sin(t * (7 + 4 * sw) + i) + _wf.x * 0.25, -1, 0.32 + _wf.z * 0.15 + 0.9 * sw).normalize(); j.settings.gravityPower = g0[i] + 0.06 + 0.12 * sw + (0.04 + 0.05 * sw) * Math.sin(t * (5.3 + 3 * sw) + i * 0.7); return; }   // SP（docs/142）：主人公の髪は速さの段（sw 0〜1）で後ろへ強くなびく   // 素の見た目（長い髪）：下向きを主に、後ろへは弱く（横向きの強い風で房が全部水平へ倒れ、扇・羽箒に開いた。docs/98 R）
+    const NW = !!nat, SU = hero && window.RIDE.spdUi, sw = SU && SU.sway ? SU.sway() : 0; { const dw = swT === null ? 0 : Math.max(0, Math.min(0.1, t - swT)); swT = t; swP1 += dw * 4 * sw; swP2 += dw * 3 * sw; }   // SP：速さの分の位相は積む（t×(7＋4×sw) では、sw が変わる 0.6 秒に位相が t 倍で走り、髪がぶれた。オーナーの試遊 2026-12-11）
+    joints.forEach((j, i) => { if (NW) { j.settings.gravityDir.set((0.06 + 0.1 * sw) * Math.sin(t * 7 + swP1 + i) + _wf.x * 0.25, -1, 0.32 + _wf.z * 0.15 + 0.9 * sw).normalize(); j.settings.gravityPower = g0[i] + 0.06 + 0.12 * sw + (0.04 + 0.05 * sw) * Math.sin(t * 5.3 + swP2 + i * 0.7); return; }   // SP（docs/142）：主人公の髪は速さの段（sw 0〜1）で後ろへ強くなびく   // 素の見た目（長い髪）：下向きを主に、後ろへは弱く（横向きの強い風で房が全部水平へ倒れ、扇・羽箒に開いた。docs/98 R）
       j.settings.gravityDir.set(0.12 * Math.sin(t * 7 + i) + _wf.x * 0.5, -0.45, 1 + _wf.z * 0.3).normalize(); j.settings.gravityPower = g0[i] + 0.28 + 0.1 * Math.sin(t * 5.3 + i * 0.7); }); };
   const apply = (dt) => { for (const n in rig.lq) { const nd = H.getNormalizedBoneNode(n); if (nd) setQ(nd, rig.lq[n]); } H.getNormalizedBoneNode('hips').position.set(fl * rig.hipsPos.x, rig.hipsPos.y, fl * rig.hipsPos.z); vrm.update(dt); };
 
