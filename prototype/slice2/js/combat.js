@@ -713,18 +713,20 @@ function makeSim(o) {
   //   弾かれると帯へ落ち戻る（差は帯の中＝主人公が高い側から斬る＝高さの理）。予兆の長さ・窓は変えない。跳びは予兆の頭から見える（起こり O の終わりに跳び始め、溜めの 0.8 で道に着く）
   // 帯の口：表の lane（{ dy, x, side }）か、地形の T.lane（ledges と同じ形 { z, s, side, h, len, x0, x1 }。h＝道に対する帯の高さ）。lane: 'terrain' なら地形だけを読む
   function laneOf(f) { const L = f && f.lane; if (!L) return null; const T = R.terrain; if (!(T && T.on && T.rideZ != null)) return null;   // 帯の正本は地形（ST6 の terrain.lanes。統括 2026-12-10）：T.laneAt・T.lane が帯を返す時だけ帯へ出る。返さない（?lane=0・既定の切・地形の無い所・node）なら道を走る＝石畳に沈む絵は出ない
-    try { const Pz = T.rideZ - P.z; if (T.laneAt) { const l = T.laneAt(Pz); return l ? { dy: l.dy, x: Math.abs(l.x), side: l.side || 1 } : null; } if (T.lane) { const ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: Math.abs((l.x0 + l.x1) / 2), side: l.side || 1 }; } } } catch (e) { /* 道へ */ } return null; }
+    try { const Pz = T.rideZ - P.z; if (T.laneAt) { const l = T.laneAt(Pz); return l ? { dy: l.dy, x: Math.abs(l.x), side: l.side || 1, edge: l.edge != null ? Math.abs(l.edge) : null } : null; } if (T.lane) { const ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: Math.abs((l.x0 + l.x1) / 2), side: l.side || 1, edge: Math.abs(l.x0) }; } } } catch (e) { /* 道へ */ } return null; }
   function laneTick(dt, m) {
-    const L = S.lane, a = S.action, side = L.side || 1, xLane = clamp(side * (L.x || 3.4), -C.roadW / 2, C.roadW / 2), xEdge = clamp(P.x + side * 1.6, -C.roadW / 2, C.roadW / 2);   // 帯は道の脇の決まった x（地形の担当が水路・塀を置く所）。跳び上がった所は主人公の脇
+    const L = S.lane, a = S.action, side = L.side || 1, xLane = side * L.x, xEdge = clamp(P.x + side * 1.6, -C.roadW / 2, C.roadW / 2);   // 帯の中心（地形の T.laneAt の x。道の幅の上限 ±4.5 は帯の中では外す＝S6 組6 は x −6.87）。跳び上がった所は主人公の脇
+    if (L.edge != null) { const lo = Math.min(2.4, L.edge - 0.9), hi = L.edge - 0.9, px = side * P.x; if (px < lo || px > hi) { const t = clamp(px, lo, hi); P.x += (side * t - P.x) * (1 - Math.exp(-dt * 3)); } if (P.tw) P.tw.tx = side * clamp(side * P.tw.tx, lo, hi); }   // 主人公の横の寄せは P.x の上限・下限で（板の前進は止めない）：帯の側の道の縁寄り（縁から 0.9〜3.7m）＝並走する相手が 1.7〜4.5m 横に居る
     let wantH = L.dy, wantX = xLane;
     if (m === 'attack' && a && !a.feinted) { const u = clamp((S.gt - a.t0 - a.O * 0.6) / (a.W * 0.8 + a.O * 0.4), 0, 1); wantH = L.dy * (1 - smooth(u)); wantX = lerp(xLane, xEdge, smooth(u)); }   // 跳び上がる（降りる）
-    else if (m === 'staggered' || m === 'broken') { wantH = L.dy; wantX = lerp(En.x, xLane, 0.5); }   // 弾かれて帯へ落ち戻る
+    else if (m === 'staggered' || m === 'broken') { wantX = xLane; wantH = Math.abs(En.x - xLane) < 0.9 ? L.dy : Math.min(0, En.hy || 0); }   // 弾かれて帯へ落ち戻る：先に帯の上へ横に跳び、帯の上に来てから落ちる（道の上で沈まない）
     const kH = m === 'attack' ? 1 : 1 - Math.exp(-dt * 9); En.hy = (En.hy || 0) + (wantH - (En.hy || 0)) * kH;
-    if (!En.tw || m === 'attack') En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : 5)));
+    En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : m === 'staggered' || m === 'broken' ? 12 : 6)));   // 帯の中は x を帯が持つ（構え合いの横の寄りより強い。前後 z は寄りのまま）
   }
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
-    if (S.lane && m !== 'arrive' && m !== 'falling' && m !== 'victory') laneTick(dt, m);
+    if (!S.lane && FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > 0.25) { S.laneChk = 0; S.lane = laneOf(FT[S.ei]); }   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）
+    if (S.lane && m !== 'arrive' && m !== 'victory') laneTick(dt, m === 'falling' ? 'broken' : m);   // 倒れる間も帯の上（道の上に帯の高さで沈まない）
     if (o.dojo && m === 'falling' && gt >= S.modeUntil) { En.B = 0; S.phase = 1; setMode('stalk', 0.9); emit('dojoReset'); return; }   // 修練の木人（docs/118）：一閃を受けても倒れない＝起き直って続ける
     if (m === 'arrive') { if (gt >= S.modeUntil && !En.path) { if (S.entryNext) { setMode('intro', 0.12); emit('arrived', { entry: S.entryNext }); return; }   /* 入りの一太刀（docs/140）：向きは振り向きの速さで回す（一コマで向きを跳ばさない） */ En.yaw = Math.atan2(P.x - En.x, P.z - En.z); setMode('intro', ARRIVE.intro * (FT[S.ei] && FT[S.ei].press || 1)); emit('arrived'); } return; }   // 着いたら主人公の方を向く（前に居れば π。追走は後ろから＝0）   // 着いたら構え（intro）。予兆の長さ・最初の技までの時間は変えない
     // 向き直り：打ちの間・よろけ・崩れの間は向きを変えられない
@@ -833,7 +835,8 @@ function makeSim(o) {
       if (a === En && S.mode === 'stalk' && P.x * a.pside < -1.5) a.pside = -a.pside;   // 番の弓は主人公の側の壁に立つ（反対の壁からでは横に 8m 以上離れ、縦の画に二人が入らなかった＝撮って確かめた）。主人公が反対の側へ寄ると、道を渡って向こうの壁へ跳び移る
       const down = a === En && (S.mode === 'broken' || S.mode === 'falling' || S.mode === 'victory'), tx = a.pside * (down ? C.roadW / 2 - 0.4 : PCH.x);
       a.px += (tx - a.px) * Math.min(1, dt * (down ? 9 : 5)); a.x = a.px; return Math.hypot(a.x - ox, a.z - oz); }
-    const hw = C.roadW / 2; if (a.x > hw) { a.x = hw; if (isP) a.vx = Math.min(0, a.vx); } if (a.x < -hw) { a.x = -hw; if (isP) a.vx = Math.max(0, a.vx); }
+    const hw = C.roadW / 2, lw = !isP && a === En && S.lane ? S.lane.x + 0.8 : hw, lo = S.lane && S.lane.side < 0 ? lw : hw, hi = S.lane && S.lane.side > 0 ? lw : hw;   // 帯の中の相手は、帯の側だけ道の幅の上限を帯の向こうの縁まで外す（S6 組6：x −6.87）
+    if (a.x > hi) { a.x = hi; if (isP) a.vx = Math.min(0, a.vx); } if (a.x < -lo) { a.x = -lo; if (isP) a.vx = Math.max(0, a.vx); }
     return Math.hypot(a.x - ox, a.z - oz);
   }
   // 教え（言葉なし。docs/78 §14.2）：時間の止め（S.hold）と、ui.js の指の形だけ。
