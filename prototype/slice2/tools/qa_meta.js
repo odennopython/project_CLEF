@@ -54,12 +54,12 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     log('shop' + (dev ? '_dev' : ''), { sheet, res, gained, back, home, ok: sheet.packs === 4 && sheet.cont === 1 && sheet.contBuy === (dev ? 1 : 0) && (dev ? gained > 0 && sheet.buys === 4 : gained > 0 && sheet.buys === 4 && /テスト購入（無料）/.test(sheet.msg))   /* GA（docs/135）：ブラウザはテスト購入（無料）で何回でも足せる */ && back && home.kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   // D 命 ＋1 と復活の札の順（docs/01 2026-12-11）：国宝刀（?sword=kunikuzushi）と札 1 枚（?cont=1）で、受ける傷を大きくして倒れる。
-  //   1 回目：負けにならず、その場で起き上がる（revive・体力は満ちる・命 ＋1 の残りは 0）。2 回目：負けの画面に「復活する」が出る → 押すと同じ戦いから続く（札は 0）
+  //   1 回目：負けにならず、その場で起き上がる（revive → reviveRise → reviveUp の後に体力は満ちる・命 ＋1 の残りは 0）。2 回目：負けの画面に「復活する」が出る → 押すと同じ戦いから続く（札は 0）
   if (want.includes('D')) await step('life_order', async () => {
     const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach&sword=kunikuzushi&cont=1', { init });
     const life0 = await p.evaluate(() => window.RIDE.combat.lifeLeft());
     await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.__rv = []; window.RIDE.bus.on('k', (e) => { if (e && (e.type === 'revive' || e.type === 'defeat')) window.__rv.push(e.type); }); });
-    let t = 0, ph = '', rv = null; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (!rv) rv = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.revives ? { ei: S.ei, P: S.p.P, left: window.RIDE.combat.lifeLeft(), phase: window.RIDE.state.phase } : null; }); if (ph === 'over') break; }
+    let t = 0, ph = '', rv = null; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (!rv) rv = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.revives && !S.rv ? { ei: S.ei, P: S.p.P, left: window.RIDE.combat.lifeLeft(), phase: window.RIDE.state.phase } : null; }); if (ph === 'over') break; }
     if (ph !== 'over') throw new Error('負けに届かない（phase ' + ph + '）');
     for (let i = 0; i < 30; i++) { await tick(p, 10); await p.waitForTimeout(40); }
     const lose = await p.evaluate(() => { const b = document.querySelector('.kz-lose .acts .cont'); return { ev: window.__rv.slice(), contBtn: b ? b.textContent.trim() : null, n: window.RIDE.cont.n(), ei: window.RIDE.combat.sim().ei }; });

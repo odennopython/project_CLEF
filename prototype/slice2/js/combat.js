@@ -676,10 +676,16 @@ function makeSim(o) {
   const lifeLeft = () => Math.max(0, ((SWm().life | 0) - (S.lifeUsed ? 1 : 0)));
   S.lifeLeft = () => (SG && SG.dojo ? 0 : lifeLeft());
   const LIFE_FILL = Q && Q.has('lifefill') ? clamp(+Q.get('lifefill') || 0, 0.05, 1) : 1;   // 起き上がった時の体力（既定は満たす＝1。?lifefill=0.5 は比べる用）
-  function revive() { S.lifeUsed = true; S.revives = (S.revives || 0) + 1; P.P = Math.round(100 * (1 - LIFE_FILL)); P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.5;
-    const f = awayDir(dirPE()); tween(En, En.x + f.x * 2.4, En.z + f.z * 2.4, 0.7, easeOut); S.guardUntil = S.gt + 1.3; setMode('retreat', 1.5);
-    slow(0.18, 1.1, 0.3); emit('revive', { left: lifeLeft() }); }
-  function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ if (S.lifeLeft() > 0 && !['falling', 'victory'].includes(S.mode)) { revive(); return; } modEnd(); setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 1.5, 0.2); /* 負けの瞬間は 0.2 倍（docs/100 §5。旧 0.35 倍 0.85 秒） */ emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
+  //   見せ方の時間（実時間、docs/134 §9）：倒れかけて止まる（0.3 倍、REV.rise 秒）→ 足元の輪と、体力のバーが空から満ちる（REV.fill 秒）→ 起きて走る。満ちる間も相手は退いて守る
+  const REV = { rise: 0.55, fill: 0.6 };
+  function revive() { S.lifeUsed = true; S.revives = (S.revives || 0) + 1; P.P = 100; P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.55;
+    S.rv = { t0: S.rt, rise: false };
+    const f = awayDir(dirPE()); tween(En, En.x + f.x * 0.8, En.z + f.z * 0.8, 0.5, easeOut); S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1);   // 相手は半歩だけ退く（大きく退くと、二人を収める画が広がって主人公が画の端で切れた）
+    slow(0, REV.rise + REV.fill + 0.3, 0.3); emit('revive', { left: lifeLeft() }); }
+  const reviveTick = () => { const v = S.rv; if (!v) return; const u = S.rt - v.t0, lo = Math.round(100 * (1 - LIFE_FILL));
+    if (!v.rise && u >= REV.rise) { v.rise = true; emit('reviveRise'); }
+    if (v.rise) { const k = Math.min(1, (u - REV.rise) / REV.fill); P.P = Math.min(P.P, 100 + (lo - 100) * k); if (k >= 1) { S.rv = null; emit('reviveUp'); } } };
+  function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ if (S.rv) { P.P = Math.min(P.P, 99.9); return; } /* 起き上がりの間は倒れない */ if (S.lifeLeft() > 0 && !['falling', 'victory'].includes(S.mode)) { revive(); return; } modEnd(); setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 1.5, 0.2); /* 負けの瞬間は 0.2 倍（docs/100 §5。旧 0.35 倍 0.85 秒） */ emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
   function noteDodge() {
     S.dodgeLog = S.dodgeLog.filter((t) => S.gt - t < 9); S.dodgeLog.push(S.gt);
     if (S.gt >= S.readUntil && S.E.read > 0 && S.dodgeLog.length >= 4) { S.readUntil = S.gt + 7; S.dodgeLog = []; emit('reading'); }
@@ -955,6 +961,7 @@ function makeSim(o) {
     { const c0 = S.cur == null ? 1 : S.cur; sc = S.cur = sc < c0 ? sc : c0 + (sc - c0) * Math.min(1, H / 0.07); if (sc > 0.995) sc = S.cur = 1; }
     S.scale = sc; const dt = H * sc; S.gt += dt; S.roadS += C.cruise * H * (S.hold ? 0.3 : 1);
     if (S.done) return;
+    if (S.rv) reviveTick();   // 命 ＋1 の起き上がり（体力のバーが空から満ちる）
     if (S.fightOver) { if (S.rt - S.fightOver.at > (o.fast ? 0.2 : o.seamless && S.fightOver.won ? ARRIVE.wait : 2.2) + (S.fightOver.won && FT[S.ei + 1] && !o.single ? FT[S.ei + 1].rest || 0 : 0)) { if (o.gate) { if (!S.gateAsked) { S.gateAsked = true; o.gate(S.fightOver.won); } } else nextFight(); } updateActor(P, dt, true); updateActor(En, dt, false); groupTick(dt, true); return; }   // slice2：o.gate があれば、次の戦いは外（暗転・結果の画面）が S.next() で始める
     updatePA();
     if (S.iaiOn || S.kz || S.kzKill) iaiTick();
