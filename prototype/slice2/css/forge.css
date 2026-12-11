@@ -223,3 +223,16 @@
 .kz-show .tc .nine .cd{height:96px}
 .kz-show .tc .sum{margin-top:10px;padding-top:8px}
 }
+/* まだ出ない段の鍵（docs/01 2026-12-11、docs/135 §16）：割合の欄に鍵と「ステージ n」の札。解けた時は鍵が外れて落ちる */
+.kz-fg .rt5 div{position:relative}
+.kz-fg .lkm,.kz-rates .lkm{display:inline-flex;align-items:center;gap:4px;font-style:normal;color:var(--t3)}
+.kz-fg .lkm svg,.kz-rates .lkm svg{width:10px;height:12px;flex:none}
+.kz-rates summary .p .lkm{font-size:12px;font-weight:400;line-height:1.4;align-self:center}
+html.u3 body .kz-fg .rt5:has(.lkm){padding-right:0;column-gap:10px}
+.kz-fg .lkm .stg,.kz-rates .lkm .stg{line-height:1.5;font-style:normal;font-family:var(--f-got);font-size:10px;letter-spacing:.04em;padding:1px 5px;border:1px solid rgba(var(--paper-rgb),.28);border-radius:8px;color:var(--t2);white-space:nowrap}
+.kz-fg .rt5 .lkm.fly{position:absolute;left:0;bottom:0;color:var(--gold,#e8c27a);animation:fgUnlk 1.3s cubic-bezier(.3,.6,.3,1) forwards;pointer-events:none}
+.kz-fg .rt5 .lkm.fly svg{width:14px;height:16px}
+.kz-fg .rt5 .unlk b{animation:fgUnlkB 1.3s ease-out}
+@keyframes fgUnlk{0%{transform:none;opacity:1}25%{transform:translateY(-6px) rotate(-12deg);opacity:1}100%{transform:translate(8px,26px) rotate(40deg);opacity:0}}
+@keyframes fgUnlkB{0%{opacity:0;text-shadow:0 0 0 rgba(255,214,140,0)}40%{opacity:1;text-shadow:0 0 12px rgba(255,214,140,.9)}100%{text-shadow:0 0 0 rgba(255,214,140,0)}}
+@media (prefers-reduced-motion:reduce){.kz-fg .rt5 .lkm.fly{animation-duration:.01s}.kz-fg .rt5 .unlk b{animation:none}}

@@ -71,6 +71,27 @@
       col = col / (1.0 + col * 0.6); gl_FragColor = vec4(pow(col, vec3(1.0 / 2.2)), 1.0); }`;
 
   // 場（シーン・カメラ・刀身・金床）を作る。s＝刀
+  /* かぶりの拍の 2D の部品（docs/135 §15）。文字に頼らず、形で「新しい」「強くなった」「玉鋼に戻った」を分ける */
+  const bladePx = (st, u, v, w, h) => { const p = new st.THREE.Vector3(...st.B.at(u, v)).applyMatrix4(st.blade.matrixWorld).project(st.cam); return [(p.x * 0.5 + 0.5) * w, (0.5 - p.y * 0.5) * h]; };
+  function ingot(x, X, Y, sc, rot) { x.save(); x.translate(X, Y); x.rotate(rot); x.scale(sc, sc); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(0, 0, 0, 0, 0, 60); g.addColorStop(0, 'rgba(255,150,60,0.55)'); g.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = g; x.fillRect(-60, -60, 120, 120);
+    x.globalCompositeOperation = 'source-over'; const b = x.createLinearGradient(0, -9, 0, 9); b.addColorStop(0, '#fff0c0'); b.addColorStop(0.45, '#ffb040'); b.addColorStop(1, '#c0400c'); x.fillStyle = b; x.beginPath(); x.moveTo(-22, -7); x.lineTo(22, -9); x.lineTo(24, 8); x.lineTo(-24, 9); x.closePath(); x.fill(); x.restore(); }   /* 新しい鋼：熱い玉鋼の塊（橙に光る） */
+  function nugget(x, X, Y, r, rot) { x.save(); x.translate(X, Y); x.rotate(rot); x.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, rr = r * (0.8 + 0.25 * ((i * 37) % 5) / 5); x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr * 0.8); } x.closePath();
+    const g = x.createLinearGradient(-r, -r, r, r); g.addColorStop(0, '#d8dce4'); g.addColorStop(0.5, '#6c7280'); g.addColorStop(1, '#262a33'); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(255,214,140,0.9)'; x.lineWidth = 1.2; x.stroke(); x.restore(); }   /* 玉鋼の粒（冷えた鋼の塊、金の縁） */
+  function gauge(x, cx, cy, v, act, flare, cap, a) { if (a <= 0) return; const N = 10, pw = 20, gap = 5, W = N * pw + (N - 1) * gap, x0 = cx - W / 2; x.save(); x.globalAlpha = a;
+    x.fillStyle = 'rgba(6,4,8,0.55)'; x.fillRect(x0 - 12, cy - 12, W + 24, 24);
+    for (let i = 0; i < N; i++) { const f = clamp(v / 10 - i, 0, 1), X = x0 + i * (pw + gap); x.fillStyle = 'rgba(239,233,223,0.13)'; x.fillRect(X, cy - 3, pw, 6); if (f > 0) { x.fillStyle = cap ? '#ffd27a' : '#f4e2b8'; x.fillRect(X, cy - 3, pw * f, 6); }
+      if (i === act && flare > 0) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(X + pw * f, cy, 0, X + pw * f, cy, 46); g.addColorStop(0, `rgba(255,220,150,${0.9 * flare})`); g.addColorStop(1, 'rgba(255,180,80,0)'); x.fillStyle = g; x.fillRect(X + pw * f - 46, cy - 46, 92, 92); x.globalCompositeOperation = 'source-over'; } }
+    if (cap && flare > 0) { x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(255,200,110,${0.25 * flare})`; x.fillRect(x0 - 4, cy - 7, W + 8, 14); }
+    if (!cap) { x.fillStyle = '#f4e2b8'; x.beginPath(); x.moveTo(x0 - 24, cy + 4); x.lineTo(x0 - 18, cy - 5); x.lineTo(x0 - 12, cy + 4); x.closePath(); x.fill(); }   /* 上がる向きの印（研ぎ） */
+    x.restore(); }   /* 研ぎの目盛り：10 個（1 個＝研ぎ 10）。端数は満ち方。上限は全部が金 */
+  function chevrons(x, X, Y, a) { if (a < 0) return; x.save(); for (let k = 0; k < 3; k++) { const b = a - 0.08 * k; if (b < 0) continue; const rise = 46 * (1 - Math.exp(-b / 0.25)), al = k ? 0.85 * Math.exp(-b / 0.5) : 1, yy = Y - rise - 14 * k; x.fillStyle = rgbaHex('#ffe2a0', al); x.beginPath(); x.moveTo(X - 11, yy + 7); x.lineTo(X, yy - 6); x.lineTo(X + 11, yy + 7); x.lineTo(X + 6, yy + 7); x.lineTo(X, yy); x.lineTo(X - 6, yy + 7); x.closePath(); x.fill(); } x.restore(); }   /* 上がった印：山形が昇って、1 つ残る */
+  function upNum(x, cx, cy, from, n, a) { if (a <= 0 || R.forgeShow._noText) return; x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '500 13px system-ui, sans-serif'; x.fillStyle = 'rgba(239,233,223,0.7)'; x.fillText(`威力 ${from}`, cx - 46, cy);
+    x.fillStyle = '#f4e2b8'; x.beginPath(); x.moveTo(cx - 6, cy - 5); x.lineTo(cx + 4, cy); x.lineTo(cx - 6, cy + 5); x.closePath(); x.fill(); x.font = '600 20px system-ui, sans-serif'; x.fillStyle = '#fff4d8'; x.fillText(String(n), cx + 34, cy); x.restore(); }
+  function tamaCounter(x, X, Y, n, add, a, pulse) { if (a <= 0) return; x.save(); x.globalAlpha = a; if (pulse > 0) { x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(X, Y, 0, X, Y, 60); g.addColorStop(0, `rgba(255,210,120,${0.6 * pulse})`); g.addColorStop(1, 'rgba(255,180,80,0)'); x.fillStyle = g; x.fillRect(X - 60, Y - 60, 120, 120); x.globalCompositeOperation = 'source-over'; }
+    nugget(x, X, Y, 12, 0.3); if (R.forgeShow._noText) { x.restore(); return; } x.textBaseline = 'middle'; x.font = '600 22px system-ui, sans-serif'; x.fillStyle = '#ffd27a'; x.fillText(String(n), X + 22, Y); x.font = '500 13px system-ui, sans-serif'; x.fillStyle = 'rgba(255,214,140,0.85)'; x.fillText(`＋${add}`, X + 22, Y + 22); x.restore(); }   /* 手元の玉鋼（左上）：粒が届くと数が増える */
+  function ringFx(x, X, Y, a, col) { x.save(); x.globalCompositeOperation = 'lighter'; for (let k = 0; k < 2; k++) { const b = a - 0.12 * k; if (b < 0) continue; const e = 1 - Math.pow(1 - clamp(b / 0.7, 0, 1), 3), R = 30 + (k ? 150 : 210) * e, al = (k ? 0.5 : 0.85) * (1 - clamp(b / 0.9, 0, 1)) + (k ? 0 : 0.35);
+      x.strokeStyle = rgbaHex(col, al); x.lineWidth = k ? 1.5 : 3; x.beginPath(); x.arc(X, Y, R, 0, Math.PI * 2); x.stroke(); }
+    if (a < 0.4) { const g = x.createRadialGradient(X, Y, 0, X, Y, 200); g.addColorStop(0, `rgba(255,255,255,${0.35 * (1 - a / 0.4)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(X - 200, Y - 200, 400, 400); } x.restore(); }   /* 初入手：段の色の輪が広がって、刀の後ろに残る */
   /* 閉じた時に GPU の物を全部捨てる：各 scene の中（刀身・光の板・金床・槌の頭と柄・10 連の台）と、描き先（rt）と写し（blit）。同じ物を二度捨てない */
   function freeSt(list) { const seen = new Set(), drop = (x) => { if (x && !seen.has(x) && typeof x.dispose === 'function') { seen.add(x); x.dispose(); } };
     for (const st of list) { if (!st) continue; for (const sc of [st.scene, st.blitS]) if (sc) sc.traverse((o) => { drop(o.geometry); [].concat(o.material || []).forEach(drop); });
@@ -130,11 +151,13 @@
 
   // ───────────────────────── 通し（単発） ─────────────────────────
   //   拍（秒）：火入れ 0 → 槌（並 3 打・宝刀より上 4 打。国宝刀より上は最後の打の前に溜め）→ 焼き入れ → 刃文の光 → 姿 → 結果。並で 3.8 秒、国宝刀で 5.3 秒
-  function plan1(tier, sure) {   // sure：確定の一振り（段は決まっている＝溜めずに 1 打で決める）
+  function plan1(tier, sure, kind) {   // sure：確定の一振り（段は決まっている＝溜めずに 1 打で決める）。kind：'new'（初入手）｜'dup'（かぶり＝研ぎが上がる）｜'cap'（研ぎが上限＝玉鋼に戻る）
     const n = sure ? 1 : tier >= 2 ? 4 : 3, hold = !sure && tier >= 3 ? 0.55 + 0.1 * (tier - 3) : 0, hits = []; let t = sure ? 0.9 : 0.6;
     for (let i = 0; i < n; i++) { if (i === n - 1) t += hold; hits.push(t); t += 0.45; }
-    const tq = hits[n - 1] + 0.35, tHam = tq + 0.55, hamDur = 0.9 + 0.15 * tier, tPose = tHam + hamDur, tRes = tPose + 0.5;
-    return { n, hold, hits, tHold: hold ? hits[n - 2] + 0.3 : -1, tq, tHam, hamDur, tPose, tRes, beats: [...hits, tq, tHam, tPose, tRes], sure: !!sure, best: tier, strikes: hits.map((h) => ({ t: h })) };
+    const up = kind === 'dup' || kind === 'cap', tq = hits[n - 1] + 0.35, tHam = tq + 0.55, hamDur = 0.9 + 0.15 * tier - (up ? (tier >= 4 ? 0.3 : 0.15) : 0), tPose = tHam + hamDur;
+    /* かぶり（docs/135 §15）：姿の後に「新しい鋼を、持っている刀へ打ち込む」拍。tIn＝鋼が飛んで来る、tHit＝当たる（刃が明るく、刃文が冴え、研ぎの目盛りが灯る／上限なら鋼が玉鋼に割れて手元へ） */
+    const tIn = up ? tPose - 0.05 : -1, tHit = up ? tIn + 0.32 : -1, tRes = up ? tHit + 0.95 : tPose + 0.5;
+    return { n, hold, hits, tHold: hold ? hits[n - 2] + 0.3 : -1, tq, tHam, hamDur, tPose, tIn, tHit, tRes, kind: kind || 'new', beats: [...hits, tq, tHam, tPose, ...(up ? [tHit] : []), tRes], sure: !!sure, best: tier, strikes: hits.map((h) => ({ t: h })) };
   }
 
   const CSS = `.kz-gs{position:fixed;inset:0;z-index:200;touch-action:none;user-select:none;-webkit-user-select:none;color:#efe9df}
@@ -154,11 +177,18 @@
     .kz-gs .res button:disabled{opacity:.55}
     .kz-gs .res.list{top:auto;max-height:62%;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(6,4,8,0),rgba(6,4,8,.86) 12%)}
     .kz-gs .res.list .rows{overflow:auto;margin:8px 0 14px}
-    .kz-gs .res.list .row{display:grid;grid-template-columns:4px 1fr auto auto;align-items:center;gap:10px;height:32px;border-bottom:1px solid rgba(239,233,223,.08);font:400 14px/1 var(--f-got,system-ui)}
+    .kz-gs .res.list .row{display:grid;grid-template-columns:4px 1fr auto 14px auto;align-items:center;gap:10px;height:32px;border-bottom:1px solid rgba(239,233,223,.08);font:400 14px/1 var(--f-got,system-ui)}
     .kz-gs .res.list .row i{width:4px;height:18px;border-radius:1px}
     .kz-gs .res.list .row .nm{font-family:var(--f-min,serif);font-size:16px;letter-spacing:.08em}
     .kz-gs .res.list .row .tn{font-size:11px;letter-spacing:.16em}
-    .kz-gs .res.list .row .st{font-size:12px;color:rgba(239,233,223,.75);min-width:64px;text-align:right}`;
+    .kz-gs .res.list .row .st{font-size:12px;color:rgba(239,233,223,.75);min-width:64px;text-align:right}
+    .kz-gs .mk{display:inline-block;width:12px;height:12px;vertical-align:-1px}
+    .kz-gs .mk.new{border:2px solid var(--c,#efe9df);border-radius:50%;box-sizing:border-box}
+    .kz-gs .mk.up{background:#ffe2a0;clip-path:polygon(50% 0,100% 85%,72% 85%,50% 42%,28% 85%,0 85%)}
+    .kz-gs .mk.cap{background:linear-gradient(135deg,#d8dce4,#4c525e);clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);box-shadow:inset 0 0 0 1px #ffd68c}
+    .kz-gs .res.list .sum{display:flex;gap:18px;margin-top:8px;font:500 15px/1 var(--f-got,system-ui);color:#f4e2b8}
+    .kz-gs .res.list .sum>span{display:flex;align-items:center;gap:6px}
+    .kz-gs .res.list .sum small{font-size:11px;color:rgba(239,233,223,.7);margin-left:2px}`;
   let cssOn = false; const css = () => { if (cssOn) return; cssOn = true; const e = document.createElement('style'); e.textContent = CSS; document.head.appendChild(e); };
   const W2 = () => R.swords;
   const sfx = (n, o) => { try { if (R.audio && R.audio.sfx) R.audio.sfx(n, o); } catch (e) { /* 無音でも進む */ } };
@@ -169,7 +199,7 @@
   // res：[{ id, tier, isNew, togi, refund, prev }]（1 振り）、o：{ after, n, eq0, demo }
   function run(res, o = {}) {
     if (CUR) CUR.end(true); css();
-    const S = R.swords, r0 = res[0], s = S.get(r0.id), tier = s.tier, T = S.TIERS[tier], pl = plan1(tier, o.sure), Lx = window.__slice, st = stage(s); if (!st || !Lx || !Lx.renderer) return null;
+    const S = R.swords, r0 = res[0], s = S.get(r0.id), tier = s.tier, T = S.TIERS[tier], kind = r0.isNew ? 'new' : r0.refund ? 'cap' : 'dup', pl = plan1(tier, o.sure, kind), Lx = window.__slice, st = stage(s); if (!st || !Lx || !Lx.renderer) return null;
     const el = $('div', 'kz-gs'), fx = $('canvas', 'fx'), skip = $('button', 'skip', 'スキップ'), mei = $('div', 'mei', `<small>${T.name}</small>${s.name}`); el.append(fx, mei, skip); document.body.appendChild(el);
     // 3D は遊びの画面の canvas に描く：その canvas を含まない物（ホーム・鍛冶場の画面）を隠し、遊びの tick を止める
     const cv = Lx.renderer.domElement, hidden = []; for (const c of document.body.children) if (c !== el && !c.contains(cv) && c.tagName !== 'SCRIPT' && c.tagName !== 'STYLE') { hidden.push([c, c.style.visibility]); c.style.visibility = 'hidden'; }
@@ -192,6 +222,19 @@
       if (S.equipped().id !== s.id) { const g = $('button', 'go', '装備する'); g.addEventListener('click', () => { S.equip(s.id); g.textContent = '装備中'; g.disabled = true; sfx('tap', { gain: 1 }); }); bar.appendChild(g); }
       if (!o.demo && o.n && R.forge && R.meta) { const cost = o.n === 10 ? R.forge.RULE.ten : R.forge.RULE.one; if (R.meta.tama() >= cost) { const a = $('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(o.n, o.after); }); bar.appendChild(a); } }
       el.appendChild(resEl); requestAnimationFrame(() => resEl.classList.add('on')); skip.style.display = 'none'; };
+    /* かぶりの拍（2D）：新しい鋼が飛んで来て刀に当たる → 研ぎの目盛り（10 刻み）が灯り、威力が数え上がる。上限なら鋼が玉鋼の粒に割れて、左上の玉鋼の数へ飛ぶ。初入手は段の色の輪が広がって、刀の後ろに残る */
+    const togiTo = r0.togi || 0, togiFrom = kind === 'dup' ? Math.max(0, togiTo - 1) : togiTo, pw0 = S.powNum(s.id, togiFrom), pw1 = S.powNum(s.id, togiTo), refund = r0.refund || 0, tama1 = R.meta && R.meta.tama ? R.meta.tama() : 0, tama0 = o.demo ? tama1 : Math.max(0, tama1 - refund);
+    const upFx1 = (x, w, h, t) => { const Bc = bladePx(st, 0.55, 0.5, w, h), gy = h - 236;
+      if (kind === 'new') { if (t < pl.tPose - 0.05) return; const a = t - pl.tPose; ringFx(x, Bc[0], Bc[1], a, T.ui); return; }
+      if (t < pl.tIn) return; const fin = sm(pl.tIn, pl.tIn + 0.2, t);
+      if (t < pl.tHit) { const a = (t - pl.tIn) / (pl.tHit - pl.tIn), e = a * a * (3 - 2 * a), X = -30 + (Bc[0] + 30) * e, Y = h * 0.92 + (Bc[1] - h * 0.92) * e - Math.sin(a * Math.PI) * 120; ingot(x, X, Y, 1, -0.6 + 0.6 * a); }
+      else { const a = t - pl.tHit; if (a < 0.35) { x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(Bc[0], Bc[1], 0, Bc[0], Bc[1], 160); g.addColorStop(0, `rgba(255,220,160,${0.8 * (1 - a / 0.35)})`); g.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = g; x.fillRect(Bc[0] - 160, Bc[1] - 160, 320, 320); x.restore(); }
+        if (!played.upSp) { played.upSp = 1; for (let j = 0; j < 36; j++) { const an = hr(j, 71) * Math.PI * 2, sp = 300 + 600 * hr(j, 72); sparks.push({ k: 's', x: Bc[0], y: Bc[1], vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 150, t: pl.tHit, c: '#ffd890', life: 0.45 + 0.35 * hr(j, 73), gy: 1e9 }); } } }
+      if (kind === 'dup') { const k2 = sm(pl.tHit, pl.tHit + 0.45, t), v = togiFrom + (togiTo - togiFrom) * k2, flare = t >= pl.tHit ? Math.exp(-(t - pl.tHit) / 0.5) : 0; gauge(x, w / 2, gy, v, Math.floor(togiTo / 10.0001), flare, false, fin);
+        if (t >= pl.tHit) { const n = Math.round(pw0 + (pw1 - pw0) * sm(pl.tHit + 0.05, pl.tHit + 0.55, t)); upNum(x, w / 2, gy + 34, pw0, n, sm(pl.tHit, pl.tHit + 0.2, t)); chevrons(x, Bc[0] + 46, Bc[1], t - pl.tHit); } }
+      else { gauge(x, w / 2, gy, 100, 9, t >= pl.tHit ? 0.4 + 0.3 * Math.sin((t - pl.tHit) * 6) : 0, true, fin);
+        const C = [44, 66]; if (t >= pl.tHit) { const N = Math.min(14, 5 + Math.round(refund / 150)); for (let i = 0; i < N; i++) { const t1 = pl.tHit + 0.04 * i, a = clamp((t - t1) / 0.5, 0, 1); if (a <= 0 || a >= 1) continue; const e = a * a, X = Bc[0] + (C[0] - Bc[0]) * e + Math.sin(a * Math.PI) * (hr(i, 81) - 0.5) * 160, Y = Bc[1] + (C[1] - Bc[1]) * e - Math.sin(a * Math.PI) * (80 + 80 * hr(i, 82)); nugget(x, X, Y, 7 + 3 * hr(i, 83), a * 9 + i); }
+          const arrive = sm(pl.tHit + 0.3, pl.tHit + 0.8, t); tamaCounter(x, C[0], C[1], Math.round(tama0 + refund * arrive), refund, sm(pl.tHit, pl.tHit + 0.2, t), t >= pl.tHit + 0.3 && t < pl.tHit + 0.9 ? 1 - (t - pl.tHit - 0.3) / 0.6 : 0); } } };
     const frame = () => { if (done) return; const t = now();
       try {
         const forging = t < pl.tq, fire = sm(0, 0.5, t) * (pl.tHold > 0 && t > pl.tHold && t < pl.tq ? 1.35 : 1);
@@ -201,10 +244,11 @@
           let hk = 1; if (nx != null && t > nx - 0.22) { const a = (t - (nx - 0.22)) / 0.22; hk = 1 - a * a; } else if (last != null && since < 0.3) hk = 0.5 * Math.sin(Math.min(1, since / 0.3) * Math.PI / 2); else if (last != null) hk = 0.5 + 0.5 * sm(0.3, 0.45, since);
           ph = { heat: 0.92, heatCol: heatAt(t), scale: clamp(0.85 * (1 - pl.hits.filter((v) => v <= t).length / Math.min(3, pl.n)), 0, 1), wk: 0.83, fire, hamA: 0, anvil: 1, lay: 1, ham: t > 0.25 ? hk : null, hamYaw: -0.75,
             cam: [0.74 - 0.03 * pz, 0.98 - 0.08 * pz - shake, 0.6 - 0.03 * pz], look: [0.8, -shake, 0.0], camUp: [1, 0.2, -0.5] }; }
-        else { const q = t - pl.tq, cool = 1 - sm(0, 0.35, q), up = sm(pl.tHam, pl.tPose + 0.3, t), hd = (t - pl.tHam) / pl.hamDur;
-          ph = { heat: 0.92 * cool, heatCol: T.heat, scale: 0, fire: 0.45, head: hd, hamA: t > pl.tHam ? 1 - 0.4 * sm(pl.tPose, pl.tPose + 0.6, t) : 0, anvil: 0, up: 1, tilt: 0.45,
+        else { const q = t - pl.tq, cool = 1 - sm(0, 0.35, q), up = sm(pl.tHam, pl.tPose + 0.3, t), hit = pl.tHit > 0 && t >= pl.tHit, hd = hit ? (t - pl.tHit) / 0.5 : (t - pl.tHam) / pl.hamDur;   /* かぶり：当たった後に刃文の光をもう一度、強く走らせる（刃文が冴える） */
+          ph = { heat: 0.92 * cool, heatCol: T.heat, scale: 0, fire: 0.45, head: hd, hamA: hit ? 1.35 - 0.25 * sm(pl.tHit + 0.4, pl.tHit + 0.9, t) : t > pl.tHam ? 1 - 0.4 * sm(pl.tPose, pl.tPose + 0.6, t) : 0, anvil: 0, up: 1, tilt: 0.45,
             cam: [0.05, 0.86 - 0.26 * up, 1.05 + 0.95 * up], look: [0, 0.8 - 0.25 * up, 0] }; }
-        { const el = tier >= 4 ? elemOf(s) : '', q = t - pl.tq; st.U.uFlash.value = el === 'thunder' ? thunderK(q) : el === 'wind' ? 0.75 * Math.exp(-Math.pow((q - 0.18) / 0.12, 2)) : 0; if (el) st.U.uFlashCol.value.set(...(el === 'wind' ? [0.42, 0.95, 0.85] : [0.55, 0.7, 1.0])); }
+        { const el = tier >= 4 ? elemOf(s) : '', q = t - pl.tq; st.U.uFlash.value = el === 'thunder' ? thunderK(q) : el === 'wind' ? 0.75 * Math.exp(-Math.pow((q - 0.18) / 0.12, 2)) : 0; if (el) st.U.uFlashCol.value.set(...(el === 'wind' ? [0.42, 0.95, 0.85] : [0.55, 0.7, 1.0]));
+          if (pl.tHit > 0 && t >= pl.tHit) { const a = t - pl.tHit; st.U.uFlash.value = Math.max(st.U.uFlash.value, 1.1 * Math.exp(-a / 0.22) + (pl.kind === 'dup' ? 0.38 : 0)); st.U.uFlashCol.value.set(1.0, 0.86, 0.62); } }   /* かぶり：鋼が当たった瞬間に刃が熱く光り、その後も一段明るいまま残る（研ぎが上がった刀） */
         render(st, ph, t);
         // 火の粉（打つたび。色＝その時の鉄の色）と、槌の影
         x.clearRect(0, 0, w, h);
@@ -231,6 +275,7 @@
         if (t > pl.tq - 0.05 && t < pl.tHam + 0.8) { const q = t - pl.tq, a = sm(-0.05, 0.2, q) * (1 - sm(0.3, 0.72, q)); if (tier >= 4 && elemOf(s) === 'wind') steamWind(x, w, h, q); else steam(x, w, h, q, a * (tier >= 4 ? 0.5 : 1)); }
         // 神器刀：焼き入れの時に、その刀の属性で見せる（風が渦を巻いて抜ける／雷が走る／炎が噴く）。属性は刀の表（elem）から、無ければ id から
         if (tier >= 4 && t > pl.tq - 0.05 && t < pl.tq + 1.0) elemFx(x, w, h, elemOf(s), t - pl.tq, st, T);
+        upFx1(x, w, h, t);
         // 音
         once('fire', 0.02, () => sfx('kaze', { rate: 0.5, gain: 0.5 }));
         pl.hits.forEach((ht, i) => once('h' + i, ht, () => { sfx('blocked', { rate: 0.66 - 0.04 * tier + 0.02 * (i % 2), gain: 1.0 + 0.1 * tier }); sfx('don', { rate: 0.72 - 0.05 * tier, gain: 0.45 + 0.15 * tier + (i === pl.n - 1 ? 0.3 : 0) }); }));
@@ -239,6 +284,7 @@
         if (tier >= 4 && elemOf(s) === 'thunder') { once('raiLoad', 0.05, () => sfx('thunder', { gain: 0 })); once('rai', pl.tq + 0.35, () => { if (!sfx2('thunder', { gain: 1.0, lp: 900 })) sfx('don', { rate: 0.3, gain: 1.0, lp: 220, verbK: 1.6 }); }); }   /* 遠くの雷鳴：最初の稲妻（tq+0.05）から 0.3 秒遅れて。素材は thunder（audio.js）。始めに無音で呼んで読ませておき、読めていなければ低い don で代える */
         once('ham', pl.tHam, () => sfx('glint', { rate: 1.15 - 0.1 * tier, gain: 0.8 + 0.15 * tier }));
         once('pose', pl.tPose, () => sfx('koiguchi', { gain: 1.0 }));
+        if (pl.tHit > 0) { once('upIn', pl.tIn, () => sfx('kaze', { rate: 1.3, gain: 0.5 })); once('upHit', pl.tHit, () => { sfx('blocked', { rate: 0.62, gain: 1.2 }); sfx('don', { rate: 0.7, gain: 0.7 }); sfx('glint', { rate: 1.0, gain: 1.0 }); }); if (pl.kind === 'cap') once('upTama', pl.tHit + 0.5, () => sfx('tap', { rate: 1.3, gain: 0.9 })); }
         if (t >= pl.tPose - 0.1) mei.classList.add('on');
         if (t >= pl.tRes && !resEl) result();
       } catch (e) { console.error('[鍛冶の演出]', e); end(); return; }
@@ -299,7 +345,9 @@
   function plan10(res) {
     const hits = [0, 1, 2, 3, 4, 5].map((i) => 0.55 + 0.22 * i), tq = hits[5] + 0.35, ts = tq + 0.62; let holdSum = res.reduce((a, r) => a + [0, 0, 0.35, 0.6, 0.8][r.tier], 0); const hk = holdSum > 1.8 ? 1.8 / holdSum : 1;
     const at = [], dur = []; let t = ts; res.forEach((r) => { at.push(t); const d = 0.16 + [0, 0, 0.35, 0.6, 0.8][r.tier] * hk; dur.push(d); t += d; });
-    const tEnd = t + 0.45; return { hits, tq, ts, at, dur, tEnd, tRes: tEnd, beats: [...hits, tq, ts, ...at.filter((_, i) => res[i].tier >= 2), tEnd] };
+    /* かぶりのまとめ（docs/135 §15）：新しい刀を見せた後に、かぶった刀へ新しい鋼を順に打ち込む（研ぎが上がる）。上限の刀は鋼が玉鋼に割れて手元へ。1 振りずつ 0.09 秒ずらす */
+    const ups = res.map((r, i) => (r.isNew ? -1 : i)).filter((i) => i >= 0), tUp = ups.length ? t + 0.15 : -1, upHit = {}; ups.forEach((i, k) => { upHit[i] = tUp + 0.3 + 0.09 * k; }); if (ups.length) t = tUp + 0.3 + 0.09 * (ups.length - 1) + 0.75;
+    const tEnd = t + 0.45; return { hits, tq, ts, at, dur, tUp, upHit, ups, tEnd, tRes: tEnd, beats: [...hits, tq, ts, ...at.filter((_, i) => res[i].tier >= 2), ...(ups.length ? [tUp + 0.3] : []), tEnd] };
   }
   function run10(res, o = {}) {
     if (CUR) CUR.end(true); css();
@@ -332,8 +380,21 @@
     const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); freeSt(sts); CUR = null; if (!quiet && o.after) o.after(); };
     const once = (key, at, fn) => { if (played[key] || now() < at) return; played[key] = 1; if (!played.skipped) fn(); };
     const CORE = ['#ff9a3a', '#ffb24a', '#ffcf6a', '#ffe6a0', '#fff1c8'], tgt = [3, 7, 1, 5, 8, 4];   // 槌が当たる刀（順）
-    const list = () => { listEl = $('div', 'res list'); const rows = res.map((r) => { const sw = S.get(r.id), T = S.TIERS[sw.tier], st = r.isNew ? '初入手' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; return `<div class="row"><i style="background:${T.ui}"></i><span class="nm">${sw.name}</span><span class="tn" style="color:${T.ui}">${T.name}</span><span class="st">${st}</span></div>`; }).join('');
-      listEl.innerHTML = `<div class="tr">10連</div><div class="rows">${rows}</div>`; const bar = $('div', 'bar'); listEl.appendChild(bar);
+    /* かぶりのまとめの 2D：かぶった刀ごとに鋼が飛んで当たり、山形の印が昇って刀の上に残る。上限の刀は鋼が玉鋼の粒に割れて左上の数へ。初入手の刀は段の色の小さな輪が残る。スキップしても終わりの形（印）は残る */
+    const refundAll = res.reduce((a, r) => a + (r.refund || 0), 0), tama1 = R.meta && R.meta.tama ? R.meta.tama() : 0, tama0 = o.demo ? tama1 : Math.max(0, tama1 - refundAll);
+    const bpx = (i, u) => { const v = new THREE.Vector3(u, 0.02, sts[i].zi).project(cam); return [(v.x * 0.5 + 0.5) * w, (0.5 - v.y * 0.5) * h]; };
+    const upFx10 = (x, w, h, t) => { if (pl.tUp < 0 && t < pl.ts) return;
+      res.forEach((r, i) => { const T = S.TIERS[S.get(r.id).tier]; if (r.isNew) { if (t >= pl.at[i] + 0.1) { const P = bpx(i, 0.95), a = t - pl.at[i] - 0.1; x.save(); x.strokeStyle = rgbaHex(T.ui, 0.9); x.lineWidth = 2; x.beginPath(); x.arc(P[0], P[1], 4 + 7 * sm(0, 0.3, a), 0, Math.PI * 2); x.stroke(); x.restore(); } return; }
+        const uh = pl.upHit[i]; if (uh == null || t < uh - 0.3) return; const P = bpx(i, 0.62);
+        if (t < uh) { const a = (t - (uh - 0.3)) / 0.3, e = a * a * (3 - 2 * a); ingot(x, P[0] + (w * 0.5 - P[0]) * (1 - e), P[1] + (h + 40 - P[1]) * (1 - e), 0.55, 0.4 * (1 - a)); return; }
+        const a = t - uh; if (a < 0.3) { x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(P[0], P[1], 0, P[0], P[1], 70); g.addColorStop(0, `rgba(255,220,160,${0.8 * (1 - a / 0.3)})`); g.addColorStop(1, 'rgba(255,140,60,0)'); x.fillStyle = g; x.fillRect(P[0] - 70, P[1] - 70, 140, 140); x.restore(); }
+        if (r.refund) { const C = [44, 66]; for (let j = 0; j < 4; j++) { const b = clamp((a - 0.03 * j) / 0.5, 0, 1); if (b <= 0 || b >= 1) continue; const e = b * b; nugget(x, P[0] + (C[0] - P[0]) * e, P[1] + (C[1] - P[1]) * e - Math.sin(b * Math.PI) * 60, 5, b * 8 + j); } const Q = bpx(i, 0.95); nugget(x, Q[0], Q[1] - 12, 6, 0.3); }
+        else { const Q = bpx(i, 0.95); chevrons(x, Q[0], Q[1] + 6, a); } });
+      if (refundAll && pl.tUp > 0 && t >= pl.tUp + 0.3) { const arrive = sm(pl.tUp + 0.6, pl.tUp + 1.2, t); tamaCounter(x, 44, 66, Math.round(tama0 + refundAll * arrive), refundAll, sm(pl.tUp + 0.3, pl.tUp + 0.5, t), 0); } };
+    const list = () => { listEl = $('div', 'res list'); const rows = res.map((r) => { const sw = S.get(r.id), T = S.TIERS[sw.tier], st = r.isNew ? '初入手' : r.refund ? `玉鋼 ＋${r.refund}` : `研ぎ ＋${r.togi}`; return `<div class="row"><i style="background:${T.ui}"></i><span class="nm">${sw.name}</span><span class="tn" style="color:${T.ui}">${T.name}</span><span class="mk ${r.isNew ? 'new' : r.refund ? 'cap' : 'up'}" style="--c:${T.ui}"></span><span class="st">${st}</span></div>`; }).join('');
+      const nN = res.filter((r) => r.isNew).length, nC = res.filter((r) => !r.isNew && r.refund).length, nU = res.length - nN - nC, gain = res.reduce((a, r) => a + (!r.isNew && !r.refund ? S.powNum(r.id, r.togi) - S.powNum(r.id, Math.max(0, r.togi - 1)) : 0), 0);
+      const sum = `<div class="sum">${nN ? `<span><span class="mk new" style="--c:#efe9df"></span>${nN}</span>` : ''}${nU ? `<span><span class="mk up"></span>${nU}<small>威力 ＋${gain}</small></span>` : ''}${nC ? `<span><span class="mk cap"></span>${nC}<small>＋${refundAll}</small></span>` : ''}</div>`;   /* まとめ：新しい刀・強くなった刀・玉鋼に戻った刀の数（形の印で） */
+      listEl.innerHTML = `<div class="tr">10連</div>${sum}<div class="rows">${rows}</div>`; const bar = $('div', 'bar'); listEl.appendChild(bar);
       const back = $('button', '', '戻る'); back.addEventListener('click', () => end()); bar.appendChild(back);
       if (!o.demo && R.forge && R.meta && R.meta.tama() >= R.forge.RULE.ten) { const a = $('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(10, o.after); }); bar.appendChild(a); }
       el.appendChild(listEl); requestAnimationFrame(() => listEl.classList.add('on')); skip.style.display = 'none'; };
@@ -343,7 +404,9 @@
         const ni = pl.hits.findIndex((v) => v > t - 1e-4), nx = ni >= 0 ? pl.hits[ni] : null, li = nh - 1; let hk = 1; if (nx != null && t > nx - 0.16) { const a = (t - (nx - 0.16)) / 0.16; hk = 1 - a * a; } else if (last != null && since < 0.2) hk = 0.4 * Math.sin(Math.min(1, since / 0.2) * Math.PI / 2); else if (last != null) hk = 0.4 + 0.6 * sm(0.2, 0.3, since);
         const hz = sts[tgt[Math.max(0, ni >= 0 && nx - t < 0.16 ? ni : Math.max(0, li))]].zi;
         sts.forEach((st, i) => { const U = st.U, tr = res[i].tier; U.uHeat.value = forging ? 0.92 : 0.92 * (1 - sm(pl.tq, pl.tq + 0.35, t)); U.uHeatCol.value.set(...lin(mixHex('#b83a0c', CORE[tr], Math.min(1, nh / 6)))); U.uScale.value = clamp(0.85 * (1 - nh / 6), 0, 1); U.uFire.value = forging ? fire : 0.45; U.uTime.value = t; if (U.uGlow) U.uGlow.value = 0.6;
-          const s0 = pl.at[i], a = t - s0; U.uHead.value = a / 0.45; U.uHamA.value = a > 0 ? 1 - 0.55 * sm(0.45, 0.9, a) : 0; });
+          const s0 = pl.at[i], a = t - s0; U.uHead.value = a / 0.45; U.uHamA.value = a > 0 ? 1 - 0.55 * sm(0.45, 0.9, a) : 0;
+          const uh = pl.upHit[i]; U.uFlash.value = uh != null && t >= uh ? 1.0 * Math.exp(-(t - uh) / 0.22) + (res[i].refund ? 0 : 0.32) : 0; if (uh != null) U.uFlashCol.value.set(1.0, 0.86, 0.62);
+          if (uh != null && t >= uh && !res[i].refund) { U.uHead.value = (t - uh) / 0.4; U.uHamA.value = 1.2 - 0.5 * sm(uh + 0.4, uh + 0.8, t); } });   /* かぶった刀：鋼が当たると熱く光り、刃文の光がもう一度走り、一段明るいまま残る */
         TU.uHeat.value = forging ? 0.92 : 0.92 * (1 - sm(pl.tq, pl.tq + 0.35, t)); TU.uHeatCol.value.set(...lin(mixHex('#b83a0c', '#ffb24a', Math.min(1, nh / 6))));
         base.anv.visible = false; base.ham.visible = forging && t > 0.3; if (base.ham.visible) { base.ham.position.set(0.62, 0.042 + 0.3 * hk, hz); base.ham.rotation.set(0, -0.75, -0.25 - 0.7 * hk); }
         // カメラ：全体を上から。宝刀より上に光が止まる間だけ、その刀へ寄って少し傾ける（止まりの秒の中で寄って戻る）
@@ -362,6 +425,7 @@
           for (let kk = 1; kk <= 5; kk++) { const q1 = P(Math.max(0, a - 0.02 * kk)), ff = 1 - kk / 6; x.strokeStyle = rgbaHex(mixHex('#ffb040', '#c02a08', 1 - ff), 0.85 * f * ff); x.lineWidth = 1.6 * ff + 0.3; x.beginPath(); x.moveTo(q0[0], q0[1]); x.lineTo(q1[0], q1[1]); x.stroke(); q0 = q1; } }
         x.restore();
         if (t > pl.tq - 0.05 && t < pl.ts + 0.4) { const q = t - pl.tq, a = sm(-0.05, 0.2, q) * (1 - sm(0.3, 0.72, q)); steam(x, w, h, q, a); }
+        upFx10(x, w, h, t);
         const ji = res.findIndex((r) => r.tier >= 4); if (ji >= 0 && t > pl.tq - 0.05 && t < pl.tq + 1.0) elemFx(x, w, h, elemOf(S.get(res[ji].id)), t - pl.tq, { THREE, B: sts[ji].B, blade: sts[ji].blade, cam }, S.TIERS[4]);
         // 音：槌の連打（段の最高で重さを決める）、焼き入れ、灯る音（段で低く、止まる刀で強く）
         const best = res.reduce((m, r) => Math.max(m, r.tier), 0);
@@ -370,6 +434,7 @@
         once('q', pl.tq, () => sfx('quench', { gain: 1.0 }));
         pl.at.forEach((at, i) => once('l' + i, at, () => { const tr = res[i].tier; if (tr >= 2) sfx('glint', { rate: 1.15 - 0.1 * tr, gain: 0.8 + 0.15 * tr }); else sfx('tap', { rate: 1 + 0.06 * i, gain: 0.7 }); }));
         once('end', pl.tEnd, () => sfx('koiguchi', { gain: 0.9 }));
+        pl.ups.forEach((i, kk) => once('uh' + i, pl.upHit[i], () => { sfx('blocked', { rate: 0.66 + 0.04 * (kk % 3), gain: 0.9 }); if (res[i].refund) sfx('tap', { rate: 1.3, gain: 0.8 }); else sfx('glint', { rate: 1.1, gain: 0.7 }); }));
         if (t >= pl.tEnd && !listEl) list();
       } catch (e) { console.error('[鍛冶の演出 10]', e); end(); return; }
       raf = requestAnimationFrame(frame); };

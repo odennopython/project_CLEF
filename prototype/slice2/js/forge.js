@@ -28,6 +28,17 @@
   const tierOpen = (t) => RULE.open[t] === 0 || cleared(RULE.open[t]);
   const forgeOpen = () => cleared(RULE.forgeOpen);
   const rates = () => { const r = RULE.rate.slice(); for (let t = 1; t < 5; t++) if (!tierOpen(t)) { r[0] += r[t]; r[t] = 0; } return r.map((p) => Math.round(p * 100) / 100); };
+  /* まだ出ない段の印（docs/01 2026-12-11、docs/135 §16）：鍵と、解けるステージの札。割合の欄に出す */
+  const LOCK = '<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.5" y="6" width="9" height="7" rx="1.2" fill="currentColor"/></svg>';
+  const lockMark = (t) => `<span class="lkm" aria-label="ステージ ${RULE.open[t]} をクリアすると出ます">${LOCK}<span class="stg">ステージ${RULE.open[t]}</span></span>`;
+  /* 解けた時：鍛冶に入った最初の 1 回だけ、その段の鍵が外れて落ちる小さな動き。見た段は端末に覚える（初めて入った時は、今の形を覚えるだけ） */
+  const OKEY = 'kazekiri.forge.open.v1', seenOpen = () => { try { return JSON.parse(localStorage.getItem(OKEY) || 'null'); } catch (e) { return null; } }; let UNLK = 0;
+  let FLY = null;   /* 外れる動きの途中で表が描き直されても、続きから見せる（負の遅れ） */
+  function unlockFx(root) { let seen = seenOpen(); const now = [0, 1, 2, 3, 4].filter((t) => tierOpen(t));
+    if (!Array.isArray(seen)) { try { localStorage.setItem(OKEY, JSON.stringify(now)); } catch (e) { /* */ } }
+    else { const fresh = now.filter((t) => !seen.includes(t)); if (fresh.length) { try { localStorage.setItem(OKEY, JSON.stringify(now)); } catch (e) { /* */ } FLY = { ts: fresh, at: performance.now() }; UNLK += fresh.length; } }
+    if (!FLY) return; const el = performance.now() - FLY.at; if (el > 1300) { FLY = null; return; }
+    for (const t of FLY.ts) { const c = root.querySelector(`.rt5 [data-t="${t}"]`); if (!c) continue; const lk = $('span', 'lkm fly', LOCK); lk.style.animationDelay = `${-el}ms`; c.appendChild(lk); c.classList.add('unlk'); const b = c.querySelector('b'); if (b) b.style.animationDelay = `${-el}ms`; setTimeout(() => { lk.remove(); c.classList.remove('unlk'); }, 1350 - el); } }
   const guardTier = () => (tierOpen(2) ? 2 : 1);   // 十振りの保証の段
   const leftK = (P) => RULE.cardK - (P.cK % RULE.cardK), leftJ = (P) => RULE.cardJ - (P.cJ % RULE.cardJ);
 
@@ -326,8 +337,9 @@
       pity.innerHTML = UI4 && !rd && tierOpen(3) ? pbar(3, RULE.cardK, leftK(P)) + (tierOpen(4) ? pbar(4, RULE.cardJ, leftJ(P)) : '') : UI3 ? (rd ? '' : tierOpen(3) ? `<span>国宝刀の確定まで　あと <b>${leftK(P)}</b> 回</span>` + (tierOpen(4) ? `<span class="j">神器刀の確定まで　あと ${leftJ(P)} 回</span>` : '') : '') : rd ? `<span>確定の一振りを打てます（${S.TIERS[jg ? 4 : 3].name}${tk > 1 ? `・あと ${tk} 振り` : ''}）</span>`
         : tierOpen(3) ? `<span>あと <b>${leftK(P)}</b> 回打つと、確定の一振り（国宝刀）</span>` + (tierOpen(4) ? `<span class="j">神器刀の確定の一振りまで、あと ${leftJ(P)} 回</span>` : '')
         : `<span class="j">国宝刀はステージ ${RULE.open[3]} をクリアすると出ます。そこから ${RULE.cardK} 回ごとに、確定の一振りを打てます。</span>`;
-      rt.innerHTML = (UI4 ? `<div class="rtbar" aria-hidden="true">` + S.TIERS.map((T, t) => (tierOpen(t) ? `<i class="t${t}" style="flex:${Math.max(0.6, r[t])}"></i>` : '')).join('') + `</div>` : '') + `<div class="rt5">` + S.TIERS.map((T, t) => (UI3 && !tierOpen(t) ? '' : `<div class="${tierOpen(t) ? '' : 'lk'}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : '—'}</b></div>`)).join('') + `</div>`
+      rt.innerHTML = (UI4 ? `<div class="rtbar" aria-hidden="true">` + S.TIERS.map((T, t) => (tierOpen(t) ? `<i class="t${t}" style="flex:${Math.max(0.6, r[t])}"></i>` : '')).join('') + `</div>` : '') + `<div class="rt5">` + S.TIERS.map((T, t) => `<div class="${tierOpen(t) ? '' : 'lk'}" data-t="${t}"><span>${T.name}</span><b>${tierOpen(t) ? pct(r[t]) : UI3 ? lockMark(t) : '—'}</b></div>`).join('') + `</div>`
         + (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t)) ? '<p class="note">「—」の段は、まだ出ません。その割合は侍刀に足してあります。</p>' : '');
+      if (UI3) unlockFx(rt);
       rt.appendChild(btn('more', UI4 ? '提供割合' : '出る割合を見る', () => openRates(), { snd: 'ui_move' }));
       bS.style.display = rd ? '' : 'none'; bS.classList.toggle('main', rd); b1.classList.toggle('main', !rd); bS.innerHTML = UI3 ? `<span>確定で打つ</span><small>${S.TIERS[jg ? 4 : 3].name}<b>100%</b>${tk > 1 ? (UI4 ? `　${IK('card', '確定券', jg ? 'j' : '')}×${tk}` : `　あと ${tk} 回`) : ''}</small>` : `<span>確定の一振りを打つ</span><small>玉鋼は要りません</small>`;   // ui3：確定の率も打つ前に見せる（3.1.1、統括）
       const t = tama(); b1.disabled = t < RULE.one; b10.disabled = t < RULE.ten;
@@ -353,12 +365,12 @@
     const { body } = sheet('kz-rates', UI4 ? '提供割合' : '出る割合', '閉じる'), r = rates(), S = W(), g0 = S.TIERS[guardTier()].name;
     if (UI4) body.appendChild($('p', 'cap', '1回ごとの提供割合です。10連の10回目だけ、下の条件で抽選し直すことがあります。'));   /* docs/141 C-1：「1回ごと」と書くなら、10回目が別の割合になる場合を必ず分けて示す */
     if (!UI3) body.appendChild($('p', 'cap', '一振りごとの割合'));
-    for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); if (UI3 && !op) continue; const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
-      d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} 振り${op ? `・各 ${each}` : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : '—'}</span>`
+    for (let t = 4; t >= 0; t--) { const T = S.TIERS[t], list = S.TABLE.filter((s) => s.tier === t), op = tierOpen(t); const each = op ? pct(r[t] / list.length) : '—', d = $('details', 'tier' + (op ? '' : ' lk'));
+      d.appendChild($('summary', '', `<span class="t">${T.name}</span><span class="n">${list.length} 振り${op ? `・各 ${each}` : UI3 ? '' : `・ステージ ${RULE.open[t]} クリアで出ます`}</span><span class="p">${op ? pct(r[t]) : UI3 ? lockMark(t) : '—'}</span>`
         + (UI4 && op ? `<i class="rb t${t}" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, r[t])).toFixed(2)}%"></i></i>` : '')));   // P4（UI の柱 4）：段の色の帯。長さは率そのもの（100% が幅いっぱい）。小さい率も細い印で残す。数は全部そのまま（3.1.1）
       if (UI4) { const nm = $('div', 'names sw4'); for (const s of list) { const it = $('span', 'it'); it.appendChild(cvs(84, 22, (x, w, h) => { const len = w / 1.45; S.drawSword(x, s, w - len * 0.36, h * 0.5, len, { drawn: 0.001, glow: 0, thick: 1.5 }); }, 'cv')); it.appendChild($('span', 'n', s.name)); nm.appendChild(it); } d.appendChild(nm); }   /* 監査 docs/143 §3：名の字だけの並びをやめ、刀の小さい絵を添える */
       else d.appendChild($('div', 'names', list.map((s) => `<span>${s.name}</span>`).join(''))); d.addEventListener('pointerdown', (e) => e.stopPropagation()); body.appendChild(d); }
-    if (!UI3 && [1, 2, 3, 4].some((t) => !tierOpen(t))) body.appendChild($('p', 'note', 'まだ出ない段の割合は、侍刀に足してあります。'));
+    if ([1, 2, 3, 4].some((t) => !tierOpen(t))) body.appendChild($('p', 'note', UI3 ? '鍵の段は、印のステージをクリアすると出るようになります。それまでの割合は、侍刀に足してあります。' : 'まだ出ない段の割合は、侍刀に足してあります。'));   /* 鍵の段（docs/01 2026-12-11）：出ない理由といつ出るかを見せる */
     if (UI3) {   // 決まりは 1 行ずつ（docs/129）。まだ出ない段の決まりは出さない
       if (tierOpen(3)) { body.appendChild($('h3', 'sh', '確定'));
         if (UI4) { const P = S.state(), bar = (t, card, left) => `<div class="pity t${t}"><span class="t">${S.TIERS[t].name}</span><span class="n">${card} 回ごと</span><span class="p">あと <b>${left}</b></span><i class="pb" aria-hidden="true"><i style="width:${(100 * (card - left) / card).toFixed(1)}%"></i><b></b></i></div>`;   // 確定までの回数：帯の終わりの印が確定、埋まった分が打った回数
@@ -932,7 +944,7 @@
   if (R.home && R.home.addEntry) { R.home.addEntry({ id: 'swords', label: '刀', order: 10, onOpen: () => openSwords() }); R.home.addEntry({ id: 'forge', label: '鍛冶場', order: 20, locked: () => !forgeOpen(), lockHint: 'ステージ 1 をクリアすると開きます', onOpen: () => openForge() }); }
 
   // ───────────────────────── 口 ─────────────────────────
-  R.forge = { cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
+  R.forge = { unlocked: () => UNLK, cardStat: CARDSTAT, RULE, rates, tierOpen, forgeOpen, guardTier, strike, buy, show, plan, dist, openSwords, openForge, openDetail, openRates, sure, surePool, stage, tamaCv, art: { cvs, put, tint, lacquer, water, slit, beam, rack, stage, hearth, anvil, tamaHeap, rowCv, panelCv }, tama, wallet: M, D,
     seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH || (R.forgeShow && R.forgeShow.cur ? R.forgeShow.cur() : null),
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
     demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),
