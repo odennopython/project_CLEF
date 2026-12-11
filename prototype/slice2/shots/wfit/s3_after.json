@@ -1,0 +1,49 @@
+{
+ "stage": 3,
+ "q": "",
+ "sets": [
+  6,
+  8
+ ],
+ "frames": 544,
+ "group": 249,
+ "withW": 186,
+ "bad": 6,
+ "badPct": 3.2,
+ "between": 5,
+ "betweenPct": 2.7,
+ "minDvis": 3.31,
+ "play": {
+  "frames": 128,
+  "badPct": 0,
+  "betweenPct": 3.9,
+  "worst": {
+   "s": -1
+  }
+ },
+ "close": {
+  "frames": 58,
+  "badPct": 10.3
+ },
+ "worst": {
+  "s": 0.374,
+  "set": 8,
+  "gt": 26.567406864330458,
+  "mode": "falling",
+  "w": [
+   {
+    "ph": "fore",
+    "tw": true,
+    "arr": false,
+    "fit": false,
+    "ei": 8,
+    "d": 3.35,
+    "ok": false,
+    "btw": false,
+    "cov": 0.374,
+    "vis": true
+   }
+  ]
+ },
+ "errs": 0
+}
