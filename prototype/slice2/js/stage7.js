@@ -145,7 +145,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
     // 鬼瓦（降り棟の両端。走る面の外）
     for (const ze of [za, zb]) { if (ze === Z0 || ze === Z1) continue; KIT.onigawara(s * XL, s * XR, ze); }
     // 隅の面
-    KIT.slope(s, XR, yRoof(XR), XE, YE, za, zb, { k, pitch: Q.has('ribs') ? +Q.get('ribs') : 0.3 });   // ?ribs=0.45：隅の面の丸瓦の畝の間（三角形の余りの案、§32）
+    KIT.slope(s, XR, yRoof(XR), XE, YE, za, zb, { k, pitch: Q.has('ribs') ? +Q.get('ribs') : 0.45 });   // 既定 0.45（統括 2026-12-11、?ribs=0.3 で前の形）：隅の面の丸瓦の畝の間（三角形の余りの案、§32）
     // 軒：鼻隠しと軒瓦の列
     boxL(s * XE, YE - 0.34, zb, s * (XE + 0.12), YE + 0.04, za, WOOD2); boxL(s * (XE - 0.1), YE - 0.04, zb, s * (XE + 0.22), YE + 0.1, za, vary(TILE2, k));
     // 下の壁と窓
@@ -200,7 +200,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period }) {
   // ── 甍の海（両脇 |x| 12〜110）：家の箱と切妻。遠いほど大きく単純、窓の灯は少し ──
   // sealite（三角形の余り、統括 2026-12-11）：道から見えない面（屋根の下の上面・道の反対側・棟と窓の薄い箱の裏と脇）を描かない。?sealite=0 で前の形（6 面の箱）
   const LITE = Q.get('sealite') !== '0', boxF = (x0, y0, z0, x1, y1, z1, fs, col, em = 0) => { const uv = em > 0 ? GL : WH, F = {}; for (const k of fs) F[k] = uv; B.p.box(inv(Math.min(x0, x1)), y0, Math.min(z0, z1), inv(Math.max(x0, x1)), y1, Math.max(z0, z1), F, col, em); };
-  const COLS = [14.5, 23, 33, 45, 59, 76, 96].slice(0, Q.has('seacols') ? +Q.get('seacols') : 7);   // ?seacols=5 で遠い 2 列（76・96m）を外す（三角形の余りの案、§32）
+  const COLS = [14.5, 23, 33, 45, 59, 76, 96].slice(0, Q.has('seacols') ? +Q.get('seacols') : 5);   // 既定で遠い 2 列（76・96m）を外す（統括 2026-12-11、?seacols=7 で前の形）（三角形の余りの案、§32）
   for (const s of [-1, 1]) COLS.forEach((xc, ci) => { const far = ci / (COLS.length - 1);
     for (let z = Z0 - r() * 4; z > Z1 + 2; ) { const w = 6 + r() * 4 + far * 4, d = 7 + r() * 3 + far * 4, zc = z - w / 2, x = s * (xc + (r() - 0.5) * 2); B.p.anchored(zc, () => {   // 家は据える所の高さでまるごと上下する（歪めない）
       const ridge = -1.2 - r() * 2.4 - far * 1.5 + (ci === 0 ? 0.6 : 0), eave = ridge - 1.6 - r() * 0.6, alongZ = r() < 0.55, k = 0.85 + 0.25 * r();
@@ -244,7 +244,7 @@ function attachStage7(root, mats, WH, GL) {
   push([-260, -12, 0], [260, -12, 0], [260, 20, -140], [-260, 20, -140], [0.022, 0.024, 0.034]);
   // 丘を上る家並み：段々に（行ごとに高く）、屋根は月の側が少し明るい。窓の灯は手前の壁に、まばらに。寺の森は暗い塊
   let sd = 7; const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  const HL = Q.get('hilllite') === '1' ? 1.8 : 1;   // ?hilllite=1：奥の行（4 行目から）の家の間を 1.8 倍に（三角形の余りの案、§32）
+  const HL = Q.get('hilllite') === '0' ? 1 : 1.8;   // 既定で入（統括 2026-12-11、?hilllite=0 で前の形）：奥の行（4 行目から）の家の間を 1.8 倍に（三角形の余りの案、§32）
   for (let row = 0; row < 10; row++) for (let x = -230 + rn() * 12; x < 230; x += (11 + rn() * 7) * (row >= 4 ? HL : 1)) { const z = -6 - row * 13 - rn() * 4, y = -12 + (row * 13 + 6) * (32 / 140), hw = 3.5 + rn() * 2, hd = 3 + rn();
     if (Math.abs(x - (-18)) < 34 && row > 6) continue;   // 本堂の前は境内（空ける）
     bx(x - hw, y - 3, z - hd, x + hw, y + 3, z + hd, SIL2); hip(x, z, hw, hd, y + 3, y + 5.5, ROOFC.map((v) => v * (0.8 + 0.4 * rn())), 0.5);
