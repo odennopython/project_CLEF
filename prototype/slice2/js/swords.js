@@ -100,6 +100,9 @@
   const byTier = (t) => TABLE.filter((s) => s.tier === t);
 
   // ───────────────────────── 保存 ─────────────────────────
+  const OLDF = Q.get('forgev') === '0';   // ?forgev=0：前の決まり（研ぎ ＋5 まで・1 つ +2%。docs/120 §12）
+  const TOGI_MAX = OLDF ? 5 : 100, TOGI_TOT = 0.025;   // 研ぎ（docs/120 §12、オーナーの決定 2026-12-09）：＋1 ずつ上限 ＋100。威力の足しは 2.5%×√(研ぎ/100)＝＋1 で 0.25%・＋25 で 1.25%・＋100 で 2.5%。
+  /* ↑ OLDF・TOGI_MAX は保存を読む（fill）より前に置く。後ろにあった時は、読むたびに fill が TDZ の例外を出し、catch で空の保存（fresh）になっていた＝再読み込みのたびに刀が消えていた（2026-12-09 の 4003966 から。docs/135 §18） */
   const fresh = () => ({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 } }, eq: 'mumei', pulls: 0, cK: 0, cJ: 0, tK: 0, tJ: 0, seen: 0, log: [] });   // cK・cJ＝国宝刀・神器刀が鍛冶に入ってから打った回数（戻らない）、tK・tJ＝選び札の枚数
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x), num = (x, hi) => (typeof x === 'number' && isFinite(x) && x > 0 ? Math.min(Math.floor(x), hi) : 0);
   const fill = (o) => { const r = fresh();
@@ -116,8 +119,6 @@
   const save = () => { if (Q.get('nosave') === '1') return true; try { let js; if (TRY) { const eq = P.eq, own = P.own[TRY.id]; if (eq === TRY.id) P.eq = TRY.eq; if (!TRY.had) delete P.own[TRY.id]; js = JSON.stringify(P); P.eq = eq; if (own) P.own[TRY.id] = own; } else js = JSON.stringify(P); localStorage.setItem(KEY, js); return true; } catch (e) { return false; } };
 
   // ───────────────────────── 威力とアビリティ（combat.js が毎回読む。装備を変えた時だけ作り直す） ─────────────────────────
-  const OLDF = Q.get('forgev') === '0';   // ?forgev=0：前の決まり（研ぎ ＋5 まで・1 つ +2%。docs/120 §12）
-  const TOGI_MAX = OLDF ? 5 : 100, TOGI_TOT = 0.025;   // 研ぎ（docs/120 §12、オーナーの決定 2026-12-09）：＋1 ずつ上限 ＋100。威力の足しは 2.5%×√(研ぎ/100)＝＋1 で 0.25%・＋25 で 1.25%・＋100 で 2.5%。
   //   ＋100 でも 1 段上の刀の基の威力に届かない（段の一番強い刀×1.025 ＜ 次の段の一番弱い刀）。強さの大半は刀の基の威力とアビリティ。アビリティは研ぎで変わらない（§8 S-7）
   const TOGI_LIN = Q.get('togic') === 'lin';   // ?togic=lin：直線（＋100 で同じ 2.5%。オーナーが比べる用、C-22b）
   const togiK = (n) => (OLDF ? 0.02 * n : TOGI_LIN ? TOGI_TOT * Math.min(TOGI_MAX, n) / 100 : TOGI_TOT * Math.sqrt(Math.min(TOGI_MAX, n) / 100));

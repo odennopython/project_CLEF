@@ -150,18 +150,28 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
     const want = res.map((r) => (r.isNew ? 'new' : r.refund ? 'cap' : 'up'));
     log('ten_marks', { g, L, ok: !!g && !!L && g.tEnd <= 8 && g.ups === 6 && JSON.stringify(L.mk) === JSON.stringify(want) && L.sum.length === 3 && /^4/.test(L.sum[0]) && /^5/.test(L.sum[1]) && /^1/.test(L.sum[2]) && ef.length === e0 }); });
   await pf.context().close();
-  // 割合の表の鍵（docs/135 §16）：ステージ 1 だけクリアの時、宝刀・国宝刀・神器刀の欄に鍵と「ステージ n」。提供割合の画面にも 5 段とも出る。解けた時は、鍛冶に入った最初の 1 回だけ鍵が外れる
-  await step('rate_lock', async () => { const mk = (cl, seen) => `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: ${JSON.stringify(cl)}, st: {}, skills: { mawari: 1 } })); ${seen ? `localStorage.setItem('kazekiri.forge.open.v1', '${JSON.stringify(seen)}');` : ''} } catch (e) {} })();`;
-    const { p: q1, errs: e1 } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: mk({ 1: 1 }) }); await tick(q1, 8); await q1.waitForTimeout(600);
-    const a = await q1.evaluate(() => { window.RIDE.forge.openForge(); const cells = [...document.querySelectorAll('.kz-fg .rt5 > div')].map((d) => ({ t: +d.dataset.t, lock: !!d.querySelector('.lkm'), txt: d.textContent.replace(/\s+/g, '') })); return { cells, un: window.RIDE.forge.unlocked() }; });
-    const rr = await q1.evaluate(() => { window.RIDE.forge.openRates(); return [...document.querySelectorAll('.kz-rates summary')].map((d) => ({ lock: !!d.querySelector('.lkm'), txt: d.textContent.replace(/\s+/g, '') })); });
-    await q1.context().close();
-    const { p: q2, errs: e2 } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: mk({ 1: 1, 2: 1, 3: 1 }, [0, 1, 2]) }); await tick(q2, 8); await q2.waitForTimeout(600);
-    const u = await q2.evaluate(() => { window.RIDE.forge.openForge(); const r = { un: window.RIDE.forge.unlocked(), fly: document.querySelectorAll('.kz-fg .rt5 [data-t="3"] .lkm.fly').length, lock3: !!document.querySelector('.kz-fg .rt5 [data-t="3"] b .lkm'), seen: localStorage.getItem('kazekiri.forge.open.v1') }; return r; });
-    await q2.evaluate(() => { const b = [...document.querySelectorAll('.kz-fg button')].find((x) => /戻る/.test(x.textContent)); if (b) b.click(); }); await q2.waitForTimeout(500);
-    const u2 = await q2.evaluate(() => { window.RIDE.forge.openForge(); return window.RIDE.forge.unlocked(); }); await q2.context().close();
-    const L = (t) => a.cells.find((c) => c.t === t) || {};
-    const ok = L(0).lock === false && L(1).lock === false && L(2).lock && /ステージ2/.test(L(2).txt) && L(3).lock && /ステージ3/.test(L(3).txt) && L(4).lock && /ステージ5/.test(L(4).txt) && rr.length === 5 && rr.filter((x) => x.lock).length === 3 && a.un === 0 && u.un === 1 && u.fly === 1 && !u.lock3 && u2 === 1 && !e1.length && !e2.length;
-    log('rate_lock', { a, rr, u, u2, ok, errs: (e1.length + e2.length) ? e1.concat(e2).slice(0, 4) : 0 }); });
+  // 2026-12-11 オーナー：最初から全段を出す・神器刀は確定で出さない（docs/135 §18）
+  // 全段の解放：ステージ 1 だけクリアでも、割合は 62.5・30・6・1.35・0.15、十振りの保証は宝刀以上
+  await step('open_all', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
+    const r = await q.evaluate(() => { const F = window.RIDE.forge; return { rates: F.rates(), open: [0, 1, 2, 3, 4].map((t) => F.tierOpen(t)), guard: F.guardTier(), cardJ: F.RULE.cardJ }; }); await q.context().close();
+    log('open_all', Object.assign(r, { ok: JSON.stringify(r.rates) === '[62.5,30,6,1.35,0.15]' && r.open.every(Boolean) && r.guard === 2 && !r.cardJ && !e.length })); });
+  // 450 回打っても神器刀の確定が出ない（模擬で 450 回と、本物の数えを 449 にしてから 1 回）。確定の一振りは国宝刀だけ
+  await step('no_jingi_pity', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
+    const r = await q.evaluate(() => { const F = window.RIDE.forge, S = window.RIDE.swords, c = { cK: 0, cJ: 0, tK: 0, tJ: 0 }; let n = 0; for (let i = 0; i < 45; i++) { F.strike(10, { sim: true, c, rng: Math.random, force: -1 }); n += 10; }
+      const P = S.state(); P.cJ = 449; P.cK = 0; window.RIDE.meta.add('tama', 100, 'dev'); F.strike(1, {}); const real = { tJ: P.tJ, cJ: P.cJ };
+      P.tK = 1; P.tJ = 0; const sr = F.sure({ rng: () => 0 }); const tier = sr && sr.ok ? sr.res[0].tier : -1; document.querySelectorAll('.kz-gs, .kz-show').forEach((x) => x.remove());
+      return { n, simTJ: c.tJ, simTK: c.tK, real, sureTier: tier }; }); await q.context().close();
+    log('no_jingi_pity', Object.assign(r, { ok: r.n === 450 && r.simTJ === 0 && r.simTK >= 3 && r.real.tJ === 0 && r.sureTier === 3 && !e.length })); });
+  // もう持っていた神器刀の確定の札（tJ）は、読んだ時に一度だけ国宝刀の札（tK）に替わり、保存される
+  await step('tj_to_tk', async () => { const ini = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa'; try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: { mawari: 1 } })); localStorage.setItem('kazekiri.swords.v1', JSON.stringify({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 } }, eq: 'mumei', pulls: 900, cK: 900, cJ: 900, tK: 1, tJ: 2, seen: 0, log: [] })); } catch (e) {} })();`;
+    const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: ini }); await tick(q, 8); await q.waitForTimeout(500);
+    const r = await q.evaluate(() => { const P = window.RIDE.swords.state(), sv = JSON.parse(localStorage.getItem('kazekiri.swords.v1') || '{}'); return { tK: P.tK, tJ: P.tJ, conv: window.RIDE.forge.convJ(), savedTK: sv.tK, savedTJ: sv.tJ }; }); await q.context().close();
+    log('tj_to_tk', Object.assign(r, { ok: r.tK === 3 && r.tJ === 0 && r.conv === 2 && r.savedTK === 3 && r.savedTJ === 0 && !e.length })); });
+  // 刀の保存が読み直しで残る（swords.js の fill が TOGI_MAX の前に走って、毎回空の保存になっていた不具合の回帰。docs/135 §18）
+  await step('save_reload', async () => { const { p: q, errs: e } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(q, 8); await q.waitForTimeout(500);
+    const a0 = await q.evaluate(() => { const S = window.RIDE.swords; S.add('shigure'); S.add('shigure'); S.equip('shigure'); S.save(); return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), eq: S.equipped().id }; });
+    await q.reload(); await q.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 120000 }).catch(() => {}); await q.waitForTimeout(500);
+    const a1 = await q.evaluate(() => { const S = window.RIDE.swords; return { own: S.owned().map((x) => x.id).sort().join(','), togi: S.togi('shigure'), eq: S.equipped().id }; }); await q.context().close();
+    log('save_reload', { a0, a1, ok: a0.own === a1.own && a1.own.includes('shigure') && a1.togi === 1 && a1.eq === 'shigure' && !e.length }); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_forge.json'), JSON.stringify(out, null, 1)); await b.close();
 })();
