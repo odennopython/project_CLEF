@@ -215,8 +215,11 @@
   const stats = (s, eq, togi, short) => { const S = W(), d = S.powNum(s.id, togi || 0) - S.powNum(eq.id), ab = S.AB[s.ab];
     return `<div class="dst"><div class="k">${I4 ? '' : '威力'}</div><div class="v">${IK('pow')}<span class="num">${pwS(s, togi)}</span><span class="s">${s.id === eq.id ? (UI3 ? '' : '相手の構えを崩す量') : `${UI4 ? '装備中' : UI3 ? '今の刀' : '使っている' + eq.name}より ${d >= 0 ? '＋' : '−'}${Math.abs(d)}`}</span></div>`
       + (UI4 && !short ? `<div class="v ab"><span class="an">${ab.name}</span><span class="num">${S.abShort(s.id).replace(ab.name, '').trim()}</span></div>` : `<div class="k">${ab.name}</div><div class="v">${S.abShort(s.id).replace(ab.name, '').trim()}</div>`) + `${short || UI3 ? '' : `<div class="s">${S.abText(s.id, togi).replace(/（.*?）/g, '')}</div>`}</div>`
-      + (short ? '' : K1 ? togiRow(togi, s.id) : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(s.id, togi)}${(togi || 0) >= S.TOGI_MAX ? '。研ぎは上限です。次からは玉鋼に戻します' : tgN(s.id, (togi || 0) + 1) > tgN(s.id, togi) ? `（同じ刀が出ると ${tgP(s.id, (togi || 0) + 1)}）` : ''}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
+      + (short ? '' : kasRow(s.id, togi)) + (short ? '' : K1 ? togiRow(togi, s.id) : `<div class="dtg"><span>研ぎ</span><span class="tgn num">＋${togi || 0}</span><span>威力 ${tgP(s.id, togi)}${(togi || 0) >= S.TOGI_MAX ? '。研ぎは上限です。次からは玉鋼に戻します' : tgN(s.id, (togi || 0) + 1) > tgN(s.id, togi) ? `（同じ刀が出ると ${tgP(s.id, (togi || 0) + 1)}）` : ''}</span></div>`); };   // 研ぎは数だけ（上限までの印・残りの数は出さない＝＋100 を目指させない。docs/120 §12）
   // K1（docs/123 §11.5）：研ぎは威力・アビリティと同じ形（見出し → 大きな数 → 小さな字）。括弧の補足と「次の 1 つで何%」は出さない（差の読めない数を並べない。上限までの数も出さない＝docs/120 §12）
+  /* 重ね（docs/135 §19）：4 つの灯り（灯った数＝重ね）と、重ねで増えた威力。持っている刀だけ */
+  const kasRow = (id, togi) => { const S = W(); if (!S.KAS_MAX || !S.has(id)) return ''; const k = S.kas(id), g = S.powNum(id, togi || 0, k) - S.powNum(id, togi || 0, 0);
+    return `<div class="dst ksk"><div class="k">重ね</div><div class="v">${S.kasHTML(k, { cls: 'big' })}<span class="s">${g > 0 ? `威力 ＋${g}` : '同じ刀が出ると灯ります'}</span></div></div>`; };
   const togiRow = (togi, id) => { const S = W(), n = togi || 0; if (UI3) return n ? `<div class="dst tgk"><div class="k">${I4 ? '' : '研ぎ'}</div><div class="v">${IK('togi')}<span class="num">＋${n}</span><span class="s">${!UI4 && tgN(id, n) > 0 ? `威力 ${tgP(id, n)}` : ''}${n >= S.TOGI_MAX ? '上限' : ''}</span></div></div>` : '';   // 研ぎ ＋0 は出さない。説明の文は出さない（docs/129）
     return `<div class="dst tgk"><div class="k">研ぎ</div><div class="v"><span class="num">＋${n}</span><span class="s">${n ? `威力 ${tgP(id, n)}` : '同じ刀が出ると、研がれて威力が上がります'}</span></div>` + (n >= S.TOGI_MAX ? '<div class="s">これより上は研げません。次からは玉鋼に戻ります</div>' : '') + '</div>'; };
   //   値段：左上の「玉鋼 1,240」と同じ形（字は小さく、数はゴシックで一段大きく）
@@ -864,7 +867,7 @@
     const i = st.preQ.shift(); if (i === undefined) return; const r = pl.res[i], big = i === pl.bi, [cw, ch] = cardDim(st.ui, big); st.pre.set(r, { c: cardDraw(r, big, cw, ch), big, cw, ch }); };
   function cards(st) { const { ui, pl } = st, S = W(); ui.appendChild($('div', 'gt', UI4 ? '10 回' : '十振り')); const g = $('div', 'grid tc'); let nw = 0, tg = 0, back = 0;
     const face = (r, big) => { const s = S.get(r.id), E = ENC[s.tier], c = $('div', 'cd t' + s.tier + (big ? ' big' : '') + (r.isNew ? ' new' : ' dup')); c.style.setProperty('--tc', E.c); c.style.setProperty('--tc2', E.c2);
-      const tag = r.isNew ? '' : r.refund ? `${LB('tama', '玉鋼 ')}＋${r.refund}` : `${LB('togi', '研ぎ ')}＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++;
+      const tag = r.isNew ? '' : r.refund ? `${LB('tama', '玉鋼 ')}＋${r.refund}` : r.up === 'kas' ? `重ね ${r.kasane}` : `${LB('togi', '研ぎ ')}＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++;
       const inner = $('div', 'in'), bk = $('div', 'bk'), fr = $('div', 'fr'); inner.appendChild(bk); inner.appendChild(fr); c.appendChild(inner);
       fr.appendChild(cardCv(st, r, big));
       fr.appendChild($('div', 'nm', s.name)); if (big) fr.appendChild($('div', 'tn', S.TIERS[s.tier].name)); if (tag) fr.appendChild($('div', 'tg', tag)); if (r.isNew) fr.appendChild($('i', 'first', '初'));
@@ -882,7 +885,7 @@
       const at = (pl.jingi ? pl.tjEnd : pl.tr) + 0.7;
       if (t >= at && !st.resEl) { const r = pl.res[0], s = S.get(r.id), T = TI[s.tier], el = $('div', pl.en ? 'res enr t' + s.tier : 'res t' + s.tier + (s.tier >= 3 ? ' hi' : '')); if (pl.en) el.style.setProperty('--tc', ENC[s.tier].c);
         const e0 = S.get(st.o.eq0 || S.equipped().id), pw = S.power(s.id);
-        const state = UI3 ? (r.isNew ? '新しい刀' : r.refund ? `${LB('tama', '玉鋼 ')}＋${r.refund}` : `${LB('togi', '研ぎ ')}＋${r.togi}`) : r.isNew ? '新しく手に入れました'
+        const state = UI3 ? (r.isNew ? '新しい刀' : r.refund ? `${LB('tama', '玉鋼 ')}＋${r.refund}` : r.up === 'kas' ? `重ね ${r.kasane}` : `${LB('togi', '研ぎ ')}＋${r.togi}`) : r.isNew ? '新しく手に入れました'
           : r.refund ? `研ぎは上限です。玉鋼 ${r.refund} に戻しました`
           : K1 ? `研ぎ ＋${r.togi} になりました${tgN(s.id, r.togi) > 0 ? `　威力 ${tgP(s.id, r.togi)}` : ''}` : `研ぎ ＋${Math.max(0, r.prev)} → ＋${r.togi}（威力 ${tgP(s.id, Math.max(0, r.prev))} → ${tgP(s.id, r.togi)}）`;
         el.innerHTML = `<div class="blk"><div class="tier">${T.name}${pl.sure ? '<b>確定</b>' : ''}</div><div class="nm">${s.name}</div><div class="yomi">${s.yomi}</div></div><div class="info"><span class="st">${state}</span>${stats(s, e0.id === s.id ? s : e0, r.togi, true)}</div>`;
@@ -897,7 +900,7 @@
     if (pl.en && t < pl.tGrid && !st.gridEl) preCards(st);   // 並べる前の演出の間に、札の絵を 1 コマ 1 枚ずつ（docs/127）
     if (pl.en && t >= pl.tGrid && !st.gridEl) cards(st);
     if (t >= pl.tGrid && !st.gridEl) { const g = $('div', 'grid'); ui.appendChild($('div', 'gt', UI4 ? '10 回' : '十振り')); let nw = 0, tg = 0, back = 0;
-      const nHi = pl.res.filter((r) => r.tier >= 3).length; pl.res.forEach((r) => { const s = S.get(r.id), tag = r.isNew ? '' : r.refund ? `${LB('tama', '玉鋼 ')}＋${r.refund}` : `${LB('togi', '研ぎ ')}＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++; let c;
+      const nHi = pl.res.filter((r) => r.tier >= 3).length; pl.res.forEach((r) => { const s = S.get(r.id), tag = r.isNew ? '' : r.refund ? `${LB('tama', '玉鋼 ')}＋${r.refund}` : r.up === 'kas' ? `重ね ${r.kasane}` : `${LB('togi', '研ぎ ')}＋${r.togi}`; if (r.isNew) nw++; else if (r.refund) back += r.refund; else tg++; let c;
         if (s.tier >= 3) { c = panel(s, { div: true, H: nHi >= 3 ? 72 : nHi === 2 ? (s.tier === 4 ? 112 : 88) : s.tier === 4 ? 150 : 112, note: tag ? `<span class="tg">${tag}</span>` : '' }); }
         else { c = $('div', 'rw ' + ['sr', 'mr', 'hb'][s.tier]); c.appendChild(rowCv(s, true)); const tx = $('span', 'tx'); tx.appendChild($('span', 'nm', s.name)); if (tag) tx.appendChild($('span', 'tg', tag)); c.appendChild(tx); }
         c.classList.add('cell', r.isNew ? 'new' : 'dup'); g.appendChild(c); st.cells.push(c); });
@@ -941,6 +944,8 @@
     seek: (t) => { if (SH) { SH.clock = t; draw(SH, t); overlay(SH, t); } }, cur: () => SH || (R.forgeShow && R.forgeShow.cur ? R.forgeShow.cur() : null),
     // 撮影：段を決めて演出だけ（保存も玉鋼も触らない）
     demoSure: (tier, id) => show([{ tier, id: id || surePool(tier)[0].id, isNew: true, togi: 0, refund: 0, prev: -1 }], { demo: true, sure: true }),
-    demo: (tiers, o = {}) => { const res = o.res || tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id }; }); if (!o.res) { const seen = {}; for (const r of res) { const own = W().has(r.id), k = seen[r.id] = (seen[r.id] || 0) + 1, prev = own ? W().togi(r.id) : -1, tg = prev + k - (own ? 0 : 1);   /* 状態は仕組みどおり（swords.add と同じ）：持っていない刀の 1 振り目だけ初入手、2 振り目からは研ぎ＋1、研ぎが上限なら玉鋼 */
-      Object.assign(r, !own && k === 1 ? { isNew: true, togi: 0, refund: 0, prev: -1 } : tg <= W().TOGI_MAX ? { isNew: false, togi: tg, refund: 0, prev } : { isNew: false, togi: W().TOGI_MAX, refund: RULE.refund[r.tier], prev }); } } return show(res, Object.assign({ demo: true }, o)); } };
+    demo: (tiers, o = {}) => { const res = o.res || tiers.map((t) => { const L = W().TABLE.filter((s) => s.tier === t); const s = o.ids ? W().get(o.ids.shift()) : L[0]; return { tier: t, id: s.id }; }); if (!o.res) { const sim = {}, KM = W().KAS_MAX || 0; for (const r of res) {   /* 状態は仕組みどおり（swords.add と同じ）：持っていない刀の 1 振り目だけ初入手、かぶりの 1〜4 回目は重ね、5 回目から研ぎ＋1、研ぎが上限なら玉鋼 */
+      const c = sim[r.id] = sim[r.id] || (W().has(r.id) ? { n: W().count(r.id), togi: W().togi(r.id) } : { n: 0, togi: 0 }), prev = c.n ? c.togi : -1;
+      if (!c.n) { c.n = 1; Object.assign(r, { isNew: true, togi: 0, refund: 0, kasane: 0, prev: -1 }); continue; } c.n++; const k = Math.min(KM, c.n - 1);
+      Object.assign(r, c.n - 1 <= KM ? { isNew: false, up: 'kas', kasane: k, togi: c.togi, refund: 0, prev } : c.togi < W().TOGI_MAX ? { isNew: false, up: 'togi', kasane: k, togi: ++c.togi, refund: 0, prev } : { isNew: false, up: 'cap', kasane: k, togi: W().TOGI_MAX, refund: RULE.refund[r.tier], prev }); } } return show(res, Object.assign({ demo: true }, o)); } };
 })();

@@ -215,6 +215,7 @@ export function makePost(renderer, opt) {
   // 画面を斬る口（fx2.js のとどめ）：a・b＝世界の 2 点（一閃の線）、px＝ずらす量（画の高さに対する割合）、n＝コマ数、dim＝外の色の落とし。コマごとに線を投影し直す
   const SL = { a: new THREE.Vector3(), b: new THREE.Vector3(), amt: 0, n: 0, f: 0, dim: 0 };
   P.slice = (a, b, amt, n, dim) => { if (off.slice) return; SL.a.copy(a); SL.b.copy(b); SL.amt = amt; SL.n = n; SL.f = 0; SL.dim = dim; SL.core = 1; P.stat = P.stat || {}; P.stat.slice = (P.stat.slice || 0) + 1; };
+  P.skip = () => { if (SL.f < SL.n) SL.f++; };   // 描かずに進めたコマ（main.js の tick(dt, false)。撮る道具・heroBake）も切れ目の 1 コマに数える。数えないと、残った切れ目が後の最初の 1 コマに今のカメラで出た（統括 2026-12-11）。遊びのループは毎コマ描くので遊びの画は変わらない
   P.shockClear = () => { SH.t = 9; mComp.uniforms.uShock.value.w = 0; };
   P.shockNow = () => (SH.t < SH.dur ? +(SH.amp * (1 - SH.t / SH.dur)).toFixed(3) : 0);
   P.render = (scene, camera) => {

@@ -1,0 +1,91 @@
+[
+ {
+  "k": "reload",
+  "before": {
+   "lv": 1,
+   "xp": 0,
+   "tama": 0,
+   "own": "mumei+0x1",
+   "eq": "mumei",
+   "ceil": {
+    "cK": 0,
+    "cJ": 0,
+    "tK": 0,
+    "tJ": 0
+   },
+   "cleared": "1,2",
+   "skills": "mawari,kazenori",
+   "st3": 4,
+   "q": null,
+   "keys": "kazekiri.a2hs.v1,kazekiri.audio.v1,kazekiri.ent.v1,kazekiri.progress.v1,slice.crumb"
+  },
+  "set": {
+   "lv": 9,
+   "xp": 26,
+   "tama": 1550,
+   "own": "mumei+0x1,nowaki+0x1,tetsugoshirae+0x1",
+   "eq": "tetsugoshirae",
+   "ceil": {
+    "cK": 1,
+    "cJ": 0,
+    "tK": 0,
+    "tJ": 0
+   },
+   "cleared": "1,2",
+   "skills": "mawari,kazenori",
+   "st3": 4,
+   "q": "low",
+   "keys": "kazekiri.a2hs.v1,kazekiri.audio.v1,kazekiri.ent.v1,kazekiri.meta.v1,kazekiri.progress.v1,kazekiri.settings.v1,kazekiri.swords.v1,slice.crumb"
+  },
+  "bought": [
+   "nowaki"
+  ],
+  "equip": "tetsugoshirae",
+  "after": {
+   "lv": 9,
+   "xp": 26,
+   "tama": 1550,
+   "own": "mumei+0x1,nowaki+0x1,tetsugoshirae+0x1",
+   "eq": "tetsugoshirae",
+   "ceil": {
+    "cK": 1,
+    "cJ": 0,
+    "tK": 0,
+    "tJ": 0
+   },
+   "cleared": "1,2",
+   "skills": "mawari,kazenori",
+   "st3": 4,
+   "q": "low",
+   "keys": "kazekiri.a2hs.v1,kazekiri.audio.v1,kazekiri.ent.v1,kazekiri.meta.v1,kazekiri.progress.v1,kazekiri.settings.v1,kazekiri.swords.v1,slice.crumb"
+  },
+  "lost": [],
+  "ok": true,
+  "errs": 0
+ },
+ {
+  "k": "erase_progress",
+  "after": {
+   "lv": 9,
+   "xp": 26,
+   "tama": 1550,
+   "own": "mumei+0x1,nowaki+0x1,tetsugoshirae+0x1",
+   "eq": "tetsugoshirae",
+   "ceil": {
+    "cK": 1,
+    "cJ": 0,
+    "tK": 0,
+    "tJ": 0
+   },
+   "cleared": "",
+   "skills": "",
+   "st3": null,
+   "q": "low",
+   "keys": "kazekiri.a2hs.v1,kazekiri.audio.v1,kazekiri.ent.v1,kazekiri.meta.v1,kazekiri.seen.card,kazekiri.seen.snd,kazekiri.settings.v1,kazekiri.swords.v1,slice.crumb"
+  },
+  "lostOther": [],
+  "progressGone": true,
+  "ok": true,
+  "errs": 0
+ }
+]

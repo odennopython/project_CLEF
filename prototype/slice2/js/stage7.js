@@ -315,13 +315,16 @@ function attachRidge(root, mats, WH, GL) {
 // ───────────────────────── 並走の高い屋根（組 6：相手が一段上を走る。docs/137 ST7 §26）─────────────────────────
 // 表の lanes（{ fight, side, x, w, dy }）の帯に沿って、道の脇に一段高い屋根（二階の屋根の軒）を並べる。帯は戦いが長引くと伸びる（stretchAll）ので、
 //   形は帯の始まりから 5m ごとの同じ形の区切りで、帯の終わり＋300m まで作り、毎コマ「帯の終わり＋伸び E」までだけ描く（drawRange）。位置は T.zs に付ける（伸び E では動かない＝足元は滑らない）
-const LANE = { mesh: null, list: [] };
+const LANE = R.s7lane = { mesh: null, list: [] };
 function attachLane(root, mats, WH, GL) {
   const T = R.terrain; if (!T || !T.on || !T.def || !(T.def.lanes || []).length || Q.get('lane7') === '0') return;
-  const { b, push, bx, mesh } = quadBuf(WH, GL), PC = 5, ROOF = ROOF_COL.TILE, RIB = ROOF_COL.TILE2, WALL = [0.12, 0.10, 0.085], LIT = [1.0, 0.62, 0.32];
+  const { b, push, bx, mesh, B } = quadBuf(WH, GL), PC = 5, ROOF = ROOF_COL.TILE, RIB = ROOF_COL.TILE2, WALL = [0.12, 0.10, 0.085], LIT = [1.0, 0.62, 0.32];
   for (const l of T.def.lanes) { const bd = T.bands[l.fight]; if (!bd) continue; const sg = l.side, xa = sg * l.x, xb = sg * (l.x + l.w), X0 = Math.min(xa, xb), X1 = Math.max(xa, xb), NR = Math.max(2, Math.round(l.w / 0.35)), CW = l.w / NR, sR = l.dyAfter != null ? bd.a + (l.pre || 0) + (l.ridgeAt != null ? l.ridgeAt : 1e9) : 1e9;   // sR＝棟（ここから先は dyAfter。terrain.js の ridgeS と同じ）
-    const i0 = b.i.length; let n = 0;
-    for (let s0 = bd.a; s0 < bd.b + 300; s0 += PC, n++) { const z1 = -s0, z0 = -(s0 + PC), dy = s0 >= sR - 0.01 ? l.dyAfter : l.dy, hi = dy > 0;
+    const i0 = b.i.length, ends = []; let n = 0, xr = 7; const K = makeRoofKit({ B, WH, mulberry: null, WIDE: null, wide: false, rand: () => (xr = (xr * 16807) % 2147483647) / 2147483647 });
+    const sA = bd.a - 60;   // 覆いは帯の 60m 手前から（戦いは帯の手前で始まることがある）。並走の屋根は帯の始まりから
+    for (let s0 = sA; s0 < bd.b + 300; s0 += PC, n++) { const inLane = s0 >= bd.a - 0.01;
+      const z1 = -s0, z0 = -(s0 + PC);
+      if (inLane) { const dy = s0 >= sR - 0.01 ? l.dyAfter : l.dy, hi = dy > 0;
       push([X0, dy - 0.03, z1], [X1, dy - 0.03, z1], [X1, dy - 0.03, z0], [X0, dy - 0.03, z0], vary(ROOF, 0.4));   // 平瓦の地
       for (let c = 0; c < NR; c++) { const xc = X0 + (c + 0.5) * CW, rw = CW * 0.3, col = vary(RIB, 0.95 + 0.1 * ((c + n) % 3) / 2);   // 丸瓦の列（進む向き）
         push([xc - rw * 0.5, dy + 0.02, z1], [xc + rw * 0.5, dy + 0.02, z1], [xc + rw * 0.5, dy + 0.02, z0], [xc - rw * 0.5, dy + 0.02, z0], col);
@@ -331,16 +334,20 @@ function attachLane(root, mats, WH, GL) {
       const wy0 = hi ? -0.3 : dy - 0.05, wy1 = hi ? dy - 0.05 : -0.05;   // 上の帯＝道の側から見える板壁。下の帯＝道の縁の下がる壁（外を向く）
       if (sg > 0) push([xw, wy0, z0], [xw, wy0, z1], [xw, wy1, z1], [xw, wy1, z0], WALL); else push([xw, wy0, z1], [xw, wy0, z0], [xw, wy1, z0], [xw, wy1, z1], WALL);
       const ly = hi ? dy : 0.02; bx(Math.min(xin, xin - sg * 0.18), ly - 0.12, z0, Math.max(xin, xin - sg * 0.18), ly, z1, vary(ROOF_COL.RIDGE, 0.85));   // 軒先の線（下の帯では道の縁の棟）
-      const xl = xin - sg * 0.025, za = z1 - 1.4, zb = z1 - 3.4, on = hi && n % 3 !== 2, em = on ? 1.1 : 0, lc = on ? LIT : vary(WALL, 0.8);   // 灯は上の帯の壁だけ（下の帯は道から見えない面）
+      const xl = xin - sg * 0.025, za = z1 - 1.4, zb = z1 - 3.4, on = hi && n % 3 !== 2, em = on ? 0.55 : 0, lc = on ? LIT : vary(WALL, 0.8);   // 灯は上の帯の壁だけ（下の帯は道から見えない面）
       if (sg > 0) push([xl, dy * 0.25, zb], [xl, dy * 0.25, za], [xl, dy * 0.7, za], [xl, dy * 0.7, zb], lc, em); else push([xl, dy * 0.25, za], [xl, dy * 0.25, zb], [xl, dy * 0.7, zb], [xl, dy * 0.7, za], lc, em); }
-    LANE.list.push({ i0, per: (b.i.length - i0) / n, n, a: bd.a, b: bd.b, PC }); }
+      // 帯の間の道を瓦の屋根で覆う（路地を塞ぐ）：路地の壁の障子の灯が、主人公の前に重なった（統括の判定 2026-12-11、30_eb_lane の左）。街と同じ瓦の部品・同じ列。路面の 4cm 上。?lanecover=0 で覆わない
+      if (Q.get('lanecover') !== '0') { K.marugawara(-6.0, 6.0, z1, z0, { y: 0.04 }); K.noshi(-sg * 6.0, -sg * 6.55, z1, z0, { y: 0.04 }); if (n === 0) push([-6.55, -0.3, z1], [6.0, -0.3, z1], [6.0, 0.04, z1], [-6.55, 0.04, z1], vary(ROOF, 0.3)); }
+      ends.push(b.i.length); }
+    LANE.list.push({ i0, ends, n, a: sA, b: bd.b, PC }); }
   if (!LANE.list.length) return;
   const m = mesh(mats); m.position.z = T.zs; root.add(m); LANE.mesh = m; LANE.tris = b.i.length / 3; S7.laneMesh = m;
 }
 function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯が一つの時。二つ以上は全部を描く）
   const T = R.terrain; if (!LANE.mesh || !T) return; LANE.mesh.position.z = T.zs;
   const L = LANE.list[0], X = T.stretch || { cut: 1e9, E: 0 }, end = L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0), k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
-  if (LANE.list.length === 1) LANE.mesh.geometry.setDrawRange(L.i0, k * L.per);
+  const L0 = window.__slice, sw = L0 && L0.ride ? T.zs - L0.ride.position.z : L.a, k0 = Math.max(0, Math.min(k, Math.floor((sw - 4 - L.a) / L.PC))), k1 = Math.max(k0, Math.min(k, Math.ceil((sw + 25 - L.a) / L.PC))); LANE.dbg = { sw: +sw.toFixed(1), a: L.a, b: L.b, E: +X.E.toFixed(1), cut: X.cut, k, k0, k1 };   // 主人公の後ろ 8m 〜前 45m の区切りだけ（覆いの瓦は 1 区切り約 800 三角形）
+  if (LANE.list.length === 1) { const st = k0 > 0 ? L.ends[k0 - 1] : L.i0, en = k1 > 0 ? L.ends[k1 - 1] : L.i0; LANE.mesh.geometry.setDrawRange(st, Math.max(0, en - st)); }
 }
 
 // ───────────────────────── 脇の高い段（降り打ち）：越屋根（docs/137 ST7 §21）─────────────────────────

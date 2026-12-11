@@ -9,7 +9,8 @@
 //   臨場の層（flush）は sk_presence.js。
 //   公開の口：R.sk.on(名前)・R.sk.set(名前, 入り切り)・R.sk.fovAdd（度）・R.sk.a（流速の変わり m/秒²、なました値）・R.sk.row()（測り用）
 import * as THREE from 'three';
-import { NOON, STAGE2, STAGE3, STAGE4, STAGE5, U } from './mat.js';
+import { NOON, STAGE, STAGE2, STAGE3, STAGE4, STAGE5, U } from './mat.js';
+import { TR_ON, GLSL_TERRAIN } from './terrain.js';   // 高低差のある面（S6・S7）：粒も地面の高さへ上げる（上げないと屋根・石段の下に埋もれて見えなかった。docs/142 §16）
 
 const R = window.RIDE = window.RIDE || {};
 const SK = R.sk = R.sk || {};
@@ -49,6 +50,8 @@ export function makeSkSpeed(A, ride) {
   const wetOf = () => (STAGE4 ? 1 : STAGE5 ? clamp((R.s5 && isFinite(R.s5.rain) ? R.s5.rain : 1) * 0.8 + 0.2, 0.2, 1) : STAGE2 ? 0.45 : 0);
   const COLW = STAGE4 ? [0.80, 0.86, 0.95] : STAGE5 ? [0.46, 0.55, 0.68] : STAGE2 ? [0.95, 0.62, 0.42] : [0.7, 0.7, 0.7];   // しぶき（足し）：その場の灯りの色
   const COLD = NOON ? [0.80, 0.78, 0.72] : STAGE4 ? [0.78, 0.82, 0.92] : STAGE5 ? [0.52, 0.60, 0.72] : STAGE3 ? [0.52, 0.44, 0.46] : STAGE2 ? [0.62, 0.44, 0.38] : [0.55, 0.52, 0.55];   // 土ぼこり（重ね）
+  // SP（docs/142 §16）：乾いた路面の土ぼこりは段で濃く（S2・S6・S7 の止め絵で段が読めなかった）。S6＝石畳の砂ぼこり（夕日を拾う砂色）、S7＝瓦のこすれ（月明かりの灰青の粉）。色は段の仕組みが入っている時だけ（?spd=0 では前の色）
+  const DUSTK = STAGE4 || STAGE5 ? 0 : STAGE === '6' || STAGE === '7' ? 3.2 : 1.8, COLD_SP = STAGE === '6' ? [0.92, 0.76, 0.60] : STAGE === '7' ? [0.58, 0.62, 0.74] : null;
   const BRW = STAGE4 ? 2.2 : STAGE5 ? 0.9 : 0.4, SZW = STAGE4 ? 1.6 : STAGE5 ? 1.2 : 1;   // しぶきの明るさ：灯りの多い夜の街で 1、暗い防波堤・夕の打ち水は控える
   // 路面の細かい物（bits、docs/121 A-2）：落ち葉・紙・貝のかけらが路面に散っていて、路面と同じ速さで流れる＝見下ろしの画でも、画を横切る物の数（縁の頻度）が増える。
   //   乗り手の板が 0.55m より近くを通ると、舞い上がって横へ散る（自分の行為に世界が応える）。しぶきと同じ点の描画に入れる＝描く回数は増えない
@@ -59,8 +62,8 @@ export function makeSkSpeed(A, ride) {
   for (let i = 0; i < N; i++) P.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1, size: 0.03, kind: 0, gr: false });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aD', new THREE.BufferAttribute(dat, 4));
   const uRes = { value: new THREE.Vector2(390, 844) };
-  const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uW: { value: new THREE.Color(...COLW) }, uD: { value: new THREE.Color(...COLD) }, uG1: { value: new THREE.Color(...COLG[0]) }, uG2: { value: new THREE.Color(...COLG[1]) }, uLeaf: { value: STAGE2 || STAGE5 ? 0 : 1 } },
-    vertexShader: "attribute vec4 aD; uniform vec2 uRes; varying vec4 vD; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float px = aD.x * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5; gl_PointSize = aD.y < 0.004 ? 0.0 : clamp(px, 1.5, aD.z > 1.5 ? 20.0 : aD.z > 0.5 ? 34.0 : (4.5 * " + (STAGE4 ? '1.5' : '1.0') + ")); vD = aD; vD.y *= smoothstep(3.0, 5.5, -mv.z); }",   // カメラから 3〜5.5m より近い粒は消す（寄った画で人物の前に大きく写り、隠れ率を上げた。docs/121 A-4）
+  const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uW: { value: new THREE.Color(...COLW) }, uD: { value: new THREE.Color(...COLD) }, uG1: { value: new THREE.Color(...COLG[0]) }, uG2: { value: new THREE.Color(...COLG[1]) }, uLeaf: { value: STAGE2 || STAGE5 ? 0 : 1 }, ...(TR_ON && window.RIDE.terrain ? window.RIDE.terrain.uniforms : {}) },
+    vertexShader: GLSL_TERRAIN + "attribute vec4 aD; uniform vec2 uRes; varying vec4 vD; void main(){" + (TR_ON ? " vec4 wp = modelMatrix * vec4(position, 1.0); wp.y += terrH(wp.z) - uTerrP.w; vec4 mv = viewMatrix * wp;" : " vec4 mv = modelViewMatrix * vec4(position, 1.0);") + " gl_Position = projectionMatrix * mv; float px = aD.x * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5; gl_PointSize = aD.y < 0.004 ? 0.0 : clamp(px, 1.5, aD.z > 1.5 ? 20.0 : aD.z > 0.5 ? 34.0 : (4.5 * " + (STAGE4 ? '1.5' : '1.0') + ")); vD = aD; vD.y *= smoothstep(3.0, 5.5, -mv.z); }",   // カメラから 3〜5.5m より近い粒は消す（寄った画で人物の前に大きく写り、隠れ率を上げた。docs/121 A-4）
     fragmentShader: `uniform vec3 uW, uD, uG1, uG2; uniform float uLeaf; varying vec4 vD; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; float r2 = dot(q, q); if (r2 > 1.0) discard;
       if (vD.z > 1.5) { float c = cos(fract(vD.w) * 37.0), sn = sin(fract(vD.w) * 37.0); vec2 r = vec2(c * q.x - sn * q.y, (sn * q.x + c * q.y) * 2.3); float w = 0.95 * pow(max(0.0, 1.0 - abs(r.x)), 0.75); float a = (uLeaf > 0.5 ? smoothstep(w, w * 0.6, abs(r.y)) * step(abs(r.x), 0.98) : smoothstep(1.0, 0.7, max(abs(r.x), abs(r.y) * 0.8))) * vD.y; if (a < 0.02) discard;   /* 葉：両端の尖った形と中の筋。紙・貝：角のある片（A-3 の後の直し。点の描画のまま形だけ変えた） */
         float rib = uLeaf > 0.5 ? 1.0 - 0.3 * smoothstep(0.12, 0.03, abs(r.y)) : 1.0; vec3 col = rib * mix(uG1, uG2, step(0.5, fract(floor(vD.w) * 0.37 + 0.2))) * (0.8 + 0.4 * fract(floor(vD.w) * 0.61)) * (vD.x > 0.16 ? 1.35 : 1.0);   /* 舞っている間（大きさで見分ける）は光を拾って明るい */ gl_FragColor = vec4(col * a, a); return; }   // 路面の細かい物：平たい小さな片
@@ -71,10 +74,10 @@ export function makeSkSpeed(A, ride) {
   let cur = NG, sd = 12091; const rnd = (a, b) => a + ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296) * (b - a);   // 自前の乱数（撮り直しで同じ画になる。模擬の乱数は触らない）
   const spawn = (x, z, v, wet, k) => { const p = P[cur]; cur = cur + 1 >= N ? NG : cur + 1; p.on = true; p.age = 0; p.gr = false; p.x = x + rnd(-0.07, 0.07); p.y = 0.04; p.z = z + rnd(-0.05, 0.1);
     if (rnd(0, 1) < wet * 0.7) { p.kind = 0; p.vx = rnd(-1.1, 1.1); p.vy = rnd(0.6, 2.3) + 0.1 * v; p.vz = v * rnd(0.2, 0.85); p.life = rnd(0.3, 0.6); p.size = rnd(0.022, 0.045) * k * SZW; p.a = rnd(0.5, 1.1) * BRW * (1 + 0.8 * tierK()); }   // SP：しぶきは段で明るく（夜の雨で量だけでは読めなかった）   // しぶきの粒（小さく多く。大きいと玉に見えた＝撮って確認）
-    else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.2 : 1) : rnd(0.09, 0.15) * (STAGE3 ? 0.45 : 1); }   /* S3 の暗い路面では、土ぼこりが薄い丸の列に見えた（A-5 の撮りで確認）＝半分以下に */   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
+    else { const mist = wet > 0.3; p.kind = 1; p.vx = rnd(-0.4, 0.4); p.vy = rnd(0.2, 0.6) * (mist ? 1.4 : 1); p.vz = v * rnd(0.45, 0.8); p.life = rnd(0.45, 0.8); p.size = (mist ? rnd(0.20, 0.34) : rnd(0.10, 0.18)) * k; p.a = (mist ? rnd(0.08, 0.14) * (STAGE4 ? 1.2 : 1) : rnd(0.09, 0.15) * (STAGE3 ? 0.45 : 1)) * (1 + DUSTK * tierK()); }   /* S3 の暗い路面では、土ぼこりが薄い丸の列に見えた（A-5 の撮りで確認）＝半分以下に */   // 水煙／土ぼこり（乾いた路面は薄く、粒を多く重ねて塊に見せない）
     S.stat.emit++; };
   const acc = { h: 0, e: 0 };
-  const tierK = () => (R.spdUi && R.spdUi.sway ? R.spdUi.sway() : 0);   // SP（docs/142 §13）：速さの段（0〜1）。しぶき・土ぼこりと舞う落ち葉を段で増やす。?spd=0 では 0＝前と同じ
+  let dustSet = false; const tierK = () => { const sp = R.spdUi && R.spdUi.sway; if (sp && !dustSet && COLD_SP) { dustSet = true; m.uniforms.uD.value.setRGB(...COLD_SP); } return sp ? sp() : 0; };   // SP（docs/142 §13）：速さの段（0〜1）。しぶき・土ぼこりと舞う落ち葉を段で増やす。?spd=0 では 0＝前と同じ
   // 大きい瞬間（斬り・とどめ・崩し切り・居合切り）の後の 1.5 秒は、しぶきを 1/4 に、葉は舞い上げない（その間は刃の光が主役。隠れ率の上限を守る。docs/121 A-4）
   if (R.bus) R.bus.on('k', (e) => { if (e && (e.type === 'cut' || e.type === 'issen' || e.type === 'kuzushi' || e.type === 'iaigiri' || e.type === 'deflected' || e.type === 'hit' || e.type === 'parry' || e.type === 'perfect')) S.quiet = Math.max(S.quiet || 0, e.type === 'parry' || e.type === 'perfect' || e.type === 'hit' || e.type === 'deflected' ? 0.6 : 1.5); if (!/skq/.test(Q.get('off') || '')) S.qk = Math.min(S.qk === undefined ? 1 : S.qk, 0.3); });   /* 出来事のコマで、飛んでいる粒をすぐ 0.3 倍に（なじませると +1 コマ目にまだ 0.024 残った） */   /* 弾き・弾かれ・被弾の後も 0.6 秒（刃と刃の光が主役の間） */
   const emitFor = (c, key, v, rdt, wet, k) => {   // c＝人物（root＝乗り物の座標の位置、ext.jy＝跳びの高さ、ext.by＝板の向き）

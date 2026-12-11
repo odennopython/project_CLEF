@@ -40,15 +40,22 @@
     const L = window.__slice; if (!L) return; const st = R.state || {};
     const ts = clamp(((st.tierSpd || 1) - 1) / 0.92, 0, 1); swayV = ts;
     if (L.U && L.U.uSpdBlur) L.U.uSpdBlur.value = 0.05 * ts;   // 寄った地面の粒を 4 点でならす幅（m）。段 4 で 0.15m の流れ
+    const nt = L.night, ru = nt && nt.on && nt.rain && nt.rain.material.uniforms.uRideV;   // 雨の傾き（統括 2026-12-11）：雨粒は主人公との相対の速さで前から斜めに来る。段 1 はほぼ縦、段 4 は大きく寝る（本当の進む向きに沿う）
+    if (ru) { const v = (R.roll && R.roll.v) || 0; ru.value += (v * (0.15 + 3.2 * ts) - ru.value) * 0.15; }
   }
   // sk_speed.js が毎コマ呼ぶ（cam.js の後）：画角（度）とカメラの遅れ（m、負＝寄る）。ここで筋も進める
   let dolly = 0;
   const ext = (rdt, md, k) => { try { pre(); } catch (e) { if (!SU.perr) { SU.perr = 1; console.error('[spdui]', e); } }
     let fov = 0, lag = 0, fm = null, mute = 0, fit = 0;
-    for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt; if (p.t >= p.dur) { imp.splice(i, 1); continue; }
+    const Lc = window.__slice && window.__slice.cam, cutNow = !!(Lc && (Lc.arr || Lc.cine)), sim = R.combat && R.combat.sim ? R.combat.sim() : null, vic = !!(sim && sim.mode === 'victory');
+    let snap = false;
+    for (let i = imp.length - 1; i >= 0; i--) { const p = imp[i]; p.t += rdt;
+      if (p.fit && cutNow && p.t > p.up) { imp.splice(i, 1); snap = true; continue; }   // 画が切り替わったら、寄りはその切れ目で外す（戻りの動きを見せない）
+      if (p.fit && vic && p.t > p.up + 0.6 && (p.ext = (p.ext || 0) + rdt) < 3.0) p.t = p.up + 0.6;   // 勝ちの画の間は寄りを保つ（勝ちの画のカメラの動きと、寄りの戻りを重ねない。統括 2026-12-11）。戻るのは勝ちの画が終わってから
+      if (p.t >= p.dur) { imp.splice(i, 1); continue; }
       const hold = p.fit ? 0.6 : 0, uu = (p.t - p.up - hold) / (p.dur - p.up - hold), e = p.t < p.up ? (p.fit ? p.t / p.up * (p.t / p.up) * (3 - 2 * p.t / p.up) : p.t / p.up) : p.t < p.up + hold ? 1 : p.fit ? 1 - uu * uu * (3 - 2 * uu) : Math.pow(1 - uu, 2);   // 寄りの入りと戻りはなめらかに（戻りの始めで速さが 0 から急に最大になり、カメラが折れた） fov += p.fov * e;   // 寄りは 0.6 秒保ってから戻す
-      if (p.fit) { if (fm === null) fm = fitMax(); fit = Math.max(fit, Math.min(-p.lag, fm) * e); mute = Math.max(mute, p.t < p.dur * 0.8 ? 1 : (p.dur - p.t) / (p.dur * 0.2)); } else lag += p.lag * e; }
-    dolly += ((fit * Math.max(k, 0.5)) - dolly) * (1 - Math.exp(-rdt / 0.12));   // 寄る量をならす
+      if (p.fit) { if (p.fm == null || p.t < p.up) { if (fm === null) fm = fitMax(); if (p.t >= p.up) p.fm = fm; } const fmx = p.fm != null ? p.fm : fm; fit = Math.max(fit, Math.min(-p.lag, fmx) * e);   /* 寄る量は寄り切った所で決めて保つ（勝ちの画でカメラが回ると fitMax が毎コマ変わり、寄りが揺れた） */ mute = Math.max(mute, p.t < p.dur * 0.8 ? 1 : (p.dur - p.t) / (p.dur * 0.2)); } else lag += p.lag * e; }
+    dolly = snap ? 0 : dolly + ((fit * Math.max(k, 0.5)) - dolly) * (1 - Math.exp(-rdt / 0.12));   // 寄る量をならす（切れ目では 0 へ）
     let off = null; const L = window.__slice; if (dolly > 0.01 && L && L.camera && L.hero) { const T = L.THREE, cp = L.camera.getWorldPosition(new T.Vector3()), hc = L.hero.root.getWorldPosition(new T.Vector3()); hc.y += 0.9 * (L.hero.s || 1); const u = hc.sub(cp).normalize().multiplyScalar(dolly); off = [u.x, u.y, u.z]; }
     return { fov: fov * k, lag: lag * k, mute, off }; };   // 寄り（負）は「動きを減らす」でも半分は残す（主人公を大きく見せる画なので）
   // 寄ってよい量（m）：cam.js が置いたままのカメラ（この口は寄りを足す前に呼ばれる）で、主人公の足元〜頭の画の高さ hN から、全身が画の高さの 37%（hN 0.75）になる距離まで。
@@ -109,7 +116,7 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, GW, GH); g.lineJoin = 'miter';
     markA(bw, bh);
   }
-  SU.holdCut = () => imp.some((q) => q.fit);   // cam.js：寄りと戻りの間（拍から 1.4 秒）は相手の登場の画へ切り替えない。待たせた切り替わりは、その後の条件で出る
+  SU.holdCut = () => imp.some((q) => q.fit && q.t < q.up + 0.6);   // cam.js：寄りと戻りの間（拍から 1.4 秒）は相手の登場の画へ切り替えない。待たせた切り替わりは、その後の条件で出る
   SU.ready = () => !!SU.ok; SU.sway = () => swayV; SU.draw = draw; SU.ext = ext; SU.tier = () => tier;
   let err = 0;
   const hook = () => { const L = window.__slice; if (!L || typeof L.tick !== 'function') return false; if (L.tick._spd) return true;

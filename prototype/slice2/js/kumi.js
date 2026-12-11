@@ -62,11 +62,11 @@ export const TYPES = {
   tobi: { face: 1, name: '鳶', fac: '鳶', rank: '手', role: ['naginata', 'teisoku'], kumi: 'k_tobi2', build: [1.08, 1.12, 1.04], keepProps: 1,
     parts: [['dou', { col: 0x2f2c3f, bust: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x5b4a9a, r0: 0.05, r1: 0.055, len: 1.9 }]] },
   hashigo: { face: 1, name: '梯子', fac: '鳶', rank: '手', role: ['nito', 'teisoku'], kumi: 'k_hashigo', build: [1.06, 1.04, 1.04],
-    parts: [['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['ladder', { col: 0x7a6a52 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
+    parts: [['helmet', { col: 0xdfe2e8, band: 0x5b4a9a }], ['ladder', { col: 0xe2d2a8 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
   nawa: { name: '縄', fac: '鳶', rank: '手', role: 'teisoku', kumi: 'k_nawa', build: [1.06, 1.03, 1.06],
-    parts: [['tenugui', { col: 0xe8e4ea, dark: 0xc9c4d2 }], ['ropeRing', { col: 0xb8a27a }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
+    parts: [['tenugui', { col: 0xe8e4ea, dark: 0xc9c4d2 }], ['ropeRing', { col: 0xe0c77e }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }]] },
   wakamatoi: { face: 1, name: '若い纏持ち', fac: '鳶', rank: '頭', role: 'teisoku', kumi: 'k_wakamatoi', build: [1.05, 1.05, 1.04], keepProps: 1,
-    parts: [['dou', { col: 0xe8e4ea, bust: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x5b4a9a, r0: 0.05, r1: 0.055, len: 1.9 }]] },
+    parts: [['dou', { col: 0xe8e4ea, bust: 1 }], ['nikka', { col: 0x6c6a7c, wrap: 0x2f2c3f }], ['sodeTube', { col: 0x5b4a9a, r0: 0.05, r1: 0.055, len: 1.9, k: 8 }], ['matoiBack', { col: 0xe8e4ea, pole: 0x3a3028, fringe: 0xf4f1ea }]] },
   // ── 宮守 ──
   ishidan: { face: 1, name: '石段番', fac: '宮守', rank: '下', role: 'teisoku', kumi: 'k_ishidan', build: [1.04, 1.04, 1.02],
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240, bust: 1 }], ['ajiro', { col: 0xb49a6a, dark: 0x7e6a44, R: 0.27 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6, seg: 14 }], ['sodeBox', { col: 0xece6d6, w0: 0.064, w1: 0.13, len: 1.75, cuff: 0x6f7a3a, open: 1 }]] },
@@ -381,14 +381,23 @@ const PARTS = {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, bn); }
   },
   // 梯子：背に負う。頭の上へ高く出る二本の縦木と段（胸の骨）
-  ladder({ R, s, push }, o) {
-    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', z = uc.z - 0.17 * s, y0 = R.hips.y - 0.05 * s, y1 = uc.y + 0.75 * s, w = 0.11 * s, rails = [];
+  ladder({ R, s, hd, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', z = uc.z - 0.17 * s, y0 = R.hips.y - 0.05 * s, y1 = hd.top + 0.4 * s, w = 0.11 * s, rails = [];   /* 頭の上へ 0.4m（前から来ても梯子の頭が見える） */
     for (const sx of [-1, 1]) { const b = new THREE.BoxGeometry(0.03 * s, y1 - y0, 0.03 * s); b.translate(uc.x + sx * w, (y0 + y1) / 2, z); push(b, o.col, bn); }
     for (let y = y0 + 0.1 * s; y < y1; y += 0.15 * s) { const r = new THREE.BoxGeometry(2 * w, 0.022 * s, 0.022 * s); r.translate(uc.x, y, z); push(r, o.col, bn, 0); }
   },
+  // 背の纏：左の肩の後ろに立つ竿、頭の上に纏の頭（陀志の箱と丸い飾り）、その下に白い馬簾（房）。胸の骨（統括 2026-12-11：纏はこの衆を決める印）
+  matoiBack({ R, s, hd, push }, o) {
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', x = uc.x + (R.leftUpperArm.x - uc.x) * 0.55, z = uc.z - 0.16 * s, y0 = R.hips.y, y1 = hd.top + 0.32 * s;
+    const pole = new THREE.CylinderGeometry(0.014 * s, 0.014 * s, y1 - y0, 6); pole.translate(x, (y0 + y1) / 2, z); push(pole, o.pole, bn);
+    const bx = new THREE.BoxGeometry(0.13 * s, 0.1 * s, 0.13 * s); bx.translate(x, y1 + 0.05 * s, z); push(bx, o.col, bn);
+    const ball = new THREE.SphereGeometry(0.06 * s, 8, 5); ball.translate(x, y1 + 0.15 * s, z); push(ball, o.col, bn, 0);
+    const ring = new THREE.CylinderGeometry(0.15 * s, 0.17 * s, 0.24 * s, 16, 1, true), n = ring.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.fringe), c1 = c0.clone().multiplyScalar(0.72);
+    for (let i = 0; i < n; i++) ((i % 17) % 2 ? c1 : c0).toArray(cA, i * 3); ring.setAttribute('color', new THREE.BufferAttribute(cA, 3)); ring.translate(x, y1 - 0.12 * s, z); push(ring, null, bn);
+  },
   // 縄の輪：肩から斜めに掛けた太い縄の束（胸の骨）
-  ropeRing({ R, s, push }, o) {
-    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', t = new THREE.TorusGeometry(0.2 * s, 0.03 * s, 6, 18); t.scale(1, 1.25, 0.75); t.rotateZ(0.55); t.translate(uc.x, uc.y - 0.1 * s, uc.z + 0.02 * s); push(t, o.col, bn);
+  ropeRing({ R, s, push }, o) {   /* 統括 2026-12-11：太く、藁の明るい色で、肩から胸の前へ斜めに回す（前からも見える） */
+    const uc = R.upperChest || R.chest || R.spine, bn = R.upperChest ? 'upperChest' : 'chest', t = new THREE.TorusGeometry(0.2 * s, 0.045 * s, 6, 20); t.rotateX(Math.PI / 2); t.scale(1.0, 1, 0.82); t.rotateZ(0.62); t.translate(uc.x, uc.y - 0.1 * s, uc.z + 0.01 * s); push(t, o.col, bn);
   },
   // 子猫の頭巾の角：頭巾の頂に立つ尖り（少し後ろへ反る）
   hoodPeak({ R, s, hd, push }, o) {
@@ -432,7 +441,7 @@ const PARTS = {
     const knot = new THREE.SphereGeometry(0.03 * s, 8, 6); knot.translate(HC.x, y1 - 0.02 * s, HC.z - HS * 0.95); push(knot, o.col, 'head');
   },
   // ニッカ：腿から膝で大きく膨らみ、脛で締まる。腰の帯でつなぐ。膝の前後で上腿と下腿の骨に重みを分ける
-  nikka(ctx, o) { legWear(ctx, o, (t) => (t < 0.52 ? lerp(0.092, 0.148, sm(0.0, 0.5, t)) : t < 0.74 ? lerp(0.148, 0.064, sm(0.52, 0.74, t)) : lerp(0.064, 0.057, sm(0.74, 0.96, t))), 0.94, { bulge: 1, folds: 7 }); },
+  nikka(ctx, o) { legWear(ctx, o, (t) => (t < 0.5 ? lerp(0.09, 0.108, sm(0.0, 0.48, t)) : t < 0.64 ? lerp(0.108, 0.055, sm(0.5, 0.64, t)) : lerp(0.055, 0.05, sm(0.64, 0.96, t))), 0.94, { bulge: 0.35, folds: 7 }); },   /* 統括 2026-12-11：腿の張りを 3〜4 割落とし、膝から下を絞る */
   // 袴：腰から足首へ広がる。前の襞の線は濃い色の帯
   hakama(ctx, o) { legWear(ctx, o, (t) => lerp(0.11, 0.2, Math.pow(t, 0.9)), 0.985, { pleat: 1, folds: 6, seg: o.seg || 16 }); },
   // 裁着：膝の上は広く、膝の下は脚絆で細い
@@ -444,7 +453,7 @@ function legWear({ R, s, push, weights }, o, prof, end, f) {
   for (const side of ['left', 'right']) {
     const a = R[side + 'UpperLeg'], k = R[side + 'LowerLeg'], b = R[side + 'Foot'], sx = Math.sign(a.x - R.hips.x) || 1, rings = [], N = 12, L1 = k.clone().sub(a).length(), L2 = b.clone().sub(k).length(), T = L1 + L2;
     for (let i = 0; i <= N; i++) { const t = i / N * end, x = t * T, base = x <= L1 ? a.clone().lerp(k, x / L1) : k.clone().lerp(b, (x - L1) / L2), r = prof(t) * s, ring = [];
-      const out = f.bulge ? sx * r * 0.18 * Math.sin(Math.min(1, t / 0.6) * Math.PI) : sx * r * 0.12 * t, bk = f.bulge ? -r * 0.12 * Math.sin(Math.min(1, t / 0.6) * Math.PI) : 0, yTop = i === 0 ? 0.04 * s : 0;
+      const out = f.bulge ? sx * r * 0.18 * f.bulge * Math.sin(Math.min(1, t / 0.6) * Math.PI) : sx * r * 0.12 * t, bk = f.bulge ? -r * 0.12 * f.bulge * Math.sin(Math.min(1, t / 0.6) * Math.PI) : 0, yTop = i === 0 ? 0.04 * s : 0;
       for (let j = 0; j < SEG; j++) { const th = j / SEG * Math.PI * 2; ring.push(V(base.x + out + Math.cos(th) * r, base.y + yTop, base.z + bk + Math.sin(th) * r * (f.pleat ? 0.9 : 1))); } rings.push(ring); }
     const g = loft(rings), up1 = side + 'UpperLeg', lo1 = side + 'LowerLeg', kY = k.y;
     if (f.folds) { const n = g.attributes.position.count, cA = new Float32Array(n * 3), c0 = new THREE.Color(o.col), c1 = c0.clone().multiplyScalar(0.62); for (let i = 0; i < n; i++) { const j = i % SEG, d = Math.abs(((j * f.folds / SEG) % 1) - 0.5), cc = d > 0.44 ? c1 : c0; cc.toArray(cA, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(cA, 3)); }   // 襞の筋（暗い線）
