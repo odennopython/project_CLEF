@@ -226,7 +226,7 @@
          7: { team: 'handoff', foes: [{ b: 'kakeya', ov: { tempo: 1.04 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, remount: { gap: 3.5 }, kata: ['k_uchi', 'k_yoko'] }, { b: 'tobiguchi', ov: { tempo: 1.04 }, arrive: 'front', side: -1, remount: { gap: 3.5 }, kata: ['t_kake', 't_hiki'] }] },   // 組8 降り打ち（ST7 の越屋根 4 つ、h 1.6）：鳶の客の受け渡し。掛矢が段から降りて入り、二人とも次の段が流れて来たら跳び上がって降り打つ（段へ戻る、docs/140 §19）。前は投げ物 1 人
          8: { foes: [{ b: 'yari', ov: { tempo: 1.02 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'ydrop', kata: ['y_drop', 'y_tsuki'] }, { b: 'kusari', ov: { tempo: 1.0 }, arrive: 'front', side: 1, kata: ['s_hiki', 's_stop', 's_kama'] }] },   // 表の 64（組9 の頭の越屋根、ST7 f8a6543）：槍が越屋根から跳び降りて突く。続いて鎖鎌（前の薙刀は組6 に居る）
          9: { patch: { 0: { b: 'odachi', ov: { tempo: 1.0 }, arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'osaka', kata: ['o_saka'] } } },   // 表の 43（組10 の頭の越屋根）：大太刀が越屋根の上から唐竹で入る
-         boss: { arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'sdrop1', remount: { gap: 3.5, entry: ['sdrop1', 'sdrop2', 'sdrop3'] }, ov: { suzu: 1 } } },   // 鈴の頭（docs/140 §20）：第一形＝越屋根から入り（数え 1）、越屋根へ戻って数え降り（1〜3）。第二形＝招き返し（combat の think）
+         boss: { arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'sdrop1', remount: { gap: 3.5, entry: ['sdrop1', 'sdrop2', 'sdrop3'] }, ov: { suzu: 1, brk: 1.15 } } },   // 鈴の頭（docs/140 §20）：第一形＝越屋根から入り（数え 1）、越屋根へ戻って数え降り（1〜3）。第二形＝招き返し（combat の think）
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
     6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
          3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
