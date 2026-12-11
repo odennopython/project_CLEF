@@ -702,11 +702,11 @@ function makeSim(o) {
     S.queue = pickPattern(); S.arcK++;
     const d0 = dirPE().d, plainMod = !(S.M && (S.M.type === 'iai' || S.M.guard)) && !S.teach;
     if (plainMod && S.ambushNext) { S.ambushNext = false; S.queue = ['dash']; }   // 入りの一太刀（問い ambush）
-    else if (plainMod && S.arcK <= ARC.ki) { const i = S.queue.findIndex((t) => MOVES[t] && !MOVES[t].feint); if (i >= 0) S.queue = S.queue.slice(0, i + 1).filter((t) => !(MOVES[t] && MOVES[t].feint)); }   // 起：偽は出さない（素直な一手から。docs/140）   // 起：最初の 2 手は一つの技だけ
+    else if (plainMod && S.arcK <= ARC.ki) { const i = S.queue.findIndex((t) => MOVES[t] && !MOVES[t].feint); if (i >= 0) S.queue = S.queue.slice(0, i + Math.max(1, MOVES[S.queue[i]].cnt || 1)).filter((t) => !(MOVES[t] && MOVES[t].feint)); }   // 起：偽は出さない（素直な一手から。docs/140）。数を見せる技（cnt：槍の引きの回数・投げ物の返しの回数）は見せた数まで続ける（予兆の数と打ちの数を合わせる）   // 起：最初の 2 手は一つの技だけ
     else if (plainMod && !S.bigDone && En.B >= ARC.bigB) { S.bigDone = true; S.queue = (S.E.big || BIG[S.E.id] || BIG.teiso).slice(); S.bigNext = true; }   // 結：崩れかけで一度だけ大技
     else if (plainMod && S.Q.lee && S.along < 0 && d0 > C.nearR) S.queue = ['dash'];   // 風を使う：向かい風（相手は追い風）なら遠くから突進突き
     const first = MOVES[S.queue[0]], d = dirPE().d;
-    if (first && !first.dash && !first.leap && !first.rush && !first.arrow && d > 2.9) { S.queue.unshift('approach'); }   // 矢は寄らずに射る
+    if (first && !first.dash && !first.leap && !first.rush && !first.arrow && !(first.far && d < first.reach - 0.5) && d > 2.9) { S.queue.unshift('approach'); }   // 矢は寄らずに射る。遠の技（far：鎖鎌の分銅）は届く所なら寄らない
     nextToken();
   }
   // 並走の帯（docs/140 §13「降り打ち」）：相手は道の脇の低い帯（水路、dy＜0）か高い帯（塀の上、dy＞0）を並んで走り、予兆の間に跳び上がって（跳び降りて）道の上で斬る。
@@ -719,9 +719,10 @@ function makeSim(o) {
     if (L.edge != null) { const lo = Math.min(2.4, L.edge - 0.9), hi = L.edge - 0.9, px = side * P.x; if (px < lo || px > hi) { const t = clamp(px, lo, hi); P.x += (side * t - P.x) * (1 - Math.exp(-dt * 3)); } if (P.tw) P.tw.tx = side * clamp(side * P.tw.tx, lo, hi); }   // 主人公の横の寄せは P.x の上限・下限で（板の前進は止めない）：帯の側の道の縁寄り（縁から 0.9〜3.7m）＝並走する相手が 1.7〜4.5m 横に居る
     let wantH = L.dy, wantX = xLane;
     if (m === 'attack' && a && !a.feinted) { const u = clamp((S.gt - a.t0 - a.O * 0.6) / (a.W * 0.8 + a.O * 0.4), 0, 1); wantH = L.dy * (1 - smooth(u)); wantX = lerp(xLane, xEdge, smooth(u)); }   // 跳び上がる（降りる）
-    else if (m === 'staggered' || m === 'broken') { wantX = xLane; wantH = Math.abs(En.x - xLane) < 0.9 ? L.dy : Math.min(0, En.hy || 0); }   // 弾かれて帯へ落ち戻る：先に帯の上へ横に跳び、帯の上に来てから落ちる（道の上で沈まない）
+    else if (m === 'staggered' || m === 'broken') { wantX = xLane; wantH = Math.abs(En.x - xLane) < 0.35 ? L.dy : Math.min(0, En.hy || 0); }   // 弾かれて帯へ落ち戻る：先に帯の上へ横に跳び、帯の上に来てから落ちる（道の上で沈まない）
     const kH = m === 'attack' ? 1 : 1 - Math.exp(-dt * 9); En.hy = (En.hy || 0) + (wantH - (En.hy || 0)) * kH;
-    En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : m === 'staggered' || m === 'broken' ? 12 : 6)));   // 帯の中は x を帯が持つ（構え合いの横の寄りより強い。前後 z は寄りのまま）
+    En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : m === 'staggered' || m === 'broken' ? 12 : 20)));
+    if (L.edge != null && (En.hy || 0) < -0.3) { const far = 2 * L.x - L.edge, ax = clamp(side * En.x, L.edge + 0.45, far - 0.45); En.x = side * ax; }   // 帯の高さに居る間は、x を水路の中（縁から 0.45m 内）に固く留める＝縁に立って道へ半ば沈む絵を出さない（ST6 の lane_v2_low_edge、統括 2026-12-11）   // 帯の中は x を帯が持つ（構え合いの横の寄りより強い。前後 z は寄りのまま）
   }
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
@@ -837,6 +838,7 @@ function makeSim(o) {
       a.px += (tx - a.px) * Math.min(1, dt * (down ? 9 : 5)); a.x = a.px; return Math.hypot(a.x - ox, a.z - oz); }
     const hw = C.roadW / 2, lw = !isP && a === En && S.lane ? S.lane.x + 0.8 : hw, lo = S.lane && S.lane.side < 0 ? lw : hw, hi = S.lane && S.lane.side > 0 ? lw : hw;   // 帯の中の相手は、帯の側だけ道の幅の上限を帯の向こうの縁まで外す（S6 組6：x −6.87）
     if (a.x > hi) { a.x = hi; if (isP) a.vx = Math.min(0, a.vx); } if (a.x < -lo) { a.x = -lo; if (isP) a.vx = Math.max(0, a.vx); }
+    if (!isP && a === En && S.lane && S.lane.edge != null && (En.hy || 0) < -0.3) { const L = S.lane, sd = L.side || 1, far = 2 * L.x - L.edge; a.x = sd * clamp(sd * a.x, L.edge + 0.45, far - 0.45); }   // 帯の高さに居る間は、動きの後でも x を水路の中に留める（縁に立って道へ半ば沈まない）
     return Math.hypot(a.x - ox, a.z - oz);
   }
   // 教え（言葉なし。docs/78 §14.2）：時間の止め（S.hold）と、ui.js の指の形だけ。

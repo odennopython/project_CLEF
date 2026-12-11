@@ -8,7 +8,8 @@ const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i 
 const st = (p) => p.evaluate(() => { const R = window.RIDE, S = R.combat.sim && R.combat.sim(); return { kind: R.home.kind(), phase: R.state.phase, ei: S ? S.ei : -1, set: R.state.set, paused: !!R.state.paused, speedMul: +(R.speedMul || 0).toFixed(2) }; });
 const click = async (p, sel, text) => { const names = Array.isArray(text) ? text : [text]; const ok = await p.evaluate(([sel, names]) => { const b = [...document.querySelectorAll(sel)].find((x) => !names[0] || names.includes(x.textContent.trim())); if (!b) return false; b.click(); return true; }, [sel, names]); if (!ok) throw new Error('ボタンが無い ' + sel + ' ' + names.join('|')); return true; };
 const out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
-const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
+const ONLY = (process.env.QA_ONLY || '').split(',').filter(Boolean);   // QA_ONLY=pause で、その段だけ回す（重い時に繰り返す用）
+const step = async (k, f) => { if (ONLY.length && !ONLY.includes(k)) return; try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
 (async () => {
   const b = await launch();
   const init = (store) => `(() => { if (window.name === 'kz-flow') return; window.name = 'kz-flow'; try { localStorage.clear(); sessionStorage.clear(); ${store ? `localStorage.setItem('${KEY}', ${JSON.stringify(store)});` : ''} } catch (e) {} window.__nav = []; })();`;
@@ -41,16 +42,18 @@ const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false
   // 5. 一時停止：二本の指で軽く触れる（CDP のタッチ）→ 幕 → つづける。一本指のはじきでは出ない。区切りからやり直す
   await step('pause', async () => { const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7&stage=3&autostart', { init: init(MID), touch: true }); await tick(p, 8); await tick(p, 240);
     const cdp = await p.context().newCDPSession(p);
-    const touch = async (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })) });
+    // 指の時刻（ms）を渡すと、その時刻で触れた・離れたことにする（CDP の timestamp）。渡さないと、前の指の処理が済んでから送るので、重い時は二本の指が実際に離れて着いたことになる（2026-12-11）
+    let T0 = 0; const touch = async (type, pts, at) => cdp.send('Input.dispatchTouchEvent', Object.assign({ type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1 })) }, at != null ? { timestamp: T0 + at / 1000 } : {}));
     // 一本指のはじき（上へ 60px）
     await touch('touchStart', [[195, 600]]); await touch('touchMove', [[195, 570]]); await touch('touchMove', [[195, 540]]); await touch('touchEnd', []); await tick(p, 4);
     const one = await st(p);
     // 二本指で軽く
-    await touch('touchStart', [[150, 500]]); await touch('touchStart', [[150, 500], [250, 520]]); await p.waitForTimeout(80); await touch('touchEnd', []); await tick(p, 4); await p.waitForTimeout(500);
+    T0 = Date.now() / 1000; await touch('touchStart', [[150, 500]], 0); await touch('touchStart', [[150, 500], [250, 520]], 20); await p.waitForTimeout(80); await touch('touchEnd', [], 100); await tick(p, 4);   // 人の速さ：二本目は 20ms 後、0.1 秒で離す
+    await p.waitForSelector('.kz-pause .primary', { timeout: 10000 }).catch(() => {});   // 決まった秒ではなく、止めた画面のボタンが出るまで待つ（上限 10 秒）。出なければ下の two に paused:false が残る
     const two = await st(p);
     // 二本指で動かす（誤爆しない）
     await click(p, '.kz-pause .primary'); await p.waitForTimeout(400); await tick(p, 4); const res = await st(p);
-    await touch('touchStart', [[150, 500]]); await touch('touchStart', [[150, 500], [250, 520]]); await touch('touchMove', [[150, 440], [250, 460]]); await touch('touchEnd', []); await tick(p, 4); await p.waitForTimeout(300);
+    T0 = Date.now() / 1000; await touch('touchStart', [[150, 500]], 0); await touch('touchStart', [[150, 500], [250, 520]], 20); await touch('touchMove', [[150, 440], [250, 460]], 60); await touch('touchEnd', [], 100); await tick(p, 4); await p.waitForTimeout(300);
     const swipe2 = await st(p);
     // 裏へ回る → 止まる
     await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await tick(p, 2); await p.waitForTimeout(400);
