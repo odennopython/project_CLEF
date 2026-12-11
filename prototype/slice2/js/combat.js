@@ -1346,7 +1346,7 @@ CFG.cruise = 7;   // 街の流れ m/s（kaze 6。縦切りは 14＝並走の速�
 // ── 戦いの並び（FIGHTS）：1 つの戦い＝1 人の相手。ステージ（stages.js）があればその 10 セット＋ボス、無ければ旧の 3 戦（?stage=0）。
 //   set＝何番目のセットか、foe＝セットの中の何人目か（2 人の組は「順番に攻める」＝同時に描くのは常に 1 人。待ち手は present.js の影）、windAfter＝セットを倒した後の風の強さ。
 //   kind＝人物の型（chars.js の ROLE_OF）、key＝人物の置き場の名（同じ型が続いても前の相手と別にする）、mood＝曲（'boss'）
-const KIND = ['grunt', 'ranger', 'boss'], KIND_OF = { teiso: 'grunt', neko: 'ranger', mufu: 'boss', odachi: 'odachi', iai: 'iai', yumi: 'yumi', yari: 'yari', naginata: 'naginata', nito: 'nito', kodachi: 'kodachi', kusari: 'kusari', jitte: 'jitte', tessen: 'tessen', kunai: 'kunai' };   // 得物の種類は役（chars.js の ROLE_OF・rivals.js）も同じ名
+const KIND = ['grunt', 'ranger', 'boss'], KIND_OF = { teiso: 'grunt', neko: 'ranger', mufu: 'boss', odachi: 'odachi', iai: 'iai', yumi: 'yumi', yari: 'yari', naginata: 'naginata', nito: 'nito', kodachi: 'kodachi', kusari: 'kusari', jitte: 'jitte', tessen: 'tessen', kunai: 'kunai', sao: 'sao', kai: 'kai', tobiguchi: 'tobiguchi', kakeya: 'kakeya' };   // 得物の種類は役（chars.js の ROLE_OF・rivals.js）も同じ名
 const ROUNDS = [{ kind: 'grunt', theme: 'dusk', title: '定速会' }, { kind: 'ranger', theme: 'yoi', title: '猫足' }, { kind: 'boss', theme: 'night', title: '無風' }];
 function classicFights() { const F = ENEMY.slice(0, 3).map((E, i) => ({ id: E.id, E, kind: KIND[i], key: KIND[i] + (i & 1), mood: KIND[i], theme: ROUNDS[i].theme, title: ROUNDS[i].title, set: i, setN: 3, foe: 0, foes: 1, firstOfSet: true, lastOfSet: true, windAfter: null })); F.checkpoints = [0]; return F; }
 // 囲み（多対一。docs/100 §2・docs/01 2026-12-07）：セットの人数はゲームの seed からランダムに 1〜3（55／30／15%）。ステージの序盤 2 セットは 1 人。ボスは 1 人。
