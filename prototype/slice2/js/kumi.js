@@ -31,13 +31,13 @@ export const TYPES = {
   // ── 猫足 ──
   koneko: { name: '子猫', fac: '猫足', rank: '下', role: 'neko', kumi: 'k_koneko', build: [0.94, 0.92, 0.94],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.17, r: 0.075 }]] },
-  yane: { name: '屋根走り', fac: '猫足', rank: '下', role: ['kodachi', 'neko', 'teisoku'], kumi: 'k_yane', build: [0.9, 1.07, 0.9],
+  yane: { name: '屋根走り', fac: '猫足', rank: '下', role: ['kunai', 'kodachi', 'neko', 'teisoku'], kumi: 'k_yane', build: [0.9, 1.07, 0.9],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.27, r: 0.07 }], ['faceCloth', { col: 0x1f4e55 }], ['sodeTube', { col: 0x24343c, r0: 0.045, r1: 0.04, len: 1.85 }]] },
-  ogi: { name: '扇', fac: '猫足', rank: '手', role: 'neko', kumi: 'k_ogi', build: [1.0, 0.97, 1.0],
+  ogi: { name: '扇', fac: '猫足', rank: '手', role: ['tessen', 'neko'], kumi: 'k_ogi', build: [1.0, 0.97, 1.0],
     parts: [['hoodPeak', { col: 0x1f8f86, h: 0.12, r: 0.07 }], ['kataginu', { col: 0x1f8f86, edge: 0xc9a24a, w: 0.2 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }], ['suzu', { col: 0xc9a24a }]] },   // 扇：膝下までの長い合羽と、肩から水平に張った硬い肩衣（統括の差し戻し：子猫と輪郭で分ける）
   kasa: { name: '番傘', fac: '猫足', rank: '手', role: ['kodachi', 'neko', 'teisoku'], kumi: 'k_kasa', build: [1.0, 1.02, 1.0],
     parts: [['bangasa', { col: 0x1f5f5a, ring: 0xece6da, R: 0.52 }], ['faceCloth', { col: 0x1f4e55 }], ['tattsuke', { col: 0x1f4e55, wrap: 0xc9a24a }]] },
-  kusari: { name: '鎖鎌', fac: '猫足', rank: '手', role: 'neko', kumi: 'k_kusari', build: [0.97, 1.0, 0.95],
+  kusari: { name: '鎖鎌', fac: '猫足', rank: '手', role: ['kusari', 'neko'], kumi: 'k_kusari', build: [0.97, 1.0, 0.95],
     parts: [['chainRing', { col: 0x5d6678, wt: 0x3b3a45, r: 0.3 }], ['tattsuke', { col: 0x1f4e55, wrap: 0x1f8f86 }], ['sodeTube', { col: 0x1f8f86, r0: 0.05, r1: 0.044, len: 1.85 }]] },
   deshi: { face: 1, name: '招きの弟子', fac: '猫足', rank: '頭', role: 'neko', kumi: 'k_deshi', build: [1.0, 1.04, 1.0],
     parts: [['maskUp', { col: 0xf4f1ea, ear: 0xd2544a }], ['hakama', { col: 0x1f4e55, himo: 0xd8d2c4, seg: 14 }], ['sodeBox', { col: 0xd8d2c4, w0: 0.064, w1: 0.14, len: 1.75, cuff: 0x1f8f86, open: 1 }]] },
@@ -46,7 +46,7 @@ export const TYPES = {
     parts: [['dou', { col: 0xe6dfd0, obi: 0x3e3a3a, bust: 1 }], ['suge', { col: 0xb8a070, dark: 0x8e7a50, R: 0.33, h: 0.13 }], ['sodeBox', { col: 0x6e6258, w0: 0.058, w1: 0.09, len: 1.05, cuff: 0xd9772e }]] },
   renjaku: { name: '連雀', fac: '渡り衆', rank: '下', role: ['kodachi', 'teisoku'], kumi: 'k_renjaku', build: [0.86, 0.86, 0.86],
     parts: [['faceCloth', { col: 0xece6da, hi: 0.035 }], ['sodeTube', { col: 0x8a5a3a, r0: 0.048, r1: 0.044, len: 1.8 }]] },
-  tsubame: { face: 1, name: '燕', fac: '渡り衆', rank: '手', role: ['kodachi', 'neko'], kumi: 'k_tsubame', build: [0.95, 1.08, 0.94],
+  tsubame: { face: 1, name: '燕', fac: '渡り衆', rank: '手', role: ['kunai', 'kodachi', 'neko'], kumi: 'k_tsubame', build: [0.95, 1.08, 0.94],
     parts: [['dou', { col: 0x1c2550, bust: 1 }], ['sodeTube', { col: 0x2c3f8a, r0: 0.046, r1: 0.042, len: 1.88 }], ['hachimaki', { col: 0xd9772e, tails: 2 }]] },
   mino: { name: '蓑', fac: '渡り衆', rank: '手', role: ['yari', 'teisoku'], kumi: 'k_mino', build: [1.04, 1.02, 1.04],
     parts: [['mino', { col: 0x9a8a5a, dark: 0x6e6040 }], ['suge', { col: 0xb8a070, dark: 0x8e7a50, R: 0.3, h: 0.12, seg: 24 }], ['faceCloth', { col: 0xece6da }]] },
@@ -82,7 +82,8 @@ export const REMAP = {
   kawara: 'saosashi', suzume: 'renjaku', tsubame: 'tsubame', tobiC: 'temoto', kage: 'nukegara', kageB: 'nukegara',
 };
 // 役そのものが型を決める（定速会の手練れ：大太刀・居合・弓の役は、どの見た目の名でもその型）
-const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi' };
+const ROLE_TYPE = { odachi: 'odachi', iai: 'iai', yumi: 'yumi', jitte: 'jitte', tessen: 'ogi', kusari: 'kusari' };
+const BODY_ROLE = { jitte: 'teisoku' };   // 得物の役（EB の rival_motion）→ 型の体の役（EA の TYPES）：十手の相手は定速会の十手持ちの見た目（統括 2026-12-11）
 const FORCE = QS && QS.get('kumi');   // 確かめ用：?kumi=型 で、役が合う相手を全部その型にする（ボスは除く）
 const BOSS = /^(banta|maneki|muku|matoi|mufu5)$/;
 // 顔を出す型の散らし（統括 2026-12-10：形は作らず、肌・眉・瞳・髪の色で 4 通り）。見た目の名から決まる（同じ名は同じ顔）
@@ -99,10 +100,11 @@ const roleOk = (T, role) => (Array.isArray(T.role) ? T.role.includes(role) : T.r
 export function typeOf(look, role, key) {
   if (!LOOKS_ON || !look) return null;
   let k = /^k_/.test(look) ? look.slice(2) : REMAP[look]; if (k && typeof k === 'object') k = k[role];
-  if (key && !/^k_/.test(look)) { let kk = String(key).split(/[:.]/).pop(); kk = ALIAS[kk] || kk; if (TYPES[kk] && roleOk(TYPES[kk], role)) k = kk; }   // ステージの表が型を名指す（役が合う時だけ。合わなければ見た目の名から）
-  if ((!k || !TYPES[k] || !roleOk(TYPES[k], role)) && ROLE_TYPE[role] && !BOSS.test(look)) k = ROLE_TYPE[role];
-  if (FORCE && TYPES[FORCE] && roleOk(TYPES[FORCE], role) && !BOSS.test(look)) k = FORCE;
-  const T = k && TYPES[k]; return T && roleOk(T, role) ? Object.assign({ key: k }, T) : null;
+  const br = BODY_ROLE[role] || role, ok = (T) => roleOk(T, role) || roleOk(T, br);   // 得物の役（EB）でも、その体の役（BODY_ROLE）でも合えば可
+  if (key && !/^k_/.test(look)) { let kk = String(key).split(/[:.]/).pop(); kk = ALIAS[kk] || kk; if (TYPES[kk] && ok(TYPES[kk])) k = kk; }   // ステージの表が型を名指す（役が合う時だけ。合わなければ見た目の名から）
+  if ((!k || !TYPES[k] || !ok(TYPES[k])) && ROLE_TYPE[role] && !BOSS.test(look)) k = ROLE_TYPE[role];
+  if (FORCE && TYPES[FORCE] && ok(TYPES[FORCE]) && !BOSS.test(look)) k = FORCE;
+  const T = k && TYPES[k]; return T && ok(T) ? Object.assign({ key: k }, T) : null;
 }
 
 // ───────── 形の道具 ─────────

@@ -1,5 +1,5 @@
 // UX（docs/136 の残り）：状態の画。node tools/ux_states.js <印> [名,…]
-//   forge_poor（玉鋼 30）・forge_one（玉鋼 120＝1 回は打てるが 10 連は足りない）・dojo_min（弾きだけ）・list_min（無銘だけ）・hero（主人公の画面）
+//   forge3・forge4・forge5（率の段が 3・4・5 開いた鍛冶場）・forge_poor（玉鋼 30）・forge_one（玉鋼 120＝1 回は打てるが 10 連は足りない）・dojo_min（弾きだけ）・list_min（無銘だけ）・hero（主人公の画面）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 const TAG = process.argv[2] || 'st', ONLY = process.argv[3] ? process.argv[3].split(',') : null, OUT = path.join(SLICE2, 'shots', 'p4');
 const P = (o) => JSON.stringify(Object.assign({ v: 1, cleared: { 1: 1, 2: 1 }, skills: { mawari: 1, kazenori: 1 }, shown: { cut: 1 }, st: {}, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } }, o));
@@ -9,6 +9,9 @@ const SC = {
   forge_one: { p: P(), m: M({ tama: 120 }), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
   dojo_min: { p: P({ cleared: {}, skills: {} }), m: M({ lv: 1 }), run: (p) => p.evaluate(() => { const b = [...document.querySelectorAll('.kz-home button')].find((x) => /^技/.test(x.textContent.trim())); if (b) b.click(); }) },
   list_min: { p: P({ cleared: { 1: 1 } }), m: M(), reset: true, run: (p) => p.evaluate(() => window.RIDE.forge.openSwords()) },
+  forge3: { p: P({ cleared: { 1: 1, 2: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
+  forge4: { p: P({ cleared: { 1: 1, 2: 1, 3: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
+  forge5: { p: P({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
   hero: { p: P(), m: M(), run: (p) => p.evaluate(() => window.RIDE.heroScreen && window.RIDE.heroScreen.open('home')) },
 };
 (async () => { const b = await launch();

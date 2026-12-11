@@ -38,5 +38,34 @@ export function addFoeArms(RIVALS, { asTeisoku, katanaAt, bladeRings }) {
     katanaAt(G, hp, q, 0.46 * s, 0.018 * s, 0.02 * s, STEEL);
     add(place(new T.CylinderGeometry(0.015 * s, 0.016 * s, 0.17 * s, 8).translate(0, -0.02 * s, 0), hp, q), IRON, 'rightHand');
     add(place(new T.CylinderGeometry(0.03 * s, 0.03 * s, 0.008 * s, 12).translate(0, 0.125 * s, 0), hp, q), WRAP, 'rightHand'); });
-  Object.assign(RIVALS, { yari: YARI, naginata: NAGINATA, nito: NITO, kodachi: KODACHI });
+  // ── 第 2 段（docs/140 §13.5、構えは EA の docs/139 §5.2）──
+  // 鎖鎌：右手に鎌を立てる（柄 0.42m の先に、内へ曲がる刃 0.2m）。鎖と分銅は arms.js が描く（回る輪の大きさ・速さ・飛ぶ分銅は模擬の時刻で動く＝骨に付けると変えられない）
+  const KUSARI = asTeisoku('鎖鎌', (G) => { const { add, place, qTo, loft, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.1 * s, fwd = 0.32 * s;
+    const sh = merge([[new THREE.CylinderGeometry(0.016 * s, 0.018 * s, back + fwd, 8, 8).translate(0, (fwd - back) / 2, 0), SHAFT], [new THREE.CylinderGeometry(0.02 * s, 0.02 * s, 0.03 * s, 8).translate(0, fwd - 0.01 * s, 0), IRON], [new THREE.TorusGeometry(0.022 * s, 0.006 * s, 6, 10).rotateY(Math.PI / 2).translate(0, -back - 0.02 * s, 0), IRON]]);
+    add(place(sh, hp, q), SHAFT, 'rightHand', 1, 7);
+    const bl = loft(bladeRings(s, 0.22 * s, 0.024 * s, 0.07 * s, 0, 14, 0, 0.004)); bl.rotateZ(Math.PI / 2); bl.translate(0.01 * s, fwd - 0.01 * s, 0);   // 刃は柄の先から横（手の −x＝内）へ、反りは手前へ
+    add(place(bl, hp, q), STEEL, 'rightHand', 1, 5);
+    info.tip = hp.clone().add(V(-0.22 * s, 0, fwd)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
+  // 十手：全長 40cm（握り 11cm＋棒身 29cm）。手元の鉤（棒と平行の 1 本、真鍮色）は棒身の根元＝刃を受け止める所に見える。統括の差し戻し（c713de2）：1 回目は棒が長く、崩れの裂けで継ぎ目が開いて 1m を越える棒・鉤付きの槍に見えた
+  //   ＝短いのに刀を止めるのが読みの芯。崩れの裂け（kind 7）は付けない（短い一本は裂けて開くと長く見える）
+  const JITTE = asTeisoku('十手', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1)), back = 0.11 * s, fwd = 0.29 * s, BR = 0xc9a24a;
+    const rod = merge([[new THREE.CylinderGeometry(0.012 * s, 0.015 * s, fwd, 8, 2).translate(0, fwd / 2 + 0.02 * s, 0), STEEL], [new THREE.CylinderGeometry(0.018 * s, 0.018 * s, back + 0.02 * s, 8).translate(0, (0.02 * s - back) / 2, 0), WRAP],
+      [new THREE.BoxGeometry(0.06 * s, 0.02 * s, 0.02 * s).translate(-0.026 * s, 0.03 * s, 0), BR], [new THREE.CylinderGeometry(0.009 * s, 0.011 * s, 0.1 * s, 6).translate(-0.05 * s, 0.085 * s, 0), BR], [new THREE.TorusGeometry(0.02 * s, 0.006 * s, 6, 10).rotateY(Math.PI / 2).translate(0, -back - 0.015 * s, 0), BR]]);
+    add(place(rod, hp, q), STEEL, 'rightHand', 1, 0);
+    info.tip = hp.clone().add(V(0, 0, fwd + 0.02 * s)); info.tipBack = hp.clone().add(V(0, 0, -back)); info.grip = hp.clone(); });
+  // 鉄扇：両手に開いた扇（半径 0.3m、150° の扇形）。開いた面は手の x–z（刀の刃の面と同じ）＝腕を体の外へ開くと両脇の半円になる（docs/139 §5.2）。親骨は鉄、扇面は真鍮色
+  const fan = (s) => merge([[new THREE.CylinderGeometry(0.3 * s, 0.3 * s, 0.008 * s, 14, 1, false, -1.31, 2.62).rotateX(-Math.PI / 2).translate(0, 0.02 * s, 0), 0xb89a50], [new THREE.CylinderGeometry(0.31 * s, 0.31 * s, 0.012 * s, 14, 1, true, -1.31, 2.62).rotateX(-Math.PI / 2).translate(0, 0.02 * s, 0), IRON], [new THREE.CylinderGeometry(0.012 * s, 0.012 * s, 0.1 * s, 6).translate(0, -0.03 * s, 0), IRON]]);
+  const TESSEN = asTeisoku('鉄扇', (G) => { const { add, place, qTo, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1));
+    add(place(fan(s), hp, q), 0xb89a50, 'rightHand', 1, 7);
+    const lp = G.R.leftHand.clone().add(V(0.072 * s, -0.03 * s, 0.012 * s)); add(place(fan(s), lp, q), 0xb89a50, 'leftHand', 1, 7);
+    info.tip = hp.clone().add(V(0, 0, 0.32 * s)); info.tipBack = hp.clone().add(V(0, 0, -0.05 * s)); info.grip = hp.clone(); info.tipL = lp.clone().add(V(0, 0, 0.32 * s)); });
+  // 投げ物：右手にクナイ（菱の刃 0.16m＋輪の柄）。左手に逆手の短刀（刃は手の −z＝肘の側へ）
+  const KUNAI = asTeisoku('投げ物', (G) => { const { add, place, qTo, loft, s, info } = G, hp = grip(G), q = qTo(V(0, 1, 0), V(0, 0, 1));
+    const kn = merge([[new THREE.CylinderGeometry(0.01 * s, 0.011 * s, 0.1 * s, 6).translate(0, -0.01 * s, 0), WRAP], [new THREE.TorusGeometry(0.02 * s, 0.005 * s, 6, 10).rotateY(Math.PI / 2).translate(0, -0.08 * s, 0), IRON], [new THREE.OctahedronGeometry(0.03 * s, 0).scale(1, 2.8, 0.35).translate(0, 0.12 * s, 0), STEEL]]);
+    add(place(kn, hp, q), STEEL, 'rightHand', 1, 5);
+    const lp = G.R.leftHand.clone().add(V(0.072 * s, -0.03 * s, 0.012 * s)), ql = qTo(V(0, 1, 0), V(0, 0, -1));
+    add(place(loft(bladeRings(s, 0.3 * s, 0.015 * s, 0.01 * s, 0.06 * s, 12, 0, 0.003)), lp, ql), STEEL, 'leftHand', 1, 5);
+    add(place(new THREE.CylinderGeometry(0.013 * s, 0.014 * s, 0.12 * s, 8), lp, ql), IRON, 'leftHand');
+    info.tip = hp.clone().add(V(0, 0, 0.2 * s)); info.tipBack = hp.clone().add(V(0, 0, -0.1 * s)); info.grip = hp.clone(); });
+  Object.assign(RIVALS, { yari: YARI, naginata: NAGINATA, nito: NITO, kodachi: KODACHI, kusari: KUSARI, jitte: JITTE, tessen: TESSEN, kunai: KUNAI });
 }
