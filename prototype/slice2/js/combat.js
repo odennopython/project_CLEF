@@ -674,7 +674,9 @@ function makeSim(o) {
   // 命 ＋1（docs/01 2026-12-11、swords.js の mods().life）：国宝刀・神器刀を装備している間、1 ステージの挑戦につき 1 回、体力が尽きてもその場で起き上がる。体力は満たす。
   //   続きの品（復活の札）より先に使う（負けの画面へ行かない）。相手は一歩退いて構え直す（起きた直後に斬られて終わらない）。教え（dojo）では使わない。1 戦目へ戻る（新しい挑戦）と、また 1 回
   const lifeLeft = () => Math.max(0, ((SWm().life | 0) - (S.lifeUsed ? 1 : 0)));
-  S.lifeLeft = () => (SG && SG.dojo ? 0 : lifeLeft());
+  //   ?lifeboss=0：ボス戦では使えない（統括の推奨。オーナーの答え待ちで既定は切＝どこでも使える）。ボス戦の間は頭上の菱形も消える
+  const LIFE_NOBOSS = !!(Q && Q.get('lifeboss') === '0');
+  S.lifeLeft = () => (SG && SG.dojo ? 0 : LIFE_NOBOSS && FT[S.ei] && FT[S.ei].boss ? 0 : lifeLeft());
   const LIFE_FILL = Q && Q.has('lifefill') ? clamp(+Q.get('lifefill') || 0, 0.05, 1) : 1;   // 起き上がった時の体力（既定は満たす＝1。?lifefill=0.5 は比べる用）
   //   見せ方の時間（実時間、docs/134 §9）：倒れかけて止まる（0.3 倍、REV.rise 秒）→ 足元の輪と、体力のバーが空から満ちる（REV.fill 秒）→ 起きて走る。満ちる間も相手は退いて守る
   const REV = { rise: 0.55, fill: 0.6 };
