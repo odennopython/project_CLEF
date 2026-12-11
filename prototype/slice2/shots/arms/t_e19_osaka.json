@@ -12,22 +12,22 @@
   "held": false,
   "ohold": 0,
   "d3": 0,
-  "gt0": 69.665059936057,
+  "gt0": 73.67305993605908,
   "role": "odachi"
  },
  "rows": [
   {
-   "gt": 69.682,
+   "gt": 73.69,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    93,
-    95767
+    100,
+    113618
    ],
-   "dz": 15.52,
+   "dz": 15.35,
    "ex": 3.3,
    "px": 0.07,
    "hy": 1.6,
@@ -38,17 +38,17 @@
    "arms": {}
   },
   {
-   "gt": 69.782,
+   "gt": 73.79,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    94,
-    100973
+    95,
+    98277
    ],
-   "dz": 14.82,
+   "dz": 14.65,
    "ex": 3.3,
    "px": 0.07,
    "hy": 1.6,
@@ -59,17 +59,17 @@
    "arms": {}
   },
   {
-   "gt": 69.882,
+   "gt": 73.89,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    94,
-    100969
+    96,
+    103595
    ],
-   "dz": 14.12,
+   "dz": 13.95,
    "ex": 3.3,
    "px": 0.07,
    "hy": 1.6,
@@ -80,17 +80,17 @@
    "arms": {}
   },
   {
-   "gt": 69.982,
+   "gt": 73.99,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    94,
-    101215
+    96,
+    98797
    ],
-   "dz": 13.42,
+   "dz": 13.25,
    "ex": 3.3,
    "px": 0.07,
    "hy": 1.6,
@@ -101,17 +101,17 @@
    "arms": {}
   },
   {
-   "gt": 70.082,
+   "gt": 74.09,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    94,
-    101251
+    96,
+    98829
    ],
-   "dz": 12.72,
+   "dz": 12.55,
    "ex": 3.3,
    "px": 0.07,
    "hy": 1.6,
@@ -122,17 +122,17 @@
    "arms": {}
   },
   {
-   "gt": 70.182,
+   "gt": 74.19,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    94,
-    101251
+    97,
+    101718
    ],
-   "dz": 12.36,
+   "dz": 12.2,
    "ex": 3.21,
    "px": 0.07,
    "hy": 1.55,
@@ -143,17 +143,17 @@
    "arms": {}
   },
   {
-   "gt": 70.282,
+   "gt": 74.29,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    95,
-    106358
+    97,
+    103816
    ],
-   "dz": 11.4,
+   "dz": 11.25,
    "ex": 2.97,
    "px": 0.07,
    "hy": 1.41,
@@ -164,17 +164,17 @@
    "arms": {}
   },
   {
-   "gt": 70.382,
+   "gt": 74.39,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    95,
-    106358
+    98,
+    103812
    ],
-   "dz": 9.98,
+   "dz": 9.85,
    "ex": 2.61,
    "px": 0.07,
    "hy": 1.22,
@@ -185,38 +185,38 @@
    "arms": {}
   },
   {
-   "gt": 70.482,
+   "gt": 74.49,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    96,
-    110003
+    98,
+    103812
    ],
-   "dz": 8.28,
+   "dz": 8.17,
    "ex": 2.18,
    "px": 0.07,
    "hy": 0.99,
    "ln": 0,
    "cine": false,
-   "hsx": -0.48,
+   "hsx": -0.47,
    "sfx": "",
    "arms": {}
   },
   {
-   "gt": 70.582,
+   "gt": 74.59,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    96,
-    109991
+    100,
+    104080
    ],
-   "dz": 6.45,
+   "dz": 6.37,
    "ex": 1.72,
    "px": 0.07,
    "hy": 0.74,
@@ -227,17 +227,17 @@
    "arms": {}
   },
   {
-   "gt": 70.682,
+   "gt": 74.69,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_t",
    "edge": 0,
    "info": [
-    96,
-    109987
+    99,
+    106801
    ],
-   "dz": 4.65,
+   "dz": 4.59,
    "ex": 1.26,
    "px": 0.07,
    "hy": 0.49,
@@ -248,18 +248,18 @@
    "arms": {}
   },
   {
-   "gt": 70.782,
+   "gt": 74.79,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_s",
    "edge": 0,
    "info": [
-    96,
-    109963
+    99,
+    106797
    ],
-   "dz": 3.04,
-   "ex": 0.85,
+   "dz": 3.01,
+   "ex": 0.86,
    "px": 0.07,
    "hy": 0.28,
    "ln": 0,
@@ -269,17 +269,17 @@
    "arms": {}
   },
   {
-   "gt": 70.882,
+   "gt": 74.89,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_s",
    "edge": 0,
    "info": [
-    99,
-    104518
+    103,
+    106805
    ],
-   "dz": 1.79,
+   "dz": 1.77,
    "ex": 0.54,
    "px": 0.07,
    "hy": 0.11,
@@ -290,19 +290,19 @@
    "arms": {}
   },
   {
-   "gt": 70.982,
+   "gt": 74.99,
    "mode": "attack",
    "act": "osaka",
    "res": "",
    "anim": "rv_tei_odover_s",
    "edge": 0,
    "info": [
-    101,
-    109756
+    104,
+    108797
    ],
-   "dz": 1.31,
+   "dz": 1.3,
    "ex": 0.35,
-   "px": 0.01,
+   "px": 0,
    "hy": 0.02,
    "ln": 0,
    "cine": false,
@@ -311,15 +311,15 @@
    "arms": {}
   },
   {
-   "gt": 71.04,
+   "gt": 75.048,
    "mode": "staggered",
    "act": "",
    "res": "",
    "anim": "rv_tei_stag_r",
    "edge": 0,
    "info": [
-    101,
-    114582
+    104,
+    112101
    ],
    "dz": 1.3,
    "ex": 0.32,
@@ -327,20 +327,20 @@
    "hy": 0,
    "ln": 0,
    "cine": false,
-   "hsx": -0.42,
+   "hsx": -0.63,
    "sfx": "",
    "arms": {}
   },
   {
-   "gt": 71.04,
+   "gt": 75.048,
    "mode": "staggered",
    "act": "",
    "res": "",
    "anim": "rv_tei_stag_r",
    "edge": 0,
    "info": [
-    100,
-    111340
+    104,
+    112105
    ],
    "dz": 1.3,
    "ex": 0.32,
@@ -348,20 +348,41 @@
    "hy": 0,
    "ln": 0,
    "cine": false,
-   "hsx": -0.45,
+   "hsx": -0.55,
    "sfx": "",
    "arms": {}
   },
   {
-   "gt": 71.044,
+   "gt": 75.052,
    "mode": "staggered",
    "act": "",
    "res": "",
    "anim": "rv_tei_stag_r",
    "edge": 0,
    "info": [
-    100,
-    111324
+    104,
+    112093
+   ],
+   "dz": 1.3,
+   "ex": 0.32,
+   "px": -0.03,
+   "hy": 0,
+   "ln": 0,
+   "cine": false,
+   "hsx": -0.47,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 75.058,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    112079
    ],
    "dz": 1.31,
    "ex": 0.32,
@@ -374,65 +395,44 @@
    "arms": {}
   },
   {
-   "gt": 71.05,
+   "gt": 75.07,
    "mode": "staggered",
    "act": "",
    "res": "",
    "anim": "rv_tei_stag_r",
    "edge": 0,
    "info": [
-    99,
-    111334
-   ],
-   "dz": 1.31,
-   "ex": 0.32,
-   "px": -0.03,
-   "hy": 0,
-   "ln": 0,
-   "cine": false,
-   "hsx": -0.34,
-   "sfx": "",
-   "arms": {}
-  },
-  {
-   "gt": 71.062,
-   "mode": "staggered",
-   "act": "",
-   "res": "",
-   "anim": "rv_tei_stag_r",
-   "edge": 0,
-   "info": [
-    99,
-    111318
+    103,
+    112035
    ],
    "dz": 1.33,
-   "ex": 0.32,
-   "px": -0.03,
-   "hy": 0,
-   "ln": 0,
-   "cine": false,
-   "hsx": -0.29,
-   "sfx": "",
-   "arms": {}
-  },
-  {
-   "gt": 71.075,
-   "mode": "staggered",
-   "act": "",
-   "res": "",
-   "anim": "rv_tei_stag_r",
-   "edge": 0,
-   "info": [
-    99,
-    111238
-   ],
-   "dz": 1.36,
    "ex": 0.33,
    "px": -0.03,
    "hy": 0,
    "ln": 0,
    "cine": false,
-   "hsx": -0.26,
+   "hsx": -0.32,
+   "sfx": "",
+   "arms": {}
+  },
+  {
+   "gt": 75.083,
+   "mode": "staggered",
+   "act": "",
+   "res": "",
+   "anim": "rv_tei_stag_r",
+   "edge": 0,
+   "info": [
+    103,
+    111987
+   ],
+   "dz": 1.36,
+   "ex": 0.34,
+   "px": -0.03,
+   "hy": 0,
+   "ln": 0,
+   "cine": false,
+   "hsx": -0.27,
    "sfx": "",
    "arms": {}
   }
