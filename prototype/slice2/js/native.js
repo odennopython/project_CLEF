@@ -118,7 +118,7 @@ const _rgb = (h, s, v, out) => { const f = (n) => { const k = (n + h * 6) % 6; r
 // 見た目（chars.js の LOOKS）を、役の染めに重ねる：cloth＝[色相の回転, 彩度×, 明度×]（基準の色相は役の上着の色）、dark＝下衣の色×、hair＝[暗い色, 明るい色]、skin＝肌×
 export function applyDye(NU, role, K, sp) {   // sp：装いの組（wear.js）。あれば上衣・下衣・靴の染めは組の下の服の色。返り値：その人の色（見た目の差分の服の色。合羽の差し色に使う）
   if (sp) { NU.uNlDyeT.value.set(sp.suit[0]); NU.uNlDyeB.value.set(sp.suit[1]); NU.uNlWear3.value.set(sp.suit[2]); NU.uNlDyeS.value.set(sp.shoe); NU.uNlDyeW.value.set(1, 1, 0.92); NU.uNlDyeL.value.set(0, 0, 0); }
-  const D = DYES[role]; if (!D) return null;
+  const D = DYES[role]; if (!D) { if (K && K.hair && K.kumi) { const [h, s, v] = _hsv(new THREE.Color(...K.hair[1])); NU.uNlHair.value.set(h - 0.05, Math.max(0.05, s / 0.55), Math.max(0.3, v / 0.35)); NU.uNlHairW.value = 1; } return null; }   // 得物の役の体（EB）は染めの表に無い：雑魚の型（K.kumi）の時だけ髪を染める（docs/139 §12。?looks=0 は今のまま）
   const top = D.top.clone(), w = D.w.slice();
   if (K && K.cloth && (K.cloth[0] || K.cloth[1] !== 1 || K.cloth[2] !== 1)) { const [h, s, v] = _hsv(D.top); _rgb((h + K.cloth[0] + (K.key && role !== 'neko' ? K.key : 0) + 1) % 1, Math.min(1, s * K.cloth[1]), Math.min(1.2, v * K.cloth[2]), top); }
   if (!sp) { NU.uNlDyeT.value.copy(top); NU.uNlDyeB.value.copy(D.bot); if (K && K.dark) NU.uNlDyeB.value.multiply(new THREE.Color(...K.dark.map((x) => Math.min(x, 3))));
