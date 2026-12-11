@@ -87,7 +87,7 @@ export const TYPES = {
   // ── S7 の主「鈴の頭」（猫足の長、招きの弟子の師。EB docs/140 §20・統括 2026-12-11）：弟子の羽織と袴を大きくした装い。顔は猫の面で隠す。
   //   第一形＝羽織（大きな袖の三角と背の鈴）、第二形＝羽織を脱いだ細い縦の形（C.kumiForm(2) で outer の部品と合羽を畳む）。得物（鈴の付いた仕込み杖）は EB の foe_arms
   boss7: { name: '鈴の頭', fac: '猫足', rank: '主', role: 'neko', kumi: 'k_boss7', noGear: 1, build: [1.1, 1.12, 1.06], hair: [[0.05, 0.03, 0.03], [0.22, 0.12, 0.1]],
-    parts: [['dou', { col: 0xe8e2d4, eri: 0x8a2222, bust: 1 }], ['faceCloth', { col: 0xf0e8d8, hi: 0.022 }], ['ears', { col: 0xf0e8d8, inner: 0xc9a24a, r: 0.04, h: 0.12 }],
+    parts: [['dou', { col: 0xe8e2d4, eri: 0x8a2222, bust: 1 }], ['halfMask', { col: 0xf0e8d8, hi: 0.02 }], ['ears', { col: 0xf0e8d8, inner: 0xc9a24a, r: 0.04, h: 0.12 }],
       ['sodeTube', { col: 0xe8e2d4, r0: 0.046, r1: 0.044, len: 1.9, k: 8 }], ['tattsuke', { col: 0x2a1012 }],   // 第二形の体：白い襦袢の筒袖（逆光でも腕の線が痩せない。EB の招き返し）と細い裁着
       ['hakama', { col: 0x2a1012, himo: 0xc9a24a, seg: 16, outer: 1 }], ['sodeBox', { col: 0x8a2222, w0: 0.074, w1: 0.2, len: 1.8, cuff: 0xc9a24a, open: 1, outer: 1 }]] },   // 羽織の層（outer）：袴・大きな袖と合羽。第二形で脱ぐ
   narabi: { name: '並び', fac: '影', rank: '下', role: ['nito', 'mufu'], kumi: 'k_narabi', build: [0.94, 0.94, 0.96], skin: [0.62, 0.62, 0.68], hair: [[0.03, 0.03, 0.04], [0.14, 0.14, 0.17]],
@@ -459,6 +459,14 @@ const PARTS = {
   // 頭巾の縁の明るい帯：顔の開きを囲む輪（頭の骨。宵でも頭の輪郭が読める）
   hoodRim({ s, hd, push }, o) {
     const { HC } = hd, t = new THREE.TorusGeometry(hd.rad * 1.1, 0.018 * s, 4, 16); t.scale(0.92, 1.12, 1); t.rotateX(-0.12); t.translate(HC.x, HC.y + 0.005 * s, HC.z + hd.rad * 0.95); push(t, o.col, 'head');
+  },
+  // 半面：目の下から顎まで、顔の丸みに沿う白い曲面。下の縁は顎の線（中は低く、脇は耳の下へ上がる）。顔に近く寄せて浮かせない（統括 2026-12-11）
+  halfMask({ s, hd, push }, o) {
+    const { HC, HS } = hd, rings = [], yTop = HC.y - (o.hi != null ? o.hi : 0.02) * s;
+    for (let i = 0; i <= 5; i++) { const t = i / 5, ring = [];
+      for (let k = 0; k <= 12; k++) { const u = lerp(-1, 1, k / 12), a = u * 1.25, yBot = HC.y - 0.165 * s + 0.07 * s * u * u, y = lerp(yBot, yTop, t), rad = HS * lerp(0.9, 0.97, Math.sin(t * Math.PI * 0.55)) * (1 - 0.04 * u * u) + 0.008 * s + 0.016 * s * Math.max(0, 1 - 4 * u * u) * Math.sin(t * Math.PI);   /* 鼻の上は少し前へ */
+        ring.push(V(HC.x + Math.sin(a) * rad, y, HC.z + Math.cos(a) * rad * 0.93)); } rings.push(ring); }
+    push(loft(rings, false), o.col, 'head');
   },
   // 顔の布：鼻の下から顎の下まで、顔の前を覆う曲面（頭の骨）
   faceCloth({ R, s, hd, push }, o) {
