@@ -122,9 +122,13 @@ export function makeArms(o) {
     else if (e && e.role === 'kunai' && !e.disposed && a && /^kunai[3]?$/.test(a.name) && S.mode === 'attack' && !a.resolved) {   // 投げ物（docs/140 §13.5）：手首を返すたびに刃が一瞬光る＝光の数が投げる数（二投は 2 回、扇の三本は 3 本が一度に＝1 回の大きな光）
       const t1 = a.T - a.S, u = (S.gt - a.t0) / Math.max(0.05, t1 - a.t0), at = a.name === 'kunai3' ? [0.62] : [0.42, 0.68], k = Math.max(0, ...at.map((x) => 1 - Math.abs(u - x) / 0.1)), g = glow();
       { const nf = at.filter((x) => u >= x).length; if ((A.knA || 0) !== a.id) { A.knA = a.id; A.knN = 0; } while (A.knN < nf) { A.knN++; sfx('koiguchi', { rate: 1.6, gain: 0.8 }); } }   // 返しごとに「チン」（docs/139 §5.3 の投げ刃の音）＝音でも数えられる
+      { const m = make(), KH = A.kh || (A.kh = [0, 1, 2].map((i) => { const k = new THREE.Mesh(m.kn[0].geometry, m.kn[0].material); k.name = 'kunaiHeld' + i; k.frustumCulled = false; k.visible = false; k.scale.setScalar(1.5); ride.add(k); return k; })), n = a.name === 'kunai3' ? 3 : (a.move.cnt || 1), show = u > 0.12 && S.gt < t1 && e.root.visible;   // 数を輪郭で：予兆の間、手に投げる数だけのクナイを扇に開いて持つ（二投＝V の 2 本、扇の三本＝3 本。2 回目の撮りまで、腕と光だけでは西日の中で数えられなかった）
+        if (show) { e.root.updateMatrixWorld(true); const hp = L(e.grip(V())), up = V(0, 1, 0), fw = L(hero.chest(V())).sub(hp).setY(0).normalize(), sd = V().crossVectors(up, fw).normalize(), spread = n === 3 ? [-0.6, 0, 0.6] : n === 2 ? [-0.42, 0.42] : [0];
+          for (let i = 0; i < 3; i++) { const kk = KH[i]; if (i >= n) { kk.visible = false; continue; } const d = up.clone().multiplyScalar(Math.cos(spread[i])).addScaledVector(sd, Math.sin(spread[i])), p0 = hp.clone().addScaledVector(d, 0.06); kk.position.copy(p0); orient(kk, p0, p0.clone().add(d)); kk.visible = true; } }
+        else for (const kk of KH) kk.visible = false; }
       if (k > 0.01 && S.gt < t1 && e.root.visible) { e.root.updateMatrixWorld(true); const w = e.tip(_t); g.position.copy(L(w.clone())); const sz = (a.name === 'kunai3' ? 1.0 : 0.8) * k; g.scale.set(sz, sz, sz); g.material.opacity = k; g.visible = true; } else g.visible = false;
       if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
-    else { if (GL) GL.visible = false; if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
+    else { if (A.kh) for (const kk of A.kh) kk.visible = false; if (GL) GL.visible = false; if (SY.m && (!e || e !== SY.e)) { if (SY.m.parent) SY.m.parent.remove(SY.m); SY.m = null; SY.e = null; } }
     kusariTick(S, e, rdt);
     if (!yumi && !mk) return;
     const m = make();

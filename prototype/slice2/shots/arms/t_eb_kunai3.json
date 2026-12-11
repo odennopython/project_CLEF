@@ -38,8 +38,8 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    97,
-    80253
+    100,
+    80593
    ],
    "sfx": "",
    "arms": {}
@@ -52,8 +52,8 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    97,
-    80249
+    100,
+    80589
    ],
    "sfx": "",
    "arms": {}
@@ -66,8 +66,8 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    97,
-    80245
+    100,
+    80589
    ],
    "sfx": "",
    "arms": {}
@@ -80,8 +80,8 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    95,
-    80378
+    100,
+    80718
    ],
    "sfx": "",
    "arms": {}
@@ -94,8 +94,8 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    96,
-    80380
+    101,
+    80720
    ],
    "sfx": "",
    "arms": {}
@@ -108,11 +108,13 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    97,
-    80382
+    101,
+    80720
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 1
+   }
   },
   {
    "gt": 1.983,
@@ -122,11 +124,13 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    97,
-    80382
+    100,
+    80718
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 1
+   }
   },
   {
    "gt": 2.083,
@@ -136,11 +140,13 @@
    "anim": "rv_tei_kn3_t",
    "edge": 0,
    "info": [
-    98,
-    80459
+    101,
+    80795
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 1
+   }
   },
   {
    "gt": 2.183,
@@ -155,6 +161,7 @@
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   },
@@ -171,6 +178,7 @@
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   },
@@ -183,10 +191,11 @@
    "edge": 0,
    "info": [
     105,
-    81019
+    81027
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   },
@@ -199,10 +208,11 @@
    "edge": 0,
    "info": [
     106,
-    82815
+    82819
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   },
@@ -215,10 +225,11 @@
    "edge": 0,
    "info": [
     98,
-    85539
+    85547
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   },
@@ -231,10 +242,11 @@
    "edge": 0,
    "info": [
     98,
-    85495
+    85511
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   },
@@ -251,6 +263,7 @@
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 1,
     "whoosh": 1
    }
   }

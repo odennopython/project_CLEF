@@ -883,8 +883,9 @@ reg('rv_tei_ts_ride', [[0, TSG], [0.5, P(TSG, { hp: [-0.03, -0.32, -0.01], rh: [
 reg('rv_tei_ts_win', [[0, TSG, 'step'], [1, drift(TSG, 0.004), 'lin']], { dur: 1.4, fit: false, hold: true });
 tell('rv_tei_tsa_t', TSG, P(TSG, { cr: [-0.6, 0.12, 0], rh: [-0.76, 1.16, -0.1], sw: [-0.7, 0.7, -0.1] }), TSA, { ob: 0.6 });
 reg('rv_tei_ts_pull', [[0, TSA, 'step'], [0.55, TSPULL, 'out', LAG.swing], [1, drift(TSPULL, -0.01), 'lin']], { sec: 0.3 });
-reg('rv_tei_tsu_t', [[0, TSPULL, 'step'], [0.5, P(TSPULL, { rh: [0.5, 1.2, 0.3], sw: [0.7, 0.6, 0.4] }), 'out', LAG.body], [1, drift(P(TSPULL, { rh: [0.5, 1.2, 0.3], sw: [0.7, 0.6, 0.4] }), -0.01), 'lin']], { sec: 0.3 });
-strike('rv_tei_tsu_s', P(TSPULL, { rh: [0.5, 1.2, 0.3], sw: [0.7, 0.6, 0.4] }), P(TSUH, { rh: [0.06, 1.04, 0.62], sw: [0.6, -0.1, 0.8], cr: [0.5, 0.3, 0] }), P(TSUF, { rh: [-0.3, 0.94, 0.4], sw: [-0.8, -0.2, 0.4], cr: [-0.4, 0.3, 0] }), { ft: 0.16 });
+const TSC = P(TSPULL, { rh: [0.36, 1.18, 0.32], sw: [0.12, 0.12, 0.99], lh: [0.3, 1.1, 0.26], lw: 0.3 });   // 閉じ：扇いだ左で両の扇を相手へ真っ直ぐ向ける＝面が見えず細い線（EA docs/139 §6：閉じた時だけ打つ）
+reg('rv_tei_tsu_t', [[0, TSPULL, 'step'], [0.5, TSC, 'out', LAG.body], [1, drift(TSC, -0.01), 'lin']], { sec: 0.3 });
+strike('rv_tei_tsu_s', TSC, P(TSUH, { rh: [0.06, 1.04, 0.62], sw: [0.6, -0.1, 0.8], cr: [0.5, 0.3, 0] }), P(TSUF, { rh: [-0.3, 0.94, 0.4], sw: [-0.8, -0.2, 0.4], cr: [-0.4, 0.3, 0] }), { ft: 0.16 });
 recover('rv_tei_tsu_r', P(TSUF, { rh: [-0.3, 0.94, 0.4], sw: [-0.8, -0.2, 0.4], cr: [-0.4, 0.3, 0] }), TSUF, TSG);
 strike('rv_tei_tsa_s', TSA, TSUH, TSUF, { ft: 0.16 });
 recover('rv_tei_tsa_r', TSUF, TSUF, TSG);

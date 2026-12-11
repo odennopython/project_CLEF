@@ -38,8 +38,8 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    100,
-    80533
+    102,
+    80753
    ],
    "sfx": "",
    "arms": {}
@@ -52,8 +52,8 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    100,
-    80529
+    102,
+    80749
    ],
    "sfx": "",
    "arms": {}
@@ -66,8 +66,8 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    99,
-    80523
+    103,
+    80751
    ],
    "sfx": "",
    "arms": {}
@@ -80,11 +80,13 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    100,
-    80535
+    102,
+    80759
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 1
+   }
   },
   {
    "gt": 1.783,
@@ -94,11 +96,13 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    102,
-    84338
+    104,
+    84562
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 1
+   }
   },
   {
    "gt": 1.883,
@@ -108,11 +112,13 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    102,
-    84338
+    104,
+    84562
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 2
+   }
   },
   {
    "gt": 1.983,
@@ -122,11 +128,13 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    100,
-    81479
+    102,
+    81703
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 2
+   }
   },
   {
    "gt": 2.083,
@@ -136,11 +144,13 @@
    "anim": "rv_tei_kn2_t",
    "edge": 0,
    "info": [
-    100,
-    81479
+    102,
+    81703
    ],
    "sfx": "",
-   "arms": {}
+   "arms": {
+    "koiguchi": 2
+   }
   },
   {
    "gt": 2.183,
@@ -155,6 +165,7 @@
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   },
@@ -171,6 +182,7 @@
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   },
@@ -187,6 +199,7 @@
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   },
@@ -199,10 +212,11 @@
    "edge": 0,
    "info": [
     109,
-    84777
+    84785
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   },
@@ -215,10 +229,11 @@
    "edge": 0,
    "info": [
     103,
-    87721
+    87697
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   },
@@ -231,10 +246,11 @@
    "edge": 0,
    "info": [
     104,
-    88116
+    88120
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   },
@@ -247,10 +263,11 @@
    "edge": 0,
    "info": [
     104,
-    88108
+    88112
    ],
    "sfx": "",
    "arms": {
+    "koiguchi": 2,
     "whoosh": 1
    }
   }
