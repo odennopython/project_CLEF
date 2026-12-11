@@ -355,10 +355,9 @@ function attachLane(root, mats, WH, GL) {
   if (!LANE.list.length) return;
   const m = mesh(mats); m.position.z = T.zs; root.add(m); LANE.mesh = m; LANE.tris = b.i.length / 3; S7.laneMesh = m;
 }
-function ledgeTick() {   // 越屋根は主人公の前 150m〜後ろ 20m の物だけ描く（表の順＝s の昇順。?ledgecull=0 で全部）
-  const T = R.terrain, Lg = LEDGES; if (!Lg.mesh || !Lg.near || !Lg.rg || !T) return; const L0 = window.__slice; if (!L0 || !L0.ride) return; const sw = T.sOf(L0.ride.position.z);
-  let st = -1, en = 0; for (let i = 0; i < Lg.rg.length; i++) { const [s0, e] = Lg.rg[i], prev = i ? Lg.rg[i - 1][1] : 0; if (s0 > sw - 20 && s0 < sw + 150) { if (st < 0) st = prev; en = e; } }
-  if (st < 0) Lg.mesh.geometry.setDrawRange(0, 0); else Lg.mesh.geometry.setDrawRange(st, en - st);
+function ledgeTick() {   // 越屋根の位置（T.ledges と同じ：表の s が伸びの切れ目 cut より先なら E だけ先へ）と、描くのは主人公の前 150m〜後ろ 20m の物だけ（?ledgecull=0 で全部）
+  const T = R.terrain, Lg = LEDGES; if (!Lg.list.length || !T || !T.stretch) return; const X = T.stretch, L0 = window.__slice, sw = L0 && L0.ride ? T.sOf(L0.ride.position.z) : null;
+  for (const o of Lg.list) { o.m.position.z = T.zs - (o.s > X.cut ? o.s + X.E : o.s); o.m.visible = !Lg.near || sw == null || (o.s > sw - 20 && o.s < sw + 150); }
 }
 function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯が一つの時。二つ以上は全部を描く）
   const T = R.terrain; if (!LANE.mesh || !T) return; LANE.mesh.position.z = T.zs;
@@ -370,12 +369,12 @@ function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯�
 // ───────────────────────── 脇の高い段（降り打ち）：越屋根（docs/137 ST7 §21）─────────────────────────
 // 表の ledges（{ s, side, h, len, x0, x1 }）ごとに、屋根の上の煙出しの小屋根を置く。降りる相手が上に立つ（棟の高さ＝h）。中の囲炉裏の灯が格子から漏れる（降りて来る所が先に読める）
 //   段の壁と同じく道のり s の相対で作り、帯の伸び縮みに付いて動く。x は世界の座標（人物と同じ。広げる写しは掛けない）
-const LEDGES = { mesh: null, n: 0 };
+const LEDGES = { mesh: null, n: 0, list: [] };   // 越屋根は 1 つずつ別の形（帯の伸び E を、越屋根ごとに T.ledges と同じ規則で掛ける＝伸びている帯の手前の越屋根はずらさない。EB の指摘 2026-12-11）
 function attachLedges(root, mats, WH, GL) {
   const T = R.terrain; if (!T || !T.on || !T.def || !(T.def.ledges || []).length || Q.get('ledge') === '0') return;
-  const { b, push, bx, mesh } = quadBuf(WH, GL), PC = 1.25;
+  const PC = 1.25;
   const WALL = [0.13, 0.105, 0.085], SLAT = [0.07, 0.06, 0.05], ROOF = ROOF_COL.TILE.map((v) => v * 0.95), RID = ROOF_COL.RIDGE, LIT = [1.0, 0.6, 0.3];
-  for (const l of T.def.ledges) { const xa = Math.min(l.side * l.x0, l.side * l.x1), xb = Math.max(l.side * l.x0, l.side * l.x1), xm = (xa + xb) / 2, h = l.h, zN = -l.s, zF = -(l.s + l.len);
+  for (const l of T.def.ledges) { const xa = Math.min(l.side * l.x0, l.side * l.x1), xb = Math.max(l.side * l.x0, l.side * l.x1), xm = (xa + xb) / 2, h = l.h, zN = 0, zF = -l.len; const { b, push, bx, mesh } = quadBuf(WH, GL);   // 頂点は越屋根の手前の端を 0 に
     const xin = l.side > 0 ? xa : xb, sgIn = l.side > 0 ? -1 : 1, yE = h - 0.42, ov = 0.2;   // xin＝道の側の壁、yE＝軒の高さ
     for (let z1 = zN; z1 > zF + 0.01; z1 -= PC) { const z0 = Math.max(zF, z1 - PC);   // 1.25m ごとに割る（頂点ごとの高さに沿う）
       bx(xa, -0.3, z0, xb, yE, z1, WALL);                                                       // 板壁
@@ -387,9 +386,8 @@ function attachLedges(root, mats, WH, GL) {
     // 格子の灯：道の側の壁に、暖かい帯（光の区画）と、その前の暗い縦格子
     const xg = xin + sgIn * 0.01, xs = xin + sgIn * 0.05; bx(Math.min(xg, xin), yE - 0.62, zF + 0.4, Math.max(xg, xin) + 0.0, yE - 0.12, zN - 0.4, LIT, 0.9);
     for (let z = zN - 0.5; z > zF + 0.45; z -= 0.24) bx(Math.min(xs, xin), yE - 0.66, z - 0.05, Math.max(xs, xin), yE - 0.08, z, SLAT);
-    LEDGES.n++; (LEDGES.rg = LEDGES.rg || []).push([l.s, b.i.length]); }
-  const m = mesh(mats); m.position.z = T.zs; root.add(m); LEDGES.mesh = m; LEDGES.near = Q.get('ledgecull') !== '0'; LEDGES.tris = b.i.length / 3; S7.ledgeMesh = m;
-  if (T.onAnchor) T.onAnchor.push((d) => { m.position.z = T.zs0 + d; });
+    const m = mesh(mats); m.position.z = T.zs - l.s; root.add(m); LEDGES.list.push({ m, s: l.s }); LEDGES.n++; LEDGES.tris = (LEDGES.tris || 0) + b.i.length / 3; }
+  LEDGES.mesh = LEDGES.list.length ? LEDGES.list[0].m : null; LEDGES.near = Q.get('ledgecull') !== '0'; S7.ledgeMesh = LEDGES.mesh; S7.ledgeList = LEDGES.list; ledgeTick();
 }
 
 // ───────────────────────── 毎コマ（ambient.js から）─────────────────────────
