@@ -18,6 +18,19 @@ async function enterDojo(b, tech) {
   const l0 = await Q.loads(r); await Q.tapSel(r, '.kz-dojo .go', null); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1500);
   for (let i = 0; i < 160 && SHELL && await r.page.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); i++) await Q.wait(p, 250);   // 殻：入れ替えが終わるまで待つ（終わる前は修練の iframe は隠れていて、触れは前のホームの iframe に当たる。人も触れない。DJ 2026-12-12）
   return { r, p, enterLoads: (await Q.loads(r)) - l0 }; }
+// R3・R4（docs/159）の道具：組の番号 set の最初の戦いまで開発者の「斬る」で進む／今の状態／一時停止 →「ホーム」→ 札 →「つづきから」→ 再開した後の状態
+async function runReach(p, set) { const at = await p.evaluate((set) => { const F = window.RIDE.combat.FIGHTS; let e0 = 0; while (e0 < F.length && F[e0].set !== set) e0++; return e0; }, set);
+  for (let i = 0; i < 400; i++) { const s = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode } : null; }); if (s && s.ei >= at && /stalk|approach/.test(s.mode)) break;
+    await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && S.devKill && !/intro|arrive/.test(S.mode)) S.devKill(); }); await Q.tick(p, 30, false); } return at; }
+const runState = (p) => p.evaluate(() => { const C = window.RIDE.combat, S = C.sim(), F = C.FIGHTS; return S && F ? { ei: S.ei, set: F[S.ei].set, mode: S.mode, P: +S.p.P.toFixed(1), B: +S.e.B.toFixed(1), phase: S.phase, life: !!S.lifeUsed, wind: +(+window.RIDE.wind.level).toFixed(3), resumed: window.RIDE.run ? window.RIDE.run.stat.resumed : -1, applied: window.RIDE.run ? window.RIDE.run.stat.applied || null : null } : null; }).catch(() => null);
+async function runTrip(r) { const p = r.p;
+  await Q.tapSel(r, '[aria-label="一時停止"]', null); await Q.wait(p, 700); await Q.tapSel(r, '.kz-pause button', ['ホーム', 'ホームへ']); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1200);
+  const card = await p.evaluate(() => { const b = document.querySelector('.kz-home .primary'); const sm = b && b.querySelector('small.run'); return b ? { label: (b.querySelector('span') || {}).textContent, run: !!sm, pick: sm ? !!sm.querySelector('.ticks i.pick') : false, hp: sm ? !!sm.querySelector('.hp i') : false, text: sm ? sm.textContent : '' } : null; });
+  const saved = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('kazekiri.run.v1')); } catch (e) { return null; } });
+  await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await Q.waitReady(p);
+  for (let i = 0; i < 40 && SHELL && await r.page.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); i++) await Q.wait(p, 250);
+  let after = null; for (let i = 0; i < 60; i++) { const tp = await runState(p); if (tp && tp.resumed > 0) { after = tp; break; } const c2 = await p.evaluate(() => !!document.querySelector('.kz-card')).catch(() => false); if (c2) await Q.tapSel(r, '.kz-card', null); await Q.tick(p, 10, false); await Q.wait(p, 200); }
+  return { card, saved: saved && { at: saved.at, ei0: saved.ei0, P: saved.P, B: saved.B, phase: saved.phase }, after }; }
 const CHECKS = {
   // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。
   //   測り：木人が倒れた後、遊びが戻ってから（stalk・approach・attack）の 2 秒の、主人公の体の向き（肩の線。カメラに背 0°、正面 180°）の中央。
@@ -163,30 +176,38 @@ const CHECKS = {
     const pass1 = a.lv === 23 && a.tama === 4321 && a.eq === 'kunikuzushi' && a.cleared === 7 && a.cont === 3 && a.ok === 3 && c.lv === a.lv && c.tama === a.tama && c.eq === a.eq && c.cleared === a.cleared && c.bad === 3 && c.cont === 3 && c.log.filter((x) => /:ok$/.test(x)).length === 4;
     const pass2 = d.lv === 1 && d.tama === 0 && d.eq === 'kunikuzushi' && d.cont === 3 && d.cleared === 7 && d.log.length === 1 && d.log[0] === 'meta.v1:fresh';
     return { pass: pass1 && pass2 && !r.errs.length, v: { before: a, broken3: c, brokenNoBackup: d, errs: r.errs.length, errsTop: r.errs.slice(0, 3) }, need: '壊した 3 鍵が最後に読めた値へ戻る・記録 ok×3／控えも無い鍵だけ初めの値・記録 fresh' }; },
-  // R3 オーナー（2026-12-12）：「一時停止でホーム行ったらステージ内の連勝ストップするくない？」。直し：js/run.js（docs/159）。
-  //   測り：S2 を始め、4 組目（組の番号 3）まで進む → 体力を減らし（P＝37）、風の段を読む → 一時停止の印 →「ホーム」→ ホームの「つづきから」（何組目か・体力の帯の札があること）
-  //         → 再開した戦いが 4 組目の始め・体力 P＝37・命 ＋1 を使ったかが同じ・風の段が同じ、ならば PASS
-  R3_run_resume: async (b) => {
+  // R3・R4 オーナー（2026-12-12）：「一時停止でホーム行ったらステージ内の連勝ストップするくない？」。直し：js/run.js（docs/159）。折衷（統括 2026-12-12）の 2 つを確かめる。
+  //   R3 戦いの最中に出て戻る：S2 の 4 組目で相手の体幹 B＝55・体力 P＝37 にして、一時停止 →「ホーム」→ ホームの札（刻み・紅・体力の帯）→「つづきから」→ 同じ戦い・B 55・P 37・風の段が同じ。
+  //      ボス：第二形（S.phase 2）で B＝40・P＝20 にして同じ往復 → 第二形・B 40・P 20。続けて負けると、続きは消える（負けの抜け道にしない）
+  //   R4 戦いの外で出て戻る：S2 の 4 組目の相手を倒した直後（倒れ〜残心の間）に出る → 次の戦いの手前から、体幹 0、体力・風の段はそのまま
+  R3_run_fight: async (b) => { const v = {}; let pass = true;
+    { const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
+      await runReach(p, 3); await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 37; S.p.lastHit = S.gt + 999; S.e.B = 55; S.e.lastPressure = S.gt + 999; }); await Q.tick(p, 4, true);
+      const before = await runState(p), t = await runTrip(r), after = t.after;
+      await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.RIDE.combat.bot(false); window.__dft = 0; window.RIDE.bus.on('k', (e) => { if (e && e.type === 'defeat') window.__dft++; }); });
+      for (let i = 0; i < 80 && !(await p.evaluate(() => window.__dft)); i++) { await Q.tick(p, 30, false); if (await p.evaluate(() => { const S = window.RIDE.combat.sim(); return !!(S && S.rv && S.rv.wait); })) await p.evaluate(() => window.RIDE.combat.rvTouch()); }
+      const lost = await p.evaluate(() => ({ defeats: window.__dft, run: localStorage.getItem('kazekiri.run.v1') }));
+      await p.context().close();
+      const ok = !!(t.card && t.card.run && t.card.pick && t.card.hp && after && after.ei === before.ei && Math.abs(after.P - 37) < 0.6 && Math.abs(after.B - 55) < 0.6 && after.life === before.life && Math.abs(after.wind - before.wind) < 0.02 && lost.defeats > 0 && lost.run === null) && !r.errs.length;
+      v.fight = { before, card: t.card, after, lost: { defeats: lost.defeats, runLeft: lost.run !== null }, errs: r.errs.length, ok }; if (!ok) pass = false; }
+    { const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
+      const boss = await p.evaluate(() => { const F = window.RIDE.combat.FIGHTS; for (let i = 0; i < F.length; i++) if (F[i].boss) return { ei: i, set: F[i].set, phases: F[i].E.phases || 1 }; return null; });
+      await runReach(p, boss.set); await p.evaluate(() => window.RIDE.combat.bot(false));
+      for (let i = 0; i < 60 && boss.phases > 1; i++) { const st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { ph: S.phase, mode: S.mode }; }); if (st.ph >= 2 && /stalk|approach/.test(st.mode)) break; if (st.ph < 2 && /stalk|approach|attack/.test(st.mode)) await p.evaluate(() => window.RIDE.combat.sim().devKill()); await Q.tick(p, 30, false); }
+      await p.evaluate(() => { const S = window.RIDE.combat.sim(); S.p.P = 20; S.p.lastHit = S.gt + 999; S.e.B = 40; S.e.lastPressure = S.gt + 999; }); await Q.tick(p, 4, true);
+      const before = await runState(p), t = await runTrip(r), after = t.after; await p.context().close();
+      const ok = !!(boss.phases > 1 && before.phase === 2 && after && after.ei === boss.ei && after.phase === 2 && Math.abs(after.B - 40) < 0.6 && Math.abs(after.P - 20) < 0.6) && !r.errs.length;
+      v.boss = { boss, before, after, errs: r.errs.length, ok }; if (!ok) pass = false; }
+    return { pass, v, need: '戦いの最中に出て戻る：同じ戦い・体幹・ボスの形・体力・風の段が同じ／札に刻みと体力の帯／再開の後に負けたら続きは消える' }; },
+  R4_run_out: async (b) => {
     const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
-    const at = await p.evaluate(() => { const C = window.RIDE.combat, F = C.FIGHTS; let e0 = 0; while (e0 < F.length && F[e0].set !== 3) e0++; return e0; });
-    for (let i = 0; i < 400; i++) { const s = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode } : null; }); if (s && s.ei >= at && /stalk|approach/.test(s.mode)) break;
-      await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && S.devKill && !/intro|arrive/.test(S.mode)) S.devKill(); }); await Q.tick(p, 30, false); }
-    await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 37; S.p.lastHit = S.gt + 999; }); await Q.tick(p, 20, true);   // 自然の戻り（regen）で値が動かないよう、被弾の時刻を先へ
-    const before = await p.evaluate(() => { const S = window.RIDE.combat.sim(), F = window.RIDE.combat.FIGHTS; return { ei: S.ei, set: F[S.ei].set, P: +S.p.P.toFixed(1), life: !!S.lifeUsed, wind: +(+window.RIDE.wind.level).toFixed(3) }; });
-    await Q.tapSel(r, '[aria-label="一時停止"]', null); await Q.wait(p, 700); await Q.tapSel(r, '.kz-pause button', ['ホーム', 'ホームへ']); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1200);
-    const card = await p.evaluate(() => { const b = document.querySelector('.kz-home .primary'); const sm = b && b.querySelector('small.run'); return b ? { label: (b.querySelector('span') || {}).textContent, run: !!sm, ticks: sm ? sm.querySelectorAll('.ticks i.on').length : -1, pick: sm ? !!sm.querySelector('.ticks i.pick') : false, hp: sm ? !!sm.querySelector('.hp i') : false, text: sm ? sm.textContent : '' } : null; });
-    const saved = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('kazekiri.run.v1')); } catch (e) { return null; } });
-    await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await Q.waitReady(p);
-    for (let i = 0; i < 40 && SHELL && await r.page.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); i++) await Q.wait(p, 250);
-    let after = null; for (let i = 0; i < 60; i++) { const tp = await p.evaluate(() => { const C = window.RIDE.combat; const S = C.sim(), F = C.FIGHTS; return S && F ? { ei: S.ei, set: F[S.ei].set, P: +S.p.P.toFixed(1), life: !!S.lifeUsed, wind: +(+window.RIDE.wind.level).toFixed(3), resumed: window.RIDE.run ? window.RIDE.run.stat.resumed : -1, phase: window.RIDE.state.phase } : null; }).catch(() => null);
-      if (tp && tp.resumed > 0) { after = tp; break; } const card2 = await p.evaluate(() => !!document.querySelector('.kz-card')).catch(() => false); if (card2) await Q.tapSel(r, '.kz-card', null); await Q.tick(p, 10, false); await Q.wait(p, 200); }
-    // 負けの抜け道にしない：再開の後に負ける → 続きは消える（ホームは 1 戦目から）
-    await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.RIDE.combat.bot(false); window.__dft = 0; window.RIDE.bus.on('k', (e) => { if (e && e.type === 'defeat') window.__dft++; }); });
-    for (let i = 0; i < 80 && !(await p.evaluate(() => window.__dft)); i++) { await Q.tick(p, 30, false); const rv = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return !!(S && S.rv && S.rv.wait); }); if (rv) await p.evaluate(() => window.RIDE.combat.rvTouch()); }
-    const lost = await p.evaluate(() => ({ defeats: window.__dft, run: localStorage.getItem('kazekiri.run.v1') }));
-    await p.context().close();
-    const pass = !!(card && card.run && card.pick && card.hp && saved && saved.set === 3 && after && after.set === 3 && after.ei === saved.ei0 && Math.abs(after.P - before.P) < 0.6 && after.life === before.life && Math.abs(after.wind - before.wind) < 0.02 && lost.defeats > 0 && lost.run === null) && !r.errs.length;
-    return { pass, v: { before, saved: saved && { set: saved.set, ei0: saved.ei0, P: saved.P, wind: saved.wind }, card, after, lost: { defeats: lost.defeats, runLeft: lost.run !== null }, errs: r.errs.length, errsTop: r.errs.slice(0, 3) }, need: 'S2 の 4 組目で一時停止 → ホーム → つづきから：4 組目の始め・体力そのまま・風の段そのまま・札に刻みと体力の帯／再開の後に負けたら続きは消える' }; },
+    await runReach(p, 3); await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 30; S.p.lastHit = S.gt + 999; });
+    const ei = await p.evaluate(() => window.RIDE.combat.sim().ei); await p.evaluate(() => window.RIDE.combat.sim().devKill());
+    let m = null; for (let i = 0; i < 40; i++) { await Q.tick(p, 6, false); m = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { mode: S.mode, won: !!(S.fightOver && S.fightOver.won), ei: S.ei }; }); if (m.won || /falling|victory/.test(m.mode)) break; }
+    await Q.tick(p, 2, true); const before = await runState(p), t = await runTrip(r), after = t.after; await p.context().close();
+    const ap = after && after.applied;   // 戻した直後の値（再開の後は遊びが進むので、その場の値で比べる）。風は倒した組の後の段（次の戦いの手前）
+    const pass = !!(m && ap && ap.ei === ei + 1 && ap.at === 'out' && ap.B === 0 && Math.abs(ap.P - before.P) < 0.6 && after.wind >= before.wind - 0.01) && !r.errs.length;
+    return { pass, v: { exitAt: m, before, card: t.card, after, errs: r.errs.length, errsTop: r.errs.slice(0, 3) }, need: '倒した直後に出て戻る：次の戦いの手前から（体幹 0）、体力はそのまま、風は倒した組の後の段' }; },
   // K1 統括（2026-12-12）：遊びの中の風乗りの合図（金の筋、js/kazecue.js）は、予兆の光（着弾 175 ms 前の刃の閃き、fx.js）より暗いこと（docs/68 T10：予兆の光が画で一番明るい）。
   //   測り：同じステージ・同じ遊びの中で、(a) 閃きの出たコマを、閃きあり／なし（OFF.tell）で時を進めずに 4 度描き、出し消しに揃って変わる画素の輝度（tools/qa_lum.py）、(b) 合図の出たコマを、合図あり／なし（材の visible）で同じく。
   //   合図（相手がのけぞって遠い間）と閃き（相手が打つ直前）は同じコマに重ならないので、数秒違いの 2 コマで比べる。合図の 99% 点 < 閃きの 99% 点 なら PASS（tools/qa_lum.py）
