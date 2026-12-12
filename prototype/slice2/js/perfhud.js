@@ -68,7 +68,7 @@ export function makePerfHud(L, R, renderer) {
     },
   };
   const save = () => { try { A.meta = meta(); localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { /* 書けなくても続く */ } };
-  const meta = () => ({ ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110), dpr: window.devicePixelRatio, size: L.size ? L.size.join('×') : '', q: L.Q ? L.Q.name : '', auto: !!(L.auto && L.auto.on), stage: (R.stages && R.stages.n) || (R.state && R.state.stage) || 0, perf: /[?&]perf=0/.test(location.search) ? 'perf=0' : '', calls: L.info ? L.info.calls : 0, tris: L.info ? L.info.tris : 0, psc: (() => { try { return renderer.extensions.has('KHR_parallel_shader_compile') ? 1 : 0; } catch (e) { return -1; } })(), progs: progs(), kept: L.progKeep ? L.progKeep.n : -1 });
+  const meta = () => ({ ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110), dpr: window.devicePixelRatio, size: L.size ? L.size.join('×') : '', q: L.Q ? L.Q.name : '', auto: !!(L.auto && L.auto.on), stage: (R.stages && R.stages.n) || (R.state && R.state.stage) || 0, perf: ['perf=0', 'perf2=0'].filter((k) => new RegExp('[?&]' + k + '\\b').test(location.search)).join(' '), calls: L.info ? L.info.calls : 0, tris: L.info ? L.info.tris : 0, psc: (() => { try { return renderer.extensions.has('KHR_parallel_shader_compile') ? 1 : 0; } catch (e) { return -1; } })(), progs: progs(), kept: L.progKeep ? L.progKeep.n : -1 });
 
   // ── 右上の小さな波形（直近 48 コマ）。触るとまとめ ──
   const mini = document.createElement('canvas'); const MW = 52, MH = 22, dp = Math.min(3, window.devicePixelRatio || 1);
