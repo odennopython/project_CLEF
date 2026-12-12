@@ -25,11 +25,14 @@ import { makeIai } from './iai.js';
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
-import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
+import { keepPrograms } from './perf2.js';   // docs/150：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
+// 実機の測り（docs/150）：?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。既定は読み込まない
+const PHUD = (() => { try { if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
 const PERF1 = flag('perf', true);   // docs/127 P1：長いコマを潰す直し。?perf=0 で前
 
 // ── 画質の段（docs/75 §10）。?q=high|mid|low で固定、無ければ自動（高から始め、重い時だけ下げる。上げない＝docs/66 §2）──
@@ -70,6 +73,7 @@ renderer.debug.checkShaderErrors = Q.has('dev') || Q.has('glcheck');   // docs/1
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; setNativeRenderer(renderer);   // 素の見た目（native.js）の KTX2 の読み込みに使う
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
+L.progKeep = keepPrograms(THREE, renderer);   // docs/150 §3.2：相手の入れ替えで program を捨てない（?perf2=0 で前）
 // ── 落ちる直前の記録（docs/78 §44）：1 秒ごと（と読み込みの節目）に localStorage の slice.crumb へ最後の状態を書く。閉じる時（pagehide・hidden）は clean:true。次の起動で clean でなければ異常終了（L.prevCrumb.abnormal）。
 //    表示はしない。開発者モード（js/dev.js）が window.__slice.crumb()（今の値）と window.__slice.prevCrumb（前回の最後の記録＋abnormal）を読む
 L.prevCrumb = PREV; L.abnormalStart = ABN;
@@ -732,7 +736,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.speedMul = 1; R.roadSeams = OFF.seam ? null : roadSeams;
   // 1 か所の例外で画が固まらないように（docs/102）：コマの中の持ち場ごとに受け止め、残りの持ち場と描画は続ける（旧：combat・present・fx のどれかが投げると、その後の全部＝描画も飛び、毎コマ投げれば画が凍った。
   //   入口の try/catch は最後の砦として残す）。持ち場ごとに最初の 3 回と 600 回ごとだけ記録し、数は L.subErr（持ち場別は L.subErrBy）・落ちる直前の記録（crumb の errs）へ
-  const SUBE = L.subErrBy = {}; const G = (k, f) => { try { f(); } catch (e) { L.subErr = (L.subErr || 0) + 1; const c = SUBE[k] = (SUBE[k] || 0) + 1; if (c <= 3 || c % 600 === 0) { console.error('[slice] コマの「' + k + '」で例外（' + c + ' 回目）', e); if (L.crumbErr) L.crumbErr(k + ' ' + (e && e.message)); } } };
+  const SUBE = L.subErrBy = {}; const SEC = L.secMs = PHUD ? {} : null;   /* ?perfhud（docs/150）：持ち場ごとの時間を数える。既定は null＝数えない */
+  const G = (k, f) => { const t0 = SEC ? performance.now() : 0; try { f(); } catch (e) { L.subErr = (L.subErr || 0) + 1; const c = SUBE[k] = (SUBE[k] || 0) + 1; if (c <= 3 || c % 600 === 0) { console.error('[slice] コマの「' + k + '」で例外（' + c + ' 回目）', e); if (L.crumbErr) L.crumbErr(k + ' ' + (e && e.message)); } } if (SEC) SEC[k] = (SEC[k] || 0) + performance.now() - t0; };
   L.tick = (rdt, draw = true) => {
     budgetFrame();
     R.time.rdt = rdt; R.time.real += rdt; const dt = rdt * R.time.scale; R.time.dt = dt; R.time.t += dt;
@@ -886,10 +891,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   描いても見えないのに、前の遊びの道と GPU・主の糸を取り合っていた（道が遅れ、headless では殻のページが返事をしなくなった）
   const shellHeld = () => { if (!window.__kzReadySent) return false; try { const fe = window.frameElement; return !!(fe && fe.classList.contains('wait')); } catch (e) { return false; } };
   let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; if (shellHeld()) { L.heldFrames = (L.heldFrames || 0) + 1; if (!L.manual) requestAnimationFrame(loop); return; } acc += ms; n++; worst = Math.max(worst, ms);
-    L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms); L.crumbFeed(ms);
+    { const PH = L.phud, ta = PH ? performance.now() : 0; L.tick(Math.min(0.05, ms / 1000)); if (PH) PH.frame(ms, performance.now() - ta, SEC); } L.autoFeed(ms); L.crumbFeed(ms);
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
     } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) { console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); L.crumbErr('T ' + (e && e.message)); } }
     if (!L.manual) requestAnimationFrame(loop); };
+  if (PHUD) import('./perfhud.js').then((m) => { L.phud = m.makePerfHud(L, R, renderer); }).catch((e) => console.warn('[slice] perfhud を読めない', e && e.message));
   L.manual = Q.has('manual');
   if (!L.manual) requestAnimationFrame(loop);
 })().catch((e) => { document.getElementById('err').textContent += (e.stack || e) + '\n'; console.error(e); });

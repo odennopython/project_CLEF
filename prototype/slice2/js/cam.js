@@ -7,6 +7,7 @@
 // 座標：模擬 (x, z) → 乗り物の座標 (x, y, −z)。
 import * as THREE from 'three';
 import { NOON, STAGE7, U as MU0 } from './mat.js';
+import { rideOnly } from './perf2.js';   // docs/150 §3.1
 const PRUNE = !(typeof location !== 'undefined' && /[?&]perf=0\b/.test(location.search));   // docs/127：寄せの画の候補の枝切り
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180;
@@ -278,7 +279,7 @@ export function makeCam(camera, ride, o = {}) {
   C.vistaBusy = () => !!(C.vistaQ || (C.cine && C.cine.vista));
   const _vw = new THREE.Vector3();
   // 向かう先の足元（世界の位置）を模擬の座標へ（乗り物の座標 x, y, −z）。乗り物は進むので毎コマ読み直す
-  const vSim = (v) => { ride.updateMatrixWorld(); _vw.set(v.x, v.y, v.z); ride.worldToLocal(_vw); return { x: _vw.x, y: _vw.y, z: -_vw.z }; };
+  const vSim = (v) => { rideOnly(ride); _vw.set(v.x, v.y, v.z); ride.worldToLocal(_vw); return { x: _vw.x, y: _vw.y, z: -_vw.z }; };
   C.vistaShot = (S) => { const v0 = R.signs.view(); if (!v0) return null; const DUR = 1.4, h = v0.h || 24;
     let pv = null; const vel = { x: 0, z: 0 };
     const mk = (t) => { const v = R.signs.view() || v0, T = vSim(v), hv = C._h && C._h.root, Ph = hv ? { x: hv.position.x, z: -hv.position.z } : S.p;
@@ -517,7 +518,7 @@ export function makeCam(camera, ride, o = {}) {
       { const VW = TR.def && TR.def.view, sv = VW && TR.sOf ? TR.sOf(rz) : 0, inV = VW && !(window.RIDE.query && window.RIDE.query.get('s6view') === '0') && sv > VW.a - 15 && sv < VW.b + 10 && !C.cine && !(window.RIDE.state && window.RIDE.state.phase === 'duel') ? 1 : 0;   /* 戦い・決めの画の間は掛けない（台は組と組の間に通る） */   // 見晴らし台（S6、統括の案 A）：台の間は見る先を下げる＝下の町の屋根と海の水平線を画の上 1/3 へ（?viewdn= で量）
         g.vw = (g.vw || 0) + (inV - (g.vw || 0)) * (1 - Math.exp(-rdt * 1.5)); if (g.vw > 1e-3) { tmp.y -= VIEW_DN * g.vw; camera.position.y += VIEW_UP * g.vw; } }   /* 台の上から見下ろす：カメラを上げ、見る先を下げる（縁の上を越える視線を急にして、8〜15m 下の町の屋根の上面を見せる） */
       const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
-    ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
+    rideOnly(ride); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
     camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）
     // 向きの速さの最後の上限（統括 2026-12-07：最大 265°/秒 → 150 未満に）：上の上限は注視の向きにしか掛からず、その後の主人公を画の内に（1 秒に 110° まで足せる）・寄せの足し（SH）・ばねの一蹴り・乗り物の向きで、出来上がりの視線が速く回った。
     //   出来上がったカメラの向きを前のコマの向きから 1 秒に 145° までにする（カットの瞬間は除く。大きな回りはカット＝上の「切る」が受け持つ）
