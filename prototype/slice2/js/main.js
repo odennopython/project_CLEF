@@ -28,7 +28,7 @@ import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { PF2, keepPrograms, warmSpread, fastSkinSphere } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { PF2, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -761,7 +761,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     // 間（docs/68 §3.3-2・T15、docs/76 §6-5）：強い瞬間の後、世界の流れ（街の速さ）を短く落としてから戻す。入力が来たら 0.2 秒で戻す
     FE.flowT += rdt; { const t = FE.flowT, h = FE.flowH, b = FE.flowB; const u = t < h ? 0 : Math.min(1, (t - h) / b); FE.flow = FE.flowK + (1 - FE.flowK) * u * u * (3 - 2 * u); }
     travel += rdt * R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * (TRN ? TRN.flow.k : 1);   /* TRN：坂の速さと拍合わせ（docs/137 §2.5。高さの無いステージは掛けない）。弾きの止め（docs/100 §4、fx.js の HOLD）：0.05 秒は街の流れも止める＝画の全体が一瞬止まる。判定の時計（combat）は触らない */ ride.position.z = START - travel;   // 街は実時間で流れ続ける（二人だけのスローの間も。docs/77 §2.9）
-    ride.updateMatrixWorld(true);
+    topRide(ride);   // docs/127 §8.14：既定は前と同じ（乗り物の下を全部作り直す）。測りの道具が差し込む口
     // 街の区間を先へ送る
     const cz = ride.position.z + hero.root.position.z;   // 主人公の世界の z（乗り物の座標の中を前後に動く）
     if (TRN) { if (TRN.wantReset) { TRN.wantReset = false; const bd = TRN.bands[TRN.wantSet | 0] || TRN.bands[0]; TRN.reset(cz + ((bd && bd.a) || 0)); } const v = R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * TRN.flow.k; TRN.rideZ = ride.position.z; TRN.step(cz, v, rdt); TRN.flowStep(cz, rdt, R.state.phase); L.trn = TRN; }   // 板の高さ（地面・宙・着地）と次のコマの流れの倍

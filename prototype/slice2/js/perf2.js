@@ -13,6 +13,9 @@ export const rideOnly = (ride) => { const C = window.__pf2chk; if (C) { C(ride);
 //   直し：その program を使う最後の材質を dispose する時だけ、その材質を捨てずに 1 つ取っておく（program の鍵ごとに 1 つ）。次の相手の同じ材質は同じ program を使い回す。
 //   取っておく材質は何も書き換えない（捨てた後にまた描かれても、前と同じ絵になる）。絵の GPU 側は各所の texture.dispose で前と同じく手放す。抱える数は program の鍵の数まで（L.progKeep.n）。
 //   画は変わらない（同じ shader・同じ program）。?perf2=0 で前。
+// コマの頭の乗り物の作り直し（main.js）。測りの道具（tools/perf_stale.js）が window.__pf2top で差し替える
+const TOPR = /[?&]top=ride\b/.test(location.search);   // 測り用：コマの頭で乗り物の行列だけを作る（docs/127 §8.14）
+export const topRide = (ride) => { const H = window.__pf2top; if (H) { H(ride); return; } if (TOPR) ride.updateWorldMatrix(false, false); else ride.updateMatrixWorld(true); };
 export function keepPrograms(THREE, renderer) {
   if (!PF2) return null;
   const keep = new Map(), K = { n: 0, kept: keep };
