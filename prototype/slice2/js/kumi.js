@@ -81,6 +81,11 @@ export const TYPES = {
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240 }], ['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'open' }], ['topknot', { col: 0x1c1a1e, tie: 0xece6d6 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.07, w1: 0.15, len: 1.75, cuff: 0x4b5240, open: 1 }]] },
   un: { name: '吽', fac: '宮守', rank: '頭', role: ['nito', 'mufu'], kumi: 'k_un', build: [0.92, 1.1, 0.92],
     parts: [['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'closed' }], ['eboshi', { col: 0x1c1a1e, h: 0.3 }], ['hakama', { col: 0x3e4424, himo: 0xb89b5e }]] },
+  // ── S6 の主「宮守の頭」（docs/151。石段の社の衆の長）：縦に高い頭（墨の高い烏帽子）＋四角く広い裾（苔の大袖・広い袴・胡粉の大きな袖）。顔は胡粉の半面（面が宮守の印）。
+  //   得物は薙刀（体の役 naginata＝EB の薙刀の動きと得物）。第二形で羽織の層（outer：大きな袖）を脱ぎ、身軽になって段の下へ落ちる
+  kashira: { name: '宮守の頭', fac: '宮守', rank: '主', role: ['naginata', 'teisoku'], kumi: 'k_kashira', build: [1.16, 1.14, 1.1], hair: [[0.02, 0.02, 0.025], [0.15, 0.14, 0.15]],
+    parts: [['dou', { col: 0xece6d6, eri: 0x2a2830, bust: 1 }], ['eboshi', { col: 0x24222a, h: 0.4 }], ['halfMask', { col: 0xe2d9c2, hi: 0.03 }], ['osode', { col: 0x4a5228, lace: 0xece6d6 }],
+      ['hakama', { col: 0x3e4424, himo: 0xece6d6, seg: 16 }], ['sodeBox', { col: 0xd6ceb8, w0: 0.07, w1: 0.145, len: 1.8, cuff: 0x4a5228, open: 1, outer: 1 }]] },
   // ── 影（色を抜かれた：主人公の暗部の明るさまで沈める）──
   nukegara: { name: '抜け殻', fac: '影', rank: '下', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9], skin: [0.62, 0.62, 0.68],
     parts: [['faceCloth', { col: 0x3c3f4a }]] },

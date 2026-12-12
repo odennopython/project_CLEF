@@ -188,12 +188,13 @@ if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bu
   const T = R.terrain, D = [140, 120, 100, 82, 66, 52, 40, 30, 21, 13, 8];
   const FOGK = R.query.has('s6fog') ? +R.query.get('s6fog') : 0.2, SUNK = R.query.has('s6sun') ? +R.query.get('s6sun') : 0.62;
   let tgt = D[0], d = D[0], sEdge = null, boss = 0, kT = 0, kS = 0; const SETK = R.query.get('s6set') !== '0';
-  R.bus.on('duel:start', (e) => { if (!e) return; const k = Math.max(0, Math.min(10, e.set | 0)); tgt = D[k]; kT = k / 10; boss = k === 10 ? 1 : 0; if (e.restart || k === 0) { d = tgt; sEdge = null; kS = kT; } });
-  R.bus.on('set:clear', (e) => { if (e && e.boss) { tgt = -80; kT = 1.15; } });   // ボスの後：影が主人公を越えて前へ（前の海辺はまだ日向＝S2 の西日へ）
+  R.bus.on('duel:start', (e) => { if (!e) return; fin = 0; const k = Math.max(0, Math.min(10, e.set | 0)); tgt = D[k]; kT = k / 10; boss = k === 10 ? 1 : 0; if (e.restart || k === 0) { d = tgt; sEdge = null; kS = kT; } });
+  let fin = 0; R.bus.on('set:clear', (e) => { if (e && e.boss) { tgt = -80; kT = 1.15; fin = 1; } });   // 締め（docs/151）：主の後、光の縁は道の終わりの商店街の手前まで退き、その屋根と海だけが西日に残る   // ボスの後：影が主人公を越えて前へ（前の海辺はまだ日向＝S2 の西日へ）
   T.shadeSet = (k) => { tgt = d = D[Math.max(0, Math.min(10, k))]; kT = kS = Math.max(0, Math.min(10, k)) / 10; sEdge = null; };   // 測りの道具だけが使う
   T.light = (ENV, dt) => { const sH = T.sOf(R.roll ? R.roll.z : T.zs);
     if (boss) tgt = Math.max(-6, tgt - dt * 1.2);   // ボス戦の間、縁は少しずつ詰め、最後に足元を越える
     d += (tgt - d) * (1 - Math.exp(-dt / 6)); const want = sH - d; sEdge = sEdge == null ? want : Math.max(sEdge, sEdge + (want - sEdge) * (1 - Math.exp(-dt / 2)));   // 縁は前へだけ進む
+    if (fin && T.total) sEdge = Math.max(sEdge, sEdge + (T.total - 60 - sEdge) * (1 - Math.exp(-dt / 2.5)));   // 締め：縁を道の終わりの 60m 手前へ（約 5 秒で）
     T.uniforms.uShadeH.value = T.zs - sEdge;
     U.uFogDen.value *= FOGK;   // 山の手からの見晴らし：靄を薄く（下の町と海が読めるように）
     U.uSunCol.value.multiplyScalar(SUNK); ENV.sunCol.multiplyScalar(SUNK);
