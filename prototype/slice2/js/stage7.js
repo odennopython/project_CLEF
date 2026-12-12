@@ -25,6 +25,7 @@ const S7 = R.s7 = { set: 0, night: 0.99, moon: 1, moonTo: 1, rain: 0, dist: 300,
 const NIGHT = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];   // AR7（docs/148 §4）：夕の階調（10 倍明るい）の名残は霞を灰紫に濁らせたので混ぜない。地平の暖みは s7Night の町の灯の帯で出す   // 夕の階調は値が 10 倍明るいので、わずかに残すだけ（地平の名残）
 const COVER = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0];   // 段 3「雲が月にかかり、また外れる」・段 7（docs/137 ST7 §6）
 const DIST = [300, 285, 270, 255, 238, 220, 200, 182, 165, 150, 135, 130];
+const WARMF = new URLSearchParams(location.search).get('warm7') !== '0';   // AR7（docs/148 §7）：暖の面（路地の障子・一列目の家の大きな障子）
 const RIB7 = new URLSearchParams(location.search).get('ribs7') !== 'geo';   // AR7（docs/148 §6）：遊ぶ面の丸瓦は塗りで 0.20m ごと（?ribs7=geo で前の立体の 0.4m）
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, vary = (c, k) => c.map((v) => v * k), Q = R.query || new URLSearchParams(location.search);
 
@@ -211,7 +212,7 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period, CELL, uvc, card
     // 障子の灯：格子（縦の桟 3〜4 本・横の桟 1 本、暗い木）を前に入れ、発光を 1.5 に（統括の判定 2026-12-11：上から見ると白く飛んだ四角で何か分からなかった）。shoji(x0, y0, x1, y1, z, em, 下の灯の溜まり)
     const shoji = (x0, y0, x1, y1, z, em) => { box(x0, y0, z, x1, y1, z + 0.04, WIN, em); const nv = Math.max(2, Math.round((x1 - x0) / 0.24)); for (let k = 1; k < nv; k++) { const xk = x0 + (x1 - x0) * k / nv; box(xk - 0.016, y0, z + 0.04, xk + 0.016, y1, z + 0.07, WOOD2); }
       box(x0, (y0 + y1) / 2 - 0.016, z + 0.04, x1, (y0 + y1) / 2 + 0.016, z + 0.07, WOOD2); box(x0 - 0.04, y0 - 0.04, z + 0.04, x1 + 0.04, y0, z + 0.08, WOOD2); box(x0 - 0.04, y1, z + 0.04, x1 + 0.04, y1 + 0.04, z + 0.08, WOOD2); stat.windows++; };
-    for (let x = -5.6 + r() * 0.4; x < 5.3; x += 1.25 + r() * 0.6) if (r() < 0.8) { const y0 = -1.6 - r() * 0.25; shoji(x, y0, x + 0.85 + r() * 0.35, y0 + 0.62, zf, 1.1); }   // 軒から 1.6m 下へ・灯 1.1（SP の指摘 2026-12-11：遊ぶカメラの高さでは、二階の障子の帯が主人公の胸の後ろに横一列に重なり、暗い着物が溶けて隠れて見えた）   // 二階の障子（軒のすぐ下。上から覗くと見える高さ）
+    for (let x = -5.6 + r() * 0.4; x < 5.3; x += 1.25 + r() * 0.6) if (r() < (WARMF ? 0.95 : 0.8)) { const y0 = -1.6 - r() * 0.25 - (WARMF ? 0.35 : 0); shoji(x, y0, x + 0.85 + r() * 0.35, y0 + (WARMF ? 1.0 : 0.62), zf, WARMF ? 1.7 : 1.1); }   /* AR7（docs/148 §7）：路地の奥の障子を大きく明るく＝灯の溝が面として読める（?warm7=0 で前） */   // 軒から 1.6m 下へ・灯 1.1（SP の指摘 2026-12-11：遊ぶカメラの高さでは、二階の障子の帯が主人公の胸の後ろに横一列に重なり、暗い着物が溶けて隠れて見えた）   // 二階の障子（軒のすぐ下。上から覗くと見える高さ）
     B.p.quad(P(-XR, -0.42, zf + 0.05), P(XR, -0.42, zf + 0.05), P(XR, -0.3, zf + 0.05), P(-XR, -0.3, zf + 0.05), GL, [0.9, 0.55, 0.30], 0.3);   // 軒裏に映る灯（谷の橙の線）
     for (let x = -5 + r(); x < 5; x += 2.6 + r()) if (r() < 0.6) { shoji(x, YG + 1.0, x + 1.2, YG + 2.4, zf, 1.6);
       quad([x - 0.4, YG + 0.02, zf + 1.6], [x + 1.6, YG + 0.02, zf + 1.6], [x + 1.6, YG + 0.02, zf + 0.05], [x - 0.4, YG + 0.02, zf + 0.05], [0.42, 0.27, 0.15], 0.6); }   // 窓の下の地面に漏れた灯の溜まり（路地の底が見える）
@@ -262,6 +263,8 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period, CELL, uvc, card
         if (LITE) boxF(xa, ridge - 0.05, zc - 0.15, xb, ridge + 0.14, zc + 0.15, ['py', 'pz'], vary(RIDGE, k)); else box(xa, ridge - 0.05, zc - 0.15, xb, ridge + 0.14, zc + 0.15, vary(RIDGE, k)); }
       // 窓の灯（道の側の壁。近い列ほど多い）
       if (r() < 0.45 - far * 0.25) { const xw = s > 0 ? x - d / 2 + 0.28 : x + d / 2 - 0.28, yw = eave - 1.6 - r() * 2.5; if (LITE) boxF(xw - 0.04, yw, zc - 0.5, xw + 0.04, yw + 0.9, zc + 0.5, [near], WINR, 2.0, ROOMUV); else box(xw - 0.04, yw, zc - 0.5, xw + 0.04, yw + 0.9, zc + 0.5, WIN, 2.0); stat.windows++; }
+      if (WARMF && ci === 0 && r() < 0.6) { const zw = zc + w / 2 - 0.25, xw = x + (r() - 0.5) * d * 0.2, hw = Math.min(d * 0.38, 2.4); boxF(xw - hw, eave - 1.75, zw - 0.04, xw + hw, eave - 0.35, zw + 0.03, ['pz'], WINR, 2.2, ROOMUV);   // AR7：一列目の家の道を向く壁に大きな灯った障子（低い屋根の窓の灯が面で読める）
+        for (let k = 1; k < 6; k++) boxF(xw - hw + 2 * hw * k / 6 - 0.025, eave - 1.75, zw + 0.03, xw - hw + 2 * hw * k / 6 + 0.025, eave - 0.35, zw + 0.06, ['pz'], WOOD2); stat.bigWin7 = (stat.bigWin7 || 0) + 1; }
       if (r() < 0.5 - far * 0.2) { const zw = zc + w / 2 - 0.26, yw = eave - 1.3 - r() * 2.0, xw = x + (r() - 0.5) * d * 0.4; if (LITE) boxF(xw - 0.55, yw, zw - 0.04, xw + 0.55, yw + 0.85, zw + 0.03, ['pz'], WINR, 2.0, ROOMUV); else box(xw - 0.55, yw, zw - 0.04, xw + 0.55, yw + 0.85, zw + 0.03, WIN, 2.0); stat.windows++; }   // 手前（+z）の壁の障子の灯：道から見える
       }); stat.houses++; z -= w + 0.4 + r() * 1.5; } });
 
@@ -286,7 +289,8 @@ function attachStage7(root, mats, WH, GL) {
     push([cx + hw + o, ye, cz - hd - o], [cx - hw - o, ye, cz - hd - o], [cx - rw, yr, cz], [cx + rw, yr, cz], col.map((v) => v * 0.8));
     push([cx - hw - o, ye, cz - hd - o], [cx - hw - o, ye, cz + hd + o], [cx - rw, yr, cz], [cx - rw, yr, cz], col.map((v) => v * 0.7));
     push([cx + hw + o, ye, cz + hd + o], [cx + hw + o, ye, cz - hd - o], [cx + rw, yr, cz], [cx + rw, yr, cz], col.map((v) => v * 0.9)); };
-  const SIL = [0.06, 0.065, 0.085], SIL2 = [0.09, 0.095, 0.12], ROOFC = [0.14, 0.15, 0.19];
+  const HK = Q.get('hill7') === '0' ? 1 : 1.7;   // AR7（docs/148 §7）：丘の町の稜線を一段明るい板に（中景と遠景を分ける。?hill7=0 で前）
+  const SIL = [0.06, 0.065, 0.085].map((v) => v * HK), SIL2 = [0.09, 0.095, 0.12].map((v) => v * HK), ROOFC = [0.14, 0.15, 0.19].map((v) => v * HK);
   // 丘：前（z＝0）から奥へ上る斜面。家並みの段（遠いほど高い）
   push([-260, -12, 0], [260, -12, 0], [260, 20, -140], [-260, 20, -140], [0.022, 0.024, 0.034]);
   // 丘を上る家並み：段々に（行ごとに高く）、屋根は月の側が少し明るい。窓の灯は手前の壁に、まばらに。寺の森は暗い塊

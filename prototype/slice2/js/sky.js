@@ -353,10 +353,10 @@ export function makeDome() {
           vec3 ax = normalize(cross(md, vec3(0.0, 1.0, 0.0))), ay = cross(ax, md); vec2 q = vec2(dot(d, ax), dot(d, ay)) / R7;
           float disc = 1.0 - smoothstep(0.96, 1.0, length(q)), limb = sqrt(max(0.0, 1.0 - dot(q, q)));
           float mare = NZ(q * 0.22 + 0.17).r * 0.6 + NZ(q * 0.5 + 0.61).g * 0.4;
-          vec3 mcol = vec3(1.7, 1.68, 1.52) * (0.72 + 0.28 * limb) * (1.0 - 0.32 * smoothstep(0.45, 0.7, mare));
+          vec3 mcol = vec3(1.85, 1.82, 1.62) * (0.72 + 0.28 * limb) * (1.0 - 0.32 * smoothstep(0.45, 0.7, mare));
           float mv = (0.12 + 0.88 * uS7.x) * (1.0 - 0.7 * uS7.z);   // 雲が月にかかる（x）・雨の前（z）：月は薄雲の奥へ沈む
           c = mix(c, mcol * mv + vec3(0.03, 0.035, 0.05) * (1.0 - mv), disc);
-          c += (vec3(0.30, 0.34, 0.48) * exp(-ang / 0.09) * 0.55 + vec3(0.55, 0.60, 0.75) * exp(-max(ang - R7, 0.0) / 0.012) * 0.35) * (1.0 - disc) * mv; }   // 暈：広い淡い光と、縁のすぐ外の明るい輪
+          c += (vec3(0.30, 0.34, 0.48) * exp(-ang / 0.09) * 0.75 + vec3(0.22, 0.27, 0.40) * exp(-ang / 0.30) * 0.30 + vec3(0.60, 0.65, 0.80) * exp(-max(ang - R7, 0.0) / 0.010) * 0.30) * (1.0 - disc) * mv; }   // AR7（docs/148 §7）：暈を一段強く（光の源が読めるように）   // 暈：広い淡い光と、縁のすぐ外の明るい輪
 #endif
         float a = atan(d.x, -d.z) / 6.2831853 + 0.5; float v = sqrt(asin(clamp(d.y, 0.0, 1.0)) / 1.5707963);
         // 光の筋：太陽から扇に広がる薄い光（雲の隙間から漏れる光の代わり。空の上で弱く）
@@ -392,9 +392,15 @@ export function makeDome() {
         else h = cloudLayer(d, uTime);
 #ifdef STAGE7
         h *= 0.7;   // ステージ7：雲は切れ切れ（月と星の抜けを残す）
+        // AR7（docs/148 §7、統括「月を雲の切れ間に」）：月のまわり（約 2〜7°）は雲を薄くして円盤と暈を見せる。組の間に雲がかかる時（uS7.x が下がる）は切れ間も閉じる
+        float s7gap = mix(1.0, smoothstep(0.035, 0.13, acos(clamp(dot(d, uSunDir), -1.0, 1.0))), 0.9 * uS7.x); h *= s7gap;
 #endif
         c = c * (1.0 - h.a) + CLOUD3(h.rgb);
-        vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v)); c = c * (1.0 - b.a) + CLOUD3(b.rgb * b.rgb * 6.0);
+        vec4 b = texture2D(uSkyTex, vec2(a + uTime * 0.00025, v));
+#ifdef STAGE7
+        b *= s7gap;
+#endif
+        c = c * (1.0 - b.a) + CLOUD3(b.rgb * b.rgb * 6.0);
 #ifdef STAGE3
         { // 一番星（ステージ3、docs/89 S-1）：宵が進むと、日の沈んだ方角の少し横・上に一つだけ灯る。HDR の点＋細い十字（ブルームが拾う）
           vec3 sd = normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + vec3(uSunDir.z, 0.0, -uSunDir.x) * 0.30); vec3 sp1 = normalize(sd * 0.975 + vec3(0.0, 0.215, 0.0));

@@ -447,7 +447,7 @@ vec3 s7Lamp(vec3 p, vec3 n){
     o += vec3(1.0, 0.58, 0.26) * 0.9 * bump * max(dot(n.xy, d * inversesqrt(l2)) * 0.7 + 0.3, 0.0) / (1.0 + l2 * l2 * 0.08); }   // 届きは 3m ほど（道の真ん中を暖めない＝暗い瓦に暖の霞を掛けない）
   // 路地から立ち上る灯（下の障子と路地の提灯）：路地の縁の瓦と軒が暖かく染まる＝道を横切る暖の帯（月の銀の寒と対。S1 の家の影の帯の役）
   if (p.y > -1.2) for (int i = 0; i < 12; i++) { float c = uS7Cut[i]; if (c > 1e4) continue; float dd = abs(zs - c) - 1.35;
-    if (dd > -0.3 && dd < 2.5) o += vec3(1.0, 0.48, 0.18) * 1.5 * exp(-max(dd, 0.0) * 2.6) * (0.15 + 0.85 * max(n.y, 0.0)) * (1.0 - smoothstep(6.0, 9.0, abs(p.x))); }
+    if (dd > -0.3 && dd < 5.0) o += vec3(1.0, 0.48, 0.18) * (1.5 * exp(-max(dd, 0.0) * 2.6) + 1.1 * exp(-max(dd, 0.0) * 0.55) * smoothstep(1.8, 4.8, abs(p.x))) * (0.15 + 0.85 * max(n.y, 0.0)) * (1.0 - smoothstep(6.0, 9.0, abs(p.x))); }
   return o * fade * uS7K.y; }
 #endif
 #ifdef NIGHT
