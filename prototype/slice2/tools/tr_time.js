@@ -58,15 +58,16 @@ const SAVE_0 = `if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem
     await ff(600); await p.evaluate(() => window.RIDE.meta && window.RIDE.meta.resultSkip && window.RIDE.meta.resultSkip()); await pg.waitForTimeout(1500);
   }
   if (C === 'lose_retry' || C === 'lose_home') { await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; const S = window.RIDE.combat.sim(); if (S) S.lifeLeft = () => 0; }); let ph = ''; for (let t = 0; t < 140 && ph !== 'over'; t++) ph = await ff(16); for (let i = 0; i < 12; i++) { await ff(30); } await pg.waitForTimeout(1200);
-    await p.evaluate(() => { const el = document.querySelector('#ui .res'); if (el && el._skip) el._skip(); }); await ff(200); await pg.waitForTimeout(1000); }
+    await p.evaluate(() => { const el = document.querySelector('#ui .res'); if (el && el._skip) el._skip(); }); await ff(200); await pg.waitForTimeout(+(process.env.LOSEWAIT || 15000)); }   // 人は記録の一枚を読む間（遊びの 3.5 秒より長い）に、戻り先の相手が後ろでできる。headless は作るのが遅いので、実時間で待ってから押す
   if (C === 'select_play' || C === 'select_same') { await clickSel(rectOf, ['.kz-home .ent', 'ステージ']); await waitFor(() => !!document.querySelector('.kz-map.in, .kz-sel.in'), 20000); await pg.waitForTimeout(1500);
     const want = C === 'select_same' ? null : '1';   // 保存はステージ 1 クリア済み＝ホームの景はステージ 2。別のステージ＝1
     if (want) { await clickSel(rectOf, [`.kz-map .bd[data-k="${want}"]`]); await pg.waitForTimeout(1500); } }
   if (C === 'forge') { /* ホームのまま */ }
+  await p.evaluate(() => Promise.race([Promise.resolve(window.__slice && window.__slice.enemyP), new Promise((r) => setTimeout(r, 60000))])).catch(() => {});   // 起動の後に作る最初の相手（docs/121 A-17）ができてから押す（人はホームを見ている間に済む）
   // ふだんのコマの間（押す前の 1.5 秒の rAF の間の中央値）。headless は描画も CPU なので、反応の秒はこれより短くならない
   const frameMs = await pg.evaluate(() => new Promise((res) => { const a = []; let l = 0; const f = (t) => { if (l) a.push(t - l); l = t; if (a.length < 400 && (a.reduce((x, y) => x + y, 0) < 1500)) requestAnimationFrame(f); else { a.sort((x, y) => x - y); res(Math.round(a[a.length >> 1] || 0)); } }; requestAnimationFrame(f); }));
   // ── 押す ──
-  const target = { clear_home: ['.acts .go.home', null], clear_next: ['.acts .go.main', null], home_select: ['.kz-home .ent', 'ステージ'], select_play: ['.kz-map .go, .kz-sel .go', null], select_same: ['.kz-map .go, .kz-sel .go', null], lose_retry: ['#ui button, [data-kind] button', 'もう一度'], lose_home: ['.kz-exit, #ui button, [data-kind] button', 'ホーム'], forge: ['.kz-home .ent', '鍛冶'] }[C];
+  const target = { clear_home: ['.acts .go.home', null], clear_next: ['.acts .go', '次のステージ'], home_select: ['.kz-home .ent', 'ステージ'], select_play: ['.kz-map .go, .kz-sel .go', null], select_same: ['.kz-map .go, .kz-sel .go', null], lose_retry: ['#ui button, [data-kind] button', 'もう一度'], lose_home: ['.kz-exit, #ui button, [data-kind] button', 'ホーム'], forge: ['.kz-home .ent', '鍛冶'] }[C];
   const want = { clear_home: 'home', clear_next: 'card', home_select: 'select', select_play: 'card', select_same: 'play', lose_retry: 'play', lose_home: 'home', forge: 'forge' }[C];
   await pg.evaluate((w) => { for (const k of ['tr.press', 'tr.react', 'tr.touch', 'tr.settle', 'tr.gp', 'tr.gt']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', w); }, want);
   if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
