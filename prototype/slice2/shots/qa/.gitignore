@@ -1,4 +1,6 @@
-# QA の通しと再発止めの生の画（docs/154。判定に使う画は docs/shots/qa/ に縮めて置く）
+# QA の通しと再発止めの生の画と結果の JSON（docs/154。回すたびに書き換わるので追跡しない。要点は docs/154 の表、判定に使う画は docs/shots/qa/ に縮めて置く）
 *.png
 plain/
 shell/
+regress_*.json
+sweep_*.json

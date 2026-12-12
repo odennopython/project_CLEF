@@ -45,7 +45,7 @@
 
 ## 3. 再発止めの道具（tools/qa_regress.js）と、今の main の結果
 
-`node tools/qa_regress.js`（殻なし）と `KZ_SHELL=1 node tools/qa_regress.js`（殻あり）。1 件 1 行で PASS／FAIL と数。FAIL があれば終了の値 1。名を渡すとその件だけ（例：`node tools/qa_regress.js O2,Q1`）。数の全部は `shots/qa/regress_<plain|shell>.json`、FAIL の画は `shots/qa/regress_*.png`。
+`node tools/qa_regress.js`（殻なし）と `KZ_SHELL=1 node tools/qa_regress.js`（殻あり）。1 件 1 行で PASS／FAIL と数。FAIL があれば終了の値 1。名を渡すとその件だけ（例：`node tools/qa_regress.js O2,Q1`）。数の全部は `shots/qa/regress_<plain|shell>.json`（git では追跡しない。要点はこの文書の表へ）、FAIL の画は `shots/qa/regress_*.png`。
 
 | 件 | 確かめ方 | 合格の線 |
 |---|---|---|
