@@ -52,8 +52,9 @@ const CHECKS = {
     const v = await p.evaluate(() => { const O = window.__slice.cam.occ; if (!O || !O.seg) return { none: 1 }; if (!O.ok && O.build) O.build(window.__slice.world); const t = (L) => { const t0 = performance.now(); O.seg(0, 900, 0, 0, 900, L, 0, 0.5); return +(performance.now() - t0).toFixed(1); }; t(10); return { ok: O.ok, ms1k: t(1e3), ms10Mm: t(1e7) }; });   // 街の上 900 m（何にも当たらない＝最後まで回る）
     await p.context().close(); return { pass: !v.none && v.ms10Mm < 100 && v.ms10Mm < Math.max(1, v.ms1k) * 10, v, need: '1 万 km の線分が 100 ms 未満・1 km の 10 倍未満' }; },
   // Q1b QA（2 巡目）：被害は普通の値のまま、指を下へ引いたまま（後ろへ滑り続ける＝bot runner）にすると、主人公と相手の間が約 75 m の所でカメラが跳んで発散する（S2・種 11 で y −62 → −386）。
-  //   測り：?stage=2&seed=11、bot human で 600 コマの後 runner で 40 秒。0.5 秒ごとのカメラと主人公の間と |カメラの y|。間 ≤ 40 m かつ |y| ≤ 30 なら PASS（CM が直す）
-  Q1b_cam_runaway: async (b) => { const r = await Q.openQA(b, 'stage=2&autostart&seed=11&q=low', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600);
+  //   ?gap=0 で一騎討ちの間の上限（Q6、DJ）を外して回す（上限があると主人公が 18 m より離れず、カメラの壊れが隠れる。この件はカメラ自身を見張る）。
+  //   測り：?stage=2&seed=11&gap=0、bot human で 600 コマの後 runner で 40 秒。0.5 秒ごとのカメラと主人公の間と |カメラの y|。間 ≤ 40 m かつ |y| ≤ 30 なら PASS（CM が直す）
+  Q1b_cam_runaway: async (b) => { const r = await Q.openQA(b, 'stage=2&autostart&seed=11&q=low&gap=0', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600);
     await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); await Q.tick(p, 600, false); await p.evaluate(() => window.RIDE.combat.bot(true, 'runner'));
     let worst = { d: 0, y: 0 }, at = null;
     for (let i = 0; i < 80; i++) { await Q.tick(p, 30, false); const c = await p.evaluate(() => { const L = window.__slice, c = L.camera.position, hp = L.hero.root.getWorldPosition(new L.THREE.Vector3()), S = L.R.combat.sim(); return { d: c.distanceTo(hp), y: c.y, gap: S ? Math.hypot(S.e.x - S.p.x, S.e.z - S.p.z) : 0 }; });
