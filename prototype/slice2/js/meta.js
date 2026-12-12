@@ -58,12 +58,13 @@
     r.spent = o.spent && typeof o.spent === 'object' && typeof o.spent.m === 'string' ? { m: o.spent.m.slice(0, 7), yen: int(o.spent.yen, 0, 1e9) } : { m: '', yen: 0 };
     for (const f of ['first', 'ms']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (/^[0-9]{1,3}$/.test(k) && o[f][k]) r[f][k] = 1;
     return r; };
-  const read = () => { if (Q.has('fresh')) return fresh(); let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
+  const read = () => { if (Q.has('fresh')) return fresh(); if (window.KZKEEP) { const o = window.KZKEEP.read(KEY, isObj); return o ? fill(o) : fresh(); }   // 読めない時は最後に読めた控えから（savekeep.js、docs/155）。古い版も読める欄だけ読む（下と同じ）
+    let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
     if (!raw) return fresh(); let o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
     if (!isObj(o)) { try { localStorage.setItem(KEY + '.bad', String(raw).slice(0, 4000)); } catch (e) { /* 写しを残せなくても読み直す */ } return fresh(); }   // 壊れた保存：写しを残して、最初から
     return fill(o); };   // 古い版（v が無い・違う）も、読める欄だけ読む
   const P = read(); let saveOk = null;
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
+  const write = () => { try { const js = JSON.stringify(P); if (window.KZKEEP) window.KZKEEP.write(KEY, js); else localStorage.setItem(KEY, js); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
 
   // ───────────────────────── 口 ─────────────────────────
   const M = R.meta = {};

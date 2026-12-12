@@ -119,11 +119,13 @@
     r.pulls = num(o.pulls, 1e7); for (const k of ['cK', 'cJ']) r[k] = num(o[k], 1e7); for (const k of ['tK', 'tJ']) r[k] = num(o[k], 999); r.seen = num(o.seen, 1);
     if (Array.isArray(o.log)) r.log = o.log.filter((x) => typeof x === 'string' && BY[x]).slice(-60);
     return r; };
-  const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (isObj(o) && o.v === 1) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
+  const okS = (o) => isObj(o) && o.v === 1;
+  const read = () => { if (Q.has('fresh')) return fresh(); if (window.KZKEEP) { const o = window.KZKEEP.read(KEY, okS); return o ? fill(o) : fresh(); }   // 読めない時は最後に読めた控えから（savekeep.js、docs/155）
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (okS(o)) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
   const P = read();
   { const t = Q.get('swtry'); if (t && BY[t] && Q.get('nosave') === '1') { if (!P.own[t]) P.own[t] = { n: 1, togi: 0, at: 0 }; P.eq = t; } }   // 測る用：?swtry=<刀>&nosave=1 で、その刀を持って始める（保存しない。docs/126 §8）
   const TRY = (() => { const t = Q.get('sword'); if (!t || !BY[t]) return null; const r = { id: t, eq: P.eq, had: !!P.own[t] }; if (!r.had) P.own[t] = { n: 1, togi: 0, at: 0 }; P.eq = t; return r; })();   // 試し：?sword=<刀の id>（例 ?sword=yata）でその刀を装備して始める。保存には前の装備のまま書く（保存を汚さない）
-  const save = () => { if (Q.get('nosave') === '1') return true; try { let js; if (TRY) { const eq = P.eq, own = P.own[TRY.id]; if (eq === TRY.id) P.eq = TRY.eq; if (!TRY.had) delete P.own[TRY.id]; js = JSON.stringify(P); P.eq = eq; if (own) P.own[TRY.id] = own; } else js = JSON.stringify(P); localStorage.setItem(KEY, js); return true; } catch (e) { return false; } };
+  const save = () => { if (Q.get('nosave') === '1') return true; try { let js; if (TRY) { const eq = P.eq, own = P.own[TRY.id]; if (eq === TRY.id) P.eq = TRY.eq; if (!TRY.had) delete P.own[TRY.id]; js = JSON.stringify(P); P.eq = eq; if (own) P.own[TRY.id] = own; } else js = JSON.stringify(P); if (window.KZKEEP) window.KZKEEP.write(KEY, js); else localStorage.setItem(KEY, js); return true; } catch (e) { return false; } };
 
   // ───────────────────────── 威力とアビリティ（combat.js が毎回読む。装備を変えた時だけ作り直す） ─────────────────────────
   //   ＋100 でも 1 段上の刀の基の威力に届かない（段の一番強い刀×1.025 ＜ 次の段の一番弱い刀）。強さの大半は刀の基の威力とアビリティ。アビリティは研ぎで変わらない（§8 S-7）
