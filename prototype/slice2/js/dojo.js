@@ -358,7 +358,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); requestAnimationFrame(tryTick); };
   // 木人が起き直る時（一閃・崩し切りの後）：主人公の前（道の先）4.2m に立て直し、主人公の残心（一閃の 2.9 秒）を解く。絵の側は present.js の 'dojo:reset'
   R.bus.on('dojo:reset', () => { const S = C() && C().sim && C().sim(); if (!S) return; const P = S.p, E = S.e;
-    E.x = P.x; E.z = P.z + 4.2;   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
+    E.tw = null; E.path = null; E.x = P.x; E.z = P.z + 4.2;   /* 起き直る前から続く木人の滑り（tween）を捨てる：残ると次のコマで位置を上書きし、木人が主人公の後ろへ戻って横から回り込んだ（docs/154 O1 の揺れ、docs/149 §14） */   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
   R.bus.on('duel:start', () => { if (!D.el) boot(); else { const Lv = C().live; if (Lv) Lv.bot = mode === 'watch' ? makeDemo() : null; } });   // 戦いが始め直されると combat.js が bot を外すので、掛け直す
   window.addEventListener('load', () => setTimeout(boot, 300));
   // 技をその場で替える（一覧の「見本」「試す」から。読み直さない）：見出し・印・木人を置き直し、URL も替える（読み直した時に同じ技）
