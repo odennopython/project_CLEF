@@ -116,9 +116,9 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
 @keyframes kzWr{0%{transform:scale(1.9);opacity:0}100%{transform:scale(1);opacity:1}}
 #kzDojo .dj-wr.tip::before{left:-30px;top:-30px;width:60px;height:60px;border-width:3px}
 #kzDojo .dj-ok{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
-#kzDojo .dj-ok::before{content:'';position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;box-sizing:border-box;border:4px solid rgba(var(--gold-rgb),1);box-shadow:0 0 22px rgba(var(--gold-rgb),.8);opacity:0}
-#kzDojo .dj-ok.on::before{animation:kzOk .7s cubic-bezier(.2,.7,.3,1)}
-@keyframes kzOk{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.1);opacity:0}}
+#kzDojo .dj-ok::before{content:'';position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;box-sizing:border-box;border:6px solid rgba(var(--gold-rgb),1);box-shadow:0 0 22px rgba(var(--gold-rgb),.8);opacity:0}
+#kzDojo .dj-ok.on::before{animation:kzOk 1s cubic-bezier(.2,.7,.3,1)}
+@keyframes kzOk{0%{transform:scale(.5);opacity:1}55%{opacity:1}100%{transform:scale(2.2);opacity:0}}
 #kzDojo .dj-marks.miss i:not(.on){animation:kzMiss .5s ease-out}
 @keyframes kzMiss{0%,100%{transform:none}30%{transform:translateX(-3px);border-color:rgba(var(--paper-rgb),.25)}60%{transform:translateX(3px)}}
 #kzDojo .dj-far{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;opacity:0;transition:opacity .2s}
@@ -309,7 +309,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     if (!TIP) { const a = m.geometry.attributes.position; let best = -1; TIP = new V3(); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), d = x * x + y * y + z * z; if (d > best) { best = d; TIP.set(x, y, z); } } }
     m.updateMatrixWorld(true); return m.localToWorld(TIP.clone()); };
   const BLADE = { hajiki: 1, ippaku: 1, kuzushi: 1 };
-  function okBurst() { if (!D.ok) return; const L = window.__slice, e = foe(), V3 = L && L.THREE && L.THREE.Vector3; if (!e || !V3) return; const p = scr(e.chest ? e.chest(new V3()) : e.root.getWorldPosition(new V3()).setY(1.2)); if (!p) return;
+  function okBurst() { if (!D.ok) return; const L = window.__slice, e = foe(), V3 = L && L.THREE && L.THREE.Vector3; if (!e || !V3) return; const w = e.root.getWorldPosition(new V3()); w.y += 1.15; const p = scr(w); if (!p) return;   // 木人の胴（見えない人の型の胸ではなく、木人の根から 1.15m）
     D.ok.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; D.ok.classList.remove('on'); void D.ok.offsetWidth; D.ok.classList.add('on'); }
   function missMark() { const m = D.el && D.el.querySelector('.dj-marks'); if (!m) return; m.classList.remove('miss'); void m.offsetWidth; m.classList.add('miss'); }
   function worldTick() { if (!D.el) return; const L = window.__slice, S = C() && C().sim && C().sim(), e = foe(), V3 = L && L.THREE && L.THREE.Vector3; if (!S || !e || !V3 || !L.hero) return;
