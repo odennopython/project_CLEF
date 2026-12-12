@@ -58,9 +58,10 @@
 
   // ── 押した手応え：pointerdown で少し沈み、離して決まる。iOS の :active に頼らない ──
   const press = (el, fn, o = {}) => { el.classList.add('press');
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.disabled) return; el.classList.add('down'); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); el._pd = performance.now(); if (el.disabled) return; el.classList.add('down'); });
     const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
+    // 二重の触れを受けない（docs/154 O2）：触れの始まりがこの釦でない click（前の画面を pointerdown で閉じた同じ触れが、下から出た釦に落ちる）は捨てる。キーボード・el.click()（detail 0）は通す
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (e.detail > 0 && !(el._pd && performance.now() - el._pd < 5000)) return; el._pd = 0; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
     return el; };
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
 
@@ -364,6 +365,9 @@
     // 巻いた時の奥行き：帯の絵を、画面の真ん中からの距離に応じて少しだけ上下へずらす
     const depth = () => { if (REDUCE) return; const mid = sc.scrollTop + sc.clientHeight / 2; for (const k of keys) { const b = bands[k], im = b.querySelector('.im'); if (im) im.style.setProperty('--py', ((b.offsetTop + b.offsetHeight / 2 - mid) * -0.06).toFixed(1) + 'px'); } };
     sc.addEventListener('scroll', depth, { passive: true });
+    // QA docs/154 Q4：右上の縦書きの見出し「ステージ」が、送った・帯を選んで伸びた時に帯の地名と重なって読めなかった。重なっている間だけ見出しを消す（css/map.css の .hdoff）
+    { const hd = L.querySelector('.head'), clash = () => { if (!hd || !L.isConnected) return; const H = hd.getBoundingClientRect(); L.classList.toggle('hdoff', [...roll.querySelectorAll('.bd .nm .t')].some((n) => { const a = n.getBoundingClientRect(); return a.width > 0 && a.left < H.right + 4 && a.right > H.left - 4 && a.top < H.bottom + 4 && a.bottom > H.top - 4; })); };
+      sc.addEventListener('scroll', clash, { passive: true }); if (window.ResizeObserver) new ResizeObserver(clash).observe(roll); requestAnimationFrame(clash); }
     const commit = () => { const k = sel; if (!unlocked(k)) return;
       if (k === pageN() && k !== 'ring' && !(S && S.ring)) { const cp = selCp || 0; drop(L); if (prev) prev.remove(); homeEl = null; setTimeout(() => startHere(cp), 160); return; }
       leaveTo(urlFor(k, k === 'ring' ? 0 : selCp || 0), k); };

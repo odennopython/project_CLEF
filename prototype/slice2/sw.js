@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'c8b9d54d3209';
+const BUILD = '3624250d2359';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -50,6 +50,7 @@ const SHELL = [
   'js/iap.js',
   'js/icons.js',
   'js/jfx.js',
+  'js/kazecue.js',
   'js/ktx2.js',
   'js/kumi.js',
   'js/lod.js',
@@ -65,6 +66,7 @@ const SHELL = [
   'js/paint2.js',
   'js/post.js',
   'js/present.js',
+  'js/revive.js',
   'js/ride_wait.js',
   'js/rival_motion.js',
   'js/rivals.js',

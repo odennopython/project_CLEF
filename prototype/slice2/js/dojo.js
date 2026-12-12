@@ -87,6 +87,38 @@ body.kz-dj .mt-hud{display:none}
 #kzDojo .dj-fg .dj-lbl{position:absolute;left:34px;top:-11px;font-family:var(--f-got);font-size:13px;font-weight:500;letter-spacing:.06em;white-space:nowrap;color:var(--t1);text-shadow:0 1px 6px rgba(var(--ink-rgb),.9);opacity:0}
 #kzDojo .dj-fg.held .dj-lbl{opacity:1}
 #kzDojo .dj-fg .dj-tr{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:3px;background:rgba(var(--paper-rgb),.6);transform-origin:3px 3px;opacity:0}
+/* 修練の場の見やすさ（docs/147）：名は折り返さない・操作は止まった指の跡・遊びの印（勢いの山形・教えの指の形）は出さない */
+#kzDojo .dj-nm,#kzDojo .dj-tag{white-space:nowrap}
+#kzDojo .dj-gl{width:44px;height:44px;margin-top:4px;color:var(--t1)}
+#kzDojo .dj-gl svg{display:block;width:44px;height:44px}
+body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
+/* 肝の瞬間の指（親指の所）：点・向きの尾・長押しの輪。見本は止めの中で走る、試すの手助けは止めて繰り返す */
+#kzDojo .dj-cue{position:absolute;left:50%;top:80%;width:0;height:0;opacity:0;transition:opacity .18s;--vx:0;--vy:1;--sx:0px;--sy:0px}
+#kzDojo .dj-cue.on{opacity:1}
+#kzDojo .dj-cue.dD{top:62%}#kzDojo .dj-cue.dU{--vx:0;--vy:-1;top:84%}#kzDojo .dj-cue.dL{--vx:-1;--vy:0}#kzDojo .dj-cue.dR{--vx:1;--vy:0}
+#kzDojo .dj-cue::before{content:'';position:absolute;left:-110px;top:-110px;width:220px;height:220px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--ink-rgb),.55),rgba(var(--ink-rgb),0))}
+#kzDojo .dj-cue b{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;background:rgba(var(--paper-rgb),.95);box-shadow:0 0 0 2px rgba(var(--ink-rgb),.6),0 0 22px rgba(var(--paper-rgb),.7);transform:translate(var(--sx),var(--sy)) scale(1.18);transition:transform 160ms cubic-bezier(.3,.7,.3,1)}
+#kzDojo .dj-cue.on b{transform:translate(var(--sx),var(--sy)) scale(1)}
+#kzDojo .dj-cue.go b{transition:transform 200ms cubic-bezier(.5,0,.2,1),opacity 160ms ease-in 160ms;opacity:0}
+#kzDojo .dj-cue .tl{position:absolute;left:-9px;top:-9px;width:18px;height:150px;border-radius:9px;transform-origin:9px 9px;background:linear-gradient(180deg,rgba(var(--paper-rgb),.85),rgba(var(--paper-rgb),0))}
+#kzDojo .dj-cue.dU .tl{transform:rotate(180deg)}#kzDojo .dj-cue.dL .tl{transform:rotate(90deg)}#kzDojo .dj-cue.dR .tl{transform:rotate(-90deg)}
+#kzDojo .dj-cue .rg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;box-sizing:border-box;border:4px solid rgba(var(--gold-rgb),.95);box-shadow:0 0 14px rgba(var(--gold-rgb),.6);display:none}
+#kzDojo .dj-cue.hold .rg{display:block}
+#kzDojo .dj-cue.wait b{animation:kzCueLoop 1.1s cubic-bezier(.4,0,.2,1) infinite}
+#kzDojo .dj-cue.nudge{animation:kzCueNudge .28s ease-out}
+@keyframes kzCueLoop{0%{transform:translate(0,0) scale(1.15);opacity:0}14%{transform:translate(0,0) scale(1);opacity:1}30%{transform:translate(0,0) scale(1);opacity:1}62%{transform:translate(calc(var(--vx) * 120px),calc(var(--vy) * 120px)) scale(.9);opacity:1}78%,100%{transform:translate(calc(var(--vx) * 120px),calc(var(--vy) * 120px)) scale(.9);opacity:0}}
+@keyframes kzCueNudge{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+/* 木人の光の輪（条件が揃った所＝今）と、風乗りの間合いの線（遠い＝金） */
+#kzDojo .dj-wr{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .16s}
+#kzDojo .dj-wr.on{opacity:1}
+#kzDojo .dj-wr::before{content:'';position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;box-sizing:border-box;border:3px solid rgba(var(--gold-rgb),.95);box-shadow:0 0 18px rgba(var(--gold-rgb),.65),inset 0 0 18px rgba(var(--gold-rgb),.35)}
+#kzDojo .dj-wr.on::before{animation:kzWr .5s cubic-bezier(.2,.7,.3,1)}
+@keyframes kzWr{0%{transform:scale(1.9);opacity:0}100%{transform:scale(1);opacity:1}}
+#kzDojo .dj-far{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;opacity:0;transition:opacity .2s}
+#kzDojo .dj-far.on{opacity:1}
+#kzDojo .dj-far line{stroke:rgba(var(--paper-rgb),.6);stroke-width:3;stroke-dasharray:4 10;stroke-linecap:round}
+#kzDojo .dj-far.ok line{stroke:rgba(var(--gold-rgb),1);stroke-width:5;stroke-dasharray:none;filter:drop-shadow(0 0 6px rgba(var(--gold-rgb),.8))}
+@media (prefers-reduced-motion:reduce){#kzDojo .dj-cue.wait b{animation:none}}
 .stclear .kz-learn{position:absolute;left:var(--gut);right:var(--gutR);top:calc(54% + 64px);font-family:var(--f-min);color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8);isolation:isolate}
 .stclear .kz-learn::before{content:'';position:absolute;left:-40px;right:-40px;top:-40px;bottom:-40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 64% 58% at 50% 50%,rgba(var(--ink-rgb),.62),rgba(var(--ink-rgb),.38) 60%,rgba(var(--ink-rgb),0) 100%)}
 .stclear .kz-learn .h{font-family:var(--f-got);font-size:12px;letter-spacing:.2em;color:var(--t2)}
@@ -113,18 +145,21 @@ body.kz-dj .mt-hud{display:none}
 
   // ───────────────────────── 一覧（ホームの入口） ─────────────────────────
   const urlDojo = (id, dm) => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('dojo', id); p.set('dm', dm); p.set('autostart', '1'); for (const k of ['q', 'dpr', 'stats', 'dev']) if (Q.has(k)) p.set(k, Q.get(k)); return location.pathname + '?' + p.toString(); };
-  const go = (id, dm) => { const H = R.home; if (H && H.leaveTo) H.leaveTo(urlDojo(id, dm), 1); else location.replace(urlDojo(id, dm)); };
+  const go = (id, dm, close) => { if (R_DOJO.swap && R_DOJO.swap(id, dm)) { if (close) close(); return; }   // 修練の場の中の一覧（docs/147 §4）：読み直さず、その場で技を替える
+    const H = R.home; if (H && H.leaveTo) H.leaveTo(urlDojo(id, dm), 1); else location.replace(urlDojo(id, dm)); };
   function openList(from, plain) {   // plain＝一時停止の「操作の説明」：見る・試すを出さない（遊びの途中で場を離れない）
     const H = R.home; if (!H || !H.sheet) return; css(); const K = H.kit, $ = K.$, btn = K.btn;
-    const { body, bar } = H.sheet('dojo', 'kz-dojo', UI4 ? '技' : plain ? '操作' : '修練', from || 'home', { back: '戻る' });
+    const { body, bar, close } = H.sheet('dojo', 'kz-dojo', UI4 ? '技' : plain ? '操作' : '修練', from || 'home', { back: '戻る' });
     // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 16 コマ（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。
     //   字は技の名だけ（矢印の絵と操作の文は出さない）。触れて選ぶと、下に金の「試す」と線の「動きを見る」。持っていない技は並べない。?ui4=0 で前の一覧
-    if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = own[own.length - 1]; grid.style.gridTemplateRows = `repeat(${Math.max(2, Math.ceil(own.length / 2))}, minmax(0, 1fr))`;   /* 監査 docs/143 §3：下半分の空きをなくす。行は画面の高さを分け合う */
+    if (!plain && bar && R_DOJO.swap && R_DOJO.state && R_DOJO.state.el) {   // 修練の場の中の一覧：戻る＝ホームへ（ほかの画面からホームへ帰るのと同じ殻の移り）。技を選ぶとその場で替わる
+      const b0 = bar.querySelector('.back'), hb = K.btn('back', '戻る', () => { const SGx = SG(); H.leaveTo(H.homeUrl(), SGx && SGx.next ? SGx.next() : 1); }, { snd: 'ui_back' }); if (b0) bar.replaceChild(hb, b0); else bar.insertBefore(hb, bar.firstChild); }
+    if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = (R_DOJO.cur && own.find((t) => t.id === R_DOJO.cur())) || own[own.length - 1];   // 修練の場の中では、今の技を選んだ形で開く grid.style.gridTemplateRows = `repeat(${Math.max(2, Math.ceil(own.length / 2))}, minmax(0, 1fr))`;   /* 監査 docs/143 §3：下半分の空きをなくす。行は画面の高さを分け合う */
       // 入力を絵で重ねる（統括の判定）：技が決まる瞬間に、白いはじきの印（前の一覧の glyph と同じ形）がタイルの上に出る。弾き・一拍は刀が光る瞬間に縁が白く光る。
       //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
       // オーナーの指摘（2026-12-10）：技の「弾く」と指の「はじく」が同じ音でぶつかる。指の操作は言葉で呼ばず、印が向きへ実際に走って示す。条件の行は出さない（「いつ」は動きの順で見せる）
       const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="fr"><span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span></span><span class="sw ${DIR[t.id] || 'd'}"><i></i></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
-      if (!plain && bar) { const w = btn('watch', '見本', () => go(pick.id, 'watch'), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try'), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
+      if (!plain && bar) { const w = btn('watch', '見本', () => go(pick.id, 'watch', close), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try', close), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
       return; }
     // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。
     //   入った時は、いちばん新しく覚えた技が開いている（開いた形が、ほかの行も開ける事の手掛かりになる）。
@@ -136,7 +171,7 @@ body.kz-dj .mt-hud{display:none}
     TECH.forEach((t) => { const ok = owned(t); if (UI3 && !ok) return; const r = $('div', 'tq' + (ok ? '' : ' lock')); r.dataset.id = t.id;   // 持っていない技は並べない（docs/129）
       const lb = $('button', 'lb', `<span class="gl">${glyph(t.id)}</span><span class="tx"><span class="nm">${t.name}</span><span class="op">${ok ? t.op : lockText(t)}</span></span>${ok ? CV : ''}`); lb.type = 'button'; r.appendChild(lb);
       if (ok) { const m = $('div', 'more'); if (t.how) m.appendChild($('p', 'how', t.how));
-        if (!plain) { const a = $('div', 'acts'); a.appendChild(btn('try', '<span>試す</span><i class="wind" aria-hidden="true"></i>', () => go(t.id, 'try'), { snd: 'ui_ok', h: 'heavy' })); a.appendChild(btn('watch', UI3 ? '動きを見る' : '手本を見る', () => go(t.id, 'watch'), { snd: 'ui_ok' })); m.appendChild(a); }
+        if (!plain) { const a = $('div', 'acts'); a.appendChild(btn('try', '<span>試す</span><i class="wind" aria-hidden="true"></i>', () => go(t.id, 'try', close), { snd: 'ui_ok', h: 'heavy' })); a.appendChild(btn('watch', UI3 ? '動きを見る' : '手本を見る', () => go(t.id, 'watch', close), { snd: 'ui_ok' })); m.appendChild(a); }
         r.appendChild(m); rows.push(r);
         lb.addEventListener('pointerdown', (e) => e.stopPropagation());
         lb.addEventListener('click', () => { openRow(r, !r.classList.contains('open')); if (K.sfx) try { K.sfx('ui_move'); } catch (e) { /* */ } reveal(r); }); }
@@ -169,24 +204,27 @@ body.kz-dj .mt-hud{display:none}
 
   // ───────────────────────── 修練の場（?dojo） ─────────────────────────
   if (!Q.has('dojo')) return;
-  const T = byId(Q.get('dojo')); let mode = Q.get('dm') === 'watch' ? 'watch' : 'try';
+  let T = byId(Q.get('dojo')); let mode = Q.get('dm') === 'watch' ? 'watch' : 'try';
   const D = { el: null, marks: 0, done: false, sayT: 0, fg: null, bot: null };
   const $e = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   function build() { if (D.el) return; css(); const ui = document.getElementById('ui'); if (!ui) return;
     const el = D.el = $e('div', ''); el.id = 'kzDojo'; document.body.classList.add('kz-dj');   // 修練では Lv・玉鋼の HUD（meta.js）を出さない＝稼ぐ場ではない
     el.style.pointerEvents = 'none';
-    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks">${UI4 ? '<b class="dj-ml">成功</b>' : ''}<i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-sw"><span class="sw ${DIR[T.id] || 'd'}"><i></i></span></div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
-    ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L;
+    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks">${UI4 ? '<b class="dj-ml">成功</b>' : ''}<i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-gl">${glyph(T.id)}</div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><svg class="dj-far" aria-hidden="true"><line/></svg><div class="dj-wr"></div><div class="dj-cue"><i class="tl"></i><i class="rg"></i><b></b></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
+    ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L; D.cue = el.querySelector('.dj-cue'); D.wr = el.querySelector('.dj-wr'); D.far = el.querySelector('.dj-far');
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
-    const tap = (b, f) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); });
-    tap(back, () => { const p = new URLSearchParams(); p.set('dojolist', '1'); for (const k of ['q', 'dpr', 'stats', 'dev']) if (Q.has(k)) p.set(k, Q.get(k)); location.replace(location.pathname + '?' + p.toString()); });
+    // 押した時は触れの始まりだけ止め、決めるのは click（docs/154 O2：pointerdown で一覧を開くと、同じ触れの click が一覧の同じ所の「戻る」に当たり、ホームへ読み直した）
+    const tap = (b, f) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b._pd = performance.now(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (e.detail > 0 && !(b._pd && performance.now() - b._pd < 5000)) return; b._pd = 0; try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); }); };
+    tap(back, () => openList('dojo'));   // 戻る＝その場で技の一覧（docs/147 §4。前は ?dojolist でホームを読み直して一覧を開き直した＝読み込みが挟まった）
     tap(gob, () => setMode(mode === 'watch' ? 'try' : 'watch'));
     setMode(mode); }
   function setMode(m) { mode = m; const el = D.el; if (!el) return;
     el.querySelector('.dj-tag').textContent = m === 'watch' ? (UI3 ? '見本' : '手本') : UI4 ? '' : '修練';   // 試す時は札を出さない（印 3 つで試している事が分かる）
     el.querySelector('.dj-go').textContent = m === 'watch' ? '試す' : UI4 ? '見本' : UI3 ? '動きを見る' : '見る';
     el.querySelector('.dj-marks').style.visibility = m === 'try' ? '' : 'hidden';
-    D.marks = 0; D.done = false; drawMarks(); fgOff();
+    D.marks = 0; D.done = false; D.assist = true; D.helped = false; drawMarks(); fgOff(); cueOff();
+    const S = C() && C().sim && C().sim(); if (S && S.hold && S.hold.dj) S.hold = null;   // 止めの途中で見本⇄試すを替えた
     const Lv = C() && C().live; if (Lv) Lv.bot = m === 'watch' ? makeDemo() : null; }
   function drawMarks() { if (!D.el) return; const is = D.el.querySelectorAll('.dj-marks i'); is.forEach((i, k) => i.classList.toggle('on', k < D.marks)); D.el.querySelector('.dj-marks span').classList.toggle('on', D.marks >= 3); }
   function say(t, dur) { if (!D.el) return; const s = D.el.querySelector('.dj-say'); s.textContent = t; s.classList.add('on'); clearTimeout(D.sayT); D.sayT = setTimeout(() => s.classList.remove('on'), (dur || 1.8) * 1000); }
@@ -207,10 +245,16 @@ body.kz-dj .mt-hud{display:none}
   R.bus.on('input', (d) => { if (mode !== 'try' || !d) return; if (d.type === 'iai') fgHeld(); else if (d.type === 'flick') fgFlick(d.dir); });
   R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') say((UI4 ? '指が離れた' : UI3 ? '構えが解けました' : '構えを解きました。構えたまま、はじきます。'), 1.6); } });
   // できた・外れた
-  const OK = { hajiki: ['parry', 'perfect'], ippaku: ['perfect'], kiri: ['cut'], issen: ['issen'], mawari: ['mawari'], kazenori: ['kazenori'], kuzushi: ['kuzushi'], iaigiri: ['iaigiri'] }[T.id];
+  const OKS = { hajiki: ['parry', 'perfect'], ippaku: ['perfect'], kiri: ['cut'], issen: ['issen'], mawari: ['mawari'], kazenori: ['kazenori'], kuzushi: ['kuzushi'], iaigiri: ['iaigiri'] }; let OK = OKS[T.id];
   R.bus.on('k', (ev) => { if (!ev || !D.el) return; const S = C() && C().sim && C().sim(); if (!S) return;
-    if (OK.includes(ev.type)) { if (mode === 'try' && !D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } if (mode === 'try') say(ev.type === 'perfect' && T.id === 'hajiki' ? (UI3 ? '一拍' : '一拍になりました。') : (UI3 ? 'できました' : 'できました。'), 1.2); return; }
+    if (OK.includes(ev.type)) { D.okT = performance.now(); if (mode !== 'try') return;
+      if (D.helped) { D.helped = false; D.assist = false; say('次は自分で', 1.4); return; }   // 止めて待った 1 回（手助け）は印に数えない
+      if (!D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } D.assist = false;
+      say(ev.type === 'perfect' && T.id === 'hajiki' ? (UI3 ? '一拍' : '一拍になりました。') : (UI3 ? 'できました' : 'できました。'), 1.2); return; }
     if (mode !== 'try') return;
+    const miss = { hit: 1, kuzushiMiss: 1, iaigiriMiss: 1 }[ev.type] || (ev.type === 'parry' && T.id === 'ippaku') || (ev.type === 'whiff' && /^(kiri|issen|kazenori)$/.test(T.id)) || (ev.type === 'eblock' && /^(kiri|mawari)$/.test(T.id));
+    if (miss) D.assist = true;   // 外れた：次の同じ瞬間で止めて、指の印を出す（docs/147 §3.4）
+    if (ev.type === 'cut' && /^(kazenori|mawari)$/.test(T.id)) { const t0 = performance.now(); setTimeout(() => { if ((D.okT || 0) >= t0 - 1500) return; D.assist = true; say(T.id === 'kazenori' ? '離れてから' : '左右へ', 1.6); }, 120); return; }   // 風乗り・回り斬りも当たりで cut を出す（技の出来事は振り始め、cut は当たり＝0.3〜0.6 秒後）。直前 1.5 秒に技の出来事が無ければ外れ（ただの斬り）
     switch (ev.type) {
       case 'hit': say(ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら、すぐ下へはじきます。') : ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。刀が当たる直前まで待ちます。') : (UI4 ? '光ったら下へ' : UI3 ? '刀が光ったら、下' : '相手の刀が来たら、下へはじいて弾きます。')); break;
       case 'parry': if (T.id === 'ippaku') say((UI3 ? 'もう少し遅く' : '弾きました。一拍は、もう少し遅く（当たるちょうどの時に）。'), 1.8); break;
@@ -222,44 +266,107 @@ body.kz-dj .mt-hud{display:none}
     } });
 
   // ── 場の決まり（毎コマ）：主人公は斬られても倒れない。一閃の練習は、相手の構えを尽きる手前に置く ──
+  //   風乗り（docs/147 §3.3）：弾いた後ののけぞりの間に、木人を 7m まで退かせる（前は 5m まで一気に滑らせた＝遠いと読めず、跳び斬りと同じに見えた）。秒速 7m で目に見えて離れていく
+  const KZ_FAR = 7.0; let kzGt = -1;
   function rules(S) { S.p.P = 0; if (S.dev) S.dev.god = true;
     if (T.id === 'issen' && !['broken', 'falling', 'victory', 'defeat', 'arrive', 'intro'].includes(S.mode) && S.e.B < 90) S.e.B = 90;
-    if (T.id === 'kazenori' && S.E) { S.E.away = 0;   // 退かせない（退く→近づく→打つの間が長い。遠さは下で作る）。風乗りは「遠い相手」の技：弾いた後の返しの間に、木人を風乗りの間合い（回り斬りの外＝C.mawariR より遠く）まで滑らせる（QA：手本が一度も出さなかった）
-      if (S.counterUntil > S.gt && S.mode === 'staggered') { const f = S.dirPE(), need = 5.0 - f.d; if (need > 0) { const k = Math.min(need, 0.22); S.e.x += f.x * k; S.e.z += f.z * k; } S.counterUntil = Math.max(S.counterUntil, S.gt + 0.3); }   // のけぞっている間は返しの間を閉じない（滑る分だけ遠くなるので）
+    if (S.E && D.away0 == null) D.away0 = S.E.away || 0;
+    if (T.id === 'kazenori' && S.E) { S.E.away = 0;   // 退かせない（AI の退く→近づく→打つの間が長い。遠さは下で作る）
+      const dg = kzGt < 0 ? 0 : Math.max(0, Math.min(0.05, S.gt - kzGt)); kzGt = S.gt;
+      if (S.counterUntil > S.gt && S.mode === 'staggered') { const f = S.dirPE(), need = KZ_FAR - f.d; if (need > 0) { const k = Math.min(need, 7 * dg); S.e.x += f.x * k; S.e.z += f.z * k; } S.counterUntil = Math.max(S.counterUntil, S.gt + 0.3); S.modeUntil = Math.max(S.modeUntil, S.gt + 0.3); }   // 退いている間は返しの間を閉じない
+      if (S.pa && S.pa.kind === 'kaze' && !S.pa.hitDone && S.mode === 'staggered') S.modeUntil = Math.max(S.modeUntil, S.gt + 0.2);   // 詰めている間にのけぞりが明けて受けられない（7m を詰めるのは 0.3 秒ほど掛かる）
       if (S.e.B > 50 && !['broken', 'falling'].includes(S.mode)) S.e.B = 20; } }   // 風乗りの稽古では木人を崩し切らない（崩れ → 起き上がりの待ちで回数が減る）
 
-  // ── 手本の bot（見る）：その技だけを、教科書どおりの時刻で出す。指の絵を重ねる ──
-  function makeDemo() { const B = { st: 'idle', t: 0, id: -1, cool: 0 }, P = () => { const r = D.el.getBoundingClientRect(); return [r.width * 0.5, r.height * 0.66]; };
+  // ── 肝の瞬間（docs/147 §3）：見本でも試すでも、技を出すその瞬間に時間を止め（combat.js の教えの止め S.hold を借りる）、親指の所に大きな指の印、木人に光の輪 ──
+  //   見本：止まる → 輪が締まり指が置かれる → 指が向きへ走る → 技が出る。試す：初めの 1 回と、外れた次の 1 回だけ止めて待つ（答えれば必ず決まる。印は自力の時だけ灯る）
+  const KEYS = { hajiki: { kind: 'parry', dir: 'D' }, ippaku: { kind: 'parry', dir: 'D' }, kiri: { kind: 'cut', dir: 'U' }, issen: { kind: 'cut', dir: 'U' }, mawari: { kind: 'mawari', dir: 'R' }, kazenori: { kind: 'kaze', dir: 'U', far: 1 }, kuzushi: { kind: 'kuzushi', dir: 'D', hold: 1 }, iaigiri: { kind: 'iaigiri', dir: 'U', hold: 1 } };
+  let K0 = KEYS[T.id] || KEYS.hajiki;
+  const atk = (S) => { const a = S.action; return a && !a.resolved ? a : null; };
+  const stance = (S) => !!(S.pa && S.pa.kind === 'iai');
+  const opened = (S) => S.mode === 'staggered' && S.counterUntil > S.gt && !S.pa && S.rt >= S.slowUntil - 0.15;
+  function keyNow(S, demo) { const a = atk(S), gt = S.gt, m = S.mode; if (S.hold || S.fightOver) return false;
+    switch (T.id) {
+      case 'hajiki': return !!a && gt >= a.T - 0.11 && gt < a.T - 0.03 && !(S.pa && S.pa.kind === 'deflect');
+      case 'ippaku': return !!a && gt >= a.T - 0.04 && gt < a.T + 0.02 && !(S.pa && S.pa.kind === 'deflect');
+      case 'kiri': return opened(S);
+      case 'issen': return m === 'broken' && S.rt >= S.slowUntil - 0.1 && !(S.pa && S.pa.hitDone === false);
+      case 'mawari': return opened(S) && S.mawariOk();
+      case 'kazenori': return !a && !S.pa && S.mode === 'staggered' && S.kazeOk() && S.dirPE().d >= KZ_FAR - 0.4;
+      case 'kuzushi': return !!a && gt >= a.T - 0.07 && gt < a.T && (demo ? stance(S) : !S.pa || stance(S));   // 試す：斬られて怯んでいる間は構えられない＝止めない
+      case 'iaigiri': return !a && ['stalk', 'approach'].includes(m) && S.dirPE().d < (demo ? 4.2 : 3.6) && (demo ? stance(S) && gt - (S.pa.t0 || gt) > 0.25 : !S.pa || stance(S));
+      default: return false; } }
+  const preNow = (S) => { const a = atk(S); return /^(kiri|issen|mawari|kazenori)$/.test(T.id) && !!a && S.gt >= a.T - 0.11 && S.gt < a.T - 0.03 && !(S.pa && S.pa.kind === 'deflect') && !S.hold; };   // 先に弾く段（試すの手助けだけ）
+  const answer = (S) => { if (K0.dir === 'R') { const sd = (D.alt = !D.alt) ? 'R' : 'L'; S.flick(sd); return sd; } S.flick(K0.dir); return K0.dir; };
+  // 画：親指の所の大きな指（点・はじく向きの尾・長押しの輪）と、木人の光の輪・風乗りの間合いの線。位置は毎コマ 3D から写す
+  const CUE = { on: false, t0: 0, demo: false, dir: 'D', raf: 0 };
+  const scr = (v) => { const L = window.__slice, cam = L && L.camera, cv = L && L.renderer && L.renderer.domElement; if (!cam || !cv || !D.el) return null; const p = v.clone().project(cam); if (p.z > 1) return null; const r = cv.getBoundingClientRect(), o = D.el.getBoundingClientRect(); return [r.left - o.left + (p.x + 1) / 2 * r.width, r.top - o.top + (1 - p.y) / 2 * r.height]; };
+  const foe = () => R.enemy || (window.__slice && window.__slice.enemy);
+  function worldTick() { if (!D.el) return; const L = window.__slice, S = C() && C().sim && C().sim(), e = foe(), V3 = L && L.THREE && L.THREE.Vector3; if (!S || !e || !V3 || !L.hero) return;
+    const ring = D.wr, ln = D.far;
+    if (CUE.on && !CUE.ans && e.root && e.root.visible !== false) { const p = scr(e.chest ? e.chest(new V3()) : e.root.getWorldPosition(new V3()).setY(1.2)); if (p) { ring.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; ring.classList.add('on'); } }
+    else ring.classList.remove('on');
+    if (K0.far && ln) { const hp = L.hero.root.getWorldPosition(new V3()), ep = e.root.getWorldPosition(new V3()), a = scr(hp), b = scr(ep), ok = !!S.kazeOk && S.kazeOk() && !['broken', 'falling', 'intro', 'arrive'].includes(S.mode), far = S.dirPE().d;
+      const show = a && b && !['intro', 'arrive', 'falling'].includes(S.mode) && far > 2.2;
+      if (show) { const l = ln.firstChild; l.setAttribute('x1', a[0].toFixed(1)); l.setAttribute('y1', a[1].toFixed(1)); l.setAttribute('x2', b[0].toFixed(1)); l.setAttribute('y2', b[1].toFixed(1)); }
+      ln.classList.toggle('on', !!show); ln.classList.toggle('ok', !!(show && ok)); } else if (ln) ln.classList.remove('on', 'ok'); }
+  function cueShow(demo, pre) { if (!D.cue) return; CUE.on = true; CUE.ans = false; CUE.t0 = performance.now(); CUE.demo = demo; CUE.dir = pre ? 'D' : K0.dir === 'R' ? (D.alt ? 'L' : 'R') : K0.dir; D.cue.className = 'dj-cue on d' + CUE.dir + (K0.hold && !pre ? ' hold' : '') + (demo ? ' demo' : ' wait'); D.cue.style.setProperty('--sx', '0px'); D.cue.style.setProperty('--sy', '0px'); fgOff(); }
+  function cueSwipe() { if (!D.cue) return; const v = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }[CUE.dir] || [0, 1]; D.cue.classList.add('go'); D.cue.style.setProperty('--sx', v[0] * 120 + 'px'); D.cue.style.setProperty('--sy', v[1] * 120 + 'px'); }
+  function cueOff() { CUE.on = false; if (D.cue) D.cue.classList.remove('on', 'go', 'nudge'); }
+  R.bus.on('teach', (d) => { if (!d || !d.wrong || !D.cue || !CUE.on) return; D.cue.classList.remove('nudge'); void D.cue.offsetWidth; D.cue.classList.add('nudge'); });   // 違う向き・構えずにはじいた：印が一度ふくらむ
+
+  // ── 見本の bot：肝の前の段（先に弾く・長押しで構える）は小さな指の印で、肝は時間を止めて大きな指で見せる ──
+  function makeDemo() { const B = { st: 'idle', t: 0, id: -1, cool: 0, cue: 0, ans: false }, P = () => { const r = D.el.getBoundingClientRect(); return [r.width * 0.5, r.height * 0.8]; };
     const tap = (S, dir) => { const [x, y] = P(); fgDown(x, y, false); setTimeout(() => fgFlick(dir), 90); S.flick(dir); };
-    return () => { const S = C().sim(); if (!S) return; rules(S); const gt = S.gt, a = S.action, live = a && !a.resolved, m = S.mode;
+    return () => { const S = C().sim(); if (!S) return; rules(S); const gt = S.gt, a = atk(S), m = S.mode;
+      if (B.cue) { const u = (performance.now() - B.cue) / 1000;   // 止めの中（実時間で進める）：0.0 輪と指 → 0.75 指が走る → 0.95 技が出る → 1.4 消える
+        if (u >= 0.75 && !D.cue.classList.contains('go')) cueSwipe();
+        if (u >= 0.95 && !B.ans) { B.ans = true; CUE.ans = true; answer(S); B.cool = S.gt + 0.4; }
+        if (u >= 1.4 || (B.ans && !S.hold && u >= 1.2)) { B.cue = 0; cueOff(); if (S.hold && S.hold.dj) S.hold = null; }
+        return; }
       if (gt < B.cool) return;
-      if (['arrive', 'intro', 'broken', 'falling'].includes(m) && T.id !== 'issen') { if (B.st === 'hold') { S.iaiRelease(); fgOff(); B.st = 'idle'; } return; }
-      const near = S.dirPE().d, opened = S.counterUntil > gt;
+      if (['arrive', 'intro', 'falling'].includes(m) || (m === 'broken' && T.id !== 'issen')) { if (B.st === 'hold') { S.iaiRelease(); fgOff(); B.st = 'idle'; } return; }
+      if (keyNow(S, true)) { S.hold = { kind: K0.kind, t0: S.rt, dj: 1 }; B.cue = performance.now(); B.ans = false; if (K0.hold) fgOff(); B.st = T.id === 'iaigiri' ? 'after' : 'idle'; B.t = S.gt + 0.25; cueShow(true); return; }   // 居合斬りの後は、開いた間に斬る（小さな印）
       switch (T.id) {
-        case 'hajiki': case 'ippaku': if (live && a.id !== B.id && gt >= a.T - (T.id === 'ippaku' ? 0.02 : 0.11)) { B.id = a.id; tap(S, 'D'); } break;
-        case 'kiri': case 'mawari': if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); B.cool = gt + 0.05; } else if (opened && !S.pa && B.st !== 'cut' && gt > B.t) { tap(S, T.id === 'kiri' ? 'U' : (B.alt = !B.alt) ? 'L' : 'R'); B.t = gt + 0.6; } break;
-        case 'issen': if (m === 'broken' && gt > B.t) { tap(S, 'U'); B.t = gt + 1.5; } else if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); } else if (opened && !S.pa && gt > B.t) { tap(S, 'U'); B.t = gt + 0.6; } break;
-        case 'kazenori': if (!live && !S.pa && S.kazeOk && S.kazeOk() && gt > B.t) { tap(S, 'U'); B.t = gt + 1.0; } else if (live && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); } break;   // 風乗りが出せる時（combat.js の kazeOk）だけ上へ
+        case 'kiri': case 'issen': case 'mawari': case 'kazenori': if (a && a.id !== B.id && gt >= a.T - 0.08) { B.id = a.id; tap(S, 'D'); B.cool = gt + 0.05; } break;   // 先に弾く（小さな印）
         case 'kuzushi':
-          if (B.st === 'idle' && live && a.id !== B.id && gt >= a.T - 0.6) { const [x, y] = P(); fgDown(x, y, true); B.st = 'press'; B.t = performance.now(); B.id = a.id; }
+          if (B.st === 'idle' && a && a.id !== B.id && gt >= a.T - 0.6) { const [x, y] = P(); fgDown(x, y, true); B.st = 'press'; B.t = performance.now(); B.id = a.id; }
           else if (B.st === 'press' && performance.now() - B.t >= iaiMs()) { if (S.iaiHold()) { fgHeld(); B.st = 'hold'; } else { fgOff(); B.st = 'idle'; } }
-          else if (B.st === 'hold' && live && gt >= a.T - 0.07) { fgFlick('D'); S.flick('D'); B.st = 'idle'; B.cool = gt + 0.8; }
-          else if (B.st === 'hold' && !live) { S.iaiRelease(); fgOff(); B.st = 'idle'; }
+          else if (B.st === 'hold' && !a) { S.iaiRelease(); fgOff(); B.st = 'idle'; }
           break;
         case 'iaigiri':
-          if (B.st === 'idle' && !live && !S.pa && near < 3.6 && ['stalk', 'approach'].includes(m) && gt > B.t) { const [x, y] = P(); fgDown(x, y, true); B.st = 'press'; B.t0 = performance.now(); }
-          else if (B.st === 'press' && performance.now() - B.t0 >= iaiMs()) { if (S.iaiHold()) { fgHeld(); B.st = 'hold'; B.h = gt; } else { fgOff(); B.st = 'idle'; } }
-          else if (B.st === 'hold' && gt - B.h > 0.3) { fgFlick('U'); S.flick('U'); B.st = 'after'; B.t = gt + 0.25; }
-          else if (B.st === 'after' && gt > B.t && opened && !S.pa) { tap(S, 'U'); B.st = 'idle'; B.t = gt + 1.6; }
+          if (B.st === 'idle' && !a && !S.pa && S.dirPE().d < 3.6 && ['stalk', 'approach'].includes(m) && gt > B.t) { const [x, y] = P(); fgDown(x, y, true); B.st = 'press'; B.t0 = performance.now(); }
+          else if (B.st === 'press' && performance.now() - B.t0 >= iaiMs()) { if (S.iaiHold()) { fgHeld(); B.st = 'hold'; } else { fgOff(); B.st = 'idle'; } }
+          else if (B.st === 'hold' && a) { S.iaiRelease(); fgOff(); B.st = 'idle'; }   // 構えている間に打ってきた：解いて弾く（下の行）
+          else if (B.st === 'hold' && !stance(S)) { B.st = 'after'; B.t = gt + 0.25; }
+          else if (B.st === 'after' && gt > B.t && S.counterUntil > gt && !S.pa) { tap(S, 'U'); B.st = 'idle'; B.t = gt + 1.6; }
           else if (B.st === 'after' && gt > B.t + 1.2) B.st = 'idle';
-          else if (live && a.id !== B.id && gt >= a.T - 0.08 && B.st !== 'hold' && B.st !== 'press') { B.id = a.id; tap(S, 'D'); }
+          else if (a && a.id !== B.id && gt >= a.T - 0.08 && B.st !== 'hold' && B.st !== 'press') { B.id = a.id; tap(S, 'D'); }
           break;
         default: break;
       } }; }
-  // 試す：場の決まりだけを毎コマ（bot は無い）
-  const tryTick = () => { if (mode === 'try') { const S = C() && C().sim && C().sim(); if (S) rules(S); } requestAnimationFrame(tryTick); };
+  // 試す：場の決まりと、手助けの止め（初めの 1 回と外れた次の 1 回）
+  D.assist = true;
+  const tryTick = () => { const S = C() && C().sim && C().sim();
+    if (S && mode === 'try') { rules(S); const botOn = !!(C().live && C().live.bot);   // bot に遊ばせている時（開発者モード・検査の道具）は手助けの止めを出さない＝bot は止めの答え方（居合の構え）を知らず、止まったままになった
+      if (botOn && S.hold && S.hold.dj) { S.hold = null; cueOff(); }
+      if (CUE.on && !S.hold && !CUE.ans) { CUE.ans = true; setTimeout(cueOff, 200); }   // 答えた（止めが解けた）
+      else if (!botOn && !CUE.on && D.assist && keyNow(S, false)) { S.hold = { kind: K0.kind, t0: S.rt, dj: 1 }; D.helped = true; cueShow(false); }
+      else if (!botOn && !CUE.on && D.assist && preNow(S)) { S.hold = { kind: 'parry', t0: S.rt, dj: 1 }; cueShow(false, true); } }
+    if (D.el) worldTick();
+    requestAnimationFrame(tryTick); };
   const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); requestAnimationFrame(tryTick); };
+  // 木人が起き直る時（一閃・崩し切りの後）：主人公の前（道の先）4.2m に立て直し、主人公の残心（一閃の 2.9 秒）を解く。絵の側は present.js の 'dojo:reset'
+  R.bus.on('dojo:reset', () => { const S = C() && C().sim && C().sim(); if (!S) return; const P = S.p, E = S.e;
+    E.x = P.x; E.z = P.z + 4.2;   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
   R.bus.on('duel:start', () => { if (!D.el) boot(); else { const Lv = C().live; if (Lv) Lv.bot = mode === 'watch' ? makeDemo() : null; } });   // 戦いが始め直されると combat.js が bot を外すので、掛け直す
   window.addEventListener('load', () => setTimeout(boot, 300));
+  // 技をその場で替える（一覧の「見本」「試す」から。読み直さない）：見出し・印・木人を置き直し、URL も替える（読み直した時に同じ技）
+  R_DOJO.swap = (id, dm) => { const t = TECH.find((x) => x.id === id); if (!t || !D.el) return false; const S = C() && C().sim && C().sim();
+    if (S) { if (S.hold && S.hold.dj) S.hold = null; if (S.E && D.away0 != null) S.E.away = D.away0; if (S.iaiRelease) S.iaiRelease(); if (!['broken', 'falling', 'intro', 'arrive'].includes(S.mode)) { S.e.B = 0; R.bus.emit('dojo:reset', {}); } }
+    T = t; K0 = KEYS[T.id] || KEYS.hajiki; OK = OKS[T.id]; kzGt = -1; cueOff(); fgOff();
+    D.el.querySelector('.dj-nm').textContent = T.name; const g = D.el.querySelector('.dj-gl'); if (g) g.innerHTML = glyph(T.id); if (D.far) D.far.classList.remove('on', 'ok');
+    try { const u = new URL(location.href); u.searchParams.set('dojo', T.id); u.searchParams.set('dm', dm); history.replaceState(history.state, '', u.pathname + u.search); } catch (e) { /* */ }
+    setMode(dm === 'watch' ? 'watch' : 'try'); return true; };
+  R_DOJO.cur = () => T.id;
   R_DOJO.mode = () => mode; R_DOJO.setMode = (m) => setMode(m); R_DOJO.state = D;
 })();

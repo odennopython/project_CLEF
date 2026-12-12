@@ -1,0 +1,114 @@
+{
+ "1": {
+  "found": true,
+  "frame": 230,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 5168,
+  "cueLumMax": 242,
+  "cueLumMean": 100.4,
+  "frameLumMax": 248,
+  "occ": {
+   "charPx": 5832,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ },
+ "2": {
+  "found": true,
+  "frame": 228,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 4712,
+  "cueLumMax": 241,
+  "cueLumMean": 107.8,
+  "frameLumMax": 243,
+  "occ": {
+   "charPx": 5731,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ },
+ "3": {
+  "found": true,
+  "frame": 157,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 5006,
+  "cueLumMax": 242,
+  "cueLumMean": 95.9,
+  "frameLumMax": 242,
+  "occ": {
+   "charPx": 5397,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ },
+ "4": {
+  "found": true,
+  "frame": 246,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 3852,
+  "cueLumMax": 236,
+  "cueLumMean": 95.9,
+  "frameLumMax": 252,
+  "occ": {
+   "charPx": 6175,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ },
+ "5": {
+  "found": true,
+  "frame": 217,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 6057,
+  "cueLumMax": 241,
+  "cueLumMean": 81.9,
+  "frameLumMax": 250,
+  "occ": {
+   "charPx": 5884,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ },
+ "6": {
+  "found": true,
+  "frame": 244,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 5299,
+  "cueLumMax": 245,
+  "cueLumMean": 119,
+  "frameLumMax": 251,
+  "occ": {
+   "charPx": 6398,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ },
+ "7": {
+  "found": true,
+  "frame": 157,
+  "forced": true,
+  "tickAt": 1,
+  "cuePx": 3698,
+  "cueLumMax": 247,
+  "cueLumMean": 137.3,
+  "frameLumMax": 252,
+  "occ": {
+   "charPx": 3576,
+   "coverPx": 0,
+   "cover": 0
+  },
+  "errs": 0
+ }
+}
