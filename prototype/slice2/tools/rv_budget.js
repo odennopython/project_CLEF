@@ -15,4 +15,5 @@ const tick = (p, n, draw) => p.evaluate(([n, draw]) => { const L = window.__slic
   for (let i = 0; i < 6; i++) { const x = await tick(p, 20, true); all.push(...x.out); }   // 触れてから 2 秒（起きて走るまで）
   const mx = (f) => all.reduce((m, o) => (f(o) != null && f(o) > m ? f(o) : m), 0), occs = all.map((o) => o.occ).filter((v) => v != null);
   const res = { k, sword, q, frames: all.length, calls: mx((o) => o.calls), tris: mx((o) => o.tris), occMax: +mx((o) => o.occ).toFixed(3), occN: occs.length, by: (all.find((o) => o.by) || {}).by || null, errs: errs.length ? errs.slice(0, 3) : 0 };
+  res.over = all.map((o, i) => [i, o.occ]).filter((x) => x[1] > 0.12).map((x) => x[0] + ':' + x[1].toFixed(2)).slice(0, 30).join(' ');
   res.ok = res.calls <= 145 && res.tris <= 130000 && res.occMax <= 0.12 && !errs.length; console.log(JSON.stringify(res)); await b.close(); })();

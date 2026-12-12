@@ -66,7 +66,9 @@ export function makeRevive(o) {
       R.bus.emit('nagi:end', { why: 'cut', dir: fwd() }); R.bus.emit('wind:gust', { lead: 0 });   // 揺れ物が刃の向きへ一気に流れる（凪返しと同じ口、docs/93 §10）
       fx.streak(lp(c.m.clone().addScaledVector(side, -1.5)), side.clone().multiplyScalar(6).add(fwd().multiplyScalar(2)), '#f4f6fa', 18, 1.4, 0.55);   // 流れ出した空気（線の向きに沿う細い筋。放射にしない）
       if (fx.petals) fx.petals(lp(c.m), 10, 0.9);
-      const J = jfx(); if (J && J.kill && st.attr) J.kill(st.attr, lp(a.clone().lerp(z, 0.3)), lp(a.clone().lerp(z, 0.7)));   // 神器刀：斬る線に沿って属性の層（雷の枝・炎の壁・風の砂と葉。jfx.js のとどめと同じ層、音は jfx の旗のまま鳴らさない）
+      st.cutLine = [lp(a.clone().lerp(z, 0.25)), lp(a.clone().lerp(z, 0.75))];   // 炎の刀：斬る線そのものが燃える（下の帯）
+      if (st.attr === 'fire') for (let i = 0; i < 24; i++) fx.motes(lp(a.clone().lerp(z, 0.3 + 0.4 * Math.random())), 1, Math.random() < 0.5 ? '#ff9040' : '#ffd080', 0.06);   // 火の粉が線から昇る（放射にしない）
+      const J = jfx(); if (J && J.kill && st.attr && st.attr !== 'fire') { const aw = c.m.clone().sub(camera.getWorldPosition(V())); aw.y = 0; aw.normalize().multiplyScalar(1.1); J.kill(st.attr, lp(a.clone().lerp(z, 0.3).add(aw)), lp(a.clone().lerp(z, 0.7).add(aw))); }   // 主人公の奥（カメラと逆の側）へ 1.1m ずらす。炎（jfx の炎の壁）は奥行きを見ずに主人公を覆った（隠れ 0.7）ので使わず、線そのものを燃やす   // 神器刀：斬る線に沿って属性の層（雷の枝・炎の壁・風の砂と葉。jfx.js のとどめと同じ層、音は jfx の旗のまま鳴らさない）
     }]; };
   const end = () => { unpush(); RB.mesh.visible = false; if (!st.ph) return; st.ph = ''; st.dim = 0; U.uWorldExpo.value = st.expo0; if (R.swords && R.swords.hamHold) R.swords.hamHold(0); if (st.cue) st.cue.style.opacity = '0'; };
   if (ON) { R.bus.on('k', (ev) => { if (!ev) return; const t = ev.type;
@@ -89,7 +91,8 @@ export function makeRevive(o) {
     if (waiting) hero.rimT = Math.max(hero.rimT || 0, 0.55 + 0.35 * pulse);   // 止まった世界で主人公の縁だけ灯す（寄りで見える髪の房の隙間の暗い筋を、縁の光で埋める。筋は髪の作りの物で、沈みの処理ではない＝?rvdim=0 でも同じ）
     stripBegin(); const M = RB.m.uniforms; M.uCol.value.set(COLA); M.uCol2.value.set(ATC[st.attr] || COLB);
     if (waiting) { M.uRun.value = -0.2 + 1.5 * Math.min(1, bt / 0.55); strip(bladePts(10), 0.035 + 0.03 * pulse, 0.35 + 0.9 * pulse); if (R.swords && R.swords.hamHold) R.swords.hamHold(Math.min(1, 0.35 + 0.65 * pulse), M.uRun.value); fx.lightAt(blade().m, COLA, 0.6 * pulse, 0.12); }
-    else if (st.ph === 'rise' && t < 0.5) { const u = Math.min(1, t / 0.18); M.uRun.value = -0.2 + 1.4 * u; strip(bladePts(10), 0.06, t < 0.18 ? 1.3 : Math.max(0, 1.3 * (1 - (t - 0.18) / 0.3))); if (R.swords && R.swords.hamHold) R.swords.hamHold(1, M.uRun.value); }
+    else if (st.ph === 'rise' && t < 0.8) { const u = Math.min(1, t / 0.18); M.uRun.value = -0.2 + 1.4 * u; if (t < 0.5) strip(bladePts(10), 0.06, t < 0.18 ? 1.3 : Math.max(0, 1.3 * (1 - (t - 0.18) / 0.3)));
+      if (st.attr === 'fire' && st.cutLine && t > 0.18) { const L0 = st.cutLine[0], L1 = st.cutLine[1], pts = []; for (let i = 0; i <= 12; i++) pts.push(L0.clone().lerp(L1, i / 12)); M.uCol.value.set('#ff7a30'); strip(pts, 0.05, (q) => Math.sin(Math.PI * q) * 1.4 * Math.max(0, 1 - (t - 0.18) / 0.6)); } if (R.swords && R.swords.hamHold) R.swords.hamHold(1, M.uRun.value); }
     else if (R.swords && R.swords.hamHold) R.swords.hamHold(0);
     stripEnd(); st.beat = beat;
     if (st.ph === 'up' && t > 0.2) end();
