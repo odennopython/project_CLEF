@@ -213,7 +213,9 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks">${UI4 ? '<b class="dj-ml">成功</b>' : ''}<i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-gl">${glyph(T.id)}</div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><svg class="dj-far" aria-hidden="true"><line/></svg><div class="dj-wr"></div><div class="dj-cue"><i class="tl"></i><i class="rg"></i><b></b></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
     ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L; D.cue = el.querySelector('.dj-cue'); D.wr = el.querySelector('.dj-wr'); D.far = el.querySelector('.dj-far');
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
-    const tap = (b, f) => b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); });
+    // 押した時は触れの始まりだけ止め、決めるのは click（docs/154 O2：pointerdown で一覧を開くと、同じ触れの click が一覧の同じ所の「戻る」に当たり、ホームへ読み直した）
+    const tap = (b, f) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (R.home && R.home.tapOk && !R.home.tapOk(b, e)) return; try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); }); };
     tap(back, () => openList('dojo'));   // 戻る＝その場で技の一覧（docs/147 §4。前は ?dojolist でホームを読み直して一覧を開き直した＝読み込みが挟まった）
     tap(gob, () => setMode(mode === 'watch' ? 'try' : 'watch'));
     setMode(mode); }
@@ -267,6 +269,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   //   風乗り（docs/147 §3.3）：弾いた後ののけぞりの間に、木人を 7m まで退かせる（前は 5m まで一気に滑らせた＝遠いと読めず、跳び斬りと同じに見えた）。秒速 7m で目に見えて離れていく
   const KZ_FAR = 7.0; let kzGt = -1;
   function rules(S) { S.p.P = 0; if (S.dev) S.dev.god = true;
+    if (['stalk', 'approach', 'attack'].includes(S.mode) && !S.e.tw && !S.e.path && S.e.z > S.p.z) { const lim = 1.0, tx = Math.max(S.p.x - lim, Math.min(S.p.x + lim, S.e.x)); S.e.x += (tx - S.e.x) * 0.08; }   // 木人は主人公の正面から横へ 1m より外れない（構え合いの横の回り込みで主人公が横を向いた。docs/154 O1 の残り）
     if (T.id === 'issen' && !['broken', 'falling', 'victory', 'defeat', 'arrive', 'intro'].includes(S.mode) && S.e.B < 90) S.e.B = 90;
     if (S.E && D.away0 == null) D.away0 = S.E.away || 0;
     if (T.id === 'kazenori' && S.E) { S.E.away = 0;   // 退かせない（AI の退く→近づく→打つの間が長い。遠さは下で作る）
@@ -345,16 +348,17 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   // 試す：場の決まりと、手助けの止め（初めの 1 回と外れた次の 1 回）
   D.assist = true;
   const tryTick = () => { const S = C() && C().sim && C().sim();
-    if (S && mode === 'try') { rules(S);
+    if (S && mode === 'try') { rules(S); const botOn = !!(C().live && C().live.bot);   // bot に遊ばせている時（開発者モード・検査の道具）は手助けの止めを出さない＝bot は止めの答え方（居合の構え）を知らず、止まったままになった
+      if (botOn && S.hold && S.hold.dj) { S.hold = null; cueOff(); }
       if (CUE.on && !S.hold && !CUE.ans) { CUE.ans = true; setTimeout(cueOff, 200); }   // 答えた（止めが解けた）
-      else if (!CUE.on && D.assist && keyNow(S, false)) { S.hold = { kind: K0.kind, t0: S.rt, dj: 1 }; D.helped = true; cueShow(false); }
-      else if (!CUE.on && D.assist && preNow(S)) { S.hold = { kind: 'parry', t0: S.rt, dj: 1 }; cueShow(false, true); } }
+      else if (!botOn && !CUE.on && D.assist && keyNow(S, false)) { S.hold = { kind: K0.kind, t0: S.rt, dj: 1 }; D.helped = true; cueShow(false); }
+      else if (!botOn && !CUE.on && D.assist && preNow(S)) { S.hold = { kind: 'parry', t0: S.rt, dj: 1 }; cueShow(false, true); } }
     if (D.el) worldTick();
     requestAnimationFrame(tryTick); };
   const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); requestAnimationFrame(tryTick); };
   // 木人が起き直る時（一閃・崩し切りの後）：主人公の前（道の先）4.2m に立て直し、主人公の残心（一閃の 2.9 秒）を解く。絵の側は present.js の 'dojo:reset'
   R.bus.on('dojo:reset', () => { const S = C() && C().sim && C().sim(); if (!S) return; const P = S.p, E = S.e;
-    E.x = Math.max(-1.5, Math.min(1.5, P.x)); E.z = P.z + 4.2; E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
+    E.x = P.x; E.z = P.z + 4.2;   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
   R.bus.on('duel:start', () => { if (!D.el) boot(); else { const Lv = C().live; if (Lv) Lv.bot = mode === 'watch' ? makeDemo() : null; } });   // 戦いが始め直されると combat.js が bot を外すので、掛け直す
   window.addEventListener('load', () => setTimeout(boot, 300));
   // 技をその場で替える（一覧の「見本」「試す」から。読み直さない）：見出し・印・木人を置き直し、URL も替える（読み直した時に同じ技）

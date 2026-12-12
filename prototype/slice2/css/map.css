@@ -60,6 +60,7 @@
 .kz-map .foot .info .from b{font-family:var(--f-sys);font-weight:600;font-size:var(--fs-body,15px);color:var(--gold)}
 .kz-map .foot .kz-bar{bottom:calc(var(--bot) + 6px)}
 .kz-map .head{position:absolute;z-index:5;top:calc(var(--top) + 40px);right:calc(var(--gutR) - 2px);font-size:22px;letter-spacing:.42em;color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8)}
+.kz-map .head{transition:opacity 200ms var(--e-out)}.kz-map.hdoff .head{opacity:0}   /* QA docs/154 Q4：帯の地名と重なっている間は見出しを消す（home.js の clash） */
 @media (prefers-reduced-motion:reduce){.kz-map .me,.kz-map .bd::after{animation:none}.kz-map .bd,.kz-map .bd .im,.kz-map .bd .nm{transition-duration:1ms}}
 .kz-map .bd.endl .nm{right:auto;left:var(--gut);text-align:left}   /* 右上の縦の見出しと重ねない */
 /* 押した時：帯は巻く時にも指が触れるので、半透明や横ずれ（.kz .press.down）にしない。少し明るむだけ */
