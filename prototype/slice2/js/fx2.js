@@ -299,21 +299,24 @@ export function installFx2(o) {
   for (let i = 0; i < PN; i++) for (let v = 0; v < 2; v++) { const k = (i * 2 + v) * 3; aL[k] = i / (PN - 1); aL[k + 1] = v * 2 - 1; }
   for (let i = 0; i < PN - 1; i++) { const a = i * 2; iL.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   gL.setAttribute('position', new THREE.BufferAttribute(aL, 3)); gL.setIndex(iL);
-  const mL = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, depthTest: false, uniforms: { uA: { value: V() }, uB: { value: V() }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uT: { value: 0 }, uMid: { value: 0.4 }, uGold: { value: new THREE.Color(9.0, 5.4, 1.5) }, uG: { value: 1 } },
-    vertexShader: `uniform vec3 uA, uB; uniform vec2 uRes; uniform float uDpr, uT, uMid; varying float vS, vD, vHW, vCr;
+  const ISSEN_D = (() => { try { return window.RIDE.query.get('issend') !== '0'; } catch (e) { return true; } })();   // ?issend=0：前の見え方（深さを見ず、人物の上にも描く）
+  const mL = new THREE.ShaderMaterial(Object.assign({ side: THREE.DoubleSide, depthTest: ISSEN_D, uniforms: { uA: { value: V() }, uB: { value: V() }, uRes: { value: new THREE.Vector2(390, 844) }, uDpr: { value: 1 }, uT: { value: 0 }, uMid: { value: 0.4 }, uGold: { value: new THREE.Color(9.0, 5.4, 1.5) }, uG: { value: 1 } },
+    vertexShader: `#define ISD ${ISSEN_D ? '1.0' : '0.0'}
+      uniform vec3 uA, uB; uniform vec2 uRes; uniform float uDpr, uT, uMid; varying float vS, vD, vHW, vCr, vFr;
       float crack(float s){ float open = smoothstep(0.10, 0.17, uT) * (1.0 - smoothstep(0.22, 0.75, uT)); return open * exp(-pow((s - uMid) / 0.17, 2.0)); }
       void main(){ float s = position.x, sd = position.y; vS = s; vec4 a = projectionMatrix * modelViewMatrix * vec4(uA, 1.0), b = projectionMatrix * modelViewMatrix * vec4(uB, 1.0);
         if (a.w < 0.05) a = mix(a, b, (0.05 - a.w) / max(b.w - a.w, 1e-3)); if (b.w < 0.05) b = mix(b, a, (0.05 - b.w) / max(a.w - b.w, 1e-3));   /* カメラの後ろへ抜ける端は手前で切る */
         vec2 d = (b.xy / b.w - a.xy / a.w) * uRes; float L = length(d); vec2 tn = L > 1e-3 ? d / L : vec2(1.0, 0.0), nn = vec2(-tn.y, tn.x);
-        vec4 c = mix(a, b, s); float cr = crack(s); vCr = cr; float hw = uDpr * (9.0 + 26.0 * cr) + uRes.y * 0.006 * cr; vHW = hw; vD = sd * hw;
-        c.xy += nn * sd * hw / uRes * 2.0 * c.w; gl_Position = c; }`,
-    fragmentShader: `uniform float uT, uMid, uDpr, uG; uniform vec3 uGold; varying float vS, vD, vHW, vCr; void main(){ float d = abs(vD) / uDpr;
+        vec4 c = mix(a, b, s), mid = mix(a, b, uMid); float cr = crack(s); vCr = cr; float fr = ISD * smoothstep(0.25, 0.9, mid.w - c.w) * (1.0 - smoothstep(0.3, 0.7, cr)); vFr = fr;   /* 人物より手前（カメラ側）を通る所 */
+        float hw = (uDpr * (9.0 + 26.0 * cr) + uRes.y * 0.006 * cr) * (1.0 - 0.6 * fr); vHW = hw; vD = sd * hw;
+        c.xy += nn * sd * hw / uRes * 2.0 * c.w; { float zv = c.w - ISD * 0.3 * smoothstep(0.15, 0.6, cr); c.z = (projectionMatrix[2][2] * -zv + projectionMatrix[3][2]) / zv * c.w; } gl_Position = c; }`,   // 裂け目の所だけ深さを 0.45 m 手前へ（体の中に沈めない）。線の残りは深さで人物の体の後ろ・中を抜ける（docs/155 §9.1、docs/132 §28）
+    fragmentShader: `uniform float uT, uMid, uDpr, uG; uniform vec3 uGold; varying float vS, vD, vHW, vCr, vFr; void main(){ float d = abs(vD) / uDpr;
       float head = smoothstep(0.0, 0.06, uT), tail = smoothstep(0.30, 0.62, uT); if (vS > head * 1.02 || vS < tail * 1.02 - 0.02) discard;   // 頭が 0.06 秒で走り抜け、0.3 秒から端から消える
       float near = exp(-pow((vS - uMid) / 0.25, 2.0)), ends = smoothstep(0.0, 0.08, vS) * smoothstep(0.0, 0.08, 1.0 - vS);
       float core = exp(-d * d / 1.6) * (2.6 + 3.0 * near) * (1.0 - smoothstep(0.4, 0.7, uT)), glow = exp(-d / 3.5) * 0.55 * (0.5 + near), cr = vCr * (exp(-d * d / (vHW * vHW / uDpr / uDpr * 0.06)) * 3.0 + exp(-d / (vHW / uDpr * 0.3)) * 0.35);   /* 裂け目＝細長い切れ目（丸い光にしない） */
       float hot = exp(-pow((vS - head) / 0.03, 2.0)) * (1.0 - head * 0.6);   /* 走っている頭の白い閃き */
       vec3 c = vec3(1.0, 0.96, 0.88) * (core + hot * 4.0 + vCr * exp(-d * d / 3.0) * 3.0) * 2.4 + uGold * (glow * 0.6 + cr);
-      gl_FragColor = vec4(c * ends * uG, 0.0); }`,
+      gl_FragColor = vec4(c * ends * uG * (1.0 - 0.7 * vFr), 0.0); }`,
   }, ADD));
   const pierce = new THREE.Mesh(gL, mL); pierce.frustumCulled = false; pierce.renderOrder = 25; pierce.visible = false; group.add(pierce);
   const WINDC = new THREE.Color(1.6, 3.2, 2.6);
