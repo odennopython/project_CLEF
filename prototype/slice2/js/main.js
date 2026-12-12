@@ -22,6 +22,7 @@ import { installFx2 } from './fx2.js';
 import { makeClash } from './clash.js';
 import { makeHeavy } from './sk_heavy.js';
 import { makeIai } from './iai.js';
+import { makeKazeCue } from './kazecue.js';   // 風乗りの合図（docs/149 §8。?kazecue=0 で無し）
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
@@ -275,6 +276,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;
   L.heavy = makeHeavy({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, clash, post, FE, ride });   // 質感 B（docs/121）：重さ・迫力の層。clash.js の pre／post／issen に重ねる。?sk=shove,tame,boom,core で切る
   L.iai = makeIai({ R, hero, getEnemy: () => enemy, fx, cam, ride, FE: feFace, present, THREE });   // 居合の見せ方（docs/118）：present.update の後に毎コマ走る
+  L.kazeCue = makeKazeCue({ R, hero, getEnemy: () => enemy, cam, ride, present, THREE });
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
 

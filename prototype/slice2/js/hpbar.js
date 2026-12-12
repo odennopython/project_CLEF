@@ -54,7 +54,7 @@
   function gather(S) {   // [人物, 割合, 種別（hero＝命／foe・wait＝構え）, 残りの形の数]
     const out = [], L = window.__slice; if (!S || !L) return out;
     const md = S.mode, dead = md === 'falling' || md === 'victory';
-    if (md !== 'defeat') out.push([L.hero, 1 - (S.p.P || 0) / 100, 'hero', R.combat && R.combat.lifeLeft ? R.combat.lifeLeft() : 0]);   // 命 ＋1 の残り（右に小さな菱形）
+    if (md !== 'defeat' && !(R.stages && R.stages.dojo)) out.push([L.hero, 1 - (S.p.P || 0) / 100, 'hero', R.combat && R.combat.lifeLeft ? R.combat.lifeLeft() : 0]);   // 命 ＋1 の残り（右に小さな菱形）   // 修練では主人公は斬られても減らない（docs/147）＝命のバーは出さない
     const cOf = R.char && R.char.charOf, ei = S.actEi ? S.actEi() : S.ei, e = (cOf && cOf(ei)) || L.enemy;
     if (!dead && md !== 'defeat' && e && e !== L.hero) { const ph = S.E && S.E.phases > 1 ? S.E.phases : 1, p = Math.min(ph, S.phase || 1); out.push([e, md === 'broken' ? 0 : 1 - (S.e.B || 0) / 100, 'foe', ph - p]); }   // 崩れの間は空（とどめの機）
     if (S.waiters && cOf && md !== 'defeat') for (const w of S.waiters()) { const c = cOf(w.ei); if (!c || c === e || c === L.hero) continue; const ph = w.E && w.E.phases > 1 ? w.E.phases : 1; out.push([c, 1 - (w.B || 0) / 100, 'wait', ph - 1]); }
