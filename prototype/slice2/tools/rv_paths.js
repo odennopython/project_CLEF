@@ -34,12 +34,12 @@ const FT = {}, rows = [], shell = process.env.KZ_SHELL === '1' ? 1 : 0, touchOn 
     const deaths = ev.filter((e) => e.t === 'revive' || e.t === 'defeat');
     for (const e of deaths) { const i = ev.indexOf(e), nx = ev.slice(i + 1), tch = e.t === 'revive' ? nx.find((x) => x.t === 'rvTouch') : null, up = e.t === 'revive' ? nx.find((x) => x.t === 'reviveUp') : null, nd = nx.find((x) => x.t === 'revive' || x.t === 'defeat');
       const why = []; if (e.t === 'defeat' && !e.used && !e.boss) why.push('命が残るのに負け'); if (e.t === 'revive' && e.boss) why.push('ボス戦で起きた');
-      if (e.t === 'revive' && (!tch || !up)) why.push('待ちが明けない'); if (e.t === 'revive' && up && nd && nd.rt - up.rt < 0.8) why.push('起きてすぐ倒れた');
+      if (e.t === 'revive' && (!up || (!process.env.RVQ && !tch))) why.push('待ちが明けない');   // 前の作り（RVQ='&rv=0'）は待たない（rvTouch が無い） if (e.t === 'revive' && up && nd && nd.rt - up.rt < 0.8) why.push('起きてすぐ倒れた');
       rows.push({ shell, st, kind, ei: e.ei, boss: e.boss, grp: e.grp, foe: e.foe, res: e.t, by: e.by ? e.by.t + (e.by.why ? '.' + e.by.why : '') : '', mode: e.mode, wait: tch ? +(tch.rt - e.rt).toFixed(2) : null, auto: tch ? tch.auto : null, ok: !why.length, why: why.join('・') }); }
     console.log(JSON.stringify({ st, kind, duel, sec: t, end: ph, ev: ev.filter((e) => e.t !== 'rvWait').map((e) => `${e.t}@${e.ei}${e.boss ? 'B' : ''}${e.foe ? 'g' + e.foe : ''}:${e.mode}`).join(' '), errs: errs.length ? errs.slice(0, 4) : 0 }));
     if (errs.length) rows.push({ shell, st, kind, res: 'errs', ok: false, why: errs.slice(0, 2).join(' | ') });
     await p.context().close(); } catch (e) { console.log(JSON.stringify({ st, kind, crash: String(e.message || e).split('\n')[0].slice(0, 160) })); rows.push({ shell, st, kind, res: 'crash', ok: false, why: '道具の落ち（' + String(e.message || e).split('\n')[0].slice(0, 80) + '）' }); try { await b.close(); } catch (er) { /* */ } b = await launch(); } }
   await b.close();
-  const out = path.join(SLICE2, 'shots', 'rv', 'paths' + (shell ? '_shell' : '') + (process.env.RVQ ? '_old' : '') + '.json'); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(rows, null, 1));
+  const out = path.join(SLICE2, 'shots', 'rv', 'paths' + (shell ? '_shell' : '') + (process.env.RVQ ? '_old' : '') + (touchOn ? '' : '_notouch') + '.json'); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(rows, null, 1));
   const bad = rows.filter((r) => !r.ok); console.log('rows', rows.length, 'revive', rows.filter((r) => r.res === 'revive').length, 'defeat', rows.filter((r) => r.res === 'defeat').length, 'bad', bad.length, bad.length ? JSON.stringify(bad.slice(0, 8)) : '');
 })();
