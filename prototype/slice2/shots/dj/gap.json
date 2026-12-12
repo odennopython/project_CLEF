@@ -35,6 +35,9 @@
     "stalk"
    ]
   ],
+  "anims": [
+   "e:rv_tei_push"
+  ],
   "errs": 0
  },
  "3": {
@@ -72,6 +75,9 @@
     7.1,
     "approach"
    ]
+  ],
+  "anims": [
+   "e:rv_tei_push"
   ],
   "errs": 0
  }
