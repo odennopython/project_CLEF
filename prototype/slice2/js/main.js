@@ -28,7 +28,7 @@ import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { keepPrograms, warmSpread } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { PF2, keepPrograms, warmSpread } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -364,8 +364,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // docs/127 P1：まだ見えていない相手に、その戦いの見た目（合羽の絵）を前もって付ける。絵は何コマかに分けて描く（x._pre）。duel:start の setLook は同じ絵なので描き直さない。
   //   GPU へ送る（warmEnemy）のは描き終えてから。見えている人物（倒れた前の相手など）には付けない。?perf=0 で前
   const lookAt = (i) => { const rw = ROUNDS[i], SG = R.stages; return (SG && SG.lookOf ? SG.lookOf({ set: rw.set, foe: rw.foe, look: rw.look || null }) : null) || 'plain'; };
+  const kumiAt = (i) => { const rw = ROUNDS[i], SG = R.stages; return (SG && SG.kumiOf ? SG.kumiOf({ set: rw.set, foe: rw.foe }) : null) || null; };   // 型の鍵も duel:start と同じに（無いと別の絵と見て、出る時にその場で描き直していた。docs/127 §8.11）
   const preLooks = (n) => { if (!PERF1) return; let i0 = n; const rd = ROUNDS[n]; if (rd.mob) while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--;
-    for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key] || ready[ROUNDS[i].key], lk = lookAt(i);   /* ready＝先に作って、まだ置き場へ入れていない相手（EARLY） */ if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lk); } };
+    for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key] || ready[ROUNDS[i].key], ku = PF2 ? kumiAt(i) : null, lk = lookAt(i) + (ku ? '|' + ku : '');   /* ready＝先に作って、まだ置き場へ入れていない相手（EARLY） */ if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lookAt(i), ku); } };
   const prebuild = (n) => { for (const k of setKeys(n)) if (!(enemies[k] && !enemies[k].disposed)) buildEnemy(k).catch((er) => console.error('[slice] 次の相手を作れなかった', er)); };
   R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !runFor(n)) prebuild(n); });
   // docs/127 P1（3 周目）：次の相手（次のセットの全員）を、倒れる画の間ではなく、今の戦いの中（始まって 4 秒後＝登場と名乗りの後から）で先に作る。作りは 1 コマ 5ms の予算（budget.js）。
