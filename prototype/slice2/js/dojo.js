@@ -114,6 +114,13 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
 #kzDojo .dj-wr::before{content:'';position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;box-sizing:border-box;border:3px solid rgba(var(--gold-rgb),.95);box-shadow:0 0 18px rgba(var(--gold-rgb),.65),inset 0 0 18px rgba(var(--gold-rgb),.35)}
 #kzDojo .dj-wr.on::before{animation:kzWr .5s cubic-bezier(.2,.7,.3,1)}
 @keyframes kzWr{0%{transform:scale(1.9);opacity:0}100%{transform:scale(1);opacity:1}}
+#kzDojo .dj-wr.tip::before{left:-30px;top:-30px;width:60px;height:60px;border-width:3px}
+#kzDojo .dj-ok{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+#kzDojo .dj-ok::before{content:'';position:absolute;left:-50px;top:-50px;width:100px;height:100px;border-radius:50%;box-sizing:border-box;border:4px solid rgba(var(--gold-rgb),1);box-shadow:0 0 22px rgba(var(--gold-rgb),.8);opacity:0}
+#kzDojo .dj-ok.on::before{animation:kzOk .7s cubic-bezier(.2,.7,.3,1)}
+@keyframes kzOk{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.1);opacity:0}}
+#kzDojo .dj-marks.miss i:not(.on){animation:kzMiss .5s ease-out}
+@keyframes kzMiss{0%,100%{transform:none}30%{transform:translateX(-3px);border-color:rgba(var(--paper-rgb),.25)}60%{transform:translateX(3px)}}
 #kzDojo .dj-far{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;opacity:0;transition:opacity .2s}
 #kzDojo .dj-far.on{opacity:1}
 #kzDojo .dj-far line{stroke:rgba(var(--paper-rgb),.6);stroke-width:3;stroke-dasharray:4 10;stroke-linecap:round}
@@ -210,8 +217,8 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   function build() { if (D.el) return; css(); const ui = document.getElementById('ui'); if (!ui) return;
     const el = D.el = $e('div', ''); el.id = 'kzDojo'; document.body.classList.add('kz-dj');   // 修練では Lv・玉鋼の HUD（meta.js）を出さない＝稼ぐ場ではない
     el.style.pointerEvents = 'none';
-    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks">${UI4 ? '<b class="dj-ml">成功</b>' : ''}<i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-gl">${glyph(T.id)}</div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><svg class="dj-far" aria-hidden="true"><line/></svg><div class="dj-wr"></div><div class="dj-cue"><i class="tl"></i><i class="rg"></i><b></b></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
-    ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L; D.cue = el.querySelector('.dj-cue'); D.wr = el.querySelector('.dj-wr'); D.far = el.querySelector('.dj-far');
+    el.innerHTML = `<div class="dj-top"><div class="dj-h"><span class="dj-nm">${T.name}</span><span class="dj-tag"></span><span class="dj-marks">${UI4 ? '<b class="dj-ml">成功</b>' : ''}<i></i><i></i><i></i><span>できました</span></span></div>${UI4 ? `<div class="dj-op dj-gl">${glyph(T.id)}</div>` : `<div class="dj-op">${T.op}</div>`}</div><div class="dj-say"></div><div class="dj-fg"><svg viewBox="-30 -30 60 60"><circle class="dj-rg" r="24" transform="rotate(-90)"/></svg><div class="dj-dot"></div><div class="dj-lbl">${UI4 ? '' : '構え'}</div></div><svg class="dj-far" aria-hidden="true"><line/></svg><div class="dj-wr"></div><div class="dj-ok"></div><div class="dj-cue"><i class="tl"></i><i class="rg"></i><b></b></div><div class="dj-bar"><button class="dj-back">戻る</button><button class="dj-go"></button></div>`;
+    ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L; D.cue = el.querySelector('.dj-cue'); D.wr = el.querySelector('.dj-wr'); D.ok = el.querySelector('.dj-ok'); D.far = el.querySelector('.dj-far');
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
     // 押した時は触れの始まりだけ止め、決めるのは click（docs/154 O2：pointerdown で一覧を開くと、同じ触れの click が一覧の同じ所の「戻る」に当たり、ホームへ読み直した）
     const tap = (b, f) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
@@ -240,35 +247,30 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   function fgOff() { if (!D.fg) return; FG.hold = false; D.fg.classList.remove('on', 'held'); }
   // 試す：自分の指を、同じ絵で見せる（構えの境＝輪が満ちた所が分かるように）
   const host = () => document.getElementById('game');
-  window.addEventListener('pointerdown', (e) => { if (mode !== 'try' || !D.el || e.target.closest && e.target.closest('#kzDojo .dj-bar, .pzb, .kz')) return; const rc = D.el.getBoundingClientRect(); fgDown(e.clientX - rc.left, e.clientY - rc.top, owned(byId('kuzushi')) || owned(byId('iaigiri'))); }, true);
+  window.addEventListener('pointerdown', (e) => { if (mode !== 'try' || !D.el || e.target.closest && e.target.closest('#kzDojo .dj-bar, .pzb, .kz')) return; const rc = D.el.getBoundingClientRect(); fgDown(e.clientX - rc.left, e.clientY - rc.top, owned(byId('kuzushi')) || owned(byId('iaigiri'))); D.ptr = true; }, true);
+  window.addEventListener('pointerup', () => { D.ptr = false; });
   window.addEventListener('pointerup', () => { if (mode === 'try' && FG.hold !== null) { if (D.fg && !D.fg.classList.contains('held')) fgOff(); else if (D.fg) setTimeout(fgOff, 120); } }, true);
   R.bus.on('input', (d) => { if (mode !== 'try' || !d) return; if (d.type === 'iai') fgHeld(); else if (d.type === 'flick') fgFlick(d.dir); });
-  R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') say((UI4 ? '指が離れた' : UI3 ? '構えが解けました' : '構えを解きました。構えたまま、はじきます。'), 1.6); } });
+  R.bus.on('iai', (d) => { if (d && !d.on && mode === 'try' && d.why === 'release') { fgOff(); if (T.need === 'kuzushi' || T.need === 'iaigiri') missMark(); } });   // 構えを解いた：文字は出さず、印が一度かすれる
   // できた・外れた
   const OKS = { hajiki: ['parry', 'perfect'], ippaku: ['perfect'], kiri: ['cut'], issen: ['issen'], mawari: ['mawari'], kazenori: ['kazenori'], kuzushi: ['kuzushi'], iaigiri: ['iaigiri'] }; let OK = OKS[T.id];
+  // できた・外れた（docs/149 §15：文字の指示はやめた。できたら木人に金の輪が広がる、外れたら次の同じ瞬間で止めて見せる）
   R.bus.on('k', (ev) => { if (!ev || !D.el) return; const S = C() && C().sim && C().sim(); if (!S) return;
-    if (OK.includes(ev.type)) { D.okT = performance.now(); if (mode !== 'try') return;
-      if (D.helped) { D.helped = false; D.assist = false; say('次は自分で', 1.4); return; }   // 止めて待った 1 回（手助け）は印に数えない
-      if (!D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } D.assist = false;
-      say(ev.type === 'perfect' && T.id === 'hajiki' ? (UI3 ? '一拍' : '一拍になりました。') : (UI3 ? 'できました' : 'できました。'), 1.2); return; }
+    if (ev.type === 'issen') { const P = S.p, E = S.e, f = S.dirPE(); if (P.tw) { if (P.z < E.z - 0.6) { P.tw.tx = E.x - f.x * 1.1; P.tw.tz = E.z - f.z * 1.1; } else P.tw = null; } }   /* 主人公が木人の手前（カメラ側）なら手前で止まる。もう横・奥に回っていればその場で斬る（手前へ戻ると、戻る間カメラを向いた） */   // 修練の一閃は木人を擦り抜けず、手前 1.1m で止まる＝倒れの間も主人公は木人を向き、カメラに背を向けたまま（擦り抜けると残心の形がカメラを向いた。docs/149 §15）
+    if (OK.includes(ev.type)) { D.okT = performance.now(); okBurst();
+      if (mode !== 'try') return;
+      if (D.helped) { D.helped = false; D.assist = false; return; }   // 止めて待った 1 回（手助け）は印に数えない
+      if (!D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } D.assist = false; return; }
     if (mode !== 'try') return;
     const miss = { hit: 1, kuzushiMiss: 1, iaigiriMiss: 1 }[ev.type] || (ev.type === 'parry' && T.id === 'ippaku') || (ev.type === 'whiff' && /^(kiri|issen|kazenori)$/.test(T.id)) || (ev.type === 'eblock' && /^(kiri|mawari)$/.test(T.id));
-    if (miss) D.assist = true;   // 外れた：次の同じ瞬間で止めて、指の印を出す（docs/147 §3.4）
-    if (ev.type === 'cut' && /^(kazenori|mawari)$/.test(T.id)) { const t0 = performance.now(); setTimeout(() => { if ((D.okT || 0) >= t0 - 1500) return; D.assist = true; say(T.id === 'kazenori' ? '離れてから' : '左右へ', 1.6); }, 120); return; }   // 風乗り・回り斬りも当たりで cut を出す（技の出来事は振り始め、cut は当たり＝0.3〜0.6 秒後）。直前 1.5 秒に技の出来事が無ければ外れ（ただの斬り）
-    switch (ev.type) {
-      case 'hit': say(ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら、すぐ下へはじきます。') : ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。刀が当たる直前まで待ちます。') : (UI4 ? '光ったら下へ' : UI3 ? '刀が光ったら、下' : '相手の刀が来たら、下へはじいて弾きます。')); break;
-      case 'parry': if (T.id === 'ippaku') say((UI3 ? 'もう少し遅く' : '弾きました。一拍は、もう少し遅く（当たるちょうどの時に）。'), 1.8); break;
-      case 'kuzushiMiss': say(ev.why === 'early' ? (UI3 ? '早い' : '早すぎました。相手が打ってくる瞬間まで、構えたまま待ちます。') : ev.why === 'late' ? (UI3 ? '遅い' : '遅れました。刀が光ったら下へ。') : (UI4 ? '斬られる瞬間に' : UI3 ? '打たれる瞬間に' : '相手が打ってくる時に使います。')); break;
-      case 'iaigiriMiss': say((UI3 ? '遠い' : '遠すぎました。相手に近づいてから上へ。')); break;
-      case 'whiff': if (T.id === 'kiri' || T.id === 'issen' || T.id === 'kazenori') say(T.id === 'kazenori' ? (UI4 ? '遠い' : UI3 ? '届きません' : '届きませんでした。') : (UI3 ? '遠い' : '遠すぎました。弾いた直後に上へ。')); break;
-      case 'eblock': if (T.id === 'kiri' || T.id === 'mawari') say((UI4 ? '先に弾く' : UI3 ? '受けられた。弾いた直後に' : '受けられました。弾いた後の、相手がのけぞっている間に。')); break;
-      default: break;
-    } });
+    if (miss) { D.assist = true; missMark(); }   // 外れた：印が一度かすれ、次の同じ瞬間で止めて指の印を出す
+    if (ev.type === 'cut' && /^(kazenori|mawari)$/.test(T.id)) { const t0 = performance.now(); setTimeout(() => { if ((D.okT || 0) >= t0 - 1500) return; D.assist = true; missMark(); }, 120); }   // 風乗り・回り斬りの代わりにただの斬りになった
+  });
 
   // ── 場の決まり（毎コマ）：主人公は斬られても倒れない。一閃の練習は、相手の構えを尽きる手前に置く ──
   //   風乗り（docs/147 §3.3）：弾いた後ののけぞりの間に、木人を 7m まで退かせる（前は 5m まで一気に滑らせた＝遠いと読めず、跳び斬りと同じに見えた）。秒速 7m で目に見えて離れていく
   const KZ_FAR = 7.0; let kzGt = -1;
-  function rules(S) { S.p.P = 0; if (S.dev) S.dev.god = true;
+  function rules(S) { S.p.P = 0; if (S.dev) S.dev.god = true; noKillCam();   // 立ち上げの時に present がまだ無いことがある＝毎コマ確かめる（一度だけ包む）
     if (['stalk', 'approach', 'attack'].includes(S.mode) && !S.e.tw && !S.e.path && S.e.z > S.p.z) { const lim = 1.0, tx = Math.max(S.p.x - lim, Math.min(S.p.x + lim, S.e.x)); S.e.x += (tx - S.e.x) * 0.08; }   // 木人は主人公の正面から横へ 1m より外れない（構え合いの横の回り込みで主人公が横を向いた。docs/154 O1 の残り）
     if (T.id === 'issen' && !['broken', 'falling', 'victory', 'defeat', 'arrive', 'intro'].includes(S.mode) && S.e.B < 90) S.e.B = 90;
     if (S.E && D.away0 == null) D.away0 = S.E.away || 0;
@@ -302,15 +304,23 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   const CUE = { on: false, t0: 0, demo: false, dir: 'D', raf: 0 };
   const scr = (v) => { const L = window.__slice, cam = L && L.camera, cv = L && L.renderer && L.renderer.domElement; if (!cam || !cv || !D.el) return null; const p = v.clone().project(cam); if (p.z > 1) return null; const r = cv.getBoundingClientRect(), o = D.el.getBoundingClientRect(); return [r.left - o.left + (p.x + 1) / 2 * r.width, r.top - o.top + (1 - p.y) / 2 * r.height]; };
   const foe = () => R.enemy || (window.__slice && window.__slice.enemy);
+  // 竹刀の先（木人の腕の形の中で、肩から一番遠い頂点）。弾き・一拍・崩し斬りの光の輪はここに付ける＝「光るのは相手の刀」
+  let TIP = null; const tipW = (V3) => { const L = window.__slice, m = L && L.scene && L.scene.getObjectByName('mokujin-arm'); if (!m || !m.geometry) return null;
+    if (!TIP) { const a = m.geometry.attributes.position; let best = -1; TIP = new V3(); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), d = x * x + y * y + z * z; if (d > best) { best = d; TIP.set(x, y, z); } } }
+    m.updateMatrixWorld(true); return m.localToWorld(TIP.clone()); };
+  const BLADE = { hajiki: 1, ippaku: 1, kuzushi: 1 };
+  function okBurst() { if (!D.ok) return; const L = window.__slice, e = foe(), V3 = L && L.THREE && L.THREE.Vector3; if (!e || !V3) return; const p = scr(e.chest ? e.chest(new V3()) : e.root.getWorldPosition(new V3()).setY(1.2)); if (!p) return;
+    D.ok.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; D.ok.classList.remove('on'); void D.ok.offsetWidth; D.ok.classList.add('on'); }
+  function missMark() { const m = D.el && D.el.querySelector('.dj-marks'); if (!m) return; m.classList.remove('miss'); void m.offsetWidth; m.classList.add('miss'); }
   function worldTick() { if (!D.el) return; const L = window.__slice, S = C() && C().sim && C().sim(), e = foe(), V3 = L && L.THREE && L.THREE.Vector3; if (!S || !e || !V3 || !L.hero) return;
     const ring = D.wr, ln = D.far;
-    if (CUE.on && !CUE.ans && e.root && e.root.visible !== false) { const p = scr(e.chest ? e.chest(new V3()) : e.root.getWorldPosition(new V3()).setY(1.2)); if (p) { ring.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; ring.classList.add('on'); } }
+    if (CUE.on && !CUE.ans && e.root && e.root.visible !== false) { const bt = BLADE[T.id] && !CUE.pre ? tipW(V3) : null; ring.classList.toggle('tip', !!bt); const p = scr(bt || (e.chest ? e.chest(new V3()) : e.root.getWorldPosition(new V3()).setY(1.2))); if (p) { ring.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; ring.classList.add('on'); } }
     else ring.classList.remove('on');
     if (K0.far && ln) { const hp = L.hero.root.getWorldPosition(new V3()), ep = e.root.getWorldPosition(new V3()), a = scr(hp), b = scr(ep), ok = !!S.kazeOk && S.kazeOk() && !['broken', 'falling', 'intro', 'arrive'].includes(S.mode), far = S.dirPE().d;
       const show = a && b && !['intro', 'arrive', 'falling'].includes(S.mode) && far > 2.2;
       if (show) { const l = ln.firstChild; l.setAttribute('x1', a[0].toFixed(1)); l.setAttribute('y1', a[1].toFixed(1)); l.setAttribute('x2', b[0].toFixed(1)); l.setAttribute('y2', b[1].toFixed(1)); }
       ln.classList.toggle('on', !!show); ln.classList.toggle('ok', !!(show && ok)); } else if (ln) ln.classList.remove('on', 'ok'); }
-  function cueShow(demo, pre) { if (!D.cue) return; CUE.on = true; CUE.ans = false; CUE.t0 = performance.now(); CUE.demo = demo; CUE.dir = pre ? 'D' : K0.dir === 'R' ? (D.alt ? 'L' : 'R') : K0.dir; D.cue.className = 'dj-cue on d' + CUE.dir + (K0.hold && !pre ? ' hold' : '') + (demo ? ' demo' : ' wait'); D.cue.style.setProperty('--sx', '0px'); D.cue.style.setProperty('--sy', '0px'); fgOff(); }
+  function cueShow(demo, pre) { if (!D.cue) return; CUE.pre = !!pre; if (!demo && D.ptr) { D.cue.style.left = FG.x + 'px'; D.cue.style.top = FG.y + 'px'; } else { D.cue.style.left = ''; D.cue.style.top = ''; } CUE.on = true; CUE.ans = false; CUE.t0 = performance.now(); CUE.demo = demo; CUE.dir = pre ? 'D' : K0.dir === 'R' ? (D.alt ? 'L' : 'R') : K0.dir; D.cue.className = 'dj-cue on d' + CUE.dir + (K0.hold && !pre ? ' hold' : '') + (demo ? ' demo' : ' wait'); D.cue.style.setProperty('--sx', '0px'); D.cue.style.setProperty('--sy', '0px'); fgOff(); }
   function cueSwipe() { if (!D.cue) return; const v = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }[CUE.dir] || [0, 1]; D.cue.classList.add('go'); D.cue.style.setProperty('--sx', v[0] * 120 + 'px'); D.cue.style.setProperty('--sy', v[1] * 120 + 'px'); }
   function cueOff() { CUE.on = false; if (D.cue) D.cue.classList.remove('on', 'go', 'nudge'); }
   R.bus.on('teach', (d) => { if (!d || !d.wrong || !D.cue || !CUE.on) return; D.cue.classList.remove('nudge'); void D.cue.offsetWidth; D.cue.classList.add('nudge'); });   // 違う向き・構えずにはじいた：印が一度ふくらむ
@@ -350,12 +360,19 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   const tryTick = () => { const S = C() && C().sim && C().sim();
     if (S && mode === 'try') { rules(S); const botOn = !!(C().live && C().live.bot);   // bot に遊ばせている時（開発者モード・検査の道具）は手助けの止めを出さない＝bot は止めの答え方（居合の構え）を知らず、止まったままになった
       if (botOn && S.hold && S.hold.dj) { S.hold = null; cueOff(); }
-      if (CUE.on && !S.hold && !CUE.ans) { CUE.ans = true; setTimeout(cueOff, 200); }   // 答えた（止めが解けた）
+      if (CUE.on && !S.hold && !CUE.ans && !D.slowCue) { CUE.ans = true; setTimeout(cueOff, 200); }   // 答えた（止めが解けた）
       else if (!botOn && !CUE.on && D.assist && keyNow(S, false)) { S.hold = { kind: K0.kind, t0: S.rt, dj: 1 }; D.helped = true; cueShow(false); }
-      else if (!botOn && !CUE.on && D.assist && preNow(S)) { S.hold = { kind: 'parry', t0: S.rt, dj: 1 }; cueShow(false, true); } }
+      else if (!botOn && !CUE.on && D.assist && preNow(S)) { S.hold = { kind: 'parry', t0: S.rt, dj: 1 }; cueShow(false, true); }
+      // 手助けの止めでない時も、技の瞬間には毎回時間をゆっくり（0.3 倍、実時間 0.7 秒）にし、指の所に向きの動く印を出す（オーナー 2026-12-12「わかるように」）
+      else if (!botOn && !CUE.on && keyNow(S, false)) { const sig = (S.action ? S.action.id : 'n') + ':' + Math.round((S.counterUntil || 0) * 10) + ':' + S.mode; if (sig !== D.slowSig) { D.slowSig = sig; S.slowUntil = Math.max(S.slowUntil, S.rt + 0.7); S.slowScale = 0.3; S.slowDur = 0.7; D.slowCue = true; cueShow(false); } }
+      if (D.slowCue && CUE.on && !S.hold && (!keyNow(S, false) || S.rt > S.slowUntil)) { D.slowCue = false; CUE.ans = true; setTimeout(cueOff, 200); } }
     if (D.el) worldTick();
     requestAnimationFrame(tryTick); };
-  const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); requestAnimationFrame(tryTick); };
+  // 修練の一閃では、とどめの決めの画（カメラが主人公の正面へ回る）を使わない＝倒した後に主人公の顔がカメラを向いていた（オーナー 2026-12-12「かかしを倒したら主人公が前向き」。docs/149 §15）。
+  //   倒れの間は遊びのカメラ（主人公の後ろ）のまま。present.update の後に毎コマ、倒れの間の画（cine）を外す
+  function noKillCam() { const L = window.__slice; if (!L || !L.present || L.present._djNoKill) return; L.present._djNoKill = true; const pu = L.present.update.bind(L.present);
+    L.present.update = (rdt) => { const S = C() && C().sim && C().sim(), cam = L.cam; if (S && cam && cam.cine && (S.mode === 'falling' || (S.pa && S.pa.kind === 'issen'))) { cam.cine = null; cam.closeQ = null; cam.vistaQ = null; cam.glideReq = null; cam.gl = null; cam.init = false; } pu(rdt); if (S && cam && cam.cine && S.mode === 'falling') { cam.cine = null; cam.closeQ = null; cam.vistaQ = null; } }; }
+  const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); noKillCam(); requestAnimationFrame(tryTick); };
   // 木人が起き直る時（一閃・崩し切りの後）：主人公の前（道の先）4.2m に立て直し、主人公の残心（一閃の 2.9 秒）を解く。絵の側は present.js の 'dojo:reset'
   R.bus.on('dojo:reset', () => { const S = C() && C().sim && C().sim(); if (!S) return; const P = S.p, E = S.e;
     E.tw = null; E.path = null; E.x = P.x; E.z = P.z + 4.2;   /* 起き直る前から続く木人の滑り（tween）を捨てる：残ると次のコマで位置を上書きし、木人が主人公の後ろへ戻って横から回り込んだ（docs/154 O1 の揺れ、docs/149 §14） */   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });

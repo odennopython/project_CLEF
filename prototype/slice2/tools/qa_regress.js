@@ -20,16 +20,18 @@ async function enterDojo(b, tech) {
   return { r, p, enterLoads: (await Q.loads(r)) - l0 }; }
 const CHECKS = {
   // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。
-  //   測り：木人が倒れた後、遊びが戻ってから（stalk・approach・attack）の 2 秒の、主人公の体の向き（肩の線。カメラに背 0°、正面 180°）の中央。
-  //   ステージの道中の中央は 20〜40°。倒すたびに測り、どれか 1 回でも 110° を越えたら FAIL（4 回倒すまで）
-  O1_dojo_face: async (b) => { const { r, p } = await enterDojo(b, 'kuzushi'); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
-    const wins = []; let st = 'play', buf = [], t = 0, shot = 0;
-    for (let i = 0; i < 900 && wins.length < 4; i++) { await Q.tick(p, 10, false); const u = await Q.uiProbe(p), h = await Q.heroProbe(p);
-      if (/falling|victory/.test(u.mode)) { st = 'down'; continue; }
-      if (st === 'down' && COMBAT.test(u.mode)) { st = 'after'; buf = []; t = 0; }
-      if (st === 'after') { buf.push(h && h.body); t += 10; if (t >= 120) { wins.push(med(buf)); st = 'play'; if (med(buf) > 110 && shot < 2) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + (SHELL ? 's' : 'p') + shot++); } } }
-    await p.context().close(); const worst = wins.length ? Math.max(...wins) : null;
-    return { pass: wins.length >= 2 && worst <= 110, v: { afterDefeatMedianDeg: wins, worst }, need: '倒した後 2 秒の体の向きの中央 ≤ 110°（2 回以上倒して測る）' }; },
+  //   測り（DJ 2026-12-12 に作り直し、docs/149 §15）：カメラに対する顔の向き。頭の骨の前とカメラへの向きの角（0＝顔が真っ直ぐカメラ、180＝背）を、
+  //   倒した瞬間（falling に入った所）から遊びが戻って 2 秒まで 0.1 秒ごとに測る。体ごと回る技の途中（跳び斬り・薙ぎ・回り斬り・風乗り・跳び込み）と、倒れに入って 0.3 秒（斬ったその瞬間＝主人公は木人を向いて斬る）は除く。
+  //   崩し斬り（bot human）と一閃（見本）で 3 回ずつ倒し、角が 60° より小さい（顔が見える）測りが 1 つも無ければ PASS。前の測り（道の向きからの体の角）は倒れの間を測らず、決めの画で顔が見える所を取りこぼした
+  O1_dojo_face: async (b) => { const v = {}; let pass = true, n = 0;
+    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { r, p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
+      const out = []; let st = 'play', t = 0, wins = 0;
+      for (let i = 0; i < 1200 && wins < 3; i++) { await Q.tick(p, 6, i % 4 === 0); const x = await p.evaluate(() => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); const hp = L.hero.root.getWorldPosition(new T.Vector3()), cp = L.camera.getWorldPosition(new T.Vector3()), ep = (L.R.enemy || L.enemy).root.getWorldPosition(new T.Vector3()); return { dbg: [+(cp.x - hp.x).toFixed(1), +(cp.z - hp.z).toFixed(1), +(ep.x - hp.x).toFixed(1), +(ep.z - hp.z).toFixed(1), L.hero.anim, !!L.cam.gl, L.cam.init].join(','), dz: +(S.e.z - S.p.z).toFixed(1), dx: +(S.e.x - S.p.x).toFixed(1), rs: L.cam.roadSg, tw: !!S.e.tw, mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; });
+        if (!x) continue; if (st === 'play' && x.mode === 'falling') { st = 'down'; t = 0; wins++; continue; }
+        if (st === 'down') t += 6; if (st === 'down' && COMBAT.test(x.mode)) { st = 'after'; t = 0; }
+        if (st !== 'play') { if (!/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa) && !(st === 'down' && t < 18)) { n++; if (x.face < 60) { out.push(x.face + ':' + x.mode + (process.env.O1DBG ? ':dz' + x.dz + ':dx' + x.dx + ':rs' + x.rs + ':t' + t + ':' + x.dbg : '')); if (out.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } if (st === 'after' && (t += 6) >= 120) st = 'play'; } }
+      v[tech] = { defeats: wins, faceSeen: out.slice(0, 8), n: out.length }; if (wins < 2 || out.length) pass = false; await p.context().close(); }
+    return { pass, v, need: '倒した瞬間から戻って 2 秒まで、顔がカメラを向く（< 60°）測り 0（崩し斬り・一閃で 2 回以上ずつ倒す）' }; },
   // O2 オーナー：修練の場の「戻る」で、読み込み（ページの読み直し）が挟まる。測り：戻るを押してから一覧が出るまでに読まれた index.html の数。0 なら PASS
   O2_dojo_back: async (b) => { const { r, p, enterLoads } = await enterDojo(b, 'hajiki'); const l0 = await Q.loads(r);
     await Q.tapSel(r, '#kzDojo .dj-back', null); let kind = ''; const t0 = Date.now();
