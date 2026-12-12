@@ -1047,6 +1047,9 @@ export function driveRival(S, e, Es, note, killing) {
     if (dist > 0.25) { const k = m === 'retreat' ? 'retreat' : dist > 2.6 ? 'flow' : Math.abs(rad) > Math.abs(ln) ? (rad > 0 ? 'push' : 'back') : (ln > 0 ? 'carve_f' : 'carve_b'), SP = (STATE.p2 && R.p2 ? R.p2 : R), n = SP.step[k];
       if (n) { const nm = SP.pre + (Array.isArray(n) ? n[(Es.stepN = (Es.stepN || 0) + 1) % n.length] : n); play(nm, { dur: tw.dur + 0.3 }); } } }
   if (!tw) Es.tw = null;
+  // 追う（combat.js の S.chase、Q6・docs/149 §10）：追い始めに板を一蹴り（役の step.push）、追う間は 1.6 秒ごとにもう一蹴り。追いが終われば次の構えへ戻る
+  if (S.chase && IDLE_M[m]) { const SP = (STATE.p2 && R.p2 ? R.p2 : R), n = SP.step && (SP.step.push || SP.step.flow); if (n && (!Es.chase || gt - Es.chase >= 1.6)) { Es.chase = gt; play(SP.pre + (Array.isArray(n) ? n[0] : n), { dur: 0.6 }); } }
+  else if (Es.chase) Es.chase = 0;
   const d = RV_ANIMS[e.animRaw || ''] || null, air = d && d.air ? d.air(clamp(e.animT / Math.max(0.01, e.animDur), 0, 1)) : null;
   if (air) { if (air.jy) jy = Math.max(jy, air.jy); if (air.ry) ry += air.ry; if (air.bf) bf += air.bf; if (air.bspin) bspin += air.bspin; if (air.bjy) bjy += air.bjy; if (air.flip) flip += air.flip; if (air.slide !== undefined && slide === null) slide = air.slide; }
   if (!(m === 'attack' && a) && Math.abs(S.e.hy || 0) > 0.01) jy = S.e.hy;   // 来かた（docs/140 §3.4）：高い所の上を来る（drop）・縁の下から上がる（rise）。高さは模擬の En.hy

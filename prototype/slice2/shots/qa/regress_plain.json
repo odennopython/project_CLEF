@@ -1,19 +1,19 @@
 {
- "at": "2026-12-12T14:58:47.756Z",
+ "at": "2026-12-12T15:05:30.879Z",
  "shell": false,
  "rows": [
   {
    "k": "O1_dojo_face",
-   "sec": 27,
+   "sec": 28,
    "pass": true,
    "v": {
     "afterDefeatMedianDeg": [
-     34,
-     62,
-     41,
-     46
+     36,
+     60,
+     42,
+     25
     ],
-    "worst": 62
+    "worst": 60
    },
    "need": "倒した後 2 秒の体の向きの中央 ≤ 110°（2 回以上倒して測る）"
   },
@@ -24,7 +24,7 @@
    "v": {
     "backLoads": 0,
     "listShown": true,
-    "ms": 679,
+    "ms": 782,
     "enterLoads": 1
    },
    "need": "戻るで読み直し 0、一覧が出る"
@@ -58,6 +58,22 @@
     ]
    },
    "need": "効かない触れ 0"
+  },
+  {
+   "k": "Q6_gap_cap",
+   "sec": 38,
+   "pass": true,
+   "v": {
+    "S2": {
+     "gapMax": 18.1,
+     "chases": 4
+    },
+    "S3": {
+     "gapMax": 16.1,
+     "chases": 3
+    }
+   },
+   "need": "後ろへ滑り続けても、間の最大 ≤ 25 m（S2・S3）"
   }
  ]
 }
