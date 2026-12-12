@@ -84,12 +84,12 @@ const CHECKS = {
     const refreshOk = await p.evaluate(() => [...document.querySelectorAll('button')].some((b) => /1回打つ|一振り打つ/.test(b.textContent) && b.getBoundingClientRect().height > 0));
     if (!refreshOk) dead.push('描き直しの間の触れ（鍛冶場）');
     await p.context().close(); return { pass: dead.length === 0, v: { dead, tapDuringRefresh: refreshOk, log }, need: '効かない触れ 0' }; },
-  // E1 CM と相談（2026-12-12）：道の端のカメラ（docs/155 §6、tools/cam_edge.js と同じ作り）。主人公を道の端（x ±4.5、0.5 秒ごとに左右を入れ替え）に置き続けて bot で 20 秒。
+  // E1 CM と決めた（2026-12-12。戦いの既定の画を留めないのは CM の意図＝合否に使わない）：道の端のカメラ（docs/155 §6、tools/cam_edge.js と同じ作り）。主人公を道の端（x ±4.5、0.5 秒ごとに左右を入れ替え）に置き続けて bot で 20 秒。
   //   寄せの画（cam.cine）・戦いの既定の画（cam.sideW > 0.05）・S6 の水路の帯（cam.lnA）を除いたコマ（＝道を走る画。cam.js 527 の留めがそのまま効く所）で、出来上がったカメラの |x|（乗り物の座標）≤ 3.45 m（留め 3.4 に丸めの余り）なら PASS。手前 0.7・1.5 m に当たり表の物があるコマの割合（near）は数だけ（幟は当たり表に無い）
   E1_cam_edge: async (b) => { const v = {}; let pass = true;
     for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&autostart&bot=human&seed=5&q=low&fresh&ready=all`, {}); const p = r.p; await Q.wait(p, 600);
       const o = await p.evaluate((sec) => { const L = window.__slice, C = L.cam, O = C.occ; let nf = 0, nw = 0, hit = 0, xMax = 0, xF = 0, at = -1;
-        for (let i = 0; i < sec * 60; i++) { const S = L.R.combat.sim(); if (S && S.p) S.p.x = (Math.floor(i / 30) % 2 ? 1 : -1) * 4.5; L.tick(1 / 60, false); if (C.cine) continue; if ((C.sideW || 0) > 0.05 || (C.lnA && C.lnA.v > 0.01)) { nw++; const Xw = Math.abs(L.camera.position.x - L.ride.position.x); if (Xw > xF) xF = Xw; continue; } nf++;   /* cam.js 527：戦いの既定の画（sideW）と S6 の水路の帯（lnA）は留めを緩める作り＝数えない */
+        for (let i = 0; i < sec * 60; i++) { const S = L.R.combat.sim(); if (S && S.p) S.p.x = (Math.floor(i / 30) % 2 ? 1 : -1) * 4.5; L.tick(1 / 60, false); if (C.cine) continue; if ((C.sideW || 0) > 0.05 || (C.lnA && C.lnA.v > 0.01) || (C.gl && C.gl.orbit)) { nw++; const Xw = Math.abs(L.camera.position.x - L.ride.position.x); if (Xw > xF) xF = Xw; continue; } nf++;   /* cam.js 527：戦いの既定の画（sideW）・S6 の水路の帯（lnA）・組の切り替わりの回り込み（gl.orbit、CM 1e150dcf 以降）は留めを掛けない作り＝数えない（CM と決めた 2026-12-12） */
           const cp = L.camera.position, rp = L.ride.position, X = cp.x - rp.x; if (Math.abs(X) > xMax) { xMax = Math.abs(X); at = i; }
           if (O && O.ok) { const fw = L.camera.getWorldDirection(cp.clone()), Y = cp.y - rp.y, Z = -(cp.z - rp.z), vx = fw.x, vz = -fw.z, vl = Math.hypot(vx, vz) || 1, vy = fw.y / vl; let h = false;
             for (const a of [-0.22, 0, 0.22]) { const c = Math.cos(a), s2 = Math.sin(a), rx = (vx * c + vz * s2) / vl, rz = (-vx * s2 + vz * c) / vl; for (const dy of [-0.45, 0, 0.4]) for (const d of [0.7, 1.5]) if (O.at(X + rx * d, Y + (vy + dy) * d, Z + rz * d, 0, 0.05)) h = true; } if (h) hit++; } }
