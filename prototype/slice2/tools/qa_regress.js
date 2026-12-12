@@ -84,6 +84,14 @@ const CHECKS = {
     if (!refreshOk) dead.push('描き直しの間の触れ（鍛冶場）');
     await p.context().close(); return { pass: dead.length === 0, v: { dead, tapDuringRefresh: refreshOk, log }, need: '効かない触れ 0' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
+  // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
+  //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
+  Q6_gap_cap: async (b) => { const v = {}; let pass = true;
+    for (const n of [2, 3]) { const r = await Q.openQA(b, 'stage=' + n + '&autostart&seed=11&q=low', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600);
+      await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); await Q.tick(p, 600, false); await p.evaluate(() => { window.RIDE.combat.bot(true, 'runner'); window.__gapMax = 0; window.__chase = 0; window.RIDE.bus.on('k', (e) => { if (e && e.type === 'chase') window.__chase++; }); });
+      for (let i = 0; i < 60; i++) { await Q.tick(p, 30, false); await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && !S.fightOver) window.__gapMax = Math.max(window.__gapMax, Math.hypot(S.e.x - S.p.x, S.e.z - S.p.z)); }); }
+      const g = await p.evaluate(() => ({ gapMax: +window.__gapMax.toFixed(1), chases: window.__chase })); v['S' + n] = g; if (!(g.gapMax <= 25)) pass = false; await p.context().close(); }
+    return { pass, v, need: '後ろへ滑り続けても、間の最大 ≤ 25 m（S2・S3）' }; },
   Q4_map_head: async (b) => {   // 帯（S3・S4）を選んでから送る
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); await Q.tapSel(r, '.kz-home .ent', 'ステージ'); await Q.wait(p, 1200);
     for (const k of ['3', '4']) { await p.evaluate((k) => { const m = document.querySelector('.kz-map .bd[data-k="' + k + '"]'); if (m) m.scrollIntoView({ block: 'center' }); }, k); await Q.wait(p, 300); await Q.tapSel(r, '.kz-map .bd[data-k="' + k + '"]', null, { must: false }); await Q.wait(p, 900); }   // 帯を選ぶと帯が伸び、送れる幅が増える（重なりはこの時に出た）
