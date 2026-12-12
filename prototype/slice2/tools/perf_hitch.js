@@ -73,6 +73,7 @@ const REC = () => {
     const r = await p.evaluate(() => window.__ph.run(300).then((o) => ({ o, end: o.end })));
     if (PROF) { const { profile } = await cdp.send('Profiler.stop'); const P = { sync, profile: slimProfile(profile) }; for (const x of r.o) if (x.js + x.gap > 60) x._top = topOf([P], x); }
     rows.push(...r.o); t = r.o.length ? r.o[r.o.length - 1].t : t; ended = r.end === 'clear';
+    if (process.env.PART === '1') fs.writeFileSync(path.join(OUT, `${NAME}_s${ST}_part.json`), JSON.stringify(rows.filter((x) => x.js + x.gap > 60).map((x) => ({ f: x.f, t: x.t, js: x.js, gap: x.gap, gpu: x.gpu, ph: x.ph, mode: x.mode, ei: x.ei, ev: x.ev, gl: x.gl, top: x._top })).concat([{ n: rows.length, t }])));   // PART=1：途中で止まっても、そこまでの長いコマ（js+gap が 60ms 越え）が残る
     const last = r.o[r.o.length - 1] || {}; process.stderr.write(`s${ST} t=${t.toFixed(0)} f=${rows.length} ei=${last.ei} ${last.ph} wall=${((Date.now() - t0w) / 1000).toFixed(0)}s\n`);
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

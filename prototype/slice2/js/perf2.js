@@ -13,6 +13,9 @@ export const rideOnly = (ride) => { const C = window.__pf2chk; if (C) { C(ride);
 //   直し：その program を使う最後の材質を dispose する時だけ、その材質を捨てずに 1 つ取っておく（program の鍵ごとに 1 つ）。次の相手の同じ材質は同じ program を使い回す。
 //   取っておく材質は何も書き換えない（捨てた後にまた描かれても、前と同じ絵になる）。絵の GPU 側は各所の texture.dispose で前と同じく手放す。抱える数は program の鍵の数まで（L.progKeep.n）。
 //   画は変わらない（同じ shader・同じ program）。?perf2=0 で前。
+// コマの頭の乗り物の作り直し（main.js）。測りの道具（tools/perf_stale.js）が window.__pf2top で差し替える
+const TOPR = /[?&]top=ride\b/.test(location.search);   // 測り用：コマの頭で乗り物の行列だけを作る（docs/127 §8.14）
+export const topRide = (ride) => { const H = window.__pf2top; if (H) { H(ride); return; } if (TOPR) ride.updateWorldMatrix(false, false); else ride.updateMatrixWorld(true); };
 export function keepPrograms(THREE, renderer) {
   if (!PF2) return null;
   const keep = new Map(), K = { n: 0, kept: keep };
@@ -54,3 +57,41 @@ export function warmSpread({ renderer, scene, camera, rt, live }) {
 //   引くと遊びの乱数の並び（舞う粒など）がずれ、前と後の画素の比べが乱数の違いで食い違う。作る間だけ自前の乱数に替える（uuid の重なりは起きない）。
 let qs = (Date.now() ^ 0x9e3779b9) >>> 0;
 export const quietRandom = (f) => { const r0 = Math.random; Math.random = () => { qs ^= qs << 13; qs >>>= 0; qs ^= qs >>> 17; qs ^= qs << 5; qs >>>= 0; return qs / 4294967296; }; try { return f(); } finally { Math.random = r0; } };
+// 骨つきの形の外接球（docs/127 §8.12）。three は初めて見えた時に、全部の頂点へ骨の変形を掛けて 1 度だけ作る（S5 の囲みで 1 コマ 1.3 秒、CPU×4）。
+//   重さの大半は、頂点ごと・影響ごとに「骨の行列×骨の逆の行列」（64 回の掛け算）を作り直す所。骨ごとに 1 度だけ、three の同じ関数で作って使い回す。
+//   ほかの計算（頂点の読み・形の変わり・bindMatrix・足し・bindMatrixInverse・球を広げる）は three の関数をそのまま同じ順で呼ぶ＝作る球は前とビット単位で同じ（作る時も同じ）
+export function fastSkinSphere(THREE) {
+  const SM = THREE.SkinnedMesh.prototype, orig = SM.computeBoundingSphere, getPos = THREE.Mesh.prototype.getVertexPosition;
+  const v = new THREE.Vector3(), base = new THREE.Vector4(), t4 = new THREE.Vector4(), si = new THREE.Vector4(), sw = new THREE.Vector4();
+  SM.computeBoundingSphere = function () {
+    const g = this.geometry, sk = this.skeleton, A = g.attributes;
+    if (!PF2 || !sk || !A.skinIndex || !A.skinWeight || window.__pf2sphere === 0 || this.getVertexPosition !== SM.getVertexPosition || this.applyBoneTransform !== SM.applyBoneTransform) return orig.call(this);   // 頂点の読み方を替えた形は前のまま
+    if (this.boundingSphere === null) this.boundingSphere = new THREE.Sphere();
+    const S = this.boundingSphere, P = g.getAttribute('position'), M = [];
+    S.makeEmpty();
+    if (!g.morphAttributes.position || !this.morphTargetInfluences) {   // 形の変わりが無い形：three の各関数の中身を、同じ式・同じ順で書き下す（倍精度の計算は順が同じなら同じ値）
+      const bm = this.bindMatrix.elements, bi = this.bindMatrixInverse.elements, I = A.skinIndex, W = A.skinWeight, c = S.center; let cx = c.x, cy = c.y, cz = c.z, r = S.radius;
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        const bx = bm[0] * x + bm[4] * y + bm[8] * z + bm[12] * 1, by = bm[1] * x + bm[5] * y + bm[9] * z + bm[13] * 1, bz = bm[2] * x + bm[6] * y + bm[10] * z + bm[14] * 1, bw = bm[3] * x + bm[7] * y + bm[11] * z + bm[15] * 1;
+        let tx = 0, ty = 0, tz = 0;
+        for (let k = 0; k < 4; k++) { const w = k === 0 ? W.getX(i) : k === 1 ? W.getY(i) : k === 2 ? W.getZ(i) : W.getW(i); if (w !== 0) { const b = k === 0 ? I.getX(i) : k === 1 ? I.getY(i) : k === 2 ? I.getZ(i) : I.getW(i);
+          const e = (M[b] || (M[b] = new THREE.Matrix4().multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]))).elements;
+          tx += (e[0] * bx + e[4] * by + e[8] * bz + e[12] * bw) * w; ty += (e[1] * bx + e[5] * by + e[9] * bz + e[13] * bw) * w; tz += (e[2] * bx + e[6] * by + e[10] * bz + e[14] * bw) * w; } }
+        const q = 1 / (bi[3] * tx + bi[7] * ty + bi[11] * tz + bi[15]), px = (bi[0] * tx + bi[4] * ty + bi[8] * tz + bi[12]) * q, py = (bi[1] * tx + bi[5] * ty + bi[9] * tz + bi[13]) * q, pz = (bi[2] * tx + bi[6] * ty + bi[10] * tz + bi[14]) * q;
+        if (r < 0) { cx = px; cy = py; cz = pz; r = 0; continue; }
+        const dx = px - cx, dy = py - cy, dz = pz - cz, l2 = dx * dx + dy * dy + dz * dz;
+        if (l2 > r * r) { const l = Math.sqrt(l2), d = (l - r) * 0.5, f = d / l; cx += dx * f; cy += dy * f; cz += dz * f; r += d; }
+      }
+      c.set(cx, cy, cz); S.radius = r; return;
+    }
+    for (let i = 0; i < P.count; i++) {
+      getPos.call(this, i, v);
+      si.fromBufferAttribute(A.skinIndex, i); sw.fromBufferAttribute(A.skinWeight, i);
+      base.set(v.x, v.y, v.z, 1); v.set(0, 0, 0); base.applyMatrix4(this.bindMatrix);
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(k); if (w !== 0) { const b = si.getComponent(k); const m = M[b] || (M[b] = new THREE.Matrix4().multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b])); v.addScaledVector(t4.copy(base).applyMatrix4(m), w); } }
+      v.applyMatrix4(this.bindMatrixInverse); S.expandByPoint(v);
+    }
+  };
+  SM.computeBoundingSphere.orig = orig;
+}
