@@ -246,7 +246,7 @@ export function makePresent(o) {
       //   revive：倒れかけの姿（斬られて背が弧になる k_cut_*）で 0.3 倍に止まり、色が抜ける。受けの火花（×の光・金の火花）は使わない。
       //   reviveRise：足元に地に沿う白青の円が 2 重に広がり（RVR）、刃に光が走り（swords.suji）、体の縁が灯る。頭上の体力のバーは combat.js が空から満たす。
       //   reviveUp：板の上の構えへ戻り、白い板の軌跡を引いて走る
-      case 'revive': { if (ev.wait) hplay('k_cut_' + hitOf(S).anim, { dur: 0.07 }); else hplay('k_struck', { dur: 0.24 });   // 待つ流れ：負けと同じ「斬られて背が一本の弧」の決めで止まる（板からは落ちない） if (hero.setExpression) hero.setExpression('hurt'); if (!ev.wait) { if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8); }   // ev.wait（RV の待つ流れ）：沈みと流れは revive.js
+      case 'revive': { if (ev.wait) hplay('k_cut_' + hitOf(S).anim, { dur: 0.1 }); else hplay('k_struck', { dur: 0.24 });   // 待つ流れ：負けと同じ「斬られて背が一本の弧」の決めで止まる（板からは落ちない） if (hero.setExpression) hero.setExpression('hurt'); if (!ev.wait) { if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8); }   // ev.wait（RV の待つ流れ）：沈みと流れは revive.js
         cam.shakeBy(0.05); if (R.home && R.home.haptic) R.home.haptic('heavy'); break; }
       case 'reviveRise': { const hp = local(P.x, 0.02, P.z), c = hero.chest(V());
         const rvN = !!(R.revive && R.revive.st && R.revive.st.ph);   // RV の待つ流れ：足元の輪と刃文の光は revive.js の案の画に任せる
@@ -640,7 +640,8 @@ export function makePresent(o) {
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
     if (PR.grindT > 0 && e) { PR.grindT -= rdt * Math.max(0.2, S.scale); const b = hero.board.getWorldPosition(V()); fx.kaze(b, 3, 2.4, COL.white, COL.hot); fx.lightAt(b, COL.hot, 0.25, 0.08, 1); }
-    hero.holdMul = 1; hero.update(PR.down && PR.down.st >= 2 ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.e === e && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    const rvW = !!(R.revive && R.revive.st && (R.revive.st.ph === 'fall' || R.revive.st.ph === 'wait'));   // 命 ＋1 の待ち：止まった世界の中で、主人公の姿だけ実時間で膝を落とす（RV）
+    hero.holdMul = 1; hero.update((PR.down && PR.down.st >= 2) || rvW ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.e === e && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
     if (corpse && !corpse.disposed && corpse.root.visible) corpse.update(rdt);
     if (PR.after.length) { const q = PR.after.splice(0); for (const f of q) f(); }   // 姿勢を解いた後に出す光（弾き・受けの接点）
     if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）

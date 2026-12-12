@@ -687,7 +687,7 @@ function makeSim(o) {
   const REV = { rise: 0.55, fill: 0.6 };
   // 新しい流れ（RV、docs/149。オーナー 2026-12-12「少し暗くなってタッチしたら独自の概念で復活」）：倒れる（RV2.fall 秒で時間が 0 へ落ちる）→ 待つ（遊びは止まる。相手は斬らない）
   //   → 触れる（rvTouch。触れなければ RV2.auto 秒で自ら起きる）→ 起き上がり（reviveRise・reviveUp は前と同じ）。o.rvWait が無い時（simulate・?rv=0）は前の作り
-  const RV2 = o.rvWait ? { fall: 0.5, auto: 5.0, min: 0.35 } : null;
+  const RV2 = o.rvWait ? { fall: 0.6, auto: 5.0, min: 0.35 } : null;
   function revive() { S.lifeUsed = true; S.revives = (S.revives || 0) + 1; P.P = 100; P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.55;
     if (RV2) { S.rv = { t0: S.rt, rise: false, wait: true, w0: S.rt }; S.guardUntil = S.gt + 9; emit('revive', { left: lifeLeft(), wait: true }); return; }   // 待つ間は相手も止まる（gt が進まない）。構えたまま
     S.rv = { t0: S.rt, rise: false };
@@ -976,7 +976,7 @@ function makeSim(o) {
     S.rt += H;
     teachHold();
     let sc = 1;
-    if (S.rv && S.rv.wait) { const u = S.rt - S.rv.w0; sc = u < RV2.fall ? 0.3 * (1 - u / RV2.fall) : 0; }   // 命 ＋1 の待ち（RV）：倒れかけて止まる（0.3 倍 → 0）、待つ間は 0
+    if (S.rv && S.rv.wait) { const u = S.rt - S.rv.w0; sc = u < RV2.fall ? 0.8 * (1 - u / RV2.fall) : 0; }   // 命 ＋1 の待ち（RV）：倒れかけて止まる（0.8 倍 → 0 を 0.6 秒。遊びの時間で約 0.24 秒進み、膝が落ちる所まで姿が動く）、待つ間は 0
     else if (S.hold) sc = 0;   // 教えの止め：完全に止めて待つ（旧 0.02 倍は 5.5 秒で刃が届き、待てなかった）。街の流れだけ 0.3 倍で動く
     else if (S.rt < S.freezeUntil) sc = 0.04;
     else if (S.rt < S.slowUntil) { sc = S.slowScale; const D = S.slowDur || 0; if (D > 0.3 && S.slowScale < 0.5) { const u = 1 - (S.slowUntil - S.rt) / (D * 0.4); if (u > 0) sc = S.slowScale + (0.75 - S.slowScale) * u * u * (3 - 2 * u); } }   // 長いスロー（弾き・一拍・弾かれ）は終わりの 4 割で 0.75 倍へ緩く戻す（入りは止め → スローの 70ms のなじみ）
