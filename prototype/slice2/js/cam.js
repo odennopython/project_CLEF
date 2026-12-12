@@ -352,7 +352,9 @@ export function makeCam(camera, ride, o = {}) {
         C.fz += ((fm ? 1 : 0) - C.fz) * Math.min(1, dt * (fm ? 2.2 : 2.9)); C.heat = Math.max(0, C.heat - dt * 0.05); C.pSw = Math.max(0, C.pSw - dt / 0.4);
         if (C.fz > 1e-3 && S.e) { const vh = C._h && C._h.root, ve = C._e && C._e.root && C._e.root.visible && !C._e.disposed ? C._e.root : null, E = ve ? { x: ve.position.x, z: -ve.position.z } : S.e, Pv = vh ? { x: vh.position.x, z: -vh.position.z } : P;   /* 見えている体の位置（模擬の点より、相手は踏み込みの分だけ前に居る＝shots/sec60/side1） */
           const pw = C.pSw * C.pSw * (3 - 2 * C.pSw), w = C.fz * C.fz * (3 - 2 * C.fz), ez = E.z - Pv.z;
-          if (!C.roadSg) C.roadSg = ez >= -0.3 ? 1 : -1; else if (ez * C.roadSg < -1.2) { C.roadSg = -C.roadSg; cut = true; C.fS = null; }   // 相手が主人公の後ろへ回った（追い越し・入れ替わり）：道の後ろ向きへ切る
+          if (!C.roadSg) C.roadSg = ez >= -0.3 ? 1 : -1; else if (ez * C.roadSg < -1.2 && (fm || (o.off && o.off.rsflip))) { C.roadSg = -C.roadSg; cut = true; C.fS = null; }   // 相手が主人公の後ろへ回った（追い越し・入れ替わり）：道の後ろ向きへ切る。
+          //   CM（docs/149）：切るのは戦いの間（fm）だけ。とどめの後は主人公が倒れた相手の 2.3m 先へ抜けるので、戦いの画が抜けていく間（fz 1→0）に相手が後ろ＝反転して切り、継ぎ目の回り込み（C.gl）を消して、
+          //   前向きの画と後ろ向きの戦いの画の混ぜへ跳んだ＝主人公の真上から見下ろし 40〜87°（S1〜S6 の組の切り替わりごとに 0.2〜0.5 秒）。?off=rsflip で前
           const lane = S.laneSg || (Math.abs(E.x - Pv.x) > 0.3 ? Math.sign(E.x - Pv.x) : (Pv.x > 0 ? -1 : 1));
           if (!C.sideSg || (S.laneSg && C.sideSg !== S.laneSg && C.fz < 0.5)) { C.sideSg = lane; C.stat.sideSg = lane; }
           const pts = [{ x: Pv.x, z: Pv.z, y0: 0, y1: 1.5, hero: 1 }, { x: E.x, z: E.z, y0: 0, y1: 2.0 + (S0 && S0.hOf ? S0.hOf(E.x) : 0) }, { x: Pv.x, z: Pv.z + 5 * C.roadSg, y0: 0, y1: 0 }, { x: Pv.x * 0.5, z: Pv.z + 12 * C.roadSg, y0: 0, y1: 0 }];   // 主人公の身長は頭の骨の上 0.15m（約 1.5m。測り＝C.stats の pH と同じ）。相手の上は 2.0m（振りかぶった得物）。道の先は 5m と 12m の路面の点（12m は道の中ほど寄り）
