@@ -17,6 +17,7 @@ import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
 import { makePresent } from './present.js';
+import { makeRevive } from './revive.js';
 import { installFeel } from './feel.js';
 import { installFx2 } from './fx2.js';
 import { makeClash } from './clash.js';
@@ -272,6 +273,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.feel = installFeel({ R, fx, cam, feFace, hero, present, camera, THREE, getEnemy: () => enemy, chars: () => [...new Set([hero, enemy, ...Object.values(enemies)])].filter((c) => c && !c.disposed) });   // 手応えの層の切り替え（?feel=0〜3・?feel=-shake など。docs/101）。?feel が無ければ何もしない
   L.fx2 = installFx2({ fx, cam, post, wet: () => !!(THEME.night || (R.stages && R.stages.n === 4)), FE: feFace, ride, camera, hero, getEnemy: () => enemy, res: () => (L.size ? [L.size[0], L.size[1], L.css ? L.size[0] / L.css[0] : 1] : [390, 844, 1]) });   // 効果を大胆に（docs/132。?fx2=0 で前）
   L.present = present;
+  L.rv = R.revive = makeRevive({ R, fx, post, U, FE: feFace, hero, ride, cam, camera, jfx: () => L.fx2 && L.fx2.jfx });   // ?rv=0 で何もしない
   // 手応えの第 2 段（docs/101 §9）：当たりのコマに重ねる層（止め・震えと押し・白・カメラの一蹴り・音・縁の白・乗りこなし）。?feel=0〜3 では入らない（比べ用）
   const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;
   L.heavy = makeHeavy({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, clash, post, FE, ride });   // 質感 B（docs/121）：重さ・迫力の層。clash.js の pre／post／issen に重ねる。?sk=shove,tame,boom,core で切る
@@ -788,6 +790,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     }
     U.uTime.value = R.time.real;
     G('present', () => present.update(rdt));
+    if (L.rv) L.rv.update(rdt);   // 命 ＋1 の起き上がりの画（RV、docs/149）：沈み・触れる合図・起きる画。post の値に重ねるので present の後
     G('fx', () => fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, road: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), sim: R.combat.sim() }));
     G('amb', () => { if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); } });
     G('city', cityLod); G('ro', () => roTick(rdt));
