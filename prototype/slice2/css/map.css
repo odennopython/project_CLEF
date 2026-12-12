@@ -15,7 +15,8 @@
 .kz-map .bd.lock .im{filter:grayscale(1) contrast(3.2) brightness(1.5);mix-blend-mode:multiply;opacity:.9}   /* 閉じた帯：目印の影絵を、その時刻の空（.sky）に浮かべる（明るい所は空の色、暗い所は影） */
 .kz-map .bd.lock .haze{background:linear-gradient(180deg,rgba(var(--ink-rgb),0) 50%,rgba(var(--ink-rgb),.4) 100%)}
 /* 名：右に地名と最速 */
-.kz-map .bd .nm{position:absolute;z-index:2;right:var(--gutR);top:50%;transform:translateY(-50%);text-align:right;font-family:var(--f-min);color:var(--t1);text-shadow:0 0 3px rgba(var(--ink-rgb),.95),0 1px 10px rgba(var(--ink-rgb),.8);pointer-events:none;transition:top 420ms var(--e-out)}
+.kz-map .bd .nm{position:absolute;z-index:2;right:calc(var(--gutR) + 36px);top:50%;transform:translateY(-50%);text-align:right;font-family:var(--f-min);color:var(--t1);text-shadow:0 0 3px rgba(var(--ink-rgb),.95),0 1px 10px rgba(var(--ink-rgb),.8);pointer-events:none;transition:top 420ms var(--e-out)}
+/* QA docs/154 Q4：右上の縦書きの見出し「ステージ」（.head、幅約 24px）と、送った帯の名が重なって読めなかった。名を見出しの列の内へ寄せる */
 .kz-map .bd .nm .t{display:block;font-size:var(--fs-body,15px);letter-spacing:.18em;transition:font-size 420ms var(--e-out)}
 .kz-map .bd.on .nm{top:26%}
 .kz-map .bd.on .nm .t{font-size:24px}
