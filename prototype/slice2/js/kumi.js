@@ -295,17 +295,17 @@ const PARTS = {
     const top = rings[N], cap = top.map((p) => p.clone().lerp(top.reduce((a, q) => a.add(q), V()).multiplyScalar(1 / top.length), 0.92)); rings.push(cap);
     push(loft(rings), o.col, 'head');
   },
-  // 立烏帽子（S6 の主、docs/151 §8）：上へ細り、横は薄く（前後に深い）、頂は前へ傾いて折れる。漆の黒の照りは頂へ向かう明るい帯で（箱に見えない）
+  // 立烏帽子（S6 の主、docs/151 §8・§9）：漆の黒の高い袋形。上でもほとんど細らず、頂は丸く閉じ、上ほど少し前へ倒れる。前面に縦のしわ（凹凸と照りの縞）。
+  //   第 2 回の形（上へ細り頂が前へ鉤に折れる）は寄りの画で魔女の帽子に読めた（統括 2026-12-12）
   tateEboshi({ R, s, hd, push }, o) {
-    const { HC } = hd, h = (o.h || 0.42) * s, base = HC.y + 0.04 * s, r0 = hd.radAt(base + 0.02 * s) + 0.012 * s, N = 12, rings = [], P = [], C = [], I = [], M = 16;
-    const c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.hi || 0x4a4652), FT = 0.68, yP = base + FT * h, zP = HC.z + r0 * 1.0;
-    for (let i = 0; i <= N; i++) { const t = i / N, w = lerp(r0 * 0.97, r0 * 0.3, Math.pow(t, 0.8)), zf = HC.z + r0 * (1.0 + 0.06 * t), zb = HC.z - r0 * 1.04 + r0 * 1.45 * sm(0.12, 1, t), zc = (zf + zb) / 2, d = (zf - zb) / 2;   // 横から：前の縁は立ち、後ろの縁が前へ寄る（台形ではなく斜めの帆）。前から：上ほど細い
-      const fa = t > FT ? 1.25 * Math.pow((t - FT) / (1 - FT), 1.2) : 0, ca = Math.cos(fa), sa = Math.sin(fa);   // 頂の 3 割：前の縁を軸に前へ折れて下を向く
-      for (let j = 0; j < M; j++) { const th = j / M * Math.PI * 2, front = Math.sin(th), cr = Math.abs(Math.cos(th)) < 0.2 && front > 0 && t > 0.1 && t < FT + 0.05;   // cr：前の真ん中の縦の窪み（まねき）
-        let x = HC.x + Math.cos(th) * w, y = base + t * h, z = zc + front * d - (cr ? 0.012 * s : 0);
-        if (fa) { const dy = y - yP, dz = z - zP; y = yP + dy * ca - dz * sa; z = zP + dy * sa + dz * ca; }
-        P.push(x, y, z); const k = cr ? 0.0 : Math.min(1, 0.18 + 0.6 * t * Math.max(0, front) * (1 - 0.6 * Math.abs(Math.cos(th))) + 0.1 * Math.sin(t * 31 + th * 2));   // 照り：前の上ほど明るい漆。細かな横の皺（さび）で布の張りを読ませる
-        c0.clone().lerp(c1, Math.max(0, k)).toArray(C, C.length); } }
+    const { HC } = hd, h = (o.h || 0.42) * s, base = HC.y + 0.04 * s, r0 = hd.radAt(base + 0.02 * s) + 0.012 * s, N = 16, CAP = 0.82, rings = [], P = [], C = [], I = [], M = 48;
+    const c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.hi || 0x4a4652), cd = c0.clone().multiplyScalar(0.55);
+    for (let i = 0; i <= N; i++) { const t = i / N, tb = Math.min(t, CAP) / CAP, cap = t > CAP ? Math.sqrt(Math.max(0, 1 - Math.pow((t - CAP) / (1 - CAP), 2))) : 1;   // cap：頂の 2 割を丸く閉じる（尖らない）
+      const w = r0 * lerp(0.96, 0.84, tb) * cap, d = r0 * lerp(1.0, 0.86, tb) * cap, y = base + (t <= CAP ? t : CAP + (1 - CAP) * Math.sin((t - CAP) / (1 - CAP) * Math.PI / 2) * 0.75) * h, zc = HC.z - 0.01 * s + 0.15 * s * t * t;   // 上ほど前へ少し倒れる
+      for (let j = 0; j < M; j++) { const th = j / M * Math.PI * 2, front = Math.sin(th), fr = Math.max(0, front), wr = fr * sm(0.05, 0.15, t) * (1 - sm(0.8, 0.95, t)), g = 0.5 + 0.5 * Math.cos(th * 10 + Math.sin(t * 9) * 0.5);   // しわ：前面だけ、縦の凹凸（少し揺らぐ）
+        const rk = 1 - 0.08 * wr * g; P.push(HC.x + Math.cos(th) * w * rk, y, zc + front * d * rk);
+        const k = 0.12 + 0.5 * t * fr * (1 - 0.5 * Math.abs(Math.cos(th))) * cap;   // 照り：前の上ほど明るい漆
+        c0.clone().lerp(c1, Math.min(1, k + 0.55 * wr * (1 - g))).lerp(cd, wr * g * 0.7).toArray(C, C.length); } }   // しわの峰は照り、谷は暗い
     const top = N * M; let cx = 0, cy = 0, cz = 0; for (let j = 0; j < M; j++) { cx += P[(top + j) * 3]; cy += P[(top + j) * 3 + 1]; cz += P[(top + j) * 3 + 2]; } P.push(cx / M, cy / M + 0.004 * s, cz / M); c1.toArray(C, C.length);
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d2 = b + M; I.push(a, c, b, b, c, d2); }
     const ct = (N + 1) * M; for (let j = 0; j < M; j++) I.push(top + j, ct, top + (j + 1) % M);

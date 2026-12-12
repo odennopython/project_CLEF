@@ -1,10 +1,10 @@
-// S6 の主（docs/151）の止め絵と連続のコマ：node tools/boss6_shots.js <出力の場所> [query の足し] [秒の上限=120]
+// S6 の主（docs/151）の止め絵と連続のコマ：node tools/boss6_shots.js <出力の場所> [query の足し] [秒の上限=120]。FULL=1：set=boss を付けずステージの頭から（主の登場を遊びと同じ順で）。STOP1=1：最初の光を撮ったら止める
 //   ?stage=6&set=boss から bot で戦い、出来事ごとに撮る：drop_a・drop_b（見下ろす画）・glint（夕日を返す刃、第一形）・phase（第二形の始め）・leap（主が跳ぶ）・wait（段の下で待つ）・air（主人公が縁で跳ぶ）・land（着地）・done（打ち合いへ）・clear（主の後の西日）。
 //   連続：第二形の始めから着地の 1.6 秒後まで 0.2 秒ごと（seq_<n>.png）。時計は固める（art_pair.js と同じ）
 const path = require('path'), fs = require('fs'); const outd = path.resolve(process.argv[2] || 'shots/boss6'), add = process.argv[3] || '', lim = +(process.argv[4] || 120);
 const { open, launch } = require('./harness');
 const init = `(() => { let s = 12345; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); const t0 = 1000; let k = 0; performance.now = () => t0 + (k += 0.001); Date.now = () => 1765000000000 + Math.floor(k); })();`;
-(async () => { fs.mkdirSync(outd, { recursive: true }); const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, 'autostart&bot=human&seed=7&q=high&fresh&noteach&stage=6&set=boss' + (add ? '&' + add : ''), { init });
+(async () => { fs.mkdirSync(outd, { recursive: true }); const b = await launch(); const { p, errs } = await open(b, 390, 844, 1, 'autostart&bot=human&seed=7&q=high&fresh&noteach&stage=6' + (process.env.FULL ? '' : '&set=boss') + (add ? '&' + add : ''), { init });
   await p.evaluate(() => { const L = window.__slice; L.__ev = []; L.R.bus.on('mod:glint', () => L.__ev.push('glint')); L.R.bus.on('enemy:phase', () => L.__ev.push('phase')); L.R.bus.on('terrain:land', () => L.__ev.push('land')); L.R.bus.on('set:clear', (e) => L.__ev.push(e && e.boss ? 'clear' : 'setclear')); });
   const hide = () => p.evaluate(() => { const c = document.querySelector('canvas'); for (const e of document.body.querySelectorAll('*')) if (e !== c && !e.contains(c)) e.style.visibility = 'hidden'; });
   const show = () => p.evaluate(() => { for (const e of document.body.querySelectorAll('*')) e.style.visibility = ''; });
@@ -18,7 +18,7 @@ const init = `(() => { let s = 12345; Math.random = () => ((s = (s * 1664525 + 1
     t = f / 60;
     for (const e of r.ev) { log.push([+t.toFixed(2), e, r.ph, r.mode, r.st, r.gd, r.ez, r.hy, r.dh]); if (e === 'glint') { if ((got.glint || 0) < 3) { got.glint = (got.glint || 0) + 1; pend = [t + 0.6, 'glint' + got.glint]; } } else if (!got[e]) { got[e] = 1; await shot(e); } if (e === 'phase') { seqOn = true; } if (e === 'clear') { clearT = t; seqEnd = Math.min(seqEnd, t + 1.6); } }
     if (r.st && r.st !== lastSt) { log.push([+t.toFixed(2), 'st:' + r.st, r.ph, r.mode, r.st, r.gd, r.ez, r.hy, r.dh]); if (!got['st_' + r.st]) { got['st_' + r.st] = 1; await shot('st_' + r.st); } if (r.st === 'done') seqEnd = Math.min(seqEnd, t + 1.6); lastSt = r.st; }
-    if (pend && (r.gs >= 0.34 || t >= pend[0])) { await shot(pend[1]); pend = null; }   // 光が最も大きいコマの近く（0.34m を越えた時。最大 0.38m）で撮る。0.6 秒で出なければその時に
+    if (pend && (r.gs >= 0.34 || t >= pend[0])) { await shot(pend[1]); if (process.env.STOP1) { log.push([+t.toFixed(2), 'stop1']); break; } pend = null; }   // 光が最も大きいコマの近く（0.34m を越えた時。最大 0.38m）で撮る。0.6 秒で出なければその時に
     if (r.cd != null) { if (r.cd >= 0.35 && r.cd < 0.7 && !got.drop_a) { got.drop_a = 1; log.push([+t.toFixed(2), 'drop_a']); await shot('drop_a'); } if (r.cd >= 1.0 && !got.drop_b) { got.drop_b = 1; log.push([+t.toFixed(2), 'drop_b']); await shot('drop_b'); } }   // 見下ろす画（cam.dropLook：a＝縁の手前で段の下の主を見る、b＝跳ぶ間）
     if (r.air && !got.air) { got.air = 1; log.push([+t.toFixed(2), 'air', r.ph, r.mode, r.st, r.gd, r.ez, r.hy, r.dh]); await shot('air'); }
     if (seqOn && t <= seqEnd && t >= seqNext) { seqNext = t + 0.2; await shot('seq_' + String(seqN++).padStart(2, '0')); }
