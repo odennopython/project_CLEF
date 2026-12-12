@@ -35,7 +35,7 @@ function makeOcc() {
   // カメラの置き場の中：中心と、まわり 0.35m の 4 点のどれかが当たり
   O.inside = (x, y, z, tau = 0, r = 0.35) => O.at(x, y, z, tau) || O.at(x + r, y, z, tau) || O.at(x - r, y, z, tau) || O.at(x, y, z + r, tau) || O.at(x, y, z - r, tau);
   // 線分 a→b（模擬の座標）が当たりを通るか。b の手前 skip m（人物の立つ所）は見ない。返り値：最初に当たった割合（0〜1）、当たらなければ 2
-  O.seg = (ax, ay, az, bx, by, bz, tau = 0, skip = 0.45) => { if (!O.ok) return 2; const L = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(2, Math.ceil(L / 0.22)), uEnd = Math.max(0, 1 - skip / Math.max(L, 1e-3));
+  O.seg = (ax, ay, az, bx, by, bz, tau = 0, skip = 0.45) => { if (!O.ok) return 2; const L = Math.hypot(bx - ax, by - ay, bz - az); if (!isFinite(L)) return 2; const n = Math.min(400, Math.max(2, Math.ceil(L / 0.22))),   /* CM（docs/149・docs/154 Q1）：刻みは 400 まで（88m。使う線は 20m 未満＝前と同じ刻み）。長さが有限でなければ当たらないと返す＝発散したカメラで 1 億回まわって固まらない */ uEnd = Math.max(0, 1 - skip / Math.max(L, 1e-3));
     for (let i = 1; i <= n; i++) { const u = i / n * uEnd; if (O.at(ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, tau)) return u; } return 2; };
   return O;
 }
@@ -500,6 +500,12 @@ export function makeCam(camera, ride, o = {}) {
         const w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; OLx = w0 * a[3] + w1 * Mx + w2 * OLx; OLy = w0 * a[4] + w1 * My + w2 * OLy; OLz = w0 * a[5] + w1 * Mz + w2 * OLz; OF = a[6] + (OF - a[6]) * u + m * 6; }
       else { OPx = a[0] + (OPx - a[0]) * u; OPy = a[1] + (OPy - a[1]) * u; OPz = a[2] + (OPz - a[2]) * u; OLx = a[3] + (OLx - a[3]) * u; OLy = a[4] + (OLy - a[4]) * u; OLz = a[5] + (OLz - a[5]) * u; OF = a[6] + (OF - a[6]) * u; }
       if (x >= 1) C.gl = null; C.stat.glideN = (C.stat.glideN || 0) + (g.t === rdt ? 1 : 0); }
+    // CM（docs/149・docs/154 Q1）：カメラの値が有限でないか、主人公から 300m より離れたら（どこかの式が発散した）、そのコマは主人公の後ろの決まった画へ戻して切る。
+    //   ふだんの画は主人公から 20m 未満なので掛からない。発散したまま次のコマのなじみ・当たり表へ渡さない（旧は y≈1.8e7 のまま OCC.seg を 1 億回まわして固まった）
+    { const bad = (v) => !isFinite(v) || Math.abs(v) > 1e5, far = !(C.cine && C.cine.free) && Math.hypot(OPx - P.x, OPz - P.z) > 300 || Math.abs(OPy) > 300 || Math.hypot(OLx - P.x, OLz - P.z) > 400;
+      if ([OPx, OPy, OPz, OLx, OLy, OLz, OF].some(bad) || far) { const sy = isFinite(S.camYaw) ? S.camYaw : 0, fx = Math.sin(sy), fz = Math.cos(sy), px = isFinite(P.x) ? P.x : 0, pz = isFinite(P.z) ? P.z : 0;
+        OPx = C.px = px - fx * 5.5; OPy = C.py = 2.8; OPz = C.pz = pz - fz * 5.5; OLx = C.lx = px + fx * 4; OLy = C.ly = 1.1; OLz = C.lz = pz + fz * 4; OF = C.fov = 52; C.gl = null; C.init = false; C.hasDir = false; hasPrev = false; C.fS = null; if (C.ls) C.ls.F = null;
+        C.kx = C.ky = C.kz = C.kvx = C.kvy = C.kvz = 0; C.stat.diverge = (C.stat.diverge || 0) + 1; if (C.stat.diverge <= 3) console.warn('[cam] 発散を戻した', C.stat.diverge); } }
     C.bo = [OPx, OPy, OPz, OLx, OLy, OLz, OF];
     const t = C.t * 1000, sk = C.shake * K.shake;
     // 乗り物の座標へ（z を反転）。揺れとばねの一蹴りは画面の右・上へ

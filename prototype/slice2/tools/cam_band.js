@@ -21,12 +21,13 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
         rows.push([+(R.time.real || 0).toFixed(3), W.set, S ? S.mode : '', st.phase || '', +f[1].toFixed(4), +hd[1].toFixed(4), +f[0].toFixed(3), +(cam.position.y - rp.y).toFixed(3), +(Math.asin(-fw.y) * 57.2958).toFixed(2), +cam.fov.toFixed(1),
           CM.cine ? (CM.cine.close ? 'close' : CM.cine.ride ? 'ride' : 'cine') : '', CM.gl ? (CM.gl.orbit ? 'orbit' : 'gl') : '', CM.arr ? 1 : 0, S && S.pa ? S.pa.kind : '', tr, +(st.tierSpd || 1).toFixed(2), +(CM.spdT || 0).toFixed(2), +(CM.fz || 0).toFixed(2), CM.md && CM.md.rest ? 1 : 0, S && S.E && S.E.yumi ? 1 : 0, +rp.y.toFixed(2), S && S.e ? +(S.e.hy || 0).toFixed(2) : 0, +(CM.win || 0).toFixed(2), +(CM.swing || 0).toFixed(2), +(CM.slowIn || 0).toFixed(2), +(CM.ten || 0).toFixed(2), S && S.G ? 1 : 0]); }
       const ui = R.state.phase, el = document.querySelector('#ui .res'); if (ui === 'over' && el && el._go && R.time.real - R.ui._resAt > 1.0) el._go();
-      const ev = W.ev.splice(0); return { rows, ev, shot, nt, rt: R.time.real, info: L.info, phase: ui, err: (document.getElementById('err') || {}).textContent || '' }; }, [DRAW, shots[0] != null ? shots[0] : null]);
+      const ev = W.ev.splice(0); return { rows, ev, shot, nt, segBig: window.__segBig || 0, camMax: Math.max(Math.abs(cam.position.x), Math.abs(cam.position.y), Math.abs(cam.position.z)), rt: R.time.real, info: L.info, phase: ui, err: (document.getElementById('err') || {}).textContent || '' }; }, [DRAW, shots[0] != null ? shots[0] : null]);
     t += r.nt / 60;
     if (r.shot) { const at = shots.shift(); await p.screenshot({ path: path.join(SHOTDIR, `s${stage}${process.env.KZ_SHELL === '1' ? 'k' : ''}_${at.toFixed(2)}.png`) }).catch((e) => console.error('shot', e.message.split('\n')[0])); if (!shots.length && process.env.SHOTONLY) break; } rows.push(...r.rows); evs.push(...r.ev);
     if (r.info) { calls = Math.max(calls, r.info.calls); tris = Math.max(tris, r.info.tris); }
     if (r.err && !errs.includes('ERRBOX ' + r.err.slice(0, 200))) errs.push('ERRBOX ' + r.err.slice(0, 200));
     if (r.phase === 'clear') { end = +t.toFixed(1); break; }
+    if (process.env.PROG && Math.floor(t / 60) !== Math.floor((t - r.nt / 60) / 60)) console.error('t', Math.round(t), 'rt', r.rt && r.rt.toFixed(1), 'set', r.rows.length ? r.rows[r.rows.length - 1][1] : '-', 'segBig', r.segBig, 'camMax', r.camMax);
   }
   const K = ['t', 'set', 'mode', 'phase', 'fy', 'hy', 'fx', 'camY', 'pitch', 'fov', 'cine', 'gl', 'arr', 'pa', 'tr', 'tier', 'spdT', 'fz', 'rest', 'yumi', 'heroY', 'eHy', 'win', 'swing', 'slowIn', 'ten', 'G'];
   fs.writeFileSync(out, JSON.stringify({ stage, seed, shell: process.env.KZ_SHELL === '1', q: process.env.Q || '', end, calls, tris, errs, K, rows, evs }));
