@@ -83,6 +83,7 @@ export function makeRevive(o) {
     else if (t === 'reviveRise') unpush();
     else if (t === 'reviveUp') { if (st.ph) go('up'); }
     else if (t === 'fightStart' || t === 'defeat') end(); });
+  if (ON) for (const e of ['title', 'duel:start']) R.bus.on(e, () => end());   // 待ちの途中でタイトル・次の戦いへ移っても、沈みと寄せを残さない
   const end = () => { unpush(); RB.mesh.visible = false; if (!st.ph) return; st.ph = ''; st.dim = 0; U.uWorldExpo.value = st.expo0; if (R.swords && R.swords.hamHold) R.swords.hamHold(0); if (st.cue) st.cue.style.opacity = '0'; };
   // ── 毎コマ（present.update の後。post の値に重ねる）
   const update = (rdt) => { if (!st.ph) { if (RB.mesh.visible) { RB.mesh.visible = false; } return; } st.t += rdt; const t = st.t;

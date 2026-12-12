@@ -696,7 +696,7 @@ function makeSim(o) {
   // 触れた（または待ちが尽きた）：起き上がりの段へ。倒れの途中（RV2.min 秒より前）の触れは受けない＝斬られた指の続きで起きてしまわない
   const rvTouch = (auto) => { const v = S.rv; if (!v || !v.wait || S.rt - v.w0 < RV2.min) return false; v.wait = false; v.t0 = S.rt - REV.rise + RV2.touch; P.lastHit = S.gt;
     rvBack(); slow(0, RV2.touch + REV.fill + 0.3, 0.3); emit('rvTouch', { auto: !!auto, wait: +(S.rt - v.w0).toFixed(2) }); return true; };
-  if (RV2) RV2.touch = 0.45;   // 触れてから体力が満ち始めるまで（起き上がりの画の尺。present.js の rvTouch が使う）
+  if (RV2) RV2.touch = 0.2;   // 触れてから起きる（reviveRise）まで。案 1 の「斬れる」瞬間（revive.js の 0.18 秒）に起きて、カメラも遊びの画へ戻る
   S.rvTouch = rvTouch;
   const reviveTick = () => { const v = S.rv; if (!v) return; const u = S.rt - v.t0, lo = Math.round(100 * (1 - LIFE_FILL));
     if (v.wait) { if (!v.waitEv && u >= RV2.fall) { v.waitEv = true; emit('rvWait'); } if (u >= RV2.fall + RV2.auto) rvTouch(true); return; }

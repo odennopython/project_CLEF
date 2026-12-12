@@ -250,7 +250,7 @@ export function makePresent(o) {
         cam.shakeBy(0.05); if (R.home && R.home.haptic) R.home.haptic('heavy'); break; }
       case 'reviveRise': { const hp = local(P.x, 0.02, P.z), c = hero.chest(V());
         const rvN = !!(R.revive && R.revive.st && R.revive.st.ph);   // RV の待つ流れ：足元の輪と刃文の光は revive.js の案の画に任せる
-        if (!rvN) { rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); } hero.rimT = 1; PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
+        if (!rvN) { rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); } else hplay('ready', { dur: 0.18 }); hero.rimT = 1;   // 待つ流れ：斬れた瞬間に弧の姿から構えへ起きる PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
         fx.lightAt(c, RVC, 0.7, 0.8); fx.motes(local(P.x, 0.3, P.z), 16, COL.white, 0.6); FE.rays(0.4, 0); cam.fovPunch(2.5);
         if (R.audio && R.audio.sfx) { try { R.audio.sfx('glint', { gain: 1.3 }); setTimeout(() => { try { R.audio.sfx('tier_up', { gain: 1.0 }); } catch (er) { /* */ } }, 200); } catch (er) { /* 無音でも進む */ } }
         if (R.home && R.home.haptic) R.home.haptic('medium'); break; }
