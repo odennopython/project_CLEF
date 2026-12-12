@@ -69,7 +69,7 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
     await p.evaluate(() => { const C = window.RIDE.combat; C.bot(true, 'human'); }); await Q.tick(p, 600, false);
     await p.evaluate(() => { const C = window.RIDE.combat; C.CFG.K.dmg = 400; C.bot(true, 'runner'); });
     let u; for (let i = 0; i < 80; i++) { await Q.tick(p, 15, false); u = await Q.uiProbe(p); if (u.mode === 'defeat') break; }
-    await p.evaluate(() => window.RIDE.combat.bot(false)); const atLose = u; await Q.wait(p, 1200); await Q.shot(p, OUT, 'l_down');
+    await p.evaluate(() => { const C = window.RIDE.combat; C.bot(false); C.CFG.K.dmg = 1; }); const atLose = u; await Q.wait(p, 1200); await Q.shot(p, OUT, 'l_down');
     const vis = () => p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /もう一度/.test(x.textContent)); if (!b) return null; let op = 1; for (let e = b; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; const r = b.getBoundingClientRect(); return r.height > 0 ? { op, x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; });
     let v = null; for (let i = 0; i < 60; i++) { await Q.wait(p, 250); v = await vis(); if (v && v.op > 0.95) break; }
     await Q.shot(p, OUT, 'l_res'); const res1 = { u: await Q.uiProbe(p), b: await btns(p), lose: await p.evaluate(() => window.RIDE.home.loseState && window.RIDE.home.loseState()) };
@@ -115,7 +115,7 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
     // 読み直して残るか
     await (p.shellPage || p).reload(); await Q.waitReady(p); await Q.wait(p, 1200); const s3 = await Q.saveSnap(p);
     const dOwn = (a, b) => { const m = (x) => Object.fromEntries((x.sw.own || []).map((s) => s.split(':'))); const A = m(a), B = m(b); let n = 0; for (const k of Object.keys(B)) n += (+B[k].split('/')[0]) - (+((A[k] || '0/0').split('/')[0])); return n; };
-    log('forge', { rule, tama: [s0.tama, s1.tama, s2.tama, s3.tama], spent1: s0.tama - s1.tama, spent10: s1.tama - s2.tama, got1: dOwn(s0, s1), got10: dOwn(s1, s2), own: s2.sw.own.length, keptAfterReload: JSON.stringify(s2.sw) === JSON.stringify(s3.sw) && s2.tama === s3.tama, eq: [s0.sw.eq, pickId, sw.eqAfter, s3.sw.eq], fg: { kind: fg.u.kind, over: fg.u.over, b: fg.b }, sh1: { kind: sh1.u.kind, layers: sh1.u.layers, b: sh1.b }, re1: { kind: re1.u.kind, layers: re1.u.layers, dup: re1.u.dup, b: re1.b }, re10: { kind: re10.u.kind, layers: re10.u.layers, dup: re10.u.dup, b: re10.b }, swords: { kind: sw.u.kind, over: sw.u.over, b: (sw.b || []).slice(0, 10), db: sw.db }, errs: r.errs.slice(0, 5), sfx: await Q.sfxTake(p) });
+    log('forge', { rule, tama: [s0.tama, s1.tama, s2.tama, s3.tama], spent1: s0.tama - s1.tama, spent10: s1.tama - s2.tama, got1: dOwn(s0, s1), got10: dOwn(s1, s2), own: s2.sw.own.length, keptAfterReload: JSON.stringify(s2.sw.own) === JSON.stringify(s3.sw.own) && s2.tama === s3.tama && s3.sw.eq === (sw.eqAfter || s2.sw.eq),   /* 装備は読み直しの前に替えたので、替えた後と比べる */ eq: [s0.sw.eq, pickId, sw.eqAfter, s3.sw.eq], fg: { kind: fg.u.kind, over: fg.u.over, b: fg.b }, sh1: { kind: sh1.u.kind, layers: sh1.u.layers, b: sh1.b }, re1: { kind: re1.u.kind, layers: re1.u.layers, dup: re1.u.dup, b: re1.b }, re10: { kind: re10.u.kind, layers: re10.u.layers, dup: re10.u.dup, b: re10.b }, swords: { kind: sw.u.kind, over: sw.u.over, b: (sw.b || []).slice(0, 10), db: sw.db }, errs: r.errs.slice(0, 5), sfx: await Q.sfxTake(p) });
     await p.context().close(); });
   // ── 店：玉鋼に触れる → 買う画面 → 試しの購入 → 数の増え ──
   await step('shop', async () => {
