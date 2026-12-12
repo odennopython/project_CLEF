@@ -20,7 +20,8 @@ export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
 const Qn = (k, d) => { try { const q = window.RIDE.query; return q && q.has(k) ? +q.get(k) : d; } catch (e) { return d; } };   // 確かめ用の上書き（?sunel=40 など）
-export const SUN_AZ = (NOON ? Qn('sunaz', -52) : STAGE === '6' ? Qn('sunaz', 172) : STAGE7 ? Qn('sunaz', 6) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : STAGE === '6' ? Qn('sunel', 9) : STAGE7 ? Qn('sunel', 9.5) : 6.5) * Math.PI / 180;   // 6：日は後ろ、わずかに右。7：「太陽」は月（道の先のやや右、低い。影も月から落ちる。docs/137 ST7）
+export const SUN_AZ = (NOON ? Qn('sunaz', -52) : STAGE === '6' ? Qn('sunaz', 172) : STAGE7 ? Qn('sunaz', -6) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : STAGE === '6' ? Qn('sunel', 9) : STAGE7 ? Qn('sunel', 9.5) : 6.5) * Math.PI / 180;   // 6：日は後ろ、わずかに右。7：「太陽」は月（道の先のやや右、低い。影も月から落ちる。docs/137 ST7）
+// ステージ7（AR7、docs/148 §6）：月は方位 −6°＝13° のカメラで道の消える所の上。瓦の光の道が道の真ん中を通る（前は +6°）
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）
@@ -264,7 +265,12 @@ vec3 applyFog(vec3 col, vec3 wpos){
   float hf = exp(-max(wpos.y, 0.0) * 0.022);
   float f = 1.0 - exp(-d * uFogDen * mix(0.45, 1.0, hf));
   vec3 fd = normalize(vec3(v.x, 0.0, v.z)); fd.y = 0.085 + max(v.y, 0.0) * 0.5;
+#ifdef STAGE7
+  fd.y = 0.025 + max(v.y, 0.0) * 0.5; vec3 fc = skyBase(fd) * 1.35 + skyGlow(fd) * 0.22;
+  f = 1.0 - exp(-d * uFogDen * mix(0.45, 1.0, hf) - max(d - 70.0, 0.0) * 0.009);   // 70m より先（甍の海の奥・丘の町）だけ霞を足す＝中景（道と灯）と遠景を分ける（T8）   // AR7（docs/148 §6）：霞は地平の空の色そのもの（遠景を一段明るく＝中景と遠景を分ける）
+#else
   vec3 fc = skyBase(fd) * 0.80 + skyGlow(fd) * 0.10;
+#endif
   f = min(f, 0.93);
   return mix(col, fc, f);
 }
@@ -440,7 +446,7 @@ vec3 s7Lamp(vec3 p, vec3 n){
     o += vec3(1.0, 0.58, 0.26) * 0.9 * bump * max(dot(n.xy, d * inversesqrt(l2)) * 0.7 + 0.3, 0.0) / (1.0 + l2 * l2 * 0.08); }   // 届きは 3m ほど（道の真ん中を暖めない＝暗い瓦に暖の霞を掛けない）
   // 路地から立ち上る灯（下の障子と路地の提灯）：路地の縁の瓦と軒が暖かく染まる＝道を横切る暖の帯（月の銀の寒と対。S1 の家の影の帯の役）
   if (p.y > -1.2) for (int i = 0; i < 12; i++) { float c = uS7Cut[i]; if (c > 1e4) continue; float dd = abs(zs - c) - 1.35;
-    if (dd > -0.3 && dd < 4.0) o += vec3(1.0, 0.48, 0.18) * 2.6 * exp(-max(dd, 0.0) * 1.1) * (0.15 + 0.85 * max(n.y, 0.0)) * (1.0 - smoothstep(6.0, 9.0, abs(p.x))); }
+    if (dd > -0.3 && dd < 2.5) o += vec3(1.0, 0.48, 0.18) * 1.5 * exp(-max(dd, 0.0) * 2.6) * (0.15 + 0.85 * max(n.y, 0.0)) * (1.0 - smoothstep(6.0, 9.0, abs(p.x))); }
   return o * fade * uS7K.y; }
 #endif
 #ifdef NIGHT
@@ -597,6 +603,25 @@ void main(){
   float s7T = 0.0, s7G = 0.0; vec3 s7N = n;
   if (vC.b > vC.r * 1.04 && vE < 0.5 && n.y > 0.3 && uFlat < 0.5) {
     s7T = 1.0;
+    if (uS7K.w > 0.5 && abs(vW.x) < 6.0 && n.y > 0.97 && vW.y > -0.08 && vW.y < 0.1) {
+      // 遊ぶ面の本瓦（docs/148 §6、統括の差し戻し「縞 1 本が脚の太さ」）：丸瓦の列 0.20m ごと（丸瓦の幅 0.12m、間は平瓦の溝）、瓦一枚 0.24m。
+      //   形は平らな面で、丸みは法線と陰で描く。画素より細かくなる所（遠く）は平均の色と上向きの法線へなじませる
+      float u = vW.x / 0.20, cu = floor(u), fu = fract(u) - 0.5, fwu = fwidth(u), aaR = clamp(1.0 - (fwu - 0.22) / 0.30, 0.0, 1.0);
+      float RW = 0.30, tq = clamp(fu / RW, -1.0, 1.0), onR = 1.0 - smoothstep(RW - 0.05, RW + 0.03, abs(fu)), g = clamp((abs(fu) - RW) / (0.5 - RW), 0.0, 1.0);
+      vec3 nR = normalize(vec3(tq * 0.9, sqrt(max(1.0 - tq * tq, 0.0)) + 0.2, 0.0)), nG = normalize(vec3(-sign(fu) * 0.22 * (1.0 - g), 1.0, 0.0));
+      vec3 nn = normalize(mix(nG, nR, onR));
+      float zz = vW.z / 0.24 + (onR > 0.5 ? 0.0 : 0.5) + hash12(vec2(cu, 5.0)) * 0.7, row = floor(zz), fz = fract(zz);
+      float h1 = hash12(vec2(cu, row) + 3.7), h2 = hash12(vec2(cu, row) + 9.1), h3 = hash12(vec2(cu, row) * 0.37 + 1.3);
+      vec3 tone = mix(vec3(0.95, 0.99, 1.05), vec3(1.03, 1.0, 0.96), h2) * (0.86 + 0.28 * h1); if (h3 > 0.965) tone *= vec3(1.16, 1.04, 0.88);
+      float jn = 1.0 - smoothstep(0.0, 0.14, fz), lip = smoothstep(0.80, 1.0, fz), aoG = mix(0.50 + 0.50 * smoothstep(0.0, 0.7, g), 1.0, onR);
+      float aaZ = clamp(1.4 - fwidth(zz) * 2.5, 0.0, 1.0) * aaR;
+      vec3 albR = alb * mix(0.62 * aoG, 1.28 * (0.82 + 0.18 * nR.y), onR) * tone * mix(1.0, (1.0 - 0.45 * jn) * (1.0 + 0.20 * lip), aaZ);
+      float bl = texture2D(uNoise, vW.xz * 0.045 + 0.13).a, bl2 = texture2D(uNoise, vW.xz * 0.16 + 0.41).r, bl3 = texture2D(uNoise, vW.xz * 0.9 + 0.27).g, lich = smoothstep(0.62, 0.86, bl) * (0.5 + 0.5 * bl3) * (1.0 - 0.5 * onR);
+      alb = mix(alb * 0.98, albR, aaR) * mix(vec3(1.0), vec3(1.16, 1.12, 0.66), lich * 0.6) * (0.86 + 0.26 * bl2);
+      s7G = mix(0.55, (0.40 + 0.60 * h1) * mix(0.55, 1.0, onR), aaR) * (1.0 - 0.8 * lich) * (1.0 - 0.6 * jn * aaZ);
+      n = normalize(mix(vec3(0.0, 1.0, 0.0), nn, aaR * 0.85));
+      s7N = normalize(n + vec3((h2 - 0.5) * 0.10, 0.0, 0.06 - 0.12 * fz) * aaZ);
+    } else {
     vec2 dn = (abs(vW.x) < 6.05 || length(n.xz) < 0.2) ? vec2(0.0, 1.0) : normalize(n.xz), dp = vec2(-dn.y, dn.x);
     float along = dot(vW.xz, dn) / 0.29, across = dot(vW.xz, dp) / 0.40, fz = fract(along);
     vec2 cell = vec2(floor(across + 0.5), floor(along));
@@ -611,6 +636,7 @@ void main(){
     alb *= mix(vec3(1.0), vec3(1.16, 1.12, 0.66), lich * 0.6) * (0.84 + 0.30 * bl2);
     s7G = (0.45 + 0.55 * h1) * (1.0 - 0.8 * lich) * (1.0 - 0.6 * jn * aa);
     s7N = normalize(n + (vec3(dp.x, 0.0, dp.y) * (h2 - 0.5) * 0.12 + vec3(dn.x, 0.0, dn.y) * (0.07 - 0.12 * fz)) * aa);
+    }
   }
 #endif
   float ao = 1.0; float mirror = 0.0;
@@ -861,6 +887,11 @@ ${TR_ON ? '  sh *= 1.0 - smoothstep(uShadeH - 1.2, uShadeH + 1.2, vW.z + 0.45 * 
     col = mix(col, sk7 * (0.55 + 0.45 * sh * cs7), clamp(0.85 * fr7 * s7G * uS7K.x, 0.0, 0.7));
     vec2 rh7 = normalize(r7.xz + vec2(1e-5)); float dAz7 = acos(clamp(dot(rh7, normalize(uSunDir.xz)), -1.0, 1.0)), dEl7 = r7.y - uSunDir.y;
     col += uSunCol * sh * cs7 * (exp(-dAz7 * dAz7 / 0.006 - dEl7 * dEl7 / 0.010) * 2.4 + exp(-dAz7 * dAz7 / 0.03 - dEl7 * dEl7 / 0.04) * 0.25) * s7G * uS7K.x;
+    // 月へ向かう光の道（柱 2 の逆光）：法線の揺れを弱めた照り返しで、方位に狭く高さに広い一本の帯。濡れた瓦の道。明るさは頭打ち（予兆の光より明るくしない）
+    { vec3 nb = normalize(mix(vec3(0.0, 1.0, 0.0), s7N, 0.25)), rb = reflect(v7, nb); vec2 rhb = normalize(rb.xz + vec2(1e-5));
+      float dAzB = acos(clamp(dot(rhb, normalize(uSunDir.xz)), -1.0, 1.0)), dElB = rb.y - uSunDir.y;
+      float band = exp(-dAzB * dAzB / 0.0016 - dElB * dElB / 0.035) * (0.6 + 0.8 * s7G);
+      col += min(uSunCol * cs7 * band * 1.3 * uS7K.x, vec3(0.75)); }
     }
   col += alb * s7Lamp(vW, n);
 #endif
