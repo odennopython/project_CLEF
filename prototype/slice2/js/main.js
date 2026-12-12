@@ -762,7 +762,8 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     for (const g of inst) if (cz < Z0 + g.position.z - P - 165) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; }   // 後ろを向いた画のために、通り過ぎた区間を 165m 残してから先へ送る
     boards.position.z = cz - 12;
     if (TRN) { boards.position.y = Math.min(0, 0.6 * ((TRN.hEnd ? TRN.hEnd() : TRN.hS(TRN.total)) - TRN.ref));   /* 下る先がある時だけ下げる（上りのステージで丘が空へ浮かない。ST7 の指摘） */ if (TRN.def.hideBoards) boards.visible = false; }   // 高低差（docs/137）：遠くの町の影絵を、残りの下りの高さに合わせて下げる（尾根では町が足の下に見える）
-    if (world.follow) { const fz = Math.round((cz + 120) / world.follow) * world.follow; for (const k of ['road', 'gnd']) if (world.meshes[k]) world.meshes[k].position.z = fz; }   // 高低差（docs/137）：路面と地面の短い帯を、絵の刻みで主人公について送る
+    if (world.follow) { const fz = Math.round((cz + 120) / world.follow) * world.follow; for (const k of ['road', 'gnd']) if (world.meshes[k]) world.meshes[k].position.z = fz; }
+    else if (world.loop) { const S = world.loop, oz = Math.min(0, S * Math.ceil((cz + 210) / S)); for (const k of ['road', 'gnd']) if (world.meshes[k] && world.meshes[k].position.z !== oz) world.meshes[k].position.z = oz; }   // 高低差の無いステージ（docs/154 Q9）：道と地面の長い帯を、絵の刻みの倍数（world.loop≈1.6km）ずつ主人公について送る。前は 292 秒（z −3,200m）で道が尽きて空が見えた   // 高低差（docs/137）：路面と地面の短い帯を、絵の刻みで主人公について送る
     // 車輪と継ぎ目（docs/78 §24）：乗り手の世界の z・流速を音へ（R.roll）。板が継ぎ目を越えたコマで、板の小さな突き上げ（chars.js の boardVibe）を起こす＝絵と音と板が同じ継ぎ目で揃う
     { const hx = hero.root.position.x, air = (hero.ext.jy || 0) > 0.03 || !!hero.ext.flip; R.roll = { z: cz, x: hx, v: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), air };
       if (L.rollZ !== undefined && !air) for (const sm of roadSeams(cz, L.rollZ)) if (sm.z < L.rollZ && sm.z >= cz && hx >= sm.x0 && hx <= sm.x1) hero.seamHit = true; L.rollZ = cz; }
