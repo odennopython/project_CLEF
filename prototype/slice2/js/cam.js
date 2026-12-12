@@ -142,13 +142,14 @@ export function makeCam(camera, ride, o = {}) {
     let L = o.L0 ? o.L0.slice() : [0, 1, 0], D = o.D0 || 7, h = 0, fit = false;
     if (!o.L0) { let n = 0; L = [0, 0, 0]; for (const q of pts) { const w = q.hero ? 2 : 1; L[0] += q.x * w; L[1] += (q.y0 + q.y1) / 2 * w; L[2] += q.z * w; n += w; } L = L.map((v) => v / n); }
     for (let it = 0; it < 7; it++) { const c = [L[0] - d[0] * D, L[1] - d[1] * D, L[2] - d[2] * D]; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-      const sc = (x, y, z) => { const qx = x - c[0], qy = y - c[1], qz = z - c[2], zc = Math.max(0.3, qx * d[0] + qy * d[1] + qz * d[2]); return [0.5 + 0.5 * (qx * r[0] + qz * r[2]) / zc / tw, 0.5 - 0.5 * (qx * u[0] + qy * u[1] + qz * u[2]) / zc / th]; };
+      const sc = (x, y, z) => { const qx = x - c[0], qy = y - c[1], qz = z - c[2], zc = Math.max(0.3, qx * d[0] + qy * d[1] + qz * d[2]); return [clamp(0.5 + 0.5 * (qx * r[0] + qz * r[2]) / zc / tw, -2, 3), clamp(0.5 - 0.5 * (qx * u[0] + qy * u[1] + qz * u[2]) / zc / th, -2, 3)]; };   /* CM（docs/149・docs/154 Q1）：画の外 2 枚分までに留める。カメラの後ろ（zc 0.3 の留め）の点が数百倍の座標になり、下の寄せで注視を一度に数十〜数百 m 動かして発散した（相手と 75m 離れた時、カメラの y −386） */
       for (const q of pts) { const a = sc(q.x, q.y0, q.z), b = sc(q.x, q.y1, q.z), hw = q.y1 > q.y0 + 0.1 ? (q.hero ? o.hwH ?? 0.035 : o.hwE ?? 0.035) : 0, af = q.fy0 != null ? sc(q.x, q.fy0, q.z) : a; x0 = Math.min(x0, af[0] - hw, b[0] - hw); x1 = Math.max(x1, af[0] + hw, b[0] + hw); y0 = Math.min(y0, b[1]); y1 = Math.max(y1, af[1]); if (q.hero) h = a[1] - b[1]; }   // fy0＝画に収める下の端（無ければ足元。弓の番の間の主人公は腰から上だけ収める）
       const kx = (x1 - x0) / (1 - 2 * mx), ky = (y1 - y0) / (yBot - yTop), kf = Math.max(kx, ky); fit = kf <= 1.001;
       const Dn = clamp(Math.max(D * h / hT, D * kf), o.dMin || 4.5, o.dMax || 14);   // 主人公が hT になる距離と、全部が入る距離の大きい方
       // 横は真ん中へ、縦は点の束の中心を yC へ（注視点を画の右・上の向きに動かす）
-      const sx = ((x0 + x1) / 2 - 0.5) * 2 * tw * D, sv = (yC - (y0 + y1) / 2) * 2 * th * D; for (let i = 0; i < 3; i++) L[i] += r[i] * sx + u[i] * sv;
+      const sx = clamp(((x0 + x1) / 2 - 0.5) * 2 * tw * D, -0.6 * D, 0.6 * D), sv = clamp((yC - (y0 + y1) / 2) * 2 * th * D, -0.6 * D, 0.6 * D); for (let i = 0; i < 3; i++) L[i] += r[i] * sx + u[i] * sv;   // 一回の寄せは距離の 0.6 倍まで（ふだんは 0.1 倍未満）
       D = Dn; }
+    if (!L.every(isFinite)) { L = [0, 0, 0]; let n = 0; for (const q of pts) { L[0] += q.x; L[1] += (q.y0 + q.y1) / 2; L[2] += q.z; n++; } L = L.map((v) => v / Math.max(1, n)); D = o.dMax || 14; fit = false; }
     return { look: L, D, h, fit, dir: d }; };
   C.loseAim = null; C.setLoseAim = (k) => { C.loseAim = k; };   // 負けの画：present.js の落車が決めた投げ出される向きと距離（乗り物の座標 { x, z, dx, dz, dist }）
   C.rotF = (f, deg) => { const a = deg * DEG, c = Math.cos(a), s = Math.sin(a); return { x: f.x * c + f.z * s, z: -f.x * s + f.z * c }; };   // 模擬の水平の向きを回す
