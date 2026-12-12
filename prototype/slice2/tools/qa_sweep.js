@@ -294,6 +294,20 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
     { const { r, p } = await toClear(2); const l0 = await Q.loads(r); const ok = await mash(r, p, /次のステージ/, 2, 40); for (let i = 0; i < 6; i++) { await Q.tap(r, 195, 520, 30); await (p.shellPage || p).waitForTimeout(300); } const u = await settle(r, p);
       out.clearNext = { tapped: ok, loads: (await Q.loads(r)) - l0, kind: u.kind, phase: u.phase, url: u.url, layers: u.layers, dup: u.dup, errs: r.errs.slice(0, 3) }; await Q.shot(p, OUT, 'tm_clearNext'); await p.context().close(); }
     log('trmash', out); });
+  // ── 並べ画（統括 8 巡目：bot の PASS と人の目が食い違う所を、目で探す）：各ステージで場面ごとに 0.1 秒（6 コマ）おきに 24 枚撮り、1 枚の並べ画にする。
+  //   場面：kill＝相手が崩れて（broken）から倒れ・次の登場まで、parry＝主人公が弾いて（相手 staggered）返すまで、boss＝主の戦いのとどめ。無敵の bot（human）。出力 strip_s<n>_<場面>.jpg と各コマの段・体の向き ──
+  await step('strips', async () => { const out = {}, py = path.join(__dirname, 'sheet.py');
+    const grab = async (p, tag, n) => { const fs2 = [], meta = []; for (let k = 0; k < 24; k++) { const f = path.join(OUT, `st_${tag}_${String(k).padStart(2, '0')}.png`); await Q.tick(p, 1, true); await (p.shellPage || p).screenshot({ path: f }); fs2.push(f); const h = await Q.heroProbe(p), u = await Q.uiProbe(p); meta.push(k + ':' + u.mode + ':' + (h ? h.body : '-')); await Q.tick(p, 5, false); }
+      require('child_process').execFileSync('python3', [py, path.join(OUT, 'strip_' + tag + '.jpg'), ...fs2], { env: Object.assign({}, process.env, { H: '300', COLS: '12' }) }); return meta; };
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const o = {};
+      for (const [sc, q] of [['kill', `stage=${n}&autostart&seed=7&q=low&ready=all&god=1`], ['parry', `stage=${n}&autostart&seed=11&q=low&ready=all&god=1`], ['boss', `stage=${n}&set=boss&seed=7&q=low&ready=all&god=1`]]) {
+        const r = await Q.openQA(b, q, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+        const want = sc === 'parry' ? (S) => S.mode === 'staggered' : sc === 'boss' ? (S) => S.mode === 'broken' : (S) => S.mode === 'broken';
+        const hit = await p.evaluate((src) => { const L = window.__slice, C = L.R.combat, f = new Function('S', 'return (' + src + ')(S)'); for (let i = 0; i < 60 * 120; i++) { L.tick(1 / 60, false); const S = C.sim(); if (S) { S.p.P = 0; if (f(S)) return i; } } return -1; }, want.toString());
+        if (hit < 0) { o[sc] = 'not found'; await p.context().close(); continue; }
+        o[sc] = await grab(p, `s${n}_${sc}`, n); await p.context().close(); }
+      out['S' + n] = o; console.log('strips', n, JSON.stringify(o).slice(0, 300)); }
+    log('strips', out); });
   // ── 店：玉鋼に触れる → 買う画面 → 試しの購入 → 数の増え ──
   await step('shop', async () => {
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); const s0 = await Q.saveSnap(p);

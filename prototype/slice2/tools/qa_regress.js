@@ -138,6 +138,18 @@ const CHECKS = {
       const lifeLeft = await p.evaluate(() => (window.RIDE.combat.lifeLeft ? window.RIDE.combat.lifeLeft() : null)); const ok = dead && rv === 0 && btn; if (!ok) pass = false;
       v['S' + n] = { dead, rvTicks: rv * 10, retryShown: btn, lifeLeft, ok }; await p.context().close(); }
     return { pass, v, need: '国宝刀でもボス戦では起き上がらずに負けの画（全ステージ）' }; },
+  // F1 QA（8 巡目、人の目の件 Q10）：遊びの中で、寄せ・回り込みでない普通の戦いの画で、主人公の体がカメラ側を向く（肩の線から 135° 超）コマの割合。
+  //   人の目では「主人公が前を向く」と見える（返し斬り・崩した後・相手を跳び越えた後に多い）。S1・S4 を種 7・11・23 で 60 秒ずつ（1 つの種では 2.7〜8% と揺れる）、0.1 秒ごと（stalk〜broken）。
+  //   線は仮（統括・オーナーが決める）：2% 以下で PASS。8 巡目の main は S1 8.0%・S4 5.0%
+  F1_fight_face: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_F1_STAGES || '1,4').split(',')) { let tot = 0, front = 0, shot = 0;
+      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+      for (let i = 0; i < 600; i++) { await Q.tick(p, 6, false); const c = await p.evaluate(() => { const L = window.__slice, C = L.cam, S = L.R.combat.sim(); if (S) S.p.P = 0; return { m: S && S.mode, cine: !!C.cine, orbit: !!(C.gl && C.gl.orbit) }; });
+        if (c.cine || c.orbit || !/^(stalk|approach|attack|staggered|retreat|open|broken)$/.test(c.m || '')) continue; const h = await Q.heroProbe(p); if (!h) continue; tot++;
+        if (h.body > 135) { front++; if (shot < 2) { await Q.shot(p, path.dirname(OUT), 'regress_F1_s' + n + '_' + shot); shot++; } } }
+      await p.context().close(); }
+      const pct = tot ? +(100 * front / tot).toFixed(1) : null, ok = pct != null && pct <= 2; if (!ok) pass = false; v['S' + n] = { frames: tot, front, pct, ok }; }
+    return { pass, v, need: '普通の戦いの画で主人公がカメラ側を向くコマ ≤ 2%（仮の線。種 7・11・23 を合わせて）' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
