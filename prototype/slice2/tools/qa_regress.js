@@ -114,6 +114,17 @@ const CHECKS = {
           o.after25km = o2; o.loop = true; if (o2.ahead >= 1000 && o2.behind >= 200) o.sec = Infinity; } }   // 前 1,000m・後ろ 200m 以上を覆えば、帯は尽きない（送りは主人公の z だけで決まる）
       o.ok = o.sec >= 1200; if (!o.ok) pass = false; v[n === 'ring' ? 'Sring' : 'S' + n] = o; await p.context().close(); }
     return { pass, v, need: '道と地面が 1,200 秒以上続く（全ステージ）' }; },
+  // B1 QA（7 巡目）：ボス戦では命 ＋1 で起き上がらない（オーナーの決定、RV 90d62550）。国宝刀を装備し、主の戦い（?set=boss）で触れずに打たれて倒れる。
+  //   起き上がり（S.rv）が 1 コマも無く負けの画（「もう一度」）が出れば PASS。S1〜S7。道中で起き上がる事は qa_sweep revive で見る
+  B1_boss_norevive: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&set=boss&seed=7&q=low&ready=all`, { init: Q.seed(ALL, Q.META()) }); const p = r.p, pg = p.shellPage || p; await Q.wait(p, 600);
+      await p.evaluate(() => { const W = window.RIDE.swords, s2 = W.TABLE.find((x) => x.tier === W.LIFE_TIER); const P = W.state(); P.own[s2.id] = { n: 1, togi: 0, at: 0 }; P.eq = s2.id; W.save(); }); await pg.reload(); await Q.wait(p, 1500); await Q.waitReady(p); await Q.wait(p, 600);
+      await p.evaluate(() => { const C = window.RIDE.combat; C.bot(false); C.CFG.K.dmg = 6; }); let rv = 0, dead = false;
+      for (let i = 0; i < 600 && !dead; i++) { await Q.tick(p, 10, false); const c = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { rv: !!(S && S.rv), m: S && S.mode, ph: window.RIDE.state.phase }; }); if (c.rv) rv++; if (c.m === 'defeat' || c.ph === 'over') dead = true; }
+      let btn = false; for (let i = 0; i < 40 && dead && !btn; i++) { await Q.wait(p, 250); btn = await p.evaluate(() => [...document.querySelectorAll('button')].some((x) => /もう一度/.test(x.textContent) && x.getBoundingClientRect().height > 0)); }
+      const lifeLeft = await p.evaluate(() => (window.RIDE.combat.lifeLeft ? window.RIDE.combat.lifeLeft() : null)); const ok = dead && rv === 0 && btn; if (!ok) pass = false;
+      v['S' + n] = { dead, rvTicks: rv * 10, retryShown: btn, lifeLeft, ok }; await p.context().close(); }
+    return { pass, v, need: '国宝刀でもボス戦では起き上がらずに負けの画（全ステージ）' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
