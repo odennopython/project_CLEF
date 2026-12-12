@@ -252,6 +252,48 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
       const bad = rows.filter((x) => !x.ok || x.skyLike > 0.3);
       out[n] = { sec: SEC, roadMoves: moves, bad: bad.slice(0, 5), lastCz: rows.length ? rows[rows.length - 1].cz : null, errs: r.errs.slice(0, 3) }; console.log('longrun', n, JSON.stringify(out[n]).slice(0, 600)); await p.context().close(); }
     log('longrun', out); });
+  // ── 主の戦い（統括 7 巡目）：S1〜S7 の主を、人の遊び方（bot human、無敵なし）で 2 回ずつ（種を替える）。国宝刀（命 ＋1）を装備＝ボス戦では起き上がらない事も見る。
+  //   0.25 秒ごとに：段・寄せ（cam.cine）・回り込み（cam.gl.orbit）・主人公の足と頭の画面の位置・体の向き。寄せでも回り込みでもない画で、主人公が画の外（足 x<0.02・>0.98、y>0.99）・正面（体 >135°）のコマを数える。負けたら「もう一度」まで撮る ──
+  const getBtn = (p, re) => p.evaluate((src) => { const R = new RegExp(src); for (const b of document.querySelectorAll('button')) { if (!R.test(b.textContent.trim())) continue; let op = 1; for (let e = b; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; const q = b.getBoundingClientRect(); if (q.height > 0 && op > 0.5) return { x: q.left + q.width / 2, y: q.top + q.height / 2, op: +op.toFixed(2) }; } return null; }, re.source);   // 同じ名の釦が隠れて残る（一時停止の「ホーム」等）ので、見えている最初の 1 つ
+  await step('boss', async () => { const out = {};
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) for (const seed of (process.env.QA_SEEDS || '7,11').split(',')) {
+      const r = await Q.openQA(b, `stage=${n}&set=boss&seed=${seed}&q=low&ready=all`, { init: Q.seed(ALL, Q.META()) }); const p = r.p, pg = p.shellPage || p; await Q.wait(p, 600);
+      await p.evaluate(() => { const W = window.RIDE.swords, s2 = W.TABLE.find((x) => x.tier === W.LIFE_TIER); const P = W.state(); P.own[s2.id] = { n: 1, togi: 0, at: 0 }; P.eq = s2.id; W.save(); }); await pg.reload(); await Q.wait(p, 1500); await Q.waitReady(p); await Q.wait(p, 800);
+      await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); const o = { n: 0, cine: 0, orbit: 0, off: 0, front: 0, revive: 0, outcome: null, sec: 0, offAt: [], frontAt: [] }; let shots = 0;
+      for (let i = 0; i < 4 * 240; i++) { await Q.tick(p, 15, false);
+        const c = await p.evaluate(() => { const L = window.__slice, C = L.cam, S = L.R.combat.sim(); return { m: S && S.mode, ph: L.R.state.phase, cine: !!C.cine, orbit: !!(C.gl && C.gl.orbit), rv: !!(S && S.rv) }; });
+        o.n++; if (c.cine) o.cine++; if (c.orbit) o.orbit++; if (c.rv) o.revive++;
+        if (!c.cine && !c.orbit && /^(stalk|approach|attack|staggered|retreat|open)$/.test(c.m || '')) { const h = await Q.heroProbe(p); if (h) { const off = h.foot[0] < 0.02 || h.foot[0] > 0.98 || h.foot[1] > 0.99 || h.head[1] < 0; if (off) { o.off++; if (o.offAt.length < 4) o.offAt.push((i / 4).toFixed(1) + 's ' + c.m + ' ' + h.foot.join(',')); }
+          if (h.body > 135) { o.front++; if (o.frontAt.length < 4) o.frontAt.push((i / 4).toFixed(1) + 's ' + c.m + ' ' + h.body); if (shots < 2) { await Q.shot(p, OUT, `bf_s${n}_${seed}_front${shots}`); shots++; } } } }
+        if (i % 40 === 20 && (c.cine || c.orbit)) await Q.shot(p, OUT, `bf_s${n}_${seed}_${c.cine ? 'cine' : 'orbit'}${i}`);
+        if (c.ph === 'clear') { o.outcome = 'win'; break; } if (c.ph === 'over' || c.m === 'defeat') { o.outcome = 'lose'; break; } }
+      o.sec = +(o.n / 4).toFixed(1); await Q.wait(p, 3000); await Q.shot(p, OUT, `bf_s${n}_${seed}_end`);
+      if (o.outcome === 'lose') { let v = null; for (let i = 0; i < 60 && !v; i++) { await Q.wait(p, 250); v = await getBtn(p, /もう一度/); } o.retryLabel = v ? 'ok' : 'もう一度が出ない'; }
+      o.errs = r.errs.slice(0, 3); out['S' + n + '_' + seed] = o; console.log('boss', n, seed, JSON.stringify(o).slice(0, 500)); await p.context().close(); }
+    log('boss', out); });
+  // ── 移りを崩す（統括 7 巡目、TR の速くなった移り）：(1) クリア →「ホーム」を 3 回続けて (2) 負け →「もう一度」を 3 回続けて、移りの途中に画面へ触れる (3) 修練 → 一覧の「戻る」(ホームへ) を 3 回 (4) クリア →「次のステージ」を 2 回と途中の触れ。
+  //   見る：読み込みの数（各 1 か 0）、行き先の画面の種類、二重の層、固まり、errs ──
+  await step('trmash', async () => { const out = {};
+    const mash = async (r, p, re, k, gap) => { const v = await getBtn(p, re); if (!v) return false; for (let i = 0; i < k; i++) { await Q.tap(r, v.x, v.y, 30); await (p.shellPage || p).waitForTimeout(gap); } return true; };
+    const settle = async (r, p) => { await Q.wait(p, 2500); await Q.waitReady(p); if (p.shellPage) for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 1500); return Q.uiProbe(p); };
+    const toClear = async (n) => { const r = await Q.openQA(b, `stage=${n}&set=boss&seed=7&q=low&god=1`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+      for (let i = 0; i < 400; i++) { await Q.tick(p, 30, false); await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S) S.p.P = 0; }); if ((await Q.uiProbe(p)).phase === 'clear') break; } for (let i = 0; i < 60; i++) { if (await getBtn(p, /ホーム/)) break; await Q.wait(p, 250); } return { r, p }; };
+    // (1)
+    { const { r, p } = await toClear(2); const l0 = await Q.loads(r); const ok = await mash(r, p, /^ホーム$/, 3, 60); await Q.tap(r, 195, 400, 30); const u = await settle(r, p); out.clearHome = { tapped: ok, loads: (await Q.loads(r)) - l0, kind: u.kind, layers: u.layers, dup: u.dup, errs: r.errs.slice(0, 3) }; await Q.shot(p, OUT, 'tm_clearHome'); await p.context().close(); }
+    // (2)
+    { const r = await Q.openQA(b, 'stage=2&card=1&seed=7&q=low', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 900); await Q.tap(r, 195, 520); await Q.wait(p, 1500);
+      await p.evaluate(() => { const C = window.RIDE.combat; C.CFG.K.dmg = 400; C.bot(false); }); for (let i = 0; i < 600; i++) { await Q.tick(p, 10, false); if ((await Q.uiProbe(p)).mode === 'defeat') break; }   /* 触れずに打たれる（runner は間の上限 Q6 の後は打たれにくい） */ await p.evaluate(() => { const C = window.RIDE.combat; C.bot(false); C.CFG.K.dmg = 1; });
+      for (let i = 0; i < 60; i++) { if (await getBtn(p, /もう一度/)) break; await Q.wait(p, 250); } const l0 = await Q.loads(r); const ok = await mash(r, p, /もう一度/, 3, 60); for (let i = 0; i < 4; i++) { await Q.tap(r, 195, 300 + i * 80, 30); await (p.shellPage || p).waitForTimeout(80); }
+      const tl = []; for (let i = 0; i < 16; i++) { await Q.wait(p, 250); const u = await Q.uiProbe(p); tl.push(u.phase + '/' + u.mode + '/' + u.ei + '/' + u.layers.join('+')); }
+      out.loseRetry = { tapped: ok, loads: (await Q.loads(r)) - l0, tl: tl.filter((x, i) => !i || tl[i - 1] !== x), errs: r.errs.slice(0, 3) }; await Q.shot(p, OUT, 'tm_loseRetry'); await p.context().close(); }
+    // (3)
+    { const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); await Q.tapSel(r, '.kz-home .ent', ['技', '修練']); await Q.wait(p, 1200); await Q.tapSel(r, '.kz-dojo .go', null); const u0 = await settle(r, p);
+      await Q.tapSel(r, '#kzDojo .dj-back', null); await Q.wait(p, 900); const l0 = await Q.loads(r); const ok = await mash(r, p, /^戻る$/, 3, 60); await Q.tap(r, 195, 400, 30); const u = await settle(r, p);
+      out.dojoHome = { entered: u0.url, tapped: ok, loads: (await Q.loads(r)) - l0, kind: u.kind, layers: u.layers, dup: u.dup, url: u.url, errs: r.errs.slice(0, 3) }; await Q.shot(p, OUT, 'tm_dojoHome'); await p.context().close(); }
+    // (4)
+    { const { r, p } = await toClear(2); const l0 = await Q.loads(r); const ok = await mash(r, p, /次のステージ/, 2, 40); for (let i = 0; i < 6; i++) { await Q.tap(r, 195, 520, 30); await (p.shellPage || p).waitForTimeout(300); } const u = await settle(r, p);
+      out.clearNext = { tapped: ok, loads: (await Q.loads(r)) - l0, kind: u.kind, phase: u.phase, url: u.url, layers: u.layers, dup: u.dup, errs: r.errs.slice(0, 3) }; await Q.shot(p, OUT, 'tm_clearNext'); await p.context().close(); }
+    log('trmash', out); });
   // ── 店：玉鋼に触れる → 買う画面 → 試しの購入 → 数の増え ──
   await step('shop', async () => {
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); const s0 = await Q.saveSnap(p);
