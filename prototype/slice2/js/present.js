@@ -246,10 +246,11 @@ export function makePresent(o) {
       //   revive：倒れかけの姿（斬られて背が弧になる k_cut_*）で 0.3 倍に止まり、色が抜ける。受けの火花（×の光・金の火花）は使わない。
       //   reviveRise：足元に地に沿う白青の円が 2 重に広がり（RVR）、刃に光が走り（swords.suji）、体の縁が灯る。頭上の体力のバーは combat.js が空から満たす。
       //   reviveUp：板の上の構えへ戻り、白い板の軌跡を引いて走る
-      case 'revive': { hplay('k_struck', { dur: 0.24 }); if (hero.setExpression) hero.setExpression('hurt'); if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8);
+      case 'revive': { if (ev.wait) hplay('k_cut_' + hitOf(S).anim, { dur: 0.07 }); else hplay('k_struck', { dur: 0.24 });   // 待つ流れ：負けと同じ「斬られて背が一本の弧」の決めで止まる（板からは落ちない） if (hero.setExpression) hero.setExpression('hurt'); if (!ev.wait) { if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8); }   // ev.wait（RV の待つ流れ）：沈みと流れは revive.js
         cam.shakeBy(0.05); if (R.home && R.home.haptic) R.home.haptic('heavy'); break; }
       case 'reviveRise': { const hp = local(P.x, 0.02, P.z), c = hero.chest(V());
-        rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); hero.rimT = 1; PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
+        const rvN = !!(R.revive && R.revive.st && R.revive.st.ph);   // RV の待つ流れ：足元の輪と刃文の光は revive.js の案の画に任せる
+        if (!rvN) { rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); } hero.rimT = 1; PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
         fx.lightAt(c, RVC, 0.7, 0.8); fx.motes(local(P.x, 0.3, P.z), 16, COL.white, 0.6); FE.rays(0.4, 0); cam.fovPunch(2.5);
         if (R.audio && R.audio.sfx) { try { R.audio.sfx('glint', { gain: 1.3 }); setTimeout(() => { try { R.audio.sfx('tier_up', { gain: 1.0 }); } catch (er) { /* */ } }, 200); } catch (er) { /* 無音でも進む */ } }
         if (R.home && R.home.haptic) R.home.haptic('medium'); break; }

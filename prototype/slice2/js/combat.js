@@ -277,6 +277,7 @@ function makeSim(o) {
   // ── 入力（指の層と bot が同じ入口を使う） ──
   // touch：指が触れた瞬間。受けの窓が開く（旧作 doInput('D') の時刻の扱い＝触れた瞬間）
   S.touch = (tDown) => {
+    if (S.rv && S.rv.wait) { rvTouch(false); return; }   // 命 ＋1 の待ち：どの指も「起きる」になる
     if (S.done || S.mode === 'arrive') return;   // 登場（地続き）の間は入力を受けない（相手はまだ構えていない）
     if (tDown === undefined) tDown = S.gt;
     if (S.hold) { if (S.hold.kind !== 'parry') { emit('teachWrong', { kind: S.hold.kind }); return; } S.hold.touched = true; S.lockUntil = 0; if (S.pa && S.pa.def.hitAt !== undefined) S.pa = null; }   // 教えの止めの中：答え（下）だけを受け、必ず構えになる。違う向きは捨てる（時間は止まったまま）
@@ -292,6 +293,7 @@ function makeSim(o) {
     emit('touch', { spam });
   };
   S.flick = (dir, tDown) => {
+    if (S.rv && S.rv.wait) { rvTouch(false); return; }
     if (S.done || S.mode === 'arrive') return;
     if (tDown === undefined) tDown = S.gt;
     if (S.pa && S.pa.kind === 'iai' && iaiFlick(dir)) return;   // 居合の構えから：下＝崩し切り、上＝居合切り（docs/118）。持っていない向きは構えを解いて、いつものはじきへ
@@ -683,11 +685,21 @@ function makeSim(o) {
   const LIFE_FILL = Q && Q.has('lifefill') ? clamp(+Q.get('lifefill') || 0, 0.05, 1) : 1;   // 起き上がった時の体力（既定は満たす＝1。?lifefill=0.5 は比べる用）
   //   見せ方の時間（実時間、docs/134 §9）：倒れかけて止まる（0.3 倍、REV.rise 秒）→ 足元の輪と、体力のバーが空から満ちる（REV.fill 秒）→ 起きて走る。満ちる間も相手は退いて守る
   const REV = { rise: 0.55, fill: 0.6 };
+  // 新しい流れ（RV、docs/149。オーナー 2026-12-12「少し暗くなってタッチしたら独自の概念で復活」）：倒れる（RV2.fall 秒で時間が 0 へ落ちる）→ 待つ（遊びは止まる。相手は斬らない）
+  //   → 触れる（rvTouch。触れなければ RV2.auto 秒で自ら起きる）→ 起き上がり（reviveRise・reviveUp は前と同じ）。o.rvWait が無い時（simulate・?rv=0）は前の作り
+  const RV2 = o.rvWait ? { fall: 0.5, auto: 5.0, min: 0.35 } : null;
   function revive() { S.lifeUsed = true; S.revives = (S.revives || 0) + 1; P.P = 100; P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.55;
+    if (RV2) { S.rv = { t0: S.rt, rise: false, wait: true, w0: S.rt }; S.guardUntil = S.gt + 9; emit('revive', { left: lifeLeft(), wait: true }); return; }   // 待つ間は相手も止まる（gt が進まない）。構えたまま
     S.rv = { t0: S.rt, rise: false };
-    const f = awayDir(dirPE()); tween(En, En.x + f.x * 0.8, En.z + f.z * 0.8, 0.5, easeOut); S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1);   // 相手は半歩だけ退く（大きく退くと、二人を収める画が広がって主人公が画の端で切れた）
-    slow(0, REV.rise + REV.fill + 0.3, 0.3); emit('revive', { left: lifeLeft() }); }
+    rvBack(); slow(0, REV.rise + REV.fill + 0.3, 0.3); emit('revive', { left: lifeLeft() }); }
+  const rvBack = () => { const f = awayDir(dirPE()); tween(En, En.x + f.x * 0.8, En.z + f.z * 0.8, 0.5, easeOut); S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1); };   // 相手は半歩だけ退く（大きく退くと、二人を収める画が広がって主人公が画の端で切れた）
+  // 触れた（または待ちが尽きた）：起き上がりの段へ。倒れの途中（RV2.min 秒より前）の触れは受けない＝斬られた指の続きで起きてしまわない
+  const rvTouch = (auto) => { const v = S.rv; if (!v || !v.wait || S.rt - v.w0 < RV2.min) return false; v.wait = false; v.t0 = S.rt - REV.rise + RV2.touch; P.lastHit = S.gt;
+    rvBack(); slow(0, RV2.touch + REV.fill + 0.3, 0.3); emit('rvTouch', { auto: !!auto, wait: +(S.rt - v.w0).toFixed(2) }); return true; };
+  if (RV2) RV2.touch = 0.45;   // 触れてから体力が満ち始めるまで（起き上がりの画の尺。present.js の rvTouch が使う）
+  S.rvTouch = rvTouch;
   const reviveTick = () => { const v = S.rv; if (!v) return; const u = S.rt - v.t0, lo = Math.round(100 * (1 - LIFE_FILL));
+    if (v.wait) { if (!v.waitEv && u >= RV2.fall) { v.waitEv = true; emit('rvWait'); } if (u >= RV2.fall + RV2.auto) rvTouch(true); return; }
     if (!v.rise && u >= REV.rise) { v.rise = true; emit('reviveRise'); }
     if (v.rise) { const k = Math.min(1, (u - REV.rise) / REV.fill); P.P = Math.min(P.P, 100 + (lo - 100) * k); if (k >= 1) { S.rv = null; emit('reviveUp'); } } };
   function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ if (S.rv) { P.P = Math.min(P.P, 99.9); return; } /* 起き上がりの間は倒れない */ if (S.lifeLeft() > 0 && !['falling', 'victory'].includes(S.mode)) { revive(); return; } modEnd(); setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 1.5, 0.2); /* 負けの瞬間は 0.2 倍（docs/100 §5。旧 0.35 倍 0.85 秒） */ emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
@@ -964,13 +976,14 @@ function makeSim(o) {
     S.rt += H;
     teachHold();
     let sc = 1;
-    if (S.hold) sc = 0;   // 教えの止め：完全に止めて待つ（旧 0.02 倍は 5.5 秒で刃が届き、待てなかった）。街の流れだけ 0.3 倍で動く
+    if (S.rv && S.rv.wait) { const u = S.rt - S.rv.w0; sc = u < RV2.fall ? 0.3 * (1 - u / RV2.fall) : 0; }   // 命 ＋1 の待ち（RV）：倒れかけて止まる（0.3 倍 → 0）、待つ間は 0
+    else if (S.hold) sc = 0;   // 教えの止め：完全に止めて待つ（旧 0.02 倍は 5.5 秒で刃が届き、待てなかった）。街の流れだけ 0.3 倍で動く
     else if (S.rt < S.freezeUntil) sc = 0.04;
     else if (S.rt < S.slowUntil) { sc = S.slowScale; const D = S.slowDur || 0; if (D > 0.3 && S.slowScale < 0.5) { const u = 1 - (S.slowUntil - S.rt) / (D * 0.4); if (u > 0) sc = S.slowScale + (0.75 - S.slowScale) * u * u * (3 - 2 * u); } }   // 長いスロー（弾き・一拍・弾かれ）は終わりの 4 割で 0.75 倍へ緩く戻す（入りは止め → スローの 70ms のなじみ）
     else if (teachSlow()) sc = 0.4;
     // 時間の形は旧作『風の伝説』と同じ（kaeshi の step、docs/77 §1.4、docs/78 §17.2）：落ちる側は一瞬、戻る側は 70ms の時定数でなめらかに。止め（4%）→ スローへも、スロー → 等速へも、段を付けずに戻る
     { const c0 = S.cur == null ? 1 : S.cur; sc = S.cur = sc < c0 ? sc : c0 + (sc - c0) * Math.min(1, H / 0.07); if (sc > 0.995) sc = S.cur = 1; }
-    S.scale = sc; const dt = H * sc; S.gt += dt; S.roadS += C.cruise * H * (S.hold ? 0.3 : 1);
+    S.scale = sc; const dt = H * sc; S.gt += dt; S.roadS += C.cruise * H * (S.rv && S.rv.wait ? 0.03 : S.hold ? 0.3 : 1);
     if (S.done) return;
     if (S.rv) reviveTick();   // 命 ＋1 の起き上がり（体力のバーが空から満ちる）
     if (S.fightOver) { if (S.rt - S.fightOver.at > (o.fast ? 0.2 : o.seamless && S.fightOver.won ? ARRIVE.wait : 2.2) + (S.fightOver.won && FT[S.ei + 1] && !o.single ? FT[S.ei + 1].rest || 0 : 0)) { if (o.gate) { if (!S.gateAsked) { S.gateAsked = true; o.gate(S.fightOver.won); } } else nextFight(); } updateActor(P, dt, true); updateActor(En, dt, false); groupTick(dt, true); return; }   // slice2：o.gate があれば、次の戦いは外（暗転・結果の画面）が S.next() で始める
@@ -1452,6 +1465,7 @@ const SG = R.stages && R.stages.current ? R.stages : null, FIGHTS = SG ? stageFi
 Cm.CFG = { rounds: FIGHTS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE, QUIRK, MAW, NAGI, WIND, stage: SG ? SG.current : null };   // rounds は main.js が読む（kind・key・theme・title）
 Cm.stageFights = stageFights; Cm.MOB = MOB; Cm.mobSeed = MOB_SEED; Cm.classicFights = classicFights; Cm.FIGHTS = FIGHTS;
 if (R.cfg && !R.cfg.tierSpeed) R.cfg.tierSpeed = MOM.speed.slice();   // 段ごとの世界の流れの倍率（audio.js の風の音もこれを読む）
+const RV_ON = !(Q && Q.get('rv') === '0');   // 命 ＋1 の待ちと触れる起き上がり（RV、docs/149）。?rv=0 で前の作り（止まらずに 1.2 秒で起きる）
 const L = { S: null, bot: null, botKind: '', mode: 'off', acc: 0, ev: 0, plays: 0, paused: false, seed: 0, deaths: 0, t0: 0, perfects: 0, dtG: 0 };
 const isF = (o, k) => !!o && typeof o[k] === 'function';
 const sfx = (n, o) => { if (isF(R.audio, 'sfx')) try { R.audio.sfx(n, o || {}); } catch (e) { /* 無音でも遊べる */ } };
@@ -1468,7 +1482,7 @@ function gate(won) {
 }
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
-  const S = makeSim({ fights: FIGHTS, restart: !!SG, heal: !!(SG && SG.rlHeal && !SG.ring), skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
+  const S = makeSim({ rvWait: RV_ON && !(SG && SG.dojo), fights: FIGHTS, restart: !!SG, heal: !!(SG && SG.rlHeal && !SG.ring), skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; L.upT = 0; L.upW = 0; L.kzT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
@@ -1486,6 +1500,7 @@ Cm.retry = retry;
 // 続きの品が使えるか（docs/134）：ステージの遊び（修練・旧の 3 戦は除く）で、負けた直後、この挑戦でまだ使っていない。持ち数は js/cont.js
 Cm.canCont = () => { const S = L.S; return !!(SG && !SG.dojo && S && S.fightOver && !S.fightOver.won && (!S.contUsed || !!(R.cont && R.cont.free)) && S.contTarget && S.restartTarget && S.contTarget() !== S.restartTarget()); };   // 続ける先が無料の「もう一度」と同じ所（1 組目・チェックポイントの頭の組）なら出さない（品を無駄に使わせない）
 Cm.cont = () => retry(true);
+Cm.rvTouch = () => { const S = L.S; return !!(S && S.rvTouch && S.rvTouch(false)); };   // 命 ＋1 の待ちで触れた（確かめの道具が使う）
 Cm.lifeLeft = () => { const S = L.S; return S && S.lifeLeft ? S.lifeLeft() : 0; };   // 命 ＋1 の残り（hpbar.js の印・qa_meta が読む）
 // 模擬の出来事 → 音・R.bus（絵は present.js が 'k' を読む）。**言葉は ui へ送らない**（札・技名・助言は廃止。結果は時間・光・粒・画面・カメラ・音で伝える＝docs/14）
 function onEv(ev) {
@@ -1604,7 +1619,7 @@ function bindInput(host) {
   const ptr = (ev) => { const rc = host.getBoundingClientRect(); return [ev.clientX - rc.left, ev.clientY - rc.top]; };
   host.addEventListener('pointerdown', (ev) => {
     ev.preventDefault(); if (!live() || IN.id !== null) return; const S = L.S, [x, y] = ptr(ev);
-    IN.id = ev.pointerId; IN.x0 = x; IN.y0 = y; IN.t0 = performance.now(); IN.tDown = S.gt; IN.resolved = false; IN.iai = false; if (S.hold) bus('teach', { kind: S.hold.kind, wrong: true, down: true });
+    IN.id = ev.pointerId; IN.x0 = x; IN.y0 = y; IN.t0 = performance.now(); IN.tDown = S.gt; IN.resolved = false; IN.iai = false; if (S.rv && S.rv.wait) { if (S.rvTouch(false)) IN.resolved = true; }   /* 命 ＋1 の待ち：触れた瞬間に起きる（はじきを待たない） */ if (S.hold) bus('teach', { kind: S.hold.kind, wrong: true, down: true });
     try { host.setPointerCapture(ev.pointerId); } catch (e) { /* 合成の入力では捕まえられない */ }
   });
   host.addEventListener('pointermove', (ev) => {
