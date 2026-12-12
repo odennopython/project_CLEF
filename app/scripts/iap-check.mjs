@@ -137,6 +137,20 @@ const ledger = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kazekiri
   ok('控えから戻る（進み・成長）', back[0] === '{"v":1,"cleared":{"1":1}}' && back[1] === '{"tama":777}', JSON.stringify(back));
   await ctx.close(); }
 
+// 7. 保存の控え（QA Q5、docs/155）：読めない鍵だけを控えから戻す。壊れた値で控えを上書きしない。保存に無い鍵（消した物）は戻さない
+{ const { ctx, p } = await fresh({});
+  await p.evaluate(() => { localStorage.setItem('kazekiri.progress.v1', '{"v":1,"cleared":{"1":1,"2":1}}'); localStorage.setItem('kazekiri.meta.v1', '{"tama":555}'); localStorage.setItem('kazekiri.swords.v1', '{"v":1,"eq":"x"}'); });
+  await p.evaluate(() => window.__kzSave.flush());
+  await p.evaluate(() => { localStorage.setItem('kazekiri.meta.v1', '{"tama":55'); localStorage.removeItem('kazekiri.swords.v1'); });   // 成長を壊し、刀を消す
+  await p.evaluate(() => window.__kzSave.flush());   // 壊れたまま控えを書く（壊れた値は控えに入らないこと）
+  const bk = await p.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('mock.prefs') || '{}')['kz.save.v1']).d);
+  ok('控え：壊れた値で上書きしない（前の読める値が残る）', bk['kazekiri.meta.v1'] === '{"tama":555}', JSON.stringify(bk['kazekiri.meta.v1']));
+  await p.evaluate(() => sessionStorage.removeItem('kz.save.restored'));
+  await p.reload(); await sleep(800); await p.waitForFunction(() => window.RIDE && window.RIDE.iap);
+  const back = await p.evaluate(() => [localStorage.getItem('kazekiri.progress.v1'), localStorage.getItem('kazekiri.meta.v1'), localStorage.getItem('kazekiri.swords.v1'), localStorage.getItem('kazekiri.recover.log')]);
+  ok('読めない鍵だけ戻る（成長）・読める鍵はそのまま（進み）・消した鍵は戻さない（刀）・記録が残る', back[0] === '{"v":1,"cleared":{"1":1,"2":1}}' && back[1] === '{"tama":555}' && back[2] === null && /"how":"keys"/.test(back[3] || ''), JSON.stringify(back));
+  await ctx.close(); }
+
 await browser.close(); await srv.close();
 console.log(results.join('\n'));
 console.log(failed ? `\n${failed} 件が通らない` : `\n全部通った（${results.length} 件）`);
