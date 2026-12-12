@@ -385,3 +385,12 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;pointer-events:none}   /* 一時停止の間は、右上の休止の印を消す（見出し「一時停止」の 1 字目の下に透けていた） */
 /* P3（docs/129）：縦組の中の数字は 1 字幅に立てる。章の札は地名が主、「ステージ 3」は前の「第三ステージ」の場所に小さく（統括、?ui3=0 で前） */
 .vt .tcy{text-combine-upright:all;-webkit-text-combine:horizontal;letter-spacing:0}
+/* 途中で出た挑戦の「つづきから」（js/run.js、docs/159）：何組目か（刻み。済んだ組は濃く、続きの組は紅）と、その時の体力（細い帯）。明るい札の上なので墨の色で */
+.kz-home .primary.runp>span{white-space:nowrap}
+.kz-home .primary small.run{display:inline-flex;align-items:center;gap:7px;margin-left:10px;color:rgba(var(--ink-rgb),.78)}
+.kz-home .primary small.run .ticks{gap:3px}
+.kz-home .primary small.run .ticks i{background:rgba(var(--ink-rgb),.2);box-shadow:none}
+.kz-home .primary small.run .ticks i.on{background:rgba(var(--ink-rgb),.72)}
+.kz-home .primary small.run .ticks i.pick{background:var(--beni);height:12px}
+.kz-home .primary small.run .hp{display:inline-block;width:30px;height:4px;border-radius:2px;background:rgba(var(--ink-rgb),.18);overflow:hidden}
+.kz-home .primary small.run .hp i{display:block;height:100%;background:rgba(var(--ink-rgb),.75);transform-origin:0 50%}

@@ -131,6 +131,7 @@
   M.CONT_RING = CONT_RING;
   if (R.bus && R.bus.on) {
     R.bus.on('k', (ev) => { if (!ev || ev.type !== 'finish') return; const C = R.combat, S = C && C.sim && C.sim(), F = C && C.FIGHTS; if (!S || !F) return;
+      if (R.run && R.run.isPaid && R.run.isPaid(S.ei)) { R.run.paid = R.run.paid.filter((x) => x !== S.ei); return; }   // 途中で出て組の始めから続けた時、既に倒して取り分を足した相手は二重に足さない（js/run.js、docs/159）
       const f = F[S.ei]; RUN.kills++; if (ev.grade) RUN.bonus++;
       M.add('xp', M.xpFor(f, ev), 'kill'); M.add('tama', TAMA.kill[M.foeKind(f)] || 0, 'kill'); });
     R.bus.on('meta:lv', (d) => { if (d && d.reward) RUN.ms.push(d.lv); });
