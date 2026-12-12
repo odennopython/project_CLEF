@@ -100,7 +100,7 @@
 | AR6b | S6 のボスを作る（宮守の頭、第二形の飛び降り） | 作業 | 大・Opus | session_01RaTeMiJd3JCk8tfK9phA5v | 走り中（claude/ar6-stage6-boss） |
 | PF | 遊びのかくつきを無くす（P1 の後の測り直し、?perfhud で実機を測る） | 作業 | 大・Opus | session_01RaTeMjiYzVvgacY3uumHxq | 走り中（claude/pf-perf） |
 | TR | 画面の移り（ホーム・ステージ選択・遊びの始まり）を速くする | 作業 | 大・Opus | session_01RaTeMkGjVqDPKy5LGDsmTJ | 走り中（claude/tr-transition） |
-| DJ | 修練の不具合（木人を倒すと主人公が前を向く、戻るで読み込み）と、風乗り・手本の分かりやすさ | 作業 | 大・Opus | session_01RaTeMibr953PtEmhdT5wzc | 走り中（claude/dj-dojo） |
+| DJ | 修練の不具合（木人を倒すと主人公が前を向く、戻るで読み込み）と、風乗り・手本の分かりやすさ | 作業 | 大・Opus | session_01RaTeMibr953PtEmhdT5wzc | 修練の直しは**済**（013a77b）。続き：遊びの中の風乗りの合図（claude/dj-kazecue） |
 | CM | 遊びの中でカメラが上すぎ・主人公が下すぎる不具合（場所は不明。全ステージを測って探す） | 作業 | 中・Opus | session_01RaTeMjGservFityEZxaMpN | 走り中（claude/cm-camera） |
 | QA | 全体のデバッグ：人の遊び方で全部の道を通る、台帳、再発止めの道具 | 作業 | 大・Opus | session_01RaTeMijr6xuED2fYncghBH | 走り中（claude/qa-sweep） |
 | ED | 高難易度のエンドコンテンツの設計（本体は変えない） | 設計 | 大・Opus | session_01RaTeMjySBsEXkDPkyPGgnq | 設計の第1版済み（docs/149、ブランチ）。オーナーの Q1〜Q4 待ち。出典の本文は未読（ネットワークの許可待ち） |
@@ -209,3 +209,4 @@ ops の考え：
 | 2026-12-12 11:55 | QA（デバッグ専任）と ED（エンドの設計）を立てた。並んで走っているのは 7 つ。統括の門を足す：統合のたびに再発止めの道具（QA が作る）を回す |
 | 2026-12-12 11:55 | RV を立てた。並んで走っているのは 8 つ |
 | 2026-12-12 12:16 | 定時点検：main 35bb993、ESM ok、swlist の差なし、smoke の S1・殻 errs 0。走り中：AR6b（第二形のカメラ）、PF（?perfhud）、TR（ホームへ戻るのを読み直しなしに）、DJ（風乗り）、QA（全ステージの通し）、RV（案の止め絵）。CM は 12:04 から止まって見えたので続きを頼み、AR6b と第二形のカメラを見比べるよう伝えた。ED は設計の第1版（docs/149）を出した |
+| 2026-12-12 12:45 | DJ の修練の直し（3620531）を目で判定し、main へ入れた（013a77b）。直したのは、一閃の後に前を向く不具合（98/150 → 0/75）、戻るで読み直さない（9.1 → 0.26 秒）、見本を技の瞬間で止める、風乗りの間合いの線。ホームへ帰る時の読み直しは TR へ回した。CM が S6 の原因を見つけた（stages.js の camLook が、戦いと寄せの画にも見る先を 1.6m 上げていた。足の y は 0.863、他は 0.67〜0.68）。RV の起き上がりは案 1「刃が凪を斬る」を選んだ。直線の束は使わない、世界ごと斬れるのを読めるように、髪の横縞を直す、の 3 点を条件にした。ED の docs/149 は DJ と番号がぶつかったので、改番を頼んだ |
