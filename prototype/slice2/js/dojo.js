@@ -153,7 +153,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 16 コマ（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。
     //   字は技の名だけ（矢印の絵と操作の文は出さない）。触れて選ぶと、下に金の「試す」と線の「動きを見る」。持っていない技は並べない。?ui4=0 で前の一覧
     if (!plain && bar && R_DOJO.swap && R_DOJO.state && R_DOJO.state.el) {   // 修練の場の中の一覧：戻る＝ホームへ（ほかの画面からホームへ帰るのと同じ殻の移り）。技を選ぶとその場で替わる
-      const b0 = bar.querySelector('.back'), hb = K.btn('back', '戻る', () => { const SGx = SG(); H.leaveTo(H.homeUrl(), SGx && SGx.next ? SGx.next() : 1); }, { snd: 'ui_back' }); if (b0) bar.replaceChild(hb, b0); else bar.insertBefore(hb, bar.firstChild); }
+      const b0 = bar.querySelector('.back'), hb = K.btn('back', '戻る', () => { const SGx = SG(), nx = SGx && SGx.next ? SGx.next() : 1; if (H.goHome) H.goHome(nx); else H.leaveTo(H.homeUrl(), nx); }   /* 読み直さずにホームへ（TR、docs/155 §3.1） */, { snd: 'ui_back' }); if (b0) bar.replaceChild(hb, b0); else bar.insertBefore(hb, bar.firstChild); }
     if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = (R_DOJO.cur && own.find((t) => t.id === R_DOJO.cur())) || own[own.length - 1];   // 修練の場の中では、今の技を選んだ形で開く grid.style.gridTemplateRows = `repeat(${Math.max(2, Math.ceil(own.length / 2))}, minmax(0, 1fr))`;   /* 監査 docs/143 §3：下半分の空きをなくす。行は画面の高さを分け合う */
       // 入力を絵で重ねる（統括の判定）：技が決まる瞬間に、白いはじきの印（前の一覧の glyph と同じ形）がタイルの上に出る。弾き・一拍は刀が光る瞬間に縁が白く光る。
       //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
@@ -361,6 +361,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   R.bus.on('duel:start', () => { if (!D.el) boot(); else { const Lv = C().live; if (Lv) Lv.bot = mode === 'watch' ? makeDemo() : null; } });   // 戦いが始め直されると combat.js が bot を外すので、掛け直す
   window.addEventListener('load', () => setTimeout(boot, 300));
   // 技をその場で替える（一覧の「見本」「試す」から。読み直さない）：見出し・印・木人を置き直し、URL も替える（読み直した時に同じ技）
+  R.bus.on('title', () => { if (!D.el) return; D.el.remove(); D.el = null; document.body.classList.remove('kz-dj'); mode = ''; });   // 修練の場から読み直さずにホームへ（TR、docs/155 §3.1）：修練の表示を外す。この後の技はその場で替えず、修練のページを読み直す（swap は D.el が無いと false）
   R_DOJO.swap = (id, dm) => { const t = TECH.find((x) => x.id === id); if (!t || !D.el) return false; const S = C() && C().sim && C().sim();
     if (S) { if (S.hold && S.hold.dj) S.hold = null; if (S.E && D.away0 != null) S.E.away = D.away0; if (S.iaiRelease) S.iaiRelease(); if (!['broken', 'falling', 'intro', 'arrive'].includes(S.mode)) { S.e.B = 0; R.bus.emit('dojo:reset', {}); } }
     T = t; K0 = KEYS[T.id] || KEYS.hajiki; OK = OKS[T.id]; kzGt = -1; cueOff(); fgOff();

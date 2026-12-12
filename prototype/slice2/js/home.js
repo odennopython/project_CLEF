@@ -152,7 +152,7 @@
   const homeHere = () => { { const S0 = window.__slice; if (S0 && S0.RO && S0.RO.on) return false; }   // 道を走って出ていく途中は使わない
     leaving = true; homeUrl();   /* ホームを開いた印 */ const t = homeTarget();
     // 結果・負け・一時停止の文字（DOM）は写し（WebGL の画だけ）に入らない＝先に 0.2 秒で薄くしてから置き換える（押した次のコマから動き出す）
-    const ovs = [...document.querySelectorAll('#ui .mt-res, #ui .stclear, #ui .res, .kz-lose, .kz-pause, .kz-exit')];
+    const ovs = [...document.querySelectorAll('#ui .mt-res, #ui .stclear, #ui .res, .kz-lose, .kz-pause, .kz-exit, #kzDojo, .kz-sheet')];
     for (const el of ovs) { el.style.transition = 'opacity 200ms ease-out'; el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
     setTimeout(() => {
       for (const L of [...host.querySelectorAll('[data-kind]')]) if (L.dataset.kind !== 'home') drop(L, true); cur = null; curKind = ''; homeEl = null;   // 一時停止・負け・結果の層を外す（クリアの結果は 'title' で meta.js が外す）
@@ -232,9 +232,9 @@
 
   // ───────────────────────── ホーム ─────────────────────────
   //   左上＝Lv・経験値の線・玉鋼（押すと買う画面）、右上＝設定の印、題名はその下に縦組み。下＝今のステージと進み → 主の「はじめる」→ 入口の列 → 鍵の開け方の 1 行（docs/110 §8）
-  const pageN = () => { const S = SG(); return S && S.ring ? 'ring' : (S && S.n) || 1; };   // このページの景（読み込んだステージ）
+  const pageN = () => { const S = SG(); return S && S.dojo ? 'dojo' : S && S.ring ? 'ring' : (S && S.n) || 1; };   // 修練のページ（ステージ 1 の世界＋高架の下）は、どのステージとも同じと見なさない＝始める時は行き先へ移る（docs/155 §3.1）   // このページの景（読み込んだステージ）
   let homeN = null;   // TR（docs/155 §3）：読み直さずにホームへ戻った時、ホームが指す行き先（保存の「次」）。景はこのページのまま。始める時にこのページと違えば、そこへ移る
-  const curN = () => (homeN != null ? homeN : pageN());
+  const curN = () => (homeN != null ? homeN : pageN() === 'dojo' ? 1 : pageN());
   const cpName = (c) => (c >= 10 ? 'ボス戦から' : (c + 1) + ' 戦目から');   // 区切り（stages.js の restart＝[0, 5, 10]。組の番号）の呼び名
   const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${n}`);
   function home(cb) {
