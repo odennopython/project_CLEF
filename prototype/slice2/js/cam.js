@@ -53,7 +53,7 @@ const ORB_UP = (() => { try { const q = window.RIDE.query; return q && q.has('or
 //   横〜背（±90°〜180°）だけにする。旧：1 枚目 ±15〜75°、2 枚目（残心）0・±20〜80・180°。?killrot=old で前
 const KILL_OLD = (() => { try { const q = window.RIDE.query; return !!(q && q.get('killrot') === 'old'); } catch (e) { return false; } })();
 const KILL_ROT1 = KILL_OLD ? [30, -30, 45, -45, 60, -60, 75, -75, 15, -15] : [90, -90, 80, -80, 100, -100, 70, -70, 110, -110];   // 主人公は駆け抜けた後に振り返る（残心）ので、背の側から撮ると後半が正面になる。両方の向きで横顔の真横（±70〜110°）
-const KILL_ROT2 = KILL_OLD ? undefined : [90, -90, 110, -110, 130, -130, 150, -150, 180];
+const KILL_ROT2 = KILL_OLD ? undefined : [0, 15, -15, 30, -30, 45, -45];   // 2 枚目（残心）：振り返った主人公の背の向こうに倒れた相手（駆け抜けた先の後ろから、相手の方を見る。統括の決め (c)）
 const FACE_A = 55, FACE_K = 35, FACE_R = 150;   // 肩越しの回り直し（docs/155 §11）：相手が道の向きから FACE_A° を越えて横に居たら、FACE_K° 手前まで回す。1 秒に FACE_R° まで
 const EDGE_X = (() => { try { const q = window.RIDE.query; return q && q.has('edgex') ? +q.get('edgex') : 3.4; } catch (e) { return 3.4; } })();
 const CAM3 = (() => { const d = { th: 17, pitch: 21, fov: 52, hT: 0.24 }; try { const q = window.RIDE.query; if (STAGE7) d.pitch = q && q.has('s7pitch') ? +q.get('s7pitch') : 13;   /* ステージ7（月夜の屋根、docs/148 §6、統括 2026-12-12）：見下ろしを 13° に＝空と寺・塔・月を画に入れる。?s7pitch=21 で前 */ if (q && q.has('cam3')) { const a = q.get('cam3').split(',').map(Number); ['th', 'pitch', 'fov', 'hT'].forEach((k, i) => { if (isFinite(a[i])) d[k] = a[i]; }); } } catch (e) {} return d; })();
@@ -175,11 +175,12 @@ export function makeCam(camera, ride, o = {}) {
   C.rotF = (f, deg) => { const a = deg * DEG, c = Math.cos(a), s = Math.sin(a); return { x: f.x * c + f.z * s, z: -f.x * s + f.z * c }; };   // 模擬の水平の向きを回す
   // とどめ：二つの画（相手の向こうの低い所から駆けてくる主人公 1.1 秒（擦れ違いは実 0.56 秒）、ゆっくり寄る → 抜けた先から残心 1.0 秒）。戻りはカット
   //   置き場は C.pick で選ぶ（上）。画 1 は主人公の行き先（相手の 2.3m 先）と相手を、画 2（段替わりの残心）は二人を、画の長さの間の 3 点で調べる
+  C.killRot2 = KILL_ROT2;   // present.js の落車の画（最後のとどめの 2 枚目）も同じ向きから選ぶ
   C.issen = (S) => { const E = S.e, P0 = S.p, f0 = S.dirPE(), dest = { x: E.x + f0.x * 2.3, z: E.z + f0.z * 2.3 };
     const mk1 = (c, tau = 0) => { const f = C.rotF(f0, c.r), sx = -f.z * c.sg, sz = f.x * c.sg, uu = clamp((tau - 0.08) / 0.48, 0, 1), m = uu * uu * 0.6, D = 6.4 * c.dk * (1 - 0.1 * clamp(tau / 1.1, 0, 1)); const ax = E.x * 0.6 + P0.x * 0.4, az = E.z * 0.6 + P0.z * 0.4, bx = (E.x + dest.x) / 2, bz = (E.z + dest.z) / 2, lx = ax + (bx - ax) * m, lz = az + (bz - az) * m;   /* 注視は主人公の動きに付いて相手と行き先の間へ寄り（パン）、距離は 1.5 秒で 1 割詰める */ return { pos: [lx + f.x * D + sx * 0.9, 0.6 + c.dh, lz + f.z * D + sz * 0.9], look: [lx, 1.3 + c.dh * 0.35, lz], fov: 46 }; };   /* 注視は相手と今の主人公の間（旧は相手の 1.2m 手前＝主人公がまだ後ろに居る間、二人が奥行きに重なった。docs/98 M） */
     const s1 = (tau) => { const uu = clamp((tau - 0.08) / 0.48, 0, 1), u = uu * uu;   /* 2026-12-07：combat.js issen を止め 0.08＋0.5 倍 0.24 秒（実 0.56 秒）に詰めたのに合わせる */   /* 模擬（combat.js issen）：止め 0.3 秒の後、0.3 倍のゆっくりで 0.36 秒（実 1.2 秒）かけて行き先へ（easeIn） */   /* 主人公は画の始めの約 0.5〜0.9 秒、まだ元の所に居る（旧の見積もり「0.5 秒で行き先」では、二人が奥行きに重なる置き場を選んだ＝ステージ5 の 7 秒目、docs/98 M） */ const hx = P0.x + (dest.x - P0.x) * u, hz = P0.z + (dest.z - P0.z) * u; return [{ x: hx, z: hz, w: 1.2, cross: Math.hypot(hx - E.x, hz - E.z) < 1.0 }, { x: E.x, z: E.z, w: 1, wpn: 1 }]; };   // cross：擦れ違いの瞬間（体が重なるのは避けられない）は重なりの決まりから外す
     const b1 = C.pick(C.cands({ hs: [0, 0.5, 1.1], rot: KILL_ROT1 }), mk1, s1, [0, 0.25, 0.45, 0.6, 1.0])   /* 真後ろ（0°）は除く：相手の背中が画の手前を塞いだ（統括の監査、f60 の t10・t36）。斜めから、駆けて来る主人公と相手の横顔を */, sh1 = mk1(b1.c, 0); C.stat.kc1 = C.stat.kc;
-    const mk2 = (c, tau) => { const f = C.rotF(f0, c.r), sx = -f.z * c.sg, sz = f.x * c.sg, D = 5.2 * c.dk; return { pos: [E.x + f.x * D - sx * 1.4, 1.5 + c.dh, E.z + f.z * D - sz * 1.4], look: [E.x, 1.3, E.z], fov: 50 }; };
+    const mk2 = (c, tau) => { const f = C.rotF(f0, c.r), sx = -f.z * c.sg, sz = f.x * c.sg, D = 5.2 * c.dk * (KILL_OLD ? 1 : 1.7);   /* 背から撮る 2 枚目は駆け抜けた先の後ろ：主人公は行き先を越えて 1〜2m 滑るので、5.2m では主人公がカメラに近づいて画の下から出た */ return { pos: [E.x + f.x * D - sx * 1.4, 1.5 + c.dh, E.z + f.z * D - sz * 1.4], look: [E.x, 1.3, E.z], fov: 50 }; };
     const s2 = () => [{ x: dest.x, z: dest.z, w: 1.2 }, { x: E.x, z: E.z, w: 1, wpn: 1 }];
     // docs/127：2 枚目（とどめの 1.1 秒後に映る）は、1 枚目の間に毎コマ 4ms ずつ選ぶ（同じ当たり表の時刻・同じ点＝選ぶ画は同じ）。最後のとどめでは present.js が 2 枚目を落車の画に差し替えるので、その時は選ばない。?perf=0 で前（とどめのコマで選ぶ）
     let b2 = null, sh2 = null; const job2 = PRUNE ? C.pickLater(C.cands({ rot: KILL_ROT2 }), mk2, s2, [0.75, 1.4, 2.0]) : null;
@@ -193,9 +194,11 @@ export function makeCam(camera, ride, o = {}) {
       const sx = (L.hx + L.ex) / 2 - (mh.x + me.x) / 2, sz = (L.hz + L.ez) / 2 - (mh.z + me.z) / 2, px = base[0] + sx, pz = base[2] + sz;
       const lx = L.hx * wh + L.ex * (1 - wh), lz = L.hz * wh + L.ez * (1 - wh); sh.look = [lx, ly, lz]; sh.pos = C.fitBack(st, [px, base[1], pz], sh.look, fov, [[L.hx, L.hz], [L.ex, L.ez]], dt, hk); sh.fov = Math.max(fov, st.fov || fov); };   /* 5.2m より近い人物は足が画の下で切れる（v12_b2 k01_01.6〜2.0）。横は 70%（80% では頭が画の 11% まで出た。k02_02.8〜3.0） */
     const st1 = { k: 0, t: 0, n: 0, t1: 0 }, st2 = { k: 0, t: 0, n: 0, t1: 0 };
-    const track1 = (u, t, sh) => { const m = mk1(b1.c, t), q = s1(t)[0]; st1.t1 = t; follow(st1, sh, m.pos, q, E, 0.5, sh1.fov, m.look[1], 0.6); };   // 画 1 は 60%：主人公は 0.5 秒で 3m 駆け抜け、カメラのなじみ（寄せの画は 0.11 秒）と向きの速さの上限の分だけ遅れる
+    const track1 = (u, t, sh) => { const m = mk1(b1.c, t), q = s1(t)[0]; st1.t1 = t; follow(st1, sh, m.pos, q, E, 0.5, sh1.fov, m.look[1], 0.6);
+      // 1 枚目は駆け抜けまで（統括の決め (c)、docs/155 §11）：主人公が相手に並んだ所（0.15m 手前）で切る。越えた瞬間に主人公は相手の方へ向き直る（胸の向きが駆け抜けの向きから 11° → 169°）ので、そのまま撮ると振り返った正面が映った。?killrot=old で前
+      if (!KILL_OLD && t > 0.2 && !sh.cutAt) { const L = live(); if (L && (L.hx - E.x) * f0.x + (L.hz - E.z) * f0.z > -0.15) { sh.cutAt = t; sh.dur = t + 1 / 120; C.stat.killCut = (C.stat.killCut || 0) + 1; } } };   // 画 1 は 60%：主人公は 0.5 秒で 3m 駆け抜け、カメラのなじみ（寄せの画は 0.11 秒）と向きの速さの上限の分だけ遅れる
     const track2 = (u, t, sh) => { fill2(); st2.t1 = t; follow(st2, sh, sh2.pos, dest, E, 0.45, sh2.fov, 1.3); };
-    C.cine = { t: 0, idx: -1, at: C.t, f0, E: { x: E.x, z: E.z }, dest, follow, shots: [{ dur: 1.1, pos: sh1.pos.slice(), look: sh1.look, fov: sh1.fov, track: track1 }, (S2 = { dur: 1.0, pos: sh2 ? sh2.pos.slice() : null, look: sh2 ? sh2.look : null, fov: sh2 ? sh2.fov : 50, track: track2, enter: () => { if (S2.track === track2) fill2(); } })] };
+    C.cine = { t: 0, idx: -1, at: C.t, f0, E: { x: E.x, z: E.z }, dest, follow, noGlide: !KILL_OLD,   /* 2 枚目は主人公の前（駆け抜けた先）から背を撮るので、終わりは回り込まずに切る（半周の回り込みの途中で地面を見下ろした。docs/155 §11） */ shots: [{ dur: 1.1, pos: sh1.pos.slice(), look: sh1.look, fov: sh1.fov, track: track1 }, (S2 = { dur: 1.0, pos: sh2 ? sh2.pos.slice() : null, look: sh2 ? sh2.look : null, fov: sh2 ? sh2.fov : 50, track: track2, enter: () => { if (S2.track === track2) fill2(); } })] };
     if (job2) { C.cine.job = { step: (ms) => { if (S2.track !== track2) { C.cine.job = null; return; } if (job2.step(ms)) { fill2(); C.cine.job = null; } }, need: () => { if (S2.track === track2) fill2(); }, S2 }; }
     if (C.grade.v > 0 && C.t - C.grade.at < 0.5) C.applyGrade(C.grade.v); };
   // ── 決めの画の 3 段（docs/93 §4.7・§7.2 P0-2）：模擬の 'finish' {grade:'普通'|'冴え'|'凪'}（モダリティの担当）を読む。出来事が無ければ 0（今の画）＝空振りでも壊れない。
