@@ -504,6 +504,7 @@ export function makeCam(camera, ride, o = {}) {
     //   ふだんの画は主人公から 20m 未満なので掛からない。発散したまま次のコマのなじみ・当たり表へ渡さない（旧は y≈1.8e7 のまま OCC.seg を 1 億回まわして固まった）
     { const bad = (v) => !isFinite(v) || Math.abs(v) > 1e5, far = !(C.cine && C.cine.free) && Math.hypot(OPx - P.x, OPz - P.z) > 300 || Math.abs(OPy) > 300 || Math.hypot(OLx - P.x, OLz - P.z) > 400;
       if ([OPx, OPy, OPz, OLx, OLy, OLz, OF].some(bad) || far) { const sy = isFinite(S.camYaw) ? S.camYaw : 0, fx = Math.sin(sy), fz = Math.cos(sy), px = isFinite(P.x) ? P.x : 0, pz = isFinite(P.z) ? P.z : 0;
+        C.stat.divAt = C.stat.divAt || []; if (C.stat.divAt.length < 8) C.stat.divAt.push({ t: +C.t.toFixed(2), mode: S.mode, cine: C.cine ? (C.cine.free ? 'free' : 'cine') + C.cine.idx : '', gl: !!C.gl, ls: !!C.ls, o: [OPx, OPy, OPz, OLx, OLy, OLz, OF].map((x) => +(+x).toPrecision(4)), tp: tp.map((x) => +(+x).toPrecision(4)), tl: tl.map((x) => +(+x).toPrecision(4)), P: [P.x, P.z].map((x) => +(+x).toPrecision(4)), c: [C.px, C.py, C.pz].map((x) => +(+x).toPrecision(4)) });
         OPx = C.px = px - fx * 5.5; OPy = C.py = 2.8; OPz = C.pz = pz - fz * 5.5; OLx = C.lx = px + fx * 4; OLy = C.ly = 1.1; OLz = C.lz = pz + fz * 4; OF = C.fov = 52; C.gl = null; C.init = false; C.hasDir = false; hasPrev = false; C.fS = null; if (C.ls) C.ls.F = null;
         C.kx = C.ky = C.kz = C.kvx = C.kvy = C.kvz = 0; C.stat.diverge = (C.stat.diverge || 0) + 1; if (C.stat.diverge <= 3) console.warn('[cam] 発散を戻した', C.stat.diverge); } }
     C.bo = [OPx, OPy, OPz, OLx, OLy, OLz, OF];
