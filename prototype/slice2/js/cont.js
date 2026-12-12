@@ -14,9 +14,11 @@
   const OFF = Q.get('rl') === '0', UI4 = Q.get('ui4') !== '0';   // UI4：docs/131 の直し（?ui4=0 で前）
   const NAME = '復活の札';   // 名（docs/01 2026-12-11：今の「続き」の品を、遊びでも手に入る札に広げた。名と絵は UX）。?ui4=0 は前の「続き」
   const fresh = () => ({ v: 1, n: 0, bought: 0, got: 0 });
-  const read = () => { if (Q.has('fresh')) return fresh(); let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
-    if (!raw) return fresh(); let o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
-    if (!o || typeof o !== 'object') { try { localStorage.setItem(KEY + '.bad', String(raw).slice(0, 2000)); } catch (e) { /* */ } return fresh(); }
+  const read = () => { if (Q.has('fresh')) return fresh(); let o = null;
+    if (window.KZKEEP) { o = window.KZKEEP.read(KEY, (x) => !!x && typeof x === 'object'); if (!o) return fresh(); }   // 壊れていれば、最後に読めた控えから（savekeep.js、docs/157）。買った札を保存の破損で失わない
+    else { let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
+    if (!raw) return fresh(); try { o = JSON.parse(raw); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object') { try { localStorage.setItem(KEY + '.bad', String(raw).slice(0, 2000)); } catch (e) { /* */ } return fresh(); } }
     const int = (x) => (typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(MAXN, Math.floor(x))) : 0);
     return { v: 1, n: int(o.n), bought: int(o.bought), got: int(o.got) }; };   // got：遊びで手に入れた数（初めてのクリア・エンドレスの節目）
   const P = read(); if (Q.has('cont')) P.n = Math.max(0, Math.min(MAXN, +Q.get('cont') | 0));
@@ -27,7 +29,7 @@
   const FREE = !OFF && !APP && !Q.has('cont') && Q.get('contnative') !== '1';
   const INF = '<svg class="inf" viewBox="0 0 24 12" aria-hidden="true"><path d="M12 6c-2.2-2.9-3.8-4.2-5.8-4.2a4.2 4.2 0 0 0 0 8.4c2 0 3.6-1.3 5.8-4.2zm0 0c2.2 2.9 3.8 4.2 5.8 4.2a4.2 4.2 0 0 0 0-8.4c-2 0-3.6 1.3-5.8 4.2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const tmp = Q.has('cont');   // 確かめ用の数は保存へ書かない
-  const write = () => { if (tmp) return true; try { localStorage.setItem(KEY, JSON.stringify(P)); try { window.__kzSave && window.__kzSave.flush(); } catch (e) { /* 控えは次の機会に */ } return true; } catch (e) { return false; } };
+  const write = () => { if (tmp) return true; try { const js = JSON.stringify(P); if (window.KZKEEP) window.KZKEEP.write(KEY, js); else localStorage.setItem(KEY, js); try { window.__kzSave && window.__kzSave.flush(); } catch (e) { /* 控えは次の機会に */ } return true; } catch (e) { return false; } };
   const emit = (e, d) => { try { R.bus && R.bus.emit(e, d); } catch (er) { /* */ } };
 
   // 印：燃え残る一本の灯（風に揺れる火）。字の代わりにこれと数で見せる（UI の柱：字は最小限）

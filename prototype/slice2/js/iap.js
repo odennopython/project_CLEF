@@ -41,10 +41,12 @@
   const api = R.iap = { native: true, state: 'init', packs, route: (packId) => api.purchase(packId), purchase, products, price, message: (r) => MSG[r] || MSG.failed, ready: () => readyP, has: (packId) => !!byPack[packId] };
 
   // ── 台帳：付与した取引 ID（消耗型は finish の後は二度と届かないが、finish の前に落ちた時に同じ ID がもう一度届く）──
-  function ledger() { try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && o.v === 1 && o.done && typeof o.done === 'object') return o; } catch (e) { /* 壊れていれば作り直す */ } return { v: 1, done: {} }; }
+  const okL = (o) => !!(o && o.v === 1 && o.done && typeof o.done === 'object');
+  //   台帳が壊れていれば、最後に読めた控え（savekeep.js、docs/157）から戻す。黙って空にすると、finish の前に落ちた取引がもう一度届いた時に二重に付与してしまう
+  function ledger() { if (window.KZKEEP) return window.KZKEEP.read(LKEY, okL) || { v: 1, done: {} }; try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (okL(o)) return o; } catch (e) { /* 壊れていれば作り直す */ } return { v: 1, done: {} }; }
   function saveLedger(L) {
     const ids = Object.keys(L.done); if (ids.length > LMAX) ids.sort((a, b) => (L.done[a].t || 0) - (L.done[b].t || 0)).slice(0, ids.length - LMAX).forEach((k) => { delete L.done[k]; });
-    try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { warn('台帳を書けない', e); }
+    try { const js = JSON.stringify(L); if (window.KZKEEP) window.KZKEEP.write(LKEY, js); else localStorage.setItem(LKEY, js); } catch (e) { warn('台帳を書けない', e); }
     try { window.__kzSave && window.__kzSave.flush(); } catch (e) { /* 控えは次の機会に */ }
   }
 

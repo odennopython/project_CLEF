@@ -1,0 +1,78 @@
+{
+ "2": {
+  "framesToChase": 159,
+  "gaps": [
+   [
+    12.6,
+    "approach"
+   ],
+   [
+    12,
+    "approach"
+   ],
+   [
+    10.9,
+    "approach"
+   ],
+   [
+    10,
+    "approach"
+   ],
+   [
+    9.1,
+    "approach"
+   ],
+   [
+    8.2,
+    "approach"
+   ],
+   [
+    7.5,
+    "approach"
+   ],
+   [
+    6.5,
+    "stalk"
+   ]
+  ],
+  "errs": 0
+ },
+ "3": {
+  "framesToChase": 273,
+  "gaps": [
+   [
+    12.8,
+    "approach"
+   ],
+   [
+    12.2,
+    "approach"
+   ],
+   [
+    11.2,
+    "approach"
+   ],
+   [
+    10.3,
+    "approach"
+   ],
+   [
+    9.4,
+    "approach"
+   ],
+   [
+    8.6,
+    "approach"
+   ],
+   [
+    7.8,
+    "approach"
+   ],
+   [
+    7.1,
+    "approach"
+   ]
+  ],
+  "errs": 0
+ }
+}

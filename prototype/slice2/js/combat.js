@@ -120,6 +120,11 @@ const EASE = { max: 3, dmg: 0, delay: 0 };
 //   pass は、倒れた前の相手が画面から出て次の相手の絵が GPU に載る（main.js が S.arriveGo() を呼ぶ）まで、道の始め（カメラの後ろ）で待つ＝後ろから来る相手が主人公の脇で急に現れない
 //   docs/78 §31（オーナー 2026-12-06「倒す→やられる→次が来るのテンポが遅い」）：とどめ→構え 約 6.2 秒 → 約 3.5 秒、動き出し 約 7.4 → 約 5 秒。落車の転がり（present.js）と次の登場を重ねる：残心 2.0 → 0.6 秒（模擬の時間。とどめのスロー込みで実時間 約 1.8 秒）、登場の道は倒れの終わりを待たずに始める（相手の絵は GPU に載るまで描かない）。
 //   front：16m 先（毎秒 7m）→ 9m → 4.5m で並ぶ（1.65 秒）。pass：20m 後ろから、カメラの後ろを抜けて前へ（2.3 秒。前を抜けるのは始めて約 1.3 秒後＝その頃には絵が載っている）。構え（intro 0.9）・予兆は変えない。
+// 一騎討ちの間の上限（docs/01 2026-12-12 Q6、docs/149 §10）：離れて戦いを解く遊びは作らない。
+//   on m を超えたら相手は攻めを止めて板で追い（速さ v0〜v1 m/秒、間に比例。一コマで跳ばない）、off m まで戻したら構え合いへ戻る。
+//   主人公の後ろ滑り（指を下へ引いた滑り）は soft m から効きを弱め、hard m で離れる向きの速さが 0（壁ではなく、滑りがほどける）。弓（ARMS.zr 7〜11.5m）は追わない。?gap=0 で前
+const GAP = { on: 12, off: 7, v0: 7.5, v1: 12, soft: 18, hard: 25 };
+const GAPON = !(Q && Q.get && Q.get('gap') === '0');
 const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
   path: { front: { z0: 18, v0: -8, z1: 9, v1: -6, T1: 0.85, T2: 0.65, x0: 1.6, x1: 0.3, xT: 0.65, yaw0: Math.PI, turnT: 0, lead: 0.5 },
           pass: { z0: -20, v0: 12, z1: 7.5, v1: 2, T1: 1.0, T2: 0.65, x0: 2.5, x1: 0.4, xT: 0.85, yaw0: 0, turnT: 0.7, lead: 0.4 } } };   // lead＝絵が載って見えた瞬間の経路の進み（docs/78 §43：見える時に経路の始めの近くに居る＝カメラの後ろ／遠くから入ってくる）   // 救済は廃止（オーナー決定 2026-12-05：負けるたびの難度調整はやらない）。値を 0 にして無効化
@@ -277,6 +282,7 @@ function makeSim(o) {
   // ── 入力（指の層と bot が同じ入口を使う） ──
   // touch：指が触れた瞬間。受けの窓が開く（旧作 doInput('D') の時刻の扱い＝触れた瞬間）
   S.touch = (tDown) => {
+    if (S.rv && S.rv.wait) { rvTouch(false); return; }   // 命 ＋1 の待ち：どの指も「起きる」になる
     if (S.done || S.mode === 'arrive') return;   // 登場（地続き）の間は入力を受けない（相手はまだ構えていない）
     if (tDown === undefined) tDown = S.gt;
     if (S.hold) { if (S.hold.kind !== 'parry') { emit('teachWrong', { kind: S.hold.kind }); return; } S.hold.touched = true; S.lockUntil = 0; if (S.pa && S.pa.def.hitAt !== undefined) S.pa = null; }   // 教えの止めの中：答え（下）だけを受け、必ず構えになる。違う向きは捨てる（時間は止まったまま）
@@ -292,6 +298,7 @@ function makeSim(o) {
     emit('touch', { spam });
   };
   S.flick = (dir, tDown) => {
+    if (S.rv && S.rv.wait) { rvTouch(false); return; }
     if (S.done || S.mode === 'arrive') return;
     if (tDown === undefined) tDown = S.gt;
     if (S.pa && S.pa.kind === 'iai' && iaiFlick(dir)) return;   // 居合の構えから：下＝崩し切り、上＝居合切り（docs/118）。持っていない向きは構えを解いて、いつものはじきへ
@@ -683,11 +690,21 @@ function makeSim(o) {
   const LIFE_FILL = Q && Q.has('lifefill') ? clamp(+Q.get('lifefill') || 0, 0.05, 1) : 1;   // 起き上がった時の体力（既定は満たす＝1。?lifefill=0.5 は比べる用）
   //   見せ方の時間（実時間、docs/134 §9）：倒れかけて止まる（0.3 倍、REV.rise 秒）→ 足元の輪と、体力のバーが空から満ちる（REV.fill 秒）→ 起きて走る。満ちる間も相手は退いて守る
   const REV = { rise: 0.55, fill: 0.6 };
+  // 新しい流れ（RV、docs/149。オーナー 2026-12-12「少し暗くなってタッチしたら独自の概念で復活」）：倒れる（RV2.fall 秒で時間が 0 へ落ちる）→ 待つ（遊びは止まる。相手は斬らない）
+  //   → 触れる（rvTouch。触れなければ RV2.auto 秒で自ら起きる）→ 起き上がり（reviveRise・reviveUp は前と同じ）。o.rvWait が無い時（simulate・?rv=0）は前の作り
+  const RV2 = o.rvWait ? { fall: 0.6, auto: 5.0, min: 0.35 } : null;
   function revive() { S.lifeUsed = true; S.revives = (S.revives || 0) + 1; P.P = 100; P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.55;
+    if (RV2) { S.rv = { t0: S.rt, rise: false, wait: true, w0: S.rt }; rvBack(0.18); S.guardUntil = S.gt + 9; emit('revive', { left: lifeLeft(), wait: true }); return; }   // 倒れの 0.6 秒（遊びの時間で約 0.24 秒）のうちに、相手は得物を引いて半歩退き、構え直す（得物が主人公の体に刺さったまま止まらない。統括 2026-12-12）。待つ間はそのまま止まる
     S.rv = { t0: S.rt, rise: false };
-    const f = awayDir(dirPE()); tween(En, En.x + f.x * 0.8, En.z + f.z * 0.8, 0.5, easeOut); S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1);   // 相手は半歩だけ退く（大きく退くと、二人を収める画が広がって主人公が画の端で切れた）
-    slow(0, REV.rise + REV.fill + 0.3, 0.3); emit('revive', { left: lifeLeft() }); }
+    rvBack(); slow(0, REV.rise + REV.fill + 0.3, 0.3); emit('revive', { left: lifeLeft() }); }
+  const rvBack = (dur) => { const f = awayDir(dirPE()); tween(En, En.x + f.x * 0.8, En.z + f.z * 0.8, dur || 0.5, easeOut); S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1); };   // 相手は半歩だけ退く（大きく退くと、二人を収める画が広がって主人公が画の端で切れた）
+  // 触れた（または待ちが尽きた）：起き上がりの段へ。倒れの途中（RV2.min 秒より前）の触れは受けない＝斬られた指の続きで起きてしまわない
+  const rvTouch = (auto) => { const v = S.rv; if (!v || !v.wait || S.rt - v.w0 < RV2.min) return false; v.wait = false; v.t0 = S.rt - REV.rise + RV2.touch; P.lastHit = S.gt;
+    S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1); slow(0, RV2.touch + REV.fill + 0.3, 0.3); emit('rvTouch', { auto: !!auto, wait: +(S.rt - v.w0).toFixed(2) }); return true; };
+  if (RV2) RV2.touch = 0.2;   // 触れてから起きる（reviveRise）まで。案 1 の「斬れる」瞬間（revive.js の 0.18 秒）に起きて、カメラも遊びの画へ戻る
+  S.rvTouch = rvTouch;
   const reviveTick = () => { const v = S.rv; if (!v) return; const u = S.rt - v.t0, lo = Math.round(100 * (1 - LIFE_FILL));
+    if (v.wait) { if (!v.waitEv && u >= RV2.fall) { v.waitEv = true; emit('rvWait'); } if (u >= RV2.fall + RV2.auto) rvTouch(true); return; }
     if (!v.rise && u >= REV.rise) { v.rise = true; emit('reviveRise'); }
     if (v.rise) { const k = Math.min(1, (u - REV.rise) / REV.fill); P.P = Math.min(P.P, 100 + (lo - 100) * k); if (k >= 1) { S.rv = null; emit('reviveUp'); } } };
   function defeat() { if (S.done) return; if (S.dev.god) { P.P = 0; return; } /* 開発者モードの無敵（通常は false） */ if (S.rv) { P.P = Math.min(P.P, 99.9); return; } /* 起き上がりの間は倒れない */ if (S.lifeLeft() > 0 && !['falling', 'victory'].includes(S.mode)) { revive(); return; } modEnd(); setMode('defeat', 9); S.action = null; S.queue = []; slow(0, 1.5, 0.2); /* 負けの瞬間は 0.2 倍（docs/100 §5。旧 0.35 倍 0.85 秒） */ emit('defeat'); S.fightOver = { won: false, at: S.rt }; }
@@ -748,6 +765,14 @@ function makeSim(o) {
     En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : m === 'staggered' || m === 'broken' ? 12 : 20)));
     if (L.edge != null && (L.dy < 0 ? (En.hy || 0) < -0.3 : (En.hy || 0) > 0.3)) { const far = 2 * L.x - L.edge, ax = clamp(side * En.x, L.edge + 0.45, far - 0.45); En.x = side * ax; }   // 帯の高さに居る間は、x を水路の中（縁から 0.45m 内）に固く留める＝縁に立って道へ半ば沈む絵を出さない（ST6 の lane_v2_low_edge、統括 2026-12-11）   // 帯の中は x を帯が持つ（構え合いの横の寄りより強い。前後 z は寄りのまま）
   }
+  // 追う（Q6）：構え合い・打ちの途中（当たる前）で間が GAP.on m を超えたら、打ちを捨てて approach にし、主人公へ向けて板で詰める。GAP.off m で構え合いへ
+  function chaseTick(dt, m, f) { const E = S.E;
+    if (S.chase) { if (!['approach', 'stalk', 'attack'].includes(m) || f.d <= GAP.off || S.fightOver) { S.chase = false; if (f.d <= GAP.off && m === 'approach') { setMode('stalk', 0.35); emit('chaseEnd'); } return false; }
+      const sp = lerp(GAP.v0, GAP.v1, clamp((f.d - GAP.off) / (GAP.hard - GAP.off), 0, 1)); S.chaseV = Math.min(sp, (S.chaseV || 0) + 14 * dt);   // 板を蹴って速さに乗る（1 秒に 14 m/秒）
+      const st = Math.min(S.chaseV * dt, f.d - GAP.off + 0.2); En.x -= f.x * st; En.z -= f.z * st; En.x = clamp(En.x, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4); S.modeUntil = Math.max(S.modeUntil, S.gt + 0.3); return true; }
+    if (E.yumi || En.path || S.G || f.d <= GAP.on || !['stalk', 'approach', 'attack'].includes(m)) return false;
+    const a = S.action; if (m === 'attack' && a && (a.resolved || S.gt >= a.T - 0.12)) return false;   // 当たる直前の打ちは捨てない（弾きの窓を壊さない）
+    S.queue = []; S.action = null; En.tw = null; S.chase = true; S.chaseV = 0; setMode('approach', 0.5); emit('chase', { d: +f.d.toFixed(1) }); return true; }
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
     if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > 0.25) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; }   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
@@ -763,6 +788,7 @@ function makeSim(o) {
     if (m === 'turn') { if (gt >= S.modeUntil && !En.tw) { setMode('stalk', ARRIVE.stalk); modBegin(); } return; }   // 番の交代（囲み）：前へ出て構え直す間は打たない
     if (S.mix && S.phase === 2 && (m === 'stalk' || m === 'approach') && !S.action && !S.queue.length && !En.tw && !(S.M && S.M.guard)) { const X = S.mix; if (X.n >= X.len || (X.kind === 'siege' && !S.M)) { X.i++; X.n = 0; modEnd(); modBegin(); emit('mixPhrase', { i: X.i, kind: X.kind });
       { const sd = (En.x - P.x) * f.z - (En.z - P.z) * f.x >= 0 ? 1 : -1, d2 = clamp(f.d, 3.0, 3.8), tx = clamp(P.x + f.x * d2 + f.z * 1.7 * sd, -(C.roadW / 2 - 0.5), C.roadW / 2 - 0.5), tz = P.z + f.z * d2 - f.x * 1.7 * sd; tween(En, tx, tz, 0.32, smooth); setMode('stalk', 0.78); return; } } }   // 継ぎ目：主人公と重ならない横の位置へ寄り（0.32 秒）、次の型の構えを 0.4 秒ほど見せてから動く（統括の判定 C-10）   // bossmix：句の終わり（予兆を len 回出した・守りを受け切った）で、構え合いの間に、もう一方の型へ
+    if (GAPON && chaseTick(dt, m, f)) return;   // 間が開きすぎた：攻めを止めて板で追う（Q6）
     if (S.M && modAI(gt, m, f)) return;   // 遊びの型が相手の動きを受け持つ間
     if (m === 'defeat' || m === 'victory') return;
     if (E.yumi && (m === 'stalk' || m === 'approach')) {   // 弓（docs/78 §62）：高い所（S.hOf）の上を前後へ滑って立ち位置（主人公の先 zr m）を変え、止まって射る。寄らない。画の外からは射らない（viewGate）
@@ -854,6 +880,7 @@ function makeSim(o) {
       if ((sx || sy) && !locked) {
         const Fx = Math.sin(S.camYaw), Fz = Math.cos(S.camYaw), Rx = Fz, Rz = -Fx, k = 1 - Math.exp(-C.accel * dt);
         a.vx += ((Fx * sy + Rx * sx) * C.vmax - a.vx) * k; a.vz += ((Fz * sy + Rz * sx) * C.vmax - a.vz) * k;
+        if (GAPON) { const g = dirPE(); if (g.d > GAP.soft) { const away = -(a.vx * g.x + a.vz * g.z); if (away > 0) { const u = clamp((g.d - GAP.soft) / (GAP.hard - GAP.soft), 0, 1), cut = away * u * u * (3 - 2 * u); a.vx += g.x * cut; a.vz += g.z * cut; } } }   // 間の上限：離れる向きの速さだけを、soft〜hard m で滑らかに 0 へ
       } else { const k = Math.exp(-C.fric * (locked ? 3 : 1) * dt); a.vx *= k; a.vz *= k; }
       a.x += a.vx * dt; a.z += a.vz * dt;
     }
@@ -964,13 +991,14 @@ function makeSim(o) {
     S.rt += H;
     teachHold();
     let sc = 1;
-    if (S.hold) sc = 0;   // 教えの止め：完全に止めて待つ（旧 0.02 倍は 5.5 秒で刃が届き、待てなかった）。街の流れだけ 0.3 倍で動く
+    if (S.rv && S.rv.wait) { const u = S.rt - S.rv.w0; sc = u < RV2.fall ? 0.8 * (1 - u / RV2.fall) : 0; }   // 命 ＋1 の待ち（RV）：倒れかけて止まる（0.8 倍 → 0 を 0.6 秒。遊びの時間で約 0.24 秒進み、膝が落ちる所まで姿が動く）、待つ間は 0
+    else if (S.hold) sc = 0;   // 教えの止め：完全に止めて待つ（旧 0.02 倍は 5.5 秒で刃が届き、待てなかった）。街の流れだけ 0.3 倍で動く
     else if (S.rt < S.freezeUntil) sc = 0.04;
     else if (S.rt < S.slowUntil) { sc = S.slowScale; const D = S.slowDur || 0; if (D > 0.3 && S.slowScale < 0.5) { const u = 1 - (S.slowUntil - S.rt) / (D * 0.4); if (u > 0) sc = S.slowScale + (0.75 - S.slowScale) * u * u * (3 - 2 * u); } }   // 長いスロー（弾き・一拍・弾かれ）は終わりの 4 割で 0.75 倍へ緩く戻す（入りは止め → スローの 70ms のなじみ）
     else if (teachSlow()) sc = 0.4;
     // 時間の形は旧作『風の伝説』と同じ（kaeshi の step、docs/77 §1.4、docs/78 §17.2）：落ちる側は一瞬、戻る側は 70ms の時定数でなめらかに。止め（4%）→ スローへも、スロー → 等速へも、段を付けずに戻る
     { const c0 = S.cur == null ? 1 : S.cur; sc = S.cur = sc < c0 ? sc : c0 + (sc - c0) * Math.min(1, H / 0.07); if (sc > 0.995) sc = S.cur = 1; }
-    S.scale = sc; const dt = H * sc; S.gt += dt; S.roadS += C.cruise * H * (S.hold ? 0.3 : 1);
+    S.scale = sc; const dt = H * sc; S.gt += dt; S.roadS += C.cruise * H * (S.rv && S.rv.wait ? 0.03 : S.hold ? 0.3 : 1);
     if (S.done) return;
     if (S.rv) reviveTick();   // 命 ＋1 の起き上がり（体力のバーが空から満ちる）
     if (S.fightOver) { if (S.rt - S.fightOver.at > (o.fast ? 0.2 : o.seamless && S.fightOver.won ? ARRIVE.wait : 2.2) + (S.fightOver.won && FT[S.ei + 1] && !o.single ? FT[S.ei + 1].rest || 0 : 0)) { if (o.gate) { if (!S.gateAsked) { S.gateAsked = true; o.gate(S.fightOver.won); } } else nextFight(); } updateActor(P, dt, true); updateActor(En, dt, false); groupTick(dt, true); return; }   // slice2：o.gate があれば、次の戦いは外（暗転・結果の画面）が S.next() で始める
@@ -1452,6 +1480,7 @@ const SG = R.stages && R.stages.current ? R.stages : null, FIGHTS = SG ? stageFi
 Cm.CFG = { rounds: FIGHTS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE, QUIRK, MAW, NAGI, WIND, stage: SG ? SG.current : null };   // rounds は main.js が読む（kind・key・theme・title）
 Cm.stageFights = stageFights; Cm.MOB = MOB; Cm.mobSeed = MOB_SEED; Cm.classicFights = classicFights; Cm.FIGHTS = FIGHTS;
 if (R.cfg && !R.cfg.tierSpeed) R.cfg.tierSpeed = MOM.speed.slice();   // 段ごとの世界の流れの倍率（audio.js の風の音もこれを読む）
+const RV_ON = !(Q && Q.get('rv') === '0');   // 命 ＋1 の待ちと触れる起き上がり（RV、docs/149）。?rv=0 で前の作り（止まらずに 1.2 秒で起きる）
 const L = { S: null, bot: null, botKind: '', mode: 'off', acc: 0, ev: 0, plays: 0, paused: false, seed: 0, deaths: 0, t0: 0, perfects: 0, dtG: 0 };
 const isF = (o, k) => !!o && typeof o[k] === 'function';
 const sfx = (n, o) => { if (isF(R.audio, 'sfx')) try { R.audio.sfx(n, o || {}); } catch (e) { /* 無音でも遊べる */ } };
@@ -1468,7 +1497,7 @@ function gate(won) {
 }
 function newSim(start) {
   L.seed = +(Q.get('seed') || 0) || ((Date.now() % 100000) + 1);
-  const S = makeSim({ fights: FIGHTS, restart: !!SG, heal: !!(SG && SG.rlHeal && !SG.ring), skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
+  const S = makeSim({ rvWait: RV_ON && !(SG && SG.dojo), fights: FIGHTS, restart: !!SG, heal: !!(SG && SG.rlHeal && !SG.ring), skills: SG && SG.skills ? SG.skills() : {}, skillTeach: SG && SG.toTeach && !L.botKind ? SG.toTeach() : null, seed: L.seed, dojo: !!(SG && SG.dojo), teach: !(SG && SG.dojo) && !Q.has('noteach') && !start && L.plays === 0 && !(SG && SG.ring) && !(SG && SG.basicTaught && SG.basicTaught()), start, gate, maxLoss: 1e9, flow: !Q.has('noflow'), seamless: !Q.has('wipe'), arriveHold: !Q.has('wipe') && !Q.has('nohold'), arrive: Q.get('arrive') || null });   // seamless：戦いの間は暗転せず地続き（?wipe で旧の暗転。?arrive=front|pass で登場の型を固定）
   L.S = S; L.ev = 0; L.acc = 0; L.t0 = 0; L.perfects = 0; L.glintId = -1;
   // 勢い：段が変わったら R.bus の 'tier'（audio.js＝曲のテンポと層、main.js＝光の状態、present.js＝光と風）。始めは鈍（0）
   { const pt = L.M ? L.M.tier : 0; L.M = makeMom((d) => { R.state.tier = d.value; bus('tier', d); if (d.up && !d.carry) { L.ovT = MOM.overT; } }); L.tierSpd = 1; L.ovT = 0; L.upT = 0; L.upW = 0; L.kzT = 0; R.state.tier = 0; R.state.mom = 0; if (pt) bus('tier', { value: 0, prev: pt, up: false, carry: true }); }
@@ -1486,6 +1515,7 @@ Cm.retry = retry;
 // 続きの品が使えるか（docs/134）：ステージの遊び（修練・旧の 3 戦は除く）で、負けた直後、この挑戦でまだ使っていない。持ち数は js/cont.js
 Cm.canCont = () => { const S = L.S; return !!(SG && !SG.dojo && S && S.fightOver && !S.fightOver.won && (!S.contUsed || !!(R.cont && R.cont.free)) && S.contTarget && S.restartTarget && S.contTarget() !== S.restartTarget()); };   // 続ける先が無料の「もう一度」と同じ所（1 組目・チェックポイントの頭の組）なら出さない（品を無駄に使わせない）
 Cm.cont = () => retry(true);
+Cm.rvTouch = () => { const S = L.S; return !!(S && S.rvTouch && S.rvTouch(false)); };   // 命 ＋1 の待ちで触れた（確かめの道具が使う）
 Cm.lifeLeft = () => { const S = L.S; return S && S.lifeLeft ? S.lifeLeft() : 0; };   // 命 ＋1 の残り（hpbar.js の印・qa_meta が読む）
 // 模擬の出来事 → 音・R.bus（絵は present.js が 'k' を読む）。**言葉は ui へ送らない**（札・技名・助言は廃止。結果は時間・光・粒・画面・カメラ・音で伝える＝docs/14）
 function onEv(ev) {
@@ -1604,7 +1634,7 @@ function bindInput(host) {
   const ptr = (ev) => { const rc = host.getBoundingClientRect(); return [ev.clientX - rc.left, ev.clientY - rc.top]; };
   host.addEventListener('pointerdown', (ev) => {
     ev.preventDefault(); if (!live() || IN.id !== null) return; const S = L.S, [x, y] = ptr(ev);
-    IN.id = ev.pointerId; IN.x0 = x; IN.y0 = y; IN.t0 = performance.now(); IN.tDown = S.gt; IN.resolved = false; IN.iai = false; if (S.hold) bus('teach', { kind: S.hold.kind, wrong: true, down: true });
+    IN.id = ev.pointerId; IN.x0 = x; IN.y0 = y; IN.t0 = performance.now(); IN.tDown = S.gt; IN.resolved = false; IN.iai = false; if (S.rv && S.rv.wait) { if (S.rvTouch(false)) IN.resolved = true; }   /* 命 ＋1 の待ち：触れた瞬間に起きる（はじきを待たない） */ if (S.hold) bus('teach', { kind: S.hold.kind, wrong: true, down: true });
     try { host.setPointerCapture(ev.pointerId); } catch (e) { /* 合成の入力では捕まえられない */ }
   });
   host.addEventListener('pointermove', (ev) => {
