@@ -198,6 +198,43 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
         if (st.rv) rv++; if (st.m === 'defeat' || st.ph === 'over') { await Q.wait(p, 2500); await Q.shot(p, OUT, 'rv_' + tag + '_lose'); break; } }
       out[tag] = { sword: id, life0, rvTicks: rv * 10, tl: tl.slice(0, 20), errs: r.errs.slice(0, 3), b: await btns(p) }; await p.context().close(); }
     log('revive', out); });
+  // ── 通し（統括 5 巡目）：保存なしから、人の遊び方（bot human、無敵なし）で S1 → 次のステージ → … → S5 のクリアまで。負けたら「もう一度」に指で触れる。
+  //   クリアごとに、結果の画の「＋N」と保存の玉鋼の差、クリアの印を比べる。止まり（150 ゲーム秒、戦いの番号も負けの数も変わらない）・固まり・errs・二重の層・はみ出し・足の帯を見る。
+  //   S6・S7 は遊ぶ順に入っていない（ready:false）ので、QA_CAMP=6,7 で章の札（?ready=all）から 1 つずつ。QA_CAMP_MIN＝1 ステージの上限（ゲーム分、既定 12） ──
+  await step('campaign', async () => { const only = (process.env.QA_CAMP || '').split(',').filter(Boolean), MAXG = 60 * +(process.env.QA_CAMP_MIN || 12), out = { stages: [] };
+    const from = +(process.env.QA_CAMP_FROM || 0), q0 = only.length ? `stage=${only[0]}&card=1&seed=7&q=low&ready=all` : from ? `stage=${from}&card=1&seed=7&q=low` : 'q=low&seed=7';   // QA_CAMP_FROM＝そのステージの札から始め、後は「次のステージ」で進む（前のステージはクリア済みの保存）
+    const r = await Q.openQA(b, q0, { init: Q.seed(only.length ? Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } }) : from ? Q.PROG({ cleared: Object.fromEntries([1, 2, 3, 4, 5].filter((k) => k < from).map((k) => [k, 1])), st: {} }) : null, only.length || from ? Q.META() : null) }); const p = r.p; let left = only.slice(1); await Q.wait(p, 1500);
+    for (let si = 0; si < 8; si++) { const st = { stage: null, deaths: 0, fights: 0, gameSec: 0, stuck: null, foot: [], dup: [], over: [], shots: [], clear: null };
+      // 章の札に触れて入る
+      const u0 = await Q.uiProbe(p); st.stage = await p.evaluate(() => { const S = window.RIDE.stages; return S ? (S.ring ? 'ring' : S.n) : null; }); st.start = u0.kind;
+      await Q.shot(p, OUT, 'cp_s' + st.stage + '_start'); if (u0.kind === 'card') { await Q.tap(r, 195, 520); await Q.wait(p, 1500); } else if (u0.kind === 'home') { await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2000); }
+      await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); let g = 0, lastKey = '', lastMove = 0, nextShot = 60, cleared = false;
+      while (g < MAXG) { await Q.tick(p, 60, false); g += 1; const u = await Q.uiProbe(p);
+        if (/^(stalk|approach|attack|staggered|retreat|open)$/.test(u.mode || '')) { const h = await Q.heroProbe(p); if (h && h.hPx <= 300) st.foot.push(h.foot[1]); }
+        if (u.dup.length) st.dup.push(g + ':' + u.dup.join(',')); if (u.over.length && st.over.length < 5) st.over.push(g + ':' + JSON.stringify(u.over[0]));
+        const key = u.ei + '/' + st.deaths; if (key !== lastKey) { lastKey = key; lastMove = g; st.fights = Math.max(st.fights, u.ei + 1); }
+        if (g - lastMove > 150) { st.stuck = { g, mode: u.mode, ph: u.phase, ei: u.ei, layers: u.layers }; await Q.shot(p, OUT, 'cp_s' + st.stage + '_stuck'); break; }
+        if (g >= nextShot) { nextShot += 60; await Q.shot(p, OUT, 'cp_s' + st.stage + '_' + g); st.shots.push(g); }
+        if (u.phase === 'over' || u.kind === 'lose') { st.deaths++; await p.evaluate(() => window.RIDE.combat.bot(false));
+          let v = null; for (let i = 0; i < 60; i++) { await Q.wait(p, 250); v = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /もう一度/.test(x.textContent)); if (!b) return null; let op = 1; for (let e = b; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; const q = b.getBoundingClientRect(); return q.height > 0 && op > 0.95 ? { x: q.left + q.width / 2, y: q.top + q.height / 2 } : null; }); if (v) break; }
+          if (st.deaths === 1) await Q.shot(p, OUT, 'cp_s' + st.stage + '_lose'); if (!v) { st.stuck = { g, why: 'もう一度が出ない' }; break; } await Q.tap(r, v.x, v.y); await Q.wait(p, 2500); await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); lastMove = g; continue; }
+        if (u.phase === 'clear') { cleared = true; break; } }
+      st.gameSec = g;
+      if (cleared) { const a = await Q.saveSnap(p); await Q.wait(p, 4000); await Q.shot(p, OUT, 'cp_s' + st.stage + '_clear'); const b2 = await Q.saveSnap(p);
+        const txt = await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ')); const plus = (txt.match(/[＋+]\s?([\d,]+)/) || [])[1];
+        st.clear = { shownPlus: plus ? +plus.replace(/,/g, '') : null, tama: [a.tama, b2.tama], cleared: b2.prog && b2.prog.cleared && b2.prog.cleared[st.stage], btns: await btns(p) }; }
+      const fy = st.foot.slice().sort((x, y) => x - y); st.foot = fy.length ? { n: fy.length, p50: +fy[fy.length >> 1].toFixed(3), p90: +fy[Math.floor(fy.length * 0.9)].toFixed(3) } : null;
+      out.stages.push(st); console.log('campaign-stage', JSON.stringify(st).slice(0, 900));
+      if (!cleared || st.stuck) break;
+      // 次へ：指定があれば章の札の URL、無ければ「次のステージ」に触れる
+      const l0 = await Q.loads(r);
+      if (only.length) { if (!left.length) break; const n = left.shift(); await (p.shellPage || p).goto((p.shellPage ? 'http://slice.local/slice2/shell.html?' : 'http://slice.local/slice2/index.html?shell=0&') + `manual&stage=${n}&card=1&seed=7&q=low&ready=all`); }
+      else { const nb = (st.clear.btns || []).find((x) => x === '次のステージ'); if (!nb) { out.end = st.clear.btns; break; } await Q.tapSel(r, 'button', '次のステージ'); }
+      await Q.wait(p, 3000); const rd = await Q.waitReady(p); await Q.wait(p, 1500); st.nextLoads = (await Q.loads(r)) - l0; st.nextReady = rd;
+      // 殻の入れ替えが終わるまで（KZShell.busy が下りるまで）待つ。入れ替えの間の触れは前の遊び（道を走って出ていく画）に当たる＝人も札が見えるまで触れない
+      if (p.shellPage) for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); }
+    out.errs = r.errs.slice(0, 8); out.saveEnd = await Q.saveSnap(p).then((x) => ({ tama: x.tama, lv: x.lv, cleared: x.prog && x.prog.cleared })).catch(() => null);
+    log('campaign', out); await p.context().close(); });
   // ── 店：玉鋼に触れる → 買う画面 → 試しの購入 → 数の増え ──
   await step('shop', async () => {
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); const s0 = await Q.saveSnap(p);
