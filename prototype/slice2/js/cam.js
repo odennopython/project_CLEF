@@ -517,7 +517,7 @@ export function makeCam(camera, ride, o = {}) {
         g.da = da;
         // 中ほど（m＝1）では高く上がって少し引き、視線は主人公より少し先の道へ（主人公と道の先が画に入る＝店先だけの画にしない）。docs/128 §6
         const an = aa + da * u, m = 4 * u * (1 - u), rr = ra + (rb - ra) * u + m * 0.6, fz = Math.sign(OLz - P.z) || 1, Mx = P.x * 0.8, My = 0, Mz = P.z + fz * 2.5;
-        OPx = P.x + Math.sin(an) * rr; OPz = P.z + Math.cos(an) * rr; OPy = a[1] + (OPy - a[1]) * u + m * ORB_UP;   // 中ほどの上がり 2.0m（統括 2026-12-12。旧 3.4m＝見下ろし 50〜64°、「カメラが上すぎる」）。?orbup=3.4 で前
+        OPx = P.x + Math.sin(an) * rr; OPz = P.z + Math.cos(an) * rr; { const lim = C.xLim - 0.5; if (Math.abs(OPx) > lim && Math.abs(OPx - P.x) > 1e-3 && !(o.off && o.off.orbin)) { const k = clamp((Math.sign(OPx) * lim - P.x) / (OPx - P.x), 0.35, 1); OPx = P.x + (OPx - P.x) * k; OPz = P.z + (OPz - P.z) * k; C.stat.orbIn = (C.stat.orbIn || 0) + 1; } }   /* CM（docs/155）：回り込みが道の外（4.4m より外）へ振れる分は半径を縮める（前は x 7.5m まで振れて道の外の留め 5.3m で止まり、歩道の上から店の面を手前に映した＝勝った直後の 0.5〜0.8 秒）。?off=orbin で前 */ OPy = a[1] + (OPy - a[1]) * u + m * ORB_UP;   // 中ほどの上がり 2.0m（統括 2026-12-12。旧 3.4m＝見下ろし 50〜64°、「カメラが上すぎる」）。?orbup=3.4 で前
         const w0 = (1 - u) * (1 - u), w1 = 2 * u * (1 - u), w2 = u * u; OLx = w0 * a[3] + w1 * Mx + w2 * OLx; OLy = w0 * a[4] + w1 * My + w2 * OLy; OLz = w0 * a[5] + w1 * Mz + w2 * OLz; OF = a[6] + (OF - a[6]) * u + m * 6;
         if (ORB_PMAX < 89) { const hz = Math.hypot(OLx - OPx, OLz - OPz), lo = OPy - Math.tan(ORB_PMAX * DEG) * hz; if (OLy < lo) OLy = lo; } }   // 見下ろしは 45° まで（見る先を上げる）。?orbpmax=90 で前
       else { OPx = a[0] + (OPx - a[0]) * u; OPy = a[1] + (OPy - a[1]) * u; OPz = a[2] + (OPz - a[2]) * u; OLx = a[3] + (OLx - a[3]) * u; OLy = a[4] + (OLy - a[4]) * u; OLz = a[5] + (OLz - a[5]) * u; OF = a[6] + (OF - a[6]) * u; }
