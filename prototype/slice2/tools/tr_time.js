@@ -1,4 +1,4 @@
-// TR（docs/149）：画面の移りの待ちを数える。押してから、画が動き出す・触れる・落ち着くまでの秒と、その内訳。
+// TR（docs/156）：画面の移りの待ちを数える。押してから、画が動き出す・触れる・落ち着くまでの秒と、その内訳。
 //   node tools/tr_time.js <case> [印]
 //   case：clear_home（遊び→クリア→ホーム）／home_select（ホーム→ステージ選択）／select_play（ステージ選択→別のステージ）／select_same（ステージ選択→同じステージ）
 //         lose_retry（負け→もう一度）／lose_home（負け→ホーム）／forge（ホーム→鍛冶場→ホーム）／clear_next（クリア→次のステージ）

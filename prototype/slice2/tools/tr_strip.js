@@ -1,4 +1,4 @@
-// TR（docs/149 §3）：クリアの画面で「ホーム」を押してから、遊びの時間の刻みで撮る（読み直さずに戻るホーム）。node tools/tr_strip.js [印]
+// TR（docs/156 §3）：クリアの画面で「ホーム」を押してから、遊びの時間の刻みで撮る（読み直さずに戻るホーム）。node tools/tr_strip.js [印]
 //   手で 1 コマずつ進めて毎コマ描く（溶かしの写しは描いたコマで取る）。→ shots/tr/strip_home_<印>.jpg（1600px 以下）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const TAG = process.argv[2] || 'after', OUT = path.join(SLICE2, 'shots', 'tr'); fs.mkdirSync(OUT, { recursive: true });

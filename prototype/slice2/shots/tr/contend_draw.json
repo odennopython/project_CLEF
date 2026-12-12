@@ -1,0 +1,1 @@
+{"nodraw":false,"wall":{"toReady":40.2,"toSwap":40.9},"cpuToReady":{"browser":0.6,"renderer":8.1,"GPU":41.9,"network.mojom.NetworkService":0.1},"cpuToSwap":{"browser":0.6,"renderer":8.2,"GPU":42.4,"network.mojom.NetworkService":0.1},"shellLog":[{"ready":39.26},{"swapped":40.62}],"newDoc":{"jsFetched":20.37,"worldMs":5816,"charsMs":28812,"tex":5399},"errs":[]}
