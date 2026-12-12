@@ -17,11 +17,13 @@ import { makeFx, COL, SHADOW } from './fx.js';
 import { makeCam } from './cam.js';
 import { makeAmbient } from './ambient.js';
 import { makePresent } from './present.js';
+import { makeRevive } from './revive.js';
 import { installFeel } from './feel.js';
 import { installFx2 } from './fx2.js';
 import { makeClash } from './clash.js';
 import { makeHeavy } from './sk_heavy.js';
 import { makeIai } from './iai.js';
+import { makeKazeCue } from './kazecue.js';   // 風乗りの合図（docs/149 §8。?kazecue=0 で無し）
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
@@ -275,10 +277,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   L.feel = installFeel({ R, fx, cam, feFace, hero, present, camera, THREE, getEnemy: () => enemy, chars: () => [...new Set([hero, enemy, ...Object.values(enemies)])].filter((c) => c && !c.disposed) });   // 手応えの層の切り替え（?feel=0〜3・?feel=-shake など。docs/101）。?feel が無ければ何もしない
   L.fx2 = installFx2({ fx, cam, post, wet: () => !!(THEME.night || (R.stages && R.stages.n === 4)), FE: feFace, ride, camera, hero, getEnemy: () => enemy, res: () => (L.size ? [L.size[0], L.size[1], L.css ? L.size[0] / L.css[0] : 1] : [390, 844, 1]) });   // 効果を大胆に（docs/132。?fx2=0 で前）
   L.present = present;
+  L.rv = R.revive = makeRevive({ R, fx, post, U, FE: feFace, hero, ride, cam, camera, jfx: () => L.fx2 && L.fx2.jfx });   // ?rv=0 で何もしない
   // 手応えの第 2 段（docs/101 §9）：当たりのコマに重ねる層（止め・震えと押し・白・カメラの一蹴り・音・縁の白・乗りこなし）。?feel=0〜3 では入らない（比べ用）
   const clash = makeClash({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, post }); present.clash = clash; L.clash = clash;
   L.heavy = makeHeavy({ R, fx, cam, camera, hero, getEnemy: () => enemy, THREE, clash, post, FE, ride });   // 質感 B（docs/121）：重さ・迫力の層。clash.js の pre／post／issen に重ねる。?sk=shove,tame,boom,core で切る
   L.iai = makeIai({ R, hero, getEnemy: () => enemy, fx, cam, ride, FE: feFace, present, THREE });   // 居合の見せ方（docs/118）：present.update の後に毎コマ走る
+  L.kazeCue = makeKazeCue({ R, hero, getEnemy: () => enemy, cam, ride, present, THREE });
   R.ui.init(document.getElementById('ui')); if (R.audio.init) R.audio.init(); R.combat.init({ host });
   host.addEventListener('pointerdown', () => { if (R.audio.unlock) R.audio.unlock(); }, { passive: true });
 
@@ -478,7 +482,17 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   主人公は生きたまま走り、カメラ・空・後処理は遊びそのもの。GPU の峰を下げるため、街・看板・地面・相手の絵、影の地図を外し、MSAA を切る（次のステージを読む間だけ。この遊びはこの後捨てられる）
   // 時刻の寄せ（docs/128 §12）：各ステージの始めの画（章の札の時の 3D）の、表示の色の平均と広がり（tools/p2_look_stats.js で測った）。道を走る間に、今の画の色をこの値へ寄せる（後処理の最後の段、post.js の uXf）
   const LOOK1 = {"7":{"m":[0.268,0.296,0.4],"s":[0.123,0.121,0.118]},"6":{"m":[0.708,0.553,0.485],"s":[0.253,0.232,0.144]},"1":{"m":[0.315,0.458,0.631],"s":[0.308,0.234,0.223]},"2":{"m":[0.694,0.468,0.355],"s":[0.199,0.193,0.118]},"3":{"m":[0.67,0.526,0.498],"s":[0.241,0.22,0.144]},"4":{"m":[0.521,0.382,0.4],"s":[0.233,0.195,0.118]},"5":{"m":[0.256,0.291,0.375],"s":[0.173,0.157,0.124]},"ring":{"m":[0.336,0.466,0.626],"s":[0.315,0.242,0.218]}};
+  // ── ホームへ読み直さずに戻る（TR、docs/156 §3）：今の画を写し、相手・倒れた体・効果を外してタイトル（ホーム）へ置き換え、写しを溶かす。景（街）はこのページのまま。
+  //   最初の組の相手は、ホームの間に後ろで作っておく（描かない）。始める時は R.stages.prepare(0) が要る（home.js の startHere が呼ぶ）
+  R.homeHere = (done) => { if (RO.on) return false;
+    XF.want = { dur: 0.35, fn: () => { for (const e of new Set([enemy, L.corpse, L.corpseInSet, ...Object.values(enemies)].filter(Boolean))) if (e !== hero && e.root) e.root.visible = false;
+      L.corpse = null; L.corpseInSet = null; clearFx(); R.combat.toTitle(); if (done) done();
+      setTimeout(() => { ensureSet(0).catch((e) => console.error('[slice] ホームの間の相手の用意に失敗', e)); }, 600); } };
+    return true; };
   const RO = { on: false, objs: [], t: 0 }; L.RO = RO;
+  const TR_FAST = Q.get('trfast') !== '0';   // TR（docs/156 §4）：殻の入れ替えの固定の待ちを詰める
+  const TR_NODRAW = Q.has('trnodraw');   // 検査の旗（既定では無い）
+  const TR_PRELOOK = TR_FAST;   // 負けた時に戻り先の見た目も描き始める（§5）
   const RIDE_GLOW = RIDE_GLOW_GLSL;
   R.rideOut = (o = {}) => { if (RO.on) return RO; RO.on = true; if (R.combat && R.combat.sim && R.combat.sim() && R.state.phase !== 'clear' && R.combat.halt) R.combat.halt(); { const ui = document.getElementById('ui'); if (ui) { ui.style.transition = 'opacity 0.4s'; ui.style.opacity = '0'; ui.style.pointerEvents = 'none'; } }   /* 遊びの表示（組の点・中断の釦・クリアの札）は 0.4 秒で消す。道の間は触れても何も起きない */   /* 戦いの途中から出る時（中断の画面から帰る等）は戦いを止める＝道の間は走りの姿勢と後ろ寄りの構図のまま（docs/128 §16） */ RO.to = o.to && LOOK1[o.to] ? LOOK1[o.to] : null; RO.toU = o.to && LOOK_UNI[o.to] ? LOOK_UNI[o.to] : null; RO.toKey = o.to || null; RO.t = 0; const t0 = performance.now(), keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group), amb && amb.group, world.meshes.road].filter(Boolean));
     const inKeep = (o) => { for (let q = o; q; q = q.parent) if (keep.has(q)) return true; return false; }, hasKeep = (o) => { let f = false; o.traverse((c) => { if (!f && keep.has(c)) f = true; }); return f; };
@@ -530,9 +544,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const roTime = () => { const B = RO.toU; if (!B) return; if (!RO.A) { const val = (v) => (typeof v === 'number' ? v : v && v.clone ? v.clone() : null); RO.A = { U: {}, E: {}, P: {}, expo: post.shotGrade.expo };
       for (const k of Object.keys(B.U)) if (U[k] && !RO_KEEP.test(k)) RO.A.U[k] = val(U[k].value); for (const k of Object.keys(B.E)) if (ENV[k] != null) RO.A.E[k] = val(ENV[k]); for (const k of Object.keys(B.P)) if (post.xf[k] && !RO_KEEP.test(k)) RO.A.P[k] = val(post.xf[k].value); }
     // 夜から出る時（S4→S5）：前半は夜のまま（空は暗い紺で覆い、街の灯の残りだけ）、後半で東が白み、行き先の朝へ。それ以外は 0.7 秒から 3.5 秒
-    if (RO.T0 == null) { RO.nightFrom = !!THEME.night; RO.T0 = RO.nightFrom ? 3.0 : 0.7; RO.TD = RO.nightFrom ? 3.6 : 3.5; RO.end = RO.T0 + RO.TD + 1.1; }
+    if (RO.T0 == null) { RO.nightFrom = !!THEME.night; const F = TR_FAST; RO.T0 = RO.nightFrom ? (F ? 1.4 : 3.0) : (F ? 0.2 : 0.7); RO.TD = RO.nightFrom ? (F ? 2.4 : 3.6) : (F ? 2.2 : 3.5); RO.end = RO.T0 + RO.TD + (F ? 0.5 : 1.1); RO.navy = F ? 1.4 : 2.0; }   /* TR（docs/156 §4）：移しを詰める（昼 5.3→2.9 秒・夜 7.7→4.3 秒）。?trfast=0 で前 */
     const u = Math.min(1, Math.max(0, (RO.t - RO.T0) / RO.TD)), e = u * u * (3 - 2 * u); RO.k = +e.toFixed(3);
-    const ov = RO.nightFrom ? (() => { const a = Math.min(1, RO.t / 2.0); return a * a * (3 - 2 * a); })() : e, dawn = RO.nightFrom ? e : 1; if (RO.nightFrom) LAMP.k = 1 - e;   /* 街灯（濡れた路面の筋）は朝へ移るにつれて消す */
+    const ov = RO.nightFrom ? (() => { const a = Math.min(1, RO.t / RO.navy); return TR_FAST ? a * a * a * (a * (a * 6 - 15) + 10) : a * a * (3 - 2 * a);   /* 紺へ：詰めた版は入りと抜けがよりゆるい曲線（統括 2026-12-12：1.0 秒の smoothstep は 2→3 コマ目で急に見えた） */ })() : e, dawn = RO.nightFrom ? e : 1; if (RO.nightFrom) LAMP.k = 1 - e;   /* 街灯（濡れた路面の筋）は朝へ移るにつれて消す */
     const mixTo = (cur, a, bArr, set) => { if (a == null || bArr == null) return; if (typeof a === 'number') return set(a + (bArr - a) * e); if (a.isColor) cur.setRGB(a.r + (bArr[0] - a.r) * e, a.g + (bArr[1] - a.g) * e, a.b + (bArr[2] - a.b) * e); else if (a.toArray) { const aa = a.toArray(); cur.fromArray(aa.map((x, i) => x + (bArr[i] - x) * e)); } };
     for (const k of Object.keys(RO.A.U)) mixTo(U[k].value, RO.A.U[k], B.U[k], (v) => { U[k].value = v; }); if (U.uSunDir && U.uSunDir.value.normalize) U.uSunDir.value.normalize();
     for (const k of Object.keys(RO.A.E)) mixTo(ENV[k], RO.A.E[k], B.E[k], (v) => { ENV[k] = v; }); if (ENV.sunDir) ENV.sunDir.normalize();
@@ -544,7 +558,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang), sv = new THREE.Vector3(1, 1, L), pv = new THREE.Vector3(); RO.shadows.forEach((z, i) => RO.poleSh.setMatrixAt(i, m4.compose(pv.set(5.6, 0.09, z), q, sv))); RO.poleSh.instanceMatrix.needsUpdate = true; } RO.shM.opacity = 0.62 * day;
       if (RO.hsh && hero.root) { const hp = hero.root.getWorldPosition(new THREE.Vector3()); RO.hsh.position.set(hp.x, 0.09, hp.z); RO.hsh.scale.z = Math.min(12, 1.6 * hz / up); RO.hsh.rotation.y = ang; } }
     // 最後の差だけ色で寄せる
-    const X = post.xf; if (X && RO.to) { if (RO.t > RO.T0 + RO.TD && !RO.src && !RO.asked && !XF.stat) RO.asked = true, XF.stat = { cb: (st) => { RO.src = st; RO.xt = RO.t; } }; if (RO.src) { const w = Math.min(1, (RO.t - RO.xt) / 1.0); X.uXfM0.value.fromArray(RO.src.m); X.uXfS0.value.fromArray(RO.src.s); X.uXfM1.value.fromArray(RO.to.m); X.uXfS1.value.fromArray(RO.to.s); X.uXf.value = 0.3 * w * w * (3 - 2 * w); RO.xf = +X.uXf.value.toFixed(3); } } };
+    const X = post.xf; if (X && RO.to) { if (RO.t > RO.T0 + RO.TD && !RO.src && !RO.asked && !XF.stat) RO.asked = true, XF.stat = { cb: (st) => { RO.src = st; RO.xt = RO.t; } }; if (RO.src) { const w = Math.min(1, (RO.t - RO.xt) / (TR_FAST ? 0.45 : 1.0)); X.uXfM0.value.fromArray(RO.src.m); X.uXfS0.value.fromArray(RO.src.s); X.uXfM1.value.fromArray(RO.to.m); X.uXfS1.value.fromArray(RO.to.s); X.uXf.value = 0.3 * w * w * (3 - 2 * w); RO.xf = +X.uXf.value.toFixed(3); } } };
   // 待ちの間の道（docs/128 §17）：時刻を移し終えても次の用意ができていない時、道の先に次のステージの景（街の屋根と灯・堤防と灯台）が霞から現れて、ゆっくり近づく。
   //   近づき切らない（一番近くて 150m）＝いつまで待っても着かないが、景は濃く・灯は明るくなっていく。?rowait=0 で出さない
   const RO_WAIT = !/[?&]rowait=0/.test(location.search);
@@ -641,12 +655,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     };
     R.bus.on('title', () => { if (SR.el) { SR.el.remove(); SR.el = null; } SR.st = 'off'; });
     // 継ぎ目なく（P2、docs/128）：負けた瞬間から、戻り先の人物を後ろで作り（描かない）、絵を GPU へ送っておく（記録の一枚を読む間）。「もう一度」では暗転の板を挟まず、用意ができ次第そのまま走りへ（?seam=0 で前の暗転）
-    const PRE = { n: -1, p: null };
+    const PRE = { n: -1, p: null }; L.PRE = PRE;   // 検査の道具が見る（docs/156 §5）
     // 「続き」（RL、負けたその戦いからすぐ続ける。fightStart の retry:true・restart:false）を選んだ時は、負けた時に作り始めた戻り先の人物は使わない：まだ使われていない物は GPU から外して手放す
     R.bus.on('duel:start', (d) => { if (!d || !d.retry || d.restart || PRE.n < 0) return; const n = PRE.n; PRE.n = -1; PRE.p = null;
       Promise.resolve().then(() => { for (const k of setKeys(n)) { const e = ready[k]; if (!e || e === enemy || e === hero || Object.values(enemies).includes(e)) continue; e.root.visible = false; freeGpu(e); if (e.root.parent) e.root.parent.remove(e.root); delete ready[k]; } }); });
-    R.bus.on('defeat', () => { if (!R.seamOn) return; const S = R.combat.sim(), n = S && S.restartTarget ? S.restartTarget() : -1; if (!(n >= 0 && ROUNDS[n])) return; PRE.n = n;
-      PRE.p = Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)).then((e) => (e && !e._warm && e !== enemy ? warmEnemy(e) : null)))).catch((er) => console.error('[slice] 戻り先の用意に失敗', er)); });
+    const onDefeat = () => { if (!R.seamOn || PRE.n >= 0) return; const S = R.combat.sim(), n = S && S.restartTarget ? S.restartTarget() : -1; if (!(n >= 0 && ROUNDS[n])) return; PRE.n = n;
+      PRE.p = Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then((es) => { if (TR_PRELOOK) preLooks(n); return Promise.all(es.map((e) => (e && !e._warm && e !== enemy ? warmEnemy(e) : null))); }).catch((er) => console.error('[slice] 戻り先の用意に失敗', er)); };   // 戻り先の戦いの見た目（合羽の絵、何コマかに分けて描く）も負けた時に描き始める（TR、docs/156 §5）
+    R.bus.on('defeat', onDefeat); R.bus.on('k', (ev) => { if (ev && ev.type === 'defeat' && TR_PRELOOK) onDefeat(); });   // TR（docs/156 §5）：combat.js は負けを 'k'（type: 'defeat'）でしか出さない＝'defeat' だけを聞いていた先作り（docs/128 §2 の 3）は動いていなかった。押してから作り（38 コマ＝遊びの 1.9 秒）待っていた。?trfast=0 で前
     R.stages.prepare = (n, done) => { if (!R.seamOn) return wipeStart(() => prepare(n), done);
       const t0 = R.time.real; Promise.resolve(PRE.n === n && PRE.p).then(() => prepare(n)).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { L.wipeLog.push({ seam: true, n, wait: +(R.time.real - t0).toFixed(2) }); PRE.n = -1; PRE.p = null; XF.want = { dur: 0.25, fn: () => { clearFx(); if (done) done(); } }; }); };   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
     R.stages.advance = (d) => { let n = SG.after ? (SG.after(d && d.stage || SG.n) || SG.max + 1) : (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 次＝遊ぶ順の表（docs/137 §5.0）。定義の無い番号は飛ばす
@@ -791,6 +806,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     }
     U.uTime.value = R.time.real;
     G('present', () => present.update(rdt));
+    if (L.rv) L.rv.update(rdt);   // 命 ＋1 の起き上がりの画（RV、docs/149）：沈み・触れる合図・起きる画。post の値に重ねるので present の後
     G('fx', () => fx.update(rdt, { hero, enemy: enemy.root.visible ? enemy : null, st: R.state, scale: R.time.scale, road: R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1), sim: R.combat.sim() }));
     G('amb', () => { if (amb) { amb.group.position.z = hero.root.position.z; amb.update(rdt); } });
     G('city', cityLod); G('ro', () => roTick(rdt));
@@ -892,7 +908,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   描いても見えないのに、前の遊びの道と GPU・主の糸を取り合っていた（道が遅れ、headless では殻のページが返事をしなくなった）
   const shellHeld = () => { if (!window.__kzReadySent) return false; try { const fe = window.frameElement; return !!(fe && fe.classList.contains('wait')); } catch (e) { return false; } };
   let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; if (shellHeld()) { L.heldFrames = (L.heldFrames || 0) + 1; if (!L.manual) requestAnimationFrame(loop); return; } acc += ms; n++; worst = Math.max(worst, ms);
-    { const PH = L.phud, ta = PH ? performance.now() : 0; L.tick(Math.min(0.05, ms / 1000)); if (PH) PH.frame(ms, performance.now() - ta, SEC); } L.autoFeed(ms); L.crumbFeed(ms);
+    { const PH = L.phud, ta = PH ? performance.now() : 0; L.tick(Math.min(0.05, ms / 1000), !(TR_NODRAW && RO.on && (() => { try { return !!(window.parent.KZShell && window.parent.KZShell.next); } catch (e) { return false; } })())); if (PH) PH.frame(ms, performance.now() - ta, SEC); } L.autoFeed(ms); L.crumbFeed(ms);   // ?trnodraw：測るためだけ（docs/156 §12）。殻が次を読む間、前の遊びの道を描かない（画は止まる）＝取り合いの分を測る。PH：?perfhud（docs/127 §8.6）
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
     } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) { console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); L.crumbErr('T ' + (e && e.message)); } }
     if (!L.manual) requestAnimationFrame(loop); };

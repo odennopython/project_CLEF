@@ -58,12 +58,13 @@
     r.spent = o.spent && typeof o.spent === 'object' && typeof o.spent.m === 'string' ? { m: o.spent.m.slice(0, 7), yen: int(o.spent.yen, 0, 1e9) } : { m: '', yen: 0 };
     for (const f of ['first', 'ms']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (/^[0-9]{1,3}$/.test(k) && o[f][k]) r[f][k] = 1;
     return r; };
-  const read = () => { if (Q.has('fresh')) return fresh(); let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
+  const read = () => { if (Q.has('fresh')) return fresh(); if (window.KZKEEP) { const o = window.KZKEEP.read(KEY, isObj); return o ? fill(o) : fresh(); }   // 読めない時は最後に読めた控えから（savekeep.js、docs/155）。古い版も読める欄だけ読む（下と同じ）
+    let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) { return fresh(); }
     if (!raw) return fresh(); let o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
     if (!isObj(o)) { try { localStorage.setItem(KEY + '.bad', String(raw).slice(0, 4000)); } catch (e) { /* 写しを残せなくても読み直す */ } return fresh(); }   // 壊れた保存：写しを残して、最初から
     return fill(o); };   // 古い版（v が無い・違う）も、読める欄だけ読む
   const P = read(); let saveOk = null;
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
+  const write = () => { try { const js = JSON.stringify(P); if (window.KZKEEP) window.KZKEEP.write(KEY, js); else localStorage.setItem(KEY, js); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
 
   // ───────────────────────── 口 ─────────────────────────
   const M = R.meta = {};
@@ -275,7 +276,7 @@
   function acts(el, s, n, ring) {
     const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !!S && (S.last ? (n | 0) === S.last() : !(S.defs && S.defs[(n | 0) + 1]));   /* 最後＝遊ぶ順の表の最後のステージだけ（作りかけを ?stage でクリアしても最後にしない。docs/143 §2） */
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
-    const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };
+    const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.goHome) H.goHome(); else if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };   /* 読み直さずにホームへ（docs/156 §3） */
     const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
     // 最後のステージの初回クリア：行き先の列を出さない。触れると終幕へ（main.js の .stclear の輪 → stages.advance → stage5.js の終幕 → ホーム）。左下の「ホームへ」も隠す（docs/125 §14 案 A）
     if (last && !ring && s.first) { el.classList.add('finale'); return null; }

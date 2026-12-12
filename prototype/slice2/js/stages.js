@@ -22,9 +22,11 @@
     for (const f of ['skills', 'shown']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (flagKeyOk(k) && o[f][k]) r[f][k] = 1;
     if (isObj(o.ring)) for (const k of Object.keys(r.ring)) r.ring[k] = num(o.ring[k]);
     r.ring.best = Math.min(r.ring.best, 30); return r; };   // 古い保存にも足す（v は 1 のまま。足した欄だけ）
-  const read = () => { if (Q.has('fresh')) return fresh(); try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (isObj(o) && o.v === 1 && isObj(o.cleared) && isObj(o.st)) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
+  const okP = (o) => isObj(o) && o.v === 1 && isObj(o.cleared) && isObj(o.st);
+  const read = () => { if (Q.has('fresh')) return fresh(); if (window.KZKEEP) { const o = window.KZKEEP.read(KEY, okP); return o ? fill(o) : fresh(); }   // 読めない時は最後に読めた控えから（savekeep.js、docs/155）
+    try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (okP(o)) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
   const P = read(); let saveOk = null;
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
+  const write = () => { try { const js = JSON.stringify(P); if (window.KZKEEP) window.KZKEEP.write(KEY, js); else localStorage.setItem(KEY, js); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
   const rec = (n) => (P.st[n] = P.st[n] || { tries: 0, clears: 0, deaths: 0, maxSet: 0, bestSec: 0 });
   const RK = () => P.ring;
 
@@ -169,6 +171,7 @@
   //   敵は今の物で組む（勢力の見た目は EA、動きは EB の表が来たら role の欄から差し替える）。難度は S1 と S2 の間（S2 より易しいか同じ。curve_bot の novice の通しで確かめる）。
   //   terrain：道の高低差（js/terrain.js）。fight＝その組の帯（勾配一定。峠・段を置かない）。段（step）は組と組の間の滑走で越える。
   //   坂の決まり（統括 2026-12-10）：下りの帯の組は、打ちと打ちの間（pause）を 0.85 倍（sc.pause）。予兆の長さ（tempo）は詰めない。?slope=0 で切る
+  const S6BOSS0 = Q.get('s6boss') === '0';   // S6 の主を前の仮（定速会の体に招きの弟子の見た目）へ戻す（docs/151）
   const STAGE6 = {
     n: 6, id: 'ishidan', title: '影追いの石段', ready: false,   // 景色と光が統括の合格まで作りかけ（遊ぶ順に出さない。?stage=6・?ready=all で入れる）
     wind: { start: 0.3, perSet: 0.03, boss: 0.65 },   // S1 の終わり（ボスの後 1）と S2 の始め（0）の間の町の山の手：坂を吹き下ろす風
@@ -189,7 +192,8 @@
       { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.5 },
       { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.6 },
       { k: 'flat', len: 150, fight: 9 }, { k: 'slope', len: 40, g: -0.08 },                                       // 踊り場の見晴らし → 最後の坂
-      { k: 'slope', len: 280, g: -0.03, fight: 10 }, { k: 'flat', len: 600 } ] },                                  // ボス：大石段の下の広場へ
+      ...(S6BOSS0 ? [{ k: 'slope', len: 280, g: -0.03, fight: 10 }] : [{ k: 'slope', len: 90, g: -0.03, fight: 10 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -4.8, run: 7.2, gate: 'boss2' }, { k: 'slope', len: 220, g: -0.03, fight: 10 }]),   // 主：第一形の緩い下り → 門の段（第二形で開く。主が先に跳び、主人公が追って跳ぶ。docs/151）→ 第二形の下り
+      { k: 'flat', len: 600 } ], gateHold: { pre: 14, lead: 26 } },                                  // ボス：大石段の下の広場へ
     // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。体は T（定速会の体）で書く（EA は体の役が合う時だけ role を読む。EB の得物が来るまでの仮）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
     //   b・look は今の敵（難度は合わせ済み）。EA・EB の型の表が来たら role から引いて差し替える
     sets: [
@@ -205,7 +209,11 @@
       { foes: [T({ tempo: 1.0, pause: [0.4, 0.62], dmg: 1.97, parry: 0.14 }, 'front', { side: 1, look: 'benigara', role: 'miya:musha' })] },                        // 10 踊り場（平ら、解放）
     ],
     bossRest: 4,
-    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'deshi', role: 'miya:kashira', ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.24, brk: 1.35, dmg: 2.12, phases: 2, away: 0.4, read: 0.4, counter: 0.24 } },   // 宮守の頭（仮）：体は T（定速会の体。EA は体の役が合う時だけ role を読む）。阿吽は S5 に残す（EA docs/139 §6）。型と得物は EA・EB の頭の設計で差し替える   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
+    boss: S6BOSS0 ? { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'deshi', ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.24, brk: 1.35, dmg: 2.12, phases: 2, away: 0.4, read: 0.4, counter: 0.24 } }   /* ?s6boss=0：前の仮のボス */
+      : { b: 'naginata', mood: 'boss', arrive: 'pass', look: 'kashira', role: 'miya:kashira', kata: ['n_hasso', 'n_mawashi', 'n_ishi', 'n_mawa2'],
+        mod: { type: 'glint', phase: 1, lead: 0.55 },   // 第一形＝夕日を返す刃（docs/151）：構えの長さは揺らす（溜め・遅らせ）が、刃が西日を返す閃きは打ちの 0.55 秒前に必ず来る＝構えは嘘をつき、光は嘘をつかない
+        mod2: Q.get('s6p2') === '0' ? null : { type: 'drop2', land: 1.4, lead: 24 },   /* ?s6p2=0：第二形の落ちる仕掛けを切る（確かめ用） */   // 第二形＝段の下へ落ちて待つ（docs/137 §3.6）：主は段の下へ跳び、主人公が縁で跳んで追う。着地から 1.4 秒は打たない。いつも主人公が上
+        ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.21, brk: 1.0, dmg: 1.95, phases: 2, away: 0.4, read: 0.4, counter: 0.2 } },   // 難しさ（docs/151 §4）：S1 の主と S2 の主の間へ（薙刀の体は定速会の体より手が長く速い＝被害・構えの間・弾き返しを下げた）。宮守の頭（docs/151、kumi.js の kashira）。旧：宮守の頭（仮）：体は T（定速会の体。EA は体の役が合う時だけ role を読む）。阿吽は S5 に残す（EA docs/139 §6）。型と得物は EA・EB の頭の設計で差し替える   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
   };
   // 坂の決まり：下りの帯（勾配 < 0）の組だけ、打ちと打ちの間を 0.85 倍（予兆の長さは変えない）
   if (Q.get('slope') !== '0') { const segs = STAGE6.terrain.segs, gOf = (k) => { const sg = segs.find((x) => x.fight === k); return sg ? sg.g || 0 : 0; };

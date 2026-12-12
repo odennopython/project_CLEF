@@ -68,6 +68,23 @@ export function makePresent(o) {
     const a = S.action; if (a && ((!a.resolved && S.gt >= a.T - a.S - 0.04) || (a.resolved && S.gt < a.T + a.F))) return false;
     return S.dirPE().d > 1.7; }
   PR.mod = MD;
+  // 夕日を返す刃（S6 の主の第一形、docs/151）：combat の mod:glint（打ちの 0.55 秒前）で、刃に沿って元から先へ走る夕日の色の丸い照り返し（0.32 秒、最大 0.72m。直線の光芒は使わない）。
+  //   ふつうの予兆の閃き（打ちの 175ms 前、chars.js の glint）より早く・大きく・暖かい。第二形（段の下へ落ちる）で羽織の層を脱ぐ（kumi.js の outer）
+  const GL = { t0: -9, mesh: null };
+  R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) GL.t0 = S.rt; });
+  R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
+  // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
+  const DL = { on: false, M: null }, DLOFF = R.query && R.query.get('s6look') === '0';
+  if (R.bus) R.bus.on('terrain:land', () => { if (DL.on) { DL.on = false; if (cam.dropEnd) cam.dropEnd(); } });
+  function dropTick(S, e) { const M = S && S.M; if (!M || M.type !== 'drop2' || DLOFF || !TRN || !cam.dropLook) { DL.M = null; return; } if (DL.M === M) return;
+    if (M.st !== 'wait' || !e) return; const G = TRN.gateZ && TRN.gateZ('boss2'); if (!G) return; const gd = (TRN.rideZ - S.p.z) - G.z, v = R.roll && isFinite(R.roll.v) ? R.roll.v : 8;
+    if (gd > 0 && gd < v * 0.7 + 0.2) { DL.M = M; DL.on = true; cam.dropLook({ a: 0.7, b: 1.2, edge: () => { const g = TRN.gateZ('boss2'); return g ? TRN.rideZ - g.z : null; }, side: S.p.x > 0 ? -1 : 1, tgt: () => (e.root.visible ? e.root.position : null) }); } }
+  const glintMesh = () => { if (GL.mesh) return GL.mesh; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');   // 丸い柔らかな光（直線の光芒は使わない＝オーナーの「人工的な直線は不可」）
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,228,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,176,100,0.32)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const m = GL.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); m.visible = false; m.renderOrder = 20; m.name = 'glint6'; ride.add(m); return m; };
+  function glintTick(S, e) { const u = (S.rt - GL.t0) / 0.32; if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
+    const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); e.grip(q); const w = 0.35 + 0.7 * (u * u * (3 - 2 * u)); q.lerp(p, Math.min(1.04, w));   // 照り返しが刃の元から先へ走る（0.32 秒）
+    m.position.copy(ride.worldToLocal(q)); const k = Math.sin(Math.PI * u); m.scale.setScalar(0.14 + 0.24 * k); m.material.opacity = Math.min(1, 1.3 * k); m.visible = true; }   /* 最大 0.38m（隠れ率の上限 0.12。2m では人物の 21〜31%、0.72m でも 20% を覆った） */
 
   // ── 人物の置き方（毎コマ）──
   function place(who, st, x, z, yaw, mirrored, dtG, idle, slide, S) {
@@ -247,10 +264,11 @@ export function makePresent(o) {
       //   revive：倒れかけの姿（斬られて背が弧になる k_cut_*）で 0.3 倍に止まり、色が抜ける。受けの火花（×の光・金の火花）は使わない。
       //   reviveRise：足元に地に沿う白青の円が 2 重に広がり（RVR）、刃に光が走り（swords.suji）、体の縁が灯る。頭上の体力のバーは combat.js が空から満たす。
       //   reviveUp：板の上の構えへ戻り、白い板の軌跡を引いて走る
-      case 'revive': { hplay('k_struck', { dur: 0.24 }); if (hero.setExpression) hero.setExpression('hurt'); if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8);
+      case 'revive': { if (ev.wait) hplay('k_cut_' + hitOf(S).anim, { dur: 0.1 }); else hplay('k_struck', { dur: 0.24 });   // 待つ流れ：負けと同じ「斬られて背が一本の弧」の決めで止まる（板からは落ちない） if (hero.setExpression) hero.setExpression('hurt'); if (!ev.wait) { if (FE.sat) FE.sat(0.75, 700, 500); if (FE.flowDip) FE.flowDip(0.25, 1.0, 0.8); }   // ev.wait（RV の待つ流れ）：沈みと流れは revive.js
         cam.shakeBy(0.05); if (R.home && R.home.haptic) R.home.haptic('heavy'); break; }
       case 'reviveRise': { const hp = local(P.x, 0.02, P.z), c = hero.chest(V());
-        rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); hero.rimT = 1; PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
+        const rvN = !!(R.revive && R.revive.st && R.revive.st.ph);   // RV の待つ流れ：足元の輪と刃文の光は revive.js の案の画に任せる
+        if (!rvN) { rvRing(hp, 0); rvRing(hp, 0.16); if (R.swords && R.swords.suji) R.swords.suji(0); } else hplay('ready', { dur: 0.18 }); hero.rimT = 1;   // 待つ流れ：斬れた瞬間に弧の姿から構えへ起きる PR.tierUpT = Math.max(PR.tierUpT || 0, 1.1); if (hero.setExpression) hero.setExpression('');
         fx.lightAt(c, RVC, 0.7, 0.8); fx.motes(local(P.x, 0.3, P.z), 16, COL.white, 0.6); FE.rays(0.4, 0); cam.fovPunch(2.5);
         if (R.audio && R.audio.sfx) { try { R.audio.sfx('glint', { gain: 1.3 }); setTimeout(() => { try { R.audio.sfx('tier_up', { gain: 1.0 }); } catch (er) { /* */ } }, 200); } catch (er) { /* 無音でも進む */ } }
         if (R.home && R.home.haptic) R.home.haptic('medium'); break; }
@@ -605,6 +623,10 @@ export function makePresent(o) {
   R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ
   R.bus.on('enemy:wstep', (d) => { const S = Cm.sim(); if (!S || !S.G) return; const w = S.G.mem.find((m) => m.ei === d.ei); if (w && !cam.cine) wsfx('dodge', w.x, w.z, { gain: 0.5, rate: 0.8, lp: 1500 }); });
   R.bus.on('enemy:feint', (d) => { const S = Cm.sim(), st = MOB.st[d.ei], c = charOf(d.ei); if (!S || !st || !c) return; st.feint = S.gt; c.play('ready', { dur: 0.4 }); });
+  // 修練の木人が起き直った（combat.js の dojoReset、docs/147 §2）：同じ相手が起きるので、倒れの体（PR.kill）を捨てて模擬の位置へ置き直し、主人公の残心を解いて構え、画を切る。
+  //   前は PR.kill が残り、木人の絵は倒れた所で流れ去ったまま・主人公は見えない模擬の木人（カメラ側）へ向いて前を向いた
+  R.bus.on('dojo:reset', () => { const e = getEnemy(); PR.kill = null; PR.flip = null; PR.trick = null; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.vw = 0; PR.av = 1;
+    if (e) { if (e.revive) e.revive(); if (e.cloth) e.cloth.group.visible = true; e.rimT = 0; e.play('ready', { snap: true }); } hero.play('ready'); FE.quiet(0); cam.cine = null; cam.closeQ = null; cam.vistaQ = null; cam.win = 0; cam.fw = 0; cam.roadSg = 1; cam.sideSg = 0; cam.fS = null; cam.cut(); });   // 一閃の残心の画・勝った後の引きの画（流れの先から主人公を前から撮る。cam.js の C.win は 1 秒に 0.9 でしか戻らない）も解く   // 道の向きは前（木人は道の先に立て直す＝dojo.js）。0 にすると、まだ倒れの所にある木人の絵から後ろ向きを選び、カメラが木人の側に残った
   R.bus.on('enemy:group', () => { MOB.seen.forEach((c) => { if (!c.disposed && c !== getEnemy()) { c.root.visible = false; if (c.stand) c.stand(false); } }); MOB.seen.clear(); for (const k of Object.keys(MOB.st)) delete MOB.st[k]; });
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
   const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride, fx });
@@ -635,13 +657,14 @@ export function makePresent(o) {
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     waiterTick(S, e, rdt); mobView(); mobTick(S, e, dtG, rdt);
-    projTick(S); ARM.tick(S, e, rdt);
+    projTick(S); glintTick(S, e); dropTick(S, e); ARM.tick(S, e, rdt);
     if (e) lateWatch(S, e);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
     if (PR.grindT > 0 && e) { PR.grindT -= rdt * Math.max(0.2, S.scale); const b = hero.board.getWorldPosition(V()); fx.kaze(b, 3, 2.4, COL.white, COL.hot); fx.lightAt(b, COL.hot, 0.25, 0.08, 1); }
-    hero.holdMul = 1; hero.update(PR.down && PR.down.st >= 2 ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.e === e && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    const rvW = !!(R.revive && R.revive.st && (R.revive.st.ph === 'fall' || R.revive.st.ph === 'wait'));   // 命 ＋1 の待ち：止まった世界の中で、主人公の姿だけ実時間で膝を落とす（RV）
+    hero.holdMul = 1; hero.update((PR.down && PR.down.st >= 2) || rvW ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update((PR.kill && PR.kill.e === e && PR.kill.st >= 1) || rvW ? Math.max(dtG, rdt * 0.999) : dtG); }   // 命 ＋1 の待ち：相手の姿も実時間で構え直しへなじませる（得物を引いた形で止まる）   // 倒れは実時間で進める
     if (corpse && !corpse.disposed && corpse.root.visible) corpse.update(rdt);
     if (PR.after.length) { const q = PR.after.splice(0); for (const f of q) f(); }   // 姿勢を解いた後に出す光（弾き・受けの接点）
     if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）

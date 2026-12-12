@@ -77,7 +77,7 @@
   const press = (el, fn, o = {}) => { el.classList.add('press');
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.disabled) return; el.classList.add('down'); });
     const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; snd(o.snd || 'ui_ok'); if (R.home && R.home.haptic) R.home.haptic(o.h); fn(e); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (R.home && R.home.tapOk && !R.home.tapOk(el, e)) return;   /* 二重の触れの守り（home.js の tapOk、docs/154 Q7） */ snd(o.snd || 'ui_ok'); if (R.home && R.home.haptic) R.home.haptic(o.h); fn(e); });
     return el; };
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
   const host = () => document.getElementById('ui');
