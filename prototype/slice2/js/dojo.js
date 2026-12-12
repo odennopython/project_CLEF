@@ -269,6 +269,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   //   風乗り（docs/147 §3.3）：弾いた後ののけぞりの間に、木人を 7m まで退かせる（前は 5m まで一気に滑らせた＝遠いと読めず、跳び斬りと同じに見えた）。秒速 7m で目に見えて離れていく
   const KZ_FAR = 7.0; let kzGt = -1;
   function rules(S) { S.p.P = 0; if (S.dev) S.dev.god = true;
+    if (['stalk', 'approach', 'attack'].includes(S.mode) && !S.e.tw && !S.e.path && S.e.z > S.p.z) { const lim = 1.0, tx = Math.max(S.p.x - lim, Math.min(S.p.x + lim, S.e.x)); S.e.x += (tx - S.e.x) * 0.08; }   // 木人は主人公の正面から横へ 1m より外れない（構え合いの横の回り込みで主人公が横を向いた。docs/154 O1 の残り）
     if (T.id === 'issen' && !['broken', 'falling', 'victory', 'defeat', 'arrive', 'intro'].includes(S.mode) && S.e.B < 90) S.e.B = 90;
     if (S.E && D.away0 == null) D.away0 = S.E.away || 0;
     if (T.id === 'kazenori' && S.E) { S.E.away = 0;   // 退かせない（AI の退く→近づく→打つの間が長い。遠さは下で作る）
