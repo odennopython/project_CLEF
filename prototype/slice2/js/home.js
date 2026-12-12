@@ -204,7 +204,7 @@
   let startCb = null;
   const startHere = (cp, ro) => { if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (e) { /* */ } R.speedMul = 1;
     if (R.run) { if (ro && ro.run) R.run.resume(ro.run); else R.run.clear('new'); }   // 途中で出た挑戦の続き（js/run.js、docs/159）。それ以外の始め＝新しい挑戦なので、残っていた続きは消す
-    const fi = cp ? fightOfSet(cp) : 0, cb = startCb; startCb = null; homeN = null;
+    const fi = ro && ro.run ? ro.run.ei0 | 0 : cp ? fightOfSet(cp) : 0, cb = startCb;   // 途中で出た挑戦は、出た戦い（または次の戦い）から startCb = null; homeN = null;
     if (!fi && H._prep0) { H._prep0 = false; const S = SG(); if (S && typeof S.prepare === 'function') { S.prepare(0, () => { if (cb && cb.onStart) cb.onStart(); }); return; } }   // 読み直さずに戻ったホームから：最初の組の相手へ置き換えてから（写しを溶かす）
     H._prep0 = false;
     if (!fi) { if (cb && cb.onStart) cb.onStart(); return; }

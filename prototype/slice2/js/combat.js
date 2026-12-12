@@ -703,6 +703,8 @@ function makeSim(o) {
     S.guardUntil = S.gt + 1.0; setMode('retreat', 1.1); slow(0, RV2.touch + REV.fill + 0.3, 0.3); emit('rvTouch', { auto: !!auto, wait: +(S.rt - v.w0).toFixed(2) }); return true; };
   if (RV2) RV2.touch = 0.2;   // 触れてから起きる（reviveRise）まで。案 1 の「斬れる」瞬間（revive.js の 0.18 秒）に起きて、カメラも遊びの画へ戻る
   S.rvTouch = rvTouch;
+  // 途中で出た戦いの続き（js/run.js、docs/159）：ボスの第何形かを戻す。形の替わり（'phase'＝見た目・景の仕掛け）は戻す形の数だけ出す。体幹・体力は run.js が直に戻す
+  S.runPhase = (n) => { while (S.phase < Math.min(n | 0, S.E.phases || 1)) { S.phase++; emit('phase'); } modBegin(); };
   const reviveTick = () => { const v = S.rv; if (!v) return; const u = S.rt - v.t0, lo = Math.round(100 * (1 - LIFE_FILL));
     if (v.wait) { if (!v.waitEv && u >= RV2.fall) { v.waitEv = true; emit('rvWait'); } if (u >= RV2.fall + RV2.auto) rvTouch(true); return; }
     if (!v.rise && u >= REV.rise) { v.rise = true; emit('reviveRise'); }
