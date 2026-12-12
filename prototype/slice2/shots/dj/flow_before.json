@@ -1,0 +1,73 @@
+{
+ "tag": "before",
+ "rows": [
+  {
+   "lb": "home",
+   "sec": 0.1,
+   "reload": true
+  },
+  {
+   "lb": "list",
+   "sec": 0.26,
+   "reload": false
+  },
+  {
+   "lb": "dojo(try)",
+   "sec": 43.36,
+   "reload": true
+  },
+  {
+   "lb": "back→list",
+   "sec": 9.11,
+   "reload": true
+  },
+  {
+   "lb": "swap(kazenori)",
+   "sec": 46.92,
+   "reload": true
+  },
+  {
+   "lb": "back→list2",
+   "sec": 8.41,
+   "reload": true
+  },
+  {
+   "lb": "list→home",
+   "sec": 0.27,
+   "reload": false
+  }
+ ],
+ "shellLog": [
+  {
+   "ready": 39.95
+  },
+  {
+   "swapped": 41.79
+  },
+  {
+   "ready": 44.01
+  },
+  {
+   "swapped": 45.79
+  }
+ ],
+ "labels": [
+  "home",
+  "dojo(try)…",
+  "dojo(try)…",
+  "dojo(try)…",
+  "dojo(try)…",
+  "dojo(try)",
+  "back→list…",
+  "back→list…",
+  "swap(kazenori)…",
+  "swap(kazenori)…",
+  "swap(kazenori)…",
+  "swap(kazenori)…",
+  "swap(kazenori)…",
+  "back→list2…",
+  "back→list2…",
+  "list→home"
+ ],
+ "errs": []
+}
