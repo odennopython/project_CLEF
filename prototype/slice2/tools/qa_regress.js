@@ -59,6 +59,30 @@ const CHECKS = {
     for (let i = 0; i < 80; i++) { await Q.tick(p, 30, false); const c = await p.evaluate(() => { const L = window.__slice, c = L.camera.position, hp = L.hero.root.getWorldPosition(new L.THREE.Vector3()), S = L.R.combat.sim(); return { d: c.distanceTo(hp), y: c.y, gap: S ? Math.hypot(S.e.x - S.p.x, S.e.z - S.p.z) : 0 }; });
       if (!isFinite(c.d) || !isFinite(c.y)) { worst = { d: 1e9, y: 1e9 }; at = i; break; } if (c.d > worst.d) worst.d = c.d; if (Math.abs(c.y) > worst.y) worst.y = Math.abs(c.y); if (!at && (c.d > 40 || Math.abs(c.y) > 30)) { at = { i, gapM: +c.gap.toFixed(1) }; await Q.shot(p, path.dirname(OUT), 'regress_Q1b'); break; } }
     await p.context().close(); return { pass: worst.d <= 40 && worst.y <= 30, v: { camHeroMaxM: +worst.d.toFixed(1), camYMaxM: +worst.y.toFixed(1), at }, need: 'カメラと主人公の間 ≤ 40 m・|y| ≤ 30 m（40 秒）' }; },
+  // U1 統括（2 巡目）：DJ がホーム・鍛冶の釦に二重の触れの守り（触れの始まりが同じ釦でない click は捨てる、home.js・forge.js の press）を入れた。人の 1 回の触れで、どの釦も 1 回で効くか。
+  //   測り：指で 1 回触れ、0.9 秒のうちに画面の種類（R.home.kind）か、見える釦の並びか、鳴った音が変わったか。変わらなければ「効かない触れ」。
+  //   もう 1 つ：指を置いている間にホームが描き直された時（玉鋼が増えた知らせ meta:tama）、離した触れが効くか（tapDuringRefresh）。効かない触れ 0 なら PASS
+  U1_one_tap: async (b) => { const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 1500); const dead = [], log = [];
+    const sig = () => p.evaluate(() => ({ k: window.RIDE.home.kind(), b: [...document.querySelectorAll('button')].filter((x) => { const q = x.getBoundingClientRect(); return q.height > 0 && getComputedStyle(x).visibility !== 'hidden'; }).map((x) => x.textContent.trim().slice(0, 8)).join('|'), n: window.__qa ? window.__qa.sfx.length : 0 }));
+    const one = async (label, sel, text) => { const a = await sig(); const t = await Q.tapSel(r, sel, text, { must: false }); if (t.miss) { log.push(label + ':無い'); dead.push(label + '（釦が無い＝道が切れた）'); return false; } let ok = false; for (let i = 0; i < 6 && !ok; i++) { await Q.wait(p, 150); const c = await sig(); ok = c.k !== a.k || c.b !== a.b || c.n > a.n; } log.push(label + (ok ? '' : ':効かない')); if (!ok) dead.push(label); await Q.wait(p, 700); return ok; };
+    await one('設定', '.kz-home button', '設定'); await one('設定を閉じる', 'button', ['閉じる']);
+    await one('主人公', '.kz-home button', '主人公'); await one('主人公の戻る', 'button', '戻る');
+    await one('ステージ', '.kz-home .ent', 'ステージ'); await one('地図の戻る', 'button', '戻る');
+    await one('技', '.kz-home .ent', ['技', '修練']); await one('技の戻る', 'button', '戻る');
+    await one('鍛冶場', '.kz-home .ent', '鍛冶場'); await one('提供割合', 'button', '提供割合'); await one('割合を閉じる', 'button', ['閉じる', '戻る']);
+    await one('1回打つ', '.kz button.hit', ['1回打つ', '一振り打つ']);
+    for (let i = 0; i < 40; i++) { if (await p.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'もう1回' && b.getBoundingClientRect().height > 0))) break; await Q.tap(r, 195, 420, 30); await Q.wait(p, 400); } await Q.wait(p, 600);
+    await one('結果のもう1回', 'button', 'もう1回');
+    for (let i = 0; i < 40; i++) { if (await p.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'もう1回' && b.getBoundingClientRect().height > 0))) break; await Q.tap(r, 195, 420, 30); await Q.wait(p, 400); } await Q.wait(p, 600);
+    await one('結果の戻る', 'button', '戻る'); await one('鍛冶場の戻る', 'button', '戻る');
+    await one('玉鋼', '.kz-home button.tama', null); await one('テスト購入', '.kz button', 'テスト購入する'); await one('店の戻る', 'button', '戻る');
+    // 指を置いている間にホームが描き直される
+    const t = await p.evaluate(() => { const e = [...document.querySelectorAll('.kz-home .ent')].find((x) => x.textContent.trim() === '鍛冶場'); const q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
+    const k0 = await p.evaluate(() => window.RIDE.home.kind()); await r.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: t.x, y: t.y, id: 1 }] }); await (p.shellPage || p).waitForTimeout(60);
+    await p.evaluate(() => { const M = window.RIDE.meta; M.add('tama', 1, 'qa'); }); await (p.shellPage || p).waitForTimeout(60); await r.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await Q.wait(p, 900);
+    const refreshOk = await p.evaluate(() => [...document.querySelectorAll('button')].some((b) => /1回打つ|一振り打つ/.test(b.textContent) && b.getBoundingClientRect().height > 0));
+    if (!refreshOk) dead.push('描き直しの間の触れ（鍛冶場）');
+    await p.context().close(); return { pass: dead.length === 0, v: { dead, tapDuringRefresh: refreshOk, log }, need: '効かない触れ 0' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
