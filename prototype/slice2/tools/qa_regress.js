@@ -51,6 +51,14 @@ const CHECKS = {
   Q1_occ_unbounded: async (b) => { const r = await Q.openQA(b, 'stage=1&autostart&seed=7&q=low', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await Q.tick(p, 120, false);
     const v = await p.evaluate(() => { const O = window.__slice.cam.occ; if (!O || !O.seg) return { none: 1 }; if (!O.ok && O.build) O.build(window.__slice.world); const t = (L) => { const t0 = performance.now(); O.seg(0, 900, 0, 0, 900, L, 0, 0.5); return +(performance.now() - t0).toFixed(1); }; t(10); return { ok: O.ok, ms1k: t(1e3), ms10Mm: t(1e7) }; });   // 街の上 900 m（何にも当たらない＝最後まで回る）
     await p.context().close(); return { pass: !v.none && v.ms10Mm < 100 && v.ms10Mm < Math.max(1, v.ms1k) * 10, v, need: '1 万 km の線分が 100 ms 未満・1 km の 10 倍未満' }; },
+  // Q1b QA（2 巡目）：被害は普通の値のまま、指を下へ引いたまま（後ろへ滑り続ける＝bot runner）にすると、主人公と相手の間が約 75 m の所でカメラが跳んで発散する（S2・種 11 で y −62 → −386）。
+  //   測り：?stage=2&seed=11、bot human で 600 コマの後 runner で 40 秒。0.5 秒ごとのカメラと主人公の間と |カメラの y|。間 ≤ 40 m かつ |y| ≤ 30 なら PASS（CM が直す）
+  Q1b_cam_runaway: async (b) => { const r = await Q.openQA(b, 'stage=2&autostart&seed=11&q=low', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600);
+    await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); await Q.tick(p, 600, false); await p.evaluate(() => window.RIDE.combat.bot(true, 'runner'));
+    let worst = { d: 0, y: 0 }, at = null;
+    for (let i = 0; i < 80; i++) { await Q.tick(p, 30, false); const c = await p.evaluate(() => { const L = window.__slice, c = L.camera.position, hp = L.hero.root.getWorldPosition(new L.THREE.Vector3()), S = L.R.combat.sim(); return { d: c.distanceTo(hp), y: c.y, gap: S ? Math.hypot(S.e.x - S.p.x, S.e.z - S.p.z) : 0 }; });
+      if (!isFinite(c.d) || !isFinite(c.y)) { worst = { d: 1e9, y: 1e9 }; at = i; break; } if (c.d > worst.d) worst.d = c.d; if (Math.abs(c.y) > worst.y) worst.y = Math.abs(c.y); if (!at && (c.d > 40 || Math.abs(c.y) > 30)) { at = { i, gapM: +c.gap.toFixed(1) }; await Q.shot(p, path.dirname(OUT), 'regress_Q1b'); break; } }
+    await p.context().close(); return { pass: worst.d <= 40 && worst.y <= 30, v: { camHeroMaxM: +worst.d.toFixed(1), camYMaxM: +worst.y.toFixed(1), at }, need: 'カメラと主人公の間 ≤ 40 m・|y| ≤ 30 m（40 秒）' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   Q4_map_head: async (b) => {   // 帯（S3・S4）を選んでから送る
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); await Q.tapSel(r, '.kz-home .ent', 'ステージ'); await Q.wait(p, 1200);
@@ -60,6 +68,26 @@ const CHECKS = {
         for (const n of document.querySelectorAll('.kz-map .bd .nm .t')) { const a = n.getBoundingClientRect(); if (a.width && a.left < H.right && a.right > H.left && a.top < H.bottom && a.bottom > H.top) hit.push(n.textContent + '@' + y); } }
       return { n: hit.length, hit: [...new Set(hit)].slice(0, 6) }; });
     await p.context().close(); return { pass: !v.none && v.n === 0, v, need: '見えている見出しと地名の重なり 0' }; },
+  // K1 統括（2026-12-12）：遊びの中の風乗りの合図（金の筋、js/kazecue.js）は、予兆の光（着弾 175 ms 前の刃の閃き、fx.js）より暗いこと（docs/68 T10：予兆の光が画で一番明るい）。
+  //   測り：同じステージ・同じ遊びの中で、(a) 閃きの出たコマを、閃きあり／なし（OFF.tell）で時を進めずに 4 度描き、出し消しに揃って変わる画素の輝度（tools/qa_lum.py）、(b) 合図の出たコマを、合図あり／なし（材の visible）で同じく。
+  //   合図（相手がのけぞって遠い間）と閃き（相手が打つ直前）は同じコマに重ならないので、数秒違いの 2 コマで比べる。合図の 99% 点 < 閃きの 99% 点 なら PASS（tools/qa_lum.py）
+  K1_kazecue_dim: async (b) => { const dir = path.dirname(OUT), py = path.join(__dirname, 'qa_lum.py'), { execFileSync } = require('child_process'); fs.mkdirSync(dir, { recursive: true });
+    let pass = true; const v = {};
+    for (const st of (process.env.QA_K1_STAGES || '1,4').split(',')) {   // 昼（S1）と夜（S4）
+    const r = await Q.openQA(b, 'stage=' + st + '&autostart&bot=human&seed=7&q=high&skills=all&noteach', {}); const p = r.p, pg = p.shellPage || p; await Q.wait(p, 600);
+    const pair = async (tag, on, off) => { const fs4 = []; for (let k = 0; k < 4; k++) { await p.evaluate(k % 2 ? off : on); await p.evaluate(() => window.__slice.tick(0, true)); const f = path.join(dir, 'k1_s' + st + '_' + tag + '_' + k + '.png'); await pg.screenshot({ path: f }); fs4.push(f); } await p.evaluate(on);   // 同じコマ（時を進めない）を 出す・消す・出す・消す
+      return JSON.parse(execFileSync('python3', [py, ...fs4]).toString()); };
+    // (a) 閃き：相手の技の着弾 0.03〜0.12 秒前のコマ
+    let gl = null; for (let tries = 0; tries < 12 && !(gl && gl.n > 30); tries++) { const ok = await p.evaluate(() => { const L = window.__slice, C = L.R.combat; for (let f = 0; f < 60 * 30; f++) { L.tick(1 / 60, false); const S = C.sim(), a = S && S.action; if (a && !a.resolved && a.T - S.gt > 0.03 && a.T - S.gt < 0.12) return true; } return false; }); if (!ok) break;
+      gl = await pair('glint', () => { window.__slice.OFF.tell = false; }, () => { window.__slice.OFF.tell = true; }); await p.evaluate(() => { window.__slice.OFF.tell = false; }); await Q.tick(p, 20, false); }
+    // (b) 合図：最初に弾いた後、bot を外し、のけぞりの間に相手を 6.5 m 先へ置く（tools/kc_shots.js と同じ作り）。合図が 9 コマ続いた所
+    const found = await p.evaluate(() => { const L = window.__slice, C = L.R.combat; let on = 0; for (let f = 0; f < 60 * 160; f++) { L.tick(1 / 60, false); const S = C.sim(); if (S && S.mode === 'staggered' && S.counterUntil > S.gt) { if (C.live) C.live.bot = null; const d = S.dirPE(); if (d.d < 6.0 && !S.pa) { S.e.x = S.p.x + d.x * 6.5; S.e.z = S.p.z + d.z * 6.5; } S.counterUntil = Math.max(S.counterUntil, S.gt + 0.2); S.modeUntil = Math.max(S.modeUntil, S.gt + 0.2); }
+      const K = L.kazeCue; if (K && K.stat.on) { if (++on >= 9) return true; } else on = 0; } return false; });
+    let cue = null; if (found) cue = await pair('cue', () => { const m = window.__slice.scene.getObjectByName('kazeCue'); if (m) m.material.visible = true; }, () => { const m = window.__slice.scene.getObjectByName('kazeCue'); if (m) m.material.visible = false; });
+    await p.context().close();
+    const ok = !!(gl && gl.n > 30 && cue && cue.n > 30 && cue.p99 < gl.p99); if (!ok) pass = false; v['S' + st] = { glint: gl, cue, ok };
+    }
+    return { pass, v, need: '合図の輝度の 99% 点 < 予兆の閃きの 99% 点（S1・S4。画：shots/qa/k1_s<n>_*.png）' }; },
 };
 (async () => {
   const b = await Q.launch(), rows = [];
