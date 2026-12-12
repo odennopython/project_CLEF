@@ -81,6 +81,11 @@ export const TYPES = {
     parts: [['dou', { col: 0xe6dfd0, eri: 0x4b5240 }], ['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'open' }], ['topknot', { col: 0x1c1a1e, tie: 0xece6d6 }], ['hakama', { col: 0x4b5240, himo: 0xece6d6 }], ['sodeBox', { col: 0xece6d6, w0: 0.07, w1: 0.15, len: 1.75, cuff: 0x4b5240, open: 1 }]] },
   un: { name: '吽', fac: '宮守', rank: '頭', role: ['nito', 'mufu'], kumi: 'k_un', build: [0.92, 1.1, 0.92],
     parts: [['mask', { col: 0xd8cfb8, line: 0x5a4a3a, mouth: 'closed' }], ['eboshi', { col: 0x1c1a1e, h: 0.3 }], ['hakama', { col: 0x3e4424, himo: 0xb89b5e }]] },
+  // ── S6 の主「宮守の頭」（docs/151。石段の社の衆の長）：縦に高い頭（墨の立烏帽子：上へ細り前へ折れる）＋四角く広い裾（苔の大袖・広い袴・胡粉の大きな袖）。顔は胡粉の半面（面が宮守の印）。
+  //   得物は薙刀（体の役 naginata＝EB の薙刀の動きと得物）。第二形で羽織の層（outer：大きな袖）を脱ぎ、身軽になって段の下へ落ちる
+  kashira: { name: '宮守の頭', fac: '宮守', rank: '主', role: ['naginata', 'teisoku'], kumi: 'k_kashira', build: [1.16, 1.14, 1.1], hair: [[0.02, 0.02, 0.025], [0.15, 0.14, 0.15]],
+    parts: [['dou', { col: 0xece6d6, eri: 0x2a2830, bust: 1 }], ['tateEboshi', { col: 0x1e1c24, hi: 0x55505f, h: 0.5, cord: 0xece6d6 }], ['halfMask', { col: 0xe2d9c2, hi: 0.03 }], ['osode', { col: 0x4a5228, lace: 0xece6d6 }],
+      ['hakama', { col: 0x3e4424, himo: 0xece6d6, seg: 16 }], ['sodeBox', { col: 0xd6ceb8, w0: 0.07, w1: 0.145, len: 1.8, cuff: 0x4a5228, open: 1, outer: 1 }]] },
   // ── 影（色を抜かれた：主人公の暗部の明るさまで沈める）──
   nukegara: { name: '抜け殻', fac: '影', rank: '下', role: 'mufu', kumi: 'k_nukegara', build: [0.9, 1.05, 0.9], skin: [0.62, 0.62, 0.68],
     parts: [['faceCloth', { col: 0x3c3f4a }]] },
@@ -289,6 +294,23 @@ const PARTS = {
       for (let j = 0; j < 14; j++) { const th = j / 14 * Math.PI * 2; ring.push(V(HC.x + Math.cos(th) * w, y + (Math.sin(th) > 0 ? -0.01 * s * t : 0), zc + Math.sin(th) * d)); } rings.push(ring); }
     const top = rings[N], cap = top.map((p) => p.clone().lerp(top.reduce((a, q) => a.add(q), V()).multiplyScalar(1 / top.length), 0.92)); rings.push(cap);
     push(loft(rings), o.col, 'head');
+  },
+  // 立烏帽子（S6 の主、docs/151 §8）：上へ細り、横は薄く（前後に深い）、頂は前へ傾いて折れる。漆の黒の照りは頂へ向かう明るい帯で（箱に見えない）
+  tateEboshi({ R, s, hd, push }, o) {
+    const { HC } = hd, h = (o.h || 0.42) * s, base = HC.y + 0.04 * s, r0 = hd.radAt(base + 0.02 * s) + 0.012 * s, N = 12, rings = [], P = [], C = [], I = [], M = 16;
+    const c0 = new THREE.Color(o.col), c1 = new THREE.Color(o.hi || 0x4a4652), FT = 0.68, yP = base + FT * h, zP = HC.z + r0 * 1.0;
+    for (let i = 0; i <= N; i++) { const t = i / N, w = lerp(r0 * 0.97, r0 * 0.3, Math.pow(t, 0.8)), zf = HC.z + r0 * (1.0 + 0.06 * t), zb = HC.z - r0 * 1.04 + r0 * 1.45 * sm(0.12, 1, t), zc = (zf + zb) / 2, d = (zf - zb) / 2;   // 横から：前の縁は立ち、後ろの縁が前へ寄る（台形ではなく斜めの帆）。前から：上ほど細い
+      const fa = t > FT ? 1.25 * Math.pow((t - FT) / (1 - FT), 1.2) : 0, ca = Math.cos(fa), sa = Math.sin(fa);   // 頂の 3 割：前の縁を軸に前へ折れて下を向く
+      for (let j = 0; j < M; j++) { const th = j / M * Math.PI * 2, front = Math.sin(th), cr = Math.abs(Math.cos(th)) < 0.2 && front > 0 && t > 0.1 && t < FT + 0.05;   // cr：前の真ん中の縦の窪み（まねき）
+        let x = HC.x + Math.cos(th) * w, y = base + t * h, z = zc + front * d - (cr ? 0.012 * s : 0);
+        if (fa) { const dy = y - yP, dz = z - zP; y = yP + dy * ca - dz * sa; z = zP + dy * sa + dz * ca; }
+        P.push(x, y, z); const k = cr ? 0.0 : Math.min(1, 0.18 + 0.6 * t * Math.max(0, front) * (1 - 0.6 * Math.abs(Math.cos(th))) + 0.1 * Math.sin(t * 31 + th * 2));   // 照り：前の上ほど明るい漆。細かな横の皺（さび）で布の張りを読ませる
+        c0.clone().lerp(c1, Math.max(0, k)).toArray(C, C.length); } }
+    const top = N * M; let cx = 0, cy = 0, cz = 0; for (let j = 0; j < M; j++) { cx += P[(top + j) * 3]; cy += P[(top + j) * 3 + 1]; cz += P[(top + j) * 3 + 2]; } P.push(cx / M, cy / M + 0.004 * s, cz / M); c1.toArray(C, C.length);
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + (j + 1) % M, c = a + M, d2 = b + M; I.push(a, c, b, b, c, d2); }
+    const ct = (N + 1) * M; for (let j = 0; j < M; j++) I.push(top + j, ct, top + (j + 1) % M);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, o.col, 'head');
+    const cord = new THREE.TorusGeometry(r0 * 1.0, 0.006 * s, 4, 20); cord.rotateX(Math.PI / 2); cord.scale(1, 1, 1.05); cord.translate(HC.x, base + 0.01 * s, HC.z - 0.01 * s); push(cord, o.cord || 0xece6d6, 'head', 0);   // 縁の白い掛緒の輪（頭と帽子の境を読ませる）
   },
   // 裹頭：白い布で頭を大きく包む。上は膨らみ、下は口と顎を巻く（目だけが出る）
   kato({ R, s, hd, push }, o) {

@@ -5,7 +5,7 @@
 //            ステージ：S1＝鳩、S2・S3＝雀、S5＝嵐が弱い間だけ鴎。S4（夜の雨）は出さない。点の描画 1 回・三角形 0。
 //            飛び立つ時に R.bus 'sk:flush' {kind, x, z, n, side} を出す（羽音は鳴らしていない。音の実装の担当が録音の素材で鳴らす時の合図）。
 import * as THREE from 'three';
-import { NOON, STAGE2, STAGE3, STAGE4, STAGE5 } from './mat.js';
+import { NOON, STAGE2, STAGE3, STAGE4, STAGE5, STAGE6 } from './mat.js';
 
 const R = window.RIDE = window.RIDE || {};
 const OVER = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false };
@@ -18,21 +18,22 @@ export function makeSkPresence(A, ride) {
   // 鳥の種類：大きさ（飛ぶ時の翼の幅 m）・色・群れの数・羽ばたきの速さ
   const KIND = NOON ? { name: 'hato', span: 1.0, sit: 0.42, col: [0.11, 0.12, 0.17], n: [7, 9], flap: 13, edge: 3.0 }
     : STAGE5 ? { name: 'kamome', span: 1.3, sit: 0.46, col: [0.62, 0.66, 0.72], n: [5, 7], flap: 8, edge: 3.0 }
+    : STAGE6 ? { name: 'karasu', span: 0.8, sit: 0.34, col: [0.05, 0.045, 0.06], n: [4, 6], flap: 9, edge: 3.0, tip: 0.08 }   // S6：烏。西日の逆光で翼の明るい先が白い「×」の板に見えた（統括 2026-12-12 の判定、docs/151 §8）＝暗い影のまま
     : (STAGE2 || STAGE3) ? { name: 'suzume', span: 0.55, sit: 0.26, col: STAGE2 ? [0.10, 0.06, 0.06] : [0.07, 0.06, 0.09], n: [8, 10], flap: 20, edge: 3.0 }
     : { name: 'suzume', span: 0.55, sit: 0.26, col: [0.10, 0.07, 0.08], n: [8, 10], flap: 20, edge: 3.0 };
   const NB = 10, pos = new Float32Array(NB * 2 * 3), dat = new Float32Array(NB * 2 * 4), B = [];   // dat：x 飛んでいる度（0 降りている〜1 飛ぶ）、y 位相、z 大きさ（m）、w 見える度
   for (let i = 0; i < NB; i++) B.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, fly: 0, wait: 0, ph: rnd(0, 6.28), a: 0 });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.BufferAttribute(dat, 4));
   const uRes = { value: new THREE.Vector2(390, 844) };
-  const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uTime: { value: 0 }, uCol: { value: new THREE.Color(...KIND.col) }, uFlap: { value: KIND.flap } },
+  const m = new THREE.ShaderMaterial(Object.assign({ uniforms: { uRes, uTime: { value: 0 }, uCol: { value: new THREE.Color(...KIND.col) }, uFlap: { value: KIND.flap }, uTip: { value: KIND.tip === undefined ? 1 : KIND.tip / 0.46 } },
     vertexShader: `attribute vec4 aT; uniform vec2 uRes; varying vec4 vT; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aT.w < 0.01 ? 0.0 : clamp(aT.z * uRes.y / max(0.5, -mv.z) * projectionMatrix[1][1] * 0.5, 2.0, 120.0); vT = aT; vT.w *= smoothstep(3.0, 5.5, -mv.z); }`,   // カメラの近くの帯では消す（docs/121 A-4）
-    fragmentShader: `uniform vec3 uCol; uniform float uTime, uFlap; varying vec4 vT; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = -q.y; float a;
+    fragmentShader: `uniform vec3 uCol; uniform float uTime, uFlap, uTip; varying vec4 vT; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.y = -q.y; float a;
       if (vT.x > 1.5) { float sa = smoothstep(1.0, 0.35, length(q * vec2(1.0, 2.4))) * 0.42 * vT.w; if (sa < 0.01) discard; gl_FragColor = vec4(0.0, 0.0, 0.02, sa); return; }   // 路面に落ちる影
       if (vT.x < 0.5) { vec2 b = (q - vec2(0.0, -0.15)) / vec2(0.62, 0.5); vec2 h = (q - vec2(0.42, 0.42)) / vec2(0.3, 0.3); vec2 t = (q - vec2(-0.6, -0.05)) / vec2(0.42, 0.18);   // 降りている：胴・頭・尾
         a = max(max(smoothstep(1.0, 0.75, length(b)), smoothstep(1.0, 0.7, length(h))), smoothstep(1.0, 0.7, length(t))); }
       else { float w = sin(uTime * uFlap + vT.y) * 0.75; float x = abs(q.x); float wing = abs(q.y - (x * w - 0.02 - 0.25 * w * x * x)); float th = mix(0.17, 0.05, x);   // 飛ぶ：胴と、上下に打つ翼
         a = smoothstep(th, th * 0.45, wing) * step(x, 0.96) + smoothstep(0.26, 0.12, length(q / vec2(1.0, 1.25))); a = clamp(a, 0.0, 1.0); }
-      if (a < 0.02) discard; float wingTip = vT.x > 0.5 ? smoothstep(0.18, 0.85, abs(q.x)) : 0.0; gl_FragColor = vec4(uCol * (0.85 + 0.3 * q.y) + vec3(0.46, 0.47, 0.52) * wingTip,   /* 翼を明るく（灰色の壁の前で沈んだ。docs/121 A-3） */ a * vT.w); }`,
+      if (a < 0.02) discard; float wingTip = vT.x > 0.5 ? smoothstep(0.18, 0.85, abs(q.x)) : 0.0; gl_FragColor = vec4(uCol * (0.85 + 0.3 * q.y) + vec3(0.46, 0.47, 0.52) * (wingTip * uTip),   /* 翼を明るく（灰色の壁の前で沈んだ。docs/121 A-3） */ a * vT.w); }`,
   }, OVER));
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 15; pts.name = 'sk_birds'; pts.visible = false; A.group.add(pts);
   const F = { st: 'idle', next: rnd(2.5, 5), z: 0, side: 1, n: 0, t: 0, count: 0, spawned: 0 };
