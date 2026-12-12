@@ -487,6 +487,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     return true; };
   const RO = { on: false, objs: [], t: 0 }; L.RO = RO;
   const TR_FAST = Q.get('trfast') !== '0';   // TR（docs/156 §4）：殻の入れ替えの固定の待ちを詰める
+  const TR_NODRAW = Q.has('trnodraw');   // 検査の旗（既定では無い）
   const TR_PRELOOK = TR_FAST;   // 負けた時に戻り先の見た目も描き始める（§5）
   const RIDE_GLOW = RIDE_GLOW_GLSL;
   R.rideOut = (o = {}) => { if (RO.on) return RO; RO.on = true; if (R.combat && R.combat.sim && R.combat.sim() && R.state.phase !== 'clear' && R.combat.halt) R.combat.halt(); { const ui = document.getElementById('ui'); if (ui) { ui.style.transition = 'opacity 0.4s'; ui.style.opacity = '0'; ui.style.pointerEvents = 'none'; } }   /* 遊びの表示（組の点・中断の釦・クリアの札）は 0.4 秒で消す。道の間は触れても何も起きない */   /* 戦いの途中から出る時（中断の画面から帰る等）は戦いを止める＝道の間は走りの姿勢と後ろ寄りの構図のまま（docs/128 §16） */ RO.to = o.to && LOOK1[o.to] ? LOOK1[o.to] : null; RO.toU = o.to && LOOK_UNI[o.to] ? LOOK_UNI[o.to] : null; RO.toKey = o.to || null; RO.t = 0; const t0 = performance.now(), keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group), amb && amb.group, world.meshes.road].filter(Boolean));
@@ -539,9 +540,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const roTime = () => { const B = RO.toU; if (!B) return; if (!RO.A) { const val = (v) => (typeof v === 'number' ? v : v && v.clone ? v.clone() : null); RO.A = { U: {}, E: {}, P: {}, expo: post.shotGrade.expo };
       for (const k of Object.keys(B.U)) if (U[k] && !RO_KEEP.test(k)) RO.A.U[k] = val(U[k].value); for (const k of Object.keys(B.E)) if (ENV[k] != null) RO.A.E[k] = val(ENV[k]); for (const k of Object.keys(B.P)) if (post.xf[k] && !RO_KEEP.test(k)) RO.A.P[k] = val(post.xf[k].value); }
     // 夜から出る時（S4→S5）：前半は夜のまま（空は暗い紺で覆い、街の灯の残りだけ）、後半で東が白み、行き先の朝へ。それ以外は 0.7 秒から 3.5 秒
-    if (RO.T0 == null) { RO.nightFrom = !!THEME.night; const F = TR_FAST; RO.T0 = RO.nightFrom ? (F ? 1.2 : 3.0) : (F ? 0.2 : 0.7); RO.TD = RO.nightFrom ? (F ? 2.4 : 3.6) : (F ? 2.2 : 3.5); RO.end = RO.T0 + RO.TD + (F ? 0.5 : 1.1); RO.navy = F ? 1.0 : 2.0; }   /* TR（docs/156 §4）：移しを詰める（昼 5.3→2.9 秒・夜 7.7→4.1 秒）。?trfast=0 で前 */
+    if (RO.T0 == null) { RO.nightFrom = !!THEME.night; const F = TR_FAST; RO.T0 = RO.nightFrom ? (F ? 1.4 : 3.0) : (F ? 0.2 : 0.7); RO.TD = RO.nightFrom ? (F ? 2.4 : 3.6) : (F ? 2.2 : 3.5); RO.end = RO.T0 + RO.TD + (F ? 0.5 : 1.1); RO.navy = F ? 1.4 : 2.0; }   /* TR（docs/156 §4）：移しを詰める（昼 5.3→2.9 秒・夜 7.7→4.3 秒）。?trfast=0 で前 */
     const u = Math.min(1, Math.max(0, (RO.t - RO.T0) / RO.TD)), e = u * u * (3 - 2 * u); RO.k = +e.toFixed(3);
-    const ov = RO.nightFrom ? (() => { const a = Math.min(1, RO.t / RO.navy); return a * a * (3 - 2 * a); })() : e, dawn = RO.nightFrom ? e : 1; if (RO.nightFrom) LAMP.k = 1 - e;   /* 街灯（濡れた路面の筋）は朝へ移るにつれて消す */
+    const ov = RO.nightFrom ? (() => { const a = Math.min(1, RO.t / RO.navy); return TR_FAST ? a * a * a * (a * (a * 6 - 15) + 10) : a * a * (3 - 2 * a);   /* 紺へ：詰めた版は入りと抜けがよりゆるい曲線（統括 2026-12-12：1.0 秒の smoothstep は 2→3 コマ目で急に見えた） */ })() : e, dawn = RO.nightFrom ? e : 1; if (RO.nightFrom) LAMP.k = 1 - e;   /* 街灯（濡れた路面の筋）は朝へ移るにつれて消す */
     const mixTo = (cur, a, bArr, set) => { if (a == null || bArr == null) return; if (typeof a === 'number') return set(a + (bArr - a) * e); if (a.isColor) cur.setRGB(a.r + (bArr[0] - a.r) * e, a.g + (bArr[1] - a.g) * e, a.b + (bArr[2] - a.b) * e); else if (a.toArray) { const aa = a.toArray(); cur.fromArray(aa.map((x, i) => x + (bArr[i] - x) * e)); } };
     for (const k of Object.keys(RO.A.U)) mixTo(U[k].value, RO.A.U[k], B.U[k], (v) => { U[k].value = v; }); if (U.uSunDir && U.uSunDir.value.normalize) U.uSunDir.value.normalize();
     for (const k of Object.keys(RO.A.E)) mixTo(ENV[k], RO.A.E[k], B.E[k], (v) => { ENV[k] = v; }); if (ENV.sunDir) ENV.sunDir.normalize();
@@ -901,7 +902,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   描いても見えないのに、前の遊びの道と GPU・主の糸を取り合っていた（道が遅れ、headless では殻のページが返事をしなくなった）
   const shellHeld = () => { if (!window.__kzReadySent) return false; try { const fe = window.frameElement; return !!(fe && fe.classList.contains('wait')); } catch (e) { return false; } };
   let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; if (shellHeld()) { L.heldFrames = (L.heldFrames || 0) + 1; if (!L.manual) requestAnimationFrame(loop); return; } acc += ms; n++; worst = Math.max(worst, ms);
-    L.tick(Math.min(0.05, ms / 1000)); L.autoFeed(ms); L.crumbFeed(ms);
+    L.tick(Math.min(0.05, ms / 1000), !(TR_NODRAW && RO.on && (() => { try { return !!(window.parent.KZShell && window.parent.KZShell.next); } catch (e) { return false; } })())); L.autoFeed(ms); L.crumbFeed(ms);   // ?trnodraw：測るためだけ（docs/156 §12）。殻が次を読む間、前の遊びの道を描かない（画は止まる）＝取り合いの分を測る
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
     } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) { console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); L.crumbErr('T ' + (e && e.message)); } }
     if (!L.manual) requestAnimationFrame(loop); };
