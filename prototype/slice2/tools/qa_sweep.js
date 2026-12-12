@@ -235,6 +235,23 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
       if (p.shellPage) for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); }
     out.errs = r.errs.slice(0, 8); out.saveEnd = await Q.saveSnap(p).then((x) => ({ tama: x.tama, lv: x.lv, cleared: x.prog && x.prog.cleared })).catch(() => null);
     log('campaign', out); await p.context().close(); });
+  // ── 長く走る（統括 6 巡目、Q9 の直しの確かめ）：S1〜S5・環を、無敵の bot で QA_LONG_SEC（既定 660）ゲーム秒。60 秒ごとに、主人公の足元の前後（+30〜−200 m）を道と地面の帯が覆うか（世界の箱）、
+  //   画の下半分に空の色が出ていないか（道の所が空と同じ色＝空の画素の割合）を測り、120 秒ごとに撮る。帯の送りの前後（1,600 m ごと）の継ぎ目も撮る ──
+  await step('longrun', async () => { const out = {}, SEC = +(process.env.QA_LONG_SEC || 660);
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,ring').split(',')) {
+      const r = await Q.openQA(b, (n === 'ring' ? 'ring=1' : 'stage=' + n) + '&autostart&seed=7&q=low&god=1', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600);
+      await p.evaluate(() => { const R = window.RIDE; R.combat.bot(true, 'human'); if (R.dev) R.dev.god = true; });
+      const rows = []; let lastRoadZ = null, moves = 0;
+      for (let g = 0; g < SEC; g += 10) { await Q.tick(p, 600, false); await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S) S.p.P = 0; });
+        const c = await p.evaluate(() => { const L = window.__slice, W = L.world, cz = L.ride.position.z + L.hero.root.position.z;
+          const box = (k) => { const m = W.meshes[k]; if (!m || !m.visible) return null; m.geometry.computeBoundingBox(); m.updateMatrixWorld(true); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); return [Math.round(bb.max.z), Math.round(bb.min.z)]; };
+          const rd = box('road'), gd = box('gnd'), cov = (bx) => !!bx && bx[0] >= cz + 30 && bx[1] <= cz - 200;
+          return { cz: Math.round(cz), road: rd, gnd: gd, ok: cov(rd) && cov(gd), roadZ: W.meshes.road ? Math.round(W.meshes.road.position.z) : null }; });
+        if (lastRoadZ != null && c.roadZ !== lastRoadZ) { moves++; await Q.shot(p, OUT, 'lr_' + n + '_move' + moves); } lastRoadZ = c.roadZ;
+        if ((g + 10) % 60 === 0) { const sp = await Q.shot(p, OUT, 'lr_' + n + '_' + (g + 10)); const sky = await new Promise((res) => require('child_process').execFile('python3', ['-c', "import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGB');w,h=im.size\nsky=im.crop((0,int(h*.06),w,int(h*.14))).resize((1,1)).getpixel((0,0))\nb=im.crop((40,int(h*.80),w-40,int(h*.95))).resize((35,15))\npx=b.load();n=sum(1 for y in range(15) for x in range(35) if sum(abs(px[x,y][i]-sky[i]) for i in range(3))<40)\nprint(round(n/525,2))", sp], (e, so) => res(e ? null : +so))); rows.push(Object.assign({ g: g + 10, skyLike: sky }, c)); } }
+      const bad = rows.filter((x) => !x.ok || x.skyLike > 0.3);
+      out[n] = { sec: SEC, roadMoves: moves, bad: bad.slice(0, 5), lastCz: rows.length ? rows[rows.length - 1].cz : null, errs: r.errs.slice(0, 3) }; console.log('longrun', n, JSON.stringify(out[n]).slice(0, 600)); await p.context().close(); }
+    log('longrun', out); });
   // ── 店：玉鋼に触れる → 買う画面 → 試しの購入 → 数の増え ──
   await step('shop', async () => {
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); const s0 = await Q.saveSnap(p);
