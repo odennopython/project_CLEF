@@ -84,6 +84,36 @@ const CHECKS = {
     const refreshOk = await p.evaluate(() => [...document.querySelectorAll('button')].some((b) => /1回打つ|一振り打つ/.test(b.textContent) && b.getBoundingClientRect().height > 0));
     if (!refreshOk) dead.push('描き直しの間の触れ（鍛冶場）');
     await p.context().close(); return { pass: dead.length === 0, v: { dead, tapDuringRefresh: refreshOk, log }, need: '効かない触れ 0' }; },
+  // E1 CM と決めた（2026-12-12。戦いの既定の画を留めないのは CM の意図＝合否に使わない）：道の端のカメラ（docs/155 §6、tools/cam_edge.js と同じ作り）。主人公を道の端（x ±4.5、0.5 秒ごとに左右を入れ替え）に置き続けて bot で 20 秒。
+  //   寄せの画（cam.cine）・戦いの既定の画（cam.sideW > 0.05）・S6 の水路の帯（cam.lnA）を除いたコマ（＝道を走る画。cam.js 527 の留めがそのまま効く所）で、出来上がったカメラの |x|（乗り物の座標）≤ 3.45 m（留め 3.4 に丸めの余り）なら PASS。手前 0.7・1.5 m に当たり表の物があるコマの割合（near）は数だけ（幟は当たり表に無い）
+  E1_cam_edge: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&autostart&bot=human&seed=5&q=low&fresh&ready=all`, {}); const p = r.p; await Q.wait(p, 600);
+      const o = await p.evaluate((sec) => { const L = window.__slice, C = L.cam, O = C.occ; let nf = 0, nw = 0, hit = 0, xMax = 0, xF = 0, at = -1;
+        for (let i = 0; i < sec * 60; i++) { const S = L.R.combat.sim(); if (S && S.p) S.p.x = (Math.floor(i / 30) % 2 ? 1 : -1) * 4.5; L.tick(1 / 60, false); if (C.cine) continue; if ((C.sideW || 0) > 0.05 || (C.lnA && C.lnA.v > 0.01) || (C.gl && C.gl.orbit)) { nw++; const Xw = Math.abs(L.camera.position.x - L.ride.position.x); if (Xw > xF) xF = Xw; continue; } nf++;   /* cam.js 527：戦いの既定の画（sideW）・S6 の水路の帯（lnA）・組の切り替わりの回り込み（gl.orbit、CM 1e150dcf 以降）は留めを掛けない作り＝数えない（CM と決めた 2026-12-12） */
+          const cp = L.camera.position, rp = L.ride.position, X = cp.x - rp.x; if (Math.abs(X) > xMax) { xMax = Math.abs(X); at = i; }
+          if (O && O.ok) { const fw = L.camera.getWorldDirection(cp.clone()), Y = cp.y - rp.y, Z = -(cp.z - rp.z), vx = fw.x, vz = -fw.z, vl = Math.hypot(vx, vz) || 1, vy = fw.y / vl; let h = false;
+            for (const a of [-0.22, 0, 0.22]) { const c = Math.cos(a), s2 = Math.sin(a), rx = (vx * c + vz * s2) / vl, rz = (-vx * s2 + vz * c) / vl; for (const dy of [-0.45, 0, 0.4]) for (const d of [0.7, 1.5]) if (O.at(X + rx * d, Y + (vy + dy) * d, Z + rz * d, 0, 0.05)) h = true; } if (h) hit++; } }
+        return { nf, skipFight: nw, xMaxFight: +xF.toFixed(2), near: +(hit / Math.max(1, nf)).toFixed(3), xMax: +xMax.toFixed(2), at }; }, 20);
+      o.ok = o.xMax <= 3.5; if (!o.ok) { pass = false; await Q.shot(p, path.dirname(OUT), 'regress_E1_s' + n); } v['S' + n] = o; await p.context().close(); }
+    return { pass, v, need: '道を走る画のカメラ |x| ≤ 3.5 m（留め 3.4＋揺れの余り、全ステージ）。戦いの既定の画の |x|（xMaxFight）と near は数だけ' }; },
+  // R1 QA（5 巡目）：道と地面が尽きる。高低差の無いステージ（S1〜S5・環）は、道と地面を 1 本の長い帯（main.js の opt.roadLen＝3,200 m）で敷き、街だけを繰り返す。
+  //   流れ ~10.5 m/s で約 300 秒走ると帯の先を越え、道の所に空が見える（通しの S1 で 300 秒から終わりまで。S3・S4・S5 も同じ）。
+  //   測り：各ステージを開いた所で、道（world.meshes.road）と地面（gnd）の帯の先（世界の z の最小）までの距離 ÷ 今の流速＝道が続く秒。高低差のステージ（world.follow）は帯が主人公について動く＝無限。
+  //   どのステージも 1,200 秒（20 分）以上なら PASS。通しで実際に見た値は docs/154 §9
+//   帯を送るステージ（world.loop、AR6 の直し）は、乗り物を 25km 先へ送って数コマ後に、帯が主人公の前 1,000m・後ろ 200m 以上を覆えば無限とみなす
+  R1_road_end: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7,ring').split(',')) { const r = await Q.openQA(b, (n === 'ring' ? 'ring=1' : 'stage=' + n) + '&autostart&seed=7&q=low&ready=all', {}); const p = r.p; await Q.wait(p, 600); await Q.tick(p, 120, false);
+      const o = await p.evaluate(() => { const L = window.__slice, W = L.world, R = L.R, T = L.THREE, cz = L.ride.position.z + L.hero.root.position.z; if (W.follow) return { follow: true, sec: Infinity };
+        const end = (k) => { const m = W.meshes[k]; if (!m) return null; m.geometry.computeBoundingBox(); m.updateMatrixWorld(true); const bb = m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); return bb.min.z; };
+        const ez = Math.max(end('road') ?? -Infinity, end('gnd') ?? -Infinity), sp = (R.cfg.speed || 7) * Math.max(1, (R.state && R.state.tierSpd) || 1) * 1.5;   /* 速さの段の上（約 1.5 倍）で見積もる */
+        return { follow: false, endZ: Math.round(ez), heroZ: Math.round(cz), m: Math.round(cz - ez), speed: +sp.toFixed(1), sec: Math.round((cz - ez) / sp) }; });
+      if (!o.follow) { const far = await p.evaluate(() => { const L = window.__slice; return !!(L.world.loop && L.shiftTravel); }); if (far) {   // 帯を送るステージ（world.loop、docs/154 Q9 の直し）：乗り物を 25km 先へ送り、数コマ進めた後に帯が主人公の前後を覆うかを測る
+          await p.evaluate(() => window.__slice.shiftTravel(25000)); await Q.tick(p, 6, false);
+          const o2 = await p.evaluate(() => { const L = window.__slice, W = L.world, cz = L.ride.position.z + L.hero.root.position.z, bb = (k) => { const m = W.meshes[k]; m.geometry.computeBoundingBox(); m.updateMatrixWorld(true); return m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld); };
+            const r = bb('road'), g = W.meshes.gnd ? bb('gnd') : r; return { heroZ: Math.round(cz), ahead: Math.round(cz - Math.max(r.min.z, g.min.z)), behind: Math.round(Math.min(r.max.z, g.max.z) - cz) }; });
+          o.after25km = o2; o.loop = true; if (o2.ahead >= 1000 && o2.behind >= 200) o.sec = Infinity; } }   // 前 1,000m・後ろ 200m 以上を覆えば、帯は尽きない（送りは主人公の z だけで決まる）
+      o.ok = o.sec >= 1200; if (!o.ok) pass = false; v[n === 'ring' ? 'Sring' : 'S' + n] = o; await p.context().close(); }
+    return { pass, v, need: '道と地面が 1,200 秒以上続く（全ステージ）' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）

@@ -163,7 +163,7 @@ body:has(.mt-res.has-acts) .kz-exit,body:has(.mt-res.finale) .kz-exit{display:no
 .mt-res .want{margin-top:6px;color:var(--t2)}
 .mt-res .row.zero{opacity:.5}
 /* 技を覚えた知らせ（dojo.js の .kz-learn）：初めてのクリアでは、これが主役。名を大きく、操作を 1 行。長い説明は修練に任せる */
-#ui:has(.mt-res.has-acts) .stclear .kz-learn{top:calc(var(--top) + 250px);bottom:auto}
+#ui:has(.mt-res.has-acts) .stclear .kz-learn{top:calc(var(--top) + 270px);bottom:auto}   /* 上の「復活の札 ＋1」の行と 20px 空ける（docs/154 Q8） */
 #ui:has(.mt-res) .stclear .kz-learn .h{font-size:13px;letter-spacing:.24em;color:var(--gold)}
 #ui:has(.mt-res) .stclear .kz-learn .nm{margin-top:10px;font-size:40px;letter-spacing:.18em}
 #ui:has(.mt-res) .stclear .kz-learn .op{margin-top:12px;font-size:15px}

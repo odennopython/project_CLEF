@@ -404,5 +404,8 @@ export function buildWorld(opt, glb) {
   if (s4) stat.stage4 = s4.stat;
   if (s3) { stat.stage3 = s3.stat; s3.attach(root, mats.p); }
   if (sX) { stat['stage' + STAGE] = sX.stat; if (sX.attach) sX.attach(root, mats); }
-  return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26, follow: TR_ON ? road.hm : 0 };
+  // loop（docs/154 Q9）：高低差の無いステージの道と地面の長い帯（z 40 〜 −roadLen）を、主人公について送る一歩の長さ。路面の絵の刻み road.hm の倍数（絵の v が同じ所に来る）。
+  //   帯は主人公の後ろ 250m より先・前 1,390m より先まで覆う（main.js）。最初の一歩までの約 1,800m は動かない＝ふだんの画は変わらない。路面の水たまり・目地・影は世界の座標（vW）から出すので、送っても続く
+  const LOOP = TR_ON ? 0 : road.hm * Math.max(1, Math.round(1600 / road.hm));
+  return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26, follow: TR_ON ? road.hm : 0, loop: (opt.roadLen || 260) >= LOOP + 850 ? LOOP : 0 };
 }

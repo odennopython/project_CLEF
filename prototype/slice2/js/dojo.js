@@ -119,8 +119,8 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
 #kzDojo .dj-far line{stroke:rgba(var(--paper-rgb),.6);stroke-width:3;stroke-dasharray:4 10;stroke-linecap:round}
 #kzDojo .dj-far.ok line{stroke:rgba(var(--gold-rgb),1);stroke-width:5;stroke-dasharray:none;filter:drop-shadow(0 0 6px rgba(var(--gold-rgb),.8))}
 @media (prefers-reduced-motion:reduce){#kzDojo .dj-cue.wait b{animation:none}}
-.stclear .kz-learn{position:absolute;left:var(--gut);right:var(--gutR);top:calc(54% + 64px);font-family:var(--f-min);color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8);isolation:isolate}
-.stclear .kz-learn::before{content:'';position:absolute;left:-40px;right:-40px;top:-40px;bottom:-40px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 64% 58% at 50% 50%,rgba(var(--ink-rgb),.62),rgba(var(--ink-rgb),.38) 60%,rgba(var(--ink-rgb),0) 100%)}
+.stclear .kz-learn{position:absolute;left:var(--gut);right:auto;width:max-content;max-width:calc(100% - var(--gut) - var(--gutR));top:calc(54% + 64px);font-family:var(--f-min);color:var(--t1);text-shadow:0 1px 10px rgba(var(--ink-rgb),.8);isolation:isolate}
+.stclear .kz-learn::before{content:'';position:absolute;left:-34px;right:-34px;top:-22px;bottom:-22px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--ink-rgb),.5),rgba(var(--ink-rgb),.32) 55%,rgba(var(--ink-rgb),0) 100%)}
 .stclear .kz-learn .h{font-family:var(--f-got);font-size:12px;letter-spacing:.2em;color:var(--t2)}
 .stclear .kz-learn .nm{margin-top:6px;font-size:26px;letter-spacing:.16em;line-height:1.2}
 .stclear .kz-learn .op{margin-top:8px;font-family:var(--f-got);font-size:15px;font-weight:500;letter-spacing:.04em}
@@ -358,7 +358,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); requestAnimationFrame(tryTick); };
   // 木人が起き直る時（一閃・崩し切りの後）：主人公の前（道の先）4.2m に立て直し、主人公の残心（一閃の 2.9 秒）を解く。絵の側は present.js の 'dojo:reset'
   R.bus.on('dojo:reset', () => { const S = C() && C().sim && C().sim(); if (!S) return; const P = S.p, E = S.e;
-    E.x = P.x; E.z = P.z + 4.2;   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
+    E.tw = null; E.path = null; E.x = P.x; E.z = P.z + 4.2;   /* 起き直る前から続く木人の滑り（tween）を捨てる：残ると次のコマで位置を上書きし、木人が主人公の後ろへ戻って横から回り込んだ（docs/154 O1 の揺れ、docs/149 §14） */   /* 主人公のまっすぐ前（前は x を ±1.5m に詰めた＝主人公が道の端に居ると木人が斜め前に立ち、体が横を向いた。docs/154 O1） */ E.yaw = Math.atan2(P.x - E.x, P.z - E.z); if (S.pa && S.pa.kind === 'issen') S.pa = null; });
   R.bus.on('duel:start', () => { if (!D.el) boot(); else { const Lv = C().live; if (Lv) Lv.bot = mode === 'watch' ? makeDemo() : null; } });   // 戦いが始め直されると combat.js が bot を外すので、掛け直す
   window.addEventListener('load', () => setTimeout(boot, 300));
   // 技をその場で替える（一覧の「見本」「試す」から。読み直さない）：見出し・印・木人を置き直し、URL も替える（読み直した時に同じ技）
