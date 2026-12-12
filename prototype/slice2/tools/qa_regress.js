@@ -93,24 +93,25 @@ const CHECKS = {
       return { n: hit.length, hit: [...new Set(hit)].slice(0, 6) }; });
     await p.context().close(); return { pass: !v.none && v.n === 0, v, need: '見えている見出しと地名の重なり 0' }; },
   // Q5 QA（docs/154 §6.3）：保存（進み・成長・刀）が読めない形だと、黙って初めの値（Lv 1・玉鋼 0・無銘だけ）に戻っていた。直し：savekeep.js（docs/157）。
-  //   測り：(1) 用意した保存で起動 → 3 つの鍵を読めない形に壊して読み直す → 3 つとも最後に読めた値（Lv・玉鋼・装備・クリア数）に戻り、記録（kazekiri.recover.log）に how=ok が 3 件、壊れた写し .bad が残る。
+  //   測り：(1) 用意した保存で起動 → 4 つの鍵（進み・成長・刀・復活の札）を読めない形に壊して読み直す → 4 つとも最後に読めた値（Lv・玉鋼・装備・クリア数・札の数）に戻り、記録（kazekiri.recover.log）に how=ok が 4 件、壊れた写し .bad が残る。購入の台帳の二重付与は app/scripts/iap-check.mjs の 8 番
   //         (2) 成長の控え（.ok）も消して壊す → 成長だけ初めの値（Lv 1）、記録に how=fresh。進み・刀はそのまま。どれも落ちない（errs 0）
   Q5_save_recover: async (b) => {
     const SW = '{"v":1,"eq":"kunikuzushi","own":{"mumei":{"n":1,"togi":0,"at":0},"kunikuzushi":{"n":2,"togi":3,"at":0}}}';
-    const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META({ lv: 23, tama: 4321 }), `localStorage.setItem('kazekiri.swords.v1', ${JSON.stringify(SW)});`) }); const p = r.p; await Q.wait(p, 1500);
+    const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META({ lv: 23, tama: 4321 }), `localStorage.setItem('kazekiri.swords.v1', ${JSON.stringify(SW)}); localStorage.setItem('kazekiri.cont.v1', '{"v":1,"n":3,"bought":2,"got":1}');`) }); const p = r.p; await Q.wait(p, 1500);
     const state = () => p.evaluate(() => { const R = window.RIDE, L = localStorage, pr = (() => { try { return JSON.parse(L.getItem('kazekiri.progress.v1')); } catch (e) { return null; } })();
       let log = []; try { log = JSON.parse(L.getItem('kazekiri.recover.log') || '[]'); } catch (e) { /* */ }
-      return { lv: R.meta && R.meta.lv(), tama: R.meta && R.meta.tama(), eq: R.swords && R.swords.eqId(), cleared: pr && pr.cleared ? Object.keys(pr.cleared).length : -1,
+      const cn = (() => { try { return JSON.parse(L.getItem('kazekiri.cont.v1')).n; } catch (e) { return null; } })();   // 復活の札の持ち数（Web では R.cont.n() が無限なので保存の値を読む）
+      return { lv: R.meta && R.meta.lv(), tama: R.meta && R.meta.tama(), eq: R.swords && R.swords.eqId(), cont: cn, cleared: pr && pr.cleared ? Object.keys(pr.cleared).length : -1,
         ok: ['progress', 'meta', 'swords'].filter((k) => L.getItem('kazekiri.' + k + '.v1.ok')).length, bad: ['progress', 'meta', 'swords'].filter((k) => L.getItem('kazekiri.' + k + '.v1.bad')).length, log: log.map((x) => x.key.replace('kazekiri.', '') + ':' + x.how) }; });
     const reload = async () => { await r.page.reload(); await Q.wait(p, 1500); await Q.waitReady(p); await Q.wait(p, 800); };
     const a = await state();
-    await p.evaluate(() => { const L = localStorage; L.setItem('kazekiri.progress.v1', '{"v":1,"cleared":{"1":1'); L.setItem('kazekiri.meta.v1', 'tama=9'); L.setItem('kazekiri.swords.v1', '{"v":2}'); L.removeItem('kazekiri.recover.log'); });
+    await p.evaluate(() => { const L = localStorage; L.setItem('kazekiri.progress.v1', '{"v":1,"cleared":{"1":1'); L.setItem('kazekiri.meta.v1', 'tama=9'); L.setItem('kazekiri.swords.v1', '{"v":2}'); L.setItem('kazekiri.cont.v1', '{"n":'); L.removeItem('kazekiri.recover.log'); });
     await reload(); const c = await state();
     await p.evaluate(() => { const L = localStorage; L.setItem('kazekiri.meta.v1', '{"lv":'); L.removeItem('kazekiri.meta.v1.ok'); L.removeItem('kazekiri.recover.log'); });
     await reload(); const d = await state();
     await p.context().close();
-    const pass1 = a.lv === 23 && a.tama === 4321 && a.eq === 'kunikuzushi' && a.cleared === 7 && a.ok === 3 && c.lv === a.lv && c.tama === a.tama && c.eq === a.eq && c.cleared === a.cleared && c.bad === 3 && c.log.filter((x) => /:ok$/.test(x)).length === 3;
-    const pass2 = d.lv === 1 && d.tama === 0 && d.eq === 'kunikuzushi' && d.cleared === 7 && d.log.length === 1 && d.log[0] === 'meta.v1:fresh';
+    const pass1 = a.lv === 23 && a.tama === 4321 && a.eq === 'kunikuzushi' && a.cleared === 7 && a.cont === 3 && a.ok === 3 && c.lv === a.lv && c.tama === a.tama && c.eq === a.eq && c.cleared === a.cleared && c.bad === 3 && c.cont === 3 && c.log.filter((x) => /:ok$/.test(x)).length === 4;
+    const pass2 = d.lv === 1 && d.tama === 0 && d.eq === 'kunikuzushi' && d.cont === 3 && d.cleared === 7 && d.log.length === 1 && d.log[0] === 'meta.v1:fresh';
     return { pass: pass1 && pass2 && !r.errs.length, v: { before: a, broken3: c, brokenNoBackup: d, errs: r.errs.length, errsTop: r.errs.slice(0, 3) }, need: '壊した 3 鍵が最後に読めた値へ戻る・記録 ok×3／控えも無い鍵だけ初めの値・記録 fresh' }; },
   // K1 統括（2026-12-12）：遊びの中の風乗りの合図（金の筋、js/kazecue.js）は、予兆の光（着弾 175 ms 前の刃の閃き、fx.js）より暗いこと（docs/68 T10：予兆の光が画で一番明るい）。
   //   測り：同じステージ・同じ遊びの中で、(a) 閃きの出たコマを、閃きあり／なし（OFF.tell）で時を進めずに 4 度描き、出し消しに揃って変わる画素の輝度（tools/qa_lum.py）、(b) 合図の出たコマを、合図あり／なし（材の visible）で同じく。
