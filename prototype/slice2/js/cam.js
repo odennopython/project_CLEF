@@ -512,11 +512,21 @@ export function makeCam(camera, ride, o = {}) {
       const g = C.trn || (C.trn = { ahead: 0, lag: TR.ref, y: 0 }), k = 1 - Math.exp(-rdt * 2.2);
       g.ahead += (TR.rel(rz - 22) * 0.22 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ（下りで数度）：下りの道が画の中で落ちていくのを見せつつ、先の坂の肩を画に入れる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
       const CL = (TR.def && TR.def.camLook) || null;   /* ステージの構図（S6：見る先を上げて、地平と海を画の上 1/3 に入れる。統括 2026-12-10） */
-      camera.position.y += lagY - land + (CL ? CL.lift || 0 : 0); tmp.y += (CL ? g.ahead * (CL.ahead != null ? CL.ahead : 1) + (CL.up || 0) : g.ahead) + lagY * 0.5;
+      // CM（docs/149）：構図の上げ（up・lift）は道中の画だけ。戦いの既定の画（C.sideW）ととどめ・寄せの画（C.cine）では外す＝S1〜S5 と同じ見下ろし 21° の読みの画（柱 11）。
+      //   前は戦い・寄せの画にも掛かり、S6 だけ主人公の足が画の上から 0.86（他 0.68）、寄せの画では 35 秒のうち 28 秒、足が画の下の外だった（オーナーの「カメラが上すぎる、主人公が下すぎる」）。?off=s6look で前
+      const clW = CL && !(o.off && o.off.s6look) ? (C.cine ? 0 : 1 - (C.sideW || 0)) : 1; C.stat.clW = clW;
+      camera.position.y += lagY - land + (CL ? (CL.lift || 0) * clW : 0); tmp.y += (CL ? g.ahead * (CL.ahead != null ? CL.ahead : 1) + (CL.up || 0) * clW : g.ahead) + lagY * 0.5;
    /* 二人が横に 3m 余り離れる＝縦長の画では画角を広げないと両方が入らない */   /* 見る先は二人の間、カメラは水路と反対の側へ寄せる（主人公と相手が画の奥行きに並ぶ＝縦長の画に二人の全身と得物が入る） */
       { const VW = TR.def && TR.def.view, sv = VW && TR.sOf ? TR.sOf(rz) : 0, inV = VW && !(window.RIDE.query && window.RIDE.query.get('s6view') === '0') && sv > VW.a - 15 && sv < VW.b + 10 && !C.cine && !(window.RIDE.state && window.RIDE.state.phase === 'duel') ? 1 : 0;   /* 戦い・決めの画の間は掛けない（台は組と組の間に通る） */   // 見晴らし台（S6、統括の案 A）：台の間は見る先を下げる＝下の町の屋根と海の水平線を画の上 1/3 へ（?viewdn= で量）
         g.vw = (g.vw || 0) + (inV - (g.vw || 0)) * (1 - Math.exp(-rdt * 1.5)); if (g.vw > 1e-3) { tmp.y -= VIEW_DN * g.vw; camera.position.y += VIEW_UP * g.vw; } }   /* 台の上から見下ろす：カメラを上げ、見る先を下げる（縁の上を越える視線を急にして、8〜15m 下の町の屋根の上面を見せる） */
-      const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need; } }
+      const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need;
+      // CM（docs/149）：高低差の足し（構図の上げ・先の道・宙の遅れ・地面の下へ潜らない上げ）の後で、主人公の足が画の下 14%（上から 0.86＝状況の円の yBot）より下へ出るなら、
+      //   見る先を下げて足を 0.86 に戻す（頭は上 6% を越えない範囲）。寄せの画・迎えの画（主人公をわざと外に置く）では掛けない。?off=trkeep で前
+      { const vh = C._h && C._h.root; if (vh && S0 && !C.cine && !(C.arrW > 0.3) && !['title', 'intro'].includes(S.mode) && !(o.off && o.off.trkeep)) {
+        const cp = camera.position, dx = tmp.x - cp.x, dy = tmp.y - cp.y, dz = tmp.z - cp.z, hz = Math.hypot(dx, dz) || 1, pt = Math.atan2(dy, hz), tH = Math.tan(camera.fov * DEG / 2), fx = dx / hz, fz = dz / hz;
+          const ang = (y) => { const qx = vh.position.x - cp.x, qz = vh.position.z - cp.z, d = qx * fx + qz * fz; return d > 0.6 ? Math.atan2(y - cp.y, d) - pt : null; };   // 視線から上への角（水平の距離は視線の向きへの写し）
+          const af = ang(vh.position.y + 0.05), ah = ang(vh.position.y + 1.6), lo = -Math.atan(tH * 0.72), hi = Math.atan(tH * 0.88);   // 画の上から 0.86＝中心から下へ 0.72×半画角、頭の上の限り＝0.06
+          if (af != null && ah != null && af < lo) { const dp = Math.min(lo - af, Math.max(0, hi - ah)); if (dp > 1e-4) { tmp.y = cp.y + Math.tan(pt - dp) * hz; C.stat.trKeep = (C.stat.trKeep || 0) + 1; } } } } } }
     ride.updateMatrixWorld(true); camera.position.applyMatrix4(ride.matrixWorld); tmp.applyMatrix4(ride.matrixWorld);
     camera.up.set(0, 1, 0); camera.lookAt(tmp); { const rl = (SH.roll + SH.rz + C.bank) * DEG; if (Math.abs(rl) > 1e-5) camera.rotateZ(rl); } camera.updateMatrixWorld(true);   // ロール：当たりの跳ね（旧作 KICK.roll×0.05 と同じばね）＋寄りの間の傾き＋回り込みの傾き（bank）
     // 向きの速さの最後の上限（統括 2026-12-07：最大 265°/秒 → 150 未満に）：上の上限は注視の向きにしか掛からず、その後の主人公を画の内に（1 秒に 110° まで足せる）・寄せの足し（SH）・ばねの一蹴り・乗り物の向きで、出来上がりの視線が速く回った。
