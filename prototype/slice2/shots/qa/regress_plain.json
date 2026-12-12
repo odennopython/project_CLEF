@@ -1,0 +1,33 @@
+{
+ "at": "2026-12-12T14:12:41.736Z",
+ "shell": false,
+ "rows": [
+  {
+   "k": "O1_dojo_face",
+   "sec": 29,
+   "pass": true,
+   "v": {
+    "afterDefeatMedianDeg": [
+     36,
+     60,
+     46,
+     46
+    ],
+    "worst": 60
+   },
+   "need": "倒した後 2 秒の体の向きの中央 ≤ 110°（2 回以上倒して測る）"
+  },
+  {
+   "k": "O2_dojo_back",
+   "sec": 21,
+   "pass": true,
+   "v": {
+    "backLoads": 0,
+    "listShown": true,
+    "ms": 594,
+    "enterLoads": 1
+   },
+   "need": "戻るで読み直し 0、一覧が出る"
+  }
+ ]
+}
