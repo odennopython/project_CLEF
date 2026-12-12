@@ -117,6 +117,38 @@
   const CPON = () => { const S = SG(); return !(S && S.rl); }, cpsShown = (n) => (CPON() ? cpsOf(n) : []);
   // 開発者モード（オーナー 2026-12-11「テストプレイは開発者モードでどのステージでも遊べるように」）：?dev か、操作盤の「全部開く」を入れた端末では、全ステージ・環・全入口を開く。保存の進み（クリア）は変えない
   const DEVALL = R.devAll = (Q.has('dev') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } })());
+  // ── 開発者モードの釦（オーナー 2026-12-12「ホームに開発者モードボタン作っておいて」、docs/156 §13）──
+  //   ホームの右上（設定の印の左）に小さな錠の印。長押し 0.7 秒で入り切り（誤って触れない）。入れる＝この端末の localStorage['kazekiri.devall']＝'1'（dev.js の操作盤の「全ステージを開く」と同じ鍵。
+  //   進みの保存 KZKEEP には触れない）。読んだ時に決まる値（DEVALL・stages.js の READY_ALL・forge.js）なので、切り替えたらホームを読み直す。?dev は今まで通り効く（URL の ?dev は釦では切れない）
+  //   出す時（App Store 版）に隠す旗は DEV_BTN の 1 か所。iOS アプリの版では dev.js と同じ決まりで出さない（KZ_FLAGS.dev の確かめ用ビルドだけ出す）
+  const DEV_BTN = true;
+  const devBtnShown = () => { if (!DEV_BTN || Q.get('devbtn') === '0') return false; const C = window.Capacitor, nat = !!(C && C.isNativePlatform && C.isNativePlatform()); return !nat || !!(window.KZ_FLAGS && window.KZ_FLAGS.dev); };
+  const devKeyOn = () => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } };
+  const devCss = () => { if (document.getElementById('kzDevBtnCss')) return; const st = document.createElement('style'); st.id = 'kzDevBtnCss'; st.textContent = `
+.kz-home .tr{display:flex;align-items:center;gap:2px;margin-left:auto}
+.kz-devb{position:relative;width:40px;height:40px;border:0;padding:9px;margin:0;background:none;color:var(--t1);opacity:.32;-webkit-tap-highlight-color:transparent;touch-action:none;filter:drop-shadow(0 1px 5px rgba(var(--ink-rgb),.8));transition:opacity .2s}
+.kz-devb svg{display:block;width:100%;height:100%}
+.kz-devb .rg{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(rgba(255,214,150,.9) calc(var(--p,0) * 1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px);pointer-events:none}
+.kz-devb.hold{opacity:.8}
+.kz-devb.on{opacity:1;color:#ffd696}
+.kz-devb.on::after{content:'';position:absolute;right:5px;top:6px;width:6px;height:6px;border-radius:50%;background:#ffd696;box-shadow:0 0 6px rgba(255,214,150,.9)}
+@media (prefers-reduced-motion:reduce){.kz-devb{transition:none}}`; document.head.appendChild(st); };
+  const devButton = () => { devCss(); const on = DEVALL, b = $('button', 'kz-devb' + (on ? ' on' : '')); b.type = 'button';
+    b.innerHTML = (on ? IC('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/><path d="M12 15v2"/>') : IC('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>')) + '<i class="rg"></i>';   // 開いた錠＝開発者モード（全部開く）、閉じた錠＝ふつう
+    b.setAttribute('aria-label', '開発者モード：' + (on ? '入' : '切') + '（長押しで切り替え）'); b.title = b.getAttribute('aria-label');
+    const HOLD = 700; let t0 = 0, raf = 0, done = false;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; b.classList.remove('hold'); if (!done) b.style.setProperty('--p', 0); };
+    const step = () => { if (done || !raf) return; const k = Math.min(1, (performance.now() - t0) / HOLD); b.style.setProperty('--p', k.toFixed(3)); if (k < 1) { raf = requestAnimationFrame(step); return; } finish(); };
+    const finish = () => { cancelAnimationFrame(raf); done = true; raf = 0; b.style.setProperty('--p', 1); const nv = !devKeyOn(); try { if (nv) localStorage.setItem('kazekiri.devall', '1'); else localStorage.removeItem('kazekiri.devall'); } catch (e) { /* 覚えられない端末では変わらない */ }
+      b.classList.toggle('on', nv); haptic('heavy'); sfx(nv ? 'ui_ok' : 'ui_back');
+      setTimeout(() => { try { location.replace(homeUrl()); } catch (e) { location.reload(); } }, 260); };   // 読み直してホームへ（殻の中でも iframe の中だけ読み直す）
+    b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (done || raf) return; t0 = performance.now(); b.classList.add('hold'); raf = requestAnimationFrame(step); });
+    b.addEventListener('pointerup', () => { if (done) return; if (raf && performance.now() - t0 >= HOLD) finish(); else stop(); });   // コマが重くて輪が満ちる前に離しても、0.7 秒押していれば切り替える
+    for (const ev of ['pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (!done) stop(); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); });   // 短く触れても何もしない（長押しだけ）
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    return b; };
+  H.devBtn = { shown: devBtnShown, on: () => DEVALL, key: devKeyOn };
   const reachedCps = (n) => { const S = SG(); if (!S) return [0]; if (DEVALL) return cpsOf(n); const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
   const unlocked = (n) => { if (DEVALL) return true; const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); const pv = S.before ? S.before(n) : n - 1; return n === 1 || S.cleared(n) || (pv != null && S.cleared(pv)) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!S.before && !defOf(n - 1) && unlocked(n - 1)); };   // 前のステージ＝遊ぶ順の表の一つ前（docs/137 §5.0）
   const progressAny = () => { const S = SG(); if (!S) return false; const p = S.progress; return Object.keys(p.cleared).length > 0 || Object.values(p.st).some((s) => s && s.tries); };
@@ -248,7 +280,7 @@
     const L = layer('home', 'kz-home'); L.appendChild($('div', 'scrim')); L.appendChild(logoClone());
     const top = $('div', 'top rise'); top.style.setProperty('--i', 0); L.appendChild(top);
     const stat = $('div', 'stat'); top.appendChild(stat);
-    const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); top.appendChild(cfg);
+    const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); if (devBtnShown()) { const tr = $('div', 'tr'); tr.appendChild(devButton()); tr.appendChild(cfg); top.appendChild(tr); } else top.appendChild(cfg);   // 開発者モードの釦は設定の印の左（docs/156 §13）
     const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m || (m.lv <= 1 && !m.tama && !m.rate); if (stat.hidden) return;   // Lv・玉鋼は、最初に増えた時から（docs/125 §15）
       { const lvH = `<span class="l">${R.icons && R.icons.on ? R.icons.tag('grow') : 'Lv'}</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`;   // P5（docs/130 §3）：Lv に触れると主人公の画面（js/hero.js）
         const lvE = R.heroScreen ? btn('lv', lvH, () => R.heroScreen.open('home'), { snd: 'ui_move' }) : $('div', 'lv', lvH); if (R.heroScreen) lvE.setAttribute('aria-label', 'Lv ' + m.lv + '。主人公'); stat.appendChild(lvE); }
