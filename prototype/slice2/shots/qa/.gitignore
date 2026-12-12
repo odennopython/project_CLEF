@@ -1,0 +1,4 @@
+# QA の通しと再発止めの生の画（docs/154。判定に使う画は docs/shots/qa/ に縮めて置く）
+*.png
+plain/
+shell/
