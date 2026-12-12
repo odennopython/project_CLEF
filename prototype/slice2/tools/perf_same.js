@@ -27,7 +27,8 @@ async function run(b, q) {
 }
 (async () => {
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  const A = await run(b, QA), B = await run(b, QB);
+  if (process.env.SAVE) { const A = await run(b, QA); require('fs').writeFileSync(process.env.SAVE, JSON.stringify(A.r)); console.log('saved', A.r.length, A.errs.slice(0, 3)); await b.close(); return; }   // SAVE=道：QA の 1 本だけ回して指紋を書き出す（別の木と比べる。CMP=道で読み込んで比べる）
+  const A = process.env.CMP ? { r: JSON.parse(require('fs').readFileSync(process.env.CMP)), errs: [] } : await run(b, QA), B = await run(b, QB);
   const names = ['sim', 'cam', 'mat', 'nvis', 'pix']; const first = {}; const cnt = {}; let pixN = 0, pixSame = 0;
   for (let i = 0; i < Math.min(A.r.length, B.r.length); i++) { for (let k = 0; k < 5; k++) { if (k === 4 && !A.r[i][4]) continue; if (k === 4) pixN++; if (A.r[i][k] !== B.r[i][k]) { cnt[names[k]] = (cnt[names[k]] || 0) + 1; if (first[names[k]] === undefined) first[names[k]] = [i, A.r[i][5]]; } else if (k === 4) pixSame++; } }
   console.log(JSON.stringify({ stage: ST, duel: DU, frames: A.r.length, QA, QB, firstDiff: first, diffFrames: cnt, pix: pixSame + '/' + pixN, modes: [...new Set(A.r.map((x) => x[5]))], errs: [A.errs.slice(0, 3), B.errs.slice(0, 3)] }));
