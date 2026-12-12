@@ -529,7 +529,7 @@ export function makeCam(camera, ride, o = {}) {
     C.bo = [OPx, OPy, OPz, OLx, OLy, OLz, OF];
     const t = C.t * 1000, sk = C.shake * K.shake;
     // 乗り物の座標へ（z を反転）。揺れとばねの一蹴りは画面の右・上へ
-    const xe = C.cine || (C.gl && C.gl.orbit) || (C.lnA && C.lnA.v > 0.01) ? C.xLim + 0.4 : EDGE_X + (C.xLim + 0.4 - EDGE_X) * (C.sideW || 0);   // 戦いの既定の画（C.sideW）は状況の円が置き場を選ぶ＝留めない（留めると向きを直さずに横へ動き、S3 の追いで主人公が画の左の縁 0.05 へ寄った）
+    const xe = C.cine || (C.gl && C.gl.orbit && !(o.off && o.off.orbxl)) || (C.lnA && C.lnA.v > 0.01) ? C.xLim + 0.4 : EDGE_X + (C.xLim + 0.4 - EDGE_X) * (C.sideW || 0);   // 戦いの既定の画（C.sideW）は状況の円が置き場を選ぶ＝留めない（留めると向きを直さずに横へ動き、S3 の追いで主人公が画の左の縁 0.05 へ寄った）
     { const px = OPx + SH.dx, pz = OPz + SH.dz, ox = C.cine && C.cine.free ? px : clamp(px, -xe, xe);   /* CM（docs/155、RV の知らせ）：遊びの画（寄せの画・S6 の水路の帯を除く）の出来上がったカメラは道の内（|x| ≤ 3.4m。幟の布の内の縁 4.4m から 1m）。前は 5.3m まで出て、主人公が道の端（x 4.5）に寄ると歩道の上から脇の幟・看板を手前の面で切った（S1）。?edgex=5.3 で前 */ C.stat.shotClamp = Math.max(C.stat.shotClamp || 0, Math.abs(px - ox));   // 寄せの画も道の外へ出し過ぎない
       camera.position.set(ox + Math.sin(t * 0.091) * sk, OPy + SH.dy + Math.sin(t * 0.077) * sk * 0.7, -(pz + Math.cos(t * 0.083) * sk * 0.5)); }
     tmp.set(OLx + SH.lx, OLy + SH.ly, -(OLz + SH.lz));
