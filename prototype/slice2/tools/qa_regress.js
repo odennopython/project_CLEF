@@ -1,0 +1,70 @@
+// qa_regress.js（QA、docs/149）：見つかった不具合が戻っていないかを、統合のたびに回す。1 件 1 行で PASS／FAIL と数を出す。
+//   node tools/qa_regress.js [件,件…]       件の名は下の CHECKS の鍵（省けば全部）。KZ_SHELL=1 で殻を通す（統括は両方回す）
+//   出力：標準出力に表、$QA_OUT（既定 shots/qa/regress_<shell|plain>.json）に数の全部。FAIL が 1 つでもあれば終了の値 1
+//   O1〜O3 はオーナーが見つけた物、Q1〜 は QA が見つけた物（台帳 docs/149 の番号と同じ）。担当が直すまでは FAIL が正しい
+const Q = require('./qa_lib'), path = require('path'), fs = require('fs');
+const SHELL = process.env.KZ_SHELL === '1';
+const OUT = process.env.QA_OUT || path.join(Q.SLICE2, 'shots', 'qa', 'regress_' + (SHELL ? 'shell' : 'plain') + '.json');
+const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
+const ALL = Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, skills: { mawari: 1, kazenori: 1, kuzushi: 1, iaigiri: 1 } });
+const COMBAT = /^(stalk|approach|attack|staggered|retreat|broken|open)$/, PLAYM = /^(stalk|approach|attack|staggered|retreat|open)$/;   // PLAYM：とどめの寄せ（broken〜）を除いた遊びの間
+const med = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+const pct = (a, f) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(3) : null; };
+// ホームから修練の一覧を開き、技 id の「試す」で修練の場へ入る（人の指で）
+async function enterDojo(b, tech) {
+  const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500);
+  await Q.tapSel(r, '.kz-home .ent', ['技', '修練']); await Q.wait(p, 1200);
+  await p.evaluate((id) => { const t = document.querySelector('.kz-dojo .tile.t-' + id); if (t) t.scrollIntoView({ block: 'center' }); }, tech); await Q.tapSel(r, '.kz-dojo .tile.t-' + tech, null); await Q.wait(p, 500);
+  const l0 = await Q.loads(r); await Q.tapSel(r, '.kz-dojo .go', null); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1500);
+  return { r, p, enterLoads: (await Q.loads(r)) - l0 }; }
+const CHECKS = {
+  // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。
+  //   測り：木人が倒れた後、遊びが戻ってから（stalk・approach・attack）の 2 秒の、主人公の体の向き（肩の線。カメラに背 0°、正面 180°）の中央。
+  //   ステージの道中の中央は 20〜40°。倒すたびに測り、どれか 1 回でも 110° を越えたら FAIL（4 回倒すまで）
+  O1_dojo_face: async (b) => { const { r, p } = await enterDojo(b, 'kuzushi'); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+    const wins = []; let st = 'play', buf = [], t = 0, shot = 0;
+    for (let i = 0; i < 900 && wins.length < 4; i++) { await Q.tick(p, 10, false); const u = await Q.uiProbe(p), h = await Q.heroProbe(p);
+      if (/falling|victory/.test(u.mode)) { st = 'down'; continue; }
+      if (st === 'down' && COMBAT.test(u.mode)) { st = 'after'; buf = []; t = 0; }
+      if (st === 'after') { buf.push(h && h.body); t += 10; if (t >= 120) { wins.push(med(buf)); st = 'play'; if (med(buf) > 110 && shot < 2) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + (SHELL ? 's' : 'p') + shot++); } } }
+    await p.context().close(); const worst = wins.length ? Math.max(...wins) : null;
+    return { pass: wins.length >= 2 && worst <= 110, v: { afterDefeatMedianDeg: wins, worst }, need: '倒した後 2 秒の体の向きの中央 ≤ 110°（2 回以上倒して測る）' }; },
+  // O2 オーナー：修練の場の「戻る」で、読み込み（ページの読み直し）が挟まる。測り：戻るを押してから一覧が出るまでに読まれた index.html の数。0 なら PASS
+  O2_dojo_back: async (b) => { const { r, p, enterLoads } = await enterDojo(b, 'hajiki'); const l0 = await Q.loads(r);
+    await Q.tapSel(r, '#kzDojo .dj-back', null); let kind = ''; const t0 = Date.now();
+    for (let i = 0; i < 60; i++) { await Q.wait(p, 250); const u = await Q.uiProbe(p).catch(() => ({})); kind = u.kind; if (kind === 'dojo') break; if (i > 8 && (await Q.loads(r)) > l0) await Q.waitReady(p); }
+    const n = (await Q.loads(r)) - l0, ms = Date.now() - t0; await p.context().close();
+    return { pass: n === 0 && kind === 'dojo', v: { backLoads: n, listShown: kind === 'dojo', ms, enterLoads }, need: '戻るで読み直し 0、一覧が出る' }; },
+  // O3 オーナー：遊びの中でカメラが上すぎ（主人公が画面の下すぎ）。測り：各ステージを章の札から入って bot で 20 秒、戦いの間（stalk〜broken）の足の画面の y（0 上・1 下）。
+  //   遊びの間（stalk〜open。とどめの寄せは除く）を 30 回測る。S1〜S5・S7・環の中央は 0.64〜0.73。中央 ≤ 0.80 かつ 90% 点 ≤ 0.92 を全部のステージで満たせば PASS
+  O3_camera_high: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7,ring').split(',')) {
+      const r = await Q.openQA(b, (n === 'ring' ? 'ring=1' : 'stage=' + n) + '&card=1&seed=7&q=low&ready=all&god=1', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 900);
+      await Q.tap(r, 195, 520); await Q.wait(p, 1200); await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); const fy = [];   // 戦いの間を 0.25 秒おきに 30 回まで（40 秒まで）
+      for (let i = 0; i < 160 && fy.length < 30; i++) { await Q.tick(p, 15, false); await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S) S.p.P = 0; }); const u = await Q.uiProbe(p); if (!PLAYM.test(u.mode || '')) continue; const h = await Q.heroProbe(p); if (h && h.hPx <= 300) fy.push(h.foot[1]); }   // 人物の高さ 300 px を越える寄せ（始めの寄りの名残・とどめ）は「上すぎ」とは別の画なので数えない
+      const m = pct(fy, 0.5), q9 = pct(fy, 0.9), ok = m != null && m <= 0.80 && q9 <= 0.92; if (!ok) { pass = false; await Q.shot(p, path.dirname(OUT), 'regress_O3_s' + n); }
+      v['S' + n] = { p50: m, p90: q9, n: fy.length, ok }; await p.context().close(); }
+    return { pass, v, need: '戦いの間の足の y：中央 ≤ 0.80・90% 点 ≤ 0.92（全ステージ）' }; },
+  // Q1 QA：カメラの位置が発散（負けの前後に 1e7 m まで）した時、cam.js の遮りの線分（OCC.seg）が長さ／0.22 回まわり、ページが固まった（JS が 100% のまま 10 分）。
+  //   測り：OCC.seg に 1 km と 1 万 km の線分（街の上 900 m＝何にも当たらず最後まで回る）を渡した時の時間。刻みに上限があれば時間はほぼ同じ。100 ms 未満かつ 10 倍未満なら PASS（cam.js の持ち主 CM が直す）
+  Q1_occ_unbounded: async (b) => { const r = await Q.openQA(b, 'stage=1&autostart&seed=7&q=low', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await Q.tick(p, 120, false);
+    const v = await p.evaluate(() => { const O = window.__slice.cam.occ; if (!O || !O.seg) return { none: 1 }; if (!O.ok && O.build) O.build(window.__slice.world); const t = (L) => { const t0 = performance.now(); O.seg(0, 900, 0, 0, 900, L, 0, 0.5); return +(performance.now() - t0).toFixed(1); }; t(10); return { ok: O.ok, ms1k: t(1e3), ms10Mm: t(1e7) }; });   // 街の上 900 m（何にも当たらない＝最後まで回る）
+    await p.context().close(); return { pass: !v.none && v.ms10Mm < 100 && v.ms10Mm < Math.max(1, v.ms1k) * 10, v, need: '1 万 km の線分が 100 ms 未満・1 km の 10 倍未満' }; },
+  // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
+  Q4_map_head: async (b) => {   // 帯（S3・S4）を選んでから送る
+    const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); await Q.tapSel(r, '.kz-home .ent', 'ステージ'); await Q.wait(p, 1200);
+    for (const k of ['3', '4']) { await p.evaluate((k) => { const m = document.querySelector('.kz-map .bd[data-k="' + k + '"]'); if (m) m.scrollIntoView({ block: 'center' }); }, k); await Q.wait(p, 300); await Q.tapSel(r, '.kz-map .bd[data-k="' + k + '"]', null, { must: false }); await Q.wait(p, 900); }   // 帯を選ぶと帯が伸び、送れる幅が増える（重なりはこの時に出た）
+    const v = await p.evaluate(async () => { const sc = document.querySelector('.kz-map .mp'), hd = document.querySelector('.kz-map .head'); if (!sc || !hd) return { none: 1 }; const hit = []; const H = hd.getBoundingClientRect();
+      for (let y = 0; y <= sc.scrollHeight; y += 40) { sc.scrollTop = y; await new Promise((f) => requestAnimationFrame(() => f())); await new Promise((f) => setTimeout(f, 300)); if (+getComputedStyle(hd).opacity < 0.1) continue;   // 見出しが消えている間は重なっても読める
+        for (const n of document.querySelectorAll('.kz-map .bd .nm .t')) { const a = n.getBoundingClientRect(); if (a.width && a.left < H.right && a.right > H.left && a.top < H.bottom && a.bottom > H.top) hit.push(n.textContent + '@' + y); } }
+      return { n: hit.length, hit: [...new Set(hit)].slice(0, 6) }; });
+    await p.context().close(); return { pass: !v.none && v.n === 0, v, need: '見えている見出しと地名の重なり 0' }; },
+};
+(async () => {
+  const b = await Q.launch(), rows = [];
+  for (const [k, f] of Object.entries(CHECKS)) { if (ONLY.length && !ONLY.some((o) => k.startsWith(o))) continue; const t0 = Date.now(); let r;
+    try { r = await f(b); } catch (e) { r = { pass: false, v: { error: String(e.message || e).split('\n')[0].slice(0, 300) } }; for (const c of b.contexts()) await c.close().catch(() => {}); }
+    rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
+  fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), shell: SHELL, rows }, null, 1));
+  const nf = rows.filter((x) => !x.pass).length; console.log(`\n${rows.length - nf}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）`); await b.close(); process.exit(nf ? 1 : 0);
+})();
