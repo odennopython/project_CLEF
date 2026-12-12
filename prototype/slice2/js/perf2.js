@@ -29,3 +29,23 @@ export function keepPrograms(THREE, renderer) {
   };
   return K;
 }
+
+// 題名・章の札の間に shader を 1 つずつ先に組む（docs/150 §3.3）。
+//   P1（docs/121 A-17）の先組みは、並列の組み立て（KHR_parallel_shader_compile）がある端末だけ。無い端末では、効果（火花・弧・光）の shader を
+//   最初の戦いの最初の打ち合いで組んでいた（headless の swiftshader：戦いの中で 10 本前後）。
+//   直し：並列が無い端末でも、題名の間に、まだ program の無い材質を持つ物を 30ms おきに 1 つずつ renderer.compile する（描かない＝画は変わらない）。
+//   組む時は遊びの描き先（post の sceneRT）を当てる（program の鍵が遊びで描く時と同じになる）。題名を出ると止める（残りは前と同じく使う時に組む）。
+export function warmSpread({ renderer, scene, camera, rt, live }) {
+  if (!PF2) return null;
+  const todo = [], seen = new Set();
+  scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) if (m && !seen.has(m)) { seen.add(m); if (!renderer.properties.get(m).currentProgram) { todo.push(o); break; } } });
+  const W = { n: todo.length, done: 0, ms: 0, stop: '' }; let i = 0;
+  const step = () => {
+    if (i >= todo.length) { W.stop = 'end'; return; } if (!live()) { W.stop = 'left'; return; }
+    const o = todo[i++], ms = Array.isArray(o.material) ? o.material : [o.material];
+    if (ms.some((m) => m && !renderer.properties.get(m).currentProgram)) { const t0 = performance.now(), prev = renderer.getRenderTarget(); try { renderer.setRenderTarget(rt); renderer.compile(o, camera, scene); } catch (e) { /* 組めない物は使う時に組む（前と同じ） */ } renderer.setRenderTarget(prev); W.done++; W.ms += performance.now() - t0; }
+    setTimeout(step, 30); };
+  setTimeout(step, 30);
+  return W;
+}

@@ -26,7 +26,7 @@ import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { keepPrograms } from './perf2.js';   // docs/150：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { keepPrograms, warmSpread } from './perf2.js';   // docs/150：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -866,6 +866,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // docs/121 A-17：タイトルの間に、まだ組んでいない材質（効果・後処理の外の物・隠れている人物の部品）を並列で組んでおく（KHR_parallel_shader_compile）。描かないので画は変わらない
   if (!Q.has('autostart') && !(D0 > 0) && renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) Promise.resolve(L.enemyP).then(() => {   /* 並列の組み立てが無い端末では先に組まない（同期で組むとタイトルの画が止まる＝前と同じ） */ try { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     const pr = renderer.compileAsync(scene, camera); for (const o of hid) o.visible = false; L.precompile = { n: hid.length, t0: performance.now() }; pr.then(() => { L.precompile.ms = Math.round(performance.now() - L.precompile.t0); }).catch(() => {}); } catch (e) { console.warn('[slice] 先の組み立てに失敗', e && e.message); } });   // 相手ができてから（相手の材質も一緒に組む。相手づくりと取り合わない）
+  if (!Q.has('autostart') && !(D0 > 0) && !(renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile'))) Promise.resolve(L.enemyP).then(() => { L.warm = warmSpread({ renderer, scene, camera, rt: post.sceneRT(), live: () => R.state.phase === 'title' && !document.hidden }); });   // docs/150 §3.3：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
   // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。
