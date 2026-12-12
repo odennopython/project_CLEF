@@ -474,7 +474,15 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   主人公は生きたまま走り、カメラ・空・後処理は遊びそのもの。GPU の峰を下げるため、街・看板・地面・相手の絵、影の地図を外し、MSAA を切る（次のステージを読む間だけ。この遊びはこの後捨てられる）
   // 時刻の寄せ（docs/128 §12）：各ステージの始めの画（章の札の時の 3D）の、表示の色の平均と広がり（tools/p2_look_stats.js で測った）。道を走る間に、今の画の色をこの値へ寄せる（後処理の最後の段、post.js の uXf）
   const LOOK1 = {"7":{"m":[0.268,0.296,0.4],"s":[0.123,0.121,0.118]},"6":{"m":[0.708,0.553,0.485],"s":[0.253,0.232,0.144]},"1":{"m":[0.315,0.458,0.631],"s":[0.308,0.234,0.223]},"2":{"m":[0.694,0.468,0.355],"s":[0.199,0.193,0.118]},"3":{"m":[0.67,0.526,0.498],"s":[0.241,0.22,0.144]},"4":{"m":[0.521,0.382,0.4],"s":[0.233,0.195,0.118]},"5":{"m":[0.256,0.291,0.375],"s":[0.173,0.157,0.124]},"ring":{"m":[0.336,0.466,0.626],"s":[0.315,0.242,0.218]}};
+  // ── ホームへ読み直さずに戻る（TR、docs/149 §3）：今の画を写し、相手・倒れた体・効果を外してタイトル（ホーム）へ置き換え、写しを溶かす。景（街）はこのページのまま。
+  //   最初の組の相手は、ホームの間に後ろで作っておく（描かない）。始める時は R.stages.prepare(0) が要る（home.js の startHere が呼ぶ）
+  R.homeHere = (done) => { if (RO.on) return false;
+    XF.want = { dur: 0.35, fn: () => { for (const e of new Set([enemy, L.corpse, L.corpseInSet, ...Object.values(enemies)].filter(Boolean))) if (e !== hero && e.root) e.root.visible = false;
+      L.corpse = null; L.corpseInSet = null; clearFx(); R.combat.toTitle(); if (done) done();
+      setTimeout(() => { ensureSet(0).catch((e) => console.error('[slice] ホームの間の相手の用意に失敗', e)); }, 600); } };
+    return true; };
   const RO = { on: false, objs: [], t: 0 }; L.RO = RO;
+  const TR_FAST = Q.get('trfast') !== '0';   // TR（docs/149 §4）：殻の入れ替えの固定の待ちを詰める
   const RIDE_GLOW = RIDE_GLOW_GLSL;
   R.rideOut = (o = {}) => { if (RO.on) return RO; RO.on = true; if (R.combat && R.combat.sim && R.combat.sim() && R.state.phase !== 'clear' && R.combat.halt) R.combat.halt(); { const ui = document.getElementById('ui'); if (ui) { ui.style.transition = 'opacity 0.4s'; ui.style.opacity = '0'; ui.style.pointerEvents = 'none'; } }   /* 遊びの表示（組の点・中断の釦・クリアの札）は 0.4 秒で消す。道の間は触れても何も起きない */   /* 戦いの途中から出る時（中断の画面から帰る等）は戦いを止める＝道の間は走りの姿勢と後ろ寄りの構図のまま（docs/128 §16） */ RO.to = o.to && LOOK1[o.to] ? LOOK1[o.to] : null; RO.toU = o.to && LOOK_UNI[o.to] ? LOOK_UNI[o.to] : null; RO.toKey = o.to || null; RO.t = 0; const t0 = performance.now(), keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group), amb && amb.group, world.meshes.road].filter(Boolean));
     const inKeep = (o) => { for (let q = o; q; q = q.parent) if (keep.has(q)) return true; return false; }, hasKeep = (o) => { let f = false; o.traverse((c) => { if (!f && keep.has(c)) f = true; }); return f; };
@@ -526,9 +534,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const roTime = () => { const B = RO.toU; if (!B) return; if (!RO.A) { const val = (v) => (typeof v === 'number' ? v : v && v.clone ? v.clone() : null); RO.A = { U: {}, E: {}, P: {}, expo: post.shotGrade.expo };
       for (const k of Object.keys(B.U)) if (U[k] && !RO_KEEP.test(k)) RO.A.U[k] = val(U[k].value); for (const k of Object.keys(B.E)) if (ENV[k] != null) RO.A.E[k] = val(ENV[k]); for (const k of Object.keys(B.P)) if (post.xf[k] && !RO_KEEP.test(k)) RO.A.P[k] = val(post.xf[k].value); }
     // 夜から出る時（S4→S5）：前半は夜のまま（空は暗い紺で覆い、街の灯の残りだけ）、後半で東が白み、行き先の朝へ。それ以外は 0.7 秒から 3.5 秒
-    if (RO.T0 == null) { RO.nightFrom = !!THEME.night; RO.T0 = RO.nightFrom ? 3.0 : 0.7; RO.TD = RO.nightFrom ? 3.6 : 3.5; RO.end = RO.T0 + RO.TD + 1.1; }
+    if (RO.T0 == null) { RO.nightFrom = !!THEME.night; const F = TR_FAST; RO.T0 = RO.nightFrom ? (F ? 1.2 : 3.0) : (F ? 0.2 : 0.7); RO.TD = RO.nightFrom ? (F ? 2.4 : 3.6) : (F ? 2.2 : 3.5); RO.end = RO.T0 + RO.TD + (F ? 0.5 : 1.1); RO.navy = F ? 1.0 : 2.0; }   /* TR（docs/149 §4）：移しを詰める（昼 5.3→2.9 秒・夜 7.7→4.1 秒）。?trfast=0 で前 */
     const u = Math.min(1, Math.max(0, (RO.t - RO.T0) / RO.TD)), e = u * u * (3 - 2 * u); RO.k = +e.toFixed(3);
-    const ov = RO.nightFrom ? (() => { const a = Math.min(1, RO.t / 2.0); return a * a * (3 - 2 * a); })() : e, dawn = RO.nightFrom ? e : 1; if (RO.nightFrom) LAMP.k = 1 - e;   /* 街灯（濡れた路面の筋）は朝へ移るにつれて消す */
+    const ov = RO.nightFrom ? (() => { const a = Math.min(1, RO.t / RO.navy); return a * a * (3 - 2 * a); })() : e, dawn = RO.nightFrom ? e : 1; if (RO.nightFrom) LAMP.k = 1 - e;   /* 街灯（濡れた路面の筋）は朝へ移るにつれて消す */
     const mixTo = (cur, a, bArr, set) => { if (a == null || bArr == null) return; if (typeof a === 'number') return set(a + (bArr - a) * e); if (a.isColor) cur.setRGB(a.r + (bArr[0] - a.r) * e, a.g + (bArr[1] - a.g) * e, a.b + (bArr[2] - a.b) * e); else if (a.toArray) { const aa = a.toArray(); cur.fromArray(aa.map((x, i) => x + (bArr[i] - x) * e)); } };
     for (const k of Object.keys(RO.A.U)) mixTo(U[k].value, RO.A.U[k], B.U[k], (v) => { U[k].value = v; }); if (U.uSunDir && U.uSunDir.value.normalize) U.uSunDir.value.normalize();
     for (const k of Object.keys(RO.A.E)) mixTo(ENV[k], RO.A.E[k], B.E[k], (v) => { ENV[k] = v; }); if (ENV.sunDir) ENV.sunDir.normalize();
@@ -540,7 +548,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang), sv = new THREE.Vector3(1, 1, L), pv = new THREE.Vector3(); RO.shadows.forEach((z, i) => RO.poleSh.setMatrixAt(i, m4.compose(pv.set(5.6, 0.09, z), q, sv))); RO.poleSh.instanceMatrix.needsUpdate = true; } RO.shM.opacity = 0.62 * day;
       if (RO.hsh && hero.root) { const hp = hero.root.getWorldPosition(new THREE.Vector3()); RO.hsh.position.set(hp.x, 0.09, hp.z); RO.hsh.scale.z = Math.min(12, 1.6 * hz / up); RO.hsh.rotation.y = ang; } }
     // 最後の差だけ色で寄せる
-    const X = post.xf; if (X && RO.to) { if (RO.t > RO.T0 + RO.TD && !RO.src && !RO.asked && !XF.stat) RO.asked = true, XF.stat = { cb: (st) => { RO.src = st; RO.xt = RO.t; } }; if (RO.src) { const w = Math.min(1, (RO.t - RO.xt) / 1.0); X.uXfM0.value.fromArray(RO.src.m); X.uXfS0.value.fromArray(RO.src.s); X.uXfM1.value.fromArray(RO.to.m); X.uXfS1.value.fromArray(RO.to.s); X.uXf.value = 0.3 * w * w * (3 - 2 * w); RO.xf = +X.uXf.value.toFixed(3); } } };
+    const X = post.xf; if (X && RO.to) { if (RO.t > RO.T0 + RO.TD && !RO.src && !RO.asked && !XF.stat) RO.asked = true, XF.stat = { cb: (st) => { RO.src = st; RO.xt = RO.t; } }; if (RO.src) { const w = Math.min(1, (RO.t - RO.xt) / (TR_FAST ? 0.45 : 1.0)); X.uXfM0.value.fromArray(RO.src.m); X.uXfS0.value.fromArray(RO.src.s); X.uXfM1.value.fromArray(RO.to.m); X.uXfS1.value.fromArray(RO.to.s); X.uXf.value = 0.3 * w * w * (3 - 2 * w); RO.xf = +X.uXf.value.toFixed(3); } } };
   // 待ちの間の道（docs/128 §17）：時刻を移し終えても次の用意ができていない時、道の先に次のステージの景（街の屋根と灯・堤防と灯台）が霞から現れて、ゆっくり近づく。
   //   近づき切らない（一番近くて 150m）＝いつまで待っても着かないが、景は濃く・灯は明るくなっていく。?rowait=0 で出さない
   const RO_WAIT = !/[?&]rowait=0/.test(location.search);
