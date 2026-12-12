@@ -1,0 +1,167 @@
+{
+ "runs": 10,
+ "bot": "human",
+ "stages": {
+  "2": {
+   "fights": 130,
+   "windows": 222,
+   "kazeWindows": 26,
+   "kazeWinPct": 11.7,
+   "openSec": 376,
+   "kazeSec": 12.8,
+   "kazeUsed": 23,
+   "cuts": 452,
+   "dMaxHist": {
+    "3-4.2": 37,
+    "<3": 157,
+    "4.2-6": 25,
+    "6-9": 3
+   },
+   "byMode": {
+    "staggered:parry": {
+     "n": 159,
+     "ok": 9
+    },
+    "attack:parry": {
+     "n": 18,
+     "ok": 8
+    },
+    "staggered": {
+     "n": 6,
+     "ok": 0
+    },
+    "open": {
+     "n": 13,
+     "ok": 2
+    },
+    "retreat": {
+     "n": 24,
+     "ok": 5
+    },
+    "attack:mikiri": {
+     "n": 2,
+     "ok": 2
+    }
+   }
+  },
+  "3": {
+   "fights": 120,
+   "windows": 213,
+   "kazeWindows": 29,
+   "kazeWinPct": 13.6,
+   "openSec": 366,
+   "kazeSec": 14.7,
+   "kazeUsed": 29,
+   "cuts": 469,
+   "dMaxHist": {
+    "3-4.2": 38,
+    "<3": 148,
+    "4.2-6": 23,
+    "6-9": 4
+   },
+   "byMode": {
+    "staggered:parry": {
+     "n": 158,
+     "ok": 19
+    },
+    "retreat": {
+     "n": 29,
+     "ok": 5
+    },
+    "open": {
+     "n": 13,
+     "ok": 0
+    },
+    "attack:parry": {
+     "n": 6,
+     "ok": 2
+    },
+    "staggered": {
+     "n": 4,
+     "ok": 0
+    },
+    "attack:mikiri": {
+     "n": 3,
+     "ok": 3
+    }
+   }
+  },
+  "4": {
+   "fights": 180,
+   "windows": 240,
+   "kazeWindows": 4,
+   "kazeWinPct": 1.7,
+   "openSec": 341,
+   "kazeSec": 0.3,
+   "kazeUsed": 5,
+   "cuts": 391,
+   "dMaxHist": {
+    "<3": 211,
+    "3-4.2": 26,
+    "4.2-6": 2,
+    "6-9": 1
+   },
+   "byMode": {
+    "staggered:parry": {
+     "n": 163,
+     "ok": 0
+    },
+    "retreat": {
+     "n": 16,
+     "ok": 3
+    },
+    "open": {
+     "n": 56,
+     "ok": 0
+    },
+    "staggered": {
+     "n": 4,
+     "ok": 0
+    },
+    "attack:mikiri": {
+     "n": 1,
+     "ok": 1
+    }
+   }
+  },
+  "5": {
+   "fights": 200,
+   "windows": 252,
+   "kazeWindows": 35,
+   "kazeWinPct": 13.9,
+   "openSec": 352,
+   "kazeSec": 15.9,
+   "kazeUsed": 34,
+   "cuts": 371,
+   "dMaxHist": {
+    "<3": 195,
+    "3-4.2": 22,
+    "4.2-6": 6,
+    "9+": 24,
+    "6-9": 5
+   },
+   "byMode": {
+    "staggered:parry": {
+     "n": 204,
+     "ok": 23
+    },
+    "retreat": {
+     "n": 22,
+     "ok": 7
+    },
+    "open": {
+     "n": 20,
+     "ok": 0
+    },
+    "attack:mikiri": {
+     "n": 5,
+     "ok": 5
+    },
+    "staggered": {
+     "n": 1,
+     "ok": 0
+    }
+   }
+  }
+ }
+}

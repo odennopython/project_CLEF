@@ -337,6 +337,9 @@
     // 巻いた時の奥行き：帯の絵を、画面の真ん中からの距離に応じて少しだけ上下へずらす
     const depth = () => { if (REDUCE) return; const mid = sc.scrollTop + sc.clientHeight / 2; for (const k of keys) { const b = bands[k], im = b.querySelector('.im'); if (im) im.style.setProperty('--py', ((b.offsetTop + b.offsetHeight / 2 - mid) * -0.06).toFixed(1) + 'px'); } };
     sc.addEventListener('scroll', depth, { passive: true });
+    // QA docs/154 Q4：右上の縦書きの見出し「ステージ」が、送った・帯を選んで伸びた時に帯の地名と重なって読めなかった。重なっている間だけ見出しを消す（css/map.css の .hdoff）
+    { const hd = L.querySelector('.head'), clash = () => { if (!hd || !L.isConnected) return; const H = hd.getBoundingClientRect(); L.classList.toggle('hdoff', [...roll.querySelectorAll('.bd .nm .t')].some((n) => { const a = n.getBoundingClientRect(); return a.width > 0 && a.left < H.right + 4 && a.right > H.left - 4 && a.top < H.bottom + 4 && a.bottom > H.top - 4; })); };
+      sc.addEventListener('scroll', clash, { passive: true }); if (window.ResizeObserver) new ResizeObserver(clash).observe(roll); requestAnimationFrame(clash); }
     const commit = () => { const k = sel; if (!unlocked(k)) return;
       if (k === curN() && k !== 'ring' && !(S && S.ring)) { const cp = selCp || 0; drop(L); if (prev) prev.remove(); homeEl = null; setTimeout(() => startHere(cp), 160); return; }
       leaveTo(urlFor(k, k === 'ring' ? 0 : selCp || 0), k); };

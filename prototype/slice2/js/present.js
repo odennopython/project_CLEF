@@ -603,6 +603,10 @@ export function makePresent(o) {
   R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ
   R.bus.on('enemy:wstep', (d) => { const S = Cm.sim(); if (!S || !S.G) return; const w = S.G.mem.find((m) => m.ei === d.ei); if (w && !cam.cine) wsfx('dodge', w.x, w.z, { gain: 0.5, rate: 0.8, lp: 1500 }); });
   R.bus.on('enemy:feint', (d) => { const S = Cm.sim(), st = MOB.st[d.ei], c = charOf(d.ei); if (!S || !st || !c) return; st.feint = S.gt; c.play('ready', { dur: 0.4 }); });
+  // 修練の木人が起き直った（combat.js の dojoReset、docs/147 §2）：同じ相手が起きるので、倒れの体（PR.kill）を捨てて模擬の位置へ置き直し、主人公の残心を解いて構え、画を切る。
+  //   前は PR.kill が残り、木人の絵は倒れた所で流れ去ったまま・主人公は見えない模擬の木人（カメラ側）へ向いて前を向いた
+  R.bus.on('dojo:reset', () => { const e = getEnemy(); PR.kill = null; PR.flip = null; PR.trick = null; PR.h.init = false; PR.e.init = false; PR.h.pa = null; PR.e.mode = ''; PR.e.act = 0; PR.vw = 0; PR.av = 1;
+    if (e) { if (e.revive) e.revive(); if (e.cloth) e.cloth.group.visible = true; e.rimT = 0; e.play('ready', { snap: true }); } hero.play('ready'); FE.quiet(0); cam.cine = null; cam.closeQ = null; cam.vistaQ = null; cam.win = 0; cam.fw = 0; cam.roadSg = 1; cam.sideSg = 0; cam.fS = null; cam.cut(); });   // 一閃の残心の画・勝った後の引きの画（流れの先から主人公を前から撮る。cam.js の C.win は 1 秒に 0.9 でしか戻らない）も解く   // 道の向きは前（木人は道の先に立て直す＝dojo.js）。0 にすると、まだ倒れの所にある木人の絵から後ろ向きを選び、カメラが木人の側に残った
   R.bus.on('enemy:group', () => { MOB.seen.forEach((c) => { if (!c.disposed && c !== getEnemy()) { c.root.visible = false; if (c.stand) c.stand(false); } }); MOB.seen.clear(); for (const k of Object.keys(MOB.st)) delete MOB.st[k]; });
   PR.hideCorpse = () => { const k = PR.kill; if (!k || k.e === getEnemy() || k.gone) return; k.gone = true; k.offAt = -1; k.e.root.visible = false; };   // 前の相手を強めに隠す（main.js の待ちの上限）
   const SIGNS = PR.signs = makeSigns({ R, hero, getEnemy, ride, fx });
