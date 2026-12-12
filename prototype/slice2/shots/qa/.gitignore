@@ -4,3 +4,7 @@ plain/
 shell/
 regress_*.json
 sweep_*.json
+strips/
+c6/
+c7/
+shell45/
