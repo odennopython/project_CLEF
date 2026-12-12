@@ -103,12 +103,14 @@ const flip = (uv) => [uv[2], uv[1], uv[0], uv[3]];
 //   山側（x>0）は lift m 持ち上げて擁壁の上に建てる（x −1.6〜1.6 でなめらかに＝道を渡る電線は斜めに張る）。家と敷地の小物は家の中心の z に据える（ancV：坂・石段で歪まない）
 function keepSide(B, K, lots, yards, poles, lights) {
   const L = K.lift || 0, CZ = K.cross || [-77.4, -63.5], ramp = (x) => { const t = Math.max(0, Math.min(1, (x + 1.6) / 3.2)); return t * t * (3 - 2 * t); };
-  const RL = lots.filter((l) => l.side > 0), RY = yards.filter((y) => y.side > 0), PR = poles.filter((p) => p.x > 0), PL = poles.filter((p) => p.x < 0);
+  const RL = lots.filter((l) => l.side > 0), LL = lots.filter((l) => l.side < 0), RY = yards.filter((y) => y.side > 0), PR = poles.filter((p) => p.x > 0), PL = poles.filter((p) => p.x < 0);
   const ancOf = (x, z) => { if (x > 1.5) { for (const l of RL) if (Math.abs(z - l.zc) <= l.w / 2 + 0.8) return l.zc; for (const y of RY) if (Math.abs(z - y.zc) <= y.gw / 2 + 0.5) return y.zc; for (const p of PR) if (Math.abs(z - p.z) < 1.2) return p.z + 1e-3; return NaN; }
     if (x < -1.5) for (const p of PL) if (Math.abs(z - p.z) < 1.2) return p.z + 1e-3;   /* 谷側の電柱：据えた印（見晴らし台の畳みで潰さない。mat.js の TERRAIN_VIEW） */ return NaN; };
   for (const k of ['f0', 'f1', 'p', 'fol', 'dec', 'sg', 'neon']) { const b = B[k]; if (!b || !b.p) continue; const P = b.p, I = b.i, out = [];
     if (k !== 'dec') for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, e = I[t + 1] * 3, c = I[t + 2] * 3, cx = (P[a] + P[e] + P[c]) / 3, cy = (P[a + 1] + P[e + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[e + 2] + P[c + 2]) / 3;
-      if (cz > CZ[0] && cz < CZ[1]) continue; if (cx < -3.2 && !(cx > -4.1 && cy > 5.5)) continue; out.push(I[t], I[t + 1], I[t + 2]); }
+      if (cz > CZ[0] && cz < CZ[1]) continue; if (cx < -3.2 && !(cx > -4.1 && cy > 5.5)) continue;
+      if (cx < -1.5 && LL.some((l) => Math.abs(cz - l.zc) <= l.w / 2 + 0.3) && !PL.some((q) => Math.abs(cz - q.z) < 1.3 && Math.abs(cx + 2.95) < 1.4)) continue;   // 谷側の家の張り出し（袖看板・日よけ・鉢・自転車）は道寄りへはみ出す＝家の z の範囲で落とす（電柱は残す）
+      out.push(I[t], I[t + 1], I[t + 2]); }
     b.i = out; const n = P.length / 3; b.ancV = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = P[i * 3], z = P[i * 3 + 2]; P[i * 3 + 1] += L * ramp(x); b.ancV[i] = ancOf(x, z); } }
   { const W = B.wire, out = []; for (let t = 0; t < W.i.length; t += 6) { const k0 = W.i[t]; let drop = false; for (let j = k0; j < k0 + 4; j++) { const x = Math.min(W.p[j * 3], W.n[j * 3]), z = W.p[j * 3 + 2]; if (x < -3.3 || (z > -73 && z < -67)) drop = true; } if (!drop) out.push(...W.i.slice(t, t + 6)); }

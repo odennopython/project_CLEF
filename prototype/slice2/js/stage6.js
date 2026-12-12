@@ -40,7 +40,9 @@ function build({ B, WH: WHC, CELL, uvc, AT, fb, mulberry, WIDE, Batch, period, c
   const ROWS = 7, RS = 8, RD = 2.8;
   for (let z = ZT; z > ZB; z -= SEG) { const z1 = Math.max(ZB, z - SEG), uA = (((ZT - z) % 4) + 4) % 4 / 4, uB = uA + (z - z1) / 4;
     if (Math.floor(z / 12) !== Math.floor((z + SEG) / 12)) hL = 2.95 + r() * 0.65;
-    tq(S, [[-RW, 0, z], [-RW, 0, z1], [-RW, hL, z1], [-RW, hL, z]], u6('ishi', [uA, 0, uB, hL / 4]), [1, 1, 1], [0, 1, z]);   // 擁壁の面
+    const wt = r() < 0.2 ? [0.82, 0.92, 0.78] : r() < 0.2 ? [0.78, 0.8, 0.86] : gj([1, 1, 1], 0.1);   // 区切りごとの色の揺らぎ（苔の緑・濡れの青み）
+    tq(S, [[-RW, 0, z], [-RW, 0, z1], [-RW, hL, z1], [-RW, hL, z]], u6('ishi', [uA, 0, uB, hL / 4]), wt, [0, 1, z]);   // 擁壁の面
+    tq(S, [[-RW + 0.075, hL + 0.18, z], [-RW + 0.075, hL + 0.18, z1], [-RW + 0.075, hL + 0.23, z1], [-RW + 0.075, hL + 0.23, z]], u6('glow'), [1.0, 0.68, 0.42], [0, hL, z], 0.5);   // 笠石の上の縁に日が当たる線（逆光の暗い面を上で切る。統括の判定 5）
     tq(S, [[-RW + 0.07, hL - 0.06, z], [-RW + 0.07, hL - 0.06, z1], [-RW + 0.07, hL + 0.22, z1], [-RW + 0.07, hL + 0.22, z]], u6('kasa', [uA, 0, uB, 0.56]), [1, 1, 1], [0, hL, z]);   // 笠石の正面（7cm 張り出す）
     tq(S, [[-RW + 0.07, hL - 0.06, z], [-RW + 0.07, hL - 0.06, z1], [-RW - 0.02, hL - 0.06, z1], [-RW - 0.02, hL - 0.06, z]], WH, [0.05, 0.05, 0.06], [0, hL - 5, z]);   // 笠石の下の影
     up(S, -RW + 0.07, -RW - 0.55, z, z1, hL + 0.22, u6('kasa', [uA, 0.1, uB, 0.5]), [0.85, 0.85, 0.85]);   // 天端
@@ -55,6 +57,8 @@ function build({ B, WH: WHC, CELL, uvc, AT, fb, mulberry, WIDE, Batch, period, c
       up(S, xa, xb, z, z1, y, u6('tsuchi', [0, 0, 1, 0.5]), mixc(gj([0.95, 1, 0.9], 0.12), HAZE, hz));
       tq(S, [[xb, y, z1], [xb, y, z], [xb, y - RD, z], [xb, y - RD, z1]], u6('ishi', [uA, 0, uB, RD / 4]), mixc([0.85, 0.85, 0.85], HAZE, hz), [xb - 20, y, z]); }
   }
+  // ── 擁壁の上から垂れる植え込み（共通の生け垣の絵。面を割る、風で揺れる）──
+  { let gz = ZT - 3 - r() * 5; while (gz > ZB + 3) { const w = 1.8 + r() * 2.2; card('hedge', fxW(-RW + 0.1), 2.2 + r() * 0.5, gz, w, 1.3 + r() * 0.4, 'z', [0.8 + r() * 0.15, 0.92, 0.78]); gz -= 5 + r() * 9; } }
   // ── 山側の家の土台（共通の街の家は LIFT m 持ち上げてある。石段で道が下ると家の下が空く＝基礎の石垣を下へ 3.5m 伸ばして隠す）──
   //    lots：keepSide の後の山側の家（広げる前の世界の座標。返していない）。x0＝正面、xs＋D＝奥
   for (const L of lots) { if (L.side < 0) continue; const D = L.D || 8, z0 = L.zc - L.w / 2, z1 = L.zc + L.w / 2, xa = L.xs + 0.02, xb = L.xs + D, ya = LIFT - 3.5, yb = LIFT + 0.05, uv = u6('conc', [0, 0.55, Math.min(1, L.w / 4), 1]);
@@ -173,23 +177,27 @@ function build({ B, WH: WHC, CELL, uvc, AT, fb, mulberry, WIDE, Batch, period, c
 }
 export const STAGE6X = { keepCity: { lift: LIFT, off: 0, pref: [0, 1, 6, 2], tint: [1.02, 0.98, 0.94], road: makeStoneRoad }, build };
 
-// ───────── 光：後ろの尾根の影（docs/137 §3.4、統括 2026-12-10）─────────
-// 夕日は主人公の背中の低い所（山の側）。後ろの尾根が落とす影の縁（uShadeH＝縁の世界の z）が、時とともに海の側へ伸びてくる＝「影に追われて下る」。
-//   縁は主人公の後ろ d(組) m にあり、組が進むほど近づく（組 1：140m → 組 10：8m）。ボスの間に主人公を越え、前の町と海は最後まで日向（金）。
-//   影かどうかは z だけで決める（高さではない）。人物の光（ENV の日と縁の光）も同じ縁で落とす。
+// ───────── 光：海へ沈んでいく日（docs/147 §8、統括 2026-12-12。docs/137 §3.1 の「後ろの尾根の影」から替えた）─────────
+// 日は前の海の上の低い所（逆光、docs/68 柱 2）。組を倒すごとに日が沈み、光は赤く暗くなり、光の当たる範囲が坂の下の町と海へ退く。題の「影追い」＝「最後の光を追う」。
+//   光の範囲の縁（uShadeH＝縁の世界の z。それより後ろ＝坂の上は日が届かない）は主人公の後ろ d(組) m にあり、組が進むほど近づく（組 1：140m → 組 10：8m）。
+//   ボスの後は縁が主人公を越え、坂の下の商店街の屋根だけが西日に残る（→ S2 の西日）。人物の光（ENV の日と縁の光）も同じ縁で落とす。
+//   日の色：組の進み k（0〜1、ボスの後 1.15）で、日の当たる面の光を赤く（G・B を下げる）暗く（最大 −42%）する。日の向き（影の地図）は変えない＝影は焼いたまま。
+//   ?s6set=0 で色の沈みを切る（縁だけ）
 const SS = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bus) {
   const T = R.terrain, D = [140, 120, 100, 82, 66, 52, 40, 30, 21, 13, 8];
   const FOGK = R.query.has('s6fog') ? +R.query.get('s6fog') : 0.2, SUNK = R.query.has('s6sun') ? +R.query.get('s6sun') : 0.62;
-  let tgt = D[0], d = D[0], sEdge = null, boss = 0;
-  R.bus.on('duel:start', (e) => { if (!e) return; const k = Math.max(0, Math.min(10, e.set | 0)); tgt = D[k]; boss = k === 10 ? 1 : 0; if (e.restart || k === 0) { d = tgt; sEdge = null; } });
-  R.bus.on('set:clear', (e) => { if (e && e.boss) tgt = -80; });   // ボスの後：影が主人公を越えて前へ（前の海辺はまだ日向＝S2 の西日へ）
-  T.shadeSet = (k) => { tgt = d = D[Math.max(0, Math.min(10, k))]; sEdge = null; };   // 測りの道具だけが使う
+  let tgt = D[0], d = D[0], sEdge = null, boss = 0, kT = 0, kS = 0; const SETK = R.query.get('s6set') !== '0';
+  R.bus.on('duel:start', (e) => { if (!e) return; const k = Math.max(0, Math.min(10, e.set | 0)); tgt = D[k]; kT = k / 10; boss = k === 10 ? 1 : 0; if (e.restart || k === 0) { d = tgt; sEdge = null; kS = kT; } });
+  R.bus.on('set:clear', (e) => { if (e && e.boss) { tgt = -80; kT = 1.15; } });   // ボスの後：影が主人公を越えて前へ（前の海辺はまだ日向＝S2 の西日へ）
+  T.shadeSet = (k) => { tgt = d = D[Math.max(0, Math.min(10, k))]; kT = kS = Math.max(0, Math.min(10, k)) / 10; sEdge = null; };   // 測りの道具だけが使う
   T.light = (ENV, dt) => { const sH = T.sOf(R.roll ? R.roll.z : T.zs);
     if (boss) tgt = Math.max(-6, tgt - dt * 1.2);   // ボス戦の間、縁は少しずつ詰め、最後に足元を越える
     d += (tgt - d) * (1 - Math.exp(-dt / 6)); const want = sH - d; sEdge = sEdge == null ? want : Math.max(sEdge, sEdge + (want - sEdge) * (1 - Math.exp(-dt / 2)));   // 縁は前へだけ進む
     T.uniforms.uShadeH.value = T.zs - sEdge;
     U.uFogDen.value *= FOGK;   // 山の手からの見晴らし：靄を薄く（下の町と海が読めるように）
-    U.uSunCol.value.multiplyScalar(SUNK); ENV.sunCol.multiplyScalar(SUNK);   // 夕日の当たる面の明るさの上限を下げる（白飛び。光の色はそのまま。統括 2026-12-10）
+    U.uSunCol.value.multiplyScalar(SUNK); ENV.sunCol.multiplyScalar(SUNK);
+    kS += (kT - kS) * (1 - Math.exp(-dt / 4)); if (SETK) { const k = kS, a = 1 - 0.42 * k, g = a * (1 - 0.36 * k), bl = a * (1 - 0.58 * k);   // 日が沈む：赤く暗く
+      for (const c of [U.uSunCol.value, ENV.sunCol, ENV.rimCol]) { c.r *= a; c.g *= g; c.b *= bl; } }   // 夕日の当たる面の明るさの上限を下げる（白飛び。光の色はそのまま。統括 2026-12-10）
     const lit = SS(-1.2, 1.2, sH - sEdge); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); };
 }
