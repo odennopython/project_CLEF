@@ -7,6 +7,7 @@
 //     弓＝引き絞りの軋み（creak）・放つ弦の音（whoosh を速く）。描画は弓の居るステージだけ（弦 1・矢 2・尾 1。折れた矢 2 は弾いた後 0.7 秒だけ）、居合の時だけ鞘 1
 import * as THREE from 'three';
 import { COL } from './fx.js';
+import { PF2, quietRandom } from './perf2.js';   // docs/127 §8
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function makeArms(o) {
@@ -79,10 +80,11 @@ export function makeArms(o) {
   //   回し止め（ohold）は止めの間だけ分銅が止まる。投げ（打ちの S の間）は分銅が手から相手の胸（足払いは足元）へ真っ直ぐ飛び、鎖が張る。打ちの後 0.35 秒で手へ戻る。
   //   描くのは帯 1（鎖＋回る分銅の残像）と分銅 1。番の相手が鎖鎌の時だけ
   const KS = { m: null, w: null, ang: 0, r: 0.32, sp: 1.6, back: 0 }, KSM = { kfundo: 'far', kstop: 'far', kashi: 'low', kkama: 'near', kkama2: 'near' };
+  const ksMake = () => { KS.m = ribbon(26, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); KS.m.name = 'kusariChain'; const g = new THREE.OctahedronGeometry(0.06, 1); KS.w = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc8ccd6, fog: false })); KS.w.name = 'kusariWeight'; KS.w.frustumCulled = false; ride.add(KS.w); };
   const kusariTick = (S, e, rdt) => {
     const on = !!(S && e && !e.disposed && e.role === 'kusari' && e.root.visible && e.lhand && S.mode !== 'defeat');
     if (!on) { if (KS.m) { KS.m.visible = false; KS.w.visible = false; } return; }
-    if (!KS.m) { KS.m = ribbon(26, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); KS.m.name = 'kusariChain'; const g = new THREE.OctahedronGeometry(0.06, 1); KS.w = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xc8ccd6, fog: false })); KS.w.name = 'kusariWeight'; KS.w.frustumCulled = false; ride.add(KS.w); }
+    if (!KS.m) ksMake();
     const dt = Math.min(rdt || 1 / 60, 0.05); e.root.updateMatrixWorld(true); const hd = L(e.lhand(V())), to = L(hero.chest(V())), fw = V(to.x - hd.x, 0, to.z - hd.z).normalize(), up = V(0, 1, 0), sd = V().crossVectors(up, fw).normalize();
     const a = S.action, kind = a && S.mode === 'attack' && KSM[a.name] ? KSM[a.name] : '', gt = S.gt;
     let r = 0.32, sp = 1.6, plane = 'v', thr = -1;
@@ -105,6 +107,7 @@ export function makeArms(o) {
       for (let i = 1; i < n; i++) { const kk = (i - 1) / (n - 2); pts.push(at(KS.ang - arc * kk)); ws.push(0.05 * (1 - kk) + 0.008); const c = 1 - kk * 0.85; cs.push([steel[0] * c + iron[0] * (1 - c), steel[1] * c + iron[1] * (1 - c), steel[2] * c + iron[2] * (1 - c)]); }
       KS.w.position.copy(wp); }
     setRibbon(KS.m, pts, ws, cs); KS.w.visible = true; };
+  if (PF2) quietRandom(() => { ksMake(); KS.w.visible = false; });   // docs/127 §8.5：鎖の得物を最初から隠して作る＝題名の先組みに入る（S5 の登場で 2 本組んでいた）。遊びの乱数は引かない
   A.ks = KS;
   // 毎コマ（present.js の update の中から）
   A.tick = (S, e, rdt) => {

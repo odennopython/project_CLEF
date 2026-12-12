@@ -444,7 +444,7 @@ function attachLook(C, ctx) {
     C.kumiKey = ty ? ty.key : null;
     return pr;
   };
-  C.prelook = (lk) => Promise.resolve(C.setLook(lk || 'plain', { slice: true })).catch(() => {});
+  C.prelook = (lk, kumi) => Promise.resolve(C.setLook(lk || 'plain', kumi ? { slice: true, kumi } : { slice: true })).catch(() => {});   // kumi：その戦いの型の鍵（duel:start と同じ。docs/127 §8.11）
   C.wear = (lk, key) => { C.setLook(lk || 'plain', key ? { kumi: key } : undefined); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける
   C.phaseUp = () => { if (props && built === 'banta') props.drop(); if (props && built === 'matoi') props.heavy = true; };   // 第二形：拍子木を捨てる／纏の房が雨で重くなる
   const drift = () => { const R = window.RIDE || {}, K = R.combat && R.combat.CFG && R.combat.CFG.K; return ((K && K.cruise) || 7) * (R.speedMul || 1); };
