@@ -455,6 +455,9 @@ export function makeCam(camera, ride, o = {}) {
         C.stat.yawFixN = (C.stat.yawFixN || 0) + (Math.abs(fixT) > 0.01 ? 1 : 0); C.stat.extMax = Math.max(C.stat.extMax || 0, +C.ext.toFixed(2)); } else { C.ext = 0; C.yawFix = 0; }
       // 道の外へ出ない（家・電柱の内側に留める）。留めたぶん上げて、主人公の頭越しに見る
       C._F = [Fx, Fz, Rx, Rz];
+      // CM（docs/155、QA の S4 660 秒）：戦いの外（道中・勝った後）で主人公が道の端（|x|>2.5m、歩道 4.5m まで）に居る時は、見る先とカメラを道の中ほどへ寄せる。
+      //   前は主人公の真後ろから道に沿って見るので、道の端の建物の面がカメラの脇 1〜2m を斜めに流れ、画の片側が手前の壁になった（main でも同じ：片側 3/4 が壁のコマ 9.7%）。?off=edgelook で前
+      { const ew = 1 - (C.sideW || 0), ex = P.x - clamp(P.x, -2.5, 2.5); if (ew > 0.01 && Math.abs(ex) > 0.01 && !(o.off && o.off.edgelook)) { tl[0] -= ex * 1.2 * ew; tp[0] -= ex * 0.6 * ew; } }
       const ox = tp[0]; tp[0] = clamp(tp[0], -C.xLim, C.xLim); const cl = Math.abs(ox - tp[0]); if (cl > 0.01) { tp[1] += cl * 0.45; C.stat.clampN++; }
       // 物に入らない・物越しに撮らない（docs/78 §49、C-1 の戻り・C-3）：道に張り出した樹冠・袖看板・柱・踏切など。カメラの置き場と、カメラ → 二人の胸の線を、今と 0.3 秒先（街が流れて来る所）で当たり表に引く。
       //   当たる時は、まず道の中ほどへ寄せ（0.6／1.2／1.8m）、それでもだめなら主人公の側へ寄る（0.8／0.62 倍）。入りは 0.12 秒・戻りは 0.5 秒でなじむ（電柱が過ぎるたびに揺れない）
