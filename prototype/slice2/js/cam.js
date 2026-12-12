@@ -47,6 +47,7 @@ const NOON_CAM = (() => { const d = { look: 1.1, fov: 6.0, h: -0.3, back: 1.8 };
 // 戦いの既定の画（3 巡目、docs/100 §1.3）の値：視線の横の角 th°（道の向きから）・見下ろし pitch°・画角 fov°・主人公の身長 hT（?cam3=th,pitch,fov,hT で確かめ用に上書き）
 const DROPCAM = (() => { try { const q = window.RIDE.query; return !(q && q.get('dropcam') === '0'); } catch (e) { return true; } })();   // 降りる登場で望遠へ切らない（?dropcam=0 で前の形）
 const YV = (() => { const d = { hy0: 1.0, yBot: 0.97, fov: 34, th: 3, gk: 1, gMax: 60, hT: 0.24, pitch: 17, dMax: 14 }; try { const q = window.RIDE.query; if (q && q.get('yv') === 'off') Object.assign(d, { off: 1, gk: 0.9, gMax: 44 }); else if (q && q.has('yv')) { const a = q.get('yv').split(',').map(Number); Object.keys(d).forEach((k, i) => { if (isFinite(a[i])) d[k] = a[i]; }); } } catch (e) {} return d; })();   // 弓の番の間の画（docs/78 §63.5・§64）。?yv=hy0,yBot,fov,th,gk,gMax,hT,pitch,dMax で試す・?yv=off で前の画
+const EDGE_X = (() => { try { const q = window.RIDE.query; return q && q.has('edgex') ? +q.get('edgex') : 3.4; } catch (e) { return 3.4; } })();
 const CAM3 = (() => { const d = { th: 17, pitch: 21, fov: 52, hT: 0.24 }; try { const q = window.RIDE.query; if (STAGE7) d.pitch = q && q.has('s7pitch') ? +q.get('s7pitch') : 13;   /* ステージ7（月夜の屋根、docs/148 §6、統括 2026-12-12）：見下ろしを 13° に＝空と寺・塔・月を画に入れる。?s7pitch=21 で前 */ if (q && q.has('cam3')) { const a = q.get('cam3').split(',').map(Number); ['th', 'pitch', 'fov', 'hT'].forEach((k, i) => { if (isFinite(a[i])) d[k] = a[i]; }); } } catch (e) {} return d; })();
 export function makeCam(camera, ride, o = {}) {
   const R = window.RIDE || {};
@@ -512,12 +513,13 @@ export function makeCam(camera, ride, o = {}) {
     C.bo = [OPx, OPy, OPz, OLx, OLy, OLz, OF];
     const t = C.t * 1000, sk = C.shake * K.shake;
     // 乗り物の座標へ（z を反転）。揺れとばねの一蹴りは画面の右・上へ
-    { const px = OPx + SH.dx, pz = OPz + SH.dz, ox = C.cine && C.cine.free ? px : clamp(px, -C.xLim - 0.4, C.xLim + 0.4); C.stat.shotClamp = Math.max(C.stat.shotClamp || 0, Math.abs(px - ox));   // 寄せの画も道の外へ出し過ぎない
+    const xe = C.cine || (C.lnA && C.lnA.v > 0.01) ? C.xLim + 0.4 : EDGE_X;
+    { const px = OPx + SH.dx, pz = OPz + SH.dz, ox = C.cine && C.cine.free ? px : clamp(px, -xe, xe);   /* CM（docs/155、RV の知らせ）：遊びの画（寄せの画・S6 の水路の帯を除く）の出来上がったカメラは道の内（|x| ≤ 3.4m。幟の布の内の縁 4.4m から 1m）。前は 5.3m まで出て、主人公が道の端（x 4.5）に寄ると歩道の上から脇の幟・看板を手前の面で切った（S1）。?edgex=5.3 で前 */ C.stat.shotClamp = Math.max(C.stat.shotClamp || 0, Math.abs(px - ox));   // 寄せの画も道の外へ出し過ぎない
       camera.position.set(ox + Math.sin(t * 0.091) * sk, OPy + SH.dy + Math.sin(t * 0.077) * sk * 0.7, -(pz + Math.cos(t * 0.083) * sk * 0.5)); }
     tmp.set(OLx + SH.lx, OLy + SH.ly, -(OLz + SH.lz));
     fwd.copy(tmp).sub(camera.position).normalize(); tmp2.set(-fwd.z, 0, fwd.x).normalize();   // 右
     camera.position.addScaledVector(tmp2, C.kx * 0.08); camera.position.y += C.ky * 0.05;
-    C.kvz += (-140 * C.kz - 15 * C.kvz) * rdt; C.kz += C.kvz * rdt; camera.position.addScaledVector(fwd, C.kz * 0.12);
+    C.kvz += (-140 * C.kz - 15 * C.kvz) * rdt; C.kz += C.kvz * rdt; camera.position.addScaledVector(fwd, C.kz * 0.12); if (!(C.cine && C.cine.free)) camera.position.x = clamp(camera.position.x, -xe - 0.05, xe + 0.05);   // 揺れ・ばねの足しの後でも道の内（CM、docs/155）
     nagiStep(rdt); camera.fov = OF - C.fovKick - SH.fov + C.nb + ((R.sk && R.sk.fovAdd) || 0); camera.updateProjectionMatrix();   // R.sk.fovAdd：加速・減速の画角（sk_speed.js、docs/121。?sk=accel で 0）
     { const TR = window.RIDE && window.RIDE.terrain; if (TR && TR.on && TR.rel) { const rz = ride.position.z;   // 高低差（docs/137 §2.7）：地面より下へ潜らない・先の道の高さへ目を向ける・宙と着地の遅れ。高さの無いステージでは通らない
       const g = C.trn || (C.trn = { ahead: 0, lag: TR.ref, y: 0 }), k = 1 - Math.exp(-rdt * 2.2);
