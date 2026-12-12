@@ -75,9 +75,9 @@
   // ───────────────────────── 画面の部品（home.js と同じ押し心地） ─────────────────────────
   const snd = (n) => { try { if (R.audio && R.audio.sfx) R.audio.sfx(n); } catch (e) { /* 無音でも進む */ } };
   const press = (el, fn, o = {}) => { el.classList.add('press');
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); el._pd = performance.now(); if (el.disabled) return; el.classList.add('down'); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.disabled) return; el.classList.add('down'); });
     const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (e.detail > 0 && !(el._pd && performance.now() - el._pd < 5000)) return; el._pd = 0; snd(o.snd || 'ui_ok'); if (R.home && R.home.haptic) R.home.haptic(o.h); fn(e); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (R.home && R.home.tapOk && !R.home.tapOk(el, e)) return;   /* 二重の触れの守り（home.js の tapOk、docs/154 Q7） */ snd(o.snd || 'ui_ok'); if (R.home && R.home.haptic) R.home.haptic(o.h); fn(e); });
     return el; };
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
   const host = () => document.getElementById('ui');

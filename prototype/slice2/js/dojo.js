@@ -214,8 +214,8 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     ui.appendChild(el); D.fg = el.querySelector('.dj-fg'); D.ring = el.querySelector('.dj-rg'); const L = 2 * Math.PI * 24; D.ring.style.strokeDasharray = L; D.ring.style.strokeDashoffset = L; D.ringL = L; D.cue = el.querySelector('.dj-cue'); D.wr = el.querySelector('.dj-wr'); D.far = el.querySelector('.dj-far');
     const back = el.querySelector('.dj-back'), gob = el.querySelector('.dj-go');
     // 押した時は触れの始まりだけ止め、決めるのは click（docs/154 O2：pointerdown で一覧を開くと、同じ触れの click が一覧の同じ所の「戻る」に当たり、ホームへ読み直した）
-    const tap = (b, f) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); b._pd = performance.now(); });
-      b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (e.detail > 0 && !(b._pd && performance.now() - b._pd < 5000)) return; b._pd = 0; try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); }); };
+    const tap = (b, f) => { b.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (R.home && R.home.tapOk && !R.home.tapOk(b, e)) return; try { if (R.audio && R.audio.sfx) R.audio.sfx(b === back ? 'ui_back' : 'ui_ok'); } catch (er) { /* */ } f(); }); };
     tap(back, () => openList('dojo'));   // 戻る＝その場で技の一覧（docs/147 §4。前は ?dojolist でホームを読み直して一覧を開き直した＝読み込みが挟まった）
     tap(gob, () => setMode(mode === 'watch' ? 'try' : 'watch'));
     setMode(mode); }

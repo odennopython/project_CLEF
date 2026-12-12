@@ -57,11 +57,15 @@
   H.haptic = haptic;
 
   // ── 押した手応え：pointerdown で少し沈み、離して決まる。iOS の :active に頼らない ──
+  // 二重の触れの守り（docs/154 O2・Q7）：触れの始まった釦を覚える。click は「触れが、まだ画面にある別の釦で始まった」時だけ捨てる。
+  //   描き直しで釦が作り直された（始まりの釦が外れた）時は通す＝指を置いている間にホームが描き直されても、離した触れは効く（807f6e7 の後戻り Q7）
+  if (!window.__kzTap) { window.__kzTap = { el: null, t: 0 }; window.addEventListener('pointerdown', (e) => { const T = window.__kzTap; T.el = e.target && e.target.closest ? e.target.closest('button, .press, a') : null; T.t = performance.now(); }, true); }
+  const tapOk = (el, e) => { if (!e || !(e.detail > 0)) return true; const T = window.__kzTap; if (!T || !T.el || performance.now() - T.t > 5000) return true; return T.el === el || el.contains(T.el) || T.el.contains(el) || !T.el.isConnected; };
+  H.tapOk = tapOk;
   const press = (el, fn, o = {}) => { el.classList.add('press');
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); el._pd = performance.now(); if (el.disabled) return; el.classList.add('down'); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.disabled) return; el.classList.add('down'); });
     const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    // 二重の触れを受けない（docs/154 O2）：触れの始まりがこの釦でない click（前の画面を pointerdown で閉じた同じ触れが、下から出た釦に落ちる）は捨てる。キーボード・el.click()（detail 0）は通す
-    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (e.detail > 0 && !(el._pd && performance.now() - el._pd < 5000)) return; el._pd = 0; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (!tapOk(el, e)) return; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
     return el; };
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
 
