@@ -176,13 +176,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 (async function boot() {
   const T0 = performance.now();
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
-  makeNoise(); let skyStat = baked && R.query.get('stage') !== '6' ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：日が後ろなので空はその場で描く */ const skyDusk = skyStat;
+  makeNoise(); let skyStat = baked && !(R.query.get('stage') === '6' && R.query.get('s6back') === '1') ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：?s6back=1（日が後ろ）の時だけ空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); { const dome = makeDome(); dome.userData.dome = true; scene.add(dome); }   // dome：道を走って出ていく時（R.rideOut）も残す空
   L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
-  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'dec', 'wire', 'neon', 'sg'],   /* dec：路面の貼り絵（docs/121 A-13。?dec=0 では空＝作られない） */ NCH = { p: 12, wire: 3 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
+  const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'dec', 'wire', 'neon', 'sg', 's6'],   /* dec：路面の貼り絵（docs/121 A-13。?dec=0 では空＝作られない） */ NCH = { p: 12, wire: 3, s6: 6 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
   const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
   const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? FAR_EDGE : 0); } });
@@ -473,7 +473,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 道を走って出ていく（P2、docs/128 §11）：殻の入れ替えの間、この遊びのまま街を外し、海沿いの道（両側に海・ガードレール・電柱と電線・遠くの灯）を走らせる。
   //   主人公は生きたまま走り、カメラ・空・後処理は遊びそのもの。GPU の峰を下げるため、街・看板・地面・相手の絵、影の地図を外し、MSAA を切る（次のステージを読む間だけ。この遊びはこの後捨てられる）
   // 時刻の寄せ（docs/128 §12）：各ステージの始めの画（章の札の時の 3D）の、表示の色の平均と広がり（tools/p2_look_stats.js で測った）。道を走る間に、今の画の色をこの値へ寄せる（後処理の最後の段、post.js の uXf）
-  const LOOK1 = {"7":{"m":[0.268,0.296,0.4],"s":[0.123,0.121,0.118]},"6":{"m":[0.498,0.399,0.509],"s":[0.142,0.09,0.099]},"1":{"m":[0.315,0.458,0.631],"s":[0.308,0.234,0.223]},"2":{"m":[0.694,0.468,0.355],"s":[0.199,0.193,0.118]},"3":{"m":[0.67,0.526,0.498],"s":[0.241,0.22,0.144]},"4":{"m":[0.521,0.382,0.4],"s":[0.233,0.195,0.118]},"5":{"m":[0.256,0.291,0.375],"s":[0.173,0.157,0.124]},"ring":{"m":[0.336,0.466,0.626],"s":[0.315,0.242,0.218]}};
+  const LOOK1 = {"7":{"m":[0.268,0.296,0.4],"s":[0.123,0.121,0.118]},"6":{"m":[0.708,0.553,0.485],"s":[0.253,0.232,0.144]},"1":{"m":[0.315,0.458,0.631],"s":[0.308,0.234,0.223]},"2":{"m":[0.694,0.468,0.355],"s":[0.199,0.193,0.118]},"3":{"m":[0.67,0.526,0.498],"s":[0.241,0.22,0.144]},"4":{"m":[0.521,0.382,0.4],"s":[0.233,0.195,0.118]},"5":{"m":[0.256,0.291,0.375],"s":[0.173,0.157,0.124]},"ring":{"m":[0.336,0.466,0.626],"s":[0.315,0.242,0.218]}};
   const RO = { on: false, objs: [], t: 0 }; L.RO = RO;
   const RIDE_GLOW = RIDE_GLOW_GLSL;
   R.rideOut = (o = {}) => { if (RO.on) return RO; RO.on = true; if (R.combat && R.combat.sim && R.combat.sim() && R.state.phase !== 'clear' && R.combat.halt) R.combat.halt(); { const ui = document.getElementById('ui'); if (ui) { ui.style.transition = 'opacity 0.4s'; ui.style.opacity = '0'; ui.style.pointerEvents = 'none'; } }   /* 遊びの表示（組の点・中断の釦・クリアの札）は 0.4 秒で消す。道の間は触れても何も起きない */   /* 戦いの途中から出る時（中断の画面から帰る等）は戦いを止める＝道の間は走りの姿勢と後ろ寄りの構図のまま（docs/128 §16） */ RO.to = o.to && LOOK1[o.to] ? LOOK1[o.to] : null; RO.toU = o.to && LOOK_UNI[o.to] ? LOOK_UNI[o.to] : null; RO.toKey = o.to || null; RO.t = 0; const t0 = performance.now(), keep = new Set([hero.root, hero.cloth && hero.cloth.group, ...(hero.streamers || []).map((x) => x.group), amb && amb.group, world.meshes.road].filter(Boolean));
