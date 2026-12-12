@@ -55,7 +55,7 @@ function build(def) {
   let total = back; for (const s of segs) total += s.k === 'step' ? runOf(s) : s.len;
   const n = Math.min(16384, Math.ceil((total + 600) / STEP) + 2), g = new Float32Array(n), steps = [], bands = [], kSegs = [];
   let s0 = back; for (const sg of segs) {
-    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5, minor: Math.abs(sg.dh) < 0.5 }); s0 += run; continue; }   // minor：帯の中の低い段差（板で越える。拍合わせで守らない）
+    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5, minor: Math.abs(sg.dh) < 0.5, gate: sg.gate || null }); s0 += run; continue; }   // minor：帯の中の低い段差（板で越える。拍合わせで守らない）
     const i0 = Math.round(s0 / STEP), i1 = Math.round((s0 + sg.len) / STEP);
     for (let i = i0; i < i1 && i < n; i++) g[i] = sg.g || 0;
     if (sg.fightK != null) kSegs.push({ a: s0 - back, b: s0 + sg.len - back, k: sg.fightK });   // 戦いの間の流れの倍（峠の上り、ST7 #21・統括：止めない、上りで 35〜50% へ）。b＝棟（越えた合図）
@@ -67,7 +67,7 @@ function build(def) {
   { let yy = 0; for (let i = 0; i < n; i++) { const s = i * STEP; let st = 0; for (const x of steps) { if (s >= x.s + x.run) st += x.dh; else if (s > x.s) { st += x.dh * (s - x.s) / x.run; if (x.stairs) dip[i] = 0.42; } } h[i] = yy + st; yy += gs[i] * STEP; } }
   // 始まり（s＝back）の高さを 0 にそろえる
   const h0 = h[Math.round(back / STEP)]; const rg = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i] -= h0; rg[i * 2] = h[i]; rg[i * 2 + 1] = dip[i]; }
-  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs, minor: x.minor })), bands, kSegs, total: total - back };
+  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs, minor: x.minor, gate: x.gate })), bands, kSegs, total: total - back };
 }
 
 const T = R.terrain = { on: TR_ON, def: DEF, ref: 0 };
@@ -112,6 +112,11 @@ if (TR_ON) {
   T.onRelease = (d) => { if (d && d.ridge) F.relRidge = true; };
   T.ridgeAhead = (z) => { if (!P.kSegs.length) return null; const s = T.sOf(z); for (const q of P.kSegs) if (q.b > s - 0.5) return { ds: q.b - s, k: q.k, s: q.b }; return null; };   // 次の棟までの道のり（無ければ null）
   T.laneAt = (z) => { if (!T.lanes.length) return null; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b) return { dy: dyAt(l, s), x: l.x + (l.w || 1.6) / 2, side: l.side, edge: l.x }; return null; };
+  // 門のある段（docs/151、S6 の主の第二形）：表の step に gate:'名' があれば、その段は門が開くまで主人公の前 hold m より先に保つ（帯を伸ばす）。
+  //   combat（主の第二形の drop2）が T.gateOpen(名) で開くと、段が近づいて来て主人公が縁で跳ぶ。T.gateZ(名)＝段の始まりの世界の z と run（段の長さ）
+  const GATE = T.gates = {};
+  T.gateOpen = (g) => { GATE[g] = true; };
+  T.gateZ = (g) => { const st = P.steps.find((x) => x.gate === g); return st ? { z: zOfS(st.s), run: st.run, dh: st.dh, s: st.s } : null; };
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
   T.anchor = (z) => { T.zs = z; X.cut = 1e9; X.E = 0; X.gE = 0; X.C = 0; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
 
@@ -137,7 +142,7 @@ if (TR_ON) {
   const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
   if (R.bus) {
     R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて戻る：高さを戻り先の組（チェックポイント・続き）の帯の始まりへ付け直す（前は常に 1 組目の帯＝docs/143 §2 の見込み） */ T.wantReset = true; T.wantSet = d.set | 0; F.relRidge = false; F.prevS = null; }
-      if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; } F.inFight = true; });
+      if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; } if (d.restart || d.set !== F.setG) { for (const k in GATE) delete GATE[k]; F.setG = d.set; } F.inFight = true; });   // 門は組が始まるたび（負けて戻った時も）閉じる
     R.bus.on('set:clear', () => { F.inFight = false; });
   }
   T.flowStep = (z, dt, phase) => {
@@ -153,7 +158,8 @@ if (TR_ON) {
     if (LANE_ON && T.lanes.length) { const l = T.lanes.find((q) => q.fold) || T.lanes[0], wz = (ss) => T.zs - (ss > X.cut ? ss + X.E : ss); T.uniforms.uLaneZ.value.set(wz(l.b), wz(l.a), 0, 0); T.uniforms.uLaneX.value.set(l.fold ? l.fold[0] : 99, l.fold ? l.fold[1] : 99, l.side, 0); }   /* 4.2〜5.9：谷側の柵・幟・石灯籠・手すり（カメラと水路の間に立つ物。統括 2026-12-11）を帯の間は畳む */   // 帯の世界の z（伸びを足す）
     // 拍合わせ：今の組の帯の終わりへの残り
     let gov = 1; const bd = P.bands[Math.max(0, F.set)];
-    if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor); let pb = null; if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b;
+    if (STRETCH) { const gt = P.steps.find((x) => x.gate && !GATE[x.gate] && x.s > s - 0.5); if (gt && gt.s - s < 90) { const pre = (DEF.gateHold || {}).pre || 14; if (X.E > 30 && X.cut < 1e8 && wS(z) > X.cut + 12) T.foldX();   /* 勾配は表の帯の値（足元で測ると伸ばしの継ぎ目で跳ね、高さが −34 万 m に飛んでカメラが真下を向いた）。伸びが 30m を越えたら畳む（主人公が伸ばし始めより 12m 先なら継ぎ目なし）。畳まずに伸ばし続けると、伸びた所が帯より前の地形（段）を読み直し、主人公の後ろに崖ができてカメラが真下を向いた */ const gb = P.bands.find((b) => b && b.a <= gt.s && b.b >= gt.s); T.stretchTo({ b: gt.s - pre, g: gb ? gb.g : 0 }, z, ((DEF.gateHold || {}).lead || 26) - pre); } }   // 門の段：開くまで主人公の前 26m より先に保つ（docs/151）
+    if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor && !x.gate); let pb = null;   /* 門の段は下の行（門の守り）が持つ */ if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b;
         const ridgeRel = F.relRidge && P.kSegs.some((q) => Math.abs(q.b - bd.b) < 0.6);   // 峠の帯：onRelease の ridge の後は伸ばさない（棟を越える）
         if (ALL && !ridgeRel && s > bd.a - 1 && (!pb || pb === bd || st.s - s >= 60)) T.stretchTo(bd, z, ALL_LEAD);   // stretchAll（ST7 #24）：今の組の帯の終わりを主人公の前 ALL_LEAD m より先に保つ（段の守りと同じ帯なら下の行が長い方を取る）
         if (pb && st.s - s < 60 && !(ridgeRel && pb === bd)) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形

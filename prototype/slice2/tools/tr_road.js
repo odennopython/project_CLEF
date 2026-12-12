@@ -1,4 +1,4 @@
-// TR（docs/149 §4）：道を走って出ていく間（R.rideOut、docs/128 §11〜16）を、遊びの時間の同じ刻みで撮って前（?trfast=0）と後を並べる。
+// TR（docs/156 §4）：道を走って出ていく間（R.rideOut、docs/128 §11〜16）を、遊びの時間の同じ刻みで撮って前（?trfast=0）と後を並べる。
 //   node tools/tr_road.js [from=1] [to=2] [印]   → shots/tr/road_<from><to>_<印>.jpg（上の段＝前、下の段＝後。1 枚 195×422 の縮み）
 //   殻は使わない（道の画は遊びの中で描くので同じ）。手で 1 コマずつ進める（headless でも遊びの時間で撮れる）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
