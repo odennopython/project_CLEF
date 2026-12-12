@@ -45,7 +45,7 @@
 
 ## 3. 再発止めの道具（tools/qa_regress.js）と、今の main の結果
 
-`node tools/qa_regress.js`（殻なし）と `KZ_SHELL=1 node tools/qa_regress.js`（殻あり）。1 件 1 行で PASS／FAIL と数。FAIL があれば終了の値 1。名を渡すとその件だけ（例：`node tools/qa_regress.js O2,Q1`）。数の全部は `shots/qa/regress_<plain|shell>.json`、FAIL の画は `shots/qa/regress_*.png`。
+`node tools/qa_regress.js`（殻なし）と `KZ_SHELL=1 node tools/qa_regress.js`（殻あり）。1 件 1 行で PASS／FAIL と数。FAIL があれば終了の値 1。名を渡すとその件だけ（例：`node tools/qa_regress.js O2,Q1`）。数の全部は `shots/qa/regress_<plain|shell>.json`（git では追跡しない。要点はこの文書の表へ）、FAIL の画は `shots/qa/regress_*.png`。
 
 | 件 | 確かめ方 | 合格の線 |
 |---|---|---|
@@ -174,3 +174,24 @@ CM の枝の S6 は、遊びの間は主人公が上がった。ただし章の�
 ### 7.3 起き上がり（RV の作り直し 5d67c921 の後）
 
 国宝刀で道中に倒れる → 暗転して刃が凪を斬る画 → 起き上がる（倒れてから遊びが戻るまで約 6.5 秒。前の版は 1.2 秒）→ 2 度目で負け。ボス戦では起き上がらない。UI の二重・はみ出し 0、errs 0。
+
+## 8. 4 巡目（main 71910e0c：DJ の Q6・Q7、RV の Q5 の後。全件）
+
+| 件 | 殻なし | 殻あり |
+|---|---|---|
+| O1_dojo_face | PASS（最大 62°） | PASS（最大 95°） |
+| O2_dojo_back | PASS（読み直し 0、0.52 秒） | PASS（0.56 秒） |
+| O3_camera_high | FAIL（S6、CM 待ち） | FAIL（S6、CM 待ち） |
+| Q1_occ_unbounded | FAIL（1 万 km 966 ms、CM 待ち） | FAIL（1,380 ms） |
+| Q1b_cam_runaway | 上限ありでは PASS（最大 9.1 m）／**`?gap=0` では FAIL**（55.6 m） | 上限ありでは PASS（9.0 m） |
+| U1_one_tap | PASS（描き直しの間の触れも効く＝Q7 は直った） | PASS |
+| Q6_gap_cap（DJ が足した） | PASS（S2 最大 18.1 m・S3 17.7 m） | PASS（18.1・16.2 m） |
+| Q4_map_head | PASS | PASS |
+| Q5_save_recover（RV が足した） | PASS | PASS |
+| K1_kazecue_dim | PASS | PASS |
+
+どちらも 8/10 PASS。FAIL は CM 待ちの O3・Q1 だけ（統括の見込みどおり）。
+
+**Q1b を `?gap=0` で回す形に変えた**：DJ の間の上限（Q6）が入ってから、主人公は 18 m より離れなくなり、Q1b は上限のおかげで PASS になった。カメラの壊れ自体は残っている（`?gap=0` で 79 m 離れると 55.6 m 跳ぶ）。Q1b はカメラ自身を見張る件なので、上限を外して回す。CM の枝（5606154）は上限の無い版で PASS（3 巡目 §7.1）なので、統合すれば PASS になる見込み。
+
+再発止めの結果の JSON（`shots/qa/regress_*.json`）は追跡から外した（回すたびに書き換わり、統合でぶつかるため。統括の依頼）。
