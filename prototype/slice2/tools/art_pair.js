@@ -9,6 +9,8 @@ const init = `(() => { let s = 12345; Math.random = () => ((s = (s * 1664525 + 1
     for (const sec of secs) { const r = await p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); return { calls: L.info.calls, tris: L.info.tris, z: +L.R.roll.z.toFixed(1) }; }, Math.round((sec - t) * 60)); t = sec;
       await p.evaluate(() => { const c = document.querySelector('canvas'); for (const e of document.body.querySelectorAll('*')) if (e !== c && !e.contains(c)) e.style.visibility = 'hidden'; });
       await p.screenshot({ path: path.join(outd, name + '_' + sec + '.png') }); res[name][sec] = r;
+      if (process.env.WIDE && process.env.WIDE.split(',').includes(String(sec))) { await p.evaluate(() => { const L = window.__slice, C = L.camera, v = C.view; L.__v = { ...v }; C.setViewOffset(v.fullWidth * 1.6, v.fullHeight * 1.6, 0, v.offsetY + v.fullHeight * 0.3, v.width, v.height); C.updateProjectionMatrix(); L.tick(0, true); });   // WIDE=秒の列：その秒だけ、同じコマを左上へ広げた画も撮る（画の端で切れた物の確かめ）
+        await p.screenshot({ path: path.join(outd, name + '_' + sec + '_w.png') }); await p.evaluate(() => { const L = window.__slice, v = L.__v; L.camera.setViewOffset(v.fullWidth, v.fullHeight, v.offsetX, v.offsetY, v.width, v.height); L.camera.updateProjectionMatrix(); }); }
       await p.evaluate(() => { for (const e of document.body.querySelectorAll('*')) e.style.visibility = ''; }); }
     res[name].errs = errs.slice(0, 5); await p.close(); }
   console.log(JSON.stringify(res)); await b.close(); })();
