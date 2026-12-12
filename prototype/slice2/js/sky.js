@@ -331,8 +331,14 @@ export function makeDome() {
 #endif
         // 星（天頂の側だけ、ごく少し）
         vec2 sp = d.xz / (abs(d.y) + 0.2) * 90.0; vec2 si = floor(sp); float sr = h21(si);
+#ifdef STAGE7
+        // AR7（docs/148 §4）：月夜の星は地平の近くまで（雨の前の雲の間。瞬く）。明るい星は少し大きく
+        float st = step(0.9915, sr) * smoothstep(0.20, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.04, 0.30, d.y) * (0.55 + 0.45 * sin(uTime * (1.3 + 3.0 * h21(si + 7.0)) + sr * 40.0)) * (1.0 - 0.8 * uS7.z);
+        c += vec3(0.85, 0.9, 1.0) * st * (0.5 + 1.6 * step(0.9985, sr));
+#else
         float st = step(0.9955, sr) * smoothstep(0.16, 0.0, length(fract(sp) - 0.5)) * smoothstep(0.45, 0.85, d.y);
         c += vec3(0.8, 0.85, 1.0) * st * 0.6;
+#endif
         c += vec3(60.0, 30.0, 12.0) * smoothstep(0.99990, 0.99997, cs) * (1.0 - 0.92 * uEve)
 #ifdef STAGE3
           * (1.0 - smoothstep(0.0, 0.35, uEve))   // ステージ3：日は橋の向こうへ沈んだ後（円盤は消す。開いた地平が白飛びするため）
@@ -375,7 +381,9 @@ export function makeDome() {
 #elif defined(STAGE7)
         // ステージ7（docs/137 ST7）：雲は月夜の藍灰。明るさだけを取って塗り替え、月に近い所は縁が銀に光る（雲が月にかかると縁が光る）。雨の前（uS7.z）は灰へ
         float m7 = pow(cs, 14.0), m7b = pow(cs, 3.0);
-        #define CLOUD3(rgb) (mix(vec3(0.016, 0.021, 0.044), vec3(0.030, 0.032, 0.040), uS7.z) * (0.5 + 0.12 * dot((rgb), vec3(0.30, 0.59, 0.11))) + vec3(0.62, 0.68, 0.85) * min(dot((rgb), vec3(0.30, 0.59, 0.11)), 2.0) * (0.30 * m7 + 0.012 * m7b) * (1.0 - 0.6 * uS7.z))
+        // AR7（docs/148 §4）：新海の夜の雲＝藍の体に、月に近い所の銀の縁と、下の町の灯を受けた腹の暖み（地平に近いほど）。黒い塊にしない
+        float tw7 = (1.0 - smoothstep(0.02, 0.22, d.y)) * (1.0 - uS7.z * 0.7);
+        #define CLOUD3(rgb) (mix(vec3(0.105, 0.160, 0.320), vec3(0.090, 0.095, 0.110), uS7.z) * (0.50 + 0.55 * min(dot((rgb), vec3(0.30, 0.59, 0.11)), 1.5)) + vec3(0.12, 0.07, 0.045) * tw7 * (0.6 + 0.4 * min(dot((rgb), vec3(0.30, 0.59, 0.11)), 1.0)) + vec3(0.70, 0.78, 1.0) * min(dot((rgb), vec3(0.30, 0.59, 0.11)), 2.0) * (0.55 * m7 + 0.06 * m7b + 0.02) * (0.3 + 0.7 * uS7.x) * (1.0 - 0.6 * uS7.z))
 #else
         #define CLOUD3(rgb) ((rgb) * eveT)
 #endif
@@ -396,6 +404,20 @@ export function makeDome() {
           c += vec3(1.0, 0.96, 0.86) * (core * 26.0 + cross1 * 1.6 + exp(-dd / 0.006) * 0.35) * on * (1.0 - 0.85 * max(h.a, b.a)) * (0.88 + 0.12 * sin(uTime * 2.3)); }
 #endif
         float below = smoothstep(0.0, -0.06, d.y); c = mix(c, skyGrad(vec3(d.x, 0.0, d.z)) * 0.8, below);
+#ifdef STAGE7
+        // AR7（docs/148 §4）：丘の下の遠い町（空の球の地平より下）。暗い谷の地に、窓と街灯の灯が遠いほど細かく並ぶ（透視の格子＝方位 × 1/俯角）。
+        //   地平の近くは霞（明るい青）に溶ける＝空気遠近の 4 層目。所々に白い灯（水銀灯）、遠い通りの灯の線。三角形・描く回数は増えない
+        if (d.y < 0.0) { float dep = -d.y, az = atan(d.x, -d.z);
+          vec3 land = vec3(0.020, 0.030, 0.070) * (0.8 + 0.4 * NZ(vec2(az * 3.0, dep * 6.0)).r), hz7 = skyGrad(vec3(d.x, 0.0, d.z)) * 0.8;
+          vec3 cc = mix(land, hz7, exp(-dep * 38.0));
+          vec2 g = vec2(az * 210.0, 1.1 / max(dep, 0.0015)); vec2 gi = floor(g), gf = fract(g) - 0.5; float hs = h21(gi), hs2 = h21(gi + 17.3);
+          float blk = smoothstep(0.35, 0.65, NZ(vec2(az * 1.7, 2.0 / max(dep, 0.002) * 0.02)).g);   // 灯の多い街区と暗い田畑・森
+          float dotk = smoothstep(0.30, 0.05, length(gf * vec2(1.0, 1.6))) * step(1.0 - 0.38 * blk - 0.06, hs);
+          vec3 lc = hs2 > 0.86 ? vec3(0.80, 0.90, 1.10) : mix(vec3(1.10, 0.55, 0.22), vec3(1.05, 0.78, 0.40), hs2);
+          float road = smoothstep(0.03, 0.0, abs(fract(az * 9.0 + 0.3 / max(dep, 0.002) * 0.05) - 0.5) - 0.47) * 0.0;
+          cc += lc * dotk * (0.7 + 1.6 * hs2) * (1.0 - exp(-dep * 60.0)) * exp(-0.0009 / max(dep * dep, 1e-6) * 0.0) * (0.85 + 0.15 * sin(uTime * 2.0 + hs * 50.0));
+          c = mix(c, cc + road, below); }
+#endif
 #ifdef STAGE5
         if (uS5.x > 0.001) { vec4 st5 = s5Storm(d, c); c = mix(c, st5.rgb, uS5.x); gl_FragColor = vec4(c, mix(1.0 - max(b.a, h.a * 0.5), (1.0 - st5.a) * 0.12, uS5.x)); return; }   // 嵐：光芒・フレアの元（alpha）はほぼ 0
 #endif
