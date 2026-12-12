@@ -641,7 +641,7 @@ export function makePresent(o) {
     if (PR.slideT > 0) { PR.slideT -= rdt * Math.max(0.2, S.scale); const hp = local(P.x, 0.03, P.z); fx.streak(hp, V(-PR.h.vx * 0.5, 0.3, PR.h.vz * 0.5 + 2), COL.warm, 2, 0.9, 0.28); }
     if (PR.grindT > 0 && e) { PR.grindT -= rdt * Math.max(0.2, S.scale); const b = hero.board.getWorldPosition(V()); fx.kaze(b, 3, 2.4, COL.white, COL.hot); fx.lightAt(b, COL.hot, 0.25, 0.08, 1); }
     const rvW = !!(R.revive && R.revive.st && (R.revive.st.ph === 'fall' || R.revive.st.ph === 'wait'));   // 命 ＋1 の待ち：止まった世界の中で、主人公の姿だけ実時間で膝を落とす（RV）
-    hero.holdMul = 1; hero.update((PR.down && PR.down.st >= 2) || rvW ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update(PR.kill && PR.kill.e === e && PR.kill.st >= 1 ? Math.max(dtG, rdt * 0.999) : dtG); }   // 倒れは実時間で進める
+    hero.holdMul = 1; hero.update((PR.down && PR.down.st >= 2) || rvW ? Math.max(dtG, rdt * 0.999) : dtG); if (e) { e.holdMul = 1; e.update((PR.kill && PR.kill.e === e && PR.kill.st >= 1) || rvW ? Math.max(dtG, rdt * 0.999) : dtG); }   // 命 ＋1 の待ち：相手の姿も実時間で構え直しへなじませる（得物を引いた形で止まる）   // 倒れは実時間で進める
     if (corpse && !corpse.disposed && corpse.root.visible) corpse.update(rdt);
     if (PR.after.length) { const q = PR.after.splice(0); for (const f of q) f(); }   // 姿勢を解いた後に出す光（弾き・受けの接点）
     if (S.pa && S.pa.kind === 'deflect' && fx.bladeGlint) fx.bladeGlint(1);   // 構えの間、斜めの刃に細い光を乗せる（細い刀が夕方の路面に沈まず、背中からでも「斜め下の一本の線」と読める）

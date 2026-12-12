@@ -14,7 +14,7 @@ const init = `(() => { if (window.name === 'kz-rvs') return; window.name = 'kz-r
     await tick(p, 120); await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; });
     let got = false; for (let i = 0; i < 60 * 90 && !got; i += 2) { await tick(p, 2, false); got = await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && S.rv) { window.RIDE.combat.bot(false); return true; } return false; }); }
     if (!got) { console.log('k' + k, '倒れに届かない', errs.slice(0, 3)); await p.context().close(); continue; }
-    const shots = [], shot = async (name) => { const f = path.join(TMP, `rvk${k}_${sword}_${name}.png`); await p.screenshot({ path: f }); shots.push(f); };
+    const shots = [], shot = async (name) => { const f = path.join(TMP, `rvk${k}_${sword}_${name}.png`); await p.screenshot({ path: f }); shots.push(f); if (process.env.RVLOG) console.log(name, JSON.stringify(await p.evaluate(() => { const S = window.RIDE.combat.sim(), L = window.__slice; return { rt: +S.rt.toFixed(2), ei: S.ei, px: +S.p.x.toFixed(2), road: +(S.roadS || 0).toFixed(1), cam: L.camera.position.toArray().map((v) => +v.toFixed(1)) }; }))); };
     const rt = () => p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? S.rt : 0; });
     const until = async (sec) => { const t0 = await rt(); let t = t0; while (t - t0 < sec) { await tick(p, 2, false); t = await rt(); } await tick(p, 1); };
     if (process.env.SEQ === '1') {
