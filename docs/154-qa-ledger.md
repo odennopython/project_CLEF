@@ -88,7 +88,7 @@ smoke（`node tools/smoke.js "autostart&bot=human&seed=7&q=high" 3`）：殻な�
 
 統括の振り分け：Q1・O3 → CM、O1・O2 → DJ（docs/111）。2 巡目は、まだ見ていない道と、合図の明るさの再発止めと、Q1 を普通の被害で起こせるか。
 
-### 6.1 通した道（殻なし。`node tools/qa_sweep.js forge2,save,devall,revive`）
+### 6.1 通した道（殻なし・殻あり。`node tools/qa_sweep.js forge2,save,devall,revive`、殻ありは `KZ_SHELL=1`。どちらも同じ結果）
 
 | 道 | 確かめ方 | 結果 |
 |---|---|---|
@@ -134,3 +134,16 @@ smoke（`node tools/smoke.js "autostart&bot=human&seed=7&q=high" 3`）：殻な�
 |---|---|---|---|---|---|---|---|
 | Q6 | 遊び | 戦いの途中で、指を下へ引いたまま離さない（後ろへ滑り続ける） | 主人公が相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。相手は 70 m 先で「打つ」段のまま。S2 ではカメラが壊れる（Q1b） | 体験を壊す | 後ろへの滑りに、相手との間の上限が無い（コードは読んでいない。測った事実だけ） | 統括が判断（遊びの決まり） | 台帳のみ |
 
+### 6.6 再発止めの全部（2 巡目の最後、main 2f4e6e87 ＋この枝）
+
+| 件 | 殻なし | 殻あり |
+|---|---|---|
+| O1_dojo_face | PASS（最大 82°） | PASS（最大 87°） |
+| O2_dojo_back | FAIL（読み直し 1） | FAIL（一覧が出ず、ホームへ） |
+| O3_camera_high | FAIL（S6 中央 0.876） | FAIL（S6 中央 0.878） |
+| Q1_occ_unbounded | FAIL（1 万 km 1,123 ms） | FAIL（1,377 ms） |
+| Q1b_cam_runaway | FAIL（主人公と相手の間 79.6 m でカメラが主人公から 58.7 m） | FAIL（80.3 m で 53.7 m） |
+| Q4_map_head | PASS | PASS |
+| K1_kazecue_dim | PASS（S1 合図 143.6 < 閃き 248.8、S4 142.5 < 254.4） | PASS（同じ） |
+
+どちらも 3/7 PASS。O2（DJ）・O3・Q1・Q1b（CM）は担当が直すまで FAIL が正しい。
