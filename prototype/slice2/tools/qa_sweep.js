@@ -19,9 +19,10 @@ async function play(r, tag, sec, o = {}) { const p = r.p, samples = [];
     if (o.until && o.until(u)) break; }
   return samples; }
 const band = (s, k) => { const v = s.map((x) => x[k]).filter((x) => x != null).sort((a, b) => a - b); if (!v.length) return null; const q = (f) => +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(3); return { p10: q(0.1), p50: q(0.5), p90: q(0.9), min: v[0], max: v[v.length - 1] }; };
-const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k.startsWith(o + ':'))) return; const t0 = Date.now(); try { await f(); } catch (e) { log(k + ':fail', { why: String(e.message || e).split('\n').slice(0, 2).join(' ').slice(0, 300) }); } console.log('  (' + ((Date.now() - t0) / 1000).toFixed(0) + 's)'); };
+let B = null;
+const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k.startsWith(o + ':'))) return; const t0 = Date.now(); try { await f(); } catch (e) { log(k + ':fail', { why: String(e.message || e).split('\n').slice(0, 2).join(' ').slice(0, 400) }); for (const c of B.contexts()) await Promise.race([c.close().catch(() => {}), new Promise((r) => setTimeout(r, 10000))]); } console.log('  (' + ((Date.now() - t0) / 1000).toFixed(0) + 's)'); };
 (async () => {
-  const b = await Q.launch();
+  const b = B = await Q.launch();
   // ── 各ステージ：章の札に触れて入り、道中を 24 秒（bot）。足と頭の画面の帯、体の向き、二重の層、はみ出し ──
   for (const n of STAGES) await step('stages:' + n, async () => {
     const q = (n === 'ring' ? 'ring=1' : 'stage=' + n) + '&card=1&seed=7&q=low&ready=all';

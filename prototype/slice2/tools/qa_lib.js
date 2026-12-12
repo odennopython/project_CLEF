@@ -14,17 +14,20 @@ async function openQA(b, q, o = {}) {
   const r = await open(b, W, H, o.dpr || 1, q, Object.assign({}, o, { init, touch: true }));
   const page = r.p.shellPage || r.p; r.loads = [];   // index.html の文書が読まれた記録（殻の iframe の入れ替え・location.replace の両方）
   page.on('framenavigated', (f) => { const u = f.url(); if (/\/slice2\/index\.html/.test(u)) r.loads.push({ at: Date.now(), url: u.replace(/^.*\?/, '?').slice(0, 120), main: f === page.mainFrame() }); });
-  r.page = page; r.cdp = await page.context().newCDPSession(page); return r;
+  r.page = page; r.cdp = await page.context().newCDPSession(page);
+  try { const c = await page.context().newCDPSession(page); await c.send('Debugger.enable'); DBG.set(page, { c }); } catch (e) { /* 止められなくても測りは続ける */ }   // 殻の時は殻の頁（iframe が同じ処理の中なら止まる）
+  return r;
 }
 // index.html の文書が読まれた数（読み直し・殻の iframe の入れ替え。sessionStorage は殻と iframe で同じ）
 const loads = (r) => r.page.evaluate(() => +(sessionStorage.getItem('qa.loads') || 0)).catch(() => -1);
 const games = (p) => { const page = p.shellPage || p; const fr = page.frames().filter((f) => /\/slice2\/index\.html/.test(f.url())); return fr.length ? fr : [page.mainFrame()]; };
 // 時を進める（全部の遊びの文書。殻の入れ替えの間は前と次の両方）。draw＝最後のコマを描く
 // 固まり（JS が戻らない）を見張る：1 回の tick が FREEZE_MS（既定 45 秒）を越えたら、CDP で止めてスタックを取り、Error('freeze …') を投げる（docs/154 Q1）
-const FREEZE_MS = +(process.env.QA_FREEZE_MS || 45000); const CDPS = new WeakMap();
+const FREEZE_MS = +(process.env.QA_FREEZE_MS || 45000); const DBG = new WeakMap();   // 頁 → 先に有効にした Debugger（固まった後では enable が戻らない）
 async function tick(p, n = 1, draw = true) { for (const f of games(p)) { let tm; const run = f.evaluate(([n, draw]) => { const L = window.__slice; if (!L || !L.ready || !L.tick) return; for (let i = 0; i < n; i++) L.tick(1 / 60, draw && i === n - 1); }, [n, draw]).catch(() => {});
   const to = new Promise((res) => { tm = setTimeout(() => res('TO'), FREEZE_MS); }); const r = await Promise.race([run, to]); clearTimeout(tm);
-  if (r === 'TO') { let stack = ''; try { const page = p.shellPage || p, c = await page.context().newCDPSession(page); await c.send('Debugger.enable'); const ev = new Promise((res) => c.once('Debugger.paused', res)); await c.send('Debugger.pause'); const e = await Promise.race([ev, new Promise((res) => setTimeout(() => res(null), 5000))]); if (e) stack = e.callFrames.slice(0, 6).map((x) => x.functionName + '@' + x.url.replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + (x.location.lineNumber + 1)).join(' < '); } catch (er) { /* */ }
+  if (r === 'TO') { let stack = ''; const lim = (pr, ms) => Promise.race([pr, new Promise((res) => setTimeout(() => res(null), ms))]);
+    try { const D = DBG.get(p.shellPage || p); if (D) { const ev = new Promise((res) => D.c.once('Debugger.paused', res)); D.c.send('Debugger.pause').catch(() => {}); const e = await lim(ev, 8000); if (e) { stack = e.callFrames.slice(0, 6).map((x) => x.functionName + '@' + x.url.replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + (x.location.lineNumber + 1)).join(' < '); D.c.send('Debugger.resume').catch(() => {}); } } } catch (er) { /* */ }
     throw new Error('freeze（' + FREEZE_MS / 1000 + ' 秒戻らない）' + stack); } } }
 // 人の待ち：壁の時計で ms 待ちながら、その間の遊びの時も進める（CSS の動きと遊びの時を揃える）
 async function wait(p, ms, draw = false) { const t0 = Date.now(); while (Date.now() - t0 < ms) { await tick(p, 6, draw); await (p.shellPage || p).waitForTimeout(40); } await tick(p, 1, true); }
