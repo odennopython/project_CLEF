@@ -98,11 +98,15 @@ function build({ B, WH: WHC, CELL, uvc, AT, fb, mulberry, WIDE, Batch, period, c
   for (const st of P) { const z0 = zOf(st.s);
     if (st.stairs) {   // 石段：蹴上げ 0.3m・踏み面 0.36m。両脇に石の袖壁
       const n = Math.max(1, Math.round(-st.dh / 0.3)), rise = -st.dh / n, t = st.run / n;
-      A.anchored(z0, (b) => { for (let i = 0; i < n; i++) { const za = z0 - i * t, zb = za - t, y = -(i + 1) * rise, c = jit(STONE, 0.05);
-          b.quad([-RW2, y, za], [RW2, y, za], [RW2, y, zb], [-RW2, y, zb], WH, c.map((v) => v * 1.25));   // 踏面（明るい）
-        b.quad([-RW2, y, za], [RW2, y, za], [RW2, y + rise, za], [-RW2, y + rise, za], WH, c.map((v) => v * 0.38));   // 蹴上げ（暗い影）
-          b.box(-RW2 - 0.6, y - 0.9, zb, -RW2, y + 0.85, za, { all: WH }, STONE_D); b.box(RW2, y - 0.9, zb, RW2 + 0.6, y + 0.85, za, { all: WH }, STONE_D); }
-        if (HEAD) { b.box(-RW2, -0.05, z0 - 0.2, RW2, 0.035, z0 + 0.02, { all: WH }, [0.80, 0.76, 0.70]);   // 石段の口の印（遊ぶ距離で「この先は下りの段」と読む。統括 2026-12-11 の判定：段に見えにくい）：明るい段鼻の帯
+      A.anchored(z0, (b) => { for (let i = 0; i < n; i++) { const za = z0 - i * t, zb = za - t, y = -(i + 1) * rise, c = gj([1, 1, 1], 0.06), zm = za - t * 0.45, zn = zb + 0.05, uS = u6('kasa', [0, (i % 4) * 0.25, 1, (i % 4) * 0.25 + 0.22]);
+          // 段を数えられるように（統括 2026-12-12：一本の白い線に見える）：下りは蹴上げが向こうを向き、上からは踏面しか見えない。踏面を奥（上の段の影）・手前・段鼻の 3 つに分け、
+          //   奥を暗く、段鼻に前の低い西日が当たる明るい縁を置く。段ごとに「暗い→明るい線」が繰り返す縞になる。石は S6 の笠石の絵（白ではない）
+          b.quad([-RW2, y, za], [RW2, y, za], [RW2, y, zm], [-RW2, y, zm], uS, c.map((v) => v * 0.42));   // 踏面の奥（上の段の影）
+          b.quad([-RW2, y, zm], [RW2, y, zm], [RW2, y, zn], [-RW2, y, zn], uS, c.map((v) => v * 0.78));   // 踏面の手前
+          b.quad([-RW2, y + 0.004, zn], [RW2, y + 0.004, zn], [RW2, y + 0.004, zb], [-RW2, y + 0.004, zb], WH, [1.0, 0.74, 0.5], 0.35);   // 段鼻：西日を受ける縁（5cm）
+          b.quad([RW2, y - rise, zb], [-RW2, y - rise, zb], [-RW2, y, zb], [RW2, y, zb], u6('ishi', [0, 0, 1, 0.08]), [0.5, 0.48, 0.5]);   // 蹴上げ（前＝下の段から見える面）
+          b.box(-RW2 - 0.6, y - 0.9, zb, -RW2, y + 0.85, za, { all: u6('gran') }, STONE_D); b.box(RW2, y - 0.9, zb, RW2 + 0.6, y + 0.85, za, { all: u6('gran') }, STONE_D); }
+        if (HEAD) { b.box(-RW2, -0.05, z0 - 0.2, RW2, 0.035, z0 + 0.02, { all: u6('kasa', [0, 0, 1, 0.3]) }, [0.72, 0.7, 0.68]);   // 石段の口の印（遊ぶ距離で「この先は下りの段」と読む。統括 2026-12-11 の判定：段に見えにくい）：明るい段鼻の帯
           for (const sx of [-1, 1]) { const xc = sx * (RW2 - (sx < 0 ? 0.4 : 0.1));   /* 谷側（−x）は柵と重ならないよう 0.3m 道の内へ（統括） */ b.box(xc - 0.24, 0, z0 - 0.24, xc + 0.24, 1.75, z0 + 0.24, { all: WH }, [0.44, 0.42, 0.40]); b.box(xc - 0.34, 1.75, z0 - 0.34, xc + 0.34, 1.9, z0 + 0.34, { all: WH }, [0.30, 0.29, 0.28]);   // 親柱と笠
             b.box(xc - 0.2, 1.38, z0 + 0.235, xc + 0.2, 1.62, z0 + 0.25, { all: WH }, [1.0, 0.72, 0.42], 1); } }   // 柱の灯（手前を向く面だけ光る）
       }); stat.stairs++; }
@@ -191,6 +195,11 @@ if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bu
   R.bus.on('duel:start', (e) => { if (!e) return; fin = 0; const k = Math.max(0, Math.min(10, e.set | 0)); tgt = D[k]; kT = k / 10; boss = k === 10 ? 1 : 0; if (e.restart || k === 0) { d = tgt; sEdge = null; kS = kT; } });
   let fin = 0; R.bus.on('set:clear', (e) => { if (e && e.boss) { tgt = -80; kT = 1.15; fin = 1; } });   // 締め（docs/151）：主の後、光の縁は道の終わりの商店街の手前まで退き、その屋根と海だけが西日に残る   // ボスの後：影が主人公を越えて前へ（前の海辺はまだ日向＝S2 の西日へ）
   T.shadeSet = (k) => { tgt = d = D[Math.max(0, Math.min(10, k))]; kT = kS = Math.max(0, Math.min(10, k)) / 10; sEdge = null; };   // 測りの道具だけが使う
+  // 主人公（MToon の VRM）の輪郭の光（parametricRim）は光の向きに依らず足される＝山の影の中でも縁だけが白く残り、幽霊のように見えた（統括 2026-12-12、docs/151 §8）。
+  //   S6 の影の中だけ、その強さを日の当たり具合に合わせて落とす（日向では元のまま）。ENV の縁の色（相手の縁）を 0.08 倍まで落としても主人公は変わらなかった（撮って確認）
+  const HR = { who: null, list: [] }, heroRim = (f) => { const L = window.__slice, h = L && L.hero; if (!h || !h.root) return;
+    if (HR.who !== h) { HR.who = h; HR.list = []; h.root.traverse((o) => { if (!o.material) return; for (const m of [].concat(o.material)) { const u = m.uniforms && m.uniforms.parametricRimColorFactor; if (u && u.value && u.value.clone && !HR.list.some((x) => x[0] === u.value)) HR.list.push([u.value, u.value.clone()]); } }); }
+    for (const [v, b] of HR.list) v.copy(b).multiplyScalar(f); };
   T.light = (ENV, dt) => { const sH = T.sOf(R.roll ? R.roll.z : T.zs);
     if (boss) tgt = Math.max(-6, tgt - dt * 1.2);   // ボス戦の間、縁は少しずつ詰め、最後に足元を越える
     d += (tgt - d) * (1 - Math.exp(-dt / 6)); const want = sH - d; sEdge = sEdge == null ? want : Math.max(sEdge, sEdge + (want - sEdge) * (1 - Math.exp(-dt / 2)));   // 縁は前へだけ進む
@@ -200,5 +209,5 @@ if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bu
     U.uSunCol.value.multiplyScalar(SUNK); ENV.sunCol.multiplyScalar(SUNK);
     kS += (kT - kS) * (1 - Math.exp(-dt / 4)); if (SETK) { const k = kS, a = 1 - 0.42 * k, g = a * (1 - 0.36 * k), bl = a * (1 - 0.58 * k);   // 日が沈む：赤く暗く
       for (const c of [U.uSunCol.value, ENV.sunCol, ENV.rimCol]) { c.r *= a; c.g *= g; c.b *= bl; } }   // 夕日の当たる面の明るさの上限を下げる（白飛び。光の色はそのまま。統括 2026-12-10）
-    const lit = SS(-1.2, 1.2, sH - sEdge); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); };
+    const lit = SS(-1.2, 1.2, sH - sEdge); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); heroRim(0.12 + 0.88 * lit); };   // heroRim：下の注。（ENV.rimCol は相手の縁。0.55 のまま）（0.55・0.3 では背の白い縁だけが残り、影の中の主人公が幽霊のように見えた。docs/151 §8）
 }

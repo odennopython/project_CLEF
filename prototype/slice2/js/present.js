@@ -67,17 +67,23 @@ export function makePresent(o) {
     const a = S.action; if (a && ((!a.resolved && S.gt >= a.T - a.S - 0.04) || (a.resolved && S.gt < a.T + a.F))) return false;
     return S.dirPE().d > 1.7; }
   PR.mod = MD;
-  // 夕日を返す刃（S6 の主の第一形、docs/151）：combat の mod:glint（打ちの 0.55 秒前）で、薙刀の刃先に夕日の色の四方の光（0.22 秒、最大 0.9m）。
+  // 夕日を返す刃（S6 の主の第一形、docs/151）：combat の mod:glint（打ちの 0.55 秒前）で、刃に沿って元から先へ走る夕日の色の丸い照り返し（0.32 秒、最大 0.72m。直線の光芒は使わない）。
   //   ふつうの予兆の閃き（打ちの 175ms 前、chars.js の glint）より早く・大きく・暖かい。第二形（段の下へ落ちる）で羽織の層を脱ぐ（kumi.js の outer）
   const GL = { t0: -9, mesh: null };
   R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) GL.t0 = S.rt; });
   R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
-  const glintMesh = () => { if (GL.mesh) return GL.mesh; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,252,240,1)'); gr.addColorStop(0.1, 'rgba(255,226,160,0.95)'); gr.addColorStop(0.35, 'rgba(255,170,90,0.28)'); gr.addColorStop(1, 'rgba(255,140,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    for (const [w, h] of [[128, 5], [5, 128], [70, 3], [3, 70]]) { const lg = w > h ? g.createLinearGradient(64 - w / 2, 0, 64 + w / 2, 0) : g.createLinearGradient(0, 64 - h / 2, 0, 64 + h / 2); lg.addColorStop(0, 'rgba(255,220,160,0)'); lg.addColorStop(0.5, 'rgba(255,248,232,0.95)'); lg.addColorStop(1, 'rgba(255,220,160,0)'); g.fillStyle = lg; g.fillRect(64 - w / 2, 64 - h / 2, w, h); }   // 四方の光の筋（長い十字＋短い斜めの代わりの小さな十字）
+  // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
+  const DL = { on: false, M: null }, DLOFF = R.query && R.query.get('s6look') === '0';
+  if (R.bus) R.bus.on('terrain:land', () => { if (DL.on) { DL.on = false; if (cam.dropEnd) cam.dropEnd(); } });
+  function dropTick(S, e) { const M = S && S.M; if (!M || M.type !== 'drop2' || DLOFF || !TRN || !cam.dropLook) { DL.M = null; return; } if (DL.M === M) return;
+    if (M.st !== 'wait' || !e) return; const G = TRN.gateZ && TRN.gateZ('boss2'); if (!G) return; const gd = (TRN.rideZ - S.p.z) - G.z, v = R.roll && isFinite(R.roll.v) ? R.roll.v : 8;
+    if (gd > 0 && gd < v * 0.7 + 0.2) { DL.M = M; DL.on = true; cam.dropLook({ a: 0.7, b: 1.2, edge: () => { const g = TRN.gateZ('boss2'); return g ? TRN.rideZ - g.z : null; }, side: S.p.x > 0 ? -1 : 1, tgt: () => (e.root.visible ? e.root.position : null) }); } }
+  const glintMesh = () => { if (GL.mesh) return GL.mesh; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');   // 丸い柔らかな光（直線の光芒は使わない＝オーナーの「人工的な直線は不可」）
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,228,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,176,100,0.32)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const m = GL.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); m.visible = false; m.renderOrder = 20; m.name = 'glint6'; ride.add(m); return m; };
-  function glintTick(S, e) { const u = (S.rt - GL.t0) / 0.22; if (u < 0 || u >= 1 || !e || !e.tip) { if (GL.mesh) GL.mesh.visible = false; return; }
-    const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); if (e.grip) { e.grip(q); p.lerp(q, -0.06); } m.position.copy(ride.worldToLocal(p)); const k = Math.sin(Math.PI * Math.min(1, u * 1.4)); m.scale.setScalar(0.25 + 0.65 * k);   /* 刃の先の少し外（体から離す）。大きさ最大 0.9m：2m では人物の 21〜31% を覆った（隠れ率の上限 0.12。docs/151） */ m.material.opacity = k; m.material.rotation = 0.35 + u * 0.5; m.visible = true; }
+  function glintTick(S, e) { const u = (S.rt - GL.t0) / 0.32; if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
+    const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); e.grip(q); const w = 0.35 + 0.7 * (u * u * (3 - 2 * u)); q.lerp(p, Math.min(1.04, w));   // 照り返しが刃の元から先へ走る（0.32 秒）
+    m.position.copy(ride.worldToLocal(q)); const k = Math.sin(Math.PI * u); m.scale.setScalar(0.14 + 0.24 * k); m.material.opacity = Math.min(1, 1.3 * k); m.visible = true; }   /* 最大 0.38m（隠れ率の上限 0.12。2m では人物の 21〜31%、0.72m でも 20% を覆った） */
 
   // ── 人物の置き方（毎コマ）──
   function place(who, st, x, z, yaw, mirrored, dtG, idle, slide, S) {
@@ -648,7 +654,7 @@ export function makePresent(o) {
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     waiterTick(S, e, rdt); mobView(); mobTick(S, e, dtG, rdt);
-    projTick(S); glintTick(S, e); ARM.tick(S, e, rdt);
+    projTick(S); glintTick(S, e); dropTick(S, e); ARM.tick(S, e, rdt);
     if (e) lateWatch(S, e);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花

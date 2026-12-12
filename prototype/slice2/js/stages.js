@@ -190,7 +190,7 @@
       { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 80, g: -0.08, fight: 7 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.5 },
       { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.6 },
       { k: 'flat', len: 150, fight: 9 }, { k: 'slope', len: 40, g: -0.08 },                                       // 踊り場の見晴らし → 最後の坂
-      ...(S6BOSS0 ? [{ k: 'slope', len: 280, g: -0.03, fight: 10 }] : [{ k: 'slope', len: 90, g: -0.03, fight: 10 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -2.4, gate: 'boss2' }, { k: 'slope', len: 220, g: -0.03, fight: 10 }]),   // 主：第一形の緩い下り → 門の段（第二形で開く。主が先に跳び、主人公が追って跳ぶ。docs/151）→ 第二形の下り
+      ...(S6BOSS0 ? [{ k: 'slope', len: 280, g: -0.03, fight: 10 }] : [{ k: 'slope', len: 90, g: -0.03, fight: 10 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -4.8, run: 7.2, gate: 'boss2' }, { k: 'slope', len: 220, g: -0.03, fight: 10 }]),   // 主：第一形の緩い下り → 門の段（第二形で開く。主が先に跳び、主人公が追って跳ぶ。docs/151）→ 第二形の下り
       { k: 'flat', len: 600 } ], gateHold: { pre: 14, lead: 26 } },                                  // ボス：大石段の下の広場へ
     // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。体は T（定速会の体）で書く（EA は体の役が合う時だけ role を読む。EB の得物が来るまでの仮）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
     //   b・look は今の敵（難度は合わせ済み）。EA・EB の型の表が来たら role から引いて差し替える
