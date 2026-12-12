@@ -936,6 +936,8 @@ function makeSim(o) {
     if (M.type === 'duo') { const nx = FT[S.ei + 1], cu = FT[S.ei]; if (!nx || nx.set !== cu.set) { S.M = null; return; } M.swap = M.swap || 0.8; M.mem = [{ E: S.E, B: 0, look: cu.look, alive: true }, { E: nx.E, B: 0, look: nx.look, alive: true }]; M.cur = 0; M.side = nx.side || 1; }
     if (M.type === 'iai') { M.wait = M.wait || [1.3, 3.0]; M.until = 0; windBegin(true); }   // 居合＝台風の眼：風が消える（docs/93 §4.6）
     if (M.type === 'dark') M.lead = M.lead || 0.62;
+    if (M.type === 'glint') M.lead = M.lead || 0.55;   // 夕日を返す刃（S6 の主の第一形、docs/151）：打ちの lead 秒前に刃が光る（構えの長さが揺れても光の時刻は打ちに合う）
+    if (M.type === 'drop2') { const T = R.terrain, G = T && T.on && T.gateZ ? T.gateZ('boss2') : null; if (G && T.rideZ != null) { T.gateOpen('boss2'); Object.assign(M, { st: 'run', t1: S.gt }); S.queue = []; S.action = null; setMode('stalk', 99);   /* 型の名は stalk のまま（カメラ・動きの側は構え合いとして扱う。主の動きは modAI が持つ） */ } }   // 段の下へ落ちて待つ（S6 の主の第二形、docs/151）：門の段を開け、主が先に跳ぶ。地形が無い時（模擬だけ・?terrain=0）は何もしない＝ふつうの第二形
     emit('mod', { kind: M.type, on: true, from: M.from || '', release: M.release || '', bpm: M.bpm || 0, cue: M.cue || '' });
   }
   function modEnd() { if (!S.M) return; const k = S.M.type; S.M = null; emit('mod', { kind: k, on: false }); }
@@ -965,6 +967,14 @@ function makeSim(o) {
   }
   function modAI(gt, m, f) {
     const M = S.M;
+    if (M.type === 'drop2' && M.st && M.st !== 'done') {   // 跳ぶ（1.1 秒の弧で段の下 5m へ）→ 下で待つ（世界に止まる）→ 主人公が段を越えて着地 → land 秒は打たない → ふつうの第二形（docs/151）
+      const T = R.terrain, G = T && T.gateZ ? T.gateZ('boss2') : null; if (!G || T.rideZ == null || gt - M.t1 > 20) { M.st = 'done'; En.hy = 0; setMode('stalk', 0.3); return true; }
+      const czT = T.rideZ - (G.z - G.run - (M.ahead || 5)); En.tw = null;
+      if (M.st === 'run') { const tz = P.z + 6.5, k = 1 - Math.exp(-Math.min(0.1, gt - (M.lt || gt)) * 3); M.lt = gt; En.z += (tz - En.z) * k; En.x += (P.x * 0.3 - En.x) * k; En.hy = 0; if ((T.rideZ - En.z) - G.z < (M.at || 9)) { Object.assign(M, { st: 'leap', t1: gt, x0: En.x, z0: En.z }); emit('eleap'); } }   // 段の 9m 手前まで主人公の前 6.5m を走る（打たない）
+      else if (M.st === 'leap') { const u = Math.min(1, (gt - M.t1) / (M.dur || 1.1)), e = smooth(u); En.x = lerp(M.x0, M.x0 * 0.4, e); En.z = lerp(M.z0, czT, e); En.hy = Math.sin(Math.PI * u) * 1.5; if (u >= 1) { M.st = 'wait'; En.hy = 0; emit('modCue', { kind: 'below' }); } }
+      else if (M.st === 'wait') { En.z = czT; En.hy = 0; const pz = T.rideZ - P.z; if (pz < G.z - G.run + 0.2 && !(T.body && T.body.air)) { M.st = 'land'; M.t2 = gt; emit('modCue', { kind: 'land' }); } }
+      else if (M.st === 'land' && gt >= M.t2 + (M.land || 1.4)) { M.st = 'done'; setMode('stalk', 0.2); }
+      return true; }
     if (M.guard && M.relAt && gt >= M.relAt && !['broken', 'falling', 'victory', 'defeat'].includes(m) && !(m === 'attack' && S.action && !S.action.resolved)) { release(); return true; }
     if (M.type === 'iai' && (m === 'stalk' || m === 'approach')) {
       if (!M.until) { M.until = gt + lerp(M.wait[0], M.wait[1], r()); S.queue = []; emit('modCue', { kind: 'still' });
@@ -985,6 +995,7 @@ function makeSim(o) {
     if (M.type === 'beat') while (S.gt >= M.next) { const t = M.next, st = M.strikes.some((x) => Math.abs(x - t) < 0.02), cue = M.cue === 'clap' ? M.strikes.some((x) => Math.abs(x - t - M.bt) < 0.02) : true;
       emit('modBeat', { n: M.k, strike: st, cue, bpm: M.bpm, kind: M.cue || 'drum' }); M.k++; M.next += M.bt; if (M.strikes.length > 8) M.strikes.shift(); }
     if (M.type === 'dark') { const a = S.action; if (a && !a.resolved && !a.flashed && S.gt >= a.T - M.lead) { a.flashed = true; emit('modFlash', { lead: M.lead, id: a.id }); } }
+    if (M.type === 'glint') { const a = S.action; if (a && !a.resolved && !a.glinted && !(a.move && a.move.feint) && S.gt >= a.T - M.lead) { a.glinted = true; emit('modGlint', { lead: M.lead, id: a.id }); } }
   }
 
   S.step = () => {
@@ -1571,7 +1582,7 @@ function onEv(ev) {
     case 'modCue': bus('mod:cue', { kind: ev.kind }); break;
     case 'modCount': bus('mod:count', { n: ev.n, of: ev.of }); break;
     case 'modRelease': bus('mod:release', { kind: ev.kind, from: ev.from }); break;
-    case 'modFlash': bus('mod:flash', { lead: ev.lead }); break;
+    case 'modFlash': bus('mod:flash', { lead: ev.lead }); break; case 'modGlint': bus('mod:glint', { lead: ev.lead }); break;
     case 'modSwapOut': bus('mod:swap', { phase: 'out', to: ev.to }); break;
     case 'modSwap': bus('mod:swap', { phase: 'in', to: ev.to, look: ev.look }); break;
     case 'modRest': bus('mod:rest', { dur: ev.dur, set: ev.set, look: ev.look || null }); break;

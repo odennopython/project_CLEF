@@ -65,6 +65,17 @@ export function makeCam(camera, ride, o = {}) {
   C.rideShot = () => { const a = C.bo ? C.bo.slice() : [C.px, C.py, C.pz, C.lx, C.ly, C.lz, C.fov], ez = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
     C.cine = { t: 0, idx: -1, free: true, ride: true, shots: [{ dur: 1e9, pos: a.slice(0, 3), look: a.slice(3, 6), fov: a[6], track: (u, t, sh) => { const h = C._h && C._h.root, P = h ? { x: h.position.x, z: -h.position.z } : { x: 0, z: 0 }, k = ez(t / 3);   /* 主人公の乗り物の中の位置（カメラの座標は z を反転） */
       const tp = [P.x * 0.85, 2.6, P.z - 5.5], tl = [P.x * 0.6, 1.2, P.z + 10];   /* 主人公の横の動きに付いていく（画の真ん中寄りに置く） */ sh.pos = [0, 1, 2].map((i) => a[i] + (tp[i] - a[i]) * k); sh.look = [0, 1, 2].map((i) => a[i + 3] + (tl[i] - a[i + 3]) * k); sh.fov = a[6] + (52 - a[6]) * k; } }] }; C.init = true; };
+  // S6 の主の第二形（docs/151 §8、統括 2026-12-12）：段の縁の 0.7 秒手前（入力の要らない間）に一度、段の下で待つ主を見下ろす画（a）。縁で跳んでからは主人公の後ろ上から着地の先を見る画（b、最大 1.2 秒）。
+  //   着地（terrain:land）で閉じて、ふつうの画へ切る。o.tgt()：主の位置（乗り物の座標 {x, y, z}）。present.js が S6 の主の第二形の時だけ呼ぶ。座標は rideShot と同じ（z を反転）
+  C.dropLook = (o) => { const hp = () => { const h = C._h && C._h.root; return h ? { x: h.position.x, z: -h.position.z } : { x: 0, z: 0 }; }, bp = () => { const b = o.tgt && o.tgt(); return b ? { x: b.x, y: b.y, z: -b.z } : null; };
+    const ez = typeof o.edge === 'function' ? o.edge : () => o.edge, sd = o.side || 1;   /* ez：段の縁（カメラの座標の z）。sd：カメラを寄せる横の側 */
+    const a = { dur: o.a || 0.7, pos: [C.px, C.py, C.pz], look: [C.lx, C.ly, C.lz], fov: C.fov, track: (u, t, sh) => { const P = hp(), B = bp() || { x: P.x, y: -4.8, z: P.z + 16 }, e0 = ez(), e = e0 != null ? e0 : P.z + 6;   /* 縁の 4m 手前・4m 上・横へ 1.2m から、段の足元を見る（段・主・縁へ向かう主人公が一画に入る）。
+        段の傾き（34°）より急に見下ろさないと、段は縁の陰に隠れて崖に見える（撮って確認）。少しだけ前へ動かす */
+      sh.pos = [B.x * 0.4 + sd * 1.2, 4.0, e - 4.0 + 0.6 * u]; sh.look = [B.x * 0.8, B.y + 0.2, Math.min(B.z, e + 8.5)]; sh.fov = 52; } };
+    const b = { dur: o.b || 1.2, pos: a.pos, look: a.look, fov: 50, track: (u, t, sh) => { const P = hp(), B = bp() || { x: P.x, y: -4.8, z: P.z + 12 }, dx = P.x - B.x, dz = Math.max(4, B.z - P.z), k = 4.6 / dz;   /* 跳ぶ間：主から主人公を通る線の後ろ上（主人公は画の下、主は上）。空を向かない */
+      sh.pos = [P.x + dx * k, 2.4, P.z - 4.6]; sh.look = [P.x - dx * 0.6, Math.min(-1.2, B.y * 0.5), P.z + dz * 0.6]; sh.fov = 52; } };
+    C.cine = { t: 0, idx: -1, free: true, drop: true, shots: [a, b] }; C.init = false; C.stat.dropN = (C.stat.dropN || 0) + 1; };
+  C.dropEnd = () => { if (C.cine && C.cine.drop) { C.cine = null; C.init = false; } };
   C.cineLeft = () => { const cn = C.cine; if (!cn) return 0; let a = 0; for (const x of cn.shots) a += x.dur; return a - cn.t; };   // 寄せの画の残り（実時間 s）。main.js が区画の切り替えをこの終わりに合わせる
   // ── 決めの画の置き場を選ぶ（docs/78 §49、docs/89 C-1）──
   //   旧：一閃・段替わり・落車の画は、戦いの向き f に沿って置くだけ（相手の 6.4m 先など）。道の脇で戦うと f が家・植え込み・電柱の方を向き、カメラが壁・木の中に入った／人物の居ない画になった。
