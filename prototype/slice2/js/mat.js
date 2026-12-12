@@ -11,8 +11,9 @@ export const STAGE4 = STAGE === '4';   // ステージ4「灯の消える街」�
 export const STAGE3 = STAGE === '3';   // ステージ3「ねぐらの川」（河川敷と鉄橋・宵〜一番星。区画は夕方のまま、宵への進みは stage3.js が EVE で動かす。docs/78 §35）
 export const STAGE5 = STAGE === '5';   // ステージ5「防波堤と灯台」（海沿いの防波堤・深夜の嵐→台風の眼→朝焼け。世界は防波堤に置き換え、時の進みは stage5.js が EVE と空で動かす。docs/78 §37）
 export const STAGE7 = STAGE === '7';   // ステージ7「甍の道」（寺町の屋根を上る・月と速い雲の夜。世界は屋根に置き換え、光は stage7.js が月明かりへ書く。docs/137 の ST7 の節）
-export const STAGE6 = STAGE === '6';   // ステージ6「山の手の石段」（docs/137 §3）：夕日は後ろ（山の側）の低い所。空はその場で描く（焼いた空は日が前の物）
-export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE4 || STAGE5 || STAGE7;   // 風で揺れる物（aSw）を描く
+export const STAGE6 = STAGE === '6';   // ステージ6「山の手の石段」（docs/137 §3）：夕日は前（海の側）の低い所＝逆光（docs/147、docs/68 §4 柱 2）。空は S1〜S5 と同じ焼いた夕方の空。?s6back=1 で前の「日が後ろ」
+export const S6BACK = STAGE6 && (() => { try { return window.RIDE.query.get('s6back') === '1'; } catch (e) { return false; } })();
+export const SWAYON = NOON || STAGE2 || STAGE3 || STAGE4 || STAGE5 || STAGE6 || STAGE7;   // 風で揺れる物（aSw）を描く
 export const DEC0 = (() => { try { return window.RIDE.query.get('dec') === '0'; } catch (e) { return false; } })();   // docs/121 A-13：?dec=0 で前（路面の貼り絵を葉の切り抜きで描く）
 export const KAS0 = (() => { try { return window.RIDE.query.get('kasure') === '0'; } catch (e) { return false; } })();   // docs/121 B-28：?kasure=0 で前（白線・貼り絵のかすれを四角で描く／水たまりの縁を画素の段のまま切る）
 export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'; } catch (e) { return false; } })();   // docs/121 A-12：?refl=0 で前（夜の路面の貼り絵が乾いたまま）
@@ -20,7 +21,7 @@ export const REFL0 = (() => { try { return window.RIDE.query.get('refl') === '0'
 //   昼（ステージ1）：前方わずかに左（方位 −8°）・高さ 18°（逆光基調は保つ、docs/87 §9）。高さの上限は影の地図の箱（main.js の renderShadow：中心 z=−80・縦 ±34m）で決まる＝約 19° より高いと
 //   街の区間（z −159〜26）の一部に建物の影が落ちなくなる（scratchpad の cov.cjs で測った：18°・方位 −8° で覆えない割合 0.3%、28° で 14〜22%）。高い日にするには影の箱を太陽に合わせる要望（docs/78 §27）
 const Qn = (k, d) => { try { const q = window.RIDE.query; return q && q.has(k) ? +q.get(k) : d; } catch (e) { return d; } };   // 確かめ用の上書き（?sunel=40 など）
-export const SUN_AZ = (NOON ? Qn('sunaz', -52) : STAGE === '6' ? Qn('sunaz', 172) : STAGE7 ? Qn('sunaz', 6) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : STAGE === '6' ? Qn('sunel', 9) : STAGE7 ? Qn('sunel', 9.5) : 6.5) * Math.PI / 180;   // 6：日は後ろ、わずかに右。7：「太陽」は月（道の先のやや右、低い。影も月から落ちる。docs/137 ST7）
+export const SUN_AZ = (NOON ? Qn('sunaz', -52) : S6BACK ? Qn('sunaz', 172) : STAGE7 ? Qn('sunaz', 6) : 5) * Math.PI / 180, SUN_EL = (NOON ? Qn('sunel', 36) : S6BACK ? Qn('sunel', 9) : STAGE7 ? Qn('sunel', 9.5) : 6.5) * Math.PI / 180;   // 6：日は後ろ、わずかに右。7：「太陽」は月（道の先のやや右、低い。影も月から落ちる。docs/137 ST7）
 export const sunDir = new THREE.Vector3(Math.sin(SUN_AZ) * Math.cos(SUN_EL), Math.sin(SUN_EL), -Math.cos(SUN_AZ) * Math.cos(SUN_EL)).normalize();
 // 区画（docs/74 §8 の雨の夜を、縦切りの3戦目の区画として取り込んだ。docs/75 §14）。夜のときだけ材質に NIGHT を定義する（material.defines。夜の分岐は #ifdef の中＝夕方の計算は変わらない）。
 // lab は URL で起動時に決めていたが、縦切りは戦いの途中で切り替えるので、区画の切り替え（main.js の setTheme）が材質の defines を入れ替えて組み直す（暗転の間に）
@@ -393,7 +394,7 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   { float za = tAnc != 0.0 ? w.z + tAnc : w.z, sx = -w.x; if (!(aE > 0.0004 && aE < 0.0006) && za > uViewZ.x && za < uViewZ.y && sx > uViewZ.z && sx < uViewZ.w) { if (tAnc != 0.0) { if (sx > 5.9) w.y -= 80.0; } else if (sx < 5.9) { if (w.y > 0.03) w.y = -0.6; } else { float gy = sx < 30.0 ? -1.0 - 0.45 * (sx - 5.5) : -12.03 - 0.22 * (sx - 30.0); w.y = min(w.y, gy - 0.6); } } }   /* 段々（頂点ごと）は谷の地面（stage6.js の GY）の下へ押し下げる＝台の端の切り口は数 m の崖で済む */   /* 据えた形は道の外（5.9 より谷側）だけ＝道の幅にかかる石段・擁壁・道の縁の灯籠と幟は畳まない（半分だけ畳むと伸びた板になった） */   // 見晴らし台（terrain.js の VIEW_ON の時だけ）：谷側（−x）の据えた形（家・灯籠・幟）はまるごと 80m 下へ、柵は道の下へ。段々（頂点ごとの形）は残す＝見下ろす斜面。aE＝0.0005 の形（見晴らし台の町・縁、stage6.js）は畳まない
 #endif
 #ifdef TERRAIN_LANE
-  { float sx = w.x * uLaneX.z; if (w.z > uLaneZ.x && w.z < uLaneZ.y && sx > uLaneX.x && sx < uLaneX.y && w.y > 0.03) w.y = -0.6; }   // 横の帯の間：谷側の柵（親柱・笠木）を地面の下へ畳む（terrain.js の LANE_ON の時だけ）
+  { float sx = w.x * uLaneX.z; if (w.z > uLaneZ.x && w.z < uLaneZ.y && w.y > 0.03 && ((sx > uLaneX.x && sx < uLaneX.y) || (tAnc != 0.0 && sx > 2.9 && sx < 6.6))) w.y = -0.6; }   /* 据えた形（谷側の電柱と腕木・灯籠。docs/147）は道の縁から 6.6m まで丸ごと畳む＝幹だけ畳んで腕木が宙に残らない */   // 横の帯の間：谷側の柵（親柱・笠木）を地面の下へ畳む（terrain.js の LANE_ON の時だけ）
 #endif
 #ifdef SWAY
   { vec3 w0 = w.xyz; w.xyz += swayOff(aSw, w.xyz); vSw = aSw;
