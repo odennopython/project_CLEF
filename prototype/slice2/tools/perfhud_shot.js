@@ -1,4 +1,4 @@
-// ?perfhud（docs/150）の確かめ：headless で遊びを live（rAF）で回し、まとめの 1 枚を撮る。
+// ?perfhud（docs/127 §8）の確かめ：headless で遊びを live（rAF）で回し、まとめの 1 枚を撮る。
 //   node tools/perfhud_shot.js [stage=1] [実秒=40] [出力=shots/perf/perfhud.png]   環境変数 VIEW=390x844、KZ_SHELL=1 で殻を通す
 const { open, SLICE2 } = require('./harness'), path = require('path');
 const ST = process.argv[2] || '1', SEC = +(process.argv[3] || 40), OUT = process.argv[4] || path.join(SLICE2, 'shots', 'perf', 'perfhud.png');

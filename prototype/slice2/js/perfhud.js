@@ -1,4 +1,4 @@
-// ?perfhud：実機（iPhone）でのコマの時間の記録と、1 枚のまとめの画（docs/150）。
+// ?perfhud：実機（iPhone）でのコマの時間の記録と、1 枚のまとめの画（docs/127 §8）。
 //   既定では読み込まない（main.js が ?perfhud の時だけ import する）。?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。
 //   記録：rAF の間隔（手に感じる長さ）・tick の JS（本体の仕事）・tick の中の持ち場ごとの時間（main.js の G）・長いコマ（33ms 越え）の時の出来事。
 //     長いコマの原因の目安（前のコマで起きた事から）：shader の組み立て（program の数の増え）・絵の送り（texImage の量）・形の送り（bufferData の量）・音の解き（decodeAudioData）・

@@ -26,12 +26,12 @@ import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { keepPrograms, warmSpread } from './perf2.js';   // docs/150：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { keepPrograms, warmSpread } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
-// 実機の測り（docs/150）：?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。既定は読み込まない
+// 実機の測り（docs/127 §8）：?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。既定は読み込まない
 const PHUD = (() => { try { if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
 const PERF1 = flag('perf', true);   // docs/127 P1：長いコマを潰す直し。?perf=0 で前
 
@@ -73,7 +73,7 @@ renderer.debug.checkShaderErrors = Q.has('dev') || Q.has('glcheck');   // docs/1
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; setNativeRenderer(renderer);   // 素の見た目（native.js）の KTX2 の読み込みに使う
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
-L.progKeep = keepPrograms(THREE, renderer);   // docs/150 §3.2：相手の入れ替えで program を捨てない（?perf2=0 で前）
+L.progKeep = keepPrograms(THREE, renderer);   // docs/127 §8.4：相手の入れ替えで program を捨てない（?perf2=0 で前）
 // ── 落ちる直前の記録（docs/78 §44）：1 秒ごと（と読み込みの節目）に localStorage の slice.crumb へ最後の状態を書く。閉じる時（pagehide・hidden）は clean:true。次の起動で clean でなければ異常終了（L.prevCrumb.abnormal）。
 //    表示はしない。開発者モード（js/dev.js）が window.__slice.crumb()（今の値）と window.__slice.prevCrumb（前回の最後の記録＋abnormal）を読む
 L.prevCrumb = PREV; L.abnormalStart = ABN;
@@ -736,7 +736,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.speedMul = 1; R.roadSeams = OFF.seam ? null : roadSeams;
   // 1 か所の例外で画が固まらないように（docs/102）：コマの中の持ち場ごとに受け止め、残りの持ち場と描画は続ける（旧：combat・present・fx のどれかが投げると、その後の全部＝描画も飛び、毎コマ投げれば画が凍った。
   //   入口の try/catch は最後の砦として残す）。持ち場ごとに最初の 3 回と 600 回ごとだけ記録し、数は L.subErr（持ち場別は L.subErrBy）・落ちる直前の記録（crumb の errs）へ
-  const SUBE = L.subErrBy = {}; const SEC = L.secMs = PHUD ? {} : null;   /* ?perfhud（docs/150）：持ち場ごとの時間を数える。既定は null＝数えない */
+  const SUBE = L.subErrBy = {}; const SEC = L.secMs = PHUD ? {} : null;   /* ?perfhud（docs/127 §8）：持ち場ごとの時間を数える。既定は null＝数えない */
   const G = (k, f) => { const t0 = SEC ? performance.now() : 0; try { f(); } catch (e) { L.subErr = (L.subErr || 0) + 1; const c = SUBE[k] = (SUBE[k] || 0) + 1; if (c <= 3 || c % 600 === 0) { console.error('[slice] コマの「' + k + '」で例外（' + c + ' 回目）', e); if (L.crumbErr) L.crumbErr(k + ' ' + (e && e.message)); } } if (SEC) SEC[k] = (SEC[k] || 0) + performance.now() - t0; };
   L.tick = (rdt, draw = true) => {
     budgetFrame();
@@ -866,7 +866,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // docs/121 A-17：タイトルの間に、まだ組んでいない材質（効果・後処理の外の物・隠れている人物の部品）を並列で組んでおく（KHR_parallel_shader_compile）。描かないので画は変わらない
   if (!Q.has('autostart') && !(D0 > 0) && renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) Promise.resolve(L.enemyP).then(() => {   /* 並列の組み立てが無い端末では先に組まない（同期で組むとタイトルの画が止まる＝前と同じ） */ try { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     const pr = renderer.compileAsync(scene, camera); for (const o of hid) o.visible = false; L.precompile = { n: hid.length, t0: performance.now() }; pr.then(() => { L.precompile.ms = Math.round(performance.now() - L.precompile.t0); }).catch(() => {}); } catch (e) { console.warn('[slice] 先の組み立てに失敗', e && e.message); } });   // 相手ができてから（相手の材質も一緒に組む。相手づくりと取り合わない）
-  if (!Q.has('autostart') && !(D0 > 0) && !(renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile'))) Promise.resolve(L.enemyP).then(() => { L.warm = warmSpread({ renderer, scene, camera, rt: post.sceneRT(), live: () => R.state.phase === 'title' && !document.hidden }); });   // docs/150 §3.3：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
+  if (!Q.has('autostart') && !(D0 > 0) && !(renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile'))) Promise.resolve(L.enemyP).then(() => { L.warm = warmSpread({ renderer, scene, camera, rt: post.sceneRT(), live: () => R.state.phase === 'title' && !document.hidden }); });   // docs/127 §8.5：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
   // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。

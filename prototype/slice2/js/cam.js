@@ -7,7 +7,7 @@
 // 座標：模擬 (x, z) → 乗り物の座標 (x, y, −z)。
 import * as THREE from 'three';
 import { NOON, STAGE7, U as MU0 } from './mat.js';
-import { rideOnly } from './perf2.js';   // docs/150 §3.1
+import { rideOnly } from './perf2.js';   // docs/127 §8.3
 const PRUNE = !(typeof location !== 'undefined' && /[?&]perf=0\b/.test(location.search));   // docs/127：寄せの画の候補の枝切り
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), DEG = Math.PI / 180;

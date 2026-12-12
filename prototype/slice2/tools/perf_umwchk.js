@@ -1,4 +1,4 @@
-// docs/150 §3.1 の確かめ：前の道（乗り物の下を全部作り直す）で、present.js・cam.js の作り直しが、乗り物の下の物の行列（matrixWorld）を 1 つでも変えたかを数える。
+// docs/127 §8.3 の確かめ：前の道（乗り物の下を全部作り直す）で、present.js・cam.js の作り直しが、乗り物の下の物の行列（matrixWorld）を 1 つでも変えたかを数える。
 //   0 なら、省いた仕事は値を変えていない（前と後で同じ行列＝同じ画・同じ判定）。
 //   node tools/perf_umwchk.js [stage=1] [コマ=600] [問い]
 const { open } = require('./harness');

@@ -11,7 +11,7 @@ import { U as MU } from './mat.js';
 import { driveRival } from './rival_motion.js';
 import { makeSigns } from './signs.js';
 import { makeArms } from './arms.js';   // 得物の種類の見せ方（弓の弦・矢、居合の鞘の光。docs/78 §62）   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
-import { PF2, quietRandom } from './perf2.js';   // docs/150
+import { PF2, quietRandom } from './perf2.js';   // docs/127 §8
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
@@ -511,7 +511,7 @@ export function makePresent(o) {
     g.putImageData(im, 0, 0); SHD.texN = new THREE.CanvasTexture(cv); SHD.texN.colorSpace = THREE.SRGBColorSpace; return SHD.texN; };
   const shdGet = (i) => { if (SHD.pool[i]) return SHD.pool[i]; const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shdTex(), color: 0x140f26, transparent: true, opacity: 0.62, depthWrite: false, fog: false }));
     m.renderOrder = 3; m.frustumCulled = false; m.name = 'waiterShadow'; m.visible = false; ride.add(m); SHD.pool[i] = m; return m; };
-  if (PF2) quietRandom(() => shdGet(0));   // docs/150 §3.3：1 枚目を最初から（隠して）作っておく＝題名の間の先組みに入る（囲みの最初の登場で組んでいた）。遊びの乱数は引かない
+  if (PF2) quietRandom(() => shdGet(0));   // docs/127 §8.5：1 枚目を最初から（隠して）作っておく＝題名の間の先組みに入る（囲みの最初の登場で組んでいた）。遊びの乱数は引かない
   const shdSet = (list) => { const sd = MU.uSunDir && MU.uSunDir.value; ride.updateMatrixWorld(); SHD.q.copy(ride.quaternion).invert();
     let dx = 0.35, dz = 0.6, el = 0.5; if (sd) { SHD.d.copy(sd).applyQuaternion(SHD.q); el = Math.max(0.12, Math.asin(Math.min(1, Math.max(-1, SHD.d.y)))); const hl = Math.hypot(SHD.d.x, SHD.d.z) || 1; dx = -SHD.d.x / hl; dz = -SHD.d.z / hl; }
     const L = Math.min(4.5, Math.max(0.9, 1.6 / Math.tan(el))), yaw = Math.atan2(dx, dz);

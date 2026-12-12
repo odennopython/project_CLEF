@@ -1,4 +1,4 @@
-// 毎コマの重さの内訳（docs/150）：場面の物の数と、tick の中の持ち場ごとの時間（?perfhud の SEC を借りる）を、CPU を遅くせずに測る。
+// 毎コマの重さの内訳（docs/127 §8）：場面の物の数と、tick の中の持ち場ごとの時間（?perfhud の SEC を借りる）を、CPU を遅くせずに測る。
 //   node tools/perf_census.js [stage=1] [コマ=600] [問い]   例：node tools/perf_census.js 1 600 'duel=2'
 const { open, SLICE2 } = require('./harness');
 const ST = process.argv[2] || '1', N = +(process.argv[3] || 600), XQ = process.argv[4] || '';

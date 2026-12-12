@@ -1,4 +1,4 @@
-// 遊びの途中で組み立てる shader（program）を、出来た時のコマ・出来事・材質の名と一緒に書き出す（docs/150）。
+// 遊びの途中で組み立てる shader（program）を、出来た時のコマ・出来事・材質の名と一緒に書き出す（docs/127 §8）。
 //   node tools/perf_progs.js [stage=1] [コマ=2400] [問い]   環境変数 VIEW（既定 120x260。program は画の大きさによらない）
 const { open } = require('./harness');
 const ST = process.argv[2] || '1', N = +(process.argv[3] || 2400), XQ = process.argv[4] || '', TITLE = +(process.env.TITLE || 0);   // TITLE=秒：autostart にせず題名を秒だけ回してから始める（ふだんの流れ。題名の間の先組みを含む）

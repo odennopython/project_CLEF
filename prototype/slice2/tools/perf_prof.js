@@ -1,4 +1,4 @@
-// ふだんのコマの JS を関数ごとに分ける（docs/150）：CPU を遅くせず、manual で N コマ回す間の CPU の標本（0.25ms おき）を、関数ごとの自分の時間にまとめる。
+// ふだんのコマの JS を関数ごとに分ける（docs/127 §8）：CPU を遅くせず、manual で N コマ回す間の CPU の標本（0.25ms おき）を、関数ごとの自分の時間にまとめる。
 //   node tools/perf_prof.js [stage=1] [コマ=600] [問い] [出力 json]   環境変数 VIEW=195x422
 //   ・コマごとに tick（描きを含む）→ readPixels（GPU を待つ）。標本は tick の中だけを数える（readPixels・idle は除く）。
 const { open } = require('./harness'), fs = require('fs');
