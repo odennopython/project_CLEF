@@ -1,4 +1,4 @@
-// TR（docs/149 §3）：読み直さずに戻ったホームから、もう一度遊べるかの確かめ。node tools/tr_here.js [lose|pause|clear]
+// TR（docs/155 §3）：読み直さずに戻ったホームから、もう一度遊べるかの確かめ。node tools/tr_here.js [lose|pause|clear]
 //   遊ぶ → 負け（またはクリア・一時停止）→「ホーム」→ ステージ選択 → このページのステージ →「はじめる」→ 戦いが進む。相手が見えている・エラー 0・画を撮る（shots/tr/here_<道>.jpg）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const WAY = process.argv[2] || 'lose', OUT = path.join(SLICE2, 'shots', 'tr'); fs.mkdirSync(OUT, { recursive: true });
