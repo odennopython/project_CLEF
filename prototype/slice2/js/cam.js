@@ -512,7 +512,8 @@ export function makeCam(camera, ride, o = {}) {
     nagiStep(rdt); camera.fov = OF - C.fovKick - SH.fov + C.nb + ((R.sk && R.sk.fovAdd) || 0); camera.updateProjectionMatrix();   // R.sk.fovAdd：加速・減速の画角（sk_speed.js、docs/121。?sk=accel で 0）
     { const TR = window.RIDE && window.RIDE.terrain; if (TR && TR.on && TR.rel) { const rz = ride.position.z;   // 高低差（docs/137 §2.7）：地面より下へ潜らない・先の道の高さへ目を向ける・宙と着地の遅れ。高さの無いステージでは通らない
       const g = C.trn || (C.trn = { ahead: 0, lag: TR.ref, y: 0 }), k = 1 - Math.exp(-rdt * 2.2);
-      g.ahead += (TR.rel(rz - 22) * 0.22 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ（下りで数度）：下りの道が画の中で落ちていくのを見せつつ、先の坂の肩を画に入れる（統括 2026-12-10） */ g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
+      const relS = (z) => { const v = TR.rel(z); return isFinite(v) ? clamp(v, -30, 30) : 0; };   /* CM（docs/149、AR6 の知らせ）：地形の高さが 1 コマだけ壊れた値（伸ばしの継ぎ目で −34 万 m）でも、なじみ（先の道・遅れ）に残してカメラを真下へ向けたままにしない。ふだんの差は ±10m の内 */
+      g.ahead += (relS(rz - 22) * 0.22 - g.ahead) * k;   /* 先の道へ目を向けるのは少しだけ（下りで数度）：下りの道が画の中で落ちていくのを見せつつ、先の坂の肩を画に入れる（統括 2026-12-10） */ if (!isFinite(g.lag) || !isFinite(TR.ref) || Math.abs(g.lag - TR.ref) > 30) g.lag = isFinite(TR.ref) ? TR.ref : 0; g.lag += (TR.ref - g.lag) * (1 - Math.exp(-rdt * 7)); const lagY = Math.max(-0.7, Math.min(0.7, g.lag - TR.ref)), land = TR.body ? TR.body.land * TR.body.land * Math.min(0.12, TR.body.landV * 0.012) : 0;
       const CL = (TR.def && TR.def.camLook) || null;   /* ステージの構図（S6：見る先を上げて、地平と海を画の上 1/3 に入れる。統括 2026-12-10） */
       // CM（docs/149）：構図の上げ（up・lift）は道中の画だけ。戦いの既定の画（C.sideW）ととどめ・寄せの画（C.cine）では外す＝S1〜S5 と同じ見下ろし 21° の読みの画（柱 11）。
       //   前は戦い・寄せの画にも掛かり、S6 だけ主人公の足が画の上から 0.86（他 0.68）、寄せの画では 35 秒のうち 28 秒、足が画の下の外だった（オーナーの「カメラが上すぎる、主人公が下すぎる」）。?off=s6look で前
@@ -521,7 +522,7 @@ export function makeCam(camera, ride, o = {}) {
    /* 二人が横に 3m 余り離れる＝縦長の画では画角を広げないと両方が入らない */   /* 見る先は二人の間、カメラは水路と反対の側へ寄せる（主人公と相手が画の奥行きに並ぶ＝縦長の画に二人の全身と得物が入る） */
       { const VW = TR.def && TR.def.view, sv = VW && TR.sOf ? TR.sOf(rz) : 0, inV = VW && !(window.RIDE.query && window.RIDE.query.get('s6view') === '0') && sv > VW.a - 15 && sv < VW.b + 10 && !C.cine && !(window.RIDE.state && window.RIDE.state.phase === 'duel') ? 1 : 0;   /* 戦い・決めの画の間は掛けない（台は組と組の間に通る） */   // 見晴らし台（S6、統括の案 A）：台の間は見る先を下げる＝下の町の屋根と海の水平線を画の上 1/3 へ（?viewdn= で量）
         g.vw = (g.vw || 0) + (inV - (g.vw || 0)) * (1 - Math.exp(-rdt * 1.5)); if (g.vw > 1e-3) { tmp.y -= VIEW_DN * g.vw; camera.position.y += VIEW_UP * g.vw; } }   /* 台の上から見下ろす：カメラを上げ、見る先を下げる（縁の上を越える視線を急にして、8〜15m 下の町の屋根の上面を見せる） */
-      const need = TR.rel(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need;
+      const need = relS(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need;
       // CM（docs/149）：高低差の足し（構図の上げ・先の道・宙の遅れ・地面の下へ潜らない上げ）の後で、主人公の足が画の下 14%（上から 0.86＝状況の円の yBot）より下へ出るなら、
       //   見る先を下げて足を 0.86 に戻す（頭は上 6% を越えない範囲）。寄せの画・迎えの画（主人公をわざと外に置く）では掛けない。?off=trkeep で前
       { const vh = C._h && C._h.root; if (vh && S0 && !C.cine && !(C.arrW > 0.3) && !['title', 'intro'].includes(S.mode) && !(o.off && o.off.trkeep)) {
