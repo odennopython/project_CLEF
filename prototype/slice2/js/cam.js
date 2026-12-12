@@ -508,6 +508,7 @@ export function makeCam(camera, ride, o = {}) {
         C.stat.divAt = C.stat.divAt || []; if (C.stat.divAt.length < 8) C.stat.divAt.push({ t: +C.t.toFixed(2), mode: S.mode, cine: C.cine ? (C.cine.free ? 'free' : 'cine') + C.cine.idx : '', gl: !!C.gl, ls: !!C.ls, o: [OPx, OPy, OPz, OLx, OLy, OLz, OF].map((x) => +(+x).toPrecision(4)), tp: tp.map((x) => +(+x).toPrecision(4)), tl: tl.map((x) => +(+x).toPrecision(4)), P: [P.x, P.z].map((x) => +(+x).toPrecision(4)), c: [C.px, C.py, C.pz].map((x) => +(+x).toPrecision(4)) });
         OPx = C.px = px - fx * 5.5; OPy = C.py = 2.8; OPz = C.pz = pz - fz * 5.5; OLx = C.lx = px + fx * 4; OLy = C.ly = 1.1; OLz = C.lz = pz + fz * 4; OF = C.fov = 52; C.gl = null; C.init = false; C.hasDir = false; hasPrev = false; C.fS = null; if (C.ls) C.ls.F = null;
         C.kx = C.ky = C.kz = C.kvx = C.kvy = C.kvz = 0; C.stat.diverge = (C.stat.diverge || 0) + 1; if (C.stat.diverge <= 3) console.warn('[cam] 発散を戻した', C.stat.diverge); } }
+    if (!(C.cine && C.cine.free) && OPy < 0.2) OPy = 0.2;   // 床：どんな間・どんな画でも、カメラを路面（乗り物の座標の 0）の下へ落とさない（統括 2026-12-12、Q1b）
     C.bo = [OPx, OPy, OPz, OLx, OLy, OLz, OF];
     const t = C.t * 1000, sk = C.shake * K.shake;
     // 乗り物の座標へ（z を反転）。揺れとばねの一蹴りは画面の右・上へ
@@ -533,7 +534,7 @@ export function makeCam(camera, ride, o = {}) {
       const need = relS(rz + camera.position.z) + 1.0; if (camera.position.y < need) camera.position.y = need;
       // CM（docs/149）：高低差の足し（構図の上げ・先の道・宙の遅れ・地面の下へ潜らない上げ）の後で、主人公の足が画の下 14%（上から 0.86＝状況の円の yBot）より下へ出るなら、
       //   見る先を下げて足を 0.86 に戻す（頭は上 6% を越えない範囲）。寄せの画・迎えの画（主人公をわざと外に置く）では掛けない。?off=trkeep で前
-      { const vh = C._h && C._h.root; if (vh && S0 && !C.cine && !(C.arrW > 0.3) && !['title', 'intro'].includes(S.mode) && !(o.off && o.off.trkeep)) {
+      { const vh = C._h && C._h.root; if (vh && S0 && !C.cine && !(C.arrW > 0.3) && S.mode !== 'title' && !(o.off && o.off.trkeep)) {   /* intro（章の札の直後の寄り）も守る：S6 の札で足が下の縁で切れた（QA、docs/154） */
         const cp = camera.position, dx = tmp.x - cp.x, dy = tmp.y - cp.y, dz = tmp.z - cp.z, hz = Math.hypot(dx, dz) || 1, pt = Math.atan2(dy, hz), tH = Math.tan(camera.fov * DEG / 2), fx = dx / hz, fz = dz / hz;
           const ang = (y) => { const qx = vh.position.x - cp.x, qz = vh.position.z - cp.z, d = qx * fx + qz * fz; return d > 0.6 ? Math.atan2(y - cp.y, d) - pt : null; };   // 視線から上への角（水平の距離は視線の向きへの写し）
           const af = ang(vh.position.y + 0.05), ah = ang(vh.position.y + 1.6), lo = -Math.atan(tH * 0.72), hi = Math.atan(tH * 0.88);   // 画の上から 0.86＝中心から下へ 0.72×半画角、頭の上の限り＝0.06
