@@ -16,6 +16,7 @@ async function enterDojo(b, tech) {
   await Q.tapSel(r, '.kz-home .ent', ['技', '修練']); await Q.wait(p, 1200);
   await p.evaluate((id) => { const t = document.querySelector('.kz-dojo .tile.t-' + id); if (t) t.scrollIntoView({ block: 'center' }); }, tech); await Q.tapSel(r, '.kz-dojo .tile.t-' + tech, null); await Q.wait(p, 500);
   const l0 = await Q.loads(r); await Q.tapSel(r, '.kz-dojo .go', null); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1500);
+  for (let i = 0; i < 160 && SHELL && await r.page.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); i++) await Q.wait(p, 250);   // 殻：入れ替えが終わるまで待つ（終わる前は修練の iframe は隠れていて、触れは前のホームの iframe に当たる。人も触れない。DJ 2026-12-12）
   return { r, p, enterLoads: (await Q.loads(r)) - l0 }; }
 const CHECKS = {
   // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。

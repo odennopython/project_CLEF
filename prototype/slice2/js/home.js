@@ -58,9 +58,10 @@
 
   // ── 押した手応え：pointerdown で少し沈み、離して決まる。iOS の :active に頼らない ──
   const press = (el, fn, o = {}) => { el.classList.add('press');
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.disabled) return; el.classList.add('down'); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); el._pd = performance.now(); if (el.disabled) return; el.classList.add('down'); });
     const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
+    // 二重の触れを受けない（docs/154 O2）：触れの始まりがこの釦でない click（前の画面を pointerdown で閉じた同じ触れが、下から出た釦に落ちる）は捨てる。キーボード・el.click()（detail 0）は通す
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (e.detail > 0 && !(el._pd && performance.now() - el._pd < 5000)) return; el._pd = 0; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
     return el; };
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
 
