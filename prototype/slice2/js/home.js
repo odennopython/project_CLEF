@@ -148,12 +148,17 @@
   // ホームへ（TR、docs/149 §3）：読み直さず、このページの景のままホームの層を出す（main.js の R.homeHere。写しを 0.35 秒で溶かす）。?trhome=0 で前（ホームの URL へ読み直す・殻の入れ替え）
   const HERE_ON = Q.get('trhome') !== '0';
   const homeTarget = () => { const S = SG(); if (!S) return 1; if (S.ringOpen && S.ringOpen() && S.order && S.order().every((k) => S.progress.cleared[k])) return 'ring'; return S.next ? S.next() : 1; };   // 読み直した時に stages.js が選ぶ景と同じ
-  const homeHere = () => { leaving = true; homeUrl();   /* ホームを開いた印 */ const t = homeTarget();
-    for (const L of [...host.querySelectorAll('[data-kind]')]) if (L.dataset.kind !== 'home') drop(L, true); cur = null; curKind = ''; homeEl = null;   // 一時停止・負け・結果の層を外す（クリアの結果は 'title' で meta.js が外す）
-    if (R.ui && R.ui._pauseEnd) try { R.ui._pauseEnd(); } catch (e) { /* */ } if (R.combat && R.combat.setPaused) try { R.combat.setPaused(false); } catch (e) { /* */ }
-    const h0 = homeN; homeN = String(t) === String(pageN()) ? null : t; H._prep0 = true;   // ホームの層は R.homeHere の中（toTitle）で作られる＝先に行き先を決める
-    const ok = R.homeHere(() => { leaving = false; requestAnimationFrame(() => trEnd('home')); });
-    if (!ok) { leaving = false; homeN = h0; H._prep0 = false; } return ok; };
+  const homeHere = () => { { const S0 = window.__slice; if (S0 && S0.RO && S0.RO.on) return false; }   // 道を走って出ていく途中は使わない
+    leaving = true; homeUrl();   /* ホームを開いた印 */ const t = homeTarget();
+    // 結果・負け・一時停止の文字（DOM）は写し（WebGL の画だけ）に入らない＝先に 0.2 秒で薄くしてから置き換える（押した次のコマから動き出す）
+    const ovs = [...document.querySelectorAll('#ui .mt-res, #ui .stclear, #ui .res, .kz-lose, .kz-pause, .kz-exit')];
+    for (const el of ovs) { el.style.transition = 'opacity 200ms ease-out'; el.style.opacity = '0'; el.style.pointerEvents = 'none'; }
+    setTimeout(() => {
+      for (const L of [...host.querySelectorAll('[data-kind]')]) if (L.dataset.kind !== 'home') drop(L, true); cur = null; curKind = ''; homeEl = null;   // 一時停止・負け・結果の層を外す（クリアの結果は 'title' で meta.js が外す）
+      if (R.ui && R.ui._pauseEnd) try { R.ui._pauseEnd(); } catch (e) { /* */ } if (R.combat && R.combat.setPaused) try { R.combat.setPaused(false); } catch (e) { /* */ }
+      homeN = String(t) === String(pageN()) ? null : t; H._prep0 = true;   // ホームの層は R.homeHere の中（toTitle）で作られる＝先に行き先を決める
+      if (!R.homeHere(() => { leaving = false; requestAnimationFrame(() => trEnd('home')); })) leaving = false; }, ovs.length ? 200 : 0);
+    return true; };
   H.goHome = (sky) => leaveTo(homeUrl(), sky, { here: true });
 
   // ── このページのステージを、区切り（組の番号）から始める：暗転の中で相手を用意し（main.js の R.stages.prepare）、その戦いへ ──
@@ -247,7 +252,7 @@
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (UI4 ? (S && S.ringReach && S.ringReach() ? '最高 ' + S.ringReach() + ' 戦目' : '') : S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsShown(n), false) + `<span class="pn">${S && S.rl ? (UI4 ? '到達 ' : '最高 ') : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
-    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { if (String(n) !== String(pageN())) { leaveTo(urlFor(n, n === 'ring' ? 0 : resumeCp), n); return; } closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' });   // 行き先がこのページの景と違う（読み直さずに戻ったホーム）：そこへ移る pr.style.setProperty('--i', 3); m.appendChild(pr);
+    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { if (String(n) !== String(pageN())) { leaveTo(urlFor(n, n === 'ring' ? 0 : resumeCp), n); return; } closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);   // 行き先がこのページの景と違う（読み直さずに戻ったホーム）：そこへ移る
     const ents = $('div', 'ents subs rise'); ents.style.setProperty('--i', 4); m.appendChild(ents);   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名
     const hint = $('p', 'lockhint rise'); hint.style.setProperty('--i', 5); m.appendChild(hint);
     let hintId = null;
