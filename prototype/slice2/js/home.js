@@ -57,11 +57,15 @@
   H.haptic = haptic;
 
   // ── 押した手応え：pointerdown で少し沈み、離して決まる。iOS の :active に頼らない ──
+  // 二重の触れの守り（docs/154 O2・Q7）：触れの始まった釦を覚える。click は「触れが、まだ画面にある別の釦で始まった」時だけ捨てる。
+  //   描き直しで釦が作り直された（始まりの釦が外れた）時は通す＝指を置いている間にホームが描き直されても、離した触れは効く（807f6e7 の後戻り Q7）
+  if (!window.__kzTap) { window.__kzTap = { el: null, t: 0 }; window.addEventListener('pointerdown', (e) => { const T = window.__kzTap; T.el = e.target && e.target.closest ? e.target.closest('button, .press, a') : null; T.t = performance.now(); }, true); }
+  const tapOk = (el, e) => { if (!e || !(e.detail > 0)) return true; const T = window.__kzTap; if (!T || !T.el || performance.now() - T.t > 5000) return true; return T.el === el || el.contains(T.el) || T.el.contains(el) || !T.el.isConnected; };
+  H.tapOk = tapOk;
   const press = (el, fn, o = {}) => { el.classList.add('press');
-    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); el._pd = performance.now(); if (el.disabled) return; el.classList.add('down'); });
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (el.disabled) return; el.classList.add('down'); });
     const up = () => el.classList.remove('down'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', up);
-    // 二重の触れを受けない（docs/154 O2）：触れの始まりがこの釦でない click（前の画面を pointerdown で閉じた同じ触れが、下から出た釦に落ちる）は捨てる。キーボード・el.click()（detail 0）は通す
-    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (e.detail > 0 && !(el._pd && performance.now() - el._pd < 5000)) return; el._pd = 0; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
+    el.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); if (el.disabled) return; if (!tapOk(el, e)) return; if (o.snd !== false) sfx(o.snd || 'ui_ok'); haptic(o.h); fn(e); });
     return el; };
   const btn = (cls, html, fn, o) => { const b = $('button', cls, html); b.type = 'button'; return press(b, fn, o); };
 
@@ -124,7 +128,7 @@
   // 読み直しの前に空の色で覆う（次のページの一枚目と同じ色＝切れ目が見えない）
   //   継ぎ目なく（P2、docs/128。?seam=0 で前の空色の板）：板で覆わず、今の最後の画を写して読み直した先へ渡す（起動の一枚目がその画から始まり、新しい景へ溶ける）
   let leaving = false;
-  // 移りの秒の記録（TR、docs/155 §6）：押した時に始め、行き先で触れるようになった時に終える。sessionStorage の kz.trlog（新しい順に 20 件）＝ PF の ?perfhud が読む口。殻の入れ替え・読み直しをまたいで残る
+  // 移りの秒の記録（TR、docs/156 §6）：押した時に始め、行き先で触れるようになった時に終える。sessionStorage の kz.trlog（新しい順に 20 件）＝ PF の ?perfhud が読む口。殻の入れ替え・読み直しをまたいで残る
   const epNow = () => performance.timeOrigin + performance.now();
   const trBegin = (k) => { try { sessionStorage.setItem('kz.tr0', JSON.stringify({ k, t: epNow() })); } catch (e) { /* 記録できなくても移る */ } };
   const trEnd = (to) => { try { const a = JSON.parse(sessionStorage.getItem('kz.tr0') || 'null'); if (!a) return; sessionStorage.removeItem('kz.tr0'); const L = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]'); L.unshift({ k: a.k, to, s: +((epNow() - a.t) / 1000).toFixed(2), at: Date.now() }); sessionStorage.setItem('kz.trlog', JSON.stringify(L.slice(0, 20))); } catch (e) { /* */ } };
@@ -146,7 +150,7 @@
     v.style.cssText = 'position:fixed;inset:0;z-index:60;opacity:0;transition:opacity 420ms cubic-bezier(.5,0,.75,0);background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 52%,var(--sky-c) 64%,var(--sky-d) 100%)';
     document.body.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; }); setTimeout(() => { try { location.replace(url); } catch (e) { location.reload(); } }, 460); };
   H.leaveTo = leaveTo; H.homeUrl = homeUrl;
-  // ホームへ（TR、docs/155 §3）：読み直さず、このページの景のままホームの層を出す（main.js の R.homeHere。写しを 0.35 秒で溶かす）。?trhome=0 で前（ホームの URL へ読み直す・殻の入れ替え）
+  // ホームへ（TR、docs/156 §3）：読み直さず、このページの景のままホームの層を出す（main.js の R.homeHere。写しを 0.35 秒で溶かす）。?trhome=0 で前（ホームの URL へ読み直す・殻の入れ替え）
   const HERE_ON = Q.get('trhome') !== '0';
   const homeTarget = () => { const S = SG(); if (!S) return 1; if (S.ringOpen && S.ringOpen() && S.order && S.order().every((k) => S.progress.cleared[k])) return 'ring'; return S.next ? S.next() : 1; };   // 読み直した時に stages.js が選ぶ景と同じ
   const homeHere = () => { { const S0 = window.__slice; if (S0 && S0.RO && S0.RO.on) return false; }   // 道を走って出ていく途中は使わない
@@ -232,8 +236,8 @@
 
   // ───────────────────────── ホーム ─────────────────────────
   //   左上＝Lv・経験値の線・玉鋼（押すと買う画面）、右上＝設定の印、題名はその下に縦組み。下＝今のステージと進み → 主の「はじめる」→ 入口の列 → 鍵の開け方の 1 行（docs/110 §8）
-  const pageN = () => { const S = SG(); return S && S.dojo ? 'dojo' : S && S.ring ? 'ring' : (S && S.n) || 1; };   // 修練のページ（ステージ 1 の世界＋高架の下）は、どのステージとも同じと見なさない＝始める時は行き先へ移る（docs/155 §3.1）   // このページの景（読み込んだステージ）
-  let homeN = null;   // TR（docs/155 §3）：読み直さずにホームへ戻った時、ホームが指す行き先（保存の「次」）。景はこのページのまま。始める時にこのページと違えば、そこへ移る
+  const pageN = () => { const S = SG(); return S && S.dojo ? 'dojo' : S && S.ring ? 'ring' : (S && S.n) || 1; };   // 修練のページ（ステージ 1 の世界＋高架の下）は、どのステージとも同じと見なさない＝始める時は行き先へ移る（docs/156 §3.1）   // このページの景（読み込んだステージ）
+  let homeN = null;   // TR（docs/156 §3）：読み直さずにホームへ戻った時、ホームが指す行き先（保存の「次」）。景はこのページのまま。始める時にこのページと違えば、そこへ移る
   const curN = () => (homeN != null ? homeN : pageN() === 'dojo' ? 1 : pageN());
   const cpName = (c) => (c >= 10 ? 'ボス戦から' : (c + 1) + ' 戦目から');   // 区切り（stages.js の restart＝[0, 5, 10]。組の番号）の呼び名
   const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${n}`);
@@ -712,7 +716,7 @@
   // ───────────────────────── 口（ui.js から） ─────────────────────────
   H.init = (h) => { host = h; rotInit(); };
   let cardDone = false;
-  { let f = false; try { f = sessionStorage.getItem('kz.card') === '1'; sessionStorage.removeItem('kz.card'); } catch (e) { /* */ } if (f && /[?&]stage=/.test(location.search) && !Q.has('card')) Q.set('card', '1'); }   // 印は ?stage= の付いた読み直し先（次のステージ）だけで使う。ホームの URL（stage 無し。stages.js が Q に stage を足す）では使わない＝クリアの後の「ホーム」で章の札が出ていた（docs/155 §2）
+  { let f = false; try { f = sessionStorage.getItem('kz.card') === '1'; sessionStorage.removeItem('kz.card'); } catch (e) { /* */ } if (f && /[?&]stage=/.test(location.search) && !Q.has('card')) Q.set('card', '1'); }   // 印は ?stage= の付いた読み直し先（次のステージ）だけで使う。ホームの URL（stage 無し。stages.js が Q に stage を足す）では使わない＝クリアの後の「ホーム」で章の札が出ていた（docs/156 §2）
   // 初めての人（docs/125 §15 案 B）：ホームを開いた印が無く、どのステージもクリアしていなければ、起動の一枚目の後はホームではなく章の札から（起動から戦いまで、選ぶ物が 0）
   const homeOk = () => { if (Q.has('dojolist') || Q.has('dojo') || Q.has('ring') || Q.has('allent')) return true; try { if (localStorage.getItem(HKEY) === '1') return true; } catch (e) { return true; } const S = SG(); return !S || Object.keys(S.progress.cleared).length > 0; };
   if (!homeOk() && SG() && SG().n === 1 && !Q.has('card')) { Q.set('card', '1'); H.firstRun = true; }
