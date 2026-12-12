@@ -49,3 +49,8 @@ export function warmSpread({ renderer, scene, camera, rt, live }) {
   setTimeout(step, 30);
   return W;
 }
+
+// 先に作る物（docs/150 §3.3）が Math.random を引かないように（three は物を作るたびに uuid のために Math.random を引く）。
+//   引くと遊びの乱数の並び（舞う粒など）がずれ、前と後の画素の比べが乱数の違いで食い違う。作る間だけ自前の乱数に替える（uuid の重なりは起きない）。
+let qs = (Date.now() ^ 0x9e3779b9) >>> 0;
+export const quietRandom = (f) => { const r0 = Math.random; Math.random = () => { qs ^= qs << 13; qs >>>= 0; qs ^= qs >>> 17; qs ^= qs << 5; qs >>>= 0; return qs / 4294967296; }; try { return f(); } finally { Math.random = r0; } };
