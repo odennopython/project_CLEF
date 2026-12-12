@@ -91,7 +91,7 @@ export function makeRoofKit({ B, WH, mulberry, WIDE, wide = true, seed = 5150708
 }
 
 // ───────────────────────── 舞台 ─────────────────────────
-export function buildStage7({ B, WH, GL, mulberry, WIDE, period, CELL, uvc }) {
+export function buildStage7({ B, WH, GL, mulberry, WIDE, period, CELL, uvc, card }) {
   // AR7（docs/148 §3）：共通の絵（街の部品の絵、AT.tex[2]）の区画を使う＝漆喰の壁のむら・灯った部屋の中。無ければ従来の無地
   const WALLUV = CELL && uvc && CELL.wallPlain ? uvc(CELL.wallPlain) : WH, ROOMUV = CELL && uvc && CELL.room ? uvc(CELL.room) : GL, WINR = [1.0, 0.92, 0.82];
   const r = mulberry(5150707), stat = { planks: 0, tiles: 0, houses: 0, gaps: 0, drying: 0, buckets: 0, antennas: 0, windows: 0, tris0: B.p.i.length / 3, period, at: { gap: [], drying: [] } };
@@ -155,12 +155,17 @@ export function buildStage7({ B, WH, GL, mulberry, WIDE, period, CELL, uvc }) {
       if (!inGap(z, 0.3)) { cyl(x, y0 - 0.1, z, 0.045, 0.04, PH - y0 + 0.15, 5, [0.30, 0.27, 0.18]); stat.poles7 = (stat.poles7 || 0) + 1; }
       wseg([x, PH, z], [x, PH, zb]);
       for (let k = 1; k < 4; k++) { const t = k / 4, zz = z - SP * t, yc = PH - SAG * 4 * t * (1 - t) - 0.16, h = 0.48, rr = 0.2, ph = ((zz * 1.7) % 6.28 + 6.28) % 6.28;
-        const lc = (k + n) % 3 === 0 ? [1.0, 0.86, 0.55] : [1.0, 0.50, 0.20], ring = [0.85, 0.18, 0.08];
+        const lc = (k + n) % 3 === 0 ? [1.0, 0.86, 0.55] : [1.0, 0.50, 0.20];
         const SWK = (yy) => [Math.min(1, (yc - yy) / 0.8) * 0.5, 30 + ph, 0, yc - yy];   // 揺れ（kind 3、吊り元からの距離で重み）
         const lant = (y0l, y1l, r0, r1, col, em) => { for (let i = 0; i < 8; i++) { const a0 = i / 8 * 6.2832, a1 = (i + 1) / 8 * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
           B.p.quad(P(x + c0 * r0, y0l, zz + s0 * r0), P(x + c1 * r0, y0l, zz + s1 * r0), P(x + c1 * r1, y1l, zz + s1 * r1), P(x + c0 * r1, y1l, zz + s0 * r1), em > 0 ? GL : WH, col, em, [[c0, 0, s0], [c1, 0, s1], [c1, 0, s1], [c0, 0, s0]], [SWK(y0l), SWK(y0l), SWK(y1l), SWK(y1l)]); } };
-        lant(yc - h, yc - h * 0.5, rr * 0.8, rr, lc, 0.7); lant(yc - h * 0.5, yc, rr, rr * 0.8, lc, 0.7); lant(yc - h * 0.56, yc - h * 0.44, rr * 1.02, rr * 1.02, ring, 1.0);
-        lant(yc - h - 0.05, yc - h, rr * 0.5, rr * 0.5, [0.12, 0.1, 0.1], 0); lant(yc, yc + 0.05, rr * 0.5, rr * 0.5, [0.12, 0.1, 0.1], 0); stat.hung7 = (stat.hung7 || 0) + 1; } } }
+        lant(yc - h, yc - h * 0.5, rr * 0.8, rr, lc, 0.7); lant(yc - h * 0.5, yc, rr, rr * 0.8, lc, 0.7); lant(yc, yc + 0.05, rr * 0.5, rr * 0.5, [0.12, 0.1, 0.1], 0); stat.hung7 = (stat.hung7 || 0) + 1; } } }   // 三角形の峰（qa_occ 129.6k）を下げるため帯と下の口は無し（1 つ 48 三角形）
+  // AR7（docs/148 §3）：屋根の上の暮らし（共通の街の部品の葉の絵＝植木鉢の寄せ・草）。降り棟の外の斜面、遊ぶ面の外・高さ 0.8m 以下。
+  //   植木鉢は 4〜6m ごと左右互い違い（提灯の柱を避ける）、棟の根の草（瓦の間に生えたぺんぺん草）はまばらに。色は月夜の光と提灯の溜まりで決まる（頂点色は少し落とす）
+  if (card && Q.get('life7') !== '0') { let n = 0; for (let z = Z0 - 2.0; z > Z1 + 1; z -= 4.2 + r() * 1.8, n++) { if (inGap(z, 0.8)) continue;
+      const sd = n % 2 ? 1 : -1, x = sd * (8.05 + r() * 0.5), y = yRoof(Math.abs(x)) - 0.05;
+      card('pots', inv(x), y, z, 1.15 + r() * 0.4, 0.62 + r() * 0.2, 'x', [0.82, 0.86, 0.9]); stat.pots7 = (stat.pots7 || 0) + 1;
+      if (r() < 0.55) { const x2 = -sd * (6.62 + r() * 0.1); card('weeds', inv(x2), 0.0, z - 1.3, 0.7 + r() * 0.4, 0.22 + r() * 0.12, 'z', [0.62, 0.74, 0.55]); stat.weeds7 = (stat.weeds7 || 0) + 1; } } }
   (stat.sec = stat.sec || {})['sides'] = B.p.i.length / 3;
   // ── 両脇：降り棟（熨斗瓦の段、進む向き）、隅の面（丸瓦は斜面を下る）、軒、下の壁、鬼瓦 ──
   for (const [za, zb] of segs) for (const s of [-1, 1]) {
