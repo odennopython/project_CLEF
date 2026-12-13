@@ -3,7 +3,7 @@ const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, '..', 'shots/qa/drop'), ALL = [1,2,3,4,5,6,7];
 fs.mkdirSync(OUT, { recursive: true });
 (async () => { const b = await Q.launch(); const extra = process.env.Q || '';
-  const r = await Q.openQA(b, 'stage=6&set=boss&seed=7&q=low&ready=all&god=1' + extra, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 800);
+  const r = await Q.openQA(b, 'stage=6&set=boss&seed=' + (process.env.SEED || 7) + '&q=low&ready=all&god=1' + extra, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 800);
   await p.evaluate(() => { const R = window.RIDE; R.combat.bot(true, 'human'); });
   const st = () => p.evaluate(() => { const L = window.__slice, S = L.R.combat.sim(), M = S && S.M, T = L.R.terrain, G = T && T.gateZ ? T.gateZ('boss2') : null, cam = L.camera, Tz = L.THREE;
     const q = L.hero.root.getWorldPosition(new Tz.Vector3()).project(cam);
@@ -15,5 +15,5 @@ fs.mkdirSync(OUT, { recursive: true });
     if (shooting && fr.length < 72) { const f = path.join(OUT, 'f' + String(fr.length).padStart(2, '0') + '.png'); await (p.shellPage || p).screenshot({ path: f }); fr.push(f); }
     if (s.M && /done/.test(s.M) && shooting) shooting = 0;
     if (/victory|defeat/.test(s.mode)) break; }
-  if (fr.length) require('child_process').execFileSync('python3', [path.join(__dirname, 'sheet.py'), path.join(OUT, 'strip_drop' + (process.env.TAG || '') + '.jpg'), ...fr.slice(0, 48)], { env: Object.assign({}, process.env, { H: '300', COLS: '12' }) });
+  if (fr.length) require('child_process').execFileSync('python3', [path.join(__dirname, 'sheet.py'), path.join(OUT, 'strip_drop' + (process.env.TAG || '') + '_' + (process.env.SEED || 7) + '.jpg'), ...fr.slice(0, 48)], { env: Object.assign({}, process.env, { H: '300', COLS: '12' }) });
   console.log('frames', fr.length, 'errs', r.errs.slice(0, 3)); await b.close(); })();
