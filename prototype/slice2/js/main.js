@@ -432,6 +432,9 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const preLooks = (n) => { if (!PERF1) return; let i0 = n; const rd = ROUNDS[n]; if (rd.mob) while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--;
     for (let i = i0; i < ROUNDS.length && (i === n || (rd.mob && ROUNDS[i].set === rd.set)); i++) { const x = enemies[ROUNDS[i].key] || ready[ROUNDS[i].key], ku = PF2 ? kumiAt(i) : null, lk = lookAt(i) + (ku ? '|' + ku : '');   /* ready＝先に作って、まだ置き場へ入れていない相手（EARLY） */ if (!x || x.disposed || x.root.visible || !x.prelook || x._preLk === lk) continue; x._preLk = lk; x._pre = x.prelook(lookAt(i), ku); } };
   const prebuild = (n) => { for (const k of setKeys(n)) if (!(enemies[k] && !enemies[k].disposed)) buildEnemy(k).catch((er) => console.error('[slice] 次の相手を作れなかった', er)); };
+  // docs/127 §8.23：?autostart（修練の入りなど）では最初の相手を読み込みの中で作り、duel:start でその場で合羽の絵を描いていた（約 0.2 秒、読み込みの画の間）。
+  //   ここで同じ見た目（lookAt・kumiAt＝duel:start と同じ鍵）の絵を Worker で描き始め、下の読み込みの残りと重ねる。始める前に描き終えを待つ＝duel:start は描き直さない。?pre0=1 の時だけ（この機械では入りの時間の差が揺れに埋もれて示せなかったので、既定は前のまま。§8.23）
+  const PRE0 = PERF1 && PF2 && !DEFER_E && Q.has('autostart') && !Q.has('duel') && Q.get('pre0') === '1' && ROUNDS[0] && enemies[ROUNDS[0].key] === enemy0 && enemy0.prelook ? (() => { const ku = kumiAt(0); enemy0._preLk = lookAt(0) + (ku ? '|' + ku : ''); return (enemy0._pre = Promise.resolve(enemy0.setLook(lookAt(0), ku ? { slice: true, kumi: ku, budget: +(Q.get('pre0ms') || 1000) } : { slice: true, budget: +(Q.get('pre0ms') || 1000) })).catch(() => {})); })() : null;   /* 読み込みの間は遊びのコマが無いので、1 度に描ける分を描く（budget） */
   R.bus.on('duel:clear', (d) => { if (inSetNext()) return; const n = d && d.n + 1; if (n > 0 && n < ROUNDS.length && !runFor(n)) prebuild(n); });
   // docs/127 P1（3 周目）：次の相手（次のセットの全員）を、倒れる画の間ではなく、今の戦いの中（始まって 4 秒後＝登場と名乗りの後から）で先に作る。作りは 1 コマ 5ms の予算（budget.js）。
   //   その戦いの見た目（合羽の絵、Worker）も作り終えたら付ける。GPU へ上げるのは今までどおり、前の相手が画の外へ出てから（warmEnemy）。?perf=0 で前（勝った後に作る）
@@ -945,6 +948,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 入れる：?autostart ならすぐ始める。そうでなければタイトル
   const D0 = Q.has('duel') ? Math.max(1, Math.min(ROUNDS.length, +Q.get('duel') | 0)) - 1 : 0;   // 検証用：?duel=2|3 でその戦いから（用意＝相手と区画を先に整える）
   if (D0 > 0) { say('次の戦いを用意しています…'); await prepare(D0); }
+  if (PRE0) await PRE0;   // §8.23：最初の相手の絵を描き終えてから始める（描き終えた絵は duel:start で描くのと画素まで同じ）
   if (D0 > 0) R.combat.gotoDuel(D0); else if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
   L.ready = true; L.crumbMark('ready');
   if (DEFER_E) { const ph = enemy0, t0 = performance.now(); let done = false;   // docs/121 A-17：最初の戦いの相手をタイトルの後に作る
