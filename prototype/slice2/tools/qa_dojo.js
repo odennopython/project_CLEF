@@ -5,7 +5,7 @@ const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs'), cp
 const OUT = path.join(__dirname, '..', 'shots/qa/dojo', 'lat' + (process.env.LAT || '0.25')); fs.mkdirSync(OUT, { recursive: true });
 const IDS = (process.env.IDS || 'hajiki,ippaku,kiri,issen,mawari,kazenori,kuzushi,iaigiri').split(',');
 const ANS = { hajiki: ['D'], ippaku: ['D'], kiri: ['U'], issen: ['U'], mawari: ['R'], kazenori: ['U'], kuzushi: ['D', 1], iaigiri: ['U', 1] };
-const LAT = +(process.env.LAT || 0.25);
+const LAT = +(process.env.LAT || 0.25), SELF = process.env.SELF !== '0';   // SELF：弾きは指の印が無くても自分で弾く（弾きを覚えた人。弾きの間は相手の打ちの 0.11〜0.03 秒前）
 const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [path.join(__dirname, 'sheet.py'), f, ...fr], { env: Object.assign({}, process.env, { H: '300', COLS: String(cols) }) });
 (async () => { const b = await Q.launch(), out = {};
   for (const id of IDS) { const o = { cues: [], front: [], cover: [], marksAt: [] };
@@ -19,10 +19,11 @@ const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [pat
         cue: on, cueRect: cr && [Math.round(cr.left), Math.round(cr.top), Math.round(cr.width), Math.round(cr.height)], onHero: ov(hb), onFoe: ov(eb), marks: document.querySelectorAll('#kzDojo .dj-marks i.on').length, dm: new URLSearchParams(location.search).get('dm') }; });
     const run = async (tag, secs, answer) => { const fr = [], meta = []; let cueAt = null, answered = true, cur = null;
       const doAns = async () => { answered = true; const hk = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.hold ? S.hold.kind : ''; }); const BY = { parry: ['D'], cut: ['U'], kaze: ['U'], mawari: ['R'], kuzushi: ['D', 1], iaigiri: ['U', 1] }; const [d, hold] = (hk && BY[hk]) || ANS[id]; (o.ansKinds = o.ansKinds || []).push(hk || 'slow'); const c = r.cdp, x = 195, y = 600, v = { U: [0, -1], D: [0, 1], R: [1, 0] }[d];
-        if (hold) { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await Q.tick(p, 9, false); for (let j = 1; j <= 3; j++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + v[0] * 25 * j, y: y + v[1] * 25 * j, id: 1 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+        if (hold) { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await p.waitForTimeout(550); await Q.tick(p, 2, false); for (let j = 1; j <= 3; j++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + v[0] * 25 * j, y: y + v[1] * 25 * j, id: 1 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
         else await Q.flick(r, d, x, y); };
       for (let k = 0; k < secs * 10; k++) { for (let j = 0; j < 6; j++) { await Q.tick(p, 1, j === 5); if (!answer) continue; const c0 = await p.evaluate(() => { const S = window.RIDE.combat.sim(), e = document.querySelector('#kzDojo .dj-cue'); return { on: !!(e && e.classList.contains('on')), rt: S ? S.rt : 0 }; });
-          if (c0.on && cueAt == null) { cueAt = c0.rt; answered = false; } if (!c0.on) { if (cueAt != null && !answered) o.late = (o.late || 0) + 1; cueAt = null; answered = true; } if (c0.on && !answered && c0.rt - cueAt >= LAT) await doAns(); }
+          if (c0.on && cueAt == null) { cueAt = c0.rt; answered = false; } if (!c0.on) { if (cueAt != null && !answered) o.late = (o.late || 0) + 1; cueAt = null; answered = true; } if (c0.on && !answered && c0.rt - cueAt >= LAT) await doAns();
+          if (SELF && !c0.on && !/^(hajiki|ippaku)$/.test(id)) { const w = await p.evaluate((sig) => { const S = window.RIDE.combat.sim(), a = S && S.action; if (!a || a.resolved || S.hold) return null; const id = a.id + ':' + Math.round(a.T * 100); if (id === sig) return null; return S.gt >= a.T - 0.11 && S.gt < a.T - 0.03 ? id : null; }, o.selfSig || ''); if (w) { o.selfSig = w; o.selfParry = (o.selfParry || 0) + 1; await Q.flick(r, 'D', 195, 600); } } }
         const s = await st(), h = await Q.heroProbe(p), f = path.join(OUT, `${id}_${tag}_${String(k).padStart(3, '0')}.png`); await p.screenshot({ path: f }); fr.push(f);
         const face = h ? Math.round(h.face != null ? h.face : h.body) : null, body = h ? Math.round(h.body) : null;
         if (body != null && body > 135) o.front.push(`${tag}#${k} ${s.mode} 顔${face} 体${body}`);
@@ -41,6 +42,6 @@ const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [pat
     await run('試す', 60, true);
     const t1 = await st(); o.tryReal = +(t1.rt - t0.rt).toFixed(1); o.marks = t1.marks; o.errs = r.errs.slice(0, 5);
     if (o.marksAt.length) o.toMarks = o.marksAt.map((m, i) => +(m.rt - (i ? o.marksAt[i - 1].rt : t0.rt)).toFixed(2));
-    console.log(id, JSON.stringify({ lat: LAT, late: o.late || 0, marks: o.marks, toMarks: o.toMarks, tryReal: o.tryReal, cues: o.cues.map((c) => `${c.tag}:${c.kind} 実${c.real}s ゲーム${c.game}s 最小x${c.minSlow}`), front: o.front.slice(0, 10), nFront: o.front.length, cover: o.cover.slice(0, 6), nCover: o.cover.length, errs: o.errs }));
+    console.log(id, JSON.stringify({ selfParry: o.selfParry || 0, lat: LAT, late: o.late || 0, marks: o.marks, toMarks: o.toMarks, tryReal: o.tryReal, cues: o.cues.map((c) => `${c.tag}:${c.kind} 実${c.real}s ゲーム${c.game}s 最小x${c.minSlow}`), front: o.front.slice(0, 10), nFront: o.front.length, cover: o.cover.slice(0, 6), nCover: o.cover.length, errs: o.errs }));
     out[id] = o; await p.context().close(); }
   fs.writeFileSync(path.join(OUT, 'dojo_' + IDS.join('_').slice(0, 40) + '.json'), JSON.stringify(out, null, 1)); await b.close(); })();
