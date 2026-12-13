@@ -230,7 +230,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     el.querySelector('.dj-tag').textContent = m === 'watch' ? (UI3 ? '見本' : '手本') : UI4 ? '' : '修練';   // 試す時は札を出さない（印 3 つで試している事が分かる）
     el.querySelector('.dj-go').textContent = m === 'watch' ? '試す' : UI4 ? '見本' : UI3 ? '動きを見る' : '見る';
     el.querySelector('.dj-marks').style.visibility = m === 'try' ? '' : 'hidden';
-    D.marks = 0; D.done = false; D.assist = true; D.helped = false; drawMarks(); fgOff(); cueOff();
+    D.marks = 0; D.done = false; D.assist = true; D.helped = false; D.tw = null; D.slowBase = null; D.cutChk = null; drawMarks(); fgOff(); cueOff();
     const S = C() && C().sim && C().sim(); if (S && S.hold && S.hold.dj) S.hold = null;   // 止めの途中で見本⇄試すを替えた
     const Lv = C() && C().live; if (Lv) Lv.bot = m === 'watch' ? makeDemo() : null; }
   function drawMarks() { if (!D.el) return; const is = D.el.querySelectorAll('.dj-marks i'); is.forEach((i, k) => i.classList.toggle('on', k < D.marks)); D.el.querySelector('.dj-marks span').classList.toggle('on', D.marks >= 3); }
@@ -257,14 +257,14 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   // できた・外れた（docs/149 §15：文字の指示はやめた。できたら木人に金の輪が広がる、外れたら次の同じ瞬間で止めて見せる）
   R.bus.on('k', (ev) => { if (!ev || !D.el) return; const S = C() && C().sim && C().sim(); if (!S) return;
     if (ev.type === 'issen') { const P = S.p, E = S.e, f = S.dirPE(); if (P.tw) { if (P.z < E.z - 0.6) { P.tw.tx = E.x - f.x * 1.1; P.tw.tz = E.z - f.z * 1.1; } else P.tw = null; } }   /* 主人公が木人の手前（カメラ側）なら手前で止まる。もう横・奥に回っていればその場で斬る（手前へ戻ると、戻る間カメラを向いた） */   // 修練の一閃は木人を擦り抜けず、手前 1.1m で止まる＝倒れの間も主人公は木人を向き、カメラに背を向けたまま（擦り抜けると残心の形がカメラを向いた。docs/149 §15）
-    if (OK.includes(ev.type)) { D.okT = performance.now(); okBurst();
+    if (OK.includes(ev.type)) { D.okT = performance.now(); D.okRt = S.rt; okBurst();
       if (mode !== 'try') return;
       if (D.helped) { D.helped = false; D.assist = false; return; }   // 止めて待った 1 回（手助け）は印に数えない
       if (!D.done) { D.marks++; drawMarks(); if (D.marks >= 3) { D.done = true; try { R.audio.sfx('ui_ok'); } catch (e) { /* */ } } } D.assist = false; return; }
     if (mode !== 'try') return;
     const miss = { hit: 1, kuzushiMiss: 1, iaigiriMiss: 1 }[ev.type] || (ev.type === 'parry' && T.id === 'ippaku') || (ev.type === 'whiff' && /^(kiri|issen|kazenori)$/.test(T.id)) || (ev.type === 'eblock' && /^(kiri|mawari)$/.test(T.id));
     if (miss) { D.assist = true; missMark(); }   // 外れた：印が一度かすれ、次の同じ瞬間で止めて指の印を出す
-    if (ev.type === 'cut' && /^(kazenori|mawari)$/.test(T.id)) { const t0 = performance.now(); setTimeout(() => { if ((D.okT || 0) >= t0 - 1500) return; D.assist = true; missMark(); }, 120); }   // 風乗り・回り斬りの代わりにただの斬りになった
+    if (ev.type === 'cut' && /^(kazenori|mawari)$/.test(T.id) && !D.cutChk) D.cutChk = { at: S.rt + 0.12, t0: S.rt };   // 見張りは遊びの時間（S.rt）で。前は実時間の setTimeout と performance.now で比べ、コマが重い時に、風乗りが決まった後の続きの斬り（0.4〜0.6 秒後）を「ただの斬り」と数えて手助けを立て直し、印が灯らなかった（docs/154 Q17）   // 風乗り・回り斬りの代わりにただの斬りになった
   });
 
   // ── 場の決まり（毎コマ）：主人公は斬られても倒れない。一閃の練習は、相手の構えを尽きる手前に置く ──
@@ -286,13 +286,17 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   let K0 = KEYS[T.id] || KEYS.hajiki;
   const atk = (S) => { const a = S.action; return a && !a.resolved ? a : null; };
   const stance = (S) => !!(S.pa && S.pa.kind === 'iai');
-  const opened = (S) => S.mode === 'staggered' && S.counterUntil > S.gt && !S.pa && S.rt >= S.slowUntil - 0.15;
+  const slowEnd = (S) => (D.slowBase != null ? D.slowBase : S.slowUntil);   // 修練が自分で掛けたゆっくりは、窓の判定に入れない（掛けた同じコマで keyNow が偽になり、印が実 0.1 秒で消えた。docs/154 §17.3）
+  const opened = (S) => S.mode === 'staggered' && S.counterUntil > S.gt && !S.pa && S.rt >= slowEnd(S) - 0.15;
+  const WIN = { hajiki: [-0.11, -0.03], ippaku: [-0.04, 0.02], kuzushi: [-0.07, 0] };   // 相手の打ち（a.T）に対する答えの窓（keyNow と同じ）
+  const winOf = (S) => { const w = WIN[T.id], a = atk(S); return w && a ? { a, w0: a.T + w[0], w1: a.T + w[1] } : null; };
+  const preWin = (S) => { if (S.hold || S.fightOver) return false; const w = winOf(S); if (!w || S.gt < w.w0 - 0.03 || S.gt >= w.w1) return false; return T.id === 'kuzushi' ? !S.pa || stance(S) : !(S.pa && S.pa.kind === 'deflect'); };
   function keyNow(S, demo) { const a = atk(S), gt = S.gt, m = S.mode; if (S.hold || S.fightOver) return false;
     switch (T.id) {
       case 'hajiki': return !!a && gt >= a.T - 0.11 && gt < a.T - 0.03 && !(S.pa && S.pa.kind === 'deflect');
       case 'ippaku': return !!a && gt >= a.T - 0.04 && gt < a.T + 0.02 && !(S.pa && S.pa.kind === 'deflect');
       case 'kiri': return opened(S);
-      case 'issen': return m === 'broken' && S.rt >= S.slowUntil - 0.1 && !(S.pa && S.pa.hitDone === false);
+      case 'issen': return m === 'broken' && S.rt >= slowEnd(S) - 0.1 && !(S.pa && S.pa.hitDone === false);
       case 'mawari': return opened(S) && S.mawariOk();
       case 'kazenori': return !a && !S.pa && S.mode === 'staggered' && S.kazeOk() && S.dirPE().d >= KZ_FAR - 0.4;
       case 'kuzushi': return !!a && gt >= a.T - 0.07 && gt < a.T && (demo ? stance(S) : !S.pa || stance(S));   // 試す：斬られて怯んでいる間は構えられない＝止めない
@@ -364,8 +368,14 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
       else if (!botOn && !CUE.on && D.assist && keyNow(S, false)) { S.hold = { kind: K0.kind, t0: S.rt, dj: 1 }; D.helped = true; cueShow(false); }
       else if (!botOn && !CUE.on && D.assist && preNow(S)) { S.hold = { kind: 'parry', t0: S.rt, dj: 1 }; cueShow(false, true); }
       // 手助けの止めでない時も、技の瞬間には毎回時間をゆっくり（0.3 倍、実時間 0.7 秒）にし、指の所に向きの動く印を出す（オーナー 2026-12-12「わかるように」）
-      else if (!botOn && !CUE.on && keyNow(S, false)) { const sig = (S.action ? S.action.id : 'n') + ':' + Math.round((S.counterUntil || 0) * 10) + ':' + S.mode; if (sig !== D.slowSig) { D.slowSig = sig; S.slowUntil = Math.max(S.slowUntil, S.rt + 0.7); S.slowScale = 0.3; S.slowDur = 0.7; D.slowCue = true; cueShow(false); } }
-      if (D.slowCue && CUE.on && !S.hold && (!keyNow(S, false) || S.rt > S.slowUntil)) { D.slowCue = false; CUE.ans = true; setTimeout(cueOff, 200); } }
+      //   相手の打ちに合わせる技（弾き・一拍・崩し）は、窓が開く少し前（遊びの 0.03 秒前）から印を出し、窓の間を実時間 0.5 秒（崩しは押し続ける分 1 秒）に延ばす＝印を見てから動けば間に合う（docs/154 Q18。前は窓の中で印を出し、実 0.1〜0.2 秒で消えた）
+      else if (!botOn && !CUE.on && !D.tw && !D.assist && preWin(S) && D.slowSig !== 'w' + atk(S).id) { const w = winOf(S); D.tw = { id: w.a.id, w0: w.w0, w1: w.w1, k: 0 }; D.slowSig = 'w' + w.a.id; D.slowCue = true; cueShow(false); }
+      else if (!botOn && !CUE.on && !WIN[T.id] && keyNow(S, false)) { const sig = (S.action ? S.action.id : 'n') + ':' + Math.round((S.counterUntil || 0) * 10) + ':' + S.mode; if (sig !== D.slowSig) { D.slowSig = sig; D.slowBase = S.slowUntil; S.slowUntil = Math.max(S.slowUntil, S.rt + 0.7); S.slowScale = 0.3; S.slowDur = 0.7; D.slowCue = true; cueShow(false); } }
+      if (D.tw) { const a = atk(S), tw = D.tw;
+        if (!a || a.id !== tw.id || S.gt >= tw.w1 || S.hold || mode !== 'try') { if (S.slowScale === tw.k && S.rt < S.slowUntil) { S.slowScale = 0.5; S.slowUntil = S.rt + 0.15; S.slowDur = 0.15; } D.tw = null; }   // 窓が閉じた・答えた：ゆっくりを短く戻す（相手の側のゆっくりは触らない）
+        else { const k = S.gt < tw.w0 ? 0.25 : Math.max(0.05, (tw.w1 - tw.w0) / (K0.hold ? 1.0 : 0.5)); tw.k = k; S.slowScale = k; S.slowUntil = S.rt + 0.1; S.slowDur = 0.1; } }
+      if (D.slowCue && CUE.on && !S.hold && (D.tw ? false : WIN[T.id] ? true : (!keyNow(S, false) || S.rt > S.slowUntil))) { D.slowCue = false; D.slowBase = null; CUE.ans = true; setTimeout(cueOff, 200); }
+      if (D.cutChk && S.rt >= D.cutChk.at) { if (!(D.okRt != null && D.okRt >= D.cutChk.t0 - 1.5)) { D.assist = true; missMark(); } D.cutChk = null; } }
     if (D.el) worldTick();
     requestAnimationFrame(tryTick); };
   // 修練の一閃では、とどめの決めの画（カメラが主人公の正面へ回る）を使わない＝倒した後に主人公の顔がカメラを向いていた（オーナー 2026-12-12「かかしを倒したら主人公が前向き」。docs/149 §15）。

@@ -90,7 +90,7 @@
     const S = R.swords, F = R.forgeShow, st = F.stage(s); if (!st) return null;
     st.scene.remove(st.blade); st.anv.geometry.dispose(); st.anv.material.dispose(); if (st.ham) st.ham.traverse((m) => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); });
     const B = st.B, L = B.len, tier = s.tier, BL = L + 0.44, BW = 0.15, BH = 0.085, T = 0.012, root = new THREE.Group(), box = new THREE.Group(), cl = CLOTH[tier];
-    const wA = '#ecd5a8', wB = '#cfae7e';   /* 桐：温かく明るく（畳は暗く）。統括の差し戻し */
+    const wA = LX() ? '#cdb58a' : '#ecd5a8', wB = LX() ? '#a88a60' : '#cfae7e';   /* 高級化：白木を一段落とし、灯明の照り返しで木目が浮くように */   /* 桐：温かく明るく（畳は暗く）。統括の差し戻し */
     // 箱の身（底と 4 つの壁を 1 つの形に）
     const lx = LX(), body = new THREE.Mesh(lx ? merge(THREE, lx.boxBody(THREE, BL, BW, BH, T).map((g) => [g, new THREE.Matrix4()])) : merge(THREE, [[new THREE.BoxGeometry(BL, T, BW), M4(THREE, 0, T / 2, 0)], [new THREE.BoxGeometry(BL, BH, T), M4(THREE, 0, BH / 2, BW / 2 - T / 2)], [new THREE.BoxGeometry(BL, BH, T), M4(THREE, 0, BH / 2, -BW / 2 + T / 2)],
       [new THREE.BoxGeometry(T, BH, BW), M4(THREE, BL / 2 - T / 2, BH / 2, 0)], [new THREE.BoxGeometry(T, BH, BW), M4(THREE, -BL / 2 + T / 2, BH / 2, 0)]]), matF(THREE, U0, 1, { a: wA, b: wB }));   /* 高級化：角の丸い身（押し出し） */
@@ -312,15 +312,15 @@
   //   低い段：その場で蓋・袋・鞘が順に開き、0.3 秒ずつずらして次へ。宝刀以上：その箱へ寄って、鞘を払うまで通しで。最後に 10 振りが刀掛けに並ぶ。
   function plan10(res) { const hi = res.filter((r) => r.tier >= 2), lo = res.length - hi.length, hiD = hi.reduce((a, r) => a + (r.tier >= 3 ? 2.5 : 1.7), 0), kH = Math.min(1, 7.2 / Math.max(0.01, hiD));
     const b1 = LX() ? LX().beats(Math.max(...res.map((r) => r.tier)), false) : null, tB1 = b1 ? b1.D : 0.7, tGrid = tB1 + (b1 ? 0.45 : 0);   /* 高級化：相槌は 10 振りの最高の段で（重い一打）。灯明が点く 0.45 秒 */
-    const t0 = tGrid + (b1 ? 1.0 : 1.7), open0 = 0.32 * lo + 0.5 + hiD * kH, E = t0 - 2.4, f = b1 ? Math.max(0.8, Math.min(1, (open0 - E) / open0)) : 1, open = open0 * f, tRack = t0 + open + 0.3, tEnd = tRack + 1.2;   /* 入りが前より長い分（E）だけ、開ける間を詰める（通しは前より長くしない。詰めは 2 割まで） */
-    return { b1, tB1, f, kH: kH * f, tGrid, tAuto: t0, tRack, tEnd, tRes: tEnd, beats: [tGrid, t0, tRack, tEnd], ups: res.map((r, i) => (r.isNew ? -1 : i)).filter((i) => i >= 0) }; }
+    const XL = b1 && Math.max(...res.map((r) => r.tier)) >= 3 ? 0.8 : 0, t0 = tGrid + (b1 ? 1.0 : 1.7), open0 = 0.32 * lo + 0.5 + hiD * kH, E = t0 - 2.4, f = b1 ? Math.max(0.7, Math.min(1, (open0 - E - XL - 0.85) / (open0 - 0.5))) : 1, open = (open0 - 0.5) * f + 0.5 + XL,   /* 詰めるのは開ける間と寄りの長さだけ。0.85＝詰まらない最後の低い段の尾 0.5＋実測の差の余裕 0.35（一覧が出る時刻を前以下にする） */ tRack = t0 + open + 0.3, tEnd = tRack + 1.2;   /* XL：最後の一拍の溜め（伏せ 0.3＋寄って止める 0.5）。その分も前の箱開けから詰める */   /* 入りが前より長い分（E）だけ、開ける間を詰める（通しは前より長くしない。詰めは 2 割まで） */
+    return { b1, tB1, f, XL, kH: kH * f, tGrid, tAuto: t0, tRack, tEnd, tRes: tEnd, beats: [tGrid, t0, tRack, tEnd], ups: res.map((r, i) => (r.isNew ? -1 : i)).filter((i) => i >= 0) }; }
   function run10(res, o = {}) {
     if (CUR) CUR.end(true); const S = R.swords, k = K(), Lx = window.__slice; if (!Lx || !Lx.renderer || !Lx.THREE || !k) return null; const THREE = Lx.THREE, pl = plan10(res);
     const sc = mkScene(THREE), kits = res.map((r) => kit1(THREE, sc.U0, S.get(r.id))); if (kits.some((z) => !z)) return null;
     const BLm = Math.max(...kits.map((z) => z.BL)), GX = 0.2, cells = kits.map((z, i) => { const col = i % 5, row = Math.floor(i / 5); return [(row ? -1 : 1) * (BLm / 2 + 0.05), (col - 2) * GX]; });
     const lx = LX(), DY = lx ? 0.06 : 0; kits.forEach((z, i) => { z.root.position.set(cells[i][0], DY, cells[i][1]); z.st.blade.visible = false; sc.scene.add(z.root); });
     // 高級化：黒漆の台（2 列）と、奥に燭台二つ。相槌の影（3D の人形）
-    const HL = lx ? lx.hall(THREE, matF, sc.U0, { dais: [-1, 1].map((sd) => [sd * (BLm / 2 + 0.05) - BLm / 2 - 0.07, sd * (BLm / 2 + 0.05) + BLm / 2 + 0.07, -0.53, 0.53]), lamps: [[BLm + 0.3, 0.66], [BLm + 0.3, -0.66]] }) : null; if (HL) { sc.scene.add(HL.g); sc.U0.uLamp0.value.set(...HL.pos[0]); sc.U0.uLamp1.value.set(...HL.pos[1]); }
+    const HL = lx ? lx.hall(THREE, matF, sc.U0, { dais: [-1, 1].map((sd) => [sd * (BLm / 2 + 0.05) - BLm / 2 - 0.07, sd * (BLm / 2 + 0.05) + BLm / 2 + 0.07, -0.53, 0.53]), lamps: [[BLm + 0.22, 0.62], [BLm + 0.22, -0.62]] }) : null; if (HL) { sc.scene.add(HL.g); sc.U0.uLamp0.value.set(...HL.pos[0]); sc.U0.uLamp1.value.set(...HL.pos[1]); }
     const SM = pl.b1 ? lx.smith(THREE) : null, TB = pl.tB1, tD4 = {}; let TG = null;
         // 刀掛け（10 段・横掛け）：段の高い物ほど上の段。同じ段は引いた順
     const lv = [...res.keys()].sort((a, b) => res[b].tier - res[a].tier || a - b), LV = []; lv.forEach((i, l) => { LV[i] = l; });
@@ -328,7 +328,8 @@
     const sh = shell(o), { el, x, w, h, skip } = sh, all = k.$('button', 'all', '全部開ける'); el.appendChild(all);
     const st = res.map(() => ({ q: -1, t0: -1, lid: 0, bag: 0, draw: 0, done: false }));   // q：開く順（並んだ番号）
     let done = false, raf = 0, listEl = null, order = [], mode = 'wait', cur = -1, curT = 0, nextLo = 0, auto = false, tRack = -1; const played = {}, once = (key, fn) => { if (played[key]) return; played[key] = 1; if (!sh.skipped) fn(); };
-    const isHi = (i) => res[i].tier >= 2, durHi = (i) => (res[i].tier >= 3 ? 2.5 : 1.7) * pl.kH;
+    const isHi = (i) => res[i].tier >= 2, isLast = (i) => pl.XL > 0 && order.length === res.length && i === order[order.length - 1] && res[i].tier >= 3, PRE = 0.3, baseHi = (i) => (res[i].tier >= 3 ? 2.5 : 1.7) * pl.kH, durHi = (i) => baseHi(i) + (isLast(i) ? pl.XL : 0);   /* 最後の一拍：伏せ PRE 秒 → 開ける → 払った後に寄って止める */
+    const lastDim = (a, i) => { const lid0 = PRE + 0.12 * baseHi(i); return a < lid0 ? 1 - 0.85 * sm(0, 0.24, a) : 0.15 + 0.85 * sm(lid0, lid0 + 0.28, a); };   /* 灯が伏せて、蓋が開く時に合わせ目の光と一緒に戻る */
     const enqueue = (i) => { if (st[i].q >= 0) return; st[i].q = order.length; order.push(i); };
     const openAll = () => { auto = true; [...res.keys()].filter((i) => !isHi(i)).forEach(enqueue); [...res.keys()].filter(isHi).sort((a, b) => res[a].tier - res[b].tier).forEach(enqueue); all.classList.remove('on'); };   // 低い段から、最後に高い段（最高の段が締め）
     all.addEventListener('click', (e) => { e.stopPropagation(); openAll(); });
@@ -345,7 +346,7 @@
       const back = k.$('button', '', '戻る'); back.addEventListener('click', () => end()); bar.appendChild(back);
       if (!o.demo && R.forge && R.meta && R.meta.tama() >= R.forge.RULE.ten) { const a = k.$('button', '', 'もう1回'); a.addEventListener('click', () => { end(true); R.forge.buy(10, o.after); }); bar.appendChild(a); }
       el.appendChild(listEl); requestAnimationFrame(() => listEl.classList.add('on')); skip.style.display = 'none'; all.remove(); };
-    const camGrid = () => (lx ? [[-4.9, 3.45, 0.5], [0.12, 0.06, 0.0]] : [[-4.7, 4.1, 0.55], [0.05, 0, 0.0]]);   // 低い斜め：手前の端から、2 列の箱が奥へ並ぶ（紐の色は全部見える）
+    const camGrid = () => (lx ? [[-4.5, 2.2, 0.7], [0.45, 0.16, 0.0]] : [[-4.7, 4.1, 0.55], [0.05, 0, 0.0]]);   // 低い斜め：手前の端から、2 列の箱が奥へ並ぶ（紐の色は全部見える）
     const camBoxI = (i) => { const B = kits[i].BL, c = cells[i]; return [[c[0] - 1.15 * B, 1.8 * B, c[1] + 0.5 * B], [c[0] + 0.1 * B, 0, c[1] - 0.02]]; };   /* 手前の列の箱に遮られないよう、高めから */
     const frame = () => { if (done) return; const [t, d] = sh.dt();
       try {
@@ -353,28 +354,30 @@
         if (mode === 'open' && !auto && order.length === 0 && t >= pl.tAuto) openAll();
         // 開く：低い段は並べて（0.32 秒ずらし）、高い段は 1 つずつ寄って
         if (mode === 'open') { if (cur < 0) { const pend = order.filter((i) => st[i].t0 < 0), lowsBusy = st.some((z, i) => !isHi(i) && z.t0 >= 0 && !z.done), f0 = pend[0], nx = f0 == null ? null : isHi(f0) ? (lowsBusy ? null : f0) : (t >= nextLo ? f0 : null);   /* 高い段は、開いている低い段が終わってから寄る */ if (nx != null) { st[nx].t0 = t; if (isHi(nx)) { cur = nx; curT = t; } else nextLo = t + 0.32 * pl.f; } }
-          st.forEach((z, i) => { if (z.t0 < 0 || z.done) return; const a = t - z.t0; if (isHi(i)) { const D = durHi(i), f = a / D; z.lid = clamp((f - 0.12) / 0.16, 0, 1); z.bag = clamp((f - 0.3) / 0.16, 0, 1); z.draw = clamp((f - 0.5) / 0.38, 0, 1); if (f >= 1) { z.done = true; cur = -1; } }
+          st.forEach((z, i) => { if (z.t0 < 0 || z.done) return; const a = t - z.t0; if (isHi(i)) { const D = durHi(i), f = isLast(i) ? (a - PRE) / baseHi(i) : a / D; z.lid = clamp((f - 0.12) / 0.16, 0, 1); z.bag = clamp((f - 0.3) / 0.16, 0, 1); z.draw = clamp((f - 0.5) / 0.38, 0, 1); if (a >= D) { z.done = true; cur = -1; } }
             else { z.lid = clamp(a / 0.22, 0, 1); z.bag = clamp((a - 0.18) / 0.2, 0, 1); z.draw = clamp((a - 0.34) / 0.25, 0, 1); if (a >= 0.6) z.done = true; } });
           if (st.every((z) => z.done)) { mode = 'rack'; tRack = t + 0.35; } }
         // 画：箱ごと
         const U0 = sc.U0; U0.uFade.value = sm(TB - 0.1, TB + 0.3, t) * (tRack > 0 ? 1 - 0.85 * clamp(1 - Math.abs(t - (tRack - 0.12)) / 0.2, 0, 1) : 1);
-        let hiLight = 0; kits.forEach((z, i) => { const s2 = st[i]; const rl = clamp(s2.lid / 0.35, 0, 1); if (z.glow) z.glow.material.uniforms.uA.value = (0.45 + 0.3 * Math.sin(t * 3.4 + i)) * (1 - clamp(s2.lid / 0.3, 0, 1)) * sm(TB, TB + 0.6, t); z.rib.material.uniforms.uA.value = 1 - rl; z.rib.visible = rl < 1;
+        let hiLight = 0; kits.forEach((z, i) => { const s2 = st[i]; const rl = clamp(s2.lid / 0.35, 0, 1); if (z.glow) z.glow.material.uniforms.uA.value = (0.45 + 0.3 * Math.sin(t * 3.4 + i)) * (1 - clamp(s2.lid / 0.3, 0, 1)) * sm(TB, TB + 0.6, t) * (i === cur && isLast(i) ? 1 + 1.6 * (1 - lastDim(t - curT, i)) : 1);   /* 暗い中で、合わせ目の光だけが強く残る */ z.rib.material.uniforms.uA.value = 1 - rl; z.rib.visible = rl < 1;
           const lk = ease(clamp((s2.lid - 0.25) / 0.75, 0, 1)); z.lid.position.set(0, z.BH + 0.007 + 0.06 * lk, lk * 0.24); z.lid.visible = lk < 0.98; const bk = ease(s2.bag); z.bag.position.x = -bk * 0.25; z.bag.material.uniforms.uA.value = 1 - sm(0.1, 0.6, s2.bag); z.bag.visible = s2.lid > 0.25 && s2.bag < 1;
           const dk = ease(s2.draw); z.saya.position.x = dk * (z.L + 0.12); const inside = s2.bag > 0.15; z.saya.visible = inside && dk < 0.98; z.st.blade.visible = inside && s2.draw > 0; z.tsuka.visible = inside; z.hab.visible = inside;   /* 見えない物は描かない（袋の下・鞘の中） */
           const U = z.U; U.uHeat.value = 0; U.uScale.value = 0; U.uFire.value = 0.12; U.uPol.value = 1; U.uTime.value = t; U.uHead.value = s2.draw > 0 && s2.draw < 1 ? 1 - dk + 0.06 : -1; U.uHamA.value = s2.draw > 0 && s2.draw < 1 ? (res[i].tier >= 3 ? 1.5 : 1.0) : 0;
           const e4 = res[i].tier >= 4 ? k.elemOf(z.s) : null; U.uFlash.value = e4 && s2.draw > 0 && s2.draw < 1 ? 0.55 * Math.sin(Math.PI * dk) : 0; if (e4) U.uFlashCol.value.set(...ELEMC[e4]);
           if (i === cur && res[i].tier >= 3) hiLight = Math.max(hiLight, sm(0.2, 0.9, s2.bag)); });
-        U0.uSpotK.value = (lx ? 0.62 : 1.0) + 0.7 * hiLight; U0.uWarm.value = 0.35 + 0.4 * hiLight;
-        if (HL) { const fa = [sm(TB + 0.05, TB + 0.35, t), sm(TB + 0.2, TB + 0.5, t)], fk = 0.9 + 0.06 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29 + 1), last = cur >= 0 && cur === order[order.length - 1] && res[cur].tier >= 3, dim = last ? 1 - 0.55 * sm(0, 0.3, t - curT) * (1 - sm(durHi(cur) * 0.45, durHi(cur) * 0.7, t - curT)) : 1;   /* 灯明が順に点く。最後の高い段の前に、灯りが一度落ちる */
+        U0.uSpotK.value = (lx ? 0.48 : 1.0) + 0.7 * hiLight; U0.uWarm.value = 0.35 + 0.4 * hiLight;
+        if (HL) { const fa = [sm(TB + 0.05, TB + 0.35, t), sm(TB + 0.2, TB + 0.5, t)], fk = 0.9 + 0.06 * Math.sin(t * 13) + 0.04 * Math.sin(t * 29 + 1), dim = cur >= 0 && isLast(cur) ? lastDim(t - curT, cur) : 1;   /* 灯明が順に点く。最後の一拍の前に、灯が一度伏せる */
           HL.fl.forEach((m, j) => { m.material.uniforms.uA.value = fa[j] * dim; m.material.uniforms.uT.value = t; m.quaternion.copy(sc.cam.quaternion); }); U0.uLampK.value = 1.1 * (fa[0] + fa[1]) / 2 * fk * dim; }
         // カメラ：全体（上から）→ 高い段はその箱へ寄る → 刀掛け
         if (mode === 'rack' && t >= tRack - 0.05) { if (HL) { HL.g.visible = false; U0.uLampK.value = 0; } kits.forEach((z, i) => { if (z.box.visible) { z.box.visible = false; z.shd.visible = false; z.box.remove(z.sw); sc.scene.add(z.sw); } const hg = hang(z.B, YS10[LV[i]], 0); z.sw.rotation.set(Math.PI, 0, 0); z.sw.position.set(hg.x, hg.y, 0.1); z.saya.visible = false; z.st.blade.visible = true; z.tsuka.visible = z.hab.visible = z.seam.visible = true; z.U.uHamA.value = 0; z.U.uFlash.value = 0; });
           if (lx && !TG) { const KM = S.KAS_MAX || 0; TG = lx.tags(THREE, res.map((r, i) => { const z = kits[i], y = YS10[LV[i]], hg = hang(z.B, y, 0), ex = hg.x - 0.3 * z.L; return { x: ex - 0.035, y: y + 0.03, z: 0.13, ex, ey: y + 0.025, ez: 0.1, col: S.TIERS[r.tier].ui, mark: r.isNew ? 'new' : r.refund ? 'cap' : 'kas', kas: r.kasane != null ? r.kasane : KM }; }), KM); sc.scene.add(TG.mesh, TG.cord); }   /* 札：柄の端から下げる和紙の札 */
           if (TG) TG.set(t, sm(tRack + 0.1, tRack + 0.45, t), 1.0);
-          rk.visible = rkS.visible = true; const ps = 1 - 0.03 * sm(tRack, tRack + 1.5, t), D = 5.7 * ps, th = 0.9; look(sc.cam, [-0.1 - Math.sin(th) * D, 0.62 + 0.3 * D, 0.05 + Math.cos(th) * D], [-0.02, -0.28, 0.05]);   /* 刀掛けは画の上半分（下に一覧が出る） */ U0.uSpot.value.set(1.6, 1.9, 1.2); U0.uAim.value.set(0.0, 0.15); U0.uSpotR.value = 1.4; U0.uSpotK.value = 1.25; }   /* 斜め前から、10 段の刀掛け */
-        else { const G = camGrid(); let cp = G[0], cl = G[1], e = 0; if (lx) { const ei = sm(TB, pl.tGrid + 0.35, t); cp = lerp3([-2.4, 0.42, 0.05], G[0], ei); cl = lerp3([1.6, 0.3, 0.0], G[1], ei); }   /* 入り：台の間の低い所から、引いて全体へ */ if (cur >= 0) { const B2 = camBoxI(cur), a = t - curT, D = durHi(cur); e = sm(0, 0.35, a) * (1 - sm(D - 0.3, D, a)); cp = lerp3(G[0], B2[0], e); cl = lerp3(G[1], B2[1], e); if (lx) { cp[1] += DY; cl[1] += DY; } }
+          rk.visible = rkS.visible = true; const ps = 1 - 0.03 * sm(tRack, tRack + 1.5, t), D = (lx ? 6.3 : 5.7) * ps, th = 0.9; look(sc.cam, [-0.1 - Math.sin(th) * D, 0.62 + 0.3 * D, 0.05 + Math.cos(th) * D], [lx ? -0.14 : -0.02, lx ? -0.62 : -0.28, 0.05]);   /* 刀掛けは画の上半分（下に一覧が出る） */ U0.uSpot.value.set(1.6, 1.9, 1.2); U0.uAim.value.set(0.0, 0.15); U0.uSpotR.value = 1.4; U0.uSpotK.value = 1.25; }   /* 斜め前から、10 段の刀掛け */
+        else { const G = camGrid(); let cp = G[0], cl = G[1], e = 0; if (lx) { const ei = sm(TB, pl.tGrid + 0.35, t); cp = lerp3([-2.4, 0.42, 0.05], G[0], ei); cl = lerp3([1.6, 0.3, 0.0], G[1], ei); }   /* 入り：台の間の低い所から、引いて全体へ */ if (cur >= 0) { const B2 = camBoxI(cur), a = t - curT, D = durHi(cur), L1 = isLast(cur); e = sm(0, 0.35, a) * (L1 ? 1 : 1 - sm(D - 0.3, D, a)); cp = lerp3(G[0], B2[0], e); cl = lerp3(G[1], B2[1], e);
+            if (L1) { const B = kits[cur].BL, c = cells[cur], aD = PRE + 0.88 * baseHi(cur), zk = sm(aD - 0.15, aD + 0.3, a); cp = lerp3(cp, [c[0] - 0.68 * B, 0.9 * B, c[1] + 0.34 * B], zk); cl = lerp3(cl, [c[0] + 0.1 * B, 0.02, c[1]], zk); }   /* 払った後、その 1 振りへ寄って止める */
+            if (lx) { cp[1] += DY; cl[1] += DY; } }
           const c = cur >= 0 ? cells[cur] : [0, 0], B = cur >= 0 ? kits[cur].BL : 1.5; U0.uSpot.value.set(-1.3 + (c[0] - 0.45 * B + 1.3) * e, 2.4 - 1.15 * e, 1.4 + (c[1] + 0.8 - 1.4) * e); U0.uAim.value.set(c[0] * e, c[1] * e); const R0 = lx ? 1.45 : 2.3, lastHi = lx && cur >= 0 && cur === order[order.length - 1] && res[cur].tier >= 3; U0.uSpotR.value = R0 - (R0 - (lastHi ? 0.55 : 0.75) * B) * e; U0.uTint.value.set(1, 1, 1);
-          if (lastHi) { const a = t - curT, D = durHi(cur), tk = sm(0.5 * D, 0.72 * D, a) * (1 - sm(0.93 * D, D, a)), e4 = res[cur].tier >= 4 ? k.elemOf(kits[cur].s) : null, c = e4 ? ELEMC[e4] : [1.0, 0.84, 0.6]; U0.uTint.value.set(1 + (c[0] - 1) * 0.22 * tk, 1 + (c[1] - 1) * 0.22 * tk, 1 + (c[2] - 1) * 0.22 * tk); U0.uSpotK.value += 1.1 * tk; kits[cur].U.uFlash.value = Math.max(kits[cur].U.uFlash.value, 0.8 * tk); }   /* 最後の一拍（最高の段）：光を箱に絞り、鞘を払う所で光が段の色（神器刀は属性の色）に満ちる。線は描かない */ look(sc.cam, cp, cl); }   /* 光は横上から一灯。寄る時は、その箱に絞る */
+          if (lastHi && isLast(cur)) { const a = t - curT, D = durHi(cur), b0 = PRE + 0.5 * baseHi(cur), tk = sm(b0, b0 + 0.22 * baseHi(cur), a) * (1 - sm(D - 0.12, D, a)), e4 = res[cur].tier >= 4 ? k.elemOf(kits[cur].s) : null, c = e4 ? ELEMC[e4] : [1.0, 0.84, 0.6]; U0.uTint.value.set(1 + (c[0] - 1) * 0.22 * tk, 1 + (c[1] - 1) * 0.22 * tk, 1 + (c[2] - 1) * 0.22 * tk); U0.uSpotK.value += 1.1 * tk; kits[cur].U.uFlash.value = Math.max(kits[cur].U.uFlash.value, 0.8 * tk); U0.uSpotK.value *= 0.25 + 0.75 * lastDim(a, cur); }   /* 最後の一拍（最高の段）：光を箱に絞り、鞘を払う所で光が段の色（神器刀は属性の色）に満ちる。線は描かない */ look(sc.cam, cp, cl); }   /* 光は横上から一灯。寄る時は、その箱に絞る */
         const kc = new THREE.Vector3(0, 0.25, 0.05); for (const z of (typeof kits !== 'undefined' ? kits : [K1])) z.U.uKeyDir.value.copy(sc.U0.uSpot.value).sub(kc).normalize();   /* 刀身の照りの光の向き＝場の一灯 */
         if (R.forgeOsame._cam) look(sc.cam, ...R.forgeOsame._cam);   /* 撮る時だけ：カメラを決める */
         draw(sc);

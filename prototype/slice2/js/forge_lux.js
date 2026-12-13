@@ -159,7 +159,7 @@
       vec3 c = vec3(1.0, 0.95, 0.8) * core + vec3(1.0, 0.55, 0.18) * body * 0.9 + vec3(1.0, 0.5, 0.2) * halo; float a = clamp(core + body * 0.8 + halo, 0.0, 1.0) * uA; gl_FragColor = vec4(c * uA, a); }` }); }
   function hall(THREE, matF, U0, o) {   // o：{ w, z0, z1, x0, x1 }（台の広さ）、燭台の位置
     const M4 = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), parts = [], cand = [], g = new THREE.Group();
-    const dais = (x0, x1, z0, z1) => { const geo = new THREE.BoxGeometry(x1 - x0, 0.06, z1 - z0); geo.translate((x0 + x1) / 2, 0.03, (z0 + z1) / 2); return geo; };
+    const dais = (x0, x1, z0, z1) => { const geo = new THREE.BoxGeometry(x1 - x0, 0.06, z1 - z0); geo.translate((x0 + x1) / 2, 0.03, (z0 + z1) / 2); return geo; };   /* 黒漆の台（高さ 6cm、縁に灯明の照り） */
     parts.push(...o.dais.map((d) => dais(...d)));
     const L = o.lamps; for (const [x, z] of L) { const a = new THREE.CylinderGeometry(0.07, 0.085, 0.025, 16); a.translate(x, 0.0125, z); const b = new THREE.CylinderGeometry(0.009, 0.012, 0.56, 8); b.translate(x, 0.3, z); const c = new THREE.CylinderGeometry(0.045, 0.03, 0.014, 16); c.translate(x, 0.585, z); parts.push(a, b, c);
       const cd = new THREE.CylinderGeometry(0.011, 0.012, 0.06, 10); cd.translate(x, 0.622, z); cand.push(cd); }
