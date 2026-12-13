@@ -196,10 +196,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? FAR_EDGE : 0); } });
   const inst = [], cmesh = [];
   for (let i = 0; i < (TSUJI ? 4 : 3); i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; for (const ch of chunks[k]) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k }); g.add(m); cmesh.push(m); } }); inst.push(g); scene.add(g); }
-  const tsOv = (g, n) => { const k = partAt(n); g.userData.tsN = n; g.userData.ov[0].visible = k === 1; g.userData.ov[1].visible = k === 2; };   // ?tsuji=0：区間 n の部品に合わせて重ね（P2・P3）を見せる・隠す
-  if (TSUJI) { const tsFull = []; for (const k of ['t2', 't3']) { const m0 = world.meshes[k]; if (m0) { world.root.remove(m0); tsFull.push(m0); } }
-    inst.forEach((g, i) => { g.userData.ov = ['t2', 't3'].map((k) => { const sg = new THREE.Group(), m0 = world.meshes[k]; if (m0) { const m = new THREE.Mesh(m0.geometry, m0.material); m.renderOrder = m0.renderOrder; m.userData = Object.assign({}, m0.userData, { key: k }); if (!m0.geometry.boundingSphere) m0.geometry.computeBoundingSphere(); sg.add(m); } g.add(sg); return sg; }); tsOv(g, i); });
-    for (const m0 of tsFull) if (m0.geometry.boundingSphere) m0.geometry.boundingSphere.radius += 160; }
+  // ?tsuji=0（docs/160）：重ね（P2・P3）も街と同じく z の塊に切って枠に入れ、距離の出し分け（cityLod）を通す。部品が違う区間では印（tsOff）で隠す
+  const tsOv = (g, n) => { const k = partAt(n); g.userData.tsN = n; for (const m of g.children) { const t = m.userData && m.userData.ts; if (!t) continue; m.userData.tsOff = !((t === 't2' && k === 1) || (t === 't3' && k === 2)); if (m.userData.tsOff) m.visible = false; } };
+  if (TSUJI) { for (const k of ['t2', 't3']) { const m0 = world.meshes[k]; if (!m0) continue; world.root.remove(m0); const n = k === 't2' ? 12 : 1; const chs = chunkGeometry(m0.geometry, Z0, P / n, n, k === 't2' ? FAR_EDGE : 0);
+      inst.forEach((g) => { for (const ch of chs) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k, ts: k }); g.add(m); cmesh.push(m); } }); }
+    inst.forEach((g, i) => tsOv(g, i)); }
   // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）
   const SM = LOADQ.shadow;
   // ?tsuji=0（docs/160 T0-2）：重ね（P2＝アーケード・P3＝石段）の影を、土台と同じ光の向きの箱で部品ごとに 1024² で焼く。材質は区間の部品を表（uTsSeq）から引いて重ねる（mat.js の GLSL_SHADOW）
@@ -711,11 +712,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 街の塊：後ろ（カメラより 30m 以上後ろ）と遠く（farCull より先）は描かない、lod より先は簡略版（細かい三角形を除いた索引）
   const NOLOD = flag('nolod', false);   // 比較用：塊を全部、元の細かさで描く（後ろ・遠く・簡略版の手を切る）
   const cityLod = () => {
-    if (NOLOD) { for (const m of cmesh) { m.visible = m.userData.key !== 'neon' || THEME.night; m.geometry = m.userData.ch.near; } return; }
+    if (NOLOD) { for (const m of cmesh) { m.visible = !m.userData.tsOff && (m.userData.key !== 'neon' || THEME.night); m.geometry = m.userData.ch.near; } return; }
     const cz = camera.position.z, far = THEME.night ? Math.min(CITY.farCull, 170) : CITY.farCull, lod = THEME.night ? Math.min(CITY.lod, 70) : CITY.lod;   // 夜は霧雨が濃い（170m 先は霧 5〜6 割）：描く距離と簡略版の距離を縮めて、映り込みと雨の分の三角形を空ける
     camera.getWorldDirection(tmp); const wz = tmp.z, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };   // wz：−1＝前（流れの先）を見ている、+1＝後ろ
     const farA = far + (45 - far) * sm(-0.2, 0.7, wz), farB = 30 + (150 - 30) * sm(-0.7, 0.2, wz);   // slice2：回り込んで横・後ろを向いたら、後ろの街を描き、前を詰める（三角形の総量を保つ）
     for (const m of cmesh) { const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz;
+      if (m.userData.tsOff) { m.visible = false; continue; }   // ?tsuji=0：違う部品の重ね（docs/160）
       if (m.userData.key === 'neon' && !THEME.night) { m.visible = false; continue; }   // ネオンの袖看板は夜だけ
       if (behind > farB || ahead > farA) { m.visible = false; continue; }
       const g = Math.max(ahead, behind) > lod ? ch.far : ch.near; if (!g) { m.visible = false; continue; } m.visible = true; m.geometry = g; }
