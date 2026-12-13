@@ -12,7 +12,7 @@
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search), SG = R.stages;
   const DEV = Q.has('dev') || Q.has('manual') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1' || sessionStorage.getItem('kz.end.dev') === '1'; } catch (e) { return false; } })();
   R.end = { on: false, dev: DEV, mods: () => null, combo: () => {} };
-  if (!(Q.has('tsuji') || Q.has('end')) || !DEV || !SG || !SG.defs || !SG.defs[1] || SG.n !== 1) return;
+  if (!(Q.get('tsuji') === '1' || Q.has('end')) || !DEV || !SG || !SG.defs || !SG.defs[1] || SG.n !== 1) return;
 
   // ───────────────────────── 表 ─────────────────────────
   const BOONS = [
