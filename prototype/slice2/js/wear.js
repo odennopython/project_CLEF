@@ -347,6 +347,7 @@ export class Poncho {
   // 組を替える（色・絵・裾・頭巾）。indiv：その人の色（THREE.Color、線形。無ければ組の色）
   // o.slice：初めての絵を何コマかに分けて描き、Promise を返す（描き終えてから GPU へ上げる。それまでは前の絵のまま）。o.budget：1 コマに使う ms（既定 4）
   setSpec(sp, indiv, o) {
+    if (this.disposed || !this.cv.width || !this.cv.height) { (window.__ponchoSkip = window.__ponchoSkip || []).push({ disposed: !!this.disposed, w: this.cv.width, h: this.cv.height, stack: String(new Error().stack).split('\n').slice(2, 7).join(' | ') }); return; }   // 捨てた合羽（canvas 0）へは描かない（docs/154 Q22）
     let ret; this.spec = sp; const C = this.C, RW = this.R, s = this.s, col = this.col = { cloth: new THREE.Color(sp.cloth), lining: new THREE.Color(sp.lining), trim: new THREE.Color(this.trim != null && sp.key === 'kaze' ? this.trim : sp.trim), mark: new THREE.Color(sp.mark), trimN: sp.key === 'kaze' ? this.trimN || 1 : 2 };
     if (indiv && sp.indiv === 'cloth') col.cloth.copy(indiv); else if (indiv && sp.indiv === 'collar') col.lining.copy(indiv);
     for (let i = 0; i < C; i++) { this.Lc[i] = hemLen(sp.cut, this.th[i]) * s; this.dl[i] = this.Lc[i] / (RW - 2); }
@@ -468,5 +469,5 @@ export class Poncho {
         const nx = e[0] * a + e[4] * b + e[8] * c, ny = e[1] * a + e[5] * b + e[9] * c, nz = e[2] * a + e[6] * b + e[10] * c, l = Math.hypot(nx, ny, nz) || 1; NA[o] = nx / l; NA[o + 1] = ny / l; NA[o + 2] = nz / l; } }
     this.geo.attributes.position.needsUpdate = true; this.geo.attributes.normal.needsUpdate = true;
   }
-  dispose() { if (this.job) { this.job.cancel = true; this.job = null; } this.geo.dispose(); this.tex.dispose(); this.mat.dispose(); this.line.material.dispose(); this.cv.width = this.cv.height = 0; }
+  dispose() { this.disposed = true; if (this.job) { this.job.cancel = true; this.job = null; } this.geo.dispose(); this.tex.dispose(); this.mat.dispose(); this.line.material.dispose(); this.cv.width = this.cv.height = 0; }
 }
