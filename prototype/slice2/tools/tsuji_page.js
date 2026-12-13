@@ -21,8 +21,8 @@ async function one(b, i) {
   const r = { i, es, tsuji: last.tsuji, capped: last.tsuji >= CAP, boons: last.boons, ei: last.ei, mode: last.mode, realSec: Math.round((Date.now() - t0) / 1000), errs: errs.length, timeout: !!last.timeout };
   console.log(JSON.stringify(r)); return r;
 }
-(async () => { const b = await launch(), rows = []; let next = 0;
-  await Promise.all(Array.from({ length: PAR }, async () => { while (next < N) { const i = next++; try { rows.push(await one(b, i)); } catch (e) { console.log('err', i, e.message); } } }));
+(async () => { const b = await launch(), rows = []; let next = +(process.env.FROM || 0);
+  await Promise.all(Array.from({ length: PAR }, async () => { while (next < N + (+(process.env.FROM || 0))) { const i = next++; try { rows.push(await one(b, i)); } catch (e) { console.log('err', i, e.message); } } }));
   const v = rows.map((r) => r.tsuji).sort((a, c) => a - c), at = (f) => v[Math.min(v.length - 1, Math.floor(f * v.length))];
   const sum = { bot: BOT, n: v.length, cap: CAP, median: v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null, p25: at(0.25), p75: at(0.75), all: v };
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ sum, rows: rows.sort((a, c) => a.i - c.i) }, null, 1)); console.log('done', JSON.stringify(sum));
