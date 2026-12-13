@@ -1,19 +1,29 @@
 {
  "sum": {
   "bot": "human",
-  "n": 6,
+  "n": 8,
   "cap": 10,
-  "median": 6.5,
+  "median": 4.0,
   "p25": 4,
   "p75": 9,
   "all": [
+   2,
+   3,
    4,
    4,
    4,
    9,
    9,
    9
-  ]
+  ],
+  "valleys": [
+   4,
+   9,
+   15,
+   22,
+   30
+  ],
+  "note": "* tsuji 9 の 2 回は 50 分の打ち切り"
  },
  "rows": [
   {
@@ -85,6 +95,30 @@
    "ei": 42,
    "mode": "defeat",
    "realSec": 1232,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 6,
+   "es": 506,
+   "tsuji": 2,
+   "capped": false,
+   "boons": "tame,chain",
+   "ei": 21,
+   "mode": "defeat",
+   "realSec": 580,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 7,
+   "es": 507,
+   "tsuji": 3,
+   "capped": false,
+   "boons": "kaze,mik,tame",
+   "ei": 35,
+   "mode": "defeat",
+   "realSec": 735,
    "errs": 0,
    "timeout": false
   }
