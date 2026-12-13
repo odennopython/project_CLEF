@@ -68,6 +68,10 @@
   const src = SG.defs[1], clone = (f) => Object.assign({}, f, { ov: Object.assign({}, f.ov || {}) });
   const POOL = [[1, 2, 3], [3, 7, 8], [4, 6, 8], [2, 7], [9]];   // 区切りの 5 戦の候補（軽い → 重い。5 戦目は右腕）
   const beatOf = (() => { const b = src.boss; return b && b.mod && b.mod.type === 'beat' ? b.mod : null; })();
+  // 拍の句は得物ごと（統括 2026-12-13：見えない型を作らない）。定速会＝S1 の番太の拍子木の句、猫足＝S2 の招きの第二形の太鼓の句。ほかの得物（大太刀など）は写せないので、拍の区切りの組に置かない
+  const BEAT_BY = { teiso: beatOf, neko: (() => { const b = SG.defs[2] && SG.defs[2].boss; return b && b.mod2 && b.mod2.type === 'beat' ? b.mod2 : null; })() };
+  const beatFor = (id) => { const m = BEAT_BY[id]; return m ? Object.assign({}, m, { phase: undefined }) : null; };
+  const canBeat = (st) => st.foes.every((f) => !!BEAT_BY[f.b] && !f.mod);   // 元から型を持つ組（囲み・型の組など）には拍を重ねられない
   // ───────────────────────── 部品の世界（docs/150 §18。?tworld=1 と一緒の時だけ） ─────────────────────────
   //   骨：組 k は区間 k の上で戦う（区間＝街の 1 区間。地形の表の帯 fight＝組、AR6 の js/tsuji.js・terrain.js）。辻 k で次の区切り（区間 5k〜5k+4）の部品を決める。
   //   型と部品の掛け合わせ（§18.3）：風の帯は P1（町家）の組だけ向きを入れ替える。拍は P2（軒下）の組の定速会に拍の型を写す。P3（石段）は高さの理（型は足さない）。
@@ -88,21 +92,21 @@
     const ty = typesUpTo(k), cw = ty.filter((t) => t === 'wind').length, cb = ty.filter((t) => t === 'beat').length;
     for (let j = 0; j < PER; j++) { const si = PER * k + j, jt = R.endWorld && R.endWorld.jit ? R.endWorld.jit(si) : 0, part = PLAN.parts[Math.max(0, si + jt)], S = sets(si); if (!S) continue;   // jit：模擬で「組と区間は ±1 でずれる」（docs/160 §8.2）を入れる
       S.windDir(cw && part === 0 ? ((j + k) % 2 ? 1 : -1) * Math.min(1, 0.6 + 0.2 * cw) : 0);
-      if (cb && part === 1 && beatOf) S.beat(Object.assign({}, beatOf, { phase: undefined })); else S.beat(null); } }
+      S.beat(cb && part === 1 ? beatFor : null); } }
   // 見えている枠（主人公の区間と、その先 3 区間＝docs/160 の枠 4 つ）は書き換えない。並びは主人公の区間の 4 つ先から書く（札の間でも、足元の部品が替わって見えないように）
   const headFor = (k) => { const T = tsujiApi(); if (!T || typeof T.partAtZ !== 'function') return PER * k; const cur = T.partAtZ(R.roll && typeof R.roll.z === 'number' ? R.roll.z : 0).k; return Math.max(PER * k, cur + 4); };
   function callWorld(k, head, rb) { const T = tsujiApi(); if (!T) return false; T.manual = true; if (head == null) head = PER * k; try { T.plan(head, PLAN.parts.slice(head, head + PER)); if (typeof T.rebuild === 'function') T.rebuild(rb != null ? rb : Math.max(0, head - 1), 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k, head }); return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
   // FIGHTS（combat）の組 si の入れ物：まだ始まっていない戦いの mod と windDir だけを書き換える
   const fightsSet = (si) => { const C = R.combat, F = C && C.FIGHTS; if (!F) return null; const L = F.filter((f) => f.set === si); if (!L.length) return null; const S0 = C.sim && C.sim(), cur = S0 ? S0.ei : -1;
-    const live = L.filter((f) => F.indexOf(f) > cur); return { windDir: (v) => { for (const f of live) f.windDir = v; }, beat: (m) => { const f = live[0]; if (!f || f.boss) return; if (m && f.id === 'teiso' && (!f.mod || f.mod.type === 'beat')) f.mod = m; else if (!m && f.mod && f.mod.type === 'beat' && f.endBeat) f.mod = null; if (m && f.mod === m) f.endBeat = true; } }; };
-  const defSet = (si) => { const st = def && def.sets[si]; if (!st) return null; return { windDir: (v) => { def.windDir[si] = v; }, beat: (m) => { const f = st.foes[0]; if (m && f.b === 'teiso' && !f.mod) { f.mod = m; f.endBeat = true; } else if (!m && f.endBeat) { f.mod = null; f.endBeat = false; } } }; };
+    const live = L.filter((f) => F.indexOf(f) > cur); return { windDir: (v) => { for (const f of live) f.windDir = v; }, beat: (bf) => { for (const f of live) { if (f.boss) continue; const m = bf ? bf(f.id) : null; if (m && (!f.mod || f.endBeat)) { f.mod = m; f.endBeat = true; } else if (!m && f.endBeat) { f.mod = null; f.endBeat = false; } } } }; };
+  const defSet = (si) => { const st = def && def.sets[si]; if (!st) return null; return { windDir: (v) => { def.windDir[si] = v; }, beat: (bf) => { for (const f of st.foes) { const m = bf ? bf(f.b) : null; if (m && (!f.mod || f.endBeat)) { f.mod = m; f.endBeat = true; } else if (!m && f.endBeat) { f.mod = null; f.endBeat = false; } } } }; };
   // 型の効きは「今いる区間の部品」で引く（統括 2026-12-13：組と区間は ±1 区間でしか結べない、docs/160 §8.2）。次の戦いが始まる前（前の戦いのとどめの時）に、
   //   主人公の 40m 先（相手の入りの間に進む分）の区間の部品を R.tsuji.partAtZ で引いて、その戦いの windDir と拍の型を書く。口が無い時（模擬）は組の割り当て（applySeg）のまま
   const WIND_K = (cw) => Math.min(1, 0.6 + 0.2 * cw);
   function applyFight(i) { const T = tsujiApi(), C = R.combat, F = C && C.FIGHTS, f = F && F[i]; if (!T || !f || f.boss || typeof T.partAtZ !== 'function') return null;
     const z = (R.roll && typeof R.roll.z === 'number' ? R.roll.z : 0) - 40, pz = T.partAtZ(z), part = PART[pz.part] != null ? PART[pz.part] : -1, k = Math.floor(f.set / PER), ty = typesUpTo(k), cw = ty.filter((t) => t === 'wind').length, cb = ty.filter((t) => t === 'beat').length;
     f.windDir = cw && part === 0 ? ((f.set + k) % 2 ? 1 : -1) * WIND_K(cw) : 0;
-    if (cb && part === 1 && beatOf && f.id === 'teiso' && f.foe === 0 && (!f.mod || f.endBeat)) { f.mod = Object.assign({}, beatOf, { phase: undefined }); f.endBeat = true; } else if (f.endBeat) { f.mod = null; f.endBeat = false; }
+    const bm = cb && part === 1 ? beatFor(f.id) : null; if (bm && (!f.mod || f.endBeat)) { f.mod = bm; f.endBeat = true; } else if (f.endBeat) { f.mod = null; f.endBeat = false; }
     const r = { i, set: f.set, z: +z.toFixed(1), sec: pz.k, part: pz.part, wind: f.windDir, beat: !!(f.mod && f.mod.type === 'beat') }; (R.endWorld.log = R.endWorld.log || []).push(r); return r; }
   R.endWorld = { on: WORLD, PLAN, planSeg, applySeg, applyFight, fightsSet: (si) => fightsSet(si) };
 
@@ -110,7 +114,7 @@
     const sets = [], q = [], windDir = [];
     for (let k = 0; k < TSUJI; k++) {   // 区切り k（辻 k から辻 k+1 まで。k＝0 は最初の辻の前）
       const r = rng(100 + k), used = [], ty = typesUpTo(k), cnt = (t) => ty.filter((x) => x === t).length;
-      POOL.forEach((pool, j) => { const cand = pool.filter((i) => !used.includes(i) && i < src.sets.length), si = cand.length ? pick(r, cand) : pool[0]; used.push(si);
+      POOL.forEach((pool, j) => { let cand = pool.filter((i) => !used.includes(i) && i < src.sets.length); const bt = WORLD && cnt('beat'); if (bt) { const cb2 = cand.filter((i) => canBeat(src.sets[i])); if (cb2.length) cand = cb2; else cand = src.sets.map((_, i) => i).filter((i) => i > 0 && !used.includes(i) && canBeat(src.sets[i])); } const si = cand.length ? pick(r, cand) : pool[0]; used.push(si);   // 予備も拍を写せる組から
         const boss = j === PER - 1 && k % 5 === 4;   // 5 辻ごとの「関」＝番太（S1 の主）
         const st = boss ? { foes: [clone(src.boss)] } : Object.assign({}, src.sets[si], { foes: src.sets[si].foes.map(clone) });
         if (k === 0 && j === 0) st.foes.length = 1;
