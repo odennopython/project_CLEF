@@ -22,11 +22,11 @@ const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [pat
   const hudN = () => p.evaluate(() => { const H = document.querySelector('.kz-endhud'); return H ? H.querySelectorAll('canvas').length : null; });
   const longPress = async (x, y) => { const c = r.cdp; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await p.waitForTimeout(700); const tip = await p.evaluate(() => { const t = document.querySelector('.kz-end .tip.on, .kz-drop .tip.on'); return t ? t.textContent.trim() : null; }); const f = await Q.shot(p, OUT, `hold_${o.tsuji.length + o.drops.length}`); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(500); return { tip, shot: path.basename(f) }; };
   const camTick = (n) => p.evaluate((n) => { const L = window.__slice, T = L.THREE, cam = L.camera, ev = []; let off = 0;
-    for (let i = 0; i < n; i++) { const S = L.R.combat.sim(); if (S && window.__god) S.p.P = 0; L.tick(1 / 60, false); cam.updateMatrixWorld(true); const c = cam.getWorldPosition(new T.Vector3()), h = L.hero.root.getWorldPosition(new T.Vector3()), cine = !!(L.cam && L.cam.cine), P = window.__jp; window.__jp = { c: [c.x, c.y, c.z], h: [h.x, h.y, h.z], cine };
+    for (let i = 0; i < n; i++) { const S = L.R.combat.sim(); if (S && window.__god) S.p.P = 0; L.tick(1 / 60, !!window.__drawEvery && i % window.__drawEvery === 0); cam.updateMatrixWorld(true); const c = cam.getWorldPosition(new T.Vector3()), h = L.hero.root.getWorldPosition(new T.Vector3()), cine = !!(L.cam && L.cam.cine), P = window.__jp; window.__jp = { c: [c.x, c.y, c.z], h: [h.x, h.y, h.z], cine };
       if (P && !cine && !P.cine) { const j = Math.hypot(c.x - P.c[0] - (h.x - P.h[0]), c.y - P.c[1] - (h.y - P.h[1]), c.z - P.c[2] - (h.z - P.h[2])); if (j > 1.5) ev.push({ mode: S && S.mode, ei: S && S.ei, j: +j.toFixed(1) }); }
       if (i % 15 === 0 && !cine) { const q = h.clone().project(cam); if (q.x < -1 || q.x > 1 || q.y < -1 || q.y > 1) off++; } }
-    return { ev, off, ph: L.R.state.phase, end: !!document.querySelector('.kz-end'), lose: !!document.querySelector('.kz-tsuji-lose, .kz-lose'), ei: L.R.combat.sim() ? L.R.combat.sim().ei : -1 }; }, n);
-  await p.evaluate(() => { window.__god = true; });
+    return { ev, off, ph: L.R.state.phase, end: !!document.querySelector('.kz-end'), lose: !!document.querySelector('.kz-tsuji-lose.in'), ei: L.R.combat.sim() ? L.R.combat.sim().ei : -1 }; }, n);
+  await p.evaluate((d) => { window.__god = true; window.__drawEvery = d; }, +(process.env.DRAW || 0));   // DRAW＝N コマごとに描く（巻き戻しの絵は描いたコマから取るので、確かめる時は 6）
   let g = 0, k = 0, lastEi = -1, lastMove = 0, stripNext = false;
   while (g < 60 * 45) { const s = await camTick(60); g += 1; o.camN += s.ev.length; for (const e of s.ev) if (o.cam.length < 60) o.cam.push(Object.assign({ g }, e)); o.offscreen += s.off;
     if (s.ei !== lastEi) { lastEi = s.ei; lastMove = g; } if (g - lastMove > 150 && !s.end) { o.stuck = { g, ei: s.ei, ph: s.ph }; await Q.shot(p, OUT, 'stuck'); break; }
@@ -34,6 +34,7 @@ const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [pat
       if (!isDrop) { k++; const t = { k, g, ui: await ui(), probe: await probe('.kz-end') }; t.shot = path.basename(await Q.shot(p, OUT, `tsuji${k}`)); t.reoffer = (t.ui && t.ui.cards || []).filter((id) => gone.includes(id));
         const cs = t.probe.cards; if (cs.length) { t.hold = await longPress(cs[0].x, cs[0].y); t.afterHoldStill = await p.evaluate(() => !!document.querySelector('.kz-end:not(.kz-drop)')); }
         const idx = cs.findIndex((c, i) => !c.vow && i === (k % cs.length)) >= 0 ? k % cs.length : cs.findIndex((c) => !c.vow); const pick = cs[idx >= 0 ? idx : 0];
+        if (!cs.length) { await Q.tapSel(r, '.kz-end .skip', null, { must: false }); t.picked = '取らない（札 0）'; await p.waitForTimeout(900); o.tsuji.push(t); console.log('辻', JSON.stringify({ k, g, cards: [], action: t.picked })); continue; }
         if (pick) { await Q.tap(r, pick.x, pick.y, 80); t.picked = t.ui && t.ui.cards ? t.ui.cards[idx >= 0 ? idx : 0] : pick.t; } await p.waitForTimeout(900);
         o.tsuji.push(t); console.log('辻', JSON.stringify({ k, g, cards: t.ui && t.ui.cards, reoffer: t.reoffer, ov: t.probe.ov, outside: t.probe.outside, small: t.probe.small, tip: t.hold && t.hold.tip, stillAfterHold: t.afterHoldStill, picked: t.picked }));
         if (!(await p.evaluate(() => !!document.querySelector('.kz-drop')))) { held.push(t.picked); stripNext = true; } continue; }
