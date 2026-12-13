@@ -17,7 +17,7 @@
     { id: 'issen', name: '一閃', op: '相手が崩れたら上にはじく', how: '相手の構えが尽きると、動きが止まります。その間に上へはじくと、とどめを刺します。' },
     { id: 'mawari', name: '回り斬り', op: '弾いた後に左右にはじく', how: '弾いた後、相手がのけぞっている間に左右へはじくと、脇へ回り込んで斬ります。正面より大きく削れます。', need: 'mawari', at: 1 },
     { id: 'kazenori', name: '風乗り', op: '相手が遠い時に上にはじく', how: '相手が離れている時に上へはじくと、板を蹴って一気に詰め、斬ります。', need: 'kazenori', at: 2 },
-    { id: 'kuzushi', name: Q.get('ui4') !== '0' ? '崩し斬り' : '崩し切り', op: '長押し → 下にはじく', how: '指を止めて置くと居合の構えになります。相手が打ってくる瞬間に下へはじくと、相手の構えを一度に崩します。早すぎると隙ができます。エンドレスの相手は一撃で倒れます。', need: 'kuzushi', at: 3 },
+    { id: 'kuzushi', name: Q.get('ui4') !== '0' ? '崩し斬り' : '崩し切り', op: '長押し → 下にはじく', how: '指を止めて置くと居合の構えになります。相手が打ってくる瞬間に下へはじくと、相手の構えを一度に崩します。早すぎると隙ができます。', need: 'kuzushi', at: 3 },
     { id: 'iaigiri', name: Q.get('ui4') !== '0' ? '居合斬り' : '居合切り', op: '長押し → 上にはじく', how: '居合の構えから、相手が打ってくる前に上へはじきます。相手は刀で受けるしかなく、その後に斬る間ができます。', need: 'iaigiri', at: 4 },
   ];
   // P3（docs/129）：操作の 1 行に「いつ」を入れ、説明の段落は効き目の短い言葉にする。?ui3=0 で前
@@ -206,8 +206,8 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   // ───────────────────────── 技を覚えた時の知らせ（ステージクリアの画面に重ねる） ─────────────────────────
   R.bus.on('stage:clear', (d) => { setTimeout(() => { if (!d || !d.unlock && d.stage !== 3) return; const el = document.querySelector('.res.stclear'); if (!el) return; css();
     const t = d.unlock ? TECH.find((x) => x.need === d.unlock) : null, w = document.createElement('div'); w.className = 'kz-learn';
-    if (UI4) w.innerHTML = (t ? `<div class="h">技を習得</div><div class="nm">${t.name}</div><div class="dj-sw" aria-hidden="true"><span class="sw ${DIR[t.id] || 'd'}"><i></i></span></div>` : '') + (d.stage === 3 ? '<div class="more">エンドレスが解放されました</div>' : '');
-    else w.innerHTML = (t ? `<div class="h">技を覚えました</div><div class="nm">${t.name}</div><div class="op">${t.op}</div><div class="how">${t.how}</div>` : '') + `<div class="more">${t && !UI3 ? '修練で試せます。' : ''}${d.stage === 3 ? 'エンドレスが開きました。' : ''}</div>`;
+    if (UI4) w.innerHTML = (t ? `<div class="h">技を習得</div><div class="nm">${t.name}</div><div class="dj-sw" aria-hidden="true"><span class="sw ${DIR[t.id] || 'd'}"><i></i></span></div>` : '') + (d.stage === 3 ? '<div class="more">飆が解放されました</div>' : '');
+    else w.innerHTML = (t ? `<div class="h">技を覚えました</div><div class="nm">${t.name}</div><div class="op">${t.op}</div><div class="how">${t.how}</div>` : '') + `<div class="more">${t && !UI3 ? '修練で試せます。' : ''}${d.stage === 3 ? '飆が開きました。' : ''}</div>`;
     el.appendChild(w); }, 0); });
 
   // ───────────────────────── 修練の場（?dojo） ─────────────────────────
