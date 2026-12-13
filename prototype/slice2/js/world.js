@@ -386,8 +386,16 @@ export function buildWorld(opt, glb) {
     const sv = { p: B.p, fol: B.fol, f0: B.f0, f1: B.f1 }; B.p = new Batch(); B.fol = new Batch(); B.f0 = new Batch(); B.f1 = new Batch();
     buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights: [], Batch, period: PERIOD });
     B.t4 = keep(B.p, (x) => x < 0); B.t4f = keep(B.fol, (x) => x < 0); Object.assign(B, sv);
+    { // P4 の右：土手の道にする（道の右の町は main.js が 2.8m 下げる）。路肩から草の法面を 2.8m 下へ、路肩にガードレール（12m ごとの柱）
+      const iv = (x) => x - WIDE.add;   /* 広げる前の x（t4 は後で wideX で道の外へ広げる） */
+      const Z0t = 27, Z1t = 25 - PERIOD, DY = -2.8, GR = [0.27, 0.36, 0.18], GR2 = [0.22, 0.31, 0.16];
+      for (let z = Z0t; z > Z1t; z -= 6) { const za = z, zb = Math.max(Z1t, z - 6), c = ((Z0t - z) / 6) % 2 ? GR : GR2;
+        B.t4.quad([iv(5.7), 0.0, za], [iv(5.7), 0.0, zb], [iv(8.6), DY, zb], [iv(8.6), DY, za], WH, c); B.t4.quad([iv(5.7), 0.0, zb], [iv(5.7), 0.0, za], [iv(8.6), DY, za], [iv(8.6), DY, zb], WH, c);
+        B.t4.quad([iv(5.55), 0.0, za], [iv(5.55), 0.0, zb], [iv(5.7), 0.0, zb], [iv(5.7), 0.0, za], WH, [0.42, 0.42, 0.40]); B.t4.quad([iv(5.55), 0.0, zb], [iv(5.55), 0.0, za], [iv(5.7), 0.0, za], [iv(5.7), 0.0, zb], WH, [0.42, 0.42, 0.40]); }
+      for (let z = Z0t - 1; z > Z1t; z -= 4) B.t4.box(iv(5.78), 0, z - 0.06, iv(5.9), 0.75, z + 0.06, { all: WH }, [0.62, 0.62, 0.6]);
+      for (let z = Z0t; z > Z1t; z -= 12) B.t4.box(iv(5.74), 0.55, Math.max(Z1t, z - 12), iv(5.8), 0.72, z, { all: WH }, [0.86, 0.86, 0.84]); }
     // P5：S5 の浜。防波堤・テトラ・街灯・鳥居（B.p）の道の左だけ。海は main.js が足す
-    B.p = new Batch(); buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period: PERIOD }); B.t5 = keep(B.p, (x) => x < 0); B.p = sv.p;
+    B.p = new Batch(); buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period: PERIOD }); B.t5 = B.p; B.p = sv.p;   // P5 は道の両側とも S5 の防波堤（土台の街を使わない＝土台の違う部品 1 つ）
     anchorTsuji(B, lots, yards, poles); }   // P3 の重ね：S6 の石段。家・敷地・電柱を中心の z に据える（石段で歪まない）
   let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
