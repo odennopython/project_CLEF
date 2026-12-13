@@ -178,5 +178,5 @@ if (TR_ON) {
             if (st && !(F.fresh && phase === 'intro')) { const left = st.s - s; if (left < 90) gov = Math.min(gov, clamp(THOLD + (1 - THOLD) * (left - 30) / 60, THOLD, 1)); if (THOLD < 0.5 && X.E >= 40 && left < 30) gov = Math.min(gov, 0.15); } } }   /* 段が近づいたら流れを THOLD まで落とす（既定 0.6＝統括 2026-12-13：風と速さを削らない。伸びが 40m に達したら段を戦いながら下りてよい）。?thold=0.35：前の形（0.35、40m の後は 0.15 で這う） */   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
     else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx && ALL && STRETCH && s > nx.a - 1) T.stretchTo(nx, z, ALL_LEAD);   /* stretchAll：戦いの外でも、次の帯に入ったら帯を伸ばして段・棟へ届かせない（ST7 #24 の 4） */ if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : TSUJI ? Math.max(THOLD, 1 + left / 40) : 1; } }   /* ?tworld=1：組の間に次の組の帯へ入ったら流れを落とす（下限 0.35。次の組を自分の区間で始める） */
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
-    F.k = F.slopeK * F.gov; return F.k; };
+    F.k = F.slopeK * F.gov; if (TSUJI && F.k < THOLD) F.k = THOLD; return F.k; };   // ?tworld=1：流れの下限（辻風に上りは無い。坂の速さ×拍合わせの掛け算でも下限を割らない。docs/160 §12）
 }
