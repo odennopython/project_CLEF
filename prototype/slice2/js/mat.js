@@ -408,8 +408,8 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   vUv = uv; vC = color.rgb; vE = aE;${TR_ON ? ' tAnc = aAnc;' : ''}
   vec4 w = modelMatrix * vec4(position, 1.0);
 ${TSUJI ? `#ifdef TWBASE
-  { float za = w.z${TR_ON ? ' + tAnc' : ''}; if (uWrap.y > 0.0) { float n = floor((uWrap.x - za) / uWrap.y), lz = uWrap.x - mod(uWrap.x - za, uWrap.y), k = texelFetch(uTsSeq, ivec2(int(clamp(n, 0.0, uTsN - 1.0)), 0), 0).r * 255.0;
-    if (k > 2.5 && (w.x < -5.65 || (lz < -63.3 && lz > -77.6))) w.y -= 300.0; } }   // P4・P5：道の左（川・浜にする側）と踏切を地面の下へ（据えた家は据えの z で決める＝丸ごと）
+  { float za = w.z${TR_ON ? ' + tAnc' : ''}; if (uWrap.y > 0.0) { float n = floor((uWrap.x - za) / uWrap.y), k = texelFetch(uTsSeq, ivec2(int(clamp(n, 0.0, uTsN - 1.0)), 0), 0).r * 255.0;
+    if (k > 2.5 && w.x < -5.65) w.y -= 300.0; } }   // P4・P5：地面の道の左の行（川・浜にする側）を地面の下へ
 #endif
 ` : ''}#ifdef TERRAIN_VIEW
   { float za = tAnc != 0.0 ? w.z + tAnc : w.z, sx = -w.x; if (!(aE > 0.0004 && aE < 0.0006) && za > uViewZ.x && za < uViewZ.y && sx > uViewZ.z && sx < uViewZ.w) { if (tAnc != 0.0) { if (sx > 5.9) w.y -= 80.0; } else if (sx < 5.9) { if (w.y > 0.03) w.y = -0.6; } else { float gy = sx < 30.0 ? -1.0 - 0.45 * (sx - 5.5) : -12.03 - 0.22 * (sx - 30.0); w.y = min(w.y, gy - 0.6); } } }   /* 段々（頂点ごと）は谷の地面（stage6.js の GY）の下へ押し下げる＝台の端の切り口は数 m の崖で済む */   /* 据えた形は道の外（5.9 より谷側）だけ＝道の幅にかかる石段・擁壁・道の縁の灯籠と幟は畳まない（半分だけ畳むと伸びた板になった） */   // 見晴らし台（terrain.js の VIEW_ON の時だけ）：谷側（−x）の据えた形（家・灯籠・幟）はまるごと 80m 下へ、柵は道の下へ。段々（頂点ごとの形）は残す＝見下ろす斜面。aE＝0.0005 の形（見晴らし台の町・縁、stage6.js）は畳まない
@@ -858,7 +858,7 @@ ${TR_ON ? '  sh *= 1.0 - smoothstep(uShadeH - 1.2, uShadeH + 1.2, vW.z + 0.45 * 
   em = 0.0;
 #endif
 #endif
-#if defined(STAGE3) && defined(SWAY)
+${TSUJI ? '#if defined(SWAY)   // ?tworld=1：P4（S3 の川沿い）の川面も描く' : '#if defined(STAGE3) && defined(SWAY)'}
   if (vSw.y >= 110.0 && vSw.y < 120.0) {   // 川面（ステージ3）：空を映す。凪は鏡、風が出ると波が立って映り込みが割れる（uWindLvl）。街と橋の映り込みは合成パスの折り返し（mirror）
     vec3 vw = normalize(vW - cameraPosition), tn = vec3(0.0);
     float wl = uWindLvl, amp = 0.010 + 0.17 * smoothstep(0.06, 0.75, wl);

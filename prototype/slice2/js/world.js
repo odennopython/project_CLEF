@@ -398,9 +398,9 @@ export function buildWorld(opt, glb) {
   if (sX && sX.mats) Object.assign(mats, sX.mats);   // ステージの絵の地図の材質（S6：B.s6。docs/147）
   if (SGT) mats.sg = paintMat(SGT.tex);
   const meshes = {};
-  mats.gnd = mats.p;
+  mats.gnd = mats.p; if (tsX) { mats.gnd = paintMat(AT.tex[2]); mats.gnd.defines.TWBASE = 1; }   // ?tworld=1：地面だけ自前の材質で、P4・P5 の区間の道の左の行を畳む（mat.js の TWBASE。街の土台は main.js が右の土台に入れ替える）
   if (tsX) { mats.t2 = paintMat(AT.tex[2], { sway: B.t2.useSw }); mats.t3 = tsX.m3; mats.t4 = paintMat(AT.tex[2], { sway: B.t4.useSw }); mats.t4f = paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.t4f.useSw }); mats.t5 = paintMat(AT.tex[2], { sway: B.t5.useSw });
-    for (const k of ['f0', 'f1', 'p', 'fol', 'dec', 'neon', 'sg']) if (mats[k]) mats[k].defines.TWBASE = 1; }   // 土台の材質：P4・P5 の区間で道の左を畳む（mat.js）
+  }
   for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'sg', 's6', ...(tsX ? ['t2', 't3', 't4', 't4f', 't5'] : [])]) { if (!B[k] || !B[k].p.length || (k === 's6' && !mats[k])) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd' && k !== 'sg' && k !== 'dec'; root.add(m); meshes[k] = m; }
   { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); if (NOON) g.setAttribute('aK', new THREE.Float32BufferAttribute(W.k, 3)); g.setIndex(W.i);
     const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
