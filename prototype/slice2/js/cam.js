@@ -141,7 +141,7 @@ export function makeCam(camera, ride, o = {}) {
   const pickEnd = (best) => { C.stat.kcN++; if (best && best.s >= 100) C.stat.kcBad++; C.stat.kc = best ? { s: +best.s.toFixed(1), why: best.why, c: Object.assign({}, best.c, { base: undefined }), occ: OCC.ok, occMs: OCC.ms } : null; return best; };
   // 後から少しずつ選ぶ（とどめの瞬間の当たり表の時刻と流れを写しておき、毎コマ予算 ms だけ進める）。done() で残りを一度に
   C.pickLater = (cands, mk, subj, taus) => { occSync(); const snap = { rz: OCC.rz, v: OCC.v }, g = pickGen(cands, mk, subj, taus); let res, fin = false;
-    const run = (ms) => { if (fin) return res; const o = { rz: OCC.rz, v: OCC.v }; OCC.rz = snap.rz; OCC.v = snap.v; vc.copy(camera, false); const t0 = performance.now(); let st;
+    const run = (ms) => { if (fin) return res; if (window.RIDE && window.RIDE.det) ms = Infinity;   /* 検査の決まった進め方（R.det）：実時間の予算で途中まで探さず、その場で選び切る（選べるコマが機械の速さで変わらない。docs/156 §18） */ const o = { rz: OCC.rz, v: OCC.v }; OCC.rz = snap.rz; OCC.v = snap.v; vc.copy(camera, false); const t0 = performance.now(); let st;
       do { st = g.next(); } while (!st.done && performance.now() - t0 < ms); OCC.rz = o.rz; OCC.v = o.v; if (st.done) { fin = true; res = pickEnd(st.value); } return fin ? res : null; };
     return { step: (ms) => run(ms), done: () => run(Infinity), get fin() { return fin; } }; };
   C.pick = (cands, mk, subj, taus) => { occSync(); vc.copy(camera, false); let best = null;
