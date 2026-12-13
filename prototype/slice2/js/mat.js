@@ -1,6 +1,6 @@
 // 絵の実験室：共通の GLSL と材質（光・影・霞は全部ここ。追加の全画面パスなしで材質内で計算する）
 import * as THREE from 'three';
-import { TSUJI } from './tsuji.js';   // ?tsuji=0（docs/160）：部品ごとの重ねの影（下の GLSL_SHADOW）。無い時はシェーダーの文字列を変えない
+import { TSUJI } from './tsuji.js';   // ?tworld=1（docs/160）：部品ごとの重ねの影（下の GLSL_SHADOW）。無い時はシェーダーの文字列を変えない
 import { TR_ON, TR_DEF, GLSL_TERRAIN } from './terrain.js';   // 高低差（docs/137 §2）。高さの無いステージでは TR_DEF・GLSL_TERRAIN は空＝シェーダーの文字列は前と同じ
 
 // ステージ（docs/87 §5.1、docs/78 §26）：?stage=1 で「凪の坂」（炎天の昼下がり・無風・坂の住宅街）。無ければ従来の 3 区画（夕方→宵→雨の夜）。
@@ -94,7 +94,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector4()) },
   uScat: { value: 0.0045 }, uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uMirrorPass: { value: 0 }, uRain: { value: 1 },
 };
-if (TSUJI) Object.assign(U, { uTsSh2: { value: null }, uTsSh3: { value: null }, uTsSeq: { value: null }, uTsN: { value: 1 } });   // ?tsuji=0：重ねの影（main.js の renderShadow が焼く）
+if (TSUJI) Object.assign(U, { uTsSh2: { value: null }, uTsSh3: { value: null }, uTsSh4: { value: null }, uTsSh5: { value: null }, uTsSeq: { value: null }, uTsN: { value: 1 } });   // ?tworld=1：重ねの影（main.js の renderShadow が焼く）
 if (TR_ON) Object.assign(U, window.RIDE.terrain.uniforms);   // 高低差の表と主人公の板の高さ（terrain.js）。高さのあるステージだけ足す
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
@@ -283,7 +283,7 @@ vec3 applyFog(vec3 col, vec3 wpos){
 export const GLSL_SHADOW = /* glsl */`
 uniform sampler2D uShadowMap; uniform mat4 uShadowMat; uniform vec2 uShadowTexel; uniform float uShadowOn; uniform vec2 uWrap; uniform float uShadowN;
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }${TSUJI ? `
-uniform sampler2D uTsSh2, uTsSh3, uTsSeq; uniform float uTsN;   // ?tsuji=0：重ね（P2・P3）の影の地図、区間ごとの部品の表（0＝P1・1＝P2・2＝P3）、表の長さ
+uniform sampler2D uTsSh2, uTsSh3, uTsSh4, uTsSh5, uTsSeq; uniform float uTsN;   // ?tworld=1：重ね（P2・P3）の影の地図、区間ごとの部品の表（0＝P1・1＝P2・2＝P3）、表の長さ
 float tsTap(sampler2D m, vec3 p, float a){ float s = 0.0; for (int i = 0; i < 12; i++){ if (float(i) >= uShadowN) break; float r = sqrt((float(i) + 0.5) / uShadowN) * 5.5; float th = a + float(i) * 2.39996; s += step(p.z - 0.0012, texture2D(m, p.xy + vec2(cos(th), sin(th)) * r * uShadowTexel).r); } return s / uShadowN; }` : ''}
 // 柔らかい影：12 点のらせん標本（画素ごとに回す）。半影は約 0.3m
 float shadowAt(vec3 wpos, vec3 n){
@@ -300,7 +300,7 @@ ${TSUJI ? `  float tsn = uWrap.y > 0.0 ? floor((uWrap.x - wpos.z) / uWrap.y) : 0
     vec2 o = vec2(cos(th), sin(th)) * r * uShadowTexel;
     s += step(p.z - 0.0009, texture2D(uShadowMap, p.xy + o).r);
   }
-${TSUJI ? `  { float b = s / uShadowN, k = texelFetch(uTsSeq, ivec2(int(clamp(tsn, 0.0, uTsN - 1.0)), 0), 0).r * 255.0; if (k > 1.5) b = min(b, tsTap(uTsSh3, p, a)); else if (k > 0.5) b = min(b, tsTap(uTsSh2, p, a)); return b; }
+${TSUJI ? `  { float b = s / uShadowN, k = texelFetch(uTsSeq, ivec2(int(clamp(tsn, 0.0, uTsN - 1.0)), 0), 0).r * 255.0; if (k > 3.5) b = tsTap(uTsSh5, p, a); else if (k > 2.5) b = tsTap(uTsSh4, p, a); else if (k > 1.5) b = min(b, tsTap(uTsSh3, p, a)); else if (k > 0.5) b = min(b, tsTap(uTsSh2, p, a)); return b; }   // P4・P5：土台の影の代わりに、左を畳んだ土台＋重ねの影
 ` : ''}  return s / uShadowN;
 }
 `;
@@ -392,7 +392,10 @@ vec3 swayCore(vec4 s, vec3 p, float t, float L){
   // 5 草・生け垣：風下へ倒れ、風上から順に波が来る（草の波）
   return w * L * WDIR * (0.05 + 0.11 * (0.5 + 0.5 * sin(t * (1.4 + 2.6 * L) - p.z * 0.33 + p.x * 0.15 + ph)));
 }`;
-const VERT = /* glsl */`
+const VERT = /* glsl */`${TSUJI ? `
+#ifdef TWBASE
+uniform sampler2D uTsSeq; uniform float uTsN; uniform vec2 uWrap;   // ?tworld=1：土台の街の畳み（P4・P5 の区間の道の左と踏切）
+#endif` : ''}
 attribute float aE;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vC; varying float vE;${TR_ON ? ' varying float vTH;' : ''}
 ${GLSL_BEND}
@@ -404,7 +407,11 @@ ${GLSL_SWAY}
 ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   vUv = uv; vC = color.rgb; vE = aE;${TR_ON ? ' tAnc = aAnc;' : ''}
   vec4 w = modelMatrix * vec4(position, 1.0);
-#ifdef TERRAIN_VIEW
+${TSUJI ? `#ifdef TWBASE
+  { float za = w.z${TR_ON ? ' + tAnc' : ''}; if (uWrap.y > 0.0) { float n = floor((uWrap.x - za) / uWrap.y), k = texelFetch(uTsSeq, ivec2(int(clamp(n, 0.0, uTsN - 1.0)), 0), 0).r * 255.0;
+    if (k > 2.5 && w.x < -5.65) w.y -= 300.0; } }   // P4・P5：地面の道の左の行（川・浜にする側）を地面の下へ
+#endif
+` : ''}#ifdef TERRAIN_VIEW
   { float za = tAnc != 0.0 ? w.z + tAnc : w.z, sx = -w.x; if (!(aE > 0.0004 && aE < 0.0006) && za > uViewZ.x && za < uViewZ.y && sx > uViewZ.z && sx < uViewZ.w) { if (tAnc != 0.0) { if (sx > 5.9) w.y -= 80.0; } else if (sx < 5.9) { if (w.y > 0.03) w.y = -0.6; } else { float gy = sx < 30.0 ? -1.0 - 0.45 * (sx - 5.5) : -12.03 - 0.22 * (sx - 30.0); w.y = min(w.y, gy - 0.6); } } }   /* 段々（頂点ごと）は谷の地面（stage6.js の GY）の下へ押し下げる＝台の端の切り口は数 m の崖で済む */   /* 据えた形は道の外（5.9 より谷側）だけ＝道の幅にかかる石段・擁壁・道の縁の灯籠と幟は畳まない（半分だけ畳むと伸びた板になった） */   // 見晴らし台（terrain.js の VIEW_ON の時だけ）：谷側（−x）の据えた形（家・灯籠・幟）はまるごと 80m 下へ、柵は道の下へ。段々（頂点ごとの形）は残す＝見下ろす斜面。aE＝0.0005 の形（見晴らし台の町・縁、stage6.js）は畳まない
 #endif
 #ifdef TERRAIN_LANE
@@ -851,7 +858,7 @@ ${TR_ON ? '  sh *= 1.0 - smoothstep(uShadeH - 1.2, uShadeH + 1.2, vW.z + 0.45 * 
   em = 0.0;
 #endif
 #endif
-#if defined(STAGE3) && defined(SWAY)
+${TSUJI ? '#if defined(SWAY)   // ?tworld=1：P4（S3 の川沿い）の川面も描く' : '#if defined(STAGE3) && defined(SWAY)'}
   if (vSw.y >= 110.0 && vSw.y < 120.0) {   // 川面（ステージ3）：空を映す。凪は鏡、風が出ると波が立って映り込みが割れる（uWindLvl）。街と橋の映り込みは合成パスの折り返し（mirror）
     vec3 vw = normalize(vW - cameraPosition), tn = vec3(0.0);
     float wl = uWindLvl, amp = 0.010 + 0.17 * smoothstep(0.06, 0.75, wl);
