@@ -27,7 +27,7 @@ import { makeKazeCue } from './kazecue.js';   // 風乗りの合図（docs/149 �
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
-import { TSUJI, TS, partAt, tsujiTerrain } from './tsuji.js';   // ?tsuji=0：エンドの 0 段の試し（docs/160）。無い時は何も変えない
+import { TSUJI, TS, partAt, tsujiTerrain } from './tsuji.js';   // ?tworld=1：エンドの 0 段の試し（docs/160）。無い時は何も変えない
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
 import { PF2, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
@@ -190,20 +190,20 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
   const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'dec', 'wire', 'neon', 'sg', 's6'],   /* dec：路面の貼り絵（docs/121 A-13。?dec=0 では空＝作られない） */ NCH = { p: 12, wire: 3, s6: 6 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
-  if (TSUJI && R.terrain && R.terrain.rebuild) { R.terrain.rebuild(tsujiTerrain(P)); TS.period = P; TS.z0 = Z0; }   // ?tsuji=0：並びから地形の表を作り直す（P3 の所に石段）
+  if (TSUJI && R.terrain && R.terrain.rebuild) { R.terrain.rebuild(tsujiTerrain(P)); TS.period = P; TS.z0 = Z0; }   // ?tworld=1：並びから地形の表を作り直す（P3 の所に石段）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
   const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
   const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? FAR_EDGE : 0); } });
   const inst = [], cmesh = [];
   for (let i = 0; i < (TSUJI ? 4 : 3); i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; for (const ch of chunks[k]) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k }); g.add(m); cmesh.push(m); } }); inst.push(g); scene.add(g); }
-  // ?tsuji=0（docs/160）：重ね（P2・P3）も街と同じく z の塊に切って枠に入れ、距離の出し分け（cityLod）を通す。部品が違う区間では印（tsOff）で隠す
+  // ?tworld=1（docs/160）：重ね（P2・P3）も街と同じく z の塊に切って枠に入れ、距離の出し分け（cityLod）を通す。部品が違う区間では印（tsOff）で隠す
   const tsOv = (g, n) => { const k = partAt(n); g.userData.tsN = n; for (const m of g.children) { const t = m.userData && m.userData.ts; if (!t) continue; m.userData.tsOff = !((t === 't2' && k === 1) || (t === 't3' && k === 2)); if (m.userData.tsOff) m.visible = false; } };
   if (TSUJI) { for (const k of ['t2', 't3']) { const m0 = world.meshes[k]; if (!m0) continue; world.root.remove(m0); const n = k === 't2' ? 12 : 1; const chs = chunkGeometry(m0.geometry, Z0, P / n, n, k === 't2' ? FAR_EDGE : 0);
       inst.forEach((g) => { for (const ch of chs) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k, ts: k }); g.add(m); cmesh.push(m); } }); }
     inst.forEach((g, i) => tsOv(g, i)); }
   // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）
   const SM = LOADQ.shadow;
-  // ?tsuji=0（docs/160 T0-2）：重ね（P2＝アーケード・P3＝石段）の影を、土台と同じ光の向きの箱で部品ごとに 1024² で焼く。材質は区間の部品を表（uTsSeq）から引いて重ねる（mat.js の GLSL_SHADOW）
+  // ?tworld=1（docs/160 T0-2）：重ね（P2＝アーケード・P3＝石段）の影を、土台と同じ光の向きの箱で部品ごとに 1024² で焼く。材質は区間の部品を表（uTsSeq）から引いて重ねる（mat.js の GLSL_SHADOW）
   const tsBake = (cam) => { const SM2 = 1024, bake = (m0) => { if (!m0) return null; const rt = new THREE.WebGLRenderTarget(SM2, SM2, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM2, SM2, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       const saved = []; scene.traverse((o) => { if (o.isMesh) { saved.push([o, o.visible]); o.visible = false; } }); const par = m0.parent; scene.add(m0); const mm = m0.material; m0.material = m0.userData.depth || mm; m0.visible = true;
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); m0.material = mm; scene.remove(m0); if (par) par.add(m0); for (const [o, v] of saved) o.visible = v; rt.depthTexture.renderTarget = null; rt.dispose(); return rt.depthTexture; };
@@ -717,7 +717,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     camera.getWorldDirection(tmp); const wz = tmp.z, sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };   // wz：−1＝前（流れの先）を見ている、+1＝後ろ
     const farA = far + (45 - far) * sm(-0.2, 0.7, wz), farB = 30 + (150 - 30) * sm(-0.7, 0.2, wz);   // slice2：回り込んで横・後ろを向いたら、後ろの街を描き、前を詰める（三角形の総量を保つ）
     for (const m of cmesh) { const ch = m.userData.ch, oz = m.parent.position.z, ahead = cz - (ch.zHi + oz), behind = (ch.zLo + oz) - cz;
-      if (m.userData.tsOff) { m.visible = false; continue; }   // ?tsuji=0：違う部品の重ね（docs/160）
+      if (m.userData.tsOff) { m.visible = false; continue; }   // ?tworld=1：違う部品の重ね（docs/160）
       if (m.userData.key === 'neon' && !THEME.night) { m.visible = false; continue; }   // ネオンの袖看板は夜だけ
       if (behind > farB || ahead > farA) { m.visible = false; continue; }
       const g = Math.max(ahead, behind) > lod ? ch.far : ch.near; if (!g) { m.visible = false; continue; } m.visible = true; m.geometry = g; }

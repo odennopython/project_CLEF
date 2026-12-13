@@ -1,4 +1,4 @@
-// tsuji.js：エンド「辻風」の 0 段の技術の試し（docs/150 §6.1.1、docs/160）。?tsuji=0&stage=1 の時だけ働く（本編には効かない）。
+// tsuji.js：エンド「辻風」の 0 段の技術の試し（docs/150 §6.1.1、docs/160）。?tworld=1&stage=1 の時だけ働く（本編には効かない）。
 //   街の 1 区間（PERIOD）を「部品」として、seed で決めた並びの順に 4 つの枠へ置き直す。部品は 3 つ：
 //     P1＝共通の街の 1 区間（S1 の家並みそのもの）、P2＝P1＋S2 のアーケードの重ね（stage2.js の buildStage2）、P3＝P1＋S6 の石段（4.8m 下る。stage6.js の tsujiStairs）。
 //   どの部品も街の土台（P1）は同じ形なので、置き直しは「枠の位置を変え、重ね（P2・P3）を見せる・隠す」だけ（形は起動時に全部作る）。
@@ -6,7 +6,7 @@
 //   影（T0-2）：土台の影は今の S1 と同じ 1 枚（区間へ折り返して読む）。P2・P3 の重ねの影だけを、部品ごとの小さな影の地図に焼き、その z の部品から選んで重ねる（mat.js の TSUJI）。
 const R = window.RIDE = window.RIDE || {}, Q = R.query || new URLSearchParams(location.search);
 
-export const TSUJI = Q.get('tsuji') === '0' && !Q.has('ring') && (!Q.get('stage') || Q.get('stage') === '1');
+export const TSUJI = Q.get('tworld') === '1' && !Q.has('ring') && (!Q.get('stage') || Q.get('stage') === '1');
 export const PARTS = ['P1', 'P2', 'P3'];
 // 石段（P3）の位置：区間の頭（world.zStart＝26）からの z。踏切（z −63.5〜−77.4）と路面の貼り絵を避ける
 export const ST = { zTop: -110, dh: -4.8, run: 7.2 };

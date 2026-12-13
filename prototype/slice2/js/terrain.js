@@ -22,7 +22,7 @@ const TEST = { segs: [
 
 const DEF = (() => { const S = R.stages, d = S && S.current; if (Q.get('terrain') === '0') return null;
   if (Q.get('tr') === 'test' && S && S.n === 1 && !S.ring) return TEST;
-  if (TSUJI && S && S.n === 1 && !S.ring) return { segs: [{ k: 'flat', len: 200 }], fightSec: 24 };   // ?tsuji=0（docs/160）：仮の平らな表。街の区間の長さが分かった後に main.js が T.rebuild で並びの表に作り直す
+  if (TSUJI && S && S.n === 1 && !S.ring) return { segs: [{ k: 'flat', len: 200 }], fightSec: 24 };   // ?tworld=1（docs/160）：仮の平らな表。街の区間の長さが分かった後に main.js が T.rebuild で並びの表に作り直す
   return d && d.terrain ? d.terrain : null; })();
 export const TR_ON = !!DEF;
 // 横の帯（?lane=1）：帯の間だけ谷側の柵（町の繰り返しの形）を地面の下へ畳む（水路が遊ぶ視点から見えるように。統括 2026-12-11）。切の時はシェーダーの文字列を変えない
@@ -49,7 +49,7 @@ float terrH(float z){ float ss = uTerrP.x - z, add = uTerrX.w; if (ss > uTerrX.x
 ` : '';
 
 // ───────── 表 → 高さの列 ─────────
-let STEP = 0.5;   // 標本の刻み（m）。?tsuji=0 だけ T.rebuild で def.step（1m）に替える（7km の表を 8,000 画素に収める）
+let STEP = 0.5;   // 標本の刻み（m）。?tworld=1 だけ T.rebuild で def.step（1m）に替える（7km の表を 8,000 画素に収める）
 function build(def) {
   const segs = def.segs || [], back = 400;   // 始まりより後ろ（+z）も 400m 平らに敷く（後ろを向いた画）
   // 段：落ちる段で 1m より高い物は石段（蹴上げ 0.3m・踏み面 0.36m の斜面で下る。主人公は縁で宙へ出て越える）、他は 0.5m の内で一気に変わる（崖・擁壁）。run で長さを上書きできる
@@ -74,7 +74,7 @@ function build(def) {
 
 const T = R.terrain = { on: TR_ON, def: DEF, ref: 0 };
 if (TR_ON) {
-  let P = build(DEF);   // let：?tsuji=0 だけ T.rebuild で作り直す（下の関数は P を読む）
+  let P = build(DEF);   // let：?tworld=1 だけ T.rebuild で作り直す（下の関数は P を読む）
   Object.assign(T, P);
   // 世界の z ⇔ 道のり s：s＝(zs − z)。zs は始まりの世界の z（main.js が乗り物の始まりに合わせる。負けて 1 戦目へ戻る時は付け直す）
   T.zs = -120;
@@ -119,7 +119,7 @@ if (TR_ON) {
   const GATE = T.gates = {};
   T.gateOpen = (g) => { GATE[g] = true; };
   T.gateZ = (g) => { const st = P.steps.find((x) => x.gate === g); return st ? { z: zOfS(st.s), run: st.run, dh: st.dh, s: st.s } : null; };
-  // 作り直し（?tsuji=0 だけ。docs/160）：表を並びから作り直し、高さの絵と道のりの値を差し替える。始まり（zs）は変えない
+  // 作り直し（?tworld=1 だけ。docs/160）：表を並びから作り直し、高さの絵と道のりの値を差し替える。始まり（zs）は変えない
   if (TSUJI) T.rebuild = (def) => { T.def = def; STEP = def.step || STEP; P = build(def); { const { h, ...rest } = P; Object.assign(T, rest); }   /* h（高さの列）は写さない＝T.h（高さの関数）を上書きしない */ const t2 = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); t2.minFilter = t2.magFilter = THREE.NearestFilter; t2.generateMipmaps = false; t2.needsUpdate = true;
     const old = T.uniforms.uTerr.value; T.uniforms.uTerr.value = t2; if (old && old.dispose) old.dispose(); T.uniforms.uTerrP.value.set(T.zs + P.back, 1 / STEP, P.n, T.uniforms.uTerrP.value.w); T.lanes = []; };
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）

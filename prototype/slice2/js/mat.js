@@ -1,6 +1,6 @@
 // 絵の実験室：共通の GLSL と材質（光・影・霞は全部ここ。追加の全画面パスなしで材質内で計算する）
 import * as THREE from 'three';
-import { TSUJI } from './tsuji.js';   // ?tsuji=0（docs/160）：部品ごとの重ねの影（下の GLSL_SHADOW）。無い時はシェーダーの文字列を変えない
+import { TSUJI } from './tsuji.js';   // ?tworld=1（docs/160）：部品ごとの重ねの影（下の GLSL_SHADOW）。無い時はシェーダーの文字列を変えない
 import { TR_ON, TR_DEF, GLSL_TERRAIN } from './terrain.js';   // 高低差（docs/137 §2）。高さの無いステージでは TR_DEF・GLSL_TERRAIN は空＝シェーダーの文字列は前と同じ
 
 // ステージ（docs/87 §5.1、docs/78 §26）：?stage=1 で「凪の坂」（炎天の昼下がり・無風・坂の住宅街）。無ければ従来の 3 区画（夕方→宵→雨の夜）。
@@ -94,7 +94,7 @@ export const U = {   // 全材質で共有する uniform（光と色の仕様は
   uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -99, 0, 0)) }, uLC: { value: Array.from({ length: NL }, () => new THREE.Vector4()) },
   uScat: { value: 0.0045 }, uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uMirrorPass: { value: 0 }, uRain: { value: 1 },
 };
-if (TSUJI) Object.assign(U, { uTsSh2: { value: null }, uTsSh3: { value: null }, uTsSeq: { value: null }, uTsN: { value: 1 } });   // ?tsuji=0：重ねの影（main.js の renderShadow が焼く）
+if (TSUJI) Object.assign(U, { uTsSh2: { value: null }, uTsSh3: { value: null }, uTsSeq: { value: null }, uTsN: { value: 1 } });   // ?tworld=1：重ねの影（main.js の renderShadow が焼く）
 if (TR_ON) Object.assign(U, window.RIDE.terrain.uniforms);   // 高低差の表と主人公の板の高さ（terrain.js）。高さのあるステージだけ足す
 
 export const NOON_DEF = NOON ? '#ifndef NOON\n#define NOON 1\n#endif\n' : '';
@@ -283,7 +283,7 @@ vec3 applyFog(vec3 col, vec3 wpos){
 export const GLSL_SHADOW = /* glsl */`
 uniform sampler2D uShadowMap; uniform mat4 uShadowMat; uniform vec2 uShadowTexel; uniform float uShadowOn; uniform vec2 uWrap; uniform float uShadowN;
 float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }${TSUJI ? `
-uniform sampler2D uTsSh2, uTsSh3, uTsSeq; uniform float uTsN;   // ?tsuji=0：重ね（P2・P3）の影の地図、区間ごとの部品の表（0＝P1・1＝P2・2＝P3）、表の長さ
+uniform sampler2D uTsSh2, uTsSh3, uTsSeq; uniform float uTsN;   // ?tworld=1：重ね（P2・P3）の影の地図、区間ごとの部品の表（0＝P1・1＝P2・2＝P3）、表の長さ
 float tsTap(sampler2D m, vec3 p, float a){ float s = 0.0; for (int i = 0; i < 12; i++){ if (float(i) >= uShadowN) break; float r = sqrt((float(i) + 0.5) / uShadowN) * 5.5; float th = a + float(i) * 2.39996; s += step(p.z - 0.0012, texture2D(m, p.xy + vec2(cos(th), sin(th)) * r * uShadowTexel).r); } return s / uShadowN; }` : ''}
 // 柔らかい影：12 点のらせん標本（画素ごとに回す）。半影は約 0.3m
 float shadowAt(vec3 wpos, vec3 n){

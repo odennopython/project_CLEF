@@ -15,7 +15,7 @@ import { STAGE5 } from './mat.js';
 import { buildStage5 } from './stage5.js';   // ステージ5（防波堤と灯台。docs/78 §37）
 import { DOJOBG, buildDojoBg } from './dojo_bg.js';   // 修練の場：高架の下の空き地（docs/118 §7。?dojobg=0 で前の街）
 import { TR_ON } from './terrain.js';
-import { TSUJI, ST as TSST } from './tsuji.js';   // ?tsuji=0（エンドの 0 段の試し、docs/160）：部品の重ね（P2・P3）と家の据え
+import { TSUJI, ST as TSST } from './tsuji.js';   // ?tworld=1（エンドの 0 段の試し、docs/160）：部品の重ね（P2・P3）と家の据え
 import { tsujiStairs } from './stage6.js';   // 高低差（docs/137 §2）：高さのあるステージだけ、路面と地面を細かい行に割る（頂点で上下させるため）
 import './wind_state.js';   // 風の強さ R.windLevel（docs/87 §7.1、docs/78 §26）
 
@@ -103,7 +103,7 @@ const flip = (uv) => [uv[2], uv[1], uv[0], uv[3]];
 // 街を片側だけ残す（S6「影追いの石段」、docs/147）：共通の街（描いた正面・電柱・電線・木・生け垣）を使い回す。座標は広げる前（wideX の前）。
 //   谷側（x<0）の家・敷地・引き込み線・踏切（z −77.4〜−63.5）・路面の貼り絵を落とす（谷側の電柱と電線は残す＝夕空に電線）。
 //   山側（x>0）は lift m 持ち上げて擁壁の上に建てる（x −1.6〜1.6 でなめらかに＝道を渡る電線は斜めに張る）。家と敷地の小物は家の中心の z に据える（ancV：坂・石段で歪まない）
-// ?tsuji=0（docs/160）：街の家・敷地・電柱を、両側とも中心の z に据える（ancV。keepSide の据え方と同じ。落とす・持ち上げるはしない）。高さの無い所では何も変わらない
+// ?tworld=1（docs/160）：街の家・敷地・電柱を、両側とも中心の z に据える（ancV。keepSide の据え方と同じ。落とす・持ち上げるはしない）。高さの無い所では何も変わらない
 function anchorTsuji(B, lots, yards, poles) {
   const ancOf = (x, z) => { const sd = x > 1.5 ? 1 : x < -1.5 ? -1 : 0; if (!sd) return NaN; for (const l of lots) if (l.side === sd && Math.abs(z - l.zc) <= l.w / 2 + 0.8) return l.zc; for (const y of yards) if (y.side === sd && Math.abs(z - y.zc) <= y.gw / 2 + 0.5) return y.zc; for (const p of poles) if (p.x * sd > 0 && Math.abs(z - p.z) < 1.2) return p.z + 1e-3; return NaN; };
   for (const k of ['f0', 'f1', 'p', 'fol', 'sg', 'neon']) { const b = B[k]; if (!b || !b.p || !b.p.length) continue; const P = b.p, n = P.length / 3; b.ancV = new Float32Array(n); for (let i = 0; i < n; i++) b.ancV[i] = ancOf(P[i * 3], P[i * 3 + 2]); } }
