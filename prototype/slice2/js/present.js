@@ -75,6 +75,7 @@ export function makePresent(o) {
   R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
   // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
   const FIGHTM = /^(stalk|approach|attack|staggered|retreat|open|broken)$/;   // 戦いの間（構えの捻れの留めを掛ける型）
+  const ROOTFIX = !(R.query && R.query.get('rootfix') === '0');   // docs/148 §11
   const TAUCAP = (R.query && R.query.has('taucap') ? +R.query.get('taucap') : 40) * Math.PI / 180;   // 試し（CM、docs/155 §11.5）：戦いの間、構えの体の捻れ（板の進む向きへ半ば、囲みで −110° まで）を ±この角（°）に留める。既定 40°（統括 2026-12-13：剣士が構えで相手から胸を 54〜84° 外すのは姿としても誤り）。?taucap=0 で前
   const MAWF = R.query && R.query.has('mawfix') ? +R.query.get('mawfix') : 0.35, MAWS = R.query && R.query.has('mawsg') ? +R.query.get('mawsg') : 1, _mA = V(), _mB = V(), MAWSL = !(R.query && R.query.get('mawslow') === '0');   // 回り斬りの振り抜け（MAWSL：スローの間は当たりの 0.08 秒前から）：胸と相手のずれを 1 コマに何割返すか（0 で前）・向き
   const DL = { on: false, M: null }, DLOFF = R.query && R.query.get('s6look') === '0', DLEAD = R.query && R.query.has('droplead') ? +R.query.get('droplead') : 1.2;   // 入り：縁の 1.2 秒手前（統括 2026-12-12：遊ぶ画は深くせず、見下ろす画を早める。第二形の待つ間＝入力の要らない間。?droplead=0.7 で前）
@@ -102,7 +103,7 @@ export function makePresent(o) {
     st.tau += (tauT - st.tau) * (1 - Math.exp(-rdt * 9)); st.by += (byT - st.by) * (1 - Math.exp(-rdt * (slide != null ? 22 : 10)));
     const trY = TRN ? (who === hero ? TRN.body.y - TRN.ref : TRN.rel(TRN.rideZ - z)) : 0; if (TRN && who !== hero) TRN.eDh = trY - (TRN.body.y - TRN.ref);   /* dh＝相手の足元 − 主人公の足元（板。HEIGHT_LAW が読む） */   // 主人公は板の高さ（宙でも地面に貼り付かない。地面では 0）、相手は足元の地面（ST7 の指摘、統括 2026-12-10）   // 二人の高さの差（相手の足元 − 主人公の足元。docs/137 §2.6.1 の dh）
     who.root.position.set(x, (S && S.hOf ? S.hOf(x) : 0) + trY, -z);   // 高い所（弓の立つ壁の上。combat.js の S.hOf）。TRN：高低差の足元（docs/137 §2.6、主人公の板の高さに対する相対）
-    who.root.rotation.y = (mirrored ? -Math.PI / 2 - yaw - st.tau : Math.PI / 2 - yaw + st.tau);
+    { const ry = (mirrored ? -Math.PI / 2 - yaw - st.tau : Math.PI / 2 - yaw + st.tau); if (ROOTFIX) who.root.rotation.set(0, ry, 0); else who.root.rotation.y = ry; }   // x・z も 0 に：sk_heavy.js の傾き（四元数の掛け合わせ→戻し）で、向きが ±90° を越えると角が (π, π−y, π) の形に書き換わり、y だけを置くと体が裏返った（終幕の顔の画が後ろ頭・戦いの向きも鏡に。docs/148 §11、?rootfix=0 で前）
     if (TRN) { const air = who === hero && TRN.body.air, sl = air ? 0 : Math.atan(TRN.slope(TRN.rideZ - z)); who.ext.slope = (who.ext.slope || 0) + (sl - (who.ext.slope || 0)) * (1 - Math.exp(-(R.time.rdt || 1 / 60) * 12)); }   // 板の傾き（docs/137 §2.4。宙では水平へ）
     const X = who.ext; X.by = st.by; X.headYaw = -st.tau; X.headK = st.hk;
     // 向かい風への前傾（docs/81 §4.2、docs/78 §24）：段で流れが速くなった分（流速 − 基準 7m/秒）を、進む向き（模擬の +z）の速さとして傾きへ足す（主人公だけ。0.4 倍＝段 4 で約 5°）
@@ -658,6 +659,7 @@ export function makePresent(o) {
     PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : Math.max(0, (PR.vw || 0) - rdt / 0.9);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく（地続きの登場では跳ばずに戻す）
     { const avk = S.mode === 'arrive' && S.arriving ? S.arriving() : null, faceT = S.mode === 'arrive' && !(avk && avk.kind === 'step') ? (E.z - P.z > 2.5 ? 1 : 0) : 1; PR.av = PR.av === undefined ? 1 : PR.av + clamp(faceT - PR.av, -rdt * 1.6, rdt * 1.6); }   // 登場の間：相手が前に来るまでは流れの先を向き、前に来たら相手へ向く
     { const w = Math.max(smooth(PR.vw), 1 - smooth(PR.av)); if (w > 0) pyaw += wrapPi(0 - pyaw) * w; }
+    if (R.s5 && R.s5.end3d && !/[?&]endyaw=0/.test(location.search)) pyaw = 0;   // 終幕（stage5.js）：倒した主の向きではなく道の先（日の出）を向く＝顔の画がいつも正面から（主の倒れた所で横・背になり、合羽が背へ回って上着だけに見えた。docs/148 §10、?endyaw=0 で前）
     const hs = heroAnim(S), heroIdle = !S.pa && S.mode !== 'defeat';
     if (!(PR.down && PR.down.st >= 2)) place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
     downTick(S, rdt);
