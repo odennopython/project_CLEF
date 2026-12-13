@@ -344,6 +344,31 @@ const step = async (k, f) => { if (ONLY.length && !ONLY.some((o) => k === o || k
       o.applied = res.applied; o.windPre = pre.wind; o.windPost = (await st(p)).wind; o.hits2s = tl[tl.length - 1].hits; o.tl = tl.filter((x, i) => i % 4 === 0 || x.hits); o.errs = r.errs.slice(0, 3);
       out['S' + n + '_' + sc] = o; console.log('resume', n, sc, JSON.stringify({ pre: o.pre, applied: o.applied, card: o.card, hits: o.hits2s, wind: [o.windPre, o.windPost], errs: o.errs }).slice(0, 600)); await p.context().close(); }
     log('resume', out); });
+  // ── S6・S7 を開発者モードで通し（統括 11 巡目）：?dev、無敵の bot（human）でクリアまで。45 秒ごとと、道の帯が送られた時・主の第二形の始め・寄せ（S6 の段の見下ろし dropLook を含む）の始めに、
+  //   0.1 秒ごと 24 枚の並べ画（strip_d<n>_<何>.jpg）。各コマ：主人公が画の外・人物が主人公の足元から 3 m 超の上下（宙・すり抜け）・寄せでない画の正面・止まり ──
+  await step('dev67', async () => { const out = {}, py = path.join(__dirname, 'sheet.py');
+    const snap = (p) => p.evaluate(() => { const L = window.__slice, T = L.THREE, C = L.cam, S = L.R.combat.sim(), cam = L.camera; cam.updateMatrixWorld(true); const hw = L.hero.root.getWorldPosition(new T.Vector3()), o = [];
+      for (const [k, c] of [['hero', L.hero], ...Object.entries(L.enemies || {}), ['enemy', L.enemy]]) { if (!c || !c.root || !c.root.visible || o.some((x) => x.c === c)) continue; let vis = false; c.root.traverse((m) => { if (m.isMesh && m.visible) vis = true; }); if (!vis) continue; const w = c.root.getWorldPosition(new T.Vector3()), q = w.clone().project(cam); o.push({ c, k, dy: +(w.y - hw.y).toFixed(1), sx: +(q.x * 0.5 + 0.5).toFixed(2), sy: +(0.5 - q.y * 0.5).toFixed(2) }); }
+      const M = S && S.M; return { ei: S ? S.ei : -1, mode: S && S.mode, phase: S && S.phase, drop: M && M.type === 'drop2' ? (M.st || '-') : null, hsy: (() => { const q = L.hero.root.getWorldPosition(new T.Vector3()).project(cam); return +(0.5 - q.y * 0.5).toFixed(2); })(), ph: L.R.state.phase, cine: !!C.cine, orbit: !!(C.gl && C.gl.orbit), roadZ: L.world.meshes.road ? Math.round(L.world.meshes.road.position.z) : null, ppl: o.map((x) => ({ k: x.k, dy: x.dy, sx: x.sx, sy: x.sy })) }; });
+    for (const n of (process.env.QA_STAGES || '6,7').split(',')) { const o = { strips: [], flags: [], meta: {} }; const r = await Q.openQA(b, `stage=${n}&dev&autostart&seed=7&q=low&god=1`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
+      if (await p.evaluate(() => { const d = document.getElementById('devp'); return !!d && getComputedStyle(d).display !== 'none'; })) { await Q.tapSel(r, '#devp button', '閉じる'); await Q.wait(p, 600); }   /* ?dev は操作盤を開いて起きる（開いている間は戦いが止まり、画を覆う） */ o.panelOpenAfterClose = await p.evaluate(() => { const d = document.getElementById('devp'); return !!d && getComputedStyle(d).display !== 'none'; });
+      await p.evaluate(() => { const R = window.RIDE; R.combat.bot(true, 'human'); if (R.dev) R.dev.god = true; });
+      const strip = async (tag, every = 6) => { if (o.meta[tag]) tag += 'b'; const fr = [], meta = []; for (let k = 0; k < 24; k++) { const f = path.join(OUT, `d${n}_${tag}_${String(k).padStart(2, '0')}.png`); await Q.tick(p, 1, true); await (p.shellPage || p).screenshot({ path: f }); fr.push(f); const s0 = await snap(p), h = await Q.heroProbe(p);
+          const hero = s0.ppl.find((x) => x.k === 'hero'), fl = []; if (hero && (hero.sx < 0 || hero.sx > 1 || hero.sy > 1.02)) fl.push('主人公が画の外'); for (const x of s0.ppl) if (x.k !== 'hero' && Math.abs(x.dy) > 3) fl.push(x.k + ' 上下 ' + x.dy + 'm'); if (!s0.cine && !s0.orbit && h && h.body > 135 && /stalk|approach|attack|staggered|retreat|open|broken/.test(s0.mode || '')) fl.push('正面 ' + h.body);
+          meta.push(k + ':' + s0.mode + (s0.drop ? '/drop:' + s0.drop : '') + (s0.cine ? '/寄' : '') + ' y' + s0.hsy + (fl.length ? ' ' + fl.join(',') : '')); if (fl.length) o.flags.push(tag + '#' + k + ' ' + fl.join(',')); if (every > 1) await Q.tick(p, every - 1, false); }
+        o.meta[tag] = meta; require('child_process').execFileSync('python3', [py, path.join(OUT, `strip_d${n}_${tag}.jpg`), ...fr], { env: Object.assign({}, process.env, { H: '300', COLS: '12' }) }); o.strips.push(tag); return meta; };
+      let g = 0, last = await snap(p), lastMove = 0, lastKey = '', nextT = 30, done = false, cineSeen = 0, ph2 = false;
+      while (g < 60 * 20 && !done) { await Q.tick(p, 30, false); g += 0.5; await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S) S.p.P = 0; }); const s0 = await snap(p);
+        const key = s0.ei + '/' + s0.phase; if (key !== lastKey) { lastKey = key; lastMove = g; }
+        if (g - lastMove > 150) { o.stuck = { g, s0: { ei: s0.ei, mode: s0.mode, ph: s0.ph } }; await Q.shot(p, OUT, `d${n}_stuck`); break; }
+        if (last.roadZ != null && s0.roadZ !== last.roadZ && o.strips.filter((x) => x.startsWith('road')).length < 2) await strip('road' + Math.round(g));
+        else if (s0.drop && s0.drop !== 'done' && !o.dropSeen) { o.dropSeen = g; await strip('drop' + Math.round(g), 3); await strip('dropb' + Math.round(g), 3); }
+        else if (s0.phase >= 2 && !ph2) { ph2 = true; await strip('boss2_' + Math.round(g)); }
+        else if (s0.cine && !last.cine && cineSeen < 4 && (s0.phase >= 2 || cineSeen < 2)) { cineSeen++; await strip('cine' + Math.round(g)); }
+        else if (g >= nextT) { nextT += 45; await strip('t' + Math.round(g)); }
+        if (s0.ph === 'clear') done = true; last = s0; }
+      o.gameSec = g; o.cleared = done; o.errs = r.errs.slice(0, 5); out['S' + n] = o; console.log('dev67', n, JSON.stringify({ gameSec: g, cleared: done, stuck: o.stuck, strips: o.strips, flags: o.flags.slice(0, 20), errs: o.errs }).slice(0, 1500)); await p.context().close(); }
+    log('dev67', out); });
   // ── 店：玉鋼に触れる → 買う画面 → 試しの購入 → 数の増え ──
   await step('shop', async () => {
     const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500); const s0 = await Q.saveSnap(p);
