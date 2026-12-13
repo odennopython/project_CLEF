@@ -13,7 +13,7 @@
   const UI3 = Q.get('ui3') !== '0';   // P3（docs/129）：言葉を絞った形。?ui3=0 で前
   const UI4 = Q.get('ui4') !== '0';   // docs/131：初めて読む人の目での直し。?ui4=0 で前
   const LB = (k, txt) => (R.icons && R.icons.on ? R.icons.tag(k) : txt);   // 概念の印（js/icons.js）。?ui4=0 で前の字
-  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場' : '鍛冶場で打つ', HOMEL = UI4 ? 'ホーム' : 'ホームへ', NEXTL = UI4 ? '次のステージ' : '次のステージへ', RINGL = UI4 ? 'エンドレス' : 'エンドレスへ';   /* 文言（docs/141 D-3）：具体的な場所は「に」 */
+  const LVMAX = UI4 ? 'Lv 最大' : 'Lv は最大です', FORGE = UI4 ? '鍛冶場' : '鍛冶場で打つ', HOMEL = UI4 ? 'ホーム' : 'ホームへ', NEXTL = UI4 ? '次のステージ' : '次のステージへ', RINGL = UI4 ? '飆' : '飆へ';   /* 文言（docs/141 D-3）：具体的な場所は「に」 */
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const emit = (e, d) => { if (R.bus && R.bus.emit) R.bus.emit(e, d); };
 
@@ -37,7 +37,8 @@
     first: { 1: 220, 2: 300, 3: 360, 4: 420, 5: 500 },          // 初回クリア（大）
     again: { 1: 45, 2: 55, 3: 65, 4: 75, 5: 85 },           // 2 回目以降のクリア（小）
     mile: { 5: 100, 10: 200, 20: 300, 30: 400, 40: 500, 50: 700, 60: 1500 },   // 節目の Lv
-    layer: (L) => 10 + 3 * L, layerBest: 30, ringAll: 1500,     // エンドレス：層を越える（毎回）、自己最高の層を越えた時の上乗せ、30 層を通した
+    layer: (L) => 10 + 3 * L, layerBest: 30, ringAll: 1500,
+    tsuji: (k) => 30 + 10 * k, tsujiBest: 60,   // 飆（end.js、docs/150 §18.13）：辻を越える（毎回）、最深の辻を越えた時の上乗せ。1 辻＝5 組（約 15 戦）なので、環の 1 層（5 戦）の約 3 倍     // エンドレス：層を越える（毎回）、自己最高の層を越えた時の上乗せ、30 層を通した
   };
   // 「玉鋼を買う」の包み（値段は仮。iOS アプリでは App Store の値段を iap.js から読む。Web では purchase() は開発者モードでだけ成功）
   //   量と値段の案は docs/114 §3（app/iap.config.json）に揃える。アプリでは量を R.iap.packs から読む（付与する量と画面の量を一つの表に）。画面では鍛冶の回数に直して見せる
@@ -123,12 +124,13 @@
   const RUN = M.run = { xp: 0, tama: 0, kills: 0, bonus: 0, by: {}, lv0: P.lv, xp0: P.xp, ms: [], cont: 0 };
   const runReset = () => { RUN.xp = 0; RUN.tama = 0; RUN.kills = 0; RUN.bonus = 0; RUN.by = {}; RUN.lv0 = P.lv; RUN.xp0 = P.xp; RUN.ms = []; RUN.cont = 0; };
   M.runReset = runReset;
-  const RUNWHY = /^(kill|first|clear|layer|layerBest|ring|mile|sword:)/;   // 結果の「今回の獲得」に数える理由（戦いから来た物だけ。購入・テスト購入・鍛冶の返し・開発者は数えない）
+  const RUNWHY = /^(kill|first|clear|layer|layerBest|ring|tsuji|mile|sword:)/;   // 結果の「今回の獲得」に数える理由（戦いから来た物だけ。購入・テスト購入・鍛冶の返し・開発者は数えない）
   function tally(kind, n, why) { if (kind === 'xp') RUN.xp += n; else { if (!RUNWHY.test(why || '')) return; RUN.tama += n; const w = /^sword:/.test(why || '') ? 'sword' : why; RUN.by[w] = (RUN.by[w] || 0) + n; } }   // 刀の力（swords.js の 'sword:<id>'）は 1 つにまとめる
   // 復活の札（docs/01 2026-12-11、js/cont.js）：遊びでも手に入る。各ステージの初めてのクリアで 1 枚、エンドレスの自己最高が CONT_RING 層（25 戦）の節目を越えるたびに 1 枚。
   //   結果の画面が、手に入った瞬間を見せる（RUN.cont）。?rl=0（品なし）では足さない
+  const CONT_TSUJI = 3;   // 飆：最深の辻が 3 の倍数（3・6・9…）を越えるたびに復活の札を 1 枚（docs/150 §18.13。human の中央値 4 前後＝半分ほどが 1 枚目に届く）
   const CONT_RING = 5, contGet = (why) => { const C = R.cont; if (!C || C.off || !C.add) return; if (C.add(1, why)) RUN.cont = (RUN.cont || 0) + 1; };
-  M.CONT_RING = CONT_RING;
+  M.CONT_RING = CONT_RING; M.CONT_TSUJI = CONT_TSUJI;
   if (R.bus && R.bus.on) {
     R.bus.on('k', (ev) => { if (!ev || ev.type !== 'finish') return; const C = R.combat, S = C && C.sim && C.sim(), F = C && C.FIGHTS; if (!S || !F) return;
       const f = F[S.ei]; RUN.kills++; if (ev.grade) RUN.bonus++;
@@ -138,7 +140,9 @@
     R.bus.on('stage:clear', () => { const S = R.stages; if (!S || !S.current) return;
       if (S.ring) { M.add('tama', TAMA.ringAll, 'ring'); return; }
       const n = S.n, first = !S.cleared(n) && !P.first[n]; if (first) { P.first[n] = 1; M.add('tama', TAMA.first[n] || 300, 'first'); contGet('first'); } else M.add('tama', TAMA.again[n] || 90, 'clear'); RUN.first = first; });
-    // エンドレスの層を越えた（combat.js の 'ring:layer'）
+    // 飆の辻を越えた（end.js の 'tsuji:pass'）。環の報い（層の玉鋼・自己最高の上乗せ・復活の札）を飆へ移した（統括 2026-12-13）。環の最高層は飆へ移さない（別の遊び）
+    R.bus.on('tsuji:pass', (d) => { const k = (d && d.k) | 0; if (k <= 0) return; M.add('tama', TAMA.tsuji(k), 'tsuji'); if (d.best) { M.add('tama', TAMA.tsujiBest, 'tsujiBest'); if (k % CONT_TSUJI === 0) contGet('tsuji'); } });
+    // 環の層を越えた（combat.js の 'ring:layer'。環は URL の ?ring でだけ入れる）
     R.bus.on('ring:layer', (d) => { const L = (d && d.layer) | 0; if (L <= 0) return; M.add('tama', TAMA.layer(L), 'layer'); if (L > P.ringBest) { P.ringBest = L; M.add('tama', TAMA.layerBest, 'layerBest'); if (L % CONT_RING === 0) contGet('ring'); } });
   }
   if (typeof document === 'undefined') return;   // 描画なしの模擬（tools/meta_curve.js）はここまで
@@ -153,7 +157,7 @@
   const reduce = () => !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
   const pct = (lv) => Math.round(statOf(lv) * 100);
   const NUMK = ['', '一', '二', '三', '四', '五', '六', '七'];
-  const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', sword: '刀の力', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
+  const WHY = { first: '初回クリア', clear: 'クリア', kill: '倒した相手から', sword: '刀の力', mile: '節目の Lv', layer: '層を越えた', layerBest: '最高の層', tsuji: '辻を越えた', tsujiBest: '最深の辻', ring: '30 層を通した', buy: '購入', iap: '購入', dev: '開発者モード' };
   // P4（UI の柱 4）：玉鋼の増え方を伸びる線で。物差しは「10 回打つ」の値段（R.forge.RULE.ten）。持っている玉鋼が何回分かを区切りの刻みで見せる。前からあった分は沈んだ金、増えた分が伸びる
   const tamaScale = (v) => { const F = R.forge && R.forge.RULE, ten = (F && F.ten) || 400; return { ten, max: Math.max(1, Math.ceil(Math.max(v, 1) / ten)) * ten }; };
   const HAM = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 2.2h7.2v3.1H1.5z"/><path d="M4.4 5.3h1.6v6H4.4z"/><path d="M8.7 2.9h1.8v1.7H8.7z"/></svg>';   // 槌（刻み＝「10 回打つ」の値段の印）
@@ -223,7 +227,7 @@
     let h = '';
     // docs/125 §2：得た物は 2 行だけ（Lv と玉鋼。左に今の値を大きく、右に増えた分を小さく）。同じ事を 2 度言わない（節目の報酬は玉鋼の内訳の中だけ、打てる回数は「鍛冶場で打つ」が出る時は出さない）
     const posN = R.stages && R.stages.pos ? R.stages.pos(n | 0) : n, nxN = R.stages && R.stages.after ? R.stages.after(n | 0) : (n | 0) + 1;   // 遊ぶ順の表（docs/137 §5.0）：画面の番号と次のステージ
-    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? 'エンドレス' : UI3 ? 'ステージ<span class="tcy">' + posN + '</span>' : '第' + (NUMK[posN] || posN) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
+    const head = kind === 'clear' ? `<div class="ttl"><span class="vt t">クリア</span><span class="vt w">${ring ? '環' : UI3 ? 'ステージ<span class="tcy">' + posN + '</span>' : '第' + (NUMK[posN] || posN) + 'ステージ'}${s.first && !UI4 ? '<i class="first">初回</i>' : ''}</span></div>` : '';
     h += `<div class="lvrow"><span class="k">Lv</span><span class="lv0">${s.lv0}</span><span class="arw">→</span><span class="lvn">${s.lv0}</span><span class="row xp"><span class="k">経験値</span><b class="v">+0</b></span></div>${gaugeHtml()}<div class="sub"><span class="stat"></span><span class="nx"></span></div>`;
     h += `<div class="row tm"><span class="k">玉鋼</span><b class="v">${fmt(s.tama1 - s.tama)}</b><span class="ft">+${fmt(s.tama)}</span></div><div class="by"></div>`;
     h += '<div class="want"></div>';
@@ -277,7 +281,8 @@
     const H = R.home, K = H && H.kit, S = R.stages, last = !ring && !!S && (S.last ? (n | 0) === S.last() : !(S.defs && S.defs[(n | 0) + 1]));   /* 最後＝遊ぶ順の表の最後のステージだけ（作りかけを ?stage でクリアしても最後にしない。docs/143 §2） */
     const goNext = () => { const st = document.querySelector('#ui .stclear'); const tryGo = (i) => { if (st && st._go && st._go()) return; if (i < 40) setTimeout(() => tryGo(i + 1), 100); }; tryGo(0); };
     const goHome = (then) => { try { if (then) sessionStorage.setItem(AFTER, then); } catch (e) { /* 鍛冶場は自分で開く */ } if (H && H.goHome) H.goHome(); else if (H && H.leaveTo) H.leaveTo(H.homeUrl()); else location.replace(location.pathname); };   /* 読み直さずにホームへ（docs/156 §3） */
-    const goRing = () => { const u = location.pathname + '?ring=1&card=1'; if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
+    const goRing = () => { const u = H && H.urlFor ? H.urlFor('ring') : location.pathname + '?stage=1&tsuji=1&tworld=1';   // 前の環の行き先は飆（統括 2026-12-13）
+      if (H && H.leaveTo) H.leaveTo(u); else location.replace(u); };
     // 最後のステージの初回クリア：行き先の列を出さない。触れると終幕へ（main.js の .stclear の輪 → stages.advance → stage5.js の終幕 → ホーム）。左下の「ホームへ」も隠す（docs/125 §14 案 A）
     if (last && !ring && s.first) { el.classList.add('finale'); return null; }
     const L = [];
@@ -369,7 +374,7 @@
     M._devOn = true;
     sec('成長と通貨（meta.js）');
     const info = el('pre'); root.appendChild(info);
-    const show = () => { info.textContent = `Lv ${P.lv}／${MAX}　経験値 ${fmt(P.xp)}／${P.lv >= MAX ? '-' : fmt(NEED[P.lv])}（累計 ${fmt(P.total)}）　玉鋼 ${fmt(P.tama)}\n命・構え ×${statOf(P.lv).toFixed(3)}　初回クリア ${Object.keys(P.first).join(',') || 'なし'}　節目 ${Object.keys(P.ms).join(',') || 'なし'}　エンドレス最高 ${P.ringBest} 層　保存 ${saveOk === false ? '書けない' : saveOk ? 'あり' : '未'}`; };
+    const show = () => { info.textContent = `Lv ${P.lv}／${MAX}　経験値 ${fmt(P.xp)}／${P.lv >= MAX ? '-' : fmt(NEED[P.lv])}（累計 ${fmt(P.total)}）　玉鋼 ${fmt(P.tama)}\n命・構え ×${statOf(P.lv).toFixed(3)}　初回クリア ${Object.keys(P.first).join(',') || 'なし'}　節目 ${Object.keys(P.ms).join(',') || 'なし'}　環の最高 ${P.ringBest} 層　保存 ${saveOk === false ? '書けない' : saveOk ? 'あり' : '未'}`; };
     if (R.bus) { R.bus.on('meta:lv', show); R.bus.on('meta:tama', show); } show();
     const r1 = line(); r1.appendChild(el('span', 'lb', 'Lv'));
     for (const v of [1, 5, 10, 20, 30, 45, 60]) r1.appendChild(el('button', 'b', String(v), () => { M.dev.setLv(v); show(); }));

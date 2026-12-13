@@ -23,7 +23,7 @@
     5: { t: '防波堤と灯台', tm: '夜明け前' },
     6: { t: '山の手の石段', tm: '日の傾く頃' },   // ステージ6（docs/137 §3）。遊ぶ順は 2 番目
     7: { t: '寺町の屋根', tm: '月の夜' },   // ステージ7（docs/137 §4、統括の決め 2026-12-10）。遊ぶ順は S3 と S4 の間
-    ring: { t: 'エンドレス', tm: '' },
+    ring: { t: '飆', tm: '' },   // 前の環（エンドレス）の枠は飆の入り口（統括 2026-12-13、docs/150 §18.13）。中の名（ring）はそのまま
   };
 
   // ───────────────────────── 設定（保存） ─────────────────────────
@@ -154,7 +154,10 @@
   const unlocked = (n) => { if (DEVALL) return true; const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); const pv = S.before ? S.before(n) : n - 1; return n === 1 || S.cleared(n) || (pv != null && S.cleared(pv)) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!S.before && !defOf(n - 1) && unlocked(n - 1)); };   // 前のステージ＝遊ぶ順の表の一つ前（docs/137 §5.0）
   const progressAny = () => { const S = SG(); if (!S) return false; const p = S.progress; return Object.keys(p.cleared).length > 0 || Object.values(p.st).some((s) => s && s.tries); };
   // 行き先の URL（ステージは世界ごと読み直す。画質など手で付けた値は残す）
-  const urlFor = (n, cp) => { const p = new URLSearchParams(); if (n === 'ring') p.set('ring', '1'); else p.set('stage', String(n)); if (cp) p.set('cp', String(cp)); p.set('card', '1');
+  const TSUJI_WORLD = true;   // 飆を部品の世界（?tworld=1）で開く（ED の提案、統括が決める。false で S1 の仮の器）
+  const tsujiBest = () => { try { const o = JSON.parse(localStorage.getItem('kazekiri.tsuji.v1') || '{}'); return o.best | 0; } catch (e) { return 0; } };   // 飆の最深の辻（end.js の記録）
+  const TSUJI_NM = (best) => `<ruby>飆<rt>つむじ</rt></ruby>`;
+  const urlFor = (n, cp) => { const p = new URLSearchParams(); if (n === 'ring') { p.set('stage', '1'); p.set('tsuji', '1'); if (TSUJI_WORLD) p.set('tworld', '1'); } else p.set('stage', String(n)); if (cp && n !== 'ring') p.set('cp', String(cp)); p.set('card', '1');   // 飆も章の札（触れて始める。iOS の音の許しもここ）。札の名は飆、end.js の「入る時の一枚」は出さない
     for (const k of ['q', 'dpr', 'stats']) if (Q.has(k) && !(k === 'q' && PREF.q !== 'auto')) p.set(k, Q.get(k)); return location.pathname + '?' + p.toString(); };
   const HKEY = 'kazekiri.home.v1';   // ホームを開いた印（docs/125 §15 案 B：初めての人は章の札から。ホームは「ホームへ」を押した時か、ステージ 1 クリアの後）
   const homeUrl = () => { try { localStorage.setItem(HKEY, '1'); } catch (e) { /* */ } const p = new URLSearchParams(); for (const k of ['dpr', 'stats']) if (Q.has(k)) p.set(k, Q.get(k)); const s = p.toString(); return location.pathname + (s ? '?' + s : ''); };
@@ -174,7 +177,7 @@
     trBegin(o && o.here ? 'home' : /[?&](stage|ring|dojo)=/.test(url) ? 'play' : 'home');
     if (o && o.here && HERE_ON && typeof R.homeHere === 'function' && homeHere()) return;   // 負けの後：先に主人公を起こし、構えが落ち着いてから移る（写す画・殻の道に倒れた姿を残さない）
     const K = shellK();
-    if (K && typeof R.rideOut === 'function') { leaving = true; const S = SG(), from = S ? (S.ring ? 'ring' : String(S.n)) : null;   // 殻の中（docs/128 §11）：この遊びのまま街を外して海沿いの道を走って出ていく。殻は次を隠して読み、できたら溶かして重ねる
+    if (K && typeof R.rideOut === 'function') { leaving = true; const S = SG(), from = S ? (S.ring || S.end ? 'ring' : String(S.n)) : null;   // 殻の中（docs/128 §11）：この遊びのまま街を外して海沿いの道を走って出ていく。殻は次を隠して読み、できたら溶かして重ねる
       try { R.rideOut({ to: sky ? String(sky) : (new URL(url, location.href).searchParams.get('stage') || null) }); } catch (e) { console.error('[home] rideOut', e); }
       if (!K.leave({ url: new URL(url, location.href).href, from, to: sky ? String(sky) : null, ride: true })) leaving = false; return; }
     if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
@@ -182,7 +185,7 @@
     const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
     v.style.cssText = 'position:fixed;inset:0;z-index:60;opacity:0;transition:opacity 420ms cubic-bezier(.5,0,.75,0);background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 52%,var(--sky-c) 64%,var(--sky-d) 100%)';
     document.body.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; }); setTimeout(() => { try { location.replace(url); } catch (e) { location.reload(); } }, 460); };
-  H.leaveTo = leaveTo; H.homeUrl = homeUrl;
+  H.leaveTo = leaveTo; H.homeUrl = homeUrl; H.urlFor = urlFor;
   // ホームへ（TR、docs/156 §3）：読み直さず、このページの景のままホームの層を出す（main.js の R.homeHere。写しを 0.35 秒で溶かす）。?trhome=0 で前（ホームの URL へ読み直す・殻の入れ替え）
   const HERE_ON = Q.get('trhome') !== '0';
   const runN = () => { const o = R.run && R.run.peek ? R.run.peek() : null; return o && SCENE[o.stage] ? o.stage : null; };   // 途中で出た挑戦があれば、ホームはそのステージを指す（js/run.js、docs/159）
@@ -271,11 +274,11 @@
 
   // ───────────────────────── ホーム ─────────────────────────
   //   左上＝Lv・経験値の線・玉鋼（押すと買う画面）、右上＝設定の印、題名はその下に縦組み。下＝今のステージと進み → 主の「はじめる」→ 入口の列 → 鍵の開け方の 1 行（docs/110 §8）
-  const pageN = () => { const S = SG(); return S && S.dojo ? 'dojo' : S && S.ring ? 'ring' : (S && S.n) || 1; };   // 修練のページ（ステージ 1 の世界＋高架の下）は、どのステージとも同じと見なさない＝始める時は行き先へ移る（docs/156 §3.1）   // このページの景（読み込んだステージ）
+  const pageN = () => { const S = SG(); return S && S.dojo ? 'dojo' : S && (S.ring || S.end) ? 'ring' : (S && S.n) || 1; };   // 修練のページ（ステージ 1 の世界＋高架の下）は、どのステージとも同じと見なさない＝始める時は行き先へ移る（docs/156 §3.1）   // このページの景（読み込んだステージ）
   let homeN = null;   // TR（docs/156 §3）：読み直さずにホームへ戻った時、ホームが指す行き先（保存の「次」）。景はこのページのまま。始める時にこのページと違えば、そこへ移る
   const curN = () => (homeN != null ? homeN : !Q.has('stage') && !Q.has('ring') && runN() != null ? runN() : pageN() === 'dojo' ? 1 : pageN());   // 素のホームの URL（読み直し・殻）でも、途中で出た挑戦のステージを指す
   const cpName = (c) => (c >= 10 ? 'ボス戦から' : (c + 1) + ' 戦目から');   // 区切り（stages.js の restart＝[0, 5, 10]。組の番号）の呼び名
-  const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${posOf(n)}`);   // 「ステージ ◯」は遊ぶ順の位置（stages.js の S.pos。章の札・クリアの画面と同じ決まり。QA Q20 の小、docs/156 §15）
+  const stageName = (n) => (n === 'ring' ? '飆' : `ステージ ${posOf(n)}`);   // 「ステージ ◯」は遊ぶ順の位置（stages.js の S.pos。章の札・クリアの画面と同じ決まり。QA Q20 の小、docs/156 §15）
   function home(cb) {
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1], S = SG();
     const L = layer('home', 'kz-home'); L.appendChild($('div', 'scrim')); L.appendChild(logoClone());
@@ -289,7 +292,7 @@
     const m = $('div', 'menu'); L.appendChild(m);
     const cps = n === 'ring' ? [0] : reachedCps(n), cleared = n !== 'ring' && S && S.cleared(n), resumeCp = cleared ? 0 : cps[cps.length - 1] || 0;
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
-    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (UI4 ? (S && S.ringReach && S.ringReach() ? '最高 ' + S.ringReach() + ' 戦目' : '') : S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
+    const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (tsujiBest() ? '最深 辻 ' + tsujiBest() : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsShown(n), false) + `<span class="pn">${S && S.rl ? (UI4 ? '到達 ' : '最高 ') : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
     const rs = n !== 'ring' && R.run ? R.run.get(n) : null;   // 途中で出た挑戦（js/run.js、docs/159）：その組の始めから、減ったままの体力で
     const label = rs ? 'つづきから' : !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
@@ -329,7 +332,7 @@
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1];
     const L = layer('card', 'kz-card' + (UI3 && n !== 'ring' ? ' u3' : ''));   // u3：呼び名は「ステージ 3」（前の「第三ステージ」の場所に小さく）。主は地名（統括の判断、docs/129）   // 画を覆わない：走りの上に題と輪だけを薄く乗せる（docs/01 2026-12-09 の UI の柱。覆いの scrim は外した）
     const t = $('div', 'ttl');
-    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : UI3 ? 'ステージ<span class="tcy">' + posOf(n) + '</span>' : '第' + NUM[posOf(n)] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${sc.t}</span>${UI3 && n !== 'ring' ? '' : `<span class="tm vt rise" style="--i:5">${sc.tm}</span>`}`;
+    t.innerHTML = `<span class="n vt rise" style="--i:0">${n === 'ring' ? '' : UI3 ? 'ステージ<span class="tcy">' + posOf(n) + '</span>' : '第' + NUM[posOf(n)] + 'ステージ'}</span><span class="t vt rise" style="--i:2">${n === 'ring' ? TSUJI_NM() : sc.t}</span>${UI3 && n !== 'ring' ? '' : `<span class="tm vt rise" style="--i:5">${sc.tm}</span>`}`;
     L.appendChild(t); L.appendChild($('div', 'kz-tap', '<i></i><i></i>'));
     { let seen = false; try { seen = localStorage.getItem('kazekiri.seen.card') === '1'; localStorage.setItem('kazekiri.seen.card', '1'); } catch (e) { /* */ } /* 「触れて始める」の字は出さない：輪で分かる（UI の柱＝印・形で分かる事は書かない） */ }
     // 音が鳴る事の知らせ（初めての起動で一度だけ。印だけ、文字なし）：iOS は消音スイッチに従う（docs/01 2026-12-01）ので、無音のまま始まる人に「この遊びは音がある」を先に見せる
@@ -364,8 +367,8 @@
       const b = $('div', 'bd' + (lk ? ' lock' : '') + (k === 'ring' ? ' endl' : '')); b.dataset.k = k;   // 名は endl（ui.js の #ui .ring＝遊びの輪の印と当たる）
       b.style.setProperty('--c0', c[0]); b.style.setProperty('--c1', c[1]); b.style.setProperty('--c2', c[2]);
       b.innerHTML = `<div class="sky"></div><img class="im" alt="" src="assets/map/s${k}.webp" decoding="async"><div class="haze"></div>` + (k === 'ring' ? '<svg class="halo" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="195" cy="70" rx="120" ry="22"/></svg>' : '')
-        + (lk ? '' : `<div class="nm"><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${cl && st && st.bestSec ? `<small>最速 <b class="num">${mmss(st.bestSec)}</b></small>` : k === 'ring' && UI4 && S && S.ringReach && S.ringReach() ? `<small>最高 <b class="num">${S.ringReach()}</b> 戦目</small>` : k === 'ring' && !UI4 && S && S.ringBest() ? `<small>最高 <b class="num">${S.ringBest()}</b> 層</small>` : ''}</div>`);
-      if (!lk) { b.setAttribute('role', 'button'); b.setAttribute('aria-label', k === 'ring' ? 'エンドレス' : 'ステージ ' + posOf(k) + ' ' + SCENE[k].t); press(b, () => pick(k), { snd: 'ui_move' }); }
+        + (lk ? '' : `<div class="nm"><span class="t">${k === 'ring' ? TSUJI_NM() : SCENE[k].t}</span>${cl && st && st.bestSec ? `<small>最速 <b class="num">${mmss(st.bestSec)}</b></small>` : k === 'ring' && tsujiBest() ? `<small>最深 辻 <b class="num">${tsujiBest()}</b></small>` : ''}</div>`);
+      if (!lk) { b.setAttribute('role', 'button'); b.setAttribute('aria-label', k === 'ring' ? '飆（つむじ）' + (tsujiBest() ? ' 最深 辻 ' + tsujiBest() : '') : 'ステージ ' + posOf(k) + ' ' + SCENE[k].t); press(b, () => pick(k), { snd: 'ui_move' }); }
       roll.appendChild(b); bands[k] = b; });
     roll.style.background = 'linear-gradient(180deg,' + keys.map((k) => (SKY[k] || SKY[1])[1]).join(',') + ')';   // 帯の後ろの一続きの空（上の夜明け前 → 下の昼）
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'road'); roll.appendChild(svg);
@@ -401,7 +404,7 @@
           if (CPON() && reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); } }
         if (k === curN() && !cl) { const i = Math.max(0, m - 1), y = y0 + (y1 - y0) * (i / 10); me.style.left = xAt(y) + 'px'; me.style.top = y + 'px'; me.hidden = false; } }); };
     const drawInfo = () => { const k = sel; const reach = k === 'ring' ? [0] : reachedCps(k), cl = k !== 'ring' && S && S.cleared(k); if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
-      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + posOf(k)}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && CPON() && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
+      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + posOf(k)}</span><span class="t">${k === 'ring' ? TSUJI_NM() : SCENE[k].t}</span>${k !== 'ring' && CPON() && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
     const center = (k, smooth) => { const b = bands[k]; if (!b) return; const y = b.offsetTop + b.offsetHeight / 2 - (sc.clientHeight - 150) / 2; sc.scrollTo({ top: Math.max(0, y), behavior: smooth && !REDUCE ? 'smooth' : 'auto' }); };
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(bands).forEach((x) => bands[x].classList.toggle('on', String(x) === String(k))); drawInfo();
       // 開く時の寄り：帯の高さが変わる間（0.42 秒）、道を描き直して追う
@@ -442,7 +445,7 @@
       const info = k === 'ring' ? `<span class="st">${S && S.ringBest() ? `${UI3 ? '最高' : '到達'} <b class="num">${S.ringBest()}</b> 層` : UI3 ? '' : '5 戦ごとに 1 層進みます'}</span>`
         : ticksHtml(k, cpsShown(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
       r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n num">${k === 'ring' ? '' : k}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span><span class="inf">${info}</span></span>`;
-      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + posOf(k) + ' ' + sc.t) + (cl ? '（クリア）' : ''));
+      r.setAttribute('aria-label', (k === 'ring' ? '飆（つむじ）' : 'ステージ ' + posOf(k) + ' ' + sc.t) + (cl ? '（クリア）' : ''));
       press(r, () => pick(k), { snd: 'ui_move' });
       list.appendChild(r); rows[k] = r;
     });
@@ -458,7 +461,7 @@
       tFront = first ? tFront : back; drawDetail(); };
     // 下の欄：どこから始めるか（着いた区切りが 2 つ以上ある時だけ）。記録は上の行にあるので、ここでは繰り返さない（docs/113 A-6、docs/125 §14）。着いていない区切りは並べない
     const drawDetail = () => { const k = sel, cl = k !== 'ring' && S && S.cleared(k);
-      goB.querySelector('span').textContent = UI3 ? 'はじめる' : k === 'ring' ? 'エンドレスへ' : 'このステージへ';
+      goB.querySelector('span').textContent = UI3 ? 'はじめる' : k === 'ring' ? '飆へ' : 'このステージへ';
       det.innerHTML = ''; const reach = k === 'ring' ? [0] : reachedCps(k);
       if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
       if (CPON() && reach.length > 1) { const cps = $('div', 'cps'); reach.forEach((c) => cps.appendChild(btn(c === selCp ? 'on' : '', cpName(c), () => { selCp = c; drawDetail(); }, { snd: 'ui_move' }))); det.appendChild(cps); }
