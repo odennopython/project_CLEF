@@ -325,7 +325,7 @@
 
   // ───────────────────────── 負ける前の 2 秒（巻き戻しの絵） ─────────────────────────
   //   描いた直後（main.js の R.afterDraw）に、遊びの 0.1 秒ごとに小さな絵（150×324）を写して 20 枚を回して持つ（約 3.9MB）。予兆の始まりと斬られた時刻も持つ
-  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, marks: [], maxHit: 0, lastP: 0 };
+  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, lastOld: -9, marks: [], maxHit: 0, lastP: 0 };
   // 軽くする（統括 2026-12-13、PF の測り docs/127 §8.21：WebGL の画からの drawImage は 1 回ごとに画を読み戻すので、0.1 秒ごとでは 100ms 超のコマが出た）。
   //   要る時だけ 0.1 秒ごとに写す：次の 1 太刀で倒れうる時（受けた量＋この走りで見た一番重い 1 太刀の 1.3 倍が 100 に届く時・一太刀の誓い）。それ以外は 0.5 秒ごと。
   //   倒れる 2 秒前からは、ほぼいつも 0.1 秒ごとになる（巻き戻しの画は同じ）。一番重い 1 太刀をまだ見ていない間は 45 と見る
@@ -333,11 +333,11 @@
     return !!(MODS && MODS.ichi) || P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
   const simT = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S ? S.rt : 0; };
   const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
-  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
+  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.lastOld >= 0.1) { REW.lastOld = t; REW.old = (REW.old || 0) + 1; }   /* 確かめ用：前の形（0.1 秒ごと）なら写した回数 */ if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
     let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
     try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; }   // 画の真ん中の半分（二人がいる帯）
     const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); REW.shots = (REW.shots || 0) + 1; };
-  R.end.rew = () => ({ shots: REW.shots || 0, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
+  R.end.rew = () => ({ shots: REW.shots || 0, old: REW.old || 0, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
   if (R.bus) { R.bus.on('enemy:tell', (d) => { REW.marks.push({ t: simT(), k: 'tell' }); if (REW.marks.length > 40) REW.marks.shift(); });
     R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
