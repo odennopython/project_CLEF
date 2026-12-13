@@ -1,108 +1,96 @@
-// end.js：高難易度のエンドコンテンツ「嵐の道（仮）」の縦切り（docs/150 §8）。クラシックのスクリプト。stages.js の次、combat.js の前に読む（R.stages.current を差し替えるため）。
-//   入口は開発者モードの時だけ（?dev か、開発者モードの「全ステージを開く」＝localStorage kazekiri.devall）。それ以外では ?end を付けても何もしない（オーナーが遊んで決めるまで一般には出さない）。
-//   1 回の挑戦＝区間 1（S1 の世界・5 戦）→ 授け（3 枚から 1 枚）と分かれ道（2 つの道）→ 区間 2（S2 の世界・5 戦＋主）。区間の間は殻の道（home.js の leaveTo）で次のページへ。
-//   生成：乱数が選ぶのは、既にあるステージの組（stages.js の表）・既にある規則（風の向き・拍・停電の闇）・時刻の状態（表 STATES）だけ。新しい形・絵・光は作らない（docs/150 §2.1）。
-//   変えない物：弾きの窓・一拍の窓・予兆の下限・技の入力。命 ＋1 は使えない。復活の札も縦切りでは出さない（docs/150 §8.6）。音の既定は変えない。
-//   授け（BOONS）：動きか規則が変わる札だけ（数の札は出さない。docs/01 2026-12-13）。効きは combat.js が R.end.mods() を読む（刀の SWm と同じ口の形）。
-//   挑戦の状態は URL に持つ（?end=1&es=seed&el=区間&eb=授け,…&ef=分かれ道）＝同じ URL で同じ挑戦をやり直せる。段（嵐の段・1 本道）と記録は localStorage kazekiri.end.v1。
-//   確かめ用：?endb=all（授けを全部持って始める）・?endleg=1（区間 2 から）・?endpick=0|1|2・?endfork=0|1（札と道を自動で選ぶ。撮影・bot 用）・?endpow=0（刀の威力の頭打ちを外す）
+// end.js：高難易度のエンド「辻風（仮）」の縦切り（docs/150 第 3 版 §16）。クラシックのスクリプト。stages.js の次、combat.js の前に読む（R.stages.current を差し替えるため）。
+//   入口は開発者モードの時だけ（?dev・開発者モードの「全ステージを開く」・操作盤の「辻風を始める」が付ける sessionStorage kz.end.dev・検査の道具の ?manual）。それ以外では ?tsuji を付けても何もしない。
+//   世界は当面、S1 の道を仮の器にする（統括 2026-12-13。辻風の街の部品は AR6 の 0 段の後）。作るのは世界の部品に依らない側：
+//     辻（5 戦ごと）・嵐の型（辻ごとに 1 つ足す。深さの帯の山から seed で引く。3 辻ごとに「谷」＝足さない）・授け（3 枚から 1 枚、その回だけ）・刀の合わせ技・記録（最深の辻・出会った型・合わせ技）・
+//     負けの画面の上の札（最深まであと何辻、負ける前の 2 秒の巻き戻し）。
+//   変えない物：弾きの窓・一拍の窓・予兆の下限・技の入力。命 ＋1 は使わない。復活の札も縦切りでは出さない。音の既定は変えない。新しい画（世界の形）は作らない。
+//   型（TYPES）は既にある規則だけ：風の帯（stages の windDir、docs/93 §4.3）・拍（combat の mod beat）・停電（mod dark）・待ち手（組の人数、composeSets の min）。
+//   授けの効きは combat.js が R.end.mods() を読む（刀の SWm と同じ口の形）。合わせ技は combat.js が R.end.combo(id) で知らせる。
+//   確かめ用：?es=<seed>・?tsujitypes=wind,beat,dark,mob（型の順を決め打ち）・?endb=all（授けを全部持って始める）・?endpick=0|1|2（札を自動で選ぶ）・?endpow=0（刀の威力の頭打ちを外す）・?duel=N（N 戦目から。main.js）
 (() => {
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search), SG = R.stages;
-  const DEV = Q.has('dev') || Q.has('manual') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1' || sessionStorage.getItem('kz.end.dev') === '1'; } catch (e) { return false; } })();   // manual＝検査の道具のページ（tools/harness.js が必ず付ける）。kz.end.dev：開発者モードの操作盤の「嵐の道を始める」が付ける（?dev を付けると盤が開いたままになるため）
-  R.end = { on: false, dev: DEV, mods: () => null };
-  if (!Q.has('end') || !DEV || !SG || !SG.defs) return;
+  const DEV = Q.has('dev') || Q.has('manual') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1' || sessionStorage.getItem('kz.end.dev') === '1'; } catch (e) { return false; } })();
+  R.end = { on: false, dev: DEV, mods: () => null, combo: () => {} };
+  if (!(Q.has('tsuji') || Q.has('end')) || !DEV || !SG || !SG.defs || !SG.defs[1] || SG.n !== 1) return;
 
   // ───────────────────────── 表 ─────────────────────────
-  // 授け（docs/150 §1.3。縦切りの 8 枚と、統括の挙げた 8 枚からの入れ替えの理由は docs/150 §8.3）。vow＝誓い（代償と見返りの取引）
   const BOONS = [
     { id: 'chain', name: '連なり', line: '一拍が続くほど崩しが深い。ふつうの弾きで途切れる' },
     { id: 'kaze', name: '風纏い', line: '速いほど、弾いた後の差が長い。遅いと短い' },
     { id: 'mik', name: '見切り返し', line: '見切った直後の一太刀が、崩し斬りほど深い' },
     { id: 'nidachi', name: '二の太刀', line: '斬りを弾かれても、1 戦に 1 度だけ受け止める' },
     { id: 'tame', name: '居合溜め', line: '居合の構えを 1 秒置くと崩し斬りが深い。居合斬りは使えない' },
-    { id: 'kazami', name: '風見', line: '分かれ道の先の相手が見える' },
+    { id: 'kazami', name: '風見', line: '次の辻で足される嵐の型が、先に見える' },
     { id: 'ichi', name: '一太刀', line: '一度斬られたら倒れる。弾きの崩しが 2 倍', vow: true },
     { id: 'mugaeshi', name: '無返し', line: '弾いた後に反撃できない。弾いた後の差が長い', vow: true },
   ];
   const BY = Object.fromEntries(BOONS.map((b) => [b.id, b]));
-  // 時刻の状態（docs/150 §2.3）：門（tools/end_gate.js）を通った状態だけを ok にする。S1 の宵は門の結果待ち（docs/150 §8.5）
-  const STATES = {
-    s1day: { stage: 1, name: '昼下がり', sky: ['#9cc7e8', '#f3d9b0'], ok: true },
-    s1yoi: { stage: 1, name: '宵', sky: ['#4d5a8c', '#e59a78'], theme: 'yoi', ok: Q.get('ends1yoi') === '1' },
-    s2nishi: { stage: 2, name: '西日', sky: ['#f2a46b', '#c77a8e'], eve: (si) => [0, 0.04, 0.1, 0.18, 0.28, 0.4][Math.min(5, si)], ok: true },
-    s2kata: { stage: 2, name: 'かたわれ時', sky: ['#5a4a7a', '#e08a7a'], eve: (si) => Math.min(1, 0.62 + 0.075 * si), ok: true },
+  // 嵐の型（docs/150 §11.2）：辻で幟の色と鈴の数で告げる。縦切りは帯一の 4 つ（既にある規則だけ）
+  const TYPES = {
+    wind: { name: '風の帯', flag: '#7fc8ff', bells: 1, band: 1, line: '追い風と向かい風が組ごとに入れ替わる' },
+    beat: { name: '拍', flag: '#ffd36a', bells: 2, band: 1, line: '相手が拍子に乗って打つ' },
+    dark: { name: '停電', flag: '#5b4a8a', bells: 3, band: 1, line: '構え合いの間、相手が闇に溶ける' },
+    mob: { name: '待ち手', flag: '#ff8a70', bells: 4, band: 1, line: '組の相手が 1 人増える' },
   };
-  // 世界のギミック（docs/150 §1.2）：既にある規則だけを使う。wind＝風の向きの帯（docs/93 §4.3）、beat＝拍に乗って打つ（docs/92 の拍子木・太鼓）、dark＝停電の闇（S4 の型）
-  const GIM = { wind: { name: '風の帯' }, beat: { name: '拍' }, dark: { name: '停電' } };
+  // 合わせ技（docs/150 §15.2 の 1・2・5）：刀のアビリティの種（swords.js の ab）× 授け
+  const COMBOS = {
+    hakuhyo: { name: '薄氷', ab: 'heal', boon: 'ichi', line: '一拍を 3 回続けると、次の 1 太刀だけ斬られても倒れない' },
+    notou: { name: '納刀', ab: 'ctr', boon: 'mugaeshi', line: '差の中の太刀に、反撃の崩しが乗る' },
+    oikaze: { name: '追い風', ab: 'win', boon: 'kaze', line: '勢いの段 4 の間、向かい風でも差が縮まない' },
+  };
+  const PER = 5, TSUJI = 30;   // 1 区切り＝5 戦、縦切りは 30 辻（150 戦）まで（環と同じ長さ）
 
-  // ───────────────────────── 挑戦の状態（URL）と記録（localStorage） ─────────────────────────
-  const KEY = 'kazekiri.end.v1';
-  const rec = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return o && o.v === 1 ? o : { v: 1, dan: 0, tries: 0, clears: 0, deaths: 0, best: 0 }; })();
+  // ───────────────────────── 記録（localStorage）と、この回の状態 ─────────────────────────
+  const KEY = 'kazekiri.tsuji.v1';
+  const rec = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return o && o.v === 1 ? o : { v: 1, best: 0, tries: 0, seen: {}, combos: {} }; })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* 保存できなくても遊べる */ } };
-  const run = {
-    seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1),
-    leg: Math.max(0, Math.min(1, +(Q.get('el') || Q.get('endleg') || 0) | 0)),
-    boons: (Q.get('endb') === 'all' ? BOONS.map((b) => b.id) : (Q.get('eb') || '').split(',')).filter((k) => BY[k]),
-    fork: Math.max(0, Math.min(1, +(Q.get('ef') || 0) | 0)),
-    dan: Q.has('edan') ? Math.max(0, +Q.get('edan') | 0) : rec.dan,
-  };
+  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], tsuji: 0, types: [] };
+  const BOONS0 = Q.get('endb') === 'all' ? BOONS.map((b) => b.id) : (Q.get('eb') || '').split(',').filter((k) => BY[k]);
+  run.boons = BOONS0.slice();
   const has = (id) => run.boons.includes(id);
-  // 乱数（seed と用途で決まる。同じ URL なら同じ挑戦）
   const rng = (k) => { let a = (run.seed * 2654435761 + k * 40503) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 
-  // 分かれ道の 2 つの道（区間 2 の中身）。区間 1 の間に決まる（seed から）＝風見で前もって見られる
-  const forks = () => { const r = rng(7), gA = pick(r, [['wind', 'beat'], ['beat'], ['wind']]), gB = pick(r, [['dark', 'wind'], ['dark']]);
-    return [{ state: 's2nishi', gim: gA }, { state: 's2kata', gim: gB }]; };
-  const leg0Gim = () => { const r = rng(3); const g = [pick(r, ['wind', 'beat'])]; if (run.dan >= 1) g.push(g[0] === 'wind' ? 'beat' : 'wind'); return g; };   // 嵐の段 1 以上：区間 1 のギミックが 2 つ（docs/150 §8.4）
+  // ───────────────────────── 嵐の型の引き（1 本道：辻ごとに 1 つ。3 辻ごとに谷） ─────────────────────────
+  //   辻 k（1 始まり）で足す型：TYPE_AT[k]（null＝谷）。同じ型も重ねて引ける（重なると強まる：風の帯は全部の組、拍・停電は数が増える、待ち手は 3 人まで）
+  const TYPE_AT = (() => { const r = rng(5), forced = (Q.get('tsujitypes') || '').split(',').filter((k) => TYPES[k]), out = [null];
+    let fi = 0; for (let k = 1; k <= TSUJI; k++) { if (k % 3 === 0 && !forced.length) { out.push(null); continue; }   // 谷（Tetris Effect の緩急、docs/150 §16）
+      out.push(fi < forced.length ? forced[fi++] : pick(r, Object.keys(TYPES).filter((t) => TYPES[t].band <= 1 + Math.floor(k / 5)))); } return out; })();
+  const typesUpTo = (k) => TYPE_AT.slice(1, k + 1).filter(Boolean);   // 辻 k を越えた後に乗っている型
 
-  // ───────────────────────── 区間の組み立て ─────────────────────────
-  const clone = (f) => Object.assign({}, f, { ov: Object.assign({}, f.ov || {}) });
-  // 区間 1（S1 の表）・区間 2（S2 の表）の、組の番号の候補（順に軽い → 重い。1 番目は 1 人）
-  const POOLS = { 1: [[1, 2, 3], [3, 7], [4, 6, 8], [2, 7], [9]], 2: [[0, 1], [2, 4], [6, 7], [8], [9]] };
-  function buildLeg(n, gim, state) {
-    const src = SG.defs[n]; if (!src) return null;
-    const r = rng(11 + n), used = [], sets = [], q = [], windDir = [];
-    const beatOf = (() => { for (const st of src.sets) for (const f of st.foes) if (f.mod && f.mod.type === 'beat') return f.mod; const m = src.boss && (src.boss.mod && src.boss.mod.type === 'beat' ? src.boss.mod : src.boss.mod2 && src.boss.mod2.type === 'beat' ? src.boss.mod2 : null); return m; })();
-    POOLS[n].forEach((pool, k) => { const cand = pool.filter((i) => i < src.sets.length && !used.includes(i)); const si = cand.length ? pick(r, cand) : pool[0]; used.push(si);
-      const st = Object.assign({}, src.sets[si], { foes: src.sets[si].foes.map(clone) }); if (k === 0) st.foes.length = 1;   // 最初の出会いは 1 人（docs/150 §3）
-      sets.push(st); q.push(src.q && src.q[si] ? src.q[si].slice() : ['']); windDir.push(src.windDir ? src.windDir[si] || 0 : 0); });
-    // 風の帯：向きを区間ごとに入れ替える（+1 追い風・−1 向かい風。幟・暖簾の向きで見える＝docs/93 §4.3 の法則のまま）
-    if (gim.includes('wind')) { const s0 = r() < 0.5 ? 1 : -1; for (let k = 1; k < sets.length; k++) windDir[k] = (k % 2 ? s0 : -s0); }
-    // 拍：型の無い定速会の 1 人の組（2 つまで）に、ステージの表にある拍の型を写す（拍子木・太鼓の音は既にある）
-    if (gim.includes('beat') && beatOf) { let c = 0; for (let k = 1; k < sets.length && c < 2; k++) { const f = sets[k].foes[0]; if (sets[k].foes.length === 1 && f.b === 'teiso' && !f.mod) { f.mod = Object.assign({}, beatOf, { phase: undefined }); c++; } } }
-    // 停電：番の相手が構え合いの間だけ闇に溶ける（予兆の間と打ちの後は見える。present.js の darkHide）。2 人の組の 1 人目に
-    if (gim.includes('dark')) { let c = 0; for (let k = 1; k < sets.length && c < 2; k++) { const f = sets[k].foes[0]; if (!f.mod) { f.mod = { type: 'dark', lead: 0.62 }; c++; } } }
-    const last = n === 2;
-    const def = { n, id: 'end', title: '嵐の道', end: true, endLeg: run.leg, endState: state, endGim: gim,
-      wind: n === 1 ? { start: 0, perSet: 0.12, boss: 0.6 } : { start: 0.5, perSet: 0.08, boss: 1 }, windDir: last ? windDir.concat([src.windDir ? src.windDir[src.sets.length] || 0 : 0]) : windDir, q: last ? q.concat([(src.q && src.q[src.sets.length]) || ['']]) : q, restart: [0], sets: last ? sets : sets.slice(0, 4), boss: last ? clone(src.boss) : sets[4].foes[0], bossRest: src.bossRest || 4 };
-    if (!last) def.boss = clone(sets[4].foes[0]);   // 区間 1：5 戦目（一番重い 1 人）を最後の枠へ（combat は最後の枠を主として数える。主の曲・寄りの画になる）
-    return def;
+  // ───────────────────────── 区切りの組み立て（S1 の表から。世界は S1 のまま） ─────────────────────────
+  const src = SG.defs[1], clone = (f) => Object.assign({}, f, { ov: Object.assign({}, f.ov || {}) });
+  const POOL = [[1, 2, 3], [3, 7, 8], [4, 6, 8], [2, 7], [9]];   // 区切りの 5 戦の候補（軽い → 重い。5 戦目は右腕）
+  const beatOf = (() => { const b = src.boss; return b && b.mod && b.mod.type === 'beat' ? b.mod : null; })();
+  function buildDef() {
+    const sets = [], q = [], windDir = [];
+    for (let k = 0; k < TSUJI; k++) {   // 区切り k（辻 k から辻 k+1 まで。k＝0 は最初の辻の前）
+      const r = rng(100 + k), used = [], ty = typesUpTo(k), cnt = (t) => ty.filter((x) => x === t).length;
+      POOL.forEach((pool, j) => { const cand = pool.filter((i) => !used.includes(i) && i < src.sets.length), si = cand.length ? pick(r, cand) : pool[0]; used.push(si);
+        const boss = j === PER - 1 && k % 5 === 4;   // 5 辻ごとの「関」＝番太（S1 の主）
+        const st = boss ? { foes: [clone(src.boss)] } : Object.assign({}, src.sets[si], { foes: src.sets[si].foes.map(clone) });
+        if (k === 0 && j === 0) st.foes.length = 1;
+        let wd = src.windDir ? src.windDir[si] || 0 : 0;
+        if (cnt('wind')) wd = ((j + k) % 2 ? 1 : -1) * Math.min(1, 0.6 + 0.2 * cnt('wind'));   // 風の帯：組ごとに追い風と向かい風
+        if (cnt('beat') && beatOf && j > 0 && j <= cnt('beat') * 2) { const f = st.foes[0]; if (f.b === 'teiso' && !f.mod && !boss) f.mod = Object.assign({}, beatOf, { phase: undefined }); }
+        if (cnt('dark') && j > 0 && (j % 2 === 1 || cnt('dark') > 1)) { const f = st.foes[0]; if (!f.mod && !boss) f.mod = { type: 'dark', lead: 0.62 }; }
+        if (cnt('mob') && !boss) st.min = Math.min(3, 1 + cnt('mob'));
+        sets.push(st); q.push(src.q && src.q[si] ? src.q[si].slice() : ['']); windDir.push(wd); });
+    }
+    const last = sets.pop(); q.pop(); windDir.pop();
+    return { n: 1, id: 'tsuji', title: '辻風', tsuji: true, end: true, wind: { start: 0.2, perSet: 0.006, boss: 1 }, windDir: windDir.concat([0]), q: q.concat([['']]), restart: [0], sets, boss: last.foes[0], bossRest: 4 };
   }
+  const def = buildDef();
+  // composeSets（combat.js）は st.min を読む。待ち手の型の組は 2〜3 人になる（囲みの人数の決まりのまま）
 
-  const fk = forks(), leg0 = { stage: 1, state: 's1day', gim: leg0Gim() };
-  const cur = run.leg === 0 ? leg0 : { stage: 2, state: fk[run.fork].state, gim: fk[run.fork].gim };
-  { const ov = Q.get('endstate'); if (ov && STATES[ov] && STATES[ov].stage === cur.stage) cur.state = ov; }   // 画の門（tools/end_gate.js）が状態を決め打ちで撮る
-  const st = STATES[cur.state];
-  if (SG.n !== cur.stage) { console.warn('[end] ?stage と区間の世界が合わない', SG.n, cur.stage); return; }
-  let def = buildLeg(cur.stage, cur.gim, cur.state);
-  if (!def) return;
-
-  R.end = { on: true, dev: DEV, run, rec, BOONS, STATES, GIM, def, forks: fk, cur,
-    mods: () => MODS,
-    eve: st.eve || null, theme: st.theme || null,
-    has };
-  const MODS = { chain: has('chain'), kaze: has('kaze'), mik: has('mik'), nidachi: has('nidachi'), tame: has('tame'), kazami: has('kazami'), ichi: has('ichi'), mugaeshi: has('mugaeshi'),
-    powCap: Q.get('endpow') === '0' ? 9 : 1.3 };   // 刀の威力はエンドの中では ×1.3 で頭打ち（docs/150 §4.4）
-
-  // stages.js の口を差し替える（環と同じ考え：世界は ?stage のまま、敵と規則だけをエンドにする）
-  SG.current = def; SG.end = true; SG.ring = false;
-  SG.skills = () => ({ mawari: true, kazenori: true, kuzushi: true, iaigiri: !has('tame') });   // エンドは全ステージの後＝技は全部（居合溜めは居合斬りを捨てる）
-  SG.toTeach = () => ({}); SG.basicTaught = () => true; SG.taught = () => {};
-  SG.noteTry = () => { if (run.leg === 0) { rec.tries++; save(); } };
-  SG.noteReach = () => {}; SG.noteDeath = () => { rec.deaths++; save(); };
-  SG.noteClear = () => { if (run.leg === 1) { rec.clears++; rec.dan = Math.max(rec.dan, run.dan + 1); rec.best = Math.max(rec.best, run.dan + 1); save(); } return null; };   // 嵐の段は 1 本道：通すと次の挑戦から自動で 1 つ上がる（選ぶ画面は無い）
+  // ───────────────────────── 授けの効き（combat.js が読む） ─────────────────────────
+  const swAb = () => { try { const m = R.swords && R.swords.mods && R.swords.mods(); return m && Q.get('sword') !== 'off' ? m.ab : ''; } catch (e) { return ''; } };
+  let MODS = null;
+  const remod = () => { const ab = swAb(); MODS = { chain: has('chain'), kaze: has('kaze'), mik: has('mik'), nidachi: has('nidachi'), tame: has('tame'), kazami: has('kazami'), ichi: has('ichi'), mugaeshi: has('mugaeshi'),
+    hakuhyo: has('ichi') && ab === 'heal', notou: has('mugaeshi') && ab === 'ctr', oikaze: has('kaze') && ab === 'win',
+    powCap: Q.get('endpow') === '0' ? 9 : 1.3 }; };   // 刀の威力は辻風の中では ×1.3 で頭打ち（docs/150 §15）
+  remod();
 
   // ───────────────────────── 行き先 ─────────────────────────
   const urlFor = (o) => { const p = new URLSearchParams(); p.set('stage', String(o.stage)); p.set('end', '1'); p.set('es', String(run.seed)); p.set('el', String(o.leg));
@@ -146,7 +134,7 @@
   R.end.pict = (id, size) => pict(DRAW[id], size || 96);
   R.end.gpict = (id, size) => pict(GDRAW[id], size || 64, 64);
 
-  // ───────────────────────── 画面（授け → 分かれ道）─────────────────────────
+  // ───────────────────────── 画面の型 ─────────────────────────
   const MIN = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif";
   const css = `
   .kz-end{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 28px);
@@ -177,49 +165,110 @@
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const tap = (el, f) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(); });
   const sfx = (n) => { try { if (R.audio && R.audio.sfx) R.audio.sfx(n, {}); } catch (e) { /* 無音でも */ } };
+  GDRAW.mob = (g, t) => { for (let i = 0; i < 3; i++) { const a = i === 2 ? 0.35 + 0.35 * Math.sin(t * 3) : 0.9; g.fillStyle = `rgba(255,255,255,${a})`; const x = 14 + i * 18; g.beginPath(); g.arc(x, 20, 5, 0, Math.PI * 2); g.fill(); g.fillRect(x - 6, 28, 12, 20); } };
 
-  // 授けの 3 枚：1 枚は必ず誓い。持っている札は出さない
-  function offer() { const r = rng(21 + run.leg), pool = BOONS.filter((b) => !has(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
+  // 嵐の型の印：幟（色と、型ごとの紋）と鈴の数。辻の札と、遊びの中の左上に出す
+  const flagPict = (id, size) => pict((g, t) => { const T = TYPES[id], w = Math.sin(t * 4) * 3; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.moveTo(26, 88); g.lineTo(26, 10); g.stroke();
+    g.fillStyle = T.flag; g.beginPath(); g.moveTo(26, 12); g.quadraticCurveTo(48, 16 + w, 72, 14 + w); g.lineTo(72, 56 + w); g.quadraticCurveTo(48, 58 + w, 26, 54); g.fill();
+    g.save(); g.translate(49, 35 + w * 0.6); g.scale(0.55, 0.55); g.translate(-32, -32); GDRAW[id](g, t); g.restore();
+    for (let i = 0; i < T.bells; i++) { const sw = Math.sin(t * 5 + i) * 2; g.fillStyle = '#ffd36a'; g.beginPath(); g.arc(40 + i * 11 + sw, 74, 4, 0, Math.PI * 2); g.fill(); } }, size || 96, 96);
+
+  R.end = Object.assign(R.end, { on: true, dev: DEV, run, rec, BOONS, TYPES, COMBOS, TYPE_AT, def, has, mods: () => MODS, PER });
+  // stages.js の口を差し替える（環と同じ考え：世界は ?stage=1 のまま、敵と規則だけを辻風にする。環の記録は触らない）
+  SG.current = def; SG.end = true; SG.ring = false;
+  SG.skills = () => ({ mawari: true, kazenori: true, kuzushi: true, iaigiri: !has('tame') });   // 辻風は全ステージの後＝技は全部（居合溜めは居合斬りを捨てる）
+  SG.toTeach = () => ({}); SG.basicTaught = () => true; SG.taught = () => {};
+  SG.noteTry = () => { rec.tries++; save(); }; SG.noteReach = () => {}; SG.noteDeath = () => {}; SG.noteClear = () => null;
+  SG.endRetry = null;
+
+  // ───────────────────────── 画面の部品 ─────────────────────────
+  const css2 = `
+  .kz-end .tj{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px}
+  .kz-end .tj .no{font-size:15px;letter-spacing:.3em;opacity:.85}.kz-end .tj .no b{font-size:40px;font-weight:600;letter-spacing:.05em;margin:0 6px}
+  .kz-end .tj .ty{display:flex;align-items:center;gap:10px}.kz-end .tj .ty .nm{font-size:18px}.kz-end .tj .ty .ln{font-size:12px;opacity:.8;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
+  .kz-end .tj .best{font-size:12px;opacity:.75;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
+  .kz-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px;background:rgba(14,18,34,.72);border:1px solid rgba(255,211,106,.8);color:#fff;font-family:${MIN};opacity:0;transition:opacity .3s;pointer-events:none}
+  .kz-toast.in{opacity:1}.kz-toast b{font-size:18px;font-weight:600}.kz-toast small{display:block;font-size:11px;opacity:.85;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
+  .kz-lose{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 16px);z-index:120;display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:14px;background:rgba(10,12,24,.72);color:#fff;font-family:${MIN};pointer-events:none;opacity:0;transition:opacity .5s}
+  .kz-lose.in{opacity:1}.kz-lose canvas{border-radius:8px;flex:0 0 auto}
+  .kz-lose .tx{display:flex;flex-direction:column;gap:4px}.kz-lose .tx .a{font-size:14px;opacity:.85}.kz-lose .tx .a b{font-size:30px;font-weight:600;margin:0 4px}
+  .kz-lose .tx .s{font-size:12px;opacity:.8;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif;line-height:1.5}`;
+  const style2 = () => { style(); if (document.getElementById('kz-end-css2')) return; const s = document.createElement('style'); s.id = 'kz-end-css2'; s.textContent = css2; document.head.appendChild(s); };
+
+  // 授けの 3 枚：1 枚は必ず誓い。持っている札は出さない。まだ出していない合わせ技に掛かる札は縁を光らせる（発見の引き）
+  function offer(k) { const r = rng(21 + k), pool = BOONS.filter((b) => !has(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
     if (vows.length) out.push(pick(r, vows)); while (out.length < 3 && rest.length) { const b = pick(r, rest); rest.splice(rest.indexOf(b), 1); out.push(b); }
     return out.sort(() => r() - 0.5); }
+  const comboFor = (id) => { const ab = swAb(); return Object.keys(COMBOS).find((c) => COMBOS[c].boon === id && COMBOS[c].ab === ab) || null; };
 
-  function showOffer(done) {
-    style(); const L = $('div', 'kz-end'); const hd = $('div', 'hd', '<span>授けを 1 つ</span>'); L.appendChild(hd);
-    const cards = offer(); let chosen = false;
-    cards.forEach((b, i) => { const c = $('div', 'card' + (b.vow ? ' vow' : '')); c.appendChild(pict(DRAW[b.id], 84, 96, i * 0.4)); const tx = $('div', '', `<h3>${b.vow ? '<span class="v">誓い</span>' : ''}${b.name}</h3><p>${b.line}</p>`); c.appendChild(tx); c.style.transitionDelay = (0.08 * i) + 's';
+  // 辻の札：辻の数（最深との比べ）・足された嵐の型（初めての型だけ名前と 1 行）・授けの 3 枚
+  function showTsuji(k, done) {
+    style2(); const L = $('div', 'kz-end'); const ty = TYPE_AT[k], first = ty && !rec.seen[ty];
+    const top = $('div', 'tj', `<div class="no">辻<b class="num">${k}</b></div>`);
+    if (ty) { const row = $('div', 'ty'); row.appendChild(flagPict(ty, 64)); row.appendChild($('div', '', `<div class="nm">${first ? TYPES[ty].name : ''}</div><div class="ln">${first ? TYPES[ty].line : ''}</div>`)); top.appendChild(row); }
+    else top.appendChild($('div', 'best', '風が凪ぐ（この辻では型が増えない）'));
+    if (has('kazami') && TYPE_AT[k + 1]) { const row = $('div', 'ty'); row.style.opacity = '.7'; const c = flagPict(TYPE_AT[k + 1], 40); row.appendChild(c); row.appendChild($('div', 'ln', '次の辻')); top.appendChild(row); }
+    top.appendChild($('div', 'best', rec.best ? (k > rec.best ? '最深を越えた' : `最深 辻 ${rec.best}`) : ''));
+    L.appendChild(top); L.appendChild($('div', 'hd', '<span>授けを 1 つ</span>'));
+    const cards = offer(k); let chosen = false;
+    cards.forEach((b, i) => { const cb = comboFor(b.id), c = $('div', 'card' + (b.vow ? ' vow' : '')); if (cb && !rec.combos[cb]) c.style.boxShadow = '0 0 0 2px rgba(255,211,106,.85), 0 0 18px rgba(255,211,106,.45)';
+      c.appendChild(pict(DRAW[b.id], 76, 96, i * 0.4)); c.appendChild($('div', '', `<h3>${b.vow ? '<span class="v">誓い</span>' : ''}${b.name}</h3><p>${b.line}</p>`)); c.style.transitionDelay = (0.08 * i) + 's';
       tap(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); done(b.id); }, 380); }); L.appendChild(c); });
     const sk = $('button', 'skip', '取らない'); tap(sk, () => { if (chosen) return; chosen = true; sfx('ui_back'); L.remove(); done(null); }); L.appendChild(sk);
     document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
-    R.end.ui = { kind: 'offer', cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.card')[i]; if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
-    const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui.pick(+ap | 0), 1400);
+    R.end.ui = { kind: 'tsuji', k, cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.card')[i]; if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
+    if (ty && first) { rec.seen[ty] = k; save(); }
+    const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui && R.end.ui.k === k && R.end.ui.pick(+ap | 0), 1400);
   }
-  function foeGlyphs(gIdx) { const f = fk[gIdx], d = buildLeg(2, f.gim, f.state); if (!d) return ''; return d.sets.map((s) => s.foes.map((x) => `<i class="${x.b === 'neko' ? 'n' : x.b === 'odachi' ? 'o' : ''}"></i>`).join('')).join('<span style="width:6px"></span>') + '<i class="o" style="transform:scale(1.4);margin-left:6px"></i>'; }
-  function showFork(boons, done) {
-    style(); const L = $('div', 'kz-end'); L.appendChild($('div', 'hd', '<span>道を選ぶ</span>')); const roads = $('div', 'roads'); let chosen = false;
-    fk.forEach((f, i) => { const s = STATES[f.state], rd = $('div', 'road'); rd.style.transitionDelay = (0.1 * i) + 's';
-      const sky = $('div', 'sky', `<b>${s.name}</b>`); sky.style.background = `linear-gradient(180deg,${s.sky[0]},${s.sky[1]})`; rd.appendChild(sky);
-      const gm = $('div', 'gm'); f.gim.forEach((g) => gm.appendChild(pict(GDRAW[g], 56, 64, i))); rd.appendChild(gm);
-      rd.appendChild($('div', 'foes', boons.includes('kazami') ? foeGlyphs(i) : '<span class="q">・・・</span>'));
-      tap(rd, () => { if (chosen) return; chosen = true; rd.style.borderColor = '#fff'; sfx('ui_ok'); setTimeout(() => { done(i); }, 380); }); roads.appendChild(rd); });
-    L.appendChild(roads); document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
-    R.end.ui = { kind: 'fork', pick: (i) => { const c = L.querySelectorAll('.road')[i]; if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
-    const ap = Q.get('endfork'); if (ap != null) setTimeout(() => R.end.ui.pick(+ap | 0), 1400);
-  }
-  // 確かめ用：授け 8 枚を札の形で全部並べる（tools/end_cards.js が撮る。遊びからは呼ばない）
-  R.end.showAll = () => { style(); const L = $('div', 'kz-end in'); L.style.gap = '8px'; L.style.justifyContent = 'flex-start'; L.appendChild($('div', 'hd', '<span>授け（縦切りの 8 枚）</span>'));
-    BOONS.forEach((b, i) => { const c = $('div', 'card' + (b.vow ? ' vow' : '')); c.appendChild(pict(DRAW[b.id], 64, 96, 0)); c.appendChild($('div', '', `<h3>${b.vow ? '<span class="v">誓い</span>' : ''}${b.name}</h3><p>${b.line}</p>`)); L.appendChild(c); });
-    document.body.appendChild(L); return L; };
-  // 遊びの中：持っている授けの印（小さく、左上。頭上のバーと重ならない所）。HUD の決まり（docs/01 2026-12-08）
-  function hud() { if (!run.boons.length) return; style(); const H = $('div', 'kz-endhud'); run.boons.forEach((id, i) => H.appendChild(pict(DRAW[id], 30, 96, i * 0.3))); document.body.appendChild(H); R.end.hudEl = H; }
+  // 遊びの中：左上に、乗っている嵐の型の幟（小）と持っている授けの印。HUD の決まり（docs/01 2026-12-08）
+  let HUD = null;
+  function hud() { if (HUD) HUD.remove(); style2(); HUD = $('div', 'kz-endhud'); run.types.forEach((t, i) => HUD.appendChild(flagPict(t, 30))); if (run.types.length && run.boons.length) HUD.appendChild($('span', '', '')).style.width = '6px';
+    run.boons.forEach((id, i) => HUD.appendChild(pict(DRAW[id], 30, 96, i * 0.3))); document.body.appendChild(HUD); }
+  // 合わせ技の知らせ（初めての時は図鑑に残す）
+  const shown = {};
+  R.end.combo = (id) => { if (shown[id] || !COMBOS[id]) return; shown[id] = true; const fresh = !rec.combos[id]; rec.combos[id] = rec.combos[id] || run.tsuji || 1; save(); style2();
+    const T = $('div', 'kz-toast'); T.appendChild(pict(DRAW[COMBOS[id].boon], 40, 96)); T.appendChild($('div', '', `<b>${fresh ? '合わせ技　' : ''}${COMBOS[id].name}</b><small>${COMBOS[id].line}</small>`)); document.body.appendChild(T);
+    requestAnimationFrame(() => T.classList.add('in')); setTimeout(() => { T.classList.remove('in'); setTimeout(() => T.remove(), 400); }, 2600); sfx('ui_ok'); };
 
-  // 区間の終わり：とどめの画を見せてから札を出し、選んだら次の区間のページへ
-  if (R.bus) R.bus.on('stage:clear', () => {
-    if (run.leg === 0) { R.end.clearAt = Date.now();
-      setTimeout(() => { if (R.end.hudEl) R.end.hudEl.remove(); showOffer((id) => { const boons = id ? run.boons.concat([id]) : run.boons.slice(); showFork(boons, (fi) => go(urlFor({ stage: 2, leg: 1, boons, fork: fi }))); }); }, 2600);
-      SG.advance = () => {}; }   // 結果の画面の「次へ」は使わない（札が上に出る）
-    else SG.advance = () => { const H = R.home; if (H && H.leaveTo && H.homeUrl) H.leaveTo(H.homeUrl(), null); else if (R.combat) R.combat.toTitle(); };
-  });
-  const boot = () => { hud(); if (st.theme && R.combat && R.combat.CFG) R.combat.CFG.rounds.forEach((rd) => { rd.theme = st.theme; }); };
+  // ───────────────────────── 負ける前の 2 秒（巻き戻しの絵） ─────────────────────────
+  //   描いた直後（main.js の R.afterDraw）に、遊びの 0.1 秒ごとに小さな絵（150×324）を写して 20 枚を回して持つ（約 3.9MB）。予兆の始まりと斬られた時刻も持つ
+  const REW = { n: 20, w: 150, h: 324, buf: [], last: -9, marks: [] };
+  const simT = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S ? S.rt : 0; };
+  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.last < 0.1) return; REW.last = t;
+    let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
+    try { c.getContext('2d').drawImage(cv, 0, 0, REW.w, REW.h); } catch (e) { return; } REW.buf.push({ c, t }); };
+  if (R.bus) { R.bus.on('enemy:tell', (d) => { REW.marks.push({ t: simT(), k: 'tell', big: !!(d && (d.big || d.held)) }); if (REW.marks.length > 40) REW.marks.shift(); });
+    R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
+  function showLose() {
+    style2(); const reached = run.tsuji, best = Math.max(rec.best, reached), L = $('div', 'kz-lose');
+    const cv = document.createElement('canvas'); cv.width = REW.w; cv.height = REW.h; cv.style.width = '120px'; cv.style.height = '259px'; L.appendChild(cv);
+    const left = rec.best > reached ? rec.best - reached : 0;
+    L.appendChild($('div', 'tx', `<div class="a">${left ? `最深まで あと<b class="num">${left}</b>辻` : `最深<b class="num">${best}</b>辻`}</div><div class="s">届いた辻 ${reached}<br>嵐の型 ${run.types.length}・授け ${run.boons.length}<br>負ける前の 2 秒（黄の輪＝予兆の始まり、赤＝斬られた）</div>`));
+    document.body.appendChild(L); requestAnimationFrame(() => L.classList.add('in'));
+    const fr = REW.buf.slice(), t0 = fr.length ? fr[0].t : 0, t1 = fr.length ? fr[fr.length - 1].t : 0, g = cv.getContext('2d'); let i = 0;
+    const tells = REW.marks.filter((m) => m.t >= t0 - 0.05 && m.t <= t1 + 0.1);
+    const step = () => { if (!L.isConnected || !fr.length) return; const f = fr[i % fr.length]; g.drawImage(f.c, 0, 0);
+      for (const m of tells) if (Math.abs(m.t - f.t) < 0.35) { const a = 1 - Math.abs(m.t - f.t) / 0.35; g.strokeStyle = m.k === 'hit' ? `rgba(255,90,80,${a})` : `rgba(255,211,106,${a})`; g.lineWidth = 4; g.beginPath(); g.arc(REW.w / 2, REW.h * 0.42, 34 + (1 - a) * 18, 0, Math.PI * 2); g.stroke(); }
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, REW.h - 14, REW.w, 14); g.fillStyle = '#fff'; g.fillRect(0, REW.h - 14, REW.w * ((i % fr.length) + 1) / fr.length, 3);
+      i++; setTimeout(step, (i % fr.length) === 0 ? 900 : 200); };   // 半分の速さ（0.1 秒の絵を 0.2 秒ずつ）で繰り返す
+    step(); R.end.loseEl = L; return L; }
+
+  // ───────────────────────── 流れ ─────────────────────────
+  const setTsuji = (k) => { run.tsuji = k; run.types = typesUpTo(k); hud(); };
+  if (R.bus) {
+    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor((d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(0); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if ((n + 1) % PER !== 0) return; const k = (n + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
+      const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
+      setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
+    R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; setTimeout(showLose, 900); });
+  }
+  const boot = () => { setTsuji(0); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  console.info('[end] 区間', run.leg + 1, '世界', cur.stage, '状態', cur.state, 'ギミック', cur.gim.join('+'), '授け', run.boons.join(',') || '無し', 'seed', run.seed, '段', run.dan);
+  R.end.showAll = () => { style2(); const L = $('div', 'kz-end in'); L.style.gap = '8px'; L.style.justifyContent = 'flex-start'; L.appendChild($('div', 'hd', '<span>授け（縦切りの 8 枚）</span>'));
+    BOONS.forEach((b) => { const c = $('div', 'card' + (b.vow ? ' vow' : '')); c.appendChild(pict(DRAW[b.id], 64, 96, 0)); c.appendChild($('div', '', `<h3>${b.vow ? '<span class="v">誓い</span>' : ''}${b.name}</h3><p>${b.line}</p>`)); L.appendChild(c); });
+    document.body.appendChild(L); return L; };
+  R.end.showTypes = () => { style2(); const L = $('div', 'kz-end in'); L.style.justifyContent = 'flex-start'; L.appendChild($('div', 'hd', '<span>嵐の型（縦切りの 4 つ）</span>'));
+    Object.keys(TYPES).forEach((id) => { const c = $('div', 'card'); c.appendChild(flagPict(id, 72)); c.appendChild($('div', '', `<h3>${TYPES[id].name}</h3><p>${TYPES[id].line}</p>`)); L.appendChild(c); }); document.body.appendChild(L); return L; };
+  R.end.showTsuji = showTsuji; R.end.showLose = showLose;
+  console.info('[tsuji] seed', run.seed, '型の並び', TYPE_AT.slice(1, 13).map((t) => t || '谷').join(','), '授け', run.boons.join(',') || '無し', '最深', rec.best);
 })();

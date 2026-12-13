@@ -37,6 +37,14 @@
 1. **名前**：推し「辻風」、控え 2 つ（§2）。
 2. ~~難しさの「1 本道」の読み方~~：統括が「辻を越えるたびに規則が 1 つ増える」で決めた（2026-12-13）。
 
+### 0.2 辻風の柱（外部の調査から、統括の注記 2026-12-13）
+
+1. **面白い案より分かりやすさ**（Into the Breach）：型は辻で告げ、ギミックは部品から読める。読めない型は入れない。
+2. **打たれた理由が分かる**（Furi）：負けたら、読み逃した予兆を見せる（負ける前の 2 秒の巻き戻し）。
+3. **緩急**（Tetris Effect）：3 辻ごとに型を足さない「谷」を置く。
+
+出典は §17。
+
 ---
 
 ## 1. 世界の筋
@@ -278,6 +286,7 @@
 
 ### 11.2 段の上がり方そのものを面白くする（1 本道・自分では選べない、の中で）
 
+- **谷**：3 辻ごとに型を足さない辻を置く（§0.2 の 3、Tetris Effect）。関の後の辻も谷にする［案］。
 - **辻ごとに「嵐の型」を 1 つ引く**。どの型が来るかは毎回違う（深さの帯ごとの山から seed で引く）。上がり方の道筋が毎回違う＝1 本道でも同じ登りにならない。
 - **型は辻で景色として告げる**：辻の広場の幟の色と紋、祠の鈴の数、風の音（例：赤い幟＝相手が誓いを持つ、鈴 2 つ＝輪唱）。言葉の札ではなく、世界の徴で読む（柱 1）。初めての型だけ、徴の横に名前を 1 行出す。
 - **型は重なる**：辻 6 には 6 つの型が乗っている。組み合わせで新しい問いになる（柱 2）。
@@ -322,7 +331,7 @@
 
 ## 14. 中毒性：遊びそのものの手触りで最大にする
 
-統括の決め（2026-12-13）：「中毒性はゲームそのものの手触りで最大にする。ここは遠慮なく強く」。外部の調査（Hades・Slay the Spire・SEKIRO・Hollow Knight・Balatro・自己決定理論・フロー理論）は統括が走らせており、届き次第この節に出典を足す。下は今の時点の設計。
+統括の決め（2026-12-13）：「中毒性はゲームそのものの手触りで最大にする。ここは遠慮なく強く」。外部の調査の出典と、それぞれをどう使ったかは §17（自己決定理論・フロー・ニアミス・変動比率・目標勾配・ダークパターン）。
 
 ### 14.1 1 回を短く、区切りを多く
 
@@ -417,6 +426,81 @@
 2. **確率の表示**：App Store 審査ガイドライン 3.1.1 の原文「Apps offering "loot boxes" or other mechanisms that provide randomized virtual items for purchase must disclose the odds of receiving each type of item to customers prior to purchase.」［docs/120・docs/144 で本文を読んだと記録：https://developer.apple.com/app-store/review/guidelines/#in-app-purchase 。この作業の環境からは開けず、再確認は未］。鍛冶場の率の表示（docs/119 §8）はそのまま。辻風から鍛冶場へ行く時も、率の表を経てから打つ。辻風の授けは買えない（ランダムだが購入の物ではない）。
 3. **負けた直後に課金を促す画面は出さない**：負けの画面に玉鋼の購入・鍛冶への誘いを置かない。復活の札を持っていれば「復活する」を出す今の作り（docs/134）は残すが、札の購入はそこから出さない［案。今の負けの画面に購入の口が無いことは home.js の負けの流れで確かめた］。
 4. **時間で溜まる行動力（スタミナ）で遊びを縛らない**：辻風は何回でも遊べる（docs/110 S-14・docs/120 §0 の守る枠）。
+
+---
+
+## 17. 外部の調査（統括の調べ役、2026-12-13）
+
+調べ役の断り：wiki 系の頁は本文を取れず、検索の要約に頼った所がある。**この節の出典は、ED がこの環境で本文を読み直した物ではない**（この環境は外のサイトを開けない。付録 §5）。［未確認］は調べ役が確かめられなかった物。
+
+### 17.1 数でない難度（16 作）
+
+| 作品 | 要点 | 辻風での使い方 | 出典 |
+|---|---|---|---|
+| Hades 懲罰の契約 | 条件を組み合わせて Heat を上げる。ボスの戦い方が変わる、装甲の敵に特性、制限時間、選択肢が 1 つ減る。数の条件（与ダメ +20%）もある。原典は Slay the Spire の Ascension と開発者が述べた | 嵐の型（§11.2）。数の条件は採らない。制限時間は採らない（急かさない） | https://www.tomsguide.com/features/hades-exclusive-interview-supergiant ／ https://www.rpgsite.net/feature/10287-hades-pact-of-punishment-heat-modifiers-and-how-to-maximize-your-rewards |
+| Slay the Spire Ascension | 20 段で累積。A17〜19 で敵の行動が強化、A20 でボスが 2 体。段ごとの統計で調整 | 型の累積・帯三の「二人の主」・bot の通しの率で型を合わせる（§5.3） | https://glasp.co/youtube/7rqfbvnO_H0 |
+| Dead Cells Boss Cells | 段ごとに敵の種類・瘴気・回復の制限が変わる。段の間の跳ね上がりが不評で曲線をならした | 型の山の強さは帯の中でならす。帯の境（関）で跳ね上げすぎない | https://www.destructoid.com/dead-cells-has-a-new-difficulty-curve-and-more-mutations-to-play-around-with/ |
+| SEKIRO 不殺の誓い・鬼仏の鐘 | 弾いても削りを受け、弾きの価値が変わる。判定の窓はそのまま | 「窓は変えず、弾きの価値を変える」は授けの誓いと同じ考え（一太刀・無返し） | https://sekiroshadowsdietwice.wiki.fextralife.com/Kuro's+Charm ／ https://www.gamespot.com/articles/sekiro-bell-demon-how-to-activate-hard-mode/1100-6465860/ |
+| Hollow Knight パンテオン | ボスの連戦。縛りを任意に重ねると扉の印が光る | 関（5 辻ごとの主）。縛りの印＝称号と刀の刃の色（§13） | https://hollowknight.wiki.fextralife.com/Pantheon+of+Hallownest |
+| Celeste B/C 面 | 覚えた場所を別の問いで作り直す | 部品は同じでも、乗った型で問いが変わる（§4.2・§11.2）［出典 URL なし］ | — |
+| Spelunky のデイリー | 全員が同じ種で 1 日 1 回。公平な比べと 1 回しかない緊張 | 日替わりの種（§13）。ただし「1 日 1 回」は採らず、何度でも・過去の種も遊べる形（毎日の義務にしない） | https://gamedeveloper.com/design/the-understated-genius-of-the-i-spelunky-i-daily-challenge |
+| Risk of Rain 2 Eclipse | 8 段で累積。回復・落下・敵の再使用の待ちを変える | 帯三「区切りの間に体力が戻らない」 | https://www.gamepur.com/guides/how-does-eclipse-mode-work-in-risk-of-rain-2 |
+| Balatro のステーク・ボスのブラインド | 資源を減らす。ボスのブラインドが規則を 1 つ変える（The Needle は手札を 1 回しか出せない） | 関の主が規則を 1 つ持つ | https://dood.gg/en/balatro/blinds/the-needle |
+| Returnal | 危険を取ることに報酬。報酬が薄いと批判がある | 誓いの見返りを薄くしない（bot と人の試しで見る） | https://www.superjumpmagazine.com/returnal-cant-handle-the-risks-of-roguelite-design |
+| Furi | 難しいモードでは攻撃の型とボスそのものを作り直す。**打たれた理由が分かる公平さ** | 柱（§0.2）。負けの 2 秒の巻き戻し（§14.3） | https://www.gamedeveloper.com/design/furi-some-tough-design-decisions-striving-to-make-a-memorable-game |
+| Hi-Fi Rush | 採点で遊び方を促す | 案 22（同じ技の連続は減点）は後で検討 | https://wccftech.com/hi-fi-rush-qa-with-director-john-johanas-on-reception-working-with-mikami-and-more/ |
+| DMC DMD・Bloody Palace | 雑魚も魔人化する。時限があり、倒すと時間が増える | 時限は採らない。「強化状態への移行」は予兆つきで帯三以降の候補（案 10） | https://www.pcgamer.com/the-bloody-palace-is-devil-may-cry-at-its-purest |
+| Ninja Gaiden Master Ninja | 強い敵を早く多く、組み合わせを変える。AI が攻撃的になる | 待ち手の型（組の人数）・型の混ぜ | https://ninjagaiden.fandom.com/wiki/Difficulty_Level |
+| Into the Breach | 敵の行動を全部予告する。**面白い案より分かりやすさを取る** | 柱（§0.2）。型は辻で告げる・部品からギミックが読める | https://gamedeveloper.com/design/-i-into-the-breach-i-dev-on-ui-design-sacrifice-cool-ideas-for-the-sake-of-clarity-every-time- |
+| Tetris Effect | 難度は上下に波打つ（緩急） | **谷**：3 辻ごとに型を足さない辻を置く（縦切りに入れた）。関の後も 1 辻は谷 | https://www.usgamer.net/articles/tetris-effect-review |
+
+### 17.2 引力と倫理
+
+| 知見 | 要点 | 辻風での使い方 | 出典 |
+|---|---|---|---|
+| 自己決定理論 | 自律・有能・関係 | 自律＝道と授けを自分で選ぶ、有能＝読みの上達が見える（巻き戻し）。関係は弱い（順位を作らない。日替わりの種を口で比べる程度） | https://www.doi.org/10.1007/S11031-006-9051-8 |
+| フロー | 挑戦と技能の釣り合い。適切な帯は人による。釣り合いを取っても楽しさが増えなかった 2023 年の研究もある | 自動の難度合わせはしない（難しさは固定の 1 本道、docs/01 2026-12-05 の救済の廃止とも合う）。谷で緩急を作る | https://khoury.northeastern.edu/~lieber/courses/csu670/f08/materials/p31-chen-flow-in-games.pdf ／ https://unpaywall.org/10.1145%2F3611065 |
+| ニアミス | 自分で操作していると感じる時ほど、続けたい気持ちが強まる | 惜しさは本当の値だけ（§14.3）。**この効果は強いので、課金の画面と結ばない**（§14.5） | https://pmc.ncbi.nlm.nih.gov/articles/PMC2658737/ |
+| 変動比率の報酬 | 頻度を保つが、依存を助長すると批判されている | 授けの札（毎回違う）は遊びの中の変化として使う。玉鋼の当たり外れ（くじ）は辻風の中に置かない | https://gamedeveloper.com/design/10-years-of-behavioral-game-design-with-bungie-s-research-boss |
+| 目標勾配 | ゴールに近づくほど努力が増える。最初から進捗が見えるだけで完了が早まる | 「最深まであと何辻」・遊びの中の左上の幟の列（乗った型が増えていく） | https://business.columbia.edu/sites/default/files-efs/pubfiles/1200/goalgradient.pdf |
+| ゴースト | ［未確認：出典なし］ | 自分の影（§13）は出典なしの案として残す | — |
+| ダークパターン | 本人の同意なく不利益を与える型を避ける。Kasavin は「夢中にさせても依存させない」と述べた（上の Tom's Guide） | 倫理の線（§14.5） | https://research.chalmers.se/en/publication/177148 |
+
+### 17.3 弾きの難度の手
+
+| 手 | 要点 | 辻風での扱い | 出典 |
+|---|---|---|---|
+| 遅らせ攻撃 | Elden Ring で大量の不満 | **溜めの光が見える時に限る**（統括の注記。光の無い遅らせは作らない） | https://automaton-media.com/en/news/20220316-10577/ |
+| 予兆の種類ごとに違う応答 | SEKIRO の「危」 | 案 1（予兆の色・形で弾く／跳ぶ／流すを分ける）。ただし本作は「相手の技は全て弾ける」（docs/78 §14）の決めがあるので、応答の違いは「弾くと得・避けると得」の差に留める | https://www.pcgamer.com/sekiro-guide/ |
+| 譜面の考え方 | 速さより配置の組み合わせ。速い所ほど単純に | 型の重なりは、速い型（拍）と多い型（待ち手）を同時に重ねすぎない（型の山の規則） | https://theblockiest.github.io/xdrv-charting-guide/patterns/general-practices |
+
+### 17.4 調べ役の案 23 の扱い
+
+| # | 案 | 扱い |
+|---|---|---|
+| 1 | 予兆の色・形で応答を分ける | 採（帯二以降。全て弾ける決めの中で） |
+| 2 | 偽の予兆（取り消しも 0.35 秒以上前に見せる） | 試（帯三。取り消しが見える事を門にする） |
+| 3 | 遅らせは溜めの光がある時だけ | 採（条件を必ず守る） |
+| 4 | 2 体が交互に打つ拍の重なり | 採（輪唱 G9） |
+| 5 | 同時の予兆で優先を読ませる | 試（同時に描く相手は 1 人の決まり＝docs/86 §5 とぶつかる。合図役の形で） |
+| 6 | 一拍でしか崩せない段 | 試（帯三。「弾くと、斬れる」の普通の弾きの価値を消しすぎないか） |
+| 7 | 弾くたびに体勢を削られる | 採（SEKIRO の鐘の型。誓いとして） |
+| 8 | 濡れた路面で入力の向きが反転 | **不採用**（7 つの技の入力は変えない決め） |
+| 9 | 追い風・向かい風で敵の拍の速さが変わる | 採（風の帯の強い形） |
+| 10 | 時間で強化状態に入る。残りを輪で見せる | 試（帯三以降。急かす仕組みにならない長さで） |
+| 11 | ボスが段ごとに技を 1 つ足すか組み替える | 採（関の主） |
+| 12 | 技を 1 つ封じる縛り | 採（誓い。居合溜めはこの形） |
+| 13 | 授けで動詞が変わる | 採（授け） |
+| 14 | 呪いを選ぶと報酬が増える（誓い） | 採（誓い。報酬は遊びの中の見返り。玉鋼は増やさない） |
+| 15 | 谷を作る | 採（縦切りに入れた） |
+| 16 | 1 段に 1 規則 | 採（辻ごとに 1 つ） |
+| 17 | 縛りを満たすと鍔の紋が光る | 採（称号と刀の見た目、§13） |
+| 18 | 日替わりの同じ種で、記録は 1 回 | 変えて採（何度でも遊べ、報酬は種ごとに 1 回） |
+| 19 | 自分の最高の影と並走 | 採（自分の影、§13。並走は画の担当と相談） |
+| 20 | 惜しい負けで、あと何拍だったかを図で | 採（負けの画面。縦切りは「最深まであと何辻」と 2 秒の巻き戻し） |
+| 21 | 無傷の区間で拍の音が重なる | 保留（音は既定を変えない決め。音の担当と相談） |
+| 22 | 技の型の採点（同じ技の連続は減点） | 保留（採点の画面を足すかは UX と） |
+| 23 | 課金や時間で再挑戦を縛らない | 採（§14.5） |
 
 ---
 

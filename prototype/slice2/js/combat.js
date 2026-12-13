@@ -404,8 +404,8 @@ function makeSim(o) {
   const SW0 = { pow: 1, par: 1, win: 1, dmg: 1, lab: {} }, SWm0 = () => (R.swords && R.swords.mods && R.swords.mods()) || SW0;
   // エンド（js/end.js、docs/150 §8）の授け。エンドの外では null＝前と同じ。刀の威力はエンドの中では powCap（×1.3）で頭打ち（docs/150 §4.4）
   const ENm = () => (R.end && R.end.on ? R.end.mods() : null), SWm = () => { const m = SWm0(), e = ENm(); return e && m.pow > e.powCap ? Object.assign({}, m, { pow: e.powCap }) : m; };
-  const endPar = (pf) => { const e = ENm(); if (!e) return 1; let k = e.ichi ? 2 : 1; if (e.chain) { S.endChain = pf ? (S.endChain || 0) + 1 : 0; if (pf) k *= 1 + 0.25 * Math.min(4, S.endChain - 1); } return k; };   // 連なり：一拍が続くほど（2 回目 1.25 倍 … 5 回目から 2 倍）。一太刀の誓い：弾きの崩し 2 倍
-  const endGap = () => { const e = ENm(); if (!e) return 1; let k = 1; if (e.mugaeshi) k *= 1.4; if (e.kaze) k *= 0.8 + 0.12 * ((R.state && R.state.tier) | 0); return k; };   // 無返し：差 1.4 倍。風纏い：勢いの段 0〜4 で 0.8〜1.28 倍   // 刀（swords.js、docs/119）：威力・弾きの窓・弾きの崩し・傷・太刀の種類ごとの崩し
+  const endPar = (pf) => { const e = ENm(); if (!e) return 1; let k = e.ichi ? 2 : 1; if (e.chain || e.hakuhyo) { S.endChain = pf ? (S.endChain || 0) + 1 : 0; if (pf && e.chain) k *= 1 + 0.25 * Math.min(4, S.endChain - 1); if (e.hakuhyo && S.endChain >= 3 && !S.endShield) { S.endShield = true; R.end.combo('hakuhyo'); } } return k; };   // 薄氷（刀の合わせ技）：一拍 3 連で、次の 1 太刀だけ一太刀の誓いが効かない   // 連なり：一拍が続くほど（2 回目 1.25 倍 … 5 回目から 2 倍）。一太刀の誓い：弾きの崩し 2 倍
+  const endGap = () => { const e = ENm(); if (!e) return 1; let k = 1; if (e.mugaeshi) k *= 1.4; if (e.kaze) k *= 0.8 + 0.12 * ((R.state && R.state.tier) | 0); if (e.oikaze && ((R.state && R.state.tier) | 0) >= 4 && (S.wGap || 1) < 1) { k /= S.wGap; R.end.combo('oikaze'); } return k; };   // 追い風（刀の合わせ技）：段 4 の間は向かい風で差が縮まない   // 無返し：差 1.4 倍。風纏い：勢いの段 0〜4 で 0.8〜1.28 倍   // 刀（swords.js、docs/119）：威力・弾きの窓・弾きの崩し・傷・太刀の種類ごとの崩し
   const wardK = () => (S.E.ward || 1) * (S.E.mobK || 1);   // 囲み（docs/01 2026-12-07 の 5）：人数 N のセットでは一人の崩しに要る量を一対一の MOB.hp/N 倍に（削れる量を N/MOB.hp 倍）。ward の判定（<0.7）は S.E.ward だけで見る（B-25。wardK で見ると人数の倍で 0.7 を超えた）
   // 高さの理（stages.js の HEIGHT_LAW、docs/137 §2.6.1）：二人の足元の差 dh（相手 − 主人公）が th 以上の時だけ効く。主人公が高い＝主人公の斬りの崩しを hiBrk 倍。主人公が低い＝受ける被害を loDmg 倍・相手の斬りを受け止めた時の崩れを hiBrk 倍。
   //   予兆の長さ・窓には効かせない。高さの無いステージは dh＝0＝倍率 1（S1〜S5 は前と同じ）。?slope=0・?terrain=0 で切る。?hdh=＝dh を決め打ち（測る用）
@@ -414,7 +414,8 @@ function makeSim(o) {
   const hiB = () => (hSide() < 0 ? R.stages.HEIGHT_LAW.hiBrk : 1), eHiB = () => (hSide() > 0 ? R.stages.HEIGHT_LAW.hiBrk : 1), loD = () => (hSide() > 0 ? R.stages.HEIGHT_LAW.loDmg : 1);
   function landHit(amount, label, big, skill) {
     amount *= hiB(); amount *= S.E.brk * (skill ? (S.E.sk || 1) * (S.E.mobK || 1) : wardK()); amount *= SWm().pow * (SWm().lab[label] || 1);
-    if (S.endMik && S.gt < S.endMik && ENm() && ENm().mik) { amount *= 2.2; S.endMik = 0; }   // 見切り返し：見切った直後の一太刀（崩し斬りの一撃に近い深さ）
+    if (S.endMik && S.gt < S.endMik && ENm() && ENm().mik) { amount *= 2.2; S.endMik = 0; }
+    if (ENm() && ENm().notou && S.mode === 'staggered' && !skill && label !== 'counter' && label !== 'counterMik') { amount *= SWm().lab.counter || 1; R.end.combo('notou'); }   // 納刀（刀の合わせ技）：反撃の窓が無い代わりに、差の中の太刀へ反撃の崩しが乗る   // 見切り返し：見切った直後の一太刀（崩し斬りの一撃に近い深さ）
     if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
     if (label === 'debana') S.fs.debana++;
     const inNagi = S.nagi > 0 && S.gapPf && (S.mode === 'staggered' || S.gt < S.counterUntil);   // 一拍で開いた差（凪の差）の中の太刀
@@ -681,7 +682,7 @@ function makeSim(o) {
     else if (res === 'miss') { a.missed = true; En.B = clamp(En.B + (SKJ && mv.rush && S.M && S.M.type === 'joust' ? MOD.joustWhiff : BRK.whiff) * S.E.brk * wardK(), 0, 100);   if (SKJ && mv.rush && S.M && S.M.type === 'joust') { S.jHold = S.gt + MOD.joustHold; if (En.B >= 100) { emit('miss', { name: a.name, d: f.d }); breakEnemy(); return; } }   /* 擦れ違い（docs/121 C-6、統括の決定）：突進を避けて空を切らせた時の崩しを大きく（4 → joustWhiff）し、離れても joustHold 秒は戻らない（旧は離れて 0.8 秒で毎秒 9 ずつ戻り、次の突進までに消えていた）。溜まり切ったら、空を切った勢いのまま崩れる */ En.lastPressure = S.gt; emit('miss', { name: a.name, d: f.d }); }   // 空を切らせる＝相手の体幹が少し乱れ、息を継げない
     else {
       P.P = clamp(P.P + (22 + 13 * mv.w) * (a.greed ? 1.5 : 1) * C.dmg * S.E.dmg * loD() * (1 - EASE.dmg * S.ease) / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0; S.endChain = 0;
-      if (ENm() && ENm().ichi) P.P = 100;   // 一太刀の誓い：一度斬られたら倒れる
+      if (ENm() && ENm().ichi) { if (S.endShield) S.endShield = false; else P.P = 100; }   // 一太刀の誓い：一度斬られたら倒れる（薄氷の盾があれば 1 度だけ免れる）
       S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true };
       tween(P, P.x - f.x * 0.6, P.z - f.z * 0.6, 0.2);
       const g = a.T - S.guardStart, why = (g > C.guardWin && g < 1 ? 'early' : (g < -(C.late + 0.06) && g > -0.5 ? 'late' : 'none'));
