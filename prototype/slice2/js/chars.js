@@ -443,7 +443,7 @@ function attachLook(C, ctx) {
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
     if (ty) { if (!kumi || kumi.key !== ty.key) { if (kumi) kumi.dispose(); kumi = C.kumi = buildKumi(C, ctx, ty); kVis(); } if (C._formOff) C.kumiForm(1); } else if (kumi) { kumi.dispose(); kumi = C.kumi = null; }
     C.kumiKey = ty ? ty.key : null;
-    return pr;
+    { const RR = window.RIDE; return RR && RR.pend ? RR.pend(pr, 'look') : pr; }   // 見た目の絵（Worker）の描き直しを数える（docs/156 §18）
   };
   C.prelook = (lk, kumi) => Promise.resolve(C.setLook(lk || 'plain', kumi ? { slice: true, kumi } : { slice: true })).catch(() => {});   // kumi：その戦いの型の鍵（duel:start と同じ。docs/127 §8.11）
   C.wear = (lk, key) => { C.setLook(lk || 'plain', key ? { kumi: key } : undefined); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける

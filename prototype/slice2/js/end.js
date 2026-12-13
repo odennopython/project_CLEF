@@ -1,12 +1,12 @@
 // end.js：高難易度のエンド「辻風（仮）」の縦切り（docs/150 第 3 版 §16）。クラシックのスクリプト。stages.js の次、combat.js の前に読む（R.stages.current を差し替えるため）。
 //   入口は開発者モードの時だけ（?dev・開発者モードの「全ステージを開く」・操作盤の「辻風を始める」が付ける sessionStorage kz.end.dev・検査の道具の ?manual）。それ以外では ?tsuji を付けても何もしない。
 //   世界は当面、S1 の道を仮の器にする（統括 2026-12-13。辻風の街の部品は AR6 の 0 段の後）。作るのは世界の部品に依らない側：
-//     辻（5 戦ごと）・嵐の型（辻ごとに 1 つ足す。深さの帯の山から seed で引く。3 辻ごとに「谷」＝足さない）・授け（3 枚から 1 枚、その回だけ）・刀の合わせ技・記録（最深の辻・出会った型・合わせ技）・
+//     辻（5 戦ごと）・嵐の型（辻ごとに 1 つ足す。深さの帯の山から seed で引く。谷（辻 4・9・15・22・30）＝足さない）・授け（3 枚から 1 枚、その回だけ）・刀の合わせ技・記録（最深の辻・出会った型・合わせ技）・
 //     負けの画面の上の札（最深まであと何辻、負ける前の 2 秒の巻き戻し）。
 //   変えない物：弾きの窓・一拍の窓・予兆の下限・技の入力。命 ＋1 は使わない。復活の札も縦切りでは出さない。音の既定は変えない。新しい画（世界の形）は作らない。
 //   型（TYPES）は既にある規則だけ：風の帯（stages の windDir、docs/93 §4.3）・拍（combat の mod beat）・停電（mod dark）・待ち手（組の人数、composeSets の min）。
 //   授けの効きは combat.js が R.end.mods() を読む（刀の SWm と同じ口の形）。合わせ技は combat.js が R.end.combo(id) で知らせる。
-//   確かめ用：?es=<seed>・?tsujitypes=wind,beat,dark,mob（型の順を決め打ち）・?endb=all（授けを全部持って始める）・?endpick=0|1|2（札を自動で選ぶ）・?endpow=0（刀の威力の頭打ちを外す）・?duel=N（N 戦目から。main.js）
+//   確かめ用：?es=<seed>・?tsujitypes=wind,beat,dark,mob（型の順を決め打ち）・?endb=all（授けを全部持って始める）・?endpick=0|1|2|nv（札を自動で選ぶ。nv＝誓いでない最初の札、無ければ取らない）・?endpow=0（刀の威力の頭打ちを外す）・?duel=N（N 戦目から。main.js）
 (() => {
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search), SG = R.stages;
@@ -48,18 +48,24 @@
   const KEY = 'kazekiri.tsuji.v1';
   const rec = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return o && o.v === 1 ? o : { v: 1, best: 0, tries: 0, seen: {}, combos: {} }; })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* 保存できなくても遊べる */ } };
-  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], tsuji: 0, types: [] };
+  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], gone: [], tsuji: 0, types: [] };
+  // 授けは 4 つまで（統括 2026-12-13、docs/150 §18.11）。5 つ目を取る時は 1 つ手放す。手放した授けは、その走りでは二度と出ない（run.gone）
+  const MAXB = +(Q.get('endmax') || 4);
   const BOONS0 = Q.get('endb') === 'all' ? BOONS.map((b) => b.id) : (Q.get('eb') || '').split(',').filter((k) => BY[k]);
   run.boons = BOONS0.slice();
   const has = (id) => run.boons.includes(id);
   const rng = (k) => { let a = (run.seed * 2654435761 + k * 40503) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 
-  // ───────────────────────── 嵐の型の引き（1 本道：辻ごとに 1 つ。3 辻ごとに谷） ─────────────────────────
+  // ───────────────────────── 嵐の型の引き（1 本道：辻ごとに 1 つ。谷は辻 4・9・15・22・30） ─────────────────────────
   //   辻 k（1 始まり）で足す型：TYPE_AT[k]（null＝谷）。同じ型も重ねて引ける（重なると強まる：風の帯は全部の組、拍・停電は数が増える、待ち手は 3 人まで）
   const drawTypes = () => { const r = rng(5), forced = (Q.get('tsujitypes') || '').split(',').filter((k) => TYPES[k]), out = [null];
-    let fi = 0; for (let k = 1; k <= TSUJI; k++) { if (k % 3 === 0 && !forced.length) { out.push(null); continue; }   // 谷（Tetris Effect の緩急、docs/150 §16）
+    let fi = 0; for (let k = 1; k <= TSUJI; k++) { if (VALLEY(k) && !forced.length) { out.push(null); continue; }   // 谷（Tetris Effect の緩急、docs/150 §16）
       out.push(fi < forced.length ? forced[fi++] : pick(r, Object.keys(TYPES).filter((t) => TYPES[t].band <= 1 + Math.floor(k / 5) && (t !== 'dark' || NIGHT)))); } return out; };
+  // 谷の置き方（統括 2026-12-13：human の中央値が 6 を越えたら谷で合わせる）。?tvalley=3,6,9 で決め打ち（確かめ用。前の形＝3 辻ごと）
+  //   頁の bot（流れ 0.6）で 3 辻ごとの谷は human の中央値 8（1,2,3,6,10+×4）。授けが揃った後に楽になるので、谷の間を開いていく（4,5,6,7,8）＝深いほど型が重なる
+  const VALLEYS = [4, 9, 15, 22, 30];
+  const VALLEY = (() => { const v = (Q.get('tvalley') || '').split(',').map(Number).filter((x) => x > 0); return v.length ? (k) => v.includes(k) : (k) => VALLEYS.includes(k); })();
   const NIGHT = Q.get('tsujidark') === '1';   // 停電は夜の器でだけ山に入れる（統括 2026-12-13：S1 の昼の器では効かない）。?tsujitypes=dark か ?tsujidark=1 で確かめる
   let TYPE_AT = drawTypes();
   const typesUpTo = (k) => TYPE_AT.slice(1, k + 1).filter(Boolean);   // 辻 k を越えた後に乗っている型
@@ -81,21 +87,23 @@
   const PART = { P1: 0, P2: 1, P3: 2 }, PART_OF_TYPE = { wind: 0, beat: 1 };
   const PLAN = { parts: [] };   // 区間ごとの部品（0＝P1・1＝P2・2＝P3）。仮の口でも、本物の口でも、ここに持つ
   const tsujiApi = () => { const T = R.tsuji; return T && typeof T.plan === 'function' ? T : null; };
-  function planSeg(k, head) {   // 区切り k の 5 区間の部品を決める（seed と、その時に乗っている型から）。head＝書く区間の頭（既定 5k。世界では見えている枠の先から）
-    if (head == null) head = PER * k; const r = rng(300 + k), ty = typesUpTo(k), need = [...new Set(ty.filter((t) => t in PART_OF_TYPE).map((t) => PART_OF_TYPE[t]))], out = [];
-    for (let j = 0; j < PER; j++) { let p = Math.floor(r() * 3); if (j === PER - 1 && p === 1) p = r() < 0.5 ? 0 : 2;   // 5 組目は軒下に置かない
-      const prev = PLAN.parts.slice(0, head).concat(out); if (prev.length >= 3 && prev.slice(-3).every((x) => x === p)) p = (p + 1 + (j === PER - 1 && p === 0 ? 1 : 0)) % 3; out.push(p); }
-    need.forEach((p, i) => { if (!out.includes(p)) { const at = p === 1 ? 1 + (i % 3) : PER - 1 - i; out[Math.max(0, Math.min(PER - 1, at))] = p; } });   // 型に結ぶ部品が無ければ差し込む（軒下は 2〜4 組目へ）
-    for (let j = 0; j < PER; j++) PLAN.parts[head + j] = out[j];
+  function planSeg(k, head, len) {   // 区切り k の部品を決める（seed と、その時に乗っている型から）。head＝書く区間の頭（既定 5k）、len＝書く区間の数（既定 5。世界では主人公の先 15 区間の穴を埋める分）
+    if (head == null) head = PER * k; if (!(len >= 1)) len = PER; const r = rng(300 + k), ty = typesUpTo(k), need = [...new Set(ty.filter((t) => t in PART_OF_TYPE).map((t) => PART_OF_TYPE[t]))], out = [];
+    for (let j = 0; j < len; j++) { let p = Math.floor(r() * 3); if (j === len - 1 && p === 1) p = r() < 0.5 ? 0 : 2;   // 区切りの終わりの区間は軒下に置かない
+      const prev = PLAN.parts.slice(0, head).concat(out); if (prev.length >= 3 && prev.slice(-3).every((x) => x === p)) p = (p + 1 + (j === len - 1 && p === 0 ? 1 : 0)) % 3; out.push(p); }
+    need.forEach((p, i) => { if (!out.includes(p)) { const at = p === 1 ? 1 + (i % 3) : len - 1 - i; out[Math.max(0, Math.min(len - 1, at))] = p; } });   // 型に結ぶ部品が無ければ差し込む（軒下は 2〜4 番目へ）
+    for (let j = 0; j < len; j++) PLAN.parts[head + j] = out[j];
     return out; }
   function applySeg(k, sets) {   // 区切り k の組に、部品に応じた型を書く（sets＝def.sets か、FIGHTS の該当の組の入れ物）
     const ty = typesUpTo(k), cw = ty.filter((t) => t === 'wind').length, cb = ty.filter((t) => t === 'beat').length;
     for (let j = 0; j < PER; j++) { const si = PER * k + j, jt = R.endWorld && R.endWorld.jit ? R.endWorld.jit(si) : 0, part = PLAN.parts[Math.max(0, si + jt)], S = sets(si); if (!S) continue;   // jit：模擬で「組と区間は ±1 でずれる」（docs/160 §8.2）を入れる
       S.windDir(cw && part === 0 ? ((j + k) % 2 ? 1 : -1) * Math.min(1, 0.6 + 0.2 * cw) : 0);
       S.beat(cb && part === 1 ? beatFor : null); } }
-  // 見えている枠（主人公の区間と、その先 3 区間＝docs/160 の枠 4 つ）は書き換えない。並びは主人公の区間の 4 つ先から書く（札の間でも、足元の部品が替わって見えないように）
-  const headFor = (k) => { const T = tsujiApi(); if (!T || typeof T.partAtZ !== 'function') return PER * k; const cur = T.partAtZ(R.roll && typeof R.roll.z === 'number' ? R.roll.z : 0).k; return Math.max(PER * k, cur + 4); };
-  function callWorld(k, head, rb) { const T = tsujiApi(); if (!T) return false; T.manual = true; if (head == null) head = PER * k; try { T.plan(head, PLAN.parts.slice(head, head + PER)); if (typeof T.rebuild === 'function') T.rebuild(rb != null ? rb : Math.max(0, head - 1), 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k, head }); return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
+  // 区間の数え方は「主人公の今いる区間」から（統括 2026-12-13 の 30 辻の走り：区間は組より速く進み、辻 24 で 5k＋2 区切りの先の並びを越えて、口の書かない区間（P4）に出た）。
+  //   並びの終わり（PLAN の長さ）から、主人公の区間＋14 までを書く。見えている枠（主人公の区間＋3 まで）は書かない。書く数は 5 より多くも少なくもなる
+  function worldHead(k) { const T = tsujiApi(), z = R.roll && typeof R.roll.z === 'number' ? R.roll.z : 0, cur = T && typeof T.partAtZ === 'function' ? Math.max(0, T.partAtZ(z).k) : PER * k;
+    const head = Math.max(cur + 4, Math.min(PLAN.parts.length, cur + 10)), len = Math.max(PER, cur + 15 - head); return { head, len, rb: Math.max(0, cur - 1), cur }; }
+  function callWorld(k, head, rb, len) { const T = tsujiApi(); if (!T) return false; T.manual = true; if (head == null) head = PER * k; if (!(len >= 1)) len = PER; try { T.plan(head, PLAN.parts.slice(head, head + len)); if (typeof T.rebuild === 'function') { const r0 = rb != null ? rb : Math.max(0, head - 1); T.rebuild(r0, Math.max(15, head + len - r0)); } } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k, head, len }); return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
   // FIGHTS（combat）の組 si の入れ物：まだ始まっていない戦いの mod と windDir だけを書き換える
   const fightsSet = (si) => { const C = R.combat, F = C && C.FIGHTS; if (!F) return null; const L = F.filter((f) => f.set === si); if (!L.length) return null; const S0 = C.sim && C.sim(), cur = S0 ? S0.ei : -1;
     const live = L.filter((f) => F.indexOf(f) > cur); return { windDir: (v) => { for (const f of live) f.windDir = v; }, beat: (bf) => { for (const f of live) { if (f.boss) continue; const m = bf ? bf(f.id) : null; if (m && (!f.mod || f.endBeat)) { f.mod = m; f.endBeat = true; } else if (!m && f.endBeat) { f.mod = null; f.endBeat = false; } } } }; };
@@ -243,6 +251,12 @@
   // ───────────────────────── 画面の部品 ─────────────────────────
   const css2 = `
   .kz-end .row3{display:flex;gap:8px;justify-content:center}
+  .kz-end .slots{display:flex;gap:6px;justify-content:center;margin-top:2px}.kz-end .slots .sl{width:40px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.45)}.kz-end .slots .sl.em{border-style:dashed;opacity:.5}.kz-end .slots canvas{border-radius:7px}
+  .kz-drop .nw{display:flex;justify-content:center}.kz-drop .bc.new{max-width:132px;border-color:rgba(255,211,106,.9);box-shadow:0 0 18px rgba(255,211,106,.35);transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
+  .kz-drop .bc.new.down{transform:translateY(150px) scale(.8)!important;opacity:.2}
+  .kz-drop .ar{display:flex;justify-content:center;opacity:.8}
+  .kz-drop .row4{display:flex;gap:6px;justify-content:center}.kz-drop .row4 .bc{max-width:86px;padding:6px 3px 8px}.kz-drop .row4 .bc b{font-size:13px;white-space:nowrap;letter-spacing:.02em}
+  .kz-drop .row4 .bc.out{transform:translateY(80px)!important;opacity:0!important;transition:transform .45s ease-in,opacity .45s}
   .kz-end .bc{flex:1;max-width:118px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 10px;border-radius:14px;background:rgba(250,246,238,.08);border:1px solid rgba(255,255,255,.22);transform:translateY(14px);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s,background .25s,border-color .25s;position:relative}
   .kz-end.in .bc{transform:none;opacity:1}.kz-end .bc.vow{border-color:rgba(255,138,112,.75)}.kz-end .bc.sel{background:rgba(255,255,255,.2);border-color:#fff}
   .kz-end .bc canvas{border-radius:10px;background:rgba(10,14,28,.55)}.kz-end .bc b{font-size:17px;font-weight:600;letter-spacing:.08em}
@@ -266,7 +280,7 @@
   const style2 = () => { style(); if (document.getElementById('kz-end-css2')) return; const s = document.createElement('style'); s.id = 'kz-end-css2'; s.textContent = css2; document.head.appendChild(s); };
 
   // 授けの 3 枚：1 枚は必ず誓い。持っている札は出さない。まだ出していない合わせ技に掛かる札は縁を光らせる（発見の引き）
-  function offer(k) { const r = rng(21 + k), pool = BOONS.filter((b) => !has(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
+  function offer(k) { const r = rng(21 + k), pool = BOONS.filter((b) => !has(b.id) && !run.gone.includes(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
     if (vows.length) out.push(pick(r, vows)); while (out.length < 3 && rest.length) { const b = pick(r, rest); rest.splice(rest.indexOf(b), 1); out.push(b); }
     return out.sort(() => r() - 0.5); }
   const comboFor = (id) => { const ab = swAb(); return Object.keys(COMBOS).find((c) => COMBOS[c].boon === id && COMBOS[c].ab === ab) || null; };
@@ -282,6 +296,22 @@
   function showName() { style2(); const L = $('div', 'kz-tsuji-name', `<b>${nameHtml()}</b>`); document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in'))); setTimeout(() => { L.classList.remove('in'); setTimeout(() => L.remove(), 700); }, 1800); return L; }
   R.end.showName = showName;
   // 辻の札：辻の数・足された嵐の型（幟と鈴と、型の見本の動き。初めての型だけ名前 1 語）・授けの 3 枚（大きな絵と名前 1 語。説明は長押し）
+  // 手放す画（統括 2026-12-13 の条件：文字だけの画面にしない。持っている 4 つの絵と新しい 1 つの絵を並べ、触れて入れ替える）
+  //   上に新しい 1 つ（金の縁）、下に持っている 4 つ。下の 1 つに触れると、それが下へ落ちて消え、新しい 1 つがその枠へ降りる。「やめる」＝新しいのを取らない
+  function showDrop(k, nb, done) {
+    style2(); const L = $('div', 'kz-end kz-drop'), tip = $('div', 'tip'); let fin = false;
+    const top = $('div', 'nw'); const nc = $('div', 'bc new'); nc.appendChild(pict(DRAW[nb.id], 96, 96)); nc.appendChild($('b', '', nb.name)); if (nb.vow) { nc.classList.add('vow'); nc.appendChild($('i', 'vw')); }
+    press(nc, () => {}, () => nb.line, tip); top.appendChild(nc); L.appendChild(top);
+    L.appendChild($('div', 'ar', '<svg viewBox="0 0 40 28" width="40" height="28"><path d="M20 26 L4 6 M20 26 L36 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'));   // 新しいのが下の枠へ入る向き
+    const row = $('div', 'row4');
+    run.boons.forEach((id, i) => { const B = BY[id], c = $('div', 'bc' + (B.vow ? ' vow' : '')); c.appendChild(pict(DRAW[id], 72, 96, i * 0.4)); c.appendChild($('b', '', B.name)); if (B.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.06 * i) + 's';
+      press(c, () => { if (fin) return; fin = true; sfx('ui_ok'); c.classList.add('out'); nc.classList.add('down'); setTimeout(() => { L.remove(); R.end.ui = null; done(nb.id, id); }, 520); }, () => B.line, tip); row.appendChild(c); });
+    L.appendChild(row);
+    const sk = $('button', 'skip', 'やめる'); tap(sk, () => { if (fin) return; fin = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk); L.appendChild(tip);
+    document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
+    R.end.ui = { kind: 'drop', k, held: run.boons.slice(), add: nb.id, pick: (i) => { const c = row.querySelectorAll('.bc')[i]; if (c) { c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
+    const ad = Q.get('enddrop'); if (ad != null) setTimeout(() => R.end.ui && R.end.ui.kind === 'drop' && R.end.ui.pick(+ad | 0), +(Q.get('endpickms') || 1400));   // 確かめ用：手放す枠を自動で（0＝一番古い）
+  }
   function showTsuji(k, done) {
     style2(); const L = $('div', 'kz-end'); const ty = TYPE_AT[k], first = ty && !rec.seen[ty], tip = $('div', 'tip');
     const nm = nameHtml();   // エンドの名（オーナー 2026-12-13）。初めて出る時だけ「つむじ」のふりがな
@@ -293,8 +323,9 @@
     const cards = offer(k), row3 = $('div', 'row3'); let chosen = false;
     cards.forEach((b, i) => { const cb = comboFor(b.id), c = $('div', 'bc' + (b.vow ? ' vow' : '')); if (cb && !rec.combos[cb]) c.style.boxShadow = '0 0 0 2px rgba(255,211,106,.85), 0 0 18px rgba(255,211,106,.45)';
       c.appendChild(pict(DRAW[b.id], 96, 96, i * 0.4)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.08 * i) + 's';
-      press(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; done(b.id); }, 380); }, () => b.line + (cb ? `　（${COMBOS[cb].name}）` : ''), tip); row3.appendChild(c); });
+      press(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; if (run.boons.length >= MAXB) showDrop(k, b, done); else done(b.id); }, 380); }, () => b.line + (cb ? `　（${COMBOS[cb].name}）` : ''), tip); row3.appendChild(c); });
     L.appendChild(row3);
+    { const sl = $('div', 'slots'); for (let i = 0; i < MAXB; i++) { const id = run.boons[i], d = $('div', 'sl' + (id ? '' : ' em')); if (id) d.appendChild(pict(DRAW[id], 34, 96, i * 0.3)); sl.appendChild(d); } L.appendChild(sl); }   // 持てる 4 つの枠（埋まっていれば、取ると 1 つ手放す）
     const sk = $('button', 'skip', '取らない'); tap(sk, () => { if (chosen) return; chosen = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk); L.appendChild(tip);
     document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
     R.end.ui = { kind: 'tsuji', k, cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.bc')[i]; if (c) { c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); },
@@ -305,7 +336,7 @@
         }, 64, 96); f.style.position = 'absolute'; f.style.left = '50%'; f.style.top = '30%'; f.style.transform = 'translate(-50%,-50%)'; f.style.pointerEvents = 'none'; f.style.background = 'transparent'; f.className = 'hint'; c0.appendChild(f);
         c0.addEventListener('pointerdown', () => { rec.holdHint = 1; save(); f.remove(); }, { once: true }); } }   // 長押しで説明が出ることを、最初の 1 回だけ指の印で（QA 17 巡）
     if (ty && first) { rec.seen[ty] = k; save(); }
-    const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui && R.end.ui.k === k && R.end.ui.pick(+ap | 0), +(Q.get('endpickms') || 1400));
+    const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui && R.end.ui.k === k && R.end.ui.pick(ap === 'nv' ? (((i) => (i < 0 ? 99 : i))(cards.findIndex((b) => !b.vow))) : +ap | 0), +(Q.get('endpickms') || 1400));
   }
   // 遊びの中：左上に、乗っている嵐の型の幟（小）と持っている授けの印。HUD の決まり（docs/01 2026-12-08）
   let HUD = null;
@@ -319,13 +350,19 @@
 
   // ───────────────────────── 負ける前の 2 秒（巻き戻しの絵） ─────────────────────────
   //   描いた直後（main.js の R.afterDraw）に、遊びの 0.1 秒ごとに小さな絵（150×324）を写して 20 枚を回して持つ（約 3.9MB）。予兆の始まりと斬られた時刻も持つ
-  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, marks: [] };
+  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, lastOld: -9, marks: [], maxHit: 0, lastP: 0 };
+  // 軽くする（統括 2026-12-13、PF の測り docs/127 §8.21：WebGL の画からの drawImage は 1 回ごとに画を読み戻すので、0.1 秒ごとでは 100ms 超のコマが出た）。
+  //   要る時だけ 0.1 秒ごとに写す：次の 1 太刀で倒れうる時（受けた量＋この走りで見た一番重い 1 太刀の 1.3 倍が 100 に届く時・一太刀の誓い）。それ以外は 0.5 秒ごと。
+  //   倒れる 2 秒前からは、ほぼいつも 0.1 秒ごとになる（巻き戻しの画は同じ）。一番重い 1 太刀をまだ見ていない間は 45 と見る
+  const danger = () => { const S = R.combat && R.combat.sim && R.combat.sim(), P = S && S.p; if (!P) return true; const d = P.P - REW.lastP; if (d > REW.maxHit && d < 100) REW.maxHit = d; REW.lastP = P.P;
+    return !!(MODS && MODS.ichi) || P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
   const simT = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S ? S.rt : 0; };
   const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
-  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.last < 0.1) return; REW.last = t;
+  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.lastOld >= 0.1) { REW.lastOld = t; REW.old = (REW.old || 0) + 1; }   /* 確かめ用：前の形（0.1 秒ごと）なら写した回数 */ if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
     let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
     try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; }   // 画の真ん中の半分（二人がいる帯）
-    const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); };
+    const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); REW.shots = (REW.shots || 0) + 1; };
+  R.end.rew = () => ({ shots: REW.shots || 0, old: REW.old || 0, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
   if (R.bus) { R.bus.on('enemy:tell', (d) => { REW.marks.push({ t: simT(), k: 'tell' }); if (REW.marks.length > 40) REW.marks.shift(); });
     R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
@@ -347,12 +384,12 @@
   const setTsuji = (k) => { run.tsuji = k; run.types = typesUpTo(k); hud(); };
   if (R.bus) {
     const setOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.set : n; }, lastOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.lastOfSet : true; };
-    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); run.gone = []; remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
     R.bus.on('duel:clear', (d) => { if (WORLD && d) applyFight((d.n | 0) + 1); });   // 部品の世界：次の戦いの型を、その時いる区間の部品で書く
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
-      if (WORLD) { if (tsujiApi()) { planSeg(k + 2); callWorld(k + 2, PER * (k + 2), Math.max(0, PER * k - 1)); applyFight(n + 1); } else { planSeg(k); applySeg(k, fightsSet); } }   // 世界：並びは 2 区切り先を書く（見えている枠の外。型は seed で前もって引いてあるので先の区切りの型も分かる）   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
-      setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
+      if (WORLD) { if (tsujiApi()) { const W = worldHead(k); planSeg(k + 2, W.head, W.len); callWorld(k + 2, W.head, W.rb, W.len); applyFight(n + 1); } else { planSeg(k); applySeg(k, fightsSet); } }   // 世界：並びは 2 区切り先を書く（見えている枠の外。型は seed で前もって引いてあるので先の区切りの型も分かる）   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
+      setTimeout(() => showTsuji(k, (id, drop) => { if (drop) { run.boons = run.boons.filter((x) => x !== drop); run.gone.push(drop); } if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
   const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (R.bus) { const once = (d) => { if (R.end.nameDone || !d || (d.n | 0) !== 0) return; R.end.nameDone = true; showName(); }; R.bus.on('duel:start', once); } if (WORLD) { let n = 0; const tryW = () => { const T = tsujiApi(); if (!T) { if (++n <= 40) setTimeout(tryW, 250); return; } PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); T.manual = true; try { T.plan(0, PLAN.parts.slice(0, PER * 3)); T.rebuild(0, 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k: 0, head: 0, n: 15 }); }; /* 起動：区間 0〜14（3 区切り）を決める（区間 0・1 は口が書かない＝始まりの P1） */ tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）

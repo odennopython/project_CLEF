@@ -16,6 +16,7 @@ export const ST = { zTop: -110, dh: -4.8, run: 7.2 };
 const mul = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const TS = R.tsuji = { on: TSUJI, seed: +(Q.get('tseed') || 7), seq: [], n: 0, period: 0, z0: 26, moves: 0, lastMoveAt: -1,
   base: 0,   // 組 0 の区間（世界の区間の番号）。組 k は区間 base＋k の上で戦う（docs/150 §18.2「1 組＝1 区間」）。負けて戻る時に main.js が書き直す
+  bandBase: 0,   // 組 0 の帯の区間（地形の帯だけが使う）。作り直しのたびに「次の組＝主人公の今の区間」へ付け直す（組と区間のずれが伸びても、今の組の帯が表の中に残る。docs/160 §11）。base（ED の口の数え方）は変えない
   manual: false,   // ED（end.js）が辻の札の間に自分で plan・rebuild を呼ぶなら true にする。false の間は、辻の札で main.js が先の 15 区間を作り直す（並びは seed のまま）
   onPlan: [], rebuildMs: [] };
 const SEQN = 1024;   // 並びの長さ（区間の数。1 区間 189.8m で約 194km。影の並びの絵も同じ幅）
@@ -42,8 +43,8 @@ TS.rebuild = (head, count = 15) => (TS.doRebuild ? TS.doRebuild(TS.base + head, 
 export function tsujiTerrain(P, n0 = 0, count = 37) {
   const segs = [], zs = TS.z0 - n0 * P; let s = 0;
   const flat = (len, k) => { if (len > 0.01) segs.push(k != null && k >= 0 ? { k: 'flat', len, fight: k } : { k: 'flat', len }); };
-  for (let n = Math.max(0, n0); n < n0 + count && n < TS.seq.length; n++) { const k = n - TS.base, a = (n - n0) * P;
-    if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - s, k); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }
+  for (let n = Math.max(0, n0); n < n0 + count && n < TS.seq.length; n++) { const k = n - TS.bandBase, a = (n - n0) * P;
+    if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - 1.5 - s, k); flat(1.5, null); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }   // 帯の終わり（伸ばしの継ぎ目）は段の頭の 1.5m 手前：表は 1m 刻みで混ぜて読むので、段の頭ちょうどだと継ぎ目の後ろが段の下りを少し読み、上りに見えて流れが 0.6 を割った（docs/160 §12）
     flat(a + P - s, TS.seq[n] === 2 ? null : k); s = a + P; }
   segs.push({ k: 'flat', len: 400 });
   return { segs, fightSec: 24, camLook: null, step: 1.0, zs };   // step：標本の刻み 1m（0.5m では 7km の表が高さの絵の上限を越えた）
