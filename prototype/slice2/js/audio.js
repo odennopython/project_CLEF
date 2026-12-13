@@ -236,7 +236,7 @@
       let node = null; try { node = ctx.createMediaElementSource(el); } catch (e) { node = null; }
       const g = gainNode(0, null); if (node) node.connect(g);
       const p = { el, g, busy: false, owner: null, name: '' }; POOL.push(p);
-      if (SILENT) { el.src = SILENT; const pr = el.play(); if (pr && pr.then) pr.then(() => el.pause(), () => {}); }
+      if (SILENT) { el.src = SILENT; const pr = el.play(); if (pr && pr.then) pr.then(() => { if (!p.busy && p.name === '') el.pause(); }, () => {}); }   // 祝福の無音を止めるのは、まだ誰も借りていない時だけ（docs/170 §3.4：曲がすぐ始まると、無音の play の後の pause が曲の要素を止め、曲が 1 曲まるごと鳴らなかった）
     }
   }
   const take = (owner) => { const p = POOL.find((x) => !x.busy); if (!p) return null; p.busy = true; p.owner = owner; return p; };
@@ -254,6 +254,7 @@
     S.setRate = (r) => { S.rate = r; for (const p of [S.cur, S.nxt]) if (p) try { p.el.playbackRate = r; } catch (e) { /* */ } };
     S.tick = () => {
       const p = S.cur; if (!p || S.gone) return;
+      if (p.el.paused && !p.fading && !paused && !hidden && ctx.state === 'running' && p.el.readyState >= 2 && !(S.loop === false && p.el.ended)) { const now = performance.now(); if (!S.kick || now - S.kick > 1000) { S.kick = now; S.kicks = (S.kicks || 0) + 1; A.streamKicks = (A.streamKicks || 0) + 1; const pr = p.el.play(); if (pr && pr.catch) pr.catch(() => {}); } }   // 見張り：流れの要素が知らぬ間に止まっていたら起こす（1 秒に 1 回まで）
       const d = p.el.duration; if (!(d > 0)) return; S.dur = d;
       const left = (d - p.el.currentTime) / (S.rate || 1);
       if (!S.loop) { if (p.el.ended) { give(p); S.cur = null; S.gone = true; } return; }
@@ -788,6 +789,7 @@
   const sidePan = () => { const e = R.enemy; try { return e && e.root ? clamp(e.root.position.x * 0.25, -0.6, 0.6) : 0; } catch (err) { return 0; } };
   A._debug = () => ({ lp: musicLP ? +musicLP.frequency.value.toFixed(0) : null, low: lowOn, mood, track: deckName, paused, masterGain: master ? +master.gain.value.toFixed(3) : null, needBack, hidden, voices: VOICES.length, maxVoices: A.maxVoices, state: ctx && ctx.state, tier, bpm: A.bpm, pfStreak, chainN, slowOn, mem: A.mem(), beds: Object.keys(beds).filter((n) => beds[n].cur).map((n) => n + ':' + beds[n].vol.toFixed(2)),
     fin: ctx ? { cut: +(fin.cut - ctx.currentTime).toFixed(3), ret: +(fin.ret - ctx.currentTime).toFixed(3), forced: fin.forced } : null, now: ctx && ctx.currentTime, loadMs1: A.loadMs1, loadMs: A.loadMs });
+  A._deck = () => { const p = deck && deck.cur; if (!p) return null; const e = p.el; return { name: deckName, t: +e.currentTime.toFixed(2), paused: e.paused, rs: e.readyState, ns: e.networkState, err: e.error ? e.error.code : 0, g: +p.g.gain.value.toFixed(3), src: e.currentSrc.split('/').pop() }; };   // 測りの口（曲の要素の様子）
   A._taps = () => (ctx ? { out: outNode, music: musicBus, sfx: sfxIn, amb: ambLP, verb: verbOut, sfxBus } : null);   // 測りの口（tools/sd_mixrec.js、docs/170）：バスごとの出口。音は変えない
   A._test = { pump, tierChange, finisherSeq, bossEntry, amb: (t) => amb(t == null ? ctx.currentTime : t), marks: () => ({ cut: fin.cut, ret: fin.ret, forced: fin.forced, bossT, duckLock }), decode, buf, beds: () => beds, fire,
     dk: () => JSON.parse(JSON.stringify(DK)), gains: () => { const o = { music: tellM ? +tellM.gain.value.toFixed(3) : null }; for (const k of LAYERS) o[k] = LD[k] ? +LD[k].gain.value.toFixed(3) : null; o.amb = ambBus ? +ambBus.gain.value.toFixed(3) : null; return o; }, voices: (nm) => VOICES.filter((v) => !nm || v.nm === nm).map((v) => ({ nm: v.nm, n: v.n, t: +v.t.toFixed(3), end: +v.end.toFixed(3) })), ir: () => (conv && conv.buffer ? { sec: +conv.buffer.duration.toFixed(3), ch: conv.buffer.numberOfChannels } : null) };

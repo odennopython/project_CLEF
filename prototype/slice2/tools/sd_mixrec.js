@@ -23,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true });
   });
   await p.waitForTimeout(1500);
   await p.evaluate(() => { __cap.on = true; __cap.t0 = performance.now(); const A = window.RIDE.audio, R = window.RIDE; __cap.log0 = A.log.length;
-    __cap.iv = setInterval(() => { const d = A._debug(), ro = R.roll; __cap.st.push({ t: +((performance.now() - __cap.t0) / 1000).toFixed(2), ph: R.state && R.state.phase, mood: d.mood, track: d.track, beds: d.beds, roll: ro ? +(+ro.v || 0).toFixed(2) : null, air: ro ? !!ro.air : null, voices: d.voices, ctx: d.state, foe: R.state && R.state.foe, mb: +A.musicBus.gain.value.toFixed(3), fk: A.flowK, lp: d.lp }); }, 250); });
+    __cap.iv = setInterval(() => { const d = A._debug(), ro = R.roll; __cap.st.push({ t: +((performance.now() - __cap.t0) / 1000).toFixed(2), ph: R.state && R.state.phase, mood: d.mood, track: d.track, beds: d.beds, roll: ro ? +(+ro.v || 0).toFixed(2) : null, air: ro ? !!ro.air : null, voices: d.voices, ctx: d.state, foe: R.state && R.state.foe, mb: +A.musicBus.gain.value.toFixed(3), deck: A._deck ? A._deck() : null, fk: A.flowK, lp: d.lp }); }, 250); });
   // 効果音の記録（A.log は 400 で切れるので、ここで取り続ける）
   const sfxLog = []; let lastN = 0;
   for (let s = 0; s < SEC; s += 5) { await p.waitForTimeout(5000); const r = await p.evaluate((ln) => { const A = window.RIDE.audio, L = A.log; return { items: L.slice(-120).map((x) => [x.t, x.name, x.file]), now: A.ctx.currentTime, t0: __cap.t0 }; }, lastN).catch(() => null); if (r) for (const it of r.items) if (!sfxLog.length || it[0] > sfxLog[sfxLog.length - 1][0] || (it[0] === sfxLog[sfxLog.length - 1][0] && it[1] !== sfxLog[sfxLog.length - 1][1])) sfxLog.push(it); }
