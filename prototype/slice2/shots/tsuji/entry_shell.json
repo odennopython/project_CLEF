@@ -1,0 +1,36 @@
+{
+ "shell": true,
+ "locked": [
+  {
+   "lock": true,
+   "role": null,
+   "text": ""
+  }
+ ],
+ "lockedUrl": {
+  "on": true,
+  "world": true,
+  "url": "?manual=&q=low&seed=7&stage=1&tsuji=1&tworld=1",
+  "intro": false,
+  "ringOpen": false
+ },
+ "homeEndless": [],
+ "homeText": "",
+ "listEndless": [],
+ "tile": {
+  "text": "飆つむじ 最深 辻 4",
+  "aria": "飆（つむじ） 最深 辻 4",
+  "lock": false
+ },
+ "pickEndless": [],
+ "card": "飆つむじ",
+ "in": {
+  "on": true,
+  "world": true,
+  "url": "?stage=1&tsuji=1&tworld=1&card=1&q=low&manual",
+  "intro": false
+ },
+ "inEndless": [],
+ "playing": "duel",
+ "fail": []
+}
