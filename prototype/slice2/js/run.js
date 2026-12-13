@@ -18,6 +18,8 @@
   const read = () => { try { if (K()) return K().read(KEY, ok); const o = JSON.parse(localStorage.getItem(KEY) || 'null'); return ok(o) ? o : null; } catch (e) { return null; } };
   const write = (o) => { try { const s = JSON.stringify(o); if (K()) K().write(KEY, s); else localStorage.setItem(KEY, s); return true; } catch (e) { return false; } };
   const clear = (why) => { try { if (K()) K().remove(KEY); else localStorage.removeItem(KEY); } catch (e) { /* */ } RN.last = why || ''; };
+  const C0 = () => R.combat;
+  const camCut = () => { try { const c = window.__slice && window.__slice.cam; if (c && c.cut) c.cut(); } catch (e) { /* */ } };   // カメラを遊びの置き場へぴたりと置く（なじませの補間をしない。QA Q13）
   const SG = () => (R.stages && R.stages.current ? R.stages : null);
   const RN = R.run = { on: ON, pending: null, last: '', stat: { saved: 0, resumed: 0, cleared: 0 } };
   // 今の挑戦を保存してよいか：ステージの遊びの最中（登場・戦い・一時停止）。負けの後・クリアの後・終わった後は保存しない
@@ -31,6 +33,7 @@
     const M = R.meta && R.meta.run ? JSON.parse(JSON.stringify(R.meta.run)) : null;
     const o = { v: 1, stage: S.n, set: F[ei].set, ei0: ei, at: out ? 'out' : 'fight', P: Math.max(0, Math.min(99, +Sm.p.P || 0)), life: !!Sm.lifeUsed, cont: !!Sm.contUsed, heal: !!Sm.healUsed,
       B: out || turn ? 0 : Math.max(0, Math.min(99, +Sm.e.B || 0)), phase: out ? 1 : ((Sm.phase | 0) || 1) + (turn ? 1 : 0), wind: R.wind ? +R.wind.level || 0 : null, run: M, why: why || '', t: Date.now() };
+    { const Lm = C0() && C0().live && C0().live.M; if (Lm) { o.tier = Lm.tier | 0; o.mom = +Lm.mom || 0; } }   // 勢いの段と量（命の帯の左の ▲・曲のテンポ・光・カメラの段。QA Q12）
     if (write(o)) { RN.stat.saved++; return o; } return false; };
   RN.peek = () => (ON ? read() : null);   // どのステージかを問わず（ホームの行き先）
   RN.get = (n) => { if (!ON) return null; const o = read(); return o && String(o.stage) === String(n) ? o : null; };
@@ -42,11 +45,16 @@
     if (R.wind && o.wind != null && isFinite(o.wind)) R.wind.set(o.wind, { instant: true });
     if (o.run && R.meta && R.meta.run) { const M = R.meta.run; for (const k of Object.keys(o.run)) M[k] = o.run[k]; }
     if (o.at === 'fight') { if (o.phase > 1 && Sm.runPhase) Sm.runPhase(o.phase); Sm.e.B = Math.max(0, Math.min(99, +o.B || 0)); Sm.e.lastPressure = Sm.gt; }   // 戦いの最中に出た：形・体幹を戻す（形を戻すと体幹は 0 になるので、その後に）
-    RN.stat.resumed++; RN.stat.applied = { ei: Sm.ei, at: o.at, P: +(+Sm.p.P).toFixed(1), B: +(+Sm.e.B).toFixed(1), phase: Sm.phase };   // 戻した直後の値（確かめの道具が読む）
+    { const Lm = C && C.live && C.live.M; if (Lm && Lm.setTier && o.tier != null) Lm.setTier(Math.max(0, Math.min(4, o.tier | 0)), o.mom); }   // 勢いの段を戻す（fightStart の始め直しで 0 にされた後。carry で曲・光・カメラも合わせる）
+    if (Sm.runHold) Sm.runHold();   // どの場合も：登場・降りが済んで構え合いに入ってから 1.2 秒は打たない（QA Q11、combat.js の RUNHOLD）
+    camCut(); setTimeout(camCut, 0);
+    RN.stat.resumed++; RN.stat.applied = { gt: Sm.gt, firstHit: null, ei: Sm.ei, at: o.at, P: +(+Sm.p.P).toFixed(1), B: +(+Sm.e.B).toFixed(1), phase: Sm.phase, tier: R.state ? R.state.tier : null };   // 戻した直後の値（確かめの道具が読む）
     if (R.bus) R.bus.emit('run:resume', { stage: o.stage, set: o.set, P: o.P }); };
   if (R.bus) {
     R.bus.on('k', (ev) => { if (!ev) return;
       if (ev.type === 'fightStart') { const o = RN.pending; if (o && ev.ei === o.ei0) { RN.pending = null; apply(o); } }
+      else if (ev.type === 'runHold') camCut();
+      else if ((ev.type === 'hit' || ev.type === 'revive' || ev.type === 'defeat') && RN.stat.applied && RN.stat.applied.firstHit == null) { const Sm = R.combat && R.combat.sim && R.combat.sim(); if (Sm) RN.stat.applied.firstHit = +(Sm.gt - RN.stat.applied.gt).toFixed(2); }   // 再開から最初に打たれるまでの遊びの秒（確かめの道具が読む）   // 構え合いに入った（登場・降りの後）：もう一度カメラを置き直す
       else if (ev.type === 'defeat') RN.clear('defeat'); });   // 負け（命 ＋1 で起きた時は 'revive' なので消さない）
     R.bus.on('stage:clear', () => RN.clear('clear'));
   }
