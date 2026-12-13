@@ -71,7 +71,8 @@ export function makeCam(camera, ride, o = {}) {
   const motK = (k) => { const m = R.cfg && R.cfg.motion, v = m && m[k]; return v === 'off' ? 0 : v === 'low' ? 0.4 : 1; }; C.motK = motK;
   // 揺れの強さ（docs/101 §8.7・§9）：?dev のつまみ R.cfg.shakeK（既定 1）。一蹴り・揺れ・前後の一蹴りと、clash.js の当たりのカメラに掛ける
   const shK = () => motK('shake') * (R.cfg && isFinite(R.cfg.shakeK) ? R.cfg.shakeK : 1); C.shK = shK;
-  C.kick = (amp) => { const k = shK(); C.kvx += (Math.random() - 0.5) * amp * 9 * k; C.kvy += amp * 6 * k; };
+  let rs = 0x2545f491; const rnd = () => { rs ^= rs << 13; rs >>>= 0; rs ^= rs >>> 17; rs ^= rs << 5; rs >>>= 0; return rs / 4294967296; };   // 種の決まった乱数（揺れの向き・跳ね）：Math.random では同じ種・同じ刻みでもカメラが回ごとに変わり、J1 の数が揺れた（CM、docs/155 §14）
+  C.kick = (amp) => { const k = shK(); C.kvx += (rnd() - 0.5) * amp * 9 * k; C.kvy += amp * 6 * k; };
   C.fovPunch = (deg) => { C.fovKick = Math.max(C.fovKick, deg * Math.max(0.3, motK('shake'))); };
   C.kz = 0; C.kvz = 0; C.lurch = (sg) => { C.kvz += sg * 7 * shK(); };   // 前後の一蹴り（§49、F-1）：+1＝前（相手の側）へのめる＝早すぎ、−1＝後ろへ押される＝遅すぎ。山は約 0.1m
   C.shakeBy = (a) => { C.shake = Math.max(C.shake, a * shK()); };
@@ -291,7 +292,7 @@ export function makeCam(camera, ride, o = {}) {
   const SH = { k: null, t: 0, out: -1, e: 0, roll: 0, rollV: 0, sg: 1, dp: 0, dx: 0, dy: 0, dz: 0, lx: 0, ly: 0, lz: 0, fov: 0, rz: 0 }; C.sh = SH;
   const eOutBack = (u) => { const c = 1.25; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); }, eInOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2), eOut = (u) => 1 - Math.pow(1 - u, 3);
   C.shot = (kind) => { const d = SHOT[kind]; if (!d || C.cine) return; const k = motK('shake');
-    SH.k = kind; SH.t = 0; SH.out = -1; SH.sg = Math.random() < 0.5 ? -1 : 1; SH.rollV += SH.sg * d.roll * 13 * Math.max(0.25, k);   /* 跳ねの山 ≈ d.roll 度 */ C.stat.shots = (C.stat.shots || 0) + 1; };
+    SH.k = kind; SH.t = 0; SH.out = -1; SH.sg = rnd() < 0.5 ? -1 : 1; SH.rollV += SH.sg * d.roll * 13 * Math.max(0.25, k);   /* 跳ねの山 ≈ d.roll 度 */ C.stat.shots = (C.stat.shots || 0) + 1; };
   C.shotClear = () => { SH.k = null; SH.e = 0; SH.roll = 0; SH.rollV = 0; SH.dx = SH.dy = SH.dz = SH.lx = SH.ly = SH.lz = SH.fov = SH.rz = 0; };
   if (R.bus && R.bus.on) { R.bus.on('k', (ev) => { if (!ev) return; if (ev.type === 'parry' || ev.type === 'perfect' || ev.type === 'deflected') C.shot(ev.type); else if (ev.type === 'fightStart' || ev.type === 'issen' || ev.type === 'defeat') C.shotClear(); }); R.bus.on('title', C.shotClear); R.bus.on('duel:start', C.shotClear);
     R.bus.on('k', (ev) => { if (!ev) return; if (ev.type === 'finish') C.onFinish(ev); else if (ev.type === 'nagi') C.nagiStart(); else if (ev.type === 'nagi:end' || ev.type === 'nagiEnd' || ev.type === 'cut' || ev.type === 'hit' || ev.type === 'defeat' || ev.type === 'fightStart') C.nagiEnd(); });
