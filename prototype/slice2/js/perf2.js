@@ -132,8 +132,8 @@ export function fastSkinSphere(THREE) {
 // 人物を作るたびに VRM の埋めた絵を解き直さない（docs/127 §8.17・§8.18）。GLTFLoader は 1 回の読み込みの中では同じ絵を 1 度だけ解くが（sourceCache）、
 //   相手を作るたびに読み込み直すので、同じ VRM の同じ絵（PNG 13・JPEG 8 枚）を毎回 Blob → createImageBitmap で解いていた。
 //   絵の bytes（2 通りの FNV の指紋と長さ）と型・解きの設定ごとに、解いた直後の Texture の写し（誰も触る前）を持ち、次からはその写しを返す＝
-//   three 自身の sourceCache と同じ形（texture.clone()、画は同じ ImageBitmap を共有）。KTX2 と uri の絵は前のまま。突き合わせが済むまで ?imgc=1 の時だけ
-const IMGC = PF2 && /[?&]imgc=1\b/.test(location.search), IMG = new Map(); export const imgStat = window.__kzImg = { hit: 0, miss: 0, n: 0, MB: 0 };
+//   three 自身の sourceCache と同じ形（texture.clone()、画は同じ ImageBitmap を共有）。KTX2 と uri の絵は前のまま。?imgc=0 で前
+const IMGC = PF2 && !/[?&]imgc=0\b/.test(location.search), IMG = new Map(); export const imgStat = window.__kzImg = { hit: 0, miss: 0, n: 0, MB: 0 };
 const fnv2 = (u8) => { let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995; for (let i = 0; i < u8.length; i++) { const x = u8[i]; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x01000193) + i | 0; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
 export function imgReuse(parser) {
   if (IMGC && !parser.__kzImg) { parser.__kzImg = true; const orig = parser.loadImageSource;
