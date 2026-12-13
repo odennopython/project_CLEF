@@ -129,7 +129,7 @@
         sets.push(st); q.push(src.q && src.q[si] ? src.q[si].slice() : ['']); windDir.push(wd); });
     }
     const last = sets.pop(); q.pop(); windDir.pop();
-    return { n: 1, id: 'tsuji', title: '辻風', tsuji: true, end: true, wind: { start: 0.2, perSet: 0.006, boss: 1 }, windDir: windDir.concat([0]), q: q.concat([['']]), restart: [0], sets, boss: last.foes[0], bossRest: 4 };
+    return { n: 1, id: 'tsuji', title: '飆', tsuji: true, end: true, wind: { start: 0.2, perSet: 0.006, boss: 1 }, windDir: windDir.concat([0]), q: q.concat([['']]), restart: [0], sets, boss: last.foes[0], bossRest: 4 };
   }
   let def = buildDef();
   if (WORLD) { PLAN.parts = []; planSeg(0); applySeg(0, defSet); }
@@ -250,6 +250,7 @@
   .kz-end .tip{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);padding:10px 14px;border-radius:12px;background:rgba(10,12,24,.9);font-size:13px;line-height:1.5;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}
   .kz-end .tip.on{opacity:1}
   .kz-end .tj{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px}
+  .kz-end .tj .md{font-size:22px;letter-spacing:.2em;opacity:.92}.kz-end .tj .md rt{font-size:10px;letter-spacing:.3em;opacity:.8}
   .kz-end .tj .no{font-size:15px;letter-spacing:.3em;opacity:.85}.kz-end .tj .no b{font-size:40px;font-weight:600;letter-spacing:.05em;margin:0 6px}
   .kz-end .tj .ty{display:flex;align-items:center;gap:10px}.kz-end .tj .ty .nm{font-size:18px}.kz-end .tj .ty .ln{font-size:12px;opacity:.8;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
   .kz-end .tj .best{font-size:12px;opacity:.75;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
@@ -276,7 +277,8 @@
   // 辻の札：辻の数・足された嵐の型（幟と鈴と、型の見本の動き。初めての型だけ名前 1 語）・授けの 3 枚（大きな絵と名前 1 語。説明は長押し）
   function showTsuji(k, done) {
     style2(); const L = $('div', 'kz-end'); const ty = TYPE_AT[k], first = ty && !rec.seen[ty], tip = $('div', 'tip');
-    const top = $('div', 'tj', `<div class="no">辻<b class="num">${k}</b></div>`);
+    const nm = rec.nameShown ? '飆' : '<ruby>飆<rt>つむじ</rt></ruby>'; if (!rec.nameShown) { rec.nameShown = 1; save(); }   // エンドの名（オーナー 2026-12-13）。初めて出る時だけ「つむじ」のふりがな
+    const top = $('div', 'tj', `<div class="md">${nm}</div><div class="no">辻<b class="num">${k}</b></div>`);
     if (ty) { const row = $('div', 'ty'); row.appendChild(flagPict(ty, 72)); const demo = pict(GDRAW[ty], 72, 64); demo.style.borderRadius = '10px'; demo.style.background = 'rgba(10,14,28,.55)'; row.appendChild(demo); row.appendChild($('div', 'nm', TYPES[ty].name)); top.appendChild(row); }
     else { const row = $('div', 'ty'); row.style.opacity = '.75'; row.appendChild(pict((g, t) => { for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 30 + i * 14); g.lineTo(84, 30 + i * 14 + Math.sin(t * 0.8 + i) * 1.5); g.stroke(); } }, 56, 96)); row.appendChild($('div', 'nm', '凪')); top.appendChild(row); }   // 谷：型が増えない（風が凪ぐ）
     if (has('kazami') && TYPE_AT[k + 1]) { const row = $('div', 'ty'); row.style.opacity = '.7'; row.appendChild(pict((g) => { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 48); g.lineTo(60, 48); g.lineTo(48, 36); g.moveTo(60, 48); g.lineTo(48, 60); g.stroke(); }, 28, 72)); row.appendChild(flagPict(TYPE_AT[k + 1], 44)); top.appendChild(row); }   // 風見：次の辻の型
