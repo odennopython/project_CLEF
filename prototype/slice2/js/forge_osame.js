@@ -336,7 +336,10 @@
     const openAll = () => { auto = true; [...res.keys()].filter((i) => !isHi(i)).forEach(enqueue); [...res.keys()].filter(isHi).sort((a, b) => res[a].tier - res[b].tier).forEach(enqueue); all.classList.remove('on'); };   // 低い段から、最後に高い段（最高の段が締め）
     all.addEventListener('click', (e) => { e.stopPropagation(); if (!all.classList.contains('on')) return; openAll(); });   /* 見えるまでは効かない（QA 15 巡） */
     el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); if (mode !== 'open') return;   /* 箱に触れるのも、全部開けるが見えてから（QA 15 巡） */
-      let best = -1, bd = 1e9; kits.forEach((z, i) => { const c = px(THREE, sc.cam, new THREE.Vector3(cells[i][0], 0.05, cells[i][1]), w, h), d = Math.hypot(c[0] - e.clientX, (c[1] - e.clientY) * 0.35); if (d < bd) { bd = d; best = i; } }); if (best >= 0 && bd < 60) enqueue(best); });
+      const X = e.clientX, Y = e.clientY, inQ = (q) => { let sg = 0; for (let j = 0; j < 4; j++) { const [ax, ay] = q[j], [bx, by] = q[(j + 1) % 4], cr = (bx - ax) * (Y - ay) - (by - ay) * (X - ax); if (cr !== 0) { if (sg && Math.sign(cr) !== sg) return false; sg = Math.sign(cr); } } return true; };
+      let best = -1, bd = 1e9; kits.forEach((z, i) => { if (st[i].q >= 0) return; const yT = (lx ? DY : 0) + z.BH + 0.02, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => px(THREE, sc.cam, new THREE.Vector3(cells[i][0] + sx * z.BL / 2, yT, cells[i][1] + sz * (z.BW / 2 + 0.01)), w, h)), c = px(THREE, sc.cam, new THREE.Vector3(cells[i][0], yT, cells[i][1]), w, h), d = Math.hypot(c[0] - X, c[1] - Y);
+        const sc2 = inQ(q) ? d * 0.001 : d + 1e4; if (sc2 < bd) { bd = sc2; best = i; } });   /* 見えている箱の蓋の形（4 隅を画面へ写した四角）の内を触れたら、その箱（QA 17 巡）。外なら、近い箱の中心から 40px まで */
+      if (best >= 0 && (bd < 1e4 || bd - 1e4 < 40)) enqueue(best); });
     const finish = () => { sh.skipped = true; st.forEach((z) => { z.lid = z.bag = z.draw = 1; z.done = true; }); mode = 'rack'; tRack = -10; };
     skip.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); finish(); });
     const end = (quiet) => { if (done) return; done = true; cancelAnimationFrame(raf); sh.restore(); if (SM) SM.dispose(); if (TG) TG.dispose(); k.freeSt([{ scene: sc.scene, rt: sc.rt, blit: sc.blit, blitS: sc.blitS }]); CUR = null; if (!quiet && o.after) o.after(); };
