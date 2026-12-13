@@ -74,6 +74,7 @@ export function makePresent(o) {
   R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) GL.t0 = S.rt; });
   R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
   // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
+  const MAWF = R.query && R.query.has('mawfix') ? +R.query.get('mawfix') : 0.35, MAWS = R.query && R.query.has('mawsg') ? +R.query.get('mawsg') : 1, _mA = V(), _mB = V(), MAWSL = !(R.query && R.query.get('mawslow') === '0');   // 回り斬りの振り抜け（MAWSL：スローの間は当たりの 0.08 秒前から）：胸と相手のずれを 1 コマに何割返すか（0 で前）・向き
   const DL = { on: false, M: null }, DLOFF = R.query && R.query.get('s6look') === '0', DLEAD = R.query && R.query.has('droplead') ? +R.query.get('droplead') : 1.2;   // 入り：縁の 1.2 秒手前（統括 2026-12-12：遊ぶ画は深くせず、見下ろす画を早める。第二形の待つ間＝入力の要らない間。?droplead=0.7 で前）
   if (R.bus) R.bus.on('terrain:land', () => { if (DL.on) { DL.on = false; if (cam.dropEnd) cam.dropEnd(); } });
   function dropTick(S, e) { const M = S && S.M; if (!M || M.type !== 'drop2' || DLOFF || !TRN || !cam.dropLook) { DL.M = null; return; } if (DL.M === M) return;
@@ -145,6 +146,15 @@ export function makePresent(o) {
         // 当たりは落ち際（docs/79 §6.2）：跳びは当たりの 2 コマ後に着く曲線（旧は 10 コマ後＝当たりの時刻は頂点の近く、相手の頭上）
         jy = (ju < 0.45 ? Math.sin(Math.PI / 2 * ju / 0.45) : Math.pow(Math.cos(Math.PI / 2 * (ju - 0.45) / 0.55), 1.2)) * d.jump;   // 頂点は 45% の所。当たりの時刻（91%）の高さは跳びの約 1/4（反撃で 0.3m）＝刃が相手の胸を通る
         ry = pa.recoil ? 0 : sg * (-(air ? 0 : 0.6) * easeOut(w) * (1 - smooth(sp)) + TAU * trap(sp, 0.22));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
+        if ((k === 'mawari' || k === 'kaze') && !pa.recoil && MAWF) {   /* 風乗りも振り抜けで同じく胸がカメラを向いた（S1 種 7、当たりの後 0.3 秒） */ const slow = (R.time.scale || 1) < 0.7 && MAWSL, a = smooth(clamp((t - (d.hitAt - (slow ? 0.08 : 0.01))) / (slow ? 0.02 : 0.05), 0, 1)) * (1 - smooth(clamp((t - (d.dur - 0.12)) / 0.12, 0, 1)));   // 回り斬りの振り抜け（CM、docs/155 §11、統括 2026-12-13）
+          //   回り切った後も技の形（k_spin）の振り抜けで肩がひねられたまま、胸が相手から 100〜140° 外れて 0.16 秒（スローで実時間はさらに長く）残った＝胸がカメラを向いた。ひねりの量と向きは回ごとに違う（素で 14〜140°）ので、
+          //   弾きのスロー（時間の速さ 0.7 未満）が回転の終わりに重なると、回る途中でカメラを向いた形が実時間で 0.2 秒残ったので、スローの間は当たりの 0.08 秒前から入れる（?mawslow=0 で外す）。
+          //   この間だけ、前のコマの胸（両肩の向き）と相手の向きのずれを体の向きへ返していく（1 コマにずれの MAWF 倍。当たりの 0.01 秒前から 0.05 秒で入れ、技の終わりの 0.12 秒で抜く）。?mawfix=0 で前
+          if (H.mawPa !== pa) { H.mawPa = pa; H.mawC = 0; }
+          const ee = getEnemy(), ch = hero.vrm && hero.vrm.humanoid; if (a > 0 && ee && ee.root && ch) { const bn = (n) => ch.getRawBoneNode(n), ls = bn('leftShoulder') || bn('leftUpperArm'), rs = bn('rightShoulder') || bn('rightUpperArm');
+            if (ls && rs) { ls.getWorldPosition(_mA); rs.getWorldPosition(_mB); const rx = _mB.x - _mA.x, rz = _mB.z - _mA.z, fx = -rz, fz = rx;   /* 胸＝上 × (右肩−左肩) の水平 */ hero.root.getWorldPosition(_mA); ee.root.getWorldPosition(_mB); const tx = _mB.x - _mA.x, tz = _mB.z - _mA.z;
+              const dl = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz); H.mawC = clamp(H.mawC + MAWS * MAWF * dl * a, -2.4, 2.4); } }
+          ry += H.mawC * a; }
         if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
         else if (k === 'dash' || k === 'kaze') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
       }
