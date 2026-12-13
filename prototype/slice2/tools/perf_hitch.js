@@ -57,14 +57,17 @@ const REC = () => {
 
 (async () => {
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] });
-  const q = `autostart&bot=human&seed=7&q=${QQ}&fresh&stage=${ST}${process.env.Q ? '&' + process.env.Q : ''}`;
+  const TITLE = process.env.ENTRY === 'title';   // 遊ぶ人と同じ入り（タイトル→はじめる。docs/127 §8.24）：?autostart を付けず、タイトルを 5 秒回してから始める。始めのコマも数える（慣らしの 60 コマはタイトルの間）
+  const q = `${TITLE ? '' : 'autostart&'}bot=human&seed=7&q=${QQ}&fresh&stage=${ST}${process.env.Q ? '&' + process.env.Q : ''}`;
   const [VW, VH] = (process.env.VIEW || '390x844').split('x').map(Number);   // 画面の大きさ。swiftshader の描画（GPU 側）は画素に比例して遅いので、全ステージの通しは 195x422 で回す（JS の重さはほぼ変わらない）
   const { p, errs, loadMs } = await open(b, VW, VH, 1, q);
   p.on('crash', () => console.error('CRASH'));
   const cdp = await p.context().newCDPSession(p);
   await p.evaluate(REC); await p.evaluate(() => { try { window.__slice.R.audio.unlock(); } catch (e) { /* 音なしでも進む */ } });
   // 起動の直後の重さ（読み込みの続き）を遊びと混ぜないため、CPU を遅くする前に 60 コマ回して落ち着かせる
-  await p.evaluate(() => window.__ph.run(60));
+  if (TITLE) { await p.evaluate(async () => { const L = window.__slice; await L.enemyP; for (let i = 0; i < 300; i++) { L.tick(1 / 60, i % 2 === 0); if (i % 30 === 29) await new Promise((r) => setTimeout(r, 0)); } window.__ph.frame = 0; L.R.combat.start(1); });   // タイトルの間（先の組み立て・相手の先描き）→ はじめる
+    for (let i = 0; i < 40 && await p.evaluate(() => window.__slice.R.state.phase === 'title'); i++) await p.waitForTimeout(250); }   // 相手ができるのを待つ始め（main.js の R.combat.start の包み）
+  else await p.evaluate(() => window.__ph.run(60));
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   if (PROF) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); }
   const rows = [], prof = []; let t = 0, ended = false; const t0w = Date.now();
