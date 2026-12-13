@@ -4,7 +4,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
 const IDS = (process.argv[2] || 'hajiki,ippaku,kiri,issen,mawari,kazenori,kuzushi,iaigiri').split(','), OUT = process.argv[3] || path.join(SLICE2, 'shots', 'defeat'); fs.mkdirSync(OUT, { recursive: true });
 const FACE = () => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(), hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { mode: S.mode, face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; };
 (async () => { const b = await launch(), res = {};
-  for (const id of IDS) { const { p, errs } = await open(b, 390, 844, 1, `stage=1&dojo=${id}&dm=try&autostart=1&seed=7&q=low&skills=all`);
+  for (const [ix, id] of IDS.entries()) { const { p, errs } = await open(b, 390, 844, 1, `stage=1&dojo=${id}&dm=try&autostart=1&seed=${11 + ix * 7}&q=low&skills=all`);   // 技ごとに種を変える＝倒し方（正面・回り込み・跳び斬りの後など）と倒した時の位置が変わる
     await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
     const found = await p.evaluate(() => { const L = window.__slice, C = L.R.combat; for (let i = 0; i < 60 * 60; i++) { L.tick(1 / 60, false); window.RIDE.dojo.step(); if (C.sim().mode === 'falling') return true; } return false; });
     if (!found) { res[id] = { defeated: false, note: '60 秒で倒れ無し（風乗りの稽古では木人を崩し切らない＝dojo.js の rules）' }; console.log(id, JSON.stringify(res[id])); await p.context().close(); continue; }
