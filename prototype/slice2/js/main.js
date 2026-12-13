@@ -218,6 +218,32 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     { const sea = makeSea({}), u = sea.mat.uniforms;   /* 粗い格子（S5 と同じ）。細かい格子は三角形が約 2.7 万で、峰の越えの元だった */ u.uWaveK.value = 0.4; u.uS5 = { value: new THREE.Vector4(0, 0, 0, 0) }; u.uS5b = { value: new THREE.Vector4(0, 24, -160, 0) };   // P5 の海（殻の道と同じ凪の海）。P5 の区間の道の左だけ描く
       Object.assign(u, { uRideSky: { value: null }, uRideOp: { value: 0 }, uRideDawn: { value: 0 }, uRideNavy: { value: new THREE.Vector3(0.010, 0.016, 0.040) }, uRideGlow: { value: 0 }, uRideHasMap: { value: 0 }, uTsSeq: U.uTsSeq, uTsN: U.uTsN, uWrap: U.uWrap });
       sea.mat.fragmentShader = sea.mat.fragmentShader.replace('void main(){', 'uniform sampler2D uTsSeq; uniform float uTsN; uniform vec2 uWrap;\nvoid main(){ if (abs(vW.x) < 6.0 || uWrap.y <= 0.0) discard; if (texelFetch(uTsSeq, ivec2(int(clamp(floor((uWrap.x - vW.z) / uWrap.y), 0.0, uTsN - 1.0)), 0), 0).r * 255.0 < 3.5) discard;'); sea.mat.needsUpdate = true; scene.add(sea.mesh); L.tsSea = sea; tsSeaOn(); } }
+  // ?tworld=1（docs/160 §10）：区間ごとの光。カメラの居る区間の部品で、共有の光（U）・人物の光（ENV）・後処理の段（post.xf）・露出を、S3（P4）・S5（P5）の始めの値（look_uni.js）へ寄せ、
+  //   空はその空の全周の絵（assets/sky/3・5.webp）を空の球に重ねる。区間の境の前後 40m で溶かす。太陽の向きは変えない（土台の影の地図は起動時に 1 回焼く＝向きを変えると影と陰がずれる）
+  if (TSUJI && Q.get('tlook') !== '0') {
+    const TL_PART = { 3: { key: '3', a: +(Q.get('tlook4') || 0.9), sky: 0.9 }, 4: { key: '5', a: +(Q.get('tlook5') || 0.6), sky: 0.9 } }   /* a：光・後処理の寄せの量、sky：空の絵の重ねの濃さ（S5 の始めは嵐の暗い光なので、光は 6 割、空は 9 割） */, TL_SKIP = /^(uSunDir|sunDir|uGAx|uBend|uWind|uWDir|uWDir4|uCloudOff|uS5|uS5b|uLit|uFx|uFlat|uHaze|uDbg|uSlice|uSliceN|uKick|uWhite|uShade|uRainK|uGOn|fGrade|fVig|uEve)/;
+    const arr = (v) => (typeof v === 'number' ? [v] : v && v.isColor ? [v.r, v.g, v.b] : v && v.toArray ? v.toArray() : null), put = (o, k, v, a) => { const c = o[k]; if (typeof c === 'number' || c == null) o[k] = a[0]; else if (c.isColor) c.setRGB(a[0], a[1], a[2]); else c.fromArray(a); };
+    const TLA = new Map();   // 前のコマに足した差（値がそのままなら引いて元へ戻す。他が書き直していれば、その値を元とする）
+    const skyM = new THREE.ShaderMaterial({ uniforms: { m3: { value: null }, m5: { value: null }, w3: { value: 0 }, w5: { value: 0 } }, side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: true,
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = p.xyww; }',
+      fragmentShader: 'uniform sampler2D m3, m5; uniform float w3, w5; varying vec3 vD; void main(){ vec3 d = normalize(vD); vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5); vec3 c3 = pow(texture2D(m3, uv).rgb, vec3(2.2)) * 4.0, c5 = pow(texture2D(m5, uv).rgb, vec3(2.2)) * 4.0; float s = max(1e-4, w3 + w5); gl_FragColor = vec4((c3 * w3 + c5 * w5) / s, max(w3, w5)); }' });
+    const skyS = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyM); skyS.renderOrder = 11; skyS.frustumCulled = false; skyS.visible = false; scene.add(skyS);
+    for (const k of ['3', '5']) new THREE.TextureLoader().load('assets/sky/' + k + '.webp', (t) => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; skyM.uniforms['m' + k].value = t; });
+    const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    L.tsLook = (cz) => {
+      // 部品の重み：区間 n の部品の重みを、境（前後 40m）で隣の区間と溶かす
+      const u = (Z0 - camera.position.z) / P, n = Math.floor(u), f = u - n, wOf = (k) => { const W = { 3: 0, 4: 0 }; const pk = partAt(k); if (W[pk] != null) W[pk] = 1; return W; };
+      const cur = wOf(n), nb = f < 0.5 ? wOf(n - 1) : wOf(n + 1), b = f < 0.5 ? 1 - sm((f * P + 40) / 80) : sm(((f - 1) * P + 40) / 80), w = { 3: cur[3] * (1 - b) + nb[3] * b, 4: cur[4] * (1 - b) + nb[4] * b };
+      TS.look = { w3: +w[3].toFixed(3), w5: +w[4].toFixed(3) };
+      const srcs = [[U, (k) => U[k] && 'value' in U[k] ? [U[k], 'value'] : null, 'U'], [ENV, (k) => (ENV[k] != null ? [ENV, k] : null), 'E'], [post.xf, (k) => post.xf[k] && 'value' in post.xf[k] ? [post.xf[k], 'value'] : null, 'P']];
+      for (const [, get, sec] of srcs) { const keys = new Set([...Object.keys((LOOK_UNI['3'] || {})[sec] || {}), ...Object.keys((LOOK_UNI['5'] || {})[sec] || {})]);
+        for (const k of keys) { if (TL_SKIP.test(k)) continue; const h = get(k); if (!h) continue; const [o, kk] = h, cv = arr(o[kk]); if (!cv) continue; const id = sec + k, pr = TLA.get(id);
+          const base = pr && pr.set.length === cv.length && pr.set.every((x, i) => Math.abs(x - cv[i]) < 1e-6) ? cv.map((x, i) => x - pr.d[i]) : cv;
+          let tg = base.slice(); for (const pk of [3, 4]) { const ww = w[pk] * TL_PART[pk].a, T = ((LOOK_UNI[TL_PART[pk].key] || {})[sec] || {})[k]; if (!(ww > 0) || T == null) continue; const ta = Array.isArray(T) ? T : [T]; if (ta.length !== base.length) continue; tg = tg.map((x, i) => x + (ta[i] - base[i]) * ww); }
+          const d = tg.map((x, i) => x - base[i]); put(o, kk, cv, tg); TLA.set(id, { set: tg.slice(), d }); } }
+      { const pr = TLA.get('expo'), cv = post.shotGrade.expo, base = pr && Math.abs(pr.set - cv) < 1e-6 ? cv - pr.d : cv; let tg = base; for (const pk of [3, 4]) { const T = (LOOK_UNI[TL_PART[pk].key] || {}).expo; if (T != null) tg += (T - base) * w[pk] * TL_PART[pk].a; } post.shotGrade.expo = tg; TLA.set('expo', { set: tg, d: tg - base }); }
+      skyM.uniforms.w3.value = w[3] * TL_PART[3].sky; skyM.uniforms.w5.value = w[4] * TL_PART[4].sky; skyS.visible = (w[3] + w[4]) > 0.002 && !!(skyM.uniforms.m3.value && skyM.uniforms.m5.value); };
+  }
   // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）
   const SM = LOADQ.shadow;
   // ?tworld=1（docs/160 T0-2）：重ね（P2＝アーケード・P3＝石段）の影を、土台と同じ光の向きの箱で部品ごとに 1024² で焼く。材質は区間の部品を表（uTsSeq）から引いて重ねる（mat.js の GLSL_SHADOW）
@@ -846,6 +872,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
       if (TRN && TRN.light) TRN.light(ENV, rdt);   // 高低差のステージ：人物も山の影に入る（docs/137 §3.4）
       post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= 1 + 0.12 * e;
+      if (TSUJI && L.tsLook) L.tsLook(cz);   // ?tworld=1（docs/160 §10）：区間の部品で光・後処理・空を寄せる
     }
     U.uTime.value = R.time.real;
     G('present', () => present.update(rdt));

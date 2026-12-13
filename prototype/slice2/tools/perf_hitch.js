@@ -34,7 +34,9 @@ const REC = () => {
       // 前のコマの後の間（Promise の続き・timer）を数え終えた所から、このコマを始める
       const gapB = P.cur; P.cur = null; const dom0 = P.dom; P.dom = 0;
       const pr0 = info.programs ? info.programs.length : 0, tx0 = info.memory.textures, ge0 = info.memory.geometries, h0 = heap();
+      const sec0 = L.secMs ? Object.assign({}, L.secMs) : null;   // ?perfhud の持ち場ごとの時間（main.js の G）：長いコマを「何の間か」に割る（docs/127 §8.21）
       const a = performance.now(); L.tick(1 / 60, true); const b = performance.now();
+      let secD = null; if (sec0 && b - a > 60) { secD = Object.entries(L.secMs).map(([k, v]) => [k, +(v - (sec0[k] || 0)).toFixed(1)]).filter((x) => x[1] > 2).sort((x, y) => y[1] - x[1]).slice(0, 8); }
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const c = performance.now();
       const fb = P.cur; P.cur = null; const h1 = heap();
       const S = R.combat.sim(), ev = []; if (S) { if (S.events.length < lastEv) lastEv = 0; while (lastEv < S.events.length) { const e = S.events[lastEv++]; if (/^(fightStart|fightEnd|defeat|victory|arrived|issen|beginDuel|arrive)$/.test(e.type)) ev.push(e.type + (e.ei !== undefined ? e.ei : '')); } }
@@ -44,7 +46,7 @@ const REC = () => {
       // 間に走った別の仕事（yield の往復の分は 0.1ms ほど）
       const row = { f: P.frame++, t: +(R.time.real).toFixed(2), at: +a.toFixed(1), js: +(b - a).toFixed(2), gpu: +(c - b).toFixed(2), gap: +(e2 - c).toFixed(2),
         pr: (info.programs ? info.programs.length : 0) - pr0, tx: info.memory.textures - tx0, ge: info.memory.geometries - ge0, hp: h1 - h0, dom: dom0 + domTick, ph: R.state.phase, mode: S ? S.mode : '', ei: S ? S.ei : -1, calls: L.info ? L.info.calls : 0, tris: L.info ? L.info.tris : 0 };
-      if (fb) row.gl = fb; if (gapB) row.glGap = gapB; if (ev.length) row.ev = ev;
+      if (secD) row.sec = secD; if (fb) row.gl = fb; if (gapB) row.glGap = gapB; if (ev.length) row.ev = ev;
       out.push(row);
       if (R.state.phase === 'clear') { out.end = 'clear'; break; }
     }
@@ -126,7 +128,7 @@ function analyze(rows, prof, audio) {
   };
   // 長いコマ：CPU ×4 では、ふだんのコマ（中央値）がすでに 33ms 前後になるので、中央値を越えた分（突き出し）で数える。絶対の数は absN に残す
   const med = pct(sorted(main), 0.5), long = []; for (const r of rows) { const m = r.js + r.gap; if (m - med > 33) long.push(r); }
-  const det = long.map((r) => ({ f: r.f, t: r.t, ms: +(r.js + r.gap).toFixed(1), over: +(r.js + r.gap - med).toFixed(1), js: r.js, gap: r.gap, gpu: r.gpu, pr: r.pr, tx: r.tx, ge: r.ge, hpMB: +(r.hp / 1048576).toFixed(1), dom: r.dom, ph: r.ph, mode: r.mode, ei: r.ei, ev: r.ev, gl: r.gl, glGap: r.glGap, cause: cause(r), top: r._top || null }));
+  const det = long.map((r) => ({ f: r.f, t: r.t, ms: +(r.js + r.gap).toFixed(1), over: +(r.js + r.gap - med).toFixed(1), js: r.js, gap: r.gap, gpu: r.gpu, pr: r.pr, tx: r.tx, ge: r.ge, hpMB: +(r.hp / 1048576).toFixed(1), dom: r.dom, ph: r.ph, mode: r.mode, ei: r.ei, ev: r.ev, gl: r.gl, glGap: r.glGap, cause: cause(r), top: r._top || null, sec: r.sec || undefined }));
   const table = {}; for (const d of det) { const c = table[d.cause] || (table[d.cause] = { n: 0, ms: 0, n50: 0, n100: 0, max: 0 }); c.n++; c.ms += d.ms; if (d.over > 50) c.n50++; if (d.over > 100) c.n100++; c.max = Math.max(c.max, d.over); }
   for (const d of det) { const c = table[d.cause]; c.over = (c.over || 0) + d.over; }
   for (const c of Object.values(table)) { c.ms = Math.round(c.ms); c.over = Math.round(c.over); }

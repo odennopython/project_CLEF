@@ -173,7 +173,7 @@
   //   坂の決まり（統括 2026-12-10）：下りの帯の組は、打ちと打ちの間（pause）を 0.85 倍（sc.pause）。予兆の長さ（tempo）は詰めない。?slope=0 で切る
   const S6BOSS0 = Q.get('s6boss') === '0';   // S6 の主を前の仮（定速会の体に招きの弟子の見た目）へ戻す（docs/151）
   const STAGE6 = {
-    n: 6, id: 'ishidan', title: '影追いの石段', ready: false,   // 景色と光が統括の合格まで作りかけ（遊ぶ順に出さない。?stage=6・?ready=all で入れる）
+    n: 6, id: 'ishidan', title: '影追いの石段', ready: true,   // 統括 2026-12-13（QA 第 20 巡で粗い所なし）：遊ぶ順に入れる（1 → 6 → 2 → 3 → 4 → 5。S7 はまだ作りかけ）。docs/156 §16
     wind: { start: 0.3, perSet: 0.03, boss: 0.65 },   // S1 の終わり（ボスの後 1）と S2 の始め（0）の間の町の山の手：坂を吹き下ろす風
     windDir: [-1, -1, -1, -1, -1, 1, 1, 1, -1, -1, -1],   // 向かい風の下り（坂を吹き上げる海風）、組6〜8 の水路と大石段で追い風に変わる（転）
     q: [['third'], ['far'], ['nidan'], ['close'], ['riposte', 'ambush'], [''], ['third', 'nidan'], ['far'], ['hop', 'riposte'], ['nidan'], ['third']],
