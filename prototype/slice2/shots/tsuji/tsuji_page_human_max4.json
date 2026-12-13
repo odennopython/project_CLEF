@@ -1,0 +1,170 @@
+{
+ "sum": {
+  "bot": "human",
+  "n": 12,
+  "cap": 10,
+  "median": 7,
+  "p25": 5,
+  "p75": 9,
+  "all": [
+   0,
+   2,
+   4,
+   5,
+   6,
+   6,
+   8,
+   8,
+   9,
+   9,
+   9,
+   9
+  ]
+ },
+ "rows": [
+  {
+   "i": 0,
+   "es": 500,
+   "tsuji": 8,
+   "capped": false,
+   "boons": "kaze,tame,kazami,nidachi",
+   "ei": 95,
+   "mode": "arrive",
+   "realSec": 3001,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 1,
+   "es": 501,
+   "tsuji": 6,
+   "capped": false,
+   "boons": "kaze,nidachi,mik,tame",
+   "ei": 52,
+   "mode": "defeat",
+   "realSec": 1930,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 2,
+   "es": 502,
+   "tsuji": 5,
+   "capped": false,
+   "boons": "chain,kaze,nidachi,mik",
+   "ei": 51,
+   "mode": "defeat",
+   "realSec": 1744,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 3,
+   "es": 503,
+   "tsuji": 4,
+   "capped": false,
+   "boons": "mik,nidachi,chain,kazami",
+   "ei": 36,
+   "mode": "defeat",
+   "realSec": 1365,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 4,
+   "es": 504,
+   "tsuji": 6,
+   "capped": false,
+   "boons": "kaze,tame,mik,nidachi",
+   "ei": 82,
+   "mode": "defeat",
+   "realSec": 2515,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 5,
+   "es": 505,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "kaze,kazami,chain,tame",
+   "ei": 88,
+   "mode": "arrive",
+   "realSec": 3000,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 6,
+   "es": 506,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "kazami,kaze,nidachi,mik",
+   "ei": 95,
+   "mode": "arrive",
+   "realSec": 3000,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 7,
+   "es": 507,
+   "tsuji": 2,
+   "capped": false,
+   "boons": "kaze,mik",
+   "ei": 26,
+   "mode": "defeat",
+   "realSec": 1093,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 8,
+   "es": 508,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "kazami,nidachi,tame,mik",
+   "ei": 76,
+   "mode": "arrive",
+   "realSec": 3000,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 9,
+   "es": 509,
+   "tsuji": 0,
+   "capped": false,
+   "boons": "",
+   "ei": 2,
+   "mode": "defeat",
+   "realSec": 158,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 10,
+   "es": 510,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "tame,kaze,mik,nidachi",
+   "ei": 97,
+   "mode": "staggered",
+   "realSec": 3000,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 11,
+   "es": 511,
+   "tsuji": 8,
+   "capped": false,
+   "boons": "kazami,nidachi,tame,chain",
+   "ei": 85,
+   "mode": "defeat",
+   "realSec": 2946,
+   "errs": 0,
+   "timeout": false
+  }
+ ]
+}
