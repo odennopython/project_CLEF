@@ -12,7 +12,7 @@ export function frame() {
 }
 // 区切り：予算を越えていれば次のコマまで待つ。コマが 100ms 以上来ていない時（読み込みの中など）は、task を区切るだけ
 export function step() {
-  if (!B.on) return null; const now = performance.now();
+  if (!B.on || (typeof window !== 'undefined' && window.RIDE && window.RIDE.det)) return null; const now = performance.now();   // R.det（検査の決まった進め方、core.js）：コマで切らない
   if (!B.t0) { B.t0 = now; return null; }
   const used = now - B.t0; if (used > B.maxSlice) B.maxSlice = used; if (used < B.ms) return null;
   B.waited++;

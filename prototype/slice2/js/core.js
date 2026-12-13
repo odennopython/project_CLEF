@@ -21,6 +21,12 @@ window.RIDE = window.RIDE || {};
     rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); },
     ease: { outCubic: (t) => 1 - Math.pow(1 - t, 3), inCubic: (t) => t * t * t, inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2), outBack: (t) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }, outExpo: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)) },
   };
+  // 残っている非同期の用意の数（TR、docs/156 §18）：実時間で進む用意（相手の組み立て・見た目の絵の描き直し＝読み込み・Worker・絵の解き）を R.pend(promise, 名) で数える。
+  //   検査の道具（tools/qa_lib.js）は R.det（window.KZ_DET か ?det=1）の時、毎コマ R.pending が 0 になるまで次のコマへ進まない＝用意が明けるコマが機械の速さで変わらない。
+  //   遊びの動きは変えない（数えるだけ）。R.det の時だけ、組み立てを 1 コマの予算（budget.js）で切らない（コマで進む部分を残さない）
+  R.det = (() => { try { return window.KZ_DET === 1 || R.query.get('det') === '1'; } catch (e) { return false; } })();
+  R.pending = 0; R.pendBy = {};
+  R.pend = (p, tag = '?') => { if (!p || typeof p.then !== 'function') return p; R.pending++; R.pendBy[tag] = (R.pendBy[tag] || 0) + 1; const done = () => { R.pending--; R.pendBy[tag]--; }; p.then(done, done); return p; };
   // 空のモジュール（各担当が上書きする）。未実装でも起動できるようにする
   ['gfx', 'world', 'char', 'combat', 'ui', 'audio'].forEach((n) => { R[n] = R[n] || {}; });
 })();

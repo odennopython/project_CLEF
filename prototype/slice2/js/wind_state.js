@@ -68,7 +68,7 @@ W.tick = (rdt) => {
   if (W.push > 0) W.push = Math.max(0, W.push - rdt / 0.8);
   apply();
 };
-const ticking = () => performance.now() - W.lastTick < 500;
+const ticking = () => !!(R && R.det) || performance.now() - W.lastTick < 500;   // 検査の決まった進め方（R.det、core.js）では、コマの間の実時間で振る舞いを変えない（用意を待つ間に 0.5 秒空くと、なじませずに一度で変わっていた＝回ごとに mm の差。docs/156 §18）
 W.set = (v, o = {}) => { const to = clamp01(v); if (to === W.target && !o.instant) return W.target; const from = W.level; W.target = to; if (o.instant || !ticking()) W.level = to; W.log.push({ t: +((R.time && R.time.real) || 0).toFixed(2), from: +from.toFixed(3), to }); apply(); if (R.bus) R.bus.emit('wind', { from, to, step: Math.round(to * W.steps) }); return to; };
 W.step = (n = 1) => W.set(W.target + n / W.steps);
 W.reset = () => W.set(W.start, { instant: true });
