@@ -501,8 +501,11 @@ function playEnding3d(done, o) {
       if (p > 0.89) { veil.style.transition = 'none'; veil.style.background = 'rgb(255,244,222)'; veil.style.opacity = String(sm(0.89, 1, p)); }   // 最後の白へのなじみ
       if (t >= END.DUR + 0.2) finish(); } catch (e) { console.error('[stage5] 終幕で例外（次へ進む）', e); finish(); }
     if (!fin) raf = requestAnimationFrame(frame); };
-  if (lead) { requestAnimationFrame(() => { veil.style.opacity = '1'; }); setTimeout(() => { if (!fin) start(); }, lead); } else start();
+  const XFE = !o.replay && q5.get('trfast') !== '0' && L.XF;   // TR（docs/156 §17）：暗い覆いを下ろさず、クリアの文字を 0.3 秒で薄くし、今の画を写して終幕の最初の画へ 0.8 秒で溶かす（走りの画のまま）。?trfast=0 で前
+  if (XFE) { if (ui) { ui.style.transition = 'opacity 0.3s ease'; ui.style.opacity = '0'; } setTimeout(() => { if (fin) return; if (L.XF.st === 'off' && !L.XF.want) L.XF.want = { dur: 0.8, fn: () => { if (!fin) start(); if (ui) { ui.style.opacity = ''; ui.style.transition = ''; } } }; else start(); }, 300); }
+  else if (lead) { requestAnimationFrame(() => { veil.style.opacity = '1'; }); setTimeout(() => { if (!fin) start(); }, lead); } else start();
 }
 function to3dDawn() { S5.phase = 'dawn'; S5.dawn = Math.max(S5.dawn, 20); S5.storm = 0; S5.eye = 0; S5.rain = 0; S5.wave = Math.min(S5.wave, 0.3); if (SEA.rain) SEA.rain.visible = false; }
 S5._shots = SHOTS;   // 確かめ用（画の試し）
+S5.endNext = () => !!S5.wrapped && R.stages && R.stages.n === 5 && !R.stages.ring;   // main.js のクリアの画が聞く：次が終幕か（docs/156 §17）
 S5.playEnding = playEnding;   // 確かめ用（tools/stage5.js）・設定の「終幕を見る」（home.js）
