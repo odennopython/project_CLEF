@@ -12,7 +12,7 @@ const B = 'stage=1&tsuji=1&autostart&bot=human&seed=7&q=high&es=42';
   const tick = (p, n, draw) => p.evaluate(([n, draw]) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, draw && i === n - 1); }, [n, draw]);
   const st = (p) => p.evaluate(() => { const R = window.RIDE, S = R.combat.sim(), L = window.__slice; return { ei: S ? S.ei : -1, mode: S && S.mode, phase: R.state.phase, ui: R.end.ui ? R.end.ui.kind : '', tsuji: R.end.run.tsuji, types: R.end.run.types, boons: R.end.run.boons, calls: (L.info || {}).calls | 0, tris: (L.info || {}).tris | 0 }; });
   const grab = async (p, key, n, between) => { const fl = []; for (let i = 0; i < n; i++) { if (between) await between(i); const f = path.join(OUT, `_${key}_${String(i).padStart(3, '0')}.jpg`); await p.screenshot({ path: f, type: 'jpeg', quality: 78 }); fl.push(f); } return fl; };
-  if (ONLY.includes('types')) { const TY = ['wind', 'beat', 'dark', 'mob'], NM = { wind: '風の帯', beat: '拍', dark: '停電', mob: '待ち手' };
+  if (ONLY.includes('types')) { const TY = ['wind', 'beat', 'mob', 'yomi'], NM = {};
     for (let i = 0; i < 4; i++) { const { p, errs } = await open(b, 390, 844, 1, `${B}&god=1&tsujitypes=${TY.join(',')}&duel=${(i + 1) * 5 + 2}`);
       await tick(p, 150, true); const fl = await grab(p, 'ty' + i, 30, () => tick(p, 6, true)); const s = await st(p); log['type_' + TY[i]] = { s, errs: errs.slice(0, 5) };
       sheet(fl, path.join(OUT, `tsuji_type${i + 1}_${TY[i]}.jpg`), 10, `type ${i + 1} ${TY[i]} (on: ${s.types.join('+')}) fight ${s.ei + 1}, 0.1s`); await p.close(); } }

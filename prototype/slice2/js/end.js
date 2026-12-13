@@ -32,6 +32,9 @@
     beat: { name: '拍', flag: '#ffd36a', bells: 2, band: 1, line: '相手が拍子に乗って打つ' },
     dark: { name: '停電', flag: '#5b4a8a', bells: 3, band: 1, line: '構え合いの間、相手が闇に溶ける' },
     mob: { name: '待ち手', flag: '#ff8a70', bells: 4, band: 1, line: '組の相手が 1 人増える' },
+    yomi: { name: '読み返し', flag: '#9fe6b8', bells: 2, band: 1, line: '相手が斬りを受け、癖を読んで返す' },
+    okure: { name: '遅らせ', flag: '#e6a8ff', bells: 3, band: 2, line: '相手が溜めを見せてから半拍遅れて打つ' },
+    kamae: { name: '堅い構え', flag: '#c9d3e0', bells: 4, band: 2, line: '相手の構えが早く戻る。差の中で崩し切る' },
   };
   // 合わせ技（docs/150 §15.2 の 1・2・5）：刀のアビリティの種（swords.js の ab）× 授け
   const COMBOS = {
@@ -78,6 +81,9 @@
         if (cnt('beat') && beatOf && j > 0 && j <= cnt('beat') * 2) { const f = st.foes[0]; if (f.b === 'teiso' && !f.mod && !boss) f.mod = Object.assign({}, beatOf, { phase: undefined }); }
         if (cnt('dark') && j > 0 && (j % 2 === 1 || cnt('dark') > 1)) { const f = st.foes[0]; if (!f.mod && !boss) f.mod = { type: 'dark', lead: 0.62 }; }
         if (cnt('mob') && !boss) st.min = Math.min(3, 1 + cnt('mob'));
+        for (const f of st.foes) { if (cnt('yomi')) { f.ov.read = Math.min(0.95, (f.ov.read || 0) + 0.35 * cnt('yomi')); f.ov.parry = Math.min(0.5, (f.ov.parry || 0.1) + 0.12 * cnt('yomi')); f.ov.counter = Math.min(0.7, (f.ov.counter || 0) + 0.2 * cnt('yomi')); }
+          if (cnt('kamae')) f.ov.regen = (f.ov.regen || 1) * (1 + 0.35 * cnt('kamae'));   // 堅い構え：崩れ（En.B）の戻りが早い＝差の中で崩し切る問い（環の regen と同じ値の口）   // 読み返し：受けと読みと返し（docs/140 の値の範囲）
+          if (cnt('okure')) f.ov.delay = Math.min(0.6, (f.ov.delay || 0.1) + 0.12 * cnt('okure')); }   // 遅らせ：溜めを見せてからずらす（delay は S2 の猫足と同じ仕組み。予兆の下限は変えない）
         sets.push(st); q.push(src.q && src.q[si] ? src.q[si].slice() : ['']); windDir.push(wd); });
     }
     const last = sets.pop(); q.pop(); windDir.pop();
@@ -279,14 +285,15 @@
   // ───────────────────────── 流れ ─────────────────────────
   const setTsuji = (k) => { run.tsuji = k; run.types = typesUpTo(k); hud(); };
   if (R.bus) {
-    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor((d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(Math.floor((d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
-    R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if ((n + 1) % PER !== 0) return; const k = (n + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
+    const setOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.set : n; }, lastOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.lastOfSet : true; };
+    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
       setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; setTimeout(showLose, 900); });
   }
   const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  if (typeof document === 'undefined') { /* node の模擬（tools/tsuji_sim.js）：画面は作らない */ } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   R.end.showAll = () => { style2(); const L = $('div', 'kz-end in'); L.style.gap = '8px'; L.style.justifyContent = 'flex-start'; L.appendChild($('div', 'hd', '<span>授け（縦切りの 8 枚）</span>'));
     const row = $('div', 'row3'); row.style.flexWrap = 'wrap'; BOONS.forEach((b) => { const c = $('div', 'bc' + (b.vow ? ' vow' : '')); c.style.flex = '0 0 30%'; c.appendChild(pict(DRAW[b.id], 96, 96, 0)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); row.appendChild(c); }); L.appendChild(row);
     document.body.appendChild(L); return L; };
