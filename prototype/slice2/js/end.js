@@ -1,7 +1,7 @@
 // end.js：高難易度のエンド「辻風（仮）」の縦切り（docs/150 第 3 版 §16）。クラシックのスクリプト。stages.js の次、combat.js の前に読む（R.stages.current を差し替えるため）。
 //   入口は開発者モードの時だけ（?dev・開発者モードの「全ステージを開く」・操作盤の「辻風を始める」が付ける sessionStorage kz.end.dev・検査の道具の ?manual）。それ以外では ?tsuji を付けても何もしない。
 //   世界は当面、S1 の道を仮の器にする（統括 2026-12-13。辻風の街の部品は AR6 の 0 段の後）。作るのは世界の部品に依らない側：
-//     辻（5 戦ごと）・嵐の型（辻ごとに 1 つ足す。深さの帯の山から seed で引く。3 辻ごとに「谷」＝足さない）・授け（3 枚から 1 枚、その回だけ）・刀の合わせ技・記録（最深の辻・出会った型・合わせ技）・
+//     辻（5 戦ごと）・嵐の型（辻ごとに 1 つ足す。深さの帯の山から seed で引く。谷（辻 4・9・15・22・30）＝足さない）・授け（3 枚から 1 枚、その回だけ）・刀の合わせ技・記録（最深の辻・出会った型・合わせ技）・
 //     負けの画面の上の札（最深まであと何辻、負ける前の 2 秒の巻き戻し）。
 //   変えない物：弾きの窓・一拍の窓・予兆の下限・技の入力。命 ＋1 は使わない。復活の札も縦切りでは出さない。音の既定は変えない。新しい画（世界の形）は作らない。
 //   型（TYPES）は既にある規則だけ：風の帯（stages の windDir、docs/93 §4.3）・拍（combat の mod beat）・停電（mod dark）・待ち手（組の人数、composeSets の min）。
@@ -55,11 +55,15 @@
   const rng = (k) => { let a = (run.seed * 2654435761 + k * 40503) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const pick = (r, a) => a[Math.floor(r() * a.length) % a.length];
 
-  // ───────────────────────── 嵐の型の引き（1 本道：辻ごとに 1 つ。3 辻ごとに谷） ─────────────────────────
+  // ───────────────────────── 嵐の型の引き（1 本道：辻ごとに 1 つ。谷は辻 4・9・15・22・30） ─────────────────────────
   //   辻 k（1 始まり）で足す型：TYPE_AT[k]（null＝谷）。同じ型も重ねて引ける（重なると強まる：風の帯は全部の組、拍・停電は数が増える、待ち手は 3 人まで）
   const drawTypes = () => { const r = rng(5), forced = (Q.get('tsujitypes') || '').split(',').filter((k) => TYPES[k]), out = [null];
-    let fi = 0; for (let k = 1; k <= TSUJI; k++) { if (k % 3 === 0 && !forced.length) { out.push(null); continue; }   // 谷（Tetris Effect の緩急、docs/150 §16）
+    let fi = 0; for (let k = 1; k <= TSUJI; k++) { if (VALLEY(k) && !forced.length) { out.push(null); continue; }   // 谷（Tetris Effect の緩急、docs/150 §16）
       out.push(fi < forced.length ? forced[fi++] : pick(r, Object.keys(TYPES).filter((t) => TYPES[t].band <= 1 + Math.floor(k / 5) && (t !== 'dark' || NIGHT)))); } return out; };
+  // 谷の置き方（統括 2026-12-13：human の中央値が 6 を越えたら谷で合わせる）。?tvalley=3,6,9 で決め打ち（確かめ用。前の形＝3 辻ごと）
+  //   頁の bot（流れ 0.6）で 3 辻ごとの谷は human の中央値 8（1,2,3,6,10+×4）。授けが揃った後に楽になるので、谷の間を開いていく（4,5,6,7,8）＝深いほど型が重なる
+  const VALLEYS = [4, 9, 15, 22, 30];
+  const VALLEY = (() => { const v = (Q.get('tvalley') || '').split(',').map(Number).filter((x) => x > 0); return v.length ? (k) => v.includes(k) : (k) => VALLEYS.includes(k); })();
   const NIGHT = Q.get('tsujidark') === '1';   // 停電は夜の器でだけ山に入れる（統括 2026-12-13：S1 の昼の器では効かない）。?tsujitypes=dark か ?tsujidark=1 で確かめる
   let TYPE_AT = drawTypes();
   const typesUpTo = (k) => TYPE_AT.slice(1, k + 1).filter(Boolean);   // 辻 k を越えた後に乗っている型
