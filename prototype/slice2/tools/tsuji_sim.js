@@ -17,6 +17,7 @@ for (const bot of BOTS) {
   for (let i = 0; i < RUNS; i++) {
     const seed = 5000 + i, R = load(seed), C = R.combat, F = C.FIGHTS;
     if (!R.end || !R.end.on) { console.error('辻風が有効にならない（end.js）'); process.exit(1); }
+    if (R.endWorld && R.endWorld.on && process.env.JIT) { let a = seed * 9301 + 49297; R.endWorld.jit = () => { a = (a * 9301 + 49297) % 233280; return Math.floor(a / 233280 * 3) - 1; }; R.endWorld.PLAN.parts = []; R.endWorld.planSeg(0); }   // ±1 区間のずれ（JIT=1）
     if (R.endWorld && R.endWorld.on) for (let k = 1; k < 30; k++) { R.endWorld.planSeg(k); R.endWorld.applySeg(k, R.endWorld.fightsSet); }   // 部品の世界（KZQ=tworld=1）：模擬では辻の札が出ないので、全部の区切りを先に決める
     const S = C.makeSim({ seed: seed * 7 + 1, fast: true, seamless: true, flow: true, fights: F, teach: false, restart: false, maxLoss: 0, skills: R.stages.skills() }), b = C.makeBot(S, bot, seed * 31 + 1);
     let n = 0; const lim = 120 * 60 * 60;   // 模擬の 60 分まで

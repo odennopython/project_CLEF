@@ -86,15 +86,23 @@
     return out; }
   function applySeg(k, sets) {   // 区切り k の組に、部品に応じた型を書く（sets＝def.sets か、FIGHTS の該当の組の入れ物）
     const ty = typesUpTo(k), cw = ty.filter((t) => t === 'wind').length, cb = ty.filter((t) => t === 'beat').length;
-    for (let j = 0; j < PER; j++) { const si = PER * k + j, part = PLAN.parts[si], S = sets(si); if (!S) continue;
+    for (let j = 0; j < PER; j++) { const si = PER * k + j, jt = R.endWorld && R.endWorld.jit ? R.endWorld.jit(si) : 0, part = PLAN.parts[Math.max(0, si + jt)], S = sets(si); if (!S) continue;   // jit：模擬で「組と区間は ±1 でずれる」（docs/160 §8.2）を入れる
       S.windDir(cw && part === 0 ? ((j + k) % 2 ? 1 : -1) * Math.min(1, 0.6 + 0.2 * cw) : 0);
       if (cb && part === 1 && beatOf) S.beat(Object.assign({}, beatOf, { phase: undefined })); else S.beat(null); } }
-  function callWorld(k) { const T = tsujiApi(); if (!T) return false; try { T.plan(PER * k, PLAN.parts.slice(PER * k, PER * k + PER)); if (typeof T.rebuild === 'function') T.rebuild(Math.max(0, PER * k - 1), 15); } catch (e) { console.error('[tsuji] 世界の口', e); } return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
+  function callWorld(k) { const T = tsujiApi(); if (!T) return false; T.manual = true; try { T.plan(PER * k, PLAN.parts.slice(PER * k, PER * k + PER)); if (typeof T.rebuild === 'function') T.rebuild(Math.max(0, PER * k - 1), 15); } catch (e) { console.error('[tsuji] 世界の口', e); } return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
   // FIGHTS（combat）の組 si の入れ物：まだ始まっていない戦いの mod と windDir だけを書き換える
   const fightsSet = (si) => { const C = R.combat, F = C && C.FIGHTS; if (!F) return null; const L = F.filter((f) => f.set === si); if (!L.length) return null; const S0 = C.sim && C.sim(), cur = S0 ? S0.ei : -1;
     const live = L.filter((f) => F.indexOf(f) > cur); return { windDir: (v) => { for (const f of live) f.windDir = v; }, beat: (m) => { const f = live[0]; if (!f || f.boss) return; if (m && f.id === 'teiso' && (!f.mod || f.mod.type === 'beat')) f.mod = m; else if (!m && f.mod && f.mod.type === 'beat' && f.endBeat) f.mod = null; if (m && f.mod === m) f.endBeat = true; } }; };
   const defSet = (si) => { const st = def && def.sets[si]; if (!st) return null; return { windDir: (v) => { def.windDir[si] = v; }, beat: (m) => { const f = st.foes[0]; if (m && f.b === 'teiso' && !f.mod) { f.mod = m; f.endBeat = true; } else if (!m && f.endBeat) { f.mod = null; f.endBeat = false; } } }; };
-  R.endWorld = { on: WORLD, PLAN, planSeg, applySeg, fightsSet: (si) => fightsSet(si) };
+  // 型の効きは「今いる区間の部品」で引く（統括 2026-12-13：組と区間は ±1 区間でしか結べない、docs/160 §8.2）。次の戦いが始まる前（前の戦いのとどめの時）に、
+  //   主人公の 40m 先（相手の入りの間に進む分）の区間の部品を R.tsuji.partAtZ で引いて、その戦いの windDir と拍の型を書く。口が無い時（模擬）は組の割り当て（applySeg）のまま
+  const WIND_K = (cw) => Math.min(1, 0.6 + 0.2 * cw);
+  function applyFight(i) { const T = tsujiApi(), C = R.combat, F = C && C.FIGHTS, f = F && F[i]; if (!T || !f || f.boss || typeof T.partAtZ !== 'function') return null;
+    const z = (R.roll && typeof R.roll.z === 'number' ? R.roll.z : 0) - 40, pz = T.partAtZ(z), part = PART[pz.part] != null ? PART[pz.part] : -1, k = Math.floor(f.set / PER), ty = typesUpTo(k), cw = ty.filter((t) => t === 'wind').length, cb = ty.filter((t) => t === 'beat').length;
+    f.windDir = cw && part === 0 ? ((f.set + k) % 2 ? 1 : -1) * WIND_K(cw) : 0;
+    if (cb && part === 1 && beatOf && f.id === 'teiso' && f.foe === 0 && (!f.mod || f.endBeat)) { f.mod = Object.assign({}, beatOf, { phase: undefined }); f.endBeat = true; } else if (f.endBeat) { f.mod = null; f.endBeat = false; }
+    const r = { i, set: f.set, z: +z.toFixed(1), sec: pz.k, part: pz.part, wind: f.windDir, beat: !!(f.mod && f.mod.type === 'beat') }; (R.endWorld.log = R.endWorld.log || []).push(r); return r; }
+  R.endWorld = { on: WORLD, PLAN, planSeg, applySeg, applyFight, fightsSet: (si) => fightsSet(si) };
 
   function buildDef() {
     const sets = [], q = [], windDir = [];
@@ -325,9 +333,10 @@
   if (R.bus) {
     const setOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.set : n; }, lastOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.lastOfSet : true; };
     R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:clear', (d) => { if (WORLD && d) applyFight((d.n | 0) + 1); });   // 部品の世界：次の戦いの型を、その時いる区間の部品で書く
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
-      if (WORLD) { planSeg(k); applySeg(k, fightsSet); callWorld(k); }   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
+      if (WORLD) { planSeg(k); if (!tsujiApi()) applySeg(k, fightsSet); if (callWorld(k)) applyFight(n + 1); }   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
       setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
