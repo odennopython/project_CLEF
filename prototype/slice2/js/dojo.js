@@ -157,15 +157,15 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   function openList(from, plain) {   // plain＝一時停止の「操作の説明」：見る・試すを出さない（遊びの途中で場を離れない）
     const H = R.home; if (!H || !H.sheet) return; css(); const K = H.kit, $ = K.$, btn = K.btn;
     const { body, bar, close } = H.sheet('dojo', 'kz-dojo', UI4 ? '技' : plain ? '操作' : '修練', from || 'home', { back: '戻る' });
-    // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 16 コマ（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。
+    // P4（docs/130 §2）：技は人が動いて見せる。修練の場の見本を組み立ての時に焼いた 24 コマ（見本と同じ「止め→光の輪→大きな指と尾→技→金の輪」、docs/149 §16）（assets/tech/<技>.webp、tools/p4_tech_bake.js）を、2 列のタイルで繰り返し流す。指の印・縁の光はタイルの上に重ねない（絵の中にある）。
     //   字は技の名だけ（矢印の絵と操作の文は出さない）。触れて選ぶと、下に金の「試す」と線の「動きを見る」。持っていない技は並べない。?ui4=0 で前の一覧
     if (!plain && bar && R_DOJO.swap && R_DOJO.state && R_DOJO.state.el) {   // 修練の場の中の一覧：戻る＝ホームへ（ほかの画面からホームへ帰るのと同じ殻の移り）。技を選ぶとその場で替わる
       const b0 = bar.querySelector('.back'), hb = K.btn('back', '戻る', () => { const SGx = SG(), nx = SGx && SGx.next ? SGx.next() : 1; if (H.goHome) H.goHome(nx); else H.leaveTo(H.homeUrl(), nx); }   /* 読み直さずにホームへ（TR、docs/156 §3.1） */, { snd: 'ui_back' }); if (b0) bar.replaceChild(hb, b0); else bar.insertBefore(hb, bar.firstChild); }
     if (UI4) { body.classList.add('v4'); const grid = $('div', 'tgrid'); body.appendChild(grid); const own = TECH.filter((t) => owned(t)); let pick = (R_DOJO.cur && own.find((t) => t.id === R_DOJO.cur())) || own[own.length - 1];   // 修練の場の中では、今の技を選んだ形で開く grid.style.gridTemplateRows = `repeat(${Math.max(2, Math.ceil(own.length / 2))}, minmax(0, 1fr))`;   /* 監査 docs/143 §3：下半分の空きをなくす。行は画面の高さを分け合う */
-      // 入力を絵で重ねる（統括の判定）：技が決まる瞬間に、白いはじきの印（前の一覧の glyph と同じ形）がタイルの上に出る。弾き・一拍は刀が光る瞬間に縁が白く光る。
+      // 入力を絵で重ねる（統括の判定）：前はタイルの上に css の白い点と縁の光を重ねた。今は見本の指・尾・光の輪ごと絵に焼き込んである（docs/149 §16）。
       //   絵で「いつ」が伝わらない技だけ、名の下に短い 1 行（WHEN）
       // オーナーの指摘（2026-12-10）：技の「弾く」と指の「はじく」が同じ音でぶつかる。指の操作は言葉で呼ばず、印が向きへ実際に走って示す。条件の行は出さない（「いつ」は動きの順で見せる）
-      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : '') + (t.id === 'hajiki' || t.id === 'ippaku' ? ' glow' : ''), `<span class="fr"><span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span></span><span class="sw ${DIR[t.id] || 'd'}"><i></i></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
+      const tiles = own.map((t) => { const e = btn('tile t-' + t.id + (t === pick ? ' on' : ''), `<span class="fr"><span class="anim" style="background-image:url(assets/tech/${t.id}.webp)"></span></span><span class="nm">${t.name}</span>`, () => { pick = t; tiles.forEach(([x, q]) => x.classList.toggle('on', q === t)); }, { snd: 'ui_move' }); e.setAttribute('aria-label', t.name); grid.appendChild(e); return [e, t]; });
       if (!plain && bar) { const w = btn('watch', '見本', () => go(pick.id, 'watch', close), { snd: 'ui_ok' }), g = btn('go', '<span>試す</span>', () => go(pick.id, 'try', close), { snd: 'ui_ok', h: 'heavy' }); bar.appendChild(w); bar.appendChild(g); }
       return; }
     // 技が先（この画面の主役）。行は「指の跡・名・操作」。行に触れると開いて、説明と「試す」「手本を見る」が出る（開くのは 1 つだけ）。
@@ -387,6 +387,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     try { const u = new URL(location.href); u.searchParams.set('dojo', T.id); u.searchParams.set('dm', dm); history.replaceState(history.state, '', u.pathname + u.search); } catch (e) { /* */ }
     setMode(dm === 'watch' ? 'watch' : 'try'); return true; };
   R_DOJO.step = () => { const S = C() && C().sim && C().sim(); if (S) rules(S); };   // 検査の道具が手で 1 コマずつ進める時（rAF が回らない）、修練の場の決まりを回す口
+  R_DOJO.world = () => worldTick();   // 同じく、光の輪・遠い線を木人／竹刀の先に置き直す口（技の絵を焼く時。tools/p4_tech_bake.js）
   R_DOJO.cur = () => T.id;
   R_DOJO.mode = () => mode; R_DOJO.setMode = (m) => setMode(m); R_DOJO.state = D;
 })();
