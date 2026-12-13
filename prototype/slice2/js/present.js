@@ -658,6 +658,7 @@ export function makePresent(o) {
     PR.vw = S.mode === 'victory' ? Math.min(1, (PR.vw || 0) + rdt / 0.9) : Math.max(0, (PR.vw || 0) - rdt / 0.9);   // 勝った後：流れの先（夕日の方）へ向き直って滑っていく（地続きの登場では跳ばずに戻す）
     { const avk = S.mode === 'arrive' && S.arriving ? S.arriving() : null, faceT = S.mode === 'arrive' && !(avk && avk.kind === 'step') ? (E.z - P.z > 2.5 ? 1 : 0) : 1; PR.av = PR.av === undefined ? 1 : PR.av + clamp(faceT - PR.av, -rdt * 1.6, rdt * 1.6); }   // 登場の間：相手が前に来るまでは流れの先を向き、前に来たら相手へ向く
     { const w = Math.max(smooth(PR.vw), 1 - smooth(PR.av)); if (w > 0) pyaw += wrapPi(0 - pyaw) * w; }
+    if (R.s5 && R.s5.end3d && !/[?&]endyaw=0/.test(location.search)) pyaw = 0;   // 終幕（stage5.js）：倒した主の向きではなく道の先（日の出）を向く＝顔の画がいつも正面から（主の倒れた所で横・背になり、合羽が背へ回って上着だけに見えた。docs/148 §10、?endyaw=0 で前）
     const hs = heroAnim(S), heroIdle = !S.pa && S.mode !== 'defeat';
     if (!(PR.down && PR.down.st >= 2)) place(hero, PR.h, P.x, P.z, pyaw, false, dtG, heroIdle, hs, S);
     downTick(S, rdt);
