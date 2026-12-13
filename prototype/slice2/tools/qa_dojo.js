@@ -1,45 +1,47 @@
-// 通し試験（docs/115）：修練（docs/118、js/dojo.js）。node tools/qa_dojo.js [秒=20] [技,技…（省略＝全部）]   環境変数 QA_OUT（結果の置き場）
-//   1 ホーム → 入口「修練」→ 一覧に技が 8 つ（覚えていない技は鍵）→ 戻る
-//   2 技ごとに ?stage=1&dojo=<技>&dm=watch と dm=try（dojo.js の urlDojo と同じく autostart=1。覚えていない技は一覧で開けないので skills=all）を開き、決めた秒だけ進める：例外 0・出来事が進む（見るは手本が技を出す）・描く回数 145／三角形 130k を越えない
-const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
-const SEC = +(process.argv[2] || 20), ONLY = process.argv[3] ? process.argv[3].split(',') : null, out = [];
-const IDS = ['hajiki', 'ippaku', 'kiri', 'issen', 'mawari', 'kazenori', 'kuzushi', 'iaigiri'];
-const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
-const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
-const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
-const KEY = 'kazekiri.progress.v1', SAVE = JSON.stringify({ v: 1, cleared: { 1: 1, 2: 1, 3: 1, 4: 1 }, st: { 1: { tries: 1, clears: 1, maxSet: 11 }, 2: { tries: 1, clears: 1, maxSet: 11 }, 3: { tries: 1, clears: 1, maxSet: 11 }, 4: { tries: 1, clears: 1, maxSet: 11 } }, skills: { mawari: 1, kazenori: 1, kuzushi: 1, iaigiri: 1 }, shown: { cut: 1 } });
-const INIT = `(() => { try { if (!sessionStorage.getItem('qd.init')) { sessionStorage.setItem('qd.init', '1'); localStorage.clear(); localStorage.setItem('${KEY}', ${JSON.stringify(SAVE)}); localStorage.setItem('kazekiri.home.v1', '1'); } } catch (e) {} })();`;   // 一覧の段：ステージ 4 までクリアの保存（初めての保存ではホームが出ず章の札から＝入口が無い。docs/147）
-(async () => { const b = await launch();
-  if (!ONLY) await step('list', async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7', { init: INIT }); await tick(p, 8); await p.waitForTimeout(900);
-    const entries = await p.evaluate(() => [...document.querySelectorAll('.kz-home button')].map((x) => (x.textContent.trim() || x.getAttribute('aria-label') || '').slice(0, 16)));
-    const opened = await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-home button')].find((x) => /修練|^技/.test(x.textContent.trim())); if (!b) return false; b.click(); return true; });
-    if (!opened) throw new Error('ホームに「修練」の入口が無い（' + entries.join('・') + '）'); await p.waitForTimeout(800); await tick(p, 4);
-    const list = await p.evaluate(() => { const s = document.querySelector('.kz-sheet:not(.out)'); return s ? { text: s.textContent.replace(/\s+/g, ' ').slice(0, 400), btns: [...s.querySelectorAll('button')].map((x) => x.textContent.trim()).filter(Boolean) } : null; });
-    if (!list) throw new Error('修練の一覧が出ない');
-    const names = ['弾き', '一拍', '斬り', '一閃', '回り斬り', '風乗り', /崩し[切斬]り/, /居合[切斬]り/].filter((n) => (typeof n === 'string' ? list.text.includes(n) : n.test(list.text)));
-    const back = await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-sheet:not(.out) button')].find((x) => /戻る/.test(x.textContent)); if (!b) return false; b.click(); return true; });
-    await p.waitForTimeout(800); await tick(p, 4); const kind = await p.evaluate(() => window.RIDE.home.kind());
-    log('list', { names: names.map(String), nNames: names.length, watchBtns: list.btns.filter((x) => x === '見る' || x === '見本').length, tryBtns: list.btns.filter((x) => x === '試す').length, back, kind, ok: names.length === 8 && back && kind === 'home' && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 });
-    await p.context().close(); });
-  for (const id of (ONLY || IDS)) for (const dm of ['watch', 'try']) await step(id + ':' + dm, async () => {
-    const { p, errs } = await open(b, 390, 844, 1, `stage=1&dojo=${id}&dm=${dm}&autostart=1&seed=7&q=high&skills=all`);
-    let lastEv = 0, evs = {}, calls = 0, tris = 0, over = 0, t = 0;
-    while (t < SEC) { const r = await p.evaluate((lastEv) => { const L = window.__slice, C = L.R.combat, o = []; for (let i = 0; i < 8; i++) { L.tick(1 / 60, i === 7); const S = C.sim(); if (S) { if (S.events.length < lastEv) lastEv = 0; while (lastEv < S.events.length) { const e = S.events[lastEv++]; o.push(e.type + (e.type === 'swing' ? ':' + e.kind : '')); } } } return { o, lastEv, info: L.info, phase: L.R.state.phase }; }, lastEv);
-      lastEv = r.lastEv; t += 8 / 60; for (const e of r.o) evs[e] = (evs[e] || 0) + 1; if (r.info) { calls = Math.max(calls, r.info.calls); tris = Math.max(tris, r.info.tris); if (r.info.calls > 145 || r.info.tris > 130000) over++; } }
-    const ui = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].filter((x) => x.offsetParent).map((x) => x.textContent.trim()).filter(Boolean); return { btns: b.slice(0, 8), phase: window.RIDE.state.phase }; });
-    const nEv = Object.values(evs).reduce((a, x) => a + x, 0);
-    log(id + ':' + dm, { evs, calls, tris, overFrames: over, ui, ok: !errs.length && !over && (dm === 'try' || nEv > 0), errs: errs.length ? errs.slice(0, 6) : 0 });
-    await p.context().close(); });
-  // 修練の場の中：戻る → その場の一覧 → 別の技の見本（読み直さない。docs/147 §4）
-  if (!ONLY) await step('inplace', async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&dojo=hajiki&dm=try&autostart=1&seed=7&q=low&skills=all'); await tick(p, 30); await p.evaluate(() => { window.__qd = 1; });
-    const tapq = (sel, txt) => p.evaluate(([sel, txt]) => { const b = [...document.querySelectorAll(sel)].find((x) => !txt || x.textContent.trim().includes(txt)); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true })); b.click(); return true; }, [sel, txt]);
-    const back = await tapq('#kzDojo .dj-back'); await p.waitForTimeout(600); await tick(p, 4);
-    const list = await p.evaluate(() => !!document.querySelector('.kz-sheet.kz-dojo:not(.out)'));
-    await tapq('.kz-sheet .tile.t-kazenori'); const sw = await tapq('.kz-sheet .kz-bar button', '見本'); await p.waitForTimeout(600); await tick(p, 120);
-    const r = await p.evaluate(() => ({ same: window.__qd === 1, nm: document.querySelector('#kzDojo .dj-nm').textContent, mode: window.RIDE.dojo.mode(), url: location.search, sheet: !!document.querySelector('.kz-sheet.kz-dojo:not(.out)') }));
-    log('inplace', Object.assign({ back, list, sw }, r, { ok: back && list && sw && r.same && r.nm === '風乗り' && r.mode === 'watch' && !r.sheet && /dojo=kazenori/.test(r.url) && !errs.length, errs: errs.length ? errs.slice(0, 6) : 0 }));
-    await p.context().close(); });
-  fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_dojo.json'), JSON.stringify(out, null, 1)); await b.close();
-})();
+// 修練を人の遊び方で通す（docs/154 §17）：技ごとに 見本を 4 秒見る →「試す」に指で触れる → 指の印が出たら 0.25 秒（実時間）遅れて指で答える → 印 3 つ → その後 5 秒（倒す・次の構え）。
+// 0.1 秒おきに撮り、コマごとに：顔・体の向き（カメラに対して。135° 超＝カメラを向く）、指の印（.dj-cue.on）と主人公・木人の画の上の重なり、手助けの止め（S.hold）と 0.3 倍のゆっくり（S.slowScale）を記録。
+// IDS=hajiki,... node tools/qa_dojo.js → shots/qa/dojo/strip_{技}_{見本|試す}.jpg・dojo.json
+const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs'), cp = require('child_process');
+const OUT = path.join(__dirname, '..', 'shots/qa/dojo', 'lat' + (process.env.LAT || '0.25')); fs.mkdirSync(OUT, { recursive: true });
+const IDS = (process.env.IDS || 'hajiki,ippaku,kiri,issen,mawari,kazenori,kuzushi,iaigiri').split(',');
+const ANS = { hajiki: ['D'], ippaku: ['D'], kiri: ['U'], issen: ['U'], mawari: ['R'], kazenori: ['U'], kuzushi: ['D', 1], iaigiri: ['U', 1] };
+const LAT = +(process.env.LAT || 0.25), SELF = process.env.SELF !== '0';   // SELF：弾きは指の印が無くても自分で弾く（弾きを覚えた人。弾きの間は相手の打ちの 0.11〜0.03 秒前）
+const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [path.join(__dirname, 'sheet.py'), f, ...fr], { env: Object.assign({}, process.env, { H: '300', COLS: String(cols) }) });
+(async () => { const b = await Q.launch(), out = {};
+  for (const id of IDS) { const o = { cues: [], front: [], cover: [], marksAt: [] };
+    const r = await Q.openQA(b, `stage=1&dojo=${id}&dm=watch&autostart=1&seed=7&q=low&skills=all`, {}); const p = r.p; await Q.wait(p, 1200); await Q.waitReady(p);
+    const st = () => p.evaluate(() => { const L = window.__slice, S = L.R.combat.sim(), T = L.THREE, cam = L.camera; cam.updateMatrixWorld(true);
+      const cue = document.querySelector('#kzDojo .dj-cue'), on = !!(cue && cue.classList.contains('on')), cb = on ? cue.querySelector('b') || cue : null, cr = cb ? cb.getBoundingClientRect() : null;
+      const box = (root) => { if (!root || !root.visible) return null; const bb = new T.Box3().setFromObject(root); if (bb.isEmpty()) return null; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) { const q = new T.Vector3(x, y, z).project(cam); const sx = (q.x * .5 + .5) * innerWidth, sy = (.5 - q.y * .5) * innerHeight; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); } return [x0, y0, x1, y1]; };
+      const hb = box(L.hero.root), eb = box(L.enemy && L.enemy.root), ov = (bx) => !!(bx && cr && cr.left < bx[2] && cr.right > bx[0] && cr.top < bx[3] && cr.bottom > bx[1]);
+      return { rt: S ? +S.rt.toFixed(3) : 0, gt: S ? +S.gt.toFixed(3) : 0, mode: S && S.mode, hold: S && S.hold ? S.hold.kind : '', slow: S ? +(S.rt < (S.slowUntil || 0) ? (S.slowScale || 1) : 1).toFixed(2) : 1,
+        cue: on, cueRect: cr && [Math.round(cr.left), Math.round(cr.top), Math.round(cr.width), Math.round(cr.height)], onHero: ov(hb), onFoe: ov(eb), marks: document.querySelectorAll('#kzDojo .dj-marks i.on').length, dm: new URLSearchParams(location.search).get('dm') }; });
+    const run = async (tag, secs, answer) => { const fr = [], meta = []; let cueAt = null, answered = true, cur = null;
+      const doAns = async () => { answered = true; const hk = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.hold ? S.hold.kind : ''; }); const BY = { parry: ['D'], cut: ['U'], kaze: ['U'], mawari: ['R'], kuzushi: ['D', 1], iaigiri: ['U', 1] }; const [d, hold] = (hk && BY[hk]) || ANS[id]; (o.ansKinds = o.ansKinds || []).push(hk || 'slow'); const c = r.cdp, x = 195, y = 600, v = { U: [0, -1], D: [0, 1], R: [1, 0] }[d];
+        if (hold) { await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await p.waitForTimeout(550); await Q.tick(p, 2, false); for (let j = 1; j <= 3; j++) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + v[0] * 25 * j, y: y + v[1] * 25 * j, id: 1 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
+        else await Q.flick(r, d, x, y); };
+      for (let k = 0; k < secs * 10; k++) { for (let j = 0; j < 6; j++) { await Q.tick(p, 1, j === 5); if (!answer) continue; const c0 = await p.evaluate(() => { const S = window.RIDE.combat.sim(), e = document.querySelector('#kzDojo .dj-cue'); return { on: !!(e && e.classList.contains('on')), rt: S ? S.rt : 0 }; });
+          if (c0.on && cueAt == null) { cueAt = c0.rt; answered = false; } if (cueAt != null && !answered && c0.rt - cueAt >= LAT) { if (!c0.on) o.late = (o.late || 0) + 1; await doAns(); } if (!c0.on && answered) cueAt = null;   /* 印が消えた後でも、見えた時から LAT 秒で指は動く（人は見た印に答える） */
+          if (SELF && !c0.on && !/^(hajiki|ippaku|kuzushi)$/.test(id)) { const w = await p.evaluate((sig) => { const S = window.RIDE.combat.sim(), a = S && S.action; if (!a || a.resolved || S.hold) return null; const id = a.id + ':' + Math.round(a.T * 100); if (id === sig) return null; return S.gt >= a.T - 0.11 && S.gt < a.T - 0.03 ? id : null; }, o.selfSig || ''); if (w) { o.selfSig = w; o.selfParry = (o.selfParry || 0) + 1; await Q.flick(r, 'D', 195, 600); } } }
+        const s = await st(), h = await Q.heroProbe(p), f = path.join(OUT, `${id}_${tag}_${String(k).padStart(3, '0')}.png`); await p.screenshot({ path: f }); fr.push(f);
+        const face = h ? Math.round(h.face != null ? h.face : h.body) : null, body = h ? Math.round(h.body) : null;
+        if (body != null && body > 135) o.front.push(`${tag}#${k} ${s.mode} 顔${face} 体${body}`);
+        if (s.cue && (s.onHero || s.onFoe)) o.cover.push(`${tag}#${k} ${s.onHero ? '主人公' : ''}${s.onFoe ? '木人' : ''}`);
+        if (s.cue && !cur) cur = { tag, k0: k, rt0: s.rt, gt0: s.gt, kind: s.hold ? '止め' : s.slow < 1 ? 'ゆっくり' : '印だけ', minSlow: s.slow };
+        if (cur && s.slow < cur.minSlow) cur.minSlow = s.slow;
+        if (cur && !s.cue) { Object.assign(cur, { k1: k, real: +(s.rt - cur.rt0).toFixed(2), game: +(s.gt - cur.gt0).toFixed(2) }); o.cues.push(cur); cur = null; }
+        if (answer && o.marksAt.length < s.marks) o.marksAt.push({ k, rt: s.rt });
+        meta.push(`${k}:${s.mode}${s.hold ? '/止め' : ''}${s.slow < 1 ? '/x' + s.slow : ''}${s.cue ? '/印' : ''} 顔${face} 印${s.marks}`);
+        if (answer && o.marksAt.length >= 3 && k - o.marksAt[2].k >= 50) break; }
+      if (cur) o.cues.push(Object.assign(cur, { open: true }));
+      o[tag] = meta; for (let i = 0; i < fr.length; i += 60) sheet(path.join(OUT, `strip_${id}_${tag}_${i / 60}.jpg`), fr.slice(i, i + 60)); return s0(); };
+    const s0 = () => st();
+    await run('見本', 4, false);
+    const t0 = await st(); await Q.tapSel(r, '#kzDojo .dj-go', null); o.goTap = (await st()).dm;
+    await run('試す', 60, true);
+    const t1 = await st(); o.tryReal = +(t1.rt - t0.rt).toFixed(1); o.marks = t1.marks; o.errs = r.errs.slice(0, 5);
+    if (o.marksAt.length) o.toMarks = o.marksAt.map((m, i) => +(m.rt - (i ? o.marksAt[i - 1].rt : t0.rt)).toFixed(2));
+    console.log(id, JSON.stringify({ selfParry: o.selfParry || 0, lat: LAT, late: o.late || 0, marks: o.marks, toMarks: o.toMarks, tryReal: o.tryReal, cues: o.cues.map((c) => `${c.tag}:${c.kind} 実${c.real}s ゲーム${c.game}s 最小x${c.minSlow}`), front: o.front.slice(0, 10), nFront: o.front.length, cover: o.cover.slice(0, 6), nCover: o.cover.length, errs: o.errs }));
+    out[id] = o; await p.context().close(); }
+  fs.writeFileSync(path.join(OUT, 'dojo_' + IDS.join('_').slice(0, 40) + '.json'), JSON.stringify(out, null, 1)); await b.close(); })();
