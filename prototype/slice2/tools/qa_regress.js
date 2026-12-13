@@ -104,6 +104,25 @@ const CHECKS = {
     await p.context().close(); return { pass: dead.length === 0, v: { dead, tapDuringRefresh: refreshOk, log }, need: '効かない触れ 0' }; },
   // E1 CM と決めた（2026-12-12。戦いの既定の画を留めないのは CM の意図＝合否に使わない）：道の端のカメラ（docs/155 §6、tools/cam_edge.js と同じ作り）。主人公を道の端（x ±4.5、0.5 秒ごとに左右を入れ替え）に置き続けて bot で 20 秒。
   //   寄せの画（cam.cine）・戦いの既定の画（cam.sideW > 0.05）・S6 の水路の帯（cam.lnA）を除いたコマ（＝道を走る画。cam.js 527 の留めがそのまま効く所）で、出来上がったカメラの |x|（乗り物の座標）≤ 3.45 m（留め 3.4 に丸めの余り）なら PASS。手前 0.7・1.5 m に当たり表の物があるコマの割合（near）は数だけ（幟は当たり表に無い）
+  // J1 CM（QA 11 巡目 Q14、docs/154 §14・docs/155 §12）：遊びの中で、カメラが 1 コマで跳ぶ・向きが逆になるのは不可（統括の決め）。前は S7 の 7 人目で、相手が主人公の後ろへ回ると戦いの最中（attack）に道の後ろ向きの画へ切った（0.1 秒で 16m、向き z −0.96→+0.91）。
+  //   測り：bot human・無敵で S7（種 7）を 40〜150 秒・S1（種 7）を 0〜60 秒、毎コマ（1/60 秒）。寄せ（cine）の間・寄せの終わりのコマ・数えた切り（C.stat.cuts・模擬の向きの切り camCutN）のコマは除く（編集の切り）。
+  //   測るのは画面のカメラ。当たりの揺れ（clash.js の act が動いているコマとその次）は演出として数えない（統括 2026-12-13）。動きは「前のコマの動きとの差」（跳び＝急な変わり。なめらかな回り込みは数えない）。QA_J1_OWN=1 で cam.js が出したカメラ（C.outP・C.outD）を測る。
+  //   線：主人公から見たカメラの動きの、前のコマからの変わり ≤ 1.0m／コマ、カメラの向きの回り ≤ 12°／コマ（今の上限は 1 秒に 145〜200°＝1 コマ 2.4〜3.3°）。?off=norev で前（S7 で落ちる）
+  J1_cam_jump: async (b) => { const v = {}; let pass = true;
+    for (const [n, t0, t1] of (process.env.QA_J1_ST ? process.env.QA_J1_ST.split(',').map((x) => x.split(':').map(Number)) : [[7, 40, 150], [1, 0, 60]])) {   /* QA_J1_ST=7:40:150,1:0:60,4:0:60 */ const r = await Q.openQA(b, `stage=${n}&autostart&seed=7&q=low&ready=all&god=1${process.env.QA_J1_Q ? '&' + process.env.QA_J1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+      await p.evaluate(() => { window.__j1 = { n: 0, maxM: 0, maxA: 0, worst: null, prev: null, ev: [] }; });
+      for (let g = 0; g < t1 * 10; g++) { await p.evaluate(([on, fin]) => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, J = window.__j1;
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!on) { J.prev = null; continue; }
+            const hp = L.hero.root.getWorldPosition(new T()), cp = fin && C.outP ? C.outP.clone() : cam.position.clone(), d = fin && C.outD ? C.outD.clone() : cam.getWorldDirection(new T()), shk = !!(L.clash && L.clash.act && L.clash.act.length), cur = { hp, cp, d, cine: !!C.cine, cuts: C.stat.cuts, cn: S ? S.camCutN : 0, mode: S ? S.mode : '', shk, v: null }, q = J.prev; J.prev = cur;
+            cur.lp = cp.clone().sub(hp); if (q) cur.v = cur.lp.clone().sub(q.lp);   // 主人公から見たカメラの動き（主人公とカメラが一緒に跳ぶ＝組の切り替わりの基準の付け替えは、画では動かない）
+            if (!q || q.cine || cur.cine || q.cuts !== cur.cuts || q.cn !== cur.cn || cur.mode === 'title' || cur.shk || q.shk) { cur.v = null; continue; }   // 除くコマの動き（切りの跳びを含む）は次のコマの比べに使わない
+            if (!q.v) continue; J.n++;
+            const m = cur.v.distanceTo(q.v),   /* 跳び＝動きの急な変わり（前のコマの動きとの差）。なめらかな回り込みは速くても数えない */ a = Math.acos(Math.max(-1, Math.min(1, d.dot(q.d)))) * 57.2958;
+            const sn = { rl: C.stat.rateLimN || 0, tk: C.stat.trKeep || 0, sw: C.stat.swingCut || 0, fa: C.stat.faceN || 0, ar: C.stat.arriveN || 0 }, ps = J.ps || sn; J.ps = sn;
+            if ((m > 1.0 || a > 12) && J.ev.length < 12) J.ev.push({ t: +L.R.time.real.toFixed(2), mode: cur.mode, m: +m.toFixed(2), a: +a.toFixed(1), gl: C.gl ? (C.gl.orbit ? 'orbit' : 'gl') : '', glt: C.gl ? +C.gl.t.toFixed(3) : null, arr: !!C.arr, cuts: cur.cuts, drop: !!(C.cine && C.cine.drop), face: !!C.faceOn, eb: !!C.eBehind, ebK: +(C.ebK || 0).toFixed(2), fz: +(C.fz || 0).toFixed(2), sideW: +(C.sideW || 0).toFixed(2), d: Object.fromEntries(Object.keys(sn).map((k) => [k, sn[k] - ps[k]])), pa: S && S.pa ? S.pa.kind : '', G: !!(S && S.G), sc: +(L.R.time.scale || 1).toFixed(2) });
+            if (m > J.maxM || a > J.maxA) { J.maxM = Math.max(J.maxM, m); J.maxA = Math.max(J.maxA, a); J.worst = { t: +L.R.time.real.toFixed(2), mode: cur.mode, m: +m.toFixed(2), a: +a.toFixed(1) }; } } }, [g >= t0 * 10, !!process.env.QA_J1_OWN]); }
+      const o = await p.evaluate(() => { const J = window.__j1; return { n: J.n, maxM: +J.maxM.toFixed(2), maxA: +J.maxA.toFixed(1), worst: J.worst, ev: J.ev }; }); const ok = o.maxM <= 1.0 && o.maxA <= 12; if (!ok) pass = false; v['S' + n] = Object.assign(o, { ok }); await p.context().close(); }
+    return { pass, v, need: '遊びの中（寄せ・数えた切り・当たりの揺れの外）で、カメラの動きの 1 コマの急な変わり ≤ 1.0m・向きの回り ≤ 12°' }; },
   E1_cam_edge: async (b) => { const v = {}; let pass = true;
     for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&autostart&bot=human&seed=5&q=low&fresh&ready=all`, {}); const p = r.p; await Q.wait(p, 600);
       const o = await p.evaluate((sec) => { const L = window.__slice, C = L.cam, O = C.occ; let nf = 0, nw = 0, hit = 0, xMax = 0, xF = 0, at = -1;
@@ -144,17 +163,26 @@ const CHECKS = {
       v['S' + n] = { dead, rvTicks: rv * 10, retryShown: btn, lifeLeft, ok }; await p.context().close(); }
     return { pass, v, need: '国宝刀でもボス戦では起き上がらずに負けの画（全ステージ）' }; },
   // F1 QA（8 巡目、人の目の件 Q10）：遊びの中で、寄せ・回り込みでない普通の戦いの画で、主人公の体がカメラ側を向く（肩の線から 135° 超）コマの割合。
-  //   人の目では「主人公が前を向く」と見える（返し斬り・崩した後・相手を跳び越えた後に多い）。S1・S4 を種 7・11・23 で 60 秒ずつ（1 つの種では 2.7〜8% と揺れる）、0.1 秒ごと（stalk〜broken）。
-  //   線は仮（統括・オーナーが決める）：2% 以下で PASS。8 巡目の main は S1 8.0%・S4 5.0%
+  //   人の目では「主人公が前を向く」と見える（返し斬り・崩した後・相手を跳び越えた後に多い）。S1・S4 を種 7・11・23 で 60 秒ずつ、0.1 秒ごと（stalk〜broken）。
+  //   定義の変更（統括 2026-12-13、CM が入れた。docs/155 §11）：主人公の技が回転の技（S.pa.def.spin：slash3・dash・counter・mawari・kaze）の間のコマは数えない。線は 1%、判定は種 3 つの割合の平均（1 つの種では揺れる）。
+  //   F1s（新）：回転の技の一回（S.pa が同じ間）ごとに、毎コマ（1/60 秒）胸がカメラを向く（body ≥ 145°＝カメラの向きの逆から ±35°）連続の最長が、実時間で 0.15 秒以下。参考の測り tools/cam_spin.js と同じ
   F1_fight_face: async (b) => { const v = {}; let pass = true;
-    for (const n of (process.env.QA_F1_STAGES || '1,4').split(',')) { let tot = 0, front = 0, shot = 0;
-      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
-      for (let i = 0; i < 600; i++) { await Q.tick(p, 6, false); const c = await p.evaluate(() => { const L = window.__slice, C = L.cam, S = L.R.combat.sim(); if (S) S.p.P = 0; return { m: S && S.mode, cine: !!C.cine, orbit: !!(C.gl && C.gl.orbit) }; });
-        if (c.cine || c.orbit || !/^(stalk|approach|attack|staggered|retreat|open|broken)$/.test(c.m || '')) continue; const h = await Q.heroProbe(p); if (!h) continue; tot++;
-        if (h.body > 135) { front++; if (shot < 2) { await Q.shot(p, path.dirname(OUT), 'regress_F1_s' + n + '_' + shot); shot++; } } }
-      await p.context().close(); }
-      const pct = tot ? +(100 * front / tot).toFixed(1) : null, ok = pct != null && pct <= 2; if (!ok) pass = false; v['S' + n] = { frames: tot, front, pct, ok }; }
-    return { pass, v, need: '普通の戦いの画で主人公がカメラ側を向くコマ ≤ 2%（仮の線。種 7・11・23 を合わせて）' }; },
+    for (const n of (process.env.QA_F1_STAGES || '1,4').split(',')) { const pcts = [], spins = [], fronts = []; let tot = 0, front = 0, shot = 0;
+      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+        await p.evaluate(() => { window.__f1 = { spins: [], tot: 0, front: 0, cur: null, nf: 0, fr: [] }; });
+        for (let i = 0; i < 600; i++) { const nf = await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, bn = (k) => (HB ? HB.getRawBoneNode(k) : null), out = window.__f1, f0 = out.front;
+            const body = () => { const ls = bn('leftShoulder') || bn('leftUpperArm'), rs = bn('rightShoulder') || bn('rightUpperArm'); if (!ls || !rs) return null; const rr = rs.getWorldPosition(new T()).sub(ls.getWorldPosition(new T())), f = new T(0, 1, 0).cross(rr); f.y = 0; if (f.lengthSq() < 1e-6) return null; f.normalize(); const cf = cam.getWorldDirection(new T()); cf.y = 0; cf.normalize(); return Math.acos(Math.max(-1, Math.min(1, f.dot(cf)))) * 57.2958; };
+            for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!S) continue;
+              const spin = !!(S.pa && S.pa.def && S.pa.def.spin), view = !C.cine && !(C.gl && C.gl.orbit) && /^(stalk|approach|attack|staggered|retreat|open|broken)$/.test(S.mode);
+              if (spin && view) { const bd = body(); if (bd == null) continue; if (!out.cur || out.cur.pa !== S.pa) { out.cur = { pa: S.pa, kind: S.pa.kind, run: 0, longest: 0 }; out.spins.push(out.cur); } if (bd >= 145) { if (!out.cur.run) out.cur.rt0 = +(S.gt - S.pa.t0).toFixed(3); out.cur.run += 1 / 60; if (out.cur.run > out.cur.longest) { out.cur.lt = [out.cur.rt0, +(S.gt - S.pa.t0).toFixed(3)]; out.cur.sc = +(L.R.time.scale || 1).toFixed(2); out.cur.at = +L.R.time.real.toFixed(1); } out.cur.longest = Math.max(out.cur.longest, out.cur.run); } else out.cur.run = 0; }
+              else { out.cur = null; if (view && k === 5) { const bd = body(); if (bd != null) { out.tot++; if (bd > 135) { out.front++; if (out.fr.length < 30) out.fr.push({ t: +L.R.time.real.toFixed(1), m: S.mode, pa: S.pa ? S.pa.kind : '', G: !!S.G, face: !!C.faceOn, eb: !!C.eBehind, sw: +(C.sideW || 0).toFixed(2), bd: Math.round(bd), eCam: (() => { const cf = cam.getWorldDirection(new T()); const hp = L.hero.root.getWorldPosition(new T()), ep = L.enemy.root.getWorldPosition(new T()); const dx = ep.x - hp.x, dz = ep.z - hp.z; return Math.round(Math.atan2(cf.x * dz - cf.z * dx, cf.x * dx + cf.z * dz) * 57.3); })(), gY: Math.round((C.gY || 0) * 57.3), rs: C.roadSg, fz: +(C.fz || 0).toFixed(2) }); } } } } }
+            return out.front > f0; });
+          if (nf && shot < 2) { await Q.shot(p, path.dirname(OUT), 'regress_F1_s' + n + '_' + shot); shot++; } }
+        const o = await p.evaluate(() => ({ fr: window.__f1.fr, tot: window.__f1.tot, front: window.__f1.front, spins: window.__f1.spins.map((x) => ({ kind: x.kind, longest: +x.longest.toFixed(3), lt: x.lt, sc: x.sc, at: x.at })) }));
+        if (o.fr.length) fronts.push(...o.fr.map((x) => Object.assign({ seed }, x))); tot += o.tot; front += o.front; pcts.push(o.tot ? 100 * o.front / o.tot : 0); spins.push(...o.spins.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
+      const pct = +(pcts.reduce((a, x) => a + x, 0) / pcts.length).toFixed(2), sMax = Math.max(0, ...spins.map((x) => x.longest)), sOver = spins.filter((x) => x.longest > 0.1501).length, ok = pct <= 1 && sOver === 0; if (!ok) pass = false;
+      v['S' + n] = { frames: tot, front, pct, pctSeeds: pcts.map((x) => +x.toFixed(2)), spins: spins.length, spinOver: sOver, spinMax: +sMax.toFixed(3), ok, overs: spins.filter((x) => x.longest > 0.1501).slice(0, 10), fronts: fronts.slice(0, 20) }; }
+    return { pass, v, need: 'F1：回転の技の間を除いた普通の戦いの画で主人公がカメラ側を向くコマ ≤ 1%（種 7・11・23 の平均）。F1s：回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
