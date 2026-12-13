@@ -11,7 +11,7 @@ import { U as MU } from './mat.js';
 import { driveRival } from './rival_motion.js';
 import { makeSigns } from './signs.js';
 import { makeArms } from './arms.js';   // 得物の種類の見せ方（弓の弦・矢、居合の鞘の光。docs/78 §62）   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
-import { PF2, quietRandom } from './perf2.js';   // docs/127 §8
+import { PF2, quietRandom, rideOnly } from './perf2.js';   // docs/127 §8
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
@@ -549,13 +549,15 @@ export function makePresent(o) {
     for (const m of c._liteL) m.visible = !on; };
   const charOf = (ei) => (R.char && R.char.charOf ? R.char.charOf(ei) : null);
   const mobView = () => { camera.updateMatrixWorld(); MOB.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); MOB.fr.setFromProjectionMatrix(MOB.m4); };
-  const inFrame = (x, z) => { if (cam.cine) return true; ride.updateMatrixWorld(); const Sm = Cm.sim(), c = MOB.v.set(x, 0.95 + (Sm && Sm.hOf ? Sm.hOf(x) : 0), -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
+  // 待ち手の見え方の手伝い（inFrame・inFrameM・viewRead・viewFit・camPose）は乗り物の行列だけを使う。相手が出る所で 1 コマに数十回呼ばれ、乗り物の下の約 550 物の作り直しが 80〜180ms になっていた（docs/127 §8.16）。突き合わせが済むまで ?vw=1 の時だけ
+  const VW = PF2 && /[?&]vw=1\b/.test(location.search), vRide = (r) => { if (VW) rideOnly(r); else r.updateMatrixWorld(); };
+  const inFrame = (x, z) => { if (cam.cine) return true; vRide(ride); const Sm = Cm.sim(), c = MOB.v.set(x, 0.95 + (Sm && Sm.hOf ? Sm.hOf(x) : 0), -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
   PR.inFrame = inFrame;
   // 体の一部が画に入るか（縁から外へ m まで＝半身・得物が縁に掛かる）。囲みの測り（待ち手の気配）と音の左右に使う
-  const inFrameM = (x, z, m) => { ride.updateMatrixWorld(); for (const y of [0.4, 1.0, 1.6]) { const c = MOB.v.set(x, y, -z); ride.localToWorld(c); let ok = true; for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < -m) { ok = false; break; } if (ok) return true; } return false; };
+  const inFrameM = (x, z, m) => { vRide(ride); for (const y of [0.4, 1.0, 1.6]) { const c = MOB.v.set(x, y, -z); ride.localToWorld(c); let ok = true; for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < -m) { ok = false; break; } if (ok) return true; } return false; };
   PR.inFrameM = inFrameM;
   const VR = { a: new THREE.Vector3(), b: new THREE.Vector3() };
-  const viewRead = (x, z) => { ride.updateMatrixWorld(); const c = MOB.v.set(x, 1.0, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.3) return false;
+  const viewRead = (x, z) => { vRide(ride); const c = MOB.v.set(x, 1.0, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.3) return false;
     VR.a.set(x, 0, -z); ride.localToWorld(VR.a); VR.b.set(x, 1.75, -z); ride.localToWorld(VR.b); VR.a.applyMatrix4(MOB.m4); VR.b.applyMatrix4(MOB.m4); return (VR.b.y - VR.a.y) / 2 >= 0.06; };
   PR.viewRead = viewRead;
   // 待ち手がカメラの直前を塞がないか（統括 2026-12-11、EA の測り：S4 で待ち手の頭がカメラから 3.44m、画の 1/4 を塞いだ）：
@@ -565,7 +567,7 @@ export function makePresent(o) {
     if (c && c.root) { try { c.root.updateMatrixWorld(true); VF.b3.setFromObject(c.root); const rp = c.root.getWorldPosition(new THREE.Vector3()); if (isFinite(VF.b3.min.x) && VF.b3.max.y - VF.b3.min.y < 6) { b.r = Math.min(1.6, Math.max(b.r, Math.abs(VF.b3.min.x - rp.x), Math.abs(VF.b3.max.x - rp.x), Math.abs(VF.b3.min.z - rp.z), Math.abs(VF.b3.max.z - rp.z))); b.h = Math.min(3.2, Math.max(b.h, VF.b3.max.y - rp.y)); VF.box[ei] = b; } } catch (e) { /* 既定の箱 */ } }
     return b; };
   const viewFit = (x, z, ei, pick) => { const mD = pick ? 5.3 : 4.5, mX = pick ? 0.88 : 1, mY = pick ? -0.6 : -0.7;   // pick：置き場を選ぶ時はゆとりを持つ（カメラは後から動く）
-    ride.updateMatrixWorld(); camera.updateMatrixWorld(); camera.getWorldPosition(VF.cp); const Sm = Cm.sim && Cm.sim(), yb = Sm && Sm.hOf ? Sm.hOf(x) : 0;
+    vRide(ride); camera.updateMatrixWorld(); camera.getWorldPosition(VF.cp); const Sm = Cm.sim && Cm.sim(), yb = Sm && Sm.hOf ? Sm.hOf(x) : 0;
     const c = ei != null ? charOf(ei) : null, B = VF.b3, wc = VF.v.set(x, yb, -z); ride.localToWorld(wc);
     if (c && c.root && c.root.visible !== false) { c.root.updateMatrixWorld(true); B.setFromObject(c.root); const rp = c.root.getWorldPosition(VF.rp || (VF.rp = new THREE.Vector3())); if (!isFinite(B.min.x) || B.max.y - B.min.y > 6) { const b = fitBox(ei); B.min.set(wc.x - b.r, wc.y, wc.z - b.r); B.max.set(wc.x + b.r, wc.y + b.h, wc.z + b.r); } else B.translate(VF.dv ? VF.dv.set(wc.x - rp.x, wc.y - rp.y, wc.z - rp.z) : (VF.dv = new THREE.Vector3(wc.x - rp.x, wc.y - rp.y, wc.z - rp.z))); }   // 今の姿の箱（得物込み）を、置き場へ平行に動かす
     else { const b = fitBox(ei); B.min.set(wc.x - b.r, wc.y, wc.z - b.r); B.max.set(wc.x + b.r, wc.y + b.h, wc.z + b.r); }
@@ -578,7 +580,7 @@ export function makePresent(o) {
   PR.viewFit = viewFit; PR.viewFitBox = VF.box;
   // カメラの置き場と向き（模擬の座標。combat.js の待ち手の持ち場 S.camPose が読む）：x・z・yaw（模擬の前＝(sin, cos)）・h（横の半画角）
   const CP = { v: new THREE.Vector3(), d: new THREE.Vector3() };
-  const camPose = () => { ride.updateMatrixWorld(); camera.getWorldPosition(CP.v); camera.getWorldDirection(CP.d); ride.worldToLocal(CP.v); CP.d.transformDirection(new THREE.Matrix4().copy(ride.matrixWorld).invert());
+  const camPose = () => { vRide(ride); camera.getWorldPosition(CP.v); camera.getWorldDirection(CP.d); ride.worldToLocal(CP.v); CP.d.transformDirection(new THREE.Matrix4().copy(ride.matrixWorld).invert());
     return { x: CP.v.x, z: -CP.v.z, yaw: Math.atan2(CP.d.x, -CP.d.z), h: Math.atan(Math.tan(camera.fov * Math.PI / 360) * (camera.aspect || 0.46)) }; };
   // 待ち手の音（統括の直し：囲まれていることを音でも）：取り直しの滑り出し＝板の擦れ（dodge を低く）、着いた所＝踏み返し（land を低く）、画の外に居る間は 0.6〜0.9 秒ごとに板の転がりの小さな音。左右はカメラから見た向き
   const WSN = { last: 0, n: 0, out: {} };
