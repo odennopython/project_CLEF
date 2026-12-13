@@ -1,0 +1,126 @@
+{
+ "sum": {
+  "bot": "human",
+  "n": 8,
+  "cap": 10,
+  "median": 4.0,
+  "p25": 4,
+  "p75": 9,
+  "all": [
+   2,
+   3,
+   4,
+   4,
+   4,
+   9,
+   9,
+   9
+  ],
+  "valleys": [
+   4,
+   9,
+   15,
+   22,
+   30
+  ],
+  "note": "* tsuji 9 の 2 回は 50 分の打ち切り"
+ },
+ "rows": [
+  {
+   "i": 0,
+   "es": 500,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "chain,mik,kaze,tame,kazami,nidachi",
+   "ei": 104,
+   "mode": "arrive",
+   "realSec": 3000,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 1,
+   "es": 501,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "chain,kaze,nidachi,mik,tame,kazami",
+   "ei": 85,
+   "mode": "defeat",
+   "realSec": 2296,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 2,
+   "es": 502,
+   "tsuji": 9,
+   "capped": false,
+   "boons": "tame,chain,kaze,nidachi,mik,kazami",
+   "ei": 111,
+   "mode": "staggered",
+   "realSec": 3000,
+   "errs": 0,
+   "timeout": true
+  },
+  {
+   "i": 3,
+   "es": 503,
+   "tsuji": 4,
+   "capped": false,
+   "boons": "mik,nidachi,chain,kazami",
+   "ei": 36,
+   "mode": "defeat",
+   "realSec": 1373,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 4,
+   "es": 504,
+   "tsuji": 4,
+   "capped": false,
+   "boons": "kazami,chain,kaze,tame",
+   "ei": 48,
+   "mode": "defeat",
+   "realSec": 1379,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 5,
+   "es": 505,
+   "tsuji": 4,
+   "capped": false,
+   "boons": "nidachi,mik,kaze,kazami",
+   "ei": 42,
+   "mode": "defeat",
+   "realSec": 1232,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 6,
+   "es": 506,
+   "tsuji": 2,
+   "capped": false,
+   "boons": "tame,chain",
+   "ei": 21,
+   "mode": "defeat",
+   "realSec": 580,
+   "errs": 0,
+   "timeout": false
+  },
+  {
+   "i": 7,
+   "es": 507,
+   "tsuji": 3,
+   "capped": false,
+   "boons": "kaze,mik,tame",
+   "ei": 35,
+   "mode": "defeat",
+   "realSec": 735,
+   "errs": 0,
+   "timeout": false
+  }
+ ]
+}
