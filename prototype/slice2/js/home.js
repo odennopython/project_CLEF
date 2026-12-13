@@ -141,6 +141,7 @@
     const step = () => { if (done || !raf) return; const k = Math.min(1, (performance.now() - t0) / HOLD); b.style.setProperty('--p', k.toFixed(3)); if (k < 1) { raf = requestAnimationFrame(step); return; } finish(); };
     const finish = () => { cancelAnimationFrame(raf); done = true; raf = 0; b.style.setProperty('--p', 1); const nv = !devKeyOn(); try { if (nv) localStorage.setItem('kazekiri.devall', '1'); else localStorage.removeItem('kazekiri.devall'); } catch (e) { /* 覚えられない端末では変わらない */ }
       b.classList.toggle('on', nv); haptic('heavy'); sfx(nv ? 'ui_ok' : 'ui_back');
+      try { const K = window.parent !== window && window.parent.KZShell; if (K) { const u = new URL(homeUrl(), location.href); window.parent.history.replaceState(null, '', 'shell.html' + u.search); } } catch (e) { /* 別の生まれ */ }   // 殻の上の窓の URL もホームへ戻す（前のステージ、例 shell.html?stage=6 のまま残ると、切った後にブラウザで読み直して作りかけの S6 が開けた。docs/156 §14）
       setTimeout(() => { try { location.replace(homeUrl()); } catch (e) { location.reload(); } }, 260); };   // 読み直してホームへ（殻の中でも iframe の中だけ読み直す）
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (done || raf) return; t0 = performance.now(); b.classList.add('hold'); raf = requestAnimationFrame(step); });
     b.addEventListener('pointerup', () => { if (done) return; if (raf && performance.now() - t0 >= HOLD) finish(); else stop(); });   // コマが重くて輪が満ちる前に離しても、0.7 秒押していれば切り替える

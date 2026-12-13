@@ -14,6 +14,7 @@ import { RIVALS } from './rivals.js';
 import { Cloth } from './cloth.js';
 import { Poncho, wearSpec, trimOf, WEAR_ON } from './wear.js';
 import { typeOf, buildKumi, faceOf } from './kumi.js';   // 雑魚の型（docs/139）：部品の組み合わせ。?looks=0 で旧   // 装い（docs/116）：合羽（ポンチョ）と組の表
+import { imgReuse } from './perf2.js';   // docs/127 §8.18
 import { OLD_LOOK, buildNative } from './native.js';   // 素の見た目（docs/99）：見本の MToon・元の絵・VRM の揺れ物のまま描く。?look=old で前の作り替え（nagi.js）
 import { step as budgetStep } from './budget.js';
 import { combineSkeletonsAsync } from './vrm_combine.js';
@@ -301,7 +302,7 @@ export async function makeChar(o) {
     for (let ui = 0; ui < urls.length; ui++) for (let tr = 0; tr < (/^blob:/.test(urls[ui]) ? 1 : 2); tr++) {
       say({ who, p: 0, state: ui ? 'mirror' : tr ? 'retry' : 'fetch', url: urls[ui] });
       try {
-        const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p));
+        const loader = new GLTFLoader(); loader.register((p) => new VRMLoaderPlugin(p)); if (o.role !== 'hero') loader.register(imgReuse);   // 相手の埋めた絵を人物ごとに解き直さない（docs/127 §8.18）。主人公は 1 度しか作らないので持たない（記憶を増やさない）
         if (SKIPTEX.on && !OLD_LOOK && !(o.role === 'hero' && ORIG)) { const rk = o.role === 'hero' ? 'hero' : (RIVALS[o.role] ? o.role : 'teisoku'); let man = null; try { man = await (await fetch('assets/vrm/tex/' + VRM_OF(rk) + '/tex.json')).json(); } catch (e) { man = null; }
           loader.register(skipTexPlugin(man, WEAR_ON ? /Tops|Bottoms/i : null)); }   // docs/127：後で KTX2 に差し替える元の絵は読まない（vrm_skiptex.js）
         const gltf = await Promise.race([loader.loadAsync(urls[ui], (e) => { if (e && e.total) say({ who, p: e.loaded / e.total, state: 'fetch', url: urls[ui] }); }), new Promise((_, rej) => setTimeout(() => rej(new Error('70 秒で読み込めなかった')), 70000))]);

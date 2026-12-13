@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 515＋15戻る装備するもう1回",
+   "text": "侍刀初入手威力 510＋10戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連64威力 ＋103野分侍刀初入手木枯侍刀初入手無銘侍刀重ね 1陽炎名刀初入手乱刃侍刀初入手木枯侍刀重ね 1無銘侍刀重ね 2紅葉名刀初入手野分侍刀重ね 1澪宝刀初入手戻るもう1回",
+   "text": "10連64威力 ＋29鉄拵侍刀重ね 1無銘侍刀重ね 1乱刃侍刀初入手鴉羽名刀初入手鉄拵侍刀重ね 2雪折名刀初入手鴉羽名刀重ね 1黒鞘侍刀初入手朱鞘侍刀初入手篝宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "kurozaya",
+  "dup": "kogarashi",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,38 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "mio",
+   "id": "oboro",
    "tier": 2,
-   "name": "澪",
-   "n": 2,
+   "name": "朧",
+   "n": 1,
    "togi": 0,
-   "kasane": 1
+   "kasane": 0
   },
   "equipOk": true,
-  "eq": "mio",
-  "heroSw": "mio",
+  "eq": "oboro",
+  "heroSw": "oboro",
   "mods": {
-   "id": "mio",
+   "id": "oboro",
    "tier": 2,
-   "pow": 1.18,
-   "win": 1,
+   "pow": 1.33,
+   "win": 1.1,
    "par": 1,
    "dmg": 1,
-   "lab": {
-    "counter": 1.1400000000000001,
-    "counterMik": 1.1400000000000001,
-    "debana": 1.1400000000000001
-   },
+   "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "ctr",
-   "v": 0.14,
+   "ab": "win",
+   "v": 0.1,
    "life": 0
   },
   "phase": "duel",
   "mode": "retreat",
   "calls": 112,
-  "tris": 94091,
+  "tris": 94141,
   "ok": true,
   "errs": 0
  },
@@ -164,9 +160,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "kurozaya:0"
+   "shuzaya:0"
   ],
-  "showSec": 7.192,
+  "showSec": 7.109,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -184,12 +180,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 630＋130戻る装備する",
+  "resText": "国宝刀初入手威力 804＋304戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "arashiyobi"
+    "uminari"
    ],
    "btnShown": false,
    "noPick": true
@@ -214,8 +210,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 7,
-   "own": 7,
+   "rows": 6,
+   "own": 6,
    "unknown": 0,
    "unownedDetail": true
   },
@@ -277,35 +273,35 @@
     "tHit": 6.3999999999999995,
     "tRes": 7.85,
     "osame": true,
-    "res": "研ぎ ＋7威力 603"
+    "res": "研ぎ ＋7威力 521"
    },
    "cap": {
     "kind": "cap",
     "tHit": 6.3999999999999995,
     "tRes": 7.85,
     "osame": true,
-    "res": "玉鋼 ＋10威力 613"
+    "res": "玉鋼 ＋10威力 523"
    },
    "dupK": {
     "kind": "dup",
-    "tHit": 6.799999999999999,
-    "tRes": 8.25,
+    "tHit": 7.25,
+    "tRes": 8.7,
     "osame": true,
-    "res": "研ぎ ＋2威力 750＋250"
+    "res": "研ぎ ＋2威力 962＋462"
    },
    "kas": {
     "kind": "kas",
     "tHit": 6.3999999999999995,
     "tRes": 7.85,
     "osame": true,
-    "res": "重ね 2威力 550"
+    "res": "重ね 2威力 510"
    },
    "kasK": {
     "kind": "kas",
-    "tHit": 6.799999999999999,
-    "tRes": 8.25,
+    "tHit": 7.25,
+    "tRes": 8.7,
     "osame": true,
-    "res": "重ね 3威力 748＋248"
+    "res": "重ね 3威力 923＋423"
    }
   },
   "ok": true,
@@ -314,7 +310,7 @@
  {
   "k": "ten_marks",
   "g": {
-   "tEnd": 11.16,
+   "tEnd": 10.81,
    "ups": 6,
    "osame": true
   },
@@ -333,7 +329,7 @@
    ],
    "sum": [
     "4",
-    "5威力 ＋3",
+    "5威力 ＋2",
     "1＋10"
    ]
   },
@@ -348,47 +344,48 @@
     "k": 1,
     "togi": 0,
     "refund": 0,
-    "pw": 572
+    "pw": 574
    },
    {
     "up": "kas",
     "k": 2,
     "togi": 0,
     "refund": 0,
-    "pw": 600
+    "pw": 588
    },
    {
     "up": "kas",
     "k": 3,
     "togi": 0,
     "refund": 0,
-    "pw": 627
+    "pw": 602
    },
    {
     "up": "kas",
     "k": 4,
     "togi": 0,
     "refund": 0,
-    "pw": 654
+    "pw": 616
    },
    {
     "up": "togi",
     "k": 4,
     "togi": 1,
     "refund": 0,
-    "pw": 655
+    "pw": 617
    }
   ],
-  "pow": 1.31073,
-  "raw": 1.09,
+  "pow": 1.23312,
+  "raw": 1.12,
   "kas": 4,
   "togi": 100,
   "cap": {
    "up": "cap",
    "refund": 30
   },
-  "base": 1.31,
-  "p0": 545,
+  "base": 1.234,
+  "p0": 560,
+  "kk": 0.025,
   "ok": true
  },
  {
