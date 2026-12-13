@@ -924,8 +924,11 @@ function makeSim(o) {
     else if (K.kaze && S.skills.kazenori && (S.gapLeft() > 0.4 || S.mode === 'retreat') && kazeOk()) {   // 退く相手（遠間）でも教える：見切りをしない遊び手には、見切り後の窓（gapLeft）が来ず、風乗りが一度も教えられなかった（docs/78 §38）
        K.kaze = 0; S.hold = { kind: 'kaze', t0: S.rt }; emit('teach', { kind: 'kaze' }); }
   }
+  const SKILL_HOLD_MAX = Q && Q.has('skillhold') ? +Q.get('skillhold') : 8;   // 技の手ほどきの待ちの上限（秒、実時間の刻み）。?skillhold=1e9 で前（時間切れ無し）
   function teachHold() {
-    if (S.hold) { const h = S.hold; if ((h.kind === 'parry' && h.touched) || (h.kind !== 'parry' && h.flicked)) S.hold = null; return; }
+    if (S.hold) { const h = S.hold; if ((h.kind === 'parry' && h.touched) || (h.kind !== 'parry' && h.flicked)) S.hold = null;
+      else if ((h.kind === 'kaze' || h.kind === 'mawari') && S.rt - h.t0 > SKILL_HOLD_MAX) { S.hold = null; emit('teachTimeout', { kind: h.kind }); }   // 技の手ほどきの止めは SKILL_HOLD_MAX 秒で解く（手を離した遊び手を永遠に待たない。docs/148 §9。初めの戦いの弾き・反撃の教えは今のまま待つ）
+      return; }
     skillHold();
     if (S.hold) return;
     const T = S.teach; if (!T || S.ei !== 0) return;
@@ -1588,6 +1591,7 @@ function onEv(ev) {
     case 'mawari': bus('skill', { name: 'mawari', side: ev.side }); break;
     case 'kazenori': bus('skill', { name: 'kazenori' }); if (SPD) L.kzT = MOM.kz.T; break;   // SP：風乗りは世界の流れも一瞬速く（板を蹴って加速した＝路面が流れる。模擬は変わらない）
     case 'teachWrong': bus('teach', { kind: ev.kind, wrong: true }); break;
+    case 'teachTimeout': bus('teachTimeout', { kind: ev.kind }); break;
     // 居合（docs/118）：構え・抜き・崩し切り・居合切り。絵と手応えは iai.js・clash.js が 'k' と下の名で拾う
     case 'iai': if (ev.on) sfx('koiguchi', { gain: 0.8 }); bus('iai', { on: ev.on, why: ev.why }); break;
     case 'iaiDraw': sfx('whoosh', { gain: 0.8 }); bus('iai:draw', { kind: ev.kind, held: ev.held }); break;
