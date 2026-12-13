@@ -9,6 +9,9 @@ const MAXG = 60 * +(process.env.MIN || 14);
   const r = await Q.openQA(b, 'q=low&seed=7&ready=all', { init: Q.seed(Q.PROG({ cleared: {}, st: {}, skills: {} }), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
   const shellWait = async () => { if (!p.shellPage) return; for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); };
   const kind = async () => (await Q.uiProbe(p)).kind;
+  // 章の札が出るまで待ってから触れる（殻の入れ替えの間に触れると、ホームの絵に当たる）。遊びが始まった（sim がある・phase が duel/intro）ら返す
+  const enter = async () => { for (let i = 0; i < 120; i++) { await Q.wait(p, 250); const u = await Q.uiProbe(p); if (u.kind === 'card') { await Q.wait(p, 600); await Q.tap(r, 195, 620); await Q.wait(p, 1500); continue; }
+      const ok = await p.evaluate(() => { const S = window.RIDE && window.RIDE.combat && window.RIDE.combat.sim && window.RIDE.combat.sim(); return !!S && /duel|intro/.test(window.__slice.R.state.phase); }).catch(() => false); if (ok) return i; } return -1; };
   const camTick = (n) => p.evaluate((n) => { const L = window.__slice, T = L.THREE, cam = L.camera, ev = []; let prev = window.__tourPrev || null;
     for (let i = 0; i < n; i++) { const S = L.R.combat.sim(); L.tick(1 / 60, false); cam.updateMatrixWorld(true); const c = cam.getWorldPosition(new T.Vector3()), d = cam.getWorldDirection(new T.Vector3()), h = L.hero.root.getWorldPosition(new T.Vector3()), cine = !!(L.cam && L.cam.cine);
       if (prev && !cine && !prev.cine) { const jump = Math.hypot(c.x - prev.c[0] - (h.x - prev.h[0]), c.y - prev.c[1] - (h.y - prev.h[1]), c.z - prev.c[2] - (h.z - prev.h[2])), dot = d.x * prev.d[0] + d.y * prev.d[1] + d.z * prev.d[2];
@@ -24,8 +27,8 @@ const MAXG = 60 * +(process.env.MIN || 14);
     o.backBtns = back; const s1 = await Q.saveSnap(p); o.spent = s0.tama - s1.tama;
     await Q.tapSel(r, 'button', ['戻る', '閉じる'], { must: false }); await Q.wait(p, 1500); o.after = await kind(); out.gacha.push(o); console.log('gacha', JSON.stringify(o).slice(0, 500)); };
   for (let si = 0; si < 9; si++) {
-    await shellWait(); const u0 = await Q.uiProbe(p), st = { start: u0.kind, cam: [], over: [], dup: [], stuck: null, deaths: 0, shots: [] };
-    if (u0.kind === 'home') { await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await shellWait(); } const u1 = await Q.uiProbe(p); if (u1.kind === 'card') { await Q.tap(r, 195, 520); await Q.wait(p, 1500); }
+    await shellWait(); const u0 = await Q.uiProbe(p), st = { start: u0.kind, title: await p.evaluate(() => { const t = document.querySelector('.ttl'); return t ? t.textContent.trim() : null; }), cam: [], over: [], dup: [], stuck: null, deaths: 0, shots: [] };
+    if (u0.kind === 'home') { await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await shellWait(); } st.enter = await enter();
     st.stage = await p.evaluate(() => window.RIDE.stages && window.RIDE.stages.n); if (out.stages.some((x) => x.stage === st.stage && x.clear)) { st.repeat = true; out.stages.push(st); break; }
     await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, 'human'); }); let g = 0, lastKey = '', lastMove = 0, cleared = false, handsOff = false, paused = false;
     while (g < MAXG) { const ev = await camTick(60); g += 1; for (const e of ev) if (st.cam.length < 40) st.cam.push(Object.assign({ g }, e)); st.camN = (st.camN || 0) + ev.length;
@@ -37,7 +40,7 @@ const MAXG = 60 * +(process.env.MIN || 14);
       if ((st.stage === 3 || st.stage === 6) && !paused && u.ei >= 3 && /attack|stalk/.test(u.mode || '')) { paused = true; const pre = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { ei: S.ei, mode: S.mode, P: +S.p.P.toFixed(1), B: +S.e.B.toFixed(1) }; }); const o = { stage: st.stage, g, pre };
         await Q.tapSel(r, '[aria-label="一時停止"]', null); await Q.wait(p, 900); await Q.shot(p, OUT, `s${st.stage}_pause`); await Q.tapSel(r, '.kz-pause button', ['ホーム', 'ホームへ']); await Q.wait(p, 2500); await shellWait();
         o.home = await kind(); o.primary = await p.evaluate(() => { const b = document.querySelector('.kz-home .primary'); return b ? b.innerText.replace(/\s+/g, ' ') : null; }); await Q.shot(p, OUT, `s${st.stage}_home`);
-        await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await shellWait(); const uc = await Q.uiProbe(p); if (uc.kind === 'card') { await Q.tap(r, 195, 520); await Q.wait(p, 1500); }
+        await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await shellWait(); o.enter = await enter(); o.cardTitle = await p.evaluate(() => { const t = document.querySelector('.ttl'); return t ? t.textContent.trim() : null; });
         await Q.tick(p, 30, true); o.post = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode, P: +S.p.P.toFixed(1), B: +S.e.B.toFixed(1), stage: window.RIDE.stages.n } : null; }); await Q.shot(p, OUT, `s${st.stage}_resumed`);
         await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, 'human'); }); out.resume.push(o); console.log('resume', JSON.stringify(o)); lastMove = g; continue; }
       if (u.phase === 'over' || u.kind === 'lose') { st.deaths++; const lo = { stage: st.stage, g }; await p.evaluate(() => window.RIDE.combat.bot(false));
