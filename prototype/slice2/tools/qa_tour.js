@@ -4,10 +4,10 @@
 //   KZ_SHELL=1 node tools/qa_tour.js → shots/qa/tour/*.png・tour.json
 const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, '..', 'shots/qa/tour'); fs.mkdirSync(OUT, { recursive: true });
-const MAXG = 60 * +(process.env.MIN || 14), LOSE_AT = +(process.env.LOSE_AT || 2), RES_AT = (process.env.RES_AT || '3,6').split(',').map(Number), ONLY = process.env.ONLY === '1', SEED = process.env.SEED || 7;
+const RDY = process.env.NOREADY === '1' ? '' : '&ready=all', RELOAD_AT = +(process.env.RELOAD_AT || 0), MAXG = 60 * +(process.env.MIN || 14), LOSE_AT = +(process.env.LOSE_AT || 2), RES_AT = (process.env.RES_AT || '3,6').split(',').map(Number), ONLY = process.env.ONLY === '1', SEED = process.env.SEED || 7;
 (async () => { const b = await Q.launch(), out = { stages: [], gacha: [], resume: [], loses: [] };
   const FROM = process.env.FROM, CL = Object.fromEntries((process.env.CLEARED || '').split(',').filter(Boolean).map((k) => [k, 1]));   // FROM＝そのステージの札から（CLEARED＝済んだステージ）
-  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=${SEED}&ready=all` : `q=low&seed=${SEED}&ready=all`, { init: Q.seed(Q.PROG(Object.assign({ cleared: CL, st: {} }, Object.keys(CL).length ? {} : { skills: {} })), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
+  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=${SEED}${RDY}` : `q=low&seed=${SEED}${RDY}`, { init: Q.seed(Q.PROG(Object.assign({ cleared: CL, st: {} }, Object.keys(CL).length ? {} : { skills: {} })), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
   const shellWait = async () => { if (!p.shellPage) return; for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); };
   const kind = async () => (await Q.uiProbe(p)).kind;
   // 章の札が出るまで待ってから触れる（殻の入れ替えの間に触れると、ホームの絵に当たる）。遊びが始まった（sim がある・phase が duel/intro）ら返す
@@ -61,7 +61,15 @@ const MAXG = 60 * +(process.env.MIN || 14), LOSE_AT = +(process.env.LOSE_AT || 2
     if (ONLY) { const nb = (st.btns || []).find((x) => /次のステージ/.test(x)); if (nb) { await Q.tapSel(r, 'button', '次のステージ'); await Q.wait(p, 4000); await shellWait(); } else { await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 3000); await shellWait(); }
       st.after = { via: nb ? '次のステージ' : 'ホーム', kind: await kind(), stage: await p.evaluate(() => window.RIDE.stages && window.RIDE.stages.n).catch(() => null), title: await p.evaluate(() => { const t = document.querySelector('.ttl'); return t ? t.textContent.trim() : null; }).catch(() => null), primary: await p.evaluate(() => { const b = document.querySelector('.kz-home .primary'); return b ? b.innerText.replace(/\s+/g, ' ') : null; }).catch(() => null) };
       await Q.shot(p, OUT, `s${st.stage}_after_${SEED}`); console.log('after', JSON.stringify(st.after)); break; }
-    // 次へ：S2・S4 の後はホームへ出て鍛冶（十連・単発）を挟み、ホームの「つづき」から。他は「次のステージ」
+    // 保存の再開：RELOAD_AT のステージをクリアした後、ホームへ出てから頁を読み直す（アプリを閉じて開き直す代わり）
+    if (RELOAD_AT && st.stage === RELOAD_AT) { await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 2500); await shellWait(); const s0 = await Q.saveSnap(p);
+      await (p.shellPage || p).goto((p.shellPage ? 'http://slice.local/slice2/shell.html?' : 'http://slice.local/slice2/index.html?shell=0&') + `manual&q=low&seed=${SEED}${RDY}`); await Q.waitReady(p);   /* 開き直し：?stage の無い始まりの頁から（アプリを閉じて開き直すのと同じ） */ await Q.wait(p, 2500); await shellWait(); const s1 = await Q.saveSnap(p);
+      out.reload = { after: st.stage, kind: await kind(), primary: await p.evaluate(() => { const b = document.querySelector('.kz-home .primary'); return b ? b.innerText.replace(/\s+/g, ' ') : null; }).catch(() => null), home: await p.evaluate(() => { const H = document.querySelector('.kz-home'); const m = H && H.innerText.match(/ステージ\s*\S+\s*\S+/); return m ? m[0] : null; }).catch(() => null), same: JSON.stringify(s0.prog && s0.prog.cleared) === JSON.stringify(s1.prog && s1.prog.cleared) && s0.tama === s1.tama };
+      await Q.shot(p, OUT, `reload_${SEED}`); console.log('reload', JSON.stringify(out.reload)); continue; }
+    // 終わり：「次のステージ」が無い（終幕）なら、30 秒（実時間）見て撮る
+    if (!(st.btns || []).some((x) => /次のステージ/.test(x)) && !(st.stage === 2 || st.stage === 4)) { const fin = { stage: st.stage, btns: st.btns, frames: [] };
+      for (let i = 0; i < 10; i++) { await Q.tick(p, 90, true); await Q.wait(p, 1500); const t = await p.evaluate(() => ({ ph: window.__slice && window.__slice.R.state.phase, layers: [...document.querySelectorAll('.kz[data-kind]')].map((e) => e.dataset.kind), text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 120) })).catch(() => null); fin.frames.push(t); await Q.shot(p, OUT, `fin_${SEED}_${i}`); }
+      out.fin = fin; console.log('fin', JSON.stringify(fin).slice(0, 1200)); break; }
     if (st.stage === 2 || st.stage === 4) { await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 2500); await shellWait(); await gacha(st.stage === 2); continue; }
     const nb = (st.btns || []).find((x) => /次のステージ/.test(x)); if (nb) { await Q.tapSel(r, 'button', '次のステージ'); await Q.wait(p, 3000); await Q.waitReady(p); await Q.wait(p, 1500); }
     else { await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 2500); } }
