@@ -48,7 +48,7 @@
   const KEY = 'kazekiri.tsuji.v1';
   const rec = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return o && o.v === 1 ? o : { v: 1, best: 0, tries: 0, seen: {}, combos: {} }; })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* 保存できなくても遊べる */ } };
-  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], gone: [], tsuji: 0, types: [] };
+  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], gone: [], lv: {}, tsuji: 0, types: [] };
   // 授けは 4 つまで（統括 2026-12-13、docs/150 §18.11）。5 つ目を取る時は 1 つ手放す。手放した授けは、その走りでは二度と出ない（run.gone）
   const MAXB = +(Q.get('endmax') || 4);
   const BOONS0 = Q.get('endb') === 'all' ? BOONS.map((b) => b.id) : (Q.get('eb') || '').split(',').filter((k) => BY[k]);
@@ -148,7 +148,7 @@
   let MODS = null;
   const remod = () => { const ab = swAb(); MODS = { chain: has('chain'), kaze: has('kaze'), mik: has('mik'), nidachi: has('nidachi'), tame: has('tame'), kazami: has('kazami'), ichi: has('ichi'), mugaeshi: has('mugaeshi'),
     hakuhyo: has('ichi') && ab === 'heal', notou: has('mugaeshi') && ab === 'ctr', oikaze: has('kaze') && ab === 'win',
-    powCap: Q.get('endpow') === '0' ? 9 : 1.3 }; };   // 刀の威力は辻風の中では ×1.3 で頭打ち（docs/150 §15）
+    powCap: Q.get('endpow') === '0' ? 9 : 1.3, lv: run.lv }; };   // 刀の威力は辻風の中では ×1.3 で頭打ち（docs/150 §15）
   remod();
 
   // ───────────────────────── 行き先 ─────────────────────────
@@ -251,6 +251,8 @@
   // ───────────────────────── 画面の部品 ─────────────────────────
   const css2 = `
   .kz-end .row3{display:flex;gap:8px;justify-content:center}
+  .kz-end .bc,.kz-end .sl{position:relative}.kz-end .lvb{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:rgba(255,211,106,.92);color:#1a1408;font:600 14px/22px ${MIN};font-style:normal;text-align:center}
+  .kz-end .slots .lvb{left:auto;right:-6px;top:-6px;min-width:16px;height:16px;font-size:11px;line-height:16px;border-radius:8px}.kz-end .bc.deep{border-color:rgba(255,211,106,.6)}.kz-end .bc.deep b{font-size:14px;white-space:nowrap;letter-spacing:0}
   .kz-end .slots{display:flex;gap:6px;justify-content:center;margin-top:2px}.kz-end .slots .sl{width:40px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.45)}.kz-end .slots .sl.em{border-style:dashed;opacity:.5}.kz-end .slots canvas{border-radius:7px}
   .kz-drop .nw{display:flex;justify-content:center}.kz-drop .bc.new{max-width:132px;border-color:rgba(255,211,106,.9);box-shadow:0 0 18px rgba(255,211,106,.35);transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
   .kz-drop .bc.new.down{transform:translateY(150px) scale(.8)!important;opacity:.2}
@@ -282,7 +284,15 @@
   // 授けの 3 枚：1 枚は必ず誓い。持っている札は出さない。まだ出していない合わせ技に掛かる札は縁を光らせる（発見の引き）
   function offer(k) { const r = rng(21 + k), pool = BOONS.filter((b) => !has(b.id) && !run.gone.includes(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
     if (vows.length) out.push(pick(r, vows)); while (out.length < 3 && rest.length) { const b = pick(r, rest); rest.splice(rest.indexOf(b), 1); out.push(b); }
+    const deep = run.boons.filter((id) => !(DEEP_MAX[id] && lvOf(id) >= DEEP_MAX[id]));   // 3 枚に満たない時は、持っている授けを深める札で埋める（統括 2026-12-13、docs/150 §18.12）
+    while (out.length < 3 && deep.length) { const id = pick(r, deep); deep.splice(deep.indexOf(id), 1); const B = BY[id], l = lvOf(id) + 1; out.push({ id, deep: l, vow: B.vow, name: B.name + '・' + KNUM[l], line: '段' + KNUM[l] + '：' + DEEP_LINE[id] }); }
     return out.sort(() => r() - 0.5); }
+  // 深める札（段）：段 2 で効きが少し伸び、段が上がるほど伸びは小さくなる（combat.js の ELv：段 2 で +B、以後 0.6 倍ずつ、上限 +2.5B）。風見・二の太刀は段 3 まで（それより先は効きが無い）。
+  //   誓いも深められる：縛りはそのまま、見返りだけが伸びる（一太刀は崩しの倍、無返しは差の倍）。誓いを飲み続けた人の「研ぎ澄ます」先
+  const KNUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
+  const lvOf = (id) => run.lv[id] || 1, DEEP_MAX = { kazami: 3, nidachi: 3 };
+  const DEEP_LINE = { chain: '一拍が続く時の崩しが、さらに深い', kaze: '速い時の差が、さらに長い', mik: '見切り返しの一太刀が、さらに深い', nidachi: '受け止めが 1 戦にもう 1 度', tame: '溜めた崩し斬りが、さらに深い',
+    kazami: '型がもう 1 つ先の辻まで見える', ichi: '弾きの崩しが、さらに深い（縛りは同じ）', mugaeshi: '弾いた後の差が、さらに長い（縛りは同じ）' };
   const comboFor = (id) => { const ab = swAb(); return Object.keys(COMBOS).find((c) => COMBOS[c].boon === id && COMBOS[c].ab === ab) || null; };
 
   // 辻の札：辻の数（最深との比べ）・足された嵐の型（初めての型だけ名前と 1 行）・授けの 3 枚
@@ -304,7 +314,7 @@
     press(nc, () => {}, () => nb.line, tip); top.appendChild(nc); L.appendChild(top);
     L.appendChild($('div', 'ar', '<svg viewBox="0 0 40 28" width="40" height="28"><path d="M20 26 L4 6 M20 26 L36 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'));   // 新しいのが下の枠へ入る向き
     const row = $('div', 'row4');
-    run.boons.forEach((id, i) => { const B = BY[id], c = $('div', 'bc' + (B.vow ? ' vow' : '')); c.appendChild(pict(DRAW[id], 72, 96, i * 0.4)); c.appendChild($('b', '', B.name)); if (B.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.06 * i) + 's';
+    run.boons.forEach((id, i) => { const B = BY[id], c = $('div', 'bc' + (B.vow ? ' vow' : '')); c.appendChild(pict(DRAW[id], 72, 96, i * 0.4)); c.appendChild($('b', '', B.name)); if (lvOf(id) > 1) c.appendChild($('i', 'lvb', KNUM[lvOf(id)])); if (B.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.06 * i) + 's';
       press(c, () => { if (fin) return; fin = true; sfx('ui_ok'); c.classList.add('out'); nc.classList.add('down'); setTimeout(() => { L.remove(); R.end.ui = null; done(nb.id, id); }, 520); }, () => B.line, tip); row.appendChild(c); });
     L.appendChild(row);
     const sk = $('button', 'skip', 'やめる'); tap(sk, () => { if (fin) return; fin = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk); L.appendChild(tip);
@@ -318,14 +328,14 @@
     const top = $('div', 'tj', `<div class="md">${nm}</div><div class="no">辻<b class="num">${k}</b></div>`);
     if (ty) { const row = $('div', 'ty'); row.appendChild(flagPict(ty, 72)); const demo = pict(GDRAW[ty], 72, 64); demo.style.borderRadius = '10px'; demo.style.background = 'rgba(10,14,28,.55)'; row.appendChild(demo); row.appendChild($('div', 'nm', TYPES[ty].name)); top.appendChild(row); }
     else { const row = $('div', 'ty'); row.style.opacity = '.75'; row.appendChild(pict((g, t) => { for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 30 + i * 14); g.lineTo(84, 30 + i * 14 + Math.sin(t * 0.8 + i) * 1.5); g.stroke(); } }, 56, 96)); row.appendChild($('div', 'nm', '凪')); top.appendChild(row); }   // 谷：型が増えない（風が凪ぐ）
-    if (has('kazami') && TYPE_AT[k + 1]) { const row = $('div', 'ty'); row.style.opacity = '.7'; row.appendChild(pict((g) => { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 48); g.lineTo(60, 48); g.lineTo(48, 36); g.moveTo(60, 48); g.lineTo(48, 60); g.stroke(); }, 28, 72)); row.appendChild(flagPict(TYPE_AT[k + 1], 44)); top.appendChild(row); }   // 風見：次の辻の型
+    for (let j = 1; j <= Math.min(3, lvOf('kazami')); j++) if (has('kazami') && TYPE_AT[k + j]) { const row = $('div', 'ty'); row.style.opacity = String(0.75 - 0.12 * j); row.appendChild(pict((g) => { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 48); g.lineTo(60, 48); g.lineTo(48, 36); g.moveTo(60, 48); g.lineTo(48, 60); g.stroke(); }, 28, 72)); row.appendChild(flagPict(TYPE_AT[k + j], 44)); top.appendChild(row); }   // 風見：次の辻の型
     L.appendChild(top);
     const cards = offer(k), row3 = $('div', 'row3'); let chosen = false;
-    cards.forEach((b, i) => { const cb = comboFor(b.id), c = $('div', 'bc' + (b.vow ? ' vow' : '')); if (cb && !rec.combos[cb]) c.style.boxShadow = '0 0 0 2px rgba(255,211,106,.85), 0 0 18px rgba(255,211,106,.45)';
-      c.appendChild(pict(DRAW[b.id], 96, 96, i * 0.4)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.08 * i) + 's';
-      press(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; if (run.boons.length >= MAXB) showDrop(k, b, done); else done(b.id); }, 380); }, () => b.line + (cb ? `　（${COMBOS[cb].name}）` : ''), tip); row3.appendChild(c); });
+    cards.forEach((b, i) => { const cb = b.deep ? null : comboFor(b.id), c = $('div', 'bc' + (b.vow ? ' vow' : '') + (b.deep ? ' deep' : '')); if (cb && !rec.combos[cb]) c.style.boxShadow = '0 0 0 2px rgba(255,211,106,.85), 0 0 18px rgba(255,211,106,.45)';
+      c.appendChild(pict(DRAW[b.id], 96, 96, i * 0.4)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); if (b.deep) c.appendChild($('i', 'lvb', KNUM[b.deep])); c.style.transitionDelay = (0.08 * i) + 's';
+      press(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; if (b.deep) done('+' + b.id); else if (run.boons.length >= MAXB) showDrop(k, b, done); else done(b.id); }, 380); }, () => b.line + (cb ? `　（${COMBOS[cb].name}）` : ''), tip); row3.appendChild(c); });
     L.appendChild(row3);
-    { const sl = $('div', 'slots'); for (let i = 0; i < MAXB; i++) { const id = run.boons[i], d = $('div', 'sl' + (id ? '' : ' em')); if (id) d.appendChild(pict(DRAW[id], 34, 96, i * 0.3)); sl.appendChild(d); } L.appendChild(sl); }   // 持てる 4 つの枠（埋まっていれば、取ると 1 つ手放す）
+    { const sl = $('div', 'slots'); for (let i = 0; i < MAXB; i++) { const id = run.boons[i], d = $('div', 'sl' + (id ? '' : ' em')); if (id) { d.appendChild(pict(DRAW[id], 34, 96, i * 0.3)); if (lvOf(id) > 1) d.appendChild($('i', 'lvb', KNUM[lvOf(id)])); } sl.appendChild(d); } L.appendChild(sl); }   // 持てる 4 つの枠（埋まっていれば、取ると 1 つ手放す）
     const sk = $('button', 'skip', '取らない'); tap(sk, () => { if (chosen) return; chosen = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk); L.appendChild(tip);
     document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
     R.end.ui = { kind: 'tsuji', k, cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.bc')[i]; if (c) { c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); },
@@ -349,8 +359,8 @@
     requestAnimationFrame(() => T.classList.add('in')); setTimeout(() => { T.classList.remove('in'); setTimeout(() => T.remove(), 400); }, 2600); sfx('ui_ok'); };
 
   // ───────────────────────── 負ける前の 2 秒（巻き戻しの絵） ─────────────────────────
-  //   描いた直後（main.js の R.afterDraw）に、遊びの 0.1 秒ごとに小さな絵（150×324）を写して 20 枚を回して持つ（約 3.9MB）。予兆の始まりと斬られた時刻も持つ
-  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, lastOld: -9, marks: [], maxHit: 0, lastP: 0 };
+  //   描いた直後（main.js の R.afterDraw）に、遊びの 0.1 秒ごと（倒れうる時。他は 0.5 秒）に小さな絵（300×325）を写して 25 枚を回して持つ（約 9.8MB）。倒れた所で止め、倒れる直前の 2.5 秒を繰り返す。予兆の始まりと斬られた時刻も持つ
+  const REW = { n: 25, w: 300, h: 325, buf: [], last: -9, lastOld: -9, marks: [], maxHit: 0, lastP: 0 };
   // 軽くする（統括 2026-12-13、PF の測り docs/127 §8.21：WebGL の画からの drawImage は 1 回ごとに画を読み戻すので、0.1 秒ごとでは 100ms 超のコマが出た）。
   //   要る時だけ 0.1 秒ごとに写す：次の 1 太刀で倒れうる時（受けた量＋この走りで見た一番重い 1 太刀の 1.3 倍が 100 に届く時・一太刀の誓い）。それ以外は 0.5 秒ごと。
   //   倒れる 2 秒前からは、ほぼいつも 0.1 秒ごとになる（巻き戻しの画は同じ）。一番重い 1 太刀をまだ見ていない間は 45 と見る
@@ -358,11 +368,12 @@
     return !!(MODS && MODS.ichi) || P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
   const simT = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S ? S.rt : 0; };
   const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
-  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.lastOld >= 0.1) { REW.lastOld = t; REW.old = (REW.old || 0) + 1; }   /* 確かめ用：前の形（0.1 秒ごと）なら写した回数 */ if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
+  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (REW.fallT != null) return; { const S0 = R.combat && R.combat.sim && R.combat.sim(); if (S0 && (S0.mode === 'defeat' || S0.mode === 'over' || (S0.p && S0.p.P >= 100))) { REW.fallT = t; return; } }   /* 倒れた所で写しを止める（統括 2026-12-13：繰り返しの半分が地に伏せた画だった） */ if (t - REW.lastOld >= 0.1) { REW.lastOld = t; REW.old = (REW.old || 0) + 1; }   /* 確かめ用：前の形（0.1 秒ごと）なら写した回数 */ if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
     let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
     try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; }   // 画の真ん中の半分（二人がいる帯）
     const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); REW.shots = (REW.shots || 0) + 1; };
-  R.end.rew = () => ({ shots: REW.shots || 0, old: REW.old || 0, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
+  R.end.rewImg = () => REW.buf.filter((f) => REW.fallT == null || f.t >= REW.fallT - 2.5).map((f) => ({ t: +f.t.toFixed(2), url: f.c.toDataURL('image/jpeg', 0.8) }));   // 確かめ用：巻き戻しに使う絵
+  R.end.rew = () => ({ shots: REW.shots || 0, old: REW.old || 0, fallT: REW.fallT, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
   if (R.bus) { R.bus.on('enemy:tell', (d) => { REW.marks.push({ t: simT(), k: 'tell' }); if (REW.marks.length > 40) REW.marks.shift(); });
     R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
@@ -371,7 +382,7 @@
     L.appendChild($('div', 'nm', '飆')); L.appendChild($('div', 'a', left ? `最深まで あと<b class="num">${left}</b>辻` : `最深<b class="num">${best}</b>辻`));
     const cv = document.createElement('canvas'); cv.width = REW.w; cv.height = REW.h; cv.style.width = 'min(100%, 340px)'; L.appendChild(cv);
     document.body.appendChild(L); requestAnimationFrame(() => L.classList.add('in'));
-    const fr = REW.buf.slice(), g = cv.getContext('2d'); let i = 0;
+    const fr = REW.buf.filter((f) => REW.fallT == null || f.t >= REW.fallT - 2.5), g = cv.getContext('2d'); let i = 0;   // 倒れる直前の 2.5 秒だけ
     const toC = (p) => (p ? [p[0] * REW.w, (p[1] - 0.25) / 0.5 * REW.h] : [REW.w / 2, REW.h / 2]);
     const step = () => { if (!L.isConnected || !fr.length) return; const f = fr[i % fr.length]; g.drawImage(f.c, 0, 0);
       for (const m of REW.marks) { const d = f.t - m.t; if (d < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e);
@@ -384,12 +395,12 @@
   const setTsuji = (k) => { run.tsuji = k; run.types = typesUpTo(k); hud(); };
   if (R.bus) {
     const setOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.set : n; }, lastOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.lastOfSet : true; };
-    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); run.gone = []; remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); run.gone = []; run.lv = {}; remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.fallT = null; REW.marks = []; } });
     R.bus.on('duel:clear', (d) => { if (WORLD && d) applyFight((d.n | 0) + 1); });   // 部品の世界：次の戦いの型を、その時いる区間の部品で書く
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
       if (WORLD) { if (tsujiApi()) { const W = worldHead(k); planSeg(k + 2, W.head, W.len); callWorld(k + 2, W.head, W.rb, W.len); applyFight(n + 1); } else { planSeg(k); applySeg(k, fightsSet); } }   // 世界：並びは 2 区切り先を書く（見えている枠の外。型は seed で前もって引いてあるので先の区切りの型も分かる）   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
-      setTimeout(() => showTsuji(k, (id, drop) => { if (drop) { run.boons = run.boons.filter((x) => x !== drop); run.gone.push(drop); } if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
+      setTimeout(() => showTsuji(k, (id, drop) => { if (drop) { run.boons = run.boons.filter((x) => x !== drop); run.gone.push(drop); delete run.lv[drop]; } if (id && id[0] === '+') run.lv[id.slice(1)] = lvOf(id.slice(1)) + 1; else if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
   const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (R.bus) { const once = (d) => { if (R.end.nameDone || !d || (d.n | 0) !== 0) return; R.end.nameDone = true; showName(); }; R.bus.on('duel:start', once); } if (WORLD) { let n = 0; const tryW = () => { const T = tsujiApi(); if (!T) { if (++n <= 40) setTimeout(tryW, 250); return; } PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); T.manual = true; try { T.plan(0, PLAN.parts.slice(0, PER * 3)); T.rebuild(0, 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k: 0, head: 0, n: 15 }); }; /* 起動：区間 0〜14（3 区切り）を決める（区間 0・1 は口が書かない＝始まりの P1） */ tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）
