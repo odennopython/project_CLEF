@@ -137,7 +137,7 @@
     dark(g, t) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(4, 8, 56, 48); const f = Math.sin(t * 3) > 0.6; blade(g, 32, 32, -0.6, 30, f ? COL.white : 'rgba(255,255,255,.25)', 2); if (f) spark(g, 42, 24, 8, COL.white, 0.9); },
   };
   const loops = new Set(); let raf = 0;
-  const tick = (now) => { raf = 0; const t = now / 1000; for (const L of loops) { if (!L.c.isConnected) { loops.delete(L); continue; } const g = L.g; g.clearRect(0, 0, L.c.width, L.c.height); g.save(); g.scale(L.c.width / L.w, L.c.height / L.w); L.f(g, t + L.ph); g.restore(); } if (loops.size) raf = requestAnimationFrame(tick); };
+  const tick = (now) => { raf = 0; const t = now / 1000; for (const L of loops) { if (!L.c.isConnected) { loops.delete(L); continue; } const g = L.g; g.clearRect(0, 0, L.c.width, L.c.height); g.save(); g.scale(L.c.width / L.w, L.c.height / L.w); try { L.f(g, t + L.ph); } catch (e) { loops.delete(L); console.error('[end] 絵', e); } g.restore(); } if (loops.size) raf = requestAnimationFrame(tick); };
   const pict = (f, size, w, ph) => { const c = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = Math.round(size * dpr); c.style.width = c.style.height = size + 'px'; const L = { c, g: c.getContext('2d'), f, w: w || 96, ph: ph || 0 }; loops.add(L); if (!raf) raf = requestAnimationFrame(tick); return c; };
   R.end.pict = (id, size) => pict(DRAW[id], size || 96);
   R.end.gpict = (id, size) => pict(GDRAW[id], size || 64, 64);
@@ -146,7 +146,7 @@
   const MIN = "'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho','YuMincho','Noto Serif JP',serif";
   const css = `
   .kz-end{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;padding:calc(env(safe-area-inset-top) + 56px) 16px calc(env(safe-area-inset-bottom) + 28px);
-    background:linear-gradient(180deg,rgba(14,18,34,.0) 0%,rgba(14,18,34,.55) 30%,rgba(14,18,34,.78) 100%);font-family:${MIN};color:#fff;opacity:0;transition:opacity .45s}
+    background:rgba(14,18,34,.82);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-family:${MIN};color:#fff;opacity:0;transition:opacity .45s}
   .kz-end.in{opacity:1}
   .kz-end .hd{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:.12em;opacity:.9;margin:0 4px 2px}
   .kz-end .hd .dots{display:flex;gap:6px}.kz-end .hd .dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3)}.kz-end .hd .dots i.on{background:#fff}
@@ -167,12 +167,15 @@
   .kz-end .road .foes i{display:block;width:18px;height:26px;background:rgba(255,255,255,.85);clip-path:polygon(50% 0,72% 14%,62% 30%,100% 40%,86% 100%,14% 100%,0 40%,38% 30%,28% 14%)}
   .kz-end .road .foes i.n{background:#ffe2a8}.kz-end .road .foes i.o{background:#cfe0ff;transform:scale(1.15)}
   .kz-end .road .foes .q{font-size:22px;opacity:.5}
-  .kz-endhud{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 44px);z-index:30;display:flex;gap:4px;pointer-events:none;opacity:.85}
+  .kz-endhud{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:30;display:flex;gap:4px;pointer-events:none;opacity:.85}
   .kz-endhud canvas{border-radius:6px;background:rgba(10,14,28,.45)}`;
   const style = () => { if (document.getElementById('kz-end-css')) return; const s = document.createElement('style'); s.id = 'kz-end-css'; s.textContent = css; document.head.appendChild(s); };
   const $ = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const tap = (el, f) => el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); f(); });
   const sfx = (n) => { try { if (R.audio && R.audio.sfx) R.audio.sfx(n, {}); } catch (e) { /* 無音でも */ } };
+  GDRAW.yomi = (g, t) => { const u = t % 1.4; blade(g, 22, 34, -0.5, 26, COL.white, 3); if (u > 0.25 && u < 0.7) spark(g, 30, 28, 9, COL.blue, 1 - ease((u - 0.4) / 0.3)); const k = ease((u - 0.55) / 0.3); if (u > 0.55) blade(g, 52 - 14 * k, 18 + 10 * k, 2.4, 26, COL.coral, 3); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(46, 46, 6, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(46 + Math.sin(t * 3) * 2, 46, 2.4, 0, Math.PI * 2); g.fill(); };   // 読み返し：受け（青白）→ 返しの太刀（珊瑚）、癖を見る目
+  GDRAW.okure = (g, t) => { const u = t % 1.6, k = ease(u / 0.9); arc(g, 32, 34, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k, COL.gold, 3); if (u > 0.9 && u < 1.05) { g.fillStyle = 'rgba(255,211,106,.35)'; g.beginPath(); g.arc(32, 34, 18, 0, Math.PI * 2); g.fill(); } if (u > 1.05) blade(g, 32, 34, 0.7 - 1.4 * ease((u - 1.05) / 0.2), 34, COL.white, 3); };   // 遅らせ：溜めの光が満ちてから打つ
+  GDRAW.kamae = (g, t) => { const u = t % 1.6, b = u < 0.6 ? u / 0.6 : Math.max(0, 1 - (u - 0.6) / 0.4); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(10, 26, 44, 10); g.fillStyle = COL.gold; g.fillRect(10, 26, 44 * b, 10); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(10, 26, 44, 10); if (u > 0.6 && u < 1.0) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(54, 31); g.lineTo(62, 26); g.lineTo(62, 36); g.fill(); } };   // 堅い構え：崩れの棒が満ちても早く戻る
   GDRAW.mob = (g, t) => { for (let i = 0; i < 3; i++) { const a = i === 2 ? 0.35 + 0.35 * Math.sin(t * 3) : 0.9; g.fillStyle = `rgba(255,255,255,${a})`; const x = 14 + i * 18; g.beginPath(); g.arc(x, 20, 5, 0, Math.PI * 2); g.fill(); g.fillRect(x - 6, 28, 12, 20); } };
 
   // 嵐の型の印：幟（色と、型ごとの紋）と鈴の数。辻の札と、遊びの中の左上に出す
@@ -208,10 +211,10 @@
   .kz-end .tj .best{font-size:12px;opacity:.75;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
   .kz-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px;background:rgba(14,18,34,.72);border:1px solid rgba(255,211,106,.8);color:#fff;font-family:${MIN};opacity:0;transition:opacity .3s;pointer-events:none}
   .kz-toast.in{opacity:1}.kz-toast b{font-size:18px;font-weight:600}.kz-toast small{display:block;font-size:11px;opacity:.85;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
-  .kz-tlose{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 20px);z-index:120;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-family:${MIN};pointer-events:none;opacity:0;transition:opacity .5s}
+  .kz-tsuji-lose{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 20px);z-index:120;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-family:${MIN};pointer-events:none;opacity:0;transition:opacity .5s}
   body.kz-tsuji .kz-lose .rec .where,body.kz-tsuji .kz-lose .rec .hero,body.kz-tsuji .kz-lose .rec .prog,body.kz-tsuji .kz-lose .chi{display:none}
-  .kz-tlose.in{opacity:1}.kz-tlose canvas{border-radius:12px;box-shadow:0 6px 30px rgba(0,0,0,.5)}
-  .kz-tlose .a{font-size:15px;opacity:.9;letter-spacing:.1em}.kz-tlose .a b{font-size:34px;font-weight:600;margin:0 6px}`;
+  .kz-tsuji-lose.in{opacity:1}.kz-tsuji-lose canvas{border-radius:12px;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+  .kz-tsuji-lose .a{font-size:15px;opacity:.9;letter-spacing:.1em}.kz-tsuji-lose .a b{font-size:34px;font-weight:600;margin:0 6px}`;
   const style2 = () => { style(); if (document.getElementById('kz-end-css2')) return; const s = document.createElement('style'); s.id = 'kz-end-css2'; s.textContent = css2; document.head.appendChild(s); };
 
   // 授けの 3 枚：1 枚は必ず誓い。持っている札は出さない。まだ出していない合わせ技に掛かる札は縁を光らせる（発見の引き）
@@ -230,7 +233,7 @@
   function showTsuji(k, done) {
     style2(); const L = $('div', 'kz-end'); const ty = TYPE_AT[k], first = ty && !rec.seen[ty], tip = $('div', 'tip');
     const top = $('div', 'tj', `<div class="no">辻<b class="num">${k}</b></div>`);
-    if (ty) { const row = $('div', 'ty'); row.appendChild(flagPict(ty, 72)); const demo = pict(GDRAW[ty], 72, 64); demo.style.borderRadius = '10px'; demo.style.background = 'rgba(10,14,28,.55)'; row.appendChild(demo); if (first) row.appendChild($('div', 'nm', TYPES[ty].name)); top.appendChild(row); }
+    if (ty) { const row = $('div', 'ty'); row.appendChild(flagPict(ty, 72)); const demo = pict(GDRAW[ty], 72, 64); demo.style.borderRadius = '10px'; demo.style.background = 'rgba(10,14,28,.55)'; row.appendChild(demo); row.appendChild($('div', 'nm', TYPES[ty].name)); top.appendChild(row); }
     else { const row = $('div', 'ty'); row.style.opacity = '.75'; row.appendChild(pict((g, t) => { for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 30 + i * 14); g.lineTo(84, 30 + i * 14 + Math.sin(t * 0.8 + i) * 1.5); g.stroke(); } }, 56, 96)); row.appendChild($('div', 'nm', '凪')); top.appendChild(row); }   // 谷：型が増えない（風が凪ぐ）
     if (has('kazami') && TYPE_AT[k + 1]) { const row = $('div', 'ty'); row.style.opacity = '.7'; row.appendChild(pict((g) => { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 48); g.lineTo(60, 48); g.lineTo(48, 36); g.moveTo(60, 48); g.lineTo(48, 60); g.stroke(); }, 28, 72)); row.appendChild(flagPict(TYPE_AT[k + 1], 44)); top.appendChild(row); }   // 風見：次の辻の型
     L.appendChild(top);
@@ -269,7 +272,7 @@
     R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
   function showLose() {
-    style2(); const reached = run.tsuji, best = Math.max(rec.best, reached), L = $('div', 'kz-tlose'), left = rec.best > reached ? rec.best - reached : 0;
+    style2(); const reached = run.tsuji, best = Math.max(rec.best, reached), L = $('div', 'kz-tsuji-lose'), left = rec.best > reached ? rec.best - reached : 0;
     L.appendChild($('div', 'a', left ? `最深まで あと<b class="num">${left}</b>辻` : `最深<b class="num">${best}</b>辻`));
     const cv = document.createElement('canvas'); cv.width = REW.w; cv.height = REW.h; cv.style.width = 'min(100%, 340px)'; L.appendChild(cv);
     document.body.appendChild(L); requestAnimationFrame(() => L.classList.add('in'));
