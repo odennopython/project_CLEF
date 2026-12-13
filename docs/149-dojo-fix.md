@@ -346,3 +346,4 @@ QA の事実（docs/154 Q6）：後ろへ滑り続けると、S3 で 800m 離れ
 
 - 画（docs/shots/dj/）：`q18_ippaku_strip.jpg`・`q18_kazenori_strip.jpg`。0.1 秒おき、上が前（main）、下が後。印が出たコマから LAT 0.25 で答える。一拍は前が遅れて普通の弾き（火花だけ）、後は一拍が決まる（金の輪）。
 - 斬りと一閃のタイルの見分け（統括 2026-12-13）は、この後に回す。
+- 門：qa_regress は殻なし・殻ありとも 15/16 PASS（O1・O2・U1 を含む）。FAIL は F1_fight_face だけで、main でも FAIL（ステージの戦いの顔、§16 で報告済み）。smoke（殻なし・殻あり）errs 0。swlist 済み。
