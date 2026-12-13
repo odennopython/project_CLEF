@@ -336,7 +336,8 @@
   R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
     let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
     try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; }   // 画の真ん中の半分（二人がいる帯）
-    const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); };
+    const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); REW.shots = (REW.shots || 0) + 1; };
+  R.end.rew = () => ({ shots: REW.shots || 0, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
   if (R.bus) { R.bus.on('enemy:tell', (d) => { REW.marks.push({ t: simT(), k: 'tell' }); if (REW.marks.length > 40) REW.marks.shift(); });
     R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
