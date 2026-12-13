@@ -221,6 +221,7 @@ if (SPD) { MOM.overT = 0.6;   /* 過速の山を 0.6 秒に（段の速さが新
 function makeMom(onTier) {
   const M = { mom: 0, tier: 0, idle: 0, noDropUntil: -9, t: 0, atDuel: 0, chain: 0, ms: { tierT: [0, 0, 0, 0, 0], ups: 0, downs: 0, top: 0 } };
   const set = (n, up, carry) => { n = clamp(n, 0, 4); const prev = M.tier; if (n === prev) return; M.tier = n; M.idle = 0; if (!carry) { M.mom = up ? MOM.upTo : MOM.hurtTo; if (up) M.ms.ups++; else M.ms.downs++; } M.ms.top = Math.max(M.ms.top, n); if (onTier) onTier({ value: n, prev, up: !!up, carry: !!carry }); };
+  M.setTier = (n, mom) => { set(n, n > M.tier, true); M.mom = clamp(+mom || 0, 0, 100); };   // 途中で出た挑戦の続き（js/run.js、docs/159）：段と勢いの量を戻す。carry＝曲・光・カメラの段も「持ち越し」として受ける
   const add = (v) => { if (v > 0) { M.idle = 0; v *= MOM.gain[M.tier]; } M.mom = clamp(M.mom + v, 0, 100); if (v > 0 && M.mom >= 100) { if (M.tier < 4) set(M.tier + 1, true); else M.mom = 100; } };
   M.ev = (ev) => { switch (ev.type) {
     case 'parry': add(MOM.parry); break; case 'perfect': add(MOM.perfect); break; case 'mikiri': add(MOM.mikiri); break; case 'dodge': add(MOM.dodge); break; case 'stomp': add(MOM.stomp); break; case 'miss': add(MOM.miss); break;
@@ -704,6 +705,7 @@ function makeSim(o) {
   if (RV2) RV2.touch = 0.2;   // 触れてから起きる（reviveRise）まで。案 1 の「斬れる」瞬間（revive.js の 0.18 秒）に起きて、カメラも遊びの画へ戻る
   S.rvTouch = rvTouch;
   // 途中で出た戦いの続き（js/run.js、docs/159）：ボスの第何形かを戻す。形の替わり（'phase'＝見た目・景の仕掛け）は戻す形の数だけ出す。体幹・体力は run.js が直に戻す
+  S.runHold = () => { S.holdPend = 1; S.action = null; S.queue = []; };
   S.runPhase = (n) => { while (S.phase < Math.min(n | 0, S.E.phases || 1)) { S.phase++; emit('phase'); } modBegin(); };
   const reviveTick = () => { const v = S.rv; if (!v) return; const u = S.rt - v.t0, lo = Math.round(100 * (1 - LIFE_FILL));
     if (v.wait) { if (!v.waitEv && u >= RV2.fall) { v.waitEv = true; emit('rvWait'); } if (u >= RV2.fall + RV2.auto) rvTouch(true); return; }
@@ -791,6 +793,9 @@ function makeSim(o) {
     if (S.mix && S.phase === 2 && (m === 'stalk' || m === 'approach') && !S.action && !S.queue.length && !En.tw && !(S.M && S.M.guard)) { const X = S.mix; if (X.n >= X.len || (X.kind === 'siege' && !S.M)) { X.i++; X.n = 0; modEnd(); modBegin(); emit('mixPhrase', { i: X.i, kind: X.kind });
       { const sd = (En.x - P.x) * f.z - (En.z - P.z) * f.x >= 0 ? 1 : -1, d2 = clamp(f.d, 3.0, 3.8), tx = clamp(P.x + f.x * d2 + f.z * 1.7 * sd, -(C.roadW / 2 - 0.5), C.roadW / 2 - 0.5), tz = P.z + f.z * d2 - f.x * 1.7 * sd; tween(En, tx, tz, 0.32, smooth); setMode('stalk', 0.78); return; } } }   // 継ぎ目：主人公と重ならない横の位置へ寄り（0.32 秒）、次の型の構えを 0.4 秒ほど見せてから動く（統括の判定 C-10）   // bossmix：句の終わり（予兆を len 回出した・守りを受け切った）で、構え合いの間に、もう一方の型へ
     if (GAPON && chaseTick(dt, m, f)) return;   // 間が開きすぎた：攻めを止めて板で追う（Q6）
+    if (S.holdPend && m === 'stalk') { S.holdPend = 0; S.atkHold = gt + RUNHOLD; emit('runHold');   // 途中で出た挑戦の続き（js/run.js、docs/159 §2.2）：登場・降りが済んで構え合いに入った所から RUNHOLD 秒は打たない
+      if (f.d < 3.4 && !En.tw) { const b = awayDir(f), k = 4.4 - f.d; tween(En, En.x + b.x * k, En.z + b.z * k, 0.35, smooth); } }   // 近すぎる時は見える間合いへ退く
+    if (gt < (S.atkHold || 0) && (m === 'stalk' || m === 'approach')) return;
     if (S.M && modAI(gt, m, f)) return;   // 遊びの型が相手の動きを受け持つ間
     if (m === 'defeat' || m === 'victory') return;
     if (E.yumi && (m === 'stalk' || m === 'approach')) {   // 弓（docs/78 §62）：高い所（S.hOf）の上を前後へ滑って立ち位置（主人公の先 zr m）を変え、止まって射る。寄らない。画の外からは射らない（viewGate）
@@ -1493,6 +1498,7 @@ const SG = R.stages && R.stages.current ? R.stages : null, FIGHTS = SG ? stageFi
 Cm.CFG = { rounds: FIGHTS, flow: {}, K: CFG, DEF, MOVES, PA, ENEMY, BRK, MOM, EASE, ARRIVE, QUIRK, MAW, NAGI, WIND, stage: SG ? SG.current : null };   // rounds は main.js が読む（kind・key・theme・title）
 Cm.stageFights = stageFights; Cm.MOB = MOB; Cm.mobSeed = MOB_SEED; Cm.classicFights = classicFights; Cm.FIGHTS = FIGHTS;
 if (R.cfg && !R.cfg.tierSpeed) R.cfg.tierSpeed = MOM.speed.slice();   // 段ごとの世界の流れの倍率（audio.js の風の音もこれを読む）
+const RUNHOLD = 1.2;   // 途中で出た挑戦の続き：構え合いに入ってから打たない秒（統括 2026-12-13、QA Q11）
 const RV_ON = !(Q && Q.get('rv') === '0');   // 命 ＋1 の待ちと触れる起き上がり（RV、docs/149）。?rv=0 で前の作り（止まらずに 1.2 秒で起きる）
 const L = { S: null, bot: null, botKind: '', mode: 'off', acc: 0, ev: 0, plays: 0, paused: false, seed: 0, deaths: 0, t0: 0, perfects: 0, dtG: 0 };
 const isF = (o, k) => !!o && typeof o[k] === 'function';
