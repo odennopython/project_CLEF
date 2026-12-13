@@ -250,13 +250,16 @@
   .kz-end .tip{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);padding:10px 14px;border-radius:12px;background:rgba(10,12,24,.9);font-size:13px;line-height:1.5;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif;opacity:0;transition:opacity .2s;pointer-events:none}
   .kz-end .tip.on{opacity:1}
   .kz-end .tj{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px}
-  .kz-end .tj .md{font-size:22px;letter-spacing:.2em;opacity:.92}.kz-end .tj .md rt{font-size:10px;letter-spacing:.3em;opacity:.8}
-  .kz-end .tj .no{font-size:15px;letter-spacing:.3em;opacity:.85}.kz-end .tj .no b{font-size:40px;font-weight:600;letter-spacing:.05em;margin:0 6px}
+  .kz-end .tj .md{font-size:36px;line-height:1.1;letter-spacing:.1em;opacity:.9}.kz-end .tj .md rt{font-size:12px;letter-spacing:.3em;opacity:.8}
+  .kz-tsuji-name{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:${MIN};color:#fff;pointer-events:none;opacity:0;transition:opacity .6s;background:rgba(14,18,34,.35)}
+  .kz-tsuji-name.in{opacity:1}.kz-tsuji-name b{font-size:56px;font-weight:600;line-height:1.1;letter-spacing:.1em}.kz-tsuji-name rt{font-size:15px;letter-spacing:.35em;opacity:.85}
+  .kz-tsuji-lose .nm{font-size:56px;font-weight:600;line-height:1.1;letter-spacing:.1em}
+  .kz-end .tj .no{font-size:15px;letter-spacing:.3em;opacity:.85}.kz-end .tj .no b{font-size:56px;font-weight:600;letter-spacing:.05em;margin:0 6px}
   .kz-end .tj .ty{display:flex;align-items:center;gap:10px}.kz-end .tj .ty .nm{font-size:18px}.kz-end .tj .ty .ln{font-size:12px;opacity:.8;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
   .kz-end .tj .best{font-size:12px;opacity:.75;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
   .kz-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px;background:rgba(14,18,34,.72);border:1px solid rgba(255,211,106,.8);color:#fff;font-family:${MIN};opacity:0;transition:opacity .3s;pointer-events:none}
   .kz-toast.in{opacity:1}.kz-toast b{font-size:18px;font-weight:600}.kz-toast small{display:block;font-size:11px;opacity:.85;font-family:'Zen Kaku Gothic New','Hiragino Sans',sans-serif}
-  .kz-tsuji-lose{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 20px);z-index:120;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-family:${MIN};pointer-events:none;opacity:0;transition:opacity .5s}
+  .kz-tsuji-lose{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 56px);z-index:120;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-family:${MIN};pointer-events:none;opacity:0;transition:opacity .5s}
   body.kz-tsuji .kz-lose .rec .where,body.kz-tsuji .kz-lose .rec .hero,body.kz-tsuji .kz-lose .rec .prog,body.kz-tsuji .kz-lose .chi{display:none}
   .kz-tsuji-lose.in{opacity:1}.kz-tsuji-lose canvas{border-radius:12px;box-shadow:0 6px 30px rgba(0,0,0,.5)}
   .kz-tsuji-lose .a{font-size:15px;opacity:.9;letter-spacing:.1em}.kz-tsuji-lose .a b{font-size:34px;font-weight:600;margin:0 6px}`;
@@ -274,10 +277,14 @@
     el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); held = false; clearTimeout(tm); tm = setTimeout(() => { held = true; if (tip) { tip.textContent = onHold(); tip.classList.add('on'); } }, 450); });
     const up = (e) => { e.stopPropagation(); clearTimeout(tm); if (tip) tip.classList.remove('on'); if (!held && e.type === 'pointerup') onTap(); held = false; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', (e) => { clearTimeout(tm); if (tip) tip.classList.remove('on'); }); };
+  const nameHtml = () => { const h = rec.nameShown ? '飆' : '<ruby>飆<rt>つむじ</rt></ruby>'; if (!rec.nameShown) { rec.nameShown = 1; save(); } return h; };
+  // 入る時の一枚：名を主に 56px（統括 2026-12-13）。頁に入った最初の戦いの前に 1.8 秒だけ。字は明朝、縁取りも光も足さない
+  function showName() { style2(); const L = $('div', 'kz-tsuji-name', `<b>${nameHtml()}</b>`); document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in'))); setTimeout(() => { L.classList.remove('in'); setTimeout(() => L.remove(), 700); }, 1800); return L; }
+  R.end.showName = showName;
   // 辻の札：辻の数・足された嵐の型（幟と鈴と、型の見本の動き。初めての型だけ名前 1 語）・授けの 3 枚（大きな絵と名前 1 語。説明は長押し）
   function showTsuji(k, done) {
     style2(); const L = $('div', 'kz-end'); const ty = TYPE_AT[k], first = ty && !rec.seen[ty], tip = $('div', 'tip');
-    const nm = rec.nameShown ? '飆' : '<ruby>飆<rt>つむじ</rt></ruby>'; if (!rec.nameShown) { rec.nameShown = 1; save(); }   // エンドの名（オーナー 2026-12-13）。初めて出る時だけ「つむじ」のふりがな
+    const nm = nameHtml();   // エンドの名（オーナー 2026-12-13）。初めて出る時だけ「つむじ」のふりがな
     const top = $('div', 'tj', `<div class="md">${nm}</div><div class="no">辻<b class="num">${k}</b></div>`);
     if (ty) { const row = $('div', 'ty'); row.appendChild(flagPict(ty, 72)); const demo = pict(GDRAW[ty], 72, 64); demo.style.borderRadius = '10px'; demo.style.background = 'rgba(10,14,28,.55)'; row.appendChild(demo); row.appendChild($('div', 'nm', TYPES[ty].name)); top.appendChild(row); }
     else { const row = $('div', 'ty'); row.style.opacity = '.75'; row.appendChild(pict((g, t) => { for (let i = 0; i < 3; i++) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3; g.beginPath(); g.moveTo(12, 30 + i * 14); g.lineTo(84, 30 + i * 14 + Math.sin(t * 0.8 + i) * 1.5); g.stroke(); } }, 56, 96)); row.appendChild($('div', 'nm', '凪')); top.appendChild(row); }   // 谷：型が増えない（風が凪ぐ）
@@ -324,7 +331,7 @@
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
   function showLose() {
     style2(); const reached = run.tsuji, best = Math.max(rec.best, reached), L = $('div', 'kz-tsuji-lose'), left = rec.best > reached ? rec.best - reached : 0;
-    L.appendChild($('div', 'a', left ? `最深まで あと<b class="num">${left}</b>辻` : `最深<b class="num">${best}</b>辻`));
+    L.appendChild($('div', 'nm', '飆')); L.appendChild($('div', 'a', left ? `最深まで あと<b class="num">${left}</b>辻` : `最深<b class="num">${best}</b>辻`));
     const cv = document.createElement('canvas'); cv.width = REW.w; cv.height = REW.h; cv.style.width = 'min(100%, 340px)'; L.appendChild(cv);
     document.body.appendChild(L); requestAnimationFrame(() => L.classList.add('in'));
     const fr = REW.buf.slice(), g = cv.getContext('2d'); let i = 0;
@@ -348,7 +355,7 @@
       setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
-  const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (WORLD) { let n = 0; const tryW = () => { const T = tsujiApi(); if (!T) { if (++n <= 40) setTimeout(tryW, 250); return; } PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); T.manual = true; try { T.plan(0, PLAN.parts.slice(0, PER * 3)); T.rebuild(0, 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k: 0, head: 0, n: 15 }); }; /* 起動：区間 0〜14（3 区切り）を決める（区間 0・1 は口が書かない＝始まりの P1） */ tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）
+  const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (R.bus) { const once = (d) => { if (R.end.nameDone || !d || (d.n | 0) !== 0) return; R.end.nameDone = true; showName(); }; R.bus.on('duel:start', once); } if (WORLD) { let n = 0; const tryW = () => { const T = tsujiApi(); if (!T) { if (++n <= 40) setTimeout(tryW, 250); return; } PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); T.manual = true; try { T.plan(0, PLAN.parts.slice(0, PER * 3)); T.rebuild(0, 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k: 0, head: 0, n: 15 }); }; /* 起動：区間 0〜14（3 区切り）を決める（区間 0・1 は口が書かない＝始まりの P1） */ tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）
   if (typeof document === 'undefined') { /* node の模擬（tools/tsuji_sim.js）：画面は作らない */ } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   R.end.showAll = () => { style2(); const L = $('div', 'kz-end in'); L.style.gap = '8px'; L.style.justifyContent = 'flex-start'; L.appendChild($('div', 'hd', '<span>授け（縦切りの 8 枚）</span>'));
     const row = $('div', 'row3'); row.style.flexWrap = 'wrap'; BOONS.forEach((b) => { const c = $('div', 'bc' + (b.vow ? ' vow' : '')); c.style.flex = '0 0 30%'; c.appendChild(pict(DRAW[b.id], 96, 96, 0)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); row.appendChild(c); }); L.appendChild(row);
