@@ -24,8 +24,8 @@ const B = 'stage=1&tsuji=1&autostart&bot=human&seed=7&q=high&es=42';
     await p.waitForTimeout(700); const fl = await grab(p, 'tj', 12, () => p.waitForTimeout(100)); log.tsuji = { s, cards: await p.evaluate(() => window.RIDE.end.ui.cards) };
     await p.evaluate(() => window.RIDE.end.ui.pick(0)); const fl2 = await grab(p, 'tj2', 18, async () => { await p.waitForTimeout(60); await tick(p, 6, true); }); log.tsuji.after = await st(p); log.tsuji.errs = errs.slice(0, 5);
     sheet(fl.concat(fl2), path.join(OUT, 'tsuji_tsuji.jpg'), 10, 'tsuji 1: flag+cards -> pick -> resume (0.1s)'); await p.close(); }
-  if (ONLY.includes('lose')) { const { p, errs } = await open(b, 390, 844, 1, `${B}&tsujitypes=wind,beat&duel=11&endb=ichi`, { init: "try{localStorage.setItem('kazekiri.tsuji.v1', JSON.stringify({v:1,best:5,tries:3,seen:{wind:1},combos:{}}))}catch(e){}" });
-    let s; for (let t = 0; t < 1500; t++) { await tick(p, 30, true); s = await st(p); if (s.mode === 'defeat' || s.phase === 'over') break; }
+  if (ONLY.includes('lose')) { const { p, errs } = await open(b, 390, 844, 1, `${B}&tsujitypes=wind,beat&duel=11&eb=ichi`, { init: "try{localStorage.setItem('kazekiri.tsuji.v1', JSON.stringify({v:1,best:5,tries:3,seen:{wind:1},combos:{}}))}catch(e){}" });
+    let s; for (let t = 0; t < 1500; t++) { await tick(p, 30, true); s = await st(p); if (s.ui === 'tsuji') { await p.waitForTimeout(1500); await p.evaluate(() => window.RIDE.end.ui && window.RIDE.end.ui.pick(2)); } if (s.mode === 'defeat' || s.phase === 'over') break; }
     const fl = await grab(p, 'ls', 40, async () => { await tick(p, 6, true); await p.waitForTimeout(100); }); log.lose = { s, errs: errs.slice(0, 5), lose: await p.evaluate(() => !!window.RIDE.end.loseEl) };
     sheet(fl, path.join(OUT, 'tsuji_lose.jpg'), 10, 'lose (vow ichi) -> overlay: tsuji left + 2s rewind (0.1s)'); await p.close(); }
   fs.writeFileSync(path.join(OUT, 'tsuji_shots.json'), JSON.stringify(log, null, 1)); console.log(JSON.stringify(log, null, 1).slice(0, 3000)); await b.close(); })();

@@ -213,8 +213,8 @@
     const cards = offer(k); let chosen = false;
     cards.forEach((b, i) => { const cb = comboFor(b.id), c = $('div', 'card' + (b.vow ? ' vow' : '')); if (cb && !rec.combos[cb]) c.style.boxShadow = '0 0 0 2px rgba(255,211,106,.85), 0 0 18px rgba(255,211,106,.45)';
       c.appendChild(pict(DRAW[b.id], 76, 96, i * 0.4)); c.appendChild($('div', '', `<h3>${b.vow ? '<span class="v">誓い</span>' : ''}${b.name}</h3><p>${b.line}</p>`)); c.style.transitionDelay = (0.08 * i) + 's';
-      tap(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); done(b.id); }, 380); }); L.appendChild(c); });
-    const sk = $('button', 'skip', '取らない'); tap(sk, () => { if (chosen) return; chosen = true; sfx('ui_back'); L.remove(); done(null); }); L.appendChild(sk);
+      tap(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; done(b.id); }, 380); }); L.appendChild(c); });
+    const sk = $('button', 'skip', '取らない'); tap(sk, () => { if (chosen) return; chosen = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk);
     document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
     R.end.ui = { kind: 'tsuji', k, cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.card')[i]; if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
     if (ty && first) { rec.seen[ty] = k; save(); }
@@ -256,7 +256,7 @@
   // ───────────────────────── 流れ ─────────────────────────
   const setTsuji = (k) => { run.tsuji = k; run.types = typesUpTo(k); hud(); };
   if (R.bus) {
-    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor((d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(0); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor((d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(Math.floor((d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if ((n + 1) % PER !== 0) return; const k = (n + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
       setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
