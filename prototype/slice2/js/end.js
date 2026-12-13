@@ -91,7 +91,7 @@
       if (cb && part === 1 && beatOf) S.beat(Object.assign({}, beatOf, { phase: undefined })); else S.beat(null); } }
   // 見えている枠（主人公の区間と、その先 3 区間＝docs/160 の枠 4 つ）は書き換えない。並びは主人公の区間の 4 つ先から書く（札の間でも、足元の部品が替わって見えないように）
   const headFor = (k) => { const T = tsujiApi(); if (!T || typeof T.partAtZ !== 'function') return PER * k; const cur = T.partAtZ(R.roll && typeof R.roll.z === 'number' ? R.roll.z : 0).k; return Math.max(PER * k, cur + 4); };
-  function callWorld(k, head) { const T = tsujiApi(); if (!T) return false; T.manual = true; if (head == null) head = PER * k; try { T.plan(head, PLAN.parts.slice(head, head + PER)); if (typeof T.rebuild === 'function') T.rebuild(Math.max(0, head - 1), 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k, head }); return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
+  function callWorld(k, head, rb) { const T = tsujiApi(); if (!T) return false; T.manual = true; if (head == null) head = PER * k; try { T.plan(head, PLAN.parts.slice(head, head + PER)); if (typeof T.rebuild === 'function') T.rebuild(rb != null ? rb : Math.max(0, head - 1), 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k, head }); return true; }   // 札で止めている間だけ呼ぶ（走りの最中に作り直さない。統括 2026-12-13）
   // FIGHTS（combat）の組 si の入れ物：まだ始まっていない戦いの mod と windDir だけを書き換える
   const fightsSet = (si) => { const C = R.combat, F = C && C.FIGHTS; if (!F) return null; const L = F.filter((f) => f.set === si); if (!L.length) return null; const S0 = C.sim && C.sim(), cur = S0 ? S0.ei : -1;
     const live = L.filter((f) => F.indexOf(f) > cur); return { windDir: (v) => { for (const f of live) f.windDir = v; }, beat: (m) => { const f = live[0]; if (!f || f.boss) return; if (m && f.id === 'teiso' && (!f.mod || f.mod.type === 'beat')) f.mod = m; else if (!m && f.mod && f.mod.type === 'beat' && f.endBeat) f.mod = null; if (m && f.mod === m) f.endBeat = true; } }; };
@@ -233,7 +233,7 @@
   SG.endRetry = () => { const C = R.combat; if (!C || !C.FIGHTS || !C.stageFights) return C && C.retry && C.retry();
     if (!Q.has('es')) { run.seed = ((run.seed * 48271 + 11) % 2147483647) >>> 0 || 1; TYPE_AT = drawTypes(); def = buildDef(); if (WORLD) { PLAN.parts = []; planSeg(0); applySeg(0, defSet); } SG.current = def; R.end.def = def; R.end.TYPE_AT = TYPE_AT;
       const nf = C.stageFights(def, { seed: C.mobSeed }); C.FIGHTS.splice(0, C.FIGHTS.length, ...nf); C.FIGHTS.checkpoints = nf.checkpoints; }
-    if (WORLD) callWorld(0);
+    if (WORLD && tsujiApi()) { const T = tsujiApi(); PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); try { T.plan(0, PLAN.parts.slice(0, PER * 3)); } catch (e) { /* */ } }   // やり直し：並びを決め直す（地形は AR6 の base の結び直しが作り直す）
     return C.retry(); };
 
   // ───────────────────────── 画面の部品 ─────────────────────────
@@ -338,11 +338,11 @@
     R.bus.on('duel:clear', (d) => { if (WORLD && d) applyFight((d.n | 0) + 1); });   // 部品の世界：次の戦いの型を、その時いる区間の部品で書く
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
-      if (WORLD) { const hd = headFor(k); planSeg(k, hd); if (!tsujiApi()) applySeg(k, fightsSet); if (callWorld(k, hd)) applyFight(n + 1); }   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
+      if (WORLD) { if (tsujiApi()) { planSeg(k + 2); callWorld(k + 2, PER * (k + 2), Math.max(0, PER * k - 1)); applyFight(n + 1); } else { planSeg(k); applySeg(k, fightsSet); } }   // 世界：並びは 2 区切り先を書く（見えている枠の外。型は seed で前もって引いてあるので先の区切りの型も分かる）   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
       setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
-  const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (WORLD) { let n = 0; const tryW = () => { if (callWorld(0) || ++n > 40) return; setTimeout(tryW, 250); }; tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）
+  const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (WORLD) { let n = 0; const tryW = () => { const T = tsujiApi(); if (!T) { if (++n <= 40) setTimeout(tryW, 250); return; } PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); T.manual = true; try { T.plan(0, PLAN.parts.slice(0, PER * 3)); T.rebuild(0, 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k: 0, head: 0, n: 15 }); }; /* 起動：区間 0〜14（3 区切り）を決める（区間 0・1 は口が書かない＝始まりの P1） */ tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）
   if (typeof document === 'undefined') { /* node の模擬（tools/tsuji_sim.js）：画面は作らない */ } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   R.end.showAll = () => { style2(); const L = $('div', 'kz-end in'); L.style.gap = '8px'; L.style.justifyContent = 'flex-start'; L.appendChild($('div', 'hd', '<span>授け（縦切りの 8 枚）</span>'));
     const row = $('div', 'row3'); row.style.flexWrap = 'wrap'; BOONS.forEach((b) => { const c = $('div', 'bc' + (b.vow ? ' vow' : '')); c.style.flex = '0 0 30%'; c.appendChild(pict(DRAW[b.id], 96, 96, 0)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); row.appendChild(c); }); L.appendChild(row);
