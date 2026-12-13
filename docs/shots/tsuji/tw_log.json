@@ -1,0 +1,197 @@
+{
+ "tsuji": [
+  {
+   "t": 1,
+   "seqAfter": "P1 P1 P2 P2 P3 P1 P3 P3 P2 P3 P1 P2 P3 P1 P3 P2 P3 P1 P2 P1",
+   "calls": [
+    {
+     "k": 0,
+     "head": 0,
+     "n": 15
+    },
+    {
+     "k": 3,
+     "head": 15
+    }
+   ],
+   "rebuildMs": [
+    2.2
+   ],
+   "plan": "00112022120120212010",
+   "fights": [
+    {
+     "i": 2,
+     "set": 2,
+     "z": -377,
+     "sec": 2,
+     "part": "P2",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 3,
+     "set": 3,
+     "z": -505.3,
+     "sec": 2,
+     "part": "P2",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 4,
+     "set": 3,
+     "z": -716.9,
+     "sec": 3,
+     "part": "P2",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 5,
+     "set": 4,
+     "z": -867.5,
+     "sec": 4,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 6,
+     "set": 4,
+     "z": -1008,
+     "sec": 5,
+     "part": "P1",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 7,
+     "set": 4,
+     "z": -1112,
+     "sec": 5,
+     "part": "P1",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 8,
+     "set": 5,
+     "z": -1210.1,
+     "sec": 6,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 8,
+     "set": 5,
+     "z": -1210.1,
+     "sec": 6,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    }
+   ]
+  },
+  {
+   "t": 2,
+   "seqAfter": "P1 P1 P2 P2 P3 P1 P3 P3 P2 P3 P1 P2 P3 P1 P3 P2 P3 P1 P2 P1",
+   "calls": [
+    {
+     "k": 0,
+     "head": 0,
+     "n": 15
+    },
+    {
+     "k": 3,
+     "head": 15
+    },
+    {
+     "k": 4,
+     "head": 20
+    }
+   ],
+   "rebuildMs": [
+    2.2,
+    2.2
+   ],
+   "plan": "0011202212012021201010222",
+   "fights": [
+    {
+     "i": 8,
+     "set": 5,
+     "z": -1210.1,
+     "sec": 6,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 9,
+     "set": 6,
+     "z": -1275.8,
+     "sec": 6,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 10,
+     "set": 6,
+     "z": -1420.6,
+     "sec": 7,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 11,
+     "set": 7,
+     "z": -1462.3,
+     "sec": 7,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 12,
+     "set": 8,
+     "z": -1636.3,
+     "sec": 8,
+     "part": "P2",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 13,
+     "set": 9,
+     "z": -1806.3,
+     "sec": 9,
+     "part": "P3",
+     "wind": 0,
+     "beat": false
+    },
+    {
+     "i": 14,
+     "set": 10,
+     "z": -1891.8,
+     "sec": 10,
+     "part": "P1",
+     "wind": -0.8,
+     "beat": false
+    },
+    {
+     "i": 14,
+     "set": 10,
+     "z": -1891.8,
+     "sec": 10,
+     "part": "P1",
+     "wind": -0.8,
+     "beat": false
+    }
+   ]
+  }
+ ],
+ "seq0": "P1 P1 P2 P2 P3 P1 P3 P3 P2 P3 P1 P2 P3 P1 P3 P5 P2 P4 P2 P3",
+ "errs": []
+}
