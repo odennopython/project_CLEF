@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 510＋10戻る装備するもう1回",
+   "text": "名刀初入手威力 570＋70戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連64威力 ＋29鉄拵侍刀重ね 1無銘侍刀重ね 1乱刃侍刀初入手鴉羽名刀初入手鉄拵侍刀重ね 2雪折名刀初入手鴉羽名刀重ね 1黒鞘侍刀初入手朱鞘侍刀初入手篝宝刀初入手戻るもう1回",
+   "text": "10連73威力 ＋44疾風名刀重ね 1雪折名刀初入手疾風名刀重ね 2乱刃侍刀初入手紅葉名刀初入手雪折名刀重ね 1朱鞘侍刀初入手夕立名刀初入手朧宝刀初入手鉄拵侍刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 9,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "kogarashi",
+  "dup": "nowaki",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "oboro",
-   "tier": 2,
-   "name": "朧",
+   "id": "tsukihami",
+   "tier": 3,
+   "name": "月喰み",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "oboro",
-  "heroSw": "oboro",
+  "eq": "tsukihami",
+  "heroSw": "tsukihami",
   "mods": {
-   "id": "oboro",
-   "tier": 2,
-   "pow": 1.33,
-   "win": 1.1,
+   "id": "tsukihami",
+   "tier": 3,
+   "pow": 1.613,
+   "win": 1,
    "par": 1,
-   "dmg": 1,
+   "dmg": 0.84,
    "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "win",
-   "v": 0.1,
-   "life": 0
+   "ab": "guard",
+   "v": 0.16,
+   "life": 1
   },
   "phase": "duel",
-  "mode": "retreat",
+  "mode": "falling",
   "calls": 112,
-  "tris": 94141,
+  "tris": 103493,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +160,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "shuzaya:0"
+   "oboro:2"
   ],
-  "showSec": 7.109,
+  "showSec": 7.976,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +180,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 804＋304戻る装備する",
+  "resText": "国宝刀初入手威力 814＋314戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "uminari"
+    "kunikuzushi"
    ],
    "btnShown": false,
    "noPick": true
@@ -210,8 +210,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 6,
-   "own": 6,
+   "rows": 7,
+   "own": 7,
    "unknown": 0,
    "unownedDetail": true
   },
@@ -310,7 +310,7 @@
  {
   "k": "ten_marks",
   "g": {
-   "tEnd": 10.81,
+   "tEnd": 10.61,
    "ups": 6,
    "osame": true
   },

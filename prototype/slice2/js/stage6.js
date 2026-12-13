@@ -211,3 +211,21 @@ if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bu
       for (const c of [U.uSunCol.value, ENV.sunCol, ENV.rimCol]) { c.r *= a; c.g *= g; c.b *= bl; } }   // 夕日の当たる面の明るさの上限を下げる（白飛び。光の色はそのまま。統括 2026-12-10）
     const lit = SS(-1.2, 1.2, sH - sEdge); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); heroRim(0.12 + 0.88 * lit); };   // heroRim：下の注。（ENV.rimCol は相手の縁。0.55 のまま）（0.55・0.3 では背の白い縁だけが残り、影の中の主人公が幽霊のように見えた。docs/151 §8）
 }
+
+// ?tsuji=0（エンド「辻風」の 0 段の試し、docs/160）：部品 P3 の重ね＝S6 の石段の据え物だけを作る。S6 の道筋（build）は通らない＝S6 の画は変わらない。
+//   作りは build の石段（st.stairs）と同じ（踏面の奥・手前・段鼻、蹴上げ、袖壁、口の親柱）。道の半幅は S1 の広げた道に合わせる。石段の頭（zTop）に据える（Batch.anchored）
+export function tsujiStairs(Batch, { zTop, dh, run, rw = 5.5 }) {
+  if (!SX) SX = makeS6Atlas();
+  const u6 = (n, sub) => { const c = CELL6[n], Z = SX.S, pad = 0.5; let x0 = (c.x + pad) / Z, y0 = (c.y + pad) / Z, x1 = (c.x + c.w - pad) / Z, y1 = (c.y + c.h - pad) / Z; if (sub) { const w = x1 - x0, h = y1 - y0; return [x0 + w * sub[0], y0 + h * sub[1], x0 + w * sub[2], y0 + h * sub[3]]; } return [x0, y0, x1, y1]; };
+  const WH = u6('white'), STONE_D = [0.36, 0.35, 0.34], A = new Batch(), z0 = zTop, RW2 = rw; let sd = 6060606; const r = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296), gj = (c, a) => { const k = 1 + (r() - 0.5) * a * 2; return c.map((v) => v * k); };
+  const n = Math.max(1, Math.round(-dh / 0.3)), rise = -dh / n, t = run / n;
+  A.anchored(z0, (b) => { for (let i = 0; i < n; i++) { const za = z0 - i * t, zb = za - t, y = -(i + 1) * rise, c = gj([1, 1, 1], 0.06), zm = za - t * 0.45, zn = zb + 0.05, uS = u6('kasa', [0, (i % 4) * 0.25, 1, (i % 4) * 0.25 + 0.22]);
+      b.quad([-RW2, y, za], [RW2, y, za], [RW2, y, zm], [-RW2, y, zm], uS, c.map((v) => v * 0.42)); b.quad([-RW2, y, zm], [RW2, y, zm], [RW2, y, zn], [-RW2, y, zn], uS, c.map((v) => v * 0.78));
+      b.quad([-RW2, y + 0.004, zn], [RW2, y + 0.004, zn], [RW2, y + 0.004, zb], [-RW2, y + 0.004, zb], WH, [1.0, 0.74, 0.5], 0.35);
+      b.quad([RW2, y - rise, zb], [-RW2, y - rise, zb], [-RW2, y, zb], [RW2, y, zb], u6('ishi', [0, 0, 1, 0.08]), [0.5, 0.48, 0.5]);
+      b.box(-RW2 - 0.6, y - 0.9, zb, -RW2, y + 0.85, za, { all: u6('gran') }, STONE_D); b.box(RW2, y - 0.9, zb, RW2 + 0.6, y + 0.85, za, { all: u6('gran') }, STONE_D); }
+    b.box(-RW2, -0.05, z0 - 0.2, RW2, 0.035, z0 + 0.02, { all: u6('kasa', [0, 0, 1, 0.3]) }, [0.72, 0.7, 0.68]);
+    for (const sx of [-1, 1]) { const xc = sx * (RW2 - 0.1); b.box(xc - 0.24, 0, z0 - 0.24, xc + 0.24, 1.75, z0 + 0.24, { all: WH }, [0.44, 0.42, 0.40]); b.box(xc - 0.34, 1.75, z0 - 0.34, xc + 0.34, 1.9, z0 + 0.34, { all: WH }, [0.30, 0.29, 0.28]);
+      b.box(xc - 0.2, 1.38, z0 + 0.235, xc + 0.2, 1.62, z0 + 0.25, { all: WH }, [1.0, 0.72, 0.42], 1); } });
+  return { batch: A, mat: paintMat(SX.tex) };
+}
