@@ -117,6 +117,38 @@
   const CPON = () => { const S = SG(); return !(S && S.rl); }, cpsShown = (n) => (CPON() ? cpsOf(n) : []);
   // 開発者モード（オーナー 2026-12-11「テストプレイは開発者モードでどのステージでも遊べるように」）：?dev か、操作盤の「全部開く」を入れた端末では、全ステージ・環・全入口を開く。保存の進み（クリア）は変えない
   const DEVALL = R.devAll = (Q.has('dev') || (() => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } })());
+  // ── 開発者モードの釦（オーナー 2026-12-12「ホームに開発者モードボタン作っておいて」、docs/156 §13）──
+  //   ホームの右上（設定の印の左）に小さな錠の印。長押し 0.7 秒で入り切り（誤って触れない）。入れる＝この端末の localStorage['kazekiri.devall']＝'1'（dev.js の操作盤の「全ステージを開く」と同じ鍵。
+  //   進みの保存 KZKEEP には触れない）。読んだ時に決まる値（DEVALL・stages.js の READY_ALL・forge.js）なので、切り替えたらホームを読み直す。?dev は今まで通り効く（URL の ?dev は釦では切れない）
+  //   出す時（App Store 版）に隠す旗は DEV_BTN の 1 か所。iOS アプリの版では dev.js と同じ決まりで出さない（KZ_FLAGS.dev の確かめ用ビルドだけ出す）
+  const DEV_BTN = true;
+  const devBtnShown = () => { if (!DEV_BTN || Q.get('devbtn') === '0') return false; const C = window.Capacitor, nat = !!(C && C.isNativePlatform && C.isNativePlatform()); return !nat || !!(window.KZ_FLAGS && window.KZ_FLAGS.dev); };
+  const devKeyOn = () => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } };
+  const devCss = () => { if (document.getElementById('kzDevBtnCss')) return; const st = document.createElement('style'); st.id = 'kzDevBtnCss'; st.textContent = `
+.kz-home .tr{display:flex;align-items:center;gap:2px;margin-left:auto}
+.kz-devb{position:relative;width:40px;height:40px;border:0;padding:9px;margin:0;background:none;color:var(--t1);opacity:.32;-webkit-tap-highlight-color:transparent;touch-action:none;filter:drop-shadow(0 1px 5px rgba(var(--ink-rgb),.8));transition:opacity .2s}
+.kz-devb svg{display:block;width:100%;height:100%}
+.kz-devb .rg{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(rgba(255,214,150,.9) calc(var(--p,0) * 1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px);pointer-events:none}
+.kz-devb.hold{opacity:.8}
+.kz-devb.on{opacity:1;color:#ffd696}
+.kz-devb.on::after{content:'';position:absolute;right:5px;top:6px;width:6px;height:6px;border-radius:50%;background:#ffd696;box-shadow:0 0 6px rgba(255,214,150,.9)}
+@media (prefers-reduced-motion:reduce){.kz-devb{transition:none}}`; document.head.appendChild(st); };
+  const devButton = () => { devCss(); const on = DEVALL, b = $('button', 'kz-devb' + (on ? ' on' : '')); b.type = 'button';
+    b.innerHTML = (on ? IC('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/><path d="M12 15v2"/>') : IC('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>')) + '<i class="rg"></i>';   // 開いた錠＝開発者モード（全部開く）、閉じた錠＝ふつう
+    b.setAttribute('aria-label', '開発者モード：' + (on ? '入' : '切') + '（長押しで切り替え）'); b.title = b.getAttribute('aria-label');
+    const HOLD = 700; let t0 = 0, raf = 0, done = false;
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; b.classList.remove('hold'); if (!done) b.style.setProperty('--p', 0); };
+    const step = () => { if (done || !raf) return; const k = Math.min(1, (performance.now() - t0) / HOLD); b.style.setProperty('--p', k.toFixed(3)); if (k < 1) { raf = requestAnimationFrame(step); return; } finish(); };
+    const finish = () => { cancelAnimationFrame(raf); done = true; raf = 0; b.style.setProperty('--p', 1); const nv = !devKeyOn(); try { if (nv) localStorage.setItem('kazekiri.devall', '1'); else localStorage.removeItem('kazekiri.devall'); } catch (e) { /* 覚えられない端末では変わらない */ }
+      b.classList.toggle('on', nv); haptic('heavy'); sfx(nv ? 'ui_ok' : 'ui_back');
+      setTimeout(() => { try { location.replace(homeUrl()); } catch (e) { location.reload(); } }, 260); };   // 読み直してホームへ（殻の中でも iframe の中だけ読み直す）
+    b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (done || raf) return; t0 = performance.now(); b.classList.add('hold'); raf = requestAnimationFrame(step); });
+    b.addEventListener('pointerup', () => { if (done) return; if (raf && performance.now() - t0 >= HOLD) finish(); else stop(); });   // コマが重くて輪が満ちる前に離しても、0.7 秒押していれば切り替える
+    for (const ev of ['pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (!done) stop(); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); });   // 短く触れても何もしない（長押しだけ）
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+    return b; };
+  H.devBtn = { shown: devBtnShown, on: () => DEVALL, key: devKeyOn };
   const reachedCps = (n) => { const S = SG(); if (!S) return [0]; if (DEVALL) return cpsOf(n); const cl = S.cleared(n), st = S.progress.st[n], m = st ? st.maxSet | 0 : 0; return cpsOf(n).filter((c) => cl || c === 0 || m >= c + 1); };
   const unlocked = (n) => { if (DEVALL) return true; const S = SG(); if (!S) return n === 1; if (n === 'ring') return S.ringOpen(); const pv = S.before ? S.before(n) : n - 1; return n === 1 || S.cleared(n) || (pv != null && S.cleared(pv)) || !!(S.progress.st[n] && S.progress.st[n].tries) || (!S.before && !defOf(n - 1) && unlocked(n - 1)); };   // 前のステージ＝遊ぶ順の表の一つ前（docs/137 §5.0）
   const progressAny = () => { const S = SG(); if (!S) return false; const p = S.progress; return Object.keys(p.cleared).length > 0 || Object.values(p.st).some((s) => s && s.tries); };
@@ -152,7 +184,8 @@
   H.leaveTo = leaveTo; H.homeUrl = homeUrl;
   // ホームへ（TR、docs/156 §3）：読み直さず、このページの景のままホームの層を出す（main.js の R.homeHere。写しを 0.35 秒で溶かす）。?trhome=0 で前（ホームの URL へ読み直す・殻の入れ替え）
   const HERE_ON = Q.get('trhome') !== '0';
-  const homeTarget = () => { const S = SG(); if (!S) return 1; if (S.ringOpen && S.ringOpen() && S.order && S.order().every((k) => S.progress.cleared[k])) return 'ring'; return S.next ? S.next() : 1; };   // 読み直した時に stages.js が選ぶ景と同じ
+  const runN = () => { const o = R.run && R.run.peek ? R.run.peek() : null; return o && SCENE[o.stage] ? o.stage : null; };   // 途中で出た挑戦があれば、ホームはそのステージを指す（js/run.js、docs/159）
+  const homeTarget = () => { const S = SG(); if (!S) return 1; { const rn = runN(); if (rn != null) return rn; } if (S.ringOpen && S.ringOpen() && S.order && S.order().every((k) => S.progress.cleared[k])) return 'ring'; return S.next ? S.next() : 1; };   // 読み直した時に stages.js が選ぶ景と同じ
   const homeHere = () => { { const S0 = window.__slice; if (S0 && S0.RO && S0.RO.on) return false; }   // 道を走って出ていく途中は使わない
     leaving = true; homeUrl();   /* ホームを開いた印 */ const t = homeTarget();
     // 結果・負け・一時停止の文字（DOM）は写し（WebGL の画だけ）に入らない＝先に 0.2 秒で薄くしてから置き換える（押した次のコマから動き出す）
@@ -169,8 +202,9 @@
   // ── このページのステージを、区切り（組の番号）から始める：暗転の中で相手を用意し（main.js の R.stages.prepare）、その戦いへ ──
   const fightOfSet = (setIdx) => { const F = R.combat && R.combat.FIGHTS; if (!F) return 0; for (let i = 0; i < F.length; i++) if (F[i].set === setIdx) return i; return 0; };
   let startCb = null;
-  const startHere = (cp) => { if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (e) { /* */ } R.speedMul = 1;
-    const fi = cp ? fightOfSet(cp) : 0, cb = startCb; startCb = null; homeN = null;
+  const startHere = (cp, ro) => { if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (e) { /* */ } R.speedMul = 1;
+    if (R.run) { if (ro && ro.run) R.run.resume(ro.run); else R.run.clear('new'); }   // 途中で出た挑戦の続き（js/run.js、docs/159）。それ以外の始め＝新しい挑戦なので、残っていた続きは消す
+    const fi = ro && ro.run ? ro.run.ei0 | 0 : cp ? fightOfSet(cp) : 0, cb = startCb;   // 途中で出た挑戦は、出た戦い（または次の戦い）から startCb = null; homeN = null;
     if (!fi && H._prep0) { H._prep0 = false; const S = SG(); if (S && typeof S.prepare === 'function') { S.prepare(0, () => { if (cb && cb.onStart) cb.onStart(); }); return; } }   // 読み直さずに戻ったホームから：最初の組の相手へ置き換えてから（写しを溶かす）
     H._prep0 = false;
     if (!fi) { if (cb && cb.onStart) cb.onStart(); return; }
@@ -238,7 +272,7 @@
   //   左上＝Lv・経験値の線・玉鋼（押すと買う画面）、右上＝設定の印、題名はその下に縦組み。下＝今のステージと進み → 主の「はじめる」→ 入口の列 → 鍵の開け方の 1 行（docs/110 §8）
   const pageN = () => { const S = SG(); return S && S.dojo ? 'dojo' : S && S.ring ? 'ring' : (S && S.n) || 1; };   // 修練のページ（ステージ 1 の世界＋高架の下）は、どのステージとも同じと見なさない＝始める時は行き先へ移る（docs/156 §3.1）   // このページの景（読み込んだステージ）
   let homeN = null;   // TR（docs/156 §3）：読み直さずにホームへ戻った時、ホームが指す行き先（保存の「次」）。景はこのページのまま。始める時にこのページと違えば、そこへ移る
-  const curN = () => (homeN != null ? homeN : pageN() === 'dojo' ? 1 : pageN());
+  const curN = () => (homeN != null ? homeN : !Q.has('stage') && !Q.has('ring') && runN() != null ? runN() : pageN() === 'dojo' ? 1 : pageN());   // 素のホームの URL（読み直し・殻）でも、途中で出た挑戦のステージを指す
   const cpName = (c) => (c >= 10 ? 'ボス戦から' : (c + 1) + ' 戦目から');   // 区切り（stages.js の restart＝[0, 5, 10]。組の番号）の呼び名
   const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${n}`);
   function home(cb) {
@@ -246,7 +280,7 @@
     const L = layer('home', 'kz-home'); L.appendChild($('div', 'scrim')); L.appendChild(logoClone());
     const top = $('div', 'top rise'); top.style.setProperty('--i', 0); L.appendChild(top);
     const stat = $('div', 'stat'); top.appendChild(stat);
-    const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); top.appendChild(cfg);
+    const cfg = btn('cfg', ICON.cfg, () => openSettings('home'), { snd: 'ui_move' }); cfg.setAttribute('aria-label', '設定'); if (devBtnShown()) { const tr = $('div', 'tr'); tr.appendChild(devButton()); tr.appendChild(cfg); top.appendChild(tr); } else top.appendChild(cfg);   // 開発者モードの釦は設定の印の左（docs/156 §13）
     const drawStat = () => { const m = metaRead(); stat.innerHTML = ''; stat.hidden = !m || (m.lv <= 1 && !m.tama && !m.rate); if (stat.hidden) return;   // Lv・玉鋼は、最初に増えた時から（docs/125 §15）
       { const lvH = `<span class="l">${R.icons && R.icons.on ? R.icons.tag('grow') : 'Lv'}</span><b class="num">${m.lv}</b>${m.rate != null ? `<span class="xp" role="img" aria-label="経験値"><i style="transform:scaleX(${m.rate.toFixed(3)})"></i></span>` : ''}`;   // P5（docs/130 §3）：Lv に触れると主人公の画面（js/hero.js）
         const lvE = R.heroScreen ? btn('lv', lvH, () => R.heroScreen.open('home'), { snd: 'ui_move' }) : $('div', 'lv', lvH); if (R.heroScreen) lvE.setAttribute('aria-label', 'Lv ' + m.lv + '。主人公'); stat.appendChild(lvE); }
@@ -256,8 +290,13 @@
     const st = S && S.progress && S.progress.st[n], reach = st ? st.maxSet | 0 : 0;
     const over = $('div', 'kz-over rise', `<span class="n">${stageName(n)}</span><span class="t">${n === 'ring' ? '' : sc.t}</span><span class="tm">${n === 'ring' ? (UI4 ? (S && S.ringReach && S.ringReach() ? '最高 ' + S.ringReach() + ' 戦目' : '') : S && S.ringBest() ? (UI3 ? '最高 ' : '到達 ') + S.ringBest() + ' 層' : '') : UI4 ? '' : sc.tm}</span>`); over.style.setProperty('--i', 1); m.appendChild(over);
     if (n !== 'ring' && !cleared && reach > 1) { const tk = $('div', 'prog rise', ticksHtml(n, cpsShown(n), false) + `<span class="pn">${S && S.rl ? (UI4 ? '到達 ' : '最高 ') : ''}<b class="num">${reach}</b> / 11 戦目</span>`); tk.style.setProperty('--i', 2); m.appendChild(tk); }
-    const label = !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
-    const pr = btn('primary rise', `<span>${label}</span><i class="wind" aria-hidden="true"></i>${resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => { if (String(n) !== String(pageN())) { leaveTo(urlFor(n, n === 'ring' ? 0 : resumeCp), n); return; } closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' }); pr.style.setProperty('--i', 3); m.appendChild(pr);   // 行き先がこのページの景と違う（読み直さずに戻ったホーム）：そこへ移る
+    const rs = n !== 'ring' && R.run ? R.run.get(n) : null;   // 途中で出た挑戦（js/run.js、docs/159）：その組の始めから、減ったままの体力で
+    const label = rs ? 'つづきから' : !progressAny() ? 'はじめる' : resumeCp ? 'つづきから' : n === (S && S.next && S.next()) ? 'つづきから' : 'はじめる';
+    const rsHtml = rs ? `<small class="run">${ticks(rs.set, [], rs.set)}<span class="hp" aria-hidden="true"><i style="transform:scaleX(${(1 - rs.P / 100).toFixed(3)})"></i></span>${cpName(rs.set)}</small>` : '';   // 何組目か（刻みの紅）と、その時の体力（細い帯）。文字だけにしない
+    const pr = btn('primary rise' + (rs ? ' runp' : ''), `<span>${label}</span><i class="wind" aria-hidden="true"></i>${rs ? rsHtml : resumeCp ? `<small>${cpName(resumeCp)}</small>` : ''}`, () => {
+      if (rs) { if (String(n) !== String(pageN())) { leaveTo(urlFor(n, 0) + '&run=1', n); return; } closeHome(() => startHere(rs.set, { run: rs }), true); return; }
+      if (String(n) !== String(pageN())) { leaveTo(urlFor(n, n === 'ring' ? 0 : resumeCp), n); return; } closeHome(() => startHere(resumeCp), true); }, { h: 'heavy' });
+    if (rs) pr.setAttribute('aria-label', 'つづきから。' + cpName(rs.set) + '、体力 ' + Math.round(100 - rs.P) + '%'); pr.style.setProperty('--i', 3); m.appendChild(pr);   // 行き先がこのページの景と違う（読み直さずに戻ったホーム）：そこへ移る
     const ents = $('div', 'ents subs rise'); ents.style.setProperty('--i', 4); m.appendChild(ents);   // subs＝通し試験の道具（tools/qa_ui.js）が入口を探す名
     const hint = $('p', 'lockhint rise'); hint.style.setProperty('--i', 5); m.appendChild(hint);
     let hintId = null;
@@ -295,8 +334,8 @@
     // 音が鳴る事の知らせ（初めての起動で一度だけ。印だけ、文字なし）：iOS は消音スイッチに従う（docs/01 2026-12-01）ので、無音のまま始まる人に「この遊びは音がある」を先に見せる
     { let seen = true; try { seen = localStorage.getItem('kazekiri.seen.snd') === '1'; localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) { /* */ }
       if (!seen && H.firstRun) { const m = $('div', 'kz-snd', '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19h7l10-8v26l-10-8H9z"/><path d="M32 18c2.4 3.4 2.4 8.6 0 12"/><path d="M37 13.5c4.6 6 4.6 15 0 21"/></svg>'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', '音が鳴ります'); L.appendChild(m); } }
-    const cp = +(Q.get('cp') || 0), ok = n === 'ring' || reachedCps(n).includes(cp) ? cp : 0;
-    let gone = false; const go = () => { if (gone) return; gone = true; sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => startHere(ok), 160); };
+    const cp = +(Q.get('cp') || 0), ok = n === 'ring' || reachedCps(n).includes(cp) ? cp : 0, rs = Q.get('run') === '1' && R.run ? R.run.get(n) : null;   // ?run=1：ホームの「つづきから」（途中で出た挑戦、js/run.js）
+    let gone = false; const go = () => { if (gone) return; gone = true; sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => (rs ? startHere(rs.set, { run: rs }) : startHere(ok)), 160); };
     L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (er) { /* */ } go(); });
     L._go = go; R.speedMul = 0.55;
     return show(L, 'card');
@@ -558,10 +597,10 @@
     const rows = $('div', 'rows rise'); rows.style.setProperty('--i', 2); m.appendChild(rows);
     const again = n === 'ring' ? (UI4 ? (cpSet + 1) + ' 戦目からやり直す' : cpSet ? (((cpSet / 5) | 0) + 1) + ' 層目からやり直す' : '1 層目からやり直す') : cpSet ? cpName(cpSet) + 'やり直す' : UI3 ? '1 戦目からやり直す' : 'ステージの初めからやり直す';
     rows.appendChild(btn('', again, () => {
-      drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim();
+      drop(L); if (R.ui && R.ui._pauseEnd) R.ui._pauseEnd(); const C = R.combat, Sm = C && C.sim && C.sim(); if (R.run) R.run.clear('redo');   // やり直す＝新しい挑戦（途中の続きは消す）
       const ei = Sm ? Sm.ei : 0, cps = (F && F.checkpoints) || [0]; let t = 0; for (const c of cps) if (c <= ei && c > t) t = c;
       C.setPaused(false); if (S && typeof S.prepare === 'function') S.prepare(t, () => (t ? C.gotoDuel(t) : C.start(1))); else (t ? C.gotoDuel(t) : C.start(1)); }, { snd: 'ui_back' }));
-    rows.appendChild(btn('', UI4 ? 'ホーム' : 'ホームへ', () => leaveTo(homeUrl(), S && S.next ? S.next() : 1, { here: true }), { snd: 'ui_back' }));
+    rows.appendChild(btn('', UI4 ? 'ホーム' : 'ホームへ', () => { if (R.run) R.run.save('pause'); leaveTo(homeUrl(), S && S.next ? S.next() : 1, { here: true }); }, { snd: 'ui_back' }));   // 出ても、この組から続けられる（js/run.js、docs/159）
     rows.appendChild(btn('', '設定', () => openSettings('pause'), { snd: 'ui_move' }));
     if (R.dojo && R.dojo.help) rows.appendChild(btn('', UI4 ? '技' : UI3 ? '操作' : '操作の説明', () => R.dojo.help('pause'), { snd: 'ui_move' }));   // 監査 B-15：止めた人が操作を確かめる（dojo.js、docs/118）
     L._go = resume;
