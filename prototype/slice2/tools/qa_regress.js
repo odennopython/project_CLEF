@@ -30,7 +30,10 @@ async function runTrip(r) { const p = r.p;
   await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await Q.waitReady(p);
   for (let i = 0; i < 40 && SHELL && await r.page.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); i++) await Q.wait(p, 250);
   let after = null; for (let i = 0; i < 60; i++) { const tp = await runState(p); if (tp && tp.resumed > 0) { after = tp; break; } const c2 = await p.evaluate(() => !!document.querySelector('.kz-card')).catch(() => false); if (c2) await Q.tapSel(r, '.kz-card', null); await Q.tick(p, 10, false); await Q.wait(p, 200); }
-  return { card, saved: saved && { at: saved.at, ei0: saved.ei0, P: saved.P, B: saved.B, phase: saved.phase }, after }; }
+  // 再開から 2 秒（遊びの時間）に打たれたか、と勢いの段（QA Q11・Q12）。待ちの道具（Q.wait）も遊びを進めるので、再開の瞬間（run.js の applied.gt）から数える
+  let hits2s = -1, tier2s = null; if (after) { await p.evaluate(() => window.RIDE.combat.bot(false)); for (let k = 0; k < 12; k++) { const g = await p.evaluate(() => { const S = window.RIDE.combat.sim(), a = window.RIDE.run.stat.applied; return S.gt - a.gt; }); if (g >= 2.05) break; await Q.tick(p, 10, false); }
+    const a2 = await p.evaluate(() => window.RIDE.run.stat.applied); hits2s = a2.firstHit != null && a2.firstHit < 2 ? 1 : 0; tier2s = await p.evaluate(() => window.RIDE.state.tier); after.firstHit = a2.firstHit; }
+  return { card, saved: saved && { at: saved.at, ei0: saved.ei0, P: saved.P, B: saved.B, phase: saved.phase, tier: saved.tier }, after, hits2s, tier2s }; }
 const CHECKS = {
   // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。
   //   測り（DJ 2026-12-12 に作り直し、docs/149 §15）：カメラに対する顔の向き。頭の骨の前とカメラへの向きの角（0＝顔が真っ直ぐカメラ、180＝背）を、
@@ -224,41 +227,42 @@ const CHECKS = {
   //   R4 戦いの外で出て戻る：S2 の 4 組目の相手を倒した直後（倒れ〜残心の間）に出る → 次の戦いの手前から、体幹 0、体力・風の段はそのまま
   R3_run_fight: async (b) => { const v = {}; let pass = true;
     { const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
-      await runReach(p, 3); await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 37; S.p.lastHit = S.gt + 999; S.e.B = 55; S.e.lastPressure = S.gt + 999; }); await Q.tick(p, 4, true);
+      await runReach(p, 3); await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 37; S.p.lastHit = S.gt + 999; S.e.B = 55; S.e.lastPressure = S.gt + 999; window.RIDE.combat.live.M.setTier(3, 40); }); await Q.tick(p, 4, true);
       const before = await runState(p), t = await runTrip(r), after = t.after;
       await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.RIDE.combat.bot(false); window.__dft = 0; window.RIDE.bus.on('k', (e) => { if (e && e.type === 'defeat') window.__dft++; }); });
       for (let i = 0; i < 80 && !(await p.evaluate(() => window.__dft)); i++) { await Q.tick(p, 30, false); if (await p.evaluate(() => { const S = window.RIDE.combat.sim(); return !!(S && S.rv && S.rv.wait); })) await p.evaluate(() => window.RIDE.combat.rvTouch()); }
       const lost = await p.evaluate(() => ({ defeats: window.__dft, run: localStorage.getItem('kazekiri.run.v1') }));
       await p.context().close();
       const ap = after && after.applied;   // 戻した直後の値で比べる（再開の後は遊びが進む）
-      const ok = !!(t.card && t.card.run && t.card.pick && t.card.hp && ap && ap.ei === before.ei && ap.at === 'fight' && Math.abs(ap.P - 37) < 0.6 && Math.abs(ap.B - 55) < 0.6 && after.life === before.life && Math.abs(after.wind - before.wind) < 0.02 && lost.defeats > 0 && lost.run === null) && !r.errs.length;
-      v.fight = { before, card: t.card, after, lost: { defeats: lost.defeats, runLeft: lost.run !== null }, errs: r.errs.length, ok }; if (!ok) pass = false; }
+      const ok = !!(t.card && t.card.run && t.card.pick && t.card.hp && ap && ap.ei === before.ei && ap.at === 'fight' && Math.abs(ap.P - 37) < 0.6 && Math.abs(ap.B - 55) < 0.6 && ap.tier === 3 && t.hits2s === 0 && after.life === before.life && Math.abs(after.wind - before.wind) < 0.02 && lost.defeats > 0 && lost.run === null) && !r.errs.length;
+      v.fight = { before, card: t.card, after, hits2s: t.hits2s, tier2s: t.tier2s, lost: { defeats: lost.defeats, runLeft: lost.run !== null }, errs: r.errs.length, ok }; if (!ok) pass = false; }
     { const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
       const boss = await p.evaluate(() => { const F = window.RIDE.combat.FIGHTS; for (let i = 0; i < F.length; i++) if (F[i].boss) return { ei: i, set: F[i].set, phases: F[i].E.phases || 1 }; return null; });
       await runReach(p, boss.set); await p.evaluate(() => window.RIDE.combat.bot(false));
       for (let i = 0; i < 60 && boss.phases > 1; i++) { const st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { ph: S.phase, mode: S.mode }; }); if (st.ph >= 2 && /stalk|approach/.test(st.mode)) break; if (st.ph < 2 && /stalk|approach|attack/.test(st.mode)) await p.evaluate(() => window.RIDE.combat.sim().devKill()); await Q.tick(p, 30, false); }
       await p.evaluate(() => { const S = window.RIDE.combat.sim(); S.p.P = 20; S.p.lastHit = S.gt + 999; S.e.B = 40; S.e.lastPressure = S.gt + 999; }); await Q.tick(p, 4, true);
       const before = await runState(p), t = await runTrip(r), after = t.after; await p.context().close();
-      const ap = after && after.applied, ok = !!(boss.phases > 1 && before.phase === 2 && ap && ap.ei === boss.ei && ap.phase === 2 && Math.abs(ap.B - 40) < 0.6 && Math.abs(ap.P - 20) < 0.6) && !r.errs.length;
-      v.boss = { boss, before, after, errs: r.errs.length, ok }; if (!ok) pass = false; }
+      const ap = after && after.applied, ok = !!(boss.phases > 1 && before.phase === 2 && ap && ap.ei === boss.ei && ap.phase === 2 && Math.abs(ap.B - 40) < 0.6 && Math.abs(ap.P - 20) < 0.6 && t.hits2s === 0) && !r.errs.length;
+      v.boss = { boss, before, after, hits2s: t.hits2s, errs: r.errs.length, ok }; if (!ok) pass = false; }
     { const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);   // 2 人の組の 2 人目で出る → 2 人目から（1 人目は倒したまま）
       const g2 = await p.evaluate(() => { const F = window.RIDE.combat.FIGHTS; for (let i = 1; i < F.length; i++) if (F[i].foe > 0 && !F[i].boss) return { ei: i, set: F[i].set }; return null; });
       for (let i = 0; i < 400; i++) { const st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode } : null; }); if (st && st.ei >= g2.ei && /stalk|approach/.test(st.mode)) break;
         await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && S.devKill && !/intro|arrive/.test(S.mode)) S.devKill(); }); await Q.tick(p, 30, false); }
       await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 44; S.p.lastHit = S.gt + 999; S.e.B = 33; S.e.lastPressure = S.gt + 999; }); await Q.tick(p, 4, true);
       const before = await runState(p), t = await runTrip(r), ap = t.after && t.after.applied; await p.context().close();
-      const ok = !!(g2 && before.ei === g2.ei && ap && ap.ei === g2.ei && ap.at === 'fight' && Math.abs(ap.B - 33) < 0.6 && Math.abs(ap.P - 44) < 0.6) && !r.errs.length;
-      v.second = { g2, before, applied: ap, errs: r.errs.length, ok }; if (!ok) pass = false; }
-    return { pass, v, need: '戦いの最中に出て戻る：同じ戦い・体幹・ボスの形・体力・風の段が同じ／2 人の組の 2 人目なら 2 人目から／札に刻みと体力の帯／再開の後に負けたら続きは消える' }; },
+      const ok = !!(g2 && before.ei === g2.ei && ap && ap.ei === g2.ei && ap.at === 'fight' && Math.abs(ap.B - 33) < 0.6 && Math.abs(ap.P - 44) < 0.6 && t.hits2s === 0) && !r.errs.length;
+      v.second = { g2, before, applied: ap, hits2s: t.hits2s, errs: r.errs.length, ok }; if (!ok) pass = false; }
+    return { pass, v, need: '戦いの最中に出て戻る：同じ戦い・体幹・ボスの形・体力・風の段・勢いの段が同じ／再開から 2 秒は打たれない／2 人の組の 2 人目なら 2 人目から／札に刻みと体力の帯／再開の後に負けたら続きは消える' }; },
   R4_run_out: async (b) => {
     const r = await Q.openQA(b, 'stage=2&autostart&bot=human&seed=7&q=low&noteach', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1200);
     await runReach(p, 3); await p.evaluate(() => { window.RIDE.combat.bot(false); const S = window.RIDE.combat.sim(); S.p.P = 30; S.p.lastHit = S.gt + 999; });
+    await p.evaluate(() => window.RIDE.combat.live.M.setTier(2, 30));
     const ei = await p.evaluate(() => window.RIDE.combat.sim().ei); await p.evaluate(() => window.RIDE.combat.sim().devKill());
     let m = null; for (let i = 0; i < 40; i++) { await Q.tick(p, 6, false); m = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { mode: S.mode, won: !!(S.fightOver && S.fightOver.won), ei: S.ei }; }); if (m.won || /falling|victory/.test(m.mode)) break; }
     await Q.tick(p, 2, true); const before = await runState(p), t = await runTrip(r), after = t.after; await p.context().close();
     const ap = after && after.applied;   // 戻した直後の値（再開の後は遊びが進むので、その場の値で比べる）。風は倒した組の後の段（次の戦いの手前）
-    const pass = !!(m && ap && ap.ei === ei + 1 && ap.at === 'out' && ap.B === 0 && Math.abs(ap.P - before.P) < 0.6 && after.wind >= before.wind - 0.01) && !r.errs.length;
-    return { pass, v: { exitAt: m, before, card: t.card, after, errs: r.errs.length, errsTop: r.errs.slice(0, 3) }, need: '倒した直後に出て戻る：次の戦いの手前から（体幹 0）、体力はそのまま、風は倒した組の後の段' }; },
+    const pass = !!(m && ap && ap.ei === ei + 1 && ap.at === 'out' && ap.B === 0 && Math.abs(ap.P - before.P) < 0.6 && after.wind >= before.wind - 0.01 && t.saved && ap.tier === t.saved.tier && t.saved.tier >= 2 && t.hits2s === 0) && !r.errs.length;
+    return { pass, v: { exitAt: m, before, card: t.card, saved: t.saved, after, hits2s: t.hits2s, tier2s: t.tier2s, errs: r.errs.length, errsTop: r.errs.slice(0, 3) }, need: '倒した直後に出て戻る：次の戦いの手前から（体幹 0）、体力はそのまま、風は倒した組の後の段、勢いの段が戻る、再開から 2 秒は打たれない' }; },
   // K1 統括（2026-12-12）：遊びの中の風乗りの合図（金の筋、js/kazecue.js）は、予兆の光（着弾 175 ms 前の刃の閃き、fx.js）より暗いこと（docs/68 T10：予兆の光が画で一番明るい）。
   //   測り：同じステージ・同じ遊びの中で、(a) 閃きの出たコマを、閃きあり／なし（OFF.tell）で時を進めずに 4 度描き、出し消しに揃って変わる画素の輝度（tools/qa_lum.py）、(b) 合図の出たコマを、合図あり／なし（材の visible）で同じく。
   //   合図（相手がのけぞって遠い間）と閃き（相手が打つ直前）は同じコマに重ならないので、数秒違いの 2 コマで比べる。合図の 99% 点 < 閃きの 99% 点 なら PASS（tools/qa_lum.py）

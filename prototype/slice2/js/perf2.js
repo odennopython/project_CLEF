@@ -94,4 +94,59 @@ export function fastSkinSphere(THREE) {
     }
   };
   SM.computeBoundingSphere.orig = orig;
+  // 骨つきの形の箱（docs/127 §8.15）。present.js の立ち位置の箱（Box3.setFromObject）が初めて人物を囲む時、three は全部の頂点へ骨の変形を掛けて 1 度だけ作る（S1〜S3 の「初めて見える人物」の 250〜535ms のコマ、CPU×1）。
+  //   球と同じく、骨ごとの行列だけを使い回し、ほかは three と同じ式・同じ順。箱を広げるのは Math.min / Math.max なので同じ箱になる
+  const origBox = SM.computeBoundingBox;
+  SM.computeBoundingBox = function () {
+    const g = this.geometry, sk = this.skeleton, A = g.attributes;
+    if (!PF2 || !sk || !A.skinIndex || !A.skinWeight || window.__pf2sphere === 0 || this.getVertexPosition !== SM.getVertexPosition || this.applyBoneTransform !== SM.applyBoneTransform) return origBox.call(this);
+    if (this.boundingBox === null) this.boundingBox = new THREE.Box3();
+    const B = this.boundingBox, P = g.getAttribute('position'), M = [];
+    B.makeEmpty();
+    if (g.morphAttributes.position && this.morphTargetInfluences) {   // 形の変わりがある形（VRM の顔など）：球の同じ所と同じく three の関数を同じ順で、骨の行列だけ使い回す
+      for (let i = 0; i < P.count; i++) {
+        getPos.call(this, i, v);
+        si.fromBufferAttribute(A.skinIndex, i); sw.fromBufferAttribute(A.skinWeight, i);
+        base.set(v.x, v.y, v.z, 1); v.set(0, 0, 0); base.applyMatrix4(this.bindMatrix);
+        for (let k = 0; k < 4; k++) { const w = sw.getComponent(k); if (w !== 0) { const b = si.getComponent(k); const m = M[b] || (M[b] = new THREE.Matrix4().multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b])); v.addScaledVector(t4.copy(base).applyMatrix4(m), w); } }
+        v.applyMatrix4(this.bindMatrixInverse); B.expandByPoint(v);
+      }
+      return;
+    }
+    const bm = this.bindMatrix.elements, bi = this.bindMatrixInverse.elements, I = A.skinIndex, W = A.skinWeight;
+    let x0 = B.min.x, y0 = B.min.y, z0 = B.min.z, x1 = B.max.x, y1 = B.max.y, z1 = B.max.z;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      const bx = bm[0] * x + bm[4] * y + bm[8] * z + bm[12] * 1, by = bm[1] * x + bm[5] * y + bm[9] * z + bm[13] * 1, bz = bm[2] * x + bm[6] * y + bm[10] * z + bm[14] * 1, bw = bm[3] * x + bm[7] * y + bm[11] * z + bm[15] * 1;
+      let tx = 0, ty = 0, tz = 0;
+      for (let k = 0; k < 4; k++) { const w = k === 0 ? W.getX(i) : k === 1 ? W.getY(i) : k === 2 ? W.getZ(i) : W.getW(i); if (w !== 0) { const b = k === 0 ? I.getX(i) : k === 1 ? I.getY(i) : k === 2 ? I.getZ(i) : I.getW(i);
+        const e = (M[b] || (M[b] = new THREE.Matrix4().multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b]))).elements;
+        tx += (e[0] * bx + e[4] * by + e[8] * bz + e[12] * bw) * w; ty += (e[1] * bx + e[5] * by + e[9] * bz + e[13] * bw) * w; tz += (e[2] * bx + e[6] * by + e[10] * bz + e[14] * bw) * w; } }
+      const q = 1 / (bi[3] * tx + bi[7] * ty + bi[11] * tz + bi[15]), px = (bi[0] * tx + bi[4] * ty + bi[8] * tz + bi[12]) * q, py = (bi[1] * tx + bi[5] * ty + bi[9] * tz + bi[13]) * q, pz = (bi[2] * tx + bi[6] * ty + bi[10] * tz + bi[14]) * q;
+      x0 = Math.min(x0, px); y0 = Math.min(y0, py); z0 = Math.min(z0, pz); x1 = Math.max(x1, px); y1 = Math.max(y1, py); z1 = Math.max(z1, pz);
+    }
+    B.min.set(x0, y0, z0); B.max.set(x1, y1, z1);
+  };
+  SM.computeBoundingBox.orig = origBox;
+}
+// 人物を作るたびに VRM の埋めた絵を解き直さない（docs/127 §8.17・§8.18）。GLTFLoader は 1 回の読み込みの中では同じ絵を 1 度だけ解くが（sourceCache）、
+//   相手を作るたびに読み込み直すので、同じ VRM の同じ絵（PNG 13・JPEG 8 枚）を毎回 Blob → createImageBitmap で解いていた。
+//   絵の bytes（2 通りの FNV の指紋と長さ）と型・解きの設定ごとに、解いた直後の Texture の写し（誰も触る前）を持ち、次からはその写しを返す＝
+//   three 自身の sourceCache と同じ形（texture.clone()、画は同じ ImageBitmap を共有）。KTX2 と uri の絵は前のまま。?imgc=0 で前
+const IMGC = PF2 && !/[?&]imgc=0\b/.test(location.search), IMG = new Map(); export const imgStat = window.__kzImg = { hit: 0, miss: 0, n: 0, MB: 0 };
+const fnv2 = (u8) => { let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995; for (let i = 0; i < u8.length; i++) { const x = u8[i]; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x01000193) + i | 0; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
+export function imgReuse(parser) {
+  if (IMGC && !parser.__kzImg) { parser.__kzImg = true; const orig = parser.loadImageSource;
+    parser.loadImageSource = function (si, loader) {
+      const def = this.json.images[si];
+      if (this.sourceCache[si] !== undefined || def.bufferView === undefined || !loader || loader.isKTX2Loader === true) return orig.call(this, si, loader);
+      const promise = this.getDependency('bufferView', def.bufferView).then((bv) => {
+        const key = (def.mimeType || '') + '|' + (loader.isImageBitmapLoader ? 'ib' + JSON.stringify(loader.options || {}) : 'tx') + '|' + bv.byteLength + '|' + fnv2(new Uint8Array(bv));
+        let c = IMG.get(key);
+        if (!c) { imgStat.miss++; delete this.sourceCache[si]; const first = orig.call(this, si, loader); c = first.then((t) => { const im = t.image; if (im && im.width) { imgStat.n++; imgStat.MB = +(imgStat.MB + im.width * im.height * 4 / 1e6).toFixed(2); } return t.clone(); }); IMG.set(key, c); c.catch(() => IMG.delete(key)); return first; }
+        imgStat.hit++; return c.then((t) => { const x = t.clone(); x.userData = {}; if (def.extras && typeof def.extras === 'object') Object.assign(x.userData, def.extras); x.userData.mimeType = def.mimeType; return x; });
+      });
+      this.sourceCache[si] = promise; return promise; };
+  }
+  return { name: 'KZ_img_reuse' };
 }

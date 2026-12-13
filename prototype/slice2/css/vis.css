@@ -2,41 +2,24 @@
 .kz-dojo .body.v4{padding-right:var(--gutR)}
 .kz-dojo .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 52px 16px 0}   /* 右は縦の見出し「修練」の分を空ける */
 .kz-dojo .tile{position:relative;display:block;padding:0;border:0;background:none;text-align:left;color:var(--t1);-webkit-tap-highlight-color:transparent}
-.kz-dojo .tile .anim{display:block;width:100%;aspect-ratio:1;border-radius:10px;background-size:1600% 100%;background-repeat:no-repeat;background-position:0 0;
-  animation:kzTech 1.34s steps(15,jump-none) infinite;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.18);opacity:.82;transition:opacity 200ms,box-shadow 200ms}
+.kz-dojo .tile .anim{display:block;width:100%;aspect-ratio:1;border-radius:10px;background-size:2400% 100%;background-repeat:no-repeat;background-position:0 0;
+  animation:kzTech 2s steps(24,jump-none) -1.09s infinite;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.18);opacity:.82;transition:opacity 200ms,box-shadow 200ms}
 .kz-dojo .tile .nm{display:block;margin-top:6px;font-family:var(--f-min);font-size:var(--fs-body,15px);letter-spacing:.14em}
 .kz-dojo .tile.on .anim{opacity:1;box-shadow:0 0 0 2px var(--gold),0 6px 18px rgba(var(--ink-rgb),.5)}
 .kz-dojo .tile.on .nm{color:var(--gold)}
 .kz-dojo .tile.down .anim{filter:brightness(1.12)}
 .kz .kz-dojo .tile.press.down,.kz-dojo .tile.press.down{opacity:1;transform:none}
 @keyframes kzTech{from{background-position:0 0}to{background-position:100% 0}}
+/* 始まりは 13 枚目（指が走り出す所、-1.09 秒＝13/12 秒の少し後。境目ちょうどだと 12 枚目に丸まる）：一覧を開いた最初の 0.5 秒に、指の向きと技の形（斬り＝跳んで上から、一閃＝低く踏み込んで抜ける…）が出て、技どうしを見分けられる（統括 2026-12-13、docs/149 §18）。止め・光の輪・指はその後に続く */
 /* 下の欄：戻る（左）・動きを見る（線の角丸）・試す（金の角丸） */
 .kz-dojo .kz-bar .watch{flex:none;height:48px;margin-left:16px;padding:0 14px;border-radius:var(--btn-r,10px);border:1px solid rgba(var(--paper-rgb),.56);background:rgba(var(--ink-rgb),.35);font-family:var(--f-min);font-size:var(--fs-body,15px);letter-spacing:.1em;color:var(--t1)}
 .kz-dojo .kz-bar .go{margin-left:10px}
-@media (prefers-reduced-motion:reduce){.kz-dojo .tile .anim{animation:none;background-position:73.3% 0}}   /* 動きを減らす：決まったコマ（11 枚目）だけ */
-/* 入力の重ね（統括の判定）：16 コマのうち技が決まるのは 11 枚目（1.34 秒の 69〜75%）。はじきの印はその少し前から出て、決まった後に消える。弾き・一拍は刀が光る瞬間（64〜72%）に縁が白く光る */
+@media (prefers-reduced-motion:reduce){.kz-dojo .tile .anim{animation:none;background-position:78.3% 0}}   /* 動きを減らす：技が決まって金の輪が出たコマ（24 枚の 19 枚目）だけ */
+/* タイルの絵（24 コマ・2 秒、docs/149 §16）：steps(n,jump-none) は n か所に止まる（0, 1/(n-1), … 1）ので n＝コマの数（前の steps(15) は 16 コマに 15 か所で、コマの間に止まり 2 枚が半分ずつ見えていた）。見本と同じ「止め→光の輪→大きな指と尾→技→金の輪」を焼き込んだ。指の印・縁の光をタイルの上に重ねない（絵の中にある） */
 .kz-dojo .tile{position:relative}
-.kz-dojo .tile .fl{position:absolute;right:6px;top:6px;width:52px;height:52px;color:#fff8ee;filter:drop-shadow(0 0 3px rgba(var(--ink-rgb),.95)) drop-shadow(0 0 8px rgba(var(--ink-rgb),.8));opacity:0;animation:kzFl 1.34s linear infinite;pointer-events:none}
-.kz-dojo .tile .fl svg{width:100%;height:100%}
-@keyframes kzFl{0%,52%{opacity:0;transform:scale(.9)}58%,80%{opacity:1;transform:scale(1)}90%,100%{opacity:0;transform:scale(1)}}
-.kz-dojo .tile.glow .anim{animation:kzTech 1.34s steps(15,jump-none) infinite,kzGlow 1.34s linear infinite}
-@keyframes kzGlow{0%,60%{box-shadow:0 0 0 1px rgba(var(--paper-rgb),.18)}64%,70%{box-shadow:0 0 0 3px #fff8ee,0 0 16px rgba(255,248,238,.8)}76%,100%{box-shadow:0 0 0 1px rgba(var(--paper-rgb),.18)}}
-.kz-dojo .tile.glow.on .anim{animation:kzTech 1.34s steps(15,jump-none) infinite,kzGlowOn 1.34s linear infinite}
-@keyframes kzGlowOn{0%,60%,76%,100%{box-shadow:0 0 0 2px var(--gold)}64%,70%{box-shadow:0 0 0 3px #fff8ee,0 0 16px rgba(255,248,238,.8)}}
 .kz-dojo .tile .nm small{display:block;margin-top:2px;font-family:var(--f-got);font-size:var(--fs-sub,13px);letter-spacing:.04em;color:var(--t2)}
-/* 一閃：決まった瞬間に遊びのカメラがとどめの寄りに切り替わるので、その前（14 枚目まで）で回す */
-.kz-dojo .tile.t-issen .anim{animation:kzTech10 .84s steps(9,jump-none) infinite}   /* 11 枚目でカメラがとどめの寄りに切り替わる（撮って確かめた）ので、10 枚目まで */
-.kz-dojo .tile.t-issen .fl{animation-duration:.84s}
-@keyframes kzTech10{from{background-position:0 0}to{background-position:60% 0}}
-@media (prefers-reduced-motion:reduce){.kz-dojo .tile .fl{animation:none;opacity:1}.kz-dojo .tile.glow .anim{animation:none;background-position:73.3% 0}.kz-dojo .tile.t-issen .anim{animation:none;background-position:60% 0}}
 /* 指の印（オーナーの指摘で言葉をやめた）：白い点が、その向きへ実際に走る。技が決まる 11 枚目（69〜75%）の少し前に走り終える。
    d＝上から下へ、u＝下から上へ、lr＝真ん中から左右へ、hd・hu＝その場で溜め（輪が満ちる）てから下・上へ。とがった端で向きを読ませない */
-.kz-dojo .tile .sw{position:absolute;left:50%;top:44%;width:0;height:0;pointer-events:none}
-.kz-dojo .tile .sw i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:1.34s linear infinite}
-.kz-dojo .tile.t-issen .sw i{animation-duration:.84s}
-.kz-dojo .tile .sw.d i{animation-name:kzSwD}.kz-dojo .tile .sw.u i{animation-name:kzSwU}.kz-dojo .tile .sw.lr i{animation-name:kzSwL}
-.kz-dojo .tile .sw.lr::after{content:'';position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:#fff8ee;box-shadow:0 0 0 2px rgba(var(--ink-rgb),.55),0 0 14px rgba(255,248,238,.9);opacity:0;animation:kzSwR 1.34s linear infinite}
-.kz-dojo .tile .sw.hd i{animation-name:kzSwHD}.kz-dojo .tile .sw.hu i{animation-name:kzSwHU}
 @keyframes kzSwD{0%,50%{opacity:.3;transform:translateY(-40px)}54%{opacity:1;transform:translateY(-40px)}68%{opacity:1;transform:translateY(40px)}76%{opacity:0;transform:translateY(40px)}80%{opacity:0;transform:translateY(-40px)}88%,100%{opacity:.3;transform:translateY(-40px)}}
 @keyframes kzSwU{0%,50%{opacity:.3;transform:translateY(40px)}54%{opacity:1;transform:translateY(40px)}68%{opacity:1;transform:translateY(-40px)}76%{opacity:0;transform:translateY(-40px)}80%{opacity:0;transform:translateY(40px)}88%,100%{opacity:.3;transform:translateY(40px)}}
 @keyframes kzSwL{0%,50%{opacity:.3;transform:none}54%{opacity:1;transform:none}68%{opacity:1;transform:translateX(-46px)}76%{opacity:0;transform:translateX(-46px)}80%{opacity:0;transform:none}88%,100%{opacity:.3;transform:none}}
@@ -63,7 +46,6 @@
 @keyframes kzTail{0%,56%{opacity:0}60%,76%{opacity:1}78%,100%{opacity:0}}
 /* 待ちの間（統括：始まりの位置に薄い点 .3 を出す。箱が空に見えないように）は尾を出さない。走る間だけ */
 .kz-dojo .tile .sw.d i::after,.kz-dojo .tile .sw.u i::after,.kz-dojo .tile .sw.lr i::after,#kzDojo .dj-sw .sw.d i::after,#kzDojo .dj-sw .sw.u i::after,#kzDojo .dj-sw .sw.lr i::after,.kz-learn .dj-sw .sw.d i::after,.kz-learn .dj-sw .sw.u i::after,.kz-learn .dj-sw .sw.lr i::after{animation:kzTailM 1.34s linear infinite}
-.kz-dojo .tile.t-issen .sw i::after{animation-duration:.84s}
 @keyframes kzTailM{0%,52%{opacity:0}56%,74%{opacity:1}76%,100%{opacity:0}}
 
 /* 技を覚えた知らせ（クリアの画面、dojo.js）：名の下に、修練の場と同じ点が走る印。字は名だけ */
