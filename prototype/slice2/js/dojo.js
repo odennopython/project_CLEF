@@ -30,7 +30,8 @@
   const DIR = { hajiki: 'd', ippaku: 'd', kiri: 'u', issen: 'u', mawari: 'lr', kazenori: 'u', kuzushi: 'hd', iaigiri: 'hu' };   // 指の印の向き（P4：言葉で呼ばず、点が走って示す）
   const byId = (id) => TECH.find((t) => t.id === id) || TECH[0];
   const owned = (t) => { if (!t.need) return true; const S = SG(); if (!S || !S.skills) return false; try { return !!S.skills()[t.need]; } catch (e) { return false; } };
-  const lockText = (t) => (UI4 ? `ステージ ${t.at} クリアで習得` : `ステージ ${t.at} をクリアすると覚えます`);
+  const stPos = (n) => { const S = R.stages; return S && S.pos ? S.pos(n) : n; };   // 「ステージ ◯」は遊ぶ順の位置（章の札・ホームと同じ。docs/156 §16）
+  const lockText = (t) => (UI4 ? `ステージ ${stPos(t.at)} クリアで習得` : `ステージ ${stPos(t.at)} をクリアすると覚えます`);
   const kit = () => (R.home && R.home.kit) || null;
   const css = () => { if (document.getElementById('kzDojoCss')) return; const st = document.createElement('style'); st.id = 'kzDojoCss'; st.textContent = `
 .kz-dojo .grp{padding-right:0}

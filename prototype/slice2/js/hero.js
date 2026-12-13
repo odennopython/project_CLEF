@@ -34,10 +34,23 @@
       V.p0.copy(cam.position); V.q0.copy(cam.quaternion);
       cam.position.lerpVectors(V.p0, V.p1, CAMV.k); cam.quaternion.slerpQuaternions(V.q0, V.q1, CAMV.k); cam.updateMatrixWorld(true); }
     // ホームの主人公に触れる所：主人公の箱を毎コマ画面へ写した矩形（決まった割合の箱にしない）
-    const hit = document.querySelector('.kz-home .hero-hit'); if (hit && CAMV.k < 0.01) { V.box.setFromObject(hero); const W = innerWidth, H = innerHeight; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-      for (let i = 0; i < 8; i++) { V.v.set(i & 1 ? V.box.max.x : V.box.min.x, i & 2 ? V.box.max.y : V.box.min.y, i & 4 ? V.box.max.z : V.box.min.z).project(cam); const sx = (V.v.x + 1) / 2 * W, sy = (1 - V.v.y) / 2 * H; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
-      const pad = 6, w = Math.max(44, x1 - x0 + pad * 2), h = Math.max(44, y1 - y0 + pad * 2); hit.style.left = (x0 + x1) / 2 - w / 2 + 'px'; hit.style.top = (y0 + y1) / 2 - h / 2 + 'px'; hit.style.width = w + 'px'; hit.style.height = h + 'px'; }
+    const hit = document.querySelector('.kz-home .hero-hit'); if (hit && CAMV.k < 0.01) { const r = hitRect(cam, hero); if (!r) { if (hit.style.display !== 'none') hit.style.display = 'none'; }
+      else { if (hit.style.display) hit.style.display = ''; hit.style.left = r.x + 'px'; hit.style.top = r.y + 'px'; hit.style.width = r.w + 'px'; hit.style.height = r.h + 'px'; } }
   }
+  // 主人公の当たり（QA Q20、docs/156 §15）：見えている主人公の形の内だけ。次の時は作らない（隠す）＝ホームの釦に被らない
+  //   (1) 主人公が隠れている (2) 箱の角がカメラの後ろへ回る（写すと画面いっぱいに裏返った）(3) 箱の大半が画の外 (4) 上の段（設定など）と下の欄（つづきから・入口）の間に 44px の高さが残らない
+  //   上下は、ホームの上の段の下の縁から、下の欄の上の縁までに切り詰める（釦とは決して重ねない）
+  const hitRect = (cam, hero) => { for (let o = hero; o; o = o.parent) if (!o.visible) return null;
+    V.box.setFromObject(hero); if (V.box.isEmpty()) return null; const W = innerWidth, H = innerHeight; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < 8; i++) { V.v.set(i & 1 ? V.box.max.x : V.box.min.x, i & 2 ? V.box.max.y : V.box.min.y, i & 4 ? V.box.max.z : V.box.min.z);
+      V.p0.copy(V.v).applyMatrix4(cam.matrixWorldInverse); if (V.p0.z > -cam.near) return null;   // カメラの後ろ（写すと裏返る）
+      V.v.project(cam); const sx = (V.v.x + 1) / 2 * W, sy = (1 - V.v.y) / 2 * H; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+    const pad = 6; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad; const a0 = (x1 - x0) * (y1 - y0);
+    const L = document.querySelector('.kz-home'), tb = L && L.querySelector('.top'), mn = L && L.querySelector('.menu');
+    const yTop = Math.max(0, tb ? tb.getBoundingClientRect().bottom + 4 : 0), yBot = Math.min(H, mn ? mn.getBoundingClientRect().top - 4 : H);
+    const cx0 = Math.max(0, x0), cx1 = Math.min(W, x1), cy0 = Math.max(yTop, y0), cy1 = Math.min(yBot, y1);
+    if (cx1 - cx0 < 30 || cy1 - cy0 < 44 || (cx1 - cx0) * (cy1 - cy0) < a0 * 0.3) return null;   // 大半が画の外・釦の欄に隠れる
+    return { x: cx0, y: cy0, w: cx1 - cx0, h: cy1 - cy0 }; };
   let cur = null;   // 開いている間の描き直し（刀を替えたら札を描き直す）
   if (R.bus) { R.bus.on('sword:equip', () => { if (cur) cur(); }); R.bus.on('sword:togi', () => { if (cur) cur(); }); }
   const I4 = !!(R.icons && R.icons.on), LB = (k, txt) => (I4 ? R.icons.tag(k) : txt);   // 概念の印（js/icons.js）。?ui4=0 で前の字
@@ -67,7 +80,7 @@
   }
   // ホームの主人公に触れても開く：押せる所は after() が毎コマ主人公の箱に合わせる
   const addHit = () => { const L = document.querySelector('.kz-home'); if (!L || L.querySelector('.hero-hit')) return; const H = R.home; if (!H || !H.kit) return; wrap();
-    const b = H.kit.btn('hero-hit', '', () => open('home'), { snd: 'ui_move' }); b.setAttribute('aria-label', '主人公'); L.appendChild(b); };
+    const b = H.kit.btn('hero-hit', '', () => open('home'), { snd: 'ui_move' }); b.setAttribute('aria-label', '主人公'); b.style.display = 'none'; L.insertBefore(b, L.firstChild ? L.firstChild.nextSibling : null); };   // 層の始め（幕の次）に置く＝上の段・下の欄・釦が上に描かれ、指も先に受ける（docs/156 §15）。位置が決まるまで隠す
   if (R.bus) R.bus.on('title', () => setTimeout(addHit, 0));
   const iv = setInterval(() => { addHit(); if (document.querySelector('.kz-home .hero-hit')) clearInterval(iv); }, 500); setTimeout(() => clearInterval(iv), 20000);
   R.heroScreen = { open, cam: () => ({ k: CAMV.k, to: CAMV.to }) };   // R.hero は main.js の主人公の人物（3D）なので、別の名

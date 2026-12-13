@@ -1,0 +1,11 @@
+// S7 の drop の入りの止まり（docs/154 Q21）：SEED=13 node tools/qa_s7stall.js。bot human・倒れないで 12 戦目（ei 11）まで進め、相手と主人公の位置・型を 1 秒ごとに 40 秒、10 秒ごとに撮る
+const Q = require('./qa_lib.js'), path = require('path'), SP = path.join(__dirname, '..', 'shots/qa/s7stall'); require('fs').mkdirSync(SP, { recursive: true });
+(async () => { const b = await Q.launch(); const sd = process.env.SEED || 13; const r = await Q.openQA(b, `stage=7&card=1&seed=${sd}&q=low&ready=all`, { init: Q.seed(Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }, st: {} }), Q.META()) }); const p = r.p; await Q.wait(p, 3000); await Q.tap(r, 195, 620);
+  for (let i = 0; i < 40; i++) { await Q.wait(p, 500); if (await p.evaluate(() => !!(window.RIDE.combat.sim && window.RIDE.combat.sim()))) break; }
+  0 && console.log(JSON.stringify(await p.evaluate(() => window.RIDE.combat.FIGHTS.slice(9, 16).map((f, i) => ({ i: i + 9, set: f.set, foe: f.foe, boss: !!f.boss, E: f.E && (f.E.id || f.E.name), arrive: f.arrive || (f.E && f.E.arrive), ledge: !!(f.E && f.E.ledge), path: f.path || (f.E && f.E.path) })))));
+  await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); let g = 0;
+  for (; g < 600; g += 1) { await Q.tick(p, 60, false); await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S) S.p.P = 0; }); const s = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode } : null; }); if (s && s.ei >= 11) break; }
+  const log = []; for (let k = 0; k < 40; k++) { await Q.tick(p, 60, k % 10 === 9); await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S) S.p.P = 0; });
+    const s = await p.evaluate(() => { const S = window.RIDE.combat.sim(), f = S.dirPE(), T = window.RIDE.terrain; return { ei: S.ei, mode: S.mode, d: +f.d.toFixed(1), px: +S.p.x.toFixed(1), pz: +S.p.z.toFixed(1), ex: +S.e.x.toFixed(1), ez: +S.e.z.toFixed(1), hy: +(S.e.hy || 0).toFixed(1), E: S.E && (S.E.id || S.E.name), M: S.M && (S.M.type + ':' + (S.M.st || '')), tw: !!S.e.tw, path: !!S.e.path }; });
+    log.push(s); if (k % 10 === 9) await p.screenshot({ path: `${SP}/s7stall_${sd}_${k}.png` }); }
+  console.log('g', g); log.filter((x, i) => i % 5 === 0).forEach((x) => console.log(JSON.stringify(x))); console.log('errs', JSON.stringify(r.errs.slice(0, 3)).slice(0, 600)); await b.close(); })();

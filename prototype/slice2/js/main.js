@@ -27,7 +27,7 @@ import { makeKazeCue } from './kazecue.js';   // 風乗りの合図（docs/149 �
 import { makeSea, RIDE_GLOW_GLSL } from './stage5.js';
 import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
-import { TSUJI, TS, partAt, tsujiTerrain } from './tsuji.js';   // ?tworld=1：エンドの 0 段の試し（docs/160）。無い時は何も変えない
+import { TSUJI, TS, ST as TS_ST, partAt, tsujiTerrain } from './tsuji.js';   // ?tworld=1：エンドの 0 段の試し（docs/160）。無い時は何も変えない
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
 import { PF2, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
@@ -190,27 +190,60 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
   const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'dec', 'wire', 'neon', 'sg', 's6'],   /* dec：路面の貼り絵（docs/121 A-13。?dec=0 では空＝作られない） */ NCH = { p: 12, wire: 3, s6: 6 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
-  if (TSUJI && R.terrain && R.terrain.rebuild) { R.terrain.rebuild(tsujiTerrain(P)); TS.period = P; TS.z0 = Z0; }   // ?tworld=1：並びから地形の表を作り直す（P3 の所に石段）
+  if (TSUJI && R.terrain && R.terrain.rebuild) { TS.period = P; TS.z0 = Z0; R.terrain.rebuild(tsujiTerrain(P, 0, 33)); }   // ?tworld=1：並びから地形の表を作り直す（P3 の所に石段、組 k の帯は区間 k。起動時は 33 区間＝約 6.3km。37 区間では高さの絵が 8,424 画素になり、headless の上限 8,192 を越えた）
   const boards = new THREE.Group(); scene.add(boards); [...world.root.children].filter((m) => m.userData.board).forEach((m) => boards.add(m));
   const full = new THREE.Group(); cityKeys.forEach((k) => world.meshes[k] && full.add(world.meshes[k]));   // 元の区間の形（影の地図を描く時だけ使う）
   const chunks = {}; cityKeys.forEach((k) => { if (world.meshes[k]) { const n = NCH[k] || 1; chunks[k] = chunkGeometry(world.meshes[k].geometry, Z0, P / n, n, k === 'p' ? FAR_EDGE : 0); } });
   const inst = [], cmesh = [];
   for (let i = 0; i < (TSUJI ? 4 : 3); i++) { const g = new THREE.Group(); g.position.z = -P * i; cityKeys.forEach((k) => { const m0 = world.meshes[k]; if (!m0) return; for (const ch of chunks[k]) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k }, TSUJI ? { ts: 'B' } : {}); g.add(m); cmesh.push(m); } }); inst.push(g); scene.add(g); }
   // ?tworld=1（docs/160）：重ね（P2・P3）も街と同じく z の塊に切って枠に入れ、距離の出し分け（cityLod）を通す。部品が違う区間では印（tsOff）で隠す
-  const TS_OV = [['B'], ['B', 't2'], ['B', 't3'], ['R', 't4', 't4f'], ['R', 't5']];   // 部品 → 見せる物（B＝街の土台、R＝道の右側だけの土台、t2〜t5＝重ね）
+  const TS_OV = [['B'], ['B', 't2'], ['B', 't3'], ['R', 't4', 't4f'], ['t5']];   // 部品 → 見せる物（B＝街の土台、R＝道の右側だけの土台＝P4 では 2.8m 下げた土手の下の町、t2〜t5＝重ね。P5 は S5 の防波堤だけ＝道の両側）
   // ?tworld=1：道の右側だけの土台（P4・P5）。土台の形の三角形から、道の左（重心の x＜−5.6）と踏切（区間の頭から z −63.3〜−77.6）を抜いた索引だけを新しく持つ（頂点は共有）
   const tsRG = {}; if (TSUJI) for (const k of cityKeys) { const m0 = world.meshes[k]; if (!m0 || !m0.geometry.index) continue; const P0 = m0.geometry.attributes.position.array, I = m0.geometry.index.array, out = [];
     for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, e = I[t + 1] * 3, c = I[t + 2] * 3, cx = (P0[a] + P0[e] + P0[c]) / 3, cz = (P0[a + 2] + P0[e + 2] + P0[c + 2]) / 3; if (cx < -5.6 || (cz < -63.3 && cz > -77.6)) continue; out.push(I[t], I[t + 1], I[t + 2]); }
     const gg = new THREE.BufferGeometry(); for (const an in m0.geometry.attributes) gg.setAttribute(an, m0.geometry.attributes[an]); gg.setIndex(out); tsRG[k] = gg; }
+  const tsSeaOn = () => { if (L.tsSea) L.tsSea.mesh.visible = inst.some((x) => partAt(x.userData.tsN) === 4); };   // P5 の海は、P5 の区間が枠にある時だけ描く（無い時も板の三角形を数えていた）
   const tsOv = (g, n) => { const k = partAt(n); g.userData.tsN = n; for (const m of g.children) { const t = m.userData && m.userData.ts; if (!t) continue; m.userData.tsOff = !(TS_OV[k] || []).includes(t); if (m.userData.tsOff) m.visible = false; } };
   if (TSUJI) { for (const k of ['t2', 't3', 't4', 't4f', 't5']) { const m0 = world.meshes[k]; if (!m0) continue; world.root.remove(m0); const n = k === 't3' ? 1 : 12; const chs = chunkGeometry(m0.geometry, Z0, P / n, n, k === 't3' || k === 't4f' ? 0 : FAR_EDGE);
       inst.forEach((g) => { for (const ch of chs) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k, ts: k }); g.add(m); cmesh.push(m); } }); }
     for (const k of cityKeys) { const m0 = world.meshes[k], gg = tsRG[k]; if (!m0 || !gg) continue; const n = NCH[k] || 1, chs = chunkGeometry(gg, Z0, P / n, n, k === 'p' ? FAR_EDGE : 0);
-      inst.forEach((g) => { for (const ch of chs) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k, ts: 'R' }); g.add(m); cmesh.push(m); } }); }
+      inst.forEach((g) => { for (const ch of chs) { const m = new THREE.Mesh(ch.near, m0.material); m.renderOrder = m0.renderOrder; m.frustumCulled = true; m.userData = Object.assign({}, m0.userData, { ch, key: k, ts: 'R' }); m.position.y = -2.8; g.add(m); cmesh.push(m); } }); }   // P4：土手の下の町
     inst.forEach((g, i) => tsOv(g, i));
-    { const sea = makeSea({ fine: true }), u = sea.mat.uniforms; u.uWaveK.value = 0.4; u.uS5 = { value: new THREE.Vector4(0, 0, 0, 0) }; u.uS5b = { value: new THREE.Vector4(0, 24, -160, 0) };   // P5 の海（殻の道と同じ凪の海）。P5 の区間の道の左だけ描く
+    // ED との口（docs/150 §18.5）：並びを書いたら枠の重ねと影の並びの絵を直す。作り直しは地形の表（先の count 区間）＋それ
+    const tsRefresh = () => { for (const g of inst) tsOv(g, g.userData.tsN); tsSeaOn(); const t = U.uTsSeq.value; if (t) { t.image.data.set(TS.seq); t.needsUpdate = true; } };
+    TS.onPlan.push(tsRefresh);
+    // 辻の札（end.js が duel:clear で遊びを止めて出す）の間に、先の 15 区間を作り直す。ED が自分で呼ぶ（TS.manual）までの仮の呼び手
+    if (R.bus) R.bus.on('duel:clear', (d) => { const E = R.end; if (TS.manual || !E || !E.on || !d) return; const F = R.combat && R.combat.FIGHTS, f = F && F[d.n | 0]; if (!f || !f.lastOfSet || (f.set + 1) % (E.PER || 5)) return; TS.rebuild(f.set - 1, 15); });
+    TS.doRebuild = (n0, count) => { const t0 = performance.now(); R.terrain.rebuild(tsujiTerrain(P, n0, count)); tsRefresh(); const ms = performance.now() - t0; TS.rebuildMs.push(+ms.toFixed(2)); return ms; };
+    { const sea = makeSea({}), u = sea.mat.uniforms;   /* 粗い格子（S5 と同じ）。細かい格子は三角形が約 2.7 万で、峰の越えの元だった */ u.uWaveK.value = 0.4; u.uS5 = { value: new THREE.Vector4(0, 0, 0, 0) }; u.uS5b = { value: new THREE.Vector4(0, 24, -160, 0) };   // P5 の海（殻の道と同じ凪の海）。P5 の区間の道の左だけ描く
       Object.assign(u, { uRideSky: { value: null }, uRideOp: { value: 0 }, uRideDawn: { value: 0 }, uRideNavy: { value: new THREE.Vector3(0.010, 0.016, 0.040) }, uRideGlow: { value: 0 }, uRideHasMap: { value: 0 }, uTsSeq: U.uTsSeq, uTsN: U.uTsN, uWrap: U.uWrap });
-      sea.mat.fragmentShader = sea.mat.fragmentShader.replace('void main(){', 'uniform sampler2D uTsSeq; uniform float uTsN; uniform vec2 uWrap;\nvoid main(){ if (vW.x > -6.0 || uWrap.y <= 0.0) discard; if (texelFetch(uTsSeq, ivec2(int(clamp(floor((uWrap.x - vW.z) / uWrap.y), 0.0, uTsN - 1.0)), 0), 0).r * 255.0 < 3.5) discard;'); sea.mat.needsUpdate = true; scene.add(sea.mesh); L.tsSea = sea; } }
+      sea.mat.fragmentShader = sea.mat.fragmentShader.replace('void main(){', 'uniform sampler2D uTsSeq; uniform float uTsN; uniform vec2 uWrap;\nvoid main(){ if (abs(vW.x) < 6.0 || uWrap.y <= 0.0) discard; if (texelFetch(uTsSeq, ivec2(int(clamp(floor((uWrap.x - vW.z) / uWrap.y), 0.0, uTsN - 1.0)), 0), 0).r * 255.0 < 3.5) discard;'); sea.mat.needsUpdate = true; scene.add(sea.mesh); L.tsSea = sea; tsSeaOn(); } }
+  // ?tworld=1（docs/160 §10）：区間ごとの光。カメラの居る区間の部品で、共有の光（U）・人物の光（ENV）・後処理の段（post.xf）・露出を、S3（P4）・S5（P5）の始めの値（look_uni.js）へ寄せ、
+  //   空はその空の全周の絵（assets/sky/3・5.webp）を空の球に重ねる。区間の境の前後 40m で溶かす。太陽の向きは変えない（土台の影の地図は起動時に 1 回焼く＝向きを変えると影と陰がずれる）
+  if (TSUJI && Q.get('tlook') !== '0') {
+    const TL_PART = { 3: { key: '3', a: +(Q.get('tlook4') || 0.9), sky: 0.9 }, 4: { key: '5', a: +(Q.get('tlook5') || 0.6), sky: 0.9 } }   /* a：光・後処理の寄せの量、sky：空の絵の重ねの濃さ（S5 の始めは嵐の暗い光なので、光は 6 割、空は 9 割） */, TL_SKIP = /^(uSunDir|sunDir|uGAx|uBend|uWind|uWDir|uWDir4|uCloudOff|uS5|uS5b|uLit|uFx|uFlat|uHaze|uDbg|uSlice|uSliceN|uKick|uWhite|uShade|uRainK|uGOn|fGrade|fVig|uEve)/;
+    const arr = (v) => (typeof v === 'number' ? [v] : v && v.isColor ? [v.r, v.g, v.b] : v && v.toArray ? v.toArray() : null), put = (o, k, v, a) => { const c = o[k]; if (typeof c === 'number' || c == null) o[k] = a[0]; else if (c.isColor) c.setRGB(a[0], a[1], a[2]); else c.fromArray(a); };
+    const TLA = new Map();   // 前のコマに足した差（値がそのままなら引いて元へ戻す。他が書き直していれば、その値を元とする）
+    const skyM = new THREE.ShaderMaterial({ uniforms: { m3: { value: null }, m5: { value: null }, w3: { value: 0 }, w5: { value: 0 } }, side: THREE.BackSide, transparent: true, depthWrite: false, depthTest: true,
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * viewMatrix * vec4(position + cameraPosition, 1.0); gl_Position = p.xyww; }',
+      fragmentShader: 'uniform sampler2D m3, m5; uniform float w3, w5; varying vec3 vD; void main(){ vec3 d = normalize(vD); vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, asin(clamp(d.y, -1.0, 1.0)) / 3.1415927 + 0.5); vec3 c3 = pow(texture2D(m3, uv).rgb, vec3(2.2)) * 4.0, c5 = pow(texture2D(m5, uv).rgb, vec3(2.2)) * 4.0; float s = max(1e-4, w3 + w5); gl_FragColor = vec4((c3 * w3 + c5 * w5) / s, max(w3, w5)); }' });
+    const skyS = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyM); skyS.renderOrder = 11; skyS.frustumCulled = false; skyS.visible = false; scene.add(skyS);
+    for (const k of ['3', '5']) new THREE.TextureLoader().load('assets/sky/' + k + '.webp', (t) => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; skyM.uniforms['m' + k].value = t; });
+    const sm = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+    L.tsLook = (cz) => {
+      // 部品の重み：区間 n の部品の重みを、境（前後 40m）で隣の区間と溶かす
+      const u = (Z0 - camera.position.z) / P, n = Math.floor(u), f = u - n, wOf = (k) => { const W = { 3: 0, 4: 0 }; const pk = partAt(k); if (W[pk] != null) W[pk] = 1; return W; };
+      const cur = wOf(n), nb = f < 0.5 ? wOf(n - 1) : wOf(n + 1), b = f < 0.5 ? 1 - sm((f * P + 40) / 80) : sm(((f - 1) * P + 40) / 80), w = { 3: cur[3] * (1 - b) + nb[3] * b, 4: cur[4] * (1 - b) + nb[4] * b };
+      TS.look = { w3: +w[3].toFixed(3), w5: +w[4].toFixed(3) };
+      const srcs = [[U, (k) => U[k] && 'value' in U[k] ? [U[k], 'value'] : null, 'U'], [ENV, (k) => (ENV[k] != null ? [ENV, k] : null), 'E'], [post.xf, (k) => post.xf[k] && 'value' in post.xf[k] ? [post.xf[k], 'value'] : null, 'P']];
+      for (const [, get, sec] of srcs) { const keys = new Set([...Object.keys((LOOK_UNI['3'] || {})[sec] || {}), ...Object.keys((LOOK_UNI['5'] || {})[sec] || {})]);
+        for (const k of keys) { if (TL_SKIP.test(k)) continue; const h = get(k); if (!h) continue; const [o, kk] = h, cv = arr(o[kk]); if (!cv) continue; const id = sec + k, pr = TLA.get(id);
+          const base = pr && pr.set.length === cv.length && pr.set.every((x, i) => Math.abs(x - cv[i]) < 1e-6) ? cv.map((x, i) => x - pr.d[i]) : cv;
+          let tg = base.slice(); for (const pk of [3, 4]) { const ww = w[pk] * TL_PART[pk].a, T = ((LOOK_UNI[TL_PART[pk].key] || {})[sec] || {})[k]; if (!(ww > 0) || T == null) continue; const ta = Array.isArray(T) ? T : [T]; if (ta.length !== base.length) continue; tg = tg.map((x, i) => x + (ta[i] - base[i]) * ww); }
+          const d = tg.map((x, i) => x - base[i]); put(o, kk, cv, tg); TLA.set(id, { set: tg.slice(), d }); } }
+      { const pr = TLA.get('expo'), cv = post.shotGrade.expo, base = pr && Math.abs(pr.set - cv) < 1e-6 ? cv - pr.d : cv; let tg = base; for (const pk of [3, 4]) { const T = (LOOK_UNI[TL_PART[pk].key] || {}).expo; if (T != null) tg += (T - base) * w[pk] * TL_PART[pk].a; } post.shotGrade.expo = tg; TLA.set('expo', { set: tg, d: tg - base }); }
+      skyM.uniforms.w3.value = w[3] * TL_PART[3].sky; skyM.uniforms.w5.value = w[4] * TL_PART[4].sky; skyS.visible = (w[3] + w[4]) > 0.002 && !!(skyM.uniforms.m3.value && skyM.uniforms.m5.value); };
+  }
   // 影の地図：元の区間だけ（lab と同じ。街は動かないので起動時に1回）。材質は z を区間へ折り返して読む。色の面は使わないので描いたら捨てる（深さだけ残す）
   const SM = LOADQ.shadow;
   // ?tworld=1（docs/160 T0-2）：重ね（P2＝アーケード・P3＝石段）の影を、土台と同じ光の向きの箱で部品ごとに 1024² で焼く。材質は区間の部品を表（uTsSeq）から引いて重ねる（mat.js の GLSL_SHADOW）
@@ -220,12 +253,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     U.uTsSh2.value = bake(world.meshes.t2); U.uTsSh3.value = bake(world.meshes.t3);
     // P4・P5：道の左を畳んだ土台（右側の三角形だけを抜いた一時の形）＋重ねを 1 枚に焼く。材質は土台の影の代わりにこれを読む
     const rightBase = () => { const g = new THREE.Group(); for (const k of cityKeys) { const m0 = world.meshes[k], gg = tsRG[k]; if (!m0 || !gg || !m0.userData.cast || k === 'wire') continue; const m = new THREE.Mesh(gg, m0.material); m.userData = m0.userData; g.add(m); } return g; };
-    const bakeG = (ks) => { const g = rightBase(); for (const k of ks) { const m0 = world.meshes[k]; if (m0) { const m = new THREE.Mesh(m0.geometry, m0.material); m.userData = m0.userData; g.add(m); } }
+    const bakeG = (ks, base) => { const g = base ? rightBase() : new THREE.Group(); if (base) g.children.forEach((m) => { m.position.y = -2.8; }); for (const k of ks) { const m0 = world.meshes[k]; if (m0) { const m = new THREE.Mesh(m0.geometry, m0.material); m.userData = m0.userData; g.add(m); } }
       const saved = []; scene.traverse((o) => { if (o.isMesh) { saved.push([o, o.visible]); o.visible = false; } }); scene.add(g); const mm = []; g.traverse((o) => { if (o.isMesh) { mm.push([o, o.material]); o.material = o.userData.depth || o.material; o.visible = true; } });
       const rt = new THREE.WebGLRenderTarget(SM2, SM2, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM2, SM2, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); scene.remove(g); for (const [o, v] of saved) o.visible = v; g.traverse((o) => { if (o.isMesh && o.geometry !== (world.meshes[o.userData.key] || {}).geometry) { /* 一時の形の索引だけ捨てる */ } });
       rt.depthTexture.renderTarget = null; rt.dispose(); return rt.depthTexture; };
-    U.uTsSh4.value = bakeG(['t4', 't4f']); U.uTsSh5.value = bakeG(['t5']);
+    U.uTsSh4.value = bakeG(['t4', 't4f'], true); U.uTsSh5.value = bakeG(['t5'], false);
     if (!U.uTsSeq.value) { const a = new Uint8Array(TS.seq); const t = new THREE.DataTexture(a, a.length, 1, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; U.uTsSeq.value = t; U.uTsN.value = a.length; } };
   const renderShadow = () => { const srt = new THREE.WebGLRenderTarget(SM, SM, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: new THREE.DepthTexture(SM, SM, THREE.UnsignedShortType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     inst.forEach((g) => { g.visible = false; }); scene.add(full);
@@ -796,8 +829,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     topRide(ride);   // docs/127 §8.14：既定は前と同じ（乗り物の下を全部作り直す）。測りの道具が差し込む口
     // 街の区間を先へ送る
     const cz = ride.position.z + hero.root.position.z;   // 主人公の世界の z（乗り物の座標の中を前後に動く）
-    if (TRN) { if (TRN.wantReset) { TRN.wantReset = false; const bd = TRN.bands[TRN.wantSet | 0] || TRN.bands[0]; TRN.reset(cz + ((bd && bd.a) || 0)); } const v = R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * TRN.flow.k; TRN.rideZ = ride.position.z; TRN.step(cz, v, rdt); TRN.flowStep(cz, rdt, R.state.phase); L.trn = TRN; }   // 板の高さ（地面・宙・着地）と次のコマの流れの倍
-    for (const g of inst) if (cz < Z0 + g.position.z - P - 165) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; if (TSUJI) { tsOv(g, Math.round(-g.position.z / P)); TS.moves++; TS.lastMoveAt = L.frameN || 0; } }   // 後ろを向いた画のために、通り過ぎた区間を 165m 残してから先へ送る
+    if (TRN) { if (TRN.wantReset) { TRN.wantReset = false; if (TSUJI) { /* ?tworld=1：戻り先の組を主人公の今の区間（6 割を過ぎていれば次の区間）に結び直し、そこから表を作り直す（負けの画面で止まっている間） */ const u = (Z0 - cz) / P, n = Math.floor(u) + (u % 1 > 0.6 ? 1 : 0); TS.base = n - (TRN.wantSet | 0); TS.doRebuild(n - 1, 33); TRN.reset(cz); } else { const bd = TRN.bands[TRN.wantSet | 0] || TRN.bands[0]; TRN.reset(cz + ((bd && bd.a) || 0)); } } const v = R.cfg.speed * (R.speedMul || 1) * FE.flow * (R.state.paused ? 0 : 1) * (fx.held() ? 0 : 1) * TRN.flow.k; TRN.rideZ = ride.position.z; TRN.flow.cine = !!cam.cine;   /* 寄せの画の間は段を留める（docs/160 §9。迎えの画も留めると伸びが 60m になり、見下ろしは減らなかったので入れない） */ TRN.step(cz, v, rdt); TRN.flowStep(cz, rdt, R.state.phase); L.trn = TRN;
+      if (TSUJI) { /* 帯の伸び：段の前で戦いが続く間、石段（P3 の重ね）も地形の段と同じだけ先へずらす（S6 の据え物の onAnchor と同じ考え） */ const X = TRN.stretch, cutZ = X.E > 0 && X.cut < 1e8 ? TRN.zs - X.cut : 1e9;
+        for (const g of inst) { const off = TS_ST.zTop + g.position.z <= cutZ + 0.5 ? -X.E : 0; if (g.userData.t3off !== off) { g.userData.t3off = off; for (const m of g.children) if (m.userData.ts === 't3') m.position.z = off; } } } }   // 板の高さ（地面・宙・着地）と次のコマの流れの倍
+    for (const g of inst) if (cz < Z0 + g.position.z - P - 165) { g.position.z = Math.min(...inst.map((x) => x.position.z)) - P; if (TSUJI) { tsOv(g, Math.round(-g.position.z / P)); tsSeaOn(); TS.moves++; TS.lastMoveAt = L.frameN || 0; } }   // 後ろを向いた画のために、通り過ぎた区間を 165m 残してから先へ送る
     boards.position.z = cz - 12;
     if (TRN) { boards.position.y = Math.min(0, 0.6 * ((TRN.hEnd ? TRN.hEnd() : TRN.hS(TRN.total)) - TRN.ref));   /* 下る先がある時だけ下げる（上りのステージで丘が空へ浮かない。ST7 の指摘） */ if (TRN.def.hideBoards) boards.visible = false; }   // 高低差（docs/137）：遠くの町の影絵を、残りの下りの高さに合わせて下げる（尾根では町が足の下に見える）
     if (world.follow) { const fz = Math.round((cz + 120) / world.follow) * world.follow; for (const k of ['road', 'gnd']) if (world.meshes[k]) world.meshes[k].position.z = fz; }
@@ -837,6 +872,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
       if (TRN && TRN.light) TRN.light(ENV, rdt);   // 高低差のステージ：人物も山の影に入る（docs/137 §3.4）
       post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= 1 + 0.12 * e;
+      if (TSUJI && L.tsLook) L.tsLook(cz);   // ?tworld=1（docs/160 §10）：区間の部品で光・後処理・空を寄せる
     }
     U.uTime.value = R.time.real;
     G('present', () => present.update(rdt));

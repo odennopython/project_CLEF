@@ -275,7 +275,7 @@
   let homeN = null;   // TR（docs/156 §3）：読み直さずにホームへ戻った時、ホームが指す行き先（保存の「次」）。景はこのページのまま。始める時にこのページと違えば、そこへ移る
   const curN = () => (homeN != null ? homeN : !Q.has('stage') && !Q.has('ring') && runN() != null ? runN() : pageN() === 'dojo' ? 1 : pageN());   // 素のホームの URL（読み直し・殻）でも、途中で出た挑戦のステージを指す
   const cpName = (c) => (c >= 10 ? 'ボス戦から' : (c + 1) + ' 戦目から');   // 区切り（stages.js の restart＝[0, 5, 10]。組の番号）の呼び名
-  const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${n}`);
+  const stageName = (n) => (n === 'ring' ? 'エンドレス' : `ステージ ${posOf(n)}`);   // 「ステージ ◯」は遊ぶ順の位置（stages.js の S.pos。章の札・クリアの画面と同じ決まり。QA Q20 の小、docs/156 §15）
   function home(cb) {
     startCb = cb; const n = curN(), sc = SCENE[n] || SCENE[1], S = SG();
     const L = layer('home', 'kz-home'); L.appendChild($('div', 'scrim')); L.appendChild(logoClone());
@@ -365,7 +365,7 @@
       b.style.setProperty('--c0', c[0]); b.style.setProperty('--c1', c[1]); b.style.setProperty('--c2', c[2]);
       b.innerHTML = `<div class="sky"></div><img class="im" alt="" src="assets/map/s${k}.webp" decoding="async"><div class="haze"></div>` + (k === 'ring' ? '<svg class="halo" viewBox="0 0 390 120" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="195" cy="70" rx="120" ry="22"/></svg>' : '')
         + (lk ? '' : `<div class="nm"><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${cl && st && st.bestSec ? `<small>最速 <b class="num">${mmss(st.bestSec)}</b></small>` : k === 'ring' && UI4 && S && S.ringReach && S.ringReach() ? `<small>最高 <b class="num">${S.ringReach()}</b> 戦目</small>` : k === 'ring' && !UI4 && S && S.ringBest() ? `<small>最高 <b class="num">${S.ringBest()}</b> 層</small>` : ''}</div>`);
-      if (!lk) { b.setAttribute('role', 'button'); b.setAttribute('aria-label', k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + SCENE[k].t); press(b, () => pick(k), { snd: 'ui_move' }); }
+      if (!lk) { b.setAttribute('role', 'button'); b.setAttribute('aria-label', k === 'ring' ? 'エンドレス' : 'ステージ ' + posOf(k) + ' ' + SCENE[k].t); press(b, () => pick(k), { snd: 'ui_move' }); }
       roll.appendChild(b); bands[k] = b; });
     roll.style.background = 'linear-gradient(180deg,' + keys.map((k) => (SKY[k] || SKY[1])[1]).join(',') + ')';   // 帯の後ろの一続きの空（上の夜明け前 → 下の昼）
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'road'); roll.appendChild(svg);
@@ -401,7 +401,7 @@
           if (CPON() && reach.length > 1 && reach.includes(i)) { const t = $('button', 'cp' + (selCp === i ? ' on' : '')); t.type = 'button'; t.style.left = x + 'px'; t.style.top = y + 'px'; t.setAttribute('aria-label', cpName(i)); press(t, () => { selCp = i; drawInfo(); draw(); }, { snd: 'ui_move' }); nodesEl.appendChild(t); } }
         if (k === curN() && !cl) { const i = Math.max(0, m - 1), y = y0 + (y1 - y0) * (i / 10); me.style.left = xAt(y) + 'px'; me.style.top = y + 'px'; me.hidden = false; } }); };
     const drawInfo = () => { const k = sel; const reach = k === 'ring' ? [0] : reachedCps(k), cl = k !== 'ring' && S && S.cleared(k); if (selCp === null) selCp = cl ? 0 : reach[reach.length - 1] || 0;
-      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + k}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && CPON() && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
+      info.innerHTML = `<span class="n">${k === 'ring' ? '' : 'ステージ ' + posOf(k)}</span><span class="t">${k === 'ring' ? 'エンドレス' : SCENE[k].t}</span>${k !== 'ring' && CPON() && reach.length > 1 ? `<span class="from"><b class="num">${selCp + 1}</b> 戦目から</span>` : ''}`; };
     const center = (k, smooth) => { const b = bands[k]; if (!b) return; const y = b.offsetTop + b.offsetHeight / 2 - (sc.clientHeight - 150) / 2; sc.scrollTo({ top: Math.max(0, y), behavior: smooth && !REDUCE ? 'smooth' : 'auto' }); };
     const pick = (k, first) => { if (!first && k === sel) return; sel = k; selCp = null; Object.keys(bands).forEach((x) => bands[x].classList.toggle('on', String(x) === String(k))); drawInfo();
       // 開く時の寄り：帯の高さが変わる間（0.42 秒）、道を描き直して追う
@@ -442,7 +442,7 @@
       const info = k === 'ring' ? `<span class="st">${S && S.ringBest() ? `${UI3 ? '最高' : '到達'} <b class="num">${S.ringBest()}</b> 層` : UI3 ? '' : '5 戦ごとに 1 層進みます'}</span>`
         : ticksHtml(k, cpsShown(k), cl) + `<span class="st">${cl ? 'クリア' + (st && st.bestSec ? `　最速 <b class="num">${mmss(st.bestSec)}</b>` : '') : m > 1 ? `<b class="num">${m}</b> / 11 戦目` : ''}</span>`;
       r.innerHTML = `<span class="node"></span><span class="tx"><span class="nm"><span class="n num">${k === 'ring' ? '' : k}</span><span class="t">${sc.t}</span><span class="tm">${sc.tm}</span></span><span class="inf">${info}</span></span>`;
-      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + k + ' ' + sc.t) + (cl ? '（クリア）' : ''));
+      r.setAttribute('aria-label', (k === 'ring' ? 'エンドレス' : 'ステージ ' + posOf(k) + ' ' + sc.t) + (cl ? '（クリア）' : ''));
       press(r, () => pick(k), { snd: 'ui_move' });
       list.appendChild(r); rows[k] = r;
     });
