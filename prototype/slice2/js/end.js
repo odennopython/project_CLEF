@@ -48,7 +48,9 @@
   const KEY = 'kazekiri.tsuji.v1';
   const rec = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; } return o && o.v === 1 ? o : { v: 1, best: 0, tries: 0, seen: {}, combos: {} }; })();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) { /* 保存できなくても遊べる */ } };
-  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], tsuji: 0, types: [] };
+  const run = { seed: (+Q.get('es') >>> 0) || ((Date.now() % 1000000) + 1), boons: [], gone: [], tsuji: 0, types: [] };
+  // 授けは 4 つまで（統括 2026-12-13、docs/150 §18.11）。5 つ目を取る時は 1 つ手放す。手放した授けは、その走りでは二度と出ない（run.gone）
+  const MAXB = +(Q.get('endmax') || 4);
   const BOONS0 = Q.get('endb') === 'all' ? BOONS.map((b) => b.id) : (Q.get('eb') || '').split(',').filter((k) => BY[k]);
   run.boons = BOONS0.slice();
   const has = (id) => run.boons.includes(id);
@@ -249,6 +251,12 @@
   // ───────────────────────── 画面の部品 ─────────────────────────
   const css2 = `
   .kz-end .row3{display:flex;gap:8px;justify-content:center}
+  .kz-end .slots{display:flex;gap:6px;justify-content:center;margin-top:2px}.kz-end .slots .sl{width:40px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.45)}.kz-end .slots .sl.em{border-style:dashed;opacity:.5}.kz-end .slots canvas{border-radius:7px}
+  .kz-drop .nw{display:flex;justify-content:center}.kz-drop .bc.new{max-width:132px;border-color:rgba(255,211,106,.9);box-shadow:0 0 18px rgba(255,211,106,.35);transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
+  .kz-drop .bc.new.down{transform:translateY(150px) scale(.8)!important;opacity:.2}
+  .kz-drop .ar{display:flex;justify-content:center;opacity:.8}
+  .kz-drop .row4{display:flex;gap:6px;justify-content:center}.kz-drop .row4 .bc{max-width:86px;padding:6px 3px 8px}.kz-drop .row4 .bc b{font-size:13px;white-space:nowrap;letter-spacing:.02em}
+  .kz-drop .row4 .bc.out{transform:translateY(80px)!important;opacity:0!important;transition:transform .45s ease-in,opacity .45s}
   .kz-end .bc{flex:1;max-width:118px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px 10px;border-radius:14px;background:rgba(250,246,238,.08);border:1px solid rgba(255,255,255,.22);transform:translateY(14px);opacity:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .5s,background .25s,border-color .25s;position:relative}
   .kz-end.in .bc{transform:none;opacity:1}.kz-end .bc.vow{border-color:rgba(255,138,112,.75)}.kz-end .bc.sel{background:rgba(255,255,255,.2);border-color:#fff}
   .kz-end .bc canvas{border-radius:10px;background:rgba(10,14,28,.55)}.kz-end .bc b{font-size:17px;font-weight:600;letter-spacing:.08em}
@@ -272,7 +280,7 @@
   const style2 = () => { style(); if (document.getElementById('kz-end-css2')) return; const s = document.createElement('style'); s.id = 'kz-end-css2'; s.textContent = css2; document.head.appendChild(s); };
 
   // 授けの 3 枚：1 枚は必ず誓い。持っている札は出さない。まだ出していない合わせ技に掛かる札は縁を光らせる（発見の引き）
-  function offer(k) { const r = rng(21 + k), pool = BOONS.filter((b) => !has(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
+  function offer(k) { const r = rng(21 + k), pool = BOONS.filter((b) => !has(b.id) && !run.gone.includes(b.id)), vows = pool.filter((b) => b.vow), rest = pool.filter((b) => !b.vow), out = [];
     if (vows.length) out.push(pick(r, vows)); while (out.length < 3 && rest.length) { const b = pick(r, rest); rest.splice(rest.indexOf(b), 1); out.push(b); }
     return out.sort(() => r() - 0.5); }
   const comboFor = (id) => { const ab = swAb(); return Object.keys(COMBOS).find((c) => COMBOS[c].boon === id && COMBOS[c].ab === ab) || null; };
@@ -288,6 +296,22 @@
   function showName() { style2(); const L = $('div', 'kz-tsuji-name', `<b>${nameHtml()}</b>`); document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in'))); setTimeout(() => { L.classList.remove('in'); setTimeout(() => L.remove(), 700); }, 1800); return L; }
   R.end.showName = showName;
   // 辻の札：辻の数・足された嵐の型（幟と鈴と、型の見本の動き。初めての型だけ名前 1 語）・授けの 3 枚（大きな絵と名前 1 語。説明は長押し）
+  // 手放す画（統括 2026-12-13 の条件：文字だけの画面にしない。持っている 4 つの絵と新しい 1 つの絵を並べ、触れて入れ替える）
+  //   上に新しい 1 つ（金の縁）、下に持っている 4 つ。下の 1 つに触れると、それが下へ落ちて消え、新しい 1 つがその枠へ降りる。「やめる」＝新しいのを取らない
+  function showDrop(k, nb, done) {
+    style2(); const L = $('div', 'kz-end kz-drop'), tip = $('div', 'tip'); let fin = false;
+    const top = $('div', 'nw'); const nc = $('div', 'bc new'); nc.appendChild(pict(DRAW[nb.id], 96, 96)); nc.appendChild($('b', '', nb.name)); if (nb.vow) { nc.classList.add('vow'); nc.appendChild($('i', 'vw')); }
+    press(nc, () => {}, () => nb.line, tip); top.appendChild(nc); L.appendChild(top);
+    L.appendChild($('div', 'ar', '<svg viewBox="0 0 40 28" width="40" height="28"><path d="M20 26 L4 6 M20 26 L36 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'));   // 新しいのが下の枠へ入る向き
+    const row = $('div', 'row4');
+    run.boons.forEach((id, i) => { const B = BY[id], c = $('div', 'bc' + (B.vow ? ' vow' : '')); c.appendChild(pict(DRAW[id], 72, 96, i * 0.4)); c.appendChild($('b', '', B.name)); if (B.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.06 * i) + 's';
+      press(c, () => { if (fin) return; fin = true; sfx('ui_ok'); c.classList.add('out'); nc.classList.add('down'); setTimeout(() => { L.remove(); R.end.ui = null; done(nb.id, id); }, 520); }, () => B.line, tip); row.appendChild(c); });
+    L.appendChild(row);
+    const sk = $('button', 'skip', 'やめる'); tap(sk, () => { if (fin) return; fin = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk); L.appendChild(tip);
+    document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
+    R.end.ui = { kind: 'drop', k, held: run.boons.slice(), add: nb.id, pick: (i) => { const c = row.querySelectorAll('.bc')[i]; if (c) { c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
+    const ad = Q.get('enddrop'); if (ad != null) setTimeout(() => R.end.ui && R.end.ui.kind === 'drop' && R.end.ui.pick(+ad | 0), +(Q.get('endpickms') || 1400));   // 確かめ用：手放す枠を自動で（0＝一番古い）
+  }
   function showTsuji(k, done) {
     style2(); const L = $('div', 'kz-end'); const ty = TYPE_AT[k], first = ty && !rec.seen[ty], tip = $('div', 'tip');
     const nm = nameHtml();   // エンドの名（オーナー 2026-12-13）。初めて出る時だけ「つむじ」のふりがな
@@ -299,8 +323,9 @@
     const cards = offer(k), row3 = $('div', 'row3'); let chosen = false;
     cards.forEach((b, i) => { const cb = comboFor(b.id), c = $('div', 'bc' + (b.vow ? ' vow' : '')); if (cb && !rec.combos[cb]) c.style.boxShadow = '0 0 0 2px rgba(255,211,106,.85), 0 0 18px rgba(255,211,106,.45)';
       c.appendChild(pict(DRAW[b.id], 96, 96, i * 0.4)); c.appendChild($('b', '', b.name)); if (b.vow) c.appendChild($('i', 'vw')); c.style.transitionDelay = (0.08 * i) + 's';
-      press(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; done(b.id); }, 380); }, () => b.line + (cb ? `　（${COMBOS[cb].name}）` : ''), tip); row3.appendChild(c); });
+      press(c, () => { if (chosen) return; chosen = true; c.classList.add('sel'); sfx('ui_ok'); setTimeout(() => { L.remove(); R.end.ui = null; if (run.boons.length >= MAXB) showDrop(k, b, done); else done(b.id); }, 380); }, () => b.line + (cb ? `　（${COMBOS[cb].name}）` : ''), tip); row3.appendChild(c); });
     L.appendChild(row3);
+    { const sl = $('div', 'slots'); for (let i = 0; i < MAXB; i++) { const id = run.boons[i], d = $('div', 'sl' + (id ? '' : ' em')); if (id) d.appendChild(pict(DRAW[id], 34, 96, i * 0.3)); sl.appendChild(d); } L.appendChild(sl); }   // 持てる 4 つの枠（埋まっていれば、取ると 1 つ手放す）
     const sk = $('button', 'skip', '取らない'); tap(sk, () => { if (chosen) return; chosen = true; sfx('ui_back'); L.remove(); R.end.ui = null; done(null); }); L.appendChild(sk); L.appendChild(tip);
     document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
     R.end.ui = { kind: 'tsuji', k, cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.bc')[i]; if (c) { c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); },
@@ -359,12 +384,12 @@
   const setTsuji = (k) => { run.tsuji = k; run.types = typesUpTo(k); hud(); };
   if (R.bus) {
     const setOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.set : n; }, lastOf = (n) => { const F = R.combat && R.combat.FIGHTS, f = F && F[n]; return f ? f.lastOfSet : true; };
-    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
+    R.bus.on('duel:start', (d) => { if (!d) return; { const k = Math.floor(setOf(d.n | 0) / PER); if (k !== run.tsuji) setTsuji(k); }   /* ?duel=N で途中から入った時も、その区切りの型を乗せて見せる */ if (d.restart || d.retry || d.n === 0) { if (d.n === 0 || d.restart) { run.boons = BOONS0.slice(); run.gone = []; remod(); setTsuji(Math.floor(setOf(d.n | 0) / PER)); } if (R.end.loseEl) { R.end.loseEl.remove(); R.end.loseEl = null; } REW.buf = []; REW.marks = []; } });
     R.bus.on('duel:clear', (d) => { if (WORLD && d) applyFight((d.n | 0) + 1); });   // 部品の世界：次の戦いの型を、その時いる区間の部品で書く
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
       if (WORLD) { if (tsujiApi()) { const W = worldHead(k); planSeg(k + 2, W.head, W.len); callWorld(k + 2, W.head, W.rb, W.len); applyFight(n + 1); } else { planSeg(k); applySeg(k, fightsSet); } }   // 世界：並びは 2 区切り先を書く（見えている枠の外。型は seed で前もって引いてあるので先の区切りの型も分かる）   // 並びを書いた後に、次の戦いの型を引き直す   // 部品の世界：次の区切りの並び・組の型・地形の表（止めている間だけ）
-      setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
+      setTimeout(() => showTsuji(k, (id, drop) => { if (drop) { run.boons = run.boons.filter((x) => x !== drop); run.gone.push(drop); } if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
     R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
   const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); if (R.bus) { const once = (d) => { if (R.end.nameDone || !d || (d.n | 0) !== 0) return; R.end.nameDone = true; showName(); }; R.bus.on('duel:start', once); } if (WORLD) { let n = 0; const tryW = () => { const T = tsujiApi(); if (!T) { if (++n <= 40) setTimeout(tryW, 250); return; } PLAN.parts = []; for (let k = 0; k < 3; k++) planSeg(k); T.manual = true; try { T.plan(0, PLAN.parts.slice(0, PER * 3)); T.rebuild(0, 15); } catch (e) { console.error('[tsuji] 世界の口', e); } (R.endWorld.calls = R.endWorld.calls || []).push({ k: 0, head: 0, n: 15 }); }; /* 起動：区間 0〜14（3 区切り）を決める（区間 0・1 は口が書かない＝始まりの P1） */ tryW(); } };   // 世界の口は main.js の後に出来る（出来るまで 10 秒待つ）
