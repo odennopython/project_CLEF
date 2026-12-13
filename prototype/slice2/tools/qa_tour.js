@@ -6,7 +6,8 @@ const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs');
 const OUT = path.join(__dirname, '..', 'shots/qa/tour'); fs.mkdirSync(OUT, { recursive: true });
 const MAXG = 60 * +(process.env.MIN || 14);
 (async () => { const b = await Q.launch(), out = { stages: [], gacha: [], resume: [], loses: [] };
-  const r = await Q.openQA(b, 'q=low&seed=7&ready=all', { init: Q.seed(Q.PROG({ cleared: {}, st: {}, skills: {} }), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
+  const FROM = process.env.FROM, CL = Object.fromEntries((process.env.CLEARED || '').split(',').filter(Boolean).map((k) => [k, 1]));   // FROM＝そのステージの札から（CLEARED＝済んだステージ）
+  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=7&ready=all` : 'q=low&seed=7&ready=all', { init: Q.seed(Q.PROG({ cleared: CL, st: {}, skills: {} }), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
   const shellWait = async () => { if (!p.shellPage) return; for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); };
   const kind = async () => (await Q.uiProbe(p)).kind;
   // 章の札が出るまで待ってから触れる（殻の入れ替えの間に触れると、ホームの絵に当たる）。遊びが始まった（sim がある・phase が duel/intro）ら返す
@@ -46,7 +47,7 @@ const MAXG = 60 * +(process.env.MIN || 14);
         await Q.tick(p, 30, true); o.post = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode, P: +S.p.P.toFixed(1), B: +S.e.B.toFixed(1), stage: window.RIDE.stages.n } : null; }); await Q.shot(p, OUT, `s${st.stage}_resumed`);
         await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, 'human'); }); out.resume.push(o); console.log('resume', JSON.stringify(o)); lastMove = g; continue; }
       if (u.phase === 'over' || u.kind === 'lose') { st.deaths++; const lo = { stage: st.stage, g }; await p.evaluate(() => window.RIDE.combat.bot(false));
-        let v = null; for (let i = 0; i < 60; i++) { await Q.tick(p, 15, i % 4 === 3); await Q.wait(p, 200); v = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /もう一度/.test(x.textContent)); if (!b) return null; let op = 1; for (let e = b; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; const q = b.getBoundingClientRect(); return q.height > 0 && op > 0.95 ? { x: q.left + q.width / 2, y: q.top + q.height / 2, t: i } : null; }); if (v) break; }
+        let v = null; for (let i = 0; i < 60; i++) { await Q.tick(p, 15, i % 4 === 3); await Q.wait(p, 200); v = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /もう一度/.test(x.textContent)); if (!b) return null; let op = 1; for (let e = b; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; const q = b.getBoundingClientRect(); return q.height > 0 && op > 0.95 ? { x: q.left + q.width / 2, y: q.top + q.height / 2 } : null; }); if (v) { v.t = i; break; } }
         lo.shot = path.basename(await Q.shot(p, OUT, `s${st.stage}_lose${st.deaths}`)); lo.ui = await Q.uiProbe(p); lo.btnAfter = v ? v.t : null; if (!v) { st.stuck = { g, why: 'もう一度が出ない' }; out.loses.push(lo); break; }
         const l0 = await Q.loads(r); await Q.tap(r, v.x, v.y); await Q.wait(p, 2500); await shellWait(); lo.loads = (await Q.loads(r)) - l0; lo.after = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode } : null; }); out.loses.push(lo); console.log('lose', JSON.stringify(lo).slice(0, 400));
         await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, 'human'); }); lastMove = g; continue; }
@@ -61,4 +62,4 @@ const MAXG = 60 * +(process.env.MIN || 14);
     else { await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 2500); } }
   out.errs = r.errs.slice(0, 10); out.loads = await Q.loads(r); out.save = await Q.saveSnap(p).then((x) => ({ tama: x.tama, lv: x.lv, cleared: x.prog && x.prog.cleared })).catch(() => null);
   console.log('end', JSON.stringify({ stages: out.stages.map((s) => [s.stage, s.clear, s.gameSec, s.deaths, s.camN, !!s.stuck]), errs: out.errs, loads: out.loads, save: out.save }));
-  fs.writeFileSync(path.join(OUT, 'tour.json'), JSON.stringify(out, null, 1)); await b.close(); })();
+  fs.writeFileSync(path.join(OUT, 'tour' + (FROM ? '_from' + FROM : '') + '.json'), JSON.stringify(out, null, 1)); await b.close(); })();
