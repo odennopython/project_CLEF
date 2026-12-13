@@ -38,6 +38,11 @@ function makeOcc() {
   // 線分 a→b（模擬の座標）が当たりを通るか。b の手前 skip m（人物の立つ所）は見ない。返り値：最初に当たった割合（0〜1）、当たらなければ 2
   O.seg = (ax, ay, az, bx, by, bz, tau = 0, skip = 0.45) => { if (!O.ok) return 2; const L = Math.hypot(bx - ax, by - ay, bz - az); if (!isFinite(L)) return 2; const n = Math.min(400, Math.max(2, Math.ceil(L / 0.22))),   /* CM（docs/149・docs/154 Q1）：刻みは 400 まで（88m。使う線は 20m 未満＝前と同じ刻み）。長さが有限でなければ当たらないと返す＝発散したカメラで 1 億回まわって固まらない */ uEnd = Math.max(0, 1 - skip / Math.max(L, 1e-3));
     for (let i = 1; i <= n; i++) { const u = i / n * uEnd; if (O.at(ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u, tau)) return u; } return 2; };
+  // 速い版（docs/127 §8.20）：O.at を中へ書き下す。式と順は同じ（bx − ax と rz − v×tau を先に 1 度作るだけ。(rz − v×tau) − z は前と同じ左からの順）＝返す値はビット単位で同じ。確かめが済むまで ?occ=1 の時だけ
+  O.segOld = O.seg;
+  if (typeof location !== 'undefined' && /[?&]occ=1\b/.test(location.search) && !/[?&]perf=0\b/.test(location.search)) O.seg = (ax, ay, az, bx, by, bz, tau = 0, skip = 0.45) => { if (!O.ok) return 2; const L = Math.hypot(bx - ax, by - ay, bz - az); if (!isFinite(L)) return 2; const n = Math.min(400, Math.max(2, Math.ceil(L / 0.22))), uEnd = Math.max(0, 1 - skip / Math.max(L, 1e-3));
+    const dx = bx - ax, dy = by - ay, dz = bz - az, X0 = O.X0, CS = O.CS, NX = O.NX, P = O.P, Z0 = O.Z0, lo = O.lo, hi = O.hi, c = O.rz - O.v * tau, pad = 0.12;
+    for (let i = 1; i <= n; i++) { const u = i / n * uEnd, x = ax + dx * u, y = ay + dy * u, z = az + dz * u; const ix = Math.floor((x - X0) / CS); if (ix < 0 || ix >= NX) continue; let w = (Z0 - (c - z)) % P; if (w < 0) w += P; const k = Math.floor(w / CS) * NX + ix; if (y >= lo[k] - pad && y <= hi[k] + pad) return u; } return 2; };
   return O;
 }
 
