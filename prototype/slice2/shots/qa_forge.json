@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 510＋10戻る装備するもう1回",
+   "text": "名刀初入手威力 565＋65戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連64威力 ＋29鉄拵侍刀重ね 1無銘侍刀重ね 1乱刃侍刀初入手鴉羽名刀初入手鉄拵侍刀重ね 2雪折名刀初入手鴉羽名刀重ね 1黒鞘侍刀初入手朱鞘侍刀初入手篝宝刀初入手戻るもう1回",
+   "text": "10連55威力 ＋26木枯侍刀初入手木枯侍刀重ね 1野分侍刀初入手木枯侍刀重ね 2木枯侍刀重ね 3無銘侍刀重ね 1鉄拵侍刀初入手黒鞘侍刀初入手木枯侍刀重ね 4國崩し国宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 7,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "kogarashi",
+  "dup": "shuzaya",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "oboro",
-   "tier": 2,
-   "name": "朧",
+   "id": "kunikuzushi",
+   "tier": 3,
+   "name": "國崩し",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "oboro",
-  "heroSw": "oboro",
+  "eq": "kunikuzushi",
+  "heroSw": "kunikuzushi",
   "mods": {
-   "id": "oboro",
-   "tier": 2,
-   "pow": 1.33,
-   "win": 1.1,
-   "par": 1,
+   "id": "kunikuzushi",
+   "tier": 3,
+   "pow": 1.627,
+   "win": 1,
+   "par": 1.2,
    "dmg": 1,
    "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "win",
-   "v": 0.1,
-   "life": 0
+   "ab": "par",
+   "v": 0.2,
+   "life": 1
   },
   "phase": "duel",
-  "mode": "retreat",
-  "calls": 112,
-  "tris": 94141,
+  "mode": "falling",
+  "calls": 109,
+  "tris": 101963,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +160,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "shuzaya:0"
+   "mumei:0"
   ],
-  "showSec": 7.109,
+  "showSec": 8.185,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +180,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 804＋304戻る装備する",
+  "resText": "国宝刀初入手威力 810＋305戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "uminari"
+    "yashamaru"
    ],
    "btnShown": false,
    "noPick": true
@@ -310,7 +310,7 @@
  {
   "k": "ten_marks",
   "g": {
-   "tEnd": 10.81,
+   "tEnd": 10.61,
    "ups": 6,
    "osame": true
   },

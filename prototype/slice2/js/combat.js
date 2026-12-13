@@ -1042,7 +1042,7 @@ function makeSim(o) {
     if (S.mode === 'attack' && S.action && !S.action.resolved) { const vr = -(P.vx * f.x + P.vz * f.z), vt = Math.abs(-P.vx * f.z + P.vz * f.x); if (vr > 2) S.habit.back += dt * 1.5; if (vt > 2.5) S.habit.strafe += dt * 1.5; }
     if (S.pa && S.pa.kind === 'back' && S.gt - S.pa.t0 < H) S.habit.back += 0.5;
     // 回復（旧作：自分 1.7 秒後から 6/s、相手 2.1 秒後から 9/s。離れていると相手は早く息を継ぐ）
-    if (S.gt - P.lastHit > C.regenDelay) P.P = Math.max(0, P.P - C.regenRate * dt * (FT[S.ei] && FT[S.ei].boss && Q && Q.get('brg') !== null && Q.get('brg') !== undefined && Q.get('brg') !== '' ? +Q.get('brg') : 1));   // ?brg=＝ボス戦の命の戻りの倍（測りの口、docs/121 C-19）
+    if (S.gt - P.lastHit > C.regenDelay && !(SG && SG.end)) P.P = Math.max(0, P.P - C.regenRate * dt * (FT[S.ei] && FT[S.ei].boss && Q && Q.get('brg') !== null && Q.get('brg') !== undefined && Q.get('brg') !== '' ? +Q.get('brg') : 1));   // ?brg=＝ボス戦の命の戻りの倍（測りの口、docs/121 C-19）
     if (S.mode !== 'broken' && S.mode !== 'falling' && S.gt > (S.jHold || 0) && S.gt - En.lastPressure > (f.d > C.farR ? C.farRecover : 2.1)) En.B = Math.max(0, En.B - 9 * (S.E.regen || 1) * (S.E.mobK || 1) * dt);
     // カメラの向き（操作の基準）。回り込みの速さに上限
     { const want = (S.mode === 'arrive' && !(En.path && En.path.kind === 'step') && En.z - P.z < 2.5) || (o.seamless && S.mode === 'victory' && !(S.G && S.G.next >= 0)) ? 0 : Math.atan2(f.x, f.z), dy = wrap(want - S.camYaw);   /* 登場の間、相手が後ろ・脇に居る時は流れの先（前）を向いたまま（追い抜かれる時にカメラが後ろへ回らない） */ const stepv = clamp(dy * (1 - Math.exp(-C.camK * H)), -C.camYawMax * DEG * H, C.camYawMax * DEG * H);
@@ -1312,7 +1312,7 @@ function makeSim(o) {
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
     // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
     const carry = won && S.G && FT[S.ei].foe > 0 && S.G.next >= 0 ? S.G.mem[S.G.cur = S.G.next] : null; if (S.G) S.G.next = -1; if (!carry) S.G = null;   // 囲み：一人斬った後は、決めた待ち手が番になる
-    S.E = FT[S.ei].E; p1E(); S.phase = 1; S.mix = null; S.bref = 0; S.brun = 0; S.brefE = null; if (!(won && FT[S.ei].foe > 0)) P.P = 0; En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
+    S.E = FT[S.ei].E; p1E(); S.phase = 1; S.mix = null; S.bref = 0; S.brun = 0; S.brefE = null; if (!(won && FT[S.ei].foe > 0) && !(SG && SG.end && won && !(FT[S.ei].firstOfSet && FT[S.ei].set % 5 === 0))) P.P = 0;   /* 辻風（js/end.js）：体力が戻るのは辻（5 組ごと）だけ。区切りの中は減ったまま続く */ En.B = 0; P.vx = P.vz = 0; P.tw = En.tw = null; En.path = null;
     S.duoLook = null; if (won && S.duoCarry && FT[S.ei].foe > 0) { S.E = S.duoCarry.E; En.B = S.duoCarry.B; S.duoLook = S.duoCarry.look; } S.duoCarry = null;   // 交互の 2 人：残った方が 2 人目として続ける（体幹も持ち越す）
     if (carry) { S.E = carry.E; En.B = carry.B; S.duoLook = carry.look; if (o.seamless) startStep(carry); else { En.x = carry.x; En.z = carry.z; En.yaw = carry.yaw; } }
     else if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）

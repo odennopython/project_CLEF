@@ -12,14 +12,15 @@ const B = 'stage=1&tsuji=1&autostart&bot=human&seed=7&q=high&es=42';
   const tick = (p, n, draw) => p.evaluate(([n, draw]) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, draw && i === n - 1); }, [n, draw]);
   const st = (p) => p.evaluate(() => { const R = window.RIDE, S = R.combat.sim(), L = window.__slice; return { ei: S ? S.ei : -1, mode: S && S.mode, phase: R.state.phase, ui: R.end.ui ? R.end.ui.kind : '', tsuji: R.end.run.tsuji, types: R.end.run.types, boons: R.end.run.boons, calls: (L.info || {}).calls | 0, tris: (L.info || {}).tris | 0 }; });
   const grab = async (p, key, n, between) => { const fl = []; for (let i = 0; i < n; i++) { if (between) await between(i); const f = path.join(OUT, `_${key}_${String(i).padStart(3, '0')}.jpg`); await p.screenshot({ path: f, type: 'jpeg', quality: 78 }); fl.push(f); } return fl; };
-  if (ONLY.includes('types')) { const TY = ['wind', 'beat', 'dark', 'mob'], NM = { wind: '風の帯', beat: '拍', dark: '停電', mob: '待ち手' };
-    for (let i = 0; i < 4; i++) { const { p, errs } = await open(b, 390, 844, 1, `${B}&god=1&tsujitypes=${TY.join(',')}&duel=${(i + 1) * 5 + 2}`);
+  if (ONLY.includes('types')) { const TY = ['wind', 'beat', 'mob', 'yomi'], NM = {};
+    for (let i = 0; i < 4; i++) { const { p, errs } = await open(b, 390, 844, 1, `${B}&god=1&tsujitypes=${TY.join(',')}`);
+      await p.evaluate((st) => { const C = window.RIDE.combat, j = C.FIGHTS.findIndex((f) => f.set === st); C.gotoDuel(Math.max(0, j)); }, (i + 1) * 5 + 1);   /* 区切り i+1 の 2 組目（組で数える） */
       await tick(p, 150, true); const fl = await grab(p, 'ty' + i, 30, () => tick(p, 6, true)); const s = await st(p); log['type_' + TY[i]] = { s, errs: errs.slice(0, 5) };
       sheet(fl, path.join(OUT, `tsuji_type${i + 1}_${TY[i]}.jpg`), 10, `type ${i + 1} ${TY[i]} (on: ${s.types.join('+')}) fight ${s.ei + 1}, 0.1s`); await p.close(); } }
   if (ONLY.includes('boons')) { const { p, errs } = await open(b, 390, 844, 1, 'stage=1&tsuji=1&es=42&q=low');
     await p.evaluate(() => { const c = document.querySelector('canvas'); for (const e of document.body.querySelectorAll('*')) if (e !== c && !e.contains(c)) e.style.visibility = 'hidden'; window.RIDE.end.showAll().style.visibility = 'visible'; });
     await p.waitForTimeout(500); const fl = await grab(p, 'bn', 16, () => p.waitForTimeout(100)); sheet(fl, path.join(OUT, 'tsuji_boons8.jpg'), 8, 'boons x8 card motion, ~0.1s real'); log.boons = { errs: errs.slice(0, 5) }; await p.close(); }
-  if (ONLY.includes('tsuji')) { const { p, errs } = await open(b, 390, 844, 1, `${B}&god=1&tsujitypes=dark,beat&duel=5`);
+  if (ONLY.includes('tsuji')) { const { p, errs } = await open(b, 390, 844, 1, `${B}&god=1&tsujitypes=yomi,beat&duel=5`);
     let s; for (let t = 0; t < 1200; t++) { await tick(p, 30, t % 4 === 0); s = await st(p); if (s.ui === 'tsuji') break; }
     await p.waitForTimeout(700); const fl = await grab(p, 'tj', 12, () => p.waitForTimeout(100)); log.tsuji = { s, cards: await p.evaluate(() => window.RIDE.end.ui.cards) };
     await p.evaluate(() => window.RIDE.end.ui.pick(0)); const fl2 = await grab(p, 'tj2', 18, async () => { await p.waitForTimeout(60); await tick(p, 6, true); }); log.tsuji.after = await st(p); log.tsuji.errs = errs.slice(0, 5);

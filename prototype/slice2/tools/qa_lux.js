@@ -31,16 +31,19 @@ const sheet = (f, fr) => fr.length && cp.execFileSync('python3', [path.join(__di
       const f = path.join(OUT, `${tag}_${String(k).padStart(3, '0')}.png`); await p.screenshot({ path: f }); fr.push(f); o.frames++;
       for (const x of s.ov) o.ov[x] = (o.ov[x] || 0) + 1; for (const x of s.outside) o.outside[x] = (o.outside[x] || 0) + 1; if (o.allAt != null && s.allVis) o.allVisAfter = (o.allVisAfter || 0) + 1;
       if (how === 'skip' && Math.abs(t - 1.0) < 0.05) { await p.evaluate(() => { const s = document.querySelector('.kz-gs .skip'); if (s) s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); o.skipAt = t; }
-      if (how === 'all' && s.allOn && o.allAt == null) { await Q.tapSel(r, '.kz-gs button.all', null, { must: false }); o.allAt = t; }
-      if (how === 'tap' && ten && t >= 2 && k % 4 === 0 && !s.btn.includes('戻る')) { const i = (o.taps = (o.taps || 0) + 1) - 1, P = [[111, 310], [153, 310], [200, 310], [245, 310], [290, 310], [42, 535], [111, 535], [173, 535], [237, 535], [306, 535]][i % 10]; await Q.tap(r, P[0], P[1], 40); }   /* 箱を 1 つずつ指で開ける（上の段 5・下の段 5） */
+      if (how === 'ghost' && [0.5, 1.0, 1.5, 2.0].some((x) => Math.abs(t - x) < 0.05)) { const g0 = await p.evaluate(() => { const a = document.querySelector('.kz-gs button.all'), C = window.RIDE.forgeOsame.cur(); if (!a) return null; const b = a.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, on: a.classList.contains('on'), op: +getComputedStyle(a).opacity, n: C && C.nOpen ? C.nOpen() : null }; });
+        if (g0 && !g0.on) { await Q.tap(r, g0.x, g0.y, 40); await Q.tap(r, g0.x, g0.y, 40); (o.ghost = o.ghost || []).push({ t, op: g0.op, nBefore: g0.n }); } }
+      if (how === 'ghost' && o.ghost && o.ghostAfter == null && s.allOn) o.ghostAfter = await p.evaluate(() => { const C = window.RIDE.forgeOsame.cur(); return C && C.nOpen ? C.nOpen() : null; });   // 見えるまでに開いた箱の数（0 なら見えない間の触れは効かない）
+      if ((how === 'all' || how === 'ghost') && s.allOn && o.allAt == null && (how === 'all' || o.ghostAfter != null)) { await Q.tapSel(r, '.kz-gs button.all', null, { must: false }); o.allAt = t; }
+      if (how === 'tap' && ten && t >= 2 && k % 2 === 0 && !s.btn.includes('戻る')) { const i = (o.taps = (o.taps || 0) + 1) - 1, G = []; for (let y = 250; y <= 800; y += 50) for (let x = 30; x <= 370; x += 40) G.push([x, y]); const P = G[i % G.length];   /* 箱の並びは版で変わるので、箱の所を格子で順に触れる（外れた触れは何も起きない） */ await Q.tap(r, P[0], P[1], 40); }   /* 箱を 1 つずつ指で開ける（上の段 5・下の段 5） */
       if (s.btn.includes('戻る') && resAt == null) { resAt = t; o.resBtns = s.btn; }
       if (resAt != null && t - resAt >= 1.5) { backAt = t; break; } }
     o.resAt = resAt; const s1 = await Q.saveSnap(p); o.tamaSpent = s0.tama - s1.tama;
     for (let i = 0; i < fr.length; i += 60) sheet(path.join(OUT, `strip_${tag}_${i / 60}.jpg`), fr.slice(i, i + 60));
     await Q.tapSel(r, '.kz-gs button', '戻る', { must: false }); await Q.wait(p, 1200); o.backOk = !(await p.evaluate(() => !!document.querySelector('.kz-gs')));
     console.log(JSON.stringify(o)); out.runs.push(o); };
-  const RUNS = (process.env.RUNS || 'one1,one2,one3,ten1,ten2,ten3').split(',');
+  const RUNS = (process.env.RUNS || 'one1,one2,one3,ten1,ten2,ten3,ten4').split(',');
   for (const [tag, how] of [['one1', 'auto'], ['one2', 'auto'], ['one3', 'skip']]) if (RUNS.includes(tag)) await run(tag, false, how);
-  for (const [tag, how] of [['ten1', 'all'], ['ten2', 'tap'], ['ten3', 'skip']]) if (RUNS.includes(tag)) await run(tag, true, how);
+  for (const [tag, how] of [['ten1', 'all'], ['ten2', 'tap'], ['ten3', 'skip'], ['ten4', 'ghost']]) if (RUNS.includes(tag)) await run(tag, true, how);
   out.errs = r.errs.slice(0, 5); console.log('errs', JSON.stringify(out.errs));
   fs.writeFileSync(path.join(OUT, 'lux_' + (process.env.RUNS || 'all').replace(/,/g, '') + '.json'), JSON.stringify(out, null, 1)); await b.close(); })();

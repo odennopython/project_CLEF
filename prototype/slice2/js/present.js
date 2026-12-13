@@ -74,6 +74,9 @@ export function makePresent(o) {
   R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) GL.t0 = S.rt; });
   R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
   // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
+  const FIGHTM = /^(stalk|approach|attack|staggered|retreat|open|broken)$/;   // 戦いの間（構えの捻れの留めを掛ける型）
+  const TAUCAP = (R.query && R.query.has('taucap') ? +R.query.get('taucap') : 40) * Math.PI / 180;   // 試し（CM、docs/155 §11.5）：戦いの間、構えの体の捻れ（板の進む向きへ半ば、囲みで −110° まで）を ±この角（°）に留める。既定 40°（統括 2026-12-13：剣士が構えで相手から胸を 54〜84° 外すのは姿としても誤り）。?taucap=0 で前
+  const MAWF = R.query && R.query.has('mawfix') ? +R.query.get('mawfix') : 0.35, MAWS = R.query && R.query.has('mawsg') ? +R.query.get('mawsg') : 1, _mA = V(), _mB = V(), MAWSL = !(R.query && R.query.get('mawslow') === '0');   // 回り斬りの振り抜け（MAWSL：スローの間は当たりの 0.08 秒前から）：胸と相手のずれを 1 コマに何割返すか（0 で前）・向き
   const DL = { on: false, M: null }, DLOFF = R.query && R.query.get('s6look') === '0', DLEAD = R.query && R.query.has('droplead') ? +R.query.get('droplead') : 1.2;   // 入り：縁の 1.2 秒手前（統括 2026-12-12：遊ぶ画は深くせず、見下ろす画を早める。第二形の待つ間＝入力の要らない間。?droplead=0.7 で前）
   if (R.bus) R.bus.on('terrain:land', () => { if (DL.on) { DL.on = false; if (cam.dropEnd) cam.dropEnd(); } });
   function dropTick(S, e) { const M = S && S.M; if (!M || M.type !== 'drop2' || DLOFF || !TRN || !cam.dropLook) { DL.M = null; return; } if (DL.M === M) return;
@@ -95,7 +98,7 @@ export function makePresent(o) {
     let beta = Math.atan2(-gF, gN); const cur = st.by + st.tau; while (beta - cur > Math.PI / 2) beta -= Math.PI; while (beta - cur < -Math.PI / 2) beta += Math.PI;   // 板は前後どちら向きでも同じ＝今の向きに近い方
     const rdt = R.time.rdt || 1 / 60;
     st.hk += ((idle ? 1 : 0) - st.hk) * (1 - Math.exp(-rdt * (idle ? 6 : 16)));
-    const tauT = st.hk * 0.5 * beta, byT = slide != null ? slide : clamp(beta - tauT, -1.3, 1.3);
+    const tauT = (TAUCAP && who === hero && S && FIGHTM.test(S.mode || '') ? clamp(st.hk * 0.5 * beta, -TAUCAP, TAUCAP) : st.hk * 0.5 * beta), byT = slide != null ? slide : clamp(beta - tauT, -1.3, 1.3);
     st.tau += (tauT - st.tau) * (1 - Math.exp(-rdt * 9)); st.by += (byT - st.by) * (1 - Math.exp(-rdt * (slide != null ? 22 : 10)));
     const trY = TRN ? (who === hero ? TRN.body.y - TRN.ref : TRN.rel(TRN.rideZ - z)) : 0; if (TRN && who !== hero) TRN.eDh = trY - (TRN.body.y - TRN.ref);   /* dh＝相手の足元 − 主人公の足元（板。HEIGHT_LAW が読む） */   // 主人公は板の高さ（宙でも地面に貼り付かない。地面では 0）、相手は足元の地面（ST7 の指摘、統括 2026-12-10）   // 二人の高さの差（相手の足元 − 主人公の足元。docs/137 §2.6.1 の dh）
     who.root.position.set(x, (S && S.hOf ? S.hOf(x) : 0) + trY, -z);   // 高い所（弓の立つ壁の上。combat.js の S.hOf）。TRN：高低差の足元（docs/137 §2.6、主人公の板の高さに対する相対）
@@ -145,6 +148,15 @@ export function makePresent(o) {
         // 当たりは落ち際（docs/79 §6.2）：跳びは当たりの 2 コマ後に着く曲線（旧は 10 コマ後＝当たりの時刻は頂点の近く、相手の頭上）
         jy = (ju < 0.45 ? Math.sin(Math.PI / 2 * ju / 0.45) : Math.pow(Math.cos(Math.PI / 2 * (ju - 0.45) / 0.55), 1.2)) * d.jump;   // 頂点は 45% の所。当たりの時刻（91%）の高さは跳びの約 1/4（反撃で 0.3m）＝刃が相手の胸を通る
         ry = pa.recoil ? 0 : sg * (-(air ? 0 : 0.6) * easeOut(w) * (1 - smooth(sp)) + TAU * trap(sp, 0.22));   // 逆へひねり切る → 一回転。回り切るのは当たりの 2 コマ前（旧は当たりの後＝当たりの時刻に体が後ろを向いていた）
+        if ((k === 'mawari' || k === 'kaze' || k === 'counter' || k === 'dash') && !pa.recoil && MAWF) {   /* 風乗りも振り抜けで同じく胸がカメラを向いた（S1 種 7、当たりの後 0.3 秒）。返し斬りは跳びの回転を回り切った後の振り下ろし（技の 0.22〜0.32 秒）で 0.37 秒（S1 種 11）＝跳びの技は回り切った所（r1）から入れる */ const slow = (R.time.scale || 1) < 0.7 && MAWSL, a0 = air ? r1 : d.hitAt - (slow ? 0.08 : 0.01), a = smooth(clamp((t - a0) / (slow || air ? 0.02 : 0.05), 0, 1)) * (1 - smooth(clamp((t - (d.dur - 0.12)) / 0.12, 0, 1)));   // 回り斬りの振り抜け（CM、docs/155 §11、統括 2026-12-13）
+          //   回り切った後も技の形（k_spin）の振り抜けで肩がひねられたまま、胸が相手から 100〜140° 外れて 0.16 秒（スローで実時間はさらに長く）残った＝胸がカメラを向いた。ひねりの量と向きは回ごとに違う（素で 14〜140°）ので、
+          //   弾きのスロー（時間の速さ 0.7 未満）が回転の終わりに重なると、回る途中でカメラを向いた形が実時間で 0.2 秒残ったので、スローの間は当たりの 0.08 秒前から入れる（?mawslow=0 で外す）。
+          //   この間だけ、前のコマの胸（両肩の向き）と相手の向きのずれを体の向きへ返していく（1 コマにずれの MAWF 倍。当たりの 0.01 秒前から 0.05 秒で入れ、技の終わりの 0.12 秒で抜く）。?mawfix=0 で前
+          if (H.mawPa !== pa) { H.mawPa = pa; H.mawC = 0; }
+          const ee = getEnemy(), ch = hero.vrm && hero.vrm.humanoid; if (a > 0 && ee && ee.root && ch) { const bn = (n) => ch.getRawBoneNode(n), ls = bn('leftShoulder') || bn('leftUpperArm'), rs = bn('rightShoulder') || bn('rightUpperArm');
+            if (ls && rs) { ls.getWorldPosition(_mA); rs.getWorldPosition(_mB); const rx = _mB.x - _mA.x, rz = _mB.z - _mA.z, fx = -rz, fz = rx;   /* 胸＝上 × (右肩−左肩) の水平 */ hero.root.getWorldPosition(_mA); ee.root.getWorldPosition(_mB); const tx = _mB.x - _mA.x, tz = _mB.z - _mA.z;
+              const dl = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz); H.mawC = clamp(H.mawC + MAWS * MAWF * dl * a, -2.4, 2.4); } }
+          ry += H.mawC * a; }
         if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
         else if (k === 'dash' || k === 'kaze') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
       }
@@ -253,7 +265,7 @@ export function makePresent(o) {
       case 'issen': { const f = S.dirPE(); cam.issen(S); FE.quiet(1); hero.rimT = 0.7; e.rimT = 1.2; fx.streak(local(P.x, 0.03, P.z), V(f.x * 4, 0.5, -f.z * 4), COL.warm0 || COL.warm, 8, 1.2, 0.3);
         PR.kill = { final: !!ev.final, e, t: -1, f: { x: f.x, z: f.z }, x: E.x, z: E.z, st: 0 };
         if (ev.final && cam.cine && cam.cine.shots[1]) { const sh = cam.cine.shots[cam.cine.shots.length - 1], fk = { x: f.x, z: f.z }, dest = { x: E.x + f.x * 2.3, z: E.z + f.z * 2.3 }, E0 = { x: E.x, z: E.z }; let c = { r: 0, sg: 1, dh: 0, dk: 1 };
-          if (cam.pick) { const bodyAt = (tau) => kcBody(E0, fk, tau), b = cam.pick(cam.cands({ hs: [0, 0.5, 1.0], ds: [1, 0.82, 0.66] }), (cc, tau) => { const q = bodyAt(tau); return kcFrame(cc, fk, dest.x, dest.z, q.x, q.z, tau < 0.3 ? 0.9 : 0.35, dest.x, dest.z); },
+          if (cam.pick) { const bodyAt = (tau) => kcBody(E0, fk, tau), b = cam.pick(cam.cands({ hs: [0, 0.5, 1.0], ds: [1, 0.82, 0.66], rot: cam.killRot2 }),   /* 向きは cam.js の残心の画と同じ（振り返った主人公の背の向こうに倒れた相手。docs/155 §11。?killrot=old で前） */ (cc, tau) => { const q = bodyAt(tau); return kcFrame(cc, fk, dest.x, dest.z, q.x, q.z, tau < 0.3 ? 0.9 : 0.35, dest.x, dest.z); },
             (tau) => { const q = bodyAt(tau); return [{ x: dest.x, z: dest.z, w: 1.2 }, { x: q.x, z: q.z, w: 0.8, h: tau < 0.3 ? 1.5 : 0.6 }]; }, [0.1, 0.8, 1.5]); if (b) c = b.c; PR.stat.kcPick = cam.stat.kc; }
           sh.dur = KCAM.dur; sh.fov = KCAM.fov; sh.track = killShot(e, fk, dest, c); sh.track(0, 0, sh);
           if (R.skFlow && R.skFlow.quickKill && R.skFlow.quickKill(S)) sh.dur = 0.3; }   // 体験の層（sk_flow.js の tempo、docs/121 C-2）：組の途中のとどめは落車の画を 0.3 秒で切る（長い画は組の終わりだけ）
