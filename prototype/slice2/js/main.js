@@ -407,10 +407,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const kindAt = (n) => ROUNDS[n].key;   // 人物の置き場の名（型は名の末尾の数字を除いた物）
   // 次の相手は、勝負がついた後（duel:clear＝引いて空を見る間）に作り始める＝暗転を短く。作るだけで描かない（hidden＝絵を GPU へ送らない）。前の相手は暗転の中で捨てる
   const building = {}, ready = {}; L.building = building;   // 作っている途中の相手（撮影の道具 tools/feel_rec.js が、作り終わるまでコマを進めずに待つため）
-  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = (async () => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
+  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = R.pend((async () => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
-    e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })().finally(() => { delete building[kind]; }));
+    e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })(), 'build').finally(() => { delete building[kind]; }));
   // 囲み（docs/100 §2）：同じセットの相手は同時に居る。setKeys＝そのセットの人物の置き場の名（囲みでなければ 1 人）、liveKeys＝今の囲みで生きている人（捨てない）
   const setKeys = (n) => { const rd = ROUNDS[n]; if (!rd) return []; if (!rd.mob) return [rd.key]; const out = []; let i0 = n; while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--; for (let i = i0; i < ROUNDS.length && ROUNDS[i].set === rd.set; i++) out.push(ROUNDS[i].key); return out; };
   const liveKeys = () => { const S = R.combat.sim(); return S && S.G ? S.G.mem.filter((w) => w.alive).map((w) => ROUNDS[w.ei].key) : []; };

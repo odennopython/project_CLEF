@@ -7,6 +7,7 @@ const SHELL = process.env.KZ_SHELL === '1';
 const OUT = process.env.QA_OUT || path.join(Q.SLICE2, 'shots', 'qa', 'regress_' + (SHELL ? 'shell' : 'plain') + '.json');
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const ALL = Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, skills: { mawari: 1, kazenori: 1, kuzushi: 1, iaigiri: 1 } });
+const F2_MAX = { S1: 12, S4: 6, S7: 9 };   // F2 の上限（main b96ce39c の数。下の F2_hero_in_frame）
 const COMBAT = /^(stalk|approach|attack|staggered|retreat|broken|open)$/, PLAYM = /^(stalk|approach|attack|staggered|retreat|open)$/;   // PLAYM：とどめの寄せ（broken〜）を除いた遊びの間
 const med = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
 const pct = (a, f) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(3) : null; };
@@ -110,9 +111,10 @@ const CHECKS = {
   //   線：カメラの動きの、前のコマからの変わり ≤ 1.0m／コマ（主人公から見ても道から見ても）、カメラの向きの回り ≤ 12°／コマ（今の上限は 1 秒に 145〜200°＝1 コマ 2.4〜3.3°）。?off=norev で前（S7 で落ちる）
   J1_cam_jump: async (b) => { const v = {}; let pass = true;
     for (const [n, t0, t1] of (process.env.QA_J1_ST ? process.env.QA_J1_ST.split(',').map((x) => x.split(':').map(Number)) : [[7, 40, 150], [1, 0, 60]])) {   /* QA_J1_ST=7:40:150,1:0:60,4:0:60 */ const r = await Q.openQA(b, `stage=${n}&autostart&seed=7&q=low&ready=all&god=1${process.env.QA_J1_Q ? '&' + process.env.QA_J1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
-      await p.evaluate(() => { window.__j1 = { n: 0, maxM: 0, maxA: 0, worst: null, prev: null, ev: [] }; });
-      for (let g = 0; g < t1 * 10; g++) { await p.evaluate(([on, fin]) => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, J = window.__j1;
-          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!on) { J.prev = null; continue; }
+      await p.evaluate((tr) => { window.__j1 = { n: 0, maxM: 0, maxA: 0, worst: null, prev: null, ev: [], tr: tr ? [] : null }; }, !!process.env.QA_J1_TRACE);
+      for (let g = 0; g < t1 * 10; g++) { await p.evaluate(async ([on, fin]) => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, J = window.__j1;
+          if (J.tr) { const S = L.R.combat.sim(); J.tr.push([+L.R.time.real.toFixed(3), S ? S.ei : -1, S ? S.mode : '', S && S.p ? +S.p.x.toFixed(6) : null, S && S.e ? +S.e.x.toFixed(6) : null, L.R.state.phase, L.R.pending, J.hc || 0, J.hw || 0]); }   // QA_J1_TRACE：0.1 秒ごとの sim（docs/156 §18）
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (window.__qaSettle) await window.__qaSettle(); if (J.tr) { const f = new Float32Array(1), u = new Uint32Array(f.buffer), fh = (h, v) => { f[0] = v; return Math.imul(h ^ u[0], 16777619) >>> 0; }; let h = J.hc || 2166136261; for (const v of cam.matrixWorld.elements) h = fh(h, v); J.hc = h; let w = J.hw || 2166136261; const S2 = L.R.combat.sim(); if (S2) for (const v of [S2.p.x, S2.p.z, S2.e.x, S2.e.z, S2.gt || 0]) w = fh(w, v); J.hw = w; }   /* 跡：カメラの行列と模擬の毎コマの指紋（積み上げ） */ if (!on) { J.prev = null; continue; }
             const hp = L.hero.root.getWorldPosition(new T()), cp = fin && C.outP ? C.outP.clone() : cam.position.clone(), d = fin && C.outD ? C.outD.clone() : cam.getWorldDirection(new T()), shk = !!(L.clash && L.clash.act && L.clash.act.length) || !!(L.heavy && (L.heavy.low || L.heavy.bc)),   /* sk_heavy のボスの見上げ（low）・ボスのとどめの画（bc）もカメラを差し替える演出の層＝数えない */ cur = { hp, cp, d, cine: !!C.cine, cuts: C.stat.cuts, cn: S ? S.camCutN : 0, mode: S ? S.mode : '', shk, v: null }, q = J.prev; J.prev = cur;
             cur.lp = cp.clone().sub(hp); cur.lr = cp.clone().sub(L.ride.position); if (q) { cur.v = cur.lp.clone().sub(q.lp); cur.vr = cur.lr.clone().sub(q.lr); }   // 主人公から見た動きと道（乗り物）から見た動きの両方を持つ
             if (!q || q.cine || cur.cine || q.cuts !== cur.cuts || q.cn !== cur.cn || cur.mode === 'title' || cur.shk || q.shk) { cur.v = null; continue; }   // 除くコマの動き（切りの跳びを含む）は次のコマの比べに使わない
@@ -121,7 +123,7 @@ const CHECKS = {
             const sn = { rl: C.stat.rateLimN || 0, tk: C.stat.trKeep || 0, sw: C.stat.swingCut || 0, fa: C.stat.faceN || 0, ar: C.stat.arriveN || 0 }, ps = J.ps || sn; J.ps = sn;
             if ((m > 1.0 || a > 12) && J.ev.length < 12) J.ev.push({ t: +L.R.time.real.toFixed(2), mode: cur.mode, m: +m.toFixed(2), a: +a.toFixed(1), gl: C.gl ? (C.gl.orbit ? 'orbit' : 'gl') : '', glt: C.gl ? +C.gl.t.toFixed(3) : null, arr: !!C.arr, cuts: cur.cuts, drop: !!(C.cine && C.cine.drop), face: !!C.faceOn, eb: !!C.eBehind, ebK: +(C.ebK || 0).toFixed(2), fz: +(C.fz || 0).toFixed(2), sideW: +(C.sideW || 0).toFixed(2), d: Object.fromEntries(Object.keys(sn).map((k) => [k, sn[k] - ps[k]])), pa: S && S.pa ? S.pa.kind : '', G: !!(S && S.G), sc: +(L.R.time.scale || 1).toFixed(2) });
             if (m > J.maxM || a > J.maxA) { J.maxM = Math.max(J.maxM, m); J.maxA = Math.max(J.maxA, a); J.worst = { t: +L.R.time.real.toFixed(2), mode: cur.mode, m: +m.toFixed(2), a: +a.toFixed(1) }; } } }, [g >= t0 * 10, !!process.env.QA_J1_OWN]); }
-      const o = await p.evaluate(() => { const J = window.__j1; return { n: J.n, maxM: +J.maxM.toFixed(2), maxA: +J.maxA.toFixed(1), worst: J.worst, ev: J.ev }; }); const ok = o.maxM <= 1.0 && o.maxA <= 12; if (!ok) pass = false; v['S' + n] = Object.assign(o, { ok }); await p.context().close(); }
+      const o = await p.evaluate(() => { const J = window.__j1; return { n: J.n, maxM: +J.maxM.toFixed(2), maxA: +J.maxA.toFixed(1), worst: J.worst, ev: J.ev, tr: J.tr, stuck: (window.__qa && window.__qa.stuck) || 0, seam: J.tr ? (window.__slice.SEAM.log || []).map((x) => ({ role: x.role, sph: x.sph, tex: x.tex, shown: x.shown, n: x.n, at: x.at, waited: x.waited })) : null }; }); if (o.tr) { fs.writeFileSync(`${process.env.QA_J1_TRACE}_S${n}.json`, JSON.stringify(o.tr)); fs.writeFileSync(`${process.env.QA_J1_TRACE}_S${n}_seam.json`, JSON.stringify(o.seam)); o.trN = o.tr.length; } delete o.tr; delete o.seam; const ok = o.maxM <= 1.0 && o.maxA <= 12; if (!ok) pass = false; v['S' + n] = Object.assign(o, { ok }); await p.context().close(); }
     return { pass, v, need: '遊びの中（寄せ・数えた切り・当たりの揺れの外）で、カメラの動きの 1 コマの急な変わり ≤ 1.0m・向きの回り ≤ 12°' }; },
   E1_cam_edge: async (b) => { const v = {}; let pass = true;
     for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&autostart&bot=human&seed=5&q=low&fresh&ready=all`, {}); const p = r.p; await Q.wait(p, 600);
@@ -183,6 +185,21 @@ const CHECKS = {
       const pct = +(pcts.reduce((a, x) => a + x, 0) / pcts.length).toFixed(2), sMax = Math.max(0, ...spins.map((x) => x.longest)), sOver = spins.filter((x) => x.longest > 0.1501).length, ok = pct <= 1 && sOver === 0; if (!ok) pass = false;
       v['S' + n] = { frames: tot, front, pct, pctSeeds: pcts.map((x) => +x.toFixed(2)), spins: spins.length, spinOver: sOver, spinMax: +sMax.toFixed(3), ok, overs: spins.filter((x) => x.longest > 0.1501).slice(0, 10), fronts: fronts.slice(0, 20) }; }
     return { pass, v, need: 'F1：回転の技の間を除いた普通の戦いの画で主人公がカメラ側を向くコマ ≤ 1%（種 7・11・23 の平均）。F1s：回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）' }; },
+  // F2 CM（統括 2026-12-13、docs/155 §16）：主人公が画の外のコマ。F1 は体の向きしか見ないので、向きを回して主人公を画の外へ出す手（docs/155 §15 の肩越しの回り直し）を見逃した。
+  //   F1 と同じ開き方（S1・S4・S7 × 種 7・11・23、60 秒、bot human）で、0.1 秒ごとに、戦いの型の間（寄せ・とどめの画 C.cine の外。回り込みの振り C.gl の間は数える）、主人公の腰と頭の両方が画の外（錐台の外）のコマを数える。
+  //   門：各ステージで 3 つの種の合計が上限以下（上限は main 00a28420 の前の数。QA_F2_MAX=S1:5,S4:6,S7:9 で替えられる）。増えたら FAIL
+  F2_hero_in_frame: async (b) => { const v = {}; let pass = true; const MAX = Object.assign({ S1: F2_MAX.S1, S4: F2_MAX.S4, S7: F2_MAX.S7 }, Object.fromEntries((process.env.QA_F2_MAX || '').split(',').filter(Boolean).map((x) => { const [k, n] = x.split(':'); return [k, +n]; })));
+    for (const n of (process.env.QA_F2_STAGES || '1,4,7').split(',')) { let tot = 0, off = 0; const at = [], seeds = [];
+      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+        await p.evaluate(() => { window.__f2 = { tot: 0, off: 0, at: [] }; });
+        for (let i = 0; i < 600; i++) await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, o = window.__f2;
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!S || k < 5 || !HB) continue;
+            if (C.cine || !/^(stalk|approach|attack|staggered|retreat|open|broken)$/.test(S.mode)) continue; cam.updateMatrixWorld(true);
+            const q = ['hips', 'head'].map((x) => HB.getRawBoneNode(x)).filter(Boolean).map((x) => x.getWorldPosition(new T()).project(cam)); if (!q.length) continue; o.tot++;
+            if (!q.some((w) => w.z < 1 && Math.abs(w.x) <= 1 && Math.abs(w.y) <= 1)) { o.off++; if (o.at.length < 20) o.at.push({ t: +L.R.time.real.toFixed(1), m: S.mode, gl: C.gl ? (C.gl.eb ? 'eb' : C.gl.orbit ? 'orb' : 'g') : '', G: !!S.G }); } } });
+        const o = await p.evaluate(() => window.__f2); tot += o.tot; off += o.off; seeds.push(o.off); at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
+      const k = 'S' + n, ok = off <= (MAX[k] ?? 0); if (!ok) pass = false; v[k] = { frames: tot, off, max: MAX[k], seeds, ok, at: at.slice(0, 20) }; }
+    return { pass, v, need: 'F2：戦いの画（寄せ・とどめの画の外、回り込みの振りは含む）で主人公の腰と頭の両方が画の外のコマ数が、S1・S4・S7 の各 3 種の合計で上限（main の数）以下' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）

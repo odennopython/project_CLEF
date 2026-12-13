@@ -245,17 +245,21 @@ function fallKit(C, parent, board, rr, s, own) {
       const out = _v.set(h.sg, 0, 0).applyQuaternion(h.m.quaternion); h.v.set(out.x * 1.6 + (vel ? vel.x : 0) + (Math.random() - 0.5) * 0.8, 2.6 + Math.random() * 1.2, out.z * 1.6 + (vel ? vel.z : 0)); h.w.set(h.sg * (5 + Math.random() * 4), 3 * h.sg, (Math.random() - 0.5) * 9); }
     board.visible = false; return halves.map((h) => h.m.position); };
   C.fallTick = (dt, drift) => { looseTick(dt, drift);   // drift：路面に落ちた物が流れの後ろへ置いていかれる速さ（乗り物の座標の +z、m/秒）
-    if (halves) for (const h of halves) { if (!h.on) continue; h.v.y -= 12 * dt; h.m.position.addScaledVector(h.v, dt); const fl = 0.035 * s;
+    if (halves) for (const h of halves) { if (!h.on) continue; h.v.y -= 12 * dt; h.m.position.addScaledVector(h.v, dt); const fl = 0.035 * s + floorY(h.m.position.z);
       if (h.m.position.y < fl) { h.m.position.y = fl; if (h.v.y < -0.6) { h.v.y = -h.v.y * 0.38; h.w.multiplyScalar(0.6); h.hit = true; } else h.v.y = 0; h.v.x *= 0.9; h.v.z += ((drift || 0) - h.v.z) * Math.min(1, dt * 3.5); }
       h.m.rotation.x += h.w.x * dt; h.m.rotation.y += h.w.y * dt; h.m.rotation.z += h.w.z * dt; if (h.m.position.z > 60) { h.on = false; h.m.visible = false; } }
     if (own && own.uFlash && X.glow > 0) own.uFlash.value.setRGB(1.3 * X.glow, 0.95 * X.glow, 0.55 * X.glow); };
   C.applyFall = (mv, pc) => { if (X.tq) { mv.quaternion.copy(X.tq); _pv.set(0, pc, 0); mv.position.copy(X.toff).add(_pv).sub(_v.copy(_pv).applyQuaternion(X.tq)); } const k = 1 - X.shrink; if (X.shrink > 0 || mv.scale.x !== 1) { mv.scale.setScalar(Math.max(0.001, k)); if (X.shrink > 0) mv.position.y += pc * X.shrink * 0.6; } };
   // 板を体から外す（主人公が斬られて投げ出される時。割らない）：板の写しを乗り物の座標へ置き、車輪で転がって離れていく。vel＝乗り物の座標の速さ
   let loose = null;
+  C.looseG = () => (loose && loose.on ? loose.g : null);   // 検査の道具が外れた板を読む口
   C.looseBoard = (vel) => { if (C.broken || (loose && loose.on)) return; if (!loose) { const g = board.clone(true); g.traverse((x) => { x.frustumCulled = false; }); parent.add(g); loose = { g, v: new THREE.Vector3(), on: false, w: 0 }; }
     board.updateMatrixWorld(true); pInv.copy(parent.matrixWorld).invert(); loose.g.matrix.multiplyMatrices(pInv, board.matrixWorld); loose.g.matrix.decompose(loose.g.position, loose.g.quaternion, loose.g.scale);
     loose.v.copy(vel); loose.w = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * 2); loose.on = true; loose.g.visible = true; board.visible = false; return loose.g; };
-  const looseTick = (dt, drift) => { if (!loose || !loose.on) return; const g = loose.g; loose.v.y -= 12 * dt; g.position.addScaledVector(loose.v, dt); const onG = g.position.y <= 0; if (onG) { g.position.y = 0; loose.v.y = loose.v.y < -0.8 ? -loose.v.y * 0.3 : 0; g.quaternion.slerp(_q.setFromAxisAngle(_s.set(0, 1, 0), 2 * Math.atan2(g.quaternion.y, g.quaternion.w)), Math.min(1, dt * 14)); }   // 着いたら車輪で立つ（傾きを戻す）
+  // 外れた板・割れた板の床：路面の高さ（高低差のあるステージ＝S6・S7・飆。倒れた体と同じく地形の TRN.rel を見る。地形の無い S1〜S5 は 0＝前のまま。docs/160 §13）
+  const FLOOR_OFF = (() => { try { const q = window.RIDE && window.RIDE.query; return !!(q && q.get('boardfloor') === '0'); } catch (e) { return false; } })();   // ?boardfloor=0：前の形（床は 0。比べる用）
+  const floorY = (z) => { const T = window.RIDE && window.RIDE.terrain; if (FLOOR_OFF || !T || !T.on || !T.rel || T.rideZ == null) return 0; const v = T.rel(T.rideZ + z); return isFinite(v) ? v : 0; };
+  const looseTick = (dt, drift) => { if (!loose || !loose.on) return; const g = loose.g; loose.v.y -= 12 * dt; g.position.addScaledVector(loose.v, dt); const gy = floorY(g.position.z), onG = g.position.y <= gy; if (onG) { g.position.y = gy; loose.v.y = loose.v.y < -0.8 ? -loose.v.y * 0.3 : 0; g.quaternion.slerp(_q.setFromAxisAngle(_s.set(0, 1, 0), 2 * Math.atan2(g.quaternion.y, g.quaternion.w)), Math.min(1, dt * 14)); }   // 着いたら車輪で立つ（傾きを戻す）
     g.rotateOnWorldAxis(_s.set(0, 1, 0), loose.w * dt); loose.w *= Math.exp(-dt * 1.2); loose.v.x *= Math.exp(-dt * 0.5);
     if (drift > 0) { if (onG) loose.v.z += (drift - loose.v.z) * Math.min(1, dt * 0.7); if (g.position.z > 80) { loose.on = false; g.visible = false; } }   // 倒された相手の板（docs/78 §25）：転がる抵抗で路面に対して減速し、流れの後ろへ置いていかれる
     else loose.v.z *= Math.exp(-dt * 0.5); };
@@ -443,7 +447,7 @@ function attachLook(C, ctx) {
     else if (props) { props.reset(); props.head.visible = false; props.hy.visible = false; built = ''; }
     if (ty) { if (!kumi || kumi.key !== ty.key) { if (kumi) kumi.dispose(); kumi = C.kumi = buildKumi(C, ctx, ty); kVis(); } if (C._formOff) C.kumiForm(1); } else if (kumi) { kumi.dispose(); kumi = C.kumi = null; }
     C.kumiKey = ty ? ty.key : null;
-    return pr;
+    { const RR = window.RIDE; return RR && RR.pend ? RR.pend(pr, 'look') : pr; }   // 見た目の絵（Worker）の描き直しを数える（docs/156 §18）
   };
   C.prelook = (lk, kumi) => Promise.resolve(C.setLook(lk || 'plain', kumi ? { slice: true, kumi } : { slice: true })).catch(() => {});   // kumi：その戦いの型の鍵（duel:start と同じ。docs/127 §8.11）
   C.wear = (lk, key) => { C.setLook(lk || 'plain', key ? { kumi: key } : undefined); C.mrole = lk && LOOK_MOTION[lk] || null; };   // 囲みの待ち手（present.js）：duel:start を通らずに見た目と動きの役を付ける

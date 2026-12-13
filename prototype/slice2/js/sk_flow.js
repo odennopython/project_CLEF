@@ -16,7 +16,7 @@
 (() => {
   const R = window.RIDE; if (!R || !R.bus) return;
   const Q = R.query, B = R.bus, LKEY = 'kazekiri.sk.flow';
-  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', ring: 'エンドレスにも切れ目の詰めと曲の引きを掛ける', bossphase: 'ボスの形態の切り替わりの一拍', bossmix: 'ボスの第二形で型 2 つを交互に（読み直しで効く）', katateach: 'S2 の 4 組目で回り斬りの教えをもう一度（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustwhiff: '擦れ違い：避けると相手の構えが崩れる（読み直しで効く）' };
+  const NAMES = { bossin: 'ボスの入り', afterglow: '勝った後の静けさ', valley: '谷で曲が遠のく', flowcut: '次のステージへ溶かす', tempo: '組の途中の切れ目を詰める（構えの間は読み直しで効く）', ring: '環にも切れ目の詰めと曲の引きを掛ける', bossphase: 'ボスの形態の切り替わりの一拍', bossmix: 'ボスの第二形で型 2 つを交互に（読み直しで効く）', katateach: 'S2 の 4 組目で回り斬りの教えをもう一度（読み直しで効く）', siegepace: '守りの区間を受けるたびに詰める（読み直しで効く）', joustwhiff: '擦れ違い：避けると相手の構えが崩れる（読み直しで効く）' };
   const urlOff = new Set(String((Q && Q.get('sk')) || '').split(/[,\s]+/).filter(Boolean));
   let saved = {}; try { const o = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (o && typeof o === 'object') saved = o; } catch (e) { /* 読めなくても既定で動く */ }
   const on = (n) => !(urlOff.has(n) || urlOff.has('flow') || saved[n] === 0);

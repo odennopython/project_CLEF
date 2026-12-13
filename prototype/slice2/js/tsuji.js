@@ -44,7 +44,7 @@ export function tsujiTerrain(P, n0 = 0, count = 37) {
   const segs = [], zs = TS.z0 - n0 * P; let s = 0;
   const flat = (len, k) => { if (len > 0.01) segs.push(k != null && k >= 0 ? { k: 'flat', len, fight: k } : { k: 'flat', len }); };
   for (let n = Math.max(0, n0); n < n0 + count && n < TS.seq.length; n++) { const k = n - TS.bandBase, a = (n - n0) * P;
-    if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - s, k); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }
+    if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - 1.5 - s, k); flat(1.5, null); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }   // 帯の終わり（伸ばしの継ぎ目）は段の頭の 1.5m 手前：表は 1m 刻みで混ぜて読むので、段の頭ちょうどだと継ぎ目の後ろが段の下りを少し読み、上りに見えて流れが 0.6 を割った（docs/160 §12）
     flat(a + P - s, TS.seq[n] === 2 ? null : k); s = a + P; }
   segs.push({ k: 'flat', len: 400 });
   return { segs, fightSec: 24, camLook: null, step: 1.0, zs };   // step：標本の刻み 1m（0.5m では 7km の表が高さの絵の上限を越えた）

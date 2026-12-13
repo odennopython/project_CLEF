@@ -404,8 +404,9 @@ function makeSim(o) {
   const SW0 = { pow: 1, par: 1, win: 1, dmg: 1, lab: {} }, SWm0 = () => (R.swords && R.swords.mods && R.swords.mods()) || SW0;
   // エンド（js/end.js、docs/150 §8）の授け。エンドの外では null＝前と同じ。刀の威力はエンドの中では powCap（×1.3）で頭打ち（docs/150 §4.4）
   const ENm = () => (R.end && R.end.on ? R.end.mods() : null), SWm = () => { const m = SWm0(), e = ENm(); return e && m.pow > e.powCap ? Object.assign({}, m, { pow: e.powCap }) : m; };
-  const endPar = (pf) => { const e = ENm(); if (!e) return 1; let k = e.ichi ? 2 : 1; if (e.chain || e.hakuhyo) { S.endChain = pf ? (S.endChain || 0) + 1 : 0; if (pf && e.chain) k *= 1 + 0.25 * Math.min(4, S.endChain - 1); if (e.hakuhyo && S.endChain >= 3 && !S.endShield) { S.endShield = true; R.end.combo('hakuhyo'); } } return k; };   // 薄氷（刀の合わせ技）：一拍 3 連で、次の 1 太刀だけ一太刀の誓いが効かない   // 連なり：一拍が続くほど（2 回目 1.25 倍 … 5 回目から 2 倍）。一太刀の誓い：弾きの崩し 2 倍
-  const endGap = () => { const e = ENm(); if (!e) return 1; let k = 1; if (e.mugaeshi) k *= 1.4; if (e.kaze) k *= 0.8 + 0.12 * ((R.state && R.state.tier) | 0); if (e.oikaze && ((R.state && R.state.tier) | 0) >= 4 && (S.wGap || 1) < 1) { k /= S.wGap; R.end.combo('oikaze'); } return k; };   // 追い風（刀の合わせ技）：段 4 の間は向かい風で差が縮まない   // 無返し：差 1.4 倍。風纏い：勢いの段 0〜4 で 0.8〜1.28 倍   // 刀（swords.js、docs/119）：威力・弾きの窓・弾きの崩し・傷・太刀の種類ごとの崩し
+  const ELv = (id, B) => { const e = ENm(), l = (e && e.lv && e.lv[id]) || 1; return 0.5 * B * (1 - Math.pow(0.6, l - 1)) / 0.4; };   // 0.5：段の伸びを半分に（統括 2026-12-13、docs/150 §18.14 の案 a。human の中央値 7 → 合わせ）   // 授けの段（docs/150 §18.12・§18.14）：段 2 で +B/2、段が上がるほど伸びは 0.6 倍ずつ（上限 +1.25B）
+  const endPar = (pf) => { const e = ENm(); if (!e) return 1; let k = e.ichi ? 2 + ELv('ichi', 0.4) : 1; if (e.chain || e.hakuhyo) { S.endChain = pf ? (S.endChain || 0) + 1 : 0; if (pf && e.chain) k *= 1 + (0.25 + ELv('chain', 0.1)) * Math.min(4, S.endChain - 1); if (e.hakuhyo && S.endChain >= 3 && !S.endShield) { S.endShield = true; R.end.combo('hakuhyo'); } } return k; };   // 薄氷（刀の合わせ技）：一拍 3 連で、次の 1 太刀だけ一太刀の誓いが効かない   // 連なり：一拍が続くほど（2 回目 1.25 倍 … 5 回目から 2 倍）。一太刀の誓い：弾きの崩し 2 倍
+  const endGap = () => { const e = ENm(); if (!e) return 1; let k = 1; if (e.mugaeshi) k *= 1.4 + ELv('mugaeshi', 0.15); if (e.kaze) k *= 0.8 + (0.12 + ELv('kaze', 0.03)) * ((R.state && R.state.tier) | 0); if (e.oikaze && ((R.state && R.state.tier) | 0) >= 4 && (S.wGap || 1) < 1) { k /= S.wGap; R.end.combo('oikaze'); } return k; };   // 追い風（刀の合わせ技）：段 4 の間は向かい風で差が縮まない   // 無返し：差 1.4 倍。風纏い：勢いの段 0〜4 で 0.8〜1.28 倍   // 刀（swords.js、docs/119）：威力・弾きの窓・弾きの崩し・傷・太刀の種類ごとの崩し
   const wardK = () => (S.E.ward || 1) * (S.E.mobK || 1);   // 囲み（docs/01 2026-12-07 の 5）：人数 N のセットでは一人の崩しに要る量を一対一の MOB.hp/N 倍に（削れる量を N/MOB.hp 倍）。ward の判定（<0.7）は S.E.ward だけで見る（B-25。wardK で見ると人数の倍で 0.7 を超えた）
   // 高さの理（stages.js の HEIGHT_LAW、docs/137 §2.6.1）：二人の足元の差 dh（相手 − 主人公）が th 以上の時だけ効く。主人公が高い＝主人公の斬りの崩しを hiBrk 倍。主人公が低い＝受ける被害を loDmg 倍・相手の斬りを受け止めた時の崩れを hiBrk 倍。
   //   予兆の長さ・窓には効かせない。高さの無いステージは dh＝0＝倍率 1（S1〜S5 は前と同じ）。?slope=0・?terrain=0 で切る。?hdh=＝dh を決め打ち（測る用）
@@ -414,7 +415,7 @@ function makeSim(o) {
   const hiB = () => (hSide() < 0 ? R.stages.HEIGHT_LAW.hiBrk : 1), eHiB = () => (hSide() > 0 ? R.stages.HEIGHT_LAW.hiBrk : 1), loD = () => (hSide() > 0 ? R.stages.HEIGHT_LAW.loDmg : 1);
   function landHit(amount, label, big, skill) {
     amount *= hiB(); amount *= S.E.brk * (skill ? (S.E.sk || 1) * (S.E.mobK || 1) : wardK()); amount *= SWm().pow * (SWm().lab[label] || 1);
-    if (S.endMik && S.gt < S.endMik && ENm() && ENm().mik) { amount *= 2.2; S.endMik = 0; }
+    if (S.endMik && S.gt < S.endMik && ENm() && ENm().mik) { amount *= 2.2 + ELv('mik', 0.4); S.endMik = 0; }
     if (ENm() && ENm().notou && S.mode === 'staggered' && !skill && label !== 'counter' && label !== 'counterMik') { amount *= SWm().lab.counter || 1; R.end.combo('notou'); }   // 納刀（刀の合わせ技）：反撃の窓が無い代わりに、差の中の太刀へ反撃の崩しが乗る   // 見切り返し：見切った直後の一太刀（崩し斬りの一撃に近い深さ）
     if (S.nagi >= NAGI.cutD) amount *= NAGI.cutK;   /* 凪の中の太刀は深い */ const ng = S.nagi >= 2 && !S.nagiUsed; if (ng) { amount += NAGI.bonus; S.nagiUsed = true; }   // 凪返しは差ごとに一度。凪そのものは解けない（2 周目）   // 凪返し（docs/93 §4.2）：深い凪の後の最初の太刀は崩し +30（構えの硬さ・技の倍率の外）
     if (label === 'debana') S.fs.debana++;
@@ -498,7 +499,7 @@ function makeSim(o) {
     emit('eblock', { step: pa.kind });
   }
   function enemyDeflect(why) {
-    if (ENm() && ENm().nidachi && S.endNi !== S.ei) { S.endNi = S.ei; if (S.pa) S.pa.blocked = true; S.lastBlock = S.gt; slow(UKE.stop, 0, 1); En.lastPressure = S.gt; emit('eblock', { step: S.pa ? S.pa.kind : '', ni: true }); return; }   // 二の太刀（エンドの授け）：1 戦に 1 度、弾かれる代わりに受け止められる（斬り返しが来ない）   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
+    if (ENm() && ENm().nidachi && (S.endNi !== S.ei || (S.endNiN || 0) < Math.min(3, (ENm().lv && ENm().lv.nidachi) || 1))) { S.endNiN = S.endNi !== S.ei ? 1 : (S.endNiN || 0) + 1; S.endNi = S.ei; if (S.pa) S.pa.blocked = true; S.lastBlock = S.gt; slow(UKE.stop, 0, 1); En.lastPressure = S.gt; emit('eblock', { step: S.pa ? S.pa.kind : '', ni: true }); return; }   // 二の太刀（エンドの授け）：1 戦に 1 度、弾かれる代わりに受け止められる（斬り返しが来ない）   // 斬りを弾かれた＝相手の弾きが成功した（旧作：110ms 止め → 520ms を 0.3 倍、青白い火花、0.45m のけぞる）。スローはこちらの弾きと同じく「弾きが成功した瞬間」なので残す（docs/01 2026-12-04）
     slow(0.14, 0.72, 0.22); S.guardUntil = S.gt + 0.26;
     const f = dirPE(); tween(P, P.x - f.x * 0.45, P.z - f.z * 0.45, 0.2); if (S.pa) { S.pa.recoil = S.gt; S.pa.deflected = true; }   // deflected：見せ方だけの印（present.js が「弾かれた」の形を出す。かわされた時は出さない）
     En.B = clamp(En.B + BRK.deflected * wardK(), 0, 100); P.P = clamp(P.P + 3 * C.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; S.deflects++; S.lastBlock = -9;
@@ -555,7 +556,7 @@ function makeSim(o) {
     S.queue = []; S.action = null; const f = dirPE(), z = zako();
     const b0 = En.B; let amount = 0;
     if (z) { En.B = 100; amount = 100 - b0; }
-    else { amount = hiB() * IAI.kzBrk * S.E.brk * (S.E.kz || 1) * SWm().pow * (SWm().lab.kuzushi || 1) * (ENm() && ENm().tame && K.held >= 1.0 ? 1.5 : 1); En.B = clamp(En.B + amount, 0, 100); }   // 居合溜め（エンドの授け）：1 秒置いた崩し斬りは 1.5 倍   // 刀の威力・能力（docs/119）は番・ボスにだけ効く（雑魚は上の行で刀に依らず一撃＝無銘でも崩れる）
+    else { amount = hiB() * IAI.kzBrk * S.E.brk * (S.E.kz || 1) * SWm().pow * (SWm().lab.kuzushi || 1) * (ENm() && ENm().tame && K.held >= 1.0 ? 1.5 + ELv('tame', 0.2) : 1); En.B = clamp(En.B + amount, 0, 100); }   // 居合溜め（エンドの授け）：1 秒置いた崩し斬りは 1.5 倍   // 刀の威力・能力（docs/119）は番・ボスにだけ効く（雑魚は上の行で刀に依らず一撃＝無銘でも崩れる）
     S.fs.totB += En.B - b0; En.lastPressure = S.gt; S.deflects = 0;
     slow(C.freeze, 0.5, 0.2);   // 一拍（0.9 秒 × 0.14）より短く：叩き落とした形が見える長さ
     tween(P, P.x + f.x * Math.max(0, Math.min(0.9, f.d - C.minGap - 0.1)), P.z + f.z * Math.max(0, Math.min(0.9, f.d - C.minGap - 0.1)), 0.16, easeOut);
