@@ -7,7 +7,7 @@ const OUT = path.join(__dirname, '..', 'shots/qa/tour'); fs.mkdirSync(OUT, { rec
 const MAXG = 60 * +(process.env.MIN || 14), LOSE_AT = +(process.env.LOSE_AT || 2), RES_AT = (process.env.RES_AT || '3,6').split(',').map(Number), ONLY = process.env.ONLY === '1', SEED = process.env.SEED || 7;
 (async () => { const b = await Q.launch(), out = { stages: [], gacha: [], resume: [], loses: [] };
   const FROM = process.env.FROM, CL = Object.fromEntries((process.env.CLEARED || '').split(',').filter(Boolean).map((k) => [k, 1]));   // FROM＝そのステージの札から（CLEARED＝済んだステージ）
-  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=${SEED}&ready=all` : `q=low&seed=${SEED}&ready=all`, { init: Q.seed(Q.PROG({ cleared: CL, st: {}, skills: {} }), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
+  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=${SEED}&ready=all` : `q=low&seed=${SEED}&ready=all`, { init: Q.seed(Q.PROG(Object.assign({ cleared: CL, st: {} }, Object.keys(CL).length ? {} : { skills: {} })), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
   const shellWait = async () => { if (!p.shellPage) return; for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); };
   const kind = async () => (await Q.uiProbe(p)).kind;
   // 章の札が出るまで待ってから触れる（殻の入れ替えの間に触れると、ホームの絵に当たる）。遊びが始まった（sim がある・phase が duel/intro）ら返す
