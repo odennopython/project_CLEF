@@ -9,7 +9,8 @@ const ALL = Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, skil
   await p.evaluate(() => { window.__st = { n: 0, prevKill: false, prevPa: null }; });
   let hit = false; for (let it = 0; it < 1800 && !hit; it++) hit = await p.evaluate(([trig, nth]) => { const L = window.__slice, C = L.cam, W = window.__st; for (let i = 0; i < 3; i++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!S) continue;
       const kill = !!(C.cine && C.cine.f0), spin = trig.startsWith('spin:') && S.pa && S.pa.kind === trig.slice(5) && S.pa !== W.prevPa; if (trig.startsWith('spin:') && S.pa) W.prevPa = S.pa;
-      if ((trig === 'kill' && kill && !W.prevKill) || spin) { W.n++; if (W.n >= nth) return true; } W.prevKill = kill; } return false; }, [trig, +nth]);
+      const gst = trig === 'G' && S.G && S.mode === 'stalk' && !W.prevG; if (trig === 'G') W.prevG = !!(S.G && S.mode === 'stalk');
+      if ((trig === 'kill' && kill && !W.prevKill) || spin || gst) { W.n++; if (W.n >= nth) return true; } W.prevKill = kill; } return false; }, [trig, +nth]);
   if (!hit) { console.log(JSON.stringify({ ok: false })); await b.close(); return; }
   const dir = fs.mkdtempSync('/tmp/strip_'), files = [];
   for (let k = 0; k < 24; k++) { if (k) await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 6; i++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, i === 5); } }); else await p.evaluate(() => window.__slice.tick(0, true));
