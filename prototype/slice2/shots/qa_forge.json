@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 515＋15戻る装備するもう1回",
+   "text": "名刀初入手威力 565＋65戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連82威力 ＋11月影名刀初入手乱刃侍刀初入手直刃侍刀初入手澪宝刀初入手木枯侍刀初入手直刃侍刀重ね 1直刃侍刀重ね 2霞宝刀初入手迦具土神器刀初入手紅葉名刀初入手戻るもう1回",
+   "text": "10連55威力 ＋26木枯侍刀初入手木枯侍刀重ね 1野分侍刀初入手木枯侍刀重ね 2木枯侍刀重ね 3無銘侍刀重ね 1鉄拵侍刀初入手黒鞘侍刀初入手木枯侍刀重ね 4國崩し国宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 10,
+   "own": 7,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "kagerou",
+  "dup": "shuzaya",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "yasakani",
-   "tier": 4,
-   "name": "迦具土",
+   "id": "kunikuzushi",
+   "tier": 3,
+   "name": "國崩し",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "yasakani",
-  "heroSw": "yasakani",
+  "eq": "kunikuzushi",
+  "heroSw": "kunikuzushi",
   "mods": {
-   "id": "yasakani",
-   "tier": 4,
-   "pow": 2,
+   "id": "kunikuzushi",
+   "tier": 3,
+   "pow": 1.627,
    "win": 1,
-   "par": 1,
+   "par": 1.2,
    "dmg": 1,
    "lab": {},
-   "heal": 10,
+   "heal": 0,
    "tama": 0,
-   "ab": "heal",
-   "v": 10,
+   "ab": "par",
+   "v": 0.2,
    "life": 1
   },
   "phase": "duel",
   "mode": "falling",
-  "calls": 114,
-  "tris": 108625,
+  "calls": 109,
+  "tris": 101963,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +160,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "yuudachi:1"
+   "mumei:0"
   ],
-  "showSec": 7.251,
+  "showSec": 8.185,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +180,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 820＋320戻る装備する",
+  "resText": "国宝刀初入手威力 810＋305戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "jinarashi"
+    "yashamaru"
    ],
    "btnShown": false,
    "noPick": true
@@ -210,8 +210,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 7,
-   "own": 7,
+   "rows": 6,
+   "own": 6,
    "unknown": 0,
    "unownedDetail": true
   },
