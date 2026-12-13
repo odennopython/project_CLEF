@@ -212,7 +212,7 @@ if (R.query && R.query.get('stage') === '6' && R.terrain && R.terrain.on && R.bu
     const lit = SS(-1.2, 1.2, sH - sEdge); ENV.sunCol.multiplyScalar(0.22 + 0.78 * lit); ENV.rimCol.multiplyScalar(0.55 + 0.45 * lit); heroRim(0.12 + 0.88 * lit); };   // heroRim：下の注。（ENV.rimCol は相手の縁。0.55 のまま）（0.55・0.3 では背の白い縁だけが残り、影の中の主人公が幽霊のように見えた。docs/151 §8）
 }
 
-// ?tsuji=0（エンド「辻風」の 0 段の試し、docs/160）：部品 P3 の重ね＝S6 の石段の据え物だけを作る。S6 の道筋（build）は通らない＝S6 の画は変わらない。
+// ?tworld=1（エンド「辻風」の 0 段の試し、docs/160）：部品 P3 の重ね＝S6 の石段の据え物だけを作る。S6 の道筋（build）は通らない＝S6 の画は変わらない。
 //   作りは build の石段（st.stairs）と同じ（踏面の奥・手前・段鼻、蹴上げ、袖壁、口の親柱）。道の半幅は S1 の広げた道に合わせる。石段の頭（zTop）に据える（Batch.anchored）
 export function tsujiStairs(Batch, { zTop, dh, run, rw = 5.5 }) {
   if (!SX) SX = makeS6Atlas();
