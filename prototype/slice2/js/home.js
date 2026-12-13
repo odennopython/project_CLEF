@@ -133,15 +133,20 @@
 .kz-devb.on{opacity:1;color:#ffd696}
 .kz-devb.on::after{content:'';position:absolute;right:5px;top:6px;width:6px;height:6px;border-radius:50%;background:#ffd696;box-shadow:0 0 6px rgba(255,214,150,.9)}
 @media (prefers-reduced-motion:reduce){.kz-devb{transition:none}}`; document.head.appendChild(st); };
+  // 入り切り（錠の長押しと設定の画面の両方がここを通る＝見た目は読み直した先で揃う）：鍵を書き、殻の上の窓の URL もホームへ戻し（読み直しても作りかけのステージを開かない）、ホームを読み直す
+  const devSet = (nv) => { try { if (nv) localStorage.setItem('kazekiri.devall', '1'); else localStorage.removeItem('kazekiri.devall'); } catch (e) { /* 覚えられない端末では変わらない */ }
+    try { const K = window.parent !== window && window.parent.KZShell; if (K) { const u = new URL(homeUrl(), location.href); window.parent.history.replaceState(null, '', 'shell.html' + u.search); } } catch (e) { /* 別の生まれ */ }
+    setTimeout(() => { try { location.replace(homeUrl()); } catch (e) { location.reload(); } }, 260); };
+  H.devSet = devSet;
   const devButton = () => { devCss(); const on = DEVALL, b = $('button', 'kz-devb' + (on ? ' on' : '')); b.type = 'button';
     b.innerHTML = (on ? IC('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/><path d="M12 15v2"/>') : IC('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/>')) + '<i class="rg"></i>';   // 開いた錠＝開発者モード（全部開く）、閉じた錠＝ふつう
     b.setAttribute('aria-label', '開発者モード：' + (on ? '入' : '切') + '（長押しで切り替え）'); b.title = b.getAttribute('aria-label');
     const HOLD = 700; let t0 = 0, raf = 0, done = false;
     const stop = () => { cancelAnimationFrame(raf); raf = 0; b.classList.remove('hold'); if (!done) b.style.setProperty('--p', 0); };
     const step = () => { if (done || !raf) return; const k = Math.min(1, (performance.now() - t0) / HOLD); b.style.setProperty('--p', k.toFixed(3)); if (k < 1) { raf = requestAnimationFrame(step); return; } finish(); };
-    const finish = () => { cancelAnimationFrame(raf); done = true; raf = 0; b.style.setProperty('--p', 1); const nv = !devKeyOn(); try { if (nv) localStorage.setItem('kazekiri.devall', '1'); else localStorage.removeItem('kazekiri.devall'); } catch (e) { /* 覚えられない端末では変わらない */ }
+    const finish = () => { cancelAnimationFrame(raf); done = true; raf = 0; b.style.setProperty('--p', 1); const nv = !devKeyOn();
       b.classList.toggle('on', nv); haptic('heavy'); sfx(nv ? 'ui_ok' : 'ui_back');
-      setTimeout(() => { try { location.replace(homeUrl()); } catch (e) { location.reload(); } }, 260); };   // 読み直してホームへ（殻の中でも iframe の中だけ読み直す）
+      devSet(nv); };   // 読み直してホームへ（殻の中でも iframe の中だけ読み直す）
     b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (done || raf) return; t0 = performance.now(); b.classList.add('hold'); raf = requestAnimationFrame(step); });
     b.addEventListener('pointerup', () => { if (done) return; if (raf && performance.now() - t0 >= HOLD) finish(); else stop(); });   // コマが重くて輪が満ちる前に離しても、0.7 秒押していれば切り替える
     for (const ev of ['pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (!done) stop(); });
@@ -535,7 +540,7 @@
     body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
       item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
-      item('プライバシーポリシー', pp), UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
+      item('プライバシーポリシー', pp), devBtnShown() ? item('開発者モード', seg([['on', 'オン'], ['off', 'オフ']], () => (devKeyOn() ? 'on' : 'off'), (v) => { if ((v === 'on') !== devKeyOn()) { haptic('heavy'); devSet(v === 'on'); } })) : null, UI3 ? erI : null));   // 開発者モード（docs/156 §14）：錠の長押しと同じ入り切り。審査版では出さない（devBtnShown）   // ui3：消す物は欄の最後に（docs/129 §8）
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
 
