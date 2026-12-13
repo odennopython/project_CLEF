@@ -5,7 +5,11 @@
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
 const W = 390, H = 844;
 // index.html を開くたびに manual を足す（殻の iframe・読み直しの先も）。音の口を包んで、鳴った名と時刻を残す
-const INIT = `(() => { try { if (/\\/index\\.html/.test(location.pathname) && !/[?&]manual(=|&|$)/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'manual' + location.hash); } catch (e) {}
+// 決まった進め方（TR、docs/156 §18）：既定で入れる（QA_DET=0 で前）。window.KZ_DET＝1 を本編より先に置き（core.js の R.det）、毎コマの後に R.pending（実時間の用意の数）が 0 になるまで待つ（__qaSettle）。
+//   wait() は壁の時計ではなく決まったコマ数を進める（ms × 60 / 1000）。用意が 20 秒明けない時は先へ進め、__qa.stuck に数える
+const DET = process.env.QA_DET !== '0';
+const INIT = `(() => { ${DET ? 'window.KZ_DET = 1;' : ''} window.__qaSettle = async () => { const R = window.RIDE; if (!R || !R.det || !(R.pending > 0)) return 0; const t0 = performance.now(); while (R.pending > 0) { if (performance.now() - t0 > 20000) { window.__qa.stuck = (window.__qa.stuck || 0) + 1; break; } await new Promise((r) => setTimeout(r, 1)); } return performance.now() - t0; };
+  try { if (/\\/index\\.html/.test(location.pathname) && !/[?&]manual(=|&|$)/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'manual' + location.hash); } catch (e) {}
   window.__qa = { sfx: [], t0: performance.now() }; try { if (/\\/index\\.html/.test(location.pathname)) sessionStorage.setItem('qa.loads', String(+(sessionStorage.getItem('qa.loads') || 0) + 1)); } catch (e) {}
   const wrap = () => { const A = window.RIDE && window.RIDE.audio; if (!A || !A.sfx || A.__qa) return !!(A && A.__qa); const f = A.sfx; A.sfx = function (n, o) { try { window.__qa.sfx.push([String(n), +(performance.now()).toFixed(0), window.RIDE.time ? +window.RIDE.time.real.toFixed(3) : 0]); } catch (e) {} return f.apply(this, arguments); }; A.__qa = 1; return true; };
   const iv = setInterval(() => { if (wrap()) clearInterval(iv); }, 50); })();`;
@@ -24,13 +28,14 @@ const games = (p) => { const page = p.shellPage || p; const fr = page.frames().f
 // 時を進める（全部の遊びの文書。殻の入れ替えの間は前と次の両方）。draw＝最後のコマを描く
 // 固まり（JS が戻らない）を見張る：1 回の tick が FREEZE_MS（既定 45 秒）を越えたら、CDP で止めてスタックを取り、Error('freeze …') を投げる（docs/154 Q1）
 const FREEZE_MS = +(process.env.QA_FREEZE_MS || 45000); const DBG = new WeakMap();   // 頁 → 先に有効にした Debugger（固まった後では enable が戻らない）
-async function tick(p, n = 1, draw = true) { for (const f of games(p)) { let tm; const run = f.evaluate(([n, draw]) => { const L = window.__slice; if (!L || !L.ready || !L.tick) return; for (let i = 0; i < n; i++) L.tick(1 / 60, draw && i === n - 1); }, [n, draw]).catch(() => {});
+async function tick(p, n = 1, draw = true) { for (const f of games(p)) { let tm; const run = f.evaluate(async ([n, draw]) => { const L = window.__slice; if (!L || !L.ready || !L.tick) return; for (let i = 0; i < n; i++) { L.tick(1 / 60, draw && i === n - 1); if (window.__qaSettle) await window.__qaSettle(); } }, [n, draw]).catch(() => {});   // 毎コマの後に実時間の用意が明けるのを待つ（決まった進め方の時だけ待つ）
   const to = new Promise((res) => { tm = setTimeout(() => res('TO'), FREEZE_MS); }); const r = await Promise.race([run, to]); clearTimeout(tm);
   if (r === 'TO') { let stack = ''; const lim = (pr, ms) => Promise.race([pr, new Promise((res) => setTimeout(() => res(null), ms))]);
     try { const D = DBG.get(p.shellPage || p); if (D) { const ev = new Promise((res) => D.c.once('Debugger.paused', res)); D.c.send('Debugger.pause').catch(() => {}); const e = await lim(ev, 8000); if (e) { stack = e.callFrames.slice(0, 6).map((x) => x.functionName + '@' + x.url.replace(/^.*\//, '').replace(/\?.*$/, '') + ':' + (x.location.lineNumber + 1)).join(' < '); D.c.send('Debugger.resume').catch(() => {}); } } } catch (er) { /* */ }
     throw new Error('freeze（' + FREEZE_MS / 1000 + ' 秒戻らない）' + stack); } } }
 // 人の待ち：壁の時計で ms 待ちながら、その間の遊びの時も進める（CSS の動きと遊びの時を揃える）
-async function wait(p, ms, draw = false) { const t0 = Date.now(); while (Date.now() - t0 < ms) { await tick(p, 6, draw); await (p.shellPage || p).waitForTimeout(40); } await tick(p, 1, true); }
+async function wait(p, ms, draw = false) { if (DET) { let k = Math.round(ms * 60 / 1000); while (k > 0) { const n = Math.min(6, k); await tick(p, n, draw); k -= n; await (p.shellPage || p).waitForTimeout(40); } await tick(p, 1, true); return; }   // 決まった進め方：決まったコマ数
+  const t0 = Date.now(); while (Date.now() - t0 < ms) { await tick(p, 6, draw); await (p.shellPage || p).waitForTimeout(40); } await tick(p, 1, true); }
 // 指：画面の座標に触れる（指を置いて dur ms で離す）
 async function tap(r, x, y, dur = 60) { const c = r.cdp; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] }); await r.page.waitForTimeout(dur); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
 async function flick(r, dir, x = 195, y = 560) { const v = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] }[dir], c = r.cdp; await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
