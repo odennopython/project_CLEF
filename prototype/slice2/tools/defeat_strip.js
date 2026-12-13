@@ -6,10 +6,10 @@ const FACE = () => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim()
 (async () => { const b = await launch(), res = {};
   for (const id of IDS) { const { p, errs } = await open(b, 390, 844, 1, `stage=1&dojo=${id}&dm=try&autostart=1&seed=7&q=low&skills=all`);
     await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
-    const found = await p.evaluate(() => { const L = window.__slice, C = L.R.combat; for (let i = 0; i < 60 * 60; i++) { L.tick(1 / 60, false); if (C.sim().mode === 'falling') return true; } return false; });
-    if (!found) { res[id] = { defeated: false, note: '60 秒で倒れ無し' }; console.log(id, JSON.stringify(res[id])); await p.context().close(); continue; }
+    const found = await p.evaluate(() => { const L = window.__slice, C = L.R.combat; for (let i = 0; i < 60 * 60; i++) { L.tick(1 / 60, false); window.RIDE.dojo.step(); if (C.sim().mode === 'falling') return true; } return false; });
+    if (!found) { res[id] = { defeated: false, note: '60 秒で倒れ無し（風乗りの稽古では木人を崩し切らない＝dojo.js の rules）' }; console.log(id, JSON.stringify(res[id])); await p.context().close(); continue; }
     const fr = [], faces = []; let after = -1;
-    for (let i = 0; i < 70; i++) { const x = await p.evaluate((F) => { const L = window.__slice; for (let k = 0; k < 6; k++) L.tick(1 / 60, k === 5); return (0, eval)('(' + F + ')')(); }, FACE.toString());
+    for (let i = 0; i < 70; i++) { const x = await p.evaluate((F) => { const L = window.__slice; for (let k = 0; k < 6; k++) { L.tick(1 / 60, k === 5); window.RIDE.dojo.step(); } return (0, eval)('(' + F + ')')(); }, FACE.toString());
       faces.push(x.face + (x.mode === 'falling' ? '' : '*')); const f = path.join(OUT, `_${id}_${i}.png`); await p.screenshot({ path: f }); fr.push(f);
       if (x.mode !== 'falling' && after < 0) after = i; if (after >= 0 && i - after >= 15) break; }
     const nF = faces.filter((s) => parseInt(s, 10) < 60).length;

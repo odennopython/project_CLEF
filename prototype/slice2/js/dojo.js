@@ -386,6 +386,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     D.el.querySelector('.dj-nm').textContent = T.name; const g = D.el.querySelector('.dj-gl'); if (g) g.innerHTML = glyph(T.id); if (D.far) D.far.classList.remove('on', 'ok');
     try { const u = new URL(location.href); u.searchParams.set('dojo', T.id); u.searchParams.set('dm', dm); history.replaceState(history.state, '', u.pathname + u.search); } catch (e) { /* */ }
     setMode(dm === 'watch' ? 'watch' : 'try'); return true; };
+  R_DOJO.step = () => { const S = C() && C().sim && C().sim(); if (S) rules(S); };   // 検査の道具が手で 1 コマずつ進める時（rAF が回らない）、修練の場の決まりを回す口
   R_DOJO.cur = () => T.id;
   R_DOJO.mode = () => mode; R_DOJO.setMode = (m) => setMode(m); R_DOJO.state = D;
 })();
