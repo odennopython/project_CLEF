@@ -106,7 +106,7 @@ const CHECKS = {
   //   測るのは画面のカメラ。当たりの揺れ（clash.js の act が動いているコマとその次）は演出として数えない（統括 2026-12-13）。動きは「前のコマの動きとの差」（跳び＝急な変わり。なめらかな回り込みは数えない）。QA_J1_OWN=1 で cam.js が出したカメラ（C.outP・C.outD）を測る。
   //   線：主人公から見たカメラの動きの、前のコマからの変わり ≤ 1.0m／コマ、カメラの向きの回り ≤ 12°／コマ（今の上限は 1 秒に 145〜200°＝1 コマ 2.4〜3.3°）。?off=norev で前（S7 で落ちる）
   J1_cam_jump: async (b) => { const v = {}; let pass = true;
-    for (const [n, t0, t1] of (process.env.QA_J1_ST ? process.env.QA_J1_ST.split(',').map((x) => x.split(':').map(Number)) : [[7, 40, 150], [1, 0, 60]])) {   // QA_J1_ST=7:40:150,1:0:60,4:0:60 const r = await Q.openQA(b, `stage=${n}&autostart&seed=7&q=low&ready=all&god=1${process.env.QA_J1_Q ? '&' + process.env.QA_J1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+    for (const [n, t0, t1] of (process.env.QA_J1_ST ? process.env.QA_J1_ST.split(',').map((x) => x.split(':').map(Number)) : [[7, 40, 150], [1, 0, 60]])) {   /* QA_J1_ST=7:40:150,1:0:60,4:0:60 */ const r = await Q.openQA(b, `stage=${n}&autostart&seed=7&q=low&ready=all&god=1${process.env.QA_J1_Q ? '&' + process.env.QA_J1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
       await p.evaluate(() => { window.__j1 = { n: 0, maxM: 0, maxA: 0, worst: null, prev: null, ev: [] }; });
       for (let g = 0; g < t1 * 10; g++) { await p.evaluate(([on, fin]) => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, J = window.__j1;
           for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!on) { J.prev = null; continue; }
