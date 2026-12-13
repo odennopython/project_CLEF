@@ -788,3 +788,20 @@ autostart の道（題名を通らない）で S1 を 2400 コマ（§8.4 の効
 - 別に見つかった物：ステージの初め（`duel:start`）の受け手（相手の見た目を整える `setLook`）が 320〜360ms（今・古いとも）。perf_hitch では最初の 60 コマの慣らしに入るので、§8.15 の表に出ていなかった。遊びの始まりの画で止まるかは、次に確かめる。
 
 測りの出力（作業の場所のみ。コミットしない）：`shots/perf/now_s*.json`・`old_s*.json`・`nowts_s1.json`・`nowdj_s1.json`・`olddj_s1.json`・`s6hud_s6.json`・`mark_s6.json`・`nowforge.json`・`oldforge.json`。
+
+### 8.22 ステージの初めの duel:start の setLook（320〜360ms）を割った：遊ぶ人のコマの止まりではなかった
+
+道具：`tools/perf_dstart.js <S>`（duel:start の受け手ごとの ms と、相手の `setLook` の中を `nat.setLook`・`poncho.setSpec`・`nat.wearLook` に割る。`NOAUTO=1` で遊ぶ人と同じ流れ＝タイトル→はじめる）。CPU×1、195x422、今の main（05333a8）。
+
+| 入り方 | duel:start の受け手 | うち `poncho.setSpec`（合羽の絵を描く） | 素の見た目・当て |
+|---|---|---|---|
+| `?autostart`（S1） | 216ms | 199ms | 3ms |
+| `?autostart&dojo=kiri&dm=watch`（修練） | 267ms | 241ms | 7ms |
+| タイトル→はじめる（S1、NOAUTO=1） | 4ms | 0.3ms | 4ms |
+| タイトル→はじめる（S6、NOAUTO=1） | 3ms | 0.2ms | 3ms |
+
+- 重さはほぼ全部、相手の合羽の絵を初めて描く所（`wear.js` の setSpec→paintPoncho）。
+- タイトルの流れでは、最初の相手はタイトルの間に作られ、`ensureSet(0)`→`preLooks(0)` で同じ絵が前もって描かれている（§8.11 と同じ）。なので duel:start では描き直さず 3〜4ms。
+- `?autostart`（試しの道具、修練の入り口 `dojo.js`・`home.js`、`?set` の dev）では、最初の相手を読み込みの中で作り、先描きをしない（`main.js` の DEFER_E が偽）。`R.combat.start(1)`（948 行）がその場で duel:start を出し、絵を描く。
+- この時はまだ遊びのコマの回し（`requestAnimationFrame(loop)`、988 行）が始まっていない。読み込みの画（「人物を整えています…」）の間の 0.2〜0.27 秒で、遊びの画のコマは止まらない。§8.21 の perf_hitch が慣らしの 60 コマとして数えなかったのも、この読み込みの中だったから。
+- 直すなら「修練へ入る時の読み込みを約 0.25 秒短くする」話になる（例：最初の相手の絵を読み込みの他の待ちと重ねて描く）。コマの止まりは減らない。統括に、やるかを聞いた。
