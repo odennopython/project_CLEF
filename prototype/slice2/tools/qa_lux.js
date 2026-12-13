@@ -35,7 +35,7 @@ const sheet = (f, fr) => fr.length && cp.execFileSync('python3', [path.join(__di
         if (g0 && !g0.on) { await Q.tap(r, g0.x, g0.y, 40); await Q.tap(r, g0.x, g0.y, 40); (o.ghost = o.ghost || []).push({ t, op: g0.op, nBefore: g0.n }); } }
       if (how === 'ghost' && o.ghost && o.ghostAfter == null && s.allOn) o.ghostAfter = await p.evaluate(() => { const C = window.RIDE.forgeOsame.cur(); return C && C.nOpen ? C.nOpen() : null; });   // 見えるまでに開いた箱の数（0 なら見えない間の触れは効かない）
       if ((how === 'all' || how === 'ghost') && s.allOn && o.allAt == null && (how === 'all' || o.ghostAfter != null)) { await Q.tapSel(r, '.kz-gs button.all', null, { must: false }); o.allAt = t; }
-      if (how === 'tap' && ten && t >= 2 && k % 2 === 0 && !s.btn.includes('戻る')) { const i = (o.taps = (o.taps || 0) + 1) - 1, G = []; for (let y = 250; y <= 650; y += 50) for (let x = 40; x <= 350; x += 45) G.push([x, y]); const P = G[i % G.length];   /* 箱の並びは版で変わるので、箱の所を格子で順に触れる（外れた触れは何も起きない） */ await Q.tap(r, P[0], P[1], 40); }   /* 箱を 1 つずつ指で開ける（上の段 5・下の段 5） */
+      if (how === 'tap' && ten && t >= 2 && k % 2 === 0 && !s.btn.includes('戻る')) { const i = (o.taps = (o.taps || 0) + 1) - 1, G = []; for (let y = 250; y <= 800; y += 50) for (let x = 30; x <= 370; x += 40) G.push([x, y]); const P = G[i % G.length];   /* 箱の並びは版で変わるので、箱の所を格子で順に触れる（外れた触れは何も起きない） */ await Q.tap(r, P[0], P[1], 40); }   /* 箱を 1 つずつ指で開ける（上の段 5・下の段 5） */
       if (s.btn.includes('戻る') && resAt == null) { resAt = t; o.resBtns = s.btn; }
       if (resAt != null && t - resAt >= 1.5) { backAt = t; break; } }
     o.resAt = resAt; const s1 = await Q.saveSnap(p); o.tamaSpent = s0.tama - s1.tama;
