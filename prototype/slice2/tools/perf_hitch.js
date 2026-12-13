@@ -12,7 +12,7 @@ const ST = process.argv[2] || '1', LIMIT = +(process.argv[3] || 700), NAME = pro
 const OUT = path.join(SLICE2, 'shots', 'perf'); fs.mkdirSync(OUT, { recursive: true });
 
 // ── ページの中の記録係（コマを回す・数える）──
-const REC = () => {
+const REC = (STOPTS) => {
   const L = window.__slice, R = L.R, gl = L.renderer.getContext(), info = L.renderer.info;
   const P = window.__ph = { rows: [], cur: null, dom: 0, audio: [], frame: 0 };
   const bucket = () => P.cur || (P.cur = { tex: 0, texB: 0, buf: 0, bufB: 0, comp: 0, link: 0, glMs: 0, au: 0 });
@@ -25,6 +25,9 @@ const REC = () => {
   const BA = window.BaseAudioContext || window.AudioContext; if (BA && BA.prototype.decodeAudioData) { const o = BA.prototype.decodeAudioData; BA.prototype.decodeAudioData = function (ab, ok, ng) { const t0 = performance.now(), sz = ab && ab.byteLength, rec = { f: P.frame, t0, sz }; P.audio.push(rec); bucket().au++; const done = (x) => { rec.ms = performance.now() - t0; rec.fe = P.frame; return x; }; const r = o.call(this, ab, ok && ((x) => ok(done(x))), ng); if (r && r.then) r.then(done, () => {}); return r; }; }
   const OAC = window.OfflineAudioContext; if (OAC && OAC.prototype.startRendering) { const o = OAC.prototype.startRendering; OAC.prototype.startRendering = function () { bucket().au++; return o.apply(this, arguments); }; }
   const px = new Uint8Array(4);
+  // 辻風（docs/127 §8.27）：辻の数・札の間・地形の作り直し（R.tsuji.doRebuild）と巻き戻しの写し（R.afterDraw）の ms を、そのコマに付ける
+  P.rb = 0; P.rw = 0; P.rwN = 0; { const T = R.tsuji; if (T && T.doRebuild && !T.doRebuild.__ph) { const o = T.doRebuild; T.doRebuild = function () { const t0 = performance.now(); try { return o.apply(this, arguments); } finally { P.rb += performance.now() - t0; } }; T.doRebuild.__ph = 1; } }
+  if (R.afterDraw && !R.afterDraw.__ph) { const o = R.afterDraw; R.afterDraw = function () { const t0 = performance.now(); try { return o.apply(this, arguments); } finally { const d = performance.now() - t0; if (d > 0.3) { P.rw += d; P.rwN++; } } }; R.afterDraw.__ph = 1; }
   const yieldT = () => new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = () => res(); ch.port2.postMessage(0); });
   const heap = () => (performance.memory ? performance.memory.usedJSHeapSize : 0);
   let lastEv = 0;
@@ -46,9 +49,11 @@ const REC = () => {
       // 間に走った別の仕事（yield の往復の分は 0.1ms ほど）
       const row = { f: P.frame++, t: +(R.time.real).toFixed(2), at: +a.toFixed(1), js: +(b - a).toFixed(2), gpu: +(c - b).toFixed(2), gap: +(e2 - c).toFixed(2),
         pr: (info.programs ? info.programs.length : 0) - pr0, tx: info.memory.textures - tx0, ge: info.memory.geometries - ge0, hp: h1 - h0, dom: dom0 + domTick, ph: R.state.phase, mode: S ? S.mode : '', ei: S ? S.ei : -1, calls: L.info ? L.info.calls : 0, tris: L.info ? L.info.tris : 0 };
+      if (R.end && R.end.on && R.end.run) { row.ts = R.end.run.tsuji; if (R.end.ui) row.card = 1; if (row.ts !== P.lastTs) { P.lastTs = row.ts; (P.tlog = P.tlog || []).push({ f: row.f, ts: row.ts, boons: R.end.run.boons.slice(), rew: R.end.rew && R.end.rew() }); } }   /* 辻が変わった時の授け（一太刀の誓いがあると写しは 0.1 秒ごと）と写した回数 */ if (P.rb) { row.rb = +P.rb.toFixed(1); P.rb = 0; } if (P.rw) { row.rw = +P.rw.toFixed(1); P.rw = 0; }
       if (secD) row.sec = secD; if (fb) row.gl = fb; if (gapB) row.glGap = gapB; if (ev.length) row.ev = ev;
       out.push(row);
       if (R.state.phase === 'clear') { out.end = 'clear'; break; }
+      if (STOPTS && R.end && R.end.run && R.end.run.tsuji >= STOPTS) { out.end = 'clear'; break; }
     }
     return out;
   };
@@ -63,7 +68,7 @@ const REC = () => {
   const { p, errs, loadMs } = await open(b, VW, VH, 1, q);
   p.on('crash', () => console.error('CRASH'));
   const cdp = await p.context().newCDPSession(p);
-  await p.evaluate(REC); await p.evaluate(() => { try { window.__slice.R.audio.unlock(); } catch (e) { /* 音なしでも進む */ } });
+  await p.evaluate(REC, +(process.env.STOPTS || 0)); await p.evaluate(() => { try { window.__slice.R.audio.unlock(); } catch (e) { /* 音なしでも進む */ } });
   // 起動の直後の重さ（読み込みの続き）を遊びと混ぜないため、CPU を遅くする前に 60 コマ回して落ち着かせる
   if (TITLE) { await p.evaluate(async () => { const L = window.__slice; await L.enemyP; for (let i = 0; i < 300; i++) { L.tick(1 / 60, i % 2 === 0); if (i % 30 === 29) await new Promise((r) => setTimeout(r, 0)); } window.__ph.frame = 0; L.R.combat.start(1); });   // タイトルの間（先の組み立て・相手の先描き）→ はじめる
     for (let i = 0; i < 40 && await p.evaluate(() => window.__slice.R.state.phase === 'title'); i++) await p.waitForTimeout(250); }   // 相手ができるのを待つ始め（main.js の R.combat.start の包み）
@@ -83,10 +88,11 @@ const REC = () => {
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const audio = await p.evaluate(() => window.__ph.audio.map((a) => ({ f: a.f, fe: a.fe, ms: a.ms && +a.ms.toFixed(1), kB: a.sz && Math.round(a.sz / 1024) })));
-  const extra = await p.evaluate(() => { const L = window.__slice; return { seam: L.SEAM && L.SEAM.log, run: L.RUN && { mode: L.RUN.mode, fb: L.RUN.fb, log: L.RUN.log }, switchLog: L.switchLog, loadInfo: L.loadInfo, mem: L.mem(), progs: L.renderer.info.programs.length, geo: L.renderer.info.memory.geometries, tex: L.renderer.info.memory.textures }; });
+  const extra = await p.evaluate(() => { const L = window.__slice; return { seam: L.SEAM && L.SEAM.log, run: L.RUN && { mode: L.RUN.mode, fb: L.RUN.fb, log: L.RUN.log }, switchLog: L.switchLog, loadInfo: L.loadInfo, mem: L.mem(), progs: L.renderer.info.programs.length, geo: L.renderer.info.memory.geometries, tex: L.renderer.info.memory.textures, tlog: window.__ph && window.__ph.tlog, rew: L.R.end && L.R.end.rew && L.R.end.rew(), boons: L.R.end && L.R.end.run && L.R.end.run.boons }; });
   const res = analyze(rows, prof, audio);
   const out = Object.assign({ stage: ST, q, cpu: CPU, loadMs, frames: rows.length, end: ended, errs: errs.slice(0, 20) }, res, { extra, audio });
   fs.writeFileSync(path.join(OUT, `${NAME}_s${ST}.json`), JSON.stringify(out));
+  if (rows.some((r) => r.ts != null)) fs.writeFileSync(path.join(OUT, `${NAME}_s${ST}_ts.json`), JSON.stringify(rows.map((r) => [r.f, r.t, r.js, r.gap, r.ts, r.card || 0, r.rb || 0, r.rw || 0, r.ph])));   // 辻風（§8.27）
   fs.writeFileSync(path.join(OUT, `${NAME}_s${ST}_frames.json`), JSON.stringify(rows.map((r) => [r.f, r.t, r.js, r.gpu, r.gap])));
   console.log(JSON.stringify({ stage: ST, frames: rows.length, end: ended, summary: res.summary, table: res.table }, null, 1));
   await b.close();
