@@ -6,10 +6,10 @@ const ST = process.argv[2] || '5', N = +(process.argv[3] || 900), EV = +(process
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const { p, errs } = await open(b, 120, 260, 1, `autostart&bot=human&seed=7&q=low&fresh&stage=${ST}`);
   const r = await p.evaluate(async ({ N, EV }) => {
-    const L = window.__slice; const out = { checks: 0, meshes: 0, same: 0, diff: [], tOrig: 0, tFast: 0, verts: 0, boxSame: 0, boxDiff: [], bOrig: 0, bFast: 0 };
+    const L = window.__slice; const out = { checks: 0, meshes: 0, same: 0, diff: [], tOrig: 0, tFast: 0, verts: 0, boxSame: 0, boxDiff: [], bOrig: 0, bFast: 0, morph: 0 };
     for (let i = 0; i < N; i++) { L.tick(1 / 60, i % 10 === 0);
       if (i % EV === EV - 1) { const ms = []; L.scene.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) ms.push(o); }); out.checks++;
-        for (const m of ms) { const keep = m.boundingSphere; const f = m.computeBoundingSphere, orig = f.orig; out.meshes++; out.verts += m.geometry.attributes.position.count;
+        for (const m of ms) { const keep = m.boundingSphere; const f = m.computeBoundingSphere, orig = f.orig; out.meshes++; out.verts += m.geometry.attributes.position.count; if (m.geometry.morphAttributes.position && m.morphTargetInfluences) out.morph++;
           m.boundingSphere = null; let t = performance.now(); orig.call(m); out.tOrig += performance.now() - t; const a = m.boundingSphere.clone();
           m.boundingSphere = null; t = performance.now(); f.call(m); out.tFast += performance.now() - t; const c = m.boundingSphere.clone();
           m.boundingSphere = keep;

@@ -99,10 +99,20 @@ export function fastSkinSphere(THREE) {
   const origBox = SM.computeBoundingBox;
   SM.computeBoundingBox = function () {
     const g = this.geometry, sk = this.skeleton, A = g.attributes;
-    if (!PF2 || !sk || !A.skinIndex || !A.skinWeight || window.__pf2sphere === 0 || this.getVertexPosition !== SM.getVertexPosition || this.applyBoneTransform !== SM.applyBoneTransform || (g.morphAttributes.position && this.morphTargetInfluences)) return origBox.call(this);   // 形の変わりがある形は前のまま
+    if (!PF2 || !sk || !A.skinIndex || !A.skinWeight || window.__pf2sphere === 0 || this.getVertexPosition !== SM.getVertexPosition || this.applyBoneTransform !== SM.applyBoneTransform) return origBox.call(this);
     if (this.boundingBox === null) this.boundingBox = new THREE.Box3();
     const B = this.boundingBox, P = g.getAttribute('position'), M = [];
     B.makeEmpty();
+    if (g.morphAttributes.position && this.morphTargetInfluences) {   // 形の変わりがある形（VRM の顔など）：球の同じ所と同じく three の関数を同じ順で、骨の行列だけ使い回す
+      for (let i = 0; i < P.count; i++) {
+        getPos.call(this, i, v);
+        si.fromBufferAttribute(A.skinIndex, i); sw.fromBufferAttribute(A.skinWeight, i);
+        base.set(v.x, v.y, v.z, 1); v.set(0, 0, 0); base.applyMatrix4(this.bindMatrix);
+        for (let k = 0; k < 4; k++) { const w = sw.getComponent(k); if (w !== 0) { const b = si.getComponent(k); const m = M[b] || (M[b] = new THREE.Matrix4().multiplyMatrices(sk.bones[b].matrixWorld, sk.boneInverses[b])); v.addScaledVector(t4.copy(base).applyMatrix4(m), w); } }
+        v.applyMatrix4(this.bindMatrixInverse); B.expandByPoint(v);
+      }
+      return;
+    }
     const bm = this.bindMatrix.elements, bi = this.bindMatrixInverse.elements, I = A.skinIndex, W = A.skinWeight;
     let x0 = B.min.x, y0 = B.min.y, z0 = B.min.z, x1 = B.max.x, y1 = B.max.y, z1 = B.max.z;
     for (let i = 0; i < P.count; i++) {
