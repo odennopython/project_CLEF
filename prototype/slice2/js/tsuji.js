@@ -14,22 +14,37 @@ export const ST = { zTop: -110, dh: -4.8, run: 7.2 };
 
 // 並び：seed（?tseed、既定 7）で決める。最初の 2 つは P1（主人公の始まりの区間と次）。同じ部品は 3 つまで続ける
 const mul = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const TS = R.tsuji = { on: TSUJI, seed: +(Q.get('tseed') || 7), seq: [], n: 0, period: 0, z0: 26, moves: 0, lastMoveAt: -1 };
+export const TS = R.tsuji = { on: TSUJI, seed: +(Q.get('tseed') || 7), seq: [], n: 0, period: 0, z0: 26, moves: 0, lastMoveAt: -1,
+  base: 0,   // 組 0 の区間（世界の区間の番号）。組 k は区間 base＋k の上で戦う（docs/150 §18.2「1 組＝1 区間」）。負けて戻る時に main.js が書き直す
+  manual: false,   // ED（end.js）が辻の札の間に自分で plan・rebuild を呼ぶなら true にする。false の間は、辻の札で main.js が先の 15 区間を作り直す（並びは seed のまま）
+  onPlan: [], rebuildMs: [] };
+const SEQN = 1024;   // 並びの長さ（区間の数。1 区間 189.8m で約 194km。影の並びの絵も同じ幅）
 if (TSUJI) {
   const r = mul(TS.seed * 7919 + 13); const seq = [0, 0];
   if (Q.get('tseq')) { for (const c of Q.get('tseq').split(',')) seq.push(Math.max(0, Math.min(PARTS.length - 1, (+c | 0) - 1))); }   // ?tseq=1,2,3,…（確かめ用に並びを決め打ち）
   const NP = Q.get('tparts') === '3' ? 3 : PARTS.length;   // ?tparts=3：前の 3 部品だけ（T0 の測りの並び）
-  while (seq.length < 400) { let k = Math.floor(r() * NP); const L = seq.length; if (seq[L - 1] === k && seq[L - 2] === k && seq[L - 3] === k) k = (k + 1) % NP; seq.push(k); }
+  while (seq.length < SEQN) { let k = Math.floor(r() * NP); const L = seq.length; if (seq[L - 1] === k && seq[L - 2] === k && seq[L - 3] === k) k = (k + 1) % NP; seq.push(k); }
   TS.seq = seq;
 }
 // 区間 n（0＝主人公の始まりの区間）の部品
 export const partAt = (n) => (n < 0 ? 0 : TS.seq[Math.min(TS.seq.length - 1, n)]);
 
-// 地形の表：区間 n の石段の頭の世界の z＝zTop − n·P。道のり s＝zs − z（zs＝−120＝主人公の始まり）。並びの P3 ごとに 1 段
-export function tsujiTerrain(P, zs = -120, len = 7000) {
-  const segs = []; let s = 0;
-  for (let n = 0; n < TS.seq.length; n++) { if (TS.seq[n] !== 2) continue; const sTop = zs - (ST.zTop - n * P); if (sTop < 20) continue; if (sTop > len) break;
-    if (sTop > s) segs.push({ k: 'flat', len: sTop - s }); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }
-  if (s < len) segs.push({ k: 'flat', len: len - s });
-  return { segs, fightSec: 24, camLook: null, step: 1.0 };   // step：標本の刻み 1m（7km の表を高さの絵 8,000 画素に収める。0.5m では 16,002 画素で、絵の大きさの上限を越えた）
+// ── ED との口（docs/150 §18.5）。区間の番号は「組の番号」で数える（区間 k＝組 k の区間＝世界の区間 base＋k） ──
+const idxOf = (p) => (typeof p === 'number' ? Math.max(0, Math.min(PARTS.length - 1, p | 0)) : Math.max(0, PARTS.indexOf(p)));
+// 並びを書く：区間 head から parts（'P1'〜'P5' か 0 始まりの番号）を並べる。見た目（重ね・影の並びの絵）はすぐ変わる。地形（石段）は rebuild を呼ぶまで変わらない
+TS.plan = (head, parts) => { for (let i = 0; i < (parts || []).length; i++) { const n = TS.base + head + i; if (n >= 2 && n < TS.seq.length) TS.seq[n] = idxOf(parts[i]); } for (const f of TS.onPlan) f(); };   // 区間 0・1（始まり）は P1 のまま
+TS.partAt = (k) => PARTS[partAt(TS.base + k)];   // 区間 k（組 k）の部品の名
+TS.partAtZ = (z) => { const n = Math.floor((TS.z0 - z) / (TS.period || 1)); return { k: n - TS.base, n, part: PARTS[partAt(n)] }; };   // 世界の z の区間（組の番号 k）と部品
+TS.rebuild = (head, count = 15) => (TS.doRebuild ? TS.doRebuild(TS.base + head, count) : 0);   // 地形の表と影の並びの絵を、区間 head から count 区間ぶんで作り直す（main.js の doRebuild。かかった ms を返す）。遊びが止まっている間だけ呼ぶ
+
+// 地形の表（転がす窓）：区間 n0 の頭を道のり s＝0 にし、count 区間ぶん。区間 n の組 k＝n−base の帯（fight: k）は、区間の頭から石段の頭まで（P3）か区間の終わりまで（他）。
+//   石段の頭の世界の z＝zTop − n·P。表の始まりの世界の z（zs）＝z0 − n0·P（terrain.js の T.rebuild が高さを続けて付け直す）
+export function tsujiTerrain(P, n0 = 0, count = 37) {
+  const segs = [], zs = TS.z0 - n0 * P; let s = 0;
+  const flat = (len, k) => { if (len > 0.01) segs.push(k != null && k >= 0 ? { k: 'flat', len, fight: k } : { k: 'flat', len }); };
+  for (let n = Math.max(0, n0); n < n0 + count && n < TS.seq.length; n++) { const k = n - TS.base, a = (n - n0) * P;
+    if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - s, k); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }
+    flat(a + P - s, TS.seq[n] === 2 ? null : k); s = a + P; }
+  segs.push({ k: 'flat', len: 400 });
+  return { segs, fightSec: 24, camLook: null, step: 1.0, zs };   // step：標本の刻み 1m（0.5m では 7km の表が高さの絵の上限を越えた）
 }

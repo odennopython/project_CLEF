@@ -119,11 +119,15 @@ if (TR_ON) {
   const GATE = T.gates = {};
   T.gateOpen = (g) => { GATE[g] = true; };
   T.gateZ = (g) => { const st = P.steps.find((x) => x.gate === g); return st ? { z: zOfS(st.s), run: st.run, dh: st.dh, s: st.s } : null; };
-  // 作り直し（?tworld=1 だけ。docs/160）：表を並びから作り直し、高さの絵と道のりの値を差し替える。始まり（zs）は変えない
-  if (TSUJI) T.rebuild = (def) => { T.def = def; STEP = def.step || STEP; P = build(def); { const { h, ...rest } = P; Object.assign(T, rest); }   /* h（高さの列）は写さない＝T.h（高さの関数）を上書きしない */ const t2 = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); t2.minFilter = t2.magFilter = THREE.NearestFilter; t2.generateMipmaps = false; t2.needsUpdate = true;
-    const old = T.uniforms.uTerr.value; T.uniforms.uTerr.value = t2; if (old && old.dispose) old.dispose(); T.uniforms.uTerrP.value.set(T.zs + P.back, 1 / STEP, P.n, T.uniforms.uTerrP.value.w); T.lanes = []; };
+  // ?tworld=1（docs/160・docs/150 §18.4）：表を作り直す（転がす窓）。def.zs＝新しい表の始まりの世界の z。高さは続ける：新しい表の始まりの高さを前の表で読み、畳んだ足し C に入れる。
+  //   帯の伸び（cut・E）も新しい道のりへ写す（札の間に作り直しても、段の前で留まっている石段が跳ばない）
+  if (TSUJI) T.rebuild = (def) => { const zsN = def.zs != null ? def.zs : T.zs, dz = zsN - T.zs, C = X.C + (T.built ? hAtS(-dz) : 0);
+    T.def = def; STEP = def.step || STEP; P = build(def); { const { h, ...rest } = P; Object.assign(T, rest); }   /* h（高さの列）は写さない＝T.h（高さの関数）を上書きしない */ const t2 = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); t2.minFilter = t2.magFilter = THREE.NearestFilter; t2.generateMipmaps = false; t2.needsUpdate = true;
+    const old = T.uniforms.uTerr.value; T.uniforms.uTerr.value = t2; if (old && old.dispose) old.dispose(); T.zs = zsN; T.zs0 = zsN; X.C = C; if (X.cut < 1e8) X.cut += dz; T.uniforms.uTerrP.value.set(T.zs + P.back, 1 / STEP, P.n, T.uniforms.uTerrP.value.w); T.lanes = []; T.built = true; pushX(); };
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
   T.anchor = (z) => { T.zs = z; X.cut = 1e9; X.E = 0; X.gE = 0; X.C = 0; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
+  // ?tworld=1：表の始まりは区間の頭にそろえたまま（付け直しで主人公の z へ動かさない）。畳む時も表をずらさず、伸びを捨てるだけ（石段の画は区間に据わっているので、ずらすと先の段が画とずれる。帯は平ら＝gE は 0）
+  if (TSUJI) { T.anchor = () => { X.cut = 1e9; X.E = 0; X.gE = 0; pushX(); }; T.foldX = () => { if (!(X.E > 0)) return; X.C += X.gE; X.cut = 1e9; X.E = 0; X.gE = 0; pushX(); }; }
 
   // ── 主人公の板の高さ（地面に沿う・段で宙へ・上がる段の手前で跳ぶ）──
   const G = 9.8 * 1.25, B = T.body = { y: 0, vy: 0, air: false, land: 0, landV: 0, jumpT: -1 };
@@ -144,17 +148,19 @@ if (TR_ON) {
 
   // ── 拍合わせと坂の速さ（§2.5・§2.10）──
   const ALL = (!!DEF.stretchAll || Q.get('trall') === '1') && Q.get('trstretch') !== '0', ALL_LEAD = DEF.stretchLead || 20, KOFF = Q.get('fightk') === '0', MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24, STRETCH = Q.get('trstretch') !== '0';
+  const THOLD = TSUJI ? (Q.has('thold') ? +Q.get('thold') : 0.6) : MIN;   // ?tworld=1：段の前・組の間の流れの下限（docs/160 §8）
   const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
   if (R.bus) {
     R.bus.on('duel:start', (d) => { if (!d) return; if (d.restart || (d.set === 0 && d.n === 0 && F.set > 0)) { /* 負けて戻る：高さを戻り先の組（チェックポイント・続き）の帯の始まりへ付け直す（前は常に 1 組目の帯＝docs/143 §2 の見込み） */ T.wantReset = true; T.wantSet = d.set | 0; F.relRidge = false; F.prevS = null; }
-      if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; } if (d.restart || d.set !== F.setG) { for (const k in GATE) delete GATE[k]; F.setG = d.set; } F.inFight = true; });   // 門は組が始まるたび（負けて戻った時も）閉じる
+      if (d.set !== F.set) { F.set = d.set; F.t0 = R.time ? R.time.real : 0; F.fresh = true; } if (d.restart || d.set !== F.setG) { for (const k in GATE) delete GATE[k]; F.setG = d.set; } F.inFight = true; });   // 門は組が始まるたび（負けて戻った時も）閉じる
     R.bus.on('set:clear', () => { F.inFight = false; });
   }
   T.flowStep = (z, dt, phase) => {
     if (F.lock) return (F.k = F.lock);   // 測りの道具だけが使う（流れの倍を固定）
-    const s = T.sOf(z), gnow = T.slope(z); if (X.E > 0 && wS(z) > X.cut + X.E + 90) T.foldX();   // 伸びた所を 90m 越えたら畳む
+    const s = T.sOf(z), gnow = T.slope(z); if (X.E > 0 && wS(z) > X.cut + X.E + (TSUJI ? 260 : 90)) T.foldX();   /* ?tworld=1：伸びを捨てると後ろの段が元の所へ戻るので、後ろを向いた画（165m）の外へ出てから */   // 伸びた所を 90m 越えたら畳む
     // 坂の速さ：戦いの外だけ（下り＝速く +40% まで、上り＝遅く −30% まで）
     const fight = F.inFight && phase !== 'clear';
+    if (phase !== 'intro' && F.inFight) F.fresh = false;   // 組の最初の入りが明けた（?tworld=1 の段の留め）
     const ks = KOFF || F.relRidge ? null : P.kSegs.find((q) => s >= q.a && s < q.b);
     const sk = fight ? (ks ? clamp(ks.k, 0.35, 1) : 1) : clamp(1 - gnow * 4, 0.7, 1.4);   // 戦いの間：fightK の上り（峠）だけ遅く（下限 0.35＝止めない）
     for (const q of P.kSegs) if (F.prevS != null && F.prevS < q.b && s >= q.b && R.bus) { R.bus.emit('terrain:ridge', { s: q.b, fight }); F.relRidge = false; }   // 棟を越えた合図（EB の release:'ridge' が聞く）
@@ -167,8 +173,10 @@ if (TR_ON) {
     if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor && !x.gate); let pb = null;   /* 門の段は下の行（門の守り）が持つ */ if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b;
         const ridgeRel = F.relRidge && P.kSegs.some((q) => Math.abs(q.b - bd.b) < 0.6);   // 峠の帯：onRelease の ridge の後は伸ばさない（棟を越える）
         if (ALL && !ridgeRel && s > bd.a - 1 && (!pb || pb === bd || st.s - s >= 60)) T.stretchTo(bd, z, ALL_LEAD);   // stretchAll（ST7 #24）：今の組の帯の終わりを主人公の前 ALL_LEAD m より先に保つ（段の守りと同じ帯なら下の行が長い方を取る）
-        if (pb && st.s - s < 60 && !(ridgeRel && pb === bd)) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1; }   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
-    else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx && ALL && STRETCH && s > nx.a - 1) T.stretchTo(nx, z, ALL_LEAD);   /* stretchAll：戦いの外でも、次の帯に入ったら帯を伸ばして段・棟へ届かせない（ST7 #24 の 4） */ if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : 1; } }
+        if (pb && st.s - s < 60 && !(ridgeRel && pb === bd) && (!TSUJI || (!(F.fresh && phase === 'intro') && (X.E < 40 || (F.cine && X.E < 70))))) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1;   /* ?tworld=1：組の最初の入り（組が変わった後、相手が来る間、約 3 秒）は段を留めない＝とどめの後の間と入りの間に段を下りる。伸びは 40m まで（寄せの画＝cam.cine の間だけ 70m まで：寄せのカメラは低い所に据わり、主人公が段を下りると上の段の路面に埋まって画が路面だけになった。区間の段の後の平らな 47m の内。それより伸ばすと石段の画が次の区間の街へ滑り込む。docs/160 §8） */
+          if (TSUJI) { if (s < bd.a) { const left = bd.a - s; gov = left > 30 ? MAX : 1 + (MAX - 1) * (left / 30); }   /* 組が自分の区間の手前で始まったら、帯へ着くまで流れを速める */
+            if (st && !(F.fresh && phase === 'intro')) { const left = st.s - s; if (left < 90) gov = Math.min(gov, clamp(THOLD + (1 - THOLD) * (left - 30) / 60, THOLD, 1)); if (THOLD < 0.5 && X.E >= 40 && left < 30) gov = Math.min(gov, 0.15); } } }   /* 段が近づいたら流れを THOLD まで落とす（既定 0.6＝統括 2026-12-13：風と速さを削らない。伸びが 40m に達したら段を戦いながら下りてよい）。?thold=0.35：前の形（0.35、40m の後は 0.15 で這う） */   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
+    else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx && ALL && STRETCH && s > nx.a - 1) T.stretchTo(nx, z, ALL_LEAD);   /* stretchAll：戦いの外でも、次の帯に入ったら帯を伸ばして段・棟へ届かせない（ST7 #24 の 4） */ if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : TSUJI ? Math.max(THOLD, 1 + left / 40) : 1; } }   /* ?tworld=1：組の間に次の組の帯へ入ったら流れを落とす（下限 0.35。次の組を自分の区間で始める） */
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
     F.k = F.slopeK * F.gov; return F.k; };
 }

@@ -409,7 +409,7 @@ ${TR_ON ? 'attribute float aAnc;\n' : ''}void main(){
   vec4 w = modelMatrix * vec4(position, 1.0);
 ${TSUJI ? `#ifdef TWBASE
   { float za = w.z${TR_ON ? ' + tAnc' : ''}; if (uWrap.y > 0.0) { float n = floor((uWrap.x - za) / uWrap.y), k = texelFetch(uTsSeq, ivec2(int(clamp(n, 0.0, uTsN - 1.0)), 0), 0).r * 255.0;
-    if (k > 2.5 && w.x < -5.65) w.y -= 300.0; } }   // P4・P5：地面の道の左の行（川・浜にする側）を地面の下へ
+    if (k > 3.5 && abs(w.x) > 5.65) w.y -= 300.0; else if (k > 2.5) { if (w.x < -5.65) w.y -= 300.0; else if (w.x > 5.65) w.y -= 2.8; } } }   // P5（防波堤）：道の両側の地面を下へ。P4（土手の道）：左（川）は下へ、右は 2.8m 下げる（土手の下の町）
 #endif
 ` : ''}#ifdef TERRAIN_VIEW
   { float za = tAnc != 0.0 ? w.z + tAnc : w.z, sx = -w.x; if (!(aE > 0.0004 && aE < 0.0006) && za > uViewZ.x && za < uViewZ.y && sx > uViewZ.z && sx < uViewZ.w) { if (tAnc != 0.0) { if (sx > 5.9) w.y -= 80.0; } else if (sx < 5.9) { if (w.y > 0.03) w.y = -0.6; } else { float gy = sx < 30.0 ? -1.0 - 0.45 * (sx - 5.5) : -12.03 - 0.22 * (sx - 30.0); w.y = min(w.y, gy - 0.6); } } }   /* 段々（頂点ごと）は谷の地面（stage6.js の GY）の下へ押し下げる＝台の端の切り口は数 m の崖で済む */   /* 据えた形は道の外（5.9 より谷側）だけ＝道の幅にかかる石段・擁壁・道の縁の灯籠と幟は畳まない（半分だけ畳むと伸びた板になった） */   // 見晴らし台（terrain.js の VIEW_ON の時だけ）：谷側（−x）の据えた形（家・灯籠・幟）はまるごと 80m 下へ、柵は道の下へ。段々（頂点ごとの形）は残す＝見下ろす斜面。aE＝0.0005 の形（見晴らし台の町・縁、stage6.js）は畳まない
