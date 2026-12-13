@@ -385,10 +385,10 @@ export function buildWorld(opt, glb) {
     const keep = (b, f) => { const P = b.p, I = b.i, out = []; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, e = I[t + 1] * 3, c = I[t + 2] * 3; if (f((P[a] + P[e] + P[c]) / 3, (P[a + 2] + P[e + 2] + P[c + 2]) / 3)) out.push(I[t], I[t + 1], I[t + 2]); } b.i = out; return b; };
     const sv = { p: B.p, fol: B.fol, f0: B.f0, f1: B.f1 }; B.p = new Batch(); B.fol = new Batch(); B.f0 = new Batch(); B.f1 = new Batch();
     buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights: [], Batch, period: PERIOD });
-    B.t4 = keep(B.p, (x) => x < 0); B.t4f = keep(B.fol, (x) => x < 0); Object.assign(B, sv);
+    B.t4 = keep(B.p, (x) => x < 0); B.t4f = keep(B.fol, (x) => x < 0 && !(x < -18 && x > -40));   /* ねぐらの木（S3 の x −24〜−30）は P4 では川の上に浮くので抜く */ Object.assign(B, sv);
     { // P4 の右：土手の道にする（道の右の町は main.js が 2.8m 下げる）。路肩から草の法面を 2.8m 下へ、路肩にガードレール（12m ごとの柱）
       const iv = (x) => x - WIDE.add;   /* 広げる前の x（t4 は後で wideX で道の外へ広げる） */
-      const Z0t = 27, Z1t = 25 - PERIOD, DY = -2.8, GR = [0.27, 0.36, 0.18], GR2 = [0.22, 0.31, 0.16];
+      const Z0t = 27, Z1t = 25 - PERIOD, DY = -2.8, GR = [0.15, 0.24, 0.09], GR2 = [0.12, 0.20, 0.08];
       for (let z = Z0t; z > Z1t; z -= 6) { const za = z, zb = Math.max(Z1t, z - 6), c = ((Z0t - z) / 6) % 2 ? GR : GR2;
         B.t4.quad([iv(5.7), 0.0, za], [iv(5.7), 0.0, zb], [iv(8.6), DY, zb], [iv(8.6), DY, za], WH, c); B.t4.quad([iv(5.7), 0.0, zb], [iv(5.7), 0.0, za], [iv(8.6), DY, za], [iv(8.6), DY, zb], WH, c);
         B.t4.quad([iv(5.55), 0.0, za], [iv(5.55), 0.0, zb], [iv(5.7), 0.0, zb], [iv(5.7), 0.0, za], WH, [0.42, 0.42, 0.40]); B.t4.quad([iv(5.55), 0.0, zb], [iv(5.55), 0.0, za], [iv(5.7), 0.0, za], [iv(5.7), 0.0, zb], WH, [0.42, 0.42, 0.40]); }
