@@ -101,6 +101,21 @@ const CHECKS = {
     await p.context().close(); return { pass: dead.length === 0, v: { dead, tapDuringRefresh: refreshOk, log }, need: '効かない触れ 0' }; },
   // E1 CM と決めた（2026-12-12。戦いの既定の画を留めないのは CM の意図＝合否に使わない）：道の端のカメラ（docs/155 §6、tools/cam_edge.js と同じ作り）。主人公を道の端（x ±4.5、0.5 秒ごとに左右を入れ替え）に置き続けて bot で 20 秒。
   //   寄せの画（cam.cine）・戦いの既定の画（cam.sideW > 0.05）・S6 の水路の帯（cam.lnA）を除いたコマ（＝道を走る画。cam.js 527 の留めがそのまま効く所）で、出来上がったカメラの |x|（乗り物の座標）≤ 3.45 m（留め 3.4 に丸めの余り）なら PASS。手前 0.7・1.5 m に当たり表の物があるコマの割合（near）は数だけ（幟は当たり表に無い）
+  // J1 CM（QA 11 巡目 Q14、docs/154 §14・docs/155 §12）：遊びの中で、カメラが 1 コマで跳ぶ・向きが逆になるのは不可（統括の決め）。前は S7 の 7 人目で、相手が主人公の後ろへ回ると戦いの最中（attack）に道の後ろ向きの画へ切った（0.1 秒で 16m、向き z −0.96→+0.91）。
+  //   測り：bot human・無敵で S7（種 7）を 40〜150 秒・S1（種 7）を 0〜60 秒、毎コマ（1/60 秒）。寄せ（cine）の間・寄せの終わりのコマ・数えた切り（C.stat.cuts・模擬の向きの切り camCutN）のコマは除く（編集の切り）。
+  //   線：主人公の動きを引いたカメラの動き ≤ 1.0m／コマ、カメラの向きの回り ≤ 12°／コマ（今の上限は 1 秒に 145〜200°＝1 コマ 2.4〜3.3°）。?off=norev で前（S7 で落ちる）
+  J1_cam_jump: async (b) => { const v = {}; let pass = true;
+    for (const [n, t0, t1] of [[7, 40, 150], [1, 0, 60]]) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=7&q=low&ready=all&god=1${process.env.QA_J1_Q ? '&' + process.env.QA_J1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+      await p.evaluate(() => { window.__j1 = { n: 0, maxM: 0, maxA: 0, worst: null, prev: null, ev: [] }; });
+      for (let g = 0; g < t1 * 10; g++) { await p.evaluate((on) => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, J = window.__j1;
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!on) { J.prev = null; continue; }
+            const hp = L.hero.root.getWorldPosition(new T()), cp = cam.position.clone(), d = cam.getWorldDirection(new T()), cur = { hp, cp, d, cine: !!C.cine, cuts: C.stat.cuts, cn: S ? S.camCutN : 0, mode: S ? S.mode : '' }, q = J.prev; J.prev = cur;
+            if (!q || q.cine || cur.cine || q.cuts !== cur.cuts || q.cn !== cur.cn || cur.mode === 'title') continue; J.n++;
+            const m = Math.max(0, cp.distanceTo(q.cp) - hp.distanceTo(q.hp)), a = Math.acos(Math.max(-1, Math.min(1, d.dot(q.d)))) * 57.2958;
+            if ((m > 1.0 || a > 12) && J.ev.length < 12) J.ev.push({ t: +L.R.time.real.toFixed(2), mode: cur.mode, m: +m.toFixed(2), a: +a.toFixed(1), gl: C.gl ? (C.gl.orbit ? 'orbit' : 'gl') : '', arr: !!C.arr, cuts: cur.cuts, drop: !!(C.cine && C.cine.drop) });
+            if (m > J.maxM || a > J.maxA) { J.maxM = Math.max(J.maxM, m); J.maxA = Math.max(J.maxA, a); J.worst = { t: +L.R.time.real.toFixed(2), mode: cur.mode, m: +m.toFixed(2), a: +a.toFixed(1) }; } } }, g >= t0 * 10); }
+      const o = await p.evaluate(() => { const J = window.__j1; return { n: J.n, maxM: +J.maxM.toFixed(2), maxA: +J.maxA.toFixed(1), worst: J.worst, ev: J.ev }; }); const ok = o.maxM <= 1.0 && o.maxA <= 12; if (!ok) pass = false; v['S' + n] = Object.assign(o, { ok }); await p.context().close(); }
+    return { pass, v, need: '遊びの中（寄せ・数えた切りの外）で、カメラの 1 コマの跳び ≤ 1.0m（主人公の動きを引いて）・向きの回り ≤ 12°' }; },
   E1_cam_edge: async (b) => { const v = {}; let pass = true;
     for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&autostart&bot=human&seed=5&q=low&fresh&ready=all`, {}); const p = r.p; await Q.wait(p, 600);
       const o = await p.evaluate((sec) => { const L = window.__slice, C = L.cam, O = C.occ; let nf = 0, nw = 0, hit = 0, xMax = 0, xF = 0, at = -1;
