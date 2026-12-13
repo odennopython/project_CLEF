@@ -527,6 +527,9 @@ export function makeCam(camera, ride, o = {}) {
     // SP（docs/142 §12）：戦いの画にも速さの段の差（段 4 で画角 +4°・高さ −0.15m。弾きの読みを守る上限。統括の可）。?spd=0 では 0
     { const st = R.state || {}, live = !!R.spdOn && !!S0 && !C.cine && !['title', 'intro', 'arrive', 'victory', 'falling', 'defeat'].includes(S.mode), ts = live ? clamp(((st.tierSpd || 1) - 1) / 0.92, 0, 1) : 0;
       C.spdT = (C.spdT || 0) + (ts - (C.spdT || 0)) * Math.min(1, dt * 2); if (C.spdT > 1e-4) { tfov += 4 * C.spdT; tp[1] -= 0.15 * C.spdT; } }
+    // CM（docs/155 §15、QA 第 23 巡の「発散を戻した」）：主人公が一度に遠くへ移った時（飆の「もう一度」で道の始めへ戻る）、前の所から始まるなじみ（C.gl・C.glideReq）を捨てて切る。
+    //   残すと、なじみが 390m 先の前のカメラから始まり、下の発散の戻しに掛かった（t 811、intro、P 0,0・なじみの始め z 390）。ふだんの画は主人公から 20m 未満。?off=gltele で前
+    if (!(C.cine && C.cine.free) && !(o.off && o.off.gltele)) { const ga = C.gl && C.gl.a; if ((ga && Math.hypot(ga[0] - P.x, ga[2] - P.z) > 60) || ((C.gl || C.glideReq) && Math.hypot(C.px - P.x, C.pz - P.z) > 60)) { C.gl = null; C.glideReq = null; cut = true; C.init = false; C.stat.glTele = (C.stat.glTele || 0) + 1; } }
     const snap = !C.init || cut;
     // 継ぎ目なく（P2、docs/128）：切る所で、前のコマの画（滑っている途中ならその画）から新しい画へ、カメラを動かしてつなぐ。orbit は主人公の周りを回る（視線は主人公を通す＝塀や壁を映さない）
     if (C.glideReq) { if (snap && C.bo) C.gl = { a: C.gl ? C.bo.slice() : (o.off && o.off.glbo) ? [C.px, C.py, C.pz, C.lx, C.ly, C.lz, C.fov] : C.shown(), t: 0,   /* なじみは前のコマに実際に映した所から（CM、Q14）：前は戦いの画の内の値（C.px…）から始めた。SP の速さの寄り（sk_speed.js の lag、cam.js の後でカメラを視線の向きへ動かす）は相手の登場の望遠・寄せの画へ入るコマで 0 に戻るので、入りの 1 コマ目に 5m 跳んだ（S1 17.9 秒・S7 97 秒）。?off=glbo で前 */ dur: C.glideReq.dur, orbit: !!C.glideReq.orbit, eb: !!C.glideReq.eb }; if (C.gl && C.gl.orbit && R.audio && R.audio.sfx) try { R.audio.sfx('whoosh'); } catch (er) { /* 無音でも進む */ } C.glideReq = null; }   /* 「次へ」の区切りは音で付ける（画は切らない。統括 2026-12-09） */ else if (snap) C.gl = null;
