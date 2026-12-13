@@ -246,12 +246,17 @@
     document.body.appendChild(L); requestAnimationFrame(() => requestAnimationFrame(() => L.classList.add('in')));
     R.end.ui = { kind: 'tsuji', k, cards: cards.map((b) => b.id), pick: (i) => { const c = L.querySelectorAll('.bc')[i]; if (c) { c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } else sk.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); },
       hold: (i) => { const c = L.querySelectorAll('.bc')[i]; if (c) c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } };
+    if (!rec.holdHint) { const c0 = row3.querySelector('.bc'); if (c0) { const f = pict((g, t) => { const u = t % 1.8, k = u < 0.35 ? ease(u / 0.35) : 1, fill = u < 0.4 ? 0 : Math.min(1, (u - 0.4) / 0.9);
+          g.save(); g.translate(48, 40 + 14 * (1 - k)); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.ellipse(0, 0, 9, 12, 0, 0, Math.PI * 2); g.fill(); g.fillRect(-9, 0, 18, 30); g.restore();   // 指先
+          if (u >= 0.4) { arc(g, 48, 40, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fill, COL.gold, 4); }   // 置いたまま満ちる輪＝長押し
+        }, 64, 96); f.style.position = 'absolute'; f.style.left = '50%'; f.style.top = '30%'; f.style.transform = 'translate(-50%,-50%)'; f.style.pointerEvents = 'none'; f.style.background = 'transparent'; f.className = 'hint'; c0.appendChild(f);
+        c0.addEventListener('pointerdown', () => { rec.holdHint = 1; save(); f.remove(); }, { once: true }); } }   // 長押しで説明が出ることを、最初の 1 回だけ指の印で（QA 17 巡）
     if (ty && first) { rec.seen[ty] = k; save(); }
     const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui && R.end.ui.k === k && R.end.ui.pick(+ap | 0), +(Q.get('endpickms') || 1400));
   }
   // 遊びの中：左上に、乗っている嵐の型の幟（小）と持っている授けの印。HUD の決まり（docs/01 2026-12-08）
   let HUD = null;
-  function hud() { if (HUD) HUD.remove(); style2(); HUD = $('div', 'kz-endhud'); run.types.forEach((t, i) => HUD.appendChild(flagPict(t, 30))); if (run.types.length && run.boons.length) HUD.appendChild($('span', '', '')).style.width = '6px';
+  function hud() { if (HUD) HUD.remove(); HUD = null; style2(); HUD = $('div', 'kz-endhud'); run.types.forEach((t, i) => HUD.appendChild(flagPict(t, 30))); if (run.types.length && run.boons.length) HUD.appendChild($('span', '', '')).style.width = '6px';
     run.boons.forEach((id, i) => HUD.appendChild(pict(DRAW[id], 30, 96, i * 0.3))); document.body.appendChild(HUD); }
   // 合わせ技の知らせ（初めての時は図鑑に残す）
   const shown = {};
@@ -293,7 +298,7 @@
     R.bus.on('duel:clear', (d) => { const n = d ? d.n | 0 : -1; if (n < 0 || !lastOf(n) || (setOf(n) + 1) % PER !== 0) return; const k = (setOf(n) + 1) / PER; if (k > rec.best) { rec.best = k; save(); }
       const C = R.combat; if (C && C.setPaused) C.setPaused(true);   // 辻：風が止まる（遊びを止めて札を出す）
       setTimeout(() => showTsuji(k, (id) => { if (id) run.boons.push(id); remod(); setTsuji(k); if (C && C.setPaused) C.setPaused(false); }), 1100); });
-    R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; setTimeout(showLose, 900); });
+    R.bus.on('gameover', () => { if (R.end.ui) R.end.ui = null; if (HUD) HUD.style.display = 'none'; setTimeout(showLose, 900); });   // 負けの札の「最深 N 辻」と上の真ん中の印が重ならない（QA 17 巡）
   }
   const boot = () => { setTsuji(0); document.body.classList.add('kz-tsuji'); };
   if (typeof document === 'undefined') { /* node の模擬（tools/tsuji_sim.js）：画面は作らない */ } else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
