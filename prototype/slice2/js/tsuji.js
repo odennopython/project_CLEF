@@ -1,13 +1,14 @@
 // tsuji.js：エンド「辻風」の 0 段の技術の試し（docs/150 §6.1.1、docs/160）。?tworld=1&stage=1 の時だけ働く（本編には効かない）。
 //   街の 1 区間（PERIOD）を「部品」として、seed で決めた並びの順に 4 つの枠へ置き直す。部品は 3 つ：
-//     P1＝共通の街の 1 区間（S1 の家並みそのもの）、P2＝P1＋S2 のアーケードの重ね（stage2.js の buildStage2）、P3＝P1＋S6 の石段（4.8m 下る。stage6.js の tsujiStairs）。
+//     P1＝共通の街の 1 区間（S1 の家並みそのもの）、P2＝P1＋S2 のアーケードの重ね（stage2.js の buildStage2）、P3＝P1＋S6 の石段（4.8m 下る。stage6.js の tsujiStairs）、
+//     P4＝P1 の右側＋S3 の川沿い（stage3.js の buildStage3 の左）、P5＝P1 の右側＋S5 の浜（stage5.js の buildStage5 の左と海）。P4・P5 の区間は、土台の道の左（x＜−5.65）を地面の下へ畳む（mat.js の TWBASE）
 //   どの部品も街の土台（P1）は同じ形なので、置き直しは「枠の位置を変え、重ね（P2・P3）を見せる・隠す」だけ（形は起動時に全部作る）。
 //   高さ（T0-3）：並びから地形の表（terrain.js の T.rebuild）を作り、P3 の所にだけ石段を入れる。街の家は家の中心の z に据える（world.js の anchorTsuji。S6 の keepSide と同じ ancV）。
 //   影（T0-2）：土台の影は今の S1 と同じ 1 枚（区間へ折り返して読む）。P2・P3 の重ねの影だけを、部品ごとの小さな影の地図に焼き、その z の部品から選んで重ねる（mat.js の TSUJI）。
 const R = window.RIDE = window.RIDE || {}, Q = R.query || new URLSearchParams(location.search);
 
 export const TSUJI = Q.get('tworld') === '1' && !Q.has('ring') && (!Q.get('stage') || Q.get('stage') === '1');
-export const PARTS = ['P1', 'P2', 'P3'];
+export const PARTS = ['P1', 'P2', 'P3', 'P4', 'P5'];   // P4＝P1 の右側＋S3 の川沿い（左）、P5＝P1 の右側＋S5 の浜（左。防波堤と海）
 // 石段（P3）の位置：区間の頭（world.zStart＝26）からの z。踏切（z −63.5〜−77.4）と路面の貼り絵を避ける
 export const ST = { zTop: -110, dh: -4.8, run: 7.2 };
 
@@ -16,8 +17,9 @@ const mul = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a
 export const TS = R.tsuji = { on: TSUJI, seed: +(Q.get('tseed') || 7), seq: [], n: 0, period: 0, z0: 26, moves: 0, lastMoveAt: -1 };
 if (TSUJI) {
   const r = mul(TS.seed * 7919 + 13); const seq = [0, 0];
-  if (Q.get('tseq')) { for (const c of Q.get('tseq').split(',')) seq.push(Math.max(0, Math.min(2, (+c | 0) - 1))); }   // ?tseq=1,2,3,…（確かめ用に並びを決め打ち）
-  while (seq.length < 400) { let k = Math.floor(r() * 3); const L = seq.length; if (seq[L - 1] === k && seq[L - 2] === k && seq[L - 3] === k) k = (k + 1) % 3; seq.push(k); }
+  if (Q.get('tseq')) { for (const c of Q.get('tseq').split(',')) seq.push(Math.max(0, Math.min(PARTS.length - 1, (+c | 0) - 1))); }   // ?tseq=1,2,3,…（確かめ用に並びを決め打ち）
+  const NP = Q.get('tparts') === '3' ? 3 : PARTS.length;   // ?tparts=3：前の 3 部品だけ（T0 の測りの並び）
+  while (seq.length < 400) { let k = Math.floor(r() * NP); const L = seq.length; if (seq[L - 1] === k && seq[L - 2] === k && seq[L - 3] === k) k = (k + 1) % NP; seq.push(k); }
   TS.seq = seq;
 }
 // 区間 n（0＝主人公の始まりの区間）の部品

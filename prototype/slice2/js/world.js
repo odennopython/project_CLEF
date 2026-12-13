@@ -187,7 +187,7 @@ export function buildWorld(opt, glb) {
   { const gx0 = STAGE3 ? -5.6 : (KEEPX || KC) ? -5.95 : -400, gx1 = (KEEPX || KC) ? 5.95 : 400;   // KEEPX（街を置き換えるステージ）：地面は道の縁まで。外はステージが作る（S6 の谷の段々の町を覆わない）   // ステージ3：道の左（川の側）は stage3.js の土手と川。地面は道の右だけ
   // 道の下には地面を敷かない（docs/154 Q16、docs/132 §29）：道の 3cm 下の地面が、高低差の行の刻みの違い（地面 2m・道 road.hm/m）で線形の補間がずれ、数コマに 1 回、道の上に出て路面がまるごと灰色になった。道の縁の内 10cm だけ重ねる。?gndfull=1 で前
   const GQ = (xa, xb, za, zb) => { if (GFULL) { B.gnd.quad([xa, -0.03, za], [xb, -0.03, za], [xb, -0.03, zb], [xa, -0.03, zb], WH, [0.30, 0.29, 0.31]); return; } const E = wideX(3.1), L0 = Math.min(xb, -E), R0 = Math.max(xa, E);   /* 地面は広げた後の座標で敷く（道は後で wideX で ±5.6 へ広がる）＝道の縁の内 10cm */ if (xa < L0) B.gnd.quad([xa, -0.03, za], [L0, -0.03, za], [L0, -0.03, zb], [xa, -0.03, zb], WH, [0.30, 0.29, 0.31]); if (R0 < xb) B.gnd.quad([R0, -0.03, za], [xb, -0.03, za], [xb, -0.03, zb], [R0, -0.03, zb], WH, [0.30, 0.29, 0.31]); };
-  if (TR_ON) { const zE = -TRLEN; for (let z = 60; z > zE; z -= 2) { const z1 = Math.max(zE, z - 2); GQ(gx0, gx1, z, z1); } }   // 高低差：2m ごとの行
+  if (TR_ON) { const zE = -TRLEN; for (let z = 60; z > zE; z -= 2) { const z1 = Math.max(zE, z - 2); if (TSUJI) { GQ(gx0, -5.95, z, z1); GQ(-5.95, gx1, z, z1); continue; }   /* ?tworld=1：道の縁で左右に分ける（P4・P5 の区間で左だけ畳む） */ GQ(gx0, gx1, z, z1); } }   // 高低差：2m ごとの行
   else GQ(gx0, 400, 60, -(opt.roadLen || 700)); }   // 縦切り：地面と道は繰り返さず長く敷く（街の区間だけを繰り返す）
   for (let z = 40; z > -(TR_ON ? TRLEN : (opt.roadLen || 260)); z -= road.hm) { if (z - road.hm < -66.9 && z > -73.1) { /* 踏切は別に敷く */ } if (TR_ON) { const m = Math.max(1, Math.ceil(road.hm / 1)); for (let j = 0; j < m; j++) { const za = z - road.hm * j / m, zb = z - road.hm * (j + 1) / m; B.road.quad([-3.2, 0, za], [3.2, 0, za], [3.2, 0, zb], [-3.2, 0, zb], [0, 1 - (j + 1) / m, 1, 1 - j / m]); } } else B.road.quad([-3.2, 0, z], [3.2, 0, z], [3.2, 0, z - road.hm], [-3.2, 0, z - road.hm], [0, 0, 1, 1]); }   // 高低差：1m ごとの行（絵の v を分ける）
   decal('tomare', -1.1, -58.5, 1.5, 3.4); decal('zebra', 0, -61.2, 5.0, 0.45); decal('manhole', 0.9, -9, 0.7, 0.7); decal('manhole', -0.6, -33, 0.7, 0.7); decal('manhole', 1.2, -51, 0.7, 0.7); decal('tomare', 1.1, 13, 1.5, 3.4);
@@ -380,7 +380,15 @@ export function buildWorld(opt, glb) {
     sX = XS.build({ B, lots, yards, poles, WH, GL, CELL, uvc, AT, fb, mulberry, WIDE, Batch, period: PERIOD, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, terrain: window.RIDE && window.RIDE.terrain }); }   // 新しいステージ（docs/137 §2.7.1）。build は { stat, attach(root, mats) } を返す
   let s1 = null; if (NOON && !DOJOBG) s1 = buildStage1({ B, lots, yards, poles, WH, mulberry, WIDE });
   let tsX = null; if (TSUJI) { B.t2 = new Batch(); buildStage2({ B: { p: B.t2 }, lots, yards, poles, WH, GL, mulberry, WIDE, card: () => {}, tree: () => {} });   // P2 の重ね：S2 のアーケード（街の入れ物には足さない。参道の木は街の葉の入れ物へ書くので描かない）
-    const st = tsujiStairs(Batch, TSST); B.t3 = st.batch; tsX = { m3: st.mat }; anchorTsuji(B, lots, yards, poles); }   // P3 の重ね：S6 の石段。家・敷地・電柱を中心の z に据える（石段で歪まない）
+    const st = tsujiStairs(Batch, TSST); B.t3 = st.batch; tsX = { m3: st.mat };
+    // P4：S3 の川沿い。buildStage3 は B.p に、木と札（card・tree）は街の B.fol・B.p に書くので、入れ物を一時に差し替えて取り出し、道の左（x＜0）だけを残す
+    const keep = (b, f) => { const P = b.p, I = b.i, out = []; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, e = I[t + 1] * 3, c = I[t + 2] * 3; if (f((P[a] + P[e] + P[c]) / 3, (P[a + 2] + P[e + 2] + P[c + 2]) / 3)) out.push(I[t], I[t + 1], I[t + 2]); } b.i = out; return b; };
+    const sv = { p: B.p, fol: B.fol, f0: B.f0, f1: B.f1 }; B.p = new Batch(); B.fol = new Batch(); B.f0 = new Batch(); B.f1 = new Batch();
+    buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights: [], Batch, period: PERIOD });
+    B.t4 = keep(B.p, (x) => x < 0); B.t4f = keep(B.fol, (x) => x < 0); Object.assign(B, sv);
+    // P5：S5 の浜。防波堤・テトラ・街灯・鳥居（B.p）の道の左だけ。海は main.js が足す
+    B.p = new Batch(); buildStage5({ B, WH, GL, mulberry, WIDE, Batch, period: PERIOD }); B.t5 = keep(B.p, (x) => x < 0); B.p = sv.p;
+    anchorTsuji(B, lots, yards, poles); }   // P3 の重ね：S6 の石段。家・敷地・電柱を中心の z に据える（石段で歪まない）
   let s3 = null; if (STAGE3) s3 = buildStage3({ B, lots, yards, poles, WH, GL, CELL, uvc, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights, Batch, period: PERIOD });   // ステージ3（docs/78 §35）
   let s2 = null; if (STAGE2) s2 = buildStage2({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ2（docs/78 §33）
   let s4 = null; if (STAGE4) s4 = buildStage4({ B, lots, yards, poles, WH, GL, mulberry, WIDE, card: (...a) => card(...a), tree: (...a) => tree(...a), lights });   // ステージ4（docs/78 §36）
@@ -391,8 +399,9 @@ export function buildWorld(opt, glb) {
   if (SGT) mats.sg = paintMat(SGT.tex);
   const meshes = {};
   mats.gnd = mats.p;
-  if (tsX) { mats.t2 = paintMat(AT.tex[2], { sway: B.t2.useSw }); mats.t3 = tsX.m3; }
-  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'sg', 's6', ...(tsX ? ['t2', 't3'] : [])]) { if (!B[k] || !B[k].p.length || (k === 's6' && !mats[k])) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd' && k !== 'sg' && k !== 'dec'; root.add(m); meshes[k] = m; }
+  if (tsX) { mats.t2 = paintMat(AT.tex[2], { sway: B.t2.useSw }); mats.t3 = tsX.m3; mats.t4 = paintMat(AT.tex[2], { sway: B.t4.useSw }); mats.t4f = paintMat(fol, { alphaTest: true, foliage: true, double: true, detail: false, sway: B.t4f.useSw }); mats.t5 = paintMat(AT.tex[2], { sway: B.t5.useSw });
+    for (const k of ['f0', 'f1', 'p', 'fol', 'dec', 'neon', 'sg']) if (mats[k]) mats[k].defines.TWBASE = 1; }   // 土台の材質：P4・P5 の区間で道の左を畳む（mat.js）
+  for (const k of ['road', 'gnd', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'sg', 's6', ...(tsX ? ['t2', 't3', 't4', 't4f', 't5'] : [])]) { if (!B[k] || !B[k].p.length || (k === 's6' && !mats[k])) continue; const m = B[k].mesh(mats[k]); m.userData.depth = depthMat(k === 'fol' ? fol : null); m.userData.cast = k !== 'road' && k !== 'gnd' && k !== 'sg' && k !== 'dec'; root.add(m); meshes[k] = m; }
   { const W = B.wire, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.p, 3)); g.setAttribute('aNext', new THREE.Float32BufferAttribute(W.n, 3)); g.setAttribute('aSide', new THREE.Float32BufferAttribute(W.s, 1)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W.w, 1)); if (NOON) g.setAttribute('aK', new THREE.Float32BufferAttribute(W.k, 3)); g.setIndex(W.i);
     const wm = wireMat(); const m = new THREE.Mesh(g, wm); m.frustumCulled = false; m.renderOrder = 5; m.userData.cast = false; root.add(m); meshes.wire = m; }
 
@@ -405,7 +414,7 @@ export function buildWorld(opt, glb) {
   // 縦画面の版（slice2、docs/78）：路地（道幅 6.4m）を「幅のある通り」へ広げる。中央の帯（|x|<=2.8m）を横に伸ばし、その外（電柱・塀・家）はそのまま外へ 2.4m ずらす＝道幅 11.2m。
   //  道を横切る物（踏切・電線・路面の絵）は伸び、道の脇の物は形を保つ。既存の街の部品をそのまま使う（作り直さない）。
   { const WB = WIDE.band, WA = WIDE.add, f = wideX;
-    for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'wire', 'sg', 's6', ...(tsX ? ['t2'] : [])]) { const m = meshes[k]; if (!m) continue; for (const an of ['position', 'aNext']) { const a = m.geometry.attributes[an]; if (!a) continue; for (let i = 0; i < a.count; i++) a.setX(i, f(a.getX(i))); a.needsUpdate = true; } m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
+    for (const k of ['road', 'f0', 'f1', 'p', 'fol', 'dec', 'neon', 'wire', 'sg', 's6', ...(tsX ? ['t2', 't4', 't4f', 't5'] : [])]) { const m = meshes[k]; if (!m) continue; for (const an of ['position', 'aNext']) { const a = m.geometry.attributes[an]; if (!a) continue; for (let i = 0; i < a.count; i++) a.setX(i, f(a.getX(i))); a.needsUpdate = true; } m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere(); }
     for (const L of lots) L.xs = f(L.xs); for (const pl of poles) pl.x = f(pl.x); for (const li of lights) li.p[0] = f(li.p[0]); }
   for (const t of [...AT.tex, road.tex, fol, U.uDetail.value, boardTex, neonTex, SGT && SGT.tex, mats.s6 && mats.s6.uniforms && mats.s6.uniforms.map && mats.s6.uniforms.map.value]) if (t) stat.texBytes += t.userData.bytes || 0;
   stat.tris = Object.values(B).reduce((s, b) => s + (b.i ? b.i.length / 3 : 0), 0);
