@@ -38,12 +38,15 @@ export function keepPrograms(THREE, renderer) {
 //   最初の戦いの最初の打ち合いで組んでいた（headless の swiftshader：戦いの中で 10 本前後）。
 //   直し：並列が無い端末でも、題名の間に、まだ program の無い材質を持つ物を 30ms おきに 1 つずつ renderer.compile する（描かない＝画は変わらない）。
 //   組む時は遊びの描き先（post の sceneRT）を当てる（program の鍵が遊びで描く時と同じになる）。題名を出ると止める（残りは前と同じく使う時に組む）。
-export function warmSpread({ renderer, scene, camera, rt, live }) {
+const WARM1 = !/[?&]warm1=0\b/.test(typeof location !== 'undefined' ? location.search : '');
+export function warmSpread({ renderer, scene, camera, rt, live, first }) {
   if (!PF2) return null;
   const todo = [], seen = new Set();
   scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
     for (const m of ms) if (m && !seen.has(m)) { seen.add(m); if (!renderer.properties.get(m).currentProgram) { todo.push(o); break; } } });
-  const W = { n: todo.length, done: 0, ms: 0, stop: '' }; let i = 0;
+  // docs/127 §8.25：始めの画に出る物（最初の相手の体と型の部品）を先に組む。並べ替えるだけ（組む物・1 つの間隔は前と同じ）。?warm1=0 で前の順
+  const F = WARM1 && first ? first().filter(Boolean) : []; if (F.length) { const under = (o) => { for (let x = o; x; x = x.parent) if (F.includes(x)) return true; return false; }; const a = todo.filter(under); if (a.length) { const b = todo.filter((o) => !a.includes(o)); todo.length = 0; todo.push(...a, ...b); } }
+  const W = { n: todo.length, done: 0, ms: 0, stop: '', first: F.length ? todo.filter((o) => F.some((r) => { for (let x = o; x; x = x.parent) if (x === r) return true; return false; })).length : 0 }; let i = 0;
   const step = () => {
     if (i >= todo.length) { W.stop = 'end'; return; } if (!live()) { W.stop = 'left'; return; }
     const o = todo[i++], ms = Array.isArray(o.material) ? o.material : [o.material];
