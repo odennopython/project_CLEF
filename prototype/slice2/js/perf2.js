@@ -138,22 +138,13 @@ export function fastSkinSphere(THREE) {
 //   three 自身の sourceCache と同じ形（texture.clone()、画は同じ ImageBitmap を共有）。KTX2 と uri の絵は前のまま。?imgc=0 で前
 const IMGC = PF2 && !/[?&]imgc=0\b/.test(location.search), IMG = new Map(); export const imgStat = window.__kzImg = { hit: 0, miss: 0, n: 0, MB: 0 };
 const fnv2 = (u8) => { let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995; for (let i = 0; i < u8.length; i++) { const x = u8[i]; a = Math.imul(a ^ x, 16777619); b = Math.imul(b ^ x, 0x01000193) + i | 0; } return (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36); };
-// docs/127 §8.26：絵の指紋を 4 バイトずつ（murmur3 の混ぜ方を 2 本）。同じバイト列なら同じ指紋（使い回しの決めは前と同じ）、手間は約 3 分の 1。確かめるまでは ?imgh=1 の時だけ（既定は前の 1 バイトずつ）
-const IMGH = /[?&]imgh=1\b/.test(location.search), rl = (x, r) => (x << r) | (x >>> (32 - r));
-const fnvW = (buf, off, len) => { const n = len >> 2, al = (off & 3) === 0, w = al ? new Uint32Array(buf, off, n) : null, dv = al ? null : new DataView(buf, off, len), t = new Uint8Array(buf, off + (n << 2), len - (n << 2)); let a = 0x811c9dc5 | 0, b = 0x5bd1e995 | 0;
-  for (let i = 0; i < n; i++) { const x = al ? w[i] : dv.getUint32(i << 2, true); let k = Math.imul(x, 0xcc9e2d51); k = Math.imul(rl(k, 15), 0x1b873593); a ^= k; a = (Math.imul(rl(a, 13), 5) + 0xe6546b64) | 0;
-    let m = Math.imul(x ^ i, 0x85ebca6b); m = Math.imul(rl(m, 17), 0xc2b2ae35); b ^= m; b = (Math.imul(rl(b, 11), 9) + 0x7f4a7c15) | 0; }
-  for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t[i], 16777619); b = Math.imul(b ^ t[i], 0x01000193); }
-  const fm = (h) => { h ^= len; h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
-  return 'w' + fm(a).toString(36) + '.' + fm(b).toString(36); };
-const imgHash = (bv) => { const t0 = performance.now(); const h = IMGH ? fnvW(bv, 0, bv.byteLength) : fnv2(new Uint8Array(bv)); imgStat.hashMs = +((imgStat.hashMs || 0) + performance.now() - t0).toFixed(2); imgStat.hashN = (imgStat.hashN || 0) + 1; return h; };
 export function imgReuse(parser) {
   if (IMGC && !parser.__kzImg) { parser.__kzImg = true; const orig = parser.loadImageSource;
     parser.loadImageSource = function (si, loader) {
       const def = this.json.images[si];
       if (this.sourceCache[si] !== undefined || def.bufferView === undefined || !loader || loader.isKTX2Loader === true) return orig.call(this, si, loader);
       const promise = this.getDependency('bufferView', def.bufferView).then((bv) => {
-        const key = (def.mimeType || '') + '|' + (loader.isImageBitmapLoader ? 'ib' + JSON.stringify(loader.options || {}) : 'tx') + '|' + bv.byteLength + '|' + imgHash(bv);
+        const key = (def.mimeType || '') + '|' + (loader.isImageBitmapLoader ? 'ib' + JSON.stringify(loader.options || {}) : 'tx') + '|' + bv.byteLength + '|' + fnv2(new Uint8Array(bv));
         let c = IMG.get(key);
         if (!c) { imgStat.miss++; delete this.sourceCache[si]; const first = orig.call(this, si, loader); c = first.then((t) => { const im = t.image; if (im && im.width) { imgStat.n++; imgStat.MB = +(imgStat.MB + im.width * im.height * 4 / 1e6).toFixed(2); } return t.clone(); }); IMG.set(key, c); c.catch(() => IMG.delete(key)); return first; }
         imgStat.hit++; return c.then((t) => { const x = t.clone(); x.userData = {}; if (def.extras && typeof def.extras === 'object') Object.assign(x.userData, def.extras); x.userData.mimeType = def.mimeType; return x; });
