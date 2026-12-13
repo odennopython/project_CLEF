@@ -63,7 +63,7 @@ const RDY = process.env.NOREADY === '1' ? '' : '&ready=all', RELOAD_AT = +(proce
       await Q.shot(p, OUT, `s${st.stage}_after_${SEED}`); console.log('after', JSON.stringify(st.after)); break; }
     // 保存の再開：RELOAD_AT のステージをクリアした後、ホームへ出てから頁を読み直す（アプリを閉じて開き直す代わり）
     if (RELOAD_AT && st.stage === RELOAD_AT) { await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 2500); await shellWait(); const s0 = await Q.saveSnap(p);
-      await (p.shellPage || p).reload(); await Q.waitReady(p); await Q.wait(p, 2500); await shellWait(); const s1 = await Q.saveSnap(p);
+      await (p.shellPage || p).goto((p.shellPage ? 'http://slice.local/slice2/shell.html?' : 'http://slice.local/slice2/index.html?shell=0&') + `manual&q=low&seed=${SEED}${RDY}`); await Q.waitReady(p);   /* 開き直し：?stage の無い始まりの頁から（アプリを閉じて開き直すのと同じ） */ await Q.wait(p, 2500); await shellWait(); const s1 = await Q.saveSnap(p);
       out.reload = { after: st.stage, kind: await kind(), primary: await p.evaluate(() => { const b = document.querySelector('.kz-home .primary'); return b ? b.innerText.replace(/\s+/g, ' ') : null; }).catch(() => null), home: await p.evaluate(() => { const H = document.querySelector('.kz-home'); const m = H && H.innerText.match(/ステージ\s*\S+\s*\S+/); return m ? m[0] : null; }).catch(() => null), same: JSON.stringify(s0.prog && s0.prog.cleared) === JSON.stringify(s1.prog && s1.prog.cleared) && s0.tama === s1.tama };
       await Q.shot(p, OUT, `reload_${SEED}`); console.log('reload', JSON.stringify(out.reload)); continue; }
     // 終わり：「次のステージ」が無い（終幕）なら、30 秒（実時間）見て撮る
