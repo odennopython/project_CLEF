@@ -6,7 +6,7 @@
 //   変えない物：弾きの窓・一拍の窓・予兆の下限・技の入力。命 ＋1 は使わない。復活の札も縦切りでは出さない。音の既定は変えない。新しい画（世界の形）は作らない。
 //   型（TYPES）は既にある規則だけ：風の帯（stages の windDir、docs/93 §4.3）・拍（combat の mod beat）・停電（mod dark）・待ち手（組の人数、composeSets の min）。
 //   授けの効きは combat.js が R.end.mods() を読む（刀の SWm と同じ口の形）。合わせ技は combat.js が R.end.combo(id) で知らせる。
-//   確かめ用：?es=<seed>・?tsujitypes=wind,beat,dark,mob（型の順を決め打ち）・?endb=all（授けを全部持って始める）・?endpick=0|1|2（札を自動で選ぶ）・?endpow=0（刀の威力の頭打ちを外す）・?duel=N（N 戦目から。main.js）
+//   確かめ用：?es=<seed>・?tsujitypes=wind,beat,dark,mob（型の順を決め打ち）・?endb=all（授けを全部持って始める）・?endpick=0|1|2|nv（札を自動で選ぶ。nv＝誓いでない最初の札、無ければ取らない）・?endpow=0（刀の威力の頭打ちを外す）・?duel=N（N 戦目から。main.js）
 (() => {
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search), SG = R.stages;
@@ -307,7 +307,7 @@
         }, 64, 96); f.style.position = 'absolute'; f.style.left = '50%'; f.style.top = '30%'; f.style.transform = 'translate(-50%,-50%)'; f.style.pointerEvents = 'none'; f.style.background = 'transparent'; f.className = 'hint'; c0.appendChild(f);
         c0.addEventListener('pointerdown', () => { rec.holdHint = 1; save(); f.remove(); }, { once: true }); } }   // 長押しで説明が出ることを、最初の 1 回だけ指の印で（QA 17 巡）
     if (ty && first) { rec.seen[ty] = k; save(); }
-    const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui && R.end.ui.k === k && R.end.ui.pick(+ap | 0), +(Q.get('endpickms') || 1400));
+    const ap = Q.get('endpick'); if (ap != null) setTimeout(() => R.end.ui && R.end.ui.k === k && R.end.ui.pick(ap === 'nv' ? (((i) => (i < 0 ? 99 : i))(cards.findIndex((b) => !b.vow))) : +ap | 0), +(Q.get('endpickms') || 1400));
   }
   // 遊びの中：左上に、乗っている嵐の型の幟（小）と持っている授けの印。HUD の決まり（docs/01 2026-12-08）
   let HUD = null;
@@ -321,10 +321,15 @@
 
   // ───────────────────────── 負ける前の 2 秒（巻き戻しの絵） ─────────────────────────
   //   描いた直後（main.js の R.afterDraw）に、遊びの 0.1 秒ごとに小さな絵（150×324）を写して 20 枚を回して持つ（約 3.9MB）。予兆の始まりと斬られた時刻も持つ
-  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, marks: [] };
+  const REW = { n: 20, w: 300, h: 325, buf: [], last: -9, marks: [], maxHit: 0, lastP: 0 };
+  // 軽くする（統括 2026-12-13、PF の測り docs/127 §8.21：WebGL の画からの drawImage は 1 回ごとに画を読み戻すので、0.1 秒ごとでは 100ms 超のコマが出た）。
+  //   要る時だけ 0.1 秒ごとに写す：次の 1 太刀で倒れうる時（受けた量＋この走りで見た一番重い 1 太刀の 1.3 倍が 100 に届く時・一太刀の誓い）。それ以外は 0.5 秒ごと。
+  //   倒れる 2 秒前からは、ほぼいつも 0.1 秒ごとになる（巻き戻しの画は同じ）。一番重い 1 太刀をまだ見ていない間は 45 と見る
+  const danger = () => { const S = R.combat && R.combat.sim && R.combat.sim(), P = S && S.p; if (!P) return true; const d = P.P - REW.lastP; if (d > REW.maxHit && d < 100) REW.maxHit = d; REW.lastP = P.P;
+    return !!(MODS && MODS.ichi) || P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
   const simT = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S ? S.rt : 0; };
   const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
-  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.last < 0.1) return; REW.last = t;
+  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
     let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
     try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; }   // 画の真ん中の半分（二人がいる帯）
     const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); };

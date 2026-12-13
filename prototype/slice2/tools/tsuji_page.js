@@ -1,11 +1,11 @@
 // 飆（辻風）の強さを頁の bot で測る（docs/150 §18.10）：部品の世界（?tworld=1）・流れの下限 0.6 の入った頁で、無敵なしの bot を負けるまで走らせ、届いた辻を数える。
 //   node tools/tsuji_page.js [回数=12] [並べる頁=3] [bot=human] [上限の辻=12] [出力の json]
-//   1 回ごとに ?es（飆の seed）と ?seed（bot の seed）を変える。辻の札は 1 枚目を自動で取る（?endpick=0）。描くのは 20 コマに 1 回（速さのため）
+//   1 回ごとに ?es（飆の seed）と ?seed（bot の seed）を変える。辻の札は誓いでない最初の札を自動で取る（?endpick=nv。誓いの一太刀を引くと 1 太刀で倒れ、測りが歪む）。描くのは 20 コマに 1 回（速さのため）
 const { open, launch } = require('./harness'), fs = require('fs'), path = require('path');
 const N = +(process.argv[2] || 12), PAR = +(process.argv[3] || 3), BOT = process.argv[4] || 'human', CAP = +(process.argv[5] || 12);
 const OUT = process.argv[6] || path.join(__dirname, '..', 'shots', 'tsuji', `tsuji_page_${BOT}.json`);
 async function one(b, i) {
-  const t0 = Date.now(), es = 500 + i, q = `stage=1&tsuji=1&tworld=1&autostart&bot=${BOT}&seed=${11 + i}&q=low&es=${es}&endpick=0&endpickms=300`;
+  const t0 = Date.now(), es = 500 + i, q = `stage=1&tsuji=1&tworld=1&autostart&bot=${BOT}&seed=${11 + i}&q=low&es=${es}&endpick=nv&endpickms=300`;
   const { p, errs } = await open(b, 390, 844, 1, q);
   let last = null;
   for (let it = 0; it < 400000; it++) {
