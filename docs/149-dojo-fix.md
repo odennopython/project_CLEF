@@ -360,3 +360,4 @@ QA の事実（docs/154 Q6）：後ろへ滑り続けると、S3 で 800m 離れ
   - `tiles_kiri_issen_first05.png`：斬り・一閃の最初の 0.5 秒（1/12 秒おきに 6 コマ）。それぞれ上が前、下が後。
   - `tiles_list_first025_ba.png`：一覧を開いて 0.25 秒の画面。左が前（main）、右が後。
 - QA の qa_dojo（LAT 付き）が main に入ったので、写しの tools/qa_dojo_lat.js は消した。
+- 門：qa_regress は殻なし・殻ありとも 15/16 PASS（O1・O2・U1 を含む。FAIL は main と同じ F1_fight_face だけ）。smoke（殻なし・殻あり）errs 0。swlist 済み。
