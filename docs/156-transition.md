@@ -390,3 +390,10 @@ S5（遊ぶ順の最後）を初めてクリアすると、結果の画に釦は
 - 実時間では、前は 26〜33 秒、後は 1.8〜2.6 秒（headless）。
 - 0.1 ゲーム秒ごとの画（手で 1 コマずつ進めて撮った）：`prototype/slice2/shots/tr/ending_before_direct.jpg`・`ending_before_shell.jpg`（押した後に暗い画が続き、明けると夜明けの防波堤）、`ending_after_direct.jpg`・`ending_after_shell.jpg`（クリアの画から夜明けの防波堤へそのまま溶け、主人公は走り続ける。溶ける間の数コマは主人公が二重に見える）。毎コマの記録は同じ名の `.json`。
   - 手で進めて撮る時は、終幕の画の切り替え（実の時計で決まる）が早く来る。撮った画の 1 秒前後で次の画へ切れているのはそのため。
+
+### 17.4 門
+
+- qa_regress U1_one_tap・Q5_save_recover：殻なし 2/2・殻あり 2/2 PASS。
+- smoke：S5（`stage=5&autostart&bot=human&seed=7&q=high`、5 秒）と殻ありの既定は、どちらも errs 0。
+- k2_finale（殻あり。S5 のクリア → 終幕 → ホーム）：終幕が流れ（`endingOn`）、ホームへ戻る（26.6 秒、headless）。errs 0。
+- `tr_ending.js`：前後 6 回ずつ、どの回も errs 0。
