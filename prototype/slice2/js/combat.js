@@ -749,7 +749,7 @@ function makeSim(o) {
     S.habit.back *= 0.9; S.habit.strafe *= 0.9; S.habit.attack *= 0.93;
     if (S.M && S.M.type === 'beat') { beatPhrase(); nextToken(); return; }
     if (S.entryNext && KT && (MOVES[S.entryNext] || {}).drop && MOVES[S.entryNext].cnt && !S.onLedge) S.entryNext = null;   /* 鈴の数え降りは越屋根の上でだけ（段に乗れなかった入りは数えずに普通に始める） */
-    if (S.entryNext && KT && S.onLedge && (En.hy || 0) > 0.5) { if (En.z - P.z > (S.vScroll || C.cruise) * ((MOVES[S.entryNext] || {}).O || 0.3) + 7 && S.gt - (S.ledgeWait || (S.ledgeWait = S.gt)) < 3) { S.modeUntil = S.gt + 0.1; return; } S.ledgeWait = 0; S.remEntry = true; }   /* 段が 3 秒で近づかなければ（帯の伸びで段が先へ逃げる＝S7 の主の帯）待つのをやめて打つ */   /* 間合いに入ったら画の内を待たない（待つと段が主人公の後ろへ流れ去り、後ろから跳んだ） */   // 越屋根の上の入り（docs/140 §19）：段が流れて来て 6.5m 内に入るまで乗ったまま待つ（跳び始めで主人公の約 7m 前＝街の流れの速さ×起こりの秒＋7m まで待つ。脇 3.3m の段は近いと縦長の画の端で切れる。遠い段から 15m 跳ぶ・画の端で切れるのを避ける。統括 2026-12-11）
+    if (S.entryNext && KT && S.onLedge && (En.hy || 0) > 0.5) { if (En.z - P.z > (S.vScroll || C.cruise) * ((MOVES[S.entryNext] || {}).O || 0.3) + 7 && S.gt - (S.ledgeWait || (S.ledgeWait = S.gt)) < 3) { S.modeUntil = S.gt + 0.1; return; } S.ledgeWait = 0; if (En.z - P.z > LEDGE_GIVEUP) { ledgeGiveUp(); return; } S.remEntry = true; }   /* 3 秒待っても段が遠い（帯の伸びで段が逃げ続ける）時は、段から降りて普通に詰める（降り打ちを 10m 超から跳ばない。docs/154 Q21） */   /* 段が 3 秒で近づかなければ（帯の伸びで段が先へ逃げる＝S7 の主の帯）待つのをやめて打つ */   /* 間合いに入ったら画の内を待たない（待つと段が主人公の後ろへ流れ去り、後ろから跳んだ） */   // 越屋根の上の入り（docs/140 §19）：段が流れて来て 6.5m 内に入るまで乗ったまま待つ（跳び始めで主人公の約 7m 前＝街の流れの速さ×起こりの秒＋7m まで待つ。脇 3.3m の段は近いと縦長の画の端で切れる。遠い段から 15m 跳ぶ・画の端で切れるのを避ける。統括 2026-12-11）
     if (S.entryNext) { const G = S.G || S.vg; if (S.viewFn && !S.remEntry && !inView(En.x, En.z) && S.gt - (G.entT || (G.entT = S.gt)) < MOBR.viewMax) { S.modeUntil = S.gt + 0.1; return; }   // 入りの一太刀：画の内に入ってから予兆を始める（来かたの公平さ、docs/140 §3.4）
       G.entT = 0; S.remEntry = false; S.queue = [S.entryNext]; S.entryNext = null; S.arcK++; nextToken(); return; }
     S.queue = pickPattern(); S.arcK++;
@@ -779,6 +779,7 @@ function makeSim(o) {
   }
   // 追う（Q6）：構え合い・打ちの途中（当たる前）で間が GAP.on m を超えたら、打ちを捨てて approach にし、主人公へ向けて板で詰める。GAP.off m で構え合いへ
   function chaseTick(dt, m, f) { const E = S.E;
+    if (KT && S.onLedge && (En.hy || 0) > 0.5 && !S.hopDown) { if (S.chase) S.chase = false; return false; }   // 段の上で降りる入りを待つ間は追わない（段に留める処理と追いが毎コマ打ち消し合い、think に届かず止まった。docs/154 Q21）
     if (S.chase) { if (!['approach', 'stalk', 'attack'].includes(m) || f.d <= GAP.off || S.fightOver) { S.chase = false; if (f.d <= GAP.off && m === 'approach') { setMode('stalk', 0.35); emit('chaseEnd'); } return false; }
       const sp = lerp(GAP.v0, GAP.v1, clamp((f.d - GAP.off) / (GAP.hard - GAP.off), 0, 1)); S.chaseV = Math.min(sp, (S.chaseV || 0) + 14 * dt);   // 板を蹴って速さに乗る（1 秒に 14 m/秒）
       const st = Math.min(S.chaseV * dt, f.d - GAP.off + 0.2); En.x -= f.x * st; En.z -= f.z * st; En.x = clamp(En.x, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4); S.modeUntil = Math.max(S.modeUntil, S.gt + 0.3); return true; }
@@ -790,6 +791,7 @@ function makeSim(o) {
     if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > 0.25) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; }   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
     if (S.lane && m !== 'arrive' && m !== 'victory') laneTick(dt, m === 'falling' ? 'broken' : m);
     if (KT && R.terrain && R.terrain.on && R.terrain.rideZ != null && dt > 0) { const rz = R.terrain.rideZ; if (S.rzLast != null) { const v = Math.abs(rz - S.rzLast) / dt; if (v < 40) S.vScroll = S.vScroll == null ? v : S.vScroll + (v - S.vScroll) * Math.min(1, dt * 4); } S.rzLast = rz; }   // 街の流れの速さ（越屋根が主人公へ近づく速さ。C.cruise ではなく主人公の今の速さ）
+    if (S.hopDown) { const u = clamp((S.gt - S.hopDown.t0) / 0.45, 0, 1); En.hy = S.hopDown.h0 * (1 - smooth(u)); if (u >= 1) { En.hy = 0; S.hopDown = null; } }   // 段から降りる（0.45 秒。ledgeGiveUp）
     if (KT && S.onLedge && m !== 'arrive') { const a0 = S.action; if ((En.hy || 0) > 0.5 && !(a0 && (a0.leapt || a0.move.drop))) { const z = ledgeZ(); En.z = z != null ? z : En.z - C.cruise * dt; En.tw = null; } else if ((En.hy || 0) < 0.05) S.onLedge = false; }   // 段の上に居る間（降り打ちの予兆の前）は段と一緒に流れる（宙に浮かない。docs/140 §19）   // 倒れる間も帯の上（道の上に帯の高さで沈まない）
     if (o.dojo && m === 'falling' && gt >= S.modeUntil) { En.B = 0; S.phase = 1; setMode('stalk', 0.9); emit('dojoReset'); return; }   // 修練の木人（docs/118）：一閃を受けても倒れない＝起き直って続ける
     if (m === 'arrive') { if (gt >= S.modeUntil && !En.path) { if (S.entryNext) { if (KT && S.onLedge) S.remEntry = true; setMode('intro', 0.12); emit('arrived', { entry: S.entryNext }); return; }   /* 越屋根の上に着いたら構え合いを置かずに予兆へ（段は 1 秒で 11m 流れる） */   /* 入りの一太刀（docs/140）：向きは振り向きの速さで回す（一コマで向きを跳ばさない） */ En.yaw = Math.atan2(P.x - En.x, P.z - En.z); setMode('intro', ARRIVE.intro * (FT[S.ei] && FT[S.ei].press || 1)); emit('arrived'); } return; }   // 着いたら主人公の方を向く（前に居れば π。追走は後ろから＝0）   // 着いたら構え（intro）。予兆の長さ・最初の技までの時間は変えない
@@ -1067,13 +1069,16 @@ function makeSim(o) {
   // 段へ戻る（docs/140 §19、S7 の越屋根・主の第一形）：番の相手（表の remount）が、攻めの後の構え合い（stalk・approach）で、自分の先（跳び 0.65 秒＋起こりの間に流れる分＋3m から 6m の幅）に脇の高い段（T.ledges）が流れて来たら、跳び上がって段に乗り、もう一度降り打つ（入りの一太刀＝entry）。
   //   跳び 0.5 秒（弧の頂きは段の上 0.6m）→ 段の上で 0.15 秒 → 予兆（drop の技は段と一緒に流れる）。間は 3.5 秒以上。地形の段が無い所（node・?lane なしの段なし）では出ない
   // 乗っている越屋根の今の模擬の z（T.ledges を s で引き直す＝主人公の速さ・帯の伸び E が変わっても段から離れない）。見つからなければ null
+  const LEDGE_GIVEUP = 12;   // 段で待つのをやめて降りる距離（m）。これより近ければ従来どおり降り打ちを打つ
+  function ledgeGiveUp() { S.giveUps = (S.giveUps || 0) + 1; S.giveUpAt = S.gt; S.onLedge = false; S.entryNext = null; S.remEntry = false; S.ledgeS = null; S.hopDown = { t0: S.gt, h0: En.hy || 0 }; S.queue = []; En.tw = null; setMode('approach', 0.5); emit('ledgeGiveUp', { d: +(En.z - P.z).toFixed(1) }); }
   function ledgeZ() { const T = R.terrain; if (S.ledgeS == null || !T || !T.on || !T.ledges || T.rideZ == null) return null; try { const Pz = T.rideZ - P.z, L = T.ledges(Pz - 60, Pz + 20).find((l) => l.s === S.ledgeS); return L ? T.rideZ - L.z : null; } catch (e) { return null; } }
   function ledgeNear() { const T = R.terrain; if (!T || !T.on || !T.ledges || T.rideZ == null || Math.cos(S.camYaw || 0) < 0.3) return null; try { const v = S.vScroll || C.cruise, a = v * 0.95 + 3, Ls = T.ledges(T.rideZ - En.z - a - 6, T.rideZ - En.z - a); if (!Ls.length) return null; const L = Ls[0], xm = L.x0 != null && L.x1 != null ? (L.x0 + L.x1) / 2 : 2.6; return { zS: T.rideZ - L.z, side: L.side || 1, xm, h: L.h || 1.6, s: L.s }; } catch (e) { return null; } }
   function remountGo() { const fq = FT[S.ei] || {}; if (!fq.remount || En.path || S.action || S.lane || S.gt - (S.remAt || -9) < (fq.remount.gap || 3.5)) return false;
+    if ((S.giveUps || 0) >= 2 || S.gt - (S.giveUpAt || -99) < 8 || dirPE().d > 9) return false;   // 段で待つのをやめた後は 8 秒戻らない・1 戦に 2 回やめたら戻らない・離れている時は戻らない（段が逃げる帯で、戻る→待つ→降りるを繰り返して戦いにならなかった。docs/154 Q21）
     const L = ledgeNear(); if (!L) return false; S.remAt = S.gt;
     const J = 0.5, D = 0.15, x0 = En.x, z0 = En.z, x1 = L.side * L.xm, zL = (t) => { const z = KT ? ledgeZ() : null; return z != null ? z : L.zS - C.cruise * t; }; S.ledgeS = L.s;
     En.tw = null; S.arcK = Math.max(S.arcK, ARC.ki); En.path = { t0: S.gt, h0: S.gt, dur: J + D, kind: 'remount', s: L.side, lead: 0, fn: (t) => { if (t < J) { const u = smooth(t / J); return [lerp(x0, x1, u), lerp(z0, zL(J), u), Math.PI, L.h * u + 0.6 * Math.sin(Math.PI * t / J)]; } return [x1, zL(t), Math.PI, L.h]; } };
-    S.onLedge = true; S.remEntry = true; { const en = fq.remount.entry || fq.entry || 'drop'; S.entryNext = Array.isArray(en) ? en[Math.floor(r() * en.length)] : en; } S.queue = [];
+    S.onLedge = true; S.remEntry = true; S.hopDown = null; { const en = fq.remount.entry || fq.entry || 'drop'; S.entryNext = Array.isArray(en) ? en[Math.floor(r() * en.length)] : en; } S.queue = [];
     setMode('arrive', J + D); emit('remount', { side: L.side, h: L.h }); emit('eleap'); return true; }
   S.remountGo = remountGo;
   function startArrive(kind, noTab0) {
@@ -1317,7 +1322,7 @@ function makeSim(o) {
     if (carry) { S.E = carry.E; En.B = carry.B; S.duoLook = carry.look; if (o.seamless) startStep(carry); else { En.x = carry.x; En.z = carry.z; En.yaw = carry.yaw; } }
     else if (arr) { tween(P, 0, P.z, 1.6, smooth); startArrive(arr); }   // 地続き（docs/78 §25）：主人公は位置を跳ばさずに道の中へ戻る（前後は今の所のまま＝止まって見えない）。相手は流れの中から入ってくる（道は主人公の今の前後から測る）
     else { P.x = 0; P.z = 0; En.x = 0; En.z = 4.5; En.yaw = Math.PI; S.camYaw = 0; placeBack(); }
-    S.entryNext = arr && ((FT[S.ei] || {}).entry || (ARRIVE.path[arr] && ARRIVE.path[arr].entry)) || null; S.otoriAt = 0; S.remEntry = false; if (!arr) En.hy = 0; S.lane = laneOf(FT[S.ei]);   // 並走の帯（docs/140 §13）   // 型（docs/140）：入りの一太刀・高さ・囮は戦いごと
+    S.entryNext = arr && ((FT[S.ei] || {}).entry || (ARRIVE.path[arr] && ARRIVE.path[arr].entry)) || null; S.otoriAt = 0; S.remEntry = false; S.hopDown = null; S.giveUps = 0; S.giveUpAt = -99; if (!arr) En.hy = 0; S.lane = laneOf(FT[S.ei]);   // 並走の帯（docs/140 §13）   // 型（docs/140）：入りの一太刀・高さ・囮は戦いごと
     S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.readUntil = 0; S.lastBlock = -9; S.habit = { back: 0, strafe: 0, attack: 0 }; S.fightT0 = S.rt; S.laneSg = 0; if (!arr && !(carry && o.seamless)) setMode('intro', 0.9); fsReset(); if (carry) { restoreKeep(carry); } else groupBegin();
     emit('fightStart', { ei: S.ei, who: actEi(), retry: !won, arrive: carry && o.seamless ? 'step' : arr, restart, look: carry ? carry.look : S.duoLook }); windBegin();
   }
