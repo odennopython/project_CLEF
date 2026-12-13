@@ -218,4 +218,4 @@
 - 並べ画（左から S1・S2・P4・S3・P5・S5）：[shots/tsuji/t0p_pair_v2.jpg](shots/tsuji/t0p_pair_v2.jpg)。P4 の土手（左＝下げた後、右＝下げる前）：[shots/tsuji/t0p_p4_bank.jpg](shots/tsuji/t0p_p4_bank.jpg)。
 - 率直に：P5 は一目で別の場所に見える。P4 は「土手の上の道」に見えるが、S3 の顔（夕暮れの紫の光）にはならない。光と空は 1 つの頁で 1 つなので、区間ごとに変えられない。一目で分かるかは、遊ぶ画で決めてほしい。
 - GPU：P5 は重ねが増えただけ（S5 の形の右側、約 1MB と見込む。測っていない）。P4 は形を足していない（法面とガードレールの板だけ）。
-- smoke（20 秒）：`stage=1&tworld=1&tseq=4,5,3`・`stage=1&tworld=1&tsuji=1`・`stage=1`・`stage=5` とも errs 0（9.1〜9.4 の版）。qa_regress と pixel_same はこの版では回していない（変えたのは `?tworld=1` の時だけ働く行。§8.4 の版で回した）。
+- smoke（20 秒）：`stage=1&tworld=1&tseq=4,5,3`・`stage=1&tworld=1&tsuji=1`・`stage=1`・`stage=5` とも errs 0（9.1〜9.4 の版）。qa_regress（この版）：殻なし・殻ありとも 16/17 PASS（FAIL は F1_fight_face だけ＝台帳 Q10、main と同じ）。pixel_same はこの版では回していない（変えたのは `?tworld=1` の時だけ働く行）。
