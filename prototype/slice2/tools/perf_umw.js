@@ -4,7 +4,7 @@ const { open } = require('./harness');
 const ST = process.argv[2] || '4', N = +(process.argv[3] || 6000), TH = +(process.argv[4] || 5);
 (async () => {
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  const { p, errs } = await open(b, 120, 260, 1, `autostart&bot=human&seed=7&q=low&fresh&stage=${ST}`);
+  const { p, errs } = await open(b, 120, 260, 1, `autostart&bot=human&seed=7&q=low&fresh&stage=${ST}${process.env.XQ ? '&' + process.env.XQ : ''}`);
   const r = await p.evaluate(async ({ N, TH }) => {
     const L = window.__slice, O = L.scene.constructor.prototype.__proto__ && Object.getPrototypeOf(Object.getPrototypeOf(L.scene)); let d = 0, fr = 0;
     const by = {}, frames = [], cur = { ms: 0, n: 0, k: {} }, bigK = [];
