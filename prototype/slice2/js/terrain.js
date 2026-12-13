@@ -119,9 +119,13 @@ if (TR_ON) {
   const GATE = T.gates = {};
   T.gateOpen = (g) => { GATE[g] = true; };
   T.gateZ = (g) => { const st = P.steps.find((x) => x.gate === g); return st ? { z: zOfS(st.s), run: st.run, dh: st.dh, s: st.s } : null; };
-  // 作り直し（?tworld=1 だけ。docs/160）：表を並びから作り直し、高さの絵と道のりの値を差し替える。始まり（zs）は変えない
-  if (TSUJI) T.rebuild = (def) => { T.def = def; STEP = def.step || STEP; P = build(def); { const { h, ...rest } = P; Object.assign(T, rest); }   /* h（高さの列）は写さない＝T.h（高さの関数）を上書きしない */ const t2 = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); t2.minFilter = t2.magFilter = THREE.NearestFilter; t2.generateMipmaps = false; t2.needsUpdate = true;
-    const old = T.uniforms.uTerr.value; T.uniforms.uTerr.value = t2; if (old && old.dispose) old.dispose(); T.uniforms.uTerrP.value.set(T.zs + P.back, 1 / STEP, P.n, T.uniforms.uTerrP.value.w); T.lanes = []; };
+  // ?tworld=1（docs/160・docs/150 §18.4）：表を作り直す（転がす窓）。def.zs＝新しい表の始まりの世界の z。高さは続ける：新しい表の始まりの高さを前の表で読み、畳んだ足し C に入れる。
+  //   帯の伸び（cut・E）も新しい道のりへ写す（札の間に作り直しても、段の前で留まっている石段が跳ばない）
+  if (TSUJI) T.rebuild = (def) => { const zsN = def.zs != null ? def.zs : T.zs, dz = zsN - T.zs, C = X.C + (T.built ? hAtS(-dz) : 0);
+    T.def = def; STEP = def.step || STEP; P = build(def); { const { h, ...rest } = P; Object.assign(T, rest); }   /* h（高さの列）は写さない＝T.h（高さの関数）を上書きしない */ const t2 = new THREE.DataTexture(P.rg, P.n, 1, THREE.RGFormat, THREE.FloatType); t2.minFilter = t2.magFilter = THREE.NearestFilter; t2.generateMipmaps = false; t2.needsUpdate = true;
+    const old = T.uniforms.uTerr.value; T.uniforms.uTerr.value = t2; if (old && old.dispose) old.dispose(); T.zs = zsN; T.zs0 = zsN; X.C = C; if (X.cut < 1e8) X.cut += dz; T.uniforms.uTerrP.value.set(T.zs + P.back, 1 / STEP, P.n, T.uniforms.uTerrP.value.w); T.lanes = []; T.built = true; pushX(); };
+  // ?tworld=1：表の始まりは区間の頭にそろえたまま（付け直しで主人公の z へ動かさない）。畳む時も表をずらさず、伸びを捨てるだけ（石段の画は区間に据わっているので、ずらすと先の段が画とずれる。帯は平ら＝gE は 0）
+  if (TSUJI) { T.anchor = () => { X.cut = 1e9; X.E = 0; X.gE = 0; pushX(); }; T.foldX = () => { if (!(X.E > 0)) return; X.C += X.gE; X.cut = 1e9; X.E = 0; X.gE = 0; pushX(); }; }
   T.zs0 = T.zs; T.onAnchor = [];   // 据え物（石段・擁壁の面・水路の壁）は zs0 で作り、付け直した分だけ群を動かす（stage6.js）
   T.anchor = (z) => { T.zs = z; X.cut = 1e9; X.E = 0; X.gE = 0; X.C = 0; T.uniforms.uTerrP.value.x = T.zs + P.back; pushX(); };
 
@@ -152,7 +156,7 @@ if (TR_ON) {
   }
   T.flowStep = (z, dt, phase) => {
     if (F.lock) return (F.k = F.lock);   // 測りの道具だけが使う（流れの倍を固定）
-    const s = T.sOf(z), gnow = T.slope(z); if (X.E > 0 && wS(z) > X.cut + X.E + 90) T.foldX();   // 伸びた所を 90m 越えたら畳む
+    const s = T.sOf(z), gnow = T.slope(z); if (X.E > 0 && wS(z) > X.cut + X.E + (TSUJI ? 260 : 90)) T.foldX();   /* ?tworld=1：伸びを捨てると後ろの段が元の所へ戻るので、後ろを向いた画（165m）の外へ出てから */   // 伸びた所を 90m 越えたら畳む
     // 坂の速さ：戦いの外だけ（下り＝速く +40% まで、上り＝遅く −30% まで）
     const fight = F.inFight && phase !== 'clear';
     const ks = KOFF || F.relRidge ? null : P.kSegs.find((q) => s >= q.a && s < q.b);
