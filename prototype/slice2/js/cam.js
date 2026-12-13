@@ -74,8 +74,10 @@ export function makeCam(camera, ride, o = {}) {
     const ez = typeof o.edge === 'function' ? o.edge : () => o.edge, sd = o.side || 1;   /* ez：段の縁（カメラの座標の z）。sd：カメラを寄せる横の側 */
     const a = { dur: o.a || 0.7, pos: [C.px, C.py, C.pz], look: [C.lx, C.ly, C.lz], fov: C.fov, track: (u, t, sh) => { const P = hp(), B = bp() || { x: P.x, y: -4.8, z: P.z + 16 }, e0 = ez(), e = e0 != null ? e0 : P.z + 6;   /* 縁の 4m 手前・4m 上・横へ 1.2m から、段の足元を見る（段・主・縁へ向かう主人公が一画に入る）。
         段の傾き（34°）より急に見下ろさないと、段は縁の陰に隠れて崖に見える（撮って確認）。少しだけ前へ動かす */
+      const VA = o.view && o.view.a; if (VA) { const kx = VA.bx != null ? VA.bx : 0.8; sh.pos = [B.x * kx + sd * VA.side, VA.up, e + VA.fwd + (VA.dolly || 0) * u]; sh.look = [B.x * kx, VA.lookY, e + VA.lookFwd]; sh.fov = VA.fov; return; }   /* o.view.a（S6 の主の定義 mod2.look.a、docs/151 §10）：縁から測った置き場。無ければ下の前の式 */
       sh.pos = [B.x * 0.4 + sd * 1.2, 4.0, Math.min(e - 4.0 + 0.6 * u, P.z - 2.5)];   /* CM：入りを早めた（1.2 秒手前）ので、主人公がまだ縁から遠い間はカメラを主人公の 2.5m 後ろに留める（主人公を画の外へ置かない） */ sh.look = [B.x * 0.8, B.y + 0.2, Math.min(B.z, e + 8.5)]; sh.fov = 52; } };
     const b = { dur: o.b || 1.2, pos: a.pos, look: a.look, fov: 50, track: (u, t, sh) => { const P = hp(), B = bp() || { x: P.x, y: -4.8, z: P.z + 12 }, dx = P.x - B.x, dz = Math.max(4, B.z - P.z), k = 4.6 / dz;   /* 跳ぶ間：主から主人公を通る線の後ろ上（主人公は画の下、主は上）。空を向かない */
+      const VB = o.view && o.view.b; if (VB === 'a') { a.track(u, t, sh); return; }   /* 'a'：跳ぶ間も a の画のまま（主人公が段を越えて飛び込んでくる） */ if (VB) { const kb = VB.back / dz, w = VB.aim; sh.pos = [P.x + dx * kb, VB.up, P.z - VB.back]; sh.look = [P.x - dx * w, (B.y + 1.0) * w, P.z + dz * w]; sh.fov = VB.fov; return; }   /* o.view.b：主人公の後ろ上の高さ・見る先の主への寄り・画角 */
       sh.pos = [P.x + dx * k, 2.4, P.z - 4.6]; sh.look = [P.x - dx * 0.6, Math.min(-1.2, B.y * 0.5), P.z + dz * 0.6]; sh.fov = 52; } };
     C.cine = { t: 0, idx: -1, free: true, drop: true, noGlide: true, shots: [a, b] };   /* noGlide：戦いの途中で閉じる＝組の切り替わりの回り込み（seamOn の glide）は要らない（CM の助言） */ C.init = false; C.stat.dropN = (C.stat.dropN || 0) + 1; };
   C.dropEnd = () => { if (C.cine && C.cine.drop) { C.cine = null; C.init = false; } };

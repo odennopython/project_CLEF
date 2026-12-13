@@ -193,7 +193,7 @@
       { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'step', dh: -0.3 }, { k: 'slope', len: 115, g: -0.08, fight: 8 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -1.6 },
       { k: 'flat', len: 150, fight: 9 }, { k: 'slope', len: 40, g: -0.08 },                                       // 踊り場の見晴らし → 最後の坂
       ...(S6BOSS0 ? [{ k: 'slope', len: 280, g: -0.03, fight: 10 }] : [{ k: 'slope', len: 90, g: -0.03, fight: 10 }, { k: 'slope', len: 14, g: -0.14 }, { k: 'step', dh: -4.8, run: 7.2, gate: 'boss2' }, { k: 'slope', len: 220, g: -0.03, fight: 10 }]),   // 主：第一形の緩い下り → 門の段（第二形で開く。主が先に跳び、主人公が追って跳ぶ。docs/151）→ 第二形の下り
-      { k: 'flat', len: 600 } ], gateHold: { pre: 14, lead: 26 } },                                  // ボス：大石段の下の広場へ
+      { k: 'flat', len: 600 } ], gateHold: { pre: 14, lead: Q.has('s6lead') ? +Q.get('s6lead') : 18 } },                                  // ボス：大石段の下の広場へ
     // role：勢力の型の鍵（EA の docs/139 §6、宮守＝石段の社の衆）。体は T（定速会の体）で書く（EA は体の役が合う時だけ role を読む。EB の得物が来るまでの仮）。宮守の下っ端 2 型（石段番・鉾持ち）から入り、手練れ（薙刀・武者）は後半、旧町へ下りた組 9 に定速会の若衆。阿吽は S5 に残す。
     //   b・look は今の敵（難度は合わせ済み）。EA・EB の型の表が来たら role から引いて差し替える
     sets: [
@@ -212,7 +212,7 @@
     boss: S6BOSS0 ? { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'deshi', ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.24, brk: 1.35, dmg: 2.12, phases: 2, away: 0.4, read: 0.4, counter: 0.24 } }   /* ?s6boss=0：前の仮のボス */
       : { b: 'naginata', mood: 'boss', arrive: 'pass', look: 'kashira', role: 'miya:kashira', kata: ['n_hasso', 'n_mawashi', 'n_ishi', 'n_mawa2'],
         mod: { type: 'glint', phase: 1, lead: 0.55 },   // 第一形＝夕日を返す刃（docs/151）：構えの長さは揺らす（溜め・遅らせ）が、刃が西日を返す閃きは打ちの 0.55 秒前に必ず来る＝構えは嘘をつき、光は嘘をつかない
-        mod2: Q.get('s6p2') === '0' ? null : { type: 'drop2', land: 1.4, lead: 24 },   /* ?s6p2=0：第二形の落ちる仕掛けを切る（確かめ用） */   // 第二形＝段の下へ落ちて待つ（docs/137 §3.6）：主は段の下へ跳び、主人公が縁で跳んで追う。着地から 1.4 秒は打たない。いつも主人公が上
+        mod2: Q.get('s6p2') === '0' ? null : { type: 'drop2', land: 1.4, lead: 24, look: Q.get('s6look2') === '0' ? null : { a: { fwd: 20.5, up: -0.5, side: 0.3, bx: 1, dolly: 0, lookFwd: 10, lookY: -2.2, fov: 48 }, b: 'a' } }   /* 見下ろし（docs/151 §10）：段の足元の先、主の約 8m 向こう・主の足元の約 4m 上から段を振り返る。跳ぶ間（b）も同じ画で続ける */,   /* ?s6p2=0：第二形の落ちる仕掛けを切る（確かめ用） */   // 第二形＝段の下へ落ちて待つ（docs/137 §3.6）：主は段の下へ跳び、主人公が縁で跳んで追う。着地から 1.4 秒は打たない。いつも主人公が上
         ov: { tempo: 0.96, pause: [0.3, 0.5], delay: 0.3, parry: 0.21, brk: 1.0, dmg: 1.95, phases: 2, away: 0.4, read: 0.4, counter: 0.2 } },   // 難しさ（docs/151 §4）：S1 の主と S2 の主の間へ（薙刀の体は定速会の体より手が長く速い＝被害・構えの間・弾き返しを下げた）。宮守の頭（docs/151、kumi.js の kashira）。旧：宮守の頭（仮）：体は T（定速会の体。EA は体の役が合う時だけ role を読む）。阿吽は S5 に残す（EA docs/139 §6）。型と得物は EA・EB の頭の設計で差し替える   // 段の主（仮。EA・EB の主の設計が来たら差し替える）
   };
   // 坂の決まり：下りの帯（勾配 < 0）の組だけ、打ちと打ちの間を 0.85 倍（予兆の長さは変えない）
