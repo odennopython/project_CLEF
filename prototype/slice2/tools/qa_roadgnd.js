@@ -20,12 +20,12 @@ const T0 = +(process.env.T0 || 10), N = +(process.env.N || 300);
         M.road.visible = false; L.post.render(L.scene, L.camera); const C = read(); M.road.visible = true;
         let m = 0, ab = 0, ac = 0; for (let i = 0; i < A.length; i += 3) { const bc = Math.abs(B[i] - C[i]) + Math.abs(B[i + 1] - C[i + 1]) + Math.abs(B[i + 2] - C[i + 2]); if (bc < 40) continue; m++;
           ab += Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]); ac += Math.abs(A[i] - C[i]) + Math.abs(A[i + 1] - C[i + 1]) + Math.abs(A[i + 2] - C[i + 2]); }
-        return { m: m / (A.length / 3), ab: m ? ab / m : 0, ac: m ? ac / m : 0, mode: S && S.mode, ph: L.R.state.phase }; });
+        return { cz: L.ride ? Math.round(L.ride.position.z + L.hero.root.position.z) : null, m: m / (A.length / 3), ab: m ? ab / m : 0, ac: m ? ac / m : 0, mode: S && S.mode, ph: L.R.state.phase }; });
       if (s.none) { o.noGnd = true; break; }
-      const flat = s.m > 0.02 && s.ac < s.ab; o.mask.push(+s.m.toFixed(3));
-      if (flat) { o.flat.push({ k, t: +(T0 + k * 0.1).toFixed(1), mode: s.mode, ab: Math.round(s.ab), ac: Math.round(s.ac), m: +s.m.toFixed(2) }); if (process.env.SHOT) await Q.shot(p, OUT, `s${n}_flat_${String(k).padStart(3, '0')}`); }
+      const flat = s.m > 0.02 && s.ac < s.ab; o.mask.push(+s.m.toFixed(3)); if (k === 0) o.cz0 = s.cz; o.cz1 = s.cz;
+      if (flat) { o.flat.push({ k, cz: s.cz, t: +(T0 + k * 0.1).toFixed(1), mode: s.mode, ab: Math.round(s.ab), ac: Math.round(s.ac), m: +s.m.toFixed(2) }); if (process.env.SHOT) await Q.shot(p, OUT, `s${n}_flat_${String(k).padStart(3, '0')}`); }
       if (s.ph === 'clear') break; }
     o.frames = o.mask.length; o.nFlat = o.flat.length; o.small = o.mask.filter((x) => x <= 0.02).length; o.errs = r.errs.slice(0, 5);
-    console.log('S' + n, JSON.stringify({ frames: o.frames, nFlat: o.nFlat, small: o.small, noGnd: o.noGnd, first: o.flat.slice(0, 8), errs: o.errs }));
+    console.log('S' + n, JSON.stringify({ cz: [o.cz0, o.cz1], frames: o.frames, nFlat: o.nFlat, small: o.small, noGnd: o.noGnd, first: o.flat.slice(0, 8), errs: o.errs }));
     delete o.mask; out['S' + n] = o; await p.context().close(); }
-  fs.writeFileSync(path.join(OUT, 'roadgnd_' + (process.env.STAGES || '3').replace(/,/g, '') + '.json'), JSON.stringify(out, null, 1)); await b.close(); })();
+  fs.writeFileSync(path.join(OUT, 'roadgnd_' + (process.env.STAGES || '3').replace(/,/g, '') + '_t' + T0 + '.json'), JSON.stringify(out, null, 1)); await b.close(); })();
