@@ -16,7 +16,7 @@ if (STAGE2 && R.bus) {
   R.bus.on('duel:start', (d) => {
     const L = window.__slice, E = L && L.EVE; if (!E) return;
     const si = Math.max(0, Math.min(EVE_OF.length - 1, (d && d.set) | 0)); S2.set = si;
-    const to = EVE_OF[si], restart = si === 0;
+    const to = R.end && R.end.on && R.end.eve ? R.end.eve(si) : EVE_OF[si], restart = si === 0;   // エンド（js/end.js）：時刻の状態（西日・かたわれ時）ごとの進み
     if (restart) { E.v = 0; E.from = 0; E.to = 0; E.on = false; E.t = 0; return; }   // 負けて最初からなら、夕へ戻る
     E.on = true; E.from = d && d.restart ? to : E.v; E.to = to; E.t = 0; E.dur = si === 10 ? 34 : 24;
   });

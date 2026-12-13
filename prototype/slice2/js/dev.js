@@ -119,6 +119,7 @@
     refs.skNote = el('div', 'info', '自動＝ステージ相当（1 なし／2 回り斬り／3 ＋風乗り／4 ＋崩し切り／5・環 全部）。今の戦いにもすぐ効く。'); root.appendChild(refs.skNote);
     // 居合の長押しの時間（combat.js の CFG.iaiMs。?tune にも出る）と、修練の技へ飛ぶ
     { const r = line(); r.appendChild(el('span', 'lb', '長押し ms')); seg(r, [[200, '200'], [250, '250'], [280, '280'], [330, '330'], [400, '400']], () => (C.CFG ? C.CFG.iaiMs : 280), (v) => { if (C.CFG) C.CFG.iaiMs = v; }); }
+    { const r = line(); r.appendChild(el('span', 'lb', '辻風（試し）')); r.appendChild(el('button', 'b', '辻風を始める', () => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('tsuji', '1'); p.set('autostart', '1'); try { sessionStorage.setItem('kz.end.dev', '1'); } catch (e) { /* */ } location.replace(location.pathname + '?' + p.toString()); })); }   // docs/150 §16：辻風の縦切りは開発者モードの時だけ
     { const r = line(); r.appendChild(el('span', 'lb', '修練へ')); const T = (R.dojo && R.dojo.TECH) || []; for (const t of T) r.appendChild(el('button', 'b', t.name, () => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('dojo', t.id); p.set('dm', 'try'); p.set('autostart', '1'); p.set('skills', 'all'); p.set('dev', '1'); location.replace(location.pathname + '?' + p.toString()); })); }
     const r2 = line(); const b2 = el('button', 'b' + (D.noteach ? ' on' : ''), '教えをスキップ', () => { D.noteach = !D.noteach; b2.classList.toggle('on', D.noteach); if (D.noteach) { const S = C.sim && C.sim(); if (S) { S.teach = null; S.skillTeach = null; } } }); r2.appendChild(b2);
     // 3. 検証
