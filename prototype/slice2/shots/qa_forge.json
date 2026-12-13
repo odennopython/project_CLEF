@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "名刀初入手威力 570＋70戻る装備するもう1回",
+   "text": "侍刀初入手威力 510＋10戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連82威力 ＋10朱鞘侍刀初入手時雨名刀初入手野分侍刀初入手疾風名刀初入手乱刃侍刀初入手黒鞘侍刀初入手朱鞘侍刀重ね 1霞宝刀初入手乱刃侍刀重ね 1鉄拵侍刀初入手戻るもう1回",
+   "text": "10連64威力 ＋29鉄拵侍刀重ね 1無銘侍刀重ね 1乱刃侍刀初入手鴉羽名刀初入手鉄拵侍刀重ね 2雪折名刀初入手鴉羽名刀重ね 1黒鞘侍刀初入手朱鞘侍刀初入手篝宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 10,
+   "own": 8,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "shigure",
+  "dup": "kogarashi",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "hyakkigiri",
-   "tier": 3,
-   "name": "百鬼斬り",
+   "id": "oboro",
+   "tier": 2,
+   "name": "朧",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "hyakkigiri",
-  "heroSw": "hyakkigiri",
+  "eq": "oboro",
+  "heroSw": "oboro",
   "mods": {
-   "id": "hyakkigiri",
-   "tier": 3,
-   "pow": 1.62,
-   "win": 1,
+   "id": "oboro",
+   "tier": 2,
+   "pow": 1.33,
+   "win": 1.1,
    "par": 1,
    "dmg": 1,
    "lab": {},
    "heal": 0,
-   "tama": 10,
-   "ab": "tama",
-   "v": 10,
-   "life": 1
+   "tama": 0,
+   "ab": "win",
+   "v": 0.1,
+   "life": 0
   },
   "phase": "duel",
-  "mode": "falling",
+  "mode": "retreat",
   "calls": 112,
-  "tris": 103517,
+  "tris": 94141,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +160,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "yukiore:1"
+   "shuzaya:0"
   ],
-  "showSec": 7.268,
+  "showSec": 7.109,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +180,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 810＋310戻る装備する",
+  "resText": "国宝刀初入手威力 804＋304戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hyakkigiri"
+    "uminari"
    ],
    "btnShown": false,
    "noPick": true
@@ -210,8 +210,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 7,
-   "own": 7,
+   "rows": 6,
+   "own": 6,
    "unknown": 0,
    "unownedDetail": true
   },
@@ -310,7 +310,7 @@
  {
   "k": "ten_marks",
   "g": {
-   "tEnd": 11.16,
+   "tEnd": 10.81,
    "ups": 6,
    "osame": true
   },
