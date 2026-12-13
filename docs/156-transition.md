@@ -348,3 +348,10 @@ iPhone での秒は測れていない。そこで、床と読み込みに分け�
 | エラー | 0 | 0 |
 
 - 画：`prototype/slice2/shots/tr/s6_direct.jpg`・`s6_shell.jpg`（ホーム → ステージ選択 → その場で始まった S6 → 章の札 → 札から始まった S6）。
+
+### 16.1 門（§15・§16 を合わせた claude/tr-herohit）
+
+- qa_regress：殻なし 16/17 PASS、殻あり 15/17 PASS（U1・Q4・Q5 を含む）。
+  - 落ちたのは F1_fight_face（殻なし・殻あり）と J1_cam_jump（殻ありの S7）。どちらも origin/main（6ac6979）のままで同じく落ちる（殻ありで 0/2）。別の担当の直し待ちで、この変更とは関わらない。
+- smoke：殻なし・殻ありとも errs 0。
+- `tr_herohit.js`（§15.3）・`tr_s6.js`（§16）：殻なし・殻ありとも ok。
