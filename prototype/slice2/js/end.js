@@ -252,7 +252,7 @@
   const css2 = `
   .kz-end .row3{display:flex;gap:8px;justify-content:center}
   .kz-end .bc,.kz-end .sl{position:relative}.kz-end .lvb{position:absolute;left:6px;top:6px;min-width:22px;height:22px;padding:0 4px;border-radius:11px;background:rgba(255,211,106,.92);color:#1a1408;font:600 14px/22px ${MIN};font-style:normal;text-align:center}
-  .kz-end .slots .lvb{left:auto;right:-6px;top:-6px;min-width:16px;height:16px;font-size:11px;line-height:16px;border-radius:8px}.kz-end .bc.deep{border-color:rgba(255,211,106,.6)}
+  .kz-end .slots .lvb{left:auto;right:-6px;top:-6px;min-width:16px;height:16px;font-size:11px;line-height:16px;border-radius:8px}.kz-end .bc.deep{border-color:rgba(255,211,106,.6)}.kz-end .bc.deep b{font-size:14px;white-space:nowrap;letter-spacing:0}
   .kz-end .slots{display:flex;gap:6px;justify-content:center;margin-top:2px}.kz-end .slots .sl{width:40px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;background:rgba(10,14,28,.45)}.kz-end .slots .sl.em{border-style:dashed;opacity:.5}.kz-end .slots canvas{border-radius:7px}
   .kz-drop .nw{display:flex;justify-content:center}.kz-drop .bc.new{max-width:132px;border-color:rgba(255,211,106,.9);box-shadow:0 0 18px rgba(255,211,106,.35);transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .5s}
   .kz-drop .bc.new.down{transform:translateY(150px) scale(.8)!important;opacity:.2}
