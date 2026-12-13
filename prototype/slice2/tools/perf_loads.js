@@ -21,7 +21,8 @@ const ST = process.argv[2] || '1', N = +(process.argv[3] || 7500);
   const r = await p.evaluate(async ({ N }) => {
     const L = window.__slice, W = window.__ld, js = []; const pre = W.rows.length;
     for (let i = 0; i < N; i++) { W.f = i; W.t = +(i / 60).toFixed(2); const t0 = performance.now(); L.tick(1 / 60, i % 10 === 0); js.push(performance.now() - t0); if (i % 5 === 0) { W.f = i + 0.5; await new Promise((r) => setTimeout(r, 0)); } }
-    return { img: window.__kzImg, before: pre, rows: W.rows.slice(pre).map((x) => Object.assign(x, { js: Math.round(js[Math.floor(x.f)] || 0) })) }; }, { N });
+    const bm = new Set(), tx = new Set(); L.scene.traverse((o) => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture) { tx.add(v); if (typeof ImageBitmap !== 'undefined' && v.image instanceof ImageBitmap) bm.add(v.image); } }); let bmB = 0; for (const im of bm) bmB += im.width * im.height * 4;
+    const mem = { sceneTex: tx.size, bitmaps: bm.size, bitmapMB: +(bmB / 1e6).toFixed(1), tex: L.renderer.info.memory.textures, geo: L.renderer.info.memory.geometries, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1e6).toFixed(1) : null }; return { mem, img: window.__kzImg, before: pre, rows: W.rows.slice(pre).map((x) => Object.assign(x, { js: Math.round(js[Math.floor(x.f)] || 0) })) }; }, { N });
   console.log(JSON.stringify({ stage: ST, frames: N, ...r, errs }));
   await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

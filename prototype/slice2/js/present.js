@@ -549,8 +549,8 @@ export function makePresent(o) {
     for (const m of c._liteL) m.visible = !on; };
   const charOf = (ei) => (R.char && R.char.charOf ? R.char.charOf(ei) : null);
   const mobView = () => { camera.updateMatrixWorld(); MOB.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); MOB.fr.setFromProjectionMatrix(MOB.m4); };
-  // 待ち手の見え方の手伝い（inFrame・inFrameM・viewRead・viewFit・camPose）は乗り物の行列だけを使う。相手が出る所で 1 コマに数十回呼ばれ、乗り物の下の約 550 物の作り直しが 80〜180ms になっていた（docs/127 §8.16）。突き合わせが済むまで ?vw=1 の時だけ
-  const VW = PF2 && /[?&]vw=1\b/.test(location.search), vRide = (r) => { if (VW) rideOnly(r); else r.updateMatrixWorld(); };
+  // 待ち手の見え方の手伝い（inFrame・inFrameM・viewRead・viewFit・camPose）は乗り物の行列だけを使う。相手が出る所で 1 コマに数十回呼ばれ、乗り物の下の約 550 物の作り直しが 80〜180ms になっていた（docs/127 §8.16）。?vw=0 で前
+  const VW = PF2 && !/[?&]vw=0\b/.test(location.search), vRide = (r) => { if (VW) rideOnly(r); else r.updateMatrixWorld(); };
   const inFrame = (x, z) => { if (cam.cine) return true; vRide(ride); const Sm = Cm.sim(), c = MOB.v.set(x, 0.95 + (Sm && Sm.hOf ? Sm.hOf(x) : 0), -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.25) return false; return true; };
   PR.inFrame = inFrame;
   // 体の一部が画に入るか（縁から外へ m まで＝半身・得物が縁に掛かる）。囲みの測り（待ち手の気配）と音の左右に使う
