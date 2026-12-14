@@ -635,7 +635,7 @@
   // ───────────────────────── 負けの流れ（docs/100 §5、docs/110 §8 D-1〜D-3）：0.2 倍の落車 → 暗転 0.6 秒 →「敗北」→ 記録の一枚 →「もう一度」 ─────────────────────────
   //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数えは R.bus の 'k' から：弾いた回数（一拍を含む）・一拍の回数・倒した相手（とどめ）・滑った距離（路面の流れ R.roll.v を足した m）。
   //   記録の主役は「どこまで行ったか」（11 戦のうち何戦目）。数は算用数字・横組み・左揃え（Lv・玉鋼と同じ文法）。最高は localStorage に数だけ（ステージごと）
-  const LOSE2 = Q.get('lose2') !== '0';   // AU A3（docs/174、RV）：負けた一太刀の巻き戻しと相手の姿。字だけの「敗北」の間を無くし、記録と釦を早く出す。?lose2=0 で前
+  const LOSE2 = Q.get('lose2') !== '0';   // AU A3（docs/175、RV）：負けた一太刀の巻き戻しと相手の姿。字だけの「敗北」の間を無くし、記録と釦を早く出す。?lose2=0 で前
   const LOSE = LOSE2 ? { at: 0, dark: 0.6, darkDur: 0.3, chi: 99, rec: 0.9, skip: 0.5, skip2: 0.5 } : { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
   const RUN = { w: 0, p: 0, pf: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
   const BKEY = 'kazekiri.best.v1';
@@ -658,7 +658,7 @@
   // 成長の担当の結果（経験値・Lv・玉鋼）をつなぐ場所：R.home.onLose((slot, info) => { … })。記録の一枚を作る時に、主役の数字と内訳の間の空の欄（slot）を渡す。
   //   info＝{ stage, at（何戦目）, of（全部で何戦）, run: { parry, perfect, kills, meters } }。欄に何も入れなければ、何も出ない
   const loseHooks = []; H.onLose = (f) => { if (typeof f === 'function') loseHooks.push(f); };
-  // 負けた一太刀の巻き戻し（js/rewind.js の絵）と、負けた相手の姿（AU A3、docs/174）。文字は相手の名だけ。巻き戻しは倒れる直前の約 1.6 秒を半分の速さで繰り返す。
+  // 負けた一太刀の巻き戻し（js/rewind.js の絵）と、負けた相手の姿（AU A3、docs/175）。文字は相手の名だけ。巻き戻しは倒れる直前の約 1.6 秒を半分の速さで繰り返す。
   //   予兆の始まりに相手へ黄の輪、斬られた所に主人公へ赤の輪（飆 end.js と同じ文法）。相手の姿は、斬られたコマ（無ければ最後のコマ）の相手の所を切り抜く
   const BOSSN = { banta: '番太', maneki: '招き', matoi: '纏持ち', muku: '椋', mufu: '無風', deshi: '招きの弟子' };
   function loseRp(box, Sm, F) { if (!box) return; const RW = R.rewind, fr = RW && RW.on ? RW.frames() : [], mk = RW && RW.marks ? RW.marks() : [], [W, Hh] = (RW && RW.size) || [240, 260];
@@ -669,21 +669,21 @@
     if (fr.length) { const cv = document.createElement('canvas'); cv.className = 'rv'; cv.width = W; cv.height = Hh; box.appendChild(cv); box.appendChild(foe); box.classList.add('on');
       const toC = (p) => (p ? [p[0] * W, (p[1] - 0.25) / 0.5 * Hh] : [W / 2, Hh / 2]);
       const hitT = (mk.filter((m) => m.k === 'hit').pop() || {}).t, fh = hitT != null ? fr.reduce((a, f) => (Math.abs(f.t - hitT) < Math.abs(a.t - hitT) ? f : a), fr[0]) : fr[fr.length - 1];
-      if (fh && fh.e && fh.c) { const [x, y] = toC(fh.e), cw = 84, ch = 105; pt.getContext('2d').drawImage(fh.c, x - cw / 2, y - ch * 0.42, cw, ch, 0, 0, pt.width, pt.height); }   // 相手の胸を上 4 割に
-      const g = cv.getContext('2d'); let i = 0, seen = false;
+      if (fh && fh.e && fh.c) { const [x, y] = toC(fh.e), cw = 84 * W / 240, ch = 105 * W / 240; pt.getContext('2d').drawImage(fh.c, x - cw / 2, y - ch * 0.42, cw, ch, 0, 0, pt.width, pt.height); }   // 相手の胸を上 4 割に
+      const g = cv.getContext('2d'), lastT = fr[fr.length - 1].t; let i = 0, ex = 0, seen = false;   // ex：最後の絵の上で輪だけを進める数（斬られた時は寄せの画で写さないので、斬られの輪は最後の絵の上で割る）
       const fit = () => { const L = box.closest('.kz-lose'), bar = L && L.querySelector('.acts'), rc = box.closest('.rec'); if (!bar || !rc) return;   // 「もう一度」の釦に重ねない：記録の一枚の下端が釦の上 12px を越えたら、巻き戻しの絵を縮める（低い画面・結果の欄が埋まった時）。90px 未満なら絵は出さず相手の欄だけ
-        const nat = Math.min(innerWidth * 0.56, 236) * 260 / 240, h = cv.getBoundingClientRect().height, over = rc.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 12), nh = Math.min(nat, h - over);
-        if (Math.abs(nh - h) < 1) return; if (nh < 90) { cv.style.display = 'none'; box.classList.add('only'); return; } cv.style.height = nh.toFixed(0) + 'px'; cv.style.width = (nh * 240 / 260).toFixed(0) + 'px'; };
-      const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length]; fit(); /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
-        for (const m of mk) { const d = Math.max(0, f.t - m.t); if (f.t - m.t < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e); g.lineCap = 'round';
+        const nat = box.clientWidth * Hh / W, h = cv.getBoundingClientRect().height, over = rc.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 12), nh = Math.min(nat, h - over);
+        if (Math.abs(nh - h) < 1) return; if (nh < 90) { cv.style.display = 'none'; box.classList.add('only'); return; } cv.style.height = nh.toFixed(0) + 'px'; cv.style.width = (nh * W / Hh).toFixed(0) + 'px'; };
+      const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length], last = (i % fr.length) === fr.length - 1, ft = f.t + (last ? ex * 0.1 : 0); fit(); /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
+        for (const m of mk) { const mt = m.k === 'hit' ? Math.min(m.t, lastT) : m.t, d = Math.max(0, ft - mt); if (ft - mt < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e), u = W / 240; g.lineCap = 'round'; g.save(); g.translate(x, y); g.scale(u, u); g.translate(-x, -y);   // 輪の大きさは 240 の幅で決めて、絵の大きさに合わせる
           if (m.k === 'hit') {   // 斬られ＝割れる輪：6 つの欠けが外へ散り、斜めの一筋（色に頼らない。形と動きで分かる）
             g.strokeStyle = `rgba(255,80,70,${a})`; g.lineWidth = 4; const r0 = 20 + d * 26;
             for (let j = 0; j < 6; j++) { const c = j * Math.PI / 3 + 0.3, o = d * 22, cx = x + Math.cos(c) * o, cy = y + Math.sin(c) * o; g.beginPath(); g.arc(cx, cy, r0, c - 0.36, c + 0.36); g.stroke(); }
             const s2 = 26 * Math.min(1, d / 0.12 + 0.3); g.lineWidth = 3; g.beginPath(); g.moveTo(x - s2, y + s2 * 0.6); g.lineTo(x + s2, y - s2 * 0.6); g.stroke(); }
           else {   // 予兆＝広がる輪：切れ目のない輪が二重に外へ広がる（波紋）
-            g.strokeStyle = `rgba(255,211,106,${a})`; for (const k of [0, 0.18]) { const dd = d - k; if (dd < 0) continue; g.lineWidth = 4 - dd * 4; g.beginPath(); g.arc(x, y, 12 + dd * 90, 0, Math.PI * 2); g.stroke(); } } }
-        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Hh - 6, W, 6); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, Hh - 6, W * ((i % fr.length) + 1) / fr.length, 3);   // 輪の何処か（文字なし）
-        i++; setTimeout(step, (i % fr.length) === 0 ? 700 : 200); };   // 0.1 秒の絵を 0.2 秒ずつ＝半分の速さ。輪の頭で 0.7 秒置く
+            g.strokeStyle = `rgba(255,211,106,${a})`; for (const k of [0, 0.18]) { const dd = d - k; if (dd < 0) continue; g.lineWidth = 4 - dd * 4; g.beginPath(); g.arc(x, y, 12 + dd * 90, 0, Math.PI * 2); g.stroke(); } } g.restore(); }
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Hh - 8, W, 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, Hh - 8, W * ((i % fr.length) + 1) / fr.length, 4);   // 輪の何処か（文字なし）
+        if (last && ex < 5) { ex++; setTimeout(step, 160); return; } ex = 0; i++; setTimeout(step, last ? 300 : 200); };   // 0.1 秒の絵を 0.2 秒ずつ＝半分の速さ。最後の絵で輪を割り切ってから（約 1.1 秒）頭へ
       step(); }
     else if (kk || (f0 && f0.boss)) { box.appendChild(foe); box.classList.add('on', 'only'); }   // 巻き戻しの絵が無い時（倒れうる間が短い・WebGL2 が無い）は相手の姿の欄だけ（姿の絵は空）
   }
@@ -701,13 +701,12 @@
     const prev = { at: +b0.at || 0, w: +b0.w || 0, p: +b0.p || 0, pf: +b0.pf || 0, m: +b0.m || 0, k: +b0.k || 0 }, has = !!(prev.w || prev.m || prev.k || prev.at);
     all[key] = {}; for (const k of Object.keys(prev)) all[key][k] = Math.max(prev[k], cur0[k]); bestSave(all);
     const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">敗北</span></div>';
-    const rec = $('div', 'rec');
+    const rec = $('div', LOSE2 ? 'rec rp2' : 'rec');   // rp2：上の半分に負けた一太刀の巻き戻し（loseRp）、記録（何戦目・刻み）はその下に詰める
     const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
-    rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
+    rec.innerHTML = (LOSE2 ? '<div class="rp"></div>' : '') + `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}">${R.icons && R.icons.on ? R.icons.tag('fight') : ''}<b>${at}</b><span class="u">${R.icons && R.icons.on ? (ring ? '' : '/ 11') : ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsShown(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
-      + (LOSE2 ? '<div class="rp"></div>' : '')   // 負けた一太刀の巻き戻しと、負けた相手の姿（loseRp）
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
     L.appendChild(rec); if (LOSE2) loseRp(rec.querySelector('.rp'), Sm, F);

@@ -1,4 +1,4 @@
-// 負けの流れの帯（RV、docs/174）：倒れた瞬間（'defeat'）から、0.1 秒ごと（実時間 R.time.real）に撮って並べる。各コマで「もう一度」が押せるか（.kz-lose .acts の pointer-events）も記録する。
+// 負けの流れの帯（RV、docs/175）：倒れた瞬間（'defeat'）から、0.1 秒ごと（実時間 R.time.real）に撮って並べる。各コマで「もう一度」が押せるか（.kz-lose .acts の pointer-events）も記録する。
 //   node tools/rv_lose_strip.js [stage=1] [duel=2] [秒=4.2] [出力の名=lose_now]   旗は RVQ（例 '&lose2=0'）
 const Q = require('./qa_lib'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [stg = '1', duel = '2', secS = '4.2', name = 'lose_now'] = process.argv.slice(2), SEC = +secS;
