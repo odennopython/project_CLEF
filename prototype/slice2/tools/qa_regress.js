@@ -65,7 +65,7 @@ const CHECKS = {
     for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
       const step6 = (draw) => p.evaluate(([draw, F]) => { const L = window.__slice, D = window.RIDE.dojo; for (let k = 0; k < 6; k++) { L.tick(1 / 60, draw && k === 5); if (D && D.step) D.step(); } return (0, eval)('(' + F + ')')(); }, [draw, FACE.toString()]);
       const bad = [], c = { measured: 0, skipped: 0, falling: 0, after: 0, min: 999 }; let wins = 0, slot = -1, armed = true;
-      for (let i = 0; i < 1800 && wins < WINS; i++) { const x = await step6(i % 4 === 0); if (!x) continue;
+      for (let i = 0; i < 2400 && (wins < WINS || slot >= 0); i++) { const x = await step6(i % 4 === 0); if (process.env.O1DBG && i % 50 === 0) console.log('O1', tech, i, wins, slot, x && x.mode); if (!x) continue;
         if (slot < 0) { if (!armed && COMBAT.test(x.mode)) armed = true; if (armed && x.mode === 'falling') { wins++; slot = 0; armed = false; } else continue; }
         if (slot >= SKIP) { if (/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa)) c.skipped++; else { c.measured++; c[x.mode === 'falling' ? 'falling' : 'after']++; c.min = Math.min(c.min, x.face); if (x.face < 60) { bad.push(x.face + ':' + x.mode + ':' + (slot / 10).toFixed(1) + 's'); if (bad.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } }
         if (++slot >= SKIP + SLOTS) slot = -1; }
@@ -354,5 +354,5 @@ const CHECKS = {
     try { r = await f(b); } catch (e) { r = { pass: false, v: { error: String(e.message || e).split('\n')[0].slice(0, 300) } }; for (const c of b.contexts()) await c.close().catch(() => {}); }
     rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass === null ? '未測 ' : r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), shell: SHELL, rows }, null, 1));
-  const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));   // 測れていない（pass: null）は FAIL に数えない await b.close(); process.exit(nf ? 1 : 0);
+  const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));   // 測れていない（pass: null）は FAIL に数えない await Promise.race([b.close(), new Promise((res) => setTimeout(res, 15000))]); process.exit(nf ? 1 : 0);   // 閉じが返らない時がある（O1 だけの回で 20 分止まった）
 })();
