@@ -3,7 +3,7 @@
 //   ux_strings.js と同じく注釈・開発者用（dev・console・調整の板）を外す。出力：鍵ごとに初めの場所。訳の無い鍵（js/lang_en.js に無い物）に印。
 const fs = require('fs'), path = require('path');
 const SL = path.join(__dirname, '..');
-const SKIP = /^(dev|perfhud|sk_|rival_motion|audio|vrm_|ktx2|lod|look_uni|mat|paint|post|shade|spark|sky|wear|world|wind_state|night|motion|ride_wait|native|shell|signs|rivals|nagi|cam|chars|cache|grade|grime|lang_en|i18n|foe_kata|kumi|foe_arms)/;
+const SKIP = /^(dev|perfhud|sk_|rival_motion|audio|vrm_|ktx2|lod|look_uni|mat|paint|post|shade|spark|sky|wear|world|wind_state|night|motion|ride_wait|native|shell|signs|rivals|nagi|cam|chars|cache|grade|grime|lang_en|i18n|foe_kata|foe_arms)/;
 const SKIPLN = { 'combat.js': (n, fn) => n < 100 || /^(simulate|save)$/.test(fn) };   // ux_strings.js の行の境（forge・meta・cont の後ろは開発者の板）は古いので使わない。開発者の字は下の SKIP（R.dev・console）と辞書の KZ_EN_SKIP で外す
 const JA = /[぀-ヿ㐀-鿿！-｠]/;
 function scan(src) {   // [{line, key}]
@@ -32,6 +32,8 @@ function keys() {
     const inDev = (n) => devR.some(([a, b]) => n >= a && n <= b);
     for (const s of scan(src)) { const L = lines[s.line - 1] || '';
       if (inDev(s.line)) continue;
+      if (f === 'kumi.js' && !/^\s+\w+: \{[^}]*name: '/.test(lines[s.line - 1] || '')) continue;   // kumi.js は型の名（TYPES の name）だけ：負けの画に相手の名として出る（home.js loseRp）。勢力・役の字は出ない
+      if (f === 'kumi.js') { const nm = (lines[s.line - 1].match(/name: '([^']+)'/) || [])[1]; if (s.key !== nm) continue; }
       if ((/R\.dev|console\./.test(L) && !/devMode/.test(L)) || (SKIPLN[f] && SKIPLN[f](s.line, fnAt(s.line)))) continue;
       if (/^\[[a-z0-9_ ]+\]/i.test(s.key)) continue;   // [slice] などの記録の頭
       if (!rows.has(s.key)) rows.set(s.key, f + ':' + s.line); }

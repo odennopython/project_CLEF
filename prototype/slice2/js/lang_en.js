@@ -276,6 +276,19 @@ window.KZ_EN = {
   '刀の素振り{0}': 'Sword swing {0}', '刀の連続素振り': 'Sword swings', '刀を構える': 'Sword ready', '和太鼓でドドン': 'Taiko double hit', '和太鼓でドン': 'Taiko hit', '大剣で斬る': 'Greatsword slash', '小川': 'Stream',
   '居合抜き{0}': 'Quickdraw {0}', '打撃{0}': 'Hit {0}', '拍子木{0}': 'Wooden clappers {0}', '突風が吹く': 'Gust', '落雷{0}': 'Lightning {0}', '重いパンチ{0}': 'Heavy punch {0}', '鈴を鳴らす': 'Bell', '雨が降る{0}': 'Rain {0}', '風が吹く{0}': 'Wind {0}',
 
+  // ── 負けの画の相手の名（home.js BOSSN と kumi.js TYPES。2026-12-14 の束で画面に出るようになった）：主の名はローマ字、型の名は英訳 ──
+  '番太': 'Banta', '招き': 'Maneki', '纏持ち': 'Matoi', '椋': 'Muku', '招きの弟子': 'Maneki’s Apprentice',
+  '若衆': 'Youngster', '太鼓打ち': 'Drummer', '十手持ち': 'Constable', '番頭': 'Head Clerk', '子猫': 'Kitten', '屋根走り': 'Roof Runner', '扇': 'Fan', '番傘': 'Umbrella', '鎖鎌': 'Chain Sickle',
+  '棹差し': 'Poleman', '連雀': 'Peddler', '燕': 'Swallow', '蓑': 'Straw Cloak', '櫂': 'Oar', '先達': 'Guide', '手元': 'Laborer', '掛矢': 'Mallet', '鳶': 'Firefighter', '梯子': 'Ladder', '縄': 'Rope',
+  '若い纏持ち': 'Young Standard-Bearer', '石段番': 'Stair Guard', '鉾持ち': 'Halberdier', '薙刀': 'Naginata', '武者': 'Warrior', '阿': 'A', '吽': 'Un', '宮守の頭': 'Shrine Chief', '抜け殻': 'Husk',
+  '鈴の頭': 'Bell Chief', '並び': 'Rank', '長槍': 'Long Spear', '垂れ頭巾': 'Hooded', '大外套': 'Greatcoat', '影の頭': 'Shadow Chief',
+
+  // ── 2026-12-14 の束（P3：購入・表示の頁・iCloud・円の目安） ──
+  '（試し遊び）': '(trial)', '有償 {0}・無償 {1}': 'Paid {0} · Free {1}', '円': '',
+  '約{0}〜{1}円': '≈ ¥{0}–{1}', '約{0}円': '≈ ¥{0}', '約{0}〜{1}': '≈ {0}–{1}', '約{0}': '≈ {0}', '約{0}{1}': '≈ {0}{1}',
+  '引き継ぎ': 'iCloud Sync', 'iCloud に保存中': 'On', 'iCloud に入っていません': 'Not signed in', '確かめられません': 'Unavailable',
+  '特定商取引法に基づく表記': 'Commercial Disclosure', '資金決済法に基づく表示': 'Payment Services Act Notice', '配信・動画について': 'Streaming & Videos',
+
   // ── 長い文・つなぎの形 ──
   '{0}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。': 'Every {0} forges earns a Guarantee Ticket: forge 1 Legendary with no Tamahagane. It picks evenly from swords you do not own. If you own the whole tier, it picks evenly from the tier and gives Polish +1. Getting a Legendary or Divine along the way does not reset the count.',
   '{0}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます（神器刀は {1}回ごと）。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。': 'Every {0} forges earns a Guarantee Ticket: forge 1 Legendary with no Tamahagane (Divine: every {1}). It picks evenly from swords you do not own. If you own the whole tier, it picks evenly from the tier and gives Polish +1. Getting a Legendary or Divine along the way does not reset the count.',
