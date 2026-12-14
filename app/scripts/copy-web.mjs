@@ -5,7 +5,7 @@
 //   - prototype/slice/assets → www/slice/assets（main.js は '../slice/assets/' を読む。www/index.html から見た '../slice' は、根より上に出ないので
 //     capacitor://localhost/slice/… になる＝本体のコードを変えずに同じ道で読める）
 //   - app/web-native/*.js → www/native/、app/iap.config.json → www/native/iap.json
-//   - www/index.html の boot.js の前に native/flags.js と native/kz-save.js を差し込む（アプリだけ。Web 版の index.html は変えない）
+//   - www/index.html の boot.js の前に native/flags.js と native/kz-save.js と native/kz-cloud.js を差し込む（アプリだけ。Web 版の index.html は変えない）
 //   - 環境変数 KZ_DEV=1 の時だけ、開発者モードを開けるビルドにする（native/flags.js の dev。既定は閉じる＝審査ガイドライン 2.5.19。docs/114 §2）
 // 確かめること：sw.js の一覧（SHELL・LIB・ASSETS＝オフラインで遊ぶのに要る物の全部）が www に揃っているか、js・css・html に外へ読みに行く URL が無いか。
 import fs from 'node:fs';
@@ -52,15 +52,15 @@ fs.mkdirSync(path.join(WWW, 'native'), { recursive: true });
 for (const f of fs.readdirSync(path.join(APP, 'web-native'))) fs.copyFileSync(path.join(APP, 'web-native', f), path.join(WWW, 'native', f));
 const iap = JSON.parse(fs.readFileSync(path.join(APP, 'iap.config.json'), 'utf8'));
 fs.writeFileSync(path.join(WWW, 'native', 'iap.json'), JSON.stringify({ v: iap.v, packs: iap.packs }) + '\n');
-const DEV = process.env.KZ_DEV === '1';
-fs.writeFileSync(path.join(WWW, 'native', 'flags.js'), '// copy-web.mjs が書く。dev：開発者モードを開けるか（KZ_DEV=1 の確かめ用ビルドだけ true）\nwindow.KZ_FLAGS = Object.freeze({ dev: ' + DEV + ' });\n');
+const DEV = process.env.KZ_DEV === '1', CLOUD = process.env.KZ_CLOUD === '1';   // CLOUD：iCloud の引き継ぎ（kz-cloud.js、docs/176）。App ID に iCloud を付けるまでは切（既定）
+fs.writeFileSync(path.join(WWW, 'native', 'flags.js'), '// copy-web.mjs が書く。dev：開発者モードを開けるか（KZ_DEV=1 の確かめ用ビルドだけ true）。cloud：iCloud の引き継ぎ（KZ_CLOUD=1 の時だけ true）\nwindow.KZ_FLAGS = Object.freeze({ dev: ' + DEV + ', cloud: ' + CLOUD + ' });\n');
 
 // index.html に端末の控え（kz-save.js）を差し込む
 const IX = path.join(WWW, 'index.html');
 let ix = fs.readFileSync(IX, 'utf8');
 const BOOT = '<script src="js/boot.js"></script>';
 if (!ix.includes(BOOT)) throw new Error('index.html に boot.js の行が無い（差し込めない）');
-ix = ix.replace(BOOT, '<script src="native/flags.js"></script><script src="native/kz-save.js"></script>' + BOOT);
+ix = ix.replace(BOOT, '<script src="native/flags.js"></script><script src="native/kz-save.js"></script><script src="native/kz-cloud.js"></script>' + BOOT);   // kz-cloud は kz-save の後（控えを戻してから雲と合わせる）
 fs.writeFileSync(IX, ix);
 
 // ── 確かめる ──

@@ -118,7 +118,7 @@ const ledger = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kazekiri
 
 // 5. 成長の口（R.meta）がまだ無い → 付与も finish もしない → 口が来たら付与して finish
 { const { ctx, p } = await fresh({ purchase: 'success', meta: 'none' });
-  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('mock.sk') || '[]'); a.push({ id: '2999999999', p: 'kazekiri.tama.s' }); localStorage.setItem('mock.sk', JSON.stringify(a)); });   // 前の起動で買って、届く前に落ちた取引
+  await p.evaluate(() => { const a = JSON.parse(localStorage.getItem('mock.sk') || '[]'); a.push({ id: '2999999999', p: 'kazakiri.tama.s' }); localStorage.setItem('mock.sk', JSON.stringify(a)); });   // 前の起動で買って、届く前に落ちた取引
   await p.evaluate(() => localStorage.setItem('mock.cfg', JSON.stringify({ meta: 'late' })));
   await p.reload(); await p.waitForFunction(() => window.RIDE.iap.state === 'ready');
   await sleep(300); const before = (await log(p)).some((x) => x.k === 'finish');

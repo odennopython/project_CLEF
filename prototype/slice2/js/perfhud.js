@@ -130,6 +130,7 @@ function draw(c, W, H, D, isPrev) {
   txt(`S${M.stage || '?'} ・ ${secT} 秒 ・ ${nPlay} コマ ・ 画質 ${M.q || '?'}${M.auto ? '（自動）' : ''} ・ ${M.size || ''} ・ 画素比 ${M.dpr || ''}${M.perf ? ' ・ ' + M.perf : ''}`, P, y + 31, { size: 10, col: COL.sub });
   txt((M.ua || '').slice(0, 64), P, y + 44, { size: 9, col: COL.sub }); txt(`shader の並列の組み立て ${M.psc === 1 ? 'あり' : M.psc === 0 ? 'なし' : '?'} ・ program ${M.progs ?? '?'}（取り置き ${M.kept ?? '?'}） ・ 描画 ${M.calls ?? ''} ・ 三角形 ${M.tris ? Math.round(M.tris / 1000) + 'k' : ''}`, P, y + 56, { size: 9, col: COL.sub });
   txt(new Date(D.t0).toLocaleString('ja-JP'), W - P, y + 14, { size: 9, col: COL.sub, al: 'right' });
+  { let e = null; try { e = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]').find((x) => x.k === 'play' && x.play != null); } catch (er) { e = null; } if (e) txt(`ステージへ（TR、docs/156 §19）：選んで→札 ${e.s}秒 ・ 札→動ける ${e.cp ?? '?'}秒 ・ 選んで→動ける ${e.play}秒 ・ その間の最長のコマ ${e.maxF}ms`, P, y + 56, { size: 9, col: COL.sub }); }   // 時刻は home.js が kz.trlog に書く
   y += 64;
   // 数の札 4 枚：値＋60Hz の 1 コマ（16.7）・2 コマ（33.3）・3 コマ（50）に対する目盛り
   { const tiles = [['中央値', med], ['P95', p95], ['P99', p99]], tw = (IW - 9) / 4;

@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '8ec111e72613';
+const BUILD = 'e9debd27febf';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -19,6 +19,7 @@ const SHELL = [
   'js/ambient.js',
   'js/arms.js',
   'js/audio.js',
+  'js/bakedpaint.js',
   'js/boot.js',
   'js/budget.js',
   'js/cache.js',
@@ -48,6 +49,7 @@ const SHELL = [
   'js/hero.js',
   'js/home.js',
   'js/hpbar.js',
+  'js/i18n.js',
   'js/iai.js',
   'js/iap.js',
   'js/icons.js',
@@ -55,6 +57,7 @@ const SHELL = [
   'js/kazecue.js',
   'js/ktx2.js',
   'js/kumi.js',
+  'js/lang_en.js',
   'js/lod.js',
   'js/look_uni.js',
   'js/main.js',
@@ -71,6 +74,7 @@ const SHELL = [
   'js/post.js',
   'js/present.js',
   'js/revive.js',
+  'js/rewind.js',
   'js/ride_wait.js',
   'js/rival_motion.js',
   'js/rivals.js',
@@ -78,6 +82,7 @@ const SHELL = [
   'js/s6paint.js',
   'js/savekeep.js',
   'js/shade.js',
+  'js/share.js',
   'js/shell.js',
   'js/signs.js',
   'js/sk_flow.js',
@@ -143,6 +148,7 @@ const SHELL = [
   'css/cont.css',
   'css/en2.css',
   'css/forge.css',
+  'css/lang_en.css',
   'css/map.css',
   'css/meta.css',
   'css/ui.css',
@@ -168,12 +174,17 @@ const LIB = [
 const ASSETS = [
   '../slice/assets/lab_b.glb',
   '../slice/assets/tex/boards.ktx2',
+  '../slice/assets/tex/boards_d1.ktx2',
   '../slice/assets/tex/foliage.ktx2',
   '../slice/assets/tex/front0.ktx2',
+  '../slice/assets/tex/front0_d1.ktx2',
   '../slice/assets/tex/front1.ktx2',
+  '../slice/assets/tex/front1_d1.ktx2',
   '../slice/assets/tex/front2.ktx2',
+  '../slice/assets/tex/front2_d1.ktx2',
   '../slice/assets/tex/meta.json',
   '../slice/assets/tex/road.ktx2',
+  '../slice/assets/tex/road_d1.ktx2',
   '../slice/assets/tex/sky0.ktx2',
   '../slice/assets/tex/sky1.ktx2',
   'assets/audio/amb/home_semi.mp3',
@@ -295,6 +306,7 @@ const ASSETS = [
   'assets/audio/sfx/ukeru.mp3',
   'assets/audio/sfx/whoosh.mp3',
   'assets/audio/sfx/wind_ret.mp3',
+  'assets/audio/theme_c_sources.json',
   'assets/vrm/AvatarSample_A.vrm',
   'assets/vrm/AvatarSample_B.vrm',
   'assets/vrm/AvatarSample_C.vrm',

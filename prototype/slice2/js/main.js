@@ -4,7 +4,8 @@
 // 人物と効果とカメラは「乗り物の座標」（ride＝主人公が原点、相手は +x）に置き、ride を街の中で -z へ進める。combat.js の座標（主人公＝原点）はそのまま使える。
 import { ktx2 } from './ktx2.js';
 import * as THREE from 'three';
-import { U, sunDir, THEME, setNightDefines, NOON } from './mat.js';
+import { U, sunDir, THEME, setNightDefines, NOON, STAGE } from './mat.js';
+import { preloadPaint, BP as BPAINT } from './bakedpaint.js';   // 焼いた町の絵（docs/156 §19.11）
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
 import { setupNight, LAMP } from './night.js';
 import { buildWorld, chunkGeometry, roadSeams } from './world.js';
@@ -29,13 +30,13 @@ import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { TSUJI, TS, ST as TS_ST, partAt, tsujiTerrain } from './tsuji.js';   // ?tworld=1：エンドの 0 段の試し（docs/160）。無い時は何も変えない
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { PF2, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { PF2, WARME, quietRandom, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
 // 実機の測り（docs/127 §8）：?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。既定は読み込まない
-const PHUD = (() => { try { if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
+const PHUD = (() => { try { if (Q.has('clean')) return false; /* ?clean（RV、docs/182）：ストアの素材を撮る時。開発の印・計測の表示を全部消す */ if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
 const PERF1 = flag('perf', true);   // docs/127 P1：長いコマを潰す直し。?perf=0 で前
 
 // ── 画質の段（docs/75 §10）。?q=high|mid|low で固定、無ければ自動（高から始め、重い時だけ下げる。上げない＝docs/66 §2）──
@@ -158,9 +159,11 @@ async function loadBaked() {
     const kl = await ktx2(renderer, LEAN ? 2 : 4);   // 変換の作業者（wasm 付き）。低い画質は 2 本（起動の山を下げる）。読み手は人物の絵と共有（js/ktx2.js、docs/121 A-15）
 
     const names = ['front0', 'front1', 'front2', 'road', 'foliage', 'boards', 'sky0', 'sky1'], tex = {};
-    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + '.ktx2'); }));   // 読み手は捨てない（人物の絵と共有。docs/121 A-15）
+    // TR（docs/156 §19 A の減らす案）：一番上の段を捨てる画質（texDrop≥1）では、上の段を外した版（_d1、tools/ktx2_drop.py。残る段は元のファイルと同じ）を初めから取る（初回の取り −5MB・変換の手間も減る）。?texd1=0 で前
+    const D1 = LOADQ.texDrop && Q.get('texd1') !== '0' ? { front0: 1, front1: 1, front2: 1, boards: 1, road: LOADQ.texDrop > 1 ? 1 : 0 } : {};
+    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + (D1[n] ? '_d1' : '') + '.ktx2'); }));   // 読み手は捨てない（人物の絵と共有。docs/121 A-15）
     // 画質が低い時は、いちばん大きい段（ミップの先頭）を捨てる：facade 3 枚（2048²）と看板（4096×1024）が GPU の大半（ミップ込みで約 80MB）。UV は 0〜1 のままなので、解像度だけが下がる
-    if (LOADQ.texDrop) for (const n of ['front0', 'front1', 'front2', 'boards', 'road']) { const t = tex[n], kk = n === 'road' ? (LOADQ.texDrop > 1 ? 1 : 0) : LOADQ.texDrop; if (!kk || !t.mipmaps || t.mipmaps.length < kk + 4) continue; t.mipmaps = t.mipmaps.slice(kk); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
+    if (LOADQ.texDrop) for (const n of ['front0', 'front1', 'front2', 'boards', 'road']) { const t = tex[n], kk = (n === 'road' ? (LOADQ.texDrop > 1 ? 1 : 0) : LOADQ.texDrop) - (D1[n] || 0); if (!kk || !t.mipmaps || t.mipmaps.length < kk + 4) continue; t.mipmaps = t.mipmaps.slice(kk); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
     const fmt = tex.front0.format, F = { 37808: 'ASTC_4x4', 37492: 'ETC2_RGBA8', 36492: 'BC7', 33779: 'DXT5', 1023: 'RGBA8' };
     // GPU へ送り終えたら CPU 側の画素（ミップ込みで low 約 45MB、high 約 100MB）を捨てる。夕方↔夜で送り直す空（sky0/1）は残す。文脈が失われたら読み直すので、再送は要らない
     if (LEAN) for (const n of ['front0', 'front1', 'front2', 'road', 'foliage', 'boards']) { const t = tex[n]; t.onUpdate = () => { t.mipmaps = []; t.onUpdate = null; }; }
@@ -182,11 +185,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 
 (async function boot() {
   const T0 = performance.now();
-  const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
+  const [glb, baked] = await Promise.all([loadGlb(), loadBaked(), preloadPaint(['noise'].concat(+STAGE === 6 ? ['s6road', 's6atlas'] : []))]);   // 焼いた町の絵（空の noise・S6 の石畳と地図）を前もって読む（docs/156 §19.11、?bakepaint=0 で前）
   makeNoise(); let skyStat = baked && !(R.query.get('stage') === '6' && R.query.get('s6back') === '1') ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：?s6back=1（日が後ろ）の時だけ空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); { const dome = makeDome(); dome.userData.dome = true; scene.add(dome); }   // dome：道を走って出ていく時（R.rideOut）も残す空
-  L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
+  L.loadInfo.worldMs = Math.round(performance.now() - T0); L.loadInfo.paint = BPAINT.stat; L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
   const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'dec', 'wire', 'neon', 'sg', 's6'],   /* dec：路面の貼り絵（docs/121 A-13。?dec=0 では空＝作られない） */ NCH = { p: 12, wire: 3, s6: 6 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）
@@ -292,6 +295,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // docs/121 A-17：タイトルの流れ（?autostart・?duel でない時）では、相手はタイトルの後に裏で作る（タイトルに相手は映らない）。起動では軽い代役を置き、本物ができたら差し替える。
   //   「はじめる」の時にまだなら、暗転（wipeStart）の中で待つ。?nodefer で前（起動の中で作る）
   const DEFER_E = !Q.has('autostart') && !Q.has('duel') && !Q.has('nodefer');
+  // 相手の組み立ての本体（buildEnemy が使う）。TR（docs/156 §19 B）：既定で、最初の相手を起動の中で主人公と並べて作り始める（?eearly=0 か localStorage の kz.eearly＝0 で前＝題の後に作る）（題を出す前に待たない＝ready は遅らせない。札を押した後の相手待ちを縮める）
+  const enemyBody = async (kind) => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
+    const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
+    const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
+    e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; return e; };
+  const EARLY_E = {}; if (DEFER_E && (Q.has('eearly') ? Q.get('eearly') !== '0' : (() => { try { return localStorage.getItem('kz.eearly') !== '0'; } catch (e) { return true; } })())) { try { const k0 = R.combat.CFG.rounds && R.combat.CFG.rounds[0] && R.combat.CFG.rounds[0].key; if (k0) { EARLY_E[k0] = R.pend(enemyBody(k0), 'build'); EARLY_E[k0].catch(() => {}); L.loadInfo.enemyEarly = k0; } } catch (er) { /* 前のまま（題の後に作る） */ } }
   if (DEFER_E) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: null, role: 'teisoku', parent: ride, atlas: LOADQ.atlas, hidden: true }); }
   else if (LEAN) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas }); }   // 1 人ずつ（同時に 2 体ぶんの glTF の解析・下絵の canvas・簡略化の作業を持たない）
   else [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
@@ -303,7 +312,24 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
   cam.sitPts = null;   // 囲み（docs/01 2026-12-07 の 1）：状況の円に入れるのは番の相手だけ。旧は待ち手も入れ、カメラが高く遠く引いた（人物が画の高さの 1/8、docs/78 §57.3）
-  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
+  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }
+  // ?capcam=near|low（RV、docs/182 §5）：ストアの素材を撮る時だけのカメラ。遊びのカメラが動いた後に撮影用の置き所を計り、**描く間だけ**そこへ置き換える（描いた後は戻す）。
+  //   遊び（present.js の見える範囲・相手の出など）は遊びのカメラのまま動く＝旗の有無で遊びの流れは変わらない。near：向きは保ったまま、主人公が画の高さの約 1/3 になるまで寄せる。
+  //   low：主人公の後ろの低い所（その場の地面から 0.55m）から主人公の先を見る。旗が無い時は何もしない
+  if (Q.has('capcam')) { const CM = Q.get('capcam') || 'near', V3 = THREE.Vector3, hc = new V3(), ec = new V3(), mid = new V3(), dir = new V3(), ft = new V3(), CP = { ok: false, p: new V3(), q: new THREE.Quaternion() }, SV = { p: new V3(), q: new THREE.Quaternion() }, dc = new THREE.PerspectiveCamera(), LP = { ok: false, p: new V3(), t: new V3(), p0: new V3(), t0: new V3() }, camU = cam.update;
+    cam.update = (...a) => { const r = camU(...a); CP.ok = false; try { if (!hero || !hero.chest) return r; hero.chest(hc); const en = enemy && enemy.root && enemy.root.visible !== false && enemy.chest ? enemy.chest(ec) : null, near = en && en.distanceTo(hc) < 7;
+      mid.copy(hc); if (near) mid.lerp(ec, 0.5); dir.copy(camera.position).sub(mid); const d0 = dir.length() || 1; dir.divideScalar(d0); const tH = Math.tan(camera.fov * Math.PI / 360);
+      if (CM === 'low') { const hz = Math.hypot(dir.x, dir.z) || 1; dir.set(dir.x / hz, 0, dir.z / hz); const dl = near ? 3.4 + ec.distanceTo(hc) * 0.6 : 2.8, cx = mid.x + dir.x * dl, cz = mid.z + dir.z * dl;
+        (hero.root || hero).getWorldPosition(ft); const T = R.terrain, gy = ft.y + (T && T.on && T.h ? T.h(cz) - T.h(ft.z) : 0);   // その場の地面（下りの坂では後ろが高い）
+        LP.t.set(mid.x - dir.x * 3, Math.max(gy + 0.55, hc.y) - 0.1, mid.z - dir.z * 3); LP.p.set(cx, gy + 0.55, cz);
+        if (!LP.ok || LP.p0.distanceTo(LP.p) > 6) { LP.p0.copy(LP.p); LP.t0.copy(LP.t); LP.ok = true; } else { LP.p0.lerp(LP.p, 0.12); LP.t0.lerp(LP.t, 0.12); }   // 遊びのカメラの急な回りに付いて行かない（約 0.15 秒の遅れ）。大きく跳んだ時だけ置き直す
+        dc.position.copy(LP.p0); dc.lookAt(LP.t0); }
+      else { const want = (1.64 / (0.34 * 2 * tH)) + (near ? ec.distanceTo(hc) * 0.5 : 0); if (want >= d0) return r; dc.position.copy(mid).addScaledVector(dir, want); dc.lookAt(mid); }
+      CP.p.copy(dc.position); CP.q.copy(dc.quaternion); CP.ok = true; } catch (e) { CP.ok = false; } return r; };
+    //   置き換えは描く直前から、次の tick の始めまで（頭上のバー hpbar.js・写し rewind.js は描いた後に同じカメラで投影する＝画と合う）。次の tick の始めで遊びのカメラへ戻す
+    let sw = false; const back = () => { if (!sw) return; sw = false; camera.position.copy(SV.p); camera.quaternion.copy(SV.q); camera.updateMatrixWorld(true); };
+    const pr = post.render; post.render = (sc, c, ...a) => { if (c !== camera || !CP.ok) return pr(sc, c, ...a); if (!L.tick._cap) { const t0 = L.tick, t1 = function (...b) { back(); return t0.apply(this, b); }; t1._cap = true; L.tick = t1; }   // 一番外で包む（hpbar.js の包みより外）
+      if (!sw) { SV.p.copy(camera.position); SV.q.copy(camera.quaternion); sw = true; } camera.position.copy(CP.p); camera.quaternion.copy(CP.q); camera.updateMatrixWorld(true); return pr(sc, c, ...a); }; }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
@@ -407,10 +433,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const kindAt = (n) => ROUNDS[n].key;   // 人物の置き場の名（型は名の末尾の数字を除いた物）
   // 次の相手は、勝負がついた後（duel:clear＝引いて空を見る間）に作り始める＝暗転を短く。作るだけで描かない（hidden＝絵を GPU へ送らない）。前の相手は暗転の中で捨てる
   const building = {}, ready = {}; L.building = building;   // 作っている途中の相手（撮影の道具 tools/feel_rec.js が、作り終わるまでコマを進めずに待つため）
-  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = R.pend((async () => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
-    const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
-    const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
-    e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; ready[kind] = e; return e; })(), 'build').finally(() => { delete building[kind]; }));
+  const buildEnemy = (kind) => (ready[kind] ? Promise.resolve(ready[kind]) : building[kind]) || (building[kind] = R.pend((() => { const p = EARLY_E[kind] || enemyBody(kind); delete EARLY_E[kind]; return p; })().then((e) => { ready[kind] = e; return e; }), 'build').finally(() => { delete building[kind]; }));   // 起動の中で先に始めた物（EARLY_E）があればそれを待つ
   // 囲み（docs/100 §2）：同じセットの相手は同時に居る。setKeys＝そのセットの人物の置き場の名（囲みでなければ 1 人）、liveKeys＝今の囲みで生きている人（捨てない）
   const setKeys = (n) => { const rd = ROUNDS[n]; if (!rd) return []; if (!rd.mob) return [rd.key]; const out = []; let i0 = n; while (i0 > 0 && ROUNDS[i0 - 1].set === rd.set) i0--; for (let i = i0; i < ROUNDS.length && ROUNDS[i].set === rd.set; i++) out.push(ROUNDS[i].key); return out; };
   const liveKeys = () => { const S = R.combat.sim(); return S && S.G ? S.G.mem.filter((w) => w.alive).map((w) => ROUNDS[w.ei].key) : []; };
@@ -956,9 +979,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     L.enemyP = ensureSet(0).then(async (r) => { await Promise.all([r.e._pre, r.e.poncho && r.e.poncho.ready]); return r; }).then(({ e }) => { done = true; if (enemy === ph) { enemy = e; L.enemy = e; } if (ph && !ph.disposed) ph.dispose(); L.loadInfo.enemyDeferMs = Math.round(performance.now() - t0); }).catch((er) => { done = true; console.error('[slice] 最初の相手を作れなかった', er); });
     const s0 = R.combat.start; R.combat.start = (...a) => { if (done) return s0(...a); L.loadInfo.enemyWait = true; if (R.seamOn) { const go = () => s0(...a); L.enemyP.then(go, go); return; }   /* 継ぎ目なく（P2、docs/128）：板で覆わず、走りを続けたまま相手ができるのを待つ */ wipeStart(() => L.enemyP, () => s0(...a)); }; }
   // docs/121 A-17：タイトルの間に、まだ組んでいない材質（効果・後処理の外の物・隠れている人物の部品）を並列で組んでおく（KHR_parallel_shader_compile）。描かないので画は変わらない
-  if (!Q.has('autostart') && !(D0 > 0) && renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) Promise.resolve(L.enemyP).then(() => {   /* 並列の組み立てが無い端末では先に組まない（同期で組むとタイトルの画が止まる＝前と同じ） */ try { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+  const PCOMP = renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile') && Q.get('pcomp') !== '0';   // §8.30：?pcomp=0 で、拡張が有っても warmSpread の道（実機で比べる用。WebKit の Metal では link が止まって待つという報告がある）
+  if (!Q.has('autostart') && !(D0 > 0) && PCOMP) Promise.resolve(L.enemyP).then(() => {   /* 並列の組み立てが無い端末では先に組まない（同期で組むとタイトルの画が止まる＝前と同じ） */ try { const hid = []; scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
     const pr = renderer.compileAsync(scene, camera); for (const o of hid) o.visible = false; L.precompile = { n: hid.length, t0: performance.now() }; pr.then(() => { L.precompile.ms = Math.round(performance.now() - L.precompile.t0); }).catch(() => {}); } catch (e) { console.warn('[slice] 先の組み立てに失敗', e && e.message); } });   // 相手ができてから（相手の材質も一緒に組む。相手づくりと取り合わない）
-  if (!Q.has('autostart') && !(D0 > 0) && !(renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile'))) Promise.resolve(L.enemyP).then(() => { L.warm = warmSpread({ renderer, scene, camera, rt: post.sceneRT(), live: () => R.state.phase === 'title' && !document.hidden, first: () => [L.enemy && L.enemy.root] });   /* §8.25：最初の相手を先に */ });   // docs/127 §8.5：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
+  if (!Q.has('autostart') && !(D0 > 0) && !PCOMP) (WARME ? Promise.resolve() : Promise.resolve(L.enemyP)).then(() => { L.warm = warmSpread({ renderer, scene, camera, rt: post.sceneRT(), live: () => (R.state.phase === 'title' || (WARME && R.state.phase === 'ride')) && !document.hidden, first: () => [L.enemy && L.enemy.root], rescan: WARME, variants: () => {   /* §8.29：夜の区画がある時、NIGHT を定義した写しで先に組む（S4 の intro で 15 個ほどをその場で組んでいた） */
+      if (!ROUNDS.some((r) => r.theme === 'night') || THEME.night) return []; const out = [], seen = new Set();
+      const add = (o) => { if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (!m || !m.isShaderMaterial || seen.has(m) || (m.defines && 'NIGHT' in m.defines) || !/#ifn?def NIGHT/.test(m.fragmentShader + m.vertexShader)) continue; seen.add(m); const u0 = m.uniforms, d0 = m.userData; m.uniforms = {}; m.userData = {}; let c; try { c = m.clone(); } finally { m.uniforms = u0; m.userData = d0; } c.uniforms = u0;   /* uniform と userData は写さない（描き先の絵・テクスチャは写せない＝three の警告。program の鍵には入らない） */ c.defines = Object.assign({}, m.defines, { NIGHT: 1 }); out.push([o, m, c]); } };
+      quietRandom(() => { scene.traverse(add); for (const g of inst) g.traverse(add); }); return out; } });   /* 写しを作ると three が uuid のために Math.random を引く＝遊びの乱数がずれる（§8.5 と同じ守り） */   /* §8.29：題名の後の走り（相手を待つ間）も続ける */   /* §8.25：最初の相手を先に */ });   // docs/127 §8.5：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
   // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。

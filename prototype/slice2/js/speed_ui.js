@@ -14,6 +14,7 @@
   const Q = R.query || new URLSearchParams(location.search);
   if (Q.get('spd') === '0') return;
   const SU = R.spdUi = { shown: 0, pop: [], log: [], stat: { frames: 0, drawn: 0 } };
+  const A11Y = Q.get('a11y') !== '0';   // A6：点いた／消えた山形を形でも分ける（?a11y=0 で前）
   const PITCH = [1, 1, 1.122, 1.26, 1.498];   // 上がった先の段 → 昇段の音の速さ（=音の高さ）
   const C = { ink: '24,17,46', paper: '255,248,238', wind: '159,227,168', windHi: '214,250,218', beni: '236,91,69', show: 1.6 };
   let tier = 0, momV = 0, holdT = 0, a = 0, swayV = 0;
@@ -88,7 +89,10 @@
       if (p && p.kind === 'down') { const u = clamp(p.t / 0.5, 0, 1); dy = 8 * u * u; col = C.beni; al = 1 - u; }
       g.save(); g.translate(cx, by - h / 2); g.scale(sc, sc); g.translate(-cx, -(by - h / 2));
       if (glow > 0) { g.shadowColor = `rgba(${C.windHi},${glow.toFixed(3)})`; g.shadowBlur = 14 * glow; }   // 上がった山形が一拍光る
-      chev(cx, by + dy, w, h, th); g.lineWidth = 2.5; g.strokeStyle = `rgba(${C.ink},0.9)`; g.stroke(); g.fillStyle = lit || p ? `rgba(${col},${al.toFixed(3)})` : `rgba(${C.ink},0.75)`; g.fill(); g.shadowBlur = 0;
+      chev(cx, by + dy, w, h, th); g.lineWidth = 2.5; g.strokeStyle = `rgba(${C.ink},0.9)`; g.stroke();
+      if (lit || p || !A11Y) { g.fillStyle = lit || p ? `rgba(${col},${al.toFixed(3)})` : `rgba(${C.ink},0.75)`; g.fill(); }
+      else { g.fillStyle = `rgba(${C.ink},0.45)`; g.fill(); chev(cx, by + dy, w, h, th); g.lineWidth = 1.2; g.strokeStyle = `rgba(${C.paper},0.55)`; g.stroke(); }   // A6（docs/132 §30）：消えた山形は「中の抜けた細い縁」＝点いた山形（塗り）と色でなく形で分ける（色覚の型を問わない）
+      g.shadowBlur = 0;
       if (!lit && !p && i === tier && fillK > 0.01) { g.save(); chev(cx, by, w, h, th); g.clip(); g.fillStyle = `rgba(${C.wind},0.95)`; g.fillRect(cx - w / 2 - 1, by - h * fillK, w + 2, h * fillK); g.restore(); }   // 次の山形：勢いで下から満ちる
       g.restore(); } }
   function draw(dt, dr) {

@@ -228,3 +228,5 @@
 .kas i{display:block;width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(255,214,140,.55);box-sizing:border-box}
 .kas i.on{background:#ffd27a;border-color:#ffe6b0;box-shadow:0 0 8px rgba(255,200,110,.7)}
 .kas.big{gap:7px;margin-right:10px}.kas.big i{width:13px;height:13px}
+/* およその円（docs/171 §1.5）：玉鋼の数の隣に、細く小さく。数より目立たせない */
+.kz-fg .strike .hit small .yen,.kz-show .res .bar .go small .yen,.kz-bar .go small .yen{margin-left:8px;font-style:normal;font-family:var(--f-sys);font-size:11px;font-weight:400;letter-spacing:0;color:inherit;opacity:.9}   /* 明るいボタンの上で文字と地の比 5.0:1、暗いボタンの上で 10:1（基準 4.5:1）。.62 では明るい方が 2.8:1 で届かなかった */

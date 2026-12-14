@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>bake_paint</title>
+<!-- TR（docs/156 §19.11）：起動で canvas・JS で描く町の絵を、同じ関数で描いて画素を取り出す（tools/bake_paint.js が開く）。描き方は本体の js そのまま -->
+<script type="importmap">{"imports":{"three":"../vendor/three@0.187.0/build/three.module.js","three/addons/":"../vendor/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import { makeStoneRoad, makeS6Atlas } from '../js/s6paint.js';
+import { makeNoise } from '../js/sky.js';
+const pick = (t) => ({ w: t.image.width, h: t.image.height, data: Array.from(t.image.data) });
+window.__bake = { s6road: pick(makeStoneRoad().tex), s6atlas: pick(makeS6Atlas().tex), noise: pick(makeNoise()) };
+</script>

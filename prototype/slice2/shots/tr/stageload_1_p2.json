@@ -1,0 +1,625 @@
+{
+ "stage": "1",
+ "shell": false,
+ "vw": 195,
+ "vh": 422,
+ "lat": 100,
+ "downMBs": 1.1,
+ "runs": [
+  {
+   "stage": "1",
+   "shell": false,
+   "run": "first",
+   "homeS": 30.5,
+   "homeMB": 23.9,
+   "homeNet": {
+    "by": [
+     [
+      "../slice/assets",
+      10.29
+     ],
+     [
+      "assets/vrm/AvatarSample_B.vrm",
+      2.7
+     ],
+     [
+      "assets/vrm/AvatarSample_A.vrm",
+      2.29
+     ],
+     [
+      "vendor/three@0.187.0/build",
+      2.03
+     ],
+     [
+      "assets/vrm/tex",
+      1.26
+     ],
+     [
+      "vendor/three@0.187.0/examples",
+      0.82
+     ],
+     [
+      "assets/vrm/hull",
+      0.31
+     ],
+     [
+      "js/combat.js",
+      0.25
+     ],
+     [
+      "assets/fonts/kz-mincho.woff2",
+      0.17
+     ],
+     [
+      "js/main.js",
+      0.17
+     ],
+     [
+      "js/rival_motion.js",
+      0.16
+     ],
+     [
+      "vendor/three-vrm@3.6.1/lib",
+      0.16
+     ]
+    ],
+    "top": [
+     [
+      "AvatarSample_B.vrm",
+      2.7
+     ],
+     [
+      "AvatarSample_A.vrm",
+      2.29
+     ],
+     [
+      "front2.ktx2",
+      2.19
+     ],
+     [
+      "front1.ktx2",
+      2.16
+     ],
+     [
+      "front0.ktx2",
+      2.03
+     ],
+     [
+      "three.core.js",
+      1.41
+     ],
+     [
+      "road.ktx2",
+      1.23
+     ],
+     [
+      "boards.ktx2",
+      1.06
+     ],
+     [
+      "lab_b.glb",
+      0.81
+     ],
+     [
+      "three.module.js",
+      0.63
+     ],
+     [
+      "basis_transcoder.wasm",
+      0.5
+     ],
+     [
+      "foliage.ktx2",
+      0.47
+     ]
+    ]
+   },
+   "beforePressMB": 31.1,
+   "picked": true,
+   "react": 0.14,
+   "card": 26.69,
+   "cardPress": 27.05,
+   "play": 36.46,
+   "playAfterCard": 9.41,
+   "timeout": 0,
+   "net": {
+    "MB": 28.3,
+    "reqs": 543,
+    "top": [
+     [
+      "/project_CLEF/prototype/slice/assets/tex/front2.ktx2",
+      2.19
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/front1.ktx2",
+      2.16
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/front0.ktx2",
+      2.03
+     ],
+     [
+      "vendor/three@0.187.0/build/three.core.js",
+      1.41
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/road.ktx2",
+      1.23
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/boards.ktx2",
+      1.06
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/lab_b.glb",
+      0.81
+     ],
+     [
+      "assets/audio/bgm/s1.m4a",
+      0.75
+     ]
+    ]
+   },
+   "brk": {
+    "newDoc": true,
+    "navStart": 0.12,
+    "fetchN": 247,
+    "lastFetch": 37.84,
+    "domInteractive": 2.36,
+    "sliceAt": 7.05,
+    "readyAt": 21.51,
+    "worldMs": 11493,
+    "vrmMs": 11544,
+    "charsMs": 14357,
+    "texMs": 11195,
+    "enemyDeferMs": 14321,
+    "enemyWait": true,
+    "enemyInfo": [
+     [
+      "enemy_teisoku",
+      13815
+     ]
+    ],
+    "precompile": null,
+    "gl": {
+     "texS": 0.02,
+     "texN": 701,
+     "shaderS": 1.76,
+     "linkN": 52
+    },
+    "audio": {
+     "n": 74,
+     "done": 74,
+     "decodeS": 11.96,
+     "loadMs1": 1011,
+     "loadMs": 11228
+    },
+    "big": [
+     [
+      "assets/audio/bgm/s1.m4a",
+      36.46,
+      37.26,
+      0.75
+     ],
+     [
+      "assets/vrm/hull/A.bin",
+      29.72,
+      30.25,
+      0.44
+     ],
+     [
+      "assets/audio/amb/s2_hayashi.mp3",
+      28.4,
+      29.78,
+      0.31
+     ],
+     [
+      "assets/audio/amb/town.mp3",
+      28.4,
+      29.51,
+      0.23
+     ],
+     [
+      "assets/audio/amb/s1_cicada.mp3",
+      28.4,
+      29.3,
+      0.23
+     ],
+     [
+      "assets/audio/amb/wind_soft.mp3",
+      28.4,
+      29.09,
+      0.23
+     ],
+     [
+      "assets/audio/bgm/home.m4a",
+      28.18,
+      28.88,
+      0.69
+     ],
+     [
+      "assets/vrm/tex/B/11.ktx2",
+      19.61,
+      20.3,
+      0.42
+     ],
+     [
+      "assets/vrm/hull/B.bin",
+      18.89,
+      19.24,
+      0.31
+     ],
+     [
+      "vendor/three@0.187.0/examples/jsm/libs/basis/basis",
+      10.34,
+      17.63,
+      0.5
+     ]
+    ]
+   },
+   "tl": [
+    [
+     0.38,
+     null,
+     0,
+     "!|!|-|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.76,
+     null,
+     1,
+     "!|!|on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.95,
+     0,
+     13,
+     "boot|!|on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1.3,
+     0,
+     34,
+     "boot||on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     7.05,
+     0,
+     374,
+     "boot||on|!||||",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     21.51,
+     0,
+     1192,
+     "title|card|on|!|ready|||",
+     17,
+     1,
+     3,
+     0,
+     4,
+     0,
+     6
+    ],
+    [
+     26.69,
+     -0.11,
+     1192,
+     "title|card|on|!|ready||cardIn|",
+     1624,
+     8,
+     42,
+     0,
+     7,
+     0,
+     79
+    ],
+    [
+     27.07,
+     0.04,
+     1196,
+     "title||done|!|ready|||",
+     1624,
+     8,
+     42,
+     0,
+     7,
+     1,
+     306
+    ],
+    [
+     27.17,
+     0.09,
+     1196,
+     "title||done|!|ready||cardIn|",
+     1624,
+     8,
+     42,
+     0,
+     7,
+     1,
+     381
+    ],
+    [
+     27.56,
+     0.19,
+     1199,
+     "title||done|!|ready|||",
+     1624,
+     8,
+     42,
+     3,
+     7,
+     1,
+     530
+    ],
+    [
+     35.84,
+     3.49,
+     1265,
+     "intro||done|intro|ready|foe||",
+     1632,
+     9,
+     43,
+     65,
+     9,
+     12,
+     5788
+    ],
+    [
+     39.15,
+     4.44,
+     1284,
+     "duel||done|stalk|ready|foe||",
+     1709,
+     15,
+     46,
+     74,
+     12,
+     14,
+     7853
+    ],
+    [
+     40.59,
+     4.84,
+     1291,
+     "duel||done|attack|ready|foe||",
+     1709,
+     15,
+     46,
+     74,
+     12,
+     16,
+     8745
+    ]
+   ],
+   "frames": {
+    "n": 61,
+    "medMs": 150,
+    "over100": 61,
+    "overMed100": 1,
+    "maxMs": 616.7,
+    "worst": [
+     {
+      "t": 7.98,
+      "ms": 616.7,
+      "texMs": 0.1,
+      "shaderMs": 6.1,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 6.98,
+      "ms": 233.3,
+      "texMs": 0,
+      "shaderMs": 37.2,
+      "audioDone": 0,
+      "links": 4,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 2.68,
+      "ms": 200,
+      "texMs": 0,
+      "shaderMs": 3.7,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 3.38,
+      "ms": 200,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 5.99,
+      "ms": 200,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 8.59,
+      "ms": 200,
+      "texMs": 0,
+      "shaderMs": 4.6,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 3.58,
+      "ms": 199.9,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 6.38,
+      "ms": 199.9,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     }
+    ]
+   },
+   "prof": [
+    [
+     "(program) :0",
+     7770
+    ],
+    [
+     "getProgramParameter :0",
+     80
+    ],
+    [
+     "updateMatrixWorld three.core.js:13071",
+     70
+    ],
+    [
+     "multiplyMatrices three.core.js:10564",
+     55
+    ],
+    [
+     "link wear.js:442",
+     55
+    ],
+    [
+     "step wear.js:411",
+     33
+    ],
+    [
+     "mark cam.js:23",
+     28
+    ],
+    [
+     "relax wear.js:440",
+     27
+    ],
+    [
+     "(idle) :0",
+     26
+    ],
+    [
+     "(garbage collector) :0",
+     26
+    ],
+    [
+     "listUsedIndices vrm_combine.js:19",
+     24
+    ],
+    [
+     "projectObject three.module.js:17696",
+     23
+    ],
+    [
+     "copy three.core.js:10177",
+     22
+    ],
+    [
+     "compose three.core.js:11024",
+     20
+    ],
+    [
+     "applyMatrix4 three.core.js:5222",
+     19
+    ],
+    [
+     "getComponent three.core.js:17314",
+     17
+    ],
+    [
+     "(anon) native.js:298",
+     17
+    ],
+    [
+     "fetch :0",
+     16
+    ],
+    [
+     "_uploadUniformsWorkaround three-vrm.module.min.js:935",
+     16
+    ],
+    [
+     "(anon) audio.js:157",
+     15
+    ],
+    [
+     "O.build cam.js:21",
+     14
+    ],
+    [
+     "createObjectURL :0",
+     13
+    ],
+    [
+     "ensure hpbar.js:42",
+     13
+    ],
+    [
+     "getImageData :0",
+     11
+    ],
+    [
+     "setProgram three.module.js:18220",
+     11
+    ]
+   ],
+   "errs": []
+  }
+ ]
+}

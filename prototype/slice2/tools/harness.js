@@ -17,6 +17,9 @@ async function open(browser, w, h, dpr, q, o = {}) {
   await p.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ body: '', contentType: 'text/css' }));
   await p.route('http://slice.local/**', (r) => { const pn = decodeURIComponent(new URL(r.request().url()).pathname), f = path.join(PROTO, pn); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' }); r.fulfill({ body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }); });
   if (o.init) await p.addInitScript(o.init);
+  // KZ_LANG=en（LC、docs/174）：どの道具でも英語の画面で開く。KZ_MISS=ファイル で、訳の無い字（js/i18n.js の R.i18n.miss）を 1 行ずつ足し書きする
+  if (process.env.KZ_LANG) q = (q ? q + '&' : '') + 'lang=' + process.env.KZ_LANG;
+  if (process.env.KZ_MISS) await p.exposeFunction('__kzMiss', (k, src) => { try { fs.appendFileSync(process.env.KZ_MISS, JSON.stringify([k, src]) + '\n'); } catch (e) { /* */ } }).catch(() => {});
   if (o.pre) await o.pre(p);   // 開く前に足す差し替え（例：tools/sd_mixrec.js の曲の Opus）
   const t0 = Date.now();
   // KZ_SHELL=1（P2、docs/128 §9）：殻のページ（shell.html）を通して開く。遊びは殻の中の iframe。返す p の evaluate 等は、その時の遊びの iframe へ向ける（入れ替えの後は新しい iframe）

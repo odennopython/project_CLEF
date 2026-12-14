@@ -55,11 +55,13 @@
   };
 
   // 買う画面の 1 行（meta.js の openShop が呼ぶ）。印・持ち数・値段の入ったボタン。説明は 1 行だけ
+  // 所持の行（買う画面）：包みの中身（1 枚）と分けて「所持 3 枚」。試し遊び（Web）は数えないので「所持 無制限（試し遊び）」と言葉で言う（∞ の印だけだと、試しの値か本当の数かが分からなかった。統括の指摘 2026-12-14）
+  const ownHtml = () => (FREE ? '所持 <b class="num">無制限</b><i class="tst">（試し遊び）</i>' : `所持 <b class="num">${OFF ? 0 : P.n}</b>${UI4 ? ' 枚' : ''}`);
   C.shopRow = (body) => {
     if (OFF || !body) return null; const doc = document;
     const sell = C.sellable(), row = doc.createElement('div'); row.className = 'pk cont';
-    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">${UI4 ? NAME : '続き'} <b>×${PACK.n}</b></span><span class="own">所持 <b class="num">${C.count()}</b></span></div><small class="cnv">${UI4 ? '負けた戦いから再開します。1 ステージに 1 回使えます' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
-    const own = row.querySelector('.own .num'), redraw = () => { own.innerHTML = C.count(); };
+    row.innerHTML = `<div class="ci">${ICON}</div><div class="lb"><span class="n">${UI4 ? NAME : '続き'} <b>${UI4 ? PACK.n + ' 枚' : '×' + PACK.n}</b></span><span class="own">${ownHtml()}</span></div><small class="cnv">${UI4 ? '負けた戦いから再開します。1 ステージに 1 回使えます' : '負けたその戦いから、すぐ続ける（1 ステージに 1 回）'}</small>`;
+    const own = row.querySelector('.own'), redraw = () => { own.innerHTML = ownHtml(); };
     if (sell) {
       const b = doc.createElement('button'); b.type = 'button'; b.className = 'buy'; row.appendChild(b);
       const draw = () => { if (b.classList.contains('ok')) return; const pr = C.price(); b.disabled = !pr; b.innerHTML = pr ? `<span>${UI4 ? '購入する' : '買う'}</span><b>${pr}</b>` : UI4 ? '<span>読み込み中</span>' : '<span>値段を確かめています</span>'; };

@@ -1,0 +1,10 @@
+{
+  "name": "kz-cloud",
+  "version": "1.0.0",
+  "private": true,
+  "description": "風切の保存を iCloud の鍵と値（NSUbiquitousKeyValueStore）に置く小さなプラグイン（docs/176）。JS の側は app/web-native/kz-cloud.js",
+  "main": "index.js",
+  "files": ["ios/Sources", "Package.swift", "index.js"],
+  "capacitor": { "ios": { "src": "ios" } },
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" }
+}

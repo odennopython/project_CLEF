@@ -1,0 +1,457 @@
+{
+ "stage": "1",
+ "shell": false,
+ "persist": false,
+ "vw": 195,
+ "vh": 422,
+ "lat": 100,
+ "downMBs": 1.1,
+ "runs": [
+  {
+   "stage": "1",
+   "shell": false,
+   "run": "second",
+   "homeS": 7,
+   "homeMB": 0,
+   "homeNet": {
+    "by": [],
+    "top": []
+   },
+   "beforePressMB": 0,
+   "picked": true,
+   "react": null,
+   "card": 7.02,
+   "cardPress": 7.44,
+   "play": 15.27,
+   "playAfterCard": 7.83,
+   "timeout": 0,
+   "net": {
+    "MB": 0,
+    "reqs": 216,
+    "top": []
+   },
+   "brk": {
+    "newDoc": true,
+    "navStart": 0.1,
+    "fetchN": 250,
+    "lastFetch": 15.27,
+    "domInteractive": 0.22,
+    "sliceAt": 0.3,
+    "readyAt": 2.39,
+    "worldMs": 1054,
+    "vrmMs": 1091,
+    "charsMs": 2005,
+    "texMs": 830,
+    "enemyDeferMs": 12362,
+    "enemyEarly": null,
+    "enemyWait": true,
+    "enemyInfo": [
+     [
+      "enemy_teisoku",
+      11998
+     ]
+    ],
+    "precompile": null,
+    "gl": {
+     "texS": 0.02,
+     "texN": 729,
+     "shaderS": 1.73,
+     "linkN": 53
+    },
+    "audio": {
+     "n": 74,
+     "done": 74,
+     "decodeS": 9.75,
+     "loadMs1": 802,
+     "loadMs": 5327
+    },
+    "big": [
+     [
+      "assets/audio/bgm/s1.m4a",
+      15.27,
+      15.27,
+      0.75
+     ],
+     [
+      "assets/vrm/hull/A.bin",
+      9.88,
+      9.89,
+      0.44
+     ],
+     [
+      "assets/audio/amb/wind_soft.mp3",
+      8.44,
+      8.45,
+      0.23
+     ],
+     [
+      "assets/audio/amb/s1_cicada.mp3",
+      8.45,
+      8.45,
+      0.23
+     ],
+     [
+      "assets/audio/amb/town.mp3",
+      8.45,
+      8.45,
+      0.23
+     ],
+     [
+      "assets/audio/amb/s2_hayashi.mp3",
+      8.45,
+      8.45,
+      0.31
+     ],
+     [
+      "assets/audio/bgm/home.m4a",
+      8.35,
+      8.35,
+      0.69
+     ],
+     [
+      "assets/vrm/AvatarSample_C.vrm",
+      7.12,
+      7.34,
+      2.28
+     ],
+     [
+      "assets/vrm/tex/B/11.ktx2",
+      1.79,
+      1.82,
+      0.42
+     ],
+     [
+      "assets/vrm/hull/B.bin",
+      1.61,
+      1.62,
+      0.31
+     ]
+    ]
+   },
+   "tl": [
+    [
+     0.2,
+     null,
+     0,
+     "!|!|-|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.21,
+     0,
+     1,
+     "boot||on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.3,
+     0,
+     3,
+     "boot||on|!||||",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     2.39,
+     0,
+     90,
+     "title|card|on|!|ready|||",
+     15,
+     0,
+     3,
+     0,
+     4,
+     0,
+     6
+    ],
+    [
+     7.02,
+     -0.09,
+     90,
+     "title|card|on|!|ready||cardIn|",
+     1608,
+     9,
+     42,
+     0,
+     7,
+     0,
+     79
+    ],
+    [
+     7.34,
+     0.06,
+     94,
+     "title|card|done|!|ready||cardIn|",
+     1608,
+     9,
+     42,
+     0,
+     7,
+     0,
+     305
+    ],
+    [
+     7.45,
+     0.11,
+     95,
+     "title||done|!|ready|||",
+     1608,
+     9,
+     42,
+     0,
+     7,
+     1,
+     380
+    ],
+    [
+     14.76,
+     3.21,
+     157,
+     "intro||done|intro|ready|foe||",
+     1619,
+     9,
+     43,
+     74,
+     10,
+     6,
+     5293
+    ],
+    [
+     17.6,
+     4.16,
+     176,
+     "duel||done|stalk|ready|foe||",
+     1684,
+     14,
+     46,
+     74,
+     12,
+     7,
+     7342
+    ],
+    [
+     18.69,
+     4.56,
+     183,
+     "duel||done|attack|ready|foe||",
+     1684,
+     15,
+     46,
+     74,
+     13,
+     8,
+     8238
+    ]
+   ],
+   "frames": {
+    "n": 79,
+    "medMs": 116.7,
+    "over100": 74,
+    "overMed100": 1,
+    "maxMs": 416.7,
+    "worst": [
+     {
+      "t": 7.27,
+      "ms": 416.7,
+      "texMs": 0,
+      "shaderMs": 5.9,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 6.61,
+      "ms": 216.6,
+      "texMs": 0,
+      "shaderMs": 28.2,
+      "audioDone": 0,
+      "links": 4,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 2.61,
+      "ms": 150,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 2.76,
+      "ms": 150,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 8.84,
+      "ms": 150,
+      "texMs": 0.1,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 1.41,
+      "ms": 149.9,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "intro",
+      "mode": "intro"
+     },
+     {
+      "t": 2.06,
+      "ms": 149.9,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "intro",
+      "mode": "intro"
+     },
+     {
+      "t": 2.32,
+      "ms": 149.9,
+      "texMs": 0,
+      "shaderMs": 4.3,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "stalk"
+     }
+    ]
+   },
+   "prof": [
+    [
+     "(program) :0",
+     6448
+    ],
+    [
+     "getProgramParameter :0",
+     71
+    ],
+    [
+     "updateMatrixWorld three.core.js:13071",
+     56
+    ],
+    [
+     "link wear.js:442",
+     55
+    ],
+    [
+     "multiplyMatrices three.core.js:10564",
+     40
+    ],
+    [
+     "(garbage collector) :0",
+     36
+    ],
+    [
+     "listUsedIndices vrm_combine.js:19",
+     26
+    ],
+    [
+     "(idle) :0",
+     23
+    ],
+    [
+     "mark cam.js:23",
+     22
+    ],
+    [
+     "getComponent three.core.js:17314",
+     21
+    ],
+    [
+     "relax wear.js:440",
+     21
+    ],
+    [
+     "step wear.js:411",
+     21
+    ],
+    [
+     "ensure hpbar.js:42",
+     21
+    ],
+    [
+     "_uploadUniformsWorkaround three-vrm.module.min.js:935",
+     19
+    ],
+    [
+     "applyMatrix4 three.core.js:5222",
+     18
+    ],
+    [
+     "projectObject three.module.js:17696",
+     16
+    ],
+    [
+     "(anon) native.js:298",
+     15
+    ],
+    [
+     "O.build cam.js:21",
+     14
+    ],
+    [
+     "updateWorldMatrix three.core.js:13120",
+     14
+    ],
+    [
+     "bindVertexArray :0",
+     13
+    ],
+    [
+     "(anon) audio.js:157",
+     13
+    ],
+    [
+     "fetch :0",
+     13
+    ],
+    [
+     "P.<computed> :6",
+     12
+    ],
+    [
+     "build wear.js:455",
+     10
+    ],
+    [
+     "SM.computeBoundingSphere perf2.js:69",
+     10
+    ]
+   ],
+   "errs": []
+  }
+ ]
+}

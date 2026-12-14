@@ -1,0 +1,29 @@
+{
+ "v": 1,
+ "made": "tools/bake_paint.js",
+ "src": {
+  "js/s6paint.js": "5b391a337bfd8f7b57b809c470dd8f4510d2b8c308b1736b279058cf7ec0b69e",
+  "js/sky.js": "7f6998659953f06968d4679c00d21df9fe910720b358ac9e0ae9c6fdcae737e0",
+  "js/paint.js": "6810658d4b74359a75ccc68b8296613c77b3b4a6b76664a69122e970e42302bc"
+ },
+ "files": {
+  "noise": {
+   "w": 256,
+   "h": 256,
+   "sha256": "c491ca81e52fb8db5deda3e23177ed3c769b44894df75393cfd03f70eb84b9a0",
+   "gzBytes": 251559
+  },
+  "s6road": {
+   "w": 1024,
+   "h": 2048,
+   "sha256": "1bb8c8f215b765d83fa99a8e4470ba2fc5273b1db95247fbcf14687d51b55ce7",
+   "gzBytes": 3673495
+  },
+  "s6atlas": {
+   "w": 1024,
+   "h": 1024,
+   "sha256": "8a718e9a91f89bf141938d08a209ff8cb6a601e45f209a9892f55692e31662fd",
+   "gzBytes": 1726681
+  }
+ }
+}

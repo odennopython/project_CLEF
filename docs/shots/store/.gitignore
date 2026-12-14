@@ -1,0 +1,4 @@
+# 原寸の素材（rv_capture.js で同じ物が撮り直せる。repo を重くしない。docs/182 §3）
+*.png
+*/
+preview_first5.mp4

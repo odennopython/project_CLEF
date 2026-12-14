@@ -1,19 +1,22 @@
 // qa_regress.js（QA、docs/149）：見つかった不具合が戻っていないかを、統合のたびに回す。1 件 1 行で PASS／FAIL と数を出す。
 //   node tools/qa_regress.js [件,件…]       件の名は下の CHECKS の鍵（省けば全部）。KZ_SHELL=1 で殻を通す（統括は両方回す）
 //   出力：標準出力に表、$QA_OUT（既定 shots/qa/regress_<shell|plain>.json）に数の全部。FAIL が 1 つでもあれば終了の値 1
+//   M1・M2 は別の通し試験（qa_forge・qa_meta）を子で回す。M2 は QA_META=all|bd・QA_BASE で全部か B・D かを決める（既定は変わったファイルから）
 //   O1〜O3 はオーナーが見つけた物、Q1〜 は QA が見つけた物（台帳 docs/149 の番号と同じ）。担当が直すまでは FAIL が正しい
 const Q = require('./qa_lib'), path = require('path'), fs = require('fs');
 const SHELL = process.env.KZ_SHELL === '1';
 const OUT = process.env.QA_OUT || path.join(Q.SLICE2, 'shots', 'qa', 'regress_' + (SHELL ? 'shell' : 'plain') + '.json');
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const ALL = Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, skills: { mawari: 1, kazenori: 1, kuzushi: 1, iaigiri: 1 } });
+const F1_MAX = Object.assign({ S1: 1.5, S4: 1, S7: 3 }, Object.fromEntries((process.env.QA_F1_MAX || '').split(',').filter(Boolean).map((x) => { const [k, n] = x.split(':'); return [k, +n]; })));   // F1 の上限（%、docs/01 2026-12-13 の門。S1 は docs/155 §20）
+let F1_LAST = null;   // F1 の走りの結果（F1s が使う）
 const F2_MAX = { S1: 12, S4: 6, S7: 9 };   // F2 の上限（main b96ce39c の数。下の F2_hero_in_frame）
 const COMBAT = /^(stalk|approach|attack|staggered|retreat|broken|open)$/, PLAYM = /^(stalk|approach|attack|staggered|retreat|open)$/;   // PLAYM：とどめの寄せ（broken〜）を除いた遊びの間
 const med = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
 const pct = (a, f) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(3) : null; };
 // ホームから修練の一覧を開き、技 id の「試す」で修練の場へ入る（人の指で）
-async function enterDojo(b, tech) {
-  const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500);
+async function enterDojo(b, tech, init2 = '') {
+  const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) + '\n' + init2 }); const p = r.p; await Q.wait(p, 1500);
   await Q.tapSel(r, '.kz-home .ent', ['技', '修練']); await Q.wait(p, 1200);
   await p.evaluate((id) => { const t = document.querySelector('.kz-dojo .tile.t-' + id); if (t) t.scrollIntoView({ block: 'center' }); }, tech); await Q.tapSel(r, '.kz-dojo .tile.t-' + tech, null); await Q.wait(p, 500);
   const l0 = await Q.loads(r); await Q.tapSel(r, '.kz-dojo .go', null); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1500);
@@ -35,20 +38,67 @@ async function runTrip(r) { const p = r.p;
   let hits2s = -1, tier2s = null; if (after) { await p.evaluate(() => window.RIDE.combat.bot(false)); for (let k = 0; k < 12; k++) { const g = await p.evaluate(() => { const S = window.RIDE.combat.sim(), a = window.RIDE.run.stat.applied; return S.gt - a.gt; }); if (g >= 2.05) break; await Q.tick(p, 10, false); }
     const a2 = await p.evaluate(() => window.RIDE.run.stat.applied); hits2s = a2.firstHit != null && a2.firstHit < 2 ? 1 : 0; tier2s = await p.evaluate(() => window.RIDE.state.tier); after.firstHit = a2.firstHit; }
   return { card, saved: saved && { at: saved.at, ei0: saved.ei0, P: saved.P, B: saved.B, phase: saved.phase, tier: saved.tier }, after, hits2s, tier2s }; }
+// 別の通し試験（qa_forge・qa_meta）を子の処理で回し、1 手ずつの "名 {…,"ok":…}" の行を数える（統括 2026-12-14、docs/154 §28）
+function runSub(file, args, sec) { const { spawnSync } = require('child_process'), dir = path.join(path.dirname(OUT), 'sub_' + (SHELL ? 'shell' : 'plain')); fs.mkdirSync(dir, { recursive: true });
+  const r = spawnSync(process.execPath, [path.join(__dirname, file), ...args], { env: Object.assign({}, process.env, { QA_OUT: dir }), timeout: sec * 1000, encoding: 'utf8', maxBuffer: 64 << 20 });
+  const steps = {}; for (const ln of String(r.stdout || '').split('\n')) { const m = ln.match(/^(\w+) (\{.*\})\s*$/); if (!m) continue; try { const o = JSON.parse(m[2]); if ('ok' in o) steps[m[1]] = o.ok === true ? true : (o.why || false); } catch (e) { steps[m[1]] = 'JSON が読めない'; } }
+  const bad = Object.entries(steps).filter(([, v]) => v !== true); return { pass: Object.keys(steps).length > 0 && !bad.length && !r.error, v: { n: Object.keys(steps).length, bad: Object.fromEntries(bad), err: r.error ? String(r.error.message).slice(0, 120) : undefined, code: r.status } }; }
+// qa_meta を全部回すか：QA_META=all|bd で決め打ち。無ければ、変わったファイルに meta.js・home.js・iap.js があれば全部（無ければ B・D だけ）。
+//   比べる元：QA_BASE（commit）。無ければ、HEAD が統合（merge）ならその 1 つ目の親（統合の前の main）、そうでなければ origin/main との分かれ目。作業中の変更も含める
+function metaFull() { const e = (process.env.QA_META || '').toLowerCase(); if (e === 'all') return { full: true, why: 'QA_META=all' }; if (e === 'bd') return { full: false, why: 'QA_META=bd' };
+  const { execFileSync } = require('child_process'), git = (...a) => { try { return execFileSync('git', a, { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (x) { return null; } };
+  let base = process.env.QA_BASE || null; if (!base) { const ps = (git('rev-list', '--parents', '-n', '1', 'HEAD') || '').split(' '); base = ps.length > 2 ? ps[1] : git('merge-base', 'HEAD', 'origin/main'); }
+  if (!base) return { full: true, why: '比べる元が分からないので全部' };
+  const files = ((git('diff', '--name-only', base) || '') + '\n' + (git('diff', '--name-only', base, 'HEAD') || '')).split('\n').filter(Boolean);
+  const hit = [...new Set(files.filter((f) => /prototype\/slice2\/js\/(meta|home|iap)\.js$/.test(f)))]; return { full: hit.length > 0, why: hit.length ? hit.join(',') : '触れていない', base: base.slice(0, 8) }; }
 const CHECKS = {
   // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。
   //   測り（DJ 2026-12-12 に作り直し、docs/149 §15）：カメラに対する顔の向き。頭の骨の前とカメラへの向きの角（0＝顔が真っ直ぐカメラ、180＝背）を、
   //   倒した瞬間（falling に入った所）から遊びが戻って 2 秒まで 0.1 秒ごとに測る。体ごと回る技の途中（跳び斬り・薙ぎ・回り斬り・風乗り・跳び込み）と、倒れに入って 0.3 秒（斬ったその瞬間＝主人公は木人を向いて斬る）は除く。
   //   崩し斬り（bot human）と一閃（見本）で 3 回ずつ倒し、角が 60° より小さい（顔が見える）測りが 1 つも無ければ PASS。前の測り（道の向きからの体の角）は倒れの間を測らず、決めの画で顔が見える所を取りこぼした
-  O1_dojo_face: async (b) => { const v = {}; let pass = true, n = 0;
-    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { r, p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
-      const out = []; let st = 'play', t = 0, wins = 0;
-      for (let i = 0; i < 1200 && wins < 3; i++) { await Q.tick(p, 6, i % 4 === 0); const x = await p.evaluate(() => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); const hp = L.hero.root.getWorldPosition(new T.Vector3()), cp = L.camera.getWorldPosition(new T.Vector3()), ep = (L.R.enemy || L.enemy).root.getWorldPosition(new T.Vector3()); return { dbg: [+(cp.x - hp.x).toFixed(1), +(cp.z - hp.z).toFixed(1), +(ep.x - hp.x).toFixed(1), +(ep.z - hp.z).toFixed(1), L.hero.anim, !!L.cam.gl, L.cam.init].join(','), dz: +(S.e.z - S.p.z).toFixed(1), dx: +(S.e.x - S.p.x).toFixed(1), rs: L.cam.roadSg, tw: !!S.e.tw, mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; });
-        if (!x) continue; if (st === 'play' && x.mode === 'falling') { st = 'down'; t = 0; wins++; continue; }
-        if (st === 'down') t += 6; if (st === 'down' && COMBAT.test(x.mode)) { st = 'after'; t = 0; }
-        if (st !== 'play') { if (!/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa) && !(st === 'down' && t < 18)) { n++; if (x.face < 60) { out.push(x.face + ':' + x.mode + (process.env.O1DBG ? ':dz' + x.dz + ':dx' + x.dx + ':rs' + x.rs + ':t' + t + ':' + x.dbg : '')); if (out.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } if (st === 'after' && (t += 6) >= 120) st = 'play'; } }
-      v[tech] = { defeats: wins, faceSeen: out.slice(0, 8), n: out.length }; if (wins < 2 || out.length) pass = false; await p.context().close(); }
-    return { pass, v, need: '倒した瞬間から戻って 2 秒まで、顔がカメラを向く（< 60°）測り 0（崩し斬り・一閃で 2 回以上ずつ倒す）' }; },
+  O1_dojo_face: async (b) => { const v = {}; let pass = true, short = [];
+    // 作り直し（QA 2026-12-14、統括の頼み、docs/154 §29）：
+    //   (1) 1 コマごとに R.dojo.step() を回す（手で進める時は rAF が回らず、修練の場の決まり＝とどめの画を外す等が、測りの合間に気まぐれに掛かっていた。tools/defeat_strip.js と同じ）。
+    //   (2) 倒れに入った所から 0.3〜4.8 秒の 45 コマ（0.1 秒ごと）を、毎回決まって見る。倒れ（falling、2.9 秒）も数える（docs/149 §15.1：オーナーの見た顔は倒れの間の決めの画）。
+    //       体ごと回る技の途中のコマは除き、除いた数も出す。(3) 3 回倒せない・135 コマを見切れない・測れたコマが 6 割に届かない時は FAIL ではなく「測れていない」（pass: null）
+    const SLOTS = 45, SKIP = 3, WINS = 3, FACE = () => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { dbg: [S.gt.toFixed(3), S.rt.toFixed(3), S.p.x.toFixed(3), S.p.z.toFixed(3), S.e.x.toFixed(3), S.e.z.toFixed(3), L.camera.position.x.toFixed(3), L.camera.position.z.toFixed(3), S.action ? (S.action.name || S.action.id) + '@' + (+S.action.T).toFixed(3) : '-', (S.slowScale || 1).toFixed(3), S.hold ? 'H' + (S.hold.kind || '') : '', (S.queue || []).length, S.lockUntil ? (+S.lockUntil).toFixed(2) : ''].join(','), mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; };
+    //   (4) 修練の場の毎コマの処理（dojo.js の tryTick：手助けのゆっくり・止め等）は rAF で回り、実時間しだいで回る数が変わっていた（崩しの流れが回ごとに揺れた元、§30）。
+    //       rAF に渡る tryTick を預かり、道具が 1 コマごとに 1 度だけ呼ぶ（O1_RAF=1 で前の回し方）
+    //   (5) 修練の場の URL（dojo.js の urlDojo）は ?seed を引き継がないので、戦いの種が時計（Date.now）から取られ、木人の打ちの並びが回ごとに違っていた（揺れの一番の元、§30）。
+    //       本編より先に ?seed=O1_SEED（既定 7）を URL へ足す
+    const SEEDJS = "(() => { try { if (/[?&]dojo=/.test(location.search) && !/[?&]seed=/.test(location.search)) history.replaceState(history.state, '', location.pathname + location.search + '&seed=" + (+(process.env.O1_SEED || 7) | 0) + "'); } catch (e) {} })();";
+    const HOLD = SEEDJS + (process.env.O1_RAF === '1' ? '' : "(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => { if (cb && cb.name === 'tryTick') { window.__djTick = cb; return 0; } return raf(cb); }; const pn = performance.now.bind(performance); performance.now = () => (window.__djUseF ? window.__djT0 + window.__djF * 1000 / 60 : pn());   /* 見本の止め（dojo.js makeDemo の B.cue）は performance.now で進む＝測る間だけ、遊びのコマで数える時計にする */ const st = window.setTimeout.bind(window); window.__djF = 0; window.__djQ = []; window.setTimeout = (fn, ms, ...a) => { if (fn && fn.name === 'cueOff') { window.__djQ.push({ fn, at: window.__djF + Math.round((ms || 0) * 60 / 1000) }); return 0; } return st(fn, ms, ...a); }; })();");   // 合図を消す時計（dojo.js の setTimeout(cueOff, 200)）も、遊びのコマで数える
+    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']].filter(([t]) => !process.env.O1_TECH || process.env.O1_TECH === t)) { const { p } = await enterDojo(b, tech, HOLD);
+      //   (6) 揃え：一度描いてから、遊びの時計が O1_GT0 秒（既定 2.0）に届くまで 1 コマずつ進め、そこで bot（見本）を入れる（入る所の時計が回ごとにずれていた）
+      const gt0 = await p.evaluate(async (G) => { const L = window.__slice, D = window.RIDE.dojo; L.tick(1 / 60, true); for (let k = 0; k < 900; k++) { const S = L.R.combat.sim(); if (S && S.gt >= G) return S.gt; L.tick(1 / 60, false); if (window.__qaSettle) await window.__qaSettle(); if (D && D.step) D.step(); const t = window.__djTick; if (t) { window.__djTick = null; t(); } if (window.__djQ) { window.__djF++; const due = window.__djQ.filter((q) => q.at <= window.__djF); window.__djQ = window.__djQ.filter((q) => q.at > window.__djF); due.forEach((q) => q.fn()); } } return -1; }, +(process.env.O1_GT0 || 2.0));
+      if (process.env.O1TRACE) fs.appendFileSync(process.env.O1TRACE, 'GT0 ' + gt0 + '\n'); await p.evaluate(() => { if (window.__djQ) { window.__djT0 = performance.now(); window.__djF = 0; window.__djQ.forEach((q) => { q.at = 0; }); window.__djUseF = true; } }); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
+      const step6 = (draw) => p.evaluate(async ([draw, F]) => { const L = window.__slice, D = window.RIDE.dojo; for (let k = 0; k < 6; k++) { L.tick(1 / 60, draw && k === 5); if (window.__qaSettle) await window.__qaSettle();   // 実時間の用意（R.pending）が明けるまで待つ（qa_lib の tick と同じ）
+        if (D && D.step) D.step(); const t = window.__djTick; if (t) { window.__djTick = null; t(); } if (window.__djQ) { window.__djF++; const due = window.__djQ.filter((q) => q.at <= window.__djF); window.__djQ = window.__djQ.filter((q) => q.at > window.__djF); due.forEach((q) => q.fn()); } } return (0, eval)('(' + F + ')')(); }, [draw, FACE.toString()]);
+      const bad = [], c = { measured: 0, skipped: 0, falling: 0, after: 0, min: 999, trace: 0 }; let wins = 0, slot = -1, armed = true;
+      for (let i = 0; i < 2400 && (wins < WINS || slot >= 0); i++) { const x = await step6(i % 4 === 0); if (process.env.O1DBG && i % 50 === 0) console.log('O1', tech, i, wins, slot, x && x.mode); if (!x) continue; if (process.env.O1TRACE) fs.appendFileSync(process.env.O1TRACE, [tech, i, slot, x.mode, x.pa, x.face, x.dbg].join(' ') + '\n');
+        if (slot < 0) { if (!armed && COMBAT.test(x.mode)) armed = true; if (armed && x.mode === 'falling') { wins++; slot = 0; armed = false; } else continue; }
+        c.trace = (c.trace * 31 + x.face + x.mode.length * 1000) >>> 0;   // 流れの印（同じ流れなら同じ数）
+        if (slot >= SKIP) { if (/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa)) c.skipped++; else { c.measured++; c[x.mode === 'falling' ? 'falling' : 'after']++; c.min = Math.min(c.min, x.face); if (x.face < 60) { bad.push(x.face + ':' + x.mode + ':' + (slot / 10).toFixed(1) + 's'); if (bad.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } }
+        if (++slot >= SKIP + SLOTS) slot = -1; }
+      const want = WINS * SLOTS, ok = wins >= WINS && c.measured + c.skipped === want && c.measured >= 0.6 * want;   // 窓は毎回 135 コマ見切る。技の途中で除くコマ（bot の回り斬り等、1 割〜2 割）があるので、測れた数の線は 6 割 if (!ok) short.push(tech);
+      v[tech] = Object.assign({ defeats: wins, slots: want }, c, { faceSeen: bad.slice(0, 8), nBad: bad.length }); if (bad.length) pass = false; await p.context().close(); }
+    if (pass && short.length) pass = null;   // 顔の見えるコマは無いが、測りが足りない
+    return { pass, v, need: '崩し斬り・一閃で 3 回ずつ倒し、倒れに入って 0.3〜4.8 秒の 45 コマずつ（135 コマを見切り、除いた技の途中を引いて 6 割以上を測る）で、顔がカメラを向く（< 60°）コマ 0。測りが足りなければ「測れていない」' }; },
+  // O1b 統括（2026-12-14）：O1 の時々の FAIL を決まった形で（DJ の tools/dj_o1probe.js、docs/149 §21）。修練の崩し（試す）を URL で直に開き（seed=7・skills=all）、
+  //   読み込みの後 O1B_WARM コマ（既定 29。41 も直す前に毎回落ちた）進めてから bot human を入れ、3 回倒す。各倒れの 0.3〜1.0 秒（0.1 秒ごと 8 コマ）で顔がカメラを向く（< 60°）コマ 0 なら PASS
+  O1b_dojo_warm: async () => { const H = require('./harness'), b2 = await H.launch(); const v = {}; let pass = true;
+    try { for (const W of (process.env.O1B_WARM || '29').split(',').map(Number)) { const { p, errs } = await H.open(b2, 390, 844, 1, 'q=low&stage=1&dojo=kuzushi&dm=try&autostart=1&seed=7&skills=all', {});
+      const F = `() => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { mode: S.mode, face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; }`;
+      const res = await p.evaluate(([W, F]) => { const L = window.__slice, D = window.RIDE.dojo, fn = (0, eval)('(' + F + ')'); const st = (n) => { for (let i = 0; i < n; i++) { L.tick(1 / 60, false); if (D && D.step) D.step(); } };
+        st(W); const gt0 = L.R.combat.sim().gt; window.RIDE.combat.bot(true, 'human'); const falls = []; let armed = true, k0 = -1, t = 0, cur = null;
+        for (let i = 0; i < 60 * 240 && falls.length < 3; i++) { st(1); t++; const x = fn(); if (!x) continue;
+          if (!cur && armed && x.mode === 'falling') { cur = { at: t, s: [] }; armed = false; k0 = t; } if (!armed && !cur && x.mode !== 'falling') armed = true;
+          if (cur) { const dt = t - k0; if (dt % 6 === 0 && dt >= 18 && dt <= 60) cur.s.push([+(dt / 60).toFixed(1), x.face]); if (dt > 60) { falls.push(cur); cur = null; } } }
+        return { gt0: +gt0.toFixed(3), falls }; }, [W, F]);
+      const bad = res.falls.flatMap((f, k) => f.s.filter(([, a]) => a < 60).map(([t, a]) => `倒れ${k + 1}@${t}s:${a}°`)), n = res.falls.reduce((a, f) => a + f.s.length, 0);
+      v['W' + W] = { gt0: res.gt0, falls: res.falls.map((f) => f.at), n, min: Math.min(...res.falls.flatMap((f) => f.s.map((x) => x[1]))), bad, errs: errs.length };
+      if (res.falls.length < 3 || n < 24) { v['W' + W].short = true; if (pass) pass = null; } if (bad.length) pass = false; await p.context().close(); } } finally { await b2.close(); }
+    return { pass, v, need: '修練の崩し（seed 7、読み込みの後 29 コマで bot）を 3 回倒し、各倒れの 0.3〜1.0 秒の 8 コマで、顔がカメラを向く（< 60°）コマ 0' }; },
   // O2 オーナー：修練の場の「戻る」で、読み込み（ページの読み直し）が挟まる。測り：戻るを押してから一覧が出るまでに読まれた index.html の数。0 なら PASS
   O2_dojo_back: async (b) => { const { r, p, enterLoads } = await enterDojo(b, 'hajiki'); const l0 = await Q.loads(r);
     await Q.tapSel(r, '#kzDojo .dj-back', null); let kind = ''; const t0 = Date.now();
@@ -169,7 +219,7 @@ const CHECKS = {
   //   定義の変更（統括 2026-12-13、CM が入れた。docs/155 §11）：主人公の技が回転の技（S.pa.def.spin：slash3・dash・counter・mawari・kaze）の間のコマは数えない。線は 1%、判定は種 3 つの割合の平均（1 つの種では揺れる）。
   //   F1s（新）：回転の技の一回（S.pa が同じ間）ごとに、毎コマ（1/60 秒）胸がカメラを向く（body ≥ 145°＝カメラの向きの逆から ±35°）連続の最長が、実時間で 0.15 秒以下。参考の測り tools/cam_spin.js と同じ
   F1_fight_face: async (b) => { const v = {}; let pass = true;
-    for (const n of (process.env.QA_F1_STAGES || '1,4').split(',')) { const pcts = [], spins = [], fronts = []; let tot = 0, front = 0, shot = 0;
+    for (const n of (process.env.QA_F1_STAGES || '1,4,7').split(','))   /* S7 も既定に（門に S7 がある。docs/155 §20） */ { const pcts = [], spins = [], fronts = []; let tot = 0, front = 0, shot = 0;
       for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
         await p.evaluate(() => { window.__f1 = { spins: [], tot: 0, front: 0, cur: null, nf: 0, fr: [] }; });
         for (let i = 0; i < 600; i++) { const nf = await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, bn = (k) => (HB ? HB.getRawBoneNode(k) : null), out = window.__f1, f0 = out.front;
@@ -182,9 +232,14 @@ const CHECKS = {
           if (nf && shot < 2) { await Q.shot(p, path.dirname(OUT), 'regress_F1_s' + n + '_' + shot); shot++; } }
         const o = await p.evaluate(() => ({ fr: window.__f1.fr, tot: window.__f1.tot, front: window.__f1.front, spins: window.__f1.spins.map((x) => ({ kind: x.kind, longest: +x.longest.toFixed(3), lt: x.lt, sc: x.sc, at: x.at })) }));
         if (o.fr.length) fronts.push(...o.fr.map((x) => Object.assign({ seed }, x))); tot += o.tot; front += o.front; pcts.push(o.tot ? 100 * o.front / o.tot : 0); spins.push(...o.spins.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
-      const pct = +(pcts.reduce((a, x) => a + x, 0) / pcts.length).toFixed(2), sMax = Math.max(0, ...spins.map((x) => x.longest)), sOver = spins.filter((x) => x.longest > 0.1501).length, ok = pct <= 1 && sOver === 0; if (!ok) pass = false;
-      v['S' + n] = { frames: tot, front, pct, pctSeeds: pcts.map((x) => +x.toFixed(2)), spins: spins.length, spinOver: sOver, spinMax: +sMax.toFixed(3), ok, overs: spins.filter((x) => x.longest > 0.1501).slice(0, 10), fronts: fronts.slice(0, 20) }; }
-    return { pass, v, need: 'F1：回転の技の間を除いた普通の戦いの画で主人公がカメラ側を向くコマ ≤ 1%（種 7・11・23 の平均）。F1s：回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）' }; },
+      const pct = +(pcts.reduce((a, x) => a + x, 0) / pcts.length).toFixed(2), sMax = Math.max(0, ...spins.map((x) => x.longest)), sOver = spins.filter((x) => x.longest > 0.1501).length, lim = F1_MAX['S' + n] ?? 1, ok = pct <= lim; if (!ok) pass = false;
+      v['S' + n] = { frames: tot, front, pct, max: lim, pctSeeds: pcts.map((x) => +x.toFixed(2)), spins: spins.length, spinOver: sOver, spinMax: +sMax.toFixed(3), ok, overs: spins.filter((x) => x.longest > 0.1501).slice(0, 10), fronts: fronts.slice(0, 20) }; }
+    F1_LAST = v; return { pass, v, need: 'F1：回転の技の間を除いた普通の戦いの画で主人公がカメラ側を向くコマが、ステージごとの上限以下（種 7・11・23 の平均。S1 1.5%・S4 1%・S7 3%＝docs/01 2026-12-13 の門。QA_F1_MAX で替えられる）。回転の技の間（F1s）は下の F1s_spin_face' }; },
+  // F1s CM（統括 2026-12-14、docs/155 §20）：F1 から回転の技の間の測りを分けた（F1 の門を docs/01 の改めた門に合わせた時、既知の F1s の超えで F1 がいつも FAIL になり、本物の後退が見えなくなるため）。
+  //   回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）。F1 と同じ走りの結果を使う（F1 を回していなければ回す）
+  F1s_spin_face: async (b) => { if (!F1_LAST) await CHECKS.F1_fight_face(b); const v = {}; let pass = true;
+    for (const k in F1_LAST) { const x = F1_LAST[k], ok = x.spinOver === 0; if (!ok) pass = false; v[k] = { spins: x.spins, spinOver: x.spinOver, spinMax: x.spinMax, ok, overs: x.overs }; }
+    return { pass, v, need: 'F1s：回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）。S1・S4・S7 × 3 種' }; },
   // F2 CM（統括 2026-12-13、docs/155 §16）：主人公が画の外のコマ。F1 は体の向きしか見ないので、向きを回して主人公を画の外へ出す手（docs/155 §15 の肩越しの回り直し）を見逃した。
   //   F1 と同じ開き方（S1・S4・S7 × 種 7・11・23、60 秒、bot human）で、0.1 秒ごとに、戦いの型の間（寄せ・とどめの画 C.cine の外。回り込みの振り C.gl の間は数える）、主人公の腰と頭の両方が画の外（錐台の外）のコマを数える。
   //   門：各ステージで 3 つの種の合計が上限以下（上限は main 00a28420 の前の数。QA_F2_MAX=S1:5,S4:6,S7:9 で替えられる）。増えたら FAIL
@@ -200,6 +255,20 @@ const CHECKS = {
         const o = await p.evaluate(() => window.__f2); tot += o.tot; off += o.off; seeds.push(o.off); at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
       const k = 'S' + n, ok = off <= (MAX[k] ?? 0); if (!ok) pass = false; v[k] = { frames: tot, off, max: MAX[k], seeds, ok, at: at.slice(0, 20) }; }
     return { pass, v, need: 'F2：戦いの画（寄せ・とどめの画の外、回り込みの振りは含む）で主人公の腰と頭の両方が画の外のコマ数が、S1・S4・S7 の各 3 種の合計で上限（main の数）以下' }; },
+  // F3 CM（統括 2026-12-14、AU 監査 A7・docs/155 §19）：始まり（戦いの型に入ってから 3 秒）と、とどめの寄せ（C.cine.f0＝C.issen の画）の全コマで、主人公の腰と頭の両方が画の内か。
+  //   F2 は寄せの画を数えないので、AU の監査の 2 つの崩れ（始まりの迎えの画で主人公が画の縁の外・とどめの背の画に主人公がいない）を見逃した。S1・S4・S7 × 種 7・11・23、30 秒、bot human。1 コマでも外なら FAIL
+  F3_hero_start_kill: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_F3_STAGES || '1,4,7').split(',')) { let st = 0, ki = 0, bad = 0; const at = [];
+      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+        await p.evaluate(() => { window.__f3 = { st: 0, ki: 0, bad: 0, at: [], t0: null }; });
+        for (let i = 0; i < 300; i++) await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, o = window.__f3;
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!S || k < 5 || !HB) continue;
+            if (o.t0 == null && /^(arrive|intro|stalk|approach)$/.test(S.mode)) o.t0 = L.R.time.real; const rt = o.t0 == null ? null : L.R.time.real - o.t0, isSt = rt != null && rt <= 3, isKi = !!(C.cine && C.cine.f0); if (!isSt && !isKi) continue;
+            cam.updateMatrixWorld(true); const q = ['hips', 'head'].map((x) => HB.getRawBoneNode(x).getWorldPosition(new T()).project(cam)), inF = (w) => w.z < 1 && Math.abs(w.x) <= 1 && Math.abs(w.y) <= 1; if (isSt) o.st++; if (isKi) o.ki++;
+            if (!(inF(q[0]) && inF(q[1]))) { o.bad++; if (o.at.length < 20) o.at.push({ t: +L.R.time.real.toFixed(1), m: S.mode, kind: isSt ? 'start' : 'kill' + C.cine.idx, hip: [+q[0].x.toFixed(2), +q[0].y.toFixed(2)], head: [+q[1].x.toFixed(2), +q[1].y.toFixed(2)] }); } } });
+        const o = await p.evaluate(() => window.__f3); st += o.st; ki += o.ki; bad += o.bad; at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
+      const ok = bad === 0 && ki > 0; if (!ok) pass = false; v['S' + n] = { start: st, kill: ki, bad, ok, at: at.slice(0, 20) }; }
+    return { pass, v, need: 'F3：始まり 3 秒と、とどめの寄せの全コマで、主人公の腰と頭が画の内（外のコマ 0）。S1・S4・S7 × 3 種' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
@@ -300,12 +369,18 @@ const CHECKS = {
     const ok = !!(gl && gl.n > 30 && cue && cue.n > 30 && cue.p99 < gl.p99); if (!ok) pass = false; v['S' + st] = { glint: gl, cue, ok };
     }
     return { pass, v, need: '合図の輝度の 99% 点 < 予兆の閃きの 99% 点（S1・S4。画：shots/qa/k1_s<n>_*.png）' }; },
+  // P3 の見つけた落ち（docs/154 §28）：鍛冶の通し（21 手、約 3 分）。全部
+  M1_forge: async () => { const r = runSub('qa_forge.js', [], 900); r.need = 'qa_forge の手が全部 ok'; return r; },
+  // 成長と通貨の通し：毎回は B（負けの結果）・D（命と復活の札の順）。meta.js・home.js・iap.js に触る統合の時だけ全部（A〜）
+  M2_meta: async () => { const m = metaFull(), r = runSub('qa_meta.js', m.full ? [] : ['BD'], 1200); r.v.full = m.full; r.v.why = m.why; if (m.base) r.v.base = m.base; r.need = 'qa_meta の手が全部 ok（' + (m.full ? '全部' : 'B・D') + '）'; return r; },
 };
 (async () => {
   const b = await Q.launch(), rows = [];
   for (const [k, f] of Object.entries(CHECKS)) { if (ONLY.length && !ONLY.some((o) => k.startsWith(o))) continue; const t0 = Date.now(); let r;
     try { r = await f(b); } catch (e) { r = { pass: false, v: { error: String(e.message || e).split('\n')[0].slice(0, 300) } }; for (const c of b.contexts()) await c.close().catch(() => {}); }
-    rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
+    rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass === null ? '未測 ' : r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), shell: SHELL, rows }, null, 1));
-  const nf = rows.filter((x) => !x.pass).length; console.log(`\n${rows.length - nf}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）`); await b.close(); process.exit(nf ? 1 : 0);
+  if (process.env.QA_BAKEPAINT === '1') { const S = Q.BPSTAT, hit = S.filter((d) => d && d.hit && d.hit.length).length, n = S.length, names = [...new Set(S.flatMap((d) => (d && d.hit) || []))]; console.log(`焼いた町の絵（QA_BAKEPAINT）：開いた ${n} 文書のうち ${hit} 文書で使った（${names.join('・')}）、外れ ${[...new Set(S.flatMap((d) => (d && d.miss) || []))].join('・') || 'なし'}`); }
+  const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));
+  await b.close(); process.exit(nf ? 1 : 0);   // 測れていない（pass: null）は FAIL に数えない
 })();

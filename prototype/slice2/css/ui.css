@@ -331,6 +331,11 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-dots i.ink{border:0;background:radial-gradient(circle,rgba(var(--ink-rgb),.94) 0 52%,rgba(var(--ink-rgb),.55) 68%,rgba(var(--ink-rgb),0) 74%);box-shadow:0 0 0 1px rgba(var(--paper-rgb),.45),0 0 3px 1px rgba(var(--paper-rgb),.25)}
 .kz-dots i.now{border:0;background:var(--beni);box-shadow:0 0 6px rgba(var(--beni-rgb),.75),0 0 0 1px rgba(var(--paper-rgb),.35)}
 .kz-dots i.boss{width:12px;height:12px;margin-left:7px}
+.kz-dots.many{left:auto;right:max(56px,calc(env(safe-area-inset-right) + 52px));margin-left:0;width:auto;gap:3px;justify-content:flex-end}   /* 点が多い時（飆の 24 まで）：小さくして、右（休止の釦の左）に寄せる＝左上の Lv に掛からない（docs/132 §31） */
+.kz-dots.many i{width:6px;height:6px}
+.kz-dots.many i.boss{width:9px;height:9px;margin-left:4px}
+.kz-dots.many.two{flex-wrap:wrap;width:110px;row-gap:4px;justify-content:flex-start}   /* ?dots2=1：12 個ずつ 2 段（隙間は 1 列と同じ 3px） */
+.kz-dots.many.two i.boss{margin-left:0}
 
 /* ── 縦に持つ案内（横向き・背の低い窓） ── */
 .kz-rot{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:28px;background:var(--ink);color:var(--t1);font-family:var(--f-min);pointer-events:auto}
@@ -394,3 +399,18 @@ body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;po
 .kz-home .primary small.run .ticks i.pick{background:var(--beni);height:12px}
 .kz-home .primary small.run .hp{display:inline-block;width:30px;height:4px;border-radius:2px;background:rgba(var(--ink-rgb),.18);overflow:hidden}
 .kz-home .primary small.run .hp i{display:block;height:100%;background:rgba(var(--ink-rgb),.75);transform-origin:0 50%}
+/* 負けた一太刀の巻き戻しと相手の姿（js/home.js の loseRp、js/rewind.js、docs/175） */
+.kz-lose .rec .rp{display:none;position:relative;margin:0 0 14px}   /* 負けた一太刀の巻き戻し：画の上の半分に大きく（統括 2026-12-14、docs/175）。記録（何戦目・刻み）はその下 */
+.kz-lose .rec .rp.on{display:block}
+.kz-lose .rec .rp .rv{display:block;width:100%;aspect-ratio:360/390;height:auto;margin:0;border-radius:6px;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.16),0 10px 28px rgba(var(--ink-rgb),.5)}
+.kz-lose .rec .rp .foe{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px;min-width:0;pointer-events:none}   /* 負けた相手の姿と名：絵の左上に小さく */
+.kz-lose .rec .rp .foe .pt{width:52px;height:65px;border-radius:4px;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.3),0 4px 12px rgba(var(--ink-rgb),.6)}
+.kz-lose .rec .rp.only .foe{position:static}
+.kz-lose .rec .rp.only .foe .pt{display:none}
+.kz-lose .rec .rp .foe .nm{max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px rgba(var(--ink-rgb),.9)}
+.kz-lose .rec .rp .foe .nm b{font-size:13px;letter-spacing:.08em;color:var(--t1);font-weight:500}
+.kz-lose .rec.rp2 .hero{margin-top:6px;height:60px}   /* 巻き戻しの下：何戦目は小さく */
+.kz-lose .rec.rp2 .hero b{font-size:60px;line-height:60px}
+.kz-lose .rec.rp2 .hero .u{font-size:18px}
+.kz-lose .rec.rp2{top:calc(var(--top) + 12px)}
+@media (max-height:700px){.kz-lose .rec.rp2 .rp{margin-bottom:-64px}.kz-lose .rec.rp2 .rp~*{position:relative;text-shadow:0 1px 4px rgba(var(--ink-rgb),.95)}}   /* 背の低い画面：何戦目の段を巻き戻しの絵の下の端に重ねて、絵を大きく保つ（統括 2026-12-14：数字の段は絵に重ねて良い） */
