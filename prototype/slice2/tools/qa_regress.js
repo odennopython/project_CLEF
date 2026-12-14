@@ -84,6 +84,21 @@ const CHECKS = {
       v[tech] = Object.assign({ defeats: wins, slots: want }, c, { faceSeen: bad.slice(0, 8), nBad: bad.length }); if (bad.length) pass = false; await p.context().close(); }
     if (pass && short.length) pass = null;   // 顔の見えるコマは無いが、測りが足りない
     return { pass, v, need: '崩し斬り・一閃で 3 回ずつ倒し、倒れに入って 0.3〜4.8 秒の 45 コマずつ（135 コマを見切り、除いた技の途中を引いて 6 割以上を測る）で、顔がカメラを向く（< 60°）コマ 0。測りが足りなければ「測れていない」' }; },
+  // O1b 統括（2026-12-14）：O1 の時々の FAIL を決まった形で（DJ の tools/dj_o1probe.js、docs/149 §21）。修練の崩し（試す）を URL で直に開き（seed=7・skills=all）、
+  //   読み込みの後 O1B_WARM コマ（既定 29。41 も直す前に毎回落ちた）進めてから bot human を入れ、3 回倒す。各倒れの 0.3〜1.0 秒（0.1 秒ごと 8 コマ）で顔がカメラを向く（< 60°）コマ 0 なら PASS
+  O1b_dojo_warm: async () => { const H = require('./harness'), b2 = await H.launch(); const v = {}; let pass = true;
+    try { for (const W of (process.env.O1B_WARM || '29').split(',').map(Number)) { const { p, errs } = await H.open(b2, 390, 844, 1, 'q=low&stage=1&dojo=kuzushi&dm=try&autostart=1&seed=7&skills=all', {});
+      const F = `() => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { mode: S.mode, face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; }`;
+      const res = await p.evaluate(([W, F]) => { const L = window.__slice, D = window.RIDE.dojo, fn = (0, eval)('(' + F + ')'); const st = (n) => { for (let i = 0; i < n; i++) { L.tick(1 / 60, false); if (D && D.step) D.step(); } };
+        st(W); const gt0 = L.R.combat.sim().gt; window.RIDE.combat.bot(true, 'human'); const falls = []; let armed = true, k0 = -1, t = 0, cur = null;
+        for (let i = 0; i < 60 * 240 && falls.length < 3; i++) { st(1); t++; const x = fn(); if (!x) continue;
+          if (!cur && armed && x.mode === 'falling') { cur = { at: t, s: [] }; armed = false; k0 = t; } if (!armed && !cur && x.mode !== 'falling') armed = true;
+          if (cur) { const dt = t - k0; if (dt % 6 === 0 && dt >= 18 && dt <= 60) cur.s.push([+(dt / 60).toFixed(1), x.face]); if (dt > 60) { falls.push(cur); cur = null; } } }
+        return { gt0: +gt0.toFixed(3), falls }; }, [W, F]);
+      const bad = res.falls.flatMap((f, k) => f.s.filter(([, a]) => a < 60).map(([t, a]) => `倒れ${k + 1}@${t}s:${a}°`)), n = res.falls.reduce((a, f) => a + f.s.length, 0);
+      v['W' + W] = { gt0: res.gt0, falls: res.falls.map((f) => f.at), n, min: Math.min(...res.falls.flatMap((f) => f.s.map((x) => x[1]))), bad, errs: errs.length };
+      if (res.falls.length < 3 || n < 24) { v['W' + W].short = true; if (pass) pass = null; } if (bad.length) pass = false; await p.context().close(); } } finally { await b2.close(); }
+    return { pass, v, need: '修練の崩し（seed 7、読み込みの後 29 コマで bot）を 3 回倒し、各倒れの 0.3〜1.0 秒の 8 コマで、顔がカメラを向く（< 60°）コマ 0' }; },
   // O2 オーナー：修練の場の「戻る」で、読み込み（ページの読み直し）が挟まる。測り：戻るを押してから一覧が出るまでに読まれた index.html の数。0 なら PASS
   O2_dojo_back: async (b) => { const { r, p, enterLoads } = await enterDojo(b, 'hajiki'); const l0 = await Q.loads(r);
     await Q.tapSel(r, '#kzDojo .dj-back', null); let kind = ''; const t0 = Date.now();
