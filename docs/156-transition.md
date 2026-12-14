@@ -606,3 +606,16 @@ perf_same は本編の決まった進め方（KZ_DET）を使わない（前の�
 **主人公の組み立て（vrm → hero、1.19〜1.69 秒）**：three.core 266ms（GLTF・形の処理）、lod.js 259ms（輪郭の殻 lineHullMake・wDiff・pop）、native.js 180ms（作り替え・画素を読む pix）、wear.js 174ms と grime_px.js 161ms（合羽・服の汚しの塗り zone・suitPx）、three-vrm 87ms、GLTFLoader 80ms。
 
 - 削る所の候補（統括の決め待ち）：(1) 町：ステージの canvas の絵（s6paint・paint の texture・sky の noise）を焼いた画像にして起動で描かない（町の絵 KTX2 と同じ扱い）。(2) 主人公：輪郭の殻（lod.js）と汚しの塗り（grime_px）を、前もって焼いた物（cache.js の作り替えの置き場・HULL の焼き）から読む。どちらも作り替えで、効きは前後で測る。
+
+### 19.11 (1) 町の canvas の絵を焼いた物から読む（統括 2026-12-14 の決め。既定、?bakepaint=0 で前）
+
+- 範囲（統括と決めた）：S6 の石畳（s6paint.js makeStoneRoad、1024×2048）と S6 の地図（makeS6Atlas、1024²）、全ステージの空の noise（sky.js makeNoise、256²）。どれも固定の種（mulberry(60601)・(60602)・9182736）で、何度描いても同じ画素。**文字のある看板（paint2・paint の fillText）は焼かない**：端末の書体（iPhone はヒラギノ）で描くので、焼くと端末で描いていた絵と違う物になる。
+- 作り：`node tools/bake_paint.js`（tools/bake_paint.html を headless で開き、本体の同じ関数を呼んで画素を取り出す）→ `assets/paint/<名>.rgba.gz`（生の RGBA を gzip）と `meta.json`（大きさ・sha256・元の js の sha）。`--check` で元の js（s6paint.js・sky.js・paint.js）が焼いた時から変わっていないかを見る（変わっていたら焼き直す）。
+- 起動：js/bakedpaint.js が boot の最初の Promise.all で前もって読み（DecompressionStream で解く）、makeNoise・makeStoneRoad・makeS6Atlas は焼いた物があれば描かずに同じ設定の DataTexture を作る（S6 の地図は区画 CELL6 の登録だけ行う）。焼いた物が無い・大きさが合わない・DecompressionStream の無い端末・?bakepaint=0 では前のとおりその場で描く。L.loadInfo.paint に当たり・外れを残す。
+- 焼いた画素の出所：この機械（headless の Chromium）の canvas で描いた画素。iPhone の Safari がその場で描いていた画素とは、canvas の描き（縁のなめらかさ等）が元々わずかに違いうる（確かめていない）。焼いた後は、どの端末でも同じ画素になる。
+- **門 a（比べの画）**：perf_same（DET=1、q=low、600 コマ、前＝?bakepaint=0）：S1 20/20・S6 20/20 一致（sim・カメラ・行列・画素）。S4 は 1 回目 8/20、2 回目 20/20、前どうしの対照が 7/20＝S4 の違いは元からある回ごとの揺れ。寄りの画：`prototype/slice2/shots/tr/bakepaint_cmp.jpg`（60 コマ目、S1・S4 の空、S6 の石畳と上の方を 3 倍、左＝その場で描いた絵・右＝焼いた絵。4 つとも画面全体で 0 画素差）。乱数・種で変わる所：上の 3 つは固定の種で、もともと毎回同じ絵（焼いて固定されて困る所は無い）。
+- **門 b（増える資産）**：noise 0.24MB・s6road 3.50MB・s6atlas 1.65MB＝+5.39MB。sw の一覧（オフライン用）は 202 個 41.05MB → 206 個 46.44MB。low 用の段は無い（canvas の絵は画質で段を捨てない）。PNG にすると 4.25MB で 1.1MB 小さいが、ブラウザで画像として解くと不透明度の前乗算の扱いで値が変わりうるので、生の RGBA を選んだ。初回の web では、S6 のホームの前に取る物が 5.15MB（石畳と地図）増える（noise は全ステージ +0.24MB）。
+- **門 c（殻・網なしの前後、3 本ずつ）**：
+  - 殻あり・ホーム（景は S6）：町の組み立て 1,233〜1,326 → 768〜964ms、ready 3.02〜3.39 → 2.63〜3.16 秒、ホームまで 7.3・7.9・8.3 → 7.3・6.9・7.9 秒（`stageload_1_bp[BA]_<n>_shell.json`）。
+  - ステージの文書の町の組み立て（__slice→world、tr_bootprof、`bootprof_bp[BA]<ステージ>_<n>.json`）：S6 1,292〜1,571 → 757〜842ms（約 45% 減）、S1 764〜841 → 646〜684ms、S4 807〜1,069 → 666〜1,017ms（揺れの中）。
+- **門 d**：?bakepaint=0 で前（その場で描く）。
