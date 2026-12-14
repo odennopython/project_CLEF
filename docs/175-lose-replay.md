@@ -169,5 +169,5 @@ AU の監査（docs/172 A3、画 `docs/shots/au/au03_defeat.jpg`）：負けて�
 - 確かめ（`tools/rv_share_shot.js 1`、RVBOT=1、god=1、dpr 1）：`docs/shots/rv/share_all.jpg`。
   - 4 コマとも主人公が入る。ただし 3 枚目は主人公が右の縁で切れ、4 枚目は主人公が小さい。
   - 札は、2 人が画の高さの約 1/3 になった（前は約 1/4）。
-  - errs 0。負けの巻き戻しは、帯で釦 1.42 秒・写し 32 回と前と同じ。qa_regress B1・R3・R4・U1 は殻なしで 4/4 PASS。
+  - errs 0。負けの巻き戻しは、帯で釦 1.42 秒・写し 32 回と前と同じ。qa_regress B1・R3・R4・U1 は殻なし・殻ありとも 4/4 PASS。
   - dpr 2 での撮りは、自動の遊び手が重く 20 分で打ち切った（iPhone の細かさでの画は未撮影）。
