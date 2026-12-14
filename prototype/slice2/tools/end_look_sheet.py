@@ -37,3 +37,9 @@ for c in 'ABC':
     sheet([(NAME[c], [(os.path.join(CON, f'{c}{v}.png'), CAP[c][v]) for v in range(4)])], os.path.join(OUT, f'look_{c}.jpg'), f'飆の見た目 {NAME[c].replace(chr(10), " ")}（仮の画：箱と板だけ。色・光・天気・地形の形を見る）', w=260)
 sheet([('本編\n7 ステージ', main), ('今の飆\n区間 1〜10', now)], os.path.join(OUT, 'look_gate_now.jpg'), '門の並べ：本編 7 ステージと、今の飆の世界（部品 P1〜P5＝S1・S2・S6・S3・S5 の借り物）の区間 10', w=150)
 sheet([('本編\n7 ステージ', main)] + [(NAME[c], [(os.path.join(CON, f'{c}{v}.png'), CAP[c][v].split(chr(10))[0]) for v in range(4)]) for c in 'ABC'], os.path.join(OUT, 'look_gate_mock.jpg'), '門の並べの形（本編 7 と、案ごとの辻 4 つの仮の画）', w=150)
+# 案 A の仕上げに近い一枚（tools/eye_mock.js、第 4 引数＝そのフォルダ）を本編 7 と並べる
+if len(sys.argv) > 4:
+    EYE = sys.argv[4]
+    eye = [(os.path.join(EYE, f'eye_{l}.png'), t) for l, t in [('noon', 'A 白い昼'), ('dusk', 'A 金の夕'), ('storm', 'A 壁際の嵐')]]
+    sheet([('本編\n7 ステージ', main), ('案 A\n仕上げの試し', eye + [(os.path.join(LOOK, 't1.png'), '（比べ）今の飆 P2')])], os.path.join(OUT, 'look_eye_gate.jpg'), '案 A「眼の中の浮き街」の仕上げの試し（人物・HUD・後処理は本物、世界は試しの部品）と本編 7', w=150)
+    sheet([('案 A', eye)], os.path.join(OUT, 'look_eye.jpg'), '案 A「眼の中の浮き街」の仕上げの試し（同じ組の同じ時、光と欠片の並びだけ替えた 3 枚）', w=390)
