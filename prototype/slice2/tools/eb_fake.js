@@ -1,5 +1,6 @@
 // eb_fake.js（docs/161 §14、担当 EB）：偽の崩れ（?feint=1）の画。弾いた直後の崩れの頭から 0.1 秒ごとに撮る。feintp=1（必ず偽）と feintp=0（本物）を同じ種で撮って並べる。
 //   node tools/eb_fake.js <名前> [stage=4] [set=2] [feintp=1]   途中開始の組を human bot で進め、弾いた直後の崩れの頭から撮る（偽の印は別の乱数なので、弾くまでは feintp に依らず同じ場面）。
+//   STEP＝コマの間の tick 数（既定 5）、KEEP=1 でコマの png を残す（帯の作り直し用）。
 //   出力：shots/arms/t_<名前>.jpg・_zoom.jpg・.json（コマごとの時刻 gt＝ゲームの時計（弾きのスローで遅れる）・rt＝実時間・slow＝スロー中、型・動き・句の数え）。帯の画の秒は rt で記す
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => {
@@ -12,7 +13,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   if (!ok) { console.log(JSON.stringify({ name, err: 'no gap', errs })); await b.close(); return; }
   const files = [], rows = [], n = +(process.env.N || 24);
   for (let k = 0; k < n; k++) {
-    if (k > 0) await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 5; i++) L.tick(1 / 60, false); });
+    if (k > 0) await p.evaluate((STEP) => { const L = window.__slice; for (let i = 0; i < STEP; i++) L.tick(1 / 60, false); }, +(process.env.STEP || 5));
     const r = await p.evaluate(() => { const L = window.__slice; L.tick(1 / 60, true); const S = L.R.combat.sim(), a = S.action, e = L.enemyNow ? L.enemyNow() : L.R.enemy;
       return { gt: +S.gt.toFixed(3), rt: +S.rt.toFixed(3), slow: S.rt < (S.slowUntil || 0), ph: S.phase, mode: S.mode, fake: S.fakeUntil > S.gt, res: S.lastResult, act: a ? a.name + (a.henka ? '(変化)' : '') + (a.held ? '(溜め)' : '') : '', res: a && a.resolved ? a.res : '', anim: e && e.animRaw, info: L.info ? [L.info.calls, L.info.tris] : null }; });
     rows.push(r); const f = path.join(OUT, `_t_${name}_${k}.png`); await p.screenshot({ path: f }); files.push(f);
@@ -21,7 +22,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   }
   execFileSync('python3', [path.join(__dirname, 'sheet.py'), path.join(OUT, `t_${name}.jpg`), ...files], { env: Object.assign({}, process.env, { COLS: '8', H: '560' }) });
   execFileSync('python3', [path.join(__dirname, 'sheet.py'), path.join(OUT, `t_${name}_zoom.jpg`), ...files.z], { env: Object.assign({}, process.env, { COLS: '8', H: '440' }) });
-  for (const f of files.concat(files.z)) fs.unlinkSync(f);
+  if (!process.env.KEEP) for (const f of files.concat(files.z)) fs.unlinkSync(f);
   fs.writeFileSync(path.join(OUT, `t_${name}.json`), JSON.stringify({ name, rows, errs }, null, 1));
   console.log(JSON.stringify({ name, errs: errs.length, err0: errs[0], maxInfo: rows.reduce((m, r) => (r.info ? [Math.max(m[0], r.info[0]), Math.max(m[1], r.info[1])] : m), [0, 0]) }));
   await b.close();
