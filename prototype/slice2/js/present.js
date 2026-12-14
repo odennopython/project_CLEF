@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { COL } from './fx.js';
 import { U as MU } from './mat.js';
-import { driveRival } from './rival_motion.js';
+import { driveRival, rivalForm, tellVariant } from './rival_motion.js';
 import { makeSigns } from './signs.js';
 import { makeArms } from './arms.js';   // 得物の種類の見せ方（弓の弦・矢、居合の鞘の光。docs/78 §62）   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
 import { PF2, quietRandom, rideOnly } from './perf2.js';   // docs/127 §8
@@ -71,7 +71,8 @@ export function makePresent(o) {
   // 夕日を返す刃（S6 の主の第一形、docs/151）：combat の mod:glint（打ちの 0.55 秒前）で、刃に沿って元から先へ走る夕日の色の丸い照り返し（0.32 秒、最大 0.72m。直線の光芒は使わない）。
   //   ふつうの予兆の閃き（打ちの 175ms 前、chars.js の glint）より早く・大きく・暖かい。第二形（段の下へ落ちる）で羽織の層を脱ぐ（kumi.js の outer）
   const GL = { t0: -9, mesh: null };
-  R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) GL.t0 = S.rt; });
+  R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) { GL.t0 = S.rt; GL.c = null; } });
+  R.bus.on('pair:glint', (d) => { const S = Cm.sim(), c = d && charOf(d.ei); if (S && c) { GL.t0 = S.rt; GL.c = c; } });   /* 同時に 2 人：待ち手の刃の光（色は夕日の刃と同じ・全ての世界で同じ。docs/161 §10） */
   R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
   // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
   const FIGHTM = /^(stalk|approach|attack|staggered|retreat|open|broken)$/;   // 戦いの間（構えの捻れの留めを掛ける型）
@@ -86,7 +87,7 @@ export function makePresent(o) {
   const glintMesh = () => { if (GL.mesh) return GL.mesh; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');   // 丸い柔らかな光（直線の光芒は使わない＝オーナーの「人工的な直線は不可」）
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,228,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,176,100,0.32)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const m = GL.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); m.visible = false; m.renderOrder = 20; m.name = 'glint6'; ride.add(m); return m; };
-  function glintTick(S, e) { const u = (S.rt - GL.t0) / 0.32; if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
+  function glintTick(S, e) { if (GL.c && !GL.c.disposed) e = GL.c; const u = (S.rt - GL.t0) / 0.32; if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
     const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); e.grip(q); const w = 0.35 + 0.7 * (u * u * (3 - 2 * u)); q.lerp(p, Math.min(1.04, w));   // 照り返しが刃の元から先へ走る（0.32 秒）
     m.position.copy(ride.worldToLocal(q)); const k = Math.sin(Math.PI * u); m.scale.setScalar(0.14 + 0.24 * k); m.material.opacity = Math.min(1, 1.3 * k); m.visible = true; }   /* 最大 0.38m（隠れ率の上限 0.12。2m では人物の 21〜31%、0.72m でも 20% を覆った） */
 
@@ -620,7 +621,8 @@ export function makePresent(o) {
       if (c.stand) c.stand(true); wLite(c, !(R.query && (R.query.has('nolite') || R.query.get('b5') === '0')));
       c.root.visible = true; if (darkHide(S, c)) c.root.visible = false;
       if (st.feint && S.gt - st.feint > 0.55) { st.feint = 0; c.play('ride', { loop: true }); }
-      place(c, st, w.x, w.z, w.yaw, true, dtG, !st.feint, null, S);
+      if (st.pair) { const a = S.act2; if (a && a.id === st.pair.id) { if (!st.pair.sw && S.gt >= a.T - a.S) { st.pair.sw = true; c.play(st.pair.f.s, { dur: a.S + a.F }); } } else { const f = st.pair.f; st.pair = null; c.play(f.r || 'ride', f.r ? { dur: 0.5 } : { loop: true }); } }   /* 同時に 2 人：待ち手の打ち・戻り */
+      place(c, st, w.x, w.z, w.yaw, true, dtG, !st.feint && !st.pair, null, S);
       c.holdMul = 1; c.update(dtG); MOB.stat.shown++;
       { const k = WSN.out[w.ei] || (WSN.out[w.ei] = { t: 0, tw: false }); const vis = inFrameM(w.x, w.z, 0.3);
         if (k.tw && !w.tw) wsfx('land', w.x, w.z, { gain: 0.45, rate: 0.85, lp: 900 }); k.tw = !!w.tw;
@@ -637,6 +639,8 @@ export function makePresent(o) {
   }
   R.bus.on('enemy:turn', (d) => { const S = Cm.sim(), e = getEnemy(); if (!S || !e) return; if (e.stand) e.stand(false); PR.e.init = true; PR.e.mode = ''; PR.e.act = 0; e.play('ready', { dur: 0.5 }); const st = MOB.st[d.from]; if (st) st.init = false; });   // 新しい番の相手は構え直す（本体へ戻す）。前の番の人は待ち手の代役へ
   R.bus.on('enemy:wstep', (d) => { const S = Cm.sim(); if (!S || !S.G) return; const w = S.G.mem.find((m) => m.ei === d.ei); if (w && !cam.cine) wsfx('dodge', w.x, w.z, { gain: 0.5, rate: 0.8, lp: 1500 }); });
+  R.bus.on('pair:tell', (d) => { const S = Cm.sim(), c = d && charOf(d.ei), a = S && S.act2; if (!c || !a) return; const st = MOB.st[d.ei] || (MOB.st[d.ei] = { init: false, by: 0, tau: 0, hk: 1 });   // 同時に 2 人：待ち手が予兆 → 打ち → 戻り（docs/161 §10）
+    const f = rivalForm(c.mrole || c.role, a, 1); st.pair = { id: a.id, f, sw: false }; c.play(tellVariant(f.t, a), { dur: Math.max(0.08, a.T - a.S - S.gt) }); });
   R.bus.on('enemy:feint', (d) => { const S = Cm.sim(), st = MOB.st[d.ei], c = charOf(d.ei); if (!S || !st || !c) return; st.feint = S.gt; c.play('ready', { dur: 0.4 }); });
   // 修練の木人が起き直った（combat.js の dojoReset、docs/147 §2）：同じ相手が起きるので、倒れの体（PR.kill）を捨てて模擬の位置へ置き直し、主人公の残心を解いて構え、画を切る。
   //   前は PR.kill が残り、木人の絵は倒れた所で流れ去ったまま・主人公は見えない模擬の木人（カメラ側）へ向いて前を向いた
