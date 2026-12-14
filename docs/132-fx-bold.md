@@ -579,3 +579,8 @@ S1〜S7 の 40 コマ（S3 の 64 秒から 0.1 秒おき、各ステージ）�
 
 - **3.07:1 の受け入れ**（統括 2026-12-14）：飆の白い雲の前の「Lv」が 3.07:1 なのは、測り方の限界として受け入れる。`a11y_contrast.py` の地は「字の箱の中の画素の中央値」なので、字の縁取りの外の雲の白が地に入る。字と縁取りの比は 17.2:1 で、目で読める（`fx132z_a11y_hud_v3.jpg` の下の段 3 枚目）。地で字の色を切り替える案は作らない（縁で足りる。雲の濃さを計算する物を足す重さに見合わない）。
 - **飆の丸い印（24 個）の 2 案**：A＝今の 1 列（右寄せ、休止の釦の手前まで届く）、B＝`?dots2=1` で 12 個ずつ 2 段（隙間は同じ 3px、幅 110px、主の点は 2 段目の終わり）。画：`shots/fx/fx132z_ring_dots_AB.jpg`（上＝A、下＝B、済んだ数 5 と 18）。B は今は旗の時だけ。オーナーが選んだ方を既定にする。
+
+## 34. CSS の注記から URL を外す（P3：アプリの包みの道具 copy-web.mjs が「外への URL：css/vis.css」で止まった）
+
+§30 で css/vis.css の注記に HIG・WCAG の URL を書いたため、app/scripts/copy-web.mjs（js・css・html に外へ読みに行く URL が無いかを確かめる）が 1 で終わった。注記は「HIG「Buttons」」「HIG「Typography」」「WCAG 2.2 の 1.4.3」の名だけにした。出典の URL は §30 にある（HIG Buttons・HIG Typography・WCAG 2.2 1.4.3・Machado ら 2009）。今後、js・css・html の注記に URL を書かない。
+確かめ：`node app/scripts/copy-web.mjs` → 終了の値 0、「揃っている。外へ読みに行く URL は無い」。smoke errs 0。swlist 済。
