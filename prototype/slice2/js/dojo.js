@@ -152,7 +152,7 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
   const CV = '<svg class="cv" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
 
   // ───────────────────────── 一覧（ホームの入口） ─────────────────────────
-  const urlDojo = (id, dm) => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('dojo', id); p.set('dm', dm); p.set('autostart', '1'); for (const k of ['q', 'dpr', 'stats', 'dev']) if (Q.has(k)) p.set(k, Q.get(k)); return location.pathname + '?' + p.toString(); };
+  const urlDojo = (id, dm) => { const p = new URLSearchParams(); p.set('stage', '1'); p.set('dojo', id); p.set('dm', dm); p.set('autostart', '1'); for (const k of ['q', 'dpr', 'stats', 'dev', 'seed']) if (Q.has(k)) p.set(k, Q.get(k));   /* seed も引き継ぐ：無いと修練の戦いの種が Date.now から取られ、種を決めても木人の初めの打ちから違った（docs/154 §30 (a)、docs/149 §22） */ return location.pathname + '?' + p.toString(); };
   const go = (id, dm, close) => { if (R_DOJO.swap && R_DOJO.swap(id, dm)) { if (close) close(); return; }   // 修練の場の中の一覧（docs/147 §4）：読み直さず、その場で技を替える
     const H = R.home; if (H && H.leaveTo) H.leaveTo(urlDojo(id, dm), 1); else location.replace(urlDojo(id, dm)); };
   function openList(from, plain) {   // plain＝一時停止の「操作の説明」：見る・試すを出さない（遊びの途中で場を離れない）
