@@ -158,9 +158,11 @@ async function loadBaked() {
     const kl = await ktx2(renderer, LEAN ? 2 : 4);   // 変換の作業者（wasm 付き）。低い画質は 2 本（起動の山を下げる）。読み手は人物の絵と共有（js/ktx2.js、docs/121 A-15）
 
     const names = ['front0', 'front1', 'front2', 'road', 'foliage', 'boards', 'sky0', 'sky1'], tex = {};
-    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + '.ktx2'); }));   // 読み手は捨てない（人物の絵と共有。docs/121 A-15）
+    // TR（docs/156 §19 A の減らす案）：一番上の段を捨てる画質（texDrop≥1）では、上の段を外した版（_d1、tools/ktx2_drop.py。残る段は元のファイルと同じ）を初めから取る（初回の取り −5MB・変換の手間も減る）。?texd1=0 で前
+    const D1 = LOADQ.texDrop && Q.get('texd1') !== '0' ? { front0: 1, front1: 1, front2: 1, boards: 1, road: LOADQ.texDrop > 1 ? 1 : 0 } : {};
+    await Promise.all(names.map(async (n) => { tex[n] = await kl.loadAsync(ASSETS + 'tex/' + n + (D1[n] ? '_d1' : '') + '.ktx2'); }));   // 読み手は捨てない（人物の絵と共有。docs/121 A-15）
     // 画質が低い時は、いちばん大きい段（ミップの先頭）を捨てる：facade 3 枚（2048²）と看板（4096×1024）が GPU の大半（ミップ込みで約 80MB）。UV は 0〜1 のままなので、解像度だけが下がる
-    if (LOADQ.texDrop) for (const n of ['front0', 'front1', 'front2', 'boards', 'road']) { const t = tex[n], kk = n === 'road' ? (LOADQ.texDrop > 1 ? 1 : 0) : LOADQ.texDrop; if (!kk || !t.mipmaps || t.mipmaps.length < kk + 4) continue; t.mipmaps = t.mipmaps.slice(kk); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
+    if (LOADQ.texDrop) for (const n of ['front0', 'front1', 'front2', 'boards', 'road']) { const t = tex[n], kk = (n === 'road' ? (LOADQ.texDrop > 1 ? 1 : 0) : LOADQ.texDrop) - (D1[n] || 0); if (!kk || !t.mipmaps || t.mipmaps.length < kk + 4) continue; t.mipmaps = t.mipmaps.slice(kk); t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; }
     const fmt = tex.front0.format, F = { 37808: 'ASTC_4x4', 37492: 'ETC2_RGBA8', 36492: 'BC7', 33779: 'DXT5', 1023: 'RGBA8' };
     // GPU へ送り終えたら CPU 側の画素（ミップ込みで low 約 45MB、high 約 100MB）を捨てる。夕方↔夜で送り直す空（sky0/1）は残す。文脈が失われたら読み直すので、再送は要らない
     if (LEAN) for (const n of ['front0', 'front1', 'front2', 'road', 'foliage', 'boards']) { const t = tex[n]; t.onUpdate = () => { t.mipmaps = []; t.onUpdate = null; }; }

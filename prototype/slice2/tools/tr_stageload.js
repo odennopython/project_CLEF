@@ -74,6 +74,10 @@ async function oneRun(ctx, run) {
   const okHome = await waitFor(() => !!document.querySelector('.kz-home.in') && !!(window.__slice && window.__slice.ready), 600000);
   const homeS = +((Date.now() - tOpen) / 1000).toFixed(1), homeMB = +(NET.bytes / 1048576).toFixed(1);
   const homeNet = (() => { const by = {}; for (const x of NET.log) { const k = x.u.replace(/\?.*$/, '').replace(/^\/project_CLEF\/prototype\//, '../').split('/').slice(0, 3).join('/'); by[k] = (by[k] || 0) + x.b; } return { by: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, b]) => [k, +(b / 1048576).toFixed(2)]), top: NET.log.slice().sort((a, b) => b.b - a.b).slice(0, 12).map((x) => [x.u.replace(/^.*\//, '').slice(0, 40), +(x.b / 1048576).toFixed(2)]) }; })(); say(run, 'home', okHome, homeS + 's', homeMB + 'MB', NET.reqs + 'req');
+  const homeBrk = await ev(() => { const T = window.__trT || {}, L = window.__slice || {}, li = L.loadInfo || {}, s = (x) => (x == null ? null : +(x / 1000).toFixed(2)); const res = performance.getEntriesByType('resource');
+    return { sliceAt: T.sliceAt ? s(T.sliceAt - T.t0) : null, readyAt: T.readyAt ? s(T.readyAt - T.t0) : null, worldMs: li.worldMs, vrmMs: li.vrmMs, charsMs: li.charsMs, tex: li.tex, gl: { shaderS: s(T.link + T.gpp + T.comp), texS: s(T.tex + T.ctex) }, audio: { n: T.audioN, decodeS: s(T.audio) },
+      fetch: res.filter((e) => (e.encodedBodySize || 0) > 100000 || /wasm|basis/.test(e.name)).map((e) => [e.name.replace(/^.*\/(slice2?)\//, '').slice(0, 44), s(e.startTime), s(e.responseEnd), +((e.encodedBodySize || 0) / 1048576).toFixed(2)]).sort((a, b) => a[1] - b[1]) }; }).catch((e) => ({ err: String(e.message).slice(0, 100) }));
+  if (process.env.HOMEONLY) return { out: { stage: ST, run, homeS, homeMB, homeBrk }, page };
   await sleep(HOLD * 1000);
   const rect = (sel, re) => ev(([sel, re]) => { const b = [...document.querySelectorAll(sel)].filter((x) => x.offsetParent !== null && (!re || new RegExp(re).test(x.textContent))).pop(); if (!b) return null; try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) {} const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, [sel, re]);
   const click = async (sel, re) => { const r = await rect(sel, re); if (!r) return false; await page.mouse.click(r.x, r.y); return true; };
@@ -98,7 +102,7 @@ async function oneRun(ctx, run) {
   await waitFor(() => !!(window.__trF && window.__trF.done), 120000);
   if (cdp) { await cdp.send('Page.stopScreencast').catch(() => {}); }
   const sec = (x) => (x && v[0] ? +((+x - +v[0]) / 1000).toFixed(2) : null);
-  const out = { stage: ST, shell: SHELL, run, homeS, homeMB, homeNet, beforePressMB: beforeMB, picked, react: sec(v[1]), card: sec(v[3]), cardPress: sec(v[4]), play: sec(v[2]), playAfterCard: v[4] && v[2] ? +((+v[2] - +v[4]) / 1000).toFixed(2) : null, timeout: v.timeout || 0 };
+  const out = { stage: ST, shell: SHELL, run, homeS, homeMB, homeNet, homeBrk, beforePressMB: beforeMB, picked, react: sec(v[1]), card: sec(v[3]), cardPress: sec(v[4]), play: sec(v[2]), playAfterCard: v[4] && v[2] ? +((+v[2] - +v[4]) / 1000).toFixed(2) : null, timeout: v.timeout || 0 };
   out.net = { MB: +((NB1 - NB0) / 1048576).toFixed(1), reqs: NR1 - NR0, top: netLog.filter((x) => x.b > 200000).sort((a, b) => b.b - a.b).slice(0, 8).map((x) => [x.u.slice(0, 60), +(x.b / 1048576).toFixed(2)]) };
   out.brk = await ev((press) => { const T = window.__trT || {}, L = window.__slice || {}, li = L.loadInfo || {}, ep0 = performance.timeOrigin, s = (x) => (x == null ? null : +(x / 1000).toFixed(2));
     const res = performance.getEntriesByType('resource'), nav = performance.getEntriesByType('navigation')[0], A = window.RIDE && window.RIDE.audio;

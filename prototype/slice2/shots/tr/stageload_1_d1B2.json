@@ -1,0 +1,256 @@
+{
+ "stage": "1",
+ "shell": false,
+ "persist": false,
+ "vw": 195,
+ "vh": 422,
+ "lat": 100,
+ "downMBs": 1.1,
+ "runs": [
+  {
+   "stage": "1",
+   "run": "first",
+   "homeS": 29.8,
+   "homeMB": 25.1,
+   "homeBrk": {
+    "sliceAt": 6.12,
+    "readyAt": 25.5,
+    "worldMs": 15971,
+    "vrmMs": 16013,
+    "charsMs": 19298,
+    "tex": {
+     "baked": true,
+     "ms": 15206,
+     "format": "BC7",
+     "fileMB": 9.5
+    },
+    "gl": {
+     "shaderS": 1.24,
+     "texS": 0.02
+    },
+    "audio": {
+     "n": 0,
+     "decodeS": 0
+    },
+    "fetch": [
+     [
+      "assets/fonts/kz-mincho.woff2",
+      0.12,
+      0.34,
+      0.17
+     ],
+     [
+      "js/audio.js",
+      0.12,
+      0.91,
+      0.1
+     ],
+     [
+      "js/home.js",
+      0.12,
+      1.03,
+      0.11
+     ],
+     [
+      "js/combat.js",
+      0.12,
+      1.4,
+      0.25
+     ],
+     [
+      "js/forge.js",
+      0.12,
+      1.66,
+      0.14
+     ],
+     [
+      "js/main.js",
+      0.12,
+      0.62,
+      0.17
+     ],
+     [
+      "vendor/three@0.187.0/build/three.module.js",
+      1.87,
+      2.6,
+      0.63
+     ],
+     [
+      "js/chars.js",
+      1.87,
+      2.87,
+      0.1
+     ],
+     [
+      "js/fx.js",
+      1.87,
+      3.03,
+      0.13
+     ],
+     [
+      "js/cam.js",
+      1.87,
+      3.16,
+      0.15
+     ],
+     [
+      "js/present.js",
+      1.87,
+      3.28,
+      0.11
+     ],
+     [
+      "vendor/three@0.187.0/build/three.core.js",
+      2.6,
+      4.82,
+      1.41
+     ],
+     [
+      "vendor/three@0.187.0/examples/jsm/loaders/GL",
+      2.87,
+      5.12,
+      0.11
+     ],
+     [
+      "vendor/three-vrm@3.6.1/lib/three-vrm.module.",
+      2.87,
+      5.29,
+      0.16
+     ],
+     [
+      "js/motion.js",
+      2.87,
+      5.39,
+      0.11
+     ],
+     [
+      "js/rival_motion.js",
+      2.87,
+      5.54,
+      0.16
+     ],
+     [
+      "assets/lab_b.glb",
+      6.14,
+      6.93,
+      0.81
+     ],
+     [
+      "assets/vrm/AvatarSample_A.vrm",
+      6.14,
+      9.01,
+      2.29
+     ],
+     [
+      "assets/vrm/AvatarSample_B.vrm",
+      6.14,
+      11.47,
+      2.7
+     ],
+     [
+      "assets/tex/front0.ktx2",
+      11.63,
+      13.55,
+      2.03
+     ],
+     [
+      "assets/tex/front1.ktx2",
+      11.63,
+      16.62,
+      2.16
+     ],
+     [
+      "assets/tex/front2.ktx2",
+      11.63,
+      18.61,
+      2.19
+     ],
+     [
+      "assets/tex/road.ktx2",
+      11.63,
+      14.66,
+      1.23
+     ],
+     [
+      "assets/tex/foliage.ktx2",
+      11.63,
+      19.04,
+      0.47
+     ],
+     [
+      "assets/tex/boards.ktx2",
+      11.63,
+      20,
+      1.06
+     ],
+     [
+      "assets/tex/sky0.ktx2",
+      11.63,
+      20.12,
+      0.13
+     ],
+     [
+      "assets/tex/sky1.ktx2",
+      11.63,
+      20.33,
+      0.23
+     ],
+     [
+      "vendor/three@0.187.0/examples/jsm/libs/basis",
+      13.56,
+      20.38,
+      0.05
+     ],
+     [
+      "vendor/three@0.187.0/examples/jsm/libs/basis",
+      13.56,
+      20.83,
+      0.5
+     ],
+     [
+      "assets/vrm/hull/B.bin",
+      22.42,
+      22.76,
+      0.31
+     ],
+     [
+      "assets/vrm/hull/A.bin",
+      22.55,
+      23.16,
+      0.44
+     ],
+     [
+      "assets/vrm/tex/B/9.ktx2",
+      22.93,
+      23.39,
+      0.1
+     ],
+     [
+      "assets/vrm/tex/B/11.ktx2",
+      22.93,
+      23.79,
+      0.42
+     ],
+     [
+      "assets/vrm/tex/B/15.ktx2",
+      22.93,
+      23.94,
+      0.15
+     ],
+     [
+      "assets/vrm/tex/A/11.ktx2",
+      23.22,
+      24.57,
+      0.13
+     ],
+     [
+      "assets/vrm/tex/A/15.ktx2",
+      23.22,
+      24.75,
+      0.17
+     ]
+    ]
+   }
+  }
+ ]
+}
