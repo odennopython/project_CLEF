@@ -590,3 +590,19 @@ perf_same は本編の決まった進め方（KZ_DET）を使わない（前の�
 - ホームが出るまで：殻あり 8.2〜9.6 秒・殻なし 7.6〜8.2 秒。内訳（起動からの ms、殻あり）：JS を読み終えて __slice ができる 0.38〜0.48 秒 → 町の組み立て（worldMs）1,268〜1,644（その中の町の絵の読み込みと変換 532〜735）→ 人物の VRM 1,312〜1,707 → 主人公の組み立て（charsMs）2,842〜3,867 → ready 3.28〜4.43 秒 → **ホームが出るまでさらに約 4.5 秒**（題の初めての描き＝§19.4 C、PF の受け持ち。GL の組み立て 1.41〜1.96 秒を含む）。最後の取りの終わりは 2.4〜3.1 秒で、網は道を決めていない。
 - _d1（§19.7）の網なしでの効き（殻あり、前＝?texd1=0 を 3 本、`stageload_1_locB1_<n>_shell.json`）：町の絵の読み込み 705〜756 → 532〜735ms（多くは約 0.18 秒減）。ホームまで・ready は揺れの中で差が見えない。_d1 が効くのは網のある初回（web 版）。
 - 読み：殻（網なし）でのホームまで約 8 秒のうち、TR の側（JS・町・人物の組み立て）は ready までの約 3.3 秒、残りの約 4.5 秒は題の初めての描き（PF）。TR の次の手は、主人公の組み立て（約 1.5 秒）と町の組み立て（約 1.3 秒）の中身を割ること。
+
+### 19.10 ホームの文書の中身（網なし、program の数と、町・主人公の組み立ての割り）
+
+- 道具：`node tools/tr_bootprof.js <印>`（relserve を手元で、sw なし、q=low、195×422）。main.js の節目（crumbMark）の時刻を取り、起動から ready までの CPU の見本（CDP Profiler）を段に分ける。ホームが出た後 60 コマの gl.useProgram を数え、renderer.info.programs と突き合わせる。各 program を link した時刻（ready の前／ready〜ホームが出るまで／ホームの後）も取る。3 本（`shots/tr/bootprof_p1〜p3.json`）。秒は headless の CPU で、前後の比べにだけ使う。
+- 保存は S1 クリア済み＝ホームの景は次のステージ（S6、影追いの石段）。
+
+**program（3 本とも同じ形）**
+- ホームが出た時に 47〜48 個。ready からホームが出るまでに link されるのは 37 個で、そのうち **36 個はホームの 60 コマで実際に使われる**。使われないのは 1 個（隠れた ShaderMaterial、21,22）だけ。
+- 使われない残り：ready の前の 3 個（場に物が無い＝一度だけの焼き・後処理の見込み）、ホームの後の 7〜8 個（kumi・kumi_line・native_mirror・隠れた ShaderMaterial＝PF の先の組み立て）。
+- 読み：ホームに要らない program を後へ回して C（ready→ホームの止まり）から外せるのは 37 個中 1 個だけ。C を縮めるには、ホームで要る program の数そのものを減らす（材質をまとめる・同じ形の program に寄せる）しかなく、PF の側。
+
+**町の組み立て（__slice → world、1.35〜1.66 秒）**：自分の時間の上位は s6paint.js（S6 の石畳の絵 makeStoneRoad 272ms・kenchi 56ms＝ホームの景が S6 だから要る物）、paint.js の texture 163ms、待ち（idle）315ms、world.js の quad 81ms、sky.js の makeNoise 67ms、paint2.js の blur 28ms。canvas で描く絵（ステージの絵）が大半。
+
+**主人公の組み立て（vrm → hero、1.19〜1.69 秒）**：three.core 266ms（GLTF・形の処理）、lod.js 259ms（輪郭の殻 lineHullMake・wDiff・pop）、native.js 180ms（作り替え・画素を読む pix）、wear.js 174ms と grime_px.js 161ms（合羽・服の汚しの塗り zone・suitPx）、three-vrm 87ms、GLTFLoader 80ms。
+
+- 削る所の候補（統括の決め待ち）：(1) 町：ステージの canvas の絵（s6paint・paint の texture・sky の noise）を焼いた画像にして起動で描かない（町の絵 KTX2 と同じ扱い）。(2) 主人公：輪郭の殻（lod.js）と汚しの塗り（grime_px）を、前もって焼いた物（cache.js の作り替えの置き場・HULL の焼き）から読む。どちらも作り替えで、効きは前後で測る。
