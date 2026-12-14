@@ -482,3 +482,5 @@ QA の指摘：dojo.js の `urlDojo`（ホームの技の一覧から修練へ�
   |---|---|---|---|---|
   | 前（main f7296ee） | 無し | over 1.33・kesa 5.30・over 8.82 | kesa 1.33・kesa 6.17・over 10.38 | kesa 1.33・kesa 5.73・kesa 10.00 |
   | 後 | 7 | kesa 1.33・kesa 5.40・kesa 9.73 | 同じ | 同じ |
+- 殻ありでも同じ（`KZ_SHELL=1 node tools/dj_seed.js 2`：URL に seed=7、2 回とも kesa 1.33・kesa 5.40・kesa 9.73）。
+- 門：qa_regress は殻なし・殻ありとも **22/22 PASS**（main f7296ee の回帰と同じ数）。smoke（殻なし・殻あり）errs 0。swlist 済み。
