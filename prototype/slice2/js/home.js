@@ -675,13 +675,14 @@
         const nat = box.clientWidth * Hh / W, h = cv.getBoundingClientRect().height, over = rc.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 12), nh = Math.min(nat, h - over);
         if (Math.abs(nh - h) < 1) return; if (nh < 90) { cv.style.display = 'none'; box.classList.add('only'); return; } cv.style.height = nh.toFixed(0) + 'px'; cv.style.width = (nh * W / Hh).toFixed(0) + 'px'; };
       const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length], last = (i % fr.length) === fr.length - 1, ft = f.t + (last ? ex * 0.1 : 0); fit(); /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
-        for (const m of mk) { const mt = m.k === 'hit' ? Math.min(m.t, lastT) : m.t, d = Math.max(0, ft - mt); if (ft - mt < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e), u = W / 240; g.lineCap = 'round'; g.save(); g.translate(x, y); g.scale(u, u); g.translate(-x, -y);   // 輪の大きさは 240 の幅で決めて、絵の大きさに合わせる
-          if (m.k === 'hit') {   // 斬られ＝割れる輪：6 つの欠けが外へ散り、斜めの一筋（色に頼らない。形と動きで分かる）
-            g.strokeStyle = `rgba(255,80,70,${a})`; g.lineWidth = 4; const r0 = 20 + d * 26;
-            for (let j = 0; j < 6; j++) { const c = j * Math.PI / 3 + 0.3, o = d * 22, cx = x + Math.cos(c) * o, cy = y + Math.sin(c) * o; g.beginPath(); g.arc(cx, cy, r0, c - 0.36, c + 0.36); g.stroke(); }
-            const s2 = 26 * Math.min(1, d / 0.12 + 0.3); g.lineWidth = 3; g.beginPath(); g.moveTo(x - s2, y + s2 * 0.6); g.lineTo(x + s2, y - s2 * 0.6); g.stroke(); }
+        for (const m of mk) { const mt = m.k === 'hit' ? Math.min(m.t, lastT) : m.t, d = Math.max(0, ft - mt); if (ft - mt < -0.02 || d > 0.7) continue; const hit = m.k === 'hit', [x, y] = toC(hit ? f.h : f.e), u = W / 240, tall = (hit ? f.hh : f.eh) / 0.5 * Hh, R0 = Math.max(30 * u, 0.6 * (tall || 0));   // 輪の大きさ＝その人の背丈の 1.2 倍（直径）以上
+          const a = d < 0.4 ? 1 : 1 - (d - 0.4) / 0.3; g.lineCap = 'round';   // 0.4 秒は濃いまま残す
+          if (hit) {   // 斬られ＝割れる輪：6 つの欠けが外へ散り、斜めの一筋（色に頼らない。形と動きで分かる）
+            g.strokeStyle = `rgba(255,80,70,${a})`; g.lineWidth = 5 * u; const o = d * R0 * 0.5;
+            for (let j = 0; j < 6; j++) { const c = j * Math.PI / 3 + 0.3, cx = x + Math.cos(c) * o, cy = y + Math.sin(c) * o; g.beginPath(); g.arc(cx, cy, R0, c - 0.36, c + 0.36); g.stroke(); }
+            const s2 = R0 * 0.9 * Math.min(1, d / 0.12 + 0.3); g.lineWidth = 4 * u; g.beginPath(); g.moveTo(x - s2, y + s2 * 0.6); g.lineTo(x + s2, y - s2 * 0.6); g.stroke(); }
           else {   // 予兆＝広がる輪：切れ目のない輪が二重に外へ広がる（波紋）
-            g.strokeStyle = `rgba(255,211,106,${a})`; for (const k of [0, 0.18]) { const dd = d - k; if (dd < 0) continue; g.lineWidth = 4 - dd * 4; g.beginPath(); g.arc(x, y, 12 + dd * 90, 0, Math.PI * 2); g.stroke(); } } g.restore(); }
+            g.strokeStyle = `rgba(255,211,106,${a})`; for (const k of [0, 0.18]) { const dd = d - k; if (dd < 0) continue; g.lineWidth = Math.max(1.5, (4 - dd * 4) * u); g.beginPath(); g.arc(x, y, R0 * (1 + dd * 1.2), 0, Math.PI * 2); g.stroke(); } } }
         g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Hh - 8, W, 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, Hh - 8, W * ((i % fr.length) + 1) / fr.length, 4);   // 輪の何処か（文字なし）
         if (last && ex < 5) { ex++; setTimeout(step, 160); return; } ex = 0; i++; setTimeout(step, last ? 300 : 200); };   // 0.1 秒の絵を 0.2 秒ずつ＝半分の速さ。最後の絵で輪を割り切ってから（約 1.1 秒）頭へ
       step(); }

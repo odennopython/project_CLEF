@@ -14,6 +14,7 @@
   const sim = () => (R.combat && R.combat.sim ? R.combat.sim() : null), simT = () => { const S = sim(); return S ? S.rt : 0; };
   const danger = () => { const S = sim(), P = S && S.p; if (!P) return false; const d = P.P - REW.lastP; if (d > REW.maxHit && d < 100) REW.maxHit = d; REW.lastP = P.P; return P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
   const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
+  const scrH = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return 0; const v = new L.camera.position.constructor(); o.chest(v); const w = v.clone(); w.y -= 1.24; v.project(L.camera); w.project(L.camera); return Math.abs(v.y - w.y) / 2 * 1.32; };   // 背丈（画面の高さの 0〜1）：胸から足までの 1.32 倍
   const GPU = (() => { let gl = null, ok = null; const slots = [];
     const on = () => { if (ok !== null) return ok; ok = false; try { const L = window.__slice, r = L && L.renderer; gl = r && r.getContext && r.getContext(); if (!gl || typeof gl.blitFramebuffer !== 'function') return ok;
         const prb = gl.getParameter(gl.RENDERBUFFER_BINDING), pdf = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
@@ -33,7 +34,7 @@
     if (S.ei !== REW.ei) { REW.ei = S.ei; REW.buf.length = 0; REW.marks.length = 0; }   // 戦いが替わったら持ち直す（前の相手の絵を出さない）
     if (S.mode === 'defeat') { REW.fallT = S.rt; return; } if (S.rv) return;   // 倒れた（負け）。命 ＋1 の待ち・起き上がりの間は写さない（体力が 100 のまま）
     const t = S.rt, last = REW.buf.length ? REW.buf[REW.buf.length - 1].t : -9; if (t - last < 0.095 || !danger()) return; const L = window.__slice, cm = L && L.cam; if (cm && (cm.cine || (R.seamOn && cm.gliding && cm.gliding()))) return; if (!GPU.on()) return;   // 寄せ・繋ぎの画は写さない（遊びのカメラだけ）
-    const old = REW.buf.length >= REW.n ? REW.buf.shift() : null, q = L && L.camera ? L.camera.quaternion : null, f = { t, e: scr(L && L.enemy), h: scr(L && L.hero), q: q ? [q.x, q.y, q.z, q.w] : null, slot: old ? old.slot : REW.buf.length };
+    const old = REW.buf.length >= REW.n ? REW.buf.shift() : null, q = L && L.camera ? L.camera.quaternion : null, f = { t, e: scr(L && L.enemy), h: scr(L && L.hero), eh: scrH(L && L.enemy), hh: scrH(L && L.hero), q: q ? [q.x, q.y, q.z, q.w] : null, slot: old ? old.slot : REW.buf.length };
     if (!GPU.copy(f.slot)) return; REW.buf.push(f); REW.shots++; };
   { const prev = R.afterDraw; R.afterDraw = (cv) => { if (prev) try { prev(cv); } catch (e) { /* */ } try { cap(cv); } catch (e) { /* 写せなくても遊べる */ } }; }
   if (R.bus) {

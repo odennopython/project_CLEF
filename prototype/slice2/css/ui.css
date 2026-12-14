@@ -408,3 +408,4 @@ body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;po
 .kz-lose .rec.rp2 .hero b{font-size:60px;line-height:60px}
 .kz-lose .rec.rp2 .hero .u{font-size:18px}
 .kz-lose .rec.rp2{top:calc(var(--top) + 12px)}
+@media (max-height:700px){.kz-lose .rec.rp2 .rp{margin-bottom:-64px}.kz-lose .rec.rp2 .rp~*{position:relative;text-shadow:0 1px 4px rgba(var(--ink-rgb),.95)}}   /* 背の低い画面：何戦目の段を巻き戻しの絵の下の端に重ねて、絵を大きく保つ（統括 2026-12-14：数字の段は絵に重ねて良い） */
