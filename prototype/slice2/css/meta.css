@@ -259,3 +259,5 @@ html.u3 body .mt-shop .pk .buy,html.u3 body .mt-shop .pk .na{align-self:center}
 /* 送った時（表示の頁の口まで送る等）、右の縦の見出しが包みのボタンに重なる：見出しを薄くして、下の物を読ませる */
 .mt-shop .head{transition:opacity 200ms var(--e-out,ease-out)}
 .mt-shop.scrolled .head{opacity:.08}
+/* 「13 回打てる」を語の途中で折らない（375 幅で「13 回打 / てる」になった。統括の指摘 2026-12-14） */
+html.u3 body .mt-shop .pk:not(.cont) .cnv{white-space:nowrap}   /* 札の行の説明（2 行の文）は折ってよい */
