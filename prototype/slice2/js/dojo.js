@@ -381,8 +381,24 @@ body.kz-dj #spdui,body.kz-dj #ui .hint{display:none!important}
     requestAnimationFrame(tryTick); };
   // 修練の一閃では、とどめの決めの画（カメラが主人公の正面へ回る）を使わない＝倒した後に主人公の顔がカメラを向いていた（オーナー 2026-12-12「かかしを倒したら主人公が前向き」。docs/149 §15）。
   //   倒れの間は遊びのカメラ（主人公の後ろ）のまま。present.update の後に毎コマ、倒れの間の画（cine）を外す
+  // 倒れ・一閃の決めの画で、カメラが主人公の顔の前へ回らないように（docs/149 §21、O1 の時々の FAIL）：
+  //   木人が主人公の横に居る時（bot の回り斬りの後など）、倒れの間の遊びのカメラは主人公の上を越えて木人の方を向き、主人公が画の下の外へ外れ、残心の振り返りの顔だけがカメラを向いた（顔とカメラの角 1〜35°）。
+  //   倒れ・一閃の間、遊びのカメラで「主人公の頭が画の外」か「顔とカメラの角が 75° より狭い」コマが出たら、その倒れの間は、主人公の背の後ろ（3.8m・高さ 2.3m）から木人の方を見るカメラへ 0.3 秒で移す。倒れが済んだら 0.4 秒で遊びのカメラへ戻す。
+  //   描く直前だけ置き換え、次のコマの初めに遊びのカメラの値へ戻す（cam.js のなめらかさを乱さない）。体の向きを変える案・首を戻す案・カメラを頭の後ろへ回す案は、試して足りなかった（§21）
+  const BK = { w: 0, on: false, save: null }, BKOFF = Q.get('djcam') === '0';   // ?djcam=0 で前（比べる時）
+  function backCam(S, rdt) { const L = window.__slice, T = L && L.THREE; if (BKOFF || !S || !T || !L.hero || !L.hero.vrm) return; const dt = Math.min(0.05, rdt || 0.016), cam = L.camera;
+    const live = S.mode === 'falling' || (S.pa && S.pa.kind === 'issen'); if (!live) BK.on = false;
+    const H = L.hero.vrm.humanoid, nh = H.getNormalizedBoneNode('head'); L.hero.root.updateMatrixWorld(true); const hp = nh.getWorldPosition(new T.Vector3());
+    if (live && !BK.on) { const q = hp.clone().project(cam), f = new T.Vector3(0, 0, -1).applyQuaternion(nh.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = cam.position.clone().sub(hp); tc.y = 0; tc.normalize();
+      if (Math.abs(q.x) > 0.95 || Math.abs(q.y) > 0.95 || q.z > 1 || f.dot(tc) > Math.cos(75 * Math.PI / 180)) BK.on = true; }
+    BK.w = Math.max(0, Math.min(1, BK.w + (BK.on ? dt / 0.3 : -dt / 0.4))); if (BK.w <= 0) return;
+    const fo = R.enemy || L.enemy, mk = L.scene.getObjectByName('mokujin-body'), ep = mk ? mk.getWorldPosition(new T.Vector3()) : fo && fo.root ? fo.root.getWorldPosition(new T.Vector3()) : hp.clone();
+    const hr = L.hero.root.getWorldPosition(new T.Vector3()), bf = ep.clone().sub(hr); bf.y = 0; if (bf.lengthSq() < 0.01) bf.set(0, 0, -1); bf.normalize();   // 背の後ろ＝木人と反対の側
+    const want = hr.clone().addScaledVector(bf, -3.8); want.y = hr.y + 2.3;   /* 少し近く高く：道の脇の柱が手前に入りにくい */ const look = hr.clone().lerp(ep, 0.35); look.y = hr.y + 1.1;
+    BK.save = { p: cam.position.clone(), q: cam.quaternion.clone() }; const mq = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(want, look, new T.Vector3(0, 1, 0)));   /* カメラの向き（-z が前。Object3D の lookAt は +z を向けるので使わない） */
+    const u = BK.w * BK.w * (3 - 2 * BK.w); cam.position.lerp(want, u); cam.quaternion.slerp(mq, u); cam.updateMatrixWorld(true); }
   function noKillCam() { const L = window.__slice; if (!L || !L.present || L.present._djNoKill) return; L.present._djNoKill = true; const pu = L.present.update.bind(L.present);
-    L.present.update = (rdt) => { const S = C() && C().sim && C().sim(), cam = L.cam; if (S && cam && cam.cine && (S.mode === 'falling' || (S.pa && S.pa.kind === 'issen'))) { cam.cine = null; cam.closeQ = null; cam.vistaQ = null; cam.glideReq = null; cam.gl = null; cam.init = false; } pu(rdt); if (S && cam && cam.cine && S.mode === 'falling') { cam.cine = null; cam.closeQ = null; cam.vistaQ = null; } }; }
+    L.present.update = (rdt) => { const S = C() && C().sim && C().sim(), cam = L.cam; if (BK.save) { L.camera.position.copy(BK.save.p); L.camera.quaternion.copy(BK.save.q); BK.save = null; }   /* 前のコマで置き換えたカメラを、遊びのカメラ（cam.js）の値に戻してから進める */ if (S && cam && cam.cine && (S.mode === 'falling' || (S.pa && S.pa.kind === 'issen'))) { cam.cine = null; cam.closeQ = null; cam.vistaQ = null; cam.glideReq = null; cam.gl = null; cam.init = false; } pu(rdt); backCam(S, rdt); if (S && cam && cam.cine && S.mode === 'falling') { cam.cine = null; cam.closeQ = null; cam.vistaQ = null; } }; }
   const boot = () => { if (!C() || !C().live || !document.getElementById('ui')) { setTimeout(boot, 200); return; } build(); noKillCam(); requestAnimationFrame(tryTick); };
   // 木人が起き直る時（一閃・崩し切りの後）：主人公の前（道の先）4.2m に立て直し、主人公の残心（一閃の 2.9 秒）を解く。絵の側は present.js の 'dojo:reset'
   R.bus.on('dojo:reset', () => { const S = C() && C().sim && C().sim(); if (!S) return; const P = S.p, E = S.e;
