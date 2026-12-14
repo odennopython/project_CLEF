@@ -200,6 +200,20 @@ const CHECKS = {
         const o = await p.evaluate(() => window.__f2); tot += o.tot; off += o.off; seeds.push(o.off); at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
       const k = 'S' + n, ok = off <= (MAX[k] ?? 0); if (!ok) pass = false; v[k] = { frames: tot, off, max: MAX[k], seeds, ok, at: at.slice(0, 20) }; }
     return { pass, v, need: 'F2：戦いの画（寄せ・とどめの画の外、回り込みの振りは含む）で主人公の腰と頭の両方が画の外のコマ数が、S1・S4・S7 の各 3 種の合計で上限（main の数）以下' }; },
+  // F3 CM（統括 2026-12-14、AU 監査 A7・docs/155 §19）：始まり（戦いの型に入ってから 3 秒）と、とどめの寄せ（C.cine.f0＝C.issen の画）の全コマで、主人公の腰と頭の両方が画の内か。
+  //   F2 は寄せの画を数えないので、AU の監査の 2 つの崩れ（始まりの迎えの画で主人公が画の縁の外・とどめの背の画に主人公がいない）を見逃した。S1・S4・S7 × 種 7・11・23、30 秒、bot human。1 コマでも外なら FAIL
+  F3_hero_start_kill: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_F3_STAGES || '1,4,7').split(',')) { let st = 0, ki = 0, bad = 0; const at = [];
+      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+        await p.evaluate(() => { window.__f3 = { st: 0, ki: 0, bad: 0, at: [], t0: null }; });
+        for (let i = 0; i < 300; i++) await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, o = window.__f3;
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!S || k < 5 || !HB) continue;
+            if (o.t0 == null && /^(arrive|intro|stalk|approach)$/.test(S.mode)) o.t0 = L.R.time.real; const rt = o.t0 == null ? null : L.R.time.real - o.t0, isSt = rt != null && rt <= 3, isKi = !!(C.cine && C.cine.f0); if (!isSt && !isKi) continue;
+            cam.updateMatrixWorld(true); const q = ['hips', 'head'].map((x) => HB.getRawBoneNode(x).getWorldPosition(new T()).project(cam)), inF = (w) => w.z < 1 && Math.abs(w.x) <= 1 && Math.abs(w.y) <= 1; if (isSt) o.st++; if (isKi) o.ki++;
+            if (!(inF(q[0]) && inF(q[1]))) { o.bad++; if (o.at.length < 20) o.at.push({ t: +L.R.time.real.toFixed(1), m: S.mode, kind: isSt ? 'start' : 'kill' + C.cine.idx, hip: [+q[0].x.toFixed(2), +q[0].y.toFixed(2)], head: [+q[1].x.toFixed(2), +q[1].y.toFixed(2)] }); } } });
+        const o = await p.evaluate(() => window.__f3); st += o.st; ki += o.ki; bad += o.bad; at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
+      const ok = bad === 0 && ki > 0; if (!ok) pass = false; v['S' + n] = { start: st, kill: ki, bad, ok, at: at.slice(0, 20) }; }
+    return { pass, v, need: 'F3：始まり 3 秒と、とどめの寄せの全コマで、主人公の腰と頭が画の内（外のコマ 0）。S1・S4・S7 × 3 種' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
