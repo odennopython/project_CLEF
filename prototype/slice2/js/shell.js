@@ -6,6 +6,25 @@ const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const S = { cur: null, next: null, road: null, busy: false, t0: 0, log: [], audio: null };
 window.KZShell = S;
+// ── 音の文脈を iframe をまたいで持つ（音の担当 SD、docs/170 §3.2・§6.3。?mix=2 の遊びだけが使う）──
+//   ステージは新しい iframe＝新しい文書なので、遊びの中で触れるまで音の文脈を作れず、道の始めが無音だった。
+//   最初の触れ（どの iframe の触れでも、その間は親のここにも触れの許しが届く）で、殻が文脈と <audio> の束を作って祝福しておき、次の iframe はそれを借りて触れずに鳴らす。
+S.audio = { ctx: null, pool: [], masters: [], N: 18,
+  unlock() { const A = S.audio;
+    if (!A.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* */ } A.ctx = new AC({ latencyHint: 'interactive' }); }
+    if (A.ctx.state !== 'running') { try { const p = A.ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ } }
+    while (A.pool.length < A.N && A.ctx.createMediaElementSource) {   // 殻の文書の <audio>（iframe を捨てても残る）。触れの中で無音を一度鳴らして止める（iOS の「触れてから」）
+      const el = new Audio(); el.preload = 'auto'; el.crossOrigin = 'anonymous'; el.setAttribute('playsinline', ''); try { el.preservesPitch = true; el.webkitPreservesPitch = true; } catch (e) { /* */ }
+      let node = null; try { node = A.ctx.createMediaElementSource(el); } catch (e) { node = null; } const g = A.ctx.createGain(); g.gain.value = 0; if (node) node.connect(g);
+      const p = { el, g, busy: false, owner: null, name: '' }; A.pool.push(p);
+      if (A.silent) { el.src = A.silent; const pr = el.play(); if (pr && pr.then) pr.then(() => { if (!p.busy && p.name === '') el.pause(); }, () => {}); } }
+    return A.ctx; },
+  // 新しい遊びが鳴り始めたら、前の遊びの出口を 0.6 秒で下げる（重なりを二重にしない）
+  claim(gain) { const A = S.audio, t = A.ctx ? A.ctx.currentTime : 0; for (const m of A.masters) if (m !== gain) { try { m.gain.setTargetAtTime(0, t, 0.2); } catch (e) { /* */ } } A.masters = [gain]; },
+  isCur(win) { try { return !!S.cur && S.cur.contentWindow === win && !S.busy; } catch (e) { return false; } } };
+try { const sr = 8000, n = 400, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  S.audio.silent = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); } catch (e) { S.audio.silent = ''; }
 
 const stageOf = (url) => { const u = new URL(url, location.href), p = u.searchParams; if (p.has('ring')) return 'ring'; return p.get('stage') || null; };
 

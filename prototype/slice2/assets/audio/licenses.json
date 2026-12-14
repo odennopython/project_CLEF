@@ -856,6 +856,34 @@
    "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
    "url": "https://soundeffect-lab.info/sound/animal/",
    "source": "効果音ラボ"
+  },
+  {
+   "title": "skateboard grinding on metal rail.wav by 21100495",
+   "author": "21100495",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/655371/",
+   "source": "freesound"
+  },
+  {
+   "title": "skateboard gring on rail slide mix.wav by 21100495",
+   "author": "21100495",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/655376/",
+   "source": "freesound"
+  },
+  {
+   "title": "Skateboard_Grinds.wav by BlackNeon1234",
+   "author": "BlackNeon1234",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/348326/",
+   "source": "freesound"
+  },
+  {
+   "title": "AkasakaHieJinjaCicadas_4mics.wav by markystar",
+   "author": "markystar",
+   "license": "CC0 1.0",
+   "url": "https://freesound.org/s/79086/",
+   "source": "freesound"
   }
  ],
  "note": "全ファイルの一覧（service worker のキャッシュ対象）。sources は元の素材（作者・出典・ライセンス・取得日）。attribution_required が true の物はクレジット画面に載せる。",
@@ -3997,6 +4025,90 @@
      "retrieved": "2026-12-07",
      "posted": "Friday, January 18, 2019 - 08:24",
      "key": "oga:death-of-a-ninja-game-over.mp3"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/skid_a.mp3",
+   "kind": "sfx",
+   "bytes": 6000,
+   "processing": "板の金具が擦れる音（655371）の、0.4 秒続けて大きい所（5.55 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "skateboard grinding on metal rail.wav by 21100495",
+     "author": "21100495",
+     "url": "https://freesound.org/s/655371/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-13",
+     "note": "freesound の試聴用 MP3（約 128kbps、元の WAV より質が落ちる版）から作った。元の WAV に替える時は同じ加工で作り直す",
+     "key": "fs:655371"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/skid_b.mp3",
+   "kind": "sfx",
+   "bytes": 6000,
+   "processing": "板の金具が擦れる音（655376）の、0.4 秒続けて大きい所（11.69 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "skateboard gring on rail slide mix.wav by 21100495",
+     "author": "21100495",
+     "url": "https://freesound.org/s/655376/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-13",
+     "note": "freesound の試聴用 MP3（約 128kbps、元の WAV より質が落ちる版）から作った。元の WAV に替える時は同じ加工で作り直す",
+     "key": "fs:655376"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/skid_c.mp3",
+   "kind": "sfx",
+   "bytes": 6000,
+   "processing": "板の金具が擦れる音（348326）の、0.4 秒続けて大きい所（4.95 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "Skateboard_Grinds.wav by BlackNeon1234",
+     "author": "BlackNeon1234",
+     "url": "https://freesound.org/s/348326/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-13",
+     "note": "freesound の試聴用 MP3（約 128kbps、元の WAV より質が落ちる版）から作った。元の WAV に替える時は同じ加工で作り直す",
+     "key": "fs:348326"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "amb/home_semi.mp3",
+   "kind": "amb",
+   "bytes": 1088618,
+   "processing": "ホームの蝉：赤坂・日枝神社の境内の蝉（79086）の 1 秒から 136 秒を等電力 3 秒で輪に（120Hz 高域通過）。?mix=2 のホームの床（docs/170 §6）",
+   "sources": [
+    {
+     "source": "freesound",
+     "title": "AkasakaHieJinjaCicadas_4mics.wav by markystar",
+     "author": "markystar",
+     "url": "https://freesound.org/s/79086/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-13",
+     "note": "freesound の試聴用 MP3（約 128kbps、元の WAV より質が落ちる版）から作った。元の WAV に替える時は同じ加工で作り直す",
+     "key": "fs:79086"
     }
    ],
    "attribution_required": false
