@@ -286,7 +286,8 @@ window.KZ_EN = {
   // ── 2026-12-14 の束（P3：購入・表示の頁・iCloud・円の目安） ──
   '（試し遊び）': '(trial)', '{0} 枚': '×{0}', '有償 {0}・無償 {1}': 'Paid {0} · Free {1}', '円': '',
   '約{0}〜{1}円': '≈ ¥{0}–{1}', '約{0}円': '≈ ¥{0}', '約{0}〜{1}': '≈ {0}–{1}', '約{0}': '≈ {0}', '約{0}{1}': '≈ {0}{1}',
-  '引き継ぎ': 'iCloud Sync', 'iCloud に保存中': 'On', 'iCloud に入っていません': 'Not signed in', '確かめられません': 'Unavailable',
+  '引き継ぎ': 'iCloud Sync', 'iCloud に保存中': 'Saving to iCloud', 'iCloud に入っていません': 'Not signed in to iCloud', '確かめられません': 'Unavailable',
+  'iCloud の保存': 'iCloud Save', '保存する': 'Turn On', 'この端末は iCloud に保存していません': 'This device is not saving to iCloud', 'もう一度押すと、iCloud の保存を削除します。この端末の保存は残ります。': 'Tap again to delete the iCloud save. The save on this device is kept.',   // 束 4（P3、docs/176 §4）：KZ_CLOUD=1 の時だけ出る行。状態は名の下の 1 文なので、短い値（On）をやめて文にした
   '特定商取引法に基づく表記': 'Commercial Disclosure (Japanese only)', '資金決済法に基づく表示': 'Payment Services Notice (Japanese only)', '配信・動画について': 'Streaming & Videos',   // 特商法・資金決済法は日本の法の表示なので頁は日本語のまま（統括 2026-12-14）。「required by Japanese law」まで入れると設定の行が 3 行になった
 
   // ── 残す（RV、js/share.js：勝った後に、とどめの画を書き出して共有する。札の字は canvas に描く） ──

@@ -207,3 +207,9 @@
 - 英文には docs/171 §7.0・§3.1 の決まりを掛けた（em dash 0、宣伝の語なし、事実だけ）。
 - App Store Connect のプライバシーポリシーの URL は言語ごとに置ける（[Localizable properties](https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties) の表で Privacy Policy URL が言語ごと）［この表の行は読んだ時の記憶。出す前に表で確かめる］。英語（U.S.）には `privacy/en/` を入れる。
 - 英語版の頁の書体は、端末の欧文の明朝（Georgia など）。日本語版と同じく外から書体を読まない。
+
+## 12. 束 3・4 の後（2026-12-14）
+
+- 束 3（main 45eda8c）：足す字なし。i18n_tour の英語 25 画面は和文 0・訳の無い字 0・はみ出し 0。
+- 束 4（main 5fbb7ec）：P3 の「iCloud の保存」の行の 4 つを足した（iCloud Save・Turn On・This device is not saving to iCloud・Tap again to delete the iCloud save. The save on this device is kept.）。この行の状態は名の下の 1 文として出るようになったので、前に短い値で訳した「iCloud に保存中」「iCloud に入っていません」を文にした（Saving to iCloud・Not signed in to iCloud）。辞書 845 項。
+  - この行はアプリで旗が入の時だけ出る（`window.__kzCloud`）。ブラウザで `__kzCloud` を仮に置いて英語の設定を開き、二度押しの確かめの文と、切った後の「Turn On」の形を撮った。重なり・はみ出しなし。
