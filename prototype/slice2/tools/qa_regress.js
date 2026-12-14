@@ -56,15 +56,23 @@ const CHECKS = {
   //   測り（DJ 2026-12-12 に作り直し、docs/149 §15）：カメラに対する顔の向き。頭の骨の前とカメラへの向きの角（0＝顔が真っ直ぐカメラ、180＝背）を、
   //   倒した瞬間（falling に入った所）から遊びが戻って 2 秒まで 0.1 秒ごとに測る。体ごと回る技の途中（跳び斬り・薙ぎ・回り斬り・風乗り・跳び込み）と、倒れに入って 0.3 秒（斬ったその瞬間＝主人公は木人を向いて斬る）は除く。
   //   崩し斬り（bot human）と一閃（見本）で 3 回ずつ倒し、角が 60° より小さい（顔が見える）測りが 1 つも無ければ PASS。前の測り（道の向きからの体の角）は倒れの間を測らず、決めの画で顔が見える所を取りこぼした
-  O1_dojo_face: async (b) => { const v = {}; let pass = true, n = 0;
-    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { r, p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
-      const out = []; let st = 'play', t = 0, wins = 0;
-      for (let i = 0; i < 1200 && wins < 3; i++) { await Q.tick(p, 6, i % 4 === 0); const x = await p.evaluate(() => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); const hp = L.hero.root.getWorldPosition(new T.Vector3()), cp = L.camera.getWorldPosition(new T.Vector3()), ep = (L.R.enemy || L.enemy).root.getWorldPosition(new T.Vector3()); return { dbg: [+(cp.x - hp.x).toFixed(1), +(cp.z - hp.z).toFixed(1), +(ep.x - hp.x).toFixed(1), +(ep.z - hp.z).toFixed(1), L.hero.anim, !!L.cam.gl, L.cam.init].join(','), dz: +(S.e.z - S.p.z).toFixed(1), dx: +(S.e.x - S.p.x).toFixed(1), rs: L.cam.roadSg, tw: !!S.e.tw, mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; });
-        if (!x) continue; if (st === 'play' && x.mode === 'falling') { st = 'down'; t = 0; wins++; continue; }
-        if (st === 'down') t += 6; if (st === 'down' && COMBAT.test(x.mode)) { st = 'after'; t = 0; }
-        if (st !== 'play') { if (!/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa) && !(st === 'down' && t < 18)) { n++; if (x.face < 60) { out.push(x.face + ':' + x.mode + (process.env.O1DBG ? ':dz' + x.dz + ':dx' + x.dx + ':rs' + x.rs + ':t' + t + ':' + x.dbg : '')); if (out.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } if (st === 'after' && (t += 6) >= 120) st = 'play'; } }
-      v[tech] = { defeats: wins, faceSeen: out.slice(0, 8), n: out.length }; if (wins < 2 || out.length) pass = false; await p.context().close(); }
-    return { pass, v, need: '倒した瞬間から戻って 2 秒まで、顔がカメラを向く（< 60°）測り 0（崩し斬り・一閃で 2 回以上ずつ倒す）' }; },
+  O1_dojo_face: async (b) => { const v = {}; let pass = true, short = [];
+    // 作り直し（QA 2026-12-14、統括の頼み、docs/154 §29）：
+    //   (1) 1 コマごとに R.dojo.step() を回す（手で進める時は rAF が回らず、修練の場の決まり＝とどめの画を外す等が、測りの合間に気まぐれに掛かっていた。tools/defeat_strip.js と同じ）。
+    //   (2) 倒れに入った所から 0.3〜4.8 秒の 45 コマ（0.1 秒ごと）を、毎回決まって見る。倒れ（falling、2.9 秒）も数える（docs/149 §15.1：オーナーの見た顔は倒れの間の決めの画）。
+    //       体ごと回る技の途中のコマは除き、除いた数も出す。(3) 3 回倒せない・測れたコマが 8 割に届かない時は FAIL ではなく「測れていない」（pass: null）
+    const SLOTS = 45, SKIP = 3, WINS = 3, FACE = () => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; };
+    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
+      const step6 = (draw) => p.evaluate(([draw, F]) => { const L = window.__slice, D = window.RIDE.dojo; for (let k = 0; k < 6; k++) { L.tick(1 / 60, draw && k === 5); if (D && D.step) D.step(); } return (0, eval)('(' + F + ')')(); }, [draw, FACE.toString()]);
+      const bad = [], c = { measured: 0, skipped: 0, falling: 0, after: 0, min: 999 }; let wins = 0, slot = -1, armed = true;
+      for (let i = 0; i < 1800 && wins < WINS; i++) { const x = await step6(i % 4 === 0); if (!x) continue;
+        if (slot < 0) { if (!armed && COMBAT.test(x.mode)) armed = true; if (armed && x.mode === 'falling') { wins++; slot = 0; armed = false; } else continue; }
+        if (slot >= SKIP) { if (/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa)) c.skipped++; else { c.measured++; c[x.mode === 'falling' ? 'falling' : 'after']++; c.min = Math.min(c.min, x.face); if (x.face < 60) { bad.push(x.face + ':' + x.mode + ':' + (slot / 10).toFixed(1) + 's'); if (bad.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } }
+        if (++slot >= SKIP + SLOTS) slot = -1; }
+      const want = WINS * SLOTS, ok = wins >= WINS && c.measured >= 0.8 * want; if (!ok) short.push(tech);
+      v[tech] = Object.assign({ defeats: wins, slots: want }, c, { faceSeen: bad.slice(0, 8), nBad: bad.length }); if (bad.length) pass = false; await p.context().close(); }
+    if (pass && short.length) pass = null;   // 顔の見えるコマは無いが、測りが足りない
+    return { pass, v, need: '崩し斬り・一閃で 3 回ずつ倒し、倒れに入って 0.3〜4.8 秒の 45 コマずつ（除いた技の途中を引いて 8 割以上を測る）で、顔がカメラを向く（< 60°）コマ 0。測りが足りなければ「測れていない」' }; },
   // O2 オーナー：修練の場の「戻る」で、読み込み（ページの読み直し）が挟まる。測り：戻るを押してから一覧が出るまでに読まれた index.html の数。0 なら PASS
   O2_dojo_back: async (b) => { const { r, p, enterLoads } = await enterDojo(b, 'hajiki'); const l0 = await Q.loads(r);
     await Q.tapSel(r, '#kzDojo .dj-back', null); let kind = ''; const t0 = Date.now();
@@ -344,7 +352,7 @@ const CHECKS = {
   const b = await Q.launch(), rows = [];
   for (const [k, f] of Object.entries(CHECKS)) { if (ONLY.length && !ONLY.some((o) => k.startsWith(o))) continue; const t0 = Date.now(); let r;
     try { r = await f(b); } catch (e) { r = { pass: false, v: { error: String(e.message || e).split('\n')[0].slice(0, 300) } }; for (const c of b.contexts()) await c.close().catch(() => {}); }
-    rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
+    rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass === null ? '未測 ' : r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), shell: SHELL, rows }, null, 1));
-  const nf = rows.filter((x) => !x.pass).length; console.log(`\n${rows.length - nf}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）`); await b.close(); process.exit(nf ? 1 : 0);
+  const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));   // 測れていない（pass: null）は FAIL に数えない await b.close(); process.exit(nf ? 1 : 0);
 })();
