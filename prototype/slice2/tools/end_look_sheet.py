@@ -25,7 +25,8 @@ def sheet(rows, out, title, w=195):
     S.save(out, quality=84); print(out, S.size)
 ST = [('1', 'S1 凪の坂'), ('6', 'S6 影追いの石段'), ('2', 'S2 西日の通り'), ('3', 'S3 河川敷と鉄橋'), ('7', 'S7 甍の道'), ('4', 'S4 灯の消える街'), ('5', 'S5 防波堤と灯台')]
 main = [(os.path.join(LOOK, f's{n}.png'), t) for n, t in ST]
-now = [(os.path.join(LOOK, f't{k}.png'), f'辻 {k}') for k in range(1, 11)]
+PN = ['P2 アーケード', 'P3 石段', 'P4 川沿い', 'P5 浜', 'P1 S1の町', 'P2 アーケード', 'P3 石段', 'P4 川沿い', 'P5 浜', 'P2 アーケード']
+now = [(os.path.join(LOOK, f't{k}.png'), PN[k - 1]) for k in range(1, 11)]
 CAP = {
   'A': ['眼の真上・白い昼\n壁は遠い', '眼の縁から金の夕\n欠片が光る', '壁の際・嵐の暗さ\n横殴りの雨と欠片', '明けの桃色\n上りの欠片の道'],
   'B': ['潮は遠い・船の墓場\n夕の靄', '沈んだ村と鳥居\n潮が見える', '潮の壁が迫る\nテトラの野', '岩礁と海藻・逆光\n濡れた砂の照り'],
@@ -34,5 +35,5 @@ CAP = {
 NAME = {'A': '案 A\n眼の中の\n浮き街', 'B': '案 B\n退き潮の\n底', 'C': '案 C\n芒の野の\n帆場'}
 for c in 'ABC':
     sheet([(NAME[c], [(os.path.join(CON, f'{c}{v}.png'), CAP[c][v]) for v in range(4)])], os.path.join(OUT, f'look_{c}.jpg'), f'飆の見た目 {NAME[c].replace(chr(10), " ")}（仮の画：箱と板だけ。色・光・天気・地形の形を見る）', w=260)
-sheet([('本編\n7 ステージ', main), ('今の飆\n辻 1〜10', now)], os.path.join(OUT, 'look_gate_now.jpg'), '門の並べ：本編 7 ステージと、今の飆（部品＝S1・S2・S6・S3・S5 の借り物）の辻 1〜10', w=150)
+sheet([('本編\n7 ステージ', main), ('今の飆\n区間 1〜10', now)], os.path.join(OUT, 'look_gate_now.jpg'), '門の並べ：本編 7 ステージと、今の飆の世界（部品 P1〜P5＝S1・S2・S6・S3・S5 の借り物）の区間 10', w=150)
 sheet([('本編\n7 ステージ', main)] + [(NAME[c], [(os.path.join(CON, f'{c}{v}.png'), CAP[c][v].split(chr(10))[0]) for v in range(4)]) for c in 'ABC'], os.path.join(OUT, 'look_gate_mock.jpg'), '門の並べの形（本編 7 と、案ごとの辻 4 つの仮の画）', w=150)

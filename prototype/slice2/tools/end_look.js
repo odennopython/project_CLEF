@@ -3,7 +3,7 @@
 //   出力：<フォルダ>/s<N>.png・t<k>.png・look.json。並べは tools/sheet.py で。
 const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs');
 const OUT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'shots/endlook')), NT = +(process.argv[3] || 10);
-const STAGES = (process.env.STAGES || '1,6,2,3,7,4,5').split(',').filter(Boolean), EI = +(process.env.EI || 4), ES = process.env.ES || 77, X = process.env.X || '';
+const STAGES = process.env.STAGES === '-' ? [] : (process.env.STAGES || '1,6,2,3,7,4,5').split(',').filter(Boolean), EI = +(process.env.EI || 4), ES = process.env.ES || 77, X = process.env.X || '';
 fs.mkdirSync(OUT, { recursive: true });
 // 戦いの中の向き合い（stalk）まで進めて数コマ描いてから撮る。god：受けた量を 0 に戻す
 const until = (p, fn, arg, max) => p.evaluate(([fn, arg, max]) => { const L = window.__slice, f = new Function('L', 'S', 'arg', 'return ' + fn);
@@ -18,17 +18,17 @@ const settle = (p) => p.evaluate(() => { const L = window.__slice; for (let i = 
     await Q.shot(p, OUT, 's' + s); log.stages.push({ s, at }); log.errs.push(...r.errs.map((e) => 's' + s + ' ' + e)); await b.close().catch(() => {}); b = await Q.launch();
     console.log('stage', s, JSON.stringify(at));
   }
-  { const r = await Q.openQA(b, `stage=1&dev=1&tsuji=1&tworld=1&es=${ES}&autostart&seed=7&q=high&endpick=nv&enddrop=0&endpickms=50${X}`, { init: Q.seed(Q.PROG(), Q.META()) }), p = r.p; await Q.wait(p, 2500);
-    if (await p.evaluate(() => { const d = document.getElementById('devp'); return !!d && getComputedStyle(d).display !== 'none'; })) { await Q.tapSel(r, '#devp button', '閉じる'); await Q.wait(p, 600); }
+  // 今の飆の世界（AR6 の部品の並び）：tworld=1 の道を走り、区間が変わるたびに、その区間の真ん中で 1 枚（区間 2〜11、並びは TSEQ、既定 2,3,4,5,1,2,3,4,5,2）。
+  //   辻の札の流れ（実時間の待ち）を挟むと速回しで本編のクリアへ抜けるので、ここは世界の見た目だけを撮る（区間ごとの光と空 docs/160 §10 も入る）
+  { const SEQ = process.env.TSEQ || '2,3,4,5,1,2,3,4,5,2';
+    const r = await Q.openQA(b, `stage=1&tworld=1&tseq=${SEQ}&autostart&seed=7&q=high&noteach${X}`, { init: Q.seed(Q.PROG(), Q.META()) }), p = r.p; await Q.wait(p, 2500);
     for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !!(window.RIDE.combat.sim && window.RIDE.combat.sim()))) break; await Q.wait(p, 500); }
     await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
-    for (let k = 0; k < NT; k++) {
-      // 辻 k の 2 つ目の組（組の頭の継ぎ目を避ける）の向き合い。辻の画が出ている間は自動で選ばれるのを待つ
-      let at = null;
-      for (let tries = 0; tries < 200 && !at; tries++) { at = await until(p, 'S && L.R.end.run && L.R.end.run.tsuji === arg && (window.__e0 = window.__e0k === arg ? window.__e0 : (window.__e0k = arg, S.ei), S.mode === "fight" && S.ei >= window.__e0 + 2)', k, 60 * 20); if (!at) await Q.wait(p, 120); }
-      await settle(p); await Q.shot(p, OUT, 't' + (k + 1)); const part = await p.evaluate(() => { const T = window.RIDE.tsuji, z = window.RIDE.roll && window.RIDE.roll.z; return T && T.partAtZ ? T.partAtZ(z) : null; });
-      log.tsuji.push({ k: k + 1, at, part }); console.log('tsuji', k + 1, JSON.stringify(at), JSON.stringify(part));
+    for (let k = 1; k <= NT; k++) {
+      const at = await until(p, '(() => { const T = window.RIDE.tsuji, z = window.RIDE.roll.z, q = T.partAtZ(z), f = (T.z0 - z) / T.period - q.n; return q.n === arg + 1 && f > 0.45; })()', k, 60 * 600);
+      await settle(p); await Q.shot(p, OUT, 't' + k); const part = await p.evaluate(() => { const T = window.RIDE.tsuji; return T.partAtZ(window.RIDE.roll.z); });
+      log.tsuji.push({ k, at, part }); console.log('tsuji', k, JSON.stringify(at), JSON.stringify(part));
     }
-    log.errs.push(...r.errs.map((e) => 'tsuji ' + e)); }
+    log.errs.push(...r.errs.map((e) => 'tworld ' + e)); }
   fs.writeFileSync(path.join(OUT, 'look.json'), JSON.stringify(log, null, 1)); console.log('errs', log.errs.length); await b.close(); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
