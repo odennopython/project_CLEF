@@ -15,7 +15,7 @@
   "clips": [
     { "name": "p01_parry_s1", "stage": 1, "seed": 7, "from": { "ev": "parry", "nth": 1, "pre": 0.4 }, "dur": 1.0, "query": "capcam=near" },
     { "name": "p01b_finish_s1", "stage": 1, "seed": 7, "from": { "ev": "finish", "nth": 1, "pre": 1.6 }, "dur": 3.0, "query": "capcam=near" },
-    { "name": "p02_run_s6", "stage": 6, "seed": 7, "from": { "t": 6.0 }, "dur": 1.0, "query": "capcam=low" }
+    { "name": "p02_run_s6", "stage": 6, "seed": 7, "from": { "t": 5.4 }, "dur": 1.0, "query": "capcam=low" }
   ],
   "videos": [
     { "name": "preview_first5", "parts": ["p01_parry_s1", "p01b_finish_s1", "p02_run_s6"] }

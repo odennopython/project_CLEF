@@ -307,12 +307,14 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ?capcam=near|low（RV、docs/182 §5）：ストアの素材を撮る時だけのカメラ。遊びのカメラが動いた後に撮影用の置き所を計り、**描く間だけ**そこへ置き換える（描いた後は戻す）。
   //   遊び（present.js の見える範囲・相手の出など）は遊びのカメラのまま動く＝旗の有無で遊びの流れは変わらない。near：向きは保ったまま、主人公が画の高さの約 1/3 になるまで寄せる。
   //   low：主人公の後ろの低い所（その場の地面から 0.55m）から主人公の先を見る。旗が無い時は何もしない
-  if (Q.has('capcam')) { const CM = Q.get('capcam') || 'near', V3 = THREE.Vector3, hc = new V3(), ec = new V3(), mid = new V3(), dir = new V3(), ft = new V3(), CP = { ok: false, p: new V3(), q: new THREE.Quaternion() }, SV = { p: new V3(), q: new THREE.Quaternion() }, dc = new THREE.PerspectiveCamera(), camU = cam.update;
+  if (Q.has('capcam')) { const CM = Q.get('capcam') || 'near', V3 = THREE.Vector3, hc = new V3(), ec = new V3(), mid = new V3(), dir = new V3(), ft = new V3(), CP = { ok: false, p: new V3(), q: new THREE.Quaternion() }, SV = { p: new V3(), q: new THREE.Quaternion() }, dc = new THREE.PerspectiveCamera(), LP = { ok: false, p: new V3(), t: new V3(), p0: new V3(), t0: new V3() }, camU = cam.update;
     cam.update = (...a) => { const r = camU(...a); CP.ok = false; try { if (!hero || !hero.chest) return r; hero.chest(hc); const en = enemy && enemy.root && enemy.root.visible !== false && enemy.chest ? enemy.chest(ec) : null, near = en && en.distanceTo(hc) < 7;
       mid.copy(hc); if (near) mid.lerp(ec, 0.5); dir.copy(camera.position).sub(mid); const d0 = dir.length() || 1; dir.divideScalar(d0); const tH = Math.tan(camera.fov * Math.PI / 360);
       if (CM === 'low') { const hz = Math.hypot(dir.x, dir.z) || 1; dir.set(dir.x / hz, 0, dir.z / hz); const dl = near ? 3.4 + ec.distanceTo(hc) * 0.6 : 2.8, cx = mid.x + dir.x * dl, cz = mid.z + dir.z * dl;
         (hero.root || hero).getWorldPosition(ft); const T = R.terrain, gy = ft.y + (T && T.on && T.h ? T.h(cz) - T.h(ft.z) : 0);   // その場の地面（下りの坂では後ろが高い）
-        dc.position.set(cx, gy + 0.55, cz); dc.lookAt(mid.x - dir.x * 3, Math.max(gy + 0.55, hc.y) - 0.1, mid.z - dir.z * 3); }
+        LP.t.set(mid.x - dir.x * 3, Math.max(gy + 0.55, hc.y) - 0.1, mid.z - dir.z * 3); LP.p.set(cx, gy + 0.55, cz);
+        if (!LP.ok || LP.p0.distanceTo(LP.p) > 6) { LP.p0.copy(LP.p); LP.t0.copy(LP.t); LP.ok = true; } else { LP.p0.lerp(LP.p, 0.12); LP.t0.lerp(LP.t, 0.12); }   // 遊びのカメラの急な回りに付いて行かない（約 0.15 秒の遅れ）。大きく跳んだ時だけ置き直す
+        dc.position.copy(LP.p0); dc.lookAt(LP.t0); }
       else { const want = (1.64 / (0.34 * 2 * tH)) + (near ? ec.distanceTo(hc) * 0.5 : 0); if (want >= d0) return r; dc.position.copy(mid).addScaledVector(dir, want); dc.lookAt(mid); }
       CP.p.copy(dc.position); CP.q.copy(dc.quaternion); CP.ok = true; } catch (e) { CP.ok = false; } return r; };
     //   置き換えは描く直前から、次の tick の始めまで（頭上のバー hpbar.js・写し rewind.js は描いた後に同じカメラで投影する＝画と合う）。次の tick の始めで遊びのカメラへ戻す
