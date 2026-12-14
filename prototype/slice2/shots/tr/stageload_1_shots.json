@@ -1,0 +1,431 @@
+{
+ "stage": "1",
+ "shell": false,
+ "vw": 195,
+ "vh": 422,
+ "lat": 100,
+ "downMBs": 1.1,
+ "runs": [
+  {
+   "stage": "1",
+   "shell": false,
+   "run": "second",
+   "homeS": 9.1,
+   "homeMB": 0.3,
+   "homeNet": {
+    "by": [
+     [
+      "assets/vrm/hull",
+      0.31
+     ],
+     [
+      "assets/vrm/tex",
+      0.01
+     ],
+     [
+      "sw.js",
+      0
+     ]
+    ],
+    "top": [
+     [
+      "B.bin",
+      0.31
+     ],
+     [
+      "tex.json",
+      0
+     ],
+     [
+      "tex.json",
+      0
+     ],
+     [
+      "tex.json",
+      0
+     ],
+     [
+      "sw.js",
+      0
+     ]
+    ]
+   },
+   "beforePressMB": 2.1,
+   "picked": true,
+   "react": null,
+   "card": 9.27,
+   "cardPress": 9.73,
+   "play": 18.85,
+   "playAfterCard": 9.12,
+   "timeout": 0,
+   "net": {
+    "MB": 2.4,
+    "reqs": 12,
+    "top": [
+     [
+      "assets/audio/bgm/home.m4a",
+      0.69
+     ],
+     [
+      "assets/vrm/hull/A.bin",
+      0.44
+     ],
+     [
+      "assets/vrm/hull/B.bin",
+      0.31
+     ],
+     [
+      "assets/audio/amb/s2_hayashi.mp3",
+      0.31
+     ],
+     [
+      "assets/audio/amb/wind_soft.mp3",
+      0.23
+     ],
+     [
+      "assets/audio/amb/s1_cicada.mp3",
+      0.23
+     ],
+     [
+      "assets/audio/amb/town.mp3",
+      0.23
+     ]
+    ]
+   },
+   "brk": {
+    "newDoc": true,
+    "navStart": 0.11,
+    "fetchN": 250,
+    "lastFetch": 19.6,
+    "domInteractive": 0.25,
+    "sliceAt": 0.43,
+    "readyAt": 3.48,
+    "worldMs": 1177,
+    "vrmMs": 1232,
+    "charsMs": 2951,
+    "texMs": 880,
+    "enemyDeferMs": 14767,
+    "enemyWait": true,
+    "enemyInfo": [
+     [
+      "enemy_teisoku",
+      14342
+     ]
+    ],
+    "precompile": null,
+    "gl": {
+     "texS": 0.02,
+     "texN": 709,
+     "shaderS": 1.81,
+     "linkN": 53
+    },
+    "audio": {
+     "n": 74,
+     "done": 74,
+     "decodeS": 9.53,
+     "loadMs1": 791,
+     "loadMs": 5442
+    },
+    "big": [
+     [
+      "assets/audio/bgm/s1.m4a",
+      18.85,
+      19.6,
+      0.75
+     ],
+     [
+      "assets/vrm/hull/A.bin",
+      12.28,
+      12.74,
+      0.44
+     ],
+     [
+      "assets/audio/amb/s2_hayashi.mp3",
+      10.76,
+      12.24,
+      0.31
+     ],
+     [
+      "assets/audio/amb/town.mp3",
+      10.76,
+      11.96,
+      0.23
+     ],
+     [
+      "assets/audio/amb/s1_cicada.mp3",
+      10.75,
+      11.75,
+      0.23
+     ],
+     [
+      "assets/audio/amb/wind_soft.mp3",
+      10.75,
+      11.55,
+      0.23
+     ],
+     [
+      "assets/audio/bgm/home.m4a",
+      10.64,
+      11.34,
+      0.69
+     ],
+     [
+      "assets/vrm/AvatarSample_C.vrm",
+      9.37,
+      9.62,
+      2.28
+     ],
+     [
+      "assets/vrm/tex/B/11.ktx2",
+      2.66,
+      2.67,
+      0.42
+     ],
+     [
+      "assets/vrm/hull/B.bin",
+      1.99,
+      2.35,
+      0.31
+     ]
+    ]
+   },
+   "tl": [
+    [
+     0.2,
+     null,
+     0,
+     "!|!|-|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.2,
+     0,
+     1,
+     "boot|!|on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.23,
+     0,
+     3,
+     "boot||on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.43,
+     0,
+     11,
+     "boot||on|!||||",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     3.49,
+     0,
+     142,
+     "title|card|on|!|ready|||",
+     22,
+     0,
+     3,
+     0,
+     5,
+     0,
+     6
+    ],
+    [
+     9.27,
+     -0.11,
+     142,
+     "title|card|on|!|ready||cardIn|",
+     1705,
+     10,
+     42,
+     0,
+     8,
+     0,
+     79
+    ],
+    [
+     9.62,
+     0.04,
+     146,
+     "title|card|done|!|ready||cardIn|",
+     1705,
+     10,
+     42,
+     0,
+     8,
+     1,
+     306
+    ],
+    [
+     9.74,
+     0.09,
+     147,
+     "title||done|!|ready|||",
+     1705,
+     10,
+     42,
+     0,
+     8,
+     1,
+     381
+    ],
+    [
+     18.26,
+     3.39,
+     213,
+     "intro||done|intro|ready|foe||",
+     1719,
+     11,
+     43,
+     74,
+     11,
+     8,
+     5623
+    ],
+    [
+     21.61,
+     4.34,
+     231,
+     "duel||done|stalk|ready|foe||",
+     1774,
+     19,
+     46,
+     74,
+     14,
+     9,
+     7686
+    ],
+    [
+     22.95,
+     4.74,
+     240,
+     "duel||done|attack|ready|foe||",
+     1774,
+     19,
+     46,
+     74,
+     14,
+     11,
+     8578
+    ]
+   ],
+   "frames": {
+    "n": 67,
+    "medMs": 150,
+    "over100": 66,
+    "overMed100": 1,
+    "maxMs": 466.7,
+    "worst": [
+     {
+      "t": 7.36,
+      "ms": 466.7,
+      "texMs": 0,
+      "shaderMs": 1.2,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 6.64,
+      "ms": 216.7,
+      "texMs": 0,
+      "shaderMs": 29.1,
+      "audioDone": 0,
+      "links": 4,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 2.76,
+      "ms": 200,
+      "texMs": 0,
+      "shaderMs": 1,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 4.47,
+      "ms": 199.9,
+      "texMs": 0.1,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 4.27,
+      "ms": 183.4,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 1.27,
+      "ms": 183.3,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "intro",
+      "mode": "intro"
+     },
+     {
+      "t": 3.44,
+      "ms": 183.2,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "stalk"
+     },
+     {
+      "t": 1.09,
+      "ms": 166.7,
+      "texMs": 0.1,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "intro",
+      "mode": "intro"
+     }
+    ]
+   },
+   "errs": [],
+   "sheet": "shots/tr/stageload_1_shots_second.jpg",
+   "shotN": 795
+  }
+ ]
+}

@@ -1,0 +1,536 @@
+{
+ "stage": "1",
+ "shell": false,
+ "vw": 195,
+ "vh": 422,
+ "lat": 100,
+ "downMBs": 1.1,
+ "runs": [
+  {
+   "stage": "1",
+   "shell": false,
+   "run": "first",
+   "homeS": 30.4,
+   "homeMB": 23.9,
+   "homeNet": {
+    "by": [
+     [
+      "../slice/assets",
+      10.29
+     ],
+     [
+      "assets/vrm/AvatarSample_B.vrm",
+      2.7
+     ],
+     [
+      "assets/vrm/AvatarSample_A.vrm",
+      2.29
+     ],
+     [
+      "vendor/three@0.187.0/build",
+      2.03
+     ],
+     [
+      "assets/vrm/tex",
+      1.26
+     ],
+     [
+      "vendor/three@0.187.0/examples",
+      0.82
+     ],
+     [
+      "assets/vrm/hull",
+      0.31
+     ],
+     [
+      "js/combat.js",
+      0.25
+     ],
+     [
+      "assets/fonts/kz-mincho.woff2",
+      0.17
+     ],
+     [
+      "js/main.js",
+      0.17
+     ],
+     [
+      "js/rival_motion.js",
+      0.16
+     ],
+     [
+      "vendor/three-vrm@3.6.1/lib",
+      0.16
+     ]
+    ],
+    "top": [
+     [
+      "AvatarSample_B.vrm",
+      2.7
+     ],
+     [
+      "AvatarSample_A.vrm",
+      2.29
+     ],
+     [
+      "front2.ktx2",
+      2.19
+     ],
+     [
+      "front1.ktx2",
+      2.16
+     ],
+     [
+      "front0.ktx2",
+      2.03
+     ],
+     [
+      "three.core.js",
+      1.41
+     ],
+     [
+      "road.ktx2",
+      1.23
+     ],
+     [
+      "boards.ktx2",
+      1.06
+     ],
+     [
+      "lab_b.glb",
+      0.81
+     ],
+     [
+      "three.module.js",
+      0.63
+     ],
+     [
+      "basis_transcoder.wasm",
+      0.5
+     ],
+     [
+      "foliage.ktx2",
+      0.47
+     ]
+    ]
+   },
+   "beforePressMB": 31,
+   "picked": true,
+   "react": 0.14,
+   "card": 26.09,
+   "cardPress": 26.44,
+   "play": 34.64,
+   "playAfterCard": 8.2,
+   "timeout": 0,
+   "net": {
+    "MB": 29.1,
+    "reqs": 422,
+    "top": [
+     [
+      "/project_CLEF/prototype/slice/assets/tex/front2.ktx2",
+      2.19
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/front1.ktx2",
+      2.16
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/front0.ktx2",
+      2.03
+     ],
+     [
+      "vendor/three@0.187.0/build/three.core.js",
+      1.41
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/road.ktx2",
+      1.23
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/tex/boards.ktx2",
+      1.06
+     ],
+     [
+      "/project_CLEF/prototype/slice/assets/lab_b.glb",
+      0.81
+     ],
+     [
+      "assets/audio/bgm/home.m4a",
+      0.69
+     ]
+    ]
+   },
+   "brk": {
+    "newDoc": true,
+    "navStart": 0.13,
+    "fetchN": 247,
+    "lastFetch": 35.38,
+    "domInteractive": 2.58,
+    "sliceAt": 6.88,
+    "readyAt": 21.51,
+    "worldMs": 11751,
+    "vrmMs": 11792,
+    "charsMs": 14546,
+    "texMs": 11481,
+    "enemyDeferMs": 12508,
+    "enemyWait": true,
+    "enemyInfo": [
+     [
+      "enemy_teisoku",
+      12187
+     ]
+    ],
+    "precompile": null,
+    "gl": {
+     "texS": 0.02,
+     "texN": 720,
+     "shaderS": 1.52,
+     "linkN": 53
+    },
+    "audio": {
+     "n": 74,
+     "done": 74,
+     "decodeS": 9.02,
+     "loadMs1": 880,
+     "loadMs": 7568
+    },
+    "big": [
+     [
+      "assets/audio/bgm/s1.m4a",
+      34.64,
+      35.38,
+      0.75
+     ],
+     [
+      "assets/vrm/hull/A.bin",
+      28.68,
+      29.49,
+      0.44
+     ],
+     [
+      "assets/audio/amb/s2_hayashi.mp3",
+      27.63,
+      29.03,
+      0.31
+     ],
+     [
+      "assets/audio/amb/s1_cicada.mp3",
+      27.63,
+      28.75,
+      0.23
+     ],
+     [
+      "assets/audio/amb/town.mp3",
+      27.63,
+      28.54,
+      0.23
+     ],
+     [
+      "assets/audio/amb/wind_soft.mp3",
+      27.63,
+      28.33,
+      0.23
+     ],
+     [
+      "assets/audio/bgm/home.m4a",
+      27.43,
+      28.13,
+      0.69
+     ],
+     [
+      "assets/vrm/tex/B/11.ktx2",
+      19.7,
+      20.39,
+      0.42
+     ],
+     [
+      "assets/vrm/hull/B.bin",
+      18.97,
+      19.44,
+      0.31
+     ],
+     [
+      "vendor/three@0.187.0/examples/jsm/libs/basis/basis",
+      10.2,
+      17.6,
+      0.5
+     ]
+    ]
+   },
+   "tl": [
+    [
+     0.6,
+     null,
+     0,
+     "!|!|-|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0.96,
+     null,
+     1,
+     "!|!|on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1.28,
+     0,
+     21,
+     "boot|!|on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1.66,
+     0,
+     44,
+     "boot||on|!|!|!||!",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     6.88,
+     0,
+     354,
+     "boot||on|!||||",
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     21.52,
+     0,
+     1193,
+     "title|card|on|!|ready|||",
+     14,
+     0,
+     3,
+     0,
+     4,
+     0,
+     6
+    ],
+    [
+     26.09,
+     -0.08,
+     1193,
+     "title|card|on|!|ready||cardIn|",
+     1377,
+     7,
+     42,
+     0,
+     9,
+     0,
+     79
+    ],
+    [
+     26.45,
+     0.07,
+     1197,
+     "title||done|!|ready|||",
+     1377,
+     7,
+     42,
+     0,
+     9,
+     2,
+     305
+    ],
+    [
+     26.55,
+     0.12,
+     1197,
+     "title||done|!|ready||cardIn|",
+     1377,
+     7,
+     42,
+     0,
+     9,
+     2,
+     380
+    ],
+    [
+     26.91,
+     0.27,
+     1200,
+     "title||done|!|ready|||",
+     1377,
+     7,
+     42,
+     6,
+     9,
+     2,
+     604
+    ],
+    [
+     34.03,
+     3.57,
+     1267,
+     "intro||done|intro|ready|foe||",
+     1387,
+     8,
+     43,
+     74,
+     11,
+     14,
+     5872
+    ],
+    [
+     37.02,
+     4.52,
+     1285,
+     "duel||done|stalk|ready|foe||",
+     1466,
+     13,
+     46,
+     74,
+     14,
+     15,
+     7938
+    ],
+    [
+     38.02,
+     4.92,
+     1293,
+     "duel||done|attack|ready|foe||",
+     1466,
+     13,
+     46,
+     74,
+     14,
+     16,
+     8832
+    ],
+    [
+     44.58,
+     7.12,
+     1337,
+     "duel||done|open|ready|foe||",
+     1519,
+     15,
+     53,
+     74,
+     18,
+     20,
+     13997
+    ]
+   ],
+   "frames": {
+    "n": 71,
+    "medMs": 133.4,
+    "over100": 70,
+    "overMed100": 1,
+    "maxMs": 416.7,
+    "worst": [
+     {
+      "t": 6.55,
+      "ms": 416.7,
+      "texMs": 0,
+      "shaderMs": 7.4,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 5.9,
+      "ms": 233.3,
+      "texMs": 0,
+      "shaderMs": 37,
+      "audioDone": 0,
+      "links": 4,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 7.32,
+      "ms": 200,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 9.93,
+      "ms": 183.4,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "open"
+     },
+     {
+      "t": 7.5,
+      "ms": 183.3,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 9.58,
+      "ms": 166.7,
+      "texMs": 0.2,
+      "shaderMs": 3.8,
+      "audioDone": 0,
+      "links": 1,
+      "phase": "duel",
+      "mode": "attack"
+     },
+     {
+      "t": 1.17,
+      "ms": 166.6,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "intro",
+      "mode": "intro"
+     },
+     {
+      "t": 3.69,
+      "ms": 166.6,
+      "texMs": 0,
+      "shaderMs": 0,
+      "audioDone": 0,
+      "links": 0,
+      "phase": "duel",
+      "mode": "attack"
+     }
+    ]
+   },
+   "errs": []
+  }
+ ]
+}
