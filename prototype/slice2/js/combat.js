@@ -127,7 +127,7 @@ const GAP = { on: 12, off: 7, v0: 7.5, v1: 12, soft: 18, hard: 25 };
 // 同時に 2 人（docs/161 §10、統括 2026-12-14、?pair=1・既定は切り）：雑魚の組で番の差（弾いた崩れ）が開いた瞬間、画で読める待ち手の 1 人が予兆を始める。番は斬れるまま。
 //   予兆の長さ lead（下限 min を守る）、番の打ち（差の頭）と待ち手の打ちの間も lead 以上＝打ちの時刻どうしは下限より離れる。手前の持ち場（fore）・後ろ・弓は始めない（CM の勧め）。
 //   p：差ごとに重ねる割合。glint：待ち手の刃の光（打ちの glint 秒前、全ての世界で同じ色＝ED）
-const PAIR = { on: !!(Q && Q.get && Q.get('pair') === '1'), p: Q && Q.get && Q.get('pairp') ? +Q.get('pairp') : 0.3, lead: [0.45, 0.75], min: 0.35, glint: 0.55, win: 0.4, inK: 0.7, stg: (Q && Q.get && Q.get('pairst') ? Q.get('pairst') : '4,5').split(',').map(Number) };   // stg：重ねるステージ（終だけ。S1 では入口の novice が 26→14% に落ちた。docs/161 §13。?pairst=1,4,5 で替える）
+const PAIR = { on: !!(Q && Q.get && Q.get('pair') === '1'), p: Q && Q.get && Q.get('pairp') ? +Q.get('pairp') : 0, lead: [0.45, 0.75], min: 0.35, glint: 0.55, win: 0.4, inK: 0.7, per: 1, dmg: Q && Q.get && Q.get('pairdmg') ? +Q.get('pairdmg') : 0.75, leadSet: [0.6, 0.75], stg: (Q && Q.get && Q.get('pairst') ? Q.get('pairst') : '4,5').split(',').map(Number) };   // stg：重ねるステージ（終だけ。S1 では入口の novice が 26→14% に落ちた。docs/161 §13。?pairst=1,4,5 で替える）
 const GAPON = !(Q && Q.get && Q.get('gap') === '0'), KUH = !(Q && Q.get && Q.get('kuh') === '0');   /* ?kuh=0：形の頭の短い句（docs/161 §9）を外す */
 const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
   path: { front: { z0: 18, v0: -8, z1: 9, v1: -6, T1: 0.85, T2: 0.65, x0: 1.6, x1: 0.3, xT: 0.65, yaw0: Math.PI, turnT: 0, lead: 0.5 },
@@ -1215,6 +1215,7 @@ function makeSim(o) {
       let ok = true; for (const o of S.G.mem) if (o !== w && o.alive && o !== S.G.mem[S.G.cur] && Math.hypot(o.x - q[0], o.z - q[1]) < MOBR.apart) ok = false;
       const fit = fitOK(w, q[0], q[1], true); if (wPart(q[0], q[1]) && ok && fit) return q; if (!best && (fit || !FIT)) best = q; } return best || fitFar(w, c); };
   function station(w, force, cc) {
+    if (force !== 'back' && (FT[S.ei] || {}).pairSet && PAIR.on) force = 'far';   /* 重ねの組：待ち手は far（読める所）に置く */
     const G = S.G, c = cc || camP(), gt = S.gt;
     const others = G.mem.filter((o) => o !== w && o.alive && o !== G.mem[G.cur]), steady = others.some((o) => o.ph === 'edge' && !o.tw && o.nextSt > gt + 1.2 && wPart(o.x, o.z));
     w.ph = force || (readPh() ? 'far' : w.ph === 'edge' || w.ph === 'far' ? (steady && rw() < 0.6 ? 'back' : 'fore') : 'edge');
@@ -1231,13 +1232,14 @@ function makeSim(o) {
     if (a) { if (!a.w.alive || S.done || S.fightOver) { a.w.pair = false; S.act2 = null; return; }
       if (!a.glinted && gt >= a.T - PAIR.glint) { a.glinted = true; a.glAt = gt; emit('pairGlint', { ei: a.w.ei, lead: a.T - gt }); }
       if (gt >= a.T) { const res = pairJudge(a); if (res) pairImpact(a, res); } return; }
-    if (!PAIR.on || !PAIR.stg.includes((FT[S.ei] || {}).stg) || S.mode !== 'staggered' || gt - S.modeStart > PAIR.win || S.pairGap === S.modeStart || S.fightOver) return;   /* 崩れている間の頭 win 秒のどこかで（崩れた瞬間だけでは、読める待ち手がめったに居なかった。CM の測り docs/155 §23） */
-    if (S.pairRoll !== S.modeStart) { S.pairRoll = S.modeStart; S.pairOk = rw() < PAIR.p; } if (!S.pairOk) { S.pairGap = S.modeStart; return; }   /* 重ねるかは崩れ 1 回に 1 度だけ引く */
+    const pset = !!(FT[S.ei] || {}).pairSet && (G.pairN || 0) < PAIR.per;   /* 重ねの組でも 1 組に per 回まで（設計：1 組に 1 回） */
+    if (!PAIR.on || !(pset || (PAIR.p > 0 && PAIR.stg.includes((FT[S.ei] || {}).stg))) || S.mode !== 'staggered' || gt - S.modeStart > PAIR.win || S.pairGap === S.modeStart || S.fightOver) return;   /* 崩れている間の頭 win 秒のどこかで（崩れた瞬間だけでは、読める待ち手がめったに居なかった。CM の測り docs/155 §23） */
+    if (S.pairRoll !== S.modeStart) { S.pairRoll = S.modeStart; S.pairOk = pset || rw() < PAIR.p; } if (!S.pairOk) { S.pairGap = S.modeStart; return; }   /* 重ねるかは崩れ 1 回に 1 度だけ引く */
     const pin = (w) => (S.viewIn ? S.viewIn(w.x, w.z, PAIR.inK) : wRead(w.x, w.z));   /* 胸が画の横の 0.7 倍の内（縁で切れない）。描画の無い模擬は前の読める判定 */
     const cur = G.mem[G.cur], ws = G.mem.filter((w) => w !== cur && w.alive && !w.back && !w.tw && w.ph !== 'fore' && w.ph !== 'edge' && !w.E.yumi && pin(w)); if (!ws.length) return;   /* 縁の持ち場・手前・移り中・弓からは始めない */
-    S.pairGap = S.modeStart;
+    S.pairGap = S.modeStart; G.pairN = (G.pairN || 0) + 1;
     const w = ws[Math.floor(rw() * ws.length)], ph = (w.E.near || []).find((x) => x && MOVES[x[0]] && !MOVES[x[0]].fixed && !MOVES[x[0]].rush && !MOVES[x[0]].leap && !MOVES[x[0]].arrow), nm = ph ? ph[0] : 'kesa', mv = MOVES[nm];
-    const L = Math.max(PAIR.min, lerp(PAIR.lead[0], PAIR.lead[1], rw())), k = Math.max(0.05, (L - mv.S) / ((mv.O + mv.W) || 1)), dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(d, Math.max(1.6, mv.reach - 0.4));
+    const ld = pset ? PAIR.leadSet : PAIR.lead, L = Math.max(PAIR.min, lerp(ld[0], ld[1], rw())),   /* 重ねの組（初出）は読める長さで見せる */ k = Math.max(0.05, (L - mv.S) / ((mv.O + mv.W) || 1)), dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(d, Math.max(1.6, mv.reach - 0.4));
     tween(w, P.x + dx / d * rr, P.z + dz / d * rr, Math.max(0.1, L - mv.S), easeOut); w.pair = true;
     S.act2 = { name: nm, move: mv, t0: gt, O: mv.O * k, W: mv.W * k, S: mv.S, F: mv.F, R: mv.R, T: gt + L, T0: gt + L, w, id: (S.actN = (S.actN || 0) + 1), pair: true, resolved: false, form: mv.form || (mv.shape === 'arc' ? 'slash' : 'thrust') };
     G.stat.pairs = (G.stat.pairs || 0) + 1; emit('pairTell', { ei: w.ei, name: nm, dur: L }); }
@@ -1249,7 +1251,7 @@ function makeSim(o) {
     if (S.gt < a.T + C.late + 0.06) return null; return 'hit'; }
   function pairImpact(a, res) {
     a.resolved = true; a.res = res; const w = a.w, mv = a.move, E2 = w.E;
-    if (res === 'hit') { P.P = clamp(P.P + (22 + 13 * mv.w) * C.dmg * E2.dmg * loD() / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0; S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true }; S.fs.hits++; nagiEnd('hit'); emit('hit', { name: a.name, why: 'pair', pair: true }); if (P.P >= 100) defeat(); }
+    if (res === 'hit') { P.P = clamp(P.P + (22 + 13 * mv.w) * C.dmg * E2.dmg * PAIR.dmg * loD() / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0; S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true }; S.fs.hits++; nagiEnd('hit'); emit('hit', { name: a.name, why: 'pair', pair: true });   /* PAIR.dmg：待ち手の打ちの傷を 1 段下げる（統括 2026-12-14） */ if (P.P >= 100) defeat(); }
     else if (res === 'block') { P.P = clamp(P.P + 7 * mv.w * C.dmg * E2.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; emit('pairBlock', {}); if (P.P >= 100) defeat(); }
     else if (res === 'parry' || res === 'perfect') { w.B = clamp((w.B || 0) + (res === 'perfect' ? BRK.perfect : BRK.parry) * mv.w, 0, 90); emit('pairParry', { perfect: res === 'perfect', ei: w.ei }); }
     else emit('pairMiss', { res });
@@ -1546,6 +1548,7 @@ MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mo
 //   1.2 でも S2 が 1.30〜1.36 倍。1.0 で 0.43〜1.25 倍に入った。人数ごとに足される一定の間（崩れ 2.3 秒・とどめ・前へ出る 0.9 秒・交代 1.2 秒）が長さと負けを足すため。長さは 1.0 でも 2 人 1.2〜1.6 倍・3 人 1.6〜2.0 倍（docs/78 §58）
 MOB.dflt = 'rand';   // 既定は入（docs/01 2026-12-07 の 6、docs/78 §58）：ランダム 1〜3。?mob=0 で切（旧の順番）、?mob=1|2|3 で人数を固定
 const mobMode = () => { const v = Q && Q.get('mob'); return v === null || v === undefined || v === '' ? MOB.dflt : v; };
+const pairSetOf = (n, si) => !!(PAIR.on && KT && KT.PLACE && KT.PLACE[n] && KT.PLACE[n][si] && KT.PLACE[n][si].pair);   // 重ねの組（docs/161 §13.9、統括 2026-12-14）：その組では必ず重ねる。他の組は重ねない（?pairp で測る時だけばらまく）
 function composeSets(def, seed, mode, si0) {   // si0：組の番号のずらし（置き換えた組だけを別に組む時。docs/140 §12）
   const sets = def.sets.map((st) => Object.assign({}, st, { foes: st.foes.slice() }));
   const lite = (st) => { if (st.lite && !SKOFF('katalen')) { st.foes.length = Math.min(st.foes.length, st.lite.max || st.foes.length); if (st.lite.ward) st.foes[0] = Object.assign({}, st.foes[0], { ov: Object.assign({}, st.foes[0].ov, { ward: st.lite.ward }) }); st.mob = st.foes.length > 1 ? 1 : 0; } };   // 体験の層 katalen（docs/121 C-14）：型の組を 1 人に・守りを軽く。乱数は前と同じだけ引いてから切る（後の組の人数の並びを変えない）
@@ -1555,11 +1558,13 @@ function composeSets(def, seed, mode, si0) {   // si0：組の番号のずらし
   sets.forEach((st, si) => { const u = r(), f0 = st.foes[0], mt = f0 && f0.mod && f0.mod.type;
     if ((mt && MOB.solo[mt]) || (f0 && f0.b === 'iai') || st.solo) return;   // st.solo：型の承（新しい得物を単体で見せる。docs/140 §6.1） if (f0 && f0.path && f0.path.zE !== undefined && f0.path.zE < 0) return;   // 追走（後ろに付く）も 1 人の型
     let k = mode === '1' || mode === '2' || mode === '3' ? +mode : u < MOB.p[0] ? 1 : u < MOB.p[1] ? 2 : 3;
+    const pk = pairSetOf(def.n, si + (si0 || 0));   /* 重ねの組は番と待ち手の 2 人（群れを 1 人減らす＝下限をその組の中で守る）。人数の乱数は前と同じだけ引いてから切る（後の組の顔ぶれを動かさない） */
     if (si + (si0 || 0) < MOB.fixed) k = 1; if (mt === 'duo') k = Math.max(2, k); if (st.min) k = Math.max(st.min, k);   // min：組で意味を持つセット（弓と斬り手。docs/78 §62）
     const src = st.foes.map((fo) => (fo.mod && fo.mod.type === 'duo' ? Object.assign({}, fo, { mod: null }) : fo)), out = src.slice(0, k), melee = src.filter((fo) => fo.b !== 'yumi');
     for (let j = out.length; j < k; j++) { const b = melee.length ? melee[melee.length - 1] : src[src.length - 1], used = out.map((x) => x.look), cand = (pool[b.b] || []).filter((l) => !used.includes(l)), look = cand.length ? cand[Math.floor(r() * cand.length)] : b.look;
       const kt = b.kata && b.kata.length > 1 ? [b.kata[j % b.kata.length], b.kata[(j + 1) % b.kata.length]] : b.kata;   // 囲みの 2 人目・3 人目は 1 人目と違う型の組（docs/140 §6.1。同じ型の色違いを並べない）
       out.push(Object.assign({}, b, { ov: Object.assign({}, b.ov), look, arrive: 'front', path: b.path || null, side: -(out[out.length - 1].side || 1), mob: 1, kata: kt })); }
+    if (pk) { if (out.length > 2) out.length = 2; else if (out.length < 2 && src.length) out.push(Object.assign({}, src[src.length - 1], { arrive: 'front', mob: 1, side: -(out[0].side || 1) })); }
     st.foes = out; st.mob = out.length > 1 ? 1 : 0; lite(st); });
   return sets;
 }
@@ -1575,7 +1580,7 @@ function stageFights(def, opt) {
       if (fo.sc) { const c = fo.sc; E.tempo *= c.tempo || 1; if (c.pause) E.pause = E.pause.map((v) => v * c.pause); E.dmg *= c.dmg || 1; E.away = Math.min(0.95, E.away + (c.away || 0)); E.hop += c.hop || 0; }   // 環：層ごとの倍率（stages.js の ringFoe）
       const last = fi === st.foes.length - 1; if (st.mob && mode !== '0' && st.foes.length > 1 && MOB.hp > 0) E.mobK = st.foes.length / MOB.hp * (st.hpK || 1);   /* hpK：組ごとの崩れやすさの倍（大きいほど早く崩れる。受け渡しの初出の組を短くする、docs/140 §13） */   // 囲みの体力（docs/01 2026-12-07 の 5）：セット全体で一対一の MOB.hp 倍
       out.push({ id: base.id, E, kind, key: kind + (i % 6), mood: fo.mood || kind, theme: 'dusk', title: E.name, set: si, setN: sets.length, foe: fi, foes: st.foes.length, firstOfSet: fi === 0, lastOfSet: last, boss: !!st.boss,
-        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, mod3: fo.mod3 || null, kuh: fo.kuh || null, q: qn, team: st.team || null, tfirst: !!st.first, kata: fo.kata || null, lane: fo.lane || null, remount: fo.remount || null, entry: fo.entry || null, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6。docs/121 C-2（最後の組をさらに詰める press は C-10 で外した） */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, restLook: fi === 0 && i > 0 ? (st.restLook || null) : null, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
+        arrive: i === 0 ? null : (fo.arrive || 'front'), path: fo.path || null, perch: base.yumi ? (def.perch || null) : null, side: fo.side || 0, mod: fo.mod || null, mod2: fo.mod2 || null, mod3: fo.mod3 || null, kuh: fo.kuh || null, q: qn, team: st.team || null, pairSet: pairSetOf(def.n, si), tfirst: !!st.first, kata: fo.kata || null, lane: fo.lane || null, remount: fo.remount || null, entry: fo.entry || null, mob: !!st.mob && mode !== '0', zako: !!def.ring && !st.boss, look: fo.look || null, stg: def.n || 0, press: def.ring || def.dojo || st.boss || (def.n || 0) < 3 ? 1 : (SKT && fi > 0 && st.mob && mode !== '0' ? 0.6 : 1),   /* 構えの間（ARRIVE.intro）の倍（ステージ 3 から。1・2 は novice の勝率が 1〜2 ポイント下がったので掛けない＝C-3）：囲みの 2 人目から（もう画に居て前へ出るだけ）0.6。docs/121 C-2（最後の組をさらに詰める press は C-10 で外した） */ rest: fi === 0 && i > 0 ? (st.rest || (st.boss ? def.bossRest || 0 : 0)) : 0, restLook: fi === 0 && i > 0 ? (st.restLook || null) : null, windAfter: last ? (st.boss ? W.boss : Math.min(W.boss, W.start + W.perSet * (si + 1))) : null,
         windLv: Math.min(W.boss, W.start + W.perSet * si), windDir: st.wind && st.wind.dir !== undefined ? st.wind.dir : (def.windDir ? def.windDir[si] || 0 : 0), windGust: st.wind && st.wind.gust !== undefined ? !!st.wind.gust : null }); }); });
   out.checkpoints = cps.length ? cps : [0]; return out;
 }
