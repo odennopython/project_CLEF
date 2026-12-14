@@ -78,8 +78,8 @@ vec3 nlPost(vec3 col, vec3 n, vec3 v, vec3 base, vec3 vp){
 }
 `;
 // docs/127 §8.31・§8.32：部位（NL_KIND）を定義でなく材質ごとの uniform（uNlKind）で分ける＝部位ごとに program を分けない（主人公 15→10 本）。
-//   計算は同じ（nlTint の分岐の中身は前の文のまま。#if を実行時の if に替えるだけ）。?nlkind=0 で前（部位ごとの定義）
-const NLK_U = !/[?&]nlkind=0\b/.test(typeof location !== 'undefined' ? location.search : '');
+//   計算は同じ（nlTint の分岐の中身は前の文のまま。#if を実行時の if に替えるだけ）。?nlkind=1 で入（既定は切＝部位ごとの定義）
+const NLK_U = /[?&]nlkind=1\b/.test(typeof location !== 'undefined' ? location.search : '');   // 既定は切（統括 2026-12-14：画素がビット単位で同じでない＝S4 の髪で 9 画素、S7 で遮りの判定を通してカメラが動く。効きは iPhone の link の時間で決める。docs/127 §8.32）
 const NL_GLSL_U = (() => { const i = NL_GLSL.indexOf('vec3 nlTint(vec3 c){'), j = NL_GLSL.indexOf('#endif\n}', i) + '#endif\n}'.length; if (i < 0 || j < i) return null;
   const t = NL_GLSL.slice(i, j).replace(/^#if NL_KIND == (\d)$/m, '  if (uNlKind == $1) {').replace(/^#elif NL_KIND == (\d)$/gm, '  } else if (uNlKind == $1) {').replace(/\n#else\n  return c;\n#endif\n}$/, '\n  }\n  return c;\n}');
   return /NL_KIND/.test(t) ? null : NL_GLSL.slice(0, i) + 'uniform int uNlKind;\n' + t + NL_GLSL.slice(j); })();
