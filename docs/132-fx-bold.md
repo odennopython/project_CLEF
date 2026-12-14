@@ -547,3 +547,8 @@ S1〜S7 の 40 コマ（S3 の 64 秒から 0.1 秒おき、各ステージ）�
 **門**：qa_regress 殻なし・殻ありとも 17/18。落ちる 1 件は F1_fight_face で、今の main（97ed0a94）でも同じ値で落ちる（1.05%、線 1%。CM の持ち分）。smoke errs 0（既定・a11y=0・S4・飆・殻あり・sword=yata の 12 秒）。ESM 構文 OK・swlist 済。描く回数・三角形は変わらない（火花は同じ粒の板、山形は 2D の canvas）。
 
 **弱い所**：弾かれた時の閃きは、前からある fx.flare の光の筋（放射の線）を残している。設定の釦を 44px にしたので、設定の画の縦が 1 行あたり 8px 伸びる（並びは目で見た範囲で崩れていない。全部の行を撮ってはいない）。ふりがな以外の小さい字（11px 未満）の総点検はしていない。
+
+## 34. CSS の注記から URL を外す（P3：アプリの包みの道具 copy-web.mjs が「外への URL：css/vis.css」で止まった）
+
+§30 で css/vis.css の注記に HIG・WCAG の URL を書いたため、app/scripts/copy-web.mjs（js・css・html に外へ読みに行く URL が無いかを確かめる）が 1 で終わった。注記は「HIG「Buttons」」「HIG「Typography」」「WCAG 2.2 の 1.4.3」の名だけにした。出典の URL は §30 にある（HIG Buttons・HIG Typography・WCAG 2.2 1.4.3・Machado ら 2009）。今後、js・css・html の注記に URL を書かない。
+確かめ：`node app/scripts/copy-web.mjs` → 終了の値 0、「揃っている。外へ読みに行く URL は無い」。smoke errs 0。swlist 済。
