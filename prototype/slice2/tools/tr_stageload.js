@@ -5,7 +5,7 @@
 //   初回：新しい文脈（sw なし）でホームを開き、HOLD 秒見てから、ステージ選択 → 選ぶ → はじめる。
 //   2 回目：同じ文脈で sw が資産を入れ終えるのを待ち（最長 10 分）、窓を閉じて開き直し、同じ手順。
 //   出す物：press から react（画が変わる）・play（自分で動かせる）までの秒、その間の取り（MB・要求の数・最後の取りの終わり）、起動の内訳（ゲームの文書の loadInfo・GL・音）、
-//           play から 10 秒の rAF の間（100ms 超の数・最大・その時に増えた GL の仕事）。shots/tr/stageload_<stage>_<印>.json。SHOTS=1 で shots/tr/stageload_<stage>_<印>_<run>.jpg
+//           SHOTFROM=card・SPAN=4：画の帯を札を押した時から 4 秒に。play から 10 秒の rAF の間（100ms 超の数・最大・その時に増えた GL の仕事）。shots/tr/stageload_<stage>_<印>.json。SHOTS=1 で shots/tr/stageload_<stage>_<印>_<run>.jpg
 //   機械は headless の Chromium＋swiftshader（描画も CPU）。iPhone の秒ではない。前と後を同じ条件で比べるための物。
 const http = require('http'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { serve } = require('./relserve');
@@ -88,9 +88,9 @@ async function oneRun(ctx, run) {
   const profRes = {}; let prof = null; const profOn = async () => { const c = await ctx.newCDPSession(page); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 1000 }); await c.send('Profiler.start'); return c; }; if (process.env.PROF === '1') { prof = await ctx.newCDPSession(page); await prof.send('Profiler.enable'); await prof.send('Profiler.setSamplingInterval', { interval: 1000 }); await prof.send('Profiler.start'); }   // PROF=1：押してから札が出るまで／PROF=2：札を押してから動けるまでの CPU の見本（関数ごとの自分の時間）
   const NB0 = NET.bytes, NR0 = NET.reqs, tPress = Date.now(); const logFrom = NET.log.length;
   say(run, 'picked', picked); const go = await click('.kz-map .go, .kz-sel .go'); say(run, 'go', go); if (!go) return { run, err: 'はじめるが無い', picked, errs };
-  let v = null, cardClicked = false; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) { if (prof) { const { profile: P } = await prof.send('Profiler.stop'); profRes.P = P; prof = null; } break; }
+  let v = null, cardClicked = false, tCard = 0; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) { if (prof) { const { profile: P } = await prof.send('Profiler.stop'); profRes.P = P; prof = null; } break; }
     if (v && v[3] && !cardClicked && prof) { const { profile: P } = await prof.send('Profiler.stop'); profRes.P = P; prof = null; }
-    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); cardClicked = await click('.kz-card.in'); say(run, 'card', cardClicked); if (process.env.PROF === '2') prof = await profOn(); }   /* PROF=2：札を押してから動けるまでの CPU の見本 */ /* 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） */
+    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); tCard = Date.now(); cardClicked = await click('.kz-card.in'); say(run, 'card', cardClicked); if (process.env.PROF === '2') prof = await profOn(); }   /* PROF=2：札を押してから動けるまでの CPU の見本 */ /* 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） */
     if (process.env.V === '2' && (Date.now() - tPress) % 5000 < 120) say(run, 'wait', await ev(() => { const R = window.RIDE; return { u: location.search.slice(0, 60), kind: R && R.home && R.home.kind && R.home.kind(), ph: R && R.state && R.state.phase, layers: [...document.querySelectorAll('[data-kind]')].map((e) => e.dataset.kind + ':' + e.className.slice(0, 40)), splash: (document.querySelector('#splash') || {}).className, card: sessionStorage.getItem('tr.card'), go: !!document.querySelector('.kz-card.in .go'), btns: [...document.querySelectorAll('.kz-card button')].map((b) => b.className).join(' '), want: sessionStorage.getItem('tr.want'), press: sessionStorage.getItem('tr.press'), trT: !!window.__trT, fe: window.frameElement ? window.frameElement.className : 'top' }; }).catch((e) => String(e.message).slice(0, 80)));
     if (Date.now() - tPress > +(process.env.TMAX || 600000)) { v = v || []; v.timeout = 1; break; } }
   say(run, 'play', v); const NB1 = NET.bytes, NR1 = NET.reqs, netLog = NET.log.slice(logFrom);
@@ -116,8 +116,8 @@ async function oneRun(ctx, run) {
     out.prof = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, ms]) => [k, Math.round(ms)]); }
   out.trlog = await ev(() => { try { return JSON.parse(sessionStorage.getItem('kz.trlog') || '[]')[0] || null; } catch (e) { return null; } }).catch(() => null);   // 実機の時間割（home.js が書く。?perfhud のまとめの画が読む）
   out.errs = errs.slice(0, 5);
-  if (SHOTS && shots.length) { const dir = fs.mkdtempSync(path.join(OUT, '_sl')); const pick = []; for (let k = 0; k <= 100; k++) { const want = tPress + k * 100; let best = null; for (const s of shots) if (s[0] <= want && (!best || s[0] > best[0])) best = s; if (best) { const f = path.join(dir, String(k).padStart(3, '0') + '.jpg'); fs.writeFileSync(f, Buffer.from(best[1], 'base64')); pick.push(f); } }
-    const sheet = path.join(OUT, `stageload_${ST}_${TAG}_${run}${SHELL ? '_shell' : ''}.jpg`);
+  if (SHOTS && shots.length) { const dir = fs.mkdtempSync(path.join(OUT, '_sl')); const pick = []; const A0 = process.env.SHOTFROM === 'card' && tCard ? tCard : tPress, NK = Math.round(+(process.env.SPAN || 10) * 10); for (let k = 0; k <= NK; k++) { const want = A0 + k * 100; let best = null; for (const s of shots) if (s[0] <= want && (!best || s[0] > best[0])) best = s; if (best) { const f = path.join(dir, String(k).padStart(3, '0') + '.jpg'); fs.writeFileSync(f, Buffer.from(best[1], 'base64')); pick.push(f); } }
+    const sheet = path.join(OUT, `stageload_${ST}_${TAG}_${run}${SHELL ? '_shell' : ''}${process.env.SHOTFROM === 'card' ? '_card' : ''}.jpg`);
     execFileSync('python3', [path.join(__dirname, 'sheet.py'), sheet + '.png', ...pick], { env: Object.assign({}, process.env, { COLS: '10', H: '180' }) });
     execFileSync('python3', ['-c', `from PIL import Image; Image.open('${sheet}.png').convert('RGB').save('${sheet}', quality=75)`]); fs.unlinkSync(sheet + '.png'); fs.rmSync(dir, { recursive: true }); out.sheet = path.relative(path.join(__dirname, '..'), sheet); out.shotN = shots.length; }
   return { out, page };
