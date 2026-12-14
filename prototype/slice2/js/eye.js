@@ -17,7 +17,7 @@ if (EYE_TEX) { EYE_TEX.colorSpace = THREE.SRGBColorSpace; EYE_TEX.anisotropy = 8
 
 // ── 光（白い昼）：日は真上寄り（眼の穴から）。雲の海の照り返しで陰は明るい青灰 ──
 export const EYE_LOOK = {
-  noon: { sunDir: [0.3, 0.86, -0.42], sun: [2.5, 2.45, 2.3], sky: [0.34, 0.42, 0.58], gnd: [0.36, 0.4, 0.47], warm: [0.1, 0.1, 0.12], fog: 0.0016,
+  noon: { sunDir: [0.3, 0.86, -0.42], sun: [2.2, 2.15, 2.0], sky: [0.3, 0.38, 0.55], gnd: [0.32, 0.36, 0.43], warm: [0.1, 0.1, 0.12], fog: 0.0016,
     top: '#2f73c8', mid: '#86b6ea', hor: '#e8f1f8', seaL: '#ffffff', seaS: '#b8c9df', wallL: '#ffffff', wallS: '#9db3d2', wallK: 0.15 },
 };
 
