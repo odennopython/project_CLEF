@@ -60,7 +60,7 @@ const CHECKS = {
     // 作り直し（QA 2026-12-14、統括の頼み、docs/154 §29）：
     //   (1) 1 コマごとに R.dojo.step() を回す（手で進める時は rAF が回らず、修練の場の決まり＝とどめの画を外す等が、測りの合間に気まぐれに掛かっていた。tools/defeat_strip.js と同じ）。
     //   (2) 倒れに入った所から 0.3〜4.8 秒の 45 コマ（0.1 秒ごと）を、毎回決まって見る。倒れ（falling、2.9 秒）も数える（docs/149 §15.1：オーナーの見た顔は倒れの間の決めの画）。
-    //       体ごと回る技の途中のコマは除き、除いた数も出す。(3) 3 回倒せない・測れたコマが 8 割に届かない時は FAIL ではなく「測れていない」（pass: null）
+    //       体ごと回る技の途中のコマは除き、除いた数も出す。(3) 3 回倒せない・135 コマを見切れない・測れたコマが 6 割に届かない時は FAIL ではなく「測れていない」（pass: null）
     const SLOTS = 45, SKIP = 3, WINS = 3, FACE = () => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; };
     for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
       const step6 = (draw) => p.evaluate(([draw, F]) => { const L = window.__slice, D = window.RIDE.dojo; for (let k = 0; k < 6; k++) { L.tick(1 / 60, draw && k === 5); if (D && D.step) D.step(); } return (0, eval)('(' + F + ')')(); }, [draw, FACE.toString()]);
@@ -69,10 +69,10 @@ const CHECKS = {
         if (slot < 0) { if (!armed && COMBAT.test(x.mode)) armed = true; if (armed && x.mode === 'falling') { wins++; slot = 0; armed = false; } else continue; }
         if (slot >= SKIP) { if (/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa)) c.skipped++; else { c.measured++; c[x.mode === 'falling' ? 'falling' : 'after']++; c.min = Math.min(c.min, x.face); if (x.face < 60) { bad.push(x.face + ':' + x.mode + ':' + (slot / 10).toFixed(1) + 's'); if (bad.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } }
         if (++slot >= SKIP + SLOTS) slot = -1; }
-      const want = WINS * SLOTS, ok = wins >= WINS && c.measured >= 0.8 * want; if (!ok) short.push(tech);
+      const want = WINS * SLOTS, ok = wins >= WINS && c.measured + c.skipped === want && c.measured >= 0.6 * want;   // 窓は毎回 135 コマ見切る。技の途中で除くコマ（bot の回り斬り等、1 割〜2 割）があるので、測れた数の線は 6 割 if (!ok) short.push(tech);
       v[tech] = Object.assign({ defeats: wins, slots: want }, c, { faceSeen: bad.slice(0, 8), nBad: bad.length }); if (bad.length) pass = false; await p.context().close(); }
     if (pass && short.length) pass = null;   // 顔の見えるコマは無いが、測りが足りない
-    return { pass, v, need: '崩し斬り・一閃で 3 回ずつ倒し、倒れに入って 0.3〜4.8 秒の 45 コマずつ（除いた技の途中を引いて 8 割以上を測る）で、顔がカメラを向く（< 60°）コマ 0。測りが足りなければ「測れていない」' }; },
+    return { pass, v, need: '崩し斬り・一閃で 3 回ずつ倒し、倒れに入って 0.3〜4.8 秒の 45 コマずつ（135 コマを見切り、除いた技の途中を引いて 6 割以上を測る）で、顔がカメラを向く（< 60°）コマ 0。測りが足りなければ「測れていない」' }; },
   // O2 オーナー：修練の場の「戻る」で、読み込み（ページの読み直し）が挟まる。測り：戻るを押してから一覧が出るまでに読まれた index.html の数。0 なら PASS
   O2_dojo_back: async (b) => { const { r, p, enterLoads } = await enterDojo(b, 'hajiki'); const l0 = await Q.loads(r);
     await Q.tapSel(r, '#kzDojo .dj-back', null); let kind = ''; const t0 = Date.now();
@@ -354,5 +354,6 @@ const CHECKS = {
     try { r = await f(b); } catch (e) { r = { pass: false, v: { error: String(e.message || e).split('\n')[0].slice(0, 300) } }; for (const c of b.contexts()) await c.close().catch(() => {}); }
     rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass === null ? '未測 ' : r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), shell: SHELL, rows }, null, 1));
-  const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));   // 測れていない（pass: null）は FAIL に数えない await Promise.race([b.close(), new Promise((res) => setTimeout(res, 15000))]); process.exit(nf ? 1 : 0);   // 閉じが返らない時がある（O1 だけの回で 20 分止まった）
+  const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));
+  await b.close(); process.exit(nf ? 1 : 0);   // 測れていない（pass: null）は FAIL に数えない
 })();
