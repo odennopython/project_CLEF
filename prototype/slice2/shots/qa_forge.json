@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "名刀初入手威力 565＋65戻る装備するもう1回",
+   "text": "侍刀初入手威力 515＋15戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連55威力 ＋26木枯侍刀初入手木枯侍刀重ね 1野分侍刀初入手木枯侍刀重ね 2木枯侍刀重ね 3無銘侍刀重ね 1鉄拵侍刀初入手黒鞘侍刀初入手木枯侍刀重ね 4國崩し国宝刀初入手戻るもう1回",
+   "text": "10連64威力 ＋57雪折名刀初入手直刃侍刀初入手時雨名刀初入手雪折名刀重ね 1時雨名刀重ね 1黒鞘侍刀重ね 1紅葉名刀初入手朧宝刀初入手陽炎名刀初入手朧宝刀重ね 1戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 7,
+   "own": 8,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "shuzaya",
+  "dup": "kogarashi",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "kunikuzushi",
+   "id": "tsukihami",
    "tier": 3,
-   "name": "國崩し",
+   "name": "月喰み",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "kunikuzushi",
-  "heroSw": "kunikuzushi",
+  "eq": "tsukihami",
+  "heroSw": "tsukihami",
   "mods": {
-   "id": "kunikuzushi",
+   "id": "tsukihami",
    "tier": 3,
-   "pow": 1.627,
+   "pow": 1.613,
    "win": 1,
-   "par": 1.2,
-   "dmg": 1,
+   "par": 1,
+   "dmg": 0.84,
    "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "par",
-   "v": 0.2,
+   "ab": "guard",
+   "v": 0.16,
    "life": 1
   },
   "phase": "duel",
   "mode": "falling",
   "calls": 109,
-  "tris": 101963,
+  "tris": 101979,
   "ok": true,
   "errs": 0
  },
@@ -162,7 +162,7 @@
   "struck": [
    "mumei:0"
   ],
-  "showSec": 8.185,
+  "showSec": 8.441,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
