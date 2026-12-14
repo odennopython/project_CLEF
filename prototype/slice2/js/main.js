@@ -147,9 +147,7 @@ async function getVRMAny(k) { const us = Q.has('standin') ? [] : vrmUrlsOf(k); l
     try { R.bus.emit('load', { who: k === 'B' ? 'hero' : 'enemy', p: 0, state: i ? 'mirror' : tr ? 'retry' : 'fetch', url: us[i] }); prog[k] = [0, 0]; const b = await getVRM(k, us[i]); R.bus.emit('load', { who: k === 'B' ? 'hero' : 'enemy', p: 1, state: 'done' }); return b; }
     catch (e) { last = e; console.warn('[slice] 人物の読み込みに失敗（' + k + '、' + (i + 1) + '番目の写し、' + (tr + 1) + '回目）：' + (e && e.message)); } }
   return last; }
-// TR（docs/156 §19 A の減らす案）：ホームの文書（?stage・autostart・duel 無し＝題とホームの流れ）では相手が出ないので、相手の見本 A を待たずにホームを出し、出た後に取る（初回の回線を主人公と町に回す）。?vrmlazy=0 か localStorage の kz.vrmlazy＝0 で前
-const VRM_LAZY = !Q.has('stage') && !Q.has('autostart') && !Q.has('duel') && (Q.has('vrmlazy') ? Q.get('vrmlazy') !== '0' : (() => { try { return localStorage.getItem('kz.vrmlazy') !== '0'; } catch (e) { return true; } })());
-const vrmP = VRM_LAZY ? { B: getVRMAny('B') } : { A: getVRMAny('A'), B: getVRMAny('B') };
+const vrmP = { A: getVRMAny('A'), B: getVRMAny('B') };
 const vrmBuf = (k) => vrmP[k] || (vrmP[k] = getVRMAny(k));   // 3戦目の見本 C は、遊び始めてから後ろで取りに行く（docs/75 §14）
 // 焼いた街の絵（KTX2。tools/bake_tex.mjs）。読めなければ null（起動時に描く）。?tex=paint で描く方を強いる
 async function loadBaked() {
@@ -286,10 +284,10 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (TRN) { const seen = new Set(); for (const m of cmesh) for (const g of [m.userData.ch.near, m.userData.ch.far]) { if (!g || seen.has(g)) continue; seen.add(g); if (!g.boundingSphere) g.computeBoundingSphere(); g.boundingSphere.radius += 160; } }   // 高低差：塊は描く時に上下するので、視錐台の判定の球を地形の幅だけ広げる（前後の判定は cityLod の z のまま）   // 高低差：道のりの始まり＝乗り物の始まり
   fitEnv(U); linkFx(U);
   showProg();
-  const bufs = await Promise.all([vrmP.B, VRM_LAZY ? null : vrmP.A]); const bad = bufs.some((b) => b instanceof Error); if (bad) { say('人物を読み込めませんでした。代役で始めます'); L.loadInfo.standIn = bufs.map((b) => b instanceof Error); }
+  const bufs = await Promise.all([vrmP.B, vrmP.A]); const bad = bufs.some((b) => b instanceof Error); if (bad) { say('人物を読み込めませんでした。代役で始めます'); L.loadInfo.standIn = bufs.map((b) => b instanceof Error); }
   L.loadInfo.vrmMs = Math.round(performance.now() - T0); L.crumbMark('vrm');
   say('人物を整えています…');
-  const blobUrl = (b) => (!b || b instanceof Error ? null : URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' }))), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
+  const blobUrl = (b) => (b instanceof Error ? null : URL.createObjectURL(new Blob([b], { type: 'model/gltf-binary' }))), uB = blobUrl(bufs[0]), uA = blobUrl(bufs[1]);
   let hero, enemy0;
   // docs/121 A-17：タイトルの流れ（?autostart・?duel でない時）では、相手はタイトルの後に裏で作る（タイトルに相手は映らない）。起動では軽い代役を置き、本物ができたら差し替える。
   //   「はじめる」の時にまだなら、暗転（wipeStart）の中で待つ。?nodefer で前（起動の中で作る）
@@ -299,7 +297,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
     e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; return e; };
-  const EARLY_E = {}; if (DEFER_E && !VRM_LAZY && (Q.has('eearly') ? Q.get('eearly') !== '0' : (() => { try { return localStorage.getItem('kz.eearly') !== '0'; } catch (e) { return true; } })())) { try { const k0 = R.combat.CFG.rounds && R.combat.CFG.rounds[0] && R.combat.CFG.rounds[0].key; if (k0) { EARLY_E[k0] = R.pend(enemyBody(k0), 'build'); EARLY_E[k0].catch(() => {}); L.loadInfo.enemyEarly = k0; } } catch (er) { /* 前のまま（題の後に作る） */ } }
+  const EARLY_E = {}; if (DEFER_E && (Q.has('eearly') ? Q.get('eearly') !== '0' : (() => { try { return localStorage.getItem('kz.eearly') !== '0'; } catch (e) { return true; } })())) { try { const k0 = R.combat.CFG.rounds && R.combat.CFG.rounds[0] && R.combat.CFG.rounds[0].key; if (k0) { EARLY_E[k0] = R.pend(enemyBody(k0), 'build'); EARLY_E[k0].catch(() => {}); L.loadInfo.enemyEarly = k0; } } catch (er) { /* 前のまま（題の後に作る） */ } }
   if (DEFER_E) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: null, role: 'teisoku', parent: ride, atlas: LOADQ.atlas, hidden: true }); }
   else if (LEAN) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas }); }   // 1 人ずつ（同時に 2 体ぶんの glTF の解析・下絵の canvas・簡略化の作業を持たない）
   else [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役
@@ -957,7 +955,6 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (PRE0) await PRE0;   // §8.23：最初の相手の絵を描き終えてから始める（描き終えた絵は duel:start で描くのと画素まで同じ）
   if (D0 > 0) R.combat.gotoDuel(D0); else if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
   L.ready = true; L.crumbMark('ready');
-  if (VRM_LAZY) setTimeout(() => { if (!vrmP.A) vrmBuf('A'); }, 1500);   // ホームが出た後に相手の見本を取る（同じステージをその場で始める時に待たない。docs/156 §19）
   if (DEFER_E) { const ph = enemy0, t0 = performance.now(); let done = false;   // docs/121 A-17：最初の戦いの相手をタイトルの後に作る
     L.enemyP = ensureSet(0).then(async (r) => { await Promise.all([r.e._pre, r.e.poncho && r.e.poncho.ready]); return r; }).then(({ e }) => { done = true; if (enemy === ph) { enemy = e; L.enemy = e; } if (ph && !ph.disposed) ph.dispose(); L.loadInfo.enemyDeferMs = Math.round(performance.now() - t0); }).catch((er) => { done = true; console.error('[slice] 最初の相手を作れなかった', er); });
     const s0 = R.combat.start; R.combat.start = (...a) => { if (done) return s0(...a); L.loadInfo.enemyWait = true; if (R.seamOn) { const go = () => s0(...a); L.enemyP.then(go, go); return; }   /* 継ぎ目なく（P2、docs/128）：板で覆わず、走りを続けたまま相手ができるのを待つ */ wipeStart(() => L.enemyP, () => s0(...a)); }; }
