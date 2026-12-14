@@ -531,3 +531,19 @@ main 40e175d を取り込んだ（書体と sw.js は main の方を取り、字
 S1〜S7 の 40 コマ（S3 の 64 秒から 0.1 秒おき、各ステージ）も目で見て、平らなコマは無い（S5・S7 は地面のメッシュが無い）。
 画（S3 の 40 コマ、前と後）：`shots/fx/fx132w_roadgnd_S3.jpg`。前は 1 段目の 2〜5 コマと 3 段目の初めに、道の模様が消えた平らなコマがある。
 **予算**：描く回数は変わらない（S2 105・S3 103・S6 106）。三角形は地面の行が 1 枚 → 左右 2 枚に分かれ、高低差のステージで最大 +0.3k。qa_regress は殻なし・殻ありとも 15/16（落ちる 1 件は F1_fight_face＝主人公が戦いでカメラ側を向く、CM の持ち分の Q10。この直しと関係なし）。smoke errs 0（既定・gndfull=1・S2・S3・S6・殻あり）。
+
+## 30. アクセシビリティの最低限（AU の監査 docs/172 A6）
+
+分岐 `claude/fx-access`（main 97ed0a94 から）。変えた所：fx2.js・speed_ui.js（SP の持ち分。山形の描き方の 1 か所）・icons.js（旗の 1 行）・css/vis.css（末尾に 1 塊）。旗 `?a11y=0` で全部前へ。足した文は無い（字は増やしていない）。直線・集中線も足していない。
+1. **色だけの合図をやめる**：
+   - 弾いた（鋼の火花、暖色）と弾かれた（青白）：弾かれた方を**動き**でも分けた。外へ散らず**下へこぼれ落ちる**（横の速さ半分・下向き、速さ 4.2 m/秒・0.5 秒）＋閃きが **2 度またたく**（0.1 秒後にもう一度）。弾いた火花は前のまま、前へ長く飛ぶ円錐。
+   - 勢いの段の山形（点いた＝緑、消えた＝藍黒）：消えた山形を**中の抜けた細い縁**にした（点いた＝塗り）。色でなく塗りの有無で分かれる。
+   - 確かめ：色覚の 3 つの型（1 型 P・2 型 D・3 型 T）を Machado・Oliveira・Fernandes（2009）"A Physiologically-based Model for Simulation of Color Vision Deficiency"（IEEE TVCG 15(6)、https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html ）の重さ 1.0 の行列で、線形の RGB に掛けて模擬した。`shots/fx/fx132x_a11y_spark_cvd.jpg`（前・後 × 弾いた・弾かれた × 0・6・12 コマ × 正常・P・D・T）、`fx132x_a11y_chev_cvd.jpg`（山形、前・後 × 4 型）。後は 4 型とも、弾いた＝前へ飛ぶ円錐、弾かれた＝下へこぼれる、で分かれる。山形も塗りと縁で分かれる。
+2. **明るい地で読めない字**：
+   - 左上の Lv・玉鋼：字の周りに藍墨の縁取り（8 方向 1〜2px、字の形に沿う。四角い地や線は足さない）を重ね、薄めた透明（.88）と淡い色（--t2）をやめて --t1 に。字（#fff8ee）と縁取り（#18112e）の明るさの比 **17.2:1**、玉鋼の数（--gold #ffd9a0）と縁取りは **13.5:1**（WCAG 2.2 の 1.4.3 Contrast (Minimum) は 4.5:1 以上。https://www.w3.org/TR/WCAG22/#contrast-minimum 。縁取りを字の地とみなして測ったのは、背の明るさを選ばずに比を保つための自分の判断）。前は白い雲・白い柱の前で字と地の比が 1.05:1 まで落ちた。`fx132x_a11y_hud.jpg`（前・後 × S1 昼・S4 夜・飆・S1 の白い地）。
+   - 飆のふりがな：ふりがな（rt）の大きさを `max(11px, .5em)` に。7.5px → **11px**（Apple Human Interface Guidelines「Typography」の既定の最小の 11pt。https://developer.apple.com/design/human-interface-guidelines/typography ）。
+3. **設定の選ぶ釦**：`.kz-seg button` と `.kz-item .act` の高さを 36px → **44px**（Apple HIG「Buttons」の最小の当たり 44×44pt。https://developer.apple.com/design/human-interface-guidelines/buttons ）。測り：getBoundingClientRect で 44・44（`?a11y=0` で 36・36）、rt 11px（同 7.5px）。
+
+**門**：qa_regress 殻なし・殻ありとも 17/18。落ちる 1 件は F1_fight_face で、今の main（97ed0a94）でも同じ値で落ちる（1.05%、線 1%。CM の持ち分）。smoke errs 0（既定・a11y=0・S4・飆・殻あり・sword=yata の 12 秒）。ESM 構文 OK・swlist 済。描く回数・三角形は変わらない（火花は同じ粒の板、山形は 2D の canvas）。
+
+**弱い所**：弾かれた時の閃きは、前からある fx.flare の光の筋（放射の線）を残している。設定の釦を 44px にしたので、設定の画の縦が 1 行あたり 8px 伸びる（並びは目で見た範囲で崩れていない。全部の行を撮ってはいない）。ふりがな以外の小さい字（11px 未満）の総点検はしていない。

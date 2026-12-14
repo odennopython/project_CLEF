@@ -21,7 +21,7 @@ ok('capacitor：安全域は web の側で受ける（contentInset never、viewp
 ok('capacitor：web の調べ口は閉じる（webContentsDebuggingEnabled false）', cap.ios && cap.ios.webContentsDebuggingEnabled === false);
 const pkg = JSON.parse(rd('package.json'));
 ok('package.json：版の番号の形', /^\d+\.\d+\.\d+$/.test(pkg.version), pkg.version);
-const exact = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([, v]) => !/^\d+\.\d+\.\d+$/.test(v));
+const exact = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([, v]) => !/^\d+\.\d+\.\d+$/.test(v) && !/^file:plugins\//.test(v));   // 手元の部品（plugins/kz-cloud、docs/176）はリポジトリの中にあるので版の固定は要らない
 ok('package.json：依存は版を固定', exact.length === 0, exact.map((e) => e.join('@')).join(' '));
 const capIos = pkg.dependencies['@capacitor/ios'];
 ok('Capacitor の 3 つの版が揃う', capIos === pkg.dependencies['@capacitor/core'] && capIos === pkg.devDependencies['@capacitor/cli']);
@@ -89,10 +89,11 @@ ok('課金：各品は玉鋼（tama）か続きの品（cont）のどちらか 1
 const www = path.join(APP, 'www');
 if (fs.existsSync(path.join(www, 'index.html'))) {
   const ix = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
-  ok('www：flags.js と kz-save.js を boot.js の前に差し込み済み', ix.includes('<script src="native/flags.js"></script><script src="native/kz-save.js"></script><script src="js/boot.js"></script>'));
+  ok('www：flags.js と kz-save.js と kz-cloud.js を boot.js の前に差し込み済み', ix.includes('<script src="native/flags.js"></script><script src="native/kz-save.js"></script><script src="native/kz-cloud.js"></script><script src="js/boot.js"></script>'));
   const flags = fs.existsSync(path.join(www, 'native', 'flags.js')) ? fs.readFileSync(path.join(www, 'native', 'flags.js'), 'utf8') : '';
   const devOn = /dev: true/.test(flags);
   ok('www：開発者モードは ' + (process.env.KZ_DEV === '1' ? '開ける（KZ_DEV=1）' : '閉じる'), /dev: (true|false)/.test(flags) && devOn === (process.env.KZ_DEV === '1'));
+  ok('www：iCloud の引き継ぎは ' + (process.env.KZ_CLOUD === '1' ? '入（KZ_CLOUD=1）' : '切（既定）'), /cloud: (true|false)/.test(flags) && /cloud: true/.test(flags) === (process.env.KZ_CLOUD === '1'));
   ok('dev.js：アプリの版では開けない作り（LOCKED）', /LOCKED = .*isNativePlatform\(\)\) && !\(window\.KZ_FLAGS && window\.KZ_FLAGS\.dev\)/.test(fs.readFileSync(path.join(www, 'js', 'dev.js'), 'utf8')));
   ok('www：iap.js を読む', ix.includes('<script src="js/iap.js"></script>'));
   ok('www：viewport-fit=cover（ノッチ・安全域）', /viewport-fit=cover/.test(ix));

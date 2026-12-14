@@ -223,7 +223,18 @@
   const togiRow = (togi, id) => { const S = W(), n = togi || 0; if (UI3) return n ? `<div class="dst tgk"><div class="k">${I4 ? '' : '研ぎ'}</div><div class="v">${IK('togi')}<span class="num">＋${n}</span><span class="s">${!UI4 && tgN(id, n) > 0 ? `威力 ${tgP(id, n)}` : ''}${n >= S.TOGI_MAX ? '上限' : ''}</span></div></div>` : '';   // 研ぎ ＋0 は出さない。説明の文は出さない（docs/129）
     return `<div class="dst tgk"><div class="k">研ぎ</div><div class="v"><span class="num">＋${n}</span><span class="s">${n ? `威力 ${tgP(id, n)}` : '同じ刀が出ると、研がれて威力が上がります'}</span></div>` + (n >= S.TOGI_MAX ? '<div class="s">これより上は研げません。次からは玉鋼に戻ります</div>' : '') + '</div>'; };
   //   値段：左上の「玉鋼 1,240」と同じ形（字は小さく、数はゴシックで一段大きく）
-  const price = (n) => (K1 ? `<small>${LB('tama', '玉鋼')}<b>${fmt(n)}</b></small>` : `<small>玉鋼 ${fmt(n)}</small>`);
+  // およその円（docs/171 §1.5、MK の推し。米国 FTC と Genshin の和解の趣旨＝仮想の通貨を実の通貨で示す）：打つボタンの玉鋼の隣に、包みの値段から換算した幅を小さく出す。
+  //   幅＝いちばん割の良い包み〜いちばん小さい包みの 1 玉鋼あたりの値段（docs/114 §3。アプリでは App Store の値段を読む）。?yen=0 で出さない（オーナーが嫌なら切る）
+  const YEN = Q.get('yen') !== '0';
+  const yenRange = (n) => { const Mx = M(), PK = (Mx && Mx.PACKS) || []; let lo = Infinity, hi = 0, cur = '円', pre = false;
+    for (const pk of PK) { const t = pk.tama + (pk.bonus || 0); if (!(t > 0)) continue; let v = pk.yen, s = null; try { s = R.iap && R.iap.native && R.iap.price ? R.iap.price(pk.id) : null; } catch (e) { s = null; }
+      if (s) { const m = String(s).match(/[\d.,]+/); const num = m ? +m[0].replace(/,/g, '') : 0; if (num > 0) { v = num; const sym = String(s).replace(/[\d.,\s]+/g, ''); if (sym && sym !== '¥' && sym !== '円') { cur = sym; pre = String(s).trim().indexOf(sym) === 0; } } }
+      const r = v / t; if (r > 0) { lo = Math.min(lo, r); hi = Math.max(hi, r); } }
+    if (!(hi > 0)) return '';
+    const rd = (x) => (cur === '円' ? (x >= 100 ? Math.round(x / 10) * 10 : Math.round(x)) : Math.round(x * 100) / 100), a = rd(n * lo), b = rd(n * hi), f2 = (x) => (pre ? cur + fmt(x) : fmt(x) + (cur === '円' ? '' : cur));
+    return `約${a === b ? f2(a) : f2(a) + '〜' + f2(b)}${cur === '円' ? '円' : ''}`; };
+  const yenTag = (n) => { if (!YEN) return ''; const y = yenRange(n); return y ? `<i class="yen">${y}</i>` : ''; };
+  const price = (n) => (K1 ? `<small>${LB('tama', '玉鋼')}<b>${fmt(n)}</b>${yenTag(n)}</small>` : `<small>玉鋼 ${fmt(n)}${yenTag(n)}</small>`);
   // 詳細：持っている刀だけ開く。段ごとに舞台が違う
   function openDetail(id) {
     const S = W(), s = S.get(id); if (!s || !S.has(id)) return null; const T = S.TIERS[s.tier], hi = s.tier >= 3;

@@ -1,4 +1,4 @@
-# 音のクレジット（風切 KAZEKIRI slice2）
+# 音のクレジット（風切 KAZAKIRI slice2）
 
 `tools/audio_build.py` が `licenses.json` と一緒に書き出す（手で直さない）。ファイルごとの加工と元の素材は `licenses.json` の `files`。設計と規約の確かめは `docs/90-sound.md`。
 
