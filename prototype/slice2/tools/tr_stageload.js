@@ -26,7 +26,7 @@ function throttle() {
     const t0 = Date.now(); NET.reqs++;
     const fwd = http.request({ host: '127.0.0.1', port: PR, path: q.url, method: q.method, headers: q.headers }, (r) => {
       const chunks = []; r.on('data', (c) => chunks.push(c)); r.on('end', () => {
-        const body = Buffer.concat(chunks); NET.log.push({ u: q.url.replace(/^.*\/slice2\//, ''), b: body.length, st: r.statusCode, t: t0 });
+        const body = Buffer.concat(chunks); NET.log.push({ u: q.url.replace(/^.*\/slice2\//, ''), b: body.length, st: r.statusCode, t: t0, ua: (q.headers['user-agent'] || '').slice(0, 0), sw: q.headers['service-worker'] || '', dest: q.headers['sec-fetch-dest'] || '', mode: q.headers['sec-fetch-mode'] || '', inm: !!q.headers['if-none-match'] }); if (process.env.NETDUMP) fs.appendFileSync(process.env.NETDUMP, JSON.stringify(NET.log[NET.log.length - 1]) + '\n');
         setTimeout(() => { s.writeHead(r.statusCode, r.headers);
           if (!NET.on || !body.length) { NET.bytes += body.length; return s.end(body); }
           let off = 0; waiters.push({ left: body.length, give: (n) => { s.write(body.subarray(off, off + n)); off += n; NET.bytes += n; if (off >= body.length) s.end(); } }); }, NET.on ? LAT : 0); }); });
@@ -34,7 +34,7 @@ function throttle() {
 }
 // ── 全部の文書に入れる：GL・音の時間、__slice の生まれと ready、押した時・画が変わった時・動かせる時、play から 10 秒の rAF の間 ──
 const INIT = `(() => {
-  if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem('tr.init', '1'); try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: { 1: { tries: 1, maxSet: 11 } }, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); localStorage.setItem('kazekiri.devall', '1'); localStorage.setItem('kazekiri.home.v1', '1'); localStorage.setItem('kazekiri.seen.card', '1'); localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) {} }
+  if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem('tr.init', '1'); try { localStorage.clear(); ${process.env.SWFILL0 ? "localStorage.setItem('kz.swfill', '0');" : ''} localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: { 1: { tries: 1, maxSet: 11 } }, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); localStorage.setItem('kazekiri.devall', '1'); localStorage.setItem('kazekiri.home.v1', '1'); localStorage.setItem('kazekiri.seen.card', '1'); localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) {} }
   const ep = () => performance.timeOrigin + performance.now();
   const T = window.__trT = { buf: 0, draw: 0, link: 0, gpp: 0, comp: 0, tex: 0, ctex: 0, texN: 0, ctexN: 0, linkN: 0, compN: 0, gppN: 0, audio: 0, audioN: 0, audioDone: 0, sliceAt: null, readyAt: null, t0: performance.timeOrigin };
   const wrap = (P, k, key) => { const f = P && P[k]; if (!f) return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { T[key] += performance.now() - t; T[key + 'N'] = (T[key + 'N'] || 0) + 1; } }; };
@@ -123,12 +123,15 @@ async function oneRun(ctx, run) {
 }
 (async () => {
   const R = await serve(PR); const T = throttle();
-  const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const VW = +(process.env.VW || 195), VH = +(process.env.VH || 422);   // 既定は PF の pf_stagestart と同じ 195×422（headless の描き＝swiftshader の待ちを小さく）
-  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
-  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' }));
+  const ARGS = ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--host-resolver-rules=MAP fonts.googleapis.com 127.0.0.1:9, MAP fonts.gstatic.com 127.0.0.1:9'],   // 書体の宛先は行き止まり（route を使うと Playwright はブラウザの HTTP キャッシュを切る＝ホームで取った物をステージの文書が取り直していた）
+    COPT = { viewport: { width: VW, height: VH }, deviceScaleFactor: 1, serviceWorkers: 'allow' };
+  // PERSIST=1：ディスクの HTTP キャッシュを持つ文脈（ふつうのブラウザに近い）。既定の文脈はシークレットと同じでメモリのキャッシュが小さく、ホームで取った大きい物をステージの文書が取り直す
+  const PD = process.env.PERSIST ? fs.mkdtempSync(path.join(require('os').tmpdir(), 'kzsl-')) : null;
+  const b = PD ? null : await require('playwright').chromium.launch({ args: ARGS });
+  const ctx = PD ? await require('playwright').chromium.launchPersistentContext(PD, Object.assign({ args: ARGS }, COPT)) : await b.newContext(COPT);
   await ctx.addInitScript(INIT);
-  const all = { stage: ST, shell: SHELL, vw: VW, vh: VH, lat: LAT, downMBs: DOWN / 1048576, runs: [] };
+  const all = { stage: ST, shell: SHELL, persist: !!PD, vw: VW, vh: VH, lat: LAT, downMBs: DOWN / 1048576, runs: [] };
   try {
     let page = null;
     if (RUNS.includes('first')) { const r = await oneRun(ctx, 'first'); all.runs.push(r.out || r); console.log(JSON.stringify(r.out || r)); page = r.page; }
@@ -140,6 +143,6 @@ async function oneRun(ctx, run) {
         NET.on = false; const p0 = await ctx.newPage(); await p0.goto(`http://127.0.0.1:${PT}/project_CLEF/prototype/slice2/index.html?shell=0&q=low`); await p0.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 600000 }).catch(() => {});
         const t0 = Date.now(); while (Date.now() - t0 < 600000) { const st = await p0.evaluate(() => (window.__kzsw && window.__kzsw.state ? window.__kzsw.state() : null)).catch(() => null); if (st && st.caches && st.caches['kz-assets'] >= NA) break; await sleep(3000); } await p0.close(); NET.on = true; }
       await sleep(1000); const r = await oneRun(ctx, 'second'); all.runs.push(r.out || r); console.log(JSON.stringify(r.out || r)); }
-  } finally { await b.close(); T.close(); await R.close(); }
+  } finally { if (b) await b.close(); else await ctx.close(); if (PD) fs.rmSync(PD, { recursive: true, force: true }); T.close(); await R.close(); }
   fs.writeFileSync(path.join(OUT, `stageload_${ST}_${TAG}${SHELL ? '_shell' : ''}.json`), JSON.stringify(all, null, 1));
 })().catch((e) => { console.error(e); process.exit(1); });

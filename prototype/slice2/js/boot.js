@@ -100,7 +100,7 @@
       var go = function () {
         // TR（docs/156 §19）：新しい文書は、まず sw の取り（fill）を止める（前の文書が始めた fill が、この文書の読み込みと回線を取り合わないように）。
         //   探す・取るは、遊びが落ち着いてから（戦いが 10 秒続いた／ホームを 20 秒見ている／起動から 90 秒）。?swfill=0 で前（起動の 6 秒後）
-        var OLDFILL = Q.get('swfill') === '0' || DEV;
+        var OLDFILL = Q.get('swfill') === '0' || DEV || (function () { try { return localStorage.getItem('kz.swfill') === '0'; } catch (e) { return false; } })();   // 前の動き：?swfill=0 か localStorage の kz.swfill＝0（測り用）
         if (!OLDFILL) post({ t: 'pause' }, 3000);
         var calm = function (cb) { if (OLDFILL) { setTimeout(cb, DEV ? 500 : 6000); return; } var t0 = Date.now(), since = 0, kind = ''; var iv = setInterval(function () { var R = window.RIDE, k = ''; try { k = R && R.state && R.state.phase === 'duel' ? 'duel' : R && R.home && R.home.kind && R.home.kind() === 'home' ? 'home' : ''; } catch (e) { k = ''; }
           if (k !== kind) { kind = k; since = Date.now(); } var stay = Date.now() - since; if ((kind === 'duel' && stay > 10000) || (kind === 'home' && stay > 20000) || Date.now() - t0 > 90000) { if (d.hidden) return; clearInterval(iv); cb(); } }, 1000); };
