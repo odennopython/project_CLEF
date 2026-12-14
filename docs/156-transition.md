@@ -619,3 +619,13 @@ perf_same は本編の決まった進め方（KZ_DET）を使わない（前の�
   - 殻あり・ホーム（景は S6）：町の組み立て 1,233〜1,326 → 768〜964ms、ready 3.02〜3.39 → 2.63〜3.16 秒、ホームまで 7.3・7.9・8.3 → 7.3・6.9・7.9 秒（`stageload_1_bp[BA]_<n>_shell.json`）。
   - ステージの文書の町の組み立て（__slice→world、tr_bootprof、`bootprof_bp[BA]<ステージ>_<n>.json`）：S6 1,292〜1,571 → 757〜842ms（約 45% 減）、S1 764〜841 → 646〜684ms、S4 807〜1,069 → 666〜1,017ms（揺れの中）。
 - **門 d**：?bakepaint=0 で前（その場で描く）。
+
+#### 19.11 の続き：アプリの中だけで使う（統括の決め (c)、2026-12-14）
+
+- 景が S6 の時、焼いた絵はホームの前に読む（boot の最初で待つ）ので、web の初回ではホームの前に +5.15MB（石畳＋地図）が乗る。統括の決めで、**焼いた絵は iOS アプリ（Capacitor の isNativePlatform、boot.js と同じ判定）の中だけで使い、web は前のとおり canvas で描く**。sw の一覧にも入れない（tools/swlist.js・sw.js は元に戻した＝web のオフライン用の一覧は 41.05MB のまま）。形式は gzip の生のまま（画素が同じ）。アプリは +5.4MB（app/scripts/copy-web.mjs が assets/paint も写す）。
+- 検査用：?bakepaint=1 か localStorage の kz.bakepaint＝1 で web でも使う。?bakepaint=0（か kz.bakepaint＝0）で使わない。qa は `QA_BAKEPAINT=1`（qa_lib が kz.bakepaint＝1 を立て、開いた文書ごとに loadInfo.paint を集め、qa_regress の終わりに数を出す）。
+- 形式の比べ（統括の問い (b)、選ばなかった物）：webp 可逆（exact）3.13MB（書き戻すと同じ画素。ただしブラウザで画像として解くと不透明度の前乗算で色が変わりうる・Safari は未確認）、KTX2 UASTC 2.43MB・ETC1S 0.65MB（画素が変わる）。
+- 確かめ（main 5fbb7ec を取り込んだ後）：
+  - 殻なしの web（tr_stageload、ホームの景 S6 → S1、初回と 2 回目、NETDUMP）：取り 980 本のうち assets/paint は 0 本。
+  - qa_regress 殻なし 22/22 PASS。KZ_SHELL=1 QA_BAKEPAINT=1 で 22/22 PASS、開いた 75 文書の全部で焼いた絵を使った（noise・s6road・s6atlas、外れなし）。この検査の KZ_SHELL は web の殻（shell.html）で Capacitor ではないので、アプリの中と同じ道を旗で通した。
+  - app/scripts/copy-web.mjs：問題 0（387 個 56.7MB を www へ。sw.js の一覧 359 個と照合して揃っている、外へ読みに行く URL 無し）。
