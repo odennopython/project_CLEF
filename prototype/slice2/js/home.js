@@ -635,7 +635,8 @@
   // ───────────────────────── 負けの流れ（docs/100 §5、docs/110 §8 D-1〜D-3）：0.2 倍の落車 → 暗転 0.6 秒 →「敗北」→ 記録の一枚 →「もう一度」 ─────────────────────────
   //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数えは R.bus の 'k' から：弾いた回数（一拍を含む）・一拍の回数・倒した相手（とどめ）・滑った距離（路面の流れ R.roll.v を足した m）。
   //   記録の主役は「どこまで行ったか」（11 戦のうち何戦目）。数は算用数字・横組み・左揃え（Lv・玉鋼と同じ文法）。最高は localStorage に数だけ（ステージごと）
-  const LOSE = { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
+  const LOSE2 = Q.get('lose2') !== '0';   // AU A3（docs/173、RV）：負けた一太刀の巻き戻しと相手の姿。字だけの「敗北」の間を無くし、記録と釦を早く出す。?lose2=0 で前
+  const LOSE = LOSE2 ? { at: 0, dark: 0.6, darkDur: 0.3, chi: 99, rec: 0.9, skip: 0.5, skip2: 0.5 } : { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
   const RUN = { w: 0, p: 0, pf: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
   const BKEY = 'kazekiri.best.v1';
   const bestAll = () => { try { const o = JSON.parse(localStorage.getItem(BKEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
@@ -657,6 +658,27 @@
   // 成長の担当の結果（経験値・Lv・玉鋼）をつなぐ場所：R.home.onLose((slot, info) => { … })。記録の一枚を作る時に、主役の数字と内訳の間の空の欄（slot）を渡す。
   //   info＝{ stage, at（何戦目）, of（全部で何戦）, run: { parry, perfect, kills, meters } }。欄に何も入れなければ、何も出ない
   const loseHooks = []; H.onLose = (f) => { if (typeof f === 'function') loseHooks.push(f); };
+  // 負けた一太刀の巻き戻し（js/rewind.js の絵）と、負けた相手の姿（AU A3、docs/173）。文字は相手の名だけ。巻き戻しは倒れる直前の約 1.6 秒を半分の速さで繰り返す。
+  //   予兆の始まりに相手へ黄の輪、斬られた所に主人公へ赤の輪（飆 end.js と同じ文法）。相手の姿は、斬られたコマ（無ければ最後のコマ）の相手の所を切り抜く
+  const BOSSN = { banta: '番太', maneki: '招き', matoi: '纏持ち', muku: '椋', mufu: '無風', deshi: '招きの弟子' };
+  function loseRp(box, Sm, F) { if (!box) return; const RW = R.rewind, fr = RW && RW.on ? RW.frames() : [], mk = RW && RW.marks ? RW.marks() : [], [W, Hh] = (RW && RW.size) || [240, 260];
+    const f0 = F && Sm ? F[Sm.ei] : null, e = R.enemy, look = f0 && R.stages && R.stages.lookOf ? R.stages.lookOf(f0) : null, kk = e && e.kumi && e.kumi.key;
+    const foe = $('div', 'foe'), pt = document.createElement('canvas'); pt.className = 'pt'; pt.width = 96; pt.height = 120; foe.appendChild(pt); const nm = $('div', 'nm', ''); foe.appendChild(nm);
+    if (f0 && f0.boss && look && BOSSN[look]) nm.innerHTML = `<b>${BOSSN[look]}</b>`;
+    else if (kk) import('./kumi.js').then((m) => { const T = m.TYPES && m.TYPES[kk]; if (T) nm.innerHTML = `<b>${T.name}</b><span>${T.fac}</span>`; }).catch(() => {});
+    if (fr.length) { const cv = document.createElement('canvas'); cv.className = 'rv'; cv.width = W; cv.height = Hh; box.appendChild(cv); box.appendChild(foe); box.classList.add('on');
+      const toC = (p) => (p ? [p[0] * W, (p[1] - 0.25) / 0.5 * Hh] : [W / 2, Hh / 2]);
+      const hitT = (mk.filter((m) => m.k === 'hit').pop() || {}).t, fh = hitT != null ? fr.reduce((a, f) => (Math.abs(f.t - hitT) < Math.abs(a.t - hitT) ? f : a), fr[0]) : fr[fr.length - 1];
+      if (fh && fh.e && fh.c) { const [x, y] = toC(fh.e), cw = 84, ch = 105; pt.getContext('2d').drawImage(fh.c, x - cw / 2, y - ch * 0.42, cw, ch, 0, 0, pt.width, pt.height); }   // 相手の胸を上 4 割に
+      const g = cv.getContext('2d'); let i = 0, seen = false;
+      const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length]; /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
+        for (const m of mk) { const d = f.t - m.t; if (d < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e);
+          g.strokeStyle = m.k === 'hit' ? `rgba(255,80,70,${a})` : `rgba(255,211,106,${a})`; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 18 + d * 70, 0, Math.PI * 2); g.stroke(); }
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Hh - 6, W, 6); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, Hh - 6, W * ((i % fr.length) + 1) / fr.length, 3);   // 輪の何処か（文字なし）
+        i++; setTimeout(step, (i % fr.length) === 0 ? 700 : 200); };   // 0.1 秒の絵を 0.2 秒ずつ＝半分の速さ。輪の頭で 0.7 秒置く
+      step(); }
+    else if (kk || (f0 && f0.boss)) { box.appendChild(foe); box.classList.add('on', 'only'); }   // 巻き戻しの絵が無い時（倒れうる間が短い・WebGL2 が無い）は相手の姿の欄だけ（姿の絵は空）
+  }
   let LS = null, loseCount = 0;   // 今の負けの流れ { L, t0, st, cb, rec, gone }
   const loseNow = () => (R.time ? R.time.real : 0) - (LS ? LS.t0 : 0);
   function lose(cb) {
@@ -677,9 +699,10 @@
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}">${R.icons && R.icons.on ? R.icons.tag('fight') : ''}<b>${at}</b><span class="u">${R.icons && R.icons.on ? (ring ? '' : '/ 11') : ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsShown(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
+      + (LOSE2 ? '<div class="rp"></div>' : '')   // 負けた一太刀の巻き戻しと、負けた相手の姿（loseRp）
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
-    L.appendChild(rec);
+    L.appendChild(rec); if (LOSE2) loseRp(rec.querySelector('.rp'), Sm, F);
     const bar = $('div', 'acts');
     const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (UI4 ? (backSet + 1) + ' 戦目から' : (((backSet / 5) | 0) + 1) + ' 層目から') : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
     bar.appendChild(again);

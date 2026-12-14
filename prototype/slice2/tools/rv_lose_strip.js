@@ -1,0 +1,23 @@
+// 負けの流れの帯（RV、docs/173）：倒れた瞬間（'defeat'）から、0.1 秒ごと（実時間 R.time.real）に撮って並べる。各コマで「もう一度」が押せるか（.kz-lose .acts の pointer-events）も記録する。
+//   node tools/rv_lose_strip.js [stage=1] [duel=2] [秒=4.2] [出力の名=lose_now]   旗は RVQ（例 '&lose2=0'）
+const Q = require('./qa_lib'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
+const [stg = '1', duel = '2', secS = '4.2', name = 'lose_now'] = process.argv.slice(2), SEC = +secS;
+const OUT = path.join(__dirname, '..', '..', '..', 'docs', 'shots', 'rv'), TMP = process.env.RVTMP || path.join(require('os').tmpdir(), 'rvlose'); fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(TMP, { recursive: true });
+(async () => { const b = await Q.launch();
+  const r = await Q.openQA(b, `stage=${stg}&duel=${duel}&autostart&bot=human&seed=7&q=low&noteach&life=0` + (process.env.RVQ || ''), { init: Q.seed(Q.PROG({ cleared: { 1: 1 } }), Q.META()) }); const p = r.p; await Q.wait(p, 1000);
+  await p.evaluate(() => { window.__dft = null; window.RIDE.bus.on('k', (e) => { if (e && e.type === 'defeat' && window.__dft == null) window.__dft = window.RIDE.time.real; }); });
+  await Q.tick(p, 90, false); await p.evaluate((d) => { window.RIDE.combat.bot(false); window.RIDE.combat.CFG.K.dmg = d; }, +(process.env.RVDMG || 2));   // 傷の倍（既定 2：何度か受けて倒れる＝倒れうる間の巻き戻しが写る）
+  for (let i = 0; i < 3000; i++) { if (await p.evaluate(() => window.__dft != null)) break; await Q.tick(p, 1, i % 6 === 5); }   // 遊びの中はふだん毎コマ描く。巻き戻しの写しは描いた直後に撮るので、0.1 秒ごとに描く
+  const rw = await p.evaluate(() => window.RIDE.rewind && window.RIDE.rewind.stat());
+  const fr = [], tl = []; let btnAt = null;
+  for (let k = 0; ; k++) { const t0 = await p.evaluate(() => window.RIDE.time.real - window.__dft); if (t0 > SEC) break;
+    const f = path.join(TMP, `${name}_${String(k).padStart(2, '0')}.png`); await Q.tick(p, 1, true); await (p.shellPage || p).screenshot({ path: f }); fr.push(f);
+    const s = await p.evaluate(() => { const b = document.querySelector('.kz-lose .acts'), ch = document.querySelector('.kz-lose .chi'), rp = document.querySelector('.kz-lose .rp'); return { t: +(window.RIDE.time.real - window.__dft).toFixed(2), btn: !!(b && getComputedStyle(b).pointerEvents === 'auto'), chi: ch ? +(+ch.style.opacity || 0).toFixed(2) : null, rp: !!rp }; });
+    if (s.btn && btnAt == null) btnAt = s.t; tl.push(s);
+    for (let j = 0; j < 30; j++) { const t = await p.evaluate(() => window.RIDE.time.real - window.__dft); if (t >= (k + 1) * 0.1) break; await Q.tick(p, 1, false); } }
+  const o = path.join(OUT, `${name}.jpg`), png = o.replace(/\.jpg$/, '.png');
+  execFileSync('python3', [path.join(__dirname, 'sheet.py'), png, ...fr], { env: Object.assign({}, process.env, { H: '250', COLS: '10' }) });
+  execFileSync('python3', ['-c', `from PIL import Image; im=Image.open('${png}').convert('RGB'); s=min(1,1600/im.width); im.resize((round(im.width*s),round(im.height*s))).save('${o}', quality=82)`]); fs.unlinkSync(png);
+  console.log(JSON.stringify({ stage: stg, duel, frames: fr.length, btnAt, rewind: rw && { on: rw.on, shots: rw.shots, n: rw.n, fallT: rw.fallT }, out: o, errs: r.errs.length ? r.errs.slice(0, 3) : 0 }));
+  console.log(tl.map((s) => `${s.t}${s.btn ? ' btn' : ''}${s.chi ? ' 敗北' + s.chi : ''}${s.rp ? ' rp' : ''}`).join(' | '));
+  await b.close(); })();
