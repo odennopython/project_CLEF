@@ -232,6 +232,7 @@
          boss: { arrive: 'drop', path: { h: 1.6 }, ledge: 1, entry: 'sdrop1', remount: { gap: 3.5, entry: ['sdrop1', 'sdrop2', 'sdrop3'] }, kuh: { 2: { count: 3 } }, ov: { suzu: 1, brk: 1.15 } } },   // 鈴の頭（docs/140 §20）：第一形＝越屋根から入り（数え 1）、越屋根へ戻って数え降り（1〜3）。第二形＝招き返し（combat の think）
     // S6 影追いの石段（体は ST6 の表のまま定速会の見本 A。得物＝役は型で替える。遊ぶ順の 2 番目。統括 2026-12-10：新しい型の最初の置き場。宮守の得物＝鉾の突き・薙刀・石段番の棒の交互）
     6: { 0: { patch: { 0: { kata: ['t_ashi'], kataAdd: true } } },
+         4: { patch: { 0: { ov: { dmg: 1.5 } } } }, 9: { patch: { 0: { ov: { dmg: 1.3 } } } }, boss: { ov: { dmg: 1.75 } },   /* 序の 2 つ目の段差を下げる（docs/161 §12、統括 2026-12-14）：human が中の S2・S3 より難しかった。組5 1.84→1.5、組10 1.97→1.3（解放に戻す）、主 1.95→1.75 */
          3: { foes: [{ b: 'yari', ov: { tempo: 1.14, big: ['ytsuki'] }, arrive: 'front', side: 1, kata: ['y_tsuki'] }] },   // 承：鉾（槍）の一突きを単体で
          2: { foes: [{ b: 'naginata', ov: { tempo: 1.12, big: ['nhasso'] }, arrive: 'front', side: -1, kata: ['n_hasso', 'n_kiri'] }] },   // 承：薙刀を単体で、八相の振り下ろしと下段からの斬り上げ（大回しは S3 で初めて）
          5: { team: 'handoff', foes: [{ b: 'sao', ov: { tempo: 1.08 }, arrive: 'front', side: -1, lane: 'terrain', kata: ['w_sao', 'w_nagi'] }, { b: 'kai', ov: { tempo: 1.08 }, arrive: 'front', side: -1, lane: 'terrain', kata: ['w_kaia', 'w_kaiu'] }] },   // 高さの理（統括 2026-12-11）：渡り衆の客＝竹棹と櫂が水路（地形の T.laneAt）の中を並走し、跳び上がって打つ（竹棹は竿で、櫂は水を掻いて）。帯が無ければ道を走る   // 組6 水路沿いの上の道（ST6）：帯の位置・深さは地形の T.lane（terrain.lanes）だけが持つ（統括 2026-12-10）。帯がある時、相手は 1.2m 下の水路を並走し、予兆の間に跳び上がって斬る。弾くと水路へ落ち戻る＝主人公が高い側（高さの理）。得物は知っている杖（新しいのは来かただけ）
