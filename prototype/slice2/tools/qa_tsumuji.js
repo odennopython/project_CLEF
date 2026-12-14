@@ -5,12 +5,13 @@
 //   注：測りの道具は必ず ?manual を付ける＝end.js の開発者扱い。「dev 無しの門」は ringOpen（保存）でだけ確かめる（tools/tsuji_entry.js と同じ）。
 //   KZ_SHELL=0|1 node tools/qa_tsumuji.js → shots/qa/tsumuji/{plain|shell}/*.png・tsumuji.json
 const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs'), cp = require('child_process');
-const TAG = (process.env.KZ_SHELL === '1' ? 'shell' : 'plain') + (process.env.LONG === '1' ? '_long' : ''), OUT = path.join(__dirname, '..', 'shots/qa/tsumuji', TAG); fs.mkdirSync(OUT, { recursive: true });
+const TAG = (process.env.KZ_SHELL === '1' ? 'shell' : 'plain') + (process.env.LONG === '1' ? '_long' : '') + (process.env.QX ? '_' + process.env.QX.replace(/\W+/g, '_') : ''), OUT = path.join(__dirname, '..', 'shots/qa/tsumuji', TAG); fs.mkdirSync(OUT, { recursive: true });
 const NT = +(process.env.TSUJI || (process.env.LONG === '1' ? 20 : 3));
 const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [path.join(__dirname, 'sheet.py'), f, ...fr], { env: Object.assign({}, process.env, { H: '300', COLS: String(cols) }) });
 (async () => { const b = await Q.launch(), o = { endless: {}, tsuji: [], errs: [], crash: 0, hitch: 0 };
   const endless = async (p) => { const out = []; for (const f of Q.games(p).concat(p.shellPage ? [p.shellPage.mainFrame()] : [])) { const t = await f.evaluate(() => { const a = [document.body ? document.body.innerText : '']; for (const e of document.querySelectorAll('[aria-label],[title],[alt]')) a.push(e.getAttribute('aria-label') || '', e.getAttribute('title') || '', e.getAttribute('alt') || ''); return a.join('\n'); }).catch(() => ''); for (const l of t.split('\n')) if (/エンドレス/.test(l)) out.push(l.slice(0, 60)); } return out; };
   const shellWait = async (p) => { if (!p.shellPage) return; for (let i = 0; i < 160; i++) { if (!(await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false))) break; await Q.wait(p, 250); } await Q.wait(p, 600); };
+  const QX = process.env.QX ? '&' + process.env.QX : '';   // 足す問い（例 contnative=1：Web でも復活の札を数える）
   const snap = (p) => p.evaluate(() => { const g = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }; const M = window.RIDE && window.RIDE.meta, C = window.RIDE && window.RIDE.cont; return { tama: M ? M.tama() : null, cont: C ? C.count() : null, tsujiRec: g('kazekiri.tsuji.v1'), metaSave: (g('kazekiri.meta.v1') || {}).tama }; }).catch(() => null);
   const endOn = async (p) => { for (const f of Q.games(p)) { const r = await f.evaluate(() => ({ on: !!(window.RIDE && window.RIDE.end && window.RIDE.end.on), sim: !!(window.RIDE.combat && window.RIDE.combat.sim && window.RIDE.combat.sim()), ph: window.__slice && window.__slice.R.state.phase })).catch(() => null); if (r) return r; } return null; };
   const goTsumuji = async (r, p, tag) => { await Q.tapSel(r, '.kz-home .ent', 'ステージ', { must: false }); await Q.wait(p, 1500); await Q.shot(p, OUT, `${tag}_list`); o.endless[tag + '_list'] = await endless(p);
@@ -23,14 +24,14 @@ const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [pat
   const pickCard = async (r, p) => { await p.waitForTimeout(900); await Q.tick(p, 1, true); const gf = Q.games(p)[0]; const cs = await gf.evaluate(() => [...document.querySelectorAll('.kz-end .row3 .bc, .kz-drop .row4 .bc')].map((c) => { const q = c.getBoundingClientRect(); return { vow: c.classList.contains('vow'), x: q.left + q.width / 2, y: q.top + q.height / 2 }; })); const drop = await gf.evaluate(() => !!document.querySelector('.kz-drop'));
     const c = cs.find((x) => !x.vow) || cs[0]; if (drop || !c) await Q.tapSel(r, '.kz-end .skip', null, { must: false }); else await Q.tap(r, c.x, c.y, 80); await p.waitForTimeout(900); };
   // ── 1. 閉じた保存（S1・S2 だけ）：枠は閉じている・文字 ──
-  if (process.env.LONG !== '1') { const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(Q.PROG({ cleared: { 1: 1, 2: 1 }, st: {} }), Q.META()) }); const p = r.p; await Q.wait(p, 2500); await shellWait(p);
+  if (process.env.LONG !== '1') { const r = await Q.openQA(b, 'q=low&seed=7' + QX, { init: Q.seed(Q.PROG({ cleared: { 1: 1, 2: 1 }, st: {} }), Q.META()) }); const p = r.p; await Q.wait(p, 2500); await shellWait(p);
     o.endless.locked_home = await endless(p); await Q.tapSel(r, '.kz-home .ent', 'ステージ', { must: false }); await Q.wait(p, 1500); await Q.shot(p, OUT, 'locked_list'); o.endless.locked_list = await endless(p);
     o.locked = await (p.shellPage || p).evaluate(() => { const e = document.querySelector('.bd.endl'); return e ? { lock: e.classList.contains('lock'), text: e.innerText.replace(/\s+/g, ' ').trim(), aria: e.getAttribute('aria-label') } : null; }).catch(() => null);
     o.lockedRingOpen = await Q.games(p)[0].evaluate(() => !!(window.RIDE.stages && window.RIDE.stages.ringOpen && window.RIDE.stages.ringOpen())).catch(() => null);
     await Q.tapSel(r, '.bd.endl', null, { must: false }); await Q.wait(p, 1200); await Q.shot(p, OUT, 'locked_tap'); o.lockedTapBtns = await (p.shellPage || p).evaluate(() => [...document.querySelectorAll('button')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.textContent.trim().slice(0, 8))).catch(() => null);
     console.log('locked', JSON.stringify({ locked: o.locked, ringOpen: o.lockedRingOpen, btns: o.lockedTapBtns, endless: [o.endless.locked_home, o.endless.locked_list] })); await p.context().close(); }
   // ── 2. 全部クリアの保存（飆の記録なし）：ホーム → 枠 → 札 → 遊び ──
-  const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 } }), Q.META({ tama: 1000 })) }); const p = r.p; await Q.wait(p, 2500); await shellWait(p);
+  const r = await Q.openQA(b, 'q=low&seed=7' + QX, { init: Q.seed(Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 } }), Q.META({ tama: 1000 })) }); const p = r.p; await Q.wait(p, 2500); await shellWait(p);
   for (const pg of [p, p.shellPage].filter(Boolean)) { pg.on('crash', () => { o.crash++; }); }
   o.endless.home = await endless(p); await Q.shot(p, OUT, 'home'); o.s0 = await snap(Q.games(p)[0]);
   o.enter = await goTsumuji(r, p, 'go'); console.log('enter', JSON.stringify(o.enter));
@@ -55,7 +56,7 @@ const sheet = (f, fr, cols = 10) => fr.length && cp.execFileSync('python3', [pat
     await Q.tapSel(r, 'button', ['ホーム', 'ホームへ'], { must: false }); await Q.wait(p, 3000); await shellWait(p); o.homeAfter = { kind: (await Q.uiProbe(p)).kind, snap: await snap(G()), endless: await endless(p) }; await Q.shot(p, OUT, 'home_after');
     o.tileAfter = await (p.shellPage || p).evaluate(() => { const e = document.querySelector('.bd.endl'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }).catch(() => null);
     // 開き直し（始まりの頁から）
-    await (p.shellPage || p).goto((p.shellPage ? 'http://slice.local/slice2/shell.html?' : 'http://slice.local/slice2/index.html?shell=0&') + 'manual&q=low&seed=7'); await Q.waitReady(p); await Q.wait(p, 2500); await shellWait(p);
+    await (p.shellPage || p).goto((p.shellPage ? 'http://slice.local/slice2/shell.html?' : 'http://slice.local/slice2/index.html?shell=0&') + 'manual&q=low&seed=7' + QX); await Q.waitReady(p); await Q.wait(p, 2500); await shellWait(p);
     o.reopen = { kind: (await Q.uiProbe(p)).kind, snap: await snap(G()), endless: await endless(p) }; await Q.shot(p, OUT, 'reopen');
     await Q.tapSel(r, '.kz-home .ent', 'ステージ', { must: false }); await Q.wait(p, 1500); o.reopenTile = await (p.shellPage || p).evaluate(() => { const e = document.querySelector('.bd.endl'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : null; }).catch(() => null); await Q.shot(p, OUT, 'reopen_list'); }
   o.errs = r.errs.slice(0, 10); const ends = Object.entries(o.endless).filter(([, v]) => v && v.length);
