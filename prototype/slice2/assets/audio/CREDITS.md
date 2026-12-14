@@ -141,3 +141,4 @@
 - skateboard gring on rail slide mix.wav by 21100495 — 21100495（freesound）<https://freesound.org/s/655376/>
 - Skateboard_Grinds.wav by BlackNeon1234 — BlackNeon1234（freesound）<https://freesound.org/s/348326/>
 - AkasakaHieJinjaCicadas_4mics.wav by markystar — markystar（freesound）<https://freesound.org/s/79086/>
+- WEAPSwrd_Sword Blades Grinding_HvD_OwSFX by Hano_van_Dalen — Hano_van_Dalen（freesound）<https://freesound.org/s/767323/>
