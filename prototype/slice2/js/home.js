@@ -534,14 +534,23 @@
     const erI = item(UI4 ? 'クリアの記録' : UI3 ? 'クリアの記録を消す' : '進行を消す', er, (UI4 ? '習得した技も削除されます。' : UI3 ? '覚えた技も消えます。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
-    const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
-    const pp = $('a', 'act press', UI4 ? '表示' : '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
+    const pp = legalA('privacy', UI4 ? '表示' : '開く');
     body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
       item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
-      item('プライバシーポリシー', pp), UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
+      item('プライバシーポリシー', pp),
+      ...LEGAL.map(([k, lab]) => item(lab, legalA(k, '表示'))),   // 表示の頁（docs/171 §7、統括の割り振り 2026-12-14）：特定商取引法・資金決済法・配信
+      UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
+
+  // ───────────────────────── 表示の頁（プライバシー・特定商取引法・資金決済法・配信。docs/171 §7）─────────────────────────
+  //   Web 版は同じ場所の相対（../../privacy/ など）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。window.KZ_LINKS[k]（アプリの包みが差し替える口）が先
+  const LEGAL = [['tokusho', '特定商取引法に基づく表記'], ['shikin', '資金決済法に基づく表示'], ['haishin', '配信・動画について']];
+  const legalUrl = (k) => { const L = window.KZ_LINKS || {}; if (L[k]) return L[k]; const p = k === 'privacy' ? 'privacy/' : 'legal/' + k + '/', NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    return NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/' + p : '../../' + p + 'index.html'; };
+  function legalA(k, label, cls) { const a = $('a', cls || 'act press', label); a.href = legalUrl(k); a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('pointerdown', (e) => e.stopPropagation()); a.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); }); return a; }
+  H.LEGAL = LEGAL; H.legalUrl = legalUrl; H.legalA = legalA;   // 玉鋼の購入の画面（meta.js の openShop）も同じ口を使う
 
   // ───────────────────────── クレジット ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

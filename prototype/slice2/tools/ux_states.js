@@ -9,6 +9,8 @@ const SC = {
   forge_one: { p: P(), m: M({ tama: 120 }), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
   dojo_min: { p: P({ cleared: {}, skills: {} }), m: M({ lv: 1 }), run: (p) => p.evaluate(() => { const b = [...document.querySelectorAll('.kz-home button')].find((x) => /^技/.test(x.textContent.trim())); if (b) b.click(); }) },
   list_min: { p: P({ cleared: { 1: 1 } }), m: M(), reset: true, run: (p) => p.evaluate(() => window.RIDE.forge.openSwords()) },
+  shop_wal: { p: P(), m: M({ tama: 1240, paid: 650 }), run: (p) => p.evaluate(() => window.RIDE.meta.openShop('home')) },   // 区分表示と表示の頁の口（docs/171 §7）
+  set_legal: { p: P(), m: M(), run: (p) => p.evaluate(() => { const b = document.querySelector('.kz-home button[aria-label="設定"]'); if (b) b.click(); }) },
   forge_yen: { p: P(), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },   // およその円（docs/171 §1.5）
   forge_noyen: { p: P(), m: M(), q: '&yen=0', run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
   forge3: { p: P({ cleared: { 1: 1, 2: 1 } }), m: M(), run: (p) => p.evaluate(() => window.RIDE.forge.openForge()) },
