@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'e9debd27febf';
+const BUILD = '1fbda4a57cea';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -38,6 +38,7 @@ const SHELL = [
   'js/foe_arms.js',
   'js/foe_kata.js',
   'js/forge.js',
+  'js/forge3d.js',
   'js/forge_lux.js',
   'js/forge_osame.js',
   'js/forge_show.js',
