@@ -152,7 +152,11 @@ const TK0 = P(TGD, { hp: [-0.14, -0.34, -0.16], rh: [-0.14, 1.06, 0.26], sw: [0.
 const TK1 = P(TGD, { hp: [0.0, -0.22, 0.08], hr: [-0.3, 0.2, 0], cr: [0.1, 0.25, 0], rh: [-0.3, 1.2, 0.5], re: [-0.8, -0.3, -0.3], sw: [0.7, 0.6, 0.4] });
 reg('rv_tei_parry', [[0, TK0, 'step'], [0.22, TK1, 'back', LAG.body], [0.6, drift(TK1), 'lin'], [1, TG, 'io', LAG.settle]], { dur: 0.5, fit: false });
 // 弾かれ：杖ごと持っていかれて背が一本の弧、後ろ足で踏みとどまる。§18.6：のけぞったまま杖は上へ跳ね上がった形で止める（旧は 0.24 で杖が下へ垂れ、崩れが読めなかった）。右へ（袈裟・振り下ろし）／左へ（逆袈裟・返し）
-const stag = (name, r0, r1, r2, r3) => reg(name, [[0, r0, 'step'], [0.08, r1, 'out', LAG.recoil], [0.24, r2, 'settle', LAG.recoil], [0.72, drift(r2, 0.015), 'lin'], [1, r3, 'io', LAG.settle]], { hold: true, sec: 0.9 });
+const stag1 = (name, r0, r1, r2, r3) => reg(name, [[0, r0, 'step'], [0.08, r1, 'out', LAG.recoil], [0.24, r2, 'settle', LAG.recoil], [0.72, drift(r2, 0.015), 'lin'], [1, r3, 'io', LAG.settle]], { hold: true, sec: 0.9 });
+// 大げさな崩れ（docs/161 §14.6、偽の崩れの起きうる戦いだけ）：得物を頭の上へ大きく流し、胸と頭を後ろへはっきり反らせ、腰を引く。遊ぶ画面（相手は高さ約 150 点）で、偽の構え（得物は下段）と頭のコマから分かれるように
+const BIGS = ((typeof location !== 'undefined' && new URLSearchParams(location.search).get('bigs')) || '0.42,0.22,0.8,-0.2').split(',').map(Number);   /* 試し：胸・頭・得物の横・得物の前後（?bigs=） */
+const stagBig = (p, k = 1) => P(p, { hp: [p.hp[0], p.hp[1] - 0.06 * k, p.hp[2] - 0.14 * k], cr: [p.cr[0], p.cr[1] + BIGS[0] * k, p.cr[2]], hd: [p.hd[0], p.hd[1] + BIGS[1] * k, p.hd[2]], rh: [p.rh[0] * (1 - 0.3 * k), p.rh[1] + 0.32 * k, p.rh[2] - 0.12 * k], sw: [p.sw[0] * (1 - BIGS[2] * k), p.sw[1] + (1 - p.sw[1]) * k, p.sw[2] + (BIGS[3] - p.sw[2]) * k] });
+const stag = (name, r0, r1, r2, r3) => { stag1(name, r0, r1, r2, r3); reg(name + '_big', [[0, stagBig(r1, 0.8), 'step'], [0.08, stagBig(r1), 'out', LAG.recoil], [0.24, stagBig(r2), 'settle', LAG.recoil], [0.72, drift(stagBig(r2), 0.015), 'lin'], [1, r3, 'io', LAG.settle]], { hold: true, sec: 0.9 }); };
 const TS0 = P(TG, { hp: [0.02, -0.2, 0.06], hr: [0.1, 0.1, 0], cr: [-0.1, 0.0, 0.04], rh: [-0.3, 1.34, 0.34], sw: [-0.4, 0.86, 0.3] });
 const TS1 = P(TS0, { hp: [-0.13, -0.26, -0.19], hr: [-0.3, -0.18, 0.04], cr: [-0.8, -0.52, 0.16], hd: [-0.1, -0.04, 0.04], rh: [-0.7, 1.3, -0.14], lh: [0.14, 0.82, 0.2], le: [0.6, -0.8, 0.2], re: [-0.9, 0.2, -0.3], sw: [-0.74, 0.56, -0.38], lf: [-0.04, 0.07, 0.02, 0.2], bd: [0.13, 0], kx: 0.02 });
 const TS2 = P(TS1, { hp: [-0.2, -0.46, -0.31], hr: [-0.44, -0.12, 0.06], cr: [-1.0, -0.66, 0.24], hd: [-0.2, -0.12, 0.08], rh: [-0.72, 1.12, -0.36], lh: [0.1, 0.76, 0.1], re: [-0.8, -0.1, -0.5], sw: [-0.66, 0.42, -0.62], lf: [-0.04, 0.02, 0.03, 0.2], bd: [0.05, 0], kn: 0.14, kx: 0.0 });
@@ -1027,6 +1031,7 @@ export function driveRival(S, e, Es, note, killing) {
   if (Es.who !== e) { Es.who = e; Es.act = 0; Es.mode = ''; Es.init = false; Es.tw = null; }
   STATE.p2 = S.phase === 2 && !!R.p2;
   const play = (n, op) => { e.play(n, op); note('e:' + n); };
+  const bigStag = (nm) => { if (!(S.fkBig && S.feintHere && S.feintHere())) return nm; const b = R.pre + (R.map[nm] || '') + '_big'; return RV_ANIMS[b] ? b : nm; };   /* 偽の崩れの起きうる戦いでは、本物の崩れを大げさに（docs/161 §14.6、?fkbig=0 で前） */
   if (m === 'attack' && a) {
     if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; if (a.henka && R.map.hkturn) { play('hkturn', { dur: 0.1 }); Es.hkPend = { id: a.id, at: gt + 0.1 }; } else play(Es.tn, { dur: Math.max(0.08, (a.ohold ? a.T0 : a.T) - a.S - gt) });   /* 偽りの予兆：刃を返す 0.1 秒のつなぎ */   /* 大太刀の止め：予兆は止めの無い長さで流れ、頂点で止まったまま落ちを待つ（docs/78 §62） */ }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
     const f = Es.form;
@@ -1042,7 +1047,7 @@ export function driveRival(S, e, Es, note, killing) {
   } else if (m !== Es.mode) {
     Es.mode = m; Es.act = 0;
     if (m === 'staggered' && S.fakeUntil > gt) { Es.fake = S.fakeUntil; play(R.map.ku ? 'ku' : 'ready', R.map.ku ? { snap: true } : { dur: 0.3, snap: true });   /* snap：ばねを解いてすぐ構えの形に（崩れの頭から見分けられるように） */ e.desatT = 0; e.rimT = 0; }   /* 偽の崩れ（docs/161 §14）：頭の 0.3 秒は構えたまま（崩れのけぞりを見せない） */
-    else if (m === 'staggered') { const byCut = S.rt - (Es.cutAt === undefined ? -9 : Es.cutAt) < 0.05, nm = byCut ? 'stagger_cut' : Es.mir ? 'stagger_l' : 'stagger'; play(nm, { dur: Math.max(0.3, S.modeUntil - gt) }); e.desatT = 0.12; e.rimT = 1; }
+    else if (m === 'staggered') { const byCut = S.rt - (Es.cutAt === undefined ? -9 : Es.cutAt) < 0.05, nm = byCut ? 'stagger_cut' : bigStag(Es.mir ? 'stagger_l' : 'stagger'); play(nm, /_big$/.test(nm) ? { dur: Math.max(0.3, S.modeUntil - gt), snap: true } : { dur: Math.max(0.3, S.modeUntil - gt) }); e.desatT = 0.12; e.rimT = 1; }
     else if (m === 'broken') { play('break', { loop: true }); e.desatT = 0.2; e.rimT = 1.3; }
     else if (m === 'falling') { if (!killing) play('down', { dur: 1.4 }); }
     else if (m === 'victory') { /* 倒れたまま */ }
@@ -1051,7 +1056,7 @@ export function driveRival(S, e, Es, note, killing) {
     else if (S.M && S.M.ku && IDLE_M[m] && R.map.ku) { play('ku'); e.desatT = 0; e.rimT = 0; }   /* 受け切りの句：受けの構えを保つ */
     else { const cur = RV_ANIMS[e.animRaw || '']; if (!/ride$/.test(e.anim) && !(cur && !cur.hold && !cur.loop && e.animT < e.animDur)) play('ride', { loop: true }); e.desatT = 0; e.rimT = 0; }
   }
-  if (Es.fake && (m !== 'staggered' || gt >= Es.fake)) { const was = Es.fake; Es.fake = 0; if (m === 'staggered' && gt >= was) play('stagger', { dur: Math.max(0.3, S.modeUntil - gt) }); }   /* 偽の崩れが明けた：残りはふつうの崩れ */
+  if (Es.fake && (m !== 'staggered' || gt >= Es.fake)) { const was = Es.fake; Es.fake = 0; if (m === 'staggered' && gt >= was) play(bigStag('stagger'), { dur: Math.max(0.3, S.modeUntil - gt) }); }   /* 偽の崩れが明けた：残りはふつうの崩れ */
   // 間合いの取り・回り込み：模擬の一滑り（tween）の向きで、プッシュ／カービング／退きを選ぶ
   const tw = S.e.tw;
   if (IDLE_M[m] && tw && tw !== Es.tw && !(S.M && S.M.ku)) { Es.tw = tw; const dx = tw.tx - tw.fx, dz = tw.tz - tw.fz, dist = Math.hypot(dx, dz), f = S.dirPE(), rad = -(dx * f.x + dz * f.z), yaw = S.e.yaw, ln = dx * Math.cos(yaw) - dz * Math.sin(yaw);

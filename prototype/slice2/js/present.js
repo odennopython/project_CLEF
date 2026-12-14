@@ -72,6 +72,7 @@ export function makePresent(o) {
   //   ふつうの予兆の閃き（打ちの 175ms 前、chars.js の glint）より早く・大きく・暖かい。第二形（段の下へ落ちる）で羽織の層を脱ぐ（kumi.js の outer）
   const GL = { t0: -9, mesh: null };
   R.bus.on('mod:glint', () => { const S = Cm.sim(); if (S) { GL.t0 = S.rt; GL.c = null; } });
+  R.bus.on('fake:gap', () => { const S = Cm.sim(); if (S && S.fkGlint !== false) { GL.t0 = S.rt - 0.1; GL.c = null; GL.fk = true; } });   /* 偽の崩れ：構えの間、刃に句と同じ光（「斬れない」の意味。0.00 秒のコマで光って見えるよう 0.1 秒先から始める。docs/161 §14.6、?fkglint=0 で無し） */
   R.bus.on('pair:glint', (d) => { const S = Cm.sim(), c = d && charOf(d.ei); if (S && c) { GL.t0 = S.rt; GL.c = c; } });   /* 同時に 2 人：待ち手の刃の光（色は夕日の刃と同じ・全ての世界で同じ。docs/161 §10） */
   R.bus.on('mod:on', (d) => { const e = getEnemy(); if (d && d.kind === 'drop2' && e && e.kumiForm) e.kumiForm(2); });
   // S6 の主の第二形（docs/151 §8）：主が段の下で待つ間、主人公が縁の 0.7 秒手前に来たら一度見下ろす画（cam.dropLook）。着地で閉じる。?s6look=0 で入れない
@@ -87,7 +88,7 @@ export function makePresent(o) {
   const glintMesh = () => { if (GL.mesh) return GL.mesh; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');   // 丸い柔らかな光（直線の光芒は使わない＝オーナーの「人工的な直線は不可」）
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,228,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,176,100,0.32)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const m = GL.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); m.visible = false; m.renderOrder = 20; m.name = 'glint6'; ride.add(m); return m; };
-  function glintTick(S, e) { if (GL.c && !GL.c.disposed) e = GL.c; const u = (S.rt - GL.t0) / 0.32; if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
+  function glintTick(S, e) { if (GL.c && !GL.c.disposed) e = GL.c; let u = (S.rt - GL.t0) / 0.32; if (GL.fk) { if (S.fakeUntil > S.gt && u >= 0) u = u % 1; else GL.fk = false; }   /* 偽の崩れの構えの間は光を繰り返す（docs/161 §14.6） */ if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
     const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); e.grip(q); const w = 0.35 + 0.7 * (u * u * (3 - 2 * u)); q.lerp(p, Math.min(1.04, w));   // 照り返しが刃の元から先へ走る（0.32 秒）
     m.position.copy(ride.worldToLocal(q)); const k = Math.sin(Math.PI * u); m.scale.setScalar(0.14 + 0.24 * k); m.material.opacity = Math.min(1, 1.3 * k); m.visible = true; }   /* 最大 0.38m（隠れ率の上限 0.12。2m では人物の 21〜31%、0.72m でも 20% を覆った） */
 

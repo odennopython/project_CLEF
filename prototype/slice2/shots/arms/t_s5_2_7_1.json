@@ -1,0 +1,21 @@
+{
+ "name": "s5_2_7_1",
+ "rows": [
+  {
+   "gt": 2.567,
+   "rt": 2.567,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    108,
+    96869
+   ]
+  }
+ ],
+ "errs": []
+}

@@ -130,7 +130,7 @@ const GAP = { on: 12, off: 7, v0: 7.5, v1: 12, soft: 18, hard: 25, flee: 8, stri
 const PAIR = { on: !!(Q && Q.get && Q.get('pair') === '1'), p: Q && Q.get && Q.get('pairp') ? +Q.get('pairp') : 0, lead: [0.45, 0.75], min: 0.35, glint: 0.55, win: 0.4, inK: 0.7, per: 1, dmg: Q && Q.get && Q.get('pairdmg') ? +Q.get('pairdmg') : 0.75, leadSet: [0.6, 0.75], stg: (Q && Q.get && Q.get('pairst') ? Q.get('pairst') : '4,5').split(',').map(Number) };   // stg：重ねるステージ（終だけ。S1 では入口の novice が 26→14% に落ちた。docs/161 §13。?pairst=1,4,5 で替える）
 // 偽の崩れ（docs/161 §13.6・§14、統括 2026-12-14、?feint=1・既定は切り、終だけ）：弾いた後の崩れの p で、頭 t 秒は構えたまま（受けの構えの形）。
 //   その間に斬り込むと弾き返され、返し斬り（予兆 L 秒＝下限以上）。返し斬りには構え直せない（読まれた＝A の読まれと同じ）。t 秒待てば残りはふつうの崩れ
-const FGAP = { on: !!(Q && Q.get && Q.get('feint') === '1'), boss: !(Q && Q.get && Q.get('feintboss') === '0'), p: Q && Q.get && Q.get('feintp') ? +Q.get('feintp') : 0.05, t: 0.3, L: [0.4, 0.5], stg: [4, 5] };
+const FGAP = { on: !!(Q && Q.get && Q.get('feint') === '1'), boss: !(Q && Q.get && Q.get('feintboss') === '0'), see: Q && Q.get && Q.get('fksee') ? +Q.get('fksee') : 1, big: !(Q && Q.get && Q.get('fkbig') === '0'), glint: !(Q && Q.get && Q.get('fkglint') === '0'), p: Q && Q.get && Q.get('feintp') ? +Q.get('feintp') : 0.05, t: 0.3, L: [0.4, 0.5], stg: [4, 5] };
 const GAPON = !(Q && Q.get && Q.get('gap') === '0'), KUH = !(Q && Q.get && Q.get('kuh') === '0');   /* ?kuh=0：形の頭の短い句（docs/161 §9）を外す */
 const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
   path: { front: { z0: 18, v0: -8, z1: 9, v1: -6, T1: 0.85, T2: 0.65, x0: 1.6, x1: 0.3, xT: 0.65, yaw0: Math.PI, turnT: 0, lead: 0.5 },
@@ -273,7 +273,7 @@ function makeSim(o) {
   const dirPE = () => { const dx = En.x - P.x, dz = En.z - P.z, d = Math.hypot(dx, dz) || 1e-6; return { x: dx / d, z: dz / d, d }; };
   S.dirPE = dirPE;
   const tween = (a, tx, tz, dur, ease, pass) => { const hw = C.roadW / 2; tx = clamp(tx, -hw, hw); a.tw = { fx: a.x, fz: a.z, tx, tz, t0: S.gt, dur: Math.max(0.01, dur), ease: ease || smooth, pass: !!pass }; };
-  const setMode = (m, dur) => { if (m === 'staggered' && FGAP.on && S.mode === 'attack' && (S.lastResult === 'parry' || S.lastResult === 'perfect') && FGAP.stg.includes((FT[S.ei] || {}).stg) && (FGAP.boss || !(FT[S.ei] || {}).boss) && rf() < FGAP.p) { S.fakeAt = S.gt; S.fakeUntil = S.gt + FGAP.t; S.fakeN = (S.fakeN || 0) + 1; emit('fakeGap', { t: FGAP.t }); }   /* 偽の崩れ（docs/161 §14） */
+  const setMode = (m, dur) => { if (m === 'staggered' && FGAP.on && S.mode === 'attack' && (S.lastResult === 'parry' || S.lastResult === 'perfect') && S.feintHere() && rf() < FGAP.p) { S.fakeAt = S.gt; S.fakeUntil = S.gt + FGAP.t; S.fakeN = (S.fakeN || 0) + 1; emit('fakeGap', { t: FGAP.t }); }   /* 偽の崩れ（docs/161 §14） */
     if ((m === 'stalk' || m === 'open' || m === 'retreat') && dur) dur *= (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);   /* 凪の中は相手が間を取れない（NAGI.pace） */   /* 風（docs/93 §4.3）：構え合いの間＝次の技までの間を ×(1−0.25·along)。予兆の長さと窓は変えない */ if (S.mode === 'staggered' && !S.hoAt && (m === 'retreat' || m === 'retreatStart' || m === 'stalk' || m === 'open')) S.hoNext = 1;   /* 受け渡し：差が斬りの後の構え直しで終わった時も、待ち手が前へ出る（docs/140 §3.5） */ S.mode = m; if (m === 'staggered') S.hoAt = 0; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk' && !S.remEntry) { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; S.grun = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
   const slow = (freeze, dur, k) => { S.freezeUntil = Math.max(S.freezeUntil, S.rt + freeze); S.slowUntil = Math.max(S.slowUntil, S.rt + freeze + dur); S.slowScale = k; S.slowDur = dur; };   // slowDur：戻りの緩急（step）が使う
   // 斬れる時＝差・技の後の隙・退き。ただし相手が身を固めている間（guardUntil：3 太刀を入れた直後、退きの出がかり、弾き返した直後）は斬れない＝斬りは刃ごと弾かれる（旧作の値。kaze では置いたまま読まれていなかった）。
@@ -1269,6 +1269,8 @@ function makeSim(o) {
     else emit('pairMiss', { res });
     tween(w, w.x + (w.x - P.x) * 0.5, w.z + (w.z - P.z) * 0.5, 0.4, easeOut); w.pair = false; w.nextSt = S.gt + 0.9; S.act2 = null; }
   S.pairOn = PAIR.on;
+  S.feintHere = () => FGAP.on && FGAP.stg.includes((FT[S.ei] || {}).stg) && (FGAP.boss || !(FT[S.ei] || {}).boss);   /* 偽の崩れが起きうる戦い（docs/161 §14）。合図を強める形（本物の崩れを大げさに・偽に句の光）もこの戦いだけ（§14.6） */
+  S.fkBig = FGAP.big; S.fkGlint = FGAP.glint;
   function keeper(dt) { const G = S.G, gt = S.gt, cur = G.mem[G.cur], ws = G.mem.filter((w) => w !== cur && w.alive); if (!ws.length) return;
     if ((S.camCutN || 0) !== (G.cutN || 0)) { G.cutN = S.camCutN || 0; G.cutT = gt; }
     const cx = readPh(), seen = cx ? wRead : wPart;   // 攻めの山では「読める」待ち手が要る（縁に掛かるだけでは数えない）
@@ -1491,7 +1493,7 @@ function makeBot(S, kind, seed) {
       if (igT) { if (threat && !(plan && plan.ans === 'kz')) { igT = 0; S.iaiRelease(); } else if (gt >= igT) { igT = 0; S.flick('U'); } }
       else if (!threat && (S.mode === 'stalk' || S.mode === 'approach') && f.d < C.reach + C.counterLunge - 0.4 && gt >= S.lockUntil && r() < IG / 120 && S.iaiHold()) igT = gt + 0.32;
     }
-    let fkSkip = !!(B.fkWait && FGAP.on && S.fakeN && S.mode === 'staggered' && gt < S.modeStart + B.react + 0.05);   /* 覚えた人：このステージで偽の崩れを一度見てから、崩れの頭で構えを見てから斬る */ if (S.fakeUntil > gt) { if (fkId !== S.fakeAt) { fkId = S.fakeAt; fkSee = B.cue ? S.fakeAt + Math.max(0.1, B.react + gauss() * (B.rsd || 0)) : (r() < (B.read || 0) ? S.fakeAt + B.react : Infinity); } fkSkip = fkSkip || gt >= fkSee; }   /* 偽の崩れ：構えの形を見てから知る（見えた bot は斬らない。見る前の斬りは反射） */
+    let fkSkip = !!(B.fkWait && FGAP.on && S.fakeN && S.mode === 'staggered' && gt < S.modeStart + B.react + 0.05);   /* 覚えた人：このステージで偽の崩れを一度見てから、崩れの頭で構えを見てから斬る */ if (S.fakeUntil > gt) { if (fkId !== S.fakeAt) { fkId = S.fakeAt; fkSee = B.cue ? S.fakeAt + Math.max(0.1, B.react * FGAP.see + gauss() * (B.rsd || 0)) : (r() < (B.read || 0) ? S.fakeAt + B.react : Infinity); } fkSkip = fkSkip || gt >= fkSee; }   /* 偽の崩れ：構えの形を見てから知る（見えた bot は斬らない。見る前の斬りは反射） */
     if (!threat && !B.passive && !fkSkip && gt >= nextCut && gt >= S.lockUntil) {
       const left = S.gapLeft(), canC = gt < S.counterUntil, open = S.cuttable();
       // 技（解放済みなら）：差の中で一定の割合（B.skill）で回り斬り（左右）。遠く（風乗りの距離）なら上＝風乗りになる（S.flick の中で決まる）
@@ -1696,7 +1698,7 @@ function onEv(ev) {
     case 'modCue': bus('mod:cue', { kind: ev.kind }); break;
     case 'modCount': bus('mod:count', { n: ev.n, of: ev.of }); break;
     case 'modRelease': bus('mod:release', { kind: ev.kind, from: ev.from }); break;
-    case 'modFlash': bus('mod:flash', { lead: ev.lead }); break; case 'modGlint': bus('mod:glint', { lead: ev.lead }); break; case 'pairTell': bus('pair:tell', { ei: ev.ei, name: ev.name, dur: ev.dur }); break; case 'pairGlint': bus('pair:glint', { ei: ev.ei, lead: ev.lead }); break; case 'pairParry': bus('pair:parry', { ei: ev.ei, perfect: !!ev.perfect }); break;   /* 同時に 2 人（docs/161 §10） */
+    case 'modFlash': bus('mod:flash', { lead: ev.lead }); break; case 'modGlint': bus('mod:glint', { lead: ev.lead }); break; case 'fakeGap': bus('fake:gap', { t: ev.t }); break; case 'pairTell': bus('pair:tell', { ei: ev.ei, name: ev.name, dur: ev.dur }); break; case 'pairGlint': bus('pair:glint', { ei: ev.ei, lead: ev.lead }); break; case 'pairParry': bus('pair:parry', { ei: ev.ei, perfect: !!ev.perfect }); break;   /* 同時に 2 人（docs/161 §10） */
     case 'modSwapOut': bus('mod:swap', { phase: 'out', to: ev.to }); break;
     case 'modSwap': bus('mod:swap', { phase: 'in', to: ev.to, look: ev.look }); break;
     case 'modRest': bus('mod:rest', { dur: ev.dur, set: ev.set, look: ev.look || null }); break;

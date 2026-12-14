@@ -1,0 +1,21 @@
+{
+ "name": "s4_2_7_0",
+ "rows": [
+  {
+   "gt": 2.225,
+   "rt": 2.233,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    126,
+    96895
+   ]
+  }
+ ],
+ "errs": []
+}
