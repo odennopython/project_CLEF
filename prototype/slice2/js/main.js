@@ -29,7 +29,7 @@ import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { TSUJI, TS, ST as TS_ST, partAt, tsujiTerrain } from './tsuji.js';   // ?tworld=1：エンドの 0 段の試し（docs/160）。無い時は何も変えない
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { PF2, WARME, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { PF2, WARME, quietRandom, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -961,7 +961,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (!Q.has('autostart') && !(D0 > 0) && !(renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile'))) (WARME ? Promise.resolve() : Promise.resolve(L.enemyP)).then(() => { L.warm = warmSpread({ renderer, scene, camera, rt: post.sceneRT(), live: () => (R.state.phase === 'title' || (WARME && R.state.phase === 'ride')) && !document.hidden, first: () => [L.enemy && L.enemy.root], rescan: WARME, variants: () => {   /* §8.29：夜の区画がある時、NIGHT を定義した写しで先に組む（S4 の intro で 15 個ほどをその場で組んでいた） */
       if (!ROUNDS.some((r) => r.theme === 'night') || THEME.night) return []; const out = [], seen = new Set();
       const add = (o) => { if (!(o.isMesh || o.isPoints || o.isLine) || !o.material) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (!m || !m.isShaderMaterial || seen.has(m) || (m.defines && 'NIGHT' in m.defines) || !/#ifn?def NIGHT/.test(m.fragmentShader + m.vertexShader)) continue; seen.add(m); const u0 = m.uniforms, d0 = m.userData; m.uniforms = {}; m.userData = {}; let c; try { c = m.clone(); } finally { m.uniforms = u0; m.userData = d0; } c.uniforms = u0;   /* uniform と userData は写さない（描き先の絵・テクスチャは写せない＝three の警告。program の鍵には入らない） */ c.defines = Object.assign({}, m.defines, { NIGHT: 1 }); out.push([o, m, c]); } };
-      scene.traverse(add); for (const g of inst) g.traverse(add); return out; } });   /* §8.29：題名の後の走り（相手を待つ間）も続ける */   /* §8.25：最初の相手を先に */ });   // docs/127 §8.5：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
+      quietRandom(() => { scene.traverse(add); for (const g of inst) g.traverse(add); }); return out; } });   /* 写しを作ると three が uuid のために Math.random を引く＝遊びの乱数がずれる（§8.5 と同じ守り） */   /* §8.29：題名の後の走り（相手を待つ間）も続ける */   /* §8.25：最初の相手を先に */ });   // docs/127 §8.5：並列の組み立てが無い端末は、題名の間に 1 つずつ組む
   const hud = document.getElementById('stats'); if (Q.has('stats')) hud.style.display = 'block';
   let last = performance.now(), acc = 0, n = 0, worst = 0;
   // ── 自動画質（docs/75 §10）：画面のコマの間隔（rAF）の中央値が 2 秒の窓で 18.5ms（約 54fps）を超えたら、梯子を1段下げる。上げない。
