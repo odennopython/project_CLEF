@@ -50,6 +50,7 @@
   var KzCloud = {
     get: function () { var v = localStorage.getItem('mock.cloud'); return Promise.resolve(v == null ? {} : { value: v }); },
     set: function (o) { localStorage.setItem('mock.cloud', o.value); var n = (J('mock.cloudSets', 0) || 0) + 1; S('mock.cloudSets', n); return Promise.resolve(); },
+    clear: function () { localStorage.removeItem('mock.cloud'); return Promise.resolve(); },
     available: function () { return Promise.resolve({ ok: true }); },
     addListener: function (ev, cb) { if (ev === 'changed') cloudL.push(cb); return Promise.resolve({ remove: function () {} }); },
   };

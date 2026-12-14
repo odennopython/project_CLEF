@@ -54,6 +54,12 @@ const st = (p) => p.evaluate(() => { const g = (k) => { try { return JSON.parse(
   await p.evaluate(() => window.__kzCloud && window.__kzCloud.pull('again')); await sleep(400); const s2 = await st(p);
   ok('合わせ直し：玉鋼は 950 のまま（購入を二重に足さない）', s2.meta && s2.meta.tama === 950 && s2.meta.paid === 750, S(s2.meta));
   ok('合わせる：落ちない', !errs.length, errs.join(' | '));
+  // 設定の「iCloud の保存を消す」：雲の値が消え、この端末は雲へ書かない（kz.cloud.optout）。「保存する」で戻すと、また書く
+  await p.evaluate(() => window.__kzCloud.clear()); await sleep(200); const c1 = await p.evaluate(() => ({ cloud: localStorage.getItem('mock.cloud'), out: localStorage.getItem('kz.cloud.optout') }));
+  await p.evaluate(() => { localStorage.setItem('kazekiri.settings.v1', '{"q":"y"}'); return window.__kzCloud.push(); }); await sleep(200); const c2 = await p.evaluate(() => localStorage.getItem('mock.cloud'));
+  ok('保存を消す：雲が消え、その後は書かない（この端末の保存は残る）', c1.cloud == null && c1.out === '1' && c2 == null && (await st(p)).meta.tama === 950, S(c1));
+  await p.evaluate(() => window.__kzCloud.resume()); await sleep(200); const c3 = await p.evaluate(() => { try { return JSON.parse(localStorage.getItem('mock.cloud')); } catch (e) { return null; } });
+  ok('保存する（戻す）：また雲へ書く', c3 && c3.d && JSON.parse(c3.d['kazekiri.meta.v1']).tama === 950 && !(await p.evaluate(() => localStorage.getItem('kz.cloud.optout'))), S(c3 && c3.t));
   // Apple ID が替わった：この起動の間は書かない
   const n0 = (await st(p)).sets; await p.evaluate(() => { window.__mock.cloudChanged('account'); localStorage.setItem('kazekiri.settings.v1', '{"q":"x"}'); return window.__kzCloud.push(); }); await sleep(200); const s3 = await st(p);
   ok('Apple ID が替わった：雲へ書かない・記録 account', s3.sets === n0 && s3.log.some((x) => x.how === 'account'), `sets ${n0}→${s3.sets}`);
