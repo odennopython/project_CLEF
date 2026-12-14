@@ -346,6 +346,9 @@ S1・S4 を、§3.1〜3.7 を全部入れた木（0306751）で撮り直した�
    - 読めなかった時は §3.1 の 6 の道で、段に分けてその場で描く。絵は同じで、止まりは散る。
    - 確かめ方：`?stats` で、相手が入れ替わる所で引っかかりが無いか見る。開発者モードの console で `import('./js/wear.js').then((W) => W.ponchoCache().worker)` が `'on'` か。
 2. 長いコマが iPhone で実際にどれだけ減ったか（`?perf=0` と比べる）。
+3. **題（章の札・ホーム）の初めての描きの組み立て**（§8.30）。iPhone の Safari が `KHR_parallel_shader_compile` を出すか（開発者モードの console で `__slice.renderer.extensions.has('KHR_parallel_shader_compile')`）。
+   - 出す時は、先の組み立てが compileAsync の道を通る（相手ができた後に全部をまとめて組む）。WebKit では「拡張が有っても link が止まって待つ」という報告がある（bug 251514、2023-02。直ったかは確かめていない）。
+   - 確かめ方：`?perfhud` で、札の間と始まり 10 秒の最長のコマを、既定と `?pcomp=0`（拡張が有っても warmSpread の道）で比べる。札が出るまでの秒（TR の時間割の「選んで→札」）も同じく比べる。
 
 ## 8. P2：P1 の後で増えた重さと、毎コマの軽さ（PF、2026-12-12〜）
 
@@ -1004,3 +1007,50 @@ autostart の道（題名を通らない）で S1 を 2400 コマ（§8.4 の効
 - perf_same（タイトルの流れ、`TITLE=120`、300 コマ）：前と後の食い違いは、S1・S4・S7 とも前どうしの比べ（同じ設定を 2 回）と同じ所だけ。S1 は 299 コマ目の画素、S4 は 296 コマ目の行列と 299 コマ目の画素で、S7 は 0。
 - `DET=1`（時計を止める）は、main 16ec0899 でも前の形でも、タイトルの流れで頁が立ち上がらない。道具の側の不具合で、今回は時計を止めずに比べた。
 - qa_regress O1・O2・U1：殻あり・なしとも 3/3 PASS（4c009999）。smoke S1・S4・S7：errs 0。S4 は 64536c27 でも 0。
+
+### 8.30 題の初めての描きの組み立てを割る：KHR_parallel_shader_compile の有る無し（統括 2026-12-14）
+
+TR の殻での測り（docs/156 §19.9）で、ホームまでの約 8〜9 秒のうち一番大きいのは、ready からホームまでの約 4.5 秒だった（題の初めての描きと GL の組み立て 1.4〜2.0 秒）。これは §8.29 の C と同じ所。
+
+測りは `tools/pf_titlegl.js "<問い>" <印>`。live、195×422、殻なしで、札（または題）が出るまでの compileShader・linkProgram・getProgramParameter を、次の 3 つに分けて数える。
+
+- ①ready の前
+- ②ready から最初の描きのコマが終わるまで
+- ③その後、札が出るまで
+
+getProgramParameter の ms は、link の終わりを待つ時間。
+
+| | ready（秒） | 初めての描きの終わり（秒） | ①の link | ②の link／結果の問いの待ち | ③ |
+|---|---|---|---|---|---|
+| S1（`stage=1&card=1`） | 1.86〜2.13 | 5.09〜5.79 | 3 本 | 39 本／904〜1134ms | 0 |
+| S7（`stage=7&card=1`） | 1.88〜2.33 | 5.05〜6.14 | 3 本 | 36 本／848〜1124ms | 0 |
+
+（3 本ずつ。compileShader・linkProgram の呼び出し自体はどれも 1ms 未満で、組み立ては GPU の過程で進む）
+
+**読み**
+
+- 題の画に要る program は、ほぼ全部（39 本中 39 本、S7 は 36 本）が、題の初めての描きのコマの中で組まれる。
+- そのコマの本体は、結果を問うて約 1 秒待つ。残り（ready から 3.2〜3.7 秒のうちの残り約 2.5 秒）は、合成の読み戻しで GPU の過程の描き終わりを待つ時間（§8.29 のトレース）。
+- 先の組み立て（warmSpread・compileAsync）は ready の後に始まるので、この描きには間に合わない。先に組んでも、この機械では縮まなかった（§8.29 C）。
+
+**KHR_parallel_shader_compile の有る無し**
+
+- この機械（headless の Chromium＋swiftshader の WebGL2）は、この拡張を出さない（getSupportedExtensions に無い）。このため「有る」側はここでは測れない。今の数は全部「無い」側（同期で待つ）。
+- main.js の道は二つに分かれる。
+  - 拡張が有る端末：先の組み立ては compileAsync（題の間に、隠れている物も含めて場面をまとめて組む）。相手ができた後（`L.enemyP`）に始まる。
+  - 無い端末：warmSpread（§8.29 で、頁ができた所から始めるよう直した）。
+  - §8.29 の直しは「無い」側にしか効かない。
+- 調べた事（出典は下）：
+  - Safari は macOS 14.1・iOS 14.5 からこの拡張を出す（caniuse・MDN の互換表）。
+  - WebKit の実装は bug 219266（2020-11、r270257）。
+  - 2023-02 の WebKit bug 251514 は「拡張は有ると言うのに、link が止まって待つ」と報告している（ANGLE の Metal の側で並列の link が無いため、との説明）。直ったかは確かめていない。
+- これが今の iPhone に当てはまると、拡張が有る道で、相手ができた後の compileAsync が題の間に一度に止まる恐れがある。推測で、確かめていない。
+- 実機で比べられるよう、`?pcomp=0`（拡張が有っても warmSpread の道）を足した。既定は変えない。この機械では拡張が無いので、既定の道も画も変わらない。§7 の 3 に実機の確かめを足した。
+
+出典
+
+- caniuse「KHR_parallel_shader_compile WebGL extension」 https://caniuse.com/wf-khr-parallel-shader-compile
+- MDN「KHR_parallel_shader_compile extension」 https://developer.mozilla.org/docs/Web/API/KHR_parallel_shader_compile
+- WebKit bug 219266「Support KHR_parallel_shader_compile」 https://bugs.webkit.org/show_bug.cgi?id=219266
+- WebKit bug 251514「KHR_parallel_shader_compile does not allow for shader compilation without blocking」 https://bugs.webkit.org/show_bug.cgi?id=251514
+- Khronos の拡張の仕様 https://registry.khronos.org/webgl/extensions/KHR_parallel_shader_compile
