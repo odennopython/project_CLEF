@@ -1,14 +1,14 @@
 // eb_pair.js（docs/161 §10、担当 EB）：同時に 2 人（?pair=1）の待ち手の予兆の頭から 0.1 秒ごとに全画面で撮る。eb_tell.js と同じ遊びの画（390×844）。
-//   node tools/eb_pair.js <名前> [stage=4]   ステージの頭から human bot で通しで進め（途中開始の set= は 1 戦だけの遊びになり群れが組まれない）、最初の待ち手の予兆の頭から撮る。
+//   node tools/eb_pair.js <名前> [stage=4] [set=6]   その組から human bot で進め（群れを切る mob=0 は付けない）、最初の待ち手の予兆の頭から撮る。
 //   出力：shots/arms/t_<名前>.jpg・_zoom.jpg・.json（コマごとの時刻 gt＝ゲームの時計（弾きのスローで遅れる）・rt＝実時間・slow＝スロー中、型・動き・句の数え）。帯の画の秒は rt で記す
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => {
-  const [name, st = '4', set = '7', ph = '1', skip = '0'] = process.argv.slice(2);
+  const [name, st = '4', set = '6', ph = '1', skip = '0'] = process.argv.slice(2);
   const b = await launch();
-  const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=human&seed=${process.env.SEED || 7}&q=high&fresh&noteach&mob=0&stage=${st}&pair=1${process.env.Q ? '&' + process.env.Q : ''}`);
+  const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=human&seed=${process.env.SEED || 7}&q=high&fresh&noteach&stage=${st}&set=${set}&foe=1&pair=1${process.env.Q ? '&' + process.env.Q : ''}`);   /* mob=0 を付けない（群れを切ると待ち手が居ない＝前の撮りはこれで一度も起きなかった。docs/161 §13.4） */
   const OUT = path.join(SLICE2, 'shots', 'arms'); fs.mkdirSync(OUT, { recursive: true });
-  let ok = false; for (let chunk = 0; chunk < 1200 && !ok; chunk++) { if (chunk) await p.waitForTimeout(100);
-    ok = await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 60; i++) { L.tick(1 / 60, i % 6 === 5); const S = L.R.combat.sim(); if (S && S.act2 && S.gt - S.act2.t0 < 0.03) return true; } return false; }); }
+  let ok = false; for (let chunk = 0; chunk < 600 && !ok; chunk++) { if (chunk) await p.waitForTimeout(60);
+    ok = await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 60; i++) { L.tick(1 / 60, i % 12 === 11); const S = L.R.combat.sim(); if (S && S.act2 && S.gt - S.act2.t0 < 0.03) return true; } return false; }); }
   if (!ok) { console.log(JSON.stringify({ name, err: 'no pair', errs })); await b.close(); return; }
   if (+skip > 0) await p.evaluate((sk) => { const L = window.__slice; for (let i = 0; i < Math.round(sk * 60); i++) L.tick(1 / 60, i % 6 === 5); }, +skip);
   const files = [], rows = [], n = +(process.env.N || 24);
