@@ -14,6 +14,7 @@ const RUNS = (process.env.RUNS || 'first,second').split(','), LAT = +(process.en
 const OUT = path.join(__dirname, '..', 'shots', 'tr'); fs.mkdirSync(OUT, { recursive: true });
 const PR = 8790 + Math.floor(Math.random() * 100), PT = PR + 100;   // relserve と中継の口（同時に何本も走らせられるよう散らす）
 const NA = (() => { const m = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').match(/const ASSETS = \[([\s\S]*?)\];/); return m ? (m[1].match(/'[^']+'/g) || []).length : 13; })();   // sw の大きい資産の一覧の数（fill がこれを全部入れる）
+const say = (...a) => { if (process.env.V !== '0') console.error('[stageload]', ...a); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ── 回線の絞り：要求ごとに LAT ms 遅らせ、本体は全部の接続で DOWN バイト/秒を分け合う ──
 const NET = { on: true, bytes: 0, reqs: 0, log: [] };
@@ -63,12 +64,12 @@ async function oneRun(ctx, run) {
   await page.goto(url, { waitUntil: 'commit' });
   const waitFor = async (fn, ms, a) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(fn, a).catch(() => false)) return true; await sleep(150); } return false; };
   const okHome = await waitFor(() => !!document.querySelector('.kz-home.in') && !!(window.__slice && window.__slice.ready), 600000);
-  const homeS = +((Date.now() - tOpen) / 1000).toFixed(1), homeMB = +(NET.bytes / 1048576).toFixed(1);
+  const homeS = +((Date.now() - tOpen) / 1000).toFixed(1), homeMB = +(NET.bytes / 1048576).toFixed(1); say(run, 'home', okHome, homeS + 's', homeMB + 'MB', NET.reqs + 'req');
   await sleep(HOLD * 1000);
   const rect = (sel, re) => ev(([sel, re]) => { const b = [...document.querySelectorAll(sel)].filter((x) => x.offsetParent !== null && (!re || new RegExp(re).test(x.textContent))).pop(); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, [sel, re]);
   const click = async (sel, re) => { const r = await rect(sel, re); if (!r) return false; await page.mouse.click(r.x, r.y); return true; };
   await click('.kz-home .ent', 'ステージ'); await waitFor(() => !!document.querySelector('.kz-map.in, .kz-sel.in'), 30000); await sleep(1200);
-  const picked = await click(`.kz-map .bd[data-k="${ST}"]`); await sleep(1200);
+  say(run, 'select open'); const picked = await click(`.kz-map .bd[data-k="${ST}"]`); await sleep(1200);
   const beforeMB = +(NET.bytes / 1048576).toFixed(1);
   await page.evaluate(() => { for (const k of ['tr.press', 'tr.react', 'tr.play']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', 'play'); }).catch(() => {});
   for (const f of page.frames()) await f.evaluate(() => { for (const k of ['tr.press', 'tr.react', 'tr.play']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', 'play'); }).catch(() => {});
@@ -76,9 +77,9 @@ async function oneRun(ctx, run) {
   const shots = []; let cdp = null;
   if (SHOTS) { cdp = await ctx.newCDPSession(page); cdp.on('Page.screencastFrame', (f) => { shots.push([Date.now(), f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); }); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 390, maxHeight: 844, everyNthFrame: 1 }); }
   const NB0 = NET.bytes, NR0 = NET.reqs, tPress = Date.now(); const logFrom = NET.log.length;
-  const go = await click('.kz-map .go, .kz-sel .go'); if (!go) return { run, err: 'はじめるが無い', picked, errs };
+  say(run, 'picked', picked); const go = await click('.kz-map .go, .kz-sel .go'); say(run, 'go', go); if (!go) return { run, err: 'はじめるが無い', picked, errs };
   let v = null; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) break; if (Date.now() - tPress > 600000) { v = v || []; v.timeout = 1; break; } }
-  const NB1 = NET.bytes, NR1 = NET.reqs, netLog = NET.log.slice(logFrom);
+  say(run, 'play', v); const NB1 = NET.bytes, NR1 = NET.reqs, netLog = NET.log.slice(logFrom);
   // play から 10 秒待って rAF の記録を取る
   await waitFor(() => !!(window.__trF && window.__trF.done), 120000);
   if (cdp) { await cdp.send('Page.stopScreencast').catch(() => {}); }
