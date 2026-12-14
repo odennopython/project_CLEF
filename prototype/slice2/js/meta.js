@@ -51,11 +51,11 @@
   const syncPacks = () => { const ip = R.iap && R.iap.packs; if (!ip || !ip.length) return; for (const pk of PACKS) { const q = ip.find((x) => x && x.packId === pk.id); if (q && q.tama > 0) { pk.tama = q.tama | 0; pk.bonus = 0; } } };
 
   // ───────────────────────── 保存 ─────────────────────────
-  const fresh = () => ({ v: 1, lv: 1, xp: 0, total: 0, tama: 0, first: {}, ms: {}, ringBest: 0, bought: 0, tipStat: 0, spent: { m: '', yen: 0 } });   // spent：今月この端末で使った額（端末の中だけ。送らない。docs/120 §10.3）
+  const fresh = () => ({ v: 1, lv: 1, xp: 0, total: 0, tama: 0, paid: 0, first: {}, ms: {}, ringBest: 0, bought: 0, tipStat: 0, spent: { m: '', yen: 0 } });   // spent：今月この端末で使った額（端末の中だけ。送らない。docs/120 §10.3）
   const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const int = (x, a, b) => (typeof x === 'number' && isFinite(x) ? clamp(Math.floor(x), a, b) : a);
   const fill = (o) => { const r = fresh();   // 型を確かめて作り直す（版 1 の欄だけを読む。知らない欄は捨てる）
-    r.lv = int(o.lv, 1, MAX); r.xp = r.lv >= MAX ? 0 : int(o.xp, 0, NEED[r.lv] - 1); r.total = int(o.total, 0, 1e9); r.tama = int(o.tama, 0, 1e8); r.ringBest = int(o.ringBest, 0, 30); r.bought = int(o.bought, 0, 1e6); r.tipStat = o.tipStat ? 1 : 0;
+    r.lv = int(o.lv, 1, MAX); r.xp = r.lv >= MAX ? 0 : int(o.xp, 0, NEED[r.lv] - 1); r.total = int(o.total, 0, 1e9); r.tama = int(o.tama, 0, 1e8); r.paid = Math.min(r.tama, int(o.paid, 0, 1e8));   /* 有償の玉鋼（docs/171 §1.5）。paid の欄が無い前の保存は、全部を無償とみなす */ r.ringBest = int(o.ringBest, 0, 30); r.bought = int(o.bought, 0, 1e6); r.tipStat = o.tipStat ? 1 : 0;
     r.spent = o.spent && typeof o.spent === 'object' && typeof o.spent.m === 'string' ? { m: o.spent.m.slice(0, 7), yen: int(o.spent.yen, 0, 1e9) } : { m: '', yen: 0 };
     for (const f of ['first', 'ms']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (/^[0-9]{1,3}$/.test(k) && o[f][k]) r[f][k] = 1;
     return r; };
@@ -64,6 +64,12 @@
     if (!raw) return fresh(); let o = null; try { o = JSON.parse(raw); } catch (e) { o = null; }
     if (!isObj(o)) { try { localStorage.setItem(KEY + '.bad', String(raw).slice(0, 4000)); } catch (e) { /* 写しを残せなくても読み直す */ } return fresh(); }   // 壊れた保存：写しを残して、最初から
     return fill(o); };   // 古い版（v が無い・違う）も、読める欄だけ読む
+  // 有償と無償の玉鋼（docs/171 §1.5、docs/120 §6。資金決済法の前払式支払手段は、有償で買った分の未使用残高で判断する）：
+  //   保存は tama（合計。画面は今のままこの 1 つの数）と paid（そのうち有償）の 2 つ。無償＝tama − paid。0 ≤ paid ≤ tama を保つ。
+  //   有償に数えるのは、App Store の購入（'iap'）と開発者モードの試しの購入（'buy'）と開発者の口（M.dev.addPaid）だけ。Web の「テスト購入（無料）」は支払いが無いので無償。
+  //   使う順：SPEND（'paid'＝有償を先、'free'＝無償を先）。決めは統括（docs/134 の報告の案）。?tamaorder=free|paid で切り替えて試せる
+  const PAIDWHY = /^(iap|buy|dev-paid)$/, SPEND = Q.get('tamaorder') === 'free' ? 'free' : 'paid';
+  let lastSpend = null;   // 直前の支払いの内訳（鍛冶の打ち損じの戻し 'forge:undo' で、同じ内訳に戻す）
   const P = read(); let saveOk = null;
   const write = () => { try { const js = JSON.stringify(P); if (window.KZKEEP) window.KZKEEP.write(KEY, js); else localStorage.setItem(KEY, js); saveOk = true; } catch (e) { saveOk = false; } return saveOk; };
 
@@ -75,10 +81,11 @@
   M.need = (lv) => (lv == null ? (P.lv >= MAX ? 0 : NEED[P.lv]) : lv >= MAX ? 0 : NEED[clamp(lv | 0, 1, MAX - 1)]);
   M.total = () => P.total;
   M.tama = () => P.tama;
+  M.wallet = () => ({ total: P.tama, paid: P.paid, free: P.tama - P.paid, order: SPEND });   // 有償の残高を読む口（後で出す表示・資金決済法の基準日の残高の目安。端末の中だけ）
   M.stats = () => { const k = statOf(P.lv); return { life: k, guard: k }; };
   // 経験値と玉鋼を足す。kind＝'xp'|'tama'。why は記録と結果の画面の内訳（'kill'・'clear'・'first'・'mile'・'layer'・'buy'・'dev' など）
   M.add = (kind, n, why) => { n = Math.floor(+n || 0); if (n <= 0) return 0; why = why || '';
-    if (kind === 'tama') { P.tama = Math.min(1e8, P.tama + n); write(); tally('tama', n, why); emit('meta:tama', { tama: P.tama, d: n, why }); return n; }
+    if (kind === 'tama') { const t0 = P.tama; P.tama = Math.min(1e8, P.tama + n); const got = P.tama - t0; if (PAIDWHY.test(why || '')) P.paid = Math.min(P.tama, P.paid + got); else if (why === 'forge:undo' && lastSpend && lastSpend.n === n) { P.paid = Math.min(P.tama, P.paid + lastSpend.paid); lastSpend = null; } write(); tally('tama', n, why); emit('meta:tama', { tama: P.tama, d: n, why }); return n; }
     if (kind !== 'xp') return 0;
     P.total = Math.min(1e9, P.total + n); tally('xp', n, why); if (P.lv >= MAX) { write(); return n; }
     let left = n; while (left > 0 && P.lv < MAX) { const need = NEED[P.lv] - P.xp; if (left < need) { P.xp += left; left = 0; break; } left -= need; P.xp = 0; lvUp(P.lv + 1); }
@@ -86,7 +93,7 @@
   const lvUp = (to) => { const from = P.lv; P.lv = to; let reward = 0; if (TAMA.mile[to] && !P.ms[to]) { P.ms[to] = 1; reward = TAMA.mile[to]; P.tama = Math.min(1e8, P.tama + reward); tally('tama', reward, 'mile'); }
     write(); emit('meta:lv', { lv: to, from, reward }); if (reward) emit('meta:tama', { tama: P.tama, d: reward, why: 'mile' }); };
   // 使う（刀と鍛冶の担当）。足りなければ何もせず false
-  M.spend = (n, why) => { n = Math.floor(+n || 0); if (n <= 0 || P.tama < n) return false; P.tama -= n; write(); emit('meta:tama', { tama: P.tama, d: -n, why: why || 'spend' }); return true; };
+  M.spend = (n, why) => { n = Math.floor(+n || 0); if (n <= 0 || P.tama < n) return false; const free = P.tama - P.paid, fromPaid = SPEND === 'paid' ? Math.min(P.paid, n) : Math.max(0, n - free); P.paid -= fromPaid; lastSpend = { n, paid: fromPaid }; P.tama -= n; write(); emit('meta:tama', { tama: P.tama, d: -n, why: why || 'spend' }); return true; };
   // 開発者モード：?dev で開いた時か、隅の長押しで操作盤を一度でも開いた後（dev.js の欄が作られた時に立つ）
   M.xpRate = () => (P.lv >= MAX ? 1 : clamp(P.xp / M.need(), 0, 1));   // ホームの経験値の線（0〜1）
   M.devMode = () => Q.has('dev') || !!M._devOn;
@@ -110,7 +117,8 @@
   // 開発者モードの道具
   M.dev = {
     setLv: (lv) => { P.lv = clamp(lv | 0, 1, MAX); P.xp = 0; write(); emit('meta:lv', { lv: P.lv, from: P.lv, reward: 0, dev: true }); },
-    zeroTama: () => { P.tama = 0; write(); emit('meta:tama', { tama: 0, d: 0, why: 'dev' }); },
+    addPaid: (n) => M.add('tama', Math.max(0, Math.floor(+n || 0)), 'dev-paid'),   // 「買った」の代わり（StoreKit はまだ繋がない）
+    zeroTama: () => { P.tama = 0; P.paid = 0; write(); emit('meta:tama', { tama: 0, d: 0, why: 'dev' }); },
     reset: () => { const f = fresh(); for (const k of Object.keys(P)) delete P[k]; Object.assign(P, f); try { localStorage.removeItem(KEY); } catch (e) { /* */ } emit('meta:lv', { lv: 1, from: 1, reward: 0, dev: true }); emit('meta:tama', { tama: 0, d: 0, why: 'dev' }); },
   };
 
@@ -374,7 +382,7 @@
     M._devOn = true;
     sec('成長と通貨（meta.js）');
     const info = el('pre'); root.appendChild(info);
-    const show = () => { info.textContent = `Lv ${P.lv}／${MAX}　経験値 ${fmt(P.xp)}／${P.lv >= MAX ? '-' : fmt(NEED[P.lv])}（累計 ${fmt(P.total)}）　玉鋼 ${fmt(P.tama)}\n命・構え ×${statOf(P.lv).toFixed(3)}　初回クリア ${Object.keys(P.first).join(',') || 'なし'}　節目 ${Object.keys(P.ms).join(',') || 'なし'}　環の最高 ${P.ringBest} 層　保存 ${saveOk === false ? '書けない' : saveOk ? 'あり' : '未'}`; };
+    const show = () => { info.textContent = `Lv ${P.lv}／${MAX}　経験値 ${fmt(P.xp)}／${P.lv >= MAX ? '-' : fmt(NEED[P.lv])}（累計 ${fmt(P.total)}）　玉鋼 ${fmt(P.tama)}（有償 ${fmt(P.paid)}・無償 ${fmt(P.tama - P.paid)}、使う順 ${SPEND === 'paid' ? '有償から' : '無償から'}）\n命・構え ×${statOf(P.lv).toFixed(3)}　初回クリア ${Object.keys(P.first).join(',') || 'なし'}　節目 ${Object.keys(P.ms).join(',') || 'なし'}　環の最高 ${P.ringBest} 層　保存 ${saveOk === false ? '書けない' : saveOk ? 'あり' : '未'}`; };
     if (R.bus) { R.bus.on('meta:lv', show); R.bus.on('meta:tama', show); } show();
     const r1 = line(); r1.appendChild(el('span', 'lb', 'Lv'));
     for (const v of [1, 5, 10, 20, 30, 45, 60]) r1.appendChild(el('button', 'b', String(v), () => { M.dev.setLv(v); show(); }));
@@ -383,6 +391,7 @@
     r2.appendChild(el('button', 'b', '次の Lv', () => { if (P.lv < MAX) M.add('xp', NEED[P.lv] - P.xp, 'dev'); show(); }));
     const r3 = line(); r3.appendChild(el('span', 'lb', '玉鋼'));
     for (const v of [100, 1000, 10000]) r3.appendChild(el('button', 'b', '+' + fmt(v), () => { M.add('tama', v, 'dev'); show(); }));
+    { const r3b = line(); r3b.appendChild(el('span', 'lb', '有償')); for (const v of [120, 650]) r3b.appendChild(el('button', 'b', '+' + fmt(v), () => { M.dev.addPaid(v); show(); })); }   // 有償の玉鋼（買った分の代わり）
     r3.appendChild(el('button', 'b warn', '0 にする', () => { M.dev.zeroTama(); show(); }));
     const r4 = line(); r4.appendChild(el('span', 'lb', '購入'));
     for (const pk of PACKS) r4.appendChild(el('button', 'b', pk.yen + '円', () => { M.purchase(pk.id).then((r) => { info.textContent += '\n購入 ' + pk.id + ' → ' + JSON.stringify(r); show(); }); }));
