@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '27b4395d318e';
+const BUILD = '6dcb4a0f6148';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -49,6 +49,7 @@ const SHELL = [
   'js/hero.js',
   'js/home.js',
   'js/hpbar.js',
+  'js/i18n.js',
   'js/iai.js',
   'js/iap.js',
   'js/icons.js',
@@ -56,6 +57,7 @@ const SHELL = [
   'js/kazecue.js',
   'js/ktx2.js',
   'js/kumi.js',
+  'js/lang_en.js',
   'js/lod.js',
   'js/look_uni.js',
   'js/main.js',
@@ -72,6 +74,7 @@ const SHELL = [
   'js/post.js',
   'js/present.js',
   'js/revive.js',
+  'js/rewind.js',
   'js/ride_wait.js',
   'js/rival_motion.js',
   'js/rivals.js',
@@ -79,6 +82,7 @@ const SHELL = [
   'js/s6paint.js',
   'js/savekeep.js',
   'js/shade.js',
+  'js/share.js',
   'js/shell.js',
   'js/signs.js',
   'js/sk_flow.js',
@@ -144,6 +148,7 @@ const SHELL = [
   'css/cont.css',
   'css/en2.css',
   'css/forge.css',
+  'css/lang_en.css',
   'css/map.css',
   'css/meta.css',
   'css/ui.css',
@@ -301,6 +306,7 @@ const ASSETS = [
   'assets/audio/sfx/ukeru.mp3',
   'assets/audio/sfx/whoosh.mp3',
   'assets/audio/sfx/wind_ret.mp3',
+  'assets/audio/theme_c_sources.json',
   'assets/paint/meta.json',
   'assets/paint/noise.rgba.gz',
   'assets/paint/s6atlas.rgba.gz',

@@ -38,19 +38,38 @@ export function keepPrograms(THREE, renderer) {
 //   最初の戦いの最初の打ち合いで組んでいた（headless の swiftshader：戦いの中で 10 本前後）。
 //   直し：並列が無い端末でも、題名の間に、まだ program の無い材質を持つ物を 30ms おきに 1 つずつ renderer.compile する（描かない＝画は変わらない）。
 //   組む時は遊びの描き先（post の sceneRT）を当てる（program の鍵が遊びで描く時と同じになる）。題名を出ると止める（残りは前と同じく使う時に組む）。
+const WARMV = !/[?&]warmv=0\b/.test(typeof location !== 'undefined' ? location.search : '');   // §8.29：隠れている物も先に組む。?warmv=0 で前
+export const WARME = !/[?&]warme=0\b/.test(typeof location !== 'undefined' ? location.search : '');   // §8.29：頁ができた所で先の組み立てを始める。?warme=0 で前
+const WARMB = (() => { const m = typeof location !== 'undefined' && /[?&]warmb=(\d+(?:\.\d+)?)/.exec(location.search); return m ? +m[1] : 4; })();
+const WARMN = !/[?&]warmn=0\b/.test(typeof location !== 'undefined' ? location.search : '');   // §8.29：夜の区画の材質を先に組む。?warmn=0 で前
 const WARM1 = !/[?&]warm1=0\b/.test(typeof location !== 'undefined' ? location.search : '');
-export function warmSpread({ renderer, scene, camera, rt, live, first }) {
+export function warmSpread({ renderer, scene, camera, rt, live, first, rescan, variants }) {
   if (!PF2) return null;
   const todo = [], seen = new Set();
-  scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of ms) if (m && !seen.has(m)) { seen.add(m); if (!renderer.properties.get(m).currentProgram) { todo.push(o); break; } } });
-  // docs/127 §8.25：始めの画に出る物（最初の相手の体と型の部品）を先に組む。並べ替えるだけ（組む物・1 つの間隔は前と同じ）。?warm1=0 で前の順
-  const F = WARM1 && first ? first().filter(Boolean) : []; if (F.length) { const under = (o) => { for (let x = o; x; x = x.parent) if (F.includes(x)) return true; return false; }; const a = todo.filter(under); if (a.length) { const b = todo.filter((o) => !a.includes(o)); todo.length = 0; todo.push(...a, ...b); } }
-  const W = { n: todo.length, done: 0, ms: 0, stop: '', first: F.length ? todo.filter((o) => F.some((r) => { for (let x = o; x; x = x.parent) if (x === r) return true; return false; })).length : 0 }; let i = 0;
+  const under = (o, F) => { for (let x = o; x; x = x.parent) if (F.includes(x)) return true; return false; };
+  // 組んでいない材質を持つ物を集める（1 つの材質は 1 度だけ）。§8.25：始めの画に出る物（最初の相手の体と型の部品）を先に。?warm1=0 で前の順
+  const scan = () => { const add = []; scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of ms) if (m && !seen.has(m)) { seen.add(m); if (!renderer.properties.get(m).currentProgram) { add.push(o); break; } } });
+    const F = WARM1 && first ? first().filter(Boolean) : []; let a = [], b = add; if (F.length) { a = add.filter((o) => under(o, F)); b = add.filter((o) => !a.includes(o)); }
+    if (rescan) { const sk = b.filter((o) => o.isSkinnedMesh); if (sk.length) { b = b.filter((o) => !o.isSkinnedMesh); a = a.concat(sk); } }   // §8.29：人物（骨つきの形）は効果より先に（走りの始めに隠れていた人物が出て、そこで組んでいた）
+    todo.splice(i, 0, ...a); todo.push(...b); W.n = todo.length; W.first += a.length; return add.length; };
+  let i = 0, lastScan = performance.now(); const W = { at: Math.round(performance.now()), n: 0, done: 0, ms: 0, stop: '', first: 0, scans: 0 };
+  scan();
+  // §8.29（variants）：後で材質の定義が替わる物（夜の区画の NIGHT）は、替わった形の写しの材質で先に組む。写しは描かず、本物の材質は触らない。
+  //   three の program は鍵（シェーダと定義）で使い回すので、本物が切り替わった時は組んだ物を拾う。写しは捨てない（捨てると program も捨てられる）
+  if (WARMN && variants) { const vs = variants(); W.variants = vs.length; todo.push(...vs.map((v) => ({ v }))); W.n = todo.length; }
+  // §8.29（rescan）：頁ができた所で始め、組む物が尽きたら 0.5 秒おきに見直す（後から入る最初の相手・効果も拾う）。相手を待たずに始めるため。?warme=0 で前（相手ができてから 1 度だけ集める）
   const step = () => {
-    if (i >= todo.length) { W.stop = 'end'; return; } if (!live()) { W.stop = 'left'; return; }
-    const o = todo[i++], ms = Array.isArray(o.material) ? o.material : [o.material];
-    if (ms.some((m) => m && !renderer.properties.get(m).currentProgram)) { const t0 = performance.now(), prev = renderer.getRenderTarget(); try { renderer.setRenderTarget(rt); renderer.compile(o, camera, scene); } catch (e) { /* 組めない物は使う時に組む（前と同じ） */ } renderer.setRenderTarget(prev); W.done++; W.ms += performance.now() - t0; }
+    if (!live()) { W.stop = 'left'; return; }
+    if (i >= todo.length) { if (!rescan) { W.stop = 'end'; return; } W.stop = 'idle'; W.scans++; scan(); setTimeout(step, i >= todo.length ? 500 : 30); return; }
+    W.stop = ''; const s0 = performance.now(); if (rescan && s0 - lastScan > 250) { lastScan = s0; W.scans++; scan(); }   // §8.29：後から入る人物を早く拾う（0.25 秒おきに見直す。新しい人物は列の頭へ）
+    let k = 0; do { const it = todo[i++];
+    if (it.v) { const [o, m0, c] = it.v, sv = o.material, t0 = performance.now(), prev = renderer.getRenderTarget(), hv = !o.visible, n0 = renderer.info.programs.length; o.material = Array.isArray(sv) ? sv.map((x) => (x === m0 ? c : x)) : c; if (hv) o.visible = true;
+      try { renderer.setRenderTarget(rt); renderer.compile(o, camera, scene); } catch (e) { /* 組めない物は使う時に組む */ } o.material = sv; if (hv) o.visible = false; renderer.setRenderTarget(prev); W.vdone = (W.vdone || 0) + 1; W.mk = (W.mk || 0) + renderer.info.programs.length - n0; W.ms += performance.now() - t0; continue; }
+    const o = it, ms = Array.isArray(o.material) ? o.material : [o.material], n0 = renderer.info.programs.length;
+    if (ms.some((m) => m && !renderer.properties.get(m).currentProgram)) { const t0 = performance.now(), prev = renderer.getRenderTarget(); const hv = WARMV && !o.visible; if (hv) o.visible = true;   /* §8.29：renderer.compile は見えている物だけ組む（traverseVisible）。隠れている効果（剣筋・火花・影）は組まれず、始まりで初めて組んでいた。同じ流れの中で戻す（描かないので画は変わらない） */
+      try { renderer.setRenderTarget(rt); renderer.compile(o, camera, scene); } catch (e) { /* 組めない物は使う時に組む（前と同じ） */ } if (hv) o.visible = false; renderer.setRenderTarget(prev); W.done++; W.mk = (W.mk || 0) + renderer.info.programs.length - n0; W.ms += performance.now() - t0; }
+    } while (WARMB > 0 && i < todo.length && performance.now() - s0 < WARMB && ++k < 8);   // §8.29：1 度に WARMB ms まで（多くて 8 個）続けて組む（時計を止める確かめ＝perf_same の DET でも抜ける。1 つずつだと、読み込みの仕事に押されて 1 秒に 3〜5 個しか進まない）。?warmb=0 で 1 つずつ
     setTimeout(step, 30); };
   setTimeout(step, 30);
   return W;

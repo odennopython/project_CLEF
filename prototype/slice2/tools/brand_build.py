@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# brand_build.py（docs/91 §3）：題名『風切 KAZEKIRI』の字組みを、書体から輪郭（SVG のパス）に起こす。書体の読み込みを待たずに起動の一枚目へ出すため。
-#   入力：Shippori Mincho（SemiBold＝題名・アイコン）と Zen Kaku Gothic New（Medium＝KAZEKIRI）。どちらも SIL OFL 1.1。元の TTF はリポジトリに置かない（8MB）。
+# brand_build.py（docs/91 §3）：題名『風切 KAZAKIRI』の字組みを、書体から輪郭（SVG のパス）に起こす。書体の読み込みを待たずに起動の一枚目へ出すため。
+#   入力：Shippori Mincho（SemiBold＝題名・アイコン）と Zen Kaku Gothic New（Medium＝KAZAKIRI）。どちらも SIL OFL 1.1。元の TTF はリポジトリに置かない（8MB）。
 #     FONT_SRC＝元の TTF の置き場（google/fonts の ofl/shipporimincho・ofl/zenkakugothicnew から取る）
 #   出力：assets/brand/logo.svg（縦組みの題名）・icon.svg（ホーム画面のアイコン 1024²、角は OS が丸める）・icon-mono.svg（単色）、
 #         index.html の <!--logo--> … <!--/logo--> の間（起動の一枚目の題名）
@@ -31,14 +31,14 @@ def bbox_all(lst):
 def fmt(d):
     return re.sub(r'(-?\d+\.\d{2})\d+', r'\1', d)
 
-# ── 題名の字組み（縦）：風・切を 1em 送り＋字間 0.14em。KAZEKIRI は左に、字の中心線から 0.62em 離して横倒し（上から下へ読む）、字間 0.42em ──
+# ── 題名の字組み（縦）：風・切を 1em 送り＋字間 0.14em。KAZAKIRI は左に、字の中心線から 0.62em 離して横倒し（上から下へ読む）、字間 0.42em ──
 E = 100.0                                    # 1em＝100（viewBox の単位）
 d1, a1 = glyph_path(MIN, '風', 0, 0, E / 1000, True)
 d2, a2 = glyph_path(MIN, '切', 0, E * 1.14, E / 1000, True)
 kan = fmt(d1 + d2)
 kx0, ky0, kx1, ky1 = bbox_all(BB[:2])
-# KAZEKIRI：0.15em の大きさ、横倒し。字の上端から始めて、題名の高さの 9 割へ字間を割り付ける
-LAT = 'KAZEKIRI'; ls = E * 0.15 / 1000
+# KAZAKIRI：0.15em の大きさ、横倒し。字の上端から始めて、題名の高さの 9 割へ字間を割り付ける
+LAT = 'KAZAKIRI'; ls = E * 0.15 / 1000
 parts = []; adv = 0; advs = []
 for ch in LAT:
     d, a = glyph_path(GOT, ch, 0, 0, ls); parts.append(d); advs.append(a); adv += a
@@ -58,7 +58,7 @@ logo_svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vx0:.1f} {vy0:.1f
 open(os.path.join(ROOT, 'assets/brand/logo.svg'), 'w').write(logo_svg)
 
 # ── 起動の一枚目（index.html）に入れる版：class と aria だけ違う ──
-inline = f'<svg class="logo" viewBox="{vx0:.1f} {vy0:.1f} {vw:.1f} {vh:.1f}" role="img" aria-label="風切 KAZEKIRI">{LOGO_INNER}</svg>'
+inline = f'<svg class="logo" viewBox="{vx0:.1f} {vy0:.1f} {vw:.1f} {vh:.1f}" role="img" aria-label="風切 KAZAKIRI">{LOGO_INNER}</svg>'
 ip = os.path.join(ROOT, 'index.html'); html = open(ip).read()
 if '<!--logo-->' in html:
     html = re.sub(r'<!--logo-->.*?<!--/logo-->', lambda m: '<!--logo-->' + inline + '<!--/logo-->', html, flags=re.S); open(ip, 'w').write(html)

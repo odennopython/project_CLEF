@@ -3,7 +3,7 @@
 //   B 負け → 結果の画面：撃破の経験値を 1 回足してから、受ける傷を大きくして負ける → 負けの記録の下に .mt-res.lose が出る → 「もう一度」で戦いが始め直る
 //   C 玉鋼を買う：ホームの玉鋼（aria-label=玉鋼を買う）→ 包み 4 つ → ブラウザは「テスト購入（無料）」で玉鋼が増える（GA、docs/135）→ 戻るでホーム。?dev でも買えて玉鋼が増える
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
-const want = (process.argv[2] || 'ABCDEF').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
+const want = (process.argv[2] || 'ABCDEFG').toUpperCase(), out = []; const log = (k, v) => { out.push(Object.assign({ k }, v)); console.log(k, JSON.stringify(v)); };
 const step = async (k, f) => { try { await f(); } catch (e) { log(k, { ok: false, why: String(e.message || e).split('\n')[0].slice(0, 300) }); } };
 const tick = (p, n) => p.evaluate((n) => { const L = window.__slice; for (let i = 0; i < n; i++) L.tick(1 / 60, i === n - 1); }, n);
 const metaOf = (p) => p.evaluate(() => { const M = window.RIDE.meta; return M ? { lv: M.lv(), xp: M.xp(), tama: M.tama(), res: M.resState ? (M.resState() ? { kind: M.resState().kind, done: M.resState().done } : null) : 'no-resState' } : null; });
@@ -27,7 +27,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     log('clear_result', { gameSec: +t.toFixed(1), m0, atClear: r1, shown, afterSkip, went, navTo: url, after, ok: shown && r1.xp + r1.lv * 1e6 > m0.xp + m0.lv * 1e6 && r1.tama > m0.tama && afterSkip.res && afterSkip.res.done && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   if (want.includes('B')) await step('lose_result', async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach', { init });
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=masher&seed=3&q=low&noteach', { init });
     await p.evaluate(() => { const M = window.RIDE.meta; M.add('xp', 30, 'kill'); M.add('tama', 10, 'kill'); window.RIDE.combat.CFG.K.dmg = 60; });
     let t = 0, ph = ''; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'over') break; }
     if (ph !== 'over') throw new Error('負けに届かない（phase ' + ph + '）');
@@ -56,7 +56,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
   // D 命 ＋1 と復活の札の順（docs/01 2026-12-11）：国宝刀（?sword=kunikuzushi）と札 1 枚（?cont=1）で、受ける傷を大きくして倒れる。
   //   1 回目：負けにならず、その場で起き上がる（revive → reviveRise → reviveUp の後に体力は満ちる・命 ＋1 の残りは 0）。2 回目：負けの画面に「復活する」が出る → 押すと同じ戦いから続く（札は 0）
   if (want.includes('D')) await step('life_order', async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach&sword=kunikuzushi&cont=1', { init });
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=masher&seed=3&q=low&noteach&sword=kunikuzushi&cont=1', { init });
     const life0 = await p.evaluate(() => window.RIDE.combat.lifeLeft());
     await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.__rv = []; window.RIDE.bus.on('k', (e) => { if (e && (e.type === 'revive' || e.type === 'defeat')) window.__rv.push(e.type); }); });
     let t = 0, ph = '', rv = null; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (!rv) rv = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.revives && !S.rv ? { ei: S.ei, P: S.p.P, left: window.RIDE.combat.lifeLeft(), phase: window.RIDE.state.phase } : null; }); if (ph === 'over') break; }
@@ -91,6 +91,22 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     const conts = await p.evaluate(() => (window.RIDE.combat.sim() || {}).conts || 0);
     const ok = nat ? r[0].btn && r[0].used && !r[0].free && r[1] && !r[1].btn && r[1].n === 2 && conts === 1 : r.length === 2 && r.every((x) => x.btn && x.inf && x.used && x.back && x.free && x.n === Infinity) && conts === 2;
     log('cont_' + (nat ? 'native' : 'web'), { r: r.map((x) => Object.assign(x, { n: x.n === Infinity ? 'inf' : x.n })), conts, ok: ok && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
+  // G 有償と無償の玉鋼（docs/171 §1.5）：paid の欄が無い前の保存（玉鋼 500）を読むと、全部が無償になる。開発者の口で有償を 650 足し、200 使う。
+  //   有償から使う順（既定）では有償が 450・無償が 500、?tamaorder=free では無償が 300・有償が 650。読み直しても内訳が残る。打ち損じの戻し（forge:undo）は同じ内訳に戻す
+  if (want.includes('G')) for (const ord of ['', 'free']) await step('tama_wallet' + (ord ? '_' + ord : ''), async () => {
+    const old = JSON.stringify({ v: 1, lv: 7, xp: 10, total: 900, tama: 500, first: { 1: 1 }, ms: {}, ringBest: 0, bought: 0, tipStat: 1 });
+    const initG = `(() => { if (sessionStorage.getItem('kz-qa-g')) return; sessionStorage.setItem('kz-qa-g', '1'); try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: {}, skills: {}, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); localStorage.setItem('kazekiri.meta.v1', ${JSON.stringify(old)}); } catch (e) {} })();`;
+    const { p, errs } = await open(b, 390, 844, 1, 'q=low&seed=7' + (ord ? '&tamaorder=' + ord : ''), { init: initG }); await tick(p, 8);
+    const W = () => p.evaluate(() => window.RIDE.meta.wallet());
+    const w0 = await W(); await p.evaluate(() => window.RIDE.meta.dev.addPaid(650)); const w1 = await W();
+    await p.evaluate(() => window.RIDE.meta.spend(200, 'qa')); const w2 = await W();
+    await p.evaluate(() => { window.RIDE.meta.spend(50, 'forge'); window.RIDE.meta.add('tama', 50, 'forge:undo'); }); const w3 = await W();
+    await p.reload(); await p.waitForFunction('window.__slice && window.__slice.ready', null, { timeout: 200000 }); await tick(p, 8); const w4 = await W();
+    const saved = await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('kazekiri.meta.v1') || '{}'); return { tama: o.tama, paid: o.paid }; });
+    const want2 = ord === 'free' ? { paid: 650, free: 300 } : { paid: 450, free: 500 };
+    const ok = w0.paid === 0 && w0.free === 500 && w1.paid === 650 && w1.total === 1150 && w2.paid === want2.paid && w2.free === want2.free && w3.paid === w2.paid && w3.free === w2.free && w4.paid === w2.paid && w4.total === w2.total && saved.paid === w2.paid && saved.tama === w2.total;
+    log('tama_wallet' + (ord ? '_' + ord : ''), { migrated: w0, addPaid: w1, spent200: w2, undo: w3, reload: w4, saved, ok: ok && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   fs.writeFileSync(path.join(process.env.QA_OUT || path.join(SLICE2, 'shots'), 'qa_meta.json'), JSON.stringify(out, null, 1)); await b.close();
 })();

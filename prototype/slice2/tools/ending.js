@@ -3,7 +3,7 @@
 const { open, launch, SLICE2 } = require('./harness'), path = require('path');
 (async () => { const b = await launch(); const bot = process.argv[2] || 'expert', seed = process.argv[3] || '5';
   const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=${bot}&seed=${seed}&q=high&noteach&duel=3`);
-  const step = (n) => p.evaluate((n) => { const L = window.__slice, C = L.R.combat; const TITLE = /^(風切|KAZEKIRI)$/; let title = 0, other = 0, oF = 0, tOut = 0;
+  const step = (n) => p.evaluate((n) => { const L = window.__slice, C = L.R.combat; const TITLE = /^(風切|KAZAKIRI|KAZEKIRI)$/; let title = 0, other = 0, oF = 0, tOut = 0;
     for (let i = 0; i < n; i++) { L.tick(1 / 60, i === n - 1); if (L.R.ui.waiting() === 'defeat') L.R.ui.go(); let t1 = 0, o1 = 0; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nd;
       while ((nd = w.nextNode())) { const t = nd.nodeValue.replace(/\s+/g, ''); if (!t) continue; const el = nd.parentElement; if (!el || /^(SCRIPT|STYLE|TITLE)$/.test(el.tagName)) continue; if (parseFloat(getComputedStyle(el).fontSize) < 1) continue;
         let op = 1, vis = true; for (let q = el; q && q !== document.documentElement; q = q.parentElement) { const c = getComputedStyle(q); if (c.display === 'none' || c.visibility === 'hidden') { vis = false; break; } op *= parseFloat(c.opacity); } if (!vis || op < 0.02) continue;

@@ -539,14 +539,40 @@
     const erI = item(UI4 ? 'クリアの記録' : UI3 ? 'クリアの記録を消す' : '進行を消す', er, (UI4 ? '習得した技も削除されます。' : UI3 ? '覚えた技も消えます。' : 'クリアの記録と覚えた技を、すべて消します。') + (R.meta ? 'Lv・玉鋼・刀は残ります。' : '')); erI.appendChild(warn);
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
-    const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
-    const pp = $('a', 'act press', UI4 ? '表示' : '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
-    body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
+    const pp = legalA('privacy', UI4 ? '表示' : '開く');
+    // 言語（LC、docs/174）：選ぶ物は各言語の自分の名で出す（日本語・English）＝訳さない（data-i18n="keep"）。替えたら読み直す
+    const I18 = R.i18n, langI = I18 ? item('言語', (() => { const d = seg([['ja', '日本語'], ['en', 'English']], () => I18.lang, (v) => { if (v === I18.lang) return; I18.set(v); leaveTo(homeUrl(), 1); }); d.setAttribute('data-i18n', 'keep'); return d; })()) : null;
+    body.appendChild(grp(UI3 ? 'その他' : '記録', langI, UI3 ? null : erI,
       item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
-      item('プライバシーポリシー', pp), UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
+      cloudItem(),   // iCloud に保存（docs/176 §4。アプリで旗 KZ_FLAGS.cloud が入の時だけ。状態だけを出す＝切り替えは置かない）
+      item('プライバシーポリシー', pp),
+      ...LEGAL.map(([k, lab]) => item(lab, legalA(k, '表示'))),   // 表示の頁（docs/171 §7、統括の割り振り 2026-12-14）：特定商取引法・資金決済法・配信
+      UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
+
+  // iCloud に保存の 1 行（docs/176 §4）：app/web-native/kz-cloud.js が動いている時（アプリ・旗が入）だけ。「iCloud に保存中」／「iCloud に入っていません」
+  function cloudItem() { const KC = window.__kzCloud; if (!KC) return null;
+    const PL = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KzCloud, r = $('div', 'cloud-wrap');
+    const v = $('p', 'ds cloud-st', '確かめています'), warn = $('p', 'ds arm', 'もう一度押すと、iCloud の保存を削除します。この端末の保存は残ります。'); warn.hidden = true;
+    const state = () => { if (KC.optedOut && KC.optedOut()) { v.textContent = 'この端末は iCloud に保存していません'; return; }
+      try { if (PL && PL.available) PL.available().then((x) => { v.textContent = x && x.ok ? 'iCloud に保存中' : 'iCloud に入っていません'; }, () => { v.textContent = '確かめられません'; }); } catch (e) { v.textContent = '確かめられません'; } };
+    // 「iCloud の保存を消す」（docs/176 §4）：二度押し（進行の削除と同じ型）。消した後は、この端末は雲を使わない。「保存する」で戻す
+    const act = btn('act warn', '削除する', () => { const out = KC.optedOut && KC.optedOut();
+      if (out) { KC.resume && KC.resume(); act.textContent = '削除する'; act.className = 'act warn press'; state(); return; }
+      if (!act._arm) { act._arm = setTimeout(() => { act._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
+      clearTimeout(act._arm); act._arm = 0; warn.hidden = true; Promise.resolve(KC.clear && KC.clear()).then(() => { act.textContent = '保存する'; act.className = 'act press'; state(); }); }, { snd: 'ui_back' });
+    if (KC.optedOut && KC.optedOut()) { act.textContent = '保存する'; act.className = 'act press'; }
+    state(); const it = item('iCloud の保存', act); it.appendChild(v); it.appendChild(warn); return it; }
+  // ───────────────────────── 表示の頁（プライバシー・特定商取引法・資金決済法・配信。docs/171 §7）─────────────────────────
+  //   Web 版は同じ場所の相対（../../privacy/ など）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。window.KZ_LINKS[k]（アプリの包みが差し替える口）が先
+  const LEGAL = [['tokusho', '特定商取引法に基づく表記'], ['shikin', '資金決済法に基づく表示'], ['haishin', '配信・動画について']];
+  //   英語の画面（LC、docs/174 §11）：privacy と haishin は英語版（…/en/）へ。特商法・資金決済法は日本の法の表示なので日本語の頁のまま（口の名に Japanese only を添える＝lang_en.js）
+  const legalUrl = (k) => { const L = window.KZ_LINKS || {}; if (L[k]) return L[k]; const p = (k === 'privacy' ? 'privacy/' : 'legal/' + k + '/') + (R.i18n && R.i18n.lang === 'en' && (k === 'privacy' || k === 'haishin') ? 'en/' : ''), NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    return NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/' + p : '../../' + p + 'index.html'; };
+  function legalA(k, label, cls) { const a = $('a', cls || 'act press', label); a.href = legalUrl(k); a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('pointerdown', (e) => e.stopPropagation()); a.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); }); return a; }
+  H.LEGAL = LEGAL; H.legalUrl = legalUrl; H.legalA = legalA;   // 玉鋼の購入の画面（meta.js の openShop）も同じ口を使う
 
   // ───────────────────────── クレジット ─────────────────────────
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -563,7 +589,7 @@
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
     const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZEKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
+    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZAKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
       cred('制作', 'CLEFLING', '') +
       cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。', 'ofl-shippori') +
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。<br>二つの書体とも、使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
@@ -640,7 +666,8 @@
   // ───────────────────────── 負けの流れ（docs/100 §5、docs/110 §8 D-1〜D-3）：0.2 倍の落車 → 暗転 0.6 秒 →「敗北」→ 記録の一枚 →「もう一度」 ─────────────────────────
   //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数えは R.bus の 'k' から：弾いた回数（一拍を含む）・一拍の回数・倒した相手（とどめ）・滑った距離（路面の流れ R.roll.v を足した m）。
   //   記録の主役は「どこまで行ったか」（11 戦のうち何戦目）。数は算用数字・横組み・左揃え（Lv・玉鋼と同じ文法）。最高は localStorage に数だけ（ステージごと）
-  const LOSE = { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
+  const LOSE2 = Q.get('lose2') !== '0';   // AU A3（docs/175、RV）：負けた一太刀の巻き戻しと相手の姿。字だけの「敗北」の間を無くし、記録と釦を早く出す。?lose2=0 で前
+  const LOSE = LOSE2 ? { at: 0, dark: 0.6, darkDur: 0.3, chi: 99, rec: 0.9, skip: 0.5, skip2: 0.5 } : { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
   const RUN = { w: 0, p: 0, pf: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
   const BKEY = 'kazekiri.best.v1';
   const bestAll = () => { try { const o = JSON.parse(localStorage.getItem(BKEY) || 'null'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
@@ -662,6 +689,36 @@
   // 成長の担当の結果（経験値・Lv・玉鋼）をつなぐ場所：R.home.onLose((slot, info) => { … })。記録の一枚を作る時に、主役の数字と内訳の間の空の欄（slot）を渡す。
   //   info＝{ stage, at（何戦目）, of（全部で何戦）, run: { parry, perfect, kills, meters } }。欄に何も入れなければ、何も出ない
   const loseHooks = []; H.onLose = (f) => { if (typeof f === 'function') loseHooks.push(f); };
+  // 負けた一太刀の巻き戻し（js/rewind.js の絵）と、負けた相手の姿（AU A3、docs/175）。文字は相手の名だけ。巻き戻しは倒れる直前の約 1.6 秒を半分の速さで繰り返す。
+  //   予兆の始まりに相手へ黄の輪、斬られた所に主人公へ赤の輪（飆 end.js と同じ文法）。相手の姿は、斬られたコマ（無ければ最後のコマ）の相手の所を切り抜く
+  const BOSSN = { banta: '番太', maneki: '招き', matoi: '纏持ち', muku: '椋', mufu: '無風', deshi: '招きの弟子' };
+  function loseRp(box, Sm, F) { if (!box) return; const RW = R.rewind, fr = RW && RW.on ? RW.frames() : [], mk = RW && RW.marks ? RW.marks() : [], [W, Hh] = (RW && RW.size) || [240, 260];
+    const f0 = F && Sm ? F[Sm.ei] : null, e = R.enemy, look = f0 && R.stages && R.stages.lookOf ? R.stages.lookOf(f0) : null, kk = e && e.kumi && e.kumi.key;
+    const foe = $('div', 'foe'), pt = document.createElement('canvas'); pt.className = 'pt'; pt.width = 96; pt.height = 120; foe.appendChild(pt); const nm = $('div', 'nm', ''); foe.appendChild(nm);
+    if (f0 && f0.boss && look && BOSSN[look]) nm.innerHTML = `<b>${BOSSN[look]}</b>`;
+    else if (kk) import('./kumi.js').then((m) => { const T = m.TYPES && m.TYPES[kk]; if (T) nm.innerHTML = `<b>${T.name}</b>`; }).catch(() => {});   // 名は小さく 1 行だけ（勢力は出さない＝字を増やさない。統括 2026-12-14）
+    if (fr.length) { const cv = document.createElement('canvas'); cv.className = 'rv'; cv.width = W; cv.height = Hh; box.appendChild(cv); box.appendChild(foe); box.classList.add('on');
+      const toC = (p) => (p ? [p[0] * W, (p[1] - 0.25) / 0.5 * Hh] : [W / 2, Hh / 2]);
+      const hitT = (mk.filter((m) => m.k === 'hit').pop() || {}).t, fh = hitT != null ? fr.reduce((a, f) => (Math.abs(f.t - hitT) < Math.abs(a.t - hitT) ? f : a), fr[0]) : fr[fr.length - 1];
+      if (fh && fh.e && fh.c) { const [x, y] = toC(fh.e), cw = 84 * W / 240, ch = 105 * W / 240; pt.getContext('2d').drawImage(fh.c, x - cw / 2, y - ch * 0.42, cw, ch, 0, 0, pt.width, pt.height); }   // 相手の胸を上 4 割に
+      const g = cv.getContext('2d'), lastT = fr[fr.length - 1].t; let i = 0, ex = 0, seen = false;   // ex：最後の絵の上で輪だけを進める数（斬られた時は寄せの画で写さないので、斬られの輪は最後の絵の上で割る）
+      const fit = () => { const L = box.closest('.kz-lose'), bar = L && L.querySelector('.acts'), rc = box.closest('.rec'); if (!bar || !rc) return;   // 「もう一度」の釦に重ねない：記録の一枚の下端が釦の上 12px を越えたら、巻き戻しの絵を縮める（低い画面・結果の欄が埋まった時）。90px 未満なら絵は出さず相手の欄だけ
+        const nat = box.clientWidth * Hh / W, h = cv.getBoundingClientRect().height, over = rc.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 12), nh = Math.min(nat, h - over);
+        if (Math.abs(nh - h) < 1) return; if (nh < 90) { cv.style.display = 'none'; box.classList.add('only'); return; } cv.style.height = nh.toFixed(0) + 'px'; cv.style.width = (nh * W / Hh).toFixed(0) + 'px'; };
+      const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length], last = (i % fr.length) === fr.length - 1, ft = f.t + (last ? ex * 0.1 : 0); fit(); /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
+        for (const m of mk) { const mt = m.k === 'hit' ? Math.min(m.t, lastT) : m.t, d = Math.max(0, ft - mt); if (ft - mt < -0.02 || d > 0.7) continue; const hit = m.k === 'hit', [x, y] = toC(hit ? f.h : f.e), u = W / 240, tall = (hit ? f.hh : f.eh) / 0.5 * Hh, R0 = Math.max(30 * u, 0.6 * (tall || 0));   // 輪の大きさ＝その人の背丈の 1.2 倍（直径）以上
+          const a = d < 0.4 ? 1 : 1 - (d - 0.4) / 0.3; g.lineCap = 'round';   // 0.4 秒は濃いまま残す
+          if (hit) {   // 斬られ＝割れる輪：6 つの欠けが外へ散り、斜めの一筋（色に頼らない。形と動きで分かる）
+            g.strokeStyle = `rgba(255,80,70,${a})`; g.lineWidth = 5 * u; const o = d * R0 * 0.5;
+            for (let j = 0; j < 6; j++) { const c = j * Math.PI / 3 + 0.3, cx = x + Math.cos(c) * o, cy = y + Math.sin(c) * o; g.beginPath(); g.arc(cx, cy, R0, c - 0.36, c + 0.36); g.stroke(); }
+            const s2 = R0 * 0.9 * Math.min(1, d / 0.12 + 0.3); g.lineWidth = 4 * u; g.beginPath(); g.moveTo(x - s2, y + s2 * 0.6); g.lineTo(x + s2, y - s2 * 0.6); g.stroke(); }
+          else {   // 予兆＝広がる輪：切れ目のない輪が二重に外へ広がる（波紋）
+            g.strokeStyle = `rgba(255,211,106,${a})`; for (const k of [0, 0.18]) { const dd = d - k; if (dd < 0) continue; g.lineWidth = Math.max(1.5, (4 - dd * 4) * u); g.beginPath(); g.arc(x, y, R0 * (1 + dd * 1.2), 0, Math.PI * 2); g.stroke(); } } }
+        g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Hh - 8, W, 8); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, Hh - 8, W * ((i % fr.length) + 1) / fr.length, 4);   // 輪の何処か（文字なし）
+        if (last && ex < 5) { ex++; setTimeout(step, 160); return; } ex = 0; i++; setTimeout(step, last ? 300 : 200); };   // 0.1 秒の絵を 0.2 秒ずつ＝半分の速さ。最後の絵で輪を割り切ってから（約 1.1 秒）頭へ
+      step(); }
+    else if (kk || (f0 && f0.boss)) { box.appendChild(foe); box.classList.add('on', 'only'); }   // 巻き戻しの絵が無い時（倒れうる間が短い・WebGL2 が無い）は相手の姿の欄だけ（姿の絵は空）
+  }
   let LS = null, loseCount = 0;   // 今の負けの流れ { L, t0, st, cb, rec, gone }
   const loseNow = () => (R.time ? R.time.real : 0) - (LS ? LS.t0 : 0);
   function lose(cb) {
@@ -676,15 +733,15 @@
     const prev = { at: +b0.at || 0, w: +b0.w || 0, p: +b0.p || 0, pf: +b0.pf || 0, m: +b0.m || 0, k: +b0.k || 0 }, has = !!(prev.w || prev.m || prev.k || prev.at);
     all[key] = {}; for (const k of Object.keys(prev)) all[key][k] = Math.max(prev[k], cur0[k]); bestSave(all);
     const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">敗北</span></div>';
-    const rec = $('div', 'rec');
+    const rec = $('div', LOSE2 ? 'rec rp2' : 'rec');   // rp2：上の半分に負けた一太刀の巻き戻し（loseRp）、記録（何戦目・刻み）はその下に詰める
     const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
-    rec.innerHTML = `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
+    rec.innerHTML = (LOSE2 ? '<div class="rp"></div>' : '') + `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}">${R.icons && R.icons.on ? R.icons.tag('fight') : ''}<b>${at}</b><span class="u">${R.icons && R.icons.on ? (ring ? '' : '/ 11') : ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsShown(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
-    L.appendChild(rec);
+    L.appendChild(rec); if (LOSE2) loseRp(rec.querySelector('.rp'), Sm, F);
     const bar = $('div', 'acts');
     const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (UI4 ? (backSet + 1) + ' 戦目から' : (((backSet / 5) | 0) + 1) + ' 層目から') : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
     bar.appendChild(again);
@@ -736,9 +793,10 @@
   //   画の上端に 10 個の小さな墨の点＋主の点（大きめ）。済んだ組は墨が濃く、今の組は紅の一点。**セットの切れ目（勝った直後〜次の相手が構えるまで）にだけ約 2 秒出て、消える**。
   //   戦いの最中（相手が打ってくる間）・一時停止・負けの流れでは出さない。文字は無い（docs/01「言葉を出さない」の例外は記号だけ）。時計は R.time.real（コマ送りの撮影でも同じに写る）
   const rt = () => (R.time ? R.time.real : 0);
+  const DOTS2 = (() => { try { return new URLSearchParams(location.search).get('dots2') === '1'; } catch (e) { return false; } })();   // 飆の点が 12 を越える時に 2 段に折る案（オーナーが見比べる用、docs/132 §33）
   const DOT = { el: null, dots: [], at: -9, done: 0, of: 11, fresh: -1, hold: 2.0 };
   const dotsShow = (done, of, fresh, delay) => { if (!host) return; of = Math.max(2, Math.min(24, of | 0 || 11)); done = clamp(done | 0, 0, of);
-    if (!DOT.el || DOT.of !== of) { if (DOT.el) DOT.el.remove(); DOT.el = $('div', 'kz-dots'); DOT.el.setAttribute('aria-hidden', 'true'); DOT.dots = [];
+    if (!DOT.el || DOT.of !== of) { if (DOT.el) DOT.el.remove(); DOT.el = $('div', 'kz-dots' + (of > 12 ? ' many' + (DOTS2 ? ' two' : '') : '')); DOT.el.setAttribute('aria-hidden', 'true');   /* many：飆など点が多い時（左上の Lv に重なった。docs/132 §31） */ DOT.dots = [];
       for (let i = 0; i < of; i++) { const d = $('i', i === of - 1 ? 'boss' : ''); DOT.el.appendChild(d); DOT.dots.push(d); } }
     if (!DOT.el.parentNode) host.appendChild(DOT.el);
     DOT.of = of; DOT.done = done; DOT.fresh = fresh; DOT.at = rt() + (delay || 0); DOT.dots.forEach((d, i) => { d.className = (i === of - 1 ? 'boss ' : '') + (i < done ? 'ink' : i === done ? 'now' : ''); }); dotsDraw(); };

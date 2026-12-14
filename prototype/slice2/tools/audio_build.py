@@ -424,7 +424,7 @@ def write_licenses():
     # CREDITS.md（人が読む版。licenses.json と同じ中身から作る）
     by = {}
     for it in items: by.setdefault(it['license'], []).append(it)
-    md = ['# 音のクレジット（風切 KAZEKIRI slice2）', '', '`tools/audio_build.py` が `licenses.json` と一緒に書き出す（手で直さない）。ファイルごとの加工と元の素材は `licenses.json` の `files`。設計と規約の確かめは `docs/90-sound.md`。', '',
+    md = ['# 音のクレジット（風切 KAZAKIRI slice2）', '', '`tools/audio_build.py` が `licenses.json` と一緒に書き出す（手で直さない）。ファイルごとの加工と元の素材は `licenses.json` の `files`。設計と規約の確かめは `docs/90-sound.md`。', '',
           '合計 %d ファイル、%.1f MB。生成日 %s。' % (len(rows), sum(r['bytes'] for r in rows) / 1048576, TODAY), '']
     order = sorted(by, key=lambda l: (l.startswith('CC0'), l.startswith('効果音ラボ'), l))
     for lic in order:
