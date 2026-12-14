@@ -187,3 +187,11 @@
 - 次の統合の束（P3 の購入の画面・表示の頁・iCloud の設定の行、RV の負けの画）が main に入ったら、取り込んで i18n_tour を回し直し、新しい字を辞書に足す。
 - 負けの画（RV）と技の一覧（DJ）は、担当の直しが main に入った後に `i18n_tour.js` を回し直し、抜けを辞書に足す。
 - 実機（iPhone の言語を English にした時に en で起動するか）は未確認。
+
+## 10. 束 d2fc1bb（P3・RV・CM・FX・EB）の後の回し直し（2026-12-14）
+
+- main d2fc1bb を取り込んだ。設定の「その他」の欄で、main の表示の頁（特定商取引法・資金決済法・配信）と LC の「言語」の行がぶつかった → 両方を残した。iCloud の試験（`cloud-check.mjs`・`cloud-merge-check.mjs`）の見本の製品 ID を KAZAKIRI に合わせた。`check-config` 48/48、`cloud-check`・`cloud-merge-check` すべて ok。
+- 新しく画面に出た字を辞書に足した（829 項）：負けの画の相手の名（主の名 5 つはローマ字：Banta・Maneki・Matoi・Muku・Mufu。kumi.js の型の名 39 は英訳：Drummer・Constable・Ladder など。阿・吽は名なので A・Un）、iCloud の行（iCloud Sync：On／Not signed in／Unavailable）、表示の頁（Commercial Disclosure・Payment Services Act Notice・Streaming & Videos）、円の目安（約54〜67円 → ≈ ¥54–67）、有償・無償（Paid · Free）、試し遊び（trial）、枚（×1）。
+- `i18n_keys.js` が kumi.js の型の名も拾うようにした（負けの画に出るようになったため。勢力や役の字は出ないので拾わない）。
+- 門：ja の遊びの画（pixel_same、S1〜S7）main との差 0。ja の画面の字（15 画面）は main と一致。違いは①設定の「言語」の行（足した物。そのぶん欄の最後の「資金決済法に基づく表示」が画面の下へ押し出されて、見えている字の比べから外れる。行は消えていない）②クレジットの英字 KAZEKIRI → KAZAKIRI（決め）。en の 25 画面：和文 0・訳の無い字 0・はみ出し 0（店の「1 枚」を足して撮り直した後）。
+- 表示の頁そのもの（`legal/*/index.html`・`privacy/index.html`）は日本の法に基づく日本語の頁で、英語版は作っていない。要るかは統括に聞く。

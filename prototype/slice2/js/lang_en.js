@@ -284,7 +284,7 @@ window.KZ_EN = {
   '鈴の頭': 'Bell Chief', '並び': 'Rank', '長槍': 'Long Spear', '垂れ頭巾': 'Hooded', '大外套': 'Greatcoat', '影の頭': 'Shadow Chief',
 
   // ── 2026-12-14 の束（P3：購入・表示の頁・iCloud・円の目安） ──
-  '（試し遊び）': '(trial)', '有償 {0}・無償 {1}': 'Paid {0} · Free {1}', '円': '',
+  '（試し遊び）': '(trial)', '{0} 枚': '×{0}', '有償 {0}・無償 {1}': 'Paid {0} · Free {1}', '円': '',
   '約{0}〜{1}円': '≈ ¥{0}–{1}', '約{0}円': '≈ ¥{0}', '約{0}〜{1}': '≈ {0}–{1}', '約{0}': '≈ {0}', '約{0}{1}': '≈ {0}{1}',
   '引き継ぎ': 'iCloud Sync', 'iCloud に保存中': 'On', 'iCloud に入っていません': 'Not signed in', '確かめられません': 'Unavailable',
   '特定商取引法に基づく表記': 'Commercial Disclosure', '資金決済法に基づく表示': 'Payment Services Act Notice', '配信・動画について': 'Streaming & Videos',
