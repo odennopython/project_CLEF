@@ -152,6 +152,7 @@ if (TR_ON) {
 
   // ── 拍合わせと坂の速さ（§2.5・§2.10）──
   const ALL = (!!DEF.stretchAll || Q.get('trall') === '1') && Q.get('trstretch') !== '0', ALL_LEAD = DEF.stretchLead || 20, KOFF = Q.get('fightk') === '0', MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24, STRETCH = Q.get('trstretch') !== '0';
+  const EYEHOLD = Q.get('eyehold') !== '0';
   const THOLD = TSUJI ? (Q.has('thold') ? +Q.get('thold') : 0.6) : MIN;   // ?tworld=1：段の前・組の間の流れの下限（docs/160 §8）
   const F = T.flow = { k: 1, set: -1, inFight: false, t0: 0, slopeK: 1, gov: 1 };
   if (R.bus) {
@@ -182,5 +183,9 @@ if (TR_ON) {
             if (st && !(F.fresh && phase === 'intro')) { const left = st.s - s; if (left < 90) gov = Math.min(gov, clamp(THOLD + (1 - THOLD) * (left - 30) / 60, THOLD, 1)); if (THOLD < 0.5 && X.E >= 40 && left < 30) gov = Math.min(gov, 0.15); } } }   /* 段が近づいたら流れを THOLD まで落とす（既定 0.6＝統括 2026-12-13：風と速さを削らない。伸びが 40m に達したら段を戦いながら下りてよい）。?thold=0.35：前の形（0.35、40m の後は 0.15 で這う） */   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
     else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx && ALL && STRETCH && s > nx.a - 1) T.stretchTo(nx, z, ALL_LEAD);   /* stretchAll：戦いの外でも、次の帯に入ったら帯を伸ばして段・棟へ届かせない（ST7 #24 の 4） */ if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : TSUJI ? Math.max(THOLD, 1 + left / 40) : 1; } }   /* ?tworld=1：組の間に次の組の帯へ入ったら流れを落とす（下限 0.35。次の組を自分の区間で始める） */
     F.slopeK += (sk - F.slopeK) * (1 - Math.exp(-dt * 1.5)); F.gov += (gov - F.gov) * (1 - Math.exp(-dt * 2.0));
-    F.k = F.slopeK * F.gov; if (TSUJI && F.k < THOLD) F.k = THOLD; return F.k; };   // ?tworld=1：流れの下限（辻風に上りは無い。坂の速さ×拍合わせの掛け算でも下限を割らない。docs/160 §12）
+    F.k = F.slopeK * F.gov; if (TSUJI && F.k < THOLD) F.k = THOLD;
+    if (EYEQ && EYEHOLD) {   /* ?eye=1：戦いの最中は割れ目を跨がない（docs/173 §8）。戦いの間、割れ目の 100m 手前から流れを 0.4 へ落とし、25m 手前から縁の 15m 手前で止まる（とどめ・踏み込み・囲みの番の交代で体が前へ 10m 近く出ても跳びの点に届かない）。戦いが終われば流れを戻して跳ぶ。?eyehold=0 で前の形 */
+      const jp = fight ? P.steps.find((x) => x.jump && x.s > s - 0.5) : null, left = jp ? jp.s - s : 1e9, cap = left > 100 ? 2 : left > 25 ? 0.4 + 0.6 * (left - 25) / 75 : Math.max(0, 0.4 * (left - 15) / 10);
+      F.eyeCap = F.eyeCap == null ? 2 : F.eyeCap; F.eyeCap += (cap - F.eyeCap) * (1 - Math.exp(-dt * (cap < F.eyeCap ? 4 : 1.5))); if (F.k > F.eyeCap) F.k = Math.max(0, F.eyeCap); F.eyeHold = F.k < 0.05; }
+    return F.k; };   // ?tworld=1：流れの下限（辻風に上りは無い。坂の速さ×拍合わせの掛け算でも下限を割らない。docs/160 §12）
 }
