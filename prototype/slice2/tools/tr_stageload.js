@@ -80,7 +80,8 @@ async function oneRun(ctx, run) {
   const NB0 = NET.bytes, NR0 = NET.reqs, tPress = Date.now(); const logFrom = NET.log.length;
   say(run, 'picked', picked); const go = await click('.kz-map .go, .kz-sel .go'); say(run, 'go', go); if (!go) return { run, err: 'はじめるが無い', picked, errs };
   let v = null, cardClicked = false; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) break;
-    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); cardClicked = await click('.kz-card.in .go'); say(run, 'card', cardClicked); }   // 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） if (Date.now() - tPress > 600000) { v = v || []; v.timeout = 1; break; } }
+    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); cardClicked = await click('.kz-card.in .go'); say(run, 'card', cardClicked); } /* 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） */
+    if (Date.now() - tPress > 600000) { v = v || []; v.timeout = 1; break; } }
   say(run, 'play', v); const NB1 = NET.bytes, NR1 = NET.reqs, netLog = NET.log.slice(logFrom);
   // play から 10 秒待って rAF の記録を取る
   await waitFor(() => !!(window.__trF && window.__trF.done), 120000);
