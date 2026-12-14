@@ -35,7 +35,7 @@ const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切�
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
 // 実機の測り（docs/127 §8）：?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。既定は読み込まない
-const PHUD = (() => { try { if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
+const PHUD = (() => { try { if (Q.has('clean')) return false; /* ?clean（RV、docs/182）：ストアの素材を撮る時。開発の印・計測の表示を全部消す */ if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
 const PERF1 = flag('perf', true);   // docs/127 P1：長いコマを潰す直し。?perf=0 で前
 
 // ── 画質の段（docs/75 §10）。?q=high|mid|low で固定、無ければ自動（高から始め、重い時だけ下げる。上げない＝docs/66 §2）──
@@ -311,7 +311,24 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
   cam.sitPts = null;   // 囲み（docs/01 2026-12-07 の 1）：状況の円に入れるのは番の相手だけ。旧は待ち手も入れ、カメラが高く遠く引いた（人物が画の高さの 1/8、docs/78 §57.3）
-  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
+  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }
+  // ?capcam=near|low（RV、docs/182 §5）：ストアの素材を撮る時だけのカメラ。遊びのカメラが動いた後に撮影用の置き所を計り、**描く間だけ**そこへ置き換える（描いた後は戻す）。
+  //   遊び（present.js の見える範囲・相手の出など）は遊びのカメラのまま動く＝旗の有無で遊びの流れは変わらない。near：向きは保ったまま、主人公が画の高さの約 1/3 になるまで寄せる。
+  //   low：主人公の後ろの低い所（その場の地面から 0.55m）から主人公の先を見る。旗が無い時は何もしない
+  if (Q.has('capcam')) { const CM = Q.get('capcam') || 'near', V3 = THREE.Vector3, hc = new V3(), ec = new V3(), mid = new V3(), dir = new V3(), ft = new V3(), CP = { ok: false, p: new V3(), q: new THREE.Quaternion() }, SV = { p: new V3(), q: new THREE.Quaternion() }, dc = new THREE.PerspectiveCamera(), LP = { ok: false, p: new V3(), t: new V3(), p0: new V3(), t0: new V3() }, camU = cam.update;
+    cam.update = (...a) => { const r = camU(...a); CP.ok = false; try { if (!hero || !hero.chest) return r; hero.chest(hc); const en = enemy && enemy.root && enemy.root.visible !== false && enemy.chest ? enemy.chest(ec) : null, near = en && en.distanceTo(hc) < 7;
+      mid.copy(hc); if (near) mid.lerp(ec, 0.5); dir.copy(camera.position).sub(mid); const d0 = dir.length() || 1; dir.divideScalar(d0); const tH = Math.tan(camera.fov * Math.PI / 360);
+      if (CM === 'low') { const hz = Math.hypot(dir.x, dir.z) || 1; dir.set(dir.x / hz, 0, dir.z / hz); const dl = near ? 3.4 + ec.distanceTo(hc) * 0.6 : 2.8, cx = mid.x + dir.x * dl, cz = mid.z + dir.z * dl;
+        (hero.root || hero).getWorldPosition(ft); const T = R.terrain, gy = ft.y + (T && T.on && T.h ? T.h(cz) - T.h(ft.z) : 0);   // その場の地面（下りの坂では後ろが高い）
+        LP.t.set(mid.x - dir.x * 3, Math.max(gy + 0.55, hc.y) - 0.1, mid.z - dir.z * 3); LP.p.set(cx, gy + 0.55, cz);
+        if (!LP.ok || LP.p0.distanceTo(LP.p) > 6) { LP.p0.copy(LP.p); LP.t0.copy(LP.t); LP.ok = true; } else { LP.p0.lerp(LP.p, 0.12); LP.t0.lerp(LP.t, 0.12); }   // 遊びのカメラの急な回りに付いて行かない（約 0.15 秒の遅れ）。大きく跳んだ時だけ置き直す
+        dc.position.copy(LP.p0); dc.lookAt(LP.t0); }
+      else { const want = (1.64 / (0.34 * 2 * tH)) + (near ? ec.distanceTo(hc) * 0.5 : 0); if (want >= d0) return r; dc.position.copy(mid).addScaledVector(dir, want); dc.lookAt(mid); }
+      CP.p.copy(dc.position); CP.q.copy(dc.quaternion); CP.ok = true; } catch (e) { CP.ok = false; } return r; };
+    //   置き換えは描く直前から、次の tick の始めまで（頭上のバー hpbar.js・写し rewind.js は描いた後に同じカメラで投影する＝画と合う）。次の tick の始めで遊びのカメラへ戻す
+    let sw = false; const back = () => { if (!sw) return; sw = false; camera.position.copy(SV.p); camera.quaternion.copy(SV.q); camera.updateMatrixWorld(true); };
+    const pr = post.render; post.render = (sc, c, ...a) => { if (c !== camera || !CP.ok) return pr(sc, c, ...a); if (!L.tick._cap) { const t0 = L.tick, t1 = function (...b) { back(); return t0.apply(this, b); }; t1._cap = true; L.tick = t1; }   // 一番外で包む（hpbar.js の包みより外）
+      if (!sw) { SV.p.copy(camera.position); SV.q.copy(camera.quaternion); sw = true; } camera.position.copy(CP.p); camera.quaternion.copy(CP.q); camera.updateMatrixWorld(true); return pr(sc, c, ...a); }; }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
