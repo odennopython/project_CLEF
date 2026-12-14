@@ -253,3 +253,13 @@ html.u3 body .kz-fg .rt5 b{padding-left:0}
 .kz-swd .dst .s.lf{margin-top:4px;font-size:12.5px;color:var(--t2)}
 /* iCloud に保存の状態（docs/176 §4）：設定の「その他」。押す物ではないので字だけ */
 .kz-item .cloud-st{font-family:var(--f-got);font-size:13px;letter-spacing:.04em;color:var(--t2)}
+
+/* A6 アクセシビリティの最低限（docs/172 A6、docs/132 §30）。?a11y=0 で前（html.a11y0 を付けて外す）
+   ・押せる物の当たりは 44pt 以上（Apple Human Interface Guidelines「Buttons」：hit region of at least 44x44 pt。https://developer.apple.com/design/human-interface-guidelines/buttons ）
+   ・ふりがな（rt）は親の半分だと 7.5px まで小さくなった。最小 11px（HIG「Typography」の既定の最小の大きさ 11pt。https://developer.apple.com/design/human-interface-guidelines/typography ）
+   ・遊びの間の左上の字（Lv・玉鋼）：字を地の色に溶かさない。字の周りに藍墨の縁取り（字の形に沿う。四角や線は足さない）を重ね、字と縁取りの明るさの比を 4.5:1 以上に（WCAG 2.2 の 1.4.3 Contrast (Minimum)。https://www.w3.org/TR/WCAG22/#contrast-minimum ） */
+html:not(.a11y0) rt{font-size:max(11px,.5em)}
+html.u4:not(.a11y0) .kz-seg button,html.u4:not(.a11y0) .kz-item .act{height:44px}
+html:not(.a11y0) .mt-hud.on{opacity:1}
+html:not(.a11y0) .mt-hud{text-shadow:1px 0 0 rgba(var(--ink-rgb),1),-1px 0 0 rgba(var(--ink-rgb),1),0 1px 0 rgba(var(--ink-rgb),1),0 -1px 0 rgba(var(--ink-rgb),1),1px 1px 1px rgba(var(--ink-rgb),1),-1px -1px 1px rgba(var(--ink-rgb),1),1px -1px 1px rgba(var(--ink-rgb),1),-1px 1px 1px rgba(var(--ink-rgb),1),0 0 4px rgba(var(--ink-rgb),.9),0 0 12px rgba(var(--ink-rgb),.55)}   /* 字の形に沿う 1〜2px の藍墨の縁（8 方向）＋柔らかい暈し */
+html:not(.a11y0) .mt-hud .t .k,html:not(.a11y0) .mt-hud .l .k{color:var(--t1)}
