@@ -1041,7 +1041,8 @@ export function driveRival(S, e, Es, note, killing) {
     if (Es.mode !== 'iai') { Es.mode = 'iai'; Es.act = 0; play('ready'); e.desatT = 0; e.rimT = 0; }
   } else if (m !== Es.mode) {
     Es.mode = m; Es.act = 0;
-    if (m === 'staggered') { const byCut = S.rt - (Es.cutAt === undefined ? -9 : Es.cutAt) < 0.05, nm = byCut ? 'stagger_cut' : Es.mir ? 'stagger_l' : 'stagger'; play(nm, { dur: Math.max(0.3, S.modeUntil - gt) }); e.desatT = 0.12; e.rimT = 1; }
+    if (m === 'staggered' && S.fakeUntil > gt) { Es.fake = S.fakeUntil; play(R.map.ku ? 'ku' : 'ready', R.map.ku ? { snap: true } : { dur: 0.3, snap: true });   /* snap：ばねを解いてすぐ構えの形に（崩れの頭から見分けられるように） */ e.desatT = 0; e.rimT = 0; }   /* 偽の崩れ（docs/161 §14）：頭の 0.3 秒は構えたまま（崩れのけぞりを見せない） */
+    else if (m === 'staggered') { const byCut = S.rt - (Es.cutAt === undefined ? -9 : Es.cutAt) < 0.05, nm = byCut ? 'stagger_cut' : Es.mir ? 'stagger_l' : 'stagger'; play(nm, { dur: Math.max(0.3, S.modeUntil - gt) }); e.desatT = 0.12; e.rimT = 1; }
     else if (m === 'broken') { play('break', { loop: true }); e.desatT = 0.2; e.rimT = 1.3; }
     else if (m === 'falling') { if (!killing) play('down', { dur: 1.4 }); }
     else if (m === 'victory') { /* 倒れたまま */ }
@@ -1050,6 +1051,7 @@ export function driveRival(S, e, Es, note, killing) {
     else if (S.M && S.M.ku && IDLE_M[m] && R.map.ku) { play('ku'); e.desatT = 0; e.rimT = 0; }   /* 受け切りの句：受けの構えを保つ */
     else { const cur = RV_ANIMS[e.animRaw || '']; if (!/ride$/.test(e.anim) && !(cur && !cur.hold && !cur.loop && e.animT < e.animDur)) play('ride', { loop: true }); e.desatT = 0; e.rimT = 0; }
   }
+  if (Es.fake && (m !== 'staggered' || gt >= Es.fake)) { const was = Es.fake; Es.fake = 0; if (m === 'staggered' && gt >= was) play('stagger', { dur: Math.max(0.3, S.modeUntil - gt) }); }   /* 偽の崩れが明けた：残りはふつうの崩れ */
   // 間合いの取り・回り込み：模擬の一滑り（tween）の向きで、プッシュ／カービング／退きを選ぶ
   const tw = S.e.tw;
   if (IDLE_M[m] && tw && tw !== Es.tw && !(S.M && S.M.ku)) { Es.tw = tw; const dx = tw.tx - tw.fx, dz = tw.tz - tw.fz, dist = Math.hypot(dx, dz), f = S.dirPE(), rad = -(dx * f.x + dz * f.z), yaw = S.e.yaw, ln = dx * Math.cos(yaw) - dz * Math.sin(yaw);
