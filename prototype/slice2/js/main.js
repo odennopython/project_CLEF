@@ -190,7 +190,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (EYE) { const LK = EYE_LOOK.noon;   // ?eye=1（docs/173）：白い昼。日は眼の穴から（真上寄り）。光は uniform だけ（defines は変えない）。影の地図は下の renderShadow がこの向きで焼く
     U.uSunDir.value.set(...LK.sunDir).normalize(); U.uSunCol.value.setRGB(...LK.sun); U.uSkyCol.value.setRGB(...LK.sky); U.uGndCol.value.setRGB(...LK.gnd); U.uWarmCol.value.setRGB(...LK.warm); U.uFogDen.value = LK.fog; U.uHaze.value = 0;
     scene.traverse((o) => { if (o.userData && o.userData.dome) o.visible = false; }); if (world.meshes.road) world.meshes.road.visible = false;
-    const sky = makeEyeSky(LK); scene.add(sky.mesh); L.eyeSky = sky; const deb = makeEyeDebris(LK); scene.add(deb.group); L.eyeDeb = deb; }   // dome：道を走って出ていく時（R.rideOut）も残す空
+    const sky = makeEyeSky(LK); scene.add(sky.mesh); L.eyeSky = sky; const deb = makeEyeDebris(LK, world.stat && world.stat.eye); scene.add(deb.group); L.eyeDeb = deb; }   // dome：道を走って出ていく時（R.rideOut）も残す空
   L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用

@@ -48,6 +48,7 @@ export function tsujiTerrain(P, n0 = 0, count = 37) {
   const segs = [], zs = TS.z0 - n0 * P; let s = 0;
   const flat = (len, k) => { if (len > 0.01) segs.push(k != null && k >= 0 ? { k: 'flat', len, fight: k } : { k: 'flat', len }); };
   for (let n = Math.max(0, n0); n < n0 + count && n < TS.seq.length; n++) { const k = n - TS.bandBase, a = (n - n0) * P;
+    if (EYEQ && n === 0) { flat(a + P - s, k); s = a + P; continue; }   // ?eye=1：走り出しの区間（主人公は欠片の残り約 40m から始まり、最初の戦いは門で待たせられない）の割れ目は、落ちた看板の板の橋で渡る（eye.js makeEyeDebris の bridge。docs/173 §9）
     if (EYEQ) { const e = a + P - EYE_GAP_T; flat(e - 1.5 - s, k); flat(1.5, null); segs.push({ k: 'step', dh: eyeDh(n), run: EYE_GAP_T, jump: true }); s = a + P; continue; }
     if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - 1.5 - s, k); flat(1.5, null); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }   // 帯の終わり（伸ばしの継ぎ目）は段の頭の 1.5m 手前：表は 1m 刻みで混ぜて読むので、段の頭ちょうどだと継ぎ目の後ろが段の下りを少し読み、上りに見えて流れが 0.6 を割った（docs/160 §12）
     flat(a + P - s, TS.seq[n] === 2 ? null : k); s = a + P; }

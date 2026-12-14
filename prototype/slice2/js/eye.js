@@ -42,6 +42,7 @@ export function buildEyeWorld({ B, period }) {
   const DZ = 4, nz = Math.ceil((Z0 - ZB) / DZ); const zs = []; for (let i = 0; i <= nz; i++) zs.push(Math.max(ZB, Z0 - i * DZ));
   const wave = (z, ph) => Math.sin(z * 0.031 + ph) * 0.7 + Math.sin(z * 0.083 + ph * 2.3) * 0.35;
   const WL = zs.map((z, i) => Math.max(4.6, 5.1 + wave(z, 1.3) + (i % 2 ? rr(-0.35, 0.1) : rr(-0.1, 0.35)))), WR = zs.map((z, i) => Math.max(4.6, 5.1 + wave(z, 4.1) + (i % 2 ? rr(-0.35, 0.1) : rr(-0.1, 0.35))));
+  const zi0 = (z) => Math.min(nz, Math.max(0, Math.round((Z0 - z) / DZ)));
   const KEEL = zs.map((z) => 13 + Math.sin(z * 0.05) * 3 + rr(-1.5, 1.5));
   // 面の高さ：道（|x|≤3.2）は 0、外は縁へ向けて 0.8m まで下がる（割れて沈んだ縁）
   const yTop = (x, w) => { const ax = Math.abs(x); return ax <= 3.2 ? 0 : -0.8 * Math.pow(Math.min(1, (ax - 3.2) / Math.max(0.3, w - 3.2)), 1.3); };
@@ -81,6 +82,16 @@ export function buildEyeWorld({ B, period }) {
     else obox(B.p, [ex + side * rr(0.2, 0.8), rr(-0.6, 0.3), z], [rr(1.4, 2.2), 0.07, rr(1.2, 2.0)], rr(0, 3), rr(-0.4, 0.4), side * rr(0.4, 0.9), ROOF, EDGE, col);   // 瓦の板（屋根の欠け）
     if (r() < 0.5) obox(B.p, [ex - side * rr(0.6, 1.2), 0.06 + yTop(ex - side, w), z + rr(-1.5, 1.5)], [rr(0.2, 0.5), 0.06, rr(0.2, 0.6)], rr(0, 3), 0, 0, eyeUV(C.asphalt), eyeUV(C.asphalt, [0, 0, 1, 0.1]), [0.8, 0.8, 0.82]);   // 縁の割れた舗装のかけら
     stat.debris++; }
+  // v3（統括 2026-12-14「脇の物を大きく・暗く・近くへ」）：縁に立つ折れた電柱（高さ 4〜6.5m、外へ傾く、腕木つき）と、大きな看板の板（2.4×1.6m、縁に立つ）。
+  //   9〜14m おきに左右交互（S1 の電柱の並びに近い間）。走りのカメラ（x≈3.4）の右の縁は 3m 先＝画の縁を 0.3 秒ほどで抜ける
+  const DK = [0.34, 0.33, 0.35], POLE = eyeUV(C.asphalt, [0, 0, 0.12, 1]);
+  let ps = r() < 0.5 ? -1 : 1; for (let z = Z0 - rr(3, 8); z > ZB + 3; z -= rr(9, 14)) { ps = -ps; const i = zi0(z), w = ps < 0 ? WL[i] : WR[i], ex = ps * (w - 0.35), sh = shade(z), col = DK.map((c) => c * (0.7 + 0.3 * sh));
+    if (r() < 0.68) { const H = rr(2.0, 3.2), lean = ps * rr(0.12, 0.5), sx = Math.sin(lean), cy = Math.cos(lean);   // H：半分の高さ。根は (ex, −0.4)、軸に沿って外へ傾く
+      obox(B.p, [ex + sx * H, -0.4 + cy * H, z], [0.13, H, 0.13], 0, 0, -lean, POLE, POLE, col);
+      obox(B.p, [ex + sx * H * 1.75, -0.4 + cy * H * 1.75, z], [0.95, 0.06, 0.07], rr(-0.3, 0.3), 0, -lean * 0.6 + rr(-0.15, 0.15), POLE, POLE, col); }   // 折れた電柱と腕木
+    else { const hy = rr(1.4, 2.1); obox(B.p, [ex + ps * 0.1, hy, z], [0.05, rr(0.75, 0.95), rr(1.1, 1.4)], 0, rr(-0.06, 0.06), ps * rr(0.05, 0.25), EDGE, Q7.sign, [0.62 * sh + 0.1, 0.6 * sh + 0.1, 0.62 * sh + 0.1]);   // 大きな看板の板（縁に立つ）
+      obox(B.p, [ex + ps * 0.12, (hy - 0.8 - 0.4) / 2 - 0.2, z], [0.07, (hy - 0.8 + 0.4) / 2 + 0.2, 0.07], 0, 0, 0, POLE, POLE, col); }
+    stat.debris++; }
   // ── 部品の重ね（区間の中ほど 12〜150m に、別の面を 1.5cm 上に貼る）──
   const zi = (z) => Math.min(nz, Math.max(0, Math.round((Z0 - z) / DZ))), mid0 = zi(Z0 - 12), mid1 = zi(Z0 - 150);
   top(B.t2, C.rail, mid0, mid1, -2, 2, 0.015);   // P2：道の真ん中に線路
@@ -93,6 +104,7 @@ export function buildEyeWorld({ B, period }) {
   for (const sd of [-1, 1]) for (let i = mid0; i < mid1; i++) { const za = zs[i], zb = zs[i + 1]; obox(B.t5, [sd * 3.0, 0.16, (za + zb) / 2], [0.22, 0.16, (za - zb) / 2], 0, 0, 0, eyeUV(C.roof, [0, 0, 1, 0.2]), eyeUV(C.roof, [0, 0, 1, 0.2]), [0.8, 0.82, 0.86]); }
   // 欠片の芯を x＝XC へ：走りの主人公は x≈2.4、相手は x≈0（測り：docs/173 §8）。芯を二人の間に置き、両方から縁まで 3.4m 以上
   BS.forEach((b, j) => { for (let q = N0[j]; q < b.p.length; q += 3) b.p[q] += EYE_XC; });
+  stat.P = P; stat.Z0 = Z0;
   stat.tris = (B.p.i.length / 3) - stat.tris0; stat.WL = WL; stat.WR = WR; stat.zs = zs;
   R.eyeEdge = (zl) => { const i = Math.min(nz, Math.max(0, Math.round((Z0 - zl) / DZ))); return { L: EYE_XC - WL[i], R: EYE_XC + WR[i] }; };   // 測りの道具の口：区間の中の z（26〜26−P）の縁の x
   return stat;
@@ -112,14 +124,18 @@ export function makeEyeSky(look = EYE_LOOK.noon) {
         // v2（統括 2026-12-14）：眼を真上でなく前の上（仰角 15°）へ。縦画面の走りのカメラ（上端 +26°、地平は画の上から 44%）の、地平の上 25〜40% の高さに青い穴が常に入る
         //   穴の外は一面の雲の壁（日の当たる盛り上がりと青灰の陰）、穴の内は奥へ深まる青。穴の縁はぎざぎざ（角度の fbm）と白い照り、縁の内側に陰の帯（眼の壁の厚み）
         vec3 E = normalize(vec3(0.0, 0.27, -1.0)), X = normalize(cross(E, vec3(0., 1., 0.))), Y = cross(X, E); float de = dot(d, E);
-        vec2 pr = vec2(dot(d, X), dot(d, Y)) / max(de, 0.08); float th = atan(pr.y, pr.x), r = length(pr / vec2(0.46, 0.12));
-        float rim = 1.0 + 0.28 * (fbm(vec2(th * 3.0, 3.1)) - 0.5) + 0.12 * (fbm(vec2(th * 13.0, 7.7)) - 0.5); if (de < 0.1) r = 9.0;
+        vec2 pr = vec2(dot(d, X), dot(d, Y)) / max(de, 0.08), qs = pr / vec2(0.46, 0.12); float r = length(qs); vec2 dv = qs / max(r, 1e-4);   // dv：穴の芯からの向き（角の継ぎ目が出ないよう、角でなく向きで模様を引く）
+        float rim = 1.0 + 0.28 * (fbm(dv * 1.6 + vec2(3.1)) - 0.5) + 0.12 * (fbm(dv * 7.0 + vec2(7.7)) - 0.5); if (de < 0.1) r = 9.0;
         float hole = smoothstep(rim + 0.015, rim - 0.015, r);
         vec3 c = mix(top * 0.85, mid, smoothstep(0.1, -0.12, pr.y) * 0.8 + 0.2 * smoothstep(0.5, 1.0, r / rim));   // 穴の奥：上ほど深い青、下の縁は霞む
+        // v3（統括 2026-12-14）：眼の大きさの感じ。穴の奥にさらに深い青の瞳、穴の内と縁の外の雲に虹彩の放射の筋（雲の濃淡だけ。線は足さない）
+        float fib = fbm(dv * 13.0 + vec2(r * 0.35, 1.7)); c *= 0.84 + 0.32 * fib * smoothstep(0.3, 0.95, r / rim);
+        c = mix(c, top * vec3(0.32, 0.36, 0.5), smoothstep(0.6, 0.2, r / rim));   // 瞳
         float wisp = smoothstep(0.58, 0.72, fbm(pr * vec2(5.0, 16.0) + vec2(3.3, uT * 0.01))) * smoothstep(0.2, 0.9, r / rim); c = mix(c, mix(sh, lit, 0.7), wisp * 0.8);   // 穴を渡る薄い雲の筋
         // 雲の壁（穴の外、地平の上）。大きい盛り上がりの陰影（fbm の差）と、穴へ向かう陰の帯
         vec2 q = vec2(a * 7.0, y * 22.0); float f0 = fbm(q) * 0.65 + fbm(q * 2.7) * 0.35, f1 = fbm(q + vec2(0.0, 0.22)) * 0.65 + fbm((q + vec2(0.0, 0.22)) * 2.7) * 0.35;
-        float l = clamp(0.5 + (f0 - f1) * 5.5 - 0.35 * smoothstep(rim + 0.9, rim, r) + 0.25 * smoothstep(rim + 0.12, rim, r) - 0.25 * smoothstep(0.25, 0.02, y), 0., 1.);
+        float irs = (fbm(dv * 22.0 + vec2(r * 0.18, 4.2)) - 0.5) * 3.2 * smoothstep(rim + 1.8, rim + 0.05, r) * step(rim, r);   // 虹彩の筋：縁から外へ放射
+        float l = clamp(0.5 + irs + (f0 - f1) * 5.5 * (1.0 - 0.85 * smoothstep(rim + 1.4, rim + 0.1, r)) - 0.35 * smoothstep(rim + 0.9, rim, r) + 0.25 * smoothstep(rim + 0.12, rim, r) - 0.25 * smoothstep(0.25, 0.02, y), 0., 1.);
         vec3 wc = l > 0.6 ? lit : (l > 0.36 ? mix(sh, lit, 0.6) : mix(sh, lit, 0.2));
         float wall = (1.0 - hole) * smoothstep(-0.03, 0.005, y);
         c = mix(c, wc, wall);
@@ -135,7 +151,7 @@ export function makeEyeSky(look = EYE_LOOK.noon) {
 }
 
 // ── 宙の欠片：近い（20〜60m）・遠い群れ。インスタンスの箱（3 つの大きさ）。カメラの z に合わせて巡らせる（視差で速さが出る） ──
-export function makeEyeDebris(look = EYE_LOOK.noon) {
+export function makeEyeDebris(look = EYE_LOOK.noon, ws = null) {
   const sd = new THREE.Vector3(...look.sunDir).normalize(), r = mul(4242), rr = (a, b) => a + (b - a) * r(), grp = new THREE.Group(), sets = [];
   const mat = new THREE.ShaderMaterial({ uniforms: { sd: { value: sd }, fogC: { value: new THREE.Color(look.hor) }, map: { value: EYE_TEX } },
     vertexShader: 'varying vec3 vN; varying vec3 vP; varying vec2 vU; attribute vec4 aUV; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vP = w.xyz; vU = aUV.xy + uv * aUV.zw; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -149,6 +165,11 @@ export function makeEyeDebris(look = EYE_LOOK.noon) {
       const x = side * rr(rad0, rad1); items.push({ x, y: thin && Math.abs(x) < 6.5 ? rr(4.5, y1) : rr(y0, y1), z: rr(0, 900), s: thin ? [rr(s0, s1), 0.05, rr(s0, s1)] : [rr(s0, s1), rr(s0, s1) * rr(0.25, 0.8), rr(s0, s1)], rot: new THREE.Euler(rr(0, 6), rr(0, 6), rr(0, 6)), w: rr(-spin, spin) }); }
     g.setAttribute('aUV', new THREE.InstancedBufferAttribute(uvA, 4)); grp.add(im); sets.push({ im, items }); }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+  // 走り出しの区間の割れ目に渡した橋（tsuji.js の n＝0 は跳ばない）：落ちた看板の板 1 枚と、線路の切れ端 1 本。世界に据える（動かさない）
+  if (ws && ws.P) { const zg = ws.Z0 - ws.P + EYE_GAP / 2, bu = [eyeUV(C.wall, [0.5, 0, 1, 0.5]), eyeUV(C.wall, [0, 0.5, 0.5, 1])], g = new THREE.BoxGeometry(1, 1, 1), uvA = new Float32Array(8), im = new THREE.InstancedMesh(g, mat, 2); im.frustumCulled = false;
+    bu.forEach((c, i) => uvA.set([c[0], c[1], c[2] - c[0], c[3] - c[1]], i * 4)); g.setAttribute('aUV', new THREE.InstancedBufferAttribute(uvA, 4));
+    im.setMatrixAt(0, m4.compose(v.set(EYE_XC + 1.0, -0.09, zg), q.setFromEuler(new THREE.Euler(0.02, 0.06, -0.03)), sc.set(4.8, 0.16, EYE_GAP + 4.5)));
+    im.setMatrixAt(1, m4.compose(v.set(EYE_XC - 2.6, -0.35, zg + 0.4), q.setFromEuler(new THREE.Euler(0.12, -0.2, 0.1)), sc.set(1.1, 0.12, EYE_GAP + 3.2))); grp.add(im); }
   const update = (camZ, t) => { for (const { im, items } of sets) { items.forEach((it, i) => { const z = camZ + 150 - ((((camZ + 150 - it.z) % 900) + 900) % 900);   /* 世界に据えた z（900m ごとに巡る）。カメラの前 750m〜後ろ 150m */ v.set(it.x, it.y + Math.sin(t * 0.3 + i) * 0.6, z); q.setFromEuler(new THREE.Euler(it.rot.x + t * it.w, it.rot.y + t * it.w * 0.7, it.rot.z)); sc.set(...it.s); im.setMatrixAt(i, m4.compose(v, q, sc)); }); im.instanceMatrix.needsUpdate = true; } };
   return { group: grp, update, mat };
 }

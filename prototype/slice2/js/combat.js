@@ -266,6 +266,8 @@ function makeSim(o) {
   const dirPE = () => { const dx = En.x - P.x, dz = En.z - P.z, d = Math.hypot(dx, dz) || 1e-6; return { x: dx / d, z: dz / d, d }; };
   S.dirPE = dirPE;
   const tween = (a, tx, tz, dur, ease, pass) => { const hw = C.roadW / 2; tx = clamp(tx, -hw, hw); a.tw = { fx: a.x, fz: a.z, tx, tz, t0: S.gt, dur: Math.max(0.01, dur), ease: ease || smooth, pass: !!pass }; };
+  // 登場の門（?tworld=1&eye=1 の時だけ。docs/173 §9）：地形（terrain.js）が R.arriveGate を置いた時だけ、次の相手の登場をその戦いが欠片の中に収まるまで待たせる。置かれていなければ何も変わらない
+  const gateShut = () => !!(R && R.arriveGate && FT[S.ei] && !R.arriveGate(FT[S.ei]));
   const setMode = (m, dur) => { if ((m === 'stalk' || m === 'open' || m === 'retreat') && dur) dur *= (S.wGap || 1) * (S.nagi ? NAGI.pace : 1);   /* 凪の中は相手が間を取れない（NAGI.pace） */   /* 風（docs/93 §4.3）：構え合いの間＝次の技までの間を ×(1−0.25·along)。予兆の長さと窓は変えない */ if (S.mode === 'staggered' && !S.hoAt && (m === 'retreat' || m === 'retreatStart' || m === 'stalk' || m === 'open')) S.hoNext = 1;   /* 受け渡し：差が斬りの後の構え直しで終わった時も、待ち手が前へ出る（docs/140 §3.5） */ S.mode = m; if (m === 'staggered') S.hoAt = 0; S.modeStart = S.gt; S.modeUntil = S.gt + (dur || 0); if (o.flow && m === 'stalk' && !S.remEntry) { const f0 = dirPE(); if (Math.abs(Math.atan2(f0.x, f0.z)) > 0.6) { S.nextBurst = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + 0.75); } } if (m === 'staggered' || m === 'open') { /* 差が開いた */ } if (m === 'stalk') { S.openHits = 0; S.grun = 0; const T = S.teach; if (T && T.wait) { T.wait = false; if (++T.cutMiss >= 2) { T.cutMiss = 0; T.armC = 1; } } } };   // 教え：弾いたのに斬らずに差が閉じた（2 回続いたら、斬りの止めと指の形をもう一度）
   const slow = (freeze, dur, k) => { S.freezeUntil = Math.max(S.freezeUntil, S.rt + freeze); S.slowUntil = Math.max(S.slowUntil, S.rt + freeze + dur); S.slowScale = k; S.slowDur = dur; };   // slowDur：戻りの緩急（step）が使う
   // 斬れる時＝差・技の後の隙・退き。ただし相手が身を固めている間（guardUntil：3 太刀を入れた直後、退きの出がかり、弾き返した直後）は斬れない＝斬りは刃ごと弾かれる（旧作の値。kaze では置いたまま読まれていなかった）。
@@ -887,7 +889,7 @@ function makeSim(o) {
   }
   function updateActor(a, dt, isP) {
     const ox = a.x, oz = a.z;
-    if (a.path) { const w = a.path; if (w.t0 === null && S.gt - w.h0 > ARRIVE.holdMax) { if (a === En && w.LG) { ledgeRepick(); const w2 = a.path; if (w2 && w2.t0 === null) { w2.t0 = S.gt; S.modeUntil = S.gt + w2.dur; } return 0; } w.t0 = S.gt; S.modeUntil = S.gt + w.dur; }   /* 越屋根の入りは始める時に段を引き直す（docs/140 §19） */   /* 待ちの上限（main が呼ばなくても進む） */ const t = w.t0 === null ? 0 : S.gt - w.t0, q = w.fn(Math.min(t, w.dur)); a.x = q[0]; a.z = q[1]; a.yaw = q[2]; if (q.length > 3) a.hy = q[3]; if (t >= w.dur) { a.path = null; if (w.kind === 'remount') a.tw = null; } return Math.hypot(a.x - ox, a.z - oz); }   // 登場の道（道の幅の制限は掛けない）
+    if (a.path) { const w = a.path; if (w.t0 === null && a === En && gateShut()) { w.gated = true; w.h0 = S.gt; S.modeUntil = Math.max(S.modeUntil, S.gt + w.dur + ARRIVE.holdMax); } else if (w.t0 === null && w.gated) { w.gated = false; w.h0 = S.gt - ARRIVE.holdMax - 1; }   /* 門が閉じている間は待ちの上限を延ばす。開いたらすぐ始める */ if (w.t0 === null && S.gt - w.h0 > ARRIVE.holdMax) { if (a === En && w.LG) { ledgeRepick(); const w2 = a.path; if (w2 && w2.t0 === null) { w2.t0 = S.gt; S.modeUntil = S.gt + w2.dur; } return 0; } w.t0 = S.gt; S.modeUntil = S.gt + w.dur; }   /* 越屋根の入りは始める時に段を引き直す（docs/140 §19） */   /* 待ちの上限（main が呼ばなくても進む） */ const t = w.t0 === null ? 0 : S.gt - w.t0, q = w.fn(Math.min(t, w.dur)); a.x = q[0]; a.z = q[1]; a.yaw = q[2]; if (q.length > 3) a.hy = q[3]; if (t >= w.dur) { a.path = null; if (w.kind === 'remount') a.tw = null; } return Math.hypot(a.x - ox, a.z - oz); }   // 登場の道（道の幅の制限は掛けない）
     if (a.tw) {
       const w = a.tw, u = clamp((S.gt - w.t0) / w.dur, 0, 1), e = w.ease(u);
       if (w.arc) { const A = w.arc, ang = A.a0 + A.da * e, rad = lerp(A.r0, A.r1, e); a.x = A.cx + Math.sin(ang) * rad; a.z = A.cz + Math.cos(ang) * rad; }   // 回り斬り：相手のまわりを弧で
@@ -1088,7 +1090,7 @@ function makeSim(o) {
   function startArrive(kind, noTab0) {
     let LG, noTab = !!noTab0; if (kind === 'drop') { LG = ledgeOf(); if (LG === null) { kind = 'front'; noTab = !!KT; } }   /* ?moves=0 は前のまま */   // 地形があって前に段が無い時は前から来る（宙から降りない）
     const fq = FT[S.ei] || {}, A = Object.assign({}, ARRIVE.path[kind], noTab ? null : fq.path || null), s = kind === 'pass' ? -1 : (fq.side || (r() < 0.5 ? -1 : 1)), dur = A.T1 + A.T2, oz = P.z;   // path：その戦いだけの経路の上書き（待ち手の入りは 15m 先から）、side：前に見える時の側（待ち手の影が立っていた側）
-    En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, lead: A.lead || 0, fn: (t) => {
+    En.path = { t0: o.arriveHold || gateShut() ? null : S.gt, h0: S.gt, dur, kind, s, lead: A.lead || 0, fn: (t) => {
       const z = t < A.T1 ? herm(A.z0, A.v0, A.z1, A.v1, A.T1, t) : herm(A.z1, A.v1, A.zE === undefined ? 4.5 : A.zE, 0, A.T2, t - A.T1);
       const tx = dur - A.xT, x = t < tx ? s * A.x0 : herm(s * A.x0, 0, s * A.x1, 0, A.xT, t - tx);
       const yaw = A.yaw0 === Math.PI ? Math.PI : (!(A.turnT > 0) || t < dur - A.turnT ? A.yaw0 : -s * Math.PI * smooth((t - dur + A.turnT) / A.turnT));   /* turnT 0（追走 CHASE）は振り向かない。旧は t＝dur で 0/0＝NaN の向き → 相手の体と落車の画のカメラが NaN（画が消え、街を全部近い形で描いて三角形 143k。docs/78 §50.9） */   // 追い抜き：前へ出てから、板を返して主人公の方へ振り向く（内側へ回る）
@@ -1304,7 +1306,7 @@ function makeSim(o) {
   function startStep(w) {
     const dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1, R1 = clamp(Math.max(3.2, S.E.pref || 3), 3, 4.5), yu = !!S.E.yumi, tx = yu ? w.x : P.x + dx / d * R1, tz = yu ? P.z + 7 : P.z + dz / d * R1, x0 = w.x, z0 = w.z, dur = 0.9;   // 弓は壁の上のまま前へ
     En.x = x0; En.z = z0; En.yaw = w.yaw;
-    En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind: 'step', s: Math.sign(dx) || 1, lead: 0, fn: (t) => { const u = smooth(t / dur), x = lerp(x0, tx, u), z = lerp(z0, tz, u); return [x, z, Math.atan2(P.x - x, P.z - z)]; } };
+    En.path = { t0: o.arriveHold || gateShut() ? null : S.gt, h0: S.gt, dur, kind: 'step', s: Math.sign(dx) || 1, lead: 0, fn: (t) => { const u = smooth(t / dur), x = lerp(x0, tx, u), z = lerp(z0, tz, u); return [x, z, Math.atan2(P.x - x, P.z - z)]; } };
     if (S.G) S.G.nextSwap = Math.max(S.G.nextSwap, S.gt + dur + (En.path.t0 === null ? 1.5 : 0) + MOBR.stepGap);   // 前へ出た直後には替えない（出てきた相手と一太刀は合わせる）
     setMode('arrive', En.path.t0 === null ? dur + ARRIVE.holdMax : dur); emit('arrive', { kind: 'step', side: En.path.s, dur, hold: En.path.t0 === null });
   }
@@ -1340,7 +1342,7 @@ function makeSim(o) {
   S.arriving = () => S.mode === 'arrive' && En.path ? { kind: En.path.kind, u: En.path.t0 === null ? 0 : clamp((S.gt - En.path.t0) / En.path.dur, 0, 1), side: En.path.s, hold: En.path.t0 === null } : null;
   function ledgeRepick() { if (KT && S.mode === 'arrive' && En.path && En.path.t0 === null && En.path.LG) { const L2 = ledgeOf(); if (L2) { En.path.LG = L2; S.ledgeS = L2.s; } else startArrive('front', true); } }
   S.arriveGo = (noLead) => { ledgeRepick();   // 待っていた越屋根の入り（体の用意を待つ間に段が流れ去る）：始める時に段を引き直す。前に段が無ければ前から（高さなし）
-    const w = En.path; if (S.mode === 'arrive' && w && w.t0 === null) { const ld = noLead ? 0 : Math.min(w.lead || 0, w.dur * 0.5); w.t0 = S.gt - ld; S.modeUntil = S.gt + w.dur - ld; emit('arriveGo', { kind: w.kind }); } };   // 待っていた登場（pass）を始める（main.js：次の相手の絵が GPU に載った時）
+    const w = En.path; if (S.mode === 'arrive' && w && w.t0 === null && !w.gated && !gateShut()) { const ld = noLead ? 0 : Math.min(w.lead || 0, w.dur * 0.5); w.t0 = S.gt - ld; S.modeUntil = S.gt + w.dur - ld; emit('arriveGo', { kind: w.kind }); } };   // 待っていた登場（pass）を始める（main.js：次の相手の絵が GPU に載った時）
   S.advance = (sec) => { const n = Math.round(sec / H); for (let i = 0; i < n; i++) S.step(); };
   fsReset(); groupBegin(); emit('fightStart', { ei: S.ei, who: actEi(), restart: !!(o.start && o.restart) }); windBegin();   // ステージを途中の戦いから始める時（開発者モード・?duel=）は、負けて戻った時と同じ扱い：風・景色・勢いがその戦いの始めの状態になる（docs/78 §45）
   return S;
