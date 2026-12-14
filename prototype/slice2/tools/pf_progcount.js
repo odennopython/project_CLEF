@@ -10,7 +10,7 @@ const ST = process.argv[2] || '1', N = +(process.argv[3] || 900);
     const sets = { hero: new Set(), enemy: new Set(), wear: new Set() }, root = (o) => { let t = o; while (t.parent && t.parent !== L.scene) t = t.parent; return t; };
     const hr = L.hero && L.hero.root, er = L.enemy && L.enemy.root;
     L.scene.traverse((o) => { if (!o.material) return; const t = root(o); for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { const pr = m && rr.properties.get(m).currentProgram; if (!pr) continue;
-      if (/^(gear|board|poncho)(_line)?$/.test(m.name)) sets.wear.add(pr); else if (t === hr) sets.hero.add(pr); else if (t === er) sets.enemy.add(pr); } });
+      const up = (r) => { for (let x = o; x; x = x.parent) if (x === r) return true; return false; }; if (/^(gear|board|poncho)(_line)?$/.test(m.name)) sets.wear.add(pr); else if (hr && up(hr)) sets.hero.add(pr); else if (er && up(er)) sets.enemy.add(pr); } });
     return { phase: R.state.phase, hero: sets.hero.size, enemy: sets.enemy.size, wear: sets.wear.size, all: rr.info.programs.length }; }, N);
   console.log(JSON.stringify(Object.assign({ stage: ST, q: process.env.Q || '' }, r, { errs: errs.slice(0, 3) })));
   await b.close();
