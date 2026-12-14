@@ -3,7 +3,7 @@
 const Q = require('./qa_lib'), path = require('path'), fs = require('fs');
 const [stg = '1'] = process.argv.slice(2), OUT = path.join(__dirname, '..', '..', '..', 'docs', 'shots', 'rv');
 (async () => { const b = await Q.launch();
-  const r = await Q.openQA(b, `stage=${stg}&autostart&bot=human&seed=7&q=high&noteach&share=1` + (process.env.RVQ || ''), { init: Q.seed(Q.PROG({ cleared: { 1: 1 } }), Q.META()) }); const p = r.p; await Q.wait(p, 1000);
+  const r = await Q.openQA(b, `stage=${stg}&autostart&bot=human&seed=7&q=high&noteach&share=1` + (process.env.RVQ || ''), { dpr: +(process.env.RVDPR || 1), init: Q.seed(Q.PROG({ cleared: { 1: 1 } }), Q.META()) }); /* RVDPR=2：画の細かさを iPhone に近づける */ const p = r.p; await Q.wait(p, 1000);
   await p.evaluate(() => { const R = window.RIDE; window.__clr = null; R.bus.on('stage:clear', () => { window.__clr = R.time.real; }); R.combat.bot(true, 'human'); });
   const last = () => p.evaluate(() => { const S = window.RIDE.combat.sim(), F = window.RIDE.combat.FIGHTS; return S && S.ei === F.length - 1; });
   for (let i = 0; i < 4000 && !(await last()); i++) { if (i % 20 === 0) await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && S.devKill && !/intro|arrive|clear/.test(S.mode)) S.devKill(); }); await Q.tick(p, 3, i % 4 === 3); }
