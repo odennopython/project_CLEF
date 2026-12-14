@@ -369,12 +369,31 @@
     return !!(MODS && MODS.ichi) || P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
   const simT = () => { const S = R.combat && R.combat.sim && R.combat.sim(); return S ? S.rt : 0; };
   const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
-  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (REW.fallT != null) return; { const S0 = R.combat && R.combat.sim && R.combat.sim(); if (S0 && (S0.mode === 'defeat' || S0.mode === 'over' || (S0.p && S0.p.P >= 100))) { REW.fallT = t; return; } }   /* 倒れた所で写しを止める（統括 2026-12-13：繰り返しの半分が地に伏せた画だった） */ if (t - REW.lastOld >= 0.1) { REW.lastOld = t; REW.old = (REW.old || 0) + 1; }   /* 確かめ用：前の形（0.1 秒ごと）なら写した回数 */ if (t - REW.last < (danger() ? 0.1 : 0.5)) return; REW.last = t;
-    let c = REW.buf.length >= REW.n ? REW.buf.shift().c : null; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; }
-    try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; }   // 画の真ん中の半分（二人がいる帯）
-    const L = window.__slice; REW.buf.push({ c, t, e: scr(L && L.enemy), h: scr(L && L.hero) }); REW.shots = (REW.shots || 0) + 1; };
-  R.end.rewImg = () => REW.buf.filter((f) => REW.fallT == null || f.t >= REW.fallT - 2.5).map((f) => ({ t: +f.t.toFixed(2), url: f.c.toDataURL('image/jpeg', 0.8) }));   // 確かめ用：巻き戻しに使う絵
-  R.end.rew = () => ({ shots: REW.shots || 0, old: REW.old || 0, fallT: REW.fallT, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
+  R.afterDraw = (cv) => { if (R.state && R.state.phase !== 'duel' && R.state.phase !== 'intro') return; const t = simT(); if (REW.fallT != null) return; { const S0 = R.combat && R.combat.sim && R.combat.sim(); if (S0 && (S0.mode === 'defeat' || S0.mode === 'over' || (S0.p && S0.p.P >= 100))) { REW.fallT = t; return; } }   /* 倒れた所で写しを止める（統括 2026-12-13：繰り返しの半分が地に伏せた画だった） */ if (t - REW.lastOld >= 0.1) { REW.lastOld = t; REW.old = (REW.old || 0) + 1; }   /* 確かめ用：前の形（0.1 秒ごと）なら写した回数 */ if (t - REW.last < (RGPU.on() || danger() ? 0.1 : 0.5)) return; REW.last = t;   /* GPU の中で写せる時はいつも 0.1 秒（読み戻しが無いので間引かない） */
+    const old = REW.buf.length >= REW.n ? REW.buf.shift() : null, L = window.__slice, f = { t, e: scr(L && L.enemy), h: scr(L && L.hero) };
+    if (RGPU.on()) { f.slot = old && old.slot != null ? old.slot : REW.buf.length; if (!RGPU.copy(f.slot)) return; }   // GPU の中で写す（読み戻しなし）。読むのは負けの画を出す時だけ
+    else { let c = old && old.c; if (!c) { c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; } try { c.getContext('2d').drawImage(cv, 0, cv.height * 0.25, cv.width, cv.height * 0.5, 0, 0, REW.w, REW.h); } catch (e) { return; } f.c = c; }   // 画の真ん中の半分（二人がいる帯）
+    REW.buf.push(f); REW.shots = (REW.shots || 0) + 1; };
+  // 巻き戻しの写しを GPU の中に持つ（統括・PF 2026-12-13、docs/127 §8.27：drawImage は 1 回ごとに画を読み戻すので、写しのコマが 100ms を越えていた）。
+  //   描いた直後の画（既定の描き先）から真ん中の半分を、小さな描き先（300×325 の renderbuffer、25 枚）へ blitFramebuffer で縮めて写す＝読み戻しなし。
+  //   負けの画を出す時に、25 枚を 1 回ずつ readPixels で読んで 2D の絵にする（1 度だけ）。WebGL2 が無い・?rewgpu=0 の時は前の drawImage のまま
+  const RGPU = (() => { let gl = null, ok = null; const slots = [];
+    const on = () => { if (ok !== null) return ok; ok = false; try { const L = window.__slice, r = L && L.renderer; gl = r && r.getContext && r.getContext(); if (!gl || typeof gl.blitFramebuffer !== 'function' || Q.get('rewgpu') === '0') return ok;
+        const prb = gl.getParameter(gl.RENDERBUFFER_BINDING), pdf = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+        for (let i = 0; i < REW.n; i++) { const rb = gl.createRenderbuffer(), fb = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA8, REW.w, REW.h); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); gl.framebufferRenderbuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb); slots.push({ rb, fb }); }
+        const st = gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER); gl.bindRenderbuffer(gl.RENDERBUFFER, prb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, pdf); ok = st === gl.FRAMEBUFFER_COMPLETE; } catch (e) { ok = false; } return ok; };
+    const copy = (i) => { const S = slots[i]; if (!S) return false; try { const pr = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), pd = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), sc = gl.isEnabled(gl.SCISSOR_TEST), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+        if (sc) gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, S.fb);
+        gl.blitFramebuffer(0, Math.round(H * 0.25), W, Math.round(H * 0.75), 0, 0, REW.w, REW.h, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, pr); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, pd); if (sc) gl.enable(gl.SCISSOR_TEST); return true; } catch (e) { return false; } };
+    const read = (i) => { const S = slots[i]; if (!S) return null; const c = document.createElement('canvas'); c.width = REW.w; c.height = REW.h; try { const pr = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), px = new Uint8Array(REW.w * REW.h * 4);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, S.fb); gl.readPixels(0, 0, REW.w, REW.h, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, pr);
+        const im = new ImageData(REW.w, REW.h), row = REW.w * 4; for (let y = 0; y < REW.h; y++) im.data.set(px.subarray((REW.h - 1 - y) * row, (REW.h - y) * row), y * row);   // GL は下から上：上下を返す
+        for (let k = 3; k < im.data.length; k += 4) im.data[k] = 255; c.getContext('2d').putImageData(im, 0, 0); } catch (e) { /* 読めなければ黒い絵 */ } return c; };
+    return { on, copy, read }; })();
+  const realize = (f) => { if (!f.c && f.slot != null) f.c = RGPU.read(f.slot); return f; };   // 負けの画・確かめ用：GPU の写しを 2D の絵にする（1 枚 1 度）
+  R.end.rewImg = () => REW.buf.filter((f) => REW.fallT == null || f.t >= REW.fallT - 2.5).map(realize).map((f) => ({ t: +f.t.toFixed(2), url: f.c.toDataURL('image/jpeg', 0.8) }));   // 確かめ用：巻き戻しに使う絵
+  R.end.rew = () => ({ gpu: RGPU.on(), shots: REW.shots || 0, old: REW.old || 0, fallT: REW.fallT, t: REW.buf.map((f) => +f.t.toFixed(2)), maxHit: +REW.maxHit.toFixed(1) });   // 確かめ用：写した回数と、持っている絵の時刻
   if (R.bus) { R.bus.on('enemy:tell', (d) => { REW.marks.push({ t: simT(), k: 'tell' }); if (REW.marks.length > 40) REW.marks.shift(); });
     R.bus.on('playerHit', () => { REW.marks.push({ t: simT(), k: 'hit' }); }); }
   // 負けの札：画面の主役は巻き戻し（負ける前の 2 秒を半分の速さで繰り返す）。予兆の始まりは相手に黄の輪が広がり、斬られた所は主人公に赤の輪。数は「最深まで あと N 辻」だけ
@@ -383,7 +402,7 @@
     L.appendChild($('div', 'nm', '飆')); L.appendChild($('div', 'a', left ? `最深まで あと<b class="num">${left}</b>辻` : `最深<b class="num">${best}</b>辻`));
     const cv = document.createElement('canvas'); cv.width = REW.w; cv.height = REW.h; cv.style.width = 'min(100%, 340px)'; L.appendChild(cv);
     document.body.appendChild(L); requestAnimationFrame(() => L.classList.add('in'));
-    const fr = REW.buf.filter((f) => REW.fallT == null || f.t >= REW.fallT - 2.5), g = cv.getContext('2d'); let i = 0;   // 倒れる直前の 2.5 秒だけ
+    const fr = REW.buf.filter((f) => REW.fallT == null || f.t >= REW.fallT - 2.5).map(realize), g = cv.getContext('2d'); let i = 0;   // 倒れる直前の 2.5 秒だけ
     const toC = (p) => (p ? [p[0] * REW.w, (p[1] - 0.25) / 0.5 * REW.h] : [REW.w / 2, REW.h / 2]);
     const step = () => { if (!L.isConnected || !fr.length) return; const f = fr[i % fr.length]; g.drawImage(f.c, 0, 0);
       for (const m of REW.marks) { const d = f.t - m.t; if (d < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e);
