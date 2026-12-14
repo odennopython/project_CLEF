@@ -783,3 +783,9 @@ P3 が見つけた 2 つの落ち（qa_regress に入っていないので、誰
 | qa_meta（8 手） | 約 5.2 分 | 勝ち・負けの結果の画、玉鋼・経験値、復活の札の順、買う画。今回のように戦いの変更で静かに壊れる所 | 1 回 5 分。戦いの調整で bot の前提がまた古くなり得る | **入れる**。時間を詰めるなら、まず B・D（負け・復活の札、約 1 分）だけを毎回、全部は大きい統合の時だけ |
 
 入れると qa_regress は 1 通り約 21 分（両方で約 42 分）になる。
+
+### 28.1 qa_regress へ入れた（統括の決め、2026-12-14）
+
+- `M1_forge`：qa_forge を子の処理で丸ごと回し、21 手すべて ok で PASS（1 通り約 3 分）。
+- `M2_meta`：qa_meta を、ふだんは B・D（負けの結果・命と復活の札の順）だけ回す。変わったファイルに `js/meta.js`・`js/home.js`・`js/iap.js` があれば、全部（8 手）を回す。比べる元は、HEAD が統合（merge）ならその 1 つ目の親（統合の前の main）、そうでなければ origin/main との分かれ目。作業中の変更も含める。決め打ちは `QA_META=all|bd`、元の指定は `QA_BASE=<commit>`。
+- 確かめ：`node tools/qa_regress.js M` が殻なし・ありとも 2/2 PASS（M2 は B・D）。`QA_BASE=fbbe7aeb` では meta.js・home.js、`QA_BASE=7be54dd0` では home.js・iap.js・meta.js を拾い、全部の側に切り替わった。子の試験の画と json は `regress_*.json` の隣の `sub_<plain|shell>/` に置く。
