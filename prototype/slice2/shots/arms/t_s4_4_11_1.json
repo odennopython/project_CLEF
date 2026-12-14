@@ -1,0 +1,21 @@
+{
+ "name": "s4_4_11_1",
+ "rows": [
+  {
+   "gt": 2.775,
+   "rt": 2.783,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    125,
+    101723
+   ]
+  }
+ ],
+ "errs": []
+}
