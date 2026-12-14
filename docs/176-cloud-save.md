@@ -139,3 +139,16 @@ KVS の「最後に書いた方が勝つ」は鍵ごとなので、相手の端�
 1. JS の合わせる関数（§3）を先に作り、殻なしで試す（2 つの保存を作って合わせる道具の試し。qa に足す）。
 2. Swift のプラグインと権限（§4 の 1・2）。シミュレーターでは iCloud が不安定なので、実機の冬休みに合わせる。
 3. 設定の 1 行と記録（§4 の 4）。
+
+## 8. 作った物（P3、2026-12-14。旗の陰、既定は切）
+
+| 物 | 置き場 | 中身 |
+|---|---|---|
+| Swift のプラグイン | `app/plugins/kz-cloud/`（`ios/Sources/KzCloudPlugin/KzCloudPlugin.swift`・`Package.swift`・`package.json`） | `get`・`set`（1 MB を越えたら失敗）・`available`・出来事 `changed`（server・initial・quota・account）。`package.json` の依存 `"kz-cloud": "file:plugins/kz-cloud"`。`npx cap update ios` で `CapApp-SPM/Package.swift` に足した |
+| 権限 | `app/ios/App/App/App.entitlements` | `com.apple.developer.ubiquity-kvstore-identifier`。**Xcode の署名にはまだ繋いでいない**（`CODE_SIGN_ENTITLEMENTS` を足すのは、App ID に iCloud を付けた後。先に繋ぐと署名が通らない）。冬休みに Signing & Capabilities で iCloud の「Key-value storage」を入にする |
+| JS | `app/web-native/kz-cloud.js` | §3 の合わせ方（`merge`）と、起動・隠れた時・閉じる時・30 秒ごと・購入の付与の直後に書く口。雲が外から変わったら、ホームにいる時だけ合わせて読み直す。Apple ID が替わったら、その起動の間は読みも書きも止める |
+| 旗 | `scripts/copy-web.mjs` が書く `native/flags.js` の `cloud` | `KZ_CLOUD=1 npm run copy-web` の時だけ入。既定は切（kz-cloud.js は何もしない） |
+| 設定の 1 行 | `js/home.js` の `cloudItem` | 「引き継ぎ：iCloud に保存中／iCloud に入っていません」。kz-cloud.js が動いている時だけ出る |
+| 試し | `app/scripts/cloud-merge-check.mjs`（合わせ方 17 項目）、`app/scripts/cloud-check.mjs`（真似た KzCloud で 15 項目：新しい端末・合わせる・二重に足さない・Apple ID の切り替え・旗が切） | どちらも全部通る。本物の iCloud（同期の遅れ・2 台）は §6 の実機で |
+
+残り（作っていない）：設定の「iCloud の保存を消す」（§4 の 4）、「購入を復元」の口（§5）、プライバシーポリシーと資金決済法の頁の書き換え（§6.5、MK）。

@@ -251,3 +251,5 @@ html.u3 body .kz-fg .rt5 b{padding-left:0}
 .kz-hero .swd .ab.lf b{margin-left:2px}
 .kz-swd .dst .v.ab.lf{margin-top:8px;align-items:center;gap:8px}
 .kz-swd .dst .s.lf{margin-top:4px;font-size:12.5px;color:var(--t2)}
+/* iCloud に保存の状態（docs/176 §4）：設定の「その他」。押す物ではないので字だけ */
+.kz-item .cloud-st{font-family:var(--f-got);font-size:13px;letter-spacing:.04em;color:var(--t2)}

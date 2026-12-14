@@ -538,12 +538,17 @@
     body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
       item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
+      cloudItem(),   // iCloud に保存（docs/176 §4。アプリで旗 KZ_FLAGS.cloud が入の時だけ。状態だけを出す＝切り替えは置かない）
       item('プライバシーポリシー', pp),
       ...LEGAL.map(([k, lab]) => item(lab, legalA(k, '表示'))),   // 表示の頁（docs/171 §7、統括の割り振り 2026-12-14）：特定商取引法・資金決済法・配信
       UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
     body.appendChild($('div', 'kz-ver', '風切 <span class="num">1.0.0</span>'));
   }
 
+  // iCloud に保存の 1 行（docs/176 §4）：app/web-native/kz-cloud.js が動いている時（アプリ・旗が入）だけ。「iCloud に保存中」／「iCloud に入っていません」
+  function cloudItem() { if (!window.__kzCloud) return null; const v = $('span', 'cloud-st', '確かめています');
+    try { const PL = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KzCloud; if (PL && PL.available) PL.available().then((r) => { v.textContent = r && r.ok ? 'iCloud に保存中' : 'iCloud に入っていません'; }, () => { v.textContent = '確かめられません'; }); } catch (e) { v.textContent = '確かめられません'; }
+    return item('引き継ぎ', v); }
   // ───────────────────────── 表示の頁（プライバシー・特定商取引法・資金決済法・配信。docs/171 §7）─────────────────────────
   //   Web 版は同じ場所の相対（../../privacy/ など）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。window.KZ_LINKS[k]（アプリの包みが差し替える口）が先
   const LEGAL = [['tokusho', '特定商取引法に基づく表記'], ['shikin', '資金決済法に基づく表示'], ['haishin', '配信・動画について']];
