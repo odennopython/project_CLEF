@@ -36,9 +36,9 @@ function throttle() {
 const INIT = `(() => {
   if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem('tr.init', '1'); try { localStorage.clear(); localStorage.setItem('kazekiri.progress.v1', JSON.stringify({ v: 1, cleared: { 1: 1 }, st: { 1: { tries: 1, maxSet: 11 } }, skills: { mawari: 1 }, shown: { cut: 1 }, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } })); localStorage.setItem('kazekiri.devall', '1'); localStorage.setItem('kazekiri.home.v1', '1'); localStorage.setItem('kazekiri.seen.card', '1'); localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) {} }
   const ep = () => performance.timeOrigin + performance.now();
-  const T = window.__trT = { link: 0, gpp: 0, comp: 0, tex: 0, ctex: 0, texN: 0, ctexN: 0, linkN: 0, compN: 0, gppN: 0, audio: 0, audioN: 0, audioDone: 0, sliceAt: null, readyAt: null, t0: performance.timeOrigin };
+  const T = window.__trT = { buf: 0, draw: 0, link: 0, gpp: 0, comp: 0, tex: 0, ctex: 0, texN: 0, ctexN: 0, linkN: 0, compN: 0, gppN: 0, audio: 0, audioN: 0, audioDone: 0, sliceAt: null, readyAt: null, t0: performance.timeOrigin };
   const wrap = (P, k, key) => { const f = P && P[k]; if (!f) return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { T[key] += performance.now() - t; T[key + 'N'] = (T[key + 'N'] || 0) + 1; } }; };
-  if (window.WebGL2RenderingContext) { const P = WebGL2RenderingContext.prototype; wrap(P, 'linkProgram', 'link'); wrap(P, 'getProgramParameter', 'gpp'); wrap(P, 'compileShader', 'comp'); for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'texImage3D', 'texSubImage3D', 'texStorage3D']) wrap(P, k, 'tex'); for (const k of ['compressedTexImage2D', 'compressedTexSubImage2D']) wrap(P, k, 'ctex'); }
+  if (window.WebGL2RenderingContext) { const P = WebGL2RenderingContext.prototype; wrap(P, 'linkProgram', 'link'); wrap(P, 'getProgramParameter', 'gpp'); wrap(P, 'compileShader', 'comp'); for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'texImage3D', 'texSubImage3D', 'texStorage3D']) wrap(P, k, 'tex'); for (const k of ['compressedTexImage2D', 'compressedTexSubImage2D']) wrap(P, k, 'ctex'); for (const k of ['bufferData', 'bufferSubData']) wrap(P, k, 'buf'); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) wrap(P, k, 'draw'); }
   if (window.BaseAudioContext) { const f = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { const t = performance.now(); T.audioN++; const p = f.apply(this, a); Promise.resolve(p).then(() => { T.audio += performance.now() - t; T.audioDone++; }, () => {}); return p; }; }
   let sl; Object.defineProperty(window, '__slice', { configurable: true, get: () => sl, set: (v) => { sl = v; if (T.sliceAt == null) T.sliceAt = ep(); let rd = v.ready; try { Object.defineProperty(v, 'ready', { configurable: true, get: () => rd, set: (x) => { rd = x; if (x && T.readyAt == null) T.readyAt = ep(); } }); } catch (e) {} } });
   addEventListener('pointerdown', () => { if (sessionStorage.getItem('tr.want') === 'play' && sessionStorage.getItem('tr.card') && !sessionStorage.getItem('tr.cpress')) { sessionStorage.setItem('tr.cpress', String(ep())); return; } if (sessionStorage.getItem('tr.want') !== 'play' || sessionStorage.getItem('tr.press')) return; sessionStorage.setItem('tr.press', String(ep())); requestAnimationFrame(() => requestAnimationFrame(() => { if (!sessionStorage.getItem('tr.react')) sessionStorage.setItem('tr.react', String(ep())); })); }, true);
@@ -50,8 +50,15 @@ const INIT = `(() => {
   let prev = null, lastT = 0;
   const fr = (t) => { if (F.on) { const s = snap(); if (lastT) F.rows.push([+(t - F.t0).toFixed(1), +(t - lastT).toFixed(1), +(s[0] - prev[0]).toFixed(1), +(s[1] - prev[1]).toFixed(1), s[2] - prev[2], s[3] - prev[3], (window.RIDE && window.RIDE.state && window.RIDE.state.phase) || '', (() => { try { const S = window.RIDE.combat.sim(); return S ? S.mode : ''; } catch (e) { return ''; } })()]); prev = s; lastT = t; if (t - F.t0 > 10000) { F.on = false; F.done = true; } } requestAnimationFrame(fr); };
   requestAnimationFrame(fr);
+  // 時間割：局面・札・一枚目・相手の型が変わった時を、壁の時刻・遊びの時計（R.time.real）・この文書のコマ数つきで残す（headless は遊びの時計が 1 コマ 0.05 秒で頭打ち＝遊びの時間の待ちは実時間で延びる）
+  const TL = window.__trTL = []; let tlKey = '', nF = 0; const cntF = () => { nF++; requestAnimationFrame(cntF); }; requestAnimationFrame(cntF);
+  const tf = (f) => { try { const v = f(); return v == null || v === false ? '' : v === true ? 1 : v; } catch (e) { return '!'; } };
+  const tlTick = () => { try { const R = window.RIDE, L = window.__slice, sp = document.querySelector('#splash');
+    const k = [tf(() => R.state.phase), tf(() => R.home.kind()), sp ? (sp.classList.contains('done') ? 'done' : 'on') : '-', tf(() => R.combat.sim().mode), tf(() => L.ready && 'ready'), tf(() => L.loadInfo.enemyDeferMs != null && 'foe'), tf(() => document.querySelector('.kz-card.in') && 'cardIn'), tf(() => L.precompile && (L.precompile.ms != null ? 'pcDone' : 'pc'))].join('|');
+    if (k !== tlKey) { tlKey = k; TL.push([ep(), R && R.time ? +(+R.time.real).toFixed(2) : null, nF, k, +(T.link + T.gpp + T.comp).toFixed(0), +(T.tex + T.ctex).toFixed(0), T.linkN || 0, T.audioDone, +T.buf.toFixed(0), +T.draw.toFixed(0), T.drawN || 0]); } } catch (e) {} };
+  setInterval(tlTick, 20); const tlRaf = () => { tlTick(); requestAnimationFrame(tlRaf); }; requestAnimationFrame(tlRaf);   // 時計の呼び出しが遅れる時（重い仕事の間）も、コマごとに見る
   setInterval(() => { if (sessionStorage.getItem('tr.want') !== 'play' || !sessionStorage.getItem('tr.press')) return; let ok = false; try { ok = play(); } catch (e) { ok = false; }
-    try { const R = window.RIDE; if (!sessionStorage.getItem('tr.card') && vis() && R && R.home && R.home.kind && R.home.kind() === 'card' && document.querySelector('.kz-card.in .go')) sessionStorage.setItem('tr.card', String(ep())); } catch (e) {}   // 章の札（はじめる）が出た＝読み込みの待ちの終わり
+    try { const R = window.RIDE; if (!sessionStorage.getItem('tr.card') && vis() && R && R.home && R.home.kind && R.home.kind() === 'card' && document.querySelector('.kz-card.in')) sessionStorage.setItem('tr.card', String(ep())); } catch (e) {}   // 章の札（面のどこに触れても始まる）が出た＝読み込みの待ちの終わり
     if (ok && !sessionStorage.getItem('tr.play')) sessionStorage.setItem('tr.play', String(ep()));
     if (ok && !F.on && !F.done && window.RIDE) { F.on = true; F.t0 = performance.now(); prev = snap(); lastT = 0; } }, 20);
 })();`;
@@ -67,7 +74,7 @@ async function oneRun(ctx, run) {
   const okHome = await waitFor(() => !!document.querySelector('.kz-home.in') && !!(window.__slice && window.__slice.ready), 600000);
   const homeS = +((Date.now() - tOpen) / 1000).toFixed(1), homeMB = +(NET.bytes / 1048576).toFixed(1); say(run, 'home', okHome, homeS + 's', homeMB + 'MB', NET.reqs + 'req');
   await sleep(HOLD * 1000);
-  const rect = (sel, re) => ev(([sel, re]) => { const b = [...document.querySelectorAll(sel)].filter((x) => x.offsetParent !== null && (!re || new RegExp(re).test(x.textContent))).pop(); if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, [sel, re]);
+  const rect = (sel, re) => ev(([sel, re]) => { const b = [...document.querySelectorAll(sel)].filter((x) => x.offsetParent !== null && (!re || new RegExp(re).test(x.textContent))).pop(); if (!b) return null; try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) {} const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, [sel, re]);
   const click = async (sel, re) => { const r = await rect(sel, re); if (!r) return false; await page.mouse.click(r.x, r.y); return true; };
   await click('.kz-home .ent', 'ステージ'); await waitFor(() => !!document.querySelector('.kz-map.in, .kz-sel.in'), 30000); await sleep(1200);
   say(run, 'select open'); const picked = await click(`.kz-map .bd[data-k="${ST}"]`); await sleep(1200);
@@ -77,11 +84,14 @@ async function oneRun(ctx, run) {
   // 画の帯：CDP の screencast（撮るのに描きを止めない）。時刻つきで受け、0.1 秒ごとに一番近い物を選ぶ
   const shots = []; let cdp = null;
   if (SHOTS) { cdp = await ctx.newCDPSession(page); cdp.on('Page.screencastFrame', (f) => { shots.push([Date.now(), f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); }); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 390, maxHeight: 844, everyNthFrame: 1 }); }
+  const profRes = {}; let prof = null; if (process.env.PROF) { prof = await ctx.newCDPSession(page); await prof.send('Profiler.enable'); await prof.send('Profiler.setSamplingInterval', { interval: 1000 }); await prof.send('Profiler.start'); }   // PROF=1：押してから札を押すまでの CPU の見本（関数ごとの自分の時間）
   const NB0 = NET.bytes, NR0 = NET.reqs, tPress = Date.now(); const logFrom = NET.log.length;
   say(run, 'picked', picked); const go = await click('.kz-map .go, .kz-sel .go'); say(run, 'go', go); if (!go) return { run, err: 'はじめるが無い', picked, errs };
   let v = null, cardClicked = false; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) break;
-    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); cardClicked = await click('.kz-card.in .go'); say(run, 'card', cardClicked); } /* 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） */
-    if (Date.now() - tPress > 600000) { v = v || []; v.timeout = 1; break; } }
+    if (v && v[3] && !cardClicked && prof) { const { profile: P } = await prof.send('Profiler.stop'); profRes.P = P; prof = null; }
+    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); cardClicked = await click('.kz-card.in'); say(run, 'card', cardClicked); } /* 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） */
+    if (process.env.V === '2' && (Date.now() - tPress) % 5000 < 120) say(run, 'wait', await ev(() => { const R = window.RIDE; return { u: location.search.slice(0, 60), kind: R && R.home && R.home.kind && R.home.kind(), ph: R && R.state && R.state.phase, layers: [...document.querySelectorAll('[data-kind]')].map((e) => e.dataset.kind + ':' + e.className.slice(0, 40)), splash: (document.querySelector('#splash') || {}).className, card: sessionStorage.getItem('tr.card'), go: !!document.querySelector('.kz-card.in .go'), btns: [...document.querySelectorAll('.kz-card button')].map((b) => b.className).join(' '), want: sessionStorage.getItem('tr.want'), press: sessionStorage.getItem('tr.press'), trT: !!window.__trT, fe: window.frameElement ? window.frameElement.className : 'top' }; }).catch((e) => String(e.message).slice(0, 80)));
+    if (Date.now() - tPress > +(process.env.TMAX || 600000)) { v = v || []; v.timeout = 1; break; } }
   say(run, 'play', v); const NB1 = NET.bytes, NR1 = NET.reqs, netLog = NET.log.slice(logFrom);
   // play から 10 秒待って rAF の記録を取る
   await waitFor(() => !!(window.__trF && window.__trF.done), 120000);
@@ -95,10 +105,14 @@ async function oneRun(ctx, run) {
     return { newDoc: ep0 > press, navStart: s(ep0 - press), fetchN: res.length, lastFetch: s(res.reduce((a, e) => Math.max(a, e.responseEnd), 0) + ep0 - press), domInteractive: nav ? s(nav.domInteractive + ep0 - press) : null,
       sliceAt: T.sliceAt ? s(T.sliceAt - press) : null, readyAt: T.readyAt ? s(T.readyAt - press) : null, worldMs: li.worldMs, vrmMs: li.vrmMs, charsMs: li.charsMs, texMs: li.tex && li.tex.ms, enemyP: li.enemy0 || null,
       gl: { texS: s(T.tex + T.ctex), texN: (T.texN || 0) + (T.ctexN || 0), shaderS: s(T.link + T.gpp + T.comp), linkN: T.linkN || 0 }, audio: { n: T.audioN, done: T.audioDone, decodeS: s(T.audio), loadMs1: A && A.loadMs1, loadMs: A && A.loadMs }, big }; }, +v[0]).catch((e) => ({ err: String(e.message).slice(0, 160) }));
+  out.tl = await ev((press) => (window.__trTL || []).map((r) => [+((r[0] - press) / 1000).toFixed(2), r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]]), +v[0]).catch(() => null);   // [押してからの秒, 遊びの時計, この文書のコマ, 局面|ホームの層|一枚目|型|ready|相手|札|先の組み立て, GL の組み立ての累計 ms, テクスチャの上げの累計 ms, link の数, 音の解き終わりの数]
   const F = await ev(() => window.__trF && window.__trF.rows).catch(() => null) || [];
   const dts = F.map((r) => r[1]).sort((a, b) => a - b), med = dts.length ? dts[dts.length >> 1] : 0;
   out.frames = { n: F.length, medMs: med, over100: F.filter((r) => r[1] > 100).length, overMed100: F.filter((r) => r[1] > med + 100).length, maxMs: dts.length ? dts[dts.length - 1] : 0,
     worst: F.slice().sort((a, b) => b[1] - a[1]).slice(0, 8).map((r) => ({ t: +(r[0] / 1000).toFixed(2), ms: r[1], texMs: r[2], shaderMs: r[3], audioDone: r[4], links: r[5], phase: r[6], mode: r[7] })) };
+  if (process.env.PROF && profRes.P) { const P = profRes.P, byId = new Map(P.nodes.map((n) => [n.id, n])), self = new Map(); const dt = P.timeDeltas || [];
+    for (let i = 0; i < P.samples.length; i++) { const n = byId.get(P.samples[i]); const cf = n.callFrame; const key = (cf.functionName || '(anon)') + ' ' + (cf.url || '').replace(/^.*\//, '') + ':' + (cf.lineNumber + 1); self.set(key, (self.get(key) || 0) + (dt[i] || 0) / 1000); }
+    out.prof = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, ms]) => [k, Math.round(ms)]); }
   out.errs = errs.slice(0, 5);
   if (SHOTS && shots.length) { const dir = fs.mkdtempSync(path.join(OUT, '_sl')); const pick = []; for (let k = 0; k <= 100; k++) { const want = tPress + k * 100; let best = null; for (const s of shots) if (s[0] <= want && (!best || s[0] > best[0])) best = s; if (best) { const f = path.join(dir, String(k).padStart(3, '0') + '.jpg'); fs.writeFileSync(f, Buffer.from(best[1], 'base64')); pick.push(f); } }
     const sheet = path.join(OUT, `stageload_${ST}_${TAG}_${run}${SHELL ? '_shell' : ''}.jpg`);
@@ -109,10 +123,11 @@ async function oneRun(ctx, run) {
 (async () => {
   const R = await serve(PR); const T = throttle();
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
+  const VW = +(process.env.VW || 195), VH = +(process.env.VH || 422);   // 既定は PF の pf_stagestart と同じ 195×422（headless の描き＝swiftshader の待ちを小さく）
+  const ctx = await b.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, serviceWorkers: 'allow' });
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' }));
   await ctx.addInitScript(INIT);
-  const all = { stage: ST, shell: SHELL, lat: LAT, downMBs: DOWN / 1048576, runs: [] };
+  const all = { stage: ST, shell: SHELL, vw: VW, vh: VH, lat: LAT, downMBs: DOWN / 1048576, runs: [] };
   try {
     let page = null;
     if (RUNS.includes('first')) { const r = await oneRun(ctx, 'first'); all.runs.push(r.out || r); console.log(JSON.stringify(r.out || r)); page = r.page; }
