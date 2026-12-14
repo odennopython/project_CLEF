@@ -1041,7 +1041,7 @@ getProgramParameter の ms は、link の終わりを待つ時間。
   - 無い端末：warmSpread（§8.29 で、頁ができた所から始めるよう直した）。
   - §8.29 の直しは「無い」側にしか効かない。
 - 調べた事（出典は下）：
-  - Safari は macOS 14.1・iOS 14.5 からこの拡張を出す（caniuse・MDN の互換表）。
+  - Safari は 14.1（macOS）、iOS の Safari は 14.5 からこの拡張を出す（caniuse・MDN の互換表）。
   - WebKit の実装は bug 219266（2020-11、r270257）。
   - 2023-02 の WebKit bug 251514 は「拡張は有ると言うのに、link が止まって待つ」と報告している（ANGLE の Metal の側で並列の link が無いため、との説明）。直ったかは確かめていない。
 - これが今の iPhone に当てはまると、拡張が有る道で、相手ができた後の compileAsync が題の間に一度に止まる恐れがある。推測で、確かめていない。
