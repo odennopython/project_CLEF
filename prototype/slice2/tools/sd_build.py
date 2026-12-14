@@ -21,15 +21,26 @@ def peaks(x, win=0.05, n=3, gap=1.0, skip=0.3):
         i = int(np.argmax(r)); out.append(i); r[max(0, i - int(gap * SR)):i + int(gap * SR)] = 0
     return sorted(out)
 
+def sustained(x, L=0.4, win=0.05, skip=0.3):
+    # 擦れ（続く音）の窓を選ぶ：0.4 秒の窓の中の 50ms の RMS の平均 ×（最小／最大）^0.7 が一番大きい所。打ち（カッ）が並んだ所は最小／最大が小さいので選ばれない
+    w = int(win * SR); h = w // 2; r = np.array([np.sqrt((x[i:i + w] ** 2).mean()) for i in range(0, len(x) - w, h)]); k = int(L / (h / SR))
+    best, bi = -1, 0
+    for i in range(int(skip * SR / h), len(r) - k):
+        seg = r[i:i + k]; sc = seg.mean() * (seg.min() / (seg.max() + 1e-12)) ** 0.7
+        if sc > best: best, bi = sc, i
+    return bi * h, best
+
 def skid():
-    # 擦れの山の 0.12 秒前から 0.55 秒。400Hz 高域通過（車輪の低い唸りを除き、金属の擦れを残す）・7kHz 低域通過。立ち上がり 8ms、終わり 0.3 秒で抜く
-    picks = [('fs:655371', 0), ('fs:655376', 0), ('fs:348326', 0)]
-    for (key, k), nm in zip(picks, 'abc'):
-        x = AB.src(key); i = peaks(AB.filt(x, hp=400), n=3)[k]
-        s = max(0, i - int(0.12 * SR)); y = AB.filt(x[s:s + int(0.55 * SR)], lp=7000, hp=400); y = AB.fade(y, 0.008, 0.3)
+    # 2026-12-14 作り直し（docs/170 §6.6）：前は山の 0.12 秒前から切っていて、頭に約 0.1 秒の無音・中身は金具が当たる打ちが 2〜3 回並んでいた（外れ）。
+    #   今は「0.4 秒の間、続けて大きい所」を選び、窓の頭から切る（立ち上がり 5ms、終わり 0.2 秒で抜く）。400Hz〜7kHz
+    for key, nm in (('fs:655371', 'a'), ('fs:655376', 'b'), ('fs:348326', 'c')):
+        x = AB.filt(AB.src(key), hp=400, lp=7000); i, sc = sustained(x)
+        w = int(0.05 * SR); rr = [np.sqrt((x[j:j + w] ** 2).mean()) for j in range(i, i + int(0.4 * SR), w // 2)]; m = max(rr); i += next(k for k, v in enumerate(rr) if v >= 0.6 * m) * (w // 2)   # 窓の頭を、0.6 倍まで大きくなった所へずらす（火花と同じ瞬間に山が来るように）
+        y = AB.fade(x[i:i + int(0.42 * SR)].copy(), 0.005, 0.2)
         y = y * 10 ** ((AB.RMS_T - 20 * np.log10(AB.rms_max(y) + 1e-12)) / 20); y = AB.limit(y, -1.0)
         AB.enc(y, os.path.join(AB.OUT, 'sfx', 'skid_' + nm + '.mp3'), '96k')
-        AB.rec('sfx/skid_' + nm + '.mp3', 'sfx', [key], '板の金具が擦れる音（%s）の山の 0.12 秒前から 0.55 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6）' % key.split(':')[1])
+        print('skid_' + nm, key, 'from %.2fs' % (i / SR))
+        AB.rec('sfx/skid_' + nm + '.mp3', 'sfx', [key], '板の金具が擦れる音（%s）の、0.4 秒続けて大きい所（%.2f 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）' % (key.split(':')[1], i / SR))
 
 def home():
     AB.bed('home_semi', 'fs:79086', 1.0, 136.0, xf=3.0, hp=120, br='64k', how='ホームの蝉：赤坂・日枝神社の境内の蝉（79086）の 1 秒から 136 秒を等電力 3 秒で輪に（120Hz 高域通過）。?mix=2 のホームの床（docs/170 §6）')
