@@ -1,4 +1,4 @@
-// 負けの流れの帯（RV、docs/173）：倒れた瞬間（'defeat'）から、0.1 秒ごと（実時間 R.time.real）に撮って並べる。各コマで「もう一度」が押せるか（.kz-lose .acts の pointer-events）も記録する。
+// 負けの流れの帯（RV、docs/174）：倒れた瞬間（'defeat'）から、0.1 秒ごと（実時間 R.time.real）に撮って並べる。各コマで「もう一度」が押せるか（.kz-lose .acts の pointer-events）も記録する。
 //   node tools/rv_lose_strip.js [stage=1] [duel=2] [秒=4.2] [出力の名=lose_now]   旗は RVQ（例 '&lose2=0'）
 const Q = require('./qa_lib'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const [stg = '1', duel = '2', secS = '4.2', name = 'lose_now'] = process.argv.slice(2), SEC = +secS;
@@ -6,6 +6,7 @@ const OUT = path.join(__dirname, '..', '..', '..', 'docs', 'shots', 'rv'), TMP =
 (async () => { const b = await Q.launch();
   const r = await Q.openQA(b, `stage=${stg}&duel=${duel}&autostart&bot=human&seed=7&q=low&noteach&life=0` + (process.env.RVQ || ''), { init: Q.seed(Q.PROG({ cleared: { 1: 1 } }), Q.META()) }); const p = r.p; await Q.wait(p, 1000);
   await p.evaluate(() => { window.__dft = null; window.RIDE.bus.on('k', (e) => { if (e && e.type === 'defeat' && window.__dft == null) window.__dft = window.RIDE.time.real; }); });
+  for (let k = 0, n = +(process.env.RVKILL || 0); k < n * 40 && n > 0; k++) { const c = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S.fs ? 0 : 0; }); const ei = await p.evaluate(() => window.RIDE.combat.sim().ei); if (ei >= +(process.env.RVKILL) + (+process.env.RVKILL0 || 0)) break; await p.evaluate(() => { const S = window.RIDE.combat.sim(); if (S && S.devKill && !/intro|arrive/.test(S.mode)) S.devKill(); }); await Q.tick(p, 30, false); }   // RVKILL＝先に倒す数（結果の欄に経験値・玉鋼が入る形を見る）
   await Q.tick(p, 90, false); await p.evaluate((d) => { window.RIDE.combat.bot(false); window.RIDE.combat.CFG.K.dmg = d; }, +(process.env.RVDMG || 2));   // 傷の倍（既定 2：何度か受けて倒れる＝倒れうる間の巻き戻しが写る）
   for (let i = 0; i < 3000; i++) { if (await p.evaluate(() => window.__dft != null)) break; await Q.tick(p, 1, i % 6 === 5); }   // 遊びの中はふだん毎コマ描く。巻き戻しの写しは描いた直後に撮るので、0.1 秒ごとに描く
   const rw = await p.evaluate(() => window.RIDE.rewind && window.RIDE.rewind.stat());

@@ -635,7 +635,7 @@
   // ───────────────────────── 負けの流れ（docs/100 §5、docs/110 §8 D-1〜D-3）：0.2 倍の落車 → 暗転 0.6 秒 →「敗北」→ 記録の一枚 →「もう一度」 ─────────────────────────
   //   時計は R.time.real（コマ送りの撮影でも同じに写る）。遊びの中の数えは R.bus の 'k' から：弾いた回数（一拍を含む）・一拍の回数・倒した相手（とどめ）・滑った距離（路面の流れ R.roll.v を足した m）。
   //   記録の主役は「どこまで行ったか」（11 戦のうち何戦目）。数は算用数字・横組み・左揃え（Lv・玉鋼と同じ文法）。最高は localStorage に数だけ（ステージごと）
-  const LOSE2 = Q.get('lose2') !== '0';   // AU A3（docs/173、RV）：負けた一太刀の巻き戻しと相手の姿。字だけの「敗北」の間を無くし、記録と釦を早く出す。?lose2=0 で前
+  const LOSE2 = Q.get('lose2') !== '0';   // AU A3（docs/174、RV）：負けた一太刀の巻き戻しと相手の姿。字だけの「敗北」の間を無くし、記録と釦を早く出す。?lose2=0 で前
   const LOSE = LOSE2 ? { at: 0, dark: 0.6, darkDur: 0.3, chi: 99, rec: 0.9, skip: 0.5, skip2: 0.5 } : { at: 0, dark: 1.5, darkDur: 0.6, chi: 2.1, rec: 3.1, skip: 2.0, skip2: 0.6 };   // 秒（負けた瞬間から）。初回は 2 秒目から、2 回目からは 0.6 秒目から、触れれば記録の一枚へ飛ぶ（docs/113 D-4）
   const RUN = { w: 0, p: 0, pf: 0, m: 0, k: 0, live: false, fresh: true, last: 0 };
   const BKEY = 'kazekiri.best.v1';
@@ -658,7 +658,7 @@
   // 成長の担当の結果（経験値・Lv・玉鋼）をつなぐ場所：R.home.onLose((slot, info) => { … })。記録の一枚を作る時に、主役の数字と内訳の間の空の欄（slot）を渡す。
   //   info＝{ stage, at（何戦目）, of（全部で何戦）, run: { parry, perfect, kills, meters } }。欄に何も入れなければ、何も出ない
   const loseHooks = []; H.onLose = (f) => { if (typeof f === 'function') loseHooks.push(f); };
-  // 負けた一太刀の巻き戻し（js/rewind.js の絵）と、負けた相手の姿（AU A3、docs/173）。文字は相手の名だけ。巻き戻しは倒れる直前の約 1.6 秒を半分の速さで繰り返す。
+  // 負けた一太刀の巻き戻し（js/rewind.js の絵）と、負けた相手の姿（AU A3、docs/174）。文字は相手の名だけ。巻き戻しは倒れる直前の約 1.6 秒を半分の速さで繰り返す。
   //   予兆の始まりに相手へ黄の輪、斬られた所に主人公へ赤の輪（飆 end.js と同じ文法）。相手の姿は、斬られたコマ（無ければ最後のコマ）の相手の所を切り抜く
   const BOSSN = { banta: '番太', maneki: '招き', matoi: '纏持ち', muku: '椋', mufu: '無風', deshi: '招きの弟子' };
   function loseRp(box, Sm, F) { if (!box) return; const RW = R.rewind, fr = RW && RW.on ? RW.frames() : [], mk = RW && RW.marks ? RW.marks() : [], [W, Hh] = (RW && RW.size) || [240, 260];
