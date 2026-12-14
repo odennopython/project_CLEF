@@ -35,9 +35,10 @@
 | `app/scripts/check-config.mjs`・`app/scripts/lib/mock-native.js`・`app/scripts/iap-check.mjs` | 上に合わせた（仮の bundleId と製品 ID） |
 | `app/package.json`・`package-lock.json` | name：kazakiri-app、説明の題 |
 | `.github/workflows/ios.yml` | 注釈と例の bundle ID、仮の ID の置き換えの式 |
+| `app/ios/App/App/en.lproj/InfoPlist.strings`・`ja.lproj/InfoPlist.strings`（新） | ホーム画面の名（CFBundleDisplayName）：英語の端末＝KAZAKIRI、日本語の端末＝風切（統括 2026-12-14）。Xcode の Resources と knownRegions（ja を足した）に登録。`Info.plist` の CFBundleLocalizations に en を足した（App Store の対応言語にも英語が出る。iOS のアプリごとの言語の設定も出るようになる［推測］）。`check-config.mjs` に 3 件の確かめを足した（47/47）。Mac が無いので Xcode での組み立ては未確認（project.pbxproj は Capacitor の CLI が使う xcode の解析器で読めることを確かめた） |
 | `tools/notext.js`・`tools/ending.js` | 題名として数える字に KAZAKIRI を足した（前の KAZEKIRI も残す） |
 
-**変えなかった物**：`kazekiri.progress.v1`・`kazekiri.meta.v1`・`kazekiri.swords.v1`・`kazekiri.cont.v1`・`kazekiri.settings.v1`・`kazekiri.audio.v1`・`kazekiri.recover.log` など、`kazekiri.` で始まる保存の鍵の全部。`app/web-native/kz-save.js` の控えの対象（`/^kazekiri\./`）。tools の中の鍵の名。capacitor の appName「風切」（ホーム画面の名。英語の端末で KAZAKIRI と出すには Xcode に英語の InfoPlist.strings を足す必要がある。§9）。
+**変えなかった物**：`kazekiri.progress.v1`・`kazekiri.meta.v1`・`kazekiri.swords.v1`・`kazekiri.cont.v1`・`kazekiri.settings.v1`・`kazekiri.audio.v1`・`kazekiri.recover.log` など、`kazekiri.` で始まる保存の鍵の全部。`app/web-native/kz-save.js` の控えの対象（`/^kazekiri\./`）。tools の中の鍵の名。capacitor の appName「風切」（Info.plist の CFBundleDisplayName の既定。英語の端末は InfoPlist.strings で KAZAKIRI）。
 
 ## 1. 画面の字の洗い出し
 
@@ -180,6 +181,8 @@
 
 ## 9. 残り
 
-- iOS のホーム画面の名（appName「風切」）：英語の端末でも「風切」と出る。KAZAKIRI と出すなら、Xcode に英語の `InfoPlist.strings`（CFBundleDisplayName）を足す。ロゴの「風切」を残す決めと合わせて、統括に決めてもらう。
+- iOS のホーム画面の名：決まった（英語＝KAZAKIRI、日本語＝風切）。入れた。Xcode での組み立てと実機は未確認。
+- qa_meta の lose_result が「負けに届かない」で落ちるのは、main で前から落ちていた物（試験の側の誤り。QA が claude/qa-sweep で直した）。
+- 次の統合の束（P3 の購入の画面・表示の頁・iCloud の設定の行、RV の負けの画）が main に入ったら、取り込んで i18n_tour を回し直し、新しい字を辞書に足す。
 - 負けの画（RV）と技の一覧（DJ）は、担当の直しが main に入った後に `i18n_tour.js` を回し直し、抜けを辞書に足す。
 - 実機（iPhone の言語を English にした時に en で起動するか）は未確認。

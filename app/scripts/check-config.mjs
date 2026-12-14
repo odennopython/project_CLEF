@@ -34,6 +34,11 @@ ok('Info.plist：暗号の申告（使っていない＝false）', info.ITSAppUs
 ok('Info.plist：状態表示を隠す・全画面', info.UIStatusBarHidden === true && info.UIRequiresFullScreen === true);
 ok('Info.plist：版とビルドの番号は Xcode の設定から', info.CFBundleShortVersionString === '$(MARKETING_VERSION)' && info.CFBundleVersion === '$(CURRENT_PROJECT_VERSION)');
 ok('Info.plist：名前は「風切」・日本語', info.CFBundleDisplayName === '風切' && info.CFBundleDevelopmentRegion === 'ja');
+ok('Info.plist：対応言語は ja と en（docs/174）', JSON.stringify(info.CFBundleLocalizations) === '["ja","en"]', JSON.stringify(info.CFBundleLocalizations));
+{ const strs = (l) => { try { return rd('ios/App/App/' + l + '.lproj/InfoPlist.strings'); } catch (e) { return ''; } }, nm = (t) => (t.match(/"CFBundleDisplayName"\s*=\s*"([^"]*)"\s*;/) || [])[1];
+  ok('InfoPlist.strings：ホーム画面の名 en＝KAZAKIRI・ja＝風切（docs/174 §0.2）', nm(strs('en')) === 'KAZAKIRI' && nm(strs('ja')) === '風切', nm(strs('en')) + '／' + nm(strs('ja')));
+  const pbx = rd('ios/App/App.xcodeproj/project.pbxproj');
+  ok('Xcode：InfoPlist.strings（en・ja）が Resources に入り、knownRegions に ja', /path = en\.lproj\/InfoPlist\.strings/.test(pbx) && /path = ja\.lproj\/InfoPlist\.strings/.test(pbx) && /InfoPlist\.strings in Resources \*\/,/.test(pbx) && /knownRegions = \([^)]*\bja,/.test(pbx)); }
 ok('Info.plist：起動画面は LaunchScreen', info.UILaunchStoryboardName === 'LaunchScreen');
 ok('Info.plist：位置・カメラ・マイクなどの使用の申告が無い（使わない）', !Object.keys(info).some((k) => /UsageDescription$/.test(k)), Object.keys(info).filter((k) => /UsageDescription$/.test(k)).join(' '));
 
