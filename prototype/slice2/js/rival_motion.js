@@ -523,6 +523,12 @@ const ukeOf = (pre, parry, guard) => { const pa = RV_ANIMS[pre + parry]; if (!pa
   const sink = (p, k) => { const o = { hp: [p.hp[0], p.hp[1] - 0.07 * k, p.hp[2] - 0.09 * k], kn: p.kn + 0.08 * k, rh: [p.rh[0], p.rh[1] - 0.03 * k, p.rh[2] - 0.08 * k] }; if (p.gd == null) o.lh = [p.lh[0], p.lh[1] - 0.03 * k, p.lh[2] - 0.08 * k]; return P(p, o); };
   return reg(pre + parry.replace('parry', 'uke'), [[0, K0, 'step'], [0.14, sink(K0, 1), 'snap', LAG.recoil], [0.5, drift(sink(K0, 0.85), 0.004), 'lin'], [1, G, 'io', LAG.settle]], { dur: 0.42, fit: false }); };
 for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (ukeOf(pre, parry)) R.map.uke = parry.replace('parry', 'uke');
+// 受け切りの句（docs/161 §8）：句の間、打っていない時は受けの構え（その相手の parry の 1 コマ目＝得物を横に構えて受ける形）を保つ＝「今は斬れない」を形で見せる（文字は出さない）。
+// 偽りの予兆のつなぎ（docs/161 §7、統括 2026-12-14）：替わる時に 0.1 秒、同じ受けの形へ刃を返してから、替わった技の予兆へ入る
+const kuOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.src) return false; const K0 = pa.src[0][1];
+  reg(pre + parry.replace('parry', 'ku'), [[0, K0, 'step'], [1, drift(K0, 0.006), 'lin']], { dur: 0.8, hold: true, fit: false });
+  reg(pre + parry.replace('parry', 'hkturn'), [[0, K0, 'step'], [1, K0, 'lin']], { dur: 0.1, hold: true, fit: false }); return true; };
+for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (kuOf(pre, parry)) { R.map.ku = parry.replace('parry', 'ku'); R.map.hkturn = parry.replace('parry', 'hkturn'); }
 // ════════════════ 番太（定速会の頭。老人。docs/87 §5.6：第一形＝拍子木を打ってから打つ／第二形＝拍子木を捨てる、docs/78 §32）════════════════
 // 姿は chars.js の look 'banta'（白髪・古い法被・眉と髭・左手の拍子木）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に拍子木を杖へ打つ一拍**を足す：
 //   杖を体の前に立て、左の拳（拍子木）を耳の高さへ上げる → 杖の中ほどへ打ち付ける（「カン」＝画の上の予兆の合図）→ 一呼吸 → 元の袈裟・大上段などの担ぎへ移る（2 拍の予兆）。
@@ -1021,8 +1027,9 @@ export function driveRival(S, e, Es, note, killing) {
   STATE.p2 = S.phase === 2 && !!R.p2;
   const play = (n, op) => { e.play(n, op); note('e:' + n); };
   if (m === 'attack' && a) {
-    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; play(Es.tn, { dur: Math.max(0.08, (a.ohold ? a.T0 : a.T) - a.S - gt) });   /* 大太刀の止め：予兆は止めの無い長さで流れ、頂点で止まったまま落ちを待つ（docs/78 §62） */ }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
+    if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; if (a.henka && R.map.hkturn) { play('hkturn', { dur: 0.1 }); Es.hkPend = { id: a.id, at: gt + 0.1 }; } else play(Es.tn, { dur: Math.max(0.08, (a.ohold ? a.T0 : a.T) - a.S - gt) });   /* 偽りの予兆：刃を返す 0.1 秒のつなぎ */   /* 大太刀の止め：予兆は止めの無い長さで流れ、頂点で止まったまま落ちを待つ（docs/78 §62） */ }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
     const f = Es.form;
+    if (Es.hkPend && Es.hkPend.id === a.id && gt >= Es.hkPend.at) { Es.hkPend = null; play(Es.tn, { dur: Math.max(0.08, a.T - a.S - gt) }); }
     if (a.lunged && !Es.lunged) { Es.lunged = true; Es.mir = f.side === 'l'; play(Es.sn || f.s, { dur: a.S + a.F }); }
     if (f.r && a.resolved && !Es.rec && gt >= a.T + a.F * 0.86 && !(S.queue && S.queue.length)) { Es.rec = true; play(f.r, { dur: Math.max(0.2, a.R) }); }
     if (a.feinted && Es.pull !== a.id) { Es.pull = a.id; const pn = PULL[e.mrole || e.role] || PULL.teisoku; play(R.pre + pn, { dur: a.move.pull || 0.34 }); }   // 偽：分かれ目で引きの形へ（docs/140 §4.3）
@@ -1039,11 +1046,12 @@ export function driveRival(S, e, Es, note, killing) {
     else if (m === 'victory') { /* 倒れたまま */ }
     else if (m === 'defeat') play('ready');
     else if (m === 'intro' && rivalName(e.mrole || e.role, 'intro')) { play('intro'); e.desatT = 0; e.rimT = 0; }
+    else if (S.M && S.M.ku && IDLE_M[m] && R.map.ku) { play('ku'); e.desatT = 0; e.rimT = 0; }   /* 受け切りの句：受けの構えを保つ */
     else { const cur = RV_ANIMS[e.animRaw || '']; if (!/ride$/.test(e.anim) && !(cur && !cur.hold && !cur.loop && e.animT < e.animDur)) play('ride', { loop: true }); e.desatT = 0; e.rimT = 0; }
   }
   // 間合いの取り・回り込み：模擬の一滑り（tween）の向きで、プッシュ／カービング／退きを選ぶ
   const tw = S.e.tw;
-  if (IDLE_M[m] && tw && tw !== Es.tw) { Es.tw = tw; const dx = tw.tx - tw.fx, dz = tw.tz - tw.fz, dist = Math.hypot(dx, dz), f = S.dirPE(), rad = -(dx * f.x + dz * f.z), yaw = S.e.yaw, ln = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  if (IDLE_M[m] && tw && tw !== Es.tw && !(S.M && S.M.ku)) { Es.tw = tw; const dx = tw.tx - tw.fx, dz = tw.tz - tw.fz, dist = Math.hypot(dx, dz), f = S.dirPE(), rad = -(dx * f.x + dz * f.z), yaw = S.e.yaw, ln = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     if (dist > 0.25) { const k = m === 'retreat' ? 'retreat' : dist > 2.6 ? 'flow' : Math.abs(rad) > Math.abs(ln) ? (rad > 0 ? 'push' : 'back') : (ln > 0 ? 'carve_f' : 'carve_b'), SP = (STATE.p2 && R.p2 ? R.p2 : R), n = SP.step[k];
       if (n) { const nm = SP.pre + (Array.isArray(n) ? n[(Es.stepN = (Es.stepN || 0) + 1) % n.length] : n); play(nm, { dur: tw.dur + 0.3 }); } } }
   if (!tw) Es.tw = null;
