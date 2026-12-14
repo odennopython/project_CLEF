@@ -66,16 +66,18 @@
   var CK = 'kz.cloud.v1', RE = /^(kazekiri\.|slice\.motion$)/;
   var dev = (function () { try { var x = localStorage.getItem('kz.cloud.dev'); if (!x) { x = Math.random().toString(36).slice(2, 10); localStorage.setItem('kz.cloud.dev', x); } return x; } catch (e) { return 'x'; } })();
   var seq = 0, last = '', pending = false, off = false;
+  //   「iCloud の保存を消す」（設定、docs/176 §4）：雲の値を消し、この端末では雲を使わない（kz.cloud.optout）。「iCloud に保存する」で戻す。この端末の保存は残る
+  var optout = function () { try { return localStorage.getItem('kz.cloud.optout') === '1'; } catch (e) { return false; } };
   function local() { var d = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (RE.test(k) && !SKIP.test(k)) { var v = localStorage.getItem(k); if (v != null && (J(v) !== null || !/^[{[]/.test(v))) d[k] = v; } } } catch (e) { /* */ } return d; }
   function stamp() { var t = 0; try { t = +(localStorage.getItem('kz.cloud.t') || 0); } catch (e) { /* */ } return t; }
   function note(how, n) { try { var a = J(localStorage.getItem('kazekiri.recover.log') || '[]'); if (!Array.isArray(a)) a = []; a.push({ t: Date.now(), key: 'kz.cloud', how: how, n: n }); while (a.length > 20) a.shift(); localStorage.setItem('kazekiri.recover.log', JSON.stringify(a)); } catch (e) { /* */ } }
-  function push() { if (off) return Promise.resolve(false); var d = local(); if (!Object.keys(d).length) return Promise.resolve(false); var t = Date.now(), s = JSON.stringify({ v: 1, t: t, dev: dev, seq: ++seq, d: d }), body = JSON.stringify(d);
+  function push() { if (off || optout()) return Promise.resolve(false); var d = local(); if (!Object.keys(d).length) return Promise.resolve(false); var t = Date.now(), s = JSON.stringify({ v: 1, t: t, dev: dev, seq: ++seq, d: d }), body = JSON.stringify(d);
     if (body === last) return Promise.resolve(false); last = body; try { localStorage.setItem('kz.cloud.t', String(t)); } catch (e) { /* */ }
     return PL.set({ value: s }).then(function () { return true; }, function (e) { last = ''; console.warn('[kz-cloud] 雲へ書けない：' + (e && e.message)); return false; }); }
   function apply(d, how) { var n = 0; Object.keys(d).forEach(function (k) { if (!RE.test(k) || SKIP.test(k)) return; try { if (localStorage.getItem(k) !== d[k]) { localStorage.setItem(k, d[k]); n++; } } catch (e) { /* */ } }); if (n) note(how, n); return n; }
   // 雲を読んで合わせる。手元が変わったら 1 回だけ読み直す（同じ起動で 2 度は読み直さない）
   function pull(why) {
-    if (off) return Promise.resolve(false);
+    if (off || optout()) return Promise.resolve(false);
     return PL.get().then(function (r) {
       var C = J((r && r.value) || 'null'); if (!C || C.v !== 1 || !isObj(C.d)) return push();
       var L = local(), empty = !Object.keys(L).length, d = empty ? C.d : merge({ t: stamp(), d: L }, C);
@@ -94,5 +96,8 @@
   //   Apple ID が替わった：前の人の保存と新しい人の雲を混ぜない。この起動の間は読みも書きも止め、記録に残す（docs/176 §6 #7）
   if (PL.addListener) PL.addListener('changed', function (ev) { if (off) return; if (ev && ev.reason === 'account') { off = true; pending = false; note('account', 0); console.warn('[kz-cloud] iCloud のアカウントが替わった。この起動の間は雲を使わない'); return; }
     pending = true; if (atHome()) { pending = false; pull('changed'); } });
-  root.__kzCloud = { push: push, pull: pull, merge: merge, state: function () { return { dev: dev, seq: seq, pending: pending }; } };
+  function clearCloud() { try { localStorage.setItem('kz.cloud.optout', '1'); localStorage.removeItem('kz.cloud.t'); } catch (e) { /* */ } last = ''; note('clear', 0);
+    return (PL.clear ? PL.clear() : PL.set({ value: '' })).then(function () { return true; }, function () { return false; }); }
+  function resume() { try { localStorage.removeItem('kz.cloud.optout'); } catch (e) { /* */ } note('resume', 0); return push(); }
+  root.__kzCloud = { push: push, pull: pull, merge: merge, clear: clearCloud, resume: resume, optedOut: optout, state: function () { return { dev: dev, seq: seq, pending: pending, optout: optout() }; } };
 })(typeof window !== 'undefined' ? window : globalThis);

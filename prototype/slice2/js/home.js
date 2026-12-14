@@ -553,9 +553,18 @@
   }
 
   // iCloud に保存の 1 行（docs/176 §4）：app/web-native/kz-cloud.js が動いている時（アプリ・旗が入）だけ。「iCloud に保存中」／「iCloud に入っていません」
-  function cloudItem() { if (!window.__kzCloud) return null; const v = $('span', 'cloud-st', '確かめています');
-    try { const PL = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KzCloud; if (PL && PL.available) PL.available().then((r) => { v.textContent = r && r.ok ? 'iCloud に保存中' : 'iCloud に入っていません'; }, () => { v.textContent = '確かめられません'; }); } catch (e) { v.textContent = '確かめられません'; }
-    return item('引き継ぎ', v); }
+  function cloudItem() { const KC = window.__kzCloud; if (!KC) return null;
+    const PL = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.KzCloud, r = $('div', 'cloud-wrap');
+    const v = $('p', 'ds cloud-st', '確かめています'), warn = $('p', 'ds arm', 'もう一度押すと、iCloud の保存を削除します。この端末の保存は残ります。'); warn.hidden = true;
+    const state = () => { if (KC.optedOut && KC.optedOut()) { v.textContent = 'この端末は iCloud に保存していません'; return; }
+      try { if (PL && PL.available) PL.available().then((x) => { v.textContent = x && x.ok ? 'iCloud に保存中' : 'iCloud に入っていません'; }, () => { v.textContent = '確かめられません'; }); } catch (e) { v.textContent = '確かめられません'; } };
+    // 「iCloud の保存を消す」（docs/176 §4）：二度押し（進行の削除と同じ型）。消した後は、この端末は雲を使わない。「保存する」で戻す
+    const act = btn('act warn', '削除する', () => { const out = KC.optedOut && KC.optedOut();
+      if (out) { KC.resume && KC.resume(); act.textContent = '削除する'; act.className = 'act warn press'; state(); return; }
+      if (!act._arm) { act._arm = setTimeout(() => { act._arm = 0; warn.hidden = true; }, 4000); warn.hidden = false; haptic('heavy'); return; }
+      clearTimeout(act._arm); act._arm = 0; warn.hidden = true; Promise.resolve(KC.clear && KC.clear()).then(() => { act.textContent = '保存する'; act.className = 'act press'; state(); }); }, { snd: 'ui_back' });
+    if (KC.optedOut && KC.optedOut()) { act.textContent = '保存する'; act.className = 'act press'; }
+    state(); const it = item('iCloud の保存', act); it.appendChild(v); it.appendChild(warn); return it; }
   // ───────────────────────── 表示の頁（プライバシー・特定商取引法・資金決済法・配信。docs/171 §7）─────────────────────────
   //   Web 版は同じ場所の相対（../../privacy/ など）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。window.KZ_LINKS[k]（アプリの包みが差し替える口）が先
   const LEGAL = [['tokusho', '特定商取引法に基づく表記'], ['shikin', '資金決済法に基づく表示'], ['haishin', '配信・動画について']];
