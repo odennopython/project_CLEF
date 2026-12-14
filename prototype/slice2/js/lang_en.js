@@ -9,7 +9,7 @@ window.KZ_EN = {
   '読み込んでいます': 'Loading', '読み込み中': 'Loading', '処理中': 'Processing', '確かめています': 'Checking', '値段を確かめています': 'Checking price',
   '準備中': 'Coming soon', 'ホーム': 'Home', 'ホームへ': 'Home', '設定': 'Settings', '一時停止': 'Pause', 'クリア': 'Clear', '（クリア）': '(Cleared)',
   '未解放': 'Locked', 'まだ開いていません': 'Not unlocked yet', '・': ' · ', '：': ': ', '／': ' / ', '＋': '+', '＋1': '+1', '初': 'NEW', '新': 'NEW', '確定': 'Guaranteed',
-  '風切': 'KAZEKIRI', '風切 KAZEKIRI': 'KAZEKIRI', '主人公': 'Hero', 'ナギ': 'Nagi', '体力': 'HP', '命': 'Extra Life', '経験値': 'XP', '経験値・Lv': 'XP · Lv', '崩されにくさ': 'Poise',
+  '風切 KAZEKIRI': '風切 KAZAKIRI', '風切 KAZAKIRI': '風切 KAZAKIRI', '主人公': 'Hero', 'ナギ': 'Nagi', '体力': 'HP', '命': 'Extra Life', '経験値': 'XP', '経験値・Lv': 'XP · Lv', '崩されにくさ': 'Poise',
   '玉鋼': 'Tamahagane', '玉鋼 {0}': 'Tamahagane {0}', '玉鋼 ＋{0}': 'Tamahagane +{0}', '研ぎ': 'Polish', '研ぎ ＋{0}': 'Polish +{0}', '威力': 'Power', '威力 {0}': 'Power {0}', '威力 ＋{0}': 'Power +{0}', '威力 ＋{1}': 'Power +{1}',
   '刀': 'Swords', '鍛冶場': 'Forge', '鍛冶場へ': 'Forge', '修練': 'Training', '技': 'Skills', '操作': 'Controls', '練習': 'Practice',
   '飆': 'TSUMUJI', '飆（つむじ）': 'TSUMUJI', 'つむじ': '', '飆へ': 'Tsumuji', '辻': 'Crossing', '層': 'Depth',
@@ -286,6 +286,9 @@ window.KZ_EN = {
   '{0} 層目 最高 到達 {1} 層': 'Depth {0} · Deepest {1}', '{0} 層目 最高 {1} 層': 'Depth {0} · Deepest {1}', '{0} 層目': 'Depth {0}',
 };
 // 画面に出ない鍵（記録・開発者の数え・CSS の中の字・判定に使う内部の名）。tools/i18n_check.js が数えない
+// 英語でも和文のまま出す字（統括 2026-12-14：ロゴの「風切」は画として残す）。i18n.js は訳さず、抜けとしても数えない。門の道具もこれを除く
+window.KZ_EN_KEEP = ['風切'];
+
 window.KZ_EN_SKIP = [
   '日本語',   // 設定の言語の選ぶ物（data-i18n="keep"）
   '一振り×{0}：', '{0} {1}（{2}%／率 {3}%）', 'n選び札：国宝刀 {0} 枚・神器刀 {1} 枚n十振り×{2}：', '{0}より上の無い十振り {1}',   // forge.js の模擬（開発者の数え）

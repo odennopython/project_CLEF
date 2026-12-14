@@ -1,4 +1,4 @@
-// ui.js（slice2、docs/78 §14）：**画面に言葉を出さない**。残す文字は題名『風切 KAZEKIRI』だけ（タイトルと、勝ち抜いた後の一枚）。
+// ui.js（slice2、docs/78 §14）：**画面に言葉を出さない**。残す文字は題名『風切 KAZAKIRI』だけ（タイトルと、勝ち抜いた後の一枚）。
 // 2026-12-03 オーナー「『早すぎ』『出鼻』などダサい文字は一切表示しない。UI はなければないほどよい」（docs/01「モーションと UI の方針」）、旧作の決定「画面に文字やバーを出さない。結果は手応えの組み合わせで伝える」（docs/14）。
 // 無くした物：相手の名と体幹のバー・形態の点、自分の体力のバー、札（早い・遅い・見切り・出鼻・反撃・深手…）、教えの文、規則の一文、戦いの名、結果の文と数、負けた時の助言、タイトルの操作説明、休止の文、読み込みの文、向きの文。
 // 残した物（どれも言葉を含まない）：
@@ -115,7 +115,7 @@
   UI.showTitle = (cb) => {
     if (R.home && R.home.title) { applySound(); title = R.home.title(cb); title._home = true; return; }
     if (title) title.remove(); applySound();
-    title = el('ti', '<h1>風切</h1><div class="en">KAZEKIRI</div>');
+    title = el('ti', '<h1>風切</h1><div class="en">KAZAKIRI</div>');
     title._go = () => { if (!title) return; title.remove(); title = null; cb.onStart && cb.onStart(); };
     title.addEventListener('pointerdown', (e) => { e.stopPropagation(); title._go(); }, { once: true });
     // 環（エンドレス。docs/86 §4）の入口：ステージ 1 をクリアしたら、題名の下に輪が出る。触れると環の題名へ（もう一度触れると元へ）。環の中は輪が灯る。点＝越えた層
@@ -133,7 +133,7 @@
   // 勝ち抜いた：言葉なし。光の状態（日が差す）を見せたまま、1.2 秒後から題名だけを戻す。触れたら始めから
   UI.result = (d, cb) => {
     if (!d || !d.win) return;   // 負けは UI.defeat（combat.js は呼ばない）
-    if (res) res.remove(); res = el('res', '<h1>風切</h1><div class="en">KAZEKIRI</div>'); V.resAt = T();
+    if (res) res.remove(); res = el('res', '<h1>風切</h1><div class="en">KAZAKIRI</div>'); V.resAt = T();
     res._go = () => { if (!res || T() - V.resAt < 1.0) return; res.remove(); res = null; cb.onRetry && cb.onRetry(); };
     res.addEventListener('pointerdown', (e) => { e.stopPropagation(); res._go(); });
     UI._resAt = V.resAt;

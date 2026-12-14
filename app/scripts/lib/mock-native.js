@@ -10,8 +10,8 @@
   var listeners = [];
   var emit = function (d) { setTimeout(function () { listeners.forEach(function (f) { f(d); }); }, 0); };
   var b64u = function (o) { return btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-  var jws = function (tx) { return b64u({ alg: 'ES256' }) + '.' + b64u({ transactionId: tx.id, productId: tx.p, type: 'Consumable', bundleId: 'com.example.kazekiri', environment: 'Sandbox' }) + '.sig'; };
-  var PRODUCTS = { 'kazekiri.tama.s': '¥160', 'kazekiri.tama.m': '¥800', 'kazekiri.tama.l': '¥1,600', 'kazekiri.tama.xl': '¥4,500', 'kazekiri.cont.1': '¥160' };
+  var jws = function (tx) { return b64u({ alg: 'ES256' }) + '.' + b64u({ transactionId: tx.id, productId: tx.p, type: 'Consumable', bundleId: 'com.example.kazakiri', environment: 'Sandbox' }) + '.sig'; };
+  var PRODUCTS = { 'kazakiri.tama.s': '¥160', 'kazakiri.tama.m': '¥800', 'kazakiri.tama.l': '¥1,600', 'kazakiri.tama.xl': '¥4,500', 'kazakiri.cont.1': '¥160' };
   var txEvent = function (tx, state, extra) { var d = { state: state, transactionIdentifier: tx.id, productId: tx.p, quantity: 1, transactionDate: String(Date.now()), jwsRepresentation: jws(tx) }; for (var k in extra || {}) d[k] = extra[k]; return d; };
   var newTx = function (p) { var n = (J('mock.seq', 0) || 0) + 1; S('mock.seq', n); var tx = { id: String(2000000000 + n), p: p }; var sk = J('mock.sk', []); sk.push(tx); S('mock.sk', sk); return tx; };
   window.__mock = {

@@ -9,9 +9,10 @@
 //   画として残す字（題名のロゴ「風切」・街の看板）は、要素に data-i18n="keep" を付けるか、R.i18n.raw(fn) の中で描く。
 // 訳の引き方（node からも使う：tools/i18n_check.js）。src＝辞書を返す関数、onMiss＝訳の無い字
 function makeTr(getSrc, onMiss) {
-  var JA = /[\u3040-\u30fa\u30fc-\u30ff\u3400-\u9fff]/, EX = null, PAT = null;   // かな・漢字（中黒 30fb は約物）
+  var JA = /[\u3040-\u30fa\u30fc-\u30ff\u3400-\u9fff]/, EX = null, PAT = null, KEEP = null;   // かな・漢字（中黒 30fb は約物）
   function build() {
     EX = Object.create(null); PAT = [];
+    KEEP = Object.create(null); var kp = (typeof window !== 'undefined' && window.KZ_EN_KEEP) || (typeof global !== 'undefined' && global.window && global.window.KZ_EN_KEEP) || []; for (var q = 0; q < kp.length; q++) KEEP[kp[q]] = 1;
     var src = getSrc();
     for (var k0 in src) { var k = k0.replace(/\s+/g, ' ').trim(), to = src[k0];
       if (k.indexOf('{') >= 0) {   // {0} {1}…：数・名などの差し込み。並びは英語の側で入れ替えてよい
@@ -31,6 +32,7 @@ function makeTr(getSrc, onMiss) {
     if (!JA.test(s)) return CJK.test(s) ? punct(s) : s;
     if (!EX) build();
     var m = s.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2].replace(/\s+/g, ' ');   // 中の空白（全角の間も）は 1 つの半角に揃えて引く
+    if (KEEP[core]) return s;   // 和文のまま残す字（KZ_EN_KEEP）
     var v = EX[core];
     if (v == null) for (var i = 0; i < PAT.length; i++) { var p = PAT[i], mm = core.match(p.re); if (!mm) continue; var bad = false;
       var w = p.to.replace(/\{(\d)\}/g, function (_, n) { var j = p.names.indexOf(+n); if (j < 0) return ''; var part = mm[j + 1], o = onMiss, ok = true; onMiss = function () { ok = false; }; var x; try { x = tr(part); } finally { onMiss = o; } if (!ok) bad = true; return x; });
@@ -95,7 +97,7 @@ if (typeof window !== 'undefined') (function () {
   });
   mo.observe(D.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR });
   I.sweep = function () { doEl(D.documentElement); };
-  if (D.title && JA.test(D.title)) D.title = 'KAZEKIRI';
+  if (D.title && JA.test(D.title)) D.title = 'KAZAKIRI';
   // canvas の字。街の看板・表札・路面の字（paint.js・paint2.js・night.js・signs.js が描く世界の絵）は訳さずに残す（docs/174 §2：舞台が日本の街）。
   //   見分け方：訳の無い字だけ、呼び出し元をその時一度だけ見る（字ごとに覚える）
   var WORLD = Object.create(null);

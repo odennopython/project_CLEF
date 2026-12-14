@@ -14,7 +14,7 @@ const ok = (name, cond, info) => { out.push((cond ? 'OK   ' : 'NG   ') + name + 
 
 // Capacitor の設定（保存の置き場は capacitor://localhost に結び付く＝scheme と hostname は変えない）
 const cap = JSON.parse(rd('capacitor.config.json'));
-ok('capacitor：appId は仮の com.example.kazekiri（本物は Secrets の IOS_BUNDLE_ID で差し替え）', cap.appId === 'com.example.kazekiri', cap.appId);
+ok('capacitor：appId は仮の com.example.kazakiri（本物は Secrets の IOS_BUNDLE_ID で差し替え）', cap.appId === 'com.example.kazakiri', cap.appId);
 ok('capacitor：webDir は www', cap.webDir === 'www');
 ok('capacitor：起点は capacitor://localhost（変えると保存が読めなくなる）', cap.server && cap.server.iosScheme === 'capacitor' && cap.server.hostname === 'localhost' && !cap.server.url);
 ok('capacitor：安全域は web の側で受ける（contentInset never、viewport-fit=cover）', cap.ios && cap.ios.contentInset === 'never');
@@ -42,7 +42,7 @@ const pbx = rd('ios/App/App.xcodeproj/project.pbxproj');
 const all = (re) => [...pbx.matchAll(re)].map((m) => m[1]);
 ok('Xcode：iPhone だけ（TARGETED_DEVICE_FAMILY = 1）', all(/TARGETED_DEVICE_FAMILY = ([^;]+);/g).every((v) => v === '1') && all(/TARGETED_DEVICE_FAMILY = ([^;]+);/g).length === 2);
 ok('Xcode：最低 iOS 16.4（import map が要る＝boot.js）', all(/IPHONEOS_DEPLOYMENT_TARGET = ([^;]+);/g).every((v) => v === '16.4'));
-ok('Xcode：バンドル ID は仮の物 2 か所（CI が差し替える）', all(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g).filter((v) => v === 'com.example.kazekiri').length === 2);
+ok('Xcode：バンドル ID は仮の物 2 か所（CI が差し替える）', all(/PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);/g).filter((v) => v === 'com.example.kazakiri').length === 2);
 ok('Xcode：自動署名', all(/CODE_SIGN_STYLE = ([^;]+);/g).every((v) => v === 'Automatic'));
 ok('Xcode：Swift のパッケージ（CapApp-SPM）を使う', /CapApp-SPM/.test(pbx));
 

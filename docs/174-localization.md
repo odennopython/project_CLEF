@@ -7,9 +7,37 @@
 - **仕組み**：`js/i18n.js` を `<head>` の一番初めに読む。**ja のときは何もしない**（辞書も読まず、DOM も canvas も触らない）。en のときだけ、辞書 `js/lang_en.js`（日本語の原文 → 英語）で、DOM の字と canvas の字を描く前に差し替える。各担当は今まで通り和文を書けばよい。
 - **言語の決め方**：`?lang=` → 設定（新しく「言語 日本語／English」）→ 端末の言語（先頭が ja なら ja、他は en）。自動の検査（Playwright＝`navigator.webdriver`）では ja にする（今までの道具は日本語の画面を前提に書いてあるため）。
   - iOS アプリ（WKWebView）の `navigator.language` は、端末の優先言語の先頭を返す。WebKit のソースでは `CFLocaleCopyPreferredLanguages()` から取っていて、アプリの対応言語（CFBundleLocalizations）とは突き合わせない。`navigator.languages` も、プライバシーのために先頭の 1 つしか返さない。出典：[LanguageCF.cpp](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WTF/wtf/cf/LanguageCF.cpp)、[NavigatorBase.cpp](https://raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/page/NavigatorBase.cpp)。iOS のアプリごとの言語設定も反映される（iOS 17.4 で端末全体の言語を返す不具合があり、17.5 で直ったという報告：[Apple Developer Forums](https://developer.apple.com/forums/thread/749795)）。**実機では確かめていない**。Capacitor の Device.getLanguageCode() も `Locale.preferredLanguages[0]` の先頭 2 字（[Device.swift](https://raw.githubusercontent.com/ionic-team/capacitor-plugins/main/device/ios/Sources/DevicePlugin/Device.swift)）なので、どちらで取っても同じになる見込み。
-- **数**：画面に出うる和文の鍵 718 → 辞書 約 730 項（2026-12-14 時点）。`node prototype/slice2/tools/i18n_check.js` で抜けを数える（静的 0）。
-- **和の言葉の方針は案（§4）。統括の決め待ち**。決まったら辞書の値だけ差し替える。
+- **数**：画面に出うる和文の鍵 718 → 辞書 約 780 項（2026-12-14 時点）。`node prototype/slice2/tools/i18n_check.js` で抜けを数える（静的 0）。
+- **和の言葉の方針は §4 の案で決まった（§0.1）**。
 - **門**：§6。ja は仕組みの上で変わらない（en でしか動かない）。en は `tools/i18n_tour.js` で 25 画面を回して、残った和文・訳の無い字・はみ出しを数える。
+
+## 0.1 統括の決め（2026-12-14）
+
+- 仕組み（原文を鍵にした辞書、ja は素通し、門の道具）と書体（今の 2 書体の欧文の字）は案のとおり。
+- 和の言葉：**操作・技と刀の段は英訳**、**固有の名はローマ字**（組の名もローマ字にし、意味は英訳しない）、**玉鋼＝Tamahagane、飆＝TSUMUJI**、**ロゴの「風切」と街の看板は和文のまま残し、門の対象から外す**、**長音の記号は使わない**。
+- 題の英字は **KAZAKIRI**（読みが「かざきり」に決まった。docs/01）。英語名は `KAZAKIRI: Skate & Katana`。**保存の鍵（`kazekiri.` で始まる localStorage の鍵）は変えない**（変えると遊ぶ人の保存が消える）。
+- 進め方：負けの画（RV）・技の一覧（DJ）・読めない字（FX）・玉鋼（P3）が同じ画面の字を触っている。LC は js の画面の字を書き換えず、辞書で訳す。それぞれの担当が原文を変えたら、`i18n_check.js` と `i18n_tour.js` が「訳の無い字」として拾う。拾った物を辞書に足して追う。
+- 「風切」の扱い：辞書の `KZ_EN_KEEP` に置いた。英語でも訳さず、抜けとしても数えない（題名の h1・設定の版・クレジットの題）。
+
+## 0.2 KAZAKIRI への改め（変えた所）
+
+| 所 | 前 → 後 |
+|---|---|
+| `prototype/slice2/index.html` | `<title>`・`og:title`・起動の一枚目のロゴの `aria-label`：風切 KAZEKIRI → 風切 KAZAKIRI |
+| `prototype/slice2/shell.html`・`manifest.webmanifest` | 題と名：風切 KAZAKIRI |
+| ロゴの英字（`assets/brand/logo.svg` と index.html に埋めた輪郭） | `tools/brand_build.py` の英字を KAZAKIRI にして作り直した。元の TTF は google/fonts（ShipporiMincho-SemiBold・ZenKakuGothicNew-Medium、版は抜き出しの woff2 と同じ 3.110・1.002）。英字を変える前に、そのままで作り直すと差が 0 になることを確かめてから改めた。`icon.svg` は漢字だけなので変わらない |
+| `js/ui.js` | タイトルと勝ち抜いた後の英字：KAZAKIRI |
+| `js/i18n.js` | 英語の時の `document.title`：KAZAKIRI |
+| `privacy/index.html` | 題と見出し：風切 KAZAKIRI プライバシーポリシー |
+| `app/capacitor.config.json` | appId：com.example.kazekiri → com.example.kazakiri（仮。本物は CI の Secrets の IOS_BUNDLE_ID が差し替える） |
+| `app/ios/App/App.xcodeproj/project.pbxproj` | PRODUCT_BUNDLE_IDENTIFIER（2 か所）：com.example.kazakiri |
+| `app/iap.config.json` | 製品 ID：kazekiri.tama.s/m/l/xl・kazekiri.cont.1 → kazakiri.tama.s/m/l/xl・kazakiri.cont.1 |
+| `app/scripts/check-config.mjs`・`app/scripts/lib/mock-native.js`・`app/scripts/iap-check.mjs` | 上に合わせた（仮の bundleId と製品 ID） |
+| `app/package.json`・`package-lock.json` | name：kazakiri-app、説明の題 |
+| `.github/workflows/ios.yml` | 注釈と例の bundle ID、仮の ID の置き換えの式 |
+| `tools/notext.js`・`tools/ending.js` | 題名として数える字に KAZAKIRI を足した（前の KAZEKIRI も残す） |
+
+**変えなかった物**：`kazekiri.progress.v1`・`kazekiri.meta.v1`・`kazekiri.swords.v1`・`kazekiri.cont.v1`・`kazekiri.settings.v1`・`kazekiri.audio.v1`・`kazekiri.recover.log` など、`kazekiri.` で始まる保存の鍵の全部。`app/web-native/kz-save.js` の控えの対象（`/^kazekiri\./`）。tools の中の鍵の名。capacitor の appName「風切」（ホーム画面の名。英語の端末で KAZAKIRI と出すには Xcode に英語の InfoPlist.strings を足す必要がある。§9）。
 
 ## 1. 画面の字の洗い出し
 
@@ -45,7 +73,7 @@
 - 生成 AI 臭さ（docs/141 A-2 の英語の兆候）：delve・tapestry の類の語彙、em dash の多用、三つ組、「not just X but Y」を使わない。辞書に em dash は 0。
 - 数と単位の間：Lv 12・Tamahagane 1,240・¥120。分数は「7 / 11」。
 
-## 4. 和の言葉の方針（案。統括の決め待ち）
+## 4. 和の言葉の方針（統括が 2026-12-14 に決めた。§0.1）
 
 原則：**遊び方の理解に要る語は英訳**、**固有の名はローマ字**、**日本語のまま残すのはロゴと街の看板だけ**。ローマ字は長音の記号を付けない（Kagero・Kagutsuchi。書体の字の抜き出しにも ō は無い）。
 
@@ -58,10 +86,10 @@
 | ステージの名 | 凪の坂・灯の消える街・防波堤と灯台 | Nagi Slope・Fading Lights・Lighthouse Pier | 場所の名は意味を英訳（景色の手がかり）。「凪」は主人公の名と同じ字なのでローマ字 |
 | 通貨・鍛冶 | 玉鋼・研ぎ・威力・重ね・確定券 | Tamahagane・Polish・Power・Stack・Guarantee Ticket | 玉鋼は実在の語で、UI では印と数で出るので字はめったに出ない。研ぎは英語の刀の手入れの語 polish |
 | 飆（エンドレス） | 飆・辻・層・授け・嵐の型・誓い | TSUMUJI・Crossing・Depth・Boon・Storm・Vow | 飆は固有の名（オーナーが選んだ字）としてローマ字。中の仕組みの語は英語のローグライクの普通の語 |
-| 題名 | 風切 KAZEKIRI | ロゴの「風切」は画（輪郭の SVG）として残す。字で出る所は KAZEKIRI | 店の名は MK と合わせる（§7） |
+| 題名 | 風切 KAZAKIRI | ロゴの「風切」は残す（`KZ_EN_KEEP`）。英字は KAZAKIRI | 店の名は `KAZAKIRI: Skate & Katana` |
 | 街の看板 | 甘味処 あかね・止まれ | 残す | 舞台が日本の街。字幕ではなく背景の絵。英語の看板に描き分けると、世界の手触りが失われる［推測］ |
 
-統括に決めてほしいこと：①段の 5 語、②技の 8 語（特に一拍＝Perfect Parry、居合斬り＝Quickdraw）、③玉鋼をローマ字のままにするか、④看板を残すか。
+決まった：段と技は英訳（上の表の語）、組の名はローマ字（Teisoku-kai）、玉鋼＝Tamahagane、飆＝TSUMUJI、ロゴの「風切」と看板は残す。
 
 ## 5. 字の形
 
@@ -81,27 +109,30 @@
 | 訳の抜け | `tools/i18n_check.js [KZ_MISS の記録…]` | 静的 0 |
 | qa_regress | 殻なし・殻あり（ja で回る＝webdriver） | §8 |
 
-## 7. 店の頁（MK と合わせる。2026-12-14 に叩き台を MK へ送った）
+## 7. 店の頁（MK と合わせた。2026-12-14）
 
 上限：名 2〜30 字・副題 30 字・プロモーション 170 字・説明 4000 字・キーワード 100 バイト。名・副題・説明・キーワードは言語ごとに設定できる。出典：[App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information)、[Platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)、[Localizable properties](https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties)。
 
-| 欄 | 案 | 字数 |
-|---|---|---|
-| 名 | `KAZEKIRI: Skate & Katana`（docs/80 の推し） | 24 |
-| 副題 | A `Keep moving. Cut the wind.` ／ B `Parry at speed. Cut the wind.`（LC は B を推す：遊びの芯の「弾き」が入る）。docs/80 の `Stop, and the wind won't cut.` は「風が切らない」と読め、意味がずれる | 26／29 |
-| プロモーション | `Skate a Japanese town at dusk and duel with a katana. Flick down to parry, flick up to cut. Played upright, with one thumb.` | 123 |
-| キーワード | `samurai,sword,parry,skate,skateboard,duel,japan,blade,swipe,one-handed,action,combat,ninja,dojo`（他社の商標なし。名と副題にある語は省いた。名と副題の語も検索に使われるという前提は［推測］） | 95 バイト |
+| 欄 | 文 | 字数 | 経緯 |
+|---|---|---|---|
+| 名 | `KAZAKIRI: Skate & Katana` | 24 | 英字は KAZAKIRI に決まった |
+| 副題 | `Parry at speed. Cut the wind.` | 29 | LC の案 B に MK が賛成。docs/80 の `Stop, and the wind won't cut.` は「風が切らない」と読め、意味がずれる |
+| プロモーション | `Skate a Japanese town and duel with a katana. Flick down to parry, flick up to cut. Played upright, with one thumb.` | 115 | MK：「at dusk」はステージごとに時間帯が違うので外した |
+| キーワード | `samurai,sword,parry,skate,skateboard,duel,japan,swipe,one-handed,action,combat,dojo,wind,typhoon` | 96 バイト | MK：`ninja` は外す（忍者は出ない。審査 2.3.7）。代わりに wind・typhoon。100 バイトに収めるため LC が `blade` を外した。名と副題の語（katana など）は入れていない（名と副題も検索に使われるという前提は［推測］） |
 
-説明の冒頭（docs/80 §5-5「最初の一文で読みと意味を言う」）：
+説明：
 
-> Kazekiri means "cutting the wind" in Japanese.
+> Kazakiri means "wind-cutter" in Japanese.
 > Ride a skateboard through a Japanese town and face swordsmen who strike as you pass. Flick down the instant a blade lands to parry. Flick up to cut back. Stop moving and you lose your edge.
 > - One thumb, portrait. Swipe anywhere on the screen.
 > - 7 stages, each with its own time of day, and a boss at the end.
 > - Tsumuji: an endless run where each crossing adds a storm and offers a boon.
-> - Forge swords with Tamahagane. Rates are shown in the forge.
+> - Forge swords with Tamahagane, earned by playing or bought in-app. Each forge draw is random; the odds of every sword are shown before you draw.
+> - Optional in-app purchases. No ads.
 
-課金の言い方は MK が決める。
+- 1 行目は MK の案（風切＝風を切る物の名詞。鳥の風切羽の語）。
+- 課金の 2 行は MK の案（審査 2.3.2：追加の購入が要るかを説明に書く）。「広告なし」は今の作りの事実（広告の SDK が無い）。
+- **確かめてから直す所**：「7 stages」は S6・S7 が作りかけ（docs/01）。発売の時の数に合わせる。「課金なしで最後まで遊べる」は、経済の作り（docs/120）で言えるかを統括が確かめるまで書かない。
 
 ## 8. 結果（2026-12-14、枝 claude/lc-en、main def3df3 から）
 
@@ -123,3 +154,9 @@
 - ステージの名：地図の帯の上で長い名が道の線に重なった → 短くした（Riverbank and Bridge → Iron Bridge など）。
 - 飆の小さな読み「つむじ」が TSUMUJI の上にもう一つ出た → 英語では読みを出さない。
 - 誤り：差し込みの型「{0}・{1}」が、中黒を含むどの文にも当たって半端に訳した（「Lv Tamahagane 刀は残ります」）→ 型を消し、差し込みの中に訳の無い和文が残る型は使わないようにした。
+
+## 9. 残り
+
+- iOS のホーム画面の名（appName「風切」）：英語の端末でも「風切」と出る。KAZAKIRI と出すなら、Xcode に英語の `InfoPlist.strings`（CFBundleDisplayName）を足す。ロゴの「風切」を残す決めと合わせて、統括に決めてもらう。
+- 負けの画（RV）と技の一覧（DJ）は、担当の直しが main に入った後に `i18n_tour.js` を回し直し、抜けを辞書に足す。
+- 実機（iPhone の言語を English にした時に en で起動するか）は未確認。

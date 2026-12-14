@@ -1,8 +1,8 @@
 {
-  "name": "kazekiri-app",
+  "name": "kazakiri-app",
   "private": true,
   "version": "1.0.0",
-  "description": "風切 KAZEKIRI の iOS アプリの包み（Capacitor）。遊びの本体は prototype/slice2。手順は docs/114",
+  "description": "風切 KAZAKIRI の iOS アプリの包み（Capacitor）。遊びの本体は prototype/slice2。手順は docs/114",
   "scripts": {
     "copy-web": "node scripts/copy-web.mjs",
     "sync": "node scripts/copy-web.mjs && npx cap sync ios",

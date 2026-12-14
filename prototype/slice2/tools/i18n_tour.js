@@ -47,9 +47,9 @@ const SCREENS = {
 const probe = (p) => p.evaluate(() => {
   const JA = /[぀-ヿ㐀-鿿！-｠]/, vw = innerWidth, vh = innerHeight;
   const vis = (e) => { if (!e || !e.isConnected) return false; for (let x = e; x && x.nodeType === 1; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false; } const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1 && b.bottom > 0 && b.top < vh && b.right > 0 && b.left < vw; };
-  const keep = (e) => !!(e && e.closest && e.closest('[data-i18n="keep"]'));
+  const keep = (e) => !!(e && e.closest && e.closest('[data-i18n="keep"]')); const KEEPW = new Set(window.KZ_EN_KEEP || []);
   const ja = new Set(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
-  while ((n = tw.nextNode())) { const t = n.nodeValue.trim(); if (!t || !JA.test(t)) continue; const e = n.parentElement; if (!e || /^(SCRIPT|STYLE)$/.test(e.nodeName) || keep(e) || !vis(e)) continue; ja.add(t.slice(0, 60)); }
+  while ((n = tw.nextNode())) { const t = n.nodeValue.trim(); if (!t || !JA.test(t) || KEEPW.has(t)) continue; const e = n.parentElement; if (!e || /^(SCRIPT|STYLE)$/.test(e.nodeName) || keep(e) || !vis(e)) continue; ja.add(t.slice(0, 60)); }
   for (const e of document.querySelectorAll('[aria-label],[title],[alt],[placeholder]')) { if (keep(e) || !vis(e)) continue; for (const a of ['aria-label', 'title', 'alt', 'placeholder']) { const v = e.getAttribute(a); if (v && JA.test(v)) ja.add('@' + a + ':' + v.slice(0, 60)); } }
   const I = window.RIDE && window.RIDE.i18n, cv = I ? Object.keys(I.miss) : [];   // 訳の無い字（DOM と canvas の両方。街の看板は数えない）
   const over = []; const seen = new Set();

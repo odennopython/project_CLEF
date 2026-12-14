@@ -1,4 +1,4 @@
-# 風切 KAZEKIRI：iOS アプリを GitHub Actions の Mac で作り、TestFlight へ上げる（手順は docs/114）。
+# 風切 KAZAKIRI：iOS アプリを GitHub Actions の Mac で作り、TestFlight へ上げる（手順は docs/114）。
 #   動かし方：Actions の「iOS → TestFlight」で Run workflow（手で）、または v1.2.3 の形のタグを push する。
 #   版の番号（CFBundleShortVersionString）：タグなら v を外した物 → 手で入れた版 → 最後の v タグの末尾を 1 上げた物 → app/package.json の version の順に決める。
 #   ビルドの番号（CFBundleVersion）：<実行の通し番号>.<再実行の回数>（毎回上がる。App Store Connect は同じ版の中で同じ番号を受け付けない）。
@@ -75,7 +75,7 @@ jobs:
           miss=()
           for n in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID IOS_BUNDLE_ID; do [ -n "${!n:-}" ] || miss+=("$n"); done
           if [ ${#miss[@]} -gt 0 ]; then echo "::error::GitHub の Secrets が足りない：${miss[*]}（docs/114 §5）"; exit 1; fi
-          [[ "$IOS_BUNDLE_ID" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "::error::IOS_BUNDLE_ID の形が違う（例 com.yourname.kazekiri）"; exit 1; }
+          [[ "$IOS_BUNDLE_ID" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]] || { echo "::error::IOS_BUNDLE_ID の形が違う（例 com.yourname.kazakiri）"; exit 1; }
           [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID は英大文字と数字の 10 文字"; exit 1; }
           echo "揃っている"
 
@@ -138,7 +138,7 @@ jobs:
           IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
         run: |
           set -euo pipefail
-          perl -pi -e 's/PRODUCT_BUNDLE_IDENTIFIER = com\.example\.kazekiri;/PRODUCT_BUNDLE_IDENTIFIER = $ENV{IOS_BUNDLE_ID};/g' App.xcodeproj/project.pbxproj
+          perl -pi -e 's/PRODUCT_BUNDLE_IDENTIFIER = com\.example\.kazakiri;/PRODUCT_BUNDLE_IDENTIFIER = $ENV{IOS_BUNDLE_ID};/g' App.xcodeproj/project.pbxproj
           n="$(grep -c "PRODUCT_BUNDLE_IDENTIFIER = ${IOS_BUNDLE_ID};" App.xcodeproj/project.pbxproj || true)"
           [ "$n" -ge 2 ] || { echo "::error::バンドル ID を差し替えられない"; exit 1; }
           echo "差し替えた（$n 箇所）"
