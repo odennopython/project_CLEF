@@ -251,5 +251,11 @@ html.u4 body .mt-shop .have:has(+ .packs){margin-bottom:108px}
 /* 区分表示（docs/120 §13・docs/171 §7.1）：玉鋼の数の下に、有償と無償の内訳を小さく */
 .mt-shop .have .wal{margin:-4px 0 0;font-family:var(--f-sys);font-size:12px;letter-spacing:.04em;color:var(--t2);font-variant-numeric:tabular-nums}
 /* 表示の頁への口（docs/171 §7）：購入の画面の最後に小さく並べる */
-.mt-shop .legal{display:flex;flex-wrap:wrap;gap:6px 16px;margin:28px 0 8px}
+.mt-shop .legal{display:flex;flex-wrap:wrap;gap:6px 16px;margin:28px 0 88px}   /* 下の 88px：「戻る」の帯（半透明の幕）の下に入らないところまで送れるように（統括の指摘：3 つ目だけ薄く見えた） */
 .mt-shop .legal .lk{font-family:var(--f-got);font-size:12px;letter-spacing:.04em;color:var(--t2);text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+/* 包みの行（統括の指摘 2026-12-14）：4 桁の数（1,400・4,200）が買うボタンに食い込んだ。数の行は横いっぱいに使い、買うボタンは 2 行目（回数の右）へ */
+html.u3 body .mt-shop .pk{grid-template-areas:"cv n n" "cv c buy";row-gap:2px}
+html.u3 body .mt-shop .pk .buy,html.u3 body .mt-shop .pk .na{align-self:center}
+/* 送った時（表示の頁の口まで送る等）、右の縦の見出しが包みのボタンに重なる：見出しを薄くして、下の物を読ませる */
+.mt-shop .head{transition:opacity 200ms var(--e-out,ease-out)}
+.mt-shop.scrolled .head{opacity:.08}

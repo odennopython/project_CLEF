@@ -13,3 +13,4 @@
 .kz-lose .acts .cont.down{filter:brightness(.86);transform:translateY(1px)}
 /* 試し遊び（Web）の札は何枚でも（docs/134 §10）：数の所は無限の印 */
 .kz-lose .acts .cont .num svg.inf,.mt-shop .pk.cont .own .num svg.inf{display:inline-block;width:1.5em;height:.75em;color:inherit;vertical-align:-.05em}
+.mt-shop .pk.cont .own .tst{font-style:normal;margin-left:4px;color:var(--t2);white-space:nowrap}

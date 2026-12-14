@@ -342,7 +342,8 @@
   const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
   // docs/125 §14：Web は買えないので、買う列を出さない（押すと「準備中」になるボタンを 4 つ並べない）。「準備中」は 1 行だけ。アプリは StoreKit の値段。開発者モードは仮の値段で試せる
   M.openShop = (from) => { const H = R.home; if (!H || !H.sheet) return false;
-    const { body } = H.sheet('shop', 'mt-shop', UI4 ? '玉鋼の購入' : '玉鋼を買う', from, { back: '戻る' });   // 見出しは名詞（docs/141 D-2）
+    const { L: SL, body } = H.sheet('shop', 'mt-shop', UI4 ? '玉鋼の購入' : '玉鋼を買う', from, { back: '戻る' });
+    body.addEventListener('scroll', () => { SL.classList.toggle('scrolled', body.scrollTop > 8); }, { passive: true });   // 送った時は右の縦の見出しを薄く（包みのボタンの上に重なるため）   // 見出しは名詞（docs/141 D-2）
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), webT = !store && !dev, sell = store || dev || webT;   // webT：ブラウザの試し（無料）
     const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
