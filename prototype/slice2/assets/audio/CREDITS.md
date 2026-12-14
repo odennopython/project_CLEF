@@ -134,3 +134,10 @@
 - Sword clash 1.wav by spycrah — spycrah（freesound）<https://freesound.org/s/471095/>
 - Seagull single call by steaq — steaq（freesound）<https://freesound.org/s/263786/>
 - Sparrows fluttering wings in bush.wav by walthamstow_walker — walthamstow_walker（freesound）<https://freesound.org/s/543773/>
+
+## ?mix=2 で足した素材（tools/sd_build.py、docs/170 §6。CC0・表示は任意）
+
+- skateboard grinding on metal rail.wav by 21100495 — 21100495（freesound）<https://freesound.org/s/655371/>
+- skateboard gring on rail slide mix.wav by 21100495 — 21100495（freesound）<https://freesound.org/s/655376/>
+- Skateboard_Grinds.wav by BlackNeon1234 — BlackNeon1234（freesound）<https://freesound.org/s/348326/>
+- AkasakaHieJinjaCicadas_4mics.wav by markystar — markystar（freesound）<https://freesound.org/s/79086/>

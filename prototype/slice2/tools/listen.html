@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音の聞き比べ（風切）</title>
+<style>
+  :root { --bg: #f6f3ee; --fg: #1d1b19; --mute: #6b645c; --line: #d9d2c7; --a: #3b5b7a; --b: #a2452e; --card: #fffdf9; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #151413; --fg: #ece7df; --mute: #a59d92; --line: #36322e; --a: #8fb3d6; --b: #e58a70; --card: #1e1c1a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; padding: 16px; padding-bottom: 80px; }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 8px 0 4px; }
+  p.lead { color: var(--mute); font-size: 14px; margin: 0 0 16px; }
+  .scene { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 0 0 14px; }
+  .scene h2 { font-size: 16px; margin: 0 0 4px; }
+  .scene .what { color: var(--mute); font-size: 13px; margin: 0 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; font-size: 15px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--fg); padding: 10px 12px; min-height: 44px; flex: 1 1 30%; }
+  button.a { border-color: var(--a); color: var(--a); }
+  button.b { border-color: var(--b); color: var(--b); }
+  button.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--fg); }
+  .now { font-size: 13px; color: var(--mute); margin-top: 6px; min-height: 1.4em; }
+  .play a { display: block; text-align: center; padding: 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--fg); text-decoration: none; margin: 0 0 8px; }
+  small { color: var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <h1>音の聞き比べ：前（今の音）と後（作り直し）</h1>
+  <p class="lead">同じ場面を、前（?mix=1、今の既定）と後（?mix=2）で録りました。「前→後」で続けて聞けます。iPhone の本体のスピーカーとイヤホンの両方で聞いて、残す・戻すを決めてください。後の音は、オーナーが「よい」と言うまで既定にしません。録りは自動で遊ばせた物なので、場面の細かい中身（いつ弾くか・倒すか）は前と後で少しずれます。</p>
+  <div id="list"></div>
+  <h1 style="margin-top:28px">主題（メインテーマ）の候補</h1>
+  <p class="lead">私たちは作曲できないので、許諾の確かな既存の曲から選びました（頭から 45 秒、大きさを −18 LUFS に揃えた試聴）。ホーム・タイトル・終幕に使う想定です。調は機械で推定した目安で、耳では確かめていません。詳しくは docs/170 §7。</p>
+  <div id="themes"></div>
+  <div class="scene play">
+    <h2>遊んで比べる</h2>
+    <p class="what">一度開くと、この端末はその音のまま覚えます（ステージを移っても続きます）。戻す時はもう一方を開いてください。</p>
+    <a href="../shell.html?mix=1">前の音で遊ぶ（?mix=1）</a>
+    <a href="../shell.html?mix=2">後の音で遊ぶ（?mix=2）</a>
+  </div>
+  <p><small>設計と数：docs/170-sound-balance.md。録りの道具：tools/sd_mixrec.js。</small></p>
+</main>
+<script>
+// 場面の一覧：mp3 は docs/shots/sound/（このページから ../../../docs/shots/sound/）
+const BASE = '../../../docs/shots/sound/';
+const SCENES = [
+  { id: 's1', name: 'S1 凪の坂（始めから 60 秒）', what: '始まりの入り・走り・最初の戦い。曲と床の釣り合い、車輪と耳元の風の大きさ（指摘 2・3・4）' },
+  { id: 'kill', name: 'とどめ（前後 8 秒）', what: 'とどめの「きらりーん」を外したか、倒した時に車輪と風が消えないか（指摘 1・3）' },
+  { id: 's5', name: 'S5 嵐（60 秒）', what: '一番床が大きかったステージ。曲が床の上に出るか（指摘 4・8）' },
+  { id: 's6', name: 'S6（60 秒）', what: '曲は S3 の借りのまま（新しい曲は主題の候補と一緒に決める）。床の釣り合い' },
+  { id: 'home', name: 'ホーム（40 秒）', what: '前：S1 の蝉 30 秒 1 本の繰り返し。後：神社の蝉 136 秒＋ヒグラシ＋風、揺れと時々の風鈴（指摘 5）' },
+];
+const THEMES = [
+  { id: 'samurai', name: '候補 1：Tad「Samurai」', what: 'CC-BY 4.0（表示が要る）。75 秒のループ。推定 E（S1・S5 の曲と同じ主音）。同じ作曲者に和の曲が他にもあり、後でステージ曲を一人に揃える道がある', url: 'https://opengameart.org/content/samurai' },
+  { id: 'kawarayu', name: '候補 2：yubatake「Kawarayu」', what: 'CC-BY 4.0（表示が要る）。三味線が主旋律の演歌風、80BPM、約 4 分 53 秒。推定 E minor', url: 'https://opengameart.org/content/kawarayu' },
+  { id: 'shinrin-yoku', name: '候補 3：varon-kein「Shinrin-Yoku」', what: 'CC-BY 4.0（表示が要る）。約 1 分 47 秒。推定 A minor（E の曲から 4 度、つなぎやすい見込み）', url: 'https://opengameart.org/content/shinrin-yoku' },
+];
+const au = new Audio(); au.preload = 'auto'; let cur = null, queue = [];
+const $ = (s, e = document) => e.querySelector(s);
+function stop() { au.pause(); queue = []; document.querySelectorAll('button.on').forEach((b) => b.classList.remove('on')); }
+function play(id, which, btn) { const src = BASE + id + '_' + which + '.mp3'; au.src = src; au.currentTime = 0; const p = au.play(); if (p && p.catch) p.catch(() => {}); cur = { id, which, btn };
+  document.querySelectorAll('button.on').forEach((b) => b.classList.remove('on')); if (btn) btn.classList.add('on'); const n = $('#now_' + id); if (n) n.textContent = which === 'mix1' ? '前（今の音）を再生中' : '後（作り直し）を再生中'; }
+au.addEventListener('ended', () => { if (queue.length) { const q = queue.shift(); play(q.id, q.which, q.btn); } else stop(); });
+au.addEventListener('timeupdate', () => { if (!cur) return; const b = $('#bar_' + cur.id); if (b && au.duration) b.style.width = (100 * au.currentTime / au.duration) + '%'; });
+const L = $('#list');
+for (const s of SCENES) {
+  const d = document.createElement('div'); d.className = 'scene';
+  d.innerHTML = `<h2>${s.name}</h2><p class="what">${s.what}</p><div class="row"><button class="a">前</button><button class="b">後</button><button>前→後</button></div><div class="bar"><i id="bar_${s.id}"></i></div><div class="now" id="now_${s.id}"></div>`;
+  const [a, b, ab] = d.querySelectorAll('button');
+  a.onclick = () => { if (cur && cur.btn === a && !au.paused) return stop(); queue = []; play(s.id, 'mix1', a); };
+  b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; play(s.id, 'mix2', b); };
+  ab.onclick = () => { if (cur && cur.btn === ab && !au.paused) return stop(); queue = [{ id: s.id, which: 'mix2', btn: ab }]; play(s.id, 'mix1', ab); };
+  L.appendChild(d);
+}
+const T = $('#themes');
+for (const t of THEMES) {
+  const d = document.createElement('div'); d.className = 'scene';
+  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div><div class="bar"><i id="bar_t_${t.id}"></i></div><div class="now" id="now_t_${t.id}"></div>`;
+  const b = d.querySelector('button');
+  b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + 'theme_' + t.id + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: 't_' + t.id, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
+  T.appendChild(d);
+}
+</script>
+</body>
+</html>

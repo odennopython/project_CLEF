@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '14fa9b1bd8e8';
+const BUILD = '596d90a01f7f';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -176,6 +176,7 @@ const ASSETS = [
   '../slice/assets/tex/road.ktx2',
   '../slice/assets/tex/sky0.ktx2',
   '../slice/assets/tex/sky1.ktx2',
+  'assets/audio/amb/home_semi.mp3',
   'assets/audio/amb/howl.mp3',
   'assets/audio/amb/s1_cicada.mp3',
   'assets/audio/amb/s2_abura.mp3',
@@ -275,6 +276,9 @@ const ASSETS = [
   'assets/audio/sfx/rally.mp3',
   'assets/audio/sfx/ret_swell.mp3',
   'assets/audio/sfx/roll.mp3',
+  'assets/audio/sfx/skid_a.mp3',
+  'assets/audio/sfx/skid_b.mp3',
+  'assets/audio/sfx/skid_c.mp3',
   'assets/audio/sfx/slash_a.mp3',
   'assets/audio/sfx/slash_b.mp3',
   'assets/audio/sfx/slash_c.mp3',
