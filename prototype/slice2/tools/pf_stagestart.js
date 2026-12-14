@@ -21,13 +21,14 @@ const INIT = `(() => {
   const { p, errs } = await open(b, VW, VH, 1, `stage=${ST}&card=1&bot=human&seed=7&q=low${process.env.Q ? '&' + process.env.Q : ''}`, { live: true, init: INIT });
   await p.waitForFunction(() => !!document.querySelector('.kz-card.in'), null, { timeout: 120000, polling: 100 }).catch(() => errs.push('no card'));
   const cardAt = await p.evaluate(() => (window.__pg.cardAt = performance.now()));
+  const TR = process.env.TRACE === '1'; let trc = null, tev = [];   // 札が出た所から取り、押した時に console.timeStamp('PF_TAP') で印を付ける
+  if (TR) { trc = await (p.shellPage || p).context().newCDPSession(p.shellPage || p); trc.on('Tracing.dataCollected', (e) => { for (const x of e.value) if (x.ph === 'M' || (x.ph === 'X' && x.dur >= 1000) || x.name === 'TimeStamp') tev.push(x); }); await trc.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'gpu', 'cc', 'toplevel'] } }); }
   await new Promise((r) => setTimeout(r, WAIT * 1000));
   const diag = await p.evaluate(() => { const L = window.__slice, r = L.renderer, out = []; L.scene.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (m.isShaderMaterial && !r.properties.get(m).currentProgram) { let vis = true; for (let x = o; x; x = x.parent) if (!x.visible) vis = false; out.push([Object.keys(m.uniforms || {}).slice(0, 4).join(','), o.type, o.visible, vis, o.frustumCulled]); } }); return out; });
   const warm0 = await p.evaluate(() => { const L = window.__slice, w = L.warm; window.__pg.t0 = performance.now(); window.__pg.prog0 = window.__pg.prog; return w ? { n: w.n, done: w.done, first: w.first, stop: w.stop } : (L.precompile || null); });
   const cdp = process.env.PROF === '0' ? null : await (p.shellPage || p).context().newCDPSession(p.shellPage || p);
   if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
-  const TR = process.env.TRACE === '1'; let trc = null, tev = [];
-  if (TR) { trc = await (p.shellPage || p).context().newCDPSession(p.shellPage || p); trc.on('Tracing.dataCollected', (e) => { tev.push(...e.value); }); await trc.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink', 'gpu', 'cc', 'viz', 'v8.execute', 'toplevel'] } }); }
+  if (TR) await p.evaluate(() => console.timeStamp('PF_TAP'));
   const pg = p.shellPage || p; await pg.mouse.click(VW / 2, VH * 0.6);
   await new Promise((r) => setTimeout(r, 12000));
   const r = await p.evaluate(() => { const G = window.__pg, L = window.__slice, R = L.R;
@@ -45,8 +46,18 @@ const INIT = `(() => {
     r.profT0 = profile.startTime; r.lt10.forEach((x) => { x.top = []; });
     const wall0 = samp.length ? samp[0][0] : 0;   // 押す直前に始めた＝最初の標本 ≈ 押した時（ずれは数 ms）
     for (const x of r.lt10) { const a = wall0 + x.at * 1e6, z = a + x.ms * 1000, c = new Map(); for (const [ts, id] of samp) if (ts >= a && ts <= z) { const k = chain(id); c.set(k, (c.get(k) || 0) + 1); } x.top = [...c].sort((u, v) => v[1] - u[1]).slice(0, 5).map(([k, n]) => n + 'ms ' + k); } }
-  if (trc) { const done = new Promise((r) => trc.once('Tracing.tracingComplete', r)); await trc.send('Tracing.end'); await done; fs.writeFileSync(path.join(__dirname, '..', 'shots', 'perf', `pf_stagestart_${ST}_${TAG}_trace.json`), JSON.stringify(tev)); }
-  const out = Object.assign({ diag, stage: ST, wait: WAIT, shell: process.env.KZ_SHELL === '1', cardS: +(cardAt / 1000).toFixed(2), warm0 }, r, { over100: r.lt10.filter((x) => x.ms > 100).length, maxLt: Math.max(0, ...r.lt10.map((x) => x.ms)), errs: errs.slice(0, 5) });
+  let split = null;
+  if (trc) { const done = new Promise((r) => trc.once('Tracing.tracingComplete', r)); await trc.send('Tracing.end'); await done;
+    // 本体の文書の主な糸（CrRendererMain のうち事の多い物）で、50ms 超の仕事を「描き終わりの待ち（WaitForGetOffset）」と「本体の仕事（own）」に分ける
+    const nm = {}; for (const e of tev) if (e.ph === 'M' && e.name === 'thread_name') nm[e.pid + ':' + e.tid] = e.args.name;
+    const cnt = {}; for (const e of tev) { const k = e.pid + ':' + e.tid; if (nm[k] === 'CrRendererMain') cnt[k] = (cnt[k] || 0) + 1; }
+    const main = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0], M = tev.filter((e) => e.pid + ':' + e.tid === main && e.ph === 'X');
+    const tap = (tev.find((e) => e.name === 'TimeStamp' && e.args && e.args.data && e.args.data.message === 'PF_TAP') || {}).ts;
+    const W = M.filter((e) => e.name === 'CommandBufferProxyImpl::WaitForGetOffset').sort((a, b) => a.ts - b.ts);
+    const rows = M.filter((e) => e.name === 'ThreadControllerImpl::RunTask' && e.dur > 50000).map((t) => { let w = 0; for (const x of W) { if (x.ts > t.ts + t.dur) break; if (x.ts >= t.ts) w += x.dur; } return { at: +((t.ts - tap) / 1e6).toFixed(2), ms: Math.round(t.dur / 1000), wait: Math.round(w / 1000), own: Math.round((t.dur - w) / 1000) }; });
+    const sum = (a) => { const w = a.map((r) => r.wait).sort((x, y) => x - y); return { n: a.length, own100: a.filter((r) => r.own > 100).length, own50: a.filter((r) => r.own > 50).length, ownMax: Math.max(0, ...a.map((r) => r.own)), wait200: a.filter((r) => r.wait > 200).length, waitMed: w[w.length >> 1] || 0, waitMax: w[w.length - 1] || 0 }; };
+    split = { card: sum(rows.filter((r) => r.at < 0)), start: sum(rows.filter((r) => r.at >= 0 && r.at <= 10)), big: rows.filter((r) => r.at >= -0.5 && r.at <= 10 && (r.own > 50 || r.wait > 200)) }; }
+  const out = Object.assign({ split, diag, stage: ST, wait: WAIT, shell: process.env.KZ_SHELL === '1', cardS: +(cardAt / 1000).toFixed(2), warm0 }, r, { over100: r.lt10.filter((x) => x.ms > 100).length, maxLt: Math.max(0, ...r.lt10.map((x) => x.ms)), errs: errs.slice(0, 5) });
   fs.writeFileSync(path.join(__dirname, '..', 'shots', 'perf', `pf_stagestart_${ST}_${TAG}.json`), JSON.stringify(out));
   console.log(JSON.stringify(out));
   await b.close();
