@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '071c56365a05';
+const BUILD = '8ec111e72613';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -481,11 +481,9 @@ async function check() {
   }
   return { next: (await readMeta()).next || null, changed: diff, urls: rs.filter((x) => x.ch).slice(0, 8).map((x) => x.u.replace(self.registration.scope, '')) };
 }
-let fillTok = 0, filling = null;   // TR（docs/156 §19）：ページが新しい文書を読み始めたら（'pause'）、取っている途中の fill を次の 1 つで止める（ステージの読み込みと回線を取り合わない）
-function fill() { if (filling) return filling; const tok = fillTok; filling = fill0(tok).finally(() => { filling = null; }); return filling; }
-async function fill0(tok) {   // 一覧の大きい資産のうち、まだ無い物を 1 つずつ取る（オフラインで全ステージ遊ぶため）
+async function fill() {   // 一覧の大きい資産のうち、まだ無い物を 1 つずつ取る（オフラインで全ステージ遊ぶため）
   const ac = await caches.open(ASSET_C); let n = 0, quota = false;
-  for (const u of ASSETS.map(abs)) { if (tok !== fillTok) return { added: n, quota, paused: true }; if (await ac.match(u)) continue; try { const r = await fetch(u); if (r.ok) { if (await put(ac, u, r)) n++; else { quota = true; break; } } } catch (e) { /* 次の起動で */ } }
+  for (const u of ASSETS.map(abs)) { if (await ac.match(u)) continue; try { const r = await fetch(u); if (r.ok) { if (await put(ac, u, r)) n++; else { quota = true; break; } } } catch (e) { /* 次の起動で */ } }
   return { added: n, quota };
 }
 async function state() {
@@ -497,7 +495,7 @@ async function state() {
 self.addEventListener('message', (e) => {
   const d = e.data || {}, port = e.ports && e.ports[0], reply = (v) => { if (port) port.postMessage(v); };
   const run = d.t === 'check' ? (checking || (checking = check().finally(() => { checking = null; })))
-    : d.t === 'fill' ? fill() : d.t === 'pause' ? Promise.resolve({ paused: !!filling, tok: ++fillTok }) : d.t === 'promote' ? promote().then((p) => ({ promoted: p })) : d.t === 'state' ? state() : null;
+    : d.t === 'fill' ? fill() : d.t === 'promote' ? promote().then((p) => ({ promoted: p })) : d.t === 'state' ? state() : null;
   if (!run) return;
   e.waitUntil(run.then(reply, (er) => reply({ error: String(er && er.message) })));
 });

@@ -98,20 +98,15 @@
     navigator.serviceWorker.register('sw.js', { scope: './' }).then(function (reg) {
       api.on = true; api.reg = reg;
       var go = function () {
-        // TR（docs/156 §19）：新しい文書は、まず sw の取り（fill）を止める（前の文書が始めた fill が、この文書の読み込みと回線を取り合わないように）。
-        //   探す・取るは、遊びが落ち着いてから（戦いが 10 秒続いた／ホームを 20 秒見ている／起動から 90 秒）。?swfill=0 で前（起動の 6 秒後）
-        var OLDFILL = Q.get('swfill') === '0' || DEV || (function () { try { return localStorage.getItem('kz.swfill') === '0'; } catch (e) { return false; } })();   // 前の動き：?swfill=0 か localStorage の kz.swfill＝0（測り用）
-        if (!OLDFILL) post({ t: 'pause' }, 3000);
-        var calm = function (cb) { if (OLDFILL) { setTimeout(cb, DEV ? 500 : 6000); return; } var t0 = Date.now(), since = 0, kind = ''; var iv = setInterval(function () { var R = window.RIDE, k = ''; try { k = R && R.state && R.state.phase === 'duel' ? 'duel' : R && R.home && R.home.kind && R.home.kind() === 'home' ? 'home' : ''; } catch (e) { k = ''; }
-          if (k !== kind) { kind = k; since = Date.now(); } var stay = Date.now() - since; if ((kind === 'duel' && stay > 10000) || (kind === 'home' && stay > 20000) || Date.now() - t0 > 90000) { if (d.hidden) return; clearInterval(iv); cb(); } }, 1000); };
-        calm(function () {
+        // 起動ごとに 1 回：新しい版を探す（見つけたら次の起動で差し替える）→ 足りない大きい資産を取る
+        setTimeout(function () {
           post({ t: 'check' }).then(function (r) {
             if (r && r.changed) console.info('[sw] 新しい版を見つけた（次の起動で差し替える）：' + r.changed + ' 個 ' + (r.urls || []).join(' '));
             if (r && r.next && DEV) { console.info('[sw] 新しい版を見つけた（?dev なので今すぐ差し替えて読み直す）'); post({ t: 'promote' }, 5000).then(function (p) { if (p && p.promoted) location.reload(); }); return; }
             return post({ t: 'fill' }, 600000);
           }).then(function (f) { if (f && f.quota) console.warn('[sw] 容量が足りず、一部の資産をオフライン用に置けなかった'); });
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 任意 */ }
-        });
+        }, DEV ? 500 : 6000);
       };
       if (navigator.serviceWorker.controller) go(); else navigator.serviceWorker.addEventListener('controllerchange', go, { once: true });
     }).catch(function (e) { console.warn('[sw] 登録できない：' + (e && e.message)); });
