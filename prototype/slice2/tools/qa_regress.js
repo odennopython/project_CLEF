@@ -354,6 +354,7 @@ const CHECKS = {
     try { r = await f(b); } catch (e) { r = { pass: false, v: { error: String(e.message || e).split('\n')[0].slice(0, 300) } }; for (const c of b.contexts()) await c.close().catch(() => {}); }
     rows.push(Object.assign({ k, sec: Math.round((Date.now() - t0) / 1000) }, r)); console.log((r.pass === null ? '未測 ' : r.pass ? 'PASS ' : 'FAIL ') + k.padEnd(18) + JSON.stringify(r.v).slice(0, 400)); }
   fs.mkdirSync(path.dirname(OUT), { recursive: true }); fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), shell: SHELL, rows }, null, 1));
+  if (process.env.QA_BAKEPAINT === '1') { const S = Q.BPSTAT, hit = S.filter((d) => d && d.hit && d.hit.length).length, n = S.length, names = [...new Set(S.flatMap((d) => (d && d.hit) || []))]; console.log(`焼いた町の絵（QA_BAKEPAINT）：開いた ${n} 文書のうち ${hit} 文書で使った（${names.join('・')}）、外れ ${[...new Set(S.flatMap((d) => (d && d.miss) || []))].join('・') || 'なし'}`); }
   const nf = rows.filter((x) => x.pass === false).length, nn = rows.filter((x) => x.pass === null).length; console.log(`\n${rows.length - nf - nn}/${rows.length} PASS（${SHELL ? '殻あり' : '殻なし'}）` + (nn ? `、測れていない ${nn}` : ''));
   await b.close(); process.exit(nf ? 1 : 0);   // 測れていない（pass: null）は FAIL に数えない
 })();

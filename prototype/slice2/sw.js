@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '6dcb4a0f6148';
+const BUILD = 'a623a4e4c21a';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -307,10 +307,6 @@ const ASSETS = [
   'assets/audio/sfx/whoosh.mp3',
   'assets/audio/sfx/wind_ret.mp3',
   'assets/audio/theme_c_sources.json',
-  'assets/paint/meta.json',
-  'assets/paint/noise.rgba.gz',
-  'assets/paint/s6atlas.rgba.gz',
-  'assets/paint/s6road.rgba.gz',
   'assets/vrm/AvatarSample_A.vrm',
   'assets/vrm/AvatarSample_B.vrm',
   'assets/vrm/AvatarSample_C.vrm',
@@ -388,7 +384,7 @@ const DAY = 864e5;
 const abs = (u) => new URL(u, self.registration.scope).href;
 const SHELL_ABS = new Set(SHELL.map(abs)), LIB_ABS = new Set(LIB.map(abs));
 const INDEX = abs('index.html');
-const isAsset = (u) => /\.(vrm|ktx2|glb|mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i.test(u.pathname) || /\/assets\/(audio|tex|paint)\//.test(u.pathname);   // paint：焼いた町の絵（docs/156 §19.11）
+const isAsset = (u) => /\.(vrm|ktx2|glb|mp3|m4a|aac|ogg|opus|wav|flac|webm)$/i.test(u.pathname) || /\/assets\/(audio|tex)\//.test(u.pathname);
 const isLib = (u) => LIB_ABS.has(u.href) || /\/vendor\/[^/]+@[^/]+\//.test(u.pathname);
 
 let metaP = null;
