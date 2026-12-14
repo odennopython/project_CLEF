@@ -129,18 +129,18 @@ html.en2 #splash.done .e2-x i:nth-child(2){transition-delay:40ms}html.en2 #splas
 html.en2 #splash.hand .e2-x,html.en2 #splash.hand .e2-dawn,html.en2 #splash.hand .e2-town{display:none}
 html.en2 #splash.hand .e2-cut{display:block}
 
-/* ── 2 花びら：大きな一枚の花びらが、斜めの一太刀で 5 つに。欠片は舞い落ちる。舞う粒も花びらの形に ── */
-.e2-pet{left:0%;top:13%;width:70%;aspect-ratio:1;animation:e2float 4.6s ease-in-out infinite alternate}
+/* ── 2 花びら：先が細く尖り、片側に切れ込みのある大きな一枚の花びら（丸い月と見分けがつく形）を、斜めの一太刀で 5 つに。欠片は舞い落ちる。舞う粒も花びらの形に ── */
+.e2-pet{left:-4%;top:4%;width:64%;aspect-ratio:1;animation:e2float 4.6s ease-in-out infinite alternate}
 @keyframes e2float{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(1.6%) rotate(2.5deg)}}
 .e2-pet i{background:radial-gradient(110% 90% at 34% 22%,#fff 0%,color-mix(in srgb,rgb(var(--sky-glow)) 55%,#ffc9d4) 42%,color-mix(in srgb,#ff9cb2 60%,var(--sky-c)) 100%)}
 .e2-pet b{--sp:#ffd6df}
 html.ld2 .e2-motes i{width:8px;height:5px;border-radius:80% 0 80% 0;background:#ffd6df;box-shadow:none;animation-name:e2petal}
 @keyframes e2petal{0%{transform:translate(0,0) rotate(0);opacity:0}15%{opacity:.9}100%{transform:translate(-55vw,10vh) rotate(-260deg);opacity:0}}
 
-/* ── 3 波頭：主人公の後ろで海から立ち上がり、右へ巻き込む大きな波（主人公が波に追われて走る）。欠片は飛沫になって左上へ ── */
-.e2-wav{left:-24%;top:13%;width:88%;height:53%;transform-origin:50% 100%;animation:e2surge 3.4s ease-in-out infinite alternate}
+/* ── 3 波頭：主人公の後ろで海から立ち上がり、頂が右へ覆いかぶさる大きな波の塊（主人公が波に追われて走る）。背は光、波の腹は陰、頂と覆いの縁に白い泡。欠片は飛沫を散らして左へ ── */
+.e2-wav{left:-22%;top:18%;width:100%;height:49%;transform-origin:50% 100%;animation:e2surge 3.4s ease-in-out infinite alternate}
 @keyframes e2surge{from{transform:translateY(0) scale(1)}to{transform:translateY(-1.4%) scale(1.02)}}
-.e2-wav i{background:radial-gradient(60% 30% at 60% 14%,#fff 0%,rgba(255,255,255,.85) 40%,rgba(255,255,255,0) 72%),linear-gradient(180deg,rgba(var(--sky-glow),1) 0%,color-mix(in srgb,var(--sky-c) 45%,#46b6e0) 22%,color-mix(in srgb,var(--sky-b) 50%,#1d5a96) 50%,color-mix(in srgb,var(--sky-d) 70%,#0e2c52) 100%)}
+.e2-wav{--wbg:linear-gradient(100deg,color-mix(in srgb,rgb(var(--sky-glow)) 55%,#9fd8ff) 0%,color-mix(in srgb,var(--sky-c) 40%,#4aa6e0) 34%,color-mix(in srgb,var(--sky-b) 45%,#1f5c9a) 64%,color-mix(in srgb,var(--sky-d) 60%,#0c2a50) 92%)}
 .e2-wav b{--sp:#fff}
 
 /* ── 4 提灯：夜の町。紐で吊った大きな提灯が、骨に沿って 5 つに。欠片は左へずれ、火の粉が流れる ── */
@@ -172,39 +172,40 @@ html.ld5 .e2-sun{left:-6%;top:28%;width:112%}
 .e2-cld b{--sp:#fff0d8}
 
 @media (prefers-reduced-motion:reduce){.e2-x,.e2-lan::after,.e2-lamps i,.e2-dawn{animation:none!important}}
-.e2-pet i{-webkit-mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath transform='rotate(-38 50 50)' d='M50 96C30 86 18 66 18 44C18 24 30 10 42 9C46 9 48 12 50 17C52 12 54 9 58 9C70 10 82 24 82 44C82 66 70 86 50 96Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath transform='rotate(-38 50 50)' d='M50 96C30 86 18 66 18 44C18 24 30 10 42 9C46 9 48 12 50 17C52 12 54 9 58 9C70 10 82 24 82 44C82 66 70 86 50 96Z'/%3E%3C/svg%3E")}
-.e2-pet i:nth-child(1){clip-path:polygon(0% -150.0%,100% -150.0%,100% 9.2%,0% 45.2%)}
-.e2-pet i:nth-child(2){clip-path:polygon(0% 45.2%,100% 9.2%,100% 24.4%,0% 60.4%)}
-.e2-pet i:nth-child(3){clip-path:polygon(0% 60.4%,100% 24.4%,100% 39.6%,0% 75.6%)}
-.e2-pet i:nth-child(4){clip-path:polygon(0% 75.6%,100% 39.6%,100% 54.8%,0% 90.8%)}
-.e2-pet i:nth-child(5){clip-path:polygon(0% 90.8%,100% 54.8%,100% 250.0%,0% 250.0%)}
-.e2-pet i:nth-child(1){--dx:-20.8%;--dy:7.5%;--r:-8.0deg}
-.e2-pet i:nth-child(2){--dx:-17.1%;--dy:6.2%;--r:-6.4deg}
-.e2-pet i:nth-child(3){--dx:-13.4%;--dy:4.8%;--r:-4.8deg}
-.e2-pet i:nth-child(4){--dx:-9.8%;--dy:3.5%;--r:-3.2deg}
-.e2-pet i:nth-child(5){--dx:-6.1%;--dy:2.2%;--r:-1.6deg}
-.e2-pet b:nth-of-type(1){top:6.3%}
-.e2-pet b:nth-of-type(2){top:21.5%}
-.e2-pet b:nth-of-type(3){top:36.7%}
-.e2-pet b:nth-of-type(4){top:51.9%}
-.e2-pet b:nth-of-type(5){top:59.5%}
-.e2-pet b{rotate:-19.8deg}
-.e2-wav i{-webkit-mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath transform='translate(100 0) scale(-1 1)' d='M100 100V30C96 14 80 4 60 6C38 8 18 22 12 42C9 52 14 62 24 62C33 62 38 54 34 47C31 42 25 43 24 48C22 40 28 30 38 30C50 30 56 42 52 56C48 74 34 88 14 100Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath transform='translate(100 0) scale(-1 1)' d='M100 100V30C96 14 80 4 60 6C38 8 18 22 12 42C9 52 14 62 24 62C33 62 38 54 34 47C31 42 25 43 24 48C22 40 28 30 38 30C50 30 56 42 52 56C48 74 34 88 14 100Z'/%3E%3C/svg%3E")}
-.e2-wav i:nth-child(1){clip-path:polygon(0% -150.0%,100% -150.0%,100% 16.8%,0% 32.8%)}
-.e2-wav i:nth-child(2){clip-path:polygon(0% 32.8%,100% 16.8%,100% 35.6%,0% 51.6%)}
-.e2-wav i:nth-child(3){clip-path:polygon(0% 51.6%,100% 35.6%,100% 54.4%,0% 70.4%)}
-.e2-wav i:nth-child(4){clip-path:polygon(0% 70.4%,100% 54.4%,100% 73.2%,0% 89.2%)}
-.e2-wav i:nth-child(5){clip-path:polygon(0% 89.2%,100% 73.2%,100% 250.0%,0% 250.0%)}
+.e2-wav i{background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='rgb(6,22,48)' fill-opacity='.55' d='M78 32C70 38 66 50 68 64C70 80 82 92 98 100H80C66 90 58 78 57 62C56 46 64 36 78 32Z'/%3E%3Cpath fill='none' stroke='white' stroke-opacity='.45' stroke-width='7' stroke-linecap='round' d='M46 46C54 26 66 12 82 9C92 7 99 14 99 22C99 30 95 36 92 39'/%3E%3Cpath fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' d='M50 38C58 22 68 12 82 9C92 7 99 14 99 22C99 30 95 36 92 39'/%3E%3Cpath fill='none' stroke='white' stroke-opacity='.5' stroke-width='1.2' d='M30 84C38 74 44 64 48 52M22 92C30 84 36 76 40 66'/%3E%3C/svg%3E"),var(--wbg);background-size:100% 100%;background-repeat:no-repeat}
+.e2-pet i{-webkit-mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath transform='rotate(40 50 50)' d='M50 99C42 88 30 68 28 46C26 26 36 6 50 4C60 3 68 10 70 18L60 22L72 26C76 36 74 52 70 64C66 78 58 90 50 99Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath transform='rotate(40 50 50)' d='M50 99C42 88 30 68 28 46C26 26 36 6 50 4C60 3 68 10 70 18L60 22L72 26C76 36 74 52 70 64C66 78 58 90 50 99Z'/%3E%3C/svg%3E")}
+.e2-pet i:nth-child(1){clip-path:polygon(0% -150.0%,100% -150.0%,100% 48.9%,0% 3.9%)}
+.e2-pet i:nth-child(2){clip-path:polygon(0% 3.9%,100% 48.9%,100% 65.3%,0% 20.3%)}
+.e2-pet i:nth-child(3){clip-path:polygon(0% 20.3%,100% 65.3%,100% 81.7%,0% 36.7%)}
+.e2-pet i:nth-child(4){clip-path:polygon(0% 36.7%,100% 81.7%,100% 98.1%,0% 53.1%)}
+.e2-pet i:nth-child(5){clip-path:polygon(0% 53.1%,100% 98.1%,100% 250.0%,0% 250.0%)}
+.e2-pet i:nth-child(1){--dx:-20.8%;--dy:-9.4%;--r:-8.0deg}
+.e2-pet i:nth-child(2){--dx:-17.1%;--dy:-7.7%;--r:-6.4deg}
+.e2-pet i:nth-child(3){--dx:-13.4%;--dy:-6.0%;--r:-4.8deg}
+.e2-pet i:nth-child(4){--dx:-9.8%;--dy:-4.4%;--r:-3.2deg}
+.e2-pet i:nth-child(5){--dx:-6.1%;--dy:-2.7%;--r:-1.6deg}
+.e2-pet b:nth-of-type(1){top:52.5%}
+.e2-pet b:nth-of-type(2){top:68.9%}
+.e2-pet b:nth-of-type(3){top:85.3%}
+.e2-pet b:nth-of-type(4){top:101.7%}
+.e2-pet b:nth-of-type(5){top:109.9%}
+.e2-pet b{rotate:24.2deg}
+.e2-wav i{-webkit-mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100C18 94 32 78 42 56C52 32 64 12 82 8C92 6 100 14 100 22C100 30 96 36 92 40C90 32 84 28 78 32C70 38 66 50 68 64C70 80 82 92 98 100Z'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 100C18 94 32 78 42 56C52 32 64 12 82 8C92 6 100 14 100 22C100 30 96 36 92 40C90 32 84 28 78 32C70 38 66 50 68 64C70 80 82 92 98 100Z'/%3E%3C/svg%3E")}
+.e2-wav i:nth-child(1){clip-path:polygon(0% -150.0%,100% -150.0%,100% 17.6%,0% 33.6%)}
+.e2-wav i:nth-child(2){clip-path:polygon(0% 33.6%,100% 17.6%,100% 36.2%,0% 52.2%)}
+.e2-wav i:nth-child(3){clip-path:polygon(0% 52.2%,100% 36.2%,100% 54.8%,0% 70.8%)}
+.e2-wav i:nth-child(4){clip-path:polygon(0% 70.8%,100% 54.8%,100% 73.4%,0% 89.4%)}
+.e2-wav i:nth-child(5){clip-path:polygon(0% 89.4%,100% 73.4%,100% 250.0%,0% 250.0%)}
 .e2-wav i:nth-child(1){--dx:-26.0%;--dy:4.2%;--r:-4.0deg}
 .e2-wav i:nth-child(2){--dx:-21.4%;--dy:3.4%;--r:-3.2deg}
 .e2-wav i:nth-child(3){--dx:-16.8%;--dy:2.7%;--r:-2.4deg}
 .e2-wav i:nth-child(4){--dx:-12.2%;--dy:2.0%;--r:-1.6deg}
 .e2-wav i:nth-child(5){--dx:-7.6%;--dy:1.2%;--r:-0.8deg}
-.e2-wav b:nth-of-type(1){top:15.5%}
-.e2-wav b:nth-of-type(2){top:34.3%}
-.e2-wav b:nth-of-type(3){top:53.1%}
-.e2-wav b:nth-of-type(4){top:71.9%}
-.e2-wav b:nth-of-type(5){top:81.3%}
+.e2-wav b:nth-of-type(1){top:16.3%}
+.e2-wav b:nth-of-type(2){top:34.9%}
+.e2-wav b:nth-of-type(3){top:53.5%}
+.e2-wav b:nth-of-type(4){top:72.1%}
+.e2-wav b:nth-of-type(5){top:81.4%}
 .e2-wav b{rotate:-9.1deg}
 .e2-lan i{-webkit-mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M38 3H62V9H38ZM38 91H62V97H38Z'/%3E%3Cellipse cx='50' cy='50' rx='40' ry='42'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M38 3H62V9H38ZM38 91H62V97H38Z'/%3E%3Cellipse cx='50' cy='50' rx='40' ry='42'/%3E%3C/svg%3E")}
 .e2-lan i:nth-child(1){clip-path:polygon(0% -150.0%,100% -150.0%,100% 27.1%,0% 20.1%)}
