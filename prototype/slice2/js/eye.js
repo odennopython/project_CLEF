@@ -59,10 +59,10 @@ export function buildEyeWorld({ B, period }) {
         const xc = Math.abs((ca + cb + da + db) / 4), ef = xc > 3.2 ? 1 - 0.32 * Math.min(1, (xc - 3.2) / 1.8) : 1, k = (0.78 + ((hh >>> 3) % 7) * 0.05) * shade((za + zb) / 2) * ef, col = [k, k, k * 1.01];   // ef：削いだ縁へ向けて暗く（日は上から、斜面は陰る）
         b.quad([ca, yTop(ca, WL[i] > -ca ? WL[i] : WR[i]) + dy, za], [cb, yTop(cb, cb > 0 ? WR[i] : WL[i]) + dy, za], [db, yTop(db, db > 0 ? WR[i + 1] : WL[i + 1]) + dy, zb], [da, yTop(da, da > 0 ? WR[i + 1] : WL[i + 1]) + dy, zb], uv, col); } } };
   top(B.p, C.asphalt, 0, nz, -99, 99, 0);
-  for (let z = Z0 - 2; z > ZB + 3; z -= 8) { if (r() < 0.3) continue; const L = rr(1.2, 3), w = 0.09, k = shade(z - L / 2); B.p.quad([-w, 0.008, z], [w, 0.008, z], [w, 0.008, z - L], [-w, 0.008, z - L], eyeUV(C.wall, [0.06, 0.12, 0.14, 0.3]), [1.05 * k, 1.05 * k, 1.02 * k], 0, [0, 1, 0]); }   // 剥げた白線
+  for (let z = Z0 - 2; z > ZB + 3; z -= 8) { if (r() < 0.3) continue; const L = rr(1.2, 3), w = 0.09, k = shade(z - L / 2); B.p.quad([-w, 0.008, z], [w, 0.008, z], [w, 0.008, z - L], [-w, 0.008, z - L], eyeUV(C.wall, [0.02, 0.02, 0.1, 0.1]), [0.78 * k, 0.77 * k, 0.75 * k], 0, [0, 1, 0]); }   // 剥げた白線
   // 横断歩道の切れ端（白い太い縞。所々欠ける）：28〜44m おき。明暗の幅と、足元を過ぎる横の縞
-  for (let z = Z0 - rr(10, 20); z > ZB + 8; z -= rr(28, 44)) { const x0 = -rr(2.5, 3.6), x1 = rr(2.2, 3.6), k = 0.78 * shade(z); for (let q = 0; q < 5; q++) { const zq = z - q * 0.9; if (r() < 0.2) continue; const a0 = x0 + (r() < 0.3 ? rr(0, 1.5) : 0), a1 = x1 - (r() < 0.3 ? rr(0, 1.5) : 0);
-      B.p.quad([a0, 0.009, zq], [a1, 0.009, zq], [a1, 0.009, zq - 0.45], [a0, 0.009, zq - 0.45], eyeUV(C.wall, [0.06, 0.12, 0.3, 0.3]), [k, k, k * 0.98], 0, [0, 1, 0]); } }
+  for (let z = Z0 - rr(10, 20); z > ZB + 8; z -= rr(28, 44)) { const x0 = -rr(2.5, 3.6), x1 = rr(2.2, 3.6), k = 0.56 * shade(z); for (let q = 0; q < 5; q++) { const zq = z - q * 0.9; if (r() < 0.2) continue; const a0 = x0 + (r() < 0.3 ? rr(0, 1.5) : 0), a1 = x1 - (r() < 0.3 ? rr(0, 1.5) : 0);
+      for (let x = a0; x < a1 - 0.2;) { const xe = Math.min(a1, x + rr(0.3, 1.1)), d = rr(0, 0.12); if (r() > 0.25) B.p.quad([x, 0.009, zq - d], [xe, 0.009, zq - d * 0.5], [xe, 0.009, zq - 0.4], [x, 0.009, zq - 0.38], eyeUV(C.wall, [0.02, 0.02, 0.1, 0.1]), [k * 0.6, k * 0.59, k * 0.57], 0, [0, 1, 0]); x = xe + rr(0.05, 0.3); } } }   // v4：掠れた切れ切れの灰白（前は絵の地図の窓の所を引いて青かった）
   // 縁の側面と下へ細る腹（断面の輪を z ごとに繋ぐ。外向き）
   const soil = (sub) => eyeUV(C.soil, sub);
   const ring = (i) => { const L = -WL[i], Rr = WR[i], K = KEEL[i], yl = yTop(L, WL[i]), yr = yTop(Rr, WR[i]); return [[L, yl], [L + 0.2, yl - 2.2], [L * 0.72, -5.5], [L * 0.38, -K * 0.7], [0, -K], [Rr * 0.38, -K * 0.7], [Rr * 0.72, -5.5], [Rr - 0.2, yr - 2.2], [Rr, yr]]; };
@@ -95,7 +95,13 @@ export function buildEyeWorld({ B, period }) {
   // v4（統括「P1 はまだ一様」）：舗装の上の大きいむら。補修の継ぎ（暗い舗装）・剥げて出た下の石畳・土と草の溜まり（縁寄り）を 7〜15m おき。上の面の 0.6cm 上（重ねの面より下）
   for (let z = Z0 - rr(4, 10); z > ZB + 4; z -= rr(7, 15)) { const k = r(), L = rr(1.6, 4.5), sh = shade(z), y = 0.006;
     if (k < 0.45) { const x0 = rr(-3.0, 1.0), w = rr(1.4, 3.2), c = 0.6 * sh; B.p.quad([x0, y, z], [x0 + w, y, z], [x0 + w, y, z - L], [x0, y, z - L], eyeUV(C.asphalt, [rr(0, 0.5), rr(0, 0.5), rr(0.6, 1), rr(0.6, 1)]), [c, c, c * 1.02], 0, [0, 1, 0]); }   // 補修の継ぎ
-    else if (k < 0.75) { const xc = rr(-2.6, 2.6), w = rr(0.8, 1.6), j = () => rr(-0.35, 0.35), c = 0.66 * sh; B.p.quad([xc - w + j(), y, z], [xc + w + j(), y, z + j()], [xc + w * 0.8 + j(), y, z - L], [xc - w * 0.7 + j(), y, z - L + j()], eyeUV(C.stone, [0, 0, rr(0.4, 0.7), rr(0.4, 0.8)]), [c, c, c], 0, [0, 1, 0]); }   // 剥げて出た下の石畳
+    else if (k < 0.75) { const xc = rr(-2.6, 2.6), zc = z - L / 2, rx = rr(0.7, 1.4), rz = L / 2, N = 9, pts = [], c = 0.5 * sh, e = 0.38 * sh;   // 剥げて出た下の石畳：崩れた多角形、周りより一段暗く沈ませ、縁に割れた舗装の暗い帯（v4 の 2 回目：統括「黄色い四角の敷物に見える」）
+      for (let q = 0; q < N; q++) { const t = (q / N) * 6.283, f = rr(0.65, 1.15); pts.push([xc + Math.cos(t) * rx * f, zc + Math.sin(t) * rz * f]); }
+      const su = [rr(0, 0.3), rr(0, 0.3)], uvp = (x, zz) => { const u = eyeUV(C.stone, [0, 0, 1, 1]); return [u[0] + (u[2] - u[0]) * (su[0] + ((x - xc) / 4 + 0.5) * 0.5), u[1] + (u[3] - u[1]) * (su[1] + ((zz - zc) / 4 + 0.5) * 0.5)]; };
+      for (let q = 0; q < N; q++) { const A = pts[q], Bq = pts[(q + 1) % N], ua = uvp(A[0], A[1]), ub = uvp(Bq[0], Bq[1]), uc = uvp(xc, zc);   // 扇の三角（a,b,c,c）。絵は多角形の中で連続
+        B.p.quad([xc, y, zc], [Bq[0], y, Bq[1]], [A[0], y, A[1]], [A[0], y, A[1]], [0, 0, 0, 0], [c, c, c * 1.03], 0, [0, 1, 0]); const n = B.p.u.length; B.p.u.splice(n - 8, 8, uc[0], uc[1], ub[0], ub[1], ua[0], ua[1], ua[0], ua[1]);
+        const o = 1.18, oa = [xc + (A[0] - xc) * o, zc + (A[1] - zc) * o], ob = [xc + (Bq[0] - xc) * o, zc + (Bq[1] - zc) * o];   // 縁の暗い帯（割れた舗装の切り口）
+        B.p.quad([A[0], y + 0.0005, A[1]], [Bq[0], y + 0.0005, Bq[1]], [ob[0], y + 0.0005, ob[1]], [oa[0], y + 0.0005, oa[1]], eyeUV(C.asphalt, [0.1, 0.1, 0.3, 0.3]), [e, e, e], 0, [0, 1, 0]); } }
     else { const sd = r() < 0.5 ? -1 : 1, x1 = sd * rr(2.2, 3.1), x2 = sd * 3.25, c = 0.6 * sh, a = sd > 0 ? [x1, x2] : [x2, x1]; B.p.quad([a[0], y, z], [a[1], y, z], [a[1], y, z - L], [a[0], y, z - L], eyeUV(C.garden, [0, 0, 0.5, rr(0.4, 0.9)]), [c, c, c], 0, [0, 1, 0]); } }   // 縁寄りの土と草
   // v4（統括「足元の高さを抜ける物」）：縁に沿う手すりの残り（高さ 0.9m の支柱と横木、2〜5m の切れ端）と、縁に跳ね上がった剥がれた板。6〜11m おきに左右交互。走りのカメラの画の下半分の左右を抜ける
   const RAIL = eyeUV(C.wall, [0.02, 0.55, 0.12, 0.95]), PLK = eyeUV(C.deck); let hs = r() < 0.5 ? -1 : 1;
