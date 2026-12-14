@@ -9,7 +9,9 @@ const W = 390, H = 844;
 //   wait() は壁の時計ではなく決まったコマ数を進める（ms × 60 / 1000）。用意が 20 秒明けない時は先へ進め、__qa.stuck に数える
 //   Math.random も決まった並びに替える（種つきの小さな乱数。カメラの揺れの向き・飛ぶ物など、本編は種なしで引いている）
 const DET = process.env.QA_DET !== '0';
-const INIT = `(() => { ${DET ? 'window.KZ_DET = 1; { let a = 0x2545f491; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }' : ''} window.__qaSettle = async () => { const R = window.RIDE; if (!R || !R.det || !(R.pending > 0)) return 0; const t0 = performance.now(); while (R.pending > 0) { if (performance.now() - t0 > 20000) { window.__qa.stuck = (window.__qa.stuck || 0) + 1; break; } await new Promise((r) => setTimeout(r, 1)); } return performance.now() - t0; };
+// QA_BAKEPAINT=1：焼いた町の絵（js/bakedpaint.js）を web でも使う旗（localStorage kz.bakepaint＝1。アプリの中と同じ道）を立てて回し、開いた文書ごとに使ったか（loadInfo.paint）を BPSTAT に集める
+const BAKE = process.env.QA_BAKEPAINT === '1', BPSTAT = [];
+const INIT = `(() => { ${BAKE ? "try { localStorage.setItem('kz.bakepaint', '1'); } catch (e) {}" : ''} ${DET ? 'window.KZ_DET = 1; { let a = 0x2545f491; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }' : ''} window.__qaSettle = async () => { const R = window.RIDE; if (!R || !R.det || !(R.pending > 0)) return 0; const t0 = performance.now(); while (R.pending > 0) { if (performance.now() - t0 > 20000) { window.__qa.stuck = (window.__qa.stuck || 0) + 1; break; } await new Promise((r) => setTimeout(r, 1)); } return performance.now() - t0; };
   try { if (/\\/index\\.html/.test(location.pathname) && !/[?&]manual(=|&|$)/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'manual' + location.hash); } catch (e) {}
   window.__qa = { sfx: [], t0: performance.now() }; try { if (/\\/index\\.html/.test(location.pathname)) sessionStorage.setItem('qa.loads', String(+(sessionStorage.getItem('qa.loads') || 0) + 1)); } catch (e) {}
   const wrap = () => { const A = window.RIDE && window.RIDE.audio; if (!A || !A.sfx || A.__qa) return !!(A && A.__qa); const f = A.sfx; A.sfx = function (n, o) { try { window.__qa.sfx.push([String(n), +(performance.now()).toFixed(0), window.RIDE.time ? +window.RIDE.time.real.toFixed(3) : 0]); } catch (e) {} return f.apply(this, arguments); }; A.__qa = 1; return true; };
@@ -21,6 +23,7 @@ async function openQA(b, q, o = {}) {
   page.on('framenavigated', (f) => { const u = f.url(); if (/\/slice2\/index\.html/.test(u)) r.loads.push({ at: Date.now(), url: u.replace(/^.*\?/, '?').slice(0, 120), main: f === page.mainFrame() }); });
   r.page = page; r.cdp = await page.context().newCDPSession(page);
   try { const c = await page.context().newCDPSession(page); await c.send('Debugger.enable'); DBG.set(page, { c }); } catch (e) { /* 止められなくても測りは続ける */ }   // 殻の時は殻の頁（iframe が同じ処理の中なら止まる）
+  if (BAKE) { try { const d = await r.p.evaluate(() => { const L = window.__slice; return L && L.loadInfo ? L.loadInfo.paint || null : null; }); BPSTAT.push(d); } catch (e) { BPSTAT.push(null); } }   // QA_BAKEPAINT：開いた文書で焼いた町の絵を使ったか（docs/156 §19.11）
   return r;
 }
 // index.html の文書が読まれた数（読み直し・殻の iframe の入れ替え。sessionStorage は殻と iframe で同じ）
@@ -88,4 +91,4 @@ const META = (o = {}) => Object.assign({ v: 1, lv: 12, xp: 20, total: 3000, tama
 const seed = (prog, meta, extra = '') => `(() => { try { if (window.top === window && !sessionStorage.getItem('__qa_seed')) { localStorage.clear(); ${prog ? `localStorage.setItem('kazekiri.progress.v1', ${JSON.stringify(JSON.stringify(prog))});` : ''} ${meta ? `localStorage.setItem('kazekiri.meta.v1', ${JSON.stringify(JSON.stringify(meta))});` : ''} ${extra} sessionStorage.setItem('__qa_seed', '1'); } } catch (e) {} })();`;
 // 遊びの文書が用意できるまで待つ（読み直し・入れ替えの後）
 async function waitReady(p, ms = 120000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { const fr = games(p), f = fr[fr.length - 1]; const ok = await f.evaluate(() => !!(window.__slice && window.__slice.ready)).catch(() => false); if (ok) return Date.now() - t0; await tick(p, 4, false); await (p.shellPage || p).waitForTimeout(250); } return -1; }
-module.exports = { loads, openQA, launch, tick, wait, tap, flick, tapSel, heroProbe, uiProbe, sfxTake, saveSnap, shot, PROG, META, seed, waitReady, games, SLICE2, W, H };
+module.exports = { BPSTAT, loads, openQA, launch, tick, wait, tap, flick, tapSel, heroProbe, uiProbe, sfxTake, saveSnap, shot, PROG, META, seed, waitReady, games, SLICE2, W, H };

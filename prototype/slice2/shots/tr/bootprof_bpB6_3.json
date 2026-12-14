@@ -1,0 +1,1535 @@
+{
+ "tag": "bpB6_3",
+ "q": "stage=6&card=1&q=low&seed=7&noteach&bakepaint=0",
+ "view": "195x422",
+ "marks": [
+  [
+   "nav",
+   0
+  ],
+  [
+   "slice",
+   407
+  ],
+  [
+   "world",
+   1978
+  ],
+  [
+   "vrm",
+   2035
+  ],
+  [
+   "hero",
+   3390
+  ],
+  [
+   "chars",
+   3396
+  ],
+  [
+   "readyFlag",
+   3460
+  ],
+  [
+   "ready",
+   3460
+  ]
+ ],
+ "segMs": {
+  "boot": 302,
+  "after_slice": 1571,
+  "after_world": 57,
+  "after_vrm": 1355,
+  "after_hero": 6,
+  "after_chars": 64,
+  "after_ready": 5100
+ },
+ "segFile": {
+  "boot": [
+   [
+    "(program)",
+    169
+   ],
+   [
+    "(idle)",
+    57
+   ],
+   [
+    "boot.js",
+    11
+   ],
+   [
+    "terrain.js",
+    11
+   ],
+   [
+    "three.core.js",
+    10
+   ],
+   [
+    "(garbage collector)",
+    8
+   ],
+   [
+    "rival_motion.js",
+    7
+   ],
+   [
+    "combat.js",
+    5
+   ],
+   [
+    "motion.js",
+    4
+   ],
+   [
+    "index.html?shell=0&nosw&stage=6&card=1&q=low&seed=7&noteach&bakepaint=0",
+    4
+   ],
+   [
+    "",
+    3
+   ],
+   [
+    "stages.js",
+    2
+   ]
+  ],
+  "after_slice": [
+   [
+    "(idle)",
+    424
+   ],
+   [
+    "s6paint.js",
+    386
+   ],
+   [
+    "paint.js",
+    171
+   ],
+   [
+    "(program)",
+    140
+   ],
+   [
+    "sky.js",
+    103
+   ],
+   [
+    "world.js",
+    70
+   ],
+   [
+    "(garbage collector)",
+    47
+   ],
+   [
+    "paint2.js",
+    46
+   ],
+   [
+    "three.core.js",
+    32
+   ],
+   [
+    "rival_motion.js",
+    31
+   ],
+   [
+    "main.js",
+    30
+   ],
+   [
+    "night.js",
+    16
+   ]
+  ],
+  "after_world": [
+   [
+    "world.js",
+    37
+   ],
+   [
+    "stage6.js",
+    11
+   ],
+   [
+    "three.core.js",
+    7
+   ],
+   [
+    "(garbage collector)",
+    1
+   ],
+   [
+    "mat.js",
+    1
+   ],
+   [
+    "paint.js",
+    1
+   ]
+  ],
+  "after_vrm": [
+   [
+    "three.core.js",
+    232
+   ],
+   [
+    "(program)",
+    175
+   ],
+   [
+    "lod.js",
+    162
+   ],
+   [
+    "wear.js",
+    125
+   ],
+   [
+    "grime_px.js",
+    124
+   ],
+   [
+    "native.js",
+    118
+   ],
+   [
+    "three-vrm.module.min.js",
+    78
+   ],
+   [
+    "GLTFLoader.js",
+    65
+   ],
+   [
+    "(idle)",
+    47
+   ],
+   [
+    "(garbage collector)",
+    34
+   ],
+   [
+    "vrm_combine.js",
+    30
+   ],
+   [
+    "three.module.js",
+    25
+   ]
+  ],
+  "after_hero": [
+   [
+    "lod.js",
+    6
+   ]
+  ],
+  "after_chars": [
+   [
+    "wear.js",
+    30
+   ],
+   [
+    "lod.js",
+    12
+   ],
+   [
+    "(garbage collector)",
+    6
+   ],
+   [
+    "(program)",
+    4
+   ],
+   [
+    "three.core.js",
+    4
+   ],
+   [
+    "native.js",
+    4
+   ],
+   [
+    "chars.js",
+    2
+   ],
+   [
+    "motion.js",
+    1
+   ],
+   [
+    "three-vrm.module.min.js",
+    1
+   ]
+  ],
+  "after_ready": [
+   [
+    "(program)",
+    3414
+   ],
+   [
+    "getProgramParameter",
+    1337
+   ],
+   [
+    "three.module.js",
+    95
+   ],
+   [
+    "three.core.js",
+    52
+   ],
+   [
+    "main.js",
+    45
+   ],
+   [
+    "wear.js",
+    31
+   ],
+   [
+    "perf2.js",
+    18
+   ],
+   [
+    "texSubImage2D",
+    11
+   ],
+   [
+    "shaderSource",
+    8
+   ],
+   [
+    "chars.js",
+    7
+   ],
+   [
+    "stage6.js",
+    5
+   ],
+   [
+    "swords.js",
+    5
+   ]
+  ]
+ },
+ "segFn": {
+  "boot": [
+   [
+    "(program) (program):0",
+    169
+   ],
+   [
+    "(idle) (idle):0",
+    57
+   ],
+   [
+    "(anon) boot.js:7",
+    11
+   ],
+   [
+    "(garbage collector) (garbage collector):0",
+    8
+   ],
+   [
+    "build terrain.js:53",
+    6
+   ],
+   [
+    "(anon) terrain.js:1",
+    4
+   ],
+   [
+    "(anon) index.html?shell=0&nosw&stage=6&card=1&q=low&seed=7&noteach&bakepaint=0:34",
+    4
+   ],
+   [
+    "(anon) motion.js:1",
+    3
+   ],
+   [
+    "(anon) rival_motion.js:46",
+    2
+   ],
+   [
+    "(anon) combat.js:12",
+    2
+   ],
+   [
+    "(anon) three.core.js:1",
+    2
+   ],
+   [
+    "(anon) stages.js:10",
+    2
+   ],
+   [
+    "sdir rival_motion.js:29",
+    2
+   ],
+   [
+    "Color three.core.js:14172",
+    2
+   ],
+   [
+    "(anon) :11",
+    2
+   ]
+  ],
+  "after_slice": [
+   [
+    "(idle) (idle):0",
+    424
+   ],
+   [
+    "makeStoneRoad s6paint.js:17",
+    268
+   ],
+   [
+    "(program) (program):0",
+    140
+   ],
+   [
+    "texture paint.js:19",
+    130
+   ],
+   [
+    "makeNoise sky.js:17",
+    87
+   ],
+   [
+    "kenchi s6paint.js:79",
+    73
+   ],
+   [
+    "(garbage collector) (garbage collector):0",
+    47
+   ],
+   [
+    "blur paint2.js:251",
+    38
+   ],
+   [
+    "stone s6paint.js:27",
+    25
+   ],
+   [
+    "(anon) paint.js:5",
+    22
+   ],
+   [
+    "buildWorld world.js:129",
+    18
+   ],
+   [
+    "quad world.js:38",
+    15
+   ],
+   [
+    "between rival_motion.js:33",
+    14
+   ],
+   [
+    "getExtension getExtension:0",
+    13
+   ],
+   [
+    "mk motion.js:124",
+    10
+   ]
+  ],
+  "after_world": [
+   [
+    "quad world.js:38",
+    26
+   ],
+   [
+    "build stage6.js:16",
+    3
+   ],
+   [
+    "Float32BufferAttribute three.core.js:17991",
+    3
+   ],
+   [
+    "BufferAttribute three.core.js:16949",
+    3
+   ],
+   [
+    "mesh world.js:72",
+    3
+   ],
+   [
+    "anchored world.js:80",
+    3
+   ],
+   [
+    "(anon) stage6.js:70",
+    2
+   ],
+   [
+    "(anon) stage6.js:144",
+    2
+   ],
+   [
+    "box world.js:48",
+    2
+   ],
+   [
+    "(anon) world.js:42",
+    1
+   ],
+   [
+    "tree world.js:380",
+    1
+   ],
+   [
+    "(garbage collector) (garbage collector):0",
+    1
+   ],
+   [
+    "tbox stage6.js:24",
+    1
+   ],
+   [
+    "pad world.js:37",
+    1
+   ],
+   [
+    "tree world.js:164",
+    1
+   ]
+  ],
+  "after_vrm": [
+   [
+    "(program) (program):0",
+    175
+   ],
+   [
+    "zone grime_px.js:48",
+    56
+   ],
+   [
+    "(idle) (idle):0",
+    47
+   ],
+   [
+    "suitPx grime_px.js:43",
+    39
+   ],
+   [
+    "(anon) native.js:298",
+    38
+   ],
+   [
+    "(anon) GLTFLoader.js:3441",
+    36
+   ],
+   [
+    "(garbage collector) (garbage collector):0",
+    34
+   ],
+   [
+    "lineHullMake lod.js:59",
+    34
+   ],
+   [
+    "getComponent three.core.js:17314",
+    31
+   ],
+   [
+    "relax wear.js:440",
+    27
+   ],
+   [
+    "pop lod.js:109",
+    27
+   ],
+   [
+    "pix native.js:187",
+    25
+   ],
+   [
+    "listUsedIndices vrm_combine.js:19",
+    23
+   ],
+   [
+    "(anon) three.core.js:45665",
+    23
+   ],
+   [
+    "bs three-vrm.module.min.js:935",
+    23
+   ]
+  ],
+  "after_hero": [
+   [
+    "pop lod.js:109",
+    3
+   ],
+   [
+    "wDiff lod.js:79",
+    2
+   ],
+   [
+    "cDiff lod.js:81",
+    1
+   ],
+   [
+    "lineHullMake lod.js:59",
+    1
+   ]
+  ],
+  "after_chars": [
+   [
+    "relax wear.js:440",
+    14
+   ],
+   [
+    "step wear.js:411",
+    11
+   ],
+   [
+    "(garbage collector) (garbage collector):0",
+    6
+   ],
+   [
+    "build wear.js:455",
+    5
+   ],
+   [
+    "(program) (program):0",
+    4
+   ],
+   [
+    "lineHullMake lod.js:59",
+    3
+   ],
+   [
+    "lineHull lod.js:45",
+    3
+   ],
+   [
+    "wearLook native.js:365",
+    2
+   ],
+   [
+    "pop lod.js:109",
+    2
+   ],
+   [
+    "dyeMirror native.js:212",
+    2
+   ],
+   [
+    "wDiff lod.js:79",
+    1
+   ],
+   [
+    "link wear.js:442",
+    1
+   ],
+   [
+    "setW motion.js:50",
+    1
+   ],
+   [
+    "applyMatrix4 three.core.js:5222",
+    1
+   ],
+   [
+    "C.update chars.js:571",
+    1
+   ]
+  ],
+  "after_ready": [
+   [
+    "(program) (program):0",
+    3414
+   ],
+   [
+    "getProgramParameter getProgramParameter:0",
+    1337
+   ],
+   [
+    "boot main.js:186",
+    23
+   ],
+   [
+    "update three.module.js:4200",
+    18
+   ],
+   [
+    "SM.computeBoundingSphere perf2.js:69",
+    18
+   ],
+   [
+    "step wear.js:411",
+    14
+   ],
+   [
+    "texSubImage2D texSubImage2D:0",
+    11
+   ],
+   [
+    "cam.update main.js:315",
+    11
+   ],
+   [
+    "getInternalFormat three.module.js:10950",
+    11
+   ],
+   [
+    "shaderSource shaderSource:0",
+    8
+   ],
+   [
+    "addScaledVector three.core.js:5050",
+    8
+   ],
+   [
+    "replaceLightNums three.module.js:6191",
+    7
+   ],
+   [
+    "getX three.core.js:17348",
+    6
+   ],
+   [
+    "WebGLRenderer.setSize three.module.js:16496",
+    6
+   ],
+   [
+    "projectObject three.module.js:17696",
+    6
+   ]
+  ]
+ },
+ "progs": [
+  {
+   "link": 2020,
+   "when": "beforeReady",
+   "name": "",
+   "key": "0,1,highp",
+   "used": 0,
+   "uses": 5,
+   "who": []
+  },
+  {
+   "link": 2027,
+   "when": "beforeReady",
+   "name": "",
+   "key": "0,2,highp",
+   "used": 0,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 3438,
+   "when": "beforeReady",
+   "name": "",
+   "key": "3,4,highp",
+   "used": 0,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 3591,
+   "when": "afterHome",
+   "name": "",
+   "key": "5,6,DETAIL",
+   "used": 61,
+   "uses": 4,
+   "who": [
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 3617,
+   "when": "afterHome",
+   "name": "",
+   "key": "5,6,DETAIL",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 3708,
+   "when": "afterHome",
+   "name": "",
+   "key": "5,6,SWAY",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 3808,
+   "when": "afterHome",
+   "name": "gear",
+   "key": "7,8,USE_CRK",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "SkinnedMesh/gear",
+    "SkinnedMesh/gear"
+   ]
+  },
+  {
+   "link": 3904,
+   "when": "afterHome",
+   "name": "gear_line",
+   "key": "7,8,USE_CRK",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "SkinnedMesh/gear_line",
+    "SkinnedMesh/gear_line"
+   ]
+  },
+  {
+   "link": 4005,
+   "when": "afterHome",
+   "name": "board",
+   "key": "7,8,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Mesh/board",
+    "Mesh/board"
+   ]
+  },
+  {
+   "link": 4080,
+   "when": "afterHome",
+   "name": "board_line",
+   "key": "7,8,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Mesh/board_line",
+    "Mesh/board_line"
+   ]
+  },
+  {
+   "link": 4131,
+   "when": "afterHome",
+   "name": "poncho",
+   "key": "7,8,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Mesh/poncho",
+    "Mesh/poncho"
+   ]
+  },
+  {
+   "link": 4190,
+   "when": "afterHome",
+   "name": "poncho_line",
+   "key": "7,8,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Mesh/poncho_line",
+    "Mesh/poncho_line"
+   ]
+  },
+  {
+   "link": 4240,
+   "when": "afterHome",
+   "name": "",
+   "key": "9,10,highp",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 4289,
+   "when": "afterHome",
+   "name": "F00_000_00_Body_00_SKIN",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Bodybaked/F00_000_00_Body_00_SKIN",
+    "Bodybaked_nlProxy/F00_000_00_Body_00_SKIN(隠)",
+    "Bodybaked/F00_000_00_Body_00_SKIN(隠)"
+   ]
+  },
+  {
+   "link": 4325,
+   "when": "afterHome",
+   "name": "F00_008_01_Tops_01_CLOTH",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Bodybaked_4/F00_008_01_Tops_01_CLOTH",
+    "Bodybaked_4_nlProxy/F00_008_01_Tops_01_CLOTH(隠)",
+    "Bodybaked_4/F00_006_01_Tops_01_CLOTH(隠)"
+   ]
+  },
+  {
+   "link": 4355,
+   "when": "afterHome",
+   "name": "F00_006_01_Shoes_01_CLOTH",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Bodybaked_6/F00_006_01_Shoes_01_CLOTH",
+    "Bodybaked_6_nlProxy/F00_006_01_Shoes_01_CLOTH(隠)",
+    "Bodybaked_6/F00_001_01_Shoes_01_CLOTH(隠)"
+   ]
+  },
+  {
+   "link": 4388,
+   "when": "afterHome",
+   "name": "F00_000_00_Body_00_SKIN (Outline)",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Bodybaked_nlLine/F00_000_00_Body_00_SKIN (Outline)",
+    "Bodybaked_nlLine/F00_000_00_Body_00_SKIN (Outline)"
+   ]
+  },
+  {
+   "link": 4422,
+   "when": "afterHome",
+   "name": "F00_008_01_Tops_01_CLOTH (Outline)",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Bodybaked_4_nlLine/F00_008_01_Tops_01_CLOTH (Outline)",
+    "Bodybaked_4_nlLine/F00_006_01_Tops_01_CLOTH (Outline)"
+   ]
+  },
+  {
+   "link": 4457,
+   "when": "afterHome",
+   "name": "F00_006_01_Shoes_01_CLOTH (Outline)",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Bodybaked_6_nlLine/F00_006_01_Shoes_01_CLOTH (Outline)",
+    "Bodybaked_6_nlLine/F00_001_01_Shoes_01_CLOTH (Outline)"
+   ]
+  },
+  {
+   "link": 4488,
+   "when": "afterHome",
+   "name": "F00_000_00_FaceMouth_00_FACE",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 4,
+   "who": [
+    "Facebaked/F00_000_00_FaceMouth_00_FACE",
+    "Facebaked_1/F00_000_00_EyeWhite_00_EYE",
+    "Facebaked/F00_000_00_FaceMouth_00_FACE(隠)"
+   ]
+  },
+  {
+   "link": 4529,
+   "when": "afterHome",
+   "name": "F00_000_00_EyeIris_00_EYE",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Facebaked_5/F00_000_00_EyeIris_00_EYE",
+    "Facebaked_5/F00_000_00_EyeIris_00_EYE"
+   ]
+  },
+  {
+   "link": 4569,
+   "when": "afterHome",
+   "name": "F00_000_00_Face_00_SKIN",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Facebaked_7/F00_000_00_Face_00_SKIN",
+    "Facebaked_8/F00_000_00_Face_00_SKIN",
+    "Facebaked_7/F00_000_00_Face_00_SKIN"
+   ]
+  },
+  {
+   "link": 4621,
+   "when": "afterHome",
+   "name": "F00_000_00_Face_00_SKIN (Outline)",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 4,
+   "who": [
+    "Facebaked_7_nlLine/F00_000_00_Face_00_SKIN (Outline)",
+    "Facebaked_8_nlLine/F00_000_00_Face_00_SKIN (Outline)",
+    "Facebaked_7_nlLine/F00_000_00_Face_00_SKIN (Outline)(隠)"
+   ]
+  },
+  {
+   "link": 4654,
+   "when": "afterHome",
+   "name": "F00_000_Hair_00_HAIR_01",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 10,
+   "who": [
+    "Hair001baked/F00_000_Hair_00_HAIR_01",
+    "Hair001baked_2/F00_000_Hair_00_HAIR_02",
+    "Hair001baked_6/F00_000_Hair_00_HAIR_03"
+   ]
+  },
+  {
+   "link": 4689,
+   "when": "afterHome",
+   "name": "F00_000_Hair_00_HAIR_01 (Outline)",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 6,
+   "who": [
+    "Hair001baked_nlLine/F00_000_Hair_00_HAIR_01 (Outline)",
+    "Hair001baked_2_nlLine/F00_000_Hair_00_HAIR_02 (Outline)",
+    "Hair001baked_6_nlLine/F00_000_Hair_00_HAIR_03 (Outline)"
+   ]
+  },
+  {
+   "link": 4732,
+   "when": "afterHome",
+   "name": "",
+   "key": "13,14,highp",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 4763,
+   "when": "afterHome",
+   "name": "",
+   "key": "15,16,highp",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "sk_wake/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 4786,
+   "when": "afterHome",
+   "name": "",
+   "key": "17,18,highp",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "Points/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 4801,
+   "when": "afterHome",
+   "name": "",
+   "key": "19,20,highp",
+   "used": 61,
+   "uses": 1,
+   "who": [
+    "Points/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 4805,
+   "when": "afterHome",
+   "name": "F00_000_00_FaceEyeline_00_FACE",
+   "key": "11,12,highp",
+   "used": 183,
+   "uses": 6,
+   "who": [
+    "Facebaked_2/F00_000_00_FaceEyeline_00_FACE",
+    "Facebaked_3/F00_000_00_FaceEyelash_00_FACE",
+    "Facebaked_6/F00_000_00_EyeHighlight_00_EYE"
+   ]
+  },
+  {
+   "link": 4824,
+   "when": "afterHome",
+   "name": "F00_000_00_FaceBrow_00_FACE",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Facebaked_4/F00_000_00_FaceBrow_00_FACE",
+    "Facebaked_4/F00_000_00_FaceBrow_00_FACE"
+   ]
+  },
+  {
+   "link": 4858,
+   "when": "afterHome",
+   "name": "F00_000_00_EyeExtra_01_EYE",
+   "key": "11,12,highp",
+   "used": 61,
+   "uses": 2,
+   "who": [
+    "Facebaked_9/F00_000_00_EyeExtra_01_EYE",
+    "Facebaked_9/F00_000_00_EyeExtra_01_EYE(隠)"
+   ]
+  },
+  {
+   "link": 4894,
+   "when": "afterHome",
+   "name": "",
+   "key": "21,22,highp",
+   "used": 0,
+   "uses": 9,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 4922,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,23,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 4936,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,24,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 4947,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,25,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 4955,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,26,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 4962,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,27,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 4975,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,28,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 4987,
+   "when": "afterHome",
+   "name": "",
+   "key": "3,29,highp",
+   "used": 61,
+   "uses": 1,
+   "who": []
+  },
+  {
+   "link": 11835,
+   "when": "afterHome",
+   "name": "kumi",
+   "key": "30,8,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "SkinnedMesh/kumi"
+   ]
+  },
+  {
+   "link": 12068,
+   "when": "afterHome",
+   "name": "kumi_line",
+   "key": "30,8,USE_LD",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "SkinnedMesh/kumi_line"
+   ]
+  },
+  {
+   "link": 13120,
+   "when": "afterHome",
+   "name": "native_mirror",
+   "key": "7,8,highp",
+   "used": 0,
+   "uses": 2,
+   "who": [
+    "SkinnedMesh/native_mirror(隠)",
+    "SkinnedMesh/native_mirror(隠)",
+    "SkinnedMesh/native_mirror(隠)"
+   ]
+  },
+  {
+   "link": 14816,
+   "when": "afterHome",
+   "name": "",
+   "key": "31,32,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial",
+    "Mesh/ShaderMaterial"
+   ]
+  },
+  {
+   "link": 15028,
+   "when": "afterHome",
+   "name": "",
+   "key": "5,6,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 15635,
+   "when": "afterHome",
+   "name": "",
+   "key": "33,34,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 15828,
+   "when": "afterHome",
+   "name": "",
+   "key": "35,36,highp",
+   "used": 0,
+   "uses": 5,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 16042,
+   "when": "afterHome",
+   "name": "",
+   "key": "37,38,highp",
+   "used": 0,
+   "uses": 5,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 17249,
+   "when": "afterHome",
+   "name": "",
+   "key": "39,40,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 17629,
+   "when": "afterHome",
+   "name": "",
+   "key": "37,41,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 17757,
+   "when": "afterHome",
+   "name": "",
+   "key": "37,42,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 17997,
+   "when": "afterHome",
+   "name": "",
+   "key": "37,43,highp",
+   "used": 0,
+   "uses": 2,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 18357,
+   "when": "afterHome",
+   "name": "",
+   "key": "44,45,highp",
+   "used": 0,
+   "uses": 2,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 19690,
+   "when": "afterHome",
+   "name": "",
+   "key": "21,46,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 20281,
+   "when": "afterHome",
+   "name": "",
+   "key": "47,48,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 20971,
+   "when": "afterHome",
+   "name": "",
+   "key": "49,50,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 21097,
+   "when": "afterHome",
+   "name": "",
+   "key": "51,52,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 21231,
+   "when": "afterHome",
+   "name": "",
+   "key": "53,54,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 21484,
+   "when": "afterHome",
+   "name": "",
+   "key": "55,56,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 21708,
+   "when": "afterHome",
+   "name": "",
+   "key": "57,58,highp",
+   "used": 0,
+   "uses": 2,
+   "who": [
+    "Mesh/ShaderMaterial(隠)",
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 22103,
+   "when": "afterHome",
+   "name": "",
+   "key": "59,60,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 22392,
+   "when": "afterHome",
+   "name": "",
+   "key": "61,62,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 22495,
+   "when": "afterHome",
+   "name": "",
+   "key": "63,64,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "sk_birds/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 22628,
+   "when": "afterHome",
+   "name": "",
+   "key": "basic,highp,srgb-linear",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "kusariChain/MeshBasicMaterial(隠)"
+   ]
+  },
+  {
+   "link": 22872,
+   "when": "afterHome",
+   "name": "",
+   "key": "basic,highp,srgb-linear",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "kusariWeight/MeshBasicMaterial(隠)"
+   ]
+  },
+  {
+   "link": 22992,
+   "when": "afterHome",
+   "name": "",
+   "key": "basic,highp,srgb-linear",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "waiterShadow/MeshBasicMaterial(隠)"
+   ]
+  },
+  {
+   "link": 23244,
+   "when": "afterHome",
+   "name": "",
+   "key": "65,66,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "Mesh/ShaderMaterial(隠)"
+   ]
+  },
+  {
+   "link": 23377,
+   "when": "afterHome",
+   "name": "",
+   "key": "67,68,highp",
+   "used": 0,
+   "uses": 1,
+   "who": [
+    "kazeCue/ShaderMaterial(隠)"
+   ]
+  }
+ ],
+ "progN": 68,
+ "progUsed": 36,
+ "unused": [
+  "beforeReady 2020ms  0,1,highp ← ",
+  "beforeReady 2027ms  0,2,highp ← ",
+  "beforeReady 3438ms  3,4,highp ← ",
+  "afterHome 4894ms  21,22,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 11835ms kumi 30,8,highp ← SkinnedMesh/kumi",
+  "afterHome 12068ms kumi_line 30,8,USE_LD ← SkinnedMesh/kumi_line",
+  "afterHome 13120ms native_mirror 7,8,highp ← SkinnedMesh/native_mirror(隠) | SkinnedMesh/native_mirror(隠) | SkinnedMesh/native_mirror(隠)",
+  "afterHome 14816ms  31,32,highp ← Mesh/ShaderMaterial | Mesh/ShaderMaterial | Mesh/ShaderMaterial",
+  "afterHome 15028ms  5,6,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 15635ms  33,34,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 15828ms  35,36,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 16042ms  37,38,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 17249ms  39,40,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 17629ms  37,41,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 17757ms  37,42,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 17997ms  37,43,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 18357ms  44,45,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 19690ms  21,46,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 20281ms  47,48,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 20971ms  49,50,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 21097ms  51,52,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 21231ms  53,54,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 21484ms  55,56,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 21708ms  57,58,highp ← Mesh/ShaderMaterial(隠) | Mesh/ShaderMaterial(隠)",
+  "afterHome 22103ms  59,60,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 22392ms  61,62,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 22495ms  63,64,highp ← sk_birds/ShaderMaterial(隠)",
+  "afterHome 22628ms  basic,highp,srgb-linear ← kusariChain/MeshBasicMaterial(隠)",
+  "afterHome 22872ms  basic,highp,srgb-linear ← kusariWeight/MeshBasicMaterial(隠)",
+  "afterHome 22992ms  basic,highp,srgb-linear ← waiterShadow/MeshBasicMaterial(隠)",
+  "afterHome 23244ms  65,66,highp ← Mesh/ShaderMaterial(隠)",
+  "afterHome 23377ms  67,68,highp ← kazeCue/ShaderMaterial(隠)"
+ ],
+ "home": 0,
+ "when": {
+  "beforeReady:unused": 3,
+  "afterHome:used": 36,
+  "afterHome:unused": 29
+ }
+}

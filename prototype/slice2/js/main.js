@@ -4,7 +4,8 @@
 // 人物と効果とカメラは「乗り物の座標」（ride＝主人公が原点、相手は +x）に置き、ride を街の中で -z へ進める。combat.js の座標（主人公＝原点）はそのまま使える。
 import { ktx2 } from './ktx2.js';
 import * as THREE from 'three';
-import { U, sunDir, THEME, setNightDefines, NOON } from './mat.js';
+import { U, sunDir, THEME, setNightDefines, NOON, STAGE } from './mat.js';
+import { preloadPaint, BP as BPAINT } from './bakedpaint.js';   // 焼いた町の絵（docs/156 §19.11）
 import { bakeSky, makeDome, makeNoise, useBakedSky, bakeHighClouds } from './sky.js';
 import { setupNight, LAMP } from './night.js';
 import { buildWorld, chunkGeometry, roadSeams } from './world.js';
@@ -184,11 +185,11 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 
 (async function boot() {
   const T0 = performance.now();
-  const [glb, baked] = await Promise.all([loadGlb(), loadBaked()]);
+  const [glb, baked] = await Promise.all([loadGlb(), loadBaked(), preloadPaint(['noise'].concat(+STAGE === 6 ? ['s6road', 's6atlas'] : []))]);   // 焼いた町の絵（空の noise・S6 の石畳と地図）を前もって読む（docs/156 §19.11、?bakepaint=0 で前）
   makeNoise(); let skyStat = baked && !(R.query.get('stage') === '6' && R.query.get('s6back') === '1') ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：?s6back=1（日が後ろ）の時だけ空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
   const world = buildWorld(Object.assign({ baked }, opt), glb); scene.add(world.root); { const dome = makeDome(); dome.userData.dome = true; scene.add(dome); }   // dome：道を走って出ていく時（R.rideOut）も残す空
-  L.loadInfo.worldMs = Math.round(performance.now() - T0); L.crumbMark('world');
+  L.loadInfo.worldMs = Math.round(performance.now() - T0); L.loadInfo.paint = BPAINT.stat; L.crumbMark('world');
   // ── 街の区間を分けて、繰り返す。区間の形は z で 6 つの塊に分ける（docs/75 §10：後ろと遠くの塊を描かない・遠い塊は簡略版）──
   const FAR_EDGE = Q.has('faredge') ? +Q.get('faredge') : 1.4;   // 遠い塊の簡略版で捨てる三角形の辺の長さ（m）。?faredge= は比べる用
   const P = world.period, Z0 = world.zStart, cityKeys = ['f0', 'f1', 'p', 'fol', 'dec', 'wire', 'neon', 'sg', 's6'],   /* dec：路面の貼り絵（docs/121 A-13。?dec=0 では空＝作られない） */ NCH = { p: 12, wire: 3, s6: 6 };   // neon：夜だけ見せる袖看板（区間と一緒に繰り返す）。sg：ステージごとの看板（world.js、docs/89 S-1）   // 正面（f0・f1）と植木の板は三角形が少ないので分けない（描画回数を増やさない）

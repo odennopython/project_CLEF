@@ -564,3 +564,68 @@ perf_same は本編の決まった進め方（KZ_DET）を使わない（前の�
 - 前後（初回、S1、殻なし、`?q=low`、ホームの文書だけ、3 本ずつ、`stageload_1_d1[BA]<n>.json`）：ホームが出るまで 29.8・29.9・31.3 秒 → 25.0・25.5・25.5 秒（約 15% 減）、取り 25.1MB → 20.2MB、ready 25.5・25.5・26.0 → 20.8・21.0・21.1 秒。町の絵の取り終わり 20.3 → 15.9 秒。
 - 画（perf_same、DET=1、q=low、前＝?texd1=0 と後）：S1 900 コマ 2 回目は sim・カメラ・行列・画素 30/30 一致（1 回目は 1 か所だけ違い、2 回目と前どうしの対照では 0）。S7 900 コマ 30/30 一致。S1 610 コマ 20/20 一致。S4 610 コマは 1 回目 8/20・2 回目 19/20（sim は一致、違いは火花など乱数の効果の位置。前どうしの対照は 20/20）。最初の照合（60 コマ目）は S1・S4 とも画面全体で 0 画素差。寄りの画：`prototype/slice2/shots/tr/texd1_cmp.jpg`（S1・S4 の 60 コマ目、看板・軒と地面を 3 倍、左＝前・右＝後）。
 - 門：qa_regress 殻なし 17/18・殻あり 17/18（落ちたのは F1_fight_face だけ＝main でも同じ値で落ちる）。
+
+### 19.8 ホームの前に読む 20.2MB の内訳（_d1 の後、初回、S1、q=low、2026-12-14）
+
+172 要求・20.2MB（JS 6.1MB・それ以外 14.1MB）。大きい順の上位（relserve は gzip をしないので JS は生の大きさ。GitHub Pages は文字の物を圧縮して送る見込みで、実の転送は JS の分だけ小さい＝未確認）：
+
+| 順 | 物 | MB | ホームに要るか |
+|---|---|---|---|
+| 1 | assets/vrm/AvatarSample_B.vrm（主人公） | 2.70 | 要る（ホームに主人公が立つ） |
+| 2 | assets/vrm/AvatarSample_A.vrm（相手の見本） | 2.29 | 後で読める（ホームに相手は出ない。ただし後に回しても、ホームまでの秒は変わらなかった＝§19.7） |
+| 3 | vendor/three@0.187.0/build/three.core.js | 1.41 | 要る（縮めた版 *.min.js にすれば小さくなる） |
+| 4 | ../slice/assets/tex/road.ktx2（道） | 1.23 | 要る（low では上の段も使う。l1 だけ _d1） |
+| 5 | ../slice/assets/lab_b.glb（町の形） | 0.81 | 要る |
+| 6〜8 | ../slice/assets/tex/front0〜2_d1.ktx2（町の壁） | 0.69〜0.72（計 2.11） | 要る |
+| 9 | vendor/three@0.187.0/build/three.module.js | 0.63 | 要る（縮めた版で小さくなる） |
+| 10 | basis_transcoder.wasm（KTX2 の変換） | 0.50 | 要る（町の絵・人物の絵の変換） |
+| 次 | foliage.ktx2 0.47・hull/A.bin 0.44（相手の輪郭）・vrm/tex/B/11.ktx2 0.42・boards_d1 0.41・hull/B.bin 0.31・js/combat.js 0.25 | | hull/A は後で読める。他は要る |
+
+- 後で読める物の合計：相手の見本 A の VRM・輪郭・絵で約 2.9MB。ただし §19.7 の試しでは、A を後に回してもホームまでの秒は変わらなかった（回線の空きと起動の段取りの重なりのため。後に回すなら、町の絵を A の前に取る等の順の入れ替えと一緒に測る）。
+- 次の候補：JS（6.1MB）は three の縮めた版と、配りの圧縮の確かめ（relserve に gzip を足して Pages と同じ条件で測る）。主人公の VRM（2.7MB）の中には絵が 30 枚・0.97MB（相手の A は 28 枚・0.70MB）。**訂正（同日）**：初めに「起動では全部飛ばして捨てている」と書いたのは誤り。vrm_skiptex.js と同じ規則で数えると、飛ばす（取って使わない）のは各 5 枚・約 2KB だけで、残り（B 25 枚 0.97MB・A 23 枚 0.70MB）は組み立ての中で native.js が画素を読む（_MainTex：肌の α で隠れた面を削る・代役の色など）。絵を抜くには、その画素から作る物を前もって焼いておく作り替えが要る（未着手・効きは未確認）。
+
+### 19.9 網の無い形（iOS の殻に近い）でのホームまで（統括 2026-12-14「数の主役は殻の方」）
+
+- 測り：tr_stageload.js を LAT=0・DOWN=1000（遅れ無し・帯域は実質無制限）・初回（sw なし）・HOMEONLY で、S1・q=low・195×422。KZ_SHELL=1 と殻なしを 3 本ずつ（`stageload_1_loc{1,0}_<n>[_shell].json`）。iOS の殻（Capacitor）は資産を端末の中から読むので、網の遅れと帯域が効かない形を近似した（実機ではない）。
+- ホームが出るまで：殻あり 8.2〜9.6 秒・殻なし 7.6〜8.2 秒。内訳（起動からの ms、殻あり）：JS を読み終えて __slice ができる 0.38〜0.48 秒 → 町の組み立て（worldMs）1,268〜1,644（その中の町の絵の読み込みと変換 532〜735）→ 人物の VRM 1,312〜1,707 → 主人公の組み立て（charsMs）2,842〜3,867 → ready 3.28〜4.43 秒 → **ホームが出るまでさらに約 4.5 秒**（題の初めての描き＝§19.4 C、PF の受け持ち。GL の組み立て 1.41〜1.96 秒を含む）。最後の取りの終わりは 2.4〜3.1 秒で、網は道を決めていない。
+- _d1（§19.7）の網なしでの効き（殻あり、前＝?texd1=0 を 3 本、`stageload_1_locB1_<n>_shell.json`）：町の絵の読み込み 705〜756 → 532〜735ms（多くは約 0.18 秒減）。ホームまで・ready は揺れの中で差が見えない。_d1 が効くのは網のある初回（web 版）。
+- 読み：殻（網なし）でのホームまで約 8 秒のうち、TR の側（JS・町・人物の組み立て）は ready までの約 3.3 秒、残りの約 4.5 秒は題の初めての描き（PF）。TR の次の手は、主人公の組み立て（約 1.5 秒）と町の組み立て（約 1.3 秒）の中身を割ること。
+
+### 19.10 ホームの文書の中身（網なし、program の数と、町・主人公の組み立ての割り）
+
+- 道具：`node tools/tr_bootprof.js <印>`（relserve を手元で、sw なし、q=low、195×422）。main.js の節目（crumbMark）の時刻を取り、起動から ready までの CPU の見本（CDP Profiler）を段に分ける。ホームが出た後 60 コマの gl.useProgram を数え、renderer.info.programs と突き合わせる。各 program を link した時刻（ready の前／ready〜ホームが出るまで／ホームの後）も取る。3 本（`shots/tr/bootprof_p1〜p3.json`）。秒は headless の CPU で、前後の比べにだけ使う。
+- 保存は S1 クリア済み＝ホームの景は次のステージ（S6、影追いの石段）。
+
+**program（3 本とも同じ形）**
+- ホームが出た時に 47〜48 個。ready からホームが出るまでに link されるのは 37 個で、そのうち **36 個はホームの 60 コマで実際に使われる**。使われないのは 1 個（隠れた ShaderMaterial、21,22）だけ。
+- 使われない残り：ready の前の 3 個（場に物が無い＝一度だけの焼き・後処理の見込み）、ホームの後の 7〜8 個（kumi・kumi_line・native_mirror・隠れた ShaderMaterial＝PF の先の組み立て）。
+- 読み：ホームに要らない program を後へ回して C（ready→ホームの止まり）から外せるのは 37 個中 1 個だけ。C を縮めるには、ホームで要る program の数そのものを減らす（材質をまとめる・同じ形の program に寄せる）しかなく、PF の側。
+
+**町の組み立て（__slice → world、1.35〜1.66 秒）**：自分の時間の上位は s6paint.js（S6 の石畳の絵 makeStoneRoad 272ms・kenchi 56ms＝ホームの景が S6 だから要る物）、paint.js の texture 163ms、待ち（idle）315ms、world.js の quad 81ms、sky.js の makeNoise 67ms、paint2.js の blur 28ms。canvas で描く絵（ステージの絵）が大半。
+
+**主人公の組み立て（vrm → hero、1.19〜1.69 秒）**：three.core 266ms（GLTF・形の処理）、lod.js 259ms（輪郭の殻 lineHullMake・wDiff・pop）、native.js 180ms（作り替え・画素を読む pix）、wear.js 174ms と grime_px.js 161ms（合羽・服の汚しの塗り zone・suitPx）、three-vrm 87ms、GLTFLoader 80ms。
+
+- 削る所の候補（統括の決め待ち）：(1) 町：ステージの canvas の絵（s6paint・paint の texture・sky の noise）を焼いた画像にして起動で描かない（町の絵 KTX2 と同じ扱い）。(2) 主人公：輪郭の殻（lod.js）と汚しの塗り（grime_px）を、前もって焼いた物（cache.js の作り替えの置き場・HULL の焼き）から読む。どちらも作り替えで、効きは前後で測る。
+
+### 19.11 (1) 町の canvas の絵を焼いた物から読む（統括 2026-12-14 の決め。既定、?bakepaint=0 で前）
+
+- 範囲（統括と決めた）：S6 の石畳（s6paint.js makeStoneRoad、1024×2048）と S6 の地図（makeS6Atlas、1024²）、全ステージの空の noise（sky.js makeNoise、256²）。どれも固定の種（mulberry(60601)・(60602)・9182736）で、何度描いても同じ画素。**文字のある看板（paint2・paint の fillText）は焼かない**：端末の書体（iPhone はヒラギノ）で描くので、焼くと端末で描いていた絵と違う物になる。
+- 作り：`node tools/bake_paint.js`（tools/bake_paint.html を headless で開き、本体の同じ関数を呼んで画素を取り出す）→ `assets/paint/<名>.rgba.gz`（生の RGBA を gzip）と `meta.json`（大きさ・sha256・元の js の sha）。`--check` で元の js（s6paint.js・sky.js・paint.js）が焼いた時から変わっていないかを見る（変わっていたら焼き直す）。
+- 起動：js/bakedpaint.js が boot の最初の Promise.all で前もって読み（DecompressionStream で解く）、makeNoise・makeStoneRoad・makeS6Atlas は焼いた物があれば描かずに同じ設定の DataTexture を作る（S6 の地図は区画 CELL6 の登録だけ行う）。焼いた物が無い・大きさが合わない・DecompressionStream の無い端末・?bakepaint=0 では前のとおりその場で描く。L.loadInfo.paint に当たり・外れを残す。
+- 焼いた画素の出所：この機械（headless の Chromium）の canvas で描いた画素。iPhone の Safari がその場で描いていた画素とは、canvas の描き（縁のなめらかさ等）が元々わずかに違いうる（確かめていない）。焼いた後は、どの端末でも同じ画素になる。
+- **門 a（比べの画）**：perf_same（DET=1、q=low、600 コマ、前＝?bakepaint=0）：S1 20/20・S6 20/20 一致（sim・カメラ・行列・画素）。S4 は 1 回目 8/20、2 回目 20/20、前どうしの対照が 7/20＝S4 の違いは元からある回ごとの揺れ。寄りの画：`prototype/slice2/shots/tr/bakepaint_cmp.jpg`（60 コマ目、S1・S4 の空、S6 の石畳と上の方を 3 倍、左＝その場で描いた絵・右＝焼いた絵。4 つとも画面全体で 0 画素差）。乱数・種で変わる所：上の 3 つは固定の種で、もともと毎回同じ絵（焼いて固定されて困る所は無い）。
+- **門 b（増える資産）**：noise 0.24MB・s6road 3.50MB・s6atlas 1.65MB＝+5.39MB。sw の一覧（オフライン用）は 202 個 41.05MB → 206 個 46.44MB。low 用の段は無い（canvas の絵は画質で段を捨てない）。PNG にすると 4.25MB で 1.1MB 小さいが、ブラウザで画像として解くと不透明度の前乗算の扱いで値が変わりうるので、生の RGBA を選んだ。初回の web では、S6 のホームの前に取る物が 5.15MB（石畳と地図）増える（noise は全ステージ +0.24MB）。
+- **門 c（殻・網なしの前後、3 本ずつ）**：
+  - 殻あり・ホーム（景は S6）：町の組み立て 1,233〜1,326 → 768〜964ms、ready 3.02〜3.39 → 2.63〜3.16 秒、ホームまで 7.3・7.9・8.3 → 7.3・6.9・7.9 秒（`stageload_1_bp[BA]_<n>_shell.json`）。
+  - ステージの文書の町の組み立て（__slice→world、tr_bootprof、`bootprof_bp[BA]<ステージ>_<n>.json`）：S6 1,292〜1,571 → 757〜842ms（約 45% 減）、S1 764〜841 → 646〜684ms、S4 807〜1,069 → 666〜1,017ms（揺れの中）。
+- **門 d**：?bakepaint=0 で前（その場で描く）。
+
+#### 19.11 の続き：アプリの中だけで使う（統括の決め (c)、2026-12-14）
+
+- 景が S6 の時、焼いた絵はホームの前に読む（boot の最初で待つ）ので、web の初回ではホームの前に +5.15MB（石畳＋地図）が乗る。統括の決めで、**焼いた絵は iOS アプリ（Capacitor の isNativePlatform、boot.js と同じ判定）の中だけで使い、web は前のとおり canvas で描く**。sw の一覧にも入れない（tools/swlist.js・sw.js は元に戻した＝web のオフライン用の一覧は 41.05MB のまま）。形式は gzip の生のまま（画素が同じ）。アプリは +5.4MB（app/scripts/copy-web.mjs が assets/paint も写す）。
+- 検査用：?bakepaint=1 か localStorage の kz.bakepaint＝1 で web でも使う。?bakepaint=0（か kz.bakepaint＝0）で使わない。qa は `QA_BAKEPAINT=1`（qa_lib が kz.bakepaint＝1 を立て、開いた文書ごとに loadInfo.paint を集め、qa_regress の終わりに数を出す）。
+- 形式の比べ（統括の問い (b)、選ばなかった物）：webp 可逆（exact）3.13MB（書き戻すと同じ画素。ただしブラウザで画像として解くと不透明度の前乗算で色が変わりうる・Safari は未確認）、KTX2 UASTC 2.43MB・ETC1S 0.65MB（画素が変わる）。
+- 確かめ（main 5fbb7ec を取り込んだ後）：
+  - 殻なしの web（tr_stageload、ホームの景 S6 → S1、初回と 2 回目、NETDUMP）：取り 980 本のうち assets/paint は 0 本。
+  - qa_regress 殻なし 22/22 PASS。KZ_SHELL=1 QA_BAKEPAINT=1 で 22/22 PASS、開いた 75 文書の全部で焼いた絵を使った（noise・s6road・s6atlas、外れなし）。この検査の KZ_SHELL は web の殻（shell.html）で Capacitor ではないので、アプリの中と同じ道を旗で通した。
+  - app/scripts/copy-web.mjs：問題 0（387 個 56.7MB を www へ。sw.js の一覧 359 個と照合して揃っている、外へ読みに行く URL 無し）。
