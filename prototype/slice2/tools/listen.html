@@ -32,6 +32,9 @@
   <h1>音の聞き比べ：前（今の音）と後（作り直し）</h1>
   <p class="lead">同じ場面を、前（?mix=1、今の既定）と後（?mix=2）で録りました。「前→後」で続けて聞けます。iPhone の本体のスピーカーとイヤホンの両方で聞いて、残す・戻すを決めてください。後の音は、オーナーが「よい」と言うまで既定にしません。録りは自動で遊ばせた物なので、場面の細かい中身（いつ弾くか・倒すか）は前と後で少しずれます。</p>
   <div id="list"></div>
+  <h1 style="margin-top:28px">自前の主題の試作（道 C'）</h1>
+  <p class="lead">担当が楽譜を書き、CC0 の録音の楽器（VSCO 2 CE）で鳴らした 60 秒の 1 曲。E の陽音階（半音の無い和の 5 音）、128BPM、32 小節で、継ぎ目なくループします。5 つの層は同じ長さで重なり、風が強くなるほど下から足していく作り。耳では確かめていません。既定の音には入っていません。</p>
+  <div id="own"></div>
   <h1 style="margin-top:28px">主題（メインテーマ）の候補</h1>
   <p class="lead">私たちは作曲できないので、許諾の確かな既存の曲から選びました（頭から 45 秒、大きさを −18 LUFS に揃えた試聴）。ホーム・タイトル・終幕に使う想定です。調は機械で推定した目安で、耳では確かめていません。詳しくは docs/170 §7。</p>
   <div id="themes"></div>
@@ -91,6 +94,16 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const OWN = [
+  ['theme_c/theme_ladder', '風が強まる見本（12 秒ごとに 1 層ずつ足す）', '床 → 打ち物 → 笛 → 弦 → 主旋律の順に入る。遊びの中で風の強さに合わせて層を足す時の聞こえ方'],
+  ['theme_c/theme_mix', '5 層を全部重ねた 1 本', '一番厚い時（風が一番強い時）'],
+  ['theme_c/theme_L1', '層 1：床', 'チェロとヴィオラの持続（根音と 5 度）。E・A・F#m・B の 4 つの和音だけ'],
+  ['theme_c/theme_L2', '層 2：打ち物', '大太鼓の「ドン」と、ログドラムの「カラ」の刻み。4 小節ごとにティンパニの「ドコ」'],
+  ['theme_c/theme_L3', '層 3：笛', 'フルート（篠笛の代わり）。主旋律の休みに応える長い音と、句の終わりの短い駆け上がり'],
+  ['theme_c/theme_L4', '層 4：弦', 'ヴァイオリンのピチカートの 8 分の刻み（速さ）と、チェロのピチカートの拍の頭'],
+  ['theme_c/theme_L5', '層 5：主旋律', 'ハープ（はじく頭）とヴァイオリン（伸び）。1 小節目の動機「シ ド# シ ラ ファ#」を高さを変えて繰り返す。3 回目の句は 1 オクターブ上'],
+];
+for (const [f, n, w] of OWN) themeCard({ name: n, what: w, url: '../assets/audio/theme_c_sources.json' }, $('#own'), f);
 for (const t of THEMES) {
   const d = document.createElement('div'); d.className = 'scene';
   d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div><div class="bar"><i id="bar_t_${t.id}"></i></div><div class="now" id="now_t_${t.id}"></div>`;
