@@ -35,7 +35,7 @@ const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切�
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
 const R = window.RIDE, Q = R.query, flag = (k, d) => (Q.has(k) ? Q.get(k) !== '0' : d);
 // 実機の測り（docs/127 §8）：?perfhud で入れ、端末に覚える（ホームから入り直しても続く）。?perfhud=0 で消す。既定は読み込まない
-const PHUD = (() => { try { if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
+const PHUD = (() => { try { if (Q.has('clean')) return false; /* ?clean（RV、docs/182）：ストアの素材を撮る時。開発の印・計測の表示を全部消す */ if (Q.has('perfhud')) { const on = Q.get('perfhud') !== '0'; localStorage.setItem('kz.perfhud', on ? '1' : '0'); return on; } return localStorage.getItem('kz.perfhud') === '1'; } catch (e) { return Q.has('perfhud') && Q.get('perfhud') !== '0'; } })();
 const PERF1 = flag('perf', true);   // docs/127 P1：長いコマを潰す直し。?perf=0 で前
 
 // ── 画質の段（docs/75 §10）。?q=high|mid|low で固定、無ければ自動（高から始め、重い時だけ下げる。上げない＝docs/66 §2）──

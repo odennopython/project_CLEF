@@ -1,0 +1,15 @@
+{
+  "note": "ストアの素材の台本（RV、docs/182、MK の docs/171 §8）。from：{t: 秒} か {ev: 'k' の型, nth: 何回目, pre: 何秒前}。after：静止画はそこから何秒後。acts：[{at: 秒, do: 'devKill'}]（始めからの秒）",
+  "stills": [
+    { "name": "s01_parry_s1", "stage": 1, "seed": 7, "from": { "ev": "parry", "nth": 1 }, "after": 0.08 },
+    { "name": "s02_run_s6", "stage": 6, "seed": 7, "from": { "t": 7.0 } },
+    { "name": "s03_sun_s2", "stage": 2, "seed": 7, "from": { "t": 5.0 } }
+  ],
+  "clips": [
+    { "name": "p01_parry_s1", "stage": 1, "seed": 7, "from": { "ev": "parry", "nth": 1, "pre": 0.7 }, "dur": 4.0, "acts": [] },
+    { "name": "p02_run_s6", "stage": 6, "seed": 7, "from": { "t": 6.0 }, "dur": 1.0 }
+  ],
+  "videos": [
+    { "name": "preview_first5", "parts": ["p01_parry_s1", "p02_run_s6"] }
+  ]
+}
