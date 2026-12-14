@@ -243,7 +243,7 @@
          7: { patch: { 1: { kata: ['o_nidan'], kataAdd: true } } },   // 表の 42：定速会＋大太刀の大太刀に二段の止め
          8: { team: 'otori', foes: [{ b: 'nito', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', side: -1, look: 'nekoB', kata: ['i_cross', 'i_hasami', 'i_sanren'] }, { b: 'kodachi', ov: { tempo: 1.0, dmg: 1.5 }, arrive: 'front', look: 'nekoG', kata: ['k_kyo1', 'k_tobi', 'k_hop'] }] } },   // 試練：二刀と小太刀の混ぜ（囮）
     //   第 3 段（docs/140 §15）：S3 は渡り衆の河原＝組1 竹棹（初出）・組4 櫂（初出）・組9 竹棹＋櫂の受け渡し。詰め突き（27）は S4 組7 から組3 の槍へ
-    3: { boss: { kuh: { 2: { count: 3 } } },   /* 中盤の主：第二形の頭に光だけの短い句（変化なし。光を待つを先に教える。docs/161 §9、統括 2026-12-14） */
+    3: { boss: { kuh: { 1: { count: 2 }, 2: { count: 3 } } },   /* 中盤の主：第二形の頭に光だけの短い句（変化なし。光を待つを先に教える。docs/161 §9、統括 2026-12-14） */
          1: { patch: { 0: { arrive: 'flank', entry: 'iai', kata: ['i_surechigai', 'i_ni', 'i_ayumi'] } } },   // 表の 45〜47：居合の擦れ違いの抜き（並走から）・二の太刀・歩み抜き
          0: { foes: [{ b: 'sao', ov: { tempo: 1.1 }, arrive: 'front', side: -1, kata: ['w_sao', 'w_nagi'] }] },
          3: { foes: [{ b: 'kai', ov: { tempo: 1.08 }, arrive: 'front', side: 1, kata: ['w_kaia', 'w_kaiu'] }] },
@@ -252,13 +252,13 @@
          4: { foes: [{ b: 'yari', ov: { tempo: 1.05, dmg: 1.3 }, arrive: 'flank', kata: ['y_yoko', 'y_ren', 'y_harai'] }] },   // 転：並走の横突きから、連突き
          7: { foes: [{ b: 'naginata', ov: { tempo: 1.1, dmg: 1.35 }, arrive: 'rise', kata: ['n_mawashi', 'n_kiri'] }] },
          5: { foes: [{ b: 'kunai', ov: { tempo: 1.06 }, arrive: 'front', side: 1, look: 'tsubame', kata: ['n_san', 'n_tobi'] }] } },   // 第 2 段：渡り衆の燕の投げ刃（扇の三本＝一度の弾き、投げてから詰める。EA docs/139：燕＝投げ刃＋短刀。統括 2026-12-11）。猫足と燕の 2 人の組を 1 人に   // 承：薙刀が橋の下から上がる（大回し）
-    4: { 8: { patch: [{ ov: { henka: { ki: 1 } } }] }, boss: { ov: { henka: { p: 0.5, ki: 1 }, phases: 3 }, mod3: { type: 'siege', count: 6, release: 'gust', ku: 1, phase: 3 }, kuh: { 1: { count: 3 } } },   /* 第一形の頭にも短い句（変化あり＝知っている読みを崩す。docs/161 §9） */   /* 第三形＝受け切りの句（docs/161 §8）：斬れない 5〜6 手、中に変化（A）と光で読む溜め（B）。受け切ると大きく崩れる */   /* 偽りの予兆（docs/161 案 A）：組9 の 1 人目と主（第一形。闇の中では替わらない） */
+    4: { 8: { patch: [{ ov: { henka: { ki: 1 } } }] }, boss: { ov: { henka: { p: 0.5, ki: 1 }, phases: 3 }, mod3: { type: 'siege', count: 6, release: 'gust', ku: 1, phase: 3 } },   /* 第一形の頭の句は外した（S4 が S5 より難しくなり、下限すれすれ。docs/161 §11） */   /* 第三形＝受け切りの句（docs/161 §8）：斬れない 5〜6 手、中に変化（A）と光で読む溜め（B）。受け切ると大きく崩れる */   /* 偽りの予兆（docs/161 案 A）：組9 の 1 人目と主（第一形。闇の中では替わらない） */
          2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint', 't_renfeint'], kataAdd: true }] },   // 表の 62（句の中の偽）も：S6 組5 では novice・human とも負けが跳ねた（21%）＝偽を習った S4 で   // 偽の振りかぶり（杖）
          3: { foes: [{ b: 'kakeya', ov: { tempo: 1.06 }, arrive: 'front', side: 1, kata: ['k_uchi', 'k_yoko'] }] },   // 第 3 段：鳶の掛矢（初出）。薙刀の 2 周目（32）は S7 組9 へ   // 薙刀の 2 周目は逆回り
          0: { foes: [{ b: 'tobiguchi', ov: { tempo: 1.08 }, arrive: 'front', side: -1, kata: ['t_kake', 't_hiki'] }] },   // 第 3 段：鳶の鳶口（初出）。鎖鎌の引き・足払いは S5 組2 の影の鎖鎌へ
          1: { foes: [{ b: 'jitte', ov: { tempo: 1.08 }, arrive: 'pass', kata: ['j_kagi', 'j_karame', 'j_os'] }] },   // 第 2 段：十手の初出（鉤の返り・欲張りを罰する・押し込み）。EA では定速会の十手持ち＝S4（鳶）の客（S1 は教えのステージで novice を下げない。統括 2026-12-11）。見た目は kumi.js の十手持ち
          6: { team: 'handoff', foes: [{ b: 'tobiguchi', ov: { tempo: 1.0 }, arrive: 'pass', kata: ['t_kake', 't_ren'] }, { b: 'kakeya', ov: { tempo: 1.0 }, arrive: 'front', kata: ['k_uchi', 'k_ni'] }] } },   // 試練：鳶口と掛矢の受け渡し（鳶の組）
-    5: { boss: { ov: { henka: { p: 0.5, ki: 1 }, phases: 3 }, mod3: { type: 'siege', count: 6, release: 'gust', ku: 1, phase: 3 }, kuh: { 1: { count: 3 } } },   /* 終の最後：S4 と同じく第一形の頭と第三形に句（変化あり） */
+    5: { boss: { ov: { henka: { p: 0.5, ki: 1, to: { over: 'kesa', thrust: 'gyaku', kesa: 'pierce', pierce: 'gyaku' } }, phases: 3 }, mod3: { type: 'siege', count: 6, release: 'gust', ku: 1, phase: 3 }, kuh: { 1: { count: 3 }, 2: { count: 3 } } },   /* 終の最後：S4 と同じく第一形の頭と第三形に句（変化あり） */
          0: { patch: { 0: { kata: ['m_hkesa', 'm_mawari'], kataAdd: true } } },   // 表の 9・10：影の刀の半拍の袈裟と回り込みの薙ぎ
          6: { patch: { 0: { kata: ['m_hfeint'], kataAdd: true } } },   // 表の 12：影の刀の偽の八相 → 逆袈裟（1 人にして型だけにすると novice の負けが 54%＝戻した。2 人の交代と起の 2 手で偽はまれにしか出ない）
          8: { patch: { 1: { kata: ['a_kyoku', 'a_ni'] } } },   // 表の 50：高所の弓の曲射   // 表の 9・10：影の刀の半拍の袈裟と回り込みの薙ぎ

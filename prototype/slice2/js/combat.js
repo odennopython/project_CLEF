@@ -615,7 +615,7 @@ function makeSim(o) {
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
     if (hk) { const kk = Math.max(0.05, (hk.L - a.S) / ((mv.O + mv.W) || 1)); a.O = mv.O * kk; a.W = mv.W * kk; a.held = false; a.ohold = 0; a.T0 = a.t0 + a.O + a.W + a.S; a.henka = hk.from; }   /* 変化：替わった後の予兆の長さ L（下限 0.35 秒を守る）。速さは構えの速さで見える（O・W を同じ倍で縮める） */
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
-    { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark')) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
+    { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark' || S.M.nohk)) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
       if (to && r() < (Q && Q.get && Q.get('hkp') ? +Q.get('hkp') : hv.p != null ? hv.p : HK.p)) {   /* ?hkp＝変化の割合を上書き（撮る・測る用） */
         const ld = S.M && S.M.ku ? lerp(S.M.lead + 0.05, S.M.lead + 0.25, r()) : lerp(HK.lead[0], HK.lead[1], r()),   /* 句の中は刃の光（打ちの lead 秒前）より前に替わる＝光は嘘をつかない */ L = Math.max(HK.min, lerp(HK.L[0], HK.L[1], r())); a.hk = { t: Math.max(a.t0 + HK.vis, a.T - ld), to, L, from: name }; } }   /* 変化の予定：X の打ちの lead 秒前に Y へ替わる。X の頭から vis 秒は X に見せる */
     if (mv.mk) { const from = mv.mk.open ? mv.mk.side : -mv.mk.side, cy = S.camYaw || 0, Dx = from * Math.cos(cy), Dz = -from * Math.sin(cy), ay = En.yaw; a.lean = Math.sign(Math.cos(ay) * Dx - Math.sin(ay) * Dz || 1) * 35 * DEG; a.aim = En.yaw + a.lean;   // 招き返し（docs/140 §20）：弧を来る側（画面の左右）へ 35° 寄せる＝見た目の手掛かり
@@ -955,7 +955,7 @@ function makeSim(o) {
     if (mx0 && !S.brefE) { S.brefE = S.E; S.bref = mx0.reform === false ? 0 : (mx0.g || MIXG); S.brun = SKOFF('bossrun') ? 0 : (mx0.run || 0); if (!mx) S.E = Object.assign({}, S.E, { ward: (S.E.ward || 1) * (mx0.ward || 1), dmg: S.E.dmg * (mx0.dmg || 1) }); }
     if (mx) { if (!S.mix) S.mix = { i: 0, n: 0, len: mx.len, E0: S.brefE || S.E, kind: '' }; const main = mx.main === 'mod1' && fm.mod ? Object.assign({}, fm.mod, { phase: 0 }) : (c && (!c.phase || c.phase === 2) ? c : null); c = S.mix.i % 2 === 0 ? main : mx.alt; S.E = S.mix.E0; S.mix.kind = c ? c.type : ''; }
     if (mx) S.E = Object.assign({}, S.E, c && c.ov ? c.ov : {}, { ward: ((c && c.ov && c.ov.ward) || S.mix.E0.ward || 1) * (mx.ward || 1), dmg: ((c && c.ov && c.ov.dmg) || S.mix.E0.dmg) * (mx.dmg || 1) });   // dmg＝第二形の被害の倍（MIX の dmg、測りは ?mixd=。docs/121 C-15）   // 型の上書き（ov）の後に、第二形の崩れにくさを掛ける
-    if (KUH && fm && fm.kuh && fm.kuh[S.phase] && !(S.kuhDone && S.kuhDone[S.ei + ':' + S.phase])) { (S.kuhDone = S.kuhDone || {})[S.ei + ':' + S.phase] = true; c = Object.assign({ type: 'siege', release: 'gust', ku: 1, kuh: 1 }, fm.kuh[S.phase]); }   /* 形の頭の短い句（docs/161 §9）：主の各形の頭で、斬れない句を count 手。受け切ると、その形の本来の型へ */
+    if (KUH && fm && fm.kuh && fm.kuh[S.phase] && !(S.kuhDone && S.kuhDone[S.ei + ':' + S.phase])) { (S.kuhDone = S.kuhDone || {})[S.ei + ':' + S.phase] = true; c = Object.assign({ type: 'siege', release: 'gust', ku: 1, kuh: 1, rel: 0.4 }, fm.kuh[S.phase]); }   /* 形の頭の短い句（docs/161 §9）：主の各形の頭で、斬れない句を count 手。受け切ると、その形の本来の型へ */
     if (!c || (c.phase && c.phase !== S.phase)) return;   // 居合の得物は遊びの型 iai を持つ（docs/78 §62：型を得物へ広げた。stages.js の mod があればそれ）
     if (c.ov && !mx) S.E = Object.assign({}, S.E, c.ov);   // 型が相手の技の表を替える（ボスの第二形。docs/92 §3）
     const M = S.M = Object.assign({ n: 0, t0: S.gt }, c);
@@ -982,7 +982,7 @@ function makeSim(o) {
   function release() {   // 守りの区間を受け切った：追い抜き（後ろから）／突風（前から）で相手が大きく崩れ、差が長く開く
     const M = S.M; M.guard = false; M.relAt = 0; S.queue = []; S.action = null;
     try { if (R.terrain && typeof R.terrain.onRelease === 'function') R.terrain.onRelease({ kind: M.release || 'gust', set: (FT[S.ei] || {}).set, ridge: !!M.ridge }); } catch (e) { /* 地形の無い所 */ }   // 解きの合図（docs/140 §14、ST7 の峠越え）：守りの区間を解いた突風で、地形が主人公を段の上（棟）へ上げる
-    En.B = clamp(En.B + MOD.relB * S.E.brk * (S.E.mobK || 1), 0, 96);
+    En.B = clamp(En.B + MOD.relB * S.E.brk * (S.E.mobK || 1) * (M.rel != null ? M.rel : 1), 0, 96);   /* rel：形の頭の短い句は試しの区間＝解放の崩しを減らす（docs/161 §9） */
     if (M.from === 'back') { const sd = P.x > 0 ? -1 : 1; tween(En, P.x + sd * 0.7, P.z + 4.4, 0.55, smooth, true); }
     else { const fq = dirPE(); tween(En, En.x + fq.x * 1.4, En.z + fq.z * 1.4, 0.4, easeOut); }
     setMode('staggered', MOD.relGap); S.pendingGap = MOD.relGap; S.counterUntil = S.gt + MOD.relGap; S.counterKind = 'parry'; S.openHits = 0;
