@@ -1,0 +1,186 @@
+{
+ "name": "h5_0",
+ "rows": [
+  {
+   "gt": 2.567,
+   "rt": 2.567,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    107,
+    96847
+   ]
+  },
+  {
+   "gt": 2.57,
+   "rt": 2.65,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    105,
+    96807
+   ]
+  },
+  {
+   "gt": 2.577,
+   "rt": 2.767,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    105,
+    96771
+   ]
+  },
+  {
+   "gt": 2.6,
+   "rt": 2.883,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    105,
+    96747
+   ]
+  },
+  {
+   "gt": 2.627,
+   "rt": 3,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    105,
+    96731
+   ]
+  },
+  {
+   "gt": 2.655,
+   "rt": 3.117,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    106,
+    96785
+   ]
+  },
+  {
+   "gt": 2.699,
+   "rt": 3.233,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    106,
+    96769
+   ]
+  },
+  {
+   "gt": 2.78,
+   "rt": 3.35,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    107,
+    96853
+   ]
+  },
+  {
+   "gt": 2.89,
+   "rt": 3.467,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    107,
+    96976
+   ]
+  },
+  {
+   "gt": 3.006,
+   "rt": 3.583,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    107,
+    96984
+   ]
+  },
+  {
+   "gt": 3.122,
+   "rt": 3.7,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    106,
+    94949
+   ]
+  },
+  {
+   "gt": 3.207,
+   "rt": 3.817,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_cut_a",
+   "info": [
+    109,
+    95378
+   ]
+  }
+ ],
+ "errs": []
+}
