@@ -73,6 +73,27 @@
 - 生成 AI 臭さ（docs/141 A-2 の英語の兆候）：delve・tapestry の類の語彙、em dash の多用、三つ組、「not just X but Y」を使わない。辞書に em dash は 0。
 - 数と単位の間：Lv 12・Tamahagane 1,240・¥120。分数は「7 / 11」。
 
+### 3.1 英語の「生成 AI の臭さ」を消す決まり（オーナー 2026-12-14「言葉や表現は生成 AI 特有の臭さを十分に消して」。docs/171 §7.0 の英語版）
+
+ゲームの中の英語（`js/lang_en.js`）と店の英語の全部に掛ける。
+
+**使わない物**
+
+| 種類 | 例（使わない） | 代わり |
+|---|---|---|
+| 生成 AI に多い語彙 | delve, tapestry, testament, realm, vibrant, meticulous, robust, boast, nestled, captivating, breathtaking, stunning | 物を名指しで言う（"red clay sheath"） |
+| 宣伝の決まり文句 | embark on, immerse yourself, unleash, epic, journey, adventure awaits, dive into, master the art of, elevate, seamless(ly), ultimate, discover | 何ができるかを動詞で言う（"Flick down to parry"） |
+| 型 | "Whether you're … or …"、"It's not just X, it's Y"、"More than just …"、"From X to Y" | 一つの事実を一文で |
+| 三つ並べ・対句 | "Fast, sharp, beautiful" | 要る数だけ並べる |
+| 記号 | em dash（—）の多用、! 、文の中の … の多用、絵文字 | 句点で切る。…は読み込み中の表示だけ（Apple の UI の慣例） |
+| 呼びかけ・煽り | "Get ready to…", "Prepare to…", "Can you…?" | 書かない |
+| 言葉遊び・決め台詞 | "…and you lose your edge." | 規則をそのまま言う（"If you stop moving, you can't cut."） |
+| 直訳の調子 | "You can do …", "Please enjoy …" | 命令形か平叙文で短く |
+
+**点検の手順**：①上の語を grep で数える（下の結果）。②声に出して読み、遊び方の説明として普通に聞こえるかを見る。③刀の由来の文は、物の名と色と形の事実だけにする（「伝説の」などの形容を足さない）。
+
+**点検の結果（2026-12-14、辞書 774 項）**：上の語と型 0 件、! 0 件。em dash 2 件（画面の記号「—」とクレジットの区切り。訳した文ではない）。… 5 件（全部「読み込んでいます」の類の進行中の表示）。
+
 ## 4. 和の言葉の方針（統括が 2026-12-14 に決めた。§0.1）
 
 原則：**遊び方の理解に要る語は英訳**、**固有の名はローマ字**、**日本語のまま残すのはロゴと街の看板だけ**。ローマ字は長音の記号を付けない（Kagero・Kagutsuchi。書体の字の抜き出しにも ō は無い）。
