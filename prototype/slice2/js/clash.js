@@ -98,9 +98,9 @@ export function makeClash(o) {
   const pushK = (t) => t < 0.07 ? Math.sin(Math.PI / 2 * t / 0.07) : t < 0.2 ? 0.5 * (1 + Math.cos(Math.PI * (t - 0.07) / 0.13)) : 0;
   CL.pre = () => { while (CL.undo.length) CL.undo.pop()(); };
   // CM（統括 2026-12-14 の (c)、docs/155 §22）：回転の技が当たった止め（止めのコマ＋模擬の 0.04 倍）で、主人公の胸がカメラを向いたまま止まった（S1 種 11 の 47.4〜47.6 秒、bd 177、実時間 0.3 秒）。
-  //   止めの間だけ、主人公の根を縦の軸で回し、胸がカメラから 105°（横向き）になる所まで進める（実時間で 1 秒に 900° まで）。止めが明けたら、実時間 0.12 秒で戻す。
+  //   止めの間だけ、主人公の根を縦の軸で回し、胸がカメラから 105°（横向き）になる所まで進める（実時間で 1 秒に 1500° まで＝75° を 3 コマ。?frzv=）。止めが明けたら、実時間 0.12 秒で戻す。
   //   描く姿だけ（他のずれと同じく、次のコマの頭で pre が戻す）。模擬・当たり・カメラは変えない。?off=frzside で前
-  const FRZS = !(R.query && R.query.get('off') && /frzside/.test(R.query.get('off'))), FZ = { r: 0, pa: null, q: new THREE.Quaternion(), a: V(), b: V(), Y: new THREE.Vector3(0, 1, 0) };
+  const FRZS = !(R.query && R.query.get('off') && /frzside/.test(R.query.get('off'))), FZV = R.query && R.query.has('frzv') ? +R.query.get('frzv') : 1500, FZ = { r: 0, pa: null, q: new THREE.Quaternion(), a: V(), b: V(), Y: new THREE.Vector3(0, 1, 0) };
   const frzSide = (rdt) => { const S = R.combat && R.combat.sim && R.combat.sim(), pa = S && S.pa, spin = !!(pa && pa.def && pa.def.spin), frz = CL.isStop || !!(S && S.scale < 0.1), HB = hero.vrm && hero.vrm.humanoid;
     if (pa !== FZ.pa) { FZ.pa = pa; FZ.sg = 0; FZ.vs = 0; FZ.py = null; if (!spin) FZ.r = 0; }
     let aa = null; if (spin && HB) { const ls = HB.getRawBoneNode('leftShoulder') || HB.getRawBoneNode('leftUpperArm'), rs = HB.getRawBoneNode('rightShoulder') || HB.getRawBoneNode('rightUpperArm');
@@ -110,7 +110,7 @@ export function makeClash(o) {
     const lim = 75 * Math.PI / 180;
     if (spin && aa != null && (frz || FZ.r)) { if (!FZ.sg) FZ.sg = -FZ.vs || (Math.abs(aa) > 1e-3 ? Math.sign(aa) : (pa.alt ? 1 : -1));   /* 回す向きは振り抜けの向き＝当たりまでの胸の回りの逆（当たりの後、技の形は振り抜けて逆へ戻る：S1 種 11 は当たりまで +、後は −）。同じ向きへ回すと、抜く時に胸が正面を横切った。技ごとに初めに決めて保つ */
       const a2 = FZ.sg * aa, want = a2 < lim ? FZ.sg * (lim - a2) : 0;
-      if (frz) { const st = 900 * Math.PI / 180 * Math.max(rdt, 1 / 240); FZ.r += Math.max(-st, Math.min(st, want - FZ.r)); }
+      if (frz) { const st = FZV * Math.PI / 180 * Math.max(rdt, 1 / 240); FZ.r += Math.max(-st, Math.min(st, want - FZ.r)); }
       else { FZ.r *= Math.max(0, 1 - rdt / 0.12); if (Math.abs(FZ.r) < 1e-3) FZ.r = 0; } }   // 止めが明けたら実時間 0.12 秒で抜く（振り抜けの素の姿は胸をカメラから外していく。ゲームの時で抜くとスローの間 0.5 秒残り、振り抜けと重なって胸がまた正面を向いた）
     else if (FZ.r) { FZ.r *= Math.max(0, 1 - rdt / 0.12); if (Math.abs(FZ.r) < 1e-3) FZ.r = 0; }
     if (FZ.r) { FZ.q.setFromAxisAngle(FZ.Y, FZ.r); hero.root.quaternion.premultiply(FZ.q); const qi = FZ.q.clone().invert(); CL.undo.push(() => hero.root.quaternion.premultiply(qi)); hero.root.updateMatrixWorld(true); CL.stat.frzSide = (CL.stat.frzSide || 0) + 1; } };
