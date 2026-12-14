@@ -611,10 +611,11 @@ export function makeCam(camera, ride, o = {}) {
     //   回転の技の途中で時が 0.5 より遅く、胸がカメラ側（体とカメラの向きの角 120° 超）なら、描く画だけを主人公の周りに 180° 回す（背と、その先の相手が映る。C.withView）。技が終わるか時が 0.8 に戻ったら戻す。
     //   カメラの物そのもの（待ち手の置き場・錐台・なじみが読む）は回さない＝戦いの流れを変えない（カメラを回すと待ち手の置き場が変わり、後の戦いが別の流れになった：S1 種 11 の 48.1 秒から）。?off=spinflip で前
     if (SPINFLIP && S && !C.cine && C._h && C._h.vrm && C._h.vrm.humanoid) { const spin = !!(S.pa && S.pa.def && S.pa.def.spin), sc = R.time && R.time.scale != null ? +R.time.scale : 1;
-      if (!C.spinF) { if (spin && sc < 0.5 && hasPrev && !C.gl) { const HB = C._h.vrm.humanoid, ls = HB.getRawBoneNode('leftShoulder') || HB.getRawBoneNode('leftUpperArm'), rs = HB.getRawBoneNode('rightShoulder') || HB.getRawBoneNode('rightUpperArm');
-          if (ls && rs) { const a = ls.getWorldPosition(new THREE.Vector3()), r = rs.getWorldPosition(new THREE.Vector3()), fx = r.z - a.z, fz = -(r.x - a.x),   /* 上 × (右肩 − 左肩)＝胸の向き（qa の F1 と同じ） */ cf = camera.getWorldDirection(new THREE.Vector3()), fl = Math.hypot(fx, fz), cl = Math.hypot(cf.x, cf.z);
-            if (fl > 1e-4 && cl > 1e-4 && Math.acos(clamp((fx * cf.x + fz * cf.z) / fl / cl, -1, 1)) / DEG > 120) { C.spinF = { pa: S.pa }; C.stat.cuts++; C.stat.spinFlip = (C.stat.spinFlip || 0) + 1; } } } }
-      else if (!spin || S.pa !== C.spinF.pa || sc > 0.8 || C.gl) { C.spinF = null;   /* 回り込み（C.gl）が始まったら先に切り戻す（反した置き場からなじみが始まり、S7 の 75.55 秒で 14m 跳んだ） */ C.flipCut = true; C.stat.cuts++; }
+      const bodyCam = () => { const HB = C._h.vrm.humanoid, ls = HB.getRawBoneNode('leftShoulder') || HB.getRawBoneNode('leftUpperArm'), rs = HB.getRawBoneNode('rightShoulder') || HB.getRawBoneNode('rightUpperArm'); if (!ls || !rs) return 0;
+        const a = ls.getWorldPosition(new THREE.Vector3()), r = rs.getWorldPosition(new THREE.Vector3()), fx = r.z - a.z, fz = -(r.x - a.x), cf = camera.getWorldDirection(new THREE.Vector3()), fl = Math.hypot(fx, fz), cl = Math.hypot(cf.x, cf.z);   /* 上 × (右肩 − 左肩)＝胸の向き（qa の F1 と同じ）。カメラは反す前のもの */
+        return fl > 1e-4 && cl > 1e-4 ? Math.acos(clamp((fx * cf.x + fz * cf.z) / fl / cl, -1, 1)) / DEG : 0; };
+      if (!C.spinF) { if (spin && sc < 0.5 && hasPrev && !C.gl && bodyCam() > 120) { C.spinF = { pa: S.pa }; C.stat.cuts++; C.stat.spinFlip = (C.stat.spinFlip || 0) + 1; } }
+      else if (!spin || S.pa !== C.spinF.pa || sc > 0.8 || C.gl || bodyCam() < 110) { C.spinF = null;   /* 胸が反す前のカメラから 110° より内へ戻ったら戻す（反したままでは、回り続けた体の先で相手が画の外・壁だけになった：S1 種 11 の 47.7〜48.0 秒）。回り込み（C.gl）が始まったら先に戻す */ C.stat.cuts++; }
       }
     { const bad = (v) => !isFinite(v) || Math.abs(v) > 1e5, far = !(C.cine && C.cine.free) && Math.hypot(OPx - P.x, OPz - P.z) > 300 || Math.abs(OPy) > 300 || Math.hypot(OLx - P.x, OLz - P.z) > 400;
       if ([OPx, OPy, OPz, OLx, OLy, OLz, OF].some(bad) || far) { const sy = isFinite(S.camYaw) ? S.camYaw : 0, fx = Math.sin(sy), fz = Math.cos(sy), px = isFinite(P.x) ? P.x : 0, pz = isFinite(P.z) ? P.z : 0;
