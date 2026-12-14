@@ -15,8 +15,8 @@ const COMBAT = /^(stalk|approach|attack|staggered|retreat|broken|open)$/, PLAYM 
 const med = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
 const pct = (a, f) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * f))].toFixed(3) : null; };
 // ホームから修練の一覧を開き、技 id の「試す」で修練の場へ入る（人の指で）
-async function enterDojo(b, tech) {
-  const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 1500);
+async function enterDojo(b, tech, init2 = '') {
+  const r = await Q.openQA(b, 'q=low&seed=7', { init: Q.seed(ALL, Q.META()) + '\n' + init2 }); const p = r.p; await Q.wait(p, 1500);
   await Q.tapSel(r, '.kz-home .ent', ['技', '修練']); await Q.wait(p, 1200);
   await p.evaluate((id) => { const t = document.querySelector('.kz-dojo .tile.t-' + id); if (t) t.scrollIntoView({ block: 'center' }); }, tech); await Q.tapSel(r, '.kz-dojo .tile.t-' + tech, null); await Q.wait(p, 500);
   const l0 = await Q.loads(r); await Q.tapSel(r, '.kz-dojo .go', null); await Q.wait(p, 2500); await Q.waitReady(p); await Q.wait(p, 1500);
@@ -62,11 +62,15 @@ const CHECKS = {
     //   (2) 倒れに入った所から 0.3〜4.8 秒の 45 コマ（0.1 秒ごと）を、毎回決まって見る。倒れ（falling、2.9 秒）も数える（docs/149 §15.1：オーナーの見た顔は倒れの間の決めの画）。
     //       体ごと回る技の途中のコマは除き、除いた数も出す。(3) 3 回倒せない・135 コマを見切れない・測れたコマが 6 割に届かない時は FAIL ではなく「測れていない」（pass: null）
     const SLOTS = 45, SKIP = 3, WINS = 3, FACE = () => { const L = window.__slice, T = L.THREE, S = L.R.combat.sim(); if (!S) return null; const hd = L.hero.vrm.humanoid.getNormalizedBoneNode('head'), f = new T.Vector3(0, 0, -1).applyQuaternion(hd.getWorldQuaternion(new T.Quaternion())); f.y = 0; f.normalize(); const tc = L.camera.getWorldPosition(new T.Vector3()).sub(hd.getWorldPosition(new T.Vector3())); tc.y = 0; tc.normalize(); return { mode: S.mode, pa: S.pa ? S.pa.kind : '', face: Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(tc)))) * 57.3) }; };
-    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { p } = await enterDojo(b, tech); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
-      const step6 = (draw) => p.evaluate(([draw, F]) => { const L = window.__slice, D = window.RIDE.dojo; for (let k = 0; k < 6; k++) { L.tick(1 / 60, draw && k === 5); if (D && D.step) D.step(); } return (0, eval)('(' + F + ')')(); }, [draw, FACE.toString()]);
-      const bad = [], c = { measured: 0, skipped: 0, falling: 0, after: 0, min: 999 }; let wins = 0, slot = -1, armed = true;
+    //   (4) 修練の場の毎コマの処理（dojo.js の tryTick：手助けのゆっくり・止め等）は rAF で回り、実時間しだいで回る数が変わっていた（崩しの流れが回ごとに揺れた元、§30）。
+    //       rAF に渡る tryTick を預かり、道具が 1 コマごとに 1 度だけ呼ぶ（O1_RAF=1 で前の回し方）
+    const HOLD = process.env.O1_RAF === '1' ? '' : "(() => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => { if (cb && cb.name === 'tryTick') { window.__djTick = cb; return 0; } return raf(cb); }; })();";
+    for (const [tech, how] of [['kuzushi', 'try'], ['issen', 'watch']]) { const { p } = await enterDojo(b, tech, HOLD); if (how === 'try') await p.evaluate(() => window.RIDE.combat.bot(true, 'human')); else await p.evaluate(() => window.RIDE.dojo.setMode('watch'));
+      const step6 = (draw) => p.evaluate(([draw, F]) => { const L = window.__slice, D = window.RIDE.dojo; for (let k = 0; k < 6; k++) { L.tick(1 / 60, draw && k === 5); if (D && D.step) D.step(); const t = window.__djTick; if (t) { window.__djTick = null; t(); } } return (0, eval)('(' + F + ')')(); }, [draw, FACE.toString()]);
+      const bad = [], c = { measured: 0, skipped: 0, falling: 0, after: 0, min: 999, trace: 0 }; let wins = 0, slot = -1, armed = true;
       for (let i = 0; i < 2400 && (wins < WINS || slot >= 0); i++) { const x = await step6(i % 4 === 0); if (process.env.O1DBG && i % 50 === 0) console.log('O1', tech, i, wins, slot, x && x.mode); if (!x) continue;
         if (slot < 0) { if (!armed && COMBAT.test(x.mode)) armed = true; if (armed && x.mode === 'falling') { wins++; slot = 0; armed = false; } else continue; }
+        c.trace = (c.trace * 31 + x.face + x.mode.length * 1000) >>> 0;   // 流れの印（同じ流れなら同じ数）
         if (slot >= SKIP) { if (/^(counter|slash3|mawari|kaze|dash)$/.test(x.pa)) c.skipped++; else { c.measured++; c[x.mode === 'falling' ? 'falling' : 'after']++; c.min = Math.min(c.min, x.face); if (x.face < 60) { bad.push(x.face + ':' + x.mode + ':' + (slot / 10).toFixed(1) + 's'); if (bad.length === 1) await Q.shot(p, path.dirname(OUT), 'regress_O1_' + tech + (SHELL ? '_s' : '_p')); } } }
         if (++slot >= SKIP + SLOTS) slot = -1; }
       const want = WINS * SLOTS, ok = wins >= WINS && c.measured + c.skipped === want && c.measured >= 0.6 * want;   // 窓は毎回 135 コマ見切る。技の途中で除くコマ（bot の回り斬り等、1 割〜2 割）があるので、測れた数の線は 6 割 if (!ok) short.push(tech);
