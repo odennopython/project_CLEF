@@ -9,11 +9,13 @@ const { open } = require('./harness');
   const r = await p.evaluate(async (SEC) => {
     const L = window.__slice, R = L.R, gl = L.renderer.getContext(), rp = [];
     for (let i = 0; i < SEC * 60; i++) { L.tick(1 / 60, true); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0)); }
+    { const t0 = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); window.__syncMs = performance.now() - t0; }   // 溜まった描きを先に待つ（待たないと最初の 1 枚に、それまでの描き全部の待ちが入る）
+    await new Promise((r) => setTimeout(r, 200));
     const o = gl.readPixels; gl.readPixels = function () { const t0 = performance.now(); const x = o.apply(this, arguments); rp.push(performance.now() - t0); return x; };
     const pd = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
     const before = R.end.rew(); const t0 = performance.now(); R.end.showLose(); const ms = performance.now() - t0; gl.readPixels = o;
     const sorted = rp.slice().sort((a, b) => a - b);
-    return { gpu: before.gpu, held: before.t.length, shots: before.shots, showLoseMs: +ms.toFixed(1), reads: rp.length, readSum: +rp.reduce((a, b) => a + b, 0).toFixed(1), readMed: +(sorted[sorted.length >> 1] || 0).toFixed(2), readMax: +(sorted[sorted.length - 1] || 0).toFixed(2), first: +(rp[0] || 0).toFixed(2), fbSame: gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) === pd };
+    return { gpu: before.gpu, held: before.t.length, shots: before.shots, showLoseMs: +ms.toFixed(1), reads: rp.length, readSum: +rp.reduce((a, b) => a + b, 0).toFixed(1), readMed: +(sorted[sorted.length >> 1] || 0).toFixed(2), readMax: +(sorted[sorted.length - 1] || 0).toFixed(2), first: +(rp[0] || 0).toFixed(2), syncMs: +window.__syncMs.toFixed(1), fbSame: gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING) === pd };
   }, SEC);
   console.log(JSON.stringify(Object.assign(r, { errs: errs.slice(0, 5) })));
   await b.close();
