@@ -41,7 +41,7 @@ const INIT = `(() => {
   if (window.WebGL2RenderingContext) { const P = WebGL2RenderingContext.prototype; wrap(P, 'linkProgram', 'link'); wrap(P, 'getProgramParameter', 'gpp'); wrap(P, 'compileShader', 'comp'); for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'texImage3D', 'texSubImage3D', 'texStorage3D']) wrap(P, k, 'tex'); for (const k of ['compressedTexImage2D', 'compressedTexSubImage2D']) wrap(P, k, 'ctex'); }
   if (window.BaseAudioContext) { const f = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { const t = performance.now(); T.audioN++; const p = f.apply(this, a); Promise.resolve(p).then(() => { T.audio += performance.now() - t; T.audioDone++; }, () => {}); return p; }; }
   let sl; Object.defineProperty(window, '__slice', { configurable: true, get: () => sl, set: (v) => { sl = v; if (T.sliceAt == null) T.sliceAt = ep(); let rd = v.ready; try { Object.defineProperty(v, 'ready', { configurable: true, get: () => rd, set: (x) => { rd = x; if (x && T.readyAt == null) T.readyAt = ep(); } }); } catch (e) {} } });
-  addEventListener('pointerdown', () => { if (sessionStorage.getItem('tr.want') !== 'play' || sessionStorage.getItem('tr.press')) return; sessionStorage.setItem('tr.press', String(ep())); requestAnimationFrame(() => requestAnimationFrame(() => { if (!sessionStorage.getItem('tr.react')) sessionStorage.setItem('tr.react', String(ep())); })); }, true);
+  addEventListener('pointerdown', () => { if (sessionStorage.getItem('tr.want') === 'play' && sessionStorage.getItem('tr.card') && !sessionStorage.getItem('tr.cpress')) { sessionStorage.setItem('tr.cpress', String(ep())); return; } if (sessionStorage.getItem('tr.want') !== 'play' || sessionStorage.getItem('tr.press')) return; sessionStorage.setItem('tr.press', String(ep())); requestAnimationFrame(() => requestAnimationFrame(() => { if (!sessionStorage.getItem('tr.react')) sessionStorage.setItem('tr.react', String(ep())); })); }, true);
   const vis = () => { if (window.parent === window) return true; const f = window.frameElement; return !!(f && !f.classList.contains('wait') && f.style.visibility !== 'hidden'); };
   const play = () => { const R = window.RIDE; return vis() && R && R.state && /^(ride|intro|duel)$/.test(R.state.phase) && !(R.home && R.home.kind && R.home.kind()) && !document.querySelector('.kz-lose, .kz-card, .kz-home') && !(document.querySelector('#splash') && !document.querySelector('#splash.done')); };
   // play から 10 秒：rAF ごとの間と、その間に増えた GL の仕事（ms）と音の解きの数
@@ -51,6 +51,7 @@ const INIT = `(() => {
   const fr = (t) => { if (F.on) { const s = snap(); if (lastT) F.rows.push([+(t - F.t0).toFixed(1), +(t - lastT).toFixed(1), +(s[0] - prev[0]).toFixed(1), +(s[1] - prev[1]).toFixed(1), s[2] - prev[2], s[3] - prev[3], (window.RIDE && window.RIDE.state && window.RIDE.state.phase) || '', (() => { try { const S = window.RIDE.combat.sim(); return S ? S.mode : ''; } catch (e) { return ''; } })()]); prev = s; lastT = t; if (t - F.t0 > 10000) { F.on = false; F.done = true; } } requestAnimationFrame(fr); };
   requestAnimationFrame(fr);
   setInterval(() => { if (sessionStorage.getItem('tr.want') !== 'play' || !sessionStorage.getItem('tr.press')) return; let ok = false; try { ok = play(); } catch (e) { ok = false; }
+    try { const R = window.RIDE; if (!sessionStorage.getItem('tr.card') && vis() && R && R.home && R.home.kind && R.home.kind() === 'card' && document.querySelector('.kz-card.in .go')) sessionStorage.setItem('tr.card', String(ep())); } catch (e) {}   // 章の札（はじめる）が出た＝読み込みの待ちの終わり
     if (ok && !sessionStorage.getItem('tr.play')) sessionStorage.setItem('tr.play', String(ep()));
     if (ok && !F.on && !F.done && window.RIDE) { F.on = true; F.t0 = performance.now(); prev = snap(); lastT = 0; } }, 20);
 })();`;
@@ -71,20 +72,21 @@ async function oneRun(ctx, run) {
   await click('.kz-home .ent', 'ステージ'); await waitFor(() => !!document.querySelector('.kz-map.in, .kz-sel.in'), 30000); await sleep(1200);
   say(run, 'select open'); const picked = await click(`.kz-map .bd[data-k="${ST}"]`); await sleep(1200);
   const beforeMB = +(NET.bytes / 1048576).toFixed(1);
-  await page.evaluate(() => { for (const k of ['tr.press', 'tr.react', 'tr.play']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', 'play'); }).catch(() => {});
-  for (const f of page.frames()) await f.evaluate(() => { for (const k of ['tr.press', 'tr.react', 'tr.play']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', 'play'); }).catch(() => {});
+  await page.evaluate(() => { for (const k of ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', 'play'); }).catch(() => {});
+  for (const f of page.frames()) await f.evaluate(() => { for (const k of ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress']) sessionStorage.removeItem(k); sessionStorage.setItem('tr.want', 'play'); }).catch(() => {});
   // 画の帯：CDP の screencast（撮るのに描きを止めない）。時刻つきで受け、0.1 秒ごとに一番近い物を選ぶ
   const shots = []; let cdp = null;
   if (SHOTS) { cdp = await ctx.newCDPSession(page); cdp.on('Page.screencastFrame', (f) => { shots.push([Date.now(), f.data]); cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {}); }); await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, maxWidth: 390, maxHeight: 844, everyNthFrame: 1 }); }
   const NB0 = NET.bytes, NR0 = NET.reqs, tPress = Date.now(); const logFrom = NET.log.length;
   say(run, 'picked', picked); const go = await click('.kz-map .go, .kz-sel .go'); say(run, 'go', go); if (!go) return { run, err: 'はじめるが無い', picked, errs };
-  let v = null; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) break; if (Date.now() - tPress > 600000) { v = v || []; v.timeout = 1; break; } }
+  let v = null, cardClicked = false; for (;;) { await sleep(100); v = await page.evaluate(() => ['tr.press', 'tr.react', 'tr.play', 'tr.card', 'tr.cpress'].map((k) => sessionStorage.getItem(k))).catch(() => null); if (v && v[2]) break;
+    if (v && v[3] && !cardClicked) { await sleep(+(process.env.CARDWAIT || 0)); cardClicked = await click('.kz-card.in .go'); say(run, 'card', cardClicked); }   // 札が出たらすぐ押す（CARDWAIT ms 待ってから押す＝札を読む間） if (Date.now() - tPress > 600000) { v = v || []; v.timeout = 1; break; } }
   say(run, 'play', v); const NB1 = NET.bytes, NR1 = NET.reqs, netLog = NET.log.slice(logFrom);
   // play から 10 秒待って rAF の記録を取る
   await waitFor(() => !!(window.__trF && window.__trF.done), 120000);
   if (cdp) { await cdp.send('Page.stopScreencast').catch(() => {}); }
   const sec = (x) => (x && v[0] ? +((+x - +v[0]) / 1000).toFixed(2) : null);
-  const out = { stage: ST, shell: SHELL, run, homeS, homeMB, beforePressMB: beforeMB, picked, react: sec(v[1]), play: sec(v[2]), timeout: v.timeout || 0 };
+  const out = { stage: ST, shell: SHELL, run, homeS, homeMB, beforePressMB: beforeMB, picked, react: sec(v[1]), card: sec(v[3]), cardPress: sec(v[4]), play: sec(v[2]), playAfterCard: v[4] && v[2] ? +((+v[2] - +v[4]) / 1000).toFixed(2) : null, timeout: v.timeout || 0 };
   out.net = { MB: +((NB1 - NB0) / 1048576).toFixed(1), reqs: NR1 - NR0, top: netLog.filter((x) => x.b > 200000).sort((a, b) => b.b - a.b).slice(0, 8).map((x) => [x.u.slice(0, 60), +(x.b / 1048576).toFixed(2)]) };
   out.brk = await ev((press) => { const T = window.__trT || {}, L = window.__slice || {}, li = L.loadInfo || {}, ep0 = performance.timeOrigin, s = (x) => (x == null ? null : +(x / 1000).toFixed(2));
     const res = performance.getEntriesByType('resource'), nav = performance.getEntriesByType('navigation')[0], A = window.RIDE && window.RIDE.audio;
