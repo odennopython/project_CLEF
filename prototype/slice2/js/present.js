@@ -574,6 +574,8 @@ export function makePresent(o) {
   const viewRead = (x, z) => { vRide(ride); const c = MOB.v.set(x, 1.0, -z); ride.localToWorld(c); for (const pl of MOB.fr.planes) if (pl.distanceToPoint(c) < 0.3) return false;
     VR.a.set(x, 0, -z); ride.localToWorld(VR.a); VR.b.set(x, 1.75, -z); ride.localToWorld(VR.b); VR.a.applyMatrix4(MOB.m4); VR.b.applyMatrix4(MOB.m4); return (VR.b.y - VR.a.y) / 2 >= 0.06; };
   PR.viewRead = viewRead;
+  const viewIn = (x, z, k) => { if (!viewRead(x, z)) return false; VR.a.set(x, 1.0, -z); ride.localToWorld(VR.a); VR.a.applyMatrix4(MOB.m4); return Math.abs(VR.a.x) <= k && VR.a.y > -0.85 && VR.a.y < 0.9 && VR.a.z < 1; };   /* 同時に 2 人（docs/161 §13.7、統括・CM 2026-12-14）：胸が画の横の k 倍の内（縁から十分内）か。読める（viewRead）も満たす */
+  PR.viewIn = viewIn;
   // 待ち手がカメラの直前を塞がないか（統括 2026-12-11、EA の測り：S4 で待ち手の頭がカメラから 3.44m、画の 1/4 を塞いだ）：
   //   体の箱（得物込み。人ごとの箱を一度測って保つ）が、①カメラから 4.5m 以上、②画の外（どこも画に入らない）、③画の内（左右の縁の内・下の端から 15% より上・上の端の内）のどれかなら真。?moves=0 では読まない（combat.js が KT の有る時だけ呼ぶ）
   const VF = { box: {}, v: new THREE.Vector3(), cp: new THREE.Vector3(), b3: new THREE.Box3(), inv: new THREE.Matrix4(), stat: { n: 0 } };
@@ -609,7 +611,8 @@ export function makePresent(o) {
     if (S && !S.camPose) S.camPose = camPose;
     if (S && !S.viewPart) S.viewPart = (x, z) => inFrameM(x, z, -0.1);   // 待ち手の置き場の判定（体の一部が画に入るか、combat.js の wPart）
     if (S && !S.viewFit) S.viewFit = viewFit;   // 待ち手がカメラの直前を塞がない（combat.js の fitOK）
-    if (S && !S.viewRead) S.viewRead = viewRead;   // 待ち手が「読める」か（胸が画の縁から 0.3m 内・背丈が画の高さの 6% 以上。攻めの山の置き場、combat.js の wRead。docs/78 §65）
+    if (S && !S.viewRead) S.viewRead = viewRead;
+    if (S && !S.viewIn) S.viewIn = viewIn;   // 同時に 2 人の予兆を始めてよいか（combat.js の pairTick）   // 待ち手が「読める」か（胸が画の縁から 0.3m 内・背丈が画の高さの 6% 以上。攻めの山の置き場、combat.js の wRead。docs/78 §65）
     const want = new Set();
     if (e && e._wRim) { e.rimT = 0; e._wRim = 0; }   // 番になった待ち手の夜の縁の光は戻す
     if (e && e._lite) wLite(e, false);   // 番になった待ち手は輪郭の線を戻す
