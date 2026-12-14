@@ -295,6 +295,7 @@ function makeSim(o) {
     const ran = ranNow(), spam = ran || tDown - S.lastGuard < C.spamGap || tDown - S.lastLR < MASH.anyGap;   // 連打（docs/89 A-1）：左右のはじきの直後 0.2 秒の構えも連打。乱れ（RAN）の間はさらに狭い
     S.guardWin = ran ? C.spamWin * RAN.ward : spam ? C.spamWin : C.parryWin * SWm().win; S.guardSpam = spam;
     S.lastGuard = S.guardStart = tDown; S.guardLive = true;
+    { const ac = S.action, HK = KT && KT.HENKA; if (ac && ac.henka && HK && HK.lock && !ac.resolved && ac.T - tDown > C.parryWin * SWm().win) { S.lockUntil = HK.lock === 'strike' ? ac.T + C.late + 0.02 : S.gt + HK.lock; emit('henkaRead', { lock: S.lockUntil - S.gt }); } }   /* lock 'strike'＝その一太刀には構え直せない */   /* 偽りの予兆（docs/161 案 A）：替わった後の技に早すぎる構え＝読まれた。lock 秒は構え直せない（待てば必ず弾ける） */
     if (!pa || pa.def.hitAt === undefined || t >= 0.11) startPA('deflect');
     emit('touch', { spam });
   };
@@ -597,7 +598,7 @@ function makeSim(o) {
     if (S.kzKill && S.gt >= S.kzKill) { S.kzKill = 0; if (S.mode === 'broken') issen(); }
   }
   // ── 相手の技 ──
-  function startAction(name) {
+  function startAction(name, hk) {   /* hk：偽りの予兆（変化。docs/161 案 A）で替わった後の技。{ from, L } */
     const mv = MOVES[name], stall = S.E.stall ? 1 / (1 + 0.5 * clamp((S.rt - S.fightT0 - S.E.stall) / 25, 0, 1)) : 1,   /* 環：一戦が長引くと予兆が縮む（最大 0.67 倍。弾き続けるだけで終わらない遊び手を防ぐ。docs/86 §4.2） */
     k = mv.fixed ? 1 : S.E.tempo * C.enemySpeed * (S.phase === 2 ? 0.92 : 1) * stall;
     const a = { name, move: mv, t0: S.gt, O: mv.O * k, W: mv.W * k, S: mv.S, F: mv.F, R: mv.R * (S.wGap || 1), peril: null, form: mv.form || (mv.leap ? 'leap' : mv.dash ? 'dash' : mv.shape === 'arc' ? 'slash' : mv.name === '振り下ろし' ? 'over' : 'thrust'), resolved: false, lunged: false, id: (S.actN = (S.actN || 0) + 1) };
@@ -612,7 +613,11 @@ function makeSim(o) {
       const hold = ki || (KT && mv.drop && S.onLedge) ? false : mv.hold ? true :   /* 越屋根からの降り打ちは溜めない（溜める間に段が主人公の脇まで流れて来た。docs/140 §19） */ Qr.third ? n % 3 === 2 : Qr.nidan ? mv.w >= 1.2 : r() < ((S.E.delay || 0) + (Qr.lee && S.along > 0 ? 0.3 : 0)) * (1 - EASE.delay * S.ease);
       if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
+    if (hk) { const kk = Math.max(0.05, (hk.L - a.S) / ((mv.O + mv.W) || 1)); a.O = mv.O * kk; a.W = mv.W * kk; a.held = false; a.ohold = 0; a.T0 = a.t0 + a.O + a.W + a.S; a.henka = hk.from; }   /* 変化：替わった後の予兆の長さ L（下限 0.35 秒を守る）。速さは構えの速さで見える（O・W を同じ倍で縮める） */
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
+    { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark')) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
+      if (to && r() < (Q && Q.get && Q.get('hkp') ? +Q.get('hkp') : hv.p != null ? hv.p : HK.p)) {   /* ?hkp＝変化の割合を上書き（撮る・測る用） */
+        const ld = lerp(HK.lead[0], HK.lead[1], r()), L = Math.max(HK.min, lerp(HK.L[0], HK.L[1], r())); a.hk = { t: Math.max(a.t0 + HK.vis, a.T - ld), to, L, from: name }; } }   /* 変化の予定：X の打ちの lead 秒前に Y へ替わる。X の頭から vis 秒は X に見せる */
     if (mv.mk) { const from = mv.mk.open ? mv.mk.side : -mv.mk.side, cy = S.camYaw || 0, Dx = from * Math.cos(cy), Dz = -from * Math.sin(cy), ay = En.yaw; a.lean = Math.sign(Math.cos(ay) * Dx - Math.sin(ay) * Dz || 1) * 35 * DEG; a.aim = En.yaw + a.lean;   // 招き返し（docs/140 §20）：弧を来る側（画面の左右）へ 35° 寄せる＝見た目の手掛かり
       if (!mv.mk.open) { a.T0 = a.T - (mv.mk.late || 0.18) * k; a.mkLate = true; } }   // 拳＝反対側から回り込む分だけ遅れて来る（W に 0.18 秒足してある）。読めなければ開いた手の時刻で押す（bot：T0）
     S.action = a; setMode('attack', 9);
@@ -622,7 +627,7 @@ function makeSim(o) {
     if (S.G && TEAM.otori && (FT[actEi()] || {}).team === 'otori' && !mv.fixed) S.otoriAt = a.t0 + TEAM.otori.at;
     if (S.bigNext) { S.bigNext = false; a.big = true; }
     if (S.mix) S.mix.n++;
-    emit('tell', { name, peril: null, form: a.form, shape: mv.shape, dur: a.T - a.t0, held: (!!a.held && !a.ohold) || name === 'iai', big: !!a.big, wpn: S.E.wpn || '', cnt: mv.cnt || 0, both: !!mv.both, spin: !!mv.spin, mir: !!mv.mir, mark: a.mark || '' });   // 大太刀の止めは予兆の頭で知らせない（息の音を鳴らさない＝問いは「落ちを待てるか」）   // held＝溜める技（拍の癖）、big＝結の大技の頭（見せ方・音の担当が読める）
+    emit('tell', { name, peril: null, form: a.form, shape: mv.shape, dur: a.T - a.t0, held: (!!a.held && !a.ohold) || name === 'iai', big: !!a.big, wpn: S.E.wpn || '', cnt: mv.cnt || 0, both: !!mv.both, spin: !!mv.spin, mir: !!mv.mir, mark: a.mark || '', henka: a.henka || '' });   // 大太刀の止めは予兆の頭で知らせない（息の音を鳴らさない＝問いは「落ちを待てるか」）   // held＝溜める技（拍の癖）、big＝結の大技の頭（見せ方・音の担当が読める）
   }
   function zoneHit(a) {
     const dx = P.x - En.x, dz = P.z - En.z, d = Math.hypot(dx, dz), mv = a.move;
@@ -857,6 +862,7 @@ function makeSim(o) {
     if (S.mode === 'attack' && S.action) {
       const a2 = S.action, mv = a2.move;
       if (a2.mark && !a2.marked && gt >= a2.markAt) { a2.marked = true; emit('mark', { kind: a2.mark, name: a2.name }); }   // 本物の印（踏み込みの足と音・刃の返りの光。見せ方は rival_motion.js と音の担当）
+      if (a2.hk && !a2.lunged && gt >= a2.hk.t) { const hk = a2.hk; a2.resolved = true; S.action = null; emit('henka', { from: hk.from, to: hk.to, L: hk.L }); startAction(hk.to, hk); return; }   /* 偽りの予兆（docs/161 案 A）：構えが途中で別の技に替わる（替わった後の予兆は L 秒＝下限以上。弾けない打ちは無い） */
       if (mv.feint) {   // 偽の構え（docs/140 §4.3）：分かれ目で引く（打たない）。引きの後は全長の予兆から（偽に構えても斬られない）
         if (!a2.feinted && gt >= a2.t0 + (a2.O + a2.W) * FEINT.div) { a2.feinted = true; a2.Tend = gt + (mv.pull || 0.34); emit('feint', { name: a2.name, pull: mv.pull || 0.34 }); }
         if (a2.feinted && gt >= a2.Tend) { a2.resolved = true; S.action = null; S.queue = S.queue.length ? S.queue : []; if (S.queue.length) nextToken(); else setMode('stalk', 0.25); }
@@ -1352,6 +1358,9 @@ const BOTS = {
   human:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3, skill: 0.7 },   // skill＝解放された技を差の中で使う割合（技が解放されていない時は無関係）。環の測定用。人を測った値ではない
   pro:    { react: 0.20, sd: 0.018, aim: 0.0, wrong: 0.02, lapse: 0.01, read: 0.95, move: 0, greedStop: 0.95, cutGap: 0.25, skill: 0.5 },   // 熟達者の方針（docs/93 §4.9）：一拍を狙う（aim 0＝刃の届く瞬間に押す）。2 周目：凪の中の斬りでは凪が解けないので、待たずに差の中で斬り切る（1 周目の「浅い凪では 1 太刀だけ」は外した）
   expert: { react: 0.20, sd: 0.026, aim: 0.02, wrong: 0.02, lapse: 0.01, read: 0.95, move: 0, greedStop: 0.95, cutGap: 0.25, skill: 0.95 },
+  novicev: { react: 0.36, sd: 0.085, aim: 0.13, wrong: 0.35, lapse: 0.14, read: 0.3, move: 0, greedStop: 0.2, cutGap: 0.42, skill: 0.35, cue: 1, stop: 0.2, ear: 0, rsd: 0.07, hick: 0.2 },   /* novice・human の「見える合図だけ」版（docs/161 §6） */
+  humanv: { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3, skill: 0.7, cue: 1, stop: 0.2, ear: 0, rsd: 0.05, hick: 0.15 },
+  expertv: { react: 0.20, sd: 0.026, aim: 0.02, wrong: 0.02, lapse: 0.01, read: 0.95, move: 0, greedStop: 0.95, cutGap: 0.25, skill: 0.95, cue: 1, stop: 0.2, ear: 0, rsd: 0.04, hick: 0.12 },   /* 見える合図だけで動くやり込んだ人（docs/161 §6、統括 2026-12-14）：本当の打ちの時刻を知らない。予兆の頭の形と速さから技の決まった時刻を見積もり、溜め・偽の引き・形の変わり目は見えてから react 秒後に知る。押す stop 秒前からは取り消せない（止め合図の反応、Logan & Cowan 1984）。ear＝溜めの息の音を聞く */
   still:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3 },   // 動かない（旧作と同じ遊び方）
   mover:  { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 2, greedStop: 0.6, cutGap: 0.3 },   // 弾かない（位置だけで戦う）
   dodger: { react: 0.26, sd: 0.052, aim: 0.11, wrong: 0.12, lapse: 0.06, read: 0.65, move: 0, greedStop: 0.6, cutGap: 0.3, side: 1 },   // 弾かずに避けだけで戦う人（human と同じ腕）
@@ -1368,7 +1377,16 @@ const BOTS = {
 function makeBot(S, kind, seed) {
   const B = BOTS[kind] || BOTS.human, r = rng((seed || 1) * 7919 + 13), C = S.C;
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) / 0.7071; };
+  let latId = 0, lat = 0, pend = null;
   let seen = 0, plan = null, nextCut = 0, mashT = 0, cT = 0, hT = 0, pokeT = 0, igT = 0;
+  const cueT = (a, tv) => {   /* expertv：時刻 tv までに見えた物から、打ちの届く時刻を見積もる。'pull'＝偽の引きを見た、null＝落ちが来ない（溜め）＝落ちを待つ */
+    const mv = a.move, D = a.t0 + a.O + a.W, ka = mv.fixed ? 1 : a.O / (mv.O || 1);
+    if (a.feinted && tv >= a.Tend - (mv.pull || 0.34)) return 'pull';
+    if (tv >= D) return mv.rush ? a.T : D + a.S;   /* 落ち（振り下ろし・放ち・跳びの頭）が見えた後は本当の時刻。突進は迫る体の距離で届く時刻が見える */
+    let Dp = a.t0 + (mv.O + mv.W) * ka + (B.ear && a.held && !a.ohold ? mv.W * ka * 0.55 : 0);   /* 技の決まった時刻（覚えている）。溜めの息は ear の時だけ */
+    if (a.beat) Dp = a.beat - a.S;   /* 拍の区間：拍は聞こえ、見える（手拍子・太鼓） */
+    if (mv.rush && tv < Dp) { const d = S.dirPE().d, go = d + 3.2, want = clamp((d - mv.reach) / go, 0, 1); let u = 0; while (u < 1 && smooth(u) < want) u += 0.01; return Dp + u * (a.S + 0.12); }   /* 突進：走り出しは決まった時刻、届く時刻は見えている距離から（engine の lunge と同じ式） */
+    return tv >= Dp ? null : Dp + a.S; };
   const KZ = B.kz !== undefined ? B.kz : (B.react ? 0.7 : 0), IG = B.ig !== undefined ? B.ig : (B.react ? 0.5 : 0);   // 居合（docs/118）：崩し切りを選ぶ割合（弾く代わりに）・居合切りを出す頻度（1 秒あたり）。技が開いている時だけ使う（開いていなければ乱数も引かない＝前と同じ）
   return () => {
     if (S.done || S.fightOver) { S.setStick(0, 0); return; }
@@ -1382,19 +1400,29 @@ function makeBot(S, kind, seed) {
     if (S.mode === 'broken') { if (gt > S.modeStart + B.react) S.flick('U'); return; }
     let sx = 0, sy = 0;
     // 守り：予兆を見て、答えと時刻を決める
-    if (a && !a.resolved && a.id !== seen && gt >= a.t0 + Math.min(B.react, (a.T - a.t0) * 0.6)) {
+    if (B.cue && a && a.id !== latId) { latId = a.id; lat = Math.max(0.1, B.react + gauss() * (B.rsd || 0) + (a.henka ? B.hick || 0 : 0)); }   /* 見てから知るまで：反応のばらつき（rsd）、変化を見た時は「替わったか」の選び（hick、Hick 1952）を足す */
+    if (B.cue && pend && !pend.done && gt >= pend.at) { pend.done = true; S.touch(); }
+    if (B.cue && plan && plan.cm && !plan.done && (!a || plan.id !== a.id) && gt >= plan.at && (plan.ans === 'tap' || plan.ans === 'kz')) { plan.done = true; S.touch(); }   /* 取り消せなくなった前の構え（変化で技が替わっても押してしまう） */
+    if (a && !a.resolved && a.id !== seen && gt >= a.t0 + (B.cue ? lat : Math.min(B.react, (a.T - a.t0) * 0.6))) {
+      if (B.cue && plan && plan.cm && !plan.done && (plan.ans === 'tap' || plan.ans === 'kz')) pend = plan;
       seen = a.id; const mv = a.move; let ans = 'tap';
       if (B.move === 2) ans = mv.shape === 'line' ? 'strafe' : 'back';
       else if (B.side && r() < B.side) ans = 'side';
-      else if (mv.evade && B.read && r() < B.read) ans = 'side';   // 突進は躱す（読めた人だけ。docs/89 A-3）   // 避けを混ぜる人（弾き以外の選択肢の見返りを測る用）
+      else if (mv.evade && B.read && (B.cue || r() < B.read)) ans = 'side';   // 突進は躱す（読めた人だけ。docs/89 A-3）   // 避けを混ぜる人（弾き以外の選択肢の見返りを測る用）
       if (B.move === 2 && r() < B.wrong) ans = ans === 'back' ? 'strafe' : 'back';   // 形の読み違い
       if (r() < B.lapse) ans = 'none';   // 見落とし
       if (ans === 'tap' && S.skills.kuzushi && KZ > 0 && r() < KZ) ans = 'kz';   // 崩し切り：弾く時刻に、居合から下へ
       const n = gauss() * B.sd * (mv.arrow ? 1 + a.S : 1), T = (a.held || a.mkLate) && r() > B.read ? a.T0 : a.T;   // 矢：飛ぶ時間を目で測る分だけ、押す時刻のばらつきが飛ぶ時間に比例して増える（仮定。docs/78 §62.6）   // 溜めを読めなければ、溜めの無い時刻で押す
       plan = { id: a.id, ans, at: ans === 'tap' || ans === 'kz' ? T - B.aim + n : ans === 'side' ? T - 0.1 + n : ans === 'back' ? T - a.S - 0.1 + n : a.t0, done: false, side: (S.p.x > 0 ? -1 : 1) * (r() < 0.8 ? 1 : -1), rel: (ans === 'tap' || ans === 'kz' ? -B.aim : ans === 'side' ? -0.1 : 0) + n, unread: T !== a.T };
-      plan.live = !!mv.rush;   // 突進は体が届く時刻が走りながら決まる＝見えている距離で合わせ直す（人も迫る体を見て押す）
+      plan.live = !!mv.rush;
+      if (B.cue) { plan.n = n; plan.live = false; }   /* expertv：時刻は下の cueT で毎コマ見積もり直す */   // 突進は体が届く時刻が走りながら決まる＝見えている距離で合わせ直す（人も迫る体を見て押す）
     }
-    if (plan && a && plan.id === a.id && a.feinted && !plan.fc && gt >= a.Tend - (a.move.pull || 0.34) + B.react * 0.8) { plan.fc = true; if (r() < Math.min(1, (B.read || 0.5) * FEINT.read)) plan.ans = 'none'; }   // 偽（docs/140）：引きを見て構えを取り消す（読めた割合だけ。読めなければ空の構え）
+    if (B.cue && plan && a && plan.id === a.id && !a.resolved && !plan.done && !plan.cm && plan.ans !== 'none' && plan.ans !== 'strafe') {   /* expertv：見えた物だけで押す時刻を決め直す。押す stop 秒前に固まる */
+      const tc = cueT(a, gt - lat);
+      if (tc === 'pull') plan.ans = 'none';
+      else plan.at = tc === null ? Infinity : Math.max(gt, tc + (plan.ans === 'side' ? -0.1 : -B.aim) + plan.n);
+      if (plan.at !== Infinity && gt >= plan.at - B.stop) plan.cm = true; }
+    if (!B.cue && plan && a && plan.id === a.id && a.feinted && !plan.fc && gt >= a.Tend - (a.move.pull || 0.34) + B.react * 0.8) { plan.fc = true; if (r() < Math.min(1, (B.read || 0.5) * FEINT.read)) plan.ans = 'none'; }   // 偽（docs/140）：引きを見て構えを取り消す（読めた割合だけ。読めなければ空の構え）
     if (plan && a && plan.id === a.id && !a.resolved) {
       if (plan.ans === 'strafe') { sx = plan.side; if (Math.abs(S.p.x) > C.roadW / 2 - 0.5) plan.side = S.p.x > 0 ? -1 : 1; }
       else if (!plan.done && plan.live && plan.ans !== 'none' && (plan.ans === 'tap' || plan.ans === 'side' || plan.ans === 'kz')) plan.at = (plan.unread ? a.T0 : a.T) + plan.rel;
