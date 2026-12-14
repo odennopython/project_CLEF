@@ -287,7 +287,7 @@ window.KZ_EN = {
   '（試し遊び）': '(trial)', '{0} 枚': '×{0}', '有償 {0}・無償 {1}': 'Paid {0} · Free {1}', '円': '',
   '約{0}〜{1}円': '≈ ¥{0}–{1}', '約{0}円': '≈ ¥{0}', '約{0}〜{1}': '≈ {0}–{1}', '約{0}': '≈ {0}', '約{0}{1}': '≈ {0}{1}',
   '引き継ぎ': 'iCloud Sync', 'iCloud に保存中': 'On', 'iCloud に入っていません': 'Not signed in', '確かめられません': 'Unavailable',
-  '特定商取引法に基づく表記': 'Commercial Disclosure', '資金決済法に基づく表示': 'Payment Services Act Notice', '配信・動画について': 'Streaming & Videos',
+  '特定商取引法に基づく表記': 'Commercial Disclosure (Japanese only)', '資金決済法に基づく表示': 'Payment Services Notice (Japanese only)', '配信・動画について': 'Streaming & Videos',   // 特商法・資金決済法は日本の法の表示なので頁は日本語のまま（統括 2026-12-14）。「required by Japanese law」まで入れると設定の行が 3 行になった
 
   // ── 長い文・つなぎの形 ──
   '{0}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。': 'Every {0} forges earns a Guarantee Ticket: forge 1 Legendary with no Tamahagane. It picks evenly from swords you do not own. If you own the whole tier, it picks evenly from the tier and gives Polish +1. Getting a Legendary or Divine along the way does not reset the count.',
