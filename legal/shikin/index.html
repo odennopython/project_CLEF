@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>風切 KAZAKIRI 資金決済法に基づく表示</title>
+<!-- 文面は docs/171 §7（MK、e7f4737）のまま。〔 〕はオーナーが入れる所で、そのまま残す（オーナーの個人の情報はリポジトリに書かない。公開の時だけ入れる）。
+     アプリの設定の画面と、玉鋼の購入の画面から開く（js/home.js の legalLinks）。形は privacy/index.html と同じ -->
+<style>
+:root{--bg:#0d0a1c;--fg:#ece6f2;--sub:#b9b1c8;--line:rgba(236,230,242,.18)}
+@media (prefers-color-scheme:light){:root{--bg:#faf8f3;--fg:#1b1726;--sub:#4d465c;--line:rgba(27,23,38,.16)}}
+html{background:var(--bg);color:var(--fg)}
+body{margin:0 auto;max-width:40em;padding:32px 16px 64px;font:16px/1.9 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;letter-spacing:.03em}
+h1{font-size:22px;font-weight:600;margin:0 0 16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 8px;border-top:1px solid var(--line)}
+th{width:9em;font-weight:600;color:var(--sub)}
+p,li{margin:6px 0}
+.sub{color:var(--sub);font-size:14px;margin-top:24px}
+a{color:inherit}
+@media (max-width:480px){th{width:7em}}
+</style>
+</head>
+<body>
+<h1>資金決済法に基づく表示</h1>
+<table>
+<tr><th>前払式支払手段の名称</th><td>玉鋼（有償で購入したもの）</td></tr>
+<tr><th>発行者</th><td>〔氏名〕</td></tr>
+<tr><th>支払可能金額等</th><td>玉鋼は、購入した時の価格（App Store に表示）で発行します。1 回の購入で発行する玉鋼の数は、購入の画面に表示します。所持できる玉鋼に上限はありません〔上限を設けるなら書き換える〕</td></tr>
+<tr><th>有効期間</th><td>ありません（期限で消えることはありません）</td></tr>
+<tr><th>使用できる場所</th><td>本アプリ「風切 KAZAKIRI」の中だけで使えます。刀を打つ（鍛冶）、復活の札など、アプリの中の品と交換できます</td></tr>
+<tr><th>使う順番</th><td>有償で購入した玉鋼から先に使います。有償の玉鋼が無くなってから、遊びで得た（無償の）玉鋼を使います</td></tr>
+<tr><th>残高の確かめ方</th><td>アプリの中の玉鋼の購入の画面で、有償・無償の内訳を確かめられます</td></tr>
+<!-- iCloud の引き継ぎ（docs/176、旗 KZ_CLOUD）を入れて出す版では、下の「利用上の注意」を docs/171 §7.1 の「iCloud が入った後の版」に差し替える：
+     購入した玉鋼は、法令で定める場合を除き、払い戻しできません。玉鋼は端末の中に保存されます。iCloud に入っている場合は、同じ Apple ID の端末へ引き継がれます。iCloud を使わない場合、アプリを削除すると玉鋼も消えます。開発者は残高を読めないため、復元を代わりに行うことはできません -->
+<tr><th>利用上の注意</th><td>購入した玉鋼は、法令で定める場合を除き、払い戻しできません。玉鋼は端末の中に保存されます。アプリを削除すると、玉鋼も消えます〔機種の移行・復元の仕組みを作るなら書き換える〕。端末の外へは送らないため、開発者が残高を復元することはできません</td></tr>
+<tr><th>苦情・相談の窓口</th><td>〔作品専用のメールアドレス〕。所在地は、請求があれば遅滞なく開示します〔届出の後は所在地の表示が要るかを確かめる〕</td></tr>
+</table>
+<p class="sub">〔制定日〕</p>
+</body>
+</html>

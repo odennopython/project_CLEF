@@ -1,0 +1,56 @@
+{
+ "what": "主題の試作（道 C'、docs/179 §8・docs/170 §9）の音源。曲は担当が書いた楽譜（docs/shots/sound/theme_c/theme.mid）を、下の録音の標本で鳴らした物。発振器で作った音は無い。既定の音には入っていない（聞き比べの頁だけ）",
+ "tool": [
+  "prototype/slice2/tools/sd_score.py",
+  "prototype/slice2/tools/sd_cands.py"
+ ],
+ "made": "2026-12-14",
+ "sources": [
+  {
+   "name": "VS Chamber Orchestra: Community Edition（VSCO 2 CE）",
+   "author": "Sam Gossner & Simon Dalzell（録音）、Elan Hickler / Soundemote（切り出し）",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e",
+   "license": "CC0 1.0",
+   "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+   "attribution_required": false,
+   "used": {
+    "L1 床": [
+     "Strings/Cello Section/susvib",
+     "Strings/Viola Section/susvib"
+    ],
+    "L2 打ち物": [
+     "Percussion/BDrumNewhit_*",
+     "Percussion/LogDrumHi_MedM_*",
+     "Percussion/LogDrumLo_MedM_*",
+     "Percussion/Timpani/Timpani1_Hit_*"
+    ],
+    "L3 笛": [
+     "Woodwinds/Flute/susNV",
+     "Woodwinds/Flute/stac"
+    ],
+    "L4 弦": [
+     "Strings/Violin Section/Pizz",
+     "Strings/Cello Section/pizzT"
+    ],
+    "L5 主旋律": [
+     "Strings/Harp",
+     "Strings/Violin Section/susVib"
+    ],
+    "主題の候補（ピアノ）": [
+     "Keys/Upright Piano（Simon Dalzell / Ivy Audio が録音。Info.txt：Versilian Studios から再配布の権利。元の作者と Versilian Studios の表示を勧める）"
+    ]
+   }
+  },
+  {
+   "name": "残響の応答 ir_alley（既存の素材）",
+   "url": "https://freesound.org/s/724672/",
+   "author": "djericmark",
+   "license": "CC0 1.0",
+   "attribution_required": false,
+   "note": "assets/audio/ir/ir_alley.mp3（licenses.json の行のとおり）を薄く畳み込んだ"
+  }
+ ],
+ "not_used": "freesound の和楽器の単音（尺八・篠笛・箏・三味線・太鼓）は、2026-12-14 に freesound の頁が 403 で開けず、許諾を確かめられないので使っていない",
+ "credit": "VSCO 2 CE の Readme は「Versilian Studios / Sam Gossner の名を出して」とお願いしている（法の義務ではない）。docs/179 §9.3 に従い、ゲームに入れる時はクレジットに「VS Chamber Orchestra: Community Edition — Versilian Studios（Sam Gossner, Simon Dalzell）, CC0」と載せる"
+}

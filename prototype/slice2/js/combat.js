@@ -123,7 +123,7 @@ const EASE = { max: 3, dmg: 0, delay: 0 };
 // 一騎討ちの間の上限（docs/01 2026-12-12 Q6、docs/149 §10）：離れて戦いを解く遊びは作らない。
 //   on m を超えたら相手は攻めを止めて板で追い（速さ v0〜v1 m/秒、間に比例。一コマで跳ばない）、off m まで戻したら構え合いへ戻る。
 //   主人公の後ろ滑り（指を下へ引いた滑り）は soft m から効きを弱め、hard m で離れる向きの速さが 0（壁ではなく、滑りがほどける）。弓（ARMS.zr 7〜11.5m）は追わない。?gap=0 で前
-const GAP = { on: 12, off: 7, v0: 7.5, v1: 12, soft: 18, hard: 25 };
+const GAP = { on: 12, off: 7, v0: 7.5, v1: 12, soft: 18, hard: 25, flee: 8, strike: 3.6 };   // flee：前の追いからこの秒の内にまた追うと「逃げ続け」と見て、strike m まで詰めて突進突き（docs/154 §28）
 // 同時に 2 人（docs/161 §10、統括 2026-12-14、?pair=1・既定は切り）：雑魚の組で番の差（弾いた崩れ）が開いた瞬間、画で読める待ち手の 1 人が予兆を始める。番は斬れるまま。
 //   予兆の長さ lead（下限 min を守る）、番の打ち（差の頭）と待ち手の打ちの間も lead 以上＝打ちの時刻どうしは下限より離れる。手前の持ち場（fore）・後ろ・弓は始めない（CM の勧め）。
 //   p：差ごとに重ねる割合。glint：待ち手の刃の光（打ちの glint 秒前、全ての世界で同じ色＝ED）
@@ -790,12 +790,14 @@ function makeSim(o) {
   // 追う（Q6）：構え合い・打ちの途中（当たる前）で間が GAP.on m を超えたら、打ちを捨てて approach にし、主人公へ向けて板で詰める。GAP.off m で構え合いへ
   function chaseTick(dt, m, f) { const E = S.E;
     if (KT && S.onLedge && (En.hy || 0) > 0.5 && !S.hopDown) { if (S.chase) S.chase = false; return false; }   // 段の上で降りる入りを待つ間は追わない（段に留める処理と追いが毎コマ打ち消し合い、think に届かず止まった。docs/154 Q21）
-    if (S.chase) { if (!['approach', 'stalk', 'attack'].includes(m) || f.d <= GAP.off || S.fightOver) { S.chase = false; if (f.d <= GAP.off && m === 'approach') { setMode('stalk', 0.35); emit('chaseEnd'); } return false; }
+    // 逃げ続ける人（docs/154 §28）：前の追いが済んでから 8 秒の内にまた追うなら、構え直さずに間合いまで詰め、追いの勢いのまま突進突きを出す（Q6 の後、後ろへ滑り続けるだけで一度も斬られなかった）。初めの追いは前のとおり 7m で構え直す
+    const flee = S.chaseFlee, stop = flee ? GAP.strike : GAP.off;
+    if (S.chase) { if (!['approach', 'stalk', 'attack'].includes(m) || f.d <= stop || S.fightOver) { S.chase = false; S.chaseEndT = S.gt; if (f.d <= stop && m === 'approach') { if (flee) { S.queue = []; startAction('dash'); if (S.action) { S.action.carry = true; S.action.pp = [P.x, P.z]; } emit('chaseStrike', { d: +f.d.toFixed(1) }); } else setMode('stalk', 0.35); emit('chaseEnd'); } return false; }
       const sp = lerp(GAP.v0, GAP.v1, clamp((f.d - GAP.off) / (GAP.hard - GAP.off), 0, 1)); S.chaseV = Math.min(sp, (S.chaseV || 0) + 14 * dt);   // 板を蹴って速さに乗る（1 秒に 14 m/秒）
-      const st = Math.min(S.chaseV * dt, f.d - GAP.off + 0.2); En.x -= f.x * st; En.z -= f.z * st; En.x = clamp(En.x, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4); S.modeUntil = Math.max(S.modeUntil, S.gt + 0.3); return true; }
+      const st = Math.min(S.chaseV * dt, f.d - stop + 0.2); En.x -= f.x * st; En.z -= f.z * st; En.x = clamp(En.x, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4); S.modeUntil = Math.max(S.modeUntil, S.gt + 0.3); return true; }
     if (E.yumi || En.path || S.G || f.d <= GAP.on || !['stalk', 'approach', 'attack'].includes(m)) return false;
     const a = S.action; if (m === 'attack' && a && (a.resolved || S.gt >= a.T - 0.12)) return false;   // 当たる直前の打ちは捨てない（弾きの窓を壊さない）
-    S.queue = []; S.action = null; En.tw = null; S.chase = true; S.chaseV = 0; setMode('approach', 0.5); emit('chase', { d: +f.d.toFixed(1) }); return true; }
+    S.queue = []; S.action = null; En.tw = null; S.chase = true; S.chaseV = 0; S.chaseFlee = S.chaseEndT != null && S.gt - S.chaseEndT < GAP.flee; setMode('approach', 0.5); emit('chase', { d: +f.d.toFixed(1), flee: S.chaseFlee }); return true; }
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
     if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > 0.25) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; }   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
@@ -876,6 +878,7 @@ function makeSim(o) {
       if (mv.leap && !a2.leapt && gt >= a2.t0 + a2.O) { a2.leapt = true; a2.h0 = En.hy || 0; const go = Math.max(0, f.d - 1.0); tween(En, En.x - f.x * go, En.z - f.z * go, a2.W + a2.S, smooth); emit('eleap'); }
       if (a2.h0 !== undefined && a2.leapt) En.hy = a2.h0 * (1 - smooth((gt - a2.t0 - a2.O) / (a2.W + a2.S)));   // 降り斬り：高い所から、着地（打ち）まで
       if (mv.rise && (En.hy || 0) < 0) En.hy = Math.min(0, (En.hy || 0) + 1.3 * dt / Math.max(0.2, a2.O + a2.W * 0.5));   // 下から上がる：起こりと溜めの前半で縁から上がる
+      if (a2.carry && !a2.resolved && a2.pp) { const dx = P.x - a2.pp[0], dz = P.z - a2.pp[1]; a2.pp = [P.x, P.z]; En.x += dx; En.z += dz; if (En.tw) { En.tw.fx += dx; En.tw.fz += dz; En.tw.tx += dx; En.tw.tz += dz; } }   // 追いの勢いのまま出す突進突き（docs/154 §28）：主人公が滑って離れた分だけ、相手も一緒に流れる＝止まっている人に出すのと同じ間合いで届く。弾けば前のとおり弾ける
       if (!a2.lunged && gt >= a2.T - a2.S) {
         a2.lunged = true; const ax = Math.sin(a2.aim), az = Math.cos(a2.aim);
         if (mv.rush) { const go = f.d + 3.2, dur = a2.S + 0.12; tween(En, En.x + ax * go, En.z + az * go, dur, smooth, true); a2.Tend = gt + dur; a2.rushing = true;

@@ -32,6 +32,15 @@
   <h1>音の聞き比べ：前（今の音）と後（作り直し）</h1>
   <p class="lead">同じ場面を、前（?mix=1、今の既定）と後（?mix=2）で録りました。「前→後」で続けて聞けます。iPhone の本体のスピーカーとイヤホンの両方で聞いて、残す・戻すを決めてください。後の音は、オーナーが「よい」と言うまで既定にしません。録りは自動で遊ばせた物なので、場面の細かい中身（いつ弾くか・倒すか）は前と後で少しずれます。</p>
   <div id="list"></div>
+  <h1 style="margin-top:28px">主題の候補 10 本（ピアノ 1 つ、選んでください）</h1>
+  <p class="lead">主題の短い旋律（4 小節）を 10 本、ピアノ（VSCO 2 CE、CC0）1 つで鳴らしました。4 小節を 2 回、各 18 秒。1〜2 本を選んでもらえれば、それを主題にして層を組みます。「A と B ならどちらか」でも構いません。耳では確かめていません。</p>
+  <div id="cands"></div>
+  <h1 style="margin-top:28px">鳴らし方の決まりの前と後（30 秒ずつ、同じ大きさに揃えた）</h1>
+  <p class="lead">主題を選ぶのとは別に、鳴らし方の決まり（強弱の線・音の頭の遅れの補正・奥行き 3 段など）が効いているかの比べ。楽譜は下の「自前の主題の試作」と同じ。どちらが良いか二択で。</p>
+  <div id="rulesab"></div>
+  <h1 style="margin-top:28px">自前の主題の試作（道 C'）</h1>
+  <p class="lead">担当が楽譜を書き、CC0 の録音の楽器（VSCO 2 CE）で鳴らした 60 秒の 1 曲。E の陽音階（半音の無い和の 5 音）、128BPM、32 小節で、継ぎ目なくループします。5 つの層は同じ長さで重なり、風が強くなるほど下から足していく作り。耳では確かめていません。既定の音には入っていません。</p>
+  <div id="own"></div>
   <h1 style="margin-top:28px">主題（メインテーマ）の候補</h1>
   <p class="lead">私たちは作曲できないので、許諾の確かな既存の曲から選びました（頭から 45 秒、大きさを −18 LUFS に揃えた試聴）。ホーム・タイトル・終幕に使う想定です。調は機械で推定した目安で、耳では確かめていません。詳しくは docs/170 §7。</p>
   <div id="themes"></div>
@@ -91,6 +100,35 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const CANDS = [
+  ['theme_cand/cand_01', '候補 01：風の動機（陽、上って下りる）', '幅 17 半音・拍の型 6 種・調の推定 E major'],
+  ['theme_cand/cand_02', '候補 02：跳ね上がる呼び声（陽、6 度の跳躍）', '幅 19 半音・拍の型 7 種・調の推定 A major'],
+  ['theme_cand/cand_03', '候補 03：祭りの刻み（陽、16 分の装飾と掛留）', '幅 12 半音・拍の型 6 種・調の推定 A major'],
+  ['theme_cand/cand_04', '候補 04：遠い山の手（都節、静かで陰）', '幅 12 半音・拍の型 5 種・調の推定 a minor'],
+  ['theme_cand/cand_05', '候補 05：月の屋根（都節から陽へ明ける）', '幅 14 半音・拍の型 5 種・調の推定 A major'],
+  ['theme_cand/cand_06', '候補 06：風を切る（陽、シンコペーション）', '幅 14 半音・拍の型 4 種・調の推定 A major'],
+  ['theme_cand/cand_07', '候補 07：辻の問いと答え（陽に G を混ぜる、2 小節ずつ）', '幅 17 半音・拍の型 4 種・調の推定 e minor'],
+  ['theme_cand/cand_08', '候補 08：長い息（陽、ゆったりした 2 分と 8 分の対比）', '幅 14 半音・拍の型 5 種・調の推定 b minor'],
+  ['theme_cand/cand_09', '候補 09：下降の嘆き（都節、半音の下り E→F→E）', '幅 13 半音・拍の型 4 種・調の推定 a minor'],
+  ['theme_cand/cand_10', '候補 10：駆ける三連の気配（陽、付点の連続）', '幅 12 半音・拍の型 6 種・調の推定 f# minor'],
+  ['theme_cand/cand_11', '候補 11：前の試作の動機（シ ド# シ ラ ファ#、陽）', '幅 12 半音・拍の型 4 種・調の推定 A major'],
+];
+for (const [f, n, w] of CANDS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/theme_cand/' + f.split('/')[1] + '.mid' }, $('#cands'), f);
+const RULESAB = [
+  ['theme_c/rules_before', '前：決まり 6〜10 を当てる前（5 層の試作の頭 30 秒）', '強弱が平ら、音の頭の遅れはそのまま、奥行きは同じ'],
+  ['theme_c/rules_after', '後：決まり 6〜10 を当てた版（同じ楽譜の頭 30 秒）', '長い音に強弱の線（膨らんで終わりを弱める）、句の膨らみ、音の頭の遅れの補正（弦 0.13〜0.15 秒）、ゆっくり揺れるずらし、奥行き 3 段（前：弦・ハープ、中：木管・持続、奥：打ち物）'],
+];
+for (const [f, n, w] of RULESAB) themeCard({ name: n, what: w, url: '../../../docs/170-sound-balance.md' }, $('#rulesab'), f);
+const OWN = [
+  ['theme_c/theme_ladder', '風が強まる見本（12 秒ごとに 1 層ずつ足す）', '床 → 打ち物 → 笛 → 弦 → 主旋律の順に入る。遊びの中で風の強さに合わせて層を足す時の聞こえ方'],
+  ['theme_c/theme_mix', '5 層を全部重ねた 1 本', '一番厚い時（風が一番強い時）'],
+  ['theme_c/theme_L1', '層 1：床', 'チェロとヴィオラの持続（根音と 5 度）。E・A・F#m・B の 4 つの和音だけ'],
+  ['theme_c/theme_L2', '層 2：打ち物', '大太鼓の「ドン」と、ログドラムの「カラ」の刻み。4 小節ごとにティンパニの「ドコ」'],
+  ['theme_c/theme_L3', '層 3：笛', 'フルート（篠笛の代わり）。主旋律の休みに応える長い音と、句の終わりの短い駆け上がり'],
+  ['theme_c/theme_L4', '層 4：弦', 'ヴァイオリンのピチカートの 8 分の刻み（速さ）と、チェロのピチカートの拍の頭'],
+  ['theme_c/theme_L5', '層 5：主旋律', 'ハープ（はじく頭）とヴァイオリン（伸び）。1 小節目の動機「シ ド# シ ラ ファ#」を高さを変えて繰り返す。3 回目の句は 1 オクターブ上'],
+];
+for (const [f, n, w] of OWN) themeCard({ name: n, what: w, url: '../assets/audio/theme_c_sources.json' }, $('#own'), f);
 for (const t of THEMES) {
   const d = document.createElement('div'); d.className = 'scene';
   d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div><div class="bar"><i id="bar_t_${t.id}"></i></div><div class="now" id="now_t_${t.id}"></div>`;
