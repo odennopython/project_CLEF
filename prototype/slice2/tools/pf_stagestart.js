@@ -1,0 +1,53 @@
+// PF（docs/127 §8.29・docs/156 §19 の描きの側）：ステージ選択で選んだ後の頁（?stage=N&card=1＝章の札）で、札に触れてから 10 秒の本体の止まりと、その時の GL の仕事。
+//   node tools/pf_stagestart.js <stage 1..7> [札を見ている秒=1.5] [印]   環境変数：VIEW（既定 390x844）・Q（足す問い）・KZ_SHELL=1（殻を通す）
+//   ・live（rAF で回す）で開き、章の札が出てから WAIT 秒待って、本物の指（mouse.click）で札に触れる。warmSpread（perf2.js）は札の間（phase＝title）だけ走るので、早く触れるほど組み残しが始まりへ回る。
+//   ・本体の止まり：longtask（50ms 超の仕事）を PerformanceObserver で取る。swiftshader の描き（GPU の過程）は本体の外なので、rAF の間（描きを含む）とは別に数える。
+//   ・GL の仕事：compileShader・linkProgram・getProgramParameter（組み立ての待ち）・texImage2D 等（上げ）の ms を、触れた時から 0.1 秒ごとの箱に足す。longtask と時刻で重ねる。
+//   ・出力：1 行の JSON。shots/perf/pf_stagestart_<stage>_<印>.json
+const { open } = require('./harness'), path = require('path'), fs = require('fs');
+const ST = process.argv[2] || '1', WAIT = +(process.argv[3] || 1.5), TAG = process.argv[4] || 'run';
+const INIT = `(() => {
+  const G = window.__pg = { lt: [], bins: {}, t0: null, prog: 0 };
+  const bin = (k, ms) => { if (G.t0 == null) { G.pre = G.pre || {}; G.pre[k] = (G.pre[k] || 0) + ms; return; } const b = Math.floor((performance.now() - G.t0) / 100); const o = G.bins[b] || (G.bins[b] = {}); o[k] = (o[k] || 0) + ms; };
+  const wrap = (P, k, key) => { const f = P && P[k]; if (!f) return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { bin(key, performance.now() - t); if (key === 'link') G.prog++; } }; };
+  for (const C of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) { if (!C) continue; const P = C.prototype; wrap(P, 'compileShader', 'comp'); wrap(P, 'linkProgram', 'link'); wrap(P, 'getProgramParameter', 'gpp');
+    for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'texImage3D', 'texSubImage3D', 'generateMipmap']) wrap(P, k, 'tex'); wrap(P, 'readPixels', 'read'); }
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) G.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (e) {}
+  const raf = () => { if (G.t0 != null) { (G.raf || (G.raf = [])).push(performance.now() - G.t0); const L = window.__slice, n = L && L.renderer && L.renderer.info.programs ? L.renderer.info.programs.length : 0; if (G.np != null && n > G.np) { bin('newProg', n - G.np); const ps = L.renderer.info.programs; for (let i = G.np; i < n; i++) { let u = ''; try { const gl = L.renderer.getContext(), sh = gl.getAttachedShaders(ps[i].program); const src = sh.map((x) => gl.getShaderSource(x)).join('\\n'); u = [...new Set((src.match(/uniform\\s+\\w+\\s+(\\w+)/g) || []).map((m) => m.split(/\\s+/).pop()))].filter((n) => !/^(modelMatrix|modelViewMatrix|projectionMatrix|viewMatrix|normalMatrix|cameraPosition|isOrthographic)$/.test(n)).slice(0, 8).join(','); } catch (e) { u = 'x'; } (G.pn || (G.pn = [])).push([+((performance.now() - G.t0) / 1000).toFixed(2), ps[i].name || '', String(ps[i].cacheKey).slice(0, 12), u]); } } G.np = n; } requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+})();`;
+(async () => {
+  const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--enable-blink-features=LongTaskTiming'] });
+  const [VW, VH] = (process.env.VIEW || '390x844').split('x').map(Number);
+  const { p, errs } = await open(b, VW, VH, 1, `stage=${ST}&card=1&bot=human&seed=7&q=low${process.env.Q ? '&' + process.env.Q : ''}`, { live: true, init: INIT });
+  await p.waitForFunction(() => !!document.querySelector('.kz-card.in'), null, { timeout: 120000, polling: 100 }).catch(() => errs.push('no card'));
+  const cardAt = await p.evaluate(() => (window.__pg.cardAt = performance.now()));
+  await new Promise((r) => setTimeout(r, WAIT * 1000));
+  const diag = await p.evaluate(() => { const L = window.__slice, r = L.renderer, out = []; L.scene.traverse((o) => { const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of ms) if (m.isShaderMaterial && !r.properties.get(m).currentProgram) { let vis = true; for (let x = o; x; x = x.parent) if (!x.visible) vis = false; out.push([Object.keys(m.uniforms || {}).slice(0, 4).join(','), o.type, o.visible, vis, o.frustumCulled]); } }); return out; });
+  const warm0 = await p.evaluate(() => { const L = window.__slice, w = L.warm; window.__pg.t0 = performance.now(); window.__pg.prog0 = window.__pg.prog; return w ? { n: w.n, done: w.done, first: w.first, stop: w.stop } : (L.precompile || null); });
+  const cdp = process.env.PROF === '0' ? null : await (p.shellPage || p).context().newCDPSession(p.shellPage || p);
+  if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
+  const TR = process.env.TRACE === '1'; let trc = null, tev = [];
+  if (TR) { trc = await (p.shellPage || p).context().newCDPSession(p.shellPage || p); trc.on('Tracing.dataCollected', (e) => { tev.push(...e.value); }); await trc.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'blink', 'gpu', 'cc', 'viz', 'v8.execute', 'toplevel'] } }); }
+  const pg = p.shellPage || p; await pg.mouse.click(VW / 2, VH * 0.6);
+  await new Promise((r) => setTimeout(r, 12000));
+  const r = await p.evaluate(() => { const G = window.__pg, L = window.__slice, R = L.R;
+    const ltc = G.lt.filter(([s]) => s >= G.cardAt && s < G.t0 - 50).map(([s, d]) => Math.round(d)); const lt = G.lt.filter(([s]) => s >= G.t0 - 50).map(([s, d]) => { const a = Math.floor((s - G.t0) / 100), z = Math.floor((s + d - G.t0) / 100), gl = {}; for (let i = a; i <= z; i++) for (const k in (G.bins[i] || {})) gl[k] = +((gl[k] || 0) + G.bins[i][k]).toFixed(1); return { at: +((s - G.t0) / 1000).toFixed(2), ms: Math.round(d), gl }; });
+    const tot = {}; for (const i in G.bins) for (const k in G.bins[i]) tot[k] = +((tot[k] || 0) + G.bins[i][k]).toFixed(1);
+    const ra = G.raf || [], gaps = ra.slice(1).map((t, i) => t - ra[i]).filter((x, i) => ra[i + 1] <= 10000); const sg = gaps.slice().sort((a, b) => a - b);
+    return { ltCard: { n: ltc.length, over100: ltc.filter((d) => d > 100).length, max: Math.max(0, ...ltc) }, li: { enemyDeferMs: L.loadInfo && L.loadInfo.enemyDeferMs, warmAt: L.warm && L.warm.at }, progNames: G.pn || [], phase: R.state.phase, newProgs: G.prog - G.prog0, glAfter: tot, glBefore: G.pre, lt10: lt.filter((x) => x.at <= 10), rafN: gaps.length, rafMed: +(sg[sg.length >> 1] || 0).toFixed(1), rafMax: +(sg[sg.length - 1] || 0).toFixed(1), warmEnd: L.warm ? { n: L.warm.n, done: L.warm.done, ms: L.warm.ms } : null };
+  });
+  if (cdp) { const { profile } = await cdp.send('Profiler.stop'); const t0 = await p.evaluate(() => window.__pg.t0 + performance.timeOrigin);
+    // 標本の時刻（μs、Profiler の時計）を頁の時計に合わせる：最初の標本＝profile.startTime。頁の t0 との差は、押す前に始めたので、最初の longtask の重なりで合わせず、壁の時計で近似する
+    const N = new Map(profile.nodes.map((n) => [n.id, n])), par = new Map(); for (const n of profile.nodes) for (const c of n.children || []) par.set(c, n.id);
+    const name = (id) => { const n = N.get(id), f = n.callFrame; return (f.functionName || '(anon)') + '@' + (f.url || '').split('/').pop() + ':' + (f.lineNumber + 1); };
+    const chain = (id) => { const a = []; for (let x = id, k = 0; x && k < 4; x = par.get(x), k++) { const f = N.get(x).callFrame; if (f.functionName === '(root)') break; a.push(name(x)); } return a.join(' ← '); };
+    let t = profile.startTime; const samp = profile.samples.map((id, i) => { t += profile.timeDeltas[i]; return [t, id]; });
+    r.profT0 = profile.startTime; r.lt10.forEach((x) => { x.top = []; });
+    const wall0 = samp.length ? samp[0][0] : 0;   // 押す直前に始めた＝最初の標本 ≈ 押した時（ずれは数 ms）
+    for (const x of r.lt10) { const a = wall0 + x.at * 1e6, z = a + x.ms * 1000, c = new Map(); for (const [ts, id] of samp) if (ts >= a && ts <= z) { const k = chain(id); c.set(k, (c.get(k) || 0) + 1); } x.top = [...c].sort((u, v) => v[1] - u[1]).slice(0, 5).map(([k, n]) => n + 'ms ' + k); } }
+  if (trc) { const done = new Promise((r) => trc.once('Tracing.tracingComplete', r)); await trc.send('Tracing.end'); await done; fs.writeFileSync(path.join(__dirname, '..', 'shots', 'perf', `pf_stagestart_${ST}_${TAG}_trace.json`), JSON.stringify(tev)); }
+  const out = Object.assign({ diag, stage: ST, wait: WAIT, shell: process.env.KZ_SHELL === '1', cardS: +(cardAt / 1000).toFixed(2), warm0 }, r, { over100: r.lt10.filter((x) => x.ms > 100).length, maxLt: Math.max(0, ...r.lt10.map((x) => x.ms)), errs: errs.slice(0, 5) });
+  fs.writeFileSync(path.join(__dirname, '..', 'shots', 'perf', `pf_stagestart_${ST}_${TAG}.json`), JSON.stringify(out));
+  console.log(JSON.stringify(out));
+  await b.close();
+})();
