@@ -525,9 +525,10 @@ const ukeOf = (pre, parry, guard) => { const pa = RV_ANIMS[pre + parry]; if (!pa
 for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (ukeOf(pre, parry)) R.map.uke = parry.replace('parry', 'uke');
 // 受け切りの句（docs/161 §8）：句の間、打っていない時は受けの構え（その相手の parry の 1 コマ目＝得物を横に構えて受ける形）を保つ＝「今は斬れない」を形で見せる（文字は出さない）。
 // 偽りの予兆のつなぎ（docs/161 §7、統括 2026-12-14）：替わる時に 0.1 秒、同じ受けの形へ刃を返してから、替わった技の予兆へ入る
-const kuOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.src) return false; const K0 = pa.src[0][1];
-  reg(pre + parry.replace('parry', 'ku'), [[0, K0, 'step'], [1, drift(K0, 0.006), 'lin']], { dur: 0.8, hold: true, fit: false });
-  reg(pre + parry.replace('parry', 'hkturn'), [[0, K0, 'step'], [1, K0, 'lin']], { dur: 0.1, hold: true, fit: false }); return true; };
+const kuOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.src) return false; const K0 = pa.src[0][1], sw = K0.sw;
+  const KU = sw ? P(K0, { sw: [sw[0] * 0.6, -0.35, sw[2]] }) : K0, HK = sw ? P(K0, { sw: [-sw[0], sw[1], sw[2]] }) : K0;   /* 受けの構え＝得物の先を下げた下段の受け（纏などの長い得物の頭が、主人公の頭や画の上へ出ない）。つなぎ＝刃を逆の肩へ返す（受けの構えと左右が逆＝形で分ける。統括 2026-12-14） */
+  reg(pre + parry.replace('parry', 'ku'), [[0, KU, 'step'], [1, drift(KU, 0.006), 'lin']], { dur: 0.8, hold: true, fit: false });
+  reg(pre + parry.replace('parry', 'hkturn'), [[0, HK, 'step'], [1, HK, 'lin']], { dur: 0.1, hold: true, fit: false }); return true; };
 for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (kuOf(pre, parry)) { R.map.ku = parry.replace('parry', 'ku'); R.map.hkturn = parry.replace('parry', 'hkturn'); }
 // ════════════════ 番太（定速会の頭。老人。docs/87 §5.6：第一形＝拍子木を打ってから打つ／第二形＝拍子木を捨てる、docs/78 §32）════════════════
 // 姿は chars.js の look 'banta'（白髪・古い法被・眉と髭・左手の拍子木）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に拍子木を杖へ打つ一拍**を足す：
