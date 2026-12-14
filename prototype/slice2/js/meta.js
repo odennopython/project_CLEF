@@ -342,10 +342,14 @@
   const priceOf = (pk) => { let p = null; try { p = R.iap && R.iap.price(pk.id); } catch (e) { p = null; } return p ? String(p) : null; };   // 値段は App Store の物（iap.js）だけ。読めていない間は出さない（仮の値段を本物の様に見せない）
   // docs/125 §14：Web は買えないので、買う列を出さない（押すと「準備中」になるボタンを 4 つ並べない）。「準備中」は 1 行だけ。アプリは StoreKit の値段。開発者モードは仮の値段で試せる
   M.openShop = (from) => { const H = R.home; if (!H || !H.sheet) return false;
-    const { body } = H.sheet('shop', 'mt-shop', UI4 ? '玉鋼の購入' : '玉鋼を買う', from, { back: '戻る' });   // 見出しは名詞（docs/141 D-2）
+    const { L: SL, body } = H.sheet('shop', 'mt-shop', UI4 ? '玉鋼の購入' : '玉鋼を買う', from, { back: '戻る' });
+    body.addEventListener('scroll', () => { SL.classList.toggle('scrolled', body.scrollTop > 8); }, { passive: true });   // 送った時は右の縦の見出しを薄く（包みのボタンの上に重なるため）   // 見出しは名詞（docs/141 D-2）
     const store = !!(R.iap && R.iap.native); syncPacks();
     const dev = M.devMode(), webT = !store && !dev, sell = store || dev || webT;   // webT：ブラウザの試し（無料）
     const have = $('div', 'have' + (UI3 ? ' u3' : ''), `<span class="k">${UI3 && R.home && R.home.icon && R.home.icon.tama ? `<span class="ic">${R.home.icon.tama}</span>` : '持っている玉鋼'}</span><b class="v">${fmt(P.tama)}</b>`); body.appendChild(have);
+    // 区分表示（統括の決め 2026-12-14、docs/171 §7.1・docs/120 §13）：玉鋼の数のすぐ下に、有償と無償の内訳を小さく。ホームの数は 1 つのまま
+    const wal = $('p', 'wal', ''); const walDraw = () => { const w = M.wallet(); wal.textContent = `有償 ${fmt(w.paid)}・無償 ${fmt(w.free)}`; }; walDraw(); have.appendChild(wal);
+    if (R.bus) { const f = () => { if (wal.isConnected) walDraw(); else R.bus.off('meta:tama', f); }; R.bus.on('meta:tama', f); }
     const spent = $('p', 'spent', ''); const spentDraw = () => { spent.textContent = UI3 ? `今月使った額　¥${fmt(M.spentThisMonth())}` : `今月この端末で使った額　¥${fmt(M.spentThisMonth())}`; }; spentDraw();   // 小さく、煽らない字で。数えるのは端末の中だけ
     const msg = $('p', 'msg' + (dev && !store ? ' dev' : '') + (webT && UI4 ? ' top' : ''), store ? '' : dev ? '開発者モード：購入を試せます。支払いは発生しません。' : UI4 ? 'ブラウザ版はテスト購入（無料）です。支払いは発生しません。' : 'ブラウザ版はテスト購入（無料）です。何回でも購入できます。支払いは発生しません。');
     const list = $('div', 'packs' + (sell ? '' : ' nobuy')); const btns = [];
@@ -375,6 +379,7 @@
     if (webT && UI4) { body.appendChild(msg); body.appendChild(list); } else { body.appendChild(list); body.appendChild(msg); }   // Web：テスト購入の断りと結果は、玉鋼の数のすぐ下（数が増えるのと同じ所で読める）
     if (store) { body.appendChild(spent); if (!UI3) body.appendChild($('p', 'note', '買った玉鋼に期限はありません。')); }
     else if (dev) body.appendChild($('p', 'note', '値段は仮です。'));
+    if (R.home && R.home.legalA && R.home.LEGAL) { const lg = $('div', 'legal'); for (const [k, lab] of R.home.LEGAL) lg.appendChild(R.home.legalA(k, lab, 'lk')); body.appendChild(lg); }   // 表示の頁（docs/171 §7）：購入の画面の最後に小さく
     return true; };
 
   // ── 開発者モードの欄（dev.js が操作盤を作る時に R.devExt を順に呼ぶ）──

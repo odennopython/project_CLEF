@@ -45,7 +45,16 @@
     get: function (o) { var p = J('mock.prefs', {}); return Promise.resolve({ value: p[o.key] == null ? null : p[o.key] }); },
     set: function (o) { var p = J('mock.prefs', {}); p[o.key] = o.value; S('mock.prefs', p); return Promise.resolve(); },
   };
-  window.Capacitor = { isNativePlatform: function () { return true; }, getPlatform: function () { return 'ios'; }, Plugins: { PurchasePlugin: PurchasePlugin, Preferences: Preferences } };
+  // iCloud の鍵と値の代わり（plugins/kz-cloud の KzCloud と同じ口、docs/176）。雲は localStorage 'mock.cloud'（文字のまま）。window.__mock.cloudChanged(reason) で外からの変化を真似る
+  var cloudL = [];
+  var KzCloud = {
+    get: function () { var v = localStorage.getItem('mock.cloud'); return Promise.resolve(v == null ? {} : { value: v }); },
+    set: function (o) { localStorage.setItem('mock.cloud', o.value); var n = (J('mock.cloudSets', 0) || 0) + 1; S('mock.cloudSets', n); return Promise.resolve(); },
+    available: function () { return Promise.resolve({ ok: true }); },
+    addListener: function (ev, cb) { if (ev === 'changed') cloudL.push(cb); return Promise.resolve({ remove: function () {} }); },
+  };
+  window.__mock.cloudChanged = function (reason) { cloudL.forEach(function (f) { f({ reason: reason || 'server' }); }); };
+  window.Capacitor = { isNativePlatform: function () { return true; }, getPlatform: function () { return 'ios'; }, Plugins: { PurchasePlugin: PurchasePlugin, Preferences: Preferences, KzCloud: KzCloud } };
   // 成長（meta.js）の口の代わり（本物の meta.js が入れば上書きされる）
   var meta = { add: function (kind, n, why) { log({ k: 'add', kind: kind, n: n, why: why }); } };
   window.RIDE = window.RIDE || {};

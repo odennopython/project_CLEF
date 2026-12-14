@@ -14,7 +14,8 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.6.3",
     "@capacitor/preferences": "8.0.1",
-    "capacitor-plugin-cdv-purchase": "13.20.0"
+    "capacitor-plugin-cdv-purchase": "13.20.0",
+    "kz-cloud": "file:plugins/kz-cloud"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3"
