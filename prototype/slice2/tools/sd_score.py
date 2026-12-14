@@ -49,10 +49,38 @@ def shift(x, semis):
     r = Fraction(2 ** (-semis / 12)).limit_denominator(200)   # 高くする＝短くする
     return resample_poly(x, r.numerator, r.denominator, axis=0)
 
-def render(events, inst, gain=1.0, pan=0.0, rel=0.25):
-    buf = np.zeros((int((TOTAL + 8) * SR), 2))
+# ── docs/179 §9.3 の決まり 6〜10（RULES=1 の時だけ。docs/170 §10.4）──
+RULES = os.environ.get('RULES') == '1'
+from scipy.signal import butter, sosfilt
+SUSTAIN = {'cello', 'viola', 'violin', 'flute'}   # 長い音（強弱の線を描く楽器）
+TIER = {'violin': 0, 'harp': 0, 'vpizz': 0, 'cpizz': 0, 'flute': 1, 'fstac': 1, 'viola': 1, 'cello': 1, 'bdrum': 2, 'logh': 2, 'logl': 2, 'timp': 2}   # 奥行き：0 前・1 中・2 奥
+LAG = {}
+def lag_of(f, x):   # 決まり 7：音の頭の遅れ＝10ms の RMS が、頭 0.6 秒の山の半分に届くまでの秒（頭の無音は load で除いてある）
+    if f not in LAG:
+        m = np.abs(x[:int(0.6 * SR)]).mean(1); w = int(0.01 * SR); e = np.sqrt(np.convolve(m ** 2, np.ones(w) / w, mode='same'))
+        LAG[f] = min(0.15, int(np.argmax(e >= 0.5 * e.max())) / SR)
+    return LAG[f]
+LOWP = butter(2, 2500 / (SR / 2), 'lowpass', output='sos')
+def phrase_level(t):   # 句（8 小節）の中の膨らみ：頭 0.8 → 5〜6 小節目で 1.0 → 終わり 0.85（CC11 の大きな線）
+    pos = (t % (8 * BAR)) / (8 * BAR); return 0.8 + 0.2 * math.sin(math.pi * min(1.0, pos / 0.75)) if pos < 0.75 else 1.0 - 0.15 * (pos - 0.75) / 0.25
+STAT = {'lag': {}, 'repeat_fixed': 0}
+def render(events, inst, gain=1.0, pan=0.0, rel=0.25, name=''):
+    buf = np.zeros((int((TOTAL + 8) * SR), 2)); ar = 0.0; rng = np.random.default_rng(abs(hash(name)) % 1000); last = None
     for (t, note, dur, vel, amp) in events:
-        f, s = inst.pick(note, vel); x = shift(inst.get(f), s)
+        f, s = inst.pick(note, vel)
+        if RULES:
+            if f == last: s += rng.uniform(-0.03, 0.03); STAT['repeat_fixed'] += 1   # 決まり 9：同じ標本が続く時は数セント替える（替えの録音がある楽器は pick が交互に選ぶ）
+            last = f
+        x = shift(inst.get(f), s)
+        if RULES:
+            lg = lag_of(f, inst.get(f)); STAT['lag'].setdefault(name, []).append(lg)
+            ar = 0.9 * ar + rng.normal(0, 0.0045)   # 決まり 8：句の中でゆっくり揺れるずらし（AR(1)）
+            t = max(0.0, t - lg + ar)
+            pl = phrase_level(t); amp = amp * (0.85 + 0.3 * (pl - 0.8) / 0.2)
+            if name in SUSTAIN:   # 決まり 6：CC11（音量の線）＝立ち上がって膨らみ、終わりは少し弱めて切る。CC1（強弱）＝弱い所は高い音を少し落とす
+                n0 = min(len(x), int((dur + rel) * SR)); u = np.linspace(0, 1, n0)
+                cc11 = np.interp(u, [0, 0.35, 0.8, 1], [0.7, 1.0, 0.92, 0.8]); cc1 = 0.6 + 0.4 * pl
+                lo = sosfilt(LOWP, x[:n0], axis=0); x = (x[:n0] * cc1 + lo * (1 - cc1)) * cc11[:, None]
         n = min(len(x), int((dur + rel) * SR)); y = x[:n].copy()
         k = int(rel * SR); k = min(k, n)
         if dur + rel < len(x) / SR: y[n - k:] *= np.linspace(1, 0, k)[:, None] ** 2   # 音符の終わりで抜く
@@ -128,8 +156,15 @@ ir = load(IRP); ir = ir / np.sqrt((ir ** 2).sum(0)).max()
 WET = {1: .18, 2: .12, 3: .3, 4: .15, 5: .25}
 
 layers = {}
+SENDS = {}
 for (L, name), ev in sorted(EVENTS.items()):
-    y = render(ev, INST[name], pan=PAN.get(name, 0), rel=REL.get(name, .15))
+    y = render(ev, INST[name], pan=PAN.get(name, 0), rel=REL.get(name, .15), name=name)
+    if RULES:   # 決まり 10：奥行き 3 段。初期反射（2 つの遅れた写し）の遅れと量と、高い音の落とし方で分け、残響の尾は 1 つ（同じ応答・同じ量の送りの式）
+        tier = TIER[name]; er = [(), ((0.011, 0.32), (0.019, 0.22)), ((0.023, 0.4), (0.037, 0.3))][tier]; lp = [None, 10000, 7000][tier]
+        if lp: y = sosfilt(butter(2, lp / (SR / 2), 'lowpass', output='sos'), y, axis=0)
+        for d, a in er: k = int(d * SR); y[k:] += y[:-k] * a
+        pre = int([0, 0.012, 0.025][tier] * SR); snd = np.zeros_like(y); snd[pre:] = y[:-pre or None] * [0.10, 0.20, 0.32][tier]
+        SENDS[L] = SENDS.get(L, 0) + snd
     layers[L] = layers.get(L, 0) + y
 def lufs(x):
     p = os.path.join(OUT, '_m.wav'); wav(p, x)
@@ -142,8 +177,8 @@ def wav(p, x):
 TGT = {1: -26, 2: -24, 3: -27, 4: -25, 5: -22}
 out = {}
 for L in sorted(layers):
-    y = layers[L]; wet = np.stack([fftconvolve(y[:, c], ir[:, c % ir.shape[1]])[:len(y)] for c in range(2)], 1)
-    y = wrap(y + wet * WET[L]); g = 10 ** ((TGT[L] - lufs(y)) / 20); y *= g; out[L] = y
+    y = layers[L]; src = SENDS[L] / 0.2 if RULES else y; wet = np.stack([fftconvolve(src[:, c], ir[:, c % ir.shape[1]])[:len(y)] for c in range(2)], 1)
+    y = wrap(y + wet * (0.2 if RULES else WET[L])); g = 10 ** ((TGT[L] - lufs(y)) / 20); y *= g; out[L] = y
     wav(os.path.join(OUT, 'theme_L%d.wav' % L), y)
 mix = sum(out.values()); pk = np.abs(mix).max()
 if pk > 0.89: mix *= 0.89 / pk   # 真のピークの余裕（約 −1dB）
@@ -164,3 +199,4 @@ mf.save(os.path.join(OUT, 'theme.mid'))
 json.dump({'bpm': BPM, 'bars': BARS, 'sec': TOTAL, 'scale': 'E yo (E F# A B C#)', 'layers': {str(L): sorted({n for (l, n) in EVENTS if l == L}) for L in out},
            'notes': {('L%d_%s' % k): len(v) for k, v in EVENTS.items()}, 'lufs_target': TGT}, open(os.path.join(OUT, 'theme_notes.json'), 'w'), ensure_ascii=False, indent=1)
 print('ok', {L: round(lufs(out[L]), 1) for L in out}, 'mix', round(lufs(mix), 1))
+if RULES: print('lag_ms', {k: [round(1000 * min(v)), round(1000 * float(np.median(v))), round(1000 * max(v))] for k, v in STAT['lag'].items()}, 'repeat_fixed', STAT['repeat_fixed'])

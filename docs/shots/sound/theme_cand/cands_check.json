@@ -271,6 +271,35 @@
   "sec": 18.0
  },
  {
+  "id": "11",
+  "title": "前の試作の動機（シ ド# シ ラ ファ#、陽）",
+  "bars_ok": true,
+  "notes": 16,
+  "range_semitones": 12,
+  "rhythm_types": 4,
+  "quarter_ratio": 0.38,
+  "durations": [
+   0.5,
+   1,
+   1.5,
+   2
+  ],
+  "max_leap": 5,
+  "step_ratio": 0.6,
+  "in_scale": 1.0,
+  "key_m21": "A major",
+  "key_corr": 0.71,
+  "muspy_pitch_range": 12,
+  "muspy_n_pitch_classes": 5,
+  "muspy_empty_beat_rate": 0.0,
+  "muspy_scale_consistency": 1.0,
+  "muspy_pitch_entropy": 2.38,
+  "rule3_not_all_quarters": true,
+  "rule4_range_ok_4bars": true,
+  "lh_block_chords": 0,
+  "sec": 18.0
+ },
+ {
   "id": "10",
   "title": "駆ける三連の気配（陽、付点の連続）",
   "bars_ok": true,
