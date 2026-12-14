@@ -341,6 +341,13 @@
 - 音源：VSCO 2 CE（CC0、https://github.com/sgossner/VSCO-2-CE ）。使った楽器と許諾は `prototype/slice2/assets/audio/theme_c_sources.json`（licenses.json の隣）。
 - 和楽器の単音（尺八・篠笛・箏・三味線・太鼓）は使っていない。2026-12-14、freesound の頁が 403 で開けず、許諾を確かめられないため（統括へ知らせた。回避はしていない）。和の色は音階と、篠笛の代わりのフルート、箏の代わりのハープ・ピチカートで出した。
 
+### 9.5 主題の音源の出典（URL はここに書く。`assets/audio/theme_c_sources.json` はアプリに入るので URL を書かない）
+
+| 音源 | URL | 許諾 | 取った版 |
+|---|---|---|---|
+| VS Chamber Orchestra: Community Edition（Versilian Studios、録音 Sam Gossner・Simon Dalzell、切り出し Elan Hickler / Soundemote） | https://github.com/sgossner/VSCO-2-CE （許諾の文 https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE ） | CC0 1.0（作り手は名を出すことと標本そのものを売らないことをお願いしている） | master の 440300901dfe（2026-12-14 に取った） |
+| 路地のインパルス応答 ir_alley（djericmark） | https://freesound.org/s/724672/ | CC0 1.0 | 既存の素材（licenses.json の行のとおり） |
+
 ### 9.2 層（風の強さで下から足す、docs/179 §3.2）
 
 | 層 | 楽器 | 役 | I（LUFS） |
