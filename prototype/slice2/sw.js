@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'e9debd27febf';
+const BUILD = 'deeec328bc74';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -227,6 +227,21 @@ const ASSETS = [
   'assets/audio/sfx/blocked.mp3',
   'assets/audio/sfx/boss_bell.mp3',
   'assets/audio/sfx/break.mp3',
+  'assets/audio/sfx/c1_parry_a.mp3',
+  'assets/audio/sfx/c1_parry_b.mp3',
+  'assets/audio/sfx/c1_parry_c.mp3',
+  'assets/audio/sfx/c1_perfect.mp3',
+  'assets/audio/sfx/c1_ukeru.mp3',
+  'assets/audio/sfx/c2_parry_a.mp3',
+  'assets/audio/sfx/c2_parry_b.mp3',
+  'assets/audio/sfx/c2_parry_c.mp3',
+  'assets/audio/sfx/c2_perfect.mp3',
+  'assets/audio/sfx/c2_ukeru.mp3',
+  'assets/audio/sfx/c3_parry_a.mp3',
+  'assets/audio/sfx/c3_parry_b.mp3',
+  'assets/audio/sfx/c3_parry_c.mp3',
+  'assets/audio/sfx/c3_perfect.mp3',
+  'assets/audio/sfx/c3_ukeru.mp3',
   'assets/audio/sfx/clank.mp3',
   'assets/audio/sfx/clap.mp3',
   'assets/audio/sfx/clear.mp3',
