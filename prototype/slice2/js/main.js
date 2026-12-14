@@ -303,7 +303,14 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (loadEl) loadEl.remove();
   const post = makePost(renderer, opt), fx = makeFx({ scene, ride, camera, MU: U, off: OFF }), cam = makeCam(camera, ride, { xLim: 4.9, off: OFF }); U.uSeam.value = OFF.seam ? 0 : 1;   // ?off=seam,spdcam,bank,roll：速さの感じの要素を切る（比べる用。docs/78 §24）
   cam.sitPts = null;   // 囲み（docs/01 2026-12-07 の 1）：状況の円に入れるのは番の相手だけ。旧は待ち手も入れ、カメラが高く遠く引いた（人物が画の高さの 1/8、docs/78 §57.3）
-  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
+  { const camU = cam.update; cam.update = (rdt, ...a) => camU(fx.held() ? 0 : rdt, ...a); }
+  // ?capcam=near|low（RV、docs/182 §5）：ストアの素材を撮る時だけのカメラ。遊びのカメラの後に、向きは保ったまま寄せる（near：主人公が画の高さの約 1/3）か、地面の近くへ下げる（low）。旗が無い時は何もしない
+  if (Q.has('capcam')) { const CM = Q.get('capcam') || 'near', V3 = THREE.Vector3, hc = new V3(), ec = new V3(), mid = new V3(), dir = new V3(), camU = cam.update;
+    cam.update = (...a) => { const r = camU(...a); try { if (!hero || !hero.chest) return r; hero.chest(hc); const en = enemy && enemy.root && enemy.root.visible !== false && enemy.chest ? enemy.chest(ec) : null, near = en && en.distanceTo(hc) < 7;
+      mid.copy(hc); if (near) mid.lerp(ec, 0.5); dir.copy(camera.position).sub(mid); const d0 = dir.length() || 1; dir.divideScalar(d0); const tH = Math.tan(camera.fov * Math.PI / 360);
+      if (CM === 'low') { const hz = Math.hypot(dir.x, dir.z) || 1; dir.set(dir.x / hz, 0, dir.z / hz); const dl = near ? 3.6 + ec.distanceTo(hc) * 0.6 : 3.0; camera.position.set(mid.x + dir.x * dl, hc.y - 0.85, mid.z + dir.z * dl); camera.lookAt(mid.x - dir.x * 2.5, hc.y + 0.15, mid.z - dir.z * 2.5); }
+      else { const want = (1.64 / (0.34 * 2 * tH)) + (near ? ec.distanceTo(hc) * 0.5 : 0); if (want < d0) { camera.position.copy(mid).addScaledVector(dir, want); camera.lookAt(mid); } }
+      camera.updateMatrixWorld(true); } catch (e) { /* 撮れなくても遊べる */ } return r; }; }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
   fx.onShock = (p, a) => post.shock(p, a);   // 弾けた瞬間の画面の衝撃波（fx.js の impactAt → post.js。docs/78 §20）
   const amb = flag('noamb', false) ? null : makeAmbient(ride);   // 世界の小さな動き（光の埃・花びら・鳥。docs/75 §10.6）
   if (flag('nodark', false) || opt.nopost) { SHADOW.spark = 0; SHADOW.flare = 0; }   // 後処理なし（弱い端末の逃げ道）では翳りの板が灰色の汚れに見える（docs/76 §6-12）ので切る   // 比較用：翳りの板なし（加算だけ＝原理18 の直しの前）
