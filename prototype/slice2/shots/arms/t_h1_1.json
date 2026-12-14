@@ -1,0 +1,186 @@
+{
+ "name": "h1_1",
+ "rows": [
+  {
+   "gt": 2.65,
+   "rt": 2.65,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    113,
+    95720
+   ]
+  },
+  {
+   "gt": 2.653,
+   "rt": 2.717,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    111,
+    95688
+   ]
+  },
+  {
+   "gt": 2.658,
+   "rt": 2.833,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    111,
+    95632
+   ]
+  },
+  {
+   "gt": 2.679,
+   "rt": 2.95,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    111,
+    95596
+   ]
+  },
+  {
+   "gt": 2.706,
+   "rt": 3.067,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    112,
+    96468
+   ]
+  },
+  {
+   "gt": 2.734,
+   "rt": 3.183,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    112,
+    96452
+   ]
+  },
+  {
+   "gt": 2.774,
+   "rt": 3.3,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    112,
+    96416
+   ]
+  },
+  {
+   "gt": 2.849,
+   "rt": 3.417,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_ku",
+   "info": [
+    114,
+    96480
+   ]
+  },
+  {
+   "gt": 2.957,
+   "rt": 3.533,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_tei_stag_r_big",
+   "info": [
+    113,
+    96796
+   ]
+  },
+  {
+   "gt": 3.048,
+   "rt": 3.633,
+   "slow": true,
+   "ph": 1,
+   "mode": "attack",
+   "fake": false,
+   "res": "",
+   "act": "gyaku",
+   "anim": "rv_tei_gyaku_t",
+   "info": [
+    116,
+    106581
+   ]
+  },
+  {
+   "gt": 3.048,
+   "rt": 3.65,
+   "slow": true,
+   "ph": 1,
+   "mode": "attack",
+   "fake": false,
+   "res": "",
+   "act": "gyaku",
+   "anim": "rv_tei_gyaku_t",
+   "info": [
+    114,
+    106585
+   ]
+  },
+  {
+   "gt": 3.053,
+   "rt": 3.767,
+   "slow": true,
+   "ph": 1,
+   "mode": "attack",
+   "fake": false,
+   "res": "",
+   "act": "gyaku",
+   "anim": "rv_tei_gyaku_t",
+   "info": [
+    116,
+    106569
+   ]
+  }
+ ],
+ "errs": []
+}

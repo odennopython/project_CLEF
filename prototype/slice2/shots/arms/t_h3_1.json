@@ -1,0 +1,186 @@
+{
+ "name": "h3_1",
+ "rows": [
+  {
+   "gt": 3.217,
+   "rt": 3.217,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    120,
+    93651
+   ]
+  },
+  {
+   "gt": 3.22,
+   "rt": 3.3,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    118,
+    93619
+   ]
+  },
+  {
+   "gt": 3.227,
+   "rt": 3.417,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    119,
+    93559
+   ]
+  },
+  {
+   "gt": 3.25,
+   "rt": 3.533,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    119,
+    93535
+   ]
+  },
+  {
+   "gt": 3.277,
+   "rt": 3.65,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    120,
+    93940
+   ]
+  },
+  {
+   "gt": 3.305,
+   "rt": 3.767,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    120,
+    93932
+   ]
+  },
+  {
+   "gt": 3.349,
+   "rt": 3.883,
+   "slow": true,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    120,
+    93924
+   ]
+  },
+  {
+   "gt": 3.43,
+   "rt": 4,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": true,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu2_ku",
+   "info": [
+    122,
+    94337
+   ]
+  },
+  {
+   "gt": 3.54,
+   "rt": 4.117,
+   "slow": false,
+   "ph": 1,
+   "mode": "staggered",
+   "fake": false,
+   "res": "",
+   "act": "",
+   "anim": "rv_mu_stag_r_big",
+   "info": [
+    120,
+    101393
+   ]
+  },
+  {
+   "gt": 3.648,
+   "rt": 4.233,
+   "slow": true,
+   "ph": 1,
+   "mode": "attack",
+   "fake": false,
+   "res": "",
+   "act": "kesa",
+   "anim": "rv_mu2_yoko_t",
+   "info": [
+    122,
+    100765
+   ]
+  },
+  {
+   "gt": 3.649,
+   "rt": 4.267,
+   "slow": true,
+   "ph": 1,
+   "mode": "attack",
+   "fake": false,
+   "res": "",
+   "act": "kesa",
+   "anim": "rv_mu2_yoko_t",
+   "info": [
+    122,
+    100753
+   ]
+  },
+  {
+   "gt": 3.655,
+   "rt": 4.383,
+   "slow": true,
+   "ph": 1,
+   "mode": "attack",
+   "fake": false,
+   "res": "",
+   "act": "kesa",
+   "anim": "rv_mu2_yoko_t",
+   "info": [
+    122,
+    100749
+   ]
+  }
+ ],
+ "errs": []
+}
