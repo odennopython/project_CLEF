@@ -536,7 +536,9 @@
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const ppUrl = (window.KZ_LINKS && window.KZ_LINKS.privacy) || (NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/privacy/' : '../../privacy/index.html');
     const pp = $('a', 'act press', UI4 ? '表示' : '開く'); pp.href = ppUrl; pp.target = '_blank'; pp.rel = 'noopener'; pp.addEventListener('pointerdown', (e) => e.stopPropagation()); pp.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); });
-    body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
+    // 言語（LC、docs/174）：選ぶ物は各言語の自分の名で出す（日本語・English）＝訳さない（data-i18n="keep"）。替えたら読み直す
+    const I18 = R.i18n, langI = I18 ? item('言語', (() => { const d = seg([['ja', '日本語'], ['en', 'English']], () => I18.lang, (v) => { if (v === I18.lang) return; I18.set(v); leaveTo(homeUrl(), 1); }); d.setAttribute('data-i18n', 'keep'); return d; })()) : null;
+    body.appendChild(grp(UI3 ? 'その他' : '記録', langI, UI3 ? null : erI,
       item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
       item('プライバシーポリシー', pp), UI3 ? erI : null));   // ui3：消す物は欄の最後に（docs/129 §8）
