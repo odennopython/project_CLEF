@@ -182,7 +182,7 @@ void main(){
 }
 
 export function makeSigns(o) {
-  const { R, hero, getEnemy, ride, fx } = o, Q = R.query || new URLSearchParams(location.search), OFF = Q.has('nosigns');
+  const { R, hero, getEnemy, ride, fx } = o, Q = R.query || new URLSearchParams(location.search), OFF = Q.has('nosigns') || (Q.get('tworld') === '1' && Q.get('eye') === '1');   /* ?eye=1（飆の専用の世界、docs/173）：本編の道の灯・祭りの印は出さない */
   const SN = NOON ? 1 : STAGE2 ? 2 : STAGE3 ? 3 : STAGE4 ? 4 : STAGE5 ? 5 : 0, DEF = DEST[SN];
   const st = { done: 0, of: 11, fest: 0, festD: 330, reach: 0, tanz: 0, crack: new Map(), stat: {}, stage: SN };
   // 倒したセットの数：duel:start（その組の番号）と set:clear（その組＋1）で決める。タイトル・やり直しでは R.state から読み直す

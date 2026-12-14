@@ -40,10 +40,15 @@ TS.rebuild = (head, count = 15) => (TS.doRebuild ? TS.doRebuild(TS.base + head, 
 
 // 地形の表（転がす窓）：区間 n0 の頭を道のり s＝0 にし、count 区間ぶん。区間 n の組 k＝n−base の帯（fight: k）は、区間の頭から石段の頭まで（P3）か区間の終わりまで（他）。
 //   石段の頭の世界の z＝zTop − n·P。表の始まりの世界の z（zs）＝z0 − n0·P（terrain.js の T.rebuild が高さを続けて付け直す）
+// ?eye=1（docs/173、案 A）：区間＝宙の欠片。区間の終わりに 6m の割れ目の段（高さの差 dh、跳ぶ＝terrain.js の jump）。|dh| は 0.8〜3.6m（小さい差は跳びに見えない）
+export const EYEQ = TSUJI && Q.get('eye') === '1', EYE_GAP_T = 6;
+const mulE = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const eyeDh = (n) => { if (n < 1) return 0; const r = mulE(TS.seed * 131 + n * 977); return +((r() < 0.55 ? -1 : 1) * (0.8 + r() * 2.8)).toFixed(2); };
 export function tsujiTerrain(P, n0 = 0, count = 37) {
   const segs = [], zs = TS.z0 - n0 * P; let s = 0;
   const flat = (len, k) => { if (len > 0.01) segs.push(k != null && k >= 0 ? { k: 'flat', len, fight: k } : { k: 'flat', len }); };
   for (let n = Math.max(0, n0); n < n0 + count && n < TS.seq.length; n++) { const k = n - TS.bandBase, a = (n - n0) * P;
+    if (EYEQ) { const e = a + P - EYE_GAP_T; flat(e - 1.5 - s, k); flat(1.5, null); segs.push({ k: 'step', dh: eyeDh(n), run: EYE_GAP_T, jump: true }); s = a + P; continue; }
     if (TS.seq[n] === 2) { const sTop = a + (TS.z0 - ST.zTop); flat(sTop - 1.5 - s, k); flat(1.5, null); segs.push({ k: 'step', dh: ST.dh, run: ST.run }); s = sTop + ST.run; }   // 帯の終わり（伸ばしの継ぎ目）は段の頭の 1.5m 手前：表は 1m 刻みで混ぜて読むので、段の頭ちょうどだと継ぎ目の後ろが段の下りを少し読み、上りに見えて流れが 0.6 を割った（docs/160 §12）
     flat(a + P - s, TS.seq[n] === 2 ? null : k); s = a + P; }
   segs.push({ k: 'flat', len: 400 });

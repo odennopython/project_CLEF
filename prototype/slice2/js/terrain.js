@@ -7,7 +7,7 @@
 //   ・拍合わせ（§2.5）：戦いの帯の長さは、その組の勝つまでの秒の見込み（fightSec）× 流れの速さで決まる。戦いが長引けば流れを遅く（最小 0.35 倍）、戦いの外では次の帯まで速く（最大 1.6 倍）。
 //   URL：?terrain=0（切る）、?tr=test（S1 の街の上に試しの地形：上り・下り・段の上下を全部含む）、?trmin=0.35（拍合わせの最小の倍）
 import * as THREE from 'three';
-import { TSUJI } from './tsuji.js';
+import { TSUJI, EYEQ } from './tsuji.js';
 
 const R = window.RIDE = window.RIDE || {}, Q = R.query || new URLSearchParams(location.search);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -57,7 +57,7 @@ function build(def) {
   let total = back; for (const s of segs) total += s.k === 'step' ? runOf(s) : s.len;
   const n = Math.min(16384, Math.ceil((total + 600) / STEP) + 2), g = new Float32Array(n), steps = [], bands = [], kSegs = [];
   let s0 = back; for (const sg of segs) {
-    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5, minor: Math.abs(sg.dh) < 0.5, gate: sg.gate || null }); s0 += run; continue; }   // minor：帯の中の低い段差（板で越える。拍合わせで守らない）
+    if (sg.k === 'step') { const run = runOf(sg); steps.push({ s: s0, dh: sg.dh, run, stairs: run > 0.5 && !sg.jump, minor: Math.abs(sg.dh) < 0.5 && !sg.jump, gate: sg.gate || null, jump: !!sg.jump }); s0 += run; continue; }   // jump：割れ目（?eye=1、docs/173）。主人公は跳んで渡る（段の高さの差の向きに依らず）   // minor：帯の中の低い段差（板で越える。拍合わせで守らない）
     const i0 = Math.round(s0 / STEP), i1 = Math.round((s0 + sg.len) / STEP);
     for (let i = i0; i < i1 && i < n; i++) g[i] = sg.g || 0;
     if (sg.fightK != null) kSegs.push({ a: s0 - back, b: s0 + sg.len - back, k: sg.fightK });   // 戦いの間の流れの倍（峠の上り、ST7 #21・統括：止めない、上りで 35〜50% へ）。b＝棟（越えた合図）
@@ -69,7 +69,7 @@ function build(def) {
   { let yy = 0; for (let i = 0; i < n; i++) { const s = i * STEP; let st = 0; for (const x of steps) { if (s >= x.s + x.run) st += x.dh; else if (s > x.s) { st += x.dh * (s - x.s) / x.run; if (x.stairs) dip[i] = 0.42; } } h[i] = yy + st; yy += gs[i] * STEP; } }
   // 始まり（s＝back）の高さを 0 にそろえる
   const h0 = h[Math.round(back / STEP)]; const rg = new Float32Array(n * 2); for (let i = 0; i < n; i++) { h[i] -= h0; rg[i * 2] = h[i]; rg[i * 2 + 1] = dip[i]; }
-  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs, minor: x.minor, gate: x.gate })), bands, kSegs, total: total - back };
+  return { h, rg, n, back, steps: steps.map((x) => ({ s: x.s - back, dh: x.dh, run: x.run, stairs: x.stairs, minor: x.minor, gate: x.gate, jump: x.jump })), bands, kSegs, total: total - back };
 }
 
 const T = R.terrain = { on: TR_ON, def: DEF, ref: 0 };
@@ -135,7 +135,8 @@ if (TR_ON) {
     if (!(dt > 0)) return; const gr = T.h(z);
     if (!B.air) {
       // 上がる段の手前で跳ぶ（跳びの頂が段の縁の少し先に来るように）
-      const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
+      const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05 && !st.jump) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
+        if (st.jump) { if (d > 2.5) continue; const top = T.h(z - (d + st.run + 0.6)), Ta = (d + st.run + 0.6) / Math.max(v, 3); B.air = true; B.vy = Math.min(9, Math.max(3.2, (top - B.y + G * Ta * Ta / 2) / Ta)); B.jumpT = 0; break; }   /* 割れ目（?eye=1、docs/173）：縁の 2.5m 手前で跳び、向こうの縁の 0.6m 先に着く弧（弧は割れ目の中の地形の線より上＝途中で着かない） */
         const top = T.h(z - (d + st.run + 0.2)), rise = Math.max(0.3, top + 0.6 - B.y), vy = Math.sqrt(2 * G * rise), tUp = vy / G;   /* 頂は段の上の高さ＋0.6m（手前の上り坂で踏み切りが低い分も足す。ST7 の指摘） */ if (d <= v * tUp + 0.1) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
       if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.05 && nv < B.vy - G * dt - 0.6) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
     }
@@ -173,7 +174,7 @@ if (TR_ON) {
     if (fight && bd) { if (STRETCH) { const st = P.steps.find((x) => x.s > s - 0.5 && !x.minor && !x.gate); let pb = null;   /* 門の段は下の行（門の守り）が持つ */ if (st) for (const b of P.bands) if (b && b.b <= st.s + 0.01 && (!pb || b.b > pb.b)) pb = b;
         const ridgeRel = F.relRidge && P.kSegs.some((q) => Math.abs(q.b - bd.b) < 0.6);   // 峠の帯：onRelease の ridge の後は伸ばさない（棟を越える）
         if (ALL && !ridgeRel && s > bd.a - 1 && (!pb || pb === bd || st.s - s >= 60)) T.stretchTo(bd, z, ALL_LEAD);   // stretchAll（ST7 #24）：今の組の帯の終わりを主人公の前 ALL_LEAD m より先に保つ（段の守りと同じ帯なら下の行が長い方を取る）
-        if (pb && st.s - s < 60 && !(ridgeRel && pb === bd) && (!TSUJI || (!(F.fresh && phase === 'intro') && (X.E < 40 || (F.cine && X.E < 70))))) T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1;   /* ?tworld=1：組の最初の入り（組が変わった後、相手が来る間、約 3 秒）は段を留めない＝とどめの後の間と入りの間に段を下りる。伸びは 40m まで（寄せの画＝cam.cine の間だけ 70m まで：寄せのカメラは低い所に据わり、主人公が段を下りると上の段の路面に埋まって画が路面だけになった。区間の段の後の平らな 47m の内。それより伸ばすと石段の画が次の区間の街へ滑り込む。docs/160 §8） */
+        if (pb && st.s - s < 60 && !(ridgeRel && pb === bd) && (!TSUJI || (!EYEQ && !(F.fresh && phase === 'intro') && (X.E < 40 || (F.cine && X.E < 70)))))   /* ?eye=1：伸ばさない（欠片の形は動かないので、伸ばすと割れ目の上の宙を走る。docs/173） */ T.stretchTo(pb, z, 26 - (st.s - pb.b)); gov = 1;   /* ?tworld=1：組の最初の入り（組が変わった後、相手が来る間、約 3 秒）は段を留めない＝とどめの後の間と入りの間に段を下りる。伸びは 40m まで（寄せの画＝cam.cine の間だけ 70m まで：寄せのカメラは低い所に据わり、主人公が段を下りると上の段の路面に埋まって画が路面だけになった。区間の段の後の平らな 47m の内。それより伸ばすと石段の画が次の区間の街へ滑り込む。docs/160 §8） */
           if (TSUJI) { if (s < bd.a) { const left = bd.a - s; gov = left > 30 ? MAX : 1 + (MAX - 1) * (left / 30); }   /* 組が自分の区間の手前で始まったら、帯へ着くまで流れを速める */
             if (st && !(F.fresh && phase === 'intro')) { const left = st.s - s; if (left < 90) gov = Math.min(gov, clamp(THOLD + (1 - THOLD) * (left - 30) / 60, THOLD, 1)); if (THOLD < 0.5 && X.E >= 40 && left < 30) gov = Math.min(gov, 0.15); } } }   /* 段が近づいたら流れを THOLD まで落とす（既定 0.6＝統括 2026-12-13：風と速さを削らない。伸びが 40m に達したら段を戦いながら下りてよい）。?thold=0.35：前の形（0.35、40m の後は 0.15 で這う） */   /* 次の段の手前の帯（段の前の帯）を延ばし、段を主人公の前 26m より先に保つ（帯の終わり＋E ≥ 主人公＋26 −（段 − 帯の終わり）） */ else { const left = bd.b - s; gov = left > 40 ? 1 : left > 0 ? MIN + (1 - MIN) * (left / 40) : MIN; } }   // 伸ばす形（既定）：流れは落とさない。?trstretch=0 で前の「流れを落とす」形
     else if (!fight && F.set >= 0) { const nx = P.bands[F.set + 1]; if (nx && ALL && STRETCH && s > nx.a - 1) T.stretchTo(nx, z, ALL_LEAD);   /* stretchAll：戦いの外でも、次の帯に入ったら帯を伸ばして段・棟へ届かせない（ST7 #24 の 4） */ if (nx) { const left = nx.a - s; gov = left > 60 ? MAX : left > 0 ? 1 + (MAX - 1) * (left / 60) : TSUJI ? Math.max(THOLD, 1 + left / 40) : 1; } }   /* ?tworld=1：組の間に次の組の帯へ入ったら流れを落とす（下限 0.35。次の組を自分の区間で始める） */

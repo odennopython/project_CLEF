@@ -15,10 +15,9 @@ export function paintEyeAtlas(doc = document) {
   const grain = (n, l0, l1, h = 215, s = 8, a = 0.5, sz = 2.2) => { for (let i = 0; i < n; i++) { g.fillStyle = hsl(h, s, rr(l0, l1), a); const w = rr(0.6, sz); g.fillRect(r() * EYE_C, r() * EYE_C, w, w); } };
   const blot = (n, col, r0, r1, a) => { for (let i = 0; i < n; i++) { g.fillStyle = col(a); g.beginPath(); const cx = r() * EYE_C, cy = r() * EYE_C, rad = rr(r0, r1); g.ellipse(cx, cy, rad * rr(0.6, 1.4), rad, r() * 3, 0, Math.PI * 2); g.fill(); } };
   const crack = (x, y, len, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); let a = r() * 6.28; for (let i = 0; i < len; i++) { a += rr(-0.7, 0.7); x += Math.cos(a) * rr(6, 14); y += Math.sin(a) * rr(6, 14); g.lineTo(x, y); if (r() < 0.12) { const s = g.lineWidth; g.stroke(); g.lineWidth = s * 0.6; crack(x, y, Math.floor(len / 3), col, s * 0.6); g.lineWidth = s; g.beginPath(); g.moveTo(x, y); } } g.stroke(); };
-  // 0 舗装：青灰の地、粒、継ぎの板（色の違う四角）、割れ、剥げた白線の切れ端
+  // 0 舗装：青灰の地、粒、継ぎの板（色の違う四角）、割れ（白線は升ごとに繰り返さないよう、eye.js が道の真ん中に別に貼る）
   cell(0, (S) => { g.fillStyle = hsl(214, 9, 44); g.fillRect(0, 0, S, S); blot(26, (a) => hsl(214, 8, rr(36, 50), a), 20, 70, 0.35); grain(9000, 28, 62);
-    for (let i = 0; i < 4; i++) { g.fillStyle = hsl(214, 7, rr(34, 40), 0.85); g.fillRect(rr(0, S - 120), rr(0, S - 120), rr(60, 150), rr(50, 140)); }
-    g.fillStyle = hsl(48, 10, 88, 0.85); for (let y = 0; y < S; y += 128) if (r() < 0.7) { g.save(); g.translate(S * 0.5 + rr(-6, 6), y + 20); g.rotate(rr(-0.03, 0.03)); g.fillRect(-7, 0, 14, rr(50, 90)); g.restore(); }
+    for (let i = 0; i < 3; i++) { g.fillStyle = hsl(214, 7, rr(39, 43), 0.5); g.fillRect(rr(0, S - 120), rr(0, S - 120), rr(60, 150), rr(50, 140)); }
     for (let i = 0; i < 7; i++) crack(rr(0, S), rr(0, S), 14, hsl(214, 14, 18, 0.8), 2.2); grain(1600, 70, 85, 210, 6, 0.35, 1.6); });
   // 1 枕木と砂利：砂利の粒、枕木の板（横）、2 本の軌条（縦、上が光る）
   cell(1, (S) => { g.fillStyle = hsl(30, 8, 40); g.fillRect(0, 0, S, S); for (let i = 0; i < 16000; i++) { g.fillStyle = hsl(rr(20, 220), rr(3, 12), rr(26, 64)); const w = rr(2, 6); g.fillRect(r() * S, r() * S, w, w * rr(0.6, 1)); }
