@@ -7,6 +7,8 @@ const SHELL = process.env.KZ_SHELL === '1';
 const OUT = process.env.QA_OUT || path.join(Q.SLICE2, 'shots', 'qa', 'regress_' + (SHELL ? 'shell' : 'plain') + '.json');
 const ONLY = (process.argv[2] || '').split(',').filter(Boolean);
 const ALL = Q.PROG({ cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, skills: { mawari: 1, kazenori: 1, kuzushi: 1, iaigiri: 1 } });
+const F1_MAX = Object.assign({ S1: 1.5, S4: 1, S7: 3 }, Object.fromEntries((process.env.QA_F1_MAX || '').split(',').filter(Boolean).map((x) => { const [k, n] = x.split(':'); return [k, +n]; })));   // F1 の上限（%、docs/01 2026-12-13 の門。S1 は docs/155 §20）
+let F1_LAST = null;   // F1 の走りの結果（F1s が使う）
 const F2_MAX = { S1: 12, S4: 6, S7: 9 };   // F2 の上限（main b96ce39c の数。下の F2_hero_in_frame）
 const COMBAT = /^(stalk|approach|attack|staggered|retreat|broken|open)$/, PLAYM = /^(stalk|approach|attack|staggered|retreat|open)$/;   // PLAYM：とどめの寄せ（broken〜）を除いた遊びの間
 const med = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
@@ -169,7 +171,7 @@ const CHECKS = {
   //   定義の変更（統括 2026-12-13、CM が入れた。docs/155 §11）：主人公の技が回転の技（S.pa.def.spin：slash3・dash・counter・mawari・kaze）の間のコマは数えない。線は 1%、判定は種 3 つの割合の平均（1 つの種では揺れる）。
   //   F1s（新）：回転の技の一回（S.pa が同じ間）ごとに、毎コマ（1/60 秒）胸がカメラを向く（body ≥ 145°＝カメラの向きの逆から ±35°）連続の最長が、実時間で 0.15 秒以下。参考の測り tools/cam_spin.js と同じ
   F1_fight_face: async (b) => { const v = {}; let pass = true;
-    for (const n of (process.env.QA_F1_STAGES || '1,4').split(',')) { const pcts = [], spins = [], fronts = []; let tot = 0, front = 0, shot = 0;
+    for (const n of (process.env.QA_F1_STAGES || '1,4,7').split(','))   /* S7 も既定に（門に S7 がある。docs/155 §20） */ { const pcts = [], spins = [], fronts = []; let tot = 0, front = 0, shot = 0;
       for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
         await p.evaluate(() => { window.__f1 = { spins: [], tot: 0, front: 0, cur: null, nf: 0, fr: [] }; });
         for (let i = 0; i < 600; i++) { const nf = await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, bn = (k) => (HB ? HB.getRawBoneNode(k) : null), out = window.__f1, f0 = out.front;
@@ -182,9 +184,14 @@ const CHECKS = {
           if (nf && shot < 2) { await Q.shot(p, path.dirname(OUT), 'regress_F1_s' + n + '_' + shot); shot++; } }
         const o = await p.evaluate(() => ({ fr: window.__f1.fr, tot: window.__f1.tot, front: window.__f1.front, spins: window.__f1.spins.map((x) => ({ kind: x.kind, longest: +x.longest.toFixed(3), lt: x.lt, sc: x.sc, at: x.at })) }));
         if (o.fr.length) fronts.push(...o.fr.map((x) => Object.assign({ seed }, x))); tot += o.tot; front += o.front; pcts.push(o.tot ? 100 * o.front / o.tot : 0); spins.push(...o.spins.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
-      const pct = +(pcts.reduce((a, x) => a + x, 0) / pcts.length).toFixed(2), sMax = Math.max(0, ...spins.map((x) => x.longest)), sOver = spins.filter((x) => x.longest > 0.1501).length, ok = pct <= 1 && sOver === 0; if (!ok) pass = false;
-      v['S' + n] = { frames: tot, front, pct, pctSeeds: pcts.map((x) => +x.toFixed(2)), spins: spins.length, spinOver: sOver, spinMax: +sMax.toFixed(3), ok, overs: spins.filter((x) => x.longest > 0.1501).slice(0, 10), fronts: fronts.slice(0, 20) }; }
-    return { pass, v, need: 'F1：回転の技の間を除いた普通の戦いの画で主人公がカメラ側を向くコマ ≤ 1%（種 7・11・23 の平均）。F1s：回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）' }; },
+      const pct = +(pcts.reduce((a, x) => a + x, 0) / pcts.length).toFixed(2), sMax = Math.max(0, ...spins.map((x) => x.longest)), sOver = spins.filter((x) => x.longest > 0.1501).length, lim = F1_MAX['S' + n] ?? 1, ok = pct <= lim; if (!ok) pass = false;
+      v['S' + n] = { frames: tot, front, pct, max: lim, pctSeeds: pcts.map((x) => +x.toFixed(2)), spins: spins.length, spinOver: sOver, spinMax: +sMax.toFixed(3), ok, overs: spins.filter((x) => x.longest > 0.1501).slice(0, 10), fronts: fronts.slice(0, 20) }; }
+    F1_LAST = v; return { pass, v, need: 'F1：回転の技の間を除いた普通の戦いの画で主人公がカメラ側を向くコマが、ステージごとの上限以下（種 7・11・23 の平均。S1 1.5%・S4 1%・S7 3%＝docs/01 2026-12-13 の門。QA_F1_MAX で替えられる）。回転の技の間（F1s）は下の F1s_spin_face' }; },
+  // F1s CM（統括 2026-12-14、docs/155 §20）：F1 から回転の技の間の測りを分けた（F1 の門を docs/01 の改めた門に合わせた時、既知の F1s の超えで F1 がいつも FAIL になり、本物の後退が見えなくなるため）。
+  //   回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）。F1 と同じ走りの結果を使う（F1 を回していなければ回す）
+  F1s_spin_face: async (b) => { if (!F1_LAST) await CHECKS.F1_fight_face(b); const v = {}; let pass = true;
+    for (const k in F1_LAST) { const x = F1_LAST[k], ok = x.spinOver === 0; if (!ok) pass = false; v[k] = { spins: x.spins, spinOver: x.spinOver, spinMax: x.spinMax, ok, overs: x.overs }; }
+    return { pass, v, need: 'F1s：回転の技の一回ごとに、胸がカメラを向く（±35°）連続 ≤ 0.15 秒（実時間）。S1・S4・S7 × 3 種' }; },
   // F2 CM（統括 2026-12-13、docs/155 §16）：主人公が画の外のコマ。F1 は体の向きしか見ないので、向きを回して主人公を画の外へ出す手（docs/155 §15 の肩越しの回り直し）を見逃した。
   //   F1 と同じ開き方（S1・S4・S7 × 種 7・11・23、60 秒、bot human）で、0.1 秒ごとに、戦いの型の間（寄せ・とどめの画 C.cine の外。回り込みの振り C.gl の間は数える）、主人公の腰と頭の両方が画の外（錐台の外）のコマを数える。
   //   門：各ステージで 3 つの種の合計が上限以下（上限は main 00a28420 の前の数。QA_F2_MAX=S1:5,S4:6,S7:9 で替えられる）。増えたら FAIL
@@ -200,6 +207,20 @@ const CHECKS = {
         const o = await p.evaluate(() => window.__f2); tot += o.tot; off += o.off; seeds.push(o.off); at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
       const k = 'S' + n, ok = off <= (MAX[k] ?? 0); if (!ok) pass = false; v[k] = { frames: tot, off, max: MAX[k], seeds, ok, at: at.slice(0, 20) }; }
     return { pass, v, need: 'F2：戦いの画（寄せ・とどめの画の外、回り込みの振りは含む）で主人公の腰と頭の両方が画の外のコマ数が、S1・S4・S7 の各 3 種の合計で上限（main の数）以下' }; },
+  // F3 CM（統括 2026-12-14、AU 監査 A7・docs/155 §19）：始まり（戦いの型に入ってから 3 秒）と、とどめの寄せ（C.cine.f0＝C.issen の画）の全コマで、主人公の腰と頭の両方が画の内か。
+  //   F2 は寄せの画を数えないので、AU の監査の 2 つの崩れ（始まりの迎えの画で主人公が画の縁の外・とどめの背の画に主人公がいない）を見逃した。S1・S4・S7 × 種 7・11・23、30 秒、bot human。1 コマでも外なら FAIL
+  F3_hero_start_kill: async (b) => { const v = {}; let pass = true;
+    for (const n of (process.env.QA_F3_STAGES || '1,4,7').split(',')) { let st = 0, ki = 0, bad = 0; const at = [];
+      for (const seed of ['7', '11', '23']) { const r = await Q.openQA(b, `stage=${n}&autostart&seed=${seed}&q=low&ready=all&god=1${process.env.QA_F1_Q ? '&' + process.env.QA_F1_Q : ''}`, { init: Q.seed(ALL, Q.META()) }); const p = r.p; await Q.wait(p, 600); await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+        await p.evaluate(() => { window.__f3 = { st: 0, ki: 0, bad: 0, at: [], t0: null }; });
+        for (let i = 0; i < 300; i++) await p.evaluate(() => { const L = window.__slice, C = L.cam, cam = L.camera, T = cam.position.constructor, HB = L.hero.vrm && L.hero.vrm.humanoid, o = window.__f3;
+          for (let k = 0; k < 6; k++) { const S = L.R.combat.sim(); if (S) S.p.P = 0; L.tick(1 / 60, false); if (!S || k < 5 || !HB) continue;
+            if (o.t0 == null && /^(arrive|intro|stalk|approach)$/.test(S.mode)) o.t0 = L.R.time.real; const rt = o.t0 == null ? null : L.R.time.real - o.t0, isSt = rt != null && rt <= 3, isKi = !!(C.cine && C.cine.f0); if (!isSt && !isKi) continue;
+            cam.updateMatrixWorld(true); const q = ['hips', 'head'].map((x) => HB.getRawBoneNode(x).getWorldPosition(new T()).project(cam)), inF = (w) => w.z < 1 && Math.abs(w.x) <= 1 && Math.abs(w.y) <= 1; if (isSt) o.st++; if (isKi) o.ki++;
+            if (!(inF(q[0]) && inF(q[1]))) { o.bad++; if (o.at.length < 20) o.at.push({ t: +L.R.time.real.toFixed(1), m: S.mode, kind: isSt ? 'start' : 'kill' + C.cine.idx, hip: [+q[0].x.toFixed(2), +q[0].y.toFixed(2)], head: [+q[1].x.toFixed(2), +q[1].y.toFixed(2)] }); } } });
+        const o = await p.evaluate(() => window.__f3); st += o.st; ki += o.ki; bad += o.bad; at.push(...o.at.map((x) => Object.assign({ seed }, x))); await p.context().close(); }
+      const ok = bad === 0 && ki > 0; if (!ok) pass = false; v['S' + n] = { start: st, kill: ki, bad, ok, at: at.slice(0, 20) }; }
+    return { pass, v, need: 'F3：始まり 3 秒と、とどめの寄せの全コマで、主人公の腰と頭が画の内（外のコマ 0）。S1・S4・S7 × 3 種' }; },
   // Q4 QA：ステージ選択の地図で、右上の縦書きの見出し「ステージ」と帯の地名が重なって読めない。測り：地図を上から下まで送り、見出しと地名の箱が重なった数。0 なら PASS
   // Q6 QA（2 巡目）：後ろへ滑り続けると、相手から何十〜何百 m 離れても戦いが続く（S3 で 800 m）。決め（docs/01 2026-12-12 Q6）：約 12 m を超えたら相手が板で追い、約 25 m を硬い上限。
   //   測り：S2・S3 を seed 11 で、bot human で 600 コマの後 runner（後ろへ滑り続ける）で 30 秒。主人公と相手の間の最大（戦いの間の模擬の距離）。S2・S3 とも ≤ 25 m なら PASS（DJ、docs/149 §10）
