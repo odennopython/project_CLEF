@@ -1,0 +1,51 @@
+{
+ "bpm": 128,
+ "bars": 32,
+ "sec": 60.0,
+ "scale": "E yo (E F# A B C#)",
+ "layers": {
+  "1": [
+   "cello",
+   "viola"
+  ],
+  "2": [
+   "bdrum",
+   "logh",
+   "logl",
+   "timp"
+  ],
+  "3": [
+   "flute",
+   "fstac"
+  ],
+  "4": [
+   "cpizz",
+   "vpizz"
+  ],
+  "5": [
+   "harp",
+   "violin"
+  ]
+ },
+ "notes": {
+  "L1_cello": 32,
+  "L1_viola": 32,
+  "L2_bdrum": 96,
+  "L2_logh": 96,
+  "L2_logl": 32,
+  "L4_vpizz": 256,
+  "L4_cpizz": 64,
+  "L2_timp": 16,
+  "L5_harp": 116,
+  "L5_violin": 116,
+  "L3_flute": 16,
+  "L3_fstac": 16
+ },
+ "lufs_target": {
+  "1": -26,
+  "2": -24,
+  "3": -27,
+  "4": -25,
+  "5": -22
+ }
+}
