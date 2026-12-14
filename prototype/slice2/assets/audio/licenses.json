@@ -4032,8 +4032,8 @@
   {
    "file": "sfx/skid_a.mp3",
    "kind": "sfx",
-   "bytes": 7568,
-   "processing": "板の金具が擦れる音（655371）の山の 0.12 秒前から 0.55 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6）",
+   "bytes": 6000,
+   "processing": "板の金具が擦れる音（655371）の、0.4 秒続けて大きい所（5.55 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）",
    "sources": [
     {
      "source": "freesound",
@@ -4053,8 +4053,8 @@
   {
    "file": "sfx/skid_b.mp3",
    "kind": "sfx",
-   "bytes": 7568,
-   "processing": "板の金具が擦れる音（655376）の山の 0.12 秒前から 0.55 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6）",
+   "bytes": 6000,
+   "processing": "板の金具が擦れる音（655376）の、0.4 秒続けて大きい所（11.69 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）",
    "sources": [
     {
      "source": "freesound",
@@ -4074,8 +4074,8 @@
   {
    "file": "sfx/skid_c.mp3",
    "kind": "sfx",
-   "bytes": 7568,
-   "processing": "板の金具が擦れる音（348326）の山の 0.12 秒前から 0.55 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6）",
+   "bytes": 6000,
+   "processing": "板の金具が擦れる音（348326）の、0.4 秒続けて大きい所（4.95 秒から）を 0.42 秒（400Hz〜7kHz）。?mix=2 の着地・曲がりの火花（docs/170 §6.6）",
    "sources": [
     {
      "source": "freesound",

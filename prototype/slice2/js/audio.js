@@ -384,7 +384,7 @@
     if (!nr || a.length < 2) return pick(a); const c = a.filter((x) => x !== lastF[name]); return pick(c.length ? c : a); };
   // 同じ名の替え音どうしの音量の揃え（最大の瞬間の音量 M を測って、一番大きい替えに合わせる。2026-12-07 統括：hit_b が 3.5dB、parry_c が 1.8dB 小さく、当たりの強さがくじ引きで揺れていた。docs/98 J）
   //   2026-12-09：弾きは作り直した（parry_b −0.4dB・parry_c −1.0dB）、回り斬り mawari_d −0.5dB（docs/122 §9）
-  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06, flap_hato_b: 2.6, counter_b: 1.3, counter_c: 1.45, thunk_c: 1.1, asai_b: 1.19, asai_c: 1.15, kakera_ki_b: 1.74, kakera_ki_c: 1.43, kakera_te_b: 1.1, kakera_te_c: 0.45, skid_b: 1.3, skid_c: 2.04 };   // skid：M 最大を a に揃える（docs/170 §6.6）   // counter_b・c、thunk_c：M 最大を a に揃える（docs/122 §9.11）
+  const TRIM = { hit_b: 1.45, parry_b: 1.05, parry_c: 1.12, slash_b: 1.2, slash_c: 1.08, mawari_d: 1.06, flap_hato_b: 2.6, counter_b: 1.3, counter_c: 1.45, thunk_c: 1.1, asai_b: 1.19, asai_c: 1.15, kakera_ki_b: 1.74, kakera_ki_c: 1.43, kakera_te_b: 1.1, kakera_te_c: 0.45, skid_b: 1.2, skid_c: 0.95 };   // skid：M 最大を a に揃える（docs/170 §6.6）   // counter_b・c、thunk_c：M 最大を a に揃える（docs/122 §9.11）
   const layerIn = (k) => (k && LD[k] ? LG[k] : LG.combat);
   // 名前で鳴らす（表の音量・揺れ・残響）。o.gain・o.pan・o.rate・o.at・o.layer（群れを替える）・o.vary（揺れの量。false＝揺らさない、既定 1）を足せる
   function fire(name, o) {
