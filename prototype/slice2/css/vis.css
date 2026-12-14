@@ -259,5 +259,6 @@ html.u3 body .kz-fg .rt5 b{padding-left:0}
 html:not(.a11y0) rt{font-size:max(11px,.5em)}
 html.u4:not(.a11y0) .kz-seg button,html.u4:not(.a11y0) .kz-item .act{height:44px}
 html:not(.a11y0) .mt-hud.on{opacity:1}
-html:not(.a11y0) .mt-hud{text-shadow:1px 0 0 rgba(var(--ink-rgb),1),-1px 0 0 rgba(var(--ink-rgb),1),0 1px 0 rgba(var(--ink-rgb),1),0 -1px 0 rgba(var(--ink-rgb),1),1px 1px 1px rgba(var(--ink-rgb),1),-1px -1px 1px rgba(var(--ink-rgb),1),1px -1px 1px rgba(var(--ink-rgb),1),-1px 1px 1px rgba(var(--ink-rgb),1),0 0 4px rgba(var(--ink-rgb),.9),0 0 12px rgba(var(--ink-rgb),.55)}   /* 字の形に沿う 1〜2px の藍墨の縁（8 方向）＋柔らかい暈し */
+html:not(.a11y0) .mt-hud{text-shadow:1px 0 0 rgba(var(--ink-rgb),1),-1px 0 0 rgba(var(--ink-rgb),1),0 1px 0 rgba(var(--ink-rgb),1),0 -1px 0 rgba(var(--ink-rgb),1),1px 1px 1px rgba(var(--ink-rgb),1),-1px -1px 1px rgba(var(--ink-rgb),1),1px -1px 1px rgba(var(--ink-rgb),1),-1px 1px 1px rgba(var(--ink-rgb),1),0 0 5px rgba(var(--ink-rgb),.95),0 0 10px rgba(var(--ink-rgb),.8),0 0 18px rgba(var(--ink-rgb),.6)}   /* 字の形に沿う 1〜2px の藍墨の縁（8 方向）＋柔らかい暈し（明るい空・雲の前でも字の周りが沈む。角の無い暈しなので四角や線にはならない） */
 html:not(.a11y0) .mt-hud .t .k,html:not(.a11y0) .mt-hud .l .k{color:var(--t1)}
+html:not(.a11y0) .mt-hud::before{content:'';position:absolute;left:-28px;top:-22px;width:150px;height:84px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--ink-rgb),.78),rgba(var(--ink-rgb),.5) 55%,rgba(var(--ink-rgb),0))}   /* 字の後ろだけ、角の無い淡い藍墨の暈し（白い雲・明るい壁の前で字の地を沈める。縁は 0 へ消えるので四角や線にならない） */
