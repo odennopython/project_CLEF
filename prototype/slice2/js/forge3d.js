@@ -21,6 +21,7 @@
       if (bulge) { const ax = Math.abs(v.x) / (w / 2); if (ax > 0.97) v.x += Math.sign(v.x) * bulge * (1 - Math.min(1, (v.y * v.y) / (h * h / 4) + (v.z * v.z) / (d * d / 4))); }
       p.setXYZ(i, v.x, v.y, v.z); }
     g.computeVertexNormals(); return g; }
+  function rimify(m, col, k) { m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 rN = normalize(vNormal), rV = normalize(vViewPosition); totalEmissiveRadiance += vec3(' + col + ') * pow(1.0 - clamp(dot(rN, rV), 0.0, 1.0), 5.0) * (0.35 + 0.65 * clamp(rN.y * 0.5 + 0.5 - rN.x * 0.3, 0.0, 1.0)) * ' + k + '; }'); }; return m; }   /* 炉の照り返しの縁光（上と炉の側ほど強い） */
   // ── 粗さの板（使い込んだ鉄の上の面：細かい傷と、真ん中ほど打たれて磨かれる）
   function scratchTex(THREE, seed) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#9a9a9a'; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 900; i++) { const a = hr(i, seed) * 6.28, l = 6 + 40 * hr(i, seed + 1), X = hr(i, seed + 2) * 256, Y = hr(i, seed + 3) * 256, k = hr(i, seed + 4); x.strokeStyle = k > 0.5 ? `rgba(110,110,110,${0.12 + 0.15 * k})` : `rgba(190,190,190,${0.08 + 0.12 * k})`; x.lineWidth = 0.6 + k; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); x.stroke(); }
@@ -43,9 +44,9 @@
     vec3 bb(float T){ T = clamp(T, 0.0, 1.4); vec3 c = mix(vec3(0.25, 0.012, 0.0), vec3(2.2, 0.36, 0.03), smoothstep(0.15, 0.55, T)); c = mix(c, vec3(4.2, 2.1, 0.55), smoothstep(0.5, 0.85, T)); return mix(c, vec3(7.0, 6.0, 4.6), smoothstep(0.85, 1.25, T)); }   /* 温度 → 光の色（深い赤 → 橙 → 黄 → 白） */
     void main(){ float u = vU.x, v = vU.y, across = 1.0 - pow(abs(v - 0.5) * 2.0, 2.0), tip = 1.0 - 0.25 * smoothstep(0.8, 1.0, u), tang = smoothstep(0.06, 0.14, u);
       float T = uHeat * (0.7 + 0.3 * across) * tip * (0.55 + 0.45 * tang) * (0.92 + 0.12 * vn(vec2(u * 30.0 - uTime * 0.6, v * 4.0)));   /* 芯ほど熱い、茎は冷めている */
-      float flash = 0.0, strip = 0.0; for (int i = 0; i < 8; i++) { float a = uTime - uHT[i]; if (a >= 0.0 && uHT[i] > -1.0) { float d = abs(u - uHU[i]) * 9.0; flash += exp(-d * d) * exp(-a / 0.09) * 0.55; strip = max(strip, exp(-d * d * 0.35) * smoothstep(0.0, 0.08, a)); } }   /* 打った所：白く跳ねる・鱗が剥がれる */
+      float flash = 0.0, strip = 0.0; for (int i = 0; i < 8; i++) { float a = uTime - uHT[i]; if (a >= 0.0 && uHT[i] > -1.0) { float d = abs(u - uHU[i]) * 9.0; flash += exp(-d * d) * exp(-a / 0.09) * 0.55; strip = max(strip, smoothstep(0.35, 0.6, exp(-d * d * 0.2) * (0.6 + 0.8 * vn(vec2(u * 40.0, v * 5.0)))) * smoothstep(0.0, 0.08, a)); } }   /* 打った所：白く跳ねる・鱗が剥がれる */
       T += flash;
-      vec2 c = cell(vec2(u * 46.0, v * 5.5)); float flake = step(0.18, c.y) * (1.0 - strip) * uScaleK, crack = 1.0 - smoothstep(0.02, 0.07, c.x);   /* 鱗：割れた黒い皮。割れ目は下の鉄の光が漏れて明るい */
+      vec2 sp = vec2(u * 34.0, v * 4.2); sp += vec2(vn(sp * 0.45 + 2.3), vn(sp * 0.45 + 7.9)) * 2.2; vec2 c = cell(sp * (0.75 + 0.6 * vn(vec2(u * 5.0, 1.7)))); float pch = smoothstep(0.32, 0.62, vn(vec2(u * 9.0, v * 2.0) + 4.0) * 0.7 + vn(vec2(u * 23.0, v * 6.0)) * 0.3); float flake = step(0.22, c.y) * pch * (1.0 - strip) * uScaleK, crack = 1.0 - smoothstep(0.02, 0.07, c.x);   /* 鱗：割れた黒い皮。割れ目は下の鉄の光が漏れて明るい */
       vec3 em = bb(T) * mix(1.0, mix(0.07, 0.9, crack), flake) * (1.0 - uCool);
       vec3 N = normalize(vN), V = normalize(cameraPosition - vW), Lf = normalize(uForge - vW); if (dot(N, V) < 0.0) N = -N;
       vec3 steel = vec3(0.035, 0.036, 0.04) * (0.6 + 0.8 * max(dot(N, Lf), 0.0)) + vec3(1.0, 0.45, 0.15) * pow(max(dot(reflect(-Lf, N), V), 0.0), 40.0) * 1.6;   /* 冷えた鋼：暗い地に炉の映り */
@@ -66,7 +67,7 @@
     const barL = new THREE.PointLight(0xff5a1a, 0.9, 0, 2); scene.add(barL); const hitL = new THREE.PointLight(0xffd8a0, 0, 0, 2); scene.add(hitL);
     const G = new THREE.Group(); G.rotation.y = 1.0; scene.add(G);   /* 鋼と金床は画の奥へ斜めに伸びる */
     // 金床：重い鉄の塊（面取り）、上の面は使い込んで光る。下は木の台（切り株）
-    const anvM = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: 1.0, roughness: 0.42, roughnessMap: scratchTex(THREE, 3) }); anvM.roughnessMap.repeat.set(2, 1);
+    const anvM = rimify(new THREE.MeshStandardMaterial({ color: 0x3a3836, metalness: 1.0, roughness: 0.34, roughnessMap: scratchTex(THREE, 3), envMapIntensity: 0.9 }), '1.0, 0.38, 0.1', '0.9'); anvM.roughnessMap.repeat.set(2, 1);
     const anv = new THREE.Mesh(rbox(THREE, 0.62, 0.26, 0.3, 0.03, 10, 0), anvM); anv.position.set(0.05, -0.13, 0); G.add(anv);
     const woodM = new THREE.MeshStandardMaterial({ color: 0x2a1a10, metalness: 0, roughness: 0.85 }), stump = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 0.5, 28, 1), woodM); stump.position.set(0.05, -0.51, 0); G.add(stump);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x17110c, metalness: 0, roughness: 0.92 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -0.76; scene.add(floor);
@@ -74,7 +75,7 @@
     const L = 0.95, BW = 0.034, BT = 0.007, BU = { uHeat: { value: 0.85 }, uTime: { value: 0 }, uCool: { value: 0 }, uScaleK: { value: 1 }, uHam: { value: 0 }, uHead: { value: -1 }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Vector3(1, 0.8, 0.5) }, uForge: { value: forgeL.position }, uHU: { value: new Array(8).fill(-9) }, uHT: { value: new Array(8).fill(-9) } };
     const bar = new THREE.Mesh(barGeo(THREE, L, BW, BT), new THREE.ShaderMaterial({ uniforms: BU, vertexShader: BAR_VS, fragmentShader: BAR_FS })); bar.position.set(-L * 0.42, 0.001, 0.01); G.add(bar);
     // 槌：鍛えた頭（打つ面は丸く膨らみ、角は面取り）、柄（木）の差し込みと楔。画の外（上）の手元を軸に振る
-    const hamM = new THREE.MeshStandardMaterial({ color: 0x6a6a70, metalness: 1.0, roughness: 0.3, envMapIntensity: 1.6 }), ham = new THREE.Group(), hh = new THREE.Mesh(rbox(THREE, 0.15, 0.058, 0.058, 0.012, 8, 0.008), hamM), hd = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.017, 0.55, 14), woodM);
+    const hamM = rimify(new THREE.MeshStandardMaterial({ color: 0x8a847e, metalness: 1.0, roughness: 0.5, roughnessMap: scratchTex(THREE, 11), envMapIntensity: 1.8 }), '1.0, 0.42, 0.13', '1.6'), ham = new THREE.Group(), hh = new THREE.Mesh(rbox(THREE, 0.15, 0.056, 0.056, 0.005, 8, 0.0025), hamM), hd = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.017, 0.55, 14), woodM);
     hd.rotation.x = Math.PI / 2; hd.position.set(0, 0, 0.3); const wedge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.03), hamM); wedge.position.set(0, 0.03, 0); ham.add(hh, hd, wedge); scene.add(ham);
     // 火花：短命で明るい筋（動きのぶれ）。四角を画面の向きに引き伸ばす
     const NS = 700, sA = new Float32Array(NS * 4 * 3), sB = new Float32Array(NS * 4 * 3), sS = new Float32Array(NS * 4 * 2), sC = new Float32Array(NS * 4 * 3), sI = [];
@@ -130,19 +131,19 @@
       const st = plan.st, n = st.length, quench = st.some((x) => x.heavy), tq = quench ? st[n - 1].t : 99, strikes = quench ? st.slice(0, n - 1) : st; G.updateMatrixWorld(true);
       // 槌：直前 0.09 秒で振り下ろし、当たりで止め、跳ねて抜ける
       let hk = 1, hi = 0; strikes.forEach((x, i) => { const a = t - x.t; if (a > -0.2 && a < 0.32) { hi = i; hk = a < -0.09 ? 0.55 + 0.45 * ((-a - 0.09) / 0.11) : a < 0 ? 0.55 * Math.pow(-a / 0.09, 2.2) : a < 0.05 ? 0 : sm(0.05, 0.32, a); } });
-      const hp = barW(hitU(hi, n)).add(new THREE.Vector3(0, 0.036, 0)), piv = hp.clone().add(new THREE.Vector3(0.2, 0.62, -0.14)), ax = new THREE.Vector3(1, 0, 1).normalize(), head = piv.clone().add(hp.clone().sub(piv).applyAxisAngle(ax, -1.1 * hk));
+      const hp = barW(hitU(hi, n)).add(new THREE.Vector3(0, 0.036, 0)), piv = hp.clone().add(new THREE.Vector3(0.2, 0.62, -0.14)), ax = new THREE.Vector3(1, 0, 1).normalize(), head = piv.clone().add(hp.clone().sub(piv).applyAxisAngle(ax, -1.65 * hk));
       ham.position.copy(head); ham.lookAt(piv); ham.visible = hk < 0.99 && !(quench && t >= tq - 0.12);
       // 当たり：白い光・鋼の跳ね
       let hit = 0; strikes.forEach((x) => { const a = t - x.t; if (a >= 0) hit += (x.who === 's' ? 1.0 : 0.65) * Math.exp(-a / 0.06); }); hitL.intensity = hit * 3.0; hitL.position.copy(barW(hitU(hi, n))).add(new THREE.Vector3(0, 0.05, 0.02));
       for (let i = 0; i < 8; i++) { BU.uHU.value[i] = i < strikes.length ? hitU(i, n) : -9; BU.uHT.value[i] = i < strikes.length ? strikes[i].t : -9; }
       const cool = quench ? sm(tq + 0.02, tq + 0.4, t) : 0; BU.uTime.value = t; BU.uHeat.value = 0.72 * (1 - 0.05 * strikes.filter((x) => t >= x.t).length); BU.uCool.value = cool;
       BU.uHam.value = quench ? sm(tq + 0.12, tq + 0.3, t) : 0; BU.uHead.value = quench ? 1.06 - 1.2 * sm(tq + 0.1, tq + 0.5, t) : -1; BU.uFlash.value = el4 && quench ? 0.6 * sm(tq + 0.15, tq + 0.35, t) : 0; if (el4) BU.uFlashCol.value.set(...ELEMC[el4]);
-      barL.intensity = 0.9 * (1 - cool) + hit * 0.6; barL.position.copy(barW(0.5)).add(new THREE.Vector3(0, 0.06, 0));
+      barL.intensity = 2.2 * (1 - cool) + hit * 0.8; barL.position.copy(barW(0.5)).add(new THREE.Vector3(0, 0.06, 0));
       // 火花：短命で明るい筋。当たりで一瞬多く強く、すぐ散る。一部は床で跳ねる
       let np = 0; const g = 9.8, fy = -0.76;
       strikes.forEach((x, si) => { const a0 = t - x.t; if (a0 < 0 || a0 > 0.7) return; const N = x.who === 's' ? 130 : 60, o = barW(hitU(si, n)).add(new THREE.Vector3(0, 0.012, 0));
-        for (let j = 0; j < N && np < NS; j++) { const life = 0.1 + 0.35 * Math.pow(hr(j + si * 31, 3), 2); if (a0 > life) continue; const th = hr(j + si * 7, 5) * Math.PI * 2, el = 0.05 + 0.9 * hr(j + si * 13, 9), v = (0.6 + 1.9 * Math.pow(hr(j + si * 11, 7), 1.5)) * (x.who === 's' ? 1.2 : 1);
-          const vx = Math.cos(th) * Math.cos(el) * v, vz = Math.sin(th) * Math.cos(el) * v, vy = Math.sin(el) * v, P = (a) => { const y = o.y + vy * a - 0.5 * g * a * a; return y < fy ? [o.x + vx * a * 0.8, fy + 0.002, o.z + vz * a * 0.8] : [o.x + vx * a, y, o.z + vz * a]; };
+        for (let j = 0; j < N && np < NS; j++) { const life = 0.1 + 0.35 * Math.pow(hr(j + si * 31, 3), 2); if (a0 > life) continue; const dl = 0.035 * Math.pow(hr(j + si * 17, 19), 2), b0 = a0; if (b0 < dl) continue; const th = hr(j + si * 7, 5) * Math.PI * 2 + 0.6 * Math.sin(j * 1.7 + si), el = 0.03 + 1.1 * Math.pow(hr(j + si * 13, 9), 1.4), v = (0.25 + 2.9 * Math.pow(hr(j + si * 11, 7), 2.2)) * (x.who === 's' ? 1.15 : 1), jx = (hr(j, 33) - 0.5) * 0.03, jz = (hr(j, 35) - 0.5) * 0.03;
+          const vx = Math.cos(th) * Math.cos(el) * v, vz = Math.sin(th) * Math.cos(el) * v, vy = Math.sin(el) * v, P = (A) => { const a = Math.max(0, A - dl), y = o.y + vy * a - 0.5 * g * a * a; return y < fy ? [o.x + jx + vx * a * 0.8, fy + 0.002, o.z + jz + vz * a * 0.8] : [o.x + jx + vx * a, y, o.z + jz + vz * a]; };
           const p1 = P(a0), p0 = P(Math.max(0, a0 - 0.012)), T = 1 - a0 / life, c = T > 0.65 ? [6.0, 5.0, 3.4] : T > 0.35 ? [4.5, 2.0, 0.4] : [2.6, 0.5, 0.06], kk = (0.5 + 0.5 * hr(j, 15)) * Math.min(1, T * 2.5);
           for (let q = 0; q < 4; q++) { sA.set(p0, (np * 4 + q) * 3); sB.set(p1, (np * 4 + q) * 3); sC.set([c[0] * kk, c[1] * kk, c[2] * kk], (np * 4 + q) * 3); } np++; } });
       // 鱗の片
@@ -153,8 +154,8 @@
       const QM = quench && t >= tq - 0.12; water.visible = wfx.visible = QM; rim.visible = false;
       if (QM) { if (bar.parent !== scene) { G.remove(bar); scene.add(bar); } const q = sm(tq - 0.12, tq + 0.1, t); bar.rotation.order = 'ZYX'; bar.rotation.set(Math.PI / 2, 0, -0.95); bar.position.set(QP.x - 0.33, QP.y + 0.72 - 0.3 * q, QP.z + 0.02);   /* 面をこちらへ、切先を下へ */
         const qa = t - tq, ent = new THREE.Vector3(QP.x - 0.02, QP.y, QP.z + 0.02); wfx.material.uniforms.uQ.value = qa; wfx.material.uniforms.uC.value = cool; wfx.material.uniforms.uT.value = t;
-        steam.forEach((m, j) => { const a = qa - 0.006 * j; m.visible = a > 0; if (a <= 0) return; const ex = 1 - Math.exp(-a / 0.18), sx = (hr(j, 51) - 0.5) * (0.2 + ex * 1.3), sy = ex * (0.35 + 0.75 * hr(j, 53)) + a * 0.25 + 0.03, sc = 0.15 + ex * (0.7 + 0.6 * hr(j, 55)) + a * 0.3; m.position.set(ent.x + sx + 0.12 * ex, ent.y + sy, ent.z - 0.25 + 0.3 * hr(j, 57)); m.scale.setScalar(sc * 1.2); m.quaternion.copy(cam.quaternion);
-          m.material.uniforms.uA.value = Math.min(1, a * 14) * Math.max(0, 1 - a / 1.6) * (0.2 + 0.25 * Math.exp(-a / 0.08)); m.material.uniforms.uW.value = Math.exp(-a / 0.25) * (1 - cool * 0.5); });   /* 蒸気：白く爆ぜて、下は鋼の熱で赤く照る */
+        steam.forEach((m, j) => { const a = qa - 0.0025 * j; m.visible = a > 0; if (a <= 0) return; const ex = 1 - Math.exp(-a / 0.07), sw = Math.sin(a * 5.0 + j * 1.3) * a * 0.35, sx = (hr(j, 51) - 0.5) * (0.1 + ex * 0.7) + sw, sy = ex * (0.2 + 0.45 * hr(j, 53)) + a * a * 1.6 + a * 0.5 + 0.03, sc = 0.12 + ex * (0.55 + 0.5 * hr(j, 55)) + a * 0.55; m.position.set(ent.x + sx + 0.1 * ex, ent.y + sy, ent.z - 0.2 + 0.3 * hr(j, 57)); m.scale.setScalar(sc * 1.2); m.quaternion.copy(cam.quaternion);
+          m.material.uniforms.uA.value = Math.min(1, a * 14) * Math.max(0, 1 - a / 1.0) * (0.06 + 0.3 * Math.exp(-a / 0.05)) * (j < 14 ? 1.6 : 1.0); m.material.uniforms.uW.value = Math.exp(-a / 0.25) * (1 - cool * 0.5); });   /* 蒸気：白く爆ぜて、下は鋼の熱で赤く照る */
         for (let j = 0; j < 120 && np < NS && qa > 0; j++) { const life = 0.2 + 0.3 * hr(j, 61); if (qa > life) continue; const th = (hr(j, 63) - 0.5) * 2.2, v = 0.4 + 0.9 * hr(j, 65), vx = Math.sin(th) * v, vy = Math.cos(th) * v * 1.2, vz = (hr(j, 67) - 0.5) * 0.6;   /* 水の裂け目の飛沫 */
           const P = (a) => [ent.x + vx * a, ent.y + vy * a - 4.9 * a * a, ent.z + vz * a], kk = 0.9 * (1 - qa / life); for (let k = 0; k < 4; k++) { sA.set(P(Math.max(0, qa - 0.015)), (np * 4 + k) * 3); sB.set(P(qa), (np * 4 + k) * 3); sC.set([1.6 * kk, 1.7 * kk, 1.9 * kk], (np * 4 + k) * 3); } np++; } }
       else { steam.forEach((m) => { m.visible = false; }); if (bar.parent !== G) { scene.remove(bar); G.add(bar); bar.rotation.order = 'XYZ'; bar.rotation.set(0, 0, 0); bar.position.set(-L * 0.42, 0.001, 0.01); } }
