@@ -195,3 +195,15 @@
 - `i18n_keys.js` が kumi.js の型の名も拾うようにした（負けの画に出るようになったため。勢力や役の字は出ないので拾わない）。
 - 門：ja の遊びの画（pixel_same、S1〜S7）main との差 0。ja の画面の字（15 画面）は main と一致。違いは①設定の「言語」の行（足した物。そのぶん欄の最後の「資金決済法に基づく表示」が画面の下へ押し出されて、見えている字の比べから外れる。行は消えていない）②クレジットの英字 KAZEKIRI → KAZAKIRI（決め）。en の 25 画面：和文 0・訳の無い字 0・はみ出し 0（店の「1 枚」を足して撮り直した後）。
 - 表示の頁そのもの（`legal/*/index.html`・`privacy/index.html`）は日本の法に基づく日本語の頁で、英語版は作っていない。要るかは統括に聞く。
+
+## 11. 表示の頁の英語（統括 2026-12-14）
+
+| 頁 | 扱い |
+|---|---|
+| プライバシーポリシー | 英語版 `privacy/en/index.html` を作った。英語の画面の設定の口は英語版へ（`home.js` の `legalUrl`）。日本語版の下に English の口、英語版の下に日本語版の口 |
+| 配信・動画について | 英語版 `legal/haishin/en/index.html`（海外の配信者が読む）。〔Effective date〕はオーナーが入れる所として残した。口は上と同じ |
+| 特定商取引法に基づく表記・資金決済法に基づく表示 | 日本の法の表示なので日本語のまま。英語の画面の口の名に「(Japanese only)」を添えた（Commercial Disclosure (Japanese only)・Payment Services Notice (Japanese only)）。統括の文の「required by Japanese law」まで入れると設定の行が 3 行になったので、「Japanese only」だけにした。Disclosure・Notice の語で法の表示だと分かる |
+
+- 英文には docs/171 §7.0・§3.1 の決まりを掛けた（em dash 0、宣伝の語なし、事実だけ）。
+- App Store Connect のプライバシーポリシーの URL は言語ごとに置ける（[Localizable properties](https://developer.apple.com/help/app-store-connect/reference/app-information/required-localizable-and-editable-properties) の表で Privacy Policy URL が言語ごと）［この表の行は読んだ時の記憶。出す前に表で確かめる］。英語（U.S.）には `privacy/en/` を入れる。
+- 英語版の頁の書体は、端末の欧文の明朝（Georgia など）。日本語版と同じく外から書体を読まない。

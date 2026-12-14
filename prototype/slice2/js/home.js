@@ -554,7 +554,8 @@
   // ───────────────────────── 表示の頁（プライバシー・特定商取引法・資金決済法・配信。docs/171 §7）─────────────────────────
   //   Web 版は同じ場所の相対（../../privacy/ など）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。window.KZ_LINKS[k]（アプリの包みが差し替える口）が先
   const LEGAL = [['tokusho', '特定商取引法に基づく表記'], ['shikin', '資金決済法に基づく表示'], ['haishin', '配信・動画について']];
-  const legalUrl = (k) => { const L = window.KZ_LINKS || {}; if (L[k]) return L[k]; const p = k === 'privacy' ? 'privacy/' : 'legal/' + k + '/', NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  //   英語の画面（LC、docs/174 §11）：privacy と haishin は英語版（…/en/）へ。特商法・資金決済法は日本の法の表示なので日本語の頁のまま（口の名に Japanese only を添える＝lang_en.js）
+  const legalUrl = (k) => { const L = window.KZ_LINKS || {}; if (L[k]) return L[k]; const p = (k === 'privacy' ? 'privacy/' : 'legal/' + k + '/') + (R.i18n && R.i18n.lang === 'en' && (k === 'privacy' || k === 'haishin') ? 'en/' : ''), NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     return NATIVE || !/\/prototype\/slice2\//.test(location.pathname) ? 'https://odennopython.github.io/project_CLEF/' + p : '../../' + p + 'index.html'; };
   function legalA(k, label, cls) { const a = $('a', cls || 'act press', label); a.href = legalUrl(k); a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('pointerdown', (e) => e.stopPropagation()); a.addEventListener('click', (e) => { e.stopPropagation(); sfx('ui_move'); }); return a; }
   H.LEGAL = LEGAL; H.legalUrl = legalUrl; H.legalA = legalA;   // 玉鋼の購入の画面（meta.js の openShop）も同じ口を使う

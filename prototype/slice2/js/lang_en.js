@@ -287,7 +287,15 @@ window.KZ_EN = {
   '（試し遊び）': '(trial)', '{0} 枚': '×{0}', '有償 {0}・無償 {1}': 'Paid {0} · Free {1}', '円': '',
   '約{0}〜{1}円': '≈ ¥{0}–{1}', '約{0}円': '≈ ¥{0}', '約{0}〜{1}': '≈ {0}–{1}', '約{0}': '≈ {0}', '約{0}{1}': '≈ {0}{1}',
   '引き継ぎ': 'iCloud Sync', 'iCloud に保存中': 'On', 'iCloud に入っていません': 'Not signed in', '確かめられません': 'Unavailable',
-  '特定商取引法に基づく表記': 'Commercial Disclosure', '資金決済法に基づく表示': 'Payment Services Act Notice', '配信・動画について': 'Streaming & Videos',
+  '特定商取引法に基づく表記': 'Commercial Disclosure (Japanese only)', '資金決済法に基づく表示': 'Payment Services Notice (Japanese only)', '配信・動画について': 'Streaming & Videos',   // 特商法・資金決済法は日本の法の表示なので頁は日本語のまま（統括 2026-12-14）。「required by Japanese law」まで入れると設定の行が 3 行になった
+
+  // ── 残す（RV、js/share.js：勝った後に、とどめの画を書き出して共有する。札の字は canvas に描く） ──
+  '残す': 'Share', 'とどめの画を書き出して共有する': 'Export and share the finishing shot', '画を長押しすると保存できます': 'Press and hold an image to save it', 'でクリア': 'clear time',
+
+  // ── DJ の束の字（技の一覧・解放の知らせ。claude/dj-wazamove・dj-teach） ──
+  '相手の体勢を崩します。早すぎると隙ができます。': 'Breaks the foe’s posture. Too early leaves you open.', '飆が開きました': 'Tsumuji unlocked',
+  'エンドレス': 'Endless', 'エンドレスへ': 'Endless', 'エンドレスが解放されました': 'Endless unlocked', 'エンドレスが開きました。': 'Endless unlocked.',
+  '指を止めて置くと居合の構えになります。相手が打ってくる瞬間に下へはじくと、相手の構えを一度に崩します。早すぎると隙ができます。エンドレスの相手は一撃で倒れます。': 'Hold your finger still to take the quickdraw stance. Flick down as the foe strikes to break their guard at once. Too early leaves you open. Endless foes fall in one hit.',
 
   // ── 長い文・つなぎの形 ──
   '{0}回打つごとに確定券が 1 枚たまり、玉鋼なしで国宝刀を 1 振り打てます。未所持の刀から同じ割合で選びます。その段の刀をすべて所持している場合は、その段の全部から同じ割合で選び、研ぎ ＋1 になります。途中で国宝刀や神器刀が出ても、回数はリセットされません。': 'Every {0} forges earns a Guarantee Ticket: forge 1 Legendary with no Tamahagane. It picks evenly from swords you do not own. If you own the whole tier, it picks evenly from the tier and gives Polish +1. Getting a Legendary or Divine along the way does not reset the count.',
