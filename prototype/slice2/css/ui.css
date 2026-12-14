@@ -401,5 +401,5 @@ body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;po
 .kz-lose .rec .rp .foe{display:flex;flex-direction:column;gap:8px;min-width:0}
 .kz-lose .rec .rp .foe .pt{width:72px;height:90px;border-radius:4px;box-shadow:0 0 0 1px rgba(var(--paper-rgb),.16)}
 .kz-lose .rec .rp.only .foe .pt{display:none}
-.kz-lose .rec .rp .foe .nm b{display:block;font-size:16px;letter-spacing:.1em;color:var(--t1);font-weight:500}
-.kz-lose .rec .rp .foe .nm span{display:block;margin-top:2px;font-size:12px;letter-spacing:.08em;color:var(--t2)}
+.kz-lose .rec .rp .foe .nm{max-width:72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kz-lose .rec .rp .foe .nm b{font-size:13px;letter-spacing:.08em;color:var(--t2);font-weight:500}

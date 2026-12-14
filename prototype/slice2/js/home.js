@@ -665,15 +665,23 @@
     const f0 = F && Sm ? F[Sm.ei] : null, e = R.enemy, look = f0 && R.stages && R.stages.lookOf ? R.stages.lookOf(f0) : null, kk = e && e.kumi && e.kumi.key;
     const foe = $('div', 'foe'), pt = document.createElement('canvas'); pt.className = 'pt'; pt.width = 96; pt.height = 120; foe.appendChild(pt); const nm = $('div', 'nm', ''); foe.appendChild(nm);
     if (f0 && f0.boss && look && BOSSN[look]) nm.innerHTML = `<b>${BOSSN[look]}</b>`;
-    else if (kk) import('./kumi.js').then((m) => { const T = m.TYPES && m.TYPES[kk]; if (T) nm.innerHTML = `<b>${T.name}</b><span>${T.fac}</span>`; }).catch(() => {});
+    else if (kk) import('./kumi.js').then((m) => { const T = m.TYPES && m.TYPES[kk]; if (T) nm.innerHTML = `<b>${T.name}</b>`; }).catch(() => {});   // 名は小さく 1 行だけ（勢力は出さない＝字を増やさない。統括 2026-12-14）
     if (fr.length) { const cv = document.createElement('canvas'); cv.className = 'rv'; cv.width = W; cv.height = Hh; box.appendChild(cv); box.appendChild(foe); box.classList.add('on');
       const toC = (p) => (p ? [p[0] * W, (p[1] - 0.25) / 0.5 * Hh] : [W / 2, Hh / 2]);
       const hitT = (mk.filter((m) => m.k === 'hit').pop() || {}).t, fh = hitT != null ? fr.reduce((a, f) => (Math.abs(f.t - hitT) < Math.abs(a.t - hitT) ? f : a), fr[0]) : fr[fr.length - 1];
       if (fh && fh.e && fh.c) { const [x, y] = toC(fh.e), cw = 84, ch = 105; pt.getContext('2d').drawImage(fh.c, x - cw / 2, y - ch * 0.42, cw, ch, 0, 0, pt.width, pt.height); }   // 相手の胸を上 4 割に
       const g = cv.getContext('2d'); let i = 0, seen = false;
-      const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length]; /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
-        for (const m of mk) { const d = f.t - m.t; if (d < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e);
-          g.strokeStyle = m.k === 'hit' ? `rgba(255,80,70,${a})` : `rgba(255,211,106,${a})`; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 18 + d * 70, 0, Math.PI * 2); g.stroke(); }
+      const fit = () => { const L = box.closest('.kz-lose'), bar = L && L.querySelector('.acts'), rc = box.closest('.rec'); if (!bar || !rc) return;   // 「もう一度」の釦に重ねない：記録の一枚の下端が釦の上 12px を越えたら、巻き戻しの絵を縮める（低い画面・結果の欄が埋まった時）。90px 未満なら絵は出さず相手の欄だけ
+        const nat = Math.min(innerWidth * 0.56, 236) * 260 / 240, h = cv.getBoundingClientRect().height, over = rc.getBoundingClientRect().bottom - (bar.getBoundingClientRect().top - 12), nh = Math.min(nat, h - over);
+        if (Math.abs(nh - h) < 1) return; if (nh < 90) { cv.style.display = 'none'; box.classList.add('only'); return; } cv.style.height = nh.toFixed(0) + 'px'; cv.style.width = (nh * 240 / 260).toFixed(0) + 'px'; };
+      const step = () => { if (!box.isConnected) { if (seen) return; setTimeout(step, 50); return; } seen = true; const f = fr[i % fr.length]; fit(); /* 層が画に付くまで待つ（作った時はまだ付いていない）。外れたら止める */ if (f.c) g.drawImage(f.c, 0, 0);
+        for (const m of mk) { const d = Math.max(0, f.t - m.t); if (f.t - m.t < -0.02 || d > 0.6) continue; const a = 1 - d / 0.6, [x, y] = toC(m.k === 'hit' ? f.h : f.e); g.lineCap = 'round';
+          if (m.k === 'hit') {   // 斬られ＝割れる輪：6 つの欠けが外へ散り、斜めの一筋（色に頼らない。形と動きで分かる）
+            g.strokeStyle = `rgba(255,80,70,${a})`; g.lineWidth = 4; const r0 = 20 + d * 26;
+            for (let j = 0; j < 6; j++) { const c = j * Math.PI / 3 + 0.3, o = d * 22, cx = x + Math.cos(c) * o, cy = y + Math.sin(c) * o; g.beginPath(); g.arc(cx, cy, r0, c - 0.36, c + 0.36); g.stroke(); }
+            const s2 = 26 * Math.min(1, d / 0.12 + 0.3); g.lineWidth = 3; g.beginPath(); g.moveTo(x - s2, y + s2 * 0.6); g.lineTo(x + s2, y - s2 * 0.6); g.stroke(); }
+          else {   // 予兆＝広がる輪：切れ目のない輪が二重に外へ広がる（波紋）
+            g.strokeStyle = `rgba(255,211,106,${a})`; for (const k of [0, 0.18]) { const dd = d - k; if (dd < 0) continue; g.lineWidth = 4 - dd * 4; g.beginPath(); g.arc(x, y, 12 + dd * 90, 0, Math.PI * 2); g.stroke(); } } }
         g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, Hh - 6, W, 6); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, Hh - 6, W * ((i % fr.length) + 1) / fr.length, 3);   // 輪の何処か（文字なし）
         i++; setTimeout(step, (i % fr.length) === 0 ? 700 : 200); };   // 0.1 秒の絵を 0.2 秒ずつ＝半分の速さ。輪の頭で 0.7 秒置く
       step(); }
