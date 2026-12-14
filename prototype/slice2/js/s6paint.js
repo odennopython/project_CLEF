@@ -4,13 +4,18 @@
 //       アルファ＝濡れ（mat.js の ROAD：水たまりと目地の湿り。空と夕日を映す）。
 //   (2) makeS6Atlas()：1024×1024 の小さな地図。間知石の擁壁（谷積み）・コンクリート・御影石・笠石・段の土と草・白。CELL6 に区画（m の大きさ付き）
 import * as THREE from 'three';
-import { Pair, grunge, drip, mulberry, hsl, canvas } from './paint.js';
+import { Pair, pairTex, grunge, drip, mulberry, hsl, canvas } from './paint.js';
+import { takePaint } from './bakedpaint.js';
 
 export const CELL6 = {};
 const RW_PAINT = 11.2;   // 広げた後の路面の幅（world.js の WIDE：±3.2 → ±5.6）
 
 // 石畳：御影石の長方形の敷石を互い違いに。石ごとに色・明るさ・すり減り。目地は暗く、苔と落ち葉。両端に石の側溝。
+// 路面の絵の設定（焼いた画素から作る時も同じ物にする）
+function roadTex(u8, W, H) { const t = new THREE.DataTexture(u8, W, H, THREE.RGBAFormat, THREE.UnsignedByteType); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 16; t.needsUpdate = true;
+  t.userData.bytes = W * H * 4 * 1.333; return t; }
 export function makeStoneRoad() {
+  { const pre = takePaint('s6road', 1024, 2048); if (pre) return { tex: roadTex(pre, 1024, 2048), wm: 6.4, hm: 12.8 }; }   // 焼いた物（tools/bake_paint.js）があれば描かない（docs/156 §19.11）
   const W = 1024, H = 2048, wm = 6.4, hm = 12.8, c = canvas(W, H), g = c.getContext('2d'), ec = canvas(W, H), e = ec.getContext('2d'), r = mulberry(60601);
   const sx = W / RW_PAINT, sy = H / hm; g.setTransform(sx, 0, 0, sy, 0, 0); e.setTransform(sx, 0, 0, sy, 0, 0);
   e.fillStyle = '#000'; e.fillRect(0, 0, RW_PAINT, hm);
@@ -67,9 +72,7 @@ export function makeStoneRoad() {
     for (let k = 0; k < n; k++) { const px = cx + (r() - 0.5) * 0.6, py = cy + (r() - 0.5) * 1.2, rx = 0.12 + r() * 0.2, ry = 0.2 + r() * 0.35; e.save(); e.translate(px, py); e.scale(rx, ry); const gr = e.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); e.fillStyle = gr; e.fillRect(-1, -1, 2, 2); e.restore();
       g.save(); g.translate(px, py); g.scale(rx, ry); const g3 = g.createRadialGradient(0, 0, 0, 0, 0, 1); g3.addColorStop(0, 'rgba(20,18,36,0.35)'); g3.addColorStop(1, 'rgba(20,18,36,0)'); g.fillStyle = g3; g.fillRect(-1, -1, 2, 2); g.restore(); } }
   const A = g.getImageData(0, 0, W, H).data, E = e.getImageData(0, 0, W, H).data; for (let i = 0; i < A.length; i += 4) A[i + 3] = E[i];
-  const t = new THREE.DataTexture(new Uint8Array(A.buffer), W, H, THREE.RGBAFormat, THREE.UnsignedByteType); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 16; t.needsUpdate = true;
-  t.userData.bytes = W * H * 4 * 1.333;
-  return { tex: t, wm, hm };
+  return { tex: roadTex(new Uint8Array(A.buffer), W, H), wm, hm };
 }
 
 // 間知石の谷積み：45° に傾けた四角い石の面。角は隣と共有して揺らす（石の大きさが不揃いに見える）。面は少し膨らむ＝上が明るく下が暗い。
@@ -97,7 +100,8 @@ function kenchi(P, r, W, H) {
 }
 
 export function makeS6Atlas() {
-  const P = new Pair(1024, 1024), g = P.a, r = mulberry(60602), C = (name, x, y, w, h, wm, hm, fn) => { CELL6[name] = { x, y, w, h, wm, hm }; P.cell(x, y, w, h, wm, hm); fn(wm, hm); };
+  const pre = takePaint('s6atlas', 1024, 1024);   // 焼いた物があれば、区画（CELL6）だけ登録して描かない（docs/156 §19.11）
+  const P = pre ? null : new Pair(1024, 1024), g = P ? P.a : null, r = mulberry(60602), C = (name, x, y, w, h, wm, hm, fn) => { CELL6[name] = { x, y, w, h, wm, hm }; if (!P) return; P.cell(x, y, w, h, wm, hm); fn(wm, hm); };
   C('ishi', 0, 0, 512, 512, 4, 4, (W, H) => kenchi(P, r, W, H));
   C('conc', 512, 0, 512, 512, 4, 4, (W, H) => { g.fillStyle = '#a7a39c'; g.fillRect(0, 0, W, H); for (let yy = 0.9; yy < H; yy += 0.9) { g.fillStyle = 'rgba(20,20,36,0.18)'; g.fillRect(0, yy, W, 0.014); } for (let xx = 0; xx < W; xx += 2) { g.fillStyle = 'rgba(20,20,36,0.25)'; g.fillRect(xx, 0, 0.016, H); }
     for (let i = 0; i < 9; i++) { const x = r() * W; g.fillStyle = 'rgba(30,28,40,0.6)'; g.beginPath(); g.arc(x, H - 0.6 - r() * 1.6, 0.05, 0, 7); g.fill(); drip(g, r, x, H - 0.6, 0.6 + r(), 0.08, 0.35); }   // 水抜きの穴と染み
@@ -108,5 +112,6 @@ export function makeS6Atlas() {
   C('itabei', 0, 768, 512, 256, 4, 2, (W, H) => { g.fillStyle = '#3a2c24'; g.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 0.18 + r() * 0.04) { const v = r(); g.fillStyle = v < 0.5 ? `rgba(255,220,180,${v * 0.08})` : `rgba(8,6,12,${(v - 0.5) * 0.35})`; g.fillRect(x, 0, 0.17, H); g.fillStyle = 'rgba(8,6,12,0.5)'; g.fillRect(x, 0, 0.012, H); } for (const yy of [0.25, 1.7]) { g.fillStyle = 'rgba(8,6,12,0.55)'; g.fillRect(0, yy, W, 0.05); } grunge(g, r, 0, 0, W, H, { k: 0.6, streaks: 30 }); });
   C('white', 768, 512, 32, 32, 1, 1, () => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1, 1); });
   C('glow', 800, 512, 32, 32, 1, 1, () => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1, 1); P.e.fillStyle = '#fff'; P.e.fillRect(0, 0, 1, 1); });
+  if (!P) return { tex: pairTex(pre, 1024, 1024), S: 1024 };
   P.end(); const t = P.texture(); return { tex: t, S: 1024 };
 }

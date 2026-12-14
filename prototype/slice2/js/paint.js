@@ -7,6 +7,10 @@ export const hsl = (h, s, l, a = 1) => `hsla(${((h % 360) + 360) % 360},${s}%,${
 export const JP = "'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Noto Sans JP','IPAGothic','IPAPGothic',sans-serif";
 export function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
+// Pair.texture と同じ設定の絵（焼いた画素から作る時も同じ物にする。docs/156 §19.11）
+export function pairTex(u8, W, H) { const t = new THREE.DataTexture(u8, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true;
+  t.userData.bytes = W * H * 4 * 1.333; return t; }
 // 2枚組の描画先（色と発光）。座標はメートル、y は上から下
 export class Pair {
   constructor(W, H) { this.W = W; this.H = H; this.c = canvas(W, H); this.ec = canvas(W, H); this.a = this.c.getContext('2d'); this.e = this.ec.getContext('2d'); this.e.fillStyle = '#000'; this.e.fillRect(0, 0, W, H); }
@@ -15,9 +19,7 @@ export class Pair {
   texture() {
     const A = this.a.getImageData(0, 0, this.W, this.H).data, E = this.e.getImageData(0, 0, this.W, this.H).data;
     for (let i = 0; i < A.length; i += 4) A[i + 3] = E[i];
-    const t = new THREE.DataTexture(new Uint8Array(A.buffer), this.W, this.H, THREE.RGBAFormat, THREE.UnsignedByteType);
-    t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true;
-    t.userData.bytes = this.W * this.H * 4 * 1.333; return t;
+    return pairTex(new Uint8Array(A.buffer), this.W, this.H);
   }
 }
 

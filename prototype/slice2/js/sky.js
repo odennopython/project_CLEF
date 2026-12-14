@@ -1,5 +1,6 @@
 // 空：描いた全天（階調は式、雲は起動時に2層を焼く）。雲は層ごとに別の速さでゆっくり流れる
 import * as THREE from 'three';
+import { takePaint } from './bakedpaint.js';
 import { U, GLSL_SKY, GLSL_FOG, GLSL_BEND, NOON, sunDir } from './mat.js';
 
 const NOISE = /* glsl */`
@@ -14,7 +15,10 @@ float fbm3(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++){ s += a * 
 
 // 雲のための小さなノイズの絵（256²、4チャンネル＝周期の違う値ノイズ。繰り返し可）。雲は空のドームで画素ごとに描く（焼いた絵だと 360°を 2048px＝約6px/度しかなく、追走の画角では4倍粗い）
 export function makeNoise(N = 256) {
-  const data = new Uint8Array(N * N * 4), r = (() => { let a = 9182736; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  const pre = takePaint('noise', N, N);   // 焼いた物（tools/bake_paint.js、同じ計算の値）があれば計算しない（docs/156 §19.11）
+  const data = pre || new Uint8Array(N * N * 4);
+  if (!pre) {
+  const r = (() => { let a = 9182736; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
   const freqs = [8, 16, 32, 4];
   // B：丸い玉の場（Worley の F1 を反転して丸屋根にする。12×12 の点、繰り返し可）＝積雲のもこもこの輪郭
   { const F = 12, pts = []; for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) pts.push([(i + 0.15 + r() * 0.7) / F, (j + 0.15 + r() * 0.7) / F, 0.75 + r() * 0.5]);
@@ -26,6 +30,7 @@ export function makeNoise(N = 256) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const fx = x / N * F, fy = y / N * F, ix = Math.floor(fx), iy = Math.floor(fy), tx = q(fx - ix), ty = q(fy - iy);
       const G = (i, j) => g[((j % F + F) % F) * F + ((i % F + F) % F)];
       const v = (G(ix, iy) * (1 - tx) + G(ix + 1, iy) * tx) * (1 - ty) + (G(ix, iy + 1) * (1 - tx) + G(ix + 1, iy + 1) * tx) * ty; data[(y * N + x) * 4 + ch] = Math.round(v * 255); } });
+  }
   const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; t.userData.bytes = N * N * 4 * 1.333;
   U.uNoise.value = t; return t;
 }
