@@ -560,7 +560,7 @@
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
     const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZEKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
+    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZAKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
       cred('制作', 'CLEFLING', '') +
       cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。', 'ofl-shippori') +
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。<br>二つの書体とも、使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +

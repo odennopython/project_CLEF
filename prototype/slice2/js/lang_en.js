@@ -9,7 +9,8 @@ window.KZ_EN = {
   '読み込んでいます': 'Loading', '読み込み中': 'Loading', '処理中': 'Processing', '確かめています': 'Checking', '値段を確かめています': 'Checking price',
   '準備中': 'Coming soon', 'ホーム': 'Home', 'ホームへ': 'Home', '設定': 'Settings', '一時停止': 'Pause', 'クリア': 'Clear', '（クリア）': '(Cleared)',
   '未解放': 'Locked', 'まだ開いていません': 'Not unlocked yet', '・': ' · ', '：': ': ', '／': ' / ', '＋': '+', '＋1': '+1', '初': 'NEW', '新': 'NEW', '確定': 'Guaranteed',
-  '風切 KAZEKIRI': '風切 KAZAKIRI', '風切 KAZAKIRI': '風切 KAZAKIRI', '主人公': 'Hero', 'ナギ': 'Nagi', '体力': 'HP', '命': 'Extra Life', '経験値': 'XP', '経験値・Lv': 'XP · Lv', '崩されにくさ': 'Poise',
+  '風切 KAZEKIRI': 'KAZAKIRI', '風切 KAZAKIRI': 'KAZAKIRI',   // ロゴの読み上げ（aria-label）。見える字の「風切」は KZ_EN_KEEP で残す
+  '主人公': 'Hero', 'ナギ': 'Nagi', '体力': 'HP', '命': 'Extra Life', '経験値': 'XP', '経験値・Lv': 'XP · Lv', '崩されにくさ': 'Poise',
   '玉鋼': 'Tamahagane', '玉鋼 {0}': 'Tamahagane {0}', '玉鋼 ＋{0}': 'Tamahagane +{0}', '研ぎ': 'Polish', '研ぎ ＋{0}': 'Polish +{0}', '威力': 'Power', '威力 {0}': 'Power {0}', '威力 ＋{0}': 'Power +{0}', '威力 ＋{1}': 'Power +{1}',
   '刀': 'Swords', '鍛冶場': 'Forge', '鍛冶場へ': 'Forge', '修練': 'Training', '技': 'Skills', '操作': 'Controls', '練習': 'Practice',
   '飆': 'TSUMUJI', '飆（つむじ）': 'TSUMUJI', 'つむじ': '', '飆へ': 'Tsumuji', '辻': 'Crossing', '層': 'Depth',

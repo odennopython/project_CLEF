@@ -60,7 +60,13 @@ const probe = (p) => p.evaluate(() => {
     if (/vertical/.test(cs.writingMode) && b.bottom > vh + 1 && !scrollP(e)) { over.push(['off-y', t, Math.round(b.top), Math.round(b.bottom)]); seen.add(t); continue; }
     if ((cs.overflow === 'hidden' || cs.overflowX === 'hidden' || cs.textOverflow === 'ellipsis') && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 2)) { over.push(['clip', t, e.scrollWidth + 'x' + e.scrollHeight, e.clientWidth + 'x' + e.clientHeight]); seen.add(t); continue; }
     { const row = e.parentElement && e.parentElement.parentElement && e.parentElement.parentElement.parentElement; let hit = null;   // 隣の釦に字が重なる（店の包みの名と「購入する」など）
-      if (row) for (const q of row.querySelectorAll('button, a.act, .buy')) { if (q.contains(e) || e.contains(q) || !vis(q)) continue; const r = q.getBoundingClientRect(); if (b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1) { hit = q; break; } }
+      const ink = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return [...rg.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5); };   // 字の形の箱（釦の触れる広さ・余白ではなく、字そのもの）
+      const top = (r) => { const x = Math.min(innerWidth - 1, Math.max(0, (r.left + r.right) / 2)), y = Math.min(innerHeight - 1, Math.max(0, (r.top + r.bottom) / 2)), h = document.elementFromPoint(x, y); return h; };
+      if (row) { const mine = [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).flatMap((n) => { const rg = document.createRange(); rg.selectNodeContents(n); return [...rg.getClientRects()]; });
+        for (const q of row.querySelectorAll('button, a.act, .buy')) { if (q.contains(e) || e.contains(q) || !vis(q)) continue; const qs = ink(q); if (!qs.length) continue;
+          if (!qs.some((r) => { const h = top(r); return h && (q === h || q.contains(h)); })) continue;   // 幕の下に隠れた釦は数えない
+          { let sc = null; for (let z = e.parentElement; z; z = z.parentElement) { const st = getComputedStyle(z); if (/scroll|auto/.test(st.overflowY) && z.scrollHeight > z.clientHeight + 2) { sc = z; break; } } if (sc && !sc.contains(q)) continue; }   // 流れる欄の字が、固定の帯（閉じる）の下を通るのは重なりではない
+          if (mine.some((a) => qs.some((r) => a.left < r.right - 1 && a.right > r.left + 1 && a.top < r.bottom - 1 && a.bottom > r.top + 1))) { hit = q; break; } } }
       if (hit) { over.push(['hit', t, (hit.textContent || '').trim().slice(0, 16)]); seen.add(t); continue; } }
     const pb = e.closest('button, .pk, .tile, .rw, .pnl, .r, .kz-item'); if (pb && pb !== e && !/vertical/.test(cs.writingMode)) { const q = pb.getBoundingClientRect(); if (b.right > q.right + 2 || b.left < q.left - 2) { over.push(['box', t, Math.round(b.right - q.right)]); seen.add(t); } }
   }
