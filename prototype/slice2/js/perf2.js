@@ -50,14 +50,15 @@ export function warmSpread({ renderer, scene, camera, rt, live, first, rescan })
   const scan = () => { const add = []; scene.traverse((o) => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of ms) if (m && !seen.has(m)) { seen.add(m); if (!renderer.properties.get(m).currentProgram) { add.push(o); break; } } });
     const F = WARM1 && first ? first().filter(Boolean) : []; let a = [], b = add; if (F.length) { a = add.filter((o) => under(o, F)); b = add.filter((o) => !a.includes(o)); }
+    if (rescan) { const sk = b.filter((o) => o.isSkinnedMesh); if (sk.length) { b = b.filter((o) => !o.isSkinnedMesh); a = a.concat(sk); } }   // §8.29：人物（骨つきの形）は効果より先に（走りの始めに隠れていた人物が出て、そこで組んでいた）
     todo.splice(i, 0, ...a); todo.push(...b); W.n = todo.length; W.first += a.length; return add.length; };
-  let i = 0; const W = { at: Math.round(performance.now()), n: 0, done: 0, ms: 0, stop: '', first: 0, scans: 0 };
+  let i = 0, lastScan = performance.now(); const W = { at: Math.round(performance.now()), n: 0, done: 0, ms: 0, stop: '', first: 0, scans: 0 };
   scan();
   // §8.29（rescan）：頁ができた所で始め、組む物が尽きたら 0.5 秒おきに見直す（後から入る最初の相手・効果も拾う）。相手を待たずに始めるため。?warme=0 で前（相手ができてから 1 度だけ集める）
   const step = () => {
     if (!live()) { W.stop = 'left'; return; }
     if (i >= todo.length) { if (!rescan) { W.stop = 'end'; return; } W.stop = 'idle'; W.scans++; scan(); setTimeout(step, i >= todo.length ? 500 : 30); return; }
-    W.stop = ''; const s0 = performance.now();
+    W.stop = ''; const s0 = performance.now(); if (rescan && s0 - lastScan > 250) { lastScan = s0; W.scans++; scan(); }   // §8.29：後から入る人物を早く拾う（0.25 秒おきに見直す。新しい人物は列の頭へ）
     do { const o = todo[i++], ms = Array.isArray(o.material) ? o.material : [o.material];
     if (ms.some((m) => m && !renderer.properties.get(m).currentProgram)) { const t0 = performance.now(), prev = renderer.getRenderTarget(); const hv = WARMV && !o.visible; if (hv) o.visible = true;   /* §8.29：renderer.compile は見えている物だけ組む（traverseVisible）。隠れている効果（剣筋・火花・影）は組まれず、始まりで初めて組んでいた。同じ流れの中で戻す（描かないので画は変わらない） */
       try { renderer.setRenderTarget(rt); renderer.compile(o, camera, scene); } catch (e) { /* 組めない物は使う時に組む（前と同じ） */ } if (hv) o.visible = false; renderer.setRenderTarget(prev); W.done++; W.ms += performance.now() - t0; }
