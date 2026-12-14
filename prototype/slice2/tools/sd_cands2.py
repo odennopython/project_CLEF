@@ -11,6 +11,9 @@ ns = {'__name__': 'sd_cands_lib'}; sys_argv = sys.argv[:]
 exec(compile(src[:src.index('\nres = []')], 'sd_cands', 'exec'), ns)   # 候補・標本・鳴らし方・検査の定義だけを借りる（書き出しはしない）
 midi, note_audio, SR, BEAT, BPM, CH, ARP, wav, m21, muspy, mido = (ns[k] for k in ('midi', 'note_audio', 'SR', 'BEAT', 'BPM', 'CH', 'ARP', 'wav', 'm21', 'muspy', 'mido'))
 OUT = os.path.abspath(sys_argv[2]); os.makedirs(OUT, exist_ok=True)
+# テンポ違い（docs/170 §11.3）：環境変数 TEMPO＝BPM、ONLY＝作る案の名（例 A）。ファイル名は narrow_<案>_<BPM>
+TEMPO = int(os.environ.get('TEMPO') or 0); ONLY = os.environ.get('ONLY')
+if TEMPO: BPM = TEMPO; BEAT = 60 / BPM; ns['BEAT'] = BEAT; ns['BPM'] = BPM
 CH.update({'G': ['G2', 'D3', 'B3']})
 YO = ['E', 'F#', 'A', 'B', 'C#']; YO_D = ['E', 'F#', 'G', 'A', 'B', 'D']; MIX = ['E', 'F#', 'G', 'A', 'B', 'C#', 'D']
 BASE = {c[0]: c for c in ns['C']}
@@ -76,11 +79,13 @@ def check(c):
 
 res = []
 for c in X:
+    if ONLY and c[0] != ONLY: continue
+    if TEMPO: c = (c[0] + '_%d' % TEMPO,) + tuple(c[1:])
     ck = check(c); y, ev = render(c); wav(os.path.join(OUT, 'narrow_%s.mp3' % c[0]), y); ck['sec'] = round(len(y) / SR, 1)
     lh = [round(st, 3) for st, m, d, v, w in ev if w == 'lh']; ck['lh_block_chords'] = len(lh) - len(set(lh))
     mf = mido.MidiFile(ticks_per_beat=480); tr = mido.MidiTrack(); mf.tracks.append(tr); tr.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(BPM))); tr.append(mido.MetaMessage('track_name', name='narrow ' + c[0]))
     msgs = sorted([(max(0, st), 'note_on', m, int(30 + 90 * v)) for st, m, d, v, w in ev] + [(max(0, st) + d, 'note_off', m, 0) for st, m, d, v, w in ev], key=lambda x: (x[0], x[1] == 'note_on')); last = 0
     for st, k, m, v in msgs: tick = int(round(st / BEAT * 480)); tr.append(mido.Message(k, note=m, velocity=v, time=tick - last)); last = tick
     mf.save(os.path.join(OUT, 'narrow_%s.mid' % c[0])); res.append(ck)
-json.dump(res, open(os.path.join(OUT, 'narrow_check.json'), 'w'), ensure_ascii=False, indent=1)
+json.dump(res, open(os.path.join(OUT, 'narrow_check%s.json' % ('_%s_%d' % (ONLY, TEMPO) if TEMPO else '')), 'w'), ensure_ascii=False, indent=1)
 for r in res: print(r['id'], r['sec'], 's range', r['range_semitones'], 'types', r['rhythm_types'], 'q', r['quarter_ratio'], 'leap', r['max_leap'], 'step', r['step_ratio'], 'scale', r['in_scale'], r['key_m21'], 'b1=b3', r['bar1_eq_bar3_rhythm'], 'b4', r['bar4_chord'], 'end', r['last_note'], 'r3', r['rule3_not_all_quarters'], 'r4', r['rule4_range_18'], 'lh', r['lh_block_chords'])

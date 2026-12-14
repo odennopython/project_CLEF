@@ -38,6 +38,9 @@
   <h1 style="margin-top:28px">刀の当たり（今の音と案 1〜3、試すだけ）</h1>
   <p class="lead">弾き 3 種 → 一拍 → 受け、の順に鳴らします（残響なしの素の音。遊びの中では残響が少し乗ります）。遊びで試すには ?clang=1〜3。オーナーが良いと言うまで既定にしません。</p>
   <div id="clang"></div>
+  <h1 style="margin-top:28px">主題 A のテンポ</h1>
+  <p class="lead">主題は A に決まりました。「もう少し速く」を受けて、同じピアノ・同じ 8 小節を 2 回で、テンポだけを変えた 3 本です（前は 120BPM）。推し：144BPM。理由（推測）：ステージの曲の多くが 120〜156BPM の間にあり、その真ん中より少し上で並べやすい。152 では 16 分音符の飾りが 0.1 秒を切って詰まり、付点の弾みが流れて聞こえる恐れがある。</p>
+  <div id="tempo"></div>
   <h1 style="margin-top:28px">主題の絞り（06・07・11 から）</h1>
   <p class="lead">「06・07・11 が良い感じ」を受けて、3 本の良い所を合わせた 1 本と、3 本をそれぞれ 4 小節伸ばして主音で閉じた物を作りました。同じピアノ、8 小節を 2 回、各 34 秒。どれが主題に近いか、二択でも構いません。耳では確かめていません。</p>
   <div id="narrow"></div>
@@ -123,6 +126,13 @@ const CANDS = [
   ['theme_cand/cand_11', '候補 11：前の試作の動機（シ ド# シ ラ ファ#、陽）', '幅 12 半音・拍の型 4 種・調の推定 A major'],
 ];
 for (const [f, n, w] of CANDS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/theme_cand/' + f.split('/')[1] + '.mid' }, $('#cands'), f);
+const TEMPO = [
+  ['theme_narrow/narrow_A', '120BPM（前の版、34.0 秒）', '比べの元'],
+  ['theme_narrow/narrow_A_132', '132BPM（31.1 秒）', '1.1 倍。弾みは前のまま、少し前へ進む'],
+  ['theme_narrow/narrow_A_144', '144BPM（28.7 秒）・推し', '1.2 倍。走る速さに近い'],
+  ['theme_narrow/narrow_A_152', '152BPM（27.3 秒）', '1.27 倍。一番速い。付点と 16 分が詰まる'],
+];
+for (const [f, n, w] of TEMPO) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid' }, $('#tempo'), f);
 const KILL = [
   ['kill/kill_s1_stop', 'S1 前：とどめで曲が止まる（?finstop=1）', 'とどめ 3 回の前後 8 秒'],
   ['kill/kill_s1_new', 'S1 後：曲は止めない（既定）', '同じく 3 回'],
