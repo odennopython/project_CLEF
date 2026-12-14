@@ -610,7 +610,7 @@ export function makeCam(camera, ride, o = {}) {
     // CM（統括 2026-12-14 の (a)、docs/155 §21）：回り斬り（回転の技）が当たった止め（時の流れ 0.04〜0.5）で、主人公の胸がカメラを向いたまま止まった（S1 種 11 の 47.4〜47.6 秒：bd 177、実時間 0.3 秒）。
     //   回転の技の途中で時が 0.5 より遅く、胸がカメラ側（体とカメラの向きの角 120° 超）なら、描く画だけを主人公の周りに 180° 回す（背と、その先の相手が映る。C.withView）。技が終わるか時が 0.8 に戻ったら戻す。
     //   カメラの物そのもの（待ち手の置き場・錐台・なじみが読む）は回さない＝戦いの流れを変えない（カメラを回すと待ち手の置き場が変わり、後の戦いが別の流れになった：S1 種 11 の 48.1 秒から）。?off=spinflip で前
-    if (SPINFLIP && S && !C.cine && C._h && C._h.vrm && C._h.vrm.humanoid) { const spin = !!(S.pa && S.pa.def && S.pa.def.spin), sc = R.time && R.time.scale != null ? +R.time.scale : 1, 
+    if (SPINFLIP && S && !C.cine && C._h && C._h.vrm && C._h.vrm.humanoid) { const spin = !!(S.pa && S.pa.def && S.pa.def.spin), sc = R.time && R.time.scale != null ? +R.time.scale : 1;
       if (!C.spinF) { if (spin && sc < 0.5 && hasPrev && !C.gl) { const HB = C._h.vrm.humanoid, ls = HB.getRawBoneNode('leftShoulder') || HB.getRawBoneNode('leftUpperArm'), rs = HB.getRawBoneNode('rightShoulder') || HB.getRawBoneNode('rightUpperArm');
           if (ls && rs) { const a = ls.getWorldPosition(new THREE.Vector3()), r = rs.getWorldPosition(new THREE.Vector3()), fx = r.z - a.z, fz = -(r.x - a.x),   /* 上 × (右肩 − 左肩)＝胸の向き（qa の F1 と同じ） */ cf = camera.getWorldDirection(new THREE.Vector3()), fl = Math.hypot(fx, fz), cl = Math.hypot(cf.x, cf.z);
             if (fl > 1e-4 && cl > 1e-4 && Math.acos(clamp((fx * cf.x + fz * cf.z) / fl / cl, -1, 1)) / DEG > 120) { C.spinF = { pa: S.pa }; C.stat.cuts++; C.stat.spinFlip = (C.stat.spinFlip || 0) + 1; } } } }
