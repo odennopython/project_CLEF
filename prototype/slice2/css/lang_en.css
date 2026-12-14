@@ -1,0 +1,21 @@
+/* lang_en.css（LC、docs/174 §4）：英語の時だけ読む組みの直し。ja の画には効かない（js/i18n.js が en の時だけ足す）。
+   書体は同じ 2 つ（Shippori Mincho・Zen Kaku Gothic New）の欧文の字を使う＝和文と同じ線の太さと形。
+   1. 字の間：和文の字の間（.1〜.42em）は欧文では語がばらけて読めない。欧文の普通（0）に近づける。
+   2. 縦組み（題名の札・刀の銘）：置き場所と向きはそのまま、欧文は横に寝かせて上から下へ読む（本の背の組み）。字を一つずつ立てて積むと語にならない */
+html.lang-en body *:not(svg):not(svg *) { letter-spacing: .01em !important; }
+html.lang-en .vt,
+html.lang-en .kz-sw .hero .ttl,
+html.lang-en :is(.kz-sw, .kz-show) .pnl .nm,
+html.lang-en .kz-swd .vnm, html.lang-en .kz-show .res.hi .nm,
+html.lang-en .kz-show .sure .sv,
+html.lang-en .kz-gs .mei { text-orientation: sideways; font-feature-settings: normal; letter-spacing: .06em !important; }
+/* 読み（ふりがな）は英語では出さない（銘はローマ字で読める） */
+html.lang-en .kz-swd .vyo, html.lang-en .kz-show .res.hi .yomi { display: none; }
+/* 提供割合の刀の名：ローマ字は和文の 2〜4 字より長い（Futsunomitama 13 字）。2 列をやめて 1 列に（刀の絵と名を横に並べたまま） */
+html.lang-en .kz-rates .names.sw4 { grid-template-columns: 1fr; }
+/* 鍛冶場の段の 5 列の凡例：Treasured・Legendary が 1/5 の幅に入るよう字を小さく */
+html.lang-en .kz-fg .rt5 { column-gap: 2px; }
+html.lang-en .kz-fg .rt5 span { font-size: 11px; }
+/* 店の包みの名：「玉鋼 120」の 2 字が Tamahagane（10 字）になり、数が「購入する」の釦に重なった。名と数を 2 行に分けてよい形にする */
+html.lang-en .mt-shop .pk .n { white-space: normal !important; font-size: 13px; line-height: 1.25; }
+html.lang-en .mt-shop .pk .n b { display: block; margin-left: 0; }

@@ -7,7 +7,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   const { p, errs } = await open(b, 390, 844, 1, `bot=${bot}&seed=${seed}&q=high`);
   const shot = (n) => p.screenshot({ path: path.join(SLICE2, 'shots', 'nt_' + n + '.png') });
   const step = (n) => p.evaluate((n) => { const L = window.__slice, C = L.R.combat; let ev = []; window.__ntEv = window.__ntEv || 0;
-    const TITLE = /^(風切|KAZEKIRI)$/; let title = 0, other = 0, tF = 0, oF = 0, tOut = 0, stopAt = -1; const found = []; const stop = window.__ntStop ? new Function('r', 'return ' + window.__ntStop) : null;
+    const TITLE = /^(風切|KAZAKIRI|KAZEKIRI)$/; let title = 0, other = 0, tF = 0, oF = 0, tOut = 0, stopAt = -1; const found = []; const stop = window.__ntStop ? new Function('r', 'return ' + window.__ntStop) : null;
     for (let i = 0; i < n; i++) { L.tick(1 / 60, i === n - 1); const S = C.sim(); if (S) { if (S.events.length < window.__ntEv) window.__ntEv = 0; while (window.__ntEv < S.events.length) { const e = S.events[window.__ntEv++]; ev.push(e.type + (e.kind ? ':' + e.kind : '')); } }
     // 見えている文字を数える（毎コマ）
     let title1 = 0, other1 = 0;

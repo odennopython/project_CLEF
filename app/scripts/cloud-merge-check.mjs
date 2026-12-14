@@ -11,7 +11,7 @@ const A = { t: 2000, d: {   // 手元（新しい）：A でステージ 3 ま�
   'kazekiri.meta.v1': S({ v: 1, lv: 8, xp: 10, total: 900, tama: 300, paid: 100, first: { 1: 1, 3: 1 }, ms: { 5: 1 }, ringBest: 2, bought: 1, tipStat: 1 }),
   'kazekiri.swords.v1': S({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 }, shigure: { n: 2, togi: 1, at: 5 } }, eq: 'shigure', pulls: 10, cK: 10, cJ: 10, tK: 0, tJ: 0, seen: 3, log: ['shigure'] }),
   'kazekiri.cont.v1': S({ v: 1, n: 2, bought: 0, got: 2 }),
-  'kazekiri.iap.v1': S({ v: 1, done: { tx1: { p: 'kazekiri.tama.s', n: 120, t: 1 } } }),
+  'kazekiri.iap.v1': S({ v: 1, done: { tx1: { p: 'kazakiri.tama.s', n: 120, t: 1 } } }),
   'kazekiri.settings.v1': S({ q: 'low' }),
   'kazekiri.meta.v1.ok': S({ old: 1 }), 'kazekiri.recover.log': '[]',
 } };
@@ -20,7 +20,7 @@ const B = { t: 1000, d: {   // 雲（古い）：別の端末で、ステージ 
   'kazekiri.meta.v1': S({ v: 1, lv: 10, xp: 50, total: 1500, tama: 900, paid: 650, first: { 1: 1, 2: 1 }, ms: { 5: 1, 10: 1 }, ringBest: 5, bought: 1, tipStat: 0 }),
   'kazekiri.swords.v1': S({ v: 1, own: { mumei: { n: 1, togi: 0, at: 0 }, shigure: { n: 3, togi: 0, at: 9 }, kagerou: { n: 1, togi: 0, at: 7 } }, eq: 'kagerou', pulls: 30, cK: 30, cJ: 30, tK: 1, tJ: 0, seen: 5, log: ['kagerou'] }),
   'kazekiri.cont.v1': S({ v: 1, n: 1, bought: 1, got: 0 }),
-  'kazekiri.iap.v1': S({ v: 1, done: { tx2: { p: 'kazekiri.tama.m', n: 650, t: 2 }, tx3: { p: 'kazekiri.cont.1', n: 1, t: 3 } } }),
+  'kazekiri.iap.v1': S({ v: 1, done: { tx2: { p: 'kazakiri.tama.m', n: 650, t: 2 }, tx3: { p: 'kazakiri.cont.1', n: 1, t: 3 } } }),
   'kazekiri.settings.v1': S({ q: 'high' }),
 } };
 const m = merge(A, B), P = (k) => JSON.parse(m[k]);

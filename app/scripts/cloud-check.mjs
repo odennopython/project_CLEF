@@ -21,10 +21,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const S = (o) => JSON.stringify(o);
 const CLOUD = { v: 1, t: 1000, dev: 'b', seq: 3, d: {
   'kazekiri.meta.v1': S({ v: 1, lv: 10, xp: 50, total: 1500, tama: 900, paid: 650, first: { 1: 1 }, ms: {}, ringBest: 0, bought: 1, tipStat: 0 }),
-  'kazekiri.iap.v1': S({ v: 1, done: { tx2: { p: 'kazekiri.tama.m', n: 650, t: 2 } } }),
+  'kazekiri.iap.v1': S({ v: 1, done: { tx2: { p: 'kazakiri.tama.m', n: 650, t: 2 } } }),
   'kazekiri.progress.v1': S({ v: 1, cleared: { 1: 1, 2: 1 }, st: {}, skills: {}, shown: {}, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } }) } };
 const LOCAL = { 'kazekiri.meta.v1': S({ v: 1, lv: 8, xp: 10, total: 900, tama: 300, paid: 100, first: { 3: 1 }, ms: {}, ringBest: 0, bought: 1, tipStat: 1 }),
-  'kazekiri.iap.v1': S({ v: 1, done: { tx1: { p: 'kazekiri.tama.s', n: 120, t: 1 } } }),
+  'kazekiri.iap.v1': S({ v: 1, done: { tx1: { p: 'kazakiri.tama.s', n: 120, t: 1 } } }),
   'kazekiri.progress.v1': S({ v: 1, cleared: { 3: 1 }, st: {}, skills: {}, shown: {}, ring: { best: 0, fights: 0, tries: 0, deaths: 0 } }), 'kz.cloud.t': '2000' };
 async function open(file, local) {
   const ctx = await browser.newContext();

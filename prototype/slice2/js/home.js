@@ -535,7 +535,9 @@
     // プライバシーポリシー（App Store 審査ガイドライン 5.1.1(i)：アプリの中から開けること）。Web 版は同じ場所の /privacy/（相対）、iOS アプリ（Capacitor）は www に写さないので公開している絶対の URL。
     //   行き先は window.KZ_LINKS.privacy（アプリの包みが差し替える口）→ 無ければ下の既定
     const pp = legalA('privacy', UI4 ? '表示' : '開く');
-    body.appendChild(grp(UI3 ? 'その他' : '記録', UI3 ? null : erI,
+    // 言語（LC、docs/174）：選ぶ物は各言語の自分の名で出す（日本語・English）＝訳さない（data-i18n="keep"）。替えたら読み直す
+    const I18 = R.i18n, langI = I18 ? item('言語', (() => { const d = seg([['ja', '日本語'], ['en', 'English']], () => I18.lang, (v) => { if (v === I18.lang) return; I18.set(v); leaveTo(homeUrl(), 1); }); d.setAttribute('data-i18n', 'keep'); return d; })()) : null;
+    body.appendChild(grp(UI3 ? 'その他' : '記録', langI, UI3 ? null : erI,
       item('クレジット', btn('act', UI4 ? '表示' : '見る', () => openCredits(), { snd: 'ui_move' })),
       (SG() && SG().cleared(5) && R.s5 && R.s5.playEnding) ? item(UI3 ? 'エンディング' : '終幕', btn('act', UI4 ? '再生する' : '見る', () => { R.s5.playEnding(() => leaveTo(homeUrl()), { skip: true }); }, { snd: 'ui_move' })) : null,   // 最後のステージのクリアの後だけ。触れると飛ばせる。見終えたらホーム（S5 の場面でなければ ?stage=5&ending へ読み直して流す。docs/125 §16）。ホームを読み直す（曲を戻す）
       cloudItem(),   // iCloud に保存（docs/176 §4。アプリで旗 KZ_FLAGS.cloud が入の時だけ。状態だけを出す＝切り替えは置かない）
@@ -572,7 +574,7 @@
   function openCredits() {
     const { body } = sheet('credits', 'kz-cred', 'クレジット');
     const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZEKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
+    body.innerHTML = '<div class="c ttl"><div class="v">風切<span>KAZAKIRI</span></div></div>' +   // 題は役割の見出しを付けない（docs/125 §14）
       cred('制作', 'CLEFLING', '') +
       cred('書体', 'Shippori Mincho', 'Copyright 2021 The Shippori Mincho Project Authors (FONTDASU). SIL Open Font License 1.1。', 'ofl-shippori') +
       cred('書体', 'Zen Kaku Gothic New', 'Copyright 2022 The Zen Kaku Gothic Project Authors. SIL Open Font License 1.1。<br>二つの書体とも、使用する文字だけを抜き出して収録しています。', 'ofl-zenkaku') +
