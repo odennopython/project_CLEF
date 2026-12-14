@@ -27,7 +27,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     log('clear_result', { gameSec: +t.toFixed(1), m0, atClear: r1, shown, afterSkip, went, navTo: url, after, ok: shown && r1.xp + r1.lv * 1e6 > m0.xp + m0.lv * 1e6 && r1.tama > m0.tama && afterSkip.res && afterSkip.res.done && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
   if (want.includes('B')) await step('lose_result', async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach', { init });
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=masher&seed=3&q=low&noteach', { init });
     await p.evaluate(() => { const M = window.RIDE.meta; M.add('xp', 30, 'kill'); M.add('tama', 10, 'kill'); window.RIDE.combat.CFG.K.dmg = 60; });
     let t = 0, ph = ''; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'over') break; }
     if (ph !== 'over') throw new Error('負けに届かない（phase ' + ph + '）');
@@ -56,7 +56,7 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
   // D 命 ＋1 と復活の札の順（docs/01 2026-12-11）：国宝刀（?sword=kunikuzushi）と札 1 枚（?cont=1）で、受ける傷を大きくして倒れる。
   //   1 回目：負けにならず、その場で起き上がる（revive → reviveRise → reviveUp の後に体力は満ちる・命 ＋1 の残りは 0）。2 回目：負けの画面に「復活する」が出る → 押すと同じ戦いから続く（札は 0）
   if (want.includes('D')) await step('life_order', async () => {
-    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=runner&seed=3&q=low&noteach&sword=kunikuzushi&cont=1', { init });
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=masher&seed=3&q=low&noteach&sword=kunikuzushi&cont=1', { init });
     const life0 = await p.evaluate(() => window.RIDE.combat.lifeLeft());
     await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.__rv = []; window.RIDE.bus.on('k', (e) => { if (e && (e.type === 'revive' || e.type === 'defeat')) window.__rv.push(e.type); }); });
     let t = 0, ph = '', rv = null; while (t < 120) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (!rv) rv = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S && S.revives && !S.rv ? { ei: S.ei, P: S.p.P, left: window.RIDE.combat.lifeLeft(), phase: window.RIDE.state.phase } : null; }); if (ph === 'over') break; }

@@ -1,6 +1,7 @@
 // qa_regress.js（QA、docs/149）：見つかった不具合が戻っていないかを、統合のたびに回す。1 件 1 行で PASS／FAIL と数を出す。
 //   node tools/qa_regress.js [件,件…]       件の名は下の CHECKS の鍵（省けば全部）。KZ_SHELL=1 で殻を通す（統括は両方回す）
 //   出力：標準出力に表、$QA_OUT（既定 shots/qa/regress_<shell|plain>.json）に数の全部。FAIL が 1 つでもあれば終了の値 1
+//   M1・M2 は別の通し試験（qa_forge・qa_meta）を子で回す。M2 は QA_META=all|bd・QA_BASE で全部か B・D かを決める（既定は変わったファイルから）
 //   O1〜O3 はオーナーが見つけた物、Q1〜 は QA が見つけた物（台帳 docs/149 の番号と同じ）。担当が直すまでは FAIL が正しい
 const Q = require('./qa_lib'), path = require('path'), fs = require('fs');
 const SHELL = process.env.KZ_SHELL === '1';
@@ -37,6 +38,19 @@ async function runTrip(r) { const p = r.p;
   let hits2s = -1, tier2s = null; if (after) { await p.evaluate(() => window.RIDE.combat.bot(false)); for (let k = 0; k < 12; k++) { const g = await p.evaluate(() => { const S = window.RIDE.combat.sim(), a = window.RIDE.run.stat.applied; return S.gt - a.gt; }); if (g >= 2.05) break; await Q.tick(p, 10, false); }
     const a2 = await p.evaluate(() => window.RIDE.run.stat.applied); hits2s = a2.firstHit != null && a2.firstHit < 2 ? 1 : 0; tier2s = await p.evaluate(() => window.RIDE.state.tier); after.firstHit = a2.firstHit; }
   return { card, saved: saved && { at: saved.at, ei0: saved.ei0, P: saved.P, B: saved.B, phase: saved.phase, tier: saved.tier }, after, hits2s, tier2s }; }
+// 別の通し試験（qa_forge・qa_meta）を子の処理で回し、1 手ずつの "名 {…,"ok":…}" の行を数える（統括 2026-12-14、docs/154 §28）
+function runSub(file, args, sec) { const { spawnSync } = require('child_process'), dir = path.join(path.dirname(OUT), 'sub_' + (SHELL ? 'shell' : 'plain')); fs.mkdirSync(dir, { recursive: true });
+  const r = spawnSync(process.execPath, [path.join(__dirname, file), ...args], { env: Object.assign({}, process.env, { QA_OUT: dir }), timeout: sec * 1000, encoding: 'utf8', maxBuffer: 64 << 20 });
+  const steps = {}; for (const ln of String(r.stdout || '').split('\n')) { const m = ln.match(/^(\w+) (\{.*\})\s*$/); if (!m) continue; try { const o = JSON.parse(m[2]); if ('ok' in o) steps[m[1]] = o.ok === true ? true : (o.why || false); } catch (e) { steps[m[1]] = 'JSON が読めない'; } }
+  const bad = Object.entries(steps).filter(([, v]) => v !== true); return { pass: Object.keys(steps).length > 0 && !bad.length && !r.error, v: { n: Object.keys(steps).length, bad: Object.fromEntries(bad), err: r.error ? String(r.error.message).slice(0, 120) : undefined, code: r.status } }; }
+// qa_meta を全部回すか：QA_META=all|bd で決め打ち。無ければ、変わったファイルに meta.js・home.js・iap.js があれば全部（無ければ B・D だけ）。
+//   比べる元：QA_BASE（commit）。無ければ、HEAD が統合（merge）ならその 1 つ目の親（統合の前の main）、そうでなければ origin/main との分かれ目。作業中の変更も含める
+function metaFull() { const e = (process.env.QA_META || '').toLowerCase(); if (e === 'all') return { full: true, why: 'QA_META=all' }; if (e === 'bd') return { full: false, why: 'QA_META=bd' };
+  const { execFileSync } = require('child_process'), git = (...a) => { try { return execFileSync('git', a, { cwd: __dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (x) { return null; } };
+  let base = process.env.QA_BASE || null; if (!base) { const ps = (git('rev-list', '--parents', '-n', '1', 'HEAD') || '').split(' '); base = ps.length > 2 ? ps[1] : git('merge-base', 'HEAD', 'origin/main'); }
+  if (!base) return { full: true, why: '比べる元が分からないので全部' };
+  const files = ((git('diff', '--name-only', base) || '') + '\n' + (git('diff', '--name-only', base, 'HEAD') || '')).split('\n').filter(Boolean);
+  const hit = [...new Set(files.filter((f) => /prototype\/slice2\/js\/(meta|home|iap)\.js$/.test(f)))]; return { full: hit.length > 0, why: hit.length ? hit.join(',') : '触れていない', base: base.slice(0, 8) }; }
 const CHECKS = {
   // O1 オーナー：修練で木人（かかし）を倒すと、主人公が前（カメラ）を向く。
   //   測り（DJ 2026-12-12 に作り直し、docs/149 §15）：カメラに対する顔の向き。頭の骨の前とカメラへの向きの角（0＝顔が真っ直ぐカメラ、180＝背）を、
@@ -321,6 +335,10 @@ const CHECKS = {
     const ok = !!(gl && gl.n > 30 && cue && cue.n > 30 && cue.p99 < gl.p99); if (!ok) pass = false; v['S' + st] = { glint: gl, cue, ok };
     }
     return { pass, v, need: '合図の輝度の 99% 点 < 予兆の閃きの 99% 点（S1・S4。画：shots/qa/k1_s<n>_*.png）' }; },
+  // P3 の見つけた落ち（docs/154 §28）：鍛冶の通し（21 手、約 3 分）。全部
+  M1_forge: async () => { const r = runSub('qa_forge.js', [], 900); r.need = 'qa_forge の手が全部 ok'; return r; },
+  // 成長と通貨の通し：毎回は B（負けの結果）・D（命と復活の札の順）。meta.js・home.js・iap.js に触る統合の時だけ全部（A〜）
+  M2_meta: async () => { const m = metaFull(), r = runSub('qa_meta.js', m.full ? [] : ['BD'], 1200); r.v.full = m.full; r.v.why = m.why; if (m.base) r.v.base = m.base; r.need = 'qa_meta の手が全部 ok（' + (m.full ? '全部' : 'B・D') + '）'; return r; },
 };
 (async () => {
   const b = await Q.launch(), rows = [];
