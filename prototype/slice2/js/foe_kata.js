@@ -253,7 +253,7 @@
          4: { foes: [{ b: 'yari', ov: { tempo: 1.05, dmg: 1.3 }, arrive: 'flank', kata: ['y_yoko', 'y_ren', 'y_harai'] }] },   // 転：並走の横突きから、連突き
          7: { foes: [{ b: 'naginata', ov: { tempo: 1.1, dmg: 1.35 }, arrive: 'rise', kata: ['n_mawashi', 'n_kiri'] }] },
          5: { foes: [{ b: 'kunai', ov: { tempo: 1.06 }, arrive: 'front', side: 1, look: 'tsubame', kata: ['n_san', 'n_tobi'] }] } },   // 第 2 段：渡り衆の燕の投げ刃（扇の三本＝一度の弾き、投げてから詰める。EA docs/139：燕＝投げ刃＋短刀。統括 2026-12-11）。猫足と燕の 2 人の組を 1 人に   // 承：薙刀が橋の下から上がる（大回し）
-    4: { 5: { pair: 1, patch: {} },   /* 重ねの組（?pair=1 の時だけ。docs/161 §13.9）：S4 の中ほど（組6） */
+    4: { 5: { pair: 1, patch: {} },   /* 重ねの組（docs/161 §13.9）：S4 の中ほど（組6）。既定では使わない（S4 は偽の崩れだけ、§14.7。?pairst=4,5 で入る） */
          8: { patch: [{ ov: { henka: { ki: 1 } } }] }, boss: { ov: { henka: { p: 0.5, ki: 1 }, phases: 3 }, mod3: { type: 'siege', count: 6, release: 'gust', ku: 1, phase: 3 } },   /* 第一形の頭の句は外した（S4 が S5 より難しくなり、下限すれすれ。docs/161 §11） */   /* 第三形＝受け切りの句（docs/161 §8）：斬れない 5〜6 手、中に変化（A）と光で読む溜め（B）。受け切ると大きく崩れる */   /* 偽りの予兆（docs/161 案 A）：組9 の 1 人目と主（第一形。闇の中では替わらない） */
          2: { foes: [{ b: 'teiso', ov: { tempo: 1.04, pause: [0.4, 0.66], dmg: 1.3, mark: 'fumi' }, arrive: 'front', look: 'sabi', kata: ['t_feint', 't_renfeint'], kataAdd: true }] },   // 表の 62（句の中の偽）も：S6 組5 では novice・human とも負けが跳ねた（21%）＝偽を習った S4 で   // 偽の振りかぶり（杖）
          3: { foes: [{ b: 'kakeya', ov: { tempo: 1.06 }, arrive: 'front', side: 1, kata: ['k_uchi', 'k_yoko'] }] },   // 第 3 段：鳶の掛矢（初出）。薙刀の 2 周目（32）は S7 組9 へ   // 薙刀の 2 周目は逆回り

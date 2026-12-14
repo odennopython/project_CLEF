@@ -124,13 +124,13 @@ const EASE = { max: 3, dmg: 0, delay: 0 };
 //   on m を超えたら相手は攻めを止めて板で追い（速さ v0〜v1 m/秒、間に比例。一コマで跳ばない）、off m まで戻したら構え合いへ戻る。
 //   主人公の後ろ滑り（指を下へ引いた滑り）は soft m から効きを弱め、hard m で離れる向きの速さが 0（壁ではなく、滑りがほどける）。弓（ARMS.zr 7〜11.5m）は追わない。?gap=0 で前
 const GAP = { on: 12, off: 7, v0: 7.5, v1: 12, soft: 18, hard: 25, flee: 8, strike: 3.6 };   // flee：前の追いからこの秒の内にまた追うと「逃げ続け」と見て、strike m まで詰めて突進突き（docs/154 §28）
-// 同時に 2 人（docs/161 §10、統括 2026-12-14、?pair=1・既定は切り）：雑魚の組で番の差（弾いた崩れ）が開いた瞬間、画で読める待ち手の 1 人が予兆を始める。番は斬れるまま。
+// 同時に 2 人（docs/161 §10、統括 2026-12-14、既定で入・?pair=0 で切、S5 だけ（docs/161 §14.7））：雑魚の組で番の差（弾いた崩れ）が開いた瞬間、画で読める待ち手の 1 人が予兆を始める。番は斬れるまま。
 //   予兆の長さ lead（下限 min を守る）、番の打ち（差の頭）と待ち手の打ちの間も lead 以上＝打ちの時刻どうしは下限より離れる。手前の持ち場（fore）・後ろ・弓は始めない（CM の勧め）。
 //   p：差ごとに重ねる割合。glint：待ち手の刃の光（打ちの glint 秒前、全ての世界で同じ色＝ED）
-const PAIR = { on: !!(Q && Q.get && Q.get('pair') === '1'), p: Q && Q.get && Q.get('pairp') ? +Q.get('pairp') : 0, lead: [0.45, 0.75], min: 0.35, glint: 0.55, win: 0.4, inK: 0.7, per: 1, dmg: Q && Q.get && Q.get('pairdmg') ? +Q.get('pairdmg') : 0.75, leadSet: [0.6, 0.75], stg: (Q && Q.get && Q.get('pairst') ? Q.get('pairst') : '4,5').split(',').map(Number) };   // stg：重ねるステージ（終だけ。S1 では入口の novice が 26→14% に落ちた。docs/161 §13。?pairst=1,4,5 で替える）
-// 偽の崩れ（docs/161 §13.6・§14、統括 2026-12-14、?feint=1・既定は切り、終だけ）：弾いた後の崩れの p で、頭 t 秒は構えたまま（受けの構えの形）。
+const PAIR = { on: !(Q && Q.get && (Q.get('pair') === '0' || Q.get('moves') === '0')), p: Q && Q.get && Q.get('pairp') ? +Q.get('pairp') : 0, lead: [0.45, 0.75], min: 0.35, glint: 0.55, win: 0.4, inK: 0.7, per: 1, dmg: Q && Q.get && Q.get('pairdmg') ? +Q.get('pairdmg') : 0.75, leadSet: [0.6, 0.75], stg: (Q && Q.get && Q.get('pairst') ? Q.get('pairst') : '5').split(',').map(Number) };   // 既定で入（統括 2026-12-14、docs/161 §14.7）。?pair=0 で切。stg：重ねるステージ（S5 だけ。重ねの組もこの中だけ。S4 は偽の崩れだけにした。S1 では入口の novice が 26→14% に落ちた。docs/161 §13。?pairst=1,4,5 で替える）
+// 偽の崩れ（docs/161 §13.6・§14、統括 2026-12-14、既定で入・?feint=0 で切、S4・S5 だけ（docs/161 §14.7））：弾いた後の崩れの p で、頭 t 秒は構えたまま（受けの構えの形）。
 //   その間に斬り込むと弾き返され、返し斬り（予兆 L 秒＝下限以上）。返し斬りには構え直せない（読まれた＝A の読まれと同じ）。t 秒待てば残りはふつうの崩れ
-const FGAP = { on: !!(Q && Q.get && Q.get('feint') === '1'), boss: !(Q && Q.get && Q.get('feintboss') === '0'), see: Q && Q.get && Q.get('fksee') ? +Q.get('fksee') : 1, big: !(Q && Q.get && Q.get('fkbig') === '0'), glint: !(Q && Q.get && Q.get('fkglint') === '0'), p: Q && Q.get && Q.get('feintp') ? +Q.get('feintp') : 0.05, t: 0.3, L: [0.4, 0.5], stg: [4, 5] };
+const FGAP = { on: !(Q && Q.get && (Q.get('feint') === '0' || Q.get('moves') === '0')),   /* 既定で入（統括 2026-12-14、docs/161 §14.7）。?feint=0 で切 */ boss: !(Q && Q.get && Q.get('feintboss') === '0'), see: Q && Q.get && Q.get('fksee') ? +Q.get('fksee') : 1, big: !(Q && Q.get && Q.get('fkbig') === '0'), glint: !(Q && Q.get && Q.get('fkglint') === '0'), p: Q && Q.get && Q.get('feintp') ? +Q.get('feintp') : 0.05, t: 0.3, L: [0.4, 0.5], stg: [4, 5] };
 const GAPON = !(Q && Q.get && Q.get('gap') === '0'), KUH = !(Q && Q.get && Q.get('kuh') === '0');   /* ?kuh=0：形の頭の短い句（docs/161 §9）を外す */
 const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDuel: { 1: 'pass', 2: 'front' },
   path: { front: { z0: 18, v0: -8, z1: 9, v1: -6, T1: 0.85, T2: 0.65, x0: 1.6, x1: 0.3, xT: 0.65, yaw0: Math.PI, turnT: 0, lead: 0.5 },
@@ -1564,7 +1564,7 @@ MOB.hp = Q && Q.has('mobhp') ? +Q.get('mobhp') : MOB.hp;   // 確かめ用：?mo
 //   1.2 でも S2 が 1.30〜1.36 倍。1.0 で 0.43〜1.25 倍に入った。人数ごとに足される一定の間（崩れ 2.3 秒・とどめ・前へ出る 0.9 秒・交代 1.2 秒）が長さと負けを足すため。長さは 1.0 でも 2 人 1.2〜1.6 倍・3 人 1.6〜2.0 倍（docs/78 §58）
 MOB.dflt = 'rand';   // 既定は入（docs/01 2026-12-07 の 6、docs/78 §58）：ランダム 1〜3。?mob=0 で切（旧の順番）、?mob=1|2|3 で人数を固定
 const mobMode = () => { const v = Q && Q.get('mob'); return v === null || v === undefined || v === '' ? MOB.dflt : v; };
-const pairSetOf = (n, si) => !!(PAIR.on && KT && KT.PLACE && KT.PLACE[n] && KT.PLACE[n][si] && KT.PLACE[n][si].pair);   // 重ねの組（docs/161 §13.9、統括 2026-12-14）：その組では必ず重ねる。他の組は重ねない（?pairp で測る時だけばらまく）
+const pairSetOf = (n, si) => !!(PAIR.on && PAIR.stg.includes(n) && KT && KT.PLACE && KT.PLACE[n] && KT.PLACE[n][si] && KT.PLACE[n][si].pair);   // 重ねの組（docs/161 §13.9、統括 2026-12-14）：その組では必ず重ねる。他の組は重ねない（?pairp で測る時だけばらまく）
 function composeSets(def, seed, mode, si0) {   // si0：組の番号のずらし（置き換えた組だけを別に組む時。docs/140 §12）
   const sets = def.sets.map((st) => Object.assign({}, st, { foes: st.foes.slice() }));
   const lite = (st) => { if (st.lite && !SKOFF('katalen')) { st.foes.length = Math.min(st.foes.length, st.lite.max || st.foes.length); if (st.lite.ward) st.foes[0] = Object.assign({}, st.foes[0], { ov: Object.assign({}, st.foes[0].ov, { ward: st.lite.ward }) }); st.mob = st.foes.length > 1 ? 1 : 0; } };   // 体験の層 katalen（docs/121 C-14）：型の組を 1 人に・守りを軽く。乱数は前と同じだけ引いてから切る（後の組の人数の並びを変えない）
