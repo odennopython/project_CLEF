@@ -334,6 +334,8 @@ html[data-sky="ring"]{--sky-a:#0e0b22; --sky-b:#2a2350; --sky-c:#4c3c6e; --sky-d
 .kz-dots.many{left:auto;right:max(56px,calc(env(safe-area-inset-right) + 52px));margin-left:0;width:auto;gap:3px;justify-content:flex-end}   /* 点が多い時（飆の 24 まで）：小さくして、右（休止の釦の左）に寄せる＝左上の Lv に掛からない（docs/132 §31） */
 .kz-dots.many i{width:6px;height:6px}
 .kz-dots.many i.boss{width:9px;height:9px;margin-left:4px}
+.kz-dots.many.two{flex-wrap:wrap;width:110px;row-gap:4px;justify-content:flex-start}   /* ?dots2=1：12 個ずつ 2 段（隙間は 1 列と同じ 3px） */
+.kz-dots.many.two i.boss{margin-left:0}
 
 /* ── 縦に持つ案内（横向き・背の低い窓） ── */
 .kz-rot{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;flex-direction:column;gap:28px;background:var(--ink);color:var(--t1);font-family:var(--f-min);pointer-events:auto}

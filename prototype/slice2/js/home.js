@@ -731,9 +731,10 @@
   //   画の上端に 10 個の小さな墨の点＋主の点（大きめ）。済んだ組は墨が濃く、今の組は紅の一点。**セットの切れ目（勝った直後〜次の相手が構えるまで）にだけ約 2 秒出て、消える**。
   //   戦いの最中（相手が打ってくる間）・一時停止・負けの流れでは出さない。文字は無い（docs/01「言葉を出さない」の例外は記号だけ）。時計は R.time.real（コマ送りの撮影でも同じに写る）
   const rt = () => (R.time ? R.time.real : 0);
+  const DOTS2 = (() => { try { return new URLSearchParams(location.search).get('dots2') === '1'; } catch (e) { return false; } })();   // 飆の点が 12 を越える時に 2 段に折る案（オーナーが見比べる用、docs/132 §33）
   const DOT = { el: null, dots: [], at: -9, done: 0, of: 11, fresh: -1, hold: 2.0 };
   const dotsShow = (done, of, fresh, delay) => { if (!host) return; of = Math.max(2, Math.min(24, of | 0 || 11)); done = clamp(done | 0, 0, of);
-    if (!DOT.el || DOT.of !== of) { if (DOT.el) DOT.el.remove(); DOT.el = $('div', 'kz-dots' + (of > 12 ? ' many' : '')); DOT.el.setAttribute('aria-hidden', 'true');   /* many：飆など点が多い時（左上の Lv に重なった。docs/132 §31） */ DOT.dots = [];
+    if (!DOT.el || DOT.of !== of) { if (DOT.el) DOT.el.remove(); DOT.el = $('div', 'kz-dots' + (of > 12 ? ' many' + (DOTS2 ? ' two' : '') : '')); DOT.el.setAttribute('aria-hidden', 'true');   /* many：飆など点が多い時（左上の Lv に重なった。docs/132 §31） */ DOT.dots = [];
       for (let i = 0; i < of; i++) { const d = $('i', i === of - 1 ? 'boss' : ''); DOT.el.appendChild(d); DOT.dots.push(d); } }
     if (!DOT.el.parentNode) host.appendChild(DOT.el);
     DOT.of = of; DOT.done = done; DOT.fresh = fresh; DOT.at = rt() + (delay || 0); DOT.dots.forEach((d, i) => { d.className = (i === of - 1 ? 'boss ' : '') + (i < done ? 'ink' : i === done ? 'now' : ''); }); dotsDraw(); };
