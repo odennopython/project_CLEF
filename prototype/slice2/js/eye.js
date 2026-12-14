@@ -92,6 +92,18 @@ export function buildEyeWorld({ B, period }) {
     else { const hy = rr(1.4, 2.1); obox(B.p, [ex + ps * 0.1, hy, z], [0.05, rr(0.75, 0.95), rr(1.1, 1.4)], 0, rr(-0.06, 0.06), ps * rr(0.05, 0.25), EDGE, Q7.sign, [0.62 * sh + 0.1, 0.6 * sh + 0.1, 0.62 * sh + 0.1]);   // 大きな看板の板（縁に立つ）
       obox(B.p, [ex + ps * 0.12, (hy - 0.8 - 0.4) / 2 - 0.2, z], [0.07, (hy - 0.8 + 0.4) / 2 + 0.2, 0.07], 0, 0, 0, POLE, POLE, col); }
     stat.debris++; }
+  // v4（統括「P1 はまだ一様」）：舗装の上の大きいむら。補修の継ぎ（暗い舗装）・剥げて出た下の石畳・土と草の溜まり（縁寄り）を 7〜15m おき。上の面の 0.6cm 上（重ねの面より下）
+  for (let z = Z0 - rr(4, 10); z > ZB + 4; z -= rr(7, 15)) { const k = r(), L = rr(1.6, 4.5), sh = shade(z), y = 0.006;
+    if (k < 0.45) { const x0 = rr(-3.0, 1.0), w = rr(1.4, 3.2), c = 0.6 * sh; B.p.quad([x0, y, z], [x0 + w, y, z], [x0 + w, y, z - L], [x0, y, z - L], eyeUV(C.asphalt, [rr(0, 0.5), rr(0, 0.5), rr(0.6, 1), rr(0.6, 1)]), [c, c, c * 1.02], 0, [0, 1, 0]); }   // 補修の継ぎ
+    else if (k < 0.75) { const xc = rr(-2.6, 2.6), w = rr(0.8, 1.6), j = () => rr(-0.35, 0.35), c = 0.66 * sh; B.p.quad([xc - w + j(), y, z], [xc + w + j(), y, z + j()], [xc + w * 0.8 + j(), y, z - L], [xc - w * 0.7 + j(), y, z - L + j()], eyeUV(C.stone, [0, 0, rr(0.4, 0.7), rr(0.4, 0.8)]), [c, c, c], 0, [0, 1, 0]); }   // 剥げて出た下の石畳
+    else { const sd = r() < 0.5 ? -1 : 1, x1 = sd * rr(2.2, 3.1), x2 = sd * 3.25, c = 0.6 * sh, a = sd > 0 ? [x1, x2] : [x2, x1]; B.p.quad([a[0], y, z], [a[1], y, z], [a[1], y, z - L], [a[0], y, z - L], eyeUV(C.garden, [0, 0, 0.5, rr(0.4, 0.9)]), [c, c, c], 0, [0, 1, 0]); } }   // 縁寄りの土と草
+  // v4（統括「足元の高さを抜ける物」）：縁に沿う手すりの残り（高さ 0.9m の支柱と横木、2〜5m の切れ端）と、縁に跳ね上がった剥がれた板。6〜11m おきに左右交互。走りのカメラの画の下半分の左右を抜ける
+  const RAIL = eyeUV(C.wall, [0.02, 0.55, 0.12, 0.95]), PLK = eyeUV(C.deck); let hs = r() < 0.5 ? -1 : 1;
+  for (let z = Z0 - rr(2, 6); z > ZB + 4; z -= rr(6, 11)) { hs = -hs; const i = zi0(z), w = hs < 0 ? WL[i] : WR[i], ex = hs * (w - 0.9), sh = shade(z), cm = [0.46 * sh + 0.08, 0.43 * sh + 0.08, 0.42 * sh + 0.08];
+    if (r() < 0.55) { const L = rr(2, 5), n = Math.max(2, Math.round(L / 1.4)), tilt = hs * rr(0, 0.25); for (let q = 0; q < n; q++) { const zq = z - (q / (n - 1)) * L; obox(B.p, [ex + Math.sin(tilt) * 0.45, 0.45 + yTop(ex, w), zq], [0.04, 0.45, 0.04], 0, 0, -tilt, RAIL, RAIL, cm); }
+      obox(B.p, [ex + Math.sin(tilt) * 0.88, 0.86 + yTop(ex, w) + rr(-0.08, 0.08), z - L / 2], [0.035, 0.035, L / 2 + 0.2], 0, rr(-0.06, 0.06), 0, RAIL, RAIL, cm); }   // 手すりの残り
+    else for (let q = 0; q < 3; q++) obox(B.p, [ex + hs * rr(-0.3, 0.4), rr(0.15, 0.55) + yTop(ex, w), z + rr(-1.2, 1.2)], [0.11, 0.03, rr(0.7, 1.3)], rr(-0.6, 0.6), rr(-0.5, 0.5), hs * rr(0.1, 0.7), PLK, PLK, [0.8 * sh + 0.1, 0.78 * sh + 0.1, 0.76 * sh + 0.1]);   // 跳ね上がった剥がれた板
+    stat.debris++; }
   // ── 部品の重ね（区間の中ほど 12〜150m に、別の面を 1.5cm 上に貼る）──
   const zi = (z) => Math.min(nz, Math.max(0, Math.round((Z0 - z) / DZ))), mid0 = zi(Z0 - 12), mid1 = zi(Z0 - 150);
   top(B.t2, C.rail, mid0, mid1, -2, 2, 0.015);   // P2：道の真ん中に線路
@@ -123,23 +135,25 @@ export function makeEyeSky(look = EYE_LOOK.noon) {
       void main(){ vec3 d = normalize(vd); float y = d.y, a = atan(d.z, d.x) + uT * 0.004;
         // v2（統括 2026-12-14）：眼を真上でなく前の上（仰角 15°）へ。縦画面の走りのカメラ（上端 +26°、地平は画の上から 44%）の、地平の上 25〜40% の高さに青い穴が常に入る
         //   穴の外は一面の雲の壁（日の当たる盛り上がりと青灰の陰）、穴の内は奥へ深まる青。穴の縁はぎざぎざ（角度の fbm）と白い照り、縁の内側に陰の帯（眼の壁の厚み）
-        vec3 E = normalize(vec3(0.0, 0.27, -1.0)), X = normalize(cross(E, vec3(0., 1., 0.))), Y = cross(X, E); float de = dot(d, E);
-        vec2 pr = vec2(dot(d, X), dot(d, Y)) / max(de, 0.08), qs = pr / vec2(0.46, 0.12); float r = length(qs); vec2 dv = qs / max(r, 1e-4);   // dv：穴の芯からの向き（角の継ぎ目が出ないよう、角でなく向きで模様を引く）
-        float rim = 1.0 + 0.28 * (fbm(dv * 1.6 + vec2(3.1)) - 0.5) + 0.12 * (fbm(dv * 7.0 + vec2(7.7)) - 0.5); if (de < 0.1) r = 9.0;
-        float hole = smoothstep(rim + 0.015, rim - 0.015, r);
-        vec3 c = mix(top * 0.85, mid, smoothstep(0.1, -0.12, pr.y) * 0.8 + 0.2 * smoothstep(0.5, 1.0, r / rim));   // 穴の奥：上ほど深い青、下の縁は霞む
-        // v3（統括 2026-12-14）：眼の大きさの感じ。穴の奥にさらに深い青の瞳、穴の内と縁の外の雲に虹彩の放射の筋（雲の濃淡だけ。線は足さない）
-        float fib = fbm(dv * 13.0 + vec2(r * 0.35, 1.7)); c *= 0.84 + 0.32 * fib * smoothstep(0.3, 0.95, r / rim);
-        c = mix(c, top * vec3(0.32, 0.36, 0.5), smoothstep(0.6, 0.2, r / rim));   // 瞳
-        float wisp = smoothstep(0.58, 0.72, fbm(pr * vec2(5.0, 16.0) + vec2(3.3, uT * 0.01))) * smoothstep(0.2, 0.9, r / rim); c = mix(c, mix(sh, lit, 0.7), wisp * 0.8);   // 穴を渡る薄い雲の筋
-        // 雲の壁（穴の外、地平の上）。大きい盛り上がりの陰影（fbm の差）と、穴へ向かう陰の帯
+        // v4（統括 2026-12-14）：眼を小さく（画の上 1/4 を塞がない。仰角 13°、横 ±11°・縦 ±4°）、放射の筋はやめる（集中線・人工の直線を足さない）。
+        //   大きさは、雲の層が眼の縁へ向かって渦を巻いて吸い込まれる濃淡の曲線で出す。穴は中心へ向かって暗くなる階調、彩度を一段落とし、縁を雲が所々覆う
+        vec3 E = normalize(vec3(0.0, 0.23, -1.0)), X = normalize(cross(E, vec3(0., 1., 0.))), Y = cross(X, E); float de = dot(d, E);
+        vec2 pr = vec2(dot(d, X), dot(d, Y)) / max(de, 0.08), qs = pr / vec2(0.2, 0.07); float r = length(qs); vec2 dv = qs / max(r, 1e-4);   // dv：穴の芯からの向き（角の継ぎ目が出ないよう、角でなく向きで模様を引く）
+        float lr = log(max(r, 0.05)), ph = 1.6 * lr - uT * 0.01, cp = cos(ph), sp = sin(ph); vec2 sv = vec2(dv.x * cp - dv.y * sp, dv.x * sp + dv.y * cp);   // 渦の座標：芯からの向きを log(r) で回す（対数の渦＝まっすぐな所が無い）
+        float rim = 1.0 + 0.34 * (fbm(dv * 1.6 + vec2(3.1)) - 0.5) + 0.14 * (fbm(dv * 6.0 + vec2(7.7)) - 0.5); if (de < 0.1) r = 9.0;
+        float hole = smoothstep(rim + 0.03, rim - 0.03, r);
+        float u = clamp(r / rim, 0., 1.); vec3 deep = mix(top, vec3(dot(top, vec3(0.33))), 0.3);   // 彩度を一段落とした青
+        vec3 c = mix(deep * 0.42, mix(mid, hor, 0.25), smoothstep(0.15, 1.0, u)); c = mix(c, c * 0.8, smoothstep(0.05, -0.1, pr.y / 0.07) * (1.0 - u));   // 穴の奥：中心へ向かって暗く（奥行き）
+        float sw = fbm(sv * 2.4 + vec2(lr * 0.9, 1.3)), cover = smoothstep(0.52, 0.66, fbm(sv * 3.2 + vec2(lr * 1.4, 5.1))) * smoothstep(0.55, 1.0, u);   // 縁を所々覆う渦の雲の舌
+        c = mix(c, mix(sh, lit, 0.55 + 0.4 * sw), cover * 0.9);
+        // 雲の壁（穴の外、地平の上）。遠くは綿雲のむら、穴に近いほど渦の濃淡の曲線（眼の縁へ吸い込まれる層）
         vec2 q = vec2(a * 7.0, y * 22.0); float f0 = fbm(q) * 0.65 + fbm(q * 2.7) * 0.35, f1 = fbm(q + vec2(0.0, 0.22)) * 0.65 + fbm((q + vec2(0.0, 0.22)) * 2.7) * 0.35;
-        float irs = (fbm(dv * 22.0 + vec2(r * 0.18, 4.2)) - 0.5) * 3.2 * smoothstep(rim + 1.8, rim + 0.05, r) * step(rim, r);   // 虹彩の筋：縁から外へ放射
-        float l = clamp(0.5 + irs + (f0 - f1) * 5.5 * (1.0 - 0.85 * smoothstep(rim + 1.4, rim + 0.1, r)) - 0.35 * smoothstep(rim + 0.9, rim, r) + 0.25 * smoothstep(rim + 0.12, rim, r) - 0.25 * smoothstep(0.25, 0.02, y), 0., 1.);
+        float wsw = smoothstep(rim + 3.5, rim + 0.2, r), swl = (sw - 0.5) * 2.4 + (fbm(sv * 5.5 + vec2(lr * 2.0, 9.2)) - 0.5) * 1.0;
+        float l = clamp(0.5 + mix((f0 - f1) * 5.5, swl, wsw) - 0.3 * smoothstep(rim + 1.2, rim, r) + 0.22 * smoothstep(rim + 0.25, rim, r) - 0.25 * smoothstep(0.25, 0.02, y), 0., 1.);
         vec3 wc = l > 0.6 ? lit : (l > 0.36 ? mix(sh, lit, 0.6) : mix(sh, lit, 0.2));
         float wall = (1.0 - hole) * smoothstep(-0.03, 0.005, y);
         c = mix(c, wc, wall);
-        c += vec3(1.0, 0.98, 0.92) * 0.35 * smoothstep(0.06, 0.0, abs(r - rim)) * step(0.0, y);   // 縁の照り
+        c += vec3(1.0, 0.98, 0.92) * 0.18 * smoothstep(0.12, 0.0, abs(r - rim)) * step(0.0, y) * (1.0 - cover);   // 縁の照り（弱く）
         c = mix(c, hor, 0.55 * smoothstep(0.06, 0.0, abs(y)) * (1.0 - hole));   // 地平の霞
         // 雲の海（地平の下）：明るい地と、うねりの影の塊
         if (y < 0.0) { float g = fbm(vec2(d.x, d.z) / (-y + 0.04) * 1.4 + vec2(0.0, uT * 0.002)); vec3 s = g > 0.56 ? sea : (g > 0.45 ? mix(seaSh, sea, 0.6) : seaSh); c = mix(c, mix(hor, s, smoothstep(0.0, -0.07, y)), smoothstep(0.0, -0.02, y)); }
