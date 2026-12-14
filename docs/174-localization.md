@@ -123,7 +123,7 @@
 説明：
 
 > Kazakiri means "wind-cutter" in Japanese.
-> Ride a skateboard through a Japanese town and face swordsmen who strike as you pass. Flick down the instant a blade lands to parry. Flick up to cut back. Stop moving and you lose your edge.
+> Ride a skateboard through a Japanese town and face swordsmen who strike as you pass. Flick down the instant a blade lands to parry. Flick up to cut back. If you stop moving, you can't cut.
 > - One thumb, portrait. Swipe anywhere on the screen.
 > - 7 stages, each with its own time of day, and a boss at the end.
 > - Tsumuji: an endless run where each crossing adds a storm and offers a boon.
@@ -131,6 +131,8 @@
 > - Optional in-app purchases. No ads.
 
 - 1 行目は MK の案（風切＝風を切る物の名詞。鳥の風切羽の語）。
+- 「Stop moving and you lose your edge.」は言葉遊びが作った感じに読める（MK）→ 規則をそのまま言う `If you stop moving, you can't cut.`。
+- 外に出す文の決まり（docs/171 §7.0、オーナー「生成 AI 特有の臭さを十分に消して」）：Embark on・immerse yourself・unleash・epic・journey・seamless・elevate、"Whether you're … or …"、"It's not just X, it's Y"、em dash の多用、三つ並べを使わない。**ゲームの中の英語（lang_en.js の 774 項）にも同じ点検を掛けた**：該当の語・型は 0。em dash は 2 か所だけで、どちらも訳文ではなく画面の記号（提供割合のまだ出ない段の「—」）とクレジットの行の区切り（home.js が全部の行を ` — ` でつなぐ）。
 - 課金の 2 行は MK の案（審査 2.3.2：追加の購入が要るかを説明に書く）。「広告なし」は今の作りの事実（広告の SDK が無い）。
 - **確かめてから直す所**：「7 stages」は S6・S7 が作りかけ（docs/01）。発売の時の数に合わせる。「課金なしで最後まで遊べる」は、経済の作り（docs/120）で言えるかを統括が確かめるまで書かない。
 
