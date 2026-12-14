@@ -114,6 +114,7 @@ async function oneRun(ctx, run) {
   if (process.env.PROF && profRes.P) { const P = profRes.P, byId = new Map(P.nodes.map((n) => [n.id, n])), self = new Map(); const dt = P.timeDeltas || [];
     for (let i = 0; i < P.samples.length; i++) { const n = byId.get(P.samples[i]); const cf = n.callFrame; const key = (cf.functionName || '(anon)') + ' ' + (cf.url || '').replace(/^.*\//, '') + ':' + (cf.lineNumber + 1); self.set(key, (self.get(key) || 0) + (dt[i] || 0) / 1000); }
     out.prof = [...self.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, ms]) => [k, Math.round(ms)]); }
+  out.trlog = await ev(() => { try { return JSON.parse(sessionStorage.getItem('kz.trlog') || '[]')[0] || null; } catch (e) { return null; } }).catch(() => null);   // 実機の時間割（home.js が書く。?perfhud のまとめの画が読む）
   out.errs = errs.slice(0, 5);
   if (SHOTS && shots.length) { const dir = fs.mkdtempSync(path.join(OUT, '_sl')); const pick = []; for (let k = 0; k <= 100; k++) { const want = tPress + k * 100; let best = null; for (const s of shots) if (s[0] <= want && (!best || s[0] > best[0])) best = s; if (best) { const f = path.join(dir, String(k).padStart(3, '0') + '.jpg'); fs.writeFileSync(f, Buffer.from(best[1], 'base64')); pick.push(f); } }
     const sheet = path.join(OUT, `stageload_${ST}_${TAG}_${run}${SHELL ? '_shell' : ''}.jpg`);

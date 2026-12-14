@@ -292,12 +292,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // docs/121 A-17：タイトルの流れ（?autostart・?duel でない時）では、相手はタイトルの後に裏で作る（タイトルに相手は映らない）。起動では軽い代役を置き、本物ができたら差し替える。
   //   「はじめる」の時にまだなら、暗転（wipeStart）の中で待つ。?nodefer で前（起動の中で作る）
   const DEFER_E = !Q.has('autostart') && !Q.has('duel') && !Q.has('nodefer');
-  // 相手の組み立ての本体（buildEnemy が使う）。TR（docs/156 §19 B）：?eearly では、最初の相手を起動の中で主人公と並べて作り始める（題を出す前に待たない＝ready は遅らせない。札を押した後の相手待ちを縮める）
+  // 相手の組み立ての本体（buildEnemy が使う）。TR（docs/156 §19 B）：既定で、最初の相手を起動の中で主人公と並べて作り始める（?eearly=0 か localStorage の kz.eearly＝0 で前＝題の後に作る）（題を出す前に待たない＝ready は遅らせない。札を押した後の相手待ちを縮める）
   const enemyBody = async (kind) => { const role = ROLE_OF[kind.replace(/\d+$/, '')], k = VRM_OF(role), t0 = performance.now();
     const buf = await vrmBuf(k), url = buf instanceof Error ? null : URL.createObjectURL(new Blob([buf], { type: 'model/gltf-binary' }));
     const e = await makeChar({ url, role, parent: ride, atlas: LOADQ.atlas, hidden: true }); if (url) URL.revokeObjectURL(url); if (LEAN) { const li = L.loadInfo[k]; if (li && (li.cached || li.stored)) delete vrmP[k]; }   /* 元データは置いた写しから読み直せる＝持たない */
     e.root.visible = false; L.loadInfo['enemy_' + role] = { ms: Math.round(performance.now() - t0), cache: e.cache, buildMs: e.buildMs, standIn: !!e.standIn }; return e; };
-  const EARLY_E = {}; if (DEFER_E && (Q.has('eearly') ? Q.get('eearly') !== '0' : (() => { try { return localStorage.getItem('kz.eearly') === '1'; } catch (e) { return false; } })())) { try { const k0 = R.combat.CFG.rounds && R.combat.CFG.rounds[0] && R.combat.CFG.rounds[0].key; if (k0) { EARLY_E[k0] = R.pend(enemyBody(k0), 'build'); EARLY_E[k0].catch(() => {}); L.loadInfo.enemyEarly = k0; } } catch (er) { /* 前のまま（題の後に作る） */ } }
+  const EARLY_E = {}; if (DEFER_E && (Q.has('eearly') ? Q.get('eearly') !== '0' : (() => { try { return localStorage.getItem('kz.eearly') !== '0'; } catch (e) { return true; } })())) { try { const k0 = R.combat.CFG.rounds && R.combat.CFG.rounds[0] && R.combat.CFG.rounds[0].key; if (k0) { EARLY_E[k0] = R.pend(enemyBody(k0), 'build'); EARLY_E[k0].catch(() => {}); L.loadInfo.enemyEarly = k0; } } catch (er) { /* 前のまま（題の後に作る） */ } }
   if (DEFER_E) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: null, role: 'teisoku', parent: ride, atlas: LOADQ.atlas, hidden: true }); }
   else if (LEAN) { hero = await makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }); L.crumbMark('hero'); enemy0 = await makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas }); }   // 1 人ずつ（同時に 2 体ぶんの glTF の解析・下絵の canvas・簡略化の作業を持たない）
   else [hero, enemy0] = await Promise.all([makeChar({ url: uB, role: 'hero', parent: ride, atlas: LOADQ.atlas }), makeChar({ url: uA, role: 'teisoku', parent: ride, atlas: LOADQ.atlas })]);   // url が null なら代役

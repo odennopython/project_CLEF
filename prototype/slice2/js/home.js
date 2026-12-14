@@ -167,7 +167,12 @@
   // 移りの秒の記録（TR、docs/156 §6）：押した時に始め、行き先で触れるようになった時に終える。sessionStorage の kz.trlog（新しい順に 20 件）＝ PF の ?perfhud が読む口。殻の入れ替え・読み直しをまたいで残る
   const epNow = () => performance.timeOrigin + performance.now();
   const trBegin = (k) => { try { sessionStorage.setItem('kz.tr0', JSON.stringify({ k, t: epNow() })); } catch (e) { /* 記録できなくても移る */ } };
-  const trEnd = (to) => { try { const a = JSON.parse(sessionStorage.getItem('kz.tr0') || 'null'); if (!a) return; sessionStorage.removeItem('kz.tr0'); const L = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]'); L.unshift({ k: a.k, to, s: +((epNow() - a.t) / 1000).toFixed(2), at: Date.now() }); sessionStorage.setItem('kz.trlog', JSON.stringify(L.slice(0, 20))); } catch (e) { /* */ } };
+  const trEnd = (to) => { try { const a = JSON.parse(sessionStorage.getItem('kz.tr0') || 'null'); if (!a) return; sessionStorage.removeItem('kz.tr0'); const L = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]'); L.unshift({ k: a.k, to, s: +((epNow() - a.t) / 1000).toFixed(2), at: Date.now(), t0: a.t }); sessionStorage.setItem('kz.trlog', JSON.stringify(L.slice(0, 20))); } catch (e) { /* */ } };
+  // 実機の時間割（docs/156 §19）：ステージへの移り（k＝play）は、kz.trlog のその件に 札→動ける（cp）・選んで→動ける（play）・その間の最長のコマ（maxF、ms）を足す。?perfhud のまとめの画が読む
+  { const T = { t0: 0, card: 0, last: 0, max: 0, done: false }; try { const a = JSON.parse(sessionStorage.getItem('kz.tr0') || 'null'); if (a && a.k === 'play') T.t0 = a.t; } catch (e) { /* */ }
+    const fin = () => { T.done = true; try { const L = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]'), e = L.find((x) => x.k === 'play' && x.t0 === T.t0); if (!e) return; const n = epNow(); e.play = +((n - T.t0) / 1000).toFixed(2); if (T.card) e.cp = +((n - T.card) / 1000).toFixed(2); e.maxF = Math.round(T.max); sessionStorage.setItem('kz.trlog', JSON.stringify(L)); } catch (e) { /* */ } };
+    H.trCard = () => { if (T.t0 && !T.card) T.card = epNow(); };
+    const f0 = H.frame; H.frame = () => { f0(); if (!T.t0 || T.done) return; const n = performance.now(); if (T.last) T.max = Math.max(T.max, n - T.last); T.last = n; const ph = R.state && R.state.phase; if (ph === 'intro' || ph === 'duel') fin(); else if (n > 180000) T.done = true; }; }   // 3 分で諦める
   H.trBegin = trBegin; H.trEnd = trEnd; H.trLog = () => { try { return JSON.parse(sessionStorage.getItem('kz.trlog') || '[]'); } catch (e) { return []; } };
   // 殻の中（P2、docs/128 §9）：読み直さず、殻（shell.html の KZShell）に iframe を入れ替えてもらう。最後の画と主人公の後ろ姿を渡す（殻の道の始めの画と主人公）
   const shellK = () => { try { const K = window.parent !== window && window.parent.KZShell; return K && typeof K.leave === 'function' ? K : null; } catch (e) { return null; } };
@@ -339,7 +344,7 @@
     { let seen = true; try { seen = localStorage.getItem('kazekiri.seen.snd') === '1'; localStorage.setItem('kazekiri.seen.snd', '1'); } catch (e) { /* */ }
       if (!seen && H.firstRun) { const m = $('div', 'kz-snd', '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19h7l10-8v26l-10-8H9z"/><path d="M32 18c2.4 3.4 2.4 8.6 0 12"/><path d="M37 13.5c4.6 6 4.6 15 0 21"/></svg>'); m.setAttribute('role', 'img'); m.setAttribute('aria-label', '音が鳴ります'); L.appendChild(m); } }
     const cp = +(Q.get('cp') || 0), ok = n === 'ring' || reachedCps(n).includes(cp) ? cp : 0, rs = Q.get('run') === '1' && R.run ? R.run.get(n) : null;   // ?run=1：ホームの「つづきから」（途中で出た挑戦、js/run.js）
-    let gone = false; const go = () => { if (gone) return; gone = true; sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => (rs ? startHere(rs.set, { run: rs }) : startHere(ok)), 160); };
+    let gone = false; const go = () => { if (gone) return; gone = true; if (H.trCard) H.trCard(); sfx('ui_ok'); haptic('heavy'); L.classList.remove('in'); drop(L); setTimeout(() => (rs ? startHere(rs.set, { run: rs }) : startHere(ok)), 160); };
     L.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (R.audio && R.audio.unlock) try { R.audio.unlock(); } catch (er) { /* */ } go(); });
     L._go = go; R.speedMul = 0.55;
     return show(L, 'card');
