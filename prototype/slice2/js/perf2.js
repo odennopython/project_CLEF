@@ -59,10 +59,10 @@ export function warmSpread({ renderer, scene, camera, rt, live, first, rescan })
     if (!live()) { W.stop = 'left'; return; }
     if (i >= todo.length) { if (!rescan) { W.stop = 'end'; return; } W.stop = 'idle'; W.scans++; scan(); setTimeout(step, i >= todo.length ? 500 : 30); return; }
     W.stop = ''; const s0 = performance.now(); if (rescan && s0 - lastScan > 250) { lastScan = s0; W.scans++; scan(); }   // §8.29：後から入る人物を早く拾う（0.25 秒おきに見直す。新しい人物は列の頭へ）
-    do { const o = todo[i++], ms = Array.isArray(o.material) ? o.material : [o.material];
+    let k = 0; do { const o = todo[i++], ms = Array.isArray(o.material) ? o.material : [o.material];
     if (ms.some((m) => m && !renderer.properties.get(m).currentProgram)) { const t0 = performance.now(), prev = renderer.getRenderTarget(); const hv = WARMV && !o.visible; if (hv) o.visible = true;   /* §8.29：renderer.compile は見えている物だけ組む（traverseVisible）。隠れている効果（剣筋・火花・影）は組まれず、始まりで初めて組んでいた。同じ流れの中で戻す（描かないので画は変わらない） */
       try { renderer.setRenderTarget(rt); renderer.compile(o, camera, scene); } catch (e) { /* 組めない物は使う時に組む（前と同じ） */ } if (hv) o.visible = false; renderer.setRenderTarget(prev); W.done++; W.ms += performance.now() - t0; }
-    } while (WARMB > 0 && i < todo.length && performance.now() - s0 < WARMB);   // §8.29：1 度に WARMB ms まで続けて組む（1 つずつだと、読み込みの仕事に押されて 1 秒に 3〜5 個しか進まない）。?warmb=0 で 1 つずつ
+    } while (WARMB > 0 && i < todo.length && performance.now() - s0 < WARMB && ++k < 8);   // §8.29：1 度に WARMB ms まで（多くて 8 個）続けて組む（時計を止める確かめ＝perf_same の DET でも抜ける。1 つずつだと、読み込みの仕事に押されて 1 秒に 3〜5 個しか進まない）。?warmb=0 で 1 つずつ
     setTimeout(step, 30); };
   setTimeout(step, 30);
   return W;
