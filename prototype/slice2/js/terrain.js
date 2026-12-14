@@ -136,16 +136,19 @@ if (TR_ON) {
     if (!B.air) {
       // 上がる段の手前で跳ぶ（跳びの頂が段の縁の少し先に来るように）
       const s = T.sOf(z); for (const st of P.steps) { if (st.dh <= 0.05 && !st.jump) continue; const d = st.s - s; if (d < 0 || d > 30) continue;
-        if (st.jump) { if (d > 2.5) continue; const top = T.h(z - (d + st.run + 0.6)), Ta = (d + st.run + 0.6) / Math.max(v, 3); B.air = true; B.vy = Math.min(9, Math.max(3.2, (top - B.y + G * Ta * Ta / 2) / Ta)); B.jumpT = 0; break; }   /* 割れ目（?eye=1、docs/173）：縁の 2.5m 手前で跳び、向こうの縁の 0.6m 先に着く弧（弧は割れ目の中の地形の線より上＝途中で着かない） */
+        if (st.jump) { if (d > 2.5) continue; const s1 = st.s + st.run + 0.6; B.jp = { s0: s, s1, y0: B.y, y1: T.hS(s1) + X.C, H: 1.3 }; B.air = true; B.jumpT = 0; break; }   /* 割れ目（?eye=1、docs/173）：縁の 2.5m 手前で跳ぶ。弧は進んだ道のりで決める（当たりの止め・速さの変わりで割れ目の中に着かない） */
         const top = T.h(z - (d + st.run + 0.2)), rise = Math.max(0.3, top + 0.6 - B.y), vy = Math.sqrt(2 * G * rise), tUp = vy / G;   /* 頂は段の上の高さ＋0.6m（手前の上り坂で踏み切りが低い分も足す。ST7 の指摘） */ if (d <= v * tUp + 0.1) { B.air = true; B.vy = vy; B.jumpT = 0; break; } }
       if (!B.air) { const nv = (gr - B.y) / dt; if (gr < B.y - 0.05 && nv < B.vy - G * dt - 0.6) { B.air = true; } else { B.vy = nv; B.y = gr; } }   // 地面が重力より速く落ちたら宙へ（落ちる段・峠の縁）
     }
+    if (!B.jp && !B.air && P.steps.length) { const s = T.sOf(z); for (const st of P.steps) if (st.jump && s > st.s && s < st.s + st.run) { const s1 = st.s + st.run + 0.6; B.jp = { s0: s, s1, y0: B.y, y1: T.hS(s1) + X.C, H: 0.8 }; B.air = true; B.jumpT = 0; break; } }   // 割れ目に地面のまま入った時（取りこぼし）：その場から弧で渡る
+    if (B.jp) { const J = B.jp, s = T.sOf(z), u = Math.min(1, Math.max(0, (s - J.s0) / Math.max(0.1, J.s1 - J.s0))), y = J.y0 + (J.y1 - J.y0) * u + J.H * 4 * u * (1 - u); B.vy = (y - B.y) / dt; B.y = y; if (B.jumpT >= 0) B.jumpT += dt;
+      if (u >= 1) { B.jp = null; B.landV = Math.max(2.5, -B.vy); B.land = 1; B.y = T.h(z); B.vy = 0; B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } T.ref = B.y; T.uniforms.uTerrP.value.w = B.y; return; }
     if (B.air) { B.vy -= G * dt; B.y += B.vy * dt; if (B.jumpT >= 0) B.jumpT += dt;
       if (B.y <= gr && B.vy <= 0) { B.landV = -B.vy; B.land = 1; B.y = gr; B.vy = T.slope(z) * v;   /* 着地：坂に沿う縦の速さから続ける（0 にすると下り坂で宙を繰り返した） */ B.air = false; B.jumpT = -1; if (R.bus) R.bus.emit('terrain:land', { v: B.landV }); } }
     if (B.land > 0) B.land = Math.max(0, B.land - dt / 0.18);
     T.ref = B.y; T.uniforms.uTerrP.value.w = B.y;
   };
-  T.reset = (z) => { T.anchor(z + 0); B.y = T.h(z); B.vy = 0; B.air = false; B.land = 0; T.ref = B.y; T.uniforms.uTerrP.value.w = B.y; };
+  T.reset = (z) => { T.anchor(z + 0); B.y = T.h(z); B.vy = 0; B.air = false; B.jp = null; B.land = 0; T.ref = B.y; T.uniforms.uTerrP.value.w = B.y; };
 
   // ── 拍合わせと坂の速さ（§2.5・§2.10）──
   const ALL = (!!DEF.stretchAll || Q.get('trall') === '1') && Q.get('trstretch') !== '0', ALL_LEAD = DEF.stretchLead || 20, KOFF = Q.get('fightk') === '0', MIN = Q.has('trmin') ? +Q.get('trmin') : 0.35, MAX = 1.6, FS = DEF.fightSec || 24, STRETCH = Q.get('trstretch') !== '0';
