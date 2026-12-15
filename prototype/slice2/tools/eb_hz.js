@@ -5,7 +5,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
 (async () => {
   const [name, st = '4', set = '2', type = 'fall'] = process.argv.slice(2);
   const b = await launch();
-  const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=human&seed=${process.env.SEED || 7}&q=high&fresh&noteach&stage=${st}&set=${set}&hk_hz=1,1,1${process.env.Q ? '&' + process.env.Q : ''}`);
+  const { p, errs } = await open(b, 390, 844, 2, `autostart&bot=human&seed=${process.env.SEED || 7}&q=high&fresh&noteach&stage=${st}&set=${set}&hz=1&hk_hz=1,1,1${process.env.Q ? '&' + process.env.Q : ''}`);
   const OUT = path.join(SLICE2, 'shots', 'arms'); fs.mkdirSync(OUT, { recursive: true });
   let ok = false; for (let chunk = 0; chunk < 400 && !ok; chunk++) {
     ok = await p.evaluate((ty) => { const L = window.__slice; for (let i = 0; i < 60; i++) { L.tick(1 / 60, i % 6 === 5); const S = L.R.combat.sim(); if (S && S.hz && S.hz.type === ty && S.gt - S.hz.t0 < 0.05) return true; } return false; }, type); }
