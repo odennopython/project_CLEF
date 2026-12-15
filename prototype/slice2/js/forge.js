@@ -327,7 +327,6 @@
     x.restore(); }
   function openForge() {
     if (!forgeOpen()) return null;
-    try { const a = A(); if (a && a.forgeSnd && a.loadForge) a.loadForge(); } catch (e) { /* */ }   // ?forgesnd=1：鍛冶場の音を先に読む
     const { L, body } = sheet('kz-fg', '鍛冶場'), S = W(), w = BW(), HH = Math.max(600, (host() && host().clientHeight) || 844), k = DPR();
     const cv = document.createElement('canvas'); cv.className = 'fire'; cv.width = Math.round(w * k); cv.height = Math.round(HH * k); cv.style.height = HH + 'px'; const cx = cv.getContext('2d'); cx.scale(k, k); L.insertBefore(cv, L.firstChild.nextSibling);
     const top = $('div', 'tama'); L.appendChild(top);
@@ -453,7 +452,6 @@
       pl.strikes.forEach((s, i) => sfxAt('s' + i, s.t, () => { hammer(s.shown, s.last, i, s.quick); }));
       if (pl.tk) sfxAt('k', pl.tk, () => { try { R.audio.sfx('glint', { gain: 1 + 0.15 * pl.best, rate: 1.1 - 0.05 * pl.best }); } catch (e) { /* */ } });
       if (pl.promo) sfxAt('promo', pl.strikes.length ? pl.strikes[pl.strikes.length - 1].t : 0, () => { try { R.audio.sfx('tier_up', { gain: 1.4 }); } catch (e) { /* */ } });
-      if (FS()) { sfxAt('fc', Math.max(0.05, pl.tl - 1.3), () => { try { FS().forgeCue('charge', { gain: 0.8 + 0.06 * pl.best }); } catch (e) { /* */ } }); sfxAt('fg', pl.tq - 0.1, () => { try { FS().forgeCue('gap'); } catch (e) { /* */ } }); }   // 溜め・焼き入れの前の間
       sfxAt('q', pl.tq, () => quench(pl.best)); sfxAt('r', pl.tr, () => revealSnd(pl.best));
       pl.tBest.forEach((tb, i) => sfxAt('b' + i, tb, () => revealSnd(pl.best)));
       pl.cellAt.forEach((tc, i) => sfxAt('c' + i, tc, () => { try { R.audio.sfx('tap', { rate: 1 + 0.06 * i, gain: 1.2 }); } catch (e) { /* */ } }));
@@ -470,12 +468,10 @@
   // 音（docs/121 §4.1：音はコードで合成しない。素材の高さと長さだけを変える）
   //   鎚＝弾きの音（blocked）を低く＋太鼓（don）。焼き入れの「ジュッ」＝熱した鉄を水に入れる録音（audio.js の quench、freesound 395864。docs/122 §5 P0）。湯気の立ち上がり＝素振りの風（whoosh）を低く
   const A = () => R.audio;
-  const hammer = (tier, last, i, quick) => { const a = A(); if (!a || !a.sfx) return; try { if (a.forgeSnd) { a.forgeCue('hit', { weight: Math.max(1, tier), last, quick, gain: 0.9 + 0.05 * tier }); return; } if (quick) { a.sfx('blocked', { rate: 0.8 + 0.06 * tier + 0.02 * (i % 3), gain: 0.7 + 0.12 * tier }); return; } a.sfx('blocked', { rate: 0.62 + 0.05 * tier + (last ? 0.04 : 0), gain: 1.1 + 0.15 * tier }); a.sfx('don', { rate: 0.7, gain: 0.6 + (last ? 0.5 : 0) + 0.1 * tier }); if (last && tier >= 3) a.sfx('perfect', { rate: 0.8, gain: 0.9 }); } catch (e) { /* */ } };
-  // ?forgesnd=1（docs/170 §14、試すだけ）：溜め（ふいご・炉の唸り・低いうなり）、槌は段で重く 3 種と最後の一打、打つたびにはぜ、焼き入れの前に 0.1 秒の無音の間、神器刀の光に高い澄んだ響き
-  const FS = () => { const a = A(); return a && a.forgeSnd && a.forgeCue ? a : null; };
-  const quench = (tier) => { const a = A(); if (!a || !a.sfx) return; try { if (a.forgeSnd) { a.forgeCue('quench', { gain: 0.9 + 0.05 * tier }); return; } a.sfx('quench', { gain: 0.8 + 0.1 * tier });
-    a.sfx('whoosh', { rate: 0.7, gain: 0.8 }); } catch (e) { /* */ } };
-  const revealSnd = (tier) => { const a = A(); if (!a || !a.sfx) return; try { a.sfx('koiguchi', { gain: 1.2 }); if (tier >= 2) a.sfx('glint', { gain: 1.3, rate: 0.9 }); if (a.forgeSnd && tier >= 4) { a.forgeCue('shinki'); return; } if (tier >= 3) a.sfx('boss_bell', { gain: 0.9 }); if (tier >= 4) a.sfx('clear', { gain: 1.1 }); } catch (e) { /* */ } };
+  const cue = (k, o) => { const a = A(); if (!a || !a.forgeCue) return; try { a.forgeCue(k, o); } catch (e) { /* 無音でも進む */ } };   // 音は audio.js の forgeCue（3D 鍛冶場と同じ口。docs/170 §14.7）
+  const hammer = (tier, last, i, quick) => cue('hit', { tier, last, i, quick });
+  const quench = (tier) => cue('quench', { tier });
+  const revealSnd = (tier) => { cue('reveal', { tier }); if (tier >= 4) cue('shinki'); };
 
   // 鍛冶場の道具：奥の火床（炭の火）と、木の台に据えた金床（日本の鍛冶の金床は、角の無い四角の鉄の塊を、地面に埋めた木の台に据える）
   function anvil(x, w, h, ax, ay, fire, fireK, flick, t) {
