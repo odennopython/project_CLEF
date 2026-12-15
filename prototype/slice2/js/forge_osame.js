@@ -275,7 +275,8 @@
         else { const A = camBox(), Bc = camDraw(), k2 = P.ph === 'draw' ? sm(0, 1, (t - P.ws) / 0.5) : 0, cp = lerp3(A[0], Bc[0], k2), cl = lerp3(A[1], Bc[1], k2), push = 1 - 0.07 * sm(TB, TB + 2.0, t); look(sc.cam, cp.map((v, i) => cl[i] + (v - cl[i]) * push), cl); U0.uSpot.value.set(-0.45 * K1.BL, 1.25, 0.8); U0.uAim.value.set(-0.05, 0); U0.uSpotR.value *= K1.BL * 1.5; }   /* 低い斜め（柄の側から）。光は横上から一灯 */
         const kc = new THREE.Vector3(0, 0.25, 0.05); for (const z of (typeof kits !== 'undefined' ? kits : [K1])) z.U.uKeyDir.value.copy(sc.U0.uSpot.value).sub(kc).normalize();   /* 刀身の照りの光の向き＝場の一灯 */
         if (R.forgeOsame._cam) look(sc.cam, ...R.forgeOsame._cam);   /* 撮る時だけ：カメラを決める */
-        draw(sc); if (SM) SM.render(Lx.renderer, P.skipped ? 9 : t, pl.b1, P.skipped ? 0 : V2 ? 1 - sm(TB - 0.12, TB + 0.22, t) : 1 - sm(TB - 0.15, TB + 0.15, t));
+        const f3 = SM && SM.v2 && LX().FORGE3D && P.ph === 'b1' && !P.skipped && t < TB - 0.6;   /* 3D の鍛えの間は箱の場を描かない（見えない）。その組み立ては鍛えの最初のコマと分けて 2 コマ目以降に */
+        if (f3) { if (!sc.warm && (sc.nf = (sc.nf || 0) + 1) >= 3) { sc.warm = 1; try { Lx.renderer.compile(sc.scene, sc.cam); } catch (e) { /* */ } } } else draw(sc); if (SM) SM.render(Lx.renderer, P.skipped ? 9 : t, pl.b1, P.skipped ? 0 : V2 ? 1 - sm(TB - 0.12, TB + 0.22, t) : 1 - sm(TB - 0.15, TB + 0.15, t));
         // ── 2D：障子・合図・光のにじみ・かぶりの印
         x.clearRect(0, 0, w, h);
         vign(x, w, h, 0.75); if (!SM) shoji(x, w, h, t, T, 1 - sm(0.85, 1.15, t), pl.hits); if (V2 && !P.skipped) bridge(x, w, h, t, TB);
