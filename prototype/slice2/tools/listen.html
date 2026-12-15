@@ -32,6 +32,9 @@
   <h1>主題 A（168BPM）重ねる前と後</h1>
   <p class="lead">後を採るか、戻すかを選んでください。2 本は同じ大きさに揃えてあります。返事の例：「後で」「前のまま」「後で、太鼓は少なく」</p>
   <div id="layer"></div>
+  <h1 style="margin-top:28px">鍛冶場の音（候補）</h1>
+  <p class="lead">今の音と新しい音を聞き比べて、新しい音で進めるかを選んでください。並・神器刀の 2 回を続けて鳴らします。返事の例：「新しい音で」「槌はもっと重く」</p>
+  <div id="forge"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -52,6 +55,11 @@ const LAYER = [
   ['theme_narrow/narrow_A_168_layered', '後：楽器を重ねた物（25 秒）', '1 回目はピアノに、チェロ・ヴィオラの床と大太鼓の頭だけ。2 回目は全部入る：打ち物の刻み、ピチカートの 8 分、ヴァイオリンが旋律の長い音に重なり、笛が伸ばしの所で応える。終わりは主音にティンパニ'],
 ];
 for (const [f, n, w] of LAYER) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#layer'), f);
+const FORGE = [
+  ['forge/forge_now', '今の音', '槌＝弾きの音を低く＋太鼓、焼き入れ＝じゅっ＋素振りの風、神器刀＝鐘と開けの音'],
+  ['forge/forge_new', '新しい音（?forgesnd=1）', '溜め（ふいご・炉の唸り・低いうなり）→ 槌（段で重く、最後は重い一打）と火のはぜ → 0.1 秒の無音 → じゅっと蒸気 → 神器刀だけ高い澄んだ響き'],
+];
+for (const [f, n, w] of FORGE) themeCard({ name: n, what: w, url: '../../../docs/170-sound-balance.md' }, $('#forge'), f);
 </script>
 </body>
 </html>
