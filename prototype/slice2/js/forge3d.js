@@ -175,6 +175,15 @@
       if (rtM && rtM.width === W && rtM.height === H) return; [rtM, rtA, rtB].forEach((x) => x && x.dispose()); const o = { type: THREE.HalfFloatType, depthBuffer: false };
       rtM = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }); rtM.depthTexture = new THREE.DepthTexture(W, H); rtA = new THREE.WebGLRenderTarget(Math.ceil(W / 4), Math.ceil(H / 4), o); rtB = new THREE.WebGLRenderTarget(Math.ceil(W / 4), Math.ceil(H / 4), o); }
     const pass = (r, m, to) => { quad.material = m; r.setRenderTarget(to); r.render(qS, qC); };
+    // ── 音の口（統括 2026-12-15：音は前の物。鳴らすのは SD の R.audio.forgeCue。ここは拍の出来事で呼ぶだけ）
+    let cueT = -1, cueL = null; function cues(t, plan) { const au = R.audio; if (!au || !au.forgeCue) { cueT = t; return; }
+      if (cueL !== plan) { cueL = plan; const st = plan.st, n = st.length, q = st.some((x) => x.heavy), tq = q ? st[n - 1].t : -9, sk = q ? st.slice(0, n - 1) : st, ev = [[0.02, 'charge', { gain: 0.8 + 0.06 * tier }]];
+        if (plan.rh != null) ev.push([plan.rh, 'charge', { gain: 0.8 + 0.06 * tier }]);
+        sk.forEach((x, i) => { const xt = x.tier == null ? tier : x.tier; ev.push([x.t, 'hit', { weight: Math.max(1, Math.min(3, (x.who === 's' ? 2 : 1) + (xt >= 3 ? 1 : 0))), last: i === sk.length - 1, quick: !!x.quick, gain: 0.9 + 0.05 * xt }]); });
+        if (q) { ev.push([tq - 0.1, 'gap', {}], [tq, 'quench', { weight: tier }]); if (tier >= 4) ev.push([tq + 0.62, 'shinki', {}]); }
+        cueL.ev = ev; }
+      for (const [te, k, o] of cueL.ev) if (cueT < te && t >= te && t - te < 0.15) { try { au.forgeCue(k, o); } catch (e) { /* */ } }   /* 早送りで飛んだ出来事は鳴らさない */
+      cueT = t; }
     // ── 動き
     const hitU = (i, n) => 0.2 + 0.26 * (n > 1 ? i / (n - 1) : 0.5), W3 = (x, y, z) => G.localToWorld(new THREE.Vector3(x, y, z)), barW = (u) => W3(-L * BX + u * L, 0.008, 0.01), dum = new THREE.Object3D();
     function pose(t, plan) {
@@ -243,7 +252,7 @@
     return {
       v2: true,
       _warm: { scene, cam, qS, qC, quad, mats: [downM, blurM, compM], tex: [...Object.values(AT), ...Object.values(FT2), WT, smokeTex, flakeTex] },
-      render(r, t, plan, a) { if (a <= 0) return; ensure(r); const o = pose(t, plan);
+      render(r, t, plan, a) { cues(t, plan); if (a <= 0) return; ensure(r); const o = pose(t, plan);
         const cc = new THREE.Color(), ca = r.getClearAlpha(), rt0 = r.getRenderTarget(), ac = r.autoClear; r.getClearColor(cc); r.autoClear = true;
         r.setRenderTarget(rtM); r.setClearColor(0x000000, 1); r.render(scene, cam);
         downM.uniforms.t.value = rtM.texture; downM.uniforms.px.value.set(1 / rtM.width, 1 / rtM.height); pass(r, downM, rtA);
