@@ -1,0 +1,817 @@
+{
+ "q": "forge3d=0",
+ "cpu": 4,
+ "raf": {
+  "n": 4367,
+  "med": 33.3,
+  "p95": 50.1,
+  "p99": 66.7,
+  "max": 683.3
+ },
+ "long": {
+  "n50": 80,
+  "n100": 7,
+  "max": 555,
+  "sum": 5910
+ },
+ "list": [
+  {
+   "at": "one",
+   "ms": 555,
+   "top": [
+    "getProgramParameter ×73",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:246@forge_osame.js ×7",
+    "updateWorldMatrix ← look:152@forge_osame.js ← frame:246@forge_osame.js ×2",
+    "intersectsObject ← draw:144@forge_osame.js ← frame:246@forge_osame.js ×2"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 296,
+   "top": [
+    "applyMatrix4 ← boxBody:137@forge_lux.js ← kit1:89@forge_osame.js ← anon:321@forge_osame.js ×11",
+    "merge ← merge:66@forge_osame.js ← kit1:89@forge_osame.js ← anon:321@forge_osame.js ×11",
+    "draw ← draw:343@forge.js ← onT:362@forge.js ← anon:11@core.js ×10",
+    "multiplyScalar ← boxBody:137@forge_lux.js ← kit1:89@forge_osame.js ← anon:321@forge_osame.js ×9"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 187,
+   "top": [
+    "getProgramParameter ×22",
+    "enableVertexAttribArray ×2",
+    "frame ← frame:246@forge_osame.js ×1",
+    "upload ← draw:144@forge_osame.js ← frame:246@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 182,
+   "top": [
+    "anon ← anon:175@forge_lux.js ← tags:173@forge_lux.js ← frame:358@forge_osame.js ×17",
+    "texSubImage2D ×9",
+    "getProgramParameter ×6",
+    "fillRect ← anon:175@forge_lux.js ← tags:173@forge_lux.js ← frame:358@forge_osame.js ×5"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 147,
+   "top": [
+    "getProgramParameter ×7",
+    "frame ← frame:358@forge_osame.js ×2",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "getX ×2"
+   ]
+  },
+  {
+   "at": "open",
+   "ms": 141,
+   "top": [
+    "draw ← draw:343@forge.js ← openForge:328@forge.js ← onOpen:957@forge.js ×34",
+    "build ← build:186@audio.js ← A.unlock:789@audio.js ← first:811@audio.js ×27",
+    "sheet ← sheet:89@forge.js ← openForge:328@forge.js ← onOpen:957@forge.js ×16",
+    "hearth ← hearth:253@forge.js ← paint:342@forge.js ← draw:343@forge.js ×3"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 137,
+   "top": [
+    "shell ← shell:157@forge_osame.js ← run:219@forge_osame.js ← show:431@forge.js ×23",
+    "draw ← draw:343@forge.js ← onT:362@forge.js ← anon:11@core.js ×10",
+    "run ← run:219@forge_osame.js ← show:431@forge.js ← buy:67@forge.js ×6",
+    "kit1 ← kit1:89@forge_osame.js ← run:219@forge_osame.js ← show:431@forge.js ×5"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 78,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "frame ← frame:358@forge_osame.js ×1",
+    "push ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 72,
+   "top": [
+    "lookAt ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "renderObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 72,
+   "top": [
+    "clear ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setComponents ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "uniformMatrix4fv ← draw:144@forge_osame.js ×1",
+    "useProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 71,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×2",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "setProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "updateMatrix ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 70,
+   "top": [
+    "copy ← draw:144@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "get ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindFramebuffer ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 68,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "drawArrays ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "vign ← vign:170@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 66,
+   "top": [
+    "setValueV1f ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "lerp3 ← lerp3:153@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindFramebuffer ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 66,
+   "top": [
+    "copy ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "drawArrays ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "set ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 66,
+   "top": [
+    "spTick ← spTick:74@home.js ×1",
+    "requestAnimationFrame ← spTick:74@home.js ×1",
+    "set ← anon:369@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 66,
+   "top": [
+    "needsUpdate ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "requestAnimationFrame ← spTick:74@home.js ×1",
+    "anon ← anon:369@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 65,
+   "top": [
+    "uniform3f ← draw:144@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "frame ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 65,
+   "top": [
+    "list ← list:349@forge_osame.js ← frame:358@forge_osame.js ×3",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 64,
+   "top": [
+    "init ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 64,
+   "top": [
+    "uniformMatrix4fv ← draw:144@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindTexture ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 64,
+   "top": [
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "decompose ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "normalize ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "needsUpdate ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 64,
+   "top": [
+    "requestAnimationFrame ← spTick:74@home.js ×1",
+    "intersectsFrustum ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setFlipSided ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 63,
+   "top": [
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "setProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "push ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 63,
+   "top": [
+    "setFromRotationMatrix ← anon:377@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValue ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "getBindingState ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 62,
+   "top": [
+    "WebGLRenderer.setRenderTarget ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "get ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "upload ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 62,
+   "top": [
+    "applyMatrix4 ← draw:144@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 62,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "upload ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "useProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "clear ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 62,
+   "top": [
+    "useProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 61,
+   "top": [
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "add ← frame:358@forge_osame.js ×1",
+    "isHi ← isHi:333@forge_osame.js ← anon:363@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "frame ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 60,
+   "top": [
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×3",
+    "requestAnimationFrame ×1",
+    "useMultisampledRTT ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 60,
+   "top": [
+    "spTick ← spTick:74@home.js ×1",
+    "copy ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setBlending ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 60,
+   "top": [
+    "intersectsObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValueV3f ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 59,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "applyMatrix4 ← draw:144@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 59,
+   "top": [
+    "requestAnimationFrame ← spTick:74@home.js ×1",
+    "decompose ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.render ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 59,
+   "top": [
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "updateWorldMatrix ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 58,
+   "top": [
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "needsUpdate ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "onRotationChange ← pose:88@forge_lux.js ← render:119@forge_lux.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 58,
+   "top": [
+    "updateWorldMatrix ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "uniformMatrix4fv ← draw:144@forge_osame.js ×1",
+    "enable ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 58,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "renderObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 58,
+   "top": [
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten:res",
+   "ms": 58,
+   "top": [
+    "uniform1f ← draw:144@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "uniform3f ← draw:144@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 57,
+   "top": [
+    "update ← draw:144@forge_osame.js ×1",
+    "setProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "renderObjects ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValueM4 ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 57,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×1",
+    "updateMatrix ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "applyMatrix4 ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValueV3f ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.render ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "get ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "pose ← pose:88@forge_lux.js ← render:119@forge_lux.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "frame ← frame:358@forge_osame.js ×1",
+    "upload ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrix ← render:119@forge_lux.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "clear ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "disable ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.setRenderTarget ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "computeBoundingSphere ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "getX ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "frame ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValueV3f ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "requestAnimationFrame ← spTick:74@home.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValueV1f ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "arraysEqual ← draw:144@forge_osame.js ×2",
+    "needsUpdate ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "colorSpaceToWorking ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 56,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "applyMatrix4 ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 55,
+   "top": [
+    "copy ← anon:377@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "e2Prog ← e2Prog:82@home.js ← spTick:74@home.js ×1",
+    "anon ← anon:377@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 55,
+   "top": [
+    "requestAnimationFrame ← spTick:74@home.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "sort ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "needsUpdate ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 55,
+   "top": [
+    "setProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "invert ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 55,
+   "top": [
+    "spTick ← spTick:74@home.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "intersectsObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "getX ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 55,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×2",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "e2Prog ← e2Prog:82@home.js ← spTick:74@home.js ×1",
+    "slerp ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 54,
+   "top": [
+    "now ← now:164@forge_osame.js ← dt:165@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "applyMatrix4 ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "renderObjects ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 54,
+   "top": [
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "vign ← vign:170@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 54,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.render ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "getBindingState ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "needsUpdate ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 54,
+   "top": [
+    "applyMatrix4 ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setValueV3f ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "determinantAffine ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "useProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "one",
+   "ms": 53,
+   "top": [
+    "frame ← frame:246@forge_osame.js ×1",
+    "getRGB ← draw:144@forge_osame.js ← frame:246@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:246@forge_osame.js ×1",
+    "setClear ← draw:144@forge_osame.js ← frame:246@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "frame ← frame:358@forge_osame.js ×2",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "uniformMatrix4fv ← draw:144@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "updateProjectionMatrix ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindBuffer ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "anon ← anon:379@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "spTick ← spTick:74@home.js ×1",
+    "anon ← anon:379@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "anon ← anon:377@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "disable ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "C ← C:15@forge_show.js ← ring:18@forge_show.js ← at:27@forge_show.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "applyMatrix4 ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "upload ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 53,
+   "top": [
+    "anon ← anon:369@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "WebGLRenderer.render ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 52,
+   "top": [
+    "now ← now:164@forge_osame.js ← dt:165@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "scissor ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "getBindingState ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 52,
+   "top": [
+    "decompose ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "projectObject ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 52,
+   "top": [
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "e2Prog ← e2Prog:82@home.js ← spTick:74@home.js ×1",
+    "decompose ← look:152@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "multiplyMatrices ← render:119@forge_lux.js ← frame:358@forge_osame.js ×2",
+    "updateMatrix ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "getNextRenderItem ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "WebGLRenderer.renderBufferDirect ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "copy ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "setup ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "multiplyMatrices ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "frame ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ×1",
+    "useProgram ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "updateProjectionMatrix ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "drawElements ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "anon ← anon:369@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "compose ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "uniform1f ← draw:144@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "uniform1f ← draw:144@forge_osame.js ×2",
+    "anon ← anon:369@forge_osame.js ×1",
+    "updateMatrixWorld ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "copy ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  },
+  {
+   "at": "ten",
+   "ms": 51,
+   "top": [
+    "bindVertexArray ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×2",
+    "anon ← anon:369@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "updateMatrix ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1",
+    "update ← draw:144@forge_osame.js ← frame:358@forge_osame.js ×1"
+   ]
+  }
+ ],
+ "errs": []
+}
