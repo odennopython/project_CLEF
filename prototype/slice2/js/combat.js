@@ -175,6 +175,8 @@ const WIND = { gap: 0.25, reach: 0.2, base: 0.4, gustLv: 0.6, every: [2.5, 5.0],
 const NAGI = { bonus: 50, hold: 5.0, pace: 0.45, cutK: 2.0, ext: 0.55, cutD: 1, extD: 1 };   // 2 周目（統括の判断 2）：凪返し +30 → +50。凪の中の斬りでは凪は解けない（深い凪は凪返しの後も続き、次の一拍の差でもう一度凪返し）。凪の差の中では相手は 3 太刀で構え直さない（続けて斬れる）。pace：凪の間は相手が風で息を継げず、構え合いの間が ×0.45（熟達者の遊びの密度が上がる。予兆の長さと窓は変えない）   // hold：docs/93 の案は 3 秒。予兆から次の予兆までが 2.5〜4.5 秒（測定）で、3 秒では続けての一拍がほぼ成り立たなかったので 5 秒
 // bossmix（docs/121 C-10・C-11）：g＝構え直しの受けの秒（無ければ MIXG）。reform:false で構え直しなし。ボスの第二形で交互に出すもう一方の型（alt）と、句の長さ（len＝1 つの句で出す予兆の数。ステージごとに 1 つの値。オーナーの実機の値が出たら合わせ直す）。main:'mod1'＝句の頭に第一形の型を使う
 const MIXG = 1.1, MIX = { 1: { len: 1, ward: 1, opt: true, reform: false, main: 'mod1', alt: { type: 'siege', count: 2, release: 'gust' } }, 2: { len: 1, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 3: { len: 1, ward: 1, alt: { type: 'kata', ov: { ward: 0.4 } } }, 4: { len: 1, ward: 1, alt: { type: 'siege', count: 1, release: 'gust' }, p2: { run: 2, ward: 0.25, dmg: 0.9 } }, 5: { len: 1, ward: 1, alt: null } };   // ward＝第二形の間の崩れにくさ（崩しの溜まりの倍）。今の第二形は 2〜3 回の予兆（3〜7 秒）で終わり、句が 1 つも終わらないので、2 つの型が 1 巡以上できる長さにする
+/* 戦闘曲 192BPM（オーナー 2026-12-15、docs/01）：ボス戦の拍の区間は b192（192 を 1/2 拍で割れる数）で刻む。76→76.8（2 拍半）、96（2 拍）はそのまま。予兆（技の構え）と弾きの窓は拍と別で変わらない。?beat=0 で前の数（bpm） */
+const BEAT = { on: !(Q && Q.get && Q.get('beat') === '0'), grid: 192, snap: 0.5 };
 const MOD = { beatMin: 0.1, iaiPar: 42, joustK: 1.7, joustWhiff: 26, joustHold: 4, joustK2: 2.4, relB: 34, relGap: 2.4 };
 // 問い（docs/92 §9「2 周目」・統括の判断 4）：型の無い戦いにも小さな問いを一つ（stages.js の敵の q）。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍の癖・間合い・風との組み・入り方だけ。
 //   third  ：三拍目が遅い（その戦いの 3 つ目ごとの技は必ず溜める＝刃を掲げたまま一拍。他は溜めない）
@@ -643,7 +645,7 @@ function makeSim(o) {
       const Qr = S.Q, n = S.fk++, ki = S.arcK <= ARC.ki && !S.teach;
       const hold = S.M && S.M.ku && !hk ? r() < (S.M.tame != null ? S.M.tame : 0.5) : ki || (KT && mv.drop && S.onLedge) ? false : mv.hold ? true :   /* 句（docs/161 §8、案 B）：溜めるかは半々で、合図は打ちの前の刃の光だけ（拍の位置では読めない） */   /* 越屋根からの降り打ちは溜めない（溜める間に段が主人公の脇まで流れて来た。docs/140 §19） */ Qr.third ? n % 3 === 2 : Qr.nidan ? mv.w >= 1.2 : r() < ((S.E.delay || 0) + (Qr.lee && S.along > 0 ? 0.3 : 0)) * (1 - EASE.delay * S.ease);
       if (hold) { a.W *= 1.55; a.held = true; } }
-    if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
+    if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } { const dT = beatSnap(T); if (dT > 0) { T += dT; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += dT; } } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
     if (hk) { const kk = Math.max(0.05, (hk.L - a.S) / ((mv.O + mv.W) || 1)); a.O = mv.O * kk; a.W = mv.W * kk; a.held = false; a.ohold = 0; a.T0 = a.t0 + a.O + a.W + a.S; a.henka = hk.from; }   /* 変化：替わった後の予兆の長さ L（下限 0.35 秒を守る）。速さは構えの速さで見える（O・W を同じ倍で縮める） */
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
     { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark' || S.M.nohk)) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
@@ -994,7 +996,7 @@ function makeSim(o) {
     if (!c || (c.phase && c.phase !== S.phase)) return;   // 居合の得物は遊びの型 iai を持つ（docs/78 §62：型を得物へ広げた。stages.js の mod があればそれ）
     if (c.ov && !mx) S.E = Object.assign({}, S.E, c.ov);   // 型が相手の技の表を替える（ボスの第二形。docs/92 §3）
     const M = S.M = Object.assign({ n: 0, t0: S.gt }, c);
-    if (M.type === 'beat') { M.bt = 60 / M.bpm; M.next = S.gt + M.bt; M.k = 0; M.slots = []; M.strikes = []; }
+    if (M.type === 'beat') { if (BEAT.on && M.b192) M.bpm = M.b192; M.bt = 60 / M.bpm; M.next = S.gt + M.bt; M.k = 0; M.slots = []; M.strikes = []; beatSync(M); }
     if (M.type === 'kata' && SKK && S.skillTeach && S.skills.mawari && !KATA.shown && !S.mwEarly && fm.stg === 2 && fm.firstOfSet && !(SG && SG.cleared && SG.cleared(2))) { KATA.shown = true; S.skillTeach.mawari = 1; }   // 体験の層 katateach（docs/121 C-8・C-9）：S2 で最初に当たる「技で崩す」相手（4 組目の頭）で、回り斬りの教えの止め（今ある skillHold）をもう一度使えるようにする。条件：1〜3 組目で回り斬りを 1 回も使っていない時だけ。一度出したら、負けてやり直してもこのページ（＝このステージ）では出さない
     if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; if (M.tight && !SGX('cap')) M.count = Math.min(M.count, 5); }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
     if (M.type === 'duo') { const nx = FT[S.ei + 1], cu = FT[S.ei]; if (!nx || nx.set !== cu.set) { S.M = null; return; } M.swap = M.swap || 0.8; M.mem = [{ E: S.E, B: 0, look: cu.look, alive: true }, { E: nx.E, B: 0, look: nx.look, alive: true }]; M.cur = 0; M.side = nx.side || 1; }
@@ -1006,10 +1008,21 @@ function makeSim(o) {
   }
   function modEnd() { if (!S.M) return; const k = S.M.type; S.M = null; emit('mod', { kind: k, on: false }); }
   S.modEnd = modEnd;
+  /* 曲の拍の頭へ合わせる：流れている曲が 192BPM の時だけ、次の刻みを曲の 1/2 拍の格子へ寄せる（曲が無い・別の速さ・模擬では何もしない＝今の刻みのまま）。ずらしは ±1/4 拍まで */
+  function beatSync(M) {
+    if (!BEAT.on || !M.b192) return; const A = R.audio; if (!A || !isF(A, 'nextBeatIn') || !(Math.abs((A.bpm || 0) - BEAT.grid) < 0.5)) return;
+    let nb; try { nb = +A.nextBeatIn(); } catch (e) { return; } if (!(nb >= 0)) return;
+    const sc = S.scale > 0 ? S.scale : 1, q = 60 / BEAT.grid * BEAT.snap * sc, d = M.next - S.gt; let t = nb * sc % q;
+    t += Math.round((d - t) / q) * q; if (t < 0.02) t += q; M.next = S.gt + t; M.synced = (M.synced || 0) + 1; }
+  /* 打ちの頭で曲の格子へ寄せ直す（弾きのスローの後は、ゲームの時計が曲より遅れる）。遅らせる向き（予兆が伸びる）だけ、1/2 拍未満。スローの最中は寄せない。返り値＝遅らせる秒 */
+  function beatSnap(T) {
+    const M = S.M; if (!BEAT.on || !M || !M.b192 || !(S.scale >= 0.999)) return 0; const A = R.audio; if (!A || !isF(A, 'nextBeatIn') || !(Math.abs((A.bpm || 0) - BEAT.grid) < 0.5)) return 0;
+    let nb; try { nb = +A.nextBeatIn(); } catch (e) { return 0; } if (!(nb >= 0)) return 0;
+    const q = 60 / BEAT.grid * BEAT.snap, ph = (((T - S.gt) - nb) % q + q) % q; return ph < 0.004 || q - ph < 0.004 ? 0 : q - ph; }
   // 拍の句：次の拍から、句の技を拍の位置へ並べる（打ちの時刻は startAction が拍へ合わせる）。遠ければ一滑りで寄る（寄ってから打つと拍がずれるので、句の前に寄せる）
   function beatPhrase() {
     const M = S.M, ph = M.phrases[Math.floor(r() * M.phrases.length)], k = S.E.tempo * C.enemySpeed * (S.phase === 2 ? 0.92 : 1), f = dirPE();
-    const mv0 = MOVES[ph[0][0]]; let lead = (mv0.fixed ? mv0.O + mv0.S : mv0.O * k + mv0.S) + MOD.beatMin + 0.3; if (M.cue === 'clap') lead += M.bt;   // 拍子木：打つ一拍前に「カン」（数えの拍）
+    beatSync(M); const mv0 = MOVES[ph[0][0]]; let lead = (mv0.fixed ? mv0.O + mv0.S : mv0.O * k + mv0.S) + MOD.beatMin + 0.3; if (M.cue === 'clap') lead += M.bt;   // 拍子木：打つ一拍前に「カン」（数えの拍）
     let tb = M.next; while (tb < S.gt + lead) tb += M.bt;
     M.slots = ph.map((x) => tb + x[1] * M.bt); S.queue = ph.map((x) => x[0]);
     if (f.d > 2.8 && !En.tw) tween(En, P.x + f.x * 2.5, P.z + f.z * 2.5, 0.35, easeOut);
@@ -1058,6 +1071,7 @@ function makeSim(o) {
     const M = S.M; if (!M) return;
     if (M.type === 'beat') while (S.gt >= M.next) { const t = M.next, st = M.strikes.some((x) => Math.abs(x - t) < 0.02), cue = M.cue === 'clap' ? M.strikes.some((x) => Math.abs(x - t - M.bt) < 0.02) : true;
       emit('modBeat', { n: M.k, strike: st, cue, bpm: M.bpm, kind: M.cue || 'drum' }); M.k++; M.next += M.bt; if (M.strikes.length > 8) M.strikes.shift(); }
+    if (M.type === 'beat' && M.b192 && BEAT.on) { const a = S.action; if (a && !a.resolved && a.beat != null && S.gt < a.t0 + a.O + a.W) { if (!(S.scale >= 0.999)) a.bsl = 1; else if (a.bsl) { a.bsl = 0; const dT = beatSnap(a.T); if (dT > 0) { a.W += dT; a.T += dT; a.T0 += dT; M.strikes = M.strikes.map((x) => (Math.abs(x - a.beat) < 1e-6 ? x + dT : x)); a.beat += dT; for (let i = 0; i < M.slots.length; i++) M.slots[i] += dT; } } } }   /* スローが予兆の間に入った打ちは、明けた時に曲の格子へ寄せ直す（遅らせる向きだけ＝予兆が伸びる） */
     if (M.type === 'dark') { const a = S.action; if (a && !a.resolved && !a.flashed && S.gt >= a.T - M.lead) { a.flashed = true; emit('modFlash', { lead: M.lead, id: a.id }); } }
     if (M.type === 'glint' || M.ku) { const a = S.action; if (a && !a.resolved && !a.glinted && !(a.move && a.move.feint) && S.gt >= a.T - M.lead) { a.glinted = true; a.glAt = S.gt; emit('modGlint', { lead: a.T - S.gt, id: a.id }); } }
   }

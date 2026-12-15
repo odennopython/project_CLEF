@@ -61,7 +61,7 @@
       { foes: [T({ tempo: 0.9, pause: [0.34, 0.56], parry: 0.2, brk: 1.3, delay: 0.28, dmg: 1.85, near: [['kesa', 'gyakuF'], ['over'], ['kesa', 'gyakuF'], ['kesa']] }, 'front', { side: 1, look: 'enji' })] },   // 10 番太の右腕（二連が多い）
     ],
     bossRest: 4,
-    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'banta', mod: { type: 'beat', phase: 1, bpm: 76, cue: 'clap', phrases: [[['kesa', 0], ['over', 2]], [['kesa', 0], ['gyakuF', 1], ['over', 3]], [['over', 0], ['kesa', 2], ['gyakuF', 3]]] },   // 第一形＝拍子木の拍（docs/92）：打つ一拍前に「カン」、打ちは拍の上
+    boss: { b: 'teiso', mood: 'boss', arrive: 'pass', look: 'banta', mod: { type: 'beat', phase: 1, bpm: 76, b192: 76.8, cue: 'clap', phrases: [[['kesa', 0], ['over', 2]], [['kesa', 0], ['gyakuF', 1], ['over', 3]], [['over', 0], ['kesa', 2], ['gyakuF', 3]]] },   // 第一形＝拍子木の拍（docs/92）：打つ一拍前に「カン」、打ちは拍の上
       // 番太：第一形＝拍子木を打ってから打つ（長い予兆）、第二形＝拍子木を捨てる（予兆は短く、半拍ずらす）
       ov: { tempo: 0.98, pause: [0.34, 0.58], parry: 0.2, brk: 1.5, dmg: 1.97, delay: 0.35, phases: 2, away: 0.5, read: 0.2,
         near: [['kesa', 'gyakuF'], ['over'], ['kesa'], ['over', 'kesa']], mid: [['dash'], ['approach']], far: [['approach'], ['rush']] } },
@@ -88,7 +88,7 @@
       { foes: [N({ tempo: 0.92, delay: 0.5, dmg: 1.66, parry: 0.24, brk: 1.25, read: 0.5 }, 'front', { side: 1, look: 'deshi' })] },                                                               // 10 招きの弟子（白い布を巻いた猫足）
     ],
     bossRest: 4,
-    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki', mod2: { type: 'beat', bpm: 96, cue: 'drum', phrases: [[['quick', 0], ['quick2', 1], ['kesa', 3]], [['kesa', 0], ['thrust', 2]], [['quick', 0], ['quick2', 1], ['sweep', 3]], [['thrust', 0], ['quick', 2], ['quick2', 3]]] },   // 第二形＝祭りの太鼓の上の手招き（docs/92・docs/89 S-2）   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
+    boss: { b: 'neko', mood: 'boss', arrive: 'pass', look: 'maneki', mod2: { type: 'beat', bpm: 96, b192: 96, cue: 'drum', phrases: [[['quick', 0], ['quick2', 1], ['kesa', 3]], [['kesa', 0], ['thrust', 2]], [['quick', 0], ['quick2', 1], ['sweep', 3]], [['thrust', 0], ['quick', 2], ['quick2', 3]]] },   // 第二形＝祭りの太鼓の上の手招き（docs/92・docs/89 S-2）   // 招き：猫足の頭。第一形＝片手を上げて手招く（予兆の前に一拍）、第二形＝上げた手を途中で替える（虚）
       ov: { tempo: 0.9, delay: 0.5, parry: 0.26, brk: 1.4, dmg: 1.74, phases: 2, away: 0.6, read: 0.5, counter: 0.3 } },
   };
   // ステージ4「灯の消える街」（再開発の足場と高架・夜の雨と強風。docs/87 §5.4、docs/78 §36）。風は最初から強い（0.6〜。4 戦ぶん上がって、ボスで 1）。敵は鳶が主（桔梗紫の法被・大柄・長い予兆と遅らせ）、燕の代役（群青の猫足）、定速会の小柄な者。
