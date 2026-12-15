@@ -9,6 +9,7 @@ import os, sys, json, subprocess
 import numpy as np
 from scipy.signal import fftconvolve, butter, sosfilt
 HERE = os.path.dirname(os.path.abspath(__file__)); PIANO, VS, OUT = (os.path.abspath(a) for a in sys.argv[1:4]); os.makedirs(OUT, exist_ok=True)
+NODRUM = os.environ.get('DRUMS') == '0'   # オーナー 2026-12-15「主題 後 太鼓はなしで」：打楽器を全部抜き、厚みの段差と終わりの重みを弦と笛の書き方で補う（docs/170 §11.5）
 os.environ['TEMPO'] = '168'; os.environ['ONLY'] = 'A'; os.environ['RULES'] = '1'
 # ピアノ（前と同じ鳴らし方）：sd_cands2.py の定義を借りる
 src = open(os.path.join(HERE, 'sd_cands2.py'), encoding='utf8').read(); n1 = {'__name__': 'c2', '__file__': os.path.join(HERE, 'sd_cands2.py')}
@@ -24,7 +25,9 @@ CHS = X[3]; MEL = X[4]   # 和音 8 つ・旋律（拍, 音）
 ROOT = {'E': ('E2', 'B2'), 'A': ('A2', 'E3'), 'B': ('B1', 'F#2'), 'Em': ('E2', 'B2'), 'D': ('D2', 'A2')}
 TONES = {'E': ['E', 'B', 'E'], 'A': ['A', 'E', 'A'], 'B': ['B', 'F#', 'B'], 'Em': ['E', 'B', 'E'], 'D': ['D', 'A', 'D']}
 EV = {}
-def add(inst, t, n, d, vel=2, amp=1.0): EV.setdefault(inst, []).append((t, midi(n) if isinstance(n, str) else n, d, vel, amp))
+def add(inst, t, n, d, vel=2, amp=1.0):
+    if NODRUM and inst in ('bdrum', 'logh', 'logl', 'timp'): return
+    EV.setdefault(inst, []).append((t, midi(n) if isinstance(n, str) else n, d, vel, amp))
 T = lambda bar, beat=0.0: bar * BAR + beat * BEAT
 for rep in range(2):
     full = rep == 1
@@ -39,6 +42,11 @@ for rep in range(2):
             tn = TONES[c]   # ピチカートの 8 分（根・5 度・オクターブ・5 度）とチェロのピチカートの拍の頭
             for k in range(8): add('vpizz', T(b, k * .5), midi(tn[[0, 1, 2, 1][k % 4]] + ('3' if k % 4 != 2 else '4')), .3, 1 if k % 2 else 2, 0.7 if k % 2 else 0.9)
             add('cpizz', T(b, 0), r, .6, 2, 0.9)
+        if NODRUM and not full and i >= 4:   # 太鼓なし：1 回目の後半からピチカートを 4 分で薄く入れ、2 回目の 8 分へ段を付けずにつなぐ
+            tn = TONES[c]
+            for k in range(4): add('vpizz', T(b, k), midi(tn[[0, 1, 0, 1][k]] + '3'), .3, 1, 0.45 + 0.05 * (i - 4))
+        if NODRUM and full: add('cpizz', T(b, 2), r, .6, 1, 0.7)   # 太鼓なし：2 回目は 3 拍目にもチェロのピチカート（拍の押し）
+        if NODRUM and i % 4 == 3: add('cpizz', T(b, 3), r, .4, 2, 0.8); add('cpizz', T(b, 3.5), f, .4, 2, 0.9)   # 4 小節ごとの句の送り（前はティンパニの「ドコ」）を、チェロのピチカートの 2 音で
         if i % 4 == 3: add('timp', T(b, 3), None, 1, 3, .7 if not full else .85); add('timp', T(b, 3.5), None, 1, 3, .8 if not full else .95)   # 4 小節ごとの「ドコ」
     if full:
         t = 0.0   # 主旋律の長い音（1 拍以上）をヴァイオリンで重ねる
@@ -47,6 +55,9 @@ for rep in range(2):
             t += d
         for bb, n, d in ((1, 'C#6', 2), (3, 'F#5', 2), (5, 'A5', 2), (7, 'B5', 2)): add('flute', T(8 + bb, 2), n, d * BEAT, 1, 0.75)   # 旋律の伸ばしの所に笛が応える
         for j, n in enumerate(['E5', 'F#5', 'A5', 'B5']): add('fstac', T(8 + 6, 3 + j * .25), n, .2, 2, .6)   # 終わりの句の前の駆け上がり
+if NODRUM:   # 終わりの重み：太鼓の代わりに、弦を広げて長く（チェロ E2・E3、ヴィオラ B2・B3、ヴァイオリン E5・B4、笛 B5）とピチカートの頭
+    for inst, n, a in (('cello', 'E2', 1.0), ('cello', 'E3', 0.6), ('viola', 'B2', 0.7), ('viola', 'B3', 0.5), ('violin', 'E5', 0.7), ('violin', 'B4', 0.5), ('flute', 'B5', 0.6)): add(inst, T(16), n, 3 * BEAT, 2, a)
+    add('cpizz', T(16), 'E2', .8, 3, 1.0); add('vpizz', T(16), 'E4', .4, 2, 0.8)
 add('timp', T(16), None, 2, 4, 1.0); add('cello', T(16), 'E2', 2 * BEAT, 2, 1.0); add('viola', T(16), 'B2', 2 * BEAT, 2, 0.7); add('bdrum', T(16), None, 1, 5, 0.9)   # 終わりの主音
 INST = {'cello': Inst('Strings/Cello Section/susvib/*.wav'), 'viola': Inst('Strings/Viola Section/susvib/*.wav'), 'bdrum': Inst('Percussion/BDrumNewhit_*.wav', fixed=True),
         'logh': Inst('Percussion/LogDrumHi_*.wav', fixed=True), 'logl': Inst('Percussion/LogDrumLo_*.wav', fixed=True), 'timp': Inst('Percussion/Timpani/Timpani1_Hit_*.wav', fixed=True),
@@ -68,9 +79,9 @@ for name, ev in EV.items():
     g = pr * 10 ** (REL_DB[name] / 20) / rms(y); y = y[:n] * g; m = min(n, len(y)); mix[:m] += y[:m]
     pre = int([0, 0.012, 0.025][tier] * SR); sends[pre:m] += y[:m - pre] * [0.10, 0.20, 0.32][tier]; stat[name] = len(ev)
 wet = np.stack([fftconvolve(sends[:, c], ir[:, c % ir.shape[1]])[:n] for c in range(2)], 1); mix += wet
-mix = mix[:int((16 * BAR + 2.6) * SR)]; k = int(0.4 * SR); mix[-k:] *= np.linspace(1, 0, k)[:, None]
+mix = mix[:int((16 * BAR + (3.2 if NODRUM else 2.6)) * SR)]; k = int(0.4 * SR); mix[-k:] *= np.linspace(1, 0, k)[:, None]
 mix *= 0.6 / np.abs(mix).max()
-name = 'narrow_A_168_layered'; n1['wav'](os.path.join(OUT, name + '.mp3'), mix)
+name = 'narrow_A_168_nodrum' if NODRUM else 'narrow_A_168_layered'; n1['wav'](os.path.join(OUT, name + '.mp3'), mix)
 import mido
 mf = mido.MidiFile(ticks_per_beat=480)
 for nm, ev in [('piano', [(st, m, d, v) for st, m, d, v, w in pev])] + [(k, [(t, (m if m is not None else 36), d, 0.3 + 0.15 * vel * a) for t, m, d, vel, a in v]) for k, v in EV.items()]:
