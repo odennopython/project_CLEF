@@ -728,9 +728,10 @@ function makeSim(o) {
       if (P.P >= 100) defeat();
     }
   }
-  // 命 ＋1（docs/01 2026-12-11、swords.js の mods().life）：国宝刀・神器刀を装備している間、1 ステージの挑戦につき 1 回、体力が尽きてもその場で起き上がる。体力は満たす。
+  // 命 ＋1（docs/01 2026-12-11、swords.js の mods().life）：国宝刀（1 回）・神器刀（2 回、2026-12-15）を装備している間、1 ステージの挑戦につきその回数だけ、体力が尽きてもその場で起き上がる。体力は満たす。
   //   続きの品（復活の札）より先に使う（負けの画面へ行かない）。相手は一歩退いて構え直す（起きた直後に斬られて終わらない）。教え（dojo）では使わない。1 戦目へ戻る（新しい挑戦）と、また 1 回
-  const lifeLeft = () => Math.max(0, ((SWm().life | 0) - (S.lifeUsed ? 1 : 0)));
+  //   使った回数で数える（神器刀は 2 回、2026-12-15）。S.lifeUsed は回数（旧の保存の true は 1 として読む＝lifeN）
+  const lifeN = () => (S.lifeUsed === true ? 1 : Math.max(0, S.lifeUsed | 0)), lifeLeft = () => Math.max(0, (SWm().life | 0) - lifeN());
   //   ボス戦では使えない（オーナー 2026-12-11、docs/01）。ボス戦の間は頭上の菱形も消える。?lifeboss=1 で前の「どこでも使える」（比べる用）
   const LIFE_NOBOSS = !(Q && Q.get('lifeboss') === '1');
   S.lifeLeft = () => (SG && (SG.dojo || SG.end) ? 0 :   /* エンドでは命 ＋1 を使わない（docs/150 §4.2） */ LIFE_NOBOSS && FT[S.ei] && FT[S.ei].boss ? 0 : lifeLeft());
@@ -740,7 +741,7 @@ function makeSim(o) {
   // 新しい流れ（RV、docs/149。オーナー 2026-12-12「少し暗くなってタッチしたら独自の概念で復活」）：倒れる（RV2.fall 秒で時間が 0 へ落ちる）→ 待つ（遊びは止まる。相手は斬らない）
   //   → 触れる（rvTouch。触れなければ RV2.auto 秒で自ら起きる）→ 起き上がり（reviveRise・reviveUp は前と同じ）。o.rvWait が無い時（simulate・?rv=0）は前の作り
   const RV2 = o.rvWait ? { fall: 0.6, auto: 5.0, min: 0.35 } : null;
-  function revive() { S.lifeUsed = true; S.revives = (S.revives || 0) + 1; P.P = 100; P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.55;
+  function revive() { S.lifeUsed = lifeN() + 1; S.revives = (S.revives || 0) + 1; P.P = 100; P.lastHit = S.gt; S.action = null; S.queue = []; S.pa = null; S.counterUntil = 0; S.lockUntil = S.gt + 0.55;
     if (RV2) { S.rv = { t0: S.rt, rise: false, wait: true, w0: S.rt }; rvBack(0.18); S.guardUntil = S.gt + 9; emit('revive', { left: lifeLeft(), wait: true }); return; }   // 倒れの 0.6 秒（遊びの時間で約 0.24 秒）のうちに、相手は得物を引いて半歩退き、構え直す（得物が主人公の体に刺さったまま止まらない。統括 2026-12-12）。待つ間はそのまま止まる
     S.rv = { t0: S.rt, rise: false };
     rvBack(); slow(0, REV.rise + REV.fill + 0.3, 0.3); emit('revive', { left: lifeLeft() }); }
@@ -1447,7 +1448,7 @@ function makeSim(o) {
     else { S.losses++; if (!o.noEase) S.ease = Math.min(EASE.max, S.ease + 1); if (S.losses > (o.maxLoss === undefined ? 8 : o.maxLoss)) { S.done = { won: false }; return; }
       if (S.contNow) { S.contNow = false; S.contUsed = true; S.ei = S.contTarget(); S.conts = (S.conts || 0) + 1; }   // 続きの品（docs/134）：負けた組の 1 人目から。体力は下で満たす（P.P＝0）
       else if (healOk()) { S.healUsed = true; S.ei = S.contTarget(); S.heals = (S.heals || 0) + 1; }
-      else if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; if (!S.ei) { S.contUsed = false; S.healUsed = false; S.lifeUsed = false; } } }   // 1 戦目へ戻る＝新しい挑戦。続きの品はまた 1 回使える   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
+      else if (o.restart) { S.failAt = (S.failAt || []).concat(S.ei); S.ei = restartEi(S.ei); restart = true; S.restarts = (S.restarts || 0) + 1; if (!S.ei) { S.contUsed = false; S.healUsed = false; S.lifeUsed = 0; } } }   // 1 戦目へ戻る＝新しい挑戦。続きの品はまた 1 回使える   // ステージ：負けたら、救済なしで、戻る戦い（既定はステージの最初のセット）から（docs/78 §31）
     const arr = won && o.seamless ? arriveKind(S.ei) : '';
     // 体力：セットの最初の戦いで全回復（旧と同じ）。同じセットの 2 人目は、1 人目の終わりの体力のまま入る（戻りは登場の間の自然回復だけ）＝「順番に攻める」2 人の重さ
     const carry = won && S.G && FT[S.ei].foe > 0 && S.G.next >= 0 ? S.G.mem[S.G.cur = S.G.next] : null; if (S.G) S.G.next = -1; if (!carry) S.G = null;   // 囲み：一人斬った後は、決めた待ち手が番になる

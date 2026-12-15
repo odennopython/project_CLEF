@@ -8,7 +8,7 @@ window.KZ_EN = {
   '閉じる': 'Close', '戻る': 'Back', '開く': 'Open', '表示': 'View', '見る': 'View', 'もう一度': 'Retry', '再試行': 'Retry', 'スキップ': 'Skip', '飛ばす': 'Skip',
   '読み込んでいます': 'Loading', '読み込み中': 'Loading', '処理中': 'Processing', '確かめています': 'Checking', '値段を確かめています': 'Checking price',
   '準備中': 'Coming soon', 'ホーム': 'Home', 'ホームへ': 'Home', '設定': 'Settings', '一時停止': 'Pause', 'クリア': 'Clear', '（クリア）': '(Cleared)',
-  '未解放': 'Locked', 'まだ開いていません': 'Not unlocked yet', '・': ' · ', '：': ': ', '／': ' / ', '＋': '+', '＋1': '+1', '初': 'NEW', '新': 'NEW', '確定': 'Guaranteed',
+  '未解放': 'Locked', 'まだ開いていません': 'Not unlocked yet', '・': ' · ', '：': ': ', '／': ' / ', '＋': '+', '＋1': '+1', '＋2': '+2', '初': 'NEW', '新': 'NEW', '確定': 'Guaranteed',
   '風切 KAZEKIRI': 'KAZAKIRI', '風切 KAZAKIRI': 'KAZAKIRI',   // ロゴの読み上げ（aria-label）。見える字の「風切」は KZ_EN_KEEP で残す
   '主人公': 'Hero', 'ナギ': 'Nagi', '体力': 'HP', '命': 'Extra Life', '経験値': 'XP', '経験値・Lv': 'XP · Lv', '崩されにくさ': 'Poise',
   '玉鋼': 'Tamahagane', '玉鋼 {0}': 'Tamahagane {0}', '玉鋼 ＋{0}': 'Tamahagane +{0}', '研ぎ': 'Polish', '研ぎ ＋{0}': 'Polish +{0}', '威力': 'Power', '威力 {0}': 'Power {0}', '威力 ＋{0}': 'Power +{0}', '威力 ＋{1}': 'Power +{1}',
@@ -116,6 +116,7 @@ window.KZ_EN = {
   '弾きの受付時間 ＋{0}%': 'Parry Window +{0}%', '弾きやすい ＋{0}%': 'Parry Window +{0}%', '弾きやすい（受け付ける時間 ＋{0}%）': 'Parry Window +{0}%', '弾きの崩し ＋{0}%': 'Parry Break +{0}%',
   '{0} ＋{1}%': '{0} +{1}%', '{0} −{1}%': '{0} −{1}%', '技の崩し ＋{0}%': 'Skill Break +{0}%', '弾き時の体力回復 ＋{0}': 'Heal on Parry +{0}', '弾くと体力が戻る ＋{0}': 'Heal on Parry +{0}', '弾くと命が戻る ＋{0}': 'Heal on Parry +{0}',
   '1 ステージに 1 回、倒れてもその場で起き上がります。ボス戦では使えません。': 'Once per stage, get back up when you fall. Not in boss fights.',
+  '1 ステージに 2 回、倒れてもその場で起き上がります。ボス戦では使えません。': 'Twice per stage, get back up when you fall. Not in boss fights.',
 
   // ── 刀の銘（ローマ字）と由来 ──
   '無銘': 'Mumei', '鉄拵': 'Tetsugoshirae', '黒鞘': 'Kurozaya', '朱鞘': 'Shuzaya', '直刃': 'Suguha', '乱刃': 'Midareba', '木枯': 'Kogarashi', '野分': 'Nowaki', '時雨': 'Shigure', '陽炎': 'Kagero',
