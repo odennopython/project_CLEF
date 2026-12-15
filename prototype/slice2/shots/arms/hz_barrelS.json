@@ -1,0 +1,162 @@
+{
+ "name": "barrelS",
+ "rows": [
+  {
+   "gt": 2.43,
+   "rel": 0.92,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    109,
+    89732
+   ]
+  },
+  {
+   "gt": 2.55,
+   "rel": 1.04,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    109,
+    89732
+   ]
+  },
+  {
+   "gt": 2.67,
+   "rel": 1.16,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    109,
+    89732
+   ]
+  },
+  {
+   "gt": 2.78,
+   "rel": 1.27,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    110,
+    89870
+   ]
+  },
+  {
+   "gt": 2.9,
+   "rel": 1.39,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    110,
+    89842
+   ]
+  },
+  {
+   "gt": 3.02,
+   "rel": 1.51,
+   "type": "barrel",
+   "x": 0,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    110,
+    89726
+   ]
+  },
+  {
+   "gt": 3.13,
+   "rel": 1.62,
+   "type": "barrel",
+   "x": 0,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    109,
+    90671
+   ]
+  },
+  {
+   "gt": 3.25,
+   "rel": 1.74,
+   "type": "barrel",
+   "x": 0,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    110,
+    90841
+   ]
+  },
+  {
+   "gt": 3.37,
+   "rel": 1.86,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    110,
+    90741
+   ]
+  },
+  {
+   "gt": 3.48,
+   "rel": null,
+   "type": null,
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    107,
+    89931
+   ]
+  },
+  {
+   "gt": 3.6,
+   "rel": null,
+   "type": null,
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    110,
+    102368
+   ]
+  },
+  {
+   "gt": 3.72,
+   "rel": null,
+   "type": null,
+   "x": 0,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    111,
+    102370
+   ]
+  }
+ ],
+ "errs": []
+}

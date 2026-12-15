@@ -364,7 +364,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     clearFx(); FE.flowK = 1; FE.flowT = 9; FE.sun = 0; FE.sunT = 0; FE.sunOut = 0; });
   R.cfg.speed = R.combat.CFG.K.cruise;
   const feFace = { impact, kick, shade, flowDip, flashK, rays: (r, f) => { FE.rayB = Math.max(FE.rayB, r); FE.flareB = Math.max(FE.flareB, f); }, sat: (k, ms, ramp) => { FE.satK = k; FE.satT = 0; FE.satD = ms / 1000; FE.satR = (ramp || 180) / 1000; }, quiet: (v) => { FE.quiet = v; }, sunrise: () => { FE.sunT = 0.001; } };
-  const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: feFace });
+  const present = makePresent({ R, hero, getEnemy: () => enemy, held: (e) => !!(L.held && L.held(e)), fx, cam, camera, ride, FE: feFace, world });   /* world：道の上の物の材質（街の小物と同じ mats.p） */
   L.feel = installFeel({ R, fx, cam, feFace, hero, present, camera, THREE, getEnemy: () => enemy, chars: () => [...new Set([hero, enemy, ...Object.values(enemies)])].filter((c) => c && !c.disposed) });   // 手応えの層の切り替え（?feel=0〜3・?feel=-shake など。docs/101）。?feel が無ければ何もしない
   L.fx2 = installFx2({ fx, cam, post, wet: () => !!(THEME.night || (R.stages && R.stages.n === 4)), FE: feFace, ride, camera, hero, getEnemy: () => enemy, res: () => (L.size ? [L.size[0], L.size[1], L.css ? L.size[0] / L.css[0] : 1] : [390, 844, 1]) });   // 効果を大胆に（docs/132。?fx2=0 で前）
   L.present = present;
