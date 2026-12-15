@@ -42,10 +42,9 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 530＋30戻る装備するもう1回",
+   "text": "侍刀重ね 1威力 505戻るもう1回",
    "btns": [
     "戻る",
-    "装備する",
     "もう1回"
    ]
   },
@@ -54,7 +53,7 @@
   "closed": true,
   "after": {
    "tama": 1950,
-   "own": 2,
+   "own": 1,
    "ownN": 2,
    "eq": "mumei",
    "home": "home",
@@ -68,7 +67,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連46威力 ＋32木枯侍刀初入手木枯侍刀重ね 1雪折名刀初入手紅葉名刀初入手木枯侍刀重ね 2野分侍刀重ね 1野分侍刀重ね 2無銘侍刀重ね 1木枯侍刀重ね 3海鳴り国宝刀初入手戻るもう1回",
+   "text": "10連73威力 ＋24乱刃侍刀初入手疾風名刀初入手鉄拵侍刀初入手朧宝刀初入手乱刃侍刀重ね 1鴉羽名刀初入手夕立名刀初入手夕立名刀重ね 1鉄拵侍刀重ね 1野分侍刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +78,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 6,
+   "own": 8,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +91,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "mumei",
+  "dup": "midareba",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +113,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "uminari",
-   "tier": 3,
-   "name": "海鳴り",
+   "id": "oboro",
+   "tier": 2,
+   "name": "朧",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "uminari",
-  "heroSw": "uminari",
+  "eq": "oboro",
+  "heroSw": "oboro",
   "mods": {
-   "id": "uminari",
-   "tier": 3,
-   "pow": 1.607,
-   "win": 1,
+   "id": "oboro",
+   "tier": 2,
+   "pow": 1.33,
+   "win": 1.1,
    "par": 1,
    "dmg": 1,
    "lab": {},
-   "heal": 7,
+   "heal": 0,
    "tama": 0,
-   "ab": "heal",
-   "v": 7,
-   "life": 1
+   "ab": "win",
+   "v": 0.1,
+   "life": 0
   },
   "phase": "duel",
-  "mode": "falling",
-  "calls": 109,
-  "tris": 101975,
+  "mode": "retreat",
+  "calls": 112,
+  "tris": 94121,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +159,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "suguha:0"
+   "midareba:0"
   ],
-  "showSec": 8.191,
+  "showSec": 8.175,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +179,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 804＋304戻る装備する",
+  "resText": "国宝刀初入手威力 807＋307戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "hoshiotoshi"
+    "kikoku"
    ],
    "btnShown": false,
    "noPick": true
@@ -220,7 +219,7 @@
  },
  {
   "k": "show_free",
-  "g0": 61,
+  "g0": 88,
   "g": [
    61,
    61,
@@ -304,7 +303,7 @@
     "res": "重ね 3威力 923＋423"
    }
   },
-  "ok": false,
+  "ok": true,
   "errs": 0
  },
  {
@@ -333,7 +332,7 @@
     "1＋10"
    ]
   },
-  "ok": false
+  "ok": true
  },
  {
   "k": "kasane_flow",
