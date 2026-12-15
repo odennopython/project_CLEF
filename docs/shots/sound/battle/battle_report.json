@@ -1,0 +1,89 @@
+{
+ "176": {
+  "loop_sec": 65.45,
+  "preview_sec": 32.7,
+  "loop": [
+   -17.3,
+   -2.1
+  ],
+  "preview": [
+   -17.3,
+   -2.2
+  ],
+  "notes": {
+   "cspic": 384,
+   "cbspic": 144,
+   "horn": 115,
+   "vaspic": 640,
+   "cbpizz": 24,
+   "vspic": 384,
+   "tpt": 50,
+   "hornst": 34,
+   "tbn": 50,
+   "cbsus": 16,
+   "cello": 16,
+   "viola": 8,
+   "violin": 117,
+   "flute": 17,
+   "oboe": 18
+  }
+ },
+ "184": {
+  "loop_sec": 62.61,
+  "preview_sec": 31.3,
+  "loop": [
+   -17.3,
+   -2.1
+  ],
+  "preview": [
+   -17.3,
+   -2.1
+  ],
+  "notes": {
+   "cspic": 384,
+   "cbspic": 144,
+   "horn": 115,
+   "vaspic": 640,
+   "cbpizz": 24,
+   "vspic": 384,
+   "tpt": 50,
+   "hornst": 34,
+   "tbn": 50,
+   "cbsus": 16,
+   "cello": 16,
+   "viola": 8,
+   "violin": 117,
+   "flute": 17,
+   "oboe": 18
+  }
+ },
+ "192": {
+  "loop_sec": 60.0,
+  "preview_sec": 30.0,
+  "loop": [
+   -17.3,
+   -2.1
+  ],
+  "preview": [
+   -17.3,
+   -2.1
+  ],
+  "notes": {
+   "cspic": 384,
+   "cbspic": 144,
+   "horn": 115,
+   "vaspic": 640,
+   "cbpizz": 24,
+   "vspic": 384,
+   "tpt": 50,
+   "hornst": 34,
+   "tbn": 50,
+   "cbsus": 16,
+   "cello": 16,
+   "viola": 8,
+   "violin": 117,
+   "flute": 17,
+   "oboe": 18
+  }
+ }
+}

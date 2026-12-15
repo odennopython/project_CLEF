@@ -138,13 +138,15 @@
   const MUSIC = {
     home: { bpm: 130.1, off: 0.33, loop: true }, s1: { bpm: 120.06, off: 0.23, loop: true }, s2: { bpm: 122.2, off: 0.02, loop: true }, s3: { bpm: 156.3, off: 0.35, loop: true },
     s4: { bpm: 152.0, off: 0.0, loop: true }, s5: { bpm: 151.4, off: 0.05, loop: true }, boss: { bpm: 112.2, off: 0.07, loop: true }, boss5: { bpm: 131.2, off: 0.43, loop: true },
+    theme_a: { bpm: 168, off: 0.0, loop: true },   /* 主題 A（168BPM・太鼓なし、オーナー 2026-12-15 に基調として決定）：16 小節ちょうどのループ。タイトル・ホーム。?theme=0 で前の home（docs/170 §16） */
     s7: { bpm: 130.0, off: 0.0, loop: true },   /* S7（寺町の屋根・月の夜）：Boss_Koto（G_P、CC0）の本体 32 小節。?s7bgm=0 で s2 の仮に戻る（docs/137 §8.19） */
     ring: { bpm: 152.0, off: 0.37, loop: true }, ending: { bpm: 99.1, off: 0.35, loop: true }, win: { bpm: 110, off: 0.01, loop: false }, lose: { bpm: 97.6, off: 0.4, loop: false },
   };
   // 仮の割り当て（統括 2026-12-11、docs/01）：曲の無いステージは今ある曲を借りる。遊ぶ順 1→6→2→3→7→4→5 で隣と重ならない方（S6＝s3、S7＝s2）。新しい曲が MUSIC に入れば、そちらが先
   const TRACK_ALIAS = { s6: 's3', s7: 's2' };
   const stageTrack = () => { const k = RING ? 'ring' : SN >= 1 ? 's' + SN : 's1'; return MUSIC[k] && !(k === 's7' && Q.get('s7bgm') === '0') ? k : TRACK_ALIAS[k] || 's1'; }, bossTrack = () => (S5 ? 'boss5' : 'boss');
-  const MOOD_TRACK = { title: 'home', run: stageTrack, duel: stageTrack, boss: bossTrack, win: 'win', lose: 'lose', end: 'ending' };
+  const THEME_A = Q.get('theme') !== '0';
+  const MOOD_TRACK = { title: THEME_A ? 'theme_a' : 'home', run: stageTrack, duel: stageTrack, boss: bossTrack, win: 'win', lose: 'lose', end: 'ending' };
 
   // ───────────────────────── 状態 ─────────────────────────
   let lostOn = false;   // 負けた瞬間から曲を切る（風の音だけ残す。docs/100 §5）。'gameover'（暗転の後）で負けの曲へ、次の戦いで戻す
