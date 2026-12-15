@@ -29,8 +29,8 @@
 </head>
 <body>
 <main>
-  <h1>遊びの中の曲（テンポ 3 案）</h1>
-  <p class="lead">主題 A を芯にした戦いの曲を、3 つの速さで同じ所（約 30 秒）だけ鳴らします。速さを 1 つ選んでください。3 本は同じ大きさです。返事の例：「184 で」「192、金管はもっと前に」</p>
+  <h1>遊びの中の曲（決まり：192BPM、ボス戦だけ）</h1>
+  <p class="lead">ボス戦の始まりから鳴ります（?battle=0 で前の曲）。遊びの中で確かめてください。ここでは同じ所（約 30 秒）だけ鳴らします。</p>
   <div id="battle"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
@@ -48,9 +48,7 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 const BATTLE = [
-  ['battle/battle_A_176', '176BPM', '主題 A（168）より少し速い'],
-  ['battle/battle_A_184', '184BPM', '統括の勧めの真ん中'],
-  ['battle/battle_A_192', '192BPM', '一番速い'],
+  ['battle/battle_A_192', '192BPM（決まり）', 'ボス戦の曲'],
 ];
 const BWHAT = '太鼓なし。弦の 16 分の刻み、チェロとコントラバスの刻み、ピチカート、金管の短い突きで進む。主題の旋律はホルンとヴァイオリン';
 for (const [f, n, w] of BATTLE) themeCard({ name: n, what: w + '。' + BWHAT, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#battle'), f);

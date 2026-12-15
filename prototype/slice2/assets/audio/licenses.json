@@ -4538,6 +4538,38 @@
     }
    ],
    "attribution_required": false
+  },
+  {
+   "file": "bgm/battle.m4a",
+   "kind": "bgm",
+   "bytes": 973644,
+   "processing": "遊びの中の曲（ボス戦、docs/170 §16.3・§16.7）：主題 A の旋律と和声を芯に担当が書いた 48 小節の楽譜（192BPM、太鼓なし）を、VSCO 2 CE の録音の 1 音で鳴らした（tools/sd_battle.py・sd_battle_ship.sh）。60.0 秒ちょうどのループ、I −16.1 LUFS（今の boss と同じ大きさ）、AAC 128kbps",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition — Violin/Viola/Cello Section（spic・susvib・pizz）・Solo Contrabass（Spic・Pizz・SusVib）・F Horn（sus・stac）・Trumpet・Tenor Trombone（stac）・Oboe（Stacc）・Flute（susNV）",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
   }
  ]
 }

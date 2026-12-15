@@ -30,7 +30,10 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>主題 A の重ね（決まり：太鼓なしを基調に。2026-12-15 にタイトル・ホームの曲へ）</h1>
+  <h1>遊びの中の曲のテンポ（決まり：192BPM）</h1>
+  <p class="lead">候補だった 176・184。</p>
+  <div id="battleold"></div>
+  <h1 style="margin-top:28px">主題 A の重ね（決まり：太鼓なしを基調に。2026-12-15 にタイトル・ホームの曲へ）</h1>
   <p class="lead">ピアノだけ・重ねた物（太鼓あり）・太鼓なし。</p>
   <div id="layer"></div>
   <h1 style="margin-top:28px">鍛冶場の音（決まり：今の音のまま）</h1>
@@ -120,6 +123,7 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+for (const [f, n, w] of [['battle/battle_A_176', '176BPM', '候補'], ['battle/battle_A_184', '184BPM', '候補']]) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#battleold'), f);
 const LAYER = [
   ['theme_narrow/narrow_A_168', '前：ピアノだけ', '決まった主題 A を 168BPM で、8 小節を 2 回'],
   ['theme_narrow/narrow_A_168_layered', '後：楽器を重ねた物（太鼓あり）', '1 回目はピアノに、チェロ・ヴィオラの床と大太鼓の頭だけ。2 回目は全部入る：打ち物の刻み、ピチカートの 8 分、ヴァイオリンが旋律の長い音に重なり、笛が伸ばしの所で応える。終わりは主音にティンパニ'],
