@@ -9,6 +9,7 @@ import os, sys, json, subprocess
 import numpy as np
 from scipy.signal import fftconvolve, butter, sosfilt
 HERE = os.path.dirname(os.path.abspath(__file__)); PIANO, VS, OUT = (os.path.abspath(a) for a in sys.argv[1:4]); os.makedirs(OUT, exist_ok=True)
+LOOP = os.environ.get('LOOP') == '1'   # 遊びのループ用（タイトル・ホーム）：終わりの和音を付けず、16 小節ちょうどに切って尾を頭へ重ねる（docs/170 §16）
 NODRUM = os.environ.get('DRUMS') == '0'   # オーナー 2026-12-15「主題 後 太鼓はなしで」：打楽器を全部抜き、厚みの段差と終わりの重みを弦と笛の書き方で補う（docs/170 §11.5）
 os.environ['TEMPO'] = '168'; os.environ['ONLY'] = 'A'; os.environ['RULES'] = '1'
 # ピアノ（前と同じ鳴らし方）：sd_cands2.py の定義を借りる
@@ -55,10 +56,10 @@ for rep in range(2):
             t += d
         for bb, n, d in ((1, 'C#6', 2), (3, 'F#5', 2), (5, 'A5', 2), (7, 'B5', 2)): add('flute', T(8 + bb, 2), n, d * BEAT, 1, 0.75)   # 旋律の伸ばしの所に笛が応える
         for j, n in enumerate(['E5', 'F#5', 'A5', 'B5']): add('fstac', T(8 + 6, 3 + j * .25), n, .2, 2, .6)   # 終わりの句の前の駆け上がり
-if NODRUM:   # 終わりの重み：太鼓の代わりに、弦を広げて長く（チェロ E2・E3、ヴィオラ B2・B3、ヴァイオリン E5・B4、笛 B5）とピチカートの頭
+if NODRUM and not LOOP:   # 終わりの重み：太鼓の代わりに、弦を広げて長く（チェロ E2・E3、ヴィオラ B2・B3、ヴァイオリン E5・B4、笛 B5）とピチカートの頭
     for inst, n, a in (('cello', 'E2', 1.0), ('cello', 'E3', 0.6), ('viola', 'B2', 0.7), ('viola', 'B3', 0.5), ('violin', 'E5', 0.7), ('violin', 'B4', 0.5), ('flute', 'B5', 0.6)): add(inst, T(16), n, 3 * BEAT, 2, a)
     add('cpizz', T(16), 'E2', .8, 3, 1.0); add('vpizz', T(16), 'E4', .4, 2, 0.8)
-add('timp', T(16), None, 2, 4, 1.0); add('cello', T(16), 'E2', 2 * BEAT, 2, 1.0); add('viola', T(16), 'B2', 2 * BEAT, 2, 0.7); add('bdrum', T(16), None, 1, 5, 0.9)   # 終わりの主音
+if not LOOP: add('timp', T(16), None, 2, 4, 1.0); add('cello', T(16), 'E2', 2 * BEAT, 2, 1.0); add('viola', T(16), 'B2', 2 * BEAT, 2, 0.7); add('bdrum', T(16), None, 1, 5, 0.9)   # 終わりの主音
 INST = {'cello': Inst('Strings/Cello Section/susvib/*.wav'), 'viola': Inst('Strings/Viola Section/susvib/*.wav'), 'bdrum': Inst('Percussion/BDrumNewhit_*.wav', fixed=True),
         'logh': Inst('Percussion/LogDrumHi_*.wav', fixed=True), 'logl': Inst('Percussion/LogDrumLo_*.wav', fixed=True), 'timp': Inst('Percussion/Timpani/Timpani1_Hit_*.wav', fixed=True),
         'flute': Inst('Woodwinds/Flute/susNV/*.wav'), 'fstac': Inst('Woodwinds/Flute/stac/*.wav'), 'vpizz': Inst('Strings/Violin Section/Pizz/*.wav'),
@@ -79,6 +80,10 @@ for name, ev in EV.items():
     g = pr * 10 ** (REL_DB[name] / 20) / rms(y); y = y[:n] * g; m = min(n, len(y)); mix[:m] += y[:m]
     pre = int([0, 0.012, 0.025][tier] * SR); sends[pre:m] += y[:m - pre] * [0.10, 0.20, 0.32][tier]; stat[name] = len(ev)
 wet = np.stack([fftconvolve(sends[:, c], ir[:, c % ir.shape[1]])[:n] for c in range(2)], 1); mix += wet
+if LOOP:   # 16 小節ちょうど。尾（残響・伸び）は頭へ重ねる（継ぎ目で切れない）。書き出しは WAV（AAC にするのは呼んだ側）
+    nL = int(round(16 * BAR * SR)); y = mix[:nL].copy(); tl = mix[nL:]; y[:min(len(tl), nL)] += tl[:nL]; y *= 0.6 / np.abs(y).max()
+    import wave; w = wave.open(os.path.join(OUT, 'theme_a_loop.wav'), 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y, -1, 1) * 32767).astype('<i2').tobytes()); w.close()
+    print(json.dumps({'loop_sec': round(nL / SR, 4), 'bars': 16, 'bpm': BPM})); sys.exit(0)
 mix = mix[:int((16 * BAR + (3.2 if NODRUM else 2.6)) * SR)]; k = int(0.4 * SR); mix[-k:] *= np.linspace(1, 0, k)[:, None]
 mix *= 0.6 / np.abs(mix).max()
 name = 'narrow_A_168_nodrum' if NODRUM else 'narrow_A_168_layered'; n1['wav'](os.path.join(OUT, name + '.mp3'), mix)

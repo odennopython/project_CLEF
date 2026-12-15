@@ -4506,6 +4506,38 @@
     }
    ],
    "attribution_required": false
+  },
+  {
+   "file": "bgm/theme_a.m4a",
+   "kind": "bgm",
+   "bytes": 370752,
+   "processing": "主題 A（168BPM・太鼓なし、docs/170 §11.5・§16）：担当が書いた楽譜を VSCO 2 CE の録音の 1 音で鳴らし（tools/sd_layerA.py、LOOP=1 DRUMS=0）、16 小節ちょうど（22.857 秒）に切って尾を頭へ重ねたループ。I −16.3 LUFS（前の home と同じ大きさ）、AAC 128kbps",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition — Upright Piano・Cello/Viola/Violin Section（susvib・pizz）・Flute（susNV・stac）",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
   }
  ]
 }
