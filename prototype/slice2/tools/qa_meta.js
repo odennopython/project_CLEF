@@ -67,6 +67,15 @@ const init = `(() => { if (window.name === 'kz-qa') return; window.name = 'kz-qa
     let st = null; for (let i = 0; i < 40; i++) { await tick(p, 10); await p.waitForTimeout(40); st = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { phase: window.RIDE.state.phase, ei: S ? S.ei : -1, conts: S ? S.conts || 0 : 0, n: window.RIDE.cont.n(), left: window.RIDE.combat.lifeLeft() }; }); if (st.phase === 'duel' || st.phase === 'intro') break; }
     log('life_order', { life0, revive: rv, lose, used, after: st, ok: life0 === 1 && !!rv && rv.P === 0 && rv.left === 0 && rv.phase === 'duel' && lose.ev[0] === 'revive' && lose.ev[1] === 'defeat' && /復活する/.test(lose.contBtn || '') && used && st.conts === 1 && st.n === 0 && st.ei === lose.ei && (st.phase === 'duel' || st.phase === 'intro') && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
     await p.context().close(); });
+  // D2 神器刀の命 ＋2（オーナー 2026-12-15、docs/183）：八咫（神器刀）で、倒れる → 起き上がる（残り 1）→ 倒れる → 起き上がる（残り 0）→ 負け、の順。国宝刀（國崩し）は上の life_order のまま 1 回
+  if (want.includes('D')) await step('life_order2', async () => {
+    const { p, errs } = await open(b, 390, 844, 1, 'stage=1&duel=2&autostart&bot=masher&seed=3&q=low&noteach&sword=yata&cont=1', { init });
+    const life0 = await p.evaluate(() => window.RIDE.combat.lifeLeft()), info = await p.evaluate(() => { const W = window.RIDE.swords; const f = W.lifeInfo && W.lifeInfo('yata'), k = W.lifeInfo && W.lifeInfo('kunikuzushi'); return { jingi: f && f.short, kokuhou: k && k.short, text: f && f.text }; });
+    await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; window.__rv = []; window.RIDE.bus.on('k', (e) => { if (e && (e.type === 'revive' || e.type === 'defeat')) window.__rv.push(e.type + (e.type === 'revive' ? ':' + e.left : '')); }); });
+    let t = 0, ph = ''; while (t < 150) { await tick(p, 16); t += 16 / 60; ph = await p.evaluate(() => window.RIDE.state.phase); if (ph === 'over') break; }
+    const ev = await p.evaluate(() => window.__rv.slice()), used = await p.evaluate(() => window.RIDE.combat.sim().lifeUsed);
+    log('life_order2', { life0, info, ev, used, ok: life0 === 2 && info.jingi === '＋2' && info.kokuhou === '＋1' && /2 回/.test(info.text || '') && ev.join(',') === 'revive:1,revive:0,defeat' && used === 2 && ph === 'over' && !errs.length, errs: errs.length ? errs.slice(0, 8) : 0 });
+    await p.context().close(); });
   // E 復活の札が遊びで手に入る（docs/01 2026-12-11）：まだクリアしていないステージ 2 の初めてのクリアで 1 枚（2 回目のクリアでは増えない）、エンドレスの自己最高が 5 層の節目を越えると 1 枚。
   //   結果の画面に札の行（.mt-cont）が出て、演出の終わりに灯る（.on）
   if (want.includes('E')) await step('cont_earn', async () => {

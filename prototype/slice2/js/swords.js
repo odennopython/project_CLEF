@@ -143,8 +143,10 @@
   const LAB = { cut: ['cut'], ctr: ['counter', 'counterMik', 'debana'], waza: ['back', 'kaze', 'kuzushi', 'iaigiri'] };
   // 段の特典「命 ＋1」（オーナー 2026-12-11「国宝刀以上だとアビリティにライフ+1ができるように」、docs/01）：国宝刀・神器刀を装備している間、1 ステージの挑戦につき 1 回、
   //   体力が尽きてもその場で起き上がる（体力は満たす）。刀の能力（1 振りに 1 つ）とは別の、段に付く 2 行目。?life=0 で切る（比べる用）
-  const LIFE_TIER = 3, LIFE = { name: '命', short: '＋1', text: '1 ステージに 1 回、倒れてもその場で起き上がります。ボス戦では使えません。' };
-  const lifeOf = (s) => (s && s.tier >= LIFE_TIER && Q.get('life') !== '0' ? 1 : 0);
+  //   段で数が違う（オーナー 2026-12-15「神器刀はライフ+2にして」、docs/01）：国宝刀は 1 回、神器刀は 2 回。?life2=0 で前の「どちらも 1 回」（比べる用）
+  const LIFE_TIER = 3, LIFE_N = (t) => (t >= 4 && Q.get('life2') !== '0' ? 2 : t >= LIFE_TIER ? 1 : 0);
+  const LIFE_T = (n) => ({ name: '命', short: '＋' + n, text: `1 ステージに ${n} 回、倒れてもその場で起き上がります。ボス戦では使えません。` }), LIFE = LIFE_T(1);   // LIFE は国宝刀の形（前からの口）。刀ごとの数は lifeInfo(id)
+  const lifeOf = (s) => (s && Q.get('life') !== '0' ? LIFE_N(s.tier) : 0);
   const makeMods = () => { const s = BY[P.eq] || BY.mumei, togi = (P.own[s.id] || {}).togi || 0, v = abVal(s, togi), m = { id: s.id, tier: s.tier, pow: powOf(s, togi), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, ab: s.ab, v, life: lifeOf(s) };   // life：段の特典「命 ＋1」（docs/01 2026-12-11。combat.js が読む）
     if (s.ab === 'win') m.win = 1 + v; else if (s.ab === 'par') m.par = 1 + v; else if (s.ab === 'guard') m.dmg = 1 - v; else if (s.ab === 'heal') m.heal = v; else if (s.ab === 'tama') m.tama = v;
     else for (const l of LAB[s.ab] || []) m.lab[l] = 1 + v;
@@ -510,7 +512,7 @@
     equipped: () => BY[P.eq] || BY.mumei,
     equip: (id) => { if (!BY[id] || !P.own[id]) return false; P.eq = id; makeMods(); save(); const Lx = sliceL(); if (Lx && Lx.hero) paint(Lx.hero, BY[id]); if (R.bus) R.bus.emit('sword:equip', { id }); return true; },
     forEnemy, mods: () => MODS || makeMods(),
-    LIFE, LIFE_TIER, lifeOf: (id) => lifeOf(BY[id]),   // 段の特典「命 ＋1」の有無（主人公の画面・刀の詳細が読む）
+    LIFE, LIFE_TIER, lifeOf: (id) => lifeOf(BY[id]), lifeInfo: (id) => { const n = lifeOf(BY[id]); return n ? LIFE_T(n) : null; },   // 段の特典「命 ＋N」の回数（0・1・2）と、その字（主人公の画面・刀の詳細が読む）
     power: (id) => (BY[id] ? powOf(BY[id], W.togi(id)) : 1), powAt: (id, togi) => (BY[id] ? powOf(BY[id], togi || 0) : 1), abValue: (id) => (BY[id] ? abVal(BY[id], W.togi(id)) : 0), abShort: (id) => { const s = BY[id]; return s ? SHORT[s.ab](abVal(s)) : ''; }, abText: (id, togi) => { const s = BY[id]; if (!s) return ''; return AB[s.ab].text(abVal(s, togi == null ? W.togi(id) : togi)); },
     // 鍛冶から：持ち物に足す。被り＝研ぎ +1（上限 +5）。上限を越えた分は玉鋼に戻す（量は forge.js の REFUND）
     add: (id, refund) => { const s = BY[id]; if (!s) return null; const o = P.own[id]; let r;

@@ -31,7 +31,7 @@
     const won = !!(Sm.fightOver && Sm.fightOver.won) || (down && fin), before = !won && /^(intro|arrive)$/.test(Sm.mode);   // 戦いの外：倒した後の間（とどめの倒れ・残心を含む）／次の相手の登場の間
     const ei = won ? Math.min(F.length - 1, Sm.ei + 1) : Sm.ei, out = won || before;
     const M = R.meta && R.meta.run ? JSON.parse(JSON.stringify(R.meta.run)) : null;
-    const o = { v: 1, stage: S.n, set: F[ei].set, ei0: ei, at: out ? 'out' : 'fight', P: Math.max(0, Math.min(99, +Sm.p.P || 0)), life: !!Sm.lifeUsed, cont: !!Sm.contUsed, heal: !!Sm.healUsed,
+    const o = { v: 1, stage: S.n, set: F[ei].set, ei0: ei, at: out ? 'out' : 'fight', P: Math.max(0, Math.min(99, +Sm.p.P || 0)), life: Sm.lifeUsed === true ? 1 : Math.max(0, Sm.lifeUsed | 0),   /* 命を使った回数（神器刀は 2 回まで。2026-12-15。旧は真偽） */ cont: !!Sm.contUsed, heal: !!Sm.healUsed,
       B: out || turn ? 0 : Math.max(0, Math.min(99, +Sm.e.B || 0)), phase: out ? 1 : ((Sm.phase | 0) || 1) + (turn ? 1 : 0), wind: R.wind ? +R.wind.level || 0 : null, run: M, why: why || '', t: Date.now() };
     { const Lm = C0() && C0().live && C0().live.M; if (Lm) { o.tier = Lm.tier | 0; o.mom = +Lm.mom || 0; } }   // 勢いの段と量（命の帯の左の ▲・曲のテンポ・光・カメラの段。QA Q12）
     if (write(o)) { RN.stat.saved++; return o; } return false; };
@@ -41,7 +41,7 @@
   // 再開：home.js が startHere(組) の前に呼ぶ。最初の fightStart（その組の始めの戦い）で、体力・使った物・風・取り分を戻す
   RN.resume = (o) => { RN.pending = o; };
   const apply = (o) => { const C = R.combat, Sm = C && C.sim && C.sim(); if (!Sm) return;
-    Sm.p.P = o.P; Sm.p.lastHit = Sm.gt; Sm.lifeUsed = !!o.life; Sm.contUsed = !!o.cont; Sm.healUsed = !!o.heal;
+    Sm.p.P = o.P; Sm.p.lastHit = Sm.gt; Sm.lifeUsed = o.life === true ? 1 : Math.max(0, o.life | 0);   /* 旧の保存の true は 1 回 */ Sm.contUsed = !!o.cont; Sm.healUsed = !!o.heal;
     if (R.wind && o.wind != null && isFinite(o.wind)) R.wind.set(o.wind, { instant: true });
     if (o.run && R.meta && R.meta.run) { const M = R.meta.run; for (const k of Object.keys(o.run)) M[k] = o.run[k]; }
     if (o.at === 'fight') { if (o.phase > 1 && Sm.runPhase) Sm.runPhase(o.phase); Sm.e.B = Math.max(0, Math.min(99, +o.B || 0)); Sm.e.lastPressure = Sm.gt; }   // 戦いの最中に出た：形・体幹を戻す（形を戻すと体幹は 0 になるので、その後に）

@@ -735,15 +735,16 @@
     const prev = { at: +b0.at || 0, w: +b0.w || 0, p: +b0.p || 0, pf: +b0.pf || 0, m: +b0.m || 0, k: +b0.k || 0 }, has = !!(prev.w || prev.m || prev.k || prev.at);
     all[key] = {}; for (const k of Object.keys(prev)) all[key][k] = Math.max(prev[k], cur0[k]); bestSave(all);
     const L = layer('lose', 'kz-lose in'); L.innerHTML = '<div class="ink"></div><div class="chi"><span class="vt">敗北</span></div>';
-    const rec = $('div', LOSE2 ? 'rec rp2' : 'rec');   // rp2：上の半分に負けた一太刀の巻き戻し（loseRp）、記録（何戦目・刻み）はその下に詰める
+    const RPON = LOSE2 && !!(R.rewind && R.rewind.on);   // 巻き戻しの絵があるか（2026-12-15 から既定は切＝?rew=1 の時だけ）。無い時は記録だけの前の並び（空きや枠を残さない）
+    const rec = $('div', RPON ? 'rec rp2' : 'rec');   // rp2：上の半分に負けた一太刀の巻き戻し（loseRp）、記録（何戦目・刻み）はその下に詰める
     const row = (lb, v, unit, pv) => `<div class="r"><span class="lb">${lb}</span><span class="v"><b class="num">${fmt(v)}</b>${unit}</span><span class="pv">${has && pv != null ? `最高 <b class="num">${fmt(Math.max(pv, v))}</b>` : ''}</span></div>`;
-    rec.innerHTML = (LOSE2 ? '<div class="rp"></div>' : '') + `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
+    rec.innerHTML = (RPON ? '<div class="rp"></div>' : '') + `<div class="where"><span class="n">${stageName(n)}</span><span class="t">${ring ? '' : sc.t}</span></div>`
       + `<div class="hero${prev.at && at > prev.at ? ' new' : ''}">${R.icons && R.icons.on ? R.icons.tag('fight') : ''}<b>${at}</b><span class="u">${R.icons && R.icons.on ? (ring ? '' : '/ 11') : ring ? '戦目' : '/ 11 戦目'}</span></div>`
       + (ring && UI4 ? (S && S.ringReach && S.ringReach() ? `<div class="prog"><span class="pn">最高 <b class="num">${S.ringReach()}</b> 戦目</span></div>` : '') : ring ? `<div class="prog"><span class="pn"><b class="num">${((set / 5) | 0) + 1}</b> 層目${S && S.ringBest() ? `　最高${UI3 ? '' : ' 到達'} <b class="num">${S.ringBest()}</b> 層` : ''}</span></div>`
         : `<div class="prog">${ticks(at, cpsShown(n), -1)}<span class="pn">${UI3 ? (prev.at ? `最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : '') : `${set >= 10 ? 'ボス戦で負けました' : `ボスまであと <b class="num">${11 - at}</b> 戦`}${prev.at ? `　最高 <b class="num">${Math.max(prev.at, at)}</b> 戦目` : ''}`}</span></div>`)
       + '<div class="slot" data-slot="result" data-meta-slot></div>'   // data-meta-slot：meta.js が結果（経験値・Lv・玉鋼）をこの欄の中へ置く
       + (UI3 ? '' : `<div class="tbl">${row('弾いた回数', cur0.p, ' 回', prev.p)}${row('うち、一拍', cur0.pf, ' 回', prev.pf)}${row('倒した相手', cur0.k, ' 人', prev.k)}${row('滑った距離', cur0.m, ' m', prev.m)}</div>`);   // 数の表は出さない（統括の判断、docs/129）
-    L.appendChild(rec); if (LOSE2) loseRp(rec.querySelector('.rp'), Sm, F);
+    L.appendChild(rec); if (RPON) loseRp(rec.querySelector('.rp'), Sm, F);
     const bar = $('div', 'acts');
     const again = btn('again', `<span>もう一度</span><i class="wind" aria-hidden="true"></i><small>${ring ? (UI4 ? (backSet + 1) + ' 戦目から' : (((backSet / 5) | 0) + 1) + ' 層目から') : backSet ? cpName(backSet) : '1 戦目から'}</small>`, () => loseRetry(), { h: 'heavy', snd: false });
     bar.appendChild(again);

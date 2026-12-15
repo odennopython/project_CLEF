@@ -7,14 +7,10 @@
 (() => {
   'use strict';
   const R = window.RIDE = window.RIDE || {}, Q = R.query = R.query || new URLSearchParams(location.search);
-  const ON = Q.get('rew') !== '0' && Q.get('lose2') !== '0';
+  // オーナー 2026-12-15「やられた時のリプレイするのやめて」（docs/01）：既定は切。?rew=1 で前の巻き戻し（比べる用）。切の時は写し（blitFramebuffer）を一切しない
+  const ON = Q.get('rew') === '1' && Q.get('lose2') !== '0';
   const REW = { n: 16, w: 360, h: 390, buf: [], marks: [], maxHit: 0, lastP: 0, fallT: null, shots: 0, ei: -1, look: null };
   const RW = R.rewind = { on: false, frames: () => [], marks: () => [], stat: () => ({ on: false }) };
-  if (!ON) return;
-  const sim = () => (R.combat && R.combat.sim ? R.combat.sim() : null), simT = () => { const S = sim(); return S ? S.rt : 0; };
-  const danger = () => { const S = sim(), P = S && S.p; if (!P) return false; const d = P.P - REW.lastP; if (d > REW.maxHit && d < 100) REW.maxHit = d; REW.lastP = P.P; return P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
-  const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
-  const scrH = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return 0; const v = new L.camera.position.constructor(); o.chest(v); const w = v.clone(); w.y -= 1.24; v.project(L.camera); w.project(L.camera); return Math.abs(v.y - w.y) / 2 * 1.32; };   // 背丈（画面の高さの 0〜1）：胸から足までの 1.32 倍
   const mkGPU = (N, GW, GH, src) => { let gl = null, ok = null; const slots = [];   // 写しの道具（share.js も使う＝R.rewind.gpu）。src(W, H)＝読む所 [x0, y0, x1, y1]（GL の下からの座標）
     const on = () => { if (ok !== null) return ok; ok = false; try { const L = window.__slice, r = L && L.renderer; gl = r && r.getContext && r.getContext(); if (!gl || typeof gl.blitFramebuffer !== 'function') return ok;
         const prb = gl.getParameter(gl.RENDERBUFFER_BINDING), pdf = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
@@ -29,6 +25,12 @@
         const im = new ImageData(GW, GH), row = GW * 4; for (let y = 0; y < GH; y++) im.data.set(px.subarray((GH - 1 - y) * row, (GH - y) * row), y * row);   // GL は下から上
         for (let k = 3; k < im.data.length; k += 4) im.data[k] = 255; c.getContext('2d').putImageData(im, 0, 0); } catch (e) { /* 読めなければ黒い絵 */ } return c; };
     return { on, copy, read }; };
+  RW.gpu = mkGPU; RW.size = [REW.w, REW.h];   // 写しの道具は巻き戻しが切でも貸す（share.js の ?share=1 が使う。作るだけでは GPU の描き先は持たない）
+  if (!ON) return;
+  const sim = () => (R.combat && R.combat.sim ? R.combat.sim() : null), simT = () => { const S = sim(); return S ? S.rt : 0; };
+  const danger = () => { const S = sim(), P = S && S.p; if (!P) return false; const d = P.P - REW.lastP; if (d > REW.maxHit && d < 100) REW.maxHit = d; REW.lastP = P.P; return P.P + 1.3 * Math.max(45, REW.maxHit) >= 100; };
+  const scr = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return null; const v = new L.camera.position.constructor(); o.chest(v); v.project(L.camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };   // 画面の 0〜1
+  const scrH = (o) => { const L = window.__slice; if (!o || !o.chest || !L || !L.camera) return 0; const v = new L.camera.position.constructor(); o.chest(v); const w = v.clone(); w.y -= 1.24; v.project(L.camera); w.project(L.camera); return Math.abs(v.y - w.y) / 2 * 1.32; };   // 背丈（画面の高さの 0〜1）：胸から足までの 1.32 倍
   const GPU = mkGPU(REW.n, REW.w, REW.h, (W, H) => [0, Math.round(H * 0.25), W, Math.round(H * 0.75)]);   // 画の真ん中の半分
   const stage = () => !!(R.stages && R.stages.current && !R.stages.dojo && !(R.end && R.end.on));
   const cap = () => { const ph = R.state && R.state.phase; if (ph !== 'duel' && ph !== 'intro') return; const S = sim(); if (!S || !stage()) return; if (REW.fallT != null) return;
@@ -46,7 +48,7 @@
   }
   // 負けの画が読む：倒れる直前 1.6 秒の絵（2D の絵にして返す。1 枚 1 度）・予兆と斬られの時刻
   const realize = (f) => { if (!f.c && f.slot != null) f.c = GPU.read(f.slot); return f; };
-  RW.on = true; RW.size = [REW.w, REW.h]; RW.gpu = mkGPU;
+  RW.on = true;
   const jump = (a, b) => { if (b.t - a.t > 0.25) return true; if (!a.q || !b.q) return false; const d = Math.abs(a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3]); return 2 * Math.acos(Math.min(1, d)) > 25 * Math.PI / 180; };   // カメラが跳んだ（向きが 25° 以上・コマの空き）
   RW.frames = () => { const fr = REW.buf.filter((f) => REW.fallT == null || (f.t >= REW.fallT - 1.7 && f.t <= REW.fallT + 0.05)); if (!fr.length) return [];
     const seg = [[fr[0]]]; for (let i = 1; i < fr.length; i++) { if (jump(fr[i - 1], fr[i])) seg.push([]); seg[seg.length - 1].push(fr[i]); }
