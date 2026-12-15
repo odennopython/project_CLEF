@@ -1,0 +1,162 @@
+{
+ "name": "sideS11",
+ "rows": [
+  {
+   "gt": 9.04,
+   "rel": 2.63,
+   "type": "side",
+   "x": 1.95,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "approach",
+   "info": [
+    111,
+    104699
+   ]
+  },
+  {
+   "gt": 9.16,
+   "rel": 2.74,
+   "type": "side",
+   "x": 1.95,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    113,
+    105948
+   ]
+  },
+  {
+   "gt": 9.27,
+   "rel": 2.86,
+   "type": "side",
+   "x": 1.95,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    111,
+    105353
+   ]
+  },
+  {
+   "gt": 9.39,
+   "rel": 2.98,
+   "type": "side",
+   "x": 1.95,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    113,
+    105948
+   ]
+  },
+  {
+   "gt": 9.51,
+   "rel": 3.09,
+   "type": "side",
+   "x": 1.64,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    116,
+    106124
+   ]
+  },
+  {
+   "gt": 9.62,
+   "rel": 3.21,
+   "type": "side",
+   "x": 0.73,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    121,
+    108187
+   ]
+  },
+  {
+   "gt": 9.74,
+   "rel": 3.32,
+   "type": "side",
+   "x": 0.29,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    121,
+    108075
+   ]
+  },
+  {
+   "gt": 9.86,
+   "rel": 3.44,
+   "type": "side",
+   "x": 0.17,
+   "stumble": true,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    122,
+    109048
+   ]
+  },
+  {
+   "gt": 9.97,
+   "rel": 3.56,
+   "type": "side",
+   "x": 0.09,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    122,
+    108940
+   ]
+  },
+  {
+   "gt": 10.09,
+   "rel": 3.67,
+   "type": "side",
+   "x": 0.03,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    120,
+    108872
+   ]
+  },
+  {
+   "gt": 10.21,
+   "rel": 3.79,
+   "type": "side",
+   "x": -0.02,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    120,
+    109430
+   ]
+  },
+  {
+   "gt": 10.32,
+   "rel": 3.91,
+   "type": "side",
+   "x": -0.06,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "attack",
+   "info": [
+    121,
+    106936
+   ]
+  }
+ ],
+ "errs": []
+}

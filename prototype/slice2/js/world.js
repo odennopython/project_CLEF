@@ -438,3 +438,4 @@ export function buildWorld(opt, glb) {
   const LOOP = TR_ON ? 0 : road.hm * Math.max(1, Math.round(1600 / road.hm));
   return { root, meshes, mats, stat, lots, poles, lights, period: PERIOD, zStart: 26, follow: TR_ON ? road.hm : 0, loop: (opt.roadLen || 260) >= LOOP + 850 ? LOOP : 0 };
 }
+export { Batch, uvc };   // 動く小物（present.js の道の上の物、docs/161 §15.12）が同じ作り・同じ札（paint2 の CELL）で形を組む

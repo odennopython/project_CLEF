@@ -1,0 +1,214 @@
+{
+ "name": "fallS",
+ "rows": [
+  {
+   "gt": 5.47,
+   "rel": 1.5,
+   "type": "fall",
+   "x": 0.8,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    133,
+    111375
+   ]
+  },
+  {
+   "gt": 5.5,
+   "rel": 1.53,
+   "type": "fall",
+   "x": 0.8,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    133,
+    111351
+   ]
+  },
+  {
+   "gt": 5.53,
+   "rel": 1.56,
+   "type": "fall",
+   "x": 0.8,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    132,
+    111249
+   ]
+  },
+  {
+   "gt": 5.56,
+   "rel": 1.59,
+   "type": "fall",
+   "x": 0.8,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    130,
+    110967
+   ]
+  },
+  {
+   "gt": 5.62,
+   "rel": 1.65,
+   "type": "fall",
+   "x": 0.81,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    130,
+    111672
+   ]
+  },
+  {
+   "gt": 5.71,
+   "rel": 1.74,
+   "type": "fall",
+   "x": 0.82,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    131,
+    111744
+   ]
+  },
+  {
+   "gt": 5.83,
+   "rel": 1.86,
+   "type": "fall",
+   "x": 0.84,
+   "stumble": false,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    130,
+    111758
+   ]
+  },
+  {
+   "gt": 5.88,
+   "rel": 1.91,
+   "type": "fall",
+   "x": 0.84,
+   "stumble": false,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    129,
+    109133
+   ]
+  },
+  {
+   "gt": 5.9,
+   "rel": 1.93,
+   "type": "fall",
+   "x": 0.84,
+   "stumble": false,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    130,
+    110888
+   ]
+  },
+  {
+   "gt": 5.94,
+   "rel": 1.97,
+   "type": "fall",
+   "x": 0.84,
+   "stumble": false,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    128,
+    110892
+   ]
+  },
+  {
+   "gt": 6.05,
+   "rel": 2.08,
+   "type": "fall",
+   "x": 0.85,
+   "stumble": true,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    127,
+    110300
+   ]
+  },
+  {
+   "gt": 6.17,
+   "rel": 2.2,
+   "type": "fall",
+   "x": 0.85,
+   "stumble": true,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    127,
+    110124
+   ]
+  },
+  {
+   "gt": 6.28,
+   "rel": 2.31,
+   "type": "fall",
+   "x": 0.85,
+   "stumble": true,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    126,
+    110040
+   ]
+  },
+  {
+   "gt": 6.4,
+   "rel": 2.43,
+   "type": "fall",
+   "x": 0.85,
+   "stumble": true,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    126,
+    109948
+   ]
+  },
+  {
+   "gt": 6.52,
+   "rel": 2.55,
+   "type": "fall",
+   "x": 0.92,
+   "stumble": false,
+   "foeHit": true,
+   "mode": "staggered",
+   "info": [
+    126,
+    109956
+   ]
+  },
+  {
+   "gt": 6.63,
+   "rel": null,
+   "type": null,
+   "x": 1,
+   "stumble": false,
+   "foeHit": false,
+   "mode": "staggered",
+   "info": [
+    122,
+    109672
+   ]
+  }
+ ],
+ "errs": []
+}

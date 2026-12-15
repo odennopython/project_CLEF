@@ -11,7 +11,9 @@ import { U as MU } from './mat.js';
 import { driveRival, rivalForm, tellVariant } from './rival_motion.js';
 import { makeSigns } from './signs.js';
 import { makeArms } from './arms.js';   // 得物の種類の見せ方（弓の弦・矢、居合の鞘の光。docs/78 §62）   // 世界の物に載せた情報（祭り・短冊・罅・板の灯。docs/100 §6）
-import { PF2, quietRandom, rideOnly } from './perf2.js';   // docs/127 §8
+import { PF2, quietRandom, rideOnly } from './perf2.js';
+import { Batch, uvc } from './world.js';   // 道の上の物を街の小物と同じ作りで組む（docs/161 §15.12）
+import { CELL } from './paint2.js';   // docs/127 §8
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3), easeIn = (t) => Math.pow(clamp(t, 0, 1), 2.4);
@@ -89,22 +91,60 @@ export function makePresent(o) {
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,228,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,176,100,0.32)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const m = GL.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); m.visible = false; m.renderOrder = 20; m.name = 'glint6'; ride.add(m); return m; };
 
-  // 道の上の物（docs/150 §21、docs/161 §15.9）：形だけの仮（作り込みは美術へ）。模擬の S.hz の時刻から置く。side＝塞ぐ荷車の列（3 秒前から見える）、fall＝傾いて倒れる柱、barrel＝蹴られて転がる樽
-  const HZV = { m: {} };
-  const hzMesh = (k) => { if (HZV.m[k]) return HZV.m[k]; let g, c;
-    if (k === 'side') { g = new THREE.BoxGeometry(1, 1.1, 1); g.translate(0, 0.55, 0); c = 0x6b4a2e; }
-    else if (k === 'fall') { g = new THREE.BoxGeometry(0.24, 6.0, 0.24); g.translate(0, 3.0, 0); c = 0x55606b; }
-    else { g = new THREE.CylinderGeometry(0.4, 0.4, 0.8, 14); g.rotateZ(Math.PI / 2); c = 0x8a5a2b; }   /* 中心で回す（転がり） */
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c })); m.visible = false; m.frustumCulled = false; m.name = 'hz_' + k;
-    if (k === 'barrel') { const hg = new THREE.CylinderGeometry(0.42, 0.42, 0.07, 14); hg.rotateZ(Math.PI / 2); const hm = new THREE.MeshBasicMaterial({ color: 0x2a1c10 }); for (const dx of [-0.25, 0.25]) { const h = new THREE.Mesh(hg, hm); h.position.set(dx, 0, 0); m.add(h); } }   /* 箍（たが）2 本：上から見ても樽と分かるように */
-    ride.add(m); return (HZV.m[k] = m); };
-  function hzDraw(S) { const H = S && S.hz; for (const k in HZV.m) if (!H || H.type !== k) HZV.m[k].visible = false; if (!H) return;
-    const m = hzMesh(H.type), g = S.gt, v = K.cruise || 7, hw = (K.roadW || 9) / 2, P = S.p, y0 = (x) => (S.hOf ? S.hOf(x) : 0);
-    if (H.type === 'side') { const L = (H.tEnd - H.tA) * v, x0 = H.s * 1.0, x1 = H.s * hw, zc = P.z + (H.tA - g) * v + L / 2; m.scale.set(Math.abs(x1 - x0), 1, L); m.position.set((x0 + x1) / 2, y0(x1), -zc); m.rotation.set(0, 0, 0); m.visible = true; }
-    else if (H.type === 'fall') { const zr = P.z + (H.tF - g) * v, u1 = clamp((g - H.t0) / (H.tFallStart - H.t0), 0, 1), u2 = clamp((g - H.tFallStart) / (H.tF - H.tFallStart), 0, 1), ang = 0.21 * u1 + (Math.PI / 2 - 0.21) * u2 * u2;   /* 傾き（12°）→倒れ（加速） */
-      m.position.set(H.r * (hw - 1.0), y0(H.r * (hw - 1.0)), -zr); m.rotation.set(0, 0, H.r * ang); m.visible = true; }
-    else { const E = S.e || {}, u = clamp((g - H.tRoll) / (H.tB - H.tRoll), 0, 1.3), x = (H.ex != null ? H.ex : (H.ex = E.x || 0)), z = (H.ez != null ? H.ez : (H.ez = E.z || P.z + 6)); const bx = x + (P.x - x) * u, bz = z + (P.z - z) * u;
-      m.position.set(bx, y0(bx) + 0.4, -bz); m.rotation.set(-Math.max(0, g - H.tRoll) * 6, 0, 0); m.visible = !(H.done && S.hzCut); } }
+  // 道の上の物（docs/150 §21、docs/161 §15.12）：街の小物と同じ作り（world.js の Batch・札 paint2 の CELL・材質 world.mats.p）で組む。光の色・霧・夜は街の材質がそのまま受ける。
+  //   side＝荷車（大八車：板・輪・梶棒・積み荷）と木箱の列、barrel＝樽（板目・箍・蓋）、fall＝電柱（S4 の電柱と同じ造り：縞・腕木・碍子・張り紙）。影は待ち手と同じ柔らかい影
+  const HZV = { m: {}, sh: {} }, WO = o.world;
+  const hzUV = (k) => (CELL[k] ? uvc(CELL[k]) : uvc(CELL.white));
+  const hzAddGeo = (B, geo, mtx, uv, tint) => { if (!geo.attributes.color) { const n = geo.attributes.position.count, c = new Float32Array(n * 3).fill(1); geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); } B.addGeometry(geo, mtx, uv, tint); };
+  const hzM4 = () => new THREE.Matrix4();
+  function hzCart(B, xc, zc, s) {   // 大八車：長い向きは z。xc・zc＝荷台の真ん中。s＝道のどちら側か（梶棒を道の内へ向けない）
+    const PL = hzUV('plank'), WHu = hzUV('white'), wood = (k) => [0.80 - 0.05 * (k % 3), 0.64 - 0.04 * (k % 2), 0.46], dark = [0.40, 0.29, 0.20];
+    for (let i = 0; i < 6; i++) { const xa = xc - 0.78 + i * 0.26; B.box(xa, 0.66, zc - 1.25, xa + 0.245, 0.72, zc + 1.25, { all: PL }, wood(i)); }   // 荷台の板
+    for (const sx of [-0.84, 0.79]) B.box(xc + sx, 0.72, zc - 1.25, xc + sx + 0.05, 0.92, zc + 1.25, { all: PL }, dark);   // 縁
+    B.box(xc - 1.02, 0.52, zc - 0.045, xc + 1.02, 0.6, zc + 0.045, { all: WHu }, [0.28, 0.26, 0.24]);   // 車軸
+    for (const sx of [-0.98, 0.98]) { const ring = new THREE.TorusGeometry(0.56, 0.05, 6, 18); ring.rotateY(Math.PI / 2); hzAddGeo(B, ring, hzM4().makeTranslation(xc + sx, 0.56, zc), PL, dark);   // 輪
+      for (let k = 0; k < 4; k++) { const sp = new THREE.BoxGeometry(0.035, 1.08, 0.04); sp.rotateX(k * Math.PI / 4); hzAddGeo(B, sp, hzM4().makeTranslation(xc + sx, 0.56, zc), PL, [0.5, 0.37, 0.25]); } }   // 輻
+    for (const sx of [-0.55, 0.55]) B.box(xc + sx - 0.035, 0.66, zc + 1.25, xc + sx + 0.035, 0.72, zc + 2.7, { all: PL }, dark);   // 梶棒
+    B.box(xc - 0.58, 0.66, zc + 2.6, xc + 0.58, 0.71, zc + 2.66, { all: PL }, dark);
+    B.box(xc - 0.62, 0.72, zc - 1.1, xc - 0.02, 1.22, zc - 0.4, { all: PL }, [0.86, 0.72, 0.52]); B.box(xc + 0.04, 0.72, zc - 1.05, xc + 0.6, 1.1, zc - 0.45, { all: PL }, [0.78, 0.66, 0.48]);   // 木箱
+    B.box(xc - 0.5, 1.22, zc - 1.0, xc + 0.05, 1.58, zc - 0.5, { all: PL }, [0.9, 0.78, 0.58]);
+    for (let k = 0; k < 3; k++) { const sk = new THREE.SphereGeometry(0.3, 8, 6); sk.scale(1.15, 0.6, 0.85); hzAddGeo(B, sk, hzM4().makeTranslation(xc - 0.35 + k * 0.36, 0.9, zc + 0.35 + (k % 2) * 0.45), WHu, [0.86, 0.8, 0.66]); }   // 米俵（麻袋）
+    B.box(xc - 0.82, 1.0, zc + 0.05, xc + 0.82, 1.03, zc + 0.09, { all: WHu }, [0.55, 0.5, 0.38]);   // 縄
+  }
+  function hzCrates(B, xc, zc) { const PL = hzUV('plank'); for (const [dx, dz, y, w, h, t] of [[-0.5, 0, 0, 0.9, 0.7, 0.86], [0.45, 0.1, 0, 0.8, 0.6, 0.78], [-0.3, 0.05, 0.7, 0.8, 0.55, 0.92], [0.2, -0.9, 0, 0.7, 0.8, 0.82]]) B.box(xc + dx - w / 2, y, zc + dz - 0.45, xc + dx + w / 2, y + h, zc + dz + 0.45, { all: PL }, [t, t * 0.83, t * 0.6]); }
+  const hzBuild = (k) => { const B = new Batch(), L = 2.6 * (K.cruise || 7), hw = (K.roadW || 9) / 2;
+    if (k === 'side1' || k === 'side-1') { const s = k === 'side1' ? 1 : -1, xc = s * 2.1;   /* 道の中ほど寄り（遊ぶ画面の横幅に入る。帯の内縁 0.5m より外） */ let z = -L / 2 + 1.5, n = 0; while (z < L / 2 - 2) { if (n % 2 === 0) { hzCart(B, xc, z + 1.3, s); z += 5.2; } else { hzCrates(B, xc + s * 0.4, z + 0.6); z += 2.4; } n++; } }
+    else if (k === 'barrel') { const PL = hzUV('plank'), N = 16, ys = [-0.42, 0, 0.42], rs = [0.33, 0.41, 0.33];   // 縦に組んで後で横に倒す（転がりの軸を x へ）
+      for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, t = 0.82 + 0.1 * ((i * 7) % 3) / 2, col = [t, t * 0.7, t * 0.46], uu = [PL[0] + (PL[2] - PL[0]) * (i % 4) / 4, PL[1], PL[0] + (PL[2] - PL[0]) * ((i % 4) + 1) / 4, PL[3]];
+        for (let j = 0; j < 2; j++) { const p = (a, y, r) => [Math.cos(a) * r, y, Math.sin(a) * r]; B.quad(p(a0, ys[j], rs[j]), p(a0, ys[j + 1], rs[j + 1]), p(a1, ys[j + 1], rs[j + 1]), p(a1, ys[j], rs[j]), uu, col); } }
+      for (const [y, r] of [[-0.3, 0.385], [-0.12, 0.41], [0.12, 0.41], [0.3, 0.385]]) { const hp = new THREE.TorusGeometry(r, 0.022, 4, 20); hp.rotateX(Math.PI / 2); hzAddGeo(B, hp, hzM4().makeTranslation(0, y, 0), hzUV('white'), [0.22, 0.2, 0.19]); }   // 箍
+      for (const y of [-0.42, 0.42]) { const lid = new THREE.CircleGeometry(0.33, 16); lid.rotateX(y < 0 ? Math.PI / 2 : -Math.PI / 2); hzAddGeo(B, lid, hzM4().makeTranslation(0, y, 0), PL, [0.66, 0.5, 0.34]); } }
+    else if (k === 'fall') { const H = 7.6;   // S4 の小さい電柱（world.js の pole、h 7.6）と同じ造り
+      B.cyl(0, 0, 0, 0.17, 0.12, H, 10, hzUV('pole'), [0.86, 0.85, 0.86]); B.cyl(0, 0, 0, 0.19, 0.185, 1.2, 10, hzUV('stripe'), [1, 1, 1]);
+      B.box(-0.9, H - 0.75, -0.05, 0.9, H - 0.66, 0.05, { all: hzUV('white') }, [0.45, 0.45, 0.5]);   // 腕木
+      for (const ox of [-0.7, -0.2, 0.45]) { B.cyl(ox, H - 0.66, 0, 0.05, 0.035, 0.18, 6, hzUV('white'), [0.86, 0.86, 0.9]); }   // 碍子
+      B.box(-0.24, 1.7, 0.17, 0.24, 2.6, 0.19, { all: hzUV('white'), pz: hzUV('poleAd') }, { all: [0.9, 0.9, 0.88], pz: [1, 1, 1] });   // 張り紙
+      B.cyl(0.42, H - 1.9, 0, 0.26, 0.26, 0.7, 10, hzUV('white'), [0.55, 0.57, 0.62]); }   // 変圧器
+    const mat = WO && WO.mats && WO.mats.p, m = mat ? B.mesh(mat) : new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial());
+    if (k === 'barrel') m.geometry.rotateZ(Math.PI / 2);
+    m.visible = false; m.frustumCulled = false; m.name = 'hz_' + k; ride.add(m); return m; };
+  const hzMesh = (k) => HZV.m[k] || (HZV.m[k] = hzBuild(k));
+  const hzShadow = (k) => { if (HZV.sh[k]) return HZV.sh[k]; const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: shdTex(), color: 0x140f26, transparent: true, opacity: 0.6, depthWrite: false, fog: false }));
+    m.renderOrder = 3; m.frustumCulled = false; m.visible = false; m.name = 'hzShadow_' + k; ride.add(m); return (HZV.sh[k] = m); };
+  function hzDraw(S) { const H = S && S.hz, key = H ? (H.type === 'side' ? 'side' + H.s : H.type) : '';
+    for (const k in HZV.m) if (k !== key) HZV.m[k].visible = false; for (const k in HZV.sh) if (k !== (H && H.type)) HZV.sh[k].visible = false; if (!H) return;
+    const m = hzMesh(key), sh = hzShadow(H.type), g = S.gt, v = K.cruise || 7, hw = (K.roadW || 9) / 2, P = S.p, y0 = (x) => (S.hOf ? S.hOf(x) : 0), T = S.hzT;
+    if (H.type === 'side') { const L = (H.tEnd - H.tA) * v, zc = P.z + (H.tA - g) * v + L / 2, xc = H.s * 2.1; m.position.set(0, 0, -zc); m.visible = true; sh.scale.set(2.6, 1, L + 1.2); sh.position.set(xc, 0.02, -zc); sh.visible = true; }
+    else if (H.type === 'fall') { const zr = P.z + (H.tF - g) * v, xr = H.r * (hw - (T ? T.fall.root : 1.0)), len = T ? T.fall.len : 7.6; let ang = S.hzAng ? S.hzAng(H, g) : 0;
+      if (H.foeHit && g < H.foeHit.at + 0.3) ang = Math.min(ang, H.foeHit.ang);   /* 相手に当たった：一度その肩で止まる（体を抜けない） */
+      if (S.stumbleWhy === 'fall' && g < (S.stumbleUntil || 0) && g < H.tF + 0.25) ang = Math.min(ang, Math.atan2(Math.abs(xr - P.x), 1.65));   /* 主人公に当たった：肩で止まる */
+      m.position.set(xr, y0(xr), -zr); m.rotation.set(0, 0, H.r * ang); m.visible = true;
+      const lp = Math.max(0.5, len * Math.sin(ang)); sh.scale.set(lp + 0.5, 1, 0.55); sh.position.set(xr - H.r * lp / 2, 0.02, -zr); sh.visible = true; }
+    else { const E = S.e || {}, x = (H.ex != null ? H.ex : (H.ex = E.x || 0)), z = (H.ez != null ? H.ez : (H.ez = E.z || P.z + 6)); let u = clamp((g - H.tRoll) / (H.tB - H.tRoll), 0, 1.4);
+      const dodged = H.done && !S.hzCut && !(S.stumbleWhy === 'barrel' && g < (S.stumbleUntil || 0) + 1.5); if (!dodged) u = Math.min(u, 1 - 0.85 / Math.max(1, Math.hypot(P.x - x, P.z - z)));   /* 樽は体の 0.85m 手前で止まる（体に食い込まない）。躱した時だけ抜けて転がり続ける */
+      const bx = x + (P.x - x) * u, bz = z + (P.z - z) * u; m.position.set(bx, y0(bx) + 0.41, -bz); m.rotation.set(-Math.max(0, Math.min(u, 1) * (H.tB - H.tRoll)) * 6, Math.atan2(P.x - x, P.z - z), 0, 'YXZ'); m.visible = !(H.done && S.hzCut);
+      sh.scale.set(1.0, 1, 0.95); sh.position.set(bx, 0.02, -bz); sh.visible = m.visible; } }
+
   R.bus.on('k', (ev) => { if (!ev) return; const S = Cm.sim(); if (!S) return; if (ev.type === 'hazardCut') S.hzCut = true; else if (ev.type === 'hazard') S.hzCut = false; });
   function glintTick(S, e) { if (GL.c && !GL.c.disposed) e = GL.c; let u = (S.rt - GL.t0) / 0.32; if (GL.fk) { if (S.fakeUntil > S.gt && u >= 0) u = u % 1; else GL.fk = false; }   /* 偽の崩れの構えの間は光を繰り返す（docs/161 §14.6） */ if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
     const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); e.grip(q); const w = 0.35 + 0.7 * (u * u * (3 - 2 * u)); q.lerp(p, Math.min(1.04, w));   // 照り返しが刃の元から先へ走る（0.32 秒）
