@@ -110,12 +110,12 @@
     maneki: { f: ['maneki'], lv: 0.45, jit: 0.02, pri: 2, verb: 0.3 }, taiko: { f: ['don'], lv: 0.3, jit: 0.04, pri: 0, amb: 1, verb: 0.8, lp: 700 },
   };
   // 刀の当たりの案（docs/170 §13、オーナー 2026-12-14「金属の棒同士がチーンと鳴っているよう」）：?clang=1 鳴りを切る／2 ＋刃の擦れ／3 短い当たり＋擦れ主体＋鈍い中身。既定（無し）は今の音。録音の加工だけ（tools/sd_clang.py）
-  const CLANG = /^[123]$/.test(Q.get('clang') || '') ? +Q.get('clang') : 0; A.clang = CLANG;
-  if (CLANG) { const pf = 'c' + CLANG + '_'; SFX.parry = Object.assign({}, SFX.parry, { f: ['parry_a', 'parry_b', 'parry_c'].map((n) => pf + n) }); SFX.perfect = Object.assign({}, SFX.perfect, { f: [pf + 'perfect'] }); SFX.ukeru = Object.assign({}, SFX.ukeru, { f: [pf + 'ukeru'] }); }
+  const CLANG = /^[1-6]$/.test(Q.get('clang') || '') ? +Q.get('clang') : 0; A.clang = CLANG;
+  if (CLANG) { const pf = 'c' + CLANG + '_'; SFX.parry = Object.assign({}, SFX.parry, { f: ['parry_a', 'parry_b', 'parry_c'].map((n) => pf + n) }); SFX.perfect = Object.assign({}, SFX.perfect, { f: [pf + 'perfect'] }); if (CLANG <= 3) SFX.ukeru = Object.assign({}, SFX.ukeru, { f: [pf + 'ukeru'] }); }   // 4〜6 は受けを今のまま（当たり・鳴り・火花の 3 層は弾きと完璧だけ）
   // 読む組：全ステージ共通（最初の触れの直後に、戦いの音から先に）＋ステージごと
   //   CORE1＝最初の戦いに要る音（弾き・予兆・被弾・とどめ・素振り・斬れた・遅れ早すぎ・UI）。これが読めたら曲と床を流し始める（docs/122 §9.12）。LATE＝鍛冶場の音（最後）
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'tell', 'hurt', 'finisher', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'perfect', 'late', 'early', 'ukeru', 'core', 'wind_ret', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
-  const CLANG_F = CLANG ? ['parry_a', 'parry_b', 'parry_c', 'perfect', 'ukeru'].map((n) => 'c' + CLANG + '_' + n) : [];
+  const CLANG_F = CLANG ? ['parry_a', 'parry_b', 'parry_c', 'perfect'].concat(CLANG <= 3 ? ['ukeru'] : []).map((n) => 'c' + CLANG + '_' + n) : [];
   const CORE2 = ['roll', 'thunk', 'thunk_b', 'thunk_c', 'guard', 'uke', 'blocked', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter', 'counter_b', 'counter_c',
     'asai_a', 'asai_b', 'asai_c', 'kakera_ki_a', 'kakera_ki_b', 'kakera_ki_c', 'kakera_te_a', 'kakera_te_b', 'kakera_te_c',   // 浅い斬り・得物の欠片（docs/122 §9.13）
     'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'ear_lo', 'ear_mid', 'ear_hi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす
