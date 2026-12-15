@@ -42,7 +42,7 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "侍刀初入手威力 515＋15戻る装備するもう1回",
+   "text": "侍刀初入手威力 530＋30戻る装備するもう1回",
    "btns": [
     "戻る",
     "装備する",
@@ -68,7 +68,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連64威力 ＋57雪折名刀初入手直刃侍刀初入手時雨名刀初入手雪折名刀重ね 1時雨名刀重ね 1黒鞘侍刀重ね 1紅葉名刀初入手朧宝刀初入手陽炎名刀初入手朧宝刀重ね 1戻るもう1回",
+   "text": "10連46威力 ＋32木枯侍刀初入手木枯侍刀重ね 1雪折名刀初入手紅葉名刀初入手木枯侍刀重ね 2野分侍刀重ね 1野分侍刀重ね 2無銘侍刀重ね 1木枯侍刀重ね 3海鳴り国宝刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +79,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 8,
+   "own": 6,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +92,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "kogarashi",
+  "dup": "mumei",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +114,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "tsukihami",
+   "id": "uminari",
    "tier": 3,
-   "name": "月喰み",
+   "name": "海鳴り",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "tsukihami",
-  "heroSw": "tsukihami",
+  "eq": "uminari",
+  "heroSw": "uminari",
   "mods": {
-   "id": "tsukihami",
+   "id": "uminari",
    "tier": 3,
-   "pow": 1.613,
+   "pow": 1.607,
    "win": 1,
    "par": 1,
-   "dmg": 0.84,
+   "dmg": 1,
    "lab": {},
-   "heal": 0,
+   "heal": 7,
    "tama": 0,
-   "ab": "guard",
-   "v": 0.16,
+   "ab": "heal",
+   "v": 7,
    "life": 1
   },
   "phase": "duel",
   "mode": "falling",
   "calls": 109,
-  "tris": 101979,
+  "tris": 101975,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +160,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "mumei:0"
+   "suguha:0"
   ],
-  "showSec": 8.441,
+  "showSec": 8.191,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +180,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 810＋305戻る装備する",
+  "resText": "国宝刀初入手威力 804＋304戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "yashamaru"
+    "hoshiotoshi"
    ],
    "btnShown": false,
    "noPick": true
@@ -210,8 +210,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 6,
-   "own": 6,
+   "rows": 7,
+   "own": 7,
    "unknown": 0,
    "unownedDetail": true
   },
@@ -264,53 +264,53 @@
    "new": {
     "kind": "new",
     "tHit": -1,
-    "tRes": 6.95,
+    "tRes": 7.85,
     "osame": true,
     "res": "初入手威力 515＋15"
    },
    "dup": {
     "kind": "dup",
-    "tHit": 6.3999999999999995,
-    "tRes": 7.85,
+    "tHit": 7.3,
+    "tRes": 8.75,
     "osame": true,
     "res": "研ぎ ＋7威力 521"
    },
    "cap": {
     "kind": "cap",
-    "tHit": 6.3999999999999995,
-    "tRes": 7.85,
+    "tHit": 7.3,
+    "tRes": 8.75,
     "osame": true,
     "res": "玉鋼 ＋10威力 523"
    },
    "dupK": {
     "kind": "dup",
-    "tHit": 7.25,
-    "tRes": 8.7,
+    "tHit": 8.799999999999999,
+    "tRes": 10.25,
     "osame": true,
     "res": "研ぎ ＋2威力 962＋462"
    },
    "kas": {
     "kind": "kas",
-    "tHit": 6.3999999999999995,
-    "tRes": 7.85,
+    "tHit": 7.3,
+    "tRes": 8.75,
     "osame": true,
     "res": "重ね 2威力 510"
    },
    "kasK": {
     "kind": "kas",
-    "tHit": 7.25,
-    "tRes": 8.7,
+    "tHit": 8.799999999999999,
+    "tRes": 10.25,
     "osame": true,
     "res": "重ね 3威力 923＋423"
    }
   },
-  "ok": true,
+  "ok": false,
   "errs": 0
  },
  {
   "k": "ten_marks",
   "g": {
-   "tEnd": 10.61,
+   "tEnd": 15.25,
    "ups": 6,
    "osame": true
   },
@@ -333,7 +333,7 @@
     "1＋10"
    ]
   },
-  "ok": true
+  "ok": false
  },
  {
   "k": "kasane_flow",

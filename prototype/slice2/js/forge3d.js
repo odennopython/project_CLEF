@@ -177,7 +177,7 @@
     const pass = (r, m, to) => { quad.material = m; r.setRenderTarget(to); r.render(qS, qC); };
     // ── 音の口（統括 2026-12-15：音は前の物。鳴らすのは SD の R.audio.forgeCue。ここは拍の出来事で呼ぶだけ）
     let cueT = -1, cueL = null; function cues(t, plan) { const au = R.audio; if (!au || !au.forgeCue) { cueT = t; return; }
-      if (cueL !== plan) { cueL = plan; const st = plan.st, n = st.length, q = st.some((x) => x.heavy), tq = q ? st[n - 1].t : -9, sk = q ? st.slice(0, n - 1) : st, ev = [[0.02, 'charge', { gain: 0.8 + 0.06 * tier }]];
+      if (cueL !== plan) { cueL = plan; const st = plan.st, n = st.length, q = st.some((x) => x.heavy), tq = q ? st[n - 1].t + (plan.qAfter || 0) : -9, sk = q && !plan.qAfter ? st.slice(0, n - 1) : st, ev = [[0.02, 'charge', { gain: 0.8 + 0.06 * tier }]];
         if (plan.rh != null) ev.push([plan.rh, 'charge', { gain: 0.8 + 0.06 * tier }]);
         sk.forEach((x, i) => { const xt = x.tier == null ? tier : x.tier; ev.push([x.t, 'hit', { weight: Math.max(1, Math.min(3, (x.who === 's' ? 2 : 1) + (xt >= 3 ? 1 : 0))), last: i === sk.length - 1, quick: !!x.quick, gain: 0.9 + 0.05 * xt }]); });
         if (q) { ev.push([tq - 0.1, 'gap', {}], [tq, 'quench', { weight: tier }]); if (tier >= 4) ev.push([tq + 0.62, 'shinki', {}]); }
@@ -187,7 +187,7 @@
     // ── 動き
     const hitU = (i, n) => 0.2 + 0.26 * (n > 1 ? i / (n - 1) : 0.5), W3 = (x, y, z) => G.localToWorld(new THREE.Vector3(x, y, z)), barW = (u) => W3(-L * BX + u * L, 0.008, 0.01), dum = new THREE.Object3D();
     function pose(t, plan) {
-      const RH = plan.rh == null ? -9 : plan.rh, st = plan.st, n = st.length, quench = st.some((x) => x.heavy), tq = quench ? st[n - 1].t : 99, strikes = quench ? st.slice(0, n - 1) : st; G.updateMatrixWorld(true);
+      const RH = plan.rh == null ? -9 : plan.rh, st = plan.st, n = st.length, quench = st.some((x) => x.heavy), qA = plan.qAfter || 0, tq = quench ? st[n - 1].t + qA : 99, strikes = quench && !qA ? st.slice(0, n - 1) : st; G.updateMatrixWorld(true);
       // 槌：直前 0.09 秒で振り下ろし、当たりで止め、跳ねて抜ける
       let hk = 1, hi = 0; strikes.forEach((x, i) => { const a = t - x.t; if (a > -0.2 && a < 0.32) { const k = a < -0.09 ? 0.55 + 0.45 * ((-a - 0.09) / 0.11) : a < 0 ? 0.55 * Math.pow(-a / 0.09, 2.2) : a < 0.05 ? 0 : sm(0.05, 0.32, a); if (k < hk) { hk = k; hi = i; } } });   /* 重なる時は当たりに近い方 */
       // 当たり：白い光・鋼の跳ね
@@ -248,7 +248,6 @@
       if (QM) ag.attributes.color.needsUpdate = true; ag.attributes.position.needsUpdate = true; ash.visible = true; mouth.visible = !QM;
       mouth.lookAt(cam.position); mouth.material.uniforms.uT.value = t;
       return { hit, focus, tex: [0.8, 0.86, 0.94, 1.0, 1.25][Math.min(4, ct)] }; }
-    { const rr = window.__slice && window.__slice.renderer; if (rr && rr.compileAsync) { pose(0, { st: [], D: 1 }); rr.compileAsync(scene, cam).catch(() => {}); } }   /* 作った時に裏で組み立てておく（最初の一コマで固まらない） */
     return {
       v2: true,
       _warm: { scene, cam, qS, qC, quad, mats: [downM, blurM, compM], tex: [...Object.values(AT), ...Object.values(FT2), WT, smokeTex, flakeTex] },
@@ -265,21 +264,21 @@
 
   // ── 拍（3D 専用、統括 2026-12-15 で約 3 秒を承認）：溜め（炉が呼吸）→ 打つ（段で 1 つ増え、打つごとに強く）→ 解放（焼き入れ、蒸気が晴れて刀が見える）
   function beats3d(tier, sure) { const mk = (a) => a.map(([who, t, heavy]) => ({ who, t, heavy: heavy || 0 }));
-    if (sure) return { D: 2.6, st: mk([['s', 0.6], ['s', 1.0], ['s', 1.55, 1]]), q: 1 };
+    if (sure) return { D: 2.35, st: mk([['s', 0.6, 1]]), qAfter: 0.55 };   /* 確定の一振り：大槌の一打だけ、そのまま焼き入れ */
     if (tier <= 1) return { D: 1.9, st: mk([['m', 0.55], ['s', 0.95]]) };
     if (tier === 2) return { D: 2.3, st: mk([['m', 0.55], ['s', 0.9], ['s', 1.25]]) };
     if (tier === 3) return { D: 3.0, st: mk([['m', 0.55], ['s', 0.9], ['s', 1.25], ['s', 1.8, 1]]) };
     return { D: 3.2, st: mk([['m', 0.55], ['s', 0.86], ['s', 1.15], ['s', 1.45], ['s', 2.0, 2]]) }; }
-  // 十連（統括 2026-12-15）：1 振り目だけ通し（溜め＋打つ）、2〜10 振り目は 1 本 0.42 秒の速い一打（火の質はその刀の段）。
+  // 十連（統括 2026-12-15）：1 振り目だけ通し（溜め＋打つ）、2〜10 振り目は 1 本 0.36 秒の速い一打（火の質はその刀の段）。
   //   国宝刀以上が居れば最後にその刀を打って焼き入れ・引き上げ。最高の段（神器刀）が居る時だけ、その前に溜め直す
   function beats10(res) { const T = res.map((r) => r.tier), best = Math.max(...T), st = [], f = Math.min(2, T[0]); let t = 0;
     st.push({ who: 'm', t: 0.55, tier: f, heavy: 0 }, { who: 's', t: 0.9, tier: f, heavy: 0 }); if (f >= 2) st.push({ who: 's', t: 1.25, tier: f, heavy: 0 }); t = f >= 2 ? 1.5 : 1.2;
-    for (let i = 1; i < T.length; i++) { st.push({ who: 's', t: t + 0.12, tier: T[i], heavy: 0, quick: 1 }); t += 0.42; }
+    for (let i = 1; i < T.length; i++) { st.push({ who: 's', t: t + 0.1, tier: T[i], heavy: 0, quick: 1 }); t += 0.36; }
     let rh = null; if (best >= 4) { rh = t + 0.05; t += 0.75; }
-    if (best >= 3) { st.push({ who: 's', t: t + 0.15, tier: best, heavy: 0 }, { who: 's', t: t + 0.5, tier: best, heavy: 0 }, { who: 's', t: t + 1.0, tier: best, heavy: best >= 4 ? 2 : 1 }); t += 1.0 + 1.25; } else t += 0.35;
+    if (best >= 3) { st.push({ who: 's', t: t + 0.15, tier: best, heavy: 0 }, { who: 's', t: t + 0.5, tier: best, heavy: 0 }, { who: 's', t: t + 1.0, tier: best, heavy: best >= 4 ? 2 : 1 }); t += 1.0 + 1.15; } else t += 0.35;
     return { D: t, st, rh, ten: 1 }; }
   // 触れたら次の拍へ：溜め → 最初の当たりの直前 → 次の当たりの直前 … → 焼き入れの直前 → 終わり
-  function nextBeat(t, plan) { const ks = plan.st.map((x) => x.t - (x.heavy ? 0.16 : 0.12)).concat([plan.D]); for (const k of ks) if (k > t + 0.04) return k; return plan.D; }
+  function nextBeat(t, plan) { const ks = plan.st.map((x) => x.t - (x.heavy && !plan.qAfter ? 0.16 : 0.12)).concat(plan.qAfter ? [plan.st[plan.st.length - 1].t + plan.qAfter - 0.16] : [], [plan.D]); for (const k of ks) if (k > t + 0.04) return k; return plan.D; }
   // 前もって温める（鍛冶場を開いた時）：板を作り、送り、影の組み立てを 1 コマに 1 つずつ。引いた時に固まらない
   function prewarm3d() { if (!ON || CACHE.warm) return; const L = window.__slice; if (!L || !L.THREE || !L.renderer) return; CACHE.warm = 1; const THREE = L.THREE, r = L.renderer; let inst = null; const q = [];
     q.push(() => { inst = forge3d(THREE, { tier: 3 }); CACHE.inst = inst; });   /* 温めた一式は捨てない（影の組み立てを持っておく） */
