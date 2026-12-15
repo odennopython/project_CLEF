@@ -326,7 +326,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
         dc.position.copy(LP.p0); dc.lookAt(LP.t0); }
       else { const want = (1.64 / (0.34 * 2 * tH)) + (near ? ec.distanceTo(hc) * 0.5 : 0); if (want >= d0) return r; dc.position.copy(mid).addScaledVector(dir, want); dc.lookAt(mid); }
       CP.p.copy(dc.position); CP.q.copy(dc.quaternion); CP.ok = true; } catch (e) { CP.ok = false; } return r; };
-    //   置き換えは描く直前から、次の tick の始めまで（頭上のバー hpbar.js・写し rewind.js は描いた後に同じカメラで投影する＝画と合う）。次の tick の始めで遊びのカメラへ戻す
+    //   置き換えは描く直前から、次の tick の始めまで（頭上のバー hpbar.js・写し share.js は描いた後に同じカメラで投影する＝画と合う）。次の tick の始めで遊びのカメラへ戻す
     let sw = false; const back = () => { if (!sw) return; sw = false; camera.position.copy(SV.p); camera.quaternion.copy(SV.q); camera.updateMatrixWorld(true); };
     const pr = post.render; post.render = (sc, c, ...a) => { if (c !== camera || !CP.ok) return pr(sc, c, ...a); if (!L.tick._cap) { const t0 = L.tick, t1 = function (...b) { back(); return t0.apply(this, b); }; t1._cap = true; L.tick = t1; }   // 一番外で包む（hpbar.js の包みより外）
       if (!sw) { SV.p.copy(camera.position); SV.q.copy(camera.quaternion); sw = true; } camera.position.copy(CP.p); camera.quaternion.copy(CP.q); camera.updateMatrixWorld(true); return pr(sc, c, ...a); }; }   // 弾きの止め（fx.js の HOLD、0.05 秒）の間はカメラの寄せ・回り・揺れも止める（docs/100 §4.4 第2回。cam.js は触らない）
