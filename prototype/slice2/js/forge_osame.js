@@ -161,9 +161,9 @@
     const tick0 = Lx.tick; Lx.tick = () => {};
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = el.clientWidth || 390, h = el.clientHeight || 844; fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); const x = fx.getContext('2d'); x.scale(dpr, dpr);
     const t0 = performance.now(); let last = null;
-    const now = () => (R.forgeOsame._clock != null ? R.forgeOsame._clock : (performance.now() - t0) / 1000);
+    let off = 0; const now = () => (R.forgeOsame._clock != null ? R.forgeOsame._clock : (performance.now() - t0) / 1000 + off);
     const dt = () => { const t = now(), d = last == null ? 0 : clamp(t - last, 0, 0.1); last = t; return [t, d]; };
-    return { el, fx, x, skip, w, h, now, dt, Lx, hidden, tick0, restore: () => { Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); } }; }
+    return { el, fx, x, skip, w, h, now, dt, jump: (sec) => { if (sec > 0) off += sec; }, Lx, hidden, tick0, restore: () => { Lx.tick = tick0; for (const [c, v] of hidden) c.style.visibility = v; el.remove(); } }; }
   let cssOn = false; function cssO() { if (cssOn) return; cssOn = true; const e = document.createElement('style'); e.textContent = `
     .kz-osm .all{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 28px);min-width:160px;height:44px;border:1px solid rgba(239,233,223,.4);border-radius:22px;background:rgba(10,7,6,.55);color:#efe9df;font:500 14px/1 var(--f-got,system-ui);letter-spacing:.2em;opacity:0;transition:opacity .4s}
     .kz-osm .all{pointer-events:none}.kz-osm .all.on{opacity:1;pointer-events:auto}`; document.head.appendChild(e); }
@@ -213,7 +213,7 @@
   // ───────────────────────── 1 回 ─────────────────────────
   //   段（phase）と自動の秒：B1 1.0 → 箱 0.45 → 蓋（待ち 0.8＋0.45）→ 袋（待ち 0.8＋0.5）→ 鞘（待ち 0.8＋払う 1.0、宝刀以上 1.4）→ 刀掛け 0.9（かぶりは＋0.9）→ 結果
   const WAIT = 0.8;
-  function plan1(tier, kind, sure) { const b1 = LX() ? LX().beats(tier, sure) : null, up = kind && kind !== 'new', drawD = tier >= 2 ? 1.4 : 1.0; let t = b1 ? b1.D : 1.0; const tB1 = t, tBox = t; t += 0.45; const tLid = t + WAIT; t = tLid + 0.45; const tBag = t + WAIT; t = tBag + 0.5; const tDraw = t + WAIT; t = tDraw + drawD; const tStand = t + 0.25; t = tStand + 0.9; const tHit = up ? tStand + 0.35 : -1; if (up) t += 0.9;
+  function plan1(tier, kind, sure) { const b1 = LX() ? (LX().FORGE3D && LX().beats3d ? LX().beats3d(tier, sure) : LX().beats(tier, sure)) : null,   /* 3D の鍛えは専用の拍（約 3 秒） */ up = kind && kind !== 'new', drawD = tier >= 2 ? 1.4 : 1.0; let t = b1 ? b1.D : 1.0; const tB1 = t, tBox = t; t += 0.45; const tLid = t + WAIT; t = tLid + 0.45; const tBag = t + WAIT; t = tBag + 0.5; const tDraw = t + WAIT; t = tDraw + drawD; const tStand = t + 0.25; t = tStand + 0.9; const tHit = up ? tStand + 0.35 : -1; if (up) t += 0.9;
     const hits = b1 ? b1.st.map((x) => x.t) : sure ? [0.46] : [0.18, 0.46, 0.74];
     return { b1, tB1, tBox, tLid, tBag, tDraw, drawD, tStand, tHit, tRes: t, kind: kind || 'new', beats: [tBox, tLid, tBag, tDraw, tStand, t], best: tier, strikes: hits.map((v) => ({ t: v })), hits }; }   /* 確定の一振りは、障子の向こうで一打だけ */
   function run(res, o = {}) {
@@ -227,7 +227,7 @@
     let done = false, raf = 0, resEl = null; const played = {}, once = (key, fn) => { if (played[key]) return; played[key] = 1; if (!P.skipped) fn(); };
     const wantDir = () => (P.ph === 'lid' ? [1, 0] : P.ph === 'bag' ? [0, 1] : [0, -1]);   // 蓋：右へ、袋：下へ、鞘：上へ
     const act = () => { if (P.ph === 'lid' || P.ph === 'bag' || P.ph === 'draw') P.act = 1; };
-    el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); P.drag = { x: e.clientX, y: e.clientY, p0: P[P.ph] || 0 }; });
+    el.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; e.preventDefault(); if (P.ph === 'b1' && pl.b1 && LX().nextBeat && LX().FORGE3D) { const t = sh.now(); sh.jump(LX().nextBeat(t, pl.b1) - t); return; } P.drag = { x: e.clientX, y: e.clientY, p0: P[P.ph] || 0 }; });   /* 鍛えの間は、触れたら次の拍へ早送り */
     el.addEventListener('pointermove', (e) => { if (!P.drag || !(P.ph === 'draw')) return; const d = (P.drag.y - e.clientY) / (h * 0.5); P.draw = clamp(Math.max(P.draw, P.drag.p0 + d), 0, 1); P.act = 0; });   // 鞘：引いた分だけ刀身が出る
     el.addEventListener('pointerup', (e) => { if (!P.drag) return; P.drag = null; act(); });
     skip.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); P.skipped = true; P.ph = 'res'; P.lid = P.bag = P.draw = 1; });
