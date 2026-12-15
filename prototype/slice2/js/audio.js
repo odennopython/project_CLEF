@@ -145,8 +145,11 @@
   // 仮の割り当て（統括 2026-12-11、docs/01）：曲の無いステージは今ある曲を借りる。遊ぶ順 1→6→2→3→7→4→5 で隣と重ならない方（S6＝s3、S7＝s2）。新しい曲が MUSIC に入れば、そちらが先
   const TRACK_ALIAS = { s6: 's3', s7: 's2' };
   const stageTrack = () => { const k = RING ? 'ring' : SN >= 1 ? 's' + SN : 's1'; return MUSIC[k] && !(k === 's7' && Q.get('s7bgm') === '0') ? k : TRACK_ALIAS[k] || 's1'; }, bossTrack = () => (S5 ? 'boss5' : 'boss');
+  // 遊びの中の曲（主題 A のアレンジ、docs/170 §16.3・§16.6）：ボス戦の曲（boss・boss5）を置き換える口。MUSIC.battle が有る時だけ効く（テンポが決まって battle.m4a を入れるまでは何もしない）。?battle=0 で前
+  const BATTLE = Q.get('battle') !== '0' && !!MUSIC.battle; A.battle = BATTLE;
+  const bossTrack0 = bossTrack, bossTrackB = () => (BATTLE ? 'battle' : bossTrack0());
   const THEME_A = Q.get('theme') !== '0';
-  const MOOD_TRACK = { title: THEME_A ? 'theme_a' : 'home', run: stageTrack, duel: stageTrack, boss: bossTrack, win: 'win', lose: 'lose', end: 'ending' };
+  const MOOD_TRACK = { title: THEME_A ? 'theme_a' : 'home', run: stageTrack, duel: stageTrack, boss: bossTrackB, win: 'win', lose: 'lose', end: 'ending' };
 
   // ───────────────────────── 状態 ─────────────────────────
   let lostOn = false;   // 負けた瞬間から曲を切る（風の音だけ残す。docs/100 §5）。'gameover'（暗転の後）で負けの曲へ、次の戦いで戻す

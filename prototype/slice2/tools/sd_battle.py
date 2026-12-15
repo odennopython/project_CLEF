@@ -114,6 +114,7 @@ for BPM in BPMS:
     L = {k: loopit(v) for k, v in stems.items()}; mix = sum(L.values()); g = 0.6 / np.abs(mix).max(); mix *= g
     sd = os.path.join(OUT, 'battle_A_%d_stems' % BPM); os.makedirs(sd, exist_ok=True)
     for k, v in L.items(): wavw(os.path.join(sd, k + '.wav'), v * g)
+    if os.environ.get('SHIP') == '1': wavw(os.path.join(OUT, 'battle_A_%d_loop.wav' % BPM), mix)   # 入れる時（sd_battle_ship.sh）：48 小節ちょうどのループの WAV
     tmp = os.path.join(OUT, '_m.wav'); wavw(tmp, mix)
     enc(tmp, os.path.join(OUT, 'battle_A_%d_loop.mp3' % BPM))
     a, b = int(round(8 * BAR * SR)), int(round(32 * BAR * SR)); pv = mix[a:b].copy(); k = int(0.25 * SR); pv[:k] *= np.linspace(0, 1, k)[:, None]; k = int(0.8 * SR); pv[-k:] *= np.linspace(1, 0, k)[:, None] ** 2

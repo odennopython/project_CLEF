@@ -1046,3 +1046,19 @@ freesound の頁が開くようになった（検索 200）。CC0 の絞りで�
   - 今の boss は 112BPM で、オーナーの「プレイ中はもっと速く」と一番食い違う。
 - 気になる事：S1 のボスは拍の区間（76BPM の手拍子）を持つ。ボスに戦いの曲を当てるなら、§16.4 の拍のずれが一番出る所になる。
 
+### 16.6 入れる段取り（テンポが決まったら）
+
+- ボス戦の曲を置き換える口を `js/audio.js` に足した。
+  - `MUSIC.battle` が有る時だけ、ボス戦（mood 'boss'）で battle を鳴らす。`?battle=0` で前の boss・boss5 に戻る。
+  - 今は `MUSIC.battle` が無いので、何も変わらない。
+- 入れる道具：`bash tools/sd_battle_ship.sh <BPM>`
+  - `assets/audio/bgm/battle.m4a` を作る。48 小節ちょうどのループで、大きさは今の boss.m4a（I −15.9 LUFS）に合わせる。
+  - 段のステム 4 本（静・刻み・旋律・突き）を、`docs/shots/sound/battle/stems_<BPM>/` に MP3 で書き出す。同じ長さで、同じ頭。
+  - この後に手でする事：`MUSIC.battle` に bpm を書く、swlist、licenses.json。
+- 試し（184BPM で作って、入れずに戻した）
+  - battle.m4a は 62.6 秒、I −16.2 LUFS、真のピーク −2.6dBFS。
+  - headless で、ボスの mood で track が battle になる事を確かめた（bpm 181.2＝184×曲の速さの倍 0.985）。`?battle=0` では boss（110.5）。エラーは 0。
+- ステムの使い方
+  - 今の曲の流し（Stream）は 1 本の <audio> なので、ステムを重ねて段を上げ下げするには、同じ頭で 4 本を流す仕組みが要る。今は無い。
+  - 入れる時は、まず全体の 1 本（battle.m4a）で入れる。ステムは、段を付ける仕組みを作る時のために置いておく。
+
