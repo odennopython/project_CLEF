@@ -126,6 +126,17 @@
   //   転がりは曲より約 −9dB（前は約 0dB）、一瞬の音は刀の当たりより小さく。転がりの速さで上がる分は 8m/秒（k=1.15）で頭打ち（前は 12m/秒で +4.4dB まで上がった）
   const SKV = Q.get('skvol') !== '0'; A.skVol = SKV;
   const SKG = SKV ? { thunk: MIX2 ? 0.8 : 0.45, land: 0.5, ollie: 0.5, skid: 0.6, dodge: 0.8 } : {};
+  // 十連の 3D 鍛冶場の音の候補（docs/170 §14。?forgesnd=1 で試すだけ、既定にはしない）：溜め・槌 3 種と最後の一打・はぜ・焼き入れ（じゅっ＋蒸気）・神器刀の光
+  //   grp＝'forge'：焼き入れの前の 0.1 秒の無音の間で、鳴っている鍛冶場の音をまとめて消す（A.hushGroup）
+  const FORGESND = Q.get('forgesnd') === '1'; A.forgeSnd = FORGESND;
+  const FORGE_F = ['forge_charge', 'forge_hammer_1', 'forge_hammer_2', 'forge_hammer_3', 'forge_hammer_last', 'forge_sparks', 'forge_quench', 'forge_shinki'];
+  if (FORGESND) {
+    const fw = (f, lv, o) => Object.assign({ f: [f], lv, jit: 0, pri: 2, L: 'world', grp: 'forge' }, o || {});
+    Object.assign(SFX, { forge_charge: fw('forge_charge', 0.9, { verb: 0.15 }), forge_hammer_1: fw('forge_hammer_1', 1.0, { jit: 0.02, verb: 0.25 }), forge_hammer_2: fw('forge_hammer_2', 1.0, { jit: 0.02, verb: 0.25 }),
+      forge_hammer_3: fw('forge_hammer_3', 1.0, { jit: 0.02, verb: 0.25 }), forge_hammer_last: fw('forge_hammer_last', 1.0, { verb: 0.35, pri: 3 }), forge_sparks: fw('forge_sparks', 0.9, { jit: 0.05, gj: 1.5, cap: 4 }),
+      forge_quench: fw('forge_quench', 1.0, { verb: 0.2, pri: 3, grp: '' }), forge_shinki: fw('forge_shinki', 0.9, { verb: 0.45, pri: 3, grp: '' }) });
+    LATE.push(...FORGE_F);
+  }
   if (CLANG) for (const f of CLANG_F) { const i = CORE1.indexOf(f.slice(3)); if (i >= 0) CORE1[i] = f; else CORE1.push(f); }   // 既定（案 4）では前の弾き・完璧を読まない
   if (MIX2) CORE2.push('skid_a', 'skid_b', 'skid_c');   // 鍛冶場（どのページからも開く）。戦いの音の後
   const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'], 6: ['crow', 'furin_noki', 'clank', 'gust', 'flap_hato_a', 'flap_hato_b'],   /* ステージ6（山の手の石段、docs/137 §3）：S1 の町の音に、坂を吹き下ろす風 */ 2: ['crow', 'furin_noki', 'maneki', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 3: ['crow', 'clank', 'gust', 'koiguchi', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 4: ['creak', 'flap', 'clank', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
@@ -387,7 +398,7 @@
     const off = o.offset != null ? o.offset : (lead[n] || 0);
     src.start(t, off);
     const end = o.loop ? 1e9 : t + (b.duration - off) / rate + 0.05;
-    const v = { src, s, end, pri, t0: now, t, n, nm: o.nm || '', ch: o.ch || '' }; VOICES.push(v);
+    const v = { src, s, end, pri, t0: now, t, n, nm: o.nm || '', ch: o.ch || '', grp: o.grp || '' }; VOICES.push(v);
     src.onended = () => { const i = VOICES.indexOf(v); if (i >= 0) VOICES.splice(i, 1); s.busy = false; try { src.disconnect(); } catch (e) { /* */ } };
     A.maxVoices = Math.max(A.maxVoices || 0, VOICES.length);
     return v;
@@ -413,7 +424,7 @@
     const vr = o.vary === false ? 0 : o.vary == null ? 1 : clamp(+o.vary || 0, 0, 2);
     const n = pickNR(name, D.f, D.nr), jit = D.jit && vr ? 1 + rnd(-D.jit, D.jit) * vr : 1, gj = D.gj && vr ? Math.pow(10, rnd(-D.gj, D.gj) * vr / 20) : 1;
     const v = play(n, { gain: D.lv * (TRIM[n] || 1) * (SKG[name] || 1) * gj * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, offset: o.offset, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp,
-      nm: name, ch: D.ch, cap: D.cap || 2, dest: o.dest || (D.amb ? ambIn : layerIn(o.layer || D.L)) });
+      nm: name, ch: D.ch, grp: D.grp, cap: D.cap || 2, dest: o.dest || (D.amb ? ambIn : layerIn(o.layer || D.L)) });
     if (v) lastF[name] = n;
     if (v) { LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: n }); if (LOG.length > 400) LOG.shift(); COUNT[name] = (COUNT[name] || 0) + 1; }
     return v;
@@ -430,6 +441,20 @@
   //   A.play(name, {gain, pan, rate, at, layer, vary, lp, verbK})：鳴らす（A.sfx と同じ。layer＝群れを替える、vary＝揺れの量 0〜2・false）
   //   A.duckLayer(k, db, hold, att, rel)：群れ k（'music'・'combat'・'move'・'world'・'ui'）を db 下げる。A.setLayer(k, v, tc)：群れの音量（0〜1）
   A.layers = LAYERS.slice();
+  A.hushGroup = (g, tc) => { if (!ctx) return 0; const now = ctx.currentTime; let k = 0;   // 同じ grp の鳴っている音を tc 秒の時定数で消す（鍛冶場の焼き入れの前の間）
+    for (const w of VOICES) if (w.grp === g && w.end > now) { w.s.g.gain.cancelScheduledValues(now); w.s.g.gain.setTargetAtTime(0, now, tc || 0.015); try { w.src.stop(now + 0.12); } catch (e) { /* */ } w.end = now + 0.12; k++; }
+    return k; };
+  // 鍛冶場の音の口（?forgesnd=1 の時だけ鳴る。P2 の 3D 鍛冶場 v5 が拍の時刻で呼ぶ。docs/170 §14）：
+  //   forgeCue('charge')＝溜め／('hit', {weight: 1〜3, last})＝槌とはぜ／('gap')＝焼き入れの 0.1 秒前に鍛冶場の音を消す／('quench')＝じゅっ＋蒸気／('shinki')＝神器刀の光
+  A.loadForge = () => (FORGESND && ctx ? loadSet(FORGE_F) : Promise.resolve());   // 鍛冶場を開いた時に先に読む（LATE を待たない）
+  A.forgeCue = (k, o) => { if (!FORGESND || !live()) return false; o = o || {}; const g = o.gain == null ? 1 : o.gain;
+    if (k === 'charge') fire('forge_charge', { gain: g });
+    else if (k === 'hit') { const w = clamp(Math.round(o.weight || 1), 1, 3); fire(o.last ? 'forge_hammer_last' : 'forge_hammer_' + w, { gain: g * (o.quick ? 0.6 : 1), rate: o.quick ? 1.08 : 1 }); fire('forge_sparks', { gain: g * (o.last ? 0.9 : o.quick ? 0.4 : 0.6) }); }
+    else if (k === 'gap') A.hushGroup('forge');
+    else if (k === 'quench') fire('forge_quench', { gain: g });
+    else if (k === 'shinki') fire('forge_shinki', { gain: g });
+    else return false;
+    return true; };
   A.def = (name, spec) => {
     if (!name || !spec || !spec.f || (SFX[name] && !spec.over)) return false;
     const f = [].concat(spec.f).filter((x) => typeof x === 'string' && /^[\w-]+$/.test(x)); if (!f.length) return false;

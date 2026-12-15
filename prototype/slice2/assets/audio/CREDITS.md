@@ -142,3 +142,5 @@
 - Skateboard_Grinds.wav by BlackNeon1234 — BlackNeon1234（freesound）<https://freesound.org/s/348326/>
 - AkasakaHieJinjaCicadas_4mics.wav by markystar — markystar（freesound）<https://freesound.org/s/79086/>
 - VS Chamber Orchestra: Community Edition（打楽器：金床・ブレーキドラム・トライアングル・吊りシンバル）— Versilian Studios（Sam Gossner, Simon Dalzell）（VSCO 2 CE）<https://github.com/sgossner/VSCO-2-CE>
+- Fire Crackling — antumdeluge（OpenGameArt、CC0）<https://opengameart.org/content/fire-crackling>
+- Steam release sounds — bart（OpenGameArt、CC0）<https://opengameart.org/content/steam-release-sounds>
