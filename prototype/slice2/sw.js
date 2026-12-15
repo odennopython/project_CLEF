@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'aae6392b3866';
+const BUILD = 'aaf690b333a1';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -257,6 +257,14 @@ const ASSETS = [
   'assets/audio/sfx/flap_suzume_a.mp3',
   'assets/audio/sfx/flap_suzume_b.mp3',
   'assets/audio/sfx/flap_suzume_c.mp3',
+  'assets/audio/sfx/forge_charge.mp3',
+  'assets/audio/sfx/forge_hammer_1.mp3',
+  'assets/audio/sfx/forge_hammer_2.mp3',
+  'assets/audio/sfx/forge_hammer_3.mp3',
+  'assets/audio/sfx/forge_hammer_last.mp3',
+  'assets/audio/sfx/forge_quench.mp3',
+  'assets/audio/sfx/forge_shinki.mp3',
+  'assets/audio/sfx/forge_sparks.mp3',
   'assets/audio/sfx/furin.mp3',
   'assets/audio/sfx/furin_noki.mp3',
   'assets/audio/sfx/gapopen.mp3',
