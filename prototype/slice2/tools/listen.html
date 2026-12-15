@@ -52,9 +52,9 @@ function themeCard(t, host, file) {
 }
 const CLANGS = [
   ['clang/clang2_now', '今の音', '当たりの後に 4〜6.6kHz の澄んだ鳴りが 0.2〜0.5 秒。弾き 1 つは 0.8 秒'],
-  ['clang/clang2_c4', '案 4：鳴りが長い（?clang=4）', '鳴り 1.6 秒（完璧は 2.0 秒）、火花は少なめ（8 粒、完璧は 12 粒）'],
-  ['clang/clang2_c5', '案 5：中ほど（?clang=5）', '鳴り 1.2 秒（完璧は 1.5 秒）、火花 16 粒（完璧は 24 粒）'],
-  ['clang/clang2_c6', '案 6：火花が多い（?clang=6）', '鳴り 1.0 秒（完璧は 1.25 秒）、火花 28 粒（完璧は 42 粒）'],
+  ['clang/clang2_c4', '案 4：鳴りが長い（?clang=4）', '鳴りが一番長い（1 音 2.7 秒）。火花は少なめ'],
+  ['clang/clang2_c5', '案 5：中ほど（?clang=5）', '鳴りも火花も中ほど（1 音 2.3 秒）'],
+  ['clang/clang2_c6', '案 6：火花が多い（?clang=6）', '鳴りは短め（1 音 2.1 秒）。火花が一番多い'],
 ];
 for (const [f, n, w] of CLANGS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/clang/clang2_parry_a.png', lt: '波形の図' }, $('#clang'), f);
 const TEMPO = [

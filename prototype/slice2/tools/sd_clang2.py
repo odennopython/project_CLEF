@@ -51,7 +51,14 @@ def ring(L, pitch_c, rng):
         s = band(cents(src, pitch_c), lo=lo)[:n]; d = cents(s, rng.uniform(6, 9))[:n]   # 近い 2 音（6〜9 セント）＝うなり
         s = np.pad(s, ((0, n - len(s)), (0, 0))); d = np.pad(d, ((0, n - len(d)), (0, 0)))
         out += (s * g + d * g * 0.8 * np.array([[0.7, 1.0]]))   # 写しを右寄りに＝うなりが左右で少し違う
-    return out * env(n, 0.03, L, shape=1.8)
+    w = int(0.4 * SR); m = np.sqrt(np.convolve((out ** 2).mean(1), np.ones(w) / w, 'same')); m = np.maximum(m, m.max() * 10 ** (-50 / 20))
+    return out / m[:, None]   # 録音の減衰を 400ms の窓で均す（うなりの揺れは残る）。長さの線は ringline で掛ける
+def ringline(n, L, d8):   # 鳴りの大きさの線（山からの dB）：0.3 秒で −10、0.8 秒で d8、そこから L 秒かけて −50 へ
+    t = np.arange(n) / SR; x = [0, 0.03, 0.3, 0.8, 0.8 + L, 99]; y = [-60, -7, -10, d8, -50, -90]
+    g = 10 ** (np.interp(t, x, y) / 20); k = int(0.002 * SR); g[:k] *= np.linspace(0, 1, k); return g[:, None]
+def decay(x, at):   # 20ms の窓の RMS で、山から at 秒後に何 dB 落ちたか
+    m = x.mean(1); w = int(0.02 * SR); e = np.sqrt(np.convolve(m ** 2, np.ones(w) / w, 'same')) + 1e-9; ip = int(np.argmax(e))
+    return 20 * np.log10(e[min(len(e) - 1, ip + int(at * SR))] / e.max())
 def sparks(cnt, span, rng):
     n = int((span + 0.1) * SR); out = np.zeros((n, 2))
     for i in range(cnt):
@@ -64,23 +71,30 @@ def attack(base):
     x = onset_cut(load(os.path.join(SFX, base + '.mp3')))[:int(0.08 * SR)] * env(int(0.08 * SR), 0.02, 0.08)[:int(0.08 * SR)]
     n = int(0.12 * SR); out = np.zeros((n, 2)); put(out, x, 0, 1.0); put(out, ANVIL[:int(0.06 * SR)] * env(int(0.06 * SR), 0.01, 0.06), 0.002, 0.9); put(out, band(BRAKE[:int(0.05 * SR)], lo=400) * env(int(0.05 * SR), 0.008, 0.05), 0.001, 0.6)
     return out
-V = {4: (1.6, 8, 1.8), 5: (1.2, 16, 1.4), 6: (1.0, 28, 1.0)}   # 鳴りの長さ・火花の数・鳴りの大きさ
+V = {4: (1.6, 8, -19), 5: (1.2, 16, -20), 6: (1.0, 28, -21)}   # 0.8 秒の後に消えるまでの秒・火花の数・0.8 秒の時の山からの dB
 BASES = {'parry_a': 0, 'parry_b': 70, 'parry_c': -60, 'perfect': 120}
 MAN = []; REPORT = {}
-for v, (L, cnt, rg) in V.items():
+for v, (L, cnt, d8) in V.items():
     for b, pc in BASES.items():
         rng = np.random.default_rng(v * 100 + len(b) + pc % 7); big = b == 'perfect'
         LL = L * (1.25 if big else 1.0); cc = int(cnt * (1.5 if big else 1.0))
-        n = int((LL + 0.4) * SR); y = np.zeros((n, 2))
-        put(y, attack(b), 0.0, 1.0); put(y, ring(LL, pc, rng), 0.004, rg); put(y, sparks(cc, 0.27, rng), 0.0, 0.5)
-        ref = load(os.path.join(SFX, b + '.mp3')); g = 10 ** ((mmax(ref) + 1.0 - mmax(y)) / 20); y *= g   # 今の音より 1dB 大きく（小さくしない）
-        y = limit(y)   # 当たりの山だけを抑える（全体は下げない）
-        for _ in range(6):   # 抑えた分を戻して、もう一度山を抑える（今の音 +0.5dB 以上になるまで）
+        n = int((LL + 1.1) * SR); y = np.zeros((n, 2))
+        put(y, attack(b), 0.0, 1.0); put(y, sparks(cc, 0.27, rng), 0.0, 0.5)
+        ref = load(os.path.join(SFX, b + '.mp3')); g = 10 ** ((mmax(ref) + 1.0 - mmax(y)) / 20); y *= g   # 当たりと火花：今の音より 1dB 大きく（当たりの頭は下げない）
+        y = limit(y)
+        for _ in range(6):
             if mmax(y) >= mmax(ref) + 0.5: break
             y = limit(y * 10 ** ((mmax(ref) + 1.0 - mmax(y)) / 20))
+        hit = y; w = int(0.02 * SR); pk20 = np.sqrt(np.convolve((hit ** 2).mean(1), np.ones(w) / w, 'same')).max()
+        rr = ring(LL + 0.8, pc, rng); rr = np.pad(rr, ((0, max(0, n - len(rr))), (0, 0)))[:n] * ringline(n, LL, d8) * pk20; rg = 1.0
+        for _ in range(8):   # 鳴りの大きさを合わせる：0.3 秒で山から −10dB（当たりの山は抑えるだけで下げない）
+            y = np.zeros((n, 2)); y += hit; put(y, rr, 0.004, rg); y = limit(y)
+            e3 = decay(y, 0.3)
+            if abs(e3 + 10) < 0.5: break
+            rg *= 10 ** ((-10 - e3) / 20)
         name = 'c%d_%s' % (v, b); path = os.path.join(SFX, name + '.mp3')
         d = (np.clip(y, -1, 1) * 32767).astype('<i2').tobytes(); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '160k', path], input=d, check=True)
-        REPORT[name] = {'sec': round(len(y) / SR, 2), 'ring_s': LL, 'sparks': cc, 'M_now': round(mmax(ref), 1), 'M_new': round(mmax(y), 1)}
+        REPORT[name] = {'sec': round(len(y) / SR, 2), 'ring_s': LL, 'sparks': cc, 'M_now': round(mmax(ref), 1), 'M_new': round(mmax(y), 1), 'd03': round(decay(y, 0.3), 1), 'd08': round(decay(y, 0.8), 1), 'd13': round(decay(y, 1.3), 1), 'now03': round(decay(ref, 0.3), 1), 'now08': round(decay(ref, 0.8), 1)}
         MAN.append((name, b, LL, cc))
 print(json.dumps(REPORT, ensure_ascii=False))
 
@@ -93,7 +107,7 @@ names = {'sfx/%s.mp3' % m[0] for m in MAN}; files = [f for f in lic['files'] if 
 for name, b, LL, cc in MAN:
     ss = list(SRC_OF['sfx/' + b + '.mp3']) + [vsco] + list(SRC_OF['sfx/kakera_te_a.mp3'])
     files.append({'file': 'sfx/%s.mp3' % name, 'kind': 'sfx', 'bytes': os.path.getsize(os.path.join(SFX, name + '.mp3')),
-                  'processing': '?clang=%s（docs/170 §13.4）：当たり＝%s の頭 80ms＋金床とブレーキドラムの頭／長い鳴り %.2f 秒＝トライアングル・金床・シンバルのベルを 1.5kHz より上で重ね、6〜9 セントずらした写しでうなり／バチバチ %d 粒＝金属の欠けとシンバルのスティックの 6kHz より上を左右に散らす。ステレオ 160kbps' % (name[1], b, LL, cc),
+                  'processing': '?clang=%s（docs/170 §13.4）：当たり＝%s の頭 80ms＋金床とブレーキドラムの頭／長い鳴り（0.3 秒で −10dB、0.8 秒の後 %.2f 秒で消える）＝トライアングル・金床・シンバルのベルを 1.5kHz より上で重ね、6〜9 セントずらした写しでうなり／バチバチ %d 粒＝金属の欠けとシンバルのスティックの 6kHz より上を左右に散らす。ステレオ 160kbps' % (name[1], b, LL, cc),
                   'sources': ss, 'attribution_required': any(s.get('attribution_required') for s in ss)})
 lic['files'] = files
 seen = {(i['author'], i['title'], i['url']) for i in lic['items']}
@@ -110,9 +124,9 @@ if SHOTS:
     for b in ('parry_a', 'perfect'):
         fig, ax = plt.subplots(4, 2, figsize=(12, 11))
         for r, (lab, f) in enumerate((('今の音', b), ('案 4（?clang=4）', 'c4_' + b), ('案 5（?clang=5）', 'c5_' + b), ('案 6（?clang=6）', 'c6_' + b))):
-            x = load(os.path.join(SFX, f + '.mp3')).mean(1)[:int(2.2 * SR)]; t = np.arange(len(x)) / SR
-            ax[r, 0].plot(t, x, lw=0.4, color='#1f3a5f'); ax[r, 0].set_xlim(0, 2.2); ax[r, 0].set_ylim(-1, 1); ax[r, 0].set_title('%s  %s  波形' % (lab, f), fontsize=9)
-            ax[r, 1].specgram(x, NFFT=1024, Fs=SR, noverlap=768, cmap='magma', vmin=-120); ax[r, 1].set_xlim(0, 2.2); ax[r, 1].set_ylim(0, 16000); ax[r, 1].set_title('%s  スペクトログラム（0〜16kHz）' % lab, fontsize=9)
+            x = load(os.path.join(SFX, f + '.mp3')).mean(1)[:int(3.0 * SR)]; t = np.arange(len(x)) / SR
+            ax[r, 0].plot(t, x, lw=0.4, color='#1f3a5f'); ax[r, 0].set_xlim(0, 3.0); ax[r, 0].set_ylim(-1, 1); ax[r, 0].set_title('%s  %s  波形' % (lab, f), fontsize=9)
+            ax[r, 1].specgram(x, NFFT=1024, Fs=SR, noverlap=768, cmap='magma', vmin=-120); ax[r, 1].set_xlim(0, 3.0); ax[r, 1].set_ylim(0, 16000); ax[r, 1].set_title('%s  スペクトログラム（0〜16kHz）' % lab, fontsize=9)
         for a in ax.flat: a.tick_params(labelsize=7)
         ax[3, 0].set_xlabel('秒'); ax[3, 1].set_xlabel('秒'); fig.tight_layout(); fig.savefig(os.path.join(SHOTS, 'clang2_%s.png' % b), dpi=90); plt.close(fig)
     print('shots ok')
