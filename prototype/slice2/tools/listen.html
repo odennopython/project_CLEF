@@ -29,12 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>刀の当たり</h1>
-  <p class="lead">今の音と案 4・5・6 から 1 つ選んでください。弾き 3 種 → 完璧 → 受けの順に鳴ります。返事の例：「刀は 5」</p>
-  <div id="clang"></div>
-  <h1 style="margin-top:28px">主題 A のテンポ</h1>
-  <p class="lead">152・160・168 から 1 つ選んでください。返事の例：「テンポは 160」</p>
-  <div id="tempo"></div>
+  <h1>主題 A（168BPM）重ねる前と後</h1>
+  <p class="lead">後を採るか、戻すかを選んでください。2 本は同じ大きさに揃えてあります。返事の例：「後で」「前のまま」「後で、太鼓は少なく」</p>
+  <div id="layer"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -50,19 +47,11 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const CLANGS = [
-  ['clang/clang2_now', '今の音', '当たりの後に 4〜6.6kHz の澄んだ鳴りが 0.2〜0.5 秒。弾き 1 つは 0.8 秒'],
-  ['clang/clang2_c4', '案 4：鳴りが長い（?clang=4）', '鳴りが一番長い（1 音 2.7 秒）。火花は少なめ'],
-  ['clang/clang2_c5', '案 5：中ほど（?clang=5）', '鳴りも火花も中ほど（1 音 2.3 秒）'],
-  ['clang/clang2_c6', '案 6：火花が多い（?clang=6）', '鳴りは短め（1 音 2.1 秒）。火花が一番多い'],
+const LAYER = [
+  ['theme_narrow/narrow_A_168', '前：ピアノだけ（25 秒）', '決まった主題 A を 168BPM で、8 小節を 2 回'],
+  ['theme_narrow/narrow_A_168_layered', '後：楽器を重ねた物（25 秒）', '1 回目はピアノに、チェロ・ヴィオラの床と大太鼓の頭だけ。2 回目は全部入る：打ち物の刻み、ピチカートの 8 分、ヴァイオリンが旋律の長い音に重なり、笛が伸ばしの所で応える。終わりは主音にティンパニ'],
 ];
-for (const [f, n, w] of CLANGS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/clang/clang2_parry_a.png', lt: '波形の図' }, $('#clang'), f);
-const TEMPO = [
-  ['theme_narrow/narrow_A_152', '152BPM（27.3 秒）', '前に聞いてもらった一番速い版。比べの元'],
-  ['theme_narrow/narrow_A_160', '160BPM（26.0 秒）', '152 の 1.05 倍'],
-  ['theme_narrow/narrow_A_168', '168BPM（24.9 秒）', '152 の 1.1 倍。16 分音符は 89ms'],
-];
-for (const [f, n, w] of TEMPO) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#tempo'), f);
+for (const [f, n, w] of LAYER) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#layer'), f);
 </script>
 </body>
 </html>

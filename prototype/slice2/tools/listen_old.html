@@ -30,7 +30,13 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>音の聞き比べ：前（今の音）と後（作り直し）</h1>
+  <h1>刀の当たり（決まり：案 4、2026-12-15 に既定）</h1>
+  <p class="lead">今の音（前）と案 4〜6。遊びでは ?clang=0 で前の音に戻る。</p>
+  <div id="clang"></div>
+  <h1 style="margin-top:28px">主題 A のテンポ（決まり：168BPM）</h1>
+  <p class="lead">152・160・168。</p>
+  <div id="tempo"></div>
+  <h1 style="margin-top:28px">音の聞き比べ：前（今の音）と後（作り直し）</h1>
   <p class="lead">同じ場面を、前（?mix=1、今の既定）と後（?mix=2）で録りました。「前→後」で続けて聞けます。iPhone の本体のスピーカーとイヤホンの両方で聞いて、残す・戻すを決めてください。後の音は、オーナーが「よい」と言うまで既定にしません。録りは自動で遊ばせた物なので、場面の細かい中身（いつ弾くか・倒すか）は前と後で少しずれます。</p>
   <div id="list"></div>
   <h1 style="margin-top:28px">とどめで曲を止めない（既定にした）</h1>
@@ -102,12 +108,26 @@ const T = $('#themes');
 function themeCard(t, host, file) {
   if (!host) return;
   const d = document.createElement('div'); d.className = 'scene';
-  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div>`;
+  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">${t.lt || '出典'}</a></p><div class="row"><button>聞く</button></div>`;
   const b = d.querySelector('button');
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const CLANGS = [
+  ['clang/clang2_now', '前の音（?clang=0）', '当たりの後に 4〜6.6kHz の澄んだ鳴りが 0.2〜0.5 秒。弾き 1 つは 0.8 秒'],
+  ['clang/clang2_c4', '案 4：鳴りが長い（既定）', '鳴りが一番長い（1 音 2.7 秒）。火花は少なめ'],
+  ['clang/clang2_c5', '案 5：中ほど（使わない）', '鳴りも火花も中ほど（1 音 2.3 秒）'],
+  ['clang/clang2_c6', '案 6：火花が多い（使わない）', '鳴りは短め（1 音 2.1 秒）。火花が一番多い'],
+];
+for (const [f, n, w] of CLANGS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/clang/clang2_parry_a.png', lt: '波形の図' }, $('#clang'), f);
+const TEMPO = [
+  ['theme_narrow/narrow_A_152', '152BPM（27.3 秒）', '前に聞いてもらった一番速い版。比べの元'],
+  ['theme_narrow/narrow_A_160', '160BPM（26.0 秒）', '152 の 1.05 倍'],
+  ['theme_narrow/narrow_A_168', '168BPM（24.9 秒）', '152 の 1.1 倍。16 分音符は 89ms'],
+];
+for (const [f, n, w] of TEMPO) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#tempo'), f);
+
 const CANDS = [
   ['theme_cand/cand_01', '候補 01：風の動機（陽、上って下りる）', '幅 17 半音・拍の型 6 種・調の推定 E major'],
   ['theme_cand/cand_02', '候補 02：跳ね上がる呼び声（陽、6 度の跳躍）', '幅 19 半音・拍の型 7 種・調の推定 A major'],
@@ -153,7 +173,7 @@ const OWN = [
 for (const [f, n, w] of OWN) themeCard({ name: n, what: w, url: '../assets/audio/theme_c_sources.json' }, $('#own'), f);
 for (const t of THEMES) {
   const d = document.createElement('div'); d.className = 'scene';
-  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div><div class="bar"><i id="bar_t_${t.id}"></i></div><div class="now" id="now_t_${t.id}"></div>`;
+  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">${t.lt || '出典'}</a></p><div class="row"><button>聞く</button></div><div class="bar"><i id="bar_t_${t.id}"></i></div><div class="now" id="now_t_${t.id}"></div>`;
   const b = d.querySelector('button');
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + 'theme_' + t.id + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: 't_' + t.id, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   T.appendChild(d);
