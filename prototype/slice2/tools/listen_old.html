@@ -30,7 +30,13 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>刀の当たり（決まり：案 4、2026-12-15 に既定）</h1>
+  <h1>主題 A の重ね（決まり：重ねて、太鼓なし）</h1>
+  <p class="lead">ピアノだけ・重ねた物（太鼓あり）。</p>
+  <div id="layer"></div>
+  <h1 style="margin-top:28px">鍛冶場の音（決まり：今の音のまま）</h1>
+  <p class="lead">今の音と、候補だった新しい音。</p>
+  <div id="forge"></div>
+  <h1 style="margin-top:28px">刀の当たり（決まり：案 4、2026-12-15 に既定）</h1>
   <p class="lead">今の音（前）と案 4〜6。遊びでは ?clang=0 で前の音に戻る。</p>
   <div id="clang"></div>
   <h1 style="margin-top:28px">主題 A のテンポ（決まり：168BPM）</h1>
@@ -114,6 +120,17 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const LAYER = [
+  ['theme_narrow/narrow_A_168', '前：ピアノだけ', '決まった主題 A を 168BPM で、8 小節を 2 回'],
+  ['theme_narrow/narrow_A_168_layered', '後：楽器を重ねた物（太鼓あり）', '1 回目はピアノに、チェロ・ヴィオラの床と大太鼓の頭だけ。2 回目は全部入る：打ち物の刻み、ピチカートの 8 分、ヴァイオリンが旋律の長い音に重なり、笛が伸ばしの所で応える。終わりは主音にティンパニ'],
+];
+for (const [f, n, w] of LAYER) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#layer'), f);
+const FORGE = [
+  ['forge/forge_now', '今の音（決まり：これを使う）', '槌＝弾きの音を低く＋太鼓、焼き入れ＝じゅっ＋素振りの風、神器刀＝鐘と開けの音'],
+  ['forge/forge_new', '新しい音（使わない。資産から外した）', '溜め（ふいご・炉の唸り・低いうなり）→ 槌（段で重く、最後は重い一打）と火のはぜ → 0.1 秒の無音 → じゅっと蒸気 → 神器刀だけ高い澄んだ響き'],
+];
+for (const [f, n, w] of FORGE) themeCard({ name: n, what: w, url: '../../../docs/170-sound-balance.md' }, $('#forge'), f);
+
 const CLANGS = [
   ['clang/clang2_now', '前の音（?clang=0）', '当たりの後に 4〜6.6kHz の澄んだ鳴りが 0.2〜0.5 秒。弾き 1 つは 0.8 秒'],
   ['clang/clang2_c4', '案 4：鳴りが長い（既定）', '鳴りが一番長い（1 音 2.7 秒）。火花は少なめ'],
