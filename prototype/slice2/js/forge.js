@@ -326,7 +326,7 @@
     x.fillStyle = '#18131a'; x.beginPath(); x.arc(piv[0] + 6, piv[1] + 3, 3.2, 0, 7); x.fill(); x.fillStyle = rgba(hc, 0.1 + 0.4 * hk); x.beginPath(); x.arc(piv[0] + 5.4, piv[1] + 2.2, 1.1, 0, 7); x.fill();   // 鋲
     x.restore(); }
   function openForge() {
-    if (!forgeOpen()) return null;
+    if (!forgeOpen()) return null; try { if (R.forgeLux && R.forgeLux.prewarm3d) R.forgeLux.prewarm3d(); } catch (e) {}   /* 3D の鍛えを前もって温める（docs/146 §15） */
     try { const a = A(); if (a && a.forgeSnd && a.loadForge) a.loadForge(); } catch (e) { /* */ }   // ?forgesnd=1：鍛冶場の音を先に読む
     const { L, body } = sheet('kz-fg', '鍛冶場'), S = W(), w = BW(), HH = Math.max(600, (host() && host().clientHeight) || 844), k = DPR();
     const cv = document.createElement('canvas'); cv.className = 'fire'; cv.width = Math.round(w * k); cv.height = Math.round(HH * k); cv.style.height = HH + 'px'; const cx = cv.getContext('2d'); cx.scale(k, k); L.insertBefore(cv, L.firstChild.nextSibling);

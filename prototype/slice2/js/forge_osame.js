@@ -313,7 +313,7 @@
   //   畳に桐箱 10 個（2 段 × 5 列）。紐の色が先に全部見える。触れた箱から開く。「全部開ける」（1.2 秒触らなければ自動）。
   //   低い段：その場で蓋・袋・鞘が順に開き、0.3 秒ずつずらして次へ。宝刀以上：その箱へ寄って、鞘を払うまで通しで。最後に 10 振りが刀掛けに並ぶ。
   function plan10(res) { const hi = res.filter((r) => r.tier >= 2), lo = res.length - hi.length, hiD = hi.reduce((a, r) => a + (r.tier >= 3 ? 2.5 : 1.7), 0), kH = Math.min(1, 7.2 / Math.max(0.01, hiD));
-    const b1 = LX() ? LX().beats(Math.max(...res.map((r) => r.tier)), false) : null, tB1 = b1 ? b1.D : 0.7, tGrid = tB1 + (b1 ? 0.45 : 0);   /* 高級化：相槌は 10 振りの最高の段で（重い一打）。灯明が点く 0.45 秒 */
+    const b1 = LX() ? (LX().FORGE3D && LX().beats10 ? LX().beats10(res) : LX().beats(Math.max(...res.map((r) => r.tier)), false)) : null, tB1 = b1 ? b1.D : 0.7,   /* 3D の鍛えは十連の拍 */ tGrid = tB1 + (b1 ? 0.45 : 0);   /* 高級化：相槌は 10 振りの最高の段で（重い一打）。灯明が点く 0.45 秒 */
     const XL = b1 && Math.max(...res.map((r) => r.tier)) >= 3 ? 1.15 : 0, t0 = tGrid + (b1 ? 1.0 : 1.7), open0 = 0.32 * lo + 0.5 + hiD * kH, E = t0 - 2.4, f = b1 ? Math.max(0.6, Math.min(1, (open0 - E - XL - 1.05) / (open0 - 0.5))) : 1, open = (open0 - 0.5) * f + 0.5 + XL,   /* 詰めるのは開ける間と寄りの長さだけ。1.05＝詰まらない最後の低い段の尾 0.5＋実測の差の余裕 0.55（一覧が出る時刻を前以下にする） */ tRack = t0 + open + 0.3, tEnd = tRack + 1.2;   /* XL：最後の一拍の溜め（伏せ 0.3＋箱から上がる 0.35＋横から見せて止める 0.5）。その分も前の箱開けから詰める */   /* 入りが前より長い分（E）だけ、開ける間を詰める（通しは前より長くしない。詰めは 2 割まで） */
     return { b1, tB1, f, XL, kH: kH * f, tGrid, tAuto: t0, tRack, tEnd, tRes: tEnd, beats: [tGrid, t0, tRack, tEnd], ups: res.map((r, i) => (r.isNew ? -1 : i)).filter((i) => i >= 0) }; }
   function run10(res, o = {}) {
