@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '3101bcd8438a';
+const BUILD = '9ce49cea4dd9';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -220,6 +220,7 @@ const ASSETS = [
   'assets/audio/bgm/s4.m4a',
   'assets/audio/bgm/s5.m4a',
   'assets/audio/bgm/s7.m4a',
+  'assets/audio/bgm/theme_a.m4a',
   'assets/audio/bgm/win.m4a',
   'assets/audio/ir/ir_alley.mp3',
   'assets/audio/sfx/asai_a.mp3',
