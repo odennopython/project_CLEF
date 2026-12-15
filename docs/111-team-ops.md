@@ -331,3 +331,4 @@ ops の考え：
 | 2026-12-15 18:16 | 定時点検：main f12c28b（コードは束 22 から変わらず）。ESM 構文 0 件、smoke 殻なし・KZ_SHELL=1 とも errs []、swlist 差分なし。新しい報告なし。SD・EB はオーナーのテンポの返事待ち、P2 は待機。止まった担当なし |
 | 2026-12-15 20:35 | 束 23：SD sd-theme2 3eaae1d2 — 新しいメインテーマ 3 案を listen.html に（既定にしない。旋律は自作、VSCO 2 CE CC0、違いの表は docs/170 §17）。本体・資産は変えず、swlist 差分なし、copy-web 0。sd-battle2 259e20db（主題 A 基の 192）は主題 A の取り消しで入れない（枝は残す） |
 | 2026-12-15 21:16 | 定時点検：main 05b2d37。ESM 構文 0 件、smoke 両殻 errs []、swlist 差分なし。RV は fc95e5a2 を push した後、20:52 から報告なしで止まっていたので続きを頼んだ。EB は 192 の拍揃えを止めて 2583f733（regress 未確認、main へ入れない）。SD はオーナーの 3 案の選び待ち |
+| 2026-12-15 22:40 | 束 24：RV rv-life2 1a5bf2d1 — 負けた時の巻き戻しを丸ごと削除（share.js の写しの道具だけ残す）、神器刀の命 ＋2（使った回数で数え、古い保存の true は 1 回）。命の不具合は再現せず（ボス戦で使えない決まりが原因と見る）。regress 殻あり 23/23、殻なし 22/23（M1_forge の show_free だけ。統合後に qa_forge を単独で 2 回回して 2 回とも ok＝負荷で揺れる検査、RV も main で同じ揺れを確認）。smoke 両殻 errs []、swlist 48f153aa8532、copy-web 0。画（life2_revive_strip・life2_diamonds・life2_card・lose_after_retry）を見て合格 |
