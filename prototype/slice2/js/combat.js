@@ -351,6 +351,7 @@ function makeSim(o) {
   const mawariOk = () => !!S.skills.mawari && dirPE().d <= C.mawariR && (cuttable() || S.gt < S.counterUntil) && !['broken', 'falling', 'victory', 'defeat', 'intro', 'arrive'].includes(S.mode);
   S.mawariOk = mawariOk;
   function startMawari(side) {
+    S.hopAt = S.gt;   /* 回り斬りも倒れる柱を跳び越す */
     const f = dirPE(), vx = P.x - En.x, vz = P.z - En.z, Rx = Math.cos(S.camYaw), Rz = -Math.sin(S.camYaw), sgn = ((-vz) * Rx + vx * Rz) * side >= 0 ? 1 : -1, da = -sgn * C.mawariAng;
     S.counterUntil = 0;
     const full = S.gt < S.counterUntil || S.mode === 'staggered';   // 弾き・一拍の後の差（反撃の窓・よろけ）の中＝最大の崩し
@@ -384,6 +385,7 @@ function makeSim(o) {
     S.evade = { until: S.gt + 0.5, side: sd }; emit('enemyEvade');
   }
   function startPA(kind, opts) {
+    if (kind === 'dodge' || kind === 'mawari') S.hopAt = S.gt;   /* 道の上の物（倒れる柱）を跳び越す時刻（§15.12） */
     let def = PA[kind];
     const f = dirPE(), alt = S.pa && S.pa.alt ? 0 : 1;
     if (def.lunge) {
@@ -1082,7 +1084,7 @@ function makeSim(o) {
     windTick();
     const dp = updateActor(P, dt, true), de = updateActor(En, dt, false);
     groupTick(dt, false);
-    hzTick();
+    hzTick(dt);
     // 体はすり抜けない（とどめ・突進・刃乗りの通り抜けは除く）
     const f = dirPE();
     if (f.d < C.minGap && !(P.tw && P.tw.pass) && !(En.tw && En.tw.pass)) { const push = C.minGap - f.d; if (En.tw && !P.tw) { P.x -= f.x * push; P.z -= f.z * push; } else if (P.tw && !En.tw) { En.x += f.x * push; En.z += f.z * push; } else { P.x -= f.x * push * 0.5; P.z -= f.z * push * 0.5; En.x += f.x * push * 0.5; En.z += f.z * push * 0.5; } }
@@ -1261,27 +1263,40 @@ function makeSim(o) {
   // ───── 道の上の物（docs/150 §21 の型、統括の決め 2026-12-14：つまずきが相手の太刀と重なる時だけ痛む。docs/161 §15.9） ─────
   //   物は殺さない（傷は増えない）。当たると「つまずき」：0.5 秒構えも躱しも出ない（勢いが 1 段落ちる）。物の合図は 0.8 秒以上前から画に見える。各ステージで型の初出は物だけ（教えの 1 回）。
   //   side＝型 1 片側の障り（塞がれた側へ躱すとつまずく。3 秒前から見える）、fall＝型 7 倒れてくる物（傾き 1.2 秒＋倒れ 0.8 秒。倒れる帯の上に居るとつまずく）、barrel＝型 4 蹴り出す物（蹴り 0.5 秒＋転がり 1.0 秒。斬るか躱す。受けると止まる）
-  const HZT = { side: { lead: 3.0, len: 2.6 }, fall: { tilt: 1.2, fall: 0.8, band: -0.6 }, barrel: { kick: 0.5, roll: 1.0 } };
+  const HZT = { side: { lead: 3.0, len: 2.6, x0: 0.5 }, fall: { tilt: 1.2, fall: 0.8, root: 1.0, len: 7.6 }, barrel: { kick: 0.5, roll: 1.0 } };   /* fall.root：根元は道の端から内へ 1.0m、len：柱の長さ（S4 の小さい電柱と同じ 7.6m）。倒れる帯＝根元から柱の長さまで（§15.12） */
+  HZT.fall.band = (C.roadW / 2 - HZT.fall.root) - HZT.fall.len;   /* 帯の内＝P.x × r > band */
+  S.hzT = HZT;
   S.hzSeen = {}; S.hzBand = HZT.fall.band;
+  const hzAng = (H, g) => { const u1 = clamp((g - H.t0) / Math.max(0.01, H.tFallStart - H.t0), 0, 1), u2 = clamp((g - H.tFallStart) / Math.max(0.01, H.tF - H.tFallStart), 0, 1); return 0.21 * u1 + (Math.PI / 2 - 0.21) * u2 * u2; };   /* 柱の傾き（縦から。傾き 12° → 倒れは加速）。present.js と同じ式 */
+  S.hzAng = hzAng;
   function hzStumble(why, k) { if (S.gt < (S.stumbleUntil || 0)) return; const d = 0.5 * (k || 1); S.stumbleUntil = S.gt + d; S.stumbleWhy = why; S.lockUntil = Math.max(S.lockUntil, S.gt + d); S.guardStart = -9; S.guardLive = false; S.dodgeStart = -9; if (S.pa && (S.pa.kind === 'dodge' || S.pa.kind === 'back')) S.pa = null; S.fs.stumbles = (S.fs.stumbles || 0) + 1; emit('stumble', { why, d }); }
   S.hzStumble = hzStumble;
   function hzSpawn() {
     const f = FT[S.ei] || {}, ty = (HARD.hzSt[f.stg] || []), ph = HARD.ph[f.stg]; if (!ty.length || !(f.E && f.E.hardT !== undefined)) return;
     if (S.hzTried === S.ei) return; if (S.mode !== 'stalk' && S.mode !== 'approach') return; if (S.gt - (S.fightGt0 || 0) < 1.5 || S.action || S.act2) return;
     S.hzTried = S.ei; if (rh() >= HARD.hzP[ph]) return;
-    const tys = ty.filter((t) => (S.hzSeen[t] || 0) < 3); if (!tys.length) return; const type = tys[Math.floor(rh() * tys.length)], teach = !S.hzSeen[type];   /* 同じ型は 1 ステージに 3 回まで（1 回目は教え。docs/150 §21.3） */ S.hzSeen[type] = (S.hzSeen[type] || 0) + 1; const g = S.gt, H = { type, t0: g, teach, id: (S.hzN = (S.hzN || 0) + 1) };
+    const tys = ty.filter((t) => (S.hzSeen[t] || 0) < 3); if (!tys.length) return; const type = tys[Math.floor(rh() * tys.length)], teach = !S.hzSeen[type] && !(Q && Q.get && Q.get('hzteach') === '0');   /* ?hzteach=0：教えの 1 回目を省く（画の撮り用）。同じ型は 1 ステージに 3 回まで（1 回目は教え。docs/150 §21.3） */ S.hzSeen[type] = (S.hzSeen[type] || 0) + 1; const g = S.gt, H = { type, t0: g, teach, id: (S.hzN = (S.hzN || 0) + 1) };
     if (type === 'side') { H.s = rh() < 0.5 ? -1 : 1; H.tA = g + HZT.side.lead; H.tEnd = H.tA + HZT.side.len; H.cue = g; H.quietA = H.quietB = -1;   /* 動かない物なので、相手は止めない */
     }   /* 打ちは足さない（前は 2 回目から突進を 1 つ足したが、突進を追って主人公が振り向き、カメラ側を向くコマが増えた＝qa F1。§15.9） */
     else if (type === 'fall') { H.r = Math.abs(P.x) > 0.3 ? Math.sign(P.x) : (rh() < 0.5 ? -1 : 1); H.tFallStart = g + HZT.fall.tilt; H.tF = H.tFallStart + HZT.fall.fall; H.tA = g; H.tEnd = H.tF + 0.6; H.cue = g; H.quietA = H.quietB = -1; }   /* 相手の予兆の頭と倒れ始めが 0.5 秒より近ければ、倒れ始めの方を遅らせる（傾いたまま軋む。hzTick）。教えの 1 回目は倒れてもつまずかない */
     else if (type === 'barrel') { H.tRoll = g + HZT.barrel.kick; H.tB = H.tRoll + HZT.barrel.roll; H.tA = g; H.tEnd = H.tB + 0.4; H.cue = g; H.quietA = g - 0.5; H.quietB = H.tB + (teach ? 1.2 : 0.05); if (!teach) H.force = H.tB + 0.05; }   /* 2 回目から：樽のすぐ後に相手が打つ（予兆 0.35 秒以上なので、当たりは樽の 0.4 秒以上後＝斬りの戻り 0.24 秒より後。樽を斬るか躱した人は間に合い、受けて止まった人・当たった人はつまずきの 0.5 秒に重なる） */
     S.hz = H; emit('hazard', { hz: type, teach, s: H.s, r: H.r, t: H.tA - g }); }
-  function hzTick() {
+  function hzTick(dt) {
     const H = S.hz, g = S.gt; if (!HARD.on || !HARD.hz || S.done || S.fightOver) { if (H && (S.done || S.fightOver)) S.hz = null; return; }
     if (!H) { hzSpawn(); return; }
+    if (H.type === 'side' && g >= H.tA - 0.6 && g < H.tEnd) {   /* 荷車の列の帯（道の片側 x×s > x0）：相手・待ち手は帯の外へ滑り出る（列の中に立たない）。主人公が帯の内で列に着いたら、つまずいて押し出される */
+      const x0 = HZT.side.x0, push = (o) => { if (o.x * H.s > x0) o.x -= H.s * Math.min(o.x * H.s - x0, 3 * dt); };
+      push(En); if (S.G) for (const w of S.G.mem) if (w.alive) push(w);
+      const busy = (S.pa && (S.pa.def.hitAt !== undefined || S.pa.kind === 'issen' || S.pa.kind === 'issenFin')) || P.tw || ['broken', 'falling', 'victory', 'defeat'].includes(S.mode);   /* 斬り・とどめ・一滑りの最中はつまずかせない（とどめの画を崩さない）。終わったら帯の外へ寄せるだけ */
+      if (P.x * H.s > x0 && g >= H.tA) { if (!busy && !H.hitP) { H.hitP = true; hzStumble('side'); tween(P, H.s * (x0 - 0.2), P.z, 0.3); } else if (!P.tw) push(P); } }
+    if (H.type === 'fall' && !H.done && g >= H.tFallStart && !H.foeHit) {   /* 倒れる柱が相手に当たる：柱の線（z）が相手の所を通る時、柱がまだ頭より上でなければ、相手も打たれて崩れる（体を抜けない。§15.12） */
+      const zr = P.z + (H.tF - g) * C.cruise, xr = H.r * (C.roadW / 2 - HZT.fall.root), d = (xr - En.x) * H.r, a = hzAng(H, g);
+      if (Math.abs(En.z - zr) < 0.45 && d > 0 && d < HZT.fall.len * Math.sin(a) + 0.3 && d / Math.max(0.05, Math.tan(a)) < 1.8 && !['broken', 'falling', 'victory', 'defeat'].includes(S.mode)) {
+        H.foeHit = { at: g, ang: Math.atan2(d, 1.65) }; S.queue = []; if (S.action && !S.action.resolved) { S.action.resolved = true; S.action = null; } setMode('staggered', 0.7); emit('hzFoe', { hz: 'fall' }); } }
     if (H.force && g >= H.force && !S.action && (S.mode === 'stalk' || S.mode === 'approach' || S.mode === 'open')) { H.force = 0; S.queue = []; const nm = H.type === 'side' ? 'dash' : ((S.E.near || []).map((x) => x && x[0]).find((x) => MOVES[x] && !MOVES[x].fixed && !MOVES[x].rush && !MOVES[x].leap && !MOVES[x].arrow) || 'kesa'); if (MOVES[nm]) startAction(nm); }
     if (H.type === 'fall' && !H.done && g < H.tFallStart) { const a = S.action && !S.action.resolved ? S.action : null; if (a && Math.abs(a.t0 - H.tFallStart) < 0.5) { const d = a.t0 + 0.5 - H.tFallStart; if (d > 0) { H.tFallStart += d; H.tF += d; H.tEnd += d; } } }
     if (H.type === 'fall' && !H.done && g >= H.tF && H.teach) { H.done = true; emit('hazardHit', { hz: 'fall', teach: true }); }
-    if (H.type === 'fall' && !H.done && g >= H.tF) { H.done = true; const dodging = S.pa && (S.pa.kind === 'dodge' || S.pa.kind === 'mawari') && g - S.pa.t0 < S.pa.def.dur;   /* 回り斬りも横へ抜ける */ if (P.x * H.r > HZT.fall.band && !dodging) hzStumble('fall');   /* 倒れる帯の外に居るか、倒れる瞬間に躱している（跳び越す）なら当たらない */ emit('hazardHit', { hz: 'fall' }); }
+    if (H.type === 'fall' && !H.done && g >= H.tF) { H.done = true; const dodging = g - (S.hopAt != null ? S.hopAt : -9) < PA.dodge.dur;   /* 躱し・回り斬りを始めて 0.38 秒の内なら跳び越している（その後の斬りに替わっていても） */ if (P.x * H.r > HZT.fall.band && !dodging) hzStumble('fall');   /* 倒れる帯の外に居るか、倒れる瞬間に躱している（跳び越す）なら当たらない */ emit('hazardHit', { hz: 'fall' }); }
     if (H.type === 'barrel' && !H.done && g >= H.tB) { H.done = true; const pa = S.pa, t = pa ? g - pa.t0 : 9;
       if (pa && pa.def && pa.def.hitAt !== undefined && t < 0.5) emit('hazardCut', {});   /* 樽を斬った：割れる（勢いは斬りの分が上がる） */
       else if (pa && pa.kind === 'dodge' && t < 0.45) emit('hazardDodge', {});
@@ -1291,7 +1306,7 @@ function makeSim(o) {
   function pairTick(gt) {   // 同時に 2 人（docs/161 §10）
     const G = S.G, a = S.act2;
     if (a) { if (!a.w.alive || S.done || S.fightOver) { a.w.pair = false; S.act2 = null; return; }
-      if (!a.vchk && gt >= a.T - 0.35) { a.vchk = true; if (!(S.viewIn ? S.viewIn(a.w.x, a.w.z, 1) : inView(a.w.x, a.w.z))) { a.w.pair = false; S.act2 = null; emit('pairMiss', { res: 'offview' }); return; } }   /* 当たりの 0.35 秒前に待ち手が画の外なら打たない（画の外からの当たり 0。§15.9） */
+      if (!a.vchk && gt >= a.T - 0.35) { a.vchk = true; a.vseen = true; if (!(S.viewIn ? S.viewIn(a.w.x, a.w.z, 1) : inView(a.w.x, a.w.z))) { a.w.pair = false; S.act2 = null; emit('pairMiss', { res: 'offview' }); return; } }   /* 当たりの 0.35 秒前に待ち手が画の外なら打たない（画の外からの当たり 0。§15.9） */
       if (!a.glinted && gt >= a.T - PAIR.glint) { a.glinted = true; a.glAt = gt; emit('pairGlint', { ei: a.w.ei, lead: a.T - gt }); }
       if (gt >= a.T) { const res = pairJudge(a); if (res) pairImpact(a, res); } return; }
     const pset = !!(FT[S.ei] || {}).pairSet && (G.pairN || 0) < PAIR.per;   /* 重ねの組でも 1 組に per 回まで（設計：1 組に 1 回） */
@@ -1314,7 +1329,7 @@ function makeSim(o) {
   function pairImpact(a, res) {
     if (res === 'parry' && a.ichi) { res = 'block'; S.ichiMiss = (S.ichiMiss || 0) + 1; emit('ichiMiss', { pair: true }); }   /* (B) 終：重ねの 2 人目も一拍でないと受け切れない */
     a.resolved = true; a.res = res; const w = a.w, mv = a.move, E2 = w.E;
-    if (res === 'hit') { P.P = clamp(P.P + (22 + 13 * mv.w) * C.dmg * E2.dmg * PAIR.dmg * loD() / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0; S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true }; S.fs.hits++; nagiEnd('hit'); emit('hit', { name: a.name, why: 'pair', pair: true, cause: 'pair', vis: +(a.T - a.t0).toFixed(3), seen: a.w ? (S.viewIn ? !!S.viewIn(a.w.x, a.w.z, 1) : !!inView(a.w.x, a.w.z)) : null });   /* PAIR.dmg：待ち手の打ちの傷を 1 段下げる（統括 2026-12-14） */ if (P.P >= 100) defeat(); }
+    if (res === 'hit') { P.P = clamp(P.P + (22 + 13 * mv.w) * C.dmg * E2.dmg * PAIR.dmg * loD() / metaK('life') * SWm().dmg, 0, 100); P.lastHit = S.gt; S.chain = 0; S.lockUntil = S.gt + 0.3; S.pa = { kind: 'hit', def: PA.hit, t0: S.gt, hitDone: true }; S.fs.hits++; nagiEnd('hit'); emit('hit', { name: a.name, why: 'pair', pair: true, cause: 'pair', vis: +(a.T - a.t0).toFixed(3), seen: a.vseen != null ? a.vseen : null   /* 画の内か＝当たりの 0.35 秒前（予兆の終わり）に待ち手が画の内に居たか。画の外ならそこで打たずに退く */ });   /* PAIR.dmg：待ち手の打ちの傷を 1 段下げる（統括 2026-12-14） */ if (P.P >= 100) defeat(); }
     else if (res === 'block') { P.P = clamp(P.P + 7 * mv.w * C.dmg * E2.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; emit('pairBlock', {}); if (P.P >= 100) defeat(); }
     else if (res === 'parry' || res === 'perfect') { w.B = clamp((w.B || 0) + (res === 'perfect' ? BRK.perfect : BRK.parry) * mv.w, 0, 90); emit('pairParry', { perfect: res === 'perfect', ei: w.ei }); }
     else emit('pairMiss', { res });
@@ -1504,7 +1519,8 @@ function makeBot(S, kind, seed) {
     const gt = S.gt, f = S.dirPE(), a = S.action && !S.action.resolved ? S.action : S.act2 && !S.act2.resolved ? S.act2 : S.action;   /* 同時に 2 人：番の打ちが無ければ待ち手の打ち */
     { const Hz = S.hz; if (Hz && Hz.id !== hzId) { hzId = Hz.id; hzAw = r() < (B.read || 0.5); hzSee = Hz.cue + (B.react || 0.3) + 0.15 + gauss() * (B.rsd || 0.04); hzDid = 0; }
       if (Hz && gt >= hzSee && gt >= S.lockUntil) {
-        if (Hz.type === 'fall' && !Hz.done && hzAw && !hzDid && S.p.x * Hz.r > (S.hzBand != null ? S.hzBand : -0.6) && gt >= Hz.tF - 0.12 + gauss() * (B.sd || 0.03)) { hzDid = 1; S.flick(Hz.r > 0 ? 'L' : 'R'); return; }   /* 倒れる瞬間に躱す（跳び越す）。時刻の揺れは打ちを弾く時と同じ sd */
+        if (Hz.type === 'fall' && !Hz.done && hzAw && !hzDid && S.p.x * Hz.r > (S.hzBand != null ? S.hzBand : -0.6) && gt >= Hz.tF - 0.15 + gauss() * (B.sd || 0.03)) { hzDid = 1; S.flick(Hz.r > 0 ? 'L' : 'R'); return; }   /* 倒れる瞬間に躱す（跳び越す）。時刻の揺れは打ちを弾く時と同じ sd */
+        if (Hz.type === 'side' && hzAw && gt < Hz.tEnd) { const inB = S.p.x * Hz.s > (S.hzT ? S.hzT.side.x0 : 0.5) - 0.3; if (inB) { hzDid = 2; S.setStick(-Hz.s * (Math.cos(S.camYaw || 0) >= 0 ? 1 : -1), 0); return; } else if (hzDid === 2) { hzDid = 1; S.setStick(0, 0); } }   /* 荷車の列：読めた人は、列が着く前から空いた側へ寄っておく（横へ滑る） */
         if (Hz.type === 'barrel' && !Hz.done && !hzDid && gt >= Hz.tB - 0.3) { hzDid = 1; if (hzAw) S.flick('U'); else if (r() < 0.5) S.touch(); return; }   /* 樽：読めた人は斬る。読めない人は半分が癖で受ける */
       } }
     if (B.mash === 2) { if (S.rt >= mashT) { mashT = S.rt + 0.12; const d = 'DULR'[Math.floor(r() * 4)]; if (d === 'D') S.touch(); else S.flick(d); } return; }
@@ -1555,7 +1571,7 @@ function makeBot(S, kind, seed) {
     if (!threat && !B.passive && !fkSkip && gt >= nextCut && gt >= S.lockUntil) {
       const left = S.gapLeft(), canC = gt < S.counterUntil, open = S.cuttable();
       // 技（解放済みなら）：差の中で一定の割合（B.skill）で回り斬り（左右）。遠く（風乗りの距離）なら上＝風乗りになる（S.flick の中で決まる）
-      const sk = () => (B.skill && S.skills.mawari && S.mawariOk && S.mawariOk() && !(S.counterKind === 'mikiri' && S.gt < S.counterUntil && S.kazeOk && S.kazeOk(f)) && r() < B.skill ? (r() < 0.5 ? 'L' : 'R') : 'U');   // 見切りの後で風乗りが使える時は風乗り（上）
+      const sk = () => (B.skill && !(S.hz && S.hz.type === 'side' && hzAw && gt >= hzSee) && S.skills.mawari && S.mawariOk && S.mawariOk() && !(S.counterKind === 'mikiri' && S.gt < S.counterUntil && S.kazeOk && S.kazeOk(f)) && r() < B.skill ? (r() < 0.5 ? 'L' : 'R') : 'U');   // 見切りの後で風乗りが使える時は風乗り（上）
       if (canC && (!S.pa || S.pa.kind === 'deflect' || S.pa.kind === 'dodge' || S.pa.kind === 'back' || S.pa.kind === 'kuzushi')) { if (cT === 0) cT = gt + B.react * 0.6; if (gt >= cT) { cT = 0; S.flick(sk()); nextCut = gt + B.cutGap; } }
       else if (open && (f.d < C.reach + (f.d > C.nearR ? C.dashLunge : C.lunge) - 0.1 || (B.skill && S.kazeOk && S.kazeOk(f)))) {
         if (B.cue && rlId !== S.modeStart) { rlId = S.modeStart; rlLat = Math.max(0.1, B.react + gauss() * (B.rsd || 0)); }   /* 見える合図だけの bot：立ち直りの予兆（rallyT 秒前から）が見えてから止める（残りの秒を直に知らない。§15 (E)） */
