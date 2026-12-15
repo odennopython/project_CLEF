@@ -42,10 +42,9 @@
   "k": "forge_1",
   "showOn": true,
   "res": {
-   "text": "名刀初入手威力 565＋65戻る装備するもう1回",
+   "text": "侍刀重ね 1威力 505戻るもう1回",
    "btns": [
     "戻る",
-    "装備する",
     "もう1回"
    ]
   },
@@ -54,7 +53,7 @@
   "closed": true,
   "after": {
    "tama": 1950,
-   "own": 2,
+   "own": 1,
    "ownN": 2,
    "eq": "mumei",
    "home": "home",
@@ -68,7 +67,7 @@
   "k": "forge_10",
   "showOn": true,
   "res": {
-   "text": "10連55威力 ＋26木枯侍刀初入手木枯侍刀重ね 1野分侍刀初入手木枯侍刀重ね 2木枯侍刀重ね 3無銘侍刀重ね 1鉄拵侍刀初入手黒鞘侍刀初入手木枯侍刀重ね 4國崩し国宝刀初入手戻るもう1回",
+   "text": "10連73威力 ＋24乱刃侍刀初入手疾風名刀初入手鉄拵侍刀初入手朧宝刀初入手乱刃侍刀重ね 1鴉羽名刀初入手夕立名刀初入手夕立名刀重ね 1鉄拵侍刀重ね 1野分侍刀初入手戻るもう1回",
    "btns": [
     "戻る",
     "もう1回"
@@ -79,7 +78,7 @@
   "closed": true,
   "after": {
    "tama": 1550,
-   "own": 7,
+   "own": 8,
    "ownN": 12,
    "eq": "mumei",
    "home": "home",
@@ -92,7 +91,7 @@
  {
   "k": "forge_10_dup",
   "rounds": 1,
-  "dup": "shuzaya",
+  "dup": "midareba",
   "again": true,
   "bad": [],
   "ok": true,
@@ -114,34 +113,34 @@
  {
   "k": "equip_play",
   "pick": {
-   "id": "kunikuzushi",
-   "tier": 3,
-   "name": "國崩し",
+   "id": "oboro",
+   "tier": 2,
+   "name": "朧",
    "n": 1,
    "togi": 0,
    "kasane": 0
   },
   "equipOk": true,
-  "eq": "kunikuzushi",
-  "heroSw": "kunikuzushi",
+  "eq": "oboro",
+  "heroSw": "oboro",
   "mods": {
-   "id": "kunikuzushi",
-   "tier": 3,
-   "pow": 1.627,
-   "win": 1,
-   "par": 1.2,
+   "id": "oboro",
+   "tier": 2,
+   "pow": 1.33,
+   "win": 1.1,
+   "par": 1,
    "dmg": 1,
    "lab": {},
    "heal": 0,
    "tama": 0,
-   "ab": "par",
-   "v": 0.2,
-   "life": 1
+   "ab": "win",
+   "v": 0.1,
+   "life": 0
   },
   "phase": "duel",
-  "mode": "falling",
-  "calls": 109,
-  "tris": 101963,
+  "mode": "retreat",
+  "calls": 112,
+  "tris": 94121,
   "ok": true,
   "errs": 0
  },
@@ -160,9 +159,9 @@
  {
   "k": "noskip_sure",
   "struck": [
-   "mumei:0"
+   "midareba:0"
   ],
-  "showSec": 8.185,
+  "showSec": 8.175,
   "frozeDuringShow": true,
   "back3d": true,
   "card": {
@@ -180,12 +179,12 @@
    "strikes": 1,
    "text": ""
   },
-  "resText": "国宝刀初入手威力 810＋305戻る装備する",
+  "resText": "国宝刀初入手威力 807＋307戻る装備する",
   "after": {
    "tK": 0,
    "tama": 250,
    "kokuho": [
-    "yashamaru"
+    "kikoku"
    ],
    "btnShown": false,
    "noPick": true
@@ -210,8 +209,8 @@
     "名刀",
     "侍刀"
    ],
-   "rows": 6,
-   "own": 6,
+   "rows": 7,
+   "own": 7,
    "unknown": 0,
    "unownedDetail": true
   },
@@ -220,7 +219,7 @@
  },
  {
   "k": "show_free",
-  "g0": 61,
+  "g0": 88,
   "g": [
    61,
    61,
@@ -264,42 +263,42 @@
    "new": {
     "kind": "new",
     "tHit": -1,
-    "tRes": 6.95,
+    "tRes": 7.85,
     "osame": true,
     "res": "初入手威力 515＋15"
    },
    "dup": {
     "kind": "dup",
-    "tHit": 6.3999999999999995,
-    "tRes": 7.85,
+    "tHit": 7.3,
+    "tRes": 8.75,
     "osame": true,
     "res": "研ぎ ＋7威力 521"
    },
    "cap": {
     "kind": "cap",
-    "tHit": 6.3999999999999995,
-    "tRes": 7.85,
+    "tHit": 7.3,
+    "tRes": 8.75,
     "osame": true,
     "res": "玉鋼 ＋10威力 523"
    },
    "dupK": {
     "kind": "dup",
-    "tHit": 7.25,
-    "tRes": 8.7,
+    "tHit": 8.799999999999999,
+    "tRes": 10.25,
     "osame": true,
     "res": "研ぎ ＋2威力 962＋462"
    },
    "kas": {
     "kind": "kas",
-    "tHit": 6.3999999999999995,
-    "tRes": 7.85,
+    "tHit": 7.3,
+    "tRes": 8.75,
     "osame": true,
     "res": "重ね 2威力 510"
    },
    "kasK": {
     "kind": "kas",
-    "tHit": 7.25,
-    "tRes": 8.7,
+    "tHit": 8.799999999999999,
+    "tRes": 10.25,
     "osame": true,
     "res": "重ね 3威力 923＋423"
    }
@@ -310,7 +309,7 @@
  {
   "k": "ten_marks",
   "g": {
-   "tEnd": 10.61,
+   "tEnd": 15.25,
    "ups": 6,
    "osame": true
   },
