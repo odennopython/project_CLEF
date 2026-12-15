@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = 'ba6cbcf64da8';
+const BUILD = 'f2ed728785a9';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -72,6 +72,7 @@ const SHELL = [
   'js/paint2.js',
   'js/perf2.js',
   'js/perfhud.js',
+  'js/playlog.js',
   'js/post.js',
   'js/present.js',
   'js/revive.js',
@@ -228,6 +229,10 @@ const ASSETS = [
   'assets/audio/sfx/blocked.mp3',
   'assets/audio/sfx/boss_bell.mp3',
   'assets/audio/sfx/break.mp3',
+  'assets/audio/sfx/c4_parry_a.mp3',
+  'assets/audio/sfx/c4_parry_b.mp3',
+  'assets/audio/sfx/c4_parry_c.mp3',
+  'assets/audio/sfx/c4_perfect.mp3',
   'assets/audio/sfx/clank.mp3',
   'assets/audio/sfx/clap.mp3',
   'assets/audio/sfx/clear.mp3',

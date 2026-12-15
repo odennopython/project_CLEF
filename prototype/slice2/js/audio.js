@@ -21,6 +21,8 @@
   //   ステージを移ると URL の問いは消えるので、?mix=2／?mix=1 を一度付けて開けば、この端末に覚える（kz.mix）。iPhone で同じ場面の前と後を続けて聞き比べるため
   const MIXQ = Q.get('mix'); try { if (MIXQ === '1' || MIXQ === '2') localStorage.setItem('kz.mix', MIXQ); } catch (e) { /* 覚えられなくても、その頁は鳴る */ }
   const MIX2 = (MIXQ || (() => { try { return localStorage.getItem('kz.mix'); } catch (e) { return null; } })()) === '2'; A.mix = MIX2 ? 2 : 1;
+  // とどめで曲を止めない（オーナー 2026-12-14「相手を切る瞬間に音楽が止まるのをやめたい」、docs/170 §12）。?finstop=1 で前（曲を 0 にして次の小節の頭で戻す）
+  const FINSTOP = Q.get('finstop') === '1'; A.finStop = FINSTOP;
   const DROP2 = { clear: 1, don: 1, ret_swell: 1, glint: 1 };   // ?mix=2 で鳴らさない合図（アニメの「きらーん」「ドーン」と光り物の逆シンバル。docs/170 §3.1）。taiko（S2 の遠い太鼓）は名が別なので残る
   // 殻の中（?mix=2）：文脈と <audio> の束は殻（shell.js の KZShell.audio）の物を借りる。ステージの iframe は触れずに鳴り始める（docs/170 §3.2・§6.3）
   const SH = MIX2 ? (() => { try { const K = window.parent !== window && window.parent.KZShell; return K && K.audio && typeof K.audio.unlock === 'function' ? K.audio : null; } catch (e) { return null; } })() : null;
@@ -107,13 +109,20 @@
     flap: { f: ['flap'], lv: 0.3, jit: 0.08, pri: 0, amb: 1 }, gull: { f: ['gull'], lv: 0.25, jit: 0.08, pri: 0, amb: 1, verb: 0.4 },
     maneki: { f: ['maneki'], lv: 0.45, jit: 0.02, pri: 2, verb: 0.3 }, taiko: { f: ['don'], lv: 0.3, jit: 0.04, pri: 0, amb: 1, verb: 0.8, lp: 700 },
   };
+  // 刀の当たり（docs/170 §13.4。オーナー 2026-12-15「案 4」で既定に）：当たり・長い鳴り・火花の 3 層（c4_*）。弾き 3 種と完璧だけ替える。受けは前の音のまま。
+  //   ?clang=0 で前の音に戻す。続けて鳴った時は、前の鳴りを新しい音の頭で切る（ch＝同じ組。play() の中）
+  const CLANG = Q.get('clang') === '0' ? 0 : 4; A.clang = CLANG;
+  const CLANG_LV = 0.79;   // −2dB：遊びの中で、鳴りの尾（0.3〜1.5 秒）の 1.5kHz より上が曲より +9.5dB（前の音は +5.9）だったので下げる（docs/170 §13.5）
+  if (CLANG) { const pf = 'c' + CLANG + '_'; SFX.parry = Object.assign({}, SFX.parry, { f: ['parry_a', 'parry_b', 'parry_c'].map((n) => pf + n), ch: 'clang', lv: SFX.parry.lv * CLANG_LV }); SFX.perfect = Object.assign({}, SFX.perfect, { f: [pf + 'perfect'], ch: 'clang', lv: SFX.perfect.lv * CLANG_LV }); }
   // 読む組：全ステージ共通（最初の触れの直後に、戦いの音から先に）＋ステージごと
   //   CORE1＝最初の戦いに要る音（弾き・予兆・被弾・とどめ・素振り・斬れた・遅れ早すぎ・UI）。これが読めたら曲と床を流し始める（docs/122 §9.12）。LATE＝鍛冶場の音（最後）
   const CORE1 = ['parry_a', 'parry_b', 'parry_c', 'tell', 'hurt', 'finisher', 'slash_a', 'slash_b', 'slash_c', 'hit_a', 'hit_b', 'hit_c', 'perfect', 'late', 'early', 'ukeru', 'core', 'wind_ret', 'glint', 'ui_move', 'ui_ok', 'ui_back'];
+  const CLANG_F = CLANG ? ['parry_a', 'parry_b', 'parry_c', 'perfect'].map((n) => 'c' + CLANG + '_' + n) : [];
   const CORE2 = ['roll', 'thunk', 'thunk_b', 'thunk_c', 'guard', 'uke', 'blocked', 'ret_swell', 'down', 'break', 'whoosh', 'dodge', 'ollie', 'land', 'mawari_a', 'kaze', 'clap', 'nearmiss', 'gapopen', 'tap', 'rally', 'counter', 'counter_b', 'counter_c',
     'asai_a', 'asai_b', 'asai_c', 'kakera_ki_a', 'kakera_ki_b', 'kakera_ki_c', 'kakera_te_a', 'kakera_te_b', 'kakera_te_c',   // 浅い斬り・得物の欠片（docs/122 §9.13）
     'don', 'clear', 'tier_up', 'boss_bell', 'koiguchi', 'mawari_b', 'mawari_c', 'mawari_d', 'ear_lo', 'ear_mid', 'ear_hi'];   // koiguchi：主人公の居合の構え（docs/118）でも鳴らす
   const LATE = ['quench'];
+  if (CLANG) for (const f of CLANG_F) { const i = CORE1.indexOf(f.slice(3)); if (i >= 0) CORE1[i] = f; else CORE1.push(f); }   // 既定（案 4）では前の弾き・完璧を読まない
   if (MIX2) CORE2.push('skid_a', 'skid_b', 'skid_c');   // 鍛冶場（どのページからも開く）。戦いの音の後
   const STAGE_SFX = { 0: ['crow'], 1: ['crow', 'furin_noki', 'clank', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'], 6: ['crow', 'furin_noki', 'clank', 'gust', 'flap_hato_a', 'flap_hato_b'],   /* ステージ6（山の手の石段、docs/137 §3）：S1 の町の音に、坂を吹き下ろす風 */ 2: ['crow', 'furin_noki', 'maneki', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 3: ['crow', 'clank', 'gust', 'koiguchi', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 4: ['creak', 'flap', 'clank', 'gust', 'flap_suzume_a', 'flap_suzume_b', 'flap_suzume_c'], 5: ['furin', 'gull', 'koiguchi', 'gust', 'creak', 'flap_hato_a', 'flap_hato_b', 'flap_hato_c'] };   // 居合の鯉口（S3・S5）・弓の軋み（S5）＝docs/78 §62
   // 床（<audio>、ループ）：ステージごとの組。g＝そのときの音量を返す関数（毎 0.25 秒に評価）
@@ -177,7 +186,7 @@
     const mk = gainNode(Math.pow(10, -0.6 * -LIM.th * (1 - 1 / 20) / 20), shaper); lim.connect(mk); A._lim = lim;   // Web Audio の圧縮は持ち上げ（makeup）を自分で掛ける：0.6×（閾値の分×(1−1/比)）dB。打ち消して音量を変えない
     master = gainNode(0, gainNode(LIM.pre, lim));
     // 曲：デッキ → musicLP → musicHP → duckG → musicBus（音量）→ 圧縮 → master
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.01; comp.release.value = 0.25; comp.connect(master);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.01; comp.release.value = 0.25; comp.connect(master); A._comp = comp;
     musicBus = gainNode(0, comp); nagiM = gainNode(1, musicBus); tellM = gainNode(1, nagiM); duckG = gainNode(1, tellM); musicHP = filt('highpass', 20, 0.5, duckG); musicLP = filt('lowpass', 18000, 0.5, musicHP);   // tellM＝予兆のダッキング（duckG とは別。docs/122 §2.4）
     // 効果音：strip → sfxIn → sfxBus（音量）→ master（圧縮は通さない＝入力から音まで遅れない）。cerG＝昇段などの儀式の音（とどめで黙らせる）
     sfxBus = gainNode(1, master); sfxIn = gainNode(1, sfxBus); cerG = gainNode(1, sfxIn);
@@ -364,6 +373,9 @@
       const same = VOICES.filter((x) => x.nm === o.nm && x.end > t).sort((a, b) => a.t - b.t);
       while (same.length >= (o.cap || 2)) { const w = same.shift(); w.s.g.gain.setTargetAtTime(0, Math.max(now, t), 0.007); try { w.src.stop(Math.max(now, t) + 0.03); } catch (e) { /* */ } w.end = Math.max(now, t) + 0.03; A.capped = (A.capped || 0) + 1; }
     }
+    if (o.ch && CHOKE) {   // 同じ組（刀の当たり）の前の音の長い鳴りを、この音の頭から 0.1 秒ほどで消す（鳴りが重なって濁らないように。docs/170 §13.5）
+      for (const w of VOICES) if (w.ch === o.ch && w.end > t && w.t < t) { const at = Math.max(now, t); w.s.g.gain.cancelScheduledValues(at); w.s.g.gain.setTargetAtTime(0, at, CHOKE_TC); try { w.src.stop(at + 0.25); } catch (e) { /* */ } w.end = at + 0.25; A.choked = (A.choked || 0) + 1; }
+    }
     s.g.gain.cancelScheduledValues(now); s.g.gain.setValueAtTime(o.gain == null ? 1 : o.gain, now);
     if (s.pn) s.pn.pan.value = clamp(o.pan || 0, -1, 1);
     s.lp.frequency.value = o.lp || 18000; s.send.gain.value = o.verb || 0;
@@ -371,12 +383,13 @@
     const off = o.offset != null ? o.offset : (lead[n] || 0);
     src.start(t, off);
     const end = o.loop ? 1e9 : t + (b.duration - off) / rate + 0.05;
-    const v = { src, s, end, pri, t0: now, t, n, nm: o.nm || '' }; VOICES.push(v);
+    const v = { src, s, end, pri, t0: now, t, n, nm: o.nm || '', ch: o.ch || '' }; VOICES.push(v);
     src.onended = () => { const i = VOICES.indexOf(v); if (i >= 0) VOICES.splice(i, 1); s.busy = false; try { src.disconnect(); } catch (e) { /* */ } };
     A.maxVoices = Math.max(A.maxVoices || 0, VOICES.length);
     return v;
   }
   A.maxVoices = 0;
+  const CHOKE_TC = 0.03, CHOKE = Q.get('choke') !== '0';   // 前の鳴りを消す速さ（時定数、秒）。?choke=0 で消さない（比べ用）
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
   // 直前に鳴らした替えを選ばない（Wwise の Random Container の「Avoid repeating last」、FMOD の shuffle。docs/122 §1.2）
   const lastF = {};
@@ -396,7 +409,7 @@
     const vr = o.vary === false ? 0 : o.vary == null ? 1 : clamp(+o.vary || 0, 0, 2);
     const n = pickNR(name, D.f, D.nr), jit = D.jit && vr ? 1 + rnd(-D.jit, D.jit) * vr : 1, gj = D.gj && vr ? Math.pow(10, rnd(-D.gj, D.gj) * vr / 20) : 1;
     const v = play(n, { gain: D.lv * (TRIM[n] || 1) * gj * (o.gain == null ? 1 : o.gain), pan: o.pan, rate: (o.rate || 1) * jit, at: o.at, offset: o.offset, pri: D.pri, verb: (D.verb || 0) * (slowOn ? 1.8 : 1) * (o.verbK || 1), lp: o.lp || D.lp,
-      nm: name, cap: D.cap || 2, dest: o.dest || (D.amb ? ambIn : layerIn(o.layer || D.L)) });
+      nm: name, ch: D.ch, cap: D.cap || 2, dest: o.dest || (D.amb ? ambIn : layerIn(o.layer || D.L)) });
     if (v) lastF[name] = n;
     if (v) { LOG.push({ t: +ctx.currentTime.toFixed(3), name, file: n }); if (LOG.length > 400) LOG.shift(); COUNT[name] = (COUNT[name] || 0) + 1; }
     return v;
@@ -450,7 +463,7 @@
     else if (kind === 'perfect') { low(1.1); fire('parry', { gain: 0.42, rate: 1.45 * Math.min(1.15, r), pan, verbK: 1.6 }); if (h < 0.5) fire('thunk', { gain: 1.8, rate: 1.6, pan }); }
     else if (kind === 'eblock' || kind === 'deflected') { low(kind === 'deflected' ? 0.8 : 0.5); fire('blocked', { gain: kind === 'deflected' ? 0.55 : 0.4, rate: 1.3, pan }); }
     else if (kind === 'hit') low(1.0);
-    else if (kind === 'issen') { unhush(); if (fin.strike) { fin.strike = false; clearTimeout(fin.strikeTm); fire('finisher', { verbK: 1.4 }); } fire('don', { gain: 0.55 + 0.35 * g, rate: 0.85 * r }); low(0.8); }
+    else if (kind === 'issen') { unhush(); if (!FINSTOP) finKick(); if (fin.strike) { fin.strike = false; clearTimeout(fin.strikeTm); fire('finisher', { verbK: 1.4 }); } fire('don', { gain: 0.55 + 0.35 * g, rate: 0.85 * r }); low(0.8); }
     else if (kind === 'land') { fire('land', { gain: o.big ? 1.1 : 0.75, rate: o.big ? 0.85 : 1.0, pan, lp: o.big ? 1500 : 5000 }); if (o.big) fire('stamp', { gain: 0.7, rate: 0.8, pan }); if (MIX2 && !wetRoad()) fire('skid', { gain: o.big ? 0.9 : 0.6, rate: o.big ? 0.92 : 1, pan, at: ctx.currentTime + 0.01 }); }   // ?mix=2：乾いた路の着地は火花と一緒に金具の擦れ（濡れた路は水の線なので鳴らさない）
     else if (kind === 'turn') { if (MIX2 && !wetRoad()) fire('skid', { gain: 0.3 + 0.35 * clamp(o.k || 0, 0, 1), rate: 1.08, pan, lp: 5000 }); else fire('dodge', { gain: 0.3 + 0.25 * clamp(o.k || 0, 0, 1), rate: 1.2, pan, lp: 2600 }); }
     COUNT['clash:' + kind] = (COUNT['clash:' + kind] || 0) + 1;
@@ -486,16 +499,21 @@
     } else ret = now + (lo + hi) / 2;
     const cut = now + 0.12; fin.t0 = now; fin.cut = cut; fin.ret = ret; fin.forced = forced; ambMute = ret;
     cerG.gain.cancelScheduledValues(now); cerG.gain.setTargetAtTime(0, now, 0.008); cerG.gain.setTargetAtTime(1, ret + 0.02, 0.01);
-    musicLP.frequency.cancelScheduledValues(now); musicLP.frequency.setTargetAtTime(500, now, 0.035); lpLock = ret; setTimeout(() => applyLevels(), Math.max(0, (ret - now) * 1000 + 30));
-    duckG.gain.cancelScheduledValues(now); duckG.gain.setTargetAtTime(0.35, now, 0.03); duckG.gain.setTargetAtTime(0.0, cut, 0.01); duckG.gain.setTargetAtTime(1, ret, 0.006); duckLock = ret;
+    if (FINSTOP) {   // 前：曲を 500Hz にこもらせて 0 にし、次の小節の頭で戻す
+      musicLP.frequency.cancelScheduledValues(now); musicLP.frequency.setTargetAtTime(500, now, 0.035); lpLock = ret; setTimeout(() => applyLevels(), Math.max(0, (ret - now) * 1000 + 30));
+      duckG.gain.cancelScheduledValues(now); duckG.gain.setTargetAtTime(0.35, now, 0.03); duckG.gain.setTargetAtTime(0.0, cut, 0.01); duckG.gain.setTargetAtTime(1, ret, 0.006); duckLock = ret;
+    } else if (!A.clashOn) finKick(cut);   // 既定：曲は止めない。斬りの一撃の所だけ短く引く（下の finKick）
     ambBus.gain.cancelScheduledValues(now); ambBus.gain.setTargetAtTime(MIX2 ? 0.7 : 0.55, cut, 0.05); ambBus.gain.setTargetAtTime(1, ret, 0.3);
     // 手応えの第 2 段（docs/101 §9、clash.js）：斬りの一撃は、刃が相手を抜けたコマ（A.clash('issen')）に鳴らす。旧は入力の 0.12 秒後＝刃が抜ける 0.35 秒前に鳴っていた（§1.5 とどめの表）。
     //   曲の引き（cut）と戻り（ret）はそのまま。抜けが来なければ（戦いが途中で切れた時など）2 秒で鳴らす（遅い端末でコマが落ちても、抜けより先に鳴らない長さ）
     if (A.clashOn) { hush(now + PASS - HUSH); fin.strike = true; fin.strikeTo = now + 2; clearTimeout(fin.strikeTm); fin.strikeTm = setTimeout(() => { if (fin.strike) { fin.strike = false; fire('finisher', { verbK: 1.4 }); } }, 2000); }
     else fire('finisher', { at: cut, verbK: 1.4 });
+    if (!FINSTOP) return;   // 戻りの逆シンバルは、曲が抜けて戻る時だけの物
     const sw = buf.ret_swell ? buf.ret_swell.duration - (lead.ret_swell || 0) : 0.95, st = ret - sw;
     if (st > cut + 0.15) fire('ret_swell', { at: st }); else if (ret - cut > 0.3) fire('ret_swell', { at: cut + 0.15, rate: sw / (ret - cut - 0.15) });
   }
+  // とどめの一撃の所の短い引き（既定）：曲を −3.5dB に 0.15 秒だけ下げて戻す。無音の窓は作らない（docs/170 §12）
+  function finKick(at) { if (!ctx) return; const t = Math.max(ctx.currentTime, at || ctx.currentTime), p = duckG.gain; holdAt(p, t); p.setTargetAtTime(0.67, t, 0.01); p.setTargetAtTime(1, t + 0.15, 0.06); COUNT.finKick = (COUNT.finKick || 0) + 1; }
   // とどめの前の間（docs/121 B-1 §7 の「刃が抜ける直前に 3 コマの無音」。docs/122 §9.4）：抜けの見込み（PASS）の 0.05 秒前から、効果音の群れ（combat・move・world）を −30dB、床を 0.03 に。
   //   曲は finisherSeq の cut で既に 0。抜けのコマ（A.clash('issen')）で戻して一撃を鳴らす。抜けが見込みより早ければ予約ごと消し、遅ければ最長 0.15 秒で自分で戻る。
   //   PASS＝combat.js の issen：止め 0.08 秒＋擦れ違い 0.24 秒を 0.5 倍＝実 0.56 秒（docs/98 P）。止め（10 コマ）の前なので予兆は来ない（とどめの間、相手は打たない）

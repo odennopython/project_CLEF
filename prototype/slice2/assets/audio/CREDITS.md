@@ -141,3 +141,4 @@
 - skateboard gring on rail slide mix.wav by 21100495 — 21100495（freesound）<https://freesound.org/s/655376/>
 - Skateboard_Grinds.wav by BlackNeon1234 — BlackNeon1234（freesound）<https://freesound.org/s/348326/>
 - AkasakaHieJinjaCicadas_4mics.wav by markystar — markystar（freesound）<https://freesound.org/s/79086/>
+- VS Chamber Orchestra: Community Edition（打楽器：金床・ブレーキドラム・トライアングル・吊りシンバル）— Versilian Studios（Sam Gossner, Simon Dalzell）（VSCO 2 CE）<https://github.com/sgossner/VSCO-2-CE>

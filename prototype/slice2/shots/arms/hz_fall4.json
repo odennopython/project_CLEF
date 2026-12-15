@@ -1,0 +1,78 @@
+{
+ "name": "fall4",
+ "rows": [
+  {
+   "gt": 6.14,
+   "rel": 0.02,
+   "type": "fall",
+   "x": 2.3,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    129,
+    109989
+   ]
+  },
+  {
+   "gt": 6.33,
+   "rel": 0.2,
+   "type": "fall",
+   "x": 2.36,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    125,
+    110658
+   ]
+  },
+  {
+   "gt": 6.68,
+   "rel": 0.55,
+   "type": "fall",
+   "x": 2.41,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    125,
+    111674
+   ]
+  },
+  {
+   "gt": 7.03,
+   "rel": 0.9,
+   "type": "fall",
+   "x": 2.42,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    125,
+    110659
+   ]
+  },
+  {
+   "gt": 7.38,
+   "rel": 1.25,
+   "type": "fall",
+   "x": 2.44,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    126,
+    111717
+   ]
+  },
+  {
+   "gt": 7.73,
+   "rel": 1.6,
+   "type": "fall",
+   "x": 2.45,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    126,
+    111709
+   ]
+  }
+ ],
+ "errs": []
+}

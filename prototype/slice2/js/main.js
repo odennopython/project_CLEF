@@ -354,7 +354,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   R.hero = hero;
   const flowDip = (k, hold, back) => { FE.flowK = Math.min(k, FE.flow); FE.flowT = 0; FE.flowH = hold; FE.flowB = back; };
   R.bus.on('input', () => { if (FE.flow < 0.98 && FE.flowT < FE.flowH + FE.flowB) { FE.flowK = FE.flow; FE.flowT = 0; FE.flowH = 0; FE.flowB = 0.2; } });   // 入力で打ち切る
-  R.bus.on('finisher:resume', (d) => { if (d && d.kill) { flowDip(0.3, 0.45, 1.05); if (R.audio && R.audio.duck) R.audio.duck(1.2, 0.35); } });   // 静けさが明けると日が差す。倒した時は 1.5 秒の間（流れ 0.3 倍→戻す、曲を下げる）   // 静けさが明けると日が差す（光の状態が変わり、勝負のあとまで残る）
+  R.bus.on('finisher:resume', (d) => { if (d && d.kill) { flowDip(0.3, 0.45, 1.05); if (R.audio && R.audio.duck) R.audio.duck(1.2, R.audio.finStop ? 0.35 : 0.8); } });   /* 曲の引きは前は 0.35（−9dB）。とどめで曲を止めない既定では 0.8（−2dB）に留める（docs/170 §12） */   // 静けさが明けると日が差す。倒した時は 1.5 秒の間（流れ 0.3 倍→戻す、曲を下げる）   // 静けさが明けると日が差す（光の状態が変わり、勝負のあとまで残る）
   R.bus.on('tier', (d) => { FE.tier = d.value; });
   // 掃除（docs/78 §12）：戦いの始まり・タイトルへ戻る時に、前の光（火花・粒・軌跡・得物の光・点光源）と後処理の量を全部消す。暗転が明ける時にも（下の wipeTick）
   const clearFx = () => { fx.clear(); FE.kick = 0; FE.kickT = 9; FE.white = 0; FE.whiteF = 0; FE.shade = 0; FE.shadeT = 9; FE.tint = 0; FE.rayB = 0; FE.flareB = 0; FE.satK = 1; FE.satT = 9; post.comp.uWhite.value = 0; post.shockClear(); };

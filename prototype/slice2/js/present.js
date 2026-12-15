@@ -88,6 +88,24 @@ export function makePresent(o) {
   const glintMesh = () => { if (GL.mesh) return GL.mesh; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');   // 丸い柔らかな光（直線の光芒は使わない＝オーナーの「人工的な直線は不可」）
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,236,1)'); gr.addColorStop(0.18, 'rgba(255,228,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,176,100,0.32)'); gr.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const m = GL.mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, transparent: true })); m.visible = false; m.renderOrder = 20; m.name = 'glint6'; ride.add(m); return m; };
+
+  // 道の上の物（docs/150 §21、docs/161 §15.9）：形だけの仮（作り込みは美術へ）。模擬の S.hz の時刻から置く。side＝塞ぐ荷車の列（3 秒前から見える）、fall＝傾いて倒れる柱、barrel＝蹴られて転がる樽
+  const HZV = { m: {} };
+  const hzMesh = (k) => { if (HZV.m[k]) return HZV.m[k]; let g, c;
+    if (k === 'side') { g = new THREE.BoxGeometry(1, 1.1, 1); g.translate(0, 0.55, 0); c = 0x6b4a2e; }
+    else if (k === 'fall') { g = new THREE.BoxGeometry(0.24, 6.0, 0.24); g.translate(0, 3.0, 0); c = 0x55606b; }
+    else { g = new THREE.CylinderGeometry(0.4, 0.4, 0.8, 14); g.rotateZ(Math.PI / 2); c = 0x8a5a2b; }   /* 中心で回す（転がり） */
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c })); m.visible = false; m.frustumCulled = false; m.name = 'hz_' + k;
+    if (k === 'barrel') { const hg = new THREE.CylinderGeometry(0.42, 0.42, 0.07, 14); hg.rotateZ(Math.PI / 2); const hm = new THREE.MeshBasicMaterial({ color: 0x2a1c10 }); for (const dx of [-0.25, 0.25]) { const h = new THREE.Mesh(hg, hm); h.position.set(dx, 0, 0); m.add(h); } }   /* 箍（たが）2 本：上から見ても樽と分かるように */
+    ride.add(m); return (HZV.m[k] = m); };
+  function hzDraw(S) { const H = S && S.hz; for (const k in HZV.m) if (!H || H.type !== k) HZV.m[k].visible = false; if (!H) return;
+    const m = hzMesh(H.type), g = S.gt, v = K.cruise || 7, hw = (K.roadW || 9) / 2, P = S.p, y0 = (x) => (S.hOf ? S.hOf(x) : 0);
+    if (H.type === 'side') { const L = (H.tEnd - H.tA) * v, x0 = H.s * 1.0, x1 = H.s * hw, zc = P.z + (H.tA - g) * v + L / 2; m.scale.set(Math.abs(x1 - x0), 1, L); m.position.set((x0 + x1) / 2, y0(x1), -zc); m.rotation.set(0, 0, 0); m.visible = true; }
+    else if (H.type === 'fall') { const zr = P.z + (H.tF - g) * v, u1 = clamp((g - H.t0) / (H.tFallStart - H.t0), 0, 1), u2 = clamp((g - H.tFallStart) / (H.tF - H.tFallStart), 0, 1), ang = 0.21 * u1 + (Math.PI / 2 - 0.21) * u2 * u2;   /* 傾き（12°）→倒れ（加速） */
+      m.position.set(H.r * (hw - 1.0), y0(H.r * (hw - 1.0)), -zr); m.rotation.set(0, 0, H.r * ang); m.visible = true; }
+    else { const E = S.e || {}, u = clamp((g - H.tRoll) / (H.tB - H.tRoll), 0, 1.3), x = (H.ex != null ? H.ex : (H.ex = E.x || 0)), z = (H.ez != null ? H.ez : (H.ez = E.z || P.z + 6)); const bx = x + (P.x - x) * u, bz = z + (P.z - z) * u;
+      m.position.set(bx, y0(bx) + 0.4, -bz); m.rotation.set(-Math.max(0, g - H.tRoll) * 6, 0, 0); m.visible = !(H.done && S.hzCut); } }
+  R.bus.on('k', (ev) => { if (!ev) return; const S = Cm.sim(); if (!S) return; if (ev.type === 'hazardCut') S.hzCut = true; else if (ev.type === 'hazard') S.hzCut = false; });
   function glintTick(S, e) { if (GL.c && !GL.c.disposed) e = GL.c; let u = (S.rt - GL.t0) / 0.32; if (GL.fk) { if (S.fakeUntil > S.gt && u >= 0) u = u % 1; else GL.fk = false; }   /* 偽の崩れの構えの間は光を繰り返す（docs/161 §14.6） */ if (u < 0 || u >= 1 || !e || !e.tip || !e.grip) { if (GL.mesh) GL.mesh.visible = false; return; }
     const m = glintMesh(), p = V(), q = V(); e.root.updateMatrixWorld(true); e.tip(p); e.grip(q); const w = 0.35 + 0.7 * (u * u * (3 - 2 * u)); q.lerp(p, Math.min(1.04, w));   // 照り返しが刃の元から先へ走る（0.32 秒）
     m.position.copy(ride.worldToLocal(q)); const k = Math.sin(Math.PI * u); m.scale.setScalar(0.14 + 0.24 * k); m.material.opacity = Math.min(1, 1.3 * k); m.visible = true; }   /* 最大 0.38m（隠れ率の上限 0.12。2m では人物の 21〜31%、0.72m でも 20% を覆った） */
@@ -681,7 +699,7 @@ export function makePresent(o) {
       // 差（斬れる時間）は路面ではなく相手の体の色で（docs/01「風の領域表示を廃止」）：差の間は彩度を 12% 落とし、立ち直りの予兆（欲張る相手の差の終わり際）で色が戻る。崩れは 20%
       if (S.mode === 'staggered' || S.mode === 'open') { const gl = S.gapLeft(), rally = S.E.greed && S.mode === 'staggered' && gl < S.C.rally; e.desatT = gl > 0 && !rally ? 0.12 : 0; } }
     waiterTick(S, e, rdt); mobView(); mobTick(S, e, dtG, rdt);
-    projTick(S); glintTick(S, e); dropTick(S, e); ARM.tick(S, e, rdt);
+    projTick(S); glintTick(S, e); hzDraw(S); dropTick(S, e); ARM.tick(S, e, rdt);
     if (e) lateWatch(S, e);
     momentumFx(S, rdt);
     // 続く光：パワースライドの車輪の水しぶき、刃の上のグラインドの火花

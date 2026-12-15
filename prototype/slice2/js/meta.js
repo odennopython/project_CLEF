@@ -30,7 +30,10 @@
   const NEED = [0]; for (let L = 1; L < MAX; L++) NEED[L] = needOf(L);
   // 命・構えの倍（Lv 1→60 で 1.0→1.6）。前寄せの折れ線：Lv 1〜10 は 1 Lv で約 +3.3%、10〜30 は +1%、30〜60 は +0.33%（最初は上がりやすく、だんだん上がりにくく。docs/117 §4）
   const STAT = [[1, 1], [10, 1.3], [30, 1.5], [60, 1.6]];
-  const statOf = (lv) => { lv = clamp(lv, 1, MAX); for (let i = 1; i < STAT.length; i++) { const [a, va] = STAT[i - 1], [b, vb] = STAT[i]; if (lv <= b) return va + (vb - va) * (lv - a) / (b - a); } return STAT[STAT.length - 1][1]; };
+  // 高難易度（docs/161 §15、統括の決め 2026-12-14 (b)）：守りの伸びを縮める（Lv 60 で 1.6 → 1.2。折れ線の形はそのまま、伸びを 1/3 に）。威力の伸び（刀）は残す。?hard=0（?moves=0）で前、試し ?hk_lv=上限
+  const HLV = Q.get('hard') === '0' || Q.get('moves') === '0' || Q.get('hardlv') === '0' ? 0 : +(Q.get('hk_lv') || 1.2);   /* ?hardlv=0 でこれだけ外す（成長の手応えに触れるので、オーナーの返事待ち。統括 2026-12-14） */
+  const statOf = (lv) => { const k = statOf0(lv); return HLV ? 1 + (k - 1) * (HLV - 1) / (STAT[STAT.length - 1][1] - 1) : k; };
+  const statOf0 = (lv) => { lv = clamp(lv, 1, MAX); for (let i = 1; i < STAT.length; i++) { const [a, va] = STAT[i - 1], [b, vb] = STAT[i]; if (lv <= b) return va + (vb - va) * (lv - a) / (b - a); } return STAT[STAT.length - 1][1]; };
   // 玉鋼（鍛冶：一振り・十振りの値段は R.forge.RULE から読む。今は 100・800。docs/117 §3）。撃破・再クリア・層の量は docs/120 §0.1 の最終値（前の半分）
   const TAMA = {
     kill: { zako: 1, ban: 2, boss: 12 },                        // 撃破ごと（少し）

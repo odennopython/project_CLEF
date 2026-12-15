@@ -82,7 +82,9 @@
   const e2Prog = (v) => { const E = SP.e2; for (let k = 0; k < 5; k++) { const u = clamp((v - E2CUT[k]) / (E2CUT[k + 1] - E2CUT[k]), 0, 1), b = E.ln[k]; if (!b) continue;
       if (u >= 1) { if (!E.cut[k]) { E.cut[k] = 1; b.style.transform = 'scaleX(1)'; b.classList.add('cut'); if (E.bd[k]) E.bd[k].classList.add('cut'); } } else b.style.transform = 'scaleX(' + u.toFixed(3) + ')'; } };
   const spInit = () => { SP.el = document.getElementById('splash'); if (!SP.el) return; SP.line = SP.el.querySelector('.sp-line i'); SP.el.classList.add('go');
-    if (document.documentElement.classList.contains('en2')) SP.e2 = { ln: [...SP.el.querySelectorAll('.e2-cut b')], bd: [...SP.el.querySelectorAll('.e2-cut i')], cut: [] };
+    // 起動の一枚目は 5 本を順に回す（index.html の頭の 1 行が html に ld1〜ld5 を付ける、docs/133 §8）。どれも 5 つに裂く形なので、進み具合は同じ e2Prog。継ぎ目の読み直しは 1 本目の小さな日
+    if (document.documentElement.classList.contains('en2')) { const n = (/\bld([2-5])\b/.exec(document.documentElement.className) || [])[1], sel = n && !SP.el.classList.contains('hand') ? '.e2-v' + n : '.e2-cut';
+      SP.e2 = { ln: [...SP.el.querySelectorAll(sel + ' b')], bd: [...SP.el.querySelectorAll(sel + ' i')], cut: [] }; }
     const rb = SP.el.querySelector('.sp-retry'); if (rb) rb.addEventListener('click', () => location.reload());
     setTimeout(() => { if (SP.el && !SP.done) SP.el.classList.add('slow'); }, 3000);
     SP.raf = requestAnimationFrame(spTick); };

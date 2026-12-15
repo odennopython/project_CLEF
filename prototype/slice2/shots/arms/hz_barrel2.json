@@ -1,0 +1,102 @@
+{
+ "name": "barrel2",
+ "rows": [
+  {
+   "gt": 1.53,
+   "rel": 0.02,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    108,
+    86131
+   ]
+  },
+  {
+   "gt": 1.75,
+   "rel": 0.24,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    110,
+    90863
+   ]
+  },
+  {
+   "gt": 1.97,
+   "rel": 0.46,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    110,
+    88572
+   ]
+  },
+  {
+   "gt": 2.18,
+   "rel": 0.67,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    112,
+    88588
+   ]
+  },
+  {
+   "gt": 2.4,
+   "rel": 0.89,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    109,
+    88582
+   ]
+  },
+  {
+   "gt": 2.62,
+   "rel": 1.11,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    110,
+    89162
+   ]
+  },
+  {
+   "gt": 2.83,
+   "rel": 1.32,
+   "type": "barrel",
+   "x": 0,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    108,
+    89146
+   ]
+  },
+  {
+   "gt": 3.05,
+   "rel": 1.54,
+   "type": "barrel",
+   "x": 0.28,
+   "stumble": false,
+   "mode": "approach",
+   "info": [
+    109,
+    90007
+   ]
+  }
+ ],
+ "errs": []
+}

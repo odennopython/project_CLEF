@@ -884,6 +884,13 @@
    "license": "CC0 1.0",
    "url": "https://freesound.org/s/79086/",
    "source": "freesound"
+  },
+  {
+   "title": "VS Chamber Orchestra: Community Edition — Percussion（Anvil_Hit1・BrakeDrum1_Hammer・Triangle3-Hit・susCymb1-hit-bell・susCymb1-hitstick）",
+   "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+   "license": "CC0 1.0",
+   "url": "https://github.com/sgossner/VSCO-2-CE",
+   "source": "VSCO 2 CE"
   }
  ],
  "note": "全ファイルの一覧（service worker のキャッシュ対象）。sources は元の素材（作者・出典・ライセンス・取得日）。attribution_required が true の物はクレジット画面に載せる。",
@@ -4109,6 +4116,393 @@
      "retrieved": "2026-12-13",
      "note": "freesound の試聴用 MP3（約 128kbps、元の WAV より質が落ちる版）から作った。元の WAV に替える時は同じ加工で作り直す",
      "key": "fs:79086"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/c4_parry_a.mp3",
+   "kind": "sfx",
+   "bytes": 55424,
+   "processing": "?clang=4（docs/170 §13.4）：当たり＝parry_a の頭 80ms＋金床とブレーキドラムの頭／長い鳴り（0.3 秒で −10dB、0.8 秒の後 1.60 秒で消える）＝トライアングル・金床・シンバルのベルを 1.5kHz より上で重ね、6〜9 セントずらした写しでうなり／バチバチ 8 粒＝金属の欠けとシンバルのスティックの 6kHz より上を左右に散らす。ステレオ 160kbps",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash1"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_000"
+    },
+    {
+     "source": "freesound",
+     "title": "Anime style sword.wav by ethanchase7744",
+     "author": "ethanchase7744",
+     "url": "https://freesound.org/s/440576/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:440576"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    },
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition — Percussion（Anvil_Hit1・BrakeDrum1_Hammer・Triangle3-Hit・susCymb1-hit-bell・susCymb1-hitstick）",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop 2 by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413296/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413296"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/c4_parry_b.mp3",
+   "kind": "sfx",
+   "bytes": 55424,
+   "processing": "?clang=4（docs/170 §13.4）：当たり＝parry_b の頭 80ms＋金床とブレーキドラムの頭／長い鳴り（0.3 秒で −10dB、0.8 秒の後 1.60 秒で消える）＝トライアングル・金床・シンバルのベルを 1.5kHz より上で重ね、6〜9 セントずらした写しでうなり／バチバチ 8 粒＝金属の欠けとシンバルのスティックの 6kHz より上を左右に散らす。ステレオ 160kbps",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う4",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash4"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_003.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_003"
+    },
+    {
+     "source": "freesound",
+     "title": "Metal_Sword_Parry_Impact_Hit_4 by chungkury",
+     "author": "chungkury",
+     "url": "https://freesound.org/s/760636/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:760636"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "重いパンチ2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:punch-heavy2"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    },
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition — Percussion（Anvil_Hit1・BrakeDrum1_Hammer・Triangle3-Hit・susCymb1-hit-bell・susCymb1-hitstick）",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop 2 by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413296/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413296"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/c4_parry_c.mp3",
+   "kind": "sfx",
+   "bytes": 55424,
+   "processing": "?clang=4（docs/170 §13.4）：当たり＝parry_c の頭 80ms＋金床とブレーキドラムの頭／長い鳴り（0.3 秒で −10dB、0.8 秒の後 1.60 秒で消える）＝トライアングル・金床・シンバルのベルを 1.5kHz より上で重ね、6〜9 セントずらした写しでうなり／バチバチ 8 粒＝金属の欠けとシンバルのスティックの 6kHz より上を左右に散らす。ステレオ 160kbps",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う3",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash3"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_001.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_001"
+    },
+    {
+     "source": "freesound",
+     "title": "Sword clash 1.wav by spycrah",
+     "author": "spycrah",
+     "url": "https://freesound.org/s/471095/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:471095"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "打撃1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:blow1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん2",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine2"
+    },
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition — Percussion（Anvil_Hit1・BrakeDrum1_Hammer・Triangle3-Hit・susCymb1-hit-bell・susCymb1-hitstick）",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop 2 by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413296/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413296"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "sfx/c4_perfect.mp3",
+   "kind": "sfx",
+   "bytes": 63261,
+   "processing": "?clang=4（docs/170 §13.4）：当たり＝perfect の頭 80ms＋金床とブレーキドラムの頭／長い鳴り（0.3 秒で −10dB、0.8 秒の後 2.00 秒で消える）＝トライアングル・金床・シンバルのベルを 1.5kHz より上で重ね、6〜9 セントずらした写しでうなり／バチバチ 12 粒＝金属の欠けとシンバルのスティックの 6kHz より上を左右に散らす。ステレオ 160kbps",
+   "sources": [
+    {
+     "source": "効果音ラボ",
+     "title": "刀で打ち合う1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/battle/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:katana-clash1"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactMetal_medium_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactMetal_medium_000"
+    },
+    {
+     "source": "Kenney",
+     "title": "impact-sounds / impactBell_heavy_000.ogg",
+     "author": "Kenney (www.kenney.nl)",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "key": "k:impact-sounds/impactBell_heavy_000"
+    },
+    {
+     "source": "freesound",
+     "title": "Anime_drama_shing_sword_2.wav by Euphrosyyn",
+     "author": "Euphrosyyn",
+     "url": "https://freesound.org/s/529019/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:529019"
+    },
+    {
+     "source": "freesound",
+     "title": "Metal_Sword_Parry_Impact_Hit_4 by chungkury",
+     "author": "chungkury",
+     "url": "https://freesound.org/s/760636/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:760636"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "きらーん1",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:eye-shine1"
+    },
+    {
+     "source": "効果音ラボ",
+     "title": "ドーン",
+     "author": "効果音ラボ",
+     "url": "https://soundeffect-lab.info/sound/anime/",
+     "license": "効果音ラボ 利用規約（商用可・クレジット任意・素材の再配布禁止）",
+     "license_url": "https://soundeffect-lab.info/agreement/",
+     "attribution_required": false,
+     "retrieved": "2026-12-07",
+     "note": "規約の「再配布でないケース 例1：アプリに操作音として組み込む（音源ファイルむき出しでも可）」に当たる使い方",
+     "key": "sel:doon1"
+    },
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition — Percussion（Anvil_Hit1・BrakeDrum1_Hammer・Triangle3-Hit・susCymb1-hit-bell・susCymb1-hitstick）",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "Little Metal Piece Drop 2 by Timmeh515",
+     "author": "Timmeh515",
+     "url": "https://freesound.org/s/413296/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:413296"
     }
    ],
    "attribution_required": false

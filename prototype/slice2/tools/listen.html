@@ -29,123 +29,29 @@
 </head>
 <body>
 <main>
-  <h1>音の聞き比べ：前（今の音）と後（作り直し）</h1>
-  <p class="lead">同じ場面を、前（?mix=1、今の既定）と後（?mix=2）で録りました。「前→後」で続けて聞けます。iPhone の本体のスピーカーとイヤホンの両方で聞いて、残す・戻すを決めてください。後の音は、オーナーが「よい」と言うまで既定にしません。録りは自動で遊ばせた物なので、場面の細かい中身（いつ弾くか・倒すか）は前と後で少しずれます。</p>
-  <div id="list"></div>
-  <h1 style="margin-top:28px">主題の絞り（06・07・11 から）</h1>
-  <p class="lead">「06・07・11 が良い感じ」を受けて、3 本の良い所を合わせた 1 本と、3 本をそれぞれ 4 小節伸ばして主音で閉じた物を作りました。同じピアノ、8 小節を 2 回、各 34 秒。どれが主題に近いか、二択でも構いません。耳では確かめていません。</p>
-  <div id="narrow"></div>
-  <h1 style="margin-top:28px">主題の候補 10 本（ピアノ 1 つ、選んでください）</h1>
-  <p class="lead">主題の短い旋律（4 小節）を 10 本、ピアノ（VSCO 2 CE、CC0）1 つで鳴らしました。4 小節を 2 回、各 18 秒。1〜2 本を選んでもらえれば、それを主題にして層を組みます。「A と B ならどちらか」でも構いません。耳では確かめていません。</p>
-  <div id="cands"></div>
-  <h1 style="margin-top:28px">鳴らし方の決まりの前と後（30 秒ずつ、同じ大きさに揃えた）</h1>
-  <p class="lead">主題を選ぶのとは別に、鳴らし方の決まり（強弱の線・音の頭の遅れの補正・奥行き 3 段など）が効いているかの比べ。楽譜は下の「自前の主題の試作」と同じ。どちらが良いか二択で。</p>
-  <div id="rulesab"></div>
-  <h1 style="margin-top:28px">自前の主題の試作（道 C'）</h1>
-  <p class="lead">担当が楽譜を書き、CC0 の録音の楽器（VSCO 2 CE）で鳴らした 60 秒の 1 曲。E の陽音階（半音の無い和の 5 音）、128BPM、32 小節で、継ぎ目なくループします。5 つの層は同じ長さで重なり、風が強くなるほど下から足していく作り。耳では確かめていません。既定の音には入っていません。</p>
-  <div id="own"></div>
-  <h1 style="margin-top:28px">主題（メインテーマ）の候補</h1>
-  <p class="lead">私たちは作曲できないので、許諾の確かな既存の曲から選びました（頭から 45 秒、大きさを −18 LUFS に揃えた試聴）。ホーム・タイトル・終幕に使う想定です。調は機械で推定した目安で、耳では確かめていません。詳しくは docs/170 §7。</p>
-  <div id="themes"></div>
-  <h1 style="margin-top:28px">S6 の曲の候補（主題の候補 1 と同じ作者 Tad）</h1>
-  <p class="lead">今の S6 は S3 の曲を借りています。主題に候補 1（Tad「Samurai」）を選ぶ場合に、作者を揃える案です。頭から 45 秒、−18 LUFS に揃えた試聴。既定にはしていません。</p>
-  <div id="s6c"></div>
-  <div class="scene play">
-    <h2>遊んで比べる</h2>
-    <p class="what">一度開くと、この端末はその音のまま覚えます（ステージを移っても続きます）。戻す時はもう一方を開いてください。</p>
-    <a href="../shell.html?mix=1">前の音で遊ぶ（?mix=1）</a>
-    <a href="../shell.html?mix=2">後の音で遊ぶ（?mix=2）</a>
-  </div>
-  <p><small>設計と数：docs/170-sound-balance.md。録りの道具：tools/sd_mixrec.js。</small></p>
+  <h1>主題 A（168BPM）重ねる前と後</h1>
+  <p class="lead">後を採るか、戻すかを選んでください。2 本は同じ大きさに揃えてあります。返事の例：「後で」「前のまま」「後で、太鼓は少なく」</p>
+  <div id="layer"></div>
+  <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
-// 場面の一覧：mp3 は docs/shots/sound/（このページから ../../../docs/shots/sound/）
 const BASE = '../../../docs/shots/sound/';
-const SCENES = [
-  { id: 's1', name: 'S1 凪の坂（始めから 60 秒）', what: '始まりの入り・走り・最初の戦い。曲と床の釣り合い、車輪と耳元の風の大きさ（指摘 2・3・4）' },
-  { id: 'kill', name: 'とどめ（前後 8 秒）', what: 'とどめの「きらりーん」を外したか、倒した時に車輪と風が消えないか（指摘 1・3）' },
-  { id: 's5', name: 'S5 嵐（60 秒）', what: '一番床が大きかったステージ。曲が床の上に出るか（指摘 4・8）' },
-  { id: 's6', name: 'S6（60 秒）', what: '曲は S3 の借りのまま（新しい曲は主題の候補と一緒に決める）。床の釣り合い' },
-  { id: 'home', name: 'ホーム（40 秒）', what: '前：S1 の蝉 30 秒 1 本の繰り返し。後：神社の蝉 136 秒＋ヒグラシ＋風、揺れと時々の風鈴（指摘 5）' },
-];
-const THEMES = [
-  { id: 'samurai', name: '候補 1：Tad「Samurai」', what: 'CC-BY 4.0（表示が要る）。75 秒のループ。推定 E（S1・S5 の曲と同じ主音）。同じ作曲者に和の曲が他にもあり、後でステージ曲を一人に揃える道がある', url: 'https://opengameart.org/content/samurai' },
-  { id: 'kawarayu', name: '候補 2：yubatake「Kawarayu」', what: 'CC-BY 4.0（表示が要る）。三味線が主旋律の演歌風、80BPM、約 4 分 53 秒。推定 E minor', url: 'https://opengameart.org/content/kawarayu' },
-  { id: 'shinrin-yoku', name: '候補 3：varon-kein「Shinrin-Yoku」', what: 'CC-BY 4.0（表示が要る）。約 1 分 47 秒。推定 A minor（E の曲から 4 度、つなぎやすい見込み）', url: 'https://opengameart.org/content/shinrin-yoku' },
-];
-const S6C = [
-  { id: 's6cand_wind-run', name: 'S6 候補 A：Tad「Wind Run」', what: 'CC-BY 4.0（表示が要る）。約 3 分 15 秒。推定 A minor（主題の候補 1 の E から 4 度）。題の「風」が作品に合う', url: 'https://opengameart.org/content/wind-run' },
-  { id: 's6cand_the-dawn-unfolds-hajimarishi-tad', name: 'S6 候補 B：Tad「The Dawn Unfolds（始まりし曲）」', what: 'OGA-BY 4.0（表示が要る）。約 1 分 56 秒。推定 B♭ major。作者の説明は「始まりし曲を作ってみた」', url: 'https://opengameart.org/content/the-dawn-unfolds-hajimarishi-tad' },
-];
 const au = new Audio(); au.preload = 'auto'; let cur = null, queue = [];
 const $ = (s, e = document) => e.querySelector(s);
-function stop() { au.pause(); queue = []; document.querySelectorAll('button.on').forEach((b) => b.classList.remove('on')); }
-function play(id, which, btn) { const src = BASE + id + '_' + which + '.mp3'; au.src = src; au.currentTime = 0; const p = au.play(); if (p && p.catch) p.catch(() => {}); cur = { id, which, btn };
-  document.querySelectorAll('button.on').forEach((b) => b.classList.remove('on')); if (btn) btn.classList.add('on'); const n = $('#now_' + id); if (n) n.textContent = which === 'mix1' ? '前（今の音）を再生中' : '後（作り直し）を再生中'; }
-au.addEventListener('ended', () => { if (queue.length) { const q = queue.shift(); play(q.id, q.which, q.btn); } else stop(); });
-au.addEventListener('timeupdate', () => { if (!cur) return; const b = $('#bar_' + cur.id); if (b && au.duration) b.style.width = (100 * au.currentTime / au.duration) + '%'; });
-const L = $('#list');
-for (const s of SCENES) {
-  const d = document.createElement('div'); d.className = 'scene';
-  d.innerHTML = `<h2>${s.name}</h2><p class="what">${s.what}</p><div class="row"><button class="a">前</button><button class="b">後</button><button>前→後</button></div><div class="bar"><i id="bar_${s.id}"></i></div><div class="now" id="now_${s.id}"></div>`;
-  const [a, b, ab] = d.querySelectorAll('button');
-  a.onclick = () => { if (cur && cur.btn === a && !au.paused) return stop(); queue = []; play(s.id, 'mix1', a); };
-  b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; play(s.id, 'mix2', b); };
-  ab.onclick = () => { if (cur && cur.btn === ab && !au.paused) return stop(); queue = [{ id: s.id, which: 'mix2', btn: ab }]; play(s.id, 'mix1', ab); };
-  L.appendChild(d);
-}
-const T = $('#themes');
+function stop() { au.pause(); document.querySelectorAll('button.on').forEach((b) => b.classList.remove('on')); }
+au.addEventListener('ended', stop);
 function themeCard(t, host, file) {
   const d = document.createElement('div'); d.className = 'scene';
-  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div>`;
+  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">${t.lt || '出典'}</a></p><div class="row"><button>聞く</button></div>`;
   const b = d.querySelector('button');
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-for (const t of S6C) themeCard(t, $('#s6c'), t.id);
-const CANDS = [
-  ['theme_cand/cand_01', '候補 01：風の動機（陽、上って下りる）', '幅 17 半音・拍の型 6 種・調の推定 E major'],
-  ['theme_cand/cand_02', '候補 02：跳ね上がる呼び声（陽、6 度の跳躍）', '幅 19 半音・拍の型 7 種・調の推定 A major'],
-  ['theme_cand/cand_03', '候補 03：祭りの刻み（陽、16 分の装飾と掛留）', '幅 12 半音・拍の型 6 種・調の推定 A major'],
-  ['theme_cand/cand_04', '候補 04：遠い山の手（都節、静かで陰）', '幅 12 半音・拍の型 5 種・調の推定 a minor'],
-  ['theme_cand/cand_05', '候補 05：月の屋根（都節から陽へ明ける）', '幅 14 半音・拍の型 5 種・調の推定 A major'],
-  ['theme_cand/cand_06', '候補 06：風を切る（陽、シンコペーション）', '幅 14 半音・拍の型 4 種・調の推定 A major'],
-  ['theme_cand/cand_07', '候補 07：辻の問いと答え（陽に G を混ぜる、2 小節ずつ）', '幅 17 半音・拍の型 4 種・調の推定 e minor'],
-  ['theme_cand/cand_08', '候補 08：長い息（陽、ゆったりした 2 分と 8 分の対比）', '幅 14 半音・拍の型 5 種・調の推定 b minor'],
-  ['theme_cand/cand_09', '候補 09：下降の嘆き（都節、半音の下り E→F→E）', '幅 13 半音・拍の型 4 種・調の推定 a minor'],
-  ['theme_cand/cand_10', '候補 10：駆ける三連の気配（陽、付点の連続）', '幅 12 半音・拍の型 6 種・調の推定 f# minor'],
-  ['theme_cand/cand_11', '候補 11：前の試作の動機（シ ド# シ ラ ファ#、陽）', '幅 12 半音・拍の型 4 種・調の推定 A major'],
+const LAYER = [
+  ['theme_narrow/narrow_A_168', '前：ピアノだけ（25 秒）', '決まった主題 A を 168BPM で、8 小節を 2 回'],
+  ['theme_narrow/narrow_A_168_layered', '後：楽器を重ねた物（25 秒）', '1 回目はピアノに、チェロ・ヴィオラの床と大太鼓の頭だけ。2 回目は全部入る：打ち物の刻み、ピチカートの 8 分、ヴァイオリンが旋律の長い音に重なり、笛が伸ばしの所で応える。終わりは主音にティンパニ'],
 ];
-for (const [f, n, w] of CANDS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/theme_cand/' + f.split('/')[1] + '.mid' }, $('#cands'), f);
-const NARROW = [
-  ['theme_narrow/narrow_A', '案 A：3 本を合わせた主題', '11 の「シ ド# シ ラ ファ#」を 06 の付点の弾みで始め、3 小節目は同じ型で高く、後半は 07 の G と D の答えで影を差して、また動機に戻って主音で閉じる'],
-  ['theme_narrow/narrow_06x', '案 B：06「風を切る」を伸ばした物', '前半はそのまま。後半は同じ付点の型を高い所で繰り返し、主音で閉じる'],
-  ['theme_narrow/narrow_07x', '案 C：07「辻の問いと答え」を伸ばした物', '前半はそのまま。後半は答えを 1 オクターブ上で言い、G の影を残して主音で閉じる'],
-  ['theme_narrow/narrow_11x', '案 D：11「前の試作の動機」を伸ばした物', '前半はそのまま。後半は同じ型を 4 度上で言い直し、主音で閉じる'],
-];
-for (const [f, n, w] of NARROW) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid' }, $('#narrow'), f);
-const RULESAB = [
-  ['theme_c/rules_before', '前：決まり 6〜10 を当てる前（5 層の試作の頭 30 秒）', '強弱が平ら、音の頭の遅れはそのまま、奥行きは同じ'],
-  ['theme_c/rules_after', '後：決まり 6〜10 を当てた版（同じ楽譜の頭 30 秒）', '長い音に強弱の線（膨らんで終わりを弱める）、句の膨らみ、音の頭の遅れの補正（弦 0.13〜0.15 秒）、ゆっくり揺れるずらし、奥行き 3 段（前：弦・ハープ、中：木管・持続、奥：打ち物）'],
-];
-for (const [f, n, w] of RULESAB) themeCard({ name: n, what: w, url: '../../../docs/170-sound-balance.md' }, $('#rulesab'), f);
-const OWN = [
-  ['theme_c/theme_ladder', '風が強まる見本（12 秒ごとに 1 層ずつ足す）', '床 → 打ち物 → 笛 → 弦 → 主旋律の順に入る。遊びの中で風の強さに合わせて層を足す時の聞こえ方'],
-  ['theme_c/theme_mix', '5 層を全部重ねた 1 本', '一番厚い時（風が一番強い時）'],
-  ['theme_c/theme_L1', '層 1：床', 'チェロとヴィオラの持続（根音と 5 度）。E・A・F#m・B の 4 つの和音だけ'],
-  ['theme_c/theme_L2', '層 2：打ち物', '大太鼓の「ドン」と、ログドラムの「カラ」の刻み。4 小節ごとにティンパニの「ドコ」'],
-  ['theme_c/theme_L3', '層 3：笛', 'フルート（篠笛の代わり）。主旋律の休みに応える長い音と、句の終わりの短い駆け上がり'],
-  ['theme_c/theme_L4', '層 4：弦', 'ヴァイオリンのピチカートの 8 分の刻み（速さ）と、チェロのピチカートの拍の頭'],
-  ['theme_c/theme_L5', '層 5：主旋律', 'ハープ（はじく頭）とヴァイオリン（伸び）。1 小節目の動機「シ ド# シ ラ ファ#」を高さを変えて繰り返す。3 回目の句は 1 オクターブ上'],
-];
-for (const [f, n, w] of OWN) themeCard({ name: n, what: w, url: '../assets/audio/theme_c_sources.json' }, $('#own'), f);
-for (const t of THEMES) {
-  const d = document.createElement('div'); d.className = 'scene';
-  d.innerHTML = `<h2>${t.name}</h2><p class="what">${t.what}　<a href="${t.url}">出典</a></p><div class="row"><button>聞く</button></div><div class="bar"><i id="bar_t_${t.id}"></i></div><div class="now" id="now_t_${t.id}"></div>`;
-  const b = d.querySelector('button');
-  b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + 'theme_' + t.id + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: 't_' + t.id, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
-  T.appendChild(d);
-}
+for (const [f, n, w] of LAYER) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#layer'), f);
 </script>
 </body>
 </html>
