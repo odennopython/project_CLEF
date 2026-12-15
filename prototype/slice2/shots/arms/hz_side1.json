@@ -1,0 +1,54 @@
+{
+ "name": "side1",
+ "rows": [
+  {
+   "gt": 4.14,
+   "rel": 0.03,
+   "type": "side",
+   "x": 0.67,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    117,
+    103443
+   ]
+  },
+  {
+   "gt": 4.47,
+   "rel": 0.35,
+   "type": "side",
+   "x": 0.79,
+   "stumble": false,
+   "mode": "stalk",
+   "info": [
+    119,
+    103830
+   ]
+  },
+  {
+   "gt": 4.99,
+   "rel": 0.87,
+   "type": "side",
+   "x": 0.78,
+   "stumble": false,
+   "mode": "attack",
+   "info": [
+    119,
+    99991
+   ]
+  },
+  {
+   "gt": 5.5,
+   "rel": 1.39,
+   "type": "side",
+   "x": 0.78,
+   "stumble": false,
+   "mode": "attack",
+   "info": [
+    119,
+    101015
+   ]
+  }
+ ],
+ "errs": []
+}
