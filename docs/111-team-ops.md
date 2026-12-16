@@ -355,3 +355,5 @@ ops の考え：
 | 2026-12-17 03:16 | 定時点検：main 68d49e1。ESM 構文 OK、swlist 4fb36a755494 変わらず、smoke 両殻 errs []。EB 作業中（eb-ledgefit2 14d8dc8a、regress 待ち）、PF・SD・QA は待機 | オーナー待ち：ボス戦 2 案の試聴、実機の ?perfhud |
 | 2026-12-17 | 束 40：EB eb-ledgefit2 14d8dc8a（S7 の棟を主人公に合わせる・帯を出たら外す・帯から道へ一跳び 0.22 秒、docs/161 §17.6）を取り込み。越屋根 22 件→0、帯 19 件／2.55 秒→6 件／0.52 秒 | regress 両殻 25/25、smoke S7 両殻 errs []、ESM OK、copy-web 0。画 2 枚を見て合格。残り：帯の上の大きな崩れ 0.37〜0.52 秒、組の頭の待ち手（present.js）、qa_float に毎コマ updateMatrixWorld（QA へ） |
 | 2026-12-17 | 束 41：EB eb-s6wait fa3fdc7b（記録と画のみ、docs/161 §17.7）。S6 の待ち手の埋まりも測りの誤り（見えない相手の matrixWorldAutoUpdate が切れたまま測った）。ゲームは直さない | docs/161 の衝突は §17.6 と §17.7 を両方残す。画を見て合格（待ち手は道の上）。qa_float の 2 行は QA へ |
+| 2026-12-17 | 束 42：QA qa-sweep 19227873（qa_float に毎コマ updateMatrixWorld と人物ごとの matrixWorldAutoUpdate、docs/154 §34）。S6 の待ち手の埋まり 0、残る浮きは 0.3〜0.7 秒の跳びの弧・倒れ | regress 両殻 25/25 |
+| 2026-12-17 | 束 43：SD sd-music 08524165（ボス戦 案 1 のスタイリッシュ版 A 切れ・B 粋・C 疾さ・C 前置き 4 小節、元の案 1 を比べ用。案 2 は listen_old。勝ち・負けの下ごしらえの道具も入る）。定時点検を兼ねる | js・assets 変わらず。listen の 5 本の mp3・mid あり。ESM OK、swlist 6846534f8dc8 変わらず、smoke 両殻 errs []。オーナーの試聴待ち |
