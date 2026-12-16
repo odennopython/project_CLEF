@@ -29,9 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>メインテーマ「旅立ちの風」の直した版</h1>
-  <p class="lead">決めていただいたメインテーマ（今の既定）を、本家の曲の作りの研究から出た決まりで直しました。旋律・和音・形は同じです。直したのは鳴らし方だけです：ヴァイオリンの旋律が 16 分ほど遅れて弱く鳴っていたのを拍どおりに、音ごとの大きさを揃え、刻みのピアノの和音を外して中の音域をすっきりさせ、短調に落とす所は静かに・頂点は強く、ループの終わりの毎回同じスネアの詰めを外し、低音を厚く。2 本とも同じ大きさに揃えてあります。どちらが良いか、または気になる所を教えてください。返事の例：「直した版で OK」「前の方が良い」</p>
-  <div id="theme9"></div>
+  <h1>ボス戦の曲 2 案</h1>
+  <p class="lead">メインテーマ「旅立ちの風」の動機（始めの「ド・ソ・ド・ミ・ソ」の上りと、「ファ・ミ・レ・ド」の下り）を芯に、短調の戦いの曲にしました。本家の曲の作りの研究から出た決まりで作っています：テンポ 184、短い前置き（約 12 秒、初回だけ）の後に 52 秒のループ。主の和音に居座って半音上の和音で緊張を作り、途中で一度静かに落として、ループの 7 割の所に一番高い音と一番大きい所を置きました。ループの終わりに毎回同じ太鼓の詰めは置かず、ホルンの呼びで頭へ戻ります。2 本とも同じ大きさに揃えてあります。どちらが良いか、または気になる所を教えてください。返事の例：「案 1 で」「案 2 の方が良いが、もっと速く」</p>
+  <div id="boss"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -47,11 +47,11 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const THEME9 = [
-  ['theme9/theme9', '直した版（84 秒）', '前置き → ループ 1 周 → 継ぎ目が分かるよう頭の 8 小節'],
-  ['theme8/theme8_altB', '今の既定（84 秒、比べ用）', '同じ旋律・形。今、題とホームで鳴っている物'],
+const BOSS = [
+  ['boss/boss1r_184', '案 1（B minor、まっすぐの 8 分、76 秒）', '前置き → ループ 1 周 → 継ぎ目が分かるよう頭の 8 小節。旋律はトランペット → ヴァイオリン → クラリネット（静かな所）→ 全員'],
+  ['boss/boss2r_184', '案 2（D minor、旋律の頭を 3-3-2 で食う、76 秒）', '同じ形。動機の頭を 16 分の 3-3-2 で詰め、太鼓と低音も 3-3-2'],
 ];
-for (const [f, n, w] of THEME9) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme9'), f);
+for (const [f, n, w] of BOSS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#boss'), f);
 </script>
 </body>
 </html>

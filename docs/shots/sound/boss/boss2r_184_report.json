@@ -1,0 +1,294 @@
+{
+ "meas": {
+  "tpt": {
+   "notes": 81,
+   "delay_before": {
+    "med": 0.001,
+    "p90": 0.003,
+    "max": 0.006
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.0,
+    "max": 0.001
+   },
+   "level_spread_before": {
+    "sd": 1.9,
+    "p10_90": 5.1,
+    "range": 6.8
+   },
+   "level_spread_after": {
+    "sd": 0.6,
+    "p10_90": 1.6,
+    "range": 2.8
+   }
+  },
+  "horn": {
+   "notes": 140,
+   "delay_before": {
+    "med": 0.013,
+    "p90": 0.021,
+    "max": 0.096
+   },
+   "delay_after": {
+    "med": 0.001,
+    "p90": 0.001,
+    "max": 0.001
+   },
+   "level_spread_before": {
+    "sd": 3.4,
+    "p10_90": 7.7,
+    "range": 16.4
+   },
+   "level_spread_after": {
+    "sd": 0.5,
+    "p10_90": 1.2,
+    "range": 2.0
+   }
+  },
+  "cbleg": {
+   "notes": 424,
+   "delay_before": {
+    "med": 0.006,
+    "p90": 0.112,
+    "max": 0.112
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.008,
+    "max": 0.033
+   },
+   "level_spread_before": {
+    "sd": 4.1,
+    "p10_90": 9.9,
+    "range": 14.2
+   },
+   "level_spread_after": {
+    "sd": 1.1,
+    "p10_90": 2.5,
+    "range": 2.8
+   }
+  },
+  "celleg": {
+   "notes": 424,
+   "delay_before": {
+    "med": 0.102,
+    "p90": 0.366,
+    "max": 0.399
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.004,
+    "max": 0.111
+   },
+   "level_spread_before": {
+    "sd": 12.0,
+    "p10_90": 27.9,
+    "range": 28.0
+   },
+   "level_spread_after": {
+    "sd": 2.1,
+    "p10_90": 6.6,
+    "range": 6.9
+   }
+  },
+  "viola": {
+   "notes": 123,
+   "delay_before": {
+    "med": 0.012,
+    "p90": 0.021,
+    "max": 0.022
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.002
+   },
+   "level_spread_before": {
+    "sd": 2.2,
+    "p10_90": 4.6,
+    "range": 8.1
+   },
+   "level_spread_after": {
+    "sd": 0.5,
+    "p10_90": 1.1,
+    "range": 3.6
+   }
+  },
+  "violin": {
+   "notes": 93,
+   "delay_before": {
+    "med": 0.107,
+    "p90": 0.295,
+    "max": 0.37
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.002,
+    "max": 0.002
+   },
+   "level_spread_before": {
+    "sd": 3.1,
+    "p10_90": 8.7,
+    "range": 12.0
+   },
+   "level_spread_after": {
+    "sd": 1.0,
+    "p10_90": 2.5,
+    "range": 3.8
+   }
+  }
+ },
+ "secdb": [
+  [
+   "In",
+   4,
+   -1.5
+  ],
+  [
+   "A1",
+   8,
+   0.0
+  ],
+  [
+   "A2",
+   8,
+   0.0
+  ],
+  [
+   "B",
+   8,
+   -5.0
+  ],
+  [
+   "C",
+   8,
+   2.5
+  ],
+  [
+   "R",
+   4,
+   -1.5
+  ]
+ ],
+ "full": [
+  -16.4,
+  -1.8
+ ],
+ "full_sec": 75.8,
+ "intro_sec": 11.74,
+ "loop_sec": 52.17,
+ "loop_bars": 40,
+ "notes": {
+  "tpt": 81,
+  "horn": 140,
+  "tbn": 10,
+  "crash": 6,
+  "timpR": 8,
+  "timproll": 2,
+  "timpL": 2,
+  "vtrem": 98,
+  "cbleg": 424,
+  "celleg": 424,
+  "hat": 384,
+  "kick": 144,
+  "snare": 128,
+  "viola": 123,
+  "tptst": 12,
+  "hornst": 12,
+  "violin": 93,
+  "clar": 29
+ },
+ "rules": {
+  "7_lead_notes_per_bar": {
+   "cv": 0.48,
+   "bars": [
+    0,
+    0,
+    0,
+    0,
+    5,
+    1,
+    5,
+    2,
+    5,
+    6,
+    3,
+    4,
+    5,
+    4,
+    5,
+    1,
+    5,
+    7,
+    4,
+    1,
+    3,
+    1,
+    4,
+    2,
+    5,
+    1,
+    5,
+    8,
+    5,
+    3,
+    5,
+    3,
+    5,
+    6,
+    4,
+    1,
+    4,
+    3,
+    3,
+    1
+   ]
+  },
+  "8_peak": {
+   "midi": 86,
+   "bars": [
+    28,
+    29,
+    30
+   ],
+   "span": 3,
+   "first_pos": 0.7
+  },
+  "15_repeat_2bar": 0.0,
+  "11_harmony": {
+   "i": 0.375,
+   "bII": 0.125,
+   "V_major": 0.05
+  },
+  "10_lead_chord_tone": 0.78,
+  "10_lead_diatonic": 0.96,
+  "5_mid_voices": {
+   "max": 4,
+   "over5": 0.0
+  },
+  "6_bass": {
+   "per_bar_med": 8.0,
+   "cv": 0.08,
+   "leap5": 0.95
+  },
+  "9_section_db_vs_A": {
+   "In": -3.1,
+   "A1": 0.3,
+   "A2": -0.4,
+   "B": -3.7,
+   "C": 3.1,
+   "R": -2.6
+  },
+  "18_band": {
+   "below120": 0.298,
+   "mid500_2k": 0.268
+  },
+  "12_bpm": 184,
+  "13_intro_bars": 9,
+  "14_loop": {
+   "bars": 40,
+   "sec": 52.2
+  }
+ }
+}
