@@ -68,7 +68,7 @@ export function makePerfHud(L, R, renderer) {
     },
   };
   const save = () => { try { A.meta = meta(); localStorage.setItem(KEY, JSON.stringify(A)); } catch (e) { /* 書けなくても続く */ } };
-  const meta = () => ({ ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110), dpr: window.devicePixelRatio, size: L.size ? L.size.join('×') : '', q: L.Q ? L.Q.name : '', auto: !!(L.auto && L.auto.on), stage: (R.stages && R.stages.n) || (R.state && R.state.stage) || 0, perf: ['perf=0', 'perf2=0'].filter((k) => new RegExp('[?&]' + k + '\\b').test(location.search)).join(' '), calls: L.info ? L.info.calls : 0, tris: L.info ? L.info.tris : 0, psc: (() => { try { return renderer.extensions.has('KHR_parallel_shader_compile') ? 1 : 0; } catch (e) { return -1; } })(), progs: progs(), kept: L.progKeep ? L.progKeep.n : -1 });
+  const meta = () => ({ boot: (() => { const li = L.loadInfo || {}; return { t0: li.t0, w: li.worldMs, v: li.vrmMs, c: li.charsMs, r: li.readyAt, f: li.frame1At }; })(), ua: navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 110), dpr: window.devicePixelRatio, size: L.size ? L.size.join('×') : '', q: L.Q ? L.Q.name : '', auto: !!(L.auto && L.auto.on), stage: (R.stages && R.stages.n) || (R.state && R.state.stage) || 0, perf: ['perf=0', 'perf2=0'].filter((k) => new RegExp('[?&]' + k + '\\b').test(location.search)).join(' '), calls: L.info ? L.info.calls : 0, tris: L.info ? L.info.tris : 0, psc: (() => { try { return renderer.extensions.has('KHR_parallel_shader_compile') ? 1 : 0; } catch (e) { return -1; } })(), progs: progs(), kept: L.progKeep ? L.progKeep.n : -1 });
 
   // ── 右上の小さな波形（直近 48 コマ）。触るとまとめ ──
   const mini = document.createElement('canvas'); const MW = 52, MH = 22, dp = Math.min(3, window.devicePixelRatio || 1);
@@ -124,14 +124,14 @@ function draw(c, W, H, D, isPrev) {
   const legend = (items, x, yy) => { for (const [col, lab] of items) { rr(x, yy - 8, 8, 8, 2, col); txt(lab, x + 11, yy, { size: 9, col: COL.sub }); x += 11 + c.measureText(lab).width + 9; } return x; };
   const play = D.hist[0].map((v, i) => v + D.hist[1][i]), nPlay = play.reduce((a, b) => a + b, 0);
   const med = pctOf(play, 0.5), p95 = pctOf(play, 0.95), p99 = pctOf(play, 0.99), n33 = play.reduce((s, v, i) => s + (i > LONG ? v : 0), 0);
-  const secT = D.secs.length, M = D.meta || {};
+  const secT = D.secs.length, M = D.meta || {}; let bootH = 0;   // bootH：起動の内訳の 2 行（§8.33）の高さ
   // 見出し
   txt('コマの時間（遊びの間）' + (isPrev ? '・前の記録' : ''), P, y + 14, { size: 15, w: 600 });
   txt(`S${M.stage || '?'} ・ ${secT} 秒 ・ ${nPlay} コマ ・ 画質 ${M.q || '?'}${M.auto ? '（自動）' : ''} ・ ${M.size || ''} ・ 画素比 ${M.dpr || ''}${M.perf ? ' ・ ' + M.perf : ''}`, P, y + 31, { size: 10, col: COL.sub });
   txt((M.ua || '').slice(0, 64), P, y + 44, { size: 9, col: COL.sub }); txt(`shader の並列の組み立て ${M.psc === 1 ? 'あり' : M.psc === 0 ? 'なし' : '?'} ・ program ${M.progs ?? '?'}（取り置き ${M.kept ?? '?'}） ・ 描画 ${M.calls ?? ''} ・ 三角形 ${M.tris ? Math.round(M.tris / 1000) + 'k' : ''}`, P, y + 56, { size: 9, col: COL.sub });
   txt(new Date(D.t0).toLocaleString('ja-JP'), W - P, y + 14, { size: 9, col: COL.sub, al: 'right' });
-  { let e = null; try { e = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]').find((x) => x.k === 'play' && x.play != null); } catch (er) { e = null; } if (e) txt(`ステージへ（TR、docs/156 §19）：選んで→札 ${e.s}秒 ・ 札→動ける ${e.cp ?? '?'}秒 ・ 選んで→動ける ${e.play}秒 ・ その間の最長のコマ ${e.maxF}ms`, P, y + 56, { size: 9, col: COL.sub }); }   // 時刻は home.js が kz.trlog に書く
-  y += 64;
+  { let e = null; try { e = JSON.parse(sessionStorage.getItem('kz.trlog') || '[]').find((x) => x.k === 'play' && x.play != null); } catch (er) { e = null; } { const bt = D.meta && D.meta.boot, s2 = (x) => (x == null || isNaN(x) ? '?' : (x / 1000).toFixed(2)); if (bt && bt.t0 != null) { bootH = 26; txt(`起動（頁の頭から秒、docs/127 §8.33）：js ${s2(bt.t0)} ・ 世界 ${s2(bt.t0 + bt.w)} ・ 人物の読み ${s2(bt.t0 + bt.v)}`, P, y + 70, { size: 9, col: COL.sub }); txt(`　人物 ${s2(bt.t0 + bt.c)} ・ ready ${s2(bt.r)} ・ 初めての描き ${bt.f != null && bt.r != null ? ((bt.f - bt.r) / 1000).toFixed(2) : '?'} 秒`, P, y + 82, { size: 9, col: COL.sub }); } } if (e) txt(`ステージへ（TR、docs/156 §19）：選んで→札 ${e.s}秒 ・ 札→動ける ${e.cp ?? '?'}秒 ・ 選んで→動ける ${e.play}秒 ・ その間の最長のコマ ${e.maxF}ms`, P, y + 56, { size: 9, col: COL.sub }); }   // 時刻は home.js が kz.trlog に書く
+  y += 64 + bootH;
   // 数の札 4 枚：値＋60Hz の 1 コマ（16.7）・2 コマ（33.3）・3 コマ（50）に対する目盛り
   { const tiles = [['中央値', med], ['P95', p95], ['P99', p99]], tw = (IW - 9) / 4;
     tiles.forEach(([k, v], i) => { const x = P + i * (tw + 3); rr(x, y, tw, 54, 6, COL.panel); txt(k, x + 8, y + 15, { size: 10, col: COL.sub }); txt(v >= BIN ? BIN + '+' : String(v), x + 8, y + 37, { size: 20, w: 600 }); txt('ms', x + 8 + c.measureText(v >= BIN ? BIN + '+' : String(v)).width + 3, y + 37, { size: 10, col: COL.sub });
