@@ -369,7 +369,22 @@ const CHECKS = {
     const ok = !!(gl && gl.n > 30 && cue && cue.n > 30 && cue.p99 < gl.p99); if (!ok) pass = false; v['S' + st] = { glint: gl, cue, ok };
     }
     return { pass, v, need: '合図の輝度の 99% 点 < 予兆の閃きの 99% 点（S1・S4。画：shots/qa/k1_s<n>_*.png）' }; },
+  // FL1 オーナー（2026-12-16「ステージ3 敵が宙に浮いている」、docs/154 §32）：敵の足（板の底）とその場の地面の差を毎コマ（tools/qa_float.js）。
+  //   S2（遊ぶ人の「ステージ3」）と S3 を種 7 で通し、模擬の高さ（En.hy）で 0.3 秒以上 0.15m を超えて浮いた件が 0 なら PASS。動きの跳び（跳び斬り・板の技・倒れの転がり）は数だけ出す
+  FL1_float: async () => { const { spawnSync } = require('child_process'), v = {}; let pass = true;
+    for (const st of (process.env.QA_FL_STAGES || '2,3').split(',')) { const dir = path.join(path.dirname(OUT), 'float_' + (SHELL ? 'shell' : 'plain')); fs.mkdirSync(dir, { recursive: true });
+      const r = spawnSync(process.execPath, [path.join(__dirname, 'qa_float.js')], { env: Object.assign({}, process.env, { QA_OUT: dir, STAGE: st, SEED: '7', STRIPS: '0', MIN: '14' }), timeout: 1200 * 1000, encoding: 'utf8', maxBuffer: 64 << 20 });
+      let o = null; try { o = JSON.parse(fs.readFileSync(path.join(dir, `s${st}_seed7_${SHELL ? 'shell' : 'plain'}.json`), 'utf8')); } catch (e) { o = null; }
+      if (!o || o.ph !== 'clear') { pass = false; v['S' + st] = { error: o ? 'clear に届かない ' + o.ph : '結果なし', code: r.status }; continue; }
+      const fl = o.ev.filter((e) => e.kind === 'float'), sk = o.ev.filter((e) => e.kind === 'sink');
+      v['S' + st] = { n: o.n, hyFloat: o.hyFloat, animFloat: fl.length - o.hyFloat, sink: sk.length, dmax: o.dmax, worst: fl.filter((e) => (e.cause || {}).hy >= 18).slice(0, 3).map((e) => `set${e.set} ${e.mode} ${e.dmax}m ${e.dur}s`) };
+      if (o.hyFloat > 0) pass = false; }
+    return { pass, v, need: 'S2・S3（種 7）を通し、模擬の高さで 0.15m を超えて 0.3 秒以上浮いた件 0（tools/qa_float.js）' }; },
   // P3 の見つけた落ち（docs/154 §28）：鍛冶の通し（21 手、約 3 分）。全部
+  // A1 オーナー（2026-12-16）：一時停止して再開すると音が消える。原因は、裏から戻った知らせを取りこぼすと audio.js の hidden が真のまま残り、曲・効果音・床が二度と鳴らなかった事（docs/170 §26）。
+  //   測り：戦いの最中に止め、①一時停止の画面から「つづける」②裏へ回して戻った知らせが来ない ③document.hidden が真のまま残り、人が触れて「つづける」の 3 つで、再開 3 秒後に
+  //   効果音・床の道が鳴っている・主音量・文脈・曲の道の音量が止める前に戻っている、10 秒後に曲のこもりが解けている、を見る（tools/sd_pause.js。BGM_OGG がある時は曲の大きさも）
+  A1_pause_sound: async () => { const r = runSub('sd_pause.js', ['duel', '5', 'menu,missed,stuck'], 900); r.need = '3 つの止め方の全部で、再開の後に音が戻る'; return r; },
   M1_forge: async () => { const r = runSub('qa_forge.js', [], 900); r.need = 'qa_forge の手が全部 ok'; return r; },
   // 成長と通貨の通し：毎回は B（負けの結果）・D（命と復活の札の順）。meta.js・home.js・iap.js に触る統合の時だけ全部（A〜）
   M2_meta: async () => { const m = metaFull(), r = runSub('qa_meta.js', m.full ? [] : ['BD'], 1200); r.v.full = m.full; r.v.why = m.why; if (m.base) r.v.base = m.base; r.need = 'qa_meta の手が全部 ok（' + (m.full ? '全部' : 'B・D') + '）'; return r; },
