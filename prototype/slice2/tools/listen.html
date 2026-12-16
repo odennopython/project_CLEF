@@ -29,9 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>新しいメインテーマ（3 案）</h1>
-  <p class="lead">題の画面と戦いの両方に使う骨格です。静かな溜め → 主題 → 高く厚く、の順で、どれも 35〜42 秒。好きな案を 1 つ選んでください（2 つの良い所を合わせる、でも構いません）。3 本は同じ大きさです。返事の例：「2 で」「1 の旋律を 2 の速さで」</p>
-  <div id="theme2"></div>
+  <h1>新しいメインテーマ（3 案・編成替え）</h1>
+  <p class="lead">ギターのように聞こえる音（はじく音・短く撥ねる刻み）を全部外し、オルガン・弦・金管・ティンパニに替えました。旋律と長さは前と同じです。好きな案を 1 つ選んでください。3 本は同じ大きさです。返事の例：「2 で」「1 の旋律を 2 の速さで」「オルガンはいらない」</p>
+  <div id="theme3"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -47,12 +47,12 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const THEME2 = [
-  ['theme2/theme2_1', '案 1「刻の坂」：D minor・168BPM（38 秒）', '低い弦の重い刻み（3-3-2）と、高いヴァイオリンのトレモロの対比。主題はホルン、後半はヴァイオリンとトランペット。太鼓なし'],
-  ['theme2/theme2_2', '案 2「裂ける空」：B minor・184BPM（35 秒）', '一番速い。弦の 16 分、コントラバスのピチカート、金管の裏拍の突き。主題はトランペット、後半はヴァイオリン。太鼓なし'],
-  ['theme2/theme2_3', '案 3「影の柱」：F minor・152BPM（42 秒）', '重く暗い。チューバとコントラバスの持続、ティンパニ、高いハープと鉄琴の回り。主題はトロンボーン、後半はホルンとヴァイオリン。ティンパニあり'],
+const THEME3 = [
+  ['theme3/theme3_1', '案 1「刻の坂」：D minor・168BPM（38 秒）', 'オルガン、弦の持続とトレモロ、ホルン・トロンボーン・トランペット、ティンパニの 3-3-2。主題はホルン、後半はヴァイオリンとトランペット'],
+  ['theme3/theme3_2', '案 2「裂ける空」：B minor・184BPM（35 秒）', '一番速い。オルガン、ヴァイオリンのトレモロ、金管の裏拍の突き、チューバ、ティンパニ。主題はトランペット、後半はヴァイオリン'],
+  ['theme3/theme3_3', '案 3「影の柱」：F minor・152BPM（42 秒）', '重く暗い。オルガンの足鍵盤とチューバ、弦のトレモロ、鉄琴、ティンパニ。主題はトロンボーン、後半はホルンとヴァイオリン'],
 ];
-for (const [f, n, w] of THEME2) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme2'), f);
+for (const [f, n, w] of THEME3) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme3'), f);
 </script>
 </body>
 </html>
