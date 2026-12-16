@@ -407,14 +407,16 @@ function attachLane(root, mats, WH, GL) {
   if (!LANE.list.length) return;
   const m = mesh(mats); m.position.z = T.zs; root.add(m); LANE.mesh = m; LANE.tris = b.i.length / 3; S7.laneMesh = m;
 }
+const LFIT = Q.get('ledgefit') !== '0';   /* 帯を描く区切りは主人公の世界の z（乗り物＋乗り物の中の主人公）から（docs/161 §17、QA Q25）。前は乗り物の z だけで、主人公が乗り物の中で前後すると区切りがずれ、並走の屋根の上の敵の足元が描かれていなかった。?ledgefit=0 で前 */
 function ledgeTick() {   // 越屋根の位置（T.ledges と同じ：表の s が伸びの切れ目 cut より先なら E だけ先へ）と、描くのは主人公の前 150m〜後ろ 20m の物だけ（?ledgecull=0 で全部）
-  const T = R.terrain, Lg = LEDGES; if (!Lg.list.length || !T || !T.stretch) return; const X = T.stretch, L0 = window.__slice, sw = L0 && L0.ride ? T.sOf(L0.ride.position.z) : null;
+  const T = R.terrain, Lg = LEDGES; if (!Lg.list.length || !T || !T.stretch) return; const X = T.stretch, L0 = window.__slice, hz = LFIT && L0 && L0.hero && L0.hero.root ? L0.hero.root.position.z : 0, sw = L0 && L0.ride ? T.sOf(L0.ride.position.z + hz) : null;
   for (const o of Lg.list) { o.m.position.z = T.zs - (o.s > X.cut ? o.s + X.E : o.s); o.m.visible = !Lg.near || sw == null || (o.s > sw - 20 && o.s < sw + 150); }
 }
 function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯が一つの時。二つ以上は全部を描く）
-  const T = R.terrain; if (!LANE.mesh || !T) return; LANE.mesh.position.z = T.zs;
-  const L = LANE.list[0], X = T.stretch || { cut: 1e9, E: 0 }, end = L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0), k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
-  const L0 = window.__slice, sw = L0 && L0.ride ? T.zs - L0.ride.position.z : L.a, k0 = Math.max(0, Math.min(k, Math.floor((sw - 4 - L.a) / L.PC))), k1 = Math.max(k0, Math.min(k, Math.ceil((sw + 25 - L.a) / L.PC))); LANE.dbg = { sw: +sw.toFixed(1), a: L.a, b: L.b, E: +X.E.toFixed(1), cut: X.cut, k, k0, k1 };   // 主人公の後ろ 8m 〜前 45m の区切りだけ（覆いの瓦は 1 区切り約 800 三角形）
+  const T = R.terrain; if (!LANE.mesh || !T) return;
+  const L = LANE.list[0], X = T.stretch || { cut: 1e9, E: 0 }, sh = LFIT && LANE.list.length === 1 && X.E > 0 && Math.abs(X.cut - L.b) < 0.5 ? X.E : 0; LANE.mesh.position.z = T.zs - sh;   /* 帯が伸びている間は、帯の形を伸び E だけ先へずらす（表の道のりで描く＝棟の手前の高い屋根が敵の足元に来る。前は世界の道のりのまま棟の先の一段下の屋根が描かれ、敵が 2m 宙に浮いた。docs/161 §17） */
+  const end = L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0) - sh, k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
+  const L0 = window.__slice, hz = LFIT && L0 && L0.hero && L0.hero.root ? L0.hero.root.position.z : 0, sw = (L0 && L0.ride ? T.zs - (L0.ride.position.z + hz) : L.a) - sh, k0 = Math.max(0, Math.min(k, Math.floor((sw - 4 - L.a) / L.PC))), k1 = Math.max(k0, Math.min(k, Math.ceil((sw + 25 - L.a) / L.PC))); LANE.dbg = { sw: +sw.toFixed(1), a: L.a, b: L.b, E: +X.E.toFixed(1), cut: X.cut, k, k0, k1 };   // 主人公の後ろ 8m 〜前 45m の区切りだけ（覆いの瓦は 1 区切り約 800 三角形）
   if (LANE.list.length === 1) { const st = k0 > 0 ? L.ends[k0 - 1] : L.i0, en = k1 > 0 ? L.ends[k1 - 1] : L.i0; LANE.mesh.geometry.setDrawRange(st, Math.max(0, en - st)); }
 }
 
