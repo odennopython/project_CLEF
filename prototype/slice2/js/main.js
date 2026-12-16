@@ -486,13 +486,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
-  const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6';   /* 単純な暗転（docs/178）：黒 */ document.body.appendChild(wipeEl);
+  const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:' + (R.seamOn ? 6 : 70);   /* 暗転（既定）は文字の層（負け・結果）の上も覆う＝幕は 1 枚 */   /* 単純な暗転（docs/178）：黒 */ document.body.appendChild(wipeEl);
   const WIPE = { st: 'off', t: 0, ready: false, done: null, n: 0 }; L.WIPE = WIPE;
   L.wipeLog = [];
   const wipeStart = (job, done) => { L.wipeLog.push({ out: +R.time.real.toFixed(2) }); WIPE.st = 'out'; WIPE.t = 0; WIPE.ready = false; WIPE.done = done; WIPE.n++; Promise.resolve().then(job).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { WIPE.ready = true; }); };
   const wipeTick = (rdt) => { if (WIPE.st === 'off') return; WIPE.t += rdt;
-    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.25).toFixed(3); if (WIPE.t >= 0.25 && WIPE.ready) {   /* 暗くなり切ったら、用意ができ次第すぐ明ける（固定の待ちは置かない） */ const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; clearFx(); const d = WIPE.done; WIPE.done = null; if (d) d(); } }
-    else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.25); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
+    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.18).toFixed(3); if (WIPE.t >= 0.18 && WIPE.ready) {   /* 暗くなり切ったら、用意ができ次第すぐ明ける（固定の待ちは置かない） */ const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; clearFx(); const d = WIPE.done; WIPE.done = null; if (d) d(); } }
+    else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.22); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
   // ── 地続きの登場（docs/78 §25、docs/86 §2.4。オーナー 2026-12-05「敵がシームレスにステージ内で出てくるように」）：暗転をやめた。──
   //   次の相手は、前の相手のとどめ（最後の形）が決まった瞬間に作り始め（描かない＝hidden）、勝った後に GPU へ絵を 1 枚ずつ送り（initTexture）、シェーダーを組んでから（compile）、
   //   模擬の登場（combat.js の arrive）を始める。前の相手は倒れて転がり、流れの後ろへ置いていかれて画面の外へ出たら捨てる（present.js が 'corpse:gone' を出す）。

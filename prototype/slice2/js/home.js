@@ -180,7 +180,7 @@
   const shellK = () => { try { const K = window.parent !== window && window.parent.KZShell; return K && typeof K.leave === 'function' ? K : null; } catch (e) { return null; } };
   H.inShell = () => !!shellK();
   // 単純な暗転（docs/178、既定）：黒の幕を 0.25 秒で下ろしてから次へ。読み直し・殻の入れ替えの先は黒のまま待ち、用意ができたら 0.25 秒で明ける
-  const curtain = (cb) => { const v = $('div', 'kz-curtain'); v.style.cssText = 'position:fixed;inset:0;z-index:60;background:#000;opacity:0;transition:opacity 250ms ease-out;pointer-events:auto'; document.body.appendChild(v); requestAnimationFrame(() => requestAnimationFrame(() => { v.style.opacity = '1'; })); setTimeout(() => cb(v), 270); return v; };
+  const curtain = (cb, ms = 250) => { const v = $('div', 'kz-curtain'); v.style.cssText = `position:fixed;inset:0;z-index:60;background:#000;opacity:0;transition:opacity ${ms}ms ease-out;pointer-events:auto`; document.body.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; }); setTimeout(() => cb(v), ms + 10); return v; };
   const curtainUp = (v) => { if (!v) return; v.style.opacity = '0'; v.style.pointerEvents = 'none'; setTimeout(() => v.remove(), 300); };
   H.curtain = curtain; H.curtainUp = curtainUp;
   const leaveTo = (url, sky, o) => { if (leaving) return;
@@ -440,7 +440,7 @@
     return L;
   }
     function openSelect() {
-    if (UI4 && !R.seamOn && cur && cur.dataset.kind === 'home') { let L = null; curtain((v) => { L = openMap(true); requestAnimationFrame(() => curtainUp(v)); }); return null; }   /* ホーム → ステージ選択も暗転（docs/178） */
+    if (UI4 && !R.seamOn) return openMap(true);   /* ホーム → ステージ選択（docs/178）：読む物が無い＝幕を挟まずすぐ切り替え、入りの動きも省く（幕を挟むと 1 秒近く遅れた） */   /* ホーム → ステージ選択も暗転（docs/178） */
     if (UI4) return openMap();
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
@@ -763,7 +763,7 @@
     LS.chi.style.opacity = (chiIn * (1 - chiOut)).toFixed(3); LS.chi.style.transform = `translateY(${(1 - chiIn) * -6 + chiOut * -10}px)`;
     LS.rec.style.opacity = recIn.toFixed(3); LS.rec.style.transform = `translateX(${(1 - recIn) * -8}px)`;
     const bIn = sm((t - recT - 0.25) / 0.4); LS.bar.style.opacity = bIn.toFixed(3); LS.bar.style.pointerEvents = bIn > 0.5 ? 'auto' : 'none'; }
-  const loseOut = () => { if (LS && LS.out == null) { LS.out = R.time ? R.time.real : 0; exitHide(); } };
+  const loseOut = () => { if (LS && LS.out == null) { LS.out = R.time ? R.time.real : 0; if (!R.seamOn) LS.out -= 1; exitHide(); } };   /* 暗転（既定）：幕の中で負けの層を外す（明けた後に重ねて溶かさない） */
   R.bus.on('duel:start', loseOut); R.bus.on('title', () => { if (LS) { LS.L.remove(); if (cur === LS.L) { cur = null; curKind = ''; } LS = null; } });
   H.lose = lose; H.loseState = () => (LS ? { t: +loseNow().toFixed(2), skip: LS.skipAt, gone: LS.gone, cur: LS.cur, prev: LS.prev } : null);
   { const f0 = H.frame; H.frame = () => { f0(); runTick(); loseDraw(); }; }
