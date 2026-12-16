@@ -349,3 +349,4 @@ ops の考え：
 | 2026-12-16 10:45 | 束 35：P2 p2-plaincut 49cc2337 — 場面の切り替えの「継ぎ目なく」をやめ、短い暗転に（オーナーの指示、docs/178）。写しの受け渡し・溶かし・殻の xf・起き上がり待ち・演出の先作りをやめる。?seam=1 で前、kz.seam は値を on2/off2 に。触れてから遊べるまで：選択→ステージ 殻なし 10.5→7.2 秒・殻あり 39.2→8.8 秒、終わり→次 10.5→7.8・40.3→8.4、負け→もう一度 3.3→1.6。残りは読み込み自体。regress 両殻 25/25、smoke 両殻 errs []、swlist b0bf6f1d02e3、copy-web 0。帯 select_play を見て合格 |
 | 2026-12-16 | 束 36：SD sd-music f7b31aeb（ボス戦 2 案を listen 先頭へ、theme9 は listen_old へ）を取り込み | js・assets 変わらず（swlist・regress 不要）。listen の参照先 mp3・mid の存在を確認。オーナーの試聴待ち |
 | 2026-12-16 21:16 | 定時点検：main 9c26799。ESM 構文 OK、swlist b0bf6f1d02e3 変わらず、smoke 両殻 errs []。EB 作業中（S7 前後 20 本）、PF 作業中（前後 48 本を測定中）、SD は勝ち・負けを branch に置いて待ち | オーナー待ち：ボス戦 2 案の試聴 |
+| 2026-12-16 | 束 37：PF pf-loadcut 8d281ab9（blur の速い形・測りの道具で S1/S6/S7・?perfhud に起動の内訳）を取り込み。読み込みは headless で揺れの内＝縮まず | regress 両殻 25/25、smoke 両殻 errs []、swlist 63f030f013f4、copy-web 0。同じ頁で世界を入れ替える作り替えは、実機の ?perfhud の数を見るまで止める |
