@@ -184,7 +184,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 }
 
 (async function boot() {
-  const T0 = performance.now();
+  const T0 = performance.now(); L.loadInfo.t0 = Math.round(T0);   // 起動の始まり（文書の頭から ms。測り用、docs/127 §8.33）
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked(), preloadPaint(['noise'].concat(+STAGE === 6 ? ['s6road', 's6atlas'] : []))]);   // 焼いた町の絵（空の noise・S6 の石畳と地図）を前もって読む（docs/156 §19.11、?bakepaint=0 で前）
   makeNoise(); let skyStat = baked && !(R.query.get('stage') === '6' && R.query.get('s6back') === '1') ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：?s6back=1（日が後ろ）の時だけ空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
