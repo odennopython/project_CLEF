@@ -403,7 +403,7 @@ function attachLane(root, mats, WH, GL) {
       // 帯の間の道を瓦の屋根で覆う（路地を塞ぐ）：路地の壁の障子の灯が、主人公の前に重なった（統括の判定 2026-12-11、30_eb_lane の左）。街と同じ瓦の部品・同じ列。路面の 4cm 上。?lanecover=0 で覆わない
       if (Q.get('lanecover') !== '0') { K.marugawara(-6.0, 6.0, z1, z0, { y: 0.04, flat: RIB7 }); K.noshi(-sg * 6.0, -sg * 6.55, z1, z0, { y: 0.04 }); if (n === 0) push([-6.55, -0.3, z1], [6.0, -0.3, z1], [6.0, 0.04, z1], [-6.55, 0.04, z1], vary(ROOF, 0.3)); }
       ends.push(b.i.length); }
-    LANE.list.push({ i0, ends, n, a: sA, b: bd.b, PC }); }
+    LANE.list.push({ i0, ends, n, a: sA, b: bd.b, PC, sR }); }
   if (!LANE.list.length) return;
   const m = mesh(mats); m.position.z = T.zs; root.add(m); LANE.mesh = m; LANE.tris = b.i.length / 3; S7.laneMesh = m;
 }
@@ -414,9 +414,12 @@ function ledgeTick() {   // 越屋根の位置（T.ledges と同じ：表の s �
 }
 function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯が一つの時。二つ以上は全部を描く）
   const T = R.terrain; if (!LANE.mesh || !T) return;
-  const L = LANE.list[0], X = T.stretch || { cut: 1e9, E: 0 }, sh = LFIT && LANE.list.length === 1 && X.E > 0 && Math.abs(X.cut - L.b) < 0.5 ? X.E : 0; LANE.mesh.position.z = T.zs - sh;   /* 帯が伸びている間は、帯の形を伸び E だけ先へずらす（表の道のりで描く＝棟の手前の高い屋根が敵の足元に来る。前は世界の道のりのまま棟の先の一段下の屋根が描かれ、敵が 2m 宙に浮いた。docs/161 §17） */
-  const end = L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0) - sh, k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
-  const L0 = window.__slice, hz = LFIT && L0 && L0.hero && L0.hero.root ? L0.hero.root.position.z : 0, sw = (L0 && L0.ride ? T.zs - (L0.ride.position.z + hz) : L.a) - sh, k0 = Math.max(0, Math.min(k, Math.floor((sw - 4 - L.a) / L.PC))), k1 = Math.max(k0, Math.min(k, Math.ceil((sw + 25 - L.a) / L.PC))); LANE.dbg = { sw: +sw.toFixed(1), a: L.a, b: L.b, E: +X.E.toFixed(1), cut: X.cut, k, k0, k1 };   // 主人公の後ろ 8m 〜前 45m の区切りだけ（覆いの瓦は 1 区切り約 800 三角形）
+  const L = LANE.list[0], X = T.stretch || { cut: 1e9, E: 0 }, L0 = window.__slice, hz = LFIT && L0 && L0.hero && L0.hero.root ? L0.hero.root.position.z : 0, hzw = L0 && L0.ride ? L0.ride.position.z + hz : null;
+  /* 描く棟の位置（docs/161 §17.6）：相手の高さは主人公の所の表の dy（主人公が表の棟の手前なら高い屋根）。描く棟も主人公に合わせる＝主人公が棟の手前の間は主人公の 9m 先、越えたら 6m 後ろ。帯を出たら元の位置。?ledgefit=0 で前（世界の道のりのまま・伸びの間は E まで） */
+  let sh = 0; if (LFIT && LANE.list.length === 1 && hzw != null && L.sR < 1e8) { const hw = T.zs - hzw, ht = T.sOf(hzw); if (ht >= L.a + 60 && ht <= L.b + 2) sh = ht < L.sR ? Math.max(0, hw + 9 - L.sR) : Math.min(0, hw - 6 - L.sR); }
+  LANE.mesh.position.z = T.zs - sh;
+  const end = LFIT ? Math.max(L.b, (hzw != null ? T.zs - hzw - sh : L.b) + 9) : L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0), k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
+  const sw = (hzw != null ? T.zs - hzw : L.a) - sh, k0 = Math.max(0, Math.min(k, Math.floor((sw - 4 - L.a) / L.PC))), k1 = Math.max(k0, Math.min(k, Math.ceil((sw + 25 - L.a) / L.PC))); LANE.dbg = S7.laneDbg = { sw: +sw.toFixed(1), a: L.a, b: L.b, E: +X.E.toFixed(1), cut: X.cut, k, k0, k1, sh: +sh.toFixed(1) };   // 主人公の後ろ 8m 〜前 45m の区切りだけ（覆いの瓦は 1 区切り約 800 三角形）
   if (LANE.list.length === 1) { const st = k0 > 0 ? L.ends[k0 - 1] : L.i0, en = k1 > 0 ? L.ends[k1 - 1] : L.i0; LANE.mesh.geometry.setDrawRange(st, Math.max(0, en - st)); }
 }
 

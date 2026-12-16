@@ -806,16 +806,21 @@ function makeSim(o) {
   //   弾かれると帯へ落ち戻る（差は帯の中＝主人公が高い側から斬る＝高さの理）。予兆の長さ・窓は変えない。跳びは予兆の頭から見える（起こり O の終わりに跳び始め、溜めの 0.8 で道に着く）
   // 帯の口：表の lane（{ dy, x, side }）か、地形の T.lane（ledges と同じ形 { z, s, side, h, len, x0, x1 }。h＝道に対する帯の高さ）。lane: 'terrain' なら地形だけを読む
   function laneOf(f) { const L = f && f.lane; if (!L) return null; const T = R.terrain; if (!(T && T.on && T.rideZ != null)) return null;   // 帯の正本は地形（ST6 の terrain.lanes。統括 2026-12-10）：T.laneAt・T.lane が帯を返す時だけ帯へ出る。返さない（?lane=0・既定の切・地形の無い所・node）なら道を走る＝石畳に沈む絵は出ない
-    try { const Pz = T.rideZ - P.z; if (T.laneAt) { const l = T.laneAt(Pz); return l ? { dy: l.dy, x: Math.abs(l.x), side: l.side || 1, edge: l.edge != null ? Math.abs(l.edge) : null } : null; } if (T.lane) { const ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: Math.abs((l.x0 + l.x1) / 2), side: l.side || 1, edge: Math.abs(l.x0) }; } } } catch (e) { /* 道へ */ } return null; }
+    try { const Pz = T.rideZ - P.z; if (T.laneAt) { const l = T.laneAt(Pz); return l ? { dy: l.dy, x: Math.abs(l.x), side: l.side || 1, edge: l.edge != null ? Math.abs(l.edge) : null, fold: !!l.fold } : null; } if (T.lane) { const ls = T.lane(Pz - 10, Pz + 10); if (ls && ls.length) { const l = ls[0]; return { dy: l.h, x: Math.abs((l.x0 + l.x1) / 2), side: l.side || 1, edge: Math.abs(l.x0) }; } } } catch (e) { /* 道へ */ } return null; }
   function laneTick(dt, m) {
     const L = S.lane, a = S.action, side = L.side || 1, xLane = side * L.x, xEdge = clamp(P.x + side * 1.6, -C.roadW / 2, C.roadW / 2);   // 帯の中心（地形の T.laneAt の x。道の幅の上限 ±4.5 は帯の中では外す＝S6 組6 は x −6.87）。跳び上がった所は主人公の脇
     if (L.edge != null) { const lo = Math.min(2.4, L.edge - 0.9), hi = L.edge - 0.9, px = side * P.x; if (px < lo || px > hi) { const t = clamp(px, lo, hi); P.x += (side * t - P.x) * (1 - Math.exp(-dt * 3)); } if (P.tw) P.tw.tx = side * clamp(side * P.tw.tx, lo, hi); }   // 主人公の横の寄せは P.x の上限・下限で（板の前進は止めない）：帯の側の道の縁寄り（縁から 0.9〜3.7m）＝並走する相手が 1.7〜4.5m 横に居る
-    let wantH = L.dy, wantX = xLane;
-    if (m === 'attack' && a && !a.feinted) { const u = clamp((S.gt - a.t0 - a.O * 0.6) / (a.W * 0.8 + a.O * 0.4), 0, 1); wantH = L.dy * (1 - smooth(u)); wantX = lerp(xLane, xEdge, smooth(u)); }   // 跳び上がる（降りる）
-    else if (m === 'staggered' || m === 'broken') { if (L.dy < 0) { wantX = xLane; wantH = Math.abs(En.x - xLane) < 0.35 ? L.dy : Math.min(0, En.hy || 0); } else { wantH = L.dy; wantX = (En.hy || 0) > L.dy * 0.7 ? xLane : En.x; } }   // 低い帯：横へ跳んでから落ちる／高い帯（S7 の屋根）：先に跳び上がってから横へ（屋根の壁を抜けない）   // 弾かれて帯へ落ち戻る：先に帯の上へ横に跳び、帯の上に来てから落ちる（道の上で沈まない）
-    const kH = m === 'attack' ? 1 : 1 - Math.exp(-dt * 9); En.hy = (En.hy || 0) + (wantH - (En.hy || 0)) * kH;
-    En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : m === 'staggered' || m === 'broken' ? 12 : 20)));
-    if (L.edge != null && (L.dy < 0 ? (En.hy || 0) < -0.3 : (En.hy || 0) > 0.3)) { const far = 2 * L.x - L.edge, ax = clamp(side * En.x, L.edge + 0.45, far - 0.45); En.x = side * ax; }   // 帯の高さに居る間は、x を水路の中（縁から 0.45m 内）に固く留める＝縁に立って道へ半ば沈む絵を出さない（ST6 の lane_v2_low_edge、統括 2026-12-11）   // 帯の中は x を帯が持つ（構え合いの横の寄りより強い。前後 z は寄りのまま）
+    const Ld = L.dy;
+    const HI = LEDGE_MID && Ld > 0 && L.edge != null; if (S.laneHop && !(m === 'attack' && a && a.id === S.laneHop.id)) S.laneHop = null;   /* 高い帯（S7 の屋根）：屋根の縁（L.edge）より外に居る間だけ屋根の高さ。縁を越えたら素早く道へ降りる（宙をゆっくり降りない） */
+    let wantH = Ld, wantX = xLane, kFast = LEDGE_MID && L.fold === false ? 18 : 0;   /* 屋根の帯（S7、fold なし）：屋根へ戻る上がり・棟で dy が替わる上下（±2m）も速く（宙をゆっくり上下しない）。S6 の水路（fold）は前のまま */
+    if (m === 'attack' && a && !a.feinted) { const u = clamp((S.gt - a.t0 - a.O * 0.6) / (a.W * 0.8 + a.O * 0.4), 0, 1); wantX = lerp(xLane, xEdge, smooth(u)); wantH = Ld * (1 - smooth(u));
+      if (HI) { const H = S.laneHop; if (!H && (En.hy || 0) > 0.3 && side * wantX < L.edge + 0.45) S.laneHop = { t0: S.gt, x0: En.x, h0: En.hy || 0, id: a.id };   /* 屋根の縁で一跳び（0.22 秒、弧の頂き +0.25m）で道へ。前は予兆の間ずっと、縁の外の宙をゆっくり降りていた */
+        const J = S.laneHop; if (J && J.id === a.id) { const v = clamp((S.gt - J.t0) / 0.22, 0, 1); En.x = lerp(J.x0, side * (L.edge - 0.45), smooth(v)); En.hy = J.h0 * (1 - v) + 0.25 * Math.sin(Math.PI * v); if (v >= 1) { S.laneHop = null; En.hy = 0; } return; }
+        wantH = side * En.x > L.edge + 0.05 ? Ld : 0; kFast = 22; } }   // 跳び上がる（降りる）
+    else if (m === 'staggered' || m === 'broken') { if (Ld < 0) { wantX = xLane; wantH = Math.abs(En.x - xLane) < 0.35 ? Ld : Math.min(0, En.hy || 0); } else if (HI) { wantH = Ld; wantX = xLane; kFast = 18; }   /* 高い帯へ戻る：上がりと横を同時に（道の上で先に上がって宙に止まらない） */ else { wantH = Ld; wantX = (En.hy || 0) > Ld * 0.7 ? xLane : En.x; } }   // 低い帯：横へ跳んでから落ちる／高い帯（S7 の屋根）：先に跳び上がってから横へ（屋根の壁を抜けない）   // 弾かれて帯へ落ち戻る：先に帯の上へ横に跳び、帯の上に来てから落ちる（道の上で沈まない）
+    const kH = kFast ? 1 - Math.exp(-dt * kFast) : m === 'attack' ? 1 : 1 - Math.exp(-dt * 9); En.hy = (En.hy || 0) + (wantH - (En.hy || 0)) * kH;
+    En.x += (wantX - En.x) * (1 - Math.exp(-dt * (m === 'attack' ? 14 : (m === 'staggered' || m === 'broken') && !(HI && kFast) ? 12 : 20)));
+    if (L.edge != null && (L.dy < 0 ? (En.hy || 0) < -0.3 : (En.hy || 0) > 0.3)) { const far = 2 * L.x - L.edge, inm = LEDGE_MID && L.dy > 0 && (m === 'staggered' || m === 'broken') ? Math.max(0.45, far - L.edge - 0.35) : 0.45, ax = clamp(side * En.x, L.edge + inm, far - 0.45); En.x = side * ax; }   // 帯の高さに居る間は、x を水路の中（縁から 0.45m 内）に固く留める＝縁に立って道へ半ば沈む絵を出さない（ST6 の lane_v2_low_edge、統括 2026-12-11）   // 帯の中は x を帯が持つ（構え合いの横の寄りより強い。前後 z は寄りのまま）
   }
   // 追う（Q6）：構え合い・打ちの途中（当たる前）で間が GAP.on m を超えたら、打ちを捨てて approach にし、主人公へ向けて板で詰める。GAP.off m で構え合いへ
   function chaseTick(dt, m, f) { const E = S.E;
@@ -830,7 +835,7 @@ function makeSim(o) {
     S.queue = []; S.action = null; En.tw = null; S.chase = true; S.chaseV = 0; S.chaseFlee = S.chaseEndT != null && S.gt - S.chaseEndT < GAP.flee; setMode('approach', 0.5); emit('chase', { d: +f.d.toFixed(1), flee: S.chaseFlee }); return true; }
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
-    if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > 0.25) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; }   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
+    if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > (LEDGE_MID ? 0.05 : 0.25)) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; else if (LEDGE_MID && nl === null && S.lane && R.terrain && R.terrain.laneAt) S.lane = null; }   /* 主人公が帯を出たら帯を外す（前は外さず、帯の先でも屋根の高さのまま浮いた。降りるのは宙の高さを降ろす HYFIX。docs/161 §17.6） */   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
     if (S.lane && m !== 'arrive' && m !== 'victory') laneTick(dt, m === 'falling' ? 'broken' : m);
     if (KT && R.terrain && R.terrain.on && R.terrain.rideZ != null && dt > 0) { const rz = R.terrain.rideZ; if (S.rzLast != null) { const v = Math.abs(rz - S.rzLast) / dt; if (v < 40) S.vScroll = S.vScroll == null ? v : S.vScroll + (v - S.vScroll) * Math.min(1, dt * 4); } S.rzLast = rz; }   // 街の流れの速さ（越屋根が主人公へ近づく速さ。C.cruise ではなく主人公の今の速さ）
     // 宙に残った高さを降ろす（QA 2026-12-16、オーナー「ステージ3 敵が宙に浮いている」、docs/154 §32。?hyfix=0 で前）：段の無いステージ（地形なし＝ledgeOf が undefined）の drop の入りは
@@ -959,7 +964,7 @@ function makeSim(o) {
       a.px += (tx - a.px) * Math.min(1, dt * (down ? 9 : 5)); a.x = a.px; return Math.hypot(a.x - ox, a.z - oz); }
     const hw = C.roadW / 2, lw = !isP && a === En && S.lane ? S.lane.x + 0.8 : hw, lo = S.lane && S.lane.side < 0 ? lw : hw, hi = S.lane && S.lane.side > 0 ? lw : hw;   // 帯の中の相手は、帯の側だけ道の幅の上限を帯の向こうの縁まで外す（S6 組6：x −6.87）
     if (a.x > hi) { a.x = hi; if (isP) a.vx = Math.min(0, a.vx); } if (a.x < -lo) { a.x = -lo; if (isP) a.vx = Math.max(0, a.vx); }
-    if (!isP && a === En && S.lane && S.lane.edge != null && (S.lane.dy < 0 ? (En.hy || 0) < -0.3 : (En.hy || 0) > 0.3)) { const L = S.lane, sd = L.side || 1, far = 2 * L.x - L.edge; a.x = sd * clamp(sd * a.x, L.edge + 0.45, far - 0.45); }   // 帯の高さに居る間は、動きの後でも x を水路の中に留める（縁に立って道へ半ば沈まない）
+    if (!isP && a === En && S.lane && !S.laneHop && S.lane.edge != null && (S.lane.dy < 0 ? (En.hy || 0) < -0.3 : (En.hy || 0) > 0.3)) { const L = S.lane, sd = L.side || 1, far = 2 * L.x - L.edge; const inm = LEDGE_MID && L.dy > 0 && (S.mode === 'staggered' || S.mode === 'broken') ? Math.max(0.45, far - L.edge - 0.35) : 0.45; a.x = sd * clamp(sd * a.x, L.edge + inm, far - 0.45); }   /* 高い帯で大きく崩れる間は屋根の向こうの縁から 0.35m 内へ（崩れの動きが体を道の側へ 0.9m ずらし、板が屋根の縁の外へはみ出した。docs/161 §17.6） */   // 帯の高さに居る間は、動きの後でも x を水路の中に留める（縁に立って道へ半ば沈まない）
     return Math.hypot(a.x - ox, a.z - oz);
   }
   // 教え（言葉なし。docs/78 §14.2）：時間の止め（S.hold）と、ui.js の指の形だけ。
