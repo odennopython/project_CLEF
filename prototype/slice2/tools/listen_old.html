@@ -30,7 +30,10 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>新しいメインテーマ 3 案・野生戦の型（2026-12-16、短調・FM シンセ）</h1>
+  <h1>新しいメインテーマ 3 案・長調（2026-12-16。案 1 に決まり）</h1>
+  <p class="lead">オーナーが案 1「旅立ちの風」を選び、仕上げへ。</p>
+  <div id="theme7old"></div>
+  <h1 style="margin-top:28px">新しいメインテーマ 3 案・野生戦の型（2026-12-16、短調・FM シンセ）</h1>
   <p class="lead">オーナー「方向性はok 電子音ぽさが結構強い」で、メインテーマらしい曲調に作り直した。</p>
   <div id="theme6old"></div>
   <h1 style="margin-top:28px">新しいメインテーマ 3 案 × ドラムの有り無し（2026-12-16、弦と金管が主）</h1>
@@ -138,6 +141,13 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const THEME7 = [
+  ['theme7/theme7_1', '案 1「旅立ちの風」：D major・152BPM（42 秒）', '行進の速さ。トランペットとホルンの主旋律、ヴァイオリンへ受け渡し'],
+  ['theme7/theme7_2', '案 2「空へ」：G major・144BPM（44 秒）', '一番ゆったり。大きく歌う旋律'],
+  ['theme7/theme7_3', '案 3「はじまりの丘」：E major・160BPM（40 秒）', '一番速い。付点の弾む頭。戦いの曲にも移しやすい'],
+];
+for (const [f, n, w] of THEME7) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme7old'), f);
+
 const THEME6 = [
   ['theme6/theme6_1', '案 1「刻の坂」：D minor・168BPM（38 秒）', 'ドラム、8 分の低音、ピアノの刻み、トランペット＋FM シンセの主旋律、ホルンの突き'],
   ['theme6/theme6_2', '案 2「裂ける空」：B minor・184BPM（35 秒）', '一番速い。ドラム、8 分の低音、ピアノの刻み、トランペット＋FM シンセの主旋律、トロンボーンの突き'],

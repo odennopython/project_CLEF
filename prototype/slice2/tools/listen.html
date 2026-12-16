@@ -29,9 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>新しいメインテーマ（3 案・長調）</h1>
-  <p class="lead">冒険の始まりの晴れやかさを狙って、長調で新しく作りました。金管のファンファーレで入り、行進のような足取りで進みます。ドラムが刻み、低音が 8 分で動き、主旋律は金管とヴァイオリンが受け渡します。シンセと音のざらつきは外しました。好きな案を 1 つ選んでください。3 本は同じ大きさです。返事の例：「1 で」「2 をもう少し速く」</p>
-  <div id="theme7"></div>
+  <h1>メインテーマ「旅立ちの風」の仕上げ</h1>
+  <p class="lead">案 1 を、題の画面でループする 1 曲に仕上げました（D major・152BPM）。ファンファーレ（初回だけ）→ 行進 → 主題 A → 展開 B（短調に落とす）→ 主題 A'（1 音上げて全員で頂点）→ 頭へ戻る、の運びで、ループは 63 秒です。ここでは継ぎ目が分かるよう、1 周の後に頭の 8 小節まで鳴らします。展開 B の落とし方だけ 2 通りあります。どちらが良いか、または直したい所を教えてください。返事の例：「仕上げ版で OK」「B はホルン版で」</p>
+  <div id="theme8"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -47,12 +47,12 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const THEME7 = [
-  ['theme7/theme7_1', '案 1「旅立ちの風」：D major・152BPM（42 秒）', '行進の速さ。トランペットとホルンの主旋律、ヴァイオリンへ受け渡し'],
-  ['theme7/theme7_2', '案 2「空へ」：G major・144BPM（44 秒）', '一番ゆったり。大きく歌う旋律'],
-  ['theme7/theme7_3', '案 3「はじまりの丘」：E major・160BPM（40 秒）', '一番速い。付点の弾む頭。戦いの曲にも移しやすい'],
+const THEME8 = [
+  ['theme8/theme8', '仕上げ版（84 秒）', '展開 B は静かに落とす：笛とクラリネットが動機を短調で歌い、ドラムは半分の刻み'],
+  ['theme8/theme8_altB', '仕上げ版・B 部の別版（84 秒）', '展開 B もドラムを止めず軽く刻み、ホルンが動機を短調で歌う'],
+  ['theme7/theme7_1', '前の案 1（42 秒、比べ用）', 'オーナーが選んだ元の案'],
 ];
-for (const [f, n, w] of THEME7) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme7'), f);
+for (const [f, n, w] of THEME8) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme8'), f);
 </script>
 </body>
 </html>
