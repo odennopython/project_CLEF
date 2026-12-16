@@ -402,4 +402,4 @@ body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;po
 
 /* 単純な暗転（docs/178）：読み直しの先の起動の一枚目は黒（中身を隠す）。用意ができたら 0.25 秒で明ける。ステージ選択の入りの動きは省く */
 #splash.dark{background:#000!important}#splash.dark>*{visibility:hidden!important}#splash.dark.done{opacity:0!important;transition:opacity 250ms ease-out!important}
-.kz-map.plain .rise,.kz-map.plain.in .rise{transition:none!important;opacity:1;transform:none}
+.kz-map.plain .rise:not(.head),.kz-map.plain.in .rise:not(.head){transition:none!important;opacity:1;transform:none}.kz-map.plain .head.rise{transform:none}.kz-map.plain:not(.hdoff) .head.rise{opacity:1}   /* 見出しは重なりの間（.hdoff）消す（Q4） */
