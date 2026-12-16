@@ -1,0 +1,67 @@
+{
+ "1": {
+  "name": "刻の坂",
+  "key": "D minor",
+  "bpm": 168,
+  "sec": 38.3,
+  "lufs": [
+   -17.3,
+   -2.1
+  ],
+  "inst": [
+   "cello",
+   "horn",
+   "hornst",
+   "tpt",
+   "tptst",
+   "viola",
+   "violin",
+   "vtrem"
+  ],
+  "notes": 435
+ },
+ "2": {
+  "name": "裂ける空",
+  "key": "B minor",
+  "bpm": 184,
+  "sec": 35.3,
+  "lufs": [
+   -17.3,
+   -4.2
+  ],
+  "inst": [
+   "cello",
+   "horn",
+   "hornst",
+   "tbnst",
+   "tpt",
+   "tptst",
+   "viola",
+   "violin",
+   "vtrem"
+  ],
+  "notes": 473
+ },
+ "3": {
+  "name": "影の柱",
+  "key": "F minor",
+  "bpm": 152,
+  "sec": 41.9,
+  "lufs": [
+   -17.3,
+   -3.1
+  ],
+  "inst": [
+   "cello",
+   "horn",
+   "hornst",
+   "tbn",
+   "tpt",
+   "tptst",
+   "viola",
+   "violin",
+   "vtrem"
+  ],
+  "notes": 411
+ }
+}
