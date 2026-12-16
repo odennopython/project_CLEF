@@ -1,16 +1,17 @@
 // eb_ledgefit.js（docs/161 §17、担当 EB）：S7 の越屋根・帯の上に立つ敵の足元を、前（?ledgefit=0）と後（既定）で 0.1 秒ごとに並べる（QA Q25）。
-//   node tools/eb_ledgefit.js <ledge|lane> [出力=shots/arms/lf_<種>.jpg]   ledge：組 7（越屋根の降り打ち）で、段の上で構え合いになった所から。lane：組 5（並走の屋根）で、帯の伸びが 15m を超えた所から
+//   node tools/eb_ledgefit.js <ledge|lane|fall> [出力=shots/arms/lf_<種>.jpg]   fall：組 5 の高い帯の上で倒れた所から（§17.8）   ledge：組 7（越屋根の降り打ち）で、段の上で構え合いになった所から。lane：組 5（並走の屋根）で、帯の伸びが 15m を超えた所から
 //   コマは遊ぶ画（390×844、画素比 1）の敵のまわり 190×260 を切り出す。上の段＝前、下の段＝後。見出し：ゲームの時計・敵の足（板の底）の高さ・描かれた面（足の下へ打った光線＋地形の上下）
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 (async () => {
-  const kind = process.argv[2] || 'ledge', out = process.argv[3] || path.join(SLICE2, 'shots', 'arms', `lf_${kind}.jpg`), N = +(process.env.N || 8), set = kind === 'lane' ? 6 : 8;
+  const kind = process.argv[2] || 'ledge', out = process.argv[3] || path.join(SLICE2, 'shots', 'arms', `lf_${kind}.jpg`), N = +(process.env.N || 8), set = kind === 'lane' || kind === 'fall' ? 6 : 8;
   const b = await launch(); const rows = [];
   for (const q of ['ledgefit=0', '']) {
     const { p, errs } = await open(b, 390, 844, 1, `autostart&bot=human&seed=${process.env.SEED || 3}&q=high&fresh&noteach&stage=7&set=${set}${q ? '&' + q : ''}`);
     const ok = await p.evaluate((kind) => { const L = window.__slice, C = L.R.combat, TR = L.R.terrain;
       for (let i = 0; i < 60 * 60; i++) { L.tick(1 / 60, i % 6 === 5); const S = C.sim(); if (!S || !S.e) continue;
         if (kind === 'ledge' && S.onLedge && (S.e.hy || 0) > 1.5 && (S.mode === 'stalk' || S.mode === 'intro')) return true;
-        if (kind === 'lane' && S.lane && TR.stretch.E > 15 && S.mode === 'stalk') return true; } return false; }, kind);
+        if (kind === 'lane' && S.lane && TR.stretch.E > 15 && S.mode === 'stalk') return true;
+        if (kind === 'fall' && S.lane && S.lane.dy > 0 && (S.mode === 'falling' || S.mode === 'victory')) return true; } return false; }, kind);
     const fr = [];
     for (let k = 0; k < N && ok; k++) {
       if (k) await p.evaluate(() => { const L = window.__slice; for (let i = 0; i < 6; i++) L.tick(1 / 60, false); });

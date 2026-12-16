@@ -420,6 +420,7 @@ export function makePresent(o) {
   //   画面の外（写した頭と足が 0.4 秒続けて枠の外か、カメラの後ろ）へ出たら隠し、相手が替わっていれば 'corpse:gone'（main.js が GPU の絵を捨てる）
   const _ax = V(), _qa = new THREE.Quaternion(), _pj = V();
   // docs/78 §28：主人公の負け（§15）と同じ質量（重さ 15m/s²・二度目の跳ね 1.5m/s・投げ出し 2.9m/s）へ寄せた。旧 2.4m・1.6 回転・3.2m/s・1.35 秒
+  const LFX = !(R.query && R.query.get && R.query.get('ledgefit') === '0');   // docs/161 §17.8
   const FALL = { at: 0.55, dur: 0.95, dist: 2.0, vy: 2.9, bounce: 1.5, side: 1.0, along: 0.55, board: 3.2, slide: 1.2 };
   // ── 転がりの回り方（docs/78 §28、主人公と相手で同じ）：旧は前後の軸で縦に 1.25〜1.6 回転（でんぐり返し）させ、回転が一周する所（体が縦）が路面の近くに来て「立って見える」コマが出た。
   //   今は (1) 空中で、動く向きを軸に横へ倒れ（90°）、(2) 同時に体の長い軸まわりに回り始め、路面に着いてからは長い軸まわりに転がる（丸太のように。路面の擦れで一定に減速）、
@@ -469,8 +470,10 @@ export function makePresent(o) {
       hgt = Math.max(low, hgt); const lie = 0.13 * s; hgt = u >= 1 ? lie : lerp(hgt, lie, settle);
       k.ang = tb.psi; k.rolls = Math.abs(tb.psi) / TAU;
       const g = t > tl ? clamp((t - tl) / FALL.slide, 0, 1) : 0; k.road += flow * g * rdt;   // 空中は流れのまま、路面に着くと擦れて一定に減速し（1.2 秒で路面の速さ）、後ろへ置いていかれる
-      e.root.position.set(k.px + k.dx * FALL.dist * ee, TRN ? TRN.rel(TRN.rideZ + k.pz + k.dz * FALL.dist * ee + k.road) : 0, k.pz + k.dz * FALL.dist * ee + k.road); e.root.rotation.y = k.yaw;
-      X.toff.set(0, hgt - pc, 0); X.jy = 0; X.flip = 0; X.ry = 0; X.glow = 0; X.shrink = 0;
+      const SLn = LFX && S && S.lane && S.lane.dy > 0 && S.lane.fold === false && S.lane.edge != null && (S.lane.side || 1) * k.px > S.lane.edge ? S.lane : null;   /* 高い帯（S7 の屋根）の上で倒れた体は、屋根の幅の内を屋根の高さで転がる（前は道の高さのまま横へ 2m 滑り、屋根の向こうの縁の外の宙に浮いた。docs/161 §17.8。?ledgefit=0 で前） */
+      let fxp = k.px + k.dx * FALL.dist * ee; if (SLn) { const sd = SLn.side || 1, far = 2 * SLn.x - SLn.edge; fxp = sd * clamp(sd * fxp, SLn.edge + 0.35, far - 0.35); }
+      e.root.position.set(fxp, TRN ? TRN.rel(TRN.rideZ + k.pz + k.dz * FALL.dist * ee + k.road) : 0, k.pz + k.dz * FALL.dist * ee + k.road); e.root.rotation.y = k.yaw;
+      X.toff.set(0, hgt - pc, 0); X.jy = SLn ? SLn.dy : 0; X.flip = 0; X.ry = 0; X.glow = 0; X.shrink = 0;
       if (u > 0.78 && k.st === 3) { k.st = 4; e.play('k_lie'); note('e:k_lie'); }
       if (u >= 1 && !k.doneAt) k.doneAt = +T.toFixed(2);
       // 画面の外へ出たら隠す（0.4 秒続けて。倒れて止まってから＝転がっている途中の切り出しでは消さない）。相手が替わっていれば捨てる

@@ -418,7 +418,7 @@ function laneTick() {   // 帯の終わり＋伸び E までだけ描く（帯�
   /* 描く棟の位置（docs/161 §17.6）：相手の高さは主人公の所の表の dy（主人公が表の棟の手前なら高い屋根）。描く棟も主人公に合わせる＝主人公が棟の手前の間は主人公の 9m 先、越えたら 6m 後ろ。帯を出たら元の位置。?ledgefit=0 で前（世界の道のりのまま・伸びの間は E まで） */
   let sh = 0; if (LFIT && LANE.list.length === 1 && hzw != null && L.sR < 1e8) { const hw = T.zs - hzw, ht = T.sOf(hzw); if (ht >= L.a + 60 && ht <= L.b + 2) sh = ht < L.sR ? Math.max(0, hw + 9 - L.sR) : Math.min(0, hw - 6 - L.sR); }
   LANE.mesh.position.z = T.zs - sh;
-  const end = LFIT ? Math.max(L.b, (hzw != null ? T.zs - hzw - sh : L.b) + 9) : L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0), k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
+  const end = LFIT ? Math.max(L.b, (hzw != null ? T.zs - hzw - sh : L.b) + 25) : L.b + (Math.abs(X.cut - L.b) < 0.5 ? X.E : 0), k = Math.max(0, Math.min(L.n, Math.ceil((end - L.a) / L.PC)));
   const sw = (hzw != null ? T.zs - hzw : L.a) - sh, k0 = Math.max(0, Math.min(k, Math.floor((sw - 4 - L.a) / L.PC))), k1 = Math.max(k0, Math.min(k, Math.ceil((sw + 25 - L.a) / L.PC))); LANE.dbg = S7.laneDbg = { sw: +sw.toFixed(1), a: L.a, b: L.b, E: +X.E.toFixed(1), cut: X.cut, k, k0, k1, sh: +sh.toFixed(1) };   // 主人公の後ろ 8m 〜前 45m の区切りだけ（覆いの瓦は 1 区切り約 800 三角形）
   if (LANE.list.length === 1) { const st = k0 > 0 ? L.ends[k0 - 1] : L.i0, en = k1 > 0 ? L.ends[k1 - 1] : L.i0; LANE.mesh.geometry.setDrawRange(st, Math.max(0, en - st)); }
 }
