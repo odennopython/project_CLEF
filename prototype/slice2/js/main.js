@@ -467,7 +467,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   //   延びた数と秒は RUN.log（{n, ext, frames}）。作っている間も道は流れる（模擬は fightOver のまま主人公を進める）。?runms=<ms> で走りの間の 1 コマの予算を変える（既定は budget.js の値のまま）
   const RUN = { mode: PERF1 ? (Q.get('prebuild') || 'fight') : 'off', max: 1.5, fb: false, log: [], gate: null, ms: Q.has('runms') ? +Q.get('runms') : 0 }; L.RUN = RUN;
   const runFor = (n) => RUN.mode === 'run' && !RUN.fb && !!ROUNDS[n] && !(ROUNDS[n].rest > 0);
-  const runTick = () => { const g = RUN.gate; if (!g) return; const kc = (cam.cine && !cam.cine.vista) || (R.seamOn && cam.gliding && cam.gliding());   /* 倒れる画（寄せ・回り込み）の間は作らない */
+  const runTick = () => { const g = RUN.gate; if (!g) return; const kc = (cam.cine && !cam.cine.vista) || (cam.gliding && cam.gliding());   /* 倒れる画（寄せ・回り込み）の間は作らない */
     if ((!kc && R.time.real - g.t0 > 0.05) || R.time.real - g.t0 > 4) { RUN.gate = null; g.res(); } };
   const runBuild = async (n) => { await new Promise((res) => { RUN.gate = { t0: R.time.real, res }; });
     const t0 = R.time.real, f0 = L.frames, ms0 = BUDGET.ms; if (RUN.ms) BUDGET.ms = RUN.ms;
@@ -486,13 +486,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const prepare = async (n) => { const rd = ROUNDS[n]; const { e, extra } = await ensureSet(n); await Promise.all([e, ...extra].flatMap((x) => (x ? [x._pre, x.poncho && x.poncho.ready] : []))); if (rd.theme !== THEME.name || rd.theme === 'yoi') setTheme(rd.theme); };
   L.prepare = prepare; L.ensureEnemy = ensureEnemy;
   // 暗転（UI.wipe の差し替え）：0.28 秒で暗く → 用意ができたら（最短 0.12 秒保つ）→ 戦いを始め → 0.45 秒で明ける。時計は実時間（撮影のコマ送りでも同じに写る）
-  const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#0f0c22;opacity:0;pointer-events:none;z-index:6'; document.body.appendChild(wipeEl);
+  const wipeEl = document.createElement('div'); wipeEl.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:6';   /* 単純な暗転（docs/178）：黒 */ document.body.appendChild(wipeEl);
   const WIPE = { st: 'off', t: 0, ready: false, done: null, n: 0 }; L.WIPE = WIPE;
   L.wipeLog = [];
   const wipeStart = (job, done) => { L.wipeLog.push({ out: +R.time.real.toFixed(2) }); WIPE.st = 'out'; WIPE.t = 0; WIPE.ready = false; WIPE.done = done; WIPE.n++; Promise.resolve().then(job).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { WIPE.ready = true; }); };
   const wipeTick = (rdt) => { if (WIPE.st === 'off') return; WIPE.t += rdt;
-    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.28).toFixed(3); if (WIPE.t >= 0.4 && WIPE.ready) { const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; clearFx(); const d = WIPE.done; WIPE.done = null; if (d) d(); } }
-    else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.45); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
+    if (WIPE.st === 'out') { wipeEl.style.opacity = Math.min(1, WIPE.t / 0.25).toFixed(3); if (WIPE.t >= 0.25 && WIPE.ready) {   /* 暗くなり切ったら、用意ができ次第すぐ明ける（固定の待ちは置かない） */ const w = L.wipeLog[L.wipeLog.length - 1]; if (w) w.dark = +(R.time.real - w.out).toFixed(2); WIPE.st = 'in'; WIPE.t = 0; clearFx(); const d = WIPE.done; WIPE.done = null; if (d) d(); } }
+    else if (WIPE.st === 'in') { const a = Math.max(0, 1 - WIPE.t / 0.25); wipeEl.style.opacity = a.toFixed(3); if (a <= 0) WIPE.st = 'off'; } };
   // ── 地続きの登場（docs/78 §25、docs/86 §2.4。オーナー 2026-12-05「敵がシームレスにステージ内で出てくるように」）：暗転をやめた。──
   //   次の相手は、前の相手のとどめ（最後の形）が決まった瞬間に作り始め（描かない＝hidden）、勝った後に GPU へ絵を 1 枚ずつ送り（initTexture）、シェーダーを組んでから（compile）、
   //   模擬の登場（combat.js の arrive）を始める。前の相手は倒れて転がり、流れの後ろへ置いていかれて画面の外へ出たら捨てる（present.js が 'corpse:gone' を出す）。
@@ -531,7 +531,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     SEAM.log.push({ n, kind: rd.kind, buildMs: Math.round(performance.now() - t0), at: +R.time.real.toFixed(2) }); };
   const holdTick = () => { const H = SEAM.hold; if (!H) return;
     if (H.st === 'wait') { const pv = H.prev, gone = !pv || pv.disposed || corpseGone() || !pv.root.visible;
-      if (!gone && present.hideCorpse && !cam.cine && !(R.seamOn && cam.gliding && cam.gliding()) && R.time.real - H.t0 > 0.05) { present.hideCorpse(); SEAM.early = (SEAM.early || 0) + 1; }   // docs/78 §31：落車の画（寄せ）が終わって前を向いたら、転がった体は隠す（重ね合わせの写しが隠す＝xfAfterDraw）。次の相手の絵を早く GPU へ
+      if (!gone && present.hideCorpse && !cam.cine && !(cam.gliding && cam.gliding()) && R.time.real - H.t0 > 0.05) { present.hideCorpse(); SEAM.early = (SEAM.early || 0) + 1; }   // docs/78 §31：落車の画（寄せ）が終わって前を向いたら、転がった体は隠す（重ね合わせの写しが隠す＝xfAfterDraw）。次の相手の絵を早く GPU へ
       if (!gone && R.time.real - H.t0 > SEAM.forceAfter && present.hideCorpse) { present.hideCorpse(); SEAM.forced = (SEAM.forced || 0) + 1; }
       if (gone || (pv && !pv.root.visible)) { H.waited = +(R.time.real - H.t0).toFixed(2); H.freed = freeGpu(pv); H.st = 'warm'; warmEnemy(H.e).then(() => Promise.all((H.extra || []).map(warmEnemy))).then(() => { H.st = 'done'; }); } return; }
     if (H.st === 'done') { SEAM.hold = null; goArrive(undefined); SEAM.log.push({ shown: H.e.role, waited: H.waited, freed: H.freed, readyMs: Math.round(performance.now() - H.tg), at: +R.time.real.toFixed(2) }); } };
@@ -577,6 +577,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // ── ホームへ読み直さずに戻る（TR、docs/156 §3）：今の画を写し、相手・倒れた体・効果を外してタイトル（ホーム）へ置き換え、写しを溶かす。景（街）はこのページのまま。
   //   最初の組の相手は、ホームの間に後ろで作っておく（描かない）。始める時は R.stages.prepare(0) が要る（home.js の startHere が呼ぶ）
   R.homeHere = (done) => { if (RO.on) return false;
+    if (!R.seamOn) { wipeStart(() => null, () => { for (const e of new Set([enemy, L.corpse, L.corpseInSet, ...Object.values(enemies)].filter(Boolean))) if (e !== hero && e.root) e.root.visible = false; L.corpse = null; L.corpseInSet = null; clearFx(); R.combat.toTitle(); if (done) done(); setTimeout(() => { ensureSet(0).catch((e) => console.error('[slice] ホームの間の相手の用意に失敗', e)); }, 600); }); return true; }   /* 暗転（docs/178）：写しの溶かしをやめ、暗く → ホーム → 明ける */
     XF.want = { dur: 0.35, fn: () => { for (const e of new Set([enemy, L.corpse, L.corpseInSet, ...Object.values(enemies)].filter(Boolean))) if (e !== hero && e.root) e.root.visible = false;
       L.corpse = null; L.corpseInSet = null; clearFx(); R.combat.toTitle(); if (done) done();
       setTimeout(() => { ensureSet(0).catch((e) => console.error('[slice] ホームの間の相手の用意に失敗', e)); }, 600); } };
@@ -704,7 +705,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   const xfAfterDraw = () => { statPoll(); if (XF.stat) statDo(); if (XF.snap) snapDo(); if (XF.want && XF.st === 'off' && !XF.armed) { const w = XF.want; XF.want = null; if (xfCapture(true)) { XF.kind = 'fade'; XF.dur = w.dur; XF.hold = 2; XF.st = 'hold'; XF.n = 0; SEAM.softN = (SEAM.softN || 0) + 1; } w.fn(); return; }
     if (XF.st !== 'off' || XF.armed || !SEAM.on) return; const night = SEAM.nightDue, left = cam.cineLeft ? cam.cineLeft() : 0;
     if (!(SEAM.hold || night)) return;
-    if (R.seamOn && !night) return;   // 継ぎ目なく（P2、docs/128）：写しを左へ払う切り替え（§43）をやめ、カメラが寄せの画から回って既定の画へつなぐ（cam.js の C.gl）。?seam=0 で前
+    if (!night) return;   // 戦い → 戦いは、既定が暗転になっても回り込みのまま（オーナーの指示は場面の切り替えだけ、docs/178）。継ぎ目なく（P2、docs/128）：写しを左へ払う切り替え（§43）をやめ、カメラが寄せの画から回って既定の画へつなぐ（cam.js の C.gl）。?seam=0 で前
     if ((cam.cine && left <= 1 / 50) || (!cam.cine && night)) { XF.kind = night ? 'fade' : 'wipe'; XF.dur = night ? 0.9 : 0.3; XF.hold = night ? 4 : 3; if (xfCapture()) { XF.armed = true; XF.st = 'hold'; XF.n = 0; SEAM.xfAt = +R.time.real.toFixed(2); SEAM.xfN = (SEAM.xfN || 0) + 1; } else if (night) nightGo(); } };
   const xfBeforeDraw = () => { if (XF.armed) { XF.armed = false; if (SEAM.nightDue) nightGo(); } };
   R.bus.on('corpse:gone', (d) => { const c = d && d.e; if (!c || c === enemy || c === hero || c.disposed) return; c.dispose(); for (const k of Object.keys(enemies)) if (enemies[k] === c) delete enemies[k]; if (L.corpse === c) L.corpse = null; SEAM.log.push({ gone: c.role, at: +R.time.real.toFixed(2) }); });
@@ -742,7 +743,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
         u.style.setProperty('--uc', col); el.appendChild(u);
         if (!document.getElementById('stUnlCss')) { const st = document.createElement('style'); st.id = 'stUnlCss'; st.textContent = '.stclear .ub{position:absolute;left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(24,17,46,.5) 0,rgba(var(--uc),.32) 34%,rgba(var(--uc),0) 70%);opacity:0;animation:stUB 2.6s ease-out 1.1s both}.stclear .ur{position:absolute;left:-40px;top:-40px;width:80px;height:80px;box-sizing:border-box;border:2px solid rgba(var(--uc),.95);border-radius:50%;opacity:0;animation:stUR 2.2s ease-out 1.1s both}.stclear .um{position:absolute;left:-60px;top:-60px;width:120px;height:120px;opacity:0;filter:drop-shadow(0 0 8px rgba(var(--uc),.8));animation:stUM 1.6s ease-out 1.3s both}@keyframes stUB{0%{opacity:0;transform:scale(.3)}30%{opacity:1}100%{opacity:.55;transform:scale(1.3)}}@keyframes stUR{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(4.2)}}@keyframes stUM{0%{opacity:0;transform:scale(.7)}40%{opacity:1;transform:scale(1.08)}100%{opacity:.95;transform:scale(1)}}'; document.head.appendChild(st); } }
       if (!document.getElementById('stRingCss')) { const st = document.createElement('style'); st.id = 'stRingCss'; st.textContent = '@keyframes stRing{0%,100%{transform:scale(1);filter:brightness(.8)}50%{transform:scale(1.12);filter:brightness(1.1)}}'; document.head.appendChild(st); }
-      el._go = () => { if (SR.st !== 'show' || SR.t < SR.hold) return false; SR.st = 'out'; if (cb.onNext && R.skFlow && R.skFlow.next && R.skFlow.next(d)) return true; if (cb.onNext && TR_FAST && R.s5 && R.s5.endNext && R.s5.endNext()) { cb.onNext(); return true; }   /* 次が終幕（最後のステージ）：暗転の板と最初の組の相手の組み立て（終幕では使わない。headless で 2.5 ゲーム秒）を挟まずに終幕へ（TR、docs/156 §17） */   /* 体験の層（sk_flow.js の flowcut）：読み直す先へ、暗転と用意を挟まずに溶かす */ wipeStart(() => prepare(0), () => { if (SR.el === el) { el.remove(); SR.el = null; } SR.st = 'off'; cb.onNext ? cb.onNext() : cb.onRetry && cb.onRetry(); }); return true; };
+      el._go = () => { if (SR.st !== 'show' || SR.t < SR.hold) return false; SR.st = 'out'; if (cb.onNext && R.skFlow && R.skFlow.next && R.skFlow.next(d)) return true; if (cb.onNext && TR_FAST && R.s5 && R.s5.endNext && R.s5.endNext()) { cb.onNext(); return true; }   /* 次が終幕（最後のステージ）：暗転の板と最初の組の相手の組み立て（終幕では使わない。headless で 2.5 ゲーム秒）を挟まずに終幕へ（TR、docs/156 §17） */   /* 体験の層（sk_flow.js の flowcut）：読み直す先へ、暗転と用意を挟まずに溶かす */ if (cb.onNext && !R.seamOn) { cb.onNext(); return true; }   /* 暗転（既定、docs/178）：次のステージは読み直す（殻は入れ替える）＝この景の最初の相手は作らない。すぐ幕を下ろす */ wipeStart(() => prepare(0), () => { if (SR.el === el) { el.remove(); SR.el = null; } SR.st = 'off'; cb.onNext ? cb.onNext() : cb.onRetry && cb.onRetry(); }); return true; };
       el.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); el._go(); });
     };
     R.bus.on('title', () => { if (SR.el) { SR.el.remove(); SR.el = null; } SR.st = 'off'; });
@@ -751,13 +752,13 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     // 「続き」（RL、負けたその戦いからすぐ続ける。fightStart の retry:true・restart:false）を選んだ時は、負けた時に作り始めた戻り先の人物は使わない：まだ使われていない物は GPU から外して手放す
     R.bus.on('duel:start', (d) => { if (!d || !d.retry || d.restart || PRE.n < 0) return; const n = PRE.n; PRE.n = -1; PRE.p = null;
       Promise.resolve().then(() => { for (const k of setKeys(n)) { const e = ready[k]; if (!e || e === enemy || e === hero || Object.values(enemies).includes(e)) continue; e.root.visible = false; freeGpu(e); if (e.root.parent) e.root.parent.remove(e.root); delete ready[k]; } }); });
-    const onDefeat = () => { if (!R.seamOn || PRE.n >= 0) return; const S = R.combat.sim(), n = S && S.restartTarget ? S.restartTarget() : -1; if (!(n >= 0 && ROUNDS[n])) return; PRE.n = n;
+    const onDefeat = () => { if (PRE.n >= 0) return;   /* 暗転の既定でも先に作る（もう一度の待ちを短くする、演出のためではない。docs/156 §5） */ const S = R.combat.sim(), n = S && S.restartTarget ? S.restartTarget() : -1; if (!(n >= 0 && ROUNDS[n])) return; PRE.n = n;
       PRE.p = Promise.all(setKeys(n).map((k) => (enemies[k] && !enemies[k].disposed ? enemies[k] : buildEnemy(k)))).then((es) => { if (TR_PRELOOK) preLooks(n); return Promise.all(es.map((e) => (e && !e._warm && e !== enemy ? warmEnemy(e) : null))); }).catch((er) => console.error('[slice] 戻り先の用意に失敗', er)); };   // 戻り先の戦いの見た目（合羽の絵、何コマかに分けて描く）も負けた時に描き始める（TR、docs/156 §5）
     R.bus.on('defeat', onDefeat); R.bus.on('k', (ev) => { if (ev && ev.type === 'defeat' && TR_PRELOOK) onDefeat(); });   // TR（docs/156 §5）：combat.js は負けを 'k'（type: 'defeat'）でしか出さない＝'defeat' だけを聞いていた先作り（docs/128 §2 の 3）は動いていなかった。押してから作り（38 コマ＝遊びの 1.9 秒）待っていた。?trfast=0 で前
-    R.stages.prepare = (n, done) => { if (!R.seamOn) return wipeStart(() => prepare(n), done);
+    R.stages.prepare = (n, done) => { if (!R.seamOn) return wipeStart(() => Promise.resolve(PRE.n === n && PRE.p).then(() => prepare(n)).then(() => { PRE.n = -1; PRE.p = null; }), done);   /* 暗転（既定）：負けた時に作り始めた戻り先を待ってから（二重に作らない） */
       const t0 = R.time.real; Promise.resolve(PRE.n === n && PRE.p).then(() => prepare(n)).catch((e) => console.error('[slice] 次の戦いの用意に失敗', e)).then(() => { L.wipeLog.push({ seam: true, n, wait: +(R.time.real - t0).toFixed(2) }); PRE.n = -1; PRE.p = null; XF.want = { dur: 0.25, fn: () => { clearFx(); if (done) done(); } }; }); };   // 負けてステージの最初のセットへ戻る時（combat.js の retry）：暗転の中で戻り先の人物を用意する
     R.stages.advance = (d) => { let n = SG.after ? (SG.after(d && d.stage || SG.n) || SG.max + 1) : (d && d.stage || SG.n) + 1; while (n <= SG.max && !R.stages.defs[n]) n++;   // 次＝遊ぶ順の表（docs/137 §5.0）。定義の無い番号は飛ばす
-      if (!SG.ring && R.home && R.home.inShell && R.home.inShell()) { R.home.leaveTo(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); return; }   // 殻の中（P2、docs/128 §9）：読み直さず、殻が iframe を入れ替える
+      if (!SG.ring && R.home && R.home.leaveTo && (!R.seamOn || (R.home.inShell && R.home.inShell()))) { R.home.leaveTo(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); return; }   // 殻の中（P2、docs/128 §9）：読み直さず、殻が iframe を入れ替える
       if (SG.ring) { R.combat.toTitle(); return; }   // 環を最後まで通したら（30 層）タイトルへ
       try { location.replace(location.pathname + (R.stages.defs[n] ? '?stage=' + n : '')); }   /* replace：ステージの移りで履歴を積まない（Safari の左端の戻るで前のステージへ戻らない。docs/78 §47） */ catch (e) { R.combat.toTitle(); } };   // 次のステージ（世界が違うので読み直す）／最後のステージの後は、何も指定せず読み直す（保存の「次」＝全部クリア済みなら 1。終幕の世界に居座らない。docs/78 §38）
   }
