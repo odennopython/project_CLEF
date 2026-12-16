@@ -767,11 +767,12 @@
   };
 
   // ───────────────────────── 刻み ─────────────────────────
-  let wakeN = 0, needBack = false;
+  let wakeN = 0, needBack = false, onVis = null, touchVis = false;
   // 裏から戻った時の音の戻し（docs/102）：主音量を上げ、止めた曲と床を流し直す。ctx.resume() の約束が拒まれた・戻らないまま（iOS の 'interrupted'）でも、
   //   後で文脈が動き出したコマ（pump）でここを呼ぶ。旧：resume の then の中だけで戻していた＝拒まれると主音量 0・曲が止まったまま、以後ずっと無音
   const back = () => { needBack = false; if (!ctx || hidden) return; master.gain.setTargetAtTime(1, ctx.currentTime, 0.08); if (deck) deck.resume(); for (const n in beds) beds[n].resume(); };
   function pump() {
+    if (onVis && !!document.hidden !== hidden && !(touchVis && document.hidden)) onVis();   // 見え方の取りこぼしを拾う（docs/170 §26）：visibilitychange・pageshow が来なかった時も、hidden が本当の見え方に戻る。前は hidden が真のまま残ると、ここで毎回帰り、曲・効果音・床が二度と鳴らなかった
     if (!ctx || hidden) return;
     if (!live()) { if (unlocked && performance.now() - wakeN > 1200) { wakeN = performance.now(); try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ } } return; }   // iOS：電話・Siri の後は 'interrupted' のまま戻らないことがある
     unlocked = true;
@@ -815,7 +816,7 @@
     // 起動を遅らせない：最初の触れまでに要る小さな音（戦いの芯）だけを、読み込みが落ち着いてから圧縮のまま取っておく（展開は触れた後）
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
     setTimeout(() => CORE1.forEach((n) => { prefetch(n); predecode(n); }), 2500);   // docs/121 A-17：取るだけでなく、触れる前に展開もしておく（展開は主の糸の外。暇を待つと、タイトルの描画が続く間は呼ばれなかった）
-    const first = () => A.unlock();
+    const first = () => { if (hidden && ctx && onVis) { touchVis = true; onVis(true); } A.unlock(); };   // 触れた＝見えている（docs/170 §26）。hidden が真のまま残っていても、触れで戻す
     if (SH) {   // ?mix=2 の殻：殻の文脈が動いていて、この iframe が見える（溶かし始めた）なら、触れずに鳴らし始める
       const go = () => { if (ctx) { clearInterval(A._shIv); return; } const C = SH.ctx, fe = window.frameElement; if (C && C.state === 'running' && SH.pool.length && !(fe && fe.classList.contains('wait'))) { A.shAuto = performance.now(); A.unlock(); } };
       A._shIv = setInterval(go, 150); go();
@@ -827,12 +828,13 @@
       window.addEventListener('pagehide', bye);   // iframe を外すと pagehide が来る（unload は Chrome の権限の決まりで使えない）
     }
     ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach((e) => window.addEventListener(e, first, { capture: true, passive: true }));
-    const onVis = () => {
-      hidden = document.hidden; if (!ctx) return;
+    onVis = (touched) => {
+      hidden = touched === true ? false : document.hidden; if (!ctx) return;
       if (hidden) { needBack = false; master.gain.setTargetAtTime(0, ctx.currentTime, 0.015); if (deck) deck.pause(); for (const n in beds) beds[n].pause(); if (event) event.pause(); setTimeout(() => { if (hidden && ctx.state === 'running') ctx.suspend(); }, 120); }
       else { needBack = true; let p = null; try { p = ctx.resume(); } catch (e) { /* 次の pump で起こす */ } if (p && p.then) p.then(() => { if (needBack) back(); }, () => {}); else if (live()) back(); }
     };
-    document.addEventListener('visibilitychange', onVis); window.addEventListener('pageshow', onVis);
+    const onVisEv = () => { touchVis = false; onVis(); };   // 本当の知らせが来たら、触れで戻した印を外す（document.hidden が真のまま残る端末でも、触れの後に隠し直さない）
+    document.addEventListener('visibilitychange', onVisEv); window.addEventListener('pageshow', onVisEv);
     const B = R.bus;
     // 溜め・大振りの予兆の音（docs/92 §10）：普通の予兆の鐘に重ねる。溜め＝頭から吸う息（0.6 秒で吸い切り、その後は鳴らさない＝息を止めた静けさ）、大振り＝踏み込みと低い風
     const revOf = (n, sec) => { const b = buf[n]; if (!b || buf[n + '_rev']) return; const sr = b.sampleRate, o = Math.round((lead[n] || 0) * sr), len = Math.min(b.length - o, Math.round(sec * sr)), r = ctx.createBuffer(1, len, sr), src = b.getChannelData(0), dst = r.getChannelData(0);
@@ -879,7 +881,8 @@
     B.on('title', () => { if (lostOn) { lostOn = false; applyLevels(); } });
     B.on('ending', () => { A.setMood('end'); if (!live() || A.lastFurin) return; A.lastFurin = true; const now = ctx.currentTime;   // 吹き返し：最初の風 → ゲームで一度だけの風鈴（docs/93 §5.5。他の風鈴より低く、長く響かせて分ける）
       fire('wind_ret', { at: now + 0.4, gain: 0.7 }); fire('furin', { at: now + 1.6, rate: 0.84, verbK: 3, gain: 1.2 }); });
-    B.on('pause', (d) => { if (d && d.on) A.setMood('pause'); else if (paused) { paused = false; applyLevels(); } });
+    B.on('pause', (d) => { if (d && d.on) { A.setMood('pause'); return; } if (paused) { paused = false; applyLevels(); }
+      if (ctx && !hidden) { if (ctx.state !== 'running') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* */ } } back(); } });   // 再開（docs/170 §26）：「つづける」の触れの中で、文脈を起こし、主音量・曲・床を戻す（iOS で触れの外の再生が止められていても戻る）
   };
   A.handlesS5 = true;   // stage5.js の合成の床を止める印（ステージ5の床・雷・鯉口はここが鳴らす）
   const sidePan = () => { const e = R.enemy; try { return e && e.root ? clamp(e.root.position.x * 0.25, -0.6, 0.6) : 0; } catch (err) { return 0; } };
