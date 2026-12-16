@@ -29,9 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>新しいメインテーマ（3 案・軽くした版）</h1>
-  <p class="lead">オルガン・チューバ・鉄琴・ティンパニを外して重さを抜きました。弦と金管だけで、拍は弦の短い弓と金管の短い突きで刻みます。ドラムは入れていません。旋律と長さは前と同じです。好きな案を 1 つ選んでください。3 本は同じ大きさです。返事の例：「2 で」「1 にドラムを足して」</p>
-  <div id="theme4"></div>
+  <h1>新しいメインテーマ（3 案 × ドラムの有り無し）</h1>
+  <p class="lead">通常の戦闘曲の型で作り直しました：主旋律はトランペット、弦は旋律の受け渡しと 8 分の刻み、低音は 8 分で 2 つの音を行き来、ティンパニは右から左へ。イントロで溜めてから走り出します。オルガン・鐘・長い持続は外しました。案と、ドラムの有り無しを選んでください。6 本は同じ大きさです。返事の例：「2 のドラム入り」「3 をドラム無しで」</p>
+  <div id="theme5"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -47,12 +47,15 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const THEME4 = [
-  ['theme4/theme4_1', '案 1「刻の坂」：D minor・168BPM（38 秒）', '弦（ヴァイオリンの短い弓の 8 分・高いトレモロ）、ホルンとトランペットの短い突き（3-3-2）。主題はホルン、後半はヴァイオリンとトランペット'],
-  ['theme4/theme4_2', '案 2「裂ける空」：B minor・184BPM（35 秒）', '一番速い。弦のトレモロと短い弓、ホルン・トロンボーン・トランペットの裏拍の突き。主題はトランペット、後半はヴァイオリン'],
-  ['theme4/theme4_3', '案 3「影の柱」：F minor・152BPM（42 秒）', '弦のトレモロと短い弓、ホルン・トランペットの突き。主題はトロンボーン、後半はホルンとヴァイオリン'],
+const THEME5 = [
+  ['theme5/theme5_1_nodrum', '案 1「刻の坂」D minor・168BPM：ドラム無し（38 秒）', 'トランペットの主旋律、弦の受け渡し、ホルンの突き、ティンパニ'],
+  ['theme5/theme5_1_drum', '案 1「刻の坂」D minor・168BPM：ドラム入り（38 秒）', '上にスネア・キック・ハイハット代わりの刻み'],
+  ['theme5/theme5_2_nodrum', '案 2「裂ける空」B minor・184BPM：ドラム無し（35 秒）', '一番速い。トランペットの主旋律、弦の受け渡し、トロンボーンの突き、ティンパニ'],
+  ['theme5/theme5_2_drum', '案 2「裂ける空」B minor・184BPM：ドラム入り（35 秒）', '上にスネア・キック・ハイハット代わりの刻み'],
+  ['theme5/theme5_3_nodrum', '案 3「影の柱」F minor・176BPM：ドラム無し（37 秒）', '152 から速めた。トランペットの主旋律、弦の受け渡し、ホルンの突き、ティンパニ'],
+  ['theme5/theme5_3_drum', '案 3「影の柱」F minor・176BPM：ドラム入り（37 秒）', '上にスネア・キック・ハイハット代わりの刻み'],
 ];
-for (const [f, n, w] of THEME4) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme4'), f);
+for (const [f, n, w] of THEME5) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme5'), f);
 </script>
 </body>
 </html>
