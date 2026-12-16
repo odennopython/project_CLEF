@@ -15,7 +15,7 @@ const PROBE = () => {
   const chars = () => { const out = new Set(); const e = R.enemy || L.enemy; if (e && e.root) out.add(e); const C = R.char; const n = (Cm.CFG && Cm.CFG.rounds && Cm.CFG.rounds.length) || 0; if (C && C.charOf) for (let i = 0; i < n; i++) { const c = C.charOf(i); if (c && c.root && !c.disposed) out.add(c); } return [...out]; };
   const shown = (o) => { for (let x = o; x; x = x.parent) if (x.visible === false) return false; return true; };
   window.__flStep = () => {
-    const S = Cm.sim(); st.f++; if (!S) return;
+    const S = Cm.sim(); st.f++; if (!S) return; L.scene.updateMatrixWorld();   /* 描かないコマでも、動く形（越屋根・帯の屋根）の行列を今のコマに合わせる（EB docs/161 §17.6） */
     const cs = chars().filter((c) => shown(c.root));
     if (!st.list || st.f - st.at > 30) { const skip = new Set(); for (const c of chars()) c.root.traverse((x) => skip.add(x)); if (L.hero && L.hero.root) L.hero.root.traverse((x) => skip.add(x));
       const list = []; L.scene.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || skip.has(o)) return; const m = o.material; if (!m || Array.isArray(m) ? false : (m.transparent || m.depthWrite === false || m.visible === false)) return; list.push(o); }); st.list = list; st.at = st.f; }
