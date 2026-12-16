@@ -1,0 +1,301 @@
+{
+ "meas": {
+  "tpt": {
+   "notes": 84,
+   "delay_before": {
+    "med": 0.002,
+    "p90": 0.003,
+    "max": 0.006
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.001
+   },
+   "level_spread_before": {
+    "sd": 4.6,
+    "p10_90": 5.2,
+    "range": 23.6
+   },
+   "level_spread_after": {
+    "sd": 0.7,
+    "p10_90": 0.9,
+    "range": 3.4
+   }
+  },
+  "horn": {
+   "notes": 63,
+   "delay_before": {
+    "med": 0.011,
+    "p90": 0.021,
+    "max": 0.082
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.001
+   },
+   "level_spread_before": {
+    "sd": 3.7,
+    "p10_90": 7.8,
+    "range": 16.1
+   },
+   "level_spread_after": {
+    "sd": 0.6,
+    "p10_90": 1.7,
+    "range": 2.8
+   }
+  },
+  "cbleg": {
+   "notes": 424,
+   "delay_before": {
+    "med": 0.012,
+    "p90": 0.018,
+    "max": 0.018
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.003
+   },
+   "level_spread_before": {
+    "sd": 4.5,
+    "p10_90": 12.1,
+    "range": 12.6
+   },
+   "level_spread_after": {
+    "sd": 0.5,
+    "p10_90": 1.3,
+    "range": 1.3
+   }
+  },
+  "celleg": {
+   "notes": 424,
+   "delay_before": {
+    "med": 0.007,
+    "p90": 0.011,
+    "max": 0.011
+   },
+   "delay_after": {
+    "med": 0.001,
+    "p90": 0.001,
+    "max": 0.001
+   },
+   "level_spread_before": {
+    "sd": 1.9,
+    "p10_90": 6.2,
+    "range": 6.4
+   },
+   "level_spread_after": {
+    "sd": 1.4,
+    "p10_90": 3.5,
+    "range": 3.9
+   }
+  },
+  "viola": {
+   "notes": 510,
+   "delay_before": {
+    "med": 0.008,
+    "p90": 0.018,
+    "max": 0.019
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.002
+   },
+   "level_spread_before": {
+    "sd": 0.8,
+    "p10_90": 2.1,
+    "range": 3.2
+   },
+   "level_spread_after": {
+    "sd": 0.7,
+    "p10_90": 1.1,
+    "range": 4.1
+   }
+  },
+  "violin": {
+   "notes": 89,
+   "delay_before": {
+    "med": 0.062,
+    "p90": 0.385,
+    "max": 0.577
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.002
+   },
+   "level_spread_before": {
+    "sd": 6.7,
+    "p10_90": 12.2,
+    "range": 26.0
+   },
+   "level_spread_after": {
+    "sd": 1.0,
+    "p10_90": 2.8,
+    "range": 4.6
+   }
+  }
+ },
+ "secdb": [
+  [
+   "In",
+   4,
+   -1.5
+  ],
+  [
+   "A1",
+   8,
+   0.0
+  ],
+  [
+   "A2",
+   8,
+   0.0
+  ],
+  [
+   "B",
+   8,
+   -5.0
+  ],
+  [
+   "C",
+   8,
+   2.5
+  ],
+  [
+   "R",
+   4,
+   -1.5
+  ]
+ ],
+ "full": [
+  -16.3,
+  -1.6
+ ],
+ "full_sec": 75.8,
+ "intro_sec": 11.74,
+ "loop_sec": 52.17,
+ "loop_bars": 40,
+ "notes": {
+  "tpt": 84,
+  "horn": 63,
+  "tbn": 10,
+  "crash": 6,
+  "timpR": 8,
+  "timproll": 2,
+  "timpL": 2,
+  "vtrem": 46,
+  "cbleg": 424,
+  "celleg": 424,
+  "hat": 384,
+  "kick": 144,
+  "snare": 128,
+  "viola": 510,
+  "tptst": 80,
+  "hornst": 80,
+  "violin": 89,
+  "clar": 31
+ },
+ "rules": {
+  "7_lead_notes_per_bar": {
+   "cv": 0.49,
+   "bars": [
+    0,
+    0,
+    0,
+    0,
+    5,
+    1,
+    6,
+    3,
+    5,
+    3,
+    6,
+    4,
+    5,
+    3,
+    4,
+    1,
+    7,
+    4,
+    2,
+    1,
+    4,
+    1,
+    5,
+    3,
+    4,
+    1,
+    5,
+    8,
+    5,
+    3,
+    4,
+    3,
+    5,
+    6,
+    4,
+    1,
+    4,
+    3,
+    3,
+    1
+   ]
+  },
+  "8_peak": {
+   "midi": 86,
+   "bars": [
+    28,
+    30
+   ],
+   "span": 3,
+   "first_pos": 0.7
+  },
+  "15_repeat_2bar": 0.0,
+  "11_harmony": {
+   "i": 0.375,
+   "bII": 0.125,
+   "V_major": 0.05
+  },
+  "10_lead_chord_tone": 0.79,
+  "10_lead_diatonic": 0.97,
+  "5_mid_voices": {
+   "max": 3,
+   "over5": 0.0
+  },
+  "6_bass": {
+   "per_bar_med": 8.0,
+   "cv": 0.09,
+   "leap5": 1.0
+  },
+  "9_section_db_vs_A": {
+   "In": -3.7,
+   "A1": 0.0,
+   "A2": -0.1,
+   "B": -3.2,
+   "C": 3.3,
+   "R": -2.4
+  },
+  "18_band": {
+   "below120": 0.304,
+   "mid500_2k": 0.249
+  },
+  "12_bpm": 184,
+  "13_intro_bars": 9,
+  "14_loop": {
+   "bars": 40,
+   "sec": 52.2
+  },
+  "1_swapped_samples": {
+   "tpt": 4,
+   "horn": 1,
+   "cbleg": 340,
+   "celleg": 378,
+   "viola": 124,
+   "violin": 20
+  }
+ }
+}
