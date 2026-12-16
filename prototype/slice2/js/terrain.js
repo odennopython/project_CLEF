@@ -113,7 +113,7 @@ if (TR_ON) {
   // 解きの合図（EB の combat が守りを解いた時に呼ぶ）：ridge（峠）なら、次の棟を越えるまで fightK の減速を外す＝板の速さで棟へ上がる
   T.onRelease = (d) => { if (d && d.ridge) F.relRidge = true; };
   T.ridgeAhead = (z) => { if (!P.kSegs.length) return null; const s = T.sOf(z); for (const q of P.kSegs) if (q.b > s - 0.5) return { ds: q.b - s, k: q.k, s: q.b }; return null; };   // 次の棟までの道のり（無ければ null）
-  T.laneAt = (z) => { if (!T.lanes.length) return null; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b) return { dy: dyAt(l, s), x: l.x + (l.w || 1.6) / 2, side: l.side, edge: l.x }; return null; };
+  T.laneAt = (z) => { if (!T.lanes.length) return null; const s = T.sOf(z); for (const l of T.lanes) if (s >= l.a && s <= l.b) return { dy: dyAt(l, s), x: l.x + (l.w || 1.6) / 2, side: l.side, edge: l.x, fold: !!l.fold }; return null; };
   // 門のある段（docs/151、S6 の主の第二形）：表の step に gate:'名' があれば、その段は門が開くまで主人公の前 hold m より先に保つ（帯を伸ばす）。
   //   combat（主の第二形の drop2）が T.gateOpen(名) で開くと、段が近づいて来て主人公が縁で跳ぶ。T.gateZ(名)＝段の始まりの世界の z と run（段の長さ）
   const GATE = T.gates = {};
