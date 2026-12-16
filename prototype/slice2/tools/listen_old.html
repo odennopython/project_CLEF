@@ -30,7 +30,10 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>新しいメインテーマ 3 案・軽くした版（2026-12-16、弦と金管だけ）</h1>
+  <h1>新しいメインテーマ 3 案 × ドラムの有り無し（2026-12-16、弦と金管が主）</h1>
+  <p class="lead">DP の野生戦の打ち込みの楽器の割り当てに寄せて、ドラム・低音・ピアノ・シンセ寄りに作り直した。</p>
+  <div id="theme5old"></div>
+  <h1 style="margin-top:28px">新しいメインテーマ 3 案・軽くした版（2026-12-16、弦と金管だけ）</h1>
   <p class="lead">オーナー「ラスボスくさい」で、通常の戦闘曲の型に作り直した。</p>
   <div id="theme4old"></div>
   <h1 style="margin-top:28px">新しいメインテーマ 3 案・編成替え（2026-12-16、オルガン中心）</h1>
@@ -132,6 +135,16 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const THEME5 = [
+  ['theme5/theme5_1_nodrum', '案 1「刻の坂」D minor・168BPM：ドラム無し（38 秒）', 'トランペットの主旋律、弦の受け渡し、ホルンの突き、ティンパニ'],
+  ['theme5/theme5_1_drum', '案 1「刻の坂」D minor・168BPM：ドラム入り（38 秒）', '上にスネア・キック・ハイハット代わりの刻み'],
+  ['theme5/theme5_2_nodrum', '案 2「裂ける空」B minor・184BPM：ドラム無し（35 秒）', '一番速い。トランペットの主旋律、弦の受け渡し、トロンボーンの突き、ティンパニ'],
+  ['theme5/theme5_2_drum', '案 2「裂ける空」B minor・184BPM：ドラム入り（35 秒）', '上にスネア・キック・ハイハット代わりの刻み'],
+  ['theme5/theme5_3_nodrum', '案 3「影の柱」F minor・176BPM：ドラム無し（37 秒）', '152 から速めた。トランペットの主旋律、弦の受け渡し、ホルンの突き、ティンパニ'],
+  ['theme5/theme5_3_drum', '案 3「影の柱」F minor・176BPM：ドラム入り（37 秒）', '上にスネア・キック・ハイハット代わりの刻み'],
+];
+for (const [f, n, w] of THEME5) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme5old'), f);
+
 const THEME4 = [
   ['theme4/theme4_1', '案 1「刻の坂」：D minor・168BPM（38 秒）', '弦（ヴァイオリンの短い弓の 8 分・高いトレモロ）、ホルンとトランペットの短い突き（3-3-2）。主題はホルン、後半はヴァイオリンとトランペット'],
   ['theme4/theme4_2', '案 2「裂ける空」：B minor・184BPM（35 秒）', '一番速い。弦のトレモロと短い弓、ホルン・トロンボーン・トランペットの裏拍の突き。主題はトランペット、後半はヴァイオリン'],
