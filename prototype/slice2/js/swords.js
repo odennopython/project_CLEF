@@ -145,7 +145,7 @@
   //   体力が尽きてもその場で起き上がる（体力は満たす）。刀の能力（1 振りに 1 つ）とは別の、段に付く 2 行目。?life=0 で切る（比べる用）
   //   段で数が違う（オーナー 2026-12-15「神器刀はライフ+2にして」、docs/01）：国宝刀は 1 回、神器刀は 2 回。?life2=0 で前の「どちらも 1 回」（比べる用）
   const LIFE_TIER = 3, LIFE_N = (t) => (t >= 4 && Q.get('life2') !== '0' ? 2 : t >= LIFE_TIER ? 1 : 0);
-  const LIFE_T = (n) => ({ name: '命', short: '＋' + n, text: `1 ステージに ${n} 回、倒れてもその場で起き上がります。ボス戦では使えません。` }), LIFE = LIFE_T(1);   // LIFE は国宝刀の形（前からの口）。刀ごとの数は lifeInfo(id)
+  const LIFE_T = (n) => ({ name: '命', short: '＋' + n, text: `1 ステージに ${n} 回、倒れてもその場で起き上がります。` }), LIFE = LIFE_T(1);   // LIFE は国宝刀の形（前からの口）。刀ごとの数は lifeInfo(id)
   const lifeOf = (s) => (s && Q.get('life') !== '0' ? LIFE_N(s.tier) : 0);
   const makeMods = () => { const s = BY[P.eq] || BY.mumei, togi = (P.own[s.id] || {}).togi || 0, v = abVal(s, togi), m = { id: s.id, tier: s.tier, pow: powOf(s, togi), win: 1, par: 1, dmg: 1, lab: {}, heal: 0, tama: 0, ab: s.ab, v, life: lifeOf(s) };   // life：段の特典「命 ＋1」（docs/01 2026-12-11。combat.js が読む）
     if (s.ab === 'win') m.win = 1 + v; else if (s.ab === 'par') m.par = 1 + v; else if (s.ab === 'guard') m.dmg = 1 - v; else if (s.ab === 'heal') m.heal = v; else if (s.ab === 'tama') m.tama = v;

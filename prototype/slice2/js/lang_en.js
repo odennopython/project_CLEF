@@ -115,8 +115,8 @@ window.KZ_EN = {
   '撃破時の玉鋼 ＋{0}': 'Tamahagane per Kill +{0}', '倒した時の玉鋼 ＋{0}': 'Tamahagane per Kill +{0}', '玉鋼の取り分 ＋{0}（倒すたび）': 'Tamahagane per Kill +{0}',
   '弾きの受付時間 ＋{0}%': 'Parry Window +{0}%', '弾きやすい ＋{0}%': 'Parry Window +{0}%', '弾きやすい（受け付ける時間 ＋{0}%）': 'Parry Window +{0}%', '弾きの崩し ＋{0}%': 'Parry Break +{0}%',
   '{0} ＋{1}%': '{0} +{1}%', '{0} −{1}%': '{0} −{1}%', '技の崩し ＋{0}%': 'Skill Break +{0}%', '弾き時の体力回復 ＋{0}': 'Heal on Parry +{0}', '弾くと体力が戻る ＋{0}': 'Heal on Parry +{0}', '弾くと命が戻る ＋{0}': 'Heal on Parry +{0}',
-  '1 ステージに 1 回、倒れてもその場で起き上がります。ボス戦では使えません。': 'Once per stage, get back up when you fall. Not in boss fights.',
-  '1 ステージに 2 回、倒れてもその場で起き上がります。ボス戦では使えません。': 'Twice per stage, get back up when you fall. Not in boss fights.',
+  '1 ステージに 1 回、倒れてもその場で起き上がります。': 'Once per stage, get back up when you fall.',
+  '1 ステージに 2 回、倒れてもその場で起き上がります。': 'Twice per stage, get back up when you fall.',
 
   // ── 刀の銘（ローマ字）と由来 ──
   '無銘': 'Mumei', '鉄拵': 'Tetsugoshirae', '黒鞘': 'Kurozaya', '朱鞘': 'Shuzaya', '直刃': 'Suguha', '乱刃': 'Midareba', '木枯': 'Kogarashi', '野分': 'Nowaki', '時雨': 'Shigure', '陽炎': 'Kagero',

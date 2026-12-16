@@ -203,17 +203,17 @@ const CHECKS = {
           o.after25km = o2; o.loop = true; if (o2.ahead >= 1000 && o2.behind >= 200) o.sec = Infinity; } }   // 前 1,000m・後ろ 200m 以上を覆えば、帯は尽きない（送りは主人公の z だけで決まる）
       o.ok = o.sec >= 1200; if (!o.ok) pass = false; v[n === 'ring' ? 'Sring' : 'S' + n] = o; await p.context().close(); }
     return { pass, v, need: '道と地面が 1,200 秒以上続く（全ステージ）' }; },
-  // B1 QA（7 巡目）：ボス戦では命 ＋1 で起き上がらない（オーナーの決定、RV 90d62550）。国宝刀を装備し、主の戦い（?set=boss）で触れずに打たれて倒れる。
-  //   起き上がり（S.rv）が 1 コマも無く負けの画（「もう一度」）が出れば PASS。S1〜S7。道中で起き上がる事は qa_sweep revive で見る
-  B1_boss_norevive: async (b) => { const v = {}; let pass = true;
+  // B1：ボス戦でも命 ＋1 で起き上がる（オーナー 2026-12-16、docs/01。前は 2026-12-11 の「ボス戦では起き上がらない」を見ていた）。国宝刀を装備し、主の戦い（?set=boss）で触れずに打たれて倒れる。
+  //   起き上がり（S.rv）が 1 コマ以上あり、その後に負けの画（「もう一度」）が出れば PASS。S1〜S7。道中で起き上がる事は qa_sweep revive で見る
+  B1_boss_revive: async (b) => { const v = {}; let pass = true;
     for (const n of (process.env.QA_STAGES || '1,2,3,4,5,6,7').split(',')) { const r = await Q.openQA(b, `stage=${n}&set=boss&seed=7&q=low&ready=all`, { init: Q.seed(ALL, Q.META()) }); const p = r.p, pg = p.shellPage || p; await Q.wait(p, 600);
       await p.evaluate(() => { const W = window.RIDE.swords, s2 = W.TABLE.find((x) => x.tier === W.LIFE_TIER); const P = W.state(); P.own[s2.id] = { n: 1, togi: 0, at: 0 }; P.eq = s2.id; W.save(); }); await pg.reload(); await Q.wait(p, 1500); await Q.waitReady(p); await Q.wait(p, 600);
       await p.evaluate(() => { const C = window.RIDE.combat; C.bot(false); C.CFG.K.dmg = 6; }); let rv = 0, dead = false;
       for (let i = 0; i < 600 && !dead; i++) { await Q.tick(p, 10, false); const c = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return { rv: !!(S && S.rv), m: S && S.mode, ph: window.RIDE.state.phase }; }); if (c.rv) rv++; if (c.m === 'defeat' || c.ph === 'over') dead = true; }
       let btn = false; for (let i = 0; i < 40 && dead && !btn; i++) { await Q.wait(p, 250); btn = await p.evaluate(() => [...document.querySelectorAll('button')].some((x) => /もう一度/.test(x.textContent) && x.getBoundingClientRect().height > 0)); }
-      const lifeLeft = await p.evaluate(() => (window.RIDE.combat.lifeLeft ? window.RIDE.combat.lifeLeft() : null)); const ok = dead && rv === 0 && btn; if (!ok) pass = false;
+      const lifeLeft = await p.evaluate(() => (window.RIDE.combat.lifeLeft ? window.RIDE.combat.lifeLeft() : null)); const ok = dead && rv > 0 && btn; if (!ok) pass = false;
       v['S' + n] = { dead, rvTicks: rv * 10, retryShown: btn, lifeLeft, ok }; await p.context().close(); }
-    return { pass, v, need: '国宝刀でもボス戦では起き上がらずに負けの画（全ステージ）' }; },
+    return { pass, v, need: '国宝刀ならボス戦でも 1 回起き上がり、その後に負けの画（全ステージ）' }; },
   // F1 QA（8 巡目、人の目の件 Q10）：遊びの中で、寄せ・回り込みでない普通の戦いの画で、主人公の体がカメラ側を向く（肩の線から 135° 超）コマの割合。
   //   人の目では「主人公が前を向く」と見える（返し斬り・崩した後・相手を跳び越えた後に多い）。S1・S4 を種 7・11・23 で 60 秒ずつ、0.1 秒ごと（stalk〜broken）。
   //   定義の変更（統括 2026-12-13、CM が入れた。docs/155 §11）：主人公の技が回転の技（S.pa.def.spin：slash3・dash・counter・mawari・kaze）の間のコマは数えない。線は 1%、判定は種 3 つの割合の平均（1 つの種では揺れる）。

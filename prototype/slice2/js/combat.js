@@ -732,8 +732,8 @@ function makeSim(o) {
   //   続きの品（復活の札）より先に使う（負けの画面へ行かない）。相手は一歩退いて構え直す（起きた直後に斬られて終わらない）。教え（dojo）では使わない。1 戦目へ戻る（新しい挑戦）と、また 1 回
   //   使った回数で数える（神器刀は 2 回、2026-12-15）。S.lifeUsed は回数（旧の保存の true は 1 として読む＝lifeN）
   const lifeN = () => (S.lifeUsed === true ? 1 : Math.max(0, S.lifeUsed | 0)), lifeLeft = () => Math.max(0, (SWm().life | 0) - lifeN());
-  //   ボス戦では使えない（オーナー 2026-12-11、docs/01）。ボス戦の間は頭上の菱形も消える。?lifeboss=1 で前の「どこでも使える」（比べる用）
-  const LIFE_NOBOSS = !(Q && Q.get('lifeboss') === '1');
+  //   ボス戦でも使える（オーナー 2026-12-16「ボス戦でも使えるようにしておいて」、docs/01。前の 2026-12-11 の「ボス戦では使えない」を改めた）。?lifeboss=0 で前の「ボス戦では使えない」（比べる用）
+  const LIFE_NOBOSS = !!(Q && Q.get('lifeboss') === '0');
   S.lifeLeft = () => (SG && (SG.dojo || SG.end) ? 0 :   /* エンドでは命 ＋1 を使わない（docs/150 §4.2） */ LIFE_NOBOSS && FT[S.ei] && FT[S.ei].boss ? 0 : lifeLeft());
   const LIFE_FILL = Q && Q.has('lifefill') ? clamp(+Q.get('lifefill') || 0, 0.05, 1) : 1;   // 起き上がった時の体力（既定は満たす＝1。?lifefill=0.5 は比べる用）
   //   見せ方の時間（実時間、docs/134 §9）：倒れかけて止まる（0.3 倍、REV.rise 秒）→ 足元の輪と、体力のバーが空から満ちる（REV.fill 秒）→ 起きて走る。満ちる間も相手は退いて守る
