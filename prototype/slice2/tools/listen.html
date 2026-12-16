@@ -29,9 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>メインテーマ「旅立ちの風」の仕上げ</h1>
-  <p class="lead">案 1 を、題の画面でループする 1 曲に仕上げました（D major・152BPM）。ファンファーレ（初回だけ）→ 行進 → 主題 A → 展開 B（短調に落とす）→ 主題 A'（1 音上げて全員で頂点）→ 頭へ戻る、の運びで、ループは 63 秒です。ここでは継ぎ目が分かるよう、1 周の後に頭の 8 小節まで鳴らします。展開 B の落とし方だけ 2 通りあります。どちらが良いか、または直したい所を教えてください。返事の例：「仕上げ版で OK」「B はホルン版で」</p>
-  <div id="theme8"></div>
+  <h1>ボス戦の曲 2 案</h1>
+  <p class="lead">メインテーマ「旅立ちの風」の動機（出だしの「上る 5 音」と「下る 4 音」）を、短調で張りつめた形に変えたボス戦の曲です。どちらも 184BPM、ループは 48 小節（63 秒）。初回だけ 2 小節の金管の打ち（前置き）から入ります。ここでは前置き → 1 周 → 継ぎ目が分かるよう頭の 8 小節まで鳴らします。楽器は通常の戦いの編成（金管・弦・ティンパニ・ドラム）で、オルガンや合唱のような「最後の敵」の重さは入れていません（それは最終ボスの曲に取っておきます）。どちらが良いか、または直したい所を教えてください。返事の例：「1 で OK」「2 の方向で、もっと速く」</p>
+  <div id="boss"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -47,12 +47,12 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const THEME8 = [
-  ['theme8/theme8', '仕上げ版（84 秒）', '展開 B は静かに落とす：笛とクラリネットが動機を短調で歌い、ドラムは半分の刻み'],
-  ['theme8/theme8_altB', '仕上げ版・B 部の別版（84 秒）', '展開 B もドラムを止めず軽く刻み、ホルンが動機を短調で歌う'],
-  ['theme7/theme7_1', '前の案 1（42 秒、比べ用）', 'オーナーが選んだ元の案'],
+const BOSS = [
+  ['boss/boss1_184', '案 1「影の行進」（B minor、77 秒）', 'メインテーマと同じ調号の短調。ホルンとヴァイオリンが動機を歌い、低音は 8 分で走る。前へ押す勇ましさのある緊張'],
+  ['boss/boss2_184', '案 2「刃の拍」（D minor、77 秒）', 'メインテーマの主音のまま短調に。3-3-2 の拍（ため・ため・打ち）に乗せ、トロンボーンとホルンが低く歌う。暗く、危うい緊張'],
+  ['theme8/theme8_altB', 'メインテーマ（比べ用、84 秒）', '元の動機。決まった版'],
 ];
-for (const [f, n, w] of THEME8) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme8'), f);
+for (const [f, n, w] of BOSS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#boss'), f);
 </script>
 </body>
 </html>
