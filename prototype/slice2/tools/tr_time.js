@@ -47,7 +47,7 @@ const SAVE_0 = `if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem
   const q0 = 'seed=7&q=low&noteach' + (process.env.Q ? '&' + process.env.Q : '');
   const TST = +(process.env.TSTAGE || 0);   // PF（docs/127 §8.33）：TSTAGE=N で、選択→ステージは N を選ぶ（保存は 1〜6 クリア＝全部開く）、終わり→次は N−1 の終わりから N へ。省けば前のとおり
   const qOf = { clear_home: 'stage=1&set=boss&autostart&bot=human&' + q0, clear_next: 'stage=' + (TST > 1 ? TST - 1 : 1) + '&set=boss&autostart&bot=human&' + q0, lose_retry: 'stage=1&duel=2&autostart&bot=runner&' + q0, lose_home: 'stage=1&duel=2&autostart&bot=runner&' + q0 }[C] || q0;
-  const { p, errs } = await open(b, 390, 844, 1, qOf, Object.assign({ init: INIT(/^clear|^lose/.test(C) ? SAVE_0 : (TST ? SAVE_C1.replace('cleared: { 1: 1 }', 'cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }') : SAVE_C1)) }, live));
+  const { p, errs } = await open(b, 390, 844, 1, qOf, Object.assign({ init: INIT(/^clear|^lose/.test(C) ? SAVE_0 : (TST ? SAVE_C1.replace('cleared: { 1: 1 }', TST === 7 ? 'cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }' : 'cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }') : SAVE_C1)) }, live));
   const pg = p.shellPage || p; const cdp = await pg.context().newCDPSession(pg);
   const ss = (k) => pg.evaluate((k) => sessionStorage.getItem(k), k);
   const clickSel = async (fn, arg) => { const r = await p.evaluate(fn, arg); if (!r) return false; await pg.mouse.click(r.x, r.y); return true; };   // 本物の指（pointerdown→click）で押す。iframe は画面いっぱいなので座標は同じ
@@ -66,7 +66,8 @@ const SAVE_0 = `if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem
     await p.evaluate(() => { const el = document.querySelector('#ui .res'); if (el && el._skip) el._skip(); }); await ff(200); await pg.waitForTimeout(+(process.env.LOSEWAIT || 15000)); }   // 人は記録の一枚を読む間（遊びの 3.5 秒より長い）に、戻り先の相手が後ろでできる。headless は作るのが遅いので、実時間で待ってから押す
   if (C === 'select_play' || C === 'select_same') { await clickSel(rectOf, ['.kz-home .ent', 'ステージ']); await waitFor(() => !!document.querySelector('.kz-map.in, .kz-sel.in'), 20000); await pg.waitForTimeout(1500);
     const want = C === 'select_same' ? null : (TST ? String(TST) : '1');   // 保存はステージ 1 クリア済み＝ホームの景はステージ 2。別のステージ＝1
-    if (want) { await clickSel(rectOf, [`.kz-map .bd[data-k="${want}"]`]); await pg.waitForTimeout(1500); } }
+    if (want) { const on = await p.evaluate((k) => { const e = document.querySelector(`.kz-map .bd[data-k="${k}"]`); if (!e) return null; e.scrollIntoView({ block: 'center' }); return e.classList.contains('on'); }, want); await pg.waitForTimeout(400);   // PF：地図の外・開いた札の下にかかる札を、真ん中へ寄せてから押す。既に選ばれている札は押さない（押すと閉じる）
+      if (on === false) { await clickSel(rectOf, [`.kz-map .bd[data-k="${want}"]`]); await pg.waitForTimeout(1500); } await p.evaluate(() => { const g = document.querySelector('.kz-map .go, .kz-sel .go'); if (g) g.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(400); } }
   if (C === 'forge') { /* ホームのまま */ }
   await p.evaluate(() => Promise.race([Promise.resolve(window.__slice && window.__slice.enemyP), new Promise((r) => setTimeout(r, 60000))])).catch(() => {});   // 起動の後に作る最初の相手（docs/121 A-17）ができてから押す（人はホームを見ている間に済む）
   // ふだんのコマの間（押す前の 1.5 秒の rAF の間の中央値）。headless は描画も CPU なので、反応の秒はこれより短くならない
