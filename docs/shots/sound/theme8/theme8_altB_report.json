@@ -1,0 +1,33 @@
+{
+ "full": [
+  -16.4,
+  -1.7
+ ],
+ "full_sec": 83.6,
+ "intro_sec": 6.32,
+ "loop_sec": 63.16,
+ "loop_bars": 40,
+ "notes": {
+  "tpt": 90,
+  "tpt2": 14,
+  "horn": 112,
+  "tbn": 28,
+  "cbleg": 388,
+  "celleg": 388,
+  "crash": 9,
+  "timproll": 1,
+  "glock": 5,
+  "snare": 212,
+  "timpR": 3,
+  "timpL": 3,
+  "hat": 384,
+  "kick": 96,
+  "viola": 320,
+  "piano": 468,
+  "hornst": 26,
+  "flute": 16,
+  "violin": 122,
+  "clar": 39,
+  "picc": 20
+ }
+}
