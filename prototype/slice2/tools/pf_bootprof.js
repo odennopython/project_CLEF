@@ -9,7 +9,7 @@ const Q = process.argv[2] || 'stage=3&card=1', TAG = process.argv[3] || 'run';
   const li = await p.evaluate(() => { const L = window.__slice; return Object.assign({ origin: performance.timeOrigin }, L.loadInfo); });
   const { profile } = await cdp.send('Profiler.stop');
   // 標本の時刻（μs、Profiler の時計）は performance.now と同じ単調な時計（Chromium）。頁の now(ms)＝ts/1000 − origin の差は、最初の標本で合わせず、そのまま ms として扱う
-  const N = new Map(profile.nodes.map((n) => [n.id, n]));
+  const N = new Map(profile.nodes.map((n) => [n.id, n])); const par = new Map(); for (const n of profile.nodes) for (const c of n.children || []) par.set(c, n.id);
   const nm = (n) => { const f = n.callFrame; return (f.functionName || '(anon)') + '@' + (f.url || '').split('/').pop() + ':' + (f.lineNumber + 1); };
   const file = (n) => { const u = n.callFrame.url || ''; return u ? u.split('/').slice(-2).join('/') : n.callFrame.functionName; };
   let t = profile.startTime; const samp = profile.samples.map((id, i) => { t += profile.timeDeltas[i]; return [t / 1000, N.get(id)]; });
@@ -20,7 +20,9 @@ const Q = process.argv[2] || 'stage=3&card=1', TAG = process.argv[3] || 'run';
   for (const [k, a, z] of cuts) { const fn = new Map(), fl = new Map(); let n = 0, idle = 0;
     for (const [ts, node] of samp) { const x = ts - off; if (x < a || x >= z) continue; n++; const f = node.callFrame.functionName; if (f === '(idle)') { idle++; continue; } fn.set(nm(node), (fn.get(nm(node)) || 0) + 1); fl.set(file(node), (fl.get(file(node)) || 0) + 1); }
     const top = (m) => [...m].sort((u, v) => v[1] - u[1]).slice(0, 12).map(([s, c]) => (c * 0.5).toFixed(0) + 'ms ' + s);
-    out.seg[k] = { ms: Math.round(z - Math.max(a, 0)), samples: n, idleMs: Math.round(idle * 0.5), fn: top(fn), files: top(fl) }; }
+    // 含み（その関数の中で使った時間）：js/ の関数だけ、1 標本につき 1 度
+    const inc = new Map(); for (const [ts, node] of samp) { const x = ts - off; if (x < a || x >= z || node.callFrame.functionName === '(idle)') continue; const seen = new Set(); for (let q = node.id; q; q = par.get(q)) { const nn = N.get(q), u = nn.callFrame.url || ''; if (!/\/js\//.test(u)) continue; const k = nm(nn); if (!seen.has(k)) { seen.add(k); inc.set(k, (inc.get(k) || 0) + 1); } } }
+    out.seg[k] = { ms: Math.round(z - Math.max(a, 0)), samples: n, idleMs: Math.round(idle * 0.5), fn: top(fn), files: top(fl), inc: [...inc].sort((u, v) => v[1] - u[1]).slice(0, 30).map(([s2, c]) => (c * 0.5).toFixed(0) + 'ms ' + s2) }; }
   fs.writeFileSync(path.join(__dirname, '..', 'shots', 'perf', `pf_bootprof_${TAG}.json`), JSON.stringify(out, null, 1));
   console.log(JSON.stringify({ q: Q, li: out.li, errs: errs.slice(0, 3) }));
   for (const [k, v] of Object.entries(out.seg)) { console.log(`== ${k} ${v.ms}ms 標本 ${v.samples} 待ち ${v.idleMs}ms`); console.log('  files: ' + v.files.slice(0, 8).join(' | ')); console.log('  fn:    ' + v.fn.slice(0, 8).join(' | ')); }
