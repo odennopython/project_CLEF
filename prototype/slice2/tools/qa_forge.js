@@ -117,12 +117,17 @@ const clickText = (p, re, scope) => p.evaluate(([re, scope]) => { const b = [...
   // 3) 演出を閉じた後に GPU の物が残らない：10 連 3 回・単発 3 回の後の geometries（renderer.info.memory）が始めと同じ
   const { p: pf, errs: ef } = await open(b, 390, 844, 1, 'q=low&seed=7', { init }); await tick(pf, 8); await pf.waitForTimeout(900);
   await step('show_free', async () => { const p = pf, errs = ef; const geo = () => p.evaluate(() => { const r = window.__slice && window.__slice.renderer; return r ? r.info.memory.geometries : -1; });
+    const tex = () => p.evaluate(() => { const r = window.__slice && window.__slice.renderer; return r ? r.info.memory.textures : -1; });
+    // 鍛冶の 3D の前温め（forge3d.js の prewarm3d：開いて数秒後に、実時間の idle で形を作って描き、最後に捨てる＝形の数が 61→約 109→61）が明けるまで待つ。
+    //   負荷が高いと、これが測りの始め（g0）や 1 回目の後に重なり、漏れでないのに落ちていた（docs/154 §31）。基準（演出の後の形の数 <= 始め）は変えない
+    const t0w = Date.now(); let warm = null; while (Date.now() - t0w < 60000) { warm = await p.evaluate(() => { const F = window.RIDE.forgeLux; return F && F.warmState ? F.warmState() : { none: 1 }; }); if (warm.none || (warm.warm && warm.done > 0)) break; await p.waitForTimeout(250); }   // 遊びのコマは進めない（idle を空ける）
+    const warmWait = Date.now() - t0w;
     const close = async () => { await p.waitForTimeout(300); await p.evaluate(() => { const s = document.querySelector('.kz-gs .skip'); if (s) s.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); await p.waitForTimeout(900);
       await p.evaluate(() => { const b = [...document.querySelectorAll('.kz-gs .res button')].find((x) => x.textContent.trim() === '戻る'); if (b) b.click(); }); await p.waitForTimeout(500); };
-    await close(); const g0 = await geo(), g = [];
-    for (let k = 0; k < 3; k++) { await p.evaluate(() => window.RIDE.forge.demo([0, 0, 1, 0, 2, 0, 0, 1, 0, 3])); await close(); g.push(await geo()); }
-    for (let k = 0; k < 3; k++) { await p.evaluate(() => window.RIDE.forge.demo([3])); await close(); g.push(await geo()); }
-    log('show_free', { g0, g, ok: g0 >= 0 && g.every((x) => x <= g0) && !errs.length }); });
+    await close(); const g0 = await geo(), x0 = await tex(), g = [], x = [];
+    for (let k = 0; k < 3; k++) { await p.evaluate(() => window.RIDE.forge.demo([0, 0, 1, 0, 2, 0, 0, 1, 0, 3])); await close(); g.push(await geo()); x.push(await tex()); }
+    for (let k = 0; k < 3; k++) { await p.evaluate(() => window.RIDE.forge.demo([3])); await close(); g.push(await geo()); x.push(await tex()); }
+    log('show_free', { warmWait, warm, g0, g, x0, x, ok: !!warm && (warm.none || warm.done > 0) && g0 >= 0 && g.every((v) => v <= g0) && !errs.length }); });   // x（GPU の絵の数）は記録だけ
   // 2) 玉鋼を買った後の結果：「今回の獲得」（meta.run.tama）に購入・テスト購入・鍛冶の返しが混ざらず、戦いの物（kill）は数える
   await step('run_tally', async () => { const p = pf; const r = await p.evaluate(() => { const M = window.RIDE.meta; M.runReset(); M.add('tama', 650, 'web-test'); M.add('tama', 120, 'iap'); M.add('tama', 30, 'forge:refund'); M.add('tama', 100, 'dev'); const a = M.run.tama; M.add('tama', 12, 'kill'); M.add('tama', 5, 'sword:kurozaya'); const b = M.run.tama; M.runReset(); return { a, b }; });
     log('run_tally', Object.assign(r, { ok: r.a === 0 && r.b === 17 })); });
