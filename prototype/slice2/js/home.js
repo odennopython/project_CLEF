@@ -179,19 +179,25 @@
   // 殻の中（P2、docs/128 §9）：読み直さず、殻（shell.html の KZShell）に iframe を入れ替えてもらう。最後の画と主人公の後ろ姿を渡す（殻の道の始めの画と主人公）
   const shellK = () => { try { const K = window.parent !== window && window.parent.KZShell; return K && typeof K.leave === 'function' ? K : null; } catch (e) { return null; } };
   H.inShell = () => !!shellK();
+  // 単純な暗転（docs/178、既定）：黒の幕を 0.25 秒で下ろしてから次へ。読み直し・殻の入れ替えの先は黒のまま待ち、用意ができたら 0.25 秒で明ける
+  const curtain = (cb, ms = 250) => { const v = $('div', 'kz-curtain'); v.style.cssText = `position:fixed;inset:0;z-index:60;background:#000;opacity:0;transition:opacity ${ms}ms ease-out;pointer-events:auto`; document.body.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; }); setTimeout(() => cb(v), ms + 10); return v; };
+  const curtainUp = (v) => { if (!v) return; v.style.opacity = '0'; v.style.pointerEvents = 'none'; setTimeout(() => v.remove(), 300); };
+  H.curtain = curtain; H.curtainUp = curtainUp;
   const leaveTo = (url, sky, o) => { if (leaving) return;
-    if (R.heroUp && R.heroUp()) { leaving = true; setTimeout(() => { leaving = false; leaveTo(url, sky, o); }, 360); return; }
+    if (R.seamOn && R.heroUp && R.heroUp()) { leaving = true; setTimeout(() => { leaving = false; leaveTo(url, sky, o); }, 360); return; }   /* 起き上がりを待つのは写しのため（継ぎ目なくだけ）。暗転ではすぐ幕を下ろす */
     trBegin(o && o.here ? 'home' : /[?&](stage|ring|dojo)=/.test(url) ? 'play' : 'home');
     if (o && o.here && HERE_ON && typeof R.homeHere === 'function' && homeHere()) return;   // 負けの後：先に主人公を起こし、構えが落ち着いてから移る（写す画・殻の道に倒れた姿を残さない）
     const K = shellK();
+    if (K && !R.seamOn) { leaving = true; const S = SG(), from = S ? (S.ring || S.end ? 'ring' : String(S.n)) : null;   /* 殻の中の暗転：道を走って出ていく演出をやめる。幕を下ろしてから殻に入れ替えを頼む（殻も黒で覆う） */
+      try { if (R.combat && R.combat.halt && R.state.phase !== 'clear') R.combat.halt(); } catch (e) { /* */ }
+      curtain(() => { if (!K.leave({ url: new URL(url, location.href).href, from, to: sky ? String(sky) : null, plain: true })) leaving = false; }); return; }
     if (K && typeof R.rideOut === 'function') { leaving = true; const S = SG(), from = S ? (S.ring || S.end ? 'ring' : String(S.n)) : null;   // 殻の中（docs/128 §11）：この遊びのまま街を外して海沿いの道を走って出ていく。殻は次を隠して読み、できたら溶かして重ねる
       try { R.rideOut({ to: sky ? String(sky) : (new URL(url, location.href).searchParams.get('stage') || null) }); } catch (e) { console.error('[home] rideOut', e); }
       if (!K.leave({ url: new URL(url, location.href).href, from, to: sky ? String(sky) : null, ride: true })) leaving = false; return; }
     if (R.seamOn && typeof R.snapFrame === 'function') { leaving = true;
       R.snapFrame((d) => { try { if (d) sessionStorage.setItem('kz.hand', d); else sessionStorage.removeItem('kz.hand'); } catch (e) { /* 渡せなければ空の一枚絵 */ } try { location.replace(url); } catch (e) { location.reload(); } }); return; }
-    const v = $('div', ''); if (sky) document.documentElement.setAttribute('data-sky', String(sky));
-    v.style.cssText = 'position:fixed;inset:0;z-index:60;opacity:0;transition:opacity 420ms cubic-bezier(.5,0,.75,0);background:linear-gradient(180deg,var(--sky-a) 0%,var(--sky-b) 52%,var(--sky-c) 64%,var(--sky-d) 100%)';
-    document.body.appendChild(v); requestAnimationFrame(() => { v.style.opacity = '1'; }); setTimeout(() => { try { location.replace(url); } catch (e) { location.reload(); } }, 460); };
+    leaving = true; try { sessionStorage.setItem('kz.dark', '1'); } catch (e) { /* */ }   /* 読み直しの先の起動の一枚目を黒で始める（index.html） */
+    curtain(() => { try { location.replace(url); } catch (e) { location.reload(); } }); };
   H.leaveTo = leaveTo; H.homeUrl = homeUrl; H.urlFor = urlFor;
   // ホームへ（TR、docs/156 §3）：読み直さず、このページの景のままホームの層を出す（main.js の R.homeHere。写しを 0.35 秒で溶かす）。?trhome=0 で前（ホームの URL へ読み直す・殻の入れ替え）
   const HERE_ON = Q.get('trhome') !== '0';
@@ -362,10 +368,10 @@
   //   開いていない帯は、その景の空の色の霞と影絵（道は点線、名は出さない）。文字は地名と最速だけ。下に「ステージ 3 地名・6 戦目から」と金の「はじめる」
   const UI4 = Q.get('ui4') !== '0';
   const ME = '<svg viewBox="-12 -22 24 26" aria-hidden="true"><circle cx="1" cy="-17" r="3.4"/><path d="M-1-13.5 L3-13 L5-5 L2-4 L4 0 M-1-13.5 L-4-6 L-1-4 L-3 0" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M-8 2.2 H9" stroke-width="2.2" stroke-linecap="round"/><path d="M4-12 L11-19" stroke-width="1.4" stroke-linecap="round"/></svg>';   // 主人公の印：板に乗って刀を持つ小さな影
-  function openMap() {
+  function openMap(plain) {
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
-    const REDUCE = !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);
-    const L = layer('select', 'kz-map'); const sc = $('div', 'mp'), roll = $('div', 'roll'); sc.appendChild(roll); L.appendChild(sc);
+    const REDUCE = !!plain || !!(R.cfg && R.cfg.motion && R.cfg.motion.reduce);   /* 暗転の後は入りの動き（段の遅れ・滑る送り）を省く */
+    const L = layer('select', 'kz-map' + (plain ? ' plain' : '')); const sc = $('div', 'mp'), roll = $('div', 'roll'); sc.appendChild(roll); L.appendChild(sc);
     L.appendChild($('div', 'head vt rise', 'ステージ'));
     const keys = ['ring'].concat(orderOf().slice().reverse());   // 上から（夜明け前 → 昼）
     let sel = curN(); if (!unlocked(sel)) sel = 1; let selCp = null;
@@ -434,6 +440,7 @@
     return L;
   }
     function openSelect() {
+    if (UI4 && !R.seamOn) return openMap(true);   /* ホーム → ステージ選択（docs/178）：読む物が無い＝幕を挟まずすぐ切り替え、入りの動きも省く（幕を挟むと 1 秒近く遅れた） */   /* ホーム → ステージ選択も暗転（docs/178） */
     if (UI4) return openMap();
     const S = SG(), prev = cur; if (prev && prev.dataset.kind === 'home') { prev.classList.remove('in'); prev.style.visibility = 'hidden'; }
     const L = layer('select', 'kz-sel'); const tA = $('div', 'tint'), tB = $('div', 'tint b'); L.appendChild(tA); L.appendChild(tB);
@@ -756,7 +763,7 @@
     LS.chi.style.opacity = (chiIn * (1 - chiOut)).toFixed(3); LS.chi.style.transform = `translateY(${(1 - chiIn) * -6 + chiOut * -10}px)`;
     LS.rec.style.opacity = recIn.toFixed(3); LS.rec.style.transform = `translateX(${(1 - recIn) * -8}px)`;
     const bIn = sm((t - recT - 0.25) / 0.4); LS.bar.style.opacity = bIn.toFixed(3); LS.bar.style.pointerEvents = bIn > 0.5 ? 'auto' : 'none'; }
-  const loseOut = () => { if (LS && LS.out == null) { LS.out = R.time ? R.time.real : 0; exitHide(); } };
+  const loseOut = () => { if (LS && LS.out == null) { LS.out = R.time ? R.time.real : 0; if (!R.seamOn) LS.out -= 1; exitHide(); } };   /* 暗転（既定）：幕の中で負けの層を外す（明けた後に重ねて溶かさない） */
   R.bus.on('duel:start', loseOut); R.bus.on('title', () => { if (LS) { LS.L.remove(); if (cur === LS.L) { cur = null; curKind = ''; } LS = null; } });
   H.lose = lose; H.loseState = () => (LS ? { t: +loseNow().toFixed(2), skip: LS.skipAt, gone: LS.gone, cur: LS.cur, prev: LS.prev } : null);
   { const f0 = H.frame; H.frame = () => { f0(); runTick(); loseDraw(); }; }

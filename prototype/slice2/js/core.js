@@ -4,7 +4,9 @@ window.RIDE = window.RIDE || {};
   const R = window.RIDE, subs = {};
   R.query = new URLSearchParams(location.search);
   // 場面の切り替えを継ぎ目なく（P2、docs/128）：?seam=0 で前の切り替え（払い・暗転の板・空色の板）へ戻す。読み直しの先へも持ち越す（このタブの間）
-  R.seamOn = (() => { try { const q = R.query.get('seam'); if (q === '0' || q === '1') sessionStorage.setItem('kz.seam', q); return (q || sessionStorage.getItem('kz.seam')) !== '0'; } catch (e) { return R.query.get('seam') !== '0'; } })();
+  // 既定は使わない（オーナー 2026-12-16「単純に重いしイライラするからやめてほしい」、docs/01・docs/178）：場面の切り替えは単純で速い暗転。?seam=1 で継ぎ目なくへ戻す（比べる用）。
+  //   保存（sessionStorage の kz.seam、鍵名は同じ）は新しい値 'on2'／'off2' だけを読む＝既定を変える前の '1'／'0' で戻らない
+  R.seamOn = (() => { try { const q = R.query.get('seam'); if (q === '0' || q === '1') sessionStorage.setItem('kz.seam', q === '1' ? 'on2' : 'off2'); return q === '1' || (q !== '0' && sessionStorage.getItem('kz.seam') === 'on2'); } catch (e) { return R.query.get('seam') === '1'; } })();
   R.bus = {
     on(e, f) { (subs[e] = subs[e] || []).push(f); return f; },
     off(e, f) { subs[e] = (subs[e] || []).filter((x) => x !== f); },

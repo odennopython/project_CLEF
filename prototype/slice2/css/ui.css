@@ -399,3 +399,7 @@ body:has(.kz-pause) #ui .pzb,body:has(.kz-sheet) #ui .pzb{opacity:0!important;po
 .kz-home .primary small.run .ticks i.pick{background:var(--beni);height:12px}
 .kz-home .primary small.run .hp{display:inline-block;width:30px;height:4px;border-radius:2px;background:rgba(var(--ink-rgb),.18);overflow:hidden}
 .kz-home .primary small.run .hp i{display:block;height:100%;background:rgba(var(--ink-rgb),.75);transform-origin:0 50%}
+
+/* 単純な暗転（docs/178）：読み直しの先の起動の一枚目は黒（中身を隠す）。用意ができたら 0.25 秒で明ける。ステージ選択の入りの動きは省く */
+#splash.dark{background:#000!important}#splash.dark>*{visibility:hidden!important}#splash.dark.done{opacity:0!important;transition:opacity 250ms ease-out!important}
+.kz-map.plain .rise:not(.head),.kz-map.plain.in .rise:not(.head){transition:none!important;opacity:1;transform:none}.kz-map.plain .head.rise{transform:none}.kz-map.plain:not(.hdoff) .head.rise{opacity:1}   /* 見出しは重なりの間（.hdoff）消す（Q4） */
