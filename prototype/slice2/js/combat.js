@@ -518,7 +518,7 @@ function makeSim(o) {
     else if (S.M && S.M.type === 'iai' && S.mode !== 'attack') why = 'read';   // 居合（docs/92）：静止している相手へ先に斬りかかると、必ず弾かれる＝動いた方が負け
     else if (S.gt - S.lastBlock < UKE.chain) why = 'greed';
     else if (UKK.on && S.uk && S.gt >= S.uk.on) why = 'stance';   /* 受けの構え：入り切った後の正面の斬りは必ず弾く */
-    else if (!UKK.on) { const p = clamp(((S.E.parry || 0) + (S.phase === 2 ? UKE.p2 : 0) + Math.min(UKE.habitMax, S.habit.attack * UKE.habit)) * (En.tw ? UKE.moving : 1), 0, UKE.max); if (r() < p) why = 'read'; }   /* 確率の弾き（読めない）は、受けの構えのある作りでは出さない */
+    else if (!UKK.on || !S.E.ukk) { const p = clamp(((S.E.parry || 0) + (S.phase === 2 ? UKE.p2 : 0) + Math.min(UKE.habitMax, S.habit.attack * UKE.habit)) * (En.tw ? UKE.moving : 1), 0, UKE.max); if (r() < p) why = 'read'; }   /* 確率の弾き（読めない）は、受けの構えを持つ相手では出さない（段1。他の相手は段3 の置き場で決める） */
     if (why) { enemyDeflect(why); return; }
     // 受けられた：刃で受け止められ、相手は足を踏ん張って少し押される（0.18m）。こちらは押し戻されず、振りは止まらない（次の太刀へ続けられる＝続けると弾かれる）。当たりの止めは 45ms（斬れた 80ms より短い。スローではない）
     S.lastBlock = S.gt; pa.blocked = true; slow(UKE.stop, 0, 1);
