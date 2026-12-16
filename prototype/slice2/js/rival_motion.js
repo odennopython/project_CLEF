@@ -534,6 +534,12 @@ const kuOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.
   reg(pre + parry.replace('parry', 'ku'), [[0, KU, 'step'], [1, drift(KU, 0.006), 'lin']], { dur: 0.8, hold: true, fit: false });
   reg(pre + parry.replace('parry', 'hkturn'), [[0, HK, 'step'], [1, HK, 'lin']], { dur: 0.1, hold: true, fit: false }); return true; };
 for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (kuOf(pre, parry)) { R.map.ku = parry.replace('parry', 'ku'); R.map.hkturn = parry.replace('parry', 'hkturn'); }
+// 受けの構え（docs/161 §18.3）：腰を深く落とし（−0.34m・膝 +0.5。頭の高さが下がる＝遠くでも背丈で分かる）、得物を体の前へ縦に立てる（刃を立てた形）。遠くからは体の低さで、近くでは刃の縦で分かる。
+//   入り 0.25 秒（clip の 0.2）で形になり、あとは保つ（hold）。ふだんの構え（ready・ride）・予兆（_t）・受け切りの句（ku＝刃を寝かせた下段）と、高さと刃の向きで分ける
+const ukkOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.src) return false; const K0 = pa.src[0][1];
+  const UK = P(K0, { hp: [K0.hp[0] * 0.5, K0.hp[1] - 0.34, K0.hp[2] - 0.1], kn: (K0.kn || 0) + 0.5, rh: [-0.04, (K0.rh ? K0.rh[1] : 0.9) + 0.1, 0.38], sw: [0.05, 0.98, 0.16] });
+  reg(pre + parry.replace('parry', 'ukk'), [[0, K0, 'step'], [0.2, UK, 'snap'], [1, drift(UK, -0.01), 'lin']], { dur: 1.25, hold: true, fit: false }); return true; };
+for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (ukkOf(pre, parry)) R.map.ukk = parry.replace('parry', 'ukk');
 // ════════════════ 番太（定速会の頭。老人。docs/87 §5.6：第一形＝拍子木を打ってから打つ／第二形＝拍子木を捨てる、docs/78 §32）════════════════
 // 姿は chars.js の look 'banta'（白髪・古い法被・眉と髭・左手の拍子木）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に拍子木を杖へ打つ一拍**を足す：
 //   杖を体の前に立て、左の拳（拍子木）を耳の高さへ上げる → 杖の中ほどへ打ち付ける（「カン」＝画の上の予兆の合図）→ 一呼吸 → 元の袈裟・大上段などの担ぎへ移る（2 拍の予兆）。
@@ -1042,6 +1048,8 @@ export function driveRival(S, e, Es, note, killing) {
     if (a.move.drop || (a.move.leap && (S.e.hy || 0) > 0.05)) { jy = S.e.hy || 0; }   // 降り斬り：高さは模擬（En.hy）が持つ。跳びの弧は足さない
     else if (a.move.leap) { const L = f.leap || { h: 1.5 }, ju = clamp((gt - a.t0 - a.O) / (a.W + a.S), 0, 1), su = smooth(ju); jy = Math.sin(Math.PI * ju) * L.h; if (L.bf) bf = su * TAU * L.bf; if (L.bspin) bspin = su * TAU * L.bspin; if (L.ry) ry = su * TAU * L.ry; if (L.flip) flip = su * TAU * L.flip; if (L.bf) bjy = Math.sin(Math.PI * ju) * 0.1; }
     if (a.move.rush && a.lunged) slide = f.slide !== undefined ? f.slide : 0;
+  } else if (S.ukOn !== undefined && S.uk && (m === 'stalk' || m === 'approach') && R.map.ukk) {   // 受けの構え（docs/161 §18.3）：入りから形を保つ（長さは構えの秒に合わせる）
+    if (Es.mode !== 'ukk' || Es.uk !== S.uk.t0) { Es.mode = 'ukk'; Es.uk = S.uk.t0; Es.act = 0; play('ukk', { dur: Math.max(0.5, (S.uk.until - S.uk.t0) * 1.0) }); }
   } else if (S.M && S.M.type === 'iai' && m === 'stalk' && !S.e.tw) {   // 居合の静止（docs/92）：構えのまま動かない（板の上で腰を落として待つ）。合図（鯉口）は技の予兆が受け持つ
     if (Es.mode !== 'iai') { Es.mode = 'iai'; Es.act = 0; play('ready'); e.desatT = 0; e.rimT = 0; }
   } else if (m !== Es.mode) {
@@ -1059,7 +1067,7 @@ export function driveRival(S, e, Es, note, killing) {
   if (Es.fake && (m !== 'staggered' || gt >= Es.fake)) { const was = Es.fake; Es.fake = 0; if (m === 'staggered' && gt >= was) play(bigStag('stagger'), { dur: Math.max(0.3, S.modeUntil - gt) }); }   /* 偽の崩れが明けた：残りはふつうの崩れ */
   // 間合いの取り・回り込み：模擬の一滑り（tween）の向きで、プッシュ／カービング／退きを選ぶ
   const tw = S.e.tw;
-  if (IDLE_M[m] && tw && tw !== Es.tw && !(S.M && S.M.ku)) { Es.tw = tw; const dx = tw.tx - tw.fx, dz = tw.tz - tw.fz, dist = Math.hypot(dx, dz), f = S.dirPE(), rad = -(dx * f.x + dz * f.z), yaw = S.e.yaw, ln = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+  if (IDLE_M[m] && tw && tw !== Es.tw && !(S.M && S.M.ku) && !(S.uk && R.map.ukk)) { Es.tw = tw; const dx = tw.tx - tw.fx, dz = tw.tz - tw.fz, dist = Math.hypot(dx, dz), f = S.dirPE(), rad = -(dx * f.x + dz * f.z), yaw = S.e.yaw, ln = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     if (dist > 0.25) { const k = m === 'retreat' ? 'retreat' : dist > 2.6 ? 'flow' : Math.abs(rad) > Math.abs(ln) ? (rad > 0 ? 'push' : 'back') : (ln > 0 ? 'carve_f' : 'carve_b'), SP = (STATE.p2 && R.p2 ? R.p2 : R), n = SP.step[k];
       if (n) { const nm = SP.pre + (Array.isArray(n) ? n[(Es.stepN = (Es.stepN || 0) + 1) % n.length] : n); play(nm, { dur: tw.dur + 0.3 }); } } }
   if (!tw) Es.tw = null;

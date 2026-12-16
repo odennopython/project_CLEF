@@ -149,6 +149,8 @@ const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDue
 //   弾かれる（→必ず斬り返し）のは 3 つだけ：(1) 受けられたのに続けて斬った（受けから chain 秒以内＝欲張り。旧作の「2 回続けて弾かれたら必ず返す」）
 //   (2) 相手が構え直した瞬間に斬った（guardUntil：一つの差に 3 太刀入れた直後・退きの出がかり・斬り返しの直後＝相手の弾きの窓に合った）
 //   (3) 止まって構えている相手の読み（相手ごとの parry＋第二形＋斬りかかる癖。一滑りの最中は moving 倍。旧作の 0.15＋0.35×読み＋返しの癖を、受けがある分だけ下げた）
+/* 受けの構え（docs/161 §18.3、オーナー 2026-12-17）：刃を立てて腰を落とした構え。入り 0.25 秒の後、構えの間に正面から斬ると必ず弾かれる→斬り返し。構えの外の確率の弾き（read）は止める。?ukekamae=0 で前 */
+const UKK = { on: !(Q && Q.get && Q.get('ukekamae') === '0'), enter: 0.25, dur: [0.8, 1.6], p: 0.45, gap: 1.2, near: 4.6 };
 const UKE = { chain: 0.9, stop: 0.07, push: 0.18, p2: 0.12, habit: 0.03, habitMax: 0.12, moving: 0.35, max: 0.6 };   // 癖（斬りかかるたび +0.5、相手が考えるたびに 0.93 倍）の上乗せは 0.12 まで：差の中で斬った分まで数えるので、上限が無いと通しの後半は読みが上限に張り付いた（測って直した）
 // ───────────────────────── 遊びの型（モダリティ。docs/92） ─────────────────────────
 // 戦いごとの mod（stages.js の敵の mod）で、その戦いだけ「遊びの型」を変える。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍・位置・見え方・崩しの配分だけ。
@@ -515,7 +517,8 @@ function makeSim(o) {
     if (S.gt < S.guardUntil) why = 'set';
     else if (S.M && S.M.type === 'iai' && S.mode !== 'attack') why = 'read';   // 居合（docs/92）：静止している相手へ先に斬りかかると、必ず弾かれる＝動いた方が負け
     else if (S.gt - S.lastBlock < UKE.chain) why = 'greed';
-    else { const p = clamp(((S.E.parry || 0) + (S.phase === 2 ? UKE.p2 : 0) + Math.min(UKE.habitMax, S.habit.attack * UKE.habit)) * (En.tw ? UKE.moving : 1), 0, UKE.max); if (r() < p) why = 'read'; }
+    else if (UKK.on && S.uk && S.gt >= S.uk.on) why = 'stance';   /* 受けの構え：入り切った後の正面の斬りは必ず弾く */
+    else if (!UKK.on) { const p = clamp(((S.E.parry || 0) + (S.phase === 2 ? UKE.p2 : 0) + Math.min(UKE.habitMax, S.habit.attack * UKE.habit)) * (En.tw ? UKE.moving : 1), 0, UKE.max); if (r() < p) why = 'read'; }   /* 確率の弾き（読めない）は、受けの構えのある作りでは出さない */
     if (why) { enemyDeflect(why); return; }
     // 受けられた：刃で受け止められ、相手は足を踏ん張って少し押される（0.18m）。こちらは押し戻されず、振りは止まらない（次の太刀へ続けられる＝続けると弾かれる）。当たりの止めは 45ms（斬れた 80ms より短い。スローではない）
     S.lastBlock = S.gt; pa.blocked = true; slow(UKE.stop, 0, 1);
@@ -630,6 +633,7 @@ function makeSim(o) {
   /* hk：偽りの予兆（変化。docs/161 案 A）で替わった後の技。{ from, L } */
     const mv = MOVES[name], stall = S.E.stall ? 1 / (1 + 0.5 * clamp((S.rt - S.fightT0 - S.E.stall) / 25, 0, 1)) : 1,   /* 環：一戦が長引くと予兆が縮む（最大 0.67 倍。弾き続けるだけで終わらない遊び手を防ぐ。docs/86 §4.2） */
     k = mv.fixed ? 1 : S.E.tempo * C.enemySpeed * (S.phase === 2 ? 0.92 : 1) * stall;
+    if (S.uk) ukOff();   /* 打ちに出たら構えは解く */
     const a = { name, move: mv, t0: S.gt, O: mv.O * k, W: mv.W * k, S: mv.S, F: mv.F, R: mv.R * (S.wGap || 1), peril: null, form: mv.form || (mv.leap ? 'leap' : mv.dash ? 'dash' : mv.shape === 'arc' ? 'slash' : mv.name === '振り下ろし' ? 'over' : 'thrust'), resolved: false, lunged: false, id: (S.actN = (S.actN || 0) + 1) };
     if (mv.arrow) { const f = dirPE(), d3 = Math.hypot(f.d, S.hOf(En.x) + 0.3); a.S = clamp(d3 / (ARMS.v * (mv.av || 1)), ARMS.S[0] / (mv.av || 1), ARMS.S[1]); a.d3 = d3; }   /* av：強弓は矢が速い（飛ぶ時間が短い。予兆の溜めが長い） */   // 矢：飛ぶ時間＝放つ時の距離（高さ込み）÷ 矢の速さ。放つ（T−S）までの予兆の長さは他の技と同じ式
     if (S.E.hardT && S.E.hardT < 1) { const tl = a.O + a.W + a.S, t0l = (a.O + a.W) / S.E.hardT + a.S, fl = Math.min(HARD.floor, t0l); if (tl < fl && a.O + a.W > 0) { const kk = (fl - a.S) / (a.O + a.W); a.O *= kk; a.W *= kk; } }   /* 高難易度で縮めた予兆も 0.35 秒（元がそれより短ければ元の長さ）より短くしない（§15） */
@@ -784,6 +788,8 @@ function makeSim(o) {
     }
     setMode('stalk', 0.3);
   }
+  function ukOff() { if (!S.uk) return; S.uk = null; S.ukEnd = S.gt; emit('ukStance', { on: false }); }
+  S.ukOn = () => !!(S.uk && S.gt >= S.uk.on);
   function think() {
     if (KT && S.E.suzu && S.phase === 2 && !S.entryNext) { const n = S.mkN = (S.mkN || 0) + 1, open = n !== 2 && (n <= 3 || r() < 0.5), side = r() < 0.5 ? 'L' : 'R'; S.queue = ['mk' + (open ? 'o' : 'f') + side]; nextToken(); return; }   // 鈴の頭の第二形＝招き返し（docs/140 §20）：1 回目は開いた手、2 回目は必ず拳、3 回目は開いた手、4 回目から半々（第二形の合図は 1 戦に約 2 回＝3 回目の拳ではほとんどの人が拳を見ない。統括 2026-12-11 の『3 回目は拳』を測って 2 回目へ）
     S.habit.back *= 0.9; S.habit.strafe *= 0.9; S.habit.attack *= 0.93;
@@ -792,6 +798,8 @@ function makeSim(o) {
     if (S.entryNext && KT && S.onLedge && (En.hy || 0) > 0.5) { if (En.z - P.z > (S.vScroll || C.cruise) * ((MOVES[S.entryNext] || {}).O || 0.3) + 7 && S.gt - (S.ledgeWait || (S.ledgeWait = S.gt)) < 3) { S.modeUntil = S.gt + 0.1; return; } S.ledgeWait = 0; if (En.z - P.z > LEDGE_GIVEUP) { ledgeGiveUp(); return; } S.remEntry = true; }   /* 3 秒待っても段が遠い（帯の伸びで段が逃げ続ける）時は、段から降りて普通に詰める（降り打ちを 10m 超から跳ばない。docs/154 Q21） */   /* 段が 3 秒で近づかなければ（帯の伸びで段が先へ逃げる＝S7 の主の帯）待つのをやめて打つ */   /* 間合いに入ったら画の内を待たない（待つと段が主人公の後ろへ流れ去り、後ろから跳んだ） */   // 越屋根の上の入り（docs/140 §19）：段が流れて来て 6.5m 内に入るまで乗ったまま待つ（跳び始めで主人公の約 7m 前＝街の流れの速さ×起こりの秒＋7m まで待つ。脇 3.3m の段は近いと縦長の画の端で切れる。遠い段から 15m 跳ぶ・画の端で切れるのを避ける。統括 2026-12-11）
     if (S.entryNext) { const G = S.G || S.vg; if (S.viewFn && !S.remEntry && !inView(En.x, En.z) && S.gt - (G.entT || (G.entT = S.gt)) < MOBR.viewMax) { S.modeUntil = S.gt + 0.1; return; }   // 入りの一太刀：画の内に入ってから予兆を始める（来かたの公平さ、docs/140 §3.4）
       G.entT = 0; S.remEntry = false; S.queue = [S.entryNext]; S.entryNext = null; S.arcK++; nextToken(); return; }
+    if (UKK.on && S.E.ukk && !S.uk && !S.teach && !(S.M && (S.M.guard || S.M.type === 'iai' || S.M.type === 'beat')) && dirPE().d < UKK.near && !(S.pa && S.pa.def && S.pa.def.hitAt !== undefined && !S.pa.hitDone) && S.gt - (S.ukEnd || -9) > (S.E.ukk.gap || UKK.gap) && r() < (S.E.ukk.p != null ? S.E.ukk.p : UKK.p)) {   /* 受けの構えに入る（主人公が斬っている最中は入らない＝押した時に見えていた形で決まる） */
+      const du = lerp((S.E.ukk.dur || UKK.dur)[0], (S.E.ukk.dur || UKK.dur)[1], r()); S.uk = { t0: S.gt, on: S.gt + UKK.enter, until: S.gt + du }; S.queue = []; setMode('stalk', du); S.ukN = (S.ukN || 0) + 1; emit('ukStance', { on: true, dur: du }); return; }
     S.queue = pickPattern(); S.arcK++;
     const d0 = dirPE().d, plainMod = !(S.M && (S.M.type === 'iai' || S.M.guard)) && !S.teach;
     if (plainMod && S.ambushNext) { S.ambushNext = false; S.queue = ['dash']; }   // 入りの一太刀（問い ambush）
@@ -835,6 +843,7 @@ function makeSim(o) {
     S.queue = []; S.action = null; En.tw = null; S.chase = true; S.chaseV = 0; S.chaseFlee = S.chaseEndT != null && S.gt - S.chaseEndT < GAP.flee; setMode('approach', 0.5); emit('chase', { d: +f.d.toFixed(1), flee: S.chaseFlee }); return true; }
   function updateAI(dt) {
     const gt = S.gt, m = S.mode, f = dirPE(), E = S.E;
+    if (S.uk && (gt >= S.uk.until || !(m === 'stalk' || m === 'approach'))) ukOff();
     if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > (LEDGE_MID ? 0.05 : 0.25)) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; else if (LEDGE_MID && nl === null && S.lane && R.terrain && R.terrain.laneAt) S.lane = null; }   /* 主人公が帯を出たら帯を外す（前は外さず、帯の先でも屋根の高さのまま浮いた。降りるのは宙の高さを降ろす HYFIX。docs/161 §17.6） */   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
     if (S.lane && m !== 'arrive' && m !== 'victory') laneTick(dt, m === 'falling' ? 'broken' : m);
     if (KT && R.terrain && R.terrain.on && R.terrain.rideZ != null && dt > 0) { const rz = R.terrain.rideZ; if (S.rzLast != null) { const v = Math.abs(rz - S.rzLast) / dt; if (v < 40) S.vScroll = S.vScroll == null ? v : S.vScroll + (v - S.vScroll) * Math.min(1, dt * 4); } S.rzLast = rz; }   // 街の流れの速さ（越屋根が主人公へ近づく速さ。C.cruise ではなく主人公の今の速さ）
@@ -1521,7 +1530,7 @@ function makeBot(S, kind, seed) {
   const B = Object.assign({}, BOTS[kind] || BOTS.human, Q && Q.get && Q.get('botprp') && (BOTS[kind] || {}).cue ? { prp: +Q.get('botprp') } : null, Q && Q.get && Q.get('botreact') && /^expert/.test(kind) ? { react: +Q.get('botreact') } : null, Q && Q.get && Q.get('botsd') && /^expert/.test(kind) ? { sd: +Q.get('botsd') } : null), r = rng((seed || 1) * 7919 + 13), C = S.C;   /* ?botprp＝二重課題の遅れ（仮定）を替えて測る（docs/161 §13）。?botreact＝expert の反応の秒（仮定）を替えて、腕の仮定に負けが素直に従うかを測る（§15） */
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) / 0.7071; };
   let latId = 0, lat = 0, pend = null, fkId = -1, fkSee = Infinity, rlId = -1, rlLat = 0, hzId = 0, hzAw = false, hzSee = 0, hzDid = 0;   /* 道の上の物（§15.9）：見えてから反応＋0.15 秒（見慣れない物）で知る。読めるかは read の割合 */
-  let seen = 0, plan = null, nextCut = 0, mashT = 0, cT = 0, hT = 0, pokeT = 0, igT = 0;
+  let seen = 0, plan = null, nextCut = 0, mashT = 0, cT = 0, hT = 0, pokeT = 0, igT = 0; let ukId = -1, ukLat = 0, ukWait = false;
   const cueT = (a, tv) => {   /* expertv：時刻 tv までに見えた物から、打ちの届く時刻を見積もる。'pull'＝偽の引きを見た、null＝落ちが来ない（溜め）＝落ちを待つ */
     const mv = a.move, D = a.t0 + a.O + a.W, ka = mv.fixed ? 1 : a.O / (mv.O || 1);
     if (a.feinted && tv >= a.Tend - (mv.pull || 0.34)) return 'pull';
@@ -1586,8 +1595,10 @@ function makeBot(S, kind, seed) {
       if (igT) { if (threat && !(plan && plan.ans === 'kz')) { igT = 0; S.iaiRelease(); } else if (gt >= igT) { igT = 0; S.flick('U'); } }
       else if (!threat && (S.mode === 'stalk' || S.mode === 'approach') && f.d < C.reach + C.counterLunge - 0.4 && gt >= S.lockUntil && r() < IG / 120 && S.iaiHold()) igT = gt + 0.32;
     }
+    if (S.uk && ukId !== S.uk.t0) { ukId = S.uk.t0; ukLat = Math.max(0.08, B.react + gauss() * (B.rsd || B.sd || 0.05)); ukWait = r() < (B.ukeRead != null ? B.ukeRead : B.react >= 0.33 ? 0.3 : B.react >= 0.24 ? 0.65 : 0.95); }   /* 受けの構え（docs/161 §18.5）：見えた時刻（入りの頭）＋反応の後に「構えを見た」になり、ukeRead の割合で斬らずに待つ。予兆の時刻は知らない */
+    const ukSkip = !!(S.uk && ukWait && gt >= S.uk.t0 + ukLat);
     let fkSkip = !!(B.fkWait && FGAP.on && S.fakeN && S.mode === 'staggered' && gt < S.modeStart + B.react + 0.05);   /* 覚えた人：このステージで偽の崩れを一度見てから、崩れの頭で構えを見てから斬る */ if (S.fakeUntil > gt) { if (fkId !== S.fakeAt) { fkId = S.fakeAt; fkSee = B.cue ? S.fakeAt + Math.max(0.1, B.react * FGAP.see + gauss() * (B.rsd || 0)) : (r() < (B.read || 0) ? S.fakeAt + B.react : Infinity); } fkSkip = fkSkip || gt >= fkSee; }   /* 偽の崩れ：構えの形を見てから知る（見えた bot は斬らない。見る前の斬りは反射） */
-    if (!threat && !B.passive && !fkSkip && gt >= nextCut && gt >= S.lockUntil) {
+    if (!threat && !B.passive && !fkSkip && !ukSkip && gt >= nextCut && gt >= S.lockUntil) {
       const left = S.gapLeft(), canC = gt < S.counterUntil, open = S.cuttable();
       // 技（解放済みなら）：差の中で一定の割合（B.skill）で回り斬り（左右）。遠く（風乗りの距離）なら上＝風乗りになる（S.flick の中で決まる）
       const sk = () => (B.skill && !(S.hz && S.hz.type === 'side' && hzAw && gt >= hzSee) && S.skills.mawari && S.mawariOk && S.mawariOk() && !(S.counterKind === 'mikiri' && S.gt < S.counterUntil && S.kazeOk && S.kazeOk(f)) && r() < B.skill ? (r() < 0.5 ? 'L' : 'R') : 'U');   // 見切りの後で風乗りが使える時は風乗り（上）
@@ -1756,6 +1767,7 @@ function onEv(ev) {
     case 'mawariRead': bus('playerMash', { kind: 'mawariRead' }); break;   // 回り斬りが予兆に重なって返された
     case 'parry': case 'perfect': if (ev.type === 'perfect') L.perfects++; R.state.combo = ev.chain; bus('parry', { perfect: ev.type === 'perfect', chain: ev.chain }); break;
     case 'block': sfx('guard'); break;
+    case 'ukStance': if (ev.on) sfx('uke', { gain: 0.55 }); bus('enemy:ukStance', { on: ev.on, dur: ev.dur || 0 }); break;   // 受けの構え（docs/161 §18.3）：刃を立てる音＝今ある受けの音を小さく
     case 'mikiri': bus('dodge', { perfect: true }); break;
     case 'dodgeStart': bus('dodge', {}); break;
     case 'swing': sfx(ev.kind === 'counter' ? 'counter' : ev.kind === 'dash' || ev.kind === 'slash3' ? 'ollie' : ev.kind === 'mawari' ? 'mawari' : ev.kind === 'kaze' ? 'kaze' : 'slash'); break;
