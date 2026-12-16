@@ -1,11 +1,11 @@
 // PF（docs/127 §8.33）：起動（頁の頭から ready まで）の JS の標本を、区間（js の読み・世界・人物の読み・人物の組み立て・ready）ごとに、関数と js のファイルの自分の時間で割る。
-//   node tools/pf_bootprof.js [query 既定 stage=3&card=1] [印]   live・殻なし・195x422。標本は 0.5ms おき
+//   node tools/pf_bootprof.js [query 既定 stage=3&card=1] [印]   live・殻なし・195x422。標本は 0.5ms おき。CPU＝CDP で CPU を絞る倍（既定 1）
 const { open } = require('./harness'), path = require('path'), fs = require('fs');
 const Q = process.argv[2] || 'stage=3&card=1', TAG = process.argv[3] || 'run';
 (async () => {
   const b = await require('playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   let cdp = null;
-  const { p, errs } = await open(b, 195, 422, 1, `${Q}&bot=human&seed=7&q=low`, { live: true, pre: async (pg) => { cdp = await pg.context().newCDPSession(pg); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); } });
+  const { p, errs } = await open(b, 195, 422, 1, `${Q}&bot=human&seed=7&q=low`, { live: true, pre: async (pg) => { cdp = await pg.context().newCDPSession(pg); if (+(process.env.CPU || 1) > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.CPU }); await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); } });
   const li = await p.evaluate(() => { const L = window.__slice; return Object.assign({ origin: performance.timeOrigin }, L.loadInfo); });
   const { profile } = await cdp.send('Profiler.stop');
   // 標本の時刻（μs、Profiler の時計）は performance.now と同じ単調な時計（Chromium）。頁の now(ms)＝ts/1000 − origin の差は、最初の標本で合わせず、そのまま ms として扱う
