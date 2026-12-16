@@ -11,6 +11,7 @@ const SHELL = process.env.KZ_SHELL === '1', CPU = +(process.env.CPU || 1), SHOTS
 // 全部の文書（殻・各 iframe）に入れる：GL の重い呼び出しの時間、音の解きの時間、__slice の生まれた時刻と ready の時刻、待ちの条件の見張り
 const INIT = (saves) => `(() => {
   ${saves}
+  ${process.env.LSSET ? "try { " + process.env.LSSET.split(',').map((kv) => { const [k, v] = kv.split('='); return 'localStorage.setItem(' + JSON.stringify(k) + ',' + JSON.stringify(v) + ');'; }).join('') + ' } catch (e) {}' : ''}   // PF：LSSET=k=v,k=v（試しの旗を移った先の頁にも）
   const ep = () => performance.timeOrigin + performance.now();
   const T = window.__trT = { link: 0, gpp: 0, comp: 0, tex: 0, ctex: 0, texN: 0, ctexN: 0, audio: 0, audioN: 0, sliceAt: null, readyAt: null, t0: performance.timeOrigin };
   const wrap = (P, k, key) => { const f = P && P[k]; if (!f) return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { T[key] += performance.now() - t; T[key + 'N'] = (T[key + 'N'] || 0) + 1; } }; };
