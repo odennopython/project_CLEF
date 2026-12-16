@@ -30,7 +30,10 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>メインテーマ「旅立ちの風」の仕上げ（2026-12-16。B 部の別版に決まり、題・ホームの既定に）</h1>
+  <h1>ボス戦の曲 2 案（2026-12-16。研究の前の作で、比べ用。オーナーには出していない）</h1>
+  <p class="lead">研究（docs/184）の決まりで作り直す前の版（docs/170 §24.2）。</p>
+  <div id="bossold"></div>
+  <h1 style="margin-top:28px">メインテーマ「旅立ちの風」の仕上げ（2026-12-16。B 部の別版に決まり、題・ホームの既定に）</h1>
   <p class="lead">オーナーが「B で行きましょう」。theme_b として既定に（docs/170 §24.1）。</p>
   <div id="theme8old"></div>
   <h1 style="margin-top:28px">新しいメインテーマ 3 案・長調（2026-12-16。案 1 に決まり）</h1>
@@ -144,6 +147,11 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+const BOSSOLD = [
+  ['boss/boss1_184', '案 1「影の行進」（B minor、77 秒）', 'ホルンとヴァイオリンが動機を歌い、低音は 8 分で走る'],
+  ['boss/boss2_184', '案 2「刃の拍」（D minor、77 秒）', '3-3-2 の拍に乗せ、トロンボーンとホルンが低く歌う'],
+];
+for (const [f, n, w] of BOSSOLD) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#bossold'), f);
 const THEME8 = [
   ['theme8/theme8_altB', '仕上げ版・B 部の別版（84 秒、決まり）', '展開 B もドラムを止めず軽く刻み、ホルンが動機を短調で歌う'],
   ['theme8/theme8', '仕上げ版（84 秒）', '展開 B は静かに落とす：笛とクラリネットが動機を短調で歌い、ドラムは半分の刻み'],
