@@ -138,6 +138,7 @@
   const MUSIC = {
     home: { bpm: 130.1, off: 0.33, loop: true }, s1: { bpm: 120.06, off: 0.23, loop: true }, s2: { bpm: 122.2, off: 0.02, loop: true }, s3: { bpm: 156.3, off: 0.35, loop: true },
     s4: { bpm: 152.0, off: 0.0, loop: true }, s5: { bpm: 151.4, off: 0.05, loop: true }, boss: { bpm: 112.2, off: 0.07, loop: true }, boss5: { bpm: 131.2, off: 0.43, loop: true },
+    theme_b: { bpm: 152, off: 0.0, loop: true, intro: 'theme_b_intro', introSkip: 3.06 },   /* メインテーマ「旅立ちの風」（B 部の別版、オーナー 2026-12-16 に決定）：前置き 4 小節（6.3 秒、初回だけ）＋ループ 40 小節（63.2 秒）。?theme=0 で前の home、?theme=a で主題 A（docs/170 §24） */
     theme_a: { bpm: 168, off: 0.0, loop: true },   /* 主題 A（168BPM・太鼓なし、オーナー 2026-12-15 に基調として決定）：16 小節ちょうどのループ。タイトル・ホーム。?theme=0 で前の home（docs/170 §16） */
     s7: { bpm: 130.0, off: 0.0, loop: true },   /* S7（寺町の屋根・月の夜）：Boss_Koto（G_P、CC0）の本体 32 小節。?s7bgm=0 で s2 の仮に戻る（docs/137 §8.19） */
     ring: { bpm: 152.0, off: 0.37, loop: true }, ending: { bpm: 99.1, off: 0.35, loop: true }, win: { bpm: 110, off: 0.01, loop: false }, lose: { bpm: 97.6, off: 0.4, loop: false },
@@ -145,8 +146,11 @@
   // 仮の割り当て（統括 2026-12-11、docs/01）：曲の無いステージは今ある曲を借りる。遊ぶ順 1→6→2→3→7→4→5 で隣と重ならない方（S6＝s3、S7＝s2）。新しい曲が MUSIC に入れば、そちらが先
   const TRACK_ALIAS = { s6: 's3', s7: 's2' };
   const stageTrack = () => { const k = RING ? 'ring' : SN >= 1 ? 's' + SN : 's1'; return MUSIC[k] && !(k === 's7' && Q.get('s7bgm') === '0') ? k : TRACK_ALIAS[k] || 's1'; }, bossTrack = () => (S5 ? 'boss5' : 'boss');
-  const THEME_A = Q.get('theme') !== '0';
-  const MOOD_TRACK = { title: THEME_A ? 'theme_a' : 'home', run: stageTrack, duel: stageTrack, boss: bossTrack, win: 'win', lose: 'lose', end: 'ending' };
+  const THEMEQ = Q.get('theme'), TITLE_TRACK = THEMEQ === '0' ? 'home' : THEMEQ === 'a' ? 'theme_a' : 'theme_b';
+  // ボス戦の曲を替える口（docs/170 §16.6）：MUSIC.battle が有る時だけ効く。?battle=0 で前の boss・boss5
+  const BATTLE = Q.get('battle') !== '0' && !!MUSIC.battle; A.battle = BATTLE;
+  const bossTrackB = () => (BATTLE ? 'battle' : bossTrack());
+  const MOOD_TRACK = { title: TITLE_TRACK, run: stageTrack, duel: stageTrack, boss: bossTrackB, win: 'win', lose: 'lose', end: 'ending' };
 
   // ───────────────────────── 状態 ─────────────────────────
   let lostOn = false;   // 負けた瞬間から曲を切る（風の音だけ残す。docs/100 §5）。'gameover'（暗転の後）で負けの曲へ、次の戦いで戻す
@@ -280,13 +284,22 @@
   // 流し（曲・床に共通）：2 本の <audio> を、終わりの xf 秒で重ねて継ぐ（ループ）。g＝目標の音量（setTargetAtTime）
   function Stream(name, dir, dest, o) {
     o = o || {}; const S = { name, dir, dest, loop: o.loop !== false, xf: o.xf || 0.25, vol: 0, cur: null, nxt: null, dur: 0, gone: false, rate: 1 };
-    S.start = (t0) => { const p = take(S); if (!p) return false; p.g.connect(dest); S.cur = p; startEl(p, name, dir, t0 || 0); p.el.playbackRate = S.rate; p.g.gain.setTargetAtTime(S.vol, ctx.currentTime, 0.05); return true; };
+    S.intro = o.intro || null; S.introSkip = o.introSkip || 0;   // introSkip＝前置きの後に本体を鳴らし始める秒（前置きが本体の頭の数秒を含む時）   // 初回だけ鳴らす前置き（同じテンポ・小節の倍数）。終わったら本体のループへ渡す（docs/170 §24）
+    S.start = (t0) => { const p = take(S); if (!p) return false; p.g.connect(dest); S.cur = p; if (S.intro && !t0) { p.isIntro = true; startEl(p, S.intro, dir, 0); } else startEl(p, name, dir, t0 || 0); p.el.playbackRate = S.rate; p.g.gain.setTargetAtTime(S.vol, ctx.currentTime, 0.05); return true; };
     S.set = (v, tc) => { S.vol = v; for (const p of [S.cur, S.nxt]) if (p && !p.fading) p.g.gain.setTargetAtTime(v, ctx.currentTime, tc || 0.25); };
     S.setRate = (r) => { S.rate = r; for (const p of [S.cur, S.nxt]) if (p) try { p.el.playbackRate = r; } catch (e) { /* */ } };
     S.tick = () => {
       const p = S.cur; if (!p || S.gone) return;
-      if (p.el.paused && !p.fading && !paused && !hidden && ctx.state === 'running' && p.el.readyState >= 2 && !(S.loop === false && p.el.ended)) { const now = performance.now(); if (!S.kick || now - S.kick > 1000) { S.kick = now; S.kicks = (S.kicks || 0) + 1; A.streamKicks = (A.streamKicks || 0) + 1; const pr = p.el.play(); if (pr && pr.catch) pr.catch(() => {}); } }   // 見張り：流れの要素が知らぬ間に止まっていたら起こす（1 秒に 1 回まで）
+      if (p.el.paused && !p.fading && !paused && !hidden && ctx.state === 'running' && p.el.readyState >= 2 && !(S.loop === false && p.el.ended) && !(p.isIntro && p.el.ended)) { const now = performance.now(); if (!S.kick || now - S.kick > 1000) { S.kick = now; S.kicks = (S.kicks || 0) + 1; A.streamKicks = (A.streamKicks || 0) + 1; const pr = p.el.play(); if (pr && pr.catch) pr.catch(() => {}); } }   // 見張り：流れの要素が知らぬ間に止まっていたら起こす（1 秒に 1 回まで）
       const d = p.el.duration; if (!(d > 0)) return; S.dur = d;
+      if (p.isIntro) {   // 前置きの終わり：本体を頭から鳴らし、前置きは渡した後に返す（音量はそのまま）
+        const leftI = (d - p.el.currentTime) / (S.rate || 1);
+        if (!S.nxt && leftI < 0.6) { const q = take(S); if (q) { q.g.connect(dest); q.g.gain.value = 0; startEl(q, name, dir, S.introSkip); q.el.pause(); S.nxt = q; } }
+        if (S.nxt && (leftI <= 0.012 || p.el.ended)) { const q = S.nxt, now = ctx.currentTime; try { q.el.currentTime = S.introSkip; } catch (e) { /* */ } q.el.playbackRate = S.rate; const pr = q.el.play(); if (pr && pr.catch) pr.catch(() => {});
+          q.g.gain.cancelScheduledValues(now); q.g.gain.setValueAtTime(S.vol, now); p.g.gain.cancelScheduledValues(now); p.g.gain.setValueAtTime(0, now + 0.01); setTimeout(() => give(p), 80); S.cur = q; S.nxt = null; A.introDone = (A.introDone || 0) + 1; }
+        else if (!S.nxt && (leftI <= 0.012 || p.el.ended)) { p.isIntro = false; startEl(p, name, dir, S.introSkip); try { p.el.playbackRate = S.rate; } catch (e) { /* */ } A.introDone = (A.introDone || 0) + 1; }   // 空きの <audio> が無い時は、同じ物で本体へ移る
+        return;
+      }
       const left = (d - p.el.currentTime) / (S.rate || 1);
       if (!S.loop) { if (p.el.ended) { give(p); S.cur = null; S.gone = true; } return; }
       if (!S.nxt && left < S.xf + 0.35) { const q = take(S); if (q) { q.g.connect(dest); q.g.gain.value = 0; startEl(q, name, dir, 0); q.el.pause(); S.nxt = q; } }   // 先に読ませておく
@@ -307,12 +320,13 @@
   // ───────────────────────── 曲 ─────────────────────────
   let deck = null, deckName = '', pendingTrack = null, firstReady = false;
   const trackOf = (m) => { const t = MOOD_TRACK[m]; return typeof t === 'function' ? t() : t; };
+  const introPlayed = {};
   function playTrack(name, fadeIn, fadeOut) {
     if (!ctx || !POOL.length || (!firstReady && !MIX2)) { pendingTrack = name; return; }   // ?mix=2：曲は最初の戦いの音の展開を待たない（<audio> で流すので展開は要らない。docs/170 §3.2）   // 最初の戦いの音が読めるまで曲は待つ（通信と展開を先に効果音へ）
     if (deckName === name && deck && !deck.gone) return;
     if (deck) deck.stop(fadeOut || 0.6);
     deckName = name; const M = MUSIC[name]; if (!M) { deck = null; return; }
-    deck = Stream(name, 'bgm', musicLP, { loop: M.loop, xf: 0.06 }); deck.meta = M; deck.vol = 0;
+    deck = Stream(name, 'bgm', musicLP, { loop: M.loop, xf: 0.06, intro: M.intro && !introPlayed[name] ? M.intro : null, introSkip: M.introSkip || 0 }); deck.meta = M; deck.vol = 0; if (M.intro) introPlayed[name] = true;   // 前置きはその曲の初回だけ
     deck.rate = tiered() && tempoOn() ? TRATE[tier] : 1;
     if (!deck.start(0)) { deck = null; return; }
     deck.set(1, fadeIn || 0.15); A.bpm = M.bpm * deck.rate;

@@ -891,6 +891,13 @@
    "license": "CC0 1.0",
    "url": "https://github.com/sgossner/VSCO-2-CE",
    "source": "VSCO 2 CE"
+  },
+  {
+   "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+   "author": "Versilian Studios",
+   "license": "CC0 1.0",
+   "url": "https://github.com/sgossner/VCSL",
+   "source": "VCSL"
   }
  ],
  "note": "全ファイルの一覧（service worker のキャッシュ対象）。sources は元の素材（作者・出典・ライセンス・取得日）。attribution_required が true の物はクレジット画面に載せる。",
@@ -4523,6 +4530,88 @@
      "attribution_required": false,
      "retrieved": "2026-12-15",
      "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/theme_b.m4a",
+   "kind": "bgm",
+   "bytes": 1028587,
+   "processing": "メインテーマ「旅立ちの風」（B 部の別版、docs/170 §23・§24）：担当が書いた楽譜を VSCO 2 CE・VCSL の録音の 1 音で鳴らした（tools/sd_theme8.py ALT=1）。ループ 40 小節（63.16 秒）、I −16.0 LUFS、AAC 128kbps",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition（弦・金管・木管・打楽器）と VSCO 1 の打楽器",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "VCSL",
+     "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+     "author": "Versilian Studios",
+     "url": "https://github.com/sgossner/VCSL",
+     "license": "CC0 1.0",
+     "attribution_required": false,
+     "retrieved": "2026-12-16"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/theme_b_intro.m4a",
+   "kind": "bgm",
+   "bytes": 152588,
+   "processing": "同じ曲の前置き（初回だけ）：ファンファーレ 4 小節＋1 周目の頭 3.06 秒（この後、ループのファイルの 3.06 秒の所から続ける）。ループと同じ倍",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition（弦・金管・木管・打楽器）と VSCO 1 の打楽器",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "VCSL",
+     "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+     "author": "Versilian Studios",
+     "url": "https://github.com/sgossner/VCSL",
+     "license": "CC0 1.0",
+     "attribution_required": false,
+     "retrieved": "2026-12-16"
     },
     {
      "source": "freesound",

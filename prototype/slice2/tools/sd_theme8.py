@@ -196,13 +196,15 @@ full = mix[:a2 + int(1.5 * SR)].copy(); k = int(2.0 * SR); full[-k:] *= np.linsp
 # ループ部：頭の 3 秒は「もう一周の頭」（＝前の周の尾が乗っている所）から取り、3 秒の所で 1 周目へ 60ms で重ねて渡す。末尾 → 頭は元の続きそのままなので途切れない
 h = int(3 * SR); xf = int(0.06 * SR); loop = mix[a0:a1].copy(); head = mix[a1:a1 + h + xf].copy()
 loop[:h] = head[:h]; w = np.linspace(0, 1, xf)[:, None]; loop[h:h + xf] = head[h:h + xf] * (1 - w) + mix[a0 + h:a0 + h + xf] * w
-intro = mix[:a0].copy()
-def enc(y, dst, tgt=-16.0, fmt='mp3'):
-    tmp = os.path.join(OUT, '_t.wav'); g = 0.6 / np.abs(y).max(); wavw(tmp, y * g); I0, _ = tolufs(tmp)
-    args = ['-af', 'volume=%.2fdB,alimiter=limit=0.82:attack=1:release=60:level=false' % (tgt - I0), '-ar', str(SR)] + (['-c:a', 'libmp3lame', '-b:a', '192k'] if fmt == 'mp3' else [])
+intro = mix[:a0 + h + xf].copy()   # 前置きは、1 周目の頭 3.06 秒までを含める（遊びでは、前置きの後にループのファイルの 3.06 秒の所から続ける＝ MUSIC の introSkip）
+print('introSkip', round((h + xf) / SR, 4))
+def enc(y, dst, tgt=-16.0, fmt='mp3', gain=None):   # gain＝(g, dB) を渡すと、その倍で書く（前置きをループと同じ倍にする）
+    tmp = os.path.join(OUT, '_t.wav'); g = gain[0] if gain else 0.6 / np.abs(y).max(); wavw(tmp, y * g); I0, _ = tolufs(tmp); db = gain[1] if gain else tgt - I0
+    enc.last = (g, db)
+    args = ['-af', 'volume=%.2fdB,alimiter=limit=0.82:attack=1:release=60:level=false:latency=1' % db, '-ar', str(SR)] + (['-c:a', 'libmp3lame', '-b:a', '192k'] if fmt == 'mp3' else [])
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp] + args + [dst], check=True); os.remove(tmp)
 enc(full, os.path.join(OUT, tag + '.mp3'))
-if not ALT: enc(loop, os.path.join(OUT, '_theme8_loop.wav'), fmt='wav'); enc(intro, os.path.join(OUT, '_theme8_intro.wav'), fmt='wav')
+enc(loop, os.path.join(OUT, '_%s_loop.wav' % tag), fmt='wav'); enc(intro, os.path.join(OUT, '_%s_intro.wav' % tag), fmt='wav', gain=enc.last)   # 入れる時用（docs には入れない）
 import mido
 mf = mido.MidiFile(ticks_per_beat=480)
 for nm, ev in EV.items():
