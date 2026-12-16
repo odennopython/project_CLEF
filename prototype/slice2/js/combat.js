@@ -217,6 +217,7 @@ const ENEMY = [
 // ───────────────────────── 型の表（docs/140、担当 EB。js/foe_kata.js）─────────────────────────
 // 得物 × 拍の句の「型」・来かた（入りの一太刀）・組の連携。?moves=0 で読まない（前の 6 つの土台と登場の型だけ）。node（測りの道具）では require で読む
 const KT = (() => { if (Q && Q.get('moves') === '0') return null; if (R.kata) return R.kata; try { return typeof require === 'function' ? require('./foe_kata.js') : null; } catch (e) { return null; } })();
+const HYFIX = !(Q && Q.get('hyfix') === '0');   // 宙に残った高さを降ろす（docs/154 §32）
 if (KT) { Object.assign(MOVES, KT.MOVES); for (const e of KT.ENEMY) ENEMY.push(Object.assign({}, e, KT.lists(e.kata))); Object.assign(ARRIVE.path, KT.ARRIVE); }
 const FEINT = KT ? KT.FEINT : { div: 0.62, mark: 0.62, read: 1 }, TEAM = KT ? KT.TEAM : {};
 const kataE = (E, ids, add) => { if (!KT || !ids || !ids.length) return E; const L = KT.lists(ids);   // add：土台の技の表に足す（杖の偽など）。無ければ置き換える
@@ -832,6 +833,10 @@ function makeSim(o) {
     if (FT[S.ei] && FT[S.ei].lane && (S.laneChk = (S.laneChk || 0) + dt) > 0.25) { S.laneChk = 0; const nl = laneOf(FT[S.ei]); if (nl) S.lane = nl; }   // 帯は戦いの頭で無くても、地形の帯に入った所で拾う（地形の用意・帯の始まりが戦いの頭より後）。拾った後も 0.25 秒ごとに取り直す（S7 組6 の屋根は棟の後に dy +1 → −1＝ST6 の dyAfter。ST7 の頼み 2026-12-11）。地形が帯を返さなくなった所では前の帯を保つ（戦いの途中で道へ落とさない）
     if (S.lane && m !== 'arrive' && m !== 'victory') laneTick(dt, m === 'falling' ? 'broken' : m);
     if (KT && R.terrain && R.terrain.on && R.terrain.rideZ != null && dt > 0) { const rz = R.terrain.rideZ; if (S.rzLast != null) { const v = Math.abs(rz - S.rzLast) / dt; if (v < 40) S.vScroll = S.vScroll == null ? v : S.vScroll + (v - S.vScroll) * Math.min(1, dt * 4); } S.rzLast = rz; }   // 街の流れの速さ（越屋根が主人公へ近づく速さ。C.cruise ではなく主人公の今の速さ）
+    // 宙に残った高さを降ろす（QA 2026-12-16、オーナー「ステージ3 敵が宙に浮いている」、docs/154 §32。?hyfix=0 で前）：段の無いステージ（地形なし＝ledgeOf が undefined）の drop の入りは
+    //   高さ 2.4m の経路で道の上に来て、入りの降り斬りの跳びだけが En.hy を 0 へ戻す。その技が偽（引き）・崩れで跳ばずに終わると、倒れるまで 2.4m 宙に残っていた。
+    //   段・帯・来かた・入りの技の待ち・高さを持つ打ち（drop／leap）の外で高さが残っていれば、段から降りる時と同じ 0.45 秒で道へ降ろす
+    if (HYFIX && !S.hopDown && (En.hy || 0) > 0.05 && m !== 'arrive' && !S.onLedge && !S.lane && !S.entryNext && !(S.M && S.M.type === 'drop2')) { const a1 = S.action, q0 = MOVES[(S.queue || [])[0]] || {}; if (!(a1 && !a1.resolved && (a1.move.drop || a1.move.leap)) && !(q0.drop && m !== 'attack')) S.hopDown = { t0: S.gt, h0: En.hy }; }
     if (S.hopDown) { const u = clamp((S.gt - S.hopDown.t0) / 0.45, 0, 1); En.hy = S.hopDown.h0 * (1 - smooth(u)); if (u >= 1) { En.hy = 0; S.hopDown = null; } }   // 段から降りる（0.45 秒。ledgeGiveUp）
     if (KT && S.onLedge && m !== 'arrive') { const a0 = S.action; if ((En.hy || 0) > 0.5 && !(a0 && (a0.leapt || a0.move.drop))) { const z = ledgeZ(); En.z = z != null ? z : En.z - C.cruise * dt; En.tw = null; } else if ((En.hy || 0) < 0.05) S.onLedge = false; }   // 段の上に居る間（降り打ちの予兆の前）は段と一緒に流れる（宙に浮かない。docs/140 §19）   // 倒れる間も帯の上（道の上に帯の高さで沈まない）
     if (o.dojo && m === 'falling' && gt >= S.modeUntil) { En.B = 0; S.phase = 1; setMode('stalk', 0.9); emit('dojoReset'); return; }   // 修練の木人（docs/118）：一閃を受けても倒れない＝起き直って続ける
@@ -1131,7 +1136,7 @@ function makeSim(o) {
     setMode('arrive', J + D); emit('remount', { side: L.side, h: L.h }); emit('eleap'); return true; }
   S.remountGo = remountGo;
   function startArrive(kind, noTab0) {
-    let LG, noTab = !!noTab0; if (kind === 'drop') { LG = ledgeOf(); if (LG === null) { kind = 'front'; noTab = !!KT; } }   /* ?moves=0 は前のまま */   // 地形があって前に段が無い時は前から来る（宙から降りない）
+    let LG, noTab = !!noTab0; if (kind === 'drop') { LG = ledgeOf(); if (LG === null || (HYFIX && LG === undefined && KT)) { kind = 'front'; noTab = !!KT; } }   // 地形の無いステージ（undefined）も前から来る（docs/154 §32：段の無い所で 2.4m の経路が道の上の宙を来ていた。?hyfix=0 で前）   /* ?moves=0 は前のまま */   // 地形があって前に段が無い時は前から来る（宙から降りない）
     const fq = FT[S.ei] || {}, A = Object.assign({}, ARRIVE.path[kind], noTab ? null : fq.path || null), s = kind === 'pass' ? -1 : (fq.side || (r() < 0.5 ? -1 : 1)), dur = A.T1 + A.T2, oz = P.z;   // path：その戦いだけの経路の上書き（待ち手の入りは 15m 先から）、side：前に見える時の側（待ち手の影が立っていた側）
     En.path = { t0: o.arriveHold ? null : S.gt, h0: S.gt, dur, kind, s, lead: A.lead || 0, fn: (t) => {
       const z = t < A.T1 ? herm(A.z0, A.v0, A.z1, A.v1, A.T1, t) : herm(A.z1, A.v1, A.zE === undefined ? 4.5 : A.zE, 0, A.T2, t - A.T1);
