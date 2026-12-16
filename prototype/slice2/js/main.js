@@ -184,7 +184,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
 }
 
 (async function boot() {
-  const T0 = performance.now();
+  const T0 = performance.now(); L.loadInfo.t0 = Math.round(T0);   // 起動の始まり（文書の頭から ms。測り用、docs/127 §8.33）
   const [glb, baked] = await Promise.all([loadGlb(), loadBaked(), preloadPaint(['noise'].concat(+STAGE === 6 ? ['s6road', 's6atlas'] : []))]);   // 焼いた町の絵（空の noise・S6 の石畳と地図）を前もって読む（docs/156 §19.11、?bakepaint=0 で前）
   makeNoise(); let skyStat = baked && !(R.query.get('stage') === '6' && R.query.get('s6back') === '1') ? useBakedSky(baked.tex.sky0, baked.tex.sky1) : bakeSky(renderer);   /* 6：?s6back=1（日が後ろ）の時だけ空はその場で描く */ const skyDusk = skyStat;
   say('夕方の道を描いています…');
@@ -975,7 +975,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   if (D0 > 0) { say('次の戦いを用意しています…'); await prepare(D0); }
   if (PRE0) await PRE0;   // §8.23：最初の相手の絵を描き終えてから始める（描き終えた絵は duel:start で描くのと画素まで同じ）
   if (D0 > 0) R.combat.gotoDuel(D0); else if (Q.has('autostart')) R.combat.start(1); else R.combat.toTitle();
-  L.ready = true; L.crumbMark('ready');
+  L.ready = true; L.loadInfo.readyAt = Math.round(performance.now()); L.crumbMark('ready');
   if (DEFER_E) { const ph = enemy0, t0 = performance.now(); let done = false;   // docs/121 A-17：最初の戦いの相手をタイトルの後に作る
     L.enemyP = ensureSet(0).then(async (r) => { await Promise.all([r.e._pre, r.e.poncho && r.e.poncho.ready]); return r; }).then(({ e }) => { done = true; if (enemy === ph) { enemy = e; L.enemy = e; } if (ph && !ph.disposed) ph.dispose(); L.loadInfo.enemyDeferMs = Math.round(performance.now() - t0); }).catch((er) => { done = true; console.error('[slice] 最初の相手を作れなかった', er); });
     const s0 = R.combat.start; R.combat.start = (...a) => { if (done) return s0(...a); L.loadInfo.enemyWait = true; if (R.seamOn) { const go = () => s0(...a); L.enemyP.then(go, go); return; }   /* 継ぎ目なく（P2、docs/128）：板で覆わず、走りを続けたまま相手ができるのを待つ */ wipeStart(() => L.enemyP, () => s0(...a)); }; }
@@ -1011,7 +1011,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
   // 殻の中で隠して待っている間（用意ができたと殻へ知らせた後、溶かし始めるまで）は、遊びを進めず描かない（P2、docs/128 §20）。
   //   描いても見えないのに、前の遊びの道と GPU・主の糸を取り合っていた（道が遅れ、headless では殻のページが返事をしなくなった）
   const shellHeld = () => { if (!window.__kzReadySent) return false; try { const fe = window.frameElement; return !!(fe && fe.classList.contains('wait')); } catch (e) { return false; } };
-  let tickErr = 0; const loop = (now) => { try { const ms = now - last; last = now; if (shellHeld()) { L.heldFrames = (L.heldFrames || 0) + 1; if (!L.manual) requestAnimationFrame(loop); return; } acc += ms; n++; worst = Math.max(worst, ms);
+  let tickErr = 0, loopN = 0; const loop = (now) => { try { if (++loopN === 2) L.loadInfo.frame1At = Math.round(performance.now());   /* §8.33：2 回目のコマの頭＝初めての描きの終わりの頃（?perfhud の起動の内訳） */ const ms = now - last; last = now; if (shellHeld()) { L.heldFrames = (L.heldFrames || 0) + 1; if (!L.manual) requestAnimationFrame(loop); return; } acc += ms; n++; worst = Math.max(worst, ms);
     { const PH = L.phud, ta = PH ? performance.now() : 0; L.tick(Math.min(0.05, ms / 1000), !(TR_NODRAW && RO.on && (() => { try { return !!(window.parent.KZShell && window.parent.KZShell.next); } catch (e) { return false; } })())); if (PH) PH.frame(ms, performance.now() - ta, SEC); } L.autoFeed(ms); L.crumbFeed(ms);   // ?trnodraw：測るためだけ（docs/156 §12）。殻が次を読む間、前の遊びの道を描かない（画は止まる）＝取り合いの分を測る。PH：?perfhud（docs/127 §8.6）
     if (acc > 500 && Q.has('stats')) { const i = L.info || {}, m = L.mem(); hud.textContent = `fps ${(n * 1000 / acc).toFixed(0)}  最悪 ${worst.toFixed(0)}ms  画質 ${QC.name}${AUTO.on ? '（自動）' : ''}\n描画 ${i.calls}  三角形 ${i.tris}\n絵 ${m.worldTexMB}+空${m.skyMB}+影${m.shadowMB}+人物${(m.heroAtlasMB + m.enemyAtlasMB).toFixed(0)}MB 描画先 ${m.rtMB}MB\n${L.size[0]}×${L.size[1]}  ${R.state.phase}`; acc = 0; n = 0; worst = 0; }
     } catch (e) { tickErr++; L.tickErr = tickErr; if (tickErr <= 5 || tickErr % 600 === 0) { console.error('[slice] コマの処理で例外（' + tickErr + ' 回目）', e); L.crumbErr('T ' + (e && e.message)); } }

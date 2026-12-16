@@ -248,7 +248,10 @@ export function makeRoad() {
 export function makeDetail() {
   const N = 256, c = canvas(N, N), g = c.getContext('2d'), r = mulberry(7); g.fillStyle = 'rgb(128,128,0)'; g.fillRect(0, 0, N, N);
   const d = g.getImageData(0, 0, N, N), a = d.data, f = new Float32Array(N * N), f2 = new Float32Array(N * N);
-  const blur = (src, rad, it) => { let s = src; for (let k = 0; k < it; k++) { const o = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (let j = -rad; j <= rad; j++) v += s[((y + N) % N) * N + ((x + j + N) % N)]; o[y * N + x] = v / (2 * rad + 1); } const o2 = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (let j = -rad; j <= rad; j++) v += o[((y + j + N) % N) * N + x]; o2[y * N + x] = v / (2 * rad + 1); } s = o2; } return s; };
+  // 箱のぼかし（横→縦を it 回、端は回り込む）。docs/127 §8.33：足す順と型は前のまま、回り込みの添え字（%）を先に表にする＝画素はビット単位で同じ、起動で約 4 割速い
+  const blur = (src, rad, it) => { const d = 2 * rad + 1, wr = new Int32Array(N + 2 * rad); for (let i = 0; i < wr.length; i++) wr[i] = (i - rad + N) % N; let s = src;
+    for (let k = 0; k < it; k++) { const o = new Float32Array(N * N); for (let y = 0; y < N; y++) { const b = y * N; for (let x = 0; x < N; x++) { let v = 0; for (let j = 0; j < d; j++) v += s[b + wr[x + j]]; o[b + x] = v / d; } }
+      const o2 = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (let j = 0; j < d; j++) v += o[wr[y + j] * N + x]; o2[y * N + x] = v / d; } s = o2; } return s; };
   for (let i = 0; i < N * N; i++) { f[i] = r(); f2[i] = r(); }
   const b1 = blur(f, 1, 1), b2 = blur(f2, 9, 2); let mn = 1, mx = 0; for (const v of b2) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
   for (let i = 0; i < N * N; i++) { a[i * 4] = Math.max(0, Math.min(255, (0.5 + (b1[i] - 0.5) * 1.6 + (f[i] - 0.5) * 0.25) * 255)); a[i * 4 + 1] = (b2[i] - mn) / (mx - mn) * 255; a[i * 4 + 2] = 0; a[i * 4 + 3] = 255; }

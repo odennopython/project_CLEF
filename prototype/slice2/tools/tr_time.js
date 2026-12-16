@@ -11,12 +11,13 @@ const SHELL = process.env.KZ_SHELL === '1', CPU = +(process.env.CPU || 1), SHOTS
 // 全部の文書（殻・各 iframe）に入れる：GL の重い呼び出しの時間、音の解きの時間、__slice の生まれた時刻と ready の時刻、待ちの条件の見張り
 const INIT = (saves) => `(() => {
   ${saves}
+  ${process.env.LSSET ? "try { " + process.env.LSSET.split(',').map((kv) => { const [k, v] = kv.split('='); return 'localStorage.setItem(' + JSON.stringify(k) + ',' + JSON.stringify(v) + ');'; }).join('') + ' } catch (e) {}' : ''}   // PF：LSSET=k=v,k=v（試しの旗を移った先の頁にも）
   const ep = () => performance.timeOrigin + performance.now();
   const T = window.__trT = { link: 0, gpp: 0, comp: 0, tex: 0, ctex: 0, texN: 0, ctexN: 0, audio: 0, audioN: 0, sliceAt: null, readyAt: null, t0: performance.timeOrigin };
   const wrap = (P, k, key) => { const f = P && P[k]; if (!f) return; P[k] = function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { T[key] += performance.now() - t; T[key + 'N'] = (T[key + 'N'] || 0) + 1; } }; };
   if (window.WebGL2RenderingContext) { const P = WebGL2RenderingContext.prototype; wrap(P, 'linkProgram', 'link'); wrap(P, 'getProgramParameter', 'gpp'); wrap(P, 'compileShader', 'comp'); for (const k of ['texImage2D', 'texSubImage2D', 'texStorage2D', 'texImage3D', 'texSubImage3D', 'texStorage3D']) wrap(P, k, 'tex'); for (const k of ['compressedTexImage2D', 'compressedTexSubImage2D']) wrap(P, k, 'ctex'); }
   if (window.BaseAudioContext) { const f = BaseAudioContext.prototype.decodeAudioData; BaseAudioContext.prototype.decodeAudioData = function (...a) { const t = performance.now(); T.audioN++; const p = f.apply(this, a); Promise.resolve(p).then(() => { T.audio += performance.now() - t; }, () => {}); return p; }; }
-  let sl; Object.defineProperty(window, '__slice', { configurable: true, get: () => sl, set: (v) => { sl = v; if (T.sliceAt == null) T.sliceAt = ep(); let rd = v.ready; try { Object.defineProperty(v, 'ready', { configurable: true, get: () => rd, set: (x) => { rd = x; if (x && T.readyAt == null) T.readyAt = ep(); } }); } catch (e) {} } });
+  let sl; Object.defineProperty(window, '__slice', { configurable: true, get: () => sl, set: (v) => { sl = v; if (T.sliceAt == null) T.sliceAt = ep(); let rd = v.ready; try { Object.defineProperty(v, 'ready', { configurable: true, get: () => rd, set: (x) => { rd = x; if (x && T.readyAt == null) { T.readyAt = ep(); T.rf = []; const f = () => { T.rf.push(ep()); if (T.rf.length < 8) requestAnimationFrame(f); }; requestAnimationFrame(f); } } }); } catch (e) {} } });
   // 長い仕事（docs/178）：押してから触れるまでの間の、一番長い仕事と 50ms 超の数（殻・各 iframe・読み直しの先をまたいで sessionStorage に足す）
   try { new PerformanceObserver((l) => { let L = []; try { L = JSON.parse(sessionStorage.getItem('tr.lt') || '[]'); } catch (e) {} for (const e of l.getEntries()) L.push([performance.timeOrigin + e.startTime, Math.round(e.duration)]); if (L.length > 400) L = L.slice(-400); sessionStorage.setItem('tr.lt', JSON.stringify(L)); }).observe({ entryTypes: ['longtask'] }); } catch (e) {}
   // 押した時：pointerdown（捕まえる段）の時刻と、その後の 2 つ目の rAF（1 コマ目が出た後）の時刻
@@ -44,8 +45,9 @@ const SAVE_0 = `if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem
 (async () => { const b = await launch();
   const C = CASE, live = { shell: SHELL, live: true };
   const q0 = 'seed=7&q=low&noteach' + (process.env.Q ? '&' + process.env.Q : '');
-  const qOf = { clear_home: 'stage=1&set=boss&autostart&bot=human&' + q0, clear_next: 'stage=1&set=boss&autostart&bot=human&' + q0, lose_retry: 'stage=1&duel=2&autostart&bot=runner&' + q0, lose_home: 'stage=1&duel=2&autostart&bot=runner&' + q0 }[C] || q0;
-  const { p, errs } = await open(b, 390, 844, 1, qOf, Object.assign({ init: INIT(/^clear|^lose/.test(C) ? SAVE_0 : SAVE_C1) }, live));
+  const TST = +(process.env.TSTAGE || 0);   // PF（docs/127 §8.33）：TSTAGE=N で、選択→ステージは N を選ぶ（保存は 1〜6 クリア＝全部開く）、終わり→次は N−1 の終わりから N へ。省けば前のとおり
+  const qOf = { clear_home: 'stage=1&set=boss&autostart&bot=human&' + q0, clear_next: 'stage=' + (TST > 1 ? TST - 1 : 1) + '&set=boss&autostart&bot=human&' + q0, lose_retry: 'stage=1&duel=2&autostart&bot=runner&' + q0, lose_home: 'stage=1&duel=2&autostart&bot=runner&' + q0 }[C] || q0;
+  const { p, errs } = await open(b, 390, 844, 1, qOf, Object.assign({ init: INIT(/^clear|^lose/.test(C) ? SAVE_0 : (TST ? SAVE_C1.replace('cleared: { 1: 1 }', TST === 7 ? 'cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }' : 'cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1 }') : SAVE_C1)) }, live));
   const pg = p.shellPage || p; const cdp = await pg.context().newCDPSession(pg);
   const ss = (k) => pg.evaluate((k) => sessionStorage.getItem(k), k);
   const clickSel = async (fn, arg) => { const r = await p.evaluate(fn, arg); if (!r) return false; await pg.mouse.click(r.x, r.y); return true; };   // 本物の指（pointerdown→click）で押す。iframe は画面いっぱいなので座標は同じ
@@ -63,8 +65,9 @@ const SAVE_0 = `if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem
   if (C === 'lose_retry' || C === 'lose_home') { await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; const S = window.RIDE.combat.sim(); if (S) S.lifeLeft = () => 0; }); let ph = ''; for (let t = 0; t < 140 && ph !== 'over'; t++) ph = await ff(16); for (let i = 0; i < 12; i++) { await ff(30); } await pg.waitForTimeout(1200);
     await p.evaluate(() => { const el = document.querySelector('#ui .res'); if (el && el._skip) el._skip(); }); await ff(200); await pg.waitForTimeout(+(process.env.LOSEWAIT || 15000)); }   // 人は記録の一枚を読む間（遊びの 3.5 秒より長い）に、戻り先の相手が後ろでできる。headless は作るのが遅いので、実時間で待ってから押す
   if (C === 'select_play' || C === 'select_same') { await clickSel(rectOf, ['.kz-home .ent', 'ステージ']); await waitFor(() => !!document.querySelector('.kz-map.in, .kz-sel.in'), 20000); await pg.waitForTimeout(1500);
-    const want = C === 'select_same' ? null : '1';   // 保存はステージ 1 クリア済み＝ホームの景はステージ 2。別のステージ＝1
-    if (want) { await clickSel(rectOf, [`.kz-map .bd[data-k="${want}"]`]); await pg.waitForTimeout(1500); } }
+    const want = C === 'select_same' ? null : (TST ? String(TST) : '1');   // 保存はステージ 1 クリア済み＝ホームの景はステージ 2。別のステージ＝1
+    if (want) { const on = await p.evaluate((k) => { const e = document.querySelector(`.kz-map .bd[data-k="${k}"]`); if (!e) return null; e.scrollIntoView({ block: 'center' }); return e.classList.contains('on'); }, want); await pg.waitForTimeout(400);   // PF：地図の外・開いた札の下にかかる札を、真ん中へ寄せてから押す。既に選ばれている札は押さない（押すと閉じる）
+      if (on === false) { await clickSel(rectOf, [`.kz-map .bd[data-k="${want}"]`]); await pg.waitForTimeout(1500); } await p.evaluate(() => { const g = document.querySelector('.kz-map .go, .kz-sel .go'); if (g) g.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(400); } }
   if (C === 'forge') { /* ホームのまま */ }
   await p.evaluate(() => Promise.race([Promise.resolve(window.__slice && window.__slice.enemyP), new Promise((r) => setTimeout(r, 60000))])).catch(() => {});   // 起動の後に作る最初の相手（docs/121 A-17）ができてから押す（人はホームを見ている間に済む）
   // ふだんのコマの間（押す前の 1.5 秒の rAF の間の中央値）。headless は描画も CPU なので、反応の秒はこれより短くならない
@@ -97,7 +100,7 @@ const SAVE_0 = `if (!sessionStorage.getItem('tr.init')) { sessionStorage.setItem
     const res = performance.getEntriesByType('resource'), nav = performance.getEntriesByType('navigation')[0];
     const mods = res.filter((e) => /\.js(\?|$)/.test(e.name)); const lastJs = mods.reduce((a, e) => Math.max(a, e.responseEnd), 0);
     return { newDoc: ep0 > press, navStart: s(ep0 - press), fetchN: res.length, fetchMB: +(res.reduce((a, e) => a + (e.transferSize || e.encodedBodySize || 0), 0) / 1048576).toFixed(1), jsFetched: s(lastJs), allFetched: s(res.reduce((a, e) => Math.max(a, e.responseEnd), 0)), domInteractive: nav ? s(nav.domInteractive) : null,
-      sliceAt: T.sliceAt ? s(T.sliceAt - ep0) : null, worldMs: li.worldMs, vrmMs: li.vrmMs, charsMs: li.charsMs, tex: li.tex && li.tex.ms, readyAt: T.readyAt ? s(T.readyAt - ep0) : null, splashDone: T.spDone ? s(T.spDone - ep0) : null, firstPaint: (() => { const e = performance.getEntriesByName('first-paint')[0]; return e ? s(e.startTime) : null; })(),
+      sliceAt: T.sliceAt ? s(T.sliceAt - ep0) : null, worldMs: li.worldMs, vrmMs: li.vrmMs, charsMs: li.charsMs, tex: li.tex && li.tex.ms, readyAt: T.readyAt ? s(T.readyAt - ep0) : null, t0: li.t0 != null ? s(li.t0) : null, frame1: T.rf && T.rf[1] ? s(T.rf[1] - ep0) : null, frame4: T.rf && T.rf[4] ? s(T.rf[4] - ep0) : null, splashDone: T.spDone ? s(T.spDone - ep0) : null, firstPaint: (() => { const e = performance.getEntriesByName('first-paint')[0]; return e ? s(e.startTime) : null; })(),
       gl: { linkS: s(T.link), waitProgS: s(T.gpp), compS: s(T.comp), texS: s(T.tex + T.ctex), texN: (T.texN || 0) + (T.ctexN || 0) }, audio: { n: T.audioN, decodeS: s(T.audio) } }; }, +res[0]).catch((e) => ({ err: String(e.message).slice(0, 120) }));
   if (SHELL) out.shellLog = await pg.evaluate(() => window.KZShell && window.KZShell.log).catch(() => null);
   { const g = await pg.evaluate(() => [sessionStorage.getItem('tr.gp'), sessionStorage.getItem('tr.gt')]).catch(() => [null, null]); if (g[0] && g[1]) { const [o0, a] = g[0].split('|'), [o1, c] = g[1].split('|'); out.gameTouch = o0 === o1 ? +(+c - +a).toFixed(2) : null; } }   // 同じ文書の中の移り：遊びの時計で何秒（headless は 1 コマ 0.05 秒までしか進まない＝実機の 60fps では遊びの秒＝実の秒）
