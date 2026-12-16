@@ -1,0 +1,135 @@
+{
+ "meas": {
+  "violin": {
+   "notes": 13,
+   "delay_before": {
+    "med": 0.052,
+    "p90": 0.261,
+    "max": 0.295
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.002
+   },
+   "level_spread_before": {
+    "sd": 3.5,
+    "p10_90": 8.2,
+    "range": 8.5
+   },
+   "level_spread_after": {
+    "sd": 0.8,
+    "p10_90": 2.2,
+    "range": 2.4
+   }
+  },
+  "viola": {
+   "notes": 5,
+   "delay_before": {
+    "med": 0.014,
+    "p90": 0.019,
+    "max": 0.019
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.002,
+    "max": 0.002
+   },
+   "level_spread_before": {
+    "sd": 1.0,
+    "p10_90": 2.1,
+    "range": 2.3
+   },
+   "level_spread_after": {
+    "sd": 0.4,
+    "p10_90": 0.8,
+    "range": 0.8
+   }
+  },
+  "horn": {
+   "notes": 5,
+   "delay_before": {
+    "med": 0.002,
+    "p90": 0.003,
+    "max": 0.003
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.0,
+    "max": 0.0
+   },
+   "level_spread_before": {
+    "sd": 4.8,
+    "p10_90": 10.1,
+    "range": 10.5
+   },
+   "level_spread_after": {
+    "sd": 0.8,
+    "p10_90": 1.7,
+    "range": 1.8
+   }
+  },
+  "cbleg": {
+   "notes": 5,
+   "delay_before": {
+    "med": 0.006,
+    "p90": 0.036,
+    "max": 0.036
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.0,
+    "max": 0.0
+   },
+   "level_spread_before": {
+    "sd": 3.1,
+    "p10_90": 6.6,
+    "range": 8.2
+   },
+   "level_spread_after": {
+    "sd": 0.9,
+    "p10_90": 1.9,
+    "range": 2.1
+   }
+  },
+  "celleg": {
+   "notes": 5,
+   "delay_before": {
+    "med": 0.003,
+    "p90": 0.007,
+    "max": 0.007
+   },
+   "delay_after": {
+    "med": 0.0,
+    "p90": 0.001,
+    "max": 0.001
+   },
+   "level_spread_before": {
+    "sd": 0.1,
+    "p10_90": 0.2,
+    "range": 0.2
+   },
+   "level_spread_after": {
+    "sd": 0.4,
+    "p10_90": 0.9,
+    "range": 0.9
+   }
+  }
+ },
+ "full": [
+  -16.3,
+  -3.8
+ ],
+ "full_sec": 15.5,
+ "bpm": 92,
+ "notes": {
+  "violin": 13,
+  "clar": 13,
+  "viola": 5,
+  "horn": 5,
+  "cbleg": 5,
+  "celleg": 5,
+  "timpR": 1,
+  "timproll": 1
+ }
+}
