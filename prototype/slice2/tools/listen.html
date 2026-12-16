@@ -29,9 +29,9 @@
 </head>
 <body>
 <main>
-  <h1>新しいメインテーマ（3 案）</h1>
-  <p class="lead">通常の野生戦の打ち込みの楽器の割り当てに寄せました：ドラムが全編で刻み、8 分で動き続ける低音、ピアノの和音の刻み、主旋律はトランペットと FM シンセの重ね、弦は背景だけ。ギターは入れていません。好きな案を 1 つ選んでください。3 本は同じ大きさです。返事の例：「2 で」「1 のシンセをもっと前に」</p>
-  <div id="theme6"></div>
+  <h1>新しいメインテーマ（3 案・長調）</h1>
+  <p class="lead">冒険の始まりの晴れやかさを狙って、長調で新しく作りました。金管のファンファーレで入り、行進のような足取りで進みます。ドラムが刻み、低音が 8 分で動き、主旋律は金管とヴァイオリンが受け渡します。シンセと音のざらつきは外しました。好きな案を 1 つ選んでください。3 本は同じ大きさです。返事の例：「1 で」「2 をもう少し速く」</p>
+  <div id="theme7"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -47,12 +47,12 @@ function themeCard(t, host, file) {
   b.onclick = () => { if (cur && cur.btn === b && !au.paused) return stop(); queue = []; au.src = BASE + file + '.mp3'; au.currentTime = 0; const pr = au.play(); if (pr && pr.catch) pr.catch(() => {}); cur = { id: file, btn: b }; document.querySelectorAll('button.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); };
   host.appendChild(d);
 }
-const THEME6 = [
-  ['theme6/theme6_1', '案 1「刻の坂」：D minor・168BPM（38 秒）', 'ドラム、8 分の低音、ピアノの刻み、トランペット＋FM シンセの主旋律、ホルンの突き'],
-  ['theme6/theme6_2', '案 2「裂ける空」：B minor・184BPM（35 秒）', '一番速い。ドラム、8 分の低音、ピアノの刻み、トランペット＋FM シンセの主旋律、トロンボーンの突き'],
-  ['theme6/theme6_3', '案 3「影の柱」：F minor・176BPM（37 秒）', 'ドラム、8 分の低音、ピアノの刻み、トランペット＋FM シンセの主旋律、ホルンの突き'],
+const THEME7 = [
+  ['theme7/theme7_1', '案 1「旅立ちの風」：D major・152BPM（42 秒）', '行進の速さ。トランペットとホルンの主旋律、ヴァイオリンへ受け渡し'],
+  ['theme7/theme7_2', '案 2「空へ」：G major・144BPM（44 秒）', '一番ゆったり。大きく歌う旋律'],
+  ['theme7/theme7_3', '案 3「はじまりの丘」：E major・160BPM（40 秒）', '一番速い。付点の弾む頭。戦いの曲にも移しやすい'],
 ];
-for (const [f, n, w] of THEME6) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme6'), f);
+for (const [f, n, w] of THEME7) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#theme7'), f);
 </script>
 </body>
 </html>

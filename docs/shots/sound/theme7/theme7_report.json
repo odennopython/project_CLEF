@@ -1,0 +1,89 @@
+{
+ "1": {
+  "name": "旅立ちの風",
+  "key": "D major",
+  "bpm": 152,
+  "sec": 41.9,
+  "lufs": [
+   -17.3,
+   -1.9
+  ],
+  "inst": [
+   "cbleg",
+   "celleg",
+   "crash",
+   "hat",
+   "horn",
+   "hornst",
+   "kick",
+   "piano",
+   "snare",
+   "tbn",
+   "timpL",
+   "timpR",
+   "timproll",
+   "tpt",
+   "viola",
+   "violin"
+  ],
+  "notes": 1135
+ },
+ "2": {
+  "name": "空へ",
+  "key": "G major",
+  "bpm": 144,
+  "sec": 44.0,
+  "lufs": [
+   -17.3,
+   -1.9
+  ],
+  "inst": [
+   "cbleg",
+   "celleg",
+   "crash",
+   "hat",
+   "horn",
+   "hornst",
+   "kick",
+   "piano",
+   "snare",
+   "tbn",
+   "timpL",
+   "timpR",
+   "timproll",
+   "tpt",
+   "viola",
+   "violin"
+  ],
+  "notes": 1121
+ },
+ "3": {
+  "name": "はじまりの丘",
+  "key": "E major",
+  "bpm": 160,
+  "sec": 40.0,
+  "lufs": [
+   -17.3,
+   -1.9
+  ],
+  "inst": [
+   "cbleg",
+   "celleg",
+   "crash",
+   "hat",
+   "horn",
+   "hornst",
+   "kick",
+   "piano",
+   "snare",
+   "tbn",
+   "timpL",
+   "timpR",
+   "timproll",
+   "tpt",
+   "viola",
+   "violin"
+  ],
+  "notes": 1147
+ }
+}
