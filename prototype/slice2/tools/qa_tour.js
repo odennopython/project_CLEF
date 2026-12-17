@@ -3,11 +3,11 @@
 //   毎コマ：カメラの跳び（主人公の動きを引いた 1 コマの動き 1.5m 超）・向きの急な変わり（内積 0.8 未満）を寄せ（cine）の外で数える。毎秒：字の重なり・はみ出し（uiProbe）、止まり（戦いの番号が 150 秒進まない）。30 秒ごとに撮る。
 //   KZ_SHELL=1 node tools/qa_tour.js → shots/qa/tour/*.png・tour.json
 const Q = require('./qa_lib.js'), path = require('path'), fs = require('fs');
-const OUT = path.join(__dirname, '..', 'shots/qa/tour'); fs.mkdirSync(OUT, { recursive: true });
+const OUT = path.join(__dirname, '..', 'shots/qa/tour', (process.env.KZ_SHELL === '1' ? 'shell' : 'plain') + '_' + (process.env.BOT || 'human')); fs.mkdirSync(OUT, { recursive: true });
 const RDY = process.env.NOREADY === '1' ? '' : '&ready=all', RELOAD_AT = +(process.env.RELOAD_AT || 0), MAXG = 60 * +(process.env.MIN || 14), LOSE_AT = +(process.env.LOSE_AT || 2), RES_AT = (process.env.RES_AT || '3,6').split(',').map(Number), ONLY = process.env.ONLY === '1', SEED = process.env.SEED || 7;
 (async () => { const b = await Q.launch(), out = { stages: [], gacha: [], resume: [], loses: [] };
   const FROM = process.env.FROM, CL = Object.fromEntries((process.env.CLEARED || '').split(',').filter(Boolean).map((k) => [k, 1]));   // FROM＝そのステージの札から（CLEARED＝済んだステージ）
-  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=${SEED}${RDY}` : `q=low&seed=${SEED}${RDY}`, { init: Q.seed(Q.PROG(Object.assign({ cleared: CL, st: {} }, Object.keys(CL).length ? {} : { skills: {} })), Q.META({ tama: 3000 })) }); const p = r.p; await Q.wait(p, 2500);
+  const r = await Q.openQA(b, FROM ? `stage=${FROM}&card=1&q=low&seed=${SEED}${RDY}` : `q=low&seed=${SEED}${RDY}`, { init: Q.seed(Q.PROG(Object.assign({ cleared: CL, st: {} }, Object.keys(CL).length ? {} : { skills: {} })), Q.META({ tama: 3000 })) + `\n;window.__tourBot = ${JSON.stringify(process.env.BOT || 'human')};`   /* BOT=novice などで戦いの腕を替える */ }); const p = r.p; await Q.wait(p, 2500);
   const shellWait = async () => { if (!p.shellPage) return; for (let i = 0; i < 160; i++) { const busy = await p.shellPage.evaluate(() => !!(window.KZShell && window.KZShell.busy)).catch(() => false); if (!busy) break; await Q.wait(p, 250); } await Q.wait(p, 800); };
   const kind = async () => (await Q.uiProbe(p)).kind;
   // 章の札が出るまで待ってから触れる（殻の入れ替えの間に触れると、ホームの絵に当たる）。遊びが始まった（sim がある・phase が duel/intro）ら返す
@@ -31,7 +31,7 @@ const RDY = process.env.NOREADY === '1' ? '' : '&ready=all', RELOAD_AT = +(proce
     await shellWait(); const u0 = await Q.uiProbe(p), st = { start: u0.kind, title: await p.evaluate(() => { const t = document.querySelector('.ttl'); return t ? t.textContent.trim() : null; }), cam: [], over: [], dup: [], stuck: null, deaths: 0, shots: [] };
     if (u0.kind === 'home') { await Q.tapSel(r, '.kz-home .primary', null); await Q.wait(p, 2500); await shellWait(); } st.enter = await enter();
     st.stage = await p.evaluate(() => window.RIDE.stages && window.RIDE.stages.n); if (out.stages.some((x) => x.stage === st.stage && x.clear)) { st.repeat = true; out.stages.push(st); break; }
-    await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, 'human'); }); let g = 0, lastKey = '', lastMove = 0, cleared = false, handsOff = false, paused = false;
+    await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, window.__tourBot || 'human'); }); let g = 0, lastKey = '', lastMove = 0, cleared = false, handsOff = false, paused = false;
     while (g < MAXG) { const ev = await camTick(60); g += 1; for (const e of ev) if (st.cam.length < 40) st.cam.push(Object.assign({ g }, e)); st.camN = (st.camN || 0) + ev.length;
       const u = await Q.uiProbe(p); if (u.dup.length && st.dup.length < 5) st.dup.push(g + ':' + u.dup.join(',')); if (u.over.length && st.over.length < 5) st.over.push(g + ':' + JSON.stringify(u.over[0]).slice(0, 160));
       { const ph = await p.evaluate(() => { const S = window.RIDE.combat.sim(), F = window.RIDE.combat.FIGHTS; return S ? { ph: S.phase, boss: !!(F && F[S.ei] && F[S.ei].boss), ei: S.ei, mode: S.mode, P: +S.p.P.toFixed(0) } : null; }).catch(() => null);
@@ -47,7 +47,7 @@ const RDY = process.env.NOREADY === '1' ? '' : '&ready=all', RELOAD_AT = +(proce
         if (o.hit.onBtn) await Q.tapSel(r, '.kz-home .primary', null); else await Q.tap(r, o.hit.x, o.hit.y);   /* 真ん中が別の物に覆われている時は、釦の右の端に触れる（覆いは台帳に書く） */
         await Q.wait(p, 2500); await shellWait(); o.enter = await enter(); o.cardTitle = await p.evaluate(() => { const t = document.querySelector('.ttl'); return t ? t.textContent.trim() : null; });
         await Q.tick(p, 30, true); o.post = await p.evaluate(() => { const S = window.RIDE.combat.sim(); return S ? { ei: S.ei, mode: S.mode, P: +S.p.P.toFixed(1), B: +S.e.B.toFixed(1), stage: window.RIDE.stages.n } : null; }); await Q.shot(p, OUT, `s${st.stage}_${SEED}_resumed`);
-        await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, 'human'); }); out.resume.push(o); console.log('resume', JSON.stringify(o)); lastMove = g; continue; }
+        await p.evaluate(() => { window.__tourPrev = null; window.RIDE.combat.bot(true, window.__tourBot || 'human'); }); out.resume.push(o); console.log('resume', JSON.stringify(o)); lastMove = g; continue; }
       if (u.phase === 'over' || u.kind === 'lose') { st.deaths++; const lo = { stage: st.stage, g }; await p.evaluate(() => window.RIDE.combat.bot(false));
         let v = null; for (let i = 0; i < 60; i++) { await Q.tick(p, 15, i % 4 === 3); await Q.wait(p, 200); v = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /もう一度/.test(x.textContent)); if (!b) return null; let op = 1; for (let e = b; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; const q = b.getBoundingClientRect(); return q.height > 0 && op > 0.95 ? { x: q.left + q.width / 2, y: q.top + q.height / 2 } : null; }); if (v) { v.t = i; break; } }
         lo.shot = path.basename(await Q.shot(p, OUT, `s${st.stage}_${SEED}_lose${st.deaths}`)); lo.ui = await Q.uiProbe(p); lo.btnAfter = v ? v.t : null; if (!v) { st.stuck = { g, why: 'もう一度が出ない' }; out.loses.push(lo); break; }
