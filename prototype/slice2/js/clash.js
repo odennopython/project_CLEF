@@ -100,7 +100,7 @@ export function makeClash(o) {
   // CM（統括 2026-12-14 の (c)、docs/155 §22）：回転の技が当たった止め（止めのコマ＋模擬の 0.04 倍）で、主人公の胸がカメラを向いたまま止まった（S1 種 11 の 47.4〜47.6 秒、bd 177、実時間 0.3 秒）。
   //   止めの間だけ、主人公の根を縦の軸で回し、胸がカメラから 105°（横向き）になる所まで進める（実時間で 1 秒に 1500° まで＝75° を 3 コマ。?frzv=）。止めが明けたら、実時間 0.12 秒で戻す。
   //   描く姿だけ（他のずれと同じく、次のコマの頭で pre が戻す）。模擬・当たり・カメラは変えない。?off=frzside で前
-  const FRZS = !(R.query && R.query.get('off') && /frzside/.test(R.query.get('off'))), FZV = R.query && R.query.has('frzv') ? +R.query.get('frzv') : 1500, FZK = R.query && R.query.has('frzk') ? +R.query.get('frzk') : 4, FZ = { r: 0, pa: null, q: new THREE.Quaternion(), a: V(), b: V(), Y: new THREE.Vector3(0, 1, 0) };
+  const FRZS = !(R.query && R.query.get('off') && /frzside/.test(R.query.get('off'))), FZV = R.query && R.query.has('frzv') ? +R.query.get('frzv') : 1500, FZK = R.query && R.query.has('frzk') ? +R.query.get('frzk') : 4, FRZSL = !(R.query && R.query.get('off') && /frzslow/.test(R.query.get('off'))), FZ = { r: 0, pa: null, q: new THREE.Quaternion(), a: V(), b: V(), Y: new THREE.Vector3(0, 1, 0) };
   CL.frzOn = FRZS;   // present.js の回り斬りの振り抜けの寄せ（mawC）は、この横向きの間は止める（docs/155 §24）
   const frzSide = (rdt) => { const S = R.combat && R.combat.sim && R.combat.sim(), pa = S && S.pa, spin = !!(pa && pa.def && pa.def.spin), frz = CL.isStop || !!(S && S.scale < 0.1), HB = hero.vrm && hero.vrm.humanoid;
     if (pa !== FZ.pa) { FZ.pa = pa; FZ.sg = 0; FZ.vs = 0; FZ.py = null; if (!spin) FZ.r = 0; }
@@ -116,7 +116,7 @@ export function makeClash(o) {
     else if (FZ.r) { FZ.r *= Math.max(0, 1 - rdt / 0.12); if (Math.abs(FZ.r) < 1e-3) FZ.r = 0; }
     // CM（docs/155 §24、Q27）：遅い時（時の流れ 0.1〜0.7）の回転の技で、胸がカメラへの向きの ±45° の内を通る間は、回る向きへ先回りして縁（45°）まで進める（S3 のボス：崩れのスローで回り斬りが続き、正面を通る 1 回が実時間 0.5 秒）。
     //   素の回りが追いつくと要る分は 0 へ減るので、先回りは減らすだけ。速い時・止めの時は 0.12 秒で抜く。?off=frzside で前（止めの横向きと一緒に）
-    { const slow = spin && !frz && S && S.scale < 0.7 && aa != null && FZ.vs, l2 = 45 * Math.PI / 180;
+    { const slow = FRZSL && spin && !frz && S && S.scale < 0.7 && aa != null && FZ.vs, l2 = 45 * Math.PI / 180;
       if (pa !== FZ.pa2) { FZ.pa2 = pa; FZ.s = 0; FZ.wasF = false; }
       if (slow && FZ.wasF && FZ.r) { FZ.s = (FZ.s || 0) + FZ.r; FZ.r = 0; }   // 止めが明けてスローへ：止めの横向きをそのまま先回りへ渡す（抜くと胸が正面を横切り直した）
       if (slow) { const a3 = FZ.vs * aa; let s3 = FZ.vs * (FZ.s || 0); const t3 = a3 + s3;
