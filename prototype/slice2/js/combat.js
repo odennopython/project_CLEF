@@ -653,7 +653,7 @@ function makeSim(o) {
       if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
     if (hk) { const kk = Math.max(0.05, (hk.L - a.S) / ((mv.O + mv.W) || 1)); a.O = mv.O * kk; a.W = mv.W * kk; a.held = false; a.ohold = 0; a.T0 = a.t0 + a.O + a.W + a.S; a.henka = hk.from; }   /* 変化：替わった後の予兆の長さ L（下限 0.35 秒を守る）。速さは構えの速さで見える（O・W を同じ倍で縮める） */
-    if (S.mkSet) { const K = S.mkSet; S.mkSet = null; if (K.lastK) { a.W *= K.lastK; a.held = true; } const need = K.vis - (a.O + a.W); if (need > 0) a.W += need; a.mk = true; a.T0 = a.t0 + a.O + a.W + a.S; }   /* 猛攻の打ち：最後は大振り（溜めを伸ばす）、前の打ちの返りに重なる分だけ予兆を伸ばす */
+    if (S.mokoSet) { const K = S.mokoSet; S.mokoSet = null; if (K.lastK) { a.W *= K.lastK; a.held = true; } const need = K.vis - (a.O + a.W); if (need > 0) a.W += need; a.mk = true; a.T0 = a.t0 + a.O + a.W + a.S; }   /* 猛攻の打ち：最後は大振り（溜めを伸ばす）、前の打ちの返りに重なる分だけ予兆を伸ばす */
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
     { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark' || S.M.nohk)) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
       if (to && r() < (Q && Q.get && Q.get('hkp') ? +Q.get('hkp') : hv.p != null ? hv.p : HK.p)) {   /* ?hkp＝変化の割合を上書き（撮る・測る用） */
@@ -1043,6 +1043,7 @@ function makeSim(o) {
   function release() {   // 守りの区間を受け切った：追い抜き（後ろから）／突風（前から）で相手が大きく崩れ、差が長く開く
     const M = S.M; M.guard = false; M.relAt = 0; S.queue = []; S.action = null;
     try { if (R.terrain && typeof R.terrain.onRelease === 'function') R.terrain.onRelease({ kind: M.release || 'gust', set: (FT[S.ei] || {}).set, ridge: !!M.ridge }); } catch (e) { /* 地形の無い所 */ }   // 解きの合図（docs/140 §14、ST7 の峠越え）：守りの区間を解いた突風で、地形が主人公を段の上（棟）へ上げる
+    if (M.noRew) { setMode('stalk', 0.6); modEnd(); if (M.kuh) modBegin(); return; }   /* 猛攻で当たった後の解き：地形の合図だけ出し、大きな崩れ・間・スローは無い（docs/161 §18.2「ご褒美は無い」） */
     En.B = clamp(En.B + MOD.relB * S.E.brk * (S.E.mobK || 1) * (M.rel != null ? M.rel : 1), 0, 96);   /* rel：形の頭の短い句は試しの区間＝解放の崩しを減らす（docs/161 §9） */
     if (M.from === 'back') { const sd = P.x > 0 ? -1 : 1; tween(En, P.x + sd * 0.7, P.z + 4.4, 0.55, smooth, true); }
     else { const fq = dirPE(); tween(En, En.x + fq.x * 1.4, En.z + fq.z * 1.4, 0.4, easeOut); }
@@ -1058,24 +1059,29 @@ function makeSim(o) {
     const L = [].concat(...(S.E.near || []).map((p) => p.filter(ok))); if (!L.length) return 'kesa';
     if (last) { const H = L.filter((t) => MOVES[t].w >= 1.2); if (H.length) return H[Math.floor(r() * H.length)]; }   /* 最後は重い技（あれば） */
     return L[Math.floor(r() * L.length)]; };
-  const mkPlace = (f, dd, dur) => { if (!S.laneSg) S.laneSg = Math.abs(En.x - P.x) > 0.3 ? Math.sign(En.x - P.x) : (P.x > 0 ? -1 : 1); const lat = clamp((En.x - P.x) * S.laneSg, 0.6, 1.3) * S.laneSg, tz = Math.sqrt(Math.max(0.5, dd * dd - lat * lat)); tween(En, clamp(P.x + lat, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4), P.z + tz, dur, easeOut); };   /* 猛攻の立ち位置：主人公の流れの先（前）・横へ 0.6〜1.3m（ふだんの構え合いの帯と同じ）。横や後ろへ回ったまま打たない＝画の外から打たない */
+  const mkPlace = (f, dd, dur) => { if (!S.laneSg) S.laneSg = Math.abs(En.x - P.x) > 0.3 ? Math.sign(En.x - P.x) : (P.x > 0 ? -1 : 1); const lat = clamp((En.x - P.x) * S.laneSg, 0.6, 1.3) * S.laneSg, tz = Math.sqrt(Math.max(0.5, dd * dd - lat * lat)), bk = Math.abs(Math.atan2(f.x, f.z)) > 1.3;
+    if (bk) { const sd = Math.abs(En.x - P.x) > 0.2 ? Math.sign(En.x - P.x) : S.laneSg, gx = clamp(P.x + sd * 1.9, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4), gz = P.z + dd; tween(En, gx, gz, 0.45 + Math.hypot(gx - En.x, gz - En.z) * 0.05, smooth); return; }   /* 後ろに居る：主人公の脇を抜けて前へ（まっすぐだと主人公の体に止められて後ろに残った） */
+    tween(En, clamp(P.x + lat, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4), P.z + tz, dur, easeOut); };   /* 猛攻の立ち位置：主人公の流れの先（前）・横へ 0.6〜1.3m（ふだんの構え合いの帯と同じ）。横や後ろへ回ったまま打たない＝画の外から打たない */
   function mokoAI(gt, m, f) {
     const M = S.M, K = M.mk, a = S.action, ax = Math.abs(Math.atan2(f.x, f.z)), lock = m === 'attack' && a && !a.resolved && gt >= a.T - a.S;
-    if (K.st !== 'idle' && !En.tw && !lock && (f.d > MOKO.keep || (ax > 0.75 && !(m === 'attack' && a && !a.resolved)))) { mkPlace(f, MOKO.to, 0.2); S.mkPush = (S.mkPush || 0) + 1; }   /* 追い込み：退いても列は切らさず、滑って詰める（打ちの時刻は変えない）。打ちの合間に横・後ろへ回っていたら前へ戻る */
+    if (K.st !== 'idle' && !En.tw && !lock && (f.d > MOKO.keep || (ax > 0.75 && !(m === 'attack' && a && !a.resolved)))) { mkPlace(f, MOKO.to, 0.2); S.mokoPush = (S.mokoPush || 0) + 1; }   /* 追い込み：退いても列は切らさず、滑って詰める（打ちの時刻は変えない）。打ちの合間に横・後ろへ回っていたら前へ戻る */
     if (!MK_IDLE[m]) return false;   /* 打ちの最中・崩れなどは、ふだんの流れへ */
     if (S.act2 && S.act2.mk) { S.modeUntil = gt + 0.1; return true; }   /* 待ち手の打ちの間は構えて待つ */
-    if (K.st === 'idle') { if (En.tw) return true; if (S.G && !viewGate(f)) return true;
+    if (K.st === 'idle') { K.w0 = K.w0 || gt; if (gt - K.w0 > 8) { mokoQuit('idle'); return false; }   /* 逃げ道：8 秒入れなければ、ふだんの守りの区間へ */
+      if (En.tw) return true; if (S.G && !viewGate(f)) return true;
       if (f.d > MOKO.near || ax > 0.75) { mkPlace(f, 2.2, 0.3); return true; }
-      K.st = 'in'; K.at = gt + MOKO.inT; S.queue = []; setMode('stalk', MOKO.inT + 0.2); S.mkN = (S.mkN || 0) + 1; emit('moko', { on: true, n: M.count, dur: MOKO.inT }); return true; }   /* 入り：息を吸う構え（見えたら猛攻が来る） */
-    if (K.st === 'in' && gt >= K.at) { K.st = 'run'; K.next = gt; }
-    if (K.st === 'run' && gt >= K.next) { if (!En.tw && !(S.viewIn ? S.viewIn(En.x, En.z, 0.85) : inView(En.x, En.z))) { mkPlace(f, 2.0, 0.15); K.next = gt + 0.16; S.mkView = (S.mkView || 0) + 1; return true; } mokoStrike(gt); }   /* 画の内に居ない時は打たずに前へ出てから（間はその分伸びる） */
+      K.st = 'in'; K.at = gt + MOKO.inT; S.queue = []; setMode('stalk', MOKO.inT + 0.2); S.mokoN = (S.mokoN || 0) + 1; emit('moko', { on: true, n: M.count, dur: MOKO.inT }); return true; }   /* 入り：息を吸う構え（見えたら猛攻が来る） */
+    if (K.st === 'in' && gt >= K.at) { K.st = 'run'; K.next = gt; K.t0 = gt; }
+    if (K.st === 'run' && gt - K.t0 > 20) { mokoQuit('time'); return false; }   /* 逃げ道：20 秒で列が尽きなければ、ふだんの守りの区間へ */
+    if (K.st === 'run' && K.next > 1e8 && !S.act2 && !(a && !a.resolved)) K.next = gt + 0.3;   /* 打ちが当たらずに消えた（待ち手が画の外で退いた・追いで打ちを捨てた）：0.3 秒後に続ける */
+    if (K.st === 'run' && gt >= K.next) { if (!En.tw && !(S.viewIn ? S.viewIn(En.x, En.z, 0.85) : inView(En.x, En.z))) { mkPlace(f, 2.0, 0.15); K.next = gt + 0.16; S.mokoView = (S.mokoView || 0) + 1; return true; } mokoStrike(gt); }   /* 画の内に居ない時は打たずに前へ出てから（間はその分伸びる） */
     return true;
   }
   function mokoStrike(gt) {
     const M = S.M, K = M.mk, last = K.i >= M.count - 1, gap = mokoGap(K.i, M.count), hid = K.i ? Math.max(0, MOKO.rec - gap) : 0, vis = MOKO.vis + hid;   /* 前の打ちの返り（rec 秒）に重なる分は、予兆を伸ばして見える長さを守る */
     if (K.i % 2 === 1 && !last && mokoPair(gt, vis)) { K.next = 1e9; emit('mokoStrike', { i: K.i, of: M.count, pair: true, gap: +gap.toFixed(3) }); return; }   /* 二人の交互：待ち手が 1 打おきに入る */
-    S.queue = []; S.mkSet = { vis, lastK: last ? MOKO.lastK : 0 }; if (last) S.bigNext = true; startAction(mokoMove(last));
-    if (S.mkSet || !S.action || !S.action.mk) { S.mkSet = null; S.bigNext = false; S.queue = []; K.next = gt + 0.05; return; }   /* 道の上の物の避けの間で止められた：少し後でもう一度 */
+    S.queue = []; S.mokoSet = { vis, lastK: last ? MOKO.lastK : 0 }; if (last) S.bigNext = true; startAction(mokoMove(last));
+    if (S.mokoSet || !S.action || !S.action.mk) { S.mokoSet = null; S.bigNext = false; S.queue = []; K.next = gt + 0.05; return; }   /* 道の上の物の避けの間で止められた：少し後でもう一度 */
     K.next = 1e9; emit('mokoStrike', { i: K.i, of: M.count, last, gap: +gap.toFixed(3) });
   }
   function mokoPair(gt, L0) {
@@ -1085,15 +1091,16 @@ function makeSim(o) {
   }
   function mokoAfter(a, res) {   /* 打ち 1 つの結果：当たれば猛攻はそこで終わり（ご褒美なし）。他は数えて、次の打ちの時刻を決める */
     const M = S.M, K = M.mk; if (K.st !== 'run') return;   /* 入りの前に始まっていた打ちは数えない（区間の頭が打ちの途中に来た時） */
-    if (res === 'hit') { K.st = 'fail'; S.mkFail = (S.mkFail || 0) + 1; emit('moko', { on: false, ok: false, i: K.i, of: M.count }); M.guard = false; S.queue = []; const kuh = M.kuh; modEnd(); if (kuh) modBegin(); return; }
+    if (res === 'hit') { mokoQuit('hit'); M.n++; emit('modCount', { n: M.n, of: M.count }); if (M.n >= M.count && !M.relAt) M.relAt = S.gt + 0.3; return; }   /* 当たった：猛攻はここで終わり、残りはふだんの守りの区間（数え切ると解けるが、大きな崩れは無い） */
     M.n++; K.i++; emit('modCount', { n: M.n, of: M.count });
-    if (M.n >= M.count) { M.relAt = S.gt + 0.3; K.st = 'done'; S.queue = []; S.mkOk = (S.mkOk || 0) + 1; emit('moko', { on: false, ok: true, of: M.count }); }
+    if (M.n >= M.count) { M.relAt = S.gt + 0.3; K.st = 'done'; S.queue = []; S.mokoOk = (S.mokoOk || 0) + 1; emit('moko', { on: false, ok: true, of: M.count }); }
     else K.next = Math.max(S.gt, a.T) + mokoGap(K.i, M.count);
   }
+  function mokoQuit(why) { const M = S.M, K = M.mk; K.st = 'fail'; M.mk = null; M.noRew = true; S.mokoFail = (S.mokoFail || 0) + 1; if (why === 'time') S.mokoTime = (S.mokoTime || 0) + 1; emit('moko', { on: false, ok: false, i: K.i, of: M.count, why }); }
   function mokoBlock(pa, atk) {   /* 猛攻の間の斬り：受け止める（火花・音・小さな押し返しは今の受けられた＝eblock の見せ方）。打ちの最中は押し返さない（予兆の形を崩さない） */
     S.lastBlock = S.gt; pa.blocked = true; slow(UKE.stop, 0, 1); En.lastPressure = S.gt;
     if (!atk) { const f = dirPE(); tween(En, En.x + f.x * UKE.push, En.z + f.z * UKE.push, 0.16, easeOut); }
-    S.mkBlk = (S.mkBlk || 0) + 1; emit('eblock', { step: pa.kind, mk: true, atk: !!atk });
+    S.mokoBlk = (S.mokoBlk || 0) + 1; emit('eblock', { step: pa.kind, mk: true, atk: !!atk });
   }
   function startSwap() {   // 交互の 2 人：今の相手が道の先（待ち手の影の所）へ抜け、そこで入れ替わって戻ってくる
     const M = S.M; S.queue = []; S.action = null; setMode('swap', 1.2); M.swapAt = S.gt + 0.5;

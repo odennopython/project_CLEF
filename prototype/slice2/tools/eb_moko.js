@@ -26,8 +26,8 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
   // 段 3：次の猛攻の打ちの予兆の最中に斬る
   while (Date.now() - T0 < CAP && !rows[2].length) {
     r = await until("S.M && S.M.mk && S.M.mk.st === 'run' && S.action && !S.action.resolved && S.gt >= S.action.t0 + 0.05 && S.action.T - S.gt > 0.3 && Math.hypot(S.e.x - S.p.x, S.e.z - S.p.z) < 2.6"); if (!r) break;
-    const c = await p.evaluate(() => { const S = window.__slice.R.combat.sim(); window.__mkB = S.mkBlk || 0; S.flick('U'); return { gt: S.gt }; });
-    for (let k = 0; k < 6; k++) { const s = await stepTo(c.gt + 0.1 * k); const bl = await p.evaluate(() => (window.__slice.R.combat.sim().mkBlk || 0) - window.__mkB); await snap(2, lab(s, c.gt) + (k === 0 ? ' 斬る' : '') + (bl ? ' 受け止め' : ''), s); }
+    const c = await p.evaluate(() => { const S = window.__slice.R.combat.sim(); window.__mkB = S.mokoBlk || 0; S.flick('U'); return { gt: S.gt }; });
+    for (let k = 0; k < 6; k++) { const s = await stepTo(c.gt + 0.1 * k); const bl = await p.evaluate(() => (window.__slice.R.combat.sim().mokoBlk || 0) - window.__mkB); await snap(2, lab(s, c.gt) + (k === 0 ? ' 斬る' : '') + (bl ? ' 受け止め' : ''), s); }
   }
   const lj = path.join(SLICE2, 'shots', 'arms', `_mk${st}.json`); fs.writeFileSync(lj, JSON.stringify(rows));
   execFileSync('python3', ['-c', `
