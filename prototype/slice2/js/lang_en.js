@@ -40,6 +40,7 @@ window.KZ_EN = {
   'もう一度押すと削除します。': 'Tap again to delete.', 'もう一度押すと消えます。': 'Tap again to delete.', 'もう一度「消す」を押すと消えます。': 'Tap Delete again to confirm.',
   '削除する': 'Delete', '消す': 'Delete', 'クリアの記録': 'Clear Records', 'クリアの記録を消す': 'Delete Clear Records', '進行を消す': 'Delete Progress',
   '習得した技も削除されます。': 'Learned skills are also deleted.', '習得した技も削除されます。Lv・玉鋼・刀は残ります。': 'Learned skills are also deleted. Lv, Tamahagane and swords are kept.', '覚えた技も消えます。': 'Learned skills are also deleted.', 'クリアの記録と覚えた技を、すべて消します。': 'Deletes all clear records and learned skills.', 'Lv・玉鋼・刀は残ります。': 'Lv, Tamahagane and swords are kept.',
+  '記録を写す（{0} 件）': 'Copy Log ({0})', '写しました。貼り付けて渡してください': 'Copied. Paste it and send it to us.',   // playlog.js の記録を写す釦（QA Q28）
   'その他': 'Other', '記録': 'Records', 'クレジット': 'Credits', 'エンディング': 'Ending', '終幕': 'Ending', '再生する': 'Play', 'プライバシーポリシー': 'Privacy Policy',
   '言語': 'Language', 'English': 'English',
 
@@ -115,6 +116,7 @@ window.KZ_EN = {
   '撃破時の玉鋼 ＋{0}': 'Tamahagane per Kill +{0}', '倒した時の玉鋼 ＋{0}': 'Tamahagane per Kill +{0}', '玉鋼の取り分 ＋{0}（倒すたび）': 'Tamahagane per Kill +{0}',
   '弾きの受付時間 ＋{0}%': 'Parry Window +{0}%', '弾きやすい ＋{0}%': 'Parry Window +{0}%', '弾きやすい（受け付ける時間 ＋{0}%）': 'Parry Window +{0}%', '弾きの崩し ＋{0}%': 'Parry Break +{0}%',
   '{0} ＋{1}%': '{0} +{1}%', '{0} −{1}%': '{0} −{1}%', '技の崩し ＋{0}%': 'Skill Break +{0}%', '弾き時の体力回復 ＋{0}': 'Heal on Parry +{0}', '弾くと体力が戻る ＋{0}': 'Heal on Parry +{0}', '弾くと命が戻る ＋{0}': 'Heal on Parry +{0}',
+  '1 ステージに {0} 回、倒れてもその場で起き上がります。': '{0} times per stage, get back up when you fall.',   // swords.js の命の説明の型（1・2 は下の言い方）
   '1 ステージに 1 回、倒れてもその場で起き上がります。': 'Once per stage, get back up when you fall.',
   '1 ステージに 2 回、倒れてもその場で起き上がります。': 'Twice per stage, get back up when you fall.',
 
@@ -314,6 +316,7 @@ window.KZ_EN = {
 window.KZ_EN_KEEP = ['風切'];
 
 window.KZ_EN_SKIP = [
+  '記録を写す（', '件）',   // playlog.js の釦は字をつないで作る（つないだ全体「記録を写す（{0} 件）」は上の辞書で訳す）
   '日本語',   // 設定の言語の選ぶ物（data-i18n="keep"）
   '一振り×{0}：', '{0} {1}（{2}%／率 {3}%）', 'n選び札：国宝刀 {0} 枚・神器刀 {1} 枚n十振り×{2}：', '{0}より上の無い十振り {1}',   // forge.js の模擬（開発者の数え）
   '振り下ろし', '台帳を書けない', '付与', 'R.meta が無いので、次の起動まで取引を残す', 'R.cont が無い', '取引の中身が合わない（残す）', '品の読み込み', '立ち上げ', 'VRM の写しが無い', '読めない', '検めに通らない', '（自動）', '（保存した写しから）', 'fps {0} 最悪 {1}ms 画質 {2}{3}n描画 {4} 三角形 {5}n絵 {6}+空{7}+影{8}+人物{9}MB 描画先 {10}MBn{11}×{12} {13}',

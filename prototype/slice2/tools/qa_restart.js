@@ -20,7 +20,7 @@ const press = (p, re) => p.evaluate((src) => { const b = [...document.querySelec
     await p.evaluate(() => { window.RIDE.combat.CFG.K.dmg = 60; });
     const s0 = await st(p); const t1 = await loseNow(p); const b1 = await btns(p); const lose1 = await st(p);
     await p.screenshot({ path: path.join(OUT, 'lose_cont.png') });
-    const pc = await press(p, /続ける/); const s1 = await waitPlay(p);
+    const pc = await press(p, /続ける|復活する/); const s1 = await waitPlay(p);
     await p.screenshot({ path: path.join(OUT, 'cont_play.png') });
     log('cont', { start: s0, t1, buttons: b1, atLose: lose1, pressed: pc, after: s1, ok: b1.some((x) => /^cont\b/.test(x)) && pc && s1.set === s0.set && s1.items === 0 && s1.contUsed && s1.hp === 0 });
     const t2 = await loseNow(p); const b2 = await btns(p); await p.screenshot({ path: path.join(OUT, 'lose_nocont.png') });
