@@ -360,3 +360,4 @@ ops の考え：
 | 2026-12-17 | 束 44：PF pf-loadcut2 01b62cd2（?perfhud の起動の内訳に js の取りの行、docs/127 §8.34）。iPhone の 1 枚目：起動 7.9 秒＝js 2.5・世界 1.6・人物 3.0・初めての描き 0.6 | regress 両殻 25/25、smoke 両殻 errs []、swlist 1579f4736515、copy-web 0。同じ頁の入れ替えは 28 js の作り替えで保留、主人公の持ち越し（herocache）は 0.37 秒で入れず。2 枚目の perfhud 待ち |
 | 2026-12-17 09:16 | 束 45：QA qa-sweep 3f3cfe5b（通しの洗い直し、docs/154 §35：25 件中 22 閉じ・1 ほぼ・2 未確認、4 通りで終幕まで errs 0、新 Q27・Q28 小）。定時点検を兼ねる | regress 両殻 25/25、ESM OK、swlist 変わらず、smoke 両殻 errs []。Q27→CM、Q28・未確認→QA。EB は型の段 1（十手の構え、鉄扇は C＝構えなし）作業中、PF は 2 枚目の perfhud 待ち、SD はボス戦 A/B/C の試聴待ち |
 | 2026-12-17 | 束 46：QA qa-sweep feb9a32b（Q28 英語の訳 3 つ、Q13 閉じ、Q15 ほぼ閉じ＝S7 の入りの屋根だけの画 ≤0.3 秒、docs/154 §36） | regress 両殻 25/25、smoke 英語・殻あり errs []、ESM OK、copy-web 0。画を見て合格 |
+| 2026-12-17 12:16 | 束 47：CM cm-q27 7ae63fc8（当たりの止めの間 mawC を止める＝胸の 150° の振れ、F1s S7 0.1→0.083。?ebfront・?frzslow は既定切り、Q27 は小・残す）。定時点検を兼ねる | regress 両殻 25/25、smoke S3 両殻 errs []、ESM OK、swlist a89ae25fa548、copy-web 0。並べ画を見て合格 |
