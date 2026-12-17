@@ -362,3 +362,4 @@ ops の考え：
 | 2026-12-17 | 束 46：QA qa-sweep feb9a32b（Q28 英語の訳 3 つ、Q13 閉じ、Q15 ほぼ閉じ＝S7 の入りの屋根だけの画 ≤0.3 秒、docs/154 §36） | regress 両殻 25/25、smoke 英語・殻あり errs []、ESM OK、copy-web 0。画を見て合格 |
 | 2026-12-17 12:16 | 束 47：CM cm-q27 7ae63fc8（当たりの止めの間 mawC を止める＝胸の 150° の振れ、F1s S7 0.1→0.083。?ebfront・?frzslow は既定切り、Q27 は小・残す）。定時点検を兼ねる | regress 両殻 25/25、smoke S3 両殻 errs []、ESM OK、swlist a89ae25fa548、copy-web 0。並べ画を見て合格 |
 | 2026-12-17 | 束 48：EB eb-modality 2fb5f221（型 段 1：十手の受けの構え＝胸の前に縦一本・橙の縁の光、構えの相手だけ確率の弾きを外す。鉄扇は構えなし＝案 C。?ukekamae=0 で前、docs/161 §18.8〜18.9） | regress 両殻 25/25、smoke S4 両殻 errs []、ESM OK、swlist b43dab5bf2eb、copy-web 0。帯を見て合格 |
+| 2026-12-17 | 束 49：CM cm-q27 31f1a46a（gyedge：一対一で足元が縁の外へ出る間 gY の回りを 0.3 倍、?off=gyedge で前。画の外 1→0、docs/155 §25） | regress 両殻 25/25、smoke S3 両殻 errs []、ESM OK、copy-web 0。並べ画では 10.4〜10.9 秒に主人公が左の縁で見えにくいまま＝retreat でカメラが壁を向く件を CM へ差し戻し |
