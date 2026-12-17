@@ -151,6 +151,7 @@ const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDue
 //   (3) 止まって構えている相手の読み（相手ごとの parry＋第二形＋斬りかかる癖。一滑りの最中は moving 倍。旧作の 0.15＋0.35×読み＋返しの癖を、受けがある分だけ下げた）
 /* 受けの構え（docs/161 §18.3、オーナー 2026-12-17）：刃を立てて腰を落とした構え。入り 0.25 秒の後、構えの間に正面から斬ると必ず弾かれる→斬り返し。構えの外の確率の弾き（read）は止める。?ukekamae=0 で前 */
 const UKK = { on: !(Q && Q.get && Q.get('ukekamae') === '0'), enter: 0.25, dur: [0.8, 1.6], p: 0.45, gap: 1.2, near: 4.6 };
+const MOKO = { on: !(Q && Q.get && Q.get('moko') === '0'), inT: 0.6, gap: [0.42, 0.18], vis: 0.35, rec: 0.22, keep: 2.4, to: 1.9, near: 3.0, lastK: 1.25, min: 4 };   /* 猛攻（docs/161 §18.2）：守りの区間（前から、4 打以上）の上に、入りの息を吸う構え（inT 秒）→ 打ちの間（前の当たり → 次の予兆の頭）を gap[0] から 1 打ごとに gap[1] へ詰める → 最後は溜めを lastK 倍の大振り。予兆は縮めない。前の打ちの返り（rec 秒）に重なる分は予兆を伸ばす（見える予兆 vis 秒以上）。退くと keep m を越えた所で to m へ滑って詰める。1 打でも当たれば終わり（ご褒美なし）。?moko=0 で前 */
 const UKE = { chain: 0.9, stop: 0.07, push: 0.18, p2: 0.12, habit: 0.03, habitMax: 0.12, moving: 0.35, max: 0.6 };   // 癖（斬りかかるたび +0.5、相手が考えるたびに 0.93 倍）の上乗せは 0.12 まで：差の中で斬った分まで数えるので、上限が無いと通しの後半は読みが上限に張り付いた（測って直した）
 // ───────────────────────── 遊びの型（モダリティ。docs/92） ─────────────────────────
 // 戦いごとの mod（stages.js の敵の mod）で、その戦いだけ「遊びの型」を変える。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍・位置・見え方・崩しの配分だけ。
@@ -508,12 +509,14 @@ function makeSim(o) {
       if (a && !a.resolved) { a.resolved = true; S.action = null; S.queue = []; }
       landHit(BRK.flank, 'flank', true); if (S.mode !== 'broken') { setMode('staggered', 0.6); S.openHits = 1; } emit('flank', { deg: bg }); return;
     }
+    if (m === 'attack' && a && !a.resolved && S.M && S.M.mk && S.M.guard) { mokoBlock(pa, true); return; }   /* 猛攻の打ちの最中に斬った：受け止める（打ちは止まらない） */
     if (m === 'attack' && a && !a.resolved) { En.B = clamp(En.B + BRK.windupHit * wardK(), 0, 100); emit('shallow'); return; }
     enemyGuard(pa);
   }
   // 構えている相手への斬り：受ける（基本）か、弾いて斬り返す（欲張り・構え直しの窓・読み）か（上の UKE）
   function enemyGuard(pa) {
     let why = '';
+    if (S.M && S.M.mk && S.M.guard) { mokoBlock(pa, false); return; }   /* 猛攻の間は受け止める（弾き返さない）。docs/161 §18.2 */
     if (S.gt < S.guardUntil) why = 'set';
     else if (S.M && S.M.type === 'iai' && S.mode !== 'attack') why = 'read';   // 居合（docs/92）：静止している相手へ先に斬りかかると、必ず弾かれる＝動いた方が負け
     else if (S.gt - S.lastBlock < UKE.chain) why = 'greed';
@@ -650,6 +653,7 @@ function makeSim(o) {
       if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
     if (hk) { const kk = Math.max(0.05, (hk.L - a.S) / ((mv.O + mv.W) || 1)); a.O = mv.O * kk; a.W = mv.W * kk; a.held = false; a.ohold = 0; a.T0 = a.t0 + a.O + a.W + a.S; a.henka = hk.from; }   /* 変化：替わった後の予兆の長さ L（下限 0.35 秒を守る）。速さは構えの速さで見える（O・W を同じ倍で縮める） */
+    if (S.mkSet) { const K = S.mkSet; S.mkSet = null; if (K.lastK) { a.W *= K.lastK; a.held = true; } const need = K.vis - (a.O + a.W); if (need > 0) a.W += need; a.mk = true; a.T0 = a.t0 + a.O + a.W + a.S; }   /* 猛攻の打ち：最後は大振り（溜めを伸ばす）、前の打ちの返りに重なる分だけ予兆を伸ばす */
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
     { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark' || S.M.nohk)) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
       if (to && r() < (Q && Q.get && Q.get('hkp') ? +Q.get('hkp') : hv.p != null ? hv.p : HK.p)) {   /* ?hkp＝変化の割合を上書き（撮る・測る用） */
@@ -694,7 +698,7 @@ function makeSim(o) {
     if (res === 'parry' && a.ichi) { res = 'block'; S.ichiMiss = (S.ichiMiss || 0) + 1; emit('ichiMiss', {}); }   /* (B)：一拍の要る太刀を普通に弾いた＝受け切れない（受けと同じ：押されて傷 7×重さ） */
     a.resolved = true; a.res = res; S.lastResult = res;
     if (res === 'kuzushi') { kuzushiLand(a); return; }
-    const MG = S.M && S.M.guard ? S.M : null; if (MG) { MG.n++; if (MG.n >= MG.count && !MG.relAt) MG.relAt = S.gt + 0.3; emit('modCount', { n: MG.n, of: MG.count }); }   // 守りの区間：受け切った数
+    const MG = S.M && S.M.guard ? S.M : null; if (MG && MG.mk) mokoAfter(a, res); else if (MG) { MG.n++; if (MG.n >= MG.count && !MG.relAt) MG.relAt = S.gt + 0.3; emit('modCount', { n: MG.n, of: MG.count }); }   // 守りの区間：受け切った数
     const f = dirPE(), mv = a.move;
     if (S.teach) { const T = S.teach; if (res === 'parry' || res === 'perfect') { T.parry++; T.miss = 0; T.wait = true; } else if (res === 'hit') { if (++T.miss >= 2) { T.miss = 0; T.armP = 1; } } }   // 教え：弾けずに 2 回続けて斬られたら、止めと指の形をもう一度
     if (res === 'parry' || res === 'perfect') {
@@ -1018,7 +1022,7 @@ function makeSim(o) {
     const M = S.M = Object.assign({ n: 0, t0: S.gt }, c);
     if (M.type === 'beat') { M.bt = 60 / M.bpm; M.next = S.gt + M.bt; M.k = 0; M.slots = []; M.strikes = []; }
     if (M.type === 'kata' && SKK && S.skillTeach && S.skills.mawari && !KATA.shown && !S.mwEarly && fm.stg === 2 && fm.firstOfSet && !(SG && SG.cleared && SG.cleared(2))) { KATA.shown = true; S.skillTeach.mawari = 1; }   // 体験の層 katateach（docs/121 C-8・C-9）：S2 で最初に当たる「技で崩す」相手（4 組目の頭）で、回り斬りの教えの止め（今ある skillHold）をもう一度使えるようにする。条件：1〜3 組目で回り斬りを 1 回も使っていない時だけ。一度出したら、負けてやり直してもこのページ（＝このステージ）では出さない
-    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; if (M.tight && !SGX('cap')) M.count = Math.min(M.count, 5); }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
+    if (M.type === 'siege') { M.guard = true; M.count = M.count || 5; M.relAt = 0; M.tight = SKS && ((FT[S.ei] && FT[S.ei].stg) || 0) >= 3; if (M.tight && !SGX('cap')) M.count = Math.min(M.count, 5); if (MOKO.on && M.from !== 'back' && M.count >= MOKO.min) M.mk = { st: 'idle', i: 0, next: 0 }; }   // tight＝受けるたびに詰める（docs/121 C-4）。ステージ 1・2 は掛けない（S1 の novice の通しが 1.3 ポイント下がった）
     if (M.type === 'duo') { const nx = FT[S.ei + 1], cu = FT[S.ei]; if (!nx || nx.set !== cu.set) { S.M = null; return; } M.swap = M.swap || 0.8; M.mem = [{ E: S.E, B: 0, look: cu.look, alive: true }, { E: nx.E, B: 0, look: nx.look, alive: true }]; M.cur = 0; M.side = nx.side || 1; }
     if (M.type === 'iai') { M.wait = M.wait || [1.3, 3.0]; M.until = 0; windBegin(true); }   // 居合＝台風の眼：風が消える（docs/93 §4.6）
     if (M.type === 'dark') M.lead = M.lead || 0.62;
@@ -1047,6 +1051,50 @@ function makeSim(o) {
     emit('modRelease', { kind: M.release || 'gust', from: M.from || '' });
     modEnd(); if (M.kuh) modBegin();   /* 形の頭の句の後は、その形の本来の型へ */
   }
+  // ── 猛攻（docs/161 §18.2、MOKO）：守りの区間の上に、入りの構え・詰まる間・追い込み・二人の交互・最後の大振り ──
+  const MK_IDLE = { stalk: 1, approach: 1, open: 1 };
+  const mokoGap = (i, n) => (i ? lerp(MOKO.gap[0], MOKO.gap[1], clamp((i - 1) / Math.max(1, n - 2), 0, 1)) : 0);   /* i 打目の前の間（前の当たり → 予兆の頭） */
+  const mokoMove = (last) => { const ok = (t) => { const mv = MOVES[t]; return !!mv && !mv.feint && !mv.fixed && !mv.rush && !mv.leap && !mv.arrow && !mv.drop && !mv.dash && !mv.mk && !mv.evade && !mv.hangeki; };
+    const L = [].concat(...(S.E.near || []).map((p) => p.filter(ok))); if (!L.length) return 'kesa';
+    if (last) { const H = L.filter((t) => MOVES[t].w >= 1.2); if (H.length) return H[Math.floor(r() * H.length)]; }   /* 最後は重い技（あれば） */
+    return L[Math.floor(r() * L.length)]; };
+  const mkPlace = (f, dd, dur) => { if (!S.laneSg) S.laneSg = Math.abs(En.x - P.x) > 0.3 ? Math.sign(En.x - P.x) : (P.x > 0 ? -1 : 1); const lat = clamp((En.x - P.x) * S.laneSg, 0.6, 1.3) * S.laneSg, tz = Math.sqrt(Math.max(0.5, dd * dd - lat * lat)); tween(En, clamp(P.x + lat, -(C.roadW / 2 - 0.4), C.roadW / 2 - 0.4), P.z + tz, dur, easeOut); };   /* 猛攻の立ち位置：主人公の流れの先（前）・横へ 0.6〜1.3m（ふだんの構え合いの帯と同じ）。横や後ろへ回ったまま打たない＝画の外から打たない */
+  function mokoAI(gt, m, f) {
+    const M = S.M, K = M.mk, a = S.action, ax = Math.abs(Math.atan2(f.x, f.z)), lock = m === 'attack' && a && !a.resolved && gt >= a.T - a.S;
+    if (K.st !== 'idle' && !En.tw && !lock && (f.d > MOKO.keep || (ax > 0.75 && !(m === 'attack' && a && !a.resolved)))) { mkPlace(f, MOKO.to, 0.2); S.mkPush = (S.mkPush || 0) + 1; }   /* 追い込み：退いても列は切らさず、滑って詰める（打ちの時刻は変えない）。打ちの合間に横・後ろへ回っていたら前へ戻る */
+    if (!MK_IDLE[m]) return false;   /* 打ちの最中・崩れなどは、ふだんの流れへ */
+    if (S.act2 && S.act2.mk) { S.modeUntil = gt + 0.1; return true; }   /* 待ち手の打ちの間は構えて待つ */
+    if (K.st === 'idle') { if (En.tw) return true; if (S.G && !viewGate(f)) return true;
+      if (f.d > MOKO.near || ax > 0.75) { mkPlace(f, 2.2, 0.3); return true; }
+      K.st = 'in'; K.at = gt + MOKO.inT; S.queue = []; setMode('stalk', MOKO.inT + 0.2); S.mkN = (S.mkN || 0) + 1; emit('moko', { on: true, n: M.count, dur: MOKO.inT }); return true; }   /* 入り：息を吸う構え（見えたら猛攻が来る） */
+    if (K.st === 'in' && gt >= K.at) { K.st = 'run'; K.next = gt; }
+    if (K.st === 'run' && gt >= K.next) { if (!En.tw && !(S.viewIn ? S.viewIn(En.x, En.z, 0.85) : inView(En.x, En.z))) { mkPlace(f, 2.0, 0.15); K.next = gt + 0.16; S.mkView = (S.mkView || 0) + 1; return true; } mokoStrike(gt); }   /* 画の内に居ない時は打たずに前へ出てから（間はその分伸びる） */
+    return true;
+  }
+  function mokoStrike(gt) {
+    const M = S.M, K = M.mk, last = K.i >= M.count - 1, gap = mokoGap(K.i, M.count), hid = K.i ? Math.max(0, MOKO.rec - gap) : 0, vis = MOKO.vis + hid;   /* 前の打ちの返り（rec 秒）に重なる分は、予兆を伸ばして見える長さを守る */
+    if (K.i % 2 === 1 && !last && mokoPair(gt, vis)) { K.next = 1e9; emit('mokoStrike', { i: K.i, of: M.count, pair: true, gap: +gap.toFixed(3) }); return; }   /* 二人の交互：待ち手が 1 打おきに入る */
+    S.queue = []; S.mkSet = { vis, lastK: last ? MOKO.lastK : 0 }; if (last) S.bigNext = true; startAction(mokoMove(last));
+    if (S.mkSet || !S.action || !S.action.mk) { S.mkSet = null; S.bigNext = false; S.queue = []; K.next = gt + 0.05; return; }   /* 道の上の物の避けの間で止められた：少し後でもう一度 */
+    K.next = 1e9; emit('mokoStrike', { i: K.i, of: M.count, last, gap: +gap.toFixed(3) });
+  }
+  function mokoPair(gt, L0) {
+    const G = S.G; if (!G || !PAIR.on || S.act2 || !G.mem) return false;
+    const cur = G.mem[G.cur], pin = (w) => (S.viewIn ? S.viewIn(w.x, w.z, PAIR.inK) : wRead(w.x, w.z)), ws = G.mem.filter((w) => w !== cur && w.alive && !w.back && !w.tw && w.ph !== 'fore' && w.ph !== 'edge' && !w.E.yumi && pin(w)); if (!ws.length) return false;
+    pairGo(ws[Math.floor(rw() * ws.length)], gt, Math.max(L0, PAIR.leadSet[0]), true); return true;
+  }
+  function mokoAfter(a, res) {   /* 打ち 1 つの結果：当たれば猛攻はそこで終わり（ご褒美なし）。他は数えて、次の打ちの時刻を決める */
+    const M = S.M, K = M.mk; if (K.st !== 'run') return;   /* 入りの前に始まっていた打ちは数えない（区間の頭が打ちの途中に来た時） */
+    if (res === 'hit') { K.st = 'fail'; S.mkFail = (S.mkFail || 0) + 1; emit('moko', { on: false, ok: false, i: K.i, of: M.count }); M.guard = false; S.queue = []; const kuh = M.kuh; modEnd(); if (kuh) modBegin(); return; }
+    M.n++; K.i++; emit('modCount', { n: M.n, of: M.count });
+    if (M.n >= M.count) { M.relAt = S.gt + 0.3; K.st = 'done'; S.queue = []; S.mkOk = (S.mkOk || 0) + 1; emit('moko', { on: false, ok: true, of: M.count }); }
+    else K.next = Math.max(S.gt, a.T) + mokoGap(K.i, M.count);
+  }
+  function mokoBlock(pa, atk) {   /* 猛攻の間の斬り：受け止める（火花・音・小さな押し返しは今の受けられた＝eblock の見せ方）。打ちの最中は押し返さない（予兆の形を崩さない） */
+    S.lastBlock = S.gt; pa.blocked = true; slow(UKE.stop, 0, 1); En.lastPressure = S.gt;
+    if (!atk) { const f = dirPE(); tween(En, En.x + f.x * UKE.push, En.z + f.z * UKE.push, 0.16, easeOut); }
+    S.mkBlk = (S.mkBlk || 0) + 1; emit('eblock', { step: pa.kind, mk: true, atk: !!atk });
+  }
   function startSwap() {   // 交互の 2 人：今の相手が道の先（待ち手の影の所）へ抜け、そこで入れ替わって戻ってくる
     const M = S.M; S.queue = []; S.action = null; setMode('swap', 1.2); M.swapAt = S.gt + 0.5;
     const sd = M.cur === 0 ? M.side : -M.side; tween(En, sd * 1.8, P.z + 12, 0.5, easeIn, true); emit('modSwapOut', { to: 1 - M.cur });
@@ -1062,6 +1110,8 @@ function makeSim(o) {
       else if (M.st === 'land' && gt >= M.t2 + (M.land || 1.4)) { M.st = 'done'; setMode('stalk', 0.2); }
       return true; }
     if (M.guard && M.relAt && gt >= M.relAt && !['broken', 'falling', 'victory', 'defeat'].includes(m) && !(m === 'attack' && S.action && !S.action.resolved)) { release(); return true; }
+    if (M.mk && M.guard && M.relAt && MK_IDLE[m]) { S.modeUntil = gt + 0.1; return true; }   /* 受け切った：解き（release）までの 0.3 秒は打たない */
+    if (M.mk && M.guard && !M.relAt) return mokoAI(gt, m, f);
     if (M.type === 'iai' && (m === 'stalk' || m === 'approach')) {
       if (!M.until) { M.until = gt + lerp(M.wait[0], M.wait[1], r()); S.queue = []; emit('modCue', { kind: 'still' });
         if (!En.tw && (f.d > 5 || f.d < 2.6)) tween(En, P.x + f.x * 3.5, P.z + f.z * 3.5, 0.5, smooth); }
@@ -1342,11 +1392,15 @@ function makeSim(o) {
     const pin = (w) => (S.viewIn ? S.viewIn(w.x, w.z, PAIR.inK) : wRead(w.x, w.z));   /* 胸が画の横の 0.7 倍の内（縁で切れない）。描画の無い模擬は前の読める判定 */
     const cur = G.mem[G.cur], ws = G.mem.filter((w) => w !== cur && w.alive && !w.back && !w.tw && w.ph !== 'fore' && w.ph !== 'edge' && !w.E.yumi && pin(w)); if (!ws.length) return;   /* 縁の持ち場・手前・移り中・弓からは始めない */
     S.pairGap = S.modeStart; G.pairN = (G.pairN || 0) + 1;
-    const w = ws[Math.floor(rw() * ws.length)], ph = (w.E.near || []).find((x) => x && MOVES[x[0]] && !MOVES[x[0]].fixed && !MOVES[x[0]].rush && !MOVES[x[0]].leap && !MOVES[x[0]].arrow), nm = ph ? ph[0] : 'kesa', mv = MOVES[nm];
-    const ld = pset ? PAIR.leadSet : PAIR.lead, L = Math.max(PAIR.min, lerp(ld[0], ld[1], rw())),   /* 重ねの組（初出）は読める長さで見せる */ k = Math.max(0.05, (L - mv.S) / ((mv.O + mv.W) || 1)), dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(d, Math.max(1.6, mv.reach - 0.4));
+    const w = ws[Math.floor(rw() * ws.length)], ld = pset ? PAIR.leadSet : PAIR.lead, L = Math.max(PAIR.min, lerp(ld[0], ld[1], rw()));   /* 重ねの組（初出）は読める長さで見せる */
+    pairGo(w, gt, L, false); }
+
+  function pairGo(w, gt, L, mk) {   /* 待ち手の打ちを始める（崩れへの重ね・猛攻の交互） */
+    const G = S.G, ph = (w.E.near || []).find((x) => x && MOVES[x[0]] && !MOVES[x[0]].fixed && !MOVES[x[0]].rush && !MOVES[x[0]].leap && !MOVES[x[0]].arrow), nm = ph ? ph[0] : 'kesa', mv = MOVES[nm];
+    const k = Math.max(0.05, (L - mv.S) / ((mv.O + mv.W) || 1)), dx = w.x - P.x, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(d, Math.max(1.6, mv.reach - 0.4));
     tween(w, P.x + dx / d * rr, P.z + dz / d * rr, Math.max(0.1, L - mv.S), easeOut); w.pair = true;
-    S.act2 = { name: nm, move: mv, t0: gt, O: mv.O * k, W: mv.W * k, S: mv.S, F: mv.F, R: mv.R, T: gt + L, T0: gt + L, w, id: (S.actN = (S.actN || 0) + 1), pair: true, ichi: !!(w.E && w.E.ichi), resolved: false, form: mv.form || (mv.shape === 'arc' ? 'slash' : 'thrust') };
-    G.stat.pairs = (G.stat.pairs || 0) + 1; emit('pairTell', { ei: w.ei, name: nm, dur: L }); }
+    S.act2 = { name: nm, move: mv, t0: gt, O: mv.O * k, W: mv.W * k, S: mv.S, F: mv.F, R: mv.R, T: gt + L, T0: gt + L, w, id: (S.actN = (S.actN || 0) + 1), pair: true, mk: !!mk, ichi: !!(w.E && w.E.ichi), resolved: false, form: mv.form || (mv.shape === 'arc' ? 'slash' : 'thrust') };
+    G.stat.pairs = (G.stat.pairs || 0) + 1; emit('pairTell', { ei: w.ei, name: nm, dur: L, mk: !!mk }); }
   function pairJudge(a) {   // 待ち手の打ち：弾きの窓・受け・躱しは番の打ちと同じ（judge と同じ数）。届くかは待ち手の位置で
     const g = a.T - S.guardStart, v = a.T - S.dodgeStart, d = Math.hypot(P.x - a.w.x, P.z - a.w.z);
     if (d > a.move.reach + 0.6) return 'miss';
@@ -1360,7 +1414,7 @@ function makeSim(o) {
     else if (res === 'block') { P.P = clamp(P.P + 7 * mv.w * C.dmg * E2.dmg / metaK('guard'), 0, 100); P.lastHit = S.gt; emit('pairBlock', {}); if (P.P >= 100) defeat(); }
     else if (res === 'parry' || res === 'perfect') { w.B = clamp((w.B || 0) + (res === 'perfect' ? BRK.perfect : BRK.parry) * mv.w, 0, 90); emit('pairParry', { perfect: res === 'perfect', ei: w.ei }); }
     else emit('pairMiss', { res });
-    tween(w, w.x + (w.x - P.x) * 0.5, w.z + (w.z - P.z) * 0.5, 0.4, easeOut); w.pair = false; w.nextSt = S.gt + 0.9; S.act2 = null; }
+    tween(w, w.x + (w.x - P.x) * 0.5, w.z + (w.z - P.z) * 0.5, 0.4, easeOut); w.pair = false; w.nextSt = S.gt + 0.9; S.act2 = null; if (a.mk && S.M && S.M.mk && S.M.guard) mokoAfter(a, res); }
   S.pairOn = PAIR.on;
   S.feintP = () => { const f = FT[S.ei] || {}; if (!FGAP.on || !(FGAP.boss || !f.boss)) return 0; if (Q && Q.get && Q.get('feintp')) return FGAP.stg.includes(f.stg) || (HARD.on && f.E && f.E.hardT !== undefined) ? FGAP.p : 0; const h = HARD.on && f.E && f.E.hardT !== undefined ? (HARD.fs[f.stg] !== undefined ? HARD.fs[f.stg] : HARD.feint[HARD.ph[f.stg]]) : null; return h != null ? h : FGAP.stg.includes(f.stg) ? FGAP.p : 0; };   /* 高難易度（§15）：段ごとの割合。?feintp= は S4・S5 の試し（前と同じ） */
   S.feintHere = () => S.feintP() > 0;
@@ -1768,6 +1822,7 @@ function onEv(ev) {
     case 'parry': case 'perfect': if (ev.type === 'perfect') L.perfects++; R.state.combo = ev.chain; bus('parry', { perfect: ev.type === 'perfect', chain: ev.chain }); break;
     case 'block': sfx('guard'); break;
     case 'ukStance': if (ev.on) sfx('uke', { gain: 0.55 }); bus('enemy:ukStance', { on: ev.on, dur: ev.dur || 0 }); break;   // 受けの構え（docs/161 §18.3）：刃を立てる音＝今ある受けの音を小さく
+    case 'moko': if (ev.on) sfx('inhale', { rate: 0.72, gain: 1.0 }); bus('enemy:moko', { on: ev.on, ok: !!ev.ok, n: ev.n || 0, dur: ev.dur || 0 }); break;   // 猛攻の入り（docs/161 §18.2）：息を吸う音＝今ある溜めの息（inhale）を低く
     case 'mikiri': bus('dodge', { perfect: true }); break;
     case 'dodgeStart': bus('dodge', {}); break;
     case 'swing': sfx(ev.kind === 'counter' ? 'counter' : ev.kind === 'dash' || ev.kind === 'slash3' ? 'ollie' : ev.kind === 'mawari' ? 'mawari' : ev.kind === 'kaze' ? 'kaze' : 'slash'); break;
