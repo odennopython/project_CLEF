@@ -15,7 +15,7 @@ const { open, launch, SLICE2 } = require('./harness'), path = require('path'), f
         window.__ukG = (window.__ukG || 0) + 1 / 60;
         for (const nk of need) { const [kind, rg] = nk.split('|'), inR = rg === 'near' ? d >= 2.0 && d <= 2.8 : d >= (kind === 'tell' ? 3.4 : 4.0); if (!inR) continue;
           let forced = false;
-          if (kind === 'ukk' && rg === 'far' && !S.uk && (S.mode === 'stalk' || S.mode === 'approach') && !a) { S.uk = { t0: S.gt - 0.5, on: S.gt - 0.25, until: S.gt + 1.2 }; S.queue = []; forced = true; window.__ukF = true; }
+          if (kind === 'ukk' && rg === 'far' && !S.uk && !need.includes('ready|far') && !need.includes('ready|near') && S.gt > 3 && (S.mode === 'stalk' || S.mode === 'approach') && !a) { S.uk = { t0: S.gt - 0.5, on: S.gt - 0.25, until: S.gt + 1.2 }; S.queue = []; forced = true; window.__ukF = true; }
           const ok = kind === 'ukk' ? S.uk && S.gt >= S.uk.on + 0.25 && (S.mode === 'stalk' || S.mode === 'approach') : kind === 'ready' ? !S.uk && S.mode === 'stalk' && !a && S.gt - (S.ukEnd || -9) > 0.8 : a && !a.resolved && S.gt >= a.t0 + (a.O + a.W) * 0.6 && S.gt < a.t0 + a.O + a.W && !/^hangeki/.test(a.name);
           if (forced && !ok) { for (let j = 0; j < 12; j++) L.tick(1 / 60, j === 11); }
           if (ok || forced) { const e = L.R.enemy, bb = new T.Box3().setFromObject(e.root), c = new T.Vector3((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2).project(L.camera); if (!e.root.visible || Math.abs(c.x) > 0.85 || Math.abs(c.y) > 0.85 || c.z > 1) { if (forced) { S.uk = null; window.__ukF = false; } continue; }   /* 相手が画の内に居る時だけ撮る */
