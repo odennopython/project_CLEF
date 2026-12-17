@@ -193,7 +193,7 @@
     base({ id: 'kodachi', name: '小太刀', wpn: 'kodachi', heft: 0.5, pref: 2.7, lat: [1.0, 1.6], pause: [0.2, 0.42], read: 0.45, parry: 0.2, brk: 1.25, turn: 240, away: 0.6, hop: 2.6, mark: 'kaeri', kata: ['k_kyo1', 'k_tobi', 'k_age', 'k_hop', 'k_kyo2'], big: ['kfeint', 'kgiri', 'kage'] }),
     base({ id: 'kusari', name: '鎖鎌', wpn: 'kusari', heft: 0.8, pref: 5.0, lat: [0.4, 0.8], pause: [0.5, 0.8], away: 0.6, hop: 2.6, kata: ['s_fundo', 's_kama', 's_hiki', 's_ashi'], big: ['kfundo', 'approach', 'kkama'] }),
     base({ id: 'jitte', name: '十手', wpn: 'jitte', ukk: { p: 0.5 }, heft: 0.6, pref: 2.6, lat: [0.5, 1.0], pause: [0.35, 0.6], parry: 0.32, counter: 0.3, greed: true, turn: 220, kata: ['j_karame', 'j_kagi', 'j_os'], big: ['jkagi', 'jos'] }),
-    base({ id: 'tessen', name: '鉄扇', wpn: 'tessen', ukk: { p: 0.5 }, heft: 0.5, pref: 2.8, lat: [0.8, 1.4], pause: [0.3, 0.55], read: 0.35, turn: 230, kata: ['f_aogi', 'f_tsuki'], big: ['tsfan', 'tsuchi', 'tstsuki'] }),
+    base({ id: 'tessen', name: '鉄扇', wpn: 'tessen', heft: 0.5, pref: 2.8, lat: [0.8, 1.4], pause: [0.3, 0.55], read: 0.35, turn: 230, kata: ['f_aogi', 'f_tsuki'], big: ['tsfan', 'tsuchi', 'tstsuki'] }),
     base({ id: 'kunai', name: '投げ物', wpn: 'kunai', heft: 0.3, pref: 7.0, lat: [0.6, 1.2], pause: [0.5, 0.85], away: 0.7, hop: 3.0, kata: ['n_ni', 'n_san', 'n_tobi'], big: ['kunai3'] }),
     base({ id: 'sao', name: '竹棹', wpn: 'sao', heft: 1.0, pref: 4.6, lat: [0.4, 0.8], pause: [0.5, 0.8], away: 0.5, hop: 2.2, kata: ['w_sao', 'w_nagi', 'w_kaeshi'], big: ['saot', 'saok'] }),
     base({ id: 'kai', name: '櫂', wpn: 'kai', heft: 1.5, pref: 3.4, lat: [0.4, 0.8], pause: [0.55, 0.85], turn: 150, kata: ['w_kaia', 'w_kaiu', 'w_kairen'], big: ['kaia', 'kaiu2'] }),
