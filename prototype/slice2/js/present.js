@@ -216,7 +216,7 @@ export function makePresent(o) {
           if (H.mawPa !== pa) { H.mawPa = pa; H.mawC = 0; }
           const ee = getEnemy(), ch = hero.vrm && hero.vrm.humanoid; if (a > 0 && ee && ee.root && ch) { const bn = (n) => ch.getRawBoneNode(n), ls = bn('leftShoulder') || bn('leftUpperArm'), rs = bn('rightShoulder') || bn('rightUpperArm');
             if (ls && rs) { ls.getWorldPosition(_mA); rs.getWorldPosition(_mB); const rx = _mB.x - _mA.x, rz = _mB.z - _mA.z, fx = -rz, fz = rx;   /* 胸＝上 × (右肩−左肩) の水平 */ hero.root.getWorldPosition(_mA); ee.root.getWorldPosition(_mB); const tx = _mB.x - _mA.x, tz = _mB.z - _mA.z;
-              const dl = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz); H.mawC = clamp(H.mawC + MAWS * MAWF * dl * a, -2.4, 2.4); } }
+              const dl = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz); if (!(PR.clash && PR.clash.frzOn && (PR.clash.isStop || (S.scale != null && S.scale < 0.1)))) H.mawC = clamp(H.mawC + MAWS * MAWF * dl * a, -2.4, 2.4);   /* CM（docs/155 §24、Q27）：止めの間は clash.js の横向き（frzSide）に任せる。寄せはコマの時に依らず毎回積むので、止めのコマでも積み、横向きと引き合って胸が 1 コマに 150° 振れた */ } }
           ry += H.mawC * a; }
         if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
         else if (k === 'dash' || k === 'kaze') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
