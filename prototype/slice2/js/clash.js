@@ -100,7 +100,7 @@ export function makeClash(o) {
   // CM（統括 2026-12-14 の (c)、docs/155 §22）：回転の技が当たった止め（止めのコマ＋模擬の 0.04 倍）で、主人公の胸がカメラを向いたまま止まった（S1 種 11 の 47.4〜47.6 秒、bd 177、実時間 0.3 秒）。
   //   止めの間だけ、主人公の根を縦の軸で回し、胸がカメラから 105°（横向き）になる所まで進める（実時間で 1 秒に 1500° まで＝75° を 3 コマ。?frzv=）。止めが明けたら、実時間 0.12 秒で戻す。
   //   描く姿だけ（他のずれと同じく、次のコマの頭で pre が戻す）。模擬・当たり・カメラは変えない。?off=frzside で前
-  const FRZS = !(R.query && R.query.get('off') && /frzside/.test(R.query.get('off'))), FZV = R.query && R.query.has('frzv') ? +R.query.get('frzv') : 1500, FZK = R.query && R.query.has('frzk') ? +R.query.get('frzk') : 4, FRZSL = !(R.query && R.query.get('off') && /frzslow/.test(R.query.get('off'))), FZ = { r: 0, pa: null, q: new THREE.Quaternion(), a: V(), b: V(), Y: new THREE.Vector3(0, 1, 0) };
+  const FRZS = !(R.query && R.query.get('off') && /frzside/.test(R.query.get('off'))), FZV = R.query && R.query.has('frzv') ? +R.query.get('frzv') : 1500, FZK = R.query && R.query.has('frzk') ? +R.query.get('frzk') : 4, FRZSL = !!(R.query && R.query.get('frzslow') === '1'),   /* 既定は切る：F1s が S1 0.083→0.133・S7 0.1→0.117 秒に延びた（正面へ入る 1 コマで縁へ跳ぶため）。docs/155 §24 */ FZ = { r: 0, pa: null, q: new THREE.Quaternion(), a: V(), b: V(), Y: new THREE.Vector3(0, 1, 0) };
   CL.frzOn = FRZS;   // present.js の回り斬りの振り抜けの寄せ（mawC）は、この横向きの間は止める（docs/155 §24）
   const frzSide = (rdt) => { const S = R.combat && R.combat.sim && R.combat.sim(), pa = S && S.pa, spin = !!(pa && pa.def && pa.def.spin), frz = CL.isStop || !!(S && S.scale < 0.1), HB = hero.vrm && hero.vrm.humanoid;
     if (pa !== FZ.pa) { FZ.pa = pa; FZ.sg = 0; FZ.vs = 0; FZ.py = null; if (!spin) FZ.r = 0; }
