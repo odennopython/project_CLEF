@@ -129,6 +129,11 @@ export function makeArms(o) {
     else if (A.ringOn) { A.ringOn = false; const g0 = glow(); g0.visible = false; g0.material.color.setRGB(1, 1, 1); }
     else if (A.cane && A.caneOf && (A.caneOf !== e || !e || e.disposed)) { if (A.cane.parent) A.cane.parent.remove(A.cane); A.cane = null; A.caneOf = null; }
     const yumi = !!(S && e && !e.disposed && e.role === 'yumi' && e.root.visible), a = S && S.action;
+    // 受けの構え（docs/161 §18.3）：構えの間だけ、得物の握りから先へ細い光の線（弾きの火花の色の系統）。入りの 0.25 秒で一度強く、あとは弱く。文字・印は出さない
+    { const on = !!(S && e && !e.disposed && S.uk && e.role === 'jitte' && e.root.visible && e.tip && e.grip && (S.mode === 'stalk' || S.mode === 'approach'));
+      if (on && !A.ukE) { const g = new THREE.CylinderGeometry(0.017, 0.017, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5); A.ukE = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffb060, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); A.ukE.name = 'ukkEdge'; A.ukE.frustumCulled = false; ride.add(A.ukE); }
+      if (A.ukE) { A.ukE.visible = on; if (on) { const t = S.gt - S.uk.t0, k = t < 0.25 ? 0.3 + 0.7 * t / 0.25 : Math.max(0.35, 1 - (t - 0.25) / 0.2 * 0.65); e.root.updateMatrixWorld(true);
+        const g0 = L(e.grip(V())), t0 = L(e.tip(V())), ln = g0.distanceTo(t0); A.ukE.position.copy(g0).lerp(t0, 0.15); A.ukE.scale.set(1 + 0.6 * k, 1 + 0.6 * k, Math.max(0.05, ln * 1.0)); orient(A.ukE, A.ukE.position, t0.clone().addScaledVector(t0.clone().sub(g0), 0.15)); A.ukE.material.opacity = k; } } }
     // 居合：鞘（納める・抜く）と予兆の光。他の相手は触らない
     if (e && e.role === 'iai' && !e.disposed) { const m = sayaFor(e), B = e.bones;
       if (m) { m.visible = e.root.visible;
