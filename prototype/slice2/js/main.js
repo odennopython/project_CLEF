@@ -837,6 +837,7 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
     CB.calls = calls; CB.tris = tris; CB.cutMax = Math.max(CB.cutMax, CB.cut); CB.limMin = Math.min(CB.limMin || 999, CB.lim); };
   L.cityLod = cityLod; L.CITY = CITY;
   post.shotGrade = { expo: 1.15, ray: 1, flare: 1 };
+  const S5LOOK = Q.get('s5look') !== '0' && !!(R.stages && R.stages.n === 5);
   const SUN0 = U.uSunCol.value.clone(), ESUN0 = ENV.sunCol.clone(), ERIM0 = ENV.rimCol.clone(), tmpC = new THREE.Color();   // 日が差す前の光（とどめの後にここから強める）
 
   // ── 毎コマ ──
@@ -898,8 +899,12 @@ async function loadGlb() {   // lab/js/main.js の写し（bpy で作った家�
       U.uEmis.value = BASEU.emis * (1 + 0.55 * e); U.uFogDen.value = BASEU.fog * (1 + 0.25 * e);
       if (e > 0 || EVE.was) { fitEnv(U); ESUN0.copy(ENV.sunCol); ERIM0.copy(ENV.rimCol); } EVE.was = e > 0;
       ENV.sunCol.copy(ESUN0).multiplyScalar(1 + 0.18 * FE.sun); ENV.rimCol.copy(ERIM0).multiplyScalar(1 + 0.35 * FE.sun);
+      // S5 の夜の読みやすさ（統括 2026-12-22、docs/127 §8.38。?s5look=0 で前）：宵 0.86 と嵐の暗い空で、人物の陰の色が 0.05 まで沈み、路面に溶けていた（画の明暗の散らばり 14、他のステージは 21〜51）。
+      //   雨の夜（fitEnvNight）と同じ考えで、人物だけに夜の光を持たせる：鍵は灯台の白、陰は藍、縁は冷たい白。空と海の暗さは変えない。朝になるほど 0 へ
+      const s5k = S5LOOK ? Math.min(1, e / 0.8) * Math.min(1, Math.max(0, U.uS5.value.x)) : 0;
+      if (s5k > 0) { const T = tmpC, m = (c, r, g, b) => c.lerp(T.setRGB(r, g, b), s5k); m(ENV.sunCol, 0.86, 1.0, 1.2); m(ENV.rimCol, 1.35, 1.6, 1.85); m(ENV.shadeCol, 0.20, 0.215, 0.36); m(ENV.deepCol, 0.10, 0.105, 0.20); m(ENV.bounceCol, 0.40, 0.30, 0.32); }
       if (TRN && TRN.light) TRN.light(ENV, rdt);   // 高低差のステージ：人物も山の影に入る（docs/137 §3.4）
-      post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= 1 + 0.12 * e;
+      post.shotGrade.ray *= 1 - 0.75 * e; post.shotGrade.flare *= 1 - 0.7 * e; post.shotGrade.expo *= (1 + 0.12 * e) * (1 + 0.10 * s5k);
       if (TSUJI && L.tsLook) L.tsLook(cz);   // ?tworld=1（docs/160 §10）：区間の部品で光・後処理・空を寄せる
     }
     U.uTime.value = R.time.real;

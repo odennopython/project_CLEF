@@ -276,6 +276,7 @@ function attachStage5(root) {
 
 // ───────────────────────── 毎コマ（ambient.js から）─────────────────────────
 const tmpC = new THREE.Color(), SUNS = new THREE.Color(0.40, 0.52, 0.80), SKYS = new THREE.Color(0.030, 0.042, 0.090), GNDS = new THREE.Color(0.030, 0.032, 0.055), WARMS = new THREE.Color(0.20, 0.10, 0.08);
+const FOGS = q5.get('s5look') === '0' ? 0.0048 : 0.0022;   // 嵐の霧。0.0048 は路面の黒まで青く浮かせ、人物が溶けた（統括 2026-12-22、docs/127 §8.38）
 const EYE_SUN = new THREE.Color(0.30, 0.45, 0.95), EYE_SKY = new THREE.Color(0.03, 0.06, 0.20);
 let tFlash = 8, flashT = 0, flashA = 0, thunderAt = -1, gustT = 0, lastT = 0;
 export function stage5Tick(rdt) {
@@ -304,7 +305,7 @@ export function stage5Tick(rdt) {
   const st = S5.storm, ey = S5.eye;
   if (st > 0.001) { const sun = tmpC.copy(SUNS).lerp(EYE_SUN, ey); U.uSunCol.value.lerp(sun.multiplyScalar(0.55 + 0.5 * ey), st);
     U.uSkyCol.value.lerp(tmpC.copy(SKYS).lerp(EYE_SKY, ey).addScalar(S5.flash * 0.10 + S5.beamK * 0.018), st); U.uGndCol.value.lerp(GNDS, st); U.uWarmCol.value.lerp(WARMS, st);
-    U.uFogDen.value = mix(U.uFogDen.value, mix(0.0048, 0.0016, ey), st); U.uEmis.value = mix(U.uEmis.value, 3.0, st); }
+    U.uFogDen.value = mix(U.uFogDen.value, mix(FOGS, 0.0016, ey), st); U.uEmis.value = mix(U.uEmis.value, 3.0, st); }
   // 空と海と雨
   U.uS5.value.set(st, ey, S5.flash, S5.beam);
   U.uS5b.value.set(lhx - cam.position.x, lhy - cam.position.y, -S5.dist, 1);
