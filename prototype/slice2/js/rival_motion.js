@@ -1049,6 +1049,10 @@ export function driveRival(S, e, Es, note, killing) {
   STATE.p2 = S.phase === 2 && !!R.p2;
   const play = (n, op) => { e.play(n, op); note('e:' + n); };
   const bigStag = (nm) => { if (!(S.fkBig && S.feintHere && S.feintHere())) return nm; const b = R.pre + (R.map[nm] || '') + '_big'; return RV_ANIMS[b] ? b : nm; };   /* 偽の崩れの起きうる戦いでは、本物の崩れを大げさに（docs/161 §14.6、?fkbig=0 で前） */
+  { const mk = m === 'attack' && a && a.mk && !a.lunged && !a.resolved ? a : null;   /* 猛攻の予兆の溜め（docs/161 §18.10）：振りかぶりの頂きで止まって見えないよう、溜めの間も体を引き続け、刃先を小さく震わせる。予兆の形（得物の向き）は変えない */
+    if (mk && !e.poseAdd) { e.poseAdd = (P) => { const A = e._mkA, g = S.gt; if (!A || A.resolved || A.lunged) return; const L = A.T - A.S - A.t0, u = L > 0 ? Math.min(1, Math.max(0, (g - A.t0 - 0.35 * L) / (0.65 * L))) : 0; if (u <= 0) return; const tr = Math.sin(g * 21) * 0.5 + Math.sin(g * 13.7) * 0.5, k = u * (A.big ? 1.4 : 1);
+      P.hp[1] -= 0.06 * k; P.hp[2] -= 0.05 * k; if (P.cr) P.cr[0] -= 0.12 * k; if (P.rh) { P.rh[1] += 0.05 * k; P.rh[2] -= 0.04 * k; } if (P.sw) { P.sw[0] += 0.05 * tr * u; P.sw[2] += 0.04 * tr * u; } }; }
+    e._mkA = mk; }
   if (m === 'attack' && a) {
     if (a.id !== Es.act) { Es.act = a.id; Es.lunged = false; Es.rec = false; Es.mode = 'attack'; Es.form = rivalForm(e.mrole || e.role, a, S.phase); Es.tn = tellVariant(Es.form.t, a); Es.sn = Es.tn !== Es.form.t && a.big ? bigStrike(Es.form.s, Es.tn) || Es.form.s : Es.form.s; if (a.henka && R.map.hkturn) { play('hkturn', { dur: 0.1 }); Es.hkPend = { id: a.id, at: gt + 0.1 }; } else play(Es.tn, { dur: Math.max(0.08, (a.ohold ? a.T0 : a.T) - a.S - gt) });   /* 偽りの予兆：刃を返す 0.1 秒のつなぎ */   /* 大太刀の止め：予兆は止めの無い長さで流れ、頂点で止まったまま落ちを待つ（docs/78 §62） */ }   // 溜め・大振りは別の形の予兆（問いの見分け、上の tellVariant）
     const f = Es.form;
