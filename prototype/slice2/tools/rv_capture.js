@@ -7,12 +7,13 @@ const Q = require('./qa_lib'), path = require('path'), fs = require('fs'), { exe
 const args = process.argv.slice(2), planF = args[0] && args[0].endsWith('.json') ? args.shift() : path.join(__dirname, 'capture_plan.json'), only = new Set(args);
 const PLAN = JSON.parse(fs.readFileSync(planF, 'utf8')), OUT = process.env.RVCAP_OUT || path.join(__dirname, '..', '..', '..', 'docs', 'shots', 'store'); fs.mkdirSync(OUT, { recursive: true });
 const SIZE = { '6.9': [440, 956, 3], '6.3': [402, 874, 3], prev: [443, 960, 2], small: [220, 478, 1] };
-const BASE = (s) => `stage=${s.stage}&autostart&bot=${s.bot || 'human'}&seed=${s.seed || 7}&q=${s.q || 'high'}&noteach&clean&life=0` + (s.duel != null ? `&duel=${s.duel}` : '') + (s.query ? '&' + s.query : '');
+const LANG = process.env.RVLANG || '';   // RVLANG=en：設定の言語を英にして撮る（?lang=en。ファイル名に _en を足す）
+const BASE = (s) => (s.ui ? `q=${s.q || 'high'}&seed=7&noteach&clean` + (LANG ? '&lang=' + LANG : '') : `stage=${s.stage}&autostart&bot=${s.bot || 'human'}&seed=${s.seed || 7}&q=${s.q || 'high'}&noteach&clean&life=0` + (s.duel != null ? `&duel=${s.duel}` : '') + (s.query ? '&' + s.query : '') + (LANG ? '&lang=' + LANG : ''));
 // 1 つの場面を開く（大きさは静止画・動画で別）。台本の出来事（'k' の型）を数える口を置く
 async function openAt(b, s, size) { const [w, h, d] = SIZE[size]; const r = await Q.openQA(b, BASE(s), { dpr: d, init: Q.seed(Q.PROG(s.prog || { cleared: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 } }), Q.META()) });
   const page = r.p.shellPage || r.p; await page.setViewportSize({ width: w, height: h }); const p = r.p; await Q.tick(p, 30, false);
   await p.evaluate(() => { window.__cap = { f: 0, ev: {} }; window.RIDE.bus.on('k', (e) => { if (e && e.type) { const E = window.__cap.ev; (E[e.type] = E[e.type] || []).push(window.__cap.f); } }); });
-  if (s.bot !== 'off') await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
+  if (s.bot !== 'off' && !s.ui) await p.evaluate(() => window.RIDE.combat.bot(true, 'human'));
   return { r, p, page }; }
 // 遊びを n コマ（1/60 秒）進める。台本の動き（acts：{ at: 秒, do: 'devKill' }）を、その時刻に起こす
 async function step(p, n, draw, acts, t0) { for (let i = 0; i < n; i++) { const f = await p.evaluate(() => ++window.__cap.f); for (const a of acts || []) if (!a.done && f >= t0 + Math.round(a.at * 60)) { a.done = true; await p.evaluate((x) => { const S = window.RIDE.combat.sim(); if (x === 'devKill' && S && S.devKill) S.devKill(); }, a.do); } await Q.tick(p, 1, draw && i === n - 1); } }
@@ -24,10 +25,13 @@ async function seq(b, s) { const at = await findFrame(b, s) + Math.round((s.seq.
   await step(p, at, false, s.acts, 0); for (let k = 0; k < s.seq.n; k++) { await step(p, s.seq.every || 6, true, s.acts, 0); const f = path.join(OUT, `${s.name}_${String(k).padStart(2, '0')}.png`); await page.screenshot({ path: f }); out.push(f); }
   const sheet = path.join(OUT, `${s.name}.jpg`); execFileSync('python3', [path.join(__dirname, 'sheet.py'), sheet.replace(/\.jpg$/, '.png'), ...out], { env: Object.assign({}, process.env, { H: '480', COLS: String(Math.min(10, out.length)) }) }); for (const f of out) fs.unlinkSync(f);
   await page.close(); return { name: s.name, frame: at, n: out.length, sheet: path.basename(sheet).replace(/\.jpg$/, '.png'), errs: r.errs.length }; }
-async function still(b, s) { const at = await findFrame(b, s) + Math.round((s.after || 0) * 60), out = [];
+async function still(b, s) { const at = s.ui ? 0 : await findFrame(b, s) + Math.round((s.after || 0) * 60), out = [];
+  if (s.ui) { for (const size of s.sizes || ['6.9', '6.3']) { const { r, p, page } = await openAt(b, s, size); await Q.tick(p, 60, true); await p.evaluate(new Function(s.ui)); for (let i = 0; i < (s.wait || 24); i++) { await Q.tick(p, 6, true); await page.waitForTimeout(60); }   // 画面（刀の詳細など）：ui は開いた後に走らせる式
+      const f = path.join(OUT, `${s.name}${LANG ? '_' + LANG : ''}_${SIZE[size][0] * SIZE[size][2]}x${SIZE[size][1] * SIZE[size][2]}.png`); await page.screenshot({ path: f }); out.push(path.basename(f)); if (r.errs.length) console.log(`  ${s.name} ${size}：errs ${r.errs.length} ${r.errs[0]}`); await page.close(); }
+    return { name: s.name, out }; }
   for (const size of s.sizes || ['6.9', '6.3']) { const { r, p, page } = await openAt(b, s, size); await step(p, at, false, s.acts, 0); await Q.tick(p, 1, true);
     if (s.from && s.from.ev) console.log(`  ${s.name} ${size}：${s.from.ev} のコマ ${JSON.stringify(await p.evaluate((x) => window.__cap.ev[x] || [], s.from.ev))}（1 回目の通しでは ${at - Math.round((s.after || 0) * 60)}）`);   // 決まった入力なら同じコマに来る
-    const f = path.join(OUT, `${s.name}_${SIZE[size][0] * SIZE[size][2]}x${SIZE[size][1] * SIZE[size][2]}.png`); await page.screenshot({ path: f }); out.push(path.basename(f));
+    const f = path.join(OUT, `${s.name}${LANG ? '_' + LANG : ''}_${SIZE[size][0] * SIZE[size][2]}x${SIZE[size][1] * SIZE[size][2]}.png`); await page.screenshot({ path: f }); out.push(path.basename(f));
     const dev = await p.evaluate(() => [...document.querySelectorAll('#stats,#err,#devp,.kz-devb,.kz-ver')].filter((e) => getComputedStyle(e).display !== 'none' && (e.textContent || '').trim()).map((e) => e.id || e.className));
     if (dev.length || r.errs.length) console.log(`  ${s.name} ${size}：映った開発の印 ${JSON.stringify(dev)} errs ${r.errs.length}`); await page.close(); }
   return { name: s.name, frame: at, out }; }
