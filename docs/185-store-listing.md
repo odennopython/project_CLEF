@@ -249,3 +249,10 @@ Developer tools are disabled in this build.
 9. 審査の連絡先（名前・電話・メール）。
 10. 特定商取引法・資金決済法の頁の〔氏名〕〔連絡先〕。
 11. 玉鋼の値段の帯（docs/114 §3 の案のまま、とオーナーが 2026-12-14 に答えた）を App Store Connect で選ぶ。
+
+## 9. アクセシビリティの申告（統括の決め、2026-12-22。根拠は docs/186 §5）
+
+- **申告するのは Differentiate Without Color Alone（色だけに頼らない）の 1 つ。**
+- Sufficient Contrast は書かない。画面の字は全部 4.5:1 以上だが、遊びの中の左上の「Lv」が、白い雲の前で 3.07:1 になる場面が測られている。Apple の線は「ふつうの仕事が全部できる」なので、割れる所が 1 つでもあるなら書かないほうが安全。
+- ほかの項目（VoiceOver・Voice Control・Larger Text・Dark Interface・Reduced Motion）も書かない。申告は任意で、後から足せる。
+
