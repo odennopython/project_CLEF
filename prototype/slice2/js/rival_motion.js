@@ -662,7 +662,15 @@ const apexOf = (ks) => { for (let i = ks.length - 2; i > 0; i--) if (ks[i][2] !=
 function heldKeys(ks) { const ia = apexOf(ks), tA = ks[ia][0] || 1, K0 = ks[0][1], out = [[0, K0, 'step'], [QV.pre, sink(K0, 1), 'out', LAG.body]];
   for (let i = 1; i <= ia; i++) { const [at, p, e, lag] = ks[i]; out.push([QV.pre + (QV.apexH - QV.pre) * at / tA, sink(p, 1), e === 'step' ? 'io' : e, lag]); }
   const top = ks[ia][1]; out.push([QV.still, P(sink(top, 1 + QV.sinkMore / QV.sink), {}), 'lin'], [1, ks[ks.length - 1][1], 'io', LAG.body]); return out; }
+// 頭上へ振りかぶる技（手の高さ 1.6m 超）の大振り（統括 2026-12-22、docs/161 §18.12）：開きを 1.6 倍すると腕が真上へ伸び切り、足をそろえて鉄棒にぶら下がった形で止まって見えた。
+//   頭上の技だけは別の形：手は額の上で肘を張り、腰を落として足を開く。そこから打ちまで、得物を背へ倒しながら沈み続ける（ばねを縮める）。?bigover=0 で前
+const BIGOVER = typeof location === 'undefined' || !/[?&]bigover=0\b/.test(location.search);
+const overWind = (p, u) => P(p, { hp: [p.hp[0], lerp1(-0.2, -0.44, u), lerp1(-0.12, -0.24, u)], kn: lerp1(0.26, 0.44, u), kx: lerp1(0.2, 0.3, u), lf: [p.lf[0] - 0.08, p.lf[1], p.lf[2], p.lf[3]], rf: [p.rf[0] + 0.08, p.rf[1], p.rf[2], p.rf[3]],
+  cr: [p.cr[0] - 0.12 * u, lerp1(-0.26, -0.5, u), p.cr[2]], rh: [lerp1(-0.14, -0.34, u), lerp1(1.6, 1.24, u), lerp1(0.06, -0.2, u)], re: [-1, 0.1, -0.1], le: [0.8, -0.3, 0.5], sw: nrm([lerp1(0.12, 0.3, u), lerp1(0.5, 0.12, u), -0.9]) });
+const lerp1 = (a, b, k) => a + (b - a) * k;
 function bigKeys(ks) { const ia = apexOf(ks), tA = ks[ia][0] || 1, K0 = ks[0][1], out = [[0, K0, 'step']];
+  if (BIGOVER && ks[ia][1].rh[1] > 1.6 && ks[ia][1].gd != null) { for (let i = 1; i < ia; i++) { const [at, p, e, lag] = ks[i]; out.push([0.36 * at / tA, p, e === 'step' ? 'io' : e, lag]); }
+    out.push([0.36, overWind(ks[ia][1], 0), 'io', LAG.raise], [1, overWind(ks[ia][1], 1), 'lin', LAG.body]); return out; }
   for (let i = 1; i <= ia; i++) { const [at, p, e, lag] = ks[i]; out.push([QV.apexB * at / tA, amp(K0, p, 1), e === 'step' ? 'io' : e, lag]); }
   out.push([1, amp(K0, ks[ia][1], 1 + QV.more / (QV.amp - 1)), 'lin']); return out; }
 const VARS = {};
