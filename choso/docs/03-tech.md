@@ -1,0 +1,28 @@
+# 技術選定（2026-12-22）
+
+## 結論
+**いまは Three.js（WebGL2）＋ Blender 焼き込みで進める。iPhone 実機の速度と発熱を測ってから、製品版の土台を決める。**
+形・質感・地形・動きの数値はすべて道具から書き出すため、土台を替えても持ち越せる。
+
+## 比べたもの
+| 候補 | 良い点 | 問題 |
+|---|---|---|
+| Unreal Engine 5 | 高性能機での写実に最も実績がある | 目玉の Lumen は iOS では動かないと公式文書にある（[Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-lumen-global-illumination-on-mobile-in-unreal-engine)）。編集環境が重く、制作に手元の機械が必須 |
+| Unity 6 | iOS への出荷が最も滑らかとされる | 同じく手元の機械が必須 |
+| Godot 4 | 無料で自由 | 広い写実3Dは不得手とされる |
+| Three.js（WebGPU） | GTAO・SSR・SSGI など新しい効果はこちらだけに追加されている（[three.js #14051](https://github.com/mrdoob/three.js/issues/14051)） | 公式の手引きがまだ実験的と明記し、WebGL の方が速い場合もあるとする（[three.js](https://threejs.org/manual/pages/webgpurenderer)）。重い効果はスマホでは切るよう勧める解説が多い |
+| **Three.js（WebGL2）** | 作ってすぐスマホで触れる。Claude が画を見て直せる | 手作りの範囲が広い。実機の上限は未計測 |
+
+Opus 5.6 の発表前後に紹介された例も、この組み合わせに近い。Anthropic 社員によるマンハッタンの再現は Three.js 製（[Inven Global](https://www.invenglobal.com/articles/30341/100-claude-opus-56-agents-rebuild-manhattan-and-you-can-bike-through-it)）、発表で示されたゴールデンゲートブリッジは Blender 製（[Inven Global](https://www.invenglobal.com/articles/30314/claude-opus-56-and-sonnet-56-bring-sharper-3d-skills-to-game-devs)）。
+
+## 画づくりの中身
+- 人物：距離場で約15〜50万面を造形 → 8千〜2万2千面に減らし、凹凸・色・粗さを焼き込む
+- 動き：手・足・刃の位置を書き、関節は逆運動学で計算。マントは布の計算
+- 光：低い夕日の逆光。空・霧・水面が同じ式を使う。HDR で描いて滲み・光芒・色調整
+- 草：位置を GPU が決め、プレイヤーの周りだけに約1万5千株
+- 負荷：1画面およそ100〜190回の描画命令、影も含め約50万〜100万三角形。重いときは解像度を自動で下げる
+
+## 次に画質を上げる順番
+1. 実写素材（土・草・岩）。いまの素材はすべて計算で作っており、地面が一番弱い
+2. 建物への照り返しの焼き込み
+3. 実機に余裕があれば、接地の陰（GTAO）

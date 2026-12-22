@@ -1,0 +1,11 @@
+# 潮葬（ちょうそう）— 仮題
+
+スマホ向け・買い切りのソウルライク。海の退いた島を歩き、鐘で潮を動かし、沈んだ王国の主たちを葬る。
+『風切』とは独立した作品で、このフォルダだけで完結する。
+
+- `game/` … 遊べる試作（ブラウザで `index.html` を開く。ファイル直開きではなくサーバー経由）
+- `tools/` … 造形と焼き込み。`bake_chars.py`（人物）`bake_env.py`（建物・岩・船・武器）`bake_tex.py`（質感）`bake_terrain.py`（地形）
+- `docs/01-research.md` 事前調査 ／ `docs/02-design.md` 設計 ／ `docs/03-tech.md` 技術選定
+
+道具の準備：Python 3.13 で `pip install bpy numpy scipy scikit-image pillow`。
+地形は `game/assets/level.json` の道筋と共有しているので、道を変えたら `bake_terrain.py` を実行する。
