@@ -19,7 +19,7 @@
     let red = false; try { red = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { /* */ }
     return Object.assign({ flash: red ? 'low' : 'normal', shake: red ? 'low' : 'normal', sound: 'normal' }, o || {}); })();
   R.cfg = R.cfg || {}; R.cfg.motion = MOT;   // cam.js の motK・main.js の flashK が読む
-  // 端末の「視差効果を減らす」（docs/185）：home・hero・meta・sk_speed が読む R.cfg.motion.reduce は、前はどこでも立たず、入りの動き・揺れの省きが効いていなかった。端末の設定をその場で読む（保存はしない＝列挙しない）。?rm=1 で端末に関わらず立てる（撮る用）
+  // 端末の「視差効果を減らす」（docs/186）：home・hero・meta・sk_speed が読む R.cfg.motion.reduce は、前はどこでも立たず、入りの動き・揺れの省きが効いていなかった。端末の設定をその場で読む（保存はしない＝列挙しない）。?rm=1 で端末に関わらず立てる（撮る用）
   { let mq = null; try { mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { mq = null; } const force = (() => { try { return R.query && R.query.get('rm') === '1'; } catch (e) { return false; } })();
     Object.defineProperty(MOT, 'reduce', { enumerable: false, configurable: true, get: () => force || !!(mq && mq.matches) }); }
   const saveMot = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOT)); } catch (e) { /* */ } };
