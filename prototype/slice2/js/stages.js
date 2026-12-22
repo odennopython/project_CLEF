@@ -22,7 +22,7 @@
     for (const f of ['skills', 'shown']) if (isObj(o[f])) for (const k of Object.keys(o[f])) if (flagKeyOk(k) && o[f][k]) r[f][k] = 1;
     if (isObj(o.ring)) for (const k of Object.keys(r.ring)) r.ring[k] = num(o.ring[k]);
     r.ring.best = Math.min(r.ring.best, 30); return r; };   // 古い保存にも足す（v は 1 のまま。足した欄だけ）
-  const okP = (o) => isObj(o) && o.v === 1 && isObj(o.cleared) && isObj(o.st);
+  const okP = (o) => isObj(o) && o.v === 1 && isObj(o.cleared) && (o.st === undefined || isObj(o.st));   // st の無い古い保存も通す（fill が足す）。前は検めに落ちて、クリアの記録が初めに戻った（QA §37）
   const read = () => { if (Q.has('fresh')) return fresh(); if (window.KZKEEP) { const o = window.KZKEEP.read(KEY, okP); return o ? fill(o) : fresh(); }   // 読めない時は最後に読めた控えから（savekeep.js、docs/155）
     try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (okP(o)) return fill(o); } catch (e) { /* 読めなくても遊べる */ } return fresh(); };
   const P = read(); let saveOk = null;
