@@ -148,6 +148,18 @@ jobs:
           [ "$n" -ge 2 ] || { echo "::error::バンドル ID を差し替えられない"; exit 1; }
           echo "差し替えた（$n 箇所）"
 
+      - name: iCloud の権限を繋ぐ（KZ_CLOUD=1 の時だけ。この実行の中だけ）
+        if: env.KZ_CLOUD == '1'
+        working-directory: app/ios/App
+        env:
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          set -euo pipefail
+          perl -pi -e 's/^(\s*)(PRODUCT_BUNDLE_IDENTIFIER = \Q$ENV{IOS_BUNDLE_ID}\E;)/$1CODE_SIGN_ENTITLEMENTS = App\/App.entitlements;\n$1$2/' App.xcodeproj/project.pbxproj
+          n="$(grep -c 'CODE_SIGN_ENTITLEMENTS = App/App.entitlements;' App.xcodeproj/project.pbxproj || true)"
+          [ "$n" -ge 2 ] || { echo "::error::iCloud の権限を繋げない"; exit 1; }
+          plutil -lint App.xcodeproj/project.pbxproj > /dev/null
+
       - name: API キーを置く
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -188,6 +200,25 @@ jobs:
             args+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="")
           fi
           xcodebuild "${args[@]}"
+
+      - name: iCloud の権限を archive に持たせる（export-signs の時だけ）
+        if: env.KZ_CLOUD == '1' && env.SIGNING != 'auto'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          set -euo pipefail
+          # 署名なしで archive すると権限（entitlements）が落ちる。書き出しは archive の中の署名から権限を写すので、仮の署名（ad hoc）で入れておく。効いたかは「ipa の中身を確かめる」で見る
+          app="$(find "$BUILD_DIR/App.xcarchive/Products/Applications" -maxdepth 1 -name '*.app' | head -n 1)"; [ -n "$app" ]
+          ent="$BUILD_DIR/kz.entitlements"
+          cat > "$ent" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>com.apple.developer.ubiquity-kvstore-identifier</key><string>${APPLE_TEAM_ID}.${IOS_BUNDLE_ID}</string></dict></plist>
+          PLIST
+          plutil -lint "$ent" > /dev/null
+          if [ -d "$app/Frameworks" ]; then find "$app/Frameworks" -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) -print0 | xargs -0 -I{} codesign --force --sign - "{}"; fi
+          codesign --force --sign - --entitlements "$ent" "$app"
 
       - name: export（App Store Connect 向けに署名した ipa）
         env:
@@ -239,6 +270,11 @@ jobs:
           grep -q "dev: ${want}" "$app/public/native/flags.js" || { echo "::error::開発者モードの設定が違う（KZ_DEV=$KZ_DEV）"; exit 1; }
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements :- "$app" 2>/dev/null | grep -q application-identifier || { echo "::error::署名に application-identifier が無い"; exit 1; }
+          wantc="false"; [ "$KZ_CLOUD" = "1" ] && wantc="true"
+          grep -q "cloud: ${wantc}" "$app/public/native/flags.js" || { echo "::error::iCloud の設定が違う（KZ_CLOUD=$KZ_CLOUD）"; exit 1; }
+          if [ "$KZ_CLOUD" = "1" ]; then   # 画面に iCloud と出るのに保存されないアプリを出さない
+            codesign -d --entitlements :- "$app" 2>/dev/null | grep -q ubiquity-kvstore-identifier || { echo "::error::署名に iCloud の権限が無い。App ID の Capabilities で iCloud に印を付ける（docs/114 §5.2）。それでも出る時は signing を auto にする。iCloud 無しで試すだけなら cloud を外す（審査には出さない）"; exit 1; }
+          fi
           echo "版 $V、ビルド $B、大きさ $(du -h "$ipa" | cut -f1)"
 
       - name: TestFlight へ上げる（altool）

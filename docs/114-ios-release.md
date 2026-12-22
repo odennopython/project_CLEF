@@ -34,7 +34,7 @@ prototype/slice2（遊びの本体、Web 版と同じ物）
 | 物 | 中身 |
 |---|---|
 | `app/package.json` | Capacitor 8.6.3（core・ios・cli）、`capacitor-plugin-cdv-purchase` 13.20.0、`@capacitor/preferences` 8.0.1、`@capacitor/haptics` 8.0.2（振動。§7）。版はすべて固定 |
-| `app/capacitor.config.json` | appId は仮の `com.example.kazekiri`（本物は Secrets の `IOS_BUNDLE_ID` で、CI の中だけ差し替える）。表示名「風切」。webDir `www`。起点 `capacitor://localhost`（**変えない**：保存はこの起点に結び付く）。安全域は web の側で受ける（`contentInset: never`） |
+| `app/capacitor.config.json` | appId は仮の `com.example.kazakiri`（本物は Secrets の `IOS_BUNDLE_ID` で、CI の中だけ差し替える）。表示名「風切」。webDir `www`。起点 `capacitor://localhost`（**変えない**：保存はこの起点に結び付く）。安全域は web の側で受ける（`contentInset: never`） |
 | `app/scripts/copy-web.mjs` | slice2 → `www/` へ写す。道具・撮った画・`sw.js`・設計の絵・`?orig` 用の VRM は写さない。`prototype/slice/assets` → `www/slice/assets`（main.js の `'../slice/assets/'` は根より上に出ないので `capacitor://localhost/slice/assets/` になる＝本体のコードを変えずに読める）。`www/index.html` の boot.js の前に `native/flags.js`（開発者モードを開けるか。環境変数 `KZ_DEV=1` の時だけ `dev: true`、既定は閉じる）と `native/kz-save.js` を差し込む。許諾の全文（`assets/fonts/OFL-*.txt`）は `.txt` でも写す（§9）。写した後、sw.js の一覧（オフラインで遊ぶのに要る物の全部、232 個）が揃っているか、外へ読みに行く URL が無いかを確かめる |
 | `app/ios/App` | `npx cap add ios` で作った Xcode の計画を直した物（下の表）。コミットする（Capacitor の普通の扱い）。`public/`・生成される設定はコミットしない（`app/.gitignore`、`app/ios/.gitignore`） |
 | `app/web-native/kz-save.js` | 保存の控え（下の「保存」） |
@@ -68,10 +68,13 @@ Xcode の計画で直した所：
 
 | packId（遊びの側） | 製品 ID（App Store Connect） | 玉鋼 | 値段の帯（案。決めるのはオーナー） |
 |---|---|---|---|
-| `tama_s` | `kazekiri.tama.s` | 120 | 160 円 |
-| `tama_m` | `kazekiri.tama.m` | 650 | 800 円 |
-| `tama_l` | `kazekiri.tama.l` | 1,400 | 1,600 円 |
-| `tama_xl` | `kazekiri.tama.xl` | 4,200 | 4,500 円 |
+| `tama_s` | `kazakiri.tama.s` | 120 | 160 円 |
+| `tama_m` | `kazakiri.tama.m` | 650 | 800 円 |
+| `tama_l` | `kazakiri.tama.l` | 1,400 | 1,600 円 |
+| `tama_xl` | `kazakiri.tama.xl` | 4,200 | 4,500 円 |
+| `cont_1` | `kazakiri.cont.1` | （復活の札 1 枚） | 160 円 |
+
+**綴りの注意（2026-12-22 に直した）**：製品 ID は **kazakiri**（ka-za-ki-ri）。前の版のこの表は kazekiri と誤っていた。その綴りで作ると、アプリは品を見つけられず購入が全部失敗する。正は `app/iap.config.json`。
 
 - 一振り 100 玉鋼・十振り 900 玉鋼（docs/110 §8）に対して、最小の包みで一振り、`tama_l` で十振り＋α になる量にした（案）。値段と量はオーナーが決める（docs/111 §6）。変えたら `iap.config.json` の `tama` を直す。値段はコードに書かない（画面には App Store から読んだ値段を出す）。
 - 製品 ID は、一度作ると消しても同じ ID を使い直せない（App Store Connect の決まり）。上の ID で作ることを勧める。
@@ -121,15 +124,15 @@ const viaStore = R.iap && R.iap.route(packId); if (viaStore) return viaStore;   
 - 登録が済むまで、以下はできない。
 
 ### 5.2 バンドル ID を決めて、アプリの記録を作る
-- **バンドル ID の決め方**：逆さのドメインの形で、世界で 1 つ。持っているドメインが無ければ `com.<自分の英字の名>.kazekiri` などでよい（例：`com.taro.kazekiri`）。**後から変えられない**。メールアドレスなどの個人の情報は入れない。リポジトリには書かず、§5.5 の Secrets にだけ入れる。
-1. [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) →「Identifiers」→「+」→「App IDs」→「App」→ Description「Kazekiri」、Bundle ID は「Explicit」で上の ID → Capabilities はそのまま（In-App Purchase は既定で入っている）→「Register」（出典：[Register an App ID](https://developer.apple.com/help/account/identifiers/register-an-app-id/)）。
-2. [App Store Connect](https://appstoreconnect.apple.com/) →「アプリ」→「+」→「新規 App」：プラットフォーム iOS、名前「風切 KAZEKIRI」（App Store の名前。他と重なると使えない）、プライマリ言語「日本語」、バンドル ID は 1 で作った物、SKU は `kazekiri`、ユーザアクセス「フルアクセス」→「作成」（出典：[Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app)）。
+- **バンドル ID の決め方**：逆さのドメインの形で、世界で 1 つ。持っているドメインが無ければ `com.<自分の英字の名>.kazakiri` などでよい（例：`com.taro.kazakiri`）。**後から変えられない**。メールアドレスなどの個人の情報は入れない。リポジトリには書かず、§5.5 の Secrets にだけ入れる。
+1. [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) →「Identifiers」→「+」→「App IDs」→「App」→ Description「Kazakiri」、Bundle ID は「Explicit」で上の ID → Capabilities で **iCloud に印を付ける**（機種変更の引き継ぎに使う。印を付けるだけでよく、CloudKit の入れ物は作らない。In-App Purchase は既定で入っている）→「Register」（出典：[Register an App ID](https://developer.apple.com/help/account/identifiers/register-an-app-id/)）。
+2. [App Store Connect](https://appstoreconnect.apple.com/) →「アプリ」→「+」→「新規 App」：プラットフォーム iOS、名前「風切 KAZAKIRI」（App Store の名前。他と重なると使えない）、プライマリ言語「日本語」、バンドル ID は 1 で作った物、SKU は `kazakiri`、ユーザアクセス「フルアクセス」→「作成」（出典：[Add a new app](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app)）。
 
 ### 5.3 契約と、玉鋼の品を作る
 1. App Store Connect →「ビジネス」→ **有料 App 契約（Paid Apps Agreement）** に同意し、税と口座を入れる。これが有効でないと、App 内課金を出せない・審査で課金が動かない（出典：[Sign and update agreements](https://developer.apple.com/help/app-store-connect/manage-agreements/sign-and-update-agreements)、[App Review：Configure In-App Purchases](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases)）。
-2. アプリ →「収益化」の下の「App 内課金」→「+」→ 種類「消耗型」、参照名「玉鋼 650」など、製品 ID は §3 の表のとおり（例 `kazekiri.tama.m`）→「作成」（出典：[Create consumable or non-consumable In-App Purchases](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-consumable-or-non-consumable-in-app-purchases)）。4 つ作る。
+2. アプリ →「収益化」の下の「App 内課金」→「+」→ 種類「消耗型」、参照名「玉鋼 650」など、製品 ID は §3 の表のとおり（例 `kazakiri.tama.m`）→「作成」（出典：[Create consumable or non-consumable In-App Purchases](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/create-consumable-or-non-consumable-in-app-purchases)）。5 つ作る。
 3. 各品に：値段（§3 の案から選ぶ）、表示名と説明（日本語。例「玉鋼 650」「刀を打つための玉鋼が 650 届きます」）、審査用のスクリーンショット（買う画面の写し）を入れる。
-4. **最初の App 内課金は、新しい版と一緒に審査に出す**（出典：[Submit an In-App Purchase](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)）。版の審査の画面の「App 内課金」の欄で 4 つを選ぶ。
+4. **最初の App 内課金は、新しい版と一緒に審査に出す**（出典：[Submit an In-App Purchase](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase)）。版の審査の画面の「App 内課金」の欄で 5 つを選ぶ。
 - 品の情報の変更がサンドボックスに届くまで、最大 1 時間かかる（同じ出典）。
 
 ### 5.4 API キーを作る（役割は Admin）

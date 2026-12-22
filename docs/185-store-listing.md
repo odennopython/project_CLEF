@@ -163,7 +163,7 @@ PURCHASES
 - iCloud の扱いは、Apple の本文で除外が明記されているかを確かめきれていない（docs/176 §6.5）。迷うなら「ゲームの内容・App の機能・ユーザーに紐づかない」で申告する方が安全、が P3 の案。〔§8-5〕
 - docs/114 §7 の「データを収集していません」と食い違わない。
 
-**食い違いを見つけた**：`privacy/index.html`（と `privacy/en/`）は「端末の中だけに保存します」のままで、**iCloud の保存のことが書かれていない**（2026-12-22）。iCloud の保存が入った版を出すなら、docs/176 §6.5 の文案の 1 段を足してから審査に出すこと（統括に伝える）。
+**直した（2026-12-22、統括）**：プライバシーの頁（日・英）と資金決済法の頁に、iCloud の引き継ぎを書いた。iCloud を外したビルド（ワークフローの `cloud` を切）は、この頁と食い違うので審査に出さない。
 
 **追跡の許可（ATT）**：追跡しないので、許可を求める画面は出さない。
 
@@ -215,7 +215,7 @@ Developer tools are disabled in this build.
 | 欄 | 中身 | 今あるか（2026-12-22） |
 |---|---|---|
 | プライバシーポリシーの URL | 日本語：`https://odennopython.github.io/project_CLEF/privacy/`、英語：`https://odennopython.github.io/project_CLEF/privacy/en/` | 頁はリポジトリにある（`privacy/index.html`・`privacy/en/index.html`）。公開の路は `home.js` の `legalUrl` と同じ。**iCloud の 1 段を足す必要あり**（§4） |
-| サポートの URL | 〔オーナーが用意〕 | **無い**。Apple の頁：この URL は「実際の連絡先（住所・メール・電話など、法が求める物）」に通じること。今の問い合わせ先は GitHub の Issues（`privacy/index.html`）で、誰でも読める。作品専用のメールを作り、それを載せた短い頁（例：`support/`）を置くことを推す（docs/171 §7） |
+| サポートの URL | 日本語：`https://odennopython.github.io/project_CLEF/support/`、英語：`https://odennopython.github.io/project_CLEF/support/en/` | 頁は作った（2026-12-22、統括。`support/index.html`・`support/en/index.html`）。**連絡先のメール〔 〕はオーナーが入れてから公開・提出する** |
 | マーケティングの URL | 任意 〔プレスキットの頁が出来たら〕 | 無い |
 | 著作権 | `2027 〔オーナーの名、または名義〕`（© は自動で付く。Apple の頁：権利を持つ人か団体の名の前に、権利を得た年） | 個人で出すので、名の書き方はオーナーが決める（docs/171 §1.2） |
 | 特定商取引法・資金決済法・配信の頁 | `legal/tokusho/`・`legal/shikin/`・`legal/haishin/`（配信は英語版 `legal/haishin/en/` もある） | ある。氏名・連絡先の〔 〕はオーナーが入れる |
@@ -226,8 +226,8 @@ Developer tools are disabled in this build.
 
 | 素材 | 要る数・大きさ | 誰 | 状態（2026-12-22） |
 |---|---|---|---|
-| スクリーンショット | 縦。6.9 インチ相当 1320×2868 と、1206×2622 の 2 つの大きさ。1 つの大きさに 1〜10 枚。言語ごと | RV が撮る（docs/182） | 試し撮り 3 枚が済み。並びは docs/171 §8.1 の 10 枚 |
-| App Preview（動画） | 任意。言語ごとに 3 本まで、各 30 秒まで。886×1920、30fps 以下 | RV が撮る | 最初の 5 秒の試しが済み（docs/182）。絵コンテは docs/171 §8.2。曲は使わないか CC0 だけ |
+| スクリーンショット | 縦。6.9 インチ相当 1320×2868 と、1206×2622 の 2 つの大きさ。1 つの大きさに 1〜10 枚。言語ごと | RV（docs/182） | **済み**：8 枚 × 日英 × 2 つの大きさ（`docs/shots/store/`）。S5 の主は実機で撮り直すと尚よい |
+| App Preview（動画） | 任意。言語ごとに 3 本まで、各 30 秒まで。886×1920、30fps 以下 | RV | 15 秒の候補が済み（`docs/shots/store/preview15_review_silentaac.mp4`。提出は原寸で撮り直す、docs/182 §6.1）。絵コンテは docs/171 §8.2。曲は使わないか CC0 だけ |
 | アイコン | 1024×1024 | 済み（`npm run assets`、docs/114） | — |
 | App 内課金の審査用の写し | 品ごとに 1 枚 | オーナーが実機で撮るか、RV | 無い |
 
