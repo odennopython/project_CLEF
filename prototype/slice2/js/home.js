@@ -128,9 +128,9 @@
   const devKeyOn = () => { try { return localStorage.getItem('kazekiri.devall') === '1'; } catch (e) { return false; } };
   const devCss = () => { if (document.getElementById('kzDevBtnCss')) return; const st = document.createElement('style'); st.id = 'kzDevBtnCss'; st.textContent = `
 .kz-home .tr{display:flex;align-items:center;gap:2px;margin-left:auto}
-.kz-devb{position:relative;width:40px;height:40px;border:0;padding:9px;margin:0;background:none;color:var(--t1);opacity:.32;-webkit-tap-highlight-color:transparent;touch-action:none;filter:drop-shadow(0 1px 5px rgba(var(--ink-rgb),.8));transition:opacity .2s}
+.kz-devb{position:relative;width:44px;height:44px;border:0;padding:11px;margin:0;background:none;color:var(--t1);opacity:.32;-webkit-tap-highlight-color:transparent;touch-action:none;filter:drop-shadow(0 1px 5px rgba(var(--ink-rgb),.8));transition:opacity .2s}
 .kz-devb svg{display:block;width:100%;height:100%}
-.kz-devb .rg{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(rgba(255,214,150,.9) calc(var(--p,0) * 1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px);pointer-events:none}
+.kz-devb .rg{position:absolute;inset:3px;border-radius:50%;background:conic-gradient(rgba(255,214,150,.9) calc(var(--p,0) * 1turn),transparent 0);-webkit-mask:radial-gradient(circle,transparent 17px,#000 18px);mask:radial-gradient(circle,transparent 17px,#000 18px);pointer-events:none}
 .kz-devb.hold{opacity:.8}
 .kz-devb.on{opacity:1;color:#ffd696}
 .kz-devb.on::after{content:'';position:absolute;right:5px;top:6px;width:6px;height:6px;border-radius:50%;background:#ffd696;box-shadow:0 0 6px rgba(255,214,150,.9)}
