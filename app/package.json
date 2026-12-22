@@ -18,6 +18,7 @@
     "kz-cloud": "file:plugins/kz-cloud"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3"
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "^0.25.0"
   }
 }
