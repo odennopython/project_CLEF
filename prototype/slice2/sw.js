@@ -10,7 +10,7 @@
 // 道具：?nosw（boot.js が登録を外して消す。ここでも素通し）、?dev（見つけたらすぐ上げる＝boot.js）、window.__kzsw（state／check／clear）。
 // 一覧は tools/swlist.js が下の印の間に書く（手で直さない）。
 // <gen>
-const BUILD = '32e61db62ba5';
+const BUILD = '3eb49c78cabe';
 const SHELL = [
   'index.html',
   'shell.html',
@@ -209,11 +209,14 @@ const ASSETS = [
   'assets/audio/amb/town.mp3',
   'assets/audio/amb/wind_soft.mp3',
   'assets/audio/amb/wind_strong.mp3',
+  'assets/audio/bgm/battle.m4a',
+  'assets/audio/bgm/battle_intro.m4a',
   'assets/audio/bgm/boss.m4a',
   'assets/audio/bgm/boss5.m4a',
   'assets/audio/bgm/ending.m4a',
   'assets/audio/bgm/home.m4a',
   'assets/audio/bgm/lose.m4a',
+  'assets/audio/bgm/lose2.m4a',
   'assets/audio/bgm/ring.m4a',
   'assets/audio/bgm/s1.m4a',
   'assets/audio/bgm/s2.m4a',
@@ -225,6 +228,7 @@ const ASSETS = [
   'assets/audio/bgm/theme_b.m4a',
   'assets/audio/bgm/theme_b_intro.m4a',
   'assets/audio/bgm/win.m4a',
+  'assets/audio/bgm/win2.m4a',
   'assets/audio/ir/ir_alley.mp3',
   'assets/audio/sfx/asai_a.mp3',
   'assets/audio/sfx/asai_b.mp3',
