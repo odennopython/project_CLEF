@@ -540,6 +540,11 @@ const ukkOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa
   const UK = P(K0, { hp: [K0.hp[0] * 0.5, K0.hp[1] - 0.34, K0.hp[2] - 0.1], kn: (K0.kn || 0) + 0.5, rh: [-0.04, (K0.rh ? K0.rh[1] : 0.9) + 0.1, 0.38], sw: [0.05, 0.98, 0.16] });
   reg(pre + parry.replace('parry', 'ukk'), [[0, K0, 'step'], [0.2, UK, 'snap'], [1, drift(UK, -0.01), 'lin']], { dur: 1.25, hold: true, fit: false }); return true; };
 for (const [R, pre, parry] of [[ROLE.teisoku, 'rv_tei_', 'parry'], [ROLE.neko, 'rv_nek_', 'parry'], [ROLE.mufu, 'rv_mu_', 'parry'], [ROLE.mufu.p2, 'rv_mu', '2_parry']]) if (ukkOf(pre, parry)) R.map.ukk = parry.replace('parry', 'ukk');
+// 猛攻の入り（docs/161 §18.2）：息を吸う構え＝腰を落とし、得物を腰の後ろへ引き、胸を起こして頭を上げる（0.6 秒）。
+//   予兆（得物を上・前へ掲げる、突きは前へ引き絞る）・受けの構え（体の前に縦）・受け切りの句（前の下段）と、得物の先が腰の後ろの下へ消える影で分ける（長柄でも前へ向けない）
+const mkinOf = (pre, parry) => { const pa = RV_ANIMS[pre + parry]; if (!pa || !pa.src) return false; const K0 = pa.src[0][1];
+  const MK = P(K0, { hp: [K0.hp[0], K0.hp[1] - 0.16, K0.hp[2] - 0.14], kn: (K0.kn || 0) + 0.28, cr: [-0.22, 0.32, 0], hd: [-0.18, 0, 0], rh: [0.26, 0.8, -0.1], sw: [0.22, -0.82, -0.52] });
+  reg(pre + parry.replace('parry', 'mkin'), [[0, K0, 'step'], [0.45, MK, 'out'], [1, drift(MK, -0.01), 'lin']], { dur: 0.6, hold: true, fit: false }); return true; };
 // ════════════════ 番太（定速会の頭。老人。docs/87 §5.6：第一形＝拍子木を打ってから打つ／第二形＝拍子木を捨てる、docs/78 §32）════════════════
 // 姿は chars.js の look 'banta'（白髪・古い法被・眉と髭・左手の拍子木）。動きは定速会の杖の型をそのまま使い、第一形は**予兆の前に拍子木を杖へ打つ一拍**を足す：
 //   杖を体の前に立て、左の拳（拍子木）を耳の高さへ上げる → 杖の中ほどへ打ち付ける（「カン」＝画の上の予兆の合図）→ 一呼吸 → 元の袈裟・大上段などの担ぎへ移る（2 拍の予兆）。
@@ -1023,6 +1028,7 @@ ROLE.teisoku.moves.tfeint = [F('over_t', 'over_s', 'over_r', 'r', '偽の振り�
 const PULL = { teisoku: 'pull', kodachi: 'kd_pull', tessen: 'ts_pull', mufu: 'pull' };   // 偽の引きの形（役ごと。無ければ定速会の引き）
 // 来かたの入りの一太刀：降り斬り（跳び打ちの形）・下からの斬り上げ（役ごとの斬り上げ）
 for (const k of ['teisoku', 'yari', 'naginata', 'nito', 'kodachi', 'kusari', 'jitte', 'tessen', 'kunai', 'sao', 'kai', 'tobiguchi', 'kakeya']) { const R0 = ROLE[k]; if (!R0) continue; R0.moves.drop = R0.moves.drop || ROLE.teisoku.moves.leap; R0.moves.rise = R0.moves.rise || (k === 'naginata' ? R0.moves.nkiri : k === 'kodachi' ? R0.moves.kage : k === 'kai' ? R0.moves.kaia : k === 'sao' ? R0.moves.saot : ROLE.teisoku.moves.gyaku); if (k === 'kakeya' || k === 'tobiguchi') R0.moves.drop = R0.moves.kyu || R0.moves.tbk; }   // 高さの理（統括 2026-12-11）：櫂は河から掻き上げて上がる（しぶき）、竹棹は竿で跳び上がって突く、鳶口・掛矢は足場から降りて打ち下ろす
+for (const R0 of Object.values(ROLE)) for (const R1 of [R0, R0 && R0.p2]) { if (!R1 || !R1.map || !R1.pre) continue; const bn = R1.map.block || 'parry', pn = /parry$/.test(bn) && RV_ANIMS[R1.pre + bn] ? bn : RV_ANIMS[R1.pre + 'parry'] ? 'parry' : null; if (pn && (RV_ANIMS[R1.pre + pn.replace('parry', 'mkin')] || mkinOf(R1.pre, pn))) R1.map.mkin = pn.replace('parry', 'mkin'); }   /* 猛攻の入りの形：役ごとの弾きの 1 コマ目から */
 export const RIVAL_ROLES = ROLE;
 const STATE = { p2: false };
 export const setRivalPhase = (n) => { STATE.p2 = n === 2; };   // 撮る道具用
@@ -1053,6 +1059,8 @@ export function driveRival(S, e, Es, note, killing) {
     if (a.move.drop || (a.move.leap && (S.e.hy || 0) > 0.05)) { jy = S.e.hy || 0; }   // 降り斬り：高さは模擬（En.hy）が持つ。跳びの弧は足さない
     else if (a.move.leap) { const L = f.leap || { h: 1.5 }, ju = clamp((gt - a.t0 - a.O) / (a.W + a.S), 0, 1), su = smooth(ju); jy = Math.sin(Math.PI * ju) * L.h; if (L.bf) bf = su * TAU * L.bf; if (L.bspin) bspin = su * TAU * L.bspin; if (L.ry) ry = su * TAU * L.ry; if (L.flip) flip = su * TAU * L.flip; if (L.bf) bjy = Math.sin(Math.PI * ju) * 0.1; }
     if (a.move.rush && a.lunged) slide = f.slide !== undefined ? f.slide : 0;
+  } else if (S.M && S.M.mk && S.M.mk.st === 'in' && IDLE_M[m] && R.map.mkin) {   // 猛攻の入り（docs/161 §18.2）：息を吸う構えを保つ
+    if (Es.mode !== 'mkin' || Es.mk !== S.M.mk.at) { Es.mode = 'mkin'; Es.mk = S.M.mk.at; Es.act = 0; play('mkin', { dur: Math.max(0.3, S.M.mk.at - gt) }); }
   } else if (S.ukOn !== undefined && S.uk && (m === 'stalk' || m === 'approach') && R.map.ukk) {   // 受けの構え（docs/161 §18.3）：入りから形を保つ（長さは構えの秒に合わせる）
     if (Es.mode !== 'ukk' || Es.uk !== S.uk.t0) { Es.mode = 'ukk'; Es.uk = S.uk.t0; Es.act = 0; play('ukk', { dur: Math.max(0.5, (S.uk.until - S.uk.t0) * 1.0) }); }
   } else if (S.M && S.M.type === 'iai' && m === 'stalk' && !S.e.tw) {   // 居合の静止（docs/92）：構えのまま動かない（板の上で腰を落として待つ）。合図（鯉口）は技の予兆が受け持つ

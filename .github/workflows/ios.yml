@@ -32,6 +32,10 @@ on:
         description: 開発者モードを開けるビルドにする（KZ_DEV=1。TestFlight の確かめ用だけ。このビルドは審査に出さない）
         type: boolean
         default: false
+      cloud:
+        description: iCloud の引き継ぎを入れる（KZ_CLOUD=1、既定。App ID に iCloud を付けてから。外すと端末の中だけの保存）
+        type: boolean
+        default: true
   push:
     tags: ['v[0-9]*']
 
@@ -50,6 +54,7 @@ jobs:
       SIGNING: ${{ inputs.signing || 'export-signs' }}
       UPLOAD: ${{ github.event_name == 'push' || inputs.upload }}
       KZ_DEV: ${{ github.event_name == 'workflow_dispatch' && inputs.dev && '1' || '0' }}   # タグのビルドは必ず閉じる（審査ガイドライン 2.5.19）
+      KZ_CLOUD: ${{ (github.event_name != 'workflow_dispatch' || inputs.cloud) && '1' || '0' }}   # 出す版は iCloud の引き継ぎを入れる（docs/176、docs/01 2026-12-14 発売前に必須）。タグのビルドは必ず入
     defaults:
       run:
         shell: bash

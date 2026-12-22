@@ -1,0 +1,14 @@
+{
+  "note": "App Preview の候補 15 秒（RV、docs/182 §6、MK の docs/171 §8.2 を 15 秒に詰めた物）。886×1920・30fps・無音。devKill は使わない（本物の 'finish'）。題字の 1 枚は入れていない（字だけの画を作らない）",
+  "clips": [
+    { "name": "v1_parry", "stage": 1, "seed": 7, "from": { "ev": "parry", "nth": 1, "pre": 0.5 }, "dur": 1.5, "query": "capcam=near" },
+    { "name": "v2_finish", "stage": 1, "seed": 7, "from": { "ev": "finish", "nth": 1, "pre": 1.2 }, "dur": 2.5, "query": "capcam=near" },
+    { "name": "v3_run", "stage": 6, "seed": 7, "from": { "t": 2.5 }, "dur": 2.0, "query": "capcam=low" },
+    { "name": "v4_sun", "stage": 2, "seed": 7, "from": { "ev": "finish", "nth": 1, "pre": -1.0 }, "dur": 3.0 },
+    { "name": "v5_boss", "stage": 1, "duel": 13, "seed": 7, "from": { "ev": "tell", "nth": 1, "pre": 0.3 }, "dur": 4.0, "query": "capcam=near" },
+    { "name": "v6_moon", "stage": 7, "seed": 7, "from": { "t": 6.0 }, "dur": 2.0 }
+  ],
+  "videos": [
+    { "name": "preview15", "parts": ["v1_parry", "v2_finish", "v3_run", "v4_sun", "v5_boss", "v6_moon"] }
+  ]
+}

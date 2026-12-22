@@ -310,7 +310,7 @@ export function makePresent(o) {
         break; }
       // 受けられた（docs/78 §22）：相手は刃で受け止めて足を踏ん張る（前へ出ない・腰が落ちる＝rival_motion の uke）。接点は刃の上、鈍い橙の小さな火花（16 本・遅い・すぐ消える。弾きの紅・弾かれの青白と別の色）。
       //   こちらの軌跡は鈍い色に変わってそこで止まる（刃が通り抜けない）。相手の足元に踏ん張りの水しぶき。スロー・金の弧・のけぞりは出さない。こちらは止まらない（主人公の振りはそのまま）
-      case 'eblock': { e.play('uke'); note('e:uke'); fx.trailTint(fx.COLV ? DULLV : DULL, 0.5, 0.15);
+      case 'eblock': { if (!ev.atk) { e.play('uke'); note('e:uke'); }   /* 猛攻の打ちの最中に受け止めた（atk）：予兆・打ちの形は崩さない（火花・音・押しだけ） */ fx.trailTint(fx.COLV ? DULLV : DULL, 0.5, 0.15);
         PR.after.push(() => { const c = bladeContact(), ax = e.chest(V()).sub(hero.chest(V())); fx.clang(c.p, { n: 72, power: 2.7, axis: ax, big: 6 }); fx.flare(c.p, fx.COLV ? COL.ice : COL.hot, 0.4, 0.15, 1.0, 0.8); fx.lightAt(c.p, fx.COLV ? COL.ice : COL.sun, 0.3, 0.14);   /* docs/121 A-10：受けられた＝青白（docs/01 2026-12-01）。?col=0 で橙 */ });   /* docs/78 §43：受けられた＝橙の火花を増やし、短い白黄の閃光（光条を弱めた丸い点）。斬り（金の弧と胸の閃光）・弾き（紅の大きな火花）と別 */   /* 受けられた火花は clang（fx.js の『こちらの斬りを相手が受けた』用、白黄→橙で dull より明るく速い）。本数 16→22（docs/78 §22.9・§24：明るい路面で見落とす） */
         const ef = local(E.x, 0.03, E.z), f = S.dirPE(); fx.streak(ef, V(f.x * 1.6, 0.2, -f.z * 1.6), COL.warm, 6, 0.6, 0.25); fx.splash(ef, 8, 0.8);
         cam.kick(0.6); cam.shakeBy(0.04); break; }
