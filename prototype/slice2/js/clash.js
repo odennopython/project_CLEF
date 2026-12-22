@@ -104,7 +104,7 @@ export function makeClash(o) {
   const FRZD = !(R.query && R.query.get('frzdir') === '0');
   CL.frzOn = FRZS;   // present.js の回り斬りの振り抜けの寄せ（mawC）は、この横向きの間は止める（docs/155 §24）
   const frzSide = (rdt) => { const S = R.combat && R.combat.sim && R.combat.sim(), pa = S && S.pa, spin = !!(pa && pa.def && pa.def.spin), frz = CL.isStop || !!(S && S.scale < 0.1), HB = hero.vrm && hero.vrm.humanoid;
-    if (pa !== FZ.pa) { FZ.pa = pa; FZ.sg = 0; FZ.rl = false; FZ.vs = 0; FZ.py = null; if (!spin) FZ.r = 0; }
+    if (pa !== FZ.pa) { FZ.pa = pa; FZ.sg = 0; FZ.rl = false; FZ.fz = false; FZ.vs = 0; FZ.py = null; if (!spin) FZ.r = 0; }
     let aa = null; if (spin && HB) { const ls = HB.getRawBoneNode('leftShoulder') || HB.getRawBoneNode('leftUpperArm'), rs = HB.getRawBoneNode('rightShoulder') || HB.getRawBoneNode('rightUpperArm');
       if (ls && rs) { hero.root.updateMatrixWorld(true); ls.getWorldPosition(FZ.a); rs.getWorldPosition(FZ.b); const fx = FZ.b.z - FZ.a.z, fz = -(FZ.b.x - FZ.a.x), cf = camera.getWorldDirection(V()), y = Math.atan2(fx, fz);   /* 胸＝上 × (右肩 − 左肩)（qa の F1 と同じ）。pre が前のずれを戻した後の、素の胸 */
         if (FZ.py != null && !frz) { let dy = y - FZ.py; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; if (Math.abs(dy) > 0.004) FZ.vs = Math.sign(dy); FZ.dy = dy; } else FZ.dy = 0; FZ.py = y;   // 回る向き（止めの前の胸の回り）
@@ -116,8 +116,8 @@ export function makeClash(o) {
     if (spin && aa != null && (frz || FZ.r)) { if (!FZ.sg) FZ.sg = -FZ.vs || (Math.abs(aa) > 1e-3 ? Math.sign(aa) : (pa.alt ? 1 : -1));   /* 回す向きは振り抜けの向き＝当たりまでの胸の回りの逆（当たりの後、技の形は振り抜けて逆へ戻る：S1 種 11 は当たりまで +、後は −）。同じ向きへ回すと、抜く時に胸が正面を横切った。技ごとに初めに決めて保つ */
       const a2 = FZ.sg * aa, want = a2 < lim ? FZ.sg * (lim - a2) : 0;
       if (frz && FRZD && FZ.rl) { /* 一度止めが明けた後に挟まる止めのコマ：横向きの量をそのまま保つ（また回すと、抜く・回すが 1 コマおきに入れ替わった） */ }
-      else if (frz) { const st = FZV * Math.PI / 180 * Math.max(rdt, 1 / 240); FZ.r += Math.max(-st, Math.min(st, want - FZ.r)); }
-      else { FZ.rl = true; FZ.r *= Math.max(0, 1 - rdt / 0.12); if (Math.abs(FZ.r) < 1e-3) FZ.r = 0; } }   // 止めが明けたら実時間 0.12 秒で抜く（振り抜けの素の姿は胸をカメラから外していく。ゲームの時で抜くとスローの間 0.5 秒残り、振り抜けと重なって胸がまた正面を向いた）
+      else if (frz) { FZ.fz = true;   /* この技で一度止まった（前の技の残りを抜いている間は、明けたことにしない） */ const st = FZV * Math.PI / 180 * Math.max(rdt, 1 / 240); FZ.r += Math.max(-st, Math.min(st, want - FZ.r)); }
+      else { FZ.rl = FZ.fz; FZ.r *= Math.max(0, 1 - rdt / 0.12); if (Math.abs(FZ.r) < 1e-3) FZ.r = 0; } }   // 止めが明けたら実時間 0.12 秒で抜く（振り抜けの素の姿は胸をカメラから外していく。ゲームの時で抜くとスローの間 0.5 秒残り、振り抜けと重なって胸がまた正面を向いた）
     else if (FZ.r) { FZ.r *= Math.max(0, 1 - rdt / 0.12); if (Math.abs(FZ.r) < 1e-3) FZ.r = 0; }
     // CM（docs/155 §24、Q27）：遅い時（時の流れ 0.1〜0.7）の回転の技で、胸がカメラへの向きの ±45° の内を通る間は、回る向きへ先回りして縁（45°）まで進める（S3 のボス：崩れのスローで回り斬りが続き、正面を通る 1 回が実時間 0.5 秒）。
     //   素の回りが追いつくと要る分は 0 へ減るので、先回りは減らすだけ。速い時・止めの時は 0.12 秒で抜く。?off=frzside で前（止めの横向きと一緒に）
