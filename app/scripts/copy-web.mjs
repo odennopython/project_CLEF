@@ -5,6 +5,7 @@
 //   - prototype/slice/assets → www/slice/assets（main.js は '../slice/assets/' を読む。www/index.html から見た '../slice' は、根より上に出ないので
 //     capacitor://localhost/slice/… になる＝本体のコードを変えずに同じ道で読める）
 //   - app/web-native/*.js → www/native/、app/iap.config.json → www/native/iap.json
+//   - 本体の module を esbuild で束ねて www/js/main.b.js に置き、www/index.html の読み込みをそれへ替える（scripts/lib/bundle.mjs。esbuild が無い・KZ_NOBUNDLE=1 なら束ねない）
 //   - www/index.html の boot.js の前に native/flags.js と native/kz-save.js と native/kz-cloud.js を差し込む（アプリだけ。Web 版の index.html は変えない）
 //   - 環境変数 KZ_DEV=1 の時だけ、開発者モードを開けるビルドにする（native/flags.js の dev。既定は閉じる＝審査ガイドライン 2.5.19。docs/114 §2）
 // 確かめること：sw.js の一覧（SHELL・LIB・ASSETS＝オフラインで遊ぶのに要る物の全部）が www に揃っているか、js・css・html に外へ読みに行く URL が無いか。
@@ -13,6 +14,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { bundleWww } from './lib/bundle.mjs';
 
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = path.resolve(APP, '..');
@@ -63,6 +65,10 @@ if (!ix.includes(BOOT)) throw new Error('index.html に boot.js の行が無い�
 ix = ix.replace(BOOT, '<script src="native/flags.js"></script><script src="native/kz-save.js"></script><script src="native/kz-cloud.js"></script>' + BOOT);   // kz-cloud は kz-save の後（控えを戻してから雲と合わせる）
 fs.writeFileSync(IX, ix);
 
+// 本体の module を束ねる（アプリの包みだけ。docs/127 §8.37）。esbuild が無い・KZ_NOBUNDLE=1 なら束ねない
+const BUN = await bundleWww(WWW);
+console.log(BUN.skipped ? `束ね：しない（${BUN.skipped}）` : `束ね：module ${BUN.inputs} 個 → ${BUN.files} 個（${(BUN.bytes / 1048576).toFixed(2)}MB）`);
+
 // ── 確かめる ──
 const errs = [];
 // 1. sw.js の一覧の全部がある（'../slice/assets/x' は 'slice/assets/x'）
@@ -73,7 +79,7 @@ if (listed.length < 20) errs.push('sw.js の一覧が読めない（' + listed.l
 for (const f of listed) { const w = f.replace(/^\.\.\/slice\//, 'slice/'); if (!fs.existsSync(path.join(WWW, w))) errs.push('足りない：' + w); }
 // 2. 外へ読みに行く URL が無い（js・css・html・json・webmanifest）
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-const texts = walk(WWW).filter((f) => /\.(js|css|html|json|webmanifest)$/.test(f) && !/\/vendor\//.test(f) && !/licenses\.json$/.test(f));   // licenses.json は出典の記録（読みに行かない）
+const texts = walk(WWW).filter((f) => /\.(js|css|html|json|webmanifest)$/.test(f) && !/\/vendor\//.test(f) && !/licenses\.json$/.test(f) && !/\/js\/(main\.b|b_[^/]+)\.js$/.test(f));   // 束ねた物（main.b.js・b_*.js）は元の js（ここで確かめる）と vendor でできているので外す（docs/127 §8.37）   // licenses.json は出典の記録（読みに行かない）
 const urls = new Map();
 for (const f of texts) {
   const s = fs.readFileSync(f, 'utf8');
