@@ -4627,6 +4627,170 @@
     }
    ],
    "attribution_required": false
+  },
+  {
+   "file": "bgm/battle.m4a",
+   "kind": "bgm",
+   "bytes": 847436,
+   "processing": "ボス戦の曲（案 1「C 疾さ」、メインテーマの動機、docs/170 §29・§30）：担当が書いた楽譜を VSCO 2 CE・VCSL の録音の 1 音で鳴らした（tools/sd_boss4.py STYLE=C INTRO4=1）。ループ 40 小節（52.17 秒）、184BPM、I −16.1 LUFS、AAC 128kbps",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition（弦・金管・木管・打楽器）と VSCO 1 の打楽器",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "VCSL",
+     "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+     "author": "Versilian Studios",
+     "url": "https://github.com/sgossner/VCSL",
+     "license": "CC0 1.0",
+     "attribution_required": false,
+     "retrieved": "2026-12-16"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/battle_intro.m4a",
+   "kind": "bgm",
+   "bytes": 134847,
+   "processing": "同じ曲の前置き（初回だけ）：4 小節（5.22 秒）＋1 周目の頭 3.06 秒（この後、ループのファイルの 3.06 秒の所から続ける）。ループと同じ倍",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition（弦・金管・木管・打楽器）と VSCO 1 の打楽器",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "VCSL",
+     "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+     "author": "Versilian Studios",
+     "url": "https://github.com/sgossner/VCSL",
+     "license": "CC0 1.0",
+     "attribution_required": false,
+     "retrieved": "2026-12-16"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/win2.m4a",
+   "kind": "bgm",
+   "bytes": 159365,
+   "processing": "勝ちの短い曲（ループしない。メインテーマの動機 a を D major で、docs/170 §28）：担当が書いた楽譜を VSCO 2 CE・VCSL の録音の 1 音で鳴らした（tools/sd_jingle.py WHICH=win）。10.5 秒、I −16.0 LUFS、AAC 128kbps",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition（弦・金管・木管・打楽器）と VSCO 1 の打楽器",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "VCSL",
+     "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+     "author": "Versilian Studios",
+     "url": "https://github.com/sgossner/VCSL",
+     "license": "CC0 1.0",
+     "attribution_required": false,
+     "retrieved": "2026-12-16"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
+  },
+  {
+   "file": "bgm/lose2.m4a",
+   "kind": "bgm",
+   "bytes": 241837,
+   "processing": "負けの短い曲（ループしない。メインテーマの動機 b を D minor で、docs/170 §28）：同じ作り（WHICH=lose）。15.5 秒、前の lose に合わせて −1.5dB（I −17.6 LUFS）、AAC 128kbps",
+   "sources": [
+    {
+     "source": "VSCO 2 CE",
+     "title": "VS Chamber Orchestra: Community Edition（弦・金管・木管・打楽器）と VSCO 1 の打楽器",
+     "author": "Versilian Studios（Sam Gossner, Simon Dalzell）",
+     "url": "https://github.com/sgossner/VSCO-2-CE",
+     "license": "CC0 1.0",
+     "license_url": "https://github.com/sgossner/VSCO-2-CE/blob/master/LICENSE",
+     "attribution_required": false,
+     "retrieved": "2026-12-15",
+     "note": "作り手は名を出すことをお願いしている（法の義務ではない）"
+    },
+    {
+     "source": "VCSL",
+     "title": "Versilian Community Sample Library（Grand Piano, Kawai・Hi-Hat Cymbal・Snare Drum, Modern 1）",
+     "author": "Versilian Studios",
+     "url": "https://github.com/sgossner/VCSL",
+     "license": "CC0 1.0",
+     "attribution_required": false,
+     "retrieved": "2026-12-16"
+    },
+    {
+     "source": "freesound",
+     "title": "1.87s MCDONALD ALLEY (IMPULSE RESPONSE) by djericmark",
+     "author": "djericmark",
+     "url": "https://freesound.org/s/724672/",
+     "license": "CC0 1.0",
+     "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+     "attribution_required": false,
+     "retrieved": "2026-12-09",
+     "note": "freesound の試聴用 MP3（高音質版、約 128kbps）から作った",
+     "key": "fs:724672"
+    }
+   ],
+   "attribution_required": false
   }
  ]
 }

@@ -29,9 +29,11 @@
 </head>
 <body>
 <main>
-  <h1>ボス戦・案 1 をスタイリッシュに（3 本）</h1>
-  <p class="lead">旋律・形・調・速さは案 1 のまま。鳴らし方と刻みだけ替えました。<br>A 切れ：音を短く切り、金管を裏拍で打ち、弦は 16 分で刻む。<br>B 粋：太鼓を整理（ハイハットの強弱・開き、スネアの小さい音）、低音が動く、要所だけ和音に色、頂点の前に 1 拍の空白。<br>C 疾さ：A と B の間。前置きを短くした版も付けました。<br>返事の例：「B で」「A の切れで B の低音」</p>
+  <h1>ボス戦の曲と、勝ち・負けの短い曲（既定に入れました）</h1>
+  <p class="lead">お返事を待たずに、統括の判断で既定にしました。違うと思ったら、そのまま返事をください。すぐ戻せます。<br>ボス戦は「C 疾さ・前置き短め」にしました。最後のボス（ステージ 5）は今までの曲のままです。<br>返事の例：「ボスは B で」「勝ちの曲は前の方が良い」</p>
   <div id="boss"></div>
+  <h2 style="font-size:16px;margin:20px 0 8px">勝ち・負けの短い曲</h2>
+  <div id="jingle"></div>
   <p style="margin-top:40px"><small><a href="listen_old.html">済んだ物と前の候補</a></small></p>
 </main>
 <script>
@@ -48,12 +50,16 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 const BOSS = [
-  ['boss/boss1A_184', 'A 切れ', '前置き 12 秒 → ループ 52 秒 → 頭'],
-  ['boss/boss1B_184', 'B 粋', '同じ'],
-  ['boss/boss1C_184', 'C 疾さ', '同じ'],
-  ['boss/boss1C_i4_184', 'C 疾さ・前置き短め', '前置き 5 秒（4 小節）'],
-  ['boss/boss1r_184', '元の案 1（比べ用）', '前回の案 1'],
+  ['boss/boss1C_i4_184', 'ボス戦：C 疾さ・前置き短め（今の既定）', '前置き 5 秒 → ループ 52 秒 → 頭'],
+  ['boss/boss1A_184', 'ボス戦：A 切れ', '前置き 12 秒'],
+  ['boss/boss1B_184', 'ボス戦：B 粋', '前置き 12 秒'],
+  ['boss/boss1r_184', 'ボス戦：元の案 1', '比べ用'],
 ];
+const JINGLE = [
+  ['jingle/win2', '勝ち（今の既定、10 秒）', 'メインテーマの始めの上りを明るく'],
+  ['jingle/lose2', '負け（今の既定、15 秒）', 'メインテーマの下りを暗く'],
+];
+for (const [f, n, w] of JINGLE) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#jingle'), f);
 for (const [f, n, w] of BOSS) themeCard({ name: n, what: w, url: '../../../docs/shots/sound/' + f + '.mid', lt: '楽譜（MIDI）' }, $('#boss'), f);
 </script>
 </body>
