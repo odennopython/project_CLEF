@@ -7,7 +7,7 @@ export class World {
     this.R = R; this.scene = R.scene; this.env = env; this.level = level; this.col = []; this.plat = []; this.tide = LOW; this.tideTo = LOW; this.wet = { value: LOW };
     const u = new Uint16Array(terr, 0, N * N); this.h = new Float32Array(N * N); for (let i = 0; i < u.length; i++) this.h[i] = u[i] / 65535 * 48 - 12;
     this.path = new Uint8Array(terr, N * N * 2, N * N); this.occ = new Uint8Array(terr, N * N * 3, N * N);
-    this.mats = { masonry: triMat('masonry', .34, { wetY: this.wet, bump: 1.15 }), rock: triMat('rock', .26, { wetY: this.wet, tint: [.92, .9, .86], bump: 1.2 }), wood: triMat('wood', .55, { grain: 'z', bump: .9 }), treewood: triMat('wood', .7, { bump: .9, tint: [.7, .68, .66] }), metal: triMat('iron', 1.1, { metal: .75, bump: .5 }) };
+    this.mats = { masonry: triMat('masonry', .34, { wetY: this.wet, bump: 1.15 }), rock: triMat('rock', .26, { wetY: this.wet, tint: [.92, .9, .86], bump: 1.2 }), wood: triMat('wood', .55, { grain: 'z', bump: .9 }), treewood: triMat('bark', .8, { bump: 1.2, tint: [1, .96, .92] }), metal: triMat('iron', 1.1, { metal: .75, bump: .5 }) };
     this._terrain(); this._water(); this._grass(); this._build(); this._mist();
   }
   raw(x, z) { x = Math.min(511.99, Math.max(0, x + H0)); z = Math.min(511.99, Math.max(0, z + H0)); const i = x | 0, j = z | 0, a = x - i, b = z - j, k = j * N + i, h = this.h; return a + b < 1 ? h[k] + (h[k + 1] - h[k]) * a + (h[k + N] - h[k]) * b : h[k + N + 1] + (h[k + N] - h[k + N + 1]) * (1 - a) + (h[k + 1] - h[k + N + 1]) * (1 - b); }
@@ -32,22 +32,22 @@ export class World {
   _terrain() {
     const px = new Uint16Array(N * N * 4), hf = THREE.DataUtils.toHalfFloat; for (let i = 0; i < N * N; i++) { px[i * 4] = hf(this.h[i]); px[i * 4 + 1] = hf(this.path[i] / 255); px[i * 4 + 2] = hf(this.occ[i] / 255); px[i * 4 + 3] = hf(1); }
     const t = this.hmap = new THREE.DataTexture(px, N, N, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
-    const m = new THREE.MeshStandardMaterial({ roughness: 1 }), U = { hm: { value: t }, wetY: this.wet, tT: this.R.time }; for (const [k, n] of [['M', 'mud'], ['G', 'turf'], ['K', 'rock'], ['P', 'masonry']]) { U['c' + k] = { value: tex(`assets/tex/${n}_c.webp`, true, 8) }; U['n' + k] = { value: tex(`assets/tex/${n}_n.webp`, false, 8) }; }
+    const m = new THREE.MeshStandardMaterial({ roughness: 1 }), U = { hm: { value: t }, wetY: this.wet, tT: this.R.time }; for (const [k, n] of [['M', 'mud'], ['G', 'turf'], ['K', 'rock'], ['P', 'masonry'], ['R', 'cobble']]) { U['c' + k] = { value: tex(`assets/tex/${n}_c.webp`, true, 8) }; U['n' + k] = { value: tex(`assets/tex/${n}_n.webp`, false, 8) }; }
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vW=position; vWN=normal;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW,vWN; uniform sampler2D hm,cM,cG,cK,nM,nG,nK,cP,nP; uniform float wetY,tT; float gR; vec3 gN;`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW,vWN; uniform sampler2D hm,cM,cG,cK,nM,nG,nK,cP,nP,cR,nR; uniform float wetY,tT; float gR; vec3 gN;`)
         .replace('#include <map_fragment>', `
-        vec3 wn=normalize(vWN); vec3 hs=texture2D(hm,(vW.xz+256.5)/513.).rgb; vec2 uv0=vW.xz*.32, uvb=vW.zx*.071;
+        vec3 wn=normalize(vWN); vec3 hs=texture2D(hm,(vW.xz+256.5)/513.).rgb; vec2 uv0=vW.xz*.27, uvb=vW.zx*.071;
         float mac=vn(vW.xz*.045)*.6+vn(vW.xz*.17)*.4, mic=vn(vW.xz*1.7);
         vec4 A=vec4(texture2D(cM,uv0).rgb,1.), G=vec4(texture2D(cG,uv0*1.1).rgb,1.); A.rgb=mix(A.rgb,texture2D(cM,uvb).rgb,.4); G.rgb=mix(G.rgb,texture2D(cG,uvb).rgb,.45);
         float wx=abs(wn.x)/(abs(wn.x)+abs(wn.z)+1e-3); wx=smoothstep(.3,.7,wx); vec3 K=mix(texture2D(cK,vW.xy*.17).rgb,texture2D(cK,vW.zy*.17).rgb,wx); K=mix(K,texture2D(cK,vW.xz*.2).rgb,smoothstep(.6,.9,wn.y)); vec3 P=texture2D(cP,vW.xz*.27).rgb;
         float lum=dot(G.rgb,vec3(.6)); float g=smoothstep(2.3,3.6,vW.y+mac*1.6-.8)*(1.-hs.g*.92); g=smoothstep(.3,.7,g+lum*1.2-.25);
         float k=smoothstep(.80,.66,wn.y+(mic-.5)*.12+(mac-.5)*.1);
-        float ar=smoothstep(.5,-1.5,max(max(abs(vW.x)-13.2,-134.5-vW.z),vW.z+69.)); float rd=smoothstep(.45,.8,hs.g+(mic-.5)*.5-.12)*smoothstep(1.2,2.2,vW.y)*smoothstep(.35,.62,mac+.18); float pv=max(ar*smoothstep(.12,.34,mac+mic*.25),rd*.85);
+        float ar=smoothstep(.5,-1.5,max(max(abs(vW.x)-13.2,-134.5-vW.z),vW.z+69.)); float rd=smoothstep(.45,.8,hs.g+(mic-.5)*.5-.12)*smoothstep(1.2,2.2,vW.y)*smoothstep(.35,.62,mac+.18); vec2 uR=vW.xz*.38; float av=ar*smoothstep(.12,.34,mac+mic*.25), pv=max(av,rd*.92); P=mix(texture2D(cR,uR).rgb*1.35,P,ar);
         vec3 c=mix(A.rgb*mix(.75,1.15,mac),G.rgb*mix(.7,1.25,mac),g); c=mix(c,K*mix(.75,1.1,mac),k); c=mix(c,P*.72,pv); c*=mix(.5,1.,hs.b);
         float wet=smoothstep(wetY+1.3,wetY+.05,vW.y+mic*.25)*(1.-k*.4); float pud=smoothstep(.56,.70,vn(vW.xz*.23+4.)+mic*.05)*smoothstep(2.6,1.6,vW.y)*(1.-k)*smoothstep(.97,.99,wn.y); wet=max(wet,pud*.96);
         c*=mix(1.,.45,wet); diffuseColor.rgb=c;
-        vec3 a=texture2D(nM,uv0).rgb,b=texture2D(nG,uv0*1.1).rgb,q=mix(texture2D(nK,vW.xy*.17).rgb,texture2D(nK,vW.zy*.17).rgb,wx),pp=texture2D(nP,vW.xz*.27).rgb;
+        vec3 a=texture2D(nM,uv0).rgb,b=texture2D(nG,uv0*1.1).rgb,q=mix(texture2D(nK,vW.xy*.17).rgb,texture2D(nK,vW.zy*.17).rgb,wx),pp=mix(texture2D(nR,uR).rgb,texture2D(nP,vW.xz*.27).rgb,ar);
         vec3 tn=mix(mix(mix(a,b,g),q,k),pp,pv); gR=clamp(tn.b*mix(1.,.42,wet),.05,1.); if(pud>.5) gR=.07; vec2 d=(tn.rg*2.-1.)*mix(.85,.05,pud)/(1.+distance(vW,cameraPosition)*.02);
         gN=k>.5?normalize(wn+mix(vec3(d.x,d.y,0.),vec3(0.,d.y,d.x),wx)*1.1):normalize(wn+vec3(d.x,0.,-d.y));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;').replace('#include <normal_fragment_maps>', 'normal=normalize(mat3(viewMatrix)*gN);')
