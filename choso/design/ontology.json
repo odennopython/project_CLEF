@@ -1,0 +1,3842 @@
+{
+ "version": "1.0.0 (2026-12-23)",
+ "classes": [
+  {
+   "id": "C-ROOT",
+   "name": "興味の断絶",
+   "is_a": null,
+   "kind": "class",
+   "description": "次に何があるか知りたい、が切れる瞬間の総称。すべての不良型はここへ至る"
+  },
+  {
+   "id": "C-MASS",
+   "name": "量産",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "少ない種類を多い数で薄めることから来る失敗"
+  },
+  {
+   "id": "C-MASS-PLACE",
+   "name": "場所の量産",
+   "is_a": "C-MASS",
+   "kind": "class",
+   "description": "迷宮・拠点・風景の繰り返し"
+  },
+  {
+   "id": "C-MASS-FOE",
+   "name": "敵の量産",
+   "is_a": "C-MASS",
+   "kind": "class",
+   "description": "敵とボスの繰り返し"
+  },
+  {
+   "id": "C-MASS-DENS",
+   "name": "密度の失敗",
+   "is_a": "C-MASS",
+   "kind": "class",
+   "description": "薄すぎ・濃すぎ・偏り"
+  },
+  {
+   "id": "C-GUIDE",
+   "name": "導線",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "どこへ行くかの決め方から来る失敗"
+  },
+  {
+   "id": "C-GUIDE-UI",
+   "name": "画面が導く",
+   "is_a": "C-GUIDE",
+   "kind": "class",
+   "description": "印や地図が世界の代わりに案内する"
+  },
+  {
+   "id": "C-GUIDE-SIGHT",
+   "name": "風景が導かない",
+   "is_a": "C-GUIDE",
+   "kind": "class",
+   "description": "見えるものが誘わない"
+  },
+  {
+   "id": "C-REWARD",
+   "name": "報酬",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "行った甲斐の設計から来る失敗"
+  },
+  {
+   "id": "C-TRAVEL",
+   "name": "移動",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "場所と場所の間から来る失敗"
+  },
+  {
+   "id": "C-TRAVEL-EMPTY",
+   "name": "間が空く",
+   "is_a": "C-TRAVEL",
+   "kind": "class",
+   "description": "歩くが、何も起きない・待たされる"
+  },
+  {
+   "id": "C-TRAVEL-SKIP",
+   "name": "間が飛ぶ",
+   "is_a": "C-TRAVEL",
+   "kind": "class",
+   "description": "歩かないので、地理が消える"
+  },
+  {
+   "id": "C-PROG",
+   "name": "進行",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "強さ・順番・関門から来る失敗"
+  },
+  {
+   "id": "C-PROG-CURVE",
+   "name": "難度の曲線",
+   "is_a": "C-PROG",
+   "kind": "class",
+   "description": "強さの釣り合いの崩れ"
+  },
+  {
+   "id": "C-PROG-GATE",
+   "name": "順番と関門",
+   "is_a": "C-PROG",
+   "kind": "class",
+   "description": "自由と必須の配分の崩れ"
+  },
+  {
+   "id": "C-STORY",
+   "name": "物語",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "筋・頼まれ事・世界の応答から来る失敗"
+  },
+  {
+   "id": "C-READ",
+   "name": "可読性",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "見て分からないことから来る失敗"
+  },
+  {
+   "id": "C-COMBAT",
+   "name": "戦闘空間",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "戦う場所・相手の大きさ・拍から来る失敗"
+  },
+  {
+   "id": "C-MOBILE",
+   "name": "携帯端末",
+   "is_a": "C-ROOT",
+   "kind": "class",
+   "description": "指・小画面・熱・中断から来る失敗"
+  },
+  {
+   "id": "C-CAUSE",
+   "name": "根本原因",
+   "is_a": null,
+   "kind": "rootcause_root",
+   "description": "作り方の側にある原因。不良型はその結果"
+  },
+  {
+   "id": "RC-AREA",
+   "name": "面積を先に決める",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "中身の数より広さを先に約束する"
+  },
+  {
+   "id": "RC-BUDGET",
+   "name": "固有の中身の予算不足",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "一度きりの場所・敵・仕掛けを作る手が足りない"
+  },
+  {
+   "id": "RC-COUNT",
+   "name": "個数で完成度を測る",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "いくつ置いたか、何時間遊べるかを成果にする"
+  },
+  {
+   "id": "RC-LATE",
+   "name": "終盤を通しで試さない",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "最初の数時間ばかり磨き、後半の検証が間に合わない"
+  },
+  {
+   "id": "RC-DISTRUST",
+   "name": "遊び手の目を信じない",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "見て気づくより、印で確実に伝えることを選ぶ"
+  },
+  {
+   "id": "RC-FREEDOM",
+   "name": "自由と釣り合いを別々に作る",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "順番を自由にしたのに、強さは一本道の前提のまま"
+  },
+  {
+   "id": "RC-PORT",
+   "name": "据置機の前提をそのまま移す",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "大画面・コントローラー・長時間・冷えた本体を前提にする"
+  },
+  {
+   "id": "RC-STATE",
+   "name": "状態を増やして見せ方を足さない",
+   "is_a": "C-CAUSE",
+   "kind": "rootcause",
+   "description": "世界を変える仕掛けだけ作り、変わったことを見せない"
+  },
+  {
+   "id": "C-PRINCIPLE",
+   "name": "対策の原理",
+   "is_a": null,
+   "kind": "principle_root",
+   "description": "不良型を打ち消す、この作品の作り方の約束"
+  },
+  {
+   "id": "PR-ONCE",
+   "name": "一場所一仕掛",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "id": "PR-CUT",
+   "name": "減らして濃く",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "id": "PR-TIDE",
+   "name": "潮で二枚にする",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "id": "PR-PULL",
+   "name": "見えるものが誘う",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "id": "PR-CLUE",
+   "name": "手掛かりは世界に二つ以上",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "景色・人の言葉・拾い物のうち二つ以上で同じことを伝える"
+  },
+  {
+   "id": "PR-REST",
+   "name": "休み場は多く、移動の鐘は少なく",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "中断と再挑戦は近くで。瞬間移動は大鐘だけ"
+  },
+  {
+   "id": "PR-TRACE",
+   "name": "跡が残る",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "勝ったこと・助けたこと・沈めたことが風景に残る"
+  },
+  {
+   "id": "PR-WARN",
+   "name": "強さは固定し、警告を見せる",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "敵は遊び手に合わせて変わらない。危ない土地は入る前に分かる"
+  },
+  {
+   "id": "PR-DEVICE",
+   "name": "実機が決める",
+   "is_a": "C-PRINCIPLE",
+   "kind": "principle",
+   "description": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  }
+ ],
+ "relations": [
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-01",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-01",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-01",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-02",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-02",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-03",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-03",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-04",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-04",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-05",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-06",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-06",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-07",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-LATE",
+   "to": "AP-08",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-08",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-08",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-09",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-10",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-11",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-11",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-12",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-13",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-14",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-14",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-LATE",
+   "to": "AP-15",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-15",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-STATE",
+   "to": "AP-16",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-17",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-17",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-18",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-19",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-20",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-21",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-21",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-22",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-22",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-23",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-23",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-24",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-STATE",
+   "to": "AP-25",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-26",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-27",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-28",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-LATE",
+   "to": "AP-29",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-29",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-30",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-31",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-31",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-FREEDOM",
+   "to": "AP-32",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-33",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-33",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-34",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-STATE",
+   "to": "AP-34",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-COUNT",
+   "to": "AP-35",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-35",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-BUDGET",
+   "to": "AP-36",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-STATE",
+   "to": "AP-36",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-37",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-LATE",
+   "to": "AP-37",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-LATE",
+   "to": "AP-38",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-39",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-40",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-40",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-DISTRUST",
+   "to": "AP-41",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-AREA",
+   "to": "AP-41",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-STATE",
+   "to": "AP-42",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-43",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-44",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-45",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-46",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-47",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "RC-PORT",
+   "to": "AP-48",
+   "note": "根本原因"
+  },
+  {
+   "type": "causes",
+   "from": "AP-07",
+   "to": "AP-20",
+   "note": "中身が足りない広さは、そのまま空白の道になる"
+  },
+  {
+   "type": "causes",
+   "from": "AP-07",
+   "to": "AP-22",
+   "note": "歩くと退屈なので速い乗り物が要る"
+  },
+  {
+   "type": "causes",
+   "from": "AP-07",
+   "to": "AP-01",
+   "note": "広さを埋めるために写しが増える"
+  },
+  {
+   "type": "causes",
+   "from": "AP-07",
+   "to": "AP-19",
+   "note": "空きを小物で埋める"
+  },
+  {
+   "type": "causes",
+   "from": "AP-20",
+   "to": "AP-21",
+   "note": "退屈な道は飛ばされる"
+  },
+  {
+   "type": "causes",
+   "from": "AP-21",
+   "to": "AP-14",
+   "note": "歩かないので目印を覚えず、作られもしなくなる"
+  },
+  {
+   "type": "causes",
+   "from": "AP-11",
+   "to": "AP-12",
+   "note": "開いた印を追うようになる"
+  },
+  {
+   "type": "causes",
+   "from": "AP-10",
+   "to": "AP-12",
+   "note": "多すぎると印なしでは捌けない"
+  },
+  {
+   "type": "causes",
+   "from": "AP-01",
+   "to": "AP-17",
+   "note": "数だけある場所には、薄い褒美しか残らない"
+  },
+  {
+   "type": "causes",
+   "from": "AP-28",
+   "to": "AP-26",
+   "note": "強くなりすぎへの手当てとして全体を追従させたくなる"
+  },
+  {
+   "type": "causes",
+   "from": "AP-40",
+   "to": "AP-12",
+   "note": "風景が読めないので印が要る"
+  },
+  {
+   "type": "causes",
+   "from": "AP-15",
+   "to": "AP-33",
+   "note": "見落としで筋が切れると、不透明に見える"
+  },
+  {
+   "type": "causes",
+   "from": "AP-12",
+   "to": "AP-35",
+   "note": "印だけで行けるので、理由を書かなくなる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-02",
+   "to": "AP-08",
+   "note": "後半ほど再登場が集まる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-03",
+   "to": "AP-06",
+   "note": "敵も同じだと、違いが色だけになる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-01",
+   "to": "AP-05",
+   "note": "写しが並ぶと三倍退屈になる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-22",
+   "to": "AP-34",
+   "note": "素通りできる敵は、倒しても意味が無い"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-18",
+   "to": "AP-17",
+   "note": "試せない武器は褒美にならない"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-23",
+   "to": "AP-20",
+   "note": "同じ道の二度目は、さらに長い"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-29",
+   "to": "AP-08",
+   "note": "薄い土地に重い数字だけが残る"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-24",
+   "to": "AP-43",
+   "note": "走り直しで一回の遊びが終わる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-38",
+   "to": "AP-39",
+   "note": "連撃の相手が二体いると番が来ない"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-45",
+   "to": "AP-37",
+   "note": "巨体の足元を指が隠す"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-45",
+   "to": "AP-39",
+   "note": "隠れた所から打たれる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-47",
+   "to": "AP-40",
+   "note": "小さいほど細部が雑音になる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-47",
+   "to": "AP-14",
+   "note": "目印があっても見えない"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-46",
+   "to": "AP-38",
+   "note": "画の速さが乱れると、見切りが崩れる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-42",
+   "to": "AP-25",
+   "note": "どこが変わったか分からず、鐘との往復が増える"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-42",
+   "to": "AP-36",
+   "note": "違いに気づかないなら、写しと同じ"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-16",
+   "to": "AP-42",
+   "note": "層と潮が重なると、表が倍になる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-48",
+   "to": "AP-33",
+   "note": "間があくと、手掛かりを忘れる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-44",
+   "to": "AP-24",
+   "note": "落ちるたびに走り直す"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-41",
+   "to": "AP-13",
+   "note": "試すのをやめ、道だけを歩く"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-32",
+   "to": "AP-20",
+   "note": "急ぐ筋では、寄り道の余白が罪になる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-31",
+   "to": "AP-43",
+   "note": "最初の一回が、説明だけで終わる"
+  },
+  {
+   "type": "worsens",
+   "from": "AP-09",
+   "to": "AP-08",
+   "note": "薄い終盤が、長い本筋の最後に来る"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-07",
+   "to": "AP-10",
+   "note": "薄さを埋めると敷き詰めになる。40秒以内と静けさ2割で両側から挟む"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-20",
+   "to": "AP-10",
+   "note": "間を埋めすぎると強弱が消える"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-21",
+   "to": "AP-43",
+   "note": "飛べないと短い遊びが成り立たない。休み場は多く、移動の鐘は少なく、で分ける"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-21",
+   "to": "AP-23",
+   "note": "飛べない作りは、変わらない再訪の害を大きくする"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-22",
+   "to": "AP-20",
+   "note": "速い乗り物に頼るほど、道の中身の薄さが見過ごされる"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-12",
+   "to": "AP-33",
+   "note": "印を消すほど、手掛かりの質が問われる"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-15",
+   "to": "AP-11",
+   "note": "見逃しを防ぐ一番楽な方法が、印の地図"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-26",
+   "to": "AP-27",
+   "note": "固定の強さは段差を生む。警告で読めるようにする"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-26",
+   "to": "AP-28",
+   "note": "固定の強さは、寄り道で追い越される。伸びの上限で抑える"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-02",
+   "to": "AP-08",
+   "note": "再登場を禁じると、ボスの数が減る。後半に固有の相手を残す配分が要る"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-40",
+   "to": "AP-12",
+   "note": "見せ分けが足りないと、印に頼ることになる"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-36",
+   "to": "AP-42",
+   "note": "潮で大きく変えるほど、覚えることが増える"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-37",
+   "to": "AP-47",
+   "note": "引けば読めず、寄れば映らない"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-39",
+   "to": "AP-29",
+   "note": "数で押せないので、一体の重さで難しくしたくなる"
+  },
+  {
+   "type": "conflicts_with",
+   "from": "AP-31",
+   "to": "AP-13",
+   "note": "最初の30分だけは、一本道を許す"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-01",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-02",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-02",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-03",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-04",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-05",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-06",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-06",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-07",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-07",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-08",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-08",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-09",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-10",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-11",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-12",
+   "to": "PR-CLUE",
+   "note": "景色・人の言葉・拾い物のうち二つ以上で同じことを伝える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-12",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-13",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-14",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-15",
+   "to": "PR-CLUE",
+   "note": "景色・人の言葉・拾い物のうち二つ以上で同じことを伝える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-16",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-17",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-18",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-19",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-20",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-20",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-21",
+   "to": "PR-REST",
+   "note": "中断と再挑戦は近くで。瞬間移動は大鐘だけ"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-22",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-22",
+   "to": "PR-CUT",
+   "note": "埋まらない土地は、埋めずに海にする・縮める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-23",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-23",
+   "to": "PR-TRACE",
+   "note": "勝ったこと・助けたこと・沈めたことが風景に残る"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-24",
+   "to": "PR-REST",
+   "note": "中断と再挑戦は近くで。瞬間移動は大鐘だけ"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-25",
+   "to": "PR-REST",
+   "note": "中断と再挑戦は近くで。瞬間移動は大鐘だけ"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-26",
+   "to": "PR-WARN",
+   "note": "敵は遊び手に合わせて変わらない。危ない土地は入る前に分かる"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-27",
+   "to": "PR-WARN",
+   "note": "敵は遊び手に合わせて変わらない。危ない土地は入る前に分かる"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-28",
+   "to": "PR-WARN",
+   "note": "敵は遊び手に合わせて変わらない。危ない土地は入る前に分かる"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-29",
+   "to": "PR-WARN",
+   "note": "敵は遊び手に合わせて変わらない。危ない土地は入る前に分かる"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-30",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-30",
+   "to": "PR-TRACE",
+   "note": "勝ったこと・助けたこと・沈めたことが風景に残る"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-31",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-32",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-33",
+   "to": "PR-CLUE",
+   "note": "景色・人の言葉・拾い物のうち二つ以上で同じことを伝える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-34",
+   "to": "PR-TRACE",
+   "note": "勝ったこと・助けたこと・沈めたことが風景に残る"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-35",
+   "to": "PR-ONCE",
+   "note": "迷宮も砦も、その場所だけの仕掛けを一つ持つ。思いつかなければ作らない"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-36",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-37",
+   "to": "PR-TIDE",
+   "note": "同じ場所の道・敵・報酬・役割を潮で入れ替える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-37",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-38",
+   "to": "PR-WARN",
+   "note": "敵は遊び手に合わせて変わらない。危ない土地は入る前に分かる"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-39",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-40",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-40",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-41",
+   "to": "PR-PULL",
+   "note": "印ではなく、塔・煙・音・光・灯で引く"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-42",
+   "to": "PR-CLUE",
+   "note": "景色・人の言葉・拾い物のうち二つ以上で同じことを伝える"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-43",
+   "to": "PR-REST",
+   "note": "中断と再挑戦は近くで。瞬間移動は大鐘だけ"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-43",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-44",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-45",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-46",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-47",
+   "to": "PR-DEVICE",
+   "note": "指・熱・小画面・中断は、実機で30分触った結果で決める"
+  },
+  {
+   "type": "mitigated_by",
+   "from": "AP-48",
+   "to": "PR-CLUE",
+   "note": "景色・人の言葉・拾い物のうち二つ以上で同じことを伝える"
+  }
+ ],
+ "antipatterns": [
+  {
+   "id": "AP-01",
+   "key": "copydungeon",
+   "name": "写し迷宮",
+   "class": "C-MASS-PLACE",
+   "definition": "同じ部品・同じ仕掛け・同じ間取りの考え方の小迷宮が、場所だけ変えて並ぶこと",
+   "mechanism": "入口を見た時点で中身が予想できると、入る理由が「知りたい」から「片付ける」に変わる。予想が三度当たると、次の入口は見ても素通りされる",
+   "symptoms": [
+    "入口で中身を言い当てられる",
+    "攻略記事を見て報酬だけ選ぶ",
+    "後半ほど素通りが増える"
+   ],
+   "causes": [
+    "RC-AREA",
+    "RC-BUDGET",
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "地下墓は同じ仕掛けの敵違い、という遊び手の不満",
+     "source": "https://steamcommunity.com/app/1245620/discussions/0/3183486955461681051/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "Starfield",
+     "note": "科学施設や採掘施設などの立ち寄り先が、少数の型の写しだという批判",
+     "source": "https://thenerdstash.com/how-starfields-procedural-generation-misses-the-mark",
+     "confidence": "opinion"
+    },
+    {
+     "game": "Starfield",
+     "note": "元開発者は「千の惑星を作るなら中身は繰り返しになる」と述べた",
+     "source": "https://videogameschronicle.com/news/i-dont-think-this-is-a-good-idea-veteran-bethesda-world-artist-says-starfield-having-1000-planets-was-the-wrong-move",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "部品の使い回し自体は悪ではない。解析者は同作の再利用を手本として評価している（https://pcgamer.com/souls-dataminer-shows-why-elden-rings-asset-re-use-is-actually-awesome）。同じ形式の繰り返しは、上達を測る物差しにもなる",
+   "counter": "小迷宮は一つにつき仕掛けを一つ、作品中で一度だけ使う（潮が満ちるまで息を持たせる墓、天井が海面になる井戸、など）。仕掛けの札が埋まらない迷宮は作らない。石材や柱の使い回しは許す",
+   "check": {
+    "type": "auto",
+    "metric": "dungeon_idea_unique",
+    "threshold": {
+     "op": "==",
+     "value": 1.0,
+     "unit": "割合"
+    },
+    "formula": "kind が legacy/dungeon の拠点のうち、idea が空でなく、他のどの拠点の idea とも文字2-gramの Jaccard 係数が0.5未満のものの割合",
+    "inputs": [
+     "sites.kind",
+     "sites.idea"
+    ],
+    "rationale": "害は部品の共有ではなく『中身が読める』こと。仕掛けの重複だけを禁じる。0.5は自作の目安で、言い換えただけの重複は人が見る"
+   },
+   "applies_to": [
+    "site",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-02",
+   "key": "bossreuse",
+   "name": "ボスの使い回し",
+   "class": "C-MASS-FOE",
+   "definition": "一度きりの見せ場だった相手が、別の場所で何度も出ること",
+   "mechanism": "ボスの価値の半分は初見の未知にある。二度目が出ると、二度目が軽いだけでなく、最初の一度の特別さまで後から減る",
+   "symptoms": [
+    "二度目の扉で落胆する",
+    "『またこれか』が感想になる",
+    "名のある敵が雑兵に見える"
+   ],
+   "causes": [
+    "RC-BUDGET",
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "小迷宮のボスの繰り返しが、同作の目立つ弱点として挙げられている",
+     "source": "https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "戦闘およそ150回のうち、何らかの意味で固有なのは約105とする個人の数え（未検証）",
+     "source": "https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "この規模なら全戦を固有にするのは無理だという擁護がある（https://screenrant.com/elden-ring-repeated-bosses-dungeons-fights-bad-repetitive/）。成長を実感させる意図的な再戦（かつて勝てなかった相手が雑兵になる）は有効",
+   "counter": "ボスの総数を先に減らす。大ボスの体は再登場させない。小ボスの体を二度使うのは、潮の規則が変わって戦い方が変わる場合だけにし、全体の1割以下に抑える",
+   "check": {
+    "type": "auto",
+    "metric": "boss_unique_ratio",
+    "threshold": {
+     "op": ">=",
+     "value": 0.85,
+     "unit": "割合"
+    },
+    "formula": "foes.k が boss_ で始まる配置の、種類数÷配置数",
+    "inputs": [
+     "sites.foes.k"
+    ],
+    "rationale": "エルデンリングの個人集計（約105/150＝0.70、未検証）を上回る目標として置いた自作の値。docs/12 の『主の再登場は1割以下』と両立する"
+   },
+   "applies_to": [
+    "world",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-03",
+   "key": "foespread",
+   "name": "全土共通の雑兵",
+   "class": "C-MASS-FOE",
+   "definition": "どの土地へ行っても同じ敵が、数字だけ変えて出ること",
+   "mechanism": "敵は土地の説明でもある。同じ敵がどこにでもいると、土地を移っても覚え直すことが無く、景色だけが変わる",
+   "symptoms": [
+    "地域が変わっても戦い方が変わらない",
+    "終盤の敵が序盤の色違い"
+   ],
+   "causes": [
+    "RC-BUDGET",
+    "RC-AREA"
+   ],
+   "examples": [
+    {
+     "game": "Biomutant",
+     "note": "敵は毛皮を替えただけの同じ原型だという評",
+     "source": "https://www.pcgamer.com/uk/biomutant-review/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "樹霊や番犬などの繰り返しが、後半では驚きにならないという不満",
+     "source": "https://steamcommunity.com/app/1245620/discussions/0/3821910883995070034",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "共通の敵は、上達の物差しと世界の連続性になる。全部を固有にすると覚える負担が重くなりすぎる",
+   "counter": "地域ごとに『その土地の顔』になる敵を1種ずつ決め、そこに集める（葦の森は泥から出る者、裂け目は潮の術者、など）。共通の敵は、組み合わせ・足場・潮で別の相手にする。骨格は共有してよい",
+   "check": {
+    "type": "auto",
+    "metric": "region_signature_foe",
+    "threshold": {
+     "op": ">=",
+     "value": 1,
+     "unit": "種"
+    },
+    "formula": "地域ごとに、全配置の6割以上がその地域に集まっている foes.k（ボスを除く）の数。全地域の最小値",
+    "inputs": [
+     "sites.foes.k",
+     "regions"
+    ],
+    "rationale": "通常の敵は今9種の予定で、6地域それぞれに専属を持たせるのは無理。『その土地の顔』を1種ずつ作ることを最低線にした自作の値"
+   },
+   "applies_to": [
+    "region",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-04",
+   "key": "radiant",
+   "name": "終わらない頼まれ事",
+   "class": "C-MASS-PLACE",
+   "definition": "型に場所と名前を流し込んだ依頼が、無限または大量に出ること",
+   "mechanism": "同じ型だと気づいた瞬間、依頼主の言葉が全部、型の埋め草に見える。人物への信用が、その一件だけでなく世界全体で落ちる",
+   "symptoms": [
+    "依頼主が笑い話の種になる",
+    "会話を読み飛ばす"
+   ],
+   "causes": [
+    "RC-COUNT",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "Fallout 4",
+     "note": "プレストンの依頼は大半が自動生成で、反復がひどく、無効化する改造がすぐ出たとされる",
+     "source": "https://gamepressure.com/editorials/12-most-hated-video-games-characters/preston-garvey-fallout-4/zc3e4",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "ドラゴンエイジ：インクイジション",
+     "note": "後に開発者自身が依頼の設計を「少し空虚」と振り返った",
+     "source": "https://en.wikipedia.org/wiki/Dragon_Age:_Inquisition",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "無視すればよいだけだ、という擁護もある（https://www.inverse.com/article/14519-an-ode-to-preston-garvey-the-minuteman-of-fallout-4-who-deserves-a-defender）",
+   "counter": "生成した依頼は一つも置かない。頼まれ事は数を絞り、必ず終わりと跡がある",
+   "check": {
+    "type": "auto",
+    "metric": "repeatable_quest_count",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "件"
+    },
+    "formula": "繰り返し受けられる依頼の数",
+    "inputs": [
+     "quests"
+    ],
+    "needs_fields": [
+     "quests[].repeatable"
+    ],
+    "if_absent": "0件とみなす",
+    "rationale": "買い切りで滞在時間を売り物にしないので、置く理由が無い"
+   },
+   "applies_to": [
+    "world"
+   ]
+  },
+  {
+   "id": "AP-05",
+   "key": "samerun",
+   "name": "同種の連打",
+   "class": "C-MASS-PLACE",
+   "definition": "道沿いに同じ種類の立ち寄り先が続くこと",
+   "mechanism": "一つずつは悪くなくても、野営地の次が野営地だと三つ目で予想が立つ。並びの単調さは、個々の出来では救えない",
+   "symptoms": [
+    "『また野営地』",
+    "道を外れなくなる"
+   ],
+   "causes": [
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "Biomutant",
+     "note": "砦を取り返す手順が反復的だという評",
+     "source": "https://twinfinite.net/2021/05/biomutant-review/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "Mafia III",
+     "note": "物語と人物は褒められ、遊びの反復が批判されたとまとめられている",
+     "source": "https://en.wikipedia.org/wiki/Mafia_III",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "同じ型をわざと三度見せ、四度目で裏切るのは有効な仕込み。その場合は idea に裏切りを書き、例外として扱う",
+   "counter": "道に沿って並べた時、戦い・眺め・人・謎・拾い物の種類が必ず入れ替わるように置く",
+   "check": {
+    "type": "auto",
+    "metric": "same_kind_run",
+    "threshold": {
+     "op": "<=",
+     "value": 2,
+     "unit": "連続"
+    },
+    "formula": "各道について、道から60m以内の拠点を道のり順に並べ、同じ kind が続く最大数",
+    "inputs": [
+     "roads",
+     "paths",
+     "sites.kind"
+    ],
+    "rationale": "二度は対比、三度は型になる、という自作の経験則。docs/12 と同じ値"
+   },
+   "applies_to": [
+    "region",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-06",
+   "key": "palette",
+   "name": "色違いの風土",
+   "class": "C-MASS-PLACE",
+   "definition": "雪・砂・森と見た目は変わるが、歩き方も戦い方も変わらないこと",
+   "mechanism": "新しい土地への期待は『新しい理屈』への期待でもある。理屈が同じだと、最初の一望で消費が終わる",
+   "symptoms": [
+    "写真を撮って通り過ぎる",
+    "どの地域の話か思い出せない"
+   ],
+   "causes": [
+    "RC-AREA",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "Far Cry Primal",
+     "note": "前作の山地を先史時代に塗り替えただけに近い、という評",
+     "source": "https://gamesradar.com/far-cry-primal-shows-how-the-smallest-loose-ends-can-unravel-the-most-expansive-open-worlds",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "戦闘の深さが主役の作品では、風景は余白でよいという考え方もある",
+   "counter": "地域ごとに固有の理屈を二つ以上持たせる。白塩＝潮が一気に来て足場が消える、葦＝音と霧、王都＝縦、炉浜＝風と熱、裂け目＝引き潮の間だけ底に居られる、霜嶺＝氷が割れる",
+   "check": {
+    "type": "auto",
+    "metric": "region_rule_unique",
+    "threshold": {
+     "op": ">=",
+     "value": 2,
+     "unit": "個"
+    },
+    "formula": "地域の rules のうち他地域に無いものの数。全地域の最小値",
+    "inputs": [
+     "regions"
+    ],
+    "needs_fields": [
+     "regions[].rules（例：wind_heat, thin_ice）"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "一つだと飾りになりやすく、二つあれば組み合わせが生まれる。自作の値"
+   },
+   "applies_to": [
+    "region"
+   ]
+  },
+  {
+   "id": "AP-07",
+   "key": "thin",
+   "name": "面積先行",
+   "class": "C-MASS-DENS",
+   "definition": "中身の数より先に広さを決め、薄い土地を抱えること",
+   "mechanism": "広さは最初の一時間だけ感動になり、その後は移動時間になる。薄さを感じた遊び手は『この先も無い』と学び、濃い場所まで見に行かなくなる",
+   "symptoms": [
+    "広いのに思い出せる場所が少ない",
+    "遠回りをしなくなる"
+   ],
+   "causes": [
+    "RC-AREA"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "大きすぎ、規模で薄まっているという評",
+     "source": "https://www.pcgamer.com/elden-ring-is-too-big",
+     "confidence": "opinion"
+    },
+    {
+     "game": "Starfield",
+     "note": "惑星が空で反復的だという評をまとめている",
+     "source": "https://en.wikipedia.org/wiki/Starfield_%28video_game%29",
+     "confidence": "page"
+    },
+    {
+     "game": "Ghost of Yōtei",
+     "note": "後半の湖と草地は見た目は良いが中身が足りず重荷になり、川と峡谷で区切って削ったら良くなった",
+     "source": "https://www.4gamer.net/games/840/G084044/20260310041/",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "『ワンダと巨像』の空の土地は、孤独を作る意図的な選択（https://en.wikipedia.org/wiki/Shadow_of_the_Colossus）。空けるなら、空いていることが主題でなければならない",
+   "counter": "歩ける土地は、埋められる数から逆算する。埋まらない土地は海に沈める（潮の世界なので理屈が通る）。広さは視界で作り、中身は道沿いに寄せる",
+   "check": {
+    "type": "auto",
+    "metric": "region_site_density",
+    "threshold": {
+     "op": ">=",
+     "value": 12,
+     "unit": "箇所/km²"
+    },
+    "formula": "地域ごとの拠点数 ÷ 引き潮時に歩ける面積（傾き1.25以下・水深0.35m以下）。全地域の最小値",
+    "inputs": [
+     "sites",
+     "heightmap",
+     "regions"
+    ],
+    "rationale": "12は『少人数で手作りできる下限』として置いた自作の値（全土で約210箇所）。面のどこでも40秒ごとに何かを置くなら約35/km²（170m格子、全土で約600箇所）要る。下限と理想の差は、道沿いに寄せて埋める"
+   },
+   "applies_to": [
+    "region"
+   ]
+  },
+  {
+   "id": "AP-08",
+   "key": "late",
+   "name": "終盤の密度崩れ",
+   "class": "C-MASS-DENS",
+   "definition": "後半の土地ほど中身・固有物・手入れが減ること",
+   "mechanism": "遊び手は最初の土地で『この作品の濃さ』を約束として受け取る。後半が薄いと、期待との差で実際以上に空虚に感じ、最後の記憶が作品全体の評価になる",
+   "symptoms": [
+    "終盤は駆け抜ける",
+    "最後の地域の話を誰もしない"
+   ],
+   "causes": [
+    "RC-LATE",
+    "RC-AREA",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "巨人たちの山嶺は地図上で11km²超あるが、探索できるのは15%未満という計測",
+     "source": "https://note.com/neverawakeman/n/n155ef12b66ed",
+     "confidence": "page"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "山嶺は中身が少ないという不満と、終末の地なので空で良いという反論の両方がある",
+     "source": "https://steamcommunity.com/app/1245620/discussions/0/5706632550005649271",
+     "confidence": "opinion"
+    },
+    {
+     "game": "風のタクト",
+     "note": "制作の遅れた迷宮二つを削り、代わりに海での探し物を置いた。終盤の航海が最も批判された",
+     "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "終末の静けさとしての空白は成立しうる（山嶺の擁護もその論旨）。ただし面積を小さくして、短く味わわせる",
+   "counter": "最後の地を最初に作り込む。霜鳴きの嶺は歩ける広さを削り、固有の仕掛けと敵を最も濃くする。終盤ほど一つ一つを短く強くする",
+   "check": {
+    "type": "auto",
+    "metric": "late_density_ratio",
+    "threshold": {
+     "op": ">=",
+     "value": 1.0,
+     "unit": "倍"
+    },
+    "formula": "（level4以上の地域の拠点密度）÷（level2以下の地域の拠点密度）。legacy/dungeon だけで数えた比も出し、小さい方を採る",
+    "inputs": [
+     "regions.level",
+     "sites",
+     "heightmap"
+    ],
+    "rationale": "『終盤で落とさない』を最低線にした自作の値"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-09",
+   "key": "bloat",
+   "name": "水増しで長い本筋",
+   "class": "C-PROG-GATE",
+   "definition": "必須の道のりが、集め物・作業・再訪で引き延ばされること",
+   "mechanism": "好きで寄り道する時間は短く感じ、させられる時間は長く感じる。必須の中に作業が混じると、寄り道の時間まで疑われる",
+   "symptoms": [
+    "やめ時を探し始める",
+    "本筋の筋を忘れる"
+   ],
+   "causes": [
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "アサシンクリード ヴァルハラ",
+     "note": "長さと反復的な構造が批判された。一方で商業的にはシリーズ屈指の成功",
+     "source": "https://en.wikipedia.org/wiki/Assassin%27s_Creed_Valhalla",
+     "confidence": "page"
+    },
+    {
+     "game": "風のタクト",
+     "note": "終盤の破片集めが長すぎるとされ、海外版で短縮、HD版で簡略化された",
+     "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "ヴァルハラは長さを批判されながら大きく売れた。長さを価値と感じる客は実在する（https://en.wikipedia.org/wiki/Assassin%27s_Creed_Valhalla）",
+   "counter": "必須の道のりは短く、寄り道で太らせる。『○個集めたら開く門』は作らない。門は場所か相手か潮で開く",
+   "check": {
+    "type": "auto",
+    "metric": "required_path_minutes",
+    "threshold": {
+     "op": "<=",
+     "value": 1200,
+     "unit": "分"
+    },
+    "formula": "required の拠点の est_min の合計＋それらを順に結ぶ道のり÷4.25m/s",
+    "inputs": [
+     "sites",
+     "roads"
+    ],
+    "needs_fields": [
+     "sites[].required",
+     "sites[].est_min"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "必須20時間以内という自作の目標。あわせて『○個集めると開く門』は0とする"
+   },
+   "applies_to": [
+    "world"
+   ]
+  },
+  {
+   "id": "AP-10",
+   "key": "overfull",
+   "name": "点の敷き詰め",
+   "class": "C-MASS-DENS",
+   "definition": "どこを向いても何かがあり、静けさが無いこと",
+   "mechanism": "強弱が無いと全部が背景になる。見つけた喜びは、見つからない時間があって初めて生まれる。選ぶ物が多すぎると、選ぶこと自体が仕事になる",
+   "symptoms": [
+    "最初の地域から出られない",
+    "何かを見ても寄らない"
+   ],
+   "causes": [
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "ウィッチャー3",
+     "note": "スケリッジの海の『？』は、締切前に地図を埋めるため終盤に入れたものだと担当者が認めた",
+     "source": "https://80.lv/articles/the-witcher-3-quest-designer-smuggler-s-caches-around-skellige-are-terrible",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "ドラゴンエイジ：インクイジション",
+     "note": "最初の土地を早く出るよう勧める記事が書かれ、開発者も、全部やる人の間延びを後に認めた",
+     "source": "https://en.wikipedia.org/wiki/Dragon_Age:_Inquisition",
+     "confidence": "page"
+    },
+    {
+     "game": "GTA系の元設計者の講演",
+     "note": "選択肢が多いと何を選ぶか分からなくなるので、可能性の幅を扱える量に保てと助言",
+     "source": "https://pcgamer.com/games/action/players-dont-explore-former-grand-theft-auto-6-and-red-dead-online-designer-lays-out-the-perils-of-open-world-fatigue",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "短い遊びの多いスマホでは、多少濃い方が一回の満足は得やすい",
+   "counter": "大きな場所の前後には、何も置かない区間をわざと作る。最初の地域に全体の四分の一より多くを置かない",
+   "check": {
+    "type": "auto",
+    "metric": "quiet_road_share",
+    "threshold": {
+     "op": ">=",
+     "value": 0.2,
+     "unit": "割合"
+    },
+    "formula": "道の全長のうち、どの拠点の縁からも42m（小走り10秒）以上離れている部分の割合",
+    "inputs": [
+     "roads",
+     "sites.x",
+     "sites.z",
+     "sites.r"
+    ],
+    "rationale": "自作の目標。road_event_gap_p95（空白の上限）と対で使い、薄すぎと濃すぎの間に挟む"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-11",
+   "key": "tower",
+   "name": "塔と消し込み地図",
+   "class": "C-GUIDE-UI",
+   "definition": "高所に登ると一帯の印が開き、あとは印を消していく作りのこと",
+   "mechanism": "探すという行為が、一覧の消化に置き換わる。見つける前に『何がいくつあるか』が分かるので、発見が起こりえない。外からの達成表示は、好きでやっていたことを作業に変えることもある（心理学の過剰正当化効果。ただし常に起きるわけではない）",
+   "symptoms": [
+    "画面の隅の地図だけ見て走る",
+    "残り何個かで動く"
+   ],
+   "causes": [
+    "RC-DISTRUST",
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "Ubisoft の諸作",
+     "note": "塔で周辺の印を開く仕組みが、使われすぎて揶揄の呼び名が付いた",
+     "source": "https://en.wikipedia.org/wiki/Open_world",
+     "confidence": "page"
+    },
+    {
+     "game": "アサシンクリード シャドウズ",
+     "note": "高所は、地図を一気に開く場所から、自分の目で見渡して見つける場所に変えると発表",
+     "source": "https://www.ubisoft.com/en-us/game/assassins-creed/news/4GKS1MvpHS3f7ebKWfxHmt/assassins-creed-shadows-deep-dive-into-exploration",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "心理学（過剰正当化効果）",
+     "note": "元々好きな活動への外的報酬は意欲を下げうるが、普遍的ではないとされる",
+     "source": "https://en.wikipedia.org/wiki/Overjustification_effect",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "塔は身代わりにされただけで、塔と作品の質に相関は無いという反論がある（https://jboger.substack.com/p/towers）。塔に登る過程が面白いなら塔は悪くない",
+   "counter": "高い所に登って得るのは印ではなく眺め。地図は地形の絵だけで、自分で印を付ける。残り個数・達成率は出さない",
+   "check": {
+    "type": "auto",
+    "metric": "icon_reveal_sites",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "箇所"
+    },
+    "formula": "着くと地図に未発見の場所の印が出る拠点の数",
+    "inputs": [
+     "sites"
+    ],
+    "needs_fields": [
+     "sites[].reveals"
+    ],
+    "if_absent": "0箇所とみなす",
+    "rationale": "一箇所でも置くと、それを探すのが最適解だと学ばれる"
+   },
+   "applies_to": [
+    "ui",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-12",
+   "key": "marker",
+   "name": "印が世界の代わり",
+   "class": "C-GUIDE-UI",
+   "definition": "目的地の印や線を追うだけで着けてしまい、風景を見る必要が無いこと",
+   "mechanism": "目は、必要な情報がある所を見る。印があれば印を見るので、どれだけ綺麗に作っても風景は読まれず、道も覚えられない。印で解ける前提の依頼は、印を消すと解けなくなる",
+   "symptoms": [
+    "土地の名を言えない",
+    "印を消すと迷子になる"
+   ],
+   "causes": [
+    "RC-DISTRUST"
+   ],
+   "examples": [
+    {
+     "game": "オープンワールド全般",
+     "note": "小地図をやめよ、という論考。移動中に目が小地図へ行くことを問題にする",
+     "source": "https://www.popmatters.com/153477-2495894835.html",
+     "confidence": "opinion"
+    },
+    {
+     "game": "Ghost of Tsushima",
+     "note": "風・動物・人の言葉で導く設計を講演で紹介",
+     "source": "https://gdcvault.com/play/1027399/Exploration-in-Ghost-of-Tsushima",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "時間の無い人・地図が苦手な人には印が要る。『迷いやすい人向けの案内』を設定に置き、最初は切っておく",
+   "counter": "必須の行き先は、印でなく世界の手掛かりだけで着けるように作る。手掛かりは、見えるもの・人の言葉・拾い物のうち二つ以上。迷った時は休み場で『聞いた話』を読み返せる",
+   "check": {
+    "type": "auto",
+    "metric": "required_clue_count",
+    "threshold": {
+     "op": ">=",
+     "value": 2,
+     "unit": "種類"
+    },
+    "formula": "必須の拠点ごとの clues の種類（見える・聞く・拾う）の数。最小値",
+    "inputs": [
+     "sites"
+    ],
+    "needs_fields": [
+     "sites[].required",
+     "sites[].clues"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "一つだと見落としで止まる。二種類あれば片方を逃しても進める。自作の値"
+   },
+   "applies_to": [
+    "ui",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-13",
+   "key": "line",
+   "name": "一本の線になる誘導",
+   "class": "C-GUIDE-SIGHT",
+   "definition": "強い目印が一列に並び、皆が同じ順に同じ道を歩くこと",
+   "mechanism": "目印が一つしか見えないと、選ぶのではなく従うことになる。従わない人は何もない所へ出て、退屈する",
+   "symptoms": [
+    "道沿いだけが踏まれる",
+    "外れた人は何にも会わない"
+   ],
+   "causes": [
+    "RC-DISTRUST"
+   ],
+   "examples": [
+    {
+     "game": "ゼルダの伝説 BotW",
+     "note": "塔と塔の間に出来事を置いた初期案は、道沿いの人と外れる人に二極化し、『一本道感が否めない』『出来事に会えず退屈』と言われた",
+     "source": "https://www.famitsu.com/news/201708/31140870.html",
+     "confidence": "page"
+    },
+    {
+     "game": "ゼルダの伝説 BotW",
+     "note": "目立ち方と役割の違う建物を散らすと、歩かれる場所がよく分散した",
+     "source": "https://gist.github.com/idbrii/e39fe96279aa1670319bfa521d907399",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "序盤の30分は一本でよい。操作を覚えている間に選ばせると負担になる",
+   "counter": "休み場・峠・岬に立ったら、違う方角に違う種類の行き先が二つ以上見えるようにする。大・中・小で引く強さを変える",
+   "check": {
+    "type": "auto",
+    "metric": "choice_fan",
+    "threshold": {
+     "op": ">=",
+     "value": 0.8,
+     "unit": "割合"
+    },
+    "formula": "鐘のうち、見えている大・中の拠点が60度以上離れた2方向以上にあるものの割合。視線は地形で遮り、目の高さ1.6m、相手は landmark.h の先端。大＝legacy/boss、中＝dungeon/field/bell、小＝camp/vista/npc/secret",
+    "inputs": [
+     "sites.bell",
+     "sites.landmark",
+     "heightmap"
+    ],
+    "rationale": "鐘は次を決める場所なので、ここで選べることを最優先にした自作の値"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-14",
+   "key": "nolandmark",
+   "name": "目印が見えない",
+   "class": "C-GUIDE-SIGHT",
+   "definition": "今どこにいて何を目指すかを、風景から言えないこと",
+   "mechanism": "目印が無いと方角の記憶が作れず、地図を開く回数が増える。地図を見る時間が増えるほど、世界は背景になる",
+   "symptoms": [
+    "地図を何度も開く",
+    "同じ谷を二度歩く"
+   ],
+   "causes": [
+    "RC-DISTRUST",
+    "RC-AREA"
+   ],
+   "examples": [
+    {
+     "game": "ゼルダの伝説 BotW",
+     "note": "大きな三角形を目印に、中くらいを遮蔽に、小さいものを手元の遊びに使い分けた",
+     "source": "https://www.famitsu.com/news/201708/31140870.html",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "迷うこと自体が恐怖や発見になる土地はある（葦の森）。その場合は、狭く区切り、音など別の手掛かりを足す",
+   "counter": "大鐘楼を世界の背骨にし、各地域に影絵で見分けられる大きな目印を一つずつ置く。見え隠れは地形で作る",
+   "check": {
+    "type": "auto",
+    "metric": "landmark_visible_share",
+    "threshold": {
+     "op": ">=",
+     "value": 0.85,
+     "unit": "割合",
+     "overrides": {
+      "ashi": 0.5
+     }
+    },
+    "formula": "歩ける格子点（64m間隔）のうち、landmark を持つ拠点が from 以内にあり、地形に遮られず見えるものが一つ以上ある割合",
+    "inputs": [
+     "heightmap",
+     "sites.landmark"
+    ],
+    "rationale": "『目的地はいつも見えている』という柱を測る自作の値。霧の葦の森だけ0.5とし、代わりに鐘の音で方角を示す"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-15",
+   "key": "missable",
+   "name": "見逃しが致命的",
+   "class": "C-GUIDE-SIGHT",
+   "definition": "気づかなかっただけで、強さや結末を大きく失うこと。または知らぬ間に取り返せなくなること",
+   "mechanism": "失敗には納得できても、『存在を知らなかった』には納得できない。一度損をすると、以後は攻略記事を開いて遊ぶようになり、発見は二度と起こらない",
+   "symptoms": [
+    "最初から攻略記事を開く",
+    "終盤で急に勝てない"
+   ],
+   "causes": [
+    "RC-LATE",
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "地図断片は無くてもクリアでき、見つけにくさも下げたと宮崎氏が説明（良い例）",
+     "source": "https://www.famitsu.com/news/202202/25252631.html",
+     "confidence": "page"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "発売時に途切れていた人物の筋が、後の更新で補われた",
+     "source": "https://www.gamesradar.com/elden-ring-update-fixes-nepheli-louxs-busted-sidequest",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "見逃しがあるから、人と話したくなり二周目が生まれる。見逃しをゼロにすると、発見の値打ちも消える",
+   "counter": "強さの芯（回復・武器の鍛え）は必要数より三割多く置き、見落としても足りるようにする。隠すのは『別の遊び方』と物語。取り返せない変化の前には必ず世界の中で予告する",
+   "check": {
+    "type": "auto",
+    "metric": "core_surplus_ratio",
+    "threshold": {
+     "op": ">=",
+     "value": 1.3,
+     "unit": "倍"
+    },
+    "formula": "kind が secret でない拠点に置いた flask・鍛えの品の数 ÷ 最後のボスまでに想定する必要数（core_need）",
+    "inputs": [
+     "sites.kind",
+     "sites.items.kind"
+    ],
+    "needs_fields": [
+     "world.core_need"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "四つに一つ見落としても足りる量、という自作の値"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-16",
+   "key": "maplayer",
+   "name": "層の描けない地図",
+   "class": "C-READ",
+   "definition": "上下に重なった道を、平たい地図一枚で見せること",
+   "mechanism": "地図では隣なのに行けない、が続くと、遊び手は地形でなく地図を疑い、最後は探索をやめる",
+   "symptoms": [
+    "『どうやってあそこへ』が解けない",
+    "同じ崖の下を回り続ける"
+   ],
+   "causes": [
+    "RC-STATE"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング DLC",
+     "note": "縦の重なりは見事だが、地図に高さが無く、目的の物がどの層か分からないという指摘",
+     "source": "https://exputer.com/features/shadow-of-the-erdtree-verticality-better-map-system/",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "重なりの分からなさが驚きになる場面はある。それは初回だけに留める",
+   "counter": "地図は潮の高低で二枚。重なる場所は層を切り替えられる。いま居る層だけ濃く描く",
+   "check": {
+    "type": "auto",
+    "metric": "layer_overlap_unlabelled",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "組"
+    },
+    "formula": "水平30m以内・高低差12m以上の拠点（または ground）の組で、layer が未設定か同じもの",
+    "inputs": [
+     "sites.x",
+     "sites.z",
+     "sites.ground"
+    ],
+    "needs_fields": [
+     "sites[].layer"
+    ],
+    "if_absent": "該当する組をすべて挙げる",
+    "rationale": "重なりは売り物なので禁じず、札の付け忘れだけを禁じる。野の層は2枚まで（docs/12）"
+   },
+   "applies_to": [
+    "ui",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-17",
+   "key": "junk",
+   "name": "行った甲斐のない褒美",
+   "class": "C-REWARD",
+   "definition": "苦労して着いた先で、使わない物や端金が出ること",
+   "mechanism": "褒美は次の寄り道への約束でもある。二度外れると、遊び手は道中の面白さまで割り引いて考え、次の入口を通り過ぎる",
+   "symptoms": [
+    "宝箱を開けて何も感じない",
+    "隠し場所を探さなくなる"
+   ],
+   "causes": [
+    "RC-COUNT",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング DLC",
+     "note": "苦労した迷宮の報酬が鍛石だけで、次の迷宮へ行く気が削がれたという評",
+     "source": "https://exputer.com/features/shadow-of-the-erdtree-world-exaggerated/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "念入りに隠された物がほとんど鍛石だったという不満",
+     "source": "https://steamcommunity.com/app/1245620/discussions/0/4406290986180101056/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "ゼルダの伝説 BotW",
+     "note": "武器は敵か宝箱に限り、金を簡単に出さず、行く価値を守った",
+     "source": "https://www.famitsu.com/news/201708/31140870.html",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "素材も、確実に使うなら褒美になる。DLC で鍛石をまとめて渡すようにした変更は歓迎された（https://gamesradar.com/games/action-rpg/elden-ring-shadow-of-the-erdtree-makes-one-change-to-weapon-upgrading-thats-so-good-i-want-fromsoftware-to-patch-it-into-the-base-game-immediately）",
+   "counter": "中以上の場所の褒美は、必ず『できることが増える』ものにする（武器・技・潮で開く近道・人・土地の秘密）。素材と金は道中の小物に落とす",
+   "check": {
+    "type": "auto",
+    "metric": "meaningful_reward_share",
+    "threshold": {
+     "op": ">=",
+     "value": 0.7,
+     "unit": "割合"
+    },
+    "formula": "大・中の拠点のうち、items に weapon/flask/charm/key/lore が一つ以上あるか、gates（近道）か bell を持つものの割合。echo だけなら不可。大＝legacy/boss、中＝dungeon/field/bell、小＝camp/vista/npc/secret",
+    "inputs": [
+     "sites.kind",
+     "sites.items.kind",
+     "sites.gates",
+     "sites.bell"
+    ],
+    "rationale": "全部を特別にすると特別が無くなるので、3割は控えめでよいとした自作の値"
+   },
+   "applies_to": [
+    "site",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-18",
+   "key": "switchcost",
+   "name": "乗り換えの罰",
+   "class": "C-REWARD",
+   "definition": "新しい武器を拾っても、鍛え直しの費用が重くて試せないこと",
+   "mechanism": "拾った瞬間が喜びの頂点なのに、試すと弱い。すると以後の武器は全部『使わない物』になり、褒美の種類が一つ消える",
+   "symptoms": [
+    "最初の武器で最後まで行く",
+    "拾った武器を一度も振らない"
+   ],
+   "causes": [
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "鍛えなくても使える武器を集めた記事があり、鍛石を節約したい需要がうかがえる（需要の読みはこちらの解釈）",
+     "source": "https://gamerant.com/elden-ring-good-weapons-not-worth-upgrading/",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "一本を選んで育てる愛着は失われる。愛着は、武器ごとの技の開放で補う",
+   "counter": "鍛えは武器でなく『手』に付ける。どの武器に持ち替えても、鍛えた段階がそのまま乗る",
+   "check": {
+    "type": "review",
+    "metric": "武器を替えた直後の強さ",
+    "threshold": {
+     "op": "review",
+     "value": "新しく拾った武器を、その場で今の武器と同じ鍛えの段階で振れる。遊び手5人中4人が、拾って3分以内に振る",
+     "unit": null
+    },
+    "rationale": "費用の重さは数字でなく『拾ってすぐ試したか』で見る。人数は自作の目標"
+   },
+   "applies_to": [
+    "combat",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-19",
+   "key": "collect",
+   "name": "集め物と素材の水増し",
+   "class": "C-REWARD",
+   "definition": "集める物・素材の種類が多く、拾う手間と目録の整理が遊びの大部分になること",
+   "mechanism": "拾う動作に判断が無いのに、拾わないと損をした気になる。面白さではなく不安で動かされ、目録が仕事になる",
+   "symptoms": [
+    "光る草を押し続ける",
+    "目録を整理する時間が戦闘より長い"
+   ],
+   "causes": [
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "大作全般",
+     "note": "作る遊びがほぼ一覧画面の中だけで終わっている、という論考",
+     "source": "https://gamesradar.com/crafting-systems-in-triple-a-video-games-are-in-need-of-a-serious-upgrade",
+     "confidence": "opinion"
+    },
+    {
+     "game": "ゼルダの伝説 BotW",
+     "note": "コログ900個は全部集めさせるためでなく、最後の褒美も冗談にして無理に集めさせないようにした（藤林氏の説明とされる）",
+     "source": "https://www.gamesradar.com/zelda-breath-of-the-wild-has-a-ridiculous-amount-of-korok-seeds-because-you-were-never-meant-to-find-them-all",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "コログのように、どこを探しても見つかる小さな当たりは、好奇心への即答として優れている。害は個数でなく、集めきる圧力にある",
+   "counter": "素材は十二種まで。草は拾わせず、休むと補充される。集め物は一組24個までで、全部集めた褒美は物語だけにし、強さを渡さない",
+   "check": {
+    "type": "auto",
+    "metric": "collectible_set_max",
+    "threshold": {
+     "op": "<=",
+     "value": 24,
+     "unit": "個"
+    },
+    "formula": "一組の集め物（items.set）の数の最大。素材の種類数も12以下",
+    "inputs": [
+     "sites.items"
+    ],
+    "needs_fields": [
+     "sites[].items[].set"
+    ],
+    "if_absent": "0個とみなす",
+    "rationale": "6地域に4つずつ、という自作の上限"
+   },
+   "applies_to": [
+    "world",
+    "ui"
+   ]
+  },
+  {
+   "id": "AP-20",
+   "key": "empty",
+   "name": "空白の移動",
+   "class": "C-TRAVEL-EMPTY",
+   "definition": "歩いている間、見るもの・決めること・危険のどれも無いこと",
+   "mechanism": "人は『次に何かある』という見込みで歩く。見込みが切れると、同じ距離が急に長くなる。以後は瞬間移動を選び、世界は点の集まりになる",
+   "symptoms": [
+    "前倒しの棒を押しっぱなしにする",
+    "電話を見ながら走る"
+   ],
+   "causes": [
+    "RC-AREA"
+   ],
+   "examples": [
+    {
+     "game": "風のタクト",
+     "note": "航海の退屈さが最も多い批判で、特に終盤に集中した。HD版で速い帆が加わった",
+     "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+     "confidence": "page"
+    },
+    {
+     "game": "ウィッチャー3",
+     "note": "遊び手が何かに会う間隔を約40秒とする社内の目安があった",
+     "source": "https://www.tweaktown.com/news/59420/witcher-3s-40-second-rule-kept-players-engaged/index.html",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "長い騎行が余韻と緊張を作る作品もある（https://www.nme.com/features/shadow-of-the-colossus-true-masterstroke-is-alienation-not-immersion-3067962）。遅さが物語を支えるという擁護もある（https://windowscentral.com/defense-red-dead-redemption-2s-realism）",
+   "counter": "道では40秒以内に何かが起きる。戦いとは限らない（遠くの塔が見える、鐘が鳴る、骨の山、鳥が立つ）。潮が変われば同じ道の出来事も変わる",
+   "check": {
+    "type": "auto",
+    "metric": "road_event_gap_p95",
+    "threshold": {
+     "op": "<=",
+     "value": 40,
+     "unit": "秒"
+    },
+    "formula": "道から60m以内の拠点を道のり順に並べ、隣どうしの縁から縁までの道のり÷4.25m/s の95パーセンタイル（始点と終点も含む）",
+    "inputs": [
+     "roads",
+     "paths",
+     "sites.x",
+     "sites.z",
+     "sites.r"
+    ],
+    "rationale": "40秒は『ウィッチャー3』の目安（検索要約）と docs/12 の25〜40秒に合わせた。4.25m/s は試作の小走り。40秒＝170m。騎乗中はさらに短くなるので、徒歩を基準にする"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-21",
+   "key": "warp",
+   "name": "瞬間移動が地理を消す",
+   "class": "C-TRAVEL-SKIP",
+   "definition": "どこからでもどこへでも飛べて、場所と場所の繋がりを覚えなくなること",
+   "mechanism": "遠さは、覚えた道と越えた危険でできている。飛べると遠さが消え、世界は行き先の一覧になる。作る側も『どうせ飛ぶ』と考えて道を手抜きする",
+   "symptoms": [
+    "隣り合う土地を隣だと知らない",
+    "近道が開いても嬉しくない"
+   ],
+   "causes": [
+    "RC-AREA",
+    "RC-COUNT"
+   ],
+   "examples": [
+    {
+     "game": "ファストトラベル全般",
+     "note": "本当の距離感を全部消す、という批判と、時間の無い人には大きな便利という擁護",
+     "source": "https://en.wikipedia.org/wiki/Fast_travel",
+     "confidence": "page"
+    },
+    {
+     "game": "ダークソウル1と3",
+     "note": "1は環状の繋がりが称えられ、3は最初から飛べて拠点が世界から切れていると指摘された",
+     "source": "https://www.gamesradar.com/what-dark-souls-3-can-learn-previous-soft-games",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "『移動が退屈なのは作品が退屈だから』とする立場（https://kotaku.com/dragons-dogma-2-hideaki-itsuno-fast-travel-boring-1851188719）と、遊ぶ時間の短い人への配慮は両立しにくい。スマホでは飛べない作りは現実的でない",
+   "counter": "飛べるのは選ばれた鐘だけ（一地域に三つまで）。最初は必ず自分の足で着く。休むだけの鐘は別に置く。近道と潮で、二度目の道を短くする",
+   "check": {
+    "type": "auto",
+    "metric": "warp_node_spacing",
+    "threshold": {
+     "op": ">=",
+     "value": 500,
+     "unit": "m"
+    },
+    "formula": "飛べる鐘どうしの最小の道のり。加えて一地域3箇所以下",
+    "inputs": [
+     "sites.bell",
+     "roads",
+     "paths"
+    ],
+    "needs_fields": [
+     "sites[].bell.warp"
+    ],
+    "if_absent": "全部の鐘を飛べる鐘とみなす",
+    "rationale": "小走りで約2分。短い遊びでも戻れて、道が消えない間を取った自作の値"
+   },
+   "applies_to": [
+    "world"
+   ]
+  },
+  {
+   "id": "AP-22",
+   "key": "mount",
+   "name": "乗り物が遭遇を無にする",
+   "class": "C-TRAVEL-SKIP",
+   "definition": "速い乗り物で、敵も仕掛けも横を抜けるだけになること",
+   "mechanism": "戦うか逃げるかの判断は、逃げるのに代償がある時だけ意味を持つ。いつでも無傷で抜けられると、野の敵は全部飾りになる",
+   "symptoms": [
+    "野の敵と戦わない",
+    "騎乗と徒歩で難度が別物"
+   ],
+   "causes": [
+    "RC-AREA",
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "馬のおかげで、野では望まない戦いにほとんど入らないという評",
+     "source": "https://gamesradar.com/elden-ring-review",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "迷宮向きの遭遇を野に散らしても良くならず、意味が薄れるという評",
+     "source": "https://pcgamer.com/elden-ring-review",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "霊馬は広い野の移動と探索の快適さを重視して作ったと宮崎氏が説明",
+     "source": "https://www.famitsu.com/news/202202/25252631.html",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "馬は、野の戦いの流れを良くしたとも評される（https://www.pcgamer.com/uk/elden-rings-horse-yay-or-neigh）。広い土地で速く走る気持ちよさは、それ自体が売り物になる",
+   "counter": "騎乗は使う（制作中）。ただし乗れない土地を分け（王都の中・裂け目の底・葦の水路）、野の敵には乗った相手への答えを持たせる（槍で止める、弓、並走する猟犬）。敵を置くのは、道・宝・鐘・人のどれかを塞ぐ場所だけ。迷宮向きの群れを野にばらまかない",
+   "check": {
+    "type": "auto",
+    "metric": "stake_share",
+    "threshold": {
+     "op": ">=",
+     "value": 0.8,
+     "unit": "割合"
+    },
+    "formula": "敵のいる拠点のうち、items・gates・bell のどれかを持つか、道か脇道から40m以内にある（＝道を塞ぐ）ものの割合",
+    "inputs": [
+     "sites.foes",
+     "sites.items",
+     "sites.gates",
+     "sites.bell",
+     "roads",
+     "paths"
+    ],
+    "rationale": "素通りしてよい敵かどうかを測る。残り2割は不意の遭遇。自作の値"
+   },
+   "applies_to": [
+    "world",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-23",
+   "key": "backtrack",
+   "name": "変わらない再訪",
+   "class": "C-TRAVEL-EMPTY",
+   "definition": "一度終えた場所へ、何も変わっていないのに戻されること",
+   "mechanism": "二度目の道に新しい判断が無い。すると移動だけでなく、最初に面白かった記憶まで薄まる",
+   "symptoms": [
+    "使い走りだと感じる",
+    "戻る前にやめる"
+   ],
+   "causes": [
+    "RC-COUNT",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "MGSV",
+     "note": "最終盤を開くために高難度の再演をさせる構成が批判された",
+     "source": "https://en.wikipedia.org/wiki/Metal_Gear_Solid_V:_The_Phantom_Pain",
+     "confidence": "page"
+    },
+    {
+     "game": "アサシンクリード ヴァルハラ",
+     "note": "拠点や既に訪れた土地へ何度も戻す構造と書かれている",
+     "source": "https://en.wikipedia.org/wiki/Assassin%27s_Creed_Valhalla",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "強くなって戻る喜びは、変わらない場所だからこそ測れる。これは任意の再訪に任せる",
+   "counter": "必須の再訪は、潮か、倒した相手の跡で必ず姿が変わっている時だけ。報告のための往復は作らない",
+   "check": {
+    "type": "auto",
+    "metric": "unchanged_revisit",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "件"
+    },
+    "formula": "必須の道順で同じ拠点に再訪し、その間に tide も after も変わらないもの",
+    "inputs": [
+     "quests",
+     "sites.tide"
+    ],
+    "needs_fields": [
+     "quests[].steps",
+     "sites[].after"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "再訪はこの作品の武器なので禁じない。変わらない再訪だけを禁じる"
+   },
+   "applies_to": [
+    "world"
+   ]
+  },
+  {
+   "id": "AP-24",
+   "key": "runback",
+   "name": "再挑戦までの長い道",
+   "class": "C-TRAVEL-EMPTY",
+   "definition": "負けるたびに、覚えた道を長く走り直すこと",
+   "mechanism": "学びは、失敗から次の試みまでが短いほど繋がる。間が長いと何を直そうとしたかを忘れ、苛立ちだけが残る。遊ぶ時間が短いスマホでは、一回の遊びが走りだけで終わる",
+   "symptoms": [
+    "負けるより走るのが嫌",
+    "一回の遊びで三度しか挑めない"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "開発側は、再挑戦が苦痛でなくなるようマリカの楔を入れたと説明",
+     "source": "https://www.gamesradar.com/elden-ring-producer-says-network-test-boss-margit-the-fell-was-maybe-a-bit-too-hard",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "楔は最良の工夫だが、肝心な所で使われていないという評",
+     "source": "https://punishedbacklog.com/game-design-discussion-elden-rings-stake-of-marika/",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "道のりの緊張と、頭を冷やす時間には価値がある（同じ評者も認めている）。緊張は一度目の到達だけに残す",
+   "counter": "鐘から主まで15秒以内、必ず戦う敵は0。初回だけ道中を通し、倒す前に近道が開く。落とした残響は主の間の入口に置く",
+   "check": {
+    "type": "auto",
+    "metric": "boss_retry_seconds",
+    "threshold": {
+     "op": "<=",
+     "value": 15,
+     "unit": "秒"
+    },
+    "formula": "ボスのいる拠点から最寄りの鐘（または開いた近道の先の鐘）までの歩ける道のり÷4.25m/s。最大値",
+    "inputs": [
+     "sites.foes.k",
+     "sites.bell",
+     "sites.gates",
+     "heightmap"
+    ],
+    "rationale": "docs/12 の『鐘から主まで15秒以内・必須の敵0』に合わせた。15秒＝約64m"
+   },
+   "applies_to": [
+    "site",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-25",
+   "key": "wait",
+   "name": "待たされる仕掛け",
+   "class": "C-TRAVEL-EMPTY",
+   "definition": "世界の状態が変わるのを、遊び手がただ待つ・遠くまで変えに行くこと",
+   "mechanism": "自分で起こした変化は力に感じ、待つ変化は罰に感じる。潮を売り物にする以上、これは最も近くにある落とし穴",
+   "symptoms": [
+    "潮待ちで端末を置く",
+    "鐘まで戻るのが面倒で諦める"
+   ],
+   "causes": [
+    "RC-STATE"
+   ],
+   "examples": [
+    {
+     "game": "風のタクト",
+     "note": "風向きを何度も変える操作と、飛ばせない演出が煩わしいと評された",
+     "source": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_The_Wind_Waker",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "時計で満ち引きする潮の方が自然で、世界が生きて見える。だが短い遊びとは噛み合わない",
+   "counter": "潮は時計で動かず、鐘を打った時だけ動く。変化は約5秒で終わり、その間も動ける。潮の要る場所の近くに必ず鐘がある。鐘は画面を開かずに叩ける",
+   "check": {
+    "type": "auto",
+    "metric": "tide_bell_seconds",
+    "threshold": {
+     "op": "<=",
+     "value": 120,
+     "unit": "秒"
+    },
+    "formula": "tide が null でない拠点から最寄りの鐘までの歩ける道のり÷4.25m/s。最大値",
+    "inputs": [
+     "sites.tide",
+     "sites.bell",
+     "roads",
+     "paths"
+    ],
+    "rationale": "野での上限。2分＝510m、自作の値。迷宮の中は40秒以内（docs/12）"
+   },
+   "applies_to": [
+    "site",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-26",
+   "key": "scaling",
+   "name": "すべてが付いてくる",
+   "class": "C-PROG-CURVE",
+   "definition": "敵の強さが遊び手に合わせて上がり、差が縮まらないこと",
+   "mechanism": "成長とは、前に勝てなかった相手に勝てること。相手も同じだけ強くなると、努力の証拠が消える。土地ごとの危険の差も消えて、行き先を選ぶ意味が無くなる",
+   "symptoms": [
+    "強くなった気がしない",
+    "山賊が最高級の鎧を着ている"
+   ],
+   "causes": [
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "オブリビオン",
+     "note": "戦いの腕でなくレベルに応じて敵が強くなることが批判された",
+     "source": "https://en.wikipedia.org/wiki/The_Elder_Scrolls_IV:_Oblivion",
+     "confidence": "page"
+    },
+    {
+     "game": "オブリビオン",
+     "note": "道端の山賊が最高級装備になるという定番の不満",
+     "source": "https://steamcommunity.com/app/2623190/discussions/0/604154270792638297",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "一部だけを緩く合わせる方式は、寄り道しすぎた人への手当てとして現代の作品で使われている。釣り合いを取る手間は、固定方式の方がかえって重い",
+   "counter": "敵の強さは土地に固定する。遊び手には合わせない。かわりに、強い土地は入る前に見て分かるようにする",
+   "check": {
+    "type": "auto",
+    "metric": "player_scaled_sites",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "箇所"
+    },
+    "formula": "遊び手に合わせて強さが変わる拠点の数",
+    "inputs": [
+     "sites"
+    ],
+    "needs_fields": [
+     "sites[].scale"
+    ],
+    "if_absent": "0箇所とみなす",
+    "rationale": "設計の柱。例外を作らない"
+   },
+   "applies_to": [
+    "world",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-27",
+   "key": "spike",
+   "name": "自由順路の難度の壁",
+   "class": "C-PROG-CURVE",
+   "definition": "地続きに歩いただけで、予告なく桁違いの敵に当たること",
+   "mechanism": "負けた理由が『下手』か『早すぎた』かを区別できないと、学びようが無い。無謀と未熟が同じ死に方になり、理由の分かる死という柱が崩れる",
+   "symptoms": [
+    "一撃で死んで理由が分からない",
+    "全部の土地を避けるようになる"
+   ],
+   "causes": [
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "ケイリッドは早くから行けるが、敵が桁違いに強いとされる",
+     "source": "https://screenrant.com/elden-ring-lands-between-region-ranked-hardest-easiest",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "地域を訪ねる順番はある程度自由にし、大ボスを必須の関門にすることも抑えたと宮崎氏が説明",
+     "source": "https://www.famitsu.com/news/202202/25252631.html",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "身の丈に合わない土地へ迷い込み、命からがら逃げる体験は、この種の作品の宝でもある。だから壁を無くすのでなく、読めるようにする",
+   "counter": "危険度が二段上がる境目には、必ず見て分かる警告を置く（積み上がった先人の武具、鐘の音色、逃げてくる敵）。逃げれば助かる距離から見せる",
+   "check": {
+    "type": "auto",
+    "metric": "unwarned_level_jump",
+    "threshold": {
+     "op": "==",
+     "value": 0,
+     "unit": "箇所"
+    },
+    "formula": "道・脇道が越える地域境界のうち、level の差が2以上で、境目から120m以内に warn の拠点が無い箇所",
+    "inputs": [
+     "roads",
+     "paths",
+     "regions.level",
+     "sites"
+    ],
+    "needs_fields": [
+     "sites[].warn"
+    ],
+    "if_absent": "差が2以上の境目をすべて挙げる",
+    "rationale": "段差そのものは禁じない。予告が無いことだけを禁じる。自作の値"
+   },
+   "applies_to": [
+    "world",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-28",
+   "key": "overlevel",
+   "name": "寄り道で骨抜き",
+   "class": "C-PROG-CURVE",
+   "definition": "寄り道を楽しんだ人ほど、本筋の山場が弱くなること",
+   "mechanism": "世界を愛した人が、一番の見せ場を一番つまらない形で受け取る。寄り道が損だと学ぶと、次の周は寄り道しなくなる",
+   "symptoms": [
+    "大ボスを初見であっさり倒す",
+    "強くなりすぎて装備を外す"
+   ],
+   "causes": [
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "中身が豊富なため後半の多くを力押しで通れたという評",
+     "source": "https://www.backloggd.com/reviews/everyone/year/recent:asc/elden-ring/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング DLC",
+     "note": "本編で得た強さとは別の成長軸を足し、先に探索してから挑む自由を保ったと説明",
+     "source": "https://sg.news.yahoo.com/elden-ring-director-says-shadow-213134518.html",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "強くなりすぎる自由は、難しさを自分で調節する安全弁でもある。難度選択を置かない作品では特に",
+   "counter": "寄り道の褒美は、数字より手数（技・道・人）を増やす。攻撃力と体力に効く褒美は合計に上限を設ける",
+   "check": {
+    "type": "auto",
+    "metric": "optional_power_lead",
+    "threshold": {
+     "op": "<=",
+     "value": 1.35,
+     "unit": "倍"
+    },
+    "formula": "各 level について、それ以下の地域の任意の power を全部取った時の（攻撃力×体力）÷必須だけの値。最大値",
+    "inputs": [
+     "sites.items",
+     "regions.level"
+    ],
+    "needs_fields": [
+     "sites[].items[].power",
+     "sites[].required"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "寄り道した人が確かに楽になり、なお学ぶ余地が残る幅として置いた自作の値"
+   },
+   "applies_to": [
+    "world",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-29",
+   "key": "lateinflate",
+   "name": "終盤の数値膨張",
+   "class": "C-PROG-CURVE",
+   "definition": "後半の難しさが、動きでなく一撃の重さと体力の多さで作られること",
+   "mechanism": "二撃で死ぬと、相手を読む時間が無く、受ける・下がる・耐えるという選択肢が全部消える。残るのは覚え込みだけになる",
+   "symptoms": [
+    "雑兵に二撃で倒される",
+    "体力以外に振れない"
+   ],
+   "causes": [
+    "RC-LATE",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "体力を十分に上げた高レベルでも、山嶺の敵に二撃ほどで倒されたという記事",
+     "source": "https://www.gamegrin.com/articles/why-i-nearly-quit-elden-ring/?os=24",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "体力を上げるのも自分の選択であり、数字の重さは装備と育成に意味を与える",
+   "counter": "土地が進むほど、数字でなく敵の組み合わせ・足場・潮で難しくする。雑兵の一撃は、その時の体力の三割五分まで",
+   "check": {
+    "type": "auto",
+    "metric": "normal_hit_fraction",
+    "threshold": {
+     "op": "<=",
+     "value": 0.35,
+     "unit": "割合"
+    },
+    "formula": "ボス以外の敵の最大の一撃 ÷ その level で想定する体力。最大値",
+    "inputs": [
+     "sites.foes.k",
+     "sites.level"
+    ],
+    "needs_fields": [
+     "foe_stats[k].hit",
+     "regions[].expected_hp"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "二撃では死なない（3発以上耐える、docs/12）。指での操作は避け損ないが増える前提"
+   },
+   "applies_to": [
+    "combat",
+    "region"
+   ]
+  },
+  {
+   "id": "AP-30",
+   "key": "falsechoice",
+   "name": "偽の選択",
+   "class": "C-PROG-GATE",
+   "definition": "選べるように見えて、結果も道も同じになること",
+   "mechanism": "選ぶ手間は、違いがあると思うから払われる。同じだと分かると、以後の選択は全部『どちらでもよい』になる",
+   "symptoms": [
+    "会話を連打で飛ばす",
+    "どの道も同じ門に着く"
+   ],
+   "causes": [
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "Far Cry 2",
+     "note": "見張り場を潰しても、その場の外は何も変わらないという論考",
+     "source": "https://cinemablend.com/games/Editorial-Why-Open-World-Games-Miss-Point-13619.html",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "結果が同じでも、選んだ人の気持ちは本物だという反論がある（https://www.gameskinny.com/culture/player-choice-in-games-is-better-than-you-think/）",
+   "counter": "地域には二つ以上の入り方があり、片方は潮によって開閉する。入り方で最初に会う敵と人が変わる。会話の選択は、後で世界に跡が残るものだけ出す",
+   "check": {
+    "type": "auto",
+    "metric": "region_entry_count",
+    "threshold": {
+     "op": ">=",
+     "value": 2,
+     "unit": "本"
+    },
+    "formula": "始まりの地域を除き、地域の境界を越える独立した道・脇道の数（引き潮だけ・満ち潮だけは別に数える）。最小値",
+    "inputs": [
+     "roads",
+     "paths",
+     "regions"
+    ],
+    "rationale": "一本なら順番は自由ではない。自作の値"
+   },
+   "applies_to": [
+    "world",
+    "region",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-31",
+   "key": "intro",
+   "name": "導入の渋滞",
+   "class": "C-PROG-GATE",
+   "definition": "最初の自由までが長く、説明と必須の場面が詰まること",
+   "mechanism": "買った理由は広い世界なのに、最初に味わうのは一本道。期待と逆の体験が第一印象になる。スマホでは最初の一回で離れる",
+   "symptoms": [
+    "最初の休み場までに説明文が五つ以上",
+    "一回目の遊びが説明で終わる"
+   ],
+   "causes": [
+    "RC-COUNT",
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "Rise of the Ronin",
+     "note": "横浜編の冒頭で必須の場面と説明が『渋滞』し、開かれた感じがしなかったため、先に自由に探れる区域を置く構成へ変えた",
+     "source": "https://www.4gamer.net/games/657/G065716/20250729055/",
+     "confidence": "page"
+    },
+    {
+     "game": "Apple の指針",
+     "note": "説明は前置きにせず、遊びながら教えるよう勧める",
+     "source": "https://developer.apple.com/design/human-interface-guidelines/designing-for-games",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "濃い導入が後の自由を引き立てることもある。狭い所から広い所へ出る瞬間は、狭さがあって成り立つ",
+   "counter": "浜で目を覚まして5分以内に、二つの道が見える最初の分かれ目に立つ。説明は置かず、その場の地形と最初の敵で教える",
+   "check": {
+    "type": "auto",
+    "metric": "first_choice_seconds",
+    "threshold": {
+     "op": "<=",
+     "value": 300,
+     "unit": "秒"
+    },
+    "formula": "始点から、大・中の拠点が2方向以上に見える最初の地点までの道のり÷4.25m/s＋途中の戦いの見込み時間",
+    "inputs": [
+     "start_island",
+     "roads",
+     "sites",
+     "heightmap"
+    ],
+    "rationale": "最初の短い一回の中で世界の広さを見せるための自作の値"
+   },
+   "applies_to": [
+    "world"
+   ]
+  },
+  {
+   "id": "AP-32",
+   "key": "urgency",
+   "name": "急げという話と寄り道",
+   "class": "C-STORY",
+   "definition": "物語は一刻を争うのに、遊びは何十時間も寄り道を勧めること",
+   "mechanism": "物語を信じる人ほど寄り道に罪悪感を覚え、寄り道する人ほど物語を信じなくなる。どちらを選んでも、もう片方が壊れる",
+   "symptoms": [
+    "さらわれた子を忘れて家を建てる",
+    "台詞の切迫が冗談になる"
+   ],
+   "causes": [
+    "RC-FREEDOM"
+   ],
+   "examples": [
+    {
+     "game": "オープンワールド全般",
+     "note": "この形式の語りは、一番の長所である自由と噛み合っていない、と題する論考",
+     "source": "https://www.gamespot.com/articles/open-world-games-storytelling-doesnt-gel-with-their-best-features/1100-6521462/",
+     "confidence": "opinion"
+    },
+    {
+     "game": "オープンワールド全般",
+     "note": "自由と筋立ての両立は大きな設計課題とされる",
+     "source": "https://en.wikipedia.org/wiki/Open_world",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "ずれを逆手に取って、遊び手自身の矛盾を突く語り方もある（https://en.wikipedia.org/wiki/Ludonarrative_dissonance）",
+   "counter": "世界はもう沈み終わっている。急ぐ理由を置かない。潮が動くのは、遊び手が鐘を打った時だけ。寄り道そのものが葬いで、本筋の一部になる",
+   "check": {
+    "type": "review",
+    "metric": "筋の時間圧",
+    "threshold": {
+     "op": "review",
+     "value": "本筋の台詞・文に『急げ』『間に合わない』が無い。止まっていても世界が悪化しない",
+     "unit": null
+    },
+    "rationale": "筋の書き方の問題なので人が読む。語の検索で一次選別はできる"
+   },
+   "applies_to": [
+    "world"
+   ]
+  },
+  {
+   "id": "AP-33",
+   "key": "opaque",
+   "name": "不透明な頼まれ事",
+   "class": "C-STORY",
+   "definition": "人物の筋で、次にどこへ何をしに行くか、世界の中から推し量れないこと",
+   "mechanism": "謎は、手掛かりがあるから謎になる。手掛かりが無ければ運になる。運で外れる筋は、攻略記事を読む人だけのものになり、物語が作品の外に出る",
+   "symptoms": [
+    "人物が急に消える",
+    "筋の終わりを動画で知る"
+   ],
+   "causes": [
+    "RC-BUDGET",
+    "RC-DISTRUST"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "地図に人物の印を足す更新は応急処置で、回りくどい筋の作りが本当の問題だという論考",
+     "source": "https://www.pcgamer.com/elden-rings-npc-quest-markers-are-just-a-band-aid",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング DLC",
+     "note": "一部の人物の筋が追いにくいという評が載っている",
+     "source": "https://en.wikipedia.org/wiki/Elden_Ring",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "分からなさが人を集め、語り合いを生んだのも事実。初回で全部が分かる必要は無い。『手掛かりはあった』と後で言えることが線引き",
+   "counter": "人物は去る前に、次の土地の『見えるもの』を必ず口にする。聞いた言葉は休み場の帳面にそのまま残る。印は付けない",
+   "check": {
+    "type": "auto",
+    "metric": "quest_step_clue_share",
+    "threshold": {
+     "op": "==",
+     "value": 1.0,
+     "unit": "割合"
+    },
+    "formula": "人物の筋の各段のうち、次の場所を指す手掛かりが一つ以上あるものの割合",
+    "inputs": [
+     "quests"
+    ],
+    "needs_fields": [
+     "quests[].steps[].clue"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "手掛かりゼロの段を一つも許さない。難しさは読み方で付ける"
+   },
+   "applies_to": [
+    "world",
+    "ui"
+   ]
+  },
+  {
+   "id": "AP-34",
+   "key": "noreact",
+   "name": "反応しない世界",
+   "class": "C-STORY",
+   "definition": "何を倒しても助けても、世界が元のままであること。倒した敵が目の前で湧き直すことも含む",
+   "mechanism": "働きかけに返事が無いと、世界は舞台でなく的になる。良いことをした証拠が残らず、やったかどうかすら思い出せない",
+   "symptoms": [
+    "村を救っても皆同じ台詞",
+    "関所の敵が往復のたびに居る"
+   ],
+   "causes": [
+    "RC-BUDGET",
+    "RC-STATE"
+   ],
+   "examples": [
+    {
+     "game": "Far Cry 2",
+     "note": "関所の敵が際限なく戻ることへの不満が知られ、続編で止められた",
+     "source": "https://gamerant.com/far-cry-3-fixing-far-cry-2-issues/",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "Far Cry 2",
+     "note": "見張り場を潰しても波及が無く、結果の無い自由だという論考",
+     "source": "https://cinemablend.com/games/Editorial-Why-Open-World-Games-Miss-Point-13619.html",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "敵が戻る関所は、終わらない戦いの虚しさを表しているという読みもある（https://bit-tech.net/features/gaming/pc/10-years-on-far-cry-2/1/）",
+   "counter": "大きな場所は、終えると姿が変わる（灯がともる、人が戻る、海に沈む）。敵が戻るのは遊び手が休んだ時だけ",
+   "check": {
+    "type": "auto",
+    "metric": "after_state_share",
+    "threshold": {
+     "op": "==",
+     "value": 1.0,
+     "unit": "割合"
+    },
+    "formula": "legacy・boss・bell の拠点のうち、終えた後の姿（after）が書かれているものの割合。時間で敵が湧き直す拠点は0",
+    "inputs": [
+     "sites.kind"
+    ],
+    "needs_fields": [
+     "sites[].after"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "大きな場所に限れば数が少なく、全部に付けられる"
+   },
+   "applies_to": [
+    "world",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-35",
+   "key": "nocause",
+   "name": "寄る理由の無い場所",
+   "class": "C-STORY",
+   "definition": "場所はあるが、なぜそこにあり、なぜ自分が行くのかが無いこと",
+   "mechanism": "人は物でなく、問いを見に行く。何があったのかという問いが無い場所は、褒美の額だけで判断される",
+   "symptoms": [
+    "場所の名を覚えていない",
+    "寄り道が作業に見える"
+   ],
+   "causes": [
+    "RC-COUNT",
+    "RC-BUDGET"
+   ],
+   "examples": [
+    {
+     "game": "Ghost of Yōtei",
+     "note": "試遊で世界を歩き回ってもらえず、物語から場所を作り直して解決したと紹介されている",
+     "source": "https://www.thumbsticks.com/how-ghost-of-yotei-got-a-good-old-dose-of-narrative-design",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "GTA系の元設計者の講演",
+     "note": "『遊び手は探索しない』を、広い世界のよくある問題の筆頭に挙げた",
+     "source": "https://pcgamer.com/games/action/players-dont-explore-former-grand-theft-auto-6-and-red-dead-online-designer-lays-out-the-perils-of-open-world-fatigue",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "理由の無い美しい場所が一つ二つあると、世界は作り物に見えなくなる。小さな場所は対象外にした",
+   "counter": "置く場所には必ず一行を書く。『誰が・何を守ろうとして・どう沈んだか』。その一行が、敵の並びと拾い物と地形に出ているか確かめる",
+   "check": {
+    "type": "auto",
+    "metric": "site_story_unique",
+    "threshold": {
+     "op": "==",
+     "value": 1.0,
+     "unit": "割合"
+    },
+    "formula": "小さい拠点を除き、hook と story の両方が空でなく、他と重複しないものの割合",
+    "inputs": [
+     "sites.hook",
+     "sites.story"
+    ],
+    "rationale": "文の良し悪しは測れないので、有無と重複だけを機械で見る。中身は人が読む"
+   },
+   "applies_to": [
+    "site",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-36",
+   "key": "samecopy",
+   "name": "二枚目が一枚目の写し",
+   "class": "C-MASS-PLACE",
+   "definition": "世界をもう一枚足したのに、同じ敵・同じ用事が並ぶこと",
+   "mechanism": "二枚目への期待は『知っている場所が知らない場所になる』こと。写しだと分かると、一枚目の記憶まで使い古しに見える",
+   "symptoms": [
+    "潮を変えても行き先が同じ",
+    "片方の潮を使わなくなる"
+   ],
+   "causes": [
+    "RC-BUDGET",
+    "RC-STATE"
+   ],
+   "examples": [
+    {
+     "game": "ゼルダの伝説 TotK",
+     "note": "地上が前作とほぼ同じ地図で、探索の意欲が湧かなかったという編集者の意見",
+     "source": "https://www.zeldadungeon.net/?p=209600",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "進行で世界地図の一部が変わる仕組みが途中で外された可能性を、解析者が指摘（公式の確認は無い）",
+     "source": "https://www.pcgamer.com/games/rpg/elden-ring-dataminer-uncovers-unused-alternate-underground-zones-tied-to-cut-cataclysm-system-that-would-have-altered-the-world-map-as-you-progressed",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "同じ地図の再利用は怠慢でなく、住人が歴史と向き合う物語に役立ったという擁護がある（https://digitaltrends.com/gaming/the-legend-of-zelda-tears-of-the-kingdom-review）",
+   "counter": "潮で変えるのは水位でなく役割。引き潮の墓場は満ち潮の港になる。拠点の六割以上で、敵・道・報酬・眺めのうち二つ以上を入れ替える。造形は共用し、変わらない場所は変わらないと決める",
+   "check": {
+    "type": "auto",
+    "metric": "tide_change_share",
+    "threshold": {
+     "op": ">=",
+     "value": 0.6,
+     "unit": "割合"
+    },
+    "formula": "地域ごとに、tide の low と high の両方が書かれ、文が異なる拠点の割合。最小値",
+    "inputs": [
+     "sites.tide"
+    ],
+    "rationale": "docs/12 の『60%以上が両方の潮で別の役目』に合わせた。文だけの違いでないかは人が見る"
+   },
+   "applies_to": [
+    "world",
+    "region",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-37",
+   "key": "camera",
+   "name": "巨体とカメラ",
+   "class": "C-COMBAT",
+   "definition": "相手が大きすぎて、画面に脛しか映らないこと",
+   "mechanism": "避けるには予備動作が見えなければならない。映らない攻撃で死ぬと理由が分からない。小さな画面では、引けば今度は敵が小さくて読めない",
+   "symptoms": [
+    "脛を斬り続ける",
+    "注視すると天を仰ぐ"
+   ],
+   "causes": [
+    "RC-PORT",
+    "RC-LATE"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング",
+     "note": "火の巨人は、カメラのせいで苦しい戦いだという声",
+     "source": "https://steamcommunity.com/app/1245620/discussions/0/4343240316590718994",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング DLC",
+     "note": "飛び回るボスに視点が追いつかないという評",
+     "source": "https://exputer.com/exputer/shadow-of-the-erdtree-frustrating-elden-ring-boss/",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "見上げる恐ろしさは、脛しか映らないからこそ出る。登場の一瞬だけに使う",
+   "counter": "巨体は地面で戦わせない。潮を上げて胸の高さで戦う、鐘楼の段から打つ、のように『同じ高さ』で向き合わせる。予備動作は必ず画面に入る部位で出す",
+   "check": {
+    "type": "auto",
+    "metric": "arena_height_ratio",
+    "threshold": {
+     "op": ">=",
+     "value": 2.0,
+     "unit": "倍"
+    },
+    "formula": "ボスの場の半径 ÷ ボスの背丈（潮や足場で埋まる分は引く）。最小値。短辺24m以上も満たす",
+    "inputs": [
+     "sites.r",
+     "sites.foes.k"
+    ],
+    "needs_fields": [
+     "foe_stats[k].height"
+    ],
+    "if_absent": "未測定（不合格にしない）",
+    "rationale": "縦の画角50度なら、全身を2割の余白で収めるのに背丈の約1.3倍の距離が要る。逃げ場を足して2倍とした自作の計算"
+   },
+   "applies_to": [
+    "combat",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-38",
+   "key": "combo",
+   "name": "終わりの見えない連撃",
+   "class": "C-COMBAT",
+   "definition": "相手の手番が長く、こちらの番がいつ来るか読めないこと",
+   "mechanism": "避け続けた末の隙が短いと、上達しても遊べる時間が増えない。溜めの長さで騙されると、予備動作を信じられなくなり、読むのをやめて勘で転がる",
+   "symptoms": [
+    "転がるだけの時間が続く",
+    "当てられるのが一発だけ"
+   ],
+   "causes": [
+    "RC-LATE"
+   ],
+   "examples": [
+    {
+     "game": "エルデンリング DLC",
+     "note": "伸び続ける連撃を欠陥とする投稿を紹介する記事",
+     "source": "https://kotaku.com/elden-ring-shadow-of-erdtree-dlc-boss-difficulty-combos-1851560177",
+     "confidence": "opinion"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "長く溜めてから急に振る攻撃への不満",
+     "source": "https://automaton-media.com/en/news/20220316-10577/",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "読めない攻撃があるから、勝った時の喜びが大きいという立場もある。難しさは宮崎氏も意図したもの",
+   "counter": "連携は三手まで。最後の一手がいちばん大きい隙になる。終わりは姿勢で見せ、1.4秒以上の番を必ず返す。溜めの長さで騙さない",
+   "check": {
+    "type": "review",
+    "metric": "攻守の番の比",
+    "threshold": {
+     "op": "review",
+     "value": "一続きは3手まで。最後の後に1.4秒以上の窓。25秒に1回は2.1秒以上の窓。溜めの長さで騙さない",
+     "unit": null
+    },
+    "rationale": "動きの表で測れるが世界データには無い。数値は docs/12 の目標に合わせた"
+   },
+   "applies_to": [
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-39",
+   "key": "crowd",
+   "name": "指に余る多勢",
+   "class": "C-COMBAT",
+   "definition": "触って操る端末で、同時に捌けない数の敵が来ること",
+   "mechanism": "見回す・狙う・避けるを二本の親指で同時にはできない。負けの理由が判断でなく指の数になり、直しようが無い",
+   "symptoms": [
+    "囲まれると視点だけで精一杯",
+    "角に立って一体ずつ釣る"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "Assassin's Creed: Altaïr's Chronicles の比較実験（2010年）",
+     "note": "同じ作品で、平均の死亡数は iPhone 3G の仮想ボタンが6.0、物理ボタンの DS が2.4。慣れても差は残った。一作品・画面の大きさ違いの実験",
+     "source": "https://www.csit.carleton.ca/~rteather/pdfs/fp2010.pdf",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "Pascal's Wager",
+     "note": "最初のボスの時点で、触る操作が追いつかないという評",
+     "source": "https://pockettactics.com/pascals-wager/review",
+     "confidence": "opinion"
+    }
+   ],
+   "dissent": "多勢に無勢の絶望は、この種の作品の味でもある。逃げる・流すという答えがある時だけ使う",
+   "counter": "同時に気づくのは2〜4体、同時に襲うのは二体まで。残りは構えて待つ。多勢は、潮で流す・狭い橋に誘うなど地形で捌ける場所だけに置く",
+   "check": {
+    "type": "auto",
+    "metric": "alert_group_max",
+    "threshold": {
+     "op": "<=",
+     "value": 4,
+     "unit": "体",
+     "overrides": {
+      "level1": 2,
+      "level2": 3,
+      "level3": 3,
+      "level4": 4,
+      "level5": 4
+     }
+    },
+    "formula": "同じ潮で居る敵を、7m以内でつないだ群れの大きさの最大値（7m＝仲間に気づきが伝わる距離）",
+    "inputs": [
+     "sites.foes.x",
+     "sites.foes.z",
+     "sites.foes.tide",
+     "sites.level"
+    ],
+    "rationale": "level1 は2、2〜3 は3、4〜5 は4（docs/12 の同時に気づく数）。同時に襲うのは2体まで。実機で確かめる前の仮の値"
+   },
+   "applies_to": [
+    "combat",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-40",
+   "key": "noise",
+   "name": "写実が手掛かりを埋める",
+   "class": "C-READ",
+   "definition": "細部が増えて、触れる物・危ない物・行ける道が背景に溶けること",
+   "mechanism": "目は差を見る。全部が細かいと差が無く、大事な物を探す労力が増える。困った作り手は最後に黄色い塗料を塗り、世界の嘘が見える",
+   "symptoms": [
+    "梯子に気づかない",
+    "拾える物を片端から押す"
+   ],
+   "causes": [
+    "RC-PORT",
+    "RC-DISTRUST"
+   ],
+   "examples": [
+    {
+     "game": "黄色い塗料の論争",
+     "note": "作り込みが増えるほど従来の見せ分けが目立たなくなり、塗った印が没入を壊すと批判された",
+     "source": "https://en.wikipedia.org/wiki/Yellow_paint_debate",
+     "confidence": "page"
+    },
+    {
+     "game": "Apple の指針",
+     "note": "文字も画も、背景との対比を保つよう求める",
+     "source": "https://developer.apple.com/design/human-interface-guidelines/designing-for-games",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "露骨な印にも理がある。無いと遊べなくなる人がいる（https://en.wikipedia.org/wiki/Yellow_paint_debate、https://gamesradar.com/ignore-the-yellow-paint-detractors-visual-cues-are-great-for-games）。強調表示を設定に置く",
+   "counter": "見せ分けは塗料でなく、光・動き・世界の理屈で行う。登れる所には必ず藤壺が付き、触れる物には金の継ぎ目がある、と世界全体で一つの約束にする",
+   "check": {
+    "type": "review",
+    "metric": "無言の見つけ",
+    "threshold": {
+     "op": "review",
+     "value": "遊び手5人が、実機の画面で、説明なしに、登れる所と触れる物を8割見つける",
+     "unit": null
+    },
+    "rationale": "画像の対比だけでは測れないので人で見る。数値は自作の目標"
+   },
+   "applies_to": [
+    "site",
+    "ui"
+   ]
+  },
+  {
+   "id": "AP-41",
+   "key": "fakeledge",
+   "name": "登れそうで登れない",
+   "class": "C-READ",
+   "definition": "行けるかどうかが、見た目で決まらないこと",
+   "mechanism": "約束の無い斜面は、毎回試すしかない。数回滑り落ちると、遊び手は道だけを歩くようになり、面で作った世界が線になる",
+   "symptoms": [
+    "崖に体を擦りつける",
+    "道から外れなくなる"
+   ],
+   "causes": [
+    "RC-DISTRUST",
+    "RC-AREA"
+   ],
+   "examples": [
+    {
+     "game": "Ghost of Yōtei",
+     "note": "自由な壁登りの試作は『登れそうなのに登れない』誤解を生み、探索を避ける理由になりうるとして外された",
+     "source": "https://www.4gamer.net/games/840/G084044/20260310041/",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "滑り落ちるか試す遊びが好きな人もいる。禁じるのは道の近くだけ",
+   "counter": "登れる限界（約51度）の前後の、どちらつかずの角度を道の近くから減らす。登れる縁は形と素材で決める",
+   "check": {
+    "type": "auto",
+    "metric": "ambiguous_slope_share",
+    "threshold": {
+     "op": "<=",
+     "value": 0.1,
+     "unit": "割合"
+    },
+    "formula": "道から40m以内の格子のうち、傾きが46〜56度のものの割合",
+    "inputs": [
+     "heightmap",
+     "roads"
+    ],
+    "rationale": "登れる限界は傾き1.25＝約51度（docs/12）。その前後5度を『見た目で決められない角度』とした自作の幅"
+   },
+   "applies_to": [
+    "region",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-42",
+   "key": "statelost",
+   "name": "潮の状態が分からない",
+   "class": "C-READ",
+   "definition": "世界の状態が今どちらで、変えると何が変わるのか、覚えていられないこと",
+   "mechanism": "状態が二つで場所が百なら、頭の中の表は二百行になる。覚えきれないと、変えるたびに総当たりになり、賢さの遊びが根気の遊びになる",
+   "symptoms": [
+    "潮を変えて回って確かめる",
+    "どこが変わったか分からない"
+   ],
+   "causes": [
+    "RC-STATE"
+   ],
+   "examples": [
+    {
+     "game": "時のオカリナ 水の神殿",
+     "note": "青沼氏は後に詫び、「難しいというより煩わしかった」と述べた。3DS版は間取りを変えず、水位を変えられる場所へ導く色の灯りを足した",
+     "source": "https://en.wikipedia.org/wiki/Water_Temple_%28Ocarina_of_Time%29",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "複雑さそのものを愛する人もいる。複雑な潮の謎は、任意の一箇所に閉じ込める",
+   "counter": "どこに居ても、壁の藤壺の線と海の音で今の潮が分かる。鐘を打つ場所からは、変わる場所が必ず一つ以上目の前に見える。地図は二枚で、変わる所だけ色が違う",
+   "check": {
+    "type": "auto",
+    "metric": "bell_effect_visible_share",
+    "threshold": {
+     "op": ">=",
+     "value": 0.9,
+     "unit": "割合"
+    },
+    "formula": "鐘のうち、300m以内に tide が null でない拠点が見通せるものの割合",
+    "inputs": [
+     "sites.bell",
+     "sites.tide",
+     "heightmap"
+    ],
+    "rationale": "打った結果をその場で見せるための自作の値"
+   },
+   "applies_to": [
+    "site",
+    "ui",
+    "world"
+   ]
+  },
+  {
+   "id": "AP-43",
+   "key": "session",
+   "name": "区切りの遠さ",
+   "class": "C-MOBILE",
+   "definition": "一回の遊びの長さに対して、きりの良い所が遠すぎること",
+   "mechanism": "電車を降りる時に途中だと、次に開く気が重くなる。買い切りの作品にとって、開かれないことは悪評より怖い",
+   "symptoms": [
+    "きりが悪くて始めない",
+    "毎回同じ道からやり直す"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "スマホのゲーム全般",
+     "note": "2025年の業界集計で、一回の長さの中央は約5〜6分、上位でも約8〜9分（全ジャンルの集計で、買い切りの大作に絞った数字ではない）",
+     "source": "https://gamedevreports.substack.com/p/gameanalytics-mobile-gaming-benchmarks",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "エルデンリング",
+     "note": "逆に、広い野では一回の遊びが短すぎると不満になるとして、回復の補充手段を増やした",
+     "source": "https://www.famitsu.com/news/202202/25252631.html",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "この作品を買う人は、短く遊ぶ層とは違う可能性が高い。だから長く続けた時の得も必ず残す",
+   "counter": "5分ごとに残る進みを一つ（鐘・近道・力）、8分以内に鐘。12〜15分で一章が閉じる。続けたい人は、休まず進むほど回復が増えて得をするので、長くも遊べる",
+   "check": {
+    "type": "auto",
+    "metric": "rest_gap_minutes",
+    "threshold": {
+     "op": "<=",
+     "value": 8,
+     "unit": "分"
+    },
+    "formula": "道のり上で隣り合う鐘の間の、歩行時間＋途中の拠点の見込み時間（est_min が無ければ 小1分・中3分・大は中の鐘で割る）。最大値",
+    "inputs": [
+     "sites.bell",
+     "sites.kind",
+     "roads",
+     "paths"
+    ],
+    "needs_fields": [
+     "sites[].est_min"
+    ],
+    "if_absent": "既定の時間を使う",
+    "rationale": "スマホ上位作品の一回の長さ（8〜9分、検索要約）に収まるように置いた自作の値。鐘を増やしすぎると近道が死ぬので、鐘以外の区切り（扉・力）でもよい"
+   },
+   "applies_to": [
+    "world",
+    "site"
+   ]
+  },
+  {
+   "id": "AP-44",
+   "key": "interrupt",
+   "name": "中断で失う",
+   "class": "C-MOBILE",
+   "definition": "電話・着信・アプリの切り替えで、戦いや進みを失うこと",
+   "mechanism": "自分のせいでない負けは納得できない。一度失うと、電車では二度と開かれない",
+   "symptoms": [
+    "通知のたびに死ぬ",
+    "戻ると題名の画面から"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "Apple の指針",
+     "note": "再起動しても前の状態を細かく復元し、続きから始められるように求める",
+     "source": "https://developer.apple.com/design/human-interface-guidelines/launching",
+     "confidence": "page"
+    },
+    {
+     "game": "原神",
+     "note": "手動の保存は無く、探索・依頼などの進みは自動で残るという解説（良い例）",
+     "source": "https://www.sportskeeda.com/esports/does-genshin-impact-autosave-progress-all-need-know",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "いつでも止まると、戦いの緊張は弱まる。一人用の作品なので、緊張より公平を取る",
+   "counter": "離れた瞬間に止まり、全部を書き残す。戻ると、止まった絵から三つ数えて再開する。戦いの途中でも同じ",
+   "check": {
+    "type": "review",
+    "metric": "中断試験",
+    "threshold": {
+     "op": "review",
+     "value": "戦闘中・落下中・潮の変化中・保存中の4場面で、着信・切り替え・強制終了をしても、失うのは5秒以内。3秒以内に再開",
+     "unit": null
+    },
+    "rationale": "実機でしか確かめられない。数値は自作の目標"
+   },
+   "applies_to": [
+    "ui",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-45",
+   "key": "thumb",
+   "name": "親指が画面を隠す",
+   "class": "C-MOBILE",
+   "definition": "操作する指と仮想ボタンが、見るべきものを覆うこと",
+   "mechanism": "予備動作は足元と手元に出る。そこに親指があると、見えないまま避けることになる。ボタンを増やすほど隠れ、減らすほど戦いが薄くなる",
+   "symptoms": [
+    "足元の攻撃に気づかない",
+    "画面の下三分の一が死ぬ"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "仮想操作の研究",
+     "note": "仮想の操作部は画面を隠し、遊びの妨げになることがある。二本棒の作りが最も影響を受けるとする",
+     "source": "https://www.csit.carleton.ca/~rteather/pdfs/ec2017.pdf",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "バイオハザード RE:4（iPhone）",
+     "note": "触る操作が画面を大きく占め、扱いにくいという評",
+     "source": "https://www.imore.com/gaming/resident-evil-4-iphone-15-pro-max-hands-on-impressions-a-zombie-killing-dream-with-some-minor-drawbacks",
+     "confidence": "opinion"
+    },
+    {
+     "game": "Apple の指針",
+     "note": "よく使うボタンは44pt以上で親指の近く、使わない時は隠し、棒は指を置いた所に出すよう勧める",
+     "source": "https://developer.apple.com/design/human-interface-guidelines/game-controls",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "コントローラーで遊ぶ人もいる。両方に合わせると半端になるので、まず指に合わせる",
+   "counter": "操作は五つまで。棒は触れた所に出て、離すと消える。敵の予備動作は胸より上で始まる。注視した敵は画面の上半分に来るように視点を置く",
+   "check": {
+    "type": "review",
+    "metric": "指の下の情報",
+    "threshold": {
+     "op": "review",
+     "value": "横持ちで、左右の親指の円（直径約120pt）と44pt以上のボタンに、注視した敵の胸から上と、足元の予告が重ならない",
+     "unit": null
+    },
+    "rationale": "画面の配置は世界データに無い。撮った画に指の円を重ねて見る。円の大きさは自作の仮の値"
+   },
+   "applies_to": [
+    "ui",
+    "combat"
+   ]
+  },
+  {
+   "id": "AP-46",
+   "key": "heat",
+   "name": "熱で後半が崩れる",
+   "class": "C-MOBILE",
+   "definition": "最初は滑らかでも、本体が熱を持つと画が落ち、動きが乱れること",
+   "mechanism": "避ける間合いは体で覚える。途中で画の速さが変わると、覚えた間合いが嘘になり、負けの理由が端末になる",
+   "symptoms": [
+    "15分後に当たらなくなる",
+    "暑い日に遊べない"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "原神（iPhone 15 Pro Max）",
+     "note": "室温25度・高画質の連続試験で、表面温度が48度に達したという計測の報道",
+     "source": "https://www.notebookcheck.net/Severe-Apple-iPhone-15-Pro-Max-thermal-throttling-reported-as-A17-Pro-appears-to-push-surface-temperatures-to-48-C-during-gaming.753143.0.html",
+     "confidence": "search-summary"
+    },
+    {
+     "game": "Apple の指針",
+     "note": "熱の状態が serious になったら画面の更新や動きを減らし、critical では仕事を止めるよう求める",
+     "source": "https://developer.apple.com/documentation/xcode/responding-to-power-notifications",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "短く遊ぶ人には、冷えた本体で最高の画を見せる方が得。画質優先を選べるようにする",
+   "counter": "最高の画質でなく、30分続く画質を基準にする。重い眺めと重い戦いを同じ場所に置かない。熱くなる前に、遠景・草・影の順で静かに落とし、戦いの速さは最後まで守る",
+   "check": {
+    "type": "review",
+    "metric": "30分の実機試験",
+    "threshold": {
+     "op": "review",
+     "value": "室温25度・明るさ半分で30分連続。戦闘中の画の更新が目標値の95%以上を保ち、熱の状態が serious に入らない",
+     "unit": null
+    },
+    "rationale": "実機の計測はまだ一度も行っていない。値は自作の目標"
+   },
+   "applies_to": [
+    "world",
+    "region",
+    "ui"
+   ]
+  },
+  {
+   "id": "AP-47",
+   "key": "smalltext",
+   "name": "小さな画面で読めない",
+   "class": "C-MOBILE",
+   "definition": "据置機では見えた文字・敵・目印が、手の中では潰れること",
+   "mechanism": "見えない物は無いのと同じ。遠くの塔で誘う作りは、塔が数点の染みになった時点で働かない",
+   "symptoms": [
+    "目を細める",
+    "遠くの目印に気づかない"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "Apple の指針",
+     "note": "iOS の文字は標準17pt、最小11pt",
+     "source": "https://developer.apple.com/design/human-interface-guidelines/designing-for-games",
+     "confidence": "page"
+    }
+   ],
+   "dissent": "文字や目印を大きくしすぎると、静かな画が壊れる。大きさを設定で変えられるようにする",
+   "counter": "目印は影絵で分かる形と大きさにする。文字は本文17pt、最小でも13pt。敵は輪郭の光で背景から浮かせる",
+   "check": {
+    "type": "auto",
+    "metric": "landmark_min_angle",
+    "threshold": {
+     "op": ">=",
+     "value": 1.5,
+     "unit": "度"
+    },
+    "formula": "landmark を持つ拠点の atan(h ÷ from) の最小値",
+    "inputs": [
+     "sites.landmark"
+    ],
+    "rationale": "横の画角75度・画面幅約844ptなら1度は約11pt。1.5度は Apple の標準の文字1つ分（17pt）の高さに当たる、という自作の計算。docs/10 の例（高さ40m・1200m先）は1.9度で合格"
+   },
+   "applies_to": [
+    "world",
+    "ui"
+   ]
+  },
+  {
+   "id": "AP-48",
+   "key": "lapse",
+   "name": "久しぶりに戻ると分からない",
+   "class": "C-MOBILE",
+   "definition": "数日あけて開くと、操作も目的も思い出せず、やめること",
+   "mechanism": "大きな作品ほど、離れる回数が多い。戻った最初の一分で迷うと、その作品は積まれたままになる",
+   "symptoms": [
+    "最初からやり直す",
+    "消して別の物を開く"
+   ],
+   "causes": [
+    "RC-PORT"
+   ],
+   "examples": [
+    {
+     "game": "設計の論考",
+     "note": "間をあけた遊び手は、操作・仕組み・筋の三つを忘れると整理している",
+     "source": "https://gamedeveloper.com/design/catch-up-systems-and-what-the-heck-are-those-",
+     "confidence": "search-summary"
+    }
+   ],
+   "dissent": "毎日少しずつ遊ぶ人には、あらすじは邪魔になる。間があいた時だけ出す",
+   "counter": "三日あけて開くと、最後の休み場で目を覚まし、帳面の一頁だけが開く（最後にしたこと・聞いた言葉・見えていた物）。休み場の脇には素振りのできる的がある",
+   "check": {
+    "type": "review",
+    "metric": "戻り試験",
+    "threshold": {
+     "op": "review",
+     "value": "7日あけた遊び手が、説明なしに60秒以内に次の行き先を言える",
+     "unit": null
+    },
+    "rationale": "人で確かめるしかない。数値は自作の目標"
+   },
+   "applies_to": [
+    "ui"
+   ]
+  }
+ ]
+}
