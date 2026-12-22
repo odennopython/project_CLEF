@@ -30,7 +30,7 @@ import { LOOK_UNI } from './look_uni.js';
 import { buildWait } from './ride_wait.js';
 import { TSUJI, TS, ST as TS_ST, partAt, tsujiTerrain } from './tsuji.js';   // ?tworld=1：エンドの 0 段の試し（docs/160）。無い時は何も変えない
 import { frame as budgetFrame, step as budgetStep, BUDGET } from './budget.js';
-import { PF2, WARME, quietRandom, keepPrograms, warmSpread, fastSkinSphere, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
+import { PF2, WARME, quietRandom, keepPrograms, warmSpread, fastSkinSphere, fastSkinNormalize, topRide } from './perf2.js';   // docs/127 §8：遊びの最中の毎コマの軽さ（?perf2=0 で前）   // docs/127：組み立ての時間の予算（コマの区切りを知らせる）
 
 const ASSETS = '../slice/assets/';   // 街の焼いた絵と家の形は縦切り（slice）の物をそのまま読む（11MB の写しを置かない）
 window.THREE = window.THREE || THREE;   // combat.js は window.THREE で作業用のベクトルを作る
@@ -77,7 +77,7 @@ renderer.debug.checkShaderErrors = Q.has('dev') || Q.has('glcheck');   // docs/1
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.info.autoReset = false; setNativeRenderer(renderer);   // 素の見た目（native.js）の KTX2 の読み込みに使う
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(54, 9 / 19.5, 0.1, 6000);
 const L = window.__slice = { ready: false, opt, R, U, frames: 0, log: [], Q: QS, LADDER, PRESET, qFixed, loadQ: LOADQ, loadInfo: {} };
-L.progKeep = keepPrograms(THREE, renderer); fastSkinSphere(THREE);   // docs/127 §8.4：相手の入れ替えで program を捨てない（?perf2=0 で前）
+L.progKeep = keepPrograms(THREE, renderer); fastSkinSphere(THREE); fastSkinNormalize(THREE);   // docs/127 §8.4：相手の入れ替えで program を捨てない（?perf2=0 で前）
 // ── 落ちる直前の記録（docs/78 §44）：1 秒ごと（と読み込みの節目）に localStorage の slice.crumb へ最後の状態を書く。閉じる時（pagehide・hidden）は clean:true。次の起動で clean でなければ異常終了（L.prevCrumb.abnormal）。
 //    表示はしない。開発者モード（js/dev.js）が window.__slice.crumb()（今の値）と window.__slice.prevCrumb（前回の最後の記録＋abnormal）を読む
 L.prevCrumb = PREV; L.abnormalStart = ABN;
