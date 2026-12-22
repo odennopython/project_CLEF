@@ -167,4 +167,8 @@
 
 - 題字の 1 枚は入れていない（字だけの画を作らない決まり）。
 - S5 の主は暗く濁ったので外した（**実機で撮り直し**）。
-- **未確認**：App Store の App Preview に音の道（無音でも）が要るか。要るなら ffmpeg で無音の道を足すだけで済む。
+- 無音のステレオ AAC の音の道を足した版：`docs/shots/store/preview15_review_silentaac.mp4`（見る用）。
+  - 中身：H.264 の画はそのまま。AAC 128kbps・2ch・44.1kHz の無音。15.0 秒。
+  - 原寸に足す時は `ffmpeg -i preview15.mp4 -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 -c:v copy -c:a aac -b:a 128k -shortest preview15_aac.mp4`。
+  - 遊びの曲を載せる版は作らない（統括）。
+- **音の道の要否は未確認**（Apple の App Preview の仕様の頁で、冬休みに照らす）。
