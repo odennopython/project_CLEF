@@ -14,62 +14,72 @@ def fbm(f,o,s,rid=0,X=None,Z=None):
     return t
 S=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)).astype(np.float32)
 def log(*a): print(f'{time.time()-T0:5.1f}s',*a,flush=True)
-wx=x+560*fbm(.00085,3,1)+170*fbm(.0034,3,5)+34*fbm(.013,3,8); wz=z+560*fbm(.00085,3,11)+170*fbm(.0034,3,15)+34*fbm(.013,3,18)
 R={r['id']:r for r in W['regions']}
-def dd(i,k=1.,p=2.): r=R[i]; return (np.abs((wx-r['c'][0])/(r['r'][0]*k))**p+np.abs((wz-r['c'][1])/(r['r'][1]*k))**p)**(1/p)
-D={i:dd(i,1.06) for i in R}
-big=fbm(.0022,5,31); rid=fbm(.0026,6,41,1); fine=fbm(.02,4,61); mid=fbm(.007,4,65)
-# 大陸棚：地方と地方の間は、引き潮で一部だけ現れる浅い海
-hull=np.minimum.reduce([D[i] for i in D]); h=-16+13.6*S(1.75,1.0,hull)+2.7*S(.02,.34,fbm(.0030,4,25))*S(1.55,1.05,hull)
-def add(v,m): global h; h=h*(1-m)+v*m
-def reg_mask(i,a,b): return S(a,b,D[i]+.10*mid+.05*rid)
-# 白塩の原：0〜2.4m の平原（満ち潮で沈む）と、沈まない丘・塩の台
-knoll=S(.12,.42,fbm(.0042,3,71)); mesa=S(.27,.33,fbm(.0050,3,77)+.05*mid)*S(.05,.3,fbm(.0016,2,79)+.22)
-creek=S(.055,.0,np.abs(fbm(.0036,4,81)))
-salt=1.15+.75*fbm(.004,4,85)+.12*fine+knoll*(7+7*big+2*mid)+mesa*(14+4*mid)-creek*2.6
-add(salt,reg_mask('shio',1.08,.92))
-# 葦の沈み森：水面すれすれの森と、黒い水路、低い丘
-ch=S(.075,.0,np.abs(fbm(.0045,4,91)))+S(.05,0,np.abs(fbm(.0075,3,95)))*.7
-marsh=3.4+3.2*fbm(.0035,4,99)+.4*fine+S(.14,.55,fbm(.0024,3,103))*(26+16*rid+5*mid)-np.clip(ch,0,1)*4.6
-add(marsh,reg_mask('ashi',1.07,.92))
-# 黒砂の炉浜：砂丘・溶岩台・火口
-dx=wx*.8+wz*.6; dune=np.abs(((dx/85+.9*fbm(.003,3,111))%1)*2-1); dune=(1-dune)**1.5
-cr=np.hypot(x-1960,z+300)*(1+.16*fbm(.004,4,113))+18*mid; cone=np.interp(cr,[0,95,150,175,260,420,680],[104,108,178,186,128,58,0]); an=np.arctan2(z+300,x-1960); gul=np.abs(np.sin(an*9+3*fbm(.003,3,117)))**.6
-sand=5+7*dune*S(-.2,.5,big+.2)+16*S(.02,.10,fbm(.0024,4,115)+.02*mid)+np.maximum(rid,0)*7
-add(np.maximum(sand,sand*.4+cone*(.86+.16*gul)+5*mid*S(680,200,cr)),reg_mask('kuro',1.07,.90))
-# 霜鳴きの嶺：東西に走る背骨と、海へ落ちる支脈
-spine=z+2010+150*np.sin(x*.0021+1)+130*fbm(.0014,3,119); mt=fbm(.0017,7,121,1,wx,wz); spur=np.abs(((x+190*fbm(.0016,3,123))/430)%1*2-1)
-peakx=.62+.38*np.cos((x-430)/520)*np.exp(-((x-430)/1100)**2)+.25*np.exp(-((x+900)/330)**2)
-val=np.exp(-((x-120)/380)**2-((z+1790)/150)**2)
-frost=58+40*big+300*peakx*np.exp(-(spine/330)**2)*(.74+.55*mt)+95*np.maximum(mt+.2,0)+70*np.clip(spur-.35,0,1)*np.exp(-(spine/620)**2)-val*60
-add(np.maximum(frost,6+4*mid),reg_mask('shimo',1.10,.74))
-# 段々の王都：崩れた段丘が螺旋にずれて積み上がる独立峰
-dc=np.hypot(x-R['oto']['c'][0],z-R['oto']['c'][1]); ang=np.arctan2(z-R['oto']['c'][1],x-R['oto']['c'][0])
-rr=dc*(1+.10*np.sin(ang*2+.7)+.05*np.sin(ang*5+2))+70*fbm(.0032,3,131)*S(60,260,dc)+16*mid*S(120,300,dc)
-lay=lambda sh:np.interp(rr+sh,[0,85,96,215,232,345,366,480,505,620,650,760,860],[168,166,140,132,104,96,70,62,40,34,16,9,1.5])
-sec=S(-.15,.15,np.sin(ang*3+.8+rr*.004)); city=lay(0)*(1-sec)+lay(38)*sec+1.6*fine+9*np.maximum(rid,0)*S(420,700,rr)
-add(city,S(900,770,rr+40*mid))
-# 大裂け目：峡谷。縁は高く、底は海面下。東西の端は狭まって閉じる
-rz=(z+880-120*np.sin(x*.0029+.6)-150*fbm(.0017,4,141)); rd=np.abs(rz)*(1+.35*fbm(.003,3,143))+22*mid; en=np.abs(x-60)+160*fbm(.003,3,147); ends=S(1520,1130,en); rd=rd+300*S(1000,1420,en)
-rim=S(640,260,rd)*S(1650,1250,en); h=np.where(rim>0,np.maximum(h,h*(1-rim)+(27+22*big+14*np.maximum(rid,0)+5*mid)*rim),h)
-step=np.interp(rd+20*fbm(.009,3,145),[0,70,112,122,168,180,235,262],[-46,-42,-34,-15,-11,8,14,40]); w=S(285,235,rd); h=h*(1-w)+np.minimum(h,step+1.6*fine)*w
-log('形')
-# 水の浸食（4m 格子の簡易な流水モデル）
-def erode(h,n=130):
-    q=zoom(h,.5,order=1); b=q.copy(); wa=np.zeros_like(q); sd=np.zeros_like(q); r=np.random.default_rng(3)
-    for k in range(n):
-        wa+=.035*(1+.5*(k%7==0)); s=b+wa; o=[]; tot=0
-        for ax,d in((0,1),(0,-1),(1,1),(1,-1)):
-            f=np.maximum(s-np.roll(s,-d,ax),0); o.append((ax,d,f)); tot=tot+f
-        out=np.minimum(wa,tot*.24); fr=out/np.maximum(tot,1e-5); cs=sd/np.maximum(wa,1e-4); nw=wa-out; ns=sd-cs*out
-        for ax,d,f in o: g=f*fr; nw+=np.roll(g,d,ax); ns+=np.roll(g*cs,d,ax)
-        v=np.clip(tot,0,9)*np.minimum(out*6,1.); cap=.055*v; e=np.clip(.30*(cap-ns),-.35*ns-1e-3,.28); e=np.where(e<0,np.maximum(e,-ns),e); b-=e; ns=np.maximum(ns+e,0); wa,sd=nw*.965,ns
-        if k%6==5: # 安息角
-            for ax in(0,1):
-                g=b-np.roll(b,-1,ax); t=np.sign(g)*np.maximum(np.abs(g)-4.6,0)*.22; b-=t; b+=np.roll(t,1,ax)
-    return b-q
-dl=erode(h); dl=np.clip(dl,-9,6); dl=map_coordinates(dl,[np.linspace(0,dl.shape[0]-1,N)[:,None].repeat(N,1),np.linspace(0,dl.shape[1]-1,N)[None].repeat(N,0)],order=1)
-h=h+dl*S(-3,3,h)*(1+.6*S(60,200,h)); log('浸食',float(dl.min()),float(dl.max()))
+import hashlib
+key=hashlib.md5((json.dumps(W['regions'])+str(ST)+open(__file__).read().split('# <<自然')[1].split('# 自然>>')[0]).encode()).hexdigest()[:12]; os.makedirs(ROOT+'/build',exist_ok=True); BASE=f'{ROOT}/build/base_{key}.npz'
+KEEP='h fine rr rd D_arr'.split()
+if os.path.exists(BASE):
+    z_=np.load(BASE); h,fine,rr,rd=[z_[k] for k in KEEP[:4]]; D={i:z_['D_arr'][n] for n,i in enumerate(R)}; log('自然地形（保存済み）')
+else:
+    # <<自然
+    wx=x+560*fbm(.00085,3,1)+170*fbm(.0034,3,5)+34*fbm(.013,3,8); wz=z+560*fbm(.00085,3,11)+170*fbm(.0034,3,15)+34*fbm(.013,3,18)
+    def dd(i,k=1.,p=2.): r=R[i]; return (np.abs((wx-r['c'][0])/(r['r'][0]*k))**p+np.abs((wz-r['c'][1])/(r['r'][1]*k))**p)**(1/p)
+    D={i:dd(i,1.06) for i in R}
+    big=fbm(.0022,5,31); rid=fbm(.0026,6,41,1); fine=fbm(.02,4,61); mid=fbm(.007,4,65)
+    # 大陸棚：地方と地方の間は、引き潮で一部だけ現れる浅い海
+    hull=np.minimum.reduce([D[i] for i in D]); h=-16+13.6*S(1.75,1.0,hull)+2.7*S(.02,.34,fbm(.0030,4,25))*S(1.55,1.05,hull)
+    def add(v,m):
+        global h; h=h*(1-m)+v*m
+    def reg_mask(i,a,b): return S(a,b,D[i]+.10*mid+.05*rid)
+    # 白塩の原：0〜2.4m の平原（満ち潮で沈む）と、沈まない丘・塩の台
+    knoll=S(.12,.42,fbm(.0042,3,71)); mesa=S(.27,.33,fbm(.0050,3,77)+.05*mid)*S(.05,.3,fbm(.0016,2,79)+.22)
+    creek=S(.055,.0,np.abs(fbm(.0036,4,81)))
+    salt=1.15+.75*fbm(.004,4,85)+.12*fine+knoll*(7+7*big+2*mid)+mesa*(14+4*mid)-creek*2.6
+    add(salt,reg_mask('shio',1.08,.92))
+    # 葦の沈み森：水面すれすれの森と、黒い水路、低い丘
+    ch=S(.075,.0,np.abs(fbm(.0045,4,91)))+S(.05,0,np.abs(fbm(.0075,3,95)))*.7
+    marsh=3.4+3.2*fbm(.0035,4,99)+.4*fine+S(.14,.55,fbm(.0024,3,103))*(26+16*rid+5*mid)-np.clip(ch,0,1)*4.6
+    add(marsh,reg_mask('ashi',1.07,.92))
+    # 黒砂の炉浜：砂丘・溶岩台・火口
+    dx=wx*.8+wz*.6; dune=np.abs(((dx/85+.9*fbm(.003,3,111))%1)*2-1); dune=(1-dune)**1.5
+    cr=np.hypot(x-1960,z+300)*(1+.16*fbm(.004,4,113))+18*mid; cone=np.interp(cr,[0,95,150,175,260,420,680],[104,108,178,186,128,58,0]); an=np.arctan2(z+300,x-1960); gul=np.abs(np.sin(an*9+3*fbm(.003,3,117)))**.6
+    sand=5+7*dune*S(-.2,.5,big+.2)+16*S(.02,.10,fbm(.0024,4,115)+.02*mid)+np.maximum(rid,0)*7
+    add(np.maximum(sand,sand*.4+cone*(.86+.16*gul)+5*mid*S(680,200,cr)),reg_mask('kuro',1.07,.90))
+    # 霜鳴きの嶺：東西に走る背骨と、海へ落ちる支脈
+    spine=z+2010+150*np.sin(x*.0021+1)+130*fbm(.0014,3,119); mt=fbm(.0017,7,121,1,wx,wz); spur=np.abs(((x+190*fbm(.0016,3,123))/430)%1*2-1)
+    peakx=.62+.38*np.cos((x-430)/520)*np.exp(-((x-430)/1100)**2)+.25*np.exp(-((x+900)/330)**2)
+    val=np.exp(-((x-120)/380)**2-((z+1790)/150)**2)
+    frost=58+40*big+300*peakx*np.exp(-(spine/330)**2)*(.74+.55*mt)+95*np.maximum(mt+.2,0)+70*np.clip(spur-.35,0,1)*np.exp(-(spine/620)**2)-val*60
+    add(np.maximum(frost,6+4*mid),reg_mask('shimo',1.10,.74))
+    # 段々の王都：崩れた段丘が螺旋にずれて積み上がる独立峰
+    dc=np.hypot(x-R['oto']['c'][0],z-R['oto']['c'][1]); ang=np.arctan2(z-R['oto']['c'][1],x-R['oto']['c'][0])
+    rr=dc*(1+.10*np.sin(ang*2+.7)+.05*np.sin(ang*5+2))+70*fbm(.0032,3,131)*S(60,260,dc)+16*mid*S(120,300,dc)
+    lay=lambda sh:np.interp(rr+sh,[0,85,96,215,232,345,366,480,505,620,650,760,860],[168,166,140,132,104,96,70,62,40,34,16,9,1.5])
+    sec=S(-.15,.15,np.sin(ang*3+.8+rr*.004)); city=lay(0)*(1-sec)+lay(38)*sec+1.6*fine+9*np.maximum(rid,0)*S(420,700,rr)
+    add(city,S(900,770,rr+40*mid))
+    # 大裂け目：峡谷。縁は高く、底は海面下。東西の端は狭まって閉じる
+    rz=(z+880-120*np.sin(x*.0029+.6)-150*fbm(.0017,4,141)); rd=np.abs(rz)*(1+.35*fbm(.003,3,143))+22*mid; en=np.abs(x-60)+160*fbm(.003,3,147); ends=S(1520,1130,en); rd=rd+300*S(1000,1420,en)
+    rim=S(640,260,rd)*S(1650,1250,en); h=np.where(rim>0,np.maximum(h,h*(1-rim)+(27+22*big+14*np.maximum(rid,0)+5*mid)*rim),h)
+    step=np.interp(rd+20*fbm(.009,3,145),[0,70,112,122,168,180,235,262],[-46,-42,-34,-15,-11,8,14,40]); w=S(285,235,rd); h=h*(1-w)+np.minimum(h,step+1.6*fine)*w
+    log('形')
+    # 水の浸食（4m 格子の簡易な流水モデル）
+    def erode(h,n=130):
+        q=zoom(h,.5,order=1); b=q.copy(); wa=np.zeros_like(q); sd=np.zeros_like(q); r=np.random.default_rng(3)
+        for k in range(n):
+            wa+=.035*(1+.5*(k%7==0)); s=b+wa; o=[]; tot=0
+            for ax,d in((0,1),(0,-1),(1,1),(1,-1)):
+                f=np.maximum(s-np.roll(s,-d,ax),0); o.append((ax,d,f)); tot=tot+f
+            out=np.minimum(wa,tot*.24); fr=out/np.maximum(tot,1e-5); cs=sd/np.maximum(wa,1e-4); nw=wa-out; ns=sd-cs*out
+            for ax,d,f in o: g=f*fr; nw+=np.roll(g,d,ax); ns+=np.roll(g*cs,d,ax)
+            v=np.clip(tot,0,9)*np.minimum(out*6,1.); cap=.055*v; e=np.clip(.30*(cap-ns),-.35*ns-1e-3,.28); e=np.where(e<0,np.maximum(e,-ns),e); b-=e; ns=np.maximum(ns+e,0); wa,sd=nw*.965,ns
+            if k%6==5: # 安息角
+                for ax in(0,1):
+                    g=b-np.roll(b,-1,ax); t=np.sign(g)*np.maximum(np.abs(g)-4.6,0)*.22; b-=t; b+=np.roll(t,1,ax)
+        return b-q
+    dl=erode(h); dl=np.clip(dl,-9,6); dl=map_coordinates(dl,[np.linspace(0,dl.shape[0]-1,N)[:,None].repeat(N,1),np.linspace(0,dl.shape[1]-1,N)[None].repeat(N,0)],order=1)
+    h=h+dl*S(-3,3,h)*(1+.6*S(60,200,h)); log('浸食',float(dl.min()),float(dl.max()))
+    # 自然>>
+    np.savez(BASE,h=h.astype(np.float32),fine=fine.astype(np.float32),rr=rr.astype(np.float32),rd=rd.astype(np.float32),D_arr=np.stack([D[i] for i in R]).astype(np.float32))
 # 道：地形に沿わせ、勾配を抑える
 path=np.zeros_like(h); prof_out={}
 def spline(P,ds=4.):

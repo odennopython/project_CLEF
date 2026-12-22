@@ -5,8 +5,8 @@
 ## 分担（他の班のファイルは直接直さず、ディレクターに伝える）
 | 班 | 持ち場 |
 |---|---|
-| ディレクター | `design/world.json` `tools/build_world.py` `js/game.js` `js/char.js` `js/engine.js` `index.html` 統合・commit |
-| 描画・配信 | `js/world.js` `js/stream.js` `js/stream-worker.js` `tools/pack_world.py` |
+| ディレクター | `design/world.json` `tools/build_world.py` `js/game.js` `js/char.js` `index.html` 統合・commit |
+| 描画・配信 | `js/engine.js` `js/world.js` `js/terrain.js` `js/stream.js` `js/stream-worker.js` `tools/pack_world.py` |
 | 造形 | `tools/bake_kit.py` `design/kit.json` `game/assets/kit.*` `tools/bake_photo.py` `game/assets/tex/` |
 | 敵と戦闘 | `js/foes.js` `js/moves_foes.js` `tools/bake_foes.py` `game/assets/chars/`（新しい名前のみ） |
 | 騎乗と獣 | `js/quad.js` `js/mount.js` `tools/bake_quad.py` |
@@ -46,3 +46,9 @@
 
 ## 敵の種類（`k`）
 `axe` `spear` `elite`（既存）／ `knight` 盾と剣 ／ `archer` 弓 ／ `monk` 潮の術 ／ `diver` 泥と水から現れる ／ `giant` 大型 ／ `hound` 四足 ／ ボスは `boss_*`
+
+## 決定（ディレクター、2026-12-22）
+- 太陽：北東45度・高さ22度で固定（永久の日陰を27%→約14%へ。`docs/13-streaming.md` の指摘による）
+- 霧：密度 .0011 を基準に、低地の霧の層を別に持つ。大鐘楼は 2.5km 先から影の形で読めること
+- 最低機種：iPhone 15・iOS 18
+- 追尾の終わりから判定まで 0.20秒以上。初手の溜め 0.80秒以上（雑兵の序盤も）
