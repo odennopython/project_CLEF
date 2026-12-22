@@ -82,6 +82,20 @@ export const quietRandom = (f) => { const r0 = Math.random; Math.random = () => 
 // 骨つきの形の外接球（docs/127 §8.12）。three は初めて見えた時に、全部の頂点へ骨の変形を掛けて 1 度だけ作る（S5 の囲みで 1 コマ 1.3 秒、CPU×4）。
 //   重さの大半は、頂点ごと・影響ごとに「骨の行列×骨の逆の行列」（64 回の掛け算）を作り直す所。骨ごとに 1 度だけ、three の同じ関数で作って使い回す。
 //   ほかの計算（頂点の読み・形の変わり・bindMatrix・足し・bindMatrixInverse・球を広げる）は three の関数をそのまま同じ順で呼ぶ＝作る球は前とビット単位で同じ（作る時も同じ）
+// 骨の重みの正規化（docs/127 §8.37）：GLTF の展開が骨つきの形ごとに呼ぶ SkinnedMesh.normalizeSkinWeights を、重みが普通の Float32 の配列
+//   （正規化なし・itemSize 4・間引きなし）の時だけ配列を直に読み書きする形に。計算の順と型は three の元（4 つの絶対値の和で割る・1/0 なら (1,0,0,0)・Float32 へ入れる）
+//   と同じ＝結果はビット単位で同じ。ほかの形は元の関数。?fsn=0 で前
+export function fastSkinNormalize(THREE) {
+  const SM = THREE.SkinnedMesh.prototype, orig = SM.normalizeSkinWeights;
+  if (!PF2 || (typeof location !== 'undefined' && /[?&]fsn=0\b/.test(location.search))) return;
+  SM.normalizeSkinWeights = function () {
+    const sw = this.geometry && this.geometry.attributes.skinWeight;
+    if (!sw || sw.isInterleavedBufferAttribute || sw.normalized || sw.itemSize !== 4 || !(sw.array instanceof Float32Array)) return orig.call(this);
+    const a = sw.array;
+    for (let i = 0, l = sw.count; i < l; i++) { const k = i * 4; let x = a[k], y = a[k + 1], z = a[k + 2], w = a[k + 3]; const scale = 1.0 / (Math.abs(x) + Math.abs(y) + Math.abs(z) + Math.abs(w));
+      if (scale !== Infinity) { x *= scale; y *= scale; z *= scale; w *= scale; } else { x = 1; y = 0; z = 0; w = 0; }
+      a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = w; } };
+}
 export function fastSkinSphere(THREE) {
   const SM = THREE.SkinnedMesh.prototype, orig = SM.computeBoundingSphere, getPos = THREE.Mesh.prototype.getVertexPosition;
   const v = new THREE.Vector3(), base = new THREE.Vector4(), t4 = new THREE.Vector4(), si = new THREE.Vector4(), sw = new THREE.Vector4();
