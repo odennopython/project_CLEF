@@ -81,7 +81,9 @@ export function makePresent(o) {
   const FIGHTM = /^(stalk|approach|attack|staggered|retreat|open|broken)$/;   // 戦いの間（構えの捻れの留めを掛ける型）
   const ROOTFIX = !(R.query && R.query.get('rootfix') === '0');   // docs/148 §11
   const TAUCAP = (R.query && R.query.has('taucap') ? +R.query.get('taucap') : 40) * Math.PI / 180;   // 試し（CM、docs/155 §11.5）：戦いの間、構えの体の捻れ（板の進む向きへ半ば、囲みで −110° まで）を ±この角（°）に留める。既定 40°（統括 2026-12-13：剣士が構えで相手から胸を 54〜84° 外すのは姿としても誤り）。?taucap=0 で前
-  const MAWF = R.query && R.query.has('mawfix') ? +R.query.get('mawfix') : 0.35, MAWS = R.query && R.query.has('mawsg') ? +R.query.get('mawsg') : 1, _mA = V(), _mB = V(), MAWSL = !(R.query && R.query.get('mawslow') === '0');   // 回り斬りの振り抜け（MAWSL：スローの間は当たりの 0.08 秒前から）：胸と相手のずれを 1 コマに何割返すか（0 で前）・向き
+  const MAWF = R.query && R.query.has('mawfix') ? +R.query.get('mawfix') : 0.35, MAWS = R.query && R.query.has('mawsg') ? +R.query.get('mawsg') : 1, _mA = V(), _mB = V(), _mC = V(), MAWSL = !(R.query && R.query.get('mawslow') === '0'), MAWOLD = !!(R.query && R.query.get('mawold') === '1');   // MAWOLD：前の式。胸でなく背の向きを測り、回す向きも逆＝釣り合いが ±180° の境目で、胸が 1 コマおきに 50〜60° 振れた（docs/155 §28）
+  //   回り斬りの振り抜け（MAWSL：スローの間は当たりの 0.08 秒前から）：胸と相手のずれを 1 コマに何割返すか（0 で前）・向き
+  const RYC = !(R.query && R.query.get('rycarry') === '0');
   const DL = { on: false, M: null }, DLOFF = R.query && R.query.get('s6look') === '0', DLEAD = R.query && R.query.has('droplead') ? +R.query.get('droplead') : 1.2;   // 入り：縁の 1.2 秒手前（統括 2026-12-12：遊ぶ画は深くせず、見下ろす画を早める。第二形の待つ間＝入力の要らない間。?droplead=0.7 で前）
   if (R.bus) R.bus.on('terrain:land', () => { if (DL.on) { DL.on = false; if (cam.dropEnd) cam.dropEnd(); } });
   function dropTick(S, e) { const M = S && S.M; if (!M || M.type !== 'drop2' || DLOFF || !TRN || !cam.dropLook) { DL.M = null; return; } if (DL.M === M) return;
@@ -213,10 +215,16 @@ export function makePresent(o) {
           //   回り切った後も技の形（k_spin）の振り抜けで肩がひねられたまま、胸が相手から 100〜140° 外れて 0.16 秒（スローで実時間はさらに長く）残った＝胸がカメラを向いた。ひねりの量と向きは回ごとに違う（素で 14〜140°）ので、
           //   弾きのスロー（時間の速さ 0.7 未満）が回転の終わりに重なると、回る途中でカメラを向いた形が実時間で 0.2 秒残ったので、スローの間は当たりの 0.08 秒前から入れる（?mawslow=0 で外す）。
           //   この間だけ、前のコマの胸（両肩の向き）と相手の向きのずれを体の向きへ返していく（1 コマにずれの MAWF 倍。当たりの 0.01 秒前から 0.05 秒で入れ、技の終わりの 0.12 秒で抜く）。?mawfix=0 で前
-          if (H.mawPa !== pa) { H.mawPa = pa; H.mawC = 0; }
+          if (H.mawPa !== pa) { H.mawPa = pa; H.mawC = 0; H.mawD = 0; }
           const ee = getEnemy(), ch = hero.vrm && hero.vrm.humanoid; if (a > 0 && ee && ee.root && ch) { const bn = (n) => ch.getRawBoneNode(n), ls = bn('leftShoulder') || bn('leftUpperArm'), rs = bn('rightShoulder') || bn('rightUpperArm');
-            if (ls && rs) { ls.getWorldPosition(_mA); rs.getWorldPosition(_mB); const rx = _mB.x - _mA.x, rz = _mB.z - _mA.z, fx = -rz, fz = rx;   /* 胸＝上 × (右肩−左肩) の水平 */ hero.root.getWorldPosition(_mA); ee.root.getWorldPosition(_mB); const tx = _mB.x - _mA.x, tz = _mB.z - _mA.z;
-              const dl = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz); if (!(PR.clash && PR.clash.frzOn && (PR.clash.isStop || (S.scale != null && S.scale < 0.1)))) H.mawC = clamp(H.mawC + MAWS * MAWF * dl * a, -2.4, 2.4);   /* CM（docs/155 §24、Q27）：止めの間は clash.js の横向き（frzSide）に任せる。寄せはコマの時に依らず毎回積むので、止めのコマでも積み、横向きと引き合って胸が 1 コマに 150° 振れた */ } }
+            if (ls && rs) { ls.getWorldPosition(_mA); rs.getWorldPosition(_mB); const rx = _mB.x - _mA.x, rz = _mB.z - _mA.z, fx = MAWOLD ? -rz : rz, fz = MAWOLD ? rx : -rx;   /* 胸＝上 × (右肩−左肩) の水平 */ hero.root.getWorldPosition(_mA); ee.root.getWorldPosition(_mB); const tx = _mB.x - _mA.x, tz = _mB.z - _mA.z;
+              let dl = Math.atan2(fx * tz - fz * tx, fx * tx + fz * tz);
+              // カメラの前を 0 として測り、差を折り返さない＝胸はいつもカメラと反対の側を通って相手へ向く（近い方から回すと、カメラの正面を横切る回があった）。
+              //   相手がカメラの側にいる時は「相手を向く」＝「カメラを向く」になるので、行き先を 120° までで止める（横顔で相手の方を見る形）。
+              //   胸が正面の近く（150° 超）にいる間は、先に決めた側（止めの横向き、無ければ初めのコマの側）を保つ。1 コマに回すのは 0.5rad まで（docs/155 §28）
+              if (!MAWOLD && camera) { camera.getWorldDirection(_mC); const rel = (x, z) => Math.atan2(x * _mC.z - z * _mC.x, x * _mC.x + z * _mC.z), CL = PR.clash, fd = CL && CL.frzPa === pa ? CL.frzSg || 0 : 0; let rf = rel(fx, fz); if (fd) H.mawD = -fd; else if (!H.mawD) H.mawD = Math.sign(rf) || 1;
+                if (Math.abs(rf) > 2.6) { if (Math.sign(rf) !== H.mawD) rf += H.mawD * TAU; } else H.mawD = Math.sign(rf) || H.mawD; dl = clamp((rf - clamp(rel(tx, tz), -2.0944, 2.0944)) * MAWF, -0.5, 0.5) / MAWF; }
+              if (!(PR.clash && PR.clash.frzOn && (PR.clash.isStop || (S.scale != null && S.scale < 0.1)))) H.mawC = clamp(H.mawC + (MAWOLD ? 1 : -1) * MAWS * MAWF * dl * a, MAWOLD ? -2.4 : -5, MAWOLD ? 2.4 : 5);   /* CM（docs/155 §24、Q27）：止めの間は clash.js の横向き（frzSide）に任せる。寄せはコマの時に依らず毎回積むので、止めのコマでも積み、横向きと引き合って胸が 1 コマに 150° 振れた */ } }
           ry += H.mawC * a; }
         if (k === 'counter') { bf = smooth(clamp(t / Math.max(0.05, d.hitAt - PRE), 0, 1)) * TAU * 2; bjy = Math.sin(Math.PI * ju) * 0.12; }   // キックフリップ：板が足の下で縦に二回転。回り切るのは振り下ろしの前＝前足で板を捕まえてから斬る（docs/79 §6.2）
         else if (k === 'dash' || k === 'kaze') { bspin = -sg * smooth(ju) * TAU; }                         // オーリー：板は体と逆へ横に一回転（ショービット）
@@ -237,6 +245,10 @@ export function makePresent(o) {
       if (u >= 1 || S.mode === 'defeat') PR.trick = null; else { const su = smooth(u); jy = Math.max(jy, Math.sin(Math.PI * u) * T.h); bspin += T.sg * su * TAU; if (T.pf) { bf += su * TAU; bjy = Math.max(bjy, Math.sin(Math.PI * u) * 0.08); } } }
     X.flip = flip;
     const air = jy > 0.05; if (air) H.jyM = Math.max(H.jyM || 0, jy); if (H.air && !air) { land(S, H.jyM || 0); H.jyM = 0; } H.air = air;
+    // 技から技へ続けた時（回り斬り → 回り斬り）：前の回りの途中の向きを捨てずに引き継ぎ、ゲーム時間 0.08 秒で抜く。前は続きの初めの 1 コマで体が 50〜65°・右手が 0.8m 跳んだ（docs/155 §28）。?rycarry=0 で前
+    if (RYC) { const C = PR.ryc || (PR.ryc = { S: null, pa: null, ry: 0, off: 0, t0: 0 }); if (C.S !== S) { C.S = S; C.pa = pa; C.off = 0; }
+      if (C.pa !== pa) { C.off = pa && C.pa && pa.def.spin && C.pa.def.spin ? Math.atan2(Math.sin(C.ry - ry), Math.cos(C.ry - ry)) : 0; C.t0 = S.gt; C.pa = pa; }
+      if (C.off) { const k = 1 - smooth(clamp((S.gt - C.t0) / 0.08, 0, 1)); if (k > 0) ry += C.off * k; else C.off = 0; } C.ry = ry; }
     X.jy = jy; X.ry = ry; X.bf = bf; X.bspin = bspin; X.bjy = bjy;
     return slide;
   }
