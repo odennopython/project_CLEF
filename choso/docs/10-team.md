@@ -1,0 +1,48 @@
+# 制作チームの約束
+
+オーナーの目標：**エルデンリングを超える**。広さは本編の歩ける面積（最も丁寧な実測で約15km²）と同規模。写実的で、iPhone で速く動くこと。
+
+## 分担（他の班のファイルは直接直さず、ディレクターに伝える）
+| 班 | 持ち場 |
+|---|---|
+| ディレクター | `design/world.json` `tools/build_world.py` `js/game.js` `js/char.js` `js/engine.js` `index.html` 統合・commit |
+| 描画・配信 | `js/world.js` `js/stream.js` `js/stream-worker.js` `tools/pack_world.py` |
+| 造形 | `tools/bake_kit.py` `design/kit.json` `game/assets/kit.*` `tools/bake_photo.py` `game/assets/tex/` |
+| 敵と戦闘 | `js/foes.js` `js/moves_foes.js` `tools/bake_foes.py` `game/assets/chars/`（新しい名前のみ） |
+| 騎乗と獣 | `js/quad.js` `js/mount.js` `tools/bake_quad.py` |
+| 地方 | `design/regions/<id>.json` と `docs/regions/<id>.md` |
+| 検査 | `tools/audit_world.py` `design/ontology.json` |
+
+共通：git の操作と公開はディレクターだけが行う。日本語で書く。機械は4コアを全員で使うので、1回の処理は1分以内、同時に重い処理を2つ以上走らせない。既存作品の固有名・マップ・人物を写さない。
+
+## 座標
+世界座標（m）。+x 東、+z 南、y 上。±2560。浮動小数の精度は端でも約0.2mmなので、原点の移動はしない。
+
+## 地方ファイル `design/regions/<id>.json`
+```jsonc
+{ "id":"shio", "name":"白塩の原",
+  "thesis":"この地方だけの遊びを一文で",
+  "paths":[{"id":"shio_p1","w":2.2,"slope":0.22,"p":[[x,z],...]}],          // 脇道。world.json の道とつなぐ
+  "sites":[{
+    "id":"shio_lighthouse", "name":"倒れ灯台", "kind":"legacy|dungeon|field|bell|boss|vista|npc|secret|camp",
+    "x":0, "z":0, "r":60, "level":1,
+    "hook":"遠くから見て行きたくなる理由", "idea":"ここだけの仕掛け（他と重ならないこと）",
+    "patterns":["LP-03"], "avoids":["AP-07"],
+    "tide":{"low":"...","high":"..."},              // 潮で何が変わるか。変わらないなら null
+    "landmark":{"h":40,"from":1200},                // 見える高さと、見えてほしい距離。無ければ null
+    "ground":[{"x":0,"z":0,"r":20,"y":0,"e":10}],   // 整地。x,z は拠点からの相対。y は拠点中心の地面からの差（abs:true なら絶対高）。rect:[半幅,半奥行] と a で矩形
+    "build":[{"m":"wall","x":0,"z":0,"a":0,"s":1,"sink":0.2}],  // 相対位置。a はラジアン（+z が正面）。y を書くと拠点中心の地面からの高さに固定、無ければ地面に置く。rx,rz で傾き
+    "foes":[{"k":"axe","x":3,"z":4,"a":0,"role":"見張り","pose":"idle|sleep|kneel","path":[[..]],"tide":"low|high"}],
+    "items":[{"id":"...","x":0,"z":0,"kind":"echo|flask|weapon|charm|key|lore","value":200,"name":"...","text":"..."}],
+    "bell":{"x":0,"z":0,"a":0,"name":"..."},          // kind が bell の拠点、または大迷宮の途中
+    "gates":[{"id":"...","x":0,"z":0,"a":0,"w":3,"open":"inside|key:<id>|boss:<id>"}],  // 近道の扉
+    "lights":[{"x":0,"y":3,"z":0,"c":[1,0.6,0.3],"r":9}],
+    "story":"場所が語ること（説明文ではなく、置いた物で分かること）"
+  }] }
+```
+- 局所座標の回転は `world = site + (x·cos a + z·sin a, −x·sin a + z·cos a)`（既存 `World.put` と同じ）。拠点そのものは回転しない。
+- 部品の名前・寸法・歩ける面は `design/kit.json` を正とする。
+- 新しい部品が要るときは、似た部品で組んだ上で `docs/regions/<id>.md` の「欲しい部品」に書く。
+
+## 敵の種類（`k`）
+`axe` `spear` `elite`（既存）／ `knight` 盾と剣 ／ `archer` 弓 ／ `monk` 潮の術 ／ `diver` 泥と水から現れる ／ `giant` 大型 ／ `hound` 四足 ／ ボスは `boss_*`
