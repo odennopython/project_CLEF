@@ -142,6 +142,8 @@
     theme_a: { bpm: 168, off: 0.0, loop: true },   /* 主題 A（168BPM・太鼓なし、オーナー 2026-12-15 に基調として決定）：16 小節ちょうどのループ。タイトル・ホーム。?theme=0 で前の home（docs/170 §16） */
     s7: { bpm: 130.0, off: 0.0, loop: true },   /* S7（寺町の屋根・月の夜）：Boss_Koto（G_P、CC0）の本体 32 小節。?s7bgm=0 で s2 の仮に戻る（docs/137 §8.19） */
     ring: { bpm: 152.0, off: 0.37, loop: true }, ending: { bpm: 99.1, off: 0.35, loop: true }, win: { bpm: 110, off: 0.01, loop: false }, lose: { bpm: 97.6, off: 0.4, loop: false },
+    battle: { bpm: 184, off: 0.0, loop: true, intro: 'battle_intro', introSkip: 3.06 },   /* ボス戦（案 1「C 疾さ」、メインテーマの動機。統括の決め 2026-12-22）：前置き 4 小節（5.2 秒、初回だけ）＋ループ 40 小節（52.2 秒）。最後のボス（S5）は boss5 のまま。?battle=0 で前の boss（docs/170 §29・§30） */
+    win2: { bpm: 152, off: 0.0, loop: false }, lose2: { bpm: 92, off: 0.0, loop: false },   /* 勝ち・負けの短い曲（メインテーマの動機 a を長調・b を短調。docs/170 §28）。?jingle=0 で前の win・lose */
   };
   // 仮の割り当て（統括 2026-12-11、docs/01）：曲の無いステージは今ある曲を借りる。遊ぶ順 1→6→2→3→7→4→5 で隣と重ならない方（S6＝s3、S7＝s2）。新しい曲が MUSIC に入れば、そちらが先
   const TRACK_ALIAS = { s6: 's3', s7: 's2' };
@@ -149,8 +151,9 @@
   const THEMEQ = Q.get('theme'), TITLE_TRACK = THEMEQ === '0' ? 'home' : THEMEQ === 'a' ? 'theme_a' : 'theme_b';
   // ボス戦の曲を替える口（docs/170 §16.6）：MUSIC.battle が有る時だけ効く。?battle=0 で前の boss・boss5
   const BATTLE = Q.get('battle') !== '0' && !!MUSIC.battle; A.battle = BATTLE;
-  const bossTrackB = () => (BATTLE ? 'battle' : bossTrack());
-  const MOOD_TRACK = { title: TITLE_TRACK, run: stageTrack, duel: stageTrack, boss: bossTrackB, win: 'win', lose: 'lose', end: 'ending' };
+  const bossTrackB = () => (BATTLE && !S5 ? 'battle' : bossTrack());   // 最後のボスは別の曲（docs/184 の決まり 19：ステージ ＜ ボス ＜ 最後のボス）
+  const JINGLE = Q.get('jingle') !== '0';
+  const MOOD_TRACK = { title: TITLE_TRACK, run: stageTrack, duel: stageTrack, boss: bossTrackB, win: JINGLE ? 'win2' : 'win', lose: JINGLE ? 'lose2' : 'lose', end: 'ending' };
 
   // ───────────────────────── 状態 ─────────────────────────
   let lostOn = false;   // 負けた瞬間から曲を切る（風の音だけ残す。docs/100 §5）。'gameover'（暗転の後）で負けの曲へ、次の戦いで戻す

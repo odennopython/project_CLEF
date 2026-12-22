@@ -30,7 +30,10 @@
 <body>
 <main>
   <p><small><a href="listen.html">今決める物へ戻る</a></small></p>
-  <h1>ボス戦の曲・研究の後の 2 案（2026-12-16。オーナー：「案1で、これをもう少しスタイリッシュに」。案 2 は採らない）</h1>
+  <h1>ボス戦・案 1 の C 疾さ（前置き 9 小節、2026-12-17。前置き短めの版を既定にした）</h1>
+  <p class="lead">docs/170 §29。</p>
+  <div id="boss4old"></div>
+  <h1 style="margin-top:28px">ボス戦の曲・研究の後の 2 案（2026-12-16。オーナー：「案1で、これをもう少しスタイリッシュに」。案 2 は採らない）</h1>
   <p class="lead">docs/170 §27。案 1 はスタイリッシュにした 3 本と比べるため、listen.html にも置いている。</p>
   <div id="boss3old"></div>
   <h1 style="margin-top:28px">メインテーマ「旅立ちの風」の直した版（2026-12-16。オーナー：「メインテーマは前のもので」。採らない）</h1>
@@ -153,6 +156,7 @@ function themeCard(t, host, file) {
   host.appendChild(d);
 }
 for (const t of S6C) themeCard(t, $('#s6c'), t.id);
+themeCard({ name: 'C 疾さ（前置き 9 小節）', what: '前置き 12 秒', url: '../../../docs/shots/sound/boss/boss1C_184.mid', lt: '楽譜（MIDI）' }, $('#boss4old'), 'boss/boss1C_184');
 const BOSS3 = [
   ['boss/boss1r_184', '案 1（B minor、まっすぐの 8 分、76 秒）', '採った案。スタイリッシュにする元'],
   ['boss/boss2r_184', '案 2（D minor、旋律の頭を 3-3-2 で食う、76 秒）', '採らない'],
