@@ -1067,6 +1067,7 @@ function makeSim(o) {
     if (K.st !== 'idle' && !En.tw && !lock && (f.d > MOKO.keep || (ax > 0.75 && !(m === 'attack' && a && !a.resolved)))) { mkPlace(f, MOKO.to, 0.2); S.mokoPush = (S.mokoPush || 0) + 1; }   /* 追い込み：退いても列は切らさず、滑って詰める（打ちの時刻は変えない）。打ちの合間に横・後ろへ回っていたら前へ戻る */
     if (!MK_IDLE[m]) return false;   /* 打ちの最中・崩れなどは、ふだんの流れへ */
     if (S.act2 && S.act2.mk) { S.modeUntil = gt + 0.1; return true; }   /* 待ち手の打ちの間は構えて待つ */
+    if (K.st === 'idle' && (S.entryNext || S.onLedge || S.lane || (En.hy || 0) > 0.3 || En.path)) return false;   /* 入りの一太刀・段や帯の上・来かたの途中は、ふだんの流れに任せる（降りてから入る。S2 の小太刀は段から降りて来る） */
     if (K.st === 'idle') { K.w0 = K.w0 || gt; if (gt - K.w0 > 8) { mokoQuit('idle'); return false; }   /* 逃げ道：8 秒入れなければ、ふだんの守りの区間へ */
       if (En.tw) return true; if (S.G && !viewGate(f)) return true;
       if (f.d > MOKO.near || ax > 0.75) { mkPlace(f, 2.2, 0.3); return true; }
