@@ -151,7 +151,7 @@ const ARRIVE = { wait: 0.1, intro: 0.9, stalk: 0.2, fall: 0.6, holdMax: 3, byDue
 //   (3) 止まって構えている相手の読み（相手ごとの parry＋第二形＋斬りかかる癖。一滑りの最中は moving 倍。旧作の 0.15＋0.35×読み＋返しの癖を、受けがある分だけ下げた）
 /* 受けの構え（docs/161 §18.3、オーナー 2026-12-17）：刃を立てて腰を落とした構え。入り 0.25 秒の後、構えの間に正面から斬ると必ず弾かれる→斬り返し。構えの外の確率の弾き（read）は止める。?ukekamae=0 で前 */
 const UKK = { on: !(Q && Q.get && Q.get('ukekamae') === '0'), enter: 0.25, dur: [0.8, 1.6], p: 0.45, gap: 1.2, near: 4.6 };
-const MOKO = { on: !(Q && Q.get && Q.get('moko') === '0'), inT: 0.6, gap: [0.42, 0.18], vis: 0.35, rec: 0.22, keep: 2.4, to: 1.9, near: 3.0, lastK: 1.25, min: 4 };   /* 猛攻（docs/161 §18.2）：守りの区間（前から、4 打以上）の上に、入りの息を吸う構え（inT 秒）→ 打ちの間（前の当たり → 次の予兆の頭）を gap[0] から 1 打ごとに gap[1] へ詰める → 最後は溜めを lastK 倍の大振り。予兆は縮めない。前の打ちの返り（rec 秒）に重なる分は予兆を伸ばす（見える予兆 vis 秒以上）。退くと keep m を越えた所で to m へ滑って詰める。1 打でも当たれば終わり（ご褒美なし）。?moko=0 で前 */
+const MOKO = { on: !(Q && Q.get && Q.get('moko') === '0'), inT: 0.6, gap: [0.42, 0.18], vis: 0.35, rec: 0.22, keep: 2.4, to: 1.9, near: 3.0, lastK: 1.1, min: 4 };   /* 猛攻（docs/161 §18.2）：守りの区間（前から、4 打以上）の上に、入りの息を吸う構え（inT 秒）→ 打ちの間（前の当たり → 次の予兆の頭）を gap[0] から 1 打ごとに gap[1] へ詰める → 最後は溜めを lastK 倍の大振り。予兆は縮めない。前の打ちの返り（rec 秒）に重なる分は予兆を伸ばす（見える予兆 vis 秒以上）。退くと keep m を越えた所で to m へ滑って詰める。1 打でも当たれば終わり（ご褒美なし）。?moko=0 で前 */
 const UKE = { chain: 0.9, stop: 0.07, push: 0.18, p2: 0.12, habit: 0.03, habitMax: 0.12, moving: 0.35, max: 0.6 };   // 癖（斬りかかるたび +0.5、相手が考えるたびに 0.93 倍）の上乗せは 0.12 まで：差の中で斬った分まで数えるので、上限が無いと通しの後半は読みが上限に張り付いた（測って直した）
 // ───────────────────────── 遊びの型（モダリティ。docs/92） ─────────────────────────
 // 戦いごとの mod（stages.js の敵の mod）で、その戦いだけ「遊びの型」を変える。規則（窓・予兆の下限・全て弾ける）は変えない。変えるのは拍・位置・見え方・崩しの配分だけ。
@@ -647,13 +647,13 @@ function makeSim(o) {
     if (mv.ohold && !noHold) {   // 大太刀：担いだ頂点で止める長さが毎回違う（起＝最初の 2 手は止めない）。止めの有無・長さは予兆の頭では見えない（音も同じ）。見えるのは止めの後の「落ち」
       const ki = S.arcK <= ARC.ki && !S.teach, Hh = ki || r() < ARMS.none ? 0 : lerp(ARMS.hold[0], ARMS.hold[1], r());
       if (Hh > 0) { a.W += Hh; a.held = true; a.ohold = Hh; } }
-    else if (!noHold && !mv.fixed && !mv.rush && !o.noDelay) {   // 溜め：拍子を外す（刃を掲げたまま一拍おく）。問い（QUIRK）の拍の癖はここ。起（最初の 2 手）は溜めない
+    else if (!noHold && !mv.fixed && !mv.rush && !o.noDelay && !(S.mokoSet && !(S.M && S.M.ku))) {   /* 猛攻の打ちは溜めない（頭上で止まって見えた。最後の大振りは下の lastK で伸ばす。句＝光で読む溜めは残す） */   // 溜め：拍子を外す（刃を掲げたまま一拍おく）。問い（QUIRK）の拍の癖はここ。起（最初の 2 手）は溜めない
       const Qr = S.Q, n = S.fk++, ki = S.arcK <= ARC.ki && !S.teach;
       const hold = S.M && S.M.ku && !hk ? r() < (S.M.tame != null ? S.M.tame : 0.5) : ki || (KT && mv.drop && S.onLedge) ? false : mv.hold ? true :   /* 句（docs/161 §8、案 B）：溜めるかは半々で、合図は打ちの前の刃の光だけ（拍の位置では読めない） */   /* 越屋根からの降り打ちは溜めない（溜める間に段が主人公の脇まで流れて来た。docs/140 §19） */ Qr.third ? n % 3 === 2 : Qr.nidan ? mv.w >= 1.2 : r() < ((S.E.delay || 0) + (Qr.lee && S.along > 0 ? 0.3 : 0)) * (1 - EASE.delay * S.ease);
       if (hold) { a.W *= 1.55; a.held = true; } }
     if (MB && MB.slots.length && !mv.rush) { let T = MB.slots.shift(); const base = a.t0 + a.O + a.S; while (T - base < MOD.beatMin) { T += MB.bt; for (let i = 0; i < MB.slots.length; i++) MB.slots[i] += MB.bt; } a.W = T - base; a.beat = T; MB.strikes.push(T); }   // 拍の区間：打ちの時刻を拍の上へ（溜めの長さで合わせる。間に合わなければ次の拍へ＝句の後ろもずらす）   // 溜め：拍子を外す（刃を掲げたまま一拍おく）
     if (hk) { const kk = Math.max(0.05, (hk.L - a.S) / ((mv.O + mv.W) || 1)); a.O = mv.O * kk; a.W = mv.W * kk; a.held = false; a.ohold = 0; a.T0 = a.t0 + a.O + a.W + a.S; a.henka = hk.from; }   /* 変化：替わった後の予兆の長さ L（下限 0.35 秒を守る）。速さは構えの速さで見える（O・W を同じ倍で縮める） */
-    if (S.mokoSet) { const K = S.mokoSet; S.mokoSet = null; if (K.lastK) { a.W *= K.lastK; a.held = true; } const need = K.vis - (a.O + a.W); if (need > 0) a.W += need; a.mk = true; a.T0 = a.t0 + a.O + a.W + a.S; }   /* 猛攻の打ち：最後は大振り（溜めを伸ばす）、前の打ちの返りに重なる分だけ予兆を伸ばす */
+    if (S.mokoSet) { const K = S.mokoSet; S.mokoSet = null; if (K.lastK) a.W *= K.lastK; const need = K.vis - (a.O + a.W); if (need > 0) a.W += need; a.mk = true; a.T0 = a.t0 + a.O + a.W + a.S; }   /* 猛攻の打ち：最後は大振り（溜めを伸ばす）、前の打ちの返りに重なる分だけ予兆を伸ばす */
     a.T = a.t0 + a.O + a.W + a.S; a.aim = En.yaw;
     { const HK = KT && KT.HENKA, hv = S.E.henka, to = hv && HK && HK.on && !hk && !S.teach && (S.arcK > ARC.ki || hv.ki) && !(S.M && (S.M.type === 'beat' || S.M.type === 'iai' || S.M.type === 'dark' || S.M.nohk)) && !mv.rush && !mv.leap && !mv.drop && !mv.feint && !mv.mk && !mv.fixed && (hv.to || HK.to)[name];
       if (to && r() < (Q && Q.get && Q.get('hkp') ? +Q.get('hkp') : hv.p != null ? hv.p : HK.p)) {   /* ?hkp＝変化の割合を上書き（撮る・測る用） */
