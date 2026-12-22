@@ -3,7 +3,7 @@
 //   - 指は CDP のタッチ（Input.dispatchTouchEvent）で、画面の座標に触れる＝上に別の層が被っていれば、その層に当たる（人と同じ）
 //   - 測り：主人公の足と頭の画面の y、体の向き（カメラに背を向けて 0°、正面を向けて 180°）、見えている UI の層、はみ出した文字、鳴った音、読み直しの数
 const { open, launch, SLICE2 } = require('./harness'), path = require('path'), fs = require('fs');
-const W = 390, H = 844;
+const W = +process.env.QA_VW || 390, H = +process.env.QA_VH || 844;   // QA_VW・QA_VH：画面の大きさを替えて撮る（docs/185。既定は 390×844）
 // index.html を開くたびに manual を足す（殻の iframe・読み直しの先も）。音の口を包んで、鳴った名と時刻を残す
 // 決まった進め方（TR、docs/156 §18）：既定で入れる（QA_DET=0 で前）。window.KZ_DET＝1 を本編より先に置き（core.js の R.det）、毎コマの後に R.pending（実時間の用意の数）が 0 になるまで待つ（__qaSettle）。
 //   wait() は壁の時計ではなく決まったコマ数を進める（ms × 60 / 1000）。用意が 20 秒明けない時は先へ進め、__qa.stuck に数える
