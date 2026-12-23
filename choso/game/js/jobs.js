@@ -6,6 +6,7 @@
 //        hammer：[釘の x, z, 戸へ向く向き]（立つ所は槌の届く距離から逆算する） ／ dig：[穴の縁] ／ guard・keep：[立つ所]
 //  path  water：[井戸, 甕]（それぞれ [x, z, 向き]） ／ patrol：[[x, z, 立ち止まる秒?], …] 同じ路地を巡る
 //  誰も馴れ合わない。気づけば全員が、その仕事の道具で襲う（オーナー決定 2026-12-23）
+//  拠点に yose:{ atk:一度に手を出す人数（既定2）, wake:仲間を起こす距離 m（既定9）, leash:持ち場から離れてよい距離 m（既定36） }
 //  id, with  互いに関わる相手の印。water の with は keep の id、patrol の with は guard の id
 // 音・粉・水は、道具が物に触れた瞬間に出す。槌を打った直後の .32秒は、自分の音で足音が聞こえない（音に合わせれば近づける）
 import { THREE } from './engine.js';
@@ -134,7 +135,7 @@ export function install(E) {
         if (!f.c && (T - f.seenT > 5 || P.dead) || f.back) { leave(f); f.aggro = 0; f.back = 0; f.sus = 0; f.lost0 = 0; f.gaze = null; f.home_ = 1; } else return brain(f, dt, ctx, f.grip_ === 'long' ? { lo: .8, hi: 2.0, walk: 2.0, run: 3.8, side: .5, cd: [.8, 1.8] } : { lo: .5, hi: 1.5, walk: 2.1, run: 4.0, side: .55, cd: [.6, 1.6] });
       }
       if (!gate(f, ctx, J?.K.loud ? 130 : 64)) return; notice(f, dt, ctx); const h = f.grip_, up = f.cn === 'lf_up_' + h; let r = [0, 0];
-      if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < 9) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
+      if (f.cn === 'lf_see_' + h) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 5, dt); if (f.t > .8) { f.aggro = 1; f.cd = .1; f.c = null; f.gaze = null; for (const o of ctx.foes) if (o !== f && o.J && !o.dead && !o.aggro && near(o, f) < (f.def?.site?.yose?.wake ?? 9)) { o.sus = Math.max(o.sus, .7); o.seen ??= { ...f.seen }; o.seenT = T; } } }
       else if (f.sus >= 1 && f.seen && (up && f.t > .65 || d < 1.3)) { f.gaze = f.seen; f.play('lf_see_' + h); say(f, ctx, 'alert'); }
       else if (up) { f.gaze = f.seen; if (f.t > .55 && f.sus > .5) { f.turn(Math.atan2(f.seen.x - f.pos.x, f.seen.z - f.pos.z), 2.0, dt); } if (f.sus < .12 && f.t > 1.6) { f.c = null; f.gaze = null; f.st = J?.stand ?? J?.K.stand ?? f.st; f.home_ = 1; f.bl = .2; } }
       else if (f.sus >= .6) { f.halt = 0; f.gaze = f.seen; f.play('lf_up_' + h); say(f, ctx, 'idle', -10); }

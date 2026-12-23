@@ -45,13 +45,16 @@ function dropStone(f) { if (f.stone_) { f.stone_.removeFromParent(); f.stone_ = 
 
 /** 今、いつもの間合いでは届かないか。壁・高い棚・行き止まり */
 function need(f, dt, ctx) {
-  const { P, near } = ctx, up = P.pos.y - f.pos.y, d = near(f, P), H = f.hi; if (P.dead || P.swim || d > 26) return 0; if (P.cl) return up > .45 || up < -.6 && d < 9; if (P.inAir) return !!H; if (f.boss) return 0;
+  const { P, near } = ctx, up = P.pos.y - f.pos.y, d = near(f, P), H = f.hi; if (P.dead || P.swim || d > 26) return 0; if (P.cl) return up > .45 || H?.path || up < -.6 && d < 9 || d > 2.3; if (P.inAir) return !!H; if (f.boss) return 0;
   // 行き止まり：近づこうとしているのに、進めていない
   const q = f.hiq ??= { x: f.pos.x, z: f.pos.z, t: 0 }; if (!f.c && d > 2.7 && (Math.abs(up) > .9 || !clear(ctx, f.pos.clone().setY(f.pos.y + 1.3), aim(P)))) { q.t += dt; if (Math.hypot(f.pos.x - q.x, f.pos.z - q.z) > .9) { q.x = f.pos.x; q.z = f.pos.z; q.t = 0; } } else { q.t = 0; q.x = f.pos.x; q.z = f.pos.z; }
   if (H) return up > 1.2 && (up > (d - .9) * 1.05 || d < 14 && H.t < 12) || (H.role === 'round' && H.path && d > 1.9 && !(d < 6 && Math.abs(up) < .8 && clear(ctx, f.pos.clone().setY(f.pos.y + 1.3), aim(P)))); return up > 1.35 && up > (d - .9) * 1.2 || q.t > .75;
 }
 const TH = { hi_stone: 1, hi_drop: 1, hi_reach: 1 };
-export function high(f, dt, ctx) {
+// 下がる・横へ動く足は、崖の縁で止まる（回り道を歩く時は、道の方が確かめてある）
+export const brink = (W, f, x, z, deep = 1.2) => { const l = Math.hypot(x, z); return l > .02 && f.pos.y - W.ground(f.pos.x + x / l * .45, f.pos.z + z / l * .45, f.pos.y) > deep; };
+export function high(f, dt, ctx) { const r = high_(f, dt, ctx); return r && f.hi?.role !== 'round' && brink(ctx.W, f, r[0], r[1]) ? (f.or *= -1, [0, 0]) : r; }
+function high_(f, dt, ctx) {
   const { P, T, near, angTo, wrap, W } = ctx, c = f.c; if (f.dead) { dropStone(f); return null; } const mine = TH[f.cn]; if (!f.aggro) { leave(f); return mine ? (act(f, dt, ctx), [0, 0]) : null; } if (c && !mine) { dropStone(f); return null; }
   if (mine) { if (f.hi) f.hi.no = 0; return act(f, dt, ctx); } const H0 = f.hi; if (!need(f, dt, ctx)) { if (H0 && (H0.no = (H0.no ?? 0) + dt) < .35) return [0, 0]; leave(f); return null; }
   const H = f.hi ??= { t: 0, at: T, cd: ctx.rnd(.25, .8), role: '' }; H.no = 0; H.t += dt; H.cd -= dt; const up = P.pos.y - f.pos.y, d = near(f, P), a = angTo(f, P); if (P.cl && hear(f, ctx) > .1 || clear(ctx, f.pos.clone().setY(f.pos.y + 1.55), aim(P))) f.seenT = T;
@@ -60,7 +63,7 @@ export function high(f, dt, ctx) {
   if (H.job?.done) { const L = H.job.path, part = H.job.part, n = ctx.foes.filter(o => o !== f && !o.dead && o.hi?.role === 'round').length; H.job = null; H.path = null; if (L && n < 2) { H.path = L; H.i = 0; H.role = 'round'; H.st = 0; } else if (part?.length > 3 && part.at(-1)[2] > f.pos.y + 1.4 && part.at(-1)[2] > P.pos.y - 2.5 && n < 1) { H.path = part; H.i = 0; H.role = 'round'; H.part = 1; H.st = 0; } }
   if (H.role === 'round' && H.path) { const r = round(f, dt, ctx, H, up, d, a); if (r) return r; }
   // 縁の上に居る：踏み外さず、下を見て、石を落とす
-  if (P.cl && up < -.6) { const s = S(P.cl.a), k = C(P.cl.a), top = topOf(W, P), off = 1.05, x = P.pos.x + s * off - f.pos.x, z = P.pos.z + k * off - f.pos.z, l = Math.hypot(x, z); f.turn(l < 1.2 ? wrap(P.cl.a + Math.PI) : a, 5, dt); H.role = 'edge'; f.st = f.hiSt ?? f.st; if (l < .9 && up < -1.9 && H.cd <= 0) { f.play('hi_drop'); H.cd = ctx.rnd(1.2, 2.2); return [0, 0]; } return l > .3 ? [x / l * Math.min(3.2, l * 3), z / l * Math.min(3.2, l * 3)] : [0, 0]; }
+  if (P.cl && up < -.6) { const s = S(P.cl.a), k = C(P.cl.a), top = topOf(W, P), off = 1.05, E8 = ctx.foes.filter(o => !o.dead && o.hi?.role === 'edge' || o === f), sl = E8.length > 1 ? (E8.indexOf(f) - (E8.length - 1) / 2) * 1.1 : 0, x = P.pos.x + s * off + k * sl - f.pos.x, z = P.pos.z + k * off - s * sl - f.pos.z, l = Math.hypot(x, z); f.turn(l < 1.2 ? wrap(P.cl.a + Math.PI) : a, 5, dt); H.role = 'edge'; f.st = f.hiSt ?? f.st; if (l < .6 && up < -1.9 && H.cd <= 0) { f.play('hi_drop'); H.cd = ctx.rnd(1.2, 2.2); return [0, 0]; } return l > .3 ? [x / l * Math.min(3.2, l * 3), z / l * Math.min(3.2, l * 3)] : [0, 0]; }
   f.st = lookUp(f); const eye = f.pos.clone().setY(f.pos.y + 1.55), tgt = aim(P);
   // 足が届くほど低ければ、下から払う
   if (up < 2.35 && d < 1.9 && H.cd <= 0) { f.turn(a, 6, dt); if (Math.abs(wrap(a - f.face)) < .5) { f.play('hi_reach'); H.cd = ctx.rnd(.7, 1.4); } return [0, 0]; }
@@ -73,8 +76,8 @@ export function high(f, dt, ctx) {
 // 上へ回る。道の先を二つ見て曲がる。止まったら諦めて投げる側へ
 function round(f, dt, ctx, H, up, d, a) {
   const { T, P } = ctx, L = H.path; if (!P.cl && Math.hypot(P.pos.x - H.to.x, P.pos.z - H.to.z) > 3.5 || P.cl && topOf(ctx.W, P) && Math.hypot(P.pos.x - H.to.x, P.pos.z - H.to.z) > 6) { if (T - H.pt > 1.2) { H.path = null; H.role = ''; H.pt = undefined; return null; } }
-  f.st = f.hiSt ?? f.st; while (H.i < L.length && Math.hypot(L[H.i][0] - f.pos.x, L[H.i][1] - f.pos.z) < .42 && Math.abs(L[H.i][2] - f.pos.y) < .7) H.i++; if (H.i >= L.length) { H.path = null; H.role = ''; H.pt = T; return null; }
-  const p = L[H.i]; if (Math.hypot(p[0] - f.pos.x, p[1] - f.pos.z) < .5 && Math.abs(p[2] - f.pos.y) > 1.1) { H.path = null; H.role = ''; H.pt = undefined; return null; } const x = p[0] - f.pos.x, z = p[1] - f.pos.z, l = Math.hypot(x, z) || 1; f.turn(Math.atan2(x, z), 6, dt); const m = Math.hypot(f.pos.x - (H.px ?? 1e9), f.pos.z - (H.pz ?? 1e9)); if (m > .5) { H.px = f.pos.x; H.pz = f.pos.z; H.st = 0; } else if ((H.st += dt) > 1.6) { H.path = null; H.role = ''; H.pt = T; return null; } return [x / l * 3.9, z / l * 3.9];
+  f.st = f.hiSt ?? f.st; while (H.i < L.length && Math.hypot(L[H.i][0] - f.pos.x, L[H.i][1] - f.pos.z) < (H.i + 1 < L.length && Math.abs(L[H.i + 1][2] - L[H.i][2]) > .12 ? .16 : .42) && Math.abs(L[H.i][2] - f.pos.y) < .7) H.i++; if (H.i >= L.length) { H.path = null; H.role = ''; H.pt = T; return null; }
+  const p = L[H.i]; if (Math.hypot(p[0] - f.pos.x, p[1] - f.pos.z) < .5 && Math.abs(p[2] - f.pos.y) > 1.1) { H.path = null; H.role = ''; H.pt = undefined; return null; } const x = p[0] - f.pos.x, z = p[1] - f.pos.z, l = Math.hypot(x, z) || 1; f.turn(Math.atan2(x, z), 6, dt); const m = Math.hypot(f.pos.x - (H.px ?? 1e9), f.pos.z - (H.pz ?? 1e9)); if (m > .5) { H.px = f.pos.x; H.pz = f.pos.z; H.st = 0; H.bk = 0; } else if ((H.st += dt) > .8 && !H.bk) { H.bk = 1; H.i = Math.max(0, H.i - 2); } else if (H.st > 2.4) { H.path = null; H.role = ''; H.pt = T; return null; } const sp = Math.min(3.9, 1.4 + l * 6); return [x / l * sp, z / l * sp];
 }
 // ---- 投げる・落とす・下から払う ----
 function act(f, dt, ctx) {

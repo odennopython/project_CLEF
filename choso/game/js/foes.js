@@ -227,8 +227,8 @@ function gate(f, ctx, far = 64) { // 遠い敵は止める
 }
 function sense(f, ctx) {
   if (!f.aggro && ctx.P.cl) { f.ear = Math.max(0, (f.ear ?? 0) + (HIGH.hear(f, ctx) * 1.1 - .25) * (f.hdt ?? .016)); if (f.ear > 1) { f.ear = 0; f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); } } // 頭の上で、壁を掻く音がする
-  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < 4.2 && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < 7) o.aggro = 1; } }
-  if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > (f.kind === 'archer' ? 26 : 36))) f.aggro = 0, f.back = 1;
+  const { P, W, near, angTo, wrap, T } = ctx, d = near(f, P); if (!f.aggro && !P.dead) { const s = Math.abs(wrap(angTo(f, P) - f.face)); if ((d < f.view && s < 1.25 || d < 4.2 && Math.abs(P.pos.y - f.pos.y) < 2.4) && Math.abs(P.pos.y - f.pos.y) < 9 && (!W.ray || W.ray(f.pos.clone().setY(f.pos.y + 1.5 * f.sc), P.pos.clone().setY(P.pos.y + 1.4), .1) > .97)) { f.aggro = 1; f.cd = Math.max(f.cd, .5); ctx.A.growl?.(1.2 / f.sc, .4); for (const o of ctx.foes) if (!o.boss && !o.under && near(o, f) < (f.def?.site?.yose?.wake ?? 7)) o.aggro = 1; } }
+  if (f.aggro && (P.dead || Math.hypot(f.pos.x - f.home.x, f.pos.z - f.home.z) > (f.def?.site?.yose?.leash ?? (f.kind === 'archer' ? 26 : 36)))) f.aggro = 0, f.back = 1;
 }
 function calm(f, dt, ctx) { // 戻る・見回る
   const { T } = ctx, go = (x, z, sp) => { const hx = x - f.pos.x, hz = z - f.pos.z, l = Math.hypot(hx, hz); if (l < .8) return null; f.turn(Math.atan2(hx, hz), 3.5, dt); return [hx / l * sp, hz / l * sp]; };
@@ -242,13 +242,16 @@ function finish(f, dt, ctx, vx, vz) {
   const { near, T } = ctx; for (const o of ctx.foes) if (o !== f && !o.dead && !o.under) { const q = near(f, o), m = f.r + o.r + .2; if (q < m && q > .01) { vx += (f.pos.x - o.pos.x) / q * 1.4; vz += (f.pos.z - o.pos.z) / q * 1.4; } }
   // 自分からは深みへ踏み込まない。技の勢いと、押されたときは入る（誘って落とせる）
   if (!f.c && f.kind !== 'diver' && Math.hypot(vx, vz) > .05) { const l = Math.hypot(vx, vz), n = depthAt(ctx, f.pos.x + vx / l * (.6 + f.r), f.pos.z + vz / l * (.6 + f.r), f.pos.y + 1); if (n > .6 && n > (f.depth ?? 0)) vx = vz = 0; }
+  // 縁の上で待つ者は、仲間に押されても踏み外さない。間合いを取って下がる足も、崖の縁で止まる
+  if (f.cn !== f.clips?.hurt && f.cn !== 's_wall' && f.aggro && f.hi?.role !== 'round' && (ctx.P.pos.x - f.pos.x) * vx + (ctx.P.pos.z - f.pos.z) * vz < .3 * ctx.near(f, ctx.P) * Math.hypot(vx, vz) && HIGH.brink(ctx.W, f, vx, vz, 1.5)) vx = vz = 0;
+  if (f.hi?.role === 'edge') { const l = Math.hypot(vx, vz); if (l > .02 && f.pos.y - gy(f.pos.x + vx / l * .32, f.pos.z + vz / l * .32, f.pos.y) > 1) vx = vz = 0; }
   [vx, vz] = bodyForces(f, dt, ctx, vx, vz); if (f.dead) return; f.go(dt, vx, vz); if (f.arena) { const a = f.arena; f.pos.x = ctx.clamp(f.pos.x, a.x - a.w + f.r, a.x + a.w - f.r); f.pos.z = ctx.clamp(f.pos.z, a.z - a.l + f.r, a.z + a.l - f.r); }
   f.anim(dt, thrash(f, T)); ctx.atkFoe(f, f.c); if (f.trail && !ctx.inW(f.t, f.c?.hit) && !ctx.inW(f.t, f.c?.hit2)) f.trail.push(false, f.body.mid, f.body.tip); queue(f, ctx); if (T - (f.pzT ?? 0) > 4) f.poise = f.pz; if (f.guard !== undefined && T - (f.gT ?? 0) > 3) f.guard = Math.min(f.gmax, f.guard + 30 * dt); if (f.open && !f.c?.open) f.open = 0; if (f.wake) { f.wake = 0; if (f.c?.open) f.t = f.c.len - .7; }
 }
 function brain(f, dt, ctx, o) {
   if (!gate(f, ctx)) return; sense(f, ctx); const { P, wrap, angTo, rnd } = ctx; let r;
   if (!f.boss && f.sc < 1.6 && f.kind !== 'diver' && (r = HIGH.high(f, dt, ctx))) return finish(f, dt, ctx, ...r);
-  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < 2) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
+  if (f.c) r = run(f, dt, ctx); else if (!f.aggro) r = calm(f, dt, ctx); else { f.cd -= dt; r = null; if (f.cd <= 0 && !P.dead && !f.fleeing && busyFoes(f, ctx) < (f.def?.site?.yose?.atk ?? 2)) { const c = pick(f, COMBOS[f.kind], ctx); if (c && (f.rq === 'behind' || f.rq === 'round' || f.rq === 'hop' || Math.abs(wrap(angTo(f, P) - f.face)) < (f.bt > 3 ? 2.6 : f.rfa ?? o.face ?? .55)) && (!o.sight || sight(f, ctx))) { act(f, c); f.cd = rnd(...o.cd); r = [0, 0]; } } r ??= space(f, dt, ctx, o); }
   finish(f, dt, ctx, ...r);
 }
 const sight = (f, ctx) => !ctx.W.ray || ctx.near(f, ctx.P) < 4 || ctx.W.ray(f.pos.clone().setY(f.pos.y + 1.4 * f.sc), ctx.P.pos.clone().setY(ctx.P.pos.y + 1.2), .08) > .96;

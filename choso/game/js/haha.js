@@ -4,7 +4,7 @@
 //  地の利：桶を壁や柱に引っ掛けさせると、綱が手を抜けて走り、長く振り返る
 //  殻：顔の幕に罅（hibi）→ 背の殻の片側（中が空だと見える）→ 背のもう片側 → 体力55%で顔の幕が二枚とも。背に残るのは空のおぶい紐
 //  鎮めずに倒すと：しばらくして、滑車が独りで一度だけ鳴り、桶が深い所で水に着く。休めば、また汲んでいる。背の殻だけが無い
-// 拠点の foes：{ k:'mura_haha', x, z, a, who:{ id:'mura_ido', see:'水を汲むもの', who:'井戸の母', name }, job:{ at:[立つ x, z, 井戸へ向く向き], well:[井戸の真ん中 x, z, 滑車の高さ m（既定1.46）, 縁の半径 m（既定1.05）], peg13:[x, z]?（空いた掛け釘） } }
+// 拠点の foes：{ k:'mura_haha', x, z, a, who:{ id:'mura_ido', see:'水を汲むもの', who:'井戸の母', name }, job:{ at:[立つ x, z, 井戸へ向く向き], well:[井戸の真ん中 x, z, 滑車の高さ m（既定1.99）, 縁の半径 m（既定.85）]? }。省けば、村の井戸 v_ido（立つ所から .9m 先が口、空いた五番目の掛け釘は右手の前）に合う }
 import { THREE } from './engine.js';
 import { MF, STF } from './moves_foes.js';
 import { POSE, WELL_ST } from './moves_life.js';
@@ -34,7 +34,7 @@ export function install(E) {
   const { FOES, JOB, act, wait, mesh, drop, gy, shatter, brain, gate, finish, FACE, puddle } = E; let D = null;
   const play = (ctx, n, p, o) => ctx.A.play?.(n, { p, ...o }), tell = (f, ctx, n, dB) => play(ctx, n, f.body.wp('head', v()), { dB, r: f.vo });
   // 井戸：滑車・口・縁。母が倒れても残る
-  function well(ctx, f, J) { close(); const [x, z, a] = J.at, w = J.well ?? [x + Math.sin(a) * 1.7, z + Math.cos(a) * 1.7], y = gy(x, z, f.pos.y + 1); D = { f, ctx, x: w[0], z: w[1], y, pul: v(w[0], y + (w[2] ?? 1.46), w[1]), R: w[3] ?? 1.05, due: [], left: [], chips: 0 }; }
+  function well(ctx, f, J) { close(); const [x, z, a] = J.at, w = J.well ?? [x + Math.sin(a) * .9, z + Math.cos(a) * .9], y = gy(x, z, f.pos.y + 1); D = { f, ctx, x: w[0], z: w[1], y, pul: v(w[0], y + (w[2] ?? 1.99), w[1]), R: w[3] ?? .85, due: [], left: [], chips: 0 }; }
   function close() { if (!D) return; for (const m of D.left) m.removeFromParent(); D.rope?.dispose(); D = null; }
   /** 滑車が鳴る。いつも井戸の所で、本当に鳴る */
   function ring(ctx, v_ = 1) { ctx.A.work ? ctx.A.work('well', { f: D.f.dead ? { pos: D.pul, dead: 0 } : D.f, p: D.pul.clone(), v: v_ }) : 0; play(ctx, 'world/creak', D.pul.clone(), { dB: -7, r: 1.75, ref: 5, max: 40 }); play(ctx, 'work/pulley', D.pul.clone(), { dB: 1, r: 1.12, ref: 6, max: 50 }); D.n = (D.n ?? 0) + 1; }
@@ -64,9 +64,9 @@ export function install(E) {
       const g = gy(at.x, at.z, f.pos.y + .8), low = at.y - g < .24 && !below, Y = v().subVectors(hand, at); if (below) Y.set(0, 1, 0); if (low && c?.bk) Y.y *= .25; Y.normalize(); const sp = at.distanceTo(prev) / dt; spin += Math.min(9, sp * .7) * dt; const X = v(Math.cos(spin), 0, -Math.sin(spin)).addScaledVector(Y, -v(Math.cos(spin), 0, -Math.sin(spin)).dot(Y)).normalize(), Z = v().crossVectors(X, Y); Q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); h.m.quaternion.copy(Q).premultiply(B.root.getWorldQuaternion(new Q4()).invert()); if (h.tilt) { const F = FACE(f), W = Q4 && new Q4().setFromAxisAngle(v(F.z, 0, -F.x), h.tilt); h.m.quaternion.premultiply(B.root.getWorldQuaternion(new Q4()).invert().multiply(W).multiply(B.root.getWorldQuaternion(new Q4()))); }
       const up = v(0, 1, 0).applyQuaternion(h.m.quaternion).applyQuaternion(B.root.getWorldQuaternion(new Q4())), p = at.clone().addScaledVector(up, HALF); h.m.position.copy(B.root.worldToLocal(p.clone())); if (h.water) h.water.visible = !!J?.full && !f.aggro; S.speed = sp;
       // 綱二本：手 → 釣瓶、左手 → 滑車（弛んだぶんは地面へ落ちる）
-      a.step(dt, hand, p, Math.max(.3, hand.distanceTo(p) * (c?.bk && inHit(c, f.t) ? 1.0 : 1.04)), gy, f.pos.y + .8); const L0 = left.distanceTo(D.pul), want = f.cn.startsWith('hh_ring') && f.t > c.rung || c?.run && f.t > c.run ? L0 * 1.01 : L0 + (f.aggro ? 1.5 : .12); len += (want - len) * (1 - Math.exp(-(want < len ? 14 : 3) * dt)); b.step(dt, below ? hand : left, D.pul, Math.max(len, L0), gy, f.pos.y + .8);
+      a.step(dt, h.dn > .3 && below ? D.pul : hand, p, Math.max(.3, (h.dn > .3 && below ? D.pul : hand).distanceTo(p) * (c?.bk && inHit(c, f.t) ? 1.0 : 1.04)), gy, f.pos.y + .8); const L0 = left.distanceTo(D.pul), want = f.cn.startsWith('hh_ring') && f.t > c.rung || c?.run && f.t > c.run ? L0 * 1.01 : L0 + (f.aggro ? 1.5 : .12); len += (want - len) * (1 - Math.exp(-(want < len ? 14 : 3) * dt)); b.step(dt, below ? hand : left, D.pul, Math.max(len, L0), gy, f.pos.y + .8);
       // 当たりは桶だけ。刃の代わりに、手から桶までの向きを渡す（壁で止まるのは同じ決まり）
-      if (f.aggro && c?.bk) { const d = v().subVectors(at, hand), l = d.length() || 1; d.divideScalar(l); B.tip.copy(at).addScaledVector(d, .06); B.grip.copy(at).addScaledVector(d, -.12); B.mid.copy(hand).addScaledVector(d, l * .35); if (sp > 4 && f.pos.distanceTo(ctx.P.pos) < 24) { S.wt = (S.wt ?? 0) + sp * dt; if (S.wt > 5.5) { S.wt = 0; ctx.A.swing?.(1.7, .35); } if (Math.random() < dt * 26) ctx.FX.add(p, { x: rnd(-.6, .6), y: rnd(-.4, .6), z: rnd(-.6, .6) }, [.34, .38, .40, .6], .018, .5, -8); } }
+      if (f.aggro && c?.bk) { const d = v().subVectors(at, hand), l = d.length() || 1; d.divideScalar(l); B.tip.copy(at).addScaledVector(d, .06); B.grip.copy(at).addScaledVector(d, -.12); B.mid.copy(hand).addScaledVector(d, l * .35); if (Math.hypot(at.x - D.x, at.z - D.z) < D.R + .8) B.mid.y += 99; /* 自分の井戸には引っ掛けない（使い慣れた手つき）。他の壁と柱には掛かる */ if (sp > 4 && f.pos.distanceTo(ctx.P.pos) < 24) { S.wt = (S.wt ?? 0) + sp * dt; if (S.wt > 5.5) { S.wt = 0; ctx.A.swing?.(1.7, .35); } if (Math.random() < dt * 26) ctx.FX.add(p, { x: rnd(-.6, .6), y: rnd(-.4, .6), z: rnd(-.6, .6) }, [.34, .38, .40, .6], .018, .5, -8); } }
     };
     return S;
   }
