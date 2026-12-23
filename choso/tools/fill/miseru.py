@@ -154,8 +154,10 @@ def main(regs,meate=0):
         ALT=dict(shio=[('watch_wood',1.,8.2),('salt_pillar',1.7,10.),('wind_mark',1.15,8.5)],ashi=[('pine_dead',1.,14.),('watch_wood',1.,8.2),('wind_mark',1.15,8.5)],oto=[('wind_mark',1.15,8.5),('watch_ruin',1.,10.5)],kuro=[('watch_ruin',1.,10.5),('wind_mark',1.2,8.9)],sake=[('pine_dead',1.,14.),('watch_wood',1.,8.2)],shimo=[('pine_dead',1.,14.),('watch_wood',1.,8.2)])[r]
         nk=fl=0; ns=collections.Counter(); sm0=fm0=0
         if meate:      # 後から足す時：その地方の煙と、形のある目当て（saki.py の物）を先に数え、煙が半分を超えないようにする
-            for f_ in glob.glob(f'{ROOT}/design/regions/{r}*_ume.json'):
-                for q in json.load(open(f_))['sites']: k_=any(l['k']=='smoke' and l.get('s',.7)>=l.get('h',9)/9.6 for l in q.get('life') or []); sm0+=k_; fm0+=('_saki_' in f_ and not k_)
+            for f_ in glob.glob(f'{ROOT}/design/regions/*_ume.json'):
+                for q in json.load(open(f_))['sites']:
+                    if W.reg8[W.ij(q['x'],q['z'])]!=NAMES.index(r): continue
+                    k_=any(l['k']=='smoke' and l.get('s',.7)>=l.get('h',9)/9.6 for l in q.get('life') or []); sm0+=k_; fm0+=('_saki_' in f_ and not k_)
             print(f'   {r}　いまの煙 {sm0}　形の目当て {fm0}')
         placed=[]; bk=W.bigs
         while nk<(70 if meate or r not in('shimo','sake') else 0) and cand:

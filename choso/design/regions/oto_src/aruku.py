@@ -2,7 +2,9 @@
   python aruku.py <地面.npz> <oto の JSON> [地方]   → 詰まった所（道・世界座標・当たっている部品）"""
 import json,math,sys,collections,os; import numpy as np
 C=os.path.abspath(os.path.dirname(__file__)+'/../../..'); REG=sys.argv[3] if len(sys.argv)>3 else 'oto'
-h=np.load(sys.argv[1])['h'].tolist(); K=json.load(open(C+'/design/kit.json'))['modules']; E=json.load(open(C+'/game/assets/env.json')); PW=open(C+'/tools/pack_world.py').read()
+h=np.load(sys.argv[1])['h'].tolist(); K=json.load(open(C+'/design/kit.json'))['modules']; E=json.load(open(C+'/game/assets/env.json'))
+_L=open(C+'/tools/pack_world.py').read().split('\n'); _a=next(i for i,l in enumerate(_L) if l.startswith('ENV=')); _b=next(i for i,l in enumerate(_L) if l.startswith('# ---- 拠点')); _d=[l for l in _L[:_a] if l.startswith(('pc=','wc=','pc,','wc,'))]
+_g=dict(KIT=json.load(open(C+'/design/kit.json')),ROOT=C,load=lambda f,d=None:json.load(open(f)) if os.path.exists(f) else d,json=json,os=os,math=math,np=np); exec('\n'.join(_d+_L[_a:_b]),_g); MOD=_g['MOD']   # env の部品（門・壁・柱）の当たりも、pack_world と同じ表で
 def raw(x,z):
     u,v=(x+2560)/2,(z+2560)/2; i,j=int(u),int(v); f,g=u-i,v-j; A,B,D,F=h[j][i],h[j][i+1],h[j+1][i],h[j+1][i+1]; return A+(B-A)*f+(D-A)*g if f+g<1 else F+(D-F)*(1-f)+(B-F)*(1-g)
 G=collections.defaultdict(lambda:([],[]))
@@ -14,10 +16,11 @@ for f in(sys.argv[2],C+f'/design/regions/{REG}_ume.json',C+f'/design/regions/{RE
     for s in json.load(open(f))['sites']:
         y0=raw(s['x'],s['z'])
         for b in s.get('build') or []:
-            m=K.get(b['m']) or {}; sc=b.get('s',1); a=b.get('a',0); ca,sa=math.cos(a),math.sin(a); X,Z=s['x']+b.get('x',0),s['z']+b.get('z',0)
+            m=MOD.get(b['m']) or {}; sc=b.get('s',1); a=b.get('a',0); ca,sa=math.cos(a),math.sin(a); X,Z=s['x']+b.get('x',0),s['z']+b.get('z',0)
             if b.get('tide')=='high' or max(abs(X),abs(Z))>2540: continue
-            Y=y0+b['y'] if b.get('y') is not None else raw(X,Z)-b.get('sink',0); T=lambda p:(X+(p['x']*ca+p['z']*sa)*sc,Z+(-p['x']*sa+p['z']*ca)*sc)
+            Y=y0+b['y'] if b.get('y') is not None else raw(X,Z)-b.get('sink',0); T=lambda p:(X+(p.get('x',0)*ca+p.get('z',0)*sa)*sc,Z+(-p.get('x',0)*sa+p.get('z',0)*ca)*sc)
             for p in m.get('col') or []:
+                if sc<p.get('min',0): continue
                 x,z=T(p); aa=a+p.get('a',0); top=Y+p.get('h',9)*sc; bot=Y+p.get('b',-3)*sc
                 if 'r' in p: put(0,0,(x,z,p['r']*sc,0,0,1,0,top,bot,b['m'],s['id']),p['r']*sc+1)
                 else: w,l=p['w']*sc,p['l']*sc; put(0,0,(x,z,0,w,l,math.cos(aa),math.sin(aa),top,bot,b['m'],s['id']),math.hypot(w,l)+1)

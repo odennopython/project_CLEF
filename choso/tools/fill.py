@@ -66,7 +66,7 @@ class World:
     def bridges(s,regs):
         """先に置いてある埋め（吊り橋 <地方>_hashi_ume.json と、いま回していない隣の地方の <地方>_ume.json）は、手で作った拠点と同じに扱う"""
         for f in ume():
-            if os.path.basename(f)[:-9] in regs or '_michi_' in f or '_saki_' in f or '_yuku_' in f: continue      # 道しるべの杭（_michi_）と、--all の後に回し直す saki.py の物（_saki_）は、避ける相手にしない
+            if os.path.basename(f)[:-9] in regs or '_michi_' in f or '_saki_' in f or any(r in NAMES for r in regs) and ('_yuku_' in f or '_kata_' in f): continue      # 道しるべの杭（_michi_）と、--all の後に回し直す saki.py の物（_saki_）は、避ける相手にしない
             J=json.load(open(f))
             for q in J.get('ground',[]):
                 R=q['r']+q['e']; (j0,i0),(j1,i1)=s.ij(q['x']-R,q['z']-R),s.ij(q['x']+R,q['z']+R); sl=np.s_[j0:j1+1,i0:i1+1]; s.h[sl]=earth(s.h[sl],q,j0,i0,s.path[sl])

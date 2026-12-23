@@ -4,11 +4,11 @@ python suna.py <根>   <根>/game/assets/kit/hama_suna.bin と、二つの kit.j
 import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from hama import *
 KF='hama_suna.bin'; h5=H[::2,::2].astype(float); C0=dict(wall='suna_kawaki')
-MATS=dict(suna_kawaki=dict(tex='blacksand',scale=.30,bump=1.0,tint=[6.7,6.0,4.9],soil=.9,note='乾いた砂'),suna_shimeri=dict(tex='blacksand',scale=.30,bump=1.1,tint=[3.5,3.0,2.35],soil=.9,note='潮で締まった、湿った砂'),suna_kata=dict(tex='blacksand',scale=.62,bump=1.5,tint=[5.7,5.05,4.05],soil=.9,note='固まって張り出した砂の層。色は壁の砂とほぼ同じで、形と影だけで段に見せる'),suna_kai=dict(tex='blacksand',scale=1.1,bump=1.9,tint=[5.3,4.6,3.6],soil=.9,note='貝殻の層'),suna_kuro=dict(tex='peat',scale=.7,bump=1.2,tint=[1.5,1.38,1.15],soil=.5,note='昔の地面。根の残った黒い土'))
+MATS=dict(suna_kawaki=dict(tex='blacksand',scale=.30,bump=1.0,tint=[6.7,6.0,4.9],soil=.9,note='乾いた砂'),suna_shimeri=dict(tex='blacksand',scale=.30,bump=1.1,tint=[3.5,3.0,2.35],soil=.9,note='潮で締まった、湿った砂'),suna_kata=dict(tex='blacksand',scale=.62,bump=1.5,tint=[5.7,5.05,4.05],soil=.9,note='固まって張り出した砂の層。色は壁の砂とほぼ同じで、形と影だけで段に見せる'),suna_kai=dict(tex='blacksand',scale=1.1,bump=1.9,tint=[5.3,4.6,3.6],soil=.9,note='貝殻の層'),suna_kuro=dict(tex='blacksand',scale=.42,bump=1.2,tint=[3.3,2.75,2.05],soil=.7,note='昔の地面。根の残った、湿って暗い砂。色は壁の影と同じくらい'))
 def G(x,z):
     x=np.asarray(x,float); z=np.asarray(z,float); a=np.clip((x-X0)/.5,0,h5.shape[1]-1.001); b=np.clip((z-Z0)/.5,0,h5.shape[0]-1.001); i=a.astype(int); j=b.astype(int); a=a-i; b=b-j; A,B,C,D=h5[j,i],h5[j,i+1],h5[j+1,i],h5[j+1,i+1]; return np.where(a+b<1,A+(B-A)*a+(C-A)*b,D+(C-D)*(1-a)+(B-D)*(1-b))
 # 地層：世界の高さで水平に近い（ゆるく波打ち、北へ 1.5% 沈む）。(下端の高さ, 材質, 張り出し, 割れの荒さ)
-LAY=[(-2,'suna_shimeri',.05,.05),(2.35,'suna_kai',.13,.05),(2.55,'suna_shimeri',.05,.06),(3.55,'suna_kata',.24,.16),(3.80,'suna_shimeri',.04,.05),(4.75,'suna_kata',.17,.13),(4.90,'suna_shimeri',.05,.06),(6.0,'suna_kuro',.10,.07),(6.32,'suna_kawaki',.03,.06),(7.0,'suna_kata',.26,.18),(7.26,'suna_kawaki',.04,.06),(8.15,'suna_kai',.12,.05),(8.32,'suna_kawaki',.04,.07),(9.2,'suna_kata',.20,.15),(9.40,'suna_kawaki',.04,.07),(10.45,'suna_kuro',.10,.07),(10.7,'suna_kawaki',.04,.07),(11.6,'suna_kata',.22,.16),(11.84,'suna_kawaki',.04,.07),(13.0,'suna_kata',.18,.14),(13.2,'suna_kawaki',.04,.08),(20,'',0,0)]
+LAY=[(-2,'suna_shimeri',.05,.05),(2.35,'suna_kai',.13,.05),(2.55,'suna_shimeri',.05,.06),(3.55,'suna_kata',.24,.16),(3.80,'suna_shimeri',.04,.05),(4.75,'suna_kata',.17,.13),(4.90,'suna_shimeri',.05,.06),(6.0,'suna_kuro',.07,.05),(6.20,'suna_kawaki',.03,.06),(7.0,'suna_kata',.26,.18),(7.26,'suna_kawaki',.04,.06),(8.15,'suna_kai',.12,.05),(8.32,'suna_kawaki',.04,.07),(9.2,'suna_kata',.20,.15),(9.40,'suna_kawaki',.04,.07),(10.45,'suna_kuro',.07,.05),(10.62,'suna_kawaki',.04,.07),(11.6,'suna_kata',.22,.16),(11.84,'suna_kawaki',.04,.07),(13.0,'suna_kata',.18,.14),(13.2,'suna_kawaki',.04,.08),(20,'',0,0)]
 _n=[noise(s_,70+i_) for i_,s_ in enumerate((5.,.9,.32))]; N2=lambda k,x,z:(lambda a,b:map_coordinates(_n[k],[(np.atleast_1d(b)-Z0)/ST,(np.atleast_1d(a)-X0)/ST],order=1,mode='nearest').reshape(a.shape))(*np.broadcast_arrays(np.asarray(x,float),np.asarray(z,float)))
 dip=lambda x,z:(z-215)*.015+.28*N2(0,x,z)
 rg=np.random.default_rng(7); H3=rg.random((4096,)); hs=lambda a,b:H3[(np.asarray(a,int)*73+np.asarray(b,int)*179)&4095]
@@ -69,9 +69,11 @@ def wall(s,M):
             if ok[a,j] and ok[a,j+1] and ok[a+1,j] and ok[a+1,j+1]:
                 k=[a*nc+j,a*nc+j+1,(a+1)*nc+j,(a+1)*nc+j+1]; F[R[a][1]].append((k,same,j))
     return P,ao,F,R,C
+OBI=False
 def emit():
     for s in(0,1):
         P,ao,F,R,C=wall(s,None); Q_=P.reshape(-1,3); A_=ao.ravel(); nc=P.shape[1]
+        if not OBI: WALLS[s]=(P,C); continue   # 地層の貼り物は出さない（縁が破れた紙に見えた）。棺と根の置き場を決める計算だけに使う
         # 向き：左の壁と右の壁で、面の表が逆
         def tris(k): a,b,c,d_=k; return [(a,c,b),(b,c,d_)] if s==1 else [(a,b,c),(b,d_,c)]
         for seg in range(NSEG):
@@ -127,7 +129,7 @@ def roots():
             for i_ in range(2,len(pts)):   # 壁へめり込ませない
                 try: w,_o,_t=surf(v,s,pts[i_][1]); ex=np.dot(pts[i_]-w,o); pts[i_]=pts[i_]+o*max(0,.10-ex)
                 except Exception: pass
-            r0=g5.uniform(.008,.026); tube(MO[seg_of(v)],'bark',pts,np.linspace(r0,.003,len(pts)),3,.8)
+            r0=g5.uniform(.008,.026); tube(MO.setdefault(seg_of(v),Mod()),'bark',pts,np.linspace(r0,.003,len(pts)),3,.8)
 def hull():
     # 折れた舳先の続き：砂に呑まれた舷側。始まりの船と同じ板。右の壁の中を、船の向きのまま通っている
     for v0,s,y0,nn,sg in((4.2,1,3.5,6,1),(9.8,0,5.4,4,-1)):
@@ -137,7 +139,7 @@ def hull():
             for e_ in(-1,1): box(M,'iron',ce+ax[2]*e_*(L_-.18)+ax[0]*.04,ax,(.012,.03,.03),.9)
         for x_ in(-1.1,.15,1.25): pts=[p+t*x_+UP*yy+o*(.16-.10*yy*yy) for yy in np.linspace(-.9,1.5,6)]; tube(M,'timber_tar',pts,np.linspace(.085,.055,6),5,.8)
 def coffin(v,s,y,w,h_,out,roll,yaw,kind=0,m='timber_grey'):
-    M=MO[seg_of(v)]; p,o,t=surf(v,s,y); o2=rot(o,UP,yaw); t2=np.cross(UP,o2); t2=rot(t2,o2,roll); up=np.cross(o2,t2); ce=p+o2*(out-.8)
+    M=MO.setdefault(seg_of(v),Mod()); p,o,t=surf(v,s,y); o2=rot(o,UP,yaw); t2=np.cross(UP,o2); t2=rot(t2,o2,roll); up=np.cross(o2,t2); ce=p+o2*(out-.8)
     if kind==0: box(M,m,ce,(t2,up,o2),(w/2,h_/2,.8),.9); box(M,m,ce+up*(h_/2+.018)+o2*.03,(t2,up,o2),(w/2+.03,.022,.82),.95); [box(M,'iron',ce+o2*(.8-.10)+t2*x*(w/2+.004)+up*yy*h_*.3,(t2,up,o2),(.008,.014,.014)) for x in(-1,1) for yy in(-1,1)]
     else:   # 開いてしまった棺：小口の板が落ち、中は暗い
         T_=.03
@@ -162,7 +164,7 @@ def graves():
             if y>WALLS[s][1][int(round((v-VV[0])/.22))][3][-1]-.6: continue
             sc=g5.choice([.55,.7,1.]); coffin(v,s,y,.50*sc,.34*sc,g5.uniform(.10,.55),g5.normal(0,.35),g5.normal(0,.35),1 if g5.random()<.22 else 0,'timber' if g5.random()<.5 else 'timber_grey')
 KM=json.load(open(ROOT+'/design/kit.json'))['modules'] and {**json.load(open(ROOT+'/design/kit.json')).get('materials',{})}
-roots(); hull(); graves()
+roots(); graves()   # hull()：砂に呑まれた舷側の板は、薄い板が宙に浮いて見えたので外した
 def pack(M,o,org):
     P=np.concatenate(M.P)-org; N=np.concatenate(M.N); A=np.concatenate(M.A); U=np.clip(np.round(np.concatenate(M.U)/8*65535),0,65535).astype('<u2'); assert len(P)<65535,len(P); I=[]; gg=[]
     for m,L_ in M.I.items(): t=np.concatenate(L_).ravel(); gg.append([m,len(I),len(t)]); I+=t.tolist()

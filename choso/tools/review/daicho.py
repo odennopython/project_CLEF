@@ -28,6 +28,8 @@ for z,n in NM.items():
 r=f"# ステージの台帳\n\n`docs/29-stage.md` の合否を、作った者とは別の審査役が付ける。最新は**便{now}**（{S[now]['版']}、{S[now]['時刻']}）。採点するのはオーナーではなく、点は直す順番を決めるための物。面白さの証明にはしない。\n\n"
 s=op(); sn=[d for d in s if d['重']=='S']; r+=f"**いまの判定：{'公開しない' if sn else 'S の欠陥は無し'}**。未解決の欠陥は S {len(sn)}・A {sum(d['重']=='A' for d in s)}・B {sum(d['重']=='B' for d in s)}。合格した区間は {sum(ok(S[now]['採点'][z]['点']) for z in S[now]['採点'])}／9。\n\n"
 r+='**この採点で測っていない事**：カルテの画では、敵は仕事を続けたまま襲って来ない（同じ画を撮るため）。**敵の手応え・戦いの難しさ・操作の感じは、この点に入っていない。**潮は引いた後（-0.55）だけで、満ち潮は別枠で見て、欠点だけを台帳に載せる。\n\n'
+KO=L('koukai.json')
+if KO: r+=f"**公開中の版**：{KO['版']}。分かっている重い欠点："+'／'.join(KO['知っている重い欠点'])+'\n\n'
 r+='## 区間\n| 区間 | '+' | '.join(f'便{b} 平均' for b in B)+' | 一番低い印 | S | A | B | 判定 |\n|---|'+'---|'*len(B)+'---|---|---|---|---|\n'
 for z,n in NM.items():
     d=S[now]['採点'].get(z,{}).get('点',{}); mn=min([x for x in d.values() if x is not None],default=None); k=op(z); r+=f"| [{z} {n}]({z}.md) | "+' | '.join(f1(av(S[b]['採点'][z]['点'])) if z in S[b]['採点'] else '—' for b in B)+f" | {'—' if mn is None else str(mn)+'：'+'・'.join(c+' '+Q[int(c[1:])] for c in d if d[c]==mn)} | {sum(x['重']=='S' for x in k)} | {sum(x['重']=='A' for x in k)} | {sum(x['重']=='B' for x in k)} | {'今回は撮れず' if not d else '合格' if ok(d) and not any(x['重']=='S' for x in k) else '不合格'} |\n"

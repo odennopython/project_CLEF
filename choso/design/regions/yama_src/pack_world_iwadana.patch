@@ -1,0 +1,38 @@
+--- tools/pack_world.py	2026-12-23 16:49:49.934223809 +0000
++++ /tmp/claude-0/s/678062605581/scratchpad/outer/iwa/pack_world2.py	2026-12-23 17:27:47.629247164 +0000
+@@ -118,26 +118,26 @@
+     foot=np.zeros((N,N),bool)   # 建物の足もとには立てない
+     for v in I[:nb]:
+         c=MOD[v[0]].get('size') or [6,0,6]; k=int(max(c[0],c[2])*v[5]/4)+2; j,i=int((v[3]+H0)/2),int((v[1]+H0)/2); foot[max(0,j-k):j+k+1,max(0,i-k):i+k+1]=1
+-    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N)&~CF.zone(); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 8m に1つ
++    st=(ny<.66)&(hq>-50)&(path<.02)&~foot&~FN.mask(N)&~CF.zone(); f=np.clip((.70-ny)/.25,0,1)*st; cell=np.zeros((N//4+1,N//4+1),bool); jj,ii=np.nonzero(RC.random((N,N),np.float32)<f*.5); o=RC.permutation(len(jj)); keep=[]   # 12m に1つ
+     for t in o:
+-        if not cell[jj[t]//4,ii[t]//4]: cell[jj[t]//4,ii[t]//4]=1; keep.append(t)
++        if not cell[jj[t]//6,ii[t]//6]: cell[jj[t]//6,ii[t]//6]=1; keep.append(t)
+     if old is not None: keep=[t for t in keep if BX(ii[t]*2.-H0,jj[t]*2.-H0)] or keep[:1]
+     from scipy.spatial.transform import Rotation as Ro; import bake_gi as _b; GE=_b.geo(); j,i=jj[keep],ii[keep]; n_=len(j); th=np.arctan(np.hypot(gx[j,i],gz[j,i])); a0=np.arctan2(-gx[j,i],-gz[j,i]); nr=np.stack([np.sin(a0)*np.sin(th),np.cos(th),np.cos(a0)*np.sin(th)],-1); X0=np.stack([i*2.-H0,raw(i*2.-H0,j*2.-H0),j*2.-H0],-1); from scipy.ndimage import maximum_filter,minimum_filter; TOP=maximum_filter(hq,7); relief=(maximum_filter(hq[::4,::4],9)-minimum_filter(hq[::4,::4],9))[j//4,i//4]; best=np.full(n_,-1e9);   # 高い崖ほど大きな岩を貼る
+     sel=[None]*n_; res=np.zeros((n_,7)); FL=np.hypot(gx,gz)<.62   # FL：歩ける面（傾き32度まで）
+     # 斜面に沿わせ、表の面の7割が地面から出て、縁が宙に浮かない置き方だけを採る（表の点と地面の差を数えて決める）
+     for m in CL:
+-        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[RC.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),85)); mid=np.array([0,P_[:,1].max()/2,0]); BK=cliff.rim(P_,I_)*[.84,.84,1]-[0,0,cliff.BACK]; BK=BK[RC.permutation(len(BK))[:60]]
+-        for _k in range(5):      # 三度目からは小さく：棚と棚の間の低い壁にも貼れるように
+-            sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)) if _k<2 else RC.uniform([.7,.5,.35][_k-2],[1.1,.8,.55][_k-2],n_); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
+-            for _i in range(5):
+-                C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,36,axis=1),-3,3)
+-            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],80,axis=1); hi=d.max(1); ov=(W_[...,1]-TOP[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]).max(1); y_=W_[...,1]-raw(W_[...,0],W_[...,2]); yoke=((FL[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]&(y_>.45)&(y_<7)).mean(1)<.03)&YO.ok(W_,y_); s=out*2-np.maximum(0,ed-.5)*.8-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.48)&(ov<.8)&(ed<.8)&(hi<3.4)&yoke&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
++        P_,I_,_=GE[m]; P_=P_.astype(np.float64); fn=np.cross(P_[I_[:,1]]-P_[I_[:,0]],P_[I_[:,2]]-P_[I_[:,0]]); w=np.maximum(0,fn[:,2]); q=P_[I_[RC.choice(len(w),110,p=w/w.sum())]].mean(1); top=q[:,1]>np.percentile(q[:,1],85); bot=q[:,1]<np.percentile(q[:,1],18); edge=top|(np.abs(q[:,0])>np.percentile(np.abs(q[:,0]),82));    mid=np.array([0,P_[:,1].max()/2,0]); BK=cliff.rim(P_,I_)*[.84,.84,1]-[0,0,cliff.BACK]; BK=BK[RC.permutation(len(BK))[:60]]
++        for _k in range(9):      # 三度目からは小さく：棚と棚の間の低い壁にも貼れるように。上下と横の縁を斜面に埋める（縁が浮くと、貼り物に見える）
++            sc=RC.uniform(.9,1.9,n_)*(1+.7*np.clip((relief-25)/60,0,1)) if _k<2 else RC.uniform([.9,.7,.7,.5,.35,.9,.5][_k-2],[1.6,1.1,1.1,.8,.55,1.4,.9][_k-2],n_); a=a0+RC.uniform(-.25,.25,n_); lean=-(np.pi/2-th)*.92; rz=RC.uniform(-.12,.12,n_)+(m=='cliff_b')*RC.choice([-1,1],n_)*RC.uniform(0,.55,n_); M=Ro.from_euler('YXZ',np.stack([a,lean,rz],-1)).as_matrix(); L_=np.einsum('nij,kj->nki',M,q-mid)*sc[:,None,None]; off_=np.zeros(n_)
++            for _i in range(4):
++                C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; off_-=np.clip(np.percentile(d,[44,54,62,48,62,48,42,70,70][_k],axis=1),-3,3)
++            C=X0+nr*off_[:,None]; W_=C[:,None]+L_; d=(W_[...,1]-raw(W_[...,0],W_[...,2]))*np.cos(th)[:,None]; out=(d>.05).mean(1); ed=np.percentile(d[:,edge],85,axis=1); eb=np.percentile(d[:,bot],85,axis=1); hi=d.max(1); ov=(W_[...,1]-TOP[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]).max(1); y_=W_[...,1]-raw(W_[...,0],W_[...,2]); yoke=((FL[np.clip(((W_[...,2]+H0)/2).round().astype(int),0,N-1),np.clip(((W_[...,0]+H0)/2).round().astype(int),0,N-1)]&(y_>.45)&(y_<7)).mean(1)<.03)&YO.ok(W_,y_); s=RC.uniform(-.35,.35,n_)+out*2-np.maximum(0,ed-.1)*1.6-np.maximum(0,eb-.05)*2.-np.maximum(0,hi-2.6)*.8+sc*.15; W_=C[:,None]+np.einsum('nij,kj->nki',M,BK-mid)*sc[:,None,None]; ok=(out>.22)&(ov<.8)&(ed<.75*np.maximum(.5,sc))&(eb<.42)&(hi<3.4)&yoke&(s>best)&(np.percentile(W_[...,1]-raw(W_[...,0],W_[...,2]),92,axis=1)<-.3); base=C-np.einsum('nij,j->ni',M,mid)*sc[:,None]
+             best[ok]=s[ok]; res[ok]=np.concatenate([base,a[:,None],sc[:,None],lean[:,None],rz[:,None]],1)[ok]
+             for u in np.nonzero(ok)[0]: sel[u]=m
+     nc=0; new=[]
+     for u in range(n_):
+         if sel[u]: x,y,zz_,a,sc,lean,rz=res[u]; new.append((sel[u],x,y,zz_,a,sc,lean,rz)); nc+=1
+-    new=YO.cap(new); nc=len(new)
++    new=YO.cap2(YO.uku(new,GE,raw)); nc=len(new)
+     if old is not None: new=[c for c in old if not BX(c[1],c[3])]+[c for c in new if BX(c[1],c[3])]; nc=len(new)
+     for c in new: add(*c,2)
+     for c in CF.plates(raw,GE,MOD): add(*c,2)
